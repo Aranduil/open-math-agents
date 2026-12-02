@@ -1,0 +1,22 @@
+{
+  "independently_replayed_contiguous_steps": 1144190133959,
+  "matched_markers_half_open": 933255,
+  "chunks": [
+    {
+      "chunk": "a",
+      "start": 0,
+      "end": 1000190133959,
+      "expected_end": 1000190133959,
+      "steps": 1000190133959,
+      "markers": 815813
+    },
+    {
+      "chunk": "b",
+      "start": 1000190133959,
+      "end": 1144190133959,
+      "expected_end": 3103113621185,
+      "steps": 144000000000,
+      "markers": 117442
+    }
+  ]
+}

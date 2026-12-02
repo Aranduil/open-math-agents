@@ -1,0 +1,10 @@
+SparseBlocks.lean:225:16: error: unsolved goals
+case cons
+b : ℕ
+r : Multiset ℕ
+P : Multiset (Multiset ℕ)
+ih : (∀ s ∈ P, s.card = b) → P.sum.card = P.card * b
+hb : ∀ s ∈ r ::ₘ P, s.card = b
+hr : r.card = b
+hh : P.sum.card = P.card * b
+⊢ b + P.card * b = P.card * b + b

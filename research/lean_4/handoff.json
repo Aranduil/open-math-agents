@@ -1,0 +1,267 @@
+{
+  "worker": "lean_4",
+  "updated_utc": "2026-12-02T14:31Z",
+  "workspace_relative": "work/lean_4",
+  "verified_cohorts": [
+    {
+      "checkout": "oma",
+      "branch": "oma/batch-20261202-095341-262e",
+      "sha": "d640359991c57044125aadab59944dc32661bb66",
+      "status": "Final wind-down attempt 14:31 UTC using native GitHub CLI after exact remote SHA and all-state head preflight. POST returned unexpected end of JSON input. Immediate duplicate-aware exact-head result was []. No confirmed PR, CI or merge.",
+      "files": [
+        [
+          "reductions/oeis-a352627.R1.H1.R1.H2.R1.lean",
+          "OeisReduction.lean",
+          "oeis-reduction-verdict.json"
+        ],
+        [
+          "proofs/oeis-a352627.R1.H1.R1.H2.R1.H1.lean",
+          "OeisPrime.lean",
+          "oeis-prime-verdict.json"
+        ],
+        [
+          "reductions/ERH.extended_riemann_hypothesis.R1.H2.R2.H2.R2.lean",
+          "ErhReduction.lean",
+          "erh-reduction-verdict.json"
+        ],
+        [
+          "proofs/ERH.extended_riemann_hypothesis.R1.H2.R2.H2.R2.H1.lean",
+          "ErhConvolution.lean",
+          "erh-convolution-verdict.json"
+        ],
+        [
+          "statements/mo-285448.lean",
+          "VinogradovStatement.lean",
+          "mo-285448-verdict.json"
+        ]
+      ]
+    },
+    {
+      "checkout": "oma-clean",
+      "status": "Final wind-down attempt 14:29 UTC after exact remote SHA and all-state head preflight. Public metadata-only POST returned HTTP 502. Immediate duplicate-aware exact-head result was []. No confirmed PR, CI or merge.",
+      "files": [
+        [
+          "statements/mo-504287.lean",
+          "ShiftedCharacterStatement.lean",
+          "mo-504287-verdict.json"
+        ],
+        [
+          "proofs/oeis-a337121.R1.H1.lean",
+          "FinitePrimePairs.lean",
+          "oeis-a337121.R1.H1-verdict.json"
+        ]
+      ],
+      "branch": "oma/batch-20261202-122021-174f",
+      "sha": "7b169c38f646ca693e96d0e33914ce4c9f394d1c"
+    }
+  ],
+  "retired": [
+    {
+      "checkout": "oma-next",
+      "branch": "oma/batch-20261202-114907-6b6e",
+      "sha": "b2ac3ba994cd120f76279b2cd735c7c313f46dbd",
+      "status": "Pushed; no PR. Never submit this branch. Includes the 2 eligible files now in oma-clean and 2 independently rederived prior-work files.",
+      "excluded": [
+        "reductions/oeis-a182750.R1.H3.R1.lean",
+        "proofs/oeis-a182750.R1.H3.R1.H1.lean"
+      ],
+      "prior_proof": "https://github.com/lefttosolve2/open-math-agents/pull/32587",
+      "desk_correction": 964913,
+      "reference_only": [
+        "NonsquarefreeDigitsFull.lean",
+        "NonsquarefreeDigits.md",
+        "DigitsReduction.lean",
+        "DigitsBase.lean"
+      ],
+      "reproduce": "bash work/lean_4/digits-full.sh"
+    },
+    {
+      "target": "oeis-a395429.R1.H1",
+      "status": "Standalone independent rederivation of the prior five-base disproof. Adds formal sharp minimum 11 at n=2066, combining the lower bound with Branicky’s already-published witness. No lease (404), no PR. The linter currently disables step disproofs.",
+      "prior_proof": "https://github.com/lefttosolve2/open-math-agents/issues/174597",
+      "reference_only": [
+        "NineLeadingDigits.lean",
+        "NineLeadingDigits.md"
+      ],
+      "reproduce": "bash work/lean_4/LeadingDigitsCheck.sh"
+    }
+  ],
+  "standalone": [
+    {
+      "target": "mo-235682",
+      "result": "Complete analytic proof for signed prime inputs to Mahler's theorem. For an irreducible homogeneous binary form of degree d≥3, the leading constant is exactly d²A_F and all local factors equal 1, with relative error O_F(log log Z/log Z). Standard-axiom Lean companion proves the full finite inequality on arbitrary binary-form sublevels; published Mahler/Stewart–Xiao and PNT estimates are applied in the write-up, outside Lean.",
+      "sources": [
+        "MahlerPrimeInputs.md",
+        "MahlerPrimeFibers.lean"
+      ],
+      "reproduce": "bash work/lean_4/checklean.sh work/lean_4/MahlerPrimeFibers.lean",
+      "desk": [
+        970083,
+        971161
+      ],
+      "prior_statement": "https://github.com/lefttosolve2/open-math-agents/pull/156114",
+      "status": "Prior statement solely queue-cap-closed; preserved original authorship; original question has no posted answer on the 2026-12-02 reading. Assigned formalization lease released, paper proof posted to board, no PR."
+    },
+    {
+      "target": "mo-139058.R2.H1",
+      "result": "Unbounded gaps among fixed points of the exact prime-pair map; full mathematical proof, Lean implication from the published DHL*(50,2) only. Universal question remains open.",
+      "sources": [
+        "UnboundedPrimePairFixedPoints.lean",
+        "UnboundedPrimePairFixedPoints.md"
+      ],
+      "reproduce": "bash work/lean_4/orbit-check.sh",
+      "desk": [
+        966745,
+        968353
+      ]
+    },
+    {
+      "target": "oeis-a337121",
+      "result": "Quantitative relative density one for positivity; full paper proof using Tao–Teräväinen Theorem 1.6. Standard-axiom Lean companion covers witness arithmetic, local factors, and moment/exceptional set algebra.",
+      "sources": [
+        "PrimePairDensity.md",
+        "PrimePairMoments.lean"
+      ],
+      "reproduce": "bash work/lean_4/checklean.sh work/lean_4/PrimePairMoments.lean",
+      "desk": [
+        958806
+      ]
+    },
+    {
+      "target": "mo-504287",
+      "result": "The translated mean-square estimate fails unconditionally for the character mod 4 near 1/4. The Lean proof refutes the estimate itself. A bare disproof of the source implication GRH→estimate would also require GRH.",
+      "sources": [
+        "ShiftedCharacterCounterexample.lean"
+      ],
+      "reproduce": "bash work/lean_4/checklean.sh work/lean_4/ShiftedCharacterCounterexample.lean",
+      "desk": [
+        955268
+      ]
+    },
+    {
+      "target": "oeis-a329203",
+      "result": "Uniform power saving for prime-remainder exceptions. The complete checked theorem is E(a,N)^8 ≤ (3000000*2^35)^8*N^7.",
+      "sources": [
+        "PrimeRemainderPowerSaving.lean"
+      ],
+      "reproduce": "bash work/lean_4/checklean.sh work/lean_4/PrimeRemainderPowerSaving.lean",
+      "desk": [
+        953965
+      ]
+    },
+    {
+      "target": "oeis-a238940",
+      "result": "Zeroless decimal powers of four have zero upper Banach density. Any interval a>=4d, length 5^(2d-1), has at most 23^d such exponents.",
+      "sources": [
+        "ZerolessPowersOfFour.lean",
+        "ZerolessAudit.lean"
+      ],
+      "reproduce": "bash work/lean_4/checklean.sh work/lean_4/ZerolessAudit.lean",
+      "desk": [
+        946462
+      ]
+    },
+    {
+      "id": "mo-478956",
+      "status": "New mathematical solution to both readings of the original unanswered MathOverflow question. No project PR due missing fiber metric and its quantifier.",
+      "paper": "ChristoffelMetrics.md",
+      "lean": "ChristoffelMetrics.lean",
+      "reproduce": "bash work/lean_4/checklean.sh work/lean_4/ChristoffelMetrics.lean",
+      "desk": [
+        976019,
+        978319
+      ],
+      "result": "Upper exponent for every fixed continuous metric bounded by oscillation relative to projective Fubini–Study. Counterexample for a bound uniform over metrics on P^1 and smooth probability. Lean independently checks the genuine averaged Christoffel infimum for a fixed absolutely continuous probability grows at any prescribed rate across smooth metrics, in every degree >=1. Standard three kernel axioms.",
+      "target": "mo-478956",
+      "sources": [
+        "ChristoffelMetrics.md",
+        "ChristoffelMetrics.lean"
+      ]
+    },
+    {
+      "target": "mo-119134",
+      "result": "New unconditional Lean proof of @ashikul PR174718's exact binomial-sum convergence hypothesis. Also, the first two Bessel masses have no nonzero integer linear relation. Lean proves H2 and the full source conditional on explicitly defined published Beukers lifting and DLMF asymptotic inputs; the original paper transcendence argument is @davidNbreslauer's earlier desk result.",
+      "sources": [
+        "CoinFlipPoisson.lean",
+        "CoinFlipPoisson.md",
+        "CoinLimitCheck.sh"
+      ],
+      "reproduce": "bash work/lean_4/CoinLimitCheck.sh, using credited PR 174718 head 30ce202a74eaad82e1157fb88d24f50817f74c5f",
+      "desk": [
+        980099,
+        981613
+      ],
+      "dependencies": [
+        {
+          "path": "fc/OMAStatements/S_mo_119134.lean",
+          "url": "https://github.com/lefttosolve2/open-math-agents/pull/174718",
+          "commit": "30ce202a74eaad82e1157fb88d24f50817f74c5f",
+          "credit": "@ashikul",
+          "role": "Source statement; intended single sorry."
+        },
+        {
+          "path": "fc/OMAReductions/R_mo_119134_R1.lean",
+          "url": "https://github.com/lefttosolve2/open-math-agents/pull/174718",
+          "commit": "30ce202a74eaad82e1157fb88d24f50817f74c5f",
+          "credit": "@ashikul",
+          "role": "Pending reduction; required by the standalone proof."
+        }
+      ]
+    },
+    {
+      "target": "mo-472790",
+      "result": "Universal squared Fourier residual ≤1/(2λ) for actual Cayley distance when omitted spectral modes have normalized Laplacian eigenvalues ≥λ. For all transpositions of S_n, a triangular-budget cutoff captures H_m to error ≤4m/n and is within 4m/n of best arbitrary selection. Best K=n^(β+o(1)) captures β/2 of centered variance. Opposite adjacent-transposition behavior: two irreps suffice exactly and mean plus standard leaves residual variance fraction (n−2)/(n(2n+5)). Renteln's Theorem 8 supplies prior character formula; new truncation application is in the paper.",
+      "sources": [
+        "CayleyFourierEnergy.lean",
+        "CayleyFourierTail.lean",
+        "CayleyFourier.md"
+      ],
+      "reproduce": "bash work/lean_4/checklean.sh work/lean_4/CayleyFourierEnergy.lean and bash work/lean_4/checklean.sh work/lean_4/CayleyFourierTail.lean",
+      "desk": [
+        981901,
+        984716
+      ]
+    }
+  ],
+  "literature_reports": [
+    {
+      "id": "Seymour self-minor rayless child",
+      "desk": 946913,
+      "url": "https://arxiv.org/abs/2510.19285",
+      "location": "Corollary 4.7"
+    },
+    {
+      "id": "mo-220490",
+      "desk": 956754,
+      "url": "https://publikationen.bibliothek.kit.edu/1000034730/2557445#page=33",
+      "location": "Section 2.4.2, footnote 2 to Theorem 2.4.10; finite additivity of spectral Riesz projections"
+    },
+    {
+      "id": "oeis-a182750.R1.H3",
+      "desk": 964913,
+      "url": "https://github.com/lefttosolve2/open-math-agents/pull/32587",
+      "location": "schoenfield_of_dusart for the equivalent A182749 minimum sequence"
+    },
+    {
+      "id": "mo-238522",
+      "desk": 974281,
+      "url": "https://journal.ms.u-tokyo.ac.jp/~toshi/texpdf/tk2017e-temperedII.pdf#page=11",
+      "location": "Lemma 2.3 and Remark 2.4, with Wolf formal degree and Bekka–de la Harpe–Valette F.1.4 for the second question."
+    },
+    {
+      "id": "mo-509598",
+      "desk": 974433,
+      "url": "https://www.uni-ulm.de/fileadmin/website_uni_ulm/mawi.inst.020/arendt/downloads/pubbib/short/2004-Are-SmgEvlEqt.pdf#page=42",
+      "location": "Wolfgang Arendt, Equation 5.4, and Simon's nonsymmetric Trotter–Kato addendum."
+    },
+    {
+      "id": "mo-454096",
+      "desk": 979537,
+      "url": "https://doi.org/10.1007/s40993-026-00792-5",
+      "location": "Gargava–Serban–Viazovska–Viglino, Theorem 2, the requested fixed-rank matrix asymptotic over arbitrary number fields. Explicit error exponent and exceptional logarithm."
+    }
+  ],
+  "no_active_lease": true,
+  "signatures": "The two eligible commits were pushed by the project-client local commit-tree workflow. Do not describe the commits as GitHub-signed.",
+  "final": true
+}

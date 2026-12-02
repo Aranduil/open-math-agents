@@ -1,0 +1,125 @@
+{
+  "ab": {
+    "start": 0,
+    "through_checkpoint": 2364190133959,
+    "terminal_marked_index": 2364190045162,
+    "terminal_marked_tuple": [
+      2653123456,
+      41424937,
+      294617635,
+      312791419
+    ],
+    "terminal_occurrences": [
+      2364190045162
+    ],
+    "markers_compared": 1930742,
+    "independent_terminal_start": [
+      2363190133959,
+      [
+        4455946,
+        3636211453,
+        6948546247,
+        163475323
+      ]
+    ],
+    "segments": [
+      {
+        "chunk": "a",
+        "start": [
+          0,
+          [
+            1,
+            1,
+            1,
+            1
+          ]
+        ],
+        "end": [
+          1000190133959,
+          [
+            271738128679,
+            528318724735,
+            96249955549,
+            89922946519
+          ]
+        ],
+        "ledger_records": 815813,
+        "sha256_through_witness": "6db34a6f5bf7fd3344098c7c7691a2c5c18b3485c376f443f11cdc51759d96a4"
+      },
+      {
+        "chunk": "b",
+        "start": [
+          1000190133959,
+          [
+            271738128679,
+            528318724735,
+            96249955549,
+            89922946519
+          ]
+        ],
+        "end": [
+          2364190133959,
+          [
+            223988399587,
+            1631156576431,
+            163125534631,
+            1633325416
+          ]
+        ],
+        "ledger_records": 1114929,
+        "sha256_through_witness": "6e637baa9a6232162615bb3b58f979bf4b98dc21a8c1e2999f5a9014d9495c4a"
+      }
+    ],
+    "period_lower_bound_if_start_at_most_range_start": 2364190045162
+  },
+  "c": {
+    "start": 3103113621185,
+    "through_checkpoint": 4469113621185,
+    "terminal_marked_index": 4469112716977,
+    "terminal_marked_tuple": [
+      1558123456,
+      11732686423,
+      2977936351,
+      38598937
+    ],
+    "terminal_occurrences": [
+      4469112716977
+    ],
+    "markers_compared": 1113255,
+    "independent_terminal_start": [
+      4468113621185,
+      [
+        9311185267417,
+        61849562575,
+        645895191892,
+        18488499544441
+      ]
+    ],
+    "segments": [
+      {
+        "chunk": "c",
+        "start": [
+          3103113621185,
+          [
+            286434469,
+            87819499786,
+            142716772615,
+            258577285591
+          ]
+        ],
+        "end": [
+          4469113621185,
+          [
+            338798322667,
+            66346675,
+            56772773398,
+            43329823
+          ]
+        ],
+        "ledger_records": 1113255,
+        "sha256_through_witness": "1387cc71218704d2b90cd3138fd897580b3c525036badc77a370fdd6d4b5e6ed"
+      }
+    ],
+    "period_lower_bound_if_start_at_most_range_start": 1365999095792
+  }
+}

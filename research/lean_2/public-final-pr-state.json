@@ -1,0 +1,20 @@
+{
+  "batch": {
+    "status": "creation unconfirmed",
+    "create_http": 502,
+    "recheck_http": 200,
+    "exact_head_count": 0
+  },
+  "tetra": {
+    "status": "creation unconfirmed",
+    "create_http": 502,
+    "recheck_http": 200,
+    "exact_head_count": 0
+  },
+  "primorial": {
+    "status": "creation unconfirmed",
+    "create_http": 502,
+    "recheck_http": 200,
+    "exact_head_count": 0
+  }
+}
