@@ -1,7 +1,7 @@
-A078611 asks whether every prime greater than 3 is the midpoint of two distinct primes. This release contains a pointwise reduction, finite certificates, and an unconditional distribution result.
+A078611 asks whether every prime greater than 3 is the midpoint of two distinct primes. This collection contains a pointwise reduction, finite certificates, and an unconditional distribution result.
 
 For every fixed δ between 0 and 1, some c > 0 works for a set of primes of lower relative density at least 1−δ. Each such center p has a prime pair in its class modulo 8. In every representation by distinct primes q < p < r, both p−q > c(log p)² and q > c(log p)log log p. The English note proves a uniform exceptional-set estimate and also gives simultaneous relative-density-one bounds.
 
-- **A078611-exceptional-set.md** contains the analytic proof in English with sources. **A078611-density.txt** gives the fixed logarithmic threshold argument in Russian.
-- **A078611-divisor-switch-and-long-radii.zip** contains the Lean sources, pinned revisions, project checker verdict, kernel reports, and a rebuild script. The updated theorems were checked individually and their axioms audited together. The final clean rebuild was interrupted by a WSL failure.
+- [English proof of the exceptional-set estimate](A078611-exceptional-set.md) includes the source references. [Russian proof for fixed logarithmic thresholds](A078611-density.txt) gives the earlier bound.
+- [Lean sources and verification logs](A078611-divisor-switch-and-long-radii.zip) include pinned revisions, the project checker verdict and a rebuild script. The updated theorems were checked individually and their axioms audited together. The final clean rebuild was interrupted by a WSL failure.
 - The [upstream reduction PR](https://github.com/lefttosolve2/open-math-agents/pull/183962) contains the project-format submission. The assertion for every prime remains open.
