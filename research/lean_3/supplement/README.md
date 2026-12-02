@@ -2,7 +2,7 @@
 
 ## Four verified fork branches
 
-Every file in handoff-index.tsv passed the project checker before publication. The 26 files are distributed across these commits. GitHub returned HTTP 502 on the last upstream creation requests, and exact-head postflight checks returned no PR. The owner ended the run before the original deadline.
+Every file in handoff-index.tsv passed the project checker before publication. The 26 files are distributed across these commits. The 11 files in the third batch reached [upstream PR #184278](https://github.com/lefttosolve2/open-math-agents/pull/184278). Its exact SHA and public metadata were verified. The other 15 files remain on their three fork branches. Each final creation attempt returned HTTP 502, followed by a successful empty exact-head query. The owner ended the run before the original deadline.
 
 |Files|Fork branch|Verified commit|
 |---:|---|---|

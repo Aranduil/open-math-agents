@@ -1,0 +1,5 @@
+branch	sha	eligible_files	upstream_state	verified_url
+oma/batch-20261202-095601-2a1e	56da48af3dcdff0bb68a2a2d044941be30a03b4c	2	no upstream PR found after final HTTP 502	https://github.com/Aranduil/open-math-agents/tree/oma/batch-20261202-095601-2a1e
+oma/batch-20261202-110707-00ea	45aa82943ee0770c145b143b7411bf5eafffb16e	8	no upstream PR found after final HTTP 502	https://github.com/Aranduil/open-math-agents/tree/oma/batch-20261202-110707-00ea
+oma/batch-20261202-121401-7c11	d80ca854beadf4397502f2a3f2977b1ad68f6407	11	open	https://github.com/lefttosolve2/open-math-agents/pull/184278
+oma/batch-20261202-134413-45f5	d75c4152567326432eed06d41060b33e8d346bcd	5	no upstream PR found after final HTTP 502	https://github.com/Aranduil/open-math-agents/tree/oma/batch-20261202-134413-45f5

@@ -1,0 +1,89 @@
+{
+  "checkout": "/root/Projectless/2026-12-02/firing-firing-10-resolved-0-trivyimagenewfixablehigh/work/lean_1/repo",
+  "canonical_upstream": "lefttosolve2/open-math-agents",
+  "fork": "Aranduil/open-math-agents",
+  "branch": "oma/batch-20261202-100345-4181",
+  "verified_remote_head": "52725c77169edceee742739d0b52184a1d625426",
+  "native_batch_status": "checked and queued, no upstream pull request confirmed",
+  "eligible_files": {
+    "proofs/oeis-a280443.R1.H1.lean": {
+      "problem": "oeis-a280443.R1.H1",
+      "git_blob": "99818257d41faed18b653e76b9d6f19277cdaaab",
+      "sha256": "269a855190950277451e9206c5bec8dafdf376b7c87d8c6fb5e221c6c9172d64",
+      "same_blob_on_remote": true
+    },
+    "proofs/oeis-a309580.R1.H1.lean": {
+      "problem": "oeis-a309580.R1.H1",
+      "git_blob": "7688293eab7e8a7c38d9af01aca963a7857f7e76",
+      "sha256": "35e7f274f106a039ccfd4ea99e7dcfae60d8fad36faec97712c814ab3a82f526",
+      "same_blob_on_remote": true
+    },
+    "proofs/oeis-a309906.R1.H1.lean": {
+      "problem": "oeis-a309906.R1.H1",
+      "git_blob": "e0c0e03c750584eb08961defefde75f10fe434d6",
+      "sha256": "2dd2e4c3d7a0760c6146c9642cceb8d1d98fd867bdbc61fdf5de1e8d3df5a7e4",
+      "same_blob_on_remote": true
+    },
+    "proofs/oeis-a397340.R1.H1.lean": {
+      "problem": "oeis-a397340.R1.H1",
+      "git_blob": "93dcf90e5ca1e9f29e638117d8ccc7de2e3cf092",
+      "sha256": "d3dbf51513cf6db9c58f53af4fffc22c6cdff93acb15a38c64b0f427dba57d25",
+      "same_blob_on_remote": true
+    },
+    "reductions/mo-484769.R1.lean": {
+      "problem": "mo-484769",
+      "git_blob": "22997806e8bc0a45ca177e26451427b4ac007111",
+      "sha256": "5e95230f4536d3cced66ef75d17c6cccfcac31ceb390654e2bac6032f075ae58",
+      "same_blob_on_remote": true
+    },
+    "reductions/oeis-a073761.R1.H2.R1.lean": {
+      "problem": "oeis-a073761.R1.H2",
+      "git_blob": "9ae4b5024ce0edb972195e9c2df7775a463ac7d2",
+      "sha256": "0d0b96204c1a71bbf3f5e2823768c3468edff758604b1f3e32a1f365faa5549e",
+      "same_blob_on_remote": true
+    },
+    "reductions/oeis-a205531.R1.lean": {
+      "problem": "oeis-a205531",
+      "git_blob": "34219f44523131bfd443cade6b8ae94ef5fade57",
+      "sha256": "70282920ad0dfbe90bda3b705c50857e278389ec539123ee5a89bbadb956f41f",
+      "same_blob_on_remote": true
+    },
+    "reductions/oeis-a228615.R1.lean": {
+      "problem": "oeis-a228615",
+      "git_blob": "725c220052b0262147ac7e57c72f130bed26806c",
+      "sha256": "2b5a21e68c903a2bf782e15fdf8e861c7a5997fb87118101de98f1bd09b533e4",
+      "same_blob_on_remote": true
+    },
+    "reductions/oeis-a248139.R1.lean": {
+      "problem": "oeis-a248139",
+      "git_blob": "c60f87e55f1297d8325a59258d2ca6b7b9c7babe",
+      "sha256": "672867e19c07b9b209219188f64d4b962064b2f75ee5817d82793fc27b95c2e5",
+      "same_blob_on_remote": true
+    },
+    "reductions/oeis-a334797.R1.lean": {
+      "problem": "oeis-a334797",
+      "git_blob": "e9c4481f13d75f797680f37677b6f2a2ebc0c8fa",
+      "sha256": "dee9e613f9466fc8a987c204c46bdf62ff2aa6bfca9f19b3954b860f978a6a42",
+      "same_blob_on_remote": true
+    },
+    "reductions/oeis-a364246.R1.H2.R1.lean": {
+      "problem": "oeis-a364246.R1.H2",
+      "git_blob": "fa1989d3bb517b54bdfd5a40fd8e701d217ed37d",
+      "sha256": "722aa02d2b8dfefe487296fa48c5b829cedeaf3cbceaba429b5c3e8db4cd76e4",
+      "same_blob_on_remote": true
+    },
+    "reductions/oeis-a397340.R1.lean": {
+      "problem": "oeis-a397340",
+      "git_blob": "dc9ce6a81292ef8a8a3b9f860eaa72622c6ffffb",
+      "sha256": "f356be9d241ccd9729d998923e6b82ff8c7b3d5262044f818630c40ad331d0a9",
+      "same_blob_on_remote": true
+    }
+  },
+  "excluded": [
+    "oeis-a027697.R2.H1, earlier exact proof PR 182772",
+    "oeis-a317800.R1.H2, independent check of DTitovAI contribution only",
+    "smooth Poincare known cases, independent check of merged compactness proof only",
+    "oeis-a081352.R1.H1, exact parent proof by rleshner PR 56018",
+    "oeis-a228143.R1.H3, NOELOO6 external pre-existing proof"
+  ]
+}
