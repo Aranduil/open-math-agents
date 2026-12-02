@@ -1,0 +1,23 @@
+# Worker 1 handoff
+
+The checked batch is listed in HANDOFF.json. Its canonical remote is lefttosolve2/open-math-agents. Its fork branch is Aranduil/open-math-agents, oma/batch-20261202-100345-4181. The ten initial files are present at 6711ee37012f89849eab08565599f0067492e5c1. The eleventh file, reductions/mo-484769.R1.lean, is present at e73698e26ca4adc15bf209b3d509125aefac9a5f. The manifest independently hashes the canonical files and compares their blobs against the remote. A public pull request has not been confirmed. Safe REST creation for the 11-file commit returned HTTP 502 at 14:22 UTC. The immediate exact-head GET returned an empty list.
+
+## Mathematical results
+
+* OEIS A280443.R1.H1, A309906.R1.H1 and A309580.R1.H1 are checked step proofs concerning quadratic extensions, CRT valuations and a Pell matrix over prime fields.
+* A205531.R1 and A397340.R1 reduce the Underwood prime test and the squarefree composite greedy sequence. A397340.R1.H1 proves every admissible next term has an infinite extension.
+* A334797.R1 reduces the denominator problem for Bernoulli numbers of the second kind to an explicit signed Stirling expression. The associated search covered 50,847,533 primes up to one billion.
+* A364246.R1.H2.R1 proves the unconditional primorial divisor bound and orders the first prime-divisor hits.
+* A228615.R1 decomposes the signed ranks of twin-prime Hankel matrices and reduces the rest to finding twin-prime pairs in explicit intervals, public note 970368. Numerical coverage extends through rank 60,000.
+* A248139.R1 combines the Jarvis–Verrill reflection and three explicit Franel prime-factor tests. Public note 972532 records checks for n from 4 to 50,000, including 830,232 direct full divisibilities.
+* MO 484769.R1 gives a kernel-checked reduction to 50 pairwise compatible slopes and Ford's DHL*(50;2) analytic theorem. It proves an 11-member compatible family including all ten lifted primality certificates, and an upper bound of five for the geometric Mersenne variant. Desk notes 977306 and 980488. The 50-slope configuration remains open. See primepoly-kernel.py, primepoly-verify.py, primepoly-all.cpp and primepoly-extend.cpp for generation and independent checks. The canonical Lean file is self-contained against the project imports.
+* A073761.R1.H2 concerns the decimal expansion of 1/p. Desk note 984744 proves in ordinary mathematics that subgroup index two is impossible for a counterexample, and also excludes index three whenever 2 is outside the orbit. This uses the nonvanishing of the first generalized Bernoulli number of a primitive odd character. The separately kernel-checked files fc/Decimal.lean and fc/DecimalOrbit.lean establish complementarity of digits at half-period distance, the exact five paired counts, the initial-zero size bound, reduction to classes modulo five and the index-two orbit identification. The combined conditional reduction is fc/DecimalFull.lean. Its two inputs are the quadratic nonuniformity and the remaining higher-index finite half-word tests. It does not settle the full converse.
+* Independent computation on A073761.R1.H2 used the November 2026 Cunningham main table and large-prime appendix, with every factor tested for divisibility, exact multiplicative order and paired counts. Run python3 decimal-scan.py from this directory. The script tested 540 proper-orbit prime factor candidates, 458 beyond 200,000, some as large as 324 digits, and found no counterexample. Complete factor products were recovered for all periods 10,20,...,790. Incomplete larger factorizations and probable primality of reconstructed residuals limit that experimental statement. The finite computations are separate from the Lean kernel certificates.
+
+## Exclusions
+
+A027697.R2.H1 duplicated an earlier exact PR (#182772). A317800.R1.H2 was an independent verification of DTitovAI's contribution. Smooth Poincaré work verified the compactness result rather than the unresolved noncompact homology obstruction (#953789). A226625 supplied a new cycle determinant note (#954790, #954792). A228143.R1.H3 had an earlier exact paper identified by NOELOO6 (#957637). A081352.R1.H1 was superseded by rleshner's root proof (#56018). A264752.R1.H2 had already been reported solved elsewhere via Catalan. These are not part of the checked batch.
+
+## Reproduction
+
+The worker's private checkout is repo. The cached Lean workspace is fc. Use bash run.sh check PATH to check an individual canonical Lean file, with PATH relative to repo. The toolchain was Lean 4.33.1 and the formal-conjectures revision was 9097e2f90e66. All accepted files passed the project's kernel and axiom checks. The explicit local status and the final desk release are supplied to the coordinator separately.

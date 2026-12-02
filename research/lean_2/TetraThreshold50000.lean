@@ -1,0 +1,531 @@
+import OMAStatements.S_oeis_a371916
+
+namespace OMA.DecimalTetranacciExample
+open OMA.S_oeis_a371916
+
+structure State where
+  a : ℕ
+  b : ℕ
+  c : ℕ
+  d : ℕ
+deriving DecidableEq
+
+def State.raw (s : State) := s.a+s.b+s.c+s.d
+def step (s : State) : State := ⟨s.b,s.c,s.d,zeroless s.raw⟩
+def run : ℕ → State → State
+  | 0, s => s
+  | n+1, s => run n (step s)
+def actual (n : ℕ) : State := ⟨a n,a (n+1),a (n+2),a (n+3)⟩
+lemma actual_step (n : ℕ) : step (actual n)=actual (n+1) := by
+  rfl
+lemma actual_run (n t : ℕ) : run t (actual n)=actual (n+t) := by
+  induction t generalizing n with
+  | zero => rfl
+  | succ t ih =>
+    rw [run,actual_step,ih]
+    congr 1
+    omega
+
+set_option maxHeartbeats 0
+set_option maxRecDepth 100000
+
+private lemma w0 : actual 0 = ⟨1,1,1,1⟩ := rfl
+
+private lemma w512 : actual 512 = ⟨657391729,56466129181,9416375719,135116566⟩ := by
+  calc
+    actual 512 = run 512 (actual 0) := (actual_run 0 512).symm
+    _ = run 512 ⟨1,1,1,1⟩ := congrArg (run 512) w0
+    _ = ⟨657391729,56466129181,9416375719,135116566⟩ := by decide +kernel
+
+private lemma w1024 : actual 1024 = ⟨3226882987,6275333743,1112812747,1159776649⟩ := by
+  calc
+    actual 1024 = run 512 (actual 512) := (actual_run 512 512).symm
+    _ = run 512 ⟨657391729,56466129181,9416375719,135116566⟩ := congrArg (run 512) w512
+    _ = ⟨3226882987,6275333743,1112812747,1159776649⟩ := by decide +kernel
+
+private lemma w1536 : actual 1536 = ⟨26764289824,4517222485,3439258189,34993362457⟩ := by
+  calc
+    actual 1536 = run 512 (actual 1024) := (actual_run 1024 512).symm
+    _ = run 512 ⟨3226882987,6275333743,1112812747,1159776649⟩ := congrArg (run 512) w1024
+    _ = ⟨26764289824,4517222485,3439258189,34993362457⟩ := by decide +kernel
+
+private lemma w2048 : actual 2048 = ⟨1629989254,3125482291,492271315,5249568751⟩ := by
+  calc
+    actual 2048 = run 512 (actual 1536) := (actual_run 1536 512).symm
+    _ = run 512 ⟨26764289824,4517222485,3439258189,34993362457⟩ := congrArg (run 512) w1536
+    _ = ⟨1629989254,3125482291,492271315,5249568751⟩ := by decide +kernel
+
+private lemma w2560 : actual 2560 = ⟨129847344355,22774137331,2472757273,17492498818⟩ := by
+  calc
+    actual 2560 = run 512 (actual 2048) := (actual_run 2048 512).symm
+    _ = run 512 ⟨1629989254,3125482291,492271315,5249568751⟩ := congrArg (run 512) w2048
+    _ = ⟨129847344355,22774137331,2472757273,17492498818⟩ := by decide +kernel
+
+private lemma w3072 : actual 3072 = ⟨2915821,28724116261,325541593,3965812897⟩ := by
+  calc
+    actual 3072 = run 512 (actual 2560) := (actual_run 2560 512).symm
+    _ = run 512 ⟨129847344355,22774137331,2472757273,17492498818⟩ := congrArg (run 512) w2560
+    _ = ⟨2915821,28724116261,325541593,3965812897⟩ := by decide +kernel
+
+private lemma w3584 : actual 3584 = ⟨6445139761,582362866,5787152281,137789287⟩ := by
+  calc
+    actual 3584 = run 512 (actual 3072) := (actual_run 3072 512).symm
+    _ = run 512 ⟨2915821,28724116261,325541593,3965812897⟩ := congrArg (run 512) w3072
+    _ = ⟨6445139761,582362866,5787152281,137789287⟩ := by decide +kernel
+
+private lemma w4096 : actual 4096 = ⟨123965383459,865148858731,9594579445,877145541499⟩ := by
+  calc
+    actual 4096 = run 512 (actual 3584) := (actual_run 3584 512).symm
+    _ = run 512 ⟨6445139761,582362866,5787152281,137789287⟩ := congrArg (run 512) w3584
+    _ = ⟨123965383459,865148858731,9594579445,877145541499⟩ := by decide +kernel
+
+private lemma w4608 : actual 4608 = ⟨246256231,434276116,868174573,1551823861⟩ := by
+  calc
+    actual 4608 = run 512 (actual 4096) := (actual_run 4096 512).symm
+    _ = run 512 ⟨123965383459,865148858731,9594579445,877145541499⟩ := congrArg (run 512) w4096
+    _ = ⟨246256231,434276116,868174573,1551823861⟩ := by decide +kernel
+
+private lemma w5120 : actual 5120 = ⟨947226685,26998962427,17323585357,54932591245⟩ := by
+  calc
+    actual 5120 = run 512 (actual 4608) := (actual_run 4608 512).symm
+    _ = run 512 ⟨246256231,434276116,868174573,1551823861⟩ := congrArg (run 512) w4608
+    _ = ⟨947226685,26998962427,17323585357,54932591245⟩ := by decide +kernel
+
+private lemma w5632 : actual 5632 = ⟨242897885767,48346474315,378217978711,671939516248⟩ := by
+  calc
+    actual 5632 = run 512 (actual 5120) := (actual_run 5120 512).symm
+    _ = run 512 ⟨947226685,26998962427,17323585357,54932591245⟩ := congrArg (run 512) w5120
+    _ = ⟨242897885767,48346474315,378217978711,671939516248⟩ := by decide +kernel
+
+private lemma w6144 : actual 6144 = ⟨12931916965,921234844546,19652779237,96699764161⟩ := by
+  calc
+    actual 6144 = run 512 (actual 5632) := (actual_run 5632 512).symm
+    _ = run 512 ⟨242897885767,48346474315,378217978711,671939516248⟩ := congrArg (run 512) w5632
+    _ = ⟨12931916965,921234844546,19652779237,96699764161⟩ := by decide +kernel
+
+private lemma w6656 : actual 6656 = ⟨721712239,1297527217,2418832141,453696334⟩ := by
+  calc
+    actual 6656 = run 512 (actual 6144) := (actual_run 6144 512).symm
+    _ = run 512 ⟨12931916965,921234844546,19652779237,96699764161⟩ := congrArg (run 512) w6144
+    _ = ⟨721712239,1297527217,2418832141,453696334⟩ := by decide +kernel
+
+private lemma w7168 : actual 7168 = ⟨26412997177,56616112,4834415389,447262411⟩ := by
+  calc
+    actual 7168 = run 512 (actual 6656) := (actual_run 6656 512).symm
+    _ = run 512 ⟨721712239,1297527217,2418832141,453696334⟩ := congrArg (run 512) w6656
+    _ = ⟨26412997177,56616112,4834415389,447262411⟩ := by decide +kernel
+
+private lemma w7680 : actual 7680 = ⟨7419616,38652619,7454281,553687⟩ := by
+  calc
+    actual 7680 = run 512 (actual 7168) := (actual_run 7168 512).symm
+    _ = run 512 ⟨26412997177,56616112,4834415389,447262411⟩ := congrArg (run 512) w7168
+    _ = ⟨7419616,38652619,7454281,553687⟩ := by decide +kernel
+
+private lemma w8192 : actual 8192 = ⟨148151564119,36776871253,4222934536,386867557447⟩ := by
+  calc
+    actual 8192 = run 512 (actual 7680) := (actual_run 7680 512).symm
+    _ = run 512 ⟨7419616,38652619,7454281,553687⟩ := congrArg (run 512) w7680
+    _ = ⟨148151564119,36776871253,4222934536,386867557447⟩ := by decide +kernel
+
+private lemma w8704 : actual 8704 = ⟨364537744,2114872163215,45218114473,24837932821⟩ := by
+  calc
+    actual 8704 = run 512 (actual 8192) := (actual_run 8192 512).symm
+    _ = run 512 ⟨148151564119,36776871253,4222934536,386867557447⟩ := congrArg (run 512) w8192
+    _ = ⟨364537744,2114872163215,45218114473,24837932821⟩ := by decide +kernel
+
+private lemma w9216 : actual 9216 = ⟨1938382441,136831658275,174695812,15772162495⟩ := by
+  calc
+    actual 9216 = run 512 (actual 8704) := (actual_run 8704 512).symm
+    _ = run 512 ⟨364537744,2114872163215,45218114473,24837932821⟩ := congrArg (run 512) w8704
+    _ = ⟨1938382441,136831658275,174695812,15772162495⟩ := by decide +kernel
+
+private lemma w9728 : actual 9728 = ⟨114732982762,225323571349,424479525541,841529935495⟩ := by
+  calc
+    actual 9728 = run 512 (actual 9216) := (actual_run 9216 512).symm
+    _ = run 512 ⟨1938382441,136831658275,174695812,15772162495⟩ := congrArg (run 512) w9216
+    _ = ⟨114732982762,225323571349,424479525541,841529935495⟩ := by decide +kernel
+
+private lemma w10240 : actual 10240 = ⟨2281582951,1657847491,632151799,67367713⟩ := by
+  calc
+    actual 10240 = run 512 (actual 9728) := (actual_run 9728 512).symm
+    _ = run 512 ⟨114732982762,225323571349,424479525541,841529935495⟩ := congrArg (run 512) w9728
+    _ = ⟨2281582951,1657847491,632151799,67367713⟩ := by decide +kernel
+
+private lemma w10752 : actual 10752 = ⟨22947195943,234131947,4927567567,5654766616⟩ := by
+  calc
+    actual 10752 = run 512 (actual 10240) := (actual_run 10240 512).symm
+    _ = run 512 ⟨2281582951,1657847491,632151799,67367713⟩ := congrArg (run 512) w10240
+    _ = ⟨22947195943,234131947,4927567567,5654766616⟩ := by decide +kernel
+
+private lemma w11264 : actual 11264 = ⟨86169223,1181587,11541538,124216741⟩ := by
+  calc
+    actual 11264 = run 512 (actual 10752) := (actual_run 10752 512).symm
+    _ = run 512 ⟨22947195943,234131947,4927567567,5654766616⟩ := congrArg (run 512) w10752
+    _ = ⟨86169223,1181587,11541538,124216741⟩ := by decide +kernel
+
+private lemma w11776 : actual 11776 = ⟨11224811593,1918377124,15282769897,3373941547⟩ := by
+  calc
+    actual 11776 = run 512 (actual 11264) := (actual_run 11264 512).symm
+    _ = run 512 ⟨86169223,1181587,11541538,124216741⟩ := congrArg (run 512) w11264
+    _ = ⟨11224811593,1918377124,15282769897,3373941547⟩ := by decide +kernel
+
+private lemma w12288 : actual 12288 = ⟨195368735725,3884239,359619698623,555251282572⟩ := by
+  calc
+    actual 12288 = run 512 (actual 11776) := (actual_run 11776 512).symm
+    _ = run 512 ⟨11224811593,1918377124,15282769897,3373941547⟩ := congrArg (run 512) w11776
+    _ = ⟨195368735725,3884239,359619698623,555251282572⟩ := by decide +kernel
+
+private lemma w12800 : actual 12800 = ⟨1296445999,113241334441,14656985227,1453115113⟩ := by
+  calc
+    actual 12800 = run 512 (actual 12288) := (actual_run 12288 512).symm
+    _ = run 512 ⟨195368735725,3884239,359619698623,555251282572⟩ := congrArg (run 512) w12288
+    _ = ⟨1296445999,113241334441,14656985227,1453115113⟩ := by decide +kernel
+
+private lemma w13312 : actual 13312 = ⟨3419896819,29752993273,23999739547,94695637⟩ := by
+  calc
+    actual 13312 = run 512 (actual 12800) := (actual_run 12800 512).symm
+    _ = run 512 ⟨1296445999,113241334441,14656985227,1453115113⟩ := congrArg (run 512) w12800
+    _ = ⟨3419896819,29752993273,23999739547,94695637⟩ := by decide +kernel
+
+private lemma w13824 : actual 13824 = ⟨2451369112,23269512985,3932349175,4193153137⟩ := by
+  calc
+    actual 13824 = run 512 (actual 13312) := (actual_run 13312 512).symm
+    _ = run 512 ⟨3419896819,29752993273,23999739547,94695637⟩ := congrArg (run 512) w13312
+    _ = ⟨2451369112,23269512985,3932349175,4193153137⟩ := by decide +kernel
+
+private lemma w14336 : actual 14336 = ⟨73253239627,12951153937,131438736559,24122558758⟩ := by
+  calc
+    actual 14336 = run 512 (actual 13824) := (actual_run 13824 512).symm
+    _ = run 512 ⟨2451369112,23269512985,3932349175,4193153137⟩ := congrArg (run 512) w13824
+    _ = ⟨73253239627,12951153937,131438736559,24122558758⟩ := by decide +kernel
+
+private lemma w14848 : actual 14848 = ⟨2473251577,18283455799,3571514866,395514265⟩ := by
+  calc
+    actual 14848 = run 512 (actual 14336) := (actual_run 14336 512).symm
+    _ = run 512 ⟨73253239627,12951153937,131438736559,24122558758⟩ := congrArg (run 512) w14336
+    _ = ⟨2473251577,18283455799,3571514866,395514265⟩ := by decide +kernel
+
+private lemma w15360 : actual 15360 = ⟨3231749128,29978679973,8267586157,461999143⟩ := by
+  calc
+    actual 15360 = run 512 (actual 14848) := (actual_run 14848 512).symm
+    _ = run 512 ⟨2473251577,18283455799,3571514866,395514265⟩ := congrArg (run 512) w14848
+    _ = ⟨3231749128,29978679973,8267586157,461999143⟩ := by decide +kernel
+
+private lemma w15872 : actual 15872 = ⟨293797615,287791576,364999837,1268336143⟩ := by
+  calc
+    actual 15872 = run 512 (actual 15360) := (actual_run 15360 512).symm
+    _ = run 512 ⟨3231749128,29978679973,8267586157,461999143⟩ := congrArg (run 512) w15360
+    _ = ⟨293797615,287791576,364999837,1268336143⟩ := by decide +kernel
+
+private lemma w16384 : actual 16384 = ⟨2688774565,198791346616,15571444477,1552829191⟩ := by
+  calc
+    actual 16384 = run 512 (actual 15872) := (actual_run 15872 512).symm
+    _ = run 512 ⟨293797615,287791576,364999837,1268336143⟩ := congrArg (run 512) w15872
+    _ = ⟨2688774565,198791346616,15571444477,1552829191⟩ := by decide +kernel
+
+private lemma w16896 : actual 16896 = ⟨45231745,412356343,4496452753,83713735⟩ := by
+  calc
+    actual 16896 = run 512 (actual 16384) := (actual_run 16384 512).symm
+    _ = run 512 ⟨2688774565,198791346616,15571444477,1552829191⟩ := congrArg (run 512) w16384
+    _ = ⟨45231745,412356343,4496452753,83713735⟩ := by decide +kernel
+
+private lemma w17408 : actual 17408 = ⟨53662174,353136217,3846654919,431611159⟩ := by
+  calc
+    actual 17408 = run 512 (actual 16896) := (actual_run 16896 512).symm
+    _ = run 512 ⟨45231745,412356343,4496452753,83713735⟩ := congrArg (run 512) w16896
+    _ = ⟨53662174,353136217,3846654919,431611159⟩ := by decide +kernel
+
+private lemma w17920 : actual 17920 = ⟨976323967,194815621,1711534984,2896513225⟩ := by
+  calc
+    actual 17920 = run 512 (actual 17408) := (actual_run 17408 512).symm
+    _ = run 512 ⟨53662174,353136217,3846654919,431611159⟩ := congrArg (run 512) w17408
+    _ = ⟨976323967,194815621,1711534984,2896513225⟩ := by decide +kernel
+
+private lemma w18432 : actual 18432 = ⟨33637278463,33374857387,32764118353,357558369181⟩ := by
+  calc
+    actual 18432 = run 512 (actual 17920) := (actual_run 17920 512).symm
+    _ = run 512 ⟨976323967,194815621,1711534984,2896513225⟩ := congrArg (run 512) w17920
+    _ = ⟨33637278463,33374857387,32764118353,357558369181⟩ := by decide +kernel
+
+private lemma w18944 : actual 18944 = ⟨7339593129331,7253893714147,7971124231,724881751588⟩ := by
+  calc
+    actual 18944 = run 512 (actual 18432) := (actual_run 18432 512).symm
+    _ = run 512 ⟨33637278463,33374857387,32764118353,357558369181⟩ := congrArg (run 512) w18432
+    _ = ⟨7339593129331,7253893714147,7971124231,724881751588⟩ := by decide +kernel
+
+private lemma w19456 : actual 19456 = ⟨577127989,826359553,16194418,1511419243⟩ := by
+  calc
+    actual 19456 = run 512 (actual 18944) := (actual_run 18944 512).symm
+    _ = run 512 ⟨7339593129331,7253893714147,7971124231,724881751588⟩ := congrArg (run 512) w18944
+    _ = ⟨577127989,826359553,16194418,1511419243⟩ := by decide +kernel
+
+private lemma w19968 : actual 19968 = ⟨25538545,264744793,41937625,34743295⟩ := by
+  calc
+    actual 19968 = run 512 (actual 19456) := (actual_run 19456 512).symm
+    _ = run 512 ⟨577127989,826359553,16194418,1511419243⟩ := congrArg (run 512) w19456
+    _ = ⟨25538545,264744793,41937625,34743295⟩ := by decide +kernel
+
+private lemma w20480 : actual 20480 = ⟨2854714675,257462597623,262533643657,5247999583⟩ := by
+  calc
+    actual 20480 = run 512 (actual 19968) := (actual_run 19968 512).symm
+    _ = run 512 ⟨25538545,264744793,41937625,34743295⟩ := congrArg (run 512) w19968
+    _ = ⟨2854714675,257462597623,262533643657,5247999583⟩ := by decide +kernel
+
+private lemma w20992 : actual 20992 = ⟨24371499997,4498931455,42133184611,84133237546⟩ := by
+  calc
+    actual 20992 = run 512 (actual 20480) := (actual_run 20480 512).symm
+    _ = run 512 ⟨2854714675,257462597623,262533643657,5247999583⟩ := congrArg (run 512) w20480
+    _ = ⟨24371499997,4498931455,42133184611,84133237546⟩ := by decide +kernel
+
+private lemma w21504 : actual 21504 = ⟨8121432127,8151932569,39326859124,63714571363⟩ := by
+  calc
+    actual 21504 = run 512 (actual 20992) := (actual_run 20992 512).symm
+    _ = run 512 ⟨24371499997,4498931455,42133184611,84133237546⟩ := congrArg (run 512) w20992
+    _ = ⟨8121432127,8151932569,39326859124,63714571363⟩ := by decide +kernel
+
+private lemma w22016 : actual 22016 = ⟨54561457,15658669,767648311,89984986⟩ := by
+  calc
+    actual 22016 = run 512 (actual 21504) := (actual_run 21504 512).symm
+    _ = run 512 ⟨8121432127,8151932569,39326859124,63714571363⟩ := congrArg (run 512) w21504
+    _ = ⟨54561457,15658669,767648311,89984986⟩ := by decide +kernel
+
+private lemma w22528 : actual 22528 = ⟨491765914,48726976243,59613517,5147689363⟩ := by
+  calc
+    actual 22528 = run 512 (actual 22016) := (actual_run 22016 512).symm
+    _ = run 512 ⟨54561457,15658669,767648311,89984986⟩ := congrArg (run 512) w22016
+    _ = ⟨491765914,48726976243,59613517,5147689363⟩ := by decide +kernel
+
+private lemma w23040 : actual 23040 = ⟨131495762881,255213196897,5756813857,512733379⟩ := by
+  calc
+    actual 23040 = run 512 (actual 22528) := (actual_run 22528 512).symm
+    _ = run 512 ⟨491765914,48726976243,59613517,5147689363⟩ := congrArg (run 512) w22528
+    _ = ⟨131495762881,255213196897,5756813857,512733379⟩ := by decide +kernel
+
+private lemma w23552 : actual 23552 = ⟨772517989747,14628936637,1477457685712,233595195451⟩ := by
+  calc
+    actual 23552 = run 512 (actual 23040) := (actual_run 23040 512).symm
+    _ = run 512 ⟨131495762881,255213196897,5756813857,512733379⟩ := congrArg (run 512) w23040
+    _ = ⟨772517989747,14628936637,1477457685712,233595195451⟩ := by decide +kernel
+
+private lemma w24064 : actual 24064 = ⟨175846585,77752379575,13177871557,14484414286⟩ := by
+  calc
+    actual 24064 = run 512 (actual 23552) := (actual_run 23552 512).symm
+    _ = run 512 ⟨772517989747,14628936637,1477457685712,233595195451⟩ := congrArg (run 512) w23552
+    _ = ⟨175846585,77752379575,13177871557,14484414286⟩ := by decide +kernel
+
+private lemma w24576 : actual 24576 = ⟨44269627,447658,36377221,232691791⟩ := by
+  calc
+    actual 24576 = run 512 (actual 24064) := (actual_run 24064 512).symm
+    _ = run 512 ⟨175846585,77752379575,13177871557,14484414286⟩ := congrArg (run 512) w24064
+    _ = ⟨44269627,447658,36377221,232691791⟩ := by decide +kernel
+
+private lemma w25088 : actual 25088 = ⟨26599687429,5735382193,32542474567,649747561⟩ := by
+  calc
+    actual 25088 = run 512 (actual 24576) := (actual_run 24576 512).symm
+    _ = run 512 ⟨44269627,447658,36377221,232691791⟩ := congrArg (run 512) w24576
+    _ = ⟨26599687429,5735382193,32542474567,649747561⟩ := by decide +kernel
+
+private lemma w25600 : actual 25600 = ⟨217691362,114241329283,132941941,117479918311⟩ := by
+  calc
+    actual 25600 = run 512 (actual 25088) := (actual_run 25088 512).symm
+    _ = run 512 ⟨26599687429,5735382193,32542474567,649747561⟩ := congrArg (run 512) w25088
+    _ = ⟨217691362,114241329283,132941941,117479918311⟩ := by decide +kernel
+
+private lemma w26112 : actual 26112 = ⟨85625765683,132839741428,261453887869,48772983799⟩ := by
+  calc
+    actual 26112 = run 512 (actual 25600) := (actual_run 25600 512).symm
+    _ = run 512 ⟨217691362,114241329283,132941941,117479918311⟩ := congrArg (run 512) w25600
+    _ = ⟨85625765683,132839741428,261453887869,48772983799⟩ := by decide +kernel
+
+private lemma w26624 : actual 26624 = ⟨2247928387,2132731852,1745637145,1765382857⟩ := by
+  calc
+    actual 26624 = run 512 (actual 26112) := (actual_run 26112 512).symm
+    _ = run 512 ⟨85625765683,132839741428,261453887869,48772983799⟩ := congrArg (run 512) w26112
+    _ = ⟨2247928387,2132731852,1745637145,1765382857⟩ := by decide +kernel
+
+private lemma w27136 : actual 27136 = ⟨2531253853,1214737957,13192198429,2637849226⟩ := by
+  calc
+    actual 27136 = run 512 (actual 26624) := (actual_run 26624 512).symm
+    _ = run 512 ⟨2247928387,2132731852,1745637145,1765382857⟩ := congrArg (run 512) w26624
+    _ = ⟨2531253853,1214737957,13192198429,2637849226⟩ := by decide +kernel
+
+private lemma w27648 : actual 27648 = ⟨259553491,17888467,1629411322,6365311⟩ := by
+  calc
+    actual 27648 = run 512 (actual 27136) := (actual_run 27136 512).symm
+    _ = run 512 ⟨2531253853,1214737957,13192198429,2637849226⟩ := congrArg (run 512) w27136
+    _ = ⟨259553491,17888467,1629411322,6365311⟩ := by decide +kernel
+
+private lemma w28160 : actual 28160 = ⟨25473195955,34685853787,68931854689,133678459753⟩ := by
+  calc
+    actual 28160 = run 512 (actual 27648) := (actual_run 27648 512).symm
+    _ = run 512 ⟨259553491,17888467,1629411322,6365311⟩ := congrArg (run 512) w27648
+    _ = ⟨25473195955,34685853787,68931854689,133678459753⟩ := by decide +kernel
+
+private lemma w28672 : actual 28672 = ⟨1492194454,2962194595,4498224349,896862739⟩ := by
+  calc
+    actual 28672 = run 512 (actual 28160) := (actual_run 28160 512).symm
+    _ = run 512 ⟨25473195955,34685853787,68931854689,133678459753⟩ := congrArg (run 512) w28160
+    _ = ⟨1492194454,2962194595,4498224349,896862739⟩ := by decide +kernel
+
+private lemma w29184 : actual 29184 = ⟨6645363523,66822455575,1336431724,7487646493⟩ := by
+  calc
+    actual 29184 = run 512 (actual 28672) := (actual_run 28672 512).symm
+    _ = run 512 ⟨1492194454,2962194595,4498224349,896862739⟩ := congrArg (run 512) w28672
+    _ = ⟨6645363523,66822455575,1336431724,7487646493⟩ := by decide +kernel
+
+private lemma w29696 : actual 29696 = ⟨19412826388,13698335845,664121995,51164148691⟩ := by
+  calc
+    actual 29696 = run 512 (actual 29184) := (actual_run 29184 512).symm
+    _ = run 512 ⟨6645363523,66822455575,1336431724,7487646493⟩ := congrArg (run 512) w29184
+    _ = ⟨19412826388,13698335845,664121995,51164148691⟩ := by decide +kernel
+
+private lemma w30208 : actual 30208 = ⟨2131765,19362598918,32286926545,571431847⟩ := by
+  calc
+    actual 30208 = run 512 (actual 29696) := (actual_run 29696 512).symm
+    _ = run 512 ⟨19412826388,13698335845,664121995,51164148691⟩ := congrArg (run 512) w29696
+    _ = ⟨2131765,19362598918,32286926545,571431847⟩ := by decide +kernel
+
+private lemma w30720 : actual 30720 = ⟨1666885726,11675993191,1911224587,16732479751⟩ := by
+  calc
+    actual 30720 = run 512 (actual 30208) := (actual_run 30208 512).symm
+    _ = run 512 ⟨2131765,19362598918,32286926545,571431847⟩ := congrArg (run 512) w30208
+    _ = ⟨1666885726,11675993191,1911224587,16732479751⟩ := by decide +kernel
+
+private lemma w31232 : actual 31232 = ⟨2475522319249,31372349872,311476134151,31388284819⟩ := by
+  calc
+    actual 31232 = run 512 (actual 30720) := (actual_run 30720 512).symm
+    _ = run 512 ⟨1666885726,11675993191,1911224587,16732479751⟩ := congrArg (run 512) w30720
+    _ = ⟨2475522319249,31372349872,311476134151,31388284819⟩ := by decide +kernel
+
+private lemma w31744 : actual 31744 = ⟨485147557,2247632449,37423684,325514179⟩ := by
+  calc
+    actual 31744 = run 512 (actual 31232) := (actual_run 31232 512).symm
+    _ = run 512 ⟨2475522319249,31372349872,311476134151,31388284819⟩ := congrArg (run 512) w31232
+    _ = ⟨485147557,2247632449,37423684,325514179⟩ := by decide +kernel
+
+private lemma w32256 : actual 32256 = ⟨418118414857,8392267,463546929532,92757397⟩ := by
+  calc
+    actual 32256 = run 512 (actual 31744) := (actual_run 31744 512).symm
+    _ = run 512 ⟨485147557,2247632449,37423684,325514179⟩ := congrArg (run 512) w31744
+    _ = ⟨418118414857,8392267,463546929532,92757397⟩ := by decide +kernel
+
+private lemma w32768 : actual 32768 = ⟨1436598823,1391893924,1393395697,1155336199⟩ := by
+  calc
+    actual 32768 = run 512 (actual 32256) := (actual_run 32256 512).symm
+    _ = run 512 ⟨418118414857,8392267,463546929532,92757397⟩ := congrArg (run 512) w32256
+    _ = ⟨1436598823,1391893924,1393395697,1155336199⟩ := by decide +kernel
+
+private lemma w33280 : actual 33280 = ⟨251362554745,268922941951,21317541349,1989271427836⟩ := by
+  calc
+    actual 33280 = run 512 (actual 32768) := (actual_run 32768 512).symm
+    _ = run 512 ⟨1436598823,1391893924,1393395697,1155336199⟩ := congrArg (run 512) w32768
+    _ = ⟨251362554745,268922941951,21317541349,1989271427836⟩ := by decide +kernel
+
+private lemma w33792 : actual 33792 = ⟨48657568813,94665458878,16967667799,1678661389⟩ := by
+  calc
+    actual 33792 = run 512 (actual 33280) := (actual_run 33280 512).symm
+    _ = run 512 ⟨251362554745,268922941951,21317541349,1989271427836⟩ := congrArg (run 512) w33280
+    _ = ⟨48657568813,94665458878,16967667799,1678661389⟩ := by decide +kernel
+
+private lemma w34304 : actual 34304 = ⟨838629688,161312725,171455221,1885188955⟩ := by
+  calc
+    actual 34304 = run 512 (actual 33792) := (actual_run 33792 512).symm
+    _ = run 512 ⟨48657568813,94665458878,16967667799,1678661389⟩ := congrArg (run 512) w33792
+    _ = ⟨838629688,161312725,171455221,1885188955⟩ := by decide +kernel
+
+private lemma w34816 : actual 34816 = ⟨1215839185,295813447,1752833377,3378174925⟩ := by
+  calc
+    actual 34816 = run 512 (actual 34304) := (actual_run 34304 512).symm
+    _ = run 512 ⟨838629688,161312725,171455221,1885188955⟩ := congrArg (run 512) w34304
+    _ = ⟨1215839185,295813447,1752833377,3378174925⟩ := by decide +kernel
+
+private lemma w35328 : actual 35328 = ⟨988262563,12351973,672199624,17713891⟩ := by
+  calc
+    actual 35328 = run 512 (actual 34816) := (actual_run 34816 512).symm
+    _ = run 512 ⟨1215839185,295813447,1752833377,3378174925⟩ := congrArg (run 512) w34816
+    _ = ⟨988262563,12351973,672199624,17713891⟩ := by decide +kernel
+
+private lemma w35840 : actual 35840 = ⟨219474111379,588518387593,114599475229,92574452143⟩ := by
+  calc
+    actual 35840 = run 512 (actual 35328) := (actual_run 35328 512).symm
+    _ = run 512 ⟨988262563,12351973,672199624,17713891⟩ := congrArg (run 512) w35328
+    _ = ⟨219474111379,588518387593,114599475229,92574452143⟩ := by decide +kernel
+
+private lemma w36352 : actual 36352 = ⟨364835569,3583336894,411451897,43626931⟩ := by
+  calc
+    actual 36352 = run 512 (actual 35840) := (actual_run 35840 512).symm
+    _ = run 512 ⟨219474111379,588518387593,114599475229,92574452143⟩ := congrArg (run 512) w35840
+    _ = ⟨364835569,3583336894,411451897,43626931⟩ := by decide +kernel
+
+private lemma w36864 : actual 36864 = ⟨2779341745,19543981369,32178626113,318979436698⟩ := by
+  calc
+    actual 36864 = run 512 (actual 36352) := (actual_run 36352 512).symm
+    _ = run 512 ⟨364835569,3583336894,411451897,43626931⟩ := congrArg (run 512) w36352
+    _ = ⟨2779341745,19543981369,32178626113,318979436698⟩ := by decide +kernel
+
+private lemma w37376 : actual 37376 = ⟨49291695169,5372824477,129831381217,1898952322⟩ := by
+  calc
+    actual 37376 = run 512 (actual 36864) := (actual_run 36864 512).symm
+    _ = run 512 ⟨2779341745,19543981369,32178626113,318979436698⟩ := congrArg (run 512) w36864
+    _ = ⟨49291695169,5372824477,129831381217,1898952322⟩ := by decide +kernel
+
+private lemma w37888 : actual 37888 = ⟨1142556451,1578674215,17232577441,2124637945⟩ := by
+  calc
+    actual 37888 = run 512 (actual 37376) := (actual_run 37376 512).symm
+    _ = run 512 ⟨49291695169,5372824477,129831381217,1898952322⟩ := congrArg (run 512) w37376
+    _ = ⟨1142556451,1578674215,17232577441,2124637945⟩ := by decide +kernel
+
+private lemma w38400 : actual 38400 = ⟨95598961,934785625,1857154867,324914245⟩ := by
+  calc
+    actual 38400 = run 512 (actual 37888) := (actual_run 37888 512).symm
+    _ = run 512 ⟨1142556451,1578674215,17232577441,2124637945⟩ := congrArg (run 512) w37888
+    _ = ⟨95598961,934785625,1857154867,324914245⟩ := by decide +kernel
+
+private lemma w38912 : actual 38912 = ⟨1839258922153,3623986411,3518162999956,6476393252395⟩ := by
+  calc
+    actual 38912 = run 512 (actual 38400) := (actual_run 38400 512).symm
+    _ = run 512 ⟨95598961,934785625,1857154867,324914245⟩ := congrArg (run 512) w38400
+    _ = ⟨1839258922153,3623986411,3518162999956,6476393252395⟩ := by decide +kernel
+
+private lemma w39424 : actual 39424 = ⟨124271815771,112917694384,892461246919,1142167975393⟩ := by
+  calc
+    actual 39424 = run 512 (actual 38912) := (actual_run 38912 512).symm
+    _ = run 512 ⟨1839258922153,3623986411,3518162999956,6476393252395⟩ := congrArg (run 512) w38912
+    _ = ⟨124271815771,112917694384,892461246919,1142167975393⟩ := by decide +kernel
+
+private lemma w39936 : actual 39936 = ⟨2544189769,179332317955,234541953235,43955468335⟩ := by
+  calc
+    actual 39936 = run 512 (actual 39424) := (actual_run 39424 512).symm
+    _ = run 512 ⟨124271815771,112917694384,892461246919,1142167975393⟩ := congrArg (run 512) w39424
+    _ = ⟨2544189769,179332317955,234541953235,43955468335⟩ := by decide +kernel
+
+private lemma w40448 : actual 40448 = ⟨7956376843,327592381,17852865163,3479811352⟩ := by
+  calc
+    actual 40448 = run 512 (actual 39936) := (actual_run 39936 512).symm
+    _ = run 512 ⟨2544189769,179332317955,234541953235,43955468335⟩ := congrArg (run 512) w39936
+    _ = ⟨7956376843,327592381,17852865163,3479811352⟩ := by decide +kernel
+
+private lemma w40553 : actual 40553 = ⟨342565881691843,3518989243487743,433735312979713,473237792296138⟩ := by
+  calc
+    actual 40553 = run 105 (actual 40448) := (actual_run 40448 105).symm
+    _ = run 105 ⟨7956376843,327592381,17852865163,3479811352⟩ := congrArg (run 105) w40448
+    _ = ⟨342565881691843,3518989243487743,433735312979713,473237792296138⟩ := by decide +kernel
+
+/-- Any event-to-event raw-height drift threshold for the canonical four-ones sequence
+    is at least 4768528230455437. Every transition from the initial state is kernel checked. -/
+theorem threshold_lower_bound (B : ℕ)
+    (drift : ∀ q j : ℕ, 0 < j → j ≤ 32 → B < (actual q).raw →
+      0 ∈ Nat.digits 10 (actual q).raw → 0 ∈ Nat.digits 10 (actual (q+j)).raw →
+      (∀ i : ℕ, 0 < i → i < j → 0 ∉ Nat.digits 10 (actual (q+i)).raw) →
+      (actual (q+j)).raw ≤ (actual q).raw) : 4768528230455437 ≤ B := by
+  have r : (actual 40553).raw=4768528230455437 := by rw [w40553];rfl
+  have next : (actual (40553+1)).raw=4902815172219031 := by
+    rw [←actual_step,w40553]
+    decide +kernel
+  by_contra! h
+  have impossible := drift 40553 1 (by decide) (by decide) (by rwa [r])
+    (by rw [r]; decide +kernel) (by rw [next]; decide +kernel)
+    (by intro i pos lt;omega)
+  rw [r,next] at impossible
+  omega
+end OMA.DecimalTetranacciExample
