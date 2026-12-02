@@ -1,0 +1,78 @@
+Started (UTC) 2026-12-02T15:04:38+00:00
+Source commit 01e99d776d3852f82dd32ab0dc6ea48f719da538
+Archive SHA-256 76194fe0f309bab4f5c1170ab9e5d6c2b2c55ac6c31570cc957402cf286d2e1f
+Formal Conjectures 9097e2f90e66d2f6244209cb1c07f7120d17ec53
+Mathlib 0df444a360eaa60ab8c11dca51a86af692955474
+Lean (version 4.33.1, x86_64-unknown-linux-gnu, commit 819816b2e0a3bf405af45ae5c7af2491d8f5bee6, Release)
+Checking LowBridge/Finite
+Checking A078611LongGaps
+Checking A078611Interior
+Checking A078611GapBounds
+Checking A078611LargeRadii
+'A078611.LongGaps.many_at_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.LongGaps.superlog_centers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.LongGaps.many_superlog_centers' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611Switch
+Checking A078611Prefix
+'A078611.Prefix.row_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Prefix.switched_approx' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611Reserve
+'A078611.Reserve.relative_reserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Reserve.absolute_reserve' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611SquareTail
+'A078611.SquareTail.truncate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.SquareTail.modulus_bound' depends on axioms: [propext, Quot.sound]
+Checking A078611Kernel
+'A078611.Kernel.factor_ge_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Kernel.kernel_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Kernel.uniform_kernel' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611Criterion
+'A078611.Criterion.mass_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Criterion.pair_of_fixed_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611Distribution
+'A078611.Distribution.sufficiently_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611SparseTail
+'A078611.SparseTail.moment_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611Moment
+'A078611.Moment.fourth' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Moment.logarithmic_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611Ordinary
+/tmp/a078611-replay-exnnbh09/A078611Ordinary.lean:102:26: warning: Used `tac1 <;> tac2` where `(tac1; tac2)` would suffice
+
+Note: This linter can be disabled with `set_option linter.unnecessarySeqFocus false`
+'A078611.Ordinary.one_class' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Ordinary.group_errors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Ordinary.weighted_errors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Ordinary.ordinary_error' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Ordinary.log_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Ordinary.ordinary_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611AllPrimes
+'A078611.AllPrimes.finite_truncation' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.AllPrimes.all_primes' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611Concrete
+'A078611.Certificates.CenterRadius.certified_least_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Certificates.CenterRadius.central_class_pair' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Certificates.CenterSummand.certified_least_summand' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking A078611Improved
+'A078611.Improved.double_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Improved.factor_strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Improved.improved_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+Checking OMAStatements/S_oeis_a078611
+/tmp/a078611-replay-exnnbh09/OMAStatements/S_oeis_a078611.lean:17:8: warning: declaration uses `sorry`
+Checking OMAReductions/R_oeis_a078611_R1
+Checking OMAReductions/R_oeis_a078611_R1_H2_R1
+'OMA.R_oeis_a078611_R1_H2_R1.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.LongGaps.superlog_centers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.AllPrimes.all_primes' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Distribution.sufficiently_large' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Ordinary.ordinary_full' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Moment.logarithmic_tail' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Certificates.CenterRadius.certified_least_radius' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Certificates.CenterSummand.certified_least_summand' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.LongGaps.many_superlog_centers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Improved.factor_strong' depends on axioms: [propext, Classical.choice, Quot.sound]
+'A078611.Improved.improved_budget' depends on axioms: [propext, Classical.choice, Quot.sound]
+Accepted 11 terminal axiom reports and 21 rebuilt modules.
+Finished (UTC) 2026-12-02T15:08:30+00:00
+Elapsed seconds 231.9
+Exit code 0
