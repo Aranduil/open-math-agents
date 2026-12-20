@@ -1,11 +1,15 @@
 import OMAReductions.R_Erdos1182_erdos_1182_variants_brandt_expects_R1_H1_R1
+import Mathlib.Combinatorics.Hall.Finite
 
 /-!
 Contractible edges in the residual Brandt lower bound.
 Credit: @qtyan0721. AI-assisted (OpenAI Codex).
 The parent split is by the host. Here we minimize over connected graphs
 with bounded excess, so that arbitrary edge contractions are allowed.
-This differs from minimizing over induced subgraphs of the input.
+The proof now settles the full range 12 times the red maximum degree
+at most n for sufficiently large n. The remaining steps retain the
+contraction data and the endpoint constraints.
+The reservoir proof improves our PR #326004 and does not import it.
 -/
 namespace OMA.R_Erdos1182_erdos_1182_variants_brandt_expects_R1_H1_R1_H2_R3
 open SimpleGraph Filter
@@ -15,7 +19,7 @@ Their neighbours each obey the stronger external-degree bound. -/
 def H1 : Prop := ∀ᶠ n : ℕ in atTop, ∀ C : SimpleGraph (Fin (2*n-1)),
   C.CliqueFree 3 → ¬ Nonempty (C →g cycleGraph 5) →
   ∀ D : ℕ, (∀ v, (C.neighborSet v).ncard ≤ D) → (∃ v, (C.neighborSet v).ncard = D) →
-  n < (D+2)^2 → D+2 ≤ n →
+  n ≤ 2*D → D+2 ≤ n →
   ∀ (W : Type) [Fintype W] (J : SimpleGraph W), J.Connected →
   D < Fintype.card W → Fintype.card W ≤ n → J.edgeSet.ncard ≤ n + Fintype.card W + 1 →
   (∀ x, 2*n ≤ Fintype.card W + (J.neighborSet x).ncard * D) →
@@ -35,7 +39,7 @@ degree three must already be independent by the edge condition. -/
 def H2 : Prop := ∀ᶠ n : ℕ in atTop, ∀ C : SimpleGraph (Fin (2*n-1)),
   C.CliqueFree 3 → ¬ Nonempty (C →g cycleGraph 5) →
   ∀ D : ℕ, (∀ v, (C.neighborSet v).ncard ≤ D) → (∃ v, (C.neighborSet v).ncard = D) →
-  n < (D+2)^2 → D+2 ≤ n →
+  n < 12*D → D+2 ≤ n →
   ∀ (W : Type) [Fintype W] (J : SimpleGraph W), J.Connected →
   D < Fintype.card W → Fintype.card W ≤ n → J.edgeSet.ncard ≤ n + Fintype.card W + 1 →
   (∀ x, 2*n ≤ Fintype.card W + (J.neighborSet x).ncard * D) →
@@ -46,7 +50,6 @@ def H2 : Prop := ∀ᶠ n : ℕ in atTop, ∀ C : SimpleGraph (Fin (2*n-1)),
     (∀ a b, a ≠ x → b ≠ x → f a = f b → a = b) ∧
     ∀ a b, J.Adj a b → f a ≠ f b → Cᶜ.Adj (f a) (f b)) →
   (∀ x, 3 ≤ (J.neighborSet x).ncard) → J.IsContained Cᶜ
-
 
 /-- A blue clique with one spare vertex suffices as soon as that vertex
 can accommodate the neighbourhood of one guest vertex. -/
@@ -161,7 +164,6 @@ lemma endpoint {n : ℕ} (hn : 8 ≤ n) (G : SimpleGraph (Fin n))
   exact (compl_adj C _ _).mpr ⟨f.injective.ne ij.ne,fun r => hc _
     (is3Clique_triple_iff.mpr ⟨ai.symm,aj.symm,r⟩)⟩
 
-
 /-- Contract one edge. The cost in edges is at least one and the cost
 in vertices is exactly one, even in the presence of common neighbours.
 The output is a placement with exactly the specified collision. -/
@@ -219,7 +221,6 @@ lemma fold_edge {W V : Type} [Fintype W] (J : SimpleGraph W) (B : SimpleGraph V)
     simpa only [p, dif_pos ha, dif_pos hb] using t
   · intro a b h ne
     exact hf (step a b h (fun eq => ne (congrArg f eq)))
-
 
 /-- Choose a fresh position for one end, optionally avoiding a position
 already chosen for the other end. Only external neighbours matter. -/
@@ -322,7 +323,6 @@ lemma unfold_edge {W V : Type} (J : SimpleGraph W) (C : SimpleGraph V)
   exact put p (f y) ((compl_adj C _ _).mpr ⟨fp y,fun r => hp r.symm⟩)
     (fun w _ _ => fp w) away (fun w _ b => lp w b) (fun w a b hw => blue _ _ hw (away w a b))
 
-
 /-- One endpoint alone can be moved if its entire neighbourhood
 does not have enough red capacity. -/
 lemma single {W V : Type} [Fintype W] [Fintype V] (J : SimpleGraph W)
@@ -360,18 +360,808 @@ lemma single {W V : Type} [Fintype W] [Fintype V] (J : SimpleGraph W)
   · subst b; simpa [g,ab.ne] using (ok _ ab.symm).symm
   simpa only [g,if_neg ax,if_neg bx] using blue _ _ ab (fun h => ab.ne (inj _ _ ax bx h))
 
+section
+open Finset
+open scoped Classical
+variable {V : Type} [Fintype V] (C : SimpleGraph V)
+
+lemma double (A : Finset (Finset V)) (f : Finset V → Finset V) :
+    ∑ v : V, (A.filter fun I => v ∈ f I).card = ∑ I ∈ A, (f I).card := by
+  have h (S : Finset (Finset V)) (p : Finset V → Prop) [DecidablePred p] :
+      (S.filter p).card = ∑ I ∈ S, if p I then 1 else 0 := by simp
+  simp_rw [h]
+  rw [sum_comm]
+  exact sum_congr rfl fun I _ => by simp
+
+/- Uniform independent sets in a triangle-free graph. The counting argument
+is classical. See also the local estimates of Davies et al., Coloring
+triangle-free graphs with local list sizes. -/
+set_option maxHeartbeats 1200000 in
+lemma count_bound (tri : C.CliqueFree 3) (d k : ℕ)
+    (deg : ∀ v, (C.neighborFinset v).card ≤ d)
+    (family : Finset (Finset V)) (free : Finset V → Finset V)
+    (valid : ∀ I, I ∈ family ↔ ∀ x ∈ I, ∀ y ∈ I, ¬ C.Adj x y)
+    (available : ∀ I v, v ∈ free I ↔ ∀ y ∈ I, ¬ C.Adj v y)
+    (sm : ∀ I ∈ family, I.card ≤ d) :
+    Fintype.card V*k ≤ k*(2^k+1)*d + d*(2*d) := by
+  let seen (v : V) := family.filter (fun I => v ∈ I)
+  have toggle (v : V) :
+      ((family).filter fun I => v ∈ free I).card ≤ 2*(seen v).card := by
+    let S := (family).filter fun I => v ∈ free I
+    have h : (S.filter fun I => v ∉ I).card ≤ (seen v).card := by
+      apply card_le_card_of_injOn (fun I => insert v I)
+      · intro I hI
+        obtain ⟨s,_⟩ := mem_filter.mp hI
+        obtain ⟨a,b⟩ := mem_filter.mp s
+        have f := (available I v).mp b
+        refine mem_filter.mpr ⟨(valid _).mpr ?_,mem_insert_self _ _⟩
+        intro x hx y hy
+        rcases mem_insert.mp hx with rfl|xm <;> rcases mem_insert.mp hy with rfl|ym
+        · simp
+        · exact f _ ym
+        · exact fun e => f x xm e.symm
+        · exact (valid _).mp a _ xm _ ym
+      intro I hi J hj h
+      simpa [(mem_filter.mp hi).2,(mem_filter.mp hj).2] using congrArg (fun T : Finset V => T.erase v) h
+    have h' : (S.filter fun I => v ∈ I).card ≤ (seen v).card :=
+      card_le_card fun I hi => mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hi).1).1,(mem_filter.mp hi).2⟩
+    have t := card_filter_add_card_filter_not (s := S) (fun I => v ∈ I)
+    change S.card ≤ _
+    omega
+
+  have local_bound (tri : C.CliqueFree 3) (v : V) (k : ℕ) :
+      k*(family).card ≤ k*(2^k+1)*(seen v).card +
+        ∑ I ∈ family, (C.neighborFinset v ∩ free I).card := by
+    let N := C.neighborFinset v
+    let score (I : Finset V) := (N ∩ free I).card
+    let L := (family).filter fun I => score I < k
+    let S := L.filter fun I => v ∉ I
+    let f (I : Finset V) := insert v (I \ N)
+    have mem (I) (hi : I ∈ S) : f I ∈ seen v := by
+      have a := (valid I).mp (mem_filter.mp (mem_filter.mp hi).1).1
+      refine mem_filter.mpr ⟨(valid _).mpr ?_,mem_insert_self _ _⟩
+      intro x hx y hy
+      rcases mem_insert.mp hx with rfl|xm <;> rcases mem_insert.mp hy with rfl|ym
+      · simp
+      · exact fun e => (mem_sdiff.mp ym).2 ((mem_neighborFinset C _ _).mpr e)
+      · exact fun e => (mem_sdiff.mp xm).2 ((mem_neighborFinset C _ _).mpr e.symm)
+      · exact a x (mem_sdiff.mp xm).1 y (mem_sdiff.mp ym).1
+    have fiber (J) : (S.filter fun I => f I = J).card ≤ 2^k := by
+      let A := S.filter fun I => f I = J
+      by_cases empty : A = ∅
+      · change A.card ≤ _; simp [empty]
+      obtain ⟨I,hi⟩ := nonempty_iff_ne_empty.mpr empty
+      have base (T) (ht : T ∈ A) : T \ N = J.erase v := by
+        obtain ⟨s,e⟩ := mem_filter.mp ht
+        have m : v ∉ T \ N := fun h => (mem_filter.mp s).2 (mem_sdiff.mp h).1
+        rw [← e]
+        simp [f,m]
+      have le : A.card ≤ (N ∩ free I).powerset.card := by
+        apply card_le_card_of_injOn (fun T => T ∩ N)
+        · intro T ht
+          apply mem_powerset.mpr
+          intro x hx
+          obtain ⟨tx,nx⟩ := mem_inter.mp hx
+          refine mem_inter.mpr ⟨nx,(available _ _).mpr ?_⟩
+          intro y iy e
+          by_cases ny : y ∈ N
+          · exact tri _ (is3Clique_triple_iff.mpr ⟨(mem_neighborFinset C _ _).mp nx,
+              (mem_neighborFinset C _ _).mp ny,e⟩)
+          have yt : y ∈ T \ N := by rw [base T ht,← base I hi]; exact mem_sdiff.mpr ⟨iy,ny⟩
+          have ti := (mem_filter.mp (mem_filter.mp (mem_filter.mp ht).1).1).1
+          exact (valid T).mp ti x tx y (mem_sdiff.mp yt).1 e
+        intro T ht U hu h
+        have same := (base T ht).trans (base U hu).symm
+        ext x
+        by_cases hx : x ∈ N
+        · simpa [hx] using (Finset.ext_iff.mp h x)
+        · constructor
+          · intro hxT
+            exact (Finset.mem_sdiff.mp (show x ∈ U \ N by rw [← same]; exact mem_sdiff.mpr ⟨hxT,hx⟩)).1
+          · intro hxU
+            exact (Finset.mem_sdiff.mp (show x ∈ T \ N by rw [same]; exact mem_sdiff.mpr ⟨hxU,hx⟩)).1
+      rw [card_powerset] at le
+      exact le.trans (Nat.pow_le_pow_right (by decide : 0 < 2)
+        (le_of_lt (mem_filter.mp (mem_filter.mp (mem_filter.mp hi).1).1).2))
+    have bound : S.card ≤ (seen v).card * 2^k := by
+      rw [card_eq_sum_card_fiberwise (f := f) (t := seen v) mem]
+      exact (sum_le_sum (fun J _ => fiber J)).trans_eq (by simp)
+    have h : (L.filter fun I => v ∈ I).card ≤ (seen v).card :=
+      card_le_card fun I hi => mem_filter.mpr ⟨(mem_filter.mp (mem_filter.mp hi).1).1,(mem_filter.mp hi).2⟩
+    have l : L.card ≤ (seen v).card * (2^k+1) := by
+      have a := card_filter_add_card_filter_not (s := L) (fun I => v ∈ I)
+      change (L.filter fun I => v ∈ I).card + S.card = L.card at a
+      rw [mul_add,mul_one]
+      omega
+    have g : k*(family).card ≤ k*L.card + ∑ I ∈ family, score I := by
+      have z := sum_le_sum (s := family) (f := fun _ => k)
+        (g := fun I => (if score I < k then k else 0) + score I)
+        (by intro I _; split <;> omega)
+      rw [sum_const,smul_eq_mul,sum_add_distrib,← sum_filter,sum_const,smul_eq_mul] at z
+      rw [mul_comm k,mul_comm k L.card]
+      exact z
+    refine g.trans (Nat.add_le_add_right ?_ _)
+    exact (Nat.mul_le_mul_left k l).trans_eq (by ring)
+
+  let A := family
+  have ne : 0 < A.card := card_pos.mpr ⟨∅,(valid _).mpr (by simp)⟩
+  have i : (∑ v, (seen v).card) ≤ A.card*d := calc
+    _ = ∑ I ∈ A, I.card := double A (fun I => I)
+    _ ≤ ∑ _I ∈ A, d := sum_le_sum sm
+    _ = _ := by simp
+  have av : (∑ I ∈ A, (free I).card) ≤ 2*(A.card*d) := by
+    rw [← double]
+    exact (sum_le_sum fun v _ => toggle v).trans (by rw [← mul_sum]; exact Nat.mul_le_mul_left _ i)
+  have cr (S : Finset V) : ∑ v, (C.neighborFinset v ∩ S).card ≤ d*S.card := by
+    have eq (v) : (C.neighborFinset v ∩ S).card =
+        ∑ y ∈ S, if v ∈ C.neighborFinset y then 1 else 0 := by
+      rw [sum_boole]; congr 1; ext y; simp [adj_comm,and_comm]
+    simp_rw [eq]
+    rw [sum_comm]
+    refine le_trans (b := ∑ _b ∈ S, d) (sum_le_sum fun b _ => ?_) (by simp [mul_comm])
+    rw [sum_boole]
+    exact (card_le_card (show univ.filter (fun v => v ∈ C.neighborFinset b) ⊆
+      C.neighborFinset b by exact fun a ha => (mem_filter.mp ha).2)).trans (deg b)
+  have e := sum_le_sum (s := univ) (fun v _ => local_bound tri v k)
+  rw [sum_const,smul_eq_mul,card_univ,sum_add_distrib,← mul_sum,
+    sum_comm (t := family)] at e
+  apply Nat.le_of_mul_le_mul_left _ ne
+  calc
+    _ = Fintype.card V*(k*(family).card) := by dsimp [A]; ring
+    _ ≤ _ := e
+    _ ≤ k*(2^k+1)*(A.card*d) + ∑ I ∈ A, d*(free I).card :=
+      Nat.add_le_add (Nat.mul_le_mul_left _ i) (sum_le_sum fun I _ => cr (free I))
+    _ ≤ k*(2^k+1)*(A.card*d) + d*(2*(A.card*d)) := by
+      rw [← mul_sum]; exact Nat.add_le_add_left (Nat.mul_le_mul_left _ av) _
+    _ = _ := by ring
+
+theorem ramsey : ∀ᶠ n : ℕ in atTop, ∀ C : SimpleGraph (Fin (2*n-1)),
+  C.CliqueFree 3 → (∀ y, (C.neighborSet y).ncard ^ 2 < 32*n) →
+  ∃ Q : Finset (Fin (2*n-1)), (∀ b ∈ Q, ∀ c ∈ Q, ¬ C.Adj b c) ∧
+    32*n ≤ Q.card ^ 2 ∧ 12*Q.card ≤ n := by
+  filter_upwards [eventually_ge_atTop (2^160)] with n hn
+  intro G tri deg
+  let d := Nat.sqrt (32*n)
+  have h1 : d^2 ≤ 32*n := Nat.sqrt_le' _
+  have h2 : 32*n < (d+1)^2 := Nat.lt_succ_sqrt' _
+  have large : 2^80 ≤ d := Nat.le_sqrt'.mpr (by norm_num at hn ⊢; omega)
+  have room : 12*(d+1) ≤ n := by nlinarith
+  let family := (univ : Finset (Finset (Fin (2*n-1)))).filter fun I =>
+    ∀ x ∈ I, ∀ y ∈ I, ¬ G.Adj x y
+  let free (I : Finset (Fin (2*n-1))) := univ.filter fun v => ∀ y ∈ I, ¬ G.Adj v y
+  have valid (I) : I ∈ family ↔ ∀ x ∈ I, ∀ y ∈ I, ¬ G.Adj x y := by
+    simp only [family,mem_filter,mem_univ,true_and]
+  have available (I v) : v ∈ free I ↔ ∀ y ∈ I, ¬ G.Adj v y := by
+    simp only [free,mem_filter,mem_univ,true_and]
+  by_cases small : ∀ I ∈ family, I.card ≤ d
+  · have bad := count_bound G tri d 64 (fun v => Nat.le_sqrt'.mpr (by
+      simpa [← Set.ncard_coe_finset] using (deg v).le)) family free valid available small
+    rw [Fintype.card_fin] at bad
+    have prod : (2^64+1)*d*64 ≤ 32*n := by
+      nlinarith [Nat.mul_le_mul_right d large]
+    have sq : d*(2*d) ≤ 64*n := by nlinarith
+    norm_num at bad prod hn
+    omega
+  push Not at small
+  obtain ⟨I,mem,lt⟩ := small
+  obtain ⟨Q,sub,sz⟩ := Finset.exists_subset_card_eq (show d+1 ≤ I.card by omega)
+  exact ⟨Q,fun b hb c hc => (valid I).mp mem b (sub hb) c (sub hc),
+    by rw [sz]; exact h2.le,by rw [sz]; exact room⟩
+
+end
+
+section
+open Finset SimpleGraph
+open scoped Classical
+variable {W V : Type} [Fintype W] [Fintype V]
+
+omit [Fintype V] in
+lemma zero_in {S : Finset V} (w : V → ℕ) (h : ∑ b ∈ S, w b < S.card) :
+    ∃ b ∈ S, w b = 0 := by
+  by_contra! bad
+  have := Finset.sum_le_sum (s := S) (f := fun _ => 1) (g := w)
+    (fun b hb => Nat.one_le_iff_ne_zero.mpr (bad b hb))
+  simp at this
+  omega
+
+/- A total-load version of Hall. The line cap is allowed to be larger
+than half the size of the remaining square. -/
+omit [Fintype V] in
+lemma complete_inside (U : Finset W) (S : Finset V) (F : W → V → ℕ) {D : ℕ}
+    (size : U.card = S.card) (row : ∀ a ∈ U, 2*(∑ b ∈ S, F a b) < D)
+    (col : ∀ b ∈ S, 2*(∑ a ∈ U, F a b) < D)
+    (mass : 4*(∑ a ∈ U, ∑ b ∈ S, F a b) + D*D ≤ 2*S.card*D) :
+    ∃ f : ↥U → V, Function.Injective f ∧ ∀ a, f a ∈ S ∧ F a (f a) = 0 := by
+  let T (a : ↥U) := S.filter fun b => F a b = 0
+  have hall : ∀ A : Finset ↥U, A.card ≤ (A.biUnion T).card := by
+    intro A
+    by_contra! bad
+    let B := S \ A.biUnion T
+    have sub : A.biUnion T ⊆ S := by
+      intro b hb
+      obtain ⟨a,_,ht⟩ := mem_biUnion.mp hb
+      exact (mem_filter.mp ht).1
+    have sz : S.card < A.card + B.card := by
+      have := card_sdiff_add_card_eq_card sub
+      dsimp [B]
+      omega
+    have hb (b : V) (h : b ∈ B) : b ∈ S := (mem_sdiff.mp h).1
+    have g (a : ↥U) (ha : a ∈ A) (b : V) (h : b ∈ B) : 1 ≤ F a b := by
+      apply Nat.one_le_iff_ne_zero.mpr
+      exact fun z => (mem_sdiff.mp h).2 (mem_biUnion.mpr ⟨a,ha,mem_filter.mpr ⟨hb b h,z⟩⟩)
+    have c (b : V) (h : b ∈ B) : A.card ≤ ∑ a ∈ U, F a b := calc
+      _ = ∑ _a ∈ A, 1 := by simp
+      _ ≤ ∑ a ∈ A, F a b := sum_le_sum fun a ha => g a ha b h
+      _ = ∑ a ∈ A.image Subtype.val, F a b :=
+        (sum_image (f := fun a => F a b) Subtype.val_injective.injOn).symm
+      _ ≤ _ := sum_le_sum_of_subset (by
+        intro a ha; obtain ⟨u,_,rfl⟩ := mem_image.mp ha; exact u.property)
+    have ta := card_le_univ A
+    rw [Fintype.card_coe] at ta
+    have ca : 2*A.card < D := by
+      obtain ⟨b,h⟩ := card_pos.mp (show 0 < B.card by omega)
+      have := c b h
+      have := col b (hb b h)
+      omega
+    have cb : 2*B.card < D := by
+      obtain ⟨a,ha⟩ := card_pos.mp (show 0 < A.card by omega)
+      have r : B.card ≤ ∑ b ∈ S, F a b := calc
+        _ = ∑ _b ∈ B, 1 := by simp
+        _ ≤ ∑ b ∈ B, F a b := sum_le_sum (g a ha)
+        _ ≤ _ := sum_le_sum_of_subset sdiff_subset
+      have := row _ a.property
+      omega
+    have rect : A.card*B.card ≤ ∑ a ∈ U, ∑ b ∈ S, F a b := calc
+      _ = ∑ _b ∈ B, A.card := by simp [mul_comm]
+      _ ≤ ∑ b ∈ B, ∑ a ∈ U, F a b := sum_le_sum c
+      _ ≤ ∑ b ∈ S, ∑ a ∈ U, F a b := sum_le_sum_of_subset sdiff_subset
+      _ = _ := sum_comm
+    have dp : 0 < D := by omega
+    nlinarith only [mass,rect,Nat.mul_lt_mul_of_pos_right sz dp,
+
+      Nat.mul_le_mul_left (D-2*A.card) cb.le, Nat.sub_add_cancel ca.le,
+      congrArg (· * (2*B.card)) (Nat.sub_add_cancel ca.le),
+      congrArg (· * D) (Nat.sub_add_cancel ca.le)]
+  obtain ⟨f,hi,hf⟩ := (all_card_le_biUnion_card_iff_existsInjective' T).mp hall
+  exact ⟨f,hi,fun a => mem_filter.mp (hf a)⟩
+
+omit [Fintype W] in
+lemma pick_cost {U : Finset W} (w : W → ℕ) {k : ℕ}
+    (hu : 0 < U.card) (h : ∑ a ∈ U, w a ≤ U.card*k) : ∃ a ∈ U, w a ≤ k := by
+  by_contra! bad
+  have := sum_lt_sum_of_nonempty (card_pos.mp hu) bad
+  simp only [sum_const,smul_eq_mul] at this
+  omega
+
+lemma cross_sum (S : Finset V) (C : SimpleGraph V) (D : ℕ)
+    (deg : ∀ y, (C.neighborFinset y).card ≤ D) :
+    ∑ y : V, (S ∩ C.neighborFinset y).card ≤ S.card*D := by
+  have eq (y : V) : (S ∩ C.neighborFinset y).card =
+      ∑ b ∈ S, if y ∈ C.neighborFinset b then 1 else 0 := by
+    rw [sum_boole]
+    congr 1
+    ext b
+    simp [adj_comm]
+  simp_rw [eq]
+  rw [sum_comm]
+  refine le_trans (b := ∑ _b ∈ S, D) (sum_le_sum fun b _ => ?_) (by simp)
+  rw [sum_boole]
+  exact (card_le_card (show univ.filter (fun y => y ∈ C.neighborFinset b) ⊆
+    C.neighborFinset b by exact fun a ha => (mem_filter.mp ha).2)).trans (deg b)
+
+/-- Charge each edge between a remaining and a placed vertex to both ends. -/
+lemma boundary_score (J : SimpleGraph W) (U : Finset W) :
+    ∑ x ∈ U, (J.degree x + (J.neighborFinset x \ U).card) ≤ ∑ x, J.degree x := by
+  have eq (x : W) : (J.neighborFinset x \ U).card =
+      ∑ y ∈ Uᶜ, if x ∈ J.neighborFinset y then 1 else 0 := by
+    rw [sum_boole]
+    congr 1
+    ext y
+    simp [adj_comm, and_comm]
+  rw [sum_add_distrib]
+  refine le_trans ?_ (sum_add_sum_compl U (fun x => J.degree x)).le
+  refine Nat.add_le_add_left ?_ _
+  simp_rw [eq]
+  rw [sum_comm]
+  refine sum_le_sum fun y _ => ?_
+  rw [sum_boole,← card_neighborFinset_eq_degree]
+  exact card_le_card (fun x hx => (mem_filter.mp hx).2)
+
+lemma charge_step (J : SimpleGraph W) (U : Finset W) (x : W) (hx : x ∈ U)
+    (D : ℕ) (F : W → V → ℕ) (y : V) (B : Finset V) (hb : B.card ≤ D)
+    (old : ∀ a ∈ U, (∑ b, F a b) + U.card ≤ D*(J.neighborFinset a \ U).card + Fintype.card W) :
+    ∀ a ∈ U.erase x, (∑ b, (F a b + (if a ∈ J.neighborFinset x ∧ b ∈ B then 1 else 0) +
+        if b = y then 1 else 0)) + (U.erase x).card ≤
+      D*(J.neighborFinset a \ U.erase x).card + Fintype.card W := by
+  intro a ha
+  have prev := old a (mem_erase.mp ha).2
+  have := card_erase_add_one hx
+  simp only [sum_add_distrib,sum_ite_eq',mem_univ,if_true]
+  by_cases e : a ∈ J.neighborFinset x
+  · have eq : J.neighborFinset a \ U.erase x = insert x (J.neighborFinset a \ U) := by
+      ext z
+      by_cases az : z = x
+      · subst z
+        simp [show x ∈ J.neighborFinset a by simpa [adj_comm] using e]
+      · simp [az]
+    rw [eq,card_insert_of_notMem (by simp [hx]),mul_add,mul_one]
+    simp only [e,true_and,sum_boole,Nat.cast_id]
+    have h : (univ.filter fun b => b ∈ B).card ≤ D :=
+      (card_le_card (fun b hb => (mem_filter.mp hb).2) :
+        (univ.filter fun b => b ∈ B).card ≤ B.card).trans hb
+    omega
+  · have h : D*(J.neighborFinset a \ U).card ≤ D*(J.neighborFinset a \ U.erase x).card :=
+      Nat.mul_le_mul_left _ (card_le_card (sdiff_subset_sdiff (by rfl) (erase_subset _ _)))
+    simp only [e,false_and,if_false,sum_const_zero]
+    omega
+
+lemma outside_bounds {n D q d j g Y : ℕ}
+    (big : 12*D ≤ n) (scale : 32*n ≤ D*D) (dp : 0 < D)
+    (wide : 129*D ≤ 200*q) (cap : q ≤ D)
+    (low : 19*n ≤ 10*D*d)
+    (score : 5*q*(d+j) ≤ 11*n)
+    (free : 19*n ≤ 10*Y+10*D*j) (split : g+j=d) :
+    50*g ≤ 7*D ∧ 50*q ≤ 7*Y ∧ 6*g*q ≤ 7*Y := by
+  have le : 7*D ≤ 12*q := by omega
+  have cg : 50*g ≤ 7*D := by
+    apply Nat.le_of_mul_le_mul_left _ dp
+    nlinarith only [score,scale,Nat.mul_le_mul_right g wide,Nat.zero_le (q*j),
+      Nat.mul_le_mul_left q (show g ≤ d by omega)]
+  have lhs : 38*n*q ≤ 10*Y*q + 22*n*D := by
+    nlinarith only [Nat.mul_le_mul_right q low, Nat.mul_le_mul_right q free,
+      Nat.mul_le_mul_left D score]
+  have hy : 50*q ≤ 7*Y := by
+    apply Nat.le_of_mul_le_mul_left _ (show 0 < q by omega)
+    have lin : 38*(12*D)*q + 22*n*D ≤ 38*n*q + 22*(12*D)*D := by
+      have h := Nat.sub_add_cancel (show 22*D ≤ 38*q by omega)
+      nlinarith only [Nat.mul_le_mul_left (38*q-22*D) big,
+        congrArg (· * n) h, congrArg (· * (12*D)) h]
+    have par : 200*q*q+129*D*D ≤ 329*q*D := by
+      nlinarith [Nat.mul_le_mul_left (D-q) wide,
+        congrArg (· * D) (Nat.sub_add_cancel cap),congrArg (· * q) (Nat.sub_add_cancel cap)]
+    nlinarith only [lin,lhs,par,Nat.mul_le_mul_left D wide]
+  refine ⟨cg,hy,?_⟩
+  nlinarith only [free,score,congrArg (q * ·) split,Nat.mul_le_mul_right j le,
+    Nat.zero_le n]
+
+lemma outside (J : SimpleGraph W) (C : SimpleGraph V) (U : Finset W)
+    (S : Finset V) (F : W → V → ℕ) {n D : ℕ}
+    (size : Fintype.card V = 2*n-1) (big : 12*D ≤ n)
+    (scale : 32*n ≤ D*D) (dp : 0 < D) (cap : S.card ≤ D)
+    (deg : ∀ y, (C.neighborFinset y).card ≤ D)
+    (low : ∀ x, 19*n ≤ 10*D*J.degree x)
+    (small : 10*Fintype.card W ≤ n)
+    (total : 5*(∑ a, J.degree a) ≤ 11*n)
+    (old : ∀ a ∈ U, (∑ b, F a b) + U.card ≤ D*(J.neighborFinset a \ U).card + Fintype.card W)
+    (wide : 129*D ≤ 200*S.card) (lt : S.card < U.card) :
+    ∃ x ∈ U, ∃ y, y ∉ S ∧ F x y = 0 ∧
+      50*(U ∩ J.neighborFinset x).card ≤ 7*D ∧ 50*(S ∩ C.neighborFinset y).card ≤ 7*D ∧
+      6*(U ∩ J.neighborFinset x).card*(S ∩ C.neighborFinset y).card ≤ 7*D := by
+  have av : ∑ x ∈ U, 5*S.card*(J.degree x+(J.neighborFinset x \ U).card) ≤ U.card*(11*n) := by
+    rw [← mul_sum,mul_comm 5,mul_assoc]
+    exact Nat.mul_le_mul lt.le ((Nat.mul_le_mul_left 5 (boundary_score J U)).trans total)
+  obtain ⟨x,hx,score⟩ := pick_cost _ (by omega) av
+  let B := univ.filter fun y => F x y ≠ 0
+  have hb : B.card ≤ ∑ y, F x y := by
+    unfold B
+    have h := sum_le_sum (s := univ) (f := fun y => if F x y ≠ 0 then 1 else 0)
+      (g := F x) (by intro y _; split <;> omega)
+    simpa only [sum_boole,Nat.cast_id] using h
+  let Y := (S ∪ B)ᶜ
+  have room : 19*n ≤ 10*Y.card + 10*D*(J.neighborFinset x \ U).card := by
+    dsimp [Y]
+    rw [card_compl, size,mul_assoc 10]
+    have := card_union_le S B
+    have := old x hx
+    omega
+  have split : (U ∩ J.neighborFinset x).card + (J.neighborFinset x \ U).card = J.degree x := by
+    rw [inter_comm,add_comm,card_sdiff_add_card_inter,card_neighborFinset_eq_degree]
+  obtain ⟨cx,cy,prod⟩ := outside_bounds big scale dp wide cap (low x) score room split
+  have av' : ∑ y ∈ Y, Y.card * (S ∩ C.neighborFinset y).card ≤ Y.card * (S.card*D) := by
+    rw [← mul_sum]
+    exact Nat.mul_le_mul_left _ ((sum_le_sum_of_subset (subset_univ Y)).trans (cross_sum S C D deg))
+  have pos : 0 < Y.card := by omega
+  obtain ⟨y,hy,l⟩ := pick_cost _ pos av'
+  obtain ⟨a,b⟩ := not_or.mp (mt mem_union.mpr (mem_compl.mp hy))
+  have z : F x y = 0 := by simpa [B] using b
+  refine ⟨x,hx,y,a,z,cx,?_,?_⟩
+  · apply Nat.le_of_mul_le_mul_left _ pos
+    nlinarith only [l,Nat.mul_le_mul_right D cy]
+  · apply Nat.le_of_mul_le_mul_left _ pos
+    nlinarith only [Nat.mul_le_mul_left (U ∩ J.neighborFinset x).card l,
+      Nat.mul_le_mul_right D prod]
+
+omit [Fintype W] [Fintype V] in
+lemma inc_cost (U : Finset W) (S : Finset V) (A : Finset W) (B : Finset V)
+    (F : W → V → ℕ) :
+    (∑ a ∈ U, ∑ b ∈ S, (F a b + if a ∈ A ∧ b ∈ B then 1 else 0)) ≤
+      (∑ a ∈ U, ∑ b ∈ S, F a b) + (U ∩ A).card * (S ∩ B).card := by
+  have eq (a : W) : (∑ b ∈ S, (F a b + if a ∈ A ∧ b ∈ B then 1 else 0)) =
+      (∑ b ∈ S, F a b) + if a ∈ A then (S ∩ B).card else 0 := by
+    by_cases ha : a ∈ A
+    · simp only [ha,true_and,if_true,sum_add_distrib,sum_boole]
+      congr 2
+    simp [ha]
+  simp_rw [eq]
+  rw [sum_add_distrib]
+  apply Nat.add_le_add_left
+  rw [← sum_filter, sum_const,smul_eq_mul]
+  exact Nat.mul_le_mul_right _ (card_le_card (fun a ha => mem_inter.mpr (mem_filter.mp ha)))
+
+omit [Fintype W] [Fintype V] in
+lemma inc_line (S : Finset V) (A : Finset W) (B : Finset V) (F : W → V → ℕ)
+    (a : W) :
+    (∑ b ∈ S, (F a b + if a ∈ A ∧ b ∈ B then 1 else 0)) ≤
+      (∑ b ∈ S, F a b) + (S ∩ B).card := by
+  rw [sum_add_distrib, sum_boole]
+  exact Nat.add_le_add_left (card_le_card (by
+    intro v h
+    obtain ⟨a,_,b⟩ := mem_filter.mp h
+    exact mem_inter.mpr ⟨a,b⟩)) _
+
+omit [Fintype W] [Fintype V] in
+lemma pay (F : W → V → ℕ) (U : Finset W) (S : Finset V) (x : W) (y : V) (D : ℕ)
+    (hx : x ∈ U) (hy : y ∈ S)
+    (high : D ≤ 2*(∑ b ∈ S, F x b) ∨ D ≤ 2*(∑ a ∈ U, F a y)) :
+    2*(∑ a ∈ U.erase x, ∑ b ∈ S.erase y, F a b) + D ≤
+      2*(∑ a ∈ U, ∑ b ∈ S, F a b) := by
+  rcases high with r | c
+  · have h : (∑ a ∈ U.erase x, ∑ b ∈ S.erase y, F a b) ≤ ∑ a ∈ U.erase x, ∑ b ∈ S, F a b :=
+      sum_le_sum fun a _ => sum_le_sum_of_subset (erase_subset _ _)
+    rw [← sum_erase_add U (fun a => ∑ b ∈ S, F a b) hx]
+    omega
+  · rw [sum_comm, sum_comm (s := U)]
+    have h : (∑ b ∈ S.erase y, ∑ a ∈ U.erase x, F a b) ≤ ∑ b ∈ S.erase y, ∑ a ∈ U, F a b :=
+      sum_le_sum fun b _ => sum_le_sum_of_subset (erase_subset _ _)
+    rw [← sum_erase_add S (fun b => ∑ a ∈ U, F a b) hy]
+    omega
+
+lemma choose_cell (J : SimpleGraph W) (C : SimpleGraph V) (U : Finset W)
+    (S : Finset V) (F : W → V → ℕ) {n D : ℕ}
+    (size : Fintype.card V = 2*n-1) (big : 12*D ≤ n)
+    (scale : 32*n ≤ D*D) (dp : 0 < D) (cap : S.card ≤ D)
+    (deg : ∀ y, (C.neighborFinset y).card ≤ D)
+    (low : ∀ x, 19*n ≤ 10*D*J.degree x)
+    (few : 10*Fintype.card W ≤ n)
+    (total : 5*(∑ a, J.degree a) ≤ 11*n)
+    (old : ∀ a ∈ U, (∑ b, F a b) + U.card ≤ D*(J.neighborFinset a \ U).card + Fintype.card W)
+    (wide : 129*D ≤ 200*S.card) (le : S.card ≤ U.card)
+    (row : ∀ a ∈ U, 25*(∑ b ∈ S, F a b) ≤ 16*D)
+    (col : ∀ b ∈ S, 25*(∑ a ∈ U, F a b) ≤ 16*D)
+    (unfinished : ¬ (U.card = S.card ∧ (∀ a ∈ U, 2*(∑ b ∈ S, F a b) < D) ∧
+      (∀ b ∈ S, 2*(∑ a ∈ U, F a b) < D))) :
+    ∃ x ∈ U, ∃ y, F x y = 0 ∧
+      ((y ∈ S ∧ (D ≤ 2*(∑ b ∈ S, F x b) ∨ D ≤ 2*(∑ a ∈ U, F a y))) ∨
+       (y ∉ S ∧ S.card < U.card ∧ (∀ a ∈ U, 2*(∑ b ∈ S, F a b) < D) ∧
+       (∀ b ∈ S, 2*(∑ a ∈ U, F a b) < D) ∧ 50*(U ∩ J.neighborFinset x).card ≤ 7*D ∧
+       50*(S ∩ C.neighborFinset y).card ≤ 7*D ∧
+       6*(U ∩ J.neighborFinset x).card*(S ∩ C.neighborFinset y).card ≤ 7*D)) := by
+  by_cases r : ∀ a ∈ U, 2*(∑ b ∈ S, F a b) < D
+  · by_cases c : ∀ b ∈ S, 2*(∑ a ∈ U, F a b) < D
+    · have lt : S.card < U.card := lt_of_le_of_ne le fun eq => unfinished ⟨eq.symm,r,c⟩
+      obtain ⟨x,hx,y,hy,z,p,q,f⟩ := outside J C U S F size big scale dp cap deg low
+        few total old wide lt
+      exact ⟨x,hx,y,z,.inr ⟨hy,lt,r,c,p,q,f⟩⟩
+    push Not at c
+    obtain ⟨y,hy,l⟩ := c
+    obtain ⟨x,hx,z⟩ := zero_in (S := U) (fun a => F a y) (by have := col _ hy; omega)
+    exact ⟨x,hx,y,z,.inl ⟨hy,.inr l⟩⟩
+  push Not at r
+  obtain ⟨x,hx,l⟩ := r
+  obtain ⟨y,hy,z⟩ := zero_in (S := S) (F x) (by have := row _ hx; omega)
+  exact ⟨x,hx,y,z,.inl ⟨hy,.inl l⟩⟩
+
+lemma reservoir (J : SimpleGraph W) (C : SimpleGraph V) {n D k : ℕ}
+    (size : Fintype.card V = 2*n-1) (big : 12*D ≤ n)
+    (scale : 32*n ≤ D*D) (dp : 0 < D) (gap : 125*k ≤ 19*D)
+    (deg : ∀ y, (C.neighborFinset y).card ≤ D)
+    (low : ∀ x, 19*n ≤ 10*D*J.degree x)
+    (few : 10*Fintype.card W ≤ n)
+    (total : 5*(∑ a, J.degree a) ≤ 11*n)
+    (m : ℕ) (U : Finset W) (S : Finset V) (F : W → V → ℕ) (t : ℕ)
+    (hu : U.card = m) (le : S.card ≤ U.card) (cap : S.card ≤ D)
+    (bal : U.card + t = S.card + k)
+    (cl : ∀ b ∈ S, ∀ c ∈ S, ¬ C.Adj b c)
+    (mass : 6*(∑ a ∈ U, ∑ b ∈ S, F a b) + 3*(D-S.card)*D ≤ 7*t*D)
+    (old : ∀ a ∈ U, (∑ b, F a b) + U.card ≤ D*(J.neighborFinset a \ U).card + Fintype.card W)
+    (row : ∀ a ∈ U, 25*(∑ b ∈ S, F a b) ≤ 16*D)
+    (col : ∀ b ∈ S, 25*(∑ a ∈ U, F a b) ≤ 16*D) :
+    ∃ f : W → V, (∀ a ∈ U, F a (f a) = 0) ∧ Set.InjOn f (↑U) ∧
+      ∀ a ∈ U, ∀ b ∈ U, J.Adj a b → ¬ C.Adj (f a) (f b) := by
+  induction m using Nat.strong_induction_on generalizing U S F t with
+  | _ m ih =>
+    have wide : 129*D ≤ 200*S.card := by
+      have h : 3*(D-S.card) ≤ 7*t := Nat.le_of_mul_le_mul_right (by omega) dp
+      omega
+    by_cases endgame : U.card = S.card ∧ (∀ a ∈ U, 2*(∑ b ∈ S, F a b) < D) ∧
+      (∀ b ∈ S, 2*(∑ a ∈ U, F a b) < D)
+    · obtain ⟨sz,r,c⟩ := endgame
+      have hm : 4*(∑ a ∈ U, ∑ b ∈ S, F a b) + D*D ≤ 2*S.card*D := by
+        have hh := Nat.mul_le_mul_right D (show 14*t ≤ 3*D by omega)
+        nlinarith only [mass, hh, congrArg (· * D) (Nat.sub_add_cancel cap)]
+      obtain ⟨g,gi,gok⟩ := complete_inside U S F sz r c hm
+      obtain ⟨v,_⟩ := card_pos.mp (show S.card > 0 by omega)
+      let f (a : W) := if h : a ∈ U then g ⟨a,h⟩ else v
+      have ok (a : W) (h : a ∈ U) : f a ∈ S ∧ F a (f a) = 0 := by
+        simp only [f,dif_pos h]
+        exact gok ⟨a,h⟩
+      refine ⟨f,fun a ha => (ok a ha).2,?_, fun a ha b hb _ => cl _ (ok a ha).1 _ (ok b hb).1⟩
+      intro a ha b hb eq
+      change a ∈ U at ha
+      change b ∈ U at hb
+      simp only [f,dif_pos ha,dif_pos hb] at eq
+      exact congrArg Subtype.val (gi eq)
+    obtain ⟨x,hx,y,z,hcase⟩ := choose_cell J C U S F size big scale dp cap deg low
+      few total old wide le row col endgame
+    let A := J.neighborFinset x
+    let B := C.neighborFinset y
+    let G (a : W) (b : V) := F a b + (if a ∈ A ∧ b ∈ B then 1 else 0)
+    let H (a : W) (b : V) := G a b + if b = y then 1 else 0
+    let T := U.erase x
+    let R := S.erase y
+    let u := if y ∈ S then t else t+1
+    have sub : T ⊆ U := erase_subset _ _
+    have sr : R ⊆ S := erase_subset _ _
+    have cnt : T.card + 1 = U.card := card_erase_add_one hx
+    have sz : R.card ≤ T.card ∧ T.card + u = R.card+k := by
+      dsimp [R,u]
+      rcases hcase with h|h
+      · rw [card_erase_of_mem h.1,if_pos h.1]; omega
+      · rw [erase_eq_of_notMem h.1,if_neg h.1]; omega
+    have small : R.card ≤ D := (card_le_card sr).trans cap
+    have tot := charge_step J U x hx D F y B (deg _) old
+    have split (b) (hb : b ∈ R) (a) : H a b = G a b := by
+      simp [H,(mem_erase.mp hb).1]
+    have upd : 6*(∑ a ∈ T, ∑ b ∈ R, H a b) + 3*(D-R.card)*D ≤ 7*u*D ∧
+        (∀ a ∈ T, 25*(∑ b ∈ R, H a b) ≤ 16*D) ∧
+        (∀ b ∈ R, 25*(∑ a ∈ T, H a b) ≤ 16*D) := by
+      rcases hcase with h|h
+      · obtain ⟨hy,high⟩ := h
+        have eq (a) (b) (hb : b ∈ R) : H a b = F a b := by
+          rw [split b hb]
+          have nb : b ∉ B := fun hb' => cl _ hy _ (sr hb) ((mem_neighborFinset C _ _).mp hb')
+          simp [G,nb]
+        refine ⟨?_,?_,?_⟩
+        · have he : (∑ a ∈ T, ∑ b ∈ R, H a b) = ∑ a ∈ T, ∑ b ∈ R, F a b :=
+            sum_congr rfl fun a _ => sum_congr rfl (eq a)
+          rw [he, show u = t by simp [u,hy]]
+          have pp := pay F U S x y D hx hy high
+          have hh : (D-R.card)*D = (D-S.card)*D + D := by
+            rw [show D-R.card = D-S.card+1 by
+              have : R.card + 1 = S.card := card_erase_add_one hy
+              omega,add_mul,one_mul]
+          rw [mul_assoc 3,hh]
+          rw [mul_assoc 3] at mass
+          change 2*(∑ a ∈ T, ∑ b ∈ R, F a b) + D ≤ _ at pp
+          omega
+        · intro a ha
+          rw [sum_congr rfl (eq a)]
+          exact (Nat.mul_le_mul_left 25 (sum_le_sum_of_subset sr)).trans (row _ (sub ha))
+        · intro b hb
+          rw [sum_congr rfl (fun a _ => eq a b hb)]
+          exact (Nat.mul_le_mul_left 25 (sum_le_sum_of_subset sub)).trans (col _ (sr hb))
+      · obtain ⟨hy,_,r,c,da,db,prod⟩ := h
+        have rs : R = S := erase_eq_of_notMem hy
+        have hG (b) (hb : b ∈ S) (a) : H a b = G a b := split b (rs.symm ▸ hb) a
+        change 50*(U ∩ A).card ≤ 7*D at da
+        change 50*(S ∩ B).card ≤ 7*D at db
+        rw [rs]
+        refine ⟨?_,?_,?_⟩
+        · have he : (∑ a ∈ T, ∑ b ∈ S, H a b) = ∑ a ∈ T, ∑ b ∈ S, G a b :=
+            sum_congr rfl fun a _ => sum_congr rfl (fun b hb => hG b hb a)
+          rw [he, show u = t+1 by simp [u,hy],mul_add,mul_one,add_mul]
+          have ii : (∑ a ∈ T, ∑ b ∈ S, G a b) ≤
+              (∑ a ∈ U, ∑ b ∈ S, F a b) + (U ∩ A).card*(S ∩ B).card :=
+            (sum_le_sum_of_subset sub).trans (inc_cost U S A B F)
+          change 6*(U ∩ A).card*(S ∩ B).card ≤ 7*D at prod
+          rw [mul_assoc] at prod
+          omega
+        · intro a ha
+          rw [sum_congr rfl (fun b hb => hG b hb a)]
+          have ii : S.sum (G a) ≤ (∑ b ∈ S, F a b) + (S ∩ B).card := inc_line S A B F a
+          have := r a (sub ha)
+          omega
+        · intro b hb
+          rw [sum_congr rfl (fun a _ => hG b hb a)]
+          have ii : (∑ a ∈ T, G a b) ≤ (∑ a ∈ U, F a b) + (U ∩ A).card := by
+            dsimp [G]
+            rw [sum_add_distrib,sum_boole]
+            exact Nat.add_le_add (sum_le_sum_of_subset sub) (card_le_card fun a ha =>
+              mem_inter.mpr ⟨sub (mem_filter.mp ha).1,(mem_filter.mp ha).2.1⟩)
+          have := c b hb
+          omega
+    obtain ⟨f,hf,fi,fb⟩ := ih T.card (by omega) T R H u rfl sz.1 small sz.2
+      (fun _ ha _ hb => cl _ (sr ha) _ (sr hb)) upd.1 tot upd.2.1 upd.2.2
+    let g (a) := if a = x then y else f a
+    have rest (a) (ha : a ∈ T) :
+        F a (g a) = 0 ∧ g a ≠ y ∧ (J.Adj x a → ¬ C.Adj y (g a)) := by
+      have hg : g a = f a := if_neg (mem_erase.mp ha).1
+      rw [hg]
+      have hz := hf a ha
+      simp only [H,G,A,B,mem_neighborFinset] at hz
+      split_ifs at hz; grind
+    refine ⟨g,?_,?_,?_⟩
+    · intro a ha
+      by_cases e : a = x
+      · simpa [g,e] using z
+      exact (rest _ (mem_erase.mpr ⟨e,ha⟩)).1
+    · intro a ha b hb eq
+      by_cases ax : a = x
+      · by_contra ne
+        subst a
+        exact (rest b (mem_erase.mpr ⟨Ne.symm ne,hb⟩)).2.1 (eq.symm.trans (if_pos rfl))
+      by_cases bx : b = x
+      · subst b
+        exact ((rest a (mem_erase.mpr ⟨ax,ha⟩)).2.1 (eq.trans (if_pos rfl))).elim
+      exact fi (show a ∈ T from mem_erase.mpr ⟨ax,ha⟩) (show b ∈ T from mem_erase.mpr ⟨bx,hb⟩)
+        (by simpa [g,ax,bx] using eq)
+    intro a ha b hb e
+    by_cases ax : a = x
+    · subst a
+      rw [show g x = y from if_pos rfl]
+      exact (rest b (mem_erase.mpr ⟨e.ne.symm,hb⟩)).2.2 e
+    by_cases bx : b = x
+    · subst b
+      rw [show g x = y from if_pos rfl]
+      exact fun h => (rest a (mem_erase.mpr ⟨e.ne,ha⟩)).2.2 e.symm h.symm
+    simpa only [g, if_neg ax, if_neg bx] using
+      fb _ (mem_erase.mpr ⟨ax,ha⟩) _ (mem_erase.mpr ⟨bx,hb⟩) e
+
+lemma short_gap {n s D : ℕ} (big : 12*D ≤ n) (dp : 0 < D) (scale : 32*n ≤ D*D)
+    (le : s ≤ n) (ds : D ≤ s) (tight : 2*n*s ≤ s*s + D*(2*n+2*s+2)) :
+    125*(s-D) ≤ 19*D := by
+  have hp : 0 < n := by omega
+  have dt : 384 ≤ D := by
+    by_contra! h
+    nlinarith
+  have first : s ≤ 5*D := by
+    apply Nat.le_of_mul_le_mul_left _ hp
+    nlinarith [Nat.mul_le_mul_left s le,Nat.mul_le_mul_left D le]
+  have sq : 20*D*(s-D) ≤ (s-D)*(s-D)+3*D*D+2*D := by
+    have add := Nat.sub_add_cancel ds
+    nlinarith only [tight, Nat.mul_le_mul_right (s-D) big,
+      congrArg (n * ·) add,congrArg (s * ·) add,congrArg (D * ·) add,congrArg ((s-D) * ·) add]
+  by_contra! bad
+  let k := s-D
+  have high : 125*k ≤ 500*D := by dsimp [k]; omega
+  have aux : 125*k*k+76*D*D ≤ 519*k*D := by
+    have add := Nat.sub_add_cancel (show 19*D ≤ 125*k by omega)
+    nlinarith only [Nat.mul_le_mul_left (125*k-19*D) high,congrArg (· * k) add,
+      congrArg (· * D) add]
+  change 20*D*k ≤ k*k+3*D*D+2*D at sq
+  change 19*D < 125*k at bad
+  nlinarith only [sq,aux,Nat.mul_le_mul_left D dt, Nat.mul_lt_mul_of_pos_right bad dp,
+    Nat.zero_le D]
+
+lemma embed_tight (J : SimpleGraph W) (C : SimpleGraph V) (Q : Finset V) {n D : ℕ}
+    (size : Fintype.card V = 2*n-1) (big : 12*D ≤ n)
+    (scale : 32*n ≤ D*D) (dp : 0 < D) (q : Q.card = D)
+    (deg : ∀ y, (C.neighborFinset y).card ≤ D)
+    (cl : ∀ b ∈ Q, ∀ c ∈ Q, ¬ C.Adj b c)
+    (ds : D ≤ Fintype.card W) (le : Fintype.card W ≤ n)
+    (edges : J.edgeSet.ncard ≤ n+Fintype.card W+1)
+    (low : ∀ x, 2*n ≤ Fintype.card W + D*J.degree x) :
+    J.IsContained Cᶜ := by
+  let s := Fintype.card W
+  have dsum : (∑ a, J.degree a) ≤ 2*n+2*s+2 := by
+    rw [sum_degrees_eq_twice_card_edges,show J.edgeFinset.card = J.edgeSet.ncard by
+      rw [← coe_edgeFinset,Set.ncard_coe_finset]]
+    dsimp [s]; omega
+  have tight : 2*n*s ≤ s*s + D*(2*n+2*s+2) := calc
+    _ = ∑ _ : W, 2*n := by simp [s,mul_comm]
+    _ ≤ ∑ x : W, (s + D*J.degree x) := sum_le_sum fun a _ => low a
+    _ ≤ _ := by
+      rw [sum_add_distrib, ← mul_sum, sum_const, card_univ, smul_eq_mul]
+      exact Nat.add_le_add_left (Nat.mul_le_mul_left _ dsum) _
+  have gap := short_gap big dp scale le ds tight
+  have dt : 384 ≤ D := by
+    by_contra! h
+    nlinarith
+  have few : 10*s+10 ≤ n := by omega
+  have sum : 5*(∑ a, J.degree a) ≤ 11*n := by omega
+  obtain ⟨f,_,inj,ok⟩ := reservoir J C size big scale dp gap deg
+    (fun x => by have := low x; rw [mul_assoc]; omega) (by omega) sum s univ Q
+    (fun _ _ => 0) 0 card_univ (by rw [q,card_univ]; exact ds) q.le
+    (by rw [q,card_univ]; omega) cl (by simp [q]) (by simp) (by simp) (by simp)
+  refine isContained_iff_exists_le_comap.mpr ⟨⟨f,fun a b h => inj (mem_univ a) (mem_univ b) h⟩,?_⟩
+  intro a b e
+  exact (compl_adj C _ _).mpr ⟨fun h => e.ne (inj (mem_univ a) (mem_univ b) h),
+    ok _ (mem_univ _) _ (mem_univ _) e⟩
+
+/-- A linear upper bound on the maximum red degree suffices once the host
+has a blue clique of order D with D² at least 32n. -/
+theorem sparse {n D : ℕ} (C : SimpleGraph V) (Q : Finset V)
+    (size : Fintype.card V = 2*n-1) (big : 12*D ≤ n)
+    (scale : 32*n ≤ D*D) (dp : 0 < D) (q : Q.card = D)
+    (deg : ∀ y, (C.neighborFinset y).card ≤ D)
+    (cl : ∀ b ∈ Q, ∀ c ∈ Q, ¬ C.Adj b c)
+    (G : SimpleGraph (Fin n)) (gc : G.Connected) (ge : G.edgeSet.ncard ≤ 2*n+1) :
+    G.IsContained Cᶜ := by
+  have all : ∀ s (X : Type) [Fintype X] (J : SimpleGraph X),
+      Fintype.card X = s → s ≤ n → J.Connected → J.edgeSet.ncard ≤ n+s+1 →
+      J.IsContained Cᶜ := by
+    intro s
+    induction s using Nat.strong_induction_on with
+    | _ s ih =>
+      intro X _ J card le jc budget
+      by_cases sm : Fintype.card X ≤ D
+      · have hh : Fintype.card X ≤ Fintype.card ↥Q := by simpa [q] using sm
+        let f := (Fintype.equivFin X).toEmbedding.trans
+          ((Fin.castLEEmb hh).trans (Fintype.equivFin ↥Q).symm.toEmbedding)
+        let g := f.trans (Function.Embedding.subtype _)
+        refine isContained_iff_exists_le_comap.mpr ⟨g,?_⟩
+        intro a b e
+        exact (compl_adj C _ _).mpr ⟨g.injective.ne e.ne,cl _ (f a).property _ (f b).property⟩
+      by_contra bad
+      apply bad
+      apply embed_tight J C Q size big scale dp q deg cl (by omega) (by omega) (by omega)
+      intro x
+      by_contra! few
+      have ne : Nontrivial X := Fintype.one_lt_card_iff_nontrivial.mp (by omega)
+      obtain ⟨y,e⟩ := jc.preconnected.exists_adj_of_nontrivial x
+      obtain ⟨f,eq,inj,blue⟩ := fold_edge J Cᶜ jc e (by
+        intro Y _ K kc s' b'
+        exact ih (Fintype.card Y) (by omega) Y K rfl (by omega) kc (by omega))
+      apply bad
+      refine single J C e D ?_ f eq inj blue ?_
+      · intro v
+        simpa [← Set.ncard_coe_finset] using deg v
+      · have d : (J.neighborSet x).ncard = J.degree x := by
+          rw [← card_neighborFinset_eq_degree]
+          simp [← Set.ncard_coe_finset]
+        rw [d,mul_comm,size]
+        omega
+  exact all n (Fin n) G (Fintype.card_fin n) le_rfl gc (by omega)
+
+open Filter
+
+/-- The small red degree case of the Brandt lower bound.
+The guest is only required to be connected and have at most 2n+1 edges. -/
+theorem linear : ∀ᶠ n : ℕ in atTop, ∀ G : SimpleGraph (Fin n),
+    G.Connected → G.edgeSet.ncard ≤ 2*n+1 →
+    ∀ C : SimpleGraph (Fin (2*n-1)), C.CliqueFree 3 →
+    (∀ v, 12*(C.neighborSet v).ncard ≤ n) → G.IsContained Cᶜ := by
+  filter_upwards [ramsey,eventually_ge_atTop 6] with n ram hn
+  intro G hG he C hc hsmall
+  let _ : Nonempty (Fin (2*n-1)) := ⟨⟨0,by omega⟩⟩
+  obtain ⟨v,_,hv⟩ := Finset.exists_max_image univ
+    (fun w => (C.neighborSet w).ncard) univ_nonempty
+  let D := (C.neighborSet v).ncard
+  have deg (y) : (C.neighborSet y).ncard ≤ D := hv _ (mem_univ y)
+  have lin : 12*D ≤ n := hsmall v
+  have bound (y) : (C.neighborFinset y).card ≤ D := by
+    simpa [← Set.ncard_coe_finset] using deg y
+  by_cases sq : 32*n ≤ D*D
+  · have pos : 0 < D := Nat.pos_of_ne_zero (fun h => by rw [h] at sq; omega)
+    apply sparse C (C.neighborFinset v) (Fintype.card_fin _) (by omega) sq pos
+      (by simp [D,← Set.ncard_coe_finset]) bound _ G hG he
+    intro b hb c hcc red
+    exact hc _ (is3Clique_triple_iff.mpr ⟨(mem_neighborFinset C _ _).mp hb,
+      (mem_neighborFinset C _ _).mp hcc,red⟩)
+  obtain ⟨Q,blue,hq,qsmall⟩ := ram C hc (fun y => by
+    rw [pow_two]
+    exact (Nat.mul_le_mul (deg y) (deg y)).trans_lt (by omega))
+  rw [pow_two] at hq
+  have d : D ≤ Q.card := by nlinarith
+  have pos : 0 < Q.card := Nat.pos_of_ne_zero (fun h => by rw [h] at hq; omega)
+  exact sparse C Q (Fintype.card_fin _) qsmall hq pos rfl
+    (fun y => (bound y).trans d) blue G hG he
+
+end
 
 theorem main : H1 → H2 → OMA.R_Erdos1182_erdos_1182_variants_brandt_expects_R1_H1_R1.H2 := by
   classical
   intro h1 h2
-  filter_upwards [h1,h2,eventually_ge_atTop 8] with n two three hn
-  intro G conn edges C hc cycle below scale
+  filter_upwards [h1,h2,linear,eventually_ge_atTop 8] with n two three lin hn
+  intro G conn edges C hc cycle below _scale
   let _ : Nonempty (Fin (2*n-1)) := ⟨⟨0,by omega⟩⟩
   obtain ⟨v,_,hv⟩ := Finset.exists_max_image Finset.univ
     (fun a => (C.neighborSet a).ncard) Finset.univ_nonempty
   let D := (C.neighborSet v).ncard
   have deg (a) : (C.neighborSet a).ncard ≤ D := hv a (Finset.mem_univ _)
-  have mid := scale D deg
+  by_cases lowD : 12*D ≤ n
+  · exact lin G conn edges C hc (fun a => by have := deg a; omega)
+  have mid : n < 12*D := by omega
   by_cases big : D+1 = n
   · exact endpoint hn G edges C hc v big
   have bound : D + 2 ≤ n := by have : D < n := below v; omega
@@ -431,8 +1221,13 @@ theorem main : H1 → H2 → OMA.R_Erdos1182_erdos_1182_variants_brandt_expects_
         have := vertex x
         omega
       by_cases d : ∃ x, (J.neighborSet x).ncard = 2
-      · apply bad
-        apply two C hc cycle D deg ⟨v,rfl⟩ mid bound W J jc large (size.trans_le le)
+      · have half : n ≤ 2*D := by
+          obtain ⟨w,hw⟩ := d
+          have h := vertex w
+          rw [hw] at h
+          omega
+        apply bad
+        apply two C hc cycle D deg ⟨v,rfl⟩ half bound W J jc large (size.trans_le le)
           (by omega) vertex pair shrink low d
         intro x y e dx
         have b := pair x y e (by rw [dx]; simp only [Nat.reduceSub,one_mul]; omega)
