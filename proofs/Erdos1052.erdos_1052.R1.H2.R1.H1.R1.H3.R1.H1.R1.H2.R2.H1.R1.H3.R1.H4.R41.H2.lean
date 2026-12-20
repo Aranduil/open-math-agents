@@ -1,26 +1,17 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H1_R1_H2_R2_H1_R1_H3_R1_H4_R41
 
-/-! The least odd prime factor of a unitary perfect number is Mersenne if its exponent is one. -/
-
-open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1
-
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H1_R1_H2_R2_H1_R1_H3_R1_H4_R41.H2 := by
-  intro n p hn hp hp2 hmin hexp
-  rcases Nat.eq_two_pow_or_exists_odd_prime_and_dvd (p + 1) with hpow | ⟨r, hr, hd, hodd⟩
-  · exact hpow
-  · have hcop := Nat.coprime_two_right.mpr hodd
-    have hrn : r ∣ n := by
-      apply hcop.dvd_of_dvd_mul_left
-      apply dvd_two_mul_of_src hn hp
-      simpa only [hexp, pow_one, Nat.add_comm 1 p] using hd
-    have hr2 : r ≠ 2 := by
-      obtain ⟨j, hj⟩ := hodd
-      omega
-    have hpr := hmin r (hr.mem_primeFactors hrn hn.2.ne') hr2
-    have hprime := (Nat.mem_primeFactors.mp hp).1
-    obtain ⟨k, hk⟩ := hprime.odd_of_ne_two hp2
-    have hdouble : p + 1 = 2 * (k + 1) := by omega
-    have hrk : r ∣ k + 1 := hcop.dvd_of_dvd_mul_left (hdouble ▸ hd)
-    have hle := Nat.le_of_dvd (Nat.succ_pos k) hrk
-    have hpge := hprime.two_le
-    omega
+  intro n p h hp h2 hm he
+  have d := Finset.dvd_prod_of_mem (fun q => 1 + q ^ n.factorization q) hp
+  rw [OMA.R_Erdos1052_erdos_1052_R1.prod_eq_two_mul h, he, pow_one, add_comm] at d
+  refine ⟨_, Nat.eq_prime_pow_of_unique_prime_dvd p.succ_ne_zero ?_⟩
+  intro r hr e
+  by_contra c
+  have c := (Nat.coprime_primes hr Nat.prime_two).2 c
+  have := hm r (Nat.mem_primeFactors.2 ⟨hr, c.dvd_of_dvd_mul_left (e.trans d), h.2.ne'⟩)
+    fun h => by simp [h] at c
+  obtain ⟨k, hk⟩ := (Nat.prime_of_mem_primeFactors hp).odd_of_ne_two h2
+  have := Nat.le_of_dvd k.succ_pos
+    (c.dvd_of_dvd_mul_left (by rwa [show p + 1 = 2 * (k + 1) by omega] at e))
+  have := hr.two_le
+  omega
