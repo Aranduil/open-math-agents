@@ -1,308 +1,37 @@
 import OMAReductions.R_oeis_a219052_R1
 import Mathlib
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 8000000 in
-theorem OMA.solution : OMA.R_oeis_a219052_R1.H1 := by
-  intro n h1 h2
-  interval_cases n
-  · exact ⟨571, 107, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨727, 61, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨727, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨761, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨673, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨659, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨751, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨761, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨739, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨701, 97, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨683, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨769, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨719, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨739, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨461, 173, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨641, 167, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨727, 41, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨769, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨683, 131, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨433, 191, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨809, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨743, 37, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨809, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨811, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨809, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨757, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨719, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨601, 113, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨661, 167, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨743, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨809, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨821, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨811, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨653, 181, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨829, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨751, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨659, 179, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨673, 83, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨443, 199, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨811, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨829, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨727, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨761, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨751, 97, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨617, 233, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨769, 41, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨659, 97, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨769, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨691, 83, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨641, 109, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨829, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨859, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨839, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨863, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨829, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨859, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨809, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨863, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨739, 139, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨839, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨809, 37, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 61, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨839, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨797, 89, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨661, 113, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨859, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨877, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨863, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨821, 73, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨809, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨839, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨733, 83, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 37, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨883, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨877, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨787, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 83, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨821, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨811, 97, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨881, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨577, 167, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨881, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨761, 157, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨881, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨911, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨409, 257, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨883, 41, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨839, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨919, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨761, 83, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 41, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨811, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨797, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨859, 73, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨919, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨911, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨757, 89, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨659, 139, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨757, 181, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨881, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 89, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨809, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 37, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 89, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨829, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨941, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨587, 181, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 47, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 179, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨911, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨941, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨883, 73, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨911, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨953, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨937, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨797, 163, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨743, 109, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨751, 211, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨953, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨911, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨953, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨821, 73, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨937, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 41, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨881, 89, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨829, 71, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨967, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨827, 73, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨877, 97, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨941, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨947, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨967, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨971, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨953, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨967, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 37, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨911, 71, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨877, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨971, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨971, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨919, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨883, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨883, 109, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 5, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨661, 167, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨937, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨859, 139, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨977, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨947, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨967, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨971, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨977, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 181, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨613, 197, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨967, 41, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨863, 73, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨967, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨853, 79, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨811, 101, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨997, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨881, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨997, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨911, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨911, 107, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨937, 41, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1013, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 199, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨937, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨887, 137, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1019, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1013, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨991, 37, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 23, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1013, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1009, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1019, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1019, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1021, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨997, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨823, 107, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1031, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨641, 199, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1033, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 29, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨953, 89, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨181, 431, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1013, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1031, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1039, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1033, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨857, 191, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨967, 41, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1019, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨773, 139, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1021, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1039, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨797, 257, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨937, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1039, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1019, 19, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨991, 67, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨941, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨947, 113, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨919, 71, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1049, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨977, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1051, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨991, 37, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 83, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨733, 167, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1051, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 43, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1039, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨997, 37, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1019, 53, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1039, 17, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨907, 167, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1049, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1069, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1051, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1019, 59, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨877, 101, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1069, 11, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1019, 31, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1069, 13, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨1069, 7, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨983, 101, by norm_num [OMA.S_oeis_a219052.c], by norm_num, by norm_num, by norm_num, by norm_num⟩
+-- Step oeis-a219052.R1.H1
+
+namespace OeisA219052H1
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 1147041. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 1070 n || g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with (((h | h) | h) | h) | h <;> exact G h1 h
+/-- The test for one `n`: primes `q` and `n - q c(n)` with `(n - q c(n)) ^ 2 + q ^ 2 - 1` prime. -/
+def r (n : ℕ) : Bool :=
+  (List.range n).any fun q => Nat.ble (2 * q) n && Nat.ble (q * OMA.S_oeis_a219052.c n) n && pb q &&
+    pb (n - q * OMA.S_oeis_a219052.c n) && pb ((n - q * OMA.S_oeis_a219052.c n) ^ 2 + q ^ 2 - 1)
+lemma T : ((List.range 300).all fun k => r (785 + k)) = true := by
+  decide +kernel
+end OeisA219052H1
+open OeisA219052H1 in
+theorem OMA.solution : OMA.R_oeis_a219052_R1.H1 := fun n h1 h2 => by
+  have h := List.all_eq_true.1 T (n - 785) (List.mem_range.2 (by omega))
+  rw [show 785 + (n - 785) = n by omega] at h
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.ble_eq] at h
+  obtain ⟨q, -, ⟨⟨⟨a, b⟩, d⟩, e⟩, f⟩ := h
+  exact ⟨_, q, by omega, a, L e, L d, L f⟩
