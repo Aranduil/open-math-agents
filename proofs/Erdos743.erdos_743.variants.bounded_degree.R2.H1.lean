@@ -11770,7 +11770,7 @@ theorem JoinStars.selectStars: JoinStars.H2:= by
   · exact (Nat.mul_le_mul (Nat.mul_le_mul_right _ (by decide: 200 ≤ 1000))
       (Nat.sub_le n 1)).trans hSq
 
-open JoinStars SimpleGraph Classical
+open JoinStars SimpleGraph Classical in
 theorem OMA.solution: OMA.R_Erdos743_erdos_743_variants_bounded_degree_R2.H1:= by
   have h1:= Zs14.packing
   have h2:= JoinStars.selectStars
