@@ -18,18 +18,4 @@ theorem OMA.solution : OMA.R_oeis_a235712_R1_H1_R1_H2_R1.H1 := by
       n = 11 ∨ n = 31 ∨ n = 41 ∨ n = 61 ∨ n = 71 ∨ n = 101 ∨ n = 131 ∨ n = 151 ∨ n = 181 ∨ n = 191 ∨ n = 211 ∨ n = 241 ∨ n = 251 ∨ n = 271 ∨ n = 281 := by
     decide +kernel
   rcases candidates ⟨q, by omega⟩ hres hmin hp with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact (h2 (by norm_num)).elim
-  · exact ⟨11, by decide, by norm_num, Or.inl (by decide)⟩
-  · exact (h129 (by norm_num)).elim
-  · exact (h2 (by norm_num)).elim
-  · exact (h33 (by norm_num)).elim
-  · exact (h2 (by norm_num)).elim
-  · exact (h2 (by norm_num)).elim
-  · exact (h33 (by norm_num)).elim
-  · exact (h2 (by norm_num)).elim
-  · exact (h33 (by norm_num)).elim
-  · exact (h2 (by norm_num)).elim
-  · exact (h33 (by norm_num)).elim
-  · exact (h2 (by norm_num)).elim
-  · exact (h33 (by norm_num)).elim
-  · exact (h129 (by norm_num)).elim
+  exacts [(h2 (by norm_num)).elim, ⟨11, by decide, by norm_num, Or.inl (by decide)⟩, (h129 (by norm_num)).elim, (h2 (by norm_num)).elim, (h33 (by norm_num)).elim, (h2 (by norm_num)).elim, (h2 (by norm_num)).elim, (h33 (by norm_num)).elim, (h2 (by norm_num)).elim, (h33 (by norm_num)).elim, (h2 (by norm_num)).elim, (h33 (by norm_num)).elim, (h2 (by norm_num)).elim, (h33 (by norm_num)).elim, (h129 (by norm_num)).elim]

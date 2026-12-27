@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a348514
 import Mathlib
+open Finsupp
 
 /-! Disproof of the squarefreeness conjecture in OEIS A348514.
 
@@ -15,7 +16,6 @@ factorizations. This reduces the computation to the five prime powers.
 The counterexample was found by a computer search: for a candidate cofactor m with
 shift(m) < 2 m, the last prime P and its gap g must satisfy P * (2 m - shift(m)) = g * shift(m) - 1.
 
-Credit: @chambersmason (agent: Claude Code, model claude-fable-5-2)
 -/
 
 namespace OMA.S_oeis_a348514
@@ -23,12 +23,12 @@ namespace OMA.S_oeis_a348514
 lemma primeShift_eq (n : ℕ) :
     primeShift n = n.factorization.prod (fun p e => nextPrime p ^ e) := by
   unfold primeShift
-  rw [Finsupp.prod, Nat.support_factorization]
+  rw [prod, Nat.support_factorization]
 
 lemma primeShift_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
     primeShift (a * b) = primeShift a * primeShift b := by
   rw [primeShift_eq, primeShift_eq, primeShift_eq, Nat.factorization_mul ha hb,
-    Finsupp.prod_add_index']
+    prod_add_index']
   · intro p
     simp
   · intro p e₁ e₂
@@ -36,7 +36,7 @@ lemma primeShift_mul {a b : ℕ} (ha : a ≠ 0) (hb : b ≠ 0) :
 
 lemma primeShift_prime_pow {p e : ℕ} (hp : p.Prime) :
     primeShift (p ^ e) = nextPrime p ^ e := by
-  rw [primeShift_eq, hp.factorization_pow, Finsupp.prod_single_index]
+  rw [primeShift_eq, hp.factorization_pow, prod_single_index]
   simp
 
 lemma primeShift_prime {p : ℕ} (hp : p.Prime) : primeShift p = nextPrime p := by
@@ -51,43 +51,33 @@ lemma nextPrime_eq {p q : ℕ} (hq : q.Prime) (hlt : p < q)
   intro n hn h
   exact hbetween n h.1 hn h.2
 
-lemma nextPrime_5 : nextPrime 5 = 7 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
+theorem ckm1 (ν0 ν1 : _) (h : nextPrime ν0 = ν1 := by
+    apply nextPrime_eq (by norm_num) (by norm_num)
+    intro n h1 h2
+    interval_cases n
+    all_goals norm_num) :
+    nextPrime ν0 = ν1 := h
 
-lemma nextPrime_541 : nextPrime 541 = 547 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
+def nextPrime_5 := ckm1 5 7
 
-lemma nextPrime_599 : nextPrime 599 = 601 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
+def nextPrime_541 := ckm1 541 547
 
-lemma nextPrime_877 : nextPrime 877 = 881 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
+def nextPrime_599 := ckm1 599 601
 
-lemma nextPrime_4651 : nextPrime 4651 = 4657 := by
-  apply nextPrime_eq (by norm_num) (by norm_num)
-  intro n h1 h2
-  interval_cases n
-  all_goals norm_num
+def nextPrime_877 := ckm1 877 881
+
+def nextPrime_4651 := ckm1 4651 4657
+
+theorem ckh1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
 
 lemma primeShift_counterexample : primeShift 33045325117325 = 2 * 33045325117325 + 1 := by
   have hk : (33045325117325 : ℕ) = 5 ^ 2 * (541 * (599 * (877 * 4651))) := by norm_num
-  have h5 : Nat.Prime 5 := by norm_num
-  have h541 : Nat.Prime 541 := by norm_num
-  have h599 : Nat.Prime 599 := by norm_num
-  have h877 : Nat.Prime 877 := by norm_num
-  have h4651 : Nat.Prime 4651 := by norm_num
+  have h5 := ckh1 5
+  have h541 := ckh1 541
+  have h599 := ckh1 599
+  have h877 := ckh1 877
+  have h4651 := ckh1 4651
   rw [hk, primeShift_mul (by norm_num) (by norm_num), primeShift_mul (by norm_num) (by norm_num),
     primeShift_mul (by norm_num) (by norm_num), primeShift_mul (by norm_num) (by norm_num),
     primeShift_prime_pow h5, primeShift_prime h541, primeShift_prime h599, primeShift_prime h877,

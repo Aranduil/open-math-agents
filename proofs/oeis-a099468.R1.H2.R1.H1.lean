@@ -3,7 +3,7 @@ import Mathlib
 
 open OMA.S_oeis_a099468
 
-private lemma refute_good {n k v : ℕ} (hg : Good n) (hv : m n k = v) (hlt : v < 2 * n) (hp : v.Prime) :
+private lemma refute_good {n k v : ℕ} (hg : Good n) (hv : m n k = v := by decide) (hlt : v < 2 * n := by decide) (hp : v.Prime := by norm_num) :
     n ∈ terms := by
   exfalso
   have hnot := hg k (by simpa [hv] using hlt)
@@ -17,18 +17,4 @@ theorem OMA.solution : OMA.R_oeis_a099468_R1_H2_R1.H1 := by
       n = 411 ∨ n = 413 ∨ n = 415 ∨ n = 417 ∨ n = 419 ∨
       n = 421 ∨ n = 423 ∨ n = 425 ∨ n = 427 ∨ n = 429) with
     rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact refute_good (k := 0) (v := 401) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 5) (v := 443) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 2) (v := 409) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 3) (v := 419) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 0) (v := 409) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 8) (v := 523) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 9) (v := 557) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 2) (v := 419) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 2) (v := 421) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 0) (v := 419) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 0) (v := 421) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 5) (v := 463) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 4) (v := 449) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 2) (v := 431) hg (by decide) (by decide) (by norm_num)
-  · exact refute_good (k := 2) (v := 433) hg (by decide) (by decide) (by norm_num)
+  exacts [refute_good (k := 0) (v := 401) hg, refute_good (k := 5) (v := 443) hg, refute_good (k := 2) (v := 409) hg, refute_good (k := 3) (v := 419) hg, refute_good (k := 0) (v := 409) hg, refute_good (k := 8) (v := 523) hg, refute_good (k := 9) (v := 557) hg, refute_good (k := 2) (v := 419) hg, refute_good (k := 2) (v := 421) hg, refute_good (k := 0) (v := 419) hg, refute_good (k := 0) (v := 421) hg, refute_good (k := 5) (v := 463) hg, refute_good (k := 4) (v := 449) hg, refute_good (k := 2) (v := 431) hg, refute_good (k := 2) (v := 433) hg]

@@ -9,40 +9,4 @@ theorem OMA.solution : OMA.R_oeis_a330073_R1_H3_R1_H2_R1.H1 := by
   intro y hy2 hy302 hres hnot
   have hy : y = 18 ∨ y = 23 ∨ y = 28 ∨ y = 38 ∨ y = 43 ∨ y = 53 ∨ y = 63 ∨ y = 68 ∨ y = 73 ∨ y = 78 ∨ y = 88 ∨ y = 98 ∨ y = 103 ∨ y = 113 ∨ y = 118 ∨ y = 123 ∨ y = 143 ∨ y = 148 ∨ y = 153 ∨ y = 163 ∨ y = 168 ∨ y = 178 ∨ y = 188 ∨ y = 193 ∨ y = 198 ∨ y = 203 ∨ y = 213 ∨ y = 223 ∨ y = 228 ∨ y = 238 ∨ y = 243 ∨ y = 248 ∨ y = 268 ∨ y = 273 ∨ y = 278 ∨ y = 288 ∨ y = 293 := by omega
   rcases hy with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact ⟨9, by decide⟩
-  · exact ⟨9, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨125, by decide⟩
-  · exact ⟨142, by decide⟩
-  · exact ⟨11, by decide⟩
-  · exact ⟨17, by decide⟩
-  · exact ⟨119, by decide⟩
-  · exact ⟨11, by decide⟩
-  · exact ⟨15, by decide⟩
-  · exact ⟨9, by decide⟩
-  · exact ⟨17, by decide⟩
-  · exact ⟨9, by decide⟩
-  · exact ⟨11, by decide⟩
-  · exact ⟨15, by decide⟩
-  · exact ⟨89, by decide⟩
-  · exact ⟨106, by decide⟩
-  · exact ⟨87, by decide⟩
-  · exact ⟨9, by decide⟩
-  · exact ⟨11, by decide⟩
-  · exact ⟨28, by decide⟩
-  · exact ⟨85, by decide⟩
-  · exact ⟨26, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨17, by decide⟩
-  · exact ⟨13, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨9, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨15, by decide⟩
-  · exact ⟨24, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨17, by decide⟩
-  · exact ⟨11, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨9, by decide⟩
+  exacts [⟨9, by decide⟩, ⟨9, by decide⟩, ⟨7, by decide⟩, ⟨125, by decide⟩, ⟨142, by decide⟩, ⟨11, by decide⟩, ⟨17, by decide⟩, ⟨119, by decide⟩, ⟨11, by decide⟩, ⟨15, by decide⟩, ⟨9, by decide⟩, ⟨17, by decide⟩, ⟨9, by decide⟩, ⟨11, by decide⟩, ⟨15, by decide⟩, ⟨89, by decide⟩, ⟨106, by decide⟩, ⟨87, by decide⟩, ⟨9, by decide⟩, ⟨11, by decide⟩, ⟨28, by decide⟩, ⟨85, by decide⟩, ⟨26, by decide⟩, ⟨7, by decide⟩, ⟨17, by decide⟩, ⟨13, by decide⟩, ⟨7, by decide⟩, ⟨9, by decide⟩, ⟨7, by decide⟩, ⟨15, by decide⟩, ⟨24, by decide⟩, ⟨7, by decide⟩, ⟨7, by decide⟩, ⟨17, by decide⟩, ⟨11, by decide⟩, ⟨7, by decide⟩, ⟨9, by decide⟩]

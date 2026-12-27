@@ -6,139 +6,38 @@ private abbrev Row (i : ℕ) : Prop :=
   ∃ k : ℕ, 1 ≤ k ∧ (if k % 2 = 0 then (n + 2 ^ k + 1).Prime else (n + 2 ^ k - 1).Prime)
 
 set_option maxHeartbeats 2000000 in
+section
 set_option maxRecDepth 4096 in
+section
 private theorem cases1566 (i : ℕ) (lo : 1566 ≤ i) (hi : i ≤ 1580) : Row i := by
   interval_cases i
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨6, by norm_num⟩
-  · exact ⟨8, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨11, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨9, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨7, by norm_num⟩
-  · exact ⟨6, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨7, by norm_num⟩
+  exacts [⟨1, by norm_num⟩, ⟨6, by norm_num⟩, ⟨8, by norm_num⟩, ⟨5, by norm_num⟩, ⟨11, by norm_num⟩, ⟨3, by norm_num⟩, ⟨2, by norm_num⟩, ⟨9, by norm_num⟩, ⟨5, by norm_num⟩, ⟨4, by norm_num⟩, ⟨1, by norm_num⟩, ⟨7, by norm_num⟩, ⟨6, by norm_num⟩, ⟨5, by norm_num⟩, ⟨7, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases1581 (i : ℕ) (lo : 1581 ≤ i) (hi : i ≤ 1595) : Row i := by
   interval_cases i
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨6, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨18, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
+  exacts [⟨1, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨1, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨3, by norm_num⟩, ⟨4, by norm_num⟩, ⟨1, by norm_num⟩, ⟨1, by norm_num⟩, ⟨6, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨18, by norm_num⟩, ⟨1, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases1596 (i : ℕ) (lo : 1596 ≤ i) (hi : i ≤ 1610) : Row i := by
   interval_cases i
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨7, by norm_num⟩
+  exacts [⟨2, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨5, by norm_num⟩, ⟨3, by norm_num⟩, ⟨1, by norm_num⟩, ⟨3, by norm_num⟩, ⟨1, by norm_num⟩, ⟨1, by norm_num⟩, ⟨3, by norm_num⟩, ⟨1, by norm_num⟩, ⟨2, by norm_num⟩, ⟨2, by norm_num⟩, ⟨1, by norm_num⟩, ⟨7, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases1611 (i : ℕ) (lo : 1611 ≤ i) (hi : i ≤ 1625) : Row i := by
   interval_cases i
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨7, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
+  exacts [⟨1, by norm_num⟩, ⟨7, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨1, by norm_num⟩, ⟨5, by norm_num⟩, ⟨4, by norm_num⟩, ⟨1, by norm_num⟩, ⟨1, by norm_num⟩, ⟨1, by norm_num⟩, ⟨2, by norm_num⟩, ⟨2, by norm_num⟩, ⟨1, by norm_num⟩, ⟨1, by norm_num⟩, ⟨1, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases1626 (i : ℕ) (lo : 1626 ≤ i) (hi : i ≤ 1640) : Row i := by
   interval_cases i
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨8, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨15, by norm_num⟩
-  · exact ⟨6, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
+  exacts [⟨5, by norm_num⟩, ⟨3, by norm_num⟩, ⟨2, by norm_num⟩, ⟨2, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨8, by norm_num⟩, ⟨1, by norm_num⟩, ⟨1, by norm_num⟩, ⟨15, by norm_num⟩, ⟨6, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨5, by norm_num⟩, ⟨1, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases1641 (i : ℕ) (lo : 1641 ≤ i) (hi : i ≤ 1655) : Row i := by
   interval_cases i
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨5, by norm_num⟩
-  · exact ⟨7, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨7, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨1, by norm_num⟩
+  exacts [⟨2, by norm_num⟩, ⟨2, by norm_num⟩, ⟨1, by norm_num⟩, ⟨5, by norm_num⟩, ⟨7, by norm_num⟩, ⟨1, by norm_num⟩, ⟨7, by norm_num⟩, ⟨1, by norm_num⟩, ⟨2, by norm_num⟩, ⟨1, by norm_num⟩, ⟨1, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨2, by norm_num⟩, ⟨1, by norm_num⟩]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4096 in
 private theorem cases1656 (i : ℕ) (lo : 1656 ≤ i) (hi : i ≤ 1665) : Row i := by
   interval_cases i
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨3, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨2, by norm_num⟩
-  · exact ⟨4, by norm_num⟩
+  exacts [⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨4, by norm_num⟩, ⟨2, by norm_num⟩, ⟨3, by norm_num⟩, ⟨2, by norm_num⟩, ⟨2, by norm_num⟩, ⟨2, by norm_num⟩, ⟨2, by norm_num⟩, ⟨4, by norm_num⟩]
+end
+end
 
 set_option maxHeartbeats 1500000 in
 private theorem allCases (i : ℕ) (lo : 1566 ≤ i) (hi : i ≤ 1665) : Row i := by

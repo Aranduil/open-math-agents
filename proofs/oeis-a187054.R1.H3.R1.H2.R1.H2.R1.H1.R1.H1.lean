@@ -18,7 +18,7 @@ private theorem fromSquares (n j x y : ℕ)
   · by_cases hz : (n - 25 * (2*j+1)^2) / 2 = 0
     · rw [hz, padicValNat_zero_right]
       exact Even.zero
-    exact Nat.eq_sq_add_sq_iff.mp ⟨x, y, h.2⟩ p (Nat.mem_primeFactors.mpr ⟨hp, hd, hz⟩) hp4
+    exact Nat.eq_sq_add_sq_iff.1 ⟨x, y, h.2⟩ p (Nat.mem_primeFactors.2 ⟨hp, hd, hz⟩) hp4
   · rw [padicValNat.eq_zero_of_not_dvd hd]
     exact Even.zero
 
@@ -32,40 +32,4 @@ theorem OMA.solution : OMA.R_oeis_a187054_R1_H3_R1_H2_R1_H2_R1_H1_R1.H1 := by
     ⟨n / 8 - 31591, by omega, by omega⟩
   subst n
   interval_cases i
-  · exact fromSquares 252731 0 127 332
-  · exact fromSquares 252739 1 89 344
-  · exact fromSquares 252747 0 144 325
-  · exact False.elim (h5 (by decide))
-  · exact fromSquares 252763 7 100 337
-  · exact fromSquares 252771 0 42 353
-  · exact fromSquares 252779 1 31 354
-  · exact fromSquares 252787 1 16 355
-  · exact False.elim (h5 (by decide))
-  · exact fromSquares 252803 2 8 355
-  · exact fromSquares 252811 3 207 288
-  · exact fromSquares 252819 0 181 306
-  · exact fromSquares 252827 3 101 340
-  · exact False.elim (h5 (by decide))
-  · exact fromSquares 252843 3 135 328
-  · exact fromSquares 252851 2 47 352
-  · exact fromSquares 252859 1 211 286
-  · exact fromSquares 252867 0 86 345
-  · exact False.elim (h5 (by decide))
-  · exact fromSquares 252883 4 185 302
-  · exact fromSquares 252891 0 73 348
-  · exact fromSquares 252899 1 56 351
-  · exact fromSquares 252907 1 230 271
-  · exact False.elim (h5 (by decide))
-  · exact fromSquares 252923 1 18 355
-  · exact fromSquares 252931 1 127 332
-  · exact fromSquares 252939 0 176 309
-  · exact fromSquares 252947 0 130 331
-  · exact False.elim (h5 (by decide))
-  · exact fromSquares 252963 0 63 350
-  · exact fromSquares 252971 0 203 292
-  · exact fromSquares 252979 4 154 319
-  · exact fromSquares 252987 0 191 300
-  · exact False.elim (h5 (by decide))
-  · exact fromSquares 253003 4 175 308
-  · exact fromSquares 253011 0 78 347
-  · exact fromSquares 253019 1 181 306
+  exacts [fromSquares 252731 0 127 332, fromSquares 252739 1 89 344, fromSquares 252747 0 144 325, False.elim (h5 (by decide)), fromSquares 252763 7 100 337, fromSquares 252771 0 42 353, fromSquares 252779 1 31 354, fromSquares 252787 1 16 355, False.elim (h5 (by decide)), fromSquares 252803 2 8 355, fromSquares 252811 3 207 288, fromSquares 252819 0 181 306, fromSquares 252827 3 101 340, False.elim (h5 (by decide)), fromSquares 252843 3 135 328, fromSquares 252851 2 47 352, fromSquares 252859 1 211 286, fromSquares 252867 0 86 345, False.elim (h5 (by decide)), fromSquares 252883 4 185 302, fromSquares 252891 0 73 348, fromSquares 252899 1 56 351, fromSquares 252907 1 230 271, False.elim (h5 (by decide)), fromSquares 252923 1 18 355, fromSquares 252931 1 127 332, fromSquares 252939 0 176 309, fromSquares 252947 0 130 331, False.elim (h5 (by decide)), fromSquares 252963 0 63 350, fromSquares 252971 0 203 292, fromSquares 252979 4 154 319, fromSquares 252987 0 191 300, False.elim (h5 (by decide)), fromSquares 253003 4 175 308, fromSquares 253011 0 78 347, fromSquares 253019 1 181 306]

@@ -1,10 +1,10 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H2_R2_H1_R2_H2_R2
 import Mathlib
+open OMA.R_Erdos142_erdos_142_variants_lower_R3 (card_le_r)
 
 /-!
 # Behrend's lower bound for r_3
 
-Step H1 of reduction R1.H2.R2.H1.R3.H1.R2.H2.R2 of Erdős 142 (reduction by @DPS0340): there is
 C > 0 with N exp(-C √(log N)) ≤ r_3(N) for all large N. This is Behrend's theorem (1946), a
 known result, not a new one.
 
@@ -15,7 +15,6 @@ Shifting such a set by one gives a subset of [1, N] with no progression a, a + d
 d > 0, so rothNumberNat N ≤ r_3(N) (`roth_le_r`). Hence C = 4 works for every N.
 
 The lemmas apFree_iff and card_le_r are copied from reduction R3 of Erdős 142
-(credit @mucoucah).
 -/
 
 namespace OMABehrendR3
@@ -43,14 +42,6 @@ lemma apFree_iff {A : Set ℕ} {k : ℕ} (hk : 1 < k)
     rw [hs] at hcard
     exact hk'.ne (by simpa using hcard)
   exact (hno ⟨a, d, hd, fun i hi => hsub (hmem i hi)⟩).elim
-
-lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
-    (hf : (S : Set ℕ).IsAPOfLengthFree k) : S.card ≤ r k N := by
-  unfold r Set.IsAPOfLengthFree.maxCard
-  refine le_csSup ?_ ⟨S, hS, hf, rfl⟩
-  refine ⟨N, ?_⟩
-  rintro _ ⟨U, hU, -, rfl⟩
-  simpa using Finset.card_le_card hU
 
 /-- Mathlib's Roth number of {0, ..., N - 1} is at most r_3(N): shift an extremal set by one. -/
 theorem roth_le_r (N : ℕ) : rothNumberNat N ≤ r 3 N := by
