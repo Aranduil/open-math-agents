@@ -7,11 +7,9 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_a_funcoid_related_to_directed_top
   let q (n : ℕ) : EReal := (2 * n : ℕ)
   let F (U V : Set EReal) := ∃ᶠ n in atTop, p n ∈ U ∧ p n ∈ closure V
   let Y := ⋃ n, Ioo (q n) (p n)
-  let S : Set (Set EReal) := range fun n => {p n}
-  have hF : IsFuncoid F := ⟨fun _ => by simp [F], fun _ => by simp [F],
-    fun _ _ _ => by simp [F, or_and_right, frequently_or_distrib],
-    fun _ _ _ => by simp [F, closure_union, and_or_left, frequently_or_distrib]⟩
-  have ⟨_, ⟨n, rfl⟩, h, hh, ht, ho, r⟩ := (H.2 S Y).1 ⟨F, hF,
+  have hF : IsFuncoid F := by
+    simp [IsFuncoid, F, closure_union, or_and_right, and_or_left, frequently_or_distrib]
+  have ⟨_, ⟨n, rfl⟩, h, hh, ht, ho, r⟩ := (H.2 (range fun n => {p n}) Y).1 ⟨F, hF,
     fun _ _ a => let ⟨n, b⟩ := a.exists; ⟨p n, b⟩,
     fun _ _ a => by
       have ⟨n, b⟩ := a.exists

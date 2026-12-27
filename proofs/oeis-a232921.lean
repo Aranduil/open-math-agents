@@ -153,29 +153,9 @@ lemma a_two : a 2 = 18 := by
 /-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = 9x/(1 - 2x - 2x^2). -/
 theorem gf : mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - 2 * X - 2 * X ^ 2) =
     9 * X := by
-  set A := mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - 2 * X - 2 * X ^ 2) = A - A * X ^ 1 * C 2 - A * X ^ 2 * C 2 := by
-    rw [show (2 : ℚ⟦X⟧) = C 2 from (map_ofNat C 2).symm]
-    ring
-  have e2 : (9 : ℚ⟦X⟧) * X = X ^ 1 * C 9 := by
-    rw [show (9 : ℚ⟦X⟧) = C 9 from (map_ofNat C 9).symm]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | n
-  · simp
-  · simp [a_one]
-  · simp [a_one, a_two]
-    norm_num
-  · have h := a_rec n
-    simp only [show ¬ (n + 3 = 0) by omega, show ¬ (n + 3 - 1 = 0) by omega,
-      show ¬ (n + 3 - 2 = 0) by omega, if_false, show 1 ≤ n + 3 by omega,
-      show 2 ≤ n + 3 by omega, if_true, show ¬ (n + 3 = 1) by omega,
-      show n + 3 - 1 = n + 2 by omega, show n + 3 - 2 = n + 1 by omega]
-    rw [h]
-    push_cast
-    ring
+  ring_nf
+  ext (_|_|_|n) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, a_one, a_two, a_rec] <;> ring
 
 /-- Barker's closed form, for n >= 1. -/
 theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
@@ -192,19 +172,10 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
   have Frec : ∀ n, F (n + 3) = 2 * F (n + 2) + 2 * F (n + 1) := by
     intro n
     simp only [hF]
-    have r1 : (1 - sqrt 3) ^ (n + 3) =
-        2 * (1 - sqrt 3) ^ (n + 2) + 2 * (1 - sqrt 3) ^ (n + 1) := by
-      have : (1 - sqrt 3) ^ 2 = 2 * (1 - sqrt 3) + 2 := by nlinarith [s3]
-      calc (1 - sqrt 3) ^ (n + 3) = (1 - sqrt 3) ^ (n + 1) * (1 - sqrt 3) ^ 2 := by
-            ring
-        _ = _ := by rw [this]; ring
-    have r2 : (1 + sqrt 3) ^ (n + 3) =
-        2 * (1 + sqrt 3) ^ (n + 2) + 2 * (1 + sqrt 3) ^ (n + 1) := by
-      have : (1 + sqrt 3) ^ 2 = 2 * (1 + sqrt 3) + 2 := by nlinarith [s3]
-      calc (1 + sqrt 3) ^ (n + 3) = (1 + sqrt 3) ^ (n + 1) * (1 + sqrt 3) ^ 2 := by
-            ring
-        _ = _ := by rw [this]; ring
-    rw [r1, r2]
+    have shift (x : ℝ) (hx : x ^ 2 = 2 * x + 2) :
+        x ^ (n + 3) = 2 * x ^ (n + 2) + 2 * x ^ (n + 1) := by
+      linear_combination x ^ (n + 1) * hx
+    rw [shift (1 - sqrt 3) (by nlinarith), shift (1 + sqrt 3) (by nlinarith)]
     ring
   have key : ∀ n, (a (n + 1) : ℝ) = F (n + 1) ∧ (a (n + 2) : ℝ) = F (n + 2) := by
     intro n

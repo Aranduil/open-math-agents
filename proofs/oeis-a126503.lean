@@ -1,84 +1,56 @@
 import OMAStatements.S_oeis_a126503
 
-namespace OMA.A126503
 open OMA.S_oeis_a126503 Finset PowerSeries
 
-private def adv : (Fin 8 → ℤ) →ₗ[ℤ] (Fin 8 → ℤ) where
-  toFun f d := ∑ e : Fin 8, (if adjOk d e then 1 else 0) * f e
-  map_add' f g := by ext d; simp [mul_add, sum_add_distrib]
-  map_smul' z f := by ext d; simp [mul_sum, mul_left_comm]
+-- Condition on the first digit, as for the related digit walks in A126396.
+private def count (n : ℕ) (d : Fin 8) : ℕ :=
+  (univ.filter fun x : Fin n → Fin 8 => (d :: List.ofFn x).IsChain adjOk).card
 
-private def cnt : ℕ → Fin 8 → ℤ
-  | 0 => fun _ => 1
-  | n + 1 => adv (cnt n)
-
-private lemma sumH {n : ℕ} (f : (Fin (n + 1) → Fin 8) → ℤ) :
-    ∑ x, f x = ∑ d : Fin 8, ∑ y : Fin n → Fin 8, f (Fin.cons d y) := by
-  rw [← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n + 1) => Fin 8)) f]; exact Fintype.sum_prod_type _
-
-private lemma cf_eq (n : ℕ) (d : Fin 8) :
-    (∑ x : Fin n → Fin 8, if (List.ofFn (Fin.cons d x)).IsChain adjOk then (1 : ℤ) else 0) = cnt n d := by
-  induction n generalizing d with
-  | zero => simp [cnt]
-  | succ n ih =>
-    rw [sumH]
-    change _ = ∑ e : Fin 8, (if adjOk d e then 1 else 0) * cnt n e
-    refine sum_congr rfl fun e _ => ?_
-    simp only [List.ofFn_succ, Fin.cons_zero, Fin.cons_succ, List.isChain_cons_cons]
-    by_cases h : adjOk d e <;> simp [h, ← ih e]
-
-private lemma a_succ (n : ℕ) : (a (n + 1) : ℤ) = ∑ d, cnt n d := by
-  simp only [a, card_filter, Nat.cast_sum, Nat.cast_ite, Nat.cast_one, Nat.cast_zero]
-  rw [sumH]
-  refine sum_congr rfl fun d _ => (cf_eq n d).symm ▸ sum_congr rfl fun x _ => if_congr ?_ rfl rfl
+private theorem valid {n : ℕ} (x : Fin n → Fin 8) :
+    isValid n x ↔ (List.ofFn x).IsChain adjOk := by
   simp only [isValid, List.isChain_iff_getElem, List.length_ofFn, List.getElem_ofFn]
-  exact ⟨fun h i hi => h ⟨i, by omega⟩, fun h i => h i.val (by have := i.isLt; omega)⟩
+  exact ⟨fun h i hi => h ⟨i, by omega⟩, fun h i => h i.val (by omega)⟩
 
-private lemma a0 : a 0 = 1 := by decide +kernel
+private theorem splitHead (n : ℕ) (f : (Fin (n+1) → Fin 8) → ℕ) :
+    ∑ x, f x = ∑ d, ∑ y : Fin n → Fin 8, f (Fin.cons d y) := by
+  rw [← (Fin.consEquiv (fun _ : Fin (n+1) => Fin 8)).sum_comp, Fintype.sum_prod_type]
+  rfl
 
-private def rel (n : ℕ) : Fin 8 → ℤ :=
-  cnt (n + 4) + (-6 : ℤ) • cnt (n + 3) + (-5 : ℤ) • cnt (n + 2) + (3 : ℤ) • cnt (n + 1) + (2 : ℤ) • cnt n
+private theorem total (n : ℕ) : a (n+1) = ∑ d, count n d := by
+  simp only [a, count, valid, card_filter, splitHead n, List.ofFn_cons]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
-private lemma vrec : ∀ n, rel n = 0
-  | 0 => by ext d; fin_cases d <;> decide +kernel
-  | n + 1 => by
-    have h := congrArg adv (vrec n)
-    simpa only [rel, map_add, map_smul, map_zero, ← show ∀ k, cnt (k + 1) = adv (cnt k) from fun _ => rfl] using h
+private theorem extend (n : ℕ) (d : Fin 8) :
+    count (n+1) d = ∑ e ∈ univ.filter (adjOk d), count n e := by
+  simp only [count, card_filter, splitHead n, sum_filter, List.ofFn_cons, List.isChain_cons_cons]
+  exact sum_congr rfl fun e _ => by by_cases h : adjOk d e <;> simp [h]
 
-private lemma shifted (m : ℕ) :
-    (a (m + 5) : ℤ) - 6 * a (m + 4) - 5 * a (m + 3) + 3 * a (m + 2) + 2 * a (m + 1) = 0 := by
-  have h := congrArg (fun v : Fin 8 → ℤ => ∑ d, v d) (vrec m)
-  simp only [rel, Pi.add_apply, Pi.smul_apply, Pi.zero_apply, smul_eq_mul,
-    sum_add_distrib, ← mul_sum, ← a_succ, sum_const_zero] at h
-  linear_combination h
+private theorem emptyTail (d : Fin 8) : count 0 d = 1 := by simp [count]
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 3000000 in
-theorem sol : type_of% @OMA.S_oeis_a126503.main := by
+private theorem recCount (n : ℕ) : ∀ d, (count (n + 4) d : ℤ) = 6 * count (n + 3) d + 5 * count (n + 2) d - 3 * count (n + 1) d - 2 * count n d := by
+  induction n with
+  | zero => simp only [extend, emptyTail]; decide +kernel
+  | succ n ih =>
+    intro d
+    simp only [extend _ d, Nat.cast_sum, ih, sum_add_distrib, sum_sub_distrib, ← mul_sum]
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a126503.main := by
+  have z : a 0 = 1 := by decide +kernel
+  have init : a 1 = 8 ∧ a 2 = 52 ∧ a 3 = 348 ∧ a 4 = 2322 := by
+    simp only [total, extend, emptyTail]
+    decide +kernel
+  have recA (R : Type) [CommRing R] (n : ℕ) :
+      (a (n + 4) : R) = 6 * a (n + 3) + 5 * a (n + 2) - 3 * a (n + 1) - 2 * a n := by
+    cases n with
+    | zero => simp [z, init] <;> ring
+    | succ n =>
+      have h := congrArg (fun x : ℤ => (x : R)) (show
+          (a (n + 5) : ℤ) = 6 * a (n + 4) + 5 * a (n + 3) - 3 * a (n + 2) - 2 * a (n + 1) from by
+        simp only [total, Nat.cast_sum, recCount n, sum_add_distrib, sum_sub_distrib, ← mul_sum])
+      simpa using h
   refine ⟨?_, ?_⟩
-  · have e : ∀ (c : ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-      fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
-    have ar : ∀ n, (a (n + 1) : ℚ) = ((∑ d, cnt n d : ℤ) : ℚ) := fun n => by exact_mod_cast a_succ n
-    ext n
-    rw [show ∀ g : ℚ⟦X⟧, g * (1 - 6 * X - 5 * X ^ 2 + 3 * X ^ 3 + 2 * X ^ 4) = g - 6 * (g * X) - 5 * (g * X ^ 2) + 3 * (g * X ^ 3) + 2 * (g * X ^ 4) by intro; ring]
-    by_cases hn : n ≤ 4
-    · interval_cases n <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, a0, ar] <;> decide +kernel
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-      have h : (a (m + 5) : ℚ) - 6 * a (m + 4) - 5 * a (m + 3) + 3 * a (m + 2) + 2 * a (m + 1) = 0 := by
-        exact_mod_cast shifted m
-      simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X]
-      linear_combination h
-  · intro n hn
-    by_cases hs : n = 4
-    · subst n; simp only [a0, a_succ] <;> decide +kernel
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    have h := shifted m
-    simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-      show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega]
-    linear_combination h
-
-end OMA.A126503
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a126503.main := OMA.A126503.sol
+  · ext (_ | _ | _ | _ | k) <;>
+      simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_mul_C,
+        coeff_X, coeff_one, ← map_ofNat (C : ℚ →+* _), z, init, recA ℚ] <;> ring
+  · rintro (_ | _ | _ | _ | n) hn
+    any_goals omega
+    exact recA ℤ n

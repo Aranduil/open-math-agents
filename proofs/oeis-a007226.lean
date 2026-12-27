@@ -169,26 +169,15 @@ theorem oeis_a007226_p (n : ℕ) :
 theorem oeis_a007226_parity (n : ℕ) :
     OMA.S_oeis_a007226.a n % 2 = (3 * n).choose (n + 1) % 2 := by
   have hD := Nat.choose_succ_right_eq (3 * n) n
-  have e : 3 * n - n = 2 * n := by omega
-  rw [e] at hD
-  have hle : (3 * n).choose (n + 1) ≤ 2 * (3 * n).choose n := by
-    have h1 : (3 * n).choose (n + 1) * (n + 1) ≤ 2 * (3 * n).choose n * (n + 1) := by
-      have h2 : 2 * (3 * n).choose n * (n + 1) =
-          (3 * n).choose n * (2 * n) + 2 * (3 * n).choose n := by ring
-      omega
-    exact Nat.le_of_mul_le_mul_right h1 (by omega)
-  obtain ⟨E, hE⟩ : ∃ E, 2 * (3 * n).choose n = (3 * n).choose (n + 1) + E :=
-    ⟨2 * (3 * n).choose n - (3 * n).choose (n + 1), by omega⟩
-  have h3 : ((3 * n).choose (n + 1) + E) * (n + 1) = 2 * (3 * n).choose n * (n + 1) := by
-    rw [← hE]
-  have h5 : (3 * n).choose (n + 1) * (n + 1) + E * (n + 1) =
-      (3 * n).choose n * (2 * n) + 2 * (3 * n).choose n := by
-    rw [← Nat.add_mul, h3]
-    ring
-  have h4 : 2 * (3 * n).choose n = E * (n + 1) := by omega
-  have ha : OMA.S_oeis_a007226.a n = E := by
-    unfold OMA.S_oeis_a007226.a
-    exact Nat.div_eq_of_eq_mul_left (by omega) h4
+  rw [show 3*n-n = 2*n by omega] at hD
+  have hle : (3*n).choose (n+1) ≤ 2*(3*n).choose n := by
+    apply Nat.le_of_mul_le_mul_right _ (Nat.succ_pos n)
+    rw [hD]
+    nlinarith
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le hle
+  have ha : OMA.S_oeis_a007226.a n = k := by
+    apply Nat.div_eq_of_eq_mul_left (Nat.succ_pos n)
+    nlinarith [congrArg (fun t => t*(n+1)) hk]
   rw [ha]
   omega
 

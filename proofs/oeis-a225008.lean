@@ -102,37 +102,6 @@ theorem rec_total (m : ℕ) (c : ℕ → ℤ)
   simpa [Finset.mul_sum] using h
 end generic
 
-open PowerSeries in
-theorem gf_gen (b : ℕ → ℚ) (m q : ℕ) (d p : ℕ → ℚ) (D N : PowerSeries ℚ)
-    (hD : D = ∑ j ∈ Finset.range (m + 1), C (d j) * X ^ j)
-    (hN : N = ∑ j ∈ Finset.range (q + 1), C (p j) * X ^ j) (hD0 : d 0 ≠ 0) (hp : ∀ n, q < n → p n = 0)
-    (hb : ∀ n, ∑ j ∈ Finset.range (m + 1), d j * (if j ≤ n then b (n - j) else 0) =
-      if n ≤ q then p n else 0) :
-    mk b = N * D⁻¹ := by
-  have hc : constantCoeff D ≠ 0 := by
-    rw [hD]
-    simp only [map_sum, map_mul, map_pow, constantCoeff_C, constantCoeff_X]
-    rw [Finset.sum_eq_single 0]
-    · simpa using hD0
-    · intro j _ hj; simp [hj]
-    · intro h; exfalso; exact h (by simp)
-  rw [eq_mul_inv_iff_mul_eq hc, hD, hN]
-  ext n
-  simp only [Finset.mul_sum, map_sum]
-  have : ∀ j ∈ Finset.range (m + 1), coeff n (mk b * (C (d j) * X ^ j)) =
-      d j * (if j ≤ n then b (n - j) else 0) := by
-    intro j _
-    rw [mul_left_comm, coeff_C_mul, coeff_mul_X_pow']
-    simp
-  rw [Finset.sum_congr rfl this, hb n]
-  simp only [coeff_C_mul, coeff_X_pow]
-  rw [Finset.sum_eq_single n]
-  · by_cases h : n ≤ q
-    · simp [h]
-    · simp [h, hp n (by omega)]
-  · intro j _ hj; simp [Ne.symm hj]
-  · intro h; simp at h; simp [hp n (by omega)]
-
 def RowsOK (u : Fin 6 → Fin 2) : Prop :=
   ∀ (j₁ j₂ j₃ : Fin 6), j₁ < j₂ → j₂ < j₃ → ¬ (u j₂ < u j₁ ∧ u j₂ < u j₃)
 
@@ -173,15 +142,9 @@ theorem hrec (k : ℕ) : (a (k + 8) : ℤ) = 7 * a (k + 7) - 21 * a (k + 6) + 35
   have e6 : cc 6 = -7 := rfl
   have e7 : cc 7 = 1 := rfl
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, e0, e1, e2, e3, e4, e5, e6, e7] at h
-  have f0 : (a (k + 1) : ℤ) = ∑ s, (V Rel k s : ℤ) := by rw [show k + 1 = k + 0 + 1 from rfl, a_eq]; push_cast; rfl
-  have f1 : (a (k + 2) : ℤ) = ∑ s, (V Rel (k + 1) s : ℤ) := by rw [a_eq]; push_cast; rfl
-  have f2 : (a (k + 3) : ℤ) = ∑ s, (V Rel (k + 2) s : ℤ) := by rw [a_eq]; push_cast; rfl
-  have f3 : (a (k + 4) : ℤ) = ∑ s, (V Rel (k + 3) s : ℤ) := by rw [a_eq]; push_cast; rfl
-  have f4 : (a (k + 5) : ℤ) = ∑ s, (V Rel (k + 4) s : ℤ) := by rw [a_eq]; push_cast; rfl
-  have f5 : (a (k + 6) : ℤ) = ∑ s, (V Rel (k + 5) s : ℤ) := by rw [a_eq]; push_cast; rfl
-  have f6 : (a (k + 7) : ℤ) = ∑ s, (V Rel (k + 6) s : ℤ) := by rw [a_eq]; push_cast; rfl
-  have f7 : (a (k + 8) : ℤ) = ∑ s, (V Rel (k + 7) s : ℤ) := by rw [a_eq]; push_cast; rfl
   simp only [Nat.add_zero] at h
+  rw [a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq, a_eq]
+  push_cast
   linarith
 
 theorem v1 : a 1 = 22 := by rw [a_eq]; decide +kernel
@@ -191,7 +154,6 @@ theorem v4 : a 4 = 1897 := by rw [a_eq]; decide +kernel
 theorem v5 : a 5 = 4900 := by rw [a_eq]; decide +kernel
 theorem v6 : a 6 = 11088 := by rw [a_eq]; decide +kernel
 theorem v7 : a 7 = 22716 := by rw [a_eq]; decide +kernel
-theorem v8 : a 8 = 43065 := by rw [a_eq]; decide +kernel
 
 end OMA.S_oeis_a225008
 
@@ -202,37 +164,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a225008.main := by
     intro k
     have := hrec k
     exact_mod_cast this
-  refine ⟨?_, ?_⟩
-  · have hD : (1 - X : ℚ⟦X⟧) ^ 7 = ∑ j ∈ Finset.range 8, C ([(1 : ℚ), -7, 21, -35, 35, -21, 7, -1].getD j 0) * X ^ j := by
-      simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]
-      ring
-    have hN : X * (22 - 6 * X + 36 * X ^ 2 - 35 * X ^ 3 + 21 * X ^ 4 - 7 * X ^ 5 + X ^ 6 : ℚ⟦X⟧)
-        = ∑ j ∈ Finset.range 8, C ([(0 : ℚ), 22, -6, 36, -35, 21, -7, 1].getD j 0) * X ^ j := by
-      simp [Finset.sum_range_succ, map_ofNat PowerSeries.C]
-      ring
-    have g := gf_gen (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) 7 7
-      (fun j => [(1 : ℚ), -7, 21, -35, 35, -21, 7, -1].getD j 0)
-      (fun j => [(0 : ℚ), 22, -6, 36, -35, 21, -7, 1].getD j 0) _ _ hD hN (by norm_num)
-      (by intro n hn; simp only [List.getD_eq_getElem?_getD]; rcases n with _ | _ | _ | _ | _ | _ | _ | _ | k <;> simp_all)
-      (by
-        intro n
-        rcases n with _ | _ | _ | _ | _ | _ | _ | _ | k
-        · simp [Finset.sum_range_succ]
-        · simp [Finset.sum_range_succ, v1]
-        · simp [Finset.sum_range_succ, v1, v2]; norm_num
-        · simp [Finset.sum_range_succ, v1, v2, v3]; norm_num
-        · simp [Finset.sum_range_succ, v1, v2, v3, v4]; norm_num
-        · simp [Finset.sum_range_succ, v1, v2, v3, v4, v5]; norm_num
-        · simp [Finset.sum_range_succ, v1, v2, v3, v4, v5, v6]; norm_num
-        · simp [Finset.sum_range_succ, v1, v2, v3, v4, v5, v6, v7]; norm_num
-        · have h := hQ k
-          simp only [Finset.sum_range_succ, Finset.sum_range_zero]
-          simp
-          linarith)
-    have hc : constantCoeff ((1 - X : ℚ⟦X⟧) ^ 7) ≠ 0 := by simp
-    rw [g, mul_assoc, PowerSeries.inv_mul_cancel _ hc, mul_one]
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|k) <;>
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, v1, v2, v3, v4, v5, v6, v7] <;>
+      norm_num
+    linarith [hQ k]
   · intro n hn
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 8 := ⟨n - 8, by omega⟩
-    have e : ∀ j, j ≤ 7 → k + 8 - j = k + (8 - j) := fun j hj => by omega
-    have h := hrec k
-    simpa using h
+    simpa using hrec k

@@ -158,18 +158,6 @@ private theorem countPalette_eq (s : Finset (Fin 3)) : countPalette s = surjCoun
     have h₂ := (sum_erase_add _ (fun t => surjCounts t.card) hs).trans (sum_surj s)
     omega
 
-private theorem weighted_count (n : ℕ) :
-    ∑ s : Finset (Fin 3), surjCounts s.card * choices s.card ^ n = 5796 + 762 * 2 ^ n + 3 * 3 ^ n := by
-  let size (s : Finset (Fin 3)) : Fin 4 := ⟨s.card, by simpa using Nat.lt_succ_of_le (card_le_univ s)⟩
-  have sizes : ∀ k : Fin 4, (univ.filter fun s : Finset (Fin 3) => s.card = k.val).card =
-      Nat.choose 3 k.val := by decide
-  change (∑ s : Finset (Fin 3), surjCounts (size s).val * choices (size s).val ^ n) = _
-  rw [← sum_fiberwise_of_maps_to' (g := size) (t := univ) (fun _ _ => mem_univ _)
-    (fun k => surjCounts k.val * choices k.val ^ n)]
-  simp only [sum_const, smul_eq_mul, Fin.ext_iff, size, sizes]
-  norm_num [Fin.sum_univ_succ, surjCounts, choices, Nat.choose]
-  ring
-
 private theorem a_formula (n : ℕ) : a n = 5796 + 762 * 2 ^ n + 3 * 3 ^ n := by
   rw [count]
   simp only [ways_eq, degree]
@@ -178,7 +166,9 @@ private theorem a_formula (n : ℕ) : a n = 5796 + 762 * 2 ^ n + 3 * 3 ^ n := by
   simp only [sum_const, smul_eq_mul]
   change (∑ s : Finset (Fin 3), countPalette s * choices s.card ^ n) = _
   simp only [countPalette_eq]
-  exact weighted_count n
+  rw [← powerset_univ, sum_powerset_apply_card (fun i => surjCounts i * choices i ^ n)]
+  norm_num [sum_range_succ, surjCounts, choices, Nat.choose]
+  ring
 
 end OMA.S_oeis_a235883
 

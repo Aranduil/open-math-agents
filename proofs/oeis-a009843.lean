@@ -67,16 +67,12 @@ lemma dt : derivative ℚ (sin ℚ * (cos ℚ)⁻¹) = (cos ℚ)⁻¹ * (cos ℚ
 
 lemma step (k : ℕ) (f g h : ℚ⟦X⟧) (hf : ∀ i ≤ k, 0 ≤ coeff i f) (hg : ∀ i ≤ k, 0 ≤ coeff i g)
     (hd : derivative ℚ h = f * g) : 0 ≤ coeff (k + 1) h := by
-  have h1 : coeff (k + 1) h * (k + 1) = coeff k (f * g) := by rw [← coeff_derivative, hd]
-  have h2 : 0 ≤ coeff k (f * g) := by
-    rw [coeff_mul]
-    apply Finset.sum_nonneg
-    intro p hp
-    have h3 := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
-    exact mul_nonneg (hf _ (by omega)) (hg _ (by omega))
-  have h3 : (0 : ℚ) < k + 1 := by positivity
-  rw [← h1] at h2
-  exact nonneg_of_mul_nonneg_left h2 h3
+  apply nonneg_of_mul_nonneg_left _ (show (0 : ℚ) < k+1 by positivity)
+  rw [← coeff_derivative, hd, coeff_mul]
+  apply Finset.sum_nonneg
+  intro p hp
+  have := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
+  exact mul_nonneg (hf _ (by omega)) (hg _ (by omega))
 
 lemma nonneg_aux : ∀ k : ℕ, 0 ≤ coeff k (cos ℚ)⁻¹ ∧ 0 ≤ coeff k (sin ℚ * (cos ℚ)⁻¹) := by
   intro k
@@ -107,27 +103,17 @@ lemma S_rec (i : ℕ) : S (i + 1) = -∑ p ∈ Finset.range (i + 1),
   have h := congrArg (coeff (2 * (i + 1))) u_mul_cos
   rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk, Finset.sum_range_succ,
     sum_even_odd] at h
-  have e : ∑ p ∈ Finset.range (i + 1), (coeff (2 * p) (cos ℚ)⁻¹ * coeff (2 * (i + 1) - 2 * p) (cos ℚ)
-      + coeff (2 * p + 1) (cos ℚ)⁻¹ * coeff (2 * (i + 1) - (2 * p + 1)) (cos ℚ))
-      = ∑ p ∈ Finset.range (i + 1), coeff (2 * p) (cos ℚ)⁻¹ *
-        ((-1) ^ (i + 1 - p) / ((2 * (i + 1 - p)).factorial : ℚ)) := by
-    apply Finset.sum_congr rfl
-    intro p hp
-    have hp' := Finset.mem_range.mp hp
-    rw [show 2 * (i + 1) - 2 * p = 2 * (i + 1 - p) by omega,
-      show 2 * (i + 1) - (2 * p + 1) = 2 * (i - p) + 1 by omega, coeff_cos_even, coeff_cos_odd]
-    ring
-  rw [e] at h
-  simp only [Nat.sub_self, coeff_zero_eq_constantCoeff, cc_cos, mul_one] at h
-  have h0 : coeff (2 * (i + 1)) (1 : ℚ⟦X⟧) = 0 := by
-    rw [coeff_one]; simp
-  rw [h0] at h
+  simp only [Nat.sub_self, coeff_zero_eq_constantCoeff, cc_cos, mul_one, coeff_one,
+    show 2 * (i+1) ≠ 0 by omega, if_false] at h
   unfold S
   rw [eq_neg_of_add_eq_zero_right h, mul_neg, Finset.mul_sum]
   congr 1
   apply Finset.sum_congr rfl
   intro p hp
   have hp' := Finset.mem_range.mp hp
+  rw [show 2 * (i + 1) - 2 * p = 2 * (i + 1 - p) by omega,
+    show 2 * (i + 1) - (2 * p + 1) = 2 * (i - p) + 1 by omega, coeff_cos_even, coeff_cos_odd,
+    mul_zero, add_zero]
   have hc := Nat.choose_mul_factorial_mul_factorial (show 2 * p ≤ 2 * i + 2 by omega)
   rw [show 2 * i + 2 - 2 * p = 2 * (i + 1 - p) by omega] at hc
   rw [show 2 * (i + 1) = 2 * i + 2 by ring, ← hc]
@@ -170,24 +156,15 @@ lemma S_floor : ∀ j : ℕ, S j = (⌊S j⌋ : ℚ) ∧ Odd ⌊S j⌋ := by
         rw [← (ih p (by have := Finset.mem_range.mp hp; omega)).1]
       have hodd : Odd (∑ p ∈ Finset.range (i + 1),
           ((2 * i + 2).choose (2 * p) : ℤ) * (-1) ^ (i + 1 - p) * ⌊S p⌋) := by
-        have e2 : ∑ p ∈ Finset.range (i + 1),
-            ((2 * i + 2).choose (2 * p) : ℤ) * (-1) ^ (i + 1 - p) * ⌊S p⌋
-            = ((∑ p ∈ Finset.range (i + 1), (2 * i + 2).choose (2 * p) : ℕ) : ℤ)
-              + ∑ p ∈ Finset.range (i + 1),
-                ((2 * i + 2).choose (2 * p) : ℤ) * ((-1) ^ (i + 1 - p) * ⌊S p⌋ - 1) := by
-          push_cast
-          rw [← Finset.sum_add_distrib]
-          apply Finset.sum_congr rfl
-          intro p _
-          ring
-        rw [e2]
-        apply Odd.add_even
-        · exact_mod_cast choose_sum_odd i
-        · apply Finset.even_sum
-          intro p hp
-          apply Even.mul_left
-          apply Odd.sub_odd _ odd_one
-          exact (Odd.pow odd_neg_one).mul (ih p (by have := Finset.mem_range.mp hp; omega)).2
+        have o : Odd (∑ p ∈ Finset.range (i+1), ((2*i+2).choose (2*p) : ℤ)) := by
+          exact_mod_cast choose_sum_odd i
+        refine (Int.even_sub'.mp ?_).mpr o
+        rw [← Finset.sum_sub_distrib]
+        apply Finset.even_sum
+        intro p hp
+        rw [mul_assoc, ← mul_sub_one]
+        exact Even.mul_left (Odd.sub_odd
+          ((Odd.pow odd_neg_one).mul (ih p (Finset.mem_range.mp hp)).2) odd_one) _
       rw [e, Int.floor_intCast]
       exact ⟨rfl, hodd.neg⟩
 
@@ -299,7 +276,6 @@ lemma part1 (n : ℕ) : (Polynomial.bernoulli (2 * n + 1)).eval (1 / 4 : ℚ)
   unfold S
   rw [Nat.factorial_succ] at h
   have e : (-4 : ℚ) ^ (2 * n + 1) = -4 ^ (2 * n + 1) := Odd.neg_pow (odd_two_mul_add_one n) 4
-  have e' : (-1 : ℚ) ^ (2 * n + 1) = -1 := by rw [pow_succ, pow_mul]; simp
   rw [e] at h
   have h1 : (-1 : ℚ) ^ n * (-1) ^ n = 1 := by rw [← mul_pow]; simp
   have hf : ((2 * n).factorial : ℚ) ≠ 0 := by positivity

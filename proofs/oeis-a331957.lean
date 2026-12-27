@@ -25,8 +25,7 @@ theorem g_top : ∀ m k s, k ≤ s + 1 →
     g (m + 1) k (s + 1) = (s + 2) * g m k (s + 1) + g (m + 1) k s
   | 0, k, s, h => by
     simp only [g, mul_one]
-    rw [sum_Ico_succ_top h]
-    ring
+    rw [sum_Ico_succ_top h, add_comm]
   | m + 1, k, s, h => by
     have e : ∀ j ∈ Ico k (s + 1 + 1), (j + 1) * g (m + 1) j (s + 1)
         = (s + 2) * ((j + 1) * g m j (s + 1)) + (j + 1) * g (m + 1) j s := fun j hj => by
@@ -41,8 +40,7 @@ theorem g_zero : ∀ m s, g m 0 s = stirling2 (m + s + 1) (s + 1)
   | m + 1, 0 => by simp [g, g_zero m 0, stirling2]
   | m + 1, s + 1 => by
     rw [g_top m 0 s (by omega), g_zero m (s + 1), g_zero (m + 1) s,
-      show m + 1 + (s + 1) + 1 = m + (s + 1) + 1 + 1 by omega,
-      show m + 1 + s + 1 = m + (s + 1) + 1 by omega]
+      Nat.succ_add m s, Nat.succ_add m (s+1)]
     rfl
 
 theorem cf : ∀ n k, k ≤ n →
@@ -63,10 +61,13 @@ theorem cf : ∀ n k, k ≤ n →
     rw [show n + 1 - s = n - s + 1 by omega, g, sum_mul]
     exact sum_congr rfl fun j _ => by ring
 
+theorem diagonal (n : ℕ) :
+    kurkovR (n+1) (n+1) = ∑ j ∈ range (n+1), kurkovR (n+1) j := by
+  rw [kurkovR, if_neg (by omega), if_pos rfl, Fin.sum_univ_eq_sum_range (fun j => kurkovR (n+1) j)]
+
 theorem dg (n : ℕ) :
     kurkovR (n + 1) (n + 1) = ∑ s ∈ range (n + 1), stirling2 (n + 2) (s + 1) * kurkovR s s := by
-  rw [kurkovR, if_neg (by omega), if_pos rfl,
-    Fin.sum_univ_eq_sum_range (fun j => kurkovR (n + 1) j),
+  rw [diagonal,
     sum_congr rfl fun k hk => cf n k (by simp at hk; omega)]
   simp only [mul_sum]
   rw [sum_comm' (t' := range (n + 1)) (s' := fun s => range (s + 1))
@@ -79,8 +80,7 @@ theorem dg (n : ℕ) :
 
 theorem hT (k : ℕ) : kurkovR (k + 2) 0 = 2 * kurkovR (k + 1) (k + 1) := by
   rw [kurkovR, if_pos (by omega), zero_add, one_mul, ← range_eq_Ico, sum_range_succ]
-  rw [show kurkovR (k + 1) (k + 1) = ∑ j ∈ range (k + 1), kurkovR (k + 1) j by
-    rw [kurkovR, if_neg (by omega), if_pos rfl, Fin.sum_univ_eq_sum_range (fun j => kurkovR (k + 1) j)]]
+  rw [diagonal]
   ring
 
 end OMA.P331957
@@ -100,6 +100,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a331957.main := by
       rw [sum_congr rfl fun k hk => by
         rw [ih (k + 1 + 1) (by simp at hk; omega), hT],
         show a331957 (0 + 1) = 1 by rw [a331957]; simp, kurkovR.eq_1, mul_add, mul_sum]
-      rw [sum_congr rfl fun k _ => show stirling2 (n + 2) (k + 1 + 1) * (2 * kurkovR (k + 1) (k + 1))
-        = 2 * (stirling2 (n + 2) (k + 1 + 1) * kurkovR (k + 1) (k + 1)) by ring]
+      simp only [mul_left_comm _ 2]
       ring

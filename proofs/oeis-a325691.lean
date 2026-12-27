@@ -53,10 +53,7 @@ theorem H3_congr (w w' : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) (h : ∀ x y z
 
 theorem H3_add (f g : ℕ → ℕ → ℕ → ℕ) (r k : ℕ) :
     H3 (fun x y z => f x y z + g x y z) r k = H3 f r k + H3 g r k := by
-  unfold H3 I3
-  rw [← sum_add_distrib]
-  refine sum_congr rfl fun s _ => ?_
-  rw [← sum_add_distrib]
+  simp [H3, I3, sum_add_distrib]
 
 /-- The indicator that the largest part `z` is at most `y + x`. -/
 def w (x y z : ℕ) : ℕ := if z ≤ y + x then 1 else 0
@@ -74,16 +71,11 @@ theorem I3_deg (r j : ℕ) (hj : 1 ≤ j) :
     I3 w' r j = if r % 2 = 1 ∧ 4 * j + 1 ≤ r then 1 else 0 := by
   unfold I3 w'
   split_ifs with h
-  · rw [sum_eq_single ((r - 4 * j - 1) / 2)]
+  · rw [sum_eq_single_of_mem ((r - 4 * j - 1) / 2) (by simp; omega)]
     · rw [if_pos (by omega)]
     · intro b hb hne
-      rw [mem_range] at hb
-      rw [if_neg (by omega)]
-    · intro hn
-      exfalso
-      apply hn
-      rw [mem_range]
-      omega
+      simp at hb
+      exact if_neg (by omega)
   · refine sum_eq_zero fun u hu => ?_
     rw [mem_range] at hu
     rw [if_neg (by omega)]
@@ -108,16 +100,11 @@ theorem deg_eq (r : ℕ) : H3 w' r 1 = DD r := by
 
 theorem slice (r : ℕ) : I3 w (r + 3) 1 = 1 := by
   unfold I3 w
-  rw [sum_eq_single (r / 2)]
+  rw [sum_eq_single_of_mem (r / 2) (by simp)]
   · rw [if_pos (by omega)]
   · intro b hb hne
-    rw [mem_range] at hb
-    rw [if_neg (by omega)]
-  · intro hn
-    exfalso
-    apply hn
-    rw [mem_range]
-    omega
+    simp at hb
+    exact if_neg (by omega)
 
 theorem relC (r : ℕ) : C (r + 3) = C r + DD r + 1 := by
   unfold C
@@ -142,24 +129,17 @@ theorem a_eq (n : ℕ) : OMA.S_oeis_a325691.a n = C n := by
 
 end PA325691
 
+open PA325691 in
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a325691.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-  simp only [show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega,
-    show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega, show m + 9 - 6 = m + 3 by omega,
-    show m + 9 - 7 = m + 2 by omega, show m + 9 - 9 = m by omega, PA325691.a_eq]
-  have hRC_0 : (PA325691.C (m + 3) : ℤ) = PA325691.C m + PA325691.DD m + 1 := by
-    exact_mod_cast PA325691.relC m
-  have hRC_2 : (PA325691.C (m + 5) : ℤ) = PA325691.C (m + 2) + PA325691.DD (m + 2) + 1 := by
-    exact_mod_cast PA325691.relC (m + 2)
-  have hRC_4 : (PA325691.C (m + 7) : ℤ) = PA325691.C (m + 4) + PA325691.DD (m + 4) + 1 := by
-    exact_mod_cast PA325691.relC (m + 4)
-  have hRC_6 : (PA325691.C (m + 9) : ℤ) = PA325691.C (m + 6) + PA325691.DD (m + 6) + 1 := by
-    exact_mod_cast PA325691.relC (m + 6)
-  have hRD_0 : (PA325691.DD (m + 4) : ℤ) = PA325691.DD m + PA325691.Par m := by
-    exact_mod_cast PA325691.relD m
-  have hRD_2 : (PA325691.DD (m + 6) : ℤ) = PA325691.DD (m + 2) + PA325691.Par (m + 2) := by
-    exact_mod_cast PA325691.relD (m + 2)
-  have hRP_0 : (PA325691.Par (m + 2) : ℤ) = PA325691.Par m := by
-    exact_mod_cast PA325691.relP m
-  linear_combination hRC_0 - hRC_2 - hRC_4 + hRC_6 - hRD_0 + hRD_2 + hRP_0
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 9 ≤ n from hn)
+  simp only [Nat.reduceSubDiff, a_eq]
+  have := relC m
+  have := relC (m + 2)
+  have := relC (m + 4)
+  have := relC (m + 6)
+  have := relD m
+  have := relD (m + 2)
+  have := relP m
+  grind
