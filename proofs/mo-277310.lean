@@ -1,12 +1,11 @@
 import OMAStatements.S_mo_277310
-import Mathlib
 
 open Filter OMA.S_mo_277310
 
-private lemma large (k : ℕ) : ∀ᶠ n in U, k ≤ n :=
+private lemma lg (k : ℕ) : ∀ᶠ n in U, k ≤ n :=
   (eventually_ge_atTop k).filter_mono (by simpa only [← Nat.cofinite_eq_atTop] using (hyperfilter_le_cofinite (α := ℕ)))
 
-private lemma external (B : Internal) (heq : carrier B = standardPoints) : False := by
+private lemma E0 (B : Internal) (heq : carrier B = standardPoints) : False := by
   have hall (j : ℕ) : ∀ᶠ n in U, stdPoint j n ∈ B n := by
     change stdPoint j ∈ carrier B
     rw [heq]
@@ -20,7 +19,7 @@ private lemma external (B : Internal) (heq : carrier B = standardPoints) : False
   rw [heq] at hx
   obtain ⟨j, hj⟩ := hx
   have bad : ∀ᶠ _n in U, False := by
-    filter_upwards [hne, hj, hall (j+1), large (j+1)] with n hn hx hnxt hlarge
+    filter_upwards [hne, hj, hall (j+1), lg (j+1)] with n hn hx hnxt hlarge
     have hv : (stdPoint (j+1) n).val ≤ ((B n).max' hn).val := (B n).le_max' _ hnxt
     have hx' : (B n).max' hn = stdPoint j n := by simpa [x, hn] using hx
     rw [hx'] at hv
@@ -32,24 +31,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_277310.main := by
   constructor
   · intro ε hε
     obtain ⟨k, hk⟩ := exists_nat_gt (1 / ε)
-    have hkpos : (0 : ℝ) < k := lt_trans (by positivity) hk
-    have hkNat : 0 < k := by exact_mod_cast hkpos
+    have hk0 : (0 : ℝ) < k := lt_trans (by positivity) hk
+    have hkN : 0 < k := by exact_mod_cast hk0
     let A : Internal := fun _ => ∅
     let B : Internal := fun n => Finset.Iio
       (⟨n / k, Nat.lt_succ_of_le (Nat.div_le_self _ _)⟩ : Fin (n + 1))
-    have hkinv : (1 / (k : ℝ)) < ε := (one_div_lt hε hkpos).mp hk
+    have hki : (1 / (k : ℝ)) < ε := (one_div_lt hε hk0).mp hk
     refine ⟨A, B, ?_, ?_, ?_⟩
-    · intro x hx
-      change ∀ᶠ n in U, x n ∈ (∅ : Finset _) at hx
-      obtain ⟨n, hn⟩ := hx.exists
-      exact (Finset.notMem_empty _ hn).elim
+    · exact fun x (hx : ∀ᶠ n in U, x n ∈ (∅ : Finset _)) => let ⟨n, hn⟩ := hx.exists; (Finset.notMem_empty _ hn).elim
     · rintro x ⟨j, hj⟩
       change ∀ᶠ n in U, x n ∈ B n
-      filter_upwards [hj, large ((j+1)*k)] with n hxn hn
+      filter_upwards [hj, lg ((j+1)*k)] with n hxn hn
       rw [hxn]
       apply Finset.mem_Iio.mpr
       change min j n < n / k
-      have hdiv := (Nat.le_div_iff_mul_le hkNat).2 hn
+      have hdiv := (Nat.le_div_iff_mul_le hkN).2 hn
       omega
     · apply Hyperreal.ofSeq_lt_ofSeq.2
       filter_upwards with n
@@ -57,8 +53,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_277310.main := by
       have hden : (0 : ℝ) < n + 1 := by positivity
       have hdiv : ((n / k : ℕ) : ℝ) * (k : ℝ) ≤ n := by
         exact_mod_cast Nat.div_mul_le_self n k
-      apply lt_of_le_of_lt _ hkinv
-      apply (div_le_div_iff₀ hden hkpos).2
+      apply lt_of_le_of_lt _ hki
+      apply (div_le_div_iff₀ hden hk0).2
       linarith
   · intro hall
     have heps : 0 < infinitesimal := by
@@ -70,15 +66,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_277310.main := by
           (((B n \ A n).card : ℕ) : ℝ) / (n + 1) < 1 / (n + 1) := Hyperreal.ofSeq_lt_ofSeq.mp hsmall
     have hBA : ∀ᶠ n in U, B n ⊆ A n := by
       filter_upwards [hlt] with n hn
-      have hpos : (0 : ℝ) < n + 1 := by positivity
-      have hcard : ((B n \ A n).card : ℝ) < 1 := (div_lt_div_iff_of_pos_right hpos).mp hn
-      have hnat : (B n \ A n).card < 1 := by exact_mod_cast hcard
-      exact Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp (by omega))
-    apply external B
-    apply Set.Subset.antisymm _ hB
-    intro x hx
-    apply hA
-    change ∀ᶠ n in U, x n ∈ A n
-    change ∀ᶠ n in U, x n ∈ B n at hx
-    filter_upwards [hx, hBA] with n hn hsub
-    exact hsub hn
+      exact Finset.sdiff_eq_empty_iff_subset.1 (Finset.card_eq_zero.1 (Nat.lt_one_iff.1 (by exact_mod_cast (div_lt_div_iff_of_pos_right (by positivity)).1 hn)))
+    exact E0 B (Set.Subset.antisymm (fun x (hx : ∀ᶠ n in U, x n ∈ B n) => hA (show ∀ᶠ n in U, x n ∈ A n from (hx.and hBA).mono fun n h => h.2 h.1)) hB)

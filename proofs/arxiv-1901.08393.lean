@@ -1,29 +1,9 @@
 import OMAStatements.S_arxiv_1901_08393
 
 theorem OMA.solution : type_of% @OMA.S_arxiv_1901_08393.main := by
-  intro E _ _ energy load trial e d c C hc hC hsym henergy hload hdisc hex hgal
-  have hdd : energy d d = load d := hgal d hdisc
-  have hed : energy e d = load d := hex d
-  have hde : energy d e = load d := by rw [hsym, hed]
-  have hee : energy e e = load e := hex e
-  have hsq : energy (e - d) (e - d) = load e - load d := by
-    simp only [map_sub, LinearMap.sub_apply]
-    rw [hee, hed, hde, hdd]; ring
-  have hdne : d ≠ 0 := by
-    rintro rfl
-    obtain ⟨w, hw, hw0⟩ := hload
-    apply hw0
-    rw [← hgal w hw]; simp
-  have hdpos : 0 < ‖d‖ := norm_pos_iff.mpr hdne
-  have h1 : 0 < load d := by
-    rw [← hdd]
-    have := (henergy d).1
-    have : 0 < c * ‖d‖ ^ 2 := by positivity
-    linarith [(henergy d).1]
-  have h2 := (henergy (e - d)).1
-  have h3 : 0 ≤ c * ‖e - d‖ ^ 2 := by positivity
+  intro E _ _ e l t x d c C hc _ hs he ⟨w, hw, hl⟩ hd hx hg
+  have k : e (x - d) (x - d) = l x - l d := by simp [hs d x, hx, hg d hd]
+  have h := he (x - d)
+  have : 0 < l d := by linarith [(he d).1, hg d hd, mul_pos hc (pow_pos (norm_pos_iff.2 fun h : d = 0 => hl (by rw [← hg w hw, h]; simp)) 2)]
   unfold OMA.S_arxiv_1901_08393.capacity
-  refine ⟨by positivity, ?_, ?_, h2, (henergy (e - d)).2⟩
-  · apply div_le_div_of_nonneg_right _ (by positivity)
-    linarith
-  · rw [hsq]; field_simp
+  refine ⟨by positivity, by gcongr; linarith [mul_nonneg hc.le (sq_nonneg ‖x - d‖)], by rw [k]; field_simp, h⟩

@@ -1,11 +1,6 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2_H2_R3
 
--- Step Erdos1052.erdos_1052.R3.H2.R1.H2.R2.H2.R2.H2.R3.H1: hypothesis H1 of reduction Erdos1052.erdos_1052.R3.H2.R1.H2.R2.H2.R2.H2.R3
 -- Credit: @dogaozden
-
-
-open EuclideanGeometry 
-open scoped BigOperators Classical
 
 private lemma od_m3 (p e : ℕ) (h : p % 3 = 2 ∧ Odd e) : 3 ∣ 1 + p ^ e := by
   obtain ⟨h2, s, rfl⟩ := h
@@ -15,7 +10,6 @@ private lemma od_m3 (p e : ℕ) (h : p % 3 = 2 ∧ Odd e) : 3 ∣ 1 + p ^ e := b
     norm_num
     omega
   exact Nat.dvd_of_mod_eq_zero (by omega)
-
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2_H2_R3.H1 := by
   unfold OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R2_H2_R2_H2_R3.H1
   intro p e
