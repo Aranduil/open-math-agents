@@ -2,305 +2,150 @@ import OMAStatements.S_oeis_a393173
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.NormNum
+
+-- Source: https://oeis.org/A393173 (Paul D. Hanna)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/26685
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/128779
+
+namespace Dyadic393
 open PowerSeries
+noncomputable section
+abbrev PS := PowerSeries ℤ
+def test (A : PS) (n : ℕ) := Ring.inverse (A - ((n^2 : ℕ) : PS) * X)
 
-namespace OMA.P_oeis_a393173
+variable {A : PS} (h0 : constantCoeff A = 1)
+    (hz : ∀ n : ℕ, 1 ≤ n → coeff n (test A n) = 0)
 
-open OMA.S_oeis_a393173
+include h0 hz in
+/-- In characteristic dividing four the two inverse series have complementary
+supports, apart from their constant coefficients. This determines a quadratic
+identity for the original series. -/
+theorem quadratic (R : Type) [CommRing R] (h4 : (4:R) = 0) :
+    let F := PowerSeries.map (Int.castRingHom R) A
+    F^2 - 2*X*F - F + X = 0 := by
+  let f := PowerSeries.map (Int.castRingHom R)
+  let F := f A
+  let B := f (test A 0)
+  let D := f (test A 1)
+  have unit (n : ℕ) : (F - ((n^2:ℕ) : PowerSeries R) * X) * f (test A n) = 1 := by
+    have u : IsUnit (A - ((n^2:ℕ) : PS) * X) := by
+      rw [isUnit_iff_constantCoeff]; simp [h0]
+    have q := congrArg f (Ring.mul_inverse_cancel _ u)
+    rw [map_mul,map_sub,map_mul,map_natCast,map_one,show f X = X by simp [f]] at q
+    exact q
+  have b : F*B = 1 := by simpa [B] using unit 0
+  have d : (F-X)*D = 1 := by simpa [D] using unit 1
+  have ueq {U V W : PowerSeries R} (a : U*V=1) (e : U*W=1) : V=W := by
+    calc
+      V = V*(U*W) := by rw [e,mul_one]
+      _ = U*V*W := by ring
+      _ = W := by rw [a,one_mul]
+  have four : (4:PowerSeries R) = 0 := by rw [← map_ofNat (C (R:=R)),h4,map_zero]
+  have z (n : ℕ) (hn : 1 ≤ n) : coeff n (f (test A n)) = 0 := by
+    simp [f,coeff_map,hz n hn]
+  have be (n : ℕ) (hn : n%2 = 0) : coeff n B = coeff n (1 : PowerSeries R) := by
+    by_cases e : n = 0
+    · subst n
+      have a : constantCoeff F = 1 := by
+        rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff, h0, map_one]
+      have l := congrArg constantCoeff b
+      simpa [coeff_zero_eq_constantCoeff,a] using l
+    obtain ⟨m,rfl⟩ : ∃ m, n = 2*m := ⟨n/2,by omega⟩
+    have h := unit (2*m)
+    rw [Nat.cast_pow, Nat.cast_mul,Nat.cast_ofNat,mul_pow,show (2:PowerSeries R)^2 = 4 by ring,
+      four,zero_mul,zero_mul,sub_zero] at h
+    rw [ueq b h,z _ (by omega),coeff_one,if_neg e]
+  have od (n : ℕ) (hn : n%2 = 1) : coeff n D = 0 := by
+    obtain ⟨m,rfl⟩ : ∃ m, n = 2*m+1 := ⟨n/2,by omega⟩
+    have h := unit (2*m+1)
+    have sq : (((2*m+1)^2:ℕ):PowerSeries R) = 1 := by
+      push_cast
+      rw [show (2*(m:PowerSeries R)+1)^2=4*((m:PowerSeries R)^2+m)+1 by ring,four,zero_mul,zero_add]
+    rw [sq,one_mul] at h
+    rw [ueq d h,z _ (by omega)]
+  have rel : D - B = X * (B*D) := by linear_combination B*d - D*b
+  have key : B + X*D = 1 := by
+    ext n
+    cases n with
+    | zero => simp only [map_add,coeff_zero_X_mul,add_zero,be 0 rfl]
+    | succ n =>
+      rw [map_add,coeff_succ_X_mul]
+      by_cases he : n%2=1
+      · rw [od n he,add_zero,be _ (by omega)]
+      have prod : coeff n ((B-1)*D) = 0 := by
+        rw [coeff_mul]
+        apply Finset.sum_eq_zero
+        rintro ⟨i,j⟩ hij
+        have h : i+j=n := by simpa using hij
+        change coeff i (B-1) * coeff j D = 0
+        by_cases hi : i%2=0
+        · rw [map_sub,be i hi,sub_self,zero_mul]
+        · rw [od _ (by omega),mul_zero]
+      rw [sub_mul,one_mul,map_sub,sub_eq_zero] at prod
+      have h := congrArg (coeff (n+1)) rel
+      rw [map_sub, od _ (by omega),coeff_succ_X_mul,prod] at h
+      rw [← h, coeff_one,if_neg (by omega)]
+      ring
+  have v : F*(1-X*D) = 1 := by rw [show 1-X*D=B by linear_combination -key,b]
+  change F^2 - 2*X*F - F + X = 0
+  linear_combination (F-X)*v + F*X*d
 
-private lemma zmod2_ps_two : (2 : PowerSeries (ZMod 2)) = 0 := by
-  have h : (2 : ZMod 2) = 0 := by decide
-  rw [← map_ofNat (C (R := ZMod 2)), h, map_zero]
+private theorem sqCoeff (F : PowerSeries (ZMod 2)) (n : ℕ) :
+    coeff n (F^2) = if 2 ∣ n then coeff (n/2) F else 0 := by
+  have h : expand 2 (by decide) F = F^2 := by
+    simpa only [ZMod.frobenius_zmod,MvPowerSeries.map_id,RingHom.id_apply,expand] using
+      (MvPowerSeries.map_frobenius_expand (σ:=Unit) (R:=ZMod 2) 2 (by decide) (f:=F))
+  rw [←h,coeff_expand]
 
-private lemma zmod2_ps_add_self (f : PowerSeries (ZMod 2)) : f + f = 0 := by
-  rw [← two_mul, zmod2_ps_two, zero_mul]
-
-private lemma zmod2_ps_sub (f g : PowerSeries (ZMod 2)) : f - g = f + g := by
-  rw [sub_eq_add_neg, neg_eq_of_add_eq_zero_right (zmod2_ps_add_self g)]
-
-private lemma coeff_sq_zmod2 (f : PowerSeries (ZMod 2)) (n : ℕ) :
-    coeff n (f ^ 2) = if Even n then coeff (n / 2) f else 0 := by
-  have h : expand 2 (by decide) f = f ^ 2 := by
-    simpa only [ZMod.frobenius_zmod, MvPowerSeries.map_id, RingHom.id_apply,
-      expand] using
-      (MvPowerSeries.map_frobenius_expand (σ := Unit) (R := ZMod 2) 2 (by decide) (f := f))
-  rw [← h, coeff_expand]
-  simp only [even_iff_two_dvd]
-
-private lemma odd_iff_zmod2_eq_one (z : ℤ) : Odd z ↔ (z : ZMod 2) = 1 := by
-  constructor
-  · rintro ⟨k, rfl⟩; push_cast; have h2 : (2 : ZMod 2) = 0 := by decide
-    rw [h2, zero_mul, zero_add]
-  · intro h
-    rcases Int.even_or_odd z with ⟨k, rfl⟩ | hodd
-    · grind
-    · exact hodd
-
-/-- General engine: if `a2 : (ZMod 2)⟦X⟧` has `a2(0) = 1`, `a2⁻¹` has zero even coefficients for `n ≥ 2`,
-and `(a2 + X)⁻¹` has zero odd coefficients for `n ≥ 1`, then `coeff n a2 = 1 ↔ ∃ k, n = 2^k` for `n ≥ 1`. -/
-private lemma parity_from_two_inverses (a2 b d : PowerSeries (ZMod 2))
-    (ha0 : constantCoeff a2 = 1)
-    (hb : a2 * b = 1)
-    (hd : (a2 + X) * d = 1)
-    (hb_even : ∀ n : ℕ, 1 ≤ n → Even n → coeff n b = 0)
-    (hd_odd : ∀ n : ℕ, Odd n → coeff n d = 0) :
-    ∀ n : ℕ, 1 ≤ n → (coeff n a2 = 1 ↔ ∃ k : ℕ, n = 2 ^ k) := by
-  have hb0 : constantCoeff b = 1 := by
-    have := congrArg constantCoeff hb
-    grind
-  have hd0 : constantCoeff d = 1 := by
-    have := congrArg constantCoeff hd
-    simp [map_mul, map_add, ha0] at this; exact this
-  -- Step 1: a2 + X has zero odd coefficients!
-  have haX_odd : ∀ n : ℕ, Odd n → coeff n (a2 + X) = 0 := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro hodd
-      have hc := congrArg (coeff n) hd
-      have hn0 : n ≠ 0 := by grind
-      rw [coeff_one, if_neg hn0, coeff_mul,
-        Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-          (fun i j => coeff i (a2 + X) * coeff j d)] at hc
-      rw [Finset.sum_eq_single n] at hc
-      · simp_all
-      · grind
-      · simp
-  have ha1 : coeff 1 a2 = 1 := by
-    have h1 := haX_odd 1 ⟨0, rfl⟩
-    rw [map_add, coeff_X, if_pos rfl] at h1
-    generalize coeff 1 a2 = x at h1 ⊢
-    revert x h1; decide
-  have ha_odd_ge3 : ∀ n : ℕ, 3 ≤ n → Odd n → coeff n a2 = 0 := by
-    intro n hn hodd
-    have h := haX_odd n hodd
-    rw [map_add, coeff_X, if_neg (by omega), add_zero] at h
-    exact h
-  -- Step 2: define F(t) = ∑ coeff (2k) a2 * t^k and C(t) = ∑ coeff (2k+1) b * t^k
-  let F : PowerSeries (ZMod 2) := mk fun k => coeff (2 * k) a2
-  let C : PowerSeries (ZMod 2) := mk fun k => coeff (2 * k + 1) b
-  -- F + X * C = 1 from even coefficients of a2 * b = 1!
-  have hFXC : F + X * C = 1 := by
-    ext k
-    have hc := congrArg (coeff (2 * k)) hb
-    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun i j => coeff i a2 * coeff j b)] at hc
-    rw [map_add, ← pow_one (X : PowerSeries (ZMod 2)), coeff_X_pow_mul',
-      coeff_mk, coeff_mk, coeff_one]
-    have h1eq : coeff (2 * k) (1 : PowerSeries (ZMod 2)) = if k = 0 then 1 else 0 := by simp
-    rw [h1eq] at hc
-    -- Only i = 2*k (j = 0) and (if k ≥ 1) i = 1 (j = 2*k - 1) survive!
-    by_cases hk0 : k = 0
-    · simp_all
-    · have hk1 : 1 ≤ k := by omega
-      rw [if_pos hk1]
-      rw [if_neg hk0] at hc ⊢
-      have hsum : ∑ i ∈ Finset.range (2 * k + 1), coeff i a2 * coeff (2 * k - i) b =
-          coeff (2 * k) a2 + coeff (2 * (k - 1) + 1) b := by
-        have hmem1 : 1 ∈ Finset.range (2 * k + 1) := Finset.mem_range.mpr (by omega)
-        have hmem2 : 2 * k ∈ Finset.range (2 * k + 1) := Finset.mem_range.mpr (by omega)
-        rw [← Finset.add_sum_erase _ _ hmem2,
-          ← Finset.add_sum_erase _ _ (Finset.mem_erase.mpr ⟨by omega, hmem1⟩)]
-        have hrest : ∑ i ∈ ((Finset.range (2 * k + 1)).erase (2 * k)).erase 1,
-            coeff i a2 * coeff (2 * k - i) b = 0 := by
-          apply Finset.sum_eq_zero
-          intro i hi
-          simp only [Finset.mem_erase, Finset.mem_range] at hi
-          rcases Nat.even_or_odd i with hev | hodd
-          · grind
-          · grind
-        rw [hrest, add_zero, Nat.sub_self, coeff_zero_eq_constantCoeff, hb0, mul_one,
-          ha1, one_mul, show 2 * k - 1 = 2 * (k - 1) + 1 by omega]
-      rw [hsum] at hc
-      exact hc
-  -- F * C = 1 from odd coefficients of a2 * b = 1!
-  have hFC : F * C = 1 := by
-    ext k
-    have hc := congrArg (coeff (2 * k + 1)) hb
-    rw [coeff_one, if_neg (by omega), coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-        (fun i j => coeff i a2 * coeff j b)] at hc
-    rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-      (fun p q => coeff p F * coeff q C), coeff_one]
-    -- Split i ∈ range (2*k + 2) into even i = 2*p and odd i!
-    let Ev := (Finset.range (2 * k + 2)).filter Even
-    let Od := (Finset.range (2 * k + 2)).filter (fun i => ¬ Even i)
-    have hsplit : Finset.range (2 * k + 2) = Ev ∪ Od := by grind
-    have hdisj : Disjoint Ev Od := by
-      rw [Finset.disjoint_left]; intro i h1 h2; simp only [Ev, Od, Finset.mem_filter] at h1 h2; exact h2.2 h1.2
-    rw [hsplit, Finset.sum_union hdisj] at hc
-    have hEv : ∑ i ∈ Ev, coeff i a2 * coeff (2 * k + 1 - i) b =
-        ∑ p ∈ Finset.range (k + 1), coeff p F * coeff (k - p) C := by
-      refine (Finset.sum_bij (fun p _ => 2 * p) ?_ ?_ ?_ ?_).symm
-      · grind
-      · intro p1 _ p2 _ h; omega
-      · intro i hi; simp only [Ev, Finset.mem_filter, Finset.mem_range] at hi
-        rcases hi.2 with ⟨p, rfl⟩
-        grind
-      · intro p hp
-        have hpk : p ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hp)
-        rw [coeff_mk, coeff_mk, show 2 * k + 1 - 2 * p = 2 * (k - p) + 1 by omega]
-    have hOd : ∑ i ∈ Od, coeff i a2 * coeff (2 * k + 1 - i) b =
-        if k = 0 then 1 else 0 := by
-      rw [Finset.sum_eq_single 1]
-      · rw [ha1, one_mul, show 2 * k + 1 - 1 = 2 * k by omega]
-        by_cases hk0 : k = 0
-        · simp_all
-        · grind
-      · intro i hi hne
-        simp only [Od, Finset.mem_filter, Finset.mem_range] at hi
-        have hodd_i : Odd i := Nat.not_even_iff_odd.mp hi.2
-        have hi3 : 3 ≤ i := by grind
-        grind
-      · intro h1; exfalso; apply h1
-        simp only [Od, Finset.mem_filter, Finset.mem_range]
-        exact ⟨by omega, by decide⟩
-    rw [hEv, hOd] at hc
-    have hadd0 : ∀ x y : ZMod 2, x + y = 0 → x = y := by decide
-    exact hadd0 _ _ hc
-  -- Step 3: F^2 + F = X!
-  have hFquad : F ^ 2 + F = X := by
-    have hm := congrArg (· * F) hFXC
-    rw [add_mul, one_mul, mul_assoc, mul_comm C F, hFC, mul_one, ← sq] at hm
-    have := congrArg (· + F + X) hm
-    have hsimp : F ^ 2 + X + F + X = F ^ 2 + F := by
-      calc F ^ 2 + X + F + X
-          = F ^ 2 + F + (X + X) := by ring
-        _ = F ^ 2 + F + 0 := by rw [zmod2_ps_add_self]
-        _ = F ^ 2 + F := add_zero _
-    have hsimp2 : F + F + X = X := by
-      rw [zmod2_ps_add_self, zero_add]
-    rw [hsimp, hsimp2] at this
-    exact this
-  -- Step 4: deduce coeff k F = 1 ↔ ∃ m, k = 2^m for k ≥ 1!
-  have hFchar : ∀ k : ℕ, 1 ≤ k → (coeff k F = 1 ↔ ∃ m : ℕ, k = 2 ^ m) := by
-    intro k
-    induction k using Nat.strong_induction_on with
-    | h k ih =>
-      intro hk
-      by_cases hk1 : k = 1
-      · subst hk1
-        have hc := congrArg (coeff 1) hFquad
-        rw [map_add, coeff_sq_zmod2, if_neg (by decide : ¬ Even 1), zero_add,
-          coeff_X, if_pos rfl] at hc
-        simp only [hc, true_iff]
-        exact ⟨0, by norm_num⟩
-      · have hk2 : 2 ≤ k := by omega
-        have hc := congrArg (coeff k) hFquad
-        rw [map_add, coeff_sq_zmod2, coeff_X, if_neg (by omega : ¬ k = 1)] at hc
-        by_cases hev : Even k
-        · rw [if_pos hev] at hc
-          have heq : coeff k F = coeff (k / 2) F := by grind
-          rw [heq, ih (k / 2) (by rcases hev with ⟨m, rfl⟩; omega) (by rcases hev with ⟨m, rfl⟩; omega)]
-          constructor
-          · rintro ⟨m, hm⟩
-            refine ⟨m + 1, ?_⟩
-            grind
-          · rintro ⟨m, hm⟩
-            cases m with
-            | zero => simp at hm; omega
-            | succ m =>
-              refine ⟨m, ?_⟩
-              rw [hm, pow_succ', Nat.mul_div_cancel_left _ (by norm_num)]
-        · rw [if_neg hev, zero_add] at hc
-          rw [hc]
-          constructor
-          · intro h; exact absurd h (by decide)
-          · rintro ⟨m, rfl⟩
-            cases m with
-            | zero => exact absurd rfl hk1
-            | succ m => exact absurd ⟨2 ^ m, by rw [pow_succ]; ring⟩ hev
-  -- Step 5: finish for all n ≥ 1!
-  intro n hn
-  by_cases hn1 : n = 1
-  · subst hn1; simp only [ha1, true_iff]; exact ⟨0, by norm_num⟩
-  · rcases Nat.even_or_odd n with ⟨k, rfl⟩ | hodd
-    · have hk1 : 1 ≤ k := by omega
-      have hcoeff : coeff (k + k) a2 = coeff k F := by
-        rw [coeff_mk, show 2 * k = k + k by omega]
-      rw [hcoeff, hFchar k hk1]
+include h0 hz in
+theorem parity (n : ℕ) (hn : 1 ≤ n) : Odd (coeff n A) ↔ ∃ k : ℕ, n = 2^k := by
+  let F := PowerSeries.map (Int.castRingHom (ZMod 2)) A
+  have h : F^2 - 2*X*F - F + X = 0 := quadratic h0 hz (ZMod 2) (by decide)
+  have h2 : (2:PowerSeries (ZMod 2)) = 0 := by
+    rw [←map_ofNat (C (R:=ZMod 2)),show (2:ZMod 2)=0 by decide,map_zero]
+  rw [h2,zero_mul,zero_mul,sub_zero] at h
+  have eq : F = F^2+X := by linear_combination -h
+  have iffcast : Odd (coeff n A) ↔ coeff n F = 1 := by
+    rw [show coeff n F = ((coeff n A:ℤ):ZMod 2) from coeff_map _ _ _]
+    rcases Int.even_or_odd (coeff n A) with he|ho
+    · obtain ⟨t,ht⟩ := he
+      rw [ht]
+      simp [← two_mul, show (2:ZMod 2)=0 by decide]
+    · refine iff_of_true ho ?_
+      obtain ⟨t,ht⟩ := ho
+      rw [ht];push_cast;rw [show (2:ZMod 2)=0 by decide,zero_mul,zero_add]
+  rw [iffcast]
+  clear iffcast
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    have e := congrArg (coeff n) eq
+    rw [map_add, sqCoeff,coeff_X] at e
+    by_cases h1 : n = 1
+    · exact iff_of_true (by simpa [h1] using e) ⟨0,by simpa⟩
+    by_cases he : 2 ∣ n
+    · rw [if_pos he,if_neg h1,add_zero] at e
+      rw [e]
+      refine Iff.trans (ih (n/2) (by omega) (by omega)) ?_
       constructor
-      · rintro ⟨m, rfl⟩; exact ⟨m + 1, by rw [pow_succ]; ring⟩
-      · rintro ⟨m, hm⟩
-        cases m with
-        | zero => simp at hm; omega
-        | succ m => refine ⟨m, ?_⟩; rw [pow_succ] at hm; omega
-    · have hn3 : 3 ≤ n := by rcases hodd with ⟨m, rfl⟩; omega
-      rw [ha_odd_ge3 n hn3 hodd]
-      constructor
-      · intro h; exact absurd h (by decide)
-      · rintro ⟨m, rfl⟩
-        cases m with
-        | zero => exact absurd rfl hn1
-        | succ m =>
-          have hev : Even (2 ^ (m + 1)) := ⟨2 ^ m, by rw [pow_succ]; ring⟩
-          exact absurd hev (Nat.not_even_iff_odd.mpr hodd)
+      · rintro ⟨k,hk⟩
+        exact ⟨k+1, by rw [pow_succ]; omega⟩
+      · rintro ⟨_|k,hk⟩
+        · simp [h1] at hk
+        · rw [pow_succ] at hk
+          exact ⟨k,by omega⟩
+    · rw [if_neg he,if_neg h1,add_zero] at e
+      rw [e]
+      refine iff_of_false zero_ne_one ?_
+      rintro ⟨_|k,hk⟩
+      · simp [h1] at hk
+      · rw [pow_succ] at hk; omega
 
-private theorem prove_main : type_of% @OMA.S_oeis_a393173.main := by
-  intro A hA0 hInv
-  let φ := map (Int.castRingHom (ZMod 2))
-  set a2 : PowerSeries (ZMod 2) := φ A
-  have ha0 : constantCoeff a2 = 1 := by
-    rw [← coeff_zero_eq_constantCoeff_apply, coeff_map,
-      coeff_zero_eq_constantCoeff, hA0, map_one]
-  have hua : IsUnit a2 := isUnit_iff_constantCoeff.mpr (by rw [ha0]; exact isUnit_one)
-  have huax : IsUnit (a2 + X) :=
-    isUnit_iff_constantCoeff.mpr (by simp [map_add, ha0])
-  set b := Ring.inverse a2
-  set d := Ring.inverse (a2 + X)
-  have hb : a2 * b = 1 := Ring.mul_inverse_cancel _ hua
-  have hd : (a2 + X) * d = 1 := Ring.mul_inverse_cancel _ huax
-  have hinv_map : ∀ n : ℕ,
-      φ (Ring.inverse (A - ((n ^ 2 : ℕ) : PowerSeries ℤ) * X)) =
-        if Even n then b else d := by
-    intro n
-    have hun : IsUnit (A - ((n ^ 2 : ℕ) : PowerSeries ℤ) * X) :=
-      isUnit_iff_constantCoeff.mpr (by simp [map_sub, map_mul, hA0])
-    have hmul := congrArg φ (Ring.mul_inverse_cancel _ hun)
-    rw [map_mul, map_sub, map_mul, map_natCast, map_X, map_one, zmod2_ps_sub] at hmul
-    by_cases hev : Even n
-    · rw [if_pos hev]
-      have hn0 : ((n ^ 2 : ℕ) : PowerSeries (ZMod 2)) = 0 := by
-        rcases hev with ⟨m, rfl⟩
-        rw [Nat.cast_pow, Nat.cast_add, zmod2_ps_add_self, zero_pow (by norm_num)]
-      rw [hn0, zero_mul, add_zero] at hmul
-      grind
-    · rw [if_neg hev]
-      have hn1 : ((n ^ 2 : ℕ) : PowerSeries (ZMod 2)) = 1 := by
-        rcases Nat.not_even_iff_odd.mp hev with ⟨m, rfl⟩
-        rw [Nat.cast_pow, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one, zmod2_ps_two,
-          zero_mul, zero_add, one_pow]
-      rw [hn1, one_mul] at hmul
-      grind
-  have hb_even : ∀ n : ℕ, 1 ≤ n → Even n → coeff n b = 0 := by
-    intro n hn hev
-    have h0 := congrArg (Int.cast (R := ZMod 2)) (hInv n hn)
-    rw [Int.cast_zero] at h0
-    have hmap : ((coeff n (Ring.inverse (A - ((n ^ 2 : ℕ) : PowerSeries ℤ) * X)) : ℤ) : ZMod 2) =
-        coeff n (φ (Ring.inverse (A - ((n ^ 2 : ℕ) : PowerSeries ℤ) * X))) := by
-      rw [coeff_map]; rfl
-    rw [hmap, hinv_map n, if_pos hev] at h0
-    exact h0
-  have hd_odd : ∀ n : ℕ, Odd n → coeff n d = 0 := by
-    intro n hodd
-    have hn : 1 ≤ n := by grind
-    have h0 := congrArg (Int.cast (R := ZMod 2)) (hInv n hn)
-    rw [Int.cast_zero] at h0
-    have hmap : ((coeff n (Ring.inverse (A - ((n ^ 2 : ℕ) : PowerSeries ℤ) * X)) : ℤ) : ZMod 2) =
-        coeff n (φ (Ring.inverse (A - ((n ^ 2 : ℕ) : PowerSeries ℤ) * X))) := by
-      rw [coeff_map]; rfl
-    rw [hmap, hinv_map n, if_neg (Nat.not_even_iff_odd.mpr hodd)] at h0
-    exact h0
-  intro n hn
-  rw [odd_iff_zmod2_eq_one]
-  have hc : ((coeff n A : ℤ) : ZMod 2) = coeff n a2 := by
-    rw [coeff_map]; rfl
-  rw [hc]
-  exact parity_from_two_inverses a2 b d ha0 hb hd hb_even hd_odd n hn
+end
+end Dyadic393
 
-end OMA.P_oeis_a393173
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a393173.main :=
-  OMA.P_oeis_a393173.prove_main
+theorem OMA.solution : type_of% @OMA.S_oeis_a393173.main := by
+  intro A h0 hz n hn
+  exact Dyadic393.parity h0 hz n hn
