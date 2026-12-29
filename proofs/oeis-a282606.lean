@@ -40,8 +40,9 @@ private theorem G_eq (t : ℕ) (x y : ℤ) (h : x.natAbs + y.natAbs + t < 100) :
     omega
   | succ t ih =>
     obtain ⟨m, hm⟩ : ∃ m : ℕ, x + 256 * y + 32896 = m + 256 := ⟨(x + 256 * y + 32640).toNat, by omega⟩
-    rw [next, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega),
-      hm, show x + 1 + 256 * y + 32896 = (m + 257 : ℕ) by push_cast; omega,
+    rw [next]
+    repeat rw [ih _ _ (by omega)]
+    rw [hm, show x + 1 + 256 * y + 32896 = (m + 257 : ℕ) by push_cast; omega,
       show x - 1 + 256 * y + 32896 = (m + 255 : ℕ) by push_cast; omega,
       show x + 256 * (y + 1) + 32896 = (m + 512 : ℕ) by push_cast; omega,
       show x + 256 * (y - 1) + 32896 = (m : ℕ) by omega,
@@ -63,7 +64,8 @@ private theorem outside (t : ℕ) (x y : ℤ) (h : t < x + y.natAbs) : cell 489 
   induction t generalizing x y with
   | zero => simp [cell, bg]; omega
   | succ t ih =>
-    rw [next, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
+    rw [next]
+    repeat rw [ih _ _ (by omega)]
     rcases Nat.mod_two_eq_zero_or_one t with h | h <;> simp [bg, h, Nat.add_mod] <;> decide
 
 private theorem sym (t : ℕ) (x y : ℤ) : cell 489 t x y = cell 489 t y x ∧ cell 489 t (-x) y = cell 489 t x y := by
@@ -101,7 +103,7 @@ private theorem cone (t : ℕ) (ht : 20 ≤ t) (x y : ℤ) (h : t + y.natAbs ≤
     rw [show t + 1 + 8 = t + 8 + 1 by omega]
     generalize t + 8 = u at ih ⊢
     simp only [next, show x + 8 + 1 = x + 1 + 8 by ring, show x + 8 - 1 = x - 1 + 8 by ring]
-    rw [ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
+    repeat rw [ih _ _ (by omega)]
 
 /-- Behind the edge the strip y ≤ 2 no longer changes, and row 2 does not see the row above it. -/
 private theorem still (t : ℕ) (ht : 20 ≤ t) (x : ℤ) (hx : 0 ≤ x) (hk : x + 12 ≤ t) :
@@ -133,8 +135,8 @@ private theorem still (t : ℕ) (ht : 20 ≤ t) (x : ℤ) (hx : 0 ≤ x) (hk : x
       have q := q s (by omega) (by omega)
       rw [add_right_comm]
       generalize e : cell 489 (s + 1) x y = r
-      rw [next, q x y (by omega) h1 (by omega) (by omega), q (x + 1) y (by omega) h1 (by omega) (by omega),
-        q (x - 1) y (by omega) h1 (by omega) (by omega), q x (y - 1) (by omega) (by omega) (by omega) (by omega)]
+      rw [next]
+      simp (disch := omega) only [q]
       rcases h1.eq_or_lt with rfl | h1
       · by_cases g : 2 < x
         · exact ((ih s (by omega) (by omega) x hx (by omega)).2 g _).trans e
@@ -145,16 +147,17 @@ private theorem still (t : ℕ) (ht : 20 ≤ t) (x : ℤ) (hx : 0 ≤ x) (hk : x
       push_cast at k
       have q := q s (by omega) (by omega)
       have i := (ih s (by omega) (by omega) x hx (by omega)).2 g
-      rw [next (s + 2), q x 2 (by omega) (by omega) (by omega) (by omega), q (x + 1) 2 (by omega) (by omega) (by omega) (by omega),
-        q (x - 1) 2 (by omega) (by omega) (by omega) (by omega), q x (2 - 1) (by omega) (by omega) (by omega) (by omega), i, i]
+      rw [next (s + 2)]
+      simp (disch := omega) only [q]
+      rw [i, i]
   · obtain ⟨s, rfl⟩ : ∃ s, t = s + 8 := ⟨t - 8, by omega⟩
     obtain ⟨z, rfl⟩ : ∃ z, x = z + 8 := ⟨x - 8, by ring⟩
     obtain ⟨i, j⟩ := ih s (by omega) (by omega) z (by omega) (by push_cast at hk; omega)
     push_cast at hk k
     refine ⟨fun y h0 h1 => ?_, fun _ => ?_⟩
     · rw [add_right_comm, cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega), i y h0 h1]
-    · rw [add_right_comm s, add_right_comm z, add_sub_right_comm, cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega),
-        cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega), cone _ (by omega) _ _ (by omega)]
+    · rw [add_right_comm s, add_right_comm z, add_sub_right_comm]
+      repeat rw [cone _ (by omega) _ _ (by omega)]
       exact j (by omega)
 
 private theorem rev (n : ℕ) : a n = ∑ k ∈ Finset.range (n + 1), if cell 489 n k 0 then (10 : ℤ) ^ k else 0 :=

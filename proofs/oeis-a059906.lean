@@ -36,7 +36,7 @@ theorem csum (i : ℕ) :
     linarith [e1]
 
 theorem csum_E (v : ℕ) : 1 + ∑ k ∈ Icc 1 v, c k = E v := by
-  obtain ⟨i, rfl | rfl⟩ : ∃ i, v = 2 * i ∨ v = 2 * i + 1 := ⟨v / 2, by omega⟩
+  obtain ⟨i, rfl | rfl⟩ := v.even_or_odd'
   · rw [(csum i).1]; unfold E
     rw [if_pos (by omega), show 2 * i / 2 = i by omega]
   · rw [(csum i).2]; unfold E
@@ -89,33 +89,23 @@ theorem pairs (n N : ℕ) :
       rw [Nat.div_div_eq_div_mul, ← pow_succ]
     rw [hq]
     have hm := mod_add_div (n / 2 ^ (2 * N + 1)) 2
-    have hm' : (((n / 2 ^ (2 * N + 1) % 2 : ℕ) : ℤ)) +
-        2 * (((n / 2 ^ (2 * N + 1) / 2 : ℕ) : ℤ)) = ((n / 2 ^ (2 * N + 1) : ℕ) : ℤ) := by
-      exact_mod_cast hm
-    rw [← hm']
+    rw [← congrArg (Nat.cast : ℕ → ℤ) hm, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
     ring
 
 theorem H_eq (n : ℕ) : H n = -(a n : ℤ) := by
-  have hsub : Icc 1 n ⊆ Icc 1 (2 * n) := by
-    intro k hk
-    rw [mem_Icc] at hk ⊢
-    omega
   unfold H
-  rw [sum_subset hsub, pairs]
+  rw [sum_subset (Icc_subset_Icc_right (show n ≤ 2*n by omega)), pairs]
   · unfold a
     push_cast
     rfl
   · intro k hk hk'
     rw [mem_Icc] at hk hk'
-    have hlt : n < 2 ^ k :=
-      lt_of_lt_of_le Nat.lt_two_pow_self (Nat.pow_le_pow_right (by norm_num) (by omega))
-    rw [div_eq_of_lt hlt]
-    simp
+    simp [div_eq_of_lt ((show n < k by omega).trans Nat.lt_two_pow_self)]
 
 theorem sqrt_pow (v : ℕ) :
     (1 / 2 : ℝ) * (Real.sqrt 2 ^ v + (-Real.sqrt 2) ^ v) = ((E v : ℤ) : ℝ) := by
   have hs : Real.sqrt 2 ^ 2 = 2 := sq_sqrt (by norm_num)
-  obtain ⟨i, rfl | rfl⟩ : ∃ i, v = 2 * i ∨ v = 2 * i + 1 := ⟨v / 2, by omega⟩
+  obtain ⟨i, rfl | rfl⟩ := v.even_or_odd'
   · unfold E
     rw [if_pos (by omega), show 2 * i / 2 = i by omega, pow_mul, pow_mul, neg_sq, hs]
     push_cast
@@ -127,14 +117,13 @@ theorem sqrt_pow (v : ℕ) :
 
 end OMA.A059906Proof
 
+open OMA.A059906Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a059906.main := by
   intro n
-  have h2 : ((OMA.S_oeis_a059906.a n : ℕ) : ℤ) = -OMA.A059906Proof.H n := by
-    rw [OMA.A059906Proof.H_eq]; ring
   refine ⟨?_, ?_⟩
-  · rw [Finset.mul_sum, Finset.sum_congr rfl (fun k _ => OMA.A059906Proof.sqrt_pow _),
-      ← Int.cast_sum, OMA.A059906Proof.G_eq, OMA.A059906Proof.H_eq]
+  · rw [Finset.mul_sum, Finset.sum_congr rfl (fun k _ => sqrt_pow _),
+      ← Int.cast_sum, G_eq, H_eq]
     push_cast
     ring
-  · rw [h2]
+  · rw [← neg_neg ((OMA.S_oeis_a059906.a n : ℕ) : ℤ), ← H_eq]
     rfl

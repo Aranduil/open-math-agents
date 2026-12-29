@@ -12,14 +12,13 @@ open Finset
 
 open OMA.S_oeis_a126198 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a126198.main := by
-  obtain ⟨G, hG⟩ : ∃ G : ℕ → ℕ → Finset (List ℕ), ∀ m k, G m k =
-      ((univ : Finset (Composition m)).filter (fun c => ∀ b ∈ c.blocks, b ≤ k)).image
-        (fun c => c.blocks) := ⟨_, fun _ _ => rfl⟩
+  let G (m k : ℕ) := ((univ : Finset (Composition m)).filter
+    (fun c => ∀ b ∈ c.blocks, b ≤ k)).image (fun c => c.blocks)
   have hT : ∀ m k, T m k = (G m k).card := fun m k => by
-    rw [hG, card_image_of_injective _ fun c d h => Composition.ext h]; rfl
+    unfold G; rw [card_image_of_injective _ fun c d h => Composition.ext h]; rfl
   have memG : ∀ m k (l : List ℕ), l ∈ G m k ↔ (∀ x ∈ l, 0 < x ∧ x ≤ k) ∧ l.sum = m := by
     intro m k l
-    rw [hG, mem_image]
+    unfold G; rw [mem_image]
     constructor
     · rintro ⟨c, hc, rfl⟩
       exact ⟨fun x hx => ⟨c.blocks_pos hx, (mem_filter.1 hc).2 x hx⟩, c.blocks_sum⟩
@@ -44,10 +43,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a126198.main := by
         · exact sum_congr rfl fun i _ => by
             split_ifs <;> simp [card_image_of_injective _ List.cons_injective, ← hT, ih (n - i) (by omega)]
         · intro i _ j _ hij
-          simp only [Function.onFun, disjoint_left, mem_image]
-          rintro _ ⟨a, _, rfl⟩ ⟨b, _, hb⟩
-          exact hij (by have := (List.cons.inj hb).1; omega)
+          simp [Function.onFun, disjoint_left, Ne.symm hij]
+
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (show 1 ≤ n from hn)
   rw [a039671, range_eq_Ico, sum_eq_sum_Ico_succ_bot (by omega), Ico_add_one_right_eq_Icc]
   simp [hTF, F]

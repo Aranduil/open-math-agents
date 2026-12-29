@@ -14,8 +14,8 @@ private theorem outside (t : ℕ) (x y : ℤ) (h : t < x.natAbs + y.natAbs) :
     change decide (x = 0 ∧ y = 0) = false
     exact decide_eq_false (by omega)
   | succ t ih =>
-    rw [state, step, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega),
-      ih _ _ (by omega), ih _ _ (by omega)]
+    rw [state, step]
+    simp (disch := omega) only [ih]
     cases t <;> simp only [Nat.zero_lt_succ, decide_true] <;> rfl
 
 private theorem period (n : ℕ) : state (n + 5) = state (n + 3) := by
@@ -27,10 +27,7 @@ private theorem period (n : ℕ) : state (n + 5) = state (n + 3) := by
     by_cases h : 5 < x.natAbs + y.natAbs
     · rw [outside 5 x y h, outside 3 x y (by omega)]
       rfl
-    have xl : -5 ≤ x := by omega
-    have xu : x ≤ 5 := by omega
-    have yl : -5 ≤ y := by omega
-    have yu : y ≤ 5 := by omega
+    obtain ⟨xl, xu, yl, yu⟩ : -5 ≤ x ∧ x ≤ 5 ∧ -5 ≤ y ∧ y ≤ 5 := by omega
     interval_cases x <;> interval_cases y <;> rfl
 
 private theorem phase (m : ℕ) : state (m + 3) = state (m % 2 + 3) := by
@@ -136,20 +133,16 @@ private theorem generating :
   simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, coeff_one, F,
     coeff_mk]
   by_cases hn : 5 < n
-  · simp only [if_pos (show 1 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-      if_pos (show 3 ≤ n by omega), if_neg (show n ≠ 3 by omega),
-      if_neg (show n ≠ 4 by omega), if_neg (show n ≠ 5 by omega),
-      if_neg (show n ≠ 0 by omega), mul_zero, add_zero]
+  · simp (disch := omega) only [if_pos, if_neg, mul_zero, add_zero]
     linarith [recurrence n hn]
   · obtain ⟨h0,h1,h2,h3,h4,h5⟩ := values
     interval_cases n <;> norm_num [h0,h1,h2,h3,h4,h5]
 
 end OMA.S_oeis_a290194
 
+open OMA.S_oeis_a290194 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a290194.main := by
-  refine ⟨?_, OMA.S_oeis_a290194.stepEven, OMA.S_oeis_a290194.stepOdd,
-    OMA.S_oeis_a290194.closedNat, OMA.S_oeis_a290194.recurrence,
-    OMA.S_oeis_a290194.generating⟩
+  refine ⟨?_, stepEven, stepOdd, closedNat, recurrence, generating⟩
   intro n hn
   interval_cases n <;> decide +kernel
 

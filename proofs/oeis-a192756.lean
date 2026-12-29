@@ -24,7 +24,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192756.main := by
     | succ n ih =>
       simp [u, Nat.fib_add_two] at *
       grind
-  have Q (n : ℕ) : A001924 n + n + 3 = Nat.fib (n+4) := by
+  have Q (n : ℕ) : (A001924 n : ℤ) = Nat.fib (n+4) - n - 3 := by
     induction n with
     | zero => simp [A001924, Nat.fib]
     | succ n ih =>
@@ -42,18 +42,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192756.main := by
   refine ⟨?_, fun n hn => ?_, fun n => ?_⟩
   · exact open PowerSeries in by
       rw [G, eq_mul_inv_iff_mul_eq (by simp)]
+      ring_nf
       ext (_ | _ | _ | _ | n) <;>
-      simp [pow_succ, mul_sub, mul_add, sub_mul, add_mul, ← mul_assoc, coeff_succ_mul_X,
-        coeff_X, coeff_mul_C, ← map_ofNat (C : ℚ →+* _), A, u]
-        <;> ring
+        simp [coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X, coeff_X, ← map_ofNat C, A, u] <;> ring
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    have q := Q k
-    have r := Q (k+1)
-    have t := Q (k+2)
-    zify at q r t
-    rw [A, (K _).1]
-    simp [Nat.fib_add_two] at *
-    linarith
+    simp [A, (K _).1, Q, Nat.fib_add_two]
+    ring
   · induction n with
     | zero => simp [A, u]
     | succ n ih =>

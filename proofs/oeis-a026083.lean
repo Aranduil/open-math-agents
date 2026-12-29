@@ -10,8 +10,7 @@ lemma T_symm : ∀ m k, T m (-k) = T m k
   | 0, k => by simp [T]
   | m+1, k => by
     simp only [T]
-    rw [show -k - 1 = -(k+1) by ring, show -k + 1 = -(k-1) by ring, T_symm m (k+1), T_symm m k, T_symm m (k-1)]
-    ring
+    grind [T_symm m (k+1), T_symm m k, T_symm m (k-1)]
 
 lemma R : ∀ m (k : ℤ), (k-1-m) * T m (k-1) + k * T m k + (k+1+m) * T m (k+1) = 0
   | 0, k => by simp only [T]; split_ifs <;> push_cast <;> linarith
@@ -19,10 +18,7 @@ lemma R : ∀ m (k : ℤ), (k-1-m) * T m (k-1) + k * T m k + (k+1+m) * T m (k+1)
     have h1 := R m (k-1)
     have h2 := R m k
     have h3 := R m (k+1)
-    simp only [T]
-    rw [show k - 1 - 1 = k - 2 by ring, show k - 1 + 1 = k by ring,
-      show k + 1 - 1 = k by ring, show k + 1 + 1 = k + 2 by ring] at *
-    push_cast
+    simp [T] at *
     linear_combination h1 + h2 + h3
 
 def W (n : ℕ) (P : ℤ → Prop) : Set (Fin (n+1) → ℤ) :=
@@ -93,10 +89,10 @@ lemma D_T : ∀ (m : ℕ) (y : ℤ),
     simp only [T]
     ring_nf
 
-theorem solution_main :
-    ∀ n : ℕ, 7 ≤ n →
-      (n : ℤ) * a n + (-3 * n + 5) * a (n - 1) + (-(n : ℤ) - 6) * a (n - 2) +
-        3 * ((n : ℤ) - 5) * a (n - 3) = 0 := by
+end OMA.S_oeis_a026083
+
+open OMA.S_oeis_a026083 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a026083.main := by
   intro n hn
   obtain ⟨M, rfl⟩ : ∃ M, n = M + 6 := ⟨n - 6, by omega⟩
   have a_eq m : (a (m+3) : ℤ) = 2 * T m 3 + 6 * T m 1 := by
@@ -116,7 +112,3 @@ theorem solution_main :
   norm_num at s1 s2 r1 r3 r5
   rw [s1, s2]
   linear_combination 2 * r5 + 6 * r3 + 4 * r1
-
-end OMA.S_oeis_a026083
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a026083.main := OMA.S_oeis_a026083.solution_main

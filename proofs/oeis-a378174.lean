@@ -3,9 +3,8 @@ import OMAStatements.S_oeis_a378174
 open OMA.S_oeis_a378174 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a378174.main) := by
   intro h
-  have hb : ∀ n (g : Fin n → Fin n → Bool), clues g ≤ n * n + n * n := fun n g => by
-    simpa [clues] using add_le_add (Finset.card_filter_le (Finset.univ : Finset (Fin n × Fin n)) _)
-      (Finset.card_filter_le (Finset.univ : Finset (Fin n × Fin n)) _)
+  have hb (n) (g : Fin n → Fin n → Bool) : clues g ≤ n * n + n * n := by
+    apply add_le_add <;> exact (Finset.card_filter_le _ _).trans (by simp)
   have : Std.Symm (adj fun _ _ : Fin 6 => true) := ⟨fun p q h => by
     simp [adj, Fin.ext_iff] at *; omega⟩
   have hr : ∀ i j (hi : i < 6) (hj : j < 6),

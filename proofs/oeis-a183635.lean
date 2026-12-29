@@ -52,18 +52,17 @@ lemma extensions (n : ℕ) (r : Row) :
 
 set_option maxHeartbeats 4000000 in
 lemma count_rows (n : ℕ) : a n = 18 + 24 * 2 ^ n + 18 * 3 ^ n + 4 * 4 ^ n := by
-  have h := congrArg (fun s => (s.map (· ^ n)).sum) (show univ.val.map d =
-    Multiset.replicate 18 1 + Multiset.replicate 24 2 + Multiset.replicate 18 3 +
-    Multiset.replicate 4 4 by decide +kernel)
-  simp only [Multiset.map_map, Function.comp_def, sum_map_val, Multiset.map_add,
-    Multiset.map_replicate, Multiset.sum_add, Multiset.sum_replicate,
-    smul_eq_mul, one_pow, mul_one] at h
   rw [a, ← Nat.card_congr (Equiv.subtypeSubtypeEquivSubtypeInter
     (fun l : List Row => l.length = n + 1) IsSolution)]
   change Nat.card {v : List.Vector Row (n + 1) // IsSolution v.val} = _
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, card_filter, split_rows n IsSolution]
+  have hd : ∀ t ∈ univ, d t ∈ ({1,2,3,4} : Finset ℕ) := by decide +kernel
+  have hc : ∀ j ∈ ({1,2,3,4} : Finset ℕ), #{t | d t = j} =
+      if j = 4 then 4 else 6*j*(4-j) := by decide +kernel
   simp_rw [extensions]
-  exact h
+  rw [← sum_fiberwise_of_maps_to' hd (· ^ n)]
+  simp (disch := decide) [hc, smul_eq_mul]
+  ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a183635.main := by
   refine ⟨fun n hn => ?_, ?_, fun n _ => ?_⟩

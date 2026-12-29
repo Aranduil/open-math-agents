@@ -138,17 +138,9 @@ lemma values : a 0 = 1 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 1 ∧ a 5 =
   have h1 : a 1 = 0 := by unfold a; rw [s1]; decide
   have h2 : a 2 = 0 := by unfold a; rw [s2]; decide
   have h3 : a 3 = 0 := by unfold a; rw [s3]; decide
-  refine ⟨by decide, h1, h2, h3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · rw [show 4 = 2 * 2 from rfl, a_even 2 le_rfl]; decide
-  · rw [show 5 = 2 * 2 + 1 from rfl, a_odd 2 le_rfl]; decide
-  · rw [show 6 = 2 * 3 from rfl, a_even 3 (by norm_num)]; decide
-  · rw [show 7 = 2 * 3 + 1 from rfl, a_odd 3 (by norm_num)]; decide
-  · rw [show 8 = 2 * 4 from rfl, a_even 4 (by norm_num)]; decide
-  · rw [show 9 = 2 * 4 + 1 from rfl, a_odd 4 (by norm_num)]; decide
-  · rw [show 10 = 2 * 5 from rfl, a_even 5 (by norm_num)]; decide
-  · rw [show 11 = 2 * 5 + 1 from rfl, a_odd 5 (by norm_num)]; decide
-  · rw [show 12 = 2 * 6 from rfl, a_even 6 (by norm_num)]; decide
-  · rw [show 13 = 2 * 6 + 1 from rfl, a_odd 6 (by norm_num)]; decide
+  exact ⟨by decide, h1, h2, h3, a_even 2 le_rfl, a_odd 2 le_rfl,
+    a_even 3 (by decide), a_odd 3 (by decide), a_even 4 (by decide), a_odd 4 (by decide),
+    a_even 5 (by decide), a_odd 5 (by decide), a_even 6 (by decide), a_odd 6 (by decide)⟩
 
 end OMA.S_oeis_a266444
 

@@ -16,12 +16,13 @@ lemma c (m : ℕ) : H (m + 1) = insert 0 ((H m ×ˢ Icc 2 9).image (fun p => p.2
     · exact Or.inl rfl
     rw [b, Nat.digits_def' (by norm_num) g] at f
     simp at f
-    exact .inr ⟨k / 10, k % 10, ⟨⟨by rw [pow_succ] at e; omega, f.2⟩, by omega, by omega⟩, by omega⟩
+    rw [pow_succ] at e
+    exact .inr ⟨k/10, k%10, by unfold b; grind⟩
   · rintro (rfl | ⟨q, r, ⟨⟨h, f⟩, i, j⟩, rfl⟩)
     · simp [b]
     · rw [b, Nat.digits_add 10 (by norm_num) r q (by omega) (.inl (by omega))]
       simp [pow_succ]
-      exact ⟨by omega, ⟨by omega, by omega⟩, f⟩
+      grind
 
 lemma d (m : ℕ) : 7 * (H m).card + 1 = 8 ^ (m + 1) := by
   induction m with
@@ -29,12 +30,9 @@ lemma d (m : ℕ) : 7 * (H m).card + 1 = 8 ^ (m + 1) := by
   | succ m k =>
     rw [c, card_insert_of_notMem (by simp), card_image_of_injOn, card_product]
     · simp; rw [pow_succ]; omega
-    · rintro ⟨o, p⟩ l ⟨t, u⟩ i n
-      simp at l i n
-      ext <;> simp <;> omega
+    · simp [Set.InjOn]; intros; omega
 
 
-open OMA.S_oeis_a052379 Finset in
 theorem OMA.solution : type_of% @OMA.S_oeis_a052379.main := by
   intro n
   obtain h : 7 * _ + 1 = 8 ^ (n + 2) := d (n + 1)
@@ -42,4 +40,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a052379.main := by
     filter_erase, card_erase_of_mem (by simp)]
   change (H (n + 1)).card - 1 = _
   omega
-

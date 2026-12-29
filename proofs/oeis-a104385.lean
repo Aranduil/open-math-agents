@@ -15,38 +15,18 @@ private theorem mem_triples (m x y z : ℕ) :
 
 private theorem high_card (m : ℕ) : ((triples (m + 6)).filter (fun t => 3 ≤ t.1)).card = p3 m := by
   change ((triples (m + 6)).filter (fun t => 3 ≤ t.1)).card = (triples m).card
-  apply card_bij (fun t _ => (t.1 - 2, t.2.1 - 2, t.2.2 - 2))
-  · rintro ⟨x, y, z⟩ ht
-    simp [mem_triples] at ht ⊢
-    omega
-  · rintro ⟨x, y, z⟩ ht ⟨x', y', z'⟩ ht' he
-    simp [mem_triples] at ht ht'
-    simp at he ⊢
-    omega
-  · rintro ⟨x, y, z⟩ ht
-    simp only [mem_triples] at ht
-    refine ⟨(x + 2, y + 2, z + 2), ?_, ?_⟩
-    · simp [mem_triples]
-      omega
-    · simp
+  apply card_nbij' (fun t => (t.1 - 2, t.2.1 - 2, t.2.2 - 2))
+    (fun t => (t.1 + 2, t.2.1 + 2, t.2.2 + 2)) <;>
+    rintro ⟨x, y, z⟩ h <;> simp [mem_triples] at h ⊢ <;> omega
 
 private theorem fixed_first (m a : ℕ) (ha : 0 < a) :
     ((triples m).filter (fun t => t.1 = a)).card = ((m - a - 1) / 2 + 1 - (a + 1)) := by
   rw [← Nat.card_Icc]
-  apply card_bij (fun t _ => t.2.1)
-  · rintro ⟨x, y, z⟩ ht
-    simp [mem_triples] at ht ⊢
-    omega
-  · rintro ⟨x, y, z⟩ ht ⟨x', y', z'⟩ ht' he
-    simp [mem_triples] at ht ht'
-    simp at he ⊢
-    omega
-  · intro y hy
-    simp at hy
-    refine ⟨(a, y, m - a - y), ?_, rfl⟩
-    simp only [mem_filter, mem_triples]
-    have hbalance : a + 2 * y + 1 ≤ m := by omega
-    exact ⟨⟨ha, by omega, by omega, by omega⟩, trivial⟩
+  apply card_nbij' (fun t => t.2.1) (fun y => (a, y, m - a - y))
+  · rintro ⟨x,y,z⟩ h; simp [mem_triples] at h ⊢; omega
+  · intro y h; simp [mem_triples] at h ⊢; omega
+  · rintro ⟨x,y,z⟩ h; simp [mem_triples] at h ⊢; omega
+  · intro y _; rfl
 
 private theorem step (m : ℕ) (hm : 1 ≤ m) : p3 (m + 6) = p3 m + m := by
   let S := triples (m + 6)
