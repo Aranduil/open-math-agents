@@ -1,17 +1,17 @@
 import OMAStatements.S_oeis_a239530
 
+-- Source: https://oeis.org/A239530
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/24764
+
 namespace OMA.S_oeis_a239530
 
 open PowerSeries Finset
 
-
 instance {R C K : ℕ} : DecidablePred (@RowMajorNew R C K) := fun x => by
   unfold RowMajorNew; infer_instance
 
-
 instance {R C K : ℕ} : DecidablePred (@Cond R C K) := fun x => by
   unfold Cond; infer_instance
-
 
 /-! ## Rows -/
 
@@ -101,8 +101,6 @@ lemma RGSfrom_cons {n C K : ℕ} (c : ℕ) (r : Fin C → Fin K) (h : Fin (n + 1
       · exact Or.inr ⟨j,le_rfl⟩
   simp only [prior,or_assoc]
 
-
-
 /-! ## Rows with the row above and the row below -/
 
 /-- The row above row i of g: q for the first row, g (i - 1) otherwise. -/
@@ -165,91 +163,36 @@ lemma validFrom_cons {n : ℕ} (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin
 
 /-! ## Counting by the first row -/
 
-/-- W(n, q, r, c): arrays with n + 1 rows, first row r with the row q above it, every row
-satisfying the condition, values introduced in row major order after the values below c. -/
+/-- Partition a sum over all arrays into contributions from each first row. -/
+lemma splitRows {m : ℕ} {α : Type} [Fintype α] (f : (Fin (m + 1) → α) → ℕ) :
+    ∑ s : Fin (m + 1) → α, f s = ∑ x : α, ∑ t : Fin m → α, f (Fin.cons x t) := by
+  rw [← Fintype.sum_prod_type']
+  exact Fintype.sum_equiv (Fin.consEquiv fun _ => α).symm _ _
+    (fun s => by simp [Fin.consEquiv, Fin.cons_self_tail])
+
+/-- The first row is a parameter. Thus we only sum over the suffix,
+without filtering all arrays for equality of their first row. -/
 def W (n : ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ :=
-  ((univ : Finset (Fin (n + 1) → Fin 2 → Fin 3)).filter
-    (fun g => ValidFrom q g ∧ RGSfrom c g ∧ g 0 = r)).card
+  ∑ g : Fin n → Fin 2 → Fin 3,
+    if ValidFrom q (Fin.cons r g) ∧ RGSfrom c (Fin.cons r g) then 1 else 0
 
 lemma W_zero (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) :
     W 0 q r c = if rowCond q r none ∧ rowRgs c r then 1 else 0 := by
   unfold W
-  split_ifs with hr
-  · rw [Finset.card_eq_one]
-    refine ⟨fun _ => r, ?_⟩
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
-    constructor
-    · rintro ⟨_, _, hf⟩
-      funext i
-      rw [Fin.fin_one_eq_zero i, hf]
-    · rintro rfl
-      exact ⟨(validFrom_one q _).2 hr.1, (RGSfrom_one c _).2 hr.2, rfl⟩
-  · rw [Finset.card_eq_zero]
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨hv, hR, h0⟩
-    apply hr
-    rw [← h0]
-    exact ⟨(validFrom_one q f).1 hv, (RGSfrom_one c f).1 hR⟩
-
-/-- Prepending the row r to an array with n + 1 rows. -/
-def consEmb (n : ℕ) (r : Fin 2 → Fin 3) :
-    (Fin (n + 1) → Fin 2 → Fin 3) ↪ (Fin (n + 2) → Fin 2 → Fin 3) where
-  toFun g := Fin.cons r g
-  inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
-
-lemma consEmb_apply (n : ℕ) (r : Fin 2 → Fin 3) (g : Fin (n + 1) → Fin 2 → Fin 3) :
-    consEmb n r g = Fin.cons r g := rfl
+  rw [Fintype.sum_unique]
+  simp only [validFrom_one, RGSfrom_one, Fin.cons_zero]
 
 lemma W_succ (n : ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) :
     W (n + 1) q r c = if rowRgs c r then
       ∑ s : Fin 2 → Fin 3, (if rowCond q r (some s) then W n (some r) s (newc c r) else 0) else 0 := by
-  have e : ((univ : Finset (Fin (n + 2) → Fin 2 → Fin 3)).filter
-      (fun f => ValidFrom q f ∧ RGSfrom c f ∧ f 0 = r)) =
-      (((univ : Finset (Fin (n + 1) → Fin 2 → Fin 3)).filter
-        (fun g => (rowRgs c r ∧ rowCond q r (g 0)) ∧ ValidFrom (some r) g ∧
-          RGSfrom (newc c r) g)).map (consEmb n r)) := by
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map, consEmb_apply]
-    constructor
-    · rintro ⟨hv, hR, h0⟩
-      refine ⟨Fin.tail f, ?_, ?_⟩
-      · have hf : f = Fin.cons r (Fin.tail f) := by
-          rw [← h0]; exact (Fin.cons_self_tail f).symm
-        rw [hf, validFrom_cons] at hv
-        rw [hf, RGSfrom_cons] at hR
-        exact ⟨⟨hR.1, hv.1⟩, hv.2, hR.2⟩
-      · rw [← h0]; exact Fin.cons_self_tail f
-    · rintro ⟨g, ⟨⟨h1, h2⟩, hg, hR⟩, rfl⟩
-      exact ⟨(validFrom_cons q r g).2 ⟨h2, hg⟩, (RGSfrom_cons c r g).2 ⟨h1, hR⟩, by simp⟩
   unfold W
-  rw [e, Finset.card_map]
-  split_ifs with hrc
-  · rw [Finset.card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-    refine Finset.sum_congr rfl (fun s _ => ?_)
-    split_ifs with hrs
-    · congr 1
-      ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      constructor
-      · rintro ⟨⟨_, hg⟩, h0⟩
-        exact ⟨hg.1, hg.2, h0⟩
-      · rintro ⟨hg, hR, h0⟩
-        exact ⟨⟨⟨hrc, by rw [h0]; exact hrs⟩, hg, hR⟩, h0⟩
-    · rw [Finset.card_eq_zero]
-      ext g
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-      rintro ⟨⟨⟨_, h2⟩, _⟩, h0⟩
-      exact hrs (by rw [← h0]; exact h2)
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨h1, _⟩, _⟩
-    exact hrc h1
+  rw [splitRows]
+  simp only [validFrom_cons, RGSfrom_cons, Fin.cons_zero]
+  by_cases h : rowRgs c r
+  · rw [if_pos h]
+    refine sum_congr rfl fun s _ => ?_
+    by_cases hs : rowCond q r (some s) <;> simp [h, hs]
+  · simp [h]
 
 lemma vcard {R : ℕ} (x : Fin R → Fin 2 → Fin 3) (i : Fin R) (j : Fin 2) :
     ((univ : Finset (Fin R)).filter
@@ -307,17 +250,11 @@ lemma cond_iff {R : ℕ} (x : Fin R → Fin 2 → Fin 3) : Cond x ↔ ValidFrom 
 
 /-! ## Kernel form of the transfer -/
 
-lemma sum_cons {m : ℕ} (f : (Fin (m + 1) → Fin 3) → ℕ) :
-    ∑ s : Fin (m + 1) → Fin 3, f s = ∑ x : Fin 3, ∑ t : Fin m → Fin 3, f (Fin.cons x t) := by
-  rw [← Fintype.sum_prod_type']
-  exact Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 3).symm _ _
-    (fun s => by simp [Fin.consEquiv, Fin.cons_self_tail])
-
 lemma sum_row (f : (Fin 2 → Fin 3) → ℕ) :
     ∑ s : Fin 2 → Fin 3, f s = ∑ x : Fin 3, ∑ y : Fin 3, f ![x, y] := by
-  rw [sum_cons]
+  rw [splitRows]
   refine Finset.sum_congr rfl (fun x _ => ?_)
-  rw [sum_cons]
+  rw [splitRows]
   refine Finset.sum_congr rfl (fun y _ => ?_)
   rw [Fintype.sum_unique]
   exact congrArg f (by funext j; fin_cases j <;> rfl)
@@ -336,12 +273,6 @@ lemma W_succT (n : ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c 
     W (n + 1) q r c = T (W n) q r c := by
   rw [W_succ, T, sum_row]
 
-lemma T_congr (g g' : Option (Fin 2 → Fin 3) → (Fin 2 → Fin 3) → ℕ → ℕ) (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ)
-    (h : ∀ s, g (some r) s (newc c r) = g' (some r) s (newc c r)) : T g q r c = T g' q r c := by
-  unfold T
-  simp only [h]
-
-/-- W(0) as a function. -/
 def W0f (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) : ℕ := if rowCond q r none ∧ rowRgs c r then 1 else 0
 
 lemma W_zero_fun : W 0 = W0f := by
@@ -362,25 +293,27 @@ lemma checkS_rel : ∀ p1 p2 : Fin 3, ∀ y1 y2 : Fin 3, ∀ c : Fin 4,
       2 * tab2 (some ![p1, p2]) ![y1, y2] c.val + 4 * tab1 (some ![p1, p2]) ![y1, y2] c.val := by
   decide +kernel
 
-lemma W_1 (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (_hc : c ≤ 3) :
-    W 1 q r c = tab1 q r c := by
-  rw [W_succT, W_zero_fun]
+/-- Equality of transfer functions, so no bounds on the colour count
+are needed when unrolling the first few rows. -/
+lemma iterate_transfer (k : ℕ) : W k = T^[k] W0f := by
+  induction k with
+  | zero => exact W_zero_fun
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ← ih]
+    funext q r c
+    exact W_succT k q r c
 
-lemma W_2 (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (hc : c ≤ 3) :
-    W 2 q r c = tab2 q r c := by
-  rw [show W 2 q r c = W (1 + 1) q r c from rfl, W_succT,
-    T_congr _ tab1 q r c (fun s => W_1 _ s _ (newc_le c hc r))]
+lemma W_1 (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (_hc : c ≤ 3) :
+    W 1 q r c = tab1 q r c := by rw [iterate_transfer]; rfl
+lemma W_2 (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ) (_hc : c ≤ 3) :
+    W 2 q r c = tab2 q r c := by rw [iterate_transfer]; rfl
 
 lemma W_rec (n : ℕ) : ∀ (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3) (c : ℕ), c ≤ 3 →
     W (n + 3) q r c + 3 * W n q r c = 2 * W (n + 2) q r c + 4 * W (n + 1) q r c := by
   induction n with
   | zero =>
     intro q r c hc
-    rw [show W (0 + 3) q r c = W (2 + 1) q r c from rfl, W_succT 2 q r c,
-      T_congr _ tab2 q r c (fun s => W_2 _ s _ (newc_le c hc r)),
-      show W 0 q r c = W0f q r c from congrFun (congrFun (congrFun W_zero_fun q) r) c,
-      show W (0 + 1) q r c = W 1 q r c from rfl, W_1 q r c hc,
-      show W (0 + 2) q r c = W 2 q r c from rfl, W_2 q r c hc]
+    simp only [iterate_transfer]
     rcases q with _ | p
     · rw [row_eta r]
       exact checkN_rel (r 0) (r 1) ⟨c, by omega⟩
@@ -402,11 +335,8 @@ lemma W_rec (n : ℕ) : ∀ (q : Option (Fin 2 → Fin 3)) (r : Fin 2 → Fin 3)
 
 lemma a_eq (n : ℕ) : a n = ∑ r : Fin 2 → Fin 3, W (n) none r 0 := by
   unfold a W
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun f => f 0) (t := univ) (by simp)]
-  refine Finset.sum_congr rfl (fun r _ => ?_)
-  rw [Finset.filter_filter]
-  refine congrArg Finset.card (Finset.filter_congr (fun f _ => ?_))
-  rw [cond_iff, rmn_iff, and_assoc]
+  rw [Finset.card_filter, splitRows]
+  simp only [cond_iff, rmn_iff]
 
 lemma a_rec (n : ℕ) : a (n + 3) + 3 * a n = 2 * a (n + 2) + 4 * a (n + 1) := by
   rw [a_eq, a_eq, a_eq, a_eq, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
