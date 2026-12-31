@@ -41235,7 +41235,7 @@ lemma U_apply (e : p=j+r) (c : Ck n p) :
       (bound X j).mkQ (hit (show 2*p=2*j+2*r by omega) c (Hp.pw J.q r)) := by
   have h : r=p-j := by omega
   subst r
-  rw [U,dite_eq_left (show j ≤ p by omega)]
+  rw [U,dif_pos (show j ≤ p by omega)]
   rfl
 
 lemma U_id (p : ℕ) : J.U p p = LinearMap.id := by
