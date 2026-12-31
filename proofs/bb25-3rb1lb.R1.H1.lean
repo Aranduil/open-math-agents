@@ -1,294 +1,53 @@
 import OMAReductions.R_bb25_3rb1lb_R1
 
 -- Step bb25-3rb1lb.R1.H1: state B never reads 0 immediately right of 3 1.
--- Proved via a closed finite-state tape language (2-cell left window, 1-cell right window)
--- with 15 left states, 4 right states, and 216 abstract configurations, holding from step 0.
-
+-- Based on @csjune's two-sided invariant (#408119). Merging left
+-- contexts with the same relevant extensions and recomputing the
+-- closure needs only four left classes and three right classes.
+-- lSingle marks an initial 1 or 3. lLow includes 1 above a 3.
+-- B reading 0 is excluded throughout lLow, for every right class.
 namespace OMA.P_bb25_3rb1lb_R1_H1
 open OMA.S_bb25_3rb1lb
 open State Symbol
 
 inductive QL where
-  | lNil | l02 | l03 | l1 | l12 | l13 | l2 | l20 | l21 | l22 | l23 | l3 | l30 | l32 | l33
+  | lNil | lSingle | lLow | lHigh
   deriving DecidableEq
 
 inductive QR where
-  | rNil | r1 | r2 | r4
+  | rNil | rSmall | rFour
   deriving DecidableEq
 
 private def allStates : List State := [.A, .B]
 private def allSymbols : List Symbol := [.s0, .s1, .s2, .s3, .s4]
-private def allQL : List QL := [.lNil, .l02, .l03, .l1, .l12, .l13, .l2, .l20, .l21, .l22, .l23, .l3, .l30, .l32, .l33]
-private def allQR : List QR := [.rNil, .r1, .r2, .r4]
+private def allQL : List QL := [.lNil, .lSingle, .lLow, .lHigh]
+private def allQR : List QR := [.rNil, .rSmall, .rFour]
 
 private def pushL : QL → Symbol → Option QL
-  | .lNil, .s1 => some .l1
-  | .lNil, .s2 => some .l2
-  | .lNil, .s3 => some .l3
-  | .l02, .s2 => some .l20
-  | .l02, .s3 => some .l30
-  | .l03, .s2 => some .l20
-  | .l03, .s3 => some .l30
-  | .l1, .s2 => some .l21
-  | .l12, .s2 => some .l21
-  | .l13, .s2 => some .l21
-  | .l2, .s2 => some .l22
-  | .l2, .s3 => some .l32
-  | .l20, .s2 => some .l22
-  | .l20, .s3 => some .l32
-  | .l21, .s0 => some .l02
-  | .l21, .s1 => some .l12
-  | .l21, .s2 => some .l22
-  | .l21, .s3 => some .l32
-  | .l22, .s0 => some .l02
-  | .l22, .s1 => some .l12
-  | .l22, .s2 => some .l22
-  | .l22, .s3 => some .l32
-  | .l23, .s0 => some .l02
-  | .l23, .s1 => some .l12
-  | .l23, .s2 => some .l22
-  | .l23, .s3 => some .l32
-  | .l3, .s2 => some .l23
-  | .l30, .s0 => some .l03
-  | .l30, .s1 => some .l13
-  | .l30, .s2 => some .l23
-  | .l30, .s3 => some .l33
-  | .l32, .s0 => some .l03
-  | .l32, .s1 => some .l13
-  | .l32, .s2 => some .l23
-  | .l32, .s3 => some .l33
-  | .l33, .s2 => some .l23
+  | .lNil, .s1 | .lNil, .s3 => some .lSingle
+  | .lNil, .s2 | .lHigh, .s0 | .lHigh, .s1 => some .lLow
+  | _, .s2 | .lLow, .s3 | .lHigh, .s3 => some .lHigh
   | _, _ => none
 
 private def pushR : QR → Symbol → Option QR
-  | .rNil, .s1 => some .r1
-  | .rNil, .s2 => some .r2
-  | .r1, .s1 => some .r1
-  | .r1, .s2 => some .r2
-  | .r1, .s4 => some .r4
-  | .r2, .s1 => some .r1
-  | .r4, .s1 => some .r1
-  | .r4, .s2 => some .r2
-  | .r4, .s4 => some .r4
+  | _, .s1 | _, .s2 => some .rSmall
+  | .rSmall, .s4 | .rFour, .s4 => some .rFour
   | _, _ => none
 
+-- These cases describe exactly the 57 abstract configurations.
 private def good : State → QL → Symbol → QR → Bool
-  | .A, .lNil, .s0, .rNil => true
-  | .A, .lNil, .s0, .r1 => true
-  | .A, .lNil, .s0, .r2 => true
-  | .A, .lNil, .s1, .r1 => true
-  | .A, .lNil, .s1, .r2 => true
-  | .A, .lNil, .s2, .r1 => true
-  | .A, .lNil, .s3, .r1 => true
-  | .A, .l02, .s1, .rNil => true
-  | .A, .l02, .s1, .r1 => true
-  | .A, .l02, .s1, .r2 => true
-  | .A, .l02, .s1, .r4 => true
-  | .A, .l02, .s2, .r1 => true
-  | .A, .l02, .s3, .r1 => true
-  | .A, .l02, .s3, .r2 => true
-  | .A, .l02, .s4, .r1 => true
-  | .A, .l02, .s4, .r4 => true
-  | .A, .l03, .s1, .rNil => true
-  | .A, .l03, .s1, .r1 => true
-  | .A, .l03, .s1, .r2 => true
-  | .A, .l03, .s1, .r4 => true
-  | .A, .l03, .s2, .r1 => true
-  | .A, .l03, .s3, .r1 => true
-  | .A, .l03, .s3, .r2 => true
-  | .A, .l03, .s4, .r1 => true
-  | .A, .l03, .s4, .r4 => true
-  | .A, .l1, .s2, .r1 => true
-  | .A, .l1, .s2, .r2 => true
-  | .A, .l12, .s2, .r1 => true
-  | .A, .l12, .s2, .r2 => true
-  | .A, .l13, .s2, .r1 => true
-  | .A, .l13, .s2, .r2 => true
-  | .A, .l2, .s1, .rNil => true
-  | .A, .l2, .s1, .r1 => true
-  | .A, .l2, .s1, .r2 => true
-  | .A, .l2, .s1, .r4 => true
-  | .A, .l2, .s2, .r1 => true
-  | .A, .l2, .s2, .r2 => true
-  | .A, .l2, .s3, .r1 => true
-  | .A, .l2, .s3, .r2 => true
-  | .A, .l20, .s1, .rNil => true
-  | .A, .l20, .s1, .r1 => true
-  | .A, .l20, .s1, .r2 => true
-  | .A, .l20, .s1, .r4 => true
-  | .A, .l20, .s2, .rNil => true
-  | .A, .l20, .s2, .r1 => true
-  | .A, .l20, .s2, .r2 => true
-  | .A, .l20, .s2, .r4 => true
-  | .A, .l20, .s3, .r1 => true
-  | .A, .l20, .s3, .r2 => true
-  | .A, .l21, .s0, .r1 => true
-  | .A, .l21, .s1, .r1 => true
-  | .A, .l21, .s2, .r1 => true
-  | .A, .l21, .s2, .r2 => true
-  | .A, .l21, .s3, .r1 => true
-  | .A, .l21, .s3, .r2 => true
-  | .A, .l22, .s0, .r1 => true
-  | .A, .l22, .s1, .rNil => true
-  | .A, .l22, .s1, .r1 => true
-  | .A, .l22, .s1, .r2 => true
-  | .A, .l22, .s1, .r4 => true
-  | .A, .l22, .s2, .rNil => true
-  | .A, .l22, .s2, .r1 => true
-  | .A, .l22, .s2, .r2 => true
-  | .A, .l22, .s2, .r4 => true
-  | .A, .l22, .s3, .r1 => true
-  | .A, .l22, .s3, .r2 => true
-  | .A, .l23, .s0, .r1 => true
-  | .A, .l23, .s1, .rNil => true
-  | .A, .l23, .s1, .r1 => true
-  | .A, .l23, .s1, .r2 => true
-  | .A, .l23, .s1, .r4 => true
-  | .A, .l23, .s2, .r1 => true
-  | .A, .l23, .s2, .r2 => true
-  | .A, .l23, .s3, .r1 => true
-  | .A, .l23, .s3, .r2 => true
-  | .A, .l3, .s2, .r1 => true
-  | .A, .l3, .s2, .r2 => true
-  | .A, .l30, .s0, .r1 => true
-  | .A, .l30, .s1, .r1 => true
-  | .A, .l30, .s2, .r1 => true
-  | .A, .l30, .s2, .r2 => true
-  | .A, .l30, .s3, .r1 => true
-  | .A, .l32, .s0, .r1 => true
-  | .A, .l32, .s1, .r1 => true
-  | .A, .l32, .s2, .r1 => true
-  | .A, .l32, .s2, .r2 => true
-  | .A, .l32, .s3, .r1 => true
-  | .A, .l33, .s2, .r1 => true
-  | .A, .l33, .s2, .r2 => true
-  | .B, .lNil, .s0, .r1 => true
-  | .B, .lNil, .s0, .r4 => true
-  | .B, .lNil, .s1, .r1 => true
-  | .B, .lNil, .s2, .r1 => true
-  | .B, .lNil, .s2, .r4 => true
-  | .B, .lNil, .s3, .r1 => true
-  | .B, .l02, .s2, .r1 => true
-  | .B, .l02, .s2, .r4 => true
-  | .B, .l02, .s3, .r1 => true
-  | .B, .l02, .s3, .r4 => true
-  | .B, .l03, .s2, .r1 => true
-  | .B, .l03, .s2, .r4 => true
-  | .B, .l03, .s3, .r1 => true
-  | .B, .l03, .s3, .r4 => true
-  | .B, .l1, .s0, .rNil => true
-  | .B, .l1, .s1, .rNil => true
-  | .B, .l1, .s1, .r1 => true
-  | .B, .l1, .s1, .r2 => true
-  | .B, .l1, .s1, .r4 => true
-  | .B, .l1, .s2, .rNil => true
-  | .B, .l1, .s2, .r1 => true
-  | .B, .l1, .s2, .r4 => true
-  | .B, .l12, .s1, .rNil => true
-  | .B, .l12, .s1, .r1 => true
-  | .B, .l12, .s1, .r2 => true
-  | .B, .l12, .s1, .r4 => true
-  | .B, .l12, .s2, .r1 => true
-  | .B, .l12, .s2, .r4 => true
-  | .B, .l13, .s1, .rNil => true
-  | .B, .l13, .s1, .r1 => true
-  | .B, .l13, .s1, .r2 => true
-  | .B, .l13, .s1, .r4 => true
-  | .B, .l13, .s2, .r1 => true
-  | .B, .l13, .s2, .r4 => true
-  | .B, .l2, .s1, .rNil => true
-  | .B, .l2, .s1, .r1 => true
-  | .B, .l2, .s1, .r2 => true
-  | .B, .l2, .s1, .r4 => true
-  | .B, .l2, .s2, .r1 => true
-  | .B, .l2, .s2, .r4 => true
-  | .B, .l2, .s3, .r1 => true
-  | .B, .l2, .s3, .r4 => true
-  | .B, .l20, .s2, .r1 => true
-  | .B, .l20, .s2, .r4 => true
-  | .B, .l20, .s3, .r1 => true
-  | .B, .l20, .s3, .r4 => true
-  | .B, .l21, .s0, .rNil => true
-  | .B, .l21, .s0, .r1 => true
-  | .B, .l21, .s0, .r4 => true
-  | .B, .l21, .s1, .rNil => true
-  | .B, .l21, .s1, .r1 => true
-  | .B, .l21, .s1, .r2 => true
-  | .B, .l21, .s1, .r4 => true
-  | .B, .l21, .s2, .rNil => true
-  | .B, .l21, .s2, .r1 => true
-  | .B, .l21, .s2, .r4 => true
-  | .B, .l21, .s3, .r1 => true
-  | .B, .l21, .s3, .r4 => true
-  | .B, .l21, .s4, .r1 => true
-  | .B, .l21, .s4, .r4 => true
-  | .B, .l22, .s0, .rNil => true
-  | .B, .l22, .s0, .r1 => true
-  | .B, .l22, .s0, .r4 => true
-  | .B, .l22, .s1, .rNil => true
-  | .B, .l22, .s1, .r1 => true
-  | .B, .l22, .s1, .r2 => true
-  | .B, .l22, .s1, .r4 => true
-  | .B, .l22, .s2, .rNil => true
-  | .B, .l22, .s2, .r1 => true
-  | .B, .l22, .s2, .r4 => true
-  | .B, .l22, .s3, .r1 => true
-  | .B, .l22, .s3, .r4 => true
-  | .B, .l22, .s4, .r1 => true
-  | .B, .l22, .s4, .r4 => true
-  | .B, .l23, .s0, .rNil => true
-  | .B, .l23, .s0, .r1 => true
-  | .B, .l23, .s0, .r4 => true
-  | .B, .l23, .s1, .rNil => true
-  | .B, .l23, .s1, .r1 => true
-  | .B, .l23, .s1, .r2 => true
-  | .B, .l23, .s1, .r4 => true
-  | .B, .l23, .s2, .rNil => true
-  | .B, .l23, .s2, .r1 => true
-  | .B, .l23, .s2, .r4 => true
-  | .B, .l23, .s3, .r1 => true
-  | .B, .l23, .s3, .r4 => true
-  | .B, .l23, .s4, .r1 => true
-  | .B, .l23, .s4, .r4 => true
-  | .B, .l3, .s1, .rNil => true
-  | .B, .l3, .s1, .r1 => true
-  | .B, .l3, .s1, .r2 => true
-  | .B, .l3, .s1, .r4 => true
-  | .B, .l3, .s2, .rNil => true
-  | .B, .l3, .s2, .r1 => true
-  | .B, .l3, .s2, .r4 => true
-  | .B, .l30, .s0, .rNil => true
-  | .B, .l30, .s0, .r1 => true
-  | .B, .l30, .s0, .r4 => true
-  | .B, .l30, .s1, .rNil => true
-  | .B, .l30, .s1, .r1 => true
-  | .B, .l30, .s1, .r2 => true
-  | .B, .l30, .s1, .r4 => true
-  | .B, .l30, .s2, .rNil => true
-  | .B, .l30, .s2, .r1 => true
-  | .B, .l30, .s2, .r4 => true
-  | .B, .l30, .s3, .r1 => true
-  | .B, .l30, .s4, .r1 => true
-  | .B, .l30, .s4, .r4 => true
-  | .B, .l32, .s0, .rNil => true
-  | .B, .l32, .s0, .r1 => true
-  | .B, .l32, .s0, .r4 => true
-  | .B, .l32, .s1, .rNil => true
-  | .B, .l32, .s1, .r1 => true
-  | .B, .l32, .s1, .r2 => true
-  | .B, .l32, .s1, .r4 => true
-  | .B, .l32, .s2, .rNil => true
-  | .B, .l32, .s2, .r1 => true
-  | .B, .l32, .s2, .r4 => true
-  | .B, .l32, .s3, .r1 => true
-  | .B, .l32, .s4, .r1 => true
-  | .B, .l32, .s4, .r4 => true
-  | .B, .l33, .s1, .rNil => true
-  | .B, .l33, .s1, .r1 => true
-  | .B, .l33, .s1, .r2 => true
-  | .B, .l33, .s1, .r4 => true
-  | .B, .l33, .s2, .r1 => true
-  | .B, .l33, .s2, .r4 => true
+  | A, .lNil, s0, .rNil => true
+  | A, .lNil, s4, _ => false
+  | A, .lNil, _, r | A, .lSingle, s2, r => r == .rSmall
+  | A, .lSingle, _, _ => false
+  | A, .lHigh, s0, r | A, _, s3, r => r == .rSmall
+  | A, _, s1, _ | A, _, s2, _ => true
+  | A, .lLow, s4, r => r != .rNil
+  | B, .lNil, s0, r | B, .lNil, s2, r => r != .rNil
+  | B, .lNil, s1, r | B, .lNil, s3, r => r == .rSmall
+  | B, .lSingle, s0, r => r == .rNil
+  | B, .lHigh, s0, _ | B, _, s1, _ | B, _, s2, _ => true
+  | B, .lHigh, s3, r | B, .lLow, s3, r | B, .lHigh, s4, r => r != .rNil
   | _, _, _, _ => false
 
 private inductive LeftOk : QL → List Symbol → Prop where
@@ -444,3 +203,4 @@ open OMA.S_bb25_3rb1lb OMA.P_bb25_3rb1lb_R1_H1 State Symbol in
 theorem OMA.solution : OMA.R_bb25_3rb1lb_R1.H1 := by
   intro n l r h
   exact no_h1 (good_run n _ h)
+
