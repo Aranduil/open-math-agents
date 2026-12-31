@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_195056_c2
 
+-- Credit: @bigdegenenergy and Claude Opus 5.5
+-- Source: https://mathoverflow.net/questions/195056#comment485732_195056
+
 open OMA.S_mo_195056_c2
 open scoped BigOperators
 
@@ -13,12 +16,7 @@ private theorem coords {a b : ℕ} (f : Fin (a+1) → Fin (b+1))
 private theorem coords_on {a b : ℕ} {f : Fin (a+1) → Fin (b+1)}
     (hf : Function.Injective f) (x : stdSimplex ℝ (Fin (a+1))) (i : Fin (a+1)) :
     (faceMap f x).val (f i) = x.val i := by
-  classical
-  rw [coords, Finset.sum_eq_single i]
-  · simp
-  · intro j _ hj
-    exact if_neg (fun e => hj (hf e))
-  · simp
+  simp [coords, hf.eq_iff]
 
 private theorem coords_off {a b : ℕ} {f : Fin (a+1) → Fin (b+1)}
     (x : stdSimplex ℝ (Fin (a+1))) (j : Fin (b+1)) (hj : ∀ i, f i ≠ j) :
@@ -34,30 +32,20 @@ theorem OMA.solution : type_of% @OMA.S_mo_195056_c2.main := by
     let q := 1+n
     let D := ↥(stdSimplex ℝ (Fin (1+q+1)))
     let vertex : stdSimplex ℝ (Fin (q+1)) :=
-      ⟨Fin.cons 1 (fun _ => 0), by
-        constructor
-        · intro i
-          refine Fin.cases ?_ (fun j => ?_) i <;> simp
-        · simp [Fin.sum_univ_succ]⟩
+      stdSimplex.vertex 0
     obtain ⟨γ, hend, hn⟩ := h (σ vertex)
     let e : Fin (q+1+1) ≃ Fin (1+q+1) := finCongr (by omega)
     have hsum (x : D) : (∑ i, x.val (e i)) = 1 :=
       (e.sum_comp x.val).trans x.property.2
     let t (x : D) := x.val (e 0)
     have ht : Continuous t := (continuous_apply (e 0)).comp continuous_subtype_val
-    have hb (x : D) : 0 ≤ t x ∧ t x ≤ 1 := by
-      refine ⟨x.property.1 _, ?_⟩
-      have hs := hsum x
-      rw [Fin.sum_univ_succ] at hs
-      have hs' : 0 ≤ ∑ i : Fin (q+1), x.val (e i.succ) :=
-        Finset.sum_nonneg fun i _ => x.property.1 _
-      change x.val (e 0) ≤ 1
-      linarith
+    have hb (x : D) : 0 ≤ t x ∧ t x ≤ 1 :=
+      mem_Icc_of_mem_stdSimplex x.property (e 0)
     let w (x : D) (i : Fin q) := x.val (e i.succ.succ)
     have hw (i : Fin q) : Continuous (fun x => w x i) :=
       (continuous_apply _).comp continuous_subtype_val
     let S (x : D) := ∑ i, w x i
-    have hS : Continuous S := continuous_finset_sum Finset.univ fun i _ => hw i
+    have hS : Continuous S := continuous_finsetSum Finset.univ fun i _ => hw i
     have hS₀ (x : D) : 0 ≤ S x := Finset.sum_nonneg fun i _ => x.property.1 _
     let u (x : D) := max (t x - S x) 0
     have hu : Continuous u := (ht.sub hS).max continuous_const
@@ -69,7 +57,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_195056_c2.main := by
           · exact le_max_right _ _
           · simp only [Fin.cons_succ, sub_nonneg]
             exact max_le (by linarith [(hb x).2, hS₀ x]) zero_le_one
-        · simp [Fin.sum_univ_two]⟩
+        · simp⟩
     have hA : Continuous A := by
       apply Continuous.subtype_mk
       rw [continuous_pi_iff]
@@ -101,7 +89,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_195056_c2.main := by
       rw [continuous_pi_iff]
       intro i
       refine Fin.cases ?_ (fun j => ?_) i
-      · exact continuous_const.sub (continuous_finset_sum Finset.univ fun i _ => hv i)
+      · exact continuous_const.sub (continuous_finsetSum Finset.univ fun i _ => hv i)
       · simpa [B] using hv j
     have glue (x : D) (he : S x = t x) : γ (A x) = σ (B x) := by
       have hv₀ (i : Fin q) : v x i = 0 := by
@@ -111,9 +99,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_195056_c2.main := by
       have hB₀ : B x = vertex := by
         apply Subtype.ext
         funext i
-        refine Fin.cases ?_ (fun j => ?_) i
-        · simp [B, vertex, hv₀]
-        · simp [B, vertex, hv₀]
+        refine Fin.cases ?_ (fun j => ?_) i <;> simp [B, vertex, hv₀]
       rw [hB₀]
       convert hend using 2
       apply Subtype.ext
