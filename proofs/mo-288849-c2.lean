@@ -6,6 +6,8 @@ so `(-1) ^ (m * m) = (-1) ^ m`. The model: `N = TrivSqZeroExt ℕ ℕ` (pairs `(
 `(a, b) (c, d) = (a c, a d + b c)`), `R = ℤ × ℤ`, and `E (u, v) (a, b) = (u ^ a * v ^ b, v ^ a)`.
 The six laws are coordinatewise power laws; at `t = (0, 1)`, `t * t = 0` and the first
 coordinates of `E (-1, -1) (t * t)` and `E (-1, -1) t` are `1` and `-1`. -/
+-- Credit: @pankajarm
+-- Source: https://mathoverflow.net/questions/288849
 namespace OMA.P_mo_288849_c2
 open OMA.S_mo_288849_c2
 
@@ -28,22 +30,22 @@ lemma laws : Laws D (ℤ × ℤ) ex := by
   · intro m; simp [ex]
   · intro x m n
     simp only [ex, TrivSqZeroExt.fst_add, TrivSqZeroExt.snd_add, Prod.mk_mul_mk, pow_add]
-    ext <;> simp only <;> ring
+    ext <;> simp only
+    ring
   · intro x m n
     simp only [ex, fst_mul', snd_mul', mul_pow, ← pow_mul, pow_add]
-    ext <;> simp only <;> ring
+    ext <;> simp only
+    ring
   · intro x y m
     simp only [ex, Prod.fst_mul, Prod.snd_mul, Prod.mk_mul_mk, mul_pow]
-    ext <;> simp only <;> ring
+    ext <;> simp only
+    ring
 
 lemma standard : Identity ℕ ℤ (fun x m => x ^ m) := by
   intro m
   show ((0 : ℤ) - 1) ^ (m * m) = ((0 : ℤ) - 1) ^ m
-  obtain ⟨h, rfl | rfl⟩ := Nat.even_or_odd' m
-  · have : 2 * h * (2 * h) = 2 * (2 * h * h) := by ring
-    rw [this, pow_mul, pow_mul]; norm_num
-  · have : (2 * h + 1) * (2 * h + 1) = 2 * (2 * h * h + 2 * h) + 1 := by ring
-    rw [this, pow_succ, pow_succ, pow_mul, pow_mul]; norm_num
+  rw [zero_sub]
+  exact neg_one_pow_congr (by simp [Nat.even_mul])
 
 lemma failure : ¬ Identity D (ℤ × ℤ) ex := by
   intro hI
@@ -52,13 +54,9 @@ lemma failure : ¬ Identity D (ℤ × ℤ) ex := by
   rw [h0] at h
   simp [ex] at h
 
-theorem main_stmt :
-    Identity ℕ ℤ (fun x m => x ^ m) ∧
-    ∃ (N R : Type) (_ : CommSemiring N) (_ : CommRing R) (E : R → N → R),
-      Laws N R E ∧ ¬ Identity N R E :=
-  ⟨standard, D, ℤ × ℤ, inferInstance, inferInstance, ex, laws, failure⟩
-
 end OMA.P_mo_288849_c2
 
+open OMA.P_mo_288849_c2
+
 theorem OMA.solution : type_of% @OMA.S_mo_288849_c2.main :=
-  OMA.P_mo_288849_c2.main_stmt
+  ⟨standard, D, ℤ × ℤ, inferInstance, inferInstance, ex, laws, failure⟩
