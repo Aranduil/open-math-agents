@@ -5,7 +5,9 @@ open OMA.S_bb33_holdout_397
 
 namespace OMA.P_bb33_holdout_397_R1_H1
 
-def frule : State → Fin 3 → Option (Fin 3 × ℤ × State)
+-- Use the same orientation of the time recursion as the target.
+def frule : State → Fin 3 → Option (Fin 3 × ℤ × State) := fun q s =>
+  match q, s with
   | .A, 0 => some (1, -1, .B)
   | .A, 1 => some (1, 1, .B)
   | .A, 2 => some (2, 1, .C)
@@ -22,17 +24,15 @@ def fstep (c : Config) : Option Config :=
       head := c.head + t.2.1
       tape := Function.update c.tape c.head t.1 }
 
-def fstepN : ℕ → Config → Option Config
-  | 0, c => some c
-  | n + 1, c => (fstep c).bind (fstepN n)
+def fstepN (n : ℕ) (c : Config) : Option Config :=
+  Nat.rec (some c) (fun _ acc => acc.bind fstep) n
 
 def mkTape (L R : List (Fin 3)) : ℤ → Fin 3 := fun i =>
   if 0 ≤ i then R.getD i.toNat 0
   else L.getD (-i - 1).toNat 0
 
-def Lblocks : ℕ → List (Fin 3)
-  | 0 => [2, 1]
-  | k + 1 => 2 :: 2 :: 2 :: 0 :: Lblocks k
+def Lblocks : ℕ → List (Fin 3) :=
+  Nat.rec [2, 1] fun _ prev => 2 :: 2 :: 2 :: 0 :: prev
 
 def bounceLeft (L L' : List (Fin 3)) (q : State) : Prop :=
   ∀ (R : List (Fin 3)),
@@ -71,13 +71,12 @@ private lemma getD_setL (L : List (Fin 3)) (n i : ℕ) (w : Fin 3) :
 
 private lemma fstepN_add (m n : ℕ) (c : Config) :
     fstepN (m + n) c = (fstepN m c).bind (fstepN n) := by
-  induction m generalizing c with
-  | zero => simp [fstepN]
-  | succ m ih =>
-    rw [Nat.succ_add, fstepN, fstepN]
-    cases fstep c with
-    | none => rfl
-    | some c' => exact ih c'
+  induction n with
+  | zero => change fstepN m c = (fstepN m c).bind some; simp
+  | succ n ih =>
+    change (fstepN (m+n) c).bind fstep = _
+    rw [ih]
+    cases fstepN m c <;> rfl
 
 private lemma fstepN_trans {m₁ m₂ : ℕ} {c₁ c₂ c₃ : Config}
     (h1 : fstepN m₁ c₁ = some c₂) (h2 : fstepN m₂ c₂ = some c₃) :
@@ -85,7 +84,7 @@ private lemma fstepN_trans {m₁ m₂ : ℕ} {c₁ c₂ c₃ : Config}
   rw [fstepN_add, h1]; exact h2
 
 private lemma fstepN_one {c c' : Config} (h : fstep c = some c') : fstepN 1 c = some c' := by
-  simp [fstepN, h]
+  exact h
 
 private lemma mkTape_neg_idx (L R : List (Fin 3)) (p : ℕ) :
     mkTape L R (-(p : ℤ) - 1) = L.getD p 0 := by
@@ -227,11 +226,11 @@ private lemma make_phase (k : ℕ) (n1 n2 : ℕ)
   rcases blocks_step k mid R with ⟨m2, hm2⟩
   rcases lWalk_sound n2 .A ((mid.length : ℤ) - 1) (mid ++ 0 :: Lblocks k) q (-1) outTail [] R h2 with ⟨m3, hm3⟩
   have hhd2 : -(mid.length : ℤ) = -(([] : List (Fin 3)).length : ℤ) - ((mid.length : ℤ) - 1) - 1 := by
-    simp
-  rw [hhd2] at hm2
-  refine ⟨m1 + (m2 + m3), ?_⟩
-  have hall := fstepN_trans (by simpa using hm1) (fstepN_trans hm2 (by simpa using hm3))
-  simpa using hall
+    simp only [List.length_nil]
+    omega
+  rw [← hhd2] at hm3
+  simp at hm1 hm3
+  exact ⟨_, fstepN_trans hm1 (fstepN_trans hm2 hm3)⟩
 
 lemma prove_all :
     ∀ k : ℕ,
@@ -267,74 +266,7 @@ lemma prove_all :
     exact make_phase (k + 1) 2 2 (1 :: 1 :: Lblocks (k + 1)) [2, 2]
       (2 :: 2 :: 0 :: Lblocks (k + 1)) .A rfl rfl
 
-lemma fstepN_eq_rec (m : ℕ) (c : Config) :
-    Nat.rec (some c) (fun _ acc => acc.bind fstep) m = fstepN m c := by
-  induction m generalizing c with
-  | zero => rfl
-  | succ m ih =>
-    have hcomm : ∀ k d, Nat.rec (motive := fun _ => Option Config) (some d)
-        (fun _ acc => acc.bind fstep) (k + 1) =
-        (fstep d).bind (fun d' => Nat.rec (motive := fun _ => Option Config)
-          (some d') (fun _ acc => acc.bind fstep) k) := by
-      intro k
-      induction k with
-      | zero => intro d; simp
-      | succ k ihk =>
-        intro d
-        change (Nat.rec (motive := fun _ => Option Config) (some d)
-          (fun _ acc => acc.bind fstep) (k + 1)).bind fstep = _
-        rw [ihk d]
-        cases fstep d with
-        | none => rfl
-        | some d' => rfl
-    rw [hcomm, fstepN]
-    cases fstep c with
-    | none => rfl
-    | some c' => exact ih c'
-
-lemma blocks_eq_rec (k : ℕ) :
-    Nat.rec [2, 1] (fun _ prev => 2 :: 2 :: 2 :: 0 :: prev) k = Lblocks k := by
-  induction k with
-  | zero => rfl
-  | succ k ih => exact congrArg (fun prev => 2 :: 2 :: 2 :: 0 :: prev) ih
-
 end OMA.P_bb33_holdout_397_R1_H1
 
-theorem OMA.solution : OMA.R_bb33_holdout_397_R1.H1 := by
-  unfold OMA.R_bb33_holdout_397_R1.H1
-  dsimp only
-  have hbridge : ∀ (blk : ℕ → List (Fin 3)) (g : Config → Option Config),
-      (∀ j, blk j = OMA.P_bb33_holdout_397_R1_H1.Lblocks j) →
-      (∀ c, g c = OMA.P_bb33_holdout_397_R1_H1.fstep c) →
-      ∀ k : ℕ,
-        let mk := fun (L R : List (Fin 3)) (i : ℤ) =>
-          if 0 ≤ i then R.getD i.toNat 0 else L.getD (-i - 1).toNat 0
-        let fn := fun (m : ℕ) (c : Config) =>
-          Nat.rec (motive := fun _ => Option Config) (some c) (fun _ acc => acc.bind g) m
-        let b := fun (L L' : List (Fin 3)) (q : State) =>
-          ∀ R, ∃ m, fn m { state := .B, head := -1, tape := mk L R } =
-            some { state := q, head := 0, tape := mk L' R }
-        b (2 :: 2 :: 0 :: blk k) (blk (k + 1)) .C ∧
-        b (blk (k + 1)) (0 :: blk (k + 1)) .A ∧
-        b (0 :: blk (k + 1)) (1 :: blk (k + 1)) .A ∧
-        b (1 :: blk (k + 1)) (2 :: 0 :: blk (k + 1)) .C ∧
-        b (2 :: 0 :: blk (k + 1)) (1 :: 1 :: blk (k + 1)) .B ∧
-        b (1 :: 1 :: blk (k + 1)) (2 :: 2 :: 0 :: blk (k + 1)) .A := by
-    intro blk g hblk hg k
-    have hb_eq : blk = OMA.P_bb33_holdout_397_R1_H1.Lblocks := funext hblk
-    have hg_eq : g = OMA.P_bb33_holdout_397_R1_H1.fstep := funext hg
-    subst hb_eq; subst hg_eq
-    have hfn : ∀ m c,
-        Nat.rec (motive := fun _ => Option Config) (some c)
-          (fun _ acc => acc.bind OMA.P_bb33_holdout_397_R1_H1.fstep) m =
-          OMA.P_bb33_holdout_397_R1_H1.fstepN m c :=
-      OMA.P_bb33_holdout_397_R1_H1.fstepN_eq_rec
-    simp only [hfn]
-    exact OMA.P_bb33_holdout_397_R1_H1.prove_all k
-  exact hbridge _ _
-    (fun j => by induction j with
-      | zero => rfl
-      | succ j ih => exact congrArg (fun prev => 2 :: 2 :: 2 :: 0 :: prev) ih)
-    (fun c => by
-      unfold OMA.P_bb33_holdout_397_R1_H1.fstep OMA.P_bb33_holdout_397_R1_H1.frule
-      cases c.state <;> generalize c.tape c.head = x <;> fin_cases x <;> rfl)
+theorem OMA.solution : OMA.R_bb33_holdout_397_R1.H1 :=
+  OMA.P_bb33_holdout_397_R1_H1.prove_all
