@@ -15,8 +15,8 @@ open OMA.S_oeis_a262114
 
 namespace OMA.P_a262114
 
-lemma dig {b k Q D d R : ℕ} (h1 : b ^ (k + 1) = 5 * Q + R) (hR : R < 5) (h2 : Q = b * D + d)
-    (hd : d < b) : digit b k = d := by
+lemma dig {b k Q D d R : ℕ} (h1 : b ^ (k + 1) = 5 * Q + R := by ring) (hR : R < 5 := by norm_num) (h2 : Q = b * D + d := by ring)
+    (hd : d < b := by omega) : digit b k = d := by
   unfold digit
   rw [h1, show (5 * Q + R) / 5 = Q by omega, h2, Nat.add_comm, Nat.add_mul_mod_self_left,
     Nat.mod_eq_of_lt hd]
@@ -33,10 +33,10 @@ lemma row2 (j : ℕ) : row (5 * j + 2) = [1 * j, 2 * j, 1 + 4 * j, 1 + 3 * j] :=
   unfold row
   rw [if_neg h5, ho, show List.range 4 = [0, 1, 2, 3] from rfl]
   simp only [List.map_cons, List.map_nil]
-  rw [dig (k := 0) (Q := 1 * j) (D := 0) (d := 1 * j) (R := 2) (by ring) (by norm_num) (by ring) (by omega)]
-  rw [dig (k := 1) (Q := 4 * j + 5 * j ^ 2) (D := 1 * j) (d := 2 * j) (R := 4) (by ring) (by norm_num) (by ring) (by omega)]
-  rw [dig (k := 2) (Q := 1 + 12 * j + 30 * j ^ 2 + 25 * j ^ 3) (D := 4 * j + 5 * j ^ 2) (d := 1 + 4 * j) (R := 3) (by ring) (by norm_num) (by ring) (by omega)]
-  rw [dig (k := 3) (Q := 3 + 32 * j + 120 * j ^ 2 + 200 * j ^ 3 + 125 * j ^ 4) (D := 1 + 12 * j + 30 * j ^ 2 + 25 * j ^ 3) (d := 1 + 3 * j) (R := 1) (by ring) (by norm_num) (by ring) (by omega)]
+  rw [dig (k := 0) (Q := 1 * j) (D := 0) (d := 1 * j) (R := 2)]
+  rw [dig (k := 1) (Q := 4 * j + 5 * j ^ 2) (D := 1 * j) (d := 2 * j) (R := 4)]
+  rw [dig (k := 2) (Q := 1 + 12 * j + 30 * j ^ 2 + 25 * j ^ 3) (D := 4 * j + 5 * j ^ 2) (d := 1 + 4 * j) (R := 3)]
+  rw [dig (k := 3) (Q := 3 + 32 * j + 120 * j ^ 2 + 200 * j ^ 3 + 125 * j ^ 4) (D := 1 + 12 * j + 30 * j ^ 2 + 25 * j ^ 3) (d := 1 + 3 * j) (R := 1)]
 
 lemma row3 (j : ℕ) : row (5 * j + 3) = [1 * j, 1 + 3 * j, 2 + 4 * j, 1 + 2 * j] := by
   have h5 : ¬ 5 ∣ 5 * j + 3 := by omega
@@ -50,10 +50,10 @@ lemma row3 (j : ℕ) : row (5 * j + 3) = [1 * j, 1 + 3 * j, 2 + 4 * j, 1 + 2 * j
   unfold row
   rw [if_neg h5, ho, show List.range 4 = [0, 1, 2, 3] from rfl]
   simp only [List.map_cons, List.map_nil]
-  rw [dig (k := 0) (Q := 1 * j) (D := 0) (d := 1 * j) (R := 3) (by ring) (by norm_num) (by ring) (by omega)]
-  rw [dig (k := 1) (Q := 1 + 6 * j + 5 * j ^ 2) (D := 1 * j) (d := 1 + 3 * j) (R := 4) (by ring) (by norm_num) (by ring) (by omega)]
-  rw [dig (k := 2) (Q := 5 + 27 * j + 45 * j ^ 2 + 25 * j ^ 3) (D := 1 + 6 * j + 5 * j ^ 2) (d := 2 + 4 * j) (R := 2) (by ring) (by norm_num) (by ring) (by omega)]
-  rw [dig (k := 3) (Q := 16 + 108 * j + 270 * j ^ 2 + 300 * j ^ 3 + 125 * j ^ 4) (D := 5 + 27 * j + 45 * j ^ 2 + 25 * j ^ 3) (d := 1 + 2 * j) (R := 1) (by ring) (by norm_num) (by ring) (by omega)]
+  rw [dig (k := 0) (Q := 1 * j) (D := 0) (d := 1 * j) (R := 3)]
+  rw [dig (k := 1) (Q := 1 + 6 * j + 5 * j ^ 2) (D := 1 * j) (d := 1 + 3 * j) (R := 4)]
+  rw [dig (k := 2) (Q := 5 + 27 * j + 45 * j ^ 2 + 25 * j ^ 3) (D := 1 + 6 * j + 5 * j ^ 2) (d := 2 + 4 * j) (R := 2)]
+  rw [dig (k := 3) (Q := 16 + 108 * j + 270 * j ^ 2 + 300 * j ^ 3 + 125 * j ^ 4) (D := 5 + 27 * j + 45 * j ^ 2 + 25 * j ^ 3) (d := 1 + 2 * j) (R := 1)]
 
 lemma row4 (j : ℕ) : row (5 * j + 4) = [1 * j, 3 + 4 * j] := by
   have h5 : ¬ 5 ∣ 5 * j + 4 := by omega
@@ -67,14 +67,14 @@ lemma row4 (j : ℕ) : row (5 * j + 4) = [1 * j, 3 + 4 * j] := by
   unfold row
   rw [if_neg h5, ho, show List.range 2 = [0, 1] from rfl]
   simp only [List.map_cons, List.map_nil]
-  rw [dig (k := 0) (Q := 1 * j) (D := 0) (d := 1 * j) (R := 4) (by ring) (by norm_num) (by ring) (by omega)]
-  rw [dig (k := 1) (Q := 3 + 8 * j + 5 * j ^ 2) (D := 1 * j) (d := 3 + 4 * j) (R := 1) (by ring) (by norm_num) (by ring) (by omega)]
+  rw [dig (k := 0) (Q := 1 * j) (D := 0) (d := 1 * j) (R := 4)]
+  rw [dig (k := 1) (Q := 3 + 8 * j + 5 * j ^ 2) (D := 1 * j) (d := 3 + 4 * j) (R := 1)]
 
 lemma row5 (j : ℕ) : row (5 * j + 5) = [j + 1] := by
   have h5 : 5 ∣ 5 * j + 5 := ⟨j + 1, by ring⟩
   unfold row
-  rw [if_pos h5, dig (k := 0) (Q := j + 1) (D := 0) (d := j + 1) (R := 0) (by ring) (by norm_num)
-    (by ring) (by omega)]
+  rw [if_pos h5, dig (k := 0) (Q := j + 1) (D := 0) (d := j + 1) (R := 0)
+    ]
 
 lemma row6 (j : ℕ) : row (5 * j + 6) = [j + 1] := by
   have h5 : ¬ 5 ∣ 5 * j + 6 := by omega
@@ -85,8 +85,8 @@ lemma row6 (j : ℕ) : row (5 * j + 6) = [j + 1] := by
   unfold row
   rw [if_neg h5, hz, orderOf_one, show List.range 1 = [0] from rfl]
   simp only [List.map_cons, List.map_nil]
-  rw [dig (k := 0) (Q := j + 1) (D := 0) (d := j + 1) (R := 1) (by ring) (by norm_num) (by ring)
-    (by omega)]
+  rw [dig (k := 0) (Q := j + 1) (D := 0) (d := j + 1) (R := 1)
+    ]
 
 noncomputable def LL (N : ℕ) : List ℕ := (List.range N).flatMap (fun k => row (k + 2))
 
@@ -158,7 +158,6 @@ lemma cnumZ (c : ℕ) [c.AtLeastTwo] (p : PowerSeries ℤ) (n : ℕ) :
     PowerSeries.coeff n ((no_index (OfNat.ofNat c : PowerSeries ℤ)) * p) =
       (OfNat.ofNat c : ℤ) * PowerSeries.coeff n p := by
   rw [← map_ofNat (PowerSeries.C (R := ℤ)) c, PowerSeries.coeff_C_mul]
-
 
 open PowerSeries in
 theorem mainP :

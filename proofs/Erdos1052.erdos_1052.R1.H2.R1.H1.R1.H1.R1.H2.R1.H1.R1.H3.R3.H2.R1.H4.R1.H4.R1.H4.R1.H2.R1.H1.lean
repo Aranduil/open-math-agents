@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H3_R3_H2_R1_H4_R1_H4_R1_H4_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 8192 in
+section
 
 /-!
 For either supplier of 127, the shifts of 191 and that supplier exhaust the
@@ -196,7 +200,6 @@ private theorem Tail.weight_bound {q m L : ℕ} {A : List ℕ} {T : Finset ℕ}
     apply weight_mersenne hL (fun r hr => hlo r (mem_filter.mp hr).1)
     intro r hr
     have hn := (mem_filter.mp hr).2
-    -- @adammcarter's two-power lemma applies when a shift has no odd divisor.
     exact OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1.two_pow_of_no_odd_prime
       (fun p hpp hp2 hd => hn ⟨p, hpp, hp2, hd⟩)
   have hsplit₁ : ∑ r ∈ E, weight r + ∑ r ∈ I, weight r = ∑ r ∈ B, weight r :=
@@ -211,7 +214,6 @@ private theorem one_le_abundancy {r : ℕ} (hr : 0 < r) : 1 ≤ abundancy r := b
   apply (le_div_iff₀ hr').mpr
   linarith
 
--- The product-excess inequality is the one used by @drdedge in PR #47497.
 private theorem prod_excess (T : Finset ℕ) (f : ℕ → ℚ) (hf : ∀ r ∈ T, 1 ≤ f r) :
     (1 - ∑ r ∈ T, (f r - 1)) * (∏ r ∈ T, f r) ≤ 1 := by
   induction T using Finset.induction_on with
@@ -4604,120 +4606,86 @@ private def certificate1523 : Certificate :=
     .high, node136, node223, node224
   ]
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode2 :
     check 761 22 8192 [31, 71, 73, 191, 761, 751, 8191]
       901288820736 894118100791 node2 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode3 :
     check 761 22 6008 [31, 71, 73, 191, 761, 6007]
       661003812864 655715716207 node3 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode4 :
     check 761 22 9344 [31, 71, 191, 761, 751, 9343]
       1028032561152 1019868809143 node4 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode6 :
     check 761 21 8192 [71, 73, 191, 761, 751, 3967, 8191]
       3576314040680448 3546966505837897 node6 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode7 :
     check 761 21 7934 [71, 73, 191, 761, 751, 7933]
       3463681103364096 3435244205934811 node7 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode9 :
     check 761 20 8192 [71, 73, 191, 761, 3967, 6007, 8191]
       21486494756408131584 21306627800568247279 node9 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode12 :
     check 761 18 16382 [71, 73, 191, 761, 6007, 7933, 16381]
       2792702600827258544106504192 2768806360718793402687012967 node12 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode13 :
     check 761 18 63464 [71, 73, 191, 761, 6007, 8191, 63463]
       10818952378152920049027907584 10726863932012501417173915141 node13 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode15 :
     check 761 17 131072 [71, 191, 761, 6007, 7933, 8191, 9343, 131071]
       208785591339419530924757989982208 206987984341580908338378394472371 node15 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode17 :
     check 761 16 131072 [71, 191, 761, 6007, 7933, 9343, 16381, 131071]
       3420325557322370755609385391888531456 3390670171499436859490976479851909351 node17 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode18 :
     check 761 16 524288 [71, 191, 761, 6007, 7933, 9343, 16381, 524287]
       13681302229289483022437541567554125824 13562758292871232025024189833694089447 node18 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode23 :
     check 761 12 4194272 [71, 191, 761, 6007, 9343, 16381, 63463, 1048573, 4194271]
       500518898975408610931609417222958507474426921721859015704576 496169873763144703450169080045086980836065286781151464919373 node23 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode31 :
     check 761 12 18285308 [71, 191, 9343, 16381, 63463, 131071, 1048573, 18285307]
       2182057393413262391360561530015769358875675775718904838488064 2163097822222347146383793710642919660243835088585452954649441 node31 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode32 :
     check 761 12 18023492 [191, 761, 6007, 9343, 16381, 131071, 1048573, 18023491]
       2150813865083639138295507510824919050504419796388634832142336 2132125762555918464575081429566879391750317318960196515106233 node32 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode33 :
     check 761 12 6915968 [191, 6007, 9343, 16381, 63463, 131071, 1048573, 6915967]
       825309538510892650769301780621912432722746023378283967545344 818138473489212925270244936965727791931389252917605885119021 node33 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode34 :
     check 761 12 1735808 [761, 6007, 9343, 16381, 63463, 131071, 1048573, 1735807]
       207140764593404068721335926542424802431070289704667855192064 205340842322106253568672038675093311076968554786214381680941 node34 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode22 :
     check 761 13 1048574 [71, 191, 761, 6007, 9343, 16381, 63463, 131071, 1048573]
       119333915152715086415857010995700447532832139098718208 118297047034668170809699487716718109258096409788769363 node22 = true := by
@@ -4740,64 +4708,46 @@ private theorem verifyNode22 :
     · exact verifyNode33
     · exact verifyNode34
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode35 :
     check 761 13 4194272 [71, 191, 761, 6007, 9343, 16381, 63463, 524287, 4194271]
       477332929269091748347383605947657015598734015645876224 473185818977929723014200327535695636675811113562099601 node35 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode38 :
     check 761 11 16777184 [71, 6007, 9343, 16381, 63463, 131071, 2325613, 16777183]
       5163325643169633525564845173615442503098430530265593207911388020736 5118460530349419839584969091728184467378113941091635090501464191643 node38 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode40 :
     check 761 10 33554168 [71, 6007, 9343, 16381, 63463, 524287, 2325613, 33554167]
       43312526179251853944955112530124567643787016544865186054936672765722230784 42936166492269616149853197751991631663183096429088800986691085466633395597 node40 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode41 :
     check 761 10 16777184 [71, 6007, 9343, 16381, 63463, 2325613, 4194271, 16777183]
       21656392172028385146537914296030389258355660417038130155332913256508424192 21468210567089191499995887897331863994174469337816353402672666716546677253 node41 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode47 :
     check 761 10 33548288 [71, 6007, 9343, 63463, 524287, 2325613, 4194271, 33548287]
       43304936133987313310206060309199967979812470442059602936499552595260473344 42928642399688967512592700812735720145720018993520126546053004849625564517 node47 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode48 :
     check 761 10 49209344 [71, 9343, 16381, 63463, 524287, 2325613, 4194271, 49209343]
       63520603469107329480351090721534511361878642316208298599487897549534134272 62968648395390128135097658893590925253582884771989898757219038093536275813 node48 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode49 :
     check 761 10 18023492 [6007, 9343, 16381, 524287, 2325613, 4194271, 18023491]
       23265156480456805114704882894005892321074810807415797701783655672809783296 23062995733076103371910074865045566631312753788279534484775554067192244881 node49 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode54 :
     check 761 10 42454592 [6007, 16381, 63463, 524287, 2325613, 4194271, 42454591]
       54801407307415767974835786742813179825927411530797043424424233320470020096 54325216523396668299618709670334660898692198706960168272702656478760594981 node54 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode39 :
     check 761 11 4194272 [71, 6007, 9343, 16381, 63463, 524287, 2325613, 4194271]
       1290824024581740603580309681054364621521446055371278645768736473088 1279607581742965520492676744202639024332897205556877659537519899291 node39 = true := by
@@ -4819,43 +4769,31 @@ private theorem verifyNode39 :
     · exact verifyNode49
     · exact verifyNode54
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode55 :
     check 761 11 33548288 [71, 6007, 9343, 63463, 131071, 524287, 2325613, 33548287]
       10324780112970096672367948552025230595395928171100873509514774577152 10235066451282944643441661450281996596242831947082133354295181415227 node55 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode56 :
     check 761 11 49209344 [71, 9343, 16381, 63463, 131071, 524287, 2325613, 49209343]
       15144607566964500509349677541545829970464157383261814827337830629376 15013013797961583344304089767587961114954871721924954004454895283003 node56 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode57 :
     check 761 11 37224164 [6007, 9343, 16381, 63463, 524287, 2325613, 37224163]
       11456063218162947856775248419357486016002833741420097981197536198656 11356519690510215634182731500303232688571799924681480946196167426223 node57 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode58 :
     check 761 11 18023492 [6007, 9343, 16381, 131071, 524287, 2325613, 18023491]
       5546887870042001356780123676768195367652553484231780318916764499968 5498689935170165058936362210511806850657183045225149849586627584911 node58 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode59 :
     check 761 11 42454592 [6007, 16381, 63463, 131071, 524287, 2325613, 42454591]
       13065773346939771186712685000594424926644578971224814085596793274368 12952242838718973642766218413243841635099925280688865424456992998011 node59 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode37 :
     check 761 12 2325614 [71, 6007, 9343, 16381, 63463, 131071, 524287, 2325613]
       307758777824075454233847895666843881732383129985675379605504 305084621795531457193079976044141884092109738630831832167621 node37 = true := by
@@ -4878,29 +4816,21 @@ private theorem verifyNode37 :
     · exact verifyNode58
     · exact verifyNode59
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode60 :
     check 761 12 16777184 [71, 6007, 9343, 16381, 63463, 131071, 1162807, 16777183]
       2220198899374373187280797747870215135916119584017637152129024 2200908117708930866651058921552375424190574244765416726902311 node60 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode61 :
     check 761 12 4194272 [71, 6007, 9343, 16381, 63463, 524287, 1162807, 4194271]
       555046548817534037712324436064783158994332703265150040276992 550223782608269527428973240260799636196089893527804350740007 node61 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode62 :
     check 761 12 18023492 [6007, 9343, 16381, 131071, 524287, 1162807, 18023491]
       2385128344618669029675657128297385278748989937380743459110912 2364404539865474203548209530352559454499602059854821008304747 node62 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode36 :
     check 761 13 1162808 [71, 6007, 9343, 16381, 63463, 131071, 524287, 1162807]
       132334419135796161458370948776041029049697469135323136 131184604573302375413742516938175820350208628275999417 node36 = true := by
@@ -4920,29 +4850,21 @@ private theorem verifyNode36 :
     · decide +kernel
     · exact verifyNode62
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode63 :
     check 761 13 1163264 [191, 761, 6007, 9343, 16381, 63463, 131071, 524287, 1163263]
       132386314629399510463215271443791745168993743366258688 131236049206578083147862337843729199521541184009232753 node63 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode64 :
     check 761 13 6915968 [191, 6007, 9343, 16381, 63463, 131071, 524287, 6915967]
       787078011195101777050834543505668109950033114857209856 780239881714685506178630326134401507507240080488059377 node64 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode65 :
     check 761 13 1735808 [761, 6007, 9343, 16381, 63463, 131071, 524287, 1735807]
       197545203861057082019329037857532994744357851429339136 195828847702645646577464839048014121169406950957362417 node65 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode21 :
     check 761 14 524288 [71, 191, 761, 6007, 9343, 16381, 63463, 131071, 524287]
       113805907024888168518251464365605524772531208192 112817178236201171315396722704778884501218713231 node21 = true := by
@@ -4964,92 +4886,66 @@ private theorem verifyNode21 :
     · exact verifyNode64
     · exact verifyNode65
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode66 :
     check 761 14 4194272 [71, 191, 761, 6007, 9343, 16381, 63463, 4194271]
       910440310037787911124007427115739852139919310848 902532046337082023804138434742222554966671143023 node66 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode68 :
     check 761 13 9302432 [71, 6007, 9343, 16381, 63463, 131071, 9302431]
       587001769671555785096891680605223132107179320909234176 581901031249764593883284047483515742646385286814591203 node68 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode75 :
     check 761 13 37209728 [71, 6007, 9343, 16381, 63463, 131071, 37209727]
       2348007078686223140387566722420892528428717283636936704 2327604312660014285799364625259424959354630425013379651 node75 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode76 :
     check 761 13 67108352 [71, 6007, 9343, 16381, 63463, 290701, 67108351]
       4234669104137680341433139313238396903948461176034164736 4197872432740556853761331730514791367067306675941940163 node76 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode77 :
     check 761 13 33548288 [71, 6007, 9343, 63463, 131071, 290701, 33548287]
       2116963007679176680517162609277664157092865470611062784 2098567869190652559318618727459372061272915984502676931 node77 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode83 :
     check 761 13 49209344 [71, 9343, 16381, 63463, 131071, 290701, 49209343]
       3105206467768466960470446442569056490240362098030804992 3078224115698722685463426351568166754022222931727480259 node83 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode84 :
     check 761 13 37224164 [6007, 9343, 16381, 63463, 290701, 37224163]
       2348918018701369564388694462811923282658912058581450752 2328507337179854486890595410901314916212234982144784919 node84 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode87 :
     check 761 11 288375848 [6007, 9343, 16381, 131071, 290701, 288375847]
       11822508608072740141413906973835191797170988882745947628932412175548416 11719777434374716156349861493670871755979701998606636557911887804572581 node87 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode88 :
     check 761 11 37209728 [6007, 9343, 16381, 131071, 36046981, 37209727]
       1525482569483576394638614166862235299263215918893459497949426012389376 1512226919731747173265407566075758646638722586602432507838012644875821 node88 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode89 :
     check 761 11 67108352 [6007, 9343, 16381, 290701, 36046981, 67108351]
       2751232721797060782338936535681680392014186035896465851245495775657984 2727325973689807376086171959882094911632014003578793743630626575539373 node89 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode90 :
     check 761 11 306151424 [6007, 16381, 131071, 290701, 36046981, 306151423]
       12551251676297549335254417677319408212080983348996830333818668431966208 12442188123948911943681610000230854568564802606333968737154836549075629 node90 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode91 :
     check 761 11 49209344 [9343, 16381, 131071, 290701, 36046981, 49209343]
       2017429327291003394436296879686869451192616584004708332849425807310848 1999898929301819780577747075484245590612924863597260627914602885423789 node91 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode86 :
     check 761 12 36046982 [6007, 9343, 16381, 131071, 290701, 36046981]
       40996875050620536506975115939096230406823073764297860439867392 40640634631147580665276247957308545871318071927870701868842323 node86 = true := by
@@ -5070,36 +4966,26 @@ private theorem verifyNode86 :
     · exact verifyNode90
     · exact verifyNode91
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode98 :
     check 761 12 37209728 [6007, 9343, 16381, 131071, 18023491, 37209727]
       42319286798644513280990185721019177118994758531892059589050368 41951555380788953539976276129081618420103547273554823019381641 node98 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode99 :
     check 761 12 67108352 [6007, 9343, 16381, 290701, 18023491, 67108351]
       76323524721072648532377454947037740691139858418562359845978112 75660316010647531788755678592947767571215298268079475050369033 node99 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode100 :
     check 761 12 33548288 [6007, 9343, 131071, 290701, 18023491, 33548287]
       38155065833201579467887636151015105714050004066634725198921728 37823519103246903687006090766795445212003849790440137141786121 node100 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode106 :
     check 761 12 49209344 [9343, 16381, 131071, 290701, 18023491, 49209343]
       55966663930173222114303407694071849099395244350961429526872064 55480344645278887032945895676651689377618748809983854900764169 node106 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode85 :
     check 761 13 18023492 [6007, 9343, 16381, 131071, 290701, 18023491]
       1137317821797689928853825153492634429335112541857120256 1127435183300026725269343581292107260558604670051860983 node85 = true := by
@@ -5120,15 +5006,11 @@ private theorem verifyNode85 :
     · exact verifyNode100
     · exact verifyNode106
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode107 :
     check 761 13 42454592 [6007, 16381, 63463, 131071, 290701, 42454591]
       2678968320830926241818076903791294700415160072122925056 2655689709946461809778102731720046092909858184396225283 node107 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode67 :
     check 761 14 290702 [71, 6007, 9343, 16381, 63463, 131071, 290701]
       63101968353174286584077333820362581753586515968 62553651970088742811775120662923029759251671613 node67 = true := by
@@ -5156,29 +5038,21 @@ private theorem verifyNode67 :
     · exact verifyNode85
     · exact verifyNode107
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode108 :
     check 761 14 1162808 [71, 6007, 9343, 16381, 63463, 131071, 1162807]
       252407873412697146336309335281450327014346063872 250215253426658252853384724279213141562176113991 node108 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode109 :
     check 761 14 1163264 [191, 761, 6007, 9343, 16381, 63463, 131071, 1163263]
       252506856211470623899870436561187258089053618176 250313376464757057008589451662408565387929099919 node109 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode110 :
     check 761 14 1735808 [761, 6007, 9343, 16381, 63463, 131071, 1735807]
       376787574503053821600587917056146611679759695872 373514597353445053143535580794515448922836062991 node110 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode20 :
     check 761 15 131072 [71, 191, 761, 6007, 9343, 16381, 63463, 131071]
       217067541169906937633994034510813760323584 215182101093868761413875840340841723142513 node20 = true := by
@@ -5200,43 +5074,31 @@ private theorem verifyNode20 :
     · exact verifyNode109
     · exact verifyNode110
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode111 :
     check 761 15 524288 [71, 191, 761, 6007, 9343, 16381, 63463, 524287]
       868270164679627750535976138043255041294336 860733329540486998004110159415727998574961 node111 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode112 :
     check 761 15 290702 [71, 6007, 9343, 16381, 63463, 290701]
       481429812264818470642679853976154951122944 477250131379853230781600206475292244350403 node112 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode113 :
     check 761 15 1162808 [71, 6007, 9343, 16381, 63463, 1162807]
       1925719249059273882570719415904619804491776 1909005450684424875475007623953530083406521 node113 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode114 :
     check 761 15 1163264 [191, 761, 6007, 9343, 16381, 63463, 1163263]
       1926474427882924071501697056283472122871808 1909754075766241632463240927912418196152689 node114 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode115 :
     check 761 15 108062 [191, 6007, 9343, 16381, 63463, 108061]
       178960820265979640919530207498989536804864 177406085452194247599734778731158665490483 node115 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode19 :
     check 761 16 63464 [71, 191, 761, 6007, 9343, 16381, 63463]
       1656093911513572217056228900991926272 1641721670650782868932684120368668303 node19 = true := by
@@ -5258,22 +5120,16 @@ private theorem verifyNode19 :
     · exact verifyNode114
     · exact verifyNode115
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode120 :
     check 761 16 290702 [71, 6007, 7933, 9343, 16381, 290701]
       7585872498815367304971004884283293696 7520131909614314337198055661965117381 node120 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode121 :
     check 761 16 108062 [191, 6007, 7933, 9343, 16381, 108061]
       2819879305842361668340007051225726976 2795425451872654107113353902764739541 node121 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode16 :
     check 761 17 16382 [71, 191, 761, 6007, 7933, 9343, 16381]
       26095013102129903836131175170048 25868957828195686761304762150681 node16 = true := by
@@ -5293,22 +5149,16 @@ private theorem verifyNode16 :
     · exact verifyNode120
     · exact verifyNode121
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode122 :
     check 761 17 63464 [71, 191, 761, 6007, 8191, 9343, 63463]
       101092291021460884938116768464896 100221089716792800740655889162363 node122 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode123 :
     check 761 17 108062 [191, 6007, 7933, 8191, 9343, 108061]
       172132786341250254446343978221568 170650476275725175942454911346361 node123 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode14 :
     check 761 18 9344 [71, 191, 761, 6007, 7933, 8191, 9343]
       1592907648768764731786788864 1579205044148445562621620301 node14 = true := by
@@ -5327,15 +5177,11 @@ private theorem verifyNode14 :
     · exact verifyNode122
     · exact verifyNode123
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode124 :
     check 761 18 20732 [191, 761, 6007, 7933, 8191, 20731]
       3534263845705696748651937792 3504067191506092792326748417 node124 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode11 :
     check 761 19 8192 [71, 73, 191, 761, 6007, 7933, 8191]
       170473849397342115987456 169025478341907905664307 node11 = true := by
@@ -5354,22 +5200,16 @@ private theorem verifyNode11 :
     · exact verifyNode14
     · exact verifyNode124
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode125 :
     check 761 19 9344 [71, 191, 761, 6007, 7933, 9343]
       194446734468843351048192 192797588102605977612211 node125 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode126 :
     check 761 19 20732 [191, 761, 6007, 7933, 20731]
       431428692102746185138176 427794798132840043013887 node126 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode10 :
     check 761 20 7934 [71, 73, 191, 761, 6007, 7933]
       20809796069011488768 20635511945050409677 node10 = true := by
@@ -5387,22 +5227,16 @@ private theorem verifyNode10 :
     · exact verifyNode125
     · exact verifyNode126
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode127 :
     check 761 20 9344 [71, 191, 761, 3967, 6007, 9343]
       24508033081528025088 24303238132182777967 node127 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode128 :
     check 761 20 20732 [191, 761, 3967, 6007, 20731]
       54377198399640305664 53925979847830586539 node128 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode8 :
     check 761 21 6008 [71, 73, 191, 761, 3967, 6007]
       2622863129444352 2601224246193169 node8 = true := by
@@ -5421,22 +5255,16 @@ private theorem verifyNode8 :
     · exact verifyNode127
     · exact verifyNode128
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode129 :
     check 761 21 9344 [71, 191, 761, 751, 3967, 9343]
       4079233202651136 4045819565870281 node129 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode130 :
     check 761 21 20732 [191, 761, 751, 3967, 20731]
       9050798668382208 8977189919732077 node130 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode5 :
     check 761 22 3968 [71, 73, 191, 761, 751, 3967]
       436561772544 433032170167 node5 = true := by
@@ -5456,15 +5284,11 @@ private theorem verifyNode5 :
     · exact verifyNode129
     · exact verifyNode130
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode131 :
     check 761 22 8804 [73, 191, 761, 751, 8803]
       968621432832 960923164603 node131 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode1 :
     check 761 23 752 [31, 71, 73, 191, 761, 751]
       110020608 109158601 node1 = true := by
@@ -5485,36 +5309,26 @@ private theorem verifyNode1 :
     · exact verifyNode5
     · exact verifyNode131
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode132 :
     check 761 23 6674 [31, 73, 191, 761, 6673]
       976432896 969927223 node132 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode133 :
     check 761 23 992 [47, 71, 73, 191, 761, 991]
       145133568 144042841 node133 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode134 :
     check 761 23 3968 [47, 71, 73, 191, 761, 3967]
       580534272 576607417 node134 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode135 :
     check 761 23 5828 [71, 73, 191, 761, 5827]
       852659712 846960277 node135 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verified761 :
     check 761 24 192 (pool 761)
       (192 * (761 + 1)) (191 * 761) certificate761 = true := by
@@ -5535,134 +5349,96 @@ private theorem verified761 :
     · exact verifyNode134
     · exact verifyNode135
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode137 :
     check 1523 22 8192 [31, 71, 73, 191, 1523, 751, 8191]
       1802577641472 1789411126813 node137 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode138 :
     check 1523 22 6008 [31, 71, 73, 191, 1523, 6007]
       1322007625728 1312293082501 node138 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode139 :
     check 1523 22 6092 [31, 71, 73, 191, 751, 6091]
       1340491087872 1330643776513 node139 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode140 :
     check 1523 22 9344 [31, 71, 191, 1523, 751, 9343]
       2056065122304 2041077787549 node140 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode142 :
     check 1523 21 8192 [71, 73, 191, 1523, 751, 991, 8191]
       1788157020340224 1773306426671683 node142 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode143 :
     check 1523 21 7928 [71, 73, 191, 1523, 751, 7927]
       1730530866364416 1716151879407451 node143 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode145 :
     check 1523 20 8192 [71, 73, 191, 1523, 991, 6007, 8191]
       10743247378204065792 10652251705016799781 node145 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode146 :
     check 1523 20 7928 [71, 73, 191, 1523, 6007, 7927]
       10397029445117411328 10308924339600558157 node146 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode149 :
     check 1523 18 131072 [71, 73, 191, 991, 6007, 6091, 8191, 131071]
       8578382302808528493591134208 8504262016143313168305392041 node149 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode150 :
     check 1523 18 262112 [71, 73, 191, 991, 6007, 6091, 262111]
       17154670274000160373780512768 17006512663467433359459335881 node150 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode151 :
     check 1523 18 194912 [71, 73, 191, 991, 6007, 8191, 194911]
       12756573878517272230093651968 12646384126378140953739364681 node151 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode152 :
     check 1523 18 149504 [71, 191, 991, 6007, 6091, 8191, 149503]
       9784717314140977813002387456 9700182986316376228160012713 node152 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode153 :
     check 1523 18 223088 [71, 991, 6007, 6091, 8191, 223087]
       14600632867194740330339500032 14474523734429151412423381177 node153 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode156 :
     check 1523 16 4194272 [191, 991, 6007, 6091, 8191, 20731, 4194271]
       745938784246217271770239391853950533632 739457761265798660839085481285197308141 node156 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode159 :
     check 1523 14 33554168 [191, 991, 6007, 6091, 20731, 1048447, 33554167]
       26241977489127739801961586073240190886174103173070848 26013950807562057714196658468263936132010700244631509 node159 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode160 :
     check 1523 14 42457088 [191, 991, 6007, 6091, 1048447, 4194271, 42457087]
       33204755592506882960500931882177297007963120460627968 32916226847484622171388390112511768667039828025450349 node160 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode161 :
     check 1523 14 12474368 [191, 991, 6007, 20731, 1048447, 4194271, 12474367]
       9755929106842864507858336601917028415199622146818048 9671155582359576478297620319609847330594197816876909 node161 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode174 :
     check 1523 14 49209344 [191, 991, 6091, 20731, 1048447, 4194271, 49209343]
       38485546639175890394815319630744107496374408298102784 38151131216413397830549610604806689066374612369553261 node174 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode158 :
     check 1523 15 4194272 [191, 991, 6007, 6091, 20731, 1048447, 4194271]
       782078026465378006152963949910490729085403136 775282271425842808560756655597021262128507027 node158 = true := by
@@ -5681,22 +5457,16 @@ private theorem verifyNode158 :
     · exact verifyNode161
     · exact verifyNode174
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode175 :
     check 1523 15 42457088 [191, 991, 6007, 6091, 131071, 1048447, 42457087]
       7916691047339534241103326604039341513369452544 7847901780186502534382826029246028372282055219 node175 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode176 :
     check 1523 15 12474368 [191, 991, 6007, 20731, 131071, 1048447, 12474367]
       2326012501536110320899154037200503070663901184 2305801313830121248316482249146477976886614579 node176 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode157 :
     check 1523 16 1048448 [191, 991, 6007, 6091, 20731, 131071, 1048447]
       186463354418926098773032352196159602688 184843151867354972666467344527099289037 node157 = true := by
@@ -5716,22 +5486,16 @@ private theorem verifyNode157 :
     · exact verifyNode176
     · decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode177 :
     check 1523 16 12474368 [191, 991, 6007, 8191, 20731, 131071, 12474367]
       2218529198907442544503069334101932638208 2199254052737163870292425128925427777357 node177 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode178 :
     check 1523 16 2029568 [191, 6007, 6091, 8191, 20731, 131071, 2029567]
       360952624547246028829837745870138769408 357816428685448124521090841053321076557 node178 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode155 :
     check 1523 17 131072 [191, 991, 6007, 6091, 8191, 20731, 131071]
       177847021901826412729131394400256 176301855856667025292139082401971 node155 = true := by
@@ -5754,57 +5518,41 @@ private theorem verifyNode155 :
     · exact verifyNode177
     · exact verifyNode178
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode179 :
     check 1523 17 524288 [191, 991, 6007, 6091, 8191, 20731, 524287]
       711388087607305650916525577601024 705211458686699458227523426961587 node179 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode180 :
     check 1523 17 262112 [191, 991, 6007, 6091, 20731, 262111]
       355650624120571324869217590706176 352562014026343360974951492149011 node180 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode181 :
     check 1523 17 1048448 [191, 991, 6007, 6091, 20731, 1048447]
       1422602496482285299476870362824704 1410252091365404800958773065949747 node181 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode183 :
     check 1523 16 524288 [191, 991, 6007, 8191, 20731, 194911, 524287]
       138658074931715159031441833381370789888 137453470624083278102584818672509883757 node183 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode194 :
     check 1523 16 262112 [191, 991, 6007, 20731, 194911, 262111]
       69320574448588798072908939039722176512 68718214715888610830988770286255883021 node194 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode195 :
     check 1523 16 1048448 [191, 991, 6007, 20731, 194911, 1048447]
       277282297794355192291635756158888706048 274873645380122415159675417057331137517 node195 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode196 :
     check 1523 16 2029568 [191, 6007, 8191, 20731, 194911, 2029567]
       536758407255194228906870534691165831168 532096023769631569138332178136611945837 node196 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode182 :
     check 1523 17 194912 [191, 991, 6007, 8191, 20731, 194911]
       264469289649420087874301592600576 262172189323945240111970769201811 node182 = true := by
@@ -5823,8 +5571,6 @@ private theorem verifyNode182 :
     · exact verifyNode195
     · exact verifyNode196
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode154 :
     check 1523 18 20732 [191, 991, 6007, 6091, 8191, 20731]
       1356865096296893407662440448 1345086677119019655699117901 node154 = true := by
@@ -5844,8 +5590,6 @@ private theorem verifyNode154 :
     · exact verifyNode181
     · exact verifyNode182
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode148 :
     check 1523 19 8192 [71, 73, 191, 991, 6007, 6091, 8191]
       65447863028019168804864 64882865135257327466071 node148 = true := by
@@ -5869,29 +5613,21 @@ private theorem verifyNode148 :
     · exact verifyNode153
     · exact verifyNode154
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode197 :
     check 1523 19 7928 [71, 73, 191, 6007, 6091, 7927]
       63338703379655269810176 62791658152506999734287 node197 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode198 :
     check 1523 19 9344 [71, 191, 991, 6007, 6091, 9343]
       74651468766334364418048 74008131969076939386583 node198 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode199 :
     check 1523 19 20732 [191, 991, 6007, 6091, 20731]
       165632946325304371052544 164215196815897894725811 node199 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode147 :
     check 1523 20 6092 [71, 73, 191, 991, 6007, 6091]
       7989241092287496192 7921238571023968681 node147 = true := by
@@ -5910,22 +5646,16 @@ private theorem verifyNode147 :
     · exact verifyNode198
     · exact verifyNode199
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode200 :
     check 1523 20 9344 [71, 191, 1523, 991, 6007, 9343]
       12254016540764012544 12150407481378581413 node200 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode201 :
     check 1523 20 20732 [191, 1523, 991, 6007, 20731]
       27188599199820152832 26960301562288276921 node201 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode144 :
     check 1523 21 6008 [71, 73, 191, 1523, 991, 6007]
       1311431564722176 1300482444758491 node144 = true := by
@@ -5945,29 +5675,21 @@ private theorem verifyNode144 :
     · exact verifyNode200
     · exact verifyNode201
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode202 :
     check 1523 21 6092 [71, 73, 191, 751, 991, 6091]
       1329767159169024 1318667982524383 node202 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode219 :
     check 1523 21 9344 [71, 191, 1523, 751, 991, 9343]
       2039616601325568 2022708087461059 node219 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode220 :
     check 1523 21 20732 [191, 1523, 751, 991, 20731]
       4525399334191104 4488147421722703 node220 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode141 :
     check 1523 22 992 [71, 73, 191, 1523, 751, 991]
       218280886272 216494497213 node141 = true := by
@@ -5989,22 +5711,16 @@ private theorem verifyNode141 :
     · exact verifyNode219
     · exact verifyNode220
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode221 :
     check 1523 22 3968 [71, 73, 191, 1523, 751, 3967]
       873123545088 866633370781 node221 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode222 :
     check 1523 22 8804 [73, 191, 1523, 751, 8803]
       1937242865664 1923109040329 node222 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode136 :
     check 1523 23 752 [31, 71, 73, 191, 1523, 751]
       220041216 218460643 node136 = true := by
@@ -6027,22 +5743,16 @@ private theorem verifyNode136 :
     · exact verifyNode221
     · exact verifyNode222
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode223 :
     check 1523 23 992 [47, 71, 73, 191, 1523, 991]
       290267136 288274963 node223 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verifyNode224 :
     check 1523 23 3968 [47, 71, 73, 191, 1523, 3967]
       1161068544 1153972531 node224 = true := by
   decide +kernel
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 0 in
 private theorem verified1523 :
     check 1523 24 192 (pool 1523)
       (192 * (1523 + 1)) (191 * 1523) certificate1523 = true := by

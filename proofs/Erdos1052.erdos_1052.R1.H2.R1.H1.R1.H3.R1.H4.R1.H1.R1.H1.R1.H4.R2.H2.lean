@@ -6,7 +6,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_R1_H1_
 The path weights are adapted from dtcrb's PR 70583. The unitary product
 identity and ordinary-prime congruence are due to adammcarter's reductions.
 The exceptional triple uses the returning-supplier argument of the official
-parent (@aptimass, @Pixelstorm44 and @CataP97). The upper bounds for each
 odd part, the finite covering and its interval certificates are developed here.
 There are seven certified intervals when the binary component spends both
 factors of five, and sixty-one intervals and one modular obstruction otherwise.
@@ -182,8 +181,6 @@ theorem weight_edge {a b d : ℕ} (ha : 2 ≤ a) (hb : b.Prime)
               calc
                 inv a + w b ≤ 1/((a:ℚ)-1)+1/((a:ℚ)-1) := add_le_add g2 (hbgeo.trans g1)
                 _ = geo a := by unfold geo; ring
-
-
 
 end FreiMass
 
@@ -533,7 +530,6 @@ theorem binary_spends_fives {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
   have val := ((by decide : Nat.Prime 5).pow_dvd_iff_le_factorization (by positivity)).mp hd
   omega
 
-
 end FreiLabels
 
 namespace FreiMass
@@ -724,7 +720,6 @@ theorem five_forest (P S : Finset ℕ)
   have dv := hd.trans (Nat.ordCompl_dvd (q+1) 2)
   exact (hdiv q hm p hp hn dv).resolve_right fun h => hout (gs q ⟨p,h,dv⟩).1
 
-
 end FreiMass
 
 namespace FreiMass
@@ -831,7 +826,6 @@ theorem five_evidence (n : ℕ) (S : Finset ℕ) (hn : Erdos1052.IsUnitaryPerfec
   by_contra! small
   exact impossible (69/100) (by norm_num) (mass.trans small) (by norm_num)
 
-
 end FreiMass
 
 namespace FreiMass
@@ -850,10 +844,10 @@ structure FiveData (S : Finset ℕ) (sat : Bool) : Prop where
     69/100 < (∑q∈R,w q)+∑p∈S,repeatCost sat p
 
 theorem five_box {S C F : Finset ℕ} {sat : Bool} {t k low : ℕ}
-    (h : FiveData S sat) (h5 : 5∈C) (sz : C.card+k=5) (ht : 2≤t)
-    (smooth : ∀b∈F,5≤b ∧ b.primeFactors⊆active sat C)
-    (num : numericCap C F sat t k ≤ 69/100) (sub : C⊆S)
-    (lower : ∀r∈S \ C,low≤r) :
+    (h : FiveData S sat)
+    
+    (sub : C⊆S)
+    (lower : ∀r∈S \ C,low≤r) (h5 : 5∈C := by decide) (sz : C.card+k=5 := by decide) (ht : 2≤t := by decide) (smooth : ∀b∈F,5≤b ∧ b.primeFactors⊆active sat C := by decide +kernel) (num : numericCap C F sat t k ≤ 69/100 := by decide +kernel) :
     ∃p : ℕ, p<t ∧ low≤p ∧ p.Prime ∧ p∉C ∧ insert p C⊆S ∧
       ∀r∈S \ insert p C,p+1≤r := by
   classical
@@ -991,19 +985,19 @@ namespace FreiMass
 private theorem low_7_11 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 11 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 11 (insert 7 ({5,41}:Finset ℕ))),12≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={7,11}) (t:=12) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem low_11_13 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 13 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 13 (insert 11 ({5,41}:Finset ℕ))),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={11,13}) (t:=14) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem low_7 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 7 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 7 ({5,41}:Finset ℕ)),8≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={7,41,49}) (t:=12) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 12, 8 ≤ i.val → i.val.Prime → i.val∉(insert 7 ({5,41}:Finset ℕ)) → i.val=11 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=11 at choices
@@ -1013,7 +1007,7 @@ private theorem low_7 {S : Finset ℕ} (data : FiveData S true)
 private theorem low_11 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 11 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 11 ({5,41}:Finset ℕ)),12≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={11,41,121}) (t:=17) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 17, 12 ≤ i.val → i.val.Prime → i.val∉(insert 11 ({5,41}:Finset ℕ)) → i.val=13 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=13 at choices
@@ -1023,20 +1017,20 @@ private theorem low_11 {S : Finset ℕ} (data : FiveData S true)
 private theorem low_13 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 13 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 13 ({5,41}:Finset ℕ)),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={13,41,169}) (t:=15) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 15, 14 ≤ i.val → i.val.Prime → i.val∉(insert 13 ({5,41}:Finset ℕ)) → False := by decide +kernel
   exact table ⟨p,lt⟩ lo pr out
 
 private theorem low_17 {S : Finset ℕ} (data : FiveData S true)
     (sub : (insert 17 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 17 ({5,41}:Finset ℕ)),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={17}) (t:=18) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 theorem low {S : Finset ℕ} (data : FiveData S true)
     (sub : ({5,41}:Finset ℕ)⊆S) (lower : ∀r∈S \ ({5,41}:Finset ℕ),7≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={41}) (t:=19) (k:=3)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 19, 7 ≤ i.val → i.val.Prime → i.val∉({5,41}:Finset ℕ) → i.val=7 ∨ i.val=11 ∨ i.val=13 ∨ i.val=17 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=7 ∨ p=11 ∨ p=13 ∨ p=17 at choices
@@ -1049,187 +1043,187 @@ theorem low {S : Finset ℕ} (data : FiveData S true)
 private theorem high_7_11_13 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 13 (insert 11 (insert 7 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 13 (insert 11 (insert 7 ({5,41}:Finset ℕ)))),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,11,13,25,35,41}) (t:=14) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_7_11_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 (insert 11 (insert 7 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 17 (insert 11 (insert 7 ({5,41}:Finset ℕ)))),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,11,17,25,35,41,49,77,85,119,125}) (t:=18) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_7_11_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 11 (insert 7 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 19 (insert 11 (insert 7 ({5,41}:Finset ℕ)))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,11,25,35,41}) (t:=20) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 19 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,19,25,41,65,95,125}) (t:=20) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 23 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,23,25,41,55,65,115,121,125,143,169,205,253,275,299,325,451}) (t:=24) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 29 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,29,41,55,65,125,143,145,275,325,377}) (t:=30) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 31 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,31,41,65,125,155}) (t:=32) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_37 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 37 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 37 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),38≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,37,41,55,65,121,125,143,169,185,205,275,325,451}) (t:=38) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_43 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 43 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 43 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),44≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,43,65}) (t:=44) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_47 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 47 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 47 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),48≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,47,55,65,125,143,235,275}) (t:=48) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_53 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 53 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 53 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),54≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,53,55,65,125,143,265,275,325}) (t:=54) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13_59 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 59 (insert 13 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 59 (insert 13 (insert 11 ({5,41}:Finset ℕ)))),60≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,55,59,65,125,143,275}) (t:=60) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 19 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,19,25,41,85,95}) (t:=20) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 23 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,23,25,41,55,85,115,121,125,187,205,253,275,391,425,451,529,575,605,697}) (t:=24) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 29 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,29,41,55,85,121,125,145,187,205,275,319,451}) (t:=30) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 31 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,31,41,85,125,155}) (t:=32) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_37 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 37 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 37 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),38≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,37,41,55,85,121,125,185,187,205,275,407,425,451,605,629,697}) (t:=38) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_43 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 43 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 43 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),44≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,43,85}) (t:=44) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_47 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 47 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 47 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),48≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,47,55,85,121,125,187,235,275}) (t:=48) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_53 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 53 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 53 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),54≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,53,55,85,121,125,187,205,265,275,451}) (t:=54) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_59 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 59 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 59 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),60≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,59,85,125,275,295}) (t:=60) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_61 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 61 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 61 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),62≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,61,85,125,187,275,305}) (t:=62) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_67 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 67 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 67 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),68≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,67,85}) (t:=68) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_71 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 71 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 71 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),72≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,71,85,121,125,187,205,275}) (t:=72) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_17_73 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 73 (insert 17 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 73 (insert 17 (insert 11 ({5,41}:Finset ℕ)))),74≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,73,85,125,187,275}) (t:=74) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_23_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 23 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 29 (insert 23 (insert 11 ({5,41}:Finset ℕ)))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,23,25,29,41,125,145}) (t:=30) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_23_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 23 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 31 (insert 23 (insert 11 ({5,41}:Finset ℕ)))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,23,25,31,41}) (t:=32) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_29_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 29 (insert 11 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 31 (insert 29 (insert 11 ({5,41}:Finset ℕ)))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,29,31}) (t:=32) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_13_17_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 17 (insert 13 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 19 (insert 17 (insert 13 ({5,41}:Finset ℕ)))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,17,19,25,41}) (t:=20) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_13_17_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 17 (insert 13 ({5,41}:Finset ℕ))))⊆S) (lower : ∀r∈S \ (insert 23 (insert 17 (insert 13 ({5,41}:Finset ℕ)))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,17,23,25,41,65,85}) (t:=24) (k:=0)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_7_11 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 11 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 11 (insert 7 ({5,41}:Finset ℕ))),12≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,11,25,35,41,49,55,77,121,125,175,205,245,275,287,343,385,451,539,605}) (t:=22) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 22, 12 ≤ i.val → i.val.Prime → i.val∉(insert 11 (insert 7 ({5,41}:Finset ℕ))) → i.val=13 ∨ i.val=17 ∨ i.val=19 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=13 ∨ p=17 ∨ p=19 at choices
@@ -1241,25 +1235,25 @@ private theorem high_7_11 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_7_13 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 13 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 13 (insert 7 ({5,41}:Finset ℕ))),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,13,25,35,41,65}) (t:=14) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_7_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 17 (insert 7 ({5,41}:Finset ℕ))),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,17,25,35,41,49,85,119,125}) (t:=18) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_7_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 7 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 19 (insert 7 ({5,41}:Finset ℕ))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,25,35}) (t:=20) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_13 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 13 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 13 (insert 11 ({5,41}:Finset ℕ))),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,13,25,41,55,65,121,125,143,169,205,275,325,451,533,605,625}) (t:=61) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 61, 14 ≤ i.val → i.val.Prime → i.val∉(insert 13 (insert 11 ({5,41}:Finset ℕ))) → i.val=17 ∨ i.val=19 ∨ i.val=23 ∨ i.val=29 ∨ i.val=31 ∨ i.val=37 ∨ i.val=43 ∨ i.val=47 ∨ i.val=53 ∨ i.val=59 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=17 ∨ p=19 ∨ p=23 ∨ p=29 ∨ p=31 ∨ p=37 ∨ p=43 ∨ p=47 ∨ p=53 ∨ p=59 at choices
@@ -1280,7 +1274,7 @@ private theorem high_11_13 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_11_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 17 (insert 11 ({5,41}:Finset ℕ))),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,17,25,41,55,85,121,125,187,205,275,289,425,451,605,625,697}) (t:=77) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 77, 18 ≤ i.val → i.val.Prime → i.val∉(insert 17 (insert 11 ({5,41}:Finset ℕ))) → i.val=19 ∨ i.val=23 ∨ i.val=29 ∨ i.val=31 ∨ i.val=37 ∨ i.val=43 ∨ i.val=47 ∨ i.val=53 ∨ i.val=59 ∨ i.val=61 ∨ i.val=67 ∨ i.val=71 ∨ i.val=73 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=19 ∨ p=23 ∨ p=29 ∨ p=31 ∨ p=37 ∨ p=43 ∨ p=47 ∨ p=53 ∨ p=59 ∨ p=61 ∨ p=67 ∨ p=71 ∨ p=73 at choices
@@ -1302,14 +1296,14 @@ private theorem high_11_17 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_11_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 19 (insert 11 ({5,41}:Finset ℕ))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,19,25,41,55,95,121,125,205,209,275,361,451,475,605}) (t:=21) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 21, 20 ≤ i.val → i.val.Prime → i.val∉(insert 19 (insert 11 ({5,41}:Finset ℕ))) → False := by decide +kernel
   exact table ⟨p,lt⟩ lo pr out
 
 private theorem high_11_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 23 (insert 11 ({5,41}:Finset ℕ))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,23,25,41,55,115,121,125,205,253,275,451,529,575,605,625}) (t:=37) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 37, 24 ≤ i.val → i.val.Prime → i.val∉(insert 23 (insert 11 ({5,41}:Finset ℕ))) → i.val=29 ∨ i.val=31 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=29 ∨ p=31 at choices
@@ -1320,7 +1314,7 @@ private theorem high_11_23 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_11_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 29 (insert 11 ({5,41}:Finset ℕ))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,29,41,55,121,125,145,205,275,319,451,605}) (t:=32) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 32, 30 ≤ i.val → i.val.Prime → i.val∉(insert 29 (insert 11 ({5,41}:Finset ℕ))) → i.val=31 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=31 at choices
@@ -1330,31 +1324,31 @@ private theorem high_11_29 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_11_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 31 (insert 11 ({5,41}:Finset ℕ))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,31,41,125,155}) (t:=32) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_37 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 37 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 37 (insert 11 ({5,41}:Finset ℕ))),38≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,37,41,55,121,125,185,205,275,407,451}) (t:=38) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_43 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 43 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 43 (insert 11 ({5,41}:Finset ℕ))),44≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,43}) (t:=44) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_11_47 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 47 (insert 11 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 47 (insert 11 ({5,41}:Finset ℕ))),48≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,41,47,125}) (t:=48) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_13_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 17 (insert 13 ({5,41}:Finset ℕ))),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,17,25,41,65,85,125,169,205,221,325,425,533,697}) (t:=29) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 29, 18 ≤ i.val → i.val.Prime → i.val∉(insert 17 (insert 13 ({5,41}:Finset ℕ))) → i.val=19 ∨ i.val=23 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=19 ∨ p=23 at choices
@@ -1365,55 +1359,55 @@ private theorem high_13_17 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_13_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 19 (insert 13 ({5,41}:Finset ℕ))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,19,25,41,65}) (t:=20) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_13_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 23 (insert 13 ({5,41}:Finset ℕ))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,23,25,41,65,125,169,299,325}) (t:=24) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_13_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 29 (insert 13 ({5,41}:Finset ℕ))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,25,29,41,65}) (t:=30) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_13_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 13 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 31 (insert 13 ({5,41}:Finset ℕ))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,25,31}) (t:=32) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_17_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 (insert 17 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 19 (insert 17 ({5,41}:Finset ℕ))),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,19,25,41,85}) (t:=20) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_17_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 (insert 17 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 23 (insert 17 ({5,41}:Finset ℕ))),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,23,25,41,85,115,125,205,391,425}) (t:=24) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_17_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 (insert 17 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 29 (insert 17 ({5,41}:Finset ℕ))),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,25,29,41,85}) (t:=30) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_17_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 (insert 17 ({5,41}:Finset ℕ)))⊆S) (lower : ∀r∈S \ (insert 31 (insert 17 ({5,41}:Finset ℕ))),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,25,31}) (t:=32) (k:=1)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_7 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 7 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 7 ({5,41}:Finset ℕ)),8≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,7,25,35,41,49,125,205,245,287,343}) (t:=22) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 22, 8 ≤ i.val → i.val.Prime → i.val∉(insert 7 ({5,41}:Finset ℕ)) → i.val=11 ∨ i.val=13 ∨ i.val=17 ∨ i.val=19 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=11 ∨ p=13 ∨ p=17 ∨ p=19 at choices
@@ -1426,7 +1420,7 @@ private theorem high_7 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_11 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 11 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 11 ({5,41}:Finset ℕ)),12≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,11,25,41,55,121,125,205,275,451,605}) (t:=51) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 51, 12 ≤ i.val → i.val.Prime → i.val∉(insert 11 ({5,41}:Finset ℕ)) → i.val=13 ∨ i.val=17 ∨ i.val=19 ∨ i.val=23 ∨ i.val=29 ∨ i.val=31 ∨ i.val=37 ∨ i.val=43 ∨ i.val=47 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=13 ∨ p=17 ∨ p=19 ∨ p=23 ∨ p=29 ∨ p=31 ∨ p=37 ∨ p=43 ∨ p=47 at choices
@@ -1444,7 +1438,7 @@ private theorem high_11 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_13 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 13 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 13 ({5,41}:Finset ℕ)),14≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,13,25,41,65,125,169,205,325}) (t:=33) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 33, 14 ≤ i.val → i.val.Prime → i.val∉(insert 13 ({5,41}:Finset ℕ)) → i.val=17 ∨ i.val=19 ∨ i.val=23 ∨ i.val=29 ∨ i.val=31 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=17 ∨ p=19 ∨ p=23 ∨ p=29 ∨ p=31 at choices
@@ -1458,7 +1452,7 @@ private theorem high_13 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_17 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 17 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 17 ({5,41}:Finset ℕ)),18≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,17,25,41,85,125,205,289,425,625,697}) (t:=34) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 34, 18 ≤ i.val → i.val.Prime → i.val∉(insert 17 ({5,41}:Finset ℕ)) → i.val=19 ∨ i.val=23 ∨ i.val=29 ∨ i.val=31 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=19 ∨ p=23 ∨ p=29 ∨ p=31 at choices
@@ -1471,33 +1465,33 @@ private theorem high_17 {S : Finset ℕ} (data : FiveData S false)
 private theorem high_19 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 19 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 19 ({5,41}:Finset ℕ)),20≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,19,25,41,95,125,361}) (t:=22) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 22, 20 ≤ i.val → i.val.Prime → i.val∉(insert 19 ({5,41}:Finset ℕ)) → False := by decide +kernel
   exact table ⟨p,lt⟩ lo pr out
 
 private theorem high_23 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 23 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 23 ({5,41}:Finset ℕ)),24≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,23,25,41,115,125,205}) (t:=29) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 29, 24 ≤ i.val → i.val.Prime → i.val∉(insert 23 ({5,41}:Finset ℕ)) → False := by decide +kernel
   exact table ⟨p,lt⟩ lo pr out
 
 private theorem high_29 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 29 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 29 ({5,41}:Finset ℕ)),30≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,25,29,41}) (t:=30) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 private theorem high_31 {S : Finset ℕ} (data : FiveData S false)
     (sub : (insert 31 ({5,41}:Finset ℕ))⊆S) (lower : ∀r∈S \ (insert 31 ({5,41}:Finset ℕ)),32≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,25,31}) (t:=32) (k:=2)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   omega
 
 theorem high {S : Finset ℕ} (data : FiveData S false)
     (sub : ({5,41}:Finset ℕ)⊆S) (lower : ∀r∈S \ ({5,41}:Finset ℕ),7≤r) : False := by
   obtain ⟨p,lt,lo,pr,out,ins,remaining⟩ := five_box (F:={5,25,41,125}) (t:=36) (k:=3)
-    data (by decide) (by decide) (by decide) (by decide +kernel) (by decide +kernel) sub lower
+    data sub lower
   have table : ∀i : Fin 36, 7 ≤ i.val → i.val.Prime → i.val∉({5,41}:Finset ℕ) → i.val=7 ∨ i.val=11 ∨ i.val=13 ∨ i.val=17 ∨ i.val=19 ∨ i.val=23 ∨ i.val=29 ∨ i.val=31 := by decide +kernel
   have choices := table ⟨p,lt⟩ lo pr out
   change p=7 ∨ p=11 ∨ p=13 ∨ p=17 ∨ p=19 ∨ p=23 ∨ p=29 ∨ p=31 at choices

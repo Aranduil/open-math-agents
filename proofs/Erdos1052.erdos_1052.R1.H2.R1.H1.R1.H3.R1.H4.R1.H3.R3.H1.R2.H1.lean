@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H3_R3_H1_R2
 import Mathlib
+set_option maxHeartbeats 2000000 in
+section
+set_option maxRecDepth 4000 in
+section
 
 /-!
 # Binary bound for a two-repeat support
@@ -192,14 +196,14 @@ def coreFactor (u : ℕ) : ℚ := 1+1/(u:ℚ)^2
 def coeff (u v : ℕ) : ℚ := (1025/1024)*coreFactor u*coreFactor v
 
 theorem row {u v U V b c : ℕ} (uPrime : u.Prime) (vPrime : v.Prime)
-    (hu : 5 ≤ U) (hv : 5 ≤ V) (ul : U ≤ u) (vl : V ≤ v) (uv : u < v)
-    (bu : b=1 ∨ b=u) (cv : c=1 ∨ c=v)
+    (uv : u < v)
+    
     (K X : Finset ℕ)
     (checkK : ∀ t ∈ K, 0 < t ∧ 2 ∣ t ∧ (t/2) ∣ 2^12*b^6*c^6)
     (hx : ∀ t ∈ X, 2 < t ∧ 2 ∣ t ∧ (t/2).primeFactors ⊆ {2,u,v} ∧
       (t-1).Prime ∧ (t-1)%3=1 ∧ t-1≠u ∧ t-1≠v)
     (val : coeff U V * (near b c K).prod lossInv < 
-      2*(1-2*(geom U*geom V - ∑ t ∈ K,invNat t))) : coeff u v * X.prod lossInv < 2 := by
+      2*(1-2*(geom U*geom V - ∑ t ∈ K,invNat t))) (hu : 5 ≤ U := by decide) (hv : 5 ≤ V := by decide) (ul : U ≤ u := by omega) (vl : V ≤ v := by omega) (bu : b=1 ∨ b=u := by omega) (cv : c=1 ∨ c=v := by omega) : coeff u v * X.prod lossInv < 2 := by
   classical
   have monotoneG {m n : ℕ} (hm : 5 ≤ m) (hmn : m ≤ n) : geom n ≤ geom m := by
     have mpos : (1:ℚ) < m := by exact_mod_cast (by omega : 1 < m)
@@ -262,8 +266,6 @@ def keysR0 : Finset ℕ := {2,4,8,16,32,64,128,256,512}
 
 theorem smoothR0 : ∀ t∈keysR0, 0<t ∧ 2∣t ∧ (t/2)∣2^12*1^6*1^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR0 : coeff 17 17 * (near 1 1 keysR0).prod lossInv <
     2*(1-2*(geom 17*geom 17 - ∑ t∈keysR0,invNat t)) := by decide +kernel
 
@@ -271,8 +273,6 @@ def keysR1 : Finset ℕ := {2,4,8,16,26,32,52,64,104,128,208,256,338,416,512}
 
 theorem smoothR1 : ∀ t∈keysR1, 0<t ∧ 2∣t ∧ (t/2)∣2^12*13^6*1^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR1 : coeff 13 14 * (near 13 1 keysR1).prod lossInv <
     2*(1-2*(geom 13*geom 14 - ∑ t∈keysR1,invNat t)) := by decide +kernel
 
@@ -280,8 +280,6 @@ def keysR2 : Finset ℕ := {2,4,8,16,22,32,44,64,88,128,176,242,256,352,484,512}
 
 theorem smoothR2 : ∀ t∈keysR2, 0<t ∧ 2∣t ∧ (t/2)∣2^12*11^6*1^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR2 : coeff 11 12 * (near 11 1 keysR2).prod lossInv <
     2*(1-2*(geom 11*geom 12 - ∑ t∈keysR2,invNat t)) := by decide +kernel
 
@@ -289,8 +287,6 @@ def keysR3 : Finset ℕ := {2,4,8,14,16,28,32,56,64,98,112,128,196,224,256,392,4
 
 theorem smoothR3 : ∀ t∈keysR3, 0<t ∧ 2∣t ∧ (t/2)∣2^12*7^6*1^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR3 : coeff 7 9 * (near 7 1 keysR3).prod lossInv <
     2*(1-2*(geom 7*geom 9 - ∑ t∈keysR3,invNat t)) := by decide +kernel
 
@@ -298,8 +294,6 @@ def keysR4 : Finset ℕ := {2,4,8,10,16,20,32,40,50,64,80,100,128,160,200,250,25
 
 theorem smoothR4 : ∀ t∈keysR4, 0<t ∧ 2∣t ∧ (t/2)∣2^12*5^6*1^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR4 : coeff 5 26 * (near 5 1 keysR4).prod lossInv <
     2*(1-2*(geom 5*geom 26 - ∑ t∈keysR4,invNat t)) := by decide +kernel
 
@@ -307,8 +301,6 @@ def keysR5 : Finset ℕ := {2,4,8,10,14,16,20,28,32,40,50,56,64,70,80,98,100,112
 
 theorem smoothR5 : ∀ t∈keysR5, 0<t ∧ 2∣t ∧ (t/2)∣2^12*5^6*7^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR5 : coeff 5 7 * (near 5 7 keysR5).prod lossInv <
     2*(1-2*(geom 5*geom 7 - ∑ t∈keysR5,invNat t)) := by decide +kernel
 
@@ -316,8 +308,6 @@ def keysR6 : Finset ℕ := {2,4,8,10,16,20,22,32,40,44,50,64,80,88,100,110,128,1
 
 theorem smoothR6 : ∀ t∈keysR6, 0<t ∧ 2∣t ∧ (t/2)∣2^12*5^6*11^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR6 : coeff 5 11 * (near 5 11 keysR6).prod lossInv <
     2*(1-2*(geom 5*geom 11 - ∑ t∈keysR6,invNat t)) := by decide +kernel
 
@@ -325,8 +315,6 @@ def keysR7 : Finset ℕ := {2,4,8,10,16,20,26,32,40,50,52,64,80,100,104,128,130,
 
 theorem smoothR7 : ∀ t∈keysR7, 0<t ∧ 2∣t ∧ (t/2)∣2^12*5^6*13^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR7 : coeff 5 13 * (near 5 13 keysR7).prod lossInv <
     2*(1-2*(geom 5*geom 13 - ∑ t∈keysR7,invNat t)) := by decide +kernel
 
@@ -334,8 +322,6 @@ def keysR8 : Finset ℕ := {2,4,8,10,16,20,32,34,40,50,64,68,80,100,128,136,160,
 
 theorem smoothR8 : ∀ t∈keysR8, 0<t ∧ 2∣t ∧ (t/2)∣2^12*5^6*17^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR8 : coeff 5 17 * (near 5 17 keysR8).prod lossInv <
     2*(1-2*(geom 5*geom 17 - ∑ t∈keysR8,invNat t)) := by decide +kernel
 
@@ -343,8 +329,6 @@ def keysR9 : Finset ℕ := {2,4,8,10,16,20,32,38,40,50,64,76,80,100,128,152,160,
 
 theorem smoothR9 : ∀ t∈keysR9, 0<t ∧ 2∣t ∧ (t/2)∣2^12*5^6*19^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR9 : coeff 5 19 * (near 5 19 keysR9).prod lossInv <
     2*(1-2*(geom 5*geom 19 - ∑ t∈keysR9,invNat t)) := by decide +kernel
 
@@ -352,12 +336,9 @@ def keysR10 : Finset ℕ := {2,4,8,10,16,20,32,40,46,50,64,80,92,100,128,160,184
 
 theorem smoothR10 : ∀ t∈keysR10, 0<t ∧ 2∣t ∧ (t/2)∣2^12*5^6*23^6 := by decide +kernel
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 2000000 in
 theorem numericR10 : coeff 5 23 * (near 5 23 keysR10).prod lossInv <
     2*(1-2*(geom 5*geom 23 - ∑ t∈keysR10,invNat t)) := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
 theorem all_pairs {u v : ℕ} (up : u.Prime) (vp : v.Prime) (hu : 5≤u) (uv : u<v)
     (X : Finset ℕ) (hx : ∀ t∈X, 2<t ∧ 2∣t ∧ (t/2).primeFactors ⊆ {2,u,v} ∧
       (t-1).Prime ∧ (t-1)%3=1 ∧ t-1≠u ∧ t-1≠v) : coeff u v * X.prod lossInv < 2 := by
@@ -374,29 +355,28 @@ theorem all_pairs {u v : ℕ} (up : u.Prime) (vp : v.Prime) (hu : 5≤u) (uv : u
     have check : ∀ x : Fin 26, 6≤x.val → x.val.Prime → x.val=7 ∨ x.val=11 ∨ x.val=13 ∨ x.val=17 ∨ x.val=19 ∨ x.val=23 := by decide +kernel
     exact check ⟨v,by omega⟩ (show 6≤v by omega) vp
   by_cases h0 : 17 ≤ u
-  · exact row (U:=17) (V:=17) (b:=1) (c:=1) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR0 X smoothR0 hx numericR0
+  · exact row (U:=17) (V:=17) (b:=1) (c:=1) up vp uv keysR0 X smoothR0 hx numericR0
   by_cases h1 : u = 13
-  · exact row (U:=13) (V:=14) (b:=13) (c:=1) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR1 X smoothR1 hx numericR1
+  · exact row (U:=13) (V:=14) (b:=13) (c:=1) up vp uv keysR1 X smoothR1 hx numericR1
   by_cases h2 : u = 11
-  · exact row (U:=11) (V:=12) (b:=11) (c:=1) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR2 X smoothR2 hx numericR2
+  · exact row (U:=11) (V:=12) (b:=11) (c:=1) up vp uv keysR2 X smoothR2 hx numericR2
   by_cases h3 : u = 7
-  · exact row (U:=7) (V:=9) (b:=7) (c:=1) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR3 X smoothR3 hx numericR3
+  · exact row (U:=7) (V:=9) (b:=7) (c:=1) up vp uv keysR3 X smoothR3 hx numericR3
   by_cases h4 : u = 5 ∧ 26 ≤ v
-  · exact row (U:=5) (V:=26) (b:=5) (c:=1) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR4 X smoothR4 hx numericR4
+  · exact row (U:=5) (V:=26) (b:=5) (c:=1) up vp uv keysR4 X smoothR4 hx numericR4
   by_cases h5 : u=5 ∧ v=7
-  · exact row (U:=5) (V:=7) (b:=5) (c:=7) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR5 X smoothR5 hx numericR5
+  · exact row (U:=5) (V:=7) (b:=5) (c:=7) up vp uv keysR5 X smoothR5 hx numericR5
   by_cases h6 : u=5 ∧ v=11
-  · exact row (U:=5) (V:=11) (b:=5) (c:=11) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR6 X smoothR6 hx numericR6
+  · exact row (U:=5) (V:=11) (b:=5) (c:=11) up vp uv keysR6 X smoothR6 hx numericR6
   by_cases h7 : u=5 ∧ v=13
-  · exact row (U:=5) (V:=13) (b:=5) (c:=13) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR7 X smoothR7 hx numericR7
+  · exact row (U:=5) (V:=13) (b:=5) (c:=13) up vp uv keysR7 X smoothR7 hx numericR7
   by_cases h8 : u=5 ∧ v=17
-  · exact row (U:=5) (V:=17) (b:=5) (c:=17) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR8 X smoothR8 hx numericR8
+  · exact row (U:=5) (V:=17) (b:=5) (c:=17) up vp uv keysR8 X smoothR8 hx numericR8
   by_cases h9 : u=5 ∧ v=19
-  · exact row (U:=5) (V:=19) (b:=5) (c:=19) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR9 X smoothR9 hx numericR9
+  · exact row (U:=5) (V:=19) (b:=5) (c:=19) up vp uv keysR9 X smoothR9 hx numericR9
   by_cases h10 : u=5 ∧ v=23
-  · exact row (U:=5) (V:=23) (b:=5) (c:=23) up vp (by decide) (by decide) (by omega) (by omega) uv (by omega) (by omega) keysR10 X smoothR10 hx numericR10
+  · exact row (U:=5) (V:=23) (b:=5) (c:=23) up vp uv keysR10 X smoothR10 hx numericR10
   omega
-
 
 theorem binary_bound {n u v : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (h3 : ¬3 ∣ n) (uv : u < v)
     (hS : ∀ z, z ∈ ({u,v}:Finset ℕ) ↔ z.Prime ∧ z≠2 ∧ z^2 ∣ n) :
@@ -504,9 +484,7 @@ theorem binary_bound {n u v : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) (h3 : ¬3
   unfold coeff at num
   linarith [bound,bd]
 
-
 end TwoRepeatCertificate
-
 
 private theorem incompatible_support {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n)
     (S : Finset ℕ) (hS : ∀p,p∈S ↔ p.Prime ∧ p≠2 ∧ p^2∣n)

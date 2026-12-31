@@ -66,8 +66,8 @@ private lemma gap_no_prime (p q : Nat) (h : checkGap (p + 1) q (q - p) = true) :
   fun m h1 h2 => checkGap_sound (p + 1) q (q - p) h (by omega) m (by omega) h2
 
 private lemma not_primeInEveryInterval_of_gap {K : ℝ} (hK : PrimeInEveryInterval K)
-    {n p q : ℕ} (hn : 1 ≤ n) (hgap : ∀ m, p < m → m < q → ¬ m.Prime)
-    (hlo : (p : ℝ) ≤ (n : ℝ) ^ K) (hhi : ((n : ℝ) + 1) ^ K ≤ (q : ℝ)) : False := by
+    {n p q : ℕ} (hgap : ∀ m, p < m → m < q → ¬ m.Prime)
+    (hlo : (p : ℝ) ≤ (n : ℝ) ^ K) (hhi : ((n : ℝ) + 1) ^ K ≤ (q : ℝ)) (hn : 1 ≤ n := by omega) : False := by
   obtain ⟨m, hm_prime, hm1, hm2⟩ := hK n hn
   have h1 : p < m := by
     have : (p : ℝ) < (m : ℝ) := lt_of_le_of_lt hlo hm1
@@ -77,8 +77,8 @@ private lemma not_primeInEveryInterval_of_gap {K : ℝ} (hK : PrimeInEveryInterv
     exact_mod_cast this
   exact hgap m h1 h2 hm_prime
 
-private lemma nat_rpow_ge_of_pow_le {n p a b : ℕ} (hn : 1 ≤ n) (hb : 0 < b)
-    (hpow : p ^ b ≤ n ^ a) {K : ℝ} (hK : (a : ℝ) / (b : ℝ) ≤ K) :
+private lemma nat_rpow_ge_of_pow_le {n p a b : ℕ}
+    (hpow : p ^ b ≤ n ^ a) {K : ℝ} (hK : (a : ℝ) / (b : ℝ) ≤ K) (hn : 1 ≤ n := by omega) (hb : 0 < b := by omega) :
     (p : ℝ) ≤ (n : ℝ) ^ K := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (by omega : 0 < n)
   have hn1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
@@ -93,8 +93,8 @@ private lemma nat_rpow_ge_of_pow_le {n p a b : ℕ} (hn : 1 ≤ n) (hb : 0 < b)
     exact not_lt_of_ge hstep1 (rpow_lt_rpow hnn2 hgt hb_pos)
   exact le_trans hstep2 (rpow_le_rpow_of_exponent_le hn1 hK)
 
-private lemma nat_rpow_le_of_pow_le {n q c d : ℕ} (hd : 0 < d)
-    (hpow : (n + 1) ^ c ≤ q ^ d) {K : ℝ} (hK : K ≤ (c : ℝ) / (d : ℝ)) :
+private lemma nat_rpow_le_of_pow_le {n q c d : ℕ}
+    (hpow : (n + 1) ^ c ≤ q ^ d) {K : ℝ} (hK : K ≤ (c : ℝ) / (d : ℝ)) (hd : 0 < d := by omega) :
     ((n : ℝ) + 1) ^ K ≤ (q : ℝ) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) + 1 := by positivity
   have hn1 : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [Nat.cast_nonneg (α := ℝ) n]
@@ -170,45 +170,45 @@ theorem OMA.solution : OMA.R_oeis_a143898_R1.H2 := by
     linarith
   obtain ⟨g_3_5, g_7_11, g_13_17, g_23_29, g_113_127, g_211_223, g_1129_1151, g_1327_1361⟩ := checkAllGaps
   by_cases h0 : K ≤ (8 : ℝ) / (7 : ℝ)
-  · exact not_primeInEveryInterval_of_gap hK (n := 3) (p := 3) (q := 5) (by omega) (gap_no_prime 3 5 g_3_5) (by
+  · exact not_primeInEveryInterval_of_gap hK (n := 3) (p := 3) (q := 5) (gap_no_prime 3 5 g_3_5) (by
       calc ((3 : ℕ) : ℝ) = ((3 : ℕ) : ℝ) ^ (1 : ℝ) := by simp
-        _ ≤ ((3 : ℕ) : ℝ) ^ K := rpow_le_rpow_of_exponent_le (by norm_num) hK_gt1.le) (nat_rpow_le_of_pow_le (by omega) hi_0 h0)
+        _ ≤ ((3 : ℕ) : ℝ) ^ K := rpow_le_rpow_of_exponent_le (by norm_num) hK_gt1.le) (nat_rpow_le_of_pow_le hi_0 h0)
   · push Not at h0
     by_cases h1 : K ≤ (11 : ℝ) / (9 : ℝ)
-    · exact not_primeInEveryInterval_of_gap hK (n := 6) (p := 7) (q := 11) (by omega) (gap_no_prime 7 11 g_7_11) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_1 h0.le) (nat_rpow_le_of_pow_le (by omega) hi_1 h1)
+    · exact not_primeInEveryInterval_of_gap hK (n := 6) (p := 7) (q := 11) (gap_no_prime 7 11 g_7_11) (nat_rpow_ge_of_pow_le lo_1 h0.le) (nat_rpow_le_of_pow_le hi_1 h1)
     · push Not at h1
       by_cases h2 : K ≤ (4 : ℝ) / (3 : ℝ)
-      · exact not_primeInEveryInterval_of_gap hK (n := 5) (p := 7) (q := 11) (by omega) (gap_no_prime 7 11 g_7_11) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_2 h1.le) (nat_rpow_le_of_pow_le (by omega) hi_2 h2)
+      · exact not_primeInEveryInterval_of_gap hK (n := 5) (p := 7) (q := 11) (gap_no_prime 7 11 g_7_11) (nat_rpow_ge_of_pow_le lo_2 h1.le) (nat_rpow_le_of_pow_le hi_2 h2)
       · push Not at h2
         by_cases h3 : K ≤ (79 : ℝ) / (58 : ℝ)
-        · exact not_primeInEveryInterval_of_gap hK (n := 7) (p := 13) (q := 17) (by omega) (gap_no_prime 13 17 g_13_17) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_3 h2.le) (nat_rpow_le_of_pow_le (by omega) hi_3 h3)
+        · exact not_primeInEveryInterval_of_gap hK (n := 7) (p := 13) (q := 17) (gap_no_prime 13 17 g_13_17) (nat_rpow_ge_of_pow_le lo_3 h2.le) (nat_rpow_le_of_pow_le hi_3 h3)
         · push Not at h3
           by_cases h4 : K ≤ (66 : ℝ) / (47 : ℝ)
-          · exact not_primeInEveryInterval_of_gap hK (n := 10) (p := 23) (q := 29) (by omega) (gap_no_prime 23 29 g_23_29) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_4 h3.le) (nat_rpow_le_of_pow_le (by omega) hi_4 h4)
+          · exact not_primeInEveryInterval_of_gap hK (n := 10) (p := 23) (q := 29) (gap_no_prime 23 29 g_23_29) (nat_rpow_ge_of_pow_le lo_4 h3.le) (nat_rpow_le_of_pow_le hi_4 h4)
           · push Not at h4
             by_cases h5 : K ≤ (61 : ℝ) / (41 : ℝ)
-            · exact not_primeInEveryInterval_of_gap hK (n := 4) (p := 7) (q := 11) (by omega) (gap_no_prime 7 11 g_7_11) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_5 h4.le) (nat_rpow_le_of_pow_le (by omega) hi_5 h5)
+            · exact not_primeInEveryInterval_of_gap hK (n := 4) (p := 7) (q := 11) (gap_no_prime 7 11 g_7_11) (nat_rpow_ge_of_pow_le lo_5 h4.le) (nat_rpow_le_of_pow_le hi_5 h5)
             · push Not at h5
               by_cases h6 : K ≤ (155 : ℝ) / (103 : ℝ)
-              · exact not_primeInEveryInterval_of_gap hK (n := 24) (p := 113) (q := 127) (by omega) (gap_no_prime 113 127 g_113_127) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_6 h5.le) (nat_rpow_le_of_pow_le (by omega) hi_6 h6)
+              · exact not_primeInEveryInterval_of_gap hK (n := 24) (p := 113) (q := 127) (gap_no_prime 113 127 g_113_127) (nat_rpow_ge_of_pow_le lo_6 h5.le) (nat_rpow_le_of_pow_le hi_6 h6)
               · push Not at h6
                 by_cases h7 : K ≤ (104 : ℝ) / (69 : ℝ)
-                · exact not_primeInEveryInterval_of_gap hK (n := 119) (p := 1327) (q := 1361) (by omega) (gap_no_prime 1327 1361 g_1327_1361) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_7 h6.le) (nat_rpow_le_of_pow_le (by omega) hi_7 h7)
+                · exact not_primeInEveryInterval_of_gap hK (n := 119) (p := 1327) (q := 1361) (gap_no_prime 1327 1361 g_1327_1361) (nat_rpow_ge_of_pow_le lo_7 h6.le) (nat_rpow_le_of_pow_le hi_7 h7)
                 · push Not at h7
                   by_cases h8 : K ≤ (86 : ℝ) / (57 : ℝ)
-                  · exact not_primeInEveryInterval_of_gap hK (n := 35) (p := 211) (q := 223) (by omega) (gap_no_prime 211 223 g_211_223) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_8 h7.le) (nat_rpow_le_of_pow_le (by omega) hi_8 h8)
+                  · exact not_primeInEveryInterval_of_gap hK (n := 35) (p := 211) (q := 223) (gap_no_prime 211 223 g_211_223) (nat_rpow_ge_of_pow_le lo_8 h7.le) (nat_rpow_le_of_pow_le hi_8 h8)
                   · push Not at h8
                     by_cases h9 : K ≤ (26 : ℝ) / (17 : ℝ)
-                    · exact not_primeInEveryInterval_of_gap hK (n := 8) (p := 23) (q := 29) (by omega) (gap_no_prime 23 29 g_23_29) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_9 h8.le) (nat_rpow_le_of_pow_le (by omega) hi_9 h9)
+                    · exact not_primeInEveryInterval_of_gap hK (n := 8) (p := 23) (q := 29) (gap_no_prime 23 29 g_23_29) (nat_rpow_ge_of_pow_le lo_9 h8.le) (nat_rpow_le_of_pow_le hi_9 h9)
                     · push Not at h9
                       by_cases h10 : K ≤ (122 : ℝ) / (79 : ℝ)
-                      · exact not_primeInEveryInterval_of_gap hK (n := 22) (p := 113) (q := 127) (by omega) (gap_no_prime 113 127 g_113_127) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_10 h9.le) (nat_rpow_le_of_pow_le (by omega) hi_10 h10)
+                      · exact not_primeInEveryInterval_of_gap hK (n := 22) (p := 113) (q := 127) (gap_no_prime 113 127 g_113_127) (nat_rpow_ge_of_pow_le lo_10 h9.le) (nat_rpow_le_of_pow_le hi_10 h10)
                       · push Not at h10
                         by_cases h11 : K ≤ (17 : ℝ) / (11 : ℝ)
-                        · exact not_primeInEveryInterval_of_gap hK (n := 32) (p := 211) (q := 223) (by omega) (gap_no_prime 211 223 g_211_223) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_11 h10.le) (nat_rpow_le_of_pow_le (by omega) hi_11 h11)
+                        · exact not_primeInEveryInterval_of_gap hK (n := 32) (p := 211) (q := 223) (gap_no_prime 211 223 g_211_223) (nat_rpow_ge_of_pow_le lo_11 h10.le) (nat_rpow_le_of_pow_le hi_11 h11)
                         · push Not at h11
                           by_cases h12 : K ≤ (82 : ℝ) / (53 : ℝ)
-                          · exact not_primeInEveryInterval_of_gap hK (n := 105) (p := 1327) (q := 1361) (by omega) (gap_no_prime 1327 1361 g_1327_1361) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_12 h11.le) (nat_rpow_le_of_pow_le (by omega) hi_12 h12)
+                          · exact not_primeInEveryInterval_of_gap hK (n := 105) (p := 1327) (q := 1361) (gap_no_prime 1327 1361 g_1327_1361) (nat_rpow_ge_of_pow_le lo_12 h11.le) (nat_rpow_le_of_pow_le hi_12 h12)
                           · push Not at h12
                             have hhi_last : ((94 : ℝ) + 1) ^ K ≤ (1151 : ℝ) := by
                               have h95 : (94 : ℝ) + 1 = 95 := by norm_num
@@ -218,4 +218,4 @@ theorem OMA.solution : OMA.R_oeis_a143898_R1.H2 := by
                                 rw [rpow_def_of_pos (by norm_num), mul_div_cancel₀ _ (ne_of_gt hlog95), Real.exp_log (by norm_num)]
                               rw [← hlog1151]
                               exact rpow_le_rpow_of_exponent_le (by norm_num) hlt.le
-                            exact not_primeInEveryInterval_of_gap hK (n := 94) (p := 1129) (q := 1151) (by omega) (gap_no_prime 1129 1151 g_1129_1151) (nat_rpow_ge_of_pow_le (by omega) (by omega) lo_13 h12.le) hhi_last
+                            exact not_primeInEveryInterval_of_gap hK (n := 94) (p := 1129) (q := 1151) (gap_no_prime 1129 1151 g_1129_1151) (nat_rpow_ge_of_pow_le lo_13 h12.le) hhi_last
