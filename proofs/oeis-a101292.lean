@@ -1,9 +1,9 @@
 import OMAStatements.S_oeis_a101292
-import Mathlib
+open Nat
 /-
 # Reduction of OEIS A101292 (Fibonacci factoriangular numbers)
 
-Target: `Set.range a ∩ Set.range Nat.fib = {1, 2, 5, 34}` with `a n = n! + (1 + 2 + ... + n)`.
+Target: `Set.range a ∩ Set.range fib = {1, 2, 5, 34}` with `a n = n! + (1 + 2 + ... + n)`.
 
 The split follows C. A. Gómez Ruiz and F. Luca, *Fibonacci factoriangular numbers*,
 Indag. Math. 28 (2017) 796-804. Everything elementary is proved in this file:
@@ -27,7 +27,7 @@ What is left is exactly the two non-elementary steps of the paper:
 namespace OMA.R_oeis_a101292_R1
 
 /-- Gauss: twice the sum `1 + 2 + ... + n` is `n (n + 1)`. -/
-theorem two_mul_sum_Icc (n : ℕ) : 2 * ∑ i ∈ Finset.Icc 1 n, i = n * (n + 1) := by
+lemma two_mul_sum_Icc (n : ℕ) : 2 * ∑ i ∈ Finset.Icc 1 n, i = n * (n + 1) := by
   induction n with
   | zero => rfl
   | succ k ih =>
@@ -35,143 +35,52 @@ theorem two_mul_sum_Icc (n : ℕ) : 2 * ∑ i ∈ Finset.Icc 1 n, i = n * (n + 1
     ring
 
 /-- Closed form of the factoriangular numbers. -/
-theorem a_eq (n : ℕ) : OMA.S_oeis_a101292.a n = n.factorial + n * (n + 1) / 2 := by
+lemma a_eq (n : ℕ) : OMA.S_oeis_a101292.a n = n.factorial + n * (n + 1) / 2 := by
   have h := two_mul_sum_Icc n
   unfold OMA.S_oeis_a101292.a
   omega
 
 /-- A number strictly between two consecutive Fibonacci numbers is not a Fibonacci number. -/
-theorem not_fib_of_between {x k : ℕ} (h1 : Nat.fib k < x) (h2 : x < Nat.fib (k + 1)) (m : ℕ) :
-    ¬ Nat.fib m = x := by
+lemma not_fib_of_between {x k : ℕ} (h1 : fib k < x) (h2 : x < fib (k + 1)) (m : ℕ) :
+    ¬ fib m = x := by
   intro hm
   subst hm
   rcases Nat.lt_or_ge k m with h | h
-  · exact absurd (Nat.fib_mono (Nat.succ_le_of_lt h)) (not_le.mpr h2)
-  · exact absurd (Nat.fib_mono h) (not_le.mpr h1)
+  · exact absurd (fib_mono (Nat.succ_le_of_lt h)) (not_le.mpr h2)
+  · exact absurd (fib_mono h) (not_le.mpr h1)
 
 -- Every solution of `F m = n! + n (n + 1) / 2` has `n ∈ {0, 1, 2, 4}`.
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-theorem fib_eq_cases
-    (h1 : ∀ n m : ℕ, 101 ≤ n → Nat.fib m = n.factorial + n * (n + 1) / 2 → n < 140000000)
-    (h2 : ∀ n m : ℕ, 101 ≤ n → n < 140000000 → ¬ Nat.fib m = n.factorial + n * (n + 1) / 2)
+lemma fib_eq_cases
+    (h1 : ∀ n m : ℕ, 101 ≤ n → fib m = n.factorial + n * (n + 1) / 2 → n < 140000000)
+    (h2 : ∀ n m : ℕ, 101 ≤ n → n < 140000000 → ¬ fib m = n.factorial + n * (n + 1) / 2)
     (n m : ℕ)
-    (hm : Nat.fib m = n.factorial + n * (n + 1) / 2) : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 4 := by
+    (hm : fib m = n.factorial + n * (n + 1) / 2) : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 4 := by
   by_cases hn : n ≤ 100
-  · interval_cases n
-    · decide
-    · decide
-    · decide
-    · exact absurd hm (not_fib_of_between (k := 6) (by decide +kernel) (by decide +kernel) m)
-    · decide
-    · exact absurd hm (not_fib_of_between (k := 11) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 15) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 19) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 23) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 28) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 33) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 38) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 43) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 48) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 54) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 59) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 65) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 71) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 77) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 83) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 89) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 95) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 102) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 108) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 115) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 122) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 128) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 135) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 142) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 149) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 156) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 163) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 171) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 178) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 185) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 193) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 200) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 208) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 215) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 223) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 230) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 238) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 246) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 254) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 262) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 270) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 277) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 285) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 294) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 302) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 310) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 318) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 326) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 334) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 343) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 351) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 359) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 368) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 376) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 385) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 393) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 402) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 410) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 419) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 428) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 436) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 445) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 454) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 462) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 471) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 480) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 489) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 498) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 507) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 516) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 525) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 534) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 543) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 552) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 561) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 570) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 579) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 588) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 597) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 607) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 616) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 625) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 634) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 644) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 653) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 662) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 672) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 681) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 691) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 700) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 709) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 719) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 728) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 738) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 747) (by decide +kernel) (by decide +kernel) m)
-    · exact absurd hm (not_fib_of_between (k := 757) (by decide +kernel) (by decide +kernel) m)
+  · let k (i : ℕ) := [0, 0, 0, 6, 0, 11, 15, 19, 23, 28, 33, 38, 43, 48, 54, 59, 65, 71, 77, 83, 89, 95, 102, 108, 115, 122, 128, 135, 142, 149, 156, 163, 171, 178, 185, 193, 200, 208, 215, 223, 230, 238, 246, 254, 262, 270, 277, 285, 294, 302, 310, 318, 326, 334, 343, 351, 359, 368, 376, 385, 393, 402, 410, 419, 428, 436, 445, 454, 462, 471, 480, 489, 498, 507, 516, 525, 534, 543, 552, 561, 570, 579, 588, 597, 607, 616, 625, 634, 644, 653, 662, 672, 681, 691, 700, 709, 719, 728, 738, 747, 757][i]!
+    have small : ∀ i < 101, i=0 ∨ i=1 ∨ i=2 ∨ i=4 ∨
+        fib (k i) < i.factorial + i*(i+1)/2 ∧ i.factorial + i*(i+1)/2 < fib (k i + 1) := by
+      unfold k
+      decide +kernel
+    rcases small n (by omega) with e|e|e|e|⟨x,y⟩
+    · exact .inl e
+    · exact .inr (.inl e)
+    · exact .inr (.inr (.inl e))
+    · exact .inr (.inr (.inr e))
+    · exact absurd hm (not_fib_of_between x y m)
   · exact absurd hm (h2 n m (by omega) (h1 n m (by omega) hm))
 
 /-- Analytic step (Gómez Ruiz–Luca, Lemma 1, via p-adic linear forms in two logarithms):
 a solution with `n ≥ 101` has `n < 1.4 · 10^8`. -/
 def H1 : Prop :=
-  ∀ n m : ℕ, 101 ≤ n → Nat.fib m = n.factorial + n * (n + 1) / 2 → n < 140000000
+  ∀ n m : ℕ, 101 ≤ n → fib m = n.factorial + n * (n + 1) / 2 → n < 140000000
 
 /-- Computational step (Gómez Ruiz–Luca, Section 5): no solution with `101 ≤ n < 1.4 · 10^8`. -/
 def H2 : Prop :=
-  ∀ n m : ℕ, 101 ≤ n → n < 140000000 → ¬ Nat.fib m = n.factorial + n * (n + 1) / 2
+  ∀ n m : ℕ, 101 ≤ n → n < 140000000 → ¬ fib m = n.factorial + n * (n + 1) / 2
 
-theorem main : H1 → H2 → type_of% @OMA.S_oeis_a101292.main := by
+lemma main : H1 → H2 → type_of% @OMA.S_oeis_a101292.main := by
   intro h1 h2
   ext x
   simp only [Set.mem_inter_iff, Set.mem_range, Set.mem_insert_iff, Set.mem_singleton_iff]
@@ -201,68 +110,68 @@ namespace OMA.FacTri
 open Nat
 
 /-- Lucas numbers as integers. -/
-def L (y : ℕ) : ℤ := 2 * (Nat.fib (y + 1) : ℤ) - Nat.fib y
+def L (y : ℕ) : ℤ := 2 * (fib (y + 1) : ℤ) - fib y
 
 /-- Cassini for a pair of consecutive Fibonacci numbers. -/
-theorem cas (k : ℕ) :
-    ((Nat.fib (k + 1) : ℤ)) ^ 2 - (Nat.fib (k + 1) : ℤ) * Nat.fib k - (Nat.fib k : ℤ) ^ 2 = (-1) ^ k := by
+lemma cas (k : ℕ) :
+    ((fib (k + 1) : ℤ)) ^ 2 - (fib (k + 1) : ℤ) * fib k - (fib k : ℤ) ^ 2 = (-1) ^ k := by
   induction k with
   | zero => simp
   | succ k ih =>
-    have h : (Nat.fib (k + 1 + 1) : ℤ) = Nat.fib k + Nat.fib (k + 1) := by
-      exact_mod_cast Nat.fib_add_two
+    have h : (fib (k + 1 + 1) : ℤ) = fib k + fib (k + 1) := by
+      exact_mod_cast fib_add_two
     have h2 : (-1 : ℤ) ^ (k + 1) = -(-1) ^ k := by rw [pow_succ]; ring
     rw [h, h2, ← ih]; ring
 
-theorem fadd (m k : ℕ) :
-    (Nat.fib (m + k) : ℤ) = Nat.fib m * (Nat.fib (k + 1) - Nat.fib k) + Nat.fib (m + 1) * Nat.fib k := by
+lemma fadd (m k : ℕ) :
+    (fib (m + k) : ℤ) = fib m * (fib (k + 1) - fib k) + fib (m + 1) * fib k := by
   induction k generalizing m with
   | zero => simp
   | succ k ih =>
     have h1 := ih (m + 1)
     have e : m + (k + 1) = m + 1 + k := by ring
     rw [e, h1]
-    have h2 : (Nat.fib (k + 1 + 1) : ℤ) = Nat.fib k + Nat.fib (k + 1) := by exact_mod_cast Nat.fib_add_two
-    have h3 : (Nat.fib (m + 1 + 1) : ℤ) = Nat.fib m + Nat.fib (m + 1) := by exact_mod_cast Nat.fib_add_two
+    have h2 : (fib (k + 1 + 1) : ℤ) = fib k + fib (k + 1) := by exact_mod_cast fib_add_two
+    have h3 : (fib (m + 1 + 1) : ℤ) = fib m + fib (m + 1) := by exact_mod_cast fib_add_two
     rw [h2, h3]; ring
 
 /-- `F_{w+2s} = L_s F_{w+s} - (-1)^s F_w`. -/
-theorem refl_id (w s : ℕ) :
-    (Nat.fib (w + s + s) : ℤ) = L s * Nat.fib (w + s) - (-1) ^ s * Nat.fib w := by
+lemma refl_id (w s : ℕ) :
+    (fib (w + s + s) : ℤ) = L s * fib (w + s) - (-1) ^ s * fib w := by
   have h1 := fadd (w + s) s
   have h2 := fadd w s
   have h3 := fadd (w + 1) s
   have e : w + s + 1 = w + 1 + s := by ring
   rw [e, h3] at h1
-  have h4 : (Nat.fib (w + 1 + 1) : ℤ) = Nat.fib w + Nat.fib (w + 1) := by exact_mod_cast Nat.fib_add_two
+  have h4 : (fib (w + 1 + 1) : ℤ) = fib w + fib (w + 1) := by exact_mod_cast fib_add_two
   rw [h4] at h1
   rw [h1, h2, ← cas s, L]; ring
 
 /-- `F_{w+2s} - F_w = F_s L_{w+s}` for even `s`. -/
-theorem even_id (w s : ℕ) (hs : Even s) :
-    (Nat.fib (w + s + s) : ℤ) = Nat.fib w + Nat.fib s * L (w + s) := by
+lemma even_id (w s : ℕ) (hs : Even s) :
+    (fib (w + s + s) : ℤ) = fib w + fib s * L (w + s) := by
   have h1 := fadd (w + s) s
   have h2 := fadd w s
   have h3 := fadd (w + 1) s
   have e : w + s + 1 = w + 1 + s := by ring
-  have h4 : (Nat.fib (w + 1 + 1) : ℤ) = Nat.fib w + Nat.fib (w + 1) := by exact_mod_cast Nat.fib_add_two
+  have h4 : (fib (w + 1 + 1) : ℤ) = fib w + fib (w + 1) := by exact_mod_cast fib_add_two
   have hc := cas s
   rw [hs.neg_one_pow] at hc
   rw [L, e]
   rw [e] at h1
   rw [h4] at h3
   rw [h1, h3, h2]
-  linear_combination (Nat.fib w : ℤ) * hc
+  linear_combination (fib w : ℤ) * hc
 
-theorem fib_mod8 (x : ℕ) : Nat.fib (x + 12) % 8 = Nat.fib x % 8 := by
-  have h : Nat.fib (x + 11 + 1) = Nat.fib x * Nat.fib 11 + Nat.fib (x + 1) * Nat.fib 12 := Nat.fib_add x 11
-  have h11 : Nat.fib 11 = 89 := by decide
-  have h12 : Nat.fib 12 = 144 := by decide
+lemma fib_mod8 (x : ℕ) : fib (x + 12) % 8 = fib x % 8 := by
+  have h : fib (x + 11 + 1) = fib x * fib 11 + fib (x + 1) * fib 12 := fib_add x 11
+  have h11 : fib 11 = 89 := by decide
+  have h12 : fib 12 = 144 := by decide
   rw [h11, h12] at h
   have e : x + 12 = x + 11 + 1 := rfl
   rw [e]; omega
 
-theorem fib_mod8' (x : ℕ) : Nat.fib x % 8 = Nat.fib (x % 12) % 8 := by
+lemma fib_mod8' (x : ℕ) : fib x % 8 = fib (x % 12) % 8 := by
   induction x using Nat.strong_induction_on with
   | _ x ih =>
     rcases Nat.lt_or_ge x 12 with h | h
@@ -274,51 +183,51 @@ theorem fib_mod8' (x : ℕ) : Nat.fib x % 8 = Nat.fib (x % 12) % 8 := by
       congr 2
       omega
 
-theorem L_mod8 (y : ℕ) : L y % 8 = (2 * (Nat.fib ((y + 1) % 12) : ℤ) - Nat.fib (y % 12)) % 8 := by
+lemma L_mod8 (y : ℕ) : L y % 8 = (2 * (fib ((y + 1) % 12) : ℤ) - fib (y % 12)) % 8 := by
   have h1 := fib_mod8' (y + 1)
   have h2 := fib_mod8' y
   rw [L]; omega
 
-theorem L_table (y : ℕ) :
-    ∃ r < 12, y % 12 = r ∧ L y % 8 = (2 * (Nat.fib ((r + 1) % 12) : ℤ) - Nat.fib r) % 8 := by
+lemma L_table (y : ℕ) :
+    ∃ r < 12, y % 12 = r ∧ L y % 8 = (2 * (fib ((r + 1) % 12) : ℤ) - fib r) % 8 := by
   refine ⟨y % 12, Nat.mod_lt _ (by norm_num), rfl, ?_⟩
   rw [L_mod8]
   have : (y + 1) % 12 = (y % 12 + 1) % 12 := by omega
   rw [this]
 
-theorem L_ne (y : ℕ) : L y % 8 ≠ 0 := by
+lemma L_ne (y : ℕ) : L y % 8 ≠ 0 := by
   obtain ⟨r, hr, -, h⟩ := L_table y
   rw [h]; interval_cases r <;> decide
 
-theorem L_six (y : ℕ) (h : y % 6 = 0) : L y % 4 = 2 := by
+lemma L_six (y : ℕ) (h : y % 6 = 0) : L y % 4 = 2 := by
   obtain ⟨r, hr, hy, h8⟩ := L_table y
   have hr' : r = 0 ∨ r = 6 := by omega
   have : L y % 8 = 2 := by rcases hr' with rfl | rfl <;> (rw [h8]; decide)
   omega
 
-theorem odd_three (z : ℕ) (h : z % 6 = 3) : ¬ ((16 : ℤ) ∣ Nat.fib z * L z) := by
+lemma odd_three (z : ℕ) (h : z % 6 = 3) : ¬ ((16 : ℤ) ∣ fib z * L z) := by
   obtain ⟨r, hr, hy, h8⟩ := L_table z
   have hr' : r = 3 ∨ r = 9 := by omega
   have hL : L z % 8 = 4 := by rcases hr' with rfl | rfl <;> (rw [h8]; decide)
-  have hF : Nat.fib z % 8 = 2 := by
+  have hF : fib z % 8 = 2 := by
     rw [fib_mod8', hy]
     rcases hr' with rfl | rfl <;> decide
   obtain ⟨a, ha⟩ : ∃ a : ℤ, L z = 8 * a + 4 := ⟨L z / 8, by omega⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℤ, (Nat.fib z : ℤ) = 8 * b + 2 := ⟨(Nat.fib z : ℤ) / 8, by omega⟩
+  obtain ⟨b, hb⟩ : ∃ b : ℤ, (fib z : ℤ) = 8 * b + 2 := ⟨(fib z : ℤ) / 8, by omega⟩
   rintro ⟨c, hc⟩
   rw [ha, hb] at hc
   have h2 : (8 * b + 2) * (8 * a + 4) = 16 * (4 * a * b + 2 * b + a) + 8 := by ring
   generalize 4 * a * b + 2 * b + a = t at h2
   omega
 
-theorem two_mul_id (z : ℕ) : (Nat.fib (z + z) : ℤ) = Nat.fib z * L z := by
+lemma two_mul_id (z : ℕ) : (fib (z + z) : ℤ) = fib z * L z := by
   rw [fadd z z, L]; ring
 
-theorem pow_dvd_fib (J : ℕ) : ∀ x : ℕ, 2 ^ (J + 3) ∣ Nat.fib x → 6 * 2 ^ J ∣ x := by
+lemma pow_dvd_fib (J : ℕ) : ∀ x : ℕ, 2 ^ (J + 3) ∣ fib x → 6 * 2 ^ J ∣ x := by
   induction J with
   | zero =>
     intro x hx
-    have h0 : Nat.fib x % 8 = 0 := Nat.mod_eq_zero_of_dvd (by simpa using hx)
+    have h0 : fib x % 8 = 0 := Nat.mod_eq_zero_of_dvd (by simpa using hx)
     rw [fib_mod8'] at h0
     have hr : x % 12 < 12 := Nat.mod_lt _ (by norm_num)
     have : x % 12 = 0 ∨ x % 12 = 6 := by
@@ -332,9 +241,9 @@ theorem pow_dvd_fib (J : ℕ) : ∀ x : ℕ, 2 ^ (J + 3) ∣ Nat.fib x → 6 * 2
     have hxz : x = 3 * 2 ^ J * w + 3 * 2 ^ J * w := by rw [hw]; ring
     generalize hz : 3 * 2 ^ J * w = z at hxz
     have hz3 : z % 3 = 0 := by rw [← hz, mul_assoc]; exact Nat.mul_mod_right 3 _
-    have hdz : ((2 : ℤ) ^ (J + 4)) ∣ Nat.fib z * L z := by
+    have hdz : ((2 : ℤ) ^ (J + 4)) ∣ fib z * L z := by
       rw [← two_mul_id, ← hxz]
-      have : 2 ^ (J + 1 + 3) ∣ Nat.fib x := hx
+      have : 2 ^ (J + 1 + 3) ∣ fib x := hx
       exact_mod_cast this
     have hz6 : z % 6 = 0 := by
       by_contra hne
@@ -344,7 +253,7 @@ theorem pow_dvd_fib (J : ℕ) : ∀ x : ℕ, 2 ^ (J + 3) ∣ Nat.fib x → 6 * 2
       rw [this]; exact pow_dvd_pow 2 (by omega)
     have hL := L_six z hz6
     obtain ⟨c, hc⟩ : ∃ c : ℤ, L z = 2 * (2 * c + 1) := ⟨L z / 4, by omega⟩
-    have hdz2 : ((2 : ℤ) ^ (J + 3)) ∣ Nat.fib z * (2 * c + 1) := by
+    have hdz2 : ((2 : ℤ) ^ (J + 3)) ∣ fib z * (2 * c + 1) := by
       obtain ⟨d, hd⟩ := hdz
       refine ⟨d, ?_⟩
       rw [hc] at hd
@@ -352,29 +261,29 @@ theorem pow_dvd_fib (J : ℕ) : ∀ x : ℕ, 2 ^ (J + 3) ∣ Nat.fib x → 6 * 2
       rw [this] at hd
       linarith
     have hcop : IsCoprime ((2 : ℤ) ^ (J + 3)) (2 * c + 1) := IsCoprime.pow_left ⟨-c, 1, by ring⟩
-    have hF : ((2 : ℤ) ^ (J + 3)) ∣ Nat.fib z := hcop.dvd_of_dvd_mul_right hdz2
-    have hF' : 2 ^ (J + 3) ∣ Nat.fib z := by exact_mod_cast hF
+    have hF : ((2 : ℤ) ^ (J + 3)) ∣ fib z := hcop.dvd_of_dvd_mul_right hdz2
+    have hF' : 2 ^ (J + 3) ∣ fib z := by exact_mod_cast hF
     obtain ⟨t, ht⟩ := ih z hF'
     exact ⟨t, by rw [hxz, ht]; ring⟩
 
 /-- A power of two dividing `F_x L_y` forces `x` to be large. -/
-theorem key2 {x y J : ℕ} (h : ((2 : ℤ) ^ (J + 5)) ∣ Nat.fib x * L y) : 6 * 2 ^ J ∣ x := by
+lemma key2 {x y J : ℕ} (h : ((2 : ℤ) ^ (J + 5)) ∣ fib x * L y) : 6 * 2 ^ J ∣ x := by
   apply pow_dvd_fib
   have hL := L_ne y
-  have hF : ((2 : ℤ) ^ (J + 3)) ∣ Nat.fib x := by
+  have hF : ((2 : ℤ) ^ (J + 3)) ∣ fib x := by
     rcases Int.even_or_odd' (L y) with ⟨c, hc | hc⟩
     · rcases Int.even_or_odd' c with ⟨d, hd | hd⟩
       · rcases Int.even_or_odd' d with ⟨e, he | he⟩
         · exfalso; omega
         · obtain ⟨q, hq⟩ := h
-          have h1 : ((2 : ℤ) ^ (J + 3)) ∣ Nat.fib x * (2 * e + 1) := by
+          have h1 : ((2 : ℤ) ^ (J + 3)) ∣ fib x * (2 * e + 1) := by
             refine ⟨q, ?_⟩
             rw [hc, hd, he] at hq
             have : (2 : ℤ) ^ (J + 5) = 4 * 2 ^ (J + 3) := by ring
             rw [this] at hq; linarith
           exact (IsCoprime.pow_left (⟨-e, 1, by ring⟩ : IsCoprime (2 : ℤ) (2 * e + 1))).dvd_of_dvd_mul_right h1
       · obtain ⟨q, hq⟩ := h
-        have h1 : ((2 : ℤ) ^ (J + 3)) ∣ Nat.fib x * (2 * d + 1) := by
+        have h1 : ((2 : ℤ) ^ (J + 3)) ∣ fib x * (2 * d + 1) := by
           refine ⟨2 * q, ?_⟩
           rw [hc, hd] at hq
           have : (2 : ℤ) ^ (J + 5) = 4 * 2 ^ (J + 3) := by ring
@@ -385,7 +294,7 @@ theorem key2 {x y J : ℕ} (h : ((2 : ℤ) ^ (J + 5)) ∣ Nat.fib x * L y) : 6 *
       exact (pow_dvd_pow 2 (by omega)).trans h1
   exact_mod_cast hF
 
-theorem three_fac {a b c n : ℕ} (hab : a < b) (hbc : b < c) (hc : c ≤ n) (ha : 0 < a) :
+lemma three_fac {a b c n : ℕ} (hab : a < b) (hbc : b < c) (hc : c ≤ n) (ha : 0 < a) :
     a * b * c ∣ n.factorial := by
   have h1 : a ∣ (b - 1).factorial := Nat.dvd_factorial ha (by omega)
   have h2 : b * (b - 1).factorial = b.factorial := Nat.mul_factorial_pred (by omega)
@@ -398,65 +307,65 @@ theorem three_fac {a b c n : ℕ} (hab : a < b) (hbc : b < c) (hc : c ≤ n) (ha
   exact h6.trans (Nat.factorial_dvd_factorial hc)
 
 /-- `L_{2i+2}` as a natural number. -/
-def g (i : ℕ) : ℕ := 2 * Nat.fib (2 * i + 1) + Nat.fib (2 * i + 2)
+def g (i : ℕ) : ℕ := 2 * fib (2 * i + 1) + fib (2 * i + 2)
 
-theorem g_succ (i : ℕ) : g (i + 1) ≤ 3 * g i ∧ g i < g (i + 1) := by
-  have h1 : Nat.fib (2 * (i + 1) + 1) = Nat.fib (2 * i + 1) + Nat.fib (2 * i + 2) := by
+lemma g_succ (i : ℕ) : g (i + 1) ≤ 3 * g i ∧ g i < g (i + 1) := by
+  have h1 : fib (2 * (i + 1) + 1) = fib (2 * i + 1) + fib (2 * i + 2) := by
     have : 2 * (i + 1) + 1 = 2 * i + 1 + 2 := by ring
-    rw [this, Nat.fib_add_two]
-  have h2 : Nat.fib (2 * (i + 1) + 2) = Nat.fib (2 * i + 2) + Nat.fib (2 * (i + 1) + 1) := by
+    rw [this, fib_add_two]
+  have h2 : fib (2 * (i + 1) + 2) = fib (2 * i + 2) + fib (2 * (i + 1) + 1) := by
     have : 2 * (i + 1) + 2 = 2 * i + 2 + 2 := by ring
-    rw [this, Nat.fib_add_two]; rfl
-  have h3 : 0 < Nat.fib (2 * i + 1) := Nat.fib_pos.2 (by omega)
-  have h4 : Nat.fib (2 * i + 1) ≤ Nat.fib (2 * i + 2) := Nat.fib_le_fib_succ
-  have h5 : Nat.fib (2 * i + 2) = Nat.fib (2 * i) + Nat.fib (2 * i + 1) := Nat.fib_add_two
-  have h6 : Nat.fib (2 * i) ≤ Nat.fib (2 * i + 1) := Nat.fib_le_fib_succ
+    rw [this, fib_add_two]; rfl
+  have h3 : 0 < fib (2 * i + 1) := fib_pos.2 (by omega)
+  have h4 : fib (2 * i + 1) ≤ fib (2 * i + 2) := fib_le_fib_succ
+  have h5 : fib (2 * i + 2) = fib (2 * i) + fib (2 * i + 1) := fib_add_two
+  have h6 : fib (2 * i) ≤ fib (2 * i + 1) := fib_le_fib_succ
   unfold g
   omega
 
-theorem fib_six (i : ℕ) :
-    Nat.fib (6 * i + 6) = Nat.fib (2 * i + 2) * (g i - 1) * (g i + 1) := by
+lemma fib_six (i : ℕ) :
+    fib (6 * i + 6) = fib (2 * i + 2) * (g i - 1) * (g i + 1) := by
   have hc := cas (2 * i + 1)
   have hodd : Odd (2 * i + 1) := ⟨i, rfl⟩
   rw [hodd.neg_one_pow] at hc
   have hg : 1 ≤ g i := by
-    have : 0 < Nat.fib (2 * i + 1) := Nat.fib_pos.2 (by omega)
+    have : 0 < fib (2 * i + 1) := fib_pos.2 (by omega)
     unfold g; omega
   have h0 := fadd (2 * i + 2 + (2 * i + 2)) (2 * i + 2)
   have h1 := fadd (2 * i + 2) (2 * i + 2)
   have h2 := fadd (2 * i + 2 + 1) (2 * i + 2)
   have e1 : 2 * i + 2 + (2 * i + 2) + 1 = 2 * i + 2 + 1 + (2 * i + 2) := by ring
   rw [e1, h1, h2] at h0
-  have h3 : (Nat.fib (2 * i + 2 + 1) : ℤ) = Nat.fib (2 * i + 1) + Nat.fib (2 * i + 2) := by
-    exact_mod_cast (Nat.fib_add_two (n := 2 * i + 1))
-  have h4 : (Nat.fib (2 * i + 2 + 1 + 1) : ℤ) = Nat.fib (2 * i + 2) + Nat.fib (2 * i + 2 + 1) := by
-    exact_mod_cast (Nat.fib_add_two (n := 2 * i + 2))
+  have h3 : (fib (2 * i + 2 + 1) : ℤ) = fib (2 * i + 1) + fib (2 * i + 2) := by
+    exact_mod_cast (fib_add_two (n := 2 * i + 1))
+  have h4 : (fib (2 * i + 2 + 1 + 1) : ℤ) = fib (2 * i + 2) + fib (2 * i + 2 + 1) := by
+    exact_mod_cast (fib_add_two (n := 2 * i + 2))
   rw [h4, h3] at h0
   have e3 : 2 * i + 1 + 1 = 2 * i + 2 := rfl
   rw [e3] at hc
   have e6 : 2 * i + 2 + (2 * i + 2) + (2 * i + 2) = 6 * i + 6 := by ring
   rw [e6] at h0
-  have hgz : (g i : ℤ) = 2 * Nat.fib (2 * i + 1) + Nat.fib (2 * i + 2) := by
+  have hgz : (g i : ℤ) = 2 * fib (2 * i + 1) + fib (2 * i + 2) := by
     unfold g; push_cast; ring
   zify [hg]
   rw [h0, hgz]
-  generalize (Nat.fib (2 * i + 1) : ℤ) = x at *
-  generalize (Nat.fib (2 * i + 2) : ℤ) = y at *
+  generalize (fib (2 * i + 1) : ℤ) = x at *
+  generalize (fib (2 * i + 2) : ℤ) = y at *
   linear_combination y * hc
 
 /-- Reduction modulo `F_k` for even `k`: a value `T` with `0 < T`, `3 T < F_k` congruent to `F_m` is itself a
 Fibonacci number with index of the same parity as `m`. -/
-theorem reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (hTk : 3 * T < Nat.fib k) :
-    ∀ m : ℕ, ((Nat.fib k : ℤ) ∣ Nat.fib m - T) → ∃ i < k, T = Nat.fib i ∧ (i + m) % 2 = 0 := by
+lemma reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (hTk : 3 * T < fib k) :
+    ∀ m : ℕ, ((fib k : ℤ) ∣ fib m - T) → ∃ i < k, T = fib i ∧ (i + m) % 2 = 0 := by
   intro m
   induction m using Nat.strong_induction_on with
   | _ m ih =>
     intro h
-    have hFpos : 0 < Nat.fib k := Nat.fib_pos.2 (by omega)
+    have hFpos : 0 < fib k := fib_pos.2 (by omega)
     rcases Nat.lt_or_ge m k with h1 | h1
-    · have hlt : Nat.fib m < Nat.fib k := by
-        have h2 : Nat.fib m ≤ Nat.fib (k - 1) := Nat.fib_mono (by omega)
-        have h3 : Nat.fib (k - 1) < Nat.fib (k - 1 + 1) := Nat.fib_lt_fib_succ (by omega)
+    · have hlt : fib m < fib k := by
+        have h2 : fib m ≤ fib (k - 1) := fib_mono (by omega)
+        have h3 : fib (k - 1) < fib (k - 1 + 1) := fib_lt_fib_succ (by omega)
         rw [Nat.sub_add_cancel (by omega)] at h3
         omega
       refine ⟨m, h1, ?_, by omega⟩
@@ -464,12 +373,12 @@ theorem reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (h
       have hc0 : c = 0 := by
         rcases lt_trichotomy c 0 with h2 | h2 | h2
         · exfalso
-          have : (Nat.fib k : ℤ) * c ≤ (Nat.fib k : ℤ) * (-1) := by
+          have : (fib k : ℤ) * c ≤ (fib k : ℤ) * (-1) := by
             apply mul_le_mul_of_nonneg_left _ (by positivity); omega
           omega
         · exact h2
         · exfalso
-          have : (Nat.fib k : ℤ) * 1 ≤ (Nat.fib k : ℤ) * c := by
+          have : (fib k : ℤ) * 1 ≤ (fib k : ℤ) * c := by
             apply mul_le_mul_of_nonneg_left _ (by positivity); omega
           omega
       rw [hc0, mul_zero] at hc
@@ -487,9 +396,9 @@ theorem reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (h
         · exfalso
           rw [hse.neg_one_pow] at hid
           obtain ⟨c, hc⟩ := h
-          have hd : (Nat.fib k : ℤ) * (L s - c) = Nat.fib w + T := by
+          have hd : (fib k : ℤ) * (L s - c) = fib w + T := by
             rw [mul_sub, ← hc, hid]; ring
-          have hwle : Nat.fib w ≤ Nat.fib k := Nat.fib_mono (by omega)
+          have hwle : fib w ≤ fib k := fib_mono (by omega)
           rcases Nat.eq_zero_or_pos s with hs0 | hs0
           · have hwk : w = k := by omega
             rw [hwk] at hd
@@ -497,31 +406,31 @@ theorem reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (h
             have : q = 1 ∨ q ≤ 0 ∨ 2 ≤ q := by omega
             rcases this with rfl | hq | hq
             · omega
-            · have : (Nat.fib k : ℤ) * q ≤ (Nat.fib k : ℤ) * 0 := by
+            · have : (fib k : ℤ) * q ≤ (fib k : ℤ) * 0 := by
                 apply mul_le_mul_of_nonneg_left hq (by positivity)
               omega
-            · have : (Nat.fib k : ℤ) * 2 ≤ (Nat.fib k : ℤ) * q := by
+            · have : (fib k : ℤ) * 2 ≤ (fib k : ℤ) * q := by
                 apply mul_le_mul_of_nonneg_left hq (by positivity)
               omega
           · have hs2 : 2 ≤ s := by
               rcases hse with ⟨r, hr⟩; omega
-            have hw2 : Nat.fib w ≤ Nat.fib (k - 2) := Nat.fib_mono (by omega)
-            have hf : Nat.fib (k - 2 + 2) = Nat.fib (k - 2) + Nat.fib (k - 2 + 1) := Nat.fib_add_two
+            have hw2 : fib w ≤ fib (k - 2) := fib_mono (by omega)
+            have hf : fib (k - 2 + 2) = fib (k - 2) + fib (k - 2 + 1) := fib_add_two
             have hk2 : k - 2 + 2 = k := by omega
             rw [hk2] at hf
-            have hm : Nat.fib (k - 2) ≤ Nat.fib (k - 2 + 1) := Nat.fib_le_fib_succ
+            have hm : fib (k - 2) ≤ fib (k - 2 + 1) := fib_le_fib_succ
             generalize L s - c = q at hd
             have : q ≤ 0 ∨ 1 ≤ q := by omega
             rcases this with hq | hq
-            · have : (Nat.fib k : ℤ) * q ≤ (Nat.fib k : ℤ) * 0 := by
+            · have : (fib k : ℤ) * q ≤ (fib k : ℤ) * 0 := by
                 apply mul_le_mul_of_nonneg_left hq (by positivity)
               omega
-            · have : (Nat.fib k : ℤ) * 1 ≤ (Nat.fib k : ℤ) * q := by
+            · have : (fib k : ℤ) * 1 ≤ (fib k : ℤ) * q := by
                 apply mul_le_mul_of_nonneg_left hq (by positivity)
               omega
         · rw [hso.neg_one_pow] at hid
           have hwk : w < k := by rcases hso with ⟨r, hr⟩; omega
-          have hd : (Nat.fib k : ℤ) ∣ Nat.fib w - T := by
+          have hd : (fib k : ℤ) ∣ fib w - T := by
             obtain ⟨c, hc⟩ := h
             exact ⟨c - L s, by rw [mul_sub, ← hc, hid]; ring⟩
           have hwm : w < m := by omega
@@ -535,13 +444,13 @@ theorem reduce {k : ℕ} (hk : Even k) (hk3 : 3 ≤ k) {T : ℕ} (hT : 0 < T) (h
         have hid := even_id w k hk
         have e1 : w + k + k = m := by omega
         rw [e1] at hid
-        have hd : (Nat.fib k : ℤ) ∣ Nat.fib w - T := by
+        have hd : (fib k : ℤ) ∣ fib w - T := by
           obtain ⟨c, hc⟩ := h
           exact ⟨c - L (w + k), by rw [mul_sub, ← hc, hid]; ring⟩
         obtain ⟨i, hi, hTi, hpar⟩ := ih w (by omega) hd
         exact ⟨i, hi, hTi, by omega⟩
 
-theorem pow_dvd_fac (h : ℕ) : 2 ^ h ∣ (2 * h).factorial := by
+lemma pow_dvd_fac (h : ℕ) : 2 ^ h ∣ (2 * h).factorial := by
   induction h with
   | zero => simp
   | succ h ih =>
@@ -551,16 +460,16 @@ theorem pow_dvd_fac (h : ℕ) : 2 ^ h ∣ (2 * h).factorial := by
     · exact ⟨h + 1, by ring⟩
     · exact ih.mul_left _
 
-theorem two_pow_le_fib (a : ℕ) : 2 ^ a ≤ Nat.fib (2 * a + 2) := by
+lemma two_pow_le_fib (a : ℕ) : 2 ^ a ≤ fib (2 * a + 2) := by
   induction a with
   | zero => simp
   | succ a ih =>
     have e : 2 * (a + 1) + 2 = 2 * a + 2 + 2 := by ring
-    rw [e, Nat.fib_add_two, pow_succ]
-    have : Nat.fib (2 * a + 2) ≤ Nat.fib (2 * a + 2 + 1) := Nat.fib_le_fib_succ
+    rw [e, fib_add_two, pow_succ]
+    have : fib (2 * a + 2) ≤ fib (2 * a + 2 + 1) := fib_le_fib_succ
     omega
 
-theorem sq_lt_two_pow (j : ℕ) (hj : 30 ≤ j) : (2 * j + 20) ^ 2 + 10 < 2 ^ j := by
+lemma sq_lt_two_pow (j : ℕ) (hj : 30 ≤ j) : (2 * j + 20) ^ 2 + 10 < 2 ^ j := by
   induction j, hj using Nat.le_induction with
   | base => norm_num
   | succ j hj ih =>
@@ -572,7 +481,7 @@ theorem sq_lt_two_pow (j : ℕ) (hj : 30 ≤ j) : (2 * j + 20) ^ 2 + 10 < 2 ^ j 
     omega
 
 /-- There is no solution with `n` large. -/
-theorem no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : Nat.fib m = n.factorial + n * (n + 1) / 2) : False := by
+lemma no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : fib m = n.factorial + n * (n + 1) / 2) : False := by
   -- the modulus
   have hex : ∃ i, n < g i + 1 := by
     have hmono : ∀ i, i ≤ g i := by
@@ -595,11 +504,11 @@ theorem no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : Nat.fib m = n.factorial
         have := (g_succ j).1
         omega
   obtain ⟨hi1, hi2⟩ := hi
-  have hx : 0 < Nat.fib (2 * i + 1) := Nat.fib_pos.2 (by omega)
-  have hy : 0 < Nat.fib (2 * i + 2) := Nat.fib_pos.2 (by omega)
-  have hxy : Nat.fib (2 * i + 1) ≤ Nat.fib (2 * i + 2) := Nat.fib_le_fib_succ
-  have hgdef : g i = 2 * Nat.fib (2 * i + 1) + Nat.fib (2 * i + 2) := rfl
-  have hkdvd : Nat.fib (6 * i + 6) ∣ n.factorial := by
+  have hx : 0 < fib (2 * i + 1) := fib_pos.2 (by omega)
+  have hy : 0 < fib (2 * i + 2) := fib_pos.2 (by omega)
+  have hxy : fib (2 * i + 1) ≤ fib (2 * i + 2) := fib_le_fib_succ
+  have hgdef : g i = 2 * fib (2 * i + 1) + fib (2 * i + 2) := rfl
+  have hkdvd : fib (6 * i + 6) ∣ n.factorial := by
     rw [fib_six]
     exact three_fac (by omega) (by omega) hi1 hy
   -- T
@@ -610,31 +519,31 @@ theorem no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : Nat.fib m = n.factorial
     have : 2 * 1 ≤ n * (n + 1) := by nlinarith
     omega
   rw [hT] at h
-  have hTk : 3 * T < Nat.fib (6 * i + 6) := by
+  have hTk : 3 * T < fib (6 * i + 6) := by
     rw [fib_six]
-    have h3 : g i ≤ 3 * Nat.fib (2 * i + 2) := by omega
+    have h3 : g i ≤ 3 * fib (2 * i + 2) := by omega
     have hg1 : 40000000 ≤ g i := by omega
     obtain ⟨q, hq⟩ : ∃ q, g i = q + 1 := ⟨g i - 1, by omega⟩
     rw [hq] at h3 hi2 hg1 ⊢
     rw [Nat.add_sub_cancel]
     have h4 : n * (n + 1) ≤ (3 * (q + 1)) * (3 * (q + 1) + 1) := Nat.mul_le_mul hi2 (by omega)
-    have h5 : (q + 1) * q * (q + 1 + 1) ≤ 3 * (Nat.fib (2 * i + 2) * q * (q + 1 + 1)) := by
-      calc (q + 1) * q * (q + 1 + 1) ≤ (3 * Nat.fib (2 * i + 2)) * q * (q + 1 + 1) := by gcongr
+    have h5 : (q + 1) * q * (q + 1 + 1) ≤ 3 * (fib (2 * i + 2) * q * (q + 1 + 1)) := by
+      calc (q + 1) * q * (q + 1 + 1) ≤ (3 * fib (2 * i + 2)) * q * (q + 1 + 1) := by gcongr
         _ = _ := by ring
     have h6 : 9 * ((3 * (q + 1)) * (3 * (q + 1) + 1)) < 2 * ((q + 1) * q * (q + 1 + 1)) := by
       have : 39999999 ≤ q := by omega
       nlinarith [mul_nonneg (Nat.zero_le q) (Nat.zero_le q), Nat.mul_le_mul this (Nat.mul_le_mul (le_refl q) (le_refl q))]
     omega
-  have hdvd : ((Nat.fib (6 * i + 6) : ℕ) : ℤ) ∣ Nat.fib m - T := by
+  have hdvd : ((fib (6 * i + 6) : ℕ) : ℤ) ∣ fib m - T := by
     rw [h]; push_cast
-    have : ((Nat.fib (6 * i + 6) : ℕ) : ℤ) ∣ (n.factorial : ℤ) := by exact_mod_cast hkdvd
+    have : ((fib (6 * i + 6) : ℕ) : ℤ) ∣ (n.factorial : ℤ) := by exact_mod_cast hkdvd
     simpa using this
   obtain ⟨r, -, hTr, hpar⟩ := reduce ⟨3 * i + 3, by ring⟩ (by omega) hTpos hTk m hdvd
   -- now `F_m - F_r = n!`
   have hfac : 0 < n.factorial := Nat.factorial_pos n
   have hrm : r < m := by
     by_contra hge
-    have : Nat.fib m ≤ Nat.fib r := Nat.fib_mono (by omega)
+    have : fib m ≤ fib r := fib_mono (by omega)
     omega
   obtain ⟨d, hd⟩ : ∃ d, m = r + d + d := ⟨(m - r) / 2, by omega⟩
   have hdpos : 0 < d := by omega
@@ -643,25 +552,25 @@ theorem no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : Nat.fib m = n.factorial
     have h1 : 2 ^ (J + 5) ∣ n.factorial :=
       (pow_dvd_fac (J + 5)).trans (Nat.factorial_dvd_factorial (by omega))
     exact_mod_cast h1
-  have hnf : (n.factorial : ℤ) = Nat.fib m - Nat.fib r := by
-    have : Nat.fib m = n.factorial + Nat.fib r := by rw [h, ← hTr]
+  have hnf : (n.factorial : ℤ) = fib m - fib r := by
+    have : fib m = n.factorial + fib r := by rw [h, ← hTr]
     rw [this]; push_cast; ring
   have hle : 6 * 2 ^ J ≤ m := by
     rcases Nat.even_or_odd d with he | ho
     · have hid := even_id r d he
       rw [← hd] at hid
-      have : ((2 : ℤ) ^ (J + 5)) ∣ Nat.fib d * L (r + d) := by
+      have : ((2 : ℤ) ^ (J + 5)) ∣ fib d * L (r + d) := by
         rw [hnf, hid] at hpow; simpa using hpow
       exact (Nat.le_of_dvd hdpos (key2 this)).trans (by omega)
     · have hid := refl_id r d
       rw [← hd, ho.neg_one_pow] at hid
-      have : ((2 : ℤ) ^ (J + 5)) ∣ Nat.fib (r + d) * L d := by
+      have : ((2 : ℤ) ^ (J + 5)) ∣ fib (r + d) * L d := by
         rw [hnf, hid] at hpow
-        have e : L d * (Nat.fib (r + d) : ℤ) - -1 * (Nat.fib r : ℤ) - Nat.fib r = Nat.fib (r + d) * L d := by ring
+        have e : L d * (fib (r + d) : ℤ) - -1 * (fib r : ℤ) - fib r = fib (r + d) * L d := by ring
         rwa [e] at hpow
       exact (Nat.le_of_dvd (by omega) (key2 this)).trans (by omega)
   -- size
-  have hup : Nat.fib m < 2 ^ (n * n + 1) := by
+  have hup : fib m < 2 ^ (n * n + 1) := by
     have h1 : n.factorial ≤ n ^ n := Nat.factorial_le_pow n
     have h2 : n ^ n ≤ (2 ^ n) ^ n := Nat.pow_le_pow_left (Nat.lt_two_pow_self).le n
     have h3 : T < 2 ^ (n * n) := by
@@ -669,8 +578,8 @@ theorem no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : Nat.fib m = n.factorial
       exact lt_of_le_of_lt h4 Nat.lt_two_pow_self
     rw [← pow_mul] at h2
     rw [h, pow_succ]; omega
-  have hlow : 2 ^ (2 ^ J) ≤ Nat.fib m :=
-    (two_pow_le_fib (2 ^ J)).trans (Nat.fib_mono (by
+  have hlow : 2 ^ (2 ^ J) ≤ fib m :=
+    (two_pow_le_fib (2 ^ J)).trans (fib_mono (by
       have : 1 ≤ 2 ^ J := Nat.one_le_two_pow
       omega))
   have hexp : 2 ^ J < n * n + 1 := (Nat.pow_lt_pow_iff_right (by norm_num)).1 (lt_of_le_of_lt hlow hup)
@@ -681,7 +590,7 @@ theorem no_large (n m : ℕ) (hn : 140000000 ≤ n) (h : Nat.fib m = n.factorial
 
 end OMA.FacTri
 
-theorem solution : OMA.R_oeis_a101292_R1.H1 := by
+lemma solution : OMA.R_oeis_a101292_R1.H1 := by
   intro n m _ h
   by_contra hlt
   exact OMA.FacTri.no_large n m (by omega) h
@@ -707,29 +616,29 @@ def leftOffset (positive : Bool) : ℕ := if positive then 0 else 16
 
 def rightOffset (positive : Bool) : ℕ := if positive then 16 else 0
 
-private theorem cassini (m : ℕ) :
-    (2 * (Nat.fib (m + 1) : ℤ) - Nat.fib m)^2 - 5 * (Nat.fib m : ℤ)^2 =
+private lemma cassini (m : ℕ) :
+    (2 * (fib (m + 1) : ℤ) - fib m)^2 - 5 * (fib m : ℤ)^2 =
       4 * (-1)^m := by
   induction m with
-  | zero => norm_num [Nat.fib]
+  | zero => norm_num [fib]
   | succ m ih =>
-    rw [show m.succ + 1 = m + 2 by omega, Nat.fib_add_two, Nat.cast_add, pow_succ (-1 : ℤ) m]
+    rw [show m.succ + 1 = m + 2 by omega, fib_add_two, Nat.cast_add, pow_succ (-1 : ℤ) m]
     linarith only [ih]
 
-private theorem fibonacci_square (m : ℕ) :
+private lemma fibonacci_square (m : ℕ) :
     ∃ (positive : Bool) (z : ℕ),
-      z^2 + leftOffset positive = 5 * (2 * Nat.fib m)^2 + rightOffset positive := by
-  let t : ℤ := 2 * (Nat.fib (m+1) : ℤ) - Nat.fib m
-  have h : t^2 - 5 * (Nat.fib m : ℤ)^2 = 4 * (-1)^m := cassini m
+      z^2 + leftOffset positive = 5 * (2 * fib m)^2 + rightOffset positive := by
+  let t : ℤ := 2 * (fib (m+1) : ℤ) - fib m
+  have h : t^2 - 5 * (fib m : ℤ)^2 = 4 * (-1)^m := cassini m
   have habs := sq_abs t
   rcases neg_one_pow_eq_or ℤ m with e | e
   · refine ⟨true, 2 * t.natAbs, ?_⟩
-    change (2 * t.natAbs)^2 + 0 = 5 * (2 * Nat.fib m)^2 + 16
+    change (2 * t.natAbs)^2 + 0 = 5 * (2 * fib m)^2 + 16
     rw [e] at h
     zify
     nlinarith only [h, habs]
   · refine ⟨false, 2 * t.natAbs, ?_⟩
-    change (2 * t.natAbs)^2 + 16 = 5 * (2 * Nat.fib m)^2 + 0
+    change (2 * t.natAbs)^2 + 16 = 5 * (2 * fib m)^2 + 0
     rw [e] at h
     zify
     nlinarith only [h, habs]
@@ -755,17 +664,17 @@ def valid (t : Row) (s : Bool) : Bool :=
     (!(squares t s).testBit ((5 * (r * (r+1))^2 + rightOffset s) % t.modulus) ||
       (allowed t s).testBit r)
 
-private theorem allowed_of_solution {n m : ℕ} (he : Nat.fib m = n.factorial + n*(n+1)/2)
-    {s : Bool} {z : ℕ} (hz : z^2 + leftOffset s = 5*(2*Nat.fib m)^2 + rightOffset s)
+private lemma allowed_of_solution {n m : ℕ} (he : fib m = n.factorial + n*(n+1)/2)
+    {s : Bool} {z : ℕ} (hz : z^2 + leftOffset s = 5*(2*fib m)^2 + rightOffset s)
     {t : Row} (hv : valid t s = true) (hp : 0 < t.modulus) (hle : t.modulus ≤ n) :
     (allowed t s).testBit (n % t.modulus) = true := by
   let p := t.modulus
-  have hf : 2*Nat.fib m = 2*n.factorial + n*(n+1) := by
+  have hf : 2*fib m = 2*n.factorial + n*(n+1) := by
     rw [he, Nat.mul_add, Nat.mul_div_cancel' (Nat.two_dvd_mul_add_one n)]
   have fact : n.factorial ≡ 0 [MOD p] :=
     Nat.modEq_zero_iff_dvd.mpr (Nat.dvd_factorial hp hle)
   have rn : n ≡ n%p [MOD p] := (Nat.mod_modEq _ _).symm
-  have tri : 2*Nat.fib m ≡ (n%p)*(n%p+1) [MOD p] := by
+  have tri : 2*fib m ≡ (n%p)*(n%p+1) [MOD p] := by
     rw [hf]
     simpa using (fact.mul_left 2).add (rn.mul (rn.add_right 1))
   have e : (z%p)^2 + leftOffset s ≡ 5*((n%p)*(n%p+1))^2 + rightOffset s [MOD p] :=
@@ -790,7 +699,7 @@ def tiles (p mask : ℕ) : ℕ → ℕ
   | 0 => mask
   | h+1 => let prev := tiles p mask h; prev ||| (prev <<< (p * 2^h))
 
-private theorem tile_keeps {p mask h i : ℕ} (hi : i < p*2^h)
+private lemma tile_keeps {p mask h i : ℕ} (hi : i < p*2^h)
     (hb : mask.testBit (i%p) = true) : (tiles p mask h).testBit i = true := by
   induction h generalizing i with
   | zero =>
@@ -823,7 +732,7 @@ def screen (s : Bool) (base span : ℕ) : List Row → ℕ
       ((tiles t.modulus (allowed t s) t.depth) >>> (base % t.modulus)) &&& screen s base span ts
     else screen s base span ts
 
-private theorem screen_keeps {s : Bool} {base span i : ℕ} (hi : i < span)
+private lemma screen_keeps {s : Bool} {base span i : ℕ} (hi : i < span)
     (hs : span ≤ blockWidth) (ts : List Row)
     (hw : ∀ t ∈ ts, 0 < t.modulus ∧ blockWidth + t.modulus ≤ t.modulus * 2^t.depth)
     (hb : ∀ t ∈ ts, t.modulus ≤ base → (allowed t s).testBit ((base+i)%t.modulus) = true) :
@@ -880,21 +789,21 @@ def rows : List Row := [
   ⟨149, 13, 441852139177177952668163358831104772057793267, 506979650667259209718993179200267078184705665, 686396187477764947898361543838440675230211183, 562002560821123560467226493273816250440735123⟩,
   ⟨151, 13, 425021430996567349671854096638566139059703607, 38530941524789361121097528723407771052484126, 2566746353862747411610681792189425004047862887, 1030747089958792358333466747631923634411605562⟩]
 
-private theorem row_checks :
+private lemma row_checks :
     (rows.all fun t =>
       decide (0 < t.modulus ∧ blockWidth + t.modulus ≤ t.modulus * 2^t.depth) &&
       valid t true && valid t false) = true := by decide +kernel
 
 /-- Both signs have empty intersections in the initial interval and in all 134 blocks. -/
-private theorem range_checks :
+private lemma range_checks :
     (screen false 101 50 rows == 0 && screen true 101 50 rows == 0 &&
       (List.range 134).all fun j =>
         let base := 151 + j * blockWidth
         screen false base blockWidth rows == 0 && screen true base blockWidth rows == 0) = true := by
   decide +kernel
 
-private theorem excluded {n m : ℕ} (hn : 101 ≤ n) (hbound : n < 140000000)
-    (he : Nat.fib m = n.factorial + n*(n+1)/2) : False := by
+private lemma excluded {n m : ℕ} (hn : 101 ≤ n) (hbound : n < 140000000)
+    (he : fib m = n.factorial + n*(n+1)/2) : False := by
   obtain ⟨s, z, hz⟩ := fibonacci_square m
   have checks := range_checks
   simp only [Bool.and_eq_true, beq_iff_eq] at checks
@@ -929,7 +838,7 @@ private theorem excluded {n m : ℕ} (hn : 101 ≤ n) (hbound : n < 140000000)
 
 end OMA.FactoriangularSieve
 
-theorem solution : OMA.R_oeis_a101292_R1.H2 := by
+lemma solution : OMA.R_oeis_a101292_R1.H2 := by
   intro n m hn hbound he
   exact OMA.FactoriangularSieve.excluded hn hbound he
 end Sol_1

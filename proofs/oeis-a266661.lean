@@ -50,11 +50,6 @@ lemma a_rec (m : ℕ) : ((a (m + 6) : ℕ) : ℤ) = 17 * a (m + 4) - 16 * a (m +
     rw [a_odd (m + 6) (by omega) (by omega), a_odd (m + 4) (by omega) (by omega),
       a_odd (m + 2) (by omega) (by omega)]; ring
 
-lemma coeff_term (f : ℕ → ℤ) (c : ℤ) (k n : ℕ) :
-    coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
-  rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
-  split_ifs <;> simp [coeff_mk]
-
 end A266661
 
 set_option maxHeartbeats 1600000 in
@@ -71,27 +66,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266661.main := by
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
     simpa [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega] using a_rec m
-  · have hD : ((1 - X) * (1 + X) * (1 - 4 * X) * (1 + 4 * X) : PowerSeries ℤ) =
-        C 1 * X ^ 0 + C (-17) * X ^ 2 + C 16 * X ^ 4 := by simp only [map_one, map_ofNat, map_neg]; ring
-    have hN : (1 + 6 * X - 14 * X ^ 2 + 22 * X ^ 3 - 32 * X ^ 4 + 32 * X ^ 5 : PowerSeries ℤ) =
-        C 1 * X ^ 0 + C 6 * X ^ 1 + C (-14) * X ^ 2 + C 22 * X ^ 3 + C (-32) * X ^ 4 + C 32 * X ^ 5 := by
-      simp only [map_one, map_ofNat, map_neg]; ring
-    have h0 : a 0 = 1 := by decide
-    have h1 : a 1 = 6 := by decide
-    have h2 := a_even 2 (by omega) rfl
-    have h3 := a_odd 3 (by omega) rfl
-    have h4 := a_even 4 (by omega) rfl
-    have h5 := a_odd 5 (by omega) rfl
-    rw [hD, hN]; ext n
-    simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
-    rcases n with _ | _ | _ | _ | _ | _ | n
-    · simp [h0]
-    · simp [h0, h1]
-    · simp [h0, h2]
-    · simp [h1, h3]
-    · simp [h0, h2, h4]
-    · simp [h1, h3, h5]
-    · have := a_rec n; simp; linarith
+  · ring_nf
+    ext (_|_|_|_|_|_|n) <;>
+      simp (disch := omega) [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,
+        a_even,a_odd,show a 0 = 1 by decide,show a 1 = 6 by decide] <;> try norm_num
+    have := a_rec n
+    omega
   · intro n hn ho
     rw [a_odd n (by omega) (Nat.odd_iff.mp ho), pow_succ, pow_mul]; norm_num; ring
   · intro n hn he
