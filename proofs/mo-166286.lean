@@ -1,209 +1,175 @@
 import OMAStatements.S_mo_166286
 
-open Polynomial NumberField OMA.S_mo_166286
+open Polynomial NumberField
 
-private theorem presentation {K : Type*} [Field K] [NumberField K] {f : ℤ[X]}
-    (hm : f.Monic) (hf : Irreducible (f.map (algebraMap ℤ ℚ)))
-    (e : AdjoinRoot (f.map (algebraMap ℤ ℚ)) ≃ₐ[ℚ] K) :
-    f.natDegree = Module.finrank ℚ K := by
-  rw [← e.toLinearEquiv.finrank_eq, ← hm.natDegree_map (algebraMap ℤ ℚ)]
-  exact (AdjoinRoot.powerBasis hf.ne_zero).finrank.symm
+namespace OMA.Helper
 
-private theorem resultant_norm {K : Type*} [Field K] [NumberField K]
-    (pb : PowerBasis ℚ K) (g : ℚ[X]) (n : ℕ) (hn : g.natDegree ≤ n) :
-    (minpoly ℚ pb.gen).resultant g (minpoly ℚ pb.gen).natDegree n =
-      Algebra.norm ℚ (aeval pb.gen g) := by
-  classical
-  let φ := algebraMap ℚ ℂ
-  let f := minpoly ℚ pb.gen
-  apply (algebraMap ℚ ℂ).injective
-  change φ (f.resultant g f.natDegree n) = φ (Algebra.norm ℚ (aeval pb.gen g))
-  rw [← Polynomial.resultant_map_map, ← (minpoly.monic pb.isIntegral_gen).natDegree_map φ]
-  rw [Polynomial.resultant_eq_prod_eval _ _ _ (natDegree_map_le.trans hn) (IsAlgClosed.splits _)]
-  rw [(minpoly.monic pb.isIntegral_gen).map φ |>.leadingCoeff, one_pow, one_mul]
-  rw [Algebra.norm_eq_prod_embeddings ℚ ℂ]
-  have hs : f.Separable := Algebra.IsSeparable.isSeparable ℚ pb.gen
-  have hsep : (f.map φ).Separable := hs.map
-  rw [Finset.prod_multiset_map_count]
-  trans ∏ r : ((f.map φ).roots.toFinset : Finset ℂ), eval (r : ℂ) (g.map φ)
-  · rw [Finset.prod_coe_sort _ (fun r => eval r (g.map φ))]
-    apply Finset.prod_congr rfl
-    intro r hr
-    rw [Multiset.count_eq_one_of_mem (Polynomial.nodup_roots hsep) (Multiset.mem_toFinset.mp hr), pow_one]
-  · let e : (K →ₐ[ℚ] ℂ) ≃ ((f.map φ).roots.toFinset : Finset ℂ) :=
-      pb.liftEquiv'.trans (Equiv.subtypeEquivRight fun _ => Multiset.mem_toFinset.symm)
-    symm
-    apply Fintype.prod_equiv e
-    intro σ
-    change σ (aeval pb.gen g) = eval (σ pb.gen) (g.map φ)
-    rw [← aeval_algHom_apply, aeval_def, eval_map]
+variable {K : Type*} [Field K] [NumberField K]
 
-private theorem poly_power_discr {K : Type*} [Field K] [NumberField K]
-    (pb : PowerBasis ℚ K) (p : ℤ[X]) (hm : p.Monic)
-    (hp : minpoly ℚ pb.gen = p.map (algebraMap ℤ ℚ)) :
-    (algebraMap ℤ ℚ) p.discr = Algebra.discr ℚ (⇑pb.basis) := by
-  have hdeg : (minpoly ℚ pb.gen).natDegree = p.natDegree := by rw [hp, hm.natDegree_map]
-  have hrank : Module.finrank ℚ K = p.natDegree := pb.finrank.trans (pb.natDegree_minpoly.symm.trans hdeg)
-  have hpos : 0 < p.degree := by
-    rw [← natDegree_pos_iff_degree_pos, ← hrank]
-    exact Module.finrank_pos
-  have hR := Polynomial.resultant_deriv hpos
-  rw [hm.leadingCoeff, mul_one] at hR
-  have hN := resultant_norm pb (minpoly ℚ pb.gen).derivative (p.natDegree - 1)
-    (by rw [← hdeg]; exact natDegree_derivative_le _)
-  rw [hdeg, hp, derivative_map, resultant_map_map, hR] at hN
-  rw [Algebra.discr_powerBasis_eq_norm, hrank, hp, derivative_map, ← hN]
-  simp only [map_mul, map_pow, map_neg, map_one]
-  rw [← mul_assoc, ← mul_pow]
-  simp
+lemma discr_fin_cast {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] (x : B) {m m' : ℕ}
+    (h : m = m') :
+    Algebra.discr A (fun i : Fin m => x ^ (i : ℕ)) = Algebra.discr A (fun i : Fin m' => x ^ (i : ℕ)) := by
+  subst h; rfl
 
-private theorem discr_family {K : Type*} [Field K] [NumberField K] {n : ℕ}
-    (v : Fin n → RingOfIntegers K) :
-    (algebraMap ℤ ℚ) (Algebra.discr ℤ v) =
-      Algebra.discr ℚ (fun i => algebraMap (RingOfIntegers K) K (v i)) := by
-  rw [Algebra.discr_def, Algebra.discr_def, RingHom.map_det]
+lemma discr_cast {n : ℕ} (p : Fin n → 𝓞 K) :
+    ((Algebra.discr ℤ p : ℤ) : ℚ) = Algebra.discr ℚ (fun i => (p i : K)) := by
+  rw [Algebra.discr_def, Algebra.discr_def,
+    show ((Algebra.traceMatrix ℤ p).det : ℚ) = (Int.castRingHom ℚ) (Algebra.traceMatrix ℤ p).det from rfl,
+    RingHom.map_det]
   congr 1
   ext i j
-  change (algebraMap ℤ ℚ) (Algebra.trace ℤ (RingOfIntegers K) (v i * v j)) =
-    Algebra.trace ℚ K (algebraMap (RingOfIntegers K) K (v i) * algebraMap (RingOfIntegers K) K (v j))
-  rw [← map_mul]
-  exact (Algebra.trace_localization ℤ (nonZeroDivisors ℤ) (v i * v j)).symm
+  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Algebra.traceMatrix_apply,
+    Algebra.traceForm_apply, eq_intCast]
+  rw [Algebra.coe_trace_int]
+  norm_cast
 
-private theorem power_rational {K : Type*} [Field K] [NumberField K] (a : RingOfIntegers K)
-    (h : (minpoly ℤ a).natDegree = Module.finrank ℚ K) :
-    ∃ pb : PowerBasis ℚ K, pb.gen = algebraMap (RingOfIntegers K) K a := by
-  let x := algebraMap (RingOfIntegers K) K a
-  have ha : IsIntegral ℤ a := Algebra.IsIntegral.isIntegral a
-  have hx : IsIntegral ℚ x := Algebra.IsIntegral.isIntegral x
-  have hmin : minpoly ℚ x = (minpoly ℤ a).map (algebraMap ℤ ℚ) :=
-    minpoly.isIntegrallyClosed_eq_field_fractions ℚ K ha
-  have hd : (minpoly ℚ x).natDegree = Module.finrank ℚ K := by
-    rw [hmin, (minpoly.monic ha).natDegree_map, h]
-  have ht : (Algebra.adjoin ℚ ({x} : Set K)).toSubmodule = ⊤ := by
-    apply Submodule.eq_top_of_finrank_eq
-    change Module.finrank ℚ (Algebra.adjoin ℚ ({x} : Set K)) = Module.finrank ℚ K
-    rw [(Algebra.adjoin.powerBasis hx).finrank, Algebra.adjoin.powerBasis_dim, hd]
-  have hp : Algebra.adjoin ℚ ({x} : Set K) = ⊤ := by
-    apply top_unique
-    intro y _
-    change y ∈ (Algebra.adjoin ℚ ({x} : Set K)).toSubmodule
-    rw [ht]
-    trivial
-  exact ⟨PowerBasis.ofAdjoinEqTop hx hp, PowerBasis.ofAdjoinEqTop_gen hx hp⟩
+lemma span_top_of_discr {n : ℕ} (hn : Module.finrank ℚ K = n) (p : Fin n → 𝓞 K)
+    (hp : Algebra.discr ℤ p = NumberField.discr K) :
+    Submodule.span ℤ (Set.range p) = ⊤ := by
+  have hr : Module.finrank ℤ (𝓞 K) = n := by rw [RingOfIntegers.rank, hn]
+  let b := Module.finBasisOfFinrankEq ℤ (𝓞 K) hr
+  have hpv : p = Matrix.vecMul b ((b.toMatrix p).map (algebraMap ℤ (𝓞 K))) := by
+    funext j
+    simp only [Matrix.vecMul, dotProduct, Matrix.map_apply, Module.Basis.toMatrix_apply]
+    conv_lhs => rw [← b.sum_repr (p j)]
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [Algebra.smul_def, mul_comm]
+  have hd := Algebra.discr_of_matrix_vecMul b (b.toMatrix p)
+  rw [← hpv, hp, NumberField.discr_eq_discr K b] at hd
+  have h1 : (b.toMatrix p).det ^ 2 = 1 :=
+    mul_right_cancel₀ (NumberField.discr_ne_zero K) (by rw [one_mul]; exact hd.symm)
+  have hu : IsUnit (b.det p) := by
+    rw [Module.Basis.det_apply]
+    exact isUnit_iff_exists_inv.2 ⟨(b.toMatrix p).det, by rw [← sq]; exact h1⟩
+  exact ((b.is_basis_iff_det).2 hu).2
 
-private theorem discr_powers {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
-    (pb : PowerBasis R S) {n : ℕ} (hn : pb.dim = n) {x : S} (hx : pb.gen = x) :
-    Algebra.discr R (fun i : Fin n => x ^ (i : ℕ)) = Algebra.discr R (⇑pb.basis) := by
-  subst n
-  subst x
-  congr 1
-  funext i
-  exact (pb.basis_eq_pow i).symm
-
-private theorem discr_minpoly {K : Type*} [Field K] [NumberField K] (a : RingOfIntegers K)
-    (hn : (minpoly ℤ a).natDegree = Module.finrank ℚ K) :
-    (minpoly ℤ a).discr = Algebra.discr ℤ (fun i : Fin (minpoly ℤ a).natDegree => a ^ (i : ℕ)) := by
-  obtain ⟨pb, hpb⟩ := power_rational a hn
-  have hi : IsIntegral ℤ a := Algebra.IsIntegral.isIntegral a
-  have hmin : minpoly ℚ pb.gen = (minpoly ℤ a).map (algebraMap ℤ ℚ) := by
-    rw [hpb]
-    exact minpoly.isIntegrallyClosed_eq_field_fractions ℚ K hi
-  apply FaithfulSMul.algebraMap_injective ℤ ℚ
-  rw [poly_power_discr pb _ (minpoly.monic hi) hmin, discr_family]
-  simp only [map_pow]
-  rw [discr_powers pb (pb.finrank.symm.trans hn.symm) hpb]
-
-private theorem disc_to_adjoin {K : Type*} [Field K] [NumberField K]
-    (a : RingOfIntegers K) {n : ℕ} (h : n = Module.finrank ℚ K)
-    (hd : Algebra.discr ℤ (fun i : Fin n => a ^ (i : ℕ)) = NumberField.discr K) :
-    Algebra.adjoin ℤ ({a} : Set (RingOfIntegers K)) = ⊤ := by
-  classical
-  let b₀ := RingOfIntegers.basis K
-  have hc : Fintype.card (Module.Free.ChooseBasisIndex ℤ (RingOfIntegers K)) = n := by
-    rw [← Module.finrank_eq_card_basis b₀, RingOfIntegers.rank, h]
-  let b := b₀.reindex (Fintype.equivFinOfCardEq hc)
-  let v : Fin n → RingOfIntegers K := fun i => a ^ (i : ℕ)
-  let f := b.constr ℤ v
-  let M := LinearMap.toMatrix b b f
-  have hf (i : Fin n) : f (b i) = v i := b.constr_basis ℤ v i
-  have hM : Matrix.vecMul (⇑b) (M.map (algebraMap ℤ (RingOfIntegers K))) = v := by
-    funext i
-    rw [Matrix.vecMul, dotProduct, ← hf]
-    convert b.sum_repr (f (b i)) using 1
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [Matrix.map_apply, Algebra.smul_def]
-    dsimp only [M]
-    rw [LinearMap.toMatrix_apply, mul_comm]
-  have hd' := Algebra.discr_of_matrix_vecMul (⇑b) M
-  rw [hM, hd, NumberField.discr_eq_discr] at hd'
-  have hu : M.det ^ 2 = 1 := by
-    apply mul_right_cancel₀ (NumberField.discr_ne_zero K)
-    rw [← hd', one_mul]
-  have hunit : IsUnit M.det :=
-    isUnit_iff_dvd_one.mpr ⟨M.det, by simpa only [pow_two] using hu.symm⟩
-  let e : RingOfIntegers K ≃ₗ[ℤ] RingOfIntegers K :=
-    LinearEquiv.ofIsUnitDet (v := b) (v' := b) (f := f) hunit
-  apply top_unique
+omit [NumberField K] in
+lemma adjoin_top_of_span {n : ℕ} (a : 𝓞 K)
+    (h : Submodule.span ℤ (Set.range (fun i : Fin n => a ^ (i : ℕ))) = ⊤) :
+    Algebra.adjoin ℤ ({a} : Set (𝓞 K)) = ⊤ := by
+  rw [eq_top_iff]
   intro x _
-  let y := e.symm x
-  have hy : e y = x := e.apply_symm_apply x
-  rw [← hy, ← b.sum_repr y, map_sum]
-  apply Subalgebra.sum_mem
-  intro i _
-  rw [map_smul]
-  change (b.repr y i) • f (b i) ∈ _
-  rw [hf]
-  exact Subalgebra.smul_mem _ (pow_mem (Algebra.subset_adjoin (Set.mem_singleton a)) _) _
+  have hx : x ∈ Submodule.span ℤ (Set.range (fun i : Fin n => a ^ (i : ℕ))) :=
+    h ▸ Submodule.mem_top
+  have hle : Submodule.span ℤ (Set.range (fun i : Fin n => a ^ (i : ℕ))) ≤
+      Subalgebra.toSubmodule (Algebra.adjoin ℤ ({a} : Set (𝓞 K))) := by
+    rw [Submodule.span_le]
+    rintro _ ⟨i, rfl⟩
+    exact Subalgebra.pow_mem (Algebra.adjoin ℤ ({a} : Set (𝓞 K)))
+      (Algebra.subset_adjoin (Set.mem_singleton a)) _
+  exact hle hx
 
-private theorem certificate {K : Type*} [Field K] [NumberField K] (a : RingOfIntegers K) :
-    gpCheck (Module.finrank ℚ K) (NumberField.discr K) (minpoly ℤ a) = true ↔
-      Algebra.adjoin ℤ ({a} : Set (RingOfIntegers K)) = ⊤ := by
-  simp only [gpCheck, decide_eq_true_eq]
-  constructor
-  · rintro ⟨hn, hd⟩
-    exact disc_to_adjoin a hn ((discr_minpoly a hn).symm.trans hd)
-  · intro h
-    have hi : IsIntegral ℤ a := Algebra.IsIntegral.isIntegral a
-    let pb := PowerBasis.ofAdjoinEqTop' hi h
-    have hdim : pb.dim = (minpoly ℤ a).natDegree := PowerBasis.ofAdjoinEqTop'_dim hi h
-    have hn : (minpoly ℤ a).natDegree = Module.finrank ℚ K :=
-      hdim.symm.trans (pb.finrank.symm.trans (RingOfIntegers.rank K))
-    refine ⟨hn, ?_⟩
-    rw [discr_minpoly a hn, discr_powers pb hdim (PowerBasis.ofAdjoinEqTop'_gen hi h)]
-    exact NumberField.discr_eq_discr K pb.basis
+lemma discr_powers (a : 𝓞 K) (hdeg : (minpoly ℤ a).natDegree = Module.finrank ℚ K) :
+    Algebra.discr ℤ (fun i : Fin (minpoly ℤ a).natDegree => a ^ (i : ℕ)) =
+      Polynomial.discr (minpoly ℤ a) := by
+  set g := minpoly ℤ a with hg
+  set n := g.natDegree with hn
+  set α : K := (a : K) with hα
+  have hαint : IsIntegral ℚ α := Algebra.IsIntegral.isIntegral α
+  have hgmon : g.Monic := minpoly.monic (RingOfIntegers.isIntegral a)
+  have hmin : minpoly ℚ α = g.map (algebraMap ℤ ℚ) := by
+    rw [hg, ← minpoly.algebraMap_eq RingOfIntegers.coe_injective a]
+    exact minpoly.isIntegrallyClosed_eq_field_fractions' ℚ (RingOfIntegers.isIntegral_coe a)
+  have hdegQ : (minpoly ℚ α).natDegree = Module.finrank ℚ K := by
+    rw [hmin, hgmon.natDegree_map]; exact hdeg
+  have htop : Algebra.adjoin ℚ {α} = ⊤ := by
+    have := (Field.primitive_element_iff_minpoly_natDegree_eq ℚ α).2 hdegQ
+    rw [← IntermediateField.adjoin_simple_toSubalgebra_of_isAlgebraic hαint.isAlgebraic, this,
+      IntermediateField.top_toSubalgebra]
+  let pb := PowerBasis.ofAdjoinEqTop hαint htop
+  have hgen : pb.gen = α := PowerBasis.ofAdjoinEqTop_gen hαint htop
+  have hdim : pb.dim = n := pb.finrank.symm.trans hdeg.symm
+  have hnpos : 0 < n := minpoly.natDegree_pos (RingOfIntegers.isIntegral a)
+  have e1 : ((Algebra.discr ℤ (fun i : Fin n => a ^ (i : ℕ)) : ℤ) : ℚ) =
+      Algebra.discr ℚ pb.basis := by
+    rw [discr_cast, PowerBasis.coe_basis, hgen, discr_fin_cast α hdim]
+    congr 1
+  set G : ℂ[X] := g.map (algebraMap ℤ ℂ) with hG
+  have hGdeg : G.natDegree = n := hgmon.natDegree_map _
+  set F : ℂ → ℂ := fun y => (derivative G).eval y with hF
+  have hGroots_nodup : G.roots.Nodup := by
+    have hsep : (minpoly ℚ α).Separable := Algebra.IsSeparable.isSeparable ℚ α
+    have := hsep.map (f := algebraMap ℚ ℂ)
+    rw [hmin, Polynomial.map_map, ← IsScalarTower.algebraMap_eq] at this
+    exact nodup_roots this
+  have hm : (minpoly ℚ pb.gen).aroots ℂ = G.roots := by
+    rw [hgen, hmin, aroots_def, Polynomial.map_map, ← IsScalarTower.algebraMap_eq]
+  have e2 : algebraMap ℚ ℂ (Algebra.discr ℚ pb.basis) =
+      (-1) ^ (n * (n - 1) / 2) * (G.roots.map F).prod := by
+    rw [Algebra.discr_powerBasis_eq_norm, map_mul, Algebra.norm_eq_prod_embeddings ℚ ℂ, ← hdeg]
+    simp only [map_pow, map_neg, map_one]
+    congr 1
+    rw [Fintype.prod_equiv pb.liftEquiv' _ (fun y => F y)]
+    · rw [Finset.prod_mem_multiset _ _ F (fun _ => rfl), hm, Finset.prod_eq_multiset_prod,
+        Multiset.toFinset_val, hGroots_nodup.dedup]
+    · intro σ
+      rw [PowerBasis.liftEquiv'_apply_coe, ← Polynomial.aeval_algHom_apply, hgen, hmin,
+        derivative_map, aeval_map_algebraMap, hF, hG, derivative_map]
+      exact (eval_map_algebraMap _ _).symm
+  have e3 : (-1 : ℂ) ^ (n * (n - 1) / 2) * ((Polynomial.discr g : ℤ) : ℂ) =
+      (G.roots.map F).prod := by
+    have hdp : 0 < g.degree := by
+      rw [degree_eq_natDegree hgmon.ne_zero]; exact_mod_cast hnpos
+    have h := congrArg (algebraMap ℤ ℂ) (resultant_deriv hdp)
+    rw [← resultant_map_map, ← derivative_map] at h
+    have h2 := resultant_eq_prod_eval G (derivative G) (n - 1)
+      (by have := natDegree_derivative_le G; omega) (IsAlgClosed.splits G)
+    rw [hGdeg, (hgmon.map (algebraMap ℤ ℂ)).leadingCoeff] at h2
+    rw [h2] at h
+    simp [hgmon.leadingCoeff] at h
+    rw [hF, ← h]
+  have key : ((Algebra.discr ℤ (fun i : Fin n => a ^ (i : ℕ)) : ℤ) : ℂ) =
+      ((Polynomial.discr g : ℤ) : ℂ) := by
+    have : ((Algebra.discr ℤ (fun i : Fin n => a ^ (i : ℕ)) : ℤ) : ℂ) =
+        algebraMap ℚ ℂ (((Algebra.discr ℤ (fun i : Fin n => a ^ (i : ℕ)) : ℤ) : ℚ)) := by simp
+    rw [this, e1, e2, ← e3, ← mul_assoc, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_mul]
+  exact_mod_cast key
 
-private theorem stages {K : Type*} [Field K] [NumberField K] {n : ℕ}
-    (b : Module.Basis (Fin n) ℤ (RingOfIntegers K)) :
-    (∃ B : ℕ, (gpStage b B).Nonempty) ↔
-      ∃ a : RingOfIntegers K, gpCheck n (NumberField.discr K) (minpoly ℤ a) = true := by
-  classical
-  constructor
-  · rintro ⟨B, c, hc⟩
-    exact ⟨_, (Finset.mem_filter.mp hc).2⟩
-  · rintro ⟨a, ha⟩
-    let v := b.equivFun a
-    let B := ∑ i : Fin n, (v i).natAbs
-    have habs (i : Fin n) : (v i).natAbs ≤ B :=
-      Finset.single_le_sum (f := fun j => (v j).natAbs) (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)
-    have bounds (i : Fin n) : -(B : ℤ) ≤ v i ∧ v i ≤ (B : ℤ) := by
-      have h : ((v i).natAbs : ℤ) ≤ (B : ℤ) := by exact_mod_cast habs i
-      rw [Int.natCast_natAbs, abs_le] at h
-      exact h
-    let c (i : Fin n) : Fin (2 * B + 1) := ⟨(v i + B).toNat, by
-      have h := bounds i
-      omega⟩
-    have hcoords : (fun i => ((c i).val : ℤ) - (B : ℤ)) = v := by
-      funext i
-      change ((v i + B).toNat : ℤ) - (B : ℤ) = v i
-      have h := bounds i
-      omega
-    refine ⟨B, c, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩⟩
-    dsimp only
-    rwa [hcoords, b.equivFun.symm_apply_apply]
+end OMA.Helper
 
+open OMA.Helper in
 theorem OMA.solution : type_of% @OMA.S_mo_166286.main := by
-  intro K _ _ f hm hi he
-  obtain ⟨e⟩ := he
-  rw [presentation hm hi e]
-  exact ⟨certificate, fun b => (stages b).trans (exists_congr certificate)⟩
+  intro K _ _ f hf hirr ⟨e⟩
+  have hfQ : f.map (algebraMap ℤ ℚ) ≠ 0 := (hf.map _).ne_zero
+  have hn : Module.finrank ℚ K = f.natDegree := by
+    rw [← e.toLinearEquiv.finrank_eq, (AdjoinRoot.powerBasis hfQ).finrank,
+      AdjoinRoot.powerBasis_dim, hf.natDegree_map]
+  have part1 : ∀ a : 𝓞 K, OMA.S_mo_166286.gpCheck f.natDegree (NumberField.discr K)
+      (minpoly ℤ a) = true ↔ Algebra.adjoin ℤ ({a} : Set (𝓞 K)) = ⊤ := by
+    intro a
+    unfold OMA.S_mo_166286.gpCheck
+    rw [decide_eq_true_iff]
+    constructor
+    · rintro ⟨h1, h2⟩
+      have hd := discr_powers a (h1.trans hn.symm)
+      rw [h2] at hd
+      exact adjoin_top_of_span a (span_top_of_discr (h1.trans hn.symm).symm _ hd)
+    · intro htop
+      let pb := PowerBasis.ofAdjoinEqTop' (RingOfIntegers.isIntegral a) htop
+      have hdim : pb.dim = (minpoly ℤ a).natDegree := rfl
+      have hgen : pb.gen = a := PowerBasis.ofAdjoinEqTop'_gen _ _
+      have hdeg : (minpoly ℤ a).natDegree = Module.finrank ℚ K := by
+        rw [← hdim, ← pb.finrank, RingOfIntegers.rank]
+      refine ⟨hdeg.trans hn, ?_⟩
+      rw [← discr_powers a hdeg, ← NumberField.discr_eq_discr K pb.basis, PowerBasis.coe_basis,
+        hgen]
+      exact discr_fin_cast a hdim.symm
+  refine ⟨part1, fun b => ⟨?_, ?_⟩⟩
+  · rintro ⟨B, c, hc⟩
+    simp only [OMA.S_mo_166286.gpStage, Finset.mem_filter] at hc
+    exact ⟨_, (part1 _).1 hc.2⟩
+  · rintro ⟨a, ha⟩
+    set v := b.equivFun a with hv
+    set S : ℕ := ∑ j, (v j).natAbs with hS
+    have hle : ∀ i, (v i).natAbs ≤ S := fun i =>
+      Finset.single_le_sum (f := fun j => (v j).natAbs) (fun _ _ => Nat.zero_le _)
+        (Finset.mem_univ i)
+    refine ⟨S, fun i => ⟨(v i + S).toNat, ?_⟩, ?_⟩
+    · have := hle i; omega
+    · simp only [OMA.S_mo_166286.gpStage, Finset.mem_filter, Finset.mem_univ, true_and]
+      have hfun : (fun i => (((v i + (S : ℤ)).toNat : ℕ) : ℤ) - (S : ℤ)) = v := by
+        funext i; have := hle i; omega
+      have hfa : b.equivFun.symm (fun i => (((v i + (S : ℤ)).toNat : ℕ) : ℤ) - (S : ℤ)) = a := by
+        rw [hfun, hv, LinearEquiv.symm_apply_apply]
+      rw [hfa]
+      exact (part1 a).2 ha
