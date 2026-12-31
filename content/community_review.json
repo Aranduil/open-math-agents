@@ -51050,6 +51050,62 @@
     "CydeWeys"
    ],
    "issue": 259429
+  },
+  "mo-315757": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/315757",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259526"
+   ],
+   "reason": "Community review (issue 259526): The question at https://mathoverflow.net/questions/315757 is \"Is the Tamagawa number of GL(n) known?\" `main` is not that question. As its own header says, it formalises a step in a comment: \"I think the answer is just 1. Since GL_n = SL_n × 𝔾_m, τ(GL_n) = τ(SL_n) τ(𝔾_m) = 1 × 1 = 1.\" The statement is `GL_n(ℚ) ≃* SL_n(ℚ) × ℚ^×` for all n ≥ 1. The header adds: \"Not stated here: the value of the Tamagawa number of GL_n (the question; it is 1 by Ono and Oesterlé)\". Another comment on the page points to Lai (Compositio 1980) and Oesterlé (Invent. Math. 1984) for the literature. The disproof shows that GL_n is not the direct product SL_n × 𝔾_m, which is standard (they are only isogenous). That refutes an incidental remark in a comment. The question itself has a known positive answer in the literature cited on the page, which the formalisation deliberately leaves out. So the entry neither resolves nor addresses the question. I suggest flagging it as mis-stated (a comment's remark formalised instead of the question).",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259526
+  },
+  "mo-132165": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/132165:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259530"
+   ],
+   "reason": "Community review (issue 259530): **The question.** https://mathoverflow.net/questions/132165: can Minkowski's bound vol(K) ≥ 2ⁿ be improved when K is a linear image of the unit L_p ball, \"for some fixed p? I am particularly interested the case p = 1.\" The comments discuss the asymptotic picture: Minkowski \"is tight up to a scaling by a factor of 2\", via random lattices, and Elkies–Odlyzko–Rush packing bounds. **What `main` claims and how it is refuted.** `main` demands a strict improvement c 2ⁿ for p = 1 in every dimension n ≥ 1, including n = 1 and n = 2. The disproof works in n = 2, where the L¹ ball (a diamond) is a linear image of the square: `squareMap` takes A(x) = r(x₀+x₁, x₀−x₁). For a cube, Minkowski's bound is classically sharp, since slightly shrunken copies of (−1,1)ⁿ have volume close to 2ⁿ and no non-zero lattice point. So no c 4 works in the plane. The same is true trivially in n = 1, where the L¹ ball is an interval. These low-dimensional coincidences (cross-polytope = cube for n ≤ 2) make `main` false for a reason that has nothing to do with the question. The question is whether the L¹ structure helps, which is only meaningful for n ≥ 3, where the cross-polytope is not a parallelepiped. The dispro…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "JJYYY-JJY"
+   ],
+   "issue": 259530
+  },
+  "mo-338317": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/338317",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259577"
+   ],
+   "reason": "Community review (issue 259577): **The question vs. what is formalised.** https://mathoverflow.net/questions/338317 asks how to determine the set of integers primitively representable by classes in H₄(D), the subgroup of **fourth powers** in the form class group. As background, the asker recalls that \"using genus theory, the question with 4th powers replaced with squares can be answered as follows\", and gives a criterion via a sum of symbols. `main` formalises that background square-class criterion, as the header says (\"For squares instead of fourth powers it states: …\"), restricted to D 0, D ≡ 1 (mod 4). The fourth-power question is not stated. **The disproof.** D = −3, m = 10. The symbol sum is (10/1) + (10/3) = 2 ≠ 0. But every form of discriminant −3 has odd coefficients: b is odd and ac = (b²+3)/4 is odd. So an even value forces both arguments even, and then the value is divisible by 4, so 10 is not represented. My quick enumeration of discriminant −3 forms agrees: [code] So the background paraphrase, as written, is false: it ignores the behaviour at 2. Here even values of odd-discriminant forms must be ≡ 0 (mod 4). This refutes a slip in the context paragraph, not the question about fourth powers. I suggest…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "eltociear"
+   ],
+   "issue": 259577
+  },
+  "mo-160646": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/160646:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259581"
+   ],
+   "reason": "Community review (issue 259581): **The question.** https://mathoverflow.net/questions/160646: \"What is the inverse function for polylogarithm Li_n(x), where n is any complex value?\" It asks for a description or name of the inverse function. A comment notes \"The function is conformal when n 0 so an inverse does exist. Does it have a name?\" **What is formalised.** `main` is a different claim that the asker never made: for the single order n = −3, where Li₋₃(z) = z(1+4z+z²)/(1−z)⁴ is rational, a left inverse exists on the whole open unit disk. The disproof exhibits two points z = (1 ± √12·i)/13 of the disk with the same value of Li₋₃, so Li₋₃ is not injective there. Non-injectivity of a rational function of degree 4 on the disk is elementary. The question concerns the inverse function, presumably as a local or branch inverse, and especially for n 0, where the comment points out conformality. The accepted disproof answers neither \"what is the inverse\" nor anything about n 0. I suggest flagging the statement as mis-stated: an existence claim was invented for an order outside the interesting range.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259581
   }
  },
  "known": {
@@ -104713,6 +104769,210 @@
     "CydeWeys"
    ],
    "issue": 259465
+  },
+  "mo-165691": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/165691",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-165691.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-165691.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/223961"
+   ],
+   "reason": "Community review (issue 223961): The formal statement defines both the tensor-power Koszul `differential` and the Leibniz boundary `lodayBoundary`, then equates them at bracket `0` alongside `D ∘ D = 0` and the `prepend` chain homotopy. Identifying this complex with the Leibniz homology `HL_*(V; M)` of an abelian Lie algebra `V` with symmetric representation `M` (and its derived-functor Tor interpretation and standard chain identities) is already established by Jean-Louis Loday (1993, L'Enseignement Mathématique) and Loday-Pirashvili (1993, Mathematische Annalen). - Source: https://mathoverflow.net/questions/165691 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-165691.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-165691.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 223961
+  },
+  "mo-438921": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/438921",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438921.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438921.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231274"
+   ],
+   "reason": "Community review (issue 231274): The question on https://mathoverflow.net/questions/438921 asks whether every local Cohen-Macaulay ring admits a nonzero finitely generated maximal Cohen-Macaulay module of finite injective dimension (a Gorenstein module). By Foxby (1972, Mathematica Scandinavica 31, pp. 267-284) and Fossum, Foxby, Griffith, and Reiten (1975, Publications Mathematiques de l'IHES 45, pp. 193-215), any local Cohen-Macaulay ring admitting such a module must have Gorenstein formal fibers. Ferrand and Raynaud (1970, Annales Scientifiques de l'Ecole Normale Superieure 3, pp. 295-311) already constructed a one-dimensional Noetherian local domain with non-Gorenstein generic formal fiber whose square-zero completion construction is reproduced in the disproof. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438921.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438921.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 231274
+  },
+  "mo-485384": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/485384",
+    "https://github.com/Toolbloxindex/solved-problems/tree/main/formalizations/mo-485384",
+    "https://www.tomdco.com/research/formalizations/mo-485384",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485384.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485384.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231306"
+   ],
+   "reason": "Community review (issue 231306): Tomas Correia published a negative resolution and Lean 4 formalization of MathOverflow 485384 in his public solved-problems repository on December 3, 2026 and opened an earlier pull request on December 4, 2026, predating the December 7 merged disproof by several days. Because an infinite-dimensional simple Banach algebra counterexample was already publicly settled beforehand, the merged disproof is not new. https://mathoverflow.net/questions/485384 https://github.com/Toolbloxindex/solved-problems/tree/main/formalizations/mo-485384 https://www.tomdco.com/research/formalizations/mo-485384 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-485384.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-485384.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 231306
+  },
+  "mo-495560": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/495560",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495560.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495560.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232726"
+   ],
+   "reason": "Community review (issue 232726): On https://mathoverflow.net/questions/495560 , the author asks whether Cyclic Stratified Comprehension is inconsistent in first-order logic with equality and membership as well as in NF and NFU. In the thread comments, the author Zuhair Al-Johar already posted an explicit witness formula forcing the free variables to share a type and refuting consistency, settling the question directly in pure first-order logic. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-495560.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-495560.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 232726
+  },
+  "mo-371960": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/371960",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-371960.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-371960.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/234770"
+   ],
+   "reason": "Community review (issue 234770): The MathOverflow question asked whether for any s in [0, 1] there exists a subset of the real line whose Fourier, Hausdorff, and Minkowski dimensions all equal s, and Jacob Denson posted a full affirmative answer on the same thread using Baire category and a random construction. The Lean statement docstring itself refers to that answer, so the theorem was already settled in the source thread before formalization. See https://mathoverflow.net/questions/371960 for the original question and answer. Verbatim MathOverflow quotes from https://mathoverflow.net/questions/371960 : - Question (Thomas Yang): \"My question is: for an arbitrary 0 = s = 1, can we find a subset of R so that all three dimensions are equal?\" - Answer (Jacob Denson): \"Yes. We just use a Baire Category argument (a similar technique also works in high dimensions).\" - Answer conclusion: \"Thus it suffices to argue that A(t, delta, epsilon) is dense in X for all required parameters.\" Lean statement (`statements/mo-371960.lean`): - `Not stated here: ... the assertions in the answer's Baire category and random construction argument.` - `theorem main : ∀ s : ℝ, ((0 ≤ s ∧ s ≤ 1) → ∃ A : Set ℝ, HasFourierDimension A s ∧ dimH A…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 234770
+  },
+  "mo-157725": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/157725",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-157725.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-157725.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/235631"
+   ],
+   "reason": "Community review (issue 235631): All four cases (real/complex and separable/non-separable) of `statements/mo-157725.lean`—whether every infinite-dimensional Banach space is homeomorphic to its unit sphere—were already settled in published topology literature decades before PR #213752 (December 2026). MathOverflow 157725 explicitly asked a literature question about Bessaga's theorem, and the thread plus classic papers by Bessaga-Pełczyński (1970/1975), Anderson (1967), and Toruńczyk (`Characterizing Hilbert space topology`, Fundamenta Mathematicae 111, 1981) resolve every case via restriction of scalars and Hilbert-manifold classification. Source question: https://mathoverflow.net/questions/157725 Verbatim source quote from https://mathoverflow.net/questions/157725 : \"As I know Cz. Bessaga has proved that an infinite-dimensional Banach space is homeomorphic to its unit sphere. Unfortunately I do not have his book but I want to know is this theorem true without dependence from that the space is separable or not, and it is real or complex.\" Lean target (`statements/mo-157725.lean` lines 26-30): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-157725.lean Proof: https://github…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 235631
+  },
+  "mo-166202": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/166202",
+    "https://arxiv.org/abs/1305.5617",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-166202.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-166202.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237094"
+   ],
+   "reason": "Community review (issue 237094): H. A. Helfgott's MathOverflow question asks what is known for fast construction of short straight-line programs in groups, which the thread answer already notes is affirmative for matrix groups with standard generators. Moreover, Niemeyer, Popiel, Praeger, and Rademacher (2013, directly cited in the formalization) already gave O(d^2 log q) straight-line programs with memory via Bruhat decomposition and repeated squaring of transvections for SL(d, q), covering this SL_2(F_p) construction over a decade prior. - https://mathoverflow.net/questions/166202 - https://arxiv.org/abs/1305.5617 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-166202.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-166202.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Qwert-ly",
+    "jswiergo"
+   ],
+   "issue": 237094
+  },
+  "mo-311248": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/311248#answer-375453",
+    "https://arxiv.org/abs/1703.08853",
+    "https://arxiv.org/abs/physics/0312131",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-311248.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-311248.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/237597"
+   ],
+   "reason": "Community review (issue 237597): The MathOverflow question asks whether there is an axiomatic characterization of Kullback-Leibler divergence for continuous probability distributions, which is already settled in the literature cited on the thread and in the formal header. An answer on MathOverflow cites John Skilling (1988) and Caticha-Preuss (2003), while Gagne and Panangaden prove uniqueness of relative entropy on standard Borel spaces; moreover, the formal axioms themselves only characterize log(a) - log(b) via Cauchy's functional equation on positive reals. https://mathoverflow.net/questions/311248#answer-375453 https://arxiv.org/abs/1703.08853 https://arxiv.org/abs/physics/0312131 Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-311248.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-311248.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Qwert-ly",
+    "jswiergo"
+   ],
+   "issue": 237597
+  },
+  "oeis-a349978": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A349978:",
+    "https://github.com/lefttosolve2/open-math-agents/blob/d155d817ff5a3de22c260c640c164400c2e78bd4/proofs/oeis-a004137.lean#L3-L4755",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259531"
+   ],
+   "reason": "Community review (issue 259531): **Statement.** `main` formalises Peter Luschny's Optimal Ruler Conjecture as quoted on https://oeis.org/A349978: \"58 is the last value in the Optimal Ruler Conjecture of Peter Luschny. The conjecture is known to be true to length 213.\" In Lean: every optimal sparse-ruler length `L 58` is attained by a Wichmann ruler `W(r,s)` with the same number of marks. The statement is faithful; the issue is novelty. **The disproof is an earlier repository proof, reused.** The proof file `proofs/oeis-a349978.lean` (PR #254397, merged 2026-12-11T17:56:30Z) says in its own header: -- Source: https://github.com/lefttosolve2/open-math-agents/blob/d155d817ff5a3de22c260c640c164400c2e78bd4/proofs/oeis-a004137.lean#L3-L4755 (via LTS Wiki) -- (the Eriksson sparse-ruler construction, MIT licence kept below; Lean by NOELOO6, LTS proof of oeis-a004137; -- the same construction is in proofs/SparseRuler.wichmann_conjecture.lean) and The sparse-ruler construction and its Lean formalization are by Lluis Eriksson, who strengthened the anonymous November 29, 2026 construction. The same refutation (\"for large lengths, optimal rulers are not Wichmann rulers\") was already on main before this PR: - `SparseRuler.wichm…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259531
+  },
+  "oeis-a225918": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A225918",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259534"
+   ],
+   "reason": "Community review (issue 259534): **Statement.** `main` conjoins Kimberling's table on https://oeis.org/A225918 (recurrences for f(n) = 1/(n+h), h = 0..4) with linear recurrence of the blocks for h = 5, 6, 7 (the \"?\" rows: A225920, A225921, A225922). The entry itself records the expected answer for the last part: For sequences A225920-A225922, linear recurrence is unlikely to exist. - _Max Alekseyev_, Jan 27 2022 **The disproof uses only the h = 6 conjunct, and that case was already proved on main.** The proof file's header: Disproof of OMA.S_oeis_a225918.main via its shift-6 conjunct linearlyRecurrent 6. Credit: @Mapika for the shift-6 harmonic block spectral and PackedSchur disproof on main (proofs/oeis-a225921.lean, PR #129492, research issue #123776), and @JinhyeokYun for noting the exact endpoint identification OMA.S_oeis_a225918.a 6 n = A225921(n+1). and the final step is [code] i.e. `main` ⇒ shift 6 is (eventually) linearly recurrent ⇒ contradiction with the A225921 result. That result is `oeis-a225921`, whose statement on main is [code] It was disproved in PR #129492 by @Mapika, merged 2026-12-02T05:45:53Z. The same non-recurrence for A225920–A225922 is stated in research issue #123776 (\"Source result for A…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "eltociear"
+   ],
+   "issue": 259534
+  },
+  "oeis-a301981": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A301981",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259555"
+   ],
+   "reason": "Community review (issue 259555): **Statement.** `main` is Kotesovec's conjecture on https://oeis.org/A301981 (Euler transform of A034448, the unitary sigma): Conjecture: a(n) ~ exp((3*Pi*n)^(2/3)/2 - 1/2) * A^6 / (2 * 3^(5/6) * Pi^(1/3) * n^(5/6)), where A is the Glaisher-Kinkelin constant A074962. The Lean statement transcribes this formula and is faithful. The disproof (PR #125035, merged 2026-12-09) is titled \"A zeta-zero obstruction for the conjectured unitary-partition asymptotics\". It uses a Mellin/saddle-point argument with a certificate for the first zero of ζ. **Prior source.** D. Yeliussizov, *Asymptotics for generalized integer partitions*, arXiv:2611.24595, submitted 18 Nov 2026 (before this repository existed and before the PR). In section \"The unitary divisor sum\" (`\\label{sec:Unitary}` in the TeX source) it treats exactly f(n) = σ*(n) with p_f(n) = [q^n] ∏ (1−q^n)^{−f(n)}, i.e. A301981. Verbatim: Let $f(n) = \\sigma^{*}(n) = \\prod_{p^b \\parallel n} (1 + p^b)$, the sum of the unitary divisors of $n$ [...]. Then $$D(s) = \\frac{\\zeta(s) \\zeta(s - 1)}{\\zeta(2s - 1)}.$$ [...] The other poles are the points $(1 + \\varrho)/2$, with $\\frac{1}{2} \\Re(s) 1$ [...]. Under the Riemann hypothesis, (A2) holds for $…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259555
+  },
+  "mo-370686": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/370686:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259558"
+   ],
+   "reason": "Community review (issue 259558): **The question.** https://mathoverflow.net/questions/370686: Z is a λ-mixture of X passed through two channels p_{X₁|X} and p_{X₂|X}, and Y₁, Y₂ are the outputs of a common channel p_{Y|·} applied to X and to Z. \"How one can find λ such that … D(p_{Y|Z} ‖ p_{Y₂}) ≤ D(p_{Y|X} ‖ p_{Y₁})? Is it possible?\" **The page already explains why this fails in general.** A comment: \"Math_Y, your definitions are too lax. Nothing about X1, X2 enforces that Z resemble or preserves information about X in any way. This leaves the two sides of your desired inequality unrelated.\" Another comment notes that, as written, the two sides are random variables depending on Z and on X respectively. **The formal disproof is exactly that mechanism.** `main` (read row by row) asserts that some λ ∈ [0,1] always works. The proof takes: - X deterministic (p = δ_false) and K the identity channel, so p_Y = p_{Y|X}, which makes the right-hand side 0; - K₁ = K₂ uniform, so every mixture Z is uniform and Y₂ is uniform, which makes the left-hand side positive. Because the mixing channels can destroy all information about X, no λ helps. That is the commenters' point in its simplest instance. The question was effectively a…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "JJYYY-JJY"
+   ],
+   "issue": 259558
+  },
+  "oeis-a321309": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A321309:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259575"
+   ],
+   "reason": "Community review (issue 259575): `main` formalises the conjecture recorded on https://oeis.org/A321309: the power-series coefficients a_n of the Barak–Erdős growth rate C(p) at p = 1 are nonnegative and nondecreasing from index 2. The page itself words it in the past tense: The entries are known to be integers, they were conjectured to be nonnegative and increasing starting from index 2. The same page already contains the refutation in its data, added years before this repository (the extension line reads \"a(21) and beyond from _Benjamin Terlat_, Jun 24 2024\", and the b-file is \"Benjamin Terlat, Table of n, a(n) for n = 0..44\"). Indexing the %S/%T/%U data from offset 0, I get: [code] So a(27) a(26), which breaks monotonicity, and a(28) = −425932 0, which breaks nonnegativity. Both parts of the conjecture fail on the published OEIS data. The proof in PR #234756 (merged 2026-12-09) does exactly this. It certifies the first 29 coefficients, with the list ending `…, 683794, -487644, -425932]` in the alternating-sign convention and `listGetInt bCert 28 == -425932`, using \"Terlat's `j_1 ... j_{N+1}` lower bound\" (its Part 3b header). It is a valuable formal verification, but the answer, the witness index and the method'…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259575
   }
  },
  "checked": {
@@ -109393,6 +109653,34 @@
     "CydeWeys"
    ],
    "issue": 259507
+  },
+  "oeis-a394543": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A394543",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259543"
+   ],
+   "reason": "Community review (issue 259543): **Source.** https://oeis.org/A394543 (\"Numbers k that reach a power of 2 in zero or more iterations of k - 2k - (sum of proper factors of 2k).\") has the comment \"Conjecture: superset of A362684.\" A362684 is \"the index at which n first occurs in A362681\", where A362681 counts steps to reach k = 2 under the same map. Its data is 1,3,5,7,26,49,632,1682, and it says \"a(8) 10^9. - _Michel Marcus_, Oct 11 2023\". **Statement is faithful.** `step x = 4x+1 - σ(2x)` for x 0. This equals 2x − (σ(2x) − 1 − 2x), i.e. 2x minus the proper factors of 2x other than 1 and 2x, as A362681/A362684 define it. A nonpositive value is sent to an absorbing 0, which is never a power of 2, matching the \"X\" trajectories in the A394543 examples. `HasLifetime x t` is \"the first t with step^[t] x ≤ 2\" (A362681). `main` says the least x of every lifetime reaches a power of 2, i.e. A362684 ⊆ A394543. **Disproof checked.** The proof exhibits a number with lifetime 8, which is the A362684(8) case that the OEIS leaves open beyond 10^9. It then shows by kernel-checked certificates that every lifetime-8 number up to that bound dies (reaches a nonpositive value), so in particular A362684(8) is not in A394543. I recompute…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "eltociear"
+   ],
+   "issue": 259543
+  },
+  "oeis-a384728": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A384728",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259596"
+   ],
+   "reason": "Community review (issue 259596): **Source.** https://oeis.org/A384728 (Bartlomiej Pawlik, Jun 2025; last edited Aug 20 2026): Conjecture: There are infinitely many natural numbers n such that, among all shuffle squares of length 2n, the prefix of the word 001100110011... has the greatest number of distinct shuffle square roots. **Statement is faithful.** `IsRoot w u` is \"w is a shuffle of two copies of u\" (two disjoint index sets of size n, each reading u). `pre n` is the length-2n prefix of 0011 0011…. `main` says that for infinitely many n no binary word of length 2n has more distinct roots than `pre n` (ties allowed). This is the conjecture's maximality, restricted to binary words, which is the entry's setting. **Disproof.** The proof (PR #183550) gives an automaton/transfer-matrix lower bound for root counts of the alternating word 0101…. It shows that this count eventually beats a(n) for all large n, using block concatenation for the remaining n. **My independent computation.** Python, my own memoised root enumerator: it scans w left to right, with the second copy always a prefix of the first. For the prefix it reproduces the OEIS data exactly (1,1,1,2,3,4,6,9,13,19,28,42,62,91,135,204,…; also a(30)=59637, a(…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259596
   }
  }
 }
