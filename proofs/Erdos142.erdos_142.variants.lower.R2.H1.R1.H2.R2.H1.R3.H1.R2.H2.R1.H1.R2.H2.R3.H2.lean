@@ -96,12 +96,8 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
           (fun x => g₀ (x + u₀ * d) * g₁ (x + u₁ * d) * g₂ (x + u₂ * d) * f (x + u₃ * d))).symm
         rw [hsh]
         refine Finset.sum_congr rfl fun x _ => ?_
-        have a0 : (Equiv.subRight (u₀ * d)) x + u₀ * d = x := by change x - u₀ * d + u₀ * d = x; ring
-        have a1 : (Equiv.subRight (u₀ * d)) x + u₁ * d = x + (u₁ - u₀) * d := by change x - u₀ * d + u₁ * d = _; ring
-        have a2 : (Equiv.subRight (u₀ * d)) x + u₂ * d = x + (u₂ - u₀) * d := by change x - u₀ * d + u₂ * d = _; ring
-        have a3 : (Equiv.subRight (u₀ * d)) x + u₃ * d = x + (u₃ - u₀) * d := by change x - u₀ * d + u₃ * d = _; ring
-        rw [a0, a1, a2, a3]
-        ring
+        simp only [Equiv.subRight_apply]
+        ring_nf
       · exact Finset.sum_comm
     have hel := elim_one_factor (ι := Unit) (fun _ x => g₀ x)
       (fun _ x d => g₁ (x + (u₁ - u₀) * d) * g₂ (x + (u₂ - u₀) * d) * f (x + (u₃ - u₀) * d))
@@ -113,11 +109,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
           (g₁ (x + (u₁ - u₀) * (d + h₁)) * g₂ (x + (u₂ - u₀) * (d + h₁)) * f (x + (u₃ - u₀) * (d + h₁)))) = S₁ := by
       refine Finset.sum_congr rfl fun h₁ _ => Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun d _ => ?_
       dsimp only [G₁, G₂, F₁]
-      have b1 : x + (u₁ - u₀) * (d + h₁) = x + (u₁ - u₀) * d + (u₁ - u₀) * h₁ := by ring
-      have b2 : x + (u₂ - u₀) * (d + h₁) = x + (u₂ - u₀) * d + (u₂ - u₀) * h₁ := by ring
-      have b3 : x + (u₃ - u₀) * (d + h₁) = x + (u₃ - u₀) * d + (u₃ - u₀) * h₁ := by ring
-      rw [b1, b2, b3]
-      ring
+      ring_nf
     rwa [hEq] at hel
   -- Step 2: Shift x ↦ x - (u₁ - u₀) * d and eliminate G₁
   let G₂' (h₁ h₂ x : ZMod q) : ℝ := G₂ h₁ x * G₂ h₁ (x + (u₂ - u₁) * h₂)
@@ -136,11 +128,8 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
           (fun x => G₁ h₁ (x + (u₁ - u₀) * d) * G₂ h₁ (x + (u₂ - u₀) * d) * F₁ h₁ (x + (u₃ - u₀) * d))).symm
         rw [hsh]
         refine Finset.sum_congr rfl fun x _ => ?_
-        have a1 : (Equiv.subRight ((u₁ - u₀) * d)) x + (u₁ - u₀) * d = x := by change x - _ + _ = x; ring
-        have a2 : (Equiv.subRight ((u₁ - u₀) * d)) x + (u₂ - u₀) * d = x + (u₂ - u₁) * d := by change x - _ + _ = _; ring
-        have a3 : (Equiv.subRight ((u₁ - u₀) * d)) x + (u₃ - u₀) * d = x + (u₃ - u₁) * d := by change x - _ + _ = _; ring
-        rw [a1, a2, a3]
-        ring
+        simp only [Equiv.subRight_apply]
+        ring_nf
       · exact Finset.sum_comm
     have hel := elim_one_factor (ι := ZMod q) G₁
       (fun h₁ x d => G₂ h₁ (x + (u₂ - u₁) * d) * F₁ h₁ (x + (u₃ - u₁) * d))
@@ -153,10 +142,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       refine Finset.sum_congr rfl fun h₁ _ => Finset.sum_congr rfl fun h₂ _ =>
         Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun d _ => ?_
       dsimp only [G₂', F₂]
-      have b2 : x + (u₂ - u₁) * (d + h₂) = x + (u₂ - u₁) * d + (u₂ - u₁) * h₂ := by ring
-      have b3 : x + (u₃ - u₁) * (d + h₂) = x + (u₃ - u₁) * d + (u₃ - u₁) * h₂ := by ring
-      rw [b2, b3]
-      ring
+      ring_nf
     rwa [hEq] at hel
   -- Step 3: Shift x ↦ x - (u₂ - u₁) * d and eliminate G₂'
   let F₃ (h₁ h₂ h₃ x : ZMod q) : ℝ := F₂ h₁ h₂ x * F₂ h₁ h₂ (x + (u₃ - u₂) * h₃)
@@ -174,9 +160,8 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
           (fun x => G₂' h₁ h₂ (x + (u₂ - u₁) * d) * F₂ h₁ h₂ (x + (u₃ - u₁) * d))).symm
         rw [hsh]
         refine Finset.sum_congr rfl fun x _ => ?_
-        have a2 : (Equiv.subRight ((u₂ - u₁) * d)) x + (u₂ - u₁) * d = x := by change x - _ + _ = x; ring
-        have a3 : (Equiv.subRight ((u₂ - u₁) * d)) x + (u₃ - u₁) * d = x + (u₃ - u₂) * d := by change x - _ + _ = _; ring
-        rw [a2, a3]
+        simp only [Equiv.subRight_apply]
+        ring_nf
       · exact Finset.sum_comm
     have hel := elim_one_factor (ι := ZMod q × ZMod q) (fun p x => G₂' p.1 p.2 x)
       (fun p x d => F₂ p.1 p.2 (x + (u₃ - u₂) * d))
@@ -190,8 +175,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       refine Finset.sum_congr rfl fun h₁ _ => Finset.sum_congr rfl fun h₂ _ =>
         Finset.sum_congr rfl fun h₃ _ => Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun d _ => ?_
       dsimp only [F₃]
-      have b3 : x + (u₃ - u₂) * (d + h₃) = x + (u₃ - u₂) * d + (u₃ - u₂) * h₃ := by ring
-      rw [b3]
+      ring_nf
     rwa [hEq] at hel
   -- Step 4: Evaluate S₃ = q * U^3(f) by reindexing x and scaling h₁, h₂, h₃ by units
   have hS₃ : S₃ = (q : ℝ) * ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,
@@ -229,13 +213,7 @@ lemma gvN_4 (q : ℕ) [Fact q.Prime] (u₀ u₁ u₂ u₃ : ZMod q)
       rw [← Equiv.sum_comp e2]
       refine Finset.sum_congr rfl fun h₃ _ => Finset.sum_congr rfl fun x _ => ?_
       simp only [F₃, F₂, F₁, e0, e1, e2, Equiv.mulLeft₀_apply]
-      have s1 : x + (u₃ - u₁) * h₂ + (u₃ - u₀) * h₁ = x + (u₃ - u₀) * h₁ + (u₃ - u₁) * h₂ := by ring
-      have s2 : x + (u₃ - u₂) * h₃ + (u₃ - u₀) * h₁ = x + (u₃ - u₀) * h₁ + (u₃ - u₂) * h₃ := by ring
-      have s3 : x + (u₃ - u₂) * h₃ + (u₃ - u₁) * h₂ = x + (u₃ - u₁) * h₂ + (u₃ - u₂) * h₃ := by ring
-      have s4 : x + (u₃ - u₂) * h₃ + (u₃ - u₁) * h₂ + (u₃ - u₀) * h₁ =
-          x + (u₃ - u₀) * h₁ + (u₃ - u₁) * h₂ + (u₃ - u₂) * h₃ := by ring
-      rw [s4, s3, s2, s1]
-      ring
+      ring_nf
     rw [hre]
     -- Move x to outermost sum
     trans ∑ x : ZMod q, ∑ k₁ : ZMod q, ∑ k₂ : ZMod q, ∑ k₃ : ZMod q,

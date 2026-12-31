@@ -20,7 +20,6 @@ Let `T` be the set of three-term progressions `{a, a + d, a + 2d} ⊆ S` (`d > 0
 Together: `k` colour classes and `k` sets covering `R`.
 
 The lemma `apFree_iff` is taken from the merged proof of
-`Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R1.H2.R3.H1` (credit: @DPS0340).
 -/
 
 namespace E142Cover
@@ -65,12 +64,9 @@ lemma free_to_ap (C : Finset ℕ)
   rw [apFree_iff (by norm_num)]
   rintro ⟨a, d, hd, hi⟩
   refine h ⟨a, d, hd, ?_, ?_, ?_⟩
-  · have h0 := hi 0 (by norm_num)
-    simpa using h0
-  · have h1 := hi 1 (by norm_num)
-    simpa using h1
-  · have h2 := hi 2 (by norm_num)
-    simpa using h2
+  · simpa using hi 0 (by norm_num)
+  · simpa using hi 1 (by norm_num)
+  · simpa using hi 2 (by norm_num)
 
 /-- The increasing-order greedy choice. -/
 lemma greedy (R : Finset ℕ) : ∃ C : Finset ℕ, C ⊆ R ∧
@@ -78,11 +74,7 @@ lemma greedy (R : Finset ℕ) : ∃ C : Finset ℕ, C ⊆ R ∧
     ∀ x ∈ R, x ∉ C → ∃ a ∈ C, ∃ b ∈ C, a < b ∧ x + a = 2 * b := by
   induction R using Finset.induction_on_max with
   | empty =>
-    refine ⟨∅, Finset.Subset.refl _, ?_, ?_⟩
-    · rintro ⟨a, d, -, ha, -⟩
-      exact absurd ha (Finset.notMem_empty a)
-    · intro x hx
-      exact absurd hx (Finset.notMem_empty x)
+    exact ⟨∅, Finset.Subset.refl _, by simp, by simp⟩
   | insert x R hx ih =>
     obtain ⟨C, hCR, hfree, hcov⟩ := ih
     have hlt : ∀ y ∈ C, y < x := fun y hy => hx y (hCR hy)
@@ -90,8 +82,7 @@ lemma greedy (R : Finset ℕ) : ∃ C : Finset ℕ, C ⊆ R ∧
     · refine ⟨C, hCR.trans (Finset.subset_insert _ _), hfree, ?_⟩
       intro y hy hyC
       rcases Finset.mem_insert.mp hy with hyx | hyR
-      · rw [hyx]
-        exact hrej
+      · exact hyx ▸ hrej
       · exact hcov y hyR hyC
     · refine ⟨insert x C, Finset.insert_subset_insert _ hCR, ?_, ?_⟩
       · rintro ⟨a, d, hd, ha, hb, hc⟩
@@ -127,12 +118,7 @@ lemma greedy_card (R : Finset ℕ) : ∃ C : Finset ℕ, C ⊆ R ∧
     obtain ⟨a, ha, b, hb, hab, he⟩ := hcov x hxR hxC
     refine Finset.mem_image.mpr
       ⟨{a, b}, Finset.mem_powersetCard.mpr ⟨?_, Finset.card_pair hab.ne⟩, ?_⟩
-    · intro y hy
-      rcases Finset.mem_insert.mp hy with hya | hyb
-      · rw [hya]
-        exact ha
-      · rw [Finset.mem_singleton.mp hyb]
-        exact hb
+    · exact Finset.insert_subset_iff.2 ⟨ha, Finset.singleton_subset_iff.2 hb⟩
     · rw [Finset.sum_pair hab.ne, Finset.sup_insert, Finset.sup_singleton]
       simp only [id_eq]
       have hmax : a ⊔ b = b := sup_eq_right.mpr hab.le
@@ -163,9 +149,7 @@ lemma cover : ∀ (m : ℕ) (R : Finset ℕ), 2 * R.card ≤ m * (m + 1) →
   | zero =>
     intro R hR
     have hR0 : R = ∅ := Finset.card_eq_zero.mp (by omega)
-    refine ⟨fun _ => ∅, ?_, fun i => i.elim0⟩
-    rw [hR0]
-    exact Finset.empty_subset _
+    exact ⟨fun _ => ∅, by simp [hR0], fun i => i.elim0⟩
   | succ m ih =>
     intro R hR
     obtain ⟨C, hCR, hfree, hcard⟩ := greedy_card R
@@ -203,17 +187,13 @@ lemma card_const_on (S : Finset ℕ) (k : ℕ) (A : Finset ℕ) (hA : A ⊆ S) (
     ext c
     simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset]
     refine forall_congr' fun i => ?_
-    by_cases h : (i : ℕ) ∈ A
-    · simp [h]
-    · simp [h]
+    by_cases h : (i : ℕ) ∈ A <;> simp [h]
   rw [hset, Fintype.card_piFinset]
   have h1 : ∀ i : ↥S,
       (if (i : ℕ) ∈ A then ({j} : Finset (Fin k)) else Finset.univ).card =
       if (i : ℕ) ∈ A then 1 else k := by
     intro i
-    by_cases h : (i : ℕ) ∈ A
-    · simp [h]
-    · simp [h]
+    by_cases h : (i : ℕ) ∈ A <;> simp [h]
   simp only [h1]
   have h2a : ∏ i : ↥S, (if (i : ℕ) ∈ A then k else 1) = ∏ x ∈ S, (if x ∈ A then k else 1) :=
     Finset.prod_coe_sort S (fun x => if x ∈ A then k else 1)
@@ -223,9 +203,7 @@ lemma card_const_on (S : Finset ℕ) (k : ℕ) (A : Finset ℕ) (hA : A ⊆ S) (
   have h3 : ∀ i : ↥S,
       (if (i : ℕ) ∈ A then 1 else k) * (if (i : ℕ) ∈ A then k else 1) = k := by
     intro i
-    by_cases h : (i : ℕ) ∈ A
-    · simp [h]
-    · simp [h]
+    by_cases h : (i : ℕ) ∈ A <;> simp [h]
   simp only [h3, Finset.prod_const, Finset.card_univ, Fintype.card_coe]
 
 /-- Averaging over all colourings. -/
@@ -255,8 +233,7 @@ lemma exists_colouring (S : Finset ℕ) (k : ℕ) (hk : 0 < k) (T : Finset (Fins
       _ = ∑ _j : Fin k, k ^ S.card := by
           rw [Finset.sum_mul]
           exact Finset.sum_congr rfl fun j _ => card_const_on S k A hAS hA3 j
-      _ = k * k ^ S.card := by
-          rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, smul_eq_mul]
+      _ = k * k ^ S.card := by simp
   have hswap : ∑ c : ↥S → Fin k,
         (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card =
       ∑ A ∈ T, ((Finset.univ : Finset (↥S → Fin k)).filter
@@ -277,14 +254,7 @@ lemma exists_colouring (S : Finset ℕ) (k : ℕ) (hk : 0 < k) (T : Finset (Fins
           rw [Finset.sum_const, smul_eq_mul]
           ring
   obtain ⟨c, -, hc⟩ := Finset.exists_le_of_sum_le Finset.univ_nonempty htot
-  refine ⟨c, ?_⟩
-  have h5 : (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 2 * k ≤
-      T.card * k := by
-    calc (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 2 * k
-        = (T.filter (fun A => ∃ j : Fin k, ∀ i : ↥S, (i : ℕ) ∈ A → c i = j)).card * k ^ 3 := by
-          ring
-      _ ≤ T.card * k := hc
-  exact Nat.le_of_mul_le_mul_right h5 hk
+  exact ⟨c, Nat.le_of_mul_le_mul_right (by rw [mul_assoc, ← pow_succ]; exact hc) hk⟩
 
 open scoped Classical in
 theorem h3_main : ∀ (S : Finset ℕ) (k : ℕ), 0 < k →
@@ -305,20 +275,14 @@ theorem h3_main : ∀ (S : Finset ℕ) (k : ℕ), 0 < k →
   rw [← hMdef] at hc
   have hM2 : 2 * M.card ≤ k * (k + 1) := by
     have h1 : 2 * (M.card * k ^ 2) ≤ k ^ 3 * (k + 1) := by omega
-    have h2 : 2 * M.card * k ^ 2 ≤ k * (k + 1) * k ^ 2 := by
-      calc 2 * M.card * k ^ 2 = 2 * (M.card * k ^ 2) := by ring
-        _ ≤ k ^ 3 * (k + 1) := h1
-        _ = k * (k + 1) * k ^ 2 := by ring
-    exact Nat.le_of_mul_le_mul_right h2 (by positivity)
+    exact Nat.le_of_mul_le_mul_right (c := k ^ 2) (by convert h1 using 1 <;> ring) (by positivity)
   obtain ⟨pt, hpt⟩ : ∃ pt : Finset ℕ → ℕ, ∀ A : Finset ℕ, A.Nonempty → pt A ∈ A :=
     ⟨fun A => if h : A.Nonempty then A.min' h else 0, fun A h => by
       simp only [dif_pos h]
       exact Finset.min'_mem A h⟩
   obtain ⟨R, hRdef⟩ : ∃ R : Finset ℕ, R = M.image pt := ⟨_, rfl⟩
   have hRcard : 2 * R.card ≤ k * (k + 1) := by
-    have h : R.card ≤ M.card := by
-      rw [hRdef]
-      exact Finset.card_image_le
+    have h : R.card ≤ M.card := hRdef ▸ Finset.card_image_le
     omega
   obtain ⟨B₂, hB₂cov, hB₂⟩ := cover k R hRcard
   have hMT : ∀ A ∈ M, A ∈ T := fun A hA => by
@@ -345,17 +309,13 @@ theorem h3_main : ∀ (S : Finset ℕ) (k : ℕ), 0 < k →
     obtain ⟨A, hAdef⟩ : ∃ A : Finset ℕ, A = {a, a + d, a + 2 * d} := ⟨_, rfl⟩
     have hAmem : ∀ x, x ∈ A ↔ x = a ∨ x = a + d ∨ x = a + 2 * d := by
       intro x
-      rw [hAdef]
-      simp
+      simp [hAdef]
     have hAS : A ⊆ S := by
       intro x hx
       rcases (hAmem x).mp hx with h | h | h
-      · rw [h]
-        exact h0'
-      · rw [h]
-        exact h1'
-      · rw [h]
-        exact h2'
+      · exact h ▸ h0'
+      · exact h ▸ h1'
+      · exact h ▸ h2'
     have hA3 : A.card = 3 :=
       Finset.card_eq_three.mpr ⟨a, a + d, a + 2 * d, by omega, by omega, by omega, hAdef⟩
     have hAT : A ∈ T := (hTmem A).mpr ⟨⟨hAS, hA3⟩, a, d, hd, hAdef⟩
@@ -363,26 +323,15 @@ theorem h3_main : ∀ (S : Finset ℕ) (k : ℕ), 0 < k →
       rw [hMdef]
       refine Finset.mem_filter.mpr ⟨hAT, j, fun i hi => ?_⟩
       rcases (hAmem _).mp hi with h | h | h
-      · have hi' : i = ⟨a, h0'⟩ := Subtype.ext h
-        rw [hi']
-        exact e0
-      · have hi' : i = ⟨a + d, h1'⟩ := Subtype.ext h
-        rw [hi']
-        exact e1
-      · have hi' : i = ⟨a + 2 * d, h2'⟩ := Subtype.ext h
-        rw [hi']
-        exact e2
-    have hptR : pt A ∈ R := by
-      rw [hRdef]
-      exact Finset.mem_image_of_mem pt hAM
+      · exact (Subtype.ext h : i = ⟨a, h0'⟩) ▸ e0
+      · exact (Subtype.ext h : i = ⟨a + d, h1'⟩) ▸ e1
+      · exact (Subtype.ext h : i = ⟨a + 2 * d, h2'⟩) ▸ e2
+    have hptR : pt A ∈ R := hRdef ▸ Finset.mem_image_of_mem pt hAM
     have hptA : pt A ∈ A := hpt A (Finset.card_pos.mp (by rw [hA3]; norm_num))
     rcases (hAmem _).mp hptA with h | h | h
-    · rw [h] at hptR
-      exact h0R hptR
-    · rw [h] at hptR
-      exact h1R hptR
-    · rw [h] at hptR
-      exact h2R hptR
+    · exact h0R (h ▸ hptR)
+    · exact h1R (h ▸ hptR)
+    · exact h2R (h ▸ hptR)
   refine ⟨Fin.append B₁ B₂, ?_, ?_⟩
   · intro x hx
     by_cases hxR : x ∈ R
