@@ -8,41 +8,31 @@ open EuclideanGeometry Finset
 open scoped EuclideanGeometry Classical
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R1_H3_R1_H3_R1.H2 := by
-  classical
   intro S A hA
-  have hcard : ∀ L ∈ A, (S.filter (fun p => p ∈ L)).card = 4 := by
-    intro L hL
-    obtain ⟨_, hn⟩ := hA L hL
-    have hset : ((S.filter (fun p => p ∈ L) : Finset ℝ²) : Set ℝ²) = (↑L ∩ ↑S) := by
-      ext x
-      simp [and_comm]
-    rw [← Set.ncard_coe_finset, hset]
-    exact hn
-  have hline : ∀ L ∈ A, ∀ p q : ℝ², p ∈ L → q ∈ L → p ≠ q → line[ℝ, p, q] = L := by
-    intro L hL p q hp hq hpq
-    obtain ⟨hdet, _⟩ := hA L hL
-    obtain ⟨a, _, b, _, _, rfl⟩ := hdet
-    exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hpq
-  have hdisj : (A : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint
-      (fun L => (S.filter (fun p => p ∈ L)).offDiag) := by
-    intro L hL L' hL' hne
-    simp only [Function.onFun]
-    rw [Finset.disjoint_left]
-    rintro ⟨p, q⟩ h1 h2
-    simp only [Finset.mem_offDiag, Finset.mem_filter] at h1 h2
-    exact hne ((hline L (Finset.mem_coe.mp hL) p q h1.1.2 h1.2.1.2 h1.2.2).symm.trans
-      (hline L' (Finset.mem_coe.mp hL') p q h2.1.2 h2.2.1.2 h2.2.2))
-  have hsub : A.biUnion (fun L => (S.filter (fun p => p ∈ L)).offDiag) ⊆ S.offDiag := by
-    intro x hx
-    simp only [Finset.mem_biUnion, Finset.mem_offDiag, Finset.mem_filter] at hx ⊢
-    obtain ⟨L, _, h1, h2, h3⟩ := hx
-    exact ⟨h1.1, h2.1, h3⟩
-  have h1 := Finset.card_le_card hsub
-  rw [Finset.card_biUnion hdisj, Finset.offDiag_card] at h1
-  have h2 : ∑ L ∈ A, ((S.filter (fun p => p ∈ L)).offDiag).card = ∑ _L ∈ A, 12 :=
-    Finset.sum_congr rfl (fun L hL => by rw [Finset.offDiag_card, hcard L hL])
-  rw [h2, Finset.sum_const, smul_eq_mul] at h1
-  calc 12 * A.card = A.card * 12 := mul_comm _ _
-    _ ≤ S.card * S.card - S.card := h1
-    _ = S.card * (S.card - 1) := (Nat.mul_sub_one _ _).symm
-
+  have hc : ∀ L ∈ A, (S.filter (· ∈ L)).card = 4 := fun L hL => by
+    rw [← (hA L hL).2, ← Set.ncard_coe_finset]
+    congr 1
+    ext x
+    simp [and_comm]
+  have h1 : ∑ p ∈ S, (A.filter (fun L => p ∈ L)).card = 4 * A.card :=
+    (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow _).trans
+      ((sum_congr rfl hc).trans (by simp [mul_comm]))
+  calc 12 * A.card = ∑ p ∈ S, 3 * (A.filter (fun L => p ∈ L)).card := by
+        rw [← mul_sum, h1]
+        omega
+    _ ≤ ∑ p ∈ S, (S.card - 1) := sum_le_sum fun p hp => by
+        have := card_mul_le_card_mul (fun (L : AffineSubspace ℝ ℝ²) (q : ℝ²) => q ∈ L)
+          (s := A.filter (p ∈ ·)) (t := S.erase p) (m := 3) (n := 1)
+          (fun L hL => by
+            obtain ⟨hLA, hpL⟩ := mem_filter.1 hL
+            rw [bipartiteAbove, filter_erase, card_erase_of_mem (mem_filter.2 ⟨hp, hpL⟩),
+              hc L hLA])
+          (fun q hq => card_le_one.2 fun L1 h1 L2 h2 => by
+            simp only [bipartiteBelow, mem_filter] at h1 h2
+            obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hA L1 h1.1.1
+            obtain ⟨⟨c, _, d, _, _, rfl⟩, _⟩ := hA L2 h2.1.1
+            rw [← affineSpan_pair_eq_of_mem_of_mem_of_ne h1.1.2 h1.2 (ne_of_mem_erase hq).symm,
+              affineSpan_pair_eq_of_mem_of_mem_of_ne h2.1.2 h2.2 (ne_of_mem_erase hq).symm])
+        rw [card_erase_of_mem hp] at this
+        omega
+    _ = _ := by simp
