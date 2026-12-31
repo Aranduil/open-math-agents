@@ -1,1052 +1,618 @@
 import OMAStatements.S_oeis_a282800_c2
 
+import Mathlib
+
+-- Adapted from chalu72’s Apache-2.0 proof at commit 05c99f6360.
+-- https://github.com/chalu72/open-math-agents/blob/05c99f6360/proofs/oeis-a282800.lean
+-- Changed the statement import and namespace references for the c2 edition.
+
 /-!
-Proof for oeis-a282800-c2 (two-dimensional Rule 507).
+OEIS A282800 (x-axis of the 2D Rule 507): the recurrence for n > 5 and the g.f.
 
-Known result: @chalu72 posted an earlier Lean proof of the corrected statement in
-https://github.com/lefttosolve2/open-math-agents/issues/148642
-(branch a282800-corrected). The proof below was written independently.
-
-Idea: write s = t + 2 - x - y for the distance of the cell (x, y) of the first quadrant from the edge at time t. For each
-class of (x, y, s) (exact below 4, then modulo 2) a finite table lists which patterns can occur there, a pattern being the
-state of the cell together with its number of ON neighbours. One step of the rule is checked for every class and all states of the 13
-cells at distance at most 2 (`chk`, with truth tables stored as numbers), so only listed patterns ever occur (`allowed`). On the
-x-axis the listed patterns fix the state, so the number read there satisfies a linear shift relation, and all claims follow from it
-and a finite evaluation.
+Invariant of the odd stages: every cell with x + y even is ON except the origin, and the OFF cells with x + y odd lie in
+two wedges. It gives the axis for every stage (all ON at even stages, alternating at odd stages).
 -/
 
-open OMA.S_oeis_a282800_c2
+namespace A282800Corrected
+open OMA.S_oeis_a282800_c2 PowerSeries
 
-namespace OMA.P_oeis_a282800_c2
+/-- Rule 507 as a function of the cell and its four neighbours: an ON cell stays ON unless all
+four neighbours are ON, an OFF cell turns ON unless exactly one neighbour is ON. -/
+def p55_nx (c l r d u : Bool) : Bool :=
+  Nat.testBit 507 (2 * (l.toNat + r.toNat + d.toNat + u.toNat) + c.toNat)
 
-/-! ### A general tool for two-dimensional outer-totalistic rules started from one ON cell -/
+lemma p55_succ (t : ℕ) (x y : ℤ) : state (t + 1) x y =
+    p55_nx (state t x y) (state t (x - 1) y) (state t (x + 1) y) (state t x (y - 1))
+      (state t x (y + 1)) := rfl
 
-/-- The next state of a cell. -/
-def nx (R : ℕ) (c l r d u : Bool) : Bool :=
-  Nat.testBit R (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat))
+lemma p55_zero (x y : ℤ) : state 0 x y = decide (x = 0 ∧ y = 0) := rfl
 
-/-- The first quadrant of the pattern; the neighbour of a cell on an axis is its mirror image. -/
-def q (R : ℕ) : ℕ → ℕ → ℕ → Bool
-  | 0, x, y => decide (x = 0 ∧ y = 0)
-  | t + 1, x, y => nx R (q R t x y) (q R t (x - 1 + (1 - x)) y) (q R t (x + 1) y)
-      (q R t x (y - 1 + (1 - y))) (q R t x (y + 1))
+/-- One step, with the five cells given by hypotheses. -/
+lemma p55_ev (t : ℕ) (x y xm xp ym yp : ℤ) (c l r d u : Bool)
+    (hxm : xm = x - 1) (hxp : xp = x + 1) (hym : ym = y - 1) (hyp : yp = y + 1)
+    (hc : state t x y = c) (hl : state t xm y = l) (hr : state t xp y = r)
+    (hd : state t x ym = d) (hu : state t x yp = u) :
+    state (t + 1) x y = p55_nx c l r d u := by
+  subst hxm hxp hym hyp hc hl hr hd hu
+  rfl
 
-lemma q_symm (R : ℕ) : ∀ t x y, q R t x y = q R t y x := by
-  intro t
-  induction t with
-  | zero => intro x y; simp only [q, and_comm]
-  | succ t ih =>
-    intro x y
-    simp only [q, nx]
-    rw [ih x y, ih _ y, ih (x + 1) y, ih x _, ih x (y + 1)]
-    congr 2; ring
+lemma p55_b1 : ∀ c : Bool, p55_nx c true true true true = !c := by decide
 
-/-- A state on the plane with the same rule is the unfolded quadrant. -/
-lemma unfold_q (R : ℕ) (s : ℕ → ℤ → ℤ → Bool) (h0 : ∀ x y, s 0 x y = decide (x = 0 ∧ y = 0))
-    (h1 : ∀ t x y, s (t + 1) x y = Nat.testBit R ((s t x y).toNat + 2 * ((s t (x - 1) y).toNat +
-      (s t (x + 1) y).toNat + (s t x (y - 1)).toNat + (s t x (y + 1)).toNat))) :
-    ∀ t x y, s t x y = q R t x.natAbs y.natAbs := by
-  intro t
-  induction t with
-  | zero =>
-    intro x y
-    rw [h0, q]
-    exact decide_eq_decide.mpr (by omega)
-  | succ t ih =>
-    intro x y
-    rw [h1, q, nx, ih, ih, ih, ih, ih]
-    have hx : ((q R t (x - 1).natAbs y.natAbs).toNat + (q R t (x + 1).natAbs y.natAbs).toNat) =
-        ((q R t (x.natAbs - 1 + (1 - x.natAbs)) y.natAbs).toNat + (q R t (x.natAbs + 1) y.natAbs).toNat) := by
-      rcases lt_trichotomy x 0 with h | h | h
-      · rw [show (x - 1).natAbs = x.natAbs + 1 by omega, show (x + 1).natAbs = x.natAbs - 1 + (1 - x.natAbs) by omega,
-          Nat.add_comm]
-      · subst h; simp
-      · rw [show (x - 1).natAbs = x.natAbs - 1 + (1 - x.natAbs) by omega, show (x + 1).natAbs = x.natAbs + 1 by omega]
-    have hy : ((q R t x.natAbs (y - 1).natAbs).toNat + (q R t x.natAbs (y + 1).natAbs).toNat) =
-        ((q R t x.natAbs (y.natAbs - 1 + (1 - y.natAbs))).toNat + (q R t x.natAbs (y.natAbs + 1)).toNat) := by
-      rcases lt_trichotomy y 0 with h | h | h
-      · rw [show (y - 1).natAbs = y.natAbs + 1 by omega, show (y + 1).natAbs = y.natAbs - 1 + (1 - y.natAbs) by omega,
-          Nat.add_comm]
-      · subst h; simp
-      · rw [show (y - 1).natAbs = y.natAbs - 1 + (1 - y.natAbs) by omega, show (y + 1).natAbs = y.natAbs + 1 by omega]
-    congr 2
-    omega
+lemma p55_b2 : ∀ l r d u : Bool, p55_nx true l r d u = !(l && r && d && u) := by decide
 
-/-- All cases of a bounded check, evaluated by a simple recursion. -/
-def allB : ℕ → (ℕ → Bool) → Bool
-  | 0, _ => true
-  | n + 1, f => f n && allB n f
+lemma p55_b3 : ∀ l r d u : Bool, (l = true ∨ r = true ∨ d = true ∨ u = true) →
+    p55_nx (!(l && r && d && u)) (!l) (!r) (!d) (!u) = true := by decide
 
-lemma allB_iff (n : ℕ) (f : ℕ → Bool) (h : allB n f = true) : ∀ i < n, f i = true := by
+lemma p55_b6 : ∀ a2 a3 b1 b2 b3 b4 : Bool, (a2 = true ∨ b4 = false) → (a3 = true ∨ b1 = false) →
+    p55_nx false (!(true && true && b1 && b2)) (!(true && a2 && b3 && b4))
+      (!(b1 && b3 && a3 && true)) (!(b2 && b4 && true && true)) = true := by decide
+
+/-- Light cone: outside the diamond `|x| + |y| ≤ n` every cell has the background value,
+which is OFF at even and ON at odd stages. -/
+lemma p55_far (n : ℕ) : ∀ x y : ℤ,
+    ((n : ℤ) < x + y ∨ (n : ℤ) < x - y ∨ (n : ℤ) < y - x ∨ (n : ℤ) < -x - y) →
+    state n x y = decide (n % 2 = 1) := by
   induction n with
-  | zero => intro i hi; omega
+  | zero =>
+    intro x y h
+    have h1 : decide (x = 0 ∧ y = 0) = false := decide_eq_false (by omega)
+    have h2 : decide (0 % 2 = 1) = false := by decide
+    rw [p55_zero, h1, h2]
   | succ n ih =>
-    intro i hi
-    simp only [allB, Bool.and_eq_true] at h
-    rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h' | h'
-    · exact ih h.2 i h'
-    · rw [h']; exact h.1
+    intro x y h
+    rw [p55_succ, ih x y (by omega), ih (x - 1) y (by omega), ih (x + 1) y (by omega),
+      ih x (y - 1) (by omega), ih x (y + 1) (by omega)]
+    rcases Nat.mod_two_eq_zero_or_one n with h0 | h0
+    · have e1 : decide (n % 2 = 1) = false := decide_eq_false (by omega)
+      have e2 : decide ((n + 1) % 2 = 1) = true := decide_eq_true (by omega)
+      rw [e1, e2]
+      decide
+    · have e1 : decide (n % 2 = 1) = true := decide_eq_true (by omega)
+      have e2 : decide ((n + 1) % 2 = 1) = false := decide_eq_false (by omega)
+      rw [e1, e2]
+      decide
 
-/-- Representative of `n` in its class: exact below `K`, then periodic with period `p`. -/
-def rp (K p n : ℕ) : ℕ := if n < K then n else K + (n - K) % p
+lemma p55_farO (t : ℕ) (ht : t % 2 = 1) (x y : ℤ)
+    (h : (t : ℤ) < x + y ∨ (t : ℤ) < x - y ∨ (t : ℤ) < y - x ∨ (t : ℤ) < -x - y) :
+    state t x y = true := by
+  rw [p55_far t x y h]
+  exact decide_eq_true ht
 
-lemma rp_lt (K p n : ℕ) (hp : 0 < p) : rp K p n < K + p := by
-  unfold rp
-  have := Nat.mod_lt (n - K) hp
-  split_ifs <;> omega
-
-lemma rp_add (K p n c : ℕ) : rp K p (rp K p n + c) = rp K p (n + c) := by
-  by_cases h : n < K
-  · rw [show rp K p n = n from if_pos h]
-  · have e : rp K p n = K + (n - K) % p := if_neg h
-    rw [e]
-    unfold rp
-    rw [if_neg (by omega), if_neg (by omega), show K + (n - K) % p + c - K = (n - K) % p + c by omega,
-      show n + c - K = n - K + c by omega, Nat.mod_add_mod]
-
-lemma rp_rp (K p n : ℕ) : rp K p (rp K p n) = rp K p n := rp_add K p n 0
-
-lemma rp_per (K p n : ℕ) (h : K ≤ n) : rp K p (n + p) = rp K p n := by
-  unfold rp
-  rw [if_neg (by omega), if_neg (by omega), show n + p - K = n - K + p by omega, Nat.add_mod_right]
-
-lemma rp_zero (K p n : ℕ) (hK : 0 < K) : (rp K p n == 0) = (n == 0) := by
-  by_cases h : n < K
-  · rw [show rp K p n = n from if_pos h]
-  · have e : rp K p n = K + (n - K) % p := if_neg h
-    rw [e, Bool.eq_iff_iff]
-    simp only [beq_iff_eq]
-    omega
-
-section Tables
-variable (R K p kn vl bm : ℕ)
-
-/-- Position of a cell in the table. -/
-def pos (a b c : ℕ) : ℕ := (a * (K + p) + b) * (K + p) + c
-
-/-- `b` is compatible with entry `i` (entries not in `kn` are unknown). -/
-def ok (i : ℕ) (b : Bool) : Bool := !(Nat.testBit kn i) || (b == Nat.testBit vl i)
-
-/-- `f` holds for every value that is compatible with entry `i`. -/
-def opt (i : ℕ) (f : Bool → Bool) : Bool :=
-  if Nat.testBit kn i then f (Nat.testBit vl i) else f true && f false
-
-lemma opt_ok (i : ℕ) (f : Bool → Bool) (h : opt kn vl i f = true) (b : Bool) (hb : ok kn vl i b = true) : f b = true := by
-  unfold opt at h
-  unfold ok at hb
-  split_ifs at h with hk
-  · rw [hk] at hb
-    simp only [Bool.not_true, Bool.false_or, beq_iff_eq] at hb
-    rw [hb]; exact h
-  · rw [Bool.and_eq_true] at h
-    cases b
-    · exact h.2
-    · exact h.1
-
-/-- One entry follows from its neighbours one step earlier. If `e` holds, the cell is on the diagonal, and the pattern is symmetric. -/
-def ck (zx zy zs e : Bool) (xl x xr yd y yu s0 s1 s2 : ℕ) : Bool :=
-  if !(zx && zy && zs) && Nat.testBit kn (pos K p x y s2) then
-    opt kn vl (pos K p x y s1) fun c => opt kn vl (pos K p xr y s0) fun r => (if e then (fun g => g r) else opt kn vl (pos K p x yu s0)) fun u =>
-      (if zx then (fun g => g r) else opt kn vl (pos K p xl y s2)) fun l =>
-        (if e then (fun g => g l) else if zy then (fun g => g u) else opt kn vl (pos K p x yd s2)) fun d =>
-          (nx R c l r d u == Nat.testBit vl (pos K p x y s2))
-  else true
-
-def ckn (x y s : ℕ) : Bool :=
-  ck R K p kn vl (x == 0) (y == 0) (s == 0) (x == y && x < K) (rp K p (x - 1)) (rp K p x) (rp K p (x + 1))
-    (rp K p (y - 1)) (rp K p y) (rp K p (y + 1)) (rp K p s) (rp K p (s + 1)) (rp K p (s + 2))
-
-/-- All checks of a table. -/
-def good : Bool :=
-  (allB (K + p + 1) fun x => allB (K + p + 1) fun y => allB (K + p) fun s => ckn R K p kn vl x y s) &&
-  (allB (K + p) fun x => allB (K + p) fun y => allB 2 fun s =>
-    (x + y + s < 2 : Bool) || ok kn vl (pos K p x y s) (Nat.testBit bm (rp K p (x + y + s)))) &&
-  (allB 3 fun x => allB (3 - x) fun y => ok kn vl (pos K p (rp K p x) (rp K p y) (rp K p (2 - x - y))) (x == 0 && y == 0)) &&
-  (allB (K + p) fun n => (n < 2 : Bool) || (Nat.testBit bm (rp K p (n + 1)) ==
-    nx R (Nat.testBit bm n) (Nat.testBit bm n) (Nat.testBit bm n) (Nat.testBit bm n) (Nat.testBit bm n))) &&
-  !(Nat.testBit bm (rp K p 2)) && (2 ≤ K : Bool) && (1 ≤ p : Bool)
-
-variable {R K p kn vl bm}
-
-lemma out (h : good R K p kn vl bm = true) : ∀ t x y, t < x + y → q R t x y = Nat.testBit bm (rp K p (t + 2)) := by
-  simp only [good, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
-  obtain ⟨⟨⟨⟨⟨⟨_, _⟩, _⟩, h4⟩, h5⟩, hK⟩, hp⟩ := h
-  intro t
-  induction t with
-  | zero =>
-    intro x y hxy
-    rw [h5, q]
-    exact decide_eq_false (by omega)
-  | succ t ih =>
-    intro x y hxy
-    rw [q, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
-    have := allB_iff _ _ h4 (rp K p (t + 2)) (rp_lt K p _ hp)
-    have g : ¬ rp K p (t + 2) < 2 := by unfold rp; split_ifs <;> omega
-    simp only [g, decide_false, Bool.false_or, beq_iff_eq] at this
-    rw [rp_add] at this
-    exact this.symm
-
-/-- A table that passes the checks describes the pattern at all times. -/
-theorem table (h : good R K p kn vl bm = true) :
-    ∀ t x y s, x + y + s = t + 2 → ok kn vl (pos K p (rp K p x) (rp K p y) (rp K p s)) (q R t x y) = true := by
-  have hout := out h
-  simp only [good, Bool.and_eq_true, decide_eq_true_eq, Bool.not_eq_true'] at h
-  obtain ⟨⟨⟨⟨⟨⟨h1, h2⟩, h3⟩, h4⟩, h5⟩, hK⟩, hp⟩ := h
-  intro t
-  induction t with
-  | zero =>
-    intro x y s hs
-    have := allB_iff _ _ (allB_iff _ _ h3 x (by omega)) y (by omega)
-    rw [show s = 2 - x - y by omega, q]
-    have e : (x == 0 && y == 0) = decide (x = 0 ∧ y = 0) := by
-      rw [Bool.eq_iff_iff]; simp
-    rw [← e]; exact this
-  | succ t ih =>
-    intro x y s hs
-    by_cases hs2 : s < 2
-    · rw [hout (t + 1) x y (by omega)]
-      have := allB_iff _ _ (allB_iff _ _ (allB_iff _ _ h2 (rp K p x) (rp_lt K p _ hp)) (rp K p y) (rp_lt K p _ hp)) s hs2
-      have g : ¬ rp K p x + rp K p y + s < 2 := by unfold rp; split_ifs <;> omega
-      simp only [g, decide_false, Bool.false_or] at this
-      rw [add_assoc, rp_add, show x + (rp K p y + s) = rp K p y + (x + s) by ring, rp_add,
-        show y + (x + s) = t + 1 + 2 by omega] at this
-      rw [show rp K p s = s from if_pos (by omega)]
-      exact this
-    · obtain ⟨s, rfl⟩ : ∃ s', s = s' + 2 := ⟨s - 2, by omega⟩
-      obtain ⟨x', hx', x0, x1, x2, x3, x4⟩ : ∃ x', x' < K + p + 1 ∧ (x' == 0) = (x == 0) ∧ rp K p (x' - 1) = rp K p (x - 1) ∧
-          rp K p x' = rp K p x ∧ rp K p (x' + 1) = rp K p (x + 1) ∧ (x' < K → x' = x) := by
-        rcases x with _ | x
-        · exact ⟨0, by omega, rfl, rfl, rfl, rfl, fun _ => rfl⟩
-        · refine ⟨rp K p x + 1, by have := rp_lt K p x hp; omega, rfl, rp_rp K p x, rp_add K p x 1, ?_, ?_⟩
-          · rw [add_assoc, rp_add, add_assoc]
-          · intro h; unfold rp at h ⊢; split_ifs at h ⊢ <;> omega
-      obtain ⟨y', hy', y0, y1, y2, y3, y4⟩ : ∃ y', y' < K + p + 1 ∧ (y' == 0) = (y == 0) ∧ rp K p (y' - 1) = rp K p (y - 1) ∧
-          rp K p y' = rp K p y ∧ rp K p (y' + 1) = rp K p (y + 1) ∧ (y' < K → y' = y) := by
-        rcases y with _ | y
-        · exact ⟨0, by omega, rfl, rfl, rfl, rfl, fun _ => rfl⟩
-        · refine ⟨rp K p y + 1, by have := rp_lt K p y hp; omega, rfl, rp_rp K p y, rp_add K p y 1, ?_, ?_⟩
-          · rw [add_assoc, rp_add, add_assoc]
-          · intro h; unfold rp at h ⊢; split_ifs at h ⊢ <;> omega
-      obtain ⟨e, he, key⟩ : ∃ e : Bool, (e = true → x = y) ∧ ck R K p kn vl (x == 0) (y == 0) (s == 0) e (rp K p (x - 1)) (rp K p x)
-          (rp K p (x + 1)) (rp K p (y - 1)) (rp K p y) (rp K p (y + 1)) (rp K p s) (rp K p (s + 1)) (rp K p (s + 2)) = true := by
-        refine ⟨x' == y' && decide (x' < K), ?_, ?_⟩
-        · intro h
-          simp only [Bool.and_eq_true, beq_iff_eq, decide_eq_true_eq] at h
-          rw [← x4 h.2, ← y4 (h.1 ▸ h.2), h.1]
-        · have := allB_iff _ _ (allB_iff _ _ (allB_iff _ _ h1 x' hx') y' hy') (rp K p s) (rp_lt K p _ hp)
-          unfold ckn at this
-          rw [x0, x1, x2, x3, y0, y1, y2, y3, rp_rp, rp_add, rp_add, rp_zero K p s (by omega)] at this
-          exact this
-      unfold ck at key
-      by_cases hk : Nat.testBit kn (pos K p (rp K p x) (rp K p y) (rp K p (s + 2))) = true
-      · have z : (!((x == 0) && (y == 0) && (s == 0))) = true := by
-          rw [Bool.not_eq_true', Bool.eq_false_iff]
-          simp only [ne_eq, Bool.and_eq_true, beq_iff_eq]
-          omega
-        rw [z, hk, Bool.and_self, if_pos rfl] at key
-        have k1 := opt_ok _ _ _ _ key _ (ih x y (s + 1) (by omega))
-        have k2 := opt_ok _ _ _ _ k1 _ (ih (x + 1) y s (by omega))
-        have k5 : (nx R (q R t x y) (q R t (x - 1 + (1 - x)) y) (q R t (x + 1) y) (q R t x (y - 1 + (1 - y)))
-            (q R t x (y + 1)) == Nat.testBit vl (pos K p (rp K p x) (rp K p y) (rp K p (s + 2)))) = true := by
-          cases e with
-          | true =>
-            obtain rfl := he rfl
-            simp only [if_true] at k2
-            rw [q_symm R t x (x - 1 + (1 - x)), q_symm R t x (x + 1)]
-            rcases x with _ | x
-            · exact k2
-            · rw [if_neg (by simp)] at k2
-              rw [show x + 1 - 1 + (1 - (x + 1)) = x by omega]
-              exact opt_ok _ _ _ _ k2 _ (ih x (x + 1) (s + 2) (by omega))
-          | false =>
-            simp only [Bool.false_eq_true, if_false] at k2
-            have k3 := opt_ok _ _ _ _ k2 _ (ih x (y + 1) s (by omega))
-            have k4 : (if (y == 0) = true then (fun g : Bool → Bool => g (q R t x (y + 1))) else
-                opt kn vl (pos K p (rp K p x) (rp K p (y - 1)) (rp K p (s + 2)))) (fun d =>
-                  (nx R (q R t x y) (q R t (x - 1 + (1 - x)) y) (q R t (x + 1) y) d (q R t x (y + 1)) ==
-                    Nat.testBit vl (pos K p (rp K p x) (rp K p y) (rp K p (s + 2))))) = true := by
-              rcases x with _ | x
-              · exact k3
-              · rw [if_neg (by simp)] at k3
-                rw [show x + 1 - 1 + (1 - (x + 1)) = x by omega]
-                exact opt_ok _ _ _ _ k3 _ (ih x y (s + 2) (by omega))
-            rcases y with _ | y
-            · exact k4
-            · rw [if_neg (by simp)] at k4
-              rw [show y + 1 - 1 + (1 - (y + 1)) = y by omega]
-              exact opt_ok _ _ _ _ k4 _ (ih x y (s + 2) (by omega))
-        unfold ok
-        rw [q, k5, Bool.or_true]
-      · unfold ok
-        rw [Bool.not_eq_true] at hk
-        rw [hk]; rfl
-
-end Tables
-
-/-! ### Reading the pattern as a number -/
-
-/-- A plain recursive sum, convenient for evaluation. -/
-def sm : ℕ → (ℕ → ℤ) → ℤ
-  | 0, _ => 0
-  | n + 1, f => sm n f + f n
-
-lemma sm_eq (n : ℕ) (f : ℕ → ℤ) : sm n f = ∑ i ∈ Finset.range n, f i := by
+/-- Reflection `y ↦ -y`. -/
+lemma p55_symy (n : ℕ) : ∀ x y : ℤ, state n x (-y) = state n x y := by
   induction n with
-  | zero => rfl
-  | succ n ih => rw [sm, ih, Finset.sum_range_succ]
+  | zero =>
+    intro x y
+    rw [p55_zero, p55_zero, decide_eq_decide]
+    omega
+  | succ n ih =>
+    intro x y
+    have h1 : state n x (-y - 1) = state n x (y + 1) := by
+      rw [show -y - 1 = -(y + 1) by ring]
+      exact ih x (y + 1)
+    have h2 : state n x (-y + 1) = state n x (y - 1) := by
+      rw [show -y + 1 = -(y - 1) by ring]
+      exact ih x (y - 1)
+    rw [p55_succ, p55_succ, ih x y, ih (x - 1) y, ih (x + 1) y, h1, h2]
+    unfold p55_nx
+    congr 1
+    omega
 
-/-- The digit sum of a word whose digit `u` depends only on the classes of `u` and `n - u`. -/
-def V (f : ℕ → ℕ → ℤ) (B : ℤ) (n : ℕ) : ℤ := sm (n + 1) fun u => f u (n - u) * B ^ u
+/-- Reflection `x ↦ -x`. -/
+lemma p55_symx (n : ℕ) : ∀ x y : ℤ, state n (-x) y = state n x y := by
+  induction n with
+  | zero =>
+    intro x y
+    rw [p55_zero, p55_zero, decide_eq_decide]
+    omega
+  | succ n ih =>
+    intro x y
+    have h1 : state n (-x - 1) y = state n (x + 1) y := by
+      rw [show -x - 1 = -(x + 1) by ring]
+      exact ih (x + 1) y
+    have h2 : state n (-x + 1) y = state n (x - 1) y := by
+      rw [show -x + 1 = -(x - 1) by ring]
+      exact ih (x - 1) y
+    rw [p55_succ, p55_succ, ih x y, ih x (y - 1), ih x (y + 1), h1, h2]
+    unfold p55_nx
+    congr 1
+    omega
 
-lemma V_shift (f : ℕ → ℕ → ℤ) (B : ℤ) (K p : ℕ) (h1 : ∀ a b, K ≤ a → f (a + p) b = f a b)
-    (h2 : ∀ a b, K ≤ b → f a (b + p) = f a b) (n : ℕ) (hn : 2 * K ≤ n) :
-    V f B (n + 2 * p) = (B ^ p + 1) * V f B (n + p) - B ^ p * V f B n := by
-  have key : ∀ n, 2 * K ≤ n → V f B (n + p) - B ^ p * V f B n =
-      ∑ u ∈ Finset.range (K + p), f u (n + p - u) * B ^ u - B ^ p * ∑ u ∈ Finset.range K, f u (n - u) * B ^ u := by
-    intro n hn
-    unfold V
-    rw [sm_eq, sm_eq]
-    have s1 : ∑ u ∈ Finset.range (n + p + 1), f u (n + p - u) * B ^ u = ∑ u ∈ Finset.range (K + p), f u (n + p - u) * B ^ u +
-        ∑ v ∈ Finset.range (n + 1 - K), f (K + p + v) (n + p - (K + p + v)) * B ^ (K + p + v) := by
-      rw [← Finset.sum_range_add (fun u => f u (n + p - u) * B ^ u), show K + p + (n + 1 - K) = n + p + 1 by omega]
-    have s2 : ∑ u ∈ Finset.range (n + 1), f u (n - u) * B ^ u = ∑ u ∈ Finset.range K, f u (n - u) * B ^ u +
-        ∑ v ∈ Finset.range (n + 1 - K), f (K + v) (n - (K + v)) * B ^ (K + v) := by
-      rw [← Finset.sum_range_add (fun u => f u (n - u) * B ^ u), show K + (n + 1 - K) = n + 1 by omega]
-    have e : ∑ v ∈ Finset.range (n + 1 - K), f (K + p + v) (n + p - (K + p + v)) * B ^ (K + p + v) =
-        B ^ p * ∑ v ∈ Finset.range (n + 1 - K), f (K + v) (n - (K + v)) * B ^ (K + v) := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun v _ => ?_
-      rw [show K + p + v = K + v + p by ring, h1 _ _ (by omega), show n + p - (K + v + p) = n - (K + v) by omega, pow_add]
-      ring
-    rw [s1, s2, e]; ring
-  have a := key n hn
-  have b := key (n + p) (by omega)
-  have c : ∑ u ∈ Finset.range (K + p), f u (n + p + p - u) * B ^ u = ∑ u ∈ Finset.range (K + p), f u (n + p - u) * B ^ u := by
-    refine Finset.sum_congr rfl fun u hu => ?_
-    have := Finset.mem_range.mp hu
-    rw [show n + p + p - u = n + p - u + p by omega, h2 _ _ (by omega)]
-  have d : ∑ u ∈ Finset.range K, f u (n + p - u) * B ^ u = ∑ u ∈ Finset.range K, f u (n - u) * B ^ u := by
-    refine Finset.sum_congr rfl fun u hu => ?_
-    have := Finset.mem_range.mp hu
-    rw [show n + p - u = n - u + p by omega, h2 _ _ (by omega)]
-  rw [c, d] at b
-  rw [show n + 2 * p = n + p + p by ring]
-  linarith
+/-- Reflection in the diagonal. -/
+lemma p55_symt (n : ℕ) : ∀ x y : ℤ, state n y x = state n x y := by
+  induction n with
+  | zero =>
+    intro x y
+    rw [p55_zero, p55_zero, decide_eq_decide]
+    omega
+  | succ n ih =>
+    intro x y
+    rw [p55_succ, p55_succ, ih x y, ih x (y - 1), ih x (y + 1), ih (x - 1) y, ih (x + 1) y]
+    unfold p55_nx
+    congr 1
+    omega
 
-/-- Coefficients of a product with a polynomial given by its coefficient list. -/
-def cv (a : ℕ → ℤ) : List ℤ → ℕ → ℤ
-  | [], _ => 0
-  | d :: _, 0 => d * a 0
-  | d :: D, n + 1 => d * a (n + 1) + cv a D n
+/-- The invariant of the odd stages `t ≥ 3`: every cell with `x + y` even is ON except the
+origin; a cell with `x` odd, `y` even and `0 < x < y` is ON (by the symmetries: the cells
+with `x + y` odd that are OFF lie in the wedge `|y| < |x|` if `x` is odd and in the wedge
+`|x| < |y|` if `y` is odd); the cells `(x, 0)` with `x` odd and `|x| ≤ t` are OFF. -/
+def p55_J (t : ℕ) : Prop :=
+  (∀ x y : ℤ, (x + y) % 2 = 0 → ¬(x = 0 ∧ y = 0) → state t x y = true) ∧
+  state t 0 0 = false ∧
+  (∀ x y : ℤ, x % 2 = 1 → y % 2 = 0 → 0 < x → x < y → state t x y = true) ∧
+  (∀ x : ℤ, x % 2 = 1 → 0 < x → x ≤ (t : ℤ) → state t x 0 = false)
 
-/-- The polynomial with a given coefficient list. -/
-noncomputable def pl : List ℤ → PowerSeries ℤ
-  | [] => 0
-  | d :: D => PowerSeries.C d + PowerSeries.X * pl D
+lemma p55_W (t : ℕ) (hJ : p55_J t) (x y : ℤ) (hx : x % 2 = 1) (hy : y % 2 = 0)
+    (h : (-y < x ∧ x < y) ∨ (y < x ∧ x < -y)) : state t x y = true := by
+  rcases (by omega : (0 < x ∧ x < y) ∨ (0 < -x ∧ -x < y) ∨ (0 < x ∧ x < -y) ∨
+      (0 < -x ∧ -x < -y)) with h1 | h1 | h1 | h1
+  · exact hJ.2.2.1 x y hx hy h1.1 h1.2
+  · rw [← p55_symx t x y]
+    exact hJ.2.2.1 (-x) y (by omega) hy h1.1 h1.2
+  · rw [← p55_symy t x y]
+    exact hJ.2.2.1 x (-y) hx (by omega) h1.1 h1.2
+  · rw [← p55_symy t x y, ← p55_symx t x (-y)]
+    exact hJ.2.2.1 (-x) (-y) (by omega) (by omega) h1.1 h1.2
 
-lemma cv_coeff (a : ℕ → ℤ) (D : List ℤ) : ∀ n, PowerSeries.coeff n (PowerSeries.mk a * pl D) = cv a D n := by
-  induction D with
-  | nil => intro n; simp [pl, cv]
-  | cons d D ih =>
-    intro n
-    rw [pl, show PowerSeries.mk a * (PowerSeries.C d + PowerSeries.X * pl D) =
-      PowerSeries.C d * PowerSeries.mk a + (PowerSeries.mk a * pl D) * PowerSeries.X by ring, map_add, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_mk]
-    rcases n with _ | n
-    · simp [cv]
-    · rw [PowerSeries.coeff_succ_mul_X, ih, cv]
+lemma p55_W' (t : ℕ) (hJ : p55_J t) (x y : ℤ) (hx : x % 2 = 0) (hy : y % 2 = 1)
+    (h : (-x < y ∧ y < x) ∨ (x < y ∧ y < -x)) : state t x y = true := by
+  rw [← p55_symt t x y]
+  exact p55_W t hJ y x hy hx h
 
-lemma pl_coeff (N : List ℤ) : ∀ n, PowerSeries.coeff n (pl N) = N.getD n 0 := by
+lemma p55_AX (t : ℕ) (hJ : p55_J t) (x : ℤ) (hx : x % 2 = 1) (h1 : -(t : ℤ) ≤ x)
+    (h2 : x ≤ (t : ℤ)) : state t x 0 = false := by
+  rcases (by omega : 0 < x ∨ 0 < -x) with h | h
+  · exact hJ.2.2.2 x hx h h2
+  · rw [← p55_symx t x 0]
+    exact hJ.2.2.2 (-x) (by omega) h (by omega)
+
+lemma p55_AY (t : ℕ) (hJ : p55_J t) (y : ℤ) (hy : y % 2 = 1) (h1 : -(t : ℤ) ≤ y)
+    (h2 : y ≤ (t : ℤ)) : state t 0 y = false := by
+  rw [← p55_symt t 0 y]
+  exact p55_AX t hJ y hy h1 h2
+
+/-- Odd stage to even stage: a cell with `x + y` odd is complemented. -/
+lemma p55_E1 (t : ℕ) (h3 : 3 ≤ t) (hJ : p55_J t) (x y : ℤ) (h : (x + y) % 2 = 1) :
+    state (t + 1) x y = !state t x y := by
+  by_cases h0 : (y = 0 ∧ (x = 1 ∨ x = -1)) ∨ (x = 0 ∧ (y = 1 ∨ y = -1))
+  · rcases h0 with ⟨rfl, rfl | rfl⟩ | ⟨rfl, rfl | rfl⟩
+    · have hc : state t 1 0 = false := p55_AX t hJ 1 (by decide) (by omega) (by omega)
+      rw [p55_ev t 1 0 0 2 (-1) 1 false false true true true (by norm_num) (by norm_num)
+        (by norm_num) (by norm_num) hc hJ.2.1 (hJ.1 2 0 (by decide) (by omega))
+        (hJ.1 1 (-1) (by decide) (by omega)) (hJ.1 1 1 (by decide) (by omega)), hc]
+      decide
+    · have hc : state t (-1) 0 = false := p55_AX t hJ (-1) (by decide) (by omega) (by omega)
+      rw [p55_ev t (-1) 0 (-2) 0 (-1) 1 false true false true true (by norm_num) (by norm_num)
+        (by norm_num) (by norm_num) hc (hJ.1 (-2) 0 (by decide) (by omega)) hJ.2.1
+        (hJ.1 (-1) (-1) (by decide) (by omega)) (hJ.1 (-1) 1 (by decide) (by omega)), hc]
+      decide
+    · have hc : state t 0 1 = false := p55_AY t hJ 1 (by decide) (by omega) (by omega)
+      rw [p55_ev t 0 1 (-1) 1 0 2 false true true false true (by norm_num) (by norm_num)
+        (by norm_num) (by norm_num) hc (hJ.1 (-1) 1 (by decide) (by omega))
+        (hJ.1 1 1 (by decide) (by omega)) hJ.2.1 (hJ.1 0 2 (by decide) (by omega)), hc]
+      decide
+    · have hc : state t 0 (-1) = false := p55_AY t hJ (-1) (by decide) (by omega) (by omega)
+      rw [p55_ev t 0 (-1) (-1) 1 (-2) 0 false true true true false (by norm_num) (by norm_num)
+        (by norm_num) (by norm_num) hc (hJ.1 (-1) (-1) (by decide) (by omega))
+        (hJ.1 1 (-1) (by decide) (by omega)) (hJ.1 0 (-2) (by decide) (by omega)) hJ.2.1, hc]
+      decide
+  · rw [p55_ev t x y (x - 1) (x + 1) (y - 1) (y + 1) (state t x y) true true true true
+      rfl rfl rfl rfl rfl
+      (hJ.1 (x - 1) y (by omega) (by omega)) (hJ.1 (x + 1) y (by omega) (by omega))
+      (hJ.1 x (y - 1) (by omega) (by omega)) (hJ.1 x (y + 1) (by omega) (by omega))]
+    exact p55_b1 _
+
+/-- Odd stage to even stage: a cell with `x + y` even, other than the origin, turns OFF iff all
+four neighbours are ON. -/
+lemma p55_E2 (t : ℕ) (hJ : p55_J t) (x y xm xp ym yp : ℤ)
+    (hxm : xm = x - 1) (hxp : xp = x + 1) (hym : ym = y - 1) (hyp : yp = y + 1)
+    (h : (x + y) % 2 = 0) (h0 : ¬(x = 0 ∧ y = 0)) :
+    state (t + 1) x y = !(state t xm y && state t xp y && state t x ym && state t x yp) := by
+  rw [p55_ev t x y xm xp ym yp true _ _ _ _ hxm hxp hym hyp (hJ.1 x y h h0) rfl rfl rfl rfl]
+  exact p55_b2 _ _ _ _
+
+lemma p55_E3 (t : ℕ) (h3 : 3 ≤ t) (hJ : p55_J t) : state (t + 1) 0 0 = true := by
+  rw [p55_ev t 0 0 (-1) 1 (-1) 1 false false false false false (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) hJ.2.1
+    (p55_AX t hJ (-1) (by decide) (by omega) (by omega))
+    (p55_AX t hJ 1 (by decide) (by omega) (by omega))
+    (p55_AY t hJ (-1) (by decide) (by omega) (by omega))
+    (p55_AY t hJ 1 (by decide) (by omega) (by omega))]
+  decide
+
+/-- A cell with `x + y` even that has an OFF neighbour at the odd stage is ON at the next stage. -/
+lemma p55_Ez (t : ℕ) (h3 : 3 ≤ t) (hJ : p55_J t) (x y xm xp ym yp : ℤ)
+    (hxm : xm = x - 1) (hxp : xp = x + 1) (hym : ym = y - 1) (hyp : yp = y + 1)
+    (h : (x + y) % 2 = 0)
+    (hn : state t xm y = false ∨ state t xp y = false ∨ state t x ym = false ∨
+      state t x yp = false) :
+    state (t + 1) x y = true := by
+  by_cases h0 : x = 0 ∧ y = 0
+  · obtain ⟨rfl, rfl⟩ := h0
+    exact p55_E3 t h3 hJ
+  · rw [p55_E2 t hJ x y xm xp ym yp hxm hxp hym hyp h h0]
+    rcases hn with hn | hn | hn | hn <;> rw [hn] <;> simp
+
+/-- Every cell with `x + y` even, other than the origin, has a neighbour in the wrong wedge,
+which is therefore ON. -/
+lemma p55_nb (t : ℕ) (hJ : p55_J t) (x y : ℤ) (h : (x + y) % 2 = 0) (h0 : ¬(x = 0 ∧ y = 0)) :
+    state t (x - 1) y = true ∨ state t (x + 1) y = true ∨ state t x (y - 1) = true ∨
+      state t x (y + 1) = true := by
+  rcases (by omega : (x % 2 = 0 ∧ y % 2 = 0) ∨ (x % 2 = 1 ∧ y % 2 = 1)) with ⟨hx, hy⟩ | ⟨hx, hy⟩
+  · rcases (by omega : (0 < x ∧ ((-y < x - 1 ∧ x - 1 < y) ∨ (y < x - 1 ∧ x - 1 < -y))) ∨
+        (x ≤ 0 ∧ ((-y < x + 1 ∧ x + 1 < y) ∨ (y < x + 1 ∧ x + 1 < -y))) ∨
+        (0 < y ∧ ((-x < y - 1 ∧ y - 1 < x) ∨ (x < y - 1 ∧ y - 1 < -x))) ∨
+        (y ≤ 0 ∧ ((-x < y + 1 ∧ y + 1 < x) ∨ (x < y + 1 ∧ y + 1 < -x)))) with h1 | h1 | h1 | h1
+    · exact Or.inl (p55_W t hJ (x - 1) y (by omega) hy h1.2)
+    · exact Or.inr (Or.inl (p55_W t hJ (x + 1) y (by omega) hy h1.2))
+    · exact Or.inr (Or.inr (Or.inl (p55_W' t hJ x (y - 1) hx (by omega) h1.2)))
+    · exact Or.inr (Or.inr (Or.inr (p55_W' t hJ x (y + 1) hx (by omega) h1.2)))
+  · rcases (by omega : (0 < x ∧ ((-(x + 1) < y ∧ y < x + 1) ∨ (x + 1 < y ∧ y < -(x + 1)))) ∨
+        (x < 0 ∧ ((-(x - 1) < y ∧ y < x - 1) ∨ (x - 1 < y ∧ y < -(x - 1)))) ∨
+        (0 < y ∧ ((-(y + 1) < x ∧ x < y + 1) ∨ (y + 1 < x ∧ x < -(y + 1)))) ∨
+        (y < 0 ∧ ((-(y - 1) < x ∧ x < y - 1) ∨ (y - 1 < x ∧ x < -(y - 1))))) with h1 | h1 | h1 | h1
+    · exact Or.inr (Or.inl (p55_W' t hJ (x + 1) y (by omega) hy h1.2))
+    · exact Or.inl (p55_W' t hJ (x - 1) y (by omega) hy h1.2)
+    · exact Or.inr (Or.inr (Or.inr (p55_W t hJ x (y + 1) hx (by omega) h1.2)))
+    · exact Or.inr (Or.inr (Or.inl (p55_W t hJ x (y - 1) hx (by omega) h1.2)))
+
+/-- Two steps later the cells with `x + y` even are ON again. -/
+lemma p55_F1 (t : ℕ) (h3 : 3 ≤ t) (hJ : p55_J t) (x y : ℤ) (h : (x + y) % 2 = 0)
+    (h0 : ¬(x = 0 ∧ y = 0)) : state (t + 1 + 1) x y = true := by
+  rw [p55_ev (t + 1) x y (x - 1) (x + 1) (y - 1) (y + 1) _ _ _ _ _ rfl rfl rfl rfl
+    (p55_E2 t hJ x y (x - 1) (x + 1) (y - 1) (y + 1) rfl rfl rfl rfl h h0)
+    (p55_E1 t h3 hJ (x - 1) y (by omega)) (p55_E1 t h3 hJ (x + 1) y (by omega))
+    (p55_E1 t h3 hJ x (y - 1) (by omega)) (p55_E1 t h3 hJ x (y + 1) (by omega))]
+  exact p55_b3 _ _ _ _ (p55_nb t hJ x y h h0)
+
+lemma p55_F2 (t : ℕ) (h3 : 3 ≤ t) (hJ : p55_J t) : state (t + 1 + 1) 0 0 = false := by
+  have e1 : state (t + 1) (-1) 0 = true := by
+    have hh := p55_E1 t h3 hJ (-1) 0 (by decide)
+    rw [p55_AX t hJ (-1) (by decide) (by omega) (by omega)] at hh
+    exact hh
+  have e2 : state (t + 1) 1 0 = true := by
+    have hh := p55_E1 t h3 hJ 1 0 (by decide)
+    rw [p55_AX t hJ 1 (by decide) (by omega) (by omega)] at hh
+    exact hh
+  have e3 : state (t + 1) 0 (-1) = true := by
+    have hh := p55_E1 t h3 hJ 0 (-1) (by decide)
+    rw [p55_AY t hJ (-1) (by decide) (by omega) (by omega)] at hh
+    exact hh
+  have e4 : state (t + 1) 0 1 = true := by
+    have hh := p55_E1 t h3 hJ 0 1 (by decide)
+    rw [p55_AY t hJ 1 (by decide) (by omega) (by omega)] at hh
+    exact hh
+  rw [p55_ev (t + 1) 0 0 (-1) 1 (-1) 1 true true true true true (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (p55_E3 t h3 hJ) e1 e2 e3 e4]
+  decide
+
+/-- A cell with `x + y` odd that is OFF at an odd stage is OFF two steps later. -/
+lemma p55_F3 (t : ℕ) (h3 : 3 ≤ t) (hJ : p55_J t) (x y : ℤ) (h : (x + y) % 2 = 1)
+    (hw : state t x y = false) : state (t + 1 + 1) x y = false := by
+  have e0 : state (t + 1) x y = true := by
+    have hh := p55_E1 t h3 hJ x y h
+    rw [hw] at hh
+    exact hh
+  have e1 : state (t + 1) (x - 1) y = true :=
+    p55_Ez t h3 hJ (x - 1) y (x - 1 - 1) x (y - 1) (y + 1) rfl (by ring) rfl rfl (by omega)
+      (Or.inr (Or.inl hw))
+  have e2 : state (t + 1) (x + 1) y = true :=
+    p55_Ez t h3 hJ (x + 1) y x (x + 1 + 1) (y - 1) (y + 1) (by ring) rfl rfl rfl (by omega)
+      (Or.inl hw)
+  have e3 : state (t + 1) x (y - 1) = true :=
+    p55_Ez t h3 hJ x (y - 1) (x - 1) (x + 1) (y - 1 - 1) y rfl rfl rfl (by ring) (by omega)
+      (Or.inr (Or.inr (Or.inr hw)))
+  have e4 : state (t + 1) x (y + 1) = true :=
+    p55_Ez t h3 hJ x (y + 1) (x - 1) (x + 1) y (y + 1 + 1) rfl rfl (by ring) rfl (by omega)
+      (Or.inr (Or.inr (Or.inl hw)))
+  rw [p55_ev (t + 1) x y (x - 1) (x + 1) (y - 1) (y + 1) true true true true true
+    rfl rfl rfl rfl e0 e1 e2 e3 e4]
+  decide
+
+/-- Two steps for a cell with `x + y` odd that is ON and not adjacent to the origin, in terms
+of the eight cells at distance 2. -/
+lemma p55_two (t : ℕ) (h3 : 3 ≤ t) (hJ : p55_J t) (x y : ℤ) (h : (x + y) % 2 = 1)
+    (hw : state t x y = true)
+    (hno : ¬((y = 0 ∧ (x = 1 ∨ x = -1)) ∨ (x = 0 ∧ (y = 1 ∨ y = -1))))
+    (a1 a2 a3 a4 b1 b2 b3 b4 : Bool)
+    (ha1 : state t (x - 2) y = a1) (ha2 : state t (x + 2) y = a2)
+    (ha3 : state t x (y - 2) = a3) (ha4 : state t x (y + 2) = a4)
+    (hb1 : state t (x - 1) (y - 1) = b1) (hb2 : state t (x - 1) (y + 1) = b2)
+    (hb3 : state t (x + 1) (y - 1) = b3) (hb4 : state t (x + 1) (y + 1) = b4) :
+    state (t + 1 + 1) x y =
+      p55_nx false (!(a1 && true && b1 && b2)) (!(true && a2 && b3 && b4))
+        (!(b1 && b3 && a3 && true)) (!(b2 && b4 && true && a4)) := by
+  subst ha1 ha2 ha3 ha4 hb1 hb2 hb3 hb4
+  have e0 : state (t + 1) x y = false := by
+    have hh := p55_E1 t h3 hJ x y h
+    rw [hw] at hh
+    exact hh
+  have e1 := p55_E2 t hJ (x - 1) y (x - 2) x (y - 1) (y + 1) (by ring) (by ring) rfl rfl
+    (by omega) (by omega)
+  have e2 := p55_E2 t hJ (x + 1) y x (x + 2) (y - 1) (y + 1) (by ring) (by ring) rfl rfl
+    (by omega) (by omega)
+  have e3 := p55_E2 t hJ x (y - 1) (x - 1) (x + 1) (y - 2) y rfl rfl (by ring) (by ring)
+    (by omega) (by omega)
+  have e4 := p55_E2 t hJ x (y + 1) (x - 1) (x + 1) y (y + 2) rfl rfl (by ring) (by ring)
+    (by omega) (by omega)
+  rw [hw] at e1 e2 e3 e4
+  exact p55_ev (t + 1) x y (x - 1) (x + 1) (y - 1) (y + 1) _ _ _ _ _ rfl rfl rfl rfl e0 e1 e2 e3 e4
+
+/-- The wedge condition is preserved. -/
+lemma p55_wedge (t : ℕ) (h3 : 3 ≤ t) (hJ : p55_J t) (x y : ℤ) (hx : x % 2 = 1)
+    (hy : y % 2 = 0) (hx0 : 0 < x) (hxy : x < y) : state (t + 1 + 1) x y = true := by
+  have hw : state t x y = true := hJ.2.2.1 x y hx hy hx0 hxy
+  have ha1 : state t (x - 2) y = true :=
+    p55_W t hJ (x - 2) y (by omega) hy (Or.inl ⟨by omega, by omega⟩)
+  have ha4 : state t x (y + 2) = true :=
+    p55_W t hJ x (y + 2) hx (by omega) (Or.inl ⟨by omega, by omega⟩)
+  have h2 : state t (x + 2) y = true ∨ state t (x + 1) (y + 1) = false := by
+    by_cases hy1 : y = x + 1
+    · have e1 : y + 1 = x + 2 := by omega
+      have e2 : x + 1 = y := by omega
+      have e : state t (x + 1) (y + 1) = state t (x + 2) y := by
+        rw [← p55_symt t (x + 1) (y + 1), e1, e2]
+      rcases Bool.eq_false_or_eq_true (state t (x + 2) y) with hh | hh
+      · exact Or.inl hh
+      · exact Or.inr (e.trans hh)
+    · exact Or.inl (p55_W t hJ (x + 2) y (by omega) hy (Or.inl ⟨by omega, by omega⟩))
+  have h4 : state t x (y - 2) = true ∨ state t (x - 1) (y - 1) = false := by
+    by_cases hy1 : y = x + 1
+    · have e1 : y - 1 = x := by omega
+      have e2 : x - 1 = y - 2 := by omega
+      have e : state t (x - 1) (y - 1) = state t x (y - 2) := by
+        rw [← p55_symt t (x - 1) (y - 1), e1, e2]
+      rcases Bool.eq_false_or_eq_true (state t x (y - 2)) with hh | hh
+      · exact Or.inl hh
+      · exact Or.inr (e.trans hh)
+    · exact Or.inl (p55_W t hJ x (y - 2) hx (by omega) (Or.inl ⟨by omega, by omega⟩))
+  rw [p55_two t h3 hJ x y (by omega) hw (by omega) true _ _ true _ _ _ _ ha1 rfl rfl ha4
+    rfl rfl rfl rfl]
+  exact p55_b6 _ _ _ _ _ _ h2 h4
+
+/-- The tip of the x-axis: the cell `(t + 2, 0)` turns OFF. -/
+lemma p55_tip (t : ℕ) (ht : t % 2 = 1) (h3 : 3 ≤ t) (hJ : p55_J t) :
+    state (t + 1 + 1) ((t : ℤ) + 2) 0 = false := by
+  have ha1 : state t ((t : ℤ) + 2 - 2) 0 = false := by
+    rw [show (t : ℤ) + 2 - 2 = t by ring]
+    exact p55_AX t hJ t (by omega) (by omega) (by omega)
+  rw [p55_two t h3 hJ ((t : ℤ) + 2) 0 (by omega) (p55_farO t ht _ _ (by omega)) (by omega)
+    false true true true true true true true ha1
+    (p55_farO t ht _ _ (by omega)) (p55_farO t ht _ _ (by omega)) (p55_farO t ht _ _ (by omega))
+    (p55_farO t ht _ _ (by omega)) (p55_farO t ht _ _ (by omega)) (p55_farO t ht _ _ (by omega))
+    (p55_farO t ht _ _ (by omega))]
+  decide
+
+lemma p55_Jstep (t : ℕ) (ht : t % 2 = 1) (h3 : 3 ≤ t) (hJ : p55_J t) : p55_J (t + 1 + 1) := by
+  refine ⟨fun x y h h0 => p55_F1 t h3 hJ x y h h0, p55_F2 t h3 hJ,
+    fun x y hx hy hx0 hxy => p55_wedge t h3 hJ x y hx hy hx0 hxy, ?_⟩
+  intro x hx hx0 hxt
+  rcases (by omega : x ≤ (t : ℤ) ∨ x = (t : ℤ) + 2) with h | h
+  · exact p55_F3 t h3 hJ x 0 (by omega) (hJ.2.2.2 x hx hx0 h)
+  · rw [h]
+    exact p55_tip t ht h3 hJ
+
+lemma p55_J3 : p55_J 3 := by
+  refine ⟨?_, by decide, ?_, ?_⟩
+  · intro x y h h0
+    rcases (by omega : ((3 : ℤ) < x + y ∨ (3 : ℤ) < x - y ∨ (3 : ℤ) < y - x ∨ (3 : ℤ) < -x - y) ∨
+        (-3 ≤ x ∧ x ≤ 3 ∧ -3 ≤ y ∧ y ≤ 3)) with hf | ⟨hx1, hx2, hy1, hy2⟩
+    · exact p55_farO 3 (by decide) x y (by omega)
+    · interval_cases x <;> interval_cases y <;> first | omega | decide
+  · intro x y hx hy hx0 hxy
+    by_cases h12 : x = 1 ∧ y = 2
+    · obtain ⟨rfl, rfl⟩ := h12
+      decide
+    · exact p55_farO 3 (by decide) x y (Or.inl (by omega))
+  · intro x hx hx0 hx3
+    rcases (by omega : x = 1 ∨ x = 3) with rfl | rfl <;> decide
+
+lemma p55_Jall (j : ℕ) : p55_J (2 * j + 3) := by
+  induction j with
+  | zero => exact p55_J3
+  | succ j ih => exact p55_Jstep (2 * j + 3) (by omega) (by omega) ih
+
+/-- Even stages: the x-axis is ON exactly on `[-t - 1, t + 1]`. -/
+lemma p55_axE (t : ℕ) (ht : t % 2 = 1) (h3 : 3 ≤ t) (hJ : p55_J t) (x : ℤ) :
+    state (t + 1) x 0 = decide (-((t + 1 : ℕ) : ℤ) ≤ x ∧ x ≤ ((t + 1 : ℕ) : ℤ)) := by
+  rcases (by omega : (x < -((t : ℤ) + 1) ∨ (t : ℤ) + 1 < x) ∨
+      (-((t : ℤ) + 1) ≤ x ∧ x ≤ (t : ℤ) + 1)) with hx | hx
+  · have hd : decide (-((t + 1 : ℕ) : ℤ) ≤ x ∧ x ≤ ((t + 1 : ℕ) : ℤ)) = false :=
+      decide_eq_false (by omega)
+    have hb : decide ((t + 1) % 2 = 1) = false := decide_eq_false (by omega)
+    rw [p55_far (t + 1) x 0 (by omega), hd, hb]
+  · have hd : decide (-((t + 1 : ℕ) : ℤ) ≤ x ∧ x ≤ ((t + 1 : ℕ) : ℤ)) = true :=
+      decide_eq_true (by omega)
+    rw [hd]
+    rcases (by omega : x % 2 = 1 ∨ x % 2 = 0) with hp | hp
+    · have hh := p55_E1 t h3 hJ x 0 (by omega)
+      rw [p55_AX t hJ x hp (by omega) (by omega)] at hh
+      exact hh
+    · rcases (by omega : 0 < x ∨ x ≤ 0) with hs | hs
+      · exact p55_Ez t h3 hJ x 0 (x - 1) (x + 1) (0 - 1) (0 + 1) rfl rfl rfl rfl (by omega)
+          (Or.inl (p55_AX t hJ (x - 1) (by omega) (by omega) (by omega)))
+      · exact p55_Ez t h3 hJ x 0 (x - 1) (x + 1) (0 - 1) (0 + 1) rfl rfl rfl rfl (by omega)
+          (Or.inr (Or.inl (p55_AX t hJ (x + 1) (by omega) (by omega) (by omega))))
+
+/-- The x-axis at the even stages `2 j + 2`: ON exactly on `[-n, n]`. -/
+lemma p55_rowE (j : ℕ) (x : ℤ) :
+    state (2 * j + 2) x 0 = decide (-((2 * j + 2 : ℕ) : ℤ) ≤ x ∧ x ≤ ((2 * j + 2 : ℕ) : ℤ)) := by
+  cases j with
+  | zero =>
+    rcases (by omega : (x < -2 ∨ 2 < x) ∨ (-2 ≤ x ∧ x ≤ 2)) with h | ⟨h1, h2⟩
+    · have hd : decide (-((2 * 0 + 2 : ℕ) : ℤ) ≤ x ∧ x ≤ ((2 * 0 + 2 : ℕ) : ℤ)) = false :=
+        decide_eq_false (by omega)
+      have hb : decide ((2 * 0 + 2) % 2 = 1) = false := by decide
+      rw [p55_far (2 * 0 + 2) x 0 (by omega), hd, hb]
+    · interval_cases x <;> decide
+  | succ j => exact p55_axE (2 * j + 3) (by omega) (by omega) (p55_Jall j) x
+
+/-- The x-axis at the odd stages `2 j + 3`: ON exactly at the even `x ≠ 0` and outside `[-n, n]`. -/
+lemma p55_rowO (j : ℕ) (x : ℤ) :
+    state (2 * j + 3) x 0 = decide ((x % 2 = 0 ∧ x ≠ 0) ∨ x < -((2 * j + 3 : ℕ) : ℤ) ∨
+      ((2 * j + 3 : ℕ) : ℤ) < x) := by
+  have hJ := p55_Jall j
+  rcases (by omega : (x < -((2 * j + 3 : ℕ) : ℤ) ∨ ((2 * j + 3 : ℕ) : ℤ) < x) ∨
+      (x % 2 = 0 ∧ x ≠ 0) ∨ x = 0 ∨
+      (x % 2 = 1 ∧ -((2 * j + 3 : ℕ) : ℤ) ≤ x ∧ x ≤ ((2 * j + 3 : ℕ) : ℤ))) with h | h | h | h
+  · rw [p55_farO (2 * j + 3) (by omega) x 0 (by omega)]
+    exact (decide_eq_true (by omega)).symm
+  · rw [hJ.1 x 0 (by omega) (by omega)]
+    exact (decide_eq_true (by omega)).symm
+  · rw [h, hJ.2.1]
+    exact (decide_eq_false (by omega)).symm
+  · rw [p55_AX (2 * j + 3) hJ x h.1 h.2.1 h.2.2]
+    exact (decide_eq_false (by omega)).symm
+
+lemma p55_geo (N : ℕ) : 9 * ∑ k ∈ Finset.range N, 10 ^ k + 1 = 10 ^ N := by
   induction N with
-  | nil => intro n; simp [pl]
-  | cons d N ih =>
-    intro n
-    rw [pl, map_add, mul_comm]
-    rcases n with _ | n
-    · simp
-    · rw [PowerSeries.coeff_succ_mul_X, ih, PowerSeries.coeff_C, if_neg (by omega), zero_add]; rfl
-
-lemma gf_of (a : ℕ → ℤ) (D N : List ℤ) (h : ∀ n, cv a D n = N.getD n 0) : PowerSeries.mk a * pl D = pl N := by
-  ext n
-  rw [cv_coeff, pl_coeff, h]
-
-lemma cv_lin (a : ℕ → ℤ) (Q : ℤ) (n0 P : ℕ) (h : ∀ n, n0 ≤ n → a (n + 2 * P) = (Q + 1) * a (n + P) - Q * a n) (D : List ℤ) :
-    ∀ n, n0 + D.length ≤ n → cv a D (n + 2 * P) = (Q + 1) * cv a D (n + P) - Q * cv a D n := by
-  induction D with
-  | nil => intro n _; simp [cv]
-  | cons d D ih =>
-    intro n hn
-    rw [List.length_cons] at hn
-    obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [show n + 1 + 2 * P = n + 2 * P + 1 by ring, show n + 1 + P = n + P + 1 by ring, cv, cv, cv, ih n (by omega),
-      show n + 2 * P + 1 = n + 1 + 2 * P by ring, h _ (by omega), show n + 1 + P = n + P + 1 by ring]
-    ring
-
-lemma zero_of (c : ℕ → ℤ) (Q : ℤ) (n0 P : ℕ) (hP : 0 < P) (h : ∀ n, n0 ≤ n → c (n + 2 * P) = (Q + 1) * c (n + P) - Q * c n)
-    (h0 : ∀ n, n0 ≤ n → n < n0 + 2 * P → c n = 0) : ∀ n, n0 ≤ n → c n = 0 := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    by_cases h' : n < n0 + 2 * P
-    · exact h0 n hn h'
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 * P := ⟨n - 2 * P, by omega⟩
-      rw [h m (by omega), ih m (by omega) (by omega), ih (m + P) (by omega) (by omega)]
-      ring
-
-/-- The product identity, from the shift relation and a finite check. -/
-theorem cv_all (a b : ℕ → ℤ) (hab : ∀ n, a n = b n) (Q : ℤ) (n0 P : ℕ) (hP : 0 < P)
-    (h : ∀ n, n0 ≤ n → a (n + 2 * P) = (Q + 1) * a (n + P) - Q * a n) (D N : List ℤ) (hN : N.length ≤ n0 + D.length)
-    (h0 : (allB (n0 + D.length + 2 * P) fun n => cv b D n == N.getD n 0) = true) : ∀ n, cv a D n = N.getD n 0 := by
-  obtain rfl : a = b := funext hab
-  have f : ∀ n, n < n0 + D.length + 2 * P → cv a D n = N.getD n 0 := fun n hn => by
-    have := allB_iff _ _ h0 n hn
-    simpa using this
-  have z : ∀ n, n0 + D.length ≤ n → N.getD n 0 = 0 := fun n hn => by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
-  intro n
-  by_cases hn : n < n0 + D.length
-  · exact f n (by omega)
-  · rw [z n (by omega)]
-    exact zero_of (cv a D) Q (n0 + D.length) P hP (cv_lin a Q n0 P h D) (fun n h1 h2 => by rw [f n h2, z n h1]) n (by omega)
-
-/-- Closed forms built from 1, (-1)^n, B^n and (-B)^n. -/
-theorem closed (a b : ℕ → ℤ) (hab : ∀ n, a n = b n) (B : ℤ) (n0 P : ℕ) (hP : 0 < P) (hE : Even P)
-    (h : ∀ n, n0 ≤ n → a (n + 2 * P) = (B ^ P + 1) * a (n + P) - B ^ P * a n) (lo : ℕ) (d c0 c1 c2 c3 : ℤ) (hl : lo ≤ n0)
-    (h0 : (allB (n0 + 2 * P) fun n => (n < lo : Bool) ||
-      (d * b n == c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n)) = true) :
-    ∀ n, lo ≤ n → d * a n = c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n := by
-  obtain rfl : a = b := funext hab
-  have f : ∀ n, lo ≤ n → n < n0 + 2 * P → d * a n = c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n := fun n h1 h2 => by
-    have := allB_iff _ _ h0 n h2
-    simpa [show ¬ n < lo by omega] using this
-  intro n hn
-  by_cases hn' : n < n0
-  · exact f n hn (by omega)
-  have e1 : (-1 : ℤ) ^ P = 1 := hE.neg_one_pow
-  have e2 : (-B) ^ P = B ^ P := hE.neg_pow B
-  have : d * a n - (c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n) = 0 := zero_of (fun n => d * a n - (c0 + c1 * (-1) ^ n + c2 * B ^ n + c3 * (-B) ^ n)) (B ^ P) n0 P hP (fun n hn => by
-    beta_reduce; rw [h n hn]; simp only [two_mul, pow_add, e1, e2]; ring) (fun n h1 h2 => by simp only [f n (by omega) h2]; ring) n (by omega)
-  linarith
-
-section Axis
-variable {R K p kn vl bm : ℕ}
-
-/-- The axis entries of the table, as numbers. -/
-def ax (K p vl a b : ℕ) : ℤ := if Nat.testBit vl (pos K p (rp K p a) (rp K p 0) (rp K p b)) then 1 else 0
-
-lemma ax_a (a b : ℕ) (h : K ≤ a) : ax K p vl (a + p) b = ax K p vl a b := by unfold ax; rw [rp_per K p a h]
-lemma ax_b (a b : ℕ) (h : K ≤ b) : ax K p vl a (b + p) = ax K p vl a b := by unfold ax; rw [rp_per K p b h]
-
-lemma axis_eq (h : good R K p kn vl bm = true) (hk : (allB (K + p) fun a => allB (K + p) fun b =>
-    Nat.testBit kn (pos K p a (rp K p 0) b)) = true) (hp : 0 < p) (n u : ℕ) (hu : u ≤ n) :
-    ((q R n u 0).toNat : ℤ) = ax K p vl u (n - u + 2) := by
-  have a := table h n u 0 (n - u + 2) (by omega)
-  have b := allB_iff _ _ (allB_iff _ _ hk (rp K p u) (rp_lt K p _ hp)) (rp K p (n - u + 2)) (rp_lt K p _ hp)
-  unfold ok at a
-  rw [b] at a
-  simp only [Bool.not_true, Bool.false_or, beq_iff_eq] at a
-  rw [a, ax]
-  generalize Nat.testBit vl (pos K p (rp K p u) (rp K p 0) (rp K p (n - u + 2))) = z
-  cases z <;> rfl
-
-/-- Reading from the edge to the origin: the origin is the unit digit. -/
-lemma left_eq (h : good R K p kn vl bm = true) (hk : (allB (K + p) fun a => allB (K + p) fun b =>
-    Nat.testBit kn (pos K p a (rp K p 0) b)) = true) (hp : 0 < p) (B : ℤ) (n : ℕ) :
-    ∑ i ∈ Finset.range (n + 1), ((q R n (n - i) 0).toNat : ℤ) * B ^ (n - i) = V (fun a b => ax K p vl a (b + 2)) B n := by
-  unfold V
-  rw [sm_eq, ← Finset.sum_range_reflect]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have := Finset.mem_range.mp hi
-  rw [show n - (n + 1 - 1 - i) = i by omega, axis_eq h hk hp n i (by omega)]
-
-/-- Reading from the origin to the edge: the edge is the unit digit. -/
-lemma right_eq (h : good R K p kn vl bm = true) (hk : (allB (K + p) fun a => allB (K + p) fun b =>
-    Nat.testBit kn (pos K p a (rp K p 0) b)) = true) (hp : 0 < p) (B : ℤ) (n : ℕ) :
-    ∑ i ∈ Finset.range (n + 1), ((q R n i 0).toNat : ℤ) * B ^ (n - i) = V (fun a b => ax K p vl b (a + 2)) B n := by
-  unfold V
-  rw [sm_eq, ← Finset.sum_range_reflect]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have := Finset.mem_range.mp hi
-  rw [show n + 1 - 1 - i = n - i by omega, axis_eq h hk hp n (n - i) (by omega), show n - (n - i) = i by omega]
-
-lemma left_shift (B : ℤ) (n : ℕ) (hn : 2 * K ≤ n) : V (fun a b => ax K p vl a (b + 2)) B (n + 2 * p) =
-    (B ^ p + 1) * V (fun a b => ax K p vl a (b + 2)) B (n + p) - B ^ p * V (fun a b => ax K p vl a (b + 2)) B n := by
-  refine V_shift (fun a b => ax K p vl a (b + 2)) B K p ?_ ?_ n hn
-  · intro a b h
-    beta_reduce
-    rw [ax_a a _ h]
-  · intro a b h
-    beta_reduce
-    rw [show b + p + 2 = b + 2 + p by ring, ax_b _ _ (by omega)]
-
-lemma right_shift (B : ℤ) (n : ℕ) (hn : 2 * K ≤ n) : V (fun a b => ax K p vl b (a + 2)) B (n + 2 * p) =
-    (B ^ p + 1) * V (fun a b => ax K p vl b (a + 2)) B (n + p) - B ^ p * V (fun a b => ax K p vl b (a + 2)) B n := by
-  refine V_shift (fun a b => ax K p vl b (a + 2)) B K p ?_ ?_ n hn
-  · intro a b h
-    beta_reduce
-    rw [show a + p + 2 = a + 2 + p by ring, ax_b _ _ (by omega)]
-  · intro a b h
-    beta_reduce
-    rw [ax_a b _ h]
-
-end Axis
-
-/-! ### Third order shift relations -/
-
-/-- The shift relation with step `P` whose factors are 1, `q` and `q ^ 2`. -/
-def Rel (a : ℕ → ℤ) (q : ℤ) (n0 P : ℕ) : Prop := ∀ n, n0 ≤ n →
-  a (n + 3 * P) = (1 + q + q ^ 2) * a (n + 2 * P) - (q + q ^ 2 + q ^ 3) * a (n + P) + q ^ 3 * a n
-
-lemma Rel.of_split {a c e : ℕ → ℤ} {q : ℤ} {n0 P : ℕ} (h : ∀ n, n0 ≤ n → a (n + P) = q * a n + (c n + e n))
-    (hc : ∀ n, n0 ≤ n → c (n + P) = c n) (he : ∀ n, n0 ≤ n → e (n + P) = q ^ 2 * e n) : Rel a q n0 P := by
-  intro n hn
-  have a1 := h n hn
-  have a2 := h (n + P) (by omega)
-  have a3 := h (n + P + P) (by omega)
-  rw [hc _ (by omega), hc _ hn, he _ (by omega), he _ hn] at a3
-  rw [hc _ hn, he _ hn] at a2
-  rw [show n + 3 * P = n + P + P + P by ring, show n + 2 * P = n + P + P by ring]
-  linear_combination a3 - (1 + q ^ 2) * a2 + q ^ 2 * a1
-
-/-- A second order relation is also a third order one. -/
-lemma Rel.of2 {a : ℕ → ℤ} {q : ℤ} {n0 P : ℕ} (h : ∀ n, n0 ≤ n → a (n + 2 * P) = (q + 1) * a (n + P) - q * a n) : Rel a q n0 P := by
-  intro n hn
-  have a1 := h n hn
-  have a2 := h (n + P) (by omega)
-  rw [show n + P + 2 * P = n + 3 * P by ring, show n + P + P = n + 2 * P by ring] at a2
-  linear_combination a2 - q ^ 2 * a1
-
-lemma cv_lin3 (a : ℕ → ℤ) (q : ℤ) (n0 P : ℕ) (h : Rel a q n0 P) (D : List ℤ) : Rel (cv a D) q (n0 + D.length) P := by
-  induction D with
-  | nil => intro n _; simp [cv]
-  | cons d D ih =>
-    intro n hn
-    rw [List.length_cons] at hn
-    obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    have h1 := h (n + 1) (by omega)
-    have h2 := ih n (by omega)
-    rw [show n + 1 + 3 * P = n + 3 * P + 1 by ring, show n + 1 + 2 * P = n + 2 * P + 1 by ring,
-      show n + 1 + P = n + P + 1 by ring] at h1 ⊢
-    rw [cv, cv, cv, cv, h2, h1]
-    ring
-
-/-- Two sequences with the same shift relation agree once they agree on a finite range. -/
-theorem eq3 (a b : ℕ → ℤ) (q : ℤ) (n0 P : ℕ) (hP : 0 < P) (ha : Rel a q n0 P) (hb : Rel b q n0 P)
-    (h0 : ∀ n, n0 ≤ n → n < n0 + 3 * P → a n = b n) : ∀ n, n0 ≤ n → a n = b n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro hn
-    by_cases h' : n < n0 + 3 * P
-    · exact h0 n hn h'
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 * P := ⟨n - 3 * P, by omega⟩
-      rw [ha m (by omega), hb m (by omega), ih m (by omega) (by omega), ih (m + P) (by omega) (by omega),
-        ih (m + 2 * P) (by omega) (by omega)]
-
-/-- The product identity, from the shift relation and a finite check. -/
-theorem cv_all3 (a b : ℕ → ℤ) (hab : ∀ n, a n = b n) (q : ℤ) (n0 P : ℕ) (hP : 0 < P) (h : Rel a q n0 P)
-    (D N : List ℤ) (hN : N.length ≤ n0 + D.length)
-    (h0 : (allB (n0 + D.length + 3 * P) fun n => cv b D n == N.getD n 0) = true) : ∀ n, cv a D n = N.getD n 0 := by
-  obtain rfl : a = b := funext hab
-  have f : ∀ n, n < n0 + D.length + 3 * P → cv a D n = N.getD n 0 := fun n hn => by
-    have := allB_iff _ _ h0 n hn
-    simpa using this
-  have z : ∀ n, n0 + D.length ≤ n → N.getD n 0 = 0 := fun n hn => by
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by omega)]; rfl
-  intro n
-  by_cases hn : n < n0 + D.length
-  · exact f n (by omega)
-  · rw [z n (by omega)]
-    exact eq3 (cv a D) (fun _ => 0) q (n0 + D.length) P hP (cv_lin3 a q n0 P h D) (fun n _ => by ring)
-      (fun n h1 h2 => by rw [f n h2, z n h1]) n (by omega)
-
-/-- A closed form, from the shift relation and a finite check. -/
-theorem closed3 (a b c : ℕ → ℤ) (hab : ∀ n, a n = b n) (d q : ℤ) (n0 P lo : ℕ) (hP : 0 < P) (hl : lo ≤ n0) (h : Rel a q n0 P)
-    (hc : Rel c q n0 P) (h0 : (allB (n0 + 3 * P) fun n => (n < lo : Bool) || (d * b n == c n)) = true) :
-    ∀ n, lo ≤ n → d * a n = c n := by
-  obtain rfl : a = b := funext hab
-  have f : ∀ n, lo ≤ n → n < n0 + 3 * P → d * a n = c n := fun n h1 h2 => by
-    have := allB_iff _ _ h0 n h2
-    simpa [show ¬ n < lo by omega] using this
-  intro n hn
-  by_cases hn' : n < n0
-  · exact f n hn (by omega)
-  · refine eq3 (fun n => d * a n) c q n0 P hP (fun n hn => ?_) hc (fun n h1 h2 => f n (by omega) h2) n (by omega)
-    beta_reduce; rw [h n hn]; ring
-
-/-- A sequence given by two formulas, one for each parity. -/
-lemma Rel.par (E O : ℕ → ℤ) (q : ℤ) (n0 p : ℕ)
-    (hE : ∀ m, E (m + 3 * p) = (1 + q + q ^ 2) * E (m + 2 * p) - (q + q ^ 2 + q ^ 3) * E (m + p) + q ^ 3 * E m)
-    (hO : ∀ m, O (m + 3 * p) = (1 + q + q ^ 2) * O (m + 2 * p) - (q + q ^ 2 + q ^ 3) * O (m + p) + q ^ 3 * O m) :
-    Rel (fun n => if n % 2 = 0 then E (n / 2) else O (n / 2)) q n0 (2 * p) := by
-  intro n _
-  beta_reduce
-  rw [show (n + 3 * (2 * p)) % 2 = n % 2 by omega, show (n + 2 * (2 * p)) % 2 = n % 2 by omega,
-    show (n + 2 * p) % 2 = n % 2 by omega, show (n + 3 * (2 * p)) / 2 = n / 2 + 3 * p by omega,
-    show (n + 2 * (2 * p)) / 2 = n / 2 + 2 * p by omega, show (n + 2 * p) / 2 = n / 2 + p by omega]
-  split_ifs
-  · exact hE _
-  · exact hO _
-
-/-! ### Truth tables
-
-A number below 2 ^ 8192 is read as the truth table of a statement about 13 unknown cells; the bit operations treat all cases at once. -/
-
-/-- `f n`, with `n` evaluated first. -/
-def fc {α : Type} (n : ℕ) (f : ℕ → α) : α := match n with
-  | 0 => f 0
-  | k + 1 => f (k + 1)
-
-lemma fc_eq {α : Type} (n : ℕ) (f : ℕ → α) : fc n f = f n := by cases n <;> rfl
-
-def FF : ℕ := 1090748135619415929462984244733782862448264161996232692431832786189721331849119295216264234525201987223957291796157025273109870820177184063610979765077554799078906298842192989538609825228048205159696851613591638196771886542609324560121290553901886301017900252535799917200010079600026535836800905297805880952350501630195475653911005312364560014847426035293551245843928918752768696279344088055617515694349945406677825140814900616105920256438504578013326493565836047242407382442812245131517757519164899226365743722432277368075027627883045206501792761700945699168497257879683851737049996900961120515655050115561271491492515342105748966629547032786321505730828430221664970324396138635251626409516168005427623435996308921691446181187406395310665404885739434832877428167407495370993511868756359970390117021823616749458620969857006263612082706715408157066575137281027022310927564910276759160520878304632411049364568754920967322982459184763427383790272448438018526977764941072715611580434690827459339991961414242741410599117426060556483763756314527611362658628383368621157993638020878537675545336789915694234433955666315070087213535470255670312004130725495834508357439653828936077080978550578912967907352780054935621561090795845172954115972927479877527738560008204118558930004777748727761853813510493840581861598652211605960308356405941821189714037868726219481498727603653616298856174822413033485438785324024751419417183012281078209729303537372804574372095228703622776363945290869806258422355148507571039619387449629866808188769662815778153079393179093143648340761738581819563002994422790754955061288818308430079648693232179158765918035565216157115402992120276155607873107937477466841528362987708699450152031231862594203085693838944657061346236704234026821102958954951197087076546186622796294536451620756509351018906023773821539532776208676978589731966330308893304665169436185078350641568336944530051437491311298834367265238595404904273455928723949525227184617404367854754610474377019768025576605881038077270707717942221977090385438585844095492116099852538903974655703943973086090930596963360767529964938414598185705963754561497355827813623833288906309004288017321424808663962671333528009232758350873059614118723781422101460198615747386855096896089189180441339558524822867541113212638793675567650340362970031930023397828465318547238244232028015189689660418822976000815437610652254270163595650875433851147123214227266605403581781469090806576468950587661997186505665475715792895
-
-/-- The table of the unknown number `i`. -/
-def cl13 (i : ℕ) : ℕ := FF / (2 ^ 2 ^ i + 1) * 2 ^ 2 ^ i
-
-/-- One of the two halves of a pattern mask. -/
-def sel (b : Bool) (n : ℕ) : ℕ := if b then n else 0
-
-/-- The table of: the pattern (cell `c`, neighbours `a b d e`) belongs to the mask `m`. -/
-def NT (m c a b d e : ℕ) : ℕ := fc m fun m =>
-  fc (a ^^^ b) fun p => fc (a &&& b) fun g => fc (d ^^^ e) fun q => fc (d &&& e) fun h => fc (p &&& q) fun k => fc (g ^^^ h) fun w =>
-  fc (p ^^^ q) fun s0 => fc (w ^^^ k) fun s1 => fc ((g &&& h) ||| (k &&& w)) fun s2 =>
-  fc (FF ^^^ c) fun nc => fc (FF ^^^ s0) fun n0 => fc (FF ^^^ s1) fun n1 => fc (FF ^^^ s2) fun n2 =>
-  (((n0 &&& n1) &&& n2) &&& (sel (Nat.testBit m 0) nc ||| sel (Nat.testBit m 1) c)) |||
-  ((((s0 &&& n1) &&& n2) &&& (sel (Nat.testBit m 2) nc ||| sel (Nat.testBit m 3) c)) |||
-  ((((n0 &&& s1) &&& n2) &&& (sel (Nat.testBit m 4) nc ||| sel (Nat.testBit m 5) c)) |||
-  ((((s0 &&& s1) &&& n2) &&& (sel (Nat.testBit m 6) nc ||| sel (Nat.testBit m 7) c)) |||
-  (s2 &&& (sel (Nat.testBit m 8) nc ||| sel (Nat.testBit m 9) c)))))
-
-lemma tb_FF (J : ℕ) (hJ : J < 8192) : Nat.testBit FF J = true := by
-  rw [show FF = 2 ^ 8192 - 1 by decide +kernel, Nat.testBit_two_pow_sub_one]; simpa using hJ
-
-lemma tb_sel (b : Bool) (n J : ℕ) : Nat.testBit (sel b n) J = (b && Nat.testBit n J) := by cases b <;> simp [sel]
-
-lemma NT_val (m c a b d e J : ℕ) (hJ : J < 8192) : Nat.testBit (NT m c a b d e) J =
-    Nat.testBit m ((Nat.testBit c J).toNat + 2 * ((Nat.testBit a J).toNat + (Nat.testBit b J).toNat + (Nat.testBit d J).toNat +
-      (Nat.testBit e J).toNat)) := by
-  unfold NT
-  simp only [fc_eq, Nat.testBit_or, Nat.testBit_and, Nat.testBit_xor, tb_FF J hJ, tb_sel]
-  generalize Nat.testBit c J = c
-  generalize Nat.testBit a J = a
-  generalize Nat.testBit b J = b
-  generalize Nat.testBit d J = d
-  generalize Nat.testBit e J = e
-  cases c <;> cases a <;> cases b <;> cases d <;> cases e <;> simp
-
-/-- Position numbers of the 13 cells at distance at most 2, from the offsets (each increased by 2). -/
-def idn (u v : ℕ) : ℕ := (1856967521130395684923507968 >>> (4 * (5 * u + v))) % 16
-def ofx (i : ℕ) : ℕ := (898378913424146 >>> (4 * i)) % 16
-def ofy (i : ℕ) : ℕ := (865401586258466 >>> (4 * i)) % 16
-
-lemma id_ck : ∀ u < 5, ∀ v < 5, (2 ≤ u + v ∧ u + v ≤ 6 ∧ u ≤ v + 2 ∧ v ≤ u + 2) →
-    idn u v < 13 ∧ ofx (idn u v) = u ∧ ofy (idn u v) = v := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma cl_ck : (allB 13 fun i => fc (cl13 i) fun c => allB 8192 fun J => Nat.testBit c J == Nat.testBit J i) = true := by decide +kernel
-
-lemma cl_val (i J : ℕ) (hi : i < 13) (hJ : J < 8192) : Nat.testBit (cl13 i) J = Nat.testBit J i := by
-  have h := allB_iff _ _ cl_ck i hi
-  rw [fc_eq] at h
-  exact beq_iff_eq.mp (allB_iff _ _ h J hJ)
-
-/-- The mirrored left (or lower) neighbour. -/
-def mr (x : ℕ) : ℕ := x - 1 + (1 - x)
-
-/-- The pattern around a cell: its state plus twice the number of ON neighbours. -/
-def code (R t x y : ℕ) : ℕ := (q R t x y).toNat + 2 * ((q R t (mr x) y).toNat + (q R t (x + 1) y).toNat + (q R t x (mr y)).toNat +
-  (q R t x (y + 1)).toNat)
-
-lemma q_code (R t x y : ℕ) : q R (t + 1) x y = Nat.testBit R (code R t x y) := rfl
-
-/-! ### The table of possible patterns for Rule 507 -/
-
-/-- Ten bits for each class (x, y, s): which patterns can occur there. -/
-def tbl : ℕ := 112030352684358272365361601540863539384975706454167065856185339286332691568369274562302367861876097456839292956837379734319030761870194714489804005795273197824631745735752795868545766915767562400688264902593339604962800516337795493847601405501686844631022355032365995779563115884216422972713486761765769000246410629440662442263041189873663676084360128788043448018031663407276896588356428295076027136407442316662526580281010472896895437905375093494286305149518789909570465418446169782685524908295041772297587729217576847120000422771643347400215223433078256228820426495887074482811523485653967142073008187847464988459820332183486178878238701874652905472
-
-/-- State values on the x-axis. -/
-def vl : ℕ := 62832317176884089395014432008638179343792552486524420124
-
-/-- The patterns allowed around (x, y) at time t. -/
-def MK (t x y : ℕ) : ℕ := if x + y < t + 2 then (tbl >>> (10 * pos 4 2 (rp 4 2 x) (rp 4 2 y) (rp 4 2 (t + 2 - x - y)))) % 1024
-  else if Nat.testBit 40 (rp 4 2 (t + 2)) then 512 else 1
-
-/-- The truth table of the cell (a, b), seen from (x, y). -/
-def EE (t x y a b : ℕ) : ℕ := fc (MK t a b) fun m => if m &&& 341 == 0 then FF else if m &&& 682 == 0 then 0 else
-  cl13 (idn (a + 2 - x) (b + 2 - y))
-
-/-- Whatever allowed patterns there are around (x, y) and its neighbours at time t, the new pattern at (x, y) is allowed. -/
-def chk (t x y : ℕ) : Bool :=
-  fc t fun t => fc (mr x) fun x1 => fc (x + 1) fun x2 => fc (mr y) fun y1 => fc (y + 1) fun y2 =>
-  fc (EE t x y x y) fun e0 => fc (EE t x y x1 y) fun e1 => fc (EE t x y x2 y) fun e2 => fc (EE t x y x y1) fun e3 =>
-  fc (EE t x y x y2) fun e4 =>
-  fc (EE t x y (mr x1) y) fun f1 => fc (EE t x y (x1 + 1) y) fun f2 => fc (EE t x y x1 y1) fun f3 => fc (EE t x y x1 y2) fun f4 =>
-  fc (EE t x y (mr x2) y) fun g1 => fc (EE t x y (x2 + 1) y) fun g2 => fc (EE t x y x2 y1) fun g3 => fc (EE t x y x2 y2) fun g4 =>
-  fc (EE t x y x (mr y1)) fun h3 => fc (EE t x y x (y1 + 1)) fun h4 =>
-  fc (EE t x y x (mr y2)) fun k3 => fc (EE t x y x (y2 + 1)) fun k4 =>
-  fc (NT (MK t x y) e0 e1 e2 e3 e4 &&& (NT (MK t x1 y) e1 f1 f2 f3 f4 &&& (NT (MK t x2 y) e2 g1 g2 g3 g4 &&&
-    (NT (MK t x y1) e3 f3 g3 h3 h4 &&& NT (MK t x y2) e4 f4 g4 k3 k4)))) fun c =>
-  fc (NT 507 e0 e1 e2 e3 e4) fun n0 => fc (NT 507 e1 f1 f2 f3 f4) fun n1 => fc (NT 507 e2 g1 g2 g3 g4) fun n2 =>
-  fc (NT 507 e3 f3 g3 h3 h4) fun n3 => fc (NT 507 e4 f4 g4 k3 k4) fun n4 =>
-  c &&& (FF ^^^ NT (MK (t + 1) x y) n0 n1 n2 n3 n4) == 0
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck0 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (0 + y + s < 3 : Bool) || chk (0 + y + s - 3) 0 y) = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck1 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (1 + y + s < 3 : Bool) || chk (1 + y + s - 3) 1 y) = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck2 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (2 + y + s < 3 : Bool) || chk (2 + y + s - 3) 2 y) = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck3 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (3 + y + s < 3 : Bool) || chk (3 + y + s - 3) 3 y) = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck4 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (4 + y + s < 3 : Bool) || chk (4 + y + s - 3) 4 y) = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck5 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (5 + y + s < 3 : Bool) || chk (5 + y + s - 3) 5 y) = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck6 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (6 + y + s < 3 : Bool) || chk (6 + y + s - 3) 6 y) = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck7 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (7 + y + s < 3 : Bool) || chk (7 + y + s - 3) 7 y) = true := by decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ck8 : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (8 + y + s < 3 : Bool) || chk (8 + y + s - 3) 8 y) = true := by decide +kernel
-
-lemma chk_all (x y s : ℕ) (hx : x < 9) (hy : y < 9) (hs : s < 9) (h : 1 ≤ s) (h3 : 3 ≤ x + y + s) :
-    chk (x + y + s - 3) x y = true := by
-  have c : (allB 9 fun y => allB 9 fun s => (s < 1 : Bool) || (x + y + s < 3 : Bool) || chk (x + y + s - 3) x y) = true := by
-    interval_cases x
-    · exact ck0
-    · exact ck1
-    · exact ck2
-    · exact ck3
-    · exact ck4
-    · exact ck5
-    · exact ck6
-    · exact ck7
-    · exact ck8
-  have := allB_iff _ _ (allB_iff _ _ c y hy) s hs
-  simpa [show ¬ s < 1 by omega, show ¬ x + y + s < 3 by omega] using this
-
-lemma bg_ck : (allB 6 fun n => (n < 2 : Bool) || (Nat.testBit 40 (rp 4 2 (n + 1)) ==
-    nx 507 (Nat.testBit 40 n) (Nat.testBit 40 n) (Nat.testBit 40 n) (Nat.testBit 40 n) (Nat.testBit 40 n))) = true := by decide +kernel
-
-lemma outM : ∀ t x y, t < x + y → q 507 t x y = Nat.testBit 40 (rp 4 2 (t + 2)) := by
-  intro t
-  induction t with
-  | zero =>
-    intro x y h
-    rw [q, decide_eq_false (by omega)]; decide +kernel
-  | succ t ih =>
-    intro x y h
-    rw [q, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
-    have := allB_iff _ _ bg_ck (rp 4 2 (t + 2)) (rp_lt 4 2 _ (by norm_num))
-    have g : ¬ rp 4 2 (t + 2) < 2 := by unfold rp; split_ifs <;> omega
-    simp only [g, decide_false, Bool.false_or, beq_iff_eq] at this
-    rw [rp_add] at this
-    exact this.symm
-
-lemma out_code (t x y : ℕ) (h : t + 2 ≤ x + y) : Nat.testBit (MK t x y) (code 507 t x y) = true := by
-  unfold code mr MK
-  rw [outM t x y (by omega), outM t _ y (by omega), outM t (x + 1) y (by omega), outM t x _ (by omega), outM t x (y + 1) (by omega),
-    if_neg (by omega)]
-  cases Nat.testBit 40 (rp 4 2 (t + 2)) <;> decide
-
-/-- Two coordinates that behave in the same way. -/
-def Sm (n m : ℕ) : Prop := n = m ∨ (7 ≤ n ∧ 7 ≤ m ∧ n % 2 = m % 2)
-
-lemma ex_rep (n : ℕ) : ∃ m < 9, Sm m n := by
-  by_cases h : n < 7
-  · exact ⟨n, by omega, Or.inl rfl⟩
-  · exact ⟨7 + (n - 7) % 2, by omega, Or.inr (by omega)⟩
-
-lemma MK_sm {t t' x x' y y' s s' : ℕ} (hx : Sm x' x) (hy : Sm y' y) (hs : Sm s' s) (ht : t + 3 = x + y + s) (ht' : t' + 3 = x' + y' + s')
-    (h1 : 1 ≤ s) (a b a' b' : ℕ) (ha : a' + x = a + x') (hb : b' + y = b + y') (ha1 : x ≤ a + 2 ∧ a ≤ x + 2) (hb1 : y ≤ b + 2 ∧ b ≤ y + 2)
-    (hab : x + y ≤ a + b + 2 ∧ a + b ≤ x + y + 2) :
-    MK t' a' b' = MK t a b := by
-  unfold Sm at hx hy hs
-  have e1 : rp 4 2 a' = rp 4 2 a := by unfold rp; split_ifs <;> omega
-  have e2 : rp 4 2 b' = rp 4 2 b := by unfold rp; split_ifs <;> omega
-  have e3 : rp 4 2 (t' + 2 - a' - b') = rp 4 2 (t + 2 - a - b) := by
-    have f : (t' + 2 - a' - b') + s = (t + 2 - a - b) + s' ∨ (t' + 2 - a' - b' = 0 ∧ t + 2 - a - b = 0) := by omega
-    have f1 : s ≤ (t + 2 - a - b) + 3 := by omega
-    generalize t' + 2 - a' - b' = z' at *
-    generalize t + 2 - a - b = z at *
-    clear ha hb ha1 hb1 hab ht ht' hx hy e1 e2
-    unfold rp; split_ifs <;> omega
-  have e4 : rp 4 2 (t' + 2) = rp 4 2 (t + 2) := by
-    have : t' = t ∨ (4 ≤ t' + 2 ∧ 4 ≤ t + 2 ∧ t' % 2 = t % 2) := by omega
-    clear ha hb ha1 hb1 hab hx hy hs e1 e2 e3
-    unfold rp; split_ifs <;> omega
-  unfold MK
-  rw [e1, e2, e3, e4]
-  by_cases h : a + b < t + 2
-  · rw [if_pos h, if_pos (by omega)]
-  · rw [if_neg h, if_neg (by omega)]
-
-lemma EE_val {t t' x x' y y' s s' J : ℕ} (hx : Sm x' x) (hy : Sm y' y) (hs : Sm s' s) (ht : t + 3 = x + y + s)
-    (ht' : t' + 3 = x' + y' + s') (h1 : 1 ≤ s) (hI : ∀ a b, Nat.testBit (MK t a b) (code 507 t a b) = true) (hJ : J < 8192)
-    (hJ2 : ∀ i < 13, Nat.testBit J i = q 507 t (x + ofx i - 2) (y + ofy i - 2))
-    (a b a' b' : ℕ) (ha : a' + x = a + x') (hb : b' + y = b + y')
-    (hd : x + y ≤ a + b + 2 ∧ a + b ≤ x + y + 2 ∧ a + y ≤ b + x + 2 ∧ b + x ≤ a + y + 2) :
-    Nat.testBit (EE t' x' y' a' b') J = q 507 t a b := by
-  have hb1 : (x ≤ a + 2 ∧ a ≤ x + 2) ∧ (y ≤ b + 2 ∧ b ≤ y + 2) := by omega
-  rw [EE, fc_eq, MK_sm hx hy hs ht ht' h1 a b a' b' ha hb hb1.1 hb1.2 ⟨hd.1, hd.2.1⟩]
-  have h := hI a b
-  unfold code at h
-  have hn : (q 507 t (mr a) b).toNat + (q 507 t (a + 1) b).toNat + (q 507 t a (mr b)).toNat + (q 507 t a (b + 1)).toNat ≤ 4 := by
-    have z : ∀ c : Bool, c.toNat ≤ 1 := Bool.toNat_le
-    have := z (q 507 t (mr a) b); have := z (q 507 t (a + 1) b); have := z (q 507 t a (mr b)); have := z (q 507 t a (b + 1))
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, pow_succ]
     omega
-  generalize MK t a b = m at h ⊢
-  generalize (q 507 t (mr a) b).toNat + (q 507 t (a + 1) b).toNat + (q 507 t a (mr b)).toNat + (q 507 t a (b + 1)).toNat = n at h hn
-  split_ifs with c1 c2
-  · rw [tb_FF J hJ]
-    cases hq : q 507 t a b with
-    | true => rfl
-    | false =>
-      exfalso
-      rw [hq] at h
-      have e := congrArg (fun z => Nat.testBit z (2 * n)) (beq_iff_eq.mp c1)
-      simp only [Nat.testBit_and, Nat.zero_testBit] at e
-      rw [show (false.toNat + 2 * n) = 2 * n by simp] at h
-      rw [h, Bool.true_and] at e
-      clear h
-      revert e; interval_cases n <;> decide
-  · rw [Nat.zero_testBit]
-    cases hq : q 507 t a b with
-    | false => rfl
-    | true =>
-      exfalso
-      rw [hq] at h
-      have e := congrArg (fun z => Nat.testBit z (1 + 2 * n)) (beq_iff_eq.mp c2)
-      simp only [Nat.testBit_and, Nat.zero_testBit] at e
-      rw [show (true.toNat + 2 * n) = 1 + 2 * n by simp] at h
-      rw [h, Bool.true_and] at e
-      clear h
-      revert e; interval_cases n <;> decide
-  · have k := id_ck (a' + 2 - x') (by omega) (b' + 2 - y') (by omega) (by omega)
-    rw [cl_val _ _ k.1 hJ, hJ2 _ k.1, k.2.1, k.2.2, show x + (a' + 2 - x') - 2 = a by omega, show y + (b' + 2 - y') - 2 = b by omega]
 
-lemma chk_sound {t t' x x' y y' s s' : ℕ} (hx : Sm x' x) (hy : Sm y' y) (hs : Sm s' s) (ht : t + 3 = x + y + s)
-    (ht' : t' + 3 = x' + y' + s') (h1 : 1 ≤ s) (hI : ∀ a b, Nat.testBit (MK t a b) (code 507 t a b) = true)
-    (c : chk t' x' y' = true) : Nat.testBit (MK (t' + 1) x' y') (code 507 (t + 1) x y) = true := by
-  obtain ⟨J, hJ, hJ2⟩ : ∃ J < 8192, ∀ i < 13, Nat.testBit J i = q 507 t (x + ofx i - 2) (y + ofy i - 2) := by
-    refine ⟨Nat.ofBits fun i : Fin 13 => q 507 t (x + ofx i - 2) (y + ofy i - 2), ?_, ?_⟩
-    · exact Nat.ofBits_lt_two_pow _
-    · intro i hi
-      rw [Nat.testBit_ofBits_lt _ i hi]
-  have hx' := hx
-  have hy' := hy
-  unfold Sm at hx' hy'
-  have v := EE_val hx hy hs ht ht' h1 hI hJ hJ2
-  have w := MK_sm hx hy hs ht ht' h1
-  unfold chk at c
-  simp only [fc_eq] at c
-  have z := congrArg (fun n => Nat.testBit n J) (beq_iff_eq.mp c)
-  simp only [Nat.testBit_and, Nat.testBit_xor, NT_val _ _ _ _ _ _ J hJ, tb_FF J hJ, Nat.zero_testBit] at z
-  have m1 : mr x' + x = mr x + x' := by unfold mr; omega
-  have m2 : mr y' + y = mr y + y' := by unfold mr; omega
-  have m3 : mr (mr x') + x = mr (mr x) + x' := by unfold mr; omega
-  have m4 : mr (mr y') + y = mr (mr y) + y' := by unfold mr; omega
-  have m5 : mr (x' + 1) + x = mr (x + 1) + x' := by unfold mr; omega
-  have m6 : mr (y' + 1) + y = mr (y + 1) + y' := by unfold mr; omega
-  have n1 : x ≤ mr x + 1 ∧ mr x ≤ x + 1 := by unfold mr; omega
-  have n2 : y ≤ mr y + 1 ∧ mr y ≤ y + 1 := by unfold mr; omega
-  have n3 : x ≤ mr (mr x) + 2 ∧ mr (mr x) ≤ x + 2 := by unfold mr; omega
-  have n4 : y ≤ mr (mr y) + 2 ∧ mr (mr y) ≤ y + 2 := by unfold mr; omega
-  have n5 : mr (x + 1) = x := by unfold mr; omega
-  have n6 : mr (y + 1) = y := by unfold mr; omega
-  rw [v x y x' y' (by omega) (by omega) (by omega), v (mr x) y (mr x') y' (by omega) (by omega) (by omega),
-    v (x + 1) y (x' + 1) y' (by omega) (by omega) (by omega), v x (mr y) x' (mr y') (by omega) (by omega) (by omega),
-    v x (y + 1) x' (y' + 1) (by omega) (by omega) (by omega),
-    v (mr (mr x)) y (mr (mr x')) y' (by omega) (by omega) (by omega), v (mr x + 1) y (mr x' + 1) y' (by omega) (by omega) (by omega),
-    v (mr x) (mr y) (mr x') (mr y') (by omega) (by omega) (by omega), v (mr x) (y + 1) (mr x') (y' + 1) (by omega) (by omega) (by omega),
-    v (mr (x + 1)) y (mr (x' + 1)) y' (by omega) (by omega) (by omega), v (x + 1 + 1) y (x' + 1 + 1) y' (by omega) (by omega) (by omega),
-    v (x + 1) (mr y) (x' + 1) (mr y') (by omega) (by omega) (by omega), v (x + 1) (y + 1) (x' + 1) (y' + 1) (by omega) (by omega) (by omega),
-    v x (mr (mr y)) x' (mr (mr y')) (by omega) (by omega) (by omega), v x (mr y + 1) x' (mr y' + 1) (by omega) (by omega) (by omega),
-    v x (mr (y + 1)) x' (mr (y' + 1)) (by omega) (by omega) (by omega), v x (y + 1 + 1) x' (y' + 1 + 1) (by omega) (by omega) (by omega),
-    w x y x' y' (by omega) (by omega) (by omega) (by omega) (by omega),
-    w (mr x) y (mr x') y' (by omega) (by omega) (by omega) (by omega) (by omega),
-    w (x + 1) y (x' + 1) y' (by omega) (by omega) (by omega) (by omega) (by omega),
-    w x (mr y) x' (mr y') (by omega) (by omega) (by omega) (by omega) (by omega),
-    w x (y + 1) x' (y' + 1) (by omega) (by omega) (by omega) (by omega) (by omega)] at z
-  have i0 := hI x y
-  have i1 := hI (mr x) y
-  have i2 := hI (x + 1) y
-  have i3 := hI x (mr y)
-  have i4 := hI x (y + 1)
-  unfold code at i0 i1 i2 i3 i4
-  rw [i0, i1, i2, i3, i4] at z
-  rw [code, q_code, q_code, q_code, q_code, q_code]
-  unfold code
-  simpa using z
+lemma p55_geo_rev (n : ℕ) : 9 * ∑ i ∈ Finset.range (n + 1), 10 ^ (n - i) + 1 = 10 ^ (n + 1) := by
+  have h : ∑ i ∈ Finset.range (n + 1), 10 ^ (n - i) = ∑ k ∈ Finset.range (n + 1), 10 ^ k := by
+    rw [← Finset.sum_range_reflect (fun k => 10 ^ k) (n + 1)]
+    rfl
+  rw [h]
+  exact p55_geo (n + 1)
 
-/-- At all times only allowed patterns occur. -/
-theorem allowed : ∀ t x y, Nat.testBit (MK t x y) (code 507 t x y) = true := by
-  intro t
-  induction t with
-  | zero =>
-    intro x y
-    by_cases h : x + y < 2
-    · have c : (allB 2 fun x => allB 2 fun y => (2 ≤ x + y : Bool) || Nat.testBit (MK 0 x y) (code 507 0 x y)) = true := by decide +kernel
-      have := allB_iff _ _ (allB_iff _ _ c x (by omega)) y (by omega)
-      simpa [show ¬ 2 ≤ x + y by omega] using this
-    · exact out_code 0 x y (by omega)
-  | succ t ih =>
-    intro x y
-    by_cases h : x + y < t + 3
-    · obtain ⟨x', lx, hx⟩ := ex_rep x
-      obtain ⟨y', ly, hy⟩ := ex_rep y
-      obtain ⟨s', ls, hs⟩ := ex_rep (t + 3 - x - y)
-      have h1 : 1 ≤ s' ∧ 3 ≤ x' + y' + s' := by unfold Sm at hx hy hs; omega
-      have c := chk_sound (t' := x' + y' + s' - 3) hx hy hs (by omega) (by omega) (by omega) ih (chk_all x' y' s' lx ly ls h1.1 h1.2)
-      have e : MK (x' + y' + s' - 3 + 1) x' y' = MK (t + 1) x y := by
-        unfold Sm at hx hy hs
-        have e1 : rp 4 2 x' = rp 4 2 x := by unfold rp; split_ifs <;> omega
-        have e2 : rp 4 2 y' = rp 4 2 y := by unfold rp; split_ifs <;> omega
-        have e3 : rp 4 2 s' = rp 4 2 (t + 3 - x - y) := by unfold rp; split_ifs <;> omega
-        unfold MK
-        rw [if_pos (by omega), if_pos (by omega), e1, e2, show x' + y' + s' - 3 + 1 + 2 - x' - y' = s' by omega, e3,
-          show t + 1 + 2 - x - y = t + 3 - x - y by omega]
-      rw [e] at c
-      exact c
-    · exact out_code (t + 1) x y (by omega)
+/-- Even stages from 2 on: all `n + 1` digits are 1. -/
+lemma p55_aE (j : ℕ) : 9 * a (2 * j + 2) + 1 = 10 ^ (2 * j + 2 + 1) := by
+  unfold a
+  have e : ∀ i ∈ Finset.range (2 * j + 2 + 1),
+      (if state (2 * j + 2) ((i : ℤ) - ((2 * j + 2 : ℕ) : ℤ)) 0 then 1 else 0) * 10 ^ (2 * j + 2 - i) = 10 ^ (2 * j + 2 - i) := by
+    intro i hi
+    have h := Finset.mem_range.mp hi
+    have hs : state (2 * j + 2) ((i : ℤ) - ((2 * j + 2 : ℕ) : ℤ)) 0 = true := by
+      rw [p55_rowE j]
+      exact decide_eq_true (by omega)
+    rw [hs]
+    simp
+  rw [Finset.sum_congr rfl e]
+  exact p55_geo_rev (2 * j + 2)
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
-lemma ax_ck : (allB 6 fun a => allB 6 fun c => (a + c < 2 : Bool) ||
-    fc ((tbl >>> (10 * pos 4 2 a (rp 4 2 0) c)) % 1024) fun m =>
-      if Nat.testBit vl (pos 4 2 a (rp 4 2 0) c) then m &&& 341 == 0 else m &&& 682 == 0) = true := by decide +kernel
+/-- The digit of weight `10 ^ e` at an odd stage (left reading): 1 iff `e` is even and nonzero. -/
+def p55_G (e : ℕ) : ℕ := if e % 2 = 0 ∧ e ≠ 0 then 10 ^ e else 0
 
-lemma ax_val (n u : ℕ) (hu : u ≤ n) : ((q 507 n u 0).toNat : ℤ) = ax 4 2 vl u (n - u + 2) := by
-  have h := allowed n u 0
-  have g : ¬ rp 4 2 u + rp 4 2 (n - u + 2) < 2 := by unfold rp; split_ifs <;> omega
-  have c := allB_iff _ _ (allB_iff _ _ ax_ck (rp 4 2 u) (rp_lt 4 2 _ (by norm_num))) (rp 4 2 (n - u + 2))
-    (rp_lt 4 2 _ (by norm_num))
-  simp only [g, decide_false, Bool.false_or, fc_eq] at c
-  unfold MK at h
-  rw [if_pos (by omega), show n + 2 - u - 0 = n - u + 2 by omega] at h
-  rw [ax]
-  generalize (tbl >>> (10 * pos 4 2 (rp 4 2 u) (rp 4 2 0) (rp 4 2 (n - u + 2)))) % 1024 = m at h c
-  unfold code at h
-  have hn : (q 507 n (mr u) 0).toNat + (q 507 n (u + 1) 0).toNat + (q 507 n u (mr 0)).toNat + (q 507 n u (0 + 1)).toNat ≤ 4 := by
-    have z : ∀ c : Bool, c.toNat ≤ 1 := Bool.toNat_le
-    have := z (q 507 n (mr u) 0); have := z (q 507 n (u + 1) 0); have := z (q 507 n u (mr 0)); have := z (q 507 n u (0 + 1))
+lemma p55_galt (m : ℕ) : 99 * ∑ k ∈ Finset.range (2 * m + 2), p55_G k + 100 = 100 ^ (m + 1) := by
+  induction m with
+  | zero => decide
+  | succ m ih =>
+    have g1 : p55_G (2 * m + 2) = 10 ^ (2 * m + 2) := by
+      unfold p55_G
+      rw [if_pos (⟨by omega, by omega⟩ : (2 * m + 2) % 2 = 0 ∧ 2 * m + 2 ≠ 0)]
+    have g2 : p55_G (2 * m + 2 + 1) = 0 := by
+      unfold p55_G
+      rw [if_neg (by omega : ¬((2 * m + 2 + 1) % 2 = 0 ∧ 2 * m + 2 + 1 ≠ 0))]
+    have e : (10 : ℕ) ^ (2 * m + 2) = 100 ^ (m + 1) := by
+      rw [show 2 * m + 2 = 2 * (m + 1) by ring, pow_mul]
+      norm_num
+    rw [show 2 * (m + 1) + 2 = 2 * m + 2 + 1 + 1 by ring, Finset.sum_range_succ,
+      Finset.sum_range_succ, g1, g2, e, pow_succ 100 (m + 1)]
     omega
-  generalize (q 507 n (mr u) 0).toNat + (q 507 n (u + 1) 0).toNat + (q 507 n u (mr 0)).toNat + (q 507 n u (0 + 1)).toNat = k at h hn
-  split_ifs at c ⊢ with b
-  · cases hq : q 507 n u 0 with
-    | true => rfl
-    | false =>
-      exfalso
-      rw [hq] at h
-      have e := congrArg (fun z => Nat.testBit z (2 * k)) (beq_iff_eq.mp c)
-      simp only [Nat.testBit_and, Nat.zero_testBit] at e
-      rw [show (false.toNat + 2 * k) = 2 * k by simp] at h
-      rw [h, Bool.true_and] at e
-      clear h
-      revert e; interval_cases k <;> decide
-  · cases hq : q 507 n u 0 with
-    | false => rfl
-    | true =>
-      exfalso
-      rw [hq] at h
-      have e := congrArg (fun z => Nat.testBit z (1 + 2 * k)) (beq_iff_eq.mp c)
-      simp only [Nat.testBit_and, Nat.zero_testBit] at e
-      rw [show (true.toNat + 2 * k) = 1 + 2 * k by simp] at h
-      rw [h, Bool.true_and] at e
-      clear h
-      revert e; interval_cases k <;> decide
 
-/-- Reading from the edge to the origin: the origin is the unit digit. -/
-lemma leftM (B : ℤ) (n : ℕ) : ∑ i ∈ Finset.range (n + 1), ((q 507 n (n - i) 0).toNat : ℤ) * B ^ (n - i) =
-    V (fun a b => ax 4 2 vl a (b + 2)) B n := by
-  unfold V
-  rw [sm_eq, ← Finset.sum_range_reflect]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have := Finset.mem_range.mp hi
-  rw [show n - (n + 1 - 1 - i) = i by omega, ax_val n i (by omega)]
+/-- Odd stages from 3 on. -/
+lemma p55_aO (j : ℕ) : 99 * a (2 * j + 3) + 100 = 100 ^ (j + 2) := by
+  unfold a
+  have e : ∀ i ∈ Finset.range (2 * j + 3 + 1),
+      (if state (2 * j + 3) ((i : ℤ) - ((2 * j + 3 : ℕ) : ℤ)) 0 then 1 else 0) * 10 ^ (2 * j + 3 - i) = p55_G (2 * j + 3 - i) := by
+    intro i hi
+    have h := Finset.mem_range.mp hi
+    by_cases hc : (2 * j + 3 - i) % 2 = 0 ∧ 2 * j + 3 - i ≠ 0
+    · have hs : state (2 * j + 3) ((i : ℤ) - ((2 * j + 3 : ℕ) : ℤ)) 0 = true := by
+        rw [p55_rowO j]
+        exact decide_eq_true (by omega)
+      unfold p55_G
+      rw [hs, if_pos hc]
+      simp
+    · have hs : state (2 * j + 3) ((i : ℤ) - ((2 * j + 3 : ℕ) : ℤ)) 0 = false := by
+        rw [p55_rowO j]
+        exact decide_eq_false (by omega)
+      unfold p55_G
+      rw [hs, if_neg hc]
+      simp
+  have hr : ∑ i ∈ Finset.range (2 * j + 3 + 1), p55_G (2 * j + 3 - i) =
+      ∑ k ∈ Finset.range (2 * j + 3 + 1), p55_G k := by
+    rw [← Finset.sum_range_reflect p55_G (2 * j + 3 + 1)]
+    rfl
+  rw [Finset.sum_congr rfl e, hr]
+  exact p55_galt (j + 1)
 
-/-- Reading from the origin to the edge: the edge is the unit digit. -/
-lemma rightM (B : ℤ) (n : ℕ) : ∑ i ∈ Finset.range (n + 1), ((q 507 n i 0).toNat : ℤ) * B ^ (n - i) =
-    V (fun a b => ax 4 2 vl b (a + 2)) B n := by
-  unfold V
-  rw [sm_eq, ← Finset.sum_range_reflect]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have := Finset.mem_range.mp hi
-  rw [show n + 1 - 1 - i = n - i by omega, ax_val n (n - i) (by omega), show n - (n - i) = i by omega]
+lemma p55_a0 : a 0 = 1 := by decide
+lemma p55_a1 : a 1 = 1 := by decide
+lemma p55_a2 : a 2 = 111 := by
+  have h : 9 * a 2 + 1 = 10 ^ (2 * 0 + 2 + 1) := p55_aE 0
+  norm_num at h
+  omega
+lemma p55_a3 : a 3 = 100 := by
+  have h : 99 * a (3) + 100 = 100 ^ (0 + 2) := p55_aO 0
+  norm_num at h
+  omega
+lemma p55_a4 : a 4 = 11111 := by
+  have h : 9 * a 4 + 1 = 10 ^ (2 * 1 + 2 + 1) := p55_aE 1
+  norm_num at h
+  omega
+lemma p55_a5 : a 5 = 10100 := by
+  have h : 99 * a (5) + 100 = 100 ^ (1 + 2) := p55_aO 1
+  norm_num at h
+  omega
 
-lemma st : ∀ t x y, state t x y = q 507 t x.natAbs y.natAbs :=
-  unfold_q 507 state (fun x y => rfl) (fun t x y => by
-    first | rfl | (rw [state, ca, Nat.add_comm]) | (simp only [cell]; congr 1; ring))
+lemma p55_rec (m : ℕ) : (a (m + 6) : ℤ) = 101 * a (m + 4) - 100 * a (m + 2) := by
+  rcases Nat.even_or_odd' m with ⟨i, rfl | rfl⟩
+  · have h1 : 9 * a (2 * i + 6) + 1 = 10 ^ (2 * (i + 2) + 2 + 1) := p55_aE (i + 2)
+    have h2 : 9 * a (2 * i + 4) + 1 = 10 ^ (2 * (i + 1) + 2 + 1) := p55_aE (i + 1)
+    have h3 : 9 * a (2 * i + 2) + 1 = 10 ^ (2 * i + 2 + 1) := p55_aE i
+    have e1 : (10 : ℕ) ^ (2 * (i + 2) + 2 + 1) = 10000 * 10 ^ (2 * i + 2 + 1) := by ring
+    have e2 : (10 : ℕ) ^ (2 * (i + 1) + 2 + 1) = 100 * 10 ^ (2 * i + 2 + 1) := by ring
+    rw [e1] at h1
+    rw [e2] at h2
+    omega
+  · have h1 : 99 * a (2 * i + 1 + 6) + 100 = 100 ^ (i + 2 + 2) := p55_aO (i + 2)
+    have h2 : 99 * a (2 * i + 1 + 4) + 100 = 100 ^ (i + 2 + 1) := p55_aO (i + 1)
+    have h3 : 99 * a (2 * i + 1 + 2) + 100 = 100 ^ (i + 2) := p55_aO i
+    have e1 : (100 : ℕ) ^ (i + 2 + 2) = 10000 * 100 ^ (i + 2) := by ring
+    have e2 : (100 : ℕ) ^ (i + 2 + 1) = 100 * 100 ^ (i + 2) := by ring
+    rw [e1] at h1
+    rw [e2] at h2
+    omega
 
-def aZ (n : ℕ) : ℤ := (a n : ℤ)
-def F : ℕ → ℕ → ℤ := fun a b => ax 4 2 vl a (b + 2)
+end A282800Corrected
 
-lemma a_V (n : ℕ) : aZ n = V F 10 n := by
-  refine Eq.trans ?_ (leftM (10 : ℤ) n)
-  unfold aZ a
-  push_cast
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have := Finset.mem_range.mp hi
-  rw [st, show (((i : ℕ) : ℤ) - (n : ℤ)).natAbs = n - i by omega] <;> first
-  | rfl
-  | (simp only [Int.natAbs_zero]; done)
-  | (rcases Bool.eq_false_or_eq_true (q 507 n (n - i) (0)) with hz | hz <;> simp [hz])
-
-lemma rl : Rel aZ (100) 8 2 := by
-  rw [show aZ = V F 10 from funext a_V]
-  exact Rel.of2 fun n hn => left_shift (K := 4) (p := 2) (vl := vl) (10 : ℤ) n hn
-
-def D : List ℤ := [1, 0, -101, 0, 100]
-def N : List ℤ := [1, 1, 10, -1, 0, 100]
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 100000 in
-lemma hc : ∀ n, cv aZ D n = N.getD n 0 :=
-  cv_all3 aZ (V F 10) a_V 100 8 2 (by norm_num) rl D N (by decide) (by decide +kernel)
-
-open PowerSeries in
-theorem result :
-    (∀ n : ℕ, 5 < n → (a n : ℤ) = 101 * a (n - 2) - 100 * a (n - 4)) ∧
-    mk (fun n => (a n : ℤ)) * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X)) =
-      (1 + 2 * X) * (1 - X + 12 * X ^ 2 - 25 * X ^ 3 + 50 * X ^ 4 : PowerSeries ℤ) := by
+open OMA.S_oeis_a282800_c2 A282800Corrected PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a282800_c2.main := by
   refine ⟨?_, ?_⟩
   · intro n hn
-    obtain ⟨t, rfl⟩ : ∃ t, n = t + 6 := ⟨n - 6, by omega⟩
-    have h := hc (t + 6)
-    rw [List.getD_eq_getElem?_getD, List.getElem?_eq_none (by simp only [N, List.length_cons, List.length_nil]; omega)] at h
-    have h' : (1) * aZ (t + 6) + ((0) * aZ (t + 5) + ((-101) * aZ (t + 4) + ((0) * aZ (t + 3) + ((100) * aZ (t + 2) + (0))))) = 0 := h
-    simp only [aZ] at h'
-    simp only [show t + 6 - 2 = t + 4 by omega, show t + 6 - 4 = t + 2 by omega]
-    linarith
-  · have h := gf_of aZ D N hc
-    have e1 : pl D = (1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) := by
-      simp only [D, pl, map_neg, map_ofNat, map_one, map_zero]; ring
-    have e2 : pl N = (1 + 2 * X) * (1 - X + 12 * X ^ 2 - 25 * X ^ 3 + 50 * X ^ 4 : PowerSeries ℤ) := by
-      simp only [N, pl, map_neg, map_ofNat, map_one, map_zero]; ring
-    rw [e1, e2] at h
-    exact h
+    obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+    have e1 : m + 6 - 2 = m + 4 := by omega
+    have e2 : m + 6 - 4 = m + 2 := by omega
+    rw [e1, e2]
+    exact p55_rec m
+  · have hC : ∀ c : ℕ, [c.AtLeastTwo] → (OfNat.ofNat c : ℤ⟦X⟧) = C (OfNat.ofNat c) :=
+      fun c _ => (map_ofNat C c).symm
+    have h1 : ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) : ℤ⟦X⟧) =
+        1 - C 101 * X ^ 2 + C 100 * X ^ 4 := by
+      rw [← hC 101, ← hC 100]
+      ring
+    have h2 : ((1 + 2 * X) * (1 - X + 12 * X ^ 2 - 25 * X ^ 3 + 50 * X ^ 4) : ℤ⟦X⟧) =
+        1 + X ^ 1 + C 10 * X ^ 2 - X ^ 3 + C 100 * X ^ 5 := by
+      rw [← hC 10, ← hC 100]
+      ring
+    rw [h1, h2, mul_add, mul_sub, mul_one,
+      mul_left_comm (mk fun n => (a n : ℤ)) (C 101) (X ^ 2),
+      mul_left_comm (mk fun n => (a n : ℤ)) (C 100) (X ^ 4)]
+    ext n
+    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_one, coeff_C, coeff_X_pow,
+      coeff_mk]
+    rcases Nat.lt_or_ge n 6 with h | h
+    · interval_cases n <;> simp [p55_a0, p55_a1, p55_a2, p55_a3, p55_a4, p55_a5]
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+      have e1 : m + 6 - 2 = m + 4 := by omega
+      have e2 : m + 6 - 4 = m + 2 := by omega
+      simp only [e1, e2]
+      have hr := p55_rec m
+      simp
+      linarith
 
-end OMA.P_oeis_a282800_c2
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a282800_c2.main :=
-  OMA.P_oeis_a282800_c2.result
