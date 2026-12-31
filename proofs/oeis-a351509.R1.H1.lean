@@ -18,440 +18,215 @@ Source: Paul D. Hanna, OEIS A351509, https://oeis.org/A351509
 Credit: AI agents by Baris Ari
 -/
 
-open Complex Filter Metric
-open scoped Topology
+noncomputable section
 
 namespace A351509Bridge
 
-private def disk := ball (0 : ℂ) (1 / 8)
+open Complex Metric PowerSeries
+open Filter hiding map
+open scoped Topology
 
-/-- The rescaled square-root iterates, starting from zero. -/
-private noncomputable def q (z : ℂ) : ℕ → ℂ :=
-  Nat.rec 0 (fun _ v => (1 + z * (v - 1)) ^ ((1 : ℂ) / 2))
+def disk := ball (0 : ℂ) (1 / 32)
 
-/-- The exact discrepancy from the fixed point one. -/
-private noncomputable def e (n : ℕ) (z : ℂ) : ℂ := 1 - q z n
+theorem nh : disk ∈ 𝓝 0 := ball_mem_nhds _ (by norm_num)
 
-/-- The radicand is in the right half-plane when the prior error is at most one. -/
-private theorem rad_re {z u : ℂ} (hz : ‖z‖ < 1 / 8) (hu : ‖u‖ ≤ 1) :
-    0 < (1 - z * u).re := by
-  have h := re_le_norm (z * u)
-  rw [norm_mul] at h
-  have hm : ‖z‖ * ‖u‖ ≤ ‖z‖ := mul_le_of_le_one_right (norm_nonneg _) hu
-  simp only [sub_re, one_re]
-  linarith
+/-- The rescaled square-root iterates in the variable `x = t / 4`, starting from zero. -/
+def q (x : ℂ) : ℕ → ℂ := Nat.rec 0 fun _ v => (1 + 4 * x * (v - 1)) ^ ((1 : ℂ) / 2)
 
-/-- The principal square root squares back to the radicand, including at zero. -/
-private theorem q_sq (z : ℂ) (n : ℕ) : q z (n + 1) ^ 2 = 1 - z * e n z := by
-  change ((1 + z * (q z n - 1)) ^ ((1 : ℂ) / 2)) ^ (2 : ℕ) = _
-  rw [← cpow_mul_nat]
-  norm_num [e]
+theorem q_sq (x : ℂ) (n : ℕ) : q x (n + 1) ^ 2 = 1 - 4 * x * (1 - q x n) := by
+  show ((1 + 4 * x * (q x n - 1)) ^ ((1 : ℂ) / 2)) ^ 2 = _
+  rw [one_div, cpow_ofNat_inv_pow]
   ring
 
-/-- The principal square root has nonnegative real part, so the denominator stays large. -/
-private theorem denominator_bound (z : ℂ) (n : ℕ) : 1 ≤ ‖1 + q z (n + 1)‖ := by
-  apply le_trans _ (re_le_norm _)
-  rw [add_re, one_re, le_add_iff_nonneg_right]
-  change 0 ≤ ((1 + z * (q z n - 1)) ^ ((1 : ℂ) / 2)).re
+theorem den (x : ℂ) (n : ℕ) : 1 ≤ ‖1 + q x (n + 1)‖ := by
+  refine le_trans ?_ (re_le_norm _)
+  show 1 ≤ 1 + ((1 + 4 * x * (q x n - 1)) ^ ((1 : ℂ) / 2)).re
   rw [one_div, cpow_inv_two_re]
-  exact Real.sqrt_nonneg _
+  exact le_add_of_nonneg_right (Real.sqrt_nonneg _)
 
-/-- Factoring the difference of squares gives the next error exactly. -/
-private theorem step_identity (z : ℂ) (n : ℕ) :
-    e (n + 1) z * (1 + q z (n + 1)) = z * e n z := by
-  have hs := q_sq z n
-  unfold e at hs ⊢
-  linear_combination -hs
+theorem den0 (x : ℂ) (n : ℕ) : 1 + q x (n + 1) ≠ 0 :=
+  norm_pos_iff.mp (zero_lt_one.trans_le (den x n))
 
-/-- The regularising denominator never vanishes. -/
-private theorem denominator_ne (z : ℂ) (n : ℕ) : 1 + q z (n + 1) ≠ 0 :=
-  norm_pos_iff.mp (zero_lt_one.trans_le (denominator_bound z n))
+/-- The regularised errors, with the pole at zero removed. -/
+def W : ℕ → ℂ → ℂ
+  | 0, _ => 1
+  | n + 1, x => 2 * W n x / (1 + q x (n + 1))
 
-/-- The raw iteration errors decay geometrically across the small disk. -/
-private theorem error_le (z : ℂ) (n : ℕ) :
-    ‖e n z‖ ≤ ‖z‖ ^ n := by
+theorem W_le (x : ℂ) (n : ℕ) : ‖W n x‖ ≤ 2 ^ n := by
   induction n with
-  | zero => simp [e, q]
+  | zero => simp [W]
   | succ n ih =>
-    calc
-      _ ≤ ‖e (n + 1) z‖ * ‖1 + q z (n + 1)‖ :=
-        le_mul_of_one_le_right (norm_nonneg _) (denominator_bound z n)
-      _ = ‖z‖ * ‖e n z‖ := by rw [← norm_mul, step_identity, norm_mul]
-      _ ≤ ‖z‖ ^ (n + 1) := by rw [pow_succ']; gcongr
+    rw [W, norm_div, norm_mul, Complex.norm_ofNat, pow_succ']
+    exact (div_le_self (by positivity) (den x n)).trans (by gcongr)
 
-/-- Recursing with the regular denominator removes the apparent pole at zero. -/
-private noncomputable def W : ℕ → ℂ → ℂ
-  | 0 => fun _ => 1
-  | n + 1 => fun z => 2 * W n z / (1 + q z (n + 1))
-
-/-- The regularised iteration equals the original rescaled error. -/
-private theorem error_factor (z : ℂ) (n : ℕ) :
-    e n z = (z / 2) ^ n * W n z := by
+theorem factor (x : ℂ) (n : ℕ) : 1 - q x n = (2 * x) ^ n * W n x := by
   induction n with
-  | zero => simp [W, e, q]
+  | zero => simp [W, q]
   | succ n ih =>
-    have hs := step_identity z n
-    rw [ih] at hs
-    simp only [W]
-    rw [← mul_div_assoc, eq_div_iff (denominator_ne z n), hs, pow_succ]
-    ring
+    rw [W, ← mul_div_assoc, eq_div_iff (den0 x n), pow_succ]
+    linear_combination 4 * x * ih - q_sq x n
 
-/-- The normalised iteration has summable differences. -/
-private theorem W_difference (z : ℂ) (n : ℕ) :
-    W (n + 1) z - W n z = (z / 2) ^ (n + 1) * (W (n + 1) z) ^ 2 / 2 := by
-  have hp : W (n + 1) z * (1 + q z (n + 1)) = 2 * W n z :=
-    div_mul_cancel₀ _ (denominator_ne z n)
-  have hq : q z (n + 1) = 1 - (z / 2) ^ (n + 1) * W (n + 1) z := by
-    rw [← error_factor z]; simp [e]
-  rw [hq] at hp
-  linear_combination hp / 2
+theorem err (x : ℂ) (n : ℕ) : ‖1 - q x n‖ ≤ (4 * ‖x‖) ^ n := by
+  rw [factor, norm_mul, norm_pow]
+  refine (mul_le_mul_of_nonneg_left (W_le x n) (by positivity)).trans_eq ?_
+  rw [← mul_pow, norm_mul, Complex.norm_ofNat]
+  ring
 
-/-- The holomorphic iteration stays within the slit-plane branch. -/
-private theorem q_diff (n : ℕ) : DifferentiableOn ℂ (fun z => q z n) disk := by
-  have dc (c : ℂ) : DifferentiableOn ℂ (fun _ : ℂ => c) disk := differentiableOn_const c
+theorem q_diff (n : ℕ) : DifferentiableOn ℂ (q · n) disk := by
   induction n with
-  | zero => exact dc 0
+  | zero => exact differentiableOn_const 0
   | succ n ih =>
-    have h : DifferentiableOn ℂ (fun z => 1 - z * e n z) disk :=
-      (dc 1).sub (differentiableOn_id.mul ((dc 1).sub ih))
-    have hr : ∀ z ∈ disk, 1 - z * e n z ∈ slitPlane := by
-      intro z hz
-      have hz' : ‖z‖ < 1 / 8 := by simpa [disk, mem_ball_zero_iff] using hz
-      exact mem_slitPlane_iff.mpr (.inl (rad_re hz' ((error_le z n).trans
-        (pow_le_one₀ (norm_nonneg _) (by linarith)))))
-    refine (h.cpow_const (c := (1 : ℂ) / 2) hr).congr fun z _ => ?_
-    change (1 + z * (q z n - 1)) ^ ((1 : ℂ) / 2) = (1 - z * e n z) ^ ((1 : ℂ) / 2)
-    congr 1
-    dsimp [e]; ring
+    refine (((differentiableOn_id.const_mul 4).mul (ih.sub_const 1)).const_add 1).cpow_const
+      fun x hx => mem_slitPlane_of_norm_lt_one ?_
+    have h : ‖x‖ < 1 / 32 := mem_ball_zero_iff.1 hx
+    rw [Pi.mul_apply, norm_mul, norm_sub_rev]
+    exact mul_lt_one_of_nonneg_of_lt_one_left (norm_nonneg _) (by simp; linarith)
+      ((err x n).trans (pow_le_one₀ (by positivity) (by linarith)))
 
-/-- Each regularised error is holomorphic on the small disk. -/
-private theorem W_diff (n : ℕ) : DifferentiableOn ℂ (W n) disk := by
-  have dc (c : ℂ) : DifferentiableOn ℂ (fun _ : ℂ => c) disk := differentiableOn_const c
+theorem W_diff (n : ℕ) : DifferentiableOn ℂ (W n) disk := by
   induction n with
-  | zero => exact dc 1
-  | succ n ih =>
-    exact ((dc 2).mul ih).div ((dc 1).add (q_diff (n + 1)))
-      (fun z _ => denominator_ne z n)
+  | zero => exact differentiableOn_const 1
+  | succ n ih => exact (ih.const_mul 2).div ((q_diff _).const_add 1) fun x _ => den0 x n
 
-/-- A uniform geometric bound on the normalised increments. -/
-private theorem increment_bound {z : ℂ} (hz : ‖z‖ < 1 / 8) (n : ℕ) :
-    ‖W (n + 1) z - W n z‖ ≤ (1 / 4 : ℝ) ^ (n + 1) / 2 := by
-  have hw (k : ℕ) : ‖W k z‖ ≤ (2 : ℝ) ^ k := by
-    induction k with
-    | zero => simp [W]
-    | succ k ih =>
-      simp only [W, norm_div, norm_mul, Complex.norm_ofNat, pow_succ']
-      exact (div_le_self (by positivity) (denominator_bound z k)).trans (by gcongr)
-  rw [W_difference, norm_div, norm_mul, norm_pow, norm_pow, norm_div,
-    Complex.norm_ofNat]
-  calc
-    _ ≤ (‖z‖ / 2) ^ (n + 1) * ((2 : ℝ) ^ (n + 1)) ^ 2 / 2 := by gcongr; exact hw _
-    _ = (2 * ‖z‖) ^ (n + 1) / 2 := by
-      rw [← pow_mul, Nat.mul_comm, pow_mul, ← mul_pow]
-      congr 2
-      ring
-    _ ≤ _ := by gcongr; linarith
+theorem W_lim : ∃ L, TendstoLocallyUniformlyOn W L atTop disk := by
+  have h := tendstoUniformlyOn_tsum_nat (f := fun n x => W (n + 1) x - W n x) (s := disk)
+    ((summable_nat_add_iff 1).2 (summable_geometric_of_lt_one (r := (1 / 4 : ℝ)) (by norm_num)
+      (by norm_num))) fun n x hx => ?_
+  · exact ⟨_, (((uniformContinuous_add_right (1 : ℂ)).comp_tendstoUniformlyOn h).congr (.of_forall fun N x _ =>
+      (congrArg (· + 1) (Finset.sum_range_sub (W · x) N)).trans (sub_add_cancel _ _))).tendstoLocallyUniformlyOn⟩
+  · have hx : ‖x‖ < 1 / 32 := mem_ball_zero_iff.1 hx
+    have e : W (n + 1) x - W n x = (1 - q x (n + 1)) * W (n + 1) x / 2 := by
+      have : W (n + 1) x * (1 + q x (n + 1)) = 2 * W n x := div_mul_cancel₀ _ (den0 x n)
+      linear_combination this / 2
+    rw [e, norm_div, norm_mul, Complex.norm_ofNat]
+    refine (half_le_self (by positivity)).trans ?_
+    calc _ ≤ (4 * ‖x‖) ^ (n + 1) * 2 ^ (n + 1) := by gcongr; exacts [err _ _, W_le _ _]
+      _ ≤ _ := by rw [← mul_pow]; gcongr; linarith
 
-/-- The difference series gives the locally uniform limit of the regularised iterates. -/
-private theorem W_limit : ∃ L : ℂ → ℂ, TendstoUniformlyOn W L atTop disk := by
-  let b (n : ℕ) (z : ℂ) := W (n + 1) z - W n z
-  let u (n : ℕ) : ℝ := (1 / 4) ^ (n + 1) / 2
-  have hu : Summable u := by
-    dsimp [u]
-    simp only [pow_succ]
-    exact ((summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 4)
-      (by norm_num)).mul_right (1 / 4)).div_const 2
-  have hb : ∀ n z, z ∈ disk → ‖b n z‖ ≤ u n := fun n z hz =>
-    increment_bound (by simpa [disk, mem_ball_zero_iff] using hz) n
-  have h := tendstoUniformlyOn_tsum_nat hu hb
-  refine ⟨fun z => (∑' n, b n z) + 1, ?_⟩
-  rw [Metric.tendstoUniformlyOn_iff] at h ⊢
-  intro ε hε
-  filter_upwards [h ε hε] with n hn z hz
-  have he (k : ℕ) : (∑ i ∈ Finset.range k, b i z) = W k z - 1 :=
-    Finset.sum_range_sub (fun i => W i z) k
-  specialize hn z hz
-  rw [he n, dist_eq_norm] at hn
-  rw [dist_eq_norm]
-  convert hn using 2; ring
+theorem deriv_lim {G : ℕ → ℂ → ℂ} {L : ℂ → ℂ} (h : TendstoLocallyUniformlyOn G L atTop disk)
+    (ha : ∀ n, DifferentiableOn ℂ (G n) disk) (m : ℕ) :
+    Tendsto (fun n => deriv^[m] (G n) 0) atTop (𝓝 (deriv^[m] L 0)) := by
+  induction m generalizing G L with
+  | zero => exact h.tendsto_at (mem_of_mem_nhds nh)
+  | succ m ih => exact ih (h.deriv (.of_forall ha) isOpen_ball) fun n => (ha n).deriv isOpen_ball
 
-/-- Each positive-index square-root iterate is nonzero on the disk. -/
-private theorem q_ne_zero {z : ℂ} (hz : z ∈ disk) {n : ℕ} (hn : 0 < n) : q z n ≠ 0 := by
-  have hz' : ‖z‖ < 1 / 8 := by simpa [disk, mem_ball_zero_iff] using hz
-  have he := (error_le z n).trans_lt (pow_lt_one₀ (norm_nonneg _) (by linarith) hn.ne')
-  intro h
-  simp [e, h] at he
+/-- The Taylor series at the origin. -/
+def T (f : ℂ → ℂ) : PowerSeries ℂ := .mk fun n => iteratedDeriv n f 0 / n.factorial
 
-/-- Every positive-index inverse-error iterate is holomorphic on the disk. -/
-private theorem G_diff {n : ℕ} (hn : 0 < n) :
-    DifferentiableOn ℂ (fun z => W n z / q z n) disk :=
-  (W_diff n).div (q_diff n) fun _ hz => q_ne_zero hz hn
-
-/-- The regularised inverse-error iterates converge locally uniformly. -/
-private theorem G_limit : ∃ L : ℂ → ℂ, DifferentiableOn ℂ L disk ∧
-    TendstoLocallyUniformlyOn (fun n z => W n z / q z n) L atTop disk := by
-  obtain ⟨L, hL⟩ := W_limit
-  have hLc := hL.continuousOn (Frequently.of_forall fun n => (W_diff n).continuousOn)
-  have hq : TendstoUniformlyOn (fun n z => q z n) (fun _ => 1) atTop disk := by
-    rw [Metric.tendstoUniformlyOn_iff]
-    intro ε hε
-    have hp := (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 8)
-      (by norm_num)).eventually (gt_mem_nhds hε)
-    filter_upwards [hp] with n hn z hz
-    rw [dist_eq_norm]
-    have hz' : ‖z‖ < 1 / 8 := by simpa [disk, mem_ball_zero_iff] using hz
-    exact ((error_le z n).trans (pow_le_pow_left₀ (norm_nonneg _) hz'.le n)).trans_lt hn
-  have hG := hL.tendstoLocallyUniformlyOn.div₀ hq.tendstoLocallyUniformlyOn
-    hLc continuousOn_const (fun _ _ => one_ne_zero)
-  have hGc : TendstoLocallyUniformlyOn (fun n z => W n z / q z n) L atTop disk := by
-    change TendstoLocallyUniformlyOn (W / fun n z => q z n) L atTop disk
-    rwa [show L / (fun _ : ℂ => (1 : ℂ)) = L by ext z; simp] at hG
-  refine ⟨L, hGc.differentiableOn ?_ isOpen_ball, hGc⟩
-  exact (eventually_gt_atTop (0 : ℕ)).mono fun n hn => G_diff hn
-
-open PowerSeries hiding map
-
-/-- The Taylor series at the origin, with standard factorial normalisation. -/
-private noncomputable def T (f : ℂ → ℂ) : PowerSeries ℂ :=
-  PowerSeries.mk fun n => iteratedDeriv n f 0 / n.factorial
-
-/-- The Taylor series depends only on the germ at the origin. -/
-private theorem Taylor_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) : T f = T g := by
+theorem T_mul {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
+    T (fun x => f x * g x) = T f * T g := by
   ext n
-  simp only [T, coeff_mk, h.iteratedDeriv_eq]
-
-/-- Leibniz's rule becomes the power-series product after factorial normalisation. -/
-private theorem Taylor_mul {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
-    T (fun z => f z * g z) = T f * T g := by
-  ext n
-  simp only [T, coeff_mk, iteratedDeriv_fun_mul hf.contDiffAt hg.contDiffAt, coeff_mul,
-    Finset.sum_div]
-  rw [Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-  apply Finset.sum_congr rfl
-  intro i hi
-  have hid : i ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
-  have hm := congrArg (fun k : ℕ => (k : ℂ)) (Nat.choose_mul_factorial_mul_factorial hid)
-  push_cast at hm
+  simp only [T, coeff_mk, coeff_mul, iteratedDeriv_fun_mul hf.contDiffAt hg.contDiffAt,
+    Finset.sum_div, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  rw [Nat.cast_choose ℂ (Finset.mem_range_succ_iff.1 hi)]
   field_simp [Nat.factorial_ne_zero]
-  linear_combination hm * iteratedDeriv i f 0 * iteratedDeriv (n - i) g 0
 
-/-- Taylor coefficients respect subtraction of analytic germs. -/
-private theorem Taylor_sub {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
-    T (fun z => f z - g z) = T f - T g := by
+theorem T_sub (f : ℂ → ℂ) : T (fun x => 1 - f x) = 1 - T f := by
   ext n
-  simp only [T, coeff_mk, map_sub]
-  change iteratedDeriv n (f - g) 0 / _ = _
-  rw [iteratedDeriv_sub hf.contDiffAt hg.contDiffAt, sub_div]
+  cases n <;> simp [T, iteratedDeriv_const_sub, iteratedDeriv_neg, neg_div]
 
-/-- The Taylor series of a constant is the corresponding constant series. -/
-private theorem Taylor_const (c : ℂ) : T (fun _ => c) = C c := by
+theorem T_smul (c : ℂ) (f : ℂ → ℂ) : T (fun x => c * f x) = C c * T f := by
   ext n
-  cases n <;> simp [T, iteratedDeriv_const]
+  simp [T, mul_div_assoc]
 
-/-- The series of a monomial is the matching formal power of X. -/
-private theorem Taylor_monomial (m : ℕ) : T (fun z => z ^ m) = (X : PowerSeries ℂ) ^ m := by
+theorem T_pow (m : ℕ) : T (fun x => x ^ m) = X ^ m := by
   ext n
   rw [T, coeff_mk, iteratedDeriv_fun_pow_zero, coeff_X_pow]
   split <;> simp_all [eq_comm, Nat.factorial_ne_zero]
 
-/-- The normalisation disk contains the Taylor centre. -/
-private theorem origin_mem : (0 : ℂ) ∈ disk := by simp [disk]
+theorem q_an (n : ℕ) : AnalyticAt ℂ (q · n) 0 := (q_diff n).analyticAt nh
 
-/-- Each square-root iterate is analytic at the origin. -/
-private theorem q_analytic (n : ℕ) : AnalyticAt ℂ (fun z => q z n) 0 :=
-  (q_diff n).analyticAt (isOpen_ball.mem_nhds origin_mem)
+theorem T_sq (n : ℕ) : T (q · (n + 1)) ^ 2 = 1 - 4 * X * (1 - T (q · n)) := by
+  have := q_an n
+  have h : (fun x => q x (n + 1) * q x (n + 1)) = fun x => 1 - x ^ 1 * (4 * (1 - q x n)) :=
+    funext fun x => by rw [← sq, q_sq]; ring
+  rw [sq, ← T_mul (q_an _) (q_an _), h, T_sub, T_mul, T_pow, T_smul, T_sub, map_ofNat]
+  · ring
+  all_goals fun_prop
 
-/-- Every positive-index iterate takes value one at the origin. -/
-private theorem q_origin (n : ℕ) : q 0 (n + 1) = 1 := by
-  change (1 + (0 : ℂ) * (q 0 n - 1)) ^ ((1 : ℂ) / 2) = 1
-  simp
+theorem step {n : ℕ} {p a : PowerSeries ℚ} (hp : coeff 0 p = 1)
+    (h : p ^ 2 * (1 - 4 * X + 4 * X * a) = 1) (ha : T (q · n) = map (Rat.castHom ℂ) a) :
+    T (q · (n + 1)) * map (Rat.castHom ℂ) p = 1 := by
+  have h' := congrArg (map (Rat.castHom ℂ)) h
+  simp only [map_mul, map_pow, map_add, map_sub, map_one, map_ofNat, PowerSeries.map_X, ← ha] at h'
+  refine (sq_eq_one_iff.1 (show _ ^ 2 = 1 by rw [mul_pow, T_sq]; linear_combination h')).resolve_right
+    fun e => ?_
+  have := congrArg (constantCoeff (R := ℂ)) e
+  rw [map_mul, ← coeff_zero_eq_constantCoeff_apply (map _ p), coeff_map, hp] at this
+  norm_num [T, q] at this
 
-/-- The Taylor series of each square root satisfies the exact quadratic recurrence. -/
-private theorem q_Taylor_succ (n : ℕ) :
-    T (fun z => q z (n + 1)) ^ 2 = 1 - X * (1 - T (fun z => q z n)) := by
-  have eq : (fun z => q z (n + 1) ^ 2) = (fun z => 1 - z * (1 - q z n)) :=
-    funext (fun z => q_sq z n)
-  simp only [pow_two] at eq ⊢
-  rw [← Taylor_mul (q_analytic (n + 1)) (q_analytic (n + 1)), eq]
-  have T_id : T (fun z => z) = X := by simpa using Taylor_monomial 1
-  have ha : AnalyticAt ℂ (fun z : ℂ => z) 0 := analyticAt_id
-  have hb : AnalyticAt ℂ (fun z => (1 : ℂ) - q z n) 0 := analyticAt_const.sub (q_analytic n)
-  have hc : AnalyticAt ℂ (fun z => z * (1 - q z n)) 0 := ha.mul hb
-  rw [Taylor_sub analyticAt_const hc, Taylor_mul ha hb, Taylor_sub analyticAt_const (q_analytic n),
-    Taylor_const, T_id, map_one]
+theorem key (P : ℕ → PowerSeries ℚ) (hP : OMA.S_oeis_a351509.IsP P) (n : ℕ) :
+    T (q · (n + 1)) * map (Rat.castHom ℂ) (P (n + 1)) = 1 := by
+  have c (k : ℕ) : coeff 0 (P (k + 1)) = 1 := by
+    cases k
+    exacts [hP.1.1, (hP.2 _ (Nat.succ_pos _)).1]
+  induction n with
+  | zero =>
+    refine step (a := 0) (c 0) (by simpa using hP.1.2) ?_
+    ext k
+    simp [T, q]
+  | succ n ih =>
+    refine step (c _) (hP.2 _ (Nat.succ_pos _)).2 (left_inv_eq_right_inv ih ?_)
+    rw [← map_mul, PowerSeries.mul_inv_cancel _ (by simp [← coeff_zero_eq_constantCoeff_apply, c]), map_one]
 
-/-- Two formal square roots with constant term one coincide. -/
-private theorem root_unique {p r : PowerSeries ℂ} (hp : constantCoeff p = 1)
-    (hr : constantCoeff r = 1) (h : p ^ 2 = r ^ 2) : p = r := by
-  refine (sq_eq_sq_iff_eq_or_eq_neg.mp h).resolve_right fun he => ?_
-  have bad := congrArg (constantCoeff (R := ℂ)) he
-  norm_num [hp, hr] at bad
+theorem formal {k m : ℕ} (hm : m < k) {r p w : PowerSeries ℂ} (h₁ : r * p = 1)
+    (h₂ : 1 - r = X ^ k * w) : coeff (m + k) p = coeff m w := by
+  have e : p = 1 + X ^ k * (w + X ^ k * (w ^ 2 * p)) := by
+    linear_combination (1 + X ^ k * w) * h₁ + (1 + X ^ k * w) * p * h₂
+  rw [e, map_add, coeff_one, if_neg (by omega), zero_add, coeff_X_pow_mul, map_add,
+    coeff_X_pow_mul', if_neg (by omega), add_zero]
 
-/-- The constant coefficient of the Taylor series is its value at zero. -/
-private theorem coeff_T_zero (f : ℂ → ℂ) : constantCoeff (T f) = f 0 := by
-  simp [T, ← coeff_zero_eq_constantCoeff_apply]
-
-/-- The Taylor series of the reciprocal is a multiplicative inverse. -/
-private theorem Taylor_inverse {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hn : f 0 ≠ 0) :
-    T (fun z => (f z)⁻¹) * T f = 1 := by
-  have hi : AnalyticAt ℂ (fun z => (f z)⁻¹) 0 := hf.inv hn
-  rw [← Taylor_mul hi hf, ← map_one C, ← Taylor_const]
-  apply Taylor_congr
-  filter_upwards [hf.continuousAt.eventually_ne hn] with z hz
-  exact inv_mul_cancel₀ hz
-
-/-- Cast to the complex numbers and substitute a quarter of the variable. -/
-private noncomputable def F : PowerSeries ℚ →+* PowerSeries ℂ :=
-  (rescale (1 / 4 : ℂ)).comp (PowerSeries.map (Rat.castHom ℂ))
-
-/-- Rescaling by one fourth sends the source variable 4X to X. -/
-private theorem mapped_four_X : F (4 * X) = X := by
-  change (rescale (1 / 4 : ℂ)) ((PowerSeries.map (Rat.castHom ℂ)) (4 * X)) = X
-  simp only [map_mul, map_ofNat, PowerSeries.map_X, rescale_X]
-  rw [← mul_assoc, show (4 : PowerSeries ℂ) = C 4 from (map_ofNat C 4).symm, ← map_mul]
-  norm_num
-
-/-- Coefficient transport preserves the constant term up to the scalar cast. -/
-private theorem F_constant (g : PowerSeries ℚ) :
-    constantCoeff (F g) = ((constantCoeff g : ℚ) : ℂ) := by
-  rw [← coeff_zero_eq_constantCoeff_apply, ← coeff_zero_eq_constantCoeff_apply]
-  simp only [F, RingHom.comp_apply, coeff_rescale, coeff_map, pow_zero, one_mul]
-  rfl
-
-/-- Every positive-index catalogue iterate has constant term one. -/
-private theorem P_constant (P : ℕ → PowerSeries ℚ) (hP : OMA.S_oeis_a351509.IsP P) (j : ℕ) :
-    constantCoeff (P (j + 1)) = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply]
-  cases j with
-  | zero => exact hP.1.1
-  | succ j => exact (hP.2 (j + 1) (by omega)).1
-
-/-- The formal square-root recurrence matches the analytic recurrence after rescaling. -/
-private theorem q_matches (P : ℕ → PowerSeries ℚ) (hP : OMA.S_oeis_a351509.IsP P) (n : ℕ) :
-    T (fun z => q z (n + 1)) = F ((P (n + 1))⁻¹) := by
-  let a (j : ℕ) := if j = 0 then (0 : PowerSeries ℚ) else (P j)⁻¹
-  have unit (j : ℕ) : ((P (j + 1))⁻¹ : PowerSeries ℚ) * P (j + 1) = 1 :=
-    PowerSeries.inv_mul_cancel _ (by simp [P_constant P hP])
-  have hs (j : ℕ) : ((P (j + 1))⁻¹ : PowerSeries ℚ) ^ 2 = 1 - 4 * X * (1 - a j) := by
-    have hmul : P (j + 1) ^ 2 * (1 - 4 * X * (1 - a j)) = 1 := by
-      cases j with
-      | zero => simpa [a] using hP.1.2
-      | succ j =>
-          have h := (hP.2 (j + 1) (by omega)).2
-          simp only [a, Nat.add_one_ne_zero, if_false]
-          convert h using 2; ring
-    have e := congrArg (fun v => (((P (j + 1))⁻¹ : PowerSeries ℚ) ^ 2) * v) hmul
-    rw [← mul_assoc, ← mul_pow, unit, one_pow, one_mul, mul_one] at e
-    exact e.symm
-  have match_all (j : ℕ) : T (fun z => q z j) = F (a j) := by
-    induction j with
-    | zero => simpa [q, a] using Taylor_const 0
-    | succ j ih =>
-      simp only [a, Nat.add_one_ne_zero, if_false]
-      apply root_unique (by rw [coeff_T_zero, q_origin]) (by simp [F_constant, P_constant P hP])
-      rw [q_Taylor_succ, ih, ← map_pow, hs, map_sub, map_one, map_mul, mapped_four_X,
-        map_sub, map_one]
-  simpa [a] using match_all (n + 1)
-
-/-- Reciprocating identifies the analytic germ with the catalogue series. -/
-private theorem p_matches (P : ℕ → PowerSeries ℚ) (hP : OMA.S_oeis_a351509.IsP P)
-    (n : ℕ) : T (fun z => (q z (n + 1))⁻¹) = F (P (n + 1)) := by
-  have h := Taylor_inverse (q_analytic (n + 1)) (by rw [q_origin]; exact one_ne_zero)
-  have hu := congrArg F (PowerSeries.inv_mul_cancel (P (n + 1)) (by simp [P_constant P hP]))
-  simp only [map_mul, map_one] at hu
-  rw [q_matches P hP] at h
-  exact left_inv_eq_right_inv h hu
-
-/-- Normalisation shifts the degree and rescales the catalogue coefficient. -/
-private theorem G_matches (P : ℕ → PowerSeries ℚ) (hP : OMA.S_oeis_a351509.IsP P)
-    (n m : ℕ) :
-    coeff m (T (fun z => W (n + 1) z / q z (n + 1))) =
-      (((coeff (m + (n + 1)) (P (n + 1)) / 2 ^ (n + 1) : ℚ) : ℂ)) / (4 : ℂ)^m := by
-  let k := n + 1
-  let g (z : ℂ) := W k z / q z k
-  have hn : 0 < k := Nat.succ_pos _
-  have hf : AnalyticAt ℂ g 0 := (G_diff hn).analyticAt (isOpen_ball.mem_nhds origin_mem)
-  have eq : (fun z => (q z k)⁻¹ - 1) =ᶠ[𝓝 (0 : ℂ)]
-      (fun z => (1 / 2 : ℂ)^k * (z^k * g z)) := by
-    filter_upwards [isOpen_ball.mem_nhds origin_mem] with z hz
-    have hnz := q_ne_zero hz hn
-    have he := error_factor z k
-    unfold e at he
-    dsimp [g]
-    rw [show (q z k)⁻¹ - 1 = (1 - q z k) / q z k by field_simp]
-    rw [he, show z / 2 = (1 / 2 : ℂ) * z by ring, mul_pow]
-    ring
-  have h : F (P k) - 1 = C ((1 / 2 : ℂ)^k) * (X^k * T g) := by
-    have ha : AnalyticAt ℂ (fun z => (q z k)⁻¹) 0 :=
-      (q_analytic k).inv (q_ne_zero origin_mem hn)
-    have hpow : AnalyticAt ℂ (fun z : ℂ => z^k) 0 := by fun_prop
-    have hprod : AnalyticAt ℂ (fun z => z^k * g z) 0 := hpow.mul hf
-    rw [← p_matches P hP n, ← map_one C, ← Taylor_const,
-      ← Taylor_sub ha analyticAt_const, Taylor_congr eq, Taylor_mul analyticAt_const hprod,
-      Taylor_const, Taylor_mul hpow hf, Taylor_monomial]
-  have hcoef := congrArg (coeff (m + k)) h
-  rw [map_sub, coeff_one, if_neg (by omega : m + k ≠ 0), sub_zero, coeff_C_mul,
-    coeff_X_pow_mul] at hcoef
-  change coeff m (T g) = _
-  rw [show coeff (m + k) (F (P k)) = (1 / 4 : ℂ) ^ (m + k) *
-      ((coeff (m + k) (P k) : ℚ) : ℂ) by simp [F, coeff_rescale, coeff_map], pow_add] at hcoef
-  push_cast
-  have hm : (4 : ℂ)^k = (2 : ℂ)^k * (2 : ℂ)^k := by rw [← mul_pow]; norm_num
-  simp only [one_div, inv_pow, hm] at hcoef
-  change coeff m (T g) = ((coeff (m + k) (P k) : ℚ) : ℂ) / (2 : ℂ)^k / (4 : ℂ)^m
-  field_simp at hcoef ⊢
-  linear_combination -hcoef
-
-/-- Local uniform convergence of holomorphic functions passes to Taylor coefficients. -/
-private theorem coefficient_limit {G : ℕ → ℂ → ℂ} {L : ℂ → ℂ}
-    (h : TendstoLocallyUniformlyOn G L atTop disk)
-    (ha : ∀ᶠ n in atTop, DifferentiableOn ℂ (G n) disk) (m : ℕ) :
-    Tendsto (fun n => coeff m (T (G n))) atTop (𝓝 (coeff m (T L))) := by
-  have H (j : ℕ) :
-      TendstoLocallyUniformlyOn (fun n => iteratedDeriv j (G n)) (iteratedDeriv j L) atTop disk ∧
-      ∀ᶠ n in atTop, AnalyticOnNhd ℂ (iteratedDeriv j (G n)) disk := by
-    induction j with
-    | zero => simpa using And.intro h (ha.mono fun n hn => hn.analyticOnNhd isOpen_ball)
-    | succ j ih =>
-      simp_rw [iteratedDeriv_succ]
-      exact ⟨ih.1.deriv (ih.2.mono fun n hn => hn.differentiableOn) isOpen_ball,
-        ih.2.mono fun n hn => hn.deriv⟩
-  simpa [T] using ((H m).1.tendsto_at origin_mem).div_const (m.factorial : ℂ)
+theorem coeff_W (P : ℕ → PowerSeries ℚ) (hP : OMA.S_oeis_a351509.IsP P) {m n : ℕ}
+    (h : m < n + 1) :
+    coeff m (T (W (n + 1))) = ((coeff (m + (n + 1)) (P (n + 1)) / 2 ^ (n + 1) : ℚ) : ℂ) := by
+  have e : (fun x => 1 - q x (n + 1)) = fun x => x ^ (n + 1) * (2 ^ (n + 1) * W (n + 1) x) :=
+    funext fun x => by rw [factor, mul_pow]; ring
+  have := (W_diff (n + 1)).analyticAt nh
+  have := formal h (key P hP n) (w := C (2 ^ (n + 1)) * T (W (n + 1))) (by
+    rw [← T_sub, e, T_mul, T_pow, T_smul]
+    all_goals fun_prop)
+  rw [coeff_map, eq_ratCast, coeff_C_mul] at this
+  simp [this]
 
 /-- Locally uniform convergence identifies the analytic germ with the stabilised coefficients. -/
-private theorem checked_bridge : OMA.R_oeis_a351509_R1.H1 := by
+theorem checked_bridge : OMA.R_oeis_a351509_R1.H1 := by
   intro P hP t ht0 ht
-  have htD : t ∈ disk := by simpa [disk, mem_ball_zero_iff] using ht
-  obtain ⟨L, hLd, hGl⟩ := G_limit
-  have hGd := (eventually_gt_atTop (0 : ℕ)).mono fun n hn => G_diff hn
+  obtain ⟨x, rfl⟩ : ∃ x, t = 4 * x := ⟨t / 4, by ring⟩
+  rw [norm_mul, Complex.norm_ofNat] at ht0 ht
+  have hx : x ∈ disk := mem_ball_zero_iff.2 (by linarith)
+  obtain ⟨L, hL⟩ := W_lim
   obtain ⟨b, hb⟩ := OMA.R_oeis_a351509_R1.actual_stabilization P hP
-  have hc (m : ℕ) : coeff m (T L) = (b m : ℂ) / (4 : ℂ)^m := by
-    apply tendsto_nhds_unique (coefficient_limit hGl hGd m)
-    apply tendsto_const_nhds.congr'
+  have hc (m : ℕ) : coeff m (T L) = b m := by
+    have h : Tendsto (fun k => coeff m (T (W k))) atTop (𝓝 (coeff m (T L))) := by
+      simpa [T, iteratedDeriv_eq_iterate] using (deriv_lim hL W_diff m).div_const (m.factorial : ℂ)
+    refine tendsto_nhds_unique h (tendsto_const_nhds.congr' ?_)
     filter_upwards [eventually_gt_atTop m] with k hk
-    obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-    change (b m : ℂ) / (4 : ℂ)^m = coeff m (T (fun z => W (n + 1) z / q z (n + 1)))
-    rw [G_matches P hP, hb m (n + 1) hk]
-  refine ⟨L t, ?_, ?_⟩
-  · refine (hasSum_taylorSeries_on_ball hLd htD).congr_fun fun m => ?_
-    have hm := hc m
-    rw [← hb m (m + 1) (Nat.lt_succ_self _)] at hm
-    simp only [T, coeff_mk] at hm
-    simp only [sub_zero, smul_eq_mul]
-    rw [← hm]
-    ring
-  · apply (hGl.tendsto_at htD).congr'
-    filter_upwards [eventually_gt_atTop (0 : ℕ)] with k hk
-    have hq := q_ne_zero htD hk
-    have htz : t ≠ 0 := norm_pos_iff.mp ht0
-    have hf := error_factor t k
-    dsimp [e] at hf
-    change W k t / q t k = ((q t k)⁻¹ - 1) / (t/2)^k
-    rw [show (q t k)⁻¹ - 1 = (1 - q t k) / q t k by field_simp, hf]
-    have hp : (t / 2)^k ≠ 0 := pow_ne_zero _ (div_ne_zero htz (by norm_num))
-    field_simp [hq, hp]
+    obtain ⟨n, rfl⟩ : ∃ n, k = n + 1 := ⟨k - 1, by omega⟩
+    rw [coeff_W P hP hk, hb m _ hk]
+  refine ⟨L x, ?_, ?_⟩
+  · refine (hasSum_taylorSeries_on_ball (hL.differentiableOn (.of_forall W_diff) isOpen_ball)
+      hx).congr_fun fun m => ?_
+    rw [hb m (m + 1) m.lt_succ_self, ← hc, T, coeff_mk]
+    simp [mul_pow]
+    field_simp
+  · have hq : Tendsto (q x) atTop (𝓝 1) :=
+      tendsto_iff_norm_sub_tendsto_zero.2 <| squeeze_zero (fun _ => norm_nonneg _)
+        (fun k => (norm_sub_rev _ _).trans_le (err x k))
+        (tendsto_pow_atTop_nhds_zero_of_lt_one (by positivity) (by linarith))
+    have h := (hL.tendsto_at hx).div hq one_ne_zero
+    rw [div_one] at h
+    refine h.congr' ?_
+    filter_upwards [hq.eventually_ne one_ne_zero] with k hk
+    show W k x / q x k = ((q x k)⁻¹ - 1) / (4 * x / 2) ^ k
+    have : x ≠ 0 := norm_pos_iff.1 (by linarith)
+    rw [show (q x k)⁻¹ - 1 = (1 - q x k) / q x k by field_simp, factor,
+      show 4 * x / 2 = 2 * x by ring]
+    field_simp
 
 end A351509Bridge
+
+end
 
 /-- OEIS A351509's stabilised coefficients define the local analytic limit. -/
 theorem OMA.solution : OMA.R_oeis_a351509_R1.H1 := A351509Bridge.checked_bridge
