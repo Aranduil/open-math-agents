@@ -5,132 +5,83 @@ import Mathlib
 -- Upstream: https://mathoverflow.net/questions/442238
 -- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
-
-
 namespace OMA.Aux_mo_442238
 open OMA.S_mo_442238
 variable {A B : SmallCat} {u : OMA.S_mo_442238.Functor A B} {b : B.Obj} {X Y Z : PSh A}
 
 def Join (x y : CoendElem u X b) : Prop :=
-  ∃ (c : A.Obj) (t : B.Hom b (u.obj c)) (f : A.Hom c x.obj) (g : A.Hom c y.obj),
-    B.comp t (u.map f) = x.mor ∧ B.comp t (u.map g) = y.mor ∧
-    X.map f x.val = X.map g y.val
+  ∃ c, ∃ t : B.Hom b (u.obj c), ∃ f g,
+    B.comp t (u.map f) = x.mor ∧ B.comp t (u.map g) = y.mor ∧ X.map f x.val = X.map g y.val
 
-lemma refinePair (H : CofilteredComma u b) {c d a : A.Obj}
-    {s : B.Hom b (u.obj c)} {t : B.Hom b (u.obj d)}
-    (f : A.Hom c a) (g : A.Hom d a)
-    (e : B.comp s (u.map f) = B.comp t (u.map g)) :
-    ∃ (w : A.Obj) (r : B.Hom b (u.obj w)) (i : A.Hom w c) (j : A.Hom w d),
-      B.comp r (u.map i) = s ∧ B.comp r (u.map j) = t ∧ A.comp i f = A.comp j g := by
-  obtain ⟨v,q,k,l,hk,hl⟩ := H.2.1 c d s t
-  obtain ⟨w,r,h,eq,fac⟩ := H.2.2 v a q (A.comp k f) (A.comp l g) (by
-    rw [u.map_comp, u.map_comp, ← B.assoc, ← B.assoc, hk, hl, e])
-  exact ⟨w,r,A.comp h k,A.comp h l,by rw [u.map_comp, ← B.assoc, fac, hk],
-    by rw [u.map_comp, ← B.assoc, fac, hl], by rw [A.assoc,A.assoc,eq]⟩
+lemma cid {c : A.Obj} (t : B.Hom b (u.obj c)) : B.comp t (u.map (A.id c)) = t := by
+  rw [u.map_id,B.comp_id]
 
-lemma swap {x y : CoendElem u X b} (h : Join x y) : Join y x := by
-  obtain ⟨c,t,f,g,i,j,e⟩ := h
-  exact ⟨c,t,g,f,j,i,e.symm⟩
-
-lemma chain (H : CofilteredComma u b) {x y z : CoendElem u X b}
-    (p : Join x y) (q : Join y z) : Join x z := by
-  obtain ⟨c,s,f,g,hf,hg,e⟩ := p
-  obtain ⟨d,t,k,l,hk,hl,a⟩ := q
-  obtain ⟨w,r,i,j,hi,hj,eq⟩ := refinePair H g k (hg.trans hk.symm)
-  refine ⟨w,r,A.comp i f,A.comp j l,by rw [u.map_comp, ← B.assoc, hi,hf],
-    by rw [u.map_comp, ← B.assoc,hj,hl],?_⟩
-  rw [X.map_comp,X.map_comp,e,← a,← X.map_comp,← X.map_comp,eq]
-
-lemma joined (H : CofilteredComma u b) {x y : CoendElem u X b}
-    (e : Quot.mk (CoendRel u X b) x = Quot.mk _ y) : Join x y := by
-  let P : lanObj u X b → Prop := Quot.lift (Join x) (by
-    intro v w h
-    have j : Join v w := by
-      cases h with
-      | step g a t =>
-        exact ⟨_,t,g,A.id _,rfl,by rw [u.map_id,B.comp_id],
-          by exact (X.map_id _ _).symm⟩
-    exact propext ⟨fun p => chain H p j, fun p => chain H p (swap j)⟩)
-  change P (Quot.mk _ y)
-  rw [← e]
-  exact ⟨_,x.mor,A.id _,A.id _,by rw [u.map_id,B.comp_id],
-    by rw [u.map_id,B.comp_id],rfl⟩
+lemma step {a c : A.Obj} (g : A.Hom c a) (x : X.obj a) {r : B.Hom b (u.obj c)} {s}
+    (h : B.comp r (u.map g) = s) :
+    Quot.mk (CoendRel u X b) ⟨a,x,s⟩ = Quot.mk _ ⟨c,X.map g x,r⟩ :=
+  h ▸ Quot.sound (CoendRel.step g x r)
 
 lemma sound {x y : CoendElem u X b} (h : Join x y) :
     Quot.mk (CoendRel u X b) x = Quot.mk _ y := by
   obtain ⟨c,t,f,g,i,j,e⟩ := h
-  have p := Quot.sound (CoendRel.step (u := u) (X := X) f x.val t)
-  have q := Quot.sound (CoendRel.step (u := u) (X := X) g y.val t)
-  rw [i,e] at p
-  rw [j] at q
-  exact p.trans q.symm
+  exact (step f _ i).trans (e ▸ (step g _ j).symm)
+
+lemma joined (H : CofilteredComma u b) {x y : CoendElem u X b}
+    (e : Quot.mk (CoendRel u X b) x = Quot.mk _ y) : Join x y := by
+  replace e := Quot.eqvGen_exact e
+  induction e with
+  | rel _ _ h =>
+    obtain ⟨g,a,t⟩ := h
+    exact ⟨_,t,g,A.id _,rfl,cid _,(X.map_id _ _).symm⟩
+  | refl x => exact ⟨_,x.mor,A.id _,A.id _,cid _,cid _,rfl⟩
+  | symm _ _ _ h =>
+    obtain ⟨c,t,f,g,i,j,e⟩ := h
+    exact ⟨c,t,g,f,j,i,e.symm⟩
+  | trans _ _ _ _ _ p q =>
+    obtain ⟨c,s,f,g,hf,hg,e⟩ := p
+    obtain ⟨d,t,k,l,hk,hl,a⟩ := q
+    obtain ⟨v,q,i,j,hi,hj⟩ := H.2.1 c d s t
+    obtain ⟨w,r,h,eq,fac⟩ := H.2.2 v _ q (A.comp i g) (A.comp j k)
+      (by simp only [u.map_comp,← B.assoc,hi,hj,hg,hk])
+    refine ⟨w,r,A.comp h (A.comp i f),A.comp h (A.comp j l),?_,?_,?_⟩
+    · simp only [u.map_comp,← B.assoc,fac,hi,hf]
+    · simp only [u.map_comp,← B.assoc,fac,hj,hl]
+    · simp only [X.map_comp,e,← a]
+      simp only [← X.map_comp,eq]
 
 lemma terminal (H : ∀ b, CofilteredComma u b) : PreservesTerminal u := by
   intro b
   obtain ⟨a,⟨t⟩⟩ := (H b).1
-  refine ⟨⟨Quot.mk (CoendRel u (termPSh A) b) ⟨a,⟨⟩,t⟩⟩,?_⟩
-  intro x y
-  induction x using Quot.ind with | _ x =>
-  induction y using Quot.ind with | _ y =>
+  refine ⟨⟨Quot.mk _ ⟨a,⟨⟩,t⟩⟩,?_⟩
+  rintro ⟨x⟩ ⟨y⟩
   obtain ⟨c,r,f,g,i,j⟩ := (H b).2.1 _ _ x.mor y.mor
   exact sound ⟨c,r,f,g,i,j,rfl⟩
-
-lemma monos (H : ∀ b, CofilteredComma u b) : PreservesMonos u := by
-  intro X Y m hm b x y
-  induction x using Quot.ind with | _ x =>
-  induction y using Quot.ind with | _ y =>
-  intro e
-  change Quot.mk (CoendRel u Y b) ⟨_,m.app _ x.val,x.mor⟩ =
-    Quot.mk _ ⟨_,m.app _ y.val,y.mor⟩ at e
-  obtain ⟨c,r,f,g,i,j,p⟩ := joined (H b) e
-  refine sound ⟨c,r,f,g,i,j,hm c _ _ ?_⟩
-  rw [m.naturality,m.naturality]
-  exact p
 
 lemma pulls (H : ∀ b, CofilteredComma u b) : PreservesPullbacks u := by
   intro X Y Z m n b
   constructor
-  · intro x y
-    induction x using Quot.ind with | _ x =>
-    induction y using Quot.ind with | _ y =>
-    intro e
-    have ex : Quot.mk (CoendRel u X b) ⟨_,x.val.val.1,x.mor⟩ =
-        Quot.mk _ ⟨_,y.val.val.1,y.mor⟩ := congrArg (fun z => z.val.1) e
-    have ey : Quot.mk (CoendRel u Y b) ⟨_,x.val.val.2,x.mor⟩ =
-        Quot.mk _ ⟨_,y.val.val.2,y.mor⟩ := congrArg (fun z => z.val.2) e
-    obtain ⟨c,s,f,g,hf,hg,p⟩ := joined (H b) ex
-    obtain ⟨d,t,k,l,hk,hl,q⟩ := joined (H b) ey
-    change X.map f x.val.val.1 = X.map g y.val.val.1 at p
-    change Y.map k x.val.val.2 = Y.map l y.val.val.2 at q
-    obtain ⟨w,r,i,j,hi,hj,eq⟩ := refinePair (H b) f k (hf.trans hk.symm)
-    obtain ⟨v,a,h,eq',fac⟩ := (H b).2.2 w y.obj r (A.comp i g) (A.comp j l) (by
-      rw [u.map_comp,u.map_comp,← B.assoc,← B.assoc,hi,hj,hg,hl])
-    refine sound ⟨v,a,A.comp h (A.comp i f),A.comp h (A.comp i g),?_,?_,
+  · rintro ⟨x⟩ ⟨y⟩ e
+    obtain ⟨c,s,f,g,hf,hg,p⟩ := joined (H b) (congrArg (·.val.1) e)
+    obtain ⟨d,t,k,l,hk,hl,q⟩ := joined (H b)
+      ((step f x.val.val.2 hf).symm.trans ((congrArg (·.val.2) e).trans (step g y.val.val.2 hg)))
+    obtain ⟨v,a,h,eq,fac⟩ := (H b).2.2 _ _ t k l (hk.trans hl.symm)
+    dsimp [pbFst] at p
+    refine sound ⟨v,a,A.comp h (A.comp k f),A.comp h (A.comp l g),?_,?_,
       Subtype.ext (Prod.ext ?_ ?_)⟩
-    · rw [u.map_comp,← B.assoc,fac,u.map_comp,← B.assoc,hi,hf]
-    · rw [u.map_comp,← B.assoc,fac,u.map_comp,← B.assoc,hi,hg]
-    · change X.map (A.comp h (A.comp i f)) x.val.val.1 = X.map (A.comp h (A.comp i g)) y.val.val.1
-      simp only [X.map_comp,p]
-    · change Y.map (A.comp h (A.comp i f)) x.val.val.2 =
-        Y.map (A.comp h (A.comp i g)) y.val.val.2
-      rw [eq,eq',Y.map_comp,Y.map_comp,Y.map_comp,Y.map_comp,q]
-  · rintro ⟨⟨x,y⟩,e⟩
-    induction x using Quot.ind with | _ x =>
-    induction y using Quot.ind with | _ y =>
-    change Quot.mk (CoendRel u Z b) ⟨_,m.app _ x.val,x.mor⟩ =
-      Quot.mk _ ⟨_,n.app _ y.val,y.mor⟩ at e
+    · simp only [u.map_comp,← B.assoc,fac,hk,hf]
+    · simp only [u.map_comp,← B.assoc,fac,hl,hg]
+    · simp only [pullbackPSh,← A.assoc,← eq,X.map_comp,p]
+    · simp only [pullbackPSh,Y.map_comp,q]
+  · rintro ⟨⟨⟨x⟩,⟨y⟩⟩,e⟩
     obtain ⟨c,r,f,g,i,j,p⟩ := joined (H b) e
-    let z : (pullbackPSh m n).obj c := ⟨(X.map f x.val,Y.map g y.val),by
-      change m.app c (X.map f x.val) = n.app c (Y.map g y.val)
-      rw [m.naturality,n.naturality]
-      exact p⟩
-    refine ⟨Quot.mk (CoendRel u (pullbackPSh m n) b) ⟨c,z,r⟩,Subtype.ext (Prod.ext ?_ ?_)⟩
-    · have h := Quot.sound (CoendRel.step (u := u) (X := X) f x.val r)
-      rw [i] at h
-      exact h.symm
-    · have h := Quot.sound (CoendRel.step (u := u) (X := Y) g y.val r)
-      rw [j] at h
-      exact h.symm
+    exact ⟨Quot.mk _ ⟨c,⟨(X.map f x.val,Y.map g y.val),by rwa [m.naturality,n.naturality]⟩,r⟩,
+      Subtype.ext (Prod.ext (step f _ i).symm (step g _ j).symm)⟩
+
+lemma monos (P : PreservesPullbacks u) : PreservesMonos u := by
+  intro X Y m hm b x y e
+  obtain ⟨⟨q⟩,h⟩ := (P _ _ _ m m b).2 ⟨(x,y),e⟩
+  cases h
+  exact congrArg (fun v => Quot.mk (CoendRel u X b) ⟨q.obj,v,q.mor⟩) (hm _ _ _ q.val.2)
 
 def rep (a : A.Obj) : PSh A where
   obj c := A.Hom c a
@@ -138,155 +89,74 @@ def rep (a : A.Obj) : PSh A where
   map_id _ := A.id_comp
   map_comp := A.assoc
 
-def forget (X : PSh A) : PShHom X (termPSh A) where
-  app _ _ := ⟨⟩
-  naturality _ _ := rfl
+def yon {a} (x : X.obj a) : PShHom (rep a) X := ⟨fun _ h => X.map h x,fun _ _ => X.map_comp _ _ _⟩
+
+def forget (X : PSh A) : PShHom X (termPSh A) := ⟨fun _ _ => ⟨⟩,fun _ _ => rfl⟩
 
 def readRep (u : OMA.S_mo_442238.Functor A B) (b : B.Obj) (a : A.Obj) :
     lanObj u (rep a) b → B.Hom b (u.obj a) :=
   Quot.lift (fun x => B.comp x.mor (u.map x.val)) (by
-    intro x y e
-    cases e with
-    | step g v t =>
-      change B.comp (B.comp t (u.map g)) (u.map v) = B.comp t (u.map (A.comp g v))
-      exact (B.assoc t (u.map g) (u.map v)).trans (congrArg (B.comp t) (u.map_comp g v).symm))
+    rintro _ _ ⟨g,v,t⟩
+    exact (B.assoc _ _ _).trans (congrArg _ (u.map_comp _ _).symm))
 
-lemma liftRep (P : PreservesPullbacks u) {a d : A.Obj}
-    (m : PShHom (rep a) Z) (n : PShHom (rep d) Z)
-    (s : B.Hom b (u.obj a)) (t : B.Hom b (u.obj d))
-    (e : Quot.mk (CoendRel u Z b) ⟨a,m.app a (A.id a),s⟩ =
-      Quot.mk _ ⟨d,n.app d (A.id d),t⟩) :
-    ∃ (c : A.Obj) (r : B.Hom b (u.obj c)) (f : A.Hom c a) (g : A.Hom c d),
-      B.comp r (u.map f) = s ∧ B.comp r (u.map g) = t ∧ m.app c f = n.app c g := by
-  obtain ⟨q,h⟩ := (P _ _ _ m n b).2
-    ⟨(Quot.mk (CoendRel u (rep a) b) ⟨a,A.id a,s⟩,
-      Quot.mk (CoendRel u (rep d) b) ⟨d,A.id d,t⟩),e⟩
-  induction q using Quot.ind with | _ q =>
-  refine ⟨q.obj,q.mor,q.val.val.1,q.val.val.2,?_,?_,q.val.property⟩
-  · have eq := congrArg (fun z => readRep u b a z.val.1) h
-    change B.comp q.mor (u.map q.val.val.1) = B.comp s (u.map (A.id a)) at eq
-    rwa [u.map_id,B.comp_id] at eq
-  · have eq := congrArg (fun z => readRep u b d z.val.2) h
-    change B.comp q.mor (u.map q.val.val.2) = B.comp t (u.map (A.id d)) at eq
-    rwa [u.map_id,B.comp_id] at eq
-
-def pairRep {a d : A.Obj} (f g : A.Hom a d) :
-    PShHom (rep a) (pullbackPSh (forget (rep d)) (forget (rep d))) where
-  app _ h := ⟨(A.comp h f,A.comp h g),rfl⟩
-  naturality i h := Subtype.ext (Prod.ext (A.assoc i h f) (A.assoc i h g))
-
-lemma repEq {a d : A.Obj} (s : B.Hom b (u.obj a)) (f : A.Hom a d) :
-    Quot.mk (CoendRel u (rep d) b) ⟨a,A.comp (A.id a) f,s⟩ =
-      Quot.mk _ ⟨d,A.id d,B.comp s (u.map f)⟩ := by
-  rw [A.id_comp]
-  have h := Quot.sound (CoendRel.step (u := u) (X := rep d) f (A.id d) s)
-  change _ = Quot.mk (CoendRel u (rep d) b) ⟨a,A.comp f (A.id d),s⟩ at h
-  rw [A.comp_id] at h
-  exact h.symm
+lemma liftRep (P : PreservesPullbacks u) {x y : CoendElem u Z b}
+    (e : Quot.mk (CoendRel u Z b) x = Quot.mk _ y) : Join x y := by
+  have k (z : CoendElem u Z b) :
+      (lanMap u (yon z.val)).app b (Quot.mk _ ⟨_,A.id _,z.mor⟩) = Quot.mk _ z :=
+    congrArg (fun v => Quot.mk (CoendRel u Z b) ⟨_,v,z.mor⟩) (Z.map_id _ _)
+  obtain ⟨⟨q⟩,h⟩ := (P _ _ _ (yon x.val) (yon y.val) b).2
+    ⟨(Quot.mk _ ⟨_,A.id _,x.mor⟩,Quot.mk _ ⟨_,A.id _,y.mor⟩),(k x).trans (e.trans (k y).symm)⟩
+  obtain ⟨i,j⟩ := Prod.ext_iff.1 (congrArg Subtype.val h)
+  exact ⟨q.obj,q.mor,q.val.val.1,q.val.val.2,(congrArg (readRep u b _) i).trans (cid _),
+    (congrArg (readRep u b _) j).trans (cid _),q.val.property⟩
 
 lemma converse (T : PreservesTerminal u) (P : PreservesPullbacks u) (b : B.Obj) :
     CofilteredComma u b := by
-  refine ⟨?_,?_,?_⟩
-  · obtain ⟨q⟩ := (T b).1
-    induction q using Quot.ind with | _ q => exact ⟨q.obj,⟨q.mor⟩⟩
-  · intro a d s t
-    obtain ⟨c,r,f,g,i,j,_⟩ := liftRep P (forget (rep a)) (forget (rep d)) s t ((T b).2 _ _)
+  refine ⟨?_,fun a d s t => ?_,fun a d s f g e => ?_⟩
+  · obtain ⟨⟨q⟩⟩ := (T b).1
+    exact ⟨_,⟨q.mor⟩⟩
+  · obtain ⟨c,r,f,g,i,j,-⟩ := liftRep P (Z := termPSh A) (x := ⟨a,⟨⟩,s⟩) (y := ⟨d,⟨⟩,t⟩) ((T b).2 _ _)
     exact ⟨c,r,f,g,i,j⟩
-  · intro a d s f g e
-    have eq : Quot.mk (CoendRel u (rep d) b) ⟨a,A.comp (A.id a) g,s⟩ =
-        Quot.mk _ ⟨a,A.comp (A.id a) f,s⟩ := by
-      rw [repEq,repEq,e]
-    obtain ⟨c,r,h,k,i,_,p⟩ := liftRep P (pairRep f g) (pairRep f f) s s
-      ((P _ _ _ (forget (rep d)) (forget (rep d)) b).1 _ _
-        (Subtype.ext (Prod.ext rfl eq)))
-    have p₁ : A.comp h f = A.comp k f := congrArg (fun z => z.val.1) p
-    have p₂ : A.comp h g = A.comp k f := congrArg (fun z => z.val.2) p
-    exact ⟨c,r,h,p₁.trans p₂.symm,i⟩
+  · obtain ⟨c,r,h,k,i,-,p⟩ := liftRep P ((P _ _ _ (forget (rep d)) (forget (rep d)) b).1
+      (Quot.mk _ ⟨a,⟨(A.comp f (A.id d),A.comp g (A.id d)),rfl⟩,s⟩)
+      (Quot.mk _ ⟨d,⟨(A.id d,A.id d),rfl⟩,B.comp s (u.map f)⟩)
+      (Subtype.ext (Prod.ext (step (X := rep d) f (A.id d) rfl).symm (step (X := rep d) g (A.id d) e.symm).symm)))
+    refine ⟨c,r,h,?_,i⟩
+    rw [← A.comp_id f,← A.comp_id g]
+    exact (congrArg (·.val.1) p).trans (congrArg (·.val.2) p).symm
 
 lemma finite (L : HasFiniteLimits A) (H : PreservesFiniteLimits L u) (b : B.Obj) :
     CofilteredComma u b := by
-  refine ⟨⟨L.term,(H.1 b).1⟩,?_,?_⟩
-  · intro a d s t
-    obtain ⟨r,i,j⟩ := H.2.1 b a d s t
-    exact ⟨_,r,L.fst a d,L.snd a d,i,j⟩
-  · intro a d s f g e
-    obtain ⟨r,i⟩ := H.2.2 b a d f g s e
-    exact ⟨_,r,L.eqMor f g,L.eqCond f g,i⟩
-
-def constS (X : PSh A) : SimpPSh A where
-  level _ := X
-  smap _ := pshId X
-  smap_id _ _ _ := rfl
-  smap_comp _ _ _ _ := rfl
-
-def constM (m : PShHom X Y) : SimpPShHom (constS X) (constS Y) where
-  lvl _ := m
-  comm _ _ _ := rfl
-
-lemma simpPull (H : ∀ b, CofilteredComma u b) : PreservesSimpPullbacks u :=
-  fun _ _ _ m n i => pulls H _ _ _ (m.lvl i) (n.lvl i)
-
-lemma simpMono (H : ∀ b, CofilteredComma u b) : PreservesSimpMonos u :=
-  fun _ _ m h i => monos H _ _ (m.lvl i) (h i)
+  refine ⟨⟨L.term,(H.1 b).1⟩,fun a d s t => ?_,fun a d s f g e => ?_⟩
+  · obtain ⟨r,i,j⟩ := H.2.1 b a d s t
+    exact ⟨_,r,_,_,i,j⟩
+  · obtain ⟨r,i⟩ := H.2.2 b a d f g s e
+    exact ⟨_,r,_,L.eqCond f g,i⟩
 
 lemma catMono (H : PreservesCatPullbacks u) : PreservesCatMonos u := by
   intro x y m hm w f g e
-  have p : IsCatPullback (A.id x) (A.id x) m m := by
-    refine ⟨rfl,?_⟩
-    intro v i j a
-    obtain rfl := hm i j a
-    refine ⟨i,A.comp_id i,A.comp_id i,?_⟩
-    intro k h _
-    exact (A.comp_id k).symm.trans h
-  obtain ⟨_,i,j,_⟩ := (H _ _ _ _ p).2 f g e
+  obtain ⟨_,i,j,-⟩ := (H _ _ _ _ (show IsCatPullback (A.id x) (A.id x) m m from
+    ⟨rfl,fun i j a => ⟨i,A.comp_id i,(A.comp_id i).trans (hm i j a),
+      fun k h _ => (A.comp_id k).symm.trans h⟩⟩)).2 f g e
   exact i.symm.trans j
 
 lemma transfer (M : BousfieldAdjunctionData) {x y : M.C.Obj} (f : M.C.Hom x y) (z : M.D.Obj) :
-    IsBijective (fun h : M.D.Hom (M.L.obj y) z => M.D.comp (M.L.map f) h) ↔
-    IsBijective (fun h : M.C.Hom y (M.R.obj z) => M.C.comp f h) := by
-  have inj {a : M.C.Obj} {i j : M.D.Hom (M.L.obj a) z} (e : M.adjTo i = M.adjTo j) :
-      i = j := (M.left_inv i).symm.trans ((congrArg M.adjFrom e).trans (M.left_inv j))
-  constructor
-  · rintro ⟨hi,hs⟩
-    constructor
-    · intro i j e
-      have h := hi (M.adjFrom i) (M.adjFrom j) (inj (by
-        rw [M.nat_left,M.nat_left,M.right_inv,M.right_inv]
-        exact e))
-      exact (M.right_inv i).symm.trans ((congrArg M.adjTo h).trans (M.right_inv j))
-    · intro i
-      obtain ⟨j,h⟩ := hs (M.adjFrom i)
-      exact ⟨M.adjTo j,(M.nat_left f j).symm.trans
-        ((congrArg M.adjTo h).trans (M.right_inv i))⟩
-  · rintro ⟨hi,hs⟩
-    constructor
-    · intro i j e
-      exact inj (hi _ _ ((M.nat_left f i).symm.trans
-        ((congrArg M.adjTo e).trans (M.nat_left f j))))
-    · intro i
-      obtain ⟨j,h⟩ := hs (M.adjTo i)
-      exact ⟨M.adjFrom j,inj (by rw [M.nat_left,M.right_inv]; exact h)⟩
-
-lemma localRight (M : BousfieldAdjunctionData)
-    (H : ∀ {x y : M.C.Obj} (s : M.C.Hom x y),
-      M.S₁ s → IsLocalEquiv (@M.S₂) (M.L.map s))
-    (z : M.D.Obj) (hz : IsLocalObj (@M.S₂) z) : IsLocalObj (@M.S₁) (M.R.obj z) := by
-  intro x y s hs
-  exact (transfer M s z).mp (H s hs z hz)
+    IsBijective (M.D.comp (z := z) (M.L.map f)) ↔
+    IsBijective (M.C.comp (z := M.R.obj z) f) := by
+  let e x : M.D.Hom (M.L.obj x) z ≃ M.C.Hom x (M.R.obj z) :=
+    ⟨M.adjTo,M.adjFrom,M.left_inv,M.right_inv⟩
+  change Function.Bijective _ ↔ Function.Bijective _
+  rw [← (e y).bijective_comp,← (e x).comp_bijective]
+  exact iff_of_eq (congrArg _ (funext (M.nat_left f)))
 
 def walkLimits : HasFiniteLimits walkArrowCat where
   term := true
-  toTerm _ := ⟨Or.inr rfl⟩
+  toTerm _ := ⟨.inr rfl⟩
   toTerm_uniq _ _ := rfl
   prod x y := x && y
   fst x y := ⟨by cases x <;> cases y <;> simp⟩
   snd x y := ⟨by cases x <;> cases y <;> simp⟩
-  pair f g := ⟨by
-    rcases f.down with a | a
-    · exact Or.inl a
-    rcases g.down with b | b
-    · exact Or.inl b
-    exact Or.inr (by rw [a,b]; rfl)⟩
+  pair f g := ⟨f.down.elim .inl fun a => g.down.imp_right fun b => by simp [a,b]⟩
   pair_fst _ _ := rfl
   pair_snd _ _ := rfl
   pair_uniq _ := rfl
@@ -297,55 +167,38 @@ def walkLimits : HasFiniteLimits walkArrowCat where
   eqLift_fac _ _ := rfl
   eqLift_uniq _ _ _ h := h
 
-lemma walkPres : PreservesFiniteLimits walkLimits walkArrowToTerm := by
-  exact ⟨fun _ => ⟨⟨⟨⟩⟩,fun _ _ => rfl⟩,fun _ _ _ _ _ => ⟨⟨⟩,rfl,rfl⟩,
-    fun _ _ _ _ _ _ _ => ⟨⟨⟩,rfl⟩⟩
+lemma walkPres : PreservesFiniteLimits walkLimits walkArrowToTerm :=
+  ⟨fun _ => ⟨⟨⟨⟩⟩,fun _ _ => rfl⟩,fun _ _ _ _ _ => ⟨⟨⟩,rfl,rfl⟩,fun _ _ _ _ _ _ _ => ⟨⟨⟩,rfl⟩⟩
 
-lemma discFail : ¬ PreservesTerminal discTwoToTerm := by
-  let tag : lanObj discTwoToTerm (termPSh discTwoCat) PUnit.unit → Bool :=
-    Quot.lift (fun x => x.obj) (by
-      intro x y h
-      cases h with
-      | step f _ _ => exact f.down.symm)
-  intro h
-  have e := (h PUnit.unit).2
-    (Quot.mk (CoendRel discTwoToTerm (termPSh discTwoCat) PUnit.unit) ⟨false,⟨⟩,⟨⟩⟩)
-    (Quot.mk (CoendRel discTwoToTerm (termPSh discTwoCat) PUnit.unit) ⟨true,⟨⟩,⟨⟩⟩)
-  have bad : false = true := congrArg tag e
-  cases bad
+lemma discFail : ¬ PreservesTerminal discTwoToTerm := fun h => by
+  have e := (h ⟨⟩).2 (Quot.mk _ ⟨false,⟨⟩,⟨⟩⟩) (Quot.mk _ ⟨true,⟨⟩,⟨⟩⟩)
+  cases congrArg (Quot.lift CoendElem.obj (by rintro _ _ ⟨f,-,-⟩; exact f.down.symm)) e
 
 end OMA.Aux_mo_442238
 
-open OMA.S_mo_442238 OMA.Aux_mo_442238
-
+open OMA.S_mo_442238 OMA.Aux_mo_442238 in
 theorem OMA.solution : type_of% @OMA.S_mo_442238.main := by
-  refine ⟨?_,?_,⟨?_,?_,?_⟩,?_,?_,discFail,fun h => discFail (h 0)⟩
-  · intro A B u
-    exact ⟨⟨fun h => converse h.1 h.2,fun H => ⟨terminal H,pulls H⟩⟩,monos⟩
-  · intro A B L u h
-    have H := finite L h
-    exact ⟨H,terminal H,pulls H,monos H⟩
-  · intro A B u
-    refine ⟨⟨?_,fun H => ⟨fun _ => terminal H,simpPull H⟩⟩,simpMono⟩
-    rintro ⟨T,P⟩
-    apply converse (u := u) (T 0)
-    intro X Y Z m n
-    exact P _ _ _ (constM m) (constM n) 0
-  · intro C D F
-    exact catMono
-  · intro M
-    refine ⟨⟨?_,?_⟩,⟨?_,?_⟩⟩
-    · intro H x y s hs
-      exact H s (fun _ hz => hz s hs)
-    · intro H x y f hf z hz
-      exact (transfer M f z).mpr (hf _ (localRight M H z hz))
-    · intro H z hz
-      exact localRight M H z hz
-    · intro H x y s hs z hz
-      exact (transfer M s z).mpr (H z hz s hs)
+  refine ⟨fun _ _ _ => ⟨⟨fun h => converse h.1 h.2,fun H => ⟨terminal H,pulls H⟩⟩,
+      fun H => monos (pulls H)⟩,
+    fun _ _ L _ h => have H := finite L h; ⟨H,terminal H,pulls H,monos (pulls H)⟩,
+    ⟨fun A B u => ?_,fun _ _ _ => catMono,fun M => ?_⟩,?_,?_,discFail,fun h => discFail (h 0)⟩
+  · refine ⟨⟨fun ⟨T,P⟩ => ?_,fun H => ⟨fun _ => terminal H,
+      fun _ _ _ m n i => pulls H _ _ _ (m.lvl i) (n.lvl i)⟩⟩,
+      fun H _ _ m h i => monos (pulls H) _ _ (m.lvl i) (h i)⟩
+    let c (X : PSh A) : SimpPSh A :=
+      ⟨fun _ => X,fun _ => pshId X,fun _ _ _ => rfl,fun _ _ _ _ => rfl⟩
+    exact converse (u := u) (T 0) fun X Y Z m n => P (c X) (c Y) (c Z)
+      ⟨fun _ => m,fun _ _ _ => rfl⟩ ⟨fun _ => n,fun _ _ _ => rfl⟩ 0
+  · have R (H : ∀ {x y : M.C.Obj} (s : M.C.Hom x y), M.S₁ s → IsLocalEquiv (@M.S₂) (M.L.map s))
+        (z) (hz : IsLocalObj (@M.S₂) z) : IsLocalObj (@M.S₁) (M.R.obj z) :=
+      fun s hs => (transfer M s z).1 (H s hs z hz)
+    exact ⟨⟨fun H _ _ s hs => H s fun _ hz => hz s hs,
+      fun H _ _ f hf z hz => (transfer M f z).2 (hf _ (R H z hz))⟩,
+      R,fun H _ _ s hs z hz => (transfer M s z).2 (H z hz s hs)⟩
   · have H := finite walkLimits walkPres
-    exact ⟨walkLimits,walkPres,fun _ => terminal H,simpPull H,simpMono H⟩
+    exact ⟨walkLimits,walkPres,fun _ => terminal H,
+      fun _ _ _ m n i => pulls H _ _ _ (m.lvl i) (n.lvl i),
+      fun _ _ m h i => monos (pulls H) _ _ (m.lvl i) (h i)⟩
   · intro H
-    obtain ⟨c,_,f,g,_,_⟩ := H.2.1 false true ⟨⟩ ⟨⟩
-    have bad : false = true := f.down.symm.trans g.down
-    cases bad
+    obtain ⟨c,_,f,g,-⟩ := H.2.1 false true ⟨⟩ ⟨⟩
+    cases f.down.symm.trans g.down
