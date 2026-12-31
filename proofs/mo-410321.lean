@@ -51,17 +51,8 @@ private def actRight {d : ℕ} (γ : SLInt d) (m : Fin d → ℤ) :
 private lemma continuous_actRight {d : ℕ} (γ : SLInt d) (m : Fin d → ℤ) :
     Continuous (actRight γ m) := by
   refine Continuous.prodMk ?_ ?_
-  · refine Continuous.subtype_mk ?_ _
-    refine continuous_pi fun i => continuous_pi fun j => ?_
-    change Continuous (fun p : SLReal d × (Fin d → ℝ) => (p.1.1 * (castSL γ).1) i j)
-    simp only [Matrix.mul_apply]
-    exact continuous_finsetSum _ fun k _ =>
-      ((continuous_entry i k).comp continuous_fst).mul continuous_const
-  · refine continuous_snd.add ?_
-    refine continuous_pi fun i => ?_
-    simp only [Matrix.mulVec, dotProduct]
-    exact continuous_finsetSum _ fun k _ =>
-      ((continuous_entry i k).comp continuous_fst).mul continuous_const
+  · fun_prop
+  · fun_prop
 
 private lemma mulVec_intCast_aux {d : ℕ} (γ : SLInt d) (m : Fin d → ℤ) :
     (castSL γ).1.mulVec (fun i => (m i : ℝ)) = fun i => ((γ.1.mulVec m) i : ℝ) := by
@@ -89,30 +80,29 @@ private lemma actRight_one_zero {d : ℕ} (p : SLReal d × (Fin d → ℝ)) :
   · simp [actRight]
   · simp only [actRight]
     have h0 : (fun i : Fin d => ((0 : Fin d → ℤ) i : ℝ)) = 0 := by ext i; simp
-    rw [h0, Matrix.mulVec_zero, add_zero]
+    simp_all
 
 private lemma inv_of_posDiag {d : ℕ} {a : SLReal d} {lam : Fin d → ℝ}
     (hpos : ∀ i, 0 < lam i) (hdiag : a.1 = Matrix.diagonal lam) :
     (a⁻¹).1 = Matrix.diagonal (fun i => (lam i)⁻¹) := by
   have hmul : a.1 * Matrix.diagonal (fun i => (lam i)⁻¹) = 1 := by
     rw [hdiag, Matrix.diagonal_mul_diagonal]
-    have h1 : (fun i => lam i * (lam i)⁻¹) = fun _ => 1 := by
-      ext i; exact mul_inv_cancel₀ (hpos i).ne'
-    rw [h1, Matrix.diagonal_one]
+    have h1 : (fun i => lam i * (lam i)⁻¹) = fun _ => 1 := by grind
+    tauto
   have hinv_mul : (a⁻¹).1 * a.1 = 1 := by
     have : (a⁻¹ * a).1 = (1 : SLReal d).1 := congrArg Subtype.val (inv_mul_cancel a)
     exact this
   calc (a⁻¹).1 = (a⁻¹).1 * 1 := (Matrix.mul_one _).symm
     _ = (a⁻¹).1 * (a.1 * Matrix.diagonal (fun i => (lam i)⁻¹)) := by rw [hmul]
     _ = ((a⁻¹).1 * a.1) * Matrix.diagonal (fun i => (lam i)⁻¹) := (Matrix.mul_assoc _ _ _).symm
-    _ = Matrix.diagonal (fun i => (lam i)⁻¹) := by rw [hinv_mul, Matrix.one_mul]
+    _ = Matrix.diagonal (fun i => (lam i)⁻¹) := by grind
 
 private lemma counterexample (d : ℕ) (hd : 2 ≤ d) :
     ∃ (x₀ : UnimodularLattice d) (y₀ : UnimodularGrid d),
       proj y₀ = x₀ ∧ IsIrrationalGrid y₀ ∧ ¬ (proj ⁻¹' {x₀} ⊆ closure (posDiagOrbit y₀)) := by
   let i₀ : Fin d := ⟨0, by omega⟩
   let i₁ : Fin d := ⟨1, by omega⟩
-  have hi₀₁ : i₁ ≠ i₀ := by simp [i₀, i₁, Fin.ext_iff]
+  have hi₀₁ : i₁ ≠ i₀ := by grind
   let v₀ : Fin d → ℝ := fun i => if i = i₀ then Real.sqrt 2 else 0
   let wVec : Fin d → ℝ := fun i => if i = i₁ then (1 / 2 : ℝ) else 0
   let x₀ : UnimodularLattice d := Quotient.mk (latticeSetoid d) 1
@@ -120,9 +110,7 @@ private lemma counterexample (d : ℕ) (hd : 2 ≤ d) :
   let w : UnimodularGrid d := Quotient.mk (gridSetoid d) (1, wVec)
   refine ⟨x₀, y₀, rfl, ?_, ?_⟩
   · rintro ⟨q, hq⟩
-    have hi : v₀ i₀ = (q i₀ : ℝ) := by
-      have := congrFun hq i₀
-      simpa using this
+    have hi : v₀ i₀ = (q i₀ : ℝ) := by simp_all
     simp only [v₀, ↓reduceIte] at hi
     exact irrational_sqrt_two ⟨q i₀, hi.symm⟩
   · intro hsub
@@ -184,8 +172,7 @@ private lemma counterexample (d : ℕ) (hd : 2 ≤ d) :
     rcases hm with ⟨hg_lt, hv_lt⟩
     -- Extract lower bound `4 / 5 < lam i₁` from `|((a * castSL γ)⁻¹).1 i₁ i₁ - 1| < 1 / 4`
     have hinv_entry : ((a * castSL γ)⁻¹).1 i₁ i₁ = ((γ⁻¹).1 i₁ i₁ : ℝ) * (lam i₁)⁻¹ := by
-      have h1 : (a * castSL γ)⁻¹ = castSL γ⁻¹ * a⁻¹ := by
-        rw [_root_.mul_inv_rev, map_inv]
+      have h1 : (a * castSL γ)⁻¹ = castSL γ⁻¹ * a⁻¹ := by simp
       rw [h1]
       change ((castSL γ⁻¹).1 * (a⁻¹).1) i₁ i₁ = _
       rw [inv_of_posDiag hpos hdiag, Matrix.mul_diagonal]
@@ -203,8 +190,7 @@ private lemma counterexample (d : ℕ) (hd : 2 ≤ d) :
     have hγ_ge_one_int : (1 : ℤ) ≤ (γ⁻¹).1 i₁ i₁ := Int.cast_pos.mp hγ_pos_real
     have hγ_ge_one : (1 : ℝ) ≤ ((γ⁻¹).1 i₁ i₁ : ℝ) := by exact_mod_cast hγ_ge_one_int
     have hinv_lt : (lam i₁)⁻¹ < 5 / 4 := by
-      have : (lam i₁)⁻¹ ≤ ((γ⁻¹).1 i₁ i₁ : ℝ) * (lam i₁)⁻¹ := by
-        simpa using mul_le_mul_of_nonneg_right hγ_ge_one hinv_pos.le
+      have : (lam i₁)⁻¹ ≤ ((γ⁻¹).1 i₁ i₁ : ℝ) * (lam i₁)⁻¹ := by simp_all
       linarith
     have hlam_gt : (4 / 5 : ℝ) < lam i₁ := by
       have hmul : lam i₁ * (lam i₁)⁻¹ < lam i₁ * (5 / 4) := mul_lt_mul_of_pos_left hinv_lt hlam_pos
