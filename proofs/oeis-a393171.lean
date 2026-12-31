@@ -1,5 +1,18 @@
 import OMAStatements.S_oeis_a393171
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.RingTheory.PowerSeries.Expand
+import Mathlib.RingTheory.PowerSeries.Catalan
+import Mathlib.RingTheory.PowerSeries.Substitution
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
+-- Source: https://oeis.org/A393171 (Paul D. Hanna)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/29654 (@MBMMurad)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a393171.lean
+-- Source: https://github.com/dvgyl/oeis-proofs/tree/55ad2bd4804b6bcefeeb6c21eb06eac8b09c45d8
+-- Changes by @StarrySky123123: use Frobenius expansion in the full
+-- series ring, then read both neighboring residues with a single
+-- two-input lemma. The original notice follows.
 /-
 SPDX-License-Identifier: Apache-2.0
 
@@ -67,61 +80,39 @@ theorem candidate_fixed (P : PowerSeries (ZMod 8))
   rw [he]
   linear_combination (P ^ 2 + 3 * P + 4 - X) * hP
 
-theorem coeff_square_mod_two (A : PowerSeries (ZMod 2)) (n : ℕ) :
-    coeff n (A^2) = if 2 ∣ n then coeff (n/2) A else 0 := by
-  rw [pow_two, coeff_mul_eq_coeff_trunc_mul_trunc A A (Nat.lt_succ_self n)]
-  rw [← Polynomial.coe_mul, ← pow_two]
-  rw [← Polynomial.map_frobenius_expand 2, Polynomial.coeff_coe, Polynomial.coeff_map,
-    frobenius_def, Polynomial.coeff_expand (by decide : 0 < 2)]
-  split_ifs with h
-  · rw [ZMod.pow_card, coeff_trunc, if_pos (by omega)]
-  · simp
-
-theorem quadratic_coeff_one_iff_power_two (A : PowerSeries (ZMod 2))
-    (h0 : coeff 0 A = 0) (hquad : A = X + A^2) (n : ℕ) :
-    coeff n A = 1 ↔ ∃ k : ℕ, n = 2^k := by
-  have h1 : coeff 1 A = 1 := by
-    have he := congrArg (coeff 1) hquad
-    simpa only [map_add, coeff_X, if_pos rfl, coeff_square_mod_two,
-      show ¬ 2 ∣ 1 by decide, if_false, add_zero, ite_true] using he
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases hz : n = 0
-    · grind
-    by_cases ho : n = 1
-    · subst n
-      rw [h1]
-      simp only [true_iff]
-      exact ⟨0, by simp⟩
-    have hn : 2 ≤ n := by omega
-    have hc := congrArg (coeff n) hquad
-    rw [map_add, coeff_square_mod_two, coeff_X, if_neg ho, zero_add] at hc
-    by_cases hd : 2 ∣ n
-    · rw [if_pos hd] at hc
-      rw [hc]
-      refine (ih (n/2) (by omega)).trans ?_
+-- In characteristic two A² = A - X characterizes the desired support
+-- in positive degrees, by halving an even degree at each step.
+theorem support {A : PowerSeries (ZMod 2)} (h : A^2 = A-X) (n : ℕ) (p : 0<n) :
+    coeff n A = 1 ↔ ∃ k : ℕ, n=2^k := by
+  have sq : expand 2 (by decide) A = A^2 := by
+    simpa only [ZMod.frobenius_zmod,MvPowerSeries.map_id,RingHom.id_apply,expand] using
+      (MvPowerSeries.map_frobenius_expand (σ:=Unit) (R:=ZMod 2) 2 (by decide) (f:=A))
+  have t : A=expand 2 (by decide) A + X := (sub_eq_iff_eq_add.mp (sq.trans h).symm)
+  induction n using Nat.strongRecOn with
+  | ind n ih =>
+    have e := congrArg (coeff n) t
+    rw [map_add,coeff_expand,coeff_X] at e
+    by_cases l : n=1
+    · subst n; exact iff_of_true (by simpa using e) ⟨0,rfl⟩
+    rw [if_neg l,add_zero] at e
+    by_cases d : 2 ∣ n
+    · rw [if_pos d] at e
+      rw [e]
+      have t₁ := ih (n/2) (by omega) (by omega)
+      refine t₁.trans ?_
       constructor
-      · rintro ⟨k, hk⟩
-        refine ⟨k+1, ?_⟩
-        have he := Nat.mul_div_cancel' hd
-        rw [pow_succ]
-        omega
-      · rintro ⟨k, hk⟩
-        cases k with
-        | zero => simp at hk; omega
-        | succ k =>
-          refine ⟨k, ?_⟩
-          rw [hk, pow_succ, Nat.mul_div_left _ (by decide : 0 < 2)]
-    · rw [if_neg hd] at hc
-      rw [hc]
-      simp only [zero_ne_one, false_iff]
-      rintro ⟨k, hk⟩
-      cases k with
-      | zero => simp at hk; omega
-      | succ k =>
-        apply hd
-        rw [hk, pow_succ]
-        exact dvd_mul_left _ _
+      · rintro ⟨k,w⟩; exact ⟨k+1,by rw [pow_succ]; omega⟩
+      · rintro ⟨_|k,w⟩
+        · simp [l] at w
+        rw [pow_succ] at w; exact ⟨k,by omega⟩
+    · rw [if_neg d] at e
+      rw [e]
+      constructor
+      · intro z; contradiction
+      rintro ⟨_|k,w⟩
+      · simp [l] at w
+      rw [pow_succ] at w
+      omega
 
 theorem no_adjacent_powers (n : ℕ) (hn : 2<n) :
     ¬((∃ k : ℕ, n=2^k) ∧ (∃ k : ℕ, n-1=2^k)) := by
@@ -141,16 +132,6 @@ theorem power_or_next (n : ℕ) (hn : 2<n) :
   constructor
   · grind
   · grind
-
-theorem catalan_adjacent_parity (A : PowerSeries (ZMod 2))
-    (h0 : coeff 0 A = 0) (hquad : A = X + A^2) (n : ℕ) (hn : 2<n) :
-    coeff n A - coeff (n-1) A = 1 ↔
-      ∃ k : ℕ, 1≤k ∧ (n=2^k ∨ n=2^k+1) := by
-  have hf : ∀ u v : ZMod 2, (u-v=1 ↔ ((u=1 ∨ v=1) ∧ ¬(u=1 ∧ v=1))) := by decide
-  rw [hf, quadratic_coeff_one_iff_power_two A h0 hquad,
-    quadratic_coeff_one_iff_power_two A h0 hquad,
-    and_iff_left (no_adjacent_powers n hn)]
-  exact power_or_next n hn
 
 lemma catalan_zero : constantCoeff catalanGF = 0 := by
   simp [catalanGF]
@@ -174,13 +155,6 @@ lemma mapped_equation (A : PowerSeries ℤ)
     PowerSeries.map_subst (HasSubst.of_constantCoeff_zero' catalan_zero) A
   simpa only [map_add, map_pow, PowerSeries.map_X, hs] using h
 
-def reduce : ZMod 8 →+* ZMod 2 := ZMod.castHom (by decide : 2 ∣ 8) (ZMod 2)
-
-lemma four_residue (u : ZMod 8) :
-    (4 * u = 4 ↔ reduce u = 1) ∧ (4 * u = 0 ↔ reduce u ≠ 1) := by
-  exact (by decide : ∀ u : ZMod 8,
-    (4 * u = 4 ↔ reduce u = 1) ∧ (4 * u = 0 ↔ reduce u ≠ 1)) u
-
 lemma candidate_coeff (P : PowerSeries (ZMod 8)) (n : ℕ) (hn : 2 < n) :
     coeff n (X + X ^ 2 + 4 * (P - X - X * P)) =
       4 * (coeff n P - coeff (n - 1) P) := by
@@ -194,49 +168,47 @@ lemma candidate_coeff (P : PowerSeries (ZMod 8)) (n : ℕ) (hn : 2 < n) :
   simp only [map_add, map_sub, hfour, coeff_X, coeff_X_pow,
     if_neg (by omega : n ≠ 1), if_neg (by omega : n ≠ 2), zero_add, sub_zero, hx]
 
-lemma mod_eight (A : PowerSeries ℤ) (h0 : constantCoeff A = 0)
-    (he : A = X + (A.subst catalanGF)^2) :
-    PowerSeries.map (Int.castRingHom (ZMod 8)) A =
-      X + X^2 + 4 * (PowerSeries.map (Int.castRingHom (ZMod 8)) catalanGF - X -
-        X * PowerSeries.map (Int.castRingHom (ZMod 8)) catalanGF) := by
-  let P := PowerSeries.map (Int.castRingHom (ZMod 8)) catalanGF
-  have hp0 : constantCoeff P = 0 := by
-    rw [← coeff_zero_eq_constantCoeff_apply]
-    simp only [P, coeff_map, coeff_zero_eq_constantCoeff, catalan_zero, map_zero]
-  have hp : P = X + P^2 := by
-    have h := congrArg (PowerSeries.map (Int.castRingHom (ZMod 8))) catalan_equation
-    simpa only [map_add, map_pow, PowerSeries.map_X] using h
-  exact fixed_unique P X _ _ hp0 (by
-    rw [← coeff_zero_eq_constantCoeff_apply]
-    simp only [coeff_map, coeff_zero_eq_constantCoeff, h0, map_zero])
-    (candidate_constant P hp0) (mapped_equation A he) (candidate_fixed P hp0 hp)
+private abbrev R := ZMod 8
 
-lemma residue (A : PowerSeries ℤ) (h0 : constantCoeff A = 0)
+private def π : R →+* ZMod 2 := ZMod.castHom (by decide : 2 ∣ 8) _
+
+-- The fourfold multiple remembers exactly one bit.
+private theorem bit (x y : R) :
+    let M := (π x = 1 ∨ π y = 1) ∧ ¬ (π x = 1 ∧ π y = 1)
+    (4*(x-y)=4 ↔ M) ∧ (¬ M → 4*(x-y)=0) := by
+  revert x y
+  decide +kernel
+
+theorem residue (A : PowerSeries ℤ) (h0 : constantCoeff A = 0)
     (he : A = X + (A.subst catalanGF)^2) (n : ℕ) (hn : 2 < n) :
-    (((coeff n A : ℤ) : ZMod 8) = 4 ↔ specialIndex n) ∧
-    (((coeff n A : ℤ) : ZMod 8) = 0 ↔ ¬ specialIndex n) := by
-  let P := PowerSeries.map (Int.castRingHom (ZMod 8)) catalanGF
-  let Q := PowerSeries.map reduce P
-  have hp0 : constantCoeff P = 0 := by
+    (((coeff n A : ℤ) : R) = 4 ↔ specialIndex n) ∧
+    (¬ specialIndex n → ((coeff n A : ℤ) : R) = 0) := by
+  let P := PowerSeries.map (Int.castRingHom R) catalanGF
+  have z : constantCoeff P = 0 := by
     rw [← coeff_zero_eq_constantCoeff_apply]
-    simp only [P, coeff_map, coeff_zero_eq_constantCoeff, catalan_zero, map_zero]
+    simp [P,catalanGF]
   have hp : P = X + P^2 := by
-    have h := congrArg (PowerSeries.map (Int.castRingHom (ZMod 8))) catalan_equation
-    simpa only [map_add, map_pow, PowerSeries.map_X] using h
-  have hq0 : coeff 0 Q = 0 := by
-    simp only [Q, coeff_map, coeff_zero_eq_constantCoeff, hp0, map_zero]
-  have hq : Q = X + Q^2 := by
-    have h := congrArg (PowerSeries.map reduce) hp
-    simpa only [map_add, map_pow, PowerSeries.map_X] using h
-  have hm := congrArg (coeff n) (mod_eight A h0 he)
-  rw [coeff_map, candidate_coeff _ n hn] at hm
-  change ((coeff n A : ℤ) : ZMod 8) = 4 * (coeff n P - coeff (n - 1) P) at hm
-  rw [hm]
-  have hd := four_residue (coeff n P - coeff (n - 1) P)
-  have hs := catalan_adjacent_parity Q hq0 hq n hn
-  have hr (m : ℕ) : reduce (coeff m P) = coeff m Q := (coeff_map reduce m P).symm
-  rw [map_sub, hr n, hr (n - 1)] at hd
-  exact ⟨hd.1.trans hs, hd.2.trans (not_congr hs)⟩
+    have h := congrArg (PowerSeries.map (Int.castRingHom R)) catalan_equation
+    simpa only [map_add,map_pow,PowerSeries.map_X] using h
+  have eq := fixed_unique P X _ _ z (by
+    rw [← coeff_zero_eq_constantCoeff_apply]
+    simp only [coeff_map,coeff_zero_eq_constantCoeff,h0,map_zero])
+    (candidate_constant P z) (mapped_equation A he) (candidate_fixed P z hp)
+  have hc := congrArg (coeff n) eq
+  rw [coeff_map,candidate_coeff _ _ hn] at hc
+  let Q := PowerSeries.map π P
+  have sq : Q^2=Q-X := by
+    have w := congrArg (PowerSeries.map π) hp
+    rw [map_add,PowerSeries.map_X,map_pow] at w
+    exact eq_sub_iff_add_eq.mpr ((add_comm _ _).trans w.symm)
+  have b := bit (coeff n P) (coeff (n-1) P)
+  dsimp only at b
+  have q (m : ℕ) : π (coeff m P) = coeff m Q := (coeff_map π m P).symm
+  rw [q n,q (n-1),support sq n (by omega),support sq (n-1) (by omega),
+    and_iff_left (no_adjacent_powers n hn),power_or_next n hn] at b
+  change ((coeff n A : ℤ) : R) = 4 * (coeff n P - coeff (n-1) P) at hc
+  rw [hc]
+  exact b
 
 end A393171Proof
 
@@ -244,8 +216,6 @@ open PowerSeries
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a393171.main := by
   intro A h0 he n hn
-  have h := A393171Proof.residue A h0 he n hn
-  constructor
-  · exact (ZMod.intCast_eq_intCast_iff (coeff n A) 4 8).symm.trans (by simpa using h.1)
-  · intro hs
-    exact (ZMod.intCast_zmod_eq_zero_iff_dvd (coeff n A) 8).mp (h.2.mpr hs)
+  obtain ⟨h,d⟩ := A393171Proof.residue A h0 he n hn
+  exact ⟨(ZMod.intCast_eq_intCast_iff (coeff n A) 4 8).symm.trans (by simpa using h),
+    fun s => (ZMod.intCast_zmod_eq_zero_iff_dvd _ 8).mp (d s)⟩
