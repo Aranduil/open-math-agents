@@ -156,7 +156,7 @@ run_step() { local step=$1; shift; : > "$T/calls"; : > "$T/output"; : > "$T/env"
 room() { run_step room PATH="$T/bin:$T/compress:$PATH" "$@"; }
 saved() { (( RC == 0 )) && grep -qx 'save=1' "$T/output"; }
 row() { printf '%s %s 2026-12-18T00:00:00Z refs/heads/main %s\n' "$@"; }
-for i in 0 1 2 3 4 5; do
+for i in 0 1 2 3 4 5 6 7 8 9; do
   run_step checkout SHARD="$i"
   want="sleep $(( i * 25 ))"; (( i != 0 )) || want=""
   (( RC == 0 )) && [[ $(cat "$T/calls") == "$want" ]] || fail "checkout shard $i"
@@ -168,14 +168,15 @@ for i in 0 1 2 3 4 5; do
   budget=$(block batch "Check and land the batch" | sed -n 's/.*BATCH_LOOP_MINUTES=\(\$((.*))\) BATCH_SHARDS=.*/\1/p')
   eval "minutes=$budget"
   (( LOOP_START_DELAY + minutes * 60 <= 200 * 60 )) || fail "shard $i's loop extended by its staggers"
+  (( i <= 6 )) || continue   # (the lanes: site-0 to site-6, after the ten loop shards)
   for step in checkout split_checkout; do
     run_step "$step" SHARD="site-$i"
-    (( RC == 0 )) && [[ $(cat "$T/calls") == "sleep $(( (6 + i) * 25 ))" ]] || fail "$step lane $i"
+    (( RC == 0 )) && [[ $(cat "$T/calls") == "sleep $(( (10 + i) * 25 ))" ]] || fail "$step lane $i"
   done
 done
 run_step checkout SHARD=gate
 [[ ! -s $T/calls ]] || fail "gate delayed"
-# Site-5: 275 s checkout wait plus a 3-minute checkout must not shift the lane end or restart cutoff past 300 min.
+# Site-5: 375 s checkout wait plus a 3-minute checkout must not shift the lane end or restart cutoff past 300 min.
 echo 1800000000 > "$T/now"
 run_step start PATH="$T/clock:$T/bin:$PATH"
 run_step checkout PATH="$T/clock:$T/bin:$PATH" SHARD=site-5
@@ -183,7 +184,7 @@ echo $(( $(cat "$T/now") + 180 )) > "$T/now"
 run_step workdir PATH="$T/clock:$T/bin:$PATH" NOLOCAL=1 BC="$T/bc"
 (( RC == 0 )) || fail "work directory: $(cat "$T/log")"
 js=$(cat "$T/job-start"); now=$(cat "$T/now")
-(( js == 1800000000 && now == js + 455 && js + 293 * 60 < 1800000000 + 300 * 60 )) || fail "site-5 restart cutoff shifted"
+(( js == 1800000000 && now == js + 555 && js + 293 * 60 < 1800000000 + 300 * 60 )) || fail "site-5 restart cutoff shifted"
 lane_s=$(( js + 12000 - now ))
 (( now + lane_s + 70 * 60 == js + 270 * 60 )) || fail "site claim deadline shifted"
 rm "$T/now"
@@ -293,7 +294,7 @@ for flag in --jq --template; do
   fi
   grep -q 'not supported' "$T/log" || fail "gh stub did not reject incompatible arguments"
 done
-jq -n '[range(0;6) | {name:("batch (" + tostring + ")"),status:"completed",conclusion:"failure",
+jq -n '[range(0;10) | {name:("batch (" + tostring + ")"),status:"completed",conclusion:"failure",
   steps:[{name:"Check and land the batch",status:"completed",conclusion:"skipped"}]}]' > "$T/jobs"
 cp "$T/jobs" "$T/base.jobs"
 cat > "$T/runs" <<'JSON'
@@ -317,7 +318,7 @@ for conclusion in success failure cancelled timed_out; do
 done
 # Pending/running/missing siblings, absent work evidence or duplicate jobs cannot authorize recovery.
 for filter in '.[5].status = "in_progress"' '.[5].status = "queued"' '.[5].steps = []' '.[0].steps[0].conclusion = null' \
-              '.[0].steps[0].status = "in_progress"' '.[0:5]' '. + [.[0]]' '[]'; do
+              '.[0].steps[0].status = "in_progress"' '.[0:5]' '.[0:9]' '. + [.[0]]' '[]'; do
   jq "$filter" "$T/base.jobs" > "$T/jobs"
   run_step retry
   [[ ! -s $T/dispatched ]] && ! grep -q '^sleep ' "$T/calls" || fail "incomplete job evidence: $filter"

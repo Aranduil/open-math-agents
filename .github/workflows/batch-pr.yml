@@ -88,10 +88,10 @@ jobs:
       cancel-in-progress: false
     strategy:
       fail-fast: false
-      matrix:   # the loop: 6 jobs, each its share of the open batches; a site lane's run: that lane ("site-<n>": claims
+      matrix:   # the loop: 10 jobs (6 until 31 Dec), each its share of the open batches; a site lane's run: that lane ("site-<n>": claims
                 # from the site's queue back to back while it is long, tools/site_lane.sh); a maintainer's pull request,
                 # dry run, credit or site release: 1
-        shard: ${{ fromJSON(inputs.lane && format('[{0}]', toJSON(inputs.lane)) || (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '[0]' || '[0, 1, 2, 3, 4, 5]') }}
+        shard: ${{ fromJSON(inputs.lane && format('[{0}]', toJSON(inputs.lane)) || (inputs.pr || inputs.dry_run || inputs.credit_only || inputs.site_release) && '[0]' || '[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]') }}
     timeout-minutes: 300
     env:
       # Temporary hold only. This contains no keys or verdicts.
@@ -129,7 +129,7 @@ jobs:
       # job's outbox, uploaded when the job ends (the artifact oma-recheck-outbox-<shard>, below) and pulled by every
       # later run of any shard or lane (SITE_RECHECK_ARTIFACTS): a hosted runner's checkout does not outlive its job
       SITE_RECHECK_OUTBOX: /mnt/oma/oma-recheck-outbox.jsonl
-      SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1"
+      SITE_RECHECK_ARTIFACTS: "oma-recheck-outbox-0 oma-recheck-outbox-1 oma-recheck-outbox-2 oma-recheck-outbox-3 oma-recheck-outbox-4 oma-recheck-outbox-5 oma-recheck-outbox-6 oma-recheck-outbox-7 oma-recheck-outbox-8 oma-recheck-outbox-9 oma-recheck-outbox-site-0 oma-recheck-outbox-site-1"
       LANES: "3"
       # a site file behind an earlier open pull request or batch from another author is asked about again after 6 hours,
       # not 2 (tools/site_batch.sh; the same rule: that one still goes first, and the week's bound is unchanged). The
@@ -278,15 +278,15 @@ jobs:
           done
       - name: Stagger the checkout
         # (21-22 Dec: GitHub's HTTP 429s killed every shard before work; Stagger the loop's start was AFTER checkout.
-        # The six loop shards now read main 25 s apart; the lanes dispatched just above take the following six slots,
+        # The loop shards (ten since 31 Dec) now read main 25 s apart; the lanes dispatched just above take the following slots,
         # including site-0. No tools from the checkout are needed here; the dispatch and gate jobs do not wait.)
         if: ${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
         env:
           SHARD: ${{ matrix.shard }}
         run: |
           case $SHARD in
-            [0-5]) d=$(( SHARD * 25 )) ;;
-            site-[0-6]) d=$(( (6 + ${SHARD#site-}) * 25 )) ;;
+            [0-9]) d=$(( SHARD * 25 )) ;;
+            site-[0-6]) d=$(( (10 + ${SHARD#site-}) * 25 )) ;;
             *) d=0 ;;
           esac
           echo "LOOP_START_DELAY=$d" >> "$GITHUB_ENV"
@@ -924,7 +924,7 @@ jobs:
       - name: Stagger the loop's start
         id: stagger
         if: ${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}
-        timeout-minutes: 12   # (shard 5: 5 steps of at most 120 s)
+        timeout-minutes: 20   # (shard 9: 9 steps of at most 120 s)
         env:
           SHARD: ${{ matrix.shard }}
           STEP: ${{ vars.BATCH_STAGGER_SECONDS || '60' }}
@@ -1517,7 +1517,7 @@ jobs:
             # 500, the lanes down). 10 Dec: a shard's one claim of 100 files held 4 of the 6 shards for 80-231 minutes
             # each (42% of their time), checking no [batch] meanwhile
             # (200 minutes less both checkout and loop staggers, rounding the deduction up)
-            BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=6 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \
+            BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=10 BATCH_SHARD=${{ matrix.shard }} SITE_CLAIMS_PER_PASS="$SHARD_SITE_CLAIMS" SITE_BATCH_MAX="$SHARD_SITE_MAX" SITE_DEADLINE_AFTER_LOOP="${SHARD_SITE_AFTER:-4200}" \
               bash tools/batch_pr.sh --loop 2>&1 | tee batch-report.txt   # shard 0 also sweeps
           fi
       - name: Give the lane's claims back
@@ -1859,21 +1859,21 @@ jobs:
         shell: bash
         run: |
           set -o pipefail
-          # All six batch jobs must be completed and explicitly report skipped work. Missing jobs/steps or an
+          # All ten batch jobs must be completed and explicitly report skipped work. Missing jobs/steps or an
           # unreadable API response are not evidence of failed setup. A shard that reached work owns normal recovery.
           if ! jobs_json=$(timeout -k 10 90 gh api --paginate --slurp "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/jobs?per_page=100"); then
             echo "could not inspect the batch jobs: no setup retry"; exit 0
           fi
           if ! eligible=$(jq -r '
-            [.[].jobs[] | select(.name | test("^batch \\([0-5]\\)$"))] |
-            if length == 6 and (map(.name) | unique | length) == 6 and
+            [.[].jobs[] | select(.name | test("^batch \\([0-9]\\)$"))] |
+            if length == 10 and (map(.name) | unique | length) == 10 and
               all(.[]; .status == "completed" and
                 ([.steps[]? | select(.name == "Check and land the batch")] |
                   length == 1 and .[0].status == "completed" and .[0].conclusion == "skipped"))
             then "yes" else "no" end' <<< "$jobs_json"); then
             echo "could not inspect the batch jobs: no setup retry"; exit 0
           fi
-          if [[ $eligible != yes ]]; then echo "not all six shards skipped work: no setup retry"; exit 0; fi
+          if [[ $eligible != yes ]]; then echo "not all ten shards skipped work: no setup retry"; exit 0; fi
           echo "all shards failed before work: one setup retry in 600 s"
           sleep 600
           # Every page of every active state; site/gate lanes have their own concurrency groups. As in the normal
@@ -2150,12 +2150,12 @@ jobs:
           echo "the checking server is set up (SITE_REMOTE_WAVES=1, LEANFAST_URL and keys set)"
       - name: Stagger the checkout
         # (21-22 Dec: the split's lanes are dispatched together too; use the batch job's site-0..5 checkout slots,
-        # after the six loop shards. The claim's later clone slot still applies; no claim is held during this wait.)
+        # after the ten loop shards. The claim's later clone slot still applies; no claim is held during this wait.)
         env:
           SHARD: ${{ inputs.lane }}
         run: |
           case $SHARD in
-            site-[0-6]) d=$(( (6 + ${SHARD#site-}) * 25 )) ;;
+            site-[0-6]) d=$(( (10 + ${SHARD#site-}) * 25 )) ;;
             *) d=0 ;;
           esac
           if (( d > 0 )); then echo "checkout spread out: $SHARD waits ${d}s before reading GitHub"; sleep "$d"; fi

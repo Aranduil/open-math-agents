@@ -691,7 +691,7 @@ done
 rm -f "$fx/bin/curl"; cp "$fx/stub-plain2.sh" "$fx/repo/tools/site_batch.sh"
 
 # 5. The workflow: each lane is a run of its own (input lane: matrix [lane], group batch-pr-<lane>, named "batch-pr site
-# lane <lane>"); the loop's matrix is the six shards; a maintainer's run is one job in the group batch-pr, as before.
+# lane <lane>"); the loop's matrix is the ten shards (six until 31 Dec); a maintainer's run is one job in the group batch-pr, as before.
 mkdir -p "$fx/wf"
 python3 -I - "$here/.github/workflows/batch-pr.yml" "$fx/wf" <<'EOF' || fail "batch-pr.yml"
 import json, sys, yaml
@@ -702,7 +702,7 @@ assert "lane" in w[True]["workflow_dispatch"]["inputs"]   # "on" reads as True
 job = w["jobs"]["batch"]
 assert job["env"]["SITE_LANES"] == "site-0 site-1 site-2 site-3 site-4 site-5 site-6"
 m = job["strategy"]["matrix"]["shard"]
-assert "inputs.lane && format('[{0}]', toJSON(inputs.lane))" in m and "'[0]'" in m and "'[0, 1, 2, 3, 4, 5]'" in m and "site-" not in m, m
+assert "inputs.lane && format('[{0}]', toJSON(inputs.lane))" in m and "'[0]'" in m and "'[0, 1, 2, 3, 4, 5, 6, 7, 8, 9]'" in m and "site-" not in m, m
 # Mirror preparation stays before checkout; exhausted retries recover before checkout-dependent setup, otherwise
 # the fallback follows artifact/cache validation. All mirror steps are skipped with OMA_MIRROR_URL unset.
 assert job["env"]["OMA_MIRROR_URL"] == "${{ vars.OMA_MIRROR_URL || '' }}", job["env"]["OMA_MIRROR_URL"]
@@ -797,7 +797,7 @@ assert axs["env"] == {"GH_TOKEN": "${{ github.token }}", "AX_LANE": "${{ vars.SI
 assert not any("ax_lane" in ([j["needs"]] if isinstance(j.get("needs"), str) else j.get("needs", [])) or "needs.ax_lane" in json.dumps(j) for j in w["jobs"].values())
 assert [n for n, j in w["jobs"].items() if "always()" in str(j.get("if")) or "failure()" in str(j.get("if"))] == ["setup_retry", "site_final"] and w["jobs"]["setup_retry"]["needs"] == "batch"
 run = work["run"]
-assert run.index("CREDIT_ONLY == 1") < run.index("$SHARD == site-*") < run.index("BATCH_SHARDS=6"), run
+assert run.index("CREDIT_ONLY == 1") < run.index("$SHARD == site-*") < run.index("BATCH_SHARDS=10"), run
 assert 'SITE_LANE_MINUTES=200 SITE_LANE_SECONDS=$lane_s SITE_LANE_END_FILE="$RUNNER_TEMP/lane-end" bash tools/site_lane.sh' in run
 # the loop's start spread out: after the work directory and the sandbox (the restarts' budget counts from the job's
 # start), before the first read of GitHub (the pinned formal-conjectures, the clone of main); a maintainer's run does not
@@ -806,7 +806,7 @@ stagger = steps["Stagger the loop's start"]
 assert names.index("Sandbox (bubblewrap)") < names.index("Stagger the loop's start") < names.index("Pinned formal-conjectures") < names.index("Main with history, for the checks and the batch commit"), names
 assert stagger["if"] == "${{ !inputs.pr && !inputs.dry_run && !inputs.credit_only && !inputs.site_release }}", stagger
 assert stagger["env"]["SHARD"] == "${{ matrix.shard }}" and stagger["timeout-minutes"] <= 50, stagger
-assert "BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=6" in run, run
+assert "BATCH_LOOP_MINUTES=$(( 200 - (${LOOP_START_DELAY:-0} + 59) / 60 )) BATCH_SHARDS=10" in run, run
 nxt, again = steps["Start the next loop"], steps["Start this lane again"]
 assert "!inputs.lane && !startsWith(format('{0}', matrix.shard), 'site-')" in nxt["if"]
 assert "inputs.lane && startsWith(format('{0}', matrix.shard), 'site-')" in again["if"] and "!cancelled()" in again["if"]
@@ -864,7 +864,7 @@ mkdir -p "$fx/rt"
 # Stagger the loop's start: shard s waits s steps (BATCH_STAGGER_SECONDS, 60; junk: 60; at most 120; 0: none); the wait is
 # handed to the work step (LOOP_START_DELAY). (sleep stubbed: it records its seconds)
 mkdir -p "$fx/nosleep"; printf '#!/usr/bin/env bash\necho "$1" >> "%s"\n' "$fx/slept" > "$fx/nosleep/sleep"; chmod +x "$fx/nosleep/sleep"
-for c in "0 60 0" "3 60 180" "5 60 300" "4 0 0" "2 junk 120" "1 999 120" "site-1 0 0"; do
+for c in "0 60 0" "3 60 180" "5 60 300" "9 60 540" "9 999 1080" "6 junk 360" "4 0 0" "2 junk 120" "1 999 120" "site-1 0 0"; do
   read -r sh st want <<< "$c"; rm -f "$fx/slept"; : > "$fx/rt/env"
   step stagger PATH="$fx/nosleep:$PATH" GITHUB_ENV="$fx/rt/env" GITHUB_OUTPUT="$fx/rt/out" SHARD="$sh" STEP="$st"
   got=$(cat "$fx/slept" 2> /dev/null || echo 0)
