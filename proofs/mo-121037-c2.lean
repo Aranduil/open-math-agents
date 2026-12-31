@@ -1,260 +1,126 @@
 import OMAStatements.S_mo_121037_c2
 
-open scoped Pointwise
-open OMA.S_mo_121037_c2
-
 namespace OMA.P_mo_121037_c2
 
-open Filter
-
-theorem upper (F : Finset ℤ → Finset ℤ) (h : ℕ) (α γ β : ℝ)
-    (h1 : ∀ A : Finset ℤ, (F A).card ≤ A.card ^ h)
-    (h2 : ∀ (n : ℕ) (A : Finset ℤ), 1 ≤ n → A ⊆ Finset.Icc 1 (n : ℤ) → (F A).card ≤ 3 * n)
-    (hβ : min 1 ((h : ℝ) * γ) ≤ β) : PowerBound F α γ β := by
-  refine ⟨3, fun n hn A hA _ hc => ?_⟩
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) ≤ n := by linarith
-  rcases min_le_iff.1 hβ with hb | hb
-  · have := h2 n A hn hA
-    have h3 : ((F A).card : ℝ) ≤ 3 * n := by exact_mod_cast this
-    have h4 : (n : ℝ) ^ (1 : ℝ) ≤ (n : ℝ) ^ β := Real.rpow_le_rpow_of_exponent_le hn1 hb
-    rw [Real.rpow_one] at h4
-    linarith
-  · have h3 : ((F A).card : ℝ) ≤ (A.card : ℝ) ^ h := by exact_mod_cast h1 A
-    have h4 : (A.card : ℝ) ^ h ≤ ((n : ℝ) ^ γ) ^ h := by gcongr
-    have h5 : ((n : ℝ) ^ γ) ^ h = (n : ℝ) ^ ((h : ℝ) * γ) := by
-      rw [← Real.rpow_mul_natCast hn0, mul_comm]
-    have h6 : (n : ℝ) ^ ((h : ℝ) * γ) ≤ (n : ℝ) ^ β := Real.rpow_le_rpow_of_exponent_le hn1 hb
-    have h7 : (0 : ℝ) ≤ (n : ℝ) ^ β := by positivity
-    linarith
+open scoped Pointwise
+open OMA.S_mo_121037_c2 Filter
 
 theorem ev_mul_le (K a b : ℝ) (hab : a < b) :
     ∀ᶠ n : ℕ in atTop, K * (n : ℝ) ^ a < (n : ℝ) ^ b := by
-  have h := ((tendsto_rpow_atTop (sub_pos.2 hab)).comp tendsto_natCast_atTop_atTop
-    : Tendsto (fun n : ℕ => (n : ℝ) ^ (b - a)) atTop atTop)
-  filter_upwards [h.eventually_gt_atTop K, eventually_ge_atTop 1] with n h1 h2
-  have h0 : (0 : ℝ) < n := by exact_mod_cast h2
-  have h3 : (n : ℝ) ^ b = (n : ℝ) ^ (b - a) * (n : ℝ) ^ a := by
-    rw [← Real.rpow_add h0]; ring_nf
-  rw [h3]
-  have : (0 : ℝ) < (n : ℝ) ^ a := by positivity
-  exact mul_lt_mul_of_pos_right h1 this
+  filter_upwards [((tendsto_rpow_atTop (sub_pos.2 hab)).comp
+    tendsto_natCast_atTop_atTop).eventually_gt_atTop K, eventually_gt_atTop 0] with n h1 h2
+  have h0 : (0 : ℝ) < n := Nat.cast_pos.2 h2
+  rwa [Function.comp_apply, Real.rpow_sub h0, lt_div_iff₀ (Real.rpow_pos_of_pos h0 a)] at h1
 
-theorem lower (F : Finset ℤ → Finset ℤ) (h : ℕ) (hh : 1 ≤ h) (α γ β : ℝ)
-    (h0 : 0 ≤ α) (hαγ : α < γ) (hγ : γ ≤ 1)
-    (hmono : ∀ A B : Finset ℤ, A ⊆ B → F A ⊆ F B)
-    (hB : ∀ m : ℕ, 1 ≤ m → ∃ B : Finset ℤ, B ⊆ Finset.Icc 1 ((m : ℤ) ^ h) ∧ B.card ≤ h * m ∧
-      m ^ h ≤ (F B).card)
-    (hP : PowerBound F α γ β) : min 1 ((h : ℝ) * γ) ≤ β := by
-  by_contra hcon
-  push Not at hcon
-  obtain ⟨hb1, hb2⟩ := lt_min_iff.1 hcon
-  obtain ⟨C, hC⟩ := hP
-  have hhpos : (0 : ℝ) < h := by exact_mod_cast hh
-  have hγ0 : 0 < γ := by linarith
-  obtain ⟨θ, ht1, ht2⟩ : ∃ θ, max 0 (β / h) < θ ∧ θ < min (1 / (h : ℝ)) γ := by
-    apply exists_between
-    refine max_lt (lt_min (by positivity) hγ0) (lt_min ?_ ?_)
-    · gcongr
-    · rw [div_lt_iff₀ hhpos]; linarith
-  obtain ⟨hθ0, hθβ⟩ := max_lt_iff.1 ht1
-  obtain ⟨hθh, hθγ⟩ := lt_min_iff.1 ht2
-  have hθh' : (h : ℝ) * θ < 1 := by
-    rw [lt_div_iff₀ hhpos] at hθh; linarith
-  have hθβ' : β < (h : ℝ) * θ := by
-    rw [div_lt_iff₀ hhpos] at hθβ; linarith
-  have e1 := ev_mul_le (C * 2 ^ h) β ((h : ℝ) * θ) hθβ'
-  have e2 := ev_mul_le h θ γ hθγ
-  have e3 := ev_mul_le 2 α γ hαγ
-  obtain ⟨n, h1, h2, h3, hn⟩ := (e1.and (e2.and (e3.and (eventually_ge_atTop 1)))).exists
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hn0 : (0 : ℝ) ≤ n := by linarith
-  have hx1 : (1 : ℝ) ≤ (n : ℝ) ^ θ := Real.one_le_rpow hn1 hθ0.le
-  have ha1 : (1 : ℝ) ≤ (n : ℝ) ^ α := Real.one_le_rpow hn1 h0
-  have hgn : (n : ℝ) ^ γ ≤ n := by
-    simpa using Real.rpow_le_rpow_of_exponent_le hn1 hγ
-  have hpow : ((n : ℝ) ^ θ) ^ h = (n : ℝ) ^ ((h : ℝ) * θ) := by
-    rw [← Real.rpow_mul_natCast hn0, mul_comm]
-  set m := ⌊(n : ℝ) ^ θ⌋₊ with hm
-  have hm1 : 1 ≤ m := Nat.le_floor (by simpa using hx1)
-  have hmle : (m : ℝ) ≤ (n : ℝ) ^ θ := Nat.floor_le (by positivity)
-  have hmgt : (n : ℝ) ^ θ < m + 1 := Nat.lt_floor_add_one _
-  have hm1' : (1 : ℝ) ≤ m := by exact_mod_cast hm1
-  have hmn : m ^ h ≤ n := by
-    have : (m : ℝ) ^ h ≤ n := by
-      calc (m : ℝ) ^ h ≤ ((n : ℝ) ^ θ) ^ h := by gcongr
-        _ = (n : ℝ) ^ ((h : ℝ) * θ) := hpow
-        _ ≤ (n : ℝ) ^ (1 : ℝ) := Real.rpow_le_rpow_of_exponent_le hn1 hθh'.le
-        _ = n := Real.rpow_one _
-    exact_mod_cast this
-  obtain ⟨B, hB1, hB2, hB3⟩ := hB m hm1
-  have hBn : B ⊆ Finset.Icc 1 (n : ℤ) := by
-    refine hB1.trans (Finset.Icc_subset_Icc le_rfl ?_)
-    exact_mod_cast hmn
-  have hBγ : (B.card : ℝ) ≤ (n : ℝ) ^ γ := by
-    have : (B.card : ℝ) ≤ h * m := by exact_mod_cast hB2
-    have : (h : ℝ) * m ≤ h * (n : ℝ) ^ θ := by gcongr
-    linarith
-  have hcγ : (⌈(n : ℝ) ^ α⌉₊ : ℝ) ≤ (n : ℝ) ^ γ := by
-    have := Nat.ceil_lt_add_one (a := (n : ℝ) ^ α) (by positivity)
-    linarith
-  have hkγ : ((max B.card ⌈(n : ℝ) ^ α⌉₊ : ℕ) : ℝ) ≤ (n : ℝ) ^ γ := by
-    rw [Nat.cast_max]; exact max_le hBγ hcγ
-  obtain ⟨A, hA1, hA2, hA3⟩ := Finset.exists_subsuperset_card_eq hBn
-    (le_max_left B.card ⌈(n : ℝ) ^ α⌉₊) (by
-      have : ((max B.card ⌈(n : ℝ) ^ α⌉₊ : ℕ) : ℝ) ≤ n := hkγ.trans hgn
-      have : max B.card ⌈(n : ℝ) ^ α⌉₊ ≤ n := by exact_mod_cast this
-      simpa using this)
-  have key := hC n hn A hA2
-    (by rw [hA3, Nat.cast_max]; exact (Nat.le_ceil _).trans (le_max_right _ _))
-    (by rw [hA3]; exact hkγ)
-  have h5 : (m : ℝ) ^ h ≤ ((F A).card : ℝ) := by
-    exact_mod_cast hB3.trans (Finset.card_le_card (hmono _ _ hA1))
-  have h6 : (n : ℝ) ^ ((h : ℝ) * θ) ≤ 2 ^ h * (m : ℝ) ^ h := by
-    rw [← hpow, ← mul_pow]
-    gcongr
-    linarith
-  have h7 : (2 : ℝ) ^ h * (m : ℝ) ^ h ≤ 2 ^ h * (C * (n : ℝ) ^ β) := by
-    gcongr
-    exact h5.trans key
-  nlinarith
+theorem dig (m x y k l : ℤ) (h1 : k - l < m) (h2 : l - k < m) (h : m * x + k = m * y + l) :
+    x = y ∧ k = l := by
+  obtain rfl : k = l := sub_eq_zero.1 (Int.eq_zero_of_abs_lt_dvd ⟨y - x, by linear_combination h⟩
+    (abs_sub_lt_iff.2 ⟨h1, h2⟩))
+  exact ⟨mul_left_cancel₀ (show m ≠ 0 by omega) (add_right_cancel h), rfl⟩
 
-theorem dig (m x y k l : ℤ) (hk : 1 ≤ k) (hk' : k ≤ m) (hl : 1 ≤ l) (hl' : l ≤ m)
-    (h : m * x - k = m * y - l) : x = y ∧ k = l := by
-  have hxy : x = y := by
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hlt
-    · nlinarith
-    · nlinarith
-  subst hxy
-  exact ⟨rfl, by linarith⟩
-
-theorem ap_card (m : ℕ) (c : ℤ) :
-    ((Finset.Icc (1 : ℤ) m).image (fun i => c * i)).card ≤ m := by
-  refine Finset.card_image_le.trans ?_
-  simp
-
-/-- the two-digit set -/
-theorem base2 (F : Finset ℤ → Finset ℤ) (q : ℤ) (hq : q ≠ 0)
-    (hF : ∀ (A : Finset ℤ), ∀ a ∈ A, ∀ b ∈ A, q * a - b ∈ F A) :
-    ∀ m : ℕ, 1 ≤ m → ∃ B : Finset ℤ, B ⊆ Finset.Icc 1 ((m : ℤ) ^ 2) ∧ B.card ≤ 2 * m ∧
-      m ^ 2 ≤ (F B).card := by
-  intro m hm
-  have hm' : (1 : ℤ) ≤ m := by exact_mod_cast hm
-  refine ⟨(Finset.Icc (1 : ℤ) m).image (fun i => 1 * i) ∪
-    (Finset.Icc (1 : ℤ) m).image (fun i => (m : ℤ) * i), ?_, ?_, ?_⟩
-  · intro x hx
-    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_Icc] at hx ⊢
-    rcases hx with ⟨i, ⟨h1, h2⟩, rfl⟩ | ⟨i, ⟨h1, h2⟩, rfl⟩ <;> constructor <;> nlinarith
-  · refine (Finset.card_union_le _ _).trans ?_
-    have := ap_card m 1
-    have := ap_card m m
-    omega
-  · have hc : m ^ 2 = ((Finset.Icc (1 : ℤ) m) ×ˢ (Finset.Icc (1 : ℤ) m)).card := by
-      simp [pow_two]
-    rw [hc]
-    refine Finset.card_le_card_of_injOn (fun p => q * (m * p.1) - 1 * p.2) ?_ ?_
-    · intro p hp
-      simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe] at hp
-      exact hF _ _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp.1)) _
-        (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hp.2))
-    · rintro ⟨a, b⟩ hp ⟨c, d⟩ hp' h
-      simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_Icc] at hp hp' h
-      obtain ⟨h1, h2⟩ := dig m (q * a) (q * c) b d hp.2.1 hp.2.2 hp'.2.1 hp'.2.2 (by linarith)
-      rw [mul_left_cancel₀ hq h1, h2]
-
-theorem base3 :
-    ∀ m : ℕ, 1 ≤ m → ∃ B : Finset ℤ, B ⊆ Finset.Icc 1 ((m : ℤ) ^ 3) ∧ B.card ≤ 3 * m ∧
-      m ^ 3 ≤ ((B + B) - B).card := by
-  intro m hm
-  have hm' : (1 : ℤ) ≤ m := by exact_mod_cast hm
-  have hm2 : (m : ℤ) ≤ (m : ℤ) ^ 2 := by nlinarith
-  have hm3 : (m : ℤ) ^ 2 ≤ (m : ℤ) ^ 3 := by nlinarith [sq_nonneg (m : ℤ)]
-  refine ⟨(Finset.Icc (1 : ℤ) m).image (fun i => 1 * i) ∪
-    ((Finset.Icc (1 : ℤ) m).image (fun i => (m : ℤ) * i) ∪
-    (Finset.Icc (1 : ℤ) m).image (fun i => (m : ℤ) ^ 2 * i)), ?_, ?_, ?_⟩
-  · intro x hx
-    simp only [Finset.mem_union, Finset.mem_image, Finset.mem_Icc] at hx ⊢
-    rcases hx with ⟨i, ⟨h1, h2⟩, rfl⟩ | ⟨i, ⟨h1, h2⟩, rfl⟩ | ⟨i, ⟨h1, h2⟩, rfl⟩ <;>
-      constructor <;> nlinarith
-  · refine (Finset.card_union_le _ _).trans ?_
-    have := Finset.card_union_le ((Finset.Icc (1 : ℤ) m).image (fun i => (m : ℤ) * i))
-      ((Finset.Icc (1 : ℤ) m).image (fun i => (m : ℤ) ^ 2 * i))
-    have := ap_card m 1
-    have := ap_card m m
-    have := ap_card m ((m : ℤ) ^ 2)
-    omega
-  · have hc : m ^ 3 = ((Finset.Icc (1 : ℤ) m) ×ˢ (Finset.Icc (1 : ℤ) m) ×ˢ
-        (Finset.Icc (1 : ℤ) m)).card := by
-      simp; ring
-    rw [hc]
-    refine Finset.card_le_card_of_injOn
-      (fun p => ((m : ℤ) ^ 2 * p.1 + m * p.2.1) - 1 * p.2.2) ?_ ?_
-    · intro p hp
-      simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe] at hp
-      exact Finset.sub_mem_sub (Finset.add_mem_add
-        (Finset.mem_union_right _ (Finset.mem_union_right _ (Finset.mem_image_of_mem _ hp.1)))
-        (Finset.mem_union_right _ (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hp.2.1))))
-        (Finset.mem_union_left _ (Finset.mem_image_of_mem _ hp.2.2))
-    · rintro ⟨a, b, e⟩ hp ⟨c, d, f⟩ hp' h
-      simp only [Finset.coe_product, Set.mem_prod, Finset.mem_coe, Finset.mem_Icc] at hp hp' h
-      obtain ⟨h1, h2⟩ := dig m (m * a + b) (m * c + d) e f hp.2.2.1 hp.2.2.2 hp'.2.2.1 hp'.2.2.2
-        (by linarith)
-      obtain ⟨h3, h4⟩ := dig m (a + 1) (c + 1) (m + 1 - b) (m + 1 - d)
-        (by linarith [hp.2.1.2]) (by linarith [hp.2.1.1]) (by linarith [hp'.2.1.2])
-        (by linarith [hp'.2.1.1]) (by linarith)
-      have h5 : a = c := by linarith
-      have h6 : b = d := by linarith
-      rw [h5, h6, h2]
-
-theorem card_le_of_range (T : Finset ℤ) (n : ℕ) (hn : 1 ≤ n)
-    (h : ∀ x ∈ T, 1 - (n : ℤ) ≤ x ∧ x ≤ 2 * n) : T.card ≤ 3 * n := by
-  have : T ⊆ Finset.Icc (1 - (n : ℤ)) (2 * n) := fun x hx => Finset.mem_Icc.2 (h x hx)
-  have := Finset.card_le_card this
-  rw [Int.card_Icc] at this
-  omega
+theorem both (G : Finset ℤ → Finset ℤ) (h : ℕ) (hh : 0 < h) (α γ β : ℝ) (h0 : 0 ≤ α)
+    (hαγ : α < γ) (hγ : γ ≤ 1) (hmono : Monotone G)
+    (h1 : ∀ A : Finset ℤ, (G A).card * A.card ≤ A.card ^ h)
+    (h2 : ∀ n : ℕ, G (Finset.Icc 1 (n : ℤ)) ⊆ Finset.Icc 1 (2 * n))
+    (h3 : ∀ (m : ℕ) (B : Finset ℤ), (∀ i < h, ∀ a ∈ Finset.Icc (1 : ℤ) m, (m : ℤ) ^ i * a ∈ B) →
+      ∃ s : Finset ℤ, m ^ h ≤ s.card * m ∧ ∀ x ∈ s, (m : ℤ) * x ∈ G B) :
+    PowerBound (fun A => G A - A) α γ β ↔ min 1 ((h : ℝ) * γ) ≤ β := by
+  refine ⟨fun ⟨C, hC⟩ => ?_, fun hβ => ⟨3, fun n hn A hA _ hc => ?_⟩⟩
+  · by_contra! hcon
+    have hhpos : (0 : ℝ) < h := Nat.cast_pos.2 hh
+    obtain ⟨φ, ht1, ht2⟩ := exists_between
+      (max_lt (lt_min one_pos (mul_pos hhpos (h0.trans_lt hαγ))) hcon)
+    obtain ⟨hφ0, hφβ⟩ := max_lt_iff.1 ht1
+    obtain ⟨hφ1, hφγ⟩ := lt_min_iff.1 ht2
+    set θ := φ / h
+    obtain ⟨n, e1, e2, e3, hn⟩ := ((ev_mul_le (C * 2 ^ h) β φ hφβ).and
+      ((ev_mul_le h θ γ ((div_lt_iff₀' hhpos).2 hφγ)).and
+      ((ev_mul_le 2 α γ hαγ).and (eventually_ge_atTop 1)))).exists
+    have hn1 : (1 : ℝ) ≤ n := mod_cast hn
+    have hpow : ((n : ℝ) ^ θ) ^ h = (n : ℝ) ^ φ := by
+      rw [← Real.rpow_mul_natCast n.cast_nonneg, div_mul_cancel₀ φ hhpos.ne']
+    set m := ⌊(n : ℝ) ^ θ⌋₊
+    have hm1 : 1 ≤ m := Nat.le_floor (by simpa using Real.one_le_rpow hn1 (div_pos hφ0 hhpos).le)
+    have hm' : (1 : ℤ) ≤ m := mod_cast hm1
+    have hmle : (m : ℝ) ≤ (n : ℝ) ^ θ := Nat.floor_le (by positivity)
+    have hmgt : (n : ℝ) ^ θ < m + 1 := Nat.lt_floor_add_one _
+    have hmn : (m : ℤ) ^ h ≤ n := by
+      exact_mod_cast (((pow_le_pow_left₀ (by positivity) hmle h).trans_eq hpow).trans
+        (Real.rpow_le_rpow_of_exponent_le hn1 hφ1.le)).trans_eq (Real.rpow_one _)
+    set B := (Finset.range h ×ˢ Finset.Icc (1 : ℤ) m).image (fun p => (m : ℤ) ^ p.1 * p.2)
+    have hB : ∀ i < h, ∀ a ∈ Finset.Icc (1 : ℤ) m, (m : ℤ) ^ i * a ∈ B := fun i hi a ha =>
+      Finset.mem_image.2 ⟨(i, a), Finset.mk_mem_product (Finset.mem_range.2 hi) ha, rfl⟩
+    have hBn : B ⊆ Finset.Icc 1 (n : ℤ) := Finset.image_subset_iff.2 fun p hp => by
+      simp only [Finset.mem_product, Finset.mem_range, Finset.mem_Icc] at hp ⊢
+      refine ⟨one_le_mul_of_one_le_of_one_le (one_le_pow₀ hm') hp.2.1, le_trans ?_ hmn⟩
+      refine le_trans ?_ (pow_le_pow_right₀ hm' hp.1)
+      rw [pow_succ]; gcongr; exact hp.2.2
+    have hBγ : (B.card : ℝ) ≤ (n : ℝ) ^ γ := by
+      have : (B.card : ℝ) ≤ h * m := mod_cast (Finset.card_image_le.trans (by simp) : B.card ≤ h * m)
+      have : (h : ℝ) * m ≤ h * (n : ℝ) ^ θ := by gcongr
+      linarith
+    obtain ⟨A, hA1, hA2, hA3⟩ := Finset.exists_subsuperset_card_eq hBn (Nat.le_floor hBγ)
+      (show ⌊(n : ℝ) ^ γ⌋₊ ≤ _ by
+        simpa using Nat.floor_le_of_le (Real.rpow_le_self_of_one_le hn1 hγ))
+    have key := hC n hn A hA2
+      (by rw [hA3]; linarith [Nat.lt_floor_add_one ((n : ℝ) ^ γ), Real.one_le_rpow hn1 h0])
+      (by rw [hA3]; exact Nat.floor_le (by positivity))
+    obtain ⟨s, hs, hsB⟩ := h3 m B hB
+    have hc : s.card * m ≤ (G B - B).card := by
+      refine le_trans (by simp) (Finset.card_le_card_of_injOn (s := s ×ˢ Finset.Icc (1 : ℤ) m)
+        (fun p => m * p.1 - p.2) (fun p hp => Finset.sub_mem_sub (hsB _ (Finset.mem_product.1 hp).1)
+          (by simpa using hB 0 hh _ (Finset.mem_product.1 hp).2)) ?_)
+      rintro ⟨a, b⟩ hp ⟨c, d⟩ hq e
+      simp at hp hq
+      obtain ⟨h4, h5⟩ := dig m a c (-b) (-d) (by omega) (by omega) e
+      rw [h4, neg_inj.1 h5]
+    have h5 : (m : ℝ) ^ h ≤ C * (n : ℝ) ^ β := le_trans (mod_cast (hs.trans (hc.trans
+      (Finset.card_le_card (Finset.sub_subset_sub (hmono hA1) hA1))))) key
+    have h6 : (n : ℝ) ^ φ ≤ (2 * m) ^ h := by
+      have : (1 : ℝ) ≤ m := mod_cast hm1
+      rw [← hpow]; gcongr; linarith
+    rw [mul_pow] at h6
+    linarith [h6.trans (mul_le_mul_of_nonneg_left h5 (by positivity : (0 : ℝ) ≤ 2 ^ h))]
+  · have hn1 : (1 : ℝ) ≤ n := mod_cast hn
+    rcases min_le_iff.1 hβ with hb | hb <;> have h6 := Real.rpow_le_rpow_of_exponent_le hn1 hb
+    · have hr : G A - A ⊆ Finset.Icc (1 - (n : ℤ)) (2 * n) := Finset.sub_subset_iff.2 fun x hx a ha => by
+        have := h2 n (hmono hA hx)
+        have := hA ha
+        simp at *; omega
+      have : (G A - A).card ≤ 3 * n := (Finset.card_le_card hr).trans (by rw [Int.card_Icc]; omega)
+      have : ((G A - A).card : ℝ) ≤ 3 * n := mod_cast this
+      rw [Real.rpow_one] at h6
+      linarith
+    · have h4 : (A.card : ℝ) ^ h ≤ (n : ℝ) ^ ((h : ℝ) * γ) := by
+        rw [mul_comm, Real.rpow_mul_natCast n.cast_nonneg]; gcongr
+      have : ((G A - A).card : ℝ) ≤ (A.card : ℝ) ^ h := mod_cast Finset.card_sub_le.trans (h1 A)
+      have : (0 : ℝ) ≤ (n : ℝ) ^ β := by positivity
+      linarith
 
 end OMA.P_mo_121037_c2
 
-open OMA.P_mo_121037_c2 in
+open Pointwise OMA.P_mo_121037_c2 in
 theorem OMA.solution : type_of% @OMA.S_mo_121037_c2.main := by
   intro α γ β h0 h1 h2
-  refine ⟨⟨fun h => ?_, fun h => ?_⟩, ⟨fun h => ?_, fun h => ?_⟩, ⟨fun h => ?_, fun h => ?_⟩⟩
-  · exact_mod_cast lower _ 2 (by norm_num) α γ β h0 h1 h2
-      (fun A B hAB => Finset.sub_subset_sub hAB hAB)
-      (base2 _ 1 one_ne_zero (fun A a ha b hb => by
-        rw [one_mul]; exact Finset.sub_mem_sub ha hb)) h
-  · refine upper _ 2 α γ β (fun A => ?_) (fun n A hn hA => ?_) (by exact_mod_cast h)
-    · rw [pow_two]; exact Finset.card_sub_le
-    · refine card_le_of_range _ n hn (fun x hx => ?_)
-      obtain ⟨a, ha, b, hb, rfl⟩ := Finset.mem_sub.1 hx
-      have := Finset.mem_Icc.1 (hA ha)
-      have := Finset.mem_Icc.1 (hA hb)
-      omega
-  · exact_mod_cast lower _ 3 (by norm_num) α γ β h0 h1 h2
-      (fun A B hAB => Finset.sub_subset_sub (Finset.add_subset_add hAB hAB) hAB) base3 h
-  · refine upper _ 3 α γ β (fun A => ?_) (fun n A hn hA => ?_) (by exact_mod_cast h)
-    · refine Finset.card_sub_le.trans ?_
-      have : (A + A).card ≤ A.card * A.card := Finset.card_add_le
-      calc (A + A).card * A.card ≤ A.card * A.card * A.card := Nat.mul_le_mul_right _ this
-        _ = A.card ^ 3 := by ring
-    · refine card_le_of_range _ n hn (fun x hx => ?_)
-      obtain ⟨y, hy, b, hb, rfl⟩ := Finset.mem_sub.1 hx
-      obtain ⟨a, ha, c, hc, rfl⟩ := Finset.mem_add.1 hy
-      have := Finset.mem_Icc.1 (hA ha)
-      have := Finset.mem_Icc.1 (hA hb)
-      have := Finset.mem_Icc.1 (hA hc)
-      omega
-  · exact_mod_cast lower _ 2 (by norm_num) α γ β h0 h1 h2
-      (fun A B hAB => Finset.sub_subset_sub (Finset.image_subset_image hAB) hAB)
-      (base2 _ 2 two_ne_zero (fun A a ha b hb =>
-        Finset.sub_mem_sub (Finset.mem_image_of_mem _ ha) hb)) h
-  · refine upper _ 2 α γ β (fun A => ?_) (fun n A hn hA => ?_) (by exact_mod_cast h)
-    · refine Finset.card_sub_le.trans ?_
-      rw [pow_two]; exact Nat.mul_le_mul_right _ Finset.card_image_le
-    · refine card_le_of_range _ n hn (fun x hx => ?_)
-      obtain ⟨y, hy, b, hb, rfl⟩ := Finset.mem_sub.1 hx
-      obtain ⟨a, ha, rfl⟩ := Finset.mem_image.1 hy
-      have := Finset.mem_Icc.1 (hA ha)
-      have := Finset.mem_Icc.1 (hA hb)
-      omega
+  refine ⟨?_, ?_, ?_⟩
+  · exact_mod_cast both (fun A => A) 2 two_pos α γ β h0 h1 h2 monotone_id (fun A => (sq _).ge)
+      (fun n => Finset.Icc_subset_Icc_right (by omega)) fun m B hB =>
+      ⟨Finset.Icc 1 (m : ℤ), by simp [sq], fun x hx => by simpa using hB 1 one_lt_two x hx⟩
+  · refine mod_cast both (fun A => A + A) 3 three_pos α γ β h0 h1 h2
+      (fun A B h => Finset.add_subset_add h h)
+      (fun A => (Nat.mul_le_mul_right _ Finset.card_add_le).trans_eq (by ring))
+      (fun n => Finset.add_subset_iff.2 fun a ha b hb => by simp at *; omega) fun m B hB => ?_
+    refine ⟨Finset.image₂ (fun a b => (m : ℤ) * a + b) (Finset.Icc 1 (m : ℤ))
+      (Finset.Icc 1 (m : ℤ)), ?_, Finset.forall_mem_image₂.2 fun a ha b hb =>
+      Finset.mem_add.2 ⟨_, hB 2 (by norm_num) a ha, _, hB 1 (by norm_num) b hb, by ring⟩⟩
+    rw [Finset.card_image₂_iff.2 fun p hp q hq e => ?_]
+    · simp [pow_succ]
+    · simp [Prod.le_def] at hp hq
+      exact Prod.ext_iff.2 (dig m p.1 q.1 p.2 q.2 (by omega) (by omega) e)
+  · exact_mod_cast both (fun A => A.image (fun a => 2 * a)) 2 two_pos α γ β h0 h1 h2
+      (fun A B h => Finset.image_subset_image h)
+      (fun A => (Nat.mul_le_mul_right _ Finset.card_image_le).trans (sq _).ge)
+      (fun n => Finset.image_subset_iff.2 fun a ha => by simp at *; omega) fun m B hB =>
+      ⟨(Finset.Icc 1 (m : ℤ)).image (fun a => 2 * a),
+        by rw [Finset.card_image_of_injective _ (mul_right_injective₀ two_ne_zero)]; simp [sq],
+        Finset.forall_mem_image.2 fun a ha => Finset.mem_image.2 ⟨_, hB 1 one_lt_two a ha, by ring⟩⟩
