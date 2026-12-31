@@ -14,196 +14,75 @@ Take a sink b in N(a). Unless b sends an arc into P, the disjoint sets
 P, N(a), N(b), {a,v} would require at least 11 vertices.
 -/
 
-namespace ThreeSuccessors
+section
 
 open Finset OMA.S_opg_caccetta_haggkvist_conjecture
 
-theorem high {V : Type} [Fintype V] [Nonempty V] (G : Digraph V) [DecidableRel G.Adj]
-    {r : ℕ} (deg : ∀ v, outdegree G v = r) :
-    ∃ v, r ≤ (univ.filter (fun w => G.Adj w v)).card := by
-  have count :
-      (∑ v : V, (univ.filter (fun w => G.Adj w v)).card) = ∑ _v : V, r := by
-    calc
-      _ = ∑ v : V, outdegree G v := by
-        simp only [outdegree, Finset.card_filter]
-        exact Finset.sum_comm
-      _ = _ := Finset.sum_congr rfl (fun v _ => deg v)
-  by_contra h
-  have less (v : V) (_ : v ∈ univ) :
-      (univ.filter (fun w => G.Adj w v)).card < r := lt_of_not_ge (fun e => h ⟨v, e⟩)
-  exact (Finset.sum_lt_sum_of_nonempty univ_nonempty less).ne count
+variable {V : Type} [Fintype V] {G : Digraph V} [DecidableRel G.Adj] {r : ℕ}
 
-theorem ceil_ge {n r m : ℕ} (hr : 0 < r) (h : m * r < n) :
-    m + 1 ≤ ⌈(n : ℚ) / r⌉₊ := by
-  apply Nat.lt_ceil.mpr
-  rw [lt_div_iff₀ (by exact_mod_cast hr : (0 : ℚ) < r)]
-  exact_mod_cast h
-
-theorem cycle_three {V : Type} {G : Digraph V} (ori : ∀ u w, G.Adj u w → ¬ G.Adj w u)
-    {a b c : V} (hab : G.Adj a b) (hbc : G.Adj b c) (hca : G.Adj c a) :
-    HasDirectedCycleOfLength G 3 := by
-  have ne {x y : V} (h : G.Adj x y) : x ≠ y := fun e => ori x y h (e ▸ h)
-  let f : Fin 3 → V := ![a,b,c]
-  refine ⟨by decide, f, ?_, ?_⟩
-  · intro i j h
-    fin_cases i <;> fin_cases j <;>
-      simp [f, ne hab, ne hbc, ne hca, (ne hab).symm, (ne hbc).symm, (ne hca).symm] at h ⊢
-  · intro i
-    fin_cases i
-    · exact hab
-    · exact hbc
-    · exact hca
-
-theorem force_arc {V : Type} [Fintype V] {G : Digraph V} [DecidableRel G.Adj]
-    {r : ℕ} (size : Fintype.card V ≤ 2 * r + 2)
-    (ori : ∀ u w, G.Adj u w → ¬ G.Adj w u)
-    (free : ¬ ∃ a b c, G.Adj a b ∧ G.Adj b c ∧ G.Adj c a)
-    {v y z : V} (hin : r ≤ (univ.filter (fun w => G.Adj w v)).card)
-    (hout : outdegree G y = r) (hy : G.Adj v y) (hz : G.Adj v z) (hne : y ≠ z) :
-    G.Adj y z := by
+/-- In-neighbours of `v`, a set `T` and the out-neighbours of `a`, when disjoint, fit in `V`. -/
+theorem count (deg : ∀ v, outdegree G v = r) {v a : V} (h : ∀ x, G.Adj a x → ¬ G.Adj x v)
+    (T : Finset V) (hT : ∀ x ∈ T, ¬ G.Adj x v ∧ ¬ G.Adj a x) :
+    #(univ.filter (G.Adj · v)) + #T + r ≤ Fintype.card V := by
   classical
-  by_contra miss
-  let P := univ.filter (fun w => G.Adj w v)
-  let Q := univ.filter (fun w => G.Adj y w)
-  have d : Disjoint P Q := by
-    refine disjoint_left.mpr ?_
-    intro t ht hu
-    exact free ⟨v, y, t, hy, (mem_filter.mp hu).2, (mem_filter.mp ht).2⟩
-  have loop (t : V) : ¬ G.Adj t t := fun h => ori t t h h
-  have h1 : z ∉ P ∪ Q := by simp [P, Q, ori v z hz, miss]
-  have h2 : y ∉ insert z (P ∪ Q) := by simp [P, Q, hne, ori v y hy, loop]
-  have h3 : v ∉ insert y (insert z (P ∪ Q)) := by
-    have nvy : v ≠ y := fun h => loop y (h ▸ hy)
-    have nvz : v ≠ z := fun h => loop z (h ▸ hz)
-    simp [P, Q, nvy, nvz, loop, ori v y hy]
-  have upper := (insert v (insert y (insert z (P ∪ Q)))).card_le_univ
-  rw [card_insert_of_notMem h3, card_insert_of_notMem h2, card_insert_of_notMem h1,
-    card_union_of_disjoint d] at upper
-  change r ≤ P.card at hin
-  change Q.card = r at hout
-  omega
+  rw [← card_union_of_disjoint (disjoint_right.mpr fun x hx hy => (hT x hx).1 (mem_filter.mp hy).2),
+    ← deg a, outdegree, ← card_union_of_disjoint (disjoint_right.mpr fun x hx hy => ?_)]
+  · exact card_le_univ _
+  · replace hx := (mem_filter.mp hx).2
+    rcases mem_union.mp hy with hy | hy
+    exacts [h x hx (mem_filter.mp hy).2, (hT x hy).2 hx]
 
-theorem cycle_four {V : Type} {G : Digraph V} (ori : ∀ u w, G.Adj u w → ¬ G.Adj w u)
-    {a b c d : V} (ab : G.Adj a b) (bc : G.Adj b c) (cd : G.Adj c d) (da : G.Adj d a) :
-    HasDirectedCycleOfLength G 4 := by
-  have ne {x y : V} (h : G.Adj x y) : x ≠ y := fun e => ori x y h (e ▸ h)
-  have ac : a ≠ c := fun e => ori a b ab (e.symm ▸ bc)
-  have bd : b ≠ d := fun e => ori b c bc (e.symm ▸ cd)
-  let f : Fin 4 → V := ![a,b,c,d]
-  refine ⟨by decide, f, ?_, ?_⟩
-  · intro i j h
-    fin_cases i <;> fin_cases j <;>
-      simp [f, ne ab, ne bc, ne cd, ne da, ac, bd,
-        (ne ab).symm, (ne bc).symm, (ne cd).symm, (ne da).symm, ac.symm, bd.symm] at h ⊢
-  · intro i
-    fin_cases i
-    · exact ab
-    · exact bc
-    · exact cd
-    · exact da
-
-variable {V : Type} [Fintype V] {G : Digraph V} [DecidableRel G.Adj]
-
-/-- A finite triangle-free orientation with outdegree exactly three has
-a successor missing the whole original out-neighborhood at every vertex. -/
+/-- A triangle-free orientation of outdegree three has a sink among the successors of `v`. -/
 theorem sink (ori : ∀ u w, G.Adj u w → ¬ G.Adj w u)
     (free : ¬ ∃ x y z, G.Adj x y ∧ G.Adj y z ∧ G.Adj z x)
     (deg : ∀ v, outdegree G v = 3) (v : V) :
     ∃ a, G.Adj v a ∧ ∀ b, G.Adj v b → ¬ G.Adj a b := by
   classical
-  have ne {x y : V} (h : G.Adj x y) : x ≠ y := fun e => ori x y h (e ▸ h)
-  let S := univ.filter (G.Adj v)
-  have card : S.card = 3 := deg v
-  by_contra bad
-  have step (x : V) (e : G.Adj v x) : ∃ y, G.Adj v y ∧ G.Adj x y := by
-    by_contra none
-    exact bad ⟨x, e, fun y hy xy => none ⟨y, hy, xy⟩⟩
-  obtain ⟨x, hx⟩ := card_pos.mp (show 0 < S.card by omega)
-  have vx := (mem_filter.mp hx).2
-  obtain ⟨y, vy, xy⟩ := step x vx
-  obtain ⟨z, vz, yz⟩ := step y vy
-  obtain ⟨w, vw, zw⟩ := step z vz
-  have xz : x ≠ z := fun e => ori x y xy (e.symm ▸ yz)
-  have yw : y ≠ w := fun e => ori y z yz (e.symm ▸ zw)
-  have xw : x ≠ w := fun e => free ⟨x, y, z, xy, yz, e.symm ▸ zw⟩
-  have sub : ({x, y, z, w} : Finset V) ⊆ S := by
-    intro t ht
-    simp only [mem_insert, mem_singleton] at ht
-    refine mem_filter.mpr ⟨mem_univ _, ?_⟩
-    rcases ht with h | h | h | h <;> subst t <;> assumption
-  have four : ({x, y, z, w} : Finset V).card = 4 := by
-    simp [ne xy, ne yz, ne zw, xz, yw, xw]
-  have := card_le_card sub
-  omega
-
-theorem square (ori : ∀ u w, G.Adj u w → ¬ G.Adj w u)
-    (free : ¬ ∃ x y z, G.Adj x y ∧ G.Adj y z ∧ G.Adj z x)
-    (deg : ∀ v, outdegree G v = 3) {v : V}
-    (hv : 3 ≤ (univ.filter (fun w => G.Adj w v)).card)
-    (hn : Fintype.card V ≤ 10) :
-    10 ≤ Fintype.card V ∧ HasDirectedCycleOfLength G 4 := by
-  classical
-  obtain ⟨a, va, sa⟩ := sink ori free deg v
-  obtain ⟨b, ab, sb⟩ := sink ori free deg a
-  let P := univ.filter (fun w => G.Adj w v)
-  let A := univ.filter (G.Adj v)
-  let B := univ.filter (G.Adj a)
-  let C := univ.filter (G.Adj b)
-  change 3 ≤ P.card at hv
-  have da : A.card = 3 := deg v
-  have db : B.card = 3 := deg a
-  have dc : C.card = 3 := deg b
-  have loop (x : V) : ¬ G.Adj x x := fun h => ori x x h h
-  have pb : Disjoint P B := disjoint_left.mpr fun x h k =>
-    free ⟨v, a, x, va, (mem_filter.mp k).2, (mem_filter.mp h).2⟩
-  constructor
-  · have dis : Disjoint (P ∪ B) A := by
-      refine disjoint_left.mpr ?_
-      intro x h k
-      have vx := (mem_filter.mp k).2
-      rcases mem_union.mp h with f | f
-      · exact ori v x vx (mem_filter.mp f).2
-      · exact sa x vx (mem_filter.mp f).2
-    have miss : v ∉ P ∪ B ∪ A := by simp [P, B, A, loop, ori v a va]
-    have up := (insert v (P ∪ B ∪ A)).card_le_univ
-    rw [card_insert_of_notMem miss, card_union_of_disjoint dis, card_union_of_disjoint pb] at up
-    omega
-  · by_contra nosq
-    have dis : Disjoint (P ∪ B) C := by
-      refine disjoint_left.mpr ?_
-      intro x h k
-      have bx := (mem_filter.mp k).2
-      rcases mem_union.mp h with f | f
-      · exact nosq (cycle_four ori va ab bx (mem_filter.mp f).2)
-      · exact sb x (mem_filter.mp f).2 bx
-    have ne : v ≠ a := fun h => loop a (h ▸ va)
-    have bv : ¬ G.Adj b v := fun e => free ⟨v, a, b, va, ab, e⟩
-    have ma : a ∉ P ∪ B ∪ C := by simp [P, B, C, loop, ori v a va, ori a b ab]
-    have mv : v ∉ insert a (P ∪ B ∪ C) := by simp [P, B, C, ne, loop, ori v a va, bv]
-    have up := (insert v (insert a (P ∪ B ∪ C))).card_le_univ
-    rw [card_insert_of_notMem mv, card_insert_of_notMem ma,
-      card_union_of_disjoint dis, card_union_of_disjoint pb] at up
-    omega
-
-end ThreeSuccessors
-
-open Finset ThreeSuccessors OMA.S_opg_caccetta_haggkvist_conjecture
+  by_contra! h
+  obtain ⟨x, y, z, -, -, -, e⟩ := card_eq_three.mp (deg v)
+  simp [Finset.ext_iff] at e
+  have := h x
+  have := h y
+  have := h z
+  grind
 
 theorem OMA.solution : OMA.R_opg_caccetta_haggkvist_conjecture_R2_H2_R1_H2_R2_H2_R1.H1 := by
+  classical
   intro V _ _ G _ r hn hr ori _ deg size _ _
-  obtain ⟨v, hv⟩ := high G deg
+  have deg' : ∀ v, #(univ.filter (G.Adj v)) = r := deg
+  obtain ⟨v, -, hv⟩ := exists_le_of_sum_le univ_nonempty
+    ((sum_congr rfl fun v _ => (deg v).symm).trans
+      (sum_card_bipartiteAbove_eq_sum_card_bipartiteBelow G.Adj)).le
+  change r ≤ #(univ.filter (G.Adj · v)) at hv
+  have ceil (m : ℕ) (h : m * r < Fintype.card V) : m < ⌈(Fintype.card V : ℚ) / r⌉₊ :=
+    Nat.lt_ceil.mpr ((lt_div_iff₀ (Nat.cast_pos.mpr (by omega))).mpr (mod_cast h))
+  have loop x : ¬ G.Adj x x := fun h => ori x x h h
   by_cases tri : ∃ a b c, G.Adj a b ∧ G.Adj b c ∧ G.Adj c a
   · obtain ⟨a, b, c, ab, bc, ca⟩ := tri
-    exact ⟨3, ceil_ge (by omega : 0 < r) size, cycle_three ori ab bc ca⟩
-  rcases eq_or_lt_of_le hr with e | larger
-  · subst r
-    obtain ⟨ten, cyc⟩ := square ori tri deg hv hn
-    exact ⟨4, ceil_ge (by decide : 0 < 3) (by omega : 3 * 3 < Fintype.card V), cyc⟩
-  · have small : Fintype.card V ≤ 2 * r + 2 := by omega
-    have large : 1 < (univ.filter (fun w => G.Adj v w)).card :=
-      show 1 < outdegree G v by rw [deg]; omega
-    obtain ⟨y, z, hy, hz, ne⟩ := Finset.one_lt_card_iff.mp large
-    have vy := (mem_filter.mp hy).2
-    have vz := (mem_filter.mp hz).2
-    exact (ori y z (force_arc small ori tri hv (deg y) vy vz ne)
-      (force_arc small ori tri hv (deg z) vz vy ne.symm)).elim
+    exact ⟨3, ceil 2 size, by decide, ![a, b, c], List.nodup_ofFn.mp (by simp; grind),
+      fun i => by fin_cases i <;> assumption⟩
+  rcases hr.eq_or_lt with rfl | larger
+  · obtain ⟨a, va, sa⟩ := sink ori tri deg v
+    obtain ⟨b, ab, sb⟩ := sink ori tri deg a
+    have ten := count deg (v := v) (a := a) (fun x h k => tri ⟨v, a, x, va, h, k⟩)
+      (insert v (univ.filter (G.Adj v))) (by simp; grind)
+    rw [card_insert_of_notMem (by simp [loop]), deg'] at ten
+    by_cases h : ∃ x, G.Adj b x ∧ G.Adj x v
+    · obtain ⟨x, bx, xv⟩ := h
+      exact ⟨4, ceil 3 (by omega), by decide, ![v, a, b, x], List.nodup_ofFn.mp (by simp; grind),
+        fun i => by fin_cases i <;> assumption⟩
+    have := count deg (v := v) (a := b) (fun x k l => h ⟨x, k, l⟩)
+      (insert v (insert a (univ.filter (G.Adj a)))) (by simp; grind)
+    rw [card_insert_of_notMem (by simp; grind), card_insert_of_notMem (by simp [loop]), deg'] at this
+    omega
+  · obtain ⟨y, hy, z, hz, ne⟩ := one_lt_card.mp (show 1 < #(univ.filter (G.Adj v)) by rw [deg']; omega)
+    wlog h : ¬ G.Adj y z generalizing y z
+    · exact this z hz y hy ne.symm (ori y z (not_not.mp h))
+    replace hy := (mem_filter.mp hy).2
+    replace hz := (mem_filter.mp hz).2
+    have := count deg (v := v) (a := y) (fun x h k => tri ⟨v, y, x, hy, h, k⟩) {v, y, z}
+      (by simp; grind)
+    rw [card_insert_of_notMem (by simp; grind), card_pair ne] at this
+    omega
+
+end
