@@ -59,14 +59,9 @@ lemma R (n : ℕ) (hn : 6 < n) :
 set_option maxHeartbeats 1000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a267047.main := by
   refine ⟨K, R, ?_⟩
-  have v : a 0 = 1 ∧ a 1 = 3 ∧ a 2 = 5 ∧ a 3 = 9 ∧ a 4 = 14 ∧ a 5 = 22 ∧ a 6 = 27 := by decide
-  set F := mk fun n => (a n : ℤ)
-  rw [show F * ((1 - X) ^ 3 * (1 + X) ^ 2) = F - F * X ^ 1 - 2 * (F * X ^ 2) +
-      2 * (F * X ^ 3) + F * X ^ 4 - F * X ^ 5 by ring]
-  ext n
-  simp only [map_add, map_sub, ← map_ofNat (C (R := ℤ)), coeff_C_mul, coeff_mul_X_pow',
-    F, coeff_mk, coeff_one, coeff_X, coeff_C]
-  rcases Nat.lt_or_ge n 7 with h | h
-  · interval_cases n <;> simp [v]
-  · have := R n (by omega)
-    split_ifs <;> omega
+  ring_nf
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide
+  have h := R (m+7) (by omega)
+  simp at h
+  omega
