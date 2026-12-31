@@ -33,8 +33,9 @@ private theorem G_eq (t : ℕ) (x y : ℤ) (h : x.natAbs + y.natAbs + t < 100) :
     omega
   | succ t ih =>
     obtain ⟨m, hm⟩ : ∃ m : ℕ, x + 256 * y + 32896 = m + 256 := ⟨(x + 256 * y + 32640).toNat, by omega⟩
-    rw [next, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega),
-      hm, show x + 1 + 256 * y + 32896 = (m + 257 : ℕ) by push_cast; omega,
+    rw [next]
+    repeat rw [ih _ _ (by omega)]
+    rw [hm, show x + 1 + 256 * y + 32896 = (m + 257 : ℕ) by push_cast; omega,
       show x - 1 + 256 * y + 32896 = (m + 255 : ℕ) by push_cast; omega,
       show x + 256 * (y + 1) + 32896 = (m + 512 : ℕ) by push_cast; omega,
       show x + 256 * (y - 1) + 32896 = (m : ℕ) by omega,
@@ -52,7 +53,8 @@ private theorem outside (t : ℕ) (x y : ℤ) (h : t < x + y.natAbs) : cell 446 
   induction t generalizing x y with
   | zero => simp [cell]; omega
   | succ t ih =>
-    rw [next, ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
+    rw [next]
+    repeat rw [ih _ _ (by omega)]
     rfl
 
 private theorem sym (t : ℕ) (x y : ℤ) : cell 446 t x y = cell 446 t y x ∧ cell 446 t (-x) y = cell 446 t x y := by
@@ -89,7 +91,7 @@ private theorem cone (t : ℕ) (ht : 19 ≤ t) (x y : ℤ) (h : t + y.natAbs ≤
     rw [show t + 1 + 16 = t + 16 + 1 by omega]
     generalize t + 16 = u at ih ⊢
     simp only [next, show x + 16 + 1 = x + 1 + 16 by ring, show x + 16 - 1 = x - 1 + 16 by ring]
-    rw [ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega), ih _ _ (by omega)]
+    repeat rw [ih _ _ (by omega)]
 
 /-- The cells that keep each other still; the bounds use the symmetries of the square. -/
 private def S (x y : ℤ) : Prop := min x.natAbs y.natAbs = 0 ∨ min x.natAbs y.natAbs = 1 ∧ max x.natAbs y.natAbs % 8 ≠ 1 ∨ min x.natAbs y.natAbs = 2 ∧ 3 < max x.natAbs y.natAbs % 8 ∧ max x.natAbs y.natAbs % 8 < 6
@@ -136,22 +138,23 @@ private theorem still (t : ℕ) (ht : 19 ≤ t) (x y : ℤ) (h0 : 0 ≤ y) (h1 :
       obtain ⟨r, rfl⟩ : ∃ r, t = r + 2 := ⟨t - 2, by omega⟩
       have q := q r (by omega) (by omega)
       have i := (ih r (by omega) (by omega) x y h0 h1 hy (by omega)).2
-      have j (u : ℤ) (v : ℤ) (b : Bool) (a : S u v → b = cell 446 (r + 2) u v) (h2 : u.natAbs + 11 ≤ r) (h3 : v.natAbs + 11 ≤ r) (g : S u v) :
-          b = cell 446 r u v := (a g).trans (q u v g h2 h3)
-      rw [next (r + 2), q x y hy (by omega) (by omega), i _ _ _ _ (j _ _ _ i₁ (by omega) (by omega)) (j _ _ _ i₂ (by omega) (by omega))
-        (j _ _ _ i₃ (by omega) (by omega)) (j _ _ _ i₄ (by omega) (by omega)),
-        i _ _ _ _ (q _ _ · (by omega) (by omega)) (q _ _ · (by omega) (by omega)) (q _ _ · (by omega) (by omega)) (q _ _ · (by omega) (by omega))]
+      rw [next (r + 2), q x y hy (by omega) (by omega)]
+      refine (i e w n s ?_ ?_ ?_ ?_).trans (i _ _ _ _ ?_ ?_ ?_ ?_).symm
+      all_goals
+        intro g
+        first | rw [i₁ g] | rw [i₂ g] | rw [i₃ g] | rw [i₄ g] | skip
+        exact q _ _ g (by omega) (by omega)
   · obtain ⟨r, rfl⟩ : ∃ r, t = r + 16 := ⟨t - 16, by omega⟩
     obtain ⟨z, rfl⟩ : ∃ z, x = z + 16 := ⟨x - 16, by ring⟩
     push_cast at hk k
     unfold S at *
     obtain ⟨i, j⟩ := ih r (by omega) (by omega) z y h0 (by omega) (by omega) (by omega)
-    rw [add_right_comm r, add_right_comm r, add_right_comm z, add_sub_right_comm, cone _ (by omega) z y (by omega), cone _ (by omega) z y (by omega), cone (r + 1) (by omega) z y (by omega)]
+    rw [add_right_comm r, add_right_comm r, add_right_comm z, add_sub_right_comm]
+    repeat rw [cone _ (by omega) z y (by omega)]
     refine ⟨i, fun e w n s i₁ i₂ i₃ i₄ => j e w n s (fun h => ?_) (fun h => ?_) (fun h => ?_) (fun h => ?_)⟩
-    · rw [i₁ (by omega), cone _ (by omega) _ _ (by omega)]
-    · rw [i₂ (by omega), cone _ (by omega) _ _ (by omega)]
-    · rw [i₃ (by omega), cone _ (by omega) _ _ (by omega)]
-    · rw [i₄ (by omega), cone _ (by omega) _ _ (by omega)]
+    all_goals
+      first | rw [i₁ (by omega)] | rw [i₂ (by omega)] | rw [i₃ (by omega)] | rw [i₄ (by omega)]
+      rw [cone _ (by omega) _ _ (by omega)]
 
 private theorem rev (n : ℕ) : a n = ∑ k ∈ Finset.range (n + 1), if cell 446 n k 0 then (2 : ℤ) ^ k else 0 :=
   (Finset.sum_range_reflect _ _).symm.trans <| Finset.sum_congr rfl fun k hk => by

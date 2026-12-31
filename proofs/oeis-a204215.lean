@@ -53,11 +53,9 @@ end Z
 open PowerSeries OMA.S_oeis_a204215 Z in
 theorem OMA.solution : type_of% @OMA.S_oeis_a204215.main := by
   refine ⟨?_,fun n hn=>?_⟩
-  · rw [show ∀ f:PowerSeries ℚ,f*(1-X)^6=f-6•(f*X^1)+15•(f*X^2)-20•(f*X^3)+15•(f*X^4)-6•(f*X^5)+f*X^6 by intro;simp only [nsmul_eq_mul,Nat.cast_ofNat];ring,
-      show (X:PowerSeries ℚ)*(51+167*X+135*X^2-6*X^3+6*X^4-X^5)=51•X^1+167•X^2+135•X^3-6•X^4+6•X^5-X^6 by simp only [nsmul_eq_mul,Nat.cast_ofNat];ring]
-    ext k
-    simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,coeff_mk,A]
-    obtain _|_|_|_|_|_|_|k:=k<;>simp [S]<;>ring
+  · ring_nf
+    ext (_ | _ | _ | _ | _ | _ | _ | k) <;>
+      simp [← map_ofNat C, coeff_X, coeff_X_pow, coeff_mul_X_pow', coeff_succ_mul_X, A, S] <;> ring
   · obtain ⟨m,rfl⟩:=Nat.exists_eq_add_of_le' hn
     apply Rat.intCast_injective
     simp [A,S];ring

@@ -14,18 +14,24 @@ theorem P (t : ℕ) : ∀ x y, state t x y = true ↔ g t (x.natAbs + y.natAbs) 
   | zero => intro x y; simp [state, g]; omega
   | succ t ih =>
     intro x y
-    have H : ∀ e, e = (x - 1).natAbs + y.natAbs ∨ e = (x + 1).natAbs + y.natAbs ∨ e = x.natAbs + (y - 1).natAbs ∨ e = x.natAbs + (y + 1).natAbs ↔ e = x.natAbs + y.natAbs + 1 ∨ e + 1 = x.natAbs + y.natAbs := by omega
+    let D (u v : ℤ) := u.natAbs + v.natAbs
+    have H : ∀ e, e = D (x-1) y ∨ e = D (x+1) y ∨ e = D x (y-1) ∨ e = D x (y+1)
+        ↔ e = D x y + 1 ∨ e + 1 = D x y := by unfold D; omega
+    unfold D at H
     simp only [state, T, ih, L, ← H]
     simp
 
+open Finset in
 theorem S (n : ℕ) : a (n + 4) = 10000 * a n + if n % 2 = 0 then 1 else 1101 := by
-  have e : ∑ k ∈ Finset.range (n + 1), (if state (n + 4) (k : ℤ) 0 then 10 ^ (n + 4 - k) else 0) = 10 ^ 4 * a n := by
-    rw [a, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k h => by
-      have := Finset.mem_range.1 h
-      rw [show state (n + 4) (k : ℤ) 0 = state n (k : ℤ) 0 by rw [Bool.eq_iff_iff]; simp only [P, g]; omega, show n + 4 - k = 4 + (n - k) by omega, pow_add, mul_ite, mul_zero]
+  have e : ∑ k ∈ range (n + 1), (if state (n + 4) (k : ℤ) 0 then 10 ^ (n + 4 - k) else 0) = 10 ^ 4 * a n := by
+    rw [a, mul_sum]
+    refine sum_congr rfl fun k h => ?_
+    rw [mem_range] at h
+    rw [show n + 4 - k = 4 + (n - k) by omega, pow_add, mul_ite, mul_zero]
+    simp only [P, g]
+    split_ifs <;> first | rfl | omega
   rw [a]
-  iterate 4 rw [Finset.sum_range_succ]
+  iterate 4 rw [sum_range_succ]
   rw [e]
   simp [P,g]
   split_ifs <;> first | ring1 | omega

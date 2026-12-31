@@ -9,11 +9,9 @@ open OMA.S_oeis_a363166 Finset
 private lemma block (x y k : ℕ) : x ^^^ y < 2^k ↔ x / 2^k = y / 2^k := by
   rw [← Nat.div_eq_zero_iff_lt (by positivity), Nat.xor_div_two_pow, Nat.xor_eq_zero_iff]
 
--- With every heap at least 2^k, discard the whole 2^k-block
--- containing z. The original problem is k = 0.
-private lemma middles (z k : ℕ) (hz : z ≠ 0) :
-    (range z).filter (fun y => 2^k ≤ y ^^^ z ∧ y ^^^ z < y) =
-      Ico (2^z.log2) (z / 2^k * 2^k) := by
+-- The middle heap lies in the same dyadic band as the largest one.
+private lemma middles (z : ℕ) (hz : z ≠ 0) :
+    (range z).filter (fun y => 0 < y ^^^ z ∧ y ^^^ z < y) = Ico (2^z.log2) z := by
   have lo := Nat.log2_self_le hz
   have hi := Nat.lt_log2_self (n := z)
   have band (t : ℕ) (ht : t ≤ z) : t / 2^z.log2 = 1 ↔ 2^z.log2 ≤ t := by
@@ -25,17 +23,9 @@ private lemma middles (z k : ℕ) (hz : z ≠ 0) :
   by_cases h : y < z
   · have := block y z z.log2
     rw [(band z le_rfl).2 lo, band y h.le] at this
-    have := block y z k
-    have := Nat.div_le_div_right (c := 2^k) h.le
-    rw [← Nat.div_lt_iff_lt_mul (by positivity)]
+    have : y ^^^ z ≠ 0 := mt Nat.xor_eq_zero_iff.mp h.ne
     omega
-  · have := Nat.div_mul_le_self z (2^k)
-    omega
-
-private lemma count (z : ℕ) (hz : z ≠ 0) : largestHeapCount z + 2^z.log2 = z := by
-  have := middles z 0 hz
-  simp only [pow_zero, Nat.div_one, mul_one, Nat.one_le_iff_ne_zero, ← Nat.pos_iff_ne_zero] at this
-  rw [largestHeapCount, this, Nat.card_Ico, Nat.sub_add_cancel (Nat.log2_self_le hz)]
+  · omega
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a363166.main := by
   intro n hn
@@ -48,7 +38,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a363166.main := by
     show (range (i + 1)).filter (fun j => 2^(j + 1) ≤ i + 1) = range (i + 1).log2 from ?_]
   · have := geom_sum_mul_add (1 : ℕ) (i + 1).log2
     simp at this
-    have := count (i + 1) h
+    rw [largestHeapCount, middles _ h, Nat.card_Ico]
+    have := Nat.log2_self_le h
     omega
   · ext j
     simp only [mem_filter, mem_range, ← Nat.le_log2 h]
