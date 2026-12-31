@@ -2,7 +2,8 @@ import OMAStatements.S_oeis_a286402
 
 namespace OMA.S_oeis_a286402
 
-open Filter Topology
+open Filter Topology Nat Finset
+open Real (logb)
 
 
 
@@ -14,12 +15,12 @@ lemma tm_even (m : ℕ) : tm (2 * m) = tm m := by
   rcases Nat.eq_zero_or_pos m with rfl | hm
   · rfl
   · unfold tm
-    rw [Nat.digits_def' (by norm_num) (by omega)]
+    rw [digits_def' (by norm_num) (by omega)]
     simp
 
 lemma tm_odd (m : ℕ) : tm (2 * m + 1) = 1 - tm m := by
   unfold tm
-  rw [Nat.digits_def' (by norm_num) (by omega)]
+  rw [digits_def' (by norm_num) (by omega)]
   rw [show (2*m+1)%2 = 1 by omega, show (2*m+1)/2 = m by omega, List.count_cons_self]
   omega
 
@@ -30,10 +31,10 @@ lemma tm_le (n : ℕ) : tm n ≤ 1 := by
 /-! ### Letter changes and factors of length 2 -/
 
 /-- The number of j < n with t(j) ≠ t(j+1). -/
-def ch (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j ≠ tm (j + 1) then 1 else 0
+def ch (n : ℕ) : ℕ := ∑ j ∈ range n, if tm j ≠ tm (j + 1) then 1 else 0
 
 lemma ch_succ (n : ℕ) : ch (n + 1) = ch n + if tm n ≠ tm (n + 1) then 1 else 0 :=
-  Finset.sum_range_succ _ _
+  sum_range_succ _ _
 
 lemma ch_le (n : ℕ) : ch n ≤ n := by
   induction n with
@@ -61,13 +62,13 @@ lemma ch_two_mul_add_one (m : ℕ) : (ch (2 * m + 1) : ℤ) = 2 * m + 1 - ch m :
 /-- E(n) = 3 ch(n) - 2n. -/
 def E (n : ℕ) : ℤ := 3 * (ch n : ℤ) - 2 * n
 
-lemma E_bound (n : ℕ) : |E n| ≤ Nat.log 2 n + 1 := by
+lemma E_bound (n : ℕ) : |E n| ≤ log 2 n + 1 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     by_cases h : n < 2
     · interval_cases n <;> simp [E,ch,tm]
     have v := ih (n/2) (by omega)
-    rw [Nat.log_of_one_lt_of_le (by decide) (by omega)]
+    rw [log_of_one_lt_of_le (by decide) (by omega)]
     unfold E at v ⊢
     rw [abs_le] at v ⊢
     have a := ch_two_mul (n/2)
@@ -76,10 +77,10 @@ lemma E_bound (n : ℕ) : |E n| ≤ Nat.log 2 n + 1 := by
     · rw [← e] at a; constructor <;> omega
     · rw [← e] at b; constructor <;> omega
 
-def c10 (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j = 1 ∧ tm (j + 1) = 0 then 1 else 0
+def c10 (n : ℕ) : ℕ := ∑ j ∈ range n, if tm j = 1 ∧ tm (j + 1) = 0 then 1 else 0
 
 lemma c10_succ (n : ℕ) : c10 (n + 1) = c10 n + if tm n = 1 ∧ tm (n + 1) = 0 then 1 else 0 :=
-  Finset.sum_range_succ _ _
+  sum_range_succ _ _
 
 lemma changes (n : ℕ) : 2 * c10 n + tm n = ch n := by
   induction n with
@@ -93,7 +94,7 @@ lemma changes (n : ℕ) : 2 * c10 n + tm n = ch n := by
 /-! ### Generic limit lemma -/
 
 lemma tendsto_log_div (K C : ℝ) :
-    Tendsto (fun n : ℕ => (K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ)) atTop (𝓝 0) := by
+    Tendsto (fun n : ℕ => (K * logb 2 (8 * n + 8) + C) / (n : ℝ)) atTop (𝓝 0) := by
   have u : Tendsto (fun n : ℕ => 8 * (n : ℝ) + 8) atTop atTop :=
     tendsto_atTop_add_const_right _ 8 (tendsto_natCast_atTop_atTop.const_mul_atTop (by norm_num))
   have h := (Real.tendsto_pow_logb_div_mul_add_atTop (b := 2) (1/8) (-1) 1 (by norm_num)).comp u
@@ -105,19 +106,19 @@ lemma tendsto_log_div (K C : ℝ) :
   ring
 
 lemma lim_of_bound {f : ℕ → ℕ} {p q K C : ℝ} (hq : 0 < q)
-    (h : ∀ n : ℕ, 1 ≤ n → |q * (f n : ℝ) - p * n| ≤ K * Real.logb 2 (8 * n + 8) + C) :
+    (h : ∀ n : ℕ, 1 ≤ n → |q * (f n : ℝ) - p * n| ≤ K * logb 2 (8 * n + 8) + C) :
     Tendsto (fun n : ℕ => (f n : ℝ) / n) atTop (𝓝 (p / q)) := by
   rw [tendsto_iff_norm_sub_tendsto_zero]
   have hb : ∀ᶠ n : ℕ in atTop, ‖(f n : ℝ) / n - p / q‖ ≤
-      (1 / q) * ((K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ)) := by
+      (1 / q) * ((K * logb 2 (8 * n + 8) + C) / (n : ℝ)) := by
     filter_upwards [eventually_ge_atTop 1] with n hn
     have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
     rw [Real.norm_eq_abs, show (f n : ℝ) / n - p / q = (q * f n - p * n) / (q * n) by
       field_simp, abs_div, abs_of_pos (by positivity : (0 : ℝ) < q * n),
       div_le_iff₀ (by positivity)]
     have := h n hn
-    calc |q * (f n : ℝ) - p * n| ≤ K * Real.logb 2 (8 * n + 8) + C := this
-      _ = 1 / q * ((K * Real.logb 2 (8 * n + 8) + C) / n) * (q * n) := by field_simp
+    calc |q * (f n : ℝ) - p * n| ≤ K * logb 2 (8 * n + 8) + C := this
+      _ = 1 / q * ((K * logb 2 (8 * n + 8) + C) / n) * (q * n) := by field_simp
   have hlim := (tendsto_log_div K C).const_mul (1 / q)
   rw [mul_zero] at hlim
   exact squeeze_zero' (Eventually.of_forall fun n => norm_nonneg _) hb hlim
@@ -125,17 +126,17 @@ lemma lim_of_bound {f : ℕ → ℕ} {p q K C : ℝ} (hq : 0 < q)
 /-! ### Occurrences of 11 in x -/
 
 /-- The number of j < n with x_j x_{j+1} = 11. -/
-def occ (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j = 1 ∧ tm (j + 1) = 1 then 1 else 0
+def occ (n : ℕ) : ℕ := ∑ j ∈ range n, if tm j = 1 ∧ tm (j + 1) = 1 then 1 else 0
 
 lemma occ_succ (n : ℕ) :
     occ (n + 1) = occ n + if tm n = 1 ∧ tm (n + 1) = 1 then 1 else 0 :=
-  Finset.sum_range_succ _ _
+  sum_range_succ _ _
 
 /-- The number of zeros of x below n. -/
-def zx (n : ℕ) : ℕ := ∑ j ∈ Finset.range n, if tm j = 0 then 1 else 0
+def zx (n : ℕ) : ℕ := ∑ j ∈ range n, if tm j = 0 then 1 else 0
 
 lemma zx_succ (n : ℕ) : zx (n + 1) = zx n + if tm n = 0 then 1 else 0 :=
-  Finset.sum_range_succ _ _
+  sum_range_succ _ _
 
 lemma zx_two_mul (m : ℕ) : zx (2 * m) = m := by
   induction m with
@@ -160,7 +161,7 @@ lemma occ_rel (n : ℕ) : occ n + c10 n + zx n = n := by
     split_ifs <;> omega
 
 /-- |6 occ(i) - i| <= 3 log2 i + 12 and 2 occ(i) <= i + 2. -/
-lemma occ_bound (i : ℕ) : |6 * (occ i : ℤ) - i| ≤ 3 * Nat.log 2 i + 12 ∧ 2 * occ i ≤ i + 2 := by
+lemma occ_bound (i : ℕ) : |6 * (occ i : ℤ) - i| ≤ 3 * log 2 i + 12 ∧ 2 * occ i ≤ i + 2 := by
   have h2 := changes i
   have := tm_le i
   have h3 := occ_rel i
@@ -211,11 +212,11 @@ lemma no_double (i : ℕ) (hQ : tm i = 1 ∧ tm (i + 1) = 1) :
   omega
 
 /-- Z(k): the number of letters 1 among the first k output letters. -/
-noncomputable def Z (k : ℕ) : ℕ := Nat.count (fun j => w j = 1) k
+noncomputable def Z (k : ℕ) : ℕ := count (fun j => w j = 1) k
 
 lemma Z_succ (k : ℕ) : Z (k + 1) = Z k + if w k = 1 then 1 else 0 := by
   unfold Z
-  rw [Nat.count_succ]
+  rw [count_succ]
 
 lemma ind_le (n : ℕ) : (if tm n = 1 then 1 else 0 : ℕ) ≤ 1 := by split_ifs <;> omega
 
@@ -247,10 +248,10 @@ lemma inv (k : ℕ) : ∃ i,
       have := no_match_odd i
       grind [tm_odd, tm_le]
 
-lemma Z_bound (k : ℕ) : |9 * (Z k : ℤ) - 5 * k| ≤ 9 * Nat.log 2 (2 * k + 8) + 45 := by
+lemma Z_bound (k : ℕ) : |9 * (Z k : ℤ) - 5 * k| ≤ 9 * log 2 (2 * k + 8) + 45 := by
   obtain ⟨i,h⟩ := inv k
   obtain ⟨hb,h2⟩ := occ_bound i
-  have hlog : Nat.log 2 i ≤ Nat.log 2 (2*k+8) := Nat.log_mono_right (by omega)
+  have hlog : log 2 i ≤ log 2 (2*k+8) := log_mono_right (by omega)
   have := ind_le i
   rw [abs_le] at hb ⊢
   omega
@@ -291,38 +292,35 @@ lemma zeros_infinite : (Set.ofPred (fun k => w k = 1)).Infinite := by
   omega
 
 lemma next_lt (k1 : ℕ) (hp1 : w k1 = 1) {m : ℕ}
-    (hc1 : Nat.count (fun k => w k = 1) k1 = m) :
-    Nat.nth (fun k => w k = 1) (m + 1) < k1 + 4 := by
+    (hc1 : count (fun k => w k = 1) k1 = m) :
+    nth (fun k => w k = 1) (m + 1) < k1 + 4 := by
   obtain ⟨d, hd1, hd2, hpd⟩ := gap k1
-  apply Nat.nth_lt_of_lt_count
-  have e1 : Nat.count (fun k => w k = 1) (k1 + 1) = m + 1 := by
-    rw [Nat.count_succ, hc1, if_pos hp1]
-  have e2 : Nat.count (fun k => w k = 1) (k1 + d + 1) =
-      Nat.count (fun k => w k = 1) (k1 + d) + 1 := by
-    rw [Nat.count_succ, if_pos hpd]
-  have e3 := Nat.count_monotone (fun k => w k = 1) (show k1 + 1 ≤ k1 + d by omega)
-  have e4 := Nat.count_monotone (fun k => w k = 1) (show k1 + d + 1 ≤ k1 + 4 by omega)
+  apply nth_lt_of_lt_count
+  have e3 := count_monotone (fun k => w k = 1) (show k1 + 1 ≤ k1 + d by omega)
+  have e4 := count_monotone (fun k => w k = 1) (show k1 + d + 1 ≤ k1 + 4 by omega)
+  rw [count_succ, if_pos hp1, hc1] at e3
+  rw [count_succ, if_pos hpd] at e4
   omega
 
-lemma nth_le (m : ℕ) : Nat.nth (fun k => w k = 1) m ≤ 1 + 3 * m := by
+lemma nth_le (m : ℕ) : nth (fun k => w k = 1) m ≤ 1 + 3 * m := by
   induction m with
   | zero =>
-    rw [Nat.nth_zero]
+    rw [nth_zero]
     exact Nat.sInf_le first_letter
   | succ m ih =>
-    have hp1 := Nat.nth_mem_of_infinite zeros_infinite m
-    have hc1 := Nat.count_nth_of_infinite zeros_infinite m
+    have hp1 := nth_mem_of_infinite zeros_infinite m
+    have hc1 := count_nth_of_infinite zeros_infinite m
     have := next_lt _ hp1 hc1
     omega
 
 lemma a_bound {n : ℕ} (hn : 1 ≤ n) :
-    |5 * (a n : ℝ) - 9 * n| ≤ 9 * Real.logb 2 (8 * n + 8) + 63 := by
-  set k := Nat.nth (fun k => w k = 1) (n - 1) with hk
-  have hZ : Z k = n - 1 := Nat.count_nth_of_infinite zeros_infinite (n - 1)
+    |5 * (a n : ℝ) - 9 * n| ≤ 9 * logb 2 (8 * n + 8) + 63 := by
+  set k := nth (fun k => w k = 1) (n - 1) with hk
+  have hZ : Z k = n - 1 := count_nth_of_infinite zeros_infinite (n - 1)
   have h1 := Z_bound k
   rw [hZ] at h1
   have ha : a n = k + 1 := rfl
-  have hlog : (Nat.log 2 (2*k+8) : ℝ) ≤ Real.logb 2 (8*n+8) := by
+  have hlog : (log 2 (2*k+8) : ℝ) ≤ logb 2 (8*n+8) := by
     refine (Real.natLog_le_logb _ _).trans (Real.logb_le_logb_of_le (by norm_num) (by positivity) ?_)
     exact_mod_cast (show 2*k+8 ≤ 8*n+8 by have := nth_le (n-1); omega)
   rw [abs_le] at h1
@@ -334,28 +332,21 @@ lemma a_bound {n : ℕ} (hn : 1 ≤ n) :
   rify at hl hu
   constructor <;> linarith
 
-/-- Kimberling's statements: the gaps and the limit. -/
-theorem conjecture : (∀ n : ℕ, 2 ≤ n → a n - a (n - 1) = 1 ∨ a n - a (n - 1) = 2 ∨ a n - a (n - 1) = 3) ∧
-    Tendsto (fun n : ℕ => (a n : ℝ) / n) atTop (𝓝 (9 / 5)) := by
+end OMA.S_oeis_a286402
+
+open OMA.S_oeis_a286402 Nat in
+theorem OMA.solution : type_of% @OMA.S_oeis_a286402.main := by
   refine ⟨fun n hn => ?_, ?_⟩
-  · classical
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-    set p := fun k => w k = 1 with hpdef
+  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    set p := fun k => w k = 1
     have hinf := zeros_infinite
-    set k1 := Nat.nth p m with hk1
-    set k2 := Nat.nth p (m + 1) with hk2def
-    have hp1 : p k1 := Nat.nth_mem_of_infinite hinf m
-    have hc1 : Nat.count p k1 = m := Nat.count_nth_of_infinite hinf m
-    have hlt : k1 < k2 := Nat.nth_strictMono hinf (by omega)
-    have hk2lt : k2 < k1 + 4 := next_lt k1 hp1 (m := m) hc1
+    set k1 := nth p m
+    set k2 := nth p (m + 1)
+    have hlt : k1 < k2 := nth_strictMono hinf (by omega)
+    have hk2lt : k2 < k1 + 4 := next_lt k1 (nth_mem_of_infinite hinf m) (count_nth_of_infinite hinf m)
     rw [show a (m + 2 - 1) = k1 + 1 from rfl, show a (m + 2) = k2 + 1 from rfl]
     omega
   · have := lim_of_bound (f := a) (p := 9) (q := 5) (K := 9) (C := 63) (by norm_num)
       fun n hn => a_bound hn
     rw [show ((9 : ℝ) / 5) = (9 / 5) by norm_num] at this
     exact this
-
-end OMA.S_oeis_a286402
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a286402.main :=
-  OMA.S_oeis_a286402.conjecture
