@@ -1,0 +1,460 @@
+import OMAReductions.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H2_R2
+import Mathlib
+
+/-! For this block of the upstream A1 catalogue, the two remaining hypotheses
+cover charts with all support points on a five-secant and charts with an
+uncovered support point, respectively. Explicit certificates rule out the
+other charts before this split. The A1/A2 stages follow Lam's search as
+described by Bright, Cheung, Stevens, Kotsireas and Ganesh (arXiv:2012.04715).
+Representative indices here follow the imported registry's order. -/
+
+open Finset
+
+namespace OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H2_R2_H4_R2
+
+def H1 : Prop :=
+  ∀ incidence : Fin 111 → Fin 111 → Bool,
+    (∀ l, (Finset.univ.filter fun p => incidence l p = true).card = 11) →
+    (∀ p, (Finset.univ.filter fun l => incidence l p = true).card = 11) →
+    (∀ l m, l ≠ m → ∃! p, incidence l p = true ∧ incidence m p = true) →
+    (∀ p q, p ≠ q → ∃! l, incidence l p = true ∧ incidence l q = true) →
+    let k (S : Finset (Fin 111)) (l : Fin 111) := (S.filter fun p => incidence l p = true).card
+    let n (S : Finset (Fin 111)) (j : Nat) := (Finset.univ.filter fun l => k S l = j).card
+    let d (S : Finset (Fin 111)) (p : Fin 111) (j : Nat) :=
+      (Finset.univ.filter fun l => k S l = j ∧ incidence l p = true).card
+    let profile (S : Finset (Fin 111)) := S.card = 19 ∧
+      (∀ l, k S l = 1 ∨ k S l = 3 ∨ k S l = 5) ∧
+      (n S 1 = 68 ∧ n S 3 = 37 ∧ n S 5 = 6) ∧
+      ∀ p, d S p 3 + 2*d S p 5 = if p∈S then 9 else 4
+    ¬ ∃ S, profile S ∧
+      ∃ (a : Fin 6 ↪ Fin 111) (s : Fin 19 ↪ Fin 111),
+        (∀ i, k S (a i) = 5) ∧ (∀ j, s j ∈ S) ∧
+        let C := fun j => univ.filter fun i => incidence (a i) (s j) = true
+        let reps : List Nat := [0x4100000120668, 0x1011010020668, 0x4001010020668, 0x10040201020268, 0x10010404020268, 0x2041001040268, 0x2040010040268, 0x11401144228, 0x1011440020228, 0x2400001140228, 0x2041010040228, 0x1024004201008]
+        ∃ k ∈ reps, ∃ e : Equiv.Perm (Fin 6),
+          ((univ.filter fun j => 2 ≤ (C j).card).image C) =
+            ((univ.filter fun m : Fin 64 => k.testBit m.val).image fun m =>
+              (univ.filter fun i : Fin 6 => m.val.testBit i.val).image e)
+
+def H2 : Prop :=
+  ∀ incidence : Fin 111 → Fin 111 → Bool,
+    (∀ l, (Finset.univ.filter fun p => incidence l p = true).card = 11) →
+    (∀ p, (Finset.univ.filter fun l => incidence l p = true).card = 11) →
+    (∀ l m, l ≠ m → ∃! p, incidence l p = true ∧ incidence m p = true) →
+    (∀ p q, p ≠ q → ∃! l, incidence l p = true ∧ incidence l q = true) →
+    let k (S : Finset (Fin 111)) (l : Fin 111) := (S.filter fun p => incidence l p = true).card
+    let n (S : Finset (Fin 111)) (j : Nat) := (Finset.univ.filter fun l => k S l = j).card
+    let d (S : Finset (Fin 111)) (p : Fin 111) (j : Nat) :=
+      (Finset.univ.filter fun l => k S l = j ∧ incidence l p = true).card
+    let profile (S : Finset (Fin 111)) := S.card = 19 ∧
+      (∀ l, k S l = 1 ∨ k S l = 3 ∨ k S l = 5) ∧
+      (n S 1 = 68 ∧ n S 3 = 37 ∧ n S 5 = 6) ∧
+      ∀ p, d S p 3 + 2*d S p 5 = if p∈S then 9 else 4
+    ¬ ∃ S, profile S ∧
+      ∃ (a : Fin 6 ↪ Fin 111) (s : Fin 19 ↪ Fin 111),
+        (∀ i, k S (a i) = 5) ∧ (∀ j, s j ∈ S) ∧
+        let C := fun j => univ.filter fun i => incidence (a i) (s j) = true
+        let reps : List Nat := [0x4011010020668, 0x2041010040268, 0x2011401144228, 0x2001401144228]
+        ∃ k ∈ reps, ∃ e : Equiv.Perm (Fin 6),
+          ((univ.filter fun j => 2 ≤ (C j).card).image C) =
+            ((univ.filter fun m : Fin 64 => k.testBit m.val).image fun m =>
+              (univ.filter fun i : Fin 6 => m.val.testBit i.val).image e)
+
+
+section TriangleBounds
+
+variable (w : Fin 19 → Nat) (B : Fin 37 → Finset (Fin 19))
+variable (size : ∀ b, (B b).card = 3)
+variable (cover : ∀ p q, p ≠ q → w p &&& w q = 0 → ∃! b, p ∈ B b ∧ q ∈ B b)
+variable (legal : ∀ b p q, p ≠ q → p ∈ B b → q ∈ B b → w p &&& w q = 0)
+
+include size cover
+
+/-- Each of the 37 triples covers at most two edges across any cut. -/
+theorem cut_bound (U : Finset (Fin 19)) :
+    (((U ×ˢ (univ \ U)).filter fun e => w e.1 &&& w e.2 = 0).card) ≤ 74 := by
+  let crosses (b : Fin 37) := (B b ∩ U) ×ˢ (B b \ U)
+  have sub : ((U ×ˢ (univ \ U)).filter fun e => w e.1 &&& w e.2 = 0) ⊆ univ.biUnion crosses := by
+    intro e he
+    obtain ⟨he, hbits⟩ := mem_filter.mp he
+    obtain ⟨hp, hq⟩ := mem_product.mp he
+    have hout := (mem_sdiff.mp hq).2
+    have ne : e.1 ≠ e.2 := fun eq => hout (eq ▸ hp)
+    obtain ⟨b, ⟨hb, hc⟩, _⟩ := cover _ _ ne hbits
+    exact mem_biUnion.mpr ⟨b, mem_univ _, mem_product.mpr ⟨mem_inter.mpr ⟨hb,hp⟩,
+      mem_sdiff.mpr ⟨hc,hout⟩⟩⟩
+  have bound (b : Fin 37) : (crosses b).card ≤ 2 := by
+    have total := card_sdiff_add_card_inter (B b) U
+    rw [size] at total
+    change ((B b ∩ U) ×ˢ (B b \ U)).card ≤ 2
+    rw [card_product]
+    have cases : (B b ∩ U).card = 0 ∨ (B b ∩ U).card = 1 ∨
+        (B b ∩ U).card = 2 ∨ (B b ∩ U).card = 3 := by omega
+    rcases cases with h | h | h | h <;> rw [h] <;> omega
+  exact (card_le_card sub).trans ((card_biUnion_le_card_mul _ _ 2 (fun b _ => bound b)).trans (by decide))
+
+include legal
+
+/-- In the pencil at p, each neighbor has a unique partner on its triple. -/
+theorem partner_bound (p : Fin 19) (X Y : Finset (Fin 19))
+    (edges : ∀ x ∈ X, p ≠ x ∧ w p &&& w x = 0)
+    (partners : ∀ x ∈ X, ∀ y, y ≠ p → y ≠ x → w p &&& w y = 0 → w x &&& w y = 0 → y ∈ Y) :
+    X.card ≤ Y.card := by
+  classical
+  have select (x : ↥X) : ∃ (b : Fin 37) (y : Fin 19), y ≠ p ∧ y ≠ x.val ∧ y ∈ Y ∧
+      B b = {p,x.val,y} := by
+    obtain ⟨ne, bits⟩ := edges _ x.property
+    obtain ⟨b, ⟨bp,bx⟩, _⟩ := cover _ _ ne bits
+    have small : ({p,x.val} : Finset (Fin 19)).card < (B b).card := by simp [ne, size]
+    obtain ⟨y, byb, out⟩ := exists_mem_notMem_of_card_lt_card small
+    simp only [mem_insert, mem_singleton, not_or] at out
+    have good := partners _ x.property y out.1 out.2
+      (legal b _ _ (Ne.symm out.1) bp byb) (legal b _ _ (Ne.symm out.2) bx byb)
+    refine ⟨b, y, out.1, out.2, good, (eq_of_subset_of_card_le ?_ ?_).symm⟩
+    · exact insert_subset bp (insert_subset bx (singleton_subset_iff.mpr byb))
+    · rw [size, card_insert_of_notMem (by simpa using And.intro ne (Ne.symm out.1)),
+        card_insert_of_notMem (by simpa using Ne.symm out.2), card_singleton]
+  choose block mate hp hx hy hblock using select
+  apply card_le_card_of_injective (f := fun x : ↥X => (⟨mate x, hy x⟩ : ↥Y))
+  intro x z same
+  have eq : mate x = mate z := congrArg Subtype.val same
+  have bx : p ∈ B (block x) ∧ mate x ∈ B (block x) := by simp [hblock]
+  have bz : p ∈ B (block z) ∧ mate x ∈ B (block z) := by rw [eq]; simp [hblock]
+  have bits := legal _ _ _ (hp x).symm bx.1 bx.2
+  have line := (cover _ _ (hp x).symm bits).unique bx bz
+  have mem : x.val ∈ B (block z) := line ▸ (by simp [hblock] : x.val ∈ B (block x))
+  rw [hblock] at mem
+  simp only [mem_insert, mem_singleton] at mem
+  exact Subtype.ext ((mem.resolve_left (edges _ x.property).1.symm).resolve_right
+    (fun h => hx x (eq.trans h.symm)))
+
+end TriangleBounds
+/-- Columns containing at least two heavy lines occur at most once. The
+singleton multiplicities then follow from row sums, and the zero multiplicity
+from the total of nineteen columns. -/
+theorem relabel_columns (A D : Fin 19 → Finset (Fin 6))
+    (large : (univ.filter fun j => 2 ≤ (A j).card).image A =
+             (univ.filter fun j => 2 ≤ (D j).card).image D)
+    (injA : ∀ i j, 2 ≤ (A i).card → A i = A j → i = j)
+    (injD : ∀ i j, 2 ≤ (D i).card → D i = D j → i = j)
+    (rows : ∀ a, (univ.filter fun j => a ∈ A j).card = (univ.filter fun j => a ∈ D j).card) :
+    ∃ e : Equiv.Perm (Fin 19), ∀ j, A (e j) = D j := by
+  classical
+  let N (C : Fin 19 → Finset (Fin 6)) (v : Finset (Fin 6)) := (univ.filter fun j => C j = v).card
+  have largeCount (v : Finset (Fin 6)) (hv : 2 ≤ v.card) : N A v = N D v := by
+    have value (C : Fin 19 → Finset (Fin 6))
+        (inj : ∀ i j, 2 ≤ (C i).card → C i = C j → i = j) :
+        N C v = if v ∈ (univ.filter fun j => 2 ≤ (C j).card).image C then 1 else 0 := by
+      have bound : N C v ≤ 1 := by
+        apply card_le_one.mpr
+        intro i hi j hj
+        have a := (mem_filter.mp hi).2
+        have b := (mem_filter.mp hj).2
+        exact inj i j (a.symm ▸ hv) (a.trans b.symm)
+      split_ifs with h
+      · obtain ⟨i, _, eq⟩ := mem_image.mp h
+        have pos : 0 < N C v := card_pos.mpr ⟨i, mem_filter.mpr ⟨mem_univ _,eq⟩⟩
+        omega
+      · apply card_eq_zero.mpr
+        apply eq_empty_iff_forall_notMem.mpr
+        intro i hi
+        have eq := (mem_filter.mp hi).2
+        exact h (mem_image.mpr ⟨i,mem_filter.mpr ⟨mem_univ _, eq.symm ▸ hv⟩,eq⟩)
+    rw [value A injA, value D injD, large]
+  have nonemptyCount (v : Finset (Fin 6)) (hv : v.Nonempty) : N A v = N D v := by
+    by_cases big : 2 ≤ v.card
+    · exact largeCount v big
+    obtain ⟨a, ha⟩ := hv
+    have single : v = {a} := eq_singleton_iff_unique_mem.mpr ⟨ha, fun x hx =>
+      card_le_one_iff.mp (by omega : v.card ≤ 1) hx ha⟩
+    subst v
+    let containing := univ.filter fun s : Finset (Fin 6) => a ∈ s
+    have inside : {a} ∈ containing := by simp [containing]
+    have sumEq : ∑ s ∈ containing, N A s = ∑ s ∈ containing, N D s := by
+      simpa [N, containing, sum_card_fiberwise_eq_card_filter] using rows a
+    have rest : ∑ s ∈ containing.erase {a}, N A s = ∑ s ∈ containing.erase {a}, N D s := by
+      apply sum_congr rfl
+      intro s hs
+      obtain ⟨ne,mem⟩ := mem_erase.mp hs
+      have h := (mem_filter.mp mem).2
+      apply largeCount
+      by_contra! small
+      exact ne (eq_singleton_iff_unique_mem.mpr ⟨h, fun x hx => card_le_one_iff.mp (by omega) hx h⟩)
+    have sA := sum_erase_add containing (N A) inside
+    have sD := sum_erase_add containing (N D) inside
+    omega
+  have counts (v : Finset (Fin 6)) : N A v = N D v := by
+    rcases v.eq_empty_or_nonempty with rfl | hv
+    · have totals (C : Fin 19 → Finset (Fin 6)) : ∑ s, N C s = 19 := by
+        simp [N, sum_card_fiberwise_eq_card_filter]
+      have rest : ∑ s ∈ univ.erase ∅, N A s = ∑ s ∈ univ.erase ∅, N D s := by
+        apply sum_congr rfl
+        intro s hs
+        exact nonemptyCount s (nonempty_iff_ne_empty.mpr (mem_erase.mp hs).1)
+      have sA := sum_erase_add univ (N A) (mem_univ (∅ : Finset (Fin 6)))
+      have sD := sum_erase_add univ (N D) (mem_univ (∅ : Finset (Fin 6)))
+      have := totals A
+      have := totals D
+      omega
+    · exact nonemptyCount v hv
+  let fiber (v : Finset (Fin 6)) : {j // D j = v} ≃ {j // A j = v} :=
+    Fintype.equivOfCardEq (by simpa only [Fintype.card_subtype] using (counts v).symm)
+  let e := (Equiv.sigmaFiberEquiv D).symm.trans
+    ((Equiv.sigmaCongrRight fiber).trans (Equiv.sigmaFiberEquiv A))
+  exact ⟨e, fun j => (fiber (D j) ⟨j,rfl⟩).property⟩
+
+/-- Match the registry's unlabelled set of shared columns with an explicitly
+labelled 19-point chart. Relabeling preserves the graph of uncovered pairs. -/
+theorem align_chart (C : Fin 19 → Finset (Fin 6)) (e : Equiv.Perm (Fin 6))
+    (k : Nat) (W : List Nat)
+    (row5 : ∀ i, (univ.filter fun j => i ∈ C j).card = 5)
+    (meet : ∀ i j, i ≠ j → (C i ∩ C j).card ≤ 1)
+    (key : ((univ.filter fun j => 2 ≤ (C j).card).image C) =
+      (univ.filter fun m : Fin 64 => k.testBit m.val).image
+        (fun m => (univ.filter fun i : Fin 6 => m.val.testBit i.val).image e))
+    (cert : let D := fun p : Fin 19 => univ.filter fun i : Fin 6 => (W.getD p.val 0).testBit i.val
+      (univ.filter fun j => 2 ≤ (D j).card).image D =
+        (univ.filter fun m : Fin 64 => k.testBit m.val).image
+          (fun m => univ.filter fun i : Fin 6 => m.val.testBit i.val) ∧
+      (∀ i, (univ.filter fun j => i ∈ D j).card = 5) ∧
+      (∀ i j, 2 ≤ (D i).card → D i = D j → i = j) ∧
+      ∀ p q, W.getD p.val 0 &&& W.getD q.val 0 = 0 ↔ Disjoint (D p) (D q)) :
+    ∃ f : Equiv.Perm (Fin 19), (∀ p i, e i ∈ C (f p) ↔ (W.getD p.val 0).testBit i.val = true) ∧
+      ∀ p q, W.getD p.val 0 &&& W.getD q.val 0 = 0 ↔
+      Disjoint (C (f p)) (C (f q)) := by
+  classical
+  let D := fun p : Fin 19 => univ.filter fun i : Fin 6 => (W.getD p.val 0).testBit i.val
+  let A := fun p : Fin 19 => (C p).image e.symm
+  obtain ⟨bigD, rowsD, injD, disjD⟩ := cert
+  have sizeA (p : Fin 19) : (A p).card = (C p).card := card_image_of_injective _ e.symm.injective
+  have bigA : (univ.filter fun p => 2 ≤ (A p).card).image A =
+      ((univ.filter fun p => 2 ≤ (C p).card).image C).image (fun T => T.image e.symm) := by
+    simp only [sizeA, image_image, A, Function.comp_def]
+  have big : (univ.filter fun j => 2 ≤ (A j).card).image A =
+      (univ.filter fun j => 2 ≤ (D j).card).image D := by
+    rw [bigA, key, bigD, image_image]
+    apply image_congr
+    intro m _
+    simp [image_image, Function.comp_def]
+  have injA (i j : Fin 19) (hi : 2 ≤ (A i).card) (eq : A i = A j) : i = j := by
+    by_contra ne
+    have ec : C i = C j := image_injective e.symm.injective eq
+    have h := meet i j ne
+    rw [← ec, inter_self] at h
+    rw [sizeA] at hi
+    omega
+  have memA (a : Fin 6) (p : Fin 19) : a ∈ A p ↔ e a ∈ C p := by
+    constructor
+    · intro ha
+      obtain ⟨z,hz,eq⟩ := mem_image.mp ha
+      simpa [← eq] using hz
+    · intro ha
+      exact mem_image.mpr ⟨e a, ha, e.symm_apply_apply a⟩
+  have rows (a : Fin 6) : (univ.filter fun j => a ∈ A j).card = (univ.filter fun j => a ∈ D j).card := by
+    rw [rowsD, ← row5 (e a)]
+    simp only [memA]
+  obtain ⟨f,hf⟩ := relabel_columns A D big injA injD rows
+  refine ⟨f, ?_, fun p q => (disjD p q).trans ?_⟩
+  · intro p i
+    rw [← memA i (f p), hf p]
+    simp [D]
+  change Disjoint (D p) (D q) ↔ _
+  rw [← hf, ← hf]
+  exact disjoint_image e.symm.injective
+
+/-- Restrict all lines to the 19 marked points. The pairs missed by the six
+five-secants must be covered exactly once by the 37 three-secants. -/
+theorem extract_triangles (w : Fin 19 → Nat) (K : Fin 111 → Finset (Fin 19))
+    (sizes : ∀ l, (K l).card = 1 ∨ (K l).card = 3 ∨ (K l).card = 5)
+    (count : (univ.filter fun l => (K l).card = 3).card = 37)
+    (join : ∀ p q : Fin 19, p ≠ q → ∃! l, p ∈ K l ∧ q ∈ K l)
+    (gap : ∀ p q, w p &&& w q = 0 ↔ ∀ l, (K l).card = 5 → ¬ (p ∈ K l ∧ q ∈ K l)) :
+    ∃ B : Fin 37 → Finset (Fin 19), (∀ b, (B b).card = 3) ∧
+      (∀ p q, p ≠ q → w p &&& w q = 0 → ∃! b, p ∈ B b ∧ q ∈ B b) ∧
+      ∀ b p q, p ≠ q → p ∈ B b → q ∈ B b → w p &&& w q = 0 := by
+  classical
+  let T := univ.filter fun l => (K l).card = 3
+  let e : Fin 37 ≃ ↥T := (Fintype.equivFinOfCardEq (by rw [Fintype.card_coe]; exact count)).symm
+  have three (b : Fin 37) : (K (e b).val).card = 3 := (mem_filter.mp (e b).property).2
+  refine ⟨fun b => K (e b).val, three, ?_, ?_⟩
+  · intro p q ne h
+    obtain ⟨l, ⟨hp,hq⟩, only⟩ := join p q ne
+    have size : (K l).card = 3 := by
+      rcases sizes l with one | yes | five
+      · exact (ne (card_le_one.mp one.le p hp q hq)).elim
+      · exact yes
+      · exact ((gap p q).mp h l five ⟨hp,hq⟩).elim
+    let t : ↥T := ⟨l, mem_filter.mpr ⟨mem_univ _, size⟩⟩
+    refine ⟨e.symm t, by simpa [t] using And.intro hp hq, ?_⟩
+    intro b hb
+    apply e.injective
+    rw [e.apply_symm_apply]
+    exact Subtype.ext (only _ hb)
+  · intro b p q ne hp hq
+    apply (gap p q).mpr
+    intro l hl both
+    have same := (join p q ne).unique (show p ∈ K (e b).val ∧ q ∈ K (e b).val from ⟨hp,hq⟩) both
+    have := three b
+    rw [same, hl] at this
+    contradiction
+
+private theorem covers_finset {m n : Nat} (s : Fin m ↪ Fin n) (S : Finset (Fin n))
+    (size : S.card = m) (incl : ∀ j, s j ∈ S) : univ.image s = S := by
+  apply eq_of_subset_of_card_le
+  · exact image_subset_iff.mpr (fun j _ => incl j)
+  · simp [card_image_of_injective _ s.injective, size]
+
+private theorem count_section (I : Fin 111 → Fin 111 → Bool) (S : Finset (Fin 111))
+    (s : Fin 19 ↪ Fin 111) (size : S.card = 19) (incl : ∀ j, s j ∈ S) (l : Fin 111) :
+    (univ.filter fun j => I l (s j) = true).card = (S.filter fun p => I l p = true).card := by
+  rw [← covers_finset s S size incl, filter_image, card_image_of_injective _ s.injective]
+
+/-- Convert the registry's incidence profile, including arbitrary labels on rows
+and support points, to a triangle decomposition of a fixed labelled graph. -/
+theorem triangles_of_profile (I : Fin 111 → Fin 111 → Bool) (S : Finset (Fin 111))
+    (a : Fin 6 ↪ Fin 111) (s : Fin 19 ↪ Fin 111)
+    (size : S.card = 19) (incl : ∀ j, s j ∈ S)
+    (join : ∀ p q, p ≠ q → ∃! l, I l p = true ∧ I l q = true)
+    (sizes : ∀ l, let z := (S.filter fun p => I l p = true).card; z = 1 ∨ z = 3 ∨ z = 5)
+    (threes : (univ.filter fun l => (S.filter fun p => I l p = true).card = 3).card = 37)
+    (fives : (univ.filter fun l => (S.filter fun p => I l p = true).card = 5).card = 6)
+    (ha : ∀ i, (S.filter fun p => I (a i) p = true).card = 5)
+    (k : Nat) (W : List Nat) (e : Equiv.Perm (Fin 6))
+    (rep : let C := fun j : Fin 19 => univ.filter fun i => I (a i) (s j) = true
+      ((univ.filter fun j => 2 ≤ (C j).card).image C) =
+        (univ.filter fun m : Fin 64 => k.testBit m.val).image
+          (fun m => (univ.filter fun i : Fin 6 => m.val.testBit i.val).image e))
+    (cert : let D := fun p : Fin 19 => univ.filter fun i : Fin 6 => (W.getD p.val 0).testBit i.val
+      (univ.filter fun j => 2 ≤ (D j).card).image D =
+        (univ.filter fun m : Fin 64 => k.testBit m.val).image
+          (fun m => univ.filter fun i : Fin 6 => m.val.testBit i.val) ∧
+      (∀ i, (univ.filter fun j => i ∈ D j).card = 5) ∧
+      (∀ i j, 2 ≤ (D i).card → D i = D j → i = j) ∧
+      ∀ p q, W.getD p.val 0 &&& W.getD q.val 0 = 0 ↔ Disjoint (D p) (D q)) :
+    let w := fun p : Fin 19 => W.getD p.val 0
+    ∃ B : Fin 37 → Finset (Fin 19), (∀ b, (B b).card = 3) ∧
+      (∀ p q, p ≠ q → w p &&& w q = 0 → ∃! b, p ∈ B b ∧ q ∈ B b) ∧
+      ∀ b p q, p ≠ q → p ∈ B b → q ∈ B b → w p &&& w q = 0 := by
+  classical
+  let C := fun j : Fin 19 => univ.filter fun i => I (a i) (s j) = true
+  have row5 (i : Fin 6) : (univ.filter fun j => i ∈ C j).card = 5 := by
+    simpa [C] using (count_section I S s size incl (a i)).trans (ha i)
+  have meet (p q : Fin 19) (ne : p ≠ q) : (C p ∩ C q).card ≤ 1 := by
+    apply card_le_one.mpr
+    intro i hi j hj
+    have atBoth (z : Fin 6) (hz : z ∈ C p ∩ C q) : I (a z) (s p) = true ∧ I (a z) (s q) = true := by
+      simpa [C] using hz
+    exact a.injective ((join _ _ (fun eq => ne (s.injective eq))).unique (atBoth i hi) (atBoth j hj))
+  obtain ⟨f, _, gap⟩ := align_chart C e k W row5 meet rep cert
+  let u : Fin 19 ↪ Fin 111 := f.toEmbedding.trans s
+  let K := fun l : Fin 111 => univ.filter fun p : Fin 19 => I l (u p) = true
+  have ks (l : Fin 111) : (K l).card = (S.filter fun p => I l p = true).card :=
+    count_section I S u size (fun j => incl (f j)) l
+  have heavy := covers_finset a (univ.filter fun l => (S.filter fun p => I l p = true).card = 5)
+    fives (fun i => mem_filter.mpr ⟨mem_univ _,ha i⟩)
+  apply extract_triangles _ K (fun l => by rw [ks]; exact sizes l) (by simpa only [ks] using threes)
+  · intro p q ne
+    simpa [K] using join (u p) (u q) (fun eq => ne (u.injective eq))
+  · intro p q
+    rw [gap, disjoint_left]
+    constructor
+    · intro nogroup l hl both
+      have hm : l ∈ univ.image a := by rw [heavy]; exact mem_filter.mpr ⟨mem_univ _, (ks l) ▸ hl⟩
+      obtain ⟨i, _, rfl⟩ := mem_image.mp hm
+      exact nogroup (a := i) (by simpa [K,C,u] using both.1) (by simpa [K,C,u] using both.2)
+    · intro nogroup i ip iq
+      exact nogroup (a i) ((ks _).trans (ha i)) ⟨by simpa [K,C,u] using ip, by simpa [K,C,u] using iq⟩
+
+/-- Listed in the registry's A1 order. Each row lists the six-bit column
+masks of the 19 support points after relabeling. -/
+theorem excluded_layouts (W : List Nat) (listed : W ∈ ([
+      [3, 5, 6, 9, 10, 17, 28, 33, 50, 2, 4, 4, 8, 8, 16, 16, 32, 32, 32],
+      [3, 5, 6, 9, 10, 20, 24, 36, 40, 49, 1, 2, 2, 4, 8, 16, 16, 32, 32],
+      [3, 5, 6, 9, 10, 20, 24, 44, 49, 1, 2, 2, 4, 8, 16, 16, 32, 32, 32],
+      [3, 5, 9, 14, 18, 20, 24, 34, 49, 1, 2, 4, 4, 8, 8, 16, 32, 32, 32],
+      [3, 5, 9, 14, 18, 20, 34, 36, 56, 1, 1, 2, 4, 8, 8, 16, 16, 32, 32],
+      [3, 5, 9, 14, 18, 20, 34, 40, 49, 1, 2, 4, 4, 8, 8, 16, 16, 32, 32]] : List (List Nat))) :
+    let w := fun p : Fin 19 => W.getD p.val 0
+    ¬ ∃ B : Fin 37 → Finset (Fin 19), (∀ b, (B b).card = 3) ∧
+      (∀ p q, p ≠ q → w p &&& w q = 0 → ∃! b, p ∈ B b ∧ q ∈ B b) ∧
+      ∀ b p q, p ≠ q → p ∈ B b → q ∈ B b → w p &&& w q = 0 := by
+  dsimp only
+  rintro ⟨B, size, cover, legal⟩
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at listed
+  rcases listed with rfl | rfl | rfl | rfl | rfl | rfl
+  -- Registry entry 46, 0x4000210020668.
+  · have bound := partner_bound _ B size cover legal 6 {7, 16, 17} {0, 9} (by decide) (by decide)
+    exact absurd bound (by decide)
+  -- Registry entry 50, 0x2011001100668.
+  · have bound := partner_bound _ B size cover legal 9 {2, 4, 11} {13, 14} (by decide) (by decide)
+    exact absurd bound (by decide)
+  -- Registry entry 51, 0x2100001100668.
+  · have bound := partner_bound _ B size cover legal 8 {2, 4, 10} {12, 13} (by decide) (by decide)
+    exact absurd bound (by decide)
+  -- Registry entry 60, 0x2000401144228.
+  · have bound := partner_bound _ B size cover legal 3 {8} ∅ (by decide) (by decide)
+    exact absurd bound (by decide)
+  -- Registry entry 61, 0x100001400144228.
+  · have bound := partner_bound _ B size cover legal 8 {0, 1, 9} {11, 12} (by decide) (by decide)
+    exact absurd bound (by decide)
+  -- Registry entry 62, 0x2010400144228.
+  · have bound := partner_bound _ B size cover legal 3 {8} ∅ (by decide) (by decide)
+    exact absurd bound (by decide)
+
+/-- These shared-column keys admit no weight-19 plane incidence profile, for any
+choice of the six labels or any embedding of the nineteen support points. -/
+theorem reject_triangle_keys
+    (I : Fin 111 → Fin 111 → Bool) (S : Finset (Fin 111))
+    (a : Fin 6 ↪ Fin 111) (s : Fin 19 ↪ Fin 111)
+    (size : S.card = 19) (incl : ∀ j, s j ∈ S)
+    (join : ∀ p q, p ≠ q → ∃! l, I l p = true ∧ I l q = true)
+    (sizes : ∀ l, let z := (S.filter fun p => I l p = true).card; z = 1 ∨ z = 3 ∨ z = 5)
+    (threes : (univ.filter fun l => (S.filter fun p => I l p = true).card = 3).card = 37)
+    (fives : (univ.filter fun l => (S.filter fun p => I l p = true).card = 5).card = 6)
+    (ha : ∀ i, (S.filter fun p => I (a i) p = true).card = 5)
+    (k : Nat) (e : Equiv.Perm (Fin 6))
+    (rep : let C := fun j : Fin 19 => univ.filter fun i => I (a i) (s j) = true
+      ((univ.filter fun j => 2 ≤ (C j).card).image C) =
+        (univ.filter fun m : Fin 64 => k.testBit m.val).image
+          (fun m => (univ.filter fun i : Fin 6 => m.val.testBit i.val).image e))
+    (bad : k ∈ ([0x4000210020668, 0x2011001100668, 0x2100001100668, 0x2000401144228, 0x100001400144228, 0x2010400144228] : List Nat)) : False := by
+  obtain ⟨W,listed,hcert⟩ : ∃ W ∈ ([
+      [3, 5, 6, 9, 10, 17, 28, 33, 50, 2, 4, 4, 8, 8, 16, 16, 32, 32, 32],
+      [3, 5, 6, 9, 10, 20, 24, 36, 40, 49, 1, 2, 2, 4, 8, 16, 16, 32, 32],
+      [3, 5, 6, 9, 10, 20, 24, 44, 49, 1, 2, 2, 4, 8, 16, 16, 32, 32, 32],
+      [3, 5, 9, 14, 18, 20, 24, 34, 49, 1, 2, 4, 4, 8, 8, 16, 32, 32, 32],
+      [3, 5, 9, 14, 18, 20, 34, 36, 56, 1, 1, 2, 4, 8, 8, 16, 16, 32, 32],
+      [3, 5, 9, 14, 18, 20, 34, 40, 49, 1, 2, 4, 4, 8, 8, 16, 16, 32, 32]] : List (List Nat)),
+      let D := fun p : Fin 19 => univ.filter fun i : Fin 6 => (W.getD p.val 0).testBit i.val
+      (univ.filter fun j => 2 ≤ (D j).card).image D =
+        (univ.filter fun m : Fin 64 => k.testBit m.val).image
+          (fun m => univ.filter fun i : Fin 6 => m.val.testBit i.val) ∧
+      (∀ i, (univ.filter fun j => i ∈ D j).card = 5) ∧
+      (∀ i j, 2 ≤ (D i).card → D i = D j → i = j) ∧
+      ∀ p q, W.getD p.val 0 &&& W.getD q.val 0 = 0 ↔ Disjoint (D p) (D q) := by
+    simp only [List.mem_cons, List.not_mem_nil, or_false] at bad
+    rcases bad with rfl | rfl | rfl | rfl | rfl | rfl
+    · exact ⟨[3, 5, 6, 9, 10, 17, 28, 33, 50, 2, 4, 4, 8, 8, 16, 16, 32, 32, 32], by decide, by decide⟩
+    · exact ⟨[3, 5, 6, 9, 10, 20, 24, 36, 40, 49, 1, 2, 2, 4, 8, 16, 16, 32, 32], by decide, by decide⟩
+    · exact ⟨[3, 5, 6, 9, 10, 20, 24, 44, 49, 1, 2, 2, 4, 8, 16, 16, 32, 32, 32], by decide, by decide⟩
+    · exact ⟨[3, 5, 9, 14, 18, 20, 24, 34, 49, 1, 2, 4, 4, 8, 8, 16, 32, 32, 32], by decide, by decide⟩
+    · exact ⟨[3, 5, 9, 14, 18, 20, 34, 36, 56, 1, 1, 2, 4, 8, 8, 16, 16, 32, 32], by decide, by decide⟩
+    · exact ⟨[3, 5, 9, 14, 18, 20, 34, 40, 49, 1, 2, 4, 4, 8, 8, 16, 16, 32, 32], by decide, by decide⟩
+  exact excluded_layouts W listed (triangles_of_profile I S a s size incl join sizes threes fives ha k W e rep hcert)
+
+
+theorem main : H1 → H2 → OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H2_R2.H4 := by
+  intro first second I rows cols rp cp
+  dsimp only
+  rintro ⟨S, prof, a, s, ha, hs, k, hk, e, rep⟩
+  have split : ∀ z ∈ ([0x4100000120668, 0x4000210020668, 0x1011010020668, 0x4011010020668, 0x4001010020668, 0x2011001100668, 0x2100001100668, 0x10040201020268, 0x10010404020268, 0x2041001040268, 0x2041010040268, 0x2040010040268, 0x11401144228, 0x2011401144228, 0x2001401144228, 0x2000401144228, 0x100001400144228, 0x2010400144228, 0x1011440020228, 0x2400001140228, 0x2041010040228, 0x1024004201008] : List Nat),
+      z ∈ ([0x4100000120668, 0x1011010020668, 0x4001010020668, 0x10040201020268, 0x10010404020268, 0x2041001040268, 0x2040010040268, 0x11401144228, 0x1011440020228, 0x2400001140228, 0x2041010040228, 0x1024004201008] : List Nat) ∨
+      z ∈ ([0x4011010020668, 0x2041010040268, 0x2011401144228, 0x2001401144228] : List Nat) ∨
+      z ∈ ([0x4000210020668, 0x2011001100668, 0x2100001100668, 0x2000401144228, 0x100001400144228, 0x2010400144228] : List Nat) := by decide
+  rcases split k hk with good | good | bad
+  · exact first I rows cols rp cp ⟨S,prof,a,s,ha,hs,k,good,e,rep⟩
+  · exact second I rows cols rp cp ⟨S,prof,a,s,ha,hs,k,good,e,rep⟩
+  · obtain ⟨size,sizes,⟨_,threes,fives⟩,_⟩ := prof
+    exact reject_triangle_keys I S a s size hs cp sizes threes fives ha k e rep bad
+
+end OMA.R_Erdos723_erdos_723_variants_leq_11_R1_H2_R2_H4_R1_H2_R2_H4_R2
