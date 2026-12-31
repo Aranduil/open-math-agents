@@ -1,8 +1,8 @@
 import OMAStatements.S_mo_292663
 import Mathlib
 
-open OMA.S_mo_292663 Module
 namespace TDProof
+open OMA.S_mo_292663 Module
 noncomputable section
 variable {H k V : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
   [IsTDGroup H] [Field k] [CharZero k] [AddCommGroup V] [Module k V]
@@ -11,397 +11,231 @@ variable {H k V : Type} [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 lemma finiteOrbit (v : V) {C : Set H} (hc : IsCompact C) :
     ((fun g => p.toFun g v) '' C).Finite := by
   obtain ⟨L, _, ho, hl⟩ := p.smooth v
-  obtain ⟨t, ht⟩ := hc.elim_finite_subcover (fun g : H => (Homeomorph.mulLeft g) '' (L : Set H))
-    (fun g => (Homeomorph.mulLeft g).isOpenMap _ ho)
-    (fun g _ => Set.mem_iUnion.mpr ⟨g, 1, L.one_mem, mul_one g⟩)
-  apply (t.finite_toSet.image (fun g => p.toFun g v)).subset
+  have := QuotientGroup.discreteTopology ho
+  refine ((hc.image QuotientGroup.continuous_mk).finite_of_discrete.image
+    fun q : H ⧸ L => p.toFun q.out v).subset ?_
   rintro _ ⟨g, hg, rfl⟩
-  obtain ⟨x, hx⟩ := Set.mem_iUnion.mp (ht hg)
-  obtain ⟨h, y, hy, rfl⟩ := Set.mem_iUnion.mp hx
-  exact ⟨x, h, by change p.toFun x v = p.toFun (x * y) v
-                  rw [map_mul, End.mul_apply, hl y hy]⟩
+  obtain ⟨n, e⟩ := QuotientGroup.mk_out_eq_mul L g
+  exact ⟨_, ⟨g, hg, rfl⟩, by simp [e, hl n n.2]⟩
 
-def diff : Submodule k V where
-  carrier := {x | ∃ S : Set V, S.Finite ∧ ∀ T : V →ₗ[k] V,
-    (∀ v ∈ S, ∀ g ∈ K, T (p.toFun g v) = T v) → T x = 0}
-  zero_mem' := ⟨∅, Set.finite_empty, fun T _ => map_zero T⟩
-  add_mem' := by
-    rintro x y ⟨S, hs, h⟩ ⟨R, hr, j⟩
-    refine ⟨S ∪ R, hs.union hr, fun T ht => ?_⟩
-    rw [map_add, h T (fun v hv => ht v (.inl hv)), j T (fun v hv => ht v (.inr hv)), add_zero]
-  smul_mem' := by
-    rintro a x ⟨S, hs, h⟩
-    exact ⟨S, hs, fun T ht => by rw [map_smul, h T ht, smul_zero]⟩
+def diff : Submodule k V :=
+  .span k (.range fun x : K × V => x.2 - p.toFun x.1 x.2)
 
-lemma delta (v : V) (g : H) (hg : g ∈ K) : p.toFun g v - v ∈ diff p K :=
-  ⟨{v}, Set.finite_singleton _, fun T ht => by
-    rw [map_sub, ht v rfl g hg, sub_self]⟩
-
-lemma unique (hc : IsCompact (K : Set H)) (x : V)
-    (hx : x ∈ fixedSubspace p K) (hd : x ∈ diff p K) : x = 0 := by
-  classical
-  obtain ⟨S, hs, h⟩ := hd
-  let R := ⋃ v ∈ S, (fun g => p.toFun g v) '' (K : Set H)
-  have hr : R.Finite := hs.biUnion fun v _ => finiteOrbit p v hc
-  letI := hr.fintype
-  let F : K → R → V := fun g v => p.toFun g.val v.val
-  have hf : (Set.range F).Finite := by
-    apply (Set.Finite.pi' (fun v : R => finiteOrbit p v.val hc)).subset
-    rintro _ ⟨g, rfl⟩ v
-    exact ⟨g.val, g.property, rfl⟩
-  let I := Set.range F
-  letI : Fintype I := hf.fintype
-  letI : Nonempty I := ⟨⟨F 1, 1, rfl⟩⟩
-  choose r er using fun i : I => i.property
-  let T := ∑ i : I, p.toFun (r i).val
-  have ht : T x = 0 := by
-    apply h
-    intro v hv g hg
-    let a : K := ⟨g, hg⟩
-    have act (b : K) (w : R) : p.toFun b.val w.val ∈ R := by
-      obtain ⟨u, hu⟩ := Set.mem_iUnion.mp w.property
-      obtain ⟨hu', y, hy, ey⟩ := Set.mem_iUnion.mp hu
-      exact Set.mem_iUnion₂.mpr ⟨u, hu', b.val * y, K.mul_mem b.property hy, by
-        dsimp only at ey ⊢
-        rw [map_mul, End.mul_apply, ey]⟩
-    let shift (b : K) (i : I) : I := ⟨F (r i * b), _, rfl⟩
-    have es (b : K) (i : I) (w : R) :
-        (shift b i).val w = i.val ⟨_, act b w⟩ := by
-      change p.toFun ((r i).val * b.val) w.val = _
-      rw [map_mul, End.mul_apply]
-      exact congrFun (er i) ⟨_, act b w⟩
-    have inj : Function.Injective (shift a) := by
-      intro i j e
-      apply Subtype.ext
-      funext w
-      have q := congrArg (fun z : I => z.val ⟨_, act a⁻¹ w⟩) e
-      change (shift a i).val _ = (shift a j).val _ at q
-      rw [es, es] at q
-      have eq : (⟨_, act a ⟨_, act a⁻¹ w⟩⟩ : R) = w := by
-        apply Subtype.ext
-        change (p.toFun g * p.toFun g⁻¹) w.val = _
-        rw [← map_mul, mul_inv_cancel, map_one, End.one_apply]
-      rwa [eq] at q
-    dsimp [T]
-    rw [LinearMap.sum_apply, LinearMap.sum_apply]
-    apply Fintype.sum_bijective (shift a) ⟨inj, Finite.surjective_of_injective inj⟩
-    intro i
-    have m : v ∈ R := Set.mem_iUnion₂.mpr ⟨v, hv, 1, K.one_mem, by simp⟩
-    refine Eq.trans ?_ (congrFun (er (shift a i)) ⟨v, m⟩).symm
-    · change p.toFun (r i).val (p.toFun g v) = p.toFun ((r i).val * g) v
-      rw [map_mul, End.mul_apply]
-  change (∑ i : I, p.toFun (r i).val) x = 0 at ht
-  rw [LinearMap.sum_apply] at ht
-  simp only [hx _ (r _).property, Finset.sum_const, Finset.card_univ, ← Nat.cast_smul_eq_nsmul k] at ht
-  exact (smul_eq_zero.mp ht).resolve_left (by exact_mod_cast Fintype.card_ne_zero)
-
-lemma avg (hc : IsCompact (K : Set H)) (v : V) :
-    ∃ w : fixedSubspace p K, w.val - v ∈ diff p K ∧
-      ∀ (W : Submodule k V), (∀ g ∈ K, p.toFun g v ∈ W) → w.val ∈ W := by
-  classical
-  let S := (fun g => p.toFun g v) '' (K : Set H)
-  letI : Fintype S := (finiteOrbit p v hc).fintype
-  letI : Nonempty S := ⟨⟨v, 1, K.one_mem, by simp⟩⟩
-  let n : k := Fintype.card S
-  have hn : n ≠ 0 := by unfold n; exact_mod_cast Fintype.card_ne_zero
-  let w := n⁻¹ • ∑ i : S, i.val
-  have fix : w ∈ fixedSubspace p K := by
-    intro g hg
-    unfold w
-    rw [map_smul, map_sum]
+lemma avg (hc : IsCompact (K : Set H)) (S : Finset V) : ∃ A : V →ₗ[k] V,
+    (∀ x ∈ fixedSubspace p K, A x = x) ∧ ∀ v ∈ S, A v ∈ fixedSubspace p K ∧
+      v - A v ∈ diff p K ∧ (∀ g ∈ K, A (p.toFun g v) = A v) ∧
+      ∀ W : Submodule k V, (∀ g ∈ K, p.toFun g v ∈ W) → A v ∈ W := by
+  choose L _ ho hl using p.smooth
+  have := isCompact_iff_compactSpace.1 hc
+  have (v : V) : ((L v).subgroupOf K).FiniteIndex :=
+    have := Subgroup.quotient_finite_of_isOpen ((L v).subgroupOf K)
+      ((ho v).preimage continuous_subtype_val)
+    Subgroup.finiteIndex_of_finite_quotient
+  let N := ⨅ v : S, ((L v).subgroupOf K).normalCore
+  have : N.Normal := Subgroup.normal_iInf_normal fun _ => inferInstance
+  have : N.FiniteIndex := Subgroup.finiteIndex_iInf fun _ => inferInstance
+  have := Fintype.ofFinite (K ⧸ N)
+  let n : k := Fintype.card (K ⧸ N)
+  have hn : n ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+  have av (x : V) : n⁻¹ • ∑ _q : K ⧸ N, x = x := by
+    rw [Finset.sum_const, ← Nat.cast_smul_eq_nsmul k]
+    exact inv_smul_smul₀ hn x
+  refine ⟨n⁻¹ • ∑ q : K ⧸ N, p.toFun q.out, fun x hx => ?_, fun v hv => ?_⟩
+  · simp [hx _ (Subtype.coe_prop _), ← Nat.cast_smul_eq_nsmul k, n, inv_smul_smul₀ hn]
+  have e (g : K) : p.toFun (g : K ⧸ N).out v = p.toFun g v := by
+    obtain ⟨m, e⟩ := QuotientGroup.mk_out_eq_mul N g
+    rw [e, Subgroup.coe_mul, map_mul, End.mul_apply,
+      hl v m.1.1 (Subgroup.normalCore_le ((L v).subgroupOf K) (Subgroup.mem_iInf.1 m.2 ⟨v, hv⟩))]
+  have r (a b : K) : ∑ q : K ⧸ N, p.toFun (a * q.out * b : K) v = ∑ q : K ⧸ N, p.toFun q.out v := by
+    rw [← Equiv.sum_comp ((Equiv.mulLeft (a : K ⧸ N)).trans (Equiv.mulRight b))
+      fun q => p.toFun q.out v]
+    exact Finset.sum_congr rfl fun q _ => by rw [← e]; simp
+  simp only [LinearMap.smul_apply, LinearMap.sum_apply]
+  refine ⟨fun g hg => ?_, ?_, fun g hg => ?_, fun W h => W.smul_mem _ (W.sum_mem fun q _ => h _ q.out.2)⟩
+  · rw [map_smul, map_sum]
     congr 1
-    have act (i : S) : p.toFun g i.val ∈ S := by
-      obtain ⟨a, ha, e⟩ := i.property
-      exact ⟨g*a, K.mul_mem hg ha, by simp only [map_mul, End.mul_apply] at *; rw [e]⟩
-    let f : S → S := fun i => ⟨_, act i⟩
-    have inj : Function.Injective f := by
-      intro i j e
-      have q := congrArg (fun x : S => p.toFun g⁻¹ x.val) e
-      change (p.toFun g⁻¹ * p.toFun g) i.val = (p.toFun g⁻¹ * p.toFun g) j.val at q
-      rw [← map_mul, inv_mul_cancel, map_one] at q
-      exact Subtype.ext q
-    exact Fintype.sum_bijective f ⟨inj, Finite.surjective_of_injective inj⟩ _ _ (fun _ => rfl)
-  refine ⟨⟨w, fix⟩, ?_, fun W h => W.smul_mem _ (W.sum_mem fun i _ => ?_)⟩
-  · have m : n⁻¹ • ∑ i : S, (i.val - v) ∈ diff p K := by
-      apply Submodule.smul_mem
-      apply Submodule.sum_mem
-      rintro ⟨_, g, hg, rfl⟩ _
-      exact delta p K v g hg
-    rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ,
-      ← Nat.cast_smul_eq_nsmul k, smul_sub, inv_smul_smul₀ hn] at m
-    exact m
-  · obtain ⟨g, hg, e⟩ := i.property
-    rw [← e]
-    exact h g hg
+    simpa using r ⟨g, hg⟩ 1
+  · have := (diff p K).smul_mem n⁻¹ (sum_mem (t := .univ) fun (q : K ⧸ N) _ =>
+      show v - p.toFun q.out v ∈ diff p K from Submodule.subset_span ⟨(q.out, v), rfl⟩)
+    rwa [Finset.sum_sub_distrib, smul_sub, av] at this
+  · congr 1
+    simpa using r 1 ⟨g, hg⟩
 
 lemma proj (hc : IsCompact (K : Set H)) :
     ∃ P : V →ₗ[k] fixedSubspace p K,
-      (∀ v : fixedSubspace p K, P v.val = v) ∧
-      (∀ g ∈ K, ∀ v, P (p.toFun g v) = P v) ∧
-      ∀ v (W : Submodule k V), (∀ g ∈ K, p.toFun g v ∈ W) → (P v).val ∈ W := by
-  choose f h using avg p K hc
-  have eq (x y : fixedSubspace p K) (m : x.val - y.val ∈ diff p K) : x = y :=
-    Subtype.ext (sub_eq_zero.mp (unique p K hc _ (x-y).property m))
-  let P : V →ₗ[k] fixedSubspace p K := {
-    toFun := f
-    map_add' := by
-      intro x y
-      apply eq
-      have m := (diff p K).sub_mem (h (x+y)).1 ((diff p K).add_mem (h x).1 (h y).1)
-      simp only [Submodule.coe_add]
-      convert m using 1
-      abel
-    map_smul' := by
-      intro a x
-      apply eq
-      have m := (diff p K).sub_mem (h (a • x)).1 ((diff p K).smul_mem a (h x).1)
-      rw [smul_sub] at m
-      simp only [RingHom.id_apply, Submodule.coe_smul_of_tower]
-      convert m using 1
-      abel }
-  refine ⟨P, fun v => eq _ _ (h v.val).1, ?_, fun v => (h v).2⟩
-  intro g hg v
-  apply eq
-  have m := (diff p K).sub_mem ((diff p K).add_mem (h (p.toFun g v)).1
-    (delta p K v g hg)) (h v).1
-  rw [sub_add_sub_cancel, sub_sub_sub_cancel_right] at m
-  exact m
+      (∀ v : fixedSubspace p K, P v = v) ∧ ∀ g ∈ K, ∀ v, P (p.toFun g v) = P v := by
+  classical
+  have C : IsCompl (fixedSubspace p K) (diff p K) := by
+    refine ⟨Submodule.disjoint_def.2 fun x hx hd => ?_,
+      codisjoint_iff.2 (Submodule.eq_top_iff'.2 fun v => ?_)⟩
+    · obtain ⟨c, e⟩ := Finsupp.mem_span_range_iff_exists_finsupp.1 hd
+      obtain ⟨A, hA, h⟩ := avg p K hc (c.support.image Prod.snd)
+      rw [← hA x hx, ← e, map_finsuppSum]
+      exact Finset.sum_eq_zero fun z hz => by
+        dsimp only
+        rw [map_smul, map_sub, (h _ (Finset.mem_image_of_mem _ hz)).2.2.1 _ z.1.2, sub_self, smul_zero]
+    · obtain ⟨A, _, h⟩ := avg p K hc {v}
+      have h := h v (Finset.mem_singleton_self v)
+      exact Submodule.mem_sup.2 ⟨_, h.1, _, h.2.1, add_sub_cancel ..⟩
+  refine ⟨_, Submodule.projectionOnto_apply_left C, fun g hg v => ?_⟩
+  rw [eq_comm, ← sub_eq_zero, ← map_sub]
+  exact Submodule.projectionOnto_apply_of_mem_right C (Submodule.subset_span ⟨(⟨g, hg⟩, v), rfl⟩)
 
 lemma vanish (L : Dual k V) (hl : ∀ g ∈ K, ∀ v, L (p.toFun g v) = L v)
-    (x : V) (hx : x ∈ diff p K) : L x = 0 := by
-  obtain ⟨S, _, h⟩ := hx
-  have e := h (L.smulRight x) (fun v _ g hg => by simp [hl g hg])
-  exact (smul_eq_zero.mp (show L x • x = 0 from e)).elim id (fun z => by rw [z, map_zero])
+    {x y : V} (h : x - y ∈ diff p K) : L x = L y := by
+  have : diff p K ≤ L.ker := Submodule.span_le.2 (by rintro _ ⟨⟨g, v⟩, rfl⟩; simp [hl _ g.2])
+  simpa [sub_eq_zero] using this h
 
 abbrev D := fixedSubspace (smoothDualRep p) K
 
-def res : D p K →ₗ[k] Dual k (fixedSubspace p K) where
-  toFun l := l.val.val.comp (fixedSubspace p K).subtype
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+def res : D p K →ₗ[k] Dual k (fixedSubspace p K) :=
+  (fixedSubspace p K).subtype.dualMap ∘ₗ (SmoothDual p).subtype ∘ₗ (D p K).subtype
 
 lemma injRes (hc : IsCompact (K : Set H)) : Function.Injective (res p K) := by
   intro l t h
-  apply Subtype.ext
-  apply Subtype.ext
-  apply LinearMap.ext
-  intro v
-  obtain ⟨w, hw, _⟩ := avg p K hc v
-  have aux (f : D p K) : f.val.val v = res p K f w := by
-    have hi : ∀ g ∈ K, ∀ x, f.val.val (p.toFun g x) = f.val.val x := by
-      intro g hg x
-      have e := congrArg (fun z : SmoothDual p => z.val x) (f.property g⁻¹ (K.inv_mem hg))
-      change f.val.val (p.toFun (g⁻¹)⁻¹ x) = _ at e
-      rwa [inv_inv] at e
-    have e := vanish p K _ hi _ hw
-    rw [map_sub] at e
-    exact (sub_eq_zero.mp e).symm
-  exact (aux l).trans ((LinearMap.congr_fun h w).trans (aux t).symm)
+  refine Subtype.ext (Subtype.ext (LinearMap.ext fun v => ?_))
+  obtain ⟨A, _, hA⟩ := avg p K hc {v}
+  have hA := hA v (Finset.mem_singleton_self v)
+  have aux (f : D p K) : f.val.val v = res p K f ⟨_, hA.1⟩ :=
+    vanish p K _ (fun g hg x => by
+      simpa using show f.1.1 (p.toFun g⁻¹⁻¹ x) = f.1.1 x from
+        congr($(f.2 _ (inv_mem hg)).1 x)) hA.2.1
+  rw [aux l, aux t, h]
 
 lemma extend (ho : IsOpen (K : Set H)) (hc : IsCompact (K : Set H))
     (P : V →ₗ[k] fixedSubspace p K) (hi : ∀ g ∈ K, ∀ v, P (p.toFun g v) = P v)
     (l : Dual k (fixedSubspace p K)) : ∃ f : D p K, f.val.val = l.comp P := by
-  have e : ∀ g ∈ K, contragredientAction p g (l.comp P) = l.comp P := by
-    intro g hg
-    ext x
-    exact congrArg l (hi g⁻¹ (K.inv_mem hg) x)
+  have e : ∀ g ∈ K, contragredientAction p g (l.comp P) = l.comp P := fun g hg =>
+    LinearMap.ext fun x => congrArg l (hi _ (inv_mem hg) x)
   exact ⟨⟨⟨_, K, hc, ho, e⟩, fun g hg => Subtype.ext (e g hg)⟩, rfl⟩
 
 lemma duality (hc : IsCompact (K : Set H)) (ho : IsOpen (K : Set H)) :
     Nonempty (D p K ≃ₗ[k] Dual k (fixedSubspace p K)) := by
-  refine ⟨LinearEquiv.ofBijective (res p K) ⟨injRes p K hc, ?_⟩⟩
-  intro l
-  obtain ⟨P, hp, hi, _⟩ := proj p K hc
+  obtain ⟨P, hp, hi⟩ := proj p K hc
+  refine ⟨.ofBijective (res p K) ⟨injRes p K hc, fun l => ?_⟩⟩
   obtain ⟨f, hf⟩ := extend p K ho hc P hi l
-  refine ⟨f, LinearMap.ext fun v => ?_⟩
-  change f.val.val v.val = l v
-  rw [hf, LinearMap.comp_apply, hp]
+  exact ⟨f, LinearMap.ext fun v => (congr($hf v.1)).trans (congrArg l (hp v))⟩
 
 lemma irreducible (ir : IsIrreducible p) (ad : IsAdmissible p) :
     IsIrreducible (smoothDualRep p) := by
   constructor
-  · letI := ir.1
+  · have := ir.1
     obtain ⟨v, hv⟩ := exists_ne (0 : V)
     obtain ⟨L, hc, ho, h⟩ := p.smooth v
-    let x : fixedSubspace p L := ⟨v, h⟩
-    obtain ⟨l, hl⟩ := Projective.exists_dual_eq_one k (show x ≠ 0 from fun e => hv (congrArg Subtype.val e))
+    have : Nontrivial (fixedSubspace p L) := nontrivial_of_ne ⟨v, h⟩ 0 fun e => hv (congrArg Subtype.val e)
     obtain ⟨e⟩ := duality p L hc ho
-    obtain ⟨f, rfl⟩ := e.surjective l
-    refine ⟨f.val, 0, fun he => ?_⟩
-    have z : f = 0 := Subtype.ext he
-    simp [z] at hl
+    have := e.toEquiv.nontrivial
+    exact (D p L).injective_subtype.nontrivial
   intro W hw
   let A := (W.map (SmoothDual p).subtype).dualCoannihilator
   have ha (v : V) : v ∈ A ↔ ∀ f ∈ W, f.val v = 0 := by
-    unfold A
-    rw [Submodule.mem_dualCoannihilator]
-    constructor
-    · exact fun h f hf => h _ ⟨f, hf, rfl⟩
-    · rintro h _ ⟨f, hf, rfl⟩
-      exact h f hf
-  have stable : ∀ g : H, ∀ v ∈ A, p.toFun g v ∈ A := by
-    intro g v hv
-    apply (ha _).mpr
-    intro f hf
-    have e := (ha v).mp hv _ (hw g⁻¹ f hf)
-    change f.val (p.toFun (g⁻¹)⁻¹ v) = 0 at e
-    rwa [inv_inv] at e
-  rcases ir.2 A stable with bot | top
+    simp [A, Submodule.mem_dualCoannihilator]
+  rcases ir.2 A fun g v hv => (ha _).2 fun f hf => by
+    simpa using show f.val (p.toFun g⁻¹⁻¹ v) = 0 from (ha v).1 hv _ (hw g⁻¹ f hf) with bot | top
   · right
-    apply top_unique
-    intro l _
+    refine eq_top_iff.2 fun l _ => ?_
     obtain ⟨L, hc, ho, hl⟩ := (smoothDualRep p).smooth l
-    let U := W.comap (D p L).subtype
-    let B := U.map (res p L)
-    letI := ad L hc ho
+    let B := (W.comap (D p L).subtype).map (res p L)
+    have := ad L hc ho
+    have : Module.Finite k (Dual k (fixedSubspace p L)) := inferInstance
+    have : Module.Finite k B := .of_injective B.subtype B.subtype_injective
     have bz : B.dualCoannihilator = ⊥ := by
-      apply bot_unique
-      intro x hx
+      refine (Submodule.eq_bot_iff _).2 fun x hx => ?_
       rw [Submodule.mem_dualCoannihilator] at hx
       have m : x.val ∈ A := by
-        apply (ha _).mpr
-        intro f hf
-        obtain ⟨w, hd, hm⟩ := avg (smoothDualRep p) L hc f
-        have mw := hm W (fun g _ => hw g f hf)
-        have z : w.val.val x.val = 0 := hx _ ⟨w, mw, rfl⟩
-        have e := vanish (smoothDualRep p) L
-          ((Dual.eval k V x.val).comp (SmoothDual p).subtype)
-          (fun g hg t => congrArg t.val (x.property g⁻¹ (L.inv_mem hg))) _ hd
-        change w.val.val x.val - f.val x.val = 0 at e
-        exact (sub_eq_zero.mp e).symm.trans z
+        refine (ha _).2 fun f hf => ?_
+        obtain ⟨T, _, hT⟩ := avg (smoothDualRep p) L hc {f}
+        have h := hT f (Finset.mem_singleton_self f)
+        exact (vanish (smoothDualRep p) L ((Dual.eval k V x.val).comp (SmoothDual p).subtype)
+          (fun g hg t => congrArg t.val (x.2 _ (inv_mem hg))) h.2.1).trans
+          (hx _ ⟨⟨_, h.1⟩, h.2.2.2 W fun g _ => hw g f hf, rfl⟩)
       rw [bot, Submodule.mem_bot] at m
-      rw [Submodule.mem_bot]
       exact Subtype.ext m
-    letI : Module.Finite k (Dual k (fixedSubspace p L)) := by infer_instance
-    letI : Module.Finite k B := Module.Finite.of_injective B.subtype B.subtype_injective
     have bt : B = ⊤ := by
       rw [← Subspace.dualCoannihilator_dualAnnihilator_eq (W := B), bz, Submodule.dualAnnihilator_bot]
-    let y : D p L := ⟨l, hl⟩
-    obtain ⟨t, ht, et⟩ := show res p L y ∈ B by rw [bt]; trivial
-    exact (show y ∈ U from (injRes p L hc et) ▸ ht)
+    obtain ⟨t, ht, et⟩ : res p L ⟨l, hl⟩ ∈ B := bt ▸ trivial
+    exact (injRes p L hc et ▸ ht :)
   · left
-    apply bot_unique
-    intro f hf
-    rw [Submodule.mem_bot]
-    exact Subtype.ext (LinearMap.ext fun x => (ha x).mp (by rw [top]; trivial) f hf)
+    exact (Submodule.eq_bot_iff _).2 fun f hf =>
+      Subtype.ext (LinearMap.ext fun x => (ha x).1 (top ▸ trivial) f hf)
 
 lemma cyclic (ir : IsIrreducible p) (v : V) (hv : v ≠ 0) (W : Submodule k V)
     (h : ∀ g : H, p.toFun g v ∈ W) : W = ⊤ := by
-  let U := ⨅ g : H, W.comap (p.toFun g)
-  have m (x : V) : x ∈ U ↔ ∀ g, p.toFun g x ∈ W := by
-    simp [U]
-  have s : ∀ g : H, ∀ x ∈ U, p.toFun g x ∈ U := by
-    intro g x hx
-    apply (m _).mpr
-    intro a
-    simpa only [map_mul, End.mul_apply] using (m x).mp hx (a*g)
-  rcases ir.2 U s with z | t
-  · have e := (m v).mpr h
-    rw [z, Submodule.mem_bot] at e
-    contradiction
-  apply top_unique
-  intro x _
-  simpa using (m x).mp (by rw [t]; trivial) 1
+  let S := Submodule.span k (.range fun g => p.toFun g v)
+  have s g : S ≤ S.comap (p.toFun g) := Submodule.span_le.2 <| Set.range_subset_iff.2 fun a =>
+    Submodule.subset_span ⟨g * a, by simp⟩
+  exact top_unique (((ir.2 S s).resolve_left fun e => hv <| (Submodule.eq_bot_iff _).1 e v <|
+    Submodule.subset_span ⟨1, by simp⟩).ge.trans <| Submodule.span_le.2 <| Set.range_subset_iff.2 h)
 
 abbrev Good (f : H → k) := HasCompactSupportModCenter f
 
 def compactSpace {X : Type} [AddCommGroup X] [Module k X]
     (F : H → X →ₗ[k] k) : Submodule k X where
-  carrier := {x | Good (fun g => F g x)}
+  carrier := {x | Good fun g => F g x}
   zero_mem' := ⟨∅, isCompact_empty, fun g h => (h (map_zero _)).elim⟩
   add_mem' := by
-    rintro x y ⟨C, hc, h⟩ ⟨D', hd, j⟩
-    refine ⟨C ∪ D', hc.union hd, fun g hg => ?_⟩
-    simp only [map_add] at hg
-    by_cases e : F g x = 0
-    · obtain ⟨z, hz, c, h' , r⟩ := j g (by simpa [e] using hg)
-      exact ⟨z, hz, c, .inr h', r⟩
-    · obtain ⟨z, hz, c, h', r⟩ := h g e
-      exact ⟨z, hz, c, .inl h', r⟩
-  smul_mem' := by
-    rintro a x ⟨C, hc, h⟩
-    exact ⟨C, hc, fun g hg => h g fun e => hg (by dsimp only at e ⊢; rw [map_smul, e, smul_zero])⟩
+    rintro x y ⟨C, hc, h⟩ ⟨C', hd, j⟩
+    refine ⟨C ∪ C', hc.union hd, fun g hg => ?_⟩
+    obtain e | e : F g x ≠ 0 ∨ F g y ≠ 0 := by contrapose! hg; simp [hg]
+    · obtain ⟨z, hz, c, m, r⟩ := h g e
+      exact ⟨z, hz, c, .inl m, r⟩
+    · obtain ⟨z, hz, c, m, r⟩ := j g e
+      exact ⟨z, hz, c, .inr m, r⟩
+  smul_mem' := fun a x ⟨C, hc, h⟩ => ⟨C, hc, fun g hg => h g fun e => hg (by simp [e])⟩
 
 lemma spread (ir : IsIrreducible p) (v : V) (hv : v ≠ 0) (l : SmoothDual p)
     (h : Good (matrixCoeff p v l)) (x : V) : Good (matrixCoeff p x l) := by
-  let W := compactSpace (fun g => l.val.comp (p.toFun g))
-  suffices W = ⊤ from show x ∈ W by rw [this]; trivial
-  apply cyclic p ir v hv
   obtain ⟨C, hc, h⟩ := h
-  intro a
-  refine ⟨(fun c => c * a⁻¹) '' C, hc.image (continuous_id.mul continuous_const), fun g hg => ?_⟩
-  obtain ⟨z, hz, c, m, e⟩ := h (g*a) (by
-    unfold matrixCoeff
-    rw [map_mul, End.mul_apply]
-    exact hg)
-  exact ⟨z, hz, _, ⟨c, m, rfl⟩, by rw [← mul_assoc, ← e, mul_inv_cancel_right]⟩
+  refine Submodule.eq_top_iff'.1 (cyclic p ir v hv (compactSpace fun g => l.val.comp (p.toFun g))
+    fun a => show Good _ from ⟨_, hc.image (continuous_mul_const a⁻¹), fun g hg => ?_⟩) x
+  obtain ⟨z, hz, c, m, e⟩ := h (g * a) (by simpa [matrixCoeff] using hg)
+  exact ⟨z, hz, _, ⟨c, m, rfl⟩, by simp [← mul_assoc, ← e]⟩
 
 lemma allGood (ir : IsIrreducible p) (ad : IsAdmissible p)
     (v : V) (l : SmoothDual p) (nz : ∃ g, matrixCoeff p v l g ≠ 0)
     (h : Good (matrixCoeff p v l)) (x : V) (f : SmoothDual p) :
     Good (matrixCoeff p x f) := by
   obtain ⟨b, hb⟩ := nz
-  have hv : v ≠ 0 := by rintro rfl; simp [matrixCoeff] at hb
-  have hl : l ≠ 0 := by rintro rfl; simp [matrixCoeff] at hb
-  let W := compactSpace (X := SmoothDual p) (fun g => (Dual.eval k V (p.toFun g x)).comp (SmoothDual p).subtype)
-  suffices W = ⊤ from show f ∈ W by rw [this]; trivial
-  apply cyclic _ (irreducible p ir ad) l hl
+  have hv : v ≠ 0 := fun e => hb (by simp [e, matrixCoeff])
+  have hl : l ≠ 0 := fun e => hb (by simp [e, matrixCoeff])
   obtain ⟨C, hc, j⟩ := spread p ir v hv l h x
-  intro a
-  refine ⟨(fun c => a * c) '' C, hc.image (continuous_const.mul continuous_id), fun g hg => ?_⟩
-  obtain ⟨z, hz, c, m, e⟩ := j (a⁻¹*g) (by
-    unfold matrixCoeff
-    rw [map_mul, End.mul_apply]
-    exact hg)
-  refine ⟨z, hz, _, ⟨c, m, rfl⟩, ?_⟩
-  rw [← mul_assoc, ← (Subgroup.mem_center_iff.mp hz a), mul_assoc, ← e, mul_inv_cancel_left]
+  refine Submodule.eq_top_iff'.1 (cyclic _ (irreducible p ir ad) l hl
+    (compactSpace (X := SmoothDual p) fun g => (Dual.eval k V (p.toFun g x)).comp (SmoothDual p).subtype)
+    fun a => show Good _ from ⟨_, hc.image (continuous_const_mul a), fun g hg => ?_⟩) f
+  obtain ⟨z, hz, c, m, e⟩ := j (a⁻¹ * g) (by rw [matrixCoeff, map_mul]; exact hg)
+  exact ⟨z, hz, _, ⟨c, m, rfl⟩, by
+    rw [← mul_assoc, ← Subgroup.mem_center_iff.1 hz, mul_assoc, ← e, mul_inv_cancel_left]⟩
 
 lemma admissible (ir : IsIrreducible p)
     (ω : Subgroup.center H →* kˣ) (hw : HasCentralCharacter p ω)
     (v : V) (hv : v ≠ 0) (h : ∀ l, Good (matrixCoeff p v l)) :
     IsAdmissible p := by
   intro L hc ho
-  obtain ⟨P, hp, hi, _⟩ := proj p L hc
-  let S := Set.range fun g => P (p.toFun g v)
-  have st : Submodule.span k S = ⊤ := by
-    have e := cyclic p ir v hv ((Submodule.span k S).comap P)
-      (fun g => Submodule.subset_span (show P (p.toFun g v) ∈ S from ⟨g, rfl⟩))
-    apply top_unique
-    intro x _
-    have m : x.val ∈ (Submodule.span k S).comap P := by rw [e]; trivial
-    rwa [Submodule.mem_comap, hp] at m
-  obtain ⟨B, bs, be, bi⟩ := exists_linearIndependent k S
-  have bt : Submodule.span k B = ⊤ := be.trans st
-  let b := Basis.mk bi (by rw [Subtype.range_coe, bt])
-  let l : Dual k (fixedSubspace p L) := b.constr k (fun _ => (1 : k))
-  obtain ⟨f, ef⟩ := extend p L ho hc P hi l
-  obtain ⟨C, hC, j⟩ := h f.val
-  let R := P '' ((fun g => p.toFun g v) '' C)
-  have rt : Submodule.span k R = ⊤ := by
-    apply top_unique
-    rw [← bt]
-    · apply Submodule.span_le.mpr
-      intro x hx
-      have ex : l x = 1 := by
-        have q := b.constr_basis k (fun _ => (1 : k)) (⟨x, hx⟩ : B)
-        simpa [b, l, Basis.mk_apply] using q
-      obtain ⟨g, rfl⟩ := bs hx
-      obtain ⟨z, hz, c, mc, eg⟩ := j g (by
-        unfold matrixCoeff
-        rw [ef, LinearMap.comp_apply, ex]
-        exact one_ne_zero)
-      change P (p.toFun g v) ∈ Submodule.span k R
-      rw [eg, map_mul, End.mul_apply, hw ⟨z, hz⟩, map_smul]
-      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨c, mc, rfl⟩, rfl⟩)
-  exact ⟨Submodule.fg_def.mpr ⟨R, (finiteOrbit p v hC).image P, rt⟩⟩
+  obtain ⟨P, hp, hi⟩ := proj p L hc
+  have st : ⊤ ≤ Submodule.span k (P '' .range fun g => p.toFun g v) := by
+    rw [Submodule.span_image, cyclic p ir v hv (.span k (.range fun g => p.toFun g v))
+      fun g => Submodule.subset_span ⟨g, rfl⟩, Submodule.map_top]
+    exact fun x _ => ⟨x, hp x⟩
+  let b := Basis.ofSpan st
+  obtain ⟨f, ef⟩ := extend p L ho hc P hi (b.constr k fun _ => 1)
+  obtain ⟨C, hC, j⟩ := h f
+  refine ⟨Submodule.fg_def.2 ⟨_, (finiteOrbit p v hC).image P,
+    top_unique (b.span_eq.ge.trans (Submodule.span_le.2 ?_))⟩⟩
+  rintro _ ⟨i, rfl⟩
+  obtain ⟨_, ⟨g, rfl⟩, e⟩ := Basis.ofSpan_subset st ⟨i, rfl⟩
+  obtain ⟨z, hz, c, m, rfl⟩ := j g (by
+    rw [matrixCoeff, ef, LinearMap.comp_apply, e, b.constr_basis]
+    exact one_ne_zero)
+  change P (p.toFun _ v) = b i at e
+  rw [← e, map_mul, End.mul_apply, hw ⟨z, hz⟩, map_smul]
+  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, ⟨c, m, rfl⟩, rfl⟩)
 
 end
 end TDProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_292663.main := by
   intro H _ _ _ _ k _ _ V _ _ p
-  refine ⟨TDProof.duality p, TDProof.irreducible p, ?_, ?_⟩
-  · rintro ir ad ⟨v, l, nz, h⟩
-    exact TDProof.allGood p ir ad v l nz h
-  · rintro ir ⟨ω, hw⟩ ⟨v, hv, h⟩
-    exact ⟨TDProof.admissible p ir ω hw v hv h, fun x l => TDProof.spread p ir v hv l (h l) x⟩
+  exact ⟨TDProof.duality p, TDProof.irreducible p,
+    fun ir ad ⟨v, l, nz, h⟩ => TDProof.allGood p ir ad v l nz h,
+    fun ir ⟨ω, hw⟩ ⟨v, hv, h⟩ => ⟨TDProof.admissible p ir ω hw v hv h,
+      fun x l => TDProof.spread p ir v hv l (h l) x⟩⟩
