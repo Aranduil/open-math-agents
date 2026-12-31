@@ -1,5 +1,12 @@
 import OMAStatements.S_oeis_a190091
 
+-- Credit: @jleguina (original geometry and enumeration in #26956)
+-- Source: https://oeis.org/A190091 (R. H. Hardin and Colin Barker)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/26956
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a190091.lean
+-- Use the strict order of all four vertices for injectivity and a
+-- first difference for the count and generating function.
+
 namespace OMA.S_oeis_a190091
 
 open Finset
@@ -120,12 +127,6 @@ lemma canR_ne {k m : ℕ} {p r q s : Fin k × Fin m} (h : CanR (p,r,q,s)) :
   have ne (a b : Fin k × Fin m) (h : ix a < ix b) : a ≠ b := fun e => (ne_of_lt h) (congrArg ix e)
   exact ⟨ne _ _ (by omega),ne _ _ u,ne _ _ (by omega),(ne q r (by omega)).symm,(ne _ _ w).symm,ne _ _ v⟩
 
-lemma bounds {k m : ℕ} {p r q s : Fin k × Fin m} (h : CanR (p,r,q,s))
-    {x} (hx : x ∈ ({p,r,q,s} : Finset (Fin k × Fin m))) : ix p ≤ ix x ∧ ix x ≤ ix r := by
-  obtain ⟨u,v,w⟩ := ordered h
-  simp only [mem_insert,mem_singleton] at hx
-  rcases hx with rfl|rfl|rfl|rfl <;> omega
-
 /-- A tuple of a rhombus whose diagonals are p r and q s with p before r and q before s. -/
 lemma can_of {k m : ℕ} (p r q s : Fin k × Fin m) (hD : Dg p r q s) (h1 : ix p < ix r)
     (h2 : ix q < ix s) (hne : ix p ≠ ix q) :
@@ -160,33 +161,22 @@ lemma card_rh (k m : ℕ) :
     have hc := (mem_filter.mp ht).2
     have hc' := (mem_filter.mp ht').2
     dsimp only at h
-    have hp : p' = p := ix_inj (le_antisymm
-      (bounds hc' (by rw [← h]; simp : p ∈ _)).1 (bounds hc (by rw [h]; simp : p' ∈ _)).1)
-    have hr : r' = r := ix_inj (le_antisymm
-      (bounds hc (by rw [h]; simp : r' ∈ _)).2 (bounds hc' (by rw [← h]; simp : r ∈ _)).2)
-    subst p' r'
-    obtain ⟨a,b,c,d,e,-⟩ := canR_ne hc
-    obtain ⟨-,b',c',d',e',-⟩ := canR_ne hc'
-    have hz := congrArg (fun t => (t.erase p).erase r) h
-    simp [a,b,c,d,e,b',c',d',e'] at hz
-    have u := (ordered hc).2.1
-    have v := (ordered hc').2.1
-    have hq : q = q' := by
-      have g : q ∈ ({q',s'} : Finset _) := by rw [← hz]; simp
-      have g' : q' ∈ ({q,s} : Finset _) := by rw [hz]; simp
-      simp only [mem_insert,mem_singleton] at g g'
-      rcases g with h|h
-      · exact h
-      rcases g' with h'|h'
-      · exact h'.symm
-      rw [h] at u
-      rw [h'] at v
-      omega
-    subst q'
-    have e : s = s' := by
-      have g : s ∈ ({q,s'} : Finset _) := by rw [← hz]; simp
-      exact mem_singleton.mp ((mem_insert.mp g).resolve_left (ne_of_apply_ne ix u.ne'))
-    rw [e]
+    -- Strict row-major order already determines all four labels.
+    have mem (x : Fin k × Fin m) :
+        (x=p ∨ x=r ∨ x=q ∨ x=s) ↔ (x=p' ∨ x=r' ∨ x=q' ∨ x=s') := by
+      have e : x ∈ ({p,r,q,s}:Finset _) ↔ x ∈ ({p',r',q',s'}:Finset _) := by rw [h]
+      simpa using e
+    have a := ordered hc
+    have b := ordered hc'
+    have u := mem p
+    have v := mem p'
+    have w := mem r
+    have z := mem r'
+    have i := mem q
+    have j := mem q'
+    have l := mem s
+    have o := mem s'
+    grind
   · intro T hT
     rw [mem_filter] at hT
     obtain ⟨-, hcard, p, hp, q, hq, r, hr, s, hs, npq, npr, nps, nqr, nqs, nrs, e1, e2, e3⟩ := hT
@@ -286,9 +276,8 @@ lemma caps_card (n : ℕ) : #(caps n) = hs (n+1) + 2*n + (n-1) := by
     split_ifs <;> omega
 
 set_option maxHeartbeats 3500000 in
-theorem a_expand (n : ℕ) : a n = 1 * hs (n + 1) + (2 * (n + 1 - 1) + (1 * (n + 1 - 2) + 0)) := by
-  rw [a,card_rh, show 1 * hs (n+1) + (2 * (n+1-1) + (1 * (n+1-2) + 0)) = #(caps n) by
-    rw [caps_card]; omega]
+theorem a_expand (n : ℕ) : a n = hs (n+1) + 2*n + (n-1) := by
+  rw [a,card_rh,← caps_card]
   refine card_bij (fun z _ => key z.1 z.2.1 z.2.2.1) ?_ ?_ ?_
   · rintro ⟨p,r,q,s⟩ h
     have g := forms p r q s (mem_filter.mp h).2
@@ -352,21 +341,20 @@ theorem odd_form : (∀ n : ℕ, 0 < n → Odd n → (a n : ℚ) = ((n : ℚ) ^ 
   simp (disch := omega) only [Nat.cast_sub, Nat.cast_add, Nat.cast_mul, Nat.cast_one, Nat.cast_ofNat]
   ring
 
-/-- The values a(0..T), from the explicit count. -/
-theorem small : a 0 = 0 ∧ a 1 = 2 ∧ a 2 = 6 ∧ a 3 = 10 ∧ a 4 = 15 ∧ a 5 = 20 ∧ a 6 = 26 ∧ a 7 = 32 ∧ a 8 = 39 ∧ a 9 = 46 ∧ a 10 = 54 ∧ a 11 = 62 ∧ a 12 = 71 := by
-  simp only [a_expand]
-  decide +kernel
+-- Every new row adds two unit squares and, from the third row,
+-- a large square. Diamonds contribute floor((n+1)/2).
+theorem added (n : ℕ) (h : 1 ≤ n) : a (n+1) = a n + 3 + (n+1)/2 := by
+  rw [a_expand,a_expand,hs_succ (n+1)]
+  omega
 
-/-- a(n) = 2 a(n-1) - 2 a(n-3) + a(n-4) for n ≥ 5. -/
-theorem rec4 (n : ℕ) (hn : 5 ≤ n) : (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 3) + a (n - 4) := by
-  obtain ⟨p, rfl⟩ : ∃ p, n = p + 4 := ⟨n - 4, by omega⟩
-  change (a (p + 4) : ℤ) = 2 * a (p + 3) - 2 * a (p + 1) + a p
-  simp only [a_expand]
-  have h1 := hs_succ (p + 1)
-  have h2 := hs_succ (p + 2)
-  have h3 := hs_succ (p + 3)
-  have h4 := hs_succ (p + 4)
-  simp only [Nat.add_assoc, Nat.reduceAdd] at h1 h2 h3 h4 ⊢
+theorem rec4 (m : ℕ) : (a (m+5) : ℤ) = 2*a (m+4)-2*a (m+2)+a (m+1) := by
+  have a₁ := added (m+1) (by omega)
+  have a₂ := added (m+2) (by omega)
+  have a₃ := added (m+3) (by omega)
+  have a₄ := added (m+4) (by omega)
+  simp only [Nat.add_assoc, Nat.reduceAdd] at a₁ a₂ a₃ a₄
+  rw [show (m+4)/2=(m+2)/2+1 by omega] at a₃
+  rw [show (m+5)/2=(m+3)/2+1 by omega] at a₄
   omega
 
 end OMA.S_oeis_a190091
@@ -378,9 +366,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a190091.main := by
   ext n
   simp only [map_add, map_sub, ← map_ofNat C, coeff_mul_C,
     coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_mk]
-  rcases Nat.lt_or_ge n 13 with h|h
-  · interval_cases n <;> simp [small]
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
+  rcases Nat.lt_or_ge n 5 with h|h
+  · interval_cases n <;> simp [a_expand] <;> decide +kernel
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' h
     simp (disch := omega) only [coeff_succ_mul_X, coeff_mk, if_neg, if_pos]
-    rw [← show m+13-1=m+12 by rfl]
-    linear_combination rec4 (m+13) (by omega)
+    rw [show m+5-3=m+2 by rfl,show m+5-4=m+1 by rfl]
+    linear_combination rec4 m
