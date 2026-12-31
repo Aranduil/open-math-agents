@@ -1,68 +1,59 @@
 import OMAStatements.S_mo_40866
-
-open OMA.S_mo_40866
-
-namespace OMA.P_mo_40866
-
-abbrev T : Type := {l : List (Fin 2) // (1 : Fin 2) ∈ l}
-
-lemma lex_cons_zero (u : List (Fin 2)) (hu : (1 : Fin 2) ∈ u) :
-    List.Lex (· < ·) ((0 : Fin 2) :: u) u := by
-  induction u with
-  | nil => simp at hu
-  | cons a r ih =>
-    by_cases ha : a = 1
-    · subst ha
-      exact List.Lex.rel (by decide)
-    · have ha0 : a = 0 := by omega
-      subst ha0
-      have hr : (1 : Fin 2) ∈ r := by
-        rcases List.mem_cons.mp hu with h | h
-        · exact absurd h (by decide)
-        · exact h
-      exact List.Lex.cons (ih hr)
-
-lemma inf_T : Infinite T := by
-  refine Infinite.of_injective
-    (fun n : ℕ => (⟨List.replicate n (0 : Fin 2) ++ [1], by simp⟩ : T)) ?_
-  intro a b h
-  have h2 := congrArg (fun x : T => x.1.length) h
-  simpa using h2
-
-def rho (e : T ≃ ℤ) : Multiplicative ℤ →* Equiv.Perm (List (Fin 2)) :=
-  Equiv.Perm.ofSubtype.comp
-    { toFun := fun g => e.trans ((Equiv.addRight (Multiplicative.toAdd g)).trans e.symm)
-      map_one' := by ext x; simp
-      map_mul' := by
-        intro a b
-        refine Equiv.ext fun x => ?_
-        simp [Equiv.Perm.mul_apply]
-        ring }
-
-end OMA.P_mo_40866
-
-open OMA.P_mo_40866 in
+import Mathlib
+namespace Work
+abbrev S := {l : List (Fin 2) // (1 : Fin 2) ∈ l}
+instance : Infinite S := by
+  apply Infinite.of_injective (fun n : ℕ => (⟨List.replicate n 0 ++ [1], by simp⟩ : S))
+  intro n m h
+  have := congrArg (fun x : S => x.val.length) h
+  simpa using this
+noncomputable instance : Denumerable S := by
+  letI := Encodable.ofCountable S
+  exact Denumerable.ofEncodableOfInfinite S
+noncomputable def e : S ≃ ℤ := (Denumerable.eqv S).trans (Denumerable.eqv ℤ).symm
+noncomputable def shift (g : Multiplicative ℤ) : Equiv.Perm S :=
+  e.trans ((Equiv.addLeft g.toAdd).trans e.symm)
+noncomputable def rho : Multiplicative ℤ →* Equiv.Perm (List (Fin 2)) where
+  toFun g := (shift g).extendDomain (Equiv.refl S)
+  map_one' := by
+    ext l
+    by_cases h : (1 : Fin 2) ∈ l <;> simp [Equiv.Perm.extendDomain, shift, h]
+  map_mul' := by
+    intro g k
+    ext l
+    by_cases h : (1 : Fin 2) ∈ l <;> simp [Equiv.Perm.extendDomain, shift, h, add_assoc]
+ theorem lower (l : List (Fin 2)) (h : (1 : Fin 2) ∈ l) : List.Lex (· < ·) (0 :: l) l := by
+  induction l with
+  | nil => simp at h
+  | cons a l ih =>
+    by_cases ha : a = 0
+    · subst a
+      apply List.Lex.cons
+      apply ih
+      simpa using h
+    · apply List.Lex.rel
+      have := a.isLt
+      have : a.val ≠ 0 := by simpa using ha
+      change 0 < a.val
+      omega
+end Work
 theorem OMA.solution : type_of% @OMA.S_mo_40866.main := by
-  have : Infinite T := inf_T
-  have : Denumerable T := Denumerable.ofEncodableOfInfinite T
-  let e : T ≃ ℤ := (Denumerable.eqv T).trans Equiv.intEquivNat.symm
-  refine ⟨rho e, [1], ?_⟩
-  rintro ⟨u, ⟨g, hg⟩, hmin⟩
-  have hw : (1 : Fin 2) ∈ ([1] : List (Fin 2)) := by simp
-  have hu : (1 : Fin 2) ∈ u := by
-    rw [← hg]
-    simp only [rho, MonoidHom.comp_apply, MonoidHom.coe_mk, OneHom.coe_mk]
-    rw [Equiv.Perm.ofSubtype_apply_of_mem (p := fun l : List (Fin 2) => (1 : Fin 2) ∈ l) _ hw]
-    exact Subtype.property _
-  have hu' : (1 : Fin 2) ∈ (0 : Fin 2) :: u := List.mem_cons_of_mem _ hu
-  have hlex := lex_cons_zero u hu
-  have hmem : ∃ h : Multiplicative ℤ, rho e h [1] = (0 : Fin 2) :: u := by
-    refine ⟨Multiplicative.ofAdd (e ⟨(0 : Fin 2) :: u, hu'⟩ - e ⟨[1], hw⟩), ?_⟩
-    simp only [rho, MonoidHom.comp_apply, MonoidHom.coe_mk, OneHom.coe_mk]
-    rw [Equiv.Perm.ofSubtype_apply_of_mem (p := fun l : List (Fin 2) => (1 : Fin 2) ∈ l) _ hw]
-    simp
-  have hne : (0 : Fin 2) :: u ≠ u := fun h => by
+  classical
+  let w : Work.S := ⟨[1], by simp⟩
+  refine ⟨Work.rho, w.val, ?_⟩
+  rintro ⟨u, ⟨g, rfl⟩, hu⟩
+  have hg : (1 : Fin 2) ∈ Work.rho g w.val := by
+    simpa [Work.rho, Equiv.Perm.extendDomain, Work.shift, w] using
+      (Work.e.symm (g.toAdd + Work.e w)).property
+  let u : Work.S := ⟨Work.rho g w.val, hg⟩
+  let v : Work.S := ⟨0 :: u.val, by simp [u, hg]⟩
+  have hv : ∃ k : Multiplicative ℤ, Work.rho k w.val = v.val := by
+    refine ⟨Multiplicative.ofAdd (Work.e v - Work.e w), ?_⟩
+    simp [Work.rho, Equiv.Perm.extendDomain, Work.shift, w]
+  have hne : v.val ≠ u.val := by
+    intro h
     have := congrArg List.length h
-    simp at this
-  have h1 := hmin _ hmem hne
-  exact lt_asymm (show u < (0 : Fin 2) :: u from h1) hlex
+    simp [v] at this
+  have hh := hu v.val hv hne
+  have hl := Work.lower u.val u.property
+  exact asymm hl hh
