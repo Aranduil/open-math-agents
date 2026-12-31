@@ -83,10 +83,7 @@ lemma W_zero (r : S) : W 0 r = 1 := by
 /-- Prepending the row r. -/
 def consEmb (n : ℕ) (r : S) : (Fin (n + 1) → S) ↪ (Fin (n + 2) → S) where
   toFun g := Fin.cons r g
-  inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
+  inj' g g' h := by simp_all
 
 lemma consEmb_apply (n : ℕ) (r : S) (g : Fin (n + 1) → S) :
     consEmb n r g = Fin.cons r g := rfl
@@ -105,7 +102,7 @@ lemma W_succ (n : ℕ) (r : S) :
           rw [← h0]; exact (Fin.cons_self_tail g).symm
         rw [hg, valid_cons] at hv
         exact hv
-      · rw [← h0]; exact Fin.cons_self_tail g
+      · aesop
     · rintro ⟨g', hg', rfl⟩
       exact ⟨(valid_cons r g').2 hg', by simp⟩
   unfold W
@@ -119,13 +116,8 @@ lemma W_succ (n : ℕ) (r : S) :
     constructor
     · rintro ⟨⟨_, hg⟩, h0⟩
       exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨h0 ▸ hrs, hg⟩, h0⟩
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨hst, _⟩, h0⟩
-    exact hrs (h0 ▸ hst)
+    · grind
+  · aesop
 
 /-- The index of a row r in the tables below: the binary number r 0 r 1 ... r 3. -/
 def idx (r : S) : ℕ := 8 * (r 0).val + 4 * (r 1).val + 2 * (r 2).val + (r 3).val
@@ -194,7 +186,7 @@ lemma a_rec (k : ℕ) :
   rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl (fun r _ => W_rec k r)
 
-lemma a1 : a 1 = 28 := by rw [a_sum]; simp only [W1]; decide +kernel
+lemma a1 : a 1 = 28 := by rfl
 lemma a2 : a 2 = 56 := by rw [a_sum]; simp only [W2]; decide +kernel
 lemma a3 : a 3 = 104 := by rw [a_sum]; simp only [W3]; decide +kernel
 lemma a4 : a 4 = 178 := by rw [a_sum]; simp only [W4]; decide +kernel
@@ -210,12 +202,8 @@ lemma Q_rec (m : ℕ) :
     Q (m + 8) + 5 * Q (m + 6) + 4 * Q (m + 3) = 4 * Q (m + 7) + 5 * Q (m + 4) + Q (m + 2) := by
   unfold Q
   rcases Nat.mod_two_eq_zero_or_one m with h | h
-  · rw [if_pos (by omega), if_pos (by omega), if_neg (by omega), if_neg (by omega), if_pos (by omega), if_pos (by omega)]
-    push_cast
-    ring
-  · rw [if_neg (by omega), if_neg (by omega), if_pos (by omega), if_pos (by omega), if_neg (by omega), if_neg (by omega)]
-    push_cast
-    ring
+  · grind
+  · grind
 
 lemma a_eq_Q (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = Q n := by
   induction n using Nat.strong_induction_on with

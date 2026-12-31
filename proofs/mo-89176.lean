@@ -10,16 +10,14 @@ private lemma abs_sum_le_two_norm (u : Fin 3 → ℝ) (hu : u 0 + u 1 + u 2 = 0)
   rcases le_total 0 (u 0) with ha | ha <;>
     rcases le_total 0 (u 1) with hb | hb <;>
     rcases le_total 0 (u 2) with hc | hc
-  · rw [abs_of_nonneg ha, abs_of_nonneg hb, abs_of_nonneg hc]
-    linarith [norm_nonneg u]
-  · rw [abs_of_nonneg ha, abs_of_nonneg hb, abs_of_nonpos hc]; linarith [abs_of_nonpos hc]
-  · rw [abs_of_nonneg ha, abs_of_nonpos hb, abs_of_nonneg hc]; linarith [abs_of_nonpos hb]
-  · rw [abs_of_nonneg ha, abs_of_nonpos hb, abs_of_nonpos hc]; linarith [abs_of_nonneg ha]
-  · rw [abs_of_nonpos ha, abs_of_nonneg hb, abs_of_nonneg hc]; linarith [abs_of_nonpos ha]
-  · rw [abs_of_nonpos ha, abs_of_nonneg hb, abs_of_nonpos hc]; linarith [abs_of_nonneg hb]
-  · rw [abs_of_nonpos ha, abs_of_nonpos hb, abs_of_nonneg hc]; linarith [abs_of_nonneg hc]
-  · rw [abs_of_nonpos ha, abs_of_nonpos hb, abs_of_nonpos hc]
-    linarith [norm_nonneg u]
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
+  · grind
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_89176.main) := by
   intro hmain
