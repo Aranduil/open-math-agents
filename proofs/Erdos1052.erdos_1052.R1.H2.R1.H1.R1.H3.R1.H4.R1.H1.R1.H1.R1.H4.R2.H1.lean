@@ -737,6 +737,18 @@ end OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_R1_H1_R1_H3_R1.Five
 
 namespace OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H3_R1_H4_R1_H1_R1_H1_R1_H3_R1.FiveFortyOne.SignedPairArithmetic
 open Finset
+
+private abbrev sR (T W : ℕ) (K H : Finset ℕ) : Prop :=
+  (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
+  let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
+  let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
+  let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
+  let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
+  let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
+  let left := total - ∑m∈H, (1:ℚ)/m
+  let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
+  let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
+  left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
 private theorem primes_in_interval {x lo hi : ℕ} (choices : List ℕ) (prime : x.Prime)
     (lower : lo ≤ x) (upper : x<hi)
     (cert : ∀ i : Fin hi, lo ≤ i.val → i.val.Prime → i.val ∈ choices) : x ∈ choices :=
@@ -744,304 +756,164 @@ private theorem primes_in_interval {x lo hi : ℕ} (choices : List ℕ) (prime :
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow0 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 25 25 ∅ H := by
+private theorem sR0 :
+  ∃ H, sR 25 25 ∅ H := by
   let keys : List ℕ := [1,25,4,10,16,160,256,40,328,400]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow1 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 7 16 {7} H := by
+private theorem sR1 :
+  ∃ H, sR 7 16 {7} H := by
   let keys : List ℕ := [1,4,25,28,10,16,160,196,256,280,40,328,343,
     49,7,400,64,448,70,490,82]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow2 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 7 11 {7,11} H := by
+private theorem sR2 :
+  ∃ H, sR 7 11 {7,11} H := by
   let keys : List ℕ := [1,4,25,28,88,10,16,160,22,196,256,280,40,
     328,343,49,7,352]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow3 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 7 13 {7,13} H := by
+private theorem sR3 :
+  ∃ H, sR 7 13 {7,13} H := by
   let keys : List ℕ := [1,4,7,13,25]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow4 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 11 29 {11} H := by
+private theorem sR4 :
+  ∃ H, sR 11 29 {11} H := by
   let keys : List ℕ := [1,25,4,88,10,16,160,22,256,40,328,352,55,
     400,64,451,82,550,100,121,820,1024,1210,1312,205,1408,
     220]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow5 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 11 13 {11,13} H := by
+private theorem sR5 :
+  ∃ H, sR 11 13 {11,13} H := by
   let keys : List ℕ := [1,13,25,4,88,130,10,16,160,22,208,256,40,
     325,328,352,52,55,400,64,451]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow6 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 11 17 {11,17} H := by
+private theorem sR6 :
+  ∃ H, sR 11 17 {11,17} H := by
   let keys : List ℕ := [1,25,4,85,88,10,16,160,22,34,256,40,328,
     340,352,55,400,64,451,82,550,100,697,748,121,820,
     136,1024,187,1210]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow7 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 11 19 {11,19} H := by
+private theorem sR7 :
+  ∃ H, sR 11 19 {11,19} H := by
   let keys : List ℕ := [1,10,25,4,88,16,160]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow8 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 11 23 {11,23} H := by
+private theorem sR8 :
+  ∃ H, sR 11 23 {11,23} H := by
   let keys : List ℕ := [1,25,4,46,88,10,16,160,22,253,256]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow9 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 13 18 {13} H := by
+private theorem sR9 :
+  ∃ H, sR 13 18 {13} H := by
   let keys : List ℕ := [1,13,25,4,130,10,16,160,208,256,40,325,328,
     52,400,64,82,100]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow10 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 13 17 {13,17} H := by
+private theorem sR10 :
+  ∃ H, sR 13 17 {13,17} H := by
   let keys : List ℕ := [1,13,25,4,85,130,10,16]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow11 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 17 18 {17} H := by
+private theorem sR11 :
+  ∃ H, sR 17 18 {17} H := by
   let keys : List ℕ := [1,25,4,85,10,16,160,34,256,40,328,340,400,
     64,82,100,697,820,136,1024,1312,205]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow12 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 19 20 {19} H := by
+private theorem sR12 :
+  ∃ H, sR 19 20 {19} H := by
   let keys : List ℕ := [1,10,25,4,16]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
 set_option maxRecDepth 65536 in
 set_option maxHeartbeats 8000000 in
-private theorem signedRow13 :
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
-  ∃ H, signedRow 23 24 {23} H := by
+private theorem sR13 :
+  ∃ H, sR 23 24 {23} H := by
   let keys : List ℕ := [1,25,4,46,10]
   let H : Finset ℕ := ⟨keys, by decide +kernel⟩
   refine ⟨H, ?_⟩
+  unfold sR
   dsimp only
   decide +kernel
 
@@ -1061,21 +933,10 @@ theorem case_data {z w : ℕ} (zp : z.Prime) (wp : w.Prime)
       let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
       let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
       left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left) := by
-  let signedRow (T W : ℕ) (K H : Finset ℕ) : Prop :=
-    (∀ m∈H, m≠0 ∧ m%3=1 ∧ m.primeFactors ⊆ ({2,5,41} : Finset ℕ)∪K) ∧
-    let geom (p : ℕ) : ℚ := (p:ℚ)/((p:ℚ)-1)
-    let sign (p : ℕ) := if p∈K ∧ p%3=2 then (p:ℚ)/(p+1) else geom p
-    let price (q : ℕ) : ℚ := if q=7 then 64/51 else ((q:ℚ)+1)/((q:ℚ)-1)
-    let repeatWeight (p : ℕ) : ℚ := 1+1/(p:ℚ)^2
-    let total := (41/16*geom T*geom W + 205/378*sign T*sign W)/2
-    let left := total - ∑m∈H, (1:ℚ)/m
-    let pre := (1+1/(2:ℚ)^125)*(1+1/(5:ℚ)^2)*(1+1/(41:ℚ)^2)*repeatWeight T*repeatWeight W
-    let ok := fun m : ℕ => decide ((2*m-1).Prime ∧ (2*m-1)%3=1 ∧ 2*m-1∉K)
-    left < 1 ∧ (∏m∈H.filter (fun m => ok m),price (2*m-1))*pre < (197/100)*(1-left)
   change ∃ T W : ℕ, ∃ K H : Finset ℕ, 2≤T ∧ 2≤W ∧ T≤z ∧ W≤w ∧ K⊆{z,w} ∧
-      (T∈K → T=z) ∧ (W∈K → W=w) ∧ signedRow T W K H
+      (T∈K → T=z) ∧ (W∈K → W=w) ∧ sR T W K H
   by_cases high : 25 ≤ z
-  · obtain ⟨H,good⟩ := signedRow0
+  · obtain ⟨H,good⟩ := sR0
     exact ⟨25,25,∅,H,by decide,by decide,by omega,by omega,by simp,
       by simp,by simp,good⟩
   have upper : z<25 := by omega
@@ -1083,57 +944,57 @@ theorem case_data {z w : ℕ} (zp : z.Prime) (wp : w.Prime)
   simp only [List.mem_cons, List.not_mem_nil, or_false] at exactZ
   rcases exactZ with rfl | rfl | rfl | rfl | rfl | rfl
   · by_cases high : 16 ≤ w
-    · obtain ⟨H,good⟩ := signedRow1
+    · obtain ⟨H,good⟩ := sR1
       exact ⟨7,16,{7},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
     have upper : w<16 := by omega
     have exactW := primes_in_interval [11,13] wp (Nat.succ_le_of_lt order) upper (by decide +kernel)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at exactW
     rcases exactW with rfl | rfl
-    · obtain ⟨H,good⟩ := signedRow2
+    · obtain ⟨H,good⟩ := sR2
       exact ⟨7,11,{7,11},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
-    · obtain ⟨H,good⟩ := signedRow3
+    · obtain ⟨H,good⟩ := sR3
       exact ⟨7,13,{7,13},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
   · by_cases high : 29 ≤ w
-    · obtain ⟨H,good⟩ := signedRow4
+    · obtain ⟨H,good⟩ := sR4
       exact ⟨11,29,{11},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
     have upper : w<29 := by omega
     have exactW := primes_in_interval [13,17,19,23] wp (Nat.succ_le_of_lt order) upper (by decide +kernel)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at exactW
     rcases exactW with rfl | rfl | rfl | rfl
-    · obtain ⟨H,good⟩ := signedRow5
+    · obtain ⟨H,good⟩ := sR5
       exact ⟨11,13,{11,13},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
-    · obtain ⟨H,good⟩ := signedRow6
+    · obtain ⟨H,good⟩ := sR6
       exact ⟨11,17,{11,17},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
-    · obtain ⟨H,good⟩ := signedRow7
+    · obtain ⟨H,good⟩ := sR7
       exact ⟨11,19,{11,19},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
-    · obtain ⟨H,good⟩ := signedRow8
+    · obtain ⟨H,good⟩ := sR8
       exact ⟨11,23,{11,23},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
   · by_cases high : 18 ≤ w
-    · obtain ⟨H,good⟩ := signedRow9
+    · obtain ⟨H,good⟩ := sR9
       exact ⟨13,18,{13},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
     have upper : w<18 := by omega
     have exactW := primes_in_interval [17] wp (Nat.succ_le_of_lt order) upper (by decide +kernel)
     simp only [List.mem_cons, List.not_mem_nil, or_false] at exactW
     rcases exactW with rfl
-    · obtain ⟨H,good⟩ := signedRow10
+    · obtain ⟨H,good⟩ := sR10
       exact ⟨13,17,{13,17},H,by decide,by decide,by omega,by omega,by simp,
         by simp,by simp,good⟩
-  · obtain ⟨H,good⟩ := signedRow11
+  · obtain ⟨H,good⟩ := sR11
     exact ⟨17,18,{17},H,by decide,by decide,by omega,by omega,by simp,
       by simp,by simp,good⟩
-  · obtain ⟨H,good⟩ := signedRow12
+  · obtain ⟨H,good⟩ := sR12
     exact ⟨19,20,{19},H,by decide,by decide,by omega,by omega,by simp,
       by simp,by simp,good⟩
-  · obtain ⟨H,good⟩ := signedRow13
+  · obtain ⟨H,good⟩ := sR13
     exact ⟨23,24,{23},H,by decide,by decide,by omega,by omega,by simp,
       by simp,by simp,good⟩
 
