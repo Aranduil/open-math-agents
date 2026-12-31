@@ -20,9 +20,7 @@ lemma tm_even (m : ℕ) : tm (2 * m) = tm m := by
 lemma tm_odd (m : ℕ) : tm (2 * m + 1) = 1 - tm m := by
   unfold tm
   rw [Nat.digits_def' (by norm_num) (by omega)]
-  have h1 : (2 * m + 1) % 2 = 1 := by omega
-  have h2 : (2 * m + 1) / 2 = m := by omega
-  rw [h1, h2, List.count_cons_self]
+  rw [show (2*m+1)%2 = 1 by omega, show (2*m+1)/2 = m by omega, List.count_cons_self]
   omega
 
 lemma tm_le (n : ℕ) : tm n ≤ 1 := by
@@ -171,7 +169,7 @@ lemma occ_bound (i : ℕ) : |6 * (occ i : ℤ) - i| ≤ 3 * Nat.log 2 i + 12 ∧
   have := ch_le i
   unfold E at hE
   rw [abs_le] at hE ⊢
-  refine ⟨⟨by omega, by omega⟩, by omega⟩
+  omega
 
 /-! ### The scan -/
 
@@ -232,49 +230,30 @@ lemma inv (k : ℕ) : ∃ i,
   | succ k ih =>
     obtain ⟨i, ⟨hp, hk, hz⟩ | ⟨hp, hno, hk, hz⟩⟩ := ih
     · by_cases hQ : tm i = 1 ∧ tm (i + 1) = 1
-      · have hm : tm (pos k) = 1 ∧ tm (pos k + 1) = 0 ∧ tm (pos k + 2) = 1 ∧ tm (pos k + 3) = 0 := by rw [hp]; exact (match_even i).mpr hQ
-        have hc : occ (i + 2) = occ i + 1 := by
-          rw [occ_succ, occ_succ, if_pos hQ, if_neg (no_double i hQ)]
-        refine ⟨i + 2, Or.inl ⟨?_, ?_, ?_⟩⟩
-        · rw [pos_succ, if_pos hm, hp]; ring
-        · rw [hc]; push_cast; linarith
-        · have hw : w k = 1 := by unfold w; rw [if_pos hm]
-          rw [Z_succ, hw, hc]
-          norm_num; linarith
-      · have hm : ¬ (tm (pos k) = 1 ∧ tm (pos k + 1) = 0 ∧ tm (pos k + 2) = 1 ∧ tm (pos k + 3) = 0) := by rw [hp]; exact fun h => hQ ((match_even i).mp h)
-        refine ⟨i, Or.inr ⟨?_, hQ, ?_, ?_⟩⟩
-        · rw [pos_succ, if_neg hm, hp]
-        · push_cast; linarith
-        · have hw : w k = tm i := by unfold w; rw [if_neg hm, hp, tm_even]
-          rw [Z_succ, hw]
-          push_cast
-          linarith
-    · have hm : ¬ (tm (pos k) = 1 ∧ tm (pos k + 1) = 0 ∧ tm (pos k + 2) = 1 ∧ tm (pos k + 3) = 0) := by rw [hp]; exact no_match_odd i
-      have hc : occ (i + 1) = occ i := by rw [occ_succ, if_neg hno, add_zero]
-      refine ⟨i + 1, Or.inl ⟨?_, ?_, ?_⟩⟩
-      · rw [pos_succ, if_neg hm, hp]; ring
-      · rw [hc]; push_cast; linarith
-      · have hw : w k = 1 - tm i := by unfold w; rw [if_neg hm, hp, tm_odd]
-        rw [Z_succ, hw, hc]
-        have := tm_le i
-        rcases (show tm i = 0 ∨ tm i = 1 by omega) with h | h <;> rw [h] at hz ⊢ <;>
-          norm_num at hz ⊢ <;> linarith
+      · refine ⟨i + 2, Or.inl ?_⟩
+        rw [pos_succ, Z_succ, occ_succ, occ_succ]
+        simp only [w, hp]
+        have := (match_even i).mpr hQ
+        have := no_double i hQ
+        grind
+      · refine ⟨i, Or.inr ?_⟩
+        rw [pos_succ, Z_succ]
+        simp only [w, hp]
+        have := (match_even i).not.mpr hQ
+        grind [tm_even, tm_le]
+    · refine ⟨i + 1, Or.inl ?_⟩
+      rw [pos_succ, Z_succ, occ_succ]
+      simp only [w, hp]
+      have := no_match_odd i
+      grind [tm_odd, tm_le]
 
-/-- |9 Z(k) - 5 k| <= 9 log2(2k + 8) + 45. -/
 lemma Z_bound (k : ℕ) : |9 * (Z k : ℤ) - 5 * k| ≤ 9 * Nat.log 2 (2 * k + 8) + 45 := by
-  obtain ⟨i, ⟨hp, hk, hz⟩ | ⟨hp, hno, hk, hz⟩⟩ := inv k
-  · obtain ⟨hb, h2⟩ := occ_bound i
-    have hi : i ≤ 2 * k + 8 := by omega
-    have hlog : Nat.log 2 i ≤ Nat.log 2 (2 * k + 8) := Nat.log_mono_right hi
-    rw [abs_le] at hb ⊢
-    constructor <;> omega
-  · obtain ⟨hb, h2⟩ := occ_bound i
-    have hi : i ≤ 2 * k + 8 := by omega
-    have hlog : Nat.log 2 i ≤ Nat.log 2 (2 * k + 8) := Nat.log_mono_right hi
-    have hind := ind_le i
-    generalize (if tm i = 1 then 1 else 0 : ℕ) = e at hz hind
-    rw [abs_le] at hb ⊢
-    constructor <;> omega
+  obtain ⟨i,h⟩ := inv k
+  obtain ⟨hb,h2⟩ := occ_bound i
+  have hlog : Nat.log 2 i ≤ Nat.log 2 (2*k+8) := Nat.log_mono_right (by omega)
+  have := ind_le i
+  rw [abs_le] at hb ⊢
+  omega
 
 -- Every three consecutive input symbols contain both digits.
 lemma gap (k : ℕ) : ∃ d, 1 ≤ d ∧ d ≤ 3 ∧ w (k + d) = 1 := by
