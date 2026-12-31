@@ -1,0 +1,37 @@
+import OMAReductions.R_benzenoid_zero_flux_minimises_huckel_energy_R1_H3_R1_H2_R1_H4_R1_H2_R1_H2_R1_H4_R1_H2_R1_H4_R1_H2_R1_H2_R1_H4_R1_H2_R1_H1_R1_H1_R1_H1_R1
+import Mathlib
+/-! Generic two-pair normalized polynomial evaluation. Credit: @nlhoahiep (problem), merged reduction authors, @damred. -/
+namespace Astra2.FivePathAOriginalNormalizedPolynomialV1
+open MvPolynomial
+open scoped BigOperators
+def take (e:Fin 19→₀ ℕ)(i:Fin 19):ℕ:=if i=1∨i=2 then min (e 1) (e 2) else if i=8∨i=9 then min (e 8) (e 9) else 0
+noncomputable def normWeight (v:Fin 19→ℝ)(e:Fin 19→₀ ℕ):ℝ:=((∏ i,v i^(e i-take e i))*(v 17+(v 3)^2)^(min (e 1) (e 2))*(v 18+(v 10)^2)^(min (e 8) (e 9)))
+lemma take_le (e : Fin 19→₀ ℕ)(i:Fin 19):take e i≤e i := by
+  fin_cases i <;> simp [take,min_le_left,min_le_right]
+lemma normWeight_eq (v:Fin 19→ℝ)(e:Fin 19→₀ ℕ)
+    (h0:v 1*v 2=v 17+(v 3)^2) (h1:v 8*v 9=v 18+(v 10)^2) : (∏ i,v i^(e i))=normWeight v e := by
+  have P : (∏ i,v i^(e i))=(∏ i,v i^(e i-take e i))*(∏ i,v i^(take e i)) := by
+    rw [←Finset.prod_mul_distrib]
+    apply Finset.prod_congr rfl
+    intro i hi
+    rw [←pow_add,Nat.sub_add_cancel (take_le e i)]
+  have Q : (∏ i,v i^(take e i))=(v 1*v 2)^(min (e 1) (e 2))*(v 8*v 9)^(min (e 8) (e 9)) := by
+    simp [Fin.prod_univ_succ,take,mul_pow,mul_assoc]
+  rw [P,Q,h0,h1,normWeight]
+  ring
+theorem normalized_eval_eq (p:MvPolynomial (Fin 19) ℂ)(v:Fin 19→ℝ)
+    (h0:v 1*v 2=v 17+(v 3)^2) (h1:v 8*v 9=v 18+(v 10)^2) :
+    (MvPolynomial.eval (fun i=>(v i:ℂ)) p).re=∑ e∈p.support,(p.coeff e).re*normWeight v e := by
+  classical
+  rw [MvPolynomial.eval_eq',Complex.re_sum]
+  apply Finset.sum_congr rfl
+  intro e he
+  have H : (∏ i,(v i:ℂ)^e i)=((∏ i,v i^e i:ℝ):ℂ) := by
+    push_cast
+    rfl
+  rw [H,Complex.mul_re]
+  simp only [Complex.ofReal_re,Complex.ofReal_im,mul_zero,sub_zero]
+  rw [normWeight_eq v e h0 h1]
+end Astra2.FivePathAOriginalNormalizedPolynomialV1
+
+theorem OMA.solution : OMA.R_benzenoid_zero_flux_minimises_huckel_energy_R1_H3_R1_H2_R1_H4_R1_H2_R1_H2_R1_H4_R1_H2_R1_H4_R1_H2_R1_H2_R1_H4_R1_H2_R1_H1_R1_H1_R1_H1_R1.H1 := Astra2.FivePathAOriginalNormalizedPolynomialV1.normalized_eval_eq
