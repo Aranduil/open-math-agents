@@ -7,19 +7,19 @@ Use the counts themselves as indices so nth_count recovers all seven witnesses.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/2c48c9a106582274bafa577f6f041bfc9b385040/proofs/Erdos1074.erdos_1074.variants.EHSNumbers_init.lean (via LTS Wiki)
 open Nat Erdos1074
 
-def P : ℕ → Prop := (· ∈ EHSNumbers)
+def P := (· ∈ EHSNumbers)
 
 lemma N (m q a : ℕ) (r : ℕ := q) (b : ℕ := 0)
     (h : q.Prime ∧ r.Prime ∧ m ! + 1 = q ^ a * r ^ b ∧
-      q % m = 1 % m ∧ r % m = 1 % m := by norm_num [factorial]) : ¬ P m := by
+      q % m = 1 % m ∧ r % m = 1 % m := by norm_num) : ¬ P m := by
   obtain ⟨u, v, e, f, g⟩ := h
   rintro ⟨-, p, s, t, w⟩
   apply t
   rcases s.dvd_mul.1 (e ▸ w) with d | d <;>
-    rw [prime_eq_prime_of_dvd_pow s (by assumption) d] <;> assumption
+    rwa [prime_eq_prime_of_dvd_pow s (by assumption) d]
 
 lemma M (m p : ℕ) (h : 1 ≤ m ∧ p.Prime ∧ p % m ≠ 1 % m ∧ p ∣ m ! + 1
-    := by norm_num [factorial]) : P m :=
+    := by norm_num) : P m :=
   ⟨h.1, p, h.2⟩
 
 theorem OMA.solution : type_of% @Erdos1074.erdos_1074.variants.EHSNumbers_init := by
@@ -33,5 +33,5 @@ theorem OMA.solution : type_of% @Erdos1074.erdos_1074.variants.EHSNumbers_init :
       M 8 61, M 9 71, N 10 11 1 329891 1, N 11 39916801 1, N 12 13 2 2834329 1,
       M 13 83, M 14 23, M 15 59, M 16 61]
     omega]
-  simp only [c, Set.image_insert_eq, Set.image_singleton, nth_count,
+  simp [c, Set.image_insert_eq, Set.image_singleton, nth_count,
     M 8 61, M 9 71, M 13 83, M 14 23, M 15 59, M 16 61, M 17 661]
