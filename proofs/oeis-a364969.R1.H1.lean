@@ -1,5 +1,8 @@
 import OMAReductions.R_oeis_a364969_R1
 
+-- Source: https://oeis.org/A364969
+-- Prefix facts retained from the previous proof, upstream blob
+-- d44f27920635ecb8f4d96d4170d0193c565e0c56.
 namespace OMA.A364969H1
 
 open OMA.S_oeis_a364969
@@ -79,64 +82,41 @@ private theorem no_odd_one {n : ℕ} (hn : 3 ≤ n) (ho : n % 2 ≠ 0) : a n ≠
   rw [odd_readout (m := m + 1) (by omega) ho, count_step, if_pos rfl]
   omega
 
-private theorem count_ones (m : ℕ) :
-    (pre m).count 1 = ((Finset.range m).filter (fun i => a (i + 1) = 1)).card := by
-  induction m with
-  | zero => simp [pre]
-  | succ m ih =>
-    rw [count_step, ih, Finset.range_add_one, Finset.filter_insert]
-    by_cases h : a (m + 1) = 1
-    · rw [if_pos h, if_pos h, Finset.card_insert_of_notMem (by simp)]
-    · rw [if_neg h, if_neg h, add_zero]
+-- Advance by a single occurrence, keeping the count constant in the gap.
+private theorem hits (hi : Set.Infinite {n : ℕ | a n = 1}) (k : ℕ) :
+    ∃ n, 0 < n ∧ a n = 1 ∧ (pre n).count 1 = k + 1 := by
+  classical
+  induction k with
+  | zero => exact ⟨1,by decide,rfl,rfl⟩
+  | succ k ih =>
+    obtain ⟨m,hm,_,old⟩ := ih
+    have ex : ∃ n, m < n ∧ a n = 1 := by
+      obtain ⟨i,e,p⟩ := hi.exists_gt m
+      exact ⟨i,p,e⟩
+    obtain ⟨lt,atOne⟩ := Nat.find_spec ex
+    have gap (j : ℕ) (lo : m ≤ j) (up : j < Nat.find ex) :
+        (pre j).count 1 = k+1 := by
+      induction j, lo using Nat.le_induction with
+      | base => exact old
+      | succ j hj ih =>
+        rw [count_step,if_neg (fun e => Nat.find_min ex up ⟨by omega,e⟩)]
+        exact ih (by omega)
+    obtain ⟨j,e⟩ : ∃ j, Nat.find ex = j+1 := ⟨Nat.find ex-1,by omega⟩
+    refine ⟨Nat.find ex,by omega,atOne,?_⟩
+    rw [e] at atOne ⊢
+    rw [count_step,if_pos atOne,gap j (by omega) (by omega)]
 
 end OMA.A364969H1
 
 open OMA.S_oeis_a364969 OMA.A364969H1 in
 theorem OMA.solution : OMA.R_oeis_a364969_R1.H1 := by
-  classical
   intro hi k hk
-  by_cases hk1 : k = 1
-  · subst k
-    exact ⟨1, le_rfl, rfl⟩
-  have hex : ∃ m, k ≤ (pre m).count 1 := by
-    obtain ⟨s, hs, hcard⟩ := hi.exists_subset_card_eq k
-    have hpos (i : ℕ) (hi : i ∈ s) : 1 ≤ i := by
-      have he : a i = 1 := hs hi
-      rcases i with _ | i
-      · simp [a, pre] at he
-      · omega
-    refine ⟨s.sup id, ?_⟩
-    rw [count_ones, ← hcard]
-    apply Finset.card_le_card_of_injOn (fun i => i - 1)
-    · intro i hi
-      have hle : i ≤ s.sup id := Finset.le_sup (f := id) hi
-      have hp := hpos i hi
-      simp only [Finset.coe_filter, Finset.mem_range, Set.mem_ofPred_eq]
-      exact ⟨by omega, by rw [show i - 1 + 1 = i by omega]; exact hs hi⟩
-    · intro i hi j hj h
-      have hp := hpos i hi
-      have hq := hpos j hj
-      change i - 1 = j - 1 at h
-      omega
-  let n := Nat.find hex
-  have hn : k ≤ (pre n).count 1 := Nat.find_spec hex
-  have hn2 : 2 ≤ n := by
-    have hc := List.count_le_length (a := (1 : ℕ)) (l := pre n)
-    rw [pre_length] at hc
-    omega
-  obtain ⟨m, hm⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hl : (pre m).count 1 < k := Nat.lt_of_not_ge (Nat.find_min hex (show m < n by omega))
-  rw [hm, count_step] at hn
-  have ha : a (m + 1) = 1 := by
-    by_contra hn'
-    rw [if_neg hn', add_zero] at hn
-    omega
-  have he : (m + 1) % 2 = 0 := by
+  by_cases h : k = 1
+  · exact ⟨1,le_rfl,h.symm⟩
+  obtain ⟨n,hn,e,c⟩ := hits hi (k-1)
+  have he : n % 2 = 0 := by
     by_contra ho
-    exact no_odd_one (by omega) ho ha
-  have hcnt : (pre (m + 1)).count 1 = k := by
-    rw [if_pos ha] at hn
-    rw [count_step, if_pos ha]
-    omega
-  exact ⟨m + 2, by omega, (odd_readout (by omega) (by omega)).trans
-    (show (pre (m + 1)).count (a (m + 1)) = k by rw [ha, hcnt])⟩
+    have len := List.count_le_length (a := 1) (l := pre n)
+    rw [pre_length] at len
+    exact no_odd_one (by omega) ho e
+  exact ⟨n+1,by omega,(odd_readout (by omega) (by omega)).trans (by rw [e,c];omega)⟩
