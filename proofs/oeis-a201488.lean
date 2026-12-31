@@ -27,6 +27,16 @@ private lemma sgn_add (x y : ℤ) : sgn (x + y) = sgn x * sgn y := by
     have h3 : Even (2 * a + 1 + (2 * b + 1)) := ⟨a + b + 1, by ring⟩
     simp [h1, h2, h3]
 
+private lemma exp_sgn_mul (a : ℝ) (x y : ℤ) :
+    Real.exp (-Real.pi * a * (x : ℝ) ^ 2) * (sgn y * Real.exp (-Real.pi * a * (y : ℝ) ^ 2)) =
+    sgn y * (Real.exp (-Real.pi * a * (x : ℝ) ^ 2) * Real.exp (-Real.pi * a * (y : ℝ) ^ 2)) := by
+  ring
+
+private lemma exp_sgn_mul_sgn (a : ℝ) (x y : ℤ) :
+    (sgn x * Real.exp (-Real.pi * a * (x : ℝ) ^ 2)) * (sgn y * Real.exp (-Real.pi * a * (y : ℝ) ^ 2)) =
+    (sgn x * sgn y) * (Real.exp (-Real.pi * a * (x : ℝ) ^ 2) * Real.exp (-Real.pi * a * (y : ℝ) ^ 2)) := by
+  ring
+
 private lemma sgn_sub (x y : ℤ) : sgn (x - y) = sgn x * sgn y := by
   have h : x - y = x + (-y) := by ring
   rw [h, sgn_add]
@@ -111,63 +121,8 @@ private def oddEquiv : ℤ × ℤ ≃ {p : ℤ × ℤ // ¬ Even (p.1 + p.2)} wh
     apply Subtype.ext
     ext <;> dsimp <;> omega
 
-private lemma T3_sq_add_T4_sq {a : ℝ} (ha : 0 < a) :
-    T3 a ^ 2 + T4 a ^ 2 = 2 * T3 (2 * a) ^ 2 := by
-  have h3 := summable_T3_norm ha
-  have h4 := summable_T4_norm ha
-  have h3sq : T3 a ^ 2 = ∑' p : ℤ × ℤ, Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
-    rw [sq, T3, tsum_mul_tsum_of_summable_norm h3 h3]
-    congr 1; funext p; rw [← Real.exp_add]; congr 1; ring
-  have h4sq : T4 a ^ 2 =
-      ∑' p : ℤ × ℤ, sgn (p.1 + p.2) * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
-    rw [sq, T4, tsum_mul_tsum_of_summable_norm h4 h4]
-    congr 1; funext p
-    rw [show sgn p.1 * Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-        (sgn p.2 * Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) =
-        (sgn p.1 * sgn p.2) * (Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-          Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) by ring]
-    rw [← sgn_add, ← Real.exp_add]
-    congr 2; ring
-  have hs1 : Summable fun p : ℤ × ℤ => Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
-    refine (summable_mul_of_summable_norm h3 h3).congr fun p => ?_
-    rw [← Real.exp_add]; congr 1; ring
-  have hs2 : Summable fun p : ℤ × ℤ =>
-      sgn (p.1 + p.2) * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
-    refine (summable_mul_of_summable_norm h4 h4).congr fun p => ?_
-    rw [show sgn p.1 * Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-        (sgn p.2 * Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) =
-        (sgn p.1 * sgn p.2) * (Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-          Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) by ring]
-    rw [← sgn_add, ← Real.exp_add]
-    congr 2; ring
-  rw [h3sq, h4sq, ← hs1.tsum_add hs2]
-  have hcomb : (fun p : ℤ × ℤ =>
-      Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) +
-      sgn (p.1 + p.2) * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2))) =
-      fun p : ℤ × ℤ => if Even (p.1 + p.2) then
-        2 * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) else 0 := by
-    funext p; unfold sgn; split_ifs <;> ring
-  rw [hcomb, ← tsum_subtype_eq_of_support_subset (s := {p : ℤ × ℤ | Even (p.1 + p.2)})]
-  swap
-  · intro p hp
-    simp only [Function.mem_support, ne_eq, Set.mem_ofPred_eq] at hp ⊢
-    by_contra h
-    exact hp (if_neg h)
-  change (∑' p : {p : ℤ × ℤ // Even (p.1 + p.2)},
-      if Even (p.1.1 + p.1.2) then
-        2 * Real.exp (-Real.pi * a * ((p.1.1 : ℝ) ^ 2 + (p.1.2 : ℝ) ^ 2)) else 0) = _
-  rw [← evenEquiv.tsum_eq]
-  have h2a : 0 < 2 * a := by linarith
-  have h32 := summable_T3_norm h2a
-  rw [sq, T3, tsum_mul_tsum_of_summable_norm h32 h32, ← tsum_mul_left]
-  congr 1; funext uv
-  have hev : Even ((evenEquiv uv).1.1 + (evenEquiv uv).1.2) := (evenEquiv uv).2
-  rw [if_pos hev]
-  dsimp [evenEquiv]
-  rw [← Real.exp_add]
-  congr 2; push_cast; ring
-
-private lemma T3_sq_sub_T4_sq {a : ℝ} (ha : 0 < a) :
+private lemma T3T4_sq {a : ℝ} (ha : 0 < a) :
+    T3 a ^ 2 + T4 a ^ 2 = 2 * T3 (2 * a) ^ 2 ∧
     T3 a ^ 2 - T4 a ^ 2 = 2 * T2 (2 * a) ^ 2 := by
   have h3 := summable_T3_norm ha
   have h4 := summable_T4_norm ha
@@ -178,10 +133,7 @@ private lemma T3_sq_sub_T4_sq {a : ℝ} (ha : 0 < a) :
       ∑' p : ℤ × ℤ, sgn (p.1 + p.2) * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
     rw [sq, T4, tsum_mul_tsum_of_summable_norm h4 h4]
     congr 1; funext p
-    rw [show sgn p.1 * Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-        (sgn p.2 * Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) =
-        (sgn p.1 * sgn p.2) * (Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-          Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) by ring]
+    rw [exp_sgn_mul_sgn]
     rw [← sgn_add, ← Real.exp_add]
     congr 2; ring
   have hs1 : Summable fun p : ℤ × ℤ => Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
@@ -190,38 +142,62 @@ private lemma T3_sq_sub_T4_sq {a : ℝ} (ha : 0 < a) :
   have hs2 : Summable fun p : ℤ × ℤ =>
       sgn (p.1 + p.2) * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) := by
     refine (summable_mul_of_summable_norm h4 h4).congr fun p => ?_
-    rw [show sgn p.1 * Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-        (sgn p.2 * Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) =
-        (sgn p.1 * sgn p.2) * (Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-          Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) by ring]
+    rw [exp_sgn_mul_sgn]
     rw [← sgn_add, ← Real.exp_add]
     congr 2; ring
-  rw [h3sq, h4sq, ← hs1.tsum_sub hs2]
-  have hcomb : (fun p : ℤ × ℤ =>
-      Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) -
-      sgn (p.1 + p.2) * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2))) =
-      fun p : ℤ × ℤ => if ¬ Even (p.1 + p.2) then
-        2 * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) else 0 := by
-    funext p; unfold sgn; split_ifs <;> ring
-  rw [hcomb, ← tsum_subtype_eq_of_support_subset (s := {p : ℤ × ℤ | ¬ Even (p.1 + p.2)})]
-  swap
-  · intro p hp
-    simp only [Function.mem_support, ne_eq, Set.mem_ofPred_eq] at hp ⊢
-    intro hev
-    simp [hev] at hp
-  change (∑' p : {p : ℤ × ℤ // ¬ Even (p.1 + p.2)},
-      if ¬ Even (p.1.1 + p.1.2) then
-        2 * Real.exp (-Real.pi * a * ((p.1.1 : ℝ) ^ 2 + (p.1.2 : ℝ) ^ 2)) else 0) = _
-  rw [← oddEquiv.tsum_eq]
-  have h2a : 0 < 2 * a := by linarith
-  have h22 := summable_T2_norm h2a
-  rw [sq, T2, tsum_mul_tsum_of_summable_norm h22 h22, ← tsum_mul_left]
-  congr 1; funext uv
-  have hodd : ¬ Even ((oddEquiv uv).1.1 + (oddEquiv uv).1.2) := (oddEquiv uv).2
-  rw [if_pos hodd]
-  dsimp [oddEquiv]
-  rw [← Real.exp_add]
-  congr 2; push_cast; ring
+  constructor
+  · rw [h3sq, h4sq, ← hs1.tsum_add hs2]
+    have hcomb : (fun p : ℤ × ℤ =>
+        Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) +
+        sgn (p.1 + p.2) * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2))) =
+        fun p : ℤ × ℤ => if Even (p.1 + p.2) then
+          2 * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) else 0 := by
+      funext p; unfold sgn; split_ifs <;> ring
+    rw [hcomb, ← tsum_subtype_eq_of_support_subset (s := {p : ℤ × ℤ | Even (p.1 + p.2)})]
+    swap
+    · intro p hp
+      simp only [Function.mem_support, ne_eq, Set.mem_ofPred_eq] at hp ⊢
+      by_contra h
+      exact hp (if_neg h)
+    change (∑' p : {p : ℤ × ℤ // Even (p.1 + p.2)},
+        if Even (p.1.1 + p.1.2) then
+          2 * Real.exp (-Real.pi * a * ((p.1.1 : ℝ) ^ 2 + (p.1.2 : ℝ) ^ 2)) else 0) = _
+    rw [← evenEquiv.tsum_eq]
+    have h2a : 0 < 2 * a := by linarith
+    have h32 := summable_T3_norm h2a
+    rw [sq, T3, tsum_mul_tsum_of_summable_norm h32 h32, ← tsum_mul_left]
+    congr 1; funext uv
+    have hev : Even ((evenEquiv uv).1.1 + (evenEquiv uv).1.2) := (evenEquiv uv).2
+    rw [if_pos hev]
+    dsimp [evenEquiv]
+    rw [← Real.exp_add]
+    congr 2; push_cast; ring
+  · rw [h3sq, h4sq, ← hs1.tsum_sub hs2]
+    have hcomb : (fun p : ℤ × ℤ =>
+        Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) -
+        sgn (p.1 + p.2) * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2))) =
+        fun p : ℤ × ℤ => if ¬ Even (p.1 + p.2) then
+          2 * Real.exp (-Real.pi * a * ((p.1 : ℝ) ^ 2 + (p.2 : ℝ) ^ 2)) else 0 := by
+      funext p; unfold sgn; split_ifs <;> ring
+    rw [hcomb, ← tsum_subtype_eq_of_support_subset (s := {p : ℤ × ℤ | ¬ Even (p.1 + p.2)})]
+    swap
+    · intro p hp
+      simp only [Function.mem_support, ne_eq, Set.mem_ofPred_eq] at hp ⊢
+      intro hev
+      simp [hev] at hp
+    change (∑' p : {p : ℤ × ℤ // ¬ Even (p.1 + p.2)},
+        if ¬ Even (p.1.1 + p.1.2) then
+          2 * Real.exp (-Real.pi * a * ((p.1.1 : ℝ) ^ 2 + (p.1.2 : ℝ) ^ 2)) else 0) = _
+    rw [← oddEquiv.tsum_eq]
+    have h2a : 0 < 2 * a := by linarith
+    have h22 := summable_T2_norm h2a
+    rw [sq, T2, tsum_mul_tsum_of_summable_norm h22 h22, ← tsum_mul_left]
+    congr 1; funext uv
+    have hodd : ¬ Even ((oddEquiv uv).1.1 + (oddEquiv uv).1.2) := (oddEquiv uv).2
+    rw [if_pos hodd]
+    dsimp [oddEquiv]
+    rw [← Real.exp_add]
+    congr 2; push_cast; ring
 
 private lemma T3_mul_T4 {a : ℝ} (ha : 0 < a) :
     T3 a * T4 a = T4 (2 * a) ^ 2 := by
@@ -231,18 +207,12 @@ private lemma T3_mul_T4 {a : ℝ} (ha : 0 < a) :
   have hF_sum : Summable F := by
     refine (summable_mul_of_summable_norm h3 h4).congr fun p => ?_
     dsimp [F]
-    rw [show Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-        (sgn p.2 * Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) =
-        sgn p.2 * (Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-          Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) by ring]
+    rw [exp_sgn_mul]
     rw [← Real.exp_add]; congr 2; ring
   have hprod : T3 a * T4 a = ∑' p : ℤ × ℤ, F p := by
     rw [T3, T4, tsum_mul_tsum_of_summable_norm h3 h4]
     congr 1; funext p; dsimp [F]
-    rw [show Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-        (sgn p.2 * Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) =
-        sgn p.2 * (Real.exp (-Real.pi * a * (p.1 : ℝ) ^ 2) *
-          Real.exp (-Real.pi * a * (p.2 : ℝ) ^ 2)) by ring]
+    rw [exp_sgn_mul]
     rw [← Real.exp_add]; congr 2; ring
   rw [hprod]
   let E : Set (ℤ × ℤ) := {p | Even (p.1 + p.2)}
@@ -362,8 +332,7 @@ private lemma T2_pos {a : ℝ} (ha : 0 < a) : 0 < T2 a := by
   exact lt_of_lt_of_le h0 (hsum.le_tsum 0 (fun k _ => (Real.exp_pos _).le))
 
 private lemma theta_ratio_sq : (T3 2 / T3 1) ^ 2 = (2 + Real.sqrt 2) / 4 := by
-  have hadd := T3_sq_add_T4_sq (a := 1) (by norm_num)
-  have hsub := T3_sq_sub_T4_sq (a := 1) (by norm_num)
+  obtain ⟨hadd, hsub⟩ := T3T4_sq (a := 1) (by norm_num)
   have hmul := T3_mul_T4 (a := 1 / 2) (by norm_num)
   norm_num at hadd hsub hmul
   rw [T3_half, T4_half] at hmul
