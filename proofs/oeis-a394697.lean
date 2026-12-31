@@ -115,19 +115,13 @@ private noncomputable def rate (n : ℕ) : ℝ := Real.log (ordinary n:ℝ)/(n:�
 private lemma tileRatio (m : ℕ) (hm : 0 < m) :
     Tendsto (fun n : ℕ => ((n/m+1:ℕ):ℝ)/(n:ℝ)) atTop (𝓝 (1/(m:ℝ))) := by
   have mr : (0:ℝ) < m := by exact_mod_cast hm
-  have inv : Tendsto (fun n : ℕ => 1/(n:ℝ)) atTop (𝓝 0) := tendsto_one_div_atTop_nhds_zero_nat
-  have H : Tendsto (fun n : ℕ => 1/(m:ℝ)+1/(n:ℝ)) atTop (𝓝 (1/(m:ℝ))) := by
-    simpa using inv.const_add (1/(m:ℝ))
+  have H := (tendsto_one_div_atTop_nhds_zero_nat (𝕜 := ℝ)).const_add (1/(m:ℝ))
+  rw [add_zero] at H
   apply tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds H
   · filter_upwards [eventually_gt_atTop 0] with n hn
     have nr : (0:ℝ)<n := by exact_mod_cast hn
     rw [div_le_div_iff₀ mr nr,one_mul]
-    have h : n ≤ (n/m+1)*m := by
-      have z := Nat.mod_lt n hm
-      have eqn := Nat.mod_add_div n m
-      rw [Nat.add_mul,Nat.one_mul,Nat.mul_comm (n/m) m]
-      omega
-    exact_mod_cast h
+    exact_mod_cast (show n ≤ (n/m+1)*m by rw [mul_comm]; exact (Nat.lt_mul_div_succ n hm).le)
   · filter_upwards [eventually_gt_atTop 0] with n hn
     have nr : (0:ℝ)<n := by exact_mod_cast hn
     have Q : ((n/m:ℕ):ℝ)*(m:ℝ) ≤ (n:ℝ) := by exact_mod_cast Nat.div_mul_le_self n m
@@ -165,11 +159,10 @@ private lemma ordinaryLimit : Tendsto rate atTop (𝓝 entropyLog) := by
     exact ha.trans_le (csInf_le bounded (show rate n ∈ values from ⟨n,hn,rfl⟩))
   · intro b hb
     obtain ⟨r,⟨m,hm,rfl⟩,lt⟩ := exists_lt_of_csInf_lt nonempty hb
-    have conv : Tendsto (fun n : ℕ => Real.log (ordinary m:ℝ)*(((n/m+1:ℕ):ℝ)/(n:ℝ))^2)
-        atTop (𝓝 (rate m)) := by
-      have H := ((tileRatio m hm).pow 2).const_mul (Real.log (ordinary m:ℝ))
-      simpa [rate,div_pow,div_eq_mul_inv] using H
-    filter_upwards [tileLog m hm,conv.eventually_lt_const lt] with n hl hr
+    have conv := ((tileRatio m hm).pow 2).const_mul (Real.log (ordinary m:ℝ))
+    have less : Real.log (ordinary m:ℝ) * (1/(m:ℝ))^2 < b := by
+      simpa [rate,div_pow,div_eq_mul_inv] using lt
+    filter_upwards [tileLog m hm,conv.eventually_lt_const less] with n hl hr
     exact hl.trans_lt hr
 
 -- The ordinary count on boards of side n uses exponent 1/(n+1)^2 in A063443.
@@ -184,7 +177,8 @@ private lemma shiftedLog :
     · field_simp; ring
     · norm_num
   have H := ordinaryLimit.mul (ratio.pow 2)
-  apply (show Tendsto (fun n : ℕ => rate n*((n:ℝ)/((n:ℝ)+1))^2) atTop (𝓝 entropyLog) by simpa using H).congr'
+  rw [one_pow, mul_one] at H
+  apply H.congr'
   filter_upwards [eventually_gt_atTop 0] with n hn
   have p : (0:ℝ)<n := by exact_mod_cast hn
   unfold rate
@@ -194,29 +188,23 @@ private lemma countingLoss :
     Tendsto (fun n : ℕ => Real.log (((n:ℝ)+1)^2+1)/((n:ℝ)+1)^2) atTop (𝓝 0) := by
   have lg : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) :=
     Real.isLittleO_log_id_atTop.tendsto_div_nhds_zero
-  have linear : Tendsto (fun n : ℕ => (n:ℝ)+1) atTop atTop :=
-    tendsto_natCast_atTop_atTop.atTop_add (tendsto_const_nhds (x:=(1:ℝ)))
-  have square : Tendsto (fun n : ℕ => ((n:ℝ)+1)^2) atTop atTop :=
-    (tendsto_pow_atTop (by decide : (2:ℕ)≠0)).comp linear
-  have plus : Tendsto (fun n : ℕ => ((n:ℝ)+1)^2+1) atTop atTop :=
-    square.atTop_add (tendsto_const_nhds (x:=(1:ℝ)))
-  have H := lg.comp plus
-  have I : Tendsto (fun n : ℕ => 1/((n:ℝ)+1)^2) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp square |>.congr (fun n => by simp)
-  have J := H.mul (I.const_add 1)
-  apply (show Tendsto (fun n : ℕ => (Real.log (((n:ℝ)+1)^2+1)/(((n:ℝ)+1)^2+1))*
-      (1+1/((n:ℝ)+1)^2)) atTop (𝓝 0) by simpa [Function.comp_def] using J).congr
+  have square := (tendsto_pow_atTop (by decide : (2:ℕ)≠0)).comp
+    (tendsto_natCast_atTop_atTop.atTop_add (tendsto_const_nhds (x:=(1:ℝ))))
+  have H := lg.comp (square.atTop_add (tendsto_const_nhds (x:=(1:ℝ))))
+  have J := H.mul ((tendsto_inv_atTop_zero.comp square).const_add 1)
+  rw [zero_mul] at J
+  apply J.congr
   intro n
+  simp only [Function.comp_apply]
   field_simp
 
 private lemma peakLog :
     Tendsto (fun n : ℕ => Real.log (peak (n+1):ℝ)/((n:ℝ)+1)^2) atTop (𝓝 entropyLog) := by
   have l := shiftedLog.sub countingLoss
-  have l' : Tendsto (fun n : ℕ => Real.log (ordinary n:ℝ)/((n:ℝ)+1)^2 -
-      Real.log (((n:ℝ)+1)^2+1)/((n:ℝ)+1)^2) atTop (𝓝 entropyLog) := by simpa using l
+  rw [sub_zero] at l
   have u : Tendsto (fun n : ℕ => Real.log (ordinary (n+1):ℝ)/((n:ℝ)+1)^2) atTop (𝓝 entropyLog) := by
     simpa [rate,Function.comp_def] using ordinaryLimit.comp (tendsto_add_atTop_nat 1)
-  apply tendsto_of_tendsto_of_tendsto_of_le_of_le l' u
+  apply tendsto_of_tendsto_of_tendsto_of_le_of_le l u
   · intro n
     have B : (ordinary n:ℝ) ≤ (((n:ℝ)+1)^2+1)*(peak (n+1):ℝ) := by exact_mod_cast peakLower n
     have x : (0:ℝ)<ordinary n := by exact_mod_cast positiveOrdinary n

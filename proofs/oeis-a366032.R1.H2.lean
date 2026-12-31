@@ -9,7 +9,7 @@ theorem a366032_bottom (k : ℕ) :
     OMA.S_oeis_a366032.bottom, Nat.nth_prime_zero_eq_two, Nat.nth_prime_one_eq_three,
     Nat.dist]
 
-theorem a366032_least : IsLeast (OMA.S_oeis_a366032.replacements 3) 7 := by
+theorem OMA.solution : OMA.R_oeis_a366032_R1.H2 := by
   have h2 : OMA.S_oeis_a366032.primeAt (3 - 1) = 3 := by
     simp [OMA.S_oeis_a366032.primeAt, Nat.nth_prime_one_eq_three]
   constructor
@@ -23,5 +23,3 @@ theorem a366032_least : IsLeast (OMA.S_oeis_a366032.replacements 3) 7 := by
     have : j = 2 := by omega
     subst this
     exact hk3 (by decide)
-
-theorem OMA.solution : OMA.R_oeis_a366032_R1.H2 := a366032_least

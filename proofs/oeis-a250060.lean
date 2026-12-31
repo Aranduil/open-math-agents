@@ -201,24 +201,18 @@ private theorem value (n : ℕ) : (a n : ℚ) = P n := by
 private theorem recurrence (n : ℕ) (hn : 9 ≤ n) :
     (a n : ℚ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
   obtain ⟨m,rfl⟩ : ∃ m, n=m+9 := ⟨n-9,by omega⟩
-  simp [value,P,Q]
+  simp [value, P, Q]
   ring
 
 private theorem generating :
     PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 8 : PowerSeries ℚ) = 21 * X * (1 + X) * (1 + 26 * X + 66 * X ^ 2 + 26 * X ^ 3 + X ^ 4) := by
-  let S := mk (fun n => if n < 1 then 0 else (a n : ℚ))
-  change S * _ = _
-  have lhs : S*(1-X)^8 = S - (8:ℕ) • (S*X^1) + (28:ℕ) • (S*X^2) - (56:ℕ) • (S*X^3) + (70:ℕ) • (S*X^4) - (56:ℕ) • (S*X^5) + (28:ℕ) • (S*X^6) - (8:ℕ) • (S*X^7) + (S*X^8) := by simp only [nsmul_eq_mul]; ring
-  have rhs : (21 * X * (1 + X) * (1 + 26 * X + 66 * X ^ 2 + 26 * X ^ 3 + X ^ 4) : PowerSeries ℚ) = (21:ℕ) • X^1 + (567:ℕ) • X^2 + (1932:ℕ) • X^3 + (1932:ℕ) • X^4 + (567:ℕ) • X^5 + (21:ℕ) • X^6 := by simp only [nsmul_eq_mul]; ring
-  rw [lhs,rhs]
-  ext n
-  simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,S,coeff_mk]
-  by_cases h : 9 ≤ n
-  · have recn := recurrence n h
-    simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul]
-    norm_num
-    linarith
-  · interval_cases n <;> norm_num [value,P,Q]
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  all_goals try solve | norm_num [value, P, Q]
+  have r := recurrence (k + 9) (by omega)
+  simp at r
+  linarith
 
 theorem result : type_of% @OMA.S_oeis_a250060.main := ⟨generating,recurrence⟩
 

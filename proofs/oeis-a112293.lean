@@ -28,12 +28,8 @@ theorem OMA.aux_succ (m : ℕ) :
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a112293.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
-  have e1 : m + 2 - 1 = m + 1 := by omega
-  have e2 : m + 2 - 2 = m := by omega
-  rw [e1, e2]
-  have h1 : a (m + 2) =
-      (2 * ((m + 1 : ℕ) : ℚ) + 1) * a (m + 1) + 1 := OMA.aux_succ (m + 1)
-  have h2 := OMA.aux_succ m
-  push_cast at h1 ⊢
-  linear_combination h1 - h2
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp only [Nat.reduceSubDiff]
+  have h := OMA.aux_succ (m + 1)
+  push_cast at h ⊢
+  linear_combination h - OMA.aux_succ m

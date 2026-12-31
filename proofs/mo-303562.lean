@@ -1,456 +1,187 @@
 import OMAStatements.S_mo_303562
 import Mathlib.Data.Set.Insert
 
-namespace OMA_Helpers
-
 open OMA.S_mo_303562
 
-/-- Insert a value at index `c` in a de Bruijn environment. -/
-def insertEnv {α : Type} (c : ℕ) (x : α) (ρ : ℕ → α) : ℕ → α :=
-  fun k => if k < c then ρ k else if k = c then x else ρ (k - 1)
+namespace Prenex
 
-lemma insertEnv_zero {α : Type} (x : α) (ρ : ℕ → α) :
-    insertEnv 0 x ρ = consEnv x ρ := by
+abbrev NEnv := ℕ → ℕ
+abbrev SEnv := ℕ → Set ℕ
+
+variable {M : Set (Set ℕ)} {a b : Formula}
+
+def Rep (M : Set (Set ℕ)) (P : NEnv → SEnv → Prop) : Prop :=
+  ∃ c, IsAnalytical c ∧ ∀ n s, eval M c n s ↔ P n s
+
+lemma renameArith (M : Set (Set ℕ)) (ha : IsArithmetical a) (r : ℕ → ℕ) :
+    ∃ c, IsArithmetical c ∧ ∀ n s, eval M c n s ↔ eval M a n (s ∘ r) := by
+  induction ha with
+  | eq t u => exact ⟨_, .eq t u, fun _ _ => Iff.rfl⟩
+  | mem t i => exact ⟨_, .mem t (r i), fun _ _ => Iff.rfl⟩
+  | neg _ ih =>
+    obtain ⟨c, hc, e⟩ := ih
+    exact ⟨_, .neg hc, fun n s => not_congr (e n s)⟩
+  | and _ _ ih₁ ih₂ =>
+    obtain ⟨c, hc, e⟩ := ih₁
+    obtain ⟨d, hd, f⟩ := ih₂
+    exact ⟨_, .and hc hd, fun n s => and_congr (e n s) (f n s)⟩
+  | exNat _ ih =>
+    obtain ⟨c, hc, e⟩ := ih
+    exact ⟨_, .exNat hc, fun n s => exists_congr fun k => e (consEnv k n) s⟩
+
+lemma negate (M : Set (Set ℕ)) (ha : IsAnalytical a) :
+    Rep M (fun n s => ¬eval M a n s) := by
+  induction ha with
+  | arith h => exact ⟨_, .arith (.neg h), fun _ _ => Iff.rfl⟩
+  | exSet _ ih =>
+    obtain ⟨c, hc, e⟩ := ih
+    exact ⟨_, .allSet hc, fun n s => by simp only [eval, e, not_exists, not_and]⟩
+  | allSet _ ih =>
+    obtain ⟨c, hc, e⟩ := ih
+    exact ⟨_, .exSet hc, fun n s => by simp only [eval, e, not_forall, exists_prop]⟩
+
+def lift (r : ℕ → ℕ) := consEnv 0 (Nat.succ ∘ r)
+
+lemma lift_eq (r : ℕ → ℕ) (s : SEnv) (t : Set ℕ) :
+    consEnv t s ∘ lift r = consEnv t (s ∘ r) := by
   funext k
-  cases k with
-  | zero => rfl
-  | succ k => simp [insertEnv, consEnv]
+  cases k <;> rfl
 
-lemma consEnv_insertEnv {α : Type} (c : ℕ) (x y : α) (ρ : ℕ → α) :
-    consEnv y (insertEnv c x ρ) = insertEnv (c + 1) x (consEnv y ρ) := by
-  funext k
-  cases k with
-  | zero => simp [consEnv, insertEnv]
-  | succ k =>
-    simp only [consEnv, insertEnv]
-    by_cases h1 : k < c
-    · have h1' : k + 1 < c + 1 := Nat.succ_lt_succ h1
-      simp [h1, h1']
-    · have h1' : ¬ k + 1 < c + 1 := fun h => h1 (Nat.lt_of_succ_lt_succ h)
-      by_cases h2 : k = c
-      · subst h2
-        simp [h1]
-      · have h2' : k + 1 ≠ c + 1 := fun h => h2 (Nat.succ.inj h)
-        simp only [h1, h1', h2, h2', ↓reduceIte, Nat.add_sub_cancel]
-        cases k with
-        | zero =>
-          exfalso
-          have : c = 0 := by omega
-          exact h2 this.symm
-        | succ m => rfl
+lemma drop_eq (r : ℕ → ℕ) (s : SEnv) (t : Set ℕ) :
+    consEnv t s ∘ Nat.succ ∘ r = s ∘ r := rfl
 
-/-- Shift all free set variables `≥ c` up by 1. -/
-def shiftSet (c : ℕ) : Formula → Formula
-  | Formula.eq t₁ t₂ => Formula.eq t₁ t₂
-  | Formula.mem t X => Formula.mem t (if X < c then X else X + 1)
-  | Formula.neg φ => Formula.neg (shiftSet c φ)
-  | Formula.and φ ψ => Formula.and (shiftSet c φ) (shiftSet c ψ)
-  | Formula.exNat φ => Formula.exNat (shiftSet c φ)
-  | Formula.exSet φ => Formula.exSet (shiftSet (c + 1) φ)
-  | Formula.allSet φ => Formula.allSet (shiftSet (c + 1) φ)
+lemma joinAux (hM : ∀ k : ℕ, ({k} : Set ℕ) ∈ M) (ha : IsAnalytical a)
+    (base : ∀ c, IsArithmetical c → ∀ p r : ℕ → ℕ,
+      Rep M (fun n s => eval M c n (s ∘ p) ∧ eval M b n (s ∘ r))) (p r : ℕ → ℕ) :
+    Rep M (fun n s => eval M a n (s ∘ p) ∧ eval M b n (s ∘ r)) := by
+  induction ha generalizing p r with
+  | arith h => exact base _ h p r
+  | exSet _ ih =>
+    obtain ⟨c, hc, e⟩ := ih (lift p) (Nat.succ ∘ r)
+    refine ⟨_, .exSet hc, fun n s => ?_⟩
+    simp only [eval, e, lift_eq, drop_eq, ← and_assoc, exists_and_right]
+  | allSet _ ih =>
+    obtain ⟨c, hc, e⟩ := ih (lift p) (Nat.succ ∘ r)
+    refine ⟨_, .allSet hc, fun n s => ?_⟩
+    simp only [eval, e, lift_eq]
+    exact ⟨fun h => ⟨fun t ht => (h t ht).1, (h _ (hM 0)).2⟩,
+      fun h t ht => ⟨h.1 t ht, h.2⟩⟩
 
-lemma isArithmetical_shiftSet (c : ℕ) {φ : Formula} (h : IsArithmetical φ) :
-    IsArithmetical (shiftSet c φ) := by
-  induction h with
-  | eq t₁ t₂ => exact IsArithmetical.eq t₁ t₂
-  | mem t X => exact IsArithmetical.mem t _
-  | neg _ ih => exact IsArithmetical.neg ih
-  | and _ _ ih₁ ih₂ => exact IsArithmetical.and ih₁ ih₂
-  | exNat _ ih => exact IsArithmetical.exNat ih
+lemma join (hM : ∀ k : ℕ, ({k} : Set ℕ) ∈ M) (ha : IsAnalytical a)
+    (hb : IsAnalytical b) : Rep M (fun n s => eval M a n s ∧ eval M b n s) := by
+  refine joinAux (b := b) hM ha ?_ id id
+  intro c hc p r
+  rw [show (fun (n : NEnv) (s : SEnv) => eval M c n (s ∘ p) ∧ eval M b n (s ∘ r)) =
+      (fun n s => eval M b n (s ∘ r) ∧ eval M c n (s ∘ p)) from
+    funext fun _ => funext fun _ => propext and_comm]
+  refine joinAux (b := c) hM hb ?_ r p
+  intro d hd u v
+  obtain ⟨x, hx, e⟩ := renameArith M hd u
+  obtain ⟨y, hy, f⟩ := renameArith M hc v
+  exact ⟨_, .arith (.and hx hy), fun n s => and_congr (e n s) (f n s)⟩
 
-lemma isAnalytical_shiftSet (c : ℕ) {φ : Formula} (h : IsAnalytical φ) :
-    IsAnalytical (shiftSet c φ) := by
-  induction h generalizing c with
-  | arith h => exact IsAnalytical.arith (isArithmetical_shiftSet c h)
-  | exSet _ ih => exact IsAnalytical.exSet (ih (c + 1))
-  | allSet _ ih => exact IsAnalytical.allSet (ih (c + 1))
+def single (i : ℕ) : Formula :=
+  .and (.mem (.var 0) i)
+    (.neg (.exNat (.and (.mem (.var 0) i) (.neg (.eq (.var 0) (.var 1))))))
 
-lemma eval_shiftSet (M : Set (Set ℕ)) (c : ℕ) (S : Set ℕ) (φ : Formula)
-    (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (shiftSet c φ) ρN (insertEnv c S ρS) ↔ eval M φ ρN ρS := by
-  induction φ generalizing c ρN ρS with
-  | eq t₁ t₂ => rfl
-  | mem t X =>
-    simp only [shiftSet, eval, insertEnv]
-    by_cases h : X < c
-    · simp [h]
-    · have h1 : ¬ X + 1 < c := by omega
-      have h2 : X + 1 ≠ c := by omega
-      simp [h, h1, h2]
-  | neg φ ih =>
-    simp only [shiftSet, eval]
-    exact not_congr (ih c ρN ρS)
-  | and φ ψ ih₁ ih₂ =>
-    simp only [shiftSet, eval]
-    exact and_congr (ih₁ c ρN ρS) (ih₂ c ρN ρS)
-  | exNat φ ih =>
-    simp only [shiftSet, eval]
-    exact exists_congr fun n => ih c (consEnv n ρN) ρS
-  | exSet φ ih =>
-    simp only [shiftSet, eval]
-    refine exists_congr fun T => and_congr_right fun _ => ?_
-    rw [consEnv_insertEnv]
-    exact ih (c + 1) ρN (consEnv T ρS)
-  | allSet φ ih =>
-    simp only [shiftSet, eval]
-    refine forall_congr' fun T => imp_congr_right fun _ => ?_
-    rw [consEnv_insertEnv]
-    exact ih (c + 1) ρN (consEnv T ρS)
+lemma single_arith (i : ℕ) : IsArithmetical (single i) :=
+  .and (.mem _ _) (.neg (.exNat (.and (.mem _ _) (.neg (.eq _ _)))))
 
-lemma eval_shiftSet_zero (M : Set (Set ℕ)) (S : Set ℕ) (φ : Formula)
-    (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (shiftSet 0 φ) ρN (consEnv S ρS) ↔ eval M φ ρN ρS := by
-  rw [← insertEnv_zero]
-  exact eval_shiftSet M 0 S φ ρN ρS
-
-/-- Derived connectives: implication and universal first-order quantifier. -/
-def impF (φ ψ : Formula) : Formula :=
-  Formula.neg (Formula.and φ (Formula.neg ψ))
-
-def allNatF (φ : Formula) : Formula :=
-  Formula.neg (Formula.exNat (Formula.neg φ))
-
-lemma isArithmetical_impF {φ ψ : Formula} (h₁ : IsArithmetical φ) (h₂ : IsArithmetical ψ) :
-    IsArithmetical (impF φ ψ) :=
-  IsArithmetical.neg (IsArithmetical.and h₁ (IsArithmetical.neg h₂))
-
-lemma isArithmetical_allNatF {φ : Formula} (h : IsArithmetical φ) :
-    IsArithmetical (allNatF φ) :=
-  IsArithmetical.neg (IsArithmetical.exNat (IsArithmetical.neg h))
-
-lemma eval_impF (M : Set (Set ℕ)) (φ ψ : Formula) (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (impF φ ψ) ρN ρS ↔ (eval M φ ρN ρS → eval M ψ ρN ρS) := by
-  simp only [impF, eval]
-  by_cases h : eval M φ ρN ρS <;> simp [h]
-
-lemma eval_allNatF (M : Set (Set ℕ)) (φ : Formula) (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (allNatF φ) ρN ρS ↔ ∀ n : ℕ, eval M φ (consEnv n ρN) ρS := by
-  simp only [allNatF, eval]
-  push Not
-  rfl
-
-/-- Arithmetical formula asserting that set variable `X` is a singleton:
-`∃ n, n ∈ X ∧ ∀ m, m ∈ X → m = n`. -/
-def isSingletonF (X : ℕ) : Formula :=
-  Formula.exNat
-    (Formula.and
-      (Formula.mem (Term.var 0) X)
-      (allNatF (impF (Formula.mem (Term.var 0) X) (Formula.eq (Term.var 0) (Term.var 1)))))
-
-lemma isArithmetical_isSingletonF (X : ℕ) : IsArithmetical (isSingletonF X) :=
-  IsArithmetical.exNat
-    (IsArithmetical.and
-      (IsArithmetical.mem _ _)
-      (isArithmetical_allNatF (isArithmetical_impF (IsArithmetical.mem _ _) (IsArithmetical.eq _ _))))
-
-lemma eval_isSingletonF (M : Set (Set ℕ)) (X : ℕ) (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (isSingletonF X) ρN ρS ↔ ∃ n : ℕ, ρS X = {n} := by
-  simp only [isSingletonF, eval, eval_allNatF, eval_impF, evalTerm, consEnv]
+lemma single_eval (M : Set (Set ℕ)) (i k : ℕ) (n : NEnv) (s : SEnv) :
+    eval M (single i) (consEnv k n) s ↔ s i = {k} := by
+  change (k ∈ s i ∧ ¬∃ j, j ∈ s i ∧ ¬j = k) ↔ _
   constructor
-  · rintro ⟨n, hn, hall⟩
-    refine ⟨n, Set.ext fun m => ⟨fun hm => hall m hm, fun hm => ?_⟩⟩
-    rw [Set.mem_singleton_iff] at hm
-    exact hm ▸ hn
-  · rintro ⟨n, hS⟩
-    refine ⟨n, ?_, fun m hm => ?_⟩
-    · rw [hS]; exact Set.mem_singleton n
-    · rw [hS, Set.mem_singleton_iff] at hm; exact hm
+  · rintro ⟨hk, h⟩
+    apply Set.ext
+    intro j
+    rw [Set.mem_singleton_iff]
+    exact ⟨fun hj => Classical.byContradiction fun ne => h ⟨j, hj, ne⟩,
+      fun e => e.symm ▸ hk⟩
+  · intro h
+    simp [h]
 
-/-- Push negation through an analytical prefix. -/
-def negAnal : Formula → Formula
-  | Formula.exSet φ => Formula.allSet (negAnal φ)
-  | Formula.allSet φ => Formula.exSet (negAnal φ)
-  | φ => Formula.neg φ
-
-lemma isAnalytical_negAnal {φ : Formula} (h : IsAnalytical φ) :
-    IsAnalytical (negAnal φ) := by
-  induction h with
-  | arith h =>
-    cases h with
-    | eq t₁ t₂ => exact IsAnalytical.arith (IsArithmetical.neg (IsArithmetical.eq t₁ t₂))
-    | mem t X => exact IsAnalytical.arith (IsArithmetical.neg (IsArithmetical.mem t X))
-    | neg h => exact IsAnalytical.arith (IsArithmetical.neg (IsArithmetical.neg h))
-    | and h₁ h₂ => exact IsAnalytical.arith (IsArithmetical.neg (IsArithmetical.and h₁ h₂))
-    | exNat h => exact IsAnalytical.arith (IsArithmetical.neg (IsArithmetical.exNat h))
-  | exSet _ ih => exact IsAnalytical.allSet ih
-  | allSet _ ih => exact IsAnalytical.exSet ih
-
-lemma eval_negAnal (M : Set (Set ℕ)) (φ : Formula) (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (negAnal φ) ρN ρS ↔ ¬ eval M φ ρN ρS := by
-  induction φ generalizing ρN ρS with
-  | exSet φ ih =>
-    simp only [negAnal, eval]
-    push Not
-    exact forall_congr' fun S => imp_congr_right fun _ => ih ρN (consEnv S ρS)
-  | allSet φ ih =>
-    simp only [negAnal, eval]
-    push Not
-    exact exists_congr fun S => and_congr_right fun _ => ih ρN (consEnv S ρS)
-  | eq _ _ => rfl
-  | mem _ _ => rfl
-  | neg _ => rfl
-  | and _ _ => rfl
-  | exNat _ => rfl
-
-/-- Pull an analytical prefix on the right out of `φ ∧ ψ` when `φ` is arithmetical. -/
-def andArithAnal (φ : Formula) : Formula → Formula
-  | Formula.exSet ψ => Formula.exSet (andArithAnal (shiftSet 0 φ) ψ)
-  | Formula.allSet ψ => Formula.allSet (andArithAnal (shiftSet 0 φ) ψ)
-  | ψ => Formula.and φ ψ
-
-lemma isAnalytical_andArithAnal {φ ψ : Formula}
-    (hφ : IsArithmetical φ) (hψ : IsAnalytical ψ) :
-    IsAnalytical (andArithAnal φ ψ) := by
-  induction hψ generalizing φ with
-  | arith hψ =>
-    cases hψ with
-    | eq _ _ => exact IsAnalytical.arith (IsArithmetical.and hφ (IsArithmetical.eq _ _))
-    | mem _ _ => exact IsAnalytical.arith (IsArithmetical.and hφ (IsArithmetical.mem _ _))
-    | neg h => exact IsAnalytical.arith (IsArithmetical.and hφ (IsArithmetical.neg h))
-    | and h₁ h₂ => exact IsAnalytical.arith (IsArithmetical.and hφ (IsArithmetical.and h₁ h₂))
-    | exNat h => exact IsAnalytical.arith (IsArithmetical.and hφ (IsArithmetical.exNat h))
-  | exSet _ ih => exact IsAnalytical.exSet (ih (isArithmetical_shiftSet 0 hφ))
-  | allSet _ ih => exact IsAnalytical.allSet (ih (isArithmetical_shiftSet 0 hφ))
-
-lemma eval_andArithAnal (M : Set (Set ℕ)) (hM : M.Nonempty) (φ ψ : Formula)
-    (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (andArithAnal φ ψ) ρN ρS ↔ (eval M φ ρN ρS ∧ eval M ψ ρN ρS) := by
-  induction ψ generalizing φ ρN ρS with
-  | exSet ψ ih =>
-    simp only [andArithAnal, eval]
-    constructor
-    · rintro ⟨S, hS, h⟩
-      rw [ih (shiftSet 0 φ) ρN (consEnv S ρS), eval_shiftSet_zero] at h
-      exact ⟨h.1, S, hS, h.2⟩
-    · rintro ⟨hφ, S, hS, hψ⟩
-      refine ⟨S, hS, ?_⟩
-      rw [ih (shiftSet 0 φ) ρN (consEnv S ρS), eval_shiftSet_zero]
-      exact ⟨hφ, hψ⟩
-  | allSet ψ ih =>
-    simp only [andArithAnal, eval]
-    constructor
-    · intro h
-      obtain ⟨S₀, hS₀⟩ := hM
-      have h0 := h S₀ hS₀
-      rw [ih (shiftSet 0 φ) ρN (consEnv S₀ ρS), eval_shiftSet_zero] at h0
-      refine ⟨h0.1, fun S hS => ?_⟩
-      have h1 := h S hS
-      rw [ih (shiftSet 0 φ) ρN (consEnv S ρS), eval_shiftSet_zero] at h1
-      exact h1.2
-    · rintro ⟨hφ, hψ⟩ S hS
-      rw [ih (shiftSet 0 φ) ρN (consEnv S ρS), eval_shiftSet_zero]
-      exact ⟨hφ, hψ S hS⟩
-  | eq _ _ => rfl
-  | mem _ _ => rfl
-  | neg _ => rfl
-  | and _ _ => rfl
-  | exNat _ => rfl
-
-/-- Conjunction of two analytical formulas, pulling both prefixes to the front. -/
-def andAnal : Formula → Formula → Formula
-  | Formula.exSet φ, ψ => Formula.exSet (andAnal φ (shiftSet 0 ψ))
-  | Formula.allSet φ, ψ => Formula.allSet (andAnal φ (shiftSet 0 ψ))
-  | φ, ψ => andArithAnal φ ψ
-
-lemma isAnalytical_andAnal {φ ψ : Formula}
-    (hφ : IsAnalytical φ) (hψ : IsAnalytical ψ) :
-    IsAnalytical (andAnal φ ψ) := by
-  induction hφ generalizing ψ with
-  | arith hφ =>
-    cases hφ with
-    | eq _ _ => exact isAnalytical_andArithAnal (IsArithmetical.eq _ _) hψ
-    | mem _ _ => exact isAnalytical_andArithAnal (IsArithmetical.mem _ _) hψ
-    | neg h => exact isAnalytical_andArithAnal (IsArithmetical.neg h) hψ
-    | and h₁ h₂ => exact isAnalytical_andArithAnal (IsArithmetical.and h₁ h₂) hψ
-    | exNat h => exact isAnalytical_andArithAnal (IsArithmetical.exNat h) hψ
-  | exSet _ ih => exact IsAnalytical.exSet (ih (isAnalytical_shiftSet 0 hψ))
-  | allSet _ ih => exact IsAnalytical.allSet (ih (isAnalytical_shiftSet 0 hψ))
-
-lemma eval_andAnal (M : Set (Set ℕ)) (hM : M.Nonempty) (φ ψ : Formula)
-    (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (andAnal φ ψ) ρN ρS ↔ (eval M φ ρN ρS ∧ eval M ψ ρN ρS) := by
-  induction φ generalizing ψ ρN ρS with
-  | exSet φ ih =>
-    simp only [andAnal, eval]
-    constructor
-    · rintro ⟨S, hS, h⟩
-      rw [ih (shiftSet 0 ψ) ρN (consEnv S ρS), eval_shiftSet_zero] at h
-      exact ⟨⟨S, hS, h.1⟩, h.2⟩
-    · rintro ⟨⟨S, hS, hφ⟩, hψ⟩
-      refine ⟨S, hS, ?_⟩
-      rw [ih (shiftSet 0 ψ) ρN (consEnv S ρS), eval_shiftSet_zero]
-      exact ⟨hφ, hψ⟩
-  | allSet φ ih =>
-    simp only [andAnal, eval]
-    constructor
-    · intro h
-      obtain ⟨S₀, hS₀⟩ := hM
-      have h0 := h S₀ hS₀
-      rw [ih (shiftSet 0 ψ) ρN (consEnv S₀ ρS), eval_shiftSet_zero] at h0
-      refine ⟨fun S hS => ?_, h0.2⟩
-      have h1 := h S hS
-      rw [ih (shiftSet 0 ψ) ρN (consEnv S ρS), eval_shiftSet_zero] at h1
-      exact h1.1
-    · rintro ⟨hφ, hψ⟩ S hS
-      rw [ih (shiftSet 0 ψ) ρN (consEnv S ρS), eval_shiftSet_zero]
-      exact ⟨hφ S hS, hψ⟩
-  | eq _ _ => exact eval_andArithAnal M hM _ ψ ρN ρS
-  | mem _ _ => exact eval_andArithAnal M hM _ ψ ρN ρS
-  | neg _ => exact eval_andArithAnal M hM _ ψ ρN ρS
-  | and _ _ => exact eval_andArithAnal M hM _ ψ ρN ρS
-  | exNat _ => exact eval_andArithAnal M hM _ ψ ρN ρS
-
-/-- Push `∀ n, n ∈ X_k → ...` inside the set quantifier prefix of an analytical
-formula. When `X_k` is a singleton `{n₀}`, this commutes with both `∃ S ∈ M`
-and `∀ S ∈ M` without any choice axiom! -/
-def guardSingleton (k : ℕ) : Formula → Formula
-  | Formula.exSet φ => Formula.exSet (guardSingleton (k + 1) φ)
-  | Formula.allSet φ => Formula.allSet (guardSingleton (k + 1) φ)
-  | φ => allNatF (impF (Formula.mem (Term.var 0) k) φ)
-
-lemma isAnalytical_guardSingleton (k : ℕ) {φ : Formula} (h : IsAnalytical φ) :
-    IsAnalytical (guardSingleton k φ) := by
-  induction h generalizing k with
-  | arith h =>
-    cases h with
-    | eq _ _ =>
-      exact IsAnalytical.arith
-        (isArithmetical_allNatF (isArithmetical_impF (IsArithmetical.mem _ _) (IsArithmetical.eq _ _)))
-    | mem _ _ =>
-      exact IsAnalytical.arith
-        (isArithmetical_allNatF (isArithmetical_impF (IsArithmetical.mem _ _) (IsArithmetical.mem _ _)))
-    | neg h =>
-      exact IsAnalytical.arith
-        (isArithmetical_allNatF (isArithmetical_impF (IsArithmetical.mem _ _) (IsArithmetical.neg h)))
-    | and h₁ h₂ =>
-      exact IsAnalytical.arith
-        (isArithmetical_allNatF (isArithmetical_impF (IsArithmetical.mem _ _) (IsArithmetical.and h₁ h₂)))
-    | exNat h =>
-      exact IsAnalytical.arith
-        (isArithmetical_allNatF (isArithmetical_impF (IsArithmetical.mem _ _) (IsArithmetical.exNat h)))
-  | exSet _ ih => exact IsAnalytical.exSet (ih (k + 1))
-  | allSet _ ih => exact IsAnalytical.allSet (ih (k + 1))
-
-lemma eval_guardSingleton (M : Set (Set ℕ)) (k : ℕ) (n₀ : ℕ) (φ : Formula)
-    (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) (hS : ρS k = {n₀}) :
-    eval M (guardSingleton k φ) ρN ρS ↔ eval M φ (consEnv n₀ ρN) ρS := by
-  induction φ generalizing k ρN ρS with
-  | exSet φ ih =>
-    simp only [guardSingleton, eval]
-    refine exists_congr fun T => and_congr_right fun _ => ?_
-    exact ih (k + 1) ρN (consEnv T ρS) (by simpa [consEnv] using hS)
-  | allSet φ ih =>
-    simp only [guardSingleton, eval]
-    refine forall_congr' fun T => imp_congr_right fun _ => ?_
-    exact ih (k + 1) ρN (consEnv T ρS) (by simpa [consEnv] using hS)
-  | eq _ _ =>
-    simp only [guardSingleton, eval_allNatF, eval_impF, eval, evalTerm, consEnv, hS,
-      Set.mem_singleton_iff]
-    exact ⟨fun h => h n₀ rfl, fun h n hn => hn ▸ h⟩
-  | mem _ _ =>
-    simp only [guardSingleton, eval_allNatF, eval_impF, eval, evalTerm, consEnv, hS,
-      Set.mem_singleton_iff]
-    exact ⟨fun h => h n₀ rfl, fun h n hn => hn ▸ h⟩
-  | neg _ =>
-    simp only [guardSingleton, eval_allNatF, eval_impF, eval, evalTerm, consEnv, hS,
-      Set.mem_singleton_iff]
-    exact ⟨fun h => h n₀ rfl, fun h n hn => hn ▸ h⟩
-  | and _ _ =>
-    simp only [guardSingleton, eval_allNatF, eval_impF, eval, evalTerm, consEnv, hS,
-      Set.mem_singleton_iff]
-    exact ⟨fun h => h n₀ rfl, fun h n hn => hn ▸ h⟩
-  | exNat _ =>
-    simp only [guardSingleton, eval_allNatF, eval_impF, eval, evalTerm, consEnv, hS,
-      Set.mem_singleton_iff]
-    exact ⟨fun h => h n₀ rfl, fun h n hn => hn ▸ h⟩
-
-/-- Simulate `∃ n, φ(n)` as an analytical formula using a singleton set quantifier. -/
-def exNatAnal (φ : Formula) : Formula :=
-  Formula.exSet (andArithAnal (isSingletonF 0) (guardSingleton 0 (shiftSet 0 φ)))
-
-lemma isAnalytical_exNatAnal {φ : Formula} (h : IsAnalytical φ) :
-    IsAnalytical (exNatAnal φ) :=
-  IsAnalytical.exSet
-    (isAnalytical_andArithAnal (isArithmetical_isSingletonF 0)
-      (isAnalytical_guardSingleton 0 (isAnalytical_shiftSet 0 h)))
-
-lemma eval_exNatAnal (M : Set (Set ℕ)) (hSing : ∀ n : ℕ, ({n} : Set ℕ) ∈ M)
-    (φ : Formula) (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (exNatAnal φ) ρN ρS ↔ ∃ n : ℕ, eval M φ (consEnv n ρN) ρS := by
-  have hM : M.Nonempty := ⟨{0}, hSing 0⟩
-  simp only [exNatAnal, eval]
+lemma guardedAll (hM : ∀ k : ℕ, ({k} : Set ℕ) ∈ M) (S : Set ℕ)
+    (P : ℕ → Set ℕ → Prop) :
+    (∀ t ∈ M, ∃ k, S = {k} ∧ P k t) ↔ ∃ k, S = {k} ∧ ∀ t ∈ M, P k t := by
   constructor
-  · rintro ⟨S, _, h⟩
-    rw [eval_andArithAnal M hM] at h
-    rw [eval_isSingletonF] at h
-    obtain ⟨⟨n₀, hSn₀⟩, hg⟩ := h
-    have hSn₀' : consEnv S ρS 0 = {n₀} := hSn₀
-    rw [eval_guardSingleton M 0 n₀ _ ρN (consEnv S ρS) hSn₀', eval_shiftSet_zero] at hg
-    exact ⟨n₀, hg⟩
-  · rintro ⟨n₀, hφ⟩
-    refine ⟨{n₀}, hSing n₀, ?_⟩
-    rw [eval_andArithAnal M hM, eval_isSingletonF]
-    refine ⟨⟨n₀, rfl⟩, ?_⟩
-    rw [eval_guardSingleton M 0 n₀ _ ρN (consEnv {n₀} ρS) rfl, eval_shiftSet_zero]
-    exact hφ
+  · intro h
+    obtain ⟨k, hk, _⟩ := h _ (hM 0)
+    refine ⟨k, hk, fun t ht => ?_⟩
+    obtain ⟨j, hj, hjt⟩ := h t ht
+    exact Set.singleton_injective (hj.symm.trans hk) ▸ hjt
+  · rintro ⟨k, hk, h⟩ t ht
+    exact ⟨k, hk, h t ht⟩
 
-/-- Translate any formula of second-order arithmetic to an equivalent
-analytical formula. -/
-def toAnalytical : Formula → Formula
-  | Formula.eq t₁ t₂ => Formula.eq t₁ t₂
-  | Formula.mem t X => Formula.mem t X
-  | Formula.neg φ => negAnal (toAnalytical φ)
-  | Formula.and φ ψ => andAnal (toAnalytical φ) (toAnalytical ψ)
-  | Formula.exNat φ => exNatAnal (toAnalytical φ)
-  | Formula.exSet φ => Formula.exSet (toAnalytical φ)
-  | Formula.allSet φ => Formula.allSet (toAnalytical φ)
+lemma guarded (hM : ∀ k : ℕ, ({k} : Set ℕ) ∈ M) (ha : IsAnalytical a)
+    (i : ℕ) (r : ℕ → ℕ) :
+    Rep M (fun n s => ∃ k, s i = {k} ∧ eval M a (consEnv k n) (s ∘ r)) := by
+  induction ha generalizing i r with
+  | arith h =>
+    obtain ⟨c, hc, e⟩ := renameArith M h r
+    refine ⟨_, .arith (.exNat (.and (single_arith i) hc)), fun n s => ?_⟩
+    exact exists_congr fun k => and_congr (single_eval M i k n s) (e _ _)
+  | exSet _ ih =>
+    obtain ⟨c, hc, e⟩ := ih (i + 1) (lift r)
+    refine ⟨_, .exSet hc, fun n s => ?_⟩
+    simp only [eval, e, lift_eq, consEnv]
+    constructor
+    · rintro ⟨t, ht, k, hk, h⟩
+      exact ⟨k, hk, t, ht, h⟩
+    · rintro ⟨k, hk, t, ht, h⟩
+      exact ⟨t, ht, k, hk, h⟩
+  | allSet _ ih =>
+    obtain ⟨c, hc, e⟩ := ih (i + 1) (lift r)
+    refine ⟨_, .allSet hc, fun n s => ?_⟩
+    simp only [eval, e, lift_eq, consEnv]
+    apply guardedAll hM
 
-lemma isAnalytical_toAnalytical (φ : Formula) : IsAnalytical (toAnalytical φ) := by
-  induction φ with
-  | eq t₁ t₂ => exact IsAnalytical.arith (IsArithmetical.eq t₁ t₂)
-  | mem t X => exact IsAnalytical.arith (IsArithmetical.mem t X)
-  | neg _ ih => exact isAnalytical_negAnal ih
-  | and _ _ ih₁ ih₂ => exact isAnalytical_andAnal ih₁ ih₂
-  | exNat _ ih => exact isAnalytical_exNatAnal ih
-  | exSet _ ih => exact IsAnalytical.exSet ih
-  | allSet _ ih => exact IsAnalytical.allSet ih
+lemma project (hM : ∀ k : ℕ, ({k} : Set ℕ) ∈ M) (ha : IsAnalytical a) :
+    Rep M (fun n s => ∃ k, eval M a (consEnv k n) s) := by
+  obtain ⟨c, hc, e⟩ := guarded hM ha 0 Nat.succ
+  refine ⟨_, .exSet hc, fun n s => ?_⟩
+  simp only [eval, e, consEnv]
+  constructor
+  · rintro ⟨t, _, k, _, h⟩
+    exact ⟨k, h⟩
+  · rintro ⟨k, h⟩
+    exact ⟨{k}, hM k, k, rfl, h⟩
 
-lemma eval_toAnalytical (M : Set (Set ℕ)) (hSing : ∀ n : ℕ, ({n} : Set ℕ) ∈ M)
-    (φ : Formula) (ρN : ℕ → ℕ) (ρS : ℕ → Set ℕ) :
-    eval M (toAnalytical φ) ρN ρS ↔ eval M φ ρN ρS := by
-  have hM : M.Nonempty := ⟨{0}, hSing 0⟩
-  induction φ generalizing ρN ρS with
-  | eq _ _ => rfl
-  | mem _ _ => rfl
-  | neg φ ih =>
-    simp only [toAnalytical, eval_negAnal, eval]
-    exact not_congr (ih ρN ρS)
-  | and φ ψ ih₁ ih₂ =>
-    simp only [toAnalytical, eval_andAnal M hM, eval]
-    exact and_congr (ih₁ ρN ρS) (ih₂ ρN ρS)
-  | exNat φ ih =>
-    simp only [toAnalytical, eval_exNatAnal M hSing, eval]
-    exact exists_congr fun n => ih (consEnv n ρN) ρS
-  | exSet φ ih =>
-    simp only [toAnalytical, eval]
-    exact exists_congr fun S => and_congr_right fun _ => ih ρN (consEnv S ρS)
-  | allSet φ ih =>
-    simp only [toAnalytical, eval]
-    exact forall_congr' fun S => imp_congr_right fun _ => ih ρN (consEnv S ρS)
+lemma translate (hM : ∀ k : ℕ, ({k} : Set ℕ) ∈ M) (a : Formula) :
+    Rep M (eval M a) := by
+  induction a with
+  | eq t u => exact ⟨_, .arith (.eq t u), fun _ _ => Iff.rfl⟩
+  | mem t i => exact ⟨_, .arith (.mem t i), fun _ _ => Iff.rfl⟩
+  | neg _ ih =>
+    obtain ⟨c, hc, e⟩ := ih
+    obtain ⟨d, hd, f⟩ := negate M hc
+    exact ⟨d, hd, fun n s => (f n s).trans (not_congr (e n s))⟩
+  | and _ _ ih₁ ih₂ =>
+    obtain ⟨c, hc, e⟩ := ih₁
+    obtain ⟨d, hd, f⟩ := ih₂
+    obtain ⟨x, hx, g⟩ := join hM hc hd
+    exact ⟨x, hx, fun n s => (g n s).trans (and_congr (e n s) (f n s))⟩
+  | exNat _ ih =>
+    obtain ⟨c, hc, e⟩ := ih
+    obtain ⟨d, hd, f⟩ := project hM hc
+    exact ⟨d, hd, fun n s => (f n s).trans (exists_congr fun k => e (consEnv k n) s)⟩
+  | exSet _ ih =>
+    obtain ⟨c, hc, e⟩ := ih
+    exact ⟨_, .exSet hc, fun n s => by simp only [eval, e]⟩
+  | allSet _ ih =>
+    obtain ⟨c, hc, e⟩ := ih
+    exact ⟨_, .allSet hc, fun n s => by simp only [eval, e]⟩
 
-end OMA_Helpers
+end Prenex
 
-open OMA_Helpers OMA.S_mo_303562 in
 theorem OMA.solution : type_of% @OMA.S_mo_303562.main := by
-  intro M hSing
-  refine ⟨?_, ?_⟩
-  · intro φ
-    exact ⟨toAnalytical φ, isAnalytical_toAnalytical φ,
-      fun ρN ρS _ => (eval_toAnalytical M hSing φ ρN ρS).symm⟩
-  · intro hComp φ _ ρN ρS hρS
-    have hEq : {n : ℕ | eval M φ (consEnv n ρN) ρS} =
-        {n : ℕ | eval M (toAnalytical φ) (consEnv n ρN) ρS} := by
-      ext n
-      exact (eval_toAnalytical M hSing φ (consEnv n ρN) ρS).symm
-    rw [hEq]
-    exact hComp (toAnalytical φ) (isAnalytical_toAnalytical φ) ρN ρS hρS
+  intro M hM
+  constructor
+  · intro a
+    obtain ⟨c, hc, e⟩ := Prenex.translate hM a
+    exact ⟨c, hc, fun n s _ => (e n s).symm⟩
+  · intro comp a _ n s hs
+    obtain ⟨c, hc, e⟩ := Prenex.translate hM a
+    have eq : {k | eval M a (consEnv k n) s} = {k | eval M c (consEnv k n) s} :=
+      Set.ext fun k => (e (consEnv k n) s).symm
+    rw [eq]
+    exact comp c hc n s hs

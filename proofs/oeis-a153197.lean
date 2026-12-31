@@ -1,165 +1,165 @@
 import OMAStatements.S_oeis_a153197
 import Mathlib.RingTheory.PowerSeries.WellKnown
 import Mathlib.Tactic.LinearCombination
-import Mathlib.Tactic.Push
-import Mathlib.Tactic.Ring
 
-namespace OMA.P_a153197
 open OMA.S_oeis_a153197 PowerSeries Finset
 open scoped PowerSeries
 
 noncomputable section
 
 lemma geom_eq : geom = (mk 1 : S) := by
-  unfold geom; rw [eq_comm, PowerSeries.eq_inv_iff_mul_eq_one (by simp)]
+  unfold geom
+  rw [eq_comm, PowerSeries.eq_inv_iff_mul_eq_one (by simp)]
   exact mk_one_mul_one_sub_eq_one ℚ
+
+lemma one_sub_mul_geom : (1 - X) * geom = (1 : S) := by
+  rw [geom_eq, mul_comm]; exact mk_one_mul_one_sub_eq_one ℚ
 
 lemma hY : HasSubst (X * geom : S) := HasSubst.of_constantCoeff_zero' (by simp)
 
+lemma subA (f : S) : subst (X * geom : S) f = substAlgHom hY f := by
+  rw [coe_substAlgHom]
+
 lemma subst_inv (g : S) (hg : constantCoeff g ≠ 0) :
     subst (X * geom : S) g⁻¹ = (subst (X * geom : S) g)⁻¹ := by
-  rw [← coe_substAlgHom hY]
+  rw [subA, subA]
   set A := substAlgHom (R := ℚ) hY
   have h1 : A g * A g⁻¹ = 1 := by rw [← map_mul, PowerSeries.mul_inv_cancel g hg, map_one]
-  have hc : constantCoeff (A g) ≠ 0 := fun h0 => by
-    have := congrArg constantCoeff h1; rw [map_mul, h0, zero_mul, map_one] at this; exact zero_ne_one this
+  have hc : constantCoeff (A g) ≠ 0 := by
+    intro h0
+    have := congrArg constantCoeff h1
+    rw [map_mul, h0, zero_mul, map_one] at this
+    exact zero_ne_one this
   exact (PowerSeries.eq_inv_iff_mul_eq_one hc).mpr (by rw [mul_comm]; exact h1)
+
+lemma strip_cc (b : ℕ) (f : S) : constantCoeff (1 - (b : S) * X - X ^ 2 * f) ≠ 0 := by simp
+
+/-! ### Agreement -/
 
 lemma strip_agree (b m : ℕ) (f g : S) (h : X ^ m ∣ f - g) :
     X ^ (m + 2) ∣ strip b f - strip b g := by
   unfold strip
   set P : S := 1 - (b : S) * X - X ^ 2 * f
   set Q : S := 1 - (b : S) * X - X ^ 2 * g
-  have hP := PowerSeries.mul_inv_cancel P (by simp [P])
-  have hQ := PowerSeries.mul_inv_cancel Q (by simp [Q])
+  have hP := PowerSeries.mul_inv_cancel P (strip_cc b f)
+  have hQ := PowerSeries.mul_inv_cancel Q (strip_cc b g)
   obtain ⟨c, hc⟩ := h
   have e1 : P⁻¹ - Q⁻¹ = P⁻¹ * Q⁻¹ * (Q - P) := by linear_combination Q⁻¹ * hP - P⁻¹ * hQ
   have e2 : Q - P = X ^ 2 * (f - g) := by simp only [P, Q]; ring
-  exact ⟨P⁻¹ * Q⁻¹ * c, by rw [e1, e2, hc]; ring⟩
+  refine ⟨P⁻¹ * Q⁻¹ * c, ?_⟩
+  rw [e1, e2, hc]
+  ring
 
 lemma binom_agree (m : ℕ) (f g : S) (h : X ^ m ∣ f - g) : X ^ m ∣ binom f - binom g := by
   obtain ⟨c, hc⟩ := h
+  unfold binom
   refine ⟨geom * geom ^ m * subst (X * geom : S) c, ?_⟩
-  unfold binom; rw [← mul_sub, ← subst_sub hY, hc, subst_mul hY, subst_pow hY, subst_X hY]; ring
+  rw [← mul_sub, ← subst_sub hY, hc, subst_mul hY, subst_pow hY, subst_X hY]
+  ring
 
-lemma eq_of_dvd_all (φ : S) (h : ∀ d : ℕ, X ^ (2 * d) ∣ φ) : φ = 0 := by
-  ext m; simpa using (X_pow_dvd_iff.mp (h (m + 1))) m (by omega)
+lemma atCoeff {m n : ℕ} {f g : S} (h : X ^ m ∣ f - g) (hn : n < m) : coeff n f = coeff n g := by
+  have := (X_pow_dvd_iff.mp h) n hn
+  rwa [map_sub, sub_eq_zero] at this
 
 lemma binom_strip (b : ℕ) (g : S) : binom (strip b g) = strip (b + 1) (binom g) := by
   unfold binom strip
-  rw [subst_inv _ (by simp)]
+  rw [subst_inv _ (strip_cc b g)]
   have e : subst (X * geom : S) (1 - (b : S) * X - X ^ 2 * g) =
       1 - (b : S) * (X * geom) - (X * geom) ^ 2 * subst (X * geom : S) g := by
-    rw [← coe_substAlgHom hY, map_sub, map_sub, map_mul, map_mul, map_pow, map_one,
-      map_natCast, coe_substAlgHom hY, subst_X hY]
+    rw [subA, subA, map_sub, map_sub, map_mul, map_mul, map_pow, map_one, map_natCast,
+      ← subA, subst_X hY]
   rw [e]
   set G := subst (X * geom : S) g
-  have hg : (1 - X) * geom = (1 : S) := by rw [geom_eq, mul_comm]; exact mk_one_mul_one_sub_eq_one ℚ
-  have hR : (1 - ((b + 1 : ℕ) : S) * X - X ^ 2 * (geom * G)) =
-      (1 - X) * (1 - (b : S) * (X * geom) - (X * geom) ^ 2 * G) := by
-    push_cast; linear_combination ((b : S) * X + X ^ 2 * geom * G) * hg
-  rw [hR, PowerSeries.mul_inv_rev, show (1 - X : S)⁻¹ = geom from rfl]; ring
+  set Q : S := 1 - (b : S) * (X * geom) - (X * geom) ^ 2 * G
+  have hg := one_sub_mul_geom
+  have hR : (1 - ((b + 1 : ℕ) : S) * X - X ^ 2 * (geom * G)) = (1 - X) * Q := by
+    simp only [Q]
+    push_cast
+    linear_combination ((b : S) * X + X ^ 2 * geom * G) * hg
+  rw [hR, PowerSeries.mul_inv_rev, show (1 - X : S)⁻¹ = geom from rfl]
+  ring
 
-lemma T_step : ∀ d b : ℕ, X ^ (2 * d) ∣ truncation b (d + 1) - truncation b d
-  | 0, b => by simp
-  | d + 1, b => by
-    rw [show 2 * (d + 1) = 2 * d + 2 by ring]
-    exact strip_agree b (2 * d) _ _ (T_step d (b + 1))
+-- Any longer truncation shares the first d strips. Each common
+-- strip adds two to the order of agreement.
+lemma stable (d b k : ℕ) (h : d ≤ k) : X^(2*d) ∣ truncation b k - truncation b d := by
+  induction d generalizing b k with
+  | zero => simp
+  | succ d ih =>
+    cases k with
+    | zero => omega
+    | succ k =>
+      rw [truncation,truncation,show 2*(d+1)=2*d+2 by omega]
+      exact strip_agree b _ _ _ (ih _ _ (by omega))
 
-lemma T_mono : ∀ k d b : ℕ, X ^ (2 * d) ∣ truncation b (d + k) - truncation b d
-  | 0, d, b => by simp
-  | k + 1, d, b => by
-    have h1 := (pow_dvd_pow X (show 2 * d ≤ 2 * (d + k) by omega)).trans (T_step (d + k) b)
-    have h2 := T_mono k d b
-    rw [show truncation b (d + (k + 1)) - truncation b d =
-      (truncation b (d + k + 1) - truncation b (d + k)) + (truncation b (d + k) - truncation b d) by
-      rw [show d + (k + 1) = d + k + 1 by ring]; ring]
-    exact dvd_add h1 h2
+lemma J (d b : ℕ) : X^d ∣ jacobi b - truncation b d := by
+  rw [X_pow_dvd_iff]
+  intro n hn
+  rw [map_sub,sub_eq_zero,jacobi,coeff_mk]
+  exact (atCoeff (stable (n+1) b d hn) (by omega)).symm
 
-lemma J_agree (d b : ℕ) : X ^ (2 * d) ∣ jacobi b - truncation b d := by
-  rw [X_pow_dvd_iff]; intro m hm
-  rw [map_sub, show coeff m (jacobi b) = coeff m (truncation b (m + 1)) by simp [jacobi], sub_eq_zero]
-  rcases Nat.lt_or_ge (m + 1) d with h | h
-  · obtain ⟨k, hk⟩ : ∃ k, d = (m + 1) + k := ⟨d - (m + 1), by omega⟩
-    have := (X_pow_dvd_iff.mp (T_mono k (m + 1) b)) m (by omega)
-    rw [← hk, map_sub, sub_eq_zero] at this; exact this.symm
-  · obtain ⟨k, hk⟩ : ∃ k, m + 1 = d + k := ⟨m + 1 - d, by omega⟩
-    have := (X_pow_dvd_iff.mp (T_mono k d b)) m hm
-    rw [← hk, map_sub, sub_eq_zero] at this; exact this
+lemma J_strip (b : ℕ) : jacobi b = strip b (jacobi (b+1)) := by
+  ext n
+  rw [jacobi,coeff_mk,truncation]
+  exact (atCoeff (strip_agree b _ _ _ (J n (b+1))) (by omega)).symm
 
-lemma J_strip (b : ℕ) : jacobi b = strip b (jacobi (b + 1)) := by
-  rw [← sub_eq_zero]; refine eq_of_dvd_all _ fun d => ?_
-  have e : jacobi b - strip b (jacobi (b + 1)) =
-      (jacobi b - truncation b (d + 1)) + (strip b (truncation (b + 1) d) - strip b (jacobi (b + 1))) := by
-    change _ = _ + (truncation b (d + 1) - _); ring
-  rw [e]
-  have h1 := (pow_dvd_pow X (show 2 * d ≤ 2 * (d + 1) by omega)).trans (J_agree (d + 1) b)
-  have h2 : X ^ (2 * d) ∣ truncation (b + 1) d - jacobi (b + 1) := by
-    rw [← neg_sub]; exact dvd_neg.mpr (J_agree d (b + 1))
-  exact dvd_add h1 ((pow_dvd_pow X (show 2 * d ≤ 2 * d + 2 by omega)).trans (strip_agree b (2 * d) _ _ h2))
+lemma shift (b d : ℕ) : binom (truncation b d) = truncation (b+1) d := by
+  induction d generalizing b with
+  | zero => rw [truncation,truncation,binom,subA,map_zero,mul_zero]
+  | succ d ih => rw [truncation,truncation,binom_strip,ih]
 
-lemma binom_J (b : ℕ) : binom (jacobi b) = jacobi (b + 1) := by
-  rw [← sub_eq_zero]; refine eq_of_dvd_all _ fun d => ?_
-  have h : ∀ d b, X ^ (2 * d) ∣ binom (jacobi b) - jacobi (b + 1) := fun d => by
-    induction d with
-    | zero => intro _; simp
-    | succ d ih =>
-      intro b
-      have e : binom (jacobi b) - jacobi (b + 1) =
-          strip (b + 1) (binom (jacobi (b + 1))) - strip (b + 1) (jacobi (b + 2)) := by
-        congr 1
-        · rw [J_strip b, binom_strip]
-        · exact J_strip (b + 1)
-      rw [show 2 * (d + 1) = 2 * d + 2 by ring, e]
-      exact strip_agree (b + 1) (2 * d) _ _ (ih (b + 1))
-  exact h d b
+lemma binom_J (b : ℕ) : binom (jacobi b) = jacobi (b+1) := by
+  ext n
+  rw [atCoeff (binom_agree _ _ _ (J (n+1) b)) (Nat.lt_succ_self n),shift]
+  simp [jacobi]
 
-lemma FB (r : ℕ) (f : S) : X ^ (2 * r) ∣ firstBinom^[r] f - jacobi 1 := by
+lemma cyclePair (r : ℕ) (f : S) :
+    X^(2*r) ∣ firstBinom^[r] f - jacobi 1 ∧ X^(2*r) ∣ firstInvert^[r] f - jacobi 2 := by
   induction r with
   | zero => simp
   | succ r ih =>
-    rw [Function.iterate_succ_apply', show 2 * (r + 1) = 2 * r + 2 by ring]
-    have h1 := binom_agree _ _ _ ih; rw [binom_J] at h1
-    have h2 := strip_agree 1 _ _ _ h1; rw [← J_strip 1] at h2; exact h2
+    rw [Function.iterate_succ_apply',Function.iterate_succ_apply',show 2*(r+1)=2*r+2 by omega]
+    have p := binom_agree _ _ _ ih.1
+    have q := strip_agree 1 _ _ _ ih.2
+    rw [binom_J] at p
+    rw [← J_strip 1] at q
+    have u := strip_agree 1 _ _ _ p
+    have v := binom_agree _ _ _ q
+    rw [← J_strip 1] at u
+    rw [binom_J] at v
+    exact ⟨u,v⟩
 
-lemma FI (r : ℕ) (f : S) : X ^ (2 * r) ∣ firstInvert^[r] f - jacobi 2 := by
-  induction r with
-  | zero => simp
-  | succ r ih =>
-    rw [Function.iterate_succ_apply', show 2 * (r + 1) = 2 * r + 2 by ring]
-    have h1 := strip_agree 1 _ _ _ ih; rw [← J_strip 1] at h1
-    have h2 := binom_agree _ _ _ h1; rw [binom_J] at h2; exact h2
-
-lemma coeff_eq_of_dvd {m n : ℕ} {f g : S} (h : X ^ m ∣ f - g) (hn : n < m) : coeff n f = coeff n g := by
-  have := (X_pow_dvd_iff.mp h) n hn; rwa [map_sub, sub_eq_zero] at this
+lemma binom_monomial (j n : ℕ) (hj : j ≤ n) :
+    coeff n (geom * (X * geom : S) ^ j) = (n.choose j : ℚ) := by
+  rw [show geom * (X * geom : S) ^ j = X ^ j * geom ^ (j + 1) by ring, coeff_X_pow_mul', if_pos hj,
+    geom_eq, mk_one_pow_eq_mk_choose_add, coeff_mk, show j + (n - j) = n by omega]
 
 lemma binom_coeff (f : S) (n : ℕ) :
     coeff n (binom f) = ∑ j ∈ range (n + 1), (n.choose j : ℚ) * coeff j f := by
   set p : S := ∑ j ∈ range (n + 1), coeff j f • (X : S) ^ j
   have hp : X ^ (n + 1) ∣ f - p := by
-    rw [X_pow_dvd_iff]; intro m hm
+    rw [X_pow_dvd_iff]
+    intro m hm
     simp only [p, map_sub, map_sum, coeff_smul, coeff_X_pow, smul_eq_mul, mul_ite, mul_one, mul_zero,
       Finset.sum_ite_eq, Finset.mem_range, if_pos hm, sub_self]
-  rw [coeff_eq_of_dvd (binom_agree _ _ _ hp) (Nat.lt_succ_self n)]
+  rw [atCoeff (binom_agree _ _ _ hp) (Nat.lt_succ_self n)]
   have hb : binom p = ∑ j ∈ range (n + 1), coeff j f • (geom * (X * geom : S) ^ j) := by
-    unfold binom; rw [← coe_substAlgHom hY, map_sum, Finset.mul_sum]
+    unfold binom
+    rw [subA, map_sum, Finset.mul_sum]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [map_smul, map_pow, coe_substAlgHom hY, subst_X hY, mul_smul_comm]
+    rw [map_smul, map_pow, ← subA, subst_X hY, mul_smul_comm]
   rw [hb, map_sum]
   refine Finset.sum_congr rfl fun j hj => ?_
-  have hj' : j ≤ n := by simp at hj; omega
-  have hm : coeff n (geom * (X * geom : S) ^ j) = (n.choose j : ℚ) := by
-    rw [show geom * (X * geom : S) ^ j = X ^ j * geom ^ (j + 1) by ring, coeff_X_pow_mul', if_pos hj',
-      geom_eq, mk_one_pow_eq_mk_choose_add, coeff_mk, show j + (n - j) = n by omega]
-  rw [coeff_smul, smul_eq_mul, hm, mul_comm]
+  rw [coeff_smul, smul_eq_mul, binom_monomial j n (by simp at hj; omega), mul_comm]
 
-end
-end OMA.P_a153197
-
-open OMA.P_a153197 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a153197.main := by
   refine ⟨binom_coeff, ⟨binom_J 1, (J_strip 1).symm⟩, fun f r n hn => ⟨?_, ?_, ?_, ?_⟩⟩
-  · exact coeff_eq_of_dvd (FB r f) hn
-  · have h := binom_agree _ _ _ (FB r f); rw [binom_J] at h; exact coeff_eq_of_dvd h hn
-  · exact coeff_eq_of_dvd (FI r f) hn
-  · have h := strip_agree 1 _ _ _ (FI r f); rw [← J_strip 1] at h; exact coeff_eq_of_dvd h (by omega)
+  · exact atCoeff ((cyclePair r f).1) hn
+  · have h := binom_agree _ _ _ ((cyclePair r f).1)
+    rw [binom_J] at h
+    exact atCoeff h hn
+  · exact atCoeff ((cyclePair r f).2) hn
+  · have h := strip_agree 1 _ _ _ ((cyclePair r f).2)
+    rw [← J_strip 1] at h
+    exact atCoeff h (by omega)
+
+end

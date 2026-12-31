@@ -7,6 +7,5 @@ open OMA.S_mse_1731766
 -- so each joint return puts this runner exactly n laps from the start.
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mse_1731766.main) := by
   intro h
-  obtain ⟨n, -, d⟩ := h 3 (by decide) ![1, 2, 3] (by decide) (by decide) (by decide) 0
-  have g : (Finset.univ.erase (0 : Fin 3)).gcd ![1, 2, 3] = 1 := by decide
-  norm_num [returnTime, distToStart, g, round_natCast] at d
+  specialize h 3 (by decide) ![1, 2, 3] (by decide) (by decide) (by decide) 0
+  norm_num [distToStart, show returnTime ![1, 2, 3] 0 = 1 / ↑(1:ℕ) from rfl, round_natCast] at h

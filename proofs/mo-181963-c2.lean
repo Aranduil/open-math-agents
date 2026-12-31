@@ -14,30 +14,21 @@ structure Sys (D : ℕ → ℝ) (A : ℕ → ℤ) : Prop where
   recu : ∀ n, D n = A n * D (n + 1) + D (n + 2)
 
 lemma Sys.lim {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) : Tendsto D atTop (𝓝 0) := by
-  have hanti : Antitone D := antitone_nat_of_succ_le fun n => (h.dec n).le
-  have hbdd : BddBelow (Set.range D) := ⟨0, by rintro _ ⟨n, rfl⟩; exact (h.pos n).le⟩
-  have hL := tendsto_atTop_ciInf hanti hbdd
-  set L := ⨅ i, D i
-  have h0 : 0 ≤ L := ge_of_tendsto' hL fun n => (h.pos n).le
-  have h1 : Tendsto (fun n => D (n + 1)) atTop (𝓝 L) := (tendsto_add_atTop_iff_nat 1).2 hL
-  have h2 : Tendsto (fun n => D (n + 2)) atTop (𝓝 L) := (tendsto_add_atTop_iff_nat 2).2 hL
-  have h3 : L + L ≤ L := le_of_tendsto_of_tendsto' (h1.add h2) hL fun n => by
-    have ha : (1 : ℝ) ≤ A n := by exact_mod_cast h.one n
-    have := h.recu n
-    nlinarith [h.pos (n + 1)]
-  have : L = 0 := by linarith
-  rwa [this] at hL
+  have hL := tendsto_atTop_ciInf (antitone_nat_of_succ_le fun n => (h.dec n).le)
+    ⟨0, Set.forall_mem_range.2 fun n => (h.pos n).le⟩
+  have h0 := ge_of_tendsto' hL fun n => (h.pos n).le
+  have h3 := le_of_tendsto_of_tendsto' ((hL.comp (tendsto_add_atTop_nat 1)).add
+    (hL.comp (tendsto_add_atTop_nat 2))) hL fun n => show D (n + 1) + D (n + 2) ≤ D n by
+      have := le_mul_of_one_le_left (h.pos (n + 1)).le (show (1 : ℝ) ≤ A n from mod_cast h.one n)
+      linarith [h.recu n]
+  rwa [show ⨅ i, D i = 0 by linarith] at hL
 
-/-- Digits with the previous digit recorded: `p 0 = 1`, `p (n+1) = d n`. -/
-def prev (d : ℕ → ℤ) : ℕ → ℤ
-  | 0 => 1
-  | n + 1 => d n
-
+/-- The conditions on the digits. -/
 structure Adm (A : ℕ → ℤ) (d : ℕ → ℤ) : Prop where
   nn : ∀ i, 0 ≤ d i
   le : ∀ i, d i ≤ A i
-  car : ∀ i, d i = A i → prev d i = 0
-  even : ∀ N, ∃ i, N ≤ i ∧ d (2 * i) ≠ A (2 * i)
+  car : ∀ i, d (i + 1) = A (i + 1) → d i = 0
+  even : {i : ℕ | d (2 * i) ≠ A (2 * i)}.Infinite
 
 /-- A step: the remainder `r` splits into digit `c` and new remainder `r'`. -/
 lemma sum_rem (D : ℕ → ℝ) (d : ℕ → ℤ) (β : ℝ) (r : ℕ → ℝ) (h0 : r 0 = β)
@@ -50,118 +41,54 @@ lemma sum_rem (D : ℕ → ℝ) (d : ℕ → ℤ) (β : ℝ) (r : ℕ → ℝ) (
 /-- Closed bounds for the remainders. -/
 lemma bounds {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) {d : ℕ → ℤ} (hd : Adm A d) {r : ℕ → ℝ}
     (hs : ∀ n, r n = d n * D (n + 1) - r (n + 1)) (hr : Tendsto r atTop (𝓝 0)) (n : ℕ) :
-    -D (n + 1) ≤ r n ∧ r n ≤ D n ∧ (prev d n ≠ 0 → r n ≤ D n - D (n + 1)) := by
-  have key : ∀ ε > 0, -D (n + 1) - ε ≤ r n ∧ r n ≤ D n + ε ∧
-      (prev d n ≠ 0 → r n ≤ D n - D (n + 1) + ε) := by
+    -D (n + 1) ≤ r n ∧ r n ≤ D n := by
+  have key : ∀ ε > 0, -D (n + 1) - ε ≤ r n ∧ r n ≤ D n + ε := by
     intro ε hε
-    obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.1 hr) ε hε
-    have hM := hN (max N n) (le_max_left _ _)
-    rw [Real.dist_eq, sub_zero, abs_lt] at hM
-    have hnM : n ≤ max N n := le_max_right _ _
-    generalize max N n = M at hM hnM
+    obtain ⟨M, hM, hnM⟩ := ((hr.eventually (Ioo_mem_nhds (neg_lt_zero.2 hε) hε)).and
+      (eventually_ge_atTop n)).exists
     induction hnM using Nat.decreasingInduction with
-    | self =>
-      have := h.pos M
-      have := h.pos (M + 1)
-      have := h.dec M
-      exact ⟨by linarith, by linarith, fun _ => by linarith⟩
-    | of_succ k hk ih =>
-      obtain ⟨i1, i2, i3⟩ := ih
-      have e := hs k
-      have p1 := h.pos (k + 1)
-      have p2 := h.pos (k + 2)
-      have p3 := h.dec (k + 1)
-      have hrec := h.recu k
-      have hnn := hd.nn k
-      have hle := hd.le k
-      have a1 : (1 : ℝ) ≤ A k := by exact_mod_cast h.one k
-      have hrec' := h.dec k
-      have hle' : (d k : ℝ) ≤ A k := by exact_mod_cast hle
-      have hup := mul_le_mul_of_nonneg_right hle' p1.le
-      simp only [prev] at i3
-      refine ⟨?_, by linarith, fun hp => ?_⟩
-      · rcases hnn.eq_or_lt with h0 | h0
-        · rw [← h0] at e; push_cast at e; linarith
-        · have := i3 h0.ne'
-          have h1 : (1 : ℝ) ≤ d k := by exact_mod_cast h0
-          have := mul_le_mul_of_nonneg_right h1 p1.le
-          linarith
-      · have hlt : d k < A k := lt_of_le_of_ne hle fun he => hp (hd.car k he)
-        have hlt' : (d k : ℝ) + 1 ≤ A k := by exact_mod_cast hlt
-        have := mul_le_mul_of_nonneg_right hlt' p1.le
-        linarith
-  refine ⟨le_of_forall_pos_le_add fun ε hε => ?_, le_of_forall_pos_le_add fun ε hε => ?_,
-    fun hp => le_of_forall_pos_le_add fun ε hε => ?_⟩
-  · linarith [(key ε hε).1]
-  · exact (key ε hε).2.1
-  · exact (key ε hε).2.2 hp
+    | self => constructor <;> linarith [hM.1, hM.2, h.pos M, h.pos (M + 1)]
+    | of_succ k _ ih =>
+      have := hs k
+      have := h.recu k
+      have := mul_le_mul_of_nonneg_right (show (d k : ℝ) ≤ A k from mod_cast hd.le k)
+        (h.pos (k + 1)).le
+      have := mul_nonneg (show (0 : ℝ) ≤ d k from mod_cast hd.nn k) (h.pos (k + 1)).le
+      constructor <;> linarith [ih.1, ih.2]
+  exact ⟨le_of_forall_pos_le_add fun ε hε => by linarith [(key ε hε).1],
+    le_of_forall_pos_le_add fun ε hε => (key ε hε).2⟩
+
+/-- A minimal remainder at an odd place is followed by a maximal one. -/
+lemma up {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) {d : ℕ → ℤ} (hd : Adm A d) {r : ℕ → ℝ}
+    (hs : ∀ n, r n = d n * D (n + 1) - r (n + 1)) (hr : Tendsto r atTop (𝓝 0)) (m : ℕ)
+    (hm : r (2 * m + 1) ≤ -D (2 * m + 2)) : r (2 * m + 2) = D (2 * m + 2) := by
+  have := hs (2 * m + 1)
+  have := mul_nonneg (show (0 : ℝ) ≤ d (2 * m + 1) from mod_cast hd.nn _) (h.pos (2 * m + 2)).le
+  exact le_antisymm (bounds h hd hs hr _).2 (by linarith)
 
 /-- The maximal remainder at an even place forces the forbidden tail. -/
 lemma no_max {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) {d : ℕ → ℤ} (hd : Adm A d) {r : ℕ → ℝ}
     (hs : ∀ n, r n = d n * D (n + 1) - r (n + 1)) (hr : Tendsto r atTop (𝓝 0)) (m : ℕ) :
     r (2 * m) ≠ D (2 * m) := by
   intro hm
-  have step : ∀ k, r (2 * k) = D (2 * k) → d (2 * k) = A (2 * k) ∧
-      r (2 * (k + 1)) = D (2 * (k + 1)) := by
-    intro k hk
-    obtain ⟨b1, -, -⟩ := bounds h hd hs hr (2 * k + 1)
-    obtain ⟨-, c2, c3⟩ := bounds h hd hs hr (2 * k + 2)
-    have e := hs (2 * k)
-    have e' := hs (2 * k + 1)
-    have hrec := h.recu (2 * k)
-    have p1 := h.pos (2 * k + 1)
-    have p2 := h.pos (2 * k + 2)
-    have p3 := h.pos (2 * k + 3)
-    have hdA : d (2 * k) = A (2 * k) := by
-      by_contra hne
-      have hlt : d (2 * k) < A (2 * k) := lt_of_le_of_ne (hd.le _) hne
-      have hlt' : (d (2 * k) : ℝ) + 1 ≤ A (2 * k) := by exact_mod_cast hlt
-      have := mul_le_mul_of_nonneg_right hlt' p1.le
-      linarith
-    refine ⟨hdA, ?_⟩
-    have hr1 : r (2 * k + 1) = -D (2 * k + 2) := by
-      rw [hdA] at e; linarith
-    show r (2 * k + 2) = D (2 * k + 2)
-    have hz : d (2 * k + 1) = 0 := by
-      by_contra hne
-      have h1 : (1 : ℝ) ≤ d (2 * k + 1) := by
-        exact_mod_cast lt_of_le_of_ne (hd.nn _) (Ne.symm hne)
-      have := mul_le_mul_of_nonneg_right h1 p2.le
-      have := c3 (by simpa [prev] using hne)
-      simp only [show 2 * k + 1 + 1 = 2 * k + 2 from rfl,
-        show 2 * k + 2 + 1 = 2 * k + 3 from rfl] at *
-      linarith
-    rw [hz] at e'
-    push_cast at e'
-    simp only [show 2 * k + 1 + 1 = 2 * k + 2 from rfl] at *
-    linarith
   have all : ∀ k, m ≤ k → r (2 * k) = D (2 * k) := by
     intro k hk
     induction k, hk using Nat.le_induction with
     | base => exact hm
-    | succ k _ ih => exact (step k ih).2
-  obtain ⟨i, hi, hne⟩ := hd.even m
-  exact hne (step i (all i hi)).1
-
-lemma no_min {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) {d : ℕ → ℤ} (hd : Adm A d) {r : ℕ → ℝ}
-    (hs : ∀ n, r n = d n * D (n + 1) - r (n + 1)) (hr : Tendsto r atTop (𝓝 0)) (m : ℕ) :
-    r (2 * m + 1) ≠ -D (2 * m + 2) := by
-  intro hm
-  have e := hs (2 * m + 1)
-  obtain ⟨-, c2, c3⟩ := bounds h hd hs hr (2 * m + 2)
-  have p2 := h.pos (2 * m + 2)
-  have p3 := h.pos (2 * m + 3)
-  simp only [show 2 * m + 1 + 1 = 2 * m + 2 from rfl,
-    show 2 * m + 2 + 1 = 2 * m + 3 from rfl] at *
-  by_cases hz : d (2 * m + 1) = 0
-  · rw [hz] at e
-    push_cast at e
-    exact no_max h hd hs hr (m + 1) (show r (2 * m + 2) = D (2 * m + 2) by linarith)
-  · have h1 : (1 : ℝ) ≤ d (2 * m + 1) := by
-      exact_mod_cast lt_of_le_of_ne (hd.nn _) (Ne.symm hz)
-    have := mul_le_mul_of_nonneg_right h1 p2.le
-    have := c3 (by simpa [prev] using hz)
-    linarith
+    | succ k _ ih =>
+      have := hs (2 * k)
+      have := h.recu (2 * k)
+      have := mul_le_mul_of_nonneg_right (show (d (2 * k) : ℝ) ≤ A (2 * k) from mod_cast hd.le _)
+        (h.pos (2 * k + 1)).le
+      exact up h hd hs hr k (by linarith)
+  obtain ⟨i, hne, hi⟩ := hd.even.exists_gt m
+  have := all i hi.le
+  have := hs (2 * i)
+  have := h.recu (2 * i)
+  have := (bounds h hd hs hr (2 * i + 1)).1
+  have := le_of_mul_le_mul_right
+    (show (A (2 * i) : ℝ) * D (2 * i + 1) ≤ d (2 * i) * D (2 * i + 1) by linarith) (h.pos _)
+  exact hne (le_antisymm (hd.le _) (mod_cast this))
 
 /-- Two different digits at the same place with the same remainder are impossible. -/
 lemma no_lt {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) {d e : ℕ → ℤ} (hd : Adm A d) (he : Adm A e)
@@ -169,38 +96,21 @@ lemma no_lt {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) {d e : ℕ → ℤ
     (hs : ∀ n, s n = e n * D (n + 1) - s (n + 1)) (hs0 : Tendsto s atTop (𝓝 0))
     (n : ℕ) (hrs : r n = s n) : ¬ d n < e n := by
   intro hlt
-  have hlt' : (d n : ℝ) + 1 ≤ e n := by exact_mod_cast hlt
-  have h1 := hr n
-  have h2 := hs n
-  have p1 := h.pos (n + 1)
-  have := mul_le_mul_of_nonneg_right hlt' p1.le
-  obtain ⟨b1, -, -⟩ := bounds h hd hr hr0 (n + 1)
-  obtain ⟨-, -, c3⟩ := bounds h he hs hs0 (n + 1)
   have hne : e n ≠ 0 := by have := hd.nn n; omega
-  have c3 := c3 (by simpa [prev] using hne)
-  have q1 : r (n + 1) = -D (n + 2) := by
-    simp only [show n + 1 + 1 = n + 2 from rfl] at *
-    linarith
-  have q2 : s (n + 1) = D (n + 1) - D (n + 2) := by
-    simp only [show n + 1 + 1 = n + 2 from rfl] at *
-    linarith
+  have := hr n
+  have := hs n
+  have := hs (n + 1)
+  have := h.recu (n + 1)
+  have := (bounds h hd hr hr0 (n + 1)).1
+  have := (bounds h he hs hs0 (n + 2)).1
+  have := mul_le_mul_of_nonneg_right (show (d n : ℝ) + 1 ≤ e n from mod_cast hlt)
+    (h.pos (n + 1)).le
+  have := mul_le_mul_of_nonneg_right (show (e (n + 1) : ℝ) + 1 ≤ A (n + 1) from
+    mod_cast lt_of_le_of_ne (he.le _) fun hh => hne (he.car _ hh)) (h.pos (n + 2)).le
   rcases Nat.even_or_odd' n with ⟨m, rfl | rfl⟩
-  · exact no_min h hd hr hr0 m q1
-  · -- the place `n + 1 = 2 m + 2` is even
-    have q2 : s (2 * m + 2) = D (2 * m + 2) - D (2 * m + 3) := q2
-    have f := hs (2 * m + 2)
-    obtain ⟨g1, -, -⟩ := bounds h he hs hs0 (2 * m + 3)
-    have hlt2 : e (2 * m + 2) < A (2 * m + 2) :=
-      lt_of_le_of_ne (he.le _) fun hh => hne (by simpa [prev] using he.car _ hh)
-    have hlt2' : (e (2 * m + 2) : ℝ) + 1 ≤ A (2 * m + 2) := by exact_mod_cast hlt2
-    have p := h.pos (2 * m + 3)
-    have := mul_le_mul_of_nonneg_right hlt2' p.le
-    have hrec := h.recu (2 * m + 2)
-    refine no_min h he hs hs0 (m + 1) ?_
-    show s (2 * m + 3) = -D (2 * m + 4)
-    simp only [show 2 * m + 2 + 1 = 2 * m + 3 from rfl, show 2 * m + 2 + 2 = 2 * m + 4 from rfl,
-      show 2 * m + 3 + 1 = 2 * m + 4 from rfl] at *
-    linarith
+  · exact no_max h hd hr hr0 (m + 1) (up h hd hr hr0 m (by linarith))
+  · exact no_max h he hs hs0 (m + 2)
+      (up h he hs hs0 (m + 1) (show s (2 * m + 3) ≤ -D (2 * m + 4) by linarith))
 
 /-- The half-open range of a remainder at place `i`; `p` is the previous digit. -/
 def Ran (D : ℕ → ℝ) (i : ℕ) (p : ℤ) (r : ℝ) : Prop :=
@@ -214,13 +124,14 @@ lemma step {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) (i : ℕ) (p : ℤ)
   have p2 := h.pos (i + 2)
   have d2 := h.dec (i + 1)
   have hrec := h.recu i
+  have a1 := h.one i
   by_cases hi : Even i
   · obtain ⟨h4, h4'⟩ := h4 hi
     have hi' : ¬ Even (i + 1) := by simpa [Nat.even_add_one] using hi
     by_cases hz : r < D (i + 2)
-    · refine ⟨0, le_rfl, by linarith [h.one i], fun h0 => by have := h.one i; omega, ?_⟩
+    · refine ⟨0, le_rfl, by omega, by omega, ?_⟩
       refine ⟨?_, ?_, fun hh => absurd rfl hh, fun hh => absurd hh hi', fun _ => ?_⟩ <;>
-        push_cast <;> simp only [show i + 1 + 1 = i + 2 from rfl] at * <;> linarith
+        push_cast <;> linarith
     · push Not at hz
       have f1 := Int.floor_le ((r - D (i + 2)) / D (i + 1))
       have f2 := Int.lt_floor_add_one ((r - D (i + 2)) / D (i + 1))
@@ -230,27 +141,22 @@ lemma step {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) (i : ℕ) (p : ℤ)
       rw [le_div_iff₀ p1] at f1
       rw [div_lt_iff₀ p1] at f2
       have u1 : k < A i := by
-        have : (k : ℝ) < A i := by
-          by_contra hh
-          push Not at hh
-          have := mul_le_mul_of_nonneg_right hh p1.le
-          linarith
-        exact_mod_cast this
+        exact_mod_cast lt_of_mul_lt_mul_right
+          (show (k : ℝ) * D (i + 1) < A i * D (i + 1) by linarith) p1.le
       refine ⟨k + 1, by omega, by omega, fun he => ?_, ?_⟩
       · by_contra hp
-        have h4' := h4' hp
-        have he' : (A i : ℝ) = k + 1 := by exact_mod_cast he.symm
-        rw [he'] at hrec
+        have := h4' hp
+        rw [← he] at hrec
+        push_cast at hrec
         linarith
       · refine ⟨?_, ?_, fun _ => ?_, fun hh => absurd hh hi', fun _ => ?_⟩ <;>
-          push_cast <;> simp only [show i + 1 + 1 = i + 2 from rfl] at * <;> linarith
+          push_cast <;> linarith
   · have h5 := h5 hi
     have hi' : Even (i + 1) := by simpa [Nat.even_add_one] using hi
     by_cases hz : r ≤ D (i + 2)
-    · refine ⟨0, le_rfl, by linarith [h.one i], fun h0 => by have := h.one i; omega, ?_⟩
+    · refine ⟨0, le_rfl, by omega, by omega, ?_⟩
       refine ⟨?_, ?_, fun hh => absurd rfl hh, fun _ => ⟨?_, fun hh => absurd rfl hh⟩,
-        fun hh => absurd hi' hh⟩ <;>
-        push_cast <;> simp only [show i + 1 + 1 = i + 2 from rfl] at * <;> linarith
+        fun hh => absurd hi' hh⟩ <;> push_cast <;> linarith
     · push Not at hz
       have f1 := Int.le_ceil ((r - D (i + 2)) / D (i + 1))
       have f2 := Int.ceil_lt_add_one ((r - D (i + 2)) / D (i + 1))
@@ -260,141 +166,95 @@ lemma step {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) (i : ℕ) (p : ℤ)
       rw [div_le_iff₀ p1] at f1
       rw [← sub_lt_iff_lt_add, lt_div_iff₀ p1] at f2
       have u1 : k - 1 < A i := by
-        have : (k : ℝ) - 1 < A i := by
-          by_contra hh
-          push Not at hh
-          have := mul_le_mul_of_nonneg_right hh p1.le
-          linarith
-        exact_mod_cast this
+        exact_mod_cast lt_of_mul_lt_mul_right
+          (show ((k : ℝ) - 1) * D (i + 1) < A i * D (i + 1) by linarith) p1.le
       refine ⟨k, by omega, by omega, fun he => ?_, ?_⟩
       · by_contra hp
-        have h3 := h3 hp
+        have := h3 hp
         rw [← he] at hrec
         linarith
       · refine ⟨?_, ?_, fun _ => ?_, fun _ => ⟨?_, fun _ => ?_⟩, fun hh => absurd hi' hh⟩ <;>
-          simp only [show i + 1 + 1 = i + 2 from rfl] at * <;> linarith
+          linarith
 
 theorem expansion {D : ℕ → ℝ} {A : ℕ → ℤ} (h : Sys D A) (β : ℝ) (h1 : -D 1 < β)
     (h2 : β < D 0 - D 1) :
-    ∃! d : ℕ → ℤ, Adm A d ∧ Tendsto (fun n : ℕ => ∑ i ∈ Finset.range n,
+    ∃! d : ℕ → ℤ, (d 0 ≠ A 0 ∧ Adm A d) ∧ Tendsto (fun n : ℕ => ∑ i ∈ Finset.range n,
       (d i : ℝ) * ((-1) ^ i * D (i + 1))) atTop (𝓝 β) := by
-  have sgn : ∀ {u : ℕ → ℝ}, Tendsto u atTop (𝓝 0) →
-      Tendsto (fun n => (-1 : ℝ) ^ n * u n) atTop (𝓝 0) := by
-    intro u hu
-    rw [tendsto_zero_iff_abs_tendsto_zero] at hu ⊢
-    refine hu.congr fun n => ?_
-    simp [abs_mul]
   apply existsUnique_of_exists_of_unique
-  · have hst := step h
-    choose! F F1 F2 F3 F4 using hst
-    let st : ℕ → ℤ × ℝ := fun n => Nat.rec (1, β)
-      (fun n q => (F n q.1 q.2, (F n q.1 q.2 : ℝ) * D (n + 1) - q.2)) n
-    have st1 : ∀ n, (st (n + 1)).1 = F n (st n).1 (st n).2 := fun n => rfl
-    have st2 : ∀ n, (st (n + 1)).2 = (F n (st n).1 (st n).2 : ℝ) * D (n + 1) - (st n).2 :=
-      fun n => rfl
+  · choose! F F1 F2 F3 F4 using step h
+    let st : ℕ → ℤ × ℝ := fun n => n.rec (1, β) fun n q =>
+      (F n q.1 q.2, F n q.1 q.2 * D (n + 1) - q.2)
     have hR : ∀ n, Ran D n (st n).1 (st n).2 := by
       intro n
       induction n with
       | zero =>
-        have := h.pos 1
-        refine ⟨h1.le, ?_, fun _ => h2.le, fun _ => ⟨?_, fun _ => h2⟩, fun _ => h1⟩
-        · show β ≤ D 0
-          linarith
-        · show β < D 0
-          linarith
+        have : β < D 0 := by linarith [h.pos 1]
+        exact ⟨h1.le, this.le, fun _ => h2.le, fun _ => ⟨this, fun _ => h2⟩, fun _ => h1⟩
       | succ n ih => exact F4 n _ _ ih
-    set d : ℕ → ℤ := fun n => (st (n + 1)).1 with hdd
-    set r : ℕ → ℝ := fun n => (st n).2 with hrr
-    have hs : ∀ n, r n = d n * D (n + 1) - r (n + 1) := by
-      intro n
-      show (st n).2 = ((st (n + 1)).1 : ℝ) * D (n + 1) - (st (n + 1)).2
-      rw [st2, st1]; ring
-    have hprev : ∀ n, prev d n = (st n).1 := by
-      intro n; cases n <;> rfl
-    have hr0 : Tendsto r atTop (𝓝 0) := by
-      refine squeeze_zero_norm (fun n => ?_) h.lim
-      rw [Real.norm_eq_abs, abs_le]
-      have := h.dec n
-      exact ⟨by linarith [(hR n).1], (hR n).2.1⟩
-    have hcar : ∀ i, d i = A i → prev d i = 0 := fun i hi => by
-      rw [hprev]; exact F3 i _ _ (hR i) hi
-    refine ⟨d, ⟨fun i => F1 i _ _ (hR i), fun i => F2 i _ _ (hR i), hcar, ?_⟩, ?_⟩
-    · intro N
-      by_contra hcon
-      push Not at hcon
-      have hgap : ∀ k, N ≤ k → D (2 * k) - r (2 * k) = D (2 * N) - r (2 * N) := by
+    let d : ℕ → ℤ := fun n => (st (n + 1)).1
+    let r : ℕ → ℝ := fun n => (st n).2
+    have hs : ∀ n, r n = d n * D (n + 1) - r (n + 1) := fun n => (sub_sub_cancel _ _).symm
+    have car : ∀ i, d (i + 1) = A (i + 1) → d i = 0 := fun i => F3 _ _ _ (hR (i + 1))
+    have hr0 : Tendsto r atTop (𝓝 0) := squeeze_zero_norm (fun n => show |r n| ≤ D n from
+      abs_le.2 ⟨by linarith [show -D (n + 1) ≤ r n from (hR n).1, h.dec n], (hR n).2.1⟩) h.lim
+    refine ⟨d, ⟨⟨fun h0 => one_ne_zero (F3 0 _ _ (hR 0) h0), fun i => F1 i _ _ (hR i),
+      fun i => F2 i _ _ (hR i), car,
+      Nat.frequently_atTop_iff_infinite.1 fun hc => ?_⟩, ?_⟩⟩
+    · obtain ⟨N, hN⟩ := eventually_atTop.1 hc
+      simp only [not_not] at hN
+      have hgap : ∀ k, N ≤ k → D (2 * N) - r (2 * N) = D (2 * k) - r (2 * k) := by
         intro k hk
         induction k, hk using Nat.le_induction with
         | base => rfl
         | succ k hk ih =>
-          rw [← ih]
           have e1 := hs (2 * k)
           have e2 := hs (2 * k + 1)
-          have hz : d (2 * k + 1) = 0 := hcar (2 * k + 2) (hcon (k + 1) (by omega))
-          rw [hcon k hk] at e1
-          rw [hz] at e2
-          have hrec := h.recu (2 * k)
-          show D (2 * k + 2) - r (2 * k + 2) = _
-          push_cast at e2
-          simp only [show 2 * k + 1 + 1 = 2 * k + 2 from rfl] at *
-          linarith
-      have hpos : 0 < D (2 * N) - r (2 * N) := by
-        have := ((hR (2 * N)).2.2.2.1 (even_two_mul N)).1
-        exact sub_pos.2 this
-      have hl : Tendsto (fun k => D (2 * k) - r (2 * k)) atTop (𝓝 (0 - 0)) :=
-        (h.lim.sub hr0).comp (tendsto_id.const_mul_atTop' (by norm_num : 0 < 2))
-      have hc : Tendsto (fun k => D (2 * k) - r (2 * k)) atTop (𝓝 (D (2 * N) - r (2 * N))) :=
-        tendsto_const_nhds.congr' (by
-          filter_upwards [eventually_ge_atTop N] with k hk using (hgap k hk).symm)
-      have := tendsto_nhds_unique hl hc
-      linarith
-    · have := (sgn hr0).const_sub β
-      rw [sub_zero] at this
-      refine this.congr fun n => ?_
-      exact (sum_rem D d β r rfl hs n).symm
-  · rintro d e ⟨hd, hds⟩ ⟨he, hes⟩
+          rw [car (2 * k + 1) (hN (k + 1) (by omega)), Int.cast_zero] at e2
+          rw [hN k hk] at e1
+          show _ = D (2 * k + 2) - r (2 * k + 2)
+          linarith [h.recu (2 * k)]
+      have := ge_of_tendsto ((h.lim.sub hr0).comp (tendsto_id.const_mul_atTop' two_pos))
+        ((eventually_ge_atTop N).mono fun k hk => (hgap k hk).le)
+      linarith [show r (2 * N) < D (2 * N) from ((hR _).2.2.2.1 (even_two_mul N)).1]
+    · have : Tendsto (fun n => (-1 : ℝ) ^ n * r n) atTop (𝓝 0) :=
+        tendsto_zero_iff_norm_tendsto_zero.2 (by simpa using hr0.norm)
+      simpa [sum_rem D d β r rfl hs] using this.const_sub β
+  · rintro d e ⟨⟨-, hd⟩, hds⟩ ⟨⟨-, he⟩, hes⟩
     have mk : ∀ c : ℕ → ℤ, Tendsto (fun n : ℕ => ∑ i ∈ Finset.range n,
         (c i : ℝ) * ((-1) ^ i * D (i + 1))) atTop (𝓝 β) →
-        ∃ r : ℕ → ℝ, r 0 = β ∧ (∀ n, r n = c n * D (n + 1) - r (n + 1)) ∧
+        ∃ r : ℕ → ℝ, (∀ n, r n = c n * D (n + 1) - r (n + 1)) ∧ r 0 = β ∧
           Tendsto r atTop (𝓝 0) := by
       intro c hc
-      refine ⟨fun n => (-1) ^ n * (β - ∑ i ∈ Finset.range n,
-        (c i : ℝ) * ((-1) ^ i * D (i + 1))), by simp, fun n => ?_, ?_⟩
-      · simp only [Finset.sum_range_succ, pow_succ]
-        have : ((-1 : ℝ) ^ n) * (-1) ^ n = 1 := by rw [← mul_pow]; norm_num
-        linear_combination ((c n : ℝ) * D (n + 1)) * this
-      · apply sgn
-        have := hc.const_sub β
-        rwa [sub_self] at this
-    obtain ⟨r, r0, hr, hr0⟩ := mk d hds
-    obtain ⟨s, s0, hs, hs0⟩ := mk e hes
+      let r : ℕ → ℝ := fun n => n.rec β fun n x => c n * D (n + 1) - x
+      have hs : ∀ n, r n = c n * D (n + 1) - r (n + 1) := fun n => (sub_sub_cancel _ _).symm
+      refine ⟨r, hs, rfl, tendsto_zero_iff_norm_tendsto_zero.2 ?_⟩
+      simpa [sum_rem D c β r rfl hs] using (hc.const_sub β).norm
+    obtain ⟨r, hr, r0, hr0⟩ := mk d hds
+    obtain ⟨s, hs, s0, hs0⟩ := mk e hes
+    have key : ∀ n, r n = s n → d n = e n := fun n x =>
+      le_antisymm (not_lt.1 (no_lt h he hd hs hs0 hr hr0 n x.symm))
+        (not_lt.1 (no_lt h hd he hr hr0 hs hs0 n x))
     have main : ∀ n, r n = s n := by
       intro n
       induction n with
       | zero => rw [r0, s0]
       | succ n ih =>
-        have x1 := no_lt h hd he hr hr0 hs hs0 n ih
-        have x2 := no_lt h he hd hs hs0 hr hr0 n ih.symm
-        have x : d n = e n := by omega
         have := hr n
         have := hs n
-        rw [x] at *
+        rw [key n ih] at *
         linarith
-    funext n
-    have x1 := no_lt h hd he hr hr0 hs hs0 n (main n)
-    have x2 := no_lt h he hd hs hs0 hr hr0 n (main n).symm
-    omega
+    exact funext fun n => key n (main n)
 
 /-! ### Continued fractions -/
 
 open OMA.S_mo_181963_c2
 
 lemma irr_quot {α : ℝ} (hα : Irrational α) : Irrational (1 / Int.fract α) := by
-  rw [one_div, irrational_inv_iff]
-  exact hα.sub_intCast ⌊α⌋
+  rw [one_div]
+  exact (hα.sub_intCast ⌊α⌋).inv
 
 lemma fract_pos' {α : ℝ} (hα : Irrational α) : 0 < Int.fract α :=
-  Int.fract_pos.2 fun h => hα.ne_int _ h
+  Int.fract_pos.2 (hα.ne_int _)
 
 lemma one_lt_quot {α : ℝ} (hα : Irrational α) : 1 < 1 / Int.fract α :=
   (one_lt_div (fract_pos' hα)).2 (Int.fract_lt_one α)
@@ -412,51 +272,29 @@ lemma cq_irr {α : ℝ} (hα : Irrational α) (n : ℕ) : Irrational (completeQu
 
 lemma conv_pos (n : ℕ) : ∀ α : ℝ, Irrational α → 1 < α → 0 < Real.convergent α n := by
   induction n with
-  | zero =>
-    intro α _ h1
-    rw [Real.convergent_zero]
-    exact_mod_cast Int.floor_pos.2 h1.le
+  | zero => exact fun α _ h1 => by simpa using Int.floor_pos.2 h1.le
   | succ n ih =>
     intro α hα h1
-    rw [Real.convergent_succ]
     have h2 := ih _ (irr_quot hα) (one_lt_quot hα)
     rw [one_div] at h2
-    have h3 : (0 : ℚ) < ⌊α⌋ := by exact_mod_cast Int.floor_pos.2 h1.le
-    positivity
+    rw [Real.convergent_succ]
+    exact add_pos (mod_cast Int.floor_pos.2 h1.le) (inv_pos.2 h2)
 
 lemma theta_succ {α : ℝ} (hα : Irrational α) (n : ℕ) :
     θ α (n + 1) = -Int.fract α * θ (1 / Int.fract α) n := by
   have hc := conv_pos n _ (irr_quot hα) (one_lt_quot hα)
-  have hf := fract_pos' hα
+  have hf := (fract_pos' hα).ne'
+  have key : ∀ q : ℚ, (q.num : ℝ) = q * q.den := fun q => mod_cast q.mul_den_eq_num.symm
   unfold θ
   rw [Real.convergent_succ, ← one_div (Int.fract α)]
   generalize Real.convergent (1 / Int.fract α) n = c at hc
-  have hn : 0 < c.num := Rat.num_pos.2 hc
-  have hcop : Nat.Coprime (⌊α⌋ * c.num + c.den).natAbs c.num.natAbs := by
-    rw [← Int.isCoprime_iff_nat_coprime]
-    have h0 : IsCoprime (c.den : ℤ) c.num := by
-      rw [Int.isCoprime_iff_nat_coprime]
-      simpa using c.reduced.symm
-    have := h0.add_mul_right_left ⌊α⌋
-    rwa [add_comm] at this
-  have hE : (⌊α⌋ : ℚ) + c⁻¹ = ((⌊α⌋ * c.num + c.den : ℤ) : ℚ) / (c.num : ℚ) := by
-    have hq : (c.num : ℚ) ≠ 0 := by exact_mod_cast hn.ne'
-    have : c⁻¹ = (c.den : ℚ) / c.num := by
-      conv_lhs => rw [← Rat.num_div_den c]
-      rw [inv_div]
-    rw [this]; push_cast; field_simp
-  have e1 := Rat.num_div_eq_of_coprime hn hcop
-  have e2 := Rat.den_div_eq_of_coprime hn hcop
-  rw [hE, e1]
-  have e2' : (((((⌊α⌋ * c.num + c.den : ℤ) : ℚ) / (c.num : ℚ)).den : ℤ) : ℝ) = (c.num : ℝ) := by
-    exact_mod_cast e2
-  rw [Int.cast_natCast] at e2'
-  rw [e2']
-  have hfl : α = ⌊α⌋ + Int.fract α := (Int.floor_add_fract α).symm
-  have hne : Int.fract α ≠ 0 := hf.ne'
+  have h0 : (c : ℝ) ≠ 0 := mod_cast hc.ne'
+  rw [key, Rat.intCast_add_den, Rat.den_inv_of_ne_zero hc.ne', Nat.cast_natAbs,
+    abs_of_pos (Rat.num_pos.2 hc), key c]
   push_cast
   field_simp
-  linear_combination (c.num : ℝ) * hfl
+  unfold Int.fract
+  ring
 
 noncomputable def Dn (α : ℝ) (n : ℕ) : ℝ :=
   ∏ i ∈ Finset.range n, Int.fract (completeQuotient α i)
@@ -485,48 +323,35 @@ lemma sys {α : ℝ} (hα : Irrational α) : Sys (Dn α) (fun n => a α (n + 1))
   · rw [hs]
     exact mul_lt_of_lt_one_right (hp n) (Int.fract_lt_one _)
   · exact Int.floor_pos.2 (one_lt_quot (cq_irr hα n)).le
-  · have h1 := hs (n + 1)
-    have h2 : Int.fract (completeQuotient α (n + 1)) =
+  · have h2 : Int.fract (completeQuotient α (n + 1)) =
         1 / Int.fract (completeQuotient α n) - a α (n + 1) := rfl
     have hne := (fract_pos' (cq_irr hα n)).ne'
     show Dn α n = a α (n + 1) * Dn α (n + 1) + Dn α (n + 1 + 1)
-    rw [h1, h2, hs n]
+    rw [hs (n + 1), h2, hs n]
     field_simp
     ring
 
-lemma adm_iff (α : ℝ) (d : ℕ → ℤ) : IsAdmissible α d ↔ Adm (fun n => a α (n + 1)) d := by
+lemma adm_iff (α : ℝ) (d : ℕ → ℤ) :
+    IsAdmissible α d ↔ d 0 ≠ a α 1 ∧ Adm (fun n => a α (n + 1)) d := by
   constructor
   · intro h
-    refine ⟨fun i => ?_, fun i => ?_, fun i hi => ?_, fun N => ?_⟩
-    · rcases Nat.eq_zero_or_pos i with rfl | hi
-      · exact h.zero.1
-      · exact (h.pos i hi).1
-    · rcases Nat.eq_zero_or_pos i with rfl | hi
-      · exact h.zero.2.le
-      · exact (h.pos i hi).2
-    · cases i with
-      | zero => exact absurd hi h.zero.2.ne
-      | succ i => exact h.carry (i + 1) (Nat.succ_pos i) hi
-    · obtain ⟨i, hi, hN⟩ := h.even.exists_gt N
-      exact ⟨i, hN.le, hi⟩
-  · intro h
-    refine ⟨⟨h.nn 0, lt_of_le_of_ne (h.le 0) fun h0 => ?_⟩, fun i _ => ⟨h.nn i, h.le i⟩,
-      fun i hi he => ?_, ?_⟩
-    · exact one_ne_zero (h.car 0 h0)
-    · cases i with
-      | zero => exact absurd hi (lt_irrefl 0)
-      | succ i => exact h.car (i + 1) he
-    · rw [Set.infinite_iff_exists_gt]
-      intro N
-      obtain ⟨i, hi, hne⟩ := h.even (N + 1)
-      exact ⟨i, hne, hi⟩
+    have hb : ∀ i, 0 ≤ d i ∧ d i ≤ a α (i + 1) := fun i => by
+      cases i
+      exacts [⟨h.zero.1, h.zero.2.le⟩, h.pos _ (Nat.succ_pos _)]
+    exact ⟨h.zero.2.ne, fun i => (hb i).1, fun i => (hb i).2, fun i => h.carry _ i.succ_pos,
+      h.even⟩
+  · rintro ⟨h0, h⟩
+    refine ⟨⟨h.nn 0, lt_of_le_of_ne (h.le 0) h0⟩, fun i _ => ⟨h.nn i, h.le i⟩,
+      fun i hi he => ?_, h.even⟩
+    cases i with
+    | zero => exact absurd hi (lt_irrefl 0)
+    | succ i => exact h.car i he
 
 end OMA.P_mo_181963_c2
 
 open OMA.P_mo_181963_c2 OMA.S_mo_181963_c2 in
 theorem OMA.solution : type_of% @OMA.S_mo_181963_c2.main := by
   intro α hα β hβ
-  have h0 : Dn α 0 = 1 := by simp [Dn]
-  have h1 : Dn α 1 = Int.fract α := by simp [Dn, completeQuotient]
-  have := expansion (sys hα) β (by rw [h1]; exact hβ.1) (by rw [h0, h1]; linarith [hβ.2])
+  have := expansion (sys hα) β (by simpa [Dn, completeQuotient] using hβ.1)
+    (by simp [Dn, completeQuotient]; linarith [hβ.2])
   simpa only [adm_iff, theta_eq _ α hα] using this

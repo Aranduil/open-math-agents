@@ -13,9 +13,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_231627.main) := by
       OMA.S_mo_231627.lorentzEigenvalue m = 0} := by
     rintro x ⟨n, rfl⟩
     exact hf n
-  have hrange : (Set.range f).Finite := (h 0).subset hsub
   have hinj : Function.Injective f := by
     intro a b hab
     have hab0 := congrFun hab 0
     simpa [f] using hab0
-  exact (Set.infinite_range_of_injective hinj) hrange
+  exact (Set.infinite_range_of_injective hinj) ((h 0).subset hsub)

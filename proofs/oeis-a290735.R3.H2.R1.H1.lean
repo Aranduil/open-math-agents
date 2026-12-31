@@ -1,478 +1,340 @@
 import OMAReductions.R_oeis_a290735_R3_H2_R1
 
 -- Credit: @ordinarybob
-
-/-!
-# Explicit tag-preserving involution for `oeis-a290735.R3.H2.R1.H1`
-
-We prove `OMA.R_oeis_a290735_R3_H2_R1.H1` via an explicit self-inverse involution `stepF`
-on the set of valid triples `(k, t, S) ∈ T` satisfying `¬ rest (k, t, S)`.
-
-1. **Operation 1 (toggle `k`)**:
-   - If `k ∈ S`, map `(k, t, S) ↦ (k, t + (2 * k + 1), S.erase k)`.
-   - If `k ∉ S` and `(insert k S).sup Nat.succ + (2 * k + 1) ≤ t`, map
-     `(k, t, S) ↦ (k, t - (2 * k + 1), insert k S)`.
-2. **Operation 2 (swap `b` and shift `p = max S` by `d = (2 * b + 1) / 3`)**, where
-   `b = k + 1 + (3 - k % 3) % 3` satisfies `k < b` and `3 * d = 2 * b + 1`:
-   - If `b ∈ S` (hence `b < p`), map `(k, t, S) ↦ (k, t + d, insert (p + d) ((S.erase b).erase p))`.
-   - If `b ∉ S` (hence `max b ((S.erase p).sup id) + d < p`), map
-     `(k, t, S) ↦ (k, t - d, insert b (insert (p - d) (S.erase p)))`.
-
-Each branch preserves `T` and `¬ rest`, preserves the tag `k`, changes `S` by symmetric
-difference at most `3`, flips the parity of `S.card` (never landing on `(n, n, ∅)`),
-and satisfies `stepF (stepF x) = x`, yielding injectivity immediately.
--/
+-- Earlier proof in PR #390926. The two moves were specified in reduction #390045.
+-- Independent shorter proof by @lania980 with OpenAI Codex (GPT-6).
+-- The original matching model is from PR #364575.
 
 open Finset
 
 namespace OMA.P_oeis_a290735_R3_H2_R1_H1
 
-private abbrev Triple := ℕ × ℕ × Finset ℕ
+abbrev Vertex := ℕ × ℕ × Finset ℕ
 
-private def bVal (k : ℕ) : ℕ := k + 1 + (3 - k % 3) % 3
+def Valid (n : ℕ) (x : Vertex) : Prop :=
+  x.1 ≤ x.2.1 ∧ x.2.2 ⊆ Ico x.1 x.2.1 ∧
+    x.2.1 + (∑ i ∈ x.2.2, (2*i+1)) = n
 
-private def dVal (k : ℕ) : ℕ := (2 * bVal k + 1) / 3
-
-private lemma k_lt_bVal (k : ℕ) : k < bVal k := by
-  unfold bVal
-  omega
-
-private lemma dVal_pos (k : ℕ) : 0 < dVal k := by
-  unfold dVal bVal
-  omega
-
-private lemma three_mul_dVal (k : ℕ) : 3 * dVal k = 2 * bVal k + 1 := by
-  unfold dVal bVal
-  omega
-
-private def isRest (x : Triple) : Prop :=
-  let k := x.1
-  let S := x.2.2
-  let b := bVal k
-  let d := dVal k
-  let p := S.sup id
-  k ∉ S ∧ x.2.1 < (insert k S).sup Nat.succ + (2 * k + 1) ∧
-    (if b ∈ S then p ≤ b else p ≤ max b ((S.erase p).sup id) + d)
-
-private def isNear (x y : Triple) : Prop :=
+def Near (x y : Vertex) : Prop :=
   (x.2.2 \ y.2.2).card + (y.2.2 \ x.2.2).card ≤ 3
 
-private def inT (n : ℕ) (x : Triple) : Prop :=
-  x.1 ≤ x.2.1 ∧ x.2.2 ⊆ Ico x.1 x.2.1 ∧ x.2.1 + (∑ i ∈ x.2.2, (2 * i + 1)) = n
+def Good (n : ℕ) (x y : Vertex) : Prop :=
+  Valid n y ∧ y.1 = x.1 ∧ Near x y ∧
+    (x.2.2.card = y.2.2.card + 1 ∨ y.2.2.card = x.2.2.card + 1)
 
-private def stepF (x : Triple) : Triple :=
+def pivot (k : ℕ) : ℕ := k + 1 + (3 - k % 3) % 3
+
+def jump (k : ℕ) : ℕ := (2*pivot k+1)/3
+
+def Thin (x : Vertex) : Prop :=
+  x.1 ∉ x.2.2 ∧ x.2.1 < (insert x.1 x.2.2).sup Nat.succ + (2*x.1+1)
+
+def LeftOver (x : Vertex) : Prop :=
+  let S := x.2.2
+  let b := pivot x.1
+  let p := S.sup id
+  if b ∈ S then p ≤ b else p ≤ max b ((S.erase p).sup id) + jump x.1
+
+def flipA (x : Vertex) : Vertex :=
   let k := x.1
   let t := x.2.1
   let S := x.2.2
-  let b := bVal k
-  let d := dVal k
+  if k ∈ S then (k, t+(2*k+1), S.erase k)
+  else (k, t-(2*k+1), insert k S)
+
+def flipB (x : Vertex) : Vertex :=
+  let k := x.1
+  let t := x.2.1
+  let S := x.2.2
+  let b := pivot k
+  let d := jump k
   let p := S.sup id
-  if k ∈ S then
-    (k, t + (2 * k + 1), S.erase k)
-  else if (insert k S).sup Nat.succ + (2 * k + 1) ≤ t then
-    (k, t - (2 * k + 1), insert k S)
-  else if b ∈ S then
-    (k, t + d, insert (p + d) ((S.erase b).erase p))
-  else
-    (k, t - d, insert b (insert (p - d) (S.erase p)))
+  if b ∈ S then (k, t+d, insert (p+d) ((S.erase p).erase b))
+  else (k, t-d, insert b (insert (p-d) (S.erase p)))
 
-private lemma sup_id_mem_of_nonempty {S : Finset ℕ} (hs : S.Nonempty) : S.sup id ∈ S := by
-  obtain ⟨a, ha, heq⟩ := Finset.exists_mem_eq_sup S hs id
-  rwa [heq]
-
-private lemma sup_id_mem_of_pos {S : Finset ℕ} (hpos : 0 < S.sup id) : S.sup id ∈ S := by
-  apply sup_id_mem_of_nonempty
-  by_contra h
-  rw [Finset.not_nonempty_iff_eq_empty] at h
-  simp [h] at hpos
-
-private lemma sup_succ_insert_eq {k : ℕ} {S : Finset ℕ} (hkp : k < S.sup id) :
-    (insert k S).sup Nat.succ = S.sup id + 1 := by
-  have hp_mem : S.sup id ∈ S := sup_id_mem_of_pos (by omega)
-  apply le_antisymm
-  · rw [Finset.sup_le_iff]
-    intro i hi
-    rcases Finset.mem_insert.mp hi with rfl | hiS
-    · omega
-    · have : i ≤ S.sup id := Finset.le_sup (f := id) hiS
-      omega
-  · exact Finset.le_sup (f := Nat.succ) (Finset.mem_insert_of_mem hp_mem)
-
-private lemma sup_id_le_of_forall {S : Finset ℕ} {m : ℕ} (h : ∀ i ∈ S, i ≤ m) :
-    S.sup id ≤ m :=
-  Finset.sup_le_iff.mpr h
-
-private lemma sup_id_lt_of_forall {S : Finset ℕ} {m : ℕ} (hm : 0 < m) (h : ∀ i ∈ S, i < m) :
-    S.sup id < m := by
-  have hle : S.sup id ≤ m - 1 := sup_id_le_of_forall fun i hi => Nat.le_sub_one_of_lt (h i hi)
+private lemma a_near (k t u : ℕ) (S : Finset ℕ) :
+    Near (k,t,S) (k,u,insert k S) ∧ Near (k,t,insert k S) (k,u,S) := by
+  have h₁ : S \ insert k S = ∅ := sdiff_eq_empty_iff_subset.mpr (subset_insert _ _)
+  have h₂ : (insert k S \ S).card ≤ 1 := by
+    have h : insert k S \ S ⊆ {k} := by
+      intro i hi
+      rw [mem_singleton]
+      obtain ⟨hi, hn⟩ := mem_sdiff.mp hi
+      exact (mem_insert.mp hi).resolve_right hn
+    simpa using card_le_card h
+  simp only [Near, h₁, card_empty]
   omega
 
-private lemma mem_T_iff (n : ℕ) (x : Triple) :
-    x ∈ ((range (n + 1) ×ˢ (range (n + 1) ×ˢ (range n).powerset)).filter fun p =>
-      p.1 ≤ p.2.1 ∧ p.2.2 ⊆ Ico p.1 p.2.1 ∧ p.2.1 + (∑ i ∈ p.2.2, (2 * i + 1)) = n) ↔
-    inT n x := by
-  simp only [mem_filter, mem_product, mem_range, mem_powerset, inT]
-  constructor
-  · exact fun h => h.2
-  · rintro ⟨hkt, hS, hsum⟩
-    refine ⟨⟨by omega, by omega, ?_⟩, hkt, hS, hsum⟩
+theorem first_rule {n : ℕ} {x : Vertex} (hv : Valid n x) (ht : ¬ Thin x) :
+    Good n x (flipA x) ∧ ¬ Thin (flipA x) ∧ flipA (flipA x) = x := by
+  rcases x with ⟨k, t, S⟩
+  simp only [Valid, Thin] at hv ht
+  obtain ⟨hkt, hs, hn⟩ := hv
+  by_cases hk : k ∈ S
+  · have hf : flipA (k,t,S) = (k,t+(2*k+1),S.erase k) := by simp [flipA, hk]
+    rw [hf]
+    have hu : S.sup Nat.succ ≤ t := Finset.sup_le fun i hi => (mem_Ico.mp (hs hi)).2
+    have hd := sum_erase_add S (fun i : ℕ => 2*i+1) hk
+    refine ⟨⟨⟨hkt.trans (Nat.le_add_right _ _), ?_, ?_⟩, rfl, ?_, Or.inl (card_erase_add_one hk).symm⟩, ?_, ?_⟩
+    · intro i hi
+      obtain ⟨h1,h2⟩ := mem_Ico.mp (hs (mem_of_mem_erase hi))
+      exact mem_Ico.mpr ⟨h1, by change i < t+(2*k+1); omega⟩
+    · change t+(2*k+1) + (∑ i ∈ S.erase k, (2*i+1)) = n
+      omega
+    · simpa only [insert_erase hk] using (a_near k t (t+(2*k+1)) (S.erase k)).2
+    · simp only [Thin, insert_erase hk]
+      exact fun h => (Nat.not_lt_of_ge (Nat.add_le_add_right hu _)) h.2
+    · simp [flipA, insert_erase hk]
+  · have hf : flipA (k,t,S) = (k,t-(2*k+1),insert k S) := by simp [flipA, hk]
+    rw [hf]
+    have hu : (insert k S).sup Nat.succ + (2*k+1) ≤ t :=
+      Nat.le_of_not_lt fun h => ht ⟨hk, h⟩
+    have ha : ∀ i ∈ insert k S, i < t-(2*k+1) := by
+      intro i hi
+      have hi' : i+1 ≤ (insert k S).sup Nat.succ := Finset.le_sup (f := Nat.succ) hi
+      omega
+    have hk' := ha k (mem_insert_self k S)
+    refine ⟨⟨⟨hk'.le, ?_, ?_⟩, rfl, (a_near k t (t-(2*k+1)) S).1,
+      Or.inr (card_insert_of_notMem hk)⟩, ?_, ?_⟩
+    · intro i hi
+      refine mem_Ico.mpr ⟨?_, ha i hi⟩
+      rcases mem_insert.mp hi with rfl | h
+      · exact le_rfl
+      · exact (mem_Ico.mp (hs h)).1
+    · change t-(2*k+1) + (∑ i ∈ insert k S, (2*i+1)) = n
+      rw [sum_insert hk]
+      omega
+    · simp [Thin]
+    · have he : 2*k+1 ≤ t := by omega
+      simp [flipA, erase_insert hk, Nat.sub_add_cancel he]
+
+private theorem b_arith (k : ℕ) :
+    k < pivot k ∧ 0 < jump k ∧ 3 * jump k = 2 * pivot k + 1 := by
+  unfold jump pivot
+  omega
+
+private theorem b_top {S : Finset ℕ} (h : 0 < S.sup id) : S.sup id ∈ S := by
+  have hs : S.Nonempty := by
+    apply Finset.nonempty_iff_ne_empty.mpr
+    intro he
+    subst S
+    simp at h
+  simpa using (Finset.sup_mem_of_nonempty (f := id) hs)
+
+private theorem b_below {S R : Finset ℕ} (h : 0 < S.sup id)
+    (hR : R ⊆ S.erase (S.sup id)) : R.sup id < S.sup id := by
+  have hle : R.sup id ≤ S.sup id - 1 := by
+    apply Finset.sup_le
     intro i hi
-    have hmem := mem_Ico.mp (hS hi)
+    obtain ⟨hne, hiS⟩ := Finset.mem_erase.mp (hR hi)
+    have hi' : i ≤ S.sup id := Finset.le_sup (f := id) hiS
+    change i ≤ _
+    omega
+  omega
+
+private theorem b_interval {k p : ℕ} (t : ℕ) {R : Finset ℕ}
+    (hkp : k < p) (hR : R.sup id < p) :
+    insert p R ⊆ Ico k t ↔ p < t ∧ ∀ i ∈ R, k ≤ i := by
+  rw [Finset.insert_subset_iff, Finset.mem_Ico]
+  constructor
+  · exact fun h => ⟨h.1.2, fun _ hi => (Finset.mem_Ico.mp (h.2 hi)).1⟩
+  · rintro ⟨hpt, hlo⟩
+    refine ⟨⟨hkp.le, hpt⟩, ?_⟩
+    intro i hi
+    have hi' : i ≤ R.sup id := Finset.le_sup (f := id) hi
+    exact Finset.mem_Ico.mpr ⟨hlo i hi, by omega⟩
+
+private theorem b_distance (k b p d t : ℕ) (R : Finset ℕ) :
+    Near (k,t,insert b (insert p R)) (k,t+d,insert (p+d) R) := by
+  have h1 : insert b (insert p R) \ insert (p+d) R ⊆ ({b,p} : Finset ℕ) := by
+    intro i hi
+    simp only [Finset.mem_sdiff, Finset.mem_insert] at hi
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    tauto
+  have h2 : insert (p+d) R \ insert b (insert p R) ⊆ ({p+d} : Finset ℕ) := by
+    intro i hi
+    simp only [Finset.mem_sdiff, Finset.mem_insert] at hi
+    rw [Finset.mem_singleton]
+    tauto
+  have h1' := Finset.card_le_card h1
+  have h2' := Finset.card_le_card h2
+  have h3 := Finset.card_insert_le b ({p} : Finset ℕ)
+  rw [Finset.card_singleton] at h2' h3
+  simp only [Near]
+  omega
+
+private theorem b_thin_bound (k p d t : ℕ) :
+    t < p + 1 + (2*k+1) ↔ t+d < p+d+1 + (2*k+1) := by
+  omega
+
+-- Both directions use the same pair. The undeformed tail R can be empty.
+private theorem b_pair {n k t b d p : ℕ} {R : Finset ℕ} {x : Vertex}
+    (hb : pivot k = b) (hd : jump k = d) (hp : b < p)
+    (hR : R.sup id < p) (hbR : b ∉ R)
+    (hx : x = (k,t,insert b (insert p R)) ∨ x = (k,t+d,insert (p+d) R))
+    (hv : Valid n x) (ht : Thin x) :
+    Good n x (flipB x) ∧ Thin (flipB x) ∧ ¬ LeftOver (flipB x) ∧ flipB (flipB x) = x := by
+  obtain ⟨hkb, hdpos, heq⟩ := b_arith k
+  rw [hb] at hkb
+  rw [hd] at hdpos
+  rw [hb, hd] at heq
+  have hkp : k < p := by omega
+  have hpd : p < p + d := by omega
+  have hfree : ∀ a : ℕ, R.sup id < a → a ∉ R := by
+    intro a ha haR
+    exact ha.not_ge (Finset.le_sup (f := id) haR)
+  have hpR := hfree p hR
+  have hqR := hfree (p+d) (hR.trans hpd)
+  have hbP : b ∉ insert p R := by simp [hp.ne, hbR]
+  have hby : b ∉ insert (p+d) R := by simp [(hp.trans hpd).ne, hbR]
+  have hbx : b ∈ insert b (insert p R) := Finset.mem_insert_self _ _
+  have hsupx : (insert b (insert p R)).sup id = p := by
+    rw [Finset.sup_insert, Finset.sup_insert]
+    change max b (max p (R.sup id)) = p
+    omega
+  have hsupy : (insert (p+d) R).sup id = p+d := by
+    rw [Finset.sup_insert]
+    change max (p+d) (R.sup id) = p+d
+    omega
+  have hfx : flipB (k,t,insert b (insert p R)) = (k,t+d,insert (p+d) R) := by
+    simp only [flipB, hb, hd, hsupx, if_pos hbx, Finset.erase_insert_of_ne hp.ne,
+      Finset.erase_insert hpR, Finset.erase_insert hbR]
+  have hfy : flipB (k,t+d,insert (p+d) R) = (k,t,insert b (insert p R)) := by
+    simp only [flipB, hb, hd, hsupy, if_neg hby, Finset.erase_insert hqR, Nat.add_sub_cancel]
+  have hrx : ¬ LeftOver (k,t,insert b (insert p R)) := by
+    simp only [LeftOver, hb, hsupx, if_pos hbx, not_le]
+    exact hp
+  have hry : ¬ LeftOver (k,t+d,insert (p+d) R) := by
+    simp only [LeftOver, hb, hd, hsupy, if_neg hby, Finset.erase_insert hqR]
+    omega
+  have hvalid : Valid n (k,t,insert b (insert p R)) ↔ Valid n (k,t+d,insert (p+d) R) := by
+    simp only [Valid]
+    rw [Finset.insert_subset_iff, Finset.mem_Ico, b_interval t hkp hR,
+      b_interval (t+d) (hkp.trans hpd) (hR.trans hpd),
+      Finset.sum_insert hbP, Finset.sum_insert hpR, Finset.sum_insert hqR]
+    constructor
+    · rintro ⟨_, ⟨_, hpt, hlo⟩, hsum⟩
+      exact ⟨by omega, ⟨by omega, hlo⟩, by omega⟩
+    · rintro ⟨_, ⟨hpt, hlo⟩, hsum⟩
+      exact ⟨by omega, ⟨⟨hkb.le, by omega⟩, by omega, hlo⟩, by omega⟩
+  have hthin : Thin (k,t,insert b (insert p R)) ↔ Thin (k,t+d,insert (p+d) R) := by
+    have hrs : R.sup Nat.succ ≤ p := by
+      apply Finset.sup_le
+      intro i hi
+      have hi' : i ≤ R.sup id := Finset.le_sup (f := id) hi
+      omega
+    have htx : (insert k (insert b (insert p R))).sup Nat.succ = p+1 := by
+      rw [Finset.sup_insert, Finset.sup_insert, Finset.sup_insert]
+      change max (k+1) (max (b+1) (max (p+1) (R.sup Nat.succ))) = p+1
+      omega
+    have hty : (insert k (insert (p+d) R)).sup Nat.succ = p+d+1 := by
+      rw [Finset.sup_insert, Finset.sup_insert]
+      change max (k+1) (max (p+d+1) (R.sup Nat.succ)) = p+d+1
+      omega
+    simp only [Thin, htx, hty, Finset.mem_insert, hkb.ne, hkp.ne, (hkp.trans hpd).ne,
+      false_or]
+    exact and_congr Iff.rfl (b_thin_bound k p d t)
+  have hcard : (insert b (insert p R)).card = (insert (p+d) R).card + 1 := by
+    rw [Finset.card_insert_of_notMem hbP, Finset.card_insert_of_notMem hpR,
+      Finset.card_insert_of_notMem hqR]
+  have hnear := b_distance k b p d t R
+  rcases hx with rfl | rfl
+  · rw [hfx]
+    exact ⟨⟨hvalid.mp hv, rfl, hnear, Or.inl hcard⟩, hthin.mp ht, hry, hfy⟩
+  · rw [hfy]
+    refine ⟨⟨hvalid.mpr hv, rfl, ?_, Or.inr hcard⟩, hthin.mpr ht, hrx, hfx⟩
+    unfold Near
+    rw [Nat.add_comm]
+    exact hnear
+
+theorem second_rule {n : ℕ} {x : Vertex} (hv : Valid n x) (ht : Thin x) (hr : ¬ LeftOver x) :
+    Good n x (flipB x) ∧ Thin (flipB x) ∧ ¬ LeftOver (flipB x) ∧ flipB (flipB x) = x := by
+  rcases x with ⟨k,t,S⟩
+  by_cases hb : pivot k ∈ S
+  · simp only [LeftOver, if_pos hb, not_le] at hr
+    have hpos : 0 < S.sup id := by omega
+    have hp := b_top hpos
+    have hbe : pivot k ∈ S.erase (S.sup id) := Finset.mem_erase.mpr ⟨hr.ne, hb⟩
+    have hR := b_below hpos (Finset.erase_subset (pivot k) (S.erase (S.sup id)))
+    refine b_pair (k := k) (t := t) rfl rfl hr hR (Finset.notMem_erase _ _) (Or.inl ?_) hv ht
+    rw [Finset.insert_comm, Finset.insert_erase hbe, Finset.insert_erase hp]
+  · simp only [LeftOver, if_neg hb, not_le] at hr
+    have hpos : 0 < S.sup id := by omega
+    have hp := b_top hpos
+    have hpt : S.sup id < t := (Finset.mem_Ico.mp (hv.2.1 hp)).2
+    have hbe : pivot k ∉ S.erase (S.sup id) := fun h => hb (Finset.mem_erase.mp h).2
+    refine b_pair (k := k) (t := t - jump k) (p := S.sup id - jump k) (R := S.erase (S.sup id))
+      rfl rfl (by omega) (by omega) hbe (Or.inr ?_) hv ht
+    rw [Nat.sub_add_cancel (show jump k ≤ t by omega),
+      Nat.sub_add_cancel (show jump k ≤ S.sup id by omega), Finset.insert_erase hp]
+
+def box (n : ℕ) : Finset Vertex :=
+  (range (n+1) ×ˢ (range (n+1) ×ˢ (range n).powerset)).filter fun p =>
+    p.1 ≤ p.2.1 ∧ p.2.2 ⊆ Ico p.1 p.2.1 ∧ p.2.1 + (∑ i ∈ p.2.2, (2*i+1)) = n
+
+lemma box_iff {x : Vertex} {n : ℕ} : x ∈ box n ↔ Valid n x := by
+  constructor
+  · exact fun h => (mem_filter.mp h).2
+  · intro v
+    have hn := v.2.2
+    have hk := v.1
+    apply mem_filter.mpr
+    refine ⟨mem_product.mpr ⟨mem_range.mpr (by omega),
+      mem_product.mpr ⟨mem_range.mpr (by omega), mem_powerset.mpr ?_⟩⟩, v⟩
+    intro i hi
+    have hu := (mem_Ico.mp (v.2.1 hi)).2
     exact mem_range.mpr (by omega)
 
-private lemma stepF_props (n : ℕ) (x : Triple) (hxT : inT n x) (hnot : ¬ isRest x) :
-    inT n (stepF x) ∧ ¬ isRest (stepF x) ∧ isNear x (stepF x) ∧
-      (stepF x).1 = x.1 ∧ stepF (stepF x) = x ∧
-      (Odd x.2.2.card → Even (stepF x).2.2.card ∧ stepF x ≠ (n, n, ∅)) := by
-  rcases x with ⟨k, t, S⟩
-  rcases hxT with ⟨hkt, hS, hsum⟩
-  dsimp only [stepF, isRest, isNear, inT] at *
-  set b := bVal k
-  set d := dVal k
-  set p := S.sup id
-  have hkb : k < b := k_lt_bVal k
-  have hd_pos : 0 < d := dVal_pos k
-  have h3d : 3 * d = 2 * b + 1 := three_mul_dVal k
-  by_cases hkS : k ∈ S
-  · -- Branch 1a: remove k
-    simp only [hkS, ↓reduceIte]
-    have hkt_lt : k < t := (mem_Ico.mp (hS hkS)).2
-    have hS_er_sub : S.erase k ⊆ Ico k (t + (2 * k + 1)) := by
-      intro i hi
-      have hmem := mem_Ico.mp (hS (mem_of_mem_erase hi))
-      exact mem_Ico.mpr ⟨hmem.1, by omega⟩
-    have hsum_er : t + (2 * k + 1) + ∑ i ∈ S.erase k, (2 * i + 1) = n := by
-      have hsplit := Finset.add_sum_erase S (fun i => 2 * i + 1) hkS
-      omega
-    have hk_not_er : k ∉ S.erase k := notMem_erase k S
-    have hins_er : insert k (S.erase k) = S := insert_erase hkS
-    have hsup_le : (insert k (S.erase k)).sup Nat.succ ≤ t := by
-      rw [hins_er, Finset.sup_le_iff]
-      intro i hi
-      have hmem := mem_Ico.mp (hS hi)
-      exact Nat.succ_le_of_lt hmem.2
-    have hge_er : (insert k (S.erase k)).sup Nat.succ + (2 * k + 1) ≤ t + (2 * k + 1) := by
-      omega
-    refine ⟨⟨by omega, hS_er_sub, hsum_er⟩, ?_, ?_, trivial, ?_, ?_⟩
-    · intro hrest
-      omega
-    · have h1 : (S \ S.erase k).card ≤ ({k} : Finset ℕ).card := by
-        apply card_le_card
-        intro i hi
-        simp only [mem_sdiff, mem_erase, not_and] at hi
-        by_contra hne
-        exact hi.2 (fun h => hne (mem_singleton.mpr h)) hi.1
-      have h2 : (S.erase k \ S).card = 0 := by
-        rw [card_eq_zero, sdiff_eq_empty_iff_subset]
-        exact erase_subset k S
-      simp only [card_singleton] at h1
-      omega
-    · rw [if_neg hk_not_er, if_pos hge_er]
-      simp only [Nat.add_sub_cancel, hins_er]
-    · intro hodd
-      have hpos : 1 ≤ S.card := card_pos.mpr ⟨k, hkS⟩
-      have hcard : (S.erase k).card + 1 = S.card := by
-        rw [card_erase_of_mem hkS]
-        omega
-      have heven : Even (S.erase k).card := by
-        rw [← hcard] at hodd
-        exact Nat.not_odd_iff_even.mp (Nat.odd_add_one.mp hodd)
-      refine ⟨heven, ?_⟩
-      intro heq
-      have hkn : k = n := congrArg Prod.fst heq
-      omega
-  · simp only [hkS, ↓reduceIte]
-    by_cases hge : (insert k S).sup Nat.succ + (2 * k + 1) ≤ t
-    · -- Branch 1b: insert k
-      simp only [hge, ↓reduceIte]
-      have hksup : k + 1 ≤ (insert k S).sup Nat.succ :=
-        Finset.le_sup (f := Nat.succ) (mem_insert_self k S)
-      have h2k_le : 2 * k + 1 ≤ t := by omega
-      have hS_ins_sub : insert k S ⊆ Ico k (t - (2 * k + 1)) := by
-        intro i hi
-        have hlt : i + 1 ≤ (insert k S).sup Nat.succ := Finset.le_sup (f := Nat.succ) hi
-        rcases mem_insert.mp hi with rfl | hiS
-        · exact mem_Ico.mpr ⟨le_refl _, by omega⟩
-        · have hmem := mem_Ico.mp (hS hiS)
-          exact mem_Ico.mpr ⟨hmem.1, by omega⟩
-      have hsum_ins : t - (2 * k + 1) + ∑ i ∈ insert k S, (2 * i + 1) = n := by
-        rw [sum_insert hkS]
-        omega
-      have hk_in_ins : k ∈ insert k S := mem_insert_self k S
-      refine ⟨⟨by omega, hS_ins_sub, hsum_ins⟩, ?_, ?_, trivial, ?_, ?_⟩
-      · intro hrest
-        exact hrest.1 hk_in_ins
-      · have h1 : (S \ insert k S).card = 0 := by
-          rw [card_eq_zero, sdiff_eq_empty_iff_subset]
-          exact subset_insert k S
-        have h2 : (insert k S \ S).card ≤ ({k} : Finset ℕ).card := by
-          apply card_le_card
-          intro i hi
-          simp only [mem_sdiff, mem_insert] at hi
-          rcases hi.1 with rfl | hiS
-          · exact mem_singleton_self _
-          · exact absurd hiS hi.2
-        simp only [card_singleton] at h2
-        omega
-      · simp only [hk_in_ins, ↓reduceIte, Nat.sub_add_cancel h2k_le, erase_insert hkS]
-      · intro hodd
-        rw [card_insert_of_notMem hkS]
-        refine ⟨Nat.even_add_one.mpr (by simpa [Nat.not_even_iff_odd] using hodd), ?_⟩
-        intro heq
-        have hemp : insert k S = ∅ := congrArg (fun z : Triple => z.2.2) heq
-        exact insert_ne_empty k S hemp
-    · simp only [hge, ↓reduceIte]
-      have ht_lt : t < (insert k S).sup Nat.succ + (2 * k + 1) := by omega
-      by_cases hbS : b ∈ S
-      · -- Branch 2a: remove b, replace p with p + d
-        simp only [hbS, ↓reduceIte]
-        have hbp : b < p := by
-          by_contra hle
-          exact hnot ⟨hkS, ht_lt, by simp only [hbS, ↓reduceIte]; omega⟩
-        have hp_mem : p ∈ S := sup_id_mem_of_pos (by omega)
-        have hkp : k < p := by omega
-        have hpt : p < t := (mem_Ico.mp (hS hp_mem)).2
-        have hsup_ins : (insert k S).sup Nat.succ = p + 1 := sup_succ_insert_eq hkp
-        rw [hsup_ins] at ht_lt
-        set R := (S.erase b).erase p
-        set S' := insert (p + d) R
-        have hbp_ne : b ≠ p := by omega
-        have hp_in_er_b : p ∈ S.erase b := mem_erase.mpr ⟨hbp_ne.symm, hp_mem⟩
-        have hpd_not_R : p + d ∉ R := by
-          intro hmem
-          have hle : p + d ≤ p := Finset.le_sup (f := id) (mem_of_mem_erase (mem_of_mem_erase hmem))
-          omega
-        have hS'_sub : S' ⊆ Ico k (t + d) := by
-          intro i hi
-          rcases mem_insert.mp hi with rfl | hiR
-          · exact mem_Ico.mpr ⟨by omega, by omega⟩
-          · have hmem := mem_Ico.mp (hS (mem_of_mem_erase (mem_of_mem_erase hiR)))
-            exact mem_Ico.mpr ⟨hmem.1, by omega⟩
-        have hsum_S' : t + d + ∑ i ∈ S', (2 * i + 1) = n := by
-          have h1 : ∑ i ∈ S', (2 * i + 1) = (2 * (p + d) + 1) + ∑ i ∈ R, (2 * i + 1) :=
-            sum_insert hpd_not_R
-          have h2 : ∑ i ∈ S.erase b, (2 * i + 1) = (2 * p + 1) + ∑ i ∈ R, (2 * i + 1) :=
-            (add_sum_erase (S.erase b) (fun i => 2 * i + 1) hp_in_er_b).symm
-          have h3 : ∑ i ∈ S, (2 * i + 1) = (2 * b + 1) + ∑ i ∈ S.erase b, (2 * i + 1) :=
-            (add_sum_erase S (fun i => 2 * i + 1) hbS).symm
-          omega
-        have hk_not_S' : k ∉ S' := by
-          intro hmem
-          rcases mem_insert.mp hmem with h1 | h2
-          · omega
-          · exact hkS (mem_of_mem_erase (mem_of_mem_erase h2))
-        have hb_not_S' : b ∉ S' := by
-          intro hmem
-          rcases mem_insert.mp hmem with h1 | h2
-          · omega
-          · exact (mem_erase.mp (mem_of_mem_erase h2)).1 rfl
-        have hp'_eq : S'.sup id = p + d := by
-          apply le_antisymm
-          · refine sup_id_le_of_forall fun i hi => ?_
-            rcases mem_insert.mp hi with rfl | hiR
-            · exact le_refl _
-            · have : i ≤ p := Finset.le_sup (f := id) (mem_of_mem_erase (mem_of_mem_erase hiR))
-              omega
-          · exact Finset.le_sup (f := id) (mem_insert_self (p + d) R)
-        have hsup_ins' : (insert k S').sup Nat.succ = p + d + 1 := by
-          have hkp' : k < S'.sup id := by rw [hp'_eq]; omega
-          simpa [hp'_eq] using sup_succ_insert_eq hkp'
-        have ht'_lt : t + d < (insert k S').sup Nat.succ + (2 * k + 1) := by
-          rw [hsup_ins']
-          omega
-        have hR_eq : S'.erase (S'.sup id) = R := by
-          rw [hp'_eq]
-          exact erase_insert hpd_not_R
-        have hR_sup_lt : R.sup id < p := by
-          refine sup_id_lt_of_forall (by omega) fun i hi => ?_
-          have hne : i ≠ p := (mem_erase.mp hi).1
-          have hle : i ≤ p := Finset.le_sup (f := id) (mem_of_mem_erase (mem_of_mem_erase hi))
-          omega
-        have hmax_lt : max b ((S'.erase (S'.sup id)).sup id) + d < S'.sup id := by
-          rw [hR_eq, hp'_eq]
-          omega
-        refine ⟨⟨by omega, hS'_sub, hsum_S'⟩, ?_, ?_, trivial, ?_, ?_⟩
-        · intro hrest
-          have h3 := hrest.2.2
-          rw [if_neg (show bVal k ∉ S' from hb_not_S')] at h3
-          change S'.sup id ≤ max b ((S'.erase (S'.sup id)).sup id) + d at h3
-          omega
-        · have h1 : (S \ S').card ≤ ({b, p} : Finset ℕ).card := by
-            apply card_le_card
-            intro i hi
-            simp only [mem_sdiff, S', R, mem_insert, mem_erase, not_or] at hi
-            by_contra hnotbp
-            simp only [mem_insert, mem_singleton, not_or] at hnotbp
-            exact hi.2.2 ⟨hnotbp.2, hnotbp.1, hi.1⟩
-          have h2 : (S' \ S).card ≤ ({p + d} : Finset ℕ).card := by
-            apply card_le_card
-            intro i hi
-            simp only [mem_sdiff, S', R, mem_insert, mem_erase] at hi
-            rcases hi.1 with rfl | h2
-            · exact mem_singleton_self (p + d)
-            · exact absurd h2.2.2 hi.2
-          have hbp_card : ({b, p} : Finset ℕ).card ≤ 2 := by
-            calc ({b, p} : Finset ℕ).card ≤ ({p} : Finset ℕ).card + 1 := card_insert_le b {p}
-              _ = 2 := by simp
-          simp only [card_singleton] at h2
-          omega
-        · have hnot_ge' : ¬ (insert k S').sup Nat.succ + (2 * k + 1) ≤ t + d := by omega
-          simp only [hk_not_S', ↓reduceIte, hnot_ge']
-          rw [if_neg (show bVal k ∉ S' from hb_not_S')]
-          change (k, t + d - d, insert b (insert (S'.sup id - d) (S'.erase (S'.sup id)))) = (k, t, S)
-          rw [Nat.add_sub_cancel, hR_eq, hp'_eq, Nat.add_sub_cancel]
-          have hrec : insert b (insert p R) = S := by
-            rw [insert_erase hp_in_er_b, insert_erase hbS]
-          rw [hrec]
-        · intro hodd
-          have hcardR : R.card + 2 = S.card := by
-            have h1 : R.card + 1 = (S.erase b).card := by
-              rw [card_erase_of_mem hp_in_er_b]
-              have := card_pos.mpr ⟨p, hp_in_er_b⟩
-              omega
-            have h2 : (S.erase b).card + 1 = S.card := by
-              rw [card_erase_of_mem hbS]
-              have := card_pos.mpr ⟨b, hbS⟩
-              omega
-            omega
-          have hcardS' : S'.card + 1 = S.card := by
-            rw [card_insert_of_notMem hpd_not_R]
-            omega
-          have heven : Even S'.card := by
-            rw [← hcardS'] at hodd
-            exact Nat.not_odd_iff_even.mp (Nat.odd_add_one.mp hodd)
-          refine ⟨heven, ?_⟩
-          intro heq
-          have hemp : S' = ∅ := congrArg (fun z : Triple => z.2.2) heq
-          exact insert_ne_empty (p + d) R hemp
-      · -- Branch 2b: insert b, replace p with p - d
-        simp only [hbS, ↓reduceIte]
-        have hgt : max b ((S.erase p).sup id) + d < p := by
-          by_contra hle
-          exact hnot ⟨hkS, ht_lt, by simp only [hbS, ↓reduceIte]; omega⟩
-        set R := S.erase p
-        have hbd_lt : b + d < p := by omega
-        have hsup_er_lt : R.sup id + d < p := by omega
-        have hp_mem : p ∈ S := sup_id_mem_of_pos (by omega)
-        have hkp : k < p := by omega
-        have hpt : p < t := (mem_Ico.mp (hS hp_mem)).2
-        have hsup_ins : (insert k S).sup Nat.succ = p + 1 := sup_succ_insert_eq hkp
-        rw [hsup_ins] at ht_lt
-        set S' := insert b (insert (p - d) R)
-        have hpd_not_R : p - d ∉ R := by
-          intro hmem
-          have hle : p - d ≤ R.sup id := Finset.le_sup (f := id) hmem
-          omega
-        have hb_not_R : b ∉ R := fun h => hbS (mem_of_mem_erase h)
-        have hb_not_ins : b ∉ insert (p - d) R := by
-          intro hmem
-          rcases mem_insert.mp hmem with h1 | h2
-          · omega
-          · exact hb_not_R h2
-        have hS'_sub : S' ⊆ Ico k (t - d) := by
-          intro i hi
-          rcases mem_insert.mp hi with rfl | hi1
-          · exact mem_Ico.mpr ⟨by omega, by omega⟩
-          · rcases mem_insert.mp hi1 with rfl | hiR
-            · exact mem_Ico.mpr ⟨by omega, by omega⟩
-            · have hmem := mem_Ico.mp (hS (mem_of_mem_erase hiR))
-              have hle : i ≤ R.sup id := Finset.le_sup (f := id) hiR
-              exact mem_Ico.mpr ⟨hmem.1, by omega⟩
-        have hsum_S' : t - d + ∑ i ∈ S', (2 * i + 1) = n := by
-          have h1 : ∑ i ∈ S', (2 * i + 1) =
-              (2 * b + 1) + ((2 * (p - d) + 1) + ∑ i ∈ R, (2 * i + 1)) := by
-            rw [sum_insert hb_not_ins, sum_insert hpd_not_R]
-          have h2 : ∑ i ∈ S, (2 * i + 1) = (2 * p + 1) + ∑ i ∈ R, (2 * i + 1) :=
-            (add_sum_erase S (fun i => 2 * i + 1) hp_mem).symm
-          omega
-        have hk_not_S' : k ∉ S' := by
-          intro hmem
-          rcases mem_insert.mp hmem with h1 | h2
-          · omega
-          · rcases mem_insert.mp h2 with h3 | h4
-            · omega
-            · exact hkS (mem_of_mem_erase h4)
-        have hb_in_S' : b ∈ S' := mem_insert_self b _
-        have hp'_eq : S'.sup id = p - d := by
-          apply le_antisymm
-          · refine sup_id_le_of_forall fun i hi => ?_
-            rcases mem_insert.mp hi with rfl | hi1
-            · omega
-            · rcases mem_insert.mp hi1 with rfl | hiR
-              · exact le_refl _
-              · have hle : i ≤ R.sup id := Finset.le_sup (f := id) hiR
-                omega
-          · exact Finset.le_sup (f := id) (mem_insert_of_mem (mem_insert_self (p - d) R))
-        have hsup_ins' : (insert k S').sup Nat.succ = p - d + 1 := by
-          have hkp' : k < S'.sup id := by rw [hp'_eq]; omega
-          simpa [hp'_eq] using sup_succ_insert_eq hkp'
-        have ht'_lt : t - d < (insert k S').sup Nat.succ + (2 * k + 1) := by
-          rw [hsup_ins']
-          omega
-        refine ⟨⟨by omega, hS'_sub, hsum_S'⟩, ?_, ?_, trivial, ?_, ?_⟩
-        · intro hrest
-          have h3 := hrest.2.2
-          rw [if_pos (show bVal k ∈ S' from hb_in_S')] at h3
-          change S'.sup id ≤ b at h3
-          rw [hp'_eq] at h3
-          omega
-        · have h1 : (S \ S').card ≤ ({p} : Finset ℕ).card := by
-            apply card_le_card
-            intro i hi
-            simp only [mem_sdiff, S', R, mem_insert, mem_erase, not_or] at hi
-            by_contra hne
-            exact hi.2.2.2 ⟨fun h => hne (mem_singleton.mpr h), hi.1⟩
-          have h2 : (S' \ S).card ≤ ({b, p - d} : Finset ℕ).card := by
-            apply card_le_card
-            intro i hi
-            simp only [mem_sdiff, S', R, mem_insert, mem_erase] at hi
-            rcases hi.1 with rfl | h2
-            · exact mem_insert_self b _
-            · rcases h2 with rfl | h3
-              · exact mem_insert_of_mem (mem_singleton_self _)
-              · exact absurd h3.2 hi.2
-          have hbp_card : ({b, p - d} : Finset ℕ).card ≤ 2 := by
-            calc ({b, p - d} : Finset ℕ).card ≤ ({p - d} : Finset ℕ).card + 1 := card_insert_le _ _
-              _ = 2 := by simp
-          simp only [card_singleton] at h1
-          omega
-        · have hnot_ge' : ¬ (insert k S').sup Nat.succ + (2 * k + 1) ≤ t - d := by omega
-          simp only [hk_not_S', ↓reduceIte, hnot_ge']
-          rw [if_pos (show bVal k ∈ S' from hb_in_S')]
-          change (k, t - d + d, insert (S'.sup id + d) ((S'.erase b).erase (S'.sup id))) = (k, t, S)
-          rw [Nat.sub_add_cancel (by omega), hp'_eq, Nat.sub_add_cancel (by omega)]
-          have hrec : insert p ((S'.erase b).erase (p - d)) = S := by
-            rw [erase_insert hb_not_ins, erase_insert hpd_not_R, insert_erase hp_mem]
-          rw [hrec]
-        · intro hodd
-          have hcardS' : S'.card = S.card + 1 := by
-            rw [card_insert_of_notMem hb_not_ins, card_insert_of_notMem hpd_not_R,
-              card_erase_of_mem hp_mem]
-            have := card_pos.mpr ⟨p, hp_mem⟩
-            omega
-          rw [hcardS']
-          refine ⟨Nat.even_add_one.mpr (by simpa [Nat.not_even_iff_odd] using hodd), ?_⟩
-          intro heq
-          have hemp : S' = ∅ := congrArg (fun z : Triple => z.2.2) heq
-          exact insert_ne_empty b _ hemp
+def Rest (x : Vertex) : Prop :=
+  x.1 ∉ x.2.2 ∧ x.2.1 < (insert x.1 x.2.2).sup Nat.succ + (2*x.1+1) ∧ LeftOver x
+
+lemma rest_iff (x : Vertex) : Rest x ↔ Thin x ∧ LeftOver x := by
+  exact and_assoc.symm
 
 end OMA.P_oeis_a290735_R3_H2_R1_H1
 
+open OMA.P_oeis_a290735_R3_H2_R1_H1
+
+/-- Outside the residual graph the two disjoint moves give a partial involution.
+The first toggles the lowest allowed index. The second trades the pivot for
+a change in the maximum, keeping the slack fixed. -/
 theorem OMA.solution : OMA.R_oeis_a290735_R3_H2_R1.H1 := by
+  classical
   intro n
-  refine ⟨OMA.P_oeis_a290735_R3_H2_R1_H1.stepF, ?_, ?_⟩
-  · intro x hx y hy hxy
-    simp only [mem_coe, mem_filter] at hx hy
-    have hxT : OMA.P_oeis_a290735_R3_H2_R1_H1.inT n x := hx.1.1.2
-    have hyT : OMA.P_oeis_a290735_R3_H2_R1_H1.inT n y := hy.1.1.2
-    have hinvx := (OMA.P_oeis_a290735_R3_H2_R1_H1.stepF_props n x hxT hx.2).2.2.2.2.1
-    have hinvy := (OMA.P_oeis_a290735_R3_H2_R1_H1.stepF_props n y hyT hy.2).2.2.2.2.1
-    rw [← hinvx, ← hinvy, hxy]
-  · intro x hx hnot
-    simp only [mem_filter] at hx
-    have hxT : OMA.P_oeis_a290735_R3_H2_R1_H1.inT n x := hx.1.2
-    have hp := OMA.P_oeis_a290735_R3_H2_R1_H1.stepF_props n x hxT hnot
-    obtain ⟨heven, hne⟩ := hp.2.2.2.2.2 hx.2
-    refine ⟨?_, hp.2.1, hp.2.2.1, hp.2.2.2.1⟩
-    rw [mem_erase]
-    refine ⟨hne, mem_filter.mpr ⟨(OMA.P_oeis_a290735_R3_H2_R1_H1.mem_T_iff n _).mpr hp.1, heven⟩⟩
+  let move : Vertex → Vertex := fun x => if Thin x then flipB x else flipA x
+  have act (x : Vertex) (hv : Valid n x) (hr : ¬ Rest x) :
+      Good n x (move x) ∧ ¬ Rest (move x) ∧ move (move x) = x := by
+    by_cases h : Thin x
+    · have hl : ¬ LeftOver x := fun he => hr ((rest_iff x).mpr ⟨h,he⟩)
+      obtain ⟨hg, ht, hn, hi⟩ := second_rule hv h hl
+      rw [show move x = flipB x from if_pos h]
+      exact ⟨hg, fun a => hn ((rest_iff _).mp a).2, (if_pos ht).trans hi⟩
+    · obtain ⟨hg, ht, hi⟩ := first_rule hv h
+      rw [show move x = flipA x from if_neg h]
+      exact ⟨hg, fun a => ht ((rest_iff _).mp a).1, (if_neg ht).trans hi⟩
+  refine ⟨move, ?_, ?_⟩
+  · intro x hx y hy he
+    have hx' := mem_filter.mp (show x ∈ _ from hx)
+    have hy' := mem_filter.mp (show y ∈ _ from hy)
+    have ex := (act x (box_iff.mp (mem_filter.mp hx'.1).1) hx'.2).2.2
+    have ey := (act y (box_iff.mp (mem_filter.mp hy'.1).1) hy'.2).2.2
+    exact ex.symm.trans ((congrArg move he).trans ey)
+  · intro x hxo hr
+    obtain ⟨hv,ho⟩ := mem_filter.mp hxo
+    have vx : Valid n x := box_iff.mp hv
+    obtain ⟨⟨vy,hk,hn,hc⟩,hs,_⟩ := act x vx hr
+    obtain ⟨a,ha'⟩ := ho
+    have he : Even (move x).2.2.card := by
+      rcases hc with hc | hc
+      · exact ⟨a, by omega⟩
+      · exact ⟨a+1, by omega⟩
+    have hlt : x.1 < n := by
+      obtain ⟨i,hi⟩ := card_pos.mp (show 0 < x.2.2.card by omega)
+      have hh := mem_Ico.mp (vx.2.1 hi)
+      have ht := vx.2.2
+      omega
+    have hex : move x ≠ (n,n,∅) := by
+      intro h
+      have hn' : (move x).1 = n := congrArg Prod.fst h
+      omega
+    exact ⟨mem_erase.mpr ⟨hex,mem_filter.mpr ⟨box_iff.mpr vy,he⟩⟩,hs,hn,hk⟩

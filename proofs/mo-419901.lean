@@ -1,20 +1,6 @@
 import OMAStatements.S_mo_419901
-import Mathlib
-
-/-!
-# Proof of mo-419901: Negative second Lie derivative implies strict negativity off tangency
-
-Uses `mfderiv_comp` on a neighborhood of `0` to show `g := rho ∘ γ` has derivative
-`h := lie X rho ∘ γ` near `0`, and at `0` shows `h` has negative derivative
-`lie X (lie X rho) (γ 0) < 0` with `h 0 = 0`. Hence `h < 0` on `(0, δ)` and `h > 0` on
-`(-δ, 0)`, and the mean value theorem from `0` yields `g t < 0` on `(-δ, δ) \ {0}`.
--/
-
-namespace OMA.P_mo_419901
-
 open OMA.S_mo_419901 Filter
 open scoped Manifold Topology
-
 private lemma hasDerivAt_of_mdiffAt {f : ℝ → ℝ} {t : ℝ} (hf : MDiffAt f t) :
     HasDerivAt f (mfderiv (𝓘(ℝ, ℝ)) (𝓘(ℝ, ℝ)) f t 1) t := by
   have hdiff : DifferentiableAt ℝ f t := mdifferentiableAt_iff_differentiableAt.mp hf
@@ -23,15 +9,7 @@ private lemma hasDerivAt_of_mdiffAt {f : ℝ → ℝ} {t : ℝ} (hf : MDiffAt f 
     rfl
   rw [hmf]
   exact hdiff.hasDerivAt
-
-theorem main_proof : ∀ (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (P : Type) [TopologicalSpace P] [ChartedSpace E P] [IsManifold (𝓘(ℝ, E)) 1 P]
-    (X : (p : P) → TangentSpace (𝓘(ℝ, E)) p) (rho : P → ℝ) (γ : ℝ → P),
-    (∀ᶠ t in 𝓝 0, MDiffAt γ t ∧
-      mfderiv (𝓘(ℝ, ℝ)) (𝓘(ℝ, E)) γ t 1 = X (γ t) ∧ MDiffAt rho (γ t)) →
-    MDiffAt (lie X rho) (γ 0) →
-    rho (γ 0) = 0 → lie X rho (γ 0) = 0 → lie X (lie X rho) (γ 0) < 0 →
-    ∀ᶠ t in 𝓝[≠] 0, rho (γ t) < 0 := by
+theorem OMA.solution : type_of% @OMA.S_mo_419901.main := by
   intro E _ _ P _ _ _ X rho γ hev hmd0 hrho0 hlie0 hlie2
   let g : ℝ → ℝ := fun t => rho (γ t)
   let h : ℝ → ℝ := fun t => lie X rho (γ t)
@@ -146,7 +124,3 @@ theorem main_proof : ∀ (E : Type) [NormedAddCommGroup E] [NormedSpace ℝ E]
     change g t < 0
     rw [this]
     exact mul_neg_of_neg_of_pos hhc_neg ht_pos
-
-end OMA.P_mo_419901
-
-theorem OMA.solution : type_of% @OMA.S_mo_419901.main := OMA.P_mo_419901.main_proof

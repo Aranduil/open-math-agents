@@ -1,0 +1,1312 @@
+import OMAReductions.R_oeis_a402155_R1_H4_R1_H1_R1_H1_R1_H2_R2
+import Mathlib
+
+-- Step oeis-a402155.R1.H4.R1.H1.R1.H1.R1.H2.R2.H2: hypothesis H2 of reduction oeis-a402155.R1.H4.R1.H1.R1.H1.R1.H2.R2
+-- Credit: @Falcury
+-- H2 := ∀ h : ℕ, ∃ k : ℕ, 0 < k ∧ ∀ a b : ℕ,     |((c (a+k*h) 0:ℤ)-c a 0) - ((c (b+k*h) 0:ℤ)-c b 0)| ≤ k
+
+-- Source: https://oeis.org/A402155/a402155.txt (Alper Ferudun)
+-- The reduction by @Magicalliuning suggests averaging fixed-target comparisons.
+-- Here h+1 sites suffice. Their total number of landings in any block of
+-- length k*h is at most k*h. Once k absorbs four errors for each site,
+-- the resulting estimate is uniform over both starting offsets.
+
+-- Credit: @kamn, rotor walk through fixed_target_difference (PR #188176).
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/58691f0e066bffccc8d7a36db3dd319459a48da6/proofs/oeis-a402155.R1.H4.R1.H2.lean#L16-L3041
+-- Retain only the dependencies of the dipole estimate, with minor lint edits.
+
+-- Departures
+
+namespace RotorDepartures
+open OMA.S_oeis_a402155 Finset
+
+def dep (T : ℕ) (v : ℤ × ℤ) := Nat.count (fun t => (st t).pos = v) T
+def visits (T : ℕ) := Nat.count (fun t => (st t).pos.2 = 0) T
+def arrivals (T : ℕ) (m : ℤ) := Nat.count (fun t => (st t).pos = (m,0)) T
+
+lemma next_eq (t : ℕ) : st (t+1) = step (st t) := Function.iterate_succ_apply' _ _ _
+
+lemma height_nonneg (t : ℕ) : 0 ≤ (st t).pos.2 := by
+  induction t with
+  | zero => decide
+  | succ t ih =>
+    rw [next_eq]
+    by_cases h : (st t).pos.2 = 0
+    · simp [step,h]
+    · simp [step,h,dir]; split_ifs <;> simp_all <;> omega
+
+lemma phase_eq (T : ℕ) (v : ℤ × ℤ) (hv : v.2 ≠ 0) :
+    (st T).rot v = dep T v % 4 := by
+  induction T with
+  | zero => rfl
+  | succ T ih =>
+    have hdep : dep (T+1) v = dep T v + (if (st T).pos = v then 1 else 0) := Nat.count_succ _ _
+    rw [hdep, next_eq]
+    by_cases h : (st T).pos = v
+    · have hy : (st T).pos.2 ≠ 0 := h ▸ hv
+      simp [step,h,hv,ih]
+    · by_cases hy : (st T).pos.2 = 0
+      · simp [step,hy,h,ih]
+      · simp [step,hy,h,Function.update_of_ne (Ne.symm h),ih]
+
+lemma term_of_hit (T : ℕ) (h : (st T).pos.2 = 0) :
+    a (visits T + 1) = (st T).pos.1 := by
+  simp [a, visits, Nat.nth_count (p := fun t => (st t).pos.2 = 0) h]
+
+end RotorDepartures
+
+-- Returns
+
+namespace RotorReturns
+open OMA.S_oeis_a402155 RotorDepartures Finset
+
+private def stored (r : ℕ) : ℤ := if r % 4 = 1 ∨ r % 4 = 2 then 1 else 0
+
+private lemma update_energy (r : ℕ) : stored ((r+1)%4) + (dir r).2 = stored r := by
+  unfold dir stored
+  split_ifs <;> simp_all <;> omega
+
+private lemma single_step (s : St) (V : Finset (ℤ × ℤ)) (hp : s.pos ∈ V) :
+    (step s).pos.2 + ∑ v ∈ V, stored ((step s).rot v) =
+    s.pos.2 + (∑ v ∈ V, stored (s.rot v)) + (if s.pos.2 = 0 then 1 else 0) := by
+  by_cases h : s.pos.2 = 0
+  · simp [step,h]; ring
+  · have same : ∑ v ∈ V.erase s.pos, stored ((step s).rot v) =
+        ∑ v ∈ V.erase s.pos, stored (s.rot v) := by
+      apply sum_congr rfl
+      intro v hv
+      simp [step,h,Function.update_of_ne (mem_erase.mp hv).1]
+    rw [← sum_erase_add _ (fun v => stored ((step s).rot v)) hp,
+        ← sum_erase_add _ (fun v => stored (s.rot v)) hp, same]
+    simp [step,h]
+    linarith [update_energy (s.rot s.pos)]
+
+private lemma energy (T : ℕ) (V : Finset (ℤ × ℤ))
+    (cover : ∀ t < T, (st t).pos ∈ V) :
+    (st T).pos.2 + ∑ v ∈ V, stored ((st T).rot v) = 1 + (visits T : ℤ) := by
+  induction T with
+  | zero =>
+    rw [show visits 0 = 0 from rfl]; simp [st,init,stored]
+  | succ T ih =>
+    have h := single_step (st T) V (cover _ (by omega))
+    rw [next_eq,h,ih (fun t ht => cover t (by omega))]
+    have hv : visits (T+1) = visits T + (if (st T).pos.2 = 0 then 1 else 0) := Nat.count_succ _ _
+    rw [hv]; split_ifs <;> push_cast <;> ring
+
+theorem height_bound (T : ℕ) : (st T).pos.2 ≤ 1 + (visits T : ℤ) := by
+  let V := (range T).image (fun t => (st t).pos)
+  have h := energy T V (fun t ht => mem_image_of_mem _ (mem_range.mpr ht))
+  have hn : 0 ≤ ∑ v ∈ V, stored ((st T).rot v) := by
+    apply sum_nonneg; intro v _; unfold stored; split <;> norm_num
+  omega
+
+-- A hit in column m, at a time at most T.
+private def landed (m : ℤ) (T : ℕ) := ∃ u ≤ T, (st u).pos = (m,0)
+private def cleanBelow (s : St) (m : ℤ) := ∀ y ≤ s.pos.2, s.rot (m,y) = 0
+
+private lemma first_descent (T : ℕ) (m : ℤ) :
+    landed m T ∨ (∀ y, (st T).rot (m,y) = 0) ∨ ((st T).pos.1 = m ∧ cleanBelow (st T) m) := by
+  induction T with
+  | zero => exact Or.inr (Or.inl (fun _ => rfl))
+  | succ T ih =>
+    rcases ih with ⟨u,hu,he⟩ | hh
+    · exact Or.inl ⟨u,by omega,he⟩
+    by_cases hx : (st T).pos.1 = m
+    · by_cases hy : (st T).pos.2 = 0
+      · exact Or.inl ⟨T,by omega,Prod.ext hx hy⟩
+      · have clean : cleanBelow (st T) m := hh.elim (fun a y _ => a y) (fun b => b.2)
+        have hz : (st T).rot (st T).pos = 0 := by simpa [← hx] using clean _ le_rfl
+        have hp : (st (T+1)).pos = (m,(st T).pos.2 - 1) := by
+          rw [next_eq]; ext <;> simp [step,hy,hz,dir,hx,sub_eq_add_neg]
+        refine Or.inr (Or.inr ⟨congrArg Prod.fst hp,?_⟩)
+        intro y old
+        rw [hp] at old
+        change y ≤ (st T).pos.2 - 1 at old
+        have ne : (m,y) ≠ (st T).pos := by intro e; have := congrArg Prod.snd e; simp at this; omega
+        simpa [next_eq,step,hy,Function.update_of_ne ne] using clean y (by omega)
+    · refine Or.inr (Or.inl ?_)
+      have pristine := hh.resolve_right (fun h => hx h.1)
+      intro y
+      have ne : (m,y) ≠ (st T).pos := by intro e; exact hx (congrArg Prod.fst e).symm
+      rw [next_eq]
+      by_cases hy : (st T).pos.2 = 0 <;> simp [step,hy,pristine,Function.update_of_ne ne]
+
+private lemma descent_hits (k T : ℕ) (m : ℤ) (hx : (st T).pos.1 = m)
+    (hy : (st T).pos.2 = k) (clean : cleanBelow (st T) m) :
+    ∃ u, (st u).pos = (m,0) := by
+  induction k generalizing T with
+  | zero => exact ⟨T,Prod.ext hx (by simpa using hy)⟩
+  | succ k ih =>
+    have hz : (st T).rot (st T).pos = 0 := by simpa [← hx] using clean _ le_rfl
+    have hn : (st T).pos.2 ≠ 0 := by omega
+    have hp : (st (T+1)).pos = (m,(k:ℤ)) := by
+      rw [next_eq]; simp only [step,hn,if_false,hz]; ext <;> simp [dir,hx,hy]
+    apply ih (T+1) (congrArg Prod.fst hp) (congrArg Prod.snd hp)
+    intro y h
+    rw [hp] at h
+    change y ≤ (k:ℤ) at h
+    have ne : (m,y) ≠ (st T).pos := by intro e; have := congrArg Prod.snd e; simp at this; omega
+    simpa [next_eq,step,hn,Function.update_of_ne ne] using clean y (by omega)
+
+theorem visited_column_has_landing (T : ℕ) : ∃ u, (st u).pos = ((st T).pos.1,0) := by
+  rcases first_descent T (st T).pos.1 with ⟨u,_,he⟩ | h
+  · exact ⟨u,he⟩
+  · exact descent_hits (st T).pos.2.toNat T _ rfl (by simpa using (Int.toNat_of_nonneg (height_nonneg T)).symm)
+      (h.elim (fun a y _ => a y) (fun b => b.2))
+
+
+private def Recurrent (v : ℤ × ℤ) := (Set.ofPred (fun t => (st t).pos = v)).Infinite
+
+private lemma recurrent_south (x : ℤ) (y : ℕ) (hr : Recurrent (x,(y:ℤ)+1)) :
+    Recurrent (x,(y:ℤ)) := by
+  let v : ℤ × ℤ := (x,(y:ℤ)+1)
+  let p := fun t => (st t).pos = v
+  change (Set.ofPred p).Infinite at hr
+  apply Set.infinite_of_forall_exists_gt
+  intro b
+  let t := Nat.nth p (4*b)
+  have ht : (st t).pos = v := Nat.nth_mem_of_infinite hr _
+  have rank : dep t v = 4*b := Nat.count_nth_of_infinite hr _
+  have hv : v.2 ≠ 0 := by dsimp [v]; omega
+  have phase := phase_eq t v hv
+  rw [rank] at phase
+  have hz : (st t).rot v = 0 := by omega
+  have hn : 4*b ≤ t := (Nat.nth_strictMono hr).id_le (4*b)
+  refine ⟨t+1,?_,by omega⟩
+  change (st (t+1)).pos = _
+  rw [next_eq]
+  simp [step,ht,hv,hz,v,dir]
+
+private lemma recurrent_floor (x : ℤ) (y : ℕ) (h : Recurrent (x,(y:ℤ))) :
+    Recurrent (x,0) := by
+  induction y with
+  | zero => exact h
+  | succ y ih => exact ih (recurrent_south x y (by simpa using h))
+
+theorem infinitely_many_landings : (Set.ofPred (fun t => (st t).pos.2 = 0)).Infinite := by
+  classical
+  by_contra hf
+  rw [Set.not_infinite] at hf
+  let columns := hf.toFinset.image (fun u => (st u).pos.1)
+  let sites := columns ×ˢ (Icc (0:ℤ) (1 + hf.toFinset.card))
+  have cover (T : ℕ) : (st T).pos ∈ sites := by
+    apply mem_product.mpr
+    constructor
+    · obtain ⟨u,he⟩ := visited_column_has_landing T
+      have ex := congrArg Prod.fst he
+      exact mem_image.mpr ⟨u,hf.mem_toFinset.mpr (congrArg Prod.snd he),ex⟩
+    · have hn : visits T ≤ hf.toFinset.card := Nat.count_le_card hf T
+      exact mem_Icc.mpr ⟨height_nonneg T,by have := height_bound T; omega⟩
+  let F (t : ℕ) : sites := ⟨(st t).pos,cover t⟩
+  obtain ⟨v,hinf⟩ := Finite.exists_infinite_fiber F
+  have hr : Recurrent v.val := by
+    apply Set.Infinite.mono (s := F ⁻¹' {v})
+    · intro t ht
+      change F t = v at ht
+      exact congrArg Subtype.val ht
+    · exact Set.infinite_coe_iff.mp hinf
+  have hy := (mem_Icc.mp (mem_product.mp v.property).2).1
+  rcases v with ⟨⟨x,y⟩,hv⟩
+  change Recurrent (x,y) at hr
+  change 0 ≤ y at hy
+  obtain ⟨k,hk⟩ := Int.eq_ofNat_of_zero_le hy
+  have floor : Recurrent (x,0) := recurrent_floor x k (by simpa [hk] using hr)
+  exact (floor.mono (show Set.ofPred (fun t => (st t).pos = (x,0)) ⊆
+    Set.ofPred (fun t => (st t).pos.2 = 0) from fun _ h => congrArg Prod.snd h)) hf
+
+end RotorReturns
+
+-- Odometer
+
+namespace RotorOdometer
+open OMA.S_oeis_a402155 RotorReturns RotorDepartures
+
+noncomputable def stopTime (N : ℕ) :=
+  if N = 0 then 0 else Nat.nth (fun t => (st t).pos.2 = 0) (N-1)
+
+theorem visits_stop (N : ℕ) (hN : N ≠ 0) : visits (stopTime N + 1) = N := by
+  unfold visits stopTime
+  rw [if_neg hN, Nat.count_nth_succ_of_infinite infinitely_many_landings]
+  omega
+
+end RotorOdometer
+namespace RotorStacks
+open OMA.S_oeis_a402155 RotorDepartures RotorReturns RotorOdometer
+noncomputable def odometer (N : ℕ) (v : ℤ × ℤ) := dep (stopTime N) v
+
+end RotorStacks
+-- HarmonicCertificate
+
+namespace RotorHarmonic
+open OMA.S_oeis_a402155 RotorDepartures RotorOdometer RotorStacks RotorReturns Finset
+
+abbrev Site := ℤ × ℤ
+
+def gain (h : Site → ℝ) (v : Site) (r : ℕ) : ℝ :=
+  ∑ d ∈ range r, (h (v + dir d) - h v)
+
+lemma gain_step (h : Site → ℝ) (v : Site) (u : ℕ) (hh : gain h v 4 = 0) :
+    gain h v ((u+1)%4) = gain h v (u%4) + (h (v + dir (u%4)) - h v) := by
+  have hu := Nat.mod_lt u (by decide : 0<4)
+  have next : ∀ d, gain h v (d+1) = gain h v d + (h (v + dir d) - h v) :=
+    fun d => Finset.sum_range_succ _ _
+  interval_cases e : u%4 <;> simp only [show (u+1)%4 = (u%4+1)%4 by omega,e] <;> norm_num
+  all_goals first | exact next _ | simpa [gain] using (hh.symm.trans (next 3))
+
+def score (h : Site → ℝ) (T : ℕ) : ℝ :=
+  ∑ t ∈ range T, if (st t).pos.2=0 then h (st t).pos - h (0,1) else 0
+
+theorem running_balance (h : Site → ℝ) (V : Finset Site) (T : ℕ)
+    (harm : ∀ v ∈ V, gain h v 4 = 0)
+    (inside : ∀ t < T, (st t).pos.2 ≠ 0 → (st t).pos ∈ V)
+    (interior : ∀ v ∈ V, v.2 ≠ 0) :
+    (∑ v ∈ V, gain h v (dep T v % 4)) + h (0,1) = score h T + h (st T).pos := by
+  induction T with
+  | zero =>
+    have hz (v : Site) : dep 0 v = 0 := rfl
+    simp [hz,gain,score,st,init]
+  | succ t ih =>
+    have before := ih (fun u hu => inside u (by omega))
+    have hd (v : Site) : dep (t+1) v = dep t v + if (st t).pos = v then 1 else 0 :=
+      Nat.count_succ _ _
+    have hs : score h (t+1) = score h t +
+        (if (st t).pos.2 = 0 then h (st t).pos - h (0,1) else 0) := sum_range_succ _ _
+    by_cases hb : (st t).pos.2=0
+    · have same : ∀ v ∈ V, dep (t+1) v = dep t v := by
+        intro v hv
+        have ne : (st t).pos ≠ v := by rintro rfl; exact interior _ hv hb
+        simp [hd,ne]
+      simp only [hs,hb,if_true,next_eq,step]
+      have sum_eq : (∑ v ∈ V, gain h v (dep (t+1) v%4)) =
+          ∑ v ∈ V, gain h v (dep t v%4) := sum_congr rfl (fun v hv => by rw [same v hv])
+      linarith
+    · have hv := inside t (Nat.lt_succ_self t) hb
+      let p := (st t).pos
+      let delta := h (p + dir (dep t p % 4)) - h p
+      have local_eq (v : Site) (vm : v ∈ V) :
+          gain h v (dep (t+1) v %4) = gain h v (dep t v%4) + (if v=p then delta else 0) := by
+        by_cases eq : v=p
+        · subst v; simp [hd,p,delta,gain_step h _ _ (harm _ vm)]
+        · have ne : (st t).pos ≠ v := Ne.symm eq
+          simp [hd,ne,eq]
+      have update := sum_congr (s₁:=V) (s₂:=V) rfl local_eq
+      have vp : p ∈ V := hv
+      simp only [sum_add_distrib] at update
+      simp [vp] at update
+      have ph := phase_eq t (st t).pos hb
+      simp only [hs,hb,if_false,add_zero,next_eq,step,ph]
+      dsimp [delta,p] at update
+      linarith
+
+
+lemma score_prefix (h : Site → ℝ) (T : ℕ) :
+    score h T = ∑ i ∈ Icc 1 (visits T), (h (a i,0) - h (0,1)) := by
+  induction T with
+  | zero => simp [score,visits]
+  | succ t ih =>
+    have inc : visits (t+1) = visits t + (if (st t).pos.2=0 then 1 else 0) := Nat.count_succ _ _
+    have hs : score h (t+1) = score h t +
+        (if (st t).pos.2 = 0 then h (st t).pos - h (0,1) else 0) := sum_range_succ _ _
+    by_cases hb : (st t).pos.2=0
+    · rw [inc,if_pos hb,hs,if_pos hb,ih,sum_Icc_succ_top (by omega),term_of_hit t hb]
+      rw [← hb]
+    · simp [hs,inc,hb,ih]
+
+theorem completed_balance (h : Site → ℝ) (V : Finset Site) (N : ℕ) (hn : N ≠ 0)
+    (harm : ∀ v ∈ V, gain h v 4 = 0)
+    (inside : ∀ t < stopTime N, (st t).pos.2 ≠ 0 → (st t).pos ∈ V)
+    (interior : ∀ v ∈ V, v.2 ≠ 0) :
+    (∑ v ∈ V, gain h v (odometer N v % 4)) =
+      ∑ i ∈ Icc 1 N, (h (a i,0) - h (0,1)) := by
+  have hr := running_balance h V (stopTime N) harm inside interior
+  have hb : (st (stopTime N)).pos.2=0 := by
+    rw [stopTime,if_neg hn]; exact Nat.nth_mem_of_infinite infinitely_many_landings _
+  have hs : score h (stopTime N+1) = score h (stopTime N) +
+      (h (st (stopTime N)).pos - h (0,1)) := by simp [score,sum_range_succ,hb]
+  have sp := score_prefix h (stopTime N+1)
+  rw [visits_stop N hn] at sp
+  rw [← sp,hs]
+  unfold odometer
+  linarith
+
+end RotorHarmonic
+
+-- TwoSites
+
+namespace RotorTwoSites
+open OMA.S_oeis_a402155 Real intervalIntegral Set
+noncomputable def err (N : ℕ) (m : ℤ) : ℝ := (c N m : ℝ) - N * q m
+end RotorTwoSites
+namespace RotorDipoleTransfer
+open OMA.S_oeis_a402155 RotorHarmonic RotorStacks RotorOdometer RotorDepartures Finset
+
+/-- Harmonic tests with summable rotor gains give uniform deterministic discrepancies. -/
+theorem summable_gain (h : Site → ℝ) (W : Site → ℝ) (weight : Summable W)
+    (nonneg : ∀ v, 0 ≤ W v)
+    (harm : ∀ v : Site, 0 < v.2 → gain h v 4=0)
+    (bound : ∀ v : Site, 0 < v.2 → ∀ r < 4, |gain h v r| ≤ W v) (N : ℕ) :
+    |∑ i ∈ Icc 1 N, (h (a i,0)-h (0,1))| ≤ ∑' v, W v := by
+  classical
+  by_cases hz : N=0
+  · subst N; simpa using tsum_nonneg nonneg
+  let V := (((range (stopTime N)).image (fun t => (st t).pos)).filter (fun v => v.2≠0))
+  have pos (v : Site) (hv : v∈V) : 0<v.2 := by
+    obtain ⟨hs,hn⟩ := mem_filter.mp hv
+    obtain ⟨t,_,rfl⟩ := mem_image.mp hs
+    exact lt_of_le_of_ne (height_nonneg t) (Ne.symm hn)
+  have eq := completed_balance h V N hz (fun v hv => harm v (pos v hv))
+    (fun t ht ne => mem_filter.mpr ⟨mem_image.mpr ⟨t,mem_range.mpr ht,rfl⟩,ne⟩)
+    (fun v hv => (mem_filter.mp hv).2)
+  rw [← eq]
+  exact (abs_sum_le_sum_abs _ _).trans ((sum_le_sum (fun v hv =>
+    bound v (pos v hv) _ (Nat.mod_lt _ (by decide)))).trans
+    (weight.sum_le_tsum V (fun v _ => nonneg v)))
+
+def siteIndicator (j x : ℤ) : ℝ := if x=j then 1 else 0
+
+lemma indicator_count (N : ℕ) (j : ℤ) :
+    (∑ i ∈ Icc 1 N, siteIndicator j (a i)) = c N j := by
+  classical
+  simp [siteIndicator,c,Finset.sum_boole]
+
+structure Witness (j : ℤ) where
+  potential : Site → ℝ
+  majorant : Site → ℝ
+  summable : Summable majorant
+  nonneg : ∀ v, 0 ≤ majorant v
+  harmonic : ∀ v, 0 < v.2 → gain potential v 4=0
+  bound : ∀ v, 0 < v.2 → ∀ r < 4, |gain potential v r| ≤ majorant v
+  floor : ∀ x, potential (x,0) = siteIndicator j x-siteIndicator 0 x
+  source : potential (0,1)=q j-q 0
+
+theorem error_difference {j : ℤ} (w : Witness j) (N : ℕ) :
+    |RotorTwoSites.err N j-RotorTwoSites.err N 0| ≤ ∑' v, w.majorant v := by
+  have h := summable_gain w.potential w.majorant w.summable w.nonneg w.harmonic w.bound N
+  simp only [w.floor,w.source,sum_sub_distrib,indicator_count,sum_const,nsmul_eq_mul] at h
+  have card : (Icc 1 N).card=N := by simp
+  rw [card] at h
+  convert h using 2; unfold RotorTwoSites.err; ring
+
+end RotorDipoleTransfer
+
+-- DipoleKernel
+namespace RotorDipoleKernel
+open OMA.S_oeis_a402155 Real intervalIntegral Finset RotorHarmonic RotorDipoleTransfer
+
+noncomputable def rad (t : ℝ) := 2-cos t-√((2-cos t)^2-1)
+noncomputable def integrand (x : ℤ) (y : ℕ) (t : ℝ) := rad t^y*cos (x*t)
+noncomputable def P (x : ℤ) (y : ℕ) := (1/π)*(∫ t in (0:ℝ)..π, integrand x y t)
+noncomputable def dipole (j : ℤ) (v : Site) := P (v.1-j) v.2.toNat-P v.1 v.2.toNat
+
+theorem row_zero (x : ℤ) : P x 0 = siteIndicator 0 x := by
+  by_cases hx : x=0
+  · subst x; simp [P,integrand,siteIndicator,Real.pi_ne_zero]
+  have hxr : (x:ℝ) ≠ 0 := by exact_mod_cast hx
+  simp only [P,integrand,pow_zero,one_mul,siteIndicator,if_neg hx]
+  rw [intervalIntegral.integral_comp_mul_left _ hxr,integral_cos]
+  simp [Real.sin_int_mul_pi]
+
+theorem row_one (x : ℤ) : P x 1=q x := by simp [P,integrand,q,rad]
+lemma reflect (x : ℤ) (y : ℕ) : P (-x) y=P x y := by simp [P,integrand,neg_mul]
+theorem dipole_floor (j x : ℤ) : dipole j (x,0)=siteIndicator j x-siteIndicator 0 x := by
+  simp [dipole,row_zero,siteIndicator,sub_eq_zero]
+theorem dipole_source (j : ℤ) : dipole j (0,1)=q j-q 0 := by
+  simp [dipole,row_one,q,neg_mul]
+
+lemma char_eq (t : ℝ) : rad t^2-2*(2-cos t)*rad t+1=0 := by
+  have low : 1 ≤ 2-cos t := by linarith [cos_le_one t]
+  have root := Real.sq_sqrt (show 0 ≤ (2-cos t)^2-1 by nlinarith)
+  unfold rad
+  nlinarith
+
+lemma kernel_eq (x : ℤ) (y : ℕ) (t : ℝ) :
+    integrand x y t + integrand x (y+2) t + integrand (x-1) (y+1) t +
+      integrand (x+1) (y+1) t = 4*integrand x (y+1) t := by
+  have h := congrArg (fun z : ℝ => z*(rad t^y*cos ((x:ℝ)*t))) (char_eq t)
+  simp only [integrand,Int.cast_sub,Int.cast_add,Int.cast_one,sub_mul,add_mul,one_mul,
+    cos_sub,cos_add,pow_succ] at *
+  linarith [h]
+
+theorem harmonic_row (x : ℤ) (y : ℕ) :
+    P x y + P x (y+2) + P (x-1) (y+1) + P (x+1) (y+1) = 4*P x (y+1) := by
+  have hi (a : ℤ) (b : ℕ) : IntervalIntegrable (integrand a b) MeasureTheory.volume 0 π := by
+    apply Continuous.intervalIntegrable
+    unfold integrand rad
+    fun_prop
+  have h := integral_congr (μ:=MeasureTheory.volume) (a:=0) (b:=π) (fun t _ => kernel_eq x y t)
+  simp only [integral_add (hi _ _) (hi _ _),integral_add ((hi _ _).add (hi _ _)) (hi _ _),
+    integral_add (((hi _ _).add (hi _ _)).add (hi _ _)) (hi _ _), integral_const_mul] at h
+  unfold P
+  linear_combination (1/π)*h
+
+theorem dipole_harmonic (j : ℤ) (v : Site) (pos : 0 < v.2) : gain (dipole j) v 4=0 := by
+  rcases v with ⟨x,y⟩
+  let k := (y-1).toNat
+  have ey : y.toNat=k+1 := by dsimp [k]; change 0<y at pos; omega
+  have ey' : (y+1).toNat=k+2 := by dsimp [k]; change 0<y at pos; omega
+  have h1 := harmonic_row (x-j) k
+  have h2 := harmonic_row x k
+  simp [gain,Finset.sum_range_succ,dir,dipole,ey,ey', show y+(-1)=y-1 by ring]
+  ring_nf at *
+  linarith
+
+noncomputable def envelope (j : ℤ) (v : Site) : ℝ :=
+  if 0 < v.2 then ∑ r : Fin 4, |gain (dipole j) v r| else 0
+
+theorem envelope_nonneg (j : ℤ) (v : Site) : 0 ≤ envelope j v := by
+  unfold envelope
+  split_ifs <;> positivity
+
+theorem envelope_bound (j : ℤ) (v : Site) (hv : 0<v.2) (r : ℕ) (hr : r<4) :
+    |gain (dipole j) v r| ≤ envelope j v := by
+  rw [envelope,if_pos hv]
+  exact single_le_sum (f:=fun s : Fin 4 => |gain (dipole j) v s|)
+    (fun _ _ => abs_nonneg _) (mem_univ (⟨r,hr⟩:Fin 4))
+
+noncomputable def witness (j : ℤ) (h : Summable (envelope j)) : Witness j where
+  potential := dipole j
+  majorant := envelope j
+  summable := h
+  nonneg := envelope_nonneg j
+  harmonic := dipole_harmonic j
+  bound := envelope_bound j
+  floor := dipole_floor j
+  source := dipole_source j
+
+end RotorDipoleKernel
+
+-- DipoleBoundsDefs
+
+namespace RotorDipoleBounds
+open Real Set
+
+noncomputable def lam (t : ℝ) := 2*arsinh (sin (t/2))
+noncomputable def radPos (t : ℝ) := exp (-lam t)
+noncomputable def amp (horizontal : Bool) (t : ℝ) := if horizontal then 2*(cos t-1) else 2*sin (t/2)*(1-radPos t)
+noncomputable def filter (h : Bool) (k : ℕ) (t : ℝ) := amp h t * exp (-(k:ℝ)*lam t)
+
+lemma lam_smooth : ContDiff ℝ ⊤ lam := by unfold lam; fun_prop
+lemma radPos_smooth : ContDiff ℝ ⊤ radPos := by unfold radPos; exact lam_smooth.neg.exp
+lemma amp_smooth (h : Bool) : ContDiff ℝ ⊤ (amp h) := by
+  have := radPos_smooth
+  cases h <;> unfold amp <;> simp only [Bool.false_eq_true, ↓reduceIte] <;> fun_prop
+
+lemma filter_smooth (h : Bool) (k : ℕ) : ContDiff ℝ ⊤ (filter h k) := by
+  unfold filter; have := lam_smooth; have := amp_smooth h; fun_prop
+
+theorem radPos_eq {t : ℝ} (ht : t ∈ Icc 0 π) : radPos t = RotorDipoleKernel.rad t := by
+  let s := sin (t/2)
+  have hn : 0 ≤ s := sin_nonneg_of_nonneg_of_le_pi (by linarith [ht.1]) (by linarith [ht.2,pi_pos])
+  have co : cos t = 1-2*s^2 := by
+    have h := cos_two_mul' (t/2)
+    rw [show 2*(t/2)=t by ring] at h
+    dsimp [s]; linarith [sin_sq_add_cos_sq (t/2)]
+  have sq := sq_sqrt (show 0≤1+s^2 by positivity)
+  have sqrtEq : √((2-cos t)^2-1) = 2*s*√(1+s^2) := by
+    rw [co]
+    have eq : (2-(1-2*s^2))^2-1 = (2*s*√(1+s^2))^2 := by
+      rw [mul_pow,sq]; ring
+    rw [eq,sqrt_sq (by positivity)]
+  unfold radPos lam RotorDipoleKernel.rad
+  rw [show -(2*arsinh (sin (t/2))) = arsinh (-s)+arsinh (-s) by rw [arsinh_neg]; dsimp [s]; ring]
+  rw [Real.exp_add,exp_arsinh,sqrtEq,co,neg_sq]
+  nlinarith
+
+theorem filter_eq (h : Bool) (k : ℕ) {t : ℝ} (ht : t∈Icc 0 π) :
+    filter h k t = (if h then 2*(cos t-1) else 2*sin (t/2)*(1-RotorDipoleKernel.rad t)) *
+      RotorDipoleKernel.rad t ^ k := by
+  simp only [filter,amp,← radPos_eq ht]
+  rw [show -(k:ℝ)*lam t=(k:ℝ)*(-lam t) by ring,exp_nat_mul]
+  rfl
+
+lemma lam_hd (t : ℝ) : HasDerivAt lam (cos (t/2)/√(1+sin (t/2)^2)) t := by
+  have h := ((hasDerivAt_arsinh _).comp t ((hasDerivAt_sin _).comp t ((hasDerivAt_id t).div_const 2))).const_mul 2
+  convert! h using 1; dsimp [lam,Function.comp_def]; ring
+
+@[simp] theorem lam_zero : lam 0=0 := by simp [lam]
+@[simp] theorem radPos_zero : radPos 0=1 := by simp [radPos]
+@[simp] theorem amp_zero (h : Bool) : amp h 0=0 := by cases h <;> simp [amp]
+
+theorem amp_hd_zero (h : Bool) : HasDerivAt (amp h) 0 0 := by
+  have hr := (radPos_smooth.differentiable (by decide) 0).hasDerivAt
+  cases h
+  · have hh := (((hasDerivAt_sin _).comp 0 ((hasDerivAt_id (0:ℝ)).div_const 2)).const_mul 2).mul
+       ((hasDerivAt_const 0 (1:ℝ)).sub hr)
+    simpa [amp,Function.comp_def] using! hh
+  · simpa [amp] using! (((hasDerivAt_cos (0:ℝ)).sub_const 1).const_mul 2)
+
+theorem amp_hd_pi (h : Bool) : HasDerivAt (amp h) 0 π := by
+  have hr : HasDerivAt radPos 0 π := by simpa [radPos] using! (lam_hd π).neg.exp
+  cases h
+  · have hh := (((hasDerivAt_sin _).comp π ((hasDerivAt_id π).div_const 2)).const_mul 2).mul
+       ((hasDerivAt_const π (1:ℝ)).sub hr)
+    simpa [amp,Function.comp_def] using! hh
+  · simpa [amp] using! (((hasDerivAt_cos π).sub_const 1).const_mul 2)
+
+theorem filter_hd_pi (h : Bool) (k : ℕ) : HasDerivAt (filter h k) 0 π := by
+  unfold filter
+  simpa only [mul_zero,zero_mul,zero_div,neg_zero,add_zero,zero_add,Real.cos_pi_div_two,Real.cos_zero,Real.sin_zero,amp_zero] using! (amp_hd_pi h).mul (((lam_hd π).const_mul (-(k:ℝ))).exp)
+
+theorem filter_hd_zero (h : Bool) (k : ℕ) : HasDerivAt (filter h k) 0 0 := by
+  unfold filter
+  simpa only [mul_zero,zero_mul,zero_div,neg_zero,add_zero,zero_add,Real.cos_pi_div_two,Real.cos_zero,Real.sin_zero,amp_zero] using! (amp_hd_zero h).mul (((lam_hd 0).const_mul (-(k:ℝ))).exp)
+
+end RotorDipoleBounds
+
+-- DipoleIBP
+
+namespace RotorDipoleIBP
+open Real intervalIntegral
+
+theorem integral_product_bound (f u : ℝ → ℝ) (hf : Continuous f) (hu : Continuous u)
+    (h : ∀ t, |u t| ≤ 1) :
+    |∫ t in (0:ℝ)..π, f t*u t| ≤ ∫ t in (0:ℝ)..π, |f t| := by
+  refine (abs_integral_le_integral_abs pi_pos.le).trans ?_
+  apply integral_mono_on pi_pos.le ((hf.mul hu).abs.intervalIntegrable ..)
+    (hf.abs.intervalIntegrable ..)
+  intro t _
+  change |f t*u t| ≤ _
+  rw [abs_mul]
+  simpa only [mul_one] using mul_le_mul_of_nonneg_left (h t) (abs_nonneg (f t))
+
+theorem wave_bound (f f₁ f₂ u u₁ : ℝ → ℝ) (ω : ℝ)
+    (df : ∀ t, HasDerivAt f (f₁ t) t) (df₁ : ∀ t, HasDerivAt f₁ (f₂ t) t)
+    (du : ∀ t, HasDerivAt u (u₁ t) t) (du₁ : ∀ t, HasDerivAt u₁ (-(ω^2)*u t) t)
+    (cf₂ : Continuous f₂) (hu : ∀ t, |u t| ≤ 1)
+    (endpoints : f₁ π*u π - f π*u₁ π = f₁ 0*u 0 - f 0*u₁ 0) :
+    ω^2 * |∫ t in (0:ℝ)..π, f t*u t| ≤ ∫ t in (0:ℝ)..π, |f₂ t| := by
+  have cf : Continuous f := continuous_iff_continuousAt.mpr (fun t => (df t).continuousAt)
+  have cu : Continuous u := continuous_iff_continuousAt.mpr (fun t => (du t).continuousAt)
+  have dw (t : ℝ) : HasDerivAt (fun z => f₁ z * u z - f z * u₁ z)
+      (f₂ t*u t + ω^2*(f t*u t)) t := by
+    rw [show f₂ t*u t + ω^2*(f t*u t) = f₂ t*u t+f₁ t*u₁ t-(f₁ t*u₁ t+f t*(-ω^2*u t)) by ring]
+    exact ((df₁ t).mul (du t)).sub ((df t).mul (du₁ t))
+  have eq := integral_eq_sub_of_hasDerivAt (a:=0) (b:=π) (fun t _ => dw t)
+    (((cf₂.mul cu).add (continuous_const.mul (cf.mul cu))).intervalIntegrable ..)
+  have ia : IntervalIntegrable (fun t => f₂ t*u t) MeasureTheory.volume 0 π := (cf₂.mul cu).intervalIntegrable ..
+  have ib : IntervalIntegrable (fun t => ω^2*(f t*u t)) MeasureTheory.volume 0 π := (continuous_const.mul (cf.mul cu)).intervalIntegrable ..
+  rw [intervalIntegral.integral_add ia ib, intervalIntegral.integral_const_mul, endpoints, sub_self] at eq
+  have id : ω^2 * (∫ t in (0:ℝ)..π, f t*u t) = -(∫ t in (0:ℝ)..π, f₂ t*u t) := by linarith
+  rw [←abs_of_nonneg (sq_nonneg ω), ← abs_mul, id, abs_neg]
+  exact integral_product_bound f₂ u cf₂ cu hu
+
+theorem cosine_bound (f f₁ f₂ : ℝ → ℝ) (x : ℤ)
+    (df : ∀ t, HasDerivAt f (f₁ t) t) (df₁ : ∀ t, HasDerivAt f₁ (f₂ t) t)
+    (cf₂ : Continuous f₂) (left : f₁ 0=0) (right : f₁ π=0) :
+    (x:ℝ)^2 * |∫ t in (0:ℝ)..π, f t*cos ((x:ℝ)*t)| ≤ ∫ t in (0:ℝ)..π, |f₂ t| := by
+  let u₁ := fun t : ℝ => -(x:ℝ)*sin ((x:ℝ)*t)
+  have lin (t : ℝ) : HasDerivAt (fun z : ℝ => (x:ℝ)*z) (x:ℝ) t := by
+    simpa using (hasDerivAt_id t).const_mul (x:ℝ)
+  apply wave_bound f f₁ f₂ _ u₁ (x:ℝ) df df₁
+  · intro t
+    simpa [u₁,mul_comm] using (lin t).cos
+  · intro t
+    change HasDerivAt (fun z => -(x:ℝ)*sin ((x:ℝ)*z)) _ t
+    rw [show -(x:ℝ)^2*cos ((x:ℝ)*t) = -(x:ℝ)*(cos ((x:ℝ)*t)*(x:ℝ)) by ring]
+    exact (lin t).sin.const_mul _
+  · exact cf₂
+  · exact fun _ => abs_le.mpr ⟨neg_one_le_cos _,cos_le_one _⟩
+  · simp [u₁,left,right,sin_int_mul_pi]
+
+theorem sine_bound (f f₁ f₂ : ℝ → ℝ) (x : ℤ)
+    (df : ∀ t, HasDerivAt f (f₁ t) t) (df₁ : ∀ t, HasDerivAt f₁ (f₂ t) t)
+    (cf₂ : Continuous f₂) (left : f 0=0) (right : f₁ π=0) :
+    ((x:ℝ)-1/2)^2 * |∫ t in (0:ℝ)..π, f t*sin (((x:ℝ)-1/2)*t)| ≤ ∫ t in (0:ℝ)..π, |f₂ t| := by
+  let ω : ℝ := (x:ℝ)-1/2
+  let u₁ := fun t : ℝ => ω*cos (ω*t)
+  have lin (t : ℝ) : HasDerivAt (fun z : ℝ => ω*z) ω t := by
+    simpa using (hasDerivAt_id t).const_mul ω
+  apply wave_bound f f₁ f₂ _ u₁ ω df df₁
+  · intro t
+    change HasDerivAt (fun z => sin (ω*z)) (ω*cos (ω*t)) t
+    simpa only [mul_comm ω (cos _)] using (lin t).sin
+  · intro t
+    change HasDerivAt (fun z => ω*cos (ω*z)) (-ω^2*sin (ω*t)) t
+    rw [show -ω^2*sin (ω*t) = ω*(-sin (ω*t)*ω) by ring]
+    exact (lin t).cos.const_mul _
+  · exact cf₂
+  · exact fun _ => abs_le.mpr ⟨neg_one_le_sin _,sin_le_one _⟩
+  · have h : cos (ω*π)=0 := by
+      change cos (((x:ℝ)-1/2)*π)=0
+      rw [show ((x:ℝ)-1/2)*π=(x:ℝ)*π-π/2 by ring,cos_int_mul_pi_sub,cos_pi_div_two,mul_zero]
+    simp [u₁,right,left,h]
+
+end RotorDipoleIBP
+
+-- DipoleFourier
+
+namespace RotorDipoleFourier
+open Real intervalIntegral RotorDipoleKernel RotorHarmonic RotorDipoleBounds
+
+noncomputable def edge (h : Bool) (x : ℤ) (k : ℕ) : ℝ :=
+  (1/π) * ∫ t in (0:ℝ)..π, filter h k t *
+    (if h then cos ((x:ℝ)*t) else sin (((x:ℝ)-1/2)*t))
+
+private theorem ic (x : ℤ) (y : ℕ) : IntervalIntegrable (integrand x y) MeasureTheory.volume 0 π := by
+  apply Continuous.intervalIntegrable
+  unfold integrand rad
+  fun_prop
+
+theorem horizontal (x : ℤ) (k : ℕ) :
+    (P (x-1) k - P x k) - (P x k - P (x+1) k) = edge true x k := by
+  have ident (t : ℝ) (ht : t ∈ Set.uIcc 0 π) :
+      (integrand (x-1) k t - integrand x k t) - (integrand x k t - integrand (x+1) k t) =
+        filter true k t * cos ((x:ℝ)*t) := by
+    rw [filter_eq true k (by simpa [Set.uIcc_of_le pi_pos.le] using ht)]
+    simp only [integrand,Int.cast_sub,Int.cast_add,Int.cast_one,sub_mul,add_mul,one_mul,
+      cos_sub,cos_add,↓reduceIte]
+    ring
+  have eq := integral_congr (μ:=MeasureTheory.volume) ident
+  rw [integral_sub ((ic _ _).sub (ic _ _)) ((ic _ _).sub (ic _ _)),
+    integral_sub (ic _ _) (ic _ _),integral_sub (ic _ _) (ic _ _)] at eq
+  simp only [edge,P,↓reduceIte]
+  linear_combination (1/π)*eq
+
+theorem south (x : ℤ) (k : ℕ) :
+    (P (x-1) k - P x k) - (P (x-1) (k+1) - P x (k+1)) = edge false x k := by
+  have ident (t : ℝ) (ht : t ∈ Set.uIcc 0 π) :
+      (integrand (x-1) k t - integrand x k t) -
+        (integrand (x-1) (k+1) t - integrand x (k+1) t) =
+        filter false k t * sin (((x:ℝ)-1/2)*t) := by
+    rw [filter_eq false k (by simpa [Set.uIcc_of_le pi_pos.le] using ht)]
+    have trig : cos (((x:ℝ)-1)*t) - cos ((x:ℝ)*t) =
+          2*sin (t/2)*sin (((x:ℝ)-1/2)*t) := by
+      rw [cos_sub_cos,show (((x:ℝ)-1)*t+(x:ℝ)*t)/2=((x:ℝ)-1/2)*t by ring,
+        show (((x:ℝ)-1)*t-(x:ℝ)*t)/2=-(t/2) by ring,sin_neg]
+      ring
+    simp only [integrand,Int.cast_sub,Int.cast_one,pow_succ,Bool.false_eq_true,↓reduceIte]
+    linear_combination (rad t^k*(1-rad t))*trig
+  have eq := integral_congr (μ:=MeasureTheory.volume) ident
+  rw [integral_sub ((ic _ _).sub (ic _ _)) ((ic _ _).sub (ic _ _)),
+    integral_sub (ic _ _) (ic _ _),integral_sub (ic _ _) (ic _ _)] at eq
+  simp only [edge,P,Bool.false_eq_true,↓reduceIte]
+  linear_combination (1/π)*eq
+
+theorem residuals (x y : ℤ) (pos : 0<y) :
+    let v : Site := (x,y)
+    let k := (y-1).toNat
+    gain (dipole 1) v 1 = edge false x k ∧
+    gain (dipole 1) v 2 = edge false x k - edge true x (k+1) ∧
+    gain (dipole 1) v 3 = -edge true (x-1) (k+1) := by
+  let k := (y-1).toNat
+  have ey : y.toNat=k+1 := by dsimp [k]; omega
+  have hs := south x k
+  have he := horizontal x (k+1)
+  have hw := horizontal (x-1) (k+1)
+  simp only [sub_add_cancel] at hw
+  have harmonic := dipole_harmonic 1 (x,y) pos
+  simp only
+  change _ = edge false x k ∧ _ = edge false x k - edge true x (k+1) ∧ _ = -edge true (x-1) (k+1)
+  simp [gain,Finset.sum_range_succ,OMA.S_oeis_a402155.dir,dipole,ey,
+    show y+(-1)=y-1 by ring,show x+(-1)=x-1 by ring,show x+1-1=x by ring] at harmonic ⊢
+  change P (x-1) k-P x k-(P (x-1) (k+1)-P x (k+1))=_ at hs
+  dsimp only [k] at *
+  constructor
+  · linarith
+  constructor <;> linarith
+
+end RotorDipoleFourier
+
+-- DipoleSeries
+
+namespace RotorDipoleSeries
+open Real RotorHarmonic RotorDipoleKernel
+
+noncomputable def weight (v : Site) : ℝ :=
+  (1 / |(v.1:ℝ)+1/2| ^ (3/2:ℝ)) * (1 / |(v.2:ℝ)| ^ (3/2:ℝ))
+
+theorem weight_summable : Summable weight := by
+  have h := (Real.summable_one_div_int_add_rpow (1/2) (3/2)).2 (by norm_num)
+  have k := (Real.summable_one_div_int_add_rpow 0 (3/2)).2 (by norm_num)
+  simp only [add_zero] at k
+  exact h.mul_of_nonneg k (fun _ => by positivity) (fun _ => by positivity)
+
+theorem interpolate {u X Y C : ℝ} (hu : 0 ≤ u) (hx : 0<X) (hy : 0<Y) (hc : 0≤C)
+    (a : u*Y^3 ≤ C) (b : u*Y*X^2 ≤ C) :
+    u ≤ C * (1/X^(3/2:ℝ)) * (1/Y^(3/2:ℝ)) := by
+  have ax : 0 ≤ u * Y^3 := by positivity
+  have bx : 0 ≤ u * Y * X^2 := by positivity
+  have prod := mul_le_mul a (pow_le_pow_left₀ bx b 3) (pow_nonneg bx 3) hc
+  have rx : (X^(3/2:ℝ))^4=X^6 := by
+    rw [←rpow_mul_natCast hx.le]; norm_num
+  have ry : (Y^(3/2:ℝ))^4=Y^6 := by
+    rw [←rpow_mul_natCast hy.le]; norm_num
+  have h4 : (u*X^(3/2:ℝ)*Y^(3/2:ℝ))^4 ≤ C^4 := by
+    simp only [mul_pow,rx,ry]
+    linarith only [show u*Y^3*(u*Y*X^2)^3 ≤ C*C^3 from prod]
+  have bound : u*X^(3/2:ℝ)*Y^(3/2:ℝ) ≤ C := by
+    by_contra! contra
+    exact (not_lt_of_ge h4) (pow_lt_pow_left₀ contra hc (by decide : (4:ℕ)≠0))
+  have Xp : 0<X^(3/2:ℝ) := rpow_pos_of_pos hx _
+  have Yp : 0<Y^(3/2:ℝ) := rpow_pos_of_pos hy _
+  rw [mul_one_div, mul_one_div, le_div_iff₀ Yp, le_div_iff₀ Xp]
+  linarith only [bound]
+
+theorem pointwise {u x y ω C : ℝ} (hu : 0≤u) (hy : 1≤y) (hc : 0≤C)
+    (hx : 0 < |x+1/2|) (freq : (x+1/2)^2 ≤ 8*(1+ω^2))
+    (raw : u*y^3 ≤ C) (osc : u*y*ω^2 ≤ C) :
+    u ≤ (16*C)*(1 / |x+1/2|^(3/2:ℝ))*(1/y^(3/2:ℝ)) := by
+  apply interpolate hu hx (by linarith) (by positivity)
+  · linarith
+  · have uy : u*y ≤ C := by
+      apply le_trans _ raw
+      exact mul_le_mul_of_nonneg_left (by nlinarith [sq_nonneg (y-1), mul_nonneg (by nlinarith : 0≤y^2-1) (by linarith : 0≤y)]) hu
+    rw [sq_abs]
+    have e := mul_le_mul_of_nonneg_left freq (mul_nonneg hu (by linarith : 0≤y))
+    linarith only [e,uy,osc]
+
+theorem half_nonzero (x : ℤ) : 0 < |(x:ℝ)+1/2| := by
+  apply abs_pos.mpr
+  intro e
+  have z : (2:ℝ)*x+1=0 := by linarith
+  have : 2*x+1=0 := by exact_mod_cast z
+  omega
+
+end RotorDipoleSeries
+
+-- DipoleTranslate
+
+namespace RotorDipoleTranslate
+open OMA.S_oeis_a402155 RotorHarmonic RotorDipoleKernel Finset
+
+def shift (a : ℤ) : Site ≃ Site where
+  toFun v := (v.1 - a, v.2)
+  invFun v := (v.1 + a, v.2)
+  left_inv v := by simp
+  right_inv v := by simp
+
+theorem gain_add (h g : Site → ℝ) (v : Site) (r : ℕ) :
+    gain (fun w => h w + g w) v r = gain h v r + gain g v r := by
+  simp only [gain, ←sum_add_distrib]
+  exact sum_congr rfl (fun _ _ => by ring)
+
+theorem gain_neg (h : Site → ℝ) (v : Site) (r : ℕ) :
+    gain (fun w => -h w) v r = -gain h v r := by
+  simp only [gain, ←sum_neg_distrib]
+  exact sum_congr rfl (fun _ _ => by ring)
+
+theorem gain_shift (a : ℤ) (h : Site → ℝ) (v : Site) (r : ℕ) :
+    gain (fun w => h (shift a w)) v r = gain h (shift a v) r := by
+  unfold gain
+  apply sum_congr rfl
+  intro d _
+  have e : shift a (v + dir d) = shift a v + dir d := by
+    apply Prod.ext <;> simp [shift]; ring
+  change h (shift a (v+dir d))-h (shift a v)=_
+  rw [e]
+
+theorem envelope_step (j : ℤ) (v : Site) :
+    envelope (j+1) v ≤ envelope j v + envelope 1 (shift j v) ∧
+    envelope j v ≤ envelope (j+1) v + envelope 1 (shift j v) := by
+  have e : dipole (j+1) = fun w => dipole j w + dipole 1 (shift j w) := by
+    funext w
+    simp [dipole,shift,show w.1-j-1=w.1-(j+1) by ring]
+  have e' : dipole j = fun w => dipole (j+1) w + -(dipole 1 (shift j w)) := by
+    rw [e]
+    funext w
+    ring
+  by_cases hv : 0<v.2
+  · have hv' : 0<(shift j v).2 := hv
+    simp only [envelope,if_pos hv,if_pos hv',←sum_add_distrib]
+    constructor
+    · apply sum_le_sum
+      intro r _
+      calc
+        _ = |gain (dipole j) v r + gain (dipole 1) (shift j v) r| := by rw [e,gain_add,gain_shift]
+        _ ≤ _ := abs_add_le .. 
+    · apply sum_le_sum
+      intro r _
+      conv_lhs => rw [e',gain_add,gain_neg,gain_shift]
+      simpa only [abs_neg] using abs_add_le (gain (dipole (j+1)) v r) (-gain (dipole 1) (shift j v) r)
+  · have hv' : ¬0<(shift j v).2 := hv
+    simp [envelope,hv,hv']
+
+theorem summable_all (adjacent : Summable (envelope 1)) (j : ℤ) : Summable (envelope j) := by
+  have trans (a : ℤ) : Summable (fun v => envelope 1 (shift a v)) :=
+    adjacent.comp_injective (shift a).injective
+  induction j using Int.inductionOn' (b:=0) with
+  | zero =>
+    have z : envelope 0 = fun _ => 0 := by funext v; simp [envelope,dipole,gain]
+    rw [z]
+    exact summable_zero
+  | succ a _ ih =>
+    exact Summable.of_nonneg_of_le (envelope_nonneg _) (fun v => (envelope_step a v).1)
+      (ih.add (trans a))
+  | pred a _ ih =>
+    have e : a-1+1=a := by omega
+    exact Summable.of_nonneg_of_le (envelope_nonneg _) (fun v => by
+      simpa only [e] using (envelope_step (a-1) v).2) (ih.add (trans (a-1)))
+
+end RotorDipoleTranslate
+
+-- DipoleAdjacent
+
+namespace RotorDipoleAdjacent
+open Real intervalIntegral RotorHarmonic RotorDipoleBounds RotorDipoleFourier RotorDipoleKernel
+open RotorDipoleIBP RotorDipoleSeries OMA.S_oeis_a402155
+
+def Bounds (C : ℝ) : Prop := ∀ (h : Bool) (k : ℕ),
+    (∫ t in (0:ℝ)..π, |filter h k t|) ≤ C / ((k:ℝ)+1)^3 ∧
+    (∫ t in (0:ℝ)..π, |deriv (deriv (filter h k)) t|) ≤ C / ((k:ℝ)+1)
+
+private noncomputable def freq (h : Bool) (x : ℤ) : ℝ := if h then (x:ℝ) else (x:ℝ)-1/2
+
+theorem bounds_edge {C : ℝ} (bounds : Bounds C) (h : Bool) (x : ℤ) (k : ℕ) :
+    |edge h x k| * ((k:ℝ)+1)^3 ≤ C ∧
+    |edge h x k| * ((k:ℝ)+1) * (freq h x)^2 ≤ C := by
+  let f := filter h k
+  let u := fun t : ℝ => if h then cos ((x:ℝ)*t) else sin (((x:ℝ)-1/2)*t)
+  have smooth : ContDiff ℝ ⊤ f := filter_smooth h k
+  have smooth' : ContDiff ℝ ⊤ (deriv f) := smooth.deriv'
+  have smooth'' : ContDiff ℝ ⊤ (deriv (deriv f)) := smooth'.deriv'
+  have cf₂ := smooth''.continuous
+  have df (t : ℝ) := (smooth.differentiable (by decide) t).hasDerivAt
+  have df' (t : ℝ) := (smooth'.differentiable (by decide) t).hasDerivAt
+  have cu : Continuous u := by cases h <;> dsimp [u] <;> fun_prop
+  have hu : ∀ t, |u t| ≤ 1 := by
+    intro t
+    cases h
+    · exact abs_le.mpr ⟨neg_one_le_sin _,sin_le_one _⟩
+    · exact abs_le.mpr ⟨neg_one_le_cos _,cos_le_one _⟩
+  have norm : |edge h x k| ≤ |∫ t in (0:ℝ)..π, f t*u t| := by
+    unfold edge
+    rw [abs_mul, abs_of_nonneg (by positivity : 0≤1/π)]
+    exact mul_le_of_le_one_left (abs_nonneg _) ((div_le_one pi_pos).2 (by linarith [pi_gt_three]))
+  have l := (bounds h k).1
+  have r := (bounds h k).2
+  have nz : 0<(k:ℝ)+1 := by positivity
+  have raw := (norm.trans (integral_product_bound f u smooth.continuous cu hu)).trans l
+  have oscillation : (freq h x)^2 * |∫ t in (0:ℝ)..π, f t*u t| ≤
+      ∫ t in (0:ℝ)..π, |deriv (deriv f) t| := by
+    cases h
+    · apply sine_bound f (deriv f) (deriv (deriv f)) x df df' cf₂
+      · simp [f,filter]
+      · exact (filter_hd_pi ..).deriv
+    · exact cosine_bound f (deriv f) (deriv (deriv f)) x df df' cf₂
+        (filter_hd_zero ..).deriv (filter_hd_pi ..).deriv
+  have osc := ((mul_le_mul_of_nonneg_left norm (sq_nonneg (freq h x))).trans oscillation).trans r
+  constructor
+  · exact (le_div_iff₀ (pow_pos nz 3)).1 raw
+  · linarith only [(le_div_iff₀ nz).1 osc]
+
+theorem weighted_edge {C : ℝ} (hc : 0≤C) (bounds : Bounds C)
+    (h : Bool) (a x y : ℤ) (k : ℕ) (pos : 0<y) (low : (y:ℝ) ≤ (k:ℝ)+1)
+    (freqBound : ((x:ℝ)+1/2)^2 ≤ 8*(1+(freq h a)^2)) :
+    |edge h a k| ≤ 16*C*weight (x,y) := by
+  obtain ⟨raw,osc⟩ := bounds_edge bounds h a k
+  have yge : 1≤(y:ℝ) := by exact_mod_cast (show (1:ℤ)≤y by omega)
+  have yn : 0≤(y:ℝ) := by linarith
+  have ra : |edge h a k| *(y:ℝ)^3 ≤ C := by
+    apply le_trans _ raw
+    exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ yn low _) (abs_nonneg _)
+  have os : |edge h a k| *(y:ℝ)*(freq h a)^2 ≤ C := by
+    apply le_trans _ osc
+    exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left low (abs_nonneg _)) (sq_nonneg _)
+  simpa only [weight,abs_of_nonneg yn,mul_assoc] using
+    pointwise (abs_nonneg _) yge hc (half_nonzero x) freqBound ra os
+
+theorem adjacent_summable {C : ℝ} (hc : 0≤C) (bounds : Bounds C) : Summable (envelope 1) := by
+  apply Summable.of_nonneg_of_le (envelope_nonneg 1) (f:=fun v => (64*C)*weight v)
+    _ (weight_summable.mul_left (64*C))
+  rintro ⟨x,y⟩
+  by_cases pos : 0<y
+  · let k := (y-1).toNat
+    have ky : (y:ℝ) = (k:ℝ)+1 := by
+      exact_mod_cast (show y=(k:ℤ)+1 by dsimp [k]; omega)
+    have low : (y:ℝ)≤((k+1:ℕ):ℝ)+1 := by rw [ky]; push_cast; linarith
+    have A := weighted_edge hc bounds false x x y k pos ky.le (by
+      simp only [freq,Bool.false_eq_true,↓reduceIte]; nlinarith [sq_nonneg ((x:ℝ)-1)])
+    have B := weighted_edge hc bounds true x x y (k+1) pos low (by
+      simp only [freq,↓reduceIte]; nlinarith [sq_nonneg ((x:ℝ)-1/2)])
+    have D := weighted_edge hc bounds true (x-1) x y (k+1) pos low (by
+      simp only [freq,↓reduceIte,Int.cast_sub,Int.cast_one]; nlinarith [sq_nonneg ((x:ℝ)-3/2)])
+    obtain ⟨e1,e2,e3⟩ := residuals x y pos
+    change gain (dipole 1) (x,y) 1 = edge false x k at e1
+    change gain (dipole 1) (x,y) 2 = edge false x k-edge true x (k+1) at e2
+    change gain (dipole 1) (x,y) 3 = -edge true (x-1) (k+1) at e3
+    simp only [envelope,if_pos pos,Fin.sum_univ_four]
+    change |gain (dipole 1) (x,y) 0| + |gain (dipole 1) (x,y) 1| + |gain (dipole 1) (x,y) 2| + |gain (dipole 1) (x,y) 3| ≤ _
+    rw [e1,e2,e3,show gain (dipole 1) (x,y) 0=0 by simp [gain],abs_zero,zero_add,abs_neg]
+    linarith only [A,B,D,abs_sub (edge false x k) (edge true x (k+1))]
+  · simp only [envelope,if_neg pos]
+    unfold weight
+    positivity
+
+end RotorDipoleAdjacent
+
+-- DipoleBoundsPoint
+namespace RotorDipoleBounds
+open Real Set
+
+theorem lam_lower : ∃ c : ℝ, 0 < c ∧ ∀ t ∈ Icc 0 π, c*t ≤ lam t := by
+  have hc : Continuous (dslope lam 0) := continuousOn_univ.mp <|
+    (continuousOn_dslope Filter.univ_mem).2 ⟨lam_smooth.continuous.continuousOn,(lam_hd 0).differentiableAt⟩
+  have pos : ∀ t ∈ Icc 0 π, 0 < dslope lam 0 t := by
+    intro t ht
+    rcases eq_or_ne t 0 with rfl | hn
+    · simp [dslope_same,(lam_hd 0).deriv]
+    · have ht' := lt_of_le_of_ne ht.1 hn.symm
+      rw [dslope_of_ne _ hn,slope_def_field,lam_zero,sub_zero,sub_zero]
+      apply div_pos _ ht'
+      dsimp [lam]
+      apply mul_pos (by norm_num) (arsinh_pos_iff.mpr ?_)
+      exact sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [ht.2,pi_pos])
+  obtain ⟨t,ht,hm⟩ := isCompact_Icc.exists_isMinOn (nonempty_Icc.mpr pi_pos.le) hc.continuousOn
+  refine ⟨_,pos t ht,fun x hx => ?_⟩
+  have h := mul_le_mul_of_nonneg_right (hm hx) hx.1
+  have eq := sub_smul_dslope lam 0 x
+  have eqx : dslope lam 0 x * x = lam x := by simpa [smul_eq_mul,mul_comm] using eq
+  simpa [eqx] using h
+
+private lemma deriv_smooth {f : ℝ → ℝ} (hf : ContDiff ℝ ⊤ f) : ContDiff ℝ ⊤ (deriv f) :=
+  hf.deriv'
+
+private lemma abs_value_le {f : ℝ → ℝ} (hf : Differentiable ℝ f) (hz : f 0=0)
+    {K t : ℝ} (ht : 0≤t) (h : ∀ x ∈ Icc 0 t, |deriv f x| ≤ K) : |f t|≤K*t := by
+  have bd := norm_image_sub_le_of_norm_deriv_le_segment'
+    (a:=0) (b:=t) (fun x _ => (hf x).hasDerivAt.hasDerivWithinAt)
+    (fun x hx => (Real.norm_eq_abs _).trans_le (h x (Ico_subset_Icc_self hx)))
+    t (right_mem_Icc.mpr ht)
+  simpa [hz] using bd
+
+theorem filter_factors (h : Bool) : ∃ M : ℝ, 1 ≤ M ∧ ∀ t ∈ Icc 0 π,
+    |amp h t| ≤ M*t^2 ∧ |deriv (amp h) t| ≤ M*t ∧
+    |deriv (deriv (amp h)) t| ≤ M ∧ |deriv lam t| ≤ M ∧
+    |deriv (deriv lam) t| ≤ M ∧ exp (lam t) ≤ M := by
+  let S := fun t => 1 + |deriv (deriv (amp h)) t| + |deriv lam t| +
+                           |deriv (deriv lam) t| + exp (lam t)
+  have ha := amp_smooth h
+  have ha' := deriv_smooth ha
+  have hl' := deriv_smooth lam_smooth
+  have hc : Continuous S := by
+    dsimp [S]
+    have := (deriv_smooth ha').continuous
+    have := (deriv_smooth hl').continuous
+    have := hl'.continuous
+    have := lam_smooth.continuous
+    fun_prop
+  obtain ⟨M,hM⟩ := isCompact_Icc.bddAbove_image hc.continuousOn
+  have b {t : ℝ} (ht : t∈Icc 0 π) : S t ≤ M := hM (mem_image_of_mem _ ht)
+  have ha2 {t : ℝ} (ht : t∈Icc 0 π) : |deriv (deriv (amp h)) t| ≤ M := by
+    have := b ht; dsimp [S] at this
+    linarith [abs_nonneg (deriv lam t),abs_nonneg (deriv (deriv lam) t),exp_pos (lam t)]
+  have m1 : 1≤M := by
+    have := b (left_mem_Icc.mpr pi_pos.le); dsimp [S] at this
+    linarith [abs_nonneg (deriv (deriv (amp h)) 0),abs_nonneg (deriv lam 0),
+      abs_nonneg (deriv (deriv lam) 0),exp_pos (lam 0)]
+  have ha1 {t : ℝ} (ht : t∈Icc 0 π) : |deriv (amp h) t| ≤ M*t :=
+    abs_value_le (ha'.differentiable (by decide)) (amp_hd_zero h).deriv ht.1
+      (fun _ hx => ha2 ⟨hx.1,hx.2.trans ht.2⟩)
+  refine ⟨M,m1,fun t ht => ⟨?_,ha1 ht,ha2 ht,?_,?_,?_⟩⟩
+  · rw [pow_two,←mul_assoc]
+    exact abs_value_le (ha.differentiable (by decide)) (amp_zero h) ht.1 fun x hx =>
+      (ha1 ⟨hx.1,hx.2.trans ht.2⟩).trans (mul_le_mul_of_nonneg_left hx.2 (by linarith))
+  all_goals
+    have := b ht
+    dsimp [S] at this
+    linarith [abs_nonneg (deriv (deriv (amp h)) t),abs_nonneg (deriv lam t),
+      abs_nonneg (deriv (deriv lam) t),exp_pos (lam t)]
+
+theorem second_filter (h : Bool) (k : ℕ) (t : ℝ) :
+    deriv (deriv (filter h k)) t =
+      (deriv (deriv (amp h)) t - 2*(k:ℝ)*deriv (amp h) t*deriv lam t -
+       (k:ℝ)*amp h t*deriv (deriv lam) t + (k:ℝ)^2*amp h t*(deriv lam t)^2)*
+       exp (-(k:ℝ)*lam t) := by
+  let a := amp h
+  let K := -(k:ℝ)
+  have ha := (amp_smooth h).differentiable (by decide)
+  have hl := lam_smooth.differentiable (by decide)
+  have d1 (x : ℝ) := (ha x).hasDerivAt
+  have d2 (x : ℝ) := ((deriv_smooth (amp_smooth h)).differentiable (by decide) x).hasDerivAt
+  have l1 (x : ℝ) := (hl x).hasDerivAt
+  have l2 (x : ℝ) := ((deriv_smooth lam_smooth).differentiable (by decide) x).hasDerivAt
+  have e (x : ℝ) := ((l1 x).const_mul K).exp
+  let p := fun x => deriv a x + a x*(K*deriv lam x)
+  have first : deriv (filter h k) = fun x => p x*exp (K*lam x) := by
+    funext x
+    change deriv (a * fun t => exp (K*lam t)) x = _
+    rw [((d1 x).mul (e x)).deriv]
+    dsimp [a,p]; ring
+  rw [first]
+  have dp := (d2 t).add ((d1 t).mul ((l2 t).const_mul K))
+  have dh := (dp.mul (e t)).deriv
+  change deriv (p * fun x => exp (K*lam x)) t = _
+  rw [show deriv (p * fun x => exp (K*lam x)) t = _ from dh]
+  dsimp [p,a,K]; ring
+
+end RotorDipoleBounds
+
+-- DipoleBoundsEnvelope
+namespace RotorDipoleBounds
+open Real Set
+
+theorem envelopes (h : Bool) : ∃ c B : ℝ, 0<c ∧ 0<B ∧ ∀ (k : ℕ) (t : ℝ), t∈Icc 0 π →
+    let s := (k:ℝ)+1
+    let e := exp (-(c*s)*t)
+    |filter h k t|  ≤ B*(t^2*e) ∧
+    |deriv (deriv (filter h k)) t|  ≤ B*(e+s*(t*e)+s^2*(t^2*e)) := by
+  obtain ⟨c,hc,lc⟩ := lam_lower
+  obtain ⟨M,hm,fac⟩ := filter_factors h
+  let D := 2*M^3
+  have m0 : 0<M := by linarith
+  have d0 : 0<D := by dsimp [D]; positivity
+  have m2 : M  ≤ M^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hm) m0.le]
+  have m3 : M^2  ≤ M^3 := by nlinarith [mul_nonneg (sub_nonneg.mpr hm) (sq_nonneg M)]
+  refine ⟨c,D*M,hc,mul_pos d0 m0,?_⟩
+  intro k t ht
+  dsimp only
+  let s := (k:ℝ)+1
+  let e := exp (-(c*s)*t)
+  have hk : 0 ≤ (k:ℝ) := by positivity
+  have hs : 1 ≤ s := by dsimp [s]; linarith
+  have hs0 : 0 ≤ s := by linarith
+  have hks : (k:ℝ) ≤ s := by dsimp [s]; linarith
+  have hks2 : (k:ℝ) ≤ s^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr hs) hs0]
+  have he : 0 ≤ e := (exp_pos _).le
+  have hdec : exp (-(k:ℝ)*lam t)  ≤ M*e := by
+    have h' := mul_le_mul_of_nonneg_left (lc t ht) hs0
+    calc exp (-(k:ℝ)*lam t) = exp (lam t)*exp (-s*lam t) := by
+           rw [←exp_add]; congr 1; dsimp [s]; ring
+         _  ≤ M*exp (-(c*s)*t) := by
+           exact mul_le_mul (fac t ht).2.2.2.2.2 (exp_le_exp.mpr (by linarith only [h'])) (exp_pos _).le m0.le
+  obtain ⟨ha,ha',ha'',hl',hl'',_⟩ := fac t ht
+  constructor
+  · rw [filter,abs_mul,abs_of_pos (exp_pos _)]
+    calc |amp h t| * exp (-(k:ℝ)*lam t)  ≤ (M*t^2)*(M*e) := by gcongr
+         _  ≤ (D*M)*(t^2*e) := by
+           rw [show (M*t^2)*(M*e)=(M*M)*(t^2*e) by ring]
+           gcongr
+           dsimp [D]; linarith
+  · rw [second_filter,abs_mul,abs_of_pos (exp_pos _)]
+    let u := amp h t
+    let u' := deriv (amp h) t
+    let u'' := deriv (deriv (amp h)) t
+    let l' := deriv lam t
+    let l'' := deriv (deriv lam) t
+    let K := (k:ℝ)
+    have t0 := ht.1
+    have b1 : |2*K*u'*l'|  ≤ (2*M^2)*(s*t) := by
+      simp only [abs_mul,abs_of_nonneg (show 0 ≤ K from hk),abs_of_nonneg (show (0:ℝ) ≤ 2 by norm_num)]
+      calc 2*K*|u'| * |l'|  ≤ 2*s*(M*t)*M := by gcongr
+           _ = _ := by ring
+    have b2 : |K*u*l''|  ≤ M^2*(s^2*t^2) := by
+      simp only [abs_mul,abs_of_nonneg (show 0 ≤ K from hk)]
+      calc K*|u| * |l''|  ≤ s^2*(M*t^2)*M := by gcongr
+           _ = _ := by ring
+    have b3 : |K^2*u*l'^2|  ≤ M^3*(s^2*t^2) := by
+      simp only [abs_mul,abs_pow,abs_of_nonneg (show 0 ≤ K from hk)]
+      calc K^2*|u| * |l'|^2  ≤ s^2*(M*t^2)*M^2 := by gcongr
+           _ = _ := by ring
+    have pr : |u'' - 2*K*u'*l' - K*u*l'' + K^2*u*l'^2|  ≤ D*(1+s*t+s^2*t^2) := by
+      calc |u'' - 2*K*u'*l' - K*u*l'' + K^2*u*l'^2|
+              ≤ |u''| + |2*K*u'*l'| + |K*u*l''| + |K^2*u*l'^2| := by
+               grw [abs_add_le,abs_sub,abs_sub]
+           _  ≤ M+(2*M^2)*(s*t)+M^2*(s^2*t^2)+M^3*(s^2*t^2) := by gcongr
+           _ = M+(2*M^2)*(s*t)+(M^2+M^3)*(s^2*t^2) := by ring
+           _  ≤ D+D*(s*t)+D*(s^2*t^2) := by
+             gcongr <;> dsimp [D] <;> linarith
+           _ = _ := by ring
+    calc _  ≤ (D*(1+s*t+s^2*t^2))*(M*e) := by
+           exact mul_le_mul pr hdec (exp_pos _).le (by positivity)
+         _ = _ := by ring
+end RotorDipoleBounds
+
+-- DipoleMoments
+
+namespace RotorDipoleBounds
+open Real Set MeasureTheory
+
+theorem exp_integral_le {a : ℝ} (ha : 0 < a) :
+    (∫ t in (0:ℝ)..π, exp (-a*t)) ≤ 1/a := by
+  rw [intervalIntegral.integral_comp_mul_left _ (neg_ne_zero.mpr ha.ne'),integral_exp]
+  simp only [mul_zero, exp_zero, smul_eq_mul, inv_neg]
+  rw [show -(a⁻¹) * (exp (-a * π)-1)=(1-exp (-a*π))/a by ring]
+  exact div_le_div_of_nonneg_right (by linarith [exp_pos (-a*π)]) ha.le
+
+theorem exp_moment {a : ℝ} (ha : 0 < a) (n : ℕ) :
+    (∫ t in (0:ℝ)..π, t^n*exp (-a*t)) ≤ (n.factorial:ℝ)*(2/a)^(n+1) := by
+  let b := a/2
+  have hb : 0 < b := by dsimp [b]; positivity
+  let d := (n.factorial:ℝ)*(1/b)^n
+  have hd : 0 ≤ d := by dsimp [d]; positivity
+  have point {t : ℝ} (ht : 0 ≤ t) : t^n*exp (-a*t) ≤ d*exp (-b*t) := by
+    have h := pow_div_factorial_le_exp (b*t) (mul_nonneg hb.le ht) n
+    have hfact : (0:ℝ)<n.factorial := by positivity
+    have h1 := (div_le_iff₀ hfact).mp h
+    have h2 : t^n ≤ d * exp (b*t) := by
+      have H := mul_le_mul_of_nonneg_left h1 (show 0 ≤ (1/b)^n by positivity)
+      rw [←mul_pow, show (1/b)*(b*t)=t by field_simp] at H
+      calc t^n ≤ _ := H
+           _ = _ := by dsimp [d]; ring
+    calc t^n*exp (-a*t) ≤ (d*exp (b*t))*exp (-a*t) :=
+           mul_le_mul_of_nonneg_right h2 (exp_pos _).le
+         _ = d*exp (-b*t) := by rw [mul_assoc,←exp_add]; congr 2; dsimp [b]; ring
+  have hf : Continuous (fun t : ℝ => t^n*exp (-a*t)) := by fun_prop
+  have hg : Continuous (fun t : ℝ => d*exp (-b*t)) := by fun_prop
+  calc (∫ t in (0:ℝ)..π, t^n*exp (-a*t)) ≤ ∫ t in (0:ℝ)..π, d*exp (-b*t) :=
+         intervalIntegral.integral_mono_on pi_pos.le (hf.intervalIntegrable ..)
+            (hg.intervalIntegrable ..) (fun _ ht => point ht.1)
+       _ = d*(∫ t in (0:ℝ)..π, exp (-b*t)) := intervalIntegral.integral_const_mul ..
+       _ ≤ d*(1/b) := mul_le_mul_of_nonneg_left (exp_integral_le hb) hd
+       _ = (n.factorial:ℝ)*(2/a)^(n+1) := by dsimp [d,b]; rw [pow_succ]; ring
+
+end RotorDipoleBounds
+
+-- DipoleBounds
+namespace RotorDipoleBounds
+open Real Set intervalIntegral
+
+private theorem bound_one (h : Bool) : ∃ C : ℝ, 0 < C ∧ ∀ k : ℕ,
+    (∫ t in (0:ℝ)..π, |filter h k t|) ≤ C/((k:ℝ)+1)^3 ∧
+    (∫ t in (0:ℝ)..π, |deriv (deriv (filter h k)) t|) ≤ C/((k:ℝ)+1) := by
+  obtain ⟨c,B,hc,hB,env⟩ := envelopes h
+  let D := fun n : ℕ => (n.factorial:ℝ)*(2/c)^(n+1)
+  have hD (n) : 0 < D n := by dsimp [D]; positivity
+  let C := B*(D 0+D 1+D 2)
+  have hC : 0 < C := by dsimp [C]; positivity [hD 0,hD 1,hD 2]
+  refine ⟨C,hC,fun k => ?_⟩
+  let s := (k:ℝ)+1
+  have hs : 0 < s := by dsimp [s]; positivity
+  let e := fun t : ℝ => exp (-(c*s)*t)
+  let m := fun (n : ℕ) (t : ℝ) => t^n*e t
+  have mc (n : ℕ) : Continuous (m n) := by dsimp [m,e]; fun_prop
+  have bnd (n : ℕ) : (∫ t in (0:ℝ)..π, m n t) ≤ D n / s^(n+1) := by
+    calc _ ≤ _ := exp_moment (mul_pos hc hs) n
+         _ = _ := by dsimp [D]; rw [show 2/(c*s)=(2/c)/s by ring,div_pow]; ring
+  let f := filter h k
+  have hf := filter_smooth h k
+  have f2 : ContDiff ℝ ⊤ (deriv (deriv f)) := (hf.deriv' (n:=⊤)).deriv'
+  have a0 : (∫ t in (0:ℝ)..π, |f t|) ≤ B*(∫ t in (0:ℝ)..π, m 2 t) := by
+    rw [←integral_const_mul]
+    exact integral_mono_on pi_pos.le (hf.continuous.abs.intervalIntegrable ..)
+      ((continuous_const.mul (mc 2)).intervalIntegrable ..) fun t ht => (env k t ht).1
+  let g := fun t => m 0 t + s*m 1 t + s^2*m 2 t
+  have gc : Continuous g := by dsimp [g]; apply Continuous.add; apply Continuous.add <;> fun_prop (disch := exact mc _); fun_prop (disch := exact mc _)
+  have a2 : (∫ t in (0:ℝ)..π, |deriv (deriv f) t|) ≤ B*(∫ t in (0:ℝ)..π, g t) := by
+    rw [←integral_const_mul]
+    apply integral_mono_on pi_pos.le (f2.continuous.abs.intervalIntegrable ..) ((continuous_const.mul gc).intervalIntegrable ..)
+    intro t ht
+    simpa [g,m,e,s] using (env k t ht).2
+  have intsum : (∫ t in (0:ℝ)..π, g t) =
+     (∫ t in (0:ℝ)..π, m 0 t) + s*(∫ t in (0:ℝ)..π, m 1 t) + s^2*(∫ t in (0:ℝ)..π, m 2 t) := by
+    unfold g
+    have i1 : Continuous (fun t => s*m 1 t) := continuous_const.mul (mc 1)
+    have i2 : Continuous (fun t => s^2*m 2 t) := continuous_const.mul (mc 2)
+    have i01 : Continuous (fun t => m 0 t+s*m 1 t) := (mc 0).add i1
+    rw [integral_add (i01.intervalIntegrable ..) (i2.intervalIntegrable ..),
+      integral_add ((mc 0).intervalIntegrable ..) (i1.intervalIntegrable ..),
+      integral_const_mul,integral_const_mul]
+  constructor
+  · change _ ≤ C/s^3
+    calc _ ≤ _ := a0
+         _ ≤ B*(D 2/s^3) := mul_le_mul_of_nonneg_left (bnd 2) hB.le
+         _ ≤ C/s^3 := by rw [←mul_div_assoc]; gcongr; dsimp [C]; gcongr; linarith [hD 0,hD 1]
+  · change _ ≤ C/s
+    rw [intsum] at a2
+    calc _ ≤ _ := a2
+         _ ≤ B*(D 0/s^1+s*(D 1/s^2)+s^2*(D 2/s^3)) := by
+           exact mul_le_mul_of_nonneg_left (add_le_add (add_le_add (bnd 0)
+             (mul_le_mul_of_nonneg_left (bnd 1) hs.le))
+             (mul_le_mul_of_nonneg_left (bnd 2) (sq_nonneg s))) hB.le
+         _ = C/s := by dsimp [C]; field_simp
+
+theorem filter_l1 : ∃ C : ℝ, 0 < C ∧ ∀ (h : Bool) (k : ℕ),
+    (∫ t in (0:ℝ)..π, |filter h k t|) ≤ C/((k:ℝ)+1)^3 ∧
+    (∫ t in (0:ℝ)..π, |deriv (deriv (filter h k)) t|) ≤ C/((k:ℝ)+1) := by
+  obtain ⟨A,hA,ha⟩ := bound_one false
+  obtain ⟨B,hB,hb⟩ := bound_one true
+  refine ⟨max A B,lt_of_lt_of_le hA (le_max_left ..),?_⟩
+  intro h k
+  cases h
+  · exact ⟨(ha k).1.trans (by gcongr; exact le_max_left ..),
+           (ha k).2.trans (by gcongr; exact le_max_left ..)⟩
+  · exact ⟨(hb k).1.trans (by gcongr; exact le_max_right ..),
+           (hb k).2.trans (by gcongr; exact le_max_right ..)⟩
+
+end RotorDipoleBounds
+
+-- ScoreReduction
+
+namespace RotorScoreReduction
+open OMA.S_oeis_a402155 RotorDipoleKernel RotorDipoleTransfer
+
+theorem adjacent : Summable (envelope 1) := by
+  obtain ⟨C,hC,est⟩ := RotorDipoleBounds.filter_l1
+  exact RotorDipoleAdjacent.adjacent_summable hC.le est
+
+theorem fixed_target_difference (m : ℤ) :
+    ∃ D : ℝ, ∀ N : ℕ, |RotorTwoSites.err N m - RotorTwoSites.err N 0| ≤ D :=
+  ⟨_,fun N => error_difference (witness m (RotorDipoleTranslate.summable_all adjacent m)) N⟩
+end RotorScoreReduction
+
+-- End of @kamn's dipole argument. The remaining proof compares arbitrary blocks.
+open OMA.S_oeis_a402155 Finset
+
+namespace UniformWindows
+noncomputable def block (a n : ℕ) (j : ℤ) := (c (a+n) j : ℝ) - c a j
+
+lemma nonneg (a n : ℕ) (j : ℤ) : 0 ≤ block a n j := by
+  apply sub_nonneg.mpr
+  norm_cast
+  apply card_le_card
+  intro i hi
+  simp only [mem_filter, mem_Icc] at *
+  exact ⟨⟨hi.1.1, by omega⟩, hi.2⟩
+
+lemma mass (a n : ℕ) (S : Finset ℤ) : (∑ j ∈ S, block a n j) ≤ n := by
+  induction n with
+  | zero => simp [block]
+  | succ n ih =>
+    have step (j : ℤ) :
+        block a (n+1) j = block a n j + if OMA.S_oeis_a402155.a (a+n+1) = j then 1 else 0 := by
+      have count (b : ℕ) :
+          (c b j : ℝ) = ∑ i ∈ Icc 1 b, if OMA.S_oeis_a402155.a i = j then (1:ℝ) else 0 := by
+        simp [c, sum_boole]
+      unfold block
+      rw [← Nat.add_assoc, count (a+n+1), sum_Icc_succ_top (by omega), count (a+n)]
+      ring
+    simp_rw [step]
+    rw [sum_add_distrib, sum_ite_eq, Nat.cast_succ]
+    exact add_le_add ih (by split <;> norm_num)
+
+lemma drift (D : ℤ → ℝ)
+    (bound : ∀ j N, |RotorTwoSites.err N j - RotorTwoSites.err N 0| ≤ D j)
+    (a b n : ℕ) (j : ℤ) :
+    block a n 0 - block b n 0 ≤ block a n j + 4 * D j := by
+  have p := (abs_le.mp (bound j (a+n))).1
+  have q := (abs_le.mp (bound j a)).2
+  have r := (abs_le.mp (bound j (b+n))).2
+  have s := (abs_le.mp (bound j b)).1
+  have w := nonneg b n j
+  unfold RotorTwoSites.err at *
+  unfold block at *
+  push_cast at *
+  linarith
+
+theorem uniform
+    (fixed : ∀ j : ℤ, ∃ d : ℝ, ∀ N, |RotorTwoSites.err N j - RotorTwoSites.err N 0| ≤ d)
+    (h : ℕ) : ∃ k : ℕ, 0 < k ∧ ∀ a b : ℕ,
+    |((c (a+k*h) 0:ℤ)-c a 0) - ((c (b+k*h) 0:ℤ)-c b 0)| ≤ k := by
+  choose D hd using fixed
+  let S := Icc (0:ℤ) (h:ℤ)
+  have size : S.card = h+1 := by simp [S, Int.card_Icc]
+  obtain ⟨k, hk⟩ := exists_nat_gt (max 0 (∑ j ∈ S, 4 * D j))
+  have pos : (0:ℝ) < k := lt_of_le_of_lt (le_max_left _ _) hk
+  have sm : (∑ j ∈ S, 4 * D j) ≤ (k:ℝ) := (le_max_right _ _).trans hk.le
+  have oneWay (a b : ℕ) : block a (k*h) 0 - block b (k*h) 0 ≤ k := by
+    have e := sum_le_sum (s := S) (fun j _ => drift D hd a b (k*h) j)
+    rw [sum_const, nsmul_eq_mul, size, sum_add_distrib] at e
+    have t := e.trans (add_le_add (mass a (k*h) S) sm)
+    push_cast at t
+    apply le_of_mul_le_mul_left _ (show (0:ℝ) < (h:ℝ)+1 by positivity)
+    linarith
+  refine ⟨k, by exact_mod_cast pos, fun a b => ?_⟩
+  have r : |block a (k*h) 0 - block b (k*h) 0| ≤ (k:ℝ) :=
+    abs_sub_le_iff.mpr ⟨oneWay a b, oneWay b a⟩
+  unfold block at r
+  exact_mod_cast r
+
+end UniformWindows
+
+theorem OMA.solution : OMA.R_oeis_a402155_R1_H4_R1_H1_R1_H1_R1_H2_R2.H2 := by
+  exact UniformWindows.uniform RotorScoreReduction.fixed_target_difference

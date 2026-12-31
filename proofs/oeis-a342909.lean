@@ -39,9 +39,7 @@ theorem G_stable (k : ℕ) : ∀ i, 1 ≤ i → i ≤ k + 1 → G k i = a i := b
 
 theorem nextVal_congr (g h : ℕ → ℕ) (n : ℕ) (hn : 1 ≤ n)
     (hgh : ∀ i, 1 ≤ i → i ≤ n → g i = h i) : nextVal g n = nextVal h n := by
-  have e : ∀ i ∈ Ico 1 n, g i = h i := fun i hi => by
-    rw [mem_Ico] at hi
-    exact hgh i hi.1 hi.2.le
+  have e : ∀ i ∈ Ico 1 n, g i = h i := fun i hi => by grind
   have en : g n = h n := hgh n hn le_rfl
   have hf (R : ℕ → ℕ → Prop) [DecidableRel R] :
       (Ico 1 n).filter (fun i => R (g i) (g n)) =
@@ -85,12 +83,7 @@ theorem big_step (B v : ℕ) (hb : ∀ m, 1 ≤ m → a m ≤ B) (S : Finset ℕ
   obtain ⟨n, hnS, hmax⟩ : ∃ n ∈ S, ∀ x ∈ S, x ≤ n :=
     ⟨S.max' hne, S.max'_mem hne, fun x hx => S.le_max' x hx⟩
   obtain ⟨hn1, hnv⟩ := hS n hnS
-  have hsub : S.erase n ⊆ (Ico 1 n).filter (fun i => a i ≤ a n) := by
-    intro x hx
-    rw [mem_erase] at hx
-    obtain ⟨hx1, hxv⟩ := hS x hx.2
-    rw [mem_filter, mem_Ico]
-    exact ⟨⟨hx1, lt_of_le_of_ne (hmax x hx.2) hx.1⟩, (hxv.trans hnv.symm).le⟩
+  have hsub : S.erase n ⊆ (Ico 1 n).filter (fun i => a i ≤ a n) := by grind
   have hcard := card_le_card hsub
   rw [card_erase_of_mem hnS] at hcard
   have hnot : ((Ico 1 n).filter (fun i => a i = a n)).card ≠ 0 := by
@@ -100,7 +93,7 @@ theorem big_step (B v : ℕ) (hb : ∀ m, 1 ≤ m → a m ≤ B) (S : Finset ℕ
     rw [mem_filter] at hx'
     rw [mem_erase] at hx
     obtain ⟨_, hxv⟩ := hS x hx.2
-    exact Finset.card_ne_zero.mpr ⟨x, Finset.mem_filter.mpr ⟨hx'.1, hxv.trans hnv.symm⟩⟩
+    aesop
   have h1 : a (n + 1) = ((Ico 1 n).filter (fun i => a i ≤ a n)).card := by
     rw [a_rec n hn1]
     unfold nextVal
@@ -110,18 +103,10 @@ theorem big_step (B v : ℕ) (hb : ∀ m, 1 ≤ m → a m ≤ B) (S : Finset ℕ
 
 theorem unbounded (B : ℕ) : ∃ m, 1 ≤ m ∧ B < a m := by
   by_contra hcon
-  have hb : ∀ m, 1 ≤ m → a m ≤ B := fun m hm => by
-    by_contra h
-    exact hcon ⟨m, hm, by omega⟩
+  have hb : ∀ m, 1 ≤ m → a m ≤ B := fun m hm => by grind
   obtain ⟨Q, hQ⟩ : ∃ Q, Q = (B + 1) * (B + 1) := ⟨_, rfl⟩
-  have hmaps : ∀ i ∈ Icc 1 (Q + 1), a i ∈ range (B + 1) := fun i hi => by
-    rw [mem_Icc] at hi
-    rw [mem_range]
-    have := hb i hi.1
-    omega
-  have hlt : (range (B + 1)).card * (B + 1) < (Icc 1 (Q + 1)).card := by
-    rw [card_range, Nat.card_Icc, ← hQ]
-    omega
+  have hmaps : ∀ i ∈ Icc 1 (Q + 1), a i ∈ range (B + 1) := fun i hi => by grind
+  have hlt : (range (B + 1)).card * (B + 1) < (Icc 1 (Q + 1)).card := by simp_all
   obtain ⟨v, _, hcard⟩ := exists_lt_card_fiber_of_mul_lt_card_of_maps_to hmaps hlt
   exact big_step B v hb _ (fun x hx => by
     rw [mem_filter, mem_Icc] at hx
@@ -133,17 +118,8 @@ theorem zero_after (N : ℕ) : ∃ n, N < n ∧ a n = 0 := by
   have hex : ∃ m, 1 ≤ m ∧ B < a m := unbounded B
   obtain ⟨m, ⟨hm1, hm2⟩, hmin⟩ : ∃ m, (1 ≤ m ∧ B < a m) ∧ ∀ j, j < m → ¬ (1 ≤ j ∧ B < a j) :=
     ⟨Nat.find hex, Nat.find_spec hex, fun j hj => Nat.find_min hex hj⟩
-  have hNm : N < m := by
-    by_contra h
-    have := hB m (Finset.mem_Icc.mpr ⟨hm1, by omega⟩)
-    omega
-  have hrec : ∀ i ∈ Ico 1 m, a i < a m := by
-    intro i hi
-    rw [mem_Ico] at hi
-    have h2 : a i ≤ B := by
-      by_contra h
-      exact hmin i hi.2 ⟨hi.1, by omega⟩
-    omega
+  have hNm : N < m := by grind
+  have hrec : ∀ i ∈ Ico 1 m, a i < a m := by grind
   exact ⟨m + 1, by omega, record_zero m hm1 hrec⟩
 
 end H11A342909

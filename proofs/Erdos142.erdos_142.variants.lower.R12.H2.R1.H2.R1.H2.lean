@@ -1,6 +1,9 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R12_H2_R1_H2_R1
 import Mathlib
 
+-- Shorter proof sent by @s618392, adapted from the merged proof of the same statement at Erdos142.erdos_142.variants.lower.R12.H2.R1.H2.R2.H2.
+open Finset
+
 namespace Go2
 
 /-- For `k ≥ 2`, a set of naturals is `k`-AP-free iff it
@@ -9,49 +12,31 @@ lemma isAPOfLengthFree_iff {k : ℕ} (hk : 2 ≤ k) (S : Set ℕ) :
     S.IsAPOfLengthFree k ↔ ∀ a d : ℕ, 0 < d → ¬ ∀ i < k, a + i * d ∈ S := by
   constructor
   · intro h a d hd hall
-    have hinj : Function.Injective (fun i : ℕ => a + i * d) := by
-      intro i j hij
-      have : i * d = j * d := by simpa using hij
-      exact Nat.eq_of_mul_eq_mul_right hd this
-    have hAP : Set.IsAPOfLength
-        (((Finset.range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) (k : ℕ∞) := by
-      refine ⟨a, d, ?_, ?_⟩
-      · show Set.encard _ = _
-        rw [Set.encard_coe_eq_coe_finsetCard, Finset.card_image_of_injective _ hinj,
-          Finset.card_range]
-      · ext x
-        simp [smul_eq_mul]
-    have hsub : (((Finset.range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ) ⊆ S := by
-      intro x hx
-      simp only [Finset.coe_image, Finset.coe_range, Set.mem_image, Set.mem_Iio] at hx
-      obtain ⟨i, hi, rfl⟩ := hx
-      exact hall i hi
-    have h1 : (k : ℕ∞) ≤ 1 := h _ hsub hAP
-    have h2 : k ≤ 1 := by exact_mod_cast h1
+    have hinj : Function.Injective (fun i : ℕ => a + i * d) := fun i j hij =>
+      Nat.eq_of_mul_eq_mul_right hd (by simpa using hij)
+    have : (k : ℕ∞) ≤ 1 := h (((range k).image (fun i => a + i * d) : Finset ℕ) : Set ℕ)
+      (fun x hx => by
+        obtain ⟨i, hi, rfl⟩ := mem_image.1 (mem_coe.1 hx)
+        exact hall i (mem_range.1 hi))
+      ⟨a, d, by
+        show Set.encard _ = _
+        rw [Set.encard_coe_eq_coe_finsetCard, card_image_of_injective _ hinj, card_range],
+        by ext; simp [smul_eq_mul]⟩
+    have : k ≤ 1 := mod_cast this
     omega
-  · intro h t ht hAP
+  · rintro h t ht ⟨a, d, hcard, heq⟩
     exfalso
-    obtain ⟨a, d, hcard, heq⟩ := hAP
-    rcases Nat.eq_zero_or_pos d with hd | hd
-    · subst hd
-      have ht1 : t = {a} := by
+    rcases Nat.eq_zero_or_pos d with rfl | hd
+    · have : t = {a} := by
         rw [heq]
         ext x
-        constructor
-        · rintro ⟨n, -, rfl⟩
-          simp
-        · intro hx
-          have hx' : x = a := hx
-          exact ⟨0, by exact_mod_cast (by omega : 0 < k), by simp [hx']⟩
-      rw [ht1] at hcard
+        exact ⟨by rintro ⟨n, -, rfl⟩; simp,
+          fun hx => ⟨0, by exact_mod_cast (by omega : 0 < k), by simp [Set.mem_singleton_iff.1 hx]⟩⟩
+      rw [this] at hcard
       simp at hcard
       have : k = 1 := by exact_mod_cast hcard.symm
       omega
-    · apply h a d hd
-      intro i hi
-      apply ht
-      rw [heq]
-      exact ⟨i, by exact_mod_cast hi, by simp [smul_eq_mul]⟩
+    · exact h a d hd fun i hi => ht (by rw [heq]; exact ⟨i, by exact_mod_cast hi, by simp [smul_eq_mul]⟩)
 
 lemma key (k N q : ℕ) (hk : 3 ≤ k) (hq : 2 * N < q + 1) (S : Finset ℕ)
     (hS : S ⊆ Finset.Icc 1 N) (hfree : (S : Set ℕ).IsAPOfLengthFree k) :
@@ -67,11 +52,11 @@ lemma key (k N q : ℕ) (hk : 3 ≤ k) (hq : 2 * N < q + 1) (S : Finset ℕ)
       rw [heq]
       exact ⟨n, by exact_mod_cast hn, rfl⟩
     have h2 := ht h1
-    simp only [Finset.coe_image, Set.mem_image, Finset.mem_coe] at h2
+    simp only [coe_image, Set.mem_image, mem_coe] at h2
     exact h2
   choose! f hfS hfeq using hmem
   have hbd : ∀ n, n < k → 1 ≤ f n ∧ f n ≤ N :=
-    fun n hn => Finset.mem_Icc.1 (hS (hfS n hn))
+    fun n hn => mem_Icc.1 (hS (hfS n hn))
   have hstep : ∀ n, n + 1 < k → (f (n + 1) : ℤ) - f n = (f 1 : ℤ) - f 0 := by
     intro n hn
     have e1 : (((f (n + 1) : ℤ) - f n - ((f 1 : ℤ) - f 0) : ℤ) : ZMod (q + 1)) = 0 := by
@@ -112,7 +97,7 @@ lemma key (k N q : ℕ) (hk : 3 ≤ k) (hq : 2 * N < q + 1) (S : Finset ℕ)
       rw [h3, h1, h2, h4]
       ring
     rw [h5]
-    exact Finset.mem_coe.2 (hfS _ (by omega))
+    exact mem_coe.2 (hfS _ (by omega))
   · have hd : d = 0 := by
       have h0 := hfeq 0 (by omega)
       have h1 := hfeq 1 (by omega)
@@ -141,29 +126,29 @@ lemma key (k N q : ℕ) (hk : 3 ≤ k) (hq : 2 * N < q + 1) (S : Finset ℕ)
       zify
       rw [h3, h2]
     rw [h5]
-    exact Finset.mem_coe.2 (hfS _ hi)
+    exact mem_coe.2 (hfS _ hi)
 
 theorem main : ∀ k N q : ℕ, 3 ≤ k → 2 * N < q + 1 →
     (Finset.Icc 1 N).maxAPFreeCard k ≤
-      (Finset.univ : Finset (ZMod (q + 1))).maxAPFreeCard k := by
+      (univ : Finset (ZMod (q + 1))).maxAPFreeCard k := by
   intro k N q hk hq
   classical
-  unfold Finset.maxAPFreeCard
+  unfold maxAPFreeCard
   apply Finset.sup_le
   intro S hSmem
-  obtain ⟨hSsub, hSfree⟩ := Finset.mem_filter.1 hSmem
-  rw [Finset.mem_powerset] at hSsub
+  obtain ⟨hSsub, hSfree⟩ := mem_filter.1 hSmem
+  rw [mem_powerset] at hSsub
   have hinj : Set.InjOn (Nat.cast : ℕ → ZMod (q + 1)) (S : Set ℕ) := by
     intro x hx y hy hxy
-    have hx' := Finset.mem_Icc.1 (hSsub hx)
-    have hy' := Finset.mem_Icc.1 (hSsub hy)
+    have hx' := mem_Icc.1 (hSsub hx)
+    have hy' := mem_Icc.1 (hSsub hy)
     have h1 : x % (q + 1) = y % (q + 1) := (ZMod.natCast_eq_natCast_iff' x y (q + 1)).1 hxy
     rw [Nat.mod_eq_of_lt (by omega), Nat.mod_eq_of_lt (by omega)] at h1
     exact h1
   calc S.card = (S.image (Nat.cast : ℕ → ZMod (q + 1))).card :=
-        (Finset.card_image_of_injOn hinj).symm
-    _ ≤ _ := Finset.le_sup (f := Finset.card) (Finset.mem_filter.2
-        ⟨Finset.mem_powerset.2 (Finset.subset_univ _), key k N q hk hq S hSsub hSfree⟩)
+        (card_image_of_injOn hinj).symm
+    _ ≤ _ := le_sup (f := card) (mem_filter.2
+        ⟨mem_powerset.2 (subset_univ _), key k N q hk hq S hSsub hSfree⟩)
 
 end Go2
 

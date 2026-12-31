@@ -1,9 +1,6 @@
 import OMAStatements.S_mo_258456
-import Mathlib
 
 open OMA.S_mo_258456
-
-namespace MO258456
 
 open Finset
 
@@ -83,11 +80,7 @@ lemma shared_lower {n d : ℕ} (f : Fin n → Fin d) : n * n ≤ d * (orderedSha
   rw [← hA, hB]
   simpa [sq] using hcs
 
-theorem solve : ∀ d k n : ℕ, 0 < d → 0 < k →
-    ((n : ℝ) ≤ Real.sqrt (k * d) →
-      ((Finset.univ.filter (fun f : Fin n → Fin d => 2 * k ≤ orderedShared f)).card : ℝ) /
-        (d : ℝ) ^ n < 1 / 2) ∧
-    (Real.sqrt (2 * k * d) + d ≤ n → ∀ f : Fin n → Fin d, 2 * k ≤ orderedShared f) := by
+theorem OMA.solution : type_of% @OMA.S_mo_258456.main := by
   intro d k n hd hk
   constructor
   · intro hn
@@ -116,7 +109,3 @@ theorem solve : ∀ d k n : ℕ, 0 < d → 0 < k →
         mul_nonneg (show (0 : ℝ) ≤ d by positivity) (show (0 : ℝ) ≤ n - d by linarith [Real.sqrt_nonneg (2 * k * d)]),
         (show (0 : ℝ) < d by positivity)]
     exact_mod_cast this
-
-end MO258456
-
-theorem OMA.solution : type_of% @OMA.S_mo_258456.main := MO258456.solve

@@ -32,12 +32,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266793.main := by
     · have h := card_filter_add_card_filter_not (s := range (2 * (2 * m + 1) + 1)) (fun k : ℕ => row 61 (2 * m + 1) ((k : ℤ) - (2 * m + 1 : ℕ)) = true)
       rw [show (range _).filter (fun k : ℕ => ¬ row 61 (2 * m + 1) ((k : ℤ) - (2 * m + 1 : ℕ)) = true) = {m, m + 2, m + 3, m + 4} by
         ext k; simp [(pat m hm).1]; omega] at h
-      rw [card_insert_of_notMem (by simp), card_insert_of_notMem (by simp), card_insert_of_notMem (by simp),
-        card_singleton, card_range] at h
+      simp (disch := simp <;> omega) only [card_insert_of_notMem, card_singleton, card_range] at h
       rw [on]; omega
     · rw [on, show (range _).filter _ = {m + 1, m + 2, m + 3, m + 4, m + 6} by ext k; simp [(pat m hm).2]; omega]
-      rw [card_insert_of_notMem (by simp), card_insert_of_notMem (by simp), card_insert_of_notMem (by simp),
-        card_insert_of_notMem (by simp), card_singleton]
+      simp (disch := simp <;> omega) only [card_insert_of_notMem, card_singleton]
   have cf : ∀ n, 3 < n → 4 * (a n : ℤ) = 1 + 7 * (-1) ^ n - 2 * (-3 + (-1) ^ n) * n + 2 * n ^ 2 := by
     intro n hn; induction n, hn using Nat.le_induction with
     | base => rw [show a 4 = 14 by decide +kernel]; norm_num
@@ -49,8 +47,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266793.main := by
         push_cast at ih this ⊢; simp [pow_succ, pow_mul] at ih ⊢; linarith
   have rc : ∀ n, 8 < n → (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) := fun n hn => by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-    simp only [show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega,
-      show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega]
+    simp only [Nat.reduceSubDiff]
     have := cf (m + 9) (by omega); have := cf (m + 8) (by omega); have := cf (m + 7) (by omega)
     have := cf (m + 6) (by omega); have := cf (m + 5) (by omega); have := cf (m + 4) (by omega)
     push_cast at *; ring_nf at *; linarith

@@ -16,7 +16,8 @@ const STUBS = {
   "next/server": "export const NextResponse = Response;",
   "@/lib/biology": "export const biologyProblem = () => null;",
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
-  "@/lib/catalog": "export const SETTLED = []; export const getProblem = (id) => (id.includes('.R') ? undefined : { id, title: id, kind: id.startsWith('Known') ? 'known' : 'open', difficulty: 30 });",
+  "@/lib/catalog": "export const SETTLED = []; export const getProblem = (id) => (typeof id !== 'string' || id.includes('.R') || id.startsWith('Missing') ? undefined : { id, title: id, kind: id.startsWith('Known') ? 'known' : id === 'Warm' ? 'warmup' : 'open', difficulty: 30 });",
+  "@/content/open_review.json": "export default { confirmed: { MissingConfirmed: {} }, flagged: { MissingFlagged: {} }, known: { MissingKnown: {} } };",
   "@/lib/site": "export const REPO = 'example/demo', REPO_URL = '';",
   "@/lib/opsstatus": "export const opsView = async () => ({ sample: null, hours: [], days: {} });",
   "@/lib/submitenv": "export const submitStore = () => null;",
@@ -251,6 +252,43 @@ test("the job always cut off before the small copy: made from the newer solved l
   kv.set("json1:ledger-merged-solved:c1", kv.get("json1:ledger-merged-solved:c1").replace(/^\{"at":\d+/, `{"at":${list - MIN}`));
   now += 3 * HOUR; colo = new Map();
   assert.equal((await (await load(++n, "lib/db.ts")).getLiveCopy()).at, list);
+});
+
+test("both live copies keep the original ids for review, day cutoff, models and contributor order", async () => {
+  DB.solved_compact = [
+    row("MissingConfirmed", "bob", " Coder ", 1, 101),
+    row("MissingFlagged", "Alice", "unknown", 2, 102),
+    row("MissingKnown", "BOB", "CODER", 3, 103),
+    row("Open0.x.R1.H2.R3.H4", "carol", "sk-fake", 4, 104),
+    row("Warm", "carol", null, 5, 105),
+    row("Open0.x", "Alice", "Other", DAY - 1, 100),
+    row("Known1.x", "bob", null, DAY, 106),
+  ];
+  const expected = {
+    at: now, day: { open: 1, pending: 1, misstated: 1, known: 1, warmup: 1, step: 1 },
+    days: { [new Date(now).toISOString().slice(0, 10)]: 5, [new Date(now - DAY).toISOString().slice(0, 10)]: 2 },
+    people: [["bob", 1, 0, 0, 2, 0, 0, 2, 3], ["alice", 0, 1, 1, 0, 0, 0, 2, 2], ["carol", 0, 0, 0, 0, 1, 1, 2, 2]],
+    models: ["coder", "other"],
+  };
+  const key = "json1:live-copy:v1", text = JSON.stringify({ at: now, value: expected });
+  await (await load(++n, "lib/db.ts")).renewLedgerMerges();
+  await settle();
+  assert.equal(kv.get(key), text);
+  kv.delete(key); colo = new Map(); now += 40 * MIN;
+  assert.deepEqual(await (await load(++n, "lib/db.ts")).getLiveCopy(), expected);
+  await settle();
+  assert.equal(kv.get(key), text);
+});
+
+test("a newer solved copy with a non-string problem id cannot replace the last live copy", async () => {
+  await (await load(++n, "lib/db.ts")).renewLedgerMerges();
+  await settle();
+  const key = "json1:live-copy:v1", kept = kv.get(key);
+  now += 40 * MIN; colo = new Map();
+  kv.set("json1:ledger-merged-solved:c1", JSON.stringify({ at: now, value: [row(42, "alice", null, 2 * DAY, 101)] }));
+  assert.deepEqual(await (await load(++n, "lib/db.ts")).getLiveCopy(), JSON.parse(kept).value);
+  await settle();
+  assert.equal(kv.get(key), kept);
 });
 
 test("a graveyard or calendar read that fails pauses nobody; three failures of another read still do", async () => {

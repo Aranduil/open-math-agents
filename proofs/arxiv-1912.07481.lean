@@ -19,21 +19,16 @@ noncomputable def extz {n : ℕ} (v : Fin n → ℝ) (m : ℕ) : ℝ := if h : m
 theorem ext_of_lt {n : ℕ} (v : Fin n → ℝ) (m : ℕ) (h : m < n) : extz v m = v ⟨m, h⟩ := by
   simp [extz, h]
 
-theorem ext_val {n : ℕ} (v : Fin n → ℝ) (i : Fin n) : extz v i.val = v i := by
-  simp [extz, i.isLt]
-
 theorem sum_ite_val {n : ℕ} (v : Fin n → ℝ) (m : ℕ) :
     (∑ j : Fin n, if j.val = m then v j else 0) = extz v m := by
   by_cases h : m < n
   · rw [Finset.sum_eq_single ⟨m, h⟩]
     · simp [extz, h]
-    · intro j _ hj
-      rw [if_neg]; intro hj'; exact hj (Fin.ext hj')
+    · grind
     · simp
   · rw [Finset.sum_eq_zero]
     · simp [extz, h]
-    · intro j _
-      rw [if_neg]; intro hj; exact h (hj ▸ j.isLt)
+    · grind
 
 theorem mulVec_A (n : ℕ) (v : Fin n → ℝ) (i : Fin n) :
     (A n *ᵥ v) i = extz v (n - 1 - i.val) - (if 1 ≤ i.val then extz v (n - i.val) else 0) := by
@@ -57,7 +52,7 @@ theorem ext_A (n : ℕ) (v : Fin n → ℝ) (m : ℕ) (hm : m < n) :
 theorem A_symm (n : ℕ) : (A n).transpose = A n := by
   ext i j
   simp only [transpose_apply, A]
-  rw [show j.val + i.val = i.val + j.val by ring]
+  grind
 
 theorem quad (n : ℕ) (α : ℝ) (z : Fin n → ℝ) :
     α * (z ⬝ᵥ z) ≤ z ⬝ᵥ ((A n ^ 2 + α • (1 : Matrix (Fin n) (Fin n) ℝ)) *ᵥ z) := by
@@ -108,7 +103,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1912_07481.main := by
     rw [if_pos (show 1 ≤ i.val by omega), ext_A _ _ _ (by omega)]
     rw [hv' (n - 1 - (n - 1 - i.val)) (by omega), hv' (n - (n - i.val)) (by omega)]
     rw [hv' (n - 1 - (n - i.val)) (by omega)]
-    split_ifs <;> (try rw [hv' _ (by omega)]) <;> ring
+    grind
   · intro n α hn hα
     have hD : 0 < (2 + α) ^ 2 - 4 := by nlinarith
     set s := Real.sqrt ((2 + α) ^ 2 - 4) with hs
@@ -117,12 +112,9 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1912_07481.main := by
     have hqdef : q α = ((2 + α) - s) / 2 := rfl
     have q0 : 0 < q α := by rw [hqdef]; nlinarith
     have q1 : q α < 1 := by rw [hqdef]; nlinarith
-    have hq : 1 - (2 + α) * q α + q α ^ 2 = 0 := by rw [hqdef]; linear_combination (1 / 4) * s2
+    have hq : 1 - (2 + α) * q α + q α ^ 2 = 0 := by grind
     refine ⟨⟨q0, q1, hq, fun t ht => ?_⟩, ?_⟩
-    · have h1 : (2 * t - (2 + α)) ^ 2 = s ^ 2 := by rw [s2]; linear_combination 4 * ht
-      have h2 : -s ≤ 2 * t - (2 + α) := by
-        by_contra h; push Not at h; nlinarith
-      rw [hqdef]; linarith
+    · grind
     set M := A n ^ 2 + α • (1 : Matrix (Fin n) (Fin n) ℝ) with hM
     have nn : ∀ z : Fin n → ℝ, 0 ≤ z ⬝ᵥ z := fun z =>
       Finset.sum_nonneg fun i _ => mul_self_nonneg (z i)
@@ -155,11 +147,11 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1912_07481.main := by
         · rw [if_neg (show ¬ i.val + 2 ≤ n by omega), if_pos (show i.val = n - 1 by omega), hR,
             h0, hn1]
           field_simp
-          linear_combination (-1 : ℝ) * hq
+          grind
         · rw [if_pos (show i.val + 2 ≤ n by omega), Yv n α (i.val + 1) (by omega),
             if_neg (show ¬ i.val = n - 1 by omega), h0]
           field_simp
-          linear_combination (-1 : ℝ) * hq
+          grind
       · rw [if_pos (show 1 ≤ i.val by omega), if_neg (show ¬ i.val = 0 by omega),
           Yv n α (i.val - 1) (by omega)]
         obtain ⟨j, hj⟩ : ∃ j, i.val = j + 1 := ⟨i.val - 1, by omega⟩
@@ -167,11 +159,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1912_07481.main := by
         by_cases h2 : j + 1 + 2 ≤ n
         · rw [if_pos h2, Yv n α (j + 1 + 1) (by omega), if_neg (show ¬ j + 1 = n - 1 by omega)]
           field_simp
-          linear_combination (-(q α ^ (j + 1))) * hq
-        · rw [if_neg h2, if_pos (show j + 1 = n - 1 by omega), hR,
-            show n + 1 = (j + 1 + 1) + 1 by omega]
-          field_simp
-          linear_combination (-(q α ^ (j + 1))) * hq
+          grind
+        · grind
     have hd : ∀ i : Fin n, (M *ᵥ (yhat n α - y)) i = if i.val = n - 1 then R else 0 := by
       intro i
       rw [mulVec_sub, Pi.sub_apply, hres, hy]

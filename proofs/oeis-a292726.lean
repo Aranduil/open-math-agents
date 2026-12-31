@@ -48,7 +48,7 @@ lemma move_pos {s t : Multiset ℕ} (h : Move s t) : Pos t := by
   obtain ⟨r, a, k, ha, hk, rfl, rfl⟩ := h
   intro x hx
   rw [mem_filter] at hx
-  exact Nat.pos_of_ne_zero hx.2
+  omega
 
 lemma rtg_sum {s t : Multiset ℕ} (h : ReflTransGen Move s t) : t.sum = s.sum := by
   induction h with
@@ -64,13 +64,6 @@ lemma pos_replicate_one (n : ℕ) : Pos (replicate n 1) := by
   intro x hx
   rw [eq_of_mem_replicate hx]
   exact Nat.one_pos
-
-lemma reachable_pos {n : ℕ} {s : Multiset ℕ} (h : reachable n s) : Pos s :=
-  rtg_pos h (pos_replicate_one n)
-
-lemma reachable_sum {n : ℕ} {s : Multiset ℕ} (h : reachable n s) : s.sum = n := by
-  rw [rtg_sum h]
-  simp
 
 lemma Φ_cons (x : ℕ) (s : Multiset ℕ) : Φ (x ::ₘ s) = x ^ 2 + Φ s := by
   simp [Φ]
@@ -104,15 +97,14 @@ lemma descend : ∀ (m : ℕ) (s : Multiset ℕ), Φ s = m → Pos s →
       · exact hb
       · exact hr x hx
     obtain ⟨c, d, hd, hreach⟩ := ih _ hlt _ rfl hpos
-    exact ⟨c, d, hd, hreach.tail hmove⟩
+    grind
   · push Not at he
     have hodd : ∀ x ∈ s, Odd x := fun x hx => Nat.not_even_iff_odd.mp (he x hx)
     by_cases hd : ∃ x ∈ s, ∃ y ∈ s, y < x
     · obtain ⟨x, hx, y, hy, hxy⟩ := hd
       have hy' : y ∈ s.erase x := mem_erase_of_ne (ne_of_lt hxy) |>.mpr hy
       set r := (s.erase x).erase y with hr_def
-      have hsr : s = x ::ₘ y ::ₘ r := by
-        rw [hr_def, cons_erase hy', cons_erase hx]
+      have hsr : s = x ::ₘ y ::ₘ r := by simp_all
       have hr : Pos r := fun z hz => hs z (mem_of_mem_erase (mem_of_mem_erase hz))
       obtain ⟨p, rfl⟩ := hodd x hx
       obtain ⟨q, rfl⟩ := hodd y hy
@@ -135,7 +127,7 @@ lemma descend : ∀ (m : ℕ) (s : Multiset ℕ), Φ s = m → Pos s →
         · omega
         · exact hr z hz
       obtain ⟨c, d, hd, hreach⟩ := ih _ hlt _ rfl hpos
-      exact ⟨c, d, hd, hreach.tail hmove⟩
+      grind
     · push Not at hd
       rcases Multiset.empty_or_exists_mem s with h0 | ⟨d, hdm⟩
       · subst h0
@@ -218,23 +210,7 @@ lemma unreachable_merged {n c d : ℕ} (hn : 1 ≤ n) (hd : Odd d) (hd1 : 1 < d)
         · exact Or.inr (eq_of_mem_replicate h)
       obtain ⟨j, hj⟩ := hd
       rcases lt_or_eq_of_le hk with hk | hk
-      · obtain ⟨h4, h5⟩ := h2 hk
-        rcases memv _ h1 with e1 | e1 <;> rcases memv _ h4 with e2 | e2
-        · -- both piles `2d`: but `2d` occurs only once
-          exfalso
-          have hk0 : k = 0 := by omega
-          subst hk0
-          rw [show a + 0 = 2 * d by omega, show a - 0 = 2 * d by omega] at h5
-          have hc := congrArg (count (2 * d)) h5
-          rw [count_cons_self, count_cons_self, count_cons_self,
-            count_eq_zero.mpr (fun h => by have := eq_of_mem_replicate h; omega)] at hc
-          omega
-        · exfalso; omega
-        · exfalso; omega
-        · right
-          have hk0 : k = 0 := by omega
-          subst hk0
-          simpa using h5.symm
+      · grind
       · left
         subst hk
         have e1 := memv _ h1
@@ -242,7 +218,7 @@ lemma unreachable_merged {n c d : ℕ} (hn : 1 ≤ n) (hd : Odd d) (hd1 : 1 < d)
         subst had
         have := h3 rfl
         rw [show k + k = 2 * k by ring, cons_inj_right] at this
-        rw [← this, replicate_succ, replicate_succ]
+        simp_all
   · rintro (h | h)
     · exact replicate_ne_ones hn hd1 h
     · have : (2 * d) ∈ replicate n 1 := h ▸ mem_cons_self _ _
@@ -282,9 +258,9 @@ lemma reach_or_stuck {n : ℕ} (p : Nat.Partition n) :
   have hsum := rtg_sum h
   rw [p.parts_sum, sum_replicate, smul_eq_mul] at hsum
   rcases Nat.lt_or_ge 1 d with h1 | h1
-  · exact Or.inr ⟨c, d, hd, h1, hsum.symm, h⟩
+  · grind
   · left
-    have : d = 1 := by obtain ⟨j, hj⟩ := hd; omega
+    have : d = 1 := by grind
     subst this
     rw [mul_one] at hsum
     subst hsum
@@ -298,8 +274,7 @@ lemma all_reachable_pow2 {k : ℕ} (p : Nat.Partition (2 ^ k)) : reachable (2 ^ 
     obtain ⟨i, -, rfl⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp hdvd
     rcases i with _ | i
     · simp at hd1
-    · rw [pow_succ] at hd
-      exact Nat.not_even_iff_odd.mpr hd (even_two.mul_left _)
+    · grind
 
 open Classical in
 lemma diff_pos {n d : ℕ} (hn : 1 ≤ n) (hd : Odd d) (hd1 : 1 < d) (hdn : d ∣ n) :
@@ -334,7 +309,7 @@ lemma diff_two {n d : ℕ} (hn : 1 ≤ n) (hd : Odd d) (hd1 : 1 < d) (hdn : d �
     have h' := congrArg Nat.Partition.parts h
     have : (2 * d) ∈ replicate (c + 2) d := by
       change replicate (c + 2) d = (2 * d) ::ₘ replicate c d at h'
-      rw [h']; exact mem_cons_self _ _
+      grind
     have := eq_of_mem_replicate this
     omega
   have : 1 < (Finset.univ.filter fun p : Nat.Partition (d * (c + 2)) =>
@@ -376,17 +351,15 @@ lemma diff_prime {n : ℕ} (hp : n.Prime) (ho : Odd n) : Fintype.card (Nat.Parti
 lemma odd_proper_divisor {n : ℕ} (hn : 1 ≤ n) (h2 : ¬ ∃ k : ℕ, n = 2 ^ k)
     (hpo : ¬ (n.Prime ∧ Odd n)) : ∃ d, Odd d ∧ 1 < d ∧ d ∣ n ∧ d < n := by
   obtain ⟨j, m, hm, rfl⟩ := Nat.exists_eq_two_pow_mul_odd (show n ≠ 0 by omega)
-  have hm1 : m ≠ 1 := by rintro rfl; exact h2 ⟨j, by ring⟩
-  have hm3 : 3 ≤ m := by obtain ⟨i, rfl⟩ := hm; omega
+  have hm1 : m ≠ 1 := by grind
+  have hm3 : 3 ≤ m := by grind
   rcases j with _ | j
   · simp only [pow_zero, one_mul] at hpo ⊢
     have hnp : ¬ m.Prime := fun hp => hpo ⟨hp, hm⟩
     refine ⟨m.minFac, hm.of_dvd_nat (Nat.minFac_dvd m), (Nat.minFac_prime hm1).one_lt,
       Nat.minFac_dvd m, (Nat.not_prime_iff_minFac_lt (by omega)).mp hnp⟩
   · refine ⟨m, hm, by omega, dvd_mul_left _ _, ?_⟩
-    have : 2 ≤ 2 ^ (j + 1) := by
-      calc 2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ (j + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
+    have : 2 ≤ 2 ^ (j + 1) := by grind
     nlinarith
 
 open Classical in
@@ -404,8 +377,8 @@ theorem solution : ∀ n : ℕ, 1 ≤ n →
     · intro h0
       by_contra h2
       obtain ⟨j, m, hm, hjm⟩ := Nat.exists_eq_two_pow_mul_odd (show n ≠ 0 by omega)
-      have hm1 : m ≠ 1 := by rintro rfl; exact h2 ⟨j, by rw [hjm]; ring⟩
-      have hm3 : 1 < m := by obtain ⟨i, rfl⟩ := hm; omega
+      have hm1 : m ≠ 1 := by grind
+      have hm3 : 1 < m := by grind
       have := diff_pos hn hm hm3 ⟨2 ^ j, by rw [hjm]; ring⟩
       omega
     · rintro ⟨k, hk⟩
@@ -414,9 +387,7 @@ theorem solution : ∀ n : ℕ, 1 ≤ n →
     · intro h1
       by_contra hpo
       by_cases h2 : ∃ k : ℕ, n = 2 ^ k
-      · obtain ⟨k, hk⟩ := h2
-        have := pow2 k hk
-        omega
+      · grind
       · obtain ⟨d, hd, hd1, hdn, hlt⟩ := odd_proper_divisor hn h2 hpo
         have := diff_two hn hd hd1 hdn hlt
         omega

@@ -38,17 +38,17 @@ private def nfaStep (q : Fin 32) (sym : Fin 4) (r2 : Fin 8) : Option (Fin 32) :=
 
 private def nfaPre (sym : Fin 4) (q : Fin 32) : ℕ :=
   match sym.1 with
-  | 0 => (if q.1 < 16 then (if q.1 < 8 then (if q.1 < 4 then (if q.1 < 2 then (if q.1 < 1 then 0 else 0) else (if q.1 < 3 then 0 else 0)) else (if q.1 < 6 then (if q.1 < 5 then 0 else 33686016) else (if q.1 < 7 then 0 else 134744064))) else (if q.1 < 12 then (if q.1 < 10 then (if q.1 < 9 then 0 else 0) else (if q.1 < 11 then 0 else 789516)) else (if q.1 < 14 then (if q.1 < 13 then 0 else 0) else (if q.1 < 15 then 71582788 else 143165576)))) else (if q.1 < 24 then (if q.1 < 20 then (if q.1 < 18 then (if q.1 < 17 then 0 else 0) else (if q.1 < 19 then 0 else 0)) else (if q.1 < 22 then (if q.1 < 21 then 0 else 0) else (if q.1 < 23 then 0 else 178916010))) else (if q.1 < 28 then (if q.1 < 26 then (if q.1 < 25 then 0 else 50529027) else (if q.1 < 27 then 0 else 202116108)) else (if q.1 < 30 then (if q.1 < 29 then 286331153 else 572662306) else (if q.1 < 31 then 1145324612 else 2290649224)))))
-  | 1 => (if q.1 < 16 then (if q.1 < 8 then (if q.1 < 4 then (if q.1 < 2 then (if q.1 < 1 then 0 else 0) else (if q.1 < 3 then 0 else 0)) else (if q.1 < 6 then (if q.1 < 5 then 0 else 0) else (if q.1 < 7 then 0 else 0))) else (if q.1 < 12 then (if q.1 < 10 then (if q.1 < 9 then 0 else 0) else (if q.1 < 11 then 0 else 0)) else (if q.1 < 14 then (if q.1 < 13 then 0 else 0) else (if q.1 < 15 then 0 else 0)))) else (if q.1 < 24 then (if q.1 < 20 then (if q.1 < 18 then (if q.1 < 17 then 0 else 0) else (if q.1 < 19 then 327685 else 655370)) else (if q.1 < 22 then (if q.1 < 21 then 0 else 0) else (if q.1 < 23 then 0 else 0))) else (if q.1 < 28 then (if q.1 < 26 then (if q.1 < 25 then 0 else 0) else (if q.1 < 27 then 0 else 0)) else (if q.1 < 30 then (if q.1 < 29 then 0 else 0) else (if q.1 < 31 then 0 else 0)))))
-  | 2 => (if q.1 < 16 then (if q.1 < 8 then (if q.1 < 4 then (if q.1 < 2 then (if q.1 < 1 then 0 else 0) else (if q.1 < 3 then 0 else 0)) else (if q.1 < 6 then (if q.1 < 5 then 0 else 34) else (if q.1 < 7 then 0 else 136))) else (if q.1 < 12 then (if q.1 < 10 then (if q.1 < 9 then 0 else 0) else (if q.1 < 11 then 0 else 0)) else (if q.1 < 14 then (if q.1 < 13 then 0 else 0) else (if q.1 < 15 then 0 else 0)))) else (if q.1 < 24 then (if q.1 < 20 then (if q.1 < 18 then (if q.1 < 17 then 0 else 0) else (if q.1 < 19 then 0 else 0)) else (if q.1 < 22 then (if q.1 < 21 then 0 else 0) else (if q.1 < 23 then 0 else 0))) else (if q.1 < 28 then (if q.1 < 26 then (if q.1 < 25 then 0 else 0) else (if q.1 < 27 then 0 else 0)) else (if q.1 < 30 then (if q.1 < 29 then 0 else 0) else (if q.1 < 31 then 0 else 0)))))
-  | 3 => (if q.1 < 16 then (if q.1 < 8 then (if q.1 < 4 then (if q.1 < 2 then (if q.1 < 1 then 1 else 2) else (if q.1 < 3 then 4 else 8)) else (if q.1 < 6 then (if q.1 < 5 then 0 else 0) else (if q.1 < 7 then 0 else 0))) else (if q.1 < 12 then (if q.1 < 10 then (if q.1 < 9 then 0 else 0) else (if q.1 < 11 then 0 else 0)) else (if q.1 < 14 then (if q.1 < 13 then 0 else 0) else (if q.1 < 15 then 0 else 0)))) else (if q.1 < 24 then (if q.1 < 20 then (if q.1 < 18 then (if q.1 < 17 then 0 else 0) else (if q.1 < 19 then 0 else 0)) else (if q.1 < 22 then (if q.1 < 21 then 0 else 0) else (if q.1 < 23 then 0 else 0))) else (if q.1 < 28 then (if q.1 < 26 then (if q.1 < 25 then 0 else 0) else (if q.1 < 27 then 0 else 0)) else (if q.1 < 30 then (if q.1 < 29 then 0 else 0) else (if q.1 < 31 then 0 else 0)))))
+  | 0 => ([0, 0, 0, 0, 0, 33686016, 0, 134744064, 0, 0, 0, 789516, 0, 0, 71582788, 143165576, 0, 0, 0, 0, 0, 0, 0, 178916010, 0, 50529027, 0, 202116108, 286331153, 572662306, 1145324612, 2290649224] : List ℕ).getD q.1 0
+  | 1 => ([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 327685, 655370, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : List ℕ).getD q.1 0
+  | 2 => ([0, 0, 0, 0, 0, 34, 0, 136, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : List ℕ).getD q.1 0
+  | 3 => ([1, 2, 4, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : List ℕ).getD q.1 0
   | _ => 0
 
 private lemma nfaPre_testBit : ∀ sym : Fin 4, ∀ q' q : Fin 32,
     (nfaPre sym q').testBit q.1 = decide (∃ r2 : Fin 8, nfaStep q sym r2 = some q') := by decide
 
 private def dfaMask (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 302252033 else 2055227424) else (if s.1 < 3 then 262144 else 0)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 4202743968) else (if s.1 < 7 then 32 else 1207977984))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 301989888 else 160) else (if s.1 < 11 then 545259520 else 3363883136)) else (if s.1 < 14 then (if s.1 < 13 then 847249440 else 2692775936) else (if s.1 < 15 then 128 else (if s.1 < 16 then 2994765856 else 2155905024)))))
+  ([302252033, 2055227424, 262144, 0, 1, 4202743968, 32, 1207977984, 301989888, 160, 545259520, 3363883136, 847249440, 2692775936, 128, 2994765856, 2155905024] : List ℕ).getD s.1 0
 
 private def dfaTransVal (s : Fin 17) (sym : Fin 4) : ℕ :=
   match s.1 with
@@ -517,23 +517,23 @@ private lemma dp_succ_eq (n : ℕ) (s' : Fin 17) :
     dp (n + 1) s' = ∑ s : Fin 17, ∑ sym : Fin 4, if dfaTrans s sym = s' then dp n s else 0 := rfl
 
 private def tbl_0 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 1 else 0) else (if s.1 < 3 then 0 else 0)) else (if s.1 < 6 then (if s.1 < 5 then 0 else 0) else (if s.1 < 7 then 0 else 0))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 0 else 0) else (if s.1 < 11 then 0 else 0)) else (if s.1 < 14 then (if s.1 < 13 then 0 else 0) else (if s.1 < 15 then 0 else (if s.1 < 16 then 0 else 0)))))
+  ([1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : List ℕ).getD s.1 0
 private def tbl_1 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 0 else 1) else (if s.1 < 3 then 1 else 1)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 0) else (if s.1 < 7 then 0 else 0))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 0 else 0) else (if s.1 < 11 then 0 else 0)) else (if s.1 < 14 then (if s.1 < 13 then 0 else 0) else (if s.1 < 15 then 0 else (if s.1 < 16 then 0 else 0)))))
+  ([0, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] : List ℕ).getD s.1 0
 private def tbl_2 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 0 else 0) else (if s.1 < 3 then 2 else 9)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 1) else (if s.1 < 7 then 1 else 1))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 1 else 0) else (if s.1 < 11 then 0 else 0)) else (if s.1 < 14 then (if s.1 < 13 then 0 else 0) else (if s.1 < 15 then 0 else (if s.1 < 16 then 0 else 0)))))
+  ([0, 0, 2, 9, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0] : List ℕ).getD s.1 0
 private def tbl_3 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 0 else 0) else (if s.1 < 3 then 3 else 51)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 1) else (if s.1 < 7 then 1 else 2))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 1 else 1) else (if s.1 < 11 then 1 else 1)) else (if s.1 < 14 then (if s.1 < 13 then 1 else 0) else (if s.1 < 15 then 0 else (if s.1 < 16 then 0 else 0)))))
+  ([0, 0, 3, 51, 1, 1, 1, 2, 1, 1, 1, 1, 1, 0, 0, 0, 0] : List ℕ).getD s.1 0
 private def tbl_4 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 0 else 0) else (if s.1 < 3 then 4 else 233)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 1) else (if s.1 < 7 then 2 else 3))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 1 else 2) else (if s.1 < 11 then 1 else 3)) else (if s.1 < 14 then (if s.1 < 13 then 1 else 2) else (if s.1 < 15 then 1 else (if s.1 < 16 then 1 else 0)))))
+  ([0, 0, 4, 233, 1, 1, 2, 3, 1, 2, 1, 3, 1, 2, 1, 1, 0] : List ℕ).getD s.1 0
 private def tbl_5 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 0 else 0) else (if s.1 < 3 then 5 else 984)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 1) else (if s.1 < 7 then 4 else 4))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 1 else 3) else (if s.1 < 11 then 2 else 6)) else (if s.1 < 14 then (if s.1 < 13 then 1 else 5) else (if s.1 < 15 then 4 else (if s.1 < 16 then 2 else 1)))))
+  ([0, 0, 5, 984, 1, 1, 4, 4, 1, 3, 2, 6, 1, 5, 4, 2, 1] : List ℕ).getD s.1 0
 private def tbl_6 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 0 else 0) else (if s.1 < 3 then 6 else 4028)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 1) else (if s.1 < 7 then 7 else 5))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 1 else 4) else (if s.1 < 11 then 4 else 10)) else (if s.1 < 14 then (if s.1 < 13 then 1 else 10) else (if s.1 < 15 then 10 else (if s.1 < 16 then 3 else 5)))))
+  ([0, 0, 6, 4028, 1, 1, 7, 5, 1, 4, 4, 10, 1, 10, 10, 3, 5] : List ℕ).getD s.1 0
 private def tbl_7 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 0 else 0) else (if s.1 < 3 then 7 else 16272)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 1) else (if s.1 < 7 then 11 else 6))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 1 else 5) else (if s.1 < 11 then 7 else 15)) else (if s.1 < 14 then (if s.1 < 13 then 1 else 18) else (if s.1 < 15 then 20 else (if s.1 < 16 then 4 else 15)))))
+  ([0, 0, 7, 16272, 1, 1, 11, 6, 1, 5, 7, 15, 1, 18, 20, 4, 15] : List ℕ).getD s.1 0
 private def tbl_8 (s : Fin 17) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 0 else 0) else (if s.1 < 3 then 8 else 65358)) else (if s.1 < 6 then (if s.1 < 5 then 1 else 1) else (if s.1 < 7 then 16 else 7))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 1 else 6) else (if s.1 < 11 then 11 else 21)) else (if s.1 < 14 then (if s.1 < 13 then 1 else 30) else (if s.1 < 15 then 35 else (if s.1 < 16 then 5 else 35)))))
+  ([0, 0, 8, 65358, 1, 1, 16, 7, 1, 6, 11, 21, 1, 30, 35, 5, 35] : List ℕ).getD s.1 0
 
 private lemma dp_eq_tbl_0 (s : Fin 17) : dp 0 s = tbl_0 s := by revert s; decide
 private lemma dp_step_ok_1 : ∀ s' : Fin 17,

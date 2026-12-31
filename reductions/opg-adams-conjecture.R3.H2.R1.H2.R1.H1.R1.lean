@@ -1,0 +1,38 @@
+import OMAReductions.R_opg_adams_conjecture_R3_H2_R1_H2_R1
+
+/-!
+Bisect H1 at n = 150.
+-/
+
+namespace OMA.R_opg_adams_conjecture_R3_H2_R1_H2_R1_H1_R1
+
+open Classical
+open OMA.S_opg_adams_conjecture (cycles reverse)
+
+def H1 : Prop :=
+  ∀ n : ℕ, n ≤ 150 → 11 ≤ n → ∀ (adj : Fin n → Fin n → Prop), (∀ i, ¬ adj i i) →
+    (∀ i j, i ≠ j → (adj i j ↔ ¬ adj j i)) →
+    ¬ (∀ x y z, adj x y → adj y z → adj x z) →
+    (∀ v : Fin n, 5 ≤ (Finset.univ.filter (fun w => adj v w)).card ∧
+      5 ≤ (Finset.univ.filter (fun u => adj u v)).card) →
+    (∀ S : Finset (Fin n), S.Nonempty → S ≠ Finset.univ →
+      5 ≤ {p : Fin n × Fin n | p.1 ∈ S ∧ p.2 ∉ S ∧ adj p.1 p.2}.ncard) →
+    ∃ a b, adj a b ∧ (cycles (reverse adj a b)).ncard < (cycles adj).ncard
+
+def H2 : Prop :=
+  ∀ n : ℕ, 150 < n → n ≤ 300 → 11 ≤ n → ∀ (adj : Fin n → Fin n → Prop), (∀ i, ¬ adj i i) →
+    (∀ i j, i ≠ j → (adj i j ↔ ¬ adj j i)) →
+    ¬ (∀ x y z, adj x y → adj y z → adj x z) →
+    (∀ v : Fin n, 5 ≤ (Finset.univ.filter (fun w => adj v w)).card ∧
+      5 ≤ (Finset.univ.filter (fun u => adj u v)).card) →
+    (∀ S : Finset (Fin n), S.Nonempty → S ≠ Finset.univ →
+      5 ≤ {p : Fin n × Fin n | p.1 ∈ S ∧ p.2 ∉ S ∧ adj p.1 p.2}.ncard) →
+    ∃ a b, adj a b ∧ (cycles (reverse adj a b)).ncard < (cycles adj).ncard
+
+theorem main : H1 → H2 → OMA.R_opg_adams_conjecture_R3_H2_R1_H2_R1.H1 := by
+  intro h1 h2 n hhi
+  by_cases h : n ≤ 150
+  · exact h1 n h
+  · exact h2 n (Nat.lt_of_not_ge h) hhi
+
+end OMA.R_opg_adams_conjecture_R3_H2_R1_H2_R1_H1_R1

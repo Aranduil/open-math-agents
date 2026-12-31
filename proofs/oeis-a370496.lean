@@ -25,8 +25,7 @@ private theorem sopfr_le {x : ℕ} (hx : 0 < x) : sopfr x ≤ x := by
     sum_le_prod x.primeFactorsList (fun _ hp => (Nat.prime_of_mem_primeFactorsList hp).two_le)
 
 private theorem sopfr_pos {x : ℕ} (hx : 1 < x) : 0 < sopfr x := by
-  have hn : x.primeFactorsList ≠ [] := fun he => by
-    rcases (Nat.primeFactorsList_eq_nil x).mp he with he | he <;> omega
+  have hn : x.primeFactorsList ≠ [] := fun he => by aesop
   obtain ⟨p, hp⟩ := List.exists_mem_of_ne_nil _ hn
   exact List.sum_pos_iff_exists_pos_nat.mpr ⟨p, hp, (Nat.prime_of_mem_primeFactorsList hp).pos⟩
 
@@ -80,16 +79,8 @@ private theorem mem_terms (n m : ℕ) :
   | succ n ih =>
     simp only [terms, List.mem_append, List.mem_singleton, ih, ← f_succ]
     constructor
-    · rintro ((h | ⟨i, hi, he⟩) | h)
-      · exact Or.inl h
-      · exact Or.inr ⟨i, by omega, he⟩
-      · exact Or.inr ⟨n + 1, le_rfl, h.symm⟩
-    · rintro (h | ⟨i, hi, he⟩)
-      · exact Or.inl (Or.inl h)
-      · by_cases ht : i ≤ n
-        · exact Or.inl (Or.inr ⟨i, ht, he⟩)
-        · have : i = n + 1 := by omega
-          exact Or.inr (this ▸ he).symm
+    · grind
+    · grind
 
 private theorem f_inj : Function.Injective f := by
   apply Function.Injective.of_lt_imp_ne
@@ -209,10 +200,7 @@ private theorem f_hits {m : ℕ} (hm : 1 < m) : ∃ n, f n = m := by
   have hle := Nat.le_of_dvd (Nat.mul_pos (by omega) (sopfr_pos hxpos)) hdvd
   have hprod : t * t * t ≤ p * q * r :=
     Nat.mul_le_mul (Nat.mul_le_mul (by omega) (by omega)) (by omega)
-  have hstrict : (9 * t) * (9 * t) < t * t * t := by
-    have hh := Nat.mul_lt_mul_of_pos_right (show 81 < t by omega)
-      (Nat.mul_pos (show 0 < t by omega) (show 0 < t by omega))
-    convert hh using 1 <;> ring
+  have hstrict : (9 * t) * (9 * t) < t * t * t := by nlinarith
   exact (not_lt_of_ge (hprod.trans (hle.trans
     (Nat.mul_le_mul hx ((sopfr_le (by omega)).trans hx))))) hstrict
 
@@ -245,6 +233,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a370496.main := by
   · intro m hm
     change 1 ≤ m at hm
     by_cases h : m = 1
-    · exact ⟨1, by change 1 ≤ 1; exact le_rfl, a_one.trans h.symm⟩
+    · aesop
     · obtain ⟨i, hi⟩ := f_hits (show 1 < m by omega)
       exact ⟨i + 2, by change 1 ≤ i + 2; omega, (a_add_two i).trans hi⟩

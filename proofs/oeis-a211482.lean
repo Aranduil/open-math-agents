@@ -13,9 +13,9 @@ private lemma sol_pos {a b c : ℤ} (h : a * b + a * c + b * c = a * b * c)
     have : 1 ≤ b * c := by nlinarith
     nlinarith
   · have : 1 ≤ a * b := by nlinarith
-    nlinarith [mul_le_mul_of_nonneg_left (show 2 ≤ c by omega) (show 0 ≤ a * b by nlinarith)]
+    nlinarith
   · have : 1 ≤ a * c := by nlinarith
-    nlinarith [mul_le_mul_of_nonneg_left (show 2 ≤ b by omega) (show 0 ≤ a * c by nlinarith)]
+    nlinarith
   · have hbc : 0 ≤ b * c - b - c := by nlinarith
     have : a * (b * c - b - c) ≤ 0 := mul_nonpos_of_nonpos_of_nonneg (by omega) hbc
     nlinarith
@@ -66,12 +66,12 @@ private lemma outer (n : ℕ) (hn : 6 ≤ n) {w x y : ℤ}
     · rcases (show x = (n : ℤ) + 1 ∨ x = -((n : ℤ) + 1) by omega) with e | e <;> simp [shell, hw, h, e]
   by_cases hx : x = 0
   · rcases mul_eq_zero.mp (by simpa [Sol, hx] using hs : w * y = 0) with h | h
-    · rcases (show y = (n : ℤ) + 1 ∨ y = -((n : ℤ) + 1) by omega) with e | e <;> simp [shell, hx, h, e]
+    · omega
     · rcases (show w = (n : ℤ) + 1 ∨ w = -((n : ℤ) + 1) by omega) with e | e <;> simp [shell, hx, h, e]
   by_cases hy : y = 0
   · rcases mul_eq_zero.mp (by simpa [Sol, hy] using hs : w * x = 0) with h | h
-    · rcases (show x = (n : ℤ) + 1 ∨ x = -((n : ℤ) + 1) by omega) with e | e <;> simp [shell, hy, h, e]
-    · rcases (show w = (n : ℤ) + 1 ∨ w = -((n : ℤ) + 1) by omega) with e | e <;> simp [shell, hy, h, e]
+    · omega
+    · omega
   by_cases hw1 : w = 1
   · have : x + y = 0 := by unfold Sol at hs; rw [hw1] at hs; linarith
     rcases (show x = (n : ℤ) + 1 ∨ x = -((n : ℤ) + 1) by omega) with e | e <;>

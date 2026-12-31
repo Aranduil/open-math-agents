@@ -1,129 +1,58 @@
 import OMAStatements.S_oeis_a212836
-open Fin
-open Finset
 
-/-!
-Fix the middle letter of the word. At either boundary of the alphabet
-there are n choices for each endpoint. At each of the n-1 interior
-letters there are n+1 choices for each endpoint.
--/
+open Fin Finset OMA.S_oeis_a212836
 
-namespace AvoidAdjacentExtremes
-
-open OMA.S_oeis_a212836
-
-private lemma adj_comm (n x y : ℕ) : adj n x y ↔ adj n y x := by
-  unfold adj
-  tauto
-
-private def allowed (n : ℕ) (b : Fin (n+1)) : Finset (Fin (n+1)) :=
-  univ.filter fun x => ¬ adj n b x
-
-private theorem middle_count (n : ℕ) (b : Fin (n+1)) :
-    ((univ.filter (good n)).filter (fun f => f 1 = b)).card =
-      (allowed n b).card ^ 2 := by
-  classical
-  rw [pow_two, ← card_product]
-  apply card_bij (fun f _ => (f 0, f 2))
-  · intro f hf
-    obtain ⟨hf, hb⟩ := mem_filter.1 hf
-    obtain ⟨h₀, h₂⟩ := (mem_filter.1 hf).2
-    simpa [allowed, ← hb, adj_comm n (f 1) (f 0)] using And.intro h₀ h₂
-  · intro f hf g hg e
-    obtain ⟨_, hf⟩ := mem_filter.1 hf
-    obtain ⟨_, hg⟩ := mem_filter.1 hg
-    funext i
-    fin_cases i
-    · exact congrArg Prod.fst e
-    · exact hf.trans hg.symm
-    · exact congrArg Prod.snd e
-  · rintro ⟨x,y⟩ hxy
-    obtain ⟨hx, hy⟩ := mem_product.1 hxy
-    have hx' := (mem_filter.1 hx).2
-    have hy' := (mem_filter.1 hy).2
-    refine ⟨![x,b,y], ?_, rfl⟩
-    simpa [good, adj_comm n (x : ℕ) b] using And.intro hx' hy'
-
-private theorem choices (n : ℕ) (hn : 0 < n) (b : Fin (n+1)) :
-    (allowed n b).card = if (b : ℕ) = 0 ∨ (b : ℕ) = n then n else n+1 := by
-  classical
-  by_cases hb : (b : ℕ) = 0
-  · have he : allowed n b = univ.erase (last n) := by
-      ext x
-      simp only [allowed, mem_filter, mem_univ, true_and, adj,
-        hb, mem_erase, and_true, ne_eq, Fin.ext_iff, val_last]
-      omega
-    simp [he, hb]
-  by_cases ht : (b : ℕ) = n
-  · have he : allowed n b = univ.erase 0 := by
-      ext x
-      simp only [allowed, mem_filter, mem_univ, true_and, adj,
-        ht, mem_erase, and_true, ne_eq, Fin.ext_iff, val_zero]
-      omega
-    simp [he, ht]
-  have he : allowed n b = univ := by
-    ext x
-    simp [allowed, adj, hb, ht]
-  simp [he, hb, ht]
-
+-- With middle letter fixed, the endpoint choices are independent.
 private theorem count (n : ℕ) (hn : 1 ≤ n) :
     (a n : ℤ) = (n : ℤ)^3 + 3*(n : ℤ)^2 - n - 1 := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k+1 := ⟨n-1, by omega⟩
-  have h : a (k+1) = ∑ b : Fin ((k+1)+1), (allowed (k+1) b).card ^ 2 := by
-    simp_rw [← middle_count]
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
+  let allowed (b : Fin (k+2)) := univ.filter (fun x : Fin (k+2) => ¬ adj (k+1) b x)
+  have fiber (b : Fin (k+2)) :
+      ((univ.filter (good (k+1))).filter (fun f => f 1 = b)).card = (allowed b).card ^ 2 := by
+    rw [sq, ← card_product]
+    refine card_nbij' (fun f => (f 0, f 2)) (fun p => ![p.1,b,p.2]) ?_ ?_ ?_ ?_
+    · simp [Set.MapsTo, allowed, good, adj]
+      grind
+    · simp [Set.MapsTo, allowed, good, adj]
+      grind
+    · intro f hf
+      have hb := (mem_filter.mp hf).2
+      funext i
+      fin_cases i
+      · rfl
+      · exact hb.symm
+      · rfl
+    · intro p _
+      rfl
+  have h : a (k+1) = ∑ b : Fin (k+2), (allowed b).card ^ 2 := by
+    simp_rw [← fiber]
     simpa [a] using (sum_card_fiberwise_eq_card_filter
       (univ.filter (good (k+1))) univ (fun f => f 1)).symm
-  simp_rw [choices (k+1) (by omega)] at h
-  rw [sum_univ_succ, sum_univ_castSucc] at h
-  have middle (b : Fin k) : (b : ℕ) ≠ k := by omega
-  simp [val_succ, middle] at h
-  rw [h]
-  push_cast
-  ring
-
-private theorem countQ (n : ℕ) (hn : 1 ≤ n) :
-    (a n : ℚ) = (n : ℚ)^3 + 3*(n : ℚ)^2 - n - 1 := by
-  exact_mod_cast count n hn
-
-private theorem backward (n : ℕ) (hn : 4 < n) :
-    (a n : ℤ) = 4 * a (n-1) - 6 * a (n-2) + 4 * a (n-3) - a (n-4) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k+5 := ⟨n-5, by omega⟩
-  simp only [show k+5-1 = k+4 by omega, show k+5-2 = k+3 by omega,
-    show k+5-3 = k+2 by omega, show k+5-4 = k+1 by omega]
-  rw [count _ (by omega), count _ (by omega), count _ (by omega),
-    count _ (by omega), count _ (by omega)]
-  push_cast
+  have left : allowed 0 = univ.erase (last (k+1)) := by
+    ext x
+    simp only [allowed, adj, mem_filter, mem_univ, mem_erase, Fin.ext_iff, val_last, val_zero, ne_eq, true_and, and_true]
+    omega
+  have right : allowed (last (k+1)) = univ.erase 0 := by
+    ext x
+    simp only [allowed, adj, mem_filter, mem_univ, mem_erase, Fin.ext_iff, val_last, val_zero, ne_eq, true_and, and_true]
+    omega
+  have middle (b : Fin k) : allowed b.castSucc.succ = univ := by
+    ext
+    simp [allowed, adj, show b.val ≠ k by omega]
+  rw [h, sum_univ_succ, sum_univ_castSucc]
+  simp [middle, left, right]
   ring
 
 open PowerSeries in
-private theorem generating :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1-X)^4 =
-      X*(2+9*X-6*X^2+X^3) := by
-  let F := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
-  change F * _ = _
-  suffices H : F - (4:ℕ) • (F*X^1) + (6:ℕ) • (F*X^2)
-      - (4:ℕ) • (F*X^3) + F*X^4 =
-      (2:ℕ) • (X^1 : PowerSeries ℚ) + (9:ℕ) • X^2 - (6:ℕ) • X^3 + X^4 by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat] at H
-    linear_combination H
-  ext n
-  simp only [map_add, map_sub, map_nsmul]
-  simp only [nsmul_eq_mul, Nat.cast_ofNat, coeff_mul_X_pow', coeff_X_pow, F, coeff_mk]
-  rcases n with _ | _ | _ | _ | _ | k
-  · norm_num
-  · norm_num [countQ]
-  · norm_num [countQ]
-  · norm_num [countQ]
-  · norm_num [countQ]
-  have recQ := congrArg (fun z : ℤ => (z : ℚ)) (backward (k+5) (by omega))
-  push_cast at recQ
-  simp [show 1 ≤ k+5 by omega, show 2 ≤ k+5 by omega, show 3 ≤ k+5 by omega,
-    show 4 ≤ k+5 by omega, show k+5 ≠ 2 by omega,
-    show k+5 ≠ 3 by omega, show k+5 ≠ 4 by omega]
-  linarith
-
-theorem result : type_of% @OMA.S_oeis_a212836.main := ⟨count, generating, backward⟩
-
-end AvoidAdjacentExtremes
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a212836.main := AvoidAdjacentExtremes.result
+theorem OMA.solution : type_of% @OMA.S_oeis_a212836.main := by
+  refine ⟨count, ?_, ?_⟩
+  · have c (n : ℕ) : (a (n+1) : ℚ) = (n+1 : ℚ)^3+3*(n+1 : ℚ)^2-(n+1)-1 := by
+      exact_mod_cast count (n+1) (by omega)
+    rw [show (1-X : ℚ⟦X⟧)^4 = 1-X*4+X^2*6-X^3*4+X^4 by ring]
+    ext n
+    rcases n with _|_|_|_|_|n <;>
+      simp [mul_add, mul_sub, ← mul_assoc, ← map_ofNat C, pow_succ, coeff_succ_mul_X, c, coeff_X] <;> ring
+  · intro n hn
+    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp (disch := omega) [count]
+    ring

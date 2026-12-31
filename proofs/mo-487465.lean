@@ -15,11 +15,9 @@ private lemma canc {R : Type} [CommRing R] (y : R) (d : ℕ) (hd : Odd d) :
       rw [he.neg_pow, hj.neg_pow]; ring
     · have hj : Even (d-i) := by obtain ⟨k,hk⟩ := hd; obtain ⟨l,hl⟩ := ho; exact ⟨k-l, by omega⟩
       rw [ho.neg_pow, hj.neg_pow]; ring
-  · intro i hi _; have h : i ≤ d := by simpa using hi
-    obtain ⟨k,hk⟩ := hd; omega
+  · grind
   · intro i hi; simp
-  · intro i hi; have h : i ≤ d := by simpa using hi
-    exact Nat.sub_sub_self h
+  · grind
 
 theorem OMA.solution : type_of% @OMA.S_mo_487465.main := by
   intro R _ a b d hd

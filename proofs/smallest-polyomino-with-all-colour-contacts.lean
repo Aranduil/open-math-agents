@@ -5,6 +5,7 @@ import Mathlib.Data.Finset.Prod
 import Mathlib.Data.Int.Interval
 import Mathlib.Logic.Relation
 import Mathlib.Tactic
+open Finset
 
 /-!
 # Smallest polyomino realizing all contacts among 23 colors (OEIS A278299)
@@ -199,17 +200,17 @@ private def col (u : Cell) : Fin 23 := colorNat u.2.toNat u.1.toNat
 private lemma mem_P_iff (u : Cell) :
     u ∈ P ↔ (0 ≤ u.1 ∧ u.1 ≤ 10 ∧ 0 ≤ u.2 ∧ u.2 ≤ 11) ∨
             (u.1 = 11 ∧ 2 ≤ u.2 ∧ u.2 ≤ 8) := by
-  simp only [P, Finset.mem_union, Finset.mem_product, Finset.mem_Icc, Finset.mem_singleton]
+  simp only [P, mem_union, mem_product, mem_Icc, mem_singleton]
   tauto
 
 private lemma hP_card : P.card = 139 := by
   dsimp only [P]
-  rw [Finset.card_union_of_disjoint, Finset.card_product, Finset.card_product]
-  · simp only [Finset.card_singleton, Int.card_Icc]
+  rw [card_union_of_disjoint, card_product, card_product]
+  · simp only [card_singleton, Int.card_Icc]
     rfl
-  · rw [Finset.disjoint_left]
+  · rw [disjoint_left]
     intro u hu1 hu2
-    simp only [Finset.mem_product, Finset.mem_Icc, Finset.mem_singleton] at hu1 hu2
+    simp only [mem_product, mem_Icc, mem_singleton] at hu1 hu2
     omega
 
 private abbrev Step (x y : Cell) : Prop := x ∈ P ∧ y ∈ P ∧ Adj x y
@@ -283,568 +284,59 @@ private lemma mk_pair {i j : Fin 23} (u v : Cell) (h : validWitness u v i j = tr
     ∃ x ∈ P, ∃ y ∈ P, Adj x y ∧ col x = i ∧ col y = j := by
   simp only [validWitness, Bool.and_eq_true, inPBool, adjBool, decide_eq_true_eq, beq_iff_eq] at h
   rcases h with ⟨⟨⟨⟨hu, hv⟩, hadj⟩, hcu⟩, hcv⟩
-  refine ⟨u, (mem_P_iff u).mpr hu, v, (mem_P_iff v).mpr hv, ?_, hcu, hcv⟩
+  refine ⟨u, (mem_P_iff u).2 hu, v, (mem_P_iff v).2 hv, ?_, hcu, hcv⟩
   rcases hadj with h | h | h | h
-  · exact Or.inl (Or.inl h)
-  · exact Or.inl (Or.inr h)
-  · exact Or.inr (Or.inl h)
-  · exact Or.inr (Or.inr h)
+  exacts [Or.inl (Or.inl h), Or.inl (Or.inr h), Or.inr (Or.inl h), Or.inr (Or.inr h)]
 
 private lemma hP_real : Realizes P col := by
   intro i j hij
   fin_cases i
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact mk_pair (0, 3) (0, 4) rfl
-    · exact mk_pair (4, 5) (5, 5) rfl
-    · exact mk_pair (0, 3) (1, 3) rfl
-    · exact mk_pair (2, 4) (2, 3) rfl
-    · exact mk_pair (10, 5) (11, 5) rfl
-    · exact mk_pair (0, 6) (0, 7) rfl
-    · exact mk_pair (0, 3) (0, 2) rfl
-    · exact mk_pair (0, 6) (1, 6) rfl
-    · exact mk_pair (2, 4) (2, 5) rfl
-    · exact mk_pair (10, 11) (9, 11) rfl
-    · exact mk_pair (10, 0) (9, 0) rfl
-    · exact mk_pair (0, 6) (0, 5) rfl
-    · exact mk_pair (2, 4) (1, 4) rfl
-    · exact mk_pair (4, 5) (3, 5) rfl
-    · exact mk_pair (10, 5) (10, 6) rfl
-    · exact mk_pair (4, 5) (4, 4) rfl
-    · exact mk_pair (4, 5) (4, 6) rfl
-    · exact mk_pair (10, 5) (10, 4) rfl
-    · exact mk_pair (10, 11) (10, 10) rfl
-    · exact mk_pair (10, 5) (9, 5) rfl
-    · exact mk_pair (2, 4) (3, 4) rfl
-    · exact mk_pair (10, 0) (10, 1) rfl
+    exacts [absurd hij (by decide), mk_pair (0, 3) (0, 4) rfl, mk_pair (4, 5) (5, 5) rfl, mk_pair (0, 3) (1, 3) rfl, mk_pair (2, 4) (2, 3) rfl, mk_pair (10, 5) (11, 5) rfl, mk_pair (0, 6) (0, 7) rfl, mk_pair (0, 3) (0, 2) rfl, mk_pair (0, 6) (1, 6) rfl, mk_pair (2, 4) (2, 5) rfl, mk_pair (10, 11) (9, 11) rfl, mk_pair (10, 0) (9, 0) rfl, mk_pair (0, 6) (0, 5) rfl, mk_pair (2, 4) (1, 4) rfl, mk_pair (4, 5) (3, 5) rfl, mk_pair (10, 5) (10, 6) rfl, mk_pair (4, 5) (4, 4) rfl, mk_pair (4, 5) (4, 6) rfl, mk_pair (10, 5) (10, 4) rfl, mk_pair (10, 11) (10, 10) rfl, mk_pair (10, 5) (9, 5) rfl, mk_pair (2, 4) (3, 4) rfl, mk_pair (10, 0) (10, 1) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (5, 6) (5, 5) rfl
-    · exact mk_pair (5, 6) (5, 7) rfl
-    · exact mk_pair (10, 3) (9, 3) rfl
-    · exact mk_pair (9, 9) (8, 9) rfl
-    · exact mk_pair (6, 8) (6, 7) rfl
-    · exact mk_pair (6, 8) (7, 8) rfl
-    · exact mk_pair (10, 3) (11, 3) rfl
-    · exact mk_pair (2, 11) (2, 10) rfl
-    · exact mk_pair (2, 11) (3, 11) rfl
-    · exact mk_pair (6, 8) (6, 9) rfl
-    · exact mk_pair (0, 4) (0, 5) rfl
-    · exact mk_pair (0, 4) (1, 4) rfl
-    · exact mk_pair (9, 9) (10, 9) rfl
-    · exact mk_pair (10, 3) (10, 2) rfl
-    · exact mk_pair (9, 9) (9, 8) rfl
-    · exact mk_pair (5, 6) (4, 6) rfl
-    · exact mk_pair (10, 3) (10, 4) rfl
-    · exact mk_pair (2, 11) (1, 11) rfl
-    · exact mk_pair (5, 6) (6, 6) rfl
-    · exact mk_pair (9, 9) (9, 10) rfl
-    · exact mk_pair (6, 8) (5, 8) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), mk_pair (5, 6) (5, 5) rfl, mk_pair (5, 6) (5, 7) rfl, mk_pair (10, 3) (9, 3) rfl, mk_pair (9, 9) (8, 9) rfl, mk_pair (6, 8) (6, 7) rfl, mk_pair (6, 8) (7, 8) rfl, mk_pair (10, 3) (11, 3) rfl, mk_pair (2, 11) (2, 10) rfl, mk_pair (2, 11) (3, 11) rfl, mk_pair (6, 8) (6, 9) rfl, mk_pair (0, 4) (0, 5) rfl, mk_pair (0, 4) (1, 4) rfl, mk_pair (9, 9) (10, 9) rfl, mk_pair (10, 3) (10, 2) rfl, mk_pair (9, 9) (9, 8) rfl, mk_pair (5, 6) (4, 6) rfl, mk_pair (10, 3) (10, 4) rfl, mk_pair (2, 11) (1, 11) rfl, mk_pair (5, 6) (6, 6) rfl, mk_pair (9, 9) (9, 10) rfl, mk_pair (6, 8) (5, 8) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (7, 3) (7, 4) rfl
-    · exact mk_pair (4, 9) (5, 9) rfl
-    · exact mk_pair (1, 0) (2, 0) rfl
-    · exact mk_pair (5, 0) (6, 0) rfl
-    · exact mk_pair (5, 0) (5, 1) rfl
-    · exact mk_pair (9, 7) (8, 7) rfl
-    · exact mk_pair (7, 3) (8, 3) rfl
-    · exact mk_pair (9, 7) (10, 7) rfl
-    · exact mk_pair (5, 5) (6, 5) rfl
-    · exact mk_pair (1, 0) (1, 1) rfl
-    · exact mk_pair (4, 9) (4, 8) rfl
-    · exact mk_pair (7, 3) (7, 2) rfl
-    · exact mk_pair (7, 3) (6, 3) rfl
-    · exact mk_pair (9, 7) (9, 8) rfl
-    · exact mk_pair (5, 0) (4, 0) rfl
-    · exact mk_pair (1, 0) (0, 0) rfl
-    · exact mk_pair (9, 7) (9, 6) rfl
-    · exact mk_pair (4, 9) (4, 10) rfl
-    · exact mk_pair (4, 9) (3, 9) rfl
-    · exact mk_pair (5, 5) (5, 4) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (7, 3) (7, 4) rfl, mk_pair (4, 9) (5, 9) rfl, mk_pair (1, 0) (2, 0) rfl, mk_pair (5, 0) (6, 0) rfl, mk_pair (5, 0) (5, 1) rfl, mk_pair (9, 7) (8, 7) rfl, mk_pair (7, 3) (8, 3) rfl, mk_pair (9, 7) (10, 7) rfl, mk_pair (5, 5) (6, 5) rfl, mk_pair (1, 0) (1, 1) rfl, mk_pair (4, 9) (4, 8) rfl, mk_pair (7, 3) (7, 2) rfl, mk_pair (7, 3) (6, 3) rfl, mk_pair (9, 7) (9, 8) rfl, mk_pair (5, 0) (4, 0) rfl, mk_pair (1, 0) (0, 0) rfl, mk_pair (9, 7) (9, 6) rfl, mk_pair (4, 9) (4, 10) rfl, mk_pair (4, 9) (3, 9) rfl, mk_pair (5, 5) (5, 4) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (1, 3) (2, 3) rfl
-    · exact mk_pair (8, 0) (8, 1) rfl
-    · exact mk_pair (5, 7) (6, 7) rfl
-    · exact mk_pair (2, 7) (1, 7) rfl
-    · exact mk_pair (4, 11) (5, 11) rfl
-    · exact mk_pair (5, 7) (4, 7) rfl
-    · exact mk_pair (4, 11) (3, 11) rfl
-    · exact mk_pair (8, 0) (9, 0) rfl
-    · exact mk_pair (2, 7) (3, 7) rfl
-    · exact mk_pair (1, 3) (1, 4) rfl
-    · exact mk_pair (1, 3) (1, 2) rfl
-    · exact mk_pair (7, 4) (8, 4) rfl
-    · exact mk_pair (8, 0) (7, 0) rfl
-    · exact mk_pair (2, 7) (2, 8) rfl
-    · exact mk_pair (7, 4) (6, 4) rfl
-    · exact mk_pair (7, 4) (7, 5) rfl
-    · exact mk_pair (4, 11) (4, 10) rfl
-    · exact mk_pair (2, 7) (2, 6) rfl
-    · exact mk_pair (5, 7) (5, 8) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (1, 3) (2, 3) rfl, mk_pair (8, 0) (8, 1) rfl, mk_pair (5, 7) (6, 7) rfl, mk_pair (2, 7) (1, 7) rfl, mk_pair (4, 11) (5, 11) rfl, mk_pair (5, 7) (4, 7) rfl, mk_pair (4, 11) (3, 11) rfl, mk_pair (8, 0) (9, 0) rfl, mk_pair (2, 7) (3, 7) rfl, mk_pair (1, 3) (1, 4) rfl, mk_pair (1, 3) (1, 2) rfl, mk_pair (7, 4) (8, 4) rfl, mk_pair (8, 0) (7, 0) rfl, mk_pair (2, 7) (2, 8) rfl, mk_pair (7, 4) (6, 4) rfl, mk_pair (7, 4) (7, 5) rfl, mk_pair (4, 11) (4, 10) rfl, mk_pair (2, 7) (2, 6) rfl, mk_pair (5, 7) (5, 8) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (5, 9) (5, 10) rfl
-    · exact mk_pair (9, 3) (9, 2) rfl
-    · exact mk_pair (5, 2) (5, 1) rfl
-    · exact mk_pair (11, 2) (11, 3) rfl
-    · exact mk_pair (9, 3) (8, 3) rfl
-    · exact mk_pair (7, 6) (8, 6) rfl
-    · exact mk_pair (5, 9) (6, 9) rfl
-    · exact mk_pair (9, 3) (9, 4) rfl
-    · exact mk_pair (2, 3) (3, 3) rfl
-    · exact mk_pair (5, 2) (5, 3) rfl
-    · exact mk_pair (11, 2) (10, 2) rfl
-    · exact mk_pair (2, 3) (2, 2) rfl
-    · exact mk_pair (5, 2) (6, 2) rfl
-    · exact mk_pair (7, 6) (7, 7) rfl
-    · exact mk_pair (7, 6) (7, 5) rfl
-    · exact mk_pair (7, 6) (6, 6) rfl
-    · exact mk_pair (5, 2) (4, 2) rfl
-    · exact mk_pair (5, 9) (5, 8) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (5, 9) (5, 10) rfl, mk_pair (9, 3) (9, 2) rfl, mk_pair (5, 2) (5, 1) rfl, mk_pair (11, 2) (11, 3) rfl, mk_pair (9, 3) (8, 3) rfl, mk_pair (7, 6) (8, 6) rfl, mk_pair (5, 9) (6, 9) rfl, mk_pair (9, 3) (9, 4) rfl, mk_pair (2, 3) (3, 3) rfl, mk_pair (5, 2) (5, 3) rfl, mk_pair (11, 2) (10, 2) rfl, mk_pair (2, 3) (2, 2) rfl, mk_pair (5, 2) (6, 2) rfl, mk_pair (7, 6) (7, 7) rfl, mk_pair (7, 6) (7, 5) rfl, mk_pair (7, 6) (6, 6) rfl, mk_pair (5, 2) (4, 2) rfl, mk_pair (5, 9) (5, 8) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (5, 10) (6, 10) rfl
-    · exact mk_pair (11, 5) (11, 6) rfl
-    · exact mk_pair (5, 10) (5, 11) rfl
-    · exact mk_pair (8, 1) (9, 1) rfl
-    · exact mk_pair (8, 1) (8, 2) rfl
-    · exact mk_pair (8, 9) (8, 8) rfl
-    · exact mk_pair (2, 0) (3, 0) rfl
-    · exact mk_pair (4, 3) (3, 3) rfl
-    · exact mk_pair (4, 3) (5, 3) rfl
-    · exact mk_pair (8, 9) (8, 10) rfl
-    · exact mk_pair (4, 3) (4, 4) rfl
-    · exact mk_pair (11, 5) (11, 4) rfl
-    · exact mk_pair (8, 1) (7, 1) rfl
-    · exact mk_pair (2, 0) (2, 1) rfl
-    · exact mk_pair (5, 10) (4, 10) rfl
-    · exact mk_pair (4, 3) (4, 2) rfl
-    · exact mk_pair (8, 9) (7, 9) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (5, 10) (6, 10) rfl, mk_pair (11, 5) (11, 6) rfl, mk_pair (5, 10) (5, 11) rfl, mk_pair (8, 1) (9, 1) rfl, mk_pair (8, 1) (8, 2) rfl, mk_pair (8, 9) (8, 8) rfl, mk_pair (2, 0) (3, 0) rfl, mk_pair (4, 3) (3, 3) rfl, mk_pair (4, 3) (5, 3) rfl, mk_pair (8, 9) (8, 10) rfl, mk_pair (4, 3) (4, 4) rfl, mk_pair (11, 5) (11, 4) rfl, mk_pair (8, 1) (7, 1) rfl, mk_pair (2, 0) (2, 1) rfl, mk_pair (5, 10) (4, 10) rfl, mk_pair (4, 3) (4, 2) rfl, mk_pair (8, 9) (7, 9) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (0, 7) (1, 7) rfl
-    · exact mk_pair (6, 10) (7, 10) rfl
-    · exact mk_pair (9, 2) (9, 1) rfl
-    · exact mk_pair (9, 2) (8, 2) rfl
-    · exact mk_pair (6, 10) (6, 9) rfl
-    · exact mk_pair (3, 6) (3, 7) rfl
-    · exact mk_pair (6, 10) (6, 11) rfl
-    · exact mk_pair (3, 6) (3, 5) rfl
-    · exact mk_pair (9, 2) (10, 2) rfl
-    · exact mk_pair (6, 0) (7, 0) rfl
-    · exact mk_pair (3, 6) (4, 6) rfl
-    · exact mk_pair (6, 7) (7, 7) rfl
-    · exact mk_pair (6, 0) (6, 1) rfl
-    · exact mk_pair (6, 7) (6, 6) rfl
-    · exact mk_pair (3, 6) (2, 6) rfl
-    · exact mk_pair (0, 7) (0, 8) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (0, 7) (1, 7) rfl, mk_pair (6, 10) (7, 10) rfl, mk_pair (9, 2) (9, 1) rfl, mk_pair (9, 2) (8, 2) rfl, mk_pair (6, 10) (6, 9) rfl, mk_pair (3, 6) (3, 7) rfl, mk_pair (6, 10) (6, 11) rfl, mk_pair (3, 6) (3, 5) rfl, mk_pair (9, 2) (10, 2) rfl, mk_pair (6, 0) (7, 0) rfl, mk_pair (3, 6) (4, 6) rfl, mk_pair (6, 7) (7, 7) rfl, mk_pair (6, 0) (6, 1) rfl, mk_pair (6, 7) (6, 6) rfl, mk_pair (3, 6) (2, 6) rfl, mk_pair (0, 7) (0, 8) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (1, 7) (1, 6) rfl
-    · exact mk_pair (2, 9) (2, 10) rfl
-    · exact mk_pair (1, 7) (1, 8) rfl
-    · exact mk_pair (7, 8) (8, 8) rfl
-    · exact mk_pair (2, 9) (1, 9) rfl
-    · exact mk_pair (0, 2) (0, 1) rfl
-    · exact mk_pair (0, 2) (1, 2) rfl
-    · exact mk_pair (11, 6) (10, 6) rfl
-    · exact mk_pair (11, 6) (11, 7) rfl
-    · exact mk_pair (2, 9) (2, 8) rfl
-    · exact mk_pair (7, 8) (7, 7) rfl
-    · exact mk_pair (5, 1) (6, 1) rfl
-    · exact mk_pair (5, 1) (4, 1) rfl
-    · exact mk_pair (2, 9) (3, 9) rfl
-    · exact mk_pair (7, 8) (7, 9) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (1, 7) (1, 6) rfl, mk_pair (2, 9) (2, 10) rfl, mk_pair (1, 7) (1, 8) rfl, mk_pair (7, 8) (8, 8) rfl, mk_pair (2, 9) (1, 9) rfl, mk_pair (0, 2) (0, 1) rfl, mk_pair (0, 2) (1, 2) rfl, mk_pair (11, 6) (10, 6) rfl, mk_pair (11, 6) (11, 7) rfl, mk_pair (2, 9) (2, 8) rfl, mk_pair (7, 8) (7, 7) rfl, mk_pair (5, 1) (6, 1) rfl, mk_pair (5, 1) (4, 1) rfl, mk_pair (2, 9) (3, 9) rfl, mk_pair (7, 8) (7, 9) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (1, 10) (2, 10) rfl
-    · exact mk_pair (8, 7) (8, 6) rfl
-    · exact mk_pair (8, 7) (8, 8) rfl
-    · exact mk_pair (1, 10) (1, 9) rfl
-    · exact mk_pair (5, 11) (6, 11) rfl
-    · exact mk_pair (7, 10) (7, 11) rfl
-    · exact mk_pair (7, 10) (8, 10) rfl
-    · exact mk_pair (1, 6) (1, 5) rfl
-    · exact mk_pair (11, 3) (11, 4) rfl
-    · exact mk_pair (8, 7) (7, 7) rfl
-    · exact mk_pair (1, 10) (1, 11) rfl
-    · exact mk_pair (1, 10) (0, 10) rfl
-    · exact mk_pair (1, 6) (2, 6) rfl
-    · exact mk_pair (7, 10) (7, 9) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (1, 10) (2, 10) rfl, mk_pair (8, 7) (8, 6) rfl, mk_pair (8, 7) (8, 8) rfl, mk_pair (1, 10) (1, 9) rfl, mk_pair (5, 11) (6, 11) rfl, mk_pair (7, 10) (7, 11) rfl, mk_pair (7, 10) (8, 10) rfl, mk_pair (1, 6) (1, 5) rfl, mk_pair (11, 3) (11, 4) rfl, mk_pair (8, 7) (7, 7) rfl, mk_pair (1, 10) (1, 11) rfl, mk_pair (1, 10) (0, 10) rfl, mk_pair (1, 6) (2, 6) rfl, mk_pair (7, 10) (7, 9) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (8, 3) (8, 2) rfl
-    · exact mk_pair (9, 1) (9, 0) rfl
-    · exact mk_pair (4, 7) (3, 7) rfl
-    · exact mk_pair (4, 7) (4, 8) rfl
-    · exact mk_pair (2, 5) (3, 5) rfl
-    · exact mk_pair (8, 3) (8, 4) rfl
-    · exact mk_pair (2, 5) (1, 5) rfl
-    · exact mk_pair (4, 7) (4, 6) rfl
-    · exact mk_pair (2, 10) (3, 10) rfl
-    · exact mk_pair (0, 11) (1, 11) rfl
-    · exact mk_pair (0, 11) (0, 10) rfl
-    · exact mk_pair (2, 5) (2, 6) rfl
-    · exact mk_pair (9, 1) (10, 1) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (8, 3) (8, 2) rfl, mk_pair (9, 1) (9, 0) rfl, mk_pair (4, 7) (3, 7) rfl, mk_pair (4, 7) (4, 8) rfl, mk_pair (2, 5) (3, 5) rfl, mk_pair (8, 3) (8, 4) rfl, mk_pair (2, 5) (1, 5) rfl, mk_pair (4, 7) (4, 6) rfl, mk_pair (2, 10) (3, 10) rfl, mk_pair (0, 11) (1, 11) rfl, mk_pair (0, 11) (0, 10) rfl, mk_pair (2, 5) (2, 6) rfl, mk_pair (9, 1) (10, 1) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (9, 11) (8, 11) rfl
-    · exact mk_pair (1, 8) (1, 9) rfl
-    · exact mk_pair (8, 6) (8, 5) rfl
-    · exact mk_pair (8, 2) (7, 2) rfl
-    · exact mk_pair (10, 7) (10, 6) rfl
-    · exact mk_pair (10, 7) (11, 7) rfl
-    · exact mk_pair (1, 8) (2, 8) rfl
-    · exact mk_pair (3, 11) (3, 10) rfl
-    · exact mk_pair (8, 6) (9, 6) rfl
-    · exact mk_pair (10, 7) (10, 8) rfl
-    · exact mk_pair (9, 11) (9, 10) rfl
-    · exact mk_pair (1, 8) (0, 8) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (9, 11) (8, 11) rfl, mk_pair (1, 8) (1, 9) rfl, mk_pair (8, 6) (8, 5) rfl, mk_pair (8, 2) (7, 2) rfl, mk_pair (10, 7) (10, 6) rfl, mk_pair (10, 7) (11, 7) rfl, mk_pair (1, 8) (2, 8) rfl, mk_pair (3, 11) (3, 10) rfl, mk_pair (8, 6) (9, 6) rfl, mk_pair (10, 7) (10, 8) rfl, mk_pair (9, 11) (9, 10) rfl, mk_pair (1, 8) (0, 8) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (3, 8) (3, 7) rfl
-    · exact mk_pair (3, 8) (4, 8) rfl
-    · exact mk_pair (8, 11) (7, 11) rfl
-    · exact mk_pair (8, 11) (8, 10) rfl
-    · exact mk_pair (8, 8) (9, 8) rfl
-    · exact mk_pair (3, 8) (2, 8) rfl
-    · exact mk_pair (6, 5) (6, 4) rfl
-    · exact mk_pair (6, 5) (7, 5) rfl
-    · exact mk_pair (6, 5) (6, 6) rfl
-    · exact mk_pair (3, 8) (3, 9) rfl
-    · exact mk_pair (6, 9) (7, 9) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (3, 8) (3, 7) rfl, mk_pair (3, 8) (4, 8) rfl, mk_pair (8, 11) (7, 11) rfl, mk_pair (8, 11) (8, 10) rfl, mk_pair (8, 8) (9, 8) rfl, mk_pair (3, 8) (2, 8) rfl, mk_pair (6, 5) (6, 4) rfl, mk_pair (6, 5) (7, 5) rfl, mk_pair (6, 5) (6, 6) rfl, mk_pair (3, 8) (3, 9) rfl, mk_pair (6, 9) (7, 9) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (1, 1) (0, 1) rfl
-    · exact mk_pair (1, 1) (1, 2) rfl
-    · exact mk_pair (9, 4) (8, 4) rfl
-    · exact mk_pair (0, 5) (1, 5) rfl
-    · exact mk_pair (3, 0) (4, 0) rfl
-    · exact mk_pair (9, 4) (10, 4) rfl
-    · exact mk_pair (1, 1) (2, 1) rfl
-    · exact mk_pair (9, 4) (9, 5) rfl
-    · exact mk_pair (1, 9) (0, 9) rfl
-    · exact mk_pair (3, 0) (3, 1) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (1, 1) (0, 1) rfl, mk_pair (1, 1) (1, 2) rfl, mk_pair (9, 4) (8, 4) rfl, mk_pair (0, 5) (1, 5) rfl, mk_pair (3, 0) (4, 0) rfl, mk_pair (9, 4) (10, 4) rfl, mk_pair (1, 1) (2, 1) rfl, mk_pair (9, 4) (9, 5) rfl, mk_pair (1, 9) (0, 9) rfl, mk_pair (3, 0) (3, 1) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (6, 11) (7, 11) rfl
-    · exact mk_pair (8, 5) (8, 4) rfl
-    · exact mk_pair (1, 4) (1, 5) rfl
-    · exact mk_pair (3, 3) (3, 2) rfl
-    · exact mk_pair (0, 1) (0, 0) rfl
-    · exact mk_pair (8, 5) (7, 5) rfl
-    · exact mk_pair (8, 5) (9, 5) rfl
-    · exact mk_pair (3, 3) (3, 4) rfl
-    · exact mk_pair (4, 8) (5, 8) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (6, 11) (7, 11) rfl, mk_pair (8, 5) (8, 4) rfl, mk_pair (1, 4) (1, 5) rfl, mk_pair (3, 3) (3, 2) rfl, mk_pair (0, 1) (0, 0) rfl, mk_pair (8, 5) (7, 5) rfl, mk_pair (8, 5) (9, 5) rfl, mk_pair (3, 3) (3, 4) rfl, mk_pair (4, 8) (5, 8) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (5, 3) (6, 3) rfl
-    · exact mk_pair (1, 2) (2, 2) rfl
-    · exact mk_pair (7, 2) (6, 2) rfl
-    · exact mk_pair (7, 2) (7, 1) rfl
-    · exact mk_pair (10, 9) (10, 10) rfl
-    · exact mk_pair (10, 9) (10, 8) rfl
-    · exact mk_pair (3, 5) (3, 4) rfl
-    · exact mk_pair (5, 3) (5, 4) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (5, 3) (6, 3) rfl, mk_pair (1, 2) (2, 2) rfl, mk_pair (7, 2) (6, 2) rfl, mk_pair (7, 2) (7, 1) rfl, mk_pair (10, 9) (10, 10) rfl, mk_pair (10, 9) (10, 8) rfl, mk_pair (3, 5) (3, 4) rfl, mk_pair (5, 3) (5, 4) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (11, 8) (11, 7) rfl
-    · exact mk_pair (6, 3) (6, 2) rfl
-    · exact mk_pair (6, 3) (6, 4) rfl
-    · exact mk_pair (10, 6) (9, 6) rfl
-    · exact mk_pair (11, 8) (10, 8) rfl
-    · exact mk_pair (8, 10) (9, 10) rfl
-    · exact mk_pair (10, 2) (10, 1) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (11, 8) (11, 7) rfl, mk_pair (6, 3) (6, 2) rfl, mk_pair (6, 3) (6, 4) rfl, mk_pair (10, 6) (9, 6) rfl, mk_pair (11, 8) (10, 8) rfl, mk_pair (8, 10) (9, 10) rfl, mk_pair (10, 2) (10, 1) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (2, 2) (3, 2) rfl
-    · exact mk_pair (7, 0) (7, 1) rfl
-    · exact mk_pair (2, 2) (2, 1) rfl
-    · exact mk_pair (9, 8) (10, 8) rfl
-    · exact mk_pair (4, 4) (3, 4) rfl
-    · exact mk_pair (4, 4) (5, 4) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (2, 2) (3, 2) rfl, mk_pair (7, 0) (7, 1) rfl, mk_pair (2, 2) (2, 1) rfl, mk_pair (9, 8) (10, 8) rfl, mk_pair (4, 4) (3, 4) rfl, mk_pair (4, 4) (5, 4) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (11, 4) (10, 4) rfl
-    · exact mk_pair (6, 2) (6, 1) rfl
-    · exact mk_pair (4, 0) (4, 1) rfl
-    · exact mk_pair (3, 2) (4, 2) rfl
-    · exact mk_pair (3, 2) (3, 1) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (11, 4) (10, 4) rfl, mk_pair (6, 2) (6, 1) rfl, mk_pair (4, 0) (4, 1) rfl, mk_pair (3, 2) (4, 2) rfl, mk_pair (3, 2) (3, 1) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (7, 1) (6, 1) rfl
-    · exact mk_pair (3, 10) (4, 10) rfl
-    · exact mk_pair (3, 10) (3, 9) rfl
-    · exact mk_pair (6, 4) (5, 4) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (7, 1) (6, 1) rfl, mk_pair (3, 10) (4, 10) rfl, mk_pair (3, 10) (3, 9) rfl, mk_pair (6, 4) (5, 4) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (9, 6) (9, 5) rfl
-    · exact mk_pair (10, 10) (9, 10) rfl
-    · exact mk_pair (2, 1) (3, 1) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (9, 6) (9, 5) rfl, mk_pair (10, 10) (9, 10) rfl, mk_pair (2, 1) (3, 1) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (0, 10) (0, 9) rfl
-    · exact mk_pair (4, 1) (3, 1) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (0, 10) (0, 9) rfl, mk_pair (4, 1) (3, 1) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact mk_pair (0, 9) (0, 8) rfl
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), mk_pair (0, 9) (0, 8) rfl]
   · fin_cases j
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
-    · exact absurd hij (by decide)
+    exacts [absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide), absurd hij (by decide)]
 
 /-- Lower bound: any connected polyomino realizing all 253 color pairs has at least 139 cells. -/
 private lemma lower_bound (Q : Finset Cell) (c : Cell → Fin 23)
@@ -855,58 +347,58 @@ private lemma lower_bound (Q : Finset Cell) (c : Cell → Fin 23)
   let Eh : Finset (Cell × Cell) := E.filter (fun e => e.2 = (e.1.1 + 1, e.1.2))
   let Ev : Finset (Cell × Cell) := E.filter (fun e => e.2 = (e.1.1, e.1.2 + 1))
   let pairs : Finset (Fin 23 × Fin 23) :=
-    (Finset.univ ×ˢ Finset.univ).filter (fun p => p.1 < p.2)
+    (univ ×ˢ univ).filter (fun p => p.1 < p.2)
   have hpairs : pairs.card = 253 := by
     let pairs' : Finset (Fin 23 × Fin 23) :=
-      (Finset.univ ×ˢ Finset.univ).filter (fun p => p.2 < p.1)
+      (univ ×ˢ univ).filter (fun p => p.2 < p.1)
     have hdisj : Disjoint pairs pairs' := by
-      rw [Finset.disjoint_left]
+      rw [disjoint_left]
       intro ⟨a, b⟩ h1 h2
-      exact lt_asymm (Finset.mem_filter.mp h1).2 (Finset.mem_filter.mp h2).2
-    have hunion : pairs ∪ pairs' = (Finset.univ : Finset (Fin 23)).offDiag := by
+      exact lt_asymm (mem_filter.1 h1).2 (mem_filter.1 h2).2
+    have hunion : pairs ∪ pairs' = (univ : Finset (Fin 23)).offDiag := by
       ext ⟨a, b⟩
-      simp only [pairs, pairs', Finset.mem_union, Finset.mem_filter, Finset.mem_product,
-        Finset.mem_univ, true_and, Finset.mem_offDiag]
+      simp only [pairs, pairs', mem_union, mem_filter, mem_product,
+        mem_univ, true_and, mem_offDiag]
       exact ⟨fun h => h.elim ne_of_lt ne_of_gt, fun h => lt_or_gt_of_ne h⟩
     have hcard_eq : pairs.card = pairs'.card := by
       have himg : pairs' = pairs.image Prod.swap := by
         ext ⟨a, b⟩
-        simp only [pairs, pairs', Finset.mem_image, Finset.mem_filter, Finset.mem_product,
-          Finset.mem_univ, true_and, Prod.exists, Prod.swap_prod_mk, Prod.mk.injEq]
+        simp only [pairs, pairs', mem_image, mem_filter, mem_product,
+          mem_univ, true_and, Prod.exists, Prod.swap_prod_mk, Prod.mk.injEq]
         exact ⟨fun h => ⟨b, a, h, rfl, rfl⟩, fun ⟨_, _, h, rfl, rfl⟩ => h⟩
-      rw [himg, Finset.card_image_of_injective _ Prod.swap_injective]
+      rw [himg, card_image_of_injective _ Prod.swap_injective]
     have htot : pairs.card + pairs'.card = 23 * 23 - 23 := by
-      rw [← Finset.card_union_of_disjoint hdisj, hunion, Finset.offDiag_card, Finset.card_fin]
+      rw [← card_union_of_disjoint hdisj, hunion, offDiag_card, card_fin]
     omega
   let φ : Cell × Cell → Fin 23 × Fin 23 :=
     fun e => if c e.1 ≤ c e.2 then (c e.1, c e.2) else (c e.2, c e.1)
   have hsub : pairs ⊆ E.image φ := by
     intro ⟨i, j⟩ hp
-    have hij : i < j := (Finset.mem_filter.mp hp).2
+    have hij : i < j := (mem_filter.1 hp).2
     rcases hreal i j hij with ⟨u, hu, v, hv, hadj, hcu, hcv⟩
-    rw [Finset.mem_image]
+    rw [mem_image]
     rcases hadj with hfv | hfu
-    · refine ⟨(u, v), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hu, hv⟩, hfv⟩, ?_⟩
+    · refine ⟨(u, v), mem_filter.2 ⟨mem_product.2 ⟨hu, hv⟩, hfv⟩, ?_⟩
       simp [φ, hcu, hcv, le_of_lt hij]
-    · refine ⟨(v, u), Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hv, hu⟩, hfu⟩, ?_⟩
+    · refine ⟨(v, u), mem_filter.2 ⟨mem_product.2 ⟨hv, hu⟩, hfu⟩, ?_⟩
       simp [φ, hcu, hcv, not_le_of_gt hij]
   have hE_ge : 253 ≤ E.card :=
-    hpairs ▸ (Finset.card_le_card hsub).trans Finset.card_image_le
+    hpairs ▸ (card_le_card hsub).trans card_image_le
   have hE_le : E.card ≤ Eh.card + Ev.card := by
     have : E ⊆ Eh ∪ Ev := by
       intro e he
-      have hf : Forward e.1 e.2 := (Finset.mem_filter.mp he).2
-      rw [Finset.mem_union]
+      have hf : Forward e.1 e.2 := (mem_filter.1 he).2
+      rw [mem_union]
       rcases hf with h | h
-      · left; exact Finset.mem_filter.mpr ⟨he, h⟩
-      · right; exact Finset.mem_filter.mpr ⟨he, h⟩
-    exact (Finset.card_le_card this).trans (Finset.card_union_le _ _)
+      · left; exact mem_filter.2 ⟨he, h⟩
+      · right; exact mem_filter.2 ⟨he, h⟩
+    exact (card_le_card this).trans (card_union_le _ _)
   let X : Finset ℤ := Q.image Prod.fst
   let Y : Finset ℤ := Q.image Prod.snd
   have hQ_le_XY : Q.card ≤ X.card * Y.card := by
-    calc Q.card ≤ (X ×ˢ Y).card := Finset.card_le_card (fun u hu =>
-            Finset.mem_product.mpr ⟨Finset.mem_image_of_mem _ hu, Finset.mem_image_of_mem _ hu⟩)
-      _ = X.card * Y.card := Finset.card_product X Y
+    calc Q.card ≤ (X ×ˢ Y).card := card_le_card (fun u hu =>
+            mem_product.2 ⟨mem_image_of_mem _ hu, mem_image_of_mem _ hu⟩)
+      _ = X.card * Y.card := card_product X Y
   let BR : Finset Cell := Q.filter (fun u => (u.1 + 1, u.2) ∉ Q)
   let IR : Finset Cell := Q.filter (fun u => (u.1 + 1, u.2) ∈ Q)
   have hEh_eq : Eh.card = IR.card := by
@@ -914,38 +406,38 @@ private lemma lower_bound (Q : Finset Cell) (c : Cell → Fin 23)
       ext ⟨u, v⟩
       constructor
       · intro h
-        have h1 := Finset.mem_filter.mp h
-        have h2 := Finset.mem_filter.mp h1.1
-        have h3 := Finset.mem_product.mp h2.1
-        refine Finset.mem_image.mpr ⟨u, Finset.mem_filter.mpr ⟨h3.1, ?_⟩, ?_⟩
+        have h1 := mem_filter.1 h
+        have h2 := mem_filter.1 h1.1
+        have h3 := mem_product.1 h2.1
+        refine mem_image.2 ⟨u, mem_filter.2 ⟨h3.1, ?_⟩, ?_⟩
         · exact h1.2 ▸ h3.2
         · exact Prod.ext rfl h1.2.symm
       · intro h
-        rcases Finset.mem_image.mp h with ⟨w, hw, heq⟩
-        have hw' := Finset.mem_filter.mp hw
+        rcases mem_image.1 h with ⟨w, hw, heq⟩
+        have hw' := mem_filter.1 hw
         cases heq
-        exact Finset.mem_filter.mpr
-          ⟨Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hw'.1, hw'.2⟩, Or.inl rfl⟩, rfl⟩
-    rw [heq, Finset.card_image_of_injective _ (fun a b h => congrArg Prod.fst h)]
+        exact mem_filter.2
+          ⟨mem_filter.2 ⟨mem_product.2 ⟨hw'.1, hw'.2⟩, Or.inl rfl⟩, rfl⟩
+    rw [heq, card_image_of_injective _ (fun a b h => congrArg Prod.fst h)]
   have hIR_BR : IR.card + BR.card = Q.card := by
     simpa [IR, BR] using Finset.card_filter_add_card_filter_not (s := Q) (p := fun u => (u.1 + 1, u.2) ∈ Q)
   have hY_le_BR : Y.card ≤ BR.card := by
     have hsubY : Y ⊆ BR.image Prod.snd := by
       intro y hy
-      rcases Finset.mem_image.mp hy with ⟨u0, hu0, rfl⟩
+      rcases mem_image.1 hy with ⟨u0, hu0, rfl⟩
       let row := (Q.filter (fun u => u.2 = u0.2)).image Prod.fst
-      have hne : row.Nonempty := ⟨u0.1, Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hu0, rfl⟩)⟩
+      have hne : row.Nonempty := ⟨u0.1, mem_image_of_mem _ (mem_filter.2 ⟨hu0, rfl⟩)⟩
       let mx := row.max' hne
-      have hmx_mem : mx ∈ row := Finset.max'_mem row hne
-      rcases Finset.mem_image.mp hmx_mem with ⟨u, hu_filt, hux⟩
-      have huQ : u ∈ Q := (Finset.mem_filter.mp hu_filt).1
-      have huy : u.2 = u0.2 := (Finset.mem_filter.mp hu_filt).2
-      refine Finset.mem_image.mpr ⟨u, Finset.mem_filter.mpr ⟨huQ, ?_⟩, huy⟩
+      have hmx_mem : mx ∈ row := max'_mem row hne
+      rcases mem_image.1 hmx_mem with ⟨u, hu_filt, hux⟩
+      have huQ : u ∈ Q := (mem_filter.1 hu_filt).1
+      have huy : u.2 = u0.2 := (mem_filter.1 hu_filt).2
+      refine mem_image.2 ⟨u, mem_filter.2 ⟨huQ, ?_⟩, huy⟩
       intro hnext
-      have : u.1 + 1 ∈ row := Finset.mem_image.mpr ⟨(u.1 + 1, u.2), Finset.mem_filter.mpr ⟨hnext, huy⟩, rfl⟩
-      have hle : u.1 + 1 ≤ mx := Finset.le_max' row (u.1 + 1) this
+      have : u.1 + 1 ∈ row := mem_image.2 ⟨(u.1 + 1, u.2), mem_filter.2 ⟨hnext, huy⟩, rfl⟩
+      have hle : u.1 + 1 ≤ mx := le_max' row (u.1 + 1) this
       omega
-    exact (Finset.card_le_card hsubY).trans Finset.card_image_le
+    exact (card_le_card hsubY).trans card_image_le
   let BU : Finset Cell := Q.filter (fun u => (u.1, u.2 + 1) ∉ Q)
   let IU : Finset Cell := Q.filter (fun u => (u.1, u.2 + 1) ∈ Q)
   have hEv_eq : Ev.card = IU.card := by
@@ -953,38 +445,38 @@ private lemma lower_bound (Q : Finset Cell) (c : Cell → Fin 23)
       ext ⟨u, v⟩
       constructor
       · intro h
-        have h1 := Finset.mem_filter.mp h
-        have h2 := Finset.mem_filter.mp h1.1
-        have h3 := Finset.mem_product.mp h2.1
-        refine Finset.mem_image.mpr ⟨u, Finset.mem_filter.mpr ⟨h3.1, ?_⟩, ?_⟩
+        have h1 := mem_filter.1 h
+        have h2 := mem_filter.1 h1.1
+        have h3 := mem_product.1 h2.1
+        refine mem_image.2 ⟨u, mem_filter.2 ⟨h3.1, ?_⟩, ?_⟩
         · exact h1.2 ▸ h3.2
         · exact Prod.ext rfl h1.2.symm
       · intro h
-        rcases Finset.mem_image.mp h with ⟨w, hw, heq⟩
-        have hw' := Finset.mem_filter.mp hw
+        rcases mem_image.1 h with ⟨w, hw, heq⟩
+        have hw' := mem_filter.1 hw
         cases heq
-        exact Finset.mem_filter.mpr
-          ⟨Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hw'.1, hw'.2⟩, Or.inr rfl⟩, rfl⟩
-    rw [heq, Finset.card_image_of_injective _ (fun a b h => congrArg Prod.fst h)]
+        exact mem_filter.2
+          ⟨mem_filter.2 ⟨mem_product.2 ⟨hw'.1, hw'.2⟩, Or.inr rfl⟩, rfl⟩
+    rw [heq, card_image_of_injective _ (fun a b h => congrArg Prod.fst h)]
   have hIU_BU : IU.card + BU.card = Q.card := by
     simpa [IU, BU] using Finset.card_filter_add_card_filter_not (s := Q) (p := fun u => (u.1, u.2 + 1) ∈ Q)
   have hX_le_BU : X.card ≤ BU.card := by
     have hsubX : X ⊆ BU.image Prod.fst := by
       intro x hx
-      rcases Finset.mem_image.mp hx with ⟨u0, hu0, rfl⟩
+      rcases mem_image.1 hx with ⟨u0, hu0, rfl⟩
       let colS := (Q.filter (fun u => u.1 = u0.1)).image Prod.snd
-      have hne : colS.Nonempty := ⟨u0.2, Finset.mem_image_of_mem _ (Finset.mem_filter.mpr ⟨hu0, rfl⟩)⟩
+      have hne : colS.Nonempty := ⟨u0.2, mem_image_of_mem _ (mem_filter.2 ⟨hu0, rfl⟩)⟩
       let my := colS.max' hne
-      have hmy_mem : my ∈ colS := Finset.max'_mem colS hne
-      rcases Finset.mem_image.mp hmy_mem with ⟨u, hu_filt, huy⟩
-      have huQ : u ∈ Q := (Finset.mem_filter.mp hu_filt).1
-      have hux : u.1 = u0.1 := (Finset.mem_filter.mp hu_filt).2
-      refine Finset.mem_image.mpr ⟨u, Finset.mem_filter.mpr ⟨huQ, ?_⟩, hux⟩
+      have hmy_mem : my ∈ colS := max'_mem colS hne
+      rcases mem_image.1 hmy_mem with ⟨u, hu_filt, huy⟩
+      have huQ : u ∈ Q := (mem_filter.1 hu_filt).1
+      have hux : u.1 = u0.1 := (mem_filter.1 hu_filt).2
+      refine mem_image.2 ⟨u, mem_filter.2 ⟨huQ, ?_⟩, hux⟩
       intro hnext
-      have : u.2 + 1 ∈ colS := Finset.mem_image.mpr ⟨(u.1, u.2 + 1), Finset.mem_filter.mpr ⟨hnext, hux⟩, rfl⟩
-      have hle : u.2 + 1 ≤ my := Finset.le_max' colS (u.2 + 1) this
+      have : u.2 + 1 ∈ colS := mem_image.2 ⟨(u.1, u.2 + 1), mem_filter.2 ⟨hnext, hux⟩, rfl⟩
+      have hle : u.2 + 1 ≤ my := le_max' colS (u.2 + 1) this
       omega
-    exact (Finset.card_le_card hsubX).trans Finset.card_image_le
+    exact (card_le_card hsubX).trans card_image_le
   have hsum : 253 + X.card + Y.card ≤ 2 * Q.card := by omega
   by_contra hlt
   push Not at hlt

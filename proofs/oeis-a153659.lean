@@ -72,8 +72,7 @@ lemma dec_zero (j : ℕ) (p : Fin (j + 2)) (e : Perm (Fin (j + 1))) :
     Perm.decomposeFin.symm (p, e) 0 = p :=
   Perm.decomposeFin_symm_apply_zero p e
 
-lemma last_ne_zero (j : ℕ) : Fin.last (j + 1) ≠ 0 := by
-  intro h; have := congrArg Fin.val h; simp at this
+lemma last_ne_zero (j : ℕ) : Fin.last (j + 1) ≠ 0 := by simp
 
 lemma Q1 (j m : ℕ) (hm : m ≤ j + 1) (p : Fin (j + 2)) (e : Perm (Fin (j + 1))) :
     Good (j + 1) m (Perm.decomposeFin.symm (p, e)) ↔ p = 0 ∧ Good j m e := by
@@ -82,22 +81,15 @@ lemma Q1 (j m : ℕ) (hm : m ≤ j + 1) (p : Fin (j + 2)) (e : Perm (Fin (j + 1)
     have hp : p = 0 := by
       by_contra hp
       obtain ⟨q, rfl⟩ := Fin.exists_succ_eq.mpr hp
-      have hx : Perm.decomposeFin.symm (q.succ, e) (e.symm q).succ = 0 := by
-        rw [dec_succ, Equiv.apply_symm_apply, swap_apply_right]
+      have hx : Perm.decomposeFin.symm (q.succ, e) (e.symm q).succ = 0 := by simp
       by_cases hl : e.symm q = Fin.last j
-      · rw [hl, Fin.succ_last] at hx
-        rw [hx] at hlast
-        simp at hlast
-        omega
+      · grind
       · have hne : (e.symm q).succ ≠ Fin.last (j + 1) := by
           rw [← Fin.succ_last]; exact fun h => hl (Fin.succ_inj.mp h)
         have hd := hdiv _ hne
         rw [hx, Fin.val_succ] at hd
         simp only [Fin.val_zero, Nat.sub_zero] at hd
-        have hlt : (e.symm q : ℕ) < j := by
-          have h1 := (e.symm q).isLt
-          have h2 : (e.symm q : ℕ) ≠ j := fun h => hl (Fin.ext (by simpa using h))
-          omega
+        have hlt : (e.symm q : ℕ) < j := by grind
         have := Nat.le_of_dvd (by omega) hd
         omega
     subst hp
@@ -118,13 +110,7 @@ lemma Q1 (j m : ℕ) (hm : m ≤ j + 1) (p : Fin (j + 2)) (e : Perm (Fin (j + 1)
       omega
     · refine Fin.cases ?_ (fun x hx => ?_) i hi
       · intro _; rw [dec_zero]
-      · have hx' : x ≠ Fin.last j := fun h => hx (by rw [h, Fin.succ_last])
-        have hd := hdiv x hx'
-        rw [dec_succ, swap_self, Equiv.refl_apply, Fin.val_succ, Fin.val_succ]
-        have e1 : j + 1 + 1 - ((e x : ℕ) + 1) = j + 1 - (e x : ℕ) := by omega
-        have e2 : j + 1 + 1 - ((x : ℕ) + 1) = j + 1 - (x : ℕ) := by omega
-        rw [e1, e2]
-        exact hd
+      · simp_all
 
 lemma Q2a (j : ℕ) (e : Perm (Fin (j + 1))) :
     ¬ Good (j + 1) (j + 2) (Perm.decomposeFin.symm (0, e)) := by
@@ -142,12 +128,8 @@ lemma Q2b (j : ℕ) (q : Fin (j + 1)) (e : Perm (Fin (j + 1))) :
     exact swap_apply_of_ne_of_ne (Fin.succ_ne_zero _) (fun h => hx (Fin.succ_inj.mp h))
   constructor
   · rintro ⟨hlast, hdiv⟩
-    have h0 : Perm.decomposeFin.symm (q.succ, e) (Fin.last (j + 1)) = 0 := by
-      have hlt := (Perm.decomposeFin.symm (q.succ, e) (Fin.last (j + 1))).isLt
-      exact Fin.ext (by simp only [Fin.val_zero]; omega)
-    have heq : e (Fin.last j) = q := by
-      rw [← Fin.succ_last, dec_succ, swap_apply_eq_iff, swap_apply_left] at h0
-      exact Fin.succ_inj.mp h0
+    have h0 : Perm.decomposeFin.symm (q.succ, e) (Fin.last (j + 1)) = 0 := by grind
+    have heq : e (Fin.last j) = q := by grind
     refine ⟨?_, ?_, fun x hx => ?_⟩
     · have hd := hdiv 0 (last_ne_zero j).symm
       rw [dec_zero, Fin.val_succ] at hd
@@ -157,8 +139,7 @@ lemma Q2b (j : ℕ) (q : Fin (j + 1)) (e : Perm (Fin (j + 1))) :
       exact hd
     · rw [heq]
     · have hne : e x ≠ q := by rw [← heq]; exact fun h => hx (e.injective h)
-      have hsne : x.succ ≠ Fin.last (j + 1) := by
-        rw [← Fin.succ_last]; exact fun h => hx (Fin.succ_inj.mp h)
+      have hsne : x.succ ≠ Fin.last (j + 1) := by grind
       have hd := hdiv _ hsne
       rw [key x hne, Fin.val_succ, Fin.val_succ] at hd
       have e1 : j + 1 + 1 - ((e x : ℕ) + 1) = j + 1 - (e x : ℕ) := by omega
@@ -166,28 +147,13 @@ lemma Q2b (j : ℕ) (q : Fin (j + 1)) (e : Perm (Fin (j + 1))) :
       rw [e1, e2] at hd
       exact hd
   · rintro ⟨hq, hlast, hdiv⟩
-    have heq : e (Fin.last j) = q := by
-      have h1 := (e (Fin.last j)).isLt
-      have h2 := q.isLt
-      exact Fin.ext (by omega)
+    have heq : e (Fin.last j) = q := by omega
     refine ⟨?_, fun i hi => ?_⟩
     · rw [← Fin.succ_last, dec_succ, heq, swap_apply_right]
       simp
     · refine Fin.cases ?_ (fun x hx => ?_) i hi
-      · intro _
-        rw [dec_zero, Fin.val_succ]
-        simp only [Fin.val_zero, Nat.sub_zero]
-        have e1 : j + 1 + 1 - ((q : ℕ) + 1) = j + 1 - (q : ℕ) := by omega
-        rw [e1]
-        exact hq
-      · have hx' : x ≠ Fin.last j := fun h => hx (by rw [h, Fin.succ_last])
-        have hne : e x ≠ q := by rw [← heq]; exact fun h => hx' (e.injective h)
-        have hd := hdiv x hx'
-        rw [key x hne, Fin.val_succ, Fin.val_succ]
-        have e1 : j + 1 + 1 - ((e x : ℕ) + 1) = j + 1 - (e x : ℕ) := by omega
-        have e2 : j + 1 + 1 - ((x : ℕ) + 1) = j + 1 - (x : ℕ) := by omega
-        rw [e1, e2]
-        exact hd
+      · simp_all
+      · aesop
 
 lemma Q_succ_lt (j m : ℕ) (hm : m ≤ j + 1) : Q (j + 1) m = Q j m := by
   unfold Q
@@ -196,7 +162,7 @@ lemma Q_succ_lt (j m : ℕ) (hm : m ≤ j + 1) : Q (j + 1) m = Q j m := by
   · intro p _ hp
     rw [Fintype.card_eq_zero_iff]
     exact ⟨fun ⟨e, he⟩ => hp ((Q1 j m hm p e).mp he).1⟩
-  · intro h; exact absurd (Finset.mem_univ _) h
+  · simp
 
 lemma Q_succ_top (j : ℕ) :
     Q (j + 1) (j + 2) = ∑ q : Fin (j + 1),
@@ -225,11 +191,7 @@ lemma Q_iter : ∀ j d : ℕ, 1 ≤ d → d ≤ j + 1 → Q j d = Q (d - 1) d :=
     · obtain rfl : d = j + 2 := by omega
       rfl
 
-lemma Q_base : Q 0 1 = 1 := by
-  unfold Q
-  rw [Fintype.card_eq_one_iff]
-  refine ⟨⟨1, by simp, fun i hi => absurd (Fin.ext (by have := i.isLt; simp only [Fin.val_last]; omega)) hi⟩,
-    fun ⟨σ, _⟩ => Subtype.ext (Equiv.ext fun x => Fin.ext (by have := (σ x).isLt; have := x.isLt; simp))⟩
+lemma Q_base : Q 0 1 = 1 := by rfl
 
 lemma Q_top : ∀ N : ℕ, 1 ≤ N → Q (N - 1) N = A074206 N := by
   intro N
@@ -257,7 +219,7 @@ lemma Q_top : ∀ N : ℕ, 1 ≤ N → Q (N - 1) N = A074206 N := by
       rw [Finset.sum_range_reflect (fun x => (fun d => if d ∣ (j + 2) then A074206 d else 0) (x + 1)) (j + 1)]
       rw [Nat.properDivisors, Finset.sum_filter, Finset.sum_Ico_eq_sum_range]
       refine Finset.sum_congr (by congr 1) (fun i _ => ?_)
-      simp only [show 1 + i = i + 1 by omega]
+      grind
 
 /-! ### Back to the statement -/
 
@@ -270,7 +232,7 @@ lemma moved_iff (k : ℕ) (σ : Perm (Fin (k + 1))) :
     have h0 : σ 0 = Fin.last k := by
       by_contra hne
       set r := σ.symm (Fin.last k) with hr
-      have hσr : σ r = Fin.last k := by rw [hr, Equiv.apply_symm_apply]
+      have hσr : σ r = Fin.last k := by grind
       have hr0 : r ≠ 0 := fun h' => hne (by rw [← h', hσr])
       have hm := h r
       rw [hσr] at hm
@@ -278,7 +240,7 @@ lemma moved_iff (k : ℕ) (σ : Perm (Fin (k + 1))) :
       have hrv : (r : ℕ) ≠ 0 := fun h' => hr0 (Fin.ext h')
       rw [if_neg (by simp only [Fin.val_last]; omega)] at hm
       by_cases hrl : (r : ℕ) + 1 = k + 1
-      · rw [if_pos ⟨hrl, by simp⟩] at hm; exact hm rfl
+      · grind
       · rw [if_neg (by simp only [Fin.val_last]; omega)] at hm
         have hd := (T_ne _ _ (by omega)).mp hm
         simp only [Fin.val_last] at hd
@@ -296,9 +258,7 @@ lemma moved_iff (k : ℕ) (σ : Perm (Fin (k + 1))) :
   · rintro ⟨h0, hdiv⟩ i
     unfold moved
     by_cases hi : i = 0
-    · subst hi
-      rw [h0, if_pos ⟨by simp, by simp⟩]
-      exact hTT
+    · grind
     · have hσi : σ i ≠ Fin.last k := fun h' => hi (σ.injective (h'.trans h0.symm))
       have hiv : (i : ℕ) ≠ 0 := fun h' => hi (Fin.ext h')
       have hσv : (σ i : ℕ) ≠ k := fun h' => hσi (Fin.ext (by simpa using h'))
@@ -315,7 +275,7 @@ lemma good_conj (k : ℕ) (σ : Perm (Fin (k + 1))) :
   constructor
   · rintro ⟨h1, h2⟩
     refine ⟨Fin.ext ?_, fun i hi => ?_⟩
-    · have := (σ 0).isLt; simp only [Fin.val_last]; omega
+    · grind
     · have hri : Fin.rev i ≠ Fin.last k := by
         rw [← Fin.rev_zero]; exact fun h => hi (Fin.rev_injective h)
       have hd := h2 (Fin.rev i) hri

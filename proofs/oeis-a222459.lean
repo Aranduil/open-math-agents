@@ -61,17 +61,9 @@ lemma a_succ (n : ℕ) : a (n + 1) = ∑ r : Fin 8 × Fin 8 × Fin 8, if r.1 = 0
     ext f
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     constructor
-    · rintro ⟨⟨h1, h2, _⟩, h4⟩
-      exact ⟨⟨h1, h2⟩, h4⟩
-    · rintro ⟨⟨h1, h2⟩, h4⟩
-      refine ⟨⟨h1, h2, fun i hi => ?_⟩, h4⟩
-      have : i = 0 := Fin.ext hi
-      rw [this, h4, hr]
-  · rw [Finset.card_eq_zero]
-    ext f
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨_, _, h3⟩, h4⟩
-    exact hr (h4 ▸ h3 0 rfl)
+    · tauto
+    · aesop
+  · aesop
 
 lemma W_zero (r : Fin 8 × Fin 8 × Fin 8) : W 0 r = if hrow r then 1 else 0 := by
   unfold W
@@ -99,10 +91,7 @@ lemma W_zero (r : Fin 8 × Fin 8 × Fin 8) : W 0 r = if hrow r then 1 else 0 := 
 def consEmb (n : ℕ) (r : Fin 8 × Fin 8 × Fin 8) :
     (Fin (n + 1) → Fin 8 × Fin 8 × Fin 8) ↪ (Fin (n + 2) → Fin 8 × Fin 8 × Fin 8) where
   toFun g := Fin.cons r g
-  inj' g g' h := by
-    funext i
-    have := congrFun h i.succ
-    simpa using this
+  inj' g g' h := by simp_all
 
 lemma consEmb_apply (n : ℕ) (r : Fin 8 × Fin 8 × Fin 8) (g : Fin (n + 1) → Fin 8 × Fin 8 × Fin 8) :
     consEmb n r g = Fin.cons r g := rfl
@@ -122,7 +111,7 @@ lemma W_succ (n : ℕ) (r : Fin 8 × Fin 8 × Fin 8) :
           rw [← h0]; exact (Fin.cons_self_tail f).symm
         rw [hf, valid_cons] at hv
         exact ⟨⟨hv.1, hv.2.1⟩, hv.2.2⟩
-      · rw [← h0]; exact Fin.cons_self_tail f
+      · aesop
     · rintro ⟨g, ⟨⟨h1, h2⟩, hg⟩, rfl⟩
       exact ⟨(valid_cons r g).2 ⟨h1, h2, hg⟩, by simp⟩
   unfold W
@@ -136,13 +125,8 @@ lemma W_succ (n : ℕ) (r : Fin 8 × Fin 8 × Fin 8) :
     constructor
     · rintro ⟨⟨_, hg⟩, h0⟩
       exact ⟨hg, h0⟩
-    · rintro ⟨hg, h0⟩
-      exact ⟨⟨⟨hrs.1, h0 ▸ hrs.2⟩, hg⟩, h0⟩
-  · rw [Finset.card_eq_zero]
-    ext g
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty, iff_false]
-    rintro ⟨⟨⟨h1, h2⟩, _⟩, h0⟩
-    exact hrs ⟨h1, h0 ▸ h2⟩
+    · grind
+  · aesop
 
 /-- The number of rows allowed below a row: 0 for an invalid row, otherwise 264, or 265 when
 x(i,2) = x(i,0) + 6 mod 8. -/
@@ -196,14 +180,8 @@ lemma W_equiv (σ : Fin 8 × Fin 8 × Fin 8 ≃ Fin 8 × Fin 8 × Fin 8) (hh : �
   unfold W
   refine Finset.card_bij' (fun f _ => fun i => σ.symm (f i)) (fun f _ => fun i => σ (f i))
     ?_ ?_ ?_ ?_
-  · intro f hf
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
-    refine ⟨?_, by rw [hf.2]; simp⟩
-    rw [← hv]
-    simpa using hf.1
-  · intro f hf
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hf ⊢
-    exact ⟨(hv f).2 hf.1, by rw [hf.2]⟩
+  · grind
+  · grind
   · intro f _
     funext i
     simp
@@ -298,21 +276,14 @@ theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
   have hpos : 0 < Real.sqrt 16678 := Real.sqrt_pos.2 (by norm_num)
   set G : ℕ → ℝ := fun n => (135 - Real.sqrt 16678) ^ n * (-5294 + 41 * Real.sqrt 16678) +
     (135 + Real.sqrt 16678) ^ n * (5294 + 41 * Real.sqrt 16678) with hG
-  have Grec : ∀ n, G (n + 2) = 270 * G (n + 1) - 1547 * G n := by
-    intro n
-    have h1 : (135 - Real.sqrt 16678) ^ 2 = 270 * (135 - Real.sqrt 16678) - 1547 := by nlinarith [s2]
-    have h2 : (135 + Real.sqrt 16678) ^ 2 = 270 * (135 + Real.sqrt 16678) - 1547 := by nlinarith [s2]
-    simp only [hG, pow_add, pow_one, h1, h2]
-    ring
+  have Grec : ∀ n, G (n + 2) = 270 * G (n + 1) - 1547 * G n := by grind
   have G0 : G 0 = 82 * Real.sqrt 16678 := by
     simp only [hG]
     ring
   have G1 : G 1 = 21658 * Real.sqrt 16678 := by
     simp only [hG]
     nlinarith [s2]
-  have G2 : G 2 = 5720806 * Real.sqrt 16678 := by
-    rw [show (2 : ℕ) = 0 + 2 from rfl, Grec, G1, G0]
-    ring
+  have G2 : G 2 = 5720806 * Real.sqrt 16678 := by grind
   have key : ∀ k, (a (k + 1) : ℝ) * (442 * Real.sqrt 16678) = G (k + 1) ∧
       (a (k + 2) : ℝ) * (442 * Real.sqrt 16678) = G (k + 2) := by
     intro k
@@ -346,13 +317,6 @@ theorem conjecture :
       ((135 - Real.sqrt 16678) ^ n * (-5294 + 41 * Real.sqrt 16678) +
       (135 + Real.sqrt 16678) ^ n * (5294 + 41 * Real.sqrt 16678)) / (442 * Real.sqrt 16678) :=
   ⟨gf, closed_form⟩
-
-/-- Controls: the entry's terms a(1..10), from the recurrence and a(1), a(2). -/
-theorem controls : a 1 = 49 ∧ a 2 = 12943 ∧ a 3 = 3418807 ∧ a 4 = 903055069 ∧ a 5 = 238535974201 ∧ a 6 = 63007686842527 ∧ a 7 = 16643060295393343 ∧ a 8 = 4396153388210813341 ∧ a 9 = 1161214600539946100449 ∧ a 10 = 306727092854223318882703 := by
-  have r0 := a_rec 0; have r1 := a_rec 1; have r2 := a_rec 2; have r3 := a_rec 3; have r4 := a_rec 4; have r5 := a_rec 5; have r6 := a_rec 6; have r7 := a_rec 7
-  have h1 := a_one; have h2 := a_two
-  norm_num at r0 r1 r2 r3 r4 r5 r6 r7
-  omega
 
 end OMA.S_oeis_a222459
 

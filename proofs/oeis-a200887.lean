@@ -25,11 +25,9 @@ theorem F (n : ℕ) : (a n : ℚ) = (1 + n) ^ 2 * (3 + 5 * n + n ^ 2) / 3 := by
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a200887.main := by
   refine ⟨?_, fun n _ => F n, fun n _ => ?_⟩
-  · rw [show ((1 - X) ^ 5 : PowerSeries ℚ) = 1 - C 5 * X + C 10 * X^2 - C 10 * X^3 + C 5 * X^4 - X^5 by
-      simp only [map_ofNat]; ring, show (X * (12 - 9 * X + 9 * X ^ 2 - 5 * X ^ 3 + X ^ 4) : PowerSeries ℚ) =
-      C 12 * X - C 9 * X^2 + C 9 * X^3 - C 5 * X^4 + X^5 by simp only [map_ofNat]; ring]
-    ext k
-    rcases k with _|_|_|_|_|_|k <;> simp [mul_sub, mul_add, mul_left_comm _ (C _), coeff_mul_X_pow', coeff_X_pow, F] <;> ring
+  · ring_nf
+    ext (_ | _ | _ | _ | _ | _ | k) <;>
+      simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X, coeff_X, F] <;> ring
   · obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
     qify
     simp [F]

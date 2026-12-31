@@ -40,17 +40,13 @@ def χ : G →+ ZMod 8 × ZMod 2 :=
       dbl48.comp ((AddMonoidHom.fst _ _).comp (AddMonoidHom.snd _ _)))
     ((AddMonoidHom.snd _ _).comp (AddMonoidHom.snd _ _))
 
-lemma φ1_surj : Function.Surjective φ1 := by
-  unfold Function.Surjective; decide
+lemma φ1_surj : Function.Surjective φ1 := by decide
 
-lemma φ2_surj : Function.Surjective φ2 := by
-  unfold Function.Surjective; decide
+lemma φ2_surj : Function.Surjective φ2 := by decide
 
-lemma ψ1_inj : Function.Injective ψ1 := by
-  intro a b h; revert h; revert a b; decide
+lemma ψ1_inj : Function.Injective ψ1 := by decide
 
-lemma ψ2_inj : Function.Injective ψ2 := by
-  intro a b h; revert h; revert a b; decide
+lemma ψ2_inj : Function.Injective ψ2 := by decide
 
 lemma range1 : ψ1.range = φ1.ker := by
   ext x
@@ -90,7 +86,7 @@ lemma count1 : indepCount H1 2 2 = 0 := by
   have hbot : ∀ x ∈ N, φ1 x = 0 → x = 0 := by
     intro x hx h0
     have : x ∈ N ⊓ H1 := AddSubgroup.mem_inf.2 ⟨hx, h0⟩
-    rw [hN] at this; exact (AddSubgroup.mem_bot).1 this
+    simp_all
   have h4 : ∀ x ∈ N, 4 • x = 0 := by
     intro x hx
     have := card_nsmul_eq_zero' (G := N) (x := ⟨x, hx⟩)
@@ -101,11 +97,7 @@ lemma count1 : indepCount H1 2 2 = 0 := by
     intro x hx
     exact hbot _ (N.nsmul_mem hx 2) (F1 x (h4 x hx))
   obtain ⟨x, hx, y, hy, hx0, hy0, hxy⟩ : ∃ x ∈ N, ∃ y ∈ N, x ≠ 0 ∧ y ≠ 0 ∧ x ≠ y := by
-    have hc : ((N : Set G) \ {0}).ncard = 3 := by
-      rw [Set.ncard_sdiff_singleton_of_mem (N.zero_mem)]
-      have : (N : Set G).ncard = 4 := by
-        rw [← Nat.card_coe_set_eq]; exact hcard
-      rw [this]
+    have hc : ((N : Set G) \ {0}).ncard = 3 := by aesop
     have : 1 < ((N : Set G) \ {0}).ncard := by rw [hc]; norm_num
     obtain ⟨a, b, ha, hb, hab⟩ := (Set.one_lt_ncard_iff (Set.toFinite _)).1 this
     exact ⟨a, ha.1, b, hb.1, ha.2, hb.2, hab⟩
@@ -121,8 +113,7 @@ lemma count1 : indepCount H1 2 2 = 0 := by
 
 lemma K : ∀ x : G, χ x = 0 → φ2 x = 0 → x = 0 := by decide
 
-lemma cardK : Nat.card χ.ker = 4 := by
-  rw [Nat.card_eq_fintype_card]; decide
+lemma cardK : Nat.card χ.ker = 4 := by aesop
 
 lemma count2 : indepCount H2 2 2 ≠ 0 := by
   unfold indepCount

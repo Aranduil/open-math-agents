@@ -2,13 +2,12 @@ import FormalConjectures.ErdosProblems.«173»
 import Mathlib.Geometry.Euclidean.Angle.Unoriented.RightAngle
 
 /-!
-Shader's theorem on monochromatic right triangles.
-First formal proof: @Genbox, upstream PR 359.
-This revision retains the geometric construction and lattice certificate;
-the eight-point color-transfer lemma is checked by kernel reduction.
- The odd-scale obstruction
+Shader's theorem on monochromatic right triangles. The odd-scale obstruction
 follows Shader (1976), and the triangle configuration and ladder follow
-Erdős et al., "Euclidean Ramsey Theorems III".
+Erdős et al., Euclidean Ramsey Theorems III.
+Original Lean proof by Genbox, with earlier refinements by jes5199 and
+hafidh561. This version checks the finite color-transfer lemma by enumeration
+and infers the three vertices of each triangle in the lattice certificate.
 -/
 
 open scoped Congruent EuclideanGeometry
@@ -16,17 +15,16 @@ open Affine
 
 private def sameColor (a b d : Fin 2) : Prop := a = b ∧ a = d
 
-set_option synthInstance.maxSize 1024 in
-private theorem transferColors (h b a c d e f g : Fin 2) :
+private theorem transferColors : ∀ h b a c d e f g : Fin 2,
     (sameColor h b a →
       sameColor h b c ∨ sameColor a b d ∨ sameColor e d c ∨
       sameColor e f h ∨ sameColor d f g ∨ sameColor a h g) ∧
     (sameColor h b c →
       sameColor h b a ∨ sameColor b c d ∨ sameColor h c e ∨
       sameColor d e f ∨ sameColor a d g ∨ sameColor f g h) := by
-  revert h b a c d e f g
+  intro h b a c d e f g
   unfold sameColor
-  decide +kernel
+  omega
 
 private def monoShape (col : ℂ → Fin 2) (a b d : ℝ) : Prop :=
   ∃ x y z : ℂ, ‖y - x‖ = a ∧ ‖z - y‖ = b ∧ ‖z - x‖ = d ∧
@@ -159,6 +157,11 @@ private def monoRight (col : ℂ → Fin 2) (a b : ℝ) : Prop :=
   ∃ p u v : ℂ, ‖u‖ = a ∧ ‖v‖ = b ∧ dotZero u v ∧
     sameColor (col p) (col (p + u)) (col (p + v))
 
+private theorem monoRight_swap {col : ℂ → Fin 2} {a b : ℝ}
+    (h : monoRight col a b) : monoRight col b a := by
+  obtain ⟨p, u, v, hu, hv, huv, hc⟩ := h
+  exact ⟨p, v, u, hv, hu, dotZero_symm huv, hc.2, hc.1⟩
+
 private theorem right_of_equilateral {col : ℂ → Fin 2} {a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) (h : monoShape col a a a) : monoRight col a b := by
   obtain ⟨x, y, z, hxy, hyz, hxz, hc⟩ := h
@@ -197,9 +200,7 @@ private theorem right_of_equilateral {col : ℂ → Fin 2} {a b : ℝ}
 private def otherColor (a : Fin 2) : Fin 2 := if a = 0 then 1 else 0
 
 private theorem eq_otherColor_of_ne {a b : Fin 2} (h : a ≠ b) : a = otherColor b := by
-  revert a b
-  unfold otherColor
-  decide +kernel
+  fin_cases a <;> fin_cases b <;> first | rfl | exact (h rfl).elim
 
 private theorem otherColor_otherColor (a : Fin 2) : otherColor (otherColor a) = a := by
   fin_cases a <;> rfl
@@ -210,7 +211,7 @@ private theorem otherColor_ne (a : Fin 2) : otherColor a ≠ a := by
 private theorem ladder {col : ℂ → Fin 2} {a b : ℝ} {k : ℕ} (hk : Odd k)
     (h : ¬ monoRight col a b) : ¬ monoRight col (k * a) b := by
   rintro ⟨p, U, v, hU, hv, hUv, hm⟩
-  have hkPos : 0 < k := hk.pos
+  have hkPos : 0 < k := by obtain ⟨j, hj⟩ := hk; omega
   have hkReal : (k : ℝ) ≠ 0 := by exact_mod_cast hkPos.ne'
   have hkComplex : (k : ℂ) ≠ 0 := by exact_mod_cast hkPos.ne'
   let u : ℂ := ((k : ℝ)⁻¹ : ℝ) * U
@@ -275,7 +276,17 @@ private theorem no_odd_equilateral_of_no_right {col : ℂ → Fin 2} {a b : ℝ}
     (ha : 0 < a) (hb : 0 < b) (h : ¬ monoRight col a b)
     (k : ℕ) (hk : Odd k) : ¬ monoShape col (k * a) (k * a) (k * a) := by
   intro hm
-  exact ladder hk h (right_of_equilateral (mul_pos (Nat.cast_pos.mpr hk.pos) ha) hb hm)
+  have hka : 0 < (k : ℝ) * a := by
+    have : 0 < (k : ℝ) := by
+      exact_mod_cast (show 0 < k by obtain ⟨j, hj⟩ := hk; omega)
+    positivity
+  have hkb : 0 < (k : ℝ) * b := by
+    have : 0 < (k : ℝ) := by
+      exact_mod_cast (show 0 < k by obtain ⟨j, hj⟩ := hk; omega)
+    positivity
+  have hfirst : ¬ monoRight col (k * a) b := ladder hk h
+  have hswap : ¬ monoRight col b (k * a) := fun h => hfirst (monoRight_swap h)
+  exact ladder hk hswap (monoRight_swap (right_of_equilateral hka hkb hm))
 
 def OMA.shaderLatticeDistSq (p q : ℤ × ℤ) : ℤ :=
   (p.1 - q.1) ^ 2 + (p.1 - q.1) * (p.2 - q.2) + (p.2 - q.2) ^ 2
@@ -290,12 +301,19 @@ instance (a b c : ℤ × ℤ) : Decidable (OMA.shaderLatticeAllowed a b c) := by
   unfold OMA.shaderLatticeAllowed
   infer_instance
 
-lemma OMA.shaderLatticeOther {a : Fin 2} (h : a ≠ 0) : a = 1 := by omega
+lemma OMA.shaderLatticeOther {a : Fin 2} (h : a ≠ 0) : a = 1 := by
+  fin_cases a
+  · exact (h rfl).elim
+  · rfl
 
 lemma OMA.shaderLatticeForced {a b c : Fin 2} (h : ¬ (a = b ∧ a = c)) (hab : a = b) :
     c = a + 1 := by
-  revert a b c
-  decide +kernel
+  have hac : a ≠ c := fun e => h ⟨hab, e⟩
+  fin_cases a <;> fin_cases c
+  · exact (hac rfl).elim
+  · decide
+  · decide
+  · exact (hac rfl).elim
 
 lemma F {a b c v : Fin 2} (h : ¬ (a = b ∧ a = c)) (ha : a = v) (hb : b = v) : c = v + 1 := by
   subst ha; exact OMA.shaderLatticeForced h hb.symm
@@ -304,176 +322,179 @@ lemma OMA.shaderLatticeNormalized (c : ℤ × ℤ → Fin 2)
     (q0 : c (0, 0) = 0) (q1 : c (8, 0) = 0) (q2 : c (0, 8) = 1)
     (H : ∀ a b d, OMA.shaderLatticeAllowed a b d →
       ¬ (c a = c b ∧ c a = c d)) : False := by
+  have forceColor (d : ℤ × ℤ) {a b : ℤ × ℤ} {v : Fin 2} (ha : c a = v) (hb : c b = v)
+      (allowed : OMA.shaderLatticeAllowed a b d) : c d = v + 1 :=
+    F (H a b d allowed) ha hb
   by_cases hzero : c (0, 3) = 0
   · have q3 := hzero
-    have q4 : c (-5, 0) = 1 := F (H (0, 0) (0, 3) (-5, 0) (by decide)) q0 q3
-    have q5 : c (-5, 8) = 1 := F (H (0, 0) (0, 3) (-5, 8) (by decide)) q0 q3
-    have q6 : c (-3, 3) = 1 := F (H (0, 0) (0, 3) (-3, 3) (by decide)) q0 q3
-    have q7 : c (5, -5) = 1 := F (H (0, 0) (0, 3) (5, -5) (by decide)) q0 q3
-    have q8 : c (-5, 5) = 0 := F (H (-5, 8) (0, 8) (-5, 5) (by decide)) q5 q2
-    have q9 : c (3, 5) = 0 := F (H (-5, 8) (0, 8) (3, 5) (by decide)) q5 q2
-    have q10 : c (-3, 8) = 0 := F (H (-3, 3) (0, 8) (-3, 8) (by decide)) q6 q2
-    have q11 : c (5, 0) = 0 := F (H (-3, 3) (0, 8) (5, 0) (by decide)) q6 q2
-    have q12 : c (8, -3) = 1 := F (H (3, 5) (8, 0) (8, -3) (by decide)) q9 q1
-    have q13 : c (0, -3) = 1 := F (H (-5, 5) (0, 0) (0, -3) (by decide)) q8 q0
+    have q4 := forceColor (-5, 0) q0 q3 (by decide)
+    have q5 := forceColor (-5, 8) q0 q3 (by decide)
+    have q6 := forceColor (-3, 3) q0 q3 (by decide)
+    have q7 := forceColor (5, -5) q0 q3 (by decide)
+    have q8 := forceColor (-5, 5) q5 q2 (by decide)
+    have q9 := forceColor (3, 5) q5 q2 (by decide)
+    have q10 := forceColor (-3, 8) q6 q2 (by decide)
+    have q11 := forceColor (5, 0) q6 q2 (by decide)
+    have q12 := forceColor (8, -3) q9 q1 (by decide)
+    have q13 := forceColor (0, -3) q8 q0 (by decide)
     by_cases hzero : c (0, 2) = 0
     · have q14 := hzero
-      have q15 : c (-1, 3) = 1 := F (H (0, 2) (0, 3) (-1, 3) (by decide)) q14 q3
+      have q15 := forceColor (-1, 3) q14 q3 (by decide)
       by_cases hzero : c (2, 3) = 0
       · have q16 := hzero
-        have q17 : c (2, 0) = 1 := F (H (-3, 8) (2, 3) (2, 0) (by decide)) q10 q16
-        have q18 : c (7, 0) = 0 := F (H (-1, 3) (2, 0) (7, 0) (by decide)) q15 q17
-        have q19 : c (0, 7) = 1 := F (H (0, 0) (7, 0) (0, 7) (by decide)) q0 q18
-        have q20 : c (1, 7) = 0 := F (H (0, 7) (0, 8) (1, 7) (by decide)) q19 q2
-        have q21 : c (1, 0) = 1 := F (H (1, 7) (8, 0) (1, 0) (by decide)) q20 q1
-        have q22 : c (7, 1) = 1 := F (H (7, 0) (8, 0) (7, 1) (by decide)) q18 q1
-        have q23 : c (1, 1) = 0 := F (H (1, 0) (2, 0) (1, 1) (by decide)) q21 q17
-        have q24 : c (0, 1) = 0 := F (H (0, 8) (7, 1) (0, 1) (by decide)) q2 q22
+        have q17 := forceColor (2, 0) q10 q16 (by decide)
+        have q18 := forceColor (7, 0) q15 q17 (by decide)
+        have q19 := forceColor (0, 7) q0 q18 (by decide)
+        have q20 := forceColor (1, 7) q19 q2 (by decide)
+        have q21 := forceColor (1, 0) q20 q1 (by decide)
+        have q22 := forceColor (7, 1) q18 q1 (by decide)
+        have q23 := forceColor (1, 1) q21 q17 (by decide)
+        have q24 := forceColor (0, 1) q2 q22 (by decide)
         exact H (0, 1) (0, 2) (1, 1) (by decide)
           ⟨q24.trans q14.symm, q24.trans q23.symm⟩
       · have q16 := OMA.shaderLatticeOther hzero
-        have q25 : c (-6, 6) = 0 := F (H (-3, 3) (2, 3) (-6, 6) (by decide)) q6 q16
-        have q26 : c (2, 6) = 0 := F (H (-3, 3) (2, 3) (2, 6) (by decide)) q6 q16
-        have q27 : c (-1, 6) = 0 := F (H (-1, 3) (2, 3) (-1, 6) (by decide)) q15 q16
-        have q17 : c (2, 0) = 0 := F (H (-1, 3) (2, 3) (2, 0) (by decide)) q15 q16
-        have q28 : c (2, 5) = 1 := F (H (2, 6) (3, 5) (2, 5) (by decide)) q26 q9
-        have q29 : c (-3, 5) = 1 := F (H (2, 0) (5, 0) (-3, 5) (by decide)) q17 q11
-        have q30 : c (5, -3) = 1 := F (H (2, 0) (5, 0) (5, -3) (by decide)) q17 q11
-        have q31 : c (8, 2) = 0 := F (H (5, -3) (8, -3) (8, 2) (by decide)) q30 q12
-        have q32 : c (-1, 9) = 1 := F (H (-6, 6) (-1, 6) (-1, 9) (by decide)) q25 q27
-        have q33 : c (5, 2) = 0 := F (H (-3, 5) (2, 5) (5, 2) (by decide)) q29 q28
-        have q19 : c (0, 7) = 1 := F (H (5, 2) (8, 2) (0, 7) (by decide)) q33 q31
-        have q34 : c (0, 9) = 0 := F (H (-1, 9) (0, 8) (0, 9) (by decide)) q32 q2
-        have q20 : c (1, 7) = 0 := F (H (0, 7) (0, 8) (1, 7) (by decide)) q19 q2
-        have q35 : c (7, 2) = 1 := F (H (0, 2) (0, 9) (7, 2) (by decide)) q14 q34
-        have q36 : c (1, 6) = 1 := F (H (1, 7) (2, 6) (1, 6) (by decide)) q20 q26
-        have q37 : c (2, 7) = 1 := F (H (1, 7) (2, 6) (2, 7) (by decide)) q20 q26
-        have q38 : c (-1, 7) = 0 := F (H (2, 7) (7, 2) (-1, 7) (by decide)) q37 q35
-        have q39 : c (0, 6) = 0 := F (H (0, 7) (1, 6) (0, 6) (by decide)) q19 q36
+        have q25 := forceColor (-6, 6) q6 q16 (by decide)
+        have q26 := forceColor (2, 6) q6 q16 (by decide)
+        have q27 := forceColor (-1, 6) q15 q16 (by decide)
+        have q17 := forceColor (2, 0) q15 q16 (by decide)
+        have q28 := forceColor (2, 5) q26 q9 (by decide)
+        have q29 := forceColor (-3, 5) q17 q11 (by decide)
+        have q30 := forceColor (5, -3) q17 q11 (by decide)
+        have q31 := forceColor (8, 2) q30 q12 (by decide)
+        have q32 := forceColor (-1, 9) q25 q27 (by decide)
+        have q33 := forceColor (5, 2) q29 q28 (by decide)
+        have q19 := forceColor (0, 7) q33 q31 (by decide)
+        have q34 := forceColor (0, 9) q32 q2 (by decide)
+        have q20 := forceColor (1, 7) q19 q2 (by decide)
+        have q35 := forceColor (7, 2) q14 q34 (by decide)
+        have q36 := forceColor (1, 6) q20 q26 (by decide)
+        have q37 := forceColor (2, 7) q20 q26 (by decide)
+        have q38 := forceColor (-1, 7) q37 q35 (by decide)
+        have q39 := forceColor (0, 6) q19 q36 (by decide)
         exact H (-1, 6) (-1, 7) (0, 6) (by decide)
           ⟨q27.trans q38.symm, q27.trans q39.symm⟩
     · have q14 := OMA.shaderLatticeOther hzero
-      have q40 : c (-5, 2) = 0 := F (H (0, -3) (0, 2) (-5, 2) (by decide)) q13 q14
-      have q29 : c (-3, 5) = 0 := F (H (0, -3) (0, 2) (-3, 5) (by decide)) q13 q14
-      have q41 : c (3, 2) = 0 := F (H (0, -3) (0, 2) (3, 2) (by decide)) q13 q14
-      have q42 : c (-2, 2) = 1 := F (H (3, 2) (3, 5) (-2, 2) (by decide)) q41 q9
-      have q33 : c (5, 2) = 0 := F (H (-2, 2) (5, -5) (5, 2) (by decide)) q42 q7
-      have q17 : c (2, 0) = 1 := F (H (-3, 5) (5, 0) (2, 0) (by decide)) q29 q11
-      have q43 : c (2, -3) = 1 := F (H (-3, 5) (5, 2) (2, -3) (by decide)) q29 q33
-      have q44 : c (-5, 7) = 0 := F (H (-5, 0) (2, 0) (-5, 7) (by decide)) q4 q17
-      have q45 : c (-1, 0) = 0 := F (H (2, -3) (2, 0) (-1, 0) (by decide)) q43 q17
-      have q46 : c (-2, -1) = 1 := F (H (-5, 2) (-5, 7) (-2, -1) (by decide)) q40 q44
-      have q47 : c (-1, 1) = 1 := F (H (-1, 0) (0, 0) (-1, 1) (by decide)) q45 q0
-      have q48 : c (1, -1) = 0 := F (H (-2, -1) (-2, 2) (1, -1) (by decide)) q46 q42
-      have q49 : c (-2, 1) = 0 := F (H (-2, 2) (-1, 1) (-2, 1) (by decide)) q42 q47
-      have q50 : c (-1, 2) = 0 := F (H (-2, 2) (-1, 1) (-1, 2) (by decide)) q42 q47
-      have q21 : c (1, 0) = 1 := F (H (0, 0) (1, -1) (1, 0) (by decide)) q0 q48
-      have q51 : c (-2, 0) = 1 := F (H (-2, 1) (-1, 0) (-2, 0) (by decide)) q49 q45
-      have q52 : c (2, -1) = 0 := F (H (1, 0) (2, 0) (2, -1) (by decide)) q21 q17
-      have q53 : c (-1, -1) = 0 := F (H (-2, -1) (-2, 0) (-1, -1) (by decide)) q46 q51
+      have q40 := forceColor (-5, 2) q13 q14 (by decide)
+      have q29 := forceColor (-3, 5) q13 q14 (by decide)
+      have q41 := forceColor (3, 2) q13 q14 (by decide)
+      have q42 := forceColor (-2, 2) q41 q9 (by decide)
+      have q33 := forceColor (5, 2) q42 q7 (by decide)
+      have q17 := forceColor (2, 0) q29 q11 (by decide)
+      have q43 := forceColor (2, -3) q29 q33 (by decide)
+      have q44 := forceColor (-5, 7) q4 q17 (by decide)
+      have q45 := forceColor (-1, 0) q43 q17 (by decide)
+      have q46 := forceColor (-2, -1) q40 q44 (by decide)
+      have q47 := forceColor (-1, 1) q45 q0 (by decide)
+      have q48 := forceColor (1, -1) q46 q42 (by decide)
+      have q49 := forceColor (-2, 1) q42 q47 (by decide)
+      have q50 := forceColor (-1, 2) q42 q47 (by decide)
+      have q21 := forceColor (1, 0) q0 q48 (by decide)
+      have q51 := forceColor (-2, 0) q49 q45 (by decide)
+      have q52 := forceColor (2, -1) q21 q17 (by decide)
+      have q53 := forceColor (-1, -1) q46 q51 (by decide)
       exact H (-1, -1) (-1, 2) (2, -1) (by decide)
         ⟨q53.trans q50.symm, q53.trans q52.symm⟩
   · have q3 := OMA.shaderLatticeOther hzero
-    have q5 : c (-5, 8) = 0 := F (H (0, 3) (0, 8) (-5, 8) (by decide)) q3 q2
-    have q6 : c (-3, 3) = 0 := F (H (0, 3) (0, 8) (-3, 3) (by decide)) q3 q2
-    have q54 : c (3, 0) = 0 := F (H (0, 3) (0, 8) (3, 0) (by decide)) q3 q2
-    have q55 : c (5, 3) = 0 := F (H (0, 3) (0, 8) (5, 3) (by decide)) q3 q2
-    have q56 : c (3, -3) = 1 := F (H (3, 0) (8, 0) (3, -3) (by decide)) q54 q1
-    have q9 : c (3, 5) = 1 := F (H (3, 0) (8, 0) (3, 5) (by decide)) q54 q1
-    have q57 : c (8, 3) = 1 := F (H (3, 0) (8, 0) (8, 3) (by decide)) q54 q1
-    have q11 : c (5, 0) = 1 := F (H (5, 3) (8, 0) (5, 0) (by decide)) q55 q1
-    have q8 : c (-5, 5) = 1 := F (H (-5, 8) (0, 0) (-5, 5) (by decide)) q5 q0
-    have q58 : c (-3, 0) = 1 := F (H (-3, 3) (0, 0) (-3, 0) (by decide)) q6 q0
-    have q10 : c (-3, 8) = 1 := F (H (-3, 3) (0, 0) (-3, 8) (by decide)) q6 q0
-    have q59 : c (0, 5) = 0 := F (H (0, 8) (3, 5) (0, 5) (by decide)) q2 q9
+    have q5 := forceColor (-5, 8) q3 q2 (by decide)
+    have q6 := forceColor (-3, 3) q3 q2 (by decide)
+    have q54 := forceColor (3, 0) q3 q2 (by decide)
+    have q55 := forceColor (5, 3) q3 q2 (by decide)
+    have q56 := forceColor (3, -3) q54 q1 (by decide)
+    have q9 := forceColor (3, 5) q54 q1 (by decide)
+    have q57 := forceColor (8, 3) q54 q1 (by decide)
+    have q11 := forceColor (5, 0) q55 q1 (by decide)
+    have q8 := forceColor (-5, 5) q5 q0 (by decide)
+    have q58 := forceColor (-3, 0) q6 q0 (by decide)
+    have q10 := forceColor (-3, 8) q6 q0 (by decide)
+    have q59 := forceColor (0, 5) q2 q9 (by decide)
     by_cases hzero : c (2, 0) = 0
     · have q17 := hzero
-      have q60 : c (2, 1) = 1 := F (H (2, 0) (3, 0) (2, 1) (by decide)) q17 q54
+      have q60 := forceColor (2, 1) q17 q54 (by decide)
       by_cases hzero : c (2, -2) = 0
       · have q61 := hzero
-        have q62 : c (-6, 3) = 1 := F (H (-3, 3) (2, -2) (-6, 3) (by decide)) q6 q61
-        have q63 : c (-3, 6) = 1 := F (H (-3, 3) (2, -2) (-3, 6) (by decide)) q6 q61
-        have q64 : c (-6, 8) = 0 := F (H (-6, 3) (-3, 8) (-6, 8) (by decide)) q62 q10
-        have q39 : c (0, 6) = 0 := F (H (-3, 6) (0, 3) (0, 6) (by decide)) q63 q3
-        have q27 : c (-1, 6) = 1 := F (H (0, 5) (0, 6) (-1, 6) (by decide)) q59 q39
-        have q65 : c (-3, 9) = 0 := F (H (-3, 6) (2, 1) (-3, 9) (by decide)) q63 q60
-        have q15 : c (-1, 3) = 0 := F (H (-6, 3) (-1, 6) (-1, 3) (by decide)) q62 q27
-        have q66 : c (-1, 8) = 1 := F (H (-6, 8) (-1, 3) (-1, 8) (by decide)) q64 q15
-        have q34 : c (0, 9) = 1 := F (H (-3, 9) (0, 6) (0, 9) (by decide)) q65 q39
-        have q19 : c (0, 7) = 0 := F (H (-1, 8) (0, 8) (0, 7) (by decide)) q66 q2
-        have q67 : c (1, 8) = 0 := F (H (0, 8) (0, 9) (1, 8) (by decide)) q2 q34
-        have q38 : c (-1, 7) = 1 := F (H (0, 6) (0, 7) (-1, 7) (by decide)) q39 q19
-        have q36 : c (1, 6) = 1 := F (H (0, 6) (0, 7) (1, 6) (by decide)) q39 q19
-        have q23 : c (1, 1) = 1 := F (H (-6, 8) (1, 8) (1, 1) (by decide)) q64 q67
-        have q68 : c (-2, 8) = 0 := F (H (-1, 7) (-1, 8) (-2, 8) (by decide)) q38 q66
-        have q69 : c (-2, 9) = 0 := F (H (1, 1) (1, 6) (-2, 9) (by decide)) q23 q36
+        have q62 := forceColor (-6, 3) q6 q61 (by decide)
+        have q63 := forceColor (-3, 6) q6 q61 (by decide)
+        have q64 := forceColor (-6, 8) q62 q10 (by decide)
+        have q39 := forceColor (0, 6) q63 q3 (by decide)
+        have q27 := forceColor (-1, 6) q59 q39 (by decide)
+        have q65 := forceColor (-3, 9) q63 q60 (by decide)
+        have q15 := forceColor (-1, 3) q62 q27 (by decide)
+        have q66 := forceColor (-1, 8) q64 q15 (by decide)
+        have q34 := forceColor (0, 9) q65 q39 (by decide)
+        have q19 := forceColor (0, 7) q66 q2 (by decide)
+        have q67 := forceColor (1, 8) q2 q34 (by decide)
+        have q38 := forceColor (-1, 7) q39 q19 (by decide)
+        have q36 := forceColor (1, 6) q39 q19 (by decide)
+        have q23 := forceColor (1, 1) q64 q67 (by decide)
+        have q68 := forceColor (-2, 8) q38 q66 (by decide)
+        have q69 := forceColor (-2, 9) q23 q36 (by decide)
         exact H (-3, 9) (-2, 8) (-2, 9) (by decide)
           ⟨q65.trans q68.symm, q65.trans q69.symm⟩
       · have q61 := OMA.shaderLatticeOther hzero
-        have q28 : c (2, 5) = 0 := F (H (-5, 5) (2, -2) (2, 5) (by decide)) q8 q61
-        have q70 : c (-3, -2) = 0 := F (H (2, -2) (2, 1) (-3, -2) (by decide)) q61 q60
-        have q63 : c (-3, 6) = 0 := F (H (2, -2) (2, 1) (-3, 6) (by decide)) q61 q60
-        have q47 : c (-1, 1) = 0 := F (H (2, -2) (2, 1) (-1, 1) (by decide)) q61 q60
-        have q43 : c (2, -3) = 0 := F (H (2, -2) (3, -3) (2, -3) (by decide)) q61 q56
-        have q71 : c (5, -2) = 0 := F (H (2, -2) (2, 1) (5, -2) (by decide)) q61 q60
-        have q45 : c (-1, 0) = 1 := F (H (2, -3) (2, 0) (-1, 0) (by decide)) q43 q17
-        have q66 : c (-1, 8) = 1 := F (H (2, 0) (2, 5) (-1, 8) (by decide)) q17 q28
-        have q26 : c (2, 6) = 1 := F (H (-3, 6) (5, 3) (2, 6) (by decide)) q63 q55
-        have q25 : c (-6, 6) = 1 := F (H (-3, -2) (-3, 3) (-6, 6) (by decide)) q70 q6
-        have q24 : c (0, 1) = 1 := F (H (-1, 1) (0, 0) (0, 1) (by decide)) q47 q0
-        have q19 : c (0, 7) = 0 := F (H (-1, 8) (0, 8) (0, 7) (by decide)) q66 q2
+        have q28 := forceColor (2, 5) q8 q61 (by decide)
+        have q70 := forceColor (-3, -2) q61 q60 (by decide)
+        have q63 := forceColor (-3, 6) q61 q60 (by decide)
+        have q47 := forceColor (-1, 1) q61 q60 (by decide)
+        have q43 := forceColor (2, -3) q61 q56 (by decide)
+        have q71 := forceColor (5, -2) q61 q60 (by decide)
+        have q45 := forceColor (-1, 0) q43 q17 (by decide)
+        have q66 := forceColor (-1, 8) q17 q28 (by decide)
+        have q26 := forceColor (2, 6) q63 q55 (by decide)
+        have q25 := forceColor (-6, 6) q70 q6 (by decide)
+        have q24 := forceColor (0, 1) q47 q0 (by decide)
+        have q19 := forceColor (0, 7) q66 q2 (by decide)
         by_cases hzero : c (3, 3) = 0
         · have q72 := hzero
-          have q51 : c (-2, 0) = 1 := F (H (-5, 8) (3, 3) (-2, 0) (by decide)) q5 q72
-          have q46 : c (-2, -1) = 0 := F (H (-3, 0) (-2, 0) (-2, -1) (by decide)) q58 q51
-          have q49 : c (-2, 1) = 0 := F (H (-2, 0) (-1, 0) (-2, 1) (by decide)) q51 q45
-          have q53 : c (-1, -1) = 0 := F (H (-2, 0) (-1, 0) (-1, -1) (by decide)) q51 q45
-          have q42 : c (-2, 2) = 1 := F (H (-2, 1) (-1, 1) (-2, 2) (by decide)) q49 q47
-          have q41 : c (3, 2) = 0 := F (H (-2, 2) (3, -3) (3, 2) (by decide)) q42 q56
-          have q16 : c (2, 3) = 1 := F (H (3, 2) (3, 3) (2, 3) (by decide)) q41 q72
-          have q73 : c (-1, -2) = 1 := F (H (-2, -1) (-1, -1) (-1, -2) (by decide)) q46 q53
+          have q51 := forceColor (-2, 0) q5 q72 (by decide)
+          have q46 := forceColor (-2, -1) q58 q51 (by decide)
+          have q49 := forceColor (-2, 1) q51 q45 (by decide)
+          have q53 := forceColor (-1, -1) q51 q45 (by decide)
+          have q42 := forceColor (-2, 2) q49 q47 (by decide)
+          have q41 := forceColor (3, 2) q42 q56 (by decide)
+          have q16 := forceColor (2, 3) q41 q72 (by decide)
+          have q73 := forceColor (-1, -2) q46 q53 (by decide)
           exact H (-6, 6) (-1, -2) (2, 3) (by decide)
             ⟨q25.trans q73.symm, q25.trans q16.symm⟩
         · have q72 := OMA.shaderLatticeOther hzero
-          have q74 : c (0, -2) = 0 := F (H (0, 3) (3, 3) (0, -2) (by decide)) q3 q72
-          have q39 : c (0, 6) = 0 := F (H (0, 3) (3, 3) (0, 6) (by decide)) q3 q72
-          have q27 : c (-1, 6) = 1 := F (H (0, 5) (0, 6) (-1, 6) (by decide)) q59 q39
-          have q36 : c (1, 6) = 1 := F (H (0, 6) (0, 7) (1, 6) (by decide)) q39 q19
-          have q62 : c (-6, 3) = 0 := F (H (-1, 6) (2, -2) (-6, 3) (by decide)) q27 q61
-          have q15 : c (-1, 3) = 1 := F (H (-6, 3) (2, 0) (-1, 3) (by decide)) q62 q17
-          have q20 : c (1, 7) = 0 := F (H (1, 6) (2, 6) (1, 7) (by decide)) q36 q26
-          have q75 : c (5, 1) = 1 := F (H (0, -2) (5, -2) (5, 1) (by decide)) q74 q71
-          have q76 : c (4, 1) = 0 := F (H (5, 0) (5, 1) (4, 1) (by decide)) q11 q75
-          have q21 : c (1, 0) = 1 := F (H (1, 7) (8, 0) (1, 0) (by decide)) q20 q1
-          have q77 : c (-4, 6) = 0 := F (H (-1, 3) (-1, 6) (-4, 6) (by decide)) q15 q27
-          have q23 : c (1, 1) = 1 := F (H (-4, 6) (4, 1) (1, 1) (by decide)) q77 q76
+          have q74 := forceColor (0, -2) q3 q72 (by decide)
+          have q39 := forceColor (0, 6) q3 q72 (by decide)
+          have q27 := forceColor (-1, 6) q59 q39 (by decide)
+          have q36 := forceColor (1, 6) q39 q19 (by decide)
+          have q62 := forceColor (-6, 3) q27 q61 (by decide)
+          have q15 := forceColor (-1, 3) q62 q17 (by decide)
+          have q20 := forceColor (1, 7) q36 q26 (by decide)
+          have q75 := forceColor (5, 1) q74 q71 (by decide)
+          have q76 := forceColor (4, 1) q11 q75 (by decide)
+          have q21 := forceColor (1, 0) q20 q1 (by decide)
+          have q77 := forceColor (-4, 6) q15 q27 (by decide)
+          have q23 := forceColor (1, 1) q77 q76 (by decide)
           exact H (0, 1) (1, 0) (1, 1) (by decide)
             ⟨q24.trans q21.symm, q24.trans q23.symm⟩
     · have q17 := OMA.shaderLatticeOther hzero
-      have q62 : c (-6, 3) = 0 := F (H (-3, 0) (2, 0) (-6, 3) (by decide)) q58 q17
-      have q78 : c (-3, -3) = 0 := F (H (-3, 0) (2, 0) (-3, -3) (by decide)) q58 q17
-      have q29 : c (-3, 5) = 0 := F (H (-3, 0) (2, 0) (-3, 5) (by decide)) q58 q17
-      have q16 : c (2, 3) = 0 := F (H (-3, 0) (2, 0) (2, 3) (by decide)) q58 q17
-      have q30 : c (5, -3) = 0 := F (H (-3, 0) (2, 0) (5, -3) (by decide)) q58 q17
-      have q25 : c (-6, 6) = 1 := F (H (-6, 3) (-3, 3) (-6, 6) (by decide)) q62 q6
-      have q61 : c (2, -2) = 1 := F (H (-6, 3) (-3, 3) (2, -2) (by decide)) q62 q6
-      have q14 : c (0, 2) = 1 := F (H (-3, 5) (0, 5) (0, 2) (by decide)) q29 q59
-      have q31 : c (8, 2) = 1 := F (H (0, 5) (5, -3) (8, 2) (by decide)) q59 q30
-      have q43 : c (2, -3) = 0 := F (H (2, -2) (3, -3) (2, -3) (by decide)) q61 q56
-      have q79 : c (7, 3) = 0 := F (H (8, 2) (8, 3) (7, 3) (by decide)) q31 q57
-      have q80 : c (-3, 2) = 1 := F (H (-3, -3) (2, -3) (-3, 2) (by decide)) q78 q43
-      have q27 : c (-1, 6) = 1 := F (H (2, 3) (7, 3) (-1, 6) (by decide)) q16 q79
-      have q47 : c (-1, 1) = 0 := F (H (-6, 6) (-1, 6) (-1, 1) (by decide)) q25 q27
-      have q81 : c (0, -1) = 0 := F (H (-3, 2) (0, 2) (0, -1) (by decide)) q80 q14
-      have q15 : c (-1, 3) = 0 := F (H (0, 2) (0, 3) (-1, 3) (by decide)) q14 q3
-      have q24 : c (0, 1) = 1 := F (H (-1, 1) (0, 0) (0, 1) (by decide)) q47 q0
-      have q48 : c (1, -1) = 1 := F (H (0, -1) (0, 0) (1, -1) (by decide)) q81 q0
-      have q73 : c (-1, -2) = 1 := F (H (-6, 3) (-1, 3) (-1, -2) (by decide)) q62 q15
-      have q50 : c (-1, 2) = 0 := F (H (0, 1) (0, 2) (-1, 2) (by decide)) q24 q14
-      have q82 : c (-6, -1) = 0 := F (H (-6, 6) (1, -1) (-6, -1) (by decide)) q25 q48
-      have q83 : c (1, -2) = 0 := F (H (1, -1) (2, -2) (1, -2) (by decide)) q48 q61
-      have q53 : c (-1, -1) = 1 := F (H (-6, -1) (-1, 2) (-1, -1) (by decide)) q82 q50
-      have q74 : c (0, -2) = 1 := F (H (0, -1) (1, -2) (0, -2) (by decide)) q81 q83
+      have q62 := forceColor (-6, 3) q58 q17 (by decide)
+      have q78 := forceColor (-3, -3) q58 q17 (by decide)
+      have q29 := forceColor (-3, 5) q58 q17 (by decide)
+      have q16 := forceColor (2, 3) q58 q17 (by decide)
+      have q30 := forceColor (5, -3) q58 q17 (by decide)
+      have q25 := forceColor (-6, 6) q62 q6 (by decide)
+      have q61 := forceColor (2, -2) q62 q6 (by decide)
+      have q14 := forceColor (0, 2) q29 q59 (by decide)
+      have q31 := forceColor (8, 2) q59 q30 (by decide)
+      have q43 := forceColor (2, -3) q61 q56 (by decide)
+      have q79 := forceColor (7, 3) q31 q57 (by decide)
+      have q80 := forceColor (-3, 2) q78 q43 (by decide)
+      have q27 := forceColor (-1, 6) q16 q79 (by decide)
+      have q47 := forceColor (-1, 1) q25 q27 (by decide)
+      have q81 := forceColor (0, -1) q80 q14 (by decide)
+      have q15 := forceColor (-1, 3) q14 q3 (by decide)
+      have q24 := forceColor (0, 1) q47 q0 (by decide)
+      have q48 := forceColor (1, -1) q81 q0 (by decide)
+      have q73 := forceColor (-1, -2) q62 q15 (by decide)
+      have q50 := forceColor (-1, 2) q24 q14 (by decide)
+      have q82 := forceColor (-6, -1) q25 q48 (by decide)
+      have q83 := forceColor (1, -2) q48 q61 (by decide)
+      have q53 := forceColor (-1, -1) q82 q50 (by decide)
+      have q74 := forceColor (0, -2) q81 q83 (by decide)
       exact H (-1, -2) (-1, -1) (0, -2) (by decide)
         ⟨q73.trans q53.symm, q73.trans q74.symm⟩
 
@@ -494,9 +515,12 @@ theorem OMA.shaderLatticeCertificate (c : ℤ × ℤ → Fin 2)
 
 private theorem reorder_mixed_three (a b d : Fin 2) (h : ¬ sameColor a b d) :
     (a = b ∧ a ≠ d) ∨ (b = d ∧ b ≠ a) ∨ (d = a ∧ d ≠ b) := by
-  revert a b d
-  unfold sameColor
-  decide +kernel
+  fin_cases a <;> fin_cases b <;> fin_cases d <;>
+    first
+    | exact (h ⟨rfl, rfl⟩).elim
+    | exact Or.inl ⟨rfl, by decide⟩
+    | exact Or.inr (Or.inl ⟨rfl, by decide⟩)
+    | exact Or.inr (Or.inr ⟨rfl, by decide⟩)
 
 private theorem mixed_equilateral_eight (col : ℂ → Fin 2)
     (hunit : ¬ monoShape col 1 1 1) :

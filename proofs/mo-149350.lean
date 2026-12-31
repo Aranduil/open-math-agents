@@ -25,19 +25,11 @@ private lemma plane_shape (M : Mat (Fin 2)) (hM : orth M) :
   have hxy : x^2+y^2=1 := by simpa [x,y,sq,Matrix.mul_apply,Fin.sum_univ_two] using h 0 0
   have hbd : b^2+d^2=1 := by simpa [b,d,sq,Matrix.mul_apply,Fin.sum_univ_two] using h 1 1
   have hcross : x*b+y*d=0 := by simpa [x,b,y,d,Matrix.mul_apply,Fin.sum_univ_two] using h 0 1
-  have he : ε^2=1 := by
-    dsimp only [ε]
-    nlinarith only [congrArg₂ (·*·) hxy hbd,congrArg (·^2) hcross]
-  have heb : -ε*y = b := by
-    dsimp only [ε]
-    linear_combination b*hxy-x*hcross
-  have hed : ε*x = d := by
-    dsimp only [ε]
-    linear_combination d*hxy-y*hcross
+  have he : ε^2=1 := by grind
+  have heb : -ε*y = b := by grind
+  have hed : ε*x = d := by grind
   refine ⟨ε,?_,x,y,hxy,?_⟩
-  · rcases sq_eq_one_iff.mp he with hε|hε
-    · exact Or.inl hε
-    · exact Or.inr hε
+  · grind
   · ext i j
     fin_cases i <;> fin_cases j
     · rfl
@@ -74,7 +66,7 @@ private lemma least_quadratic (p q s : ℝ) :
   change s-p ≤ r at hba
   have hp : 0 ≤ p-l := by dsimp [l]; linarith
   have hs : 0 ≤ s-l := by dsimp [l]; linarith
-  have he : (p-l)*(s-l)=q^2 := by dsimp [l]; nlinarith only [hr]
+  have he : (p-l)*(s-l)=q^2 := by grind
   by_cases hz : p-l=0
   · have hq : q=0 := by rw [hz,zero_mul] at he; nlinarith
     constructor
@@ -82,7 +74,7 @@ private lemma least_quadratic (p q s : ℝ) :
       rw [hq]
       nlinarith only [mul_nonneg hs (sq_nonneg y),congrArg (fun t : ℝ => t*l) h,
         congrArg (fun t : ℝ => t*x^2) hz]
-    · exact ⟨1,0,by norm_num,by simp; linarith⟩
+    · grind
   · have hpos : 0 < p-l := lt_of_le_of_ne hp (Ne.symm hz)
     have hsq (x y : ℝ) (hxy : x^2+y^2=1) :
         (p*x^2+2*q*x*y+s*y^2-l)*(p-l) = ((p-l)*x+q*y)^2 := by
@@ -101,7 +93,7 @@ private lemma least_quadratic (p q s : ℝ) :
       have h := hsq _ _ hxy
       have hn : (p-l)*(q/t)+q*(-(p-l)/t)=0 := by ring
       rw [hn,zero_pow (by decide : (2:ℕ) ≠ 0)] at h
-      exact (sub_eq_zero.mp ((mul_eq_zero.mp h).resolve_right hz)).symm
+      grind
 
 lemma planar_min {R : Type} [Fintype R] (A B : R → Fin 2 → ℝ) :
     IsLeast {c : ℝ | ∃ M : Mat (Fin 2), orth M ∧ cost A B M = c}
@@ -115,8 +107,8 @@ lemma planar_min {R : Type} [Fintype R] (A B : R → Fin 2 → ℝ) :
     exact ⟨_,plane_orth ε x y he hxy,(plane_value A B ε x y).trans h.symm⟩
   constructor
   · rcases le_total (planeEigen A B 1) (planeEigen A B (-1)) with h|h
-    · rw [min_eq_left h]; exact att 1 (by norm_num)
-    · rw [min_eq_right h]; exact att (-1) (by norm_num)
+    · simp_all
+    · simp_all
   · rintro c ⟨M,hM,rfl⟩
     obtain ⟨ε,he,x,y,hxy,rfl⟩ := plane_shape M hM
     rw [plane_value]
@@ -150,25 +142,22 @@ private lemma approx_col {I : Type} [Fintype I] [DecidableEq I] {M : Mat I}
   rw [ht] at hs
   simp only [Finset.sum_add_distrib,Finset.sum_ite_eq',Finset.mem_univ,if_true,
     Finset.sum_const,Finset.card_univ,nsmul_eq_mul] at hs
-  have hdp : (Fintype.card I:ℝ)*δ^2 ≤ δ := by nlinarith [mul_le_mul_of_nonneg_right hd hp]
+  have hdp : (Fintype.card I:ℝ)*δ^2 ≤ δ := by nlinarith
   have hx : |M j j - sgn (M j j)| ≤ δ := by
     unfold sgn
     split_ifs with h
     · have hx := (abs_le.mp ((sq_le_one_iff_abs_le_one _).mp hj)).2
       rw [abs_of_nonpos (sub_nonpos.mpr hx)]
-      nlinarith [mul_nonneg h (sub_nonneg.mpr hx)]
+      nlinarith
     · have hx := (abs_le.mp ((sq_le_one_iff_abs_le_one _).mp hj)).1
       rw [abs_of_nonneg (sub_nonneg.mpr hx)]
-      nlinarith [mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge h) (show 0 ≤ 1 + M j j by linarith)]
+      nlinarith
   have huv : colsum M j - sgn (M j j) =
-      ∑ i, (M i j - if i=j then sgn (M j j) else 0) := by simp [colsum,Finset.sum_sub_distrib]
+      ∑ i, (M i j - if i=j then sgn (M j j) else 0) := by aesop
   rw [huv]
   calc
     _ ≤ ∑ i, |M i j - if i=j then sgn (M j j) else 0| := Finset.abs_sum_le_sum_abs _ _
-    _ ≤ ∑ _ : I, δ := Finset.sum_le_sum fun i _ => by
-      split_ifs with hh
-      · subst i; exact hx
-      · simpa using he i j hh
+    _ ≤ ∑ _ : I, δ := Finset.sum_le_sum fun i _ => by grind
     _ = _ := by simp
 
 private lemma tol_bounds (I : Type) [Fintype I] :
@@ -222,7 +211,7 @@ private lemma encode {v m : ℕ} {edges : Edges v m} (hc : twoColorable edges) :
   refine ⟨Matrix.diagonal σ, ?_, ?_⟩
   · unfold orth
     rw [Matrix.diagonal_transpose,Matrix.diagonal_mul_diagonal]
-    exact Matrix.diagonal_eq_one.mpr (funext hs)
+    aesop
   · unfold cost
     apply Finset.sum_eq_zero
     intro r _

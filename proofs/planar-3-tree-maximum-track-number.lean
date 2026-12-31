@@ -1,9 +1,9 @@
 import OMAStatements.S_planar_3_tree_maximum_track_number
 
+namespace PlanarWitness
+
 open OMA.S_planar_3_tree_maximum_track_number
 open Stacking
-
-namespace PlanarWitness
 
 variable {E : List (Sym2 ℕ)} {k : ℕ}
 
@@ -17,14 +17,11 @@ lemma transfer (L : TrackLayout E k) {a b c d : ℕ}
     L.pos c < L.pos d :=
   lt_of_le_of_ne (L.mono e f ab cd lt) (L.inj.ne ne)
 
-def reverseOrder (L : TrackLayout E k) : TrackLayout E k where
-  col := L.col
-  pos := fun x => -L.pos x
-  inj := fun _ _ h => L.inj (neg_injective h)
-  proper := L.proper
-  mono := by
-    intro u v x y e f h g a
-    exact neg_le_neg (L.mono f e h.symm g.symm (neg_lt_neg_iff.mp a))
+def reverseOrder (L : TrackLayout E k) : TrackLayout E k :=
+  { L with
+    pos := -L.pos
+    inj := neg_injective.comp L.inj
+    mono := fun e f h g a => neg_le_neg (L.mono f e h.symm g.symm (neg_lt_neg_iff.mp a)) }
 
 /-- 共同邻点两侧都有同轨顶点时，该共同邻点的轨道被排除。 -/
 lemma blocked (L : TrackLayout E k) {i j l a x : ℕ}
@@ -82,13 +79,8 @@ def Palette (f : ℕ → Fin k) (P : ℕ → Prop) (A B C : Sector) (d : Fin k) 
   ∀ v, P v → f v = f A.a ∨ f v = f B.a ∨ f v = f C.a ∨ f v = d
 
 lemma Palette.rotate {f : ℕ → Fin k} (h : Palette f P A B C d) :
-    Palette f P B C A d := by
-  intro v hv
-  rcases h v hv with e | e | e | e
-  · exact Or.inr (Or.inr (Or.inl e))
-  · exact Or.inl e
-  · exact Or.inr (Or.inl e)
-  · exact Or.inr (Or.inr (Or.inr e))
+    Palette f P B C A d := fun v hv => by
+  rcases h v hv with e | e | e | e <;> simp [e]
 
 lemma zOptions (L : TrackLayout E k) (U : Side E P A B C)
     (h : Palette L.col P A B C d) : L.col A.z = L.col C.a ∨ L.col A.z = d :=
@@ -119,12 +111,8 @@ lemma allOrdered (L : TrackLayout E k)
     (p : L.pos A.z < L.pos B.z) (q : L.pos B.z < L.pos C.z) : False := by
   have ij := i.trans j.symm
   have jl := j.trans l.symm
-  have yc : L.col B.y = L.col C.a := by
-    rcases h _ V.py with e | e | e | e
-    · exact (blocked L U.za W.zb (flipEdge V.yz) ij jl p q V.yc e).elim
-    · exact (L.proper V.ya e).elim
-    · exact e
-    · exact (L.proper V.yz (e.trans j.symm)).elim
+  have yc := (((h _ V.py).resolve_left (blocked L U.za W.zb (flipEdge V.yz) ij jl p q
+    V.yc)).resolve_left (L.proper V.ya)).resolve_right fun e => L.proper V.yz (e.trans j.symm)
   have r := transfer L (flipEdge V.yz) W.za jl yc V.yb q
   rcases h _ V.px with e | e | e | e
   · exact blocked L U.za W.zb (flipEdge V.xz) ij jl p q V.xc e
@@ -158,12 +146,8 @@ lemma mixed (L : TrackLayout E k)
     (i : L.col A.z = d) (l : L.col C.z = L.col B.a) (p : L.pos C.z < L.pos B.a)
     {u v : ℕ} (uy : s(u, A.y) ∈ E) (vb : s(v, B.a) ∈ E) (vc : s(v, C.a) ∈ E)
     (uv : L.col u = L.col v) (q : L.pos u < L.pos v) : False := by
-  have cy : L.col C.y = L.col A.a ∨ L.col C.y = d := by
-    rcases h _ W.py with e | e | e | e
-    · exact Or.inl e
-    · exact (L.proper W.yz (e.trans l.symm)).elim
-    · exact (L.proper W.ya e).elim
-    · exact Or.inr e
+  have cy := (h _ W.py).imp_right fun g => (g.resolve_left fun e =>
+    L.proper W.yz (e.trans l.symm)).resolve_left (L.proper W.ya)
   rcases h _ U.py with e | e | e | e
   · exact L.proper U.ya e
   · have r := transfer L uy vb uv e U.yb q
@@ -212,13 +196,9 @@ lemma twoOrdered (L : TrackLayout E k)
   have ij := i.trans j.symm
   rcases lt_or_gt_of_ne (L.inj.ne W.zc) with q | q
   · exact mixed L U V W h i l q (flipEdge U.yz) V.za V.zb ij p
-  have yc : L.col B.y = L.col C.a := by
-    rcases h _ V.py with e | e | e | e
-    · exact (opposite L U.za (flipEdge V.yz) (flipEdge V.ya) W.zb
-        ij l.symm p q V.yc.symm e.symm).elim
-    · exact (L.proper V.ya e).elim
-    · exact e
-    · exact (L.proper V.yz (e.trans j.symm)).elim
+  have yc := (((h _ V.py).resolve_left fun e => opposite L U.za (flipEdge V.yz) (flipEdge V.ya)
+    W.zb ij l.symm p q V.yc.symm e.symm).resolve_left (L.proper V.ya)).resolve_right
+    fun e => L.proper V.yz (e.trans j.symm)
   have r := transfer L (flipEdge V.ya) W.za l.symm yc V.yb q
   rcases h _ V.px with e | e | e | e
   · exact opposite L U.za (flipEdge V.xz) (flipEdge V.xy) W.ab ij yc p r V.xc.symm e.symm
@@ -256,21 +236,15 @@ lemma cannotFit (L : TrackLayout E k)
     (U : Side E P A B C) (V : Side E P B C A) (W : Side E P C A B)
     (S : Finset (Fin k)) (four : S.card = 4) (useS : ∀ x, P x → L.col x ∈ S) : False := by
   let R : Finset (Fin k) := {L.col A.a, L.col B.a, L.col C.a}
-  have size : R.card = 3 :=
-    Finset.card_triple_eq_three_iff.mpr ⟨L.proper U.ab, (L.proper W.ab).symm, L.proper V.ab⟩
   have sub : R ⊆ S := by
-    simp only [R, Finset.insert_subset_iff, Finset.singleton_subset_iff]
-    exact ⟨useS _ U.pa, useS _ V.pa, useS _ W.pa⟩
-  have single : (S \ R).card = 1 := by rw [Finset.card_sdiff_of_subset sub, four, size]
-  obtain ⟨d, hd⟩ := Finset.card_eq_one.mp single
-  apply needFive L U V W (d := d)
-  intro x hx
-  by_cases h : L.col x ∈ R
-  · simp only [R, Finset.mem_insert, Finset.mem_singleton] at h
-    exact h.imp_right (fun g => g.imp_right Or.inl)
-  · have m := Finset.mem_sdiff.mpr ⟨useS x hx, h⟩
-    rw [hd, Finset.mem_singleton] at m
-    exact Or.inr (Or.inr (Or.inr m))
+    simp [R, Finset.insert_subset_iff, useS _ U.pa, useS _ V.pa, useS _ W.pa]
+  obtain ⟨d, hd⟩ := Finset.card_eq_one.mp (show (S \ R).card = 1 by
+    rw [Finset.card_sdiff_of_subset sub, four, Finset.card_triple_eq_three_iff.mpr
+      ⟨L.proper U.ab, (L.proper W.ab).symm, L.proper V.ab⟩])
+  refine needFive L U V W (d := d) fun x hx => ?_
+  have m := Finset.ext_iff.mp hd (L.col x)
+  simp [R, useS x hx] at m
+  tauto
 
 /-- 顶点 w 的邻域中包含上述三个扇区，且其顶点都不在固定边 01 上。 -/
 def HasCopy (E : List (Sym2 ℕ)) (w : ℕ) : Prop :=
@@ -278,70 +252,43 @@ def HasCopy (E : List (Sym2 ℕ)) (w : ℕ) : Prop :=
     Side E P A B C ∧ Side E P B C A ∧ Side E P C A B ∧
     ∀ x, P x → s(w, x) ∈ E ∧ x ≠ 0 ∧ x ≠ 1
 
-/-- 对一条固定的边，11 个不同公共邻点中必有三个同轨，并可按位置排序。 -/
-lemma crowded (L : TrackLayout E 7) (f : Fin 11 → ℕ) (hf : Function.Injective f)
-    (e : s(0, 1) ∈ E) (u : ∀ i, s(f i, 0) ∈ E) (v : ∀ i, s(f i, 1) ∈ E) :
-    ∃ i j l, L.col (f i) = L.col (f j) ∧ L.col (f j) = L.col (f l) ∧
-      L.pos (f i) < L.pos (f j) ∧ L.pos (f j) < L.pos (f l) := by
-  let T := (Finset.univ : Finset (Fin 7)) \ {L.col 0, L.col 1}
-  have five : T.card = 5 := by
-    unfold T
-    rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), Finset.card_pair (L.proper e)]
-    simp
-  have maps : ∀ i ∈ (Finset.univ : Finset (Fin 11)), L.col (f i) ∈ T := by
-    intro i _
-    simp [T, L.proper (u i), L.proper (v i)]
-  have bound : T.card * 2 < (Finset.univ : Finset (Fin 11)).card := by simp [five]
-  obtain ⟨t, _, ht⟩ := Finset.exists_lt_card_fiber_of_mul_lt_card_of_maps_to
-    (f := fun i => L.col (f i)) maps bound
-  obtain ⟨i, mi, j, mj, l, ml, ij, il, jl⟩ := Finset.two_lt_card.mp ht
-  have hi := (Finset.mem_filter.mp mi).2
-  have hj := (Finset.mem_filter.mp mj).2
-  have hl := (Finset.mem_filter.mp ml).2
-  have ordered := orderThree (L.inj.ne (hf.ne ij)) (L.inj.ne (hf.ne jl)) (L.inj.ne (hf.ne il.symm))
-  rcases ordered with ⟨p,q⟩ | ⟨p,q⟩ | ⟨p,q⟩ | ⟨p,q⟩ | ⟨p,q⟩ | ⟨p,q⟩
-  · exact ⟨i,j,l, hi.trans hj.symm, hj.trans hl.symm, p,q⟩
-  · exact ⟨l,j,i, hl.trans hj.symm, hj.trans hi.symm, p,q⟩
-  · exact ⟨j,l,i, hj.trans hl.symm, hl.trans hi.symm, p,q⟩
-  · exact ⟨i,l,j, hi.trans hl.symm, hl.trans hj.symm, p,q⟩
-  · exact ⟨l,i,j, hl.trans hi.symm, hi.trans hj.symm, p,q⟩
-  · exact ⟨j,i,l, hj.trans hi.symm, hi.trans hl.symm, p,q⟩
-
-/-- Dujmović–Pór–Wood 的下界构造。取同轨三点中间的一个，
-它的副本不能使用该轨道，亦不能使用固定边的两条轨道。 -/
+/-- Dujmović–Pór–Wood 的下界构造。11 个公共邻点落在 5 条轨道上，故必有同轨三点；
+取中间的一个，它的副本不能使用该轨道，亦不能使用固定边的两条轨道。 -/
 lemma noSeven (L : TrackLayout E 7) (f : Fin 11 → ℕ) (hf : Function.Injective f)
     (e : s(0, 1) ∈ E) (u : ∀ i, s(f i, 0) ∈ E) (v : ∀ i, s(f i, 1) ∈ E)
     (copies : ∀ i, HasCopy E (f i)) : False := by
-  obtain ⟨i,j,l,h,g,p,q⟩ := crowded L f hf e u v
-  obtain ⟨P,A,B,C,U,V,W,links⟩ := copies j
-  let R : Finset (Fin 7) := {L.col (f j), L.col 0, L.col 1}
-  have r : R.card = 3 :=
-    Finset.card_triple_eq_three_iff.mpr ⟨L.proper (u j), L.proper (v j), L.proper e⟩
-  apply cannotFit L U V W (Finset.univ \ R)
-  · rw [Finset.card_sdiff_of_subset (Finset.subset_univ _), r]
-    simp
-  · intro x hx
-    obtain ⟨ex, x0, x1⟩ := links x hx
-    have b0 := blocked L (u i) (u l) ex h g p q x0
-    have b1 := blocked L (v i) (v l) ex h g p q x1
-    simp [R, b0, b1, (L.proper ex).symm]
+  let Q := fun j => ∃ i, L.col (f i) = L.col (f j) ∧ L.pos (f i) < L.pos (f j)
+  have key : ∀ j l, L.col (f j) = L.col (f l) → (Q l → Q j) → L.pos (f j) < L.pos (f l) →
+      False := by
+    intro j l g m q
+    obtain ⟨i, h, p⟩ := m ⟨j, g, q⟩
+    obtain ⟨P,A,B,C,U,V,W,links⟩ := copies j
+    apply cannotFit L U V W {L.col (f j), L.col 0, L.col 1}ᶜ
+    · rw [Finset.card_compl, Finset.card_triple_eq_three_iff.mpr
+        ⟨L.proper (u j), L.proper (v j), L.proper e⟩]
+      rfl
+    · intro x hx
+      obtain ⟨ex, x0, x1⟩ := links x hx
+      simp [blocked L (u i) (u l) ex h g p q x0, blocked L (v i) (v l) ex h g p q x1,
+        (L.proper ex).symm]
+  have le := Fintype.card_le_of_injective (β := ({L.col 0, L.col 1}ᶜ : Finset (Fin 7)) × Prop)
+    (fun j => (⟨L.col (f j), by simp [L.proper (u j), L.proper (v j)]⟩, Q j)) fun a b c => by
+      obtain ⟨c, d⟩ := Prod.mk.inj c
+      replace c := congrArg Subtype.val c
+      by_contra n
+      rcases lt_or_gt_of_ne ((L.inj.comp hf).ne n) with r | r
+      exacts [key a b c d.mpr r, key b a c.symm d.mp r]
+  rw [Fintype.card_prod, Fintype.card_coe, Finset.card_compl, Finset.card_pair (L.proper e)] at le
+  simp at le
 
 
 /- 把这些副本实际放进不同的面，保证整个见证图是平面 3-tree。 -/
-lemma separate {xs ys : List (Sym2 ℕ)} (h : xs ++ ys ⊆ E) : xs ⊆ E ∧ ys ⊆ E :=
-  ⟨fun _ hx => h (List.mem_append.mpr (.inl hx)),
-   fun _ hy => h (List.mem_append.mpr (.inr hy))⟩
-
 lemma parts {a b c n : ℕ} {l m r : Stacking}
     (h : (split l m r).inside a b c n ⊆ E) :
     s(n, a) ∈ E ∧ s(n, b) ∈ E ∧ s(n, c) ∈ E ∧
     l.inside n b c (n+1) ⊆ E ∧ m.inside a n c (n+1+l.count) ⊆ E ∧
     r.inside a b n (n+1+l.count+m.count) ⊆ E := by
-  rw [Stacking.inside] at h
-  obtain ⟨h, hr⟩ := separate h
-  obtain ⟨h, hm⟩ := separate h
-  obtain ⟨h, hl⟩ := separate h
-  exact ⟨h (by simp), h (by simp), h (by simp), hl, hm, hr⟩
+  simpa [Stacking.inside, and_assoc] using h
 
 /-- 保留第一个面顶点 w，只在仍含 w 的两个子面继续插入。 -/
 def fan (m r : Stacking) : Stacking := split .empty m r
@@ -349,8 +296,7 @@ def fan (m r : Stacking) : Stacking := split .empty m r
 lemma fanParts {w b c n : ℕ} {m r : Stacking} (h : (fan m r).inside w b c n ⊆ E) :
     s(n, w) ∈ E ∧ s(n, b) ∈ E ∧ s(n, c) ∈ E ∧
     m.inside w n c (n+1) ⊆ E ∧ r.inside w b n (n+1+m.count) ⊆ E := by
-  obtain ⟨e,f,g,_,hm,hr⟩ := parts h
-  exact ⟨e,f,g,hm,hr⟩
+  simpa [fan, Stacking.inside, Stacking.count, and_assoc] using h
 
 def arm : Stacking := fan (fan .empty (fan .empty .empty)) .empty
 
@@ -412,18 +358,11 @@ lemma spineCopies {n w c : ℕ} (hw : 1 < w) (h : (spine n).inside 0 1 c w ⊆ E
 
 lemma witness : ¬ Nonempty (TrackLayout (spine 11).edges 7) := by
   rintro ⟨L⟩
-  have allEdges : (spine 11).edges ⊆ (spine 11).edges := fun _ h => h
-  unfold Stacking.edges at allEdges
-  obtain ⟨base,rest⟩ := separate allEdges
-  let f : Fin 11 → ℕ := fun i => 3 + 13 * i.val
-  have hf : Function.Injective f := by
-    intro i j eq
-    apply Fin.ext
-    unfold f at eq
-    omega
-  have h := spineCopies (by decide) rest
-  exact noSeven L f hf (base (by simp)) (fun i => (h i.val i.isLt).1)
-    (fun i => (h i.val i.isLt).2.1) (fun i => (h i.val i.isLt).2.2)
+  have h := spineCopies (E := (spine 11).edges) (n := 11) (w := 3) (c := 2) (by decide)
+    (List.subset_append_right _ _)
+  exact noSeven L (fun i => 3 + 13 * i) (fun i j e => by ext; dsimp at e; omega)
+    (by simp [Stacking.edges]) (fun i => (h i i.2).1) (fun i => (h i i.2).2.1)
+    (fun i => (h i i.2).2.2)
 
 end PlanarWitness
 

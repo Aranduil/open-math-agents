@@ -106,7 +106,9 @@ take_() {
     # (a second one only with the time for it: not after a download of over 12 minutes)
     (( ++took == 1 || END - SECONDS >= 1000 )) || { say "artifact $id not tried: $(( END - SECONDS ))s left"; return 0; }
     t0=$(date +%s); WS=$to.art; WHY="it could not be downloaded"; rm -rf "${to:?}.art"; mkdir -p "$to.art"
-    if timeout -k 10 "$(( $(cap 1200) > 300 ? $(cap 1200) - 300 : 1 ))" gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" && WHY="its digest is not GitHub's" && same "$id" "$z" && WHY="it could not be unpacked" &&
+    # (the download: 1,300 s, the rest of the budget for the digest and the unpacking. 900 s until 29 Dec: four downloads of
+    # 13 GB were cut there that day, three of them main-clone.yml's own, and every clone from GitHub made instead failed)
+    if timeout -k 10 "$(( $(cap 1600) > 300 ? $(cap 1600) - 300 : 1 ))" gh api "repos/$REPO/actions/artifacts/$id/zip" > "$z" && WHY="its digest is not GitHub's" && same "$id" "$z" && WHY="it could not be unpacked" &&
        timeout -k 10 "$(cap 240)" bash -o pipefail -c 'python3 -I -c "$UNZIP" "$1" | zstd -dq | tar --no-same-owner -xf - -C "$2"' _ "$z" "$to.art" &&
        intact && WHY="its main is not an ancestor of main's tip, or GitHub did not say" && on_main "$(g rev-parse -q --verify "$REF^{commit}")" &&
        WHY="it could not be moved into place" && rm -rf "${to:?}" && mv -T "$to.art" "$to"; then

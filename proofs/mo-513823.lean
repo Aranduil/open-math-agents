@@ -15,7 +15,7 @@ with equal labels, one window distinguishes at least 11 of the 21 singleton
 blocks, up to exceptional hyperplane sections.
 -/
 
-namespace MO513823.Counter
+namespace Counter
 abbrev K := Fin 21
 
 /-- The 21 cyclic translates of a 13-point difference covering. -/
@@ -28,19 +28,16 @@ def window (h : K) : Finset K := Finset.univ.filter fun i => incident h i
 
 def windowsAt (i : K) : Finset K := Finset.univ.filter fun h => incident h i
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
+set_option maxRecDepth 5000 in
+set_option maxHeartbeats 5000000 in
 theorem design_check :
     (∀ h, (window h).card = 13) ∧ (∀ i, (windowsAt i).card = 13) ∧
     (∀ i j : K, i ≠ j → ((windowsAt i) ∩ (windowsAt j)).card ≤ 8) := by
   decide
 
-end MO513823.Counter
-
-namespace MO513823.Hyperplane
-
 abbrev V (F : Type*) := F × F × F
 
+section
 variable {F : Type*} [Field F]
 
 def ev (t : F) (v : V F) : F :=
@@ -66,13 +63,6 @@ noncomputable instance planeFintype [Fintype F] (t : F) : Fintype (plane t) :=
 @[simp] theorem card_plane [Fintype F] (t : F) :
     Fintype.card (plane t) = (Fintype.card F)^2 := by
   rw [Fintype.card_congr (planeEquiv t), Fintype.card_prod, pow_two]
-
-
-end MO513823.Hyperplane
-
-namespace MO513823.Hyperplane
-
-variable {F : Type*} [Field F]
 
 private theorem slope {x y : F} {a b : V F}
     (ne : x ≠ y) (hx : ev x a = ev x b) (hy : ev y a = ev y b) :
@@ -128,52 +118,12 @@ theorem card_section_le {I : Type*} [Fintype I] [Fintype F]
     · exact congrFun (congrArg Prod.snd hxy) ⟨z, hz⟩
   have hb := Fintype.card_le_of_injective fn hinj
   have cc : Fintype.card {h' : I // h' ≠ h} = Fintype.card I - 1 := by
-    simpa using Fintype.card_subtype_compl (fun z : I => z = h)
+    simp
   rw [Fintype.card_prod, Fintype.card_fun, cc, card_plane, ← pow_mul, Nat.mul_comm] at hb
   simpa only [T, Nat.pow_succ] using hb
 
-end MO513823.Hyperplane
-
-namespace MO513823.Hyperplane
-
-/-- Remove from every good singleton block all its small exceptional sections.
-The remaining columns cannot be matched to any of the right singleton blocks. -/
-theorem separated_columns {K S T : Type*} [DecidableEq S]
-    (left right : S → T) (block : K → Finset S) (good H : Finset K)
-    (bad : K → K → Finset S) (M q : ℕ)
-    (disj : ∀ i j : K, i ≠ j → Disjoint (block i) (block j))
-    (mass : ∀ i ∈ good, M ≤ (block i).card)
-    (small : ∀ i ∈ good, ∀ j ∈ H, (bad i j).card ≤ q)
-    (detect : ∀ i ∈ good, ∀ x ∈ block i, ∀ j, ∀ y ∈ block j,
-      left x = right y → j ∈ H ∧ x ∈ bad i j) :
-    ∃ G : Finset S, good.card * (M - H.card*q) ≤ G.card ∧
-      ∀ x ∈ G, ∀ j, ∀ y ∈ block j, left x ≠ right y := by
-  classical
-  let clean (i : K) := block i \ H.biUnion (bad i)
-  have hm (i : K) (hi : i ∈ good) : M-H.card*q ≤ (clean i).card := by
-    have hbad := Finset.card_biUnion_le_card_mul H (bad i) q (small i hi)
-    have hsum := Finset.card_sdiff_add_card (block i) (H.biUnion (bad i))
-    have hle := Finset.card_le_card (Finset.subset_union_left (s₁ := block i)
-      (s₂ := H.biUnion (bad i)))
-    have hiM := mass i hi
-    dsimp [clean]
-    omega
-  refine ⟨good.biUnion clean, ?_, ?_⟩
-  · have hd : (good : Set K).PairwiseDisjoint clean := by
-      intro i _ j _ hij
-      exact (disj i j hij).mono Finset.sdiff_subset Finset.sdiff_subset
-    rw [Finset.card_biUnion hd]
-    simpa using Finset.sum_le_sum hm
-  · intro x hx j y hy hxy
-    obtain ⟨i, hi, hx⟩ := Finset.mem_biUnion.mp hx
-    obtain ⟨hxi, hclear⟩ := Finset.mem_sdiff.mp hx
-    obtain ⟨hj, hb⟩ := detect i hi x hxi j y hy hxy
-    exact hclear (Finset.mem_biUnion.mpr ⟨j,hj,hb⟩)
-
-end MO513823.Hyperplane
-
-namespace MO513823.Counter
-open MO513823.Hyperplane
+end
+open Finset
 noncomputable section
 open scoped Classical
 
@@ -274,16 +224,6 @@ theorem label_inj (hp : 21 ≤ p) : Function.Injective (label p) := by
   have hi : i.val < p := lt_of_lt_of_le i.isLt hp
   have hj : j.val < p := lt_of_lt_of_le j.isLt hp
   simpa [label, ZMod.val_natCast_of_lt hi, ZMod.val_natCast_of_lt hj] using congrArg ZMod.val h
-
-end
-end MO513823.Counter
-
-namespace MO513823.Counter
-open MO513823.Hyperplane
-noncomputable section
-open scoped Classical
-
-variable (p : ℕ) [Fact p.Prime]
 def singleEquiv (i : K) : Local p (oneTag i) ≃ plane (label p i) where
   toFun x := ⟨x.val, x.property i rfl⟩
   invFun x := ⟨x.val, by
@@ -334,306 +274,179 @@ theorem block_bound {s : I} (h : ∀ j, s ≠ oneTag j) :
     _ ≤ (p^3)^8 := Nat.pow_le_pow_right (pow_pos (Fact.out : p.Prime).pos _) (active_le hi hj hne.symm)
     _ = _ := by rw [← pow_mul]
 
-def cells (s : I) : Finset (S p) :=
-  Finset.univ.map (Function.Embedding.sigmaMk s)
-
-@[simp] theorem mem_cells (s : I) (x : S p) : x ∈ cells p s ↔ x.1 = s := by
-  rcases x with ⟨t,x⟩
-  simp only [cells, Finset.mem_map, Finset.mem_univ, true_and, Function.Embedding.sigmaMk_apply]
-  constructor
-  · rintro ⟨v,h⟩
-    exact (congrArg Sigma.fst h).symm
-  · intro h
-    subst t
-    exact ⟨x,rfl⟩
-
-@[simp] theorem card_cells (s : I) : (cells p s).card = Fintype.card (Block p s) := by
-  simp [cells]
-
-def col (i : K) := cells p (oneTag i)
-def singles : Finset (S p) := Finset.univ.biUnion (col p)
-def rest : Finset (S p) := (singles p)ᶜ
-
-theorem col_disj (i j : K) (h : i ≠ j) : Disjoint (col p i) (col p j) := by
-  apply Finset.disjoint_left.mpr
-  intro x hx hy
-  have he := (mem_cells _ _ _ |>.mp hx).symm.trans ((mem_cells _ _ _).mp hy)
-  exact h (Finset.singleton_inj.mp (congrArg Subtype.val he))
-
-@[simp] theorem card_col (i : K) : (col p i).card = p^26 := by
-  exact (card_cells p _).trans (block_size p i)
-
-theorem card_singles : (singles p).card = 21*p^26 := by
-  rw [singles, Finset.card_biUnion (fun i _ j _ hij => col_disj p i j hij)]
+-- A single budget covers the small blocks and exceptional sections.
+-- Using a large prime lets us charge the same error to every tag.
+theorem lower : 21*p^26 ≤ Fintype.card (S p) := by
+  have hi : Function.Injective oneTag := by
+    intro i j h
+    exact singleton_inj.mp (congrArg Subtype.val h)
+  rw [Fintype.card_sigma]
+  apply le_trans _ (sum_le_sum_of_subset (subset_univ (univ.image oneTag)))
+  rw [sum_image hi.injOn]
+  simp only [block_size]
   simp [K]
 
-theorem card_rest : (rest p).card ≤ 2^21 * p^24 := by
-  let T := (Finset.univ : Finset I).filter fun s => ∀ i, s ≠ oneTag i
-  have hc : rest p ⊆ T.biUnion (cells p) := by
-    intro x hx
-    apply Finset.mem_biUnion.mpr
-    refine ⟨x.1, Finset.mem_filter.mpr ⟨Finset.mem_univ _, ?_⟩, (mem_cells _ _ _).mpr rfl⟩
-    intro i hi
-    exact (Finset.mem_compl.mp hx) (Finset.mem_biUnion.mpr
-      ⟨i, Finset.mem_univ _, (mem_cells _ _ _).mpr hi⟩)
-  have ht : T.card ≤ 2^21 := by
-    calc
-      T.card ≤ Fintype.card I := Finset.card_le_univ _
-      _ ≤ Fintype.card (Finset K) := Fintype.card_le_of_injective _ Subtype.val_injective
-      _ = _ := by simp [K]
-  calc
-    _ ≤ _ := Finset.card_le_card hc
-    _ ≤ T.card * p^24 := Finset.card_biUnion_le_card_mul _ _ _ (by
-      intro s hs
-      exact (card_cells p s).le.trans (block_bound p (Finset.mem_filter.mp hs).2))
-    _ ≤ _ := Nat.mul_le_mul_right _ ht
+def single (i : K) (u : Block p (oneTag i)) : S p := ⟨oneTag i,u⟩
 
-theorem card_total : Fintype.card (S p) = 21*p^26 + (rest p).card := by
-  have hd := Finset.card_add_card_compl (singles p)
-  simpa only [rest, card_singles] using hd.symm
+theorem budget (P : S p → Prop) (J : Finset K)
+    (hP : ∀ i ∉ J, #{u | P (single p i u)} ≤ 21*p^25) :
+    #{x | P x} ≤ #J * p^26 + 2^21*(21*p^25) := by
+  rw [card_filter,Fintype.sum_sigma]
+  apply le_trans (b := ∑ s : I, ((if s ∈ J.image oneTag then p^26 else 0) + 21*p^25))
+  · apply sum_le_sum
+    intro s _
+    rw [← card_filter]
+    by_cases hs : ∃ i, s = oneTag i
+    · obtain ⟨i,rfl⟩ := hs
+      by_cases hi : i ∈ J
+      · rw [if_pos (mem_image_of_mem _ hi)]
+        exact (card_filter_le ..).trans (by rw [card_univ,block_size];omega)
+      exact (hP i hi).trans (Nat.le_add_left _ _)
+    apply le_trans (card_filter_le ..)
+    rw [card_univ]
+    have t := Nat.pow_le_pow_right (Fact.out : p.Prime).pos (by decide : 24 ≤ 25)
+    have := block_bound p (not_exists.mp hs)
+    omega
+  have h : Fintype.card I ≤ 2^21 := by
+    simpa [K] using (Fintype.card_le_of_injective (Subtype.val : I → Finset K) Subtype.val_injective)
+  rw [sum_add_distrib,sum_ite_mem,univ_inter,sum_const,sum_const,card_univ,smul_eq_mul,smul_eq_mul]
+  exact Nat.add_le_add (Nat.mul_le_mul_right _ card_image_le) (Nat.mul_le_mul_right _ h)
 
-end
-end MO513823.Counter
+def Fits (a b x : S p) : Prop :=
+  ∃ (j : K) (v : Block p (oneTag j)), joinOp p a x = joinOp p b (single p j v)
 
-namespace MO513823.Counter
-noncomputable section
-open scoped Classical
+def extra (y : S p) := ¬∃ (j : K) (v : Block p (oneTag j)), y = single p j v
 
-variable (p : ℕ) [Fact p.Prime]
+theorem matchBound {k : ℕ} (a b : S p) (X Y : Fin k → S p)
+    (hx : Function.Injective X) (hy : Function.Injective Y)
+    (he : ∀ l, joinOp p a (X l) = joinOp p b (Y l))
+    (J : Finset K) (hj : #J ≤ 10)
+    (hb : ∀ i ∉ J, #{u | Fits p a b (single p i u)} ≤ 21*p^25) :
+    k ≤ 10*p^26 + 2*(2^21*(21*p^25)) := by
+  let g (l : Fin k) := Fits p a b (X l)
+  have h₁ : #(univ.filter g) ≤ #{x | Fits p a b x} :=
+    card_le_card_of_injOn X (by simp [Set.MapsTo,g]) hx.injOn
+  have h₂ : #{l | ¬g l} ≤ #{y | extra p y} := by
+    apply card_le_card_of_injOn Y _ hy.injOn
+    intro l hl
+    refine mem_filter.mpr ⟨mem_univ _,?_⟩
+    rintro ⟨j,v,h⟩
+    exact (mem_filter.mp hl).2 ⟨j,v,by rw [he,h]⟩
+  have t := budget p (extra p) ∅ (by
+    intro i _
+    have h (v) : ¬ extra p (single p i v) := fun e => e ⟨i,v,rfl⟩
+    simp [h])
+  have t' := (budget p _ J hb).trans (Nat.add_le_add_right (Nat.mul_le_mul_right _ hj) _)
+  have hk := card_filter_add_card_filter_not (s := univ) g
+  rw [card_univ,Fintype.card_fin] at hk
+  simp only [card_empty,zero_mul,zero_add] at t
+  rw [two_mul,← add_assoc]
+  exact hk.symm.le.trans (Nat.add_le_add (h₁.trans t') (h₂.trans t))
 
-theorem index_col_bound (i : K) : (Finset.univ.filter fun x : S p => i ∈ tag p x).card ≤
-    p^26 + (rest p).card := by
-  apply le_trans (Finset.card_le_card (t := col p i ∪ rest p) ?_)
-  · exact (Finset.card_union_le _ _).trans (by rw [card_col])
-  intro x hx
-  by_cases hr : x ∈ rest p
-  · exact Finset.mem_union_right _ hr
-  have hs : x ∈ singles p := by simpa [rest] using hr
-  obtain ⟨j,_,hj⟩ := Finset.mem_biUnion.mp hs
-  have ht := (mem_cells p _ _).mp hj
-  have hi : i = j := Finset.mem_singleton.mp (show i ∈ ({j} : Finset K) by
-    have h := (Finset.mem_filter.mp hx).2
-    simpa [tag, ht, oneTag] using h)
-  subst j
-  exact Finset.mem_union_left _ hj
-
-private theorem column_inj_bound {k : ℕ} (i : K) (y : Fin k → S p)
-    (hy : Function.Injective y) (h : ∀ l, i ∈ tag p (y l)) :
-    k ≤ p^26 + (rest p).card := by
-  let B := Finset.univ.filter fun x : S p => i ∈ tag p x
-  let f (l : Fin k) : B := ⟨y l, Finset.mem_filter.mpr ⟨Finset.mem_univ _, h l⟩⟩
-  have hf : Function.Injective f := fun _ _ e => hy (congrArg Subtype.val e)
-  exact (by simpa using Fintype.card_le_of_injective f hf : k ≤ B.card).trans (index_col_bound p i)
-
-theorem distinct_tags_bound {k : ℕ} (a b : S p) (ht : tag p a ≠ tag p b)
-    (x y : Fin k → S p) (hx : Function.Injective x) (hy : Function.Injective y)
-    (matchEq : ∀ l, joinOp p a (x l) = joinOp p b (y l)) :
-    k ≤ p^26 + (rest p).card := by
-  by_cases hsub : tag p a ⊆ tag p b
-  · obtain ⟨i, hib, hia⟩ := Finset.not_subset.mp (show ¬ tag p b ⊆ tag p a from
-      fun hh => ht (Finset.Subset.antisymm hsub hh))
-    apply column_inj_bound p i x hx
-    intro l
-    have h : i ∈ tag p (joinOp p a (x l)) := matchEq l ▸ Finset.mem_union_left _ hib
-    exact (Finset.mem_union.mp h).resolve_left hia
-  · obtain ⟨i, hia, hib⟩ := Finset.not_subset.mp hsub
-    apply column_inj_bound p i y hy
-    intro l
-    have h : i ∈ tag p (joinOp p b (y l)) := matchEq l ▸ (show i ∈ tag p (joinOp p a (x l)) from Finset.mem_union_left _ hia)
-    exact (Finset.mem_union.mp h).resolve_left hib
-
-/-- If left columns in G avoid all singleton right columns, each matched edge has
-an endpoint either in the complement on the left or in the residual set on the right. -/
-theorem sparse_match_bound {k : ℕ} (a b : S p) (G : Finset (S p))
-    (avoid : ∀ z ∈ G, ∀ j, ∀ w ∈ col p j, joinOp p a z ≠ joinOp p b w)
-    (x y : Fin k → S p) (hx : Function.Injective x) (hy : Function.Injective y)
-    (matchEq : ∀ l, joinOp p a (x l) = joinOp p b (y l)) :
-    k ≤ (Fintype.card (S p) - G.card) + (rest p).card := by
-  have hrest (l : Fin k) (hl : x l ∈ G) : y l ∈ rest p := by
-    apply Finset.mem_compl.mpr
-    intro hs
-    obtain ⟨j,_,hj⟩ := Finset.mem_biUnion.mp hs
-    exact avoid _ hl j _ hj (matchEq l)
-  let f (l : Fin k) : (Gᶜ : Finset (S p)) ⊕ (rest p) :=
-    if h : x l ∈ G then Sum.inr ⟨y l, hrest l h⟩ else Sum.inl ⟨x l, Finset.mem_compl.mpr h⟩
-  have hf : Function.Injective f := by
-    intro i j e
-    by_cases hi : x i ∈ G <;> by_cases hj : x j ∈ G <;> simp [f, hi, hj] at e
-    · exact hy e
-    · exact hx e
-  simpa [Finset.card_compl] using Fintype.card_le_of_injective f hf
-
-/-- The final cardinal estimates use a fixed prime to make every margin explicit. -/
-theorem budget_single {N R k : ℕ} (hn : N = 21*8191^26 + R)
-    (hr : R ≤ 2^21*8191^24) (hk : k = (N-1)/2) :
-    ¬ k ≤ 8191^26 + R := by
-  norm_num at *
-  omega
-
-theorem budget_same {N R k g : ℕ} (hn : N = 21*8191^26 + R)
-    (hr : R ≤ 2^21*8191^24) (hk : k = (N-1)/2)
-    (hg : 11*(8191^26 - 13*8191^25) ≤ g) (hg' : g ≤ N) :
-    ¬ k ≤ (N-g)+R := by
-  norm_num at *
-  omega
-
-end
-end MO513823.Counter
-
-namespace MO513823.Counter
-open MO513823.Hyperplane
-noncomputable section
-open scoped Classical
-
-variable (p : ℕ) [Fact p.Prime]
-
-private def columnEmbedding (i : K) :
-    (Active (oneTag i) → plane (label p i)) ↪ S p :=
-  ((singleFn p i).symm.toEmbedding).trans (Function.Embedding.sigmaMk (oneTag i))
-
-private theorem repr_col {i : K} {z : S p} (hz : z ∈ col p i) :
-    ∃ w, columnEmbedding p i w = z := by
-  obtain ⟨v,_,hv⟩ := Finset.mem_map.mp hz
-  refine ⟨singleFn p i v, ?_⟩
-  simpa [columnEmbedding] using hv
-
-private theorem tag_of_col {j : K} {y : S p} (hy : y ∈ col p j) : tag p y = {j} :=
-  congrArg Subtype.val ((mem_cells p _ y).mp hy)
-
-private theorem eval_col_zero {j : K} {y : S p} (hy : y ∈ col p j) (h : K) :
-    ev (label p j) (rd p y h) = 0 := by
-  by_cases hz : tag p y ⊆ window h
-  · rw [rd, dif_pos hz]
-    exact (y.2 _).property j (tag_of_col p hy)
-  · rw [rd, dif_neg hz]
-    simp [ev]
-
-private def indexAt {i h : K} (hi : i ∈ window h) : Active (oneTag i) :=
-  ⟨h, Finset.singleton_subset_iff.mpr hi⟩
-
-private theorem rd_embedding {i h : K} (hi : i ∈ window h)
-    (w : Active (oneTag i) → plane (label p i)) :
-    rd p (columnEmbedding p i w) h = (w (indexAt hi)).val := by
-  have hsub : tag p (columnEmbedding p i w) ⊆ window h :=
-    Finset.singleton_subset_iff.mpr hi
-  rw [rd, dif_pos hsub]
-  rfl
-
-private def sectionCols (i j h : K) (c : F p) : Finset (S p) :=
-  if hi : i ∈ window h then
-    (Finset.univ.filter (fun w : Active (oneTag i) → plane (label p i) =>
-      ev (label p j) (w (indexAt hi)).val = c)).map (columnEmbedding p i)
-  else ∅
-
-private theorem section_mem {i j h : K} (hi : i ∈ window h) (c : F p)
-    (x : S p) (hx : x ∈ col p i) (he : ev (label p j) (rd p x h) = c) :
-    x ∈ sectionCols p i j h c := by
-  obtain ⟨w,rfl⟩ := repr_col p hx
-  rw [sectionCols, dif_pos hi]
-  exact Finset.mem_map.mpr ⟨w, Finset.mem_filter.mpr ⟨Finset.mem_univ _,
-    by simpa only [rd_embedding p hi] using he⟩,rfl⟩
-
-private theorem section_card {i j h : K} (hi : i ∈ window h)
-    (hne : label p i ≠ label p j) (c : F p) :
-    (sectionCols p i j h c).card ≤ p^25 := by
-  rw [sectionCols, dif_pos hi, Finset.card_map, ← Fintype.card_subtype]
-  have hb := card_section_le hne (indexAt hi) c
-  rw [ZMod.card, active_single] at hb
-  have hc {T : Type} (f g : Fintype T) : @Fintype.card T f = @Fintype.card T g := by
-    cases Subsingleton.elim f g
-    rfl
-  exact (hc _ _).le.trans hb
-
-private theorem section_diag {i h : K} (hi : i ∈ window h) {c : F p} (hc : c ≠ 0) :
-    sectionCols p i i h c = ∅ := by
-  rw [sectionCols, dif_pos hi]
-  simp [fun w : Active (oneTag i) → plane (label p i) => (w (indexAt hi)).property, hc.symm]
-
-/-- For distinct rows in the same block, more than 10.5 singleton blocks' worth
-of their left columns avoid every singleton column on the right at large p. -/
-theorem same_rows (hp : 21 ≤ p) (h2 : (2 : F p) ≠ 0) (a b : S p)
+theorem same (hp : 21 ≤ p) (h2 : (2 : F p) ≠ 0) (a b : S p)
     (ht : tag p a = tag p b) (hne : a ≠ b) :
-    ∃ G : Finset (S p), 11*(p^26-13*p^25) ≤ G.card ∧
-      ∀ x ∈ G, ∀ j, ∀ y ∈ col p j, joinOp p a x ≠ joinOp p b y := by
+    ∃ J : Finset K, #J ≤ 10 ∧ ∀ i ∉ J, #{u | Fits p a b (single p i u)} ≤ 21*p^25 := by
   obtain ⟨h,ha,hd⟩ : ∃ h, tag p a ⊆ window h ∧ rd p a h ≠ rd p b h := by
     by_contra! e
     exact hne (ext_values p ht e)
   have hb : tag p b ⊆ window h := ht ▸ ha
-  let eqs := (window h).filter (fun i => ev (label p i) (rd p a h) = ev (label p i) (rd p b h))
-  let good := window h \ eqs
   let c (j : K) := ev (label p j) (rd p b h) - ev (label p j) (rd p a h)
-  have hg : 11 ≤ good.card := by
-    have he := card_equal_eval_le_two (window h) (label p) (label_inj p hp) _ _ hd
-    have hs : eqs ⊆ window h := Finset.filter_subset _ _
-    rw [show good.card = (window h).card - eqs.card from Finset.card_sdiff_of_subset hs,
-      design_check.1]
-    change eqs.card ≤ 2 at he
+  let eqs := (window h).filter (fun i => ev (label p i) (rd p a h) = ev (label p i) (rd p b h))
+  refine ⟨(window h)ᶜ ∪ eqs, ?_, ?_⟩
+  · have t : #eqs ≤ 2 := card_equal_eval_le_two _ _ (label_inj p hp) _ _ hd
+    apply le_trans (card_union_le ..)
+    rw [card_compl,design_check.1,show Fintype.card K = 21 by simp [K]]
     omega
-  have h₁ (i : K) (hi : i ∈ good) : i ∈ window h := (Finset.mem_sdiff.mp hi).1
-  have h₂ (i : K) (hi : i ∈ good) : c i ≠ 0 := by
-    intro heq
-    exact (Finset.mem_sdiff.mp hi).2 (Finset.mem_filter.mpr
-      ⟨h₁ i hi,(sub_eq_zero.mp heq).symm⟩)
-  obtain ⟨G,hm,hG⟩ := separated_columns (joinOp p a) (joinOp p b) (col p) good (window h)
-    (fun i j => sectionCols p i j h (c j)) (p^26) (p^25) (col_disj p)
-    (fun i _ => (card_col p i).ge) (by
-      intro i hi j _
-      by_cases he : i = j
-      · subst j
-        rw [section_diag p (h₁ i hi) (h₂ i hi)]
-        simp
-      · exact section_card p (h₁ i hi) ((label_inj p hp).ne he) _)
-    (by
-      intro i hi x hx j y hy hxy
-      have hxi : tag p x ⊆ window h := by
-        rw [tag_of_col p hx]
-        exact Finset.singleton_subset_iff.mpr (h₁ i hi)
-      have hyj : tag p y ⊆ window h := by
-        have hleft : tag p (joinOp p a x) ⊆ window h := Finset.union_subset ha hxi
-        have hright : tag p (joinOp p b y) ⊆ window h := hxy ▸ hleft
-        exact Finset.subset_union_right.trans hright
-      have hj : j ∈ window h := by
-        rw [tag_of_col p hy] at hyj
-        exact Finset.singleton_subset_iff.mp hyj
-      refine ⟨hj, section_mem p (h₁ i hi) _ x hx ?_⟩
-      have he := congrArg (fun z => ev (label p j) (rd p z h)) hxy
-      rw [rd_join p a x h ha hxi, rd_join p b y h hb hyj,
-        eval_half, eval_half, eval_col_zero p hy, add_zero] at he
-      exact eq_sub_of_add_eq' ((div_left_inj' h2).mp he))
-  refine ⟨G, ?_, hG⟩
-  rw [design_check.1] at hm
-  exact (Nat.mul_le_mul_right _ hg).trans hm
+  intro i hi
+  simp only [mem_union,mem_compl,eqs,mem_filter,not_or,not_not] at hi
+  have hw := hi.1
+  let H : Active (oneTag i) := ⟨h,singleton_subset_iff.mpr hw⟩
+  let B (j : K) := univ.filter fun u : Block p (oneTag i) =>
+    ev (label p j) ((singleFn p i u) H).val = c j
+  refine le_trans (card_le_card (t := univ.biUnion B) ?_) ?_
+  · intro u hu
+    obtain ⟨j,v,hv⟩ := (mem_filter.mp hu).2
+    have hxi : tag p (single p i u) ⊆ window h := H.property
+    have hyj : tag p (single p j v) ⊆ window h := by
+      have hh : tag p (joinOp p a (single p i u)) ⊆ window h := union_subset ha hxi
+      rw [hv] at hh
+      exact subset_union_right.trans hh
+    refine mem_biUnion.mpr ⟨j,mem_univ _,mem_filter.mpr ⟨mem_univ _,?_⟩⟩
+    have he := congrArg (fun z => ev (label p j) (rd p z h)) hv
+    have ez : ev (label p j) (rd p (single p j v) h)=0 := by
+      rw [rd,dif_pos hyj]
+      exact (v _).property j rfl
+    rw [rd_join p _ _ h ha hxi,rd_join p _ _ h hb hyj,eval_half,eval_half,ez,add_zero] at he
+    have eu : rd p (single p i u) h = (singleFn p i u H).val := by rw [rd,dif_pos hxi]; rfl
+    rw [eu] at he
+    exact eq_sub_of_add_eq' ((div_left_inj' h2).mp he)
+  apply card_biUnion_le.trans
+  rw [show 21*p^25=∑ _ : K,p^25 by simp [K]]
+  apply sum_le_sum
+  intro j _
+  by_cases ij : i=j
+  · subst j
+    have z : 0 ≠ c i := fun h => hi.2 ⟨hw, (sub_eq_zero.mp h.symm).symm⟩
+    simp [B,fun u => ((singleFn p i u) H).property,z]
+  have hh := card_section_le ((label_inj p hp).ne ij) H (c j)
+  rw [Fintype.card_subtype,ZMod.card,active_single] at hh
+  exact le_trans (card_le_card_of_injOn (singleFn p i) (by simp [Set.MapsTo,B])
+    (singleFn p i).injective.injOn) hh
+
+
+theorem separate {k : ℕ} (a b : S p) (X Y : Fin k → S p)
+    (hx : Function.Injective X) (hy : Function.Injective Y)
+    (he : ∀ l, joinOp p a (X l) = joinOp p b (Y l))
+    (hk : 10*p^26 + 2*(2^21*(21*p^25)) < k) : tag p b ⊆ tag p a := by
+  intro j hj
+  by_contra h
+  apply hk.not_ge (matchBound p a b X Y hx hy he {j} (by simp) ?_)
+  intro i hi
+  have no (u) : ¬ Fits p a b (single p i u) := by
+    rintro ⟨l,v,hv⟩
+    have t : j ∈ tag p (joinOp p b (single p l v)) := mem_union_left _ hj
+    rw [← hv,tag_join] at t
+    exact hi ((mem_singleton.mp ((mem_union.mp t).resolve_left h)).symm ▸ mem_singleton_self _)
+  simp [no]
 
 end
-end MO513823.Counter
+end Counter
 
-open MO513823.Counter in
+open Counter in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_513823.main) := by
   classical
-  letI : Fact (Nat.Prime 8191) := ⟨by norm_num⟩
-  have h2 : (2 : F 8191) ≠ 0 := by decide
-  let n := Fintype.card (S 8191)
-  have hn : n = 21*8191^26 + (rest 8191).card := card_total 8191
-  have hr := card_rest 8191
-  have hnpos : 0 < n := by omega
-  let e : Fin n ≃ S 8191 := (Fintype.equivFin (S 8191)).symm
-  let op (a b : Fin n) := e.symm (joinOp 8191 (e a) (e b))
+  obtain ⟨p,hp,prime⟩ := Nat.exists_infinite_primes 200000000
+  let : Fact p.Prime := ⟨prime⟩
+  have h2 : (2 : F p) ≠ 0 := by
+    have t := ZMod.val_natCast_of_lt (show 2 < p by omega)
+    norm_num at t
+    intro h
+    rw [h,ZMod.val_zero] at t
+    contradiction
+  let n := Fintype.card (S p)
+  have hn : 21*p^26 ≤ n := lower p
+  have hg : 4*(2^21*(21*p^25))+2 < p^26 := by
+    rw [pow_succ p 25]
+    have h := Nat.mul_le_mul_left (p^25) hp
+    have := pow_pos prime.pos 25
+    omega
+  have hk : 10*p^26 + 2*(2^21*(21*p^25)) < (n-1)/2 := by omega
+  let e : Fin n ≃ S p := (Fintype.equivFin (S p)).symm
+  let op (a b : Fin n) := e.symm (joinOp p (e a) (e b))
   have comm (a b : Fin n) : op a b = op b a :=
-    congrArg e.symm (comm_join 8191 _ _)
+    congrArg e.symm (comm_join p _ _)
   have dist (a b c : Fin n) : op (op a b) c = op (op a c) (op b c) := by
     simp only [op, Equiv.apply_symm_apply]
-    exact congrArg e.symm (dist_join 8191 h2 _ _ _)
+    exact congrArg e.symm (dist_join p h2 _ _ _)
   intro hall
-  rcases hall n hnpos op comm dist with hz | ⟨a,b,hab,x,y,hx,hy,hm⟩
+  rcases hall n (by omega) op comm dist with hz | ⟨a,b,hab,x,y,hx,hy,hm⟩
   · omega
-  let X := e ∘ x
-  let Y := e ∘ y
-  have hX : Function.Injective X := e.injective.comp hx
-  have hY : Function.Injective Y := e.injective.comp hy
-  have hM (l) : joinOp 8191 (e a) (X l) = joinOp 8191 (e b) (Y l) :=
+  have hX := e.injective.comp hx
+  have hY := e.injective.comp hy
+  have hM (l) : joinOp p (e a) ((e ∘ x) l) = joinOp p (e b) ((e ∘ y) l) :=
     e.symm.injective (hm l).2.2
-  by_cases ht : tag 8191 (e a) = tag 8191 (e b)
-  · obtain ⟨G,hg,avoid⟩ := same_rows 8191 (by decide) h2 (e a) (e b) ht (e.injective.ne hab)
-    exact budget_same hn hr rfl hg (Finset.card_le_univ G)
-      (sparse_match_bound _ _ _ G avoid X Y hX hY hM)
-  · exact budget_single hn hr rfl (distinct_tags_bound _ _ _ ht X Y hX hY hM)
+  have ht := Finset.Subset.antisymm
+    (separate p (e b) (e a) _ _ hY hX (fun l => (hM l).symm) hk)
+    (separate p _ _ _ _ hX hY hM hk)
+  obtain ⟨J,hj,hb⟩ := same p (by omega) h2 _ _ ht (e.injective.ne hab)
+  exact hk.not_ge (matchBound p _ _ _ _ hX hY hM J hj hb)

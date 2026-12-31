@@ -1,14 +1,14 @@
 import OMAReductions.R_DirichletCharacter_distinct_prop_lt_R2
 import Mathlib
 
-open ZetaZeros Filter Asymptotics Topology
+open ZetaZeros Filter Asymptotics Topology DirichletCharacter
 
 theorem OMA.solution : OMA.R_DirichletCharacter_distinct_prop_lt_R2.H1 := by
   intro M _ χ hcore
   obtain ⟨a, b, hb, hK, hc⟩ := hcore
   have hbR : (0:ℝ) < b := by exact_mod_cast hb
-  refine ⟨(a:ℝ) / b, hK, fun T => if 0 < N (DirichletCharacter.LFunction χ) T (2 * T) then
-      max ((a:ℝ) / b - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0 else 0, ?_, ?_⟩
+  refine ⟨(a:ℝ) / b, hK, fun T => if 0 < N (LFunction χ) T (2 * T) then
+      max ((a:ℝ) / b - (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ)) 0 else 0, ?_, ?_⟩
   · rw [show (1 : ℝ → ℝ) = fun _ => (1 : ℝ) from rfl, isLittleO_one_iff, Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨j, hj⟩ := exists_nat_gt (1 / ε)
@@ -26,10 +26,10 @@ theorem OMA.solution : OMA.R_DirichletCharacter_distinct_prop_lt_R2.H1 := by
     rw [Real.dist_eq, sub_zero]
     try dsimp only
     split_ifs with hN
-    · have hNR : (0:ℝ) < (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
-      have hbd' : (j:ℝ) * a * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤ (j:ℝ) * b * (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) + b * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
+    · have hNR : (0:ℝ) < (N (LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
+      have hbd' : (j:ℝ) * a * (N (LFunction χ) T (2 * T) : ℝ) ≤ (j:ℝ) * b * (Nd (LFunction χ) T (2 * T) : ℝ) + b * (N (LFunction χ) T (2 * T) : ℝ) := by
         exact_mod_cast hbd
-      have hr : (a:ℝ) / b - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤ 1 / j := by
+      have hr : (a:ℝ) / b - (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ) ≤ 1 / j := by
         rw [div_sub_div _ _ hbR.ne' hNR.ne', div_le_div_iff₀ (by positivity) hj0]
         nlinarith [hbd']
       rw [abs_of_nonneg (le_max_right _ _)]
@@ -38,9 +38,9 @@ theorem OMA.solution : OMA.R_DirichletCharacter_distinct_prop_lt_R2.H1 := by
   · intro T _
     try dsimp only
     split_ifs with hN
-    · have hNR : (0:ℝ) < (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
-      have h1 : (a:ℝ) / b - max ((a:ℝ) / b - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0 ≤ (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        have := le_max_left ((a:ℝ) / b - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0
+    · have hNR : (0:ℝ) < (N (LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
+      have h1 : (a:ℝ) / b - max ((a:ℝ) / b - (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ)) 0 ≤ (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ) := by
+        have := le_max_left ((a:ℝ) / b - (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ)) 0
         linarith
       have h2 := mul_le_mul_of_nonneg_right h1 hNR.le
       rwa [div_mul_cancel₀ _ hNR.ne'] at h2

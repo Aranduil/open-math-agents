@@ -53,10 +53,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_342830.main := by
       have := pow_lt_one₀ (norm_nonneg r) hr1 hm
       rw [← norm_pow, ← h, norm_one] at this
       exact lt_irrefl _ this
-    have h2 : Complex.exp (m * π) - (-1) ^ m = Complex.exp (m * π) * (1 - r ^ m) := by
-      rw [hp, mul_sub, mul_one, mul_div_cancel₀ _ he]
-    have h3 : (-1 : ℂ) ^ (m + 1) = -(r ^ m * Complex.exp (m * π)) := by
-      rw [hp, div_mul_cancel₀ _ he, pow_succ, mul_neg_one]
+    have h2 : Complex.exp (m * π) - (-1) ^ m = Complex.exp (m * π) * (1 - r ^ m) := by grind
+    have h3 : (-1 : ℂ) ^ (m + 1) = -(r ^ m * Complex.exp (m * π)) := by grind
     unfold OMA.S_mo_342830.term
     push_cast
     rw [h2, h3]
@@ -81,7 +79,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_342830.main := by
     rw [← tsum_pow_div_one_sub_eq_tsum_sigma hr1 (4 * n + 1), hsh,
       funext fun k => ht (k + 1) k.succ_ne_zero]
     exact ((summable_nat_add_iff 1).2 hs).hasSum.neg
-  have hπ : (π : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have hπ : (π : ℂ) ≠ 0 := by simp
   by_cases hn : n = 0
   · subst hn
     simp only [Nat.mul_zero, Nat.zero_add] at hsum
@@ -93,9 +91,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_342830.main := by
         rw [h10, hden, div_eq_iff Complex.I_ne_zero]
         push_cast
         ring
-      have hI : Complex.I ^ (-2 : ℤ) = -1 := by simp [zpow_neg, zpow_ofNat]
+      have hI : Complex.I ^ (-2 : ℤ) = -1 := by simp
       rw [hD, hI] at h
-      linear_combination (-1 / 2 : ℂ) * h
+      grind
     have hS : (∑' m : ℕ+, ((ArithmeticFunction.sigma 1 m : ℕ) : ℂ) * r ^ (m : ℕ))
         = 1 / 24 - 1 / (4 * π) := by
       first
@@ -136,9 +134,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_342830.main := by
       first
         | exact ⟨γ, rfl⟩
         | exact ⟨γ, by simp, rfl⟩
-    have hB : (bernoulli (4 * j + 6) : ℂ) ≠ 0 := fun h0 => by
-      rw [h0, div_zero, zero_mul, sub_zero] at h
-      exact zero_ne_one h
+    have hB : (bernoulli (4 * j + 6) : ℂ) ≠ 0 := fun h0 => by grind
     have hk0 : ((4 * j + 6 : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
     have hk : ((4 * j + 5 : ℕ) : ℂ) + 1 = ((4 * j + 6 : ℕ) : ℂ) := by
       push_cast
@@ -150,5 +146,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_342830.main := by
       Odd.neg_one_pow (show Odd (4 * j + 5) from ⟨2 * j + 2, by ring⟩),
       show 4 * j + 5 + 1 = 4 * j + 6 by ring, hk]
     generalize ((4 * j + 6 : ℕ) : ℂ) = K at h hk0 ⊢
-    linear_combination (norm := (field_simp <;> ring))
-      ((bernoulli (4 * j + 6) : ℂ) / (2 * K)) * h
+    grind

@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a106297
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 1000000 in
+section
 
 /-!
 # Proof of the three conjectures of A106297 (period of the Lucas 5-step numbers mod n)
@@ -186,7 +190,7 @@ theorem per_of_dvd {N M P : ℕ} (hNM : N ∣ M) (h : Per M P) : Per N P :=
 theorem a_spec {N : ℕ} (hN : 0 < N) : 0 < a N ∧ Per N (a N) :=
   Nat.sInf_mem (exists_per hN)
 
-theorem a_dvd {N P : ℕ} (hN : 0 < N) (hP : Per N P) : a N ∣ P := by
+theorem a_dvd {N P : ℕ} (hP : Per N P) (hN : 0 < N := by norm_num) : a N ∣ P := by
   obtain ⟨hpos, hper⟩ := a_spec hN
   have hm := per_mod hper hP
   by_contra hnd
@@ -492,10 +496,10 @@ theorem tower {p : ℕ} (hp : p.Prime) (k0 : ℕ)
     have hper : Per (p ^ k) (p ^ j * Q) := by rw [← ha]; exact (a_spec hpk).2
     obtain ⟨hl1', hl2'⟩ := hlift k (by omega) _ hper hn
     have hpk1 : 0 < p ^ (k + 1) := pow_pos hp0 _
-    have hd1 : a (p ^ (k + 1)) ∣ p * (p ^ j * Q) := a_dvd hpk1 hl1'
+    have hd1 : a (p ^ (k + 1)) ∣ p * (p ^ j * Q) := a_dvd hl1' hpk1
     have hd2 : p ^ j * Q ∣ a (p ^ (k + 1)) := by
       rw [← ha]
-      exact a_dvd hpk (per_of_dvd (pow_dvd_pow p (by omega)) (a_spec hpk1).2)
+      exact a_dvd (per_of_dvd (pow_dvd_pow p (by omega)) (a_spec hpk1).2) hpk
     obtain ⟨d, hd⟩ := hd2
     have hQpos : 0 < p ^ j * Q := by rw [← ha]; exact (a_spec hpk).1
     have hdp : d ∣ p := by
@@ -578,7 +582,7 @@ theorem dvd_sum_range_odd {p : ℕ} (hodd : Odd p) : (p : ℤ) ∣ ∑ i ∈ Fin
 
 theorem a4 : a 4 = 6 := by
   have hP : Per 4 6 := (per_iff_win _ _).2 (by decide)
-  have hd : a 4 ∣ 6 := a_dvd (by norm_num) hP
+  have hd : a 4 ∣ 6 := a_dvd hP
   obtain ⟨_, hper⟩ := a_spec (N := 4) (by norm_num)
   have hm : a 4 ∈ Nat.divisors 6 := Nat.mem_divisors.2 ⟨hd, by norm_num⟩
   rw [show Nat.divisors 6 = {1, 2, 3, 6} by decide] at hm
@@ -588,7 +592,7 @@ theorem a4 : a 4 = 6 := by
 
 theorem a8 : a 8 = 12 := by
   have hP : Per 8 12 := (per_iff_win _ _).2 (by decide)
-  have hd : a 8 ∣ 12 := a_dvd (by norm_num) hP
+  have hd : a 8 ∣ 12 := a_dvd hP
   obtain ⟨_, hper⟩ := a_spec (N := 8) (by norm_num)
   have hm : a 8 ∈ Nat.divisors 12 := Nat.mem_divisors.2 ⟨hd, by norm_num⟩
   rw [show Nat.divisors 12 = {1, 2, 3, 4, 6, 12} by decide] at hm
@@ -598,7 +602,7 @@ theorem a8 : a 8 = 12 := by
 
 theorem a16 : a 16 = 24 := by
   have hP : Per 16 24 := (per_iff_win _ _).2 (by decide)
-  have hd : a 16 ∣ 24 := a_dvd (by norm_num) hP
+  have hd : a 16 ∣ 24 := a_dvd hP
   obtain ⟨_, hper⟩ := a_spec (N := 16) (by norm_num)
   have hm : a 16 ∈ Nat.divisors 24 := Nat.mem_divisors.2 ⟨hd, by norm_num⟩
   rw [show Nat.divisors 24 = {1, 2, 3, 4, 6, 8, 12, 24} by decide] at hm
@@ -608,7 +612,7 @@ theorem a16 : a 16 = 24 := by
 
 theorem a32 : a 32 = 48 := by
   have hP : Per 32 48 := (per_iff_win _ _).2 (by decide)
-  have hd : a 32 ∣ 48 := a_dvd (by norm_num) hP
+  have hd : a 32 ∣ 48 := a_dvd hP
   obtain ⟨_, hper⟩ := a_spec (N := 32) (by norm_num)
   have hm : a 32 ∈ Nat.divisors 48 := Nat.mem_divisors.2 ⟨hd, by norm_num⟩
   rw [show Nat.divisors 48 = {1, 2, 3, 4, 6, 8, 12, 16, 24, 48} by decide] at hm
@@ -618,7 +622,7 @@ theorem a32 : a 32 = 48 := by
 
 theorem a64 : a 64 = 96 := by
   have hP : Per 64 96 := (per_iff_win _ _).2 (by decide)
-  have hd : a 64 ∣ 96 := a_dvd (by norm_num) hP
+  have hd : a 64 ∣ 96 := a_dvd hP
   obtain ⟨_, hper⟩ := a_spec (N := 64) (by norm_num)
   have hm : a 64 ∈ Nat.divisors 96 := Nat.mem_divisors.2 ⟨hd, by norm_num⟩
   rw [show Nat.divisors 96 = {1, 2, 3, 4, 6, 8, 12, 16, 24, 32, 48, 96} by decide] at hm
@@ -628,10 +632,9 @@ theorem a64 : a 64 = 96 := by
 
 theorem not_per_128_96 : ¬ Per 128 96 := fun h => absurd ((per_iff_win _ _).1 h) (by decide)
 
-set_option maxRecDepth 100000 in
 theorem a5 : a 5 = 781 := by
   have hP : Per 5 781 := (per_iff_win _ _).2 (by decide)
-  have hd : a 5 ∣ 781 := a_dvd (by norm_num) hP
+  have hd : a 5 ∣ 781 := a_dvd hP
   obtain ⟨_, hper⟩ := a_spec (N := 5) (by norm_num)
   have hm : a 5 ∈ Nat.divisors 781 := Nat.mem_divisors.2 ⟨hd, by norm_num⟩
   rw [show Nat.divisors 781 = {1, 11, 71, 781} by decide] at hm
@@ -639,13 +642,11 @@ theorem a5 : a 5 = 781 := by
   rcases hm with h | h | h | h <;> rw [h] at hper ⊢
   all_goals first | rfl | exact absurd ((per_iff_win _ _).1 hper) (by decide)
 
-set_option maxRecDepth 100000 in
 theorem not_per_25_781 : ¬ Per 25 781 := fun h => absurd ((per_iff_win _ _).1 h) (by decide)
 
-set_option maxRecDepth 100000 in
 theorem a599 : a 599 = 598 := by
   have hP : Per 599 598 := (per_iff_win _ _).2 (by decide)
-  have hd : a 599 ∣ 598 := a_dvd (by norm_num) hP
+  have hd : a 599 ∣ 598 := a_dvd hP
   obtain ⟨_, hper⟩ := a_spec (N := 599) (by norm_num)
   have hm : a 599 ∈ Nat.divisors 598 := Nat.mem_divisors.2 ⟨hd, by norm_num⟩
   rw [show Nat.divisors 598 = {1, 2, 13, 23, 26, 46, 299, 598} by decide] at hm
@@ -653,80 +654,43 @@ theorem a599 : a 599 = 598 := by
   rcases hm with h | h | h | h | h | h | h | h <;> rw [h] at hper ⊢
   all_goals first | rfl | exact absurd ((per_iff_win _ _).1 hper) (by decide)
 
-set_option maxRecDepth 100000 in
 theorem not_per_599sq_598 : ¬ Per 358801 598 :=
   fun h => absurd ((per_iff_win _ _).1 h) (by decide)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_0 : win 358801 20000 = (323024, 264261, 358323, 324165, 335461) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_1 : iter 358801 20000 (323024, 264261, 358323, 324165, 335461) = (171111, 95162, 72564, 344050, 88808) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_2 : iter 358801 20000 (171111, 95162, 72564, 344050, 88808) = (121295, 207688, 87972, 40864, 227042) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_3 : iter 358801 20000 (121295, 207688, 87972, 40864, 227042) = (306446, 85380, 103927, 37076, 58594) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_4 : iter 358801 20000 (306446, 85380, 103927, 37076, 58594) = (19728, 217590, 283294, 33142, 53571) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_5 : iter 358801 20000 (19728, 217590, 283294, 33142, 53571) = (5623, 337395, 195614, 41569, 337354) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_6 : iter 358801 20000 (5623, 337395, 195614, 41569, 337354) = (135642, 340263, 346731, 225143, 348156) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_7 : iter 358801 20000 (135642, 340263, 346731, 225143, 348156) = (238343, 239396, 60382, 233065, 142315) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_8 : iter 358801 20000 (238343, 239396, 60382, 233065, 142315) = (253979, 175514, 336054, 61129, 37794) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_9 : iter 358801 20000 (253979, 175514, 336054, 61129, 37794) = (121, 30056, 230037, 49032, 351877) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_10 : iter 358801 20000 (121, 30056, 230037, 49032, 351877) = (139053, 155365, 55863, 84043, 2965) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_11 : iter 358801 20000 (139053, 155365, 55863, 84043, 2965) = (24478, 98368, 346842, 229022, 178613) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_12 : iter 358801 20000 (24478, 98368, 346842, 229022, 178613) = (188985, 279671, 32238, 302106, 304355) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_13 : iter 358801 20000 (188985, 279671, 32238, 302106, 304355) = (298269, 13974, 163188, 246128, 171830) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_14 : iter 358801 20000 (298269, 13974, 163188, 246128, 171830) = (2736, 154780, 167837, 2882, 208593) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_15 : iter 358801 20000 (2736, 154780, 167837, 2882, 208593) = (346132, 98754, 64230, 197935, 43390) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_16 : iter 358801 20000 (346132, 98754, 64230, 197935, 43390) = (186172, 170170, 238155, 268378, 272656) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch2_17 : iter 358801 18202 (186172, 170170, 238155, 268378, 272656) = (5, 1, 3, 7, 15) := by decide
 
 theorem per_599sq : Per 358801 358202 := by
@@ -738,76 +702,40 @@ theorem per_599sq : Per 358801 358202 := by
   simp only [Function.iterate_succ_apply', Function.iterate_zero_apply, h0, ch2_1, ch2_2, ch2_3, ch2_4, ch2_5, ch2_6, ch2_7, ch2_8, ch2_9, ch2_10, ch2_11, ch2_12, ch2_13, ch2_14, ch2_15, ch2_16, ch2_17]
   rw [show win 358801 0 = (5, 1, 3, 7, 15) by simp [win]]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_0 : win 214921799 20000 = (21133482, 122615402, 153566350, 182236272, 185835578) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_1 : iter 214921799 20000 (21133482, 122615402, 153566350, 182236272, 185835578) = (166654775, 164426020, 88696411, 128436007, 137509591) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_2 : iter 214921799 20000 (166654775, 164426020, 88696411, 128436007, 137509591) = (24878564, 189295815, 171236049, 204198633, 95668108) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_3 : iter 214921799 20000 (24878564, 189295815, 171236049, 204198633, 95668108) = (122657587, 211419169, 178428024, 31970365, 137838178) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_4 : iter 214921799 20000 (122657587, 211419169, 178428024, 31970365, 137838178) = (50610669, 32868481, 4230105, 137095124, 139985961) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_5 : iter 214921799 20000 (50610669, 32868481, 4230105, 137095124, 139985961) = (136350003, 111206904, 179954915, 137821153, 337354) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_6 : iter 214921799 20000 (136350003, 111206904, 179954915, 137821153, 337354) = (143297241, 192657599, 1781935, 181778449, 121264093) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_7 : iter 214921799 20000 (143297241, 192657599, 1781935, 181778449, 121264093) = (93885404, 87428039, 147886394, 112178977, 56832873) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_8 : iter 214921799 20000 (93885404, 87428039, 147886394, 112178977, 56832873) = (206205753, 12015947, 59538219, 61129, 125259343) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_9 : iter 214921799 20000 (206205753, 12015947, 59538219, 61129, 125259343) = (8252544, 43803778, 52973784, 212100423, 137772660) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_10 : iter 214921799 20000 (8252544, 43803778, 52973784, 212100423, 137772660) = (77640069, 55410719, 184120776, 155444876, 151058186) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_11 : iter 214921799 20000 (77640069, 55410719, 184120776, 155444876, 151058186) = (28010956, 213226162, 148172854, 121503760, 204336382) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_12 : iter 214921799 20000 (28010956, 213226162, 148172854, 121503760, 204336382) = (148732599, 124424817, 49905577, 127676461, 212714547) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_13 : iter 214921799 20000 (148732599, 124424817, 49905577, 127676461, 212714547) = (95021733, 65315756, 134713563, 214809126, 45739557) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_14 : iter 214921799 20000 (95021733, 65315756, 134713563, 214809126, 45739557) = (6102353, 89855030, 162704690, 139217670, 85244430) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_15 : iter 214921799 20000 (6102353, 89855030, 162704690, 139217670, 85244430) = (44837456, 95181019, 190946362, 29978418, 192001925) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_16 : iter 214921799 20000 (44837456, 95181019, 190946362, 29978418, 192001925) = (88092417, 154095799, 38629862, 92839036, 90331707) := by decide
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 1000000 in
 theorem ch3_17 : iter 214921799 18202 (88092417, 154095799, 38629862, 92839036, 90331707) = (5, 130244764, 198775757, 208463388, 30498100) := by decide
 
 theorem not_per_599cube : ¬ Per 214921799 358202 := by
@@ -824,10 +752,10 @@ theorem not_per_599cube : ¬ Per 214921799 358202 := by
 
 theorem a599sq : a (599 ^ 2) = 358202 := by
   have hP : Per (599 ^ 2) 358202 := by norm_num; exact per_599sq
-  have hd : a (599 ^ 2) ∣ 358202 := a_dvd (by norm_num) hP
+  have hd : a (599 ^ 2) ∣ 358202 := a_dvd hP
   have hd2 : 598 ∣ a (599 ^ 2) := by
     rw [← a599]
-    exact a_dvd (by norm_num) (per_of_dvd (dvd_pow_self 599 two_ne_zero) (a_spec (by norm_num)).2)
+    exact a_dvd (per_of_dvd (dvd_pow_self 599 two_ne_zero) (a_spec (by norm_num)).2)
   obtain ⟨d, hd'⟩ := hd2
   have hdp : d ∣ 599 := by
     rw [hd', show (358202 : ℕ) = 598 * 599 by norm_num] at hd
@@ -877,9 +805,9 @@ theorem part3 : ∀ p : ℕ, p.Prime → 2 < p → a p ≠ a (p ^ 2) →
       intro h
       apply hne
       have hpp : 0 < p ^ 2 := pow_pos hp0 2
-      have d1 : a (p ^ 2) ∣ a p := a_dvd hpp (by simpa using h)
+      have d1 : a (p ^ 2) ∣ a p := a_dvd (by simpa using h) hpp
       have d2 : a p ∣ a (p ^ 2) :=
-        a_dvd hp0 (per_of_dvd (dvd_pow_self p (by norm_num)) (a_spec hpp).2)
+        a_dvd (per_of_dvd (dvd_pow_self p (by norm_num)) (a_spec hpp).2) hp0
       exact Nat.dvd_antisymm d2 d1
     have ht := (tower hp 1 hlift (a p) (by simp) hnot (k - 1)).1
     rwa [show 1 + (k - 1) = k by omega] at ht

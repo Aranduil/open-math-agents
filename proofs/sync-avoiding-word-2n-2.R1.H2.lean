@@ -6,6 +6,10 @@ import Mathlib.Data.Fintype.Card
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.Tactic.Linarith
+import Mathlib.LinearAlgebra.StdBasis
+import Mathlib.Order.Interval.Finset.Nat
+
+-- Credit: @Qwert-ly
 
 namespace SyncAvoidR1H2
 
@@ -378,7 +382,7 @@ private lemma ball_growth {n k : ℕ} (δ : OMA.S_sync_avoiding_word_2n_2.Aut n 
 
 private lemma exists_word_exit {n k : ℕ} (δ : OMA.S_sync_avoiding_word_2n_2.Aut n k)
     (hstrong : OMA.S_sync_avoiding_word_2n_2.Strong δ)
-    (B X : Finset (Fin n)) (hB : B.Nonempty) (hBX : B ⊆ X) (hXn : X.card < n) :
+    (B X : Finset (Fin n)) (hB : B.Nonempty) (hXn : X.card < n) :
     ∃ p ∈ B, ∃ w : List (Fin k), w.length ≤ X.card - B.card + 1 ∧
       OMA.S_sync_avoiding_word_2n_2.act δ w p ∉ X := by
   by_contra hno
@@ -390,7 +394,6 @@ private lemma exists_word_exit {n k : ℕ} (δ : OMA.S_sync_avoiding_word_2n_2.A
     exact hno p hp w hw
   have h1 := ball_growth δ hstrong B hB (X.card - B.card + 1)
   have h2 := Finset.card_le_card hsub
-  have hBcard : B.card ≤ X.card := Finset.card_le_card hBX
   omega
 
 private noncomputable def commonFiber {n k : ℕ} (δ : OMA.S_sync_avoiding_word_2n_2.Aut n k)
@@ -585,131 +588,45 @@ private lemma cost_P0_ge {n k : ℕ} (δ : OMA.S_sync_avoiding_word_2n_2.Aut n k
     simp only [List.length_singleton] at hle
     omega
 
-private lemma row_sum_eq_card {n k : ℕ} (δ : OMA.S_sync_avoiding_word_2n_2.Aut n k)
-    (S : Finset (Fin n)) (w : List (Fin k)) :
-    ∑ j : Fin n, ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ) =
-      (S.card : ℚ) := by
-  classical
-  have hnat : ∑ j : Fin n, (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card = S.card := by
-    calc
-      ∑ j : Fin n, (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card
-          = ∑ j : Fin n, ∑ p ∈ S, if OMA.S_sync_avoiding_word_2n_2.act δ w p = j then 1 else 0 := by
-              refine Finset.sum_congr rfl fun j _ => ?_
-              rw [Finset.card_filter]
-      _ = ∑ p ∈ S, ∑ j : Fin n, if OMA.S_sync_avoiding_word_2n_2.act δ w p = j then 1 else 0 :=
-            Finset.sum_comm
-      _ = ∑ _p ∈ S, 1 := by
-            refine Finset.sum_congr rfl fun p _ => by simp
-      _ = S.card := by simp
-  exact_mod_cast hnat
+/- A word transports the basis vector of each source to the basis vector
+of its endpoint. With this representation a letter acts by one linear map,
+and an uncompressed image is exactly its indicator vector. -/
+section
+open OMA.S_sync_avoiding_word_2n_2
+variable {n k : ℕ} (δ : Aut n k)
 
-private lemma row_eq_indicator_of_card_image {n k : ℕ}
-    (δ : OMA.S_sync_avoiding_word_2n_2.Aut n k) (S : Finset (Fin n)) (w : List (Fin k))
-    (hcard : (img δ w S).card = S.card) (j : Fin n) :
-    ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ) =
-      if j ∈ img δ w S then 1 else 0 := by
-  classical
-  have hinj : Set.InjOn (OMA.S_sync_avoiding_word_2n_2.act δ w) (S : Set (Fin n)) :=
-    Finset.card_image_iff.mp hcard
-  by_cases hj : j ∈ img δ w S
-  · rw [if_pos hj]
-    rcases Finset.mem_image.mp hj with ⟨p0, hp0, hp0j⟩
-    have hfilt : S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j) = {p0} := by
-      ext p
-      simp only [Finset.mem_filter, Finset.mem_singleton]
-      constructor
-      · rintro ⟨hp, hpj⟩
-        exact hinj hp hp0 (hpj.trans hp0j.symm)
-      · rintro rfl
-        exact ⟨hp0, hp0j⟩
-    rw [hfilt]
-    simp
-  · rw [if_neg hj]
-    have hfilt : S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
-      intro p hp heq
-      exact hj (Finset.mem_image.mpr ⟨p, hp, heq⟩)
-    rw [hfilt]
-    simp
+private noncomputable def row (S : Finset (Fin n)) (w : List (Fin k)) :=
+  ∑ p ∈ S, Pi.basisFun ℚ (Fin n) (act δ w p)
 
-private lemma row_span_finrank_bound {n k : ℕ}
-    (δ : OMA.S_sync_avoiding_word_2n_2.Aut n k)
-    (S : Finset (Fin n)) (hS_pos : 0 < S.card)
-    (H : Submodule ℚ (Fin n → ℚ))
-    (w_out : List (Fin k))
-    (hout : (fun j : Fin n =>
-      ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_out p = j)).card : ℚ)) ∉ H)
-    (t : ℕ)
-    (hHt : ∀ w : List (Fin k), w.length ≤ t →
-      (fun j : Fin n =>
-        ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ)) ∈ H) :
+private noncomputable def transfer (a : Fin k) :=
+  (Pi.basisFun ℚ (Fin n)).constr ℚ (fun i => Pi.basisFun ℚ (Fin n) (δ i a))
+
+private lemma transfer_row (a : Fin k) (S : Finset (Fin n)) (w : List (Fin k)) :
+    transfer δ a (row δ S w) = row δ S (w ++ [a]) := by
+  simp only [row,transfer,map_sum,Module.Basis.constr_basis,act_append,act_singleton]
+
+private noncomputable def indic (S : Finset (Fin n)) :=
+  ∑ p ∈ S, Pi.basisFun ℚ (Fin n) p
+
+private lemma indic_eval (S : Finset (Fin n)) (x : Fin n) :
+    indic S x = if x ∈ S then 1 else 0 := by
+  simp [indic,Finset.sum_apply,Pi.single_apply]
+
+private lemma row_indic (S : Finset (Fin n)) (w : List (Fin k))
+    (h : (img δ w S).card = S.card) : row δ S w = indic (img δ w S) := by
+  unfold indic img
+  exact (Finset.sum_image (f := Pi.basisFun ℚ (Fin n)) (Finset.card_image_iff.mp h)).symm
+
+private lemma row_span_finrank_bound (S : Finset (Fin n)) (hS_pos : 0 < S.card)
+    (H : Submodule ℚ (Fin n → ℚ)) (w_out : List (Fin k)) (hout : row δ S w_out ∉ H)
+    (t : ℕ) (hHt : ∀ w : List (Fin k), w.length ≤ t → row δ S w ∈ H) :
     t + 1 ≤ Module.finrank ℚ H := by
   classical
-  let row : List (Fin k) → (Fin n → ℚ) :=
-    fun w j => ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ)
-  let T : Fin k → (Fin n → ℚ) →ₗ[ℚ] (Fin n → ℚ) := fun a =>
-    { toFun := fun v j => ∑ x : Fin n, if δ x a = j then v x else 0
-      map_add' := fun v1 v2 => by
-        ext j
-        simp only [Pi.add_apply, ← Finset.sum_add_distrib]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        split_ifs <;> ring
-      map_smul' := fun c v => by
-        ext j
-        simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun x _ => ?_
-        split_ifs <;> ring }
-  have hTrow : ∀ (w : List (Fin k)) (a : Fin k), T a (row w) = row (w ++ [a]) := by
-    intro w a
-    ext j
-    change ∑ x : Fin n, (if δ x a = j then
-      ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = x)).card : ℚ) else 0) =
-      ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ (w ++ [a]) p = j)).card : ℚ)
-    have hnat : ∑ x : Fin n, (if δ x a = j then
-        (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = x)).card else 0) =
-        (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ (w ++ [a]) p = j)).card := by
-      calc
-        ∑ x : Fin n, (if δ x a = j then
-            (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = x)).card else 0)
-            = ∑ x : Fin n, ∑ p ∈ S,
-                if δ x a = j ∧ OMA.S_sync_avoiding_word_2n_2.act δ w p = x then 1 else 0 := by
-                refine Finset.sum_congr rfl fun x _ => ?_
-                by_cases hx : δ x a = j
-                · rw [if_pos hx, Finset.card_filter]
-                  refine Finset.sum_congr rfl fun p _ => by simp [hx]
-                · simp [hx]
-        _ = ∑ p ∈ S, ∑ x : Fin n,
-                if δ x a = j ∧ OMA.S_sync_avoiding_word_2n_2.act δ w p = x then 1 else 0 :=
-              Finset.sum_comm
-        _ = ∑ p ∈ S,
-                if OMA.S_sync_avoiding_word_2n_2.act δ (w ++ [a]) p = j then 1 else 0 := by
-              refine Finset.sum_congr rfl fun p _ => ?_
-              rw [act_append, act_singleton]
-              by_cases hpa : δ (OMA.S_sync_avoiding_word_2n_2.act δ w p) a = j
-              · rw [if_pos hpa]
-                rw [Finset.sum_eq_single (OMA.S_sync_avoiding_word_2n_2.act δ w p)]
-                · simp [hpa]
-                · intro x _ hne
-                  simp [hne.symm]
-                · intro hmem
-                  exact False.elim (hmem (Finset.mem_univ _))
-              · rw [if_neg hpa]
-                refine Finset.sum_eq_zero fun x _ => ?_
-                by_cases hxeq : OMA.S_sync_avoiding_word_2n_2.act δ w p = x
-                · subst hxeq; simp [hpa]
-                · simp [hxeq]
-        _ = (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ (w ++ [a]) p = j)).card := by
-              rw [Finset.card_filter]
-    calc
-      ∑ x : Fin n, (if δ x a = j then
-          ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = x)).card : ℚ) else 0)
-          = ((∑ x : Fin n, if δ x a = j then
-              (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = x)).card else 0 : ℕ) : ℚ) := by
-              push_cast
-              refine Finset.sum_congr rfl fun x _ => ?_
-              split_ifs <;> simp
-      _ = ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ (w ++ [a]) p = j)).card : ℚ) := by
-              exact_mod_cast hnat
+  let T := transfer δ
+  let row := row δ S
+  have hTrow (w : List (Fin k)) (a : Fin k) : T a (row w) = row (w ++ [a]) :=
+    transfer_row δ a S w
+
   let L : ℕ → Submodule ℚ (Fin n → ℚ) :=
     fun i => Submodule.span ℚ { v : Fin n → ℚ | ∃ w : List (Fin k), w.length ≤ i ∧ v = row w }
   have hL_mono : ∀ i j : ℕ, i ≤ j → L i ≤ L j := by
@@ -721,20 +638,13 @@ private lemma row_span_finrank_bound {n k : ℕ}
     refine Submodule.span_le.mpr ?_
     rintro v ⟨w, hw, rfl⟩
     exact hHt w hw
-  have hrow0_ne : row [] ≠ 0 := by
-    intro hzero
-    have hsum := row_sum_eq_card δ S []
-    have hsum0 : ∑ j : Fin n, row [] j = 0 := by simp [hzero]
-    have hcard0 : (S.card : ℚ) = 0 := by rw [← hsum]; exact hsum0
-    have hS0 : S.card = 0 := by exact_mod_cast hcard0
-    omega
   have hL0 : 1 ≤ Module.finrank ℚ (L 0) := by
-    have hmem : row [] ∈ L 0 := Submodule.subset_span ⟨[], le_rfl, rfl⟩
-    have hle : Submodule.span ℚ {row []} ≤ L 0 := Submodule.span_le.mpr (by simp [hmem])
-    have h1 : Module.finrank ℚ (Submodule.span ℚ {row []}) = 1 :=
-      finrank_span_singleton hrow0_ne
-    have hm := Submodule.finrank_mono hle
-    omega
+    obtain ⟨p,hp⟩ := Finset.card_pos.mp hS_pos
+    apply Module.finrank_pos_iff_exists_ne_zero.mpr
+    refine ⟨⟨row [],Submodule.subset_span ⟨[],le_rfl,rfl⟩⟩,?_⟩
+    intro he
+    have h : indic S = 0 := congrArg Subtype.val he
+    simpa [indic_eval,hp] using congrFun h p
   have hstrict : ∀ i : ℕ, i < t → L i < L (i + 1) := by
     intro i hi
     apply lt_of_le_of_ne (hL_mono i (i + 1) (Nat.le_succ i))
@@ -769,6 +679,48 @@ private lemma row_span_finrank_bound {n k : ℕ}
       omega
   exact le_trans (hgrow t le_rfl) (Submodule.finrank_mono hL_le_H)
 
+/- Until a triple loses a point or misses the target, all its rows
+lie on the same hyperplane. Intersect with any known span as well. -/
+private lemma triple_capacity (q : Fin n)
+    (havoid : ∃ w, ∀ p, act δ w p ≠ q)
+    (S : Finset (Fin n)) (hs : S.card = 3) (t : ℕ)
+    (H : Submodule ℚ (Fin n → ℚ))
+    (stay : ∀ w : List (Fin k), w.length ≤ t → (img δ w S).card = 3 ∧
+      q ∈ img δ w S ∧ indic (img δ w S) ∈ H) :
+    t + 1 ≤ Module.finrank ℚ H ∧ t + 1 < n := by
+  let Heq : Submodule ℚ (Fin n → ℚ) :=
+    { carrier := { v : Fin n → ℚ | ∑ j : Fin n, v j = 3 * v q }
+      add_mem' := fun {u v} hu hv => by
+        simp only [Set.mem_ofPred_eq, Pi.add_apply, Finset.sum_add_distrib] at hu hv ⊢
+        linarith
+      zero_mem' := by simp
+      smul_mem' := fun c {v} hv => by
+        simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum] at hv ⊢
+        rw [hv]; ring }
+  obtain ⟨w,hw⟩ := havoid
+  have out : row δ S w ∉ H ⊓ Heq := by
+    intro h
+    have hq : row δ S w q = 0 := by
+      simp [row,Finset.sum_apply,Pi.single_apply,hw,fun p => (hw p).symm]
+    have eq : ∑ j, row δ S w j = 3 * row δ S w q := h.2
+    rw [hq,mul_zero] at eq
+    unfold row at eq
+    simp only [Finset.sum_apply] at eq
+    rw [Finset.sum_comm] at eq
+    simp [Pi.single_apply,hs] at eq
+  have bound := row_span_finrank_bound δ S (by omega) (H ⊓ Heq) w out t (by
+    intro u hu
+    obtain ⟨hc,hq,hm⟩ := stay u hu
+    rw [row_indic δ S u (hc.trans hs.symm)]
+    refine ⟨hm,?_⟩
+    change ∑ j, indic (img δ u S) j = 3 * indic (img δ u S) q
+    simp [indic_eval,hq,hc])
+  refine ⟨bound.trans (Submodule.finrank_mono inf_le_left),bound.trans_lt ?_⟩
+  have hlt : H ⊓ Heq < ⊤ := lt_top_iff_ne_top.mpr fun h => out (by rw [h];trivial)
+  simpa [finrank_top,Module.finrank_fin_fun] using Submodule.finrank_lt_finrank_of_lt hlt
+
+end
+
 private lemma triple_cost_le {n k : ℕ} (δ : OMA.S_sync_avoiding_word_2n_2.Aut n k) (q : Fin n)
     (hn : 3 ≤ n)
     (havoid : ∃ w : List (Fin k), ∀ p : Fin n, OMA.S_sync_avoiding_word_2n_2.act δ w p ≠ q)
@@ -783,54 +735,11 @@ private lemma triple_cost_le {n k : ℕ} (δ : OMA.S_sync_avoiding_word_2n_2.Aut
         (q ∉ img δ w S ∨ (img δ w S).card < 3) := by
       by_contra hno
       push Not at hno
-      let H : Submodule ℚ (Fin n → ℚ) :=
-        { carrier := { v : Fin n → ℚ | ∑ j : Fin n, v j = 3 * v q }
-          add_mem' := fun {u v} hu hv => by
-            simp only [Set.mem_ofPred_eq, Pi.add_apply, Finset.sum_add_distrib] at hu hv ⊢
-            linarith
-          zero_mem' := by simp
-          smul_mem' := fun c {v} hv => by
-            simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum] at hv ⊢
-            rw [hv]; ring }
-      rcases havoid with ⟨w_av, hwav⟩
-      have hout : (fun j : Fin n =>
-          ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_av p = j)).card : ℚ)) ∉ H := by
-        intro hmem
-        have hsum := row_sum_eq_card δ S w_av
-        have hfq : S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_av p = q) = ∅ := by
-          rw [Finset.filter_eq_empty_iff]
-          intro p _
-          exact hwav p
-        have heq : ∑ j : Fin n,
-            ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_av p = j)).card : ℚ) =
-            3 * ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_av p = q)).card : ℚ) := hmem
-        rw [hsum, hS3, hfq] at heq
-        norm_num at heq
-      have hHt : ∀ w : List (Fin k), w.length ≤ n - 1 →
-          (fun j : Fin n =>
-            ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ)) ∈ H := by
+      have h := triple_capacity δ q havoid S hS3 (n-1) ⊤ (by
         intro w hw
-        rcases hno w hw with ⟨hqw, hcw⟩
-        have hce : (img δ w S).card = S.card := by
-          have hle := card_img_le δ w S
-          omega
-        have hq1 := row_eq_indicator_of_card_image δ S w hce q
-        rw [if_pos hqw] at hq1
-        have hsum := row_sum_eq_card δ S w
-        change ∑ j : Fin n,
-          ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ) =
-          3 * ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = q)).card : ℚ)
-        rw [hsum, hS3, hq1]
-        norm_num
-      have hbound := row_span_finrank_bound δ S (by omega) H w_av hout (n - 1) hHt
-      have hH_lt : H < (⊤ : Submodule ℚ (Fin n → ℚ)) := by
-        rw [lt_top_iff_ne_top]
-        intro htop
-        apply hout
-        rw [htop]
-        trivial
-      have hH_fin : Module.finrank ℚ H < n := by
-        simpa [finrank_top, Module.finrank_fin_fun] using Submodule.finrank_lt_finrank_of_lt hH_lt
+        obtain ⟨hq,hc⟩ := hno w hw
+        have := card_img_le δ w S
+        exact ⟨by omega,hq,Submodule.mem_top⟩)
       omega
     rcases hcomp with ⟨w, hwlen, hqout | hlt⟩
     · have hle := cost_le_of_avoid δ q havoid S w hqout
@@ -847,60 +756,14 @@ private lemma triple_family_span_bound {n k : ℕ}
     (t : ℕ) (hstay : ∀ w : List (Fin k), w.length ≤ t → img δ w T ∈ F) :
     t + 1 ≤ F.card := by
   classical
-  let ind : Finset (Fin n) → (Fin n → ℚ) := fun X j => if j ∈ X then 1 else 0
-  let H : Submodule ℚ (Fin n → ℚ) := Submodule.span ℚ ((F.image ind : Finset (Fin n → ℚ)) : Set (Fin n → ℚ))
-  let Heq : Submodule ℚ (Fin n → ℚ) :=
-    { carrier := { v : Fin n → ℚ | ∑ j : Fin n, v j = 3 * v q }
-      add_mem' := fun {u v} hu hv => by
-        simp only [Set.mem_ofPred_eq, Pi.add_apply, Finset.sum_add_distrib] at hu hv ⊢
-        linarith
-      zero_mem' := by simp
-      smul_mem' := fun c {v} hv => by
-        simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum] at hv ⊢
-        rw [hv]; ring }
-  have hH_le : H ≤ Heq := by
-    refine Submodule.span_le.mpr ?_
-    intro v hv
-    rw [Finset.mem_coe, Finset.mem_image] at hv
-    rcases hv with ⟨X, hXF, rfl⟩
-    rcases hF X hXF with ⟨hX3, hqX⟩
-    change ∑ j : Fin n, (if j ∈ X then (1 : ℚ) else 0) = 3 * (if q ∈ X then (1 : ℚ) else 0)
-    rw [if_pos hqX]
-    simp [hX3]
-  rcases havoid with ⟨w_av, hwav⟩
-  have hout : (fun j : Fin n =>
-      ((T.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_av p = j)).card : ℚ)) ∉ H := by
-    intro hmem
-    have hmem2 := hH_le hmem
-    have hsum := row_sum_eq_card δ T w_av
-    have hfq : T.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_av p = q) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
-      intro p _
-      exact hwav p
-    have heq : ∑ j : Fin n,
-        ((T.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_av p = j)).card : ℚ) =
-        3 * ((T.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w_av p = q)).card : ℚ) := hmem2
-    rw [hsum, hT, hfq] at heq
-    norm_num at heq
-  have hHt : ∀ w : List (Fin k), w.length ≤ t →
-      (fun j : Fin n =>
-        ((T.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ)) ∈ H := by
+  let H := Submodule.span ℚ (↑(F.image indic) : Set (Fin n → ℚ))
+  have bound := (triple_capacity δ q havoid T hT t H (by
     intro w hw
-    have hmemF := hstay w hw
-    have hcard : (img δ w T).card = T.card := by
-      have h3 := (hF _ hmemF).1
-      omega
-    have hrow : (fun j : Fin n =>
-        ((T.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ)) = ind (img δ w T) := by
-      ext j
-      exact row_eq_indicator_of_card_image δ T w hcard j
-    rw [hrow]
-    exact Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image.mpr ⟨img δ w T, hmemF, rfl⟩))
-  have hbound := row_span_finrank_bound δ T (by omega) H w_av hout t hHt
-  have hfin : Module.finrank ℚ H ≤ (F.image ind).card := by
-    simpa [H] using finrank_span_le_card ((F.image ind : Finset (Fin n → ℚ)) : Set (Fin n → ℚ))
-  have hcard_le : (F.image ind).card ≤ F.card := Finset.card_image_le
-  omega
+    obtain ⟨hc,hq⟩ := hF _ (hstay w hw)
+    exact ⟨hc,hq,Submodule.subset_span (Finset.mem_image_of_mem indic (hstay w hw))⟩)).1
+  have hfin : Module.finrank ℚ H ≤ (F.image indic).card := by
+    simpa [H] using finrank_span_le_card (↑(F.image indic) : Set (Fin n → ℚ))
+  exact bound.trans (hfin.trans Finset.card_image_le)
 
 private lemma quad_exists_proper_subset {n k : ℕ}
     (δ : OMA.S_sync_avoiding_word_2n_2.Aut n k) (hn : 4 ≤ n)
@@ -911,249 +774,63 @@ private lemma quad_exists_proper_subset {n k : ℕ}
   classical
   let S := Finset.univ.image (fun p : Fin n => δ p a)
   have hS4 : S.card = 4 := ha4
-  have hex_four : ∃ s0 s1 s2 s3 : Fin n,
-      s0 ≠ s1 ∧ s0 ≠ s2 ∧ s0 ≠ s3 ∧ s1 ≠ s2 ∧ s1 ≠ s3 ∧ s2 ≠ s3 ∧ S = {s0, s1, s2, s3} := by
-    have h1 : S.Nonempty := Finset.card_pos.mp (by omega)
-    rcases h1 with ⟨s0, hs0⟩
-    have hc1 : (S.erase s0).card = 3 := by rw [Finset.card_erase_of_mem hs0]; omega
-    rcases Finset.card_pos.mp (by omega : 0 < (S.erase s0).card) with ⟨s1, hs1⟩
-    have hs10 : s1 ≠ s0 := (Finset.mem_erase.mp hs1).1
-    have hs1S : s1 ∈ S := (Finset.mem_erase.mp hs1).2
-    have hc2 : ((S.erase s0).erase s1).card = 2 := by rw [Finset.card_erase_of_mem hs1]; omega
-    rcases Finset.card_pos.mp (by omega : 0 < ((S.erase s0).erase s1).card) with ⟨s2, hs2⟩
-    have hs21 : s2 ≠ s1 := (Finset.mem_erase.mp hs2).1
-    have hs20 : s2 ≠ s0 := (Finset.mem_erase.mp (Finset.mem_erase.mp hs2).2).1
-    have hs2S : s2 ∈ S := (Finset.mem_erase.mp (Finset.mem_erase.mp hs2).2).2
-    have hc3 : (((S.erase s0).erase s1).erase s2).card = 1 := by
-      rw [Finset.card_erase_of_mem hs2]; omega
-    rcases Finset.card_eq_one.mp hc3 with ⟨s3, hs3eq⟩
-    have hs3 : s3 ∈ ((S.erase s0).erase s1).erase s2 := by rw [hs3eq]; exact Finset.mem_singleton_self s3
-    have hs32 : s3 ≠ s2 := (Finset.mem_erase.mp hs3).1
-    have hs31 : s3 ≠ s1 := (Finset.mem_erase.mp (Finset.mem_erase.mp hs3).2).1
-    have hs30 : s3 ≠ s0 := (Finset.mem_erase.mp (Finset.mem_erase.mp (Finset.mem_erase.mp hs3).2).2).1
-    have hs3S : s3 ∈ S := (Finset.mem_erase.mp (Finset.mem_erase.mp (Finset.mem_erase.mp hs3).2).2).2
-    refine ⟨s0, s1, s2, s3, hs10.symm, hs20.symm, hs30.symm, hs21.symm, hs31.symm, hs32.symm, ?_⟩
-    ext x
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · intro hx
-      by_cases h0 : x = s0
-      · exact Or.inl h0
-      · by_cases h1' : x = s1
-        · exact Or.inr (Or.inl h1')
-        · by_cases h2' : x = s2
-          · exact Or.inr (Or.inr (Or.inl h2'))
-          · have hmem : x ∈ ((S.erase s0).erase s1).erase s2 :=
-              Finset.mem_erase.mpr ⟨h2', Finset.mem_erase.mpr ⟨h1', Finset.mem_erase.mpr ⟨h0, hx⟩⟩⟩
-            rw [hs3eq, Finset.mem_singleton] at hmem
-            exact Or.inr (Or.inr (Or.inr hmem))
-    · rintro (rfl | rfl | rfl | rfl) <;> assumption
-  rcases hex_four with ⟨s0, s1, s2, s3, h01, h02, h03, h12, h13, h23, hSeq⟩
-  let F : Fin n → Finset (Fin n) := fun s => Finset.univ.filter (fun p => δ p a = s)
-  have hF_ne : ∀ s ∈ S, (F s).Nonempty := by
-    intro s hs
-    rcases Finset.mem_image.mp hs with ⟨p, _, rfl⟩
-    exact ⟨p, Finset.mem_filter.mpr ⟨Finset.mem_univ p, rfl⟩⟩
-  rcases hF_ne s1 (by rw [hSeq]; simp) with ⟨p1, hp1⟩
-  rcases hF_ne s2 (by rw [hSeq]; simp) with ⟨p2, hp2⟩
-  rcases hF_ne s3 (by rw [hSeq]; simp) with ⟨p3, hp3⟩
-  let H1 : Submodule ℚ (Fin n → ℚ) :=
-    { carrier := { v : Fin n → ℚ | ∑ p ∈ F s1, v p = ∑ p ∈ F s0, v p }
-      add_mem' := fun {u v} hu hv => by
-        simp only [Set.mem_ofPred_eq, Pi.add_apply, Finset.sum_add_distrib] at hu hv ⊢
-        linarith
-      zero_mem' := by simp
-      smul_mem' := fun c {v} hv => by
-        simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum] at hv ⊢
-        rw [hv] }
-  let H2 : Submodule ℚ (Fin n → ℚ) :=
-    { carrier := { v : Fin n → ℚ | ∑ p ∈ F s1, v p = ∑ p ∈ F s0, v p ∧
-        ∑ p ∈ F s2, v p = ∑ p ∈ F s0, v p }
-      add_mem' := fun {u v} hu hv => by
-        simp only [Set.mem_ofPred_eq, Pi.add_apply, Finset.sum_add_distrib] at hu hv ⊢
-        exact ⟨by linarith [hu.1, hv.1], by linarith [hu.2, hv.2]⟩
-      zero_mem' := by simp
-      smul_mem' := fun c {v} hv => by
-        simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum] at hv ⊢
-        exact ⟨by rw [hv.1], by rw [hv.2]⟩ }
-  let H3 : Submodule ℚ (Fin n → ℚ) :=
-    { carrier := { v : Fin n → ℚ | ∑ p ∈ F s1, v p = ∑ p ∈ F s0, v p ∧
-        ∑ p ∈ F s2, v p = ∑ p ∈ F s0, v p ∧
-        ∑ p ∈ F s3, v p = ∑ p ∈ F s0, v p }
-      add_mem' := fun {u v} hu hv => by
-        simp only [Set.mem_ofPred_eq, Pi.add_apply, Finset.sum_add_distrib] at hu hv ⊢
-        exact ⟨by linarith [hu.1, hv.1], by linarith [hu.2.1, hv.2.1], by linarith [hu.2.2, hv.2.2]⟩
-      zero_mem' := by simp
-      smul_mem' := fun c {v} hv => by
-        simp only [Set.mem_ofPred_eq, Pi.smul_apply, smul_eq_mul, ← Finset.mul_sum] at hv ⊢
-        exact ⟨by rw [hv.1], by rw [hv.2.1], by rw [hv.2.2]⟩ }
-  have hsingle : ∀ (s t : Fin n) (p : Fin n), p ∈ F s →
-      ∑ x ∈ F t, (Pi.single p (1 : ℚ) : Fin n → ℚ) x = if s = t then 1 else 0 := by
-    intro s t p hp
-    have hpa : δ p a = s := (Finset.mem_filter.mp hp).2
-    by_cases hst : s = t
-    · subst hst
-      rw [if_pos rfl, Finset.sum_eq_single p]
-      · simp
-      · intro x _ hne; simp [hne]
-      · intro hnot; exact False.elim (hnot hp)
-    · rw [if_neg hst]
-      refine Finset.sum_eq_zero fun x hx => ?_
-      have hxa : δ x a = t := (Finset.mem_filter.mp hx).2
-      have hne : x ≠ p := fun h => hst (by rw [← hpa, ← h, hxa])
-      simp [hne]
-  have hH1_lt : H1 < ⊤ := by
-    rw [lt_top_iff_ne_top]
-    intro htop
-    have hmem : (Pi.single p1 (1 : ℚ) : Fin n → ℚ) ∈ H1 := by rw [htop]; trivial
-    have heq : ∑ x ∈ F s1, (Pi.single p1 (1 : ℚ) : Fin n → ℚ) x =
-        ∑ x ∈ F s0, (Pi.single p1 (1 : ℚ) : Fin n → ℚ) x := hmem
-    rw [hsingle s1 s1 p1 hp1, hsingle s1 s0 p1 hp1, if_pos rfl, if_neg h01.symm] at heq
-    norm_num at heq
-  have hH2_lt : H2 < H1 := by
-    apply lt_of_le_of_ne (fun _ hv => hv.1)
-    intro heq
-    have hmem1 : (Pi.single p2 (1 : ℚ) : Fin n → ℚ) ∈ H1 := by
-      change ∑ x ∈ F s1, (Pi.single p2 (1 : ℚ) : Fin n → ℚ) x =
-        ∑ x ∈ F s0, (Pi.single p2 (1 : ℚ) : Fin n → ℚ) x
-      rw [hsingle s2 s1 p2 hp2, hsingle s2 s0 p2 hp2, if_neg h12.symm, if_neg h02.symm]
-    have hmem2 : (Pi.single p2 (1 : ℚ) : Fin n → ℚ) ∈ H2 := by rw [heq]; exact hmem1
-    have h2 : ∑ x ∈ F s2, (Pi.single p2 (1 : ℚ) : Fin n → ℚ) x =
-        ∑ x ∈ F s0, (Pi.single p2 (1 : ℚ) : Fin n → ℚ) x := hmem2.2
-    rw [hsingle s2 s2 p2 hp2, hsingle s2 s0 p2 hp2, if_pos rfl, if_neg h02.symm] at h2
-    norm_num at h2
-  have hH3_lt : H3 < H2 := by
-    apply lt_of_le_of_ne (fun _ hv => ⟨hv.1, hv.2.1⟩)
-    intro heq
-    have hmem2 : (Pi.single p3 (1 : ℚ) : Fin n → ℚ) ∈ H2 := by
-      refine ⟨?_, ?_⟩
-      · change ∑ x ∈ F s1, (Pi.single p3 (1 : ℚ) : Fin n → ℚ) x =
-          ∑ x ∈ F s0, (Pi.single p3 (1 : ℚ) : Fin n → ℚ) x
-        rw [hsingle s3 s1 p3 hp3, hsingle s3 s0 p3 hp3, if_neg h13.symm, if_neg h03.symm]
-      · change ∑ x ∈ F s2, (Pi.single p3 (1 : ℚ) : Fin n → ℚ) x =
-          ∑ x ∈ F s0, (Pi.single p3 (1 : ℚ) : Fin n → ℚ) x
-        rw [hsingle s3 s2 p3 hp3, hsingle s3 s0 p3 hp3, if_neg h23.symm, if_neg h03.symm]
-    have hmem3 : (Pi.single p3 (1 : ℚ) : Fin n → ℚ) ∈ H3 := by rw [heq]; exact hmem2
-    have h3 : ∑ x ∈ F s3, (Pi.single p3 (1 : ℚ) : Fin n → ℚ) x =
-        ∑ x ∈ F s0, (Pi.single p3 (1 : ℚ) : Fin n → ℚ) x := hmem3.2.2
-    rw [hsingle s3 s3 p3 hp3, hsingle s3 s0 p3 hp3, if_pos rfl, if_neg h03.symm] at h3
-    norm_num at h3
-  have hfin3 : Module.finrank ℚ H3 ≤ n - 3 := by
-    have f3 := Submodule.finrank_lt_finrank_of_lt hH3_lt
-    have f2 := Submodule.finrank_lt_finrank_of_lt hH2_lt
-    have f1 : Module.finrank ℚ H1 < n := by
-      simpa [finrank_top, Module.finrank_fin_fun] using Submodule.finrank_lt_finrank_of_lt hH1_lt
-    omega
-  rcases hreset with ⟨wr, r, hr⟩
-  have hwr_out : (fun j : Fin n =>
-      ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ wr p = j)).card : ℚ)) ∉ H3 := by
-    intro hmem
-    have hrow_r : ∀ j : Fin n,
-        ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ wr p = j)).card : ℚ) =
-        if r = j then 4 else 0 := by
-      intro j
-      by_cases hj : r = j
-      · subst hj
-        rw [if_pos rfl]
-        have hf : S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ wr p = r) = S := by
-          rw [Finset.filter_eq_self]
-          intro p _; exact hr p
-        rw [hf, hS4]
-        norm_num
-      · rw [if_neg hj]
-        have hf : S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ wr p = j) = ∅ := by
-          rw [Finset.filter_eq_empty_iff]
-          intro p _; rw [hr p]; exact hj
-        rw [hf]; simp
-    have hsumF : ∀ s : Fin n,
-        ∑ x ∈ F s, ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ wr p = x)).card : ℚ) =
-        if δ r a = s then 4 else 0 := by
-      intro s
-      have hconv : ∑ x ∈ F s, ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ wr p = x)).card : ℚ) =
-          ∑ x ∈ F s, if r = x then (4 : ℚ) else 0 :=
-        Finset.sum_congr rfl fun x _ => hrow_r x
-      rw [hconv]
-      by_cases hrs : δ r a = s
-      · rw [if_pos hrs, Finset.sum_eq_single r]
-        · simp
-        · intro x _ hne; simp [hne.symm]
-        · intro hnot; exact False.elim (hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ r, hrs⟩))
-      · rw [if_neg hrs]
-        refine Finset.sum_eq_zero fun x hx => ?_
-        have hne : r ≠ x := fun h => hrs (by rw [h]; exact (Finset.mem_filter.mp hx).2)
-        simp [hne]
-    have hmemS : δ r a ∈ S := Finset.mem_image.mpr ⟨r, Finset.mem_univ r, rfl⟩
-    rw [hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hmemS
-    have e1 := hmem.1
-    have e2 := hmem.2.1
-    have e3 := hmem.2.2
-    rw [hsumF s1, hsumF s0] at e1
-    rw [hsumF s2, hsumF s0] at e2
-    rw [hsumF s3, hsumF s0] at e3
-    rcases hmemS with h0 | h1 | h2 | h3
-    · rw [h0, if_pos rfl, if_neg h01] at e1; norm_num at e1
-    · rw [h1, if_pos rfl, if_neg h01.symm] at e1; norm_num at e1
-    · rw [h2, if_pos rfl, if_neg h02.symm] at e2; norm_num at e2
-    · rw [h3, if_pos rfl, if_neg h03.symm] at e3; norm_num at e3
-  have hex_w : ∃ w : List (Fin k), w.length ≤ n - 3 ∧
-      (fun j : Fin n =>
-        ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = j)).card : ℚ)) ∉ H3 := by
-    by_contra hall
-    push Not at hall
-    have hbound := row_span_finrank_bound δ S (by omega) H3 wr hwr_out (n - 3) hall
-    omega
-  rcases hex_w with ⟨w, hwlen, hwout⟩
-  refine ⟨w, hwlen, ?_⟩
-  by_contra hge4
-  have hcard4 : (img δ (w ++ [a]) S).card = 4 := by
-    have hle := card_img_le δ (w ++ [a]) S
-    dsimp only [S] at hle hS4 ⊢
-    omega
-  have himg_eq : img δ (w ++ [a]) S = S := by
-    have hsub : img δ (w ++ [a]) S ⊆ S := by
+  let T := transfer δ a
+  have hRank : 4 ≤ Module.finrank ℚ (LinearMap.range T) := by
+    let v : S → Fin n → ℚ := fun s => Pi.basisFun ℚ (Fin n) s.val
+    have ind : LinearIndependent ℚ v :=
+      (Pi.basisFun ℚ (Fin n)).linearIndependent.comp _ Subtype.val_injective
+    have h : Submodule.span ℚ (Set.range v) ≤ LinearMap.range T := by
+      apply Submodule.span_le.mpr
+      rintro _ ⟨s,rfl⟩
+      obtain ⟨i,_,hi⟩ := Finset.mem_image.mp s.property
+      refine ⟨Pi.basisFun ℚ (Fin n) i,?_⟩
+      simp only [T,transfer,Module.Basis.constr_basis,v,hi]
+    simpa only [finrank_span_eq_card ind,Fintype.card_coe,hS4] using Submodule.finrank_mono h
+  by_contra bad
+  push Not at bad
+  have short (w) (hw : List.length w ≤ n-3) : T (row δ S w) = indic S := by
+    have sub : img δ (w++[a]) S ⊆ S := by
       intro x hx
-      rcases Finset.mem_image.mp hx with ⟨p, _, rfl⟩
-      rw [act_append, act_singleton]
-      exact Finset.mem_image.mpr ⟨_, Finset.mem_univ _, rfl⟩
-    exact Finset.eq_of_subset_of_card_le hsub (by omega)
-  have hfib_one : ∀ s ∈ S,
-      ∑ x ∈ F s, ((S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = x)).card : ℚ) = 1 := by
-    intro s hs
-    have hfib_nat : ∑ x ∈ F s, (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = x)).card =
-        (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ (w ++ [a]) p = s)).card := by
-      calc
-        ∑ x ∈ F s, (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ w p = x)).card
-            = ∑ x ∈ F s, ∑ p ∈ S, if OMA.S_sync_avoiding_word_2n_2.act δ w p = x then 1 else 0 := by
-                refine Finset.sum_congr rfl fun x _ => Finset.card_filter _ _
-        _ = ∑ p ∈ S, ∑ x ∈ F s, if OMA.S_sync_avoiding_word_2n_2.act δ w p = x then 1 else 0 :=
-              Finset.sum_comm
-        _ = ∑ p ∈ S, if OMA.S_sync_avoiding_word_2n_2.act δ (w ++ [a]) p = s then 1 else 0 := by
-              refine Finset.sum_congr rfl fun p _ => ?_
-              rw [act_append, act_singleton]
-              by_cases hpa : δ (OMA.S_sync_avoiding_word_2n_2.act δ w p) a = s
-              · rw [if_pos hpa, Finset.sum_eq_single (OMA.S_sync_avoiding_word_2n_2.act δ w p)]
-                · simp
-                · intro x _ hne; simp [hne.symm]
-                · intro hnot
-                  exact False.elim (hnot (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hpa⟩))
-              · rw [if_neg hpa]
-                refine Finset.sum_eq_zero fun x hx => ?_
-                have hne : OMA.S_sync_avoiding_word_2n_2.act δ w p ≠ x :=
-                  fun h => hpa (by rw [h]; exact (Finset.mem_filter.mp hx).2)
-                simp [hne]
-        _ = (S.filter (fun p => OMA.S_sync_avoiding_word_2n_2.act δ (w ++ [a]) p = s)).card := by
-              rw [Finset.card_filter]
-    have h1 := row_eq_indicator_of_card_image δ S (w ++ [a]) (by omega) s
-    rw [himg_eq, if_pos hs] at h1
-    rw [← Nat.cast_sum, hfib_nat, h1]
-  apply hwout
-  refine ⟨?_, ?_, ?_⟩
-  · change ∑ x ∈ F s1, _ = ∑ x ∈ F s0, _
-    rw [hfib_one s1 (by rw [hSeq]; simp), hfib_one s0 (by rw [hSeq]; simp)]
-  · change ∑ x ∈ F s2, _ = ∑ x ∈ F s0, _
-    rw [hfib_one s2 (by rw [hSeq]; simp), hfib_one s0 (by rw [hSeq]; simp)]
-  · change ∑ x ∈ F s3, _ = ∑ x ∈ F s0, _
-    rw [hfib_one s3 (by rw [hSeq]; simp), hfib_one s0 (by rw [hSeq]; simp)]
+      obtain ⟨p,_,rfl⟩ := Finset.mem_image.mp hx
+      rw [act_append,act_singleton]
+      exact Finset.mem_image.mpr ⟨_,Finset.mem_univ _,rfl⟩
+    have big : 3 < (img δ (w++[a]) S).card := bad w hw
+    have eq := Finset.eq_of_subset_of_card_le sub (by omega)
+    rw [show T = transfer δ a from rfl,transfer_row,row_indic _ _ _ (by rw [eq]),eq]
+  -- The kernel and one initial row contain all the short rows.
+  let H := LinearMap.ker T ⊔ Submodule.span ℚ {row δ S []}
+  have init := short [] (Nat.zero_le _)
+  have ne : row δ S [] ∉ LinearMap.ker T := by
+    rw [LinearMap.mem_ker,init]
+    obtain ⟨i,hi⟩ := Finset.card_pos.mp (show 0 < S.card by omega)
+    intro h
+    simpa [indic_eval,hi] using congrFun h i
+  have dim := Submodule.finrank_sup_span_singleton ne
+  have rank := T.finrank_range_add_finrank_ker
+  rw [Module.finrank_fin_fun] at rank
+  obtain ⟨wr,r,hr⟩ := hreset
+  have out : row δ S wr ∉ H := by
+    intro h
+    obtain ⟨x,hx,y,hy,e⟩ := Submodule.mem_sup.mp h
+    obtain ⟨c,rfl⟩ := Submodule.mem_span_singleton.mp hy
+    have he := congrArg T e
+    rw [map_add,map_smul,LinearMap.mem_ker.mp hx,zero_add,init] at he
+    have hrow : T (row δ S wr) = (4:ℕ) • Pi.basisFun ℚ (Fin n) (δ r a) := by
+      rw [show T = transfer δ a from rfl, transfer_row]
+      simp only [row,act_append,act_singleton,hr,Finset.sum_const,hS4]
+    rw [hrow] at he
+    obtain ⟨i,hi,hi'⟩ := Finset.exists_mem_ne (show 1 < S.card by omega) (δ r a)
+    have hc : c = 0 := by
+      simpa [Pi.smul_apply,indic_eval,hi,Pi.single_apply,hi',Ne.symm hi'] using congrFun he i
+    simpa [hc,Pi.single_apply] using congrFun he (δ r a)
+  have bound := row_span_finrank_bound δ S (by omega) H wr out (n-3) (by
+    intro w hw
+    exact Submodule.mem_sup.mpr ⟨row δ S w - row δ S [], by
+      rw [LinearMap.mem_ker,map_sub,short w hw,init,sub_self],_,
+      Submodule.subset_span (Set.mem_singleton _),sub_add_cancel _ _⟩)
+  unfold H at bound
+  omega
+
 
 
 private noncomputable def moverFiber {n k : ℕ}
@@ -1287,25 +964,14 @@ private lemma R4Base.mem_moverOutside_of_dist_ge2 (B : R4Base) (b : Fin B.k) (hb
 private lemma R4Base.card_moverOutside_ge_dist_sub_one (B : R4Base) (b : Fin B.k)
     (hb : B.δ B.q b ≠ B.q) (x : Fin B.n) (hx : 1 ≤ B.ρ x) :
     B.ρ x - 1 ≤ (moverOutside B.δ B.q b).card := by
-  classical
-  let phi : Fin (B.ρ x - 1) → {t : Fin B.n // t ∈ moverOutside B.δ B.q b} := fun i =>
-    let hex := exists_point_at_dist_le B.δ B.q B.hstrong x (i.val + 2) (by change i.val + 2 ≤ B.ρ x; omega)
-    ⟨Classical.choose hex, B.mem_moverOutside_of_dist_ge2 b hb _ (by
-      have hspec := Classical.choose_spec hex
-      change B.ρ (Classical.choose hex) = i.val + 2 at hspec
-      omega)⟩
-  have hphi_inj : Function.Injective phi := by
-    intro i j hij
-    have hval := congrArg Subtype.val hij
-    have hi := Classical.choose_spec (exists_point_at_dist_le B.δ B.q B.hstrong x (i.val + 2) (by change i.val + 2 ≤ B.ρ x; omega))
-    have hj := Classical.choose_spec (exists_point_at_dist_le B.δ B.q B.hstrong x (j.val + 2) (by change j.val + 2 ≤ B.ρ x; omega))
-    dsimp only [phi] at hval
-    rw [hval] at hi
-    exact Fin.ext (by omega)
-  have hle := Fintype.card_le_of_injective phi hphi_inj
-  simp only [Fintype.card_fin, Fintype.card_coe] at hle
-  exact hle
-
+  have sub : Finset.Icc 2 (B.ρ x) ⊆ (moverOutside B.δ B.q b).image B.ρ := by
+    intro d hd
+    obtain ⟨i,hi⟩ := B.exists_at_dist_le x d (Finset.mem_Icc.mp hd).2
+    exact Finset.mem_image.mpr ⟨i,B.mem_moverOutside_of_dist_ge2 b hb i
+      (hi.symm ▸ (Finset.mem_Icc.mp hd).1),hi⟩
+  have := (Finset.card_le_card sub).trans Finset.card_image_le
+  rw [Nat.card_Icc] at this
+  omega
 private lemma R4Base.mover_v_le (B : R4Base) (b : Fin B.k) (hb : B.δ B.q b ≠ B.q) :
     2 ≤ (moverOutside B.δ B.q b).card ∧ (moverOutside B.δ B.q b).card ≤ B.u ∧
     (moverFiber B.δ B.q b).card ≤ B.n - 3 ∧ B.h ≤ B.n - 2 := by
@@ -1343,136 +1009,93 @@ private lemma R4Base.mover_v_le (B : R4Base) (b : Fin B.k) (hb : B.δ B.q b ≠ 
   have hn8 := B.hn
   omega
 
--- Section 1: A large mover fiber
+-- A mover sends every set of cost at least two onto both marked points.
+private lemma R4Base.mover_in (B : R4Base) (b : Fin B.k) (hb : B.δ B.q b ≠ B.q)
+    {T : Finset (Fin B.n)} (h : 2 ≤ B.f T) :
+    ({B.q, B.δ B.q b} : Finset (Fin B.n)) ⊆ img B.δ [b] T := by
+  have step := B.f_le_add_img T [b]
+  rw [List.length_singleton] at step
+  exact Finset.insert_subset (B.mem_of_f_pos (by omega)) (Finset.singleton_subset_iff.mpr
+    (Finset.mem_image.mpr ⟨B.q,B.mem_of_f_pos (by omega),rfl⟩))
+
+private lemma R4Base.pair_card (B : R4Base) {T : Finset (Fin B.n)}
+    (ht : T.card ≤ 2) (h : 2 ≤ B.f T) : T.card = 2 := by
+  obtain ⟨b,hb⟩ := exists_mover B.δ B.q B.havoid
+  have le := (Finset.card_le_card (B.mover_in b hb h)).trans (card_img_le _ _ _)
+  rw [Finset.card_pair hb.symm] at le
+  exact le_antisymm ht le
+
+private lemma R4Base.retract (B : R4Base) (b : Fin B.k) (hb : B.δ B.q b ≠ B.q)
+    {P : Finset (Fin B.n)} (hp : P.card ≤ 2) (w : List (Fin B.k))
+    (h : w.length + 2 ≤ B.f P) :
+    img B.δ (w ++ [b]) P = {B.q,B.δ B.q b} := by
+  rw [img_append]
+  have step := B.f_le_add_img P w
+  refine (Finset.eq_of_subset_of_card_le (B.mover_in b hb (T:=img B.δ w P) (by omega)) ?_).symm
+  rw [Finset.card_pair hb.symm]
+  exact (card_img_le _ _ _).trans ((card_img_le _ _ _).trans hp)
+
+/- Move one of the extra points out of the complement of the fibre, then
+append the mover. Its image collides with an image of the marked pair. -/
+private lemma R4Base.absorb (B : R4Base) (b : Fin B.k) (hb : B.δ B.q b ≠ B.q)
+    {T : Finset (Fin B.n)} (sub : ({B.q,B.δ B.q b} : Finset (Fin B.n)) ⊆ T)
+    (ht : 2 < T.card)
+    (room : (moverOutside B.δ B.q b).card - (T.card - 2) + 3 ≤ B.f {B.q,B.δ B.q b}) :
+    ∃ W : Finset (Fin B.n), ({B.q,B.δ B.q b} : Finset (Fin B.n)) ⊆ W ∧ W.card < T.card ∧
+      B.f T ≤ (moverOutside B.δ B.q b).card - (T.card - 2) + 2 + B.f W := by
+  let P : Finset (Fin B.n) := {B.q,B.δ B.q b}
+  let U := moverOutside B.δ B.q b
+  have cnt : (T \ P).card = T.card - 2 := by
+    rw [Finset.card_sdiff_of_subset sub,Finset.card_pair hb.symm]
+  have un : U.card < B.n := by
+    have hq : B.q ∉ U := by simp [U,moverOutside]
+    have := Finset.card_lt_card (show U ⊂ Finset.univ from
+      ⟨Finset.subset_univ _,fun h => hq (h (Finset.mem_univ _))⟩)
+    simpa using this
+  obtain ⟨p,hp,w,len,out⟩ := exists_word_exit B.δ B.hstrong (T \ P) U
+    (Finset.card_pos.mp (by omega)) un
+  rw [cnt] at len
+  change U.card - (T.card - 2) + 3 ≤ B.f P at room
+  have ret : img B.δ (w ++ [b]) P = P :=
+    B.retract b hb (P:=P) Finset.card_le_two w (by omega)
+  have hit : OMA.S_sync_avoiding_word_2n_2.act B.δ (w ++ [b]) p ∈ P := by
+    simp only [U,moverOutside,Finset.mem_sdiff,Finset.mem_univ,true_and,not_not,
+      Finset.mem_insert,moverFiber,Finset.mem_filter] at out
+    rw [act_append,act_singleton]
+    rcases out with h|h <;> simp [P,h]
+  have h := B.f_le_add_img T (w ++ [b])
+  rw [List.length_append,List.length_singleton] at h
+  have sub' : P ⊆ img B.δ (w ++ [b]) T := ret ▸ img_mono B.δ (w ++ [b]) sub
+  refine ⟨img B.δ (w ++ [b]) T,sub',?_,?_⟩
+  · apply lt_of_le_of_ne (card_img_le _ _ _)
+    intro eq
+    have inj := injOn_of_card_img_eq B.δ (w ++ [b]) T eq
+    have hmem : OMA.S_sync_avoiding_word_2n_2.act B.δ (w ++ [b]) p ∈ img B.δ (w ++ [b]) P := by
+      rw [ret]; exact hit
+    obtain ⟨x,hx,he⟩ := Finset.mem_image.mp hmem
+    exact (Finset.mem_sdiff.mp hp).2 (inj (sub hx) (Finset.mem_sdiff.mp hp).1 he ▸ hx)
+  · change B.f T ≤ U.card - (T.card-2) + 2 + _
+    omega
+
 private lemma R4Base.mover_v_ge (B : R4Base) (b : Fin B.k) (hb : B.δ B.q b ≠ B.q) :
     B.h - 2 ≤ (moverOutside B.δ B.q b).card := by
-  classical
-  let Ub := moverOutside B.δ B.q b
-  let Eb := moverFiber B.δ B.q b
-  let P0 : Finset (Fin B.n) := {B.q, B.δ B.q b}
-  have hUb_eq : Ub.card = (moverOutside B.δ B.q b).card := rfl
   have hvb := B.mover_v_le b hb
-  have hn8 := B.hn
-  have hDge := B.D_ge
-  have hS4 := B.S_card
-  have hu_def : B.u = B.n - B.h := rfl
-  by_contra hlt
-  have hv_le_h3 : Ub.card ≤ B.h - 3 := by omega
-  have hh5 : 5 ≤ B.h := by omega
-  have hP0_ge : B.h - 1 ≤ B.f P0 := cost_P0_ge B.δ B.q (by omega) B.havoid b hb
-  have hP0_card : P0.card = 2 := Finset.card_pair hb.symm
-  have hqS : B.q ∈ B.S := mem_of_cost_pos B.δ B.q B.havoid (by change 0 < B.D; omega)
-  have hSb_ge : 2 * B.n - 3 ≤ B.f (img B.δ [b] B.S) := by
-    have h1 := cost_le_add_img B.δ B.q B.havoid B.S [b]
-    simp only [List.length_singleton] at h1
-    change B.D ≤ 1 + B.f (img B.δ [b] B.S) at h1
-    omega
-  have hqSb : B.q ∈ img B.δ [b] B.S := B.mem_of_f_pos (by omega)
-  have hxbSb : B.δ B.q b ∈ img B.δ [b] B.S :=
-    Finset.mem_image.mpr ⟨B.q, hqS, act_singleton B.δ b B.q⟩
-  have hP0_sub_Sb : P0 ⊆ img B.δ [b] B.S := by
-    intro s hs
-    rcases Finset.mem_insert.mp hs with rfl | hs
-    · exact hqSb
-    · rw [Finset.mem_singleton.mp hs]; exact hxbSb
-  have habsorb : ∀ (T : Finset (Fin B.n)), P0 ⊆ T → (T \ P0).card ≤ 2 → 1 ≤ (T \ P0).card →
-      ∃ w : List (Fin B.k), w.length ≤ Ub.card - (T \ P0).card + 2 ∧
-        P0 ⊆ img B.δ w T ∧ (img B.δ w T \ P0).card ≤ (T \ P0).card - 1 := by
-    intro T hP0T hle2 hge1
-    let X := T \ P0
-    have hX_eq : X.card = (T \ P0).card := rfl
-    have hXne : X.Nonempty := Finset.card_pos.mp (by omega)
-    have hex_hit : ∃ p ∈ X, ∃ w0 : List (Fin B.k), w0.length ≤ Ub.card - X.card + 1 ∧
-        OMA.S_sync_avoiding_word_2n_2.act B.δ w0 p ∉ Ub := by
-      by_cases hXU : X ⊆ Ub
-      · have hUn : Ub.card < B.n := by
-          have hqnot : B.q ∉ Ub := by simp [Ub, moverOutside]
-          have hsub : Ub ⊆ Finset.univ.erase B.q := fun x hx =>
-            Finset.mem_erase.mpr ⟨fun h => hqnot (h ▸ hx), Finset.mem_univ x⟩
-          have hc := Finset.card_le_card hsub
-          rw [Finset.card_erase_of_mem (Finset.mem_univ B.q), Finset.card_univ, Fintype.card_fin] at hc
-          omega
-        exact exists_word_exit B.δ B.hstrong X Ub hXne hXU hUn
-      · rw [Finset.not_subset] at hXU
-        rcases hXU with ⟨p, hpX, hpU⟩
-        exact ⟨p, hpX, [], Nat.zero_le _, hpU⟩
-    rcases hex_hit with ⟨p, hpX, w0, hw0len, hp0_notU⟩
-    have hP'ge2 : 2 ≤ B.f (img B.δ w0 P0) := by
-      have h1 := cost_le_add_img B.δ B.q B.havoid P0 w0
-      change B.f P0 ≤ w0.length + B.f (img B.δ w0 P0) at h1
-      omega
-    have hP'card : (img B.δ w0 P0).card = 2 := by
-      have hle := card_img_le B.δ w0 P0
-      by_contra hne2
-      have hq' : B.q ∈ img B.δ w0 P0 := B.mem_of_f_pos (by omega)
-      have hav : B.q ∉ img B.δ [b] (img B.δ w0 P0) := by
-        intro hq''
-        rcases Finset.mem_image.mp hq'' with ⟨x, hx, hxb⟩
-        have hxq : x = B.q := Finset.card_le_one.mp (by omega) x hx B.q hq'
-        rw [act_singleton, hxq] at hxb
-        exact hb hxb
-      have h1 := cost_le_of_avoid B.δ B.q B.havoid (img B.δ w0 P0) [b] hav
-      simp only [List.length_singleton] at h1
-      change B.f (img B.δ w0 P0) ≤ 1 at h1
-      omega
-    rcases B.pair_ge2 (img B.δ w0 P0) hP'card hP'ge2 with ⟨p', hp'E, hP'eq⟩
-    have hp'b : B.δ p' b = B.q := (Finset.mem_filter.mp hp'E).2 b hb
-    have hP'b : img B.δ [b] (img B.δ w0 P0) = P0 := by
-      rw [hP'eq, img_insert, img_singleton, act_singleton, act_singleton, hp'b]
-      ext x; simp [P0, or_comm]
-    have hp0_in_P0 : OMA.S_sync_avoiding_word_2n_2.act B.δ (w0 ++ [b]) p ∈ P0 := by
-      rw [act_append, act_singleton]
-      have hmem : OMA.S_sync_avoiding_word_2n_2.act B.δ w0 p ∈ insert B.q Eb := by
-        by_contra hnot
-        exact hp0_notU (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnot⟩)
-      rcases Finset.mem_insert.mp hmem with hq0 | hE0
-      · rw [hq0]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-      · rw [(Finset.mem_filter.mp hE0).2]; exact Finset.mem_insert_self B.q _
-    refine ⟨w0 ++ [b], by simp only [List.length_append, List.length_singleton]; omega, ?_, ?_⟩
-    · rw [img_append, ← hP'b]
-      exact img_mono B.δ [b] (img_mono B.δ w0 hP0T)
-    · have hsub : img B.δ (w0 ++ [b]) T \ P0 ⊆ img B.δ (w0 ++ [b]) (X.erase p) := by
-        intro x hx
-        rcases Finset.mem_sdiff.mp hx with ⟨hximg, hxnot⟩
-        rcases Finset.mem_image.mp hximg with ⟨y, hyT, rfl⟩
-        by_cases hyP0 : y ∈ P0
-        · exact False.elim (hxnot (by
-            rw [← hP'b, ← img_append]; exact Finset.mem_image.mpr ⟨y, hyP0, rfl⟩))
-        · by_cases hyp : y = p
-          · subst hyp; exact False.elim (hxnot hp0_in_P0)
-          · exact Finset.mem_image.mpr ⟨y, Finset.mem_erase.mpr ⟨hyp, Finset.mem_sdiff.mpr ⟨hyT, hyP0⟩⟩, rfl⟩
-      have hc1 := Finset.card_le_card hsub
-      have hc2 := card_img_le B.δ (w0 ++ [b]) (X.erase p)
-      rw [Finset.card_erase_of_mem hpX] at hc2
-      exact le_trans hc1 hc2
-  have hSb_rem : (img B.δ [b] B.S \ P0).card ≤ 2 := by
-    rw [Finset.card_sdiff_of_subset hP0_sub_Sb]
-    have hc := card_img_le B.δ [b] B.S
-    omega
-  have hreach : ∃ w : List (Fin B.k), w.length ≤ 2 * Ub.card + 1 ∧ img B.δ w (img B.δ [b] B.S) = P0 := by
-    by_cases hr0 : (img B.δ [b] B.S \ P0).card = 0
-    · refine ⟨[], by simp, ?_⟩
-      rw [img_nil]
-      exact Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hr0)) hP0_sub_Sb
-    · by_cases hr1 : (img B.δ [b] B.S \ P0).card = 1
-      · rcases habsorb (img B.δ [b] B.S) hP0_sub_Sb hSb_rem (by omega) with ⟨w1, hw1len, hP01, hrem1⟩
-        refine ⟨w1, by omega, ?_⟩
-        exact Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp (by omega))) hP01
-      · have hr2 : (img B.δ [b] B.S \ P0).card = 2 := by omega
-        rcases habsorb (img B.δ [b] B.S) hP0_sub_Sb hSb_rem (by omega) with ⟨w1, hw1len, hP01, hrem1⟩
-        by_cases hr1' : (img B.δ w1 (img B.δ [b] B.S) \ P0).card = 0
-        · refine ⟨w1, by omega, ?_⟩
-          exact Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hr1')) hP01
-        · rcases habsorb (img B.δ w1 (img B.δ [b] B.S)) hP01 (by omega) (by omega) with ⟨w2, hw2len, hP02, hrem2⟩
-          refine ⟨w1 ++ w2, by simp only [List.length_append]; omega, ?_⟩
-          rw [img_append]
-          exact Finset.Subset.antisymm (Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp (by omega))) hP02
-  rcases hreach with ⟨w, hwlen, hwP0⟩
-  have hle1 := cost_le_add_img B.δ B.q B.havoid (img B.δ [b] B.S) w
-  rw [hwP0] at hle1
-  have hP0_le : B.f P0 ≤ B.h := cost_le_maxPair B.δ B.q (by omega) B.havoid P0 (by omega)
-  change B.f (img B.δ [b] B.S) ≤ w.length + B.f P0 at hle1
-  dsimp only [Ub] at hwlen
+  have hn := B.hn
+  have hd := B.D_ge
+  have hu : B.u = B.n - B.h := rfl
+  have hp := B.f_P0_ge b hb
+  have step : B.D ≤ 1 + B.f (img B.δ [b] B.S) := B.f_le_add_img _ [b]
+  have large {T : Finset (Fin B.n)} (h : B.h < B.f T) : 2 < T.card :=
+    lt_of_not_ge fun hc => h.not_ge (cost_le_maxPair B.δ B.q (by omega) B.havoid T hc)
+  by_contra small
+  have sub := B.mover_in b hb (T:=B.S) (show 2 ≤ B.D by omega)
+  have card := card_img_le B.δ [b] B.S
+  rw [B.S_card] at card
+  have ht : 2 < (img B.δ [b] B.S).card := large (by omega)
+  obtain ⟨W,hW,ltW,stepW⟩ := B.absorb b hb sub ht (by omega)
+  have hw : 2 < W.card := large (by omega)
+  obtain ⟨V,_,ltV,stepV⟩ := B.absorb b hb hW hw (by omega)
+  have hv : 2 < V.card := large (by omega)
   omega
 
 private lemma R4Base.u_ge3_and_h_le (B : R4Base) : 3 ≤ B.u ∧ B.h ≤ B.u + 2 := by
@@ -1533,76 +1156,35 @@ private noncomputable abbrev R4Split.kk (B : R4Split) : ℕ := B.D - B.c - 2
 private noncomputable def R4Split.Fz (B : R4Split) : Finset (Fin B.n) := fiberA B.δ B.a B.z
 
 private lemma R4Base.exists_split (B : R4Base) : Nonempty { S : R4Split // S.toR4Base = B } := by
-  classical
-  have hqS := B.q_mem_S
-  have hS4 := B.S_card
-  have hc3 : (B.S.erase B.q).card = 3 := by rw [Finset.card_erase_of_mem hqS]; omega
-  rcases Finset.card_pos.mp (by omega : 0 < (B.S.erase B.q).card) with ⟨e1, he1⟩
-  have he1q : e1 ≠ B.q := (Finset.mem_erase.mp he1).1
-  have hc2 : ((B.S.erase B.q).erase e1).card = 2 := by rw [Finset.card_erase_of_mem he1]; omega
-  rcases Finset.card_pos.mp (by omega : 0 < ((B.S.erase B.q).erase e1).card) with ⟨e2, he2⟩
-  have he21 : e2 ≠ e1 := (Finset.mem_erase.mp he2).1
-  have he2q : e2 ≠ B.q := (Finset.mem_erase.mp (Finset.mem_erase.mp he2).2).1
-  have hc1 : (((B.S.erase B.q).erase e1).erase e2).card = 1 := by
-    rw [Finset.card_erase_of_mem he2]; omega
-  rcases Finset.card_eq_one.mp hc1 with ⟨e3, he3eq⟩
-  have he3 : e3 ∈ ((B.S.erase B.q).erase e1).erase e2 := by
-    rw [he3eq]; exact Finset.mem_singleton_self e3
-  have he32 : e3 ≠ e2 := (Finset.mem_erase.mp he3).1
-  have he31 : e3 ≠ e1 := (Finset.mem_erase.mp (Finset.mem_erase.mp he3).2).1
-  have he3q : e3 ≠ B.q := (Finset.mem_erase.mp (Finset.mem_erase.mp (Finset.mem_erase.mp he3).2).2).1
-  have hSeq123 : B.S = {B.q, e1, e2, e3} := by
-    ext s
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · intro hs
-      by_cases h0 : s = B.q
-      · exact Or.inl h0
-      · by_cases h1 : s = e1
-        · exact Or.inr (Or.inl h1)
-        · by_cases h2 : s = e2
-          · exact Or.inr (Or.inr (Or.inl h2))
-          · have hm : s ∈ ((B.S.erase B.q).erase e1).erase e2 :=
-              Finset.mem_erase.mpr ⟨h2, Finset.mem_erase.mpr ⟨h1, Finset.mem_erase.mpr ⟨h0, hs⟩⟩⟩
-            rw [he3eq, Finset.mem_singleton] at hm
-            exact Or.inr (Or.inr (Or.inr hm))
-    · rintro (rfl | rfl | rfl | rfl)
-      · exact hqS
-      · exact (Finset.mem_erase.mp he1).2
-      · exact (Finset.mem_erase.mp (Finset.mem_erase.mp he2).2).2
-      · exact (Finset.mem_erase.mp (Finset.mem_erase.mp (Finset.mem_erase.mp he3).2).2).2
-  have hswap3 : ∀ u v : Fin B.n, ({B.q, u, v} : Finset (Fin B.n)) = {B.q, v, u} := by
-    intro u v; rw [Finset.pair_comm u v]
-  have h4_132 : ({B.q, e1, e2, e3} : Finset (Fin B.n)) = {B.q, e1, e3, e2} := by
-    rw [Finset.pair_comm e2 e3]
-  have h4_213 : ({B.q, e1, e2, e3} : Finset (Fin B.n)) = {B.q, e2, e1, e3} := by
-    rw [Finset.insert_comm e1 e2]
-  have h4_231 : ({B.q, e1, e2, e3} : Finset (Fin B.n)) = {B.q, e2, e3, e1} := by
-    rw [h4_213, Finset.pair_comm e1 e3]
-  have h4_312 : ({B.q, e1, e2, e3} : Finset (Fin B.n)) = {B.q, e3, e1, e2} := by
-    rw [h4_132, Finset.insert_comm e1 e3]
-  have h4_321 : ({B.q, e1, e2, e3} : Finset (Fin B.n)) = {B.q, e3, e2, e1} := by
-    rw [h4_312, Finset.pair_comm e1 e2]
-  by_cases h12 : B.f {B.q, e1, e2} ≤ B.f {B.q, e1, e3}
-  · by_cases h23 : B.f {B.q, e2, e3} ≤ B.f {B.q, e1, e2}
-    · exact ⟨⟨⟨B, e1, e3, e2, he1q, he3q, he2q, he31.symm, he21.symm, he32,
-        hSeq123.trans h4_132, h12, by rw [hswap3 e3 e2]; exact h23⟩, rfl⟩⟩
-    · by_cases h13 : B.f {B.q, e2, e3} ≤ B.f {B.q, e1, e3}
-      · exact ⟨⟨⟨B, e3, e1, e2, he3q, he1q, he2q, he31, he32, he21.symm,
-          hSeq123.trans h4_312, by rw [hswap3 e3 e1, hswap3 e3 e2]; exact h13,
-          by rw [hswap3 e3 e2]; omega⟩, rfl⟩⟩
-      · exact ⟨⟨⟨B, e3, e2, e1, he3q, he2q, he1q, he32, he31, he21,
-          hSeq123.trans h4_321, by rw [hswap3 e3 e2, hswap3 e3 e1]; omega,
-          by rw [hswap3 e2 e1, hswap3 e3 e1]; exact h12⟩, rfl⟩⟩
-  · by_cases h23 : B.f {B.q, e2, e3} ≤ B.f {B.q, e1, e3}
-    · exact ⟨⟨⟨B, e1, e2, e3, he1q, he2q, he3q, he21.symm, he31.symm, he32.symm,
-        hSeq123, by omega, h23⟩, rfl⟩⟩
-    · by_cases h12' : B.f {B.q, e2, e3} ≤ B.f {B.q, e1, e2}
-      · exact ⟨⟨⟨B, e2, e1, e3, he2q, he1q, he3q, he21, he32.symm, he31.symm,
-          hSeq123.trans h4_213, by rw [hswap3 e2 e1]; exact h12', by omega⟩, rfl⟩⟩
-      · exact ⟨⟨⟨B, e2, e3, e1, he2q, he3q, he1q, he32.symm, he21, he31,
-          hSeq123.trans h4_231, by rw [hswap3 e2 e1]; omega,
-          by rw [hswap3 e3 e1, hswap3 e2 e1]; omega⟩, rfl⟩⟩
+  -- Rank the three deletions by successively maximizing their costs.
+  let R := B.S.erase B.q
+  have size : R.card = 3 := by
+    rw [Finset.card_erase_of_mem B.q_mem_S,B.S_card]
+  obtain ⟨z,hz,best⟩ := Finset.exists_max_image R (fun v => B.f (B.S.erase v))
+    (Finset.card_pos.mp (by omega))
+  have n := Finset.card_erase_of_mem hz
+  obtain ⟨y,hy,second⟩ := Finset.exists_max_image (R.erase z) (fun v => B.f (B.S.erase v))
+    (Finset.card_pos.mp (by omega))
+  have m := Finset.card_erase_of_mem hy
+  obtain ⟨x,hx⟩ := Finset.card_eq_one.mp (show ((R.erase z).erase y).card = 1 by omega)
+  have hx' : x ∈ (R.erase z).erase y := by simp [hx]
+  obtain ⟨xy,xr⟩ := Finset.mem_erase.mp hx'
+  obtain ⟨xz,xs⟩ := Finset.mem_erase.mp xr
+  obtain ⟨yz,ys⟩ := Finset.mem_erase.mp hy
+  have xq := (Finset.mem_erase.mp xs).1
+  have yq := (Finset.mem_erase.mp ys).1
+  have zq := (Finset.mem_erase.mp hz).1
+  have eq : B.S = {B.q,x,y,z} := by
+    have t : B.S = insert B.q (insert z (insert y {x})) := by
+      rw [← hx,Finset.insert_erase hy,Finset.insert_erase hz]
+      exact (Finset.insert_erase B.q_mem_S).symm
+    rw [t]
+    ext p; simp; tauto
+  have ex : B.S.erase x = {B.q,y,z} := by ext; simp [eq]; grind
+  have ey : B.S.erase y = {B.q,x,z} := by ext; simp [eq]; grind
+  have ez : B.S.erase z = {B.q,x,y} := by ext; simp [eq]; grind
+  exact ⟨⟨⟨B,x,y,z,xq,yq,zq,xy,xz,yz,eq,by rw [← ey,← ez]; exact best y ys,
+    by rw [← ex,← ey]; exact second x xr⟩,rfl⟩⟩
 
 private lemma R4Split.P_card (B : R4Split) : B.P.card = 2 :=
   Finset.card_pair B.hx0q.symm
@@ -1621,19 +1203,8 @@ private lemma R4Split.z_not_C (B : R4Split) : B.z ∉ B.C := by
   simp [R4Split.C, B.hzq, B.hx0z.symm, B.hyz.symm]
 
 private lemma R4Split.S_eq_ins_z (B : R4Split) : B.S = insert B.z B.C := by
-  rw [B.hSeq, R4Split.C]
-  ext s; simp only [Finset.mem_insert, Finset.mem_singleton]
-  constructor
-  · rintro (rfl | rfl | rfl | rfl)
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr (Or.inl rfl))
-    · exact Or.inr (Or.inr (Or.inr rfl))
-    · exact Or.inl rfl
-  · rintro (rfl | rfl | rfl | rfl)
-    · exact Or.inr (Or.inr (Or.inr rfl))
-    · exact Or.inl rfl
-    · exact Or.inr (Or.inl rfl)
-    · exact Or.inr (Or.inr (Or.inl rfl))
+  rw [B.hSeq,R4Split.C]
+  ext; simp; tauto
 
 private lemma R4Split.C_eq_ins_yP (B : R4Split) : B.C = insert B.y B.P := by
   rw [R4Split.C, Finset.pair_comm B.x0 B.y, Finset.insert_comm B.q B.y]
@@ -1644,46 +1215,26 @@ private lemma R4Split.C'_eq_ins_zP (B : R4Split) : B.C' = insert B.z B.P := by
 private lemma R4Split.S_eq_ins_zyP (B : R4Split) : B.S = insert B.z (insert B.y B.P) := by
   rw [B.S_eq_ins_z, B.C_eq_ins_yP]
 
+private lemma R4Split.drop_bound (B : R4Split) (T : Finset (Fin B.n)) (hT : T ⊂ B.S) :
+    T ⊆ B.C ∨ B.f T ≤ B.l := by
+  obtain ⟨s,hs,miss⟩ := Finset.exists_of_ssubset hT
+  have sub := hT.1
+  rw [B.hSeq] at hs sub
+  simp only [Finset.mem_insert,Finset.mem_singleton] at hs
+  rcases hs with rfl|rfl|rfl|rfl
+  · exact .inr (le_trans ((cost_eq_zero_iff B.δ B.q B.havoid T).mpr miss).le (Nat.zero_le _))
+  · right
+    refine (cost_mono B.δ B.q B.havoid ?_).trans B.hlow
+    intro t ht; have := sub ht; simp at this ⊢; grind
+  · right
+    refine cost_mono B.δ B.q B.havoid ?_
+    intro t ht; have := sub ht; simp [R4Split.C'] at this ⊢; grind
+  · left
+    intro t ht; have := sub ht; simp [R4Split.C] at this ⊢; grind
+
 private lemma R4Split.proper_le_c (B : R4Split) (T : Finset (Fin B.n)) (hT : T ⊂ B.S) :
     B.f T ≤ B.c := by
-  by_cases hqT : B.q ∈ T
-  · rcases Finset.exists_of_ssubset hT with ⟨s, hsS, hsT⟩
-    rw [B.hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hsS
-    rcases hsS with rfl | rfl | rfl | rfl
-    · exact False.elim (hsT hqT)
-    · have hsub : T ⊆ {B.q, B.y, B.z} := by
-        intro t ht
-        have htS := hT.1 ht
-        rw [B.hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at htS
-        rcases htS with rfl | rfl | rfl | rfl
-        · simp
-        · exact False.elim (hsT ht)
-        · simp
-        · simp
-      exact le_trans (cost_mono B.δ B.q B.havoid hsub) (le_trans B.hlow B.hlc)
-    · have hsub : T ⊆ B.C' := by
-        intro t ht
-        have htS := hT.1 ht
-        rw [B.hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at htS
-        rcases htS with rfl | rfl | rfl | rfl
-        · simp [R4Split.C']
-        · simp [R4Split.C']
-        · exact False.elim (hsT ht)
-        · simp [R4Split.C']
-      exact le_trans (cost_mono B.δ B.q B.havoid hsub) B.hlc
-    · have hsub : T ⊆ B.C := by
-        intro t ht
-        have htS := hT.1 ht
-        rw [B.hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at htS
-        rcases htS with rfl | rfl | rfl | rfl
-        · simp [R4Split.C]
-        · simp [R4Split.C]
-        · simp [R4Split.C]
-        · exact False.elim (hsT ht)
-      exact cost_mono B.δ B.q B.havoid hsub
-  · have h0 := (cost_eq_zero_iff B.δ B.q B.havoid T).mpr hqT
-    change B.f T = 0 at h0
-    omega
+  exact (B.drop_bound T hT).elim (cost_mono B.δ B.q B.havoid) (fun h => h.trans B.hlc)
 
 private lemma R4Split.c_bounds (B : R4Split) :
     B.n ≤ B.c ∧ B.c ≤ B.n - 1 + B.h ∧ B.kk + B.c + 2 = B.D ∧ B.u - 3 ≤ B.kk := by
@@ -1750,47 +1301,11 @@ private lemma R4Split.eq1b (B : R4Split) (w : List (Fin B.k))
     have hp := cost_le_maxPair B.δ B.q (by omega) B.havoid (img B.δ (w ++ [B.a]) B.C) (by omega)
     change B.f (img B.δ (w ++ [B.a]) B.C) ≤ B.h at hp
     omega
-  have hq_in : B.q ∈ img B.δ (w ++ [B.a]) B.C := B.mem_of_f_pos (by omega)
   have hssub : img B.δ (w ++ [B.a]) B.C ⊂ B.S :=
     Finset.ssubset_iff_subset_ne.mpr ⟨hsub, fun heq => by rw [heq, hS4] at hcard3; omega⟩
-  rcases Finset.exists_of_ssubset hssub with ⟨s, hsS, hsnot⟩
-  rw [B.hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hsS
-  rcases hsS with rfl | rfl | rfl | rfl
-  · exact False.elim (hsnot hq_in)
-  · have hsub2 : img B.δ (w ++ [B.a]) B.C ⊆ {B.q, B.y, B.z} := by
-      intro t ht
-      have htS := hsub ht
-      rw [B.hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at htS
-      rcases htS with rfl | rfl | rfl | rfl
-      · simp
-      · exact False.elim (hsnot ht)
-      · simp
-      · simp
-    have hle := le_trans (cost_mono B.δ B.q B.havoid hsub2) B.hlow
-    change B.f (img B.δ (w ++ [B.a]) B.C) ≤ B.l at hle
-    omega
-  · have hsub2 : img B.δ (w ++ [B.a]) B.C ⊆ B.C' := by
-      intro t ht
-      have htS := hsub ht
-      rw [B.hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at htS
-      rcases htS with rfl | rfl | rfl | rfl
-      · simp [R4Split.C']
-      · simp [R4Split.C']
-      · exact False.elim (hsnot ht)
-      · simp [R4Split.C']
-    have hle := cost_mono B.δ B.q B.havoid hsub2
-    change B.f (img B.δ (w ++ [B.a]) B.C) ≤ B.l at hle
-    omega
-  · have hsub2 : img B.δ (w ++ [B.a]) B.C ⊆ B.C := by
-      intro t ht
-      have htS := hsub ht
-      rw [B.hSeq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at htS
-      rcases htS with rfl | rfl | rfl | rfl
-      · simp [R4Split.C]
-      · simp [R4Split.C]
-      · simp [R4Split.C]
-      · exact False.elim (hsnot ht)
-    exact Finset.eq_of_subset_of_card_le hsub2 (by omega)
+  rcases B.drop_bound _ hssub with hs|hs
+  · exact Finset.eq_of_subset_of_card_le hs (by omega)
+  · omega
 
 private lemma R4Split.ballC_disj (B : R4Split) (rad : ℕ)
     (hrad : rad + max B.h B.l + 2 ≤ B.c) : Disjoint (ball B.δ B.C rad) B.Fz := by
@@ -2024,7 +1539,59 @@ private lemma R4Split.l_gt_h (B : R4Split) (hc4 : B.h + 4 ≤ B.c) : B.h < B.l :
   simp only [Finset.card_singleton] at hg1 hg2
   omega
 
--- Section 4: Distance test when v_b = u for every mover b
+/- Reaching all the intermediate levels uses up every available point. -/
+private lemma exact_levels {α : Type*} (S : Finset α) (f : α → ℕ) (d : ℕ)
+    (hc : S.card = d-1) (hit : ∀ i, 2 ≤ i → i ≤ d → ∃ p ∈ S, f p = i) :
+    (∀ p ∈ S, 2 ≤ f p ∧ f p ≤ d) ∧
+    ∀ p ∈ S, ∀ q ∈ S, f p = f q → p = q := by
+  have sub : Finset.Icc 2 d ⊆ S.image f := by
+    intro i hi
+    exact Finset.mem_image.mpr (hit i (Finset.mem_Icc.mp hi).1 (Finset.mem_Icc.mp hi).2)
+  have eq : (Finset.Icc 2 d).card = S.card := by rw [Nat.card_Icc,hc]; omega
+  have im := Finset.eq_of_subset_of_card_le sub (Finset.card_image_le.trans eq.ge)
+  refine ⟨fun p hp => Finset.mem_Icc.mp (im.symm ▸ Finset.mem_image_of_mem f hp),?_⟩
+  have inj := Finset.card_image_iff.mp (show (S.image f).card = S.card by rw [← im,eq])
+  exact fun _ hp _ hq he => inj hp hq he
+
+private lemma R4Base.outside_levels (B : R4Base)
+    (b : Fin B.k) (hb : B.δ B.q b ≠ B.q) (d : ℕ)
+    (eq : moverOutside B.δ B.q b = commonOutside B.δ B.q)
+    (h : (commonOutside B.δ B.q).card = d-1)
+    (t : Fin B.n) (ht : B.ρ t = d) :
+    (∀ x ∈ commonOutside B.δ B.q, 2 ≤ B.ρ x ∧ B.ρ x ≤ d) ∧
+    ∀ x ∈ commonOutside B.δ B.q, ∀ y ∈ commonOutside B.δ B.q,
+      B.ρ x = B.ρ y → x = y := by
+  apply exact_levels _ _ _ h
+  intro i hi he
+  obtain ⟨x,hx⟩ := B.exists_at_dist_le t i (by omega)
+  exact ⟨x,by rw [← eq]; exact B.mem_moverOutside_of_dist_ge2 b hb x (by omega),hx⟩
+
+-- Change the last letter of a shortest path. A pair of larger cost
+-- still has cost at least two one step before the end.
+private lemma R4Base.finish_pair (B : R4Base) {t : Fin B.n} {P : Finset (Fin B.n)}
+    (hd1 : ∀ x : Fin B.n, B.ρ x = 1 → x ∈ commonFiber B.δ B.q)
+    (b : Fin B.k) (hb : B.δ B.q b ≠ B.q)
+    (hp : P.card ≤ 2) (pos : 0 < B.ρ t) (hlt : B.ρ t < B.f P) :
+    ∃ w : List (Fin B.k), w.length = B.ρ t ∧
+      img B.δ w (insert t P) = {B.q,B.δ B.q b} := by
+  rcases dist_spec B.δ B.q B.hstrong t with ⟨w, hwlen, hwt⟩
+  change w.length = B.ρ t at hwlen
+  let w' := w.take (B.ρ t - 1)
+  have hw'_len : w'.length = B.ρ t - 1 := by rw [List.length_take]; omega
+  let t' := OMA.S_sync_avoiding_word_2n_2.act B.δ w' t
+  have hrt' : B.ρ t' = 1 := by
+    have h1 := dist_le_add_act B.δ B.q B.hstrong t w'
+    have h2 : B.ρ t' ≤ (w.drop (B.ρ t - 1)).length := by
+      refine dist_le_of_path B.δ B.q B.hstrong t' (w.drop (B.ρ t - 1)) ?_
+      dsimp only [t', w']
+      rwa [← act_append, List.take_append_drop]
+    rw [List.length_drop] at h2
+    change B.ρ t ≤ w'.length + B.ρ t' at h1
+    omega
+  have ht'b : B.δ t' b = B.q := (Finset.mem_filter.mp (hd1 t' hrt')).2 b hb
+  refine ⟨w'++[b],by rw [List.length_append,List.length_singleton]; omega,?_⟩
+  rw [img_insert,B.retract b hb hp w' (by omega),act_append,act_singleton,ht'b]
+  simp
 private lemma R4Base.triple_distance_test (B : R4Base)
     (hall_u : ∀ b : Fin B.k, B.δ B.q b ≠ B.q → (moverOutside B.δ B.q b).card = B.u)
     (hh2 : 2 ≤ B.h) :
@@ -2082,54 +1649,11 @@ private lemma R4Base.triple_distance_test (B : R4Base)
       change B.f Pi = B.f Pm - (B.h - i) at hct
       change B.f Pm = B.h at hPmeq
       omega
-    have hPi_card : Pi.card = 2 := by
-      have hle : Pi.card ≤ 2 := le_trans (card_img_le B.δ (wm.take (B.h - i)) Pm) (by omega)
-      by_contra hne2
-      have hq' : B.q ∈ Pi := B.mem_of_f_pos (by omega)
-      have hav : B.q ∉ img B.δ [b0] Pi := by
-        intro hq''
-        rcases Finset.mem_image.mp hq'' with ⟨x, hx, hxb⟩
-        have hxq : x = B.q := Finset.card_le_one.mp (by omega) x hx B.q hq'
-        rw [act_singleton, hxq] at hxb
-        exact hb0 hxb
-      have h1 := cost_le_of_avoid B.δ B.q B.havoid Pi [b0] hav
-      simp only [List.length_singleton] at h1
-      change B.f Pi ≤ 1 at h1
-      omega
+    have hPi_card : Pi.card = 2 := B.pair_card
+      ((card_img_le B.δ _ Pm).trans hPm2.le) (by omega)
     rcases B.pair_ge2 Pi hPi_card (by omega) with ⟨p, hpE, hPeq⟩
     exact ⟨p, hpE, by rw [← hPeq]; exact hci⟩
-  have hE_inj_and_rng : (∀ p ∈ commonFiber B.δ B.q, 2 ≤ B.f {B.q, p} ∧ B.f {B.q, p} ≤ B.h) ∧
-      (∀ p1 ∈ commonFiber B.δ B.q, ∀ p2 ∈ commonFiber B.δ B.q, B.f {B.q, p1} = B.f {B.q, p2} → p1 = p2) := by
-    let gfun : Fin (B.h - 1) → Fin B.n := fun j =>
-      Classical.choose (hex_i (j.val + 2) (by omega) (by omega))
-    have hgfun_mem : ∀ j : Fin (B.h - 1), gfun j ∈ commonFiber B.δ B.q := fun j =>
-      (Classical.choose_spec (hex_i (j.val + 2) (by omega) (by omega))).1
-    have hgfun_val : ∀ j : Fin (B.h - 1), B.f {B.q, gfun j} = j.val + 2 := fun j =>
-      (Classical.choose_spec (hex_i (j.val + 2) (by omega) (by omega))).2
-    have hgfun_inj : Function.Injective gfun := by
-      intro i j hij
-      have hi := hgfun_val i
-      have hj := hgfun_val j
-      rw [hij] at hi
-      exact Fin.ext (by omega)
-    have himg_eq : Finset.univ.image gfun = commonFiber B.δ B.q := by
-      have hsub : Finset.univ.image gfun ⊆ commonFiber B.δ B.q := by
-        intro p hp; rcases Finset.mem_image.mp hp with ⟨j, _, rfl⟩; exact hgfun_mem j
-      refine Finset.eq_of_subset_of_card_le hsub ?_
-      rw [Finset.card_image_of_injective _ hgfun_inj, Finset.card_univ, Fintype.card_fin]
-      omega
-    refine ⟨fun p hp => ?_, fun p1 hp1 p2 hp2 hfeq => ?_⟩
-    · rw [← himg_eq] at hp
-      rcases Finset.mem_image.mp hp with ⟨j, _, rfl⟩
-      have hv := hgfun_val j
-      omega
-    · rw [← himg_eq] at hp1 hp2
-      rcases Finset.mem_image.mp hp1 with ⟨j1, _, rfl⟩
-      rcases Finset.mem_image.mp hp2 with ⟨j2, _, rfl⟩
-      have hv1 := hgfun_val j1
-      have hv2 := hgfun_val j2
-      have hjeq : j1 = j2 := Fin.ext (by omega)
-      rw [hjeq]
+  have hE_inj_and_rng := exact_levels _ (fun p => B.f {B.q,p}) B.h hE_card hex_i
   refine ⟨hEb_eq_E, hE_card, hU_card, hE_inj_and_rng.1, hE_inj_and_rng.2, hex_i, ?_⟩
   intro T hT3 hTge
   have hqT : B.q ∈ T := B.mem_of_f_pos (by omega)
@@ -2160,20 +1684,8 @@ private lemma R4Base.triple_distance_test (B : R4Base)
   have htp : t ≠ p := (Finset.mem_erase.mp ht_mem).1
   have htq : t ≠ B.q := (Finset.mem_erase.mp (Finset.mem_erase.mp ht_mem).2).1
   have htT : t ∈ T := (Finset.mem_erase.mp (Finset.mem_erase.mp ht_mem).2).2
-  have hTeq : T = {B.q, p, t} := by
-    ext s
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · intro hs
-      by_cases h1 : s = B.q
-      · exact Or.inl h1
-      · by_cases h2 : s = p
-        · exact Or.inr (Or.inl h2)
-        · have hm : s ∈ (T.erase B.q).erase p :=
-            Finset.mem_erase.mpr ⟨h2, Finset.mem_erase.mpr ⟨h1, hs⟩⟩
-          rw [hteq, Finset.mem_singleton] at hm
-          exact Or.inr (Or.inr hm)
-    · rintro (rfl | rfl | rfl) <;> assumption
+  have hTeq : T = {B.q,p,t} := by
+    rw [← hteq,Finset.insert_erase (Finset.mem_erase.mpr ⟨hpq,hpT⟩),Finset.insert_erase hqT]
   have htU : t ∈ commonOutside B.δ B.q := by
     simp only [commonOutside, Finset.mem_sdiff, Finset.mem_univ, Finset.mem_insert, true_and, not_or]
     refine ⟨htq, fun htE => ?_⟩
@@ -2229,53 +1741,13 @@ private lemma R4Base.triple_distance_test (B : R4Base)
     have hrt_pos : 0 < B.ρ t := by
       by_contra h0
       exact htq ((dist_eq_zero_iff B.δ B.q B.hstrong t).mp (by change B.ρ t = 0; omega))
-    rcases dist_spec B.δ B.q B.hstrong t with ⟨w, hwlen, hwt⟩
-    change w.length = B.ρ t at hwlen
-    let w' := w.take (B.ρ t - 1)
-    have hw'_len : w'.length = B.ρ t - 1 := by rw [List.length_take]; omega
-    let t' := OMA.S_sync_avoiding_word_2n_2.act B.δ w' t
-    have hrt' : B.ρ t' = 1 := by
-      have h1 := dist_le_add_act B.δ B.q B.hstrong t w'
-      have h2 : B.ρ t' ≤ (w.drop (B.ρ t - 1)).length := by
-        refine dist_le_of_path B.δ B.q B.hstrong t' (w.drop (B.ρ t - 1)) ?_
-        dsimp only [t', w']
-        rwa [← act_append, List.take_append_drop]
-      rw [List.length_drop] at h2
-      change B.ρ t ≤ w'.length + B.ρ t' at h1
-      omega
-    have ht'b : B.δ t' b = B.q := (Finset.mem_filter.mp (hd1 t' hrt')).2 b hb
-    have hP'ge2 : 2 ≤ B.f (img B.δ w' {B.q, p}) := by
-      have h1 := cost_le_add_img B.δ B.q B.havoid {B.q, p} w'
-      change B.f {B.q, p} ≤ w'.length + B.f (img B.δ w' {B.q, p}) at h1
-      omega
-    have hP'card : (img B.δ w' {B.q, p}).card = 2 := by
-      have hle : (img B.δ w' {B.q, p}).card ≤ 2 :=
-        le_trans (card_img_le B.δ w' {B.q, p}) Finset.card_le_two
-      by_contra hne2
-      have hq' : B.q ∈ img B.δ w' {B.q, p} := B.mem_of_f_pos (by omega)
-      have hav : B.q ∉ img B.δ [b] (img B.δ w' {B.q, p}) := by
-        intro hq''
-        rcases Finset.mem_image.mp hq'' with ⟨x, hx, hxb⟩
-        have hxq : x = B.q := Finset.card_le_one.mp (by omega) x hx B.q hq'
-        rw [act_singleton, hxq] at hxb
-        exact hb hxb
-      have h1 := cost_le_of_avoid B.δ B.q B.havoid (img B.δ w' {B.q, p}) [b] hav
-      simp only [List.length_singleton] at h1
-      change B.f (img B.δ w' {B.q, p}) ≤ 1 at h1
-      omega
-    rcases B.pair_ge2 (img B.δ w' {B.q, p}) hP'card hP'ge2 with ⟨p', hp'E, hP'eq⟩
-    have hp'b : B.δ p' b = B.q := (Finset.mem_filter.mp hp'E).2 b hb
-    have himg_eq : img B.δ (w' ++ [b]) T = {B.q, B.δ B.q b} := by
-      have hTins : T = insert t {B.q, p} := by
-        rw [hTeq, Finset.pair_comm p t, Finset.insert_comm B.q t]
-      rw [hTins, img_append, img_insert, hP'eq, img_insert, img_insert, img_singleton]
-      rw [act_singleton, act_singleton, act_singleton, hp'b, ht'b]
-      ext x; simp [or_comm]
-    have h1 := cost_le_add_img B.δ B.q B.havoid T (w' ++ [b])
-    rw [himg_eq] at h1
-    simp only [List.length_append, List.length_singleton] at h1
-    change B.f T ≤ w'.length + 1 + B.f {B.q, B.δ B.q b} at h1
-    omega
+    obtain ⟨w,hw,eq⟩ := B.finish_pair hd1 b hb Finset.card_le_two hrt_pos hlt
+    have hTins : T = insert t {B.q,p} := by
+      rw [hTeq,Finset.pair_comm p t,Finset.insert_comm B.q t]
+    have h := B.f_le_add_img T w
+    rw [← hTins] at eq
+    rw [eq,hw] at h
+    exact h.trans_eq (Nat.add_comm _ _)
   exact ⟨p, hpE, t, htU, hTeq, hi_le, hlt_bound, himpr_bound⟩
 
 
@@ -2302,58 +1774,14 @@ private lemma R4Split.compress_via_z_mover (B : R4Split)
     (hrz_pos : 0 < B.ρ B.z)
     (hrz_lt_g : B.ρ B.z + 1 ≤ B.g) :
     ∃ y' : Fin B.n, B.D ≤ B.ρ B.z + B.f (insert y' B.P) := by
-  classical
-  rcases dist_spec B.δ B.q B.hstrong B.z with ⟨w, hwlen, hwz⟩
-  change w.length = B.ρ B.z at hwlen
-  let w' := w.take (B.ρ B.z - 1)
-  have hw'_len : w'.length = B.ρ B.z - 1 := by rw [List.length_take]; omega
-  let z' := OMA.S_sync_avoiding_word_2n_2.act B.δ w' B.z
-  have hrz' : B.ρ z' = 1 := by
-    have h1 := dist_le_add_act B.δ B.q B.hstrong B.z w'
-    have h2 : B.ρ z' ≤ (w.drop (B.ρ B.z - 1)).length := by
-      refine dist_le_of_path B.δ B.q B.hstrong z' (w.drop (B.ρ B.z - 1)) ?_
-      dsimp only [z', w']
-      rwa [← act_append, List.take_append_drop]
-    rw [List.length_drop] at h2
-    change B.ρ B.z ≤ w'.length + B.ρ z' at h1
-    omega
-  have hz'b0 : B.δ z' b0 = B.q := (Finset.mem_filter.mp (hd1 z' hrz')).2 b0 hb0
-  have hP'ge2 : 2 ≤ B.f (img B.δ w' B.P) := by
-    have h1 := cost_le_add_img B.δ B.q B.havoid B.P w'
-    change B.g ≤ w'.length + B.f (img B.δ w' B.P) at h1
-    omega
-  have hP'card : (img B.δ w' B.P).card = 2 := by
-    have hle : (img B.δ w' B.P).card ≤ 2 := by
-      have := card_img_le B.δ w' B.P; rw [B.P_card] at this; exact this
-    by_contra hne2
-    have hq' : B.q ∈ img B.δ w' B.P := B.mem_of_f_pos (by omega)
-    have hav : B.q ∉ img B.δ [b0] (img B.δ w' B.P) := by
-      intro hq''
-      rcases Finset.mem_image.mp hq'' with ⟨x, hx, hxb⟩
-      have hxq : x = B.q := Finset.card_le_one.mp (by omega) x hx B.q hq'
-      rw [act_singleton, hxq] at hxb
-      exact hb0 hxb
-    have h1 := cost_le_of_avoid B.δ B.q B.havoid (img B.δ w' B.P) [b0] hav
-    simp only [List.length_singleton] at h1
-    change B.f (img B.δ w' B.P) ≤ 1 at h1
-    omega
-  rcases B.pair_ge2 (img B.δ w' B.P) hP'card hP'ge2 with ⟨p', hp'E, hP'eq⟩
-  have hp'b0 : B.δ p' b0 = B.q := (Finset.mem_filter.mp hp'E).2 b0 hb0
-  have hPb : img B.δ (w' ++ [b0]) B.P = B.P := by
-    rw [img_append, hP'eq, img_insert, img_singleton, act_singleton, act_singleton, hp'b0, ← hP0_eq]
-    ext x; simp [or_comm]
-  have hzb : OMA.S_sync_avoiding_word_2n_2.act B.δ (w' ++ [b0]) B.z = B.q := by
-    rw [act_append, act_singleton]; exact hz'b0
-  refine ⟨OMA.S_sync_avoiding_word_2n_2.act B.δ (w' ++ [b0]) B.y, ?_⟩
-  have himgS : img B.δ (w' ++ [b0]) B.S = insert (OMA.S_sync_avoiding_word_2n_2.act B.δ (w' ++ [b0]) B.y) B.P := by
-    have hqP : B.q ∈ B.P := Finset.mem_insert_self B.q _
-    rw [B.S_eq_ins_zyP, img_insert, img_insert, hzb, hPb,
-      Finset.insert_eq_of_mem (Finset.mem_insert_of_mem hqP)]
-  have h1 := cost_le_add_img B.δ B.q B.havoid B.S (w' ++ [b0])
-  rw [himgS] at h1
-  simp only [List.length_append, List.length_singleton] at h1
-  change B.D ≤ w'.length + 1 + B.f (insert (OMA.S_sync_avoiding_word_2n_2.act B.δ (w' ++ [b0]) B.y) B.P) at h1
-  omega
+  obtain ⟨w,hw,eq⟩ := B.finish_pair hd1 b0 hb0 B.P_card.le hrz_pos hrz_lt_g
+  rw [hP0_eq] at eq
+  have sub : B.S = insert B.y (insert B.z B.P) := by rw [B.S_eq_ins_zyP,Finset.insert_comm]
+  have h := B.f_le_add_img B.S w
+  have he : img B.δ w B.S = insert (OMA.S_sync_avoiding_word_2n_2.act B.δ w B.y) B.P := by
+    rw [sub,img_insert,eq]
+  rw [he,hw] at h
+  exact ⟨_,h⟩
 
 -- Section 5: The boundary u = 3
 private lemma R4Split.case_u_eq_three (B : R4Split) (hu3 : B.u = 3) : False := by
@@ -2379,91 +1807,17 @@ private lemma R4Split.case_u_eq_three (B : R4Split) (hu3 : B.u = 3) : False := b
         ∃ t ∈ commonOutside B.δ B.q, B.ρ t = 4 := by
     intro b hb
     let P0 : Finset (Fin B.n) := {B.q, B.δ B.q b}
-    have hP0_ge : 4 ≤ B.f P0 := by
-      have := B.f_P0_ge b hb; change B.h - 1 ≤ B.f P0 at this; omega
+    have hP0_ge : 4 ≤ B.f P0 := by have := B.f_P0_ge b hb; unfold P0; omega
     have hP0_card : P0.card = 2 := Finset.card_pair hb.symm
-    have hSb4 : (img B.δ [b] B.S).card = 4 := (B.S_uncomp [b] (by simp; omega)).2
-    have hqS := B.q_mem_S
-    have hqSb : B.q ∈ img B.δ [b] B.S := (B.S_uncomp [b] (by simp; omega)).1
-    have hxbSb : B.δ B.q b ∈ img B.δ [b] B.S :=
-      Finset.mem_image.mpr ⟨B.q, hqS, act_singleton B.δ b B.q⟩
-    have hP0_sub : P0 ⊆ img B.δ [b] B.S := by
-      intro s hs
-      rcases Finset.mem_insert.mp hs with rfl | hs
-      · exact hqSb
-      · rw [Finset.mem_singleton.mp hs]; exact hxbSb
-    let X := img B.δ [b] B.S \ P0
-    have hXcard : X.card = 2 := by rw [Finset.card_sdiff_of_subset hP0_sub]; omega
-    have hXne : X.Nonempty := Finset.card_pos.mp (by omega)
-    have hex_hit : ∃ p ∈ X, ∃ w0 : List (Fin B.k), w0.length ≤ 2 ∧
-        OMA.S_sync_avoiding_word_2n_2.act B.δ w0 p ∉ commonOutside B.δ B.q := by
-      by_cases hXU : X ⊆ commonOutside B.δ B.q
-      · have hUn : (commonOutside B.δ B.q).card < B.n := by omega
-        rcases exists_word_exit B.δ B.hstrong X (commonOutside B.δ B.q) hXne hXU hUn with
-          ⟨p, hpX, w0, hw0len, hp0⟩
-        exact ⟨p, hpX, w0, by omega, hp0⟩
-      · rw [Finset.not_subset] at hXU
-        rcases hXU with ⟨p, hpX, hpU⟩
-        exact ⟨p, hpX, [], Nat.zero_le _, hpU⟩
-    rcases hex_hit with ⟨p, hpX, w0, hw0len, hp0_notU⟩
-    have hP'ge2 : 2 ≤ B.f (img B.δ w0 P0) := by
-      have h1 := cost_le_add_img B.δ B.q B.havoid P0 w0
-      change B.f P0 ≤ w0.length + B.f (img B.δ w0 P0) at h1
-      omega
-    have hP'card : (img B.δ w0 P0).card = 2 := by
-      have hle := card_img_le B.δ w0 P0
-      by_contra hne2
-      have hq' : B.q ∈ img B.δ w0 P0 := B.mem_of_f_pos (by omega)
-      have hav : B.q ∉ img B.δ [b] (img B.δ w0 P0) := by
-        intro hq''
-        rcases Finset.mem_image.mp hq'' with ⟨x, hx, hxb⟩
-        have hxq : x = B.q := Finset.card_le_one.mp (by omega) x hx B.q hq'
-        rw [act_singleton, hxq] at hxb
-        exact hb hxb
-      have h1 := cost_le_of_avoid B.δ B.q B.havoid (img B.δ w0 P0) [b] hav
-      simp only [List.length_singleton] at h1
-      change B.f (img B.δ w0 P0) ≤ 1 at h1
-      omega
-    rcases B.pair_ge2 (img B.δ w0 P0) hP'card hP'ge2 with ⟨p', hp'E, hP'eq⟩
-    have hp'b : B.δ p' b = B.q := (Finset.mem_filter.mp hp'E).2 b hb
-    have hP0_ret : img B.δ (w0 ++ [b]) P0 = P0 := by
-      rw [img_append, hP'eq, img_insert, img_singleton, act_singleton, act_singleton, hp'b]
-      ext x; simp [P0, or_comm]
-    have hp0_P0 : OMA.S_sync_avoiding_word_2n_2.act B.δ (w0 ++ [b]) p ∈ P0 := by
-      rw [act_append, act_singleton]
-      have hmem : OMA.S_sync_avoiding_word_2n_2.act B.δ w0 p ∈ insert B.q (commonFiber B.δ B.q) := by
-        by_contra hnot
-        exact hp0_notU (Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, hnot⟩)
-      rcases Finset.mem_insert.mp hmem with hq0 | hE0
-      · rw [hq0]; exact Finset.mem_insert_of_mem (Finset.mem_singleton_self _)
-      · rw [(Finset.mem_filter.mp hE0).2 b hb]; exact Finset.mem_insert_self B.q _
-    let T := img B.δ (w0 ++ [b]) (img B.δ [b] B.S)
-    have hP0_T : P0 ⊆ T := by
-      rw [← hP0_ret]; exact img_mono B.δ (w0 ++ [b]) hP0_sub
+    have hSb4 := (B.S_uncomp [b] (by simp; omega)).2
+    have sub := B.mover_in b hb (T:=B.S) (show 2 ≤ B.D by omega)
+    have outside := hall_u b hb
+    obtain ⟨T,hP0_T,lt,costT⟩ := B.absorb b hb sub (by omega)
+      (by change _ ≤ B.f P0; omega)
     have hT_ge10 : 10 ≤ B.f T := by
-      have h1 := B.f_le_add_img B.S (b :: (w0 ++ [b]))
-      have himg : img B.δ (b :: (w0 ++ [b])) B.S = T := by
-        have : b :: (w0 ++ [b]) = [b] ++ (w0 ++ [b]) := rfl
-        rw [this, img_append]
-      rw [himg] at h1
-      simp only [List.length_cons, List.length_append, List.length_nil] at h1
-      change B.D ≤ w0.length + 1 + 1 + B.f T at h1
+      have step : B.D ≤ 1 + B.f (img B.δ [b] B.S) := B.f_le_add_img _ [b]
       omega
-    have hT_le3 : T.card ≤ 3 := by
-      have hsub : T \ P0 ⊆ img B.δ (w0 ++ [b]) (X.erase p) := by
-        intro x hx
-        rcases Finset.mem_sdiff.mp hx with ⟨hxT, hxnot⟩
-        rcases Finset.mem_image.mp hxT with ⟨s, hsSb, rfl⟩
-        by_cases hsP0 : s ∈ P0
-        · exact False.elim (hxnot (by rw [← hP0_ret]; exact Finset.mem_image.mpr ⟨s, hsP0, rfl⟩))
-        · by_cases hsp : s = p
-          · subst hsp; exact False.elim (hxnot hp0_P0)
-          · exact Finset.mem_image.mpr ⟨s, Finset.mem_erase.mpr ⟨hsp, Finset.mem_sdiff.mpr ⟨hsSb, hsP0⟩⟩, rfl⟩
-      have hc1 := Finset.card_le_card hsub
-      have hc2 := card_img_le B.δ (w0 ++ [b]) (X.erase p)
-      rw [Finset.card_erase_of_mem hpX] at hc2
-      have hsd := Finset.card_sdiff_of_subset hP0_T
-      omega
+    have hT_le3 : T.card ≤ 3 := by omega
     have hT3 : T.card = 3 := by
       by_contra hne3
       have hp := cost_le_maxPair B.δ B.q (by omega) B.havoid T (by omega)
@@ -2504,37 +1858,8 @@ private lemma R4Split.case_u_eq_three (B : R4Split) (hu3 : B.u = 3) : False := b
       omega⟩
   rcases exists_mover B.δ B.q B.havoid with ⟨b0, hb0⟩
   rcases hmover_step b0 hb0 with ⟨hfP0_4, T0, hT03, hT0_10, t4, ht4U, hrt4⟩
-  -- U has 3 points at distances 2, 3, 4, one each
-  rcases exists_point_at_dist_le B.δ B.q B.hstrong t4 2 (by change 2 ≤ B.ρ t4; omega) with ⟨y2, hry2⟩
-  rcases exists_point_at_dist_le B.δ B.q B.hstrong t4 3 (by change 3 ≤ B.ρ t4; omega) with ⟨y3, hry3⟩
-  change B.ρ y2 = 2 at hry2
-  change B.ρ y3 = 3 at hry3
-  have hy2U : y2 ∈ commonOutside B.δ B.q := by
-    rw [← hU_eq_mob b0 hb0]; exact B.mem_moverOutside_of_dist_ge2 b0 hb0 y2 (by omega)
-  have hy3U : y3 ∈ commonOutside B.δ B.q := by
-    rw [← hU_eq_mob b0 hb0]; exact B.mem_moverOutside_of_dist_ge2 b0 hb0 y3 (by omega)
-  have hU_eq : commonOutside B.δ B.q = {y2, y3, t4} := by
-    have hsub : ({y2, y3, t4} : Finset (Fin B.n)) ⊆ commonOutside B.δ B.q := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl <;> assumption
-    have hne23 : y2 ≠ y3 := fun h => by rw [h] at hry2; omega
-    have hne24 : y2 ≠ t4 := fun h => by rw [h] at hry2; omega
-    have hne34 : y3 ≠ t4 := fun h => by rw [h] at hry3; omega
-    have hc3 : ({y2, y3, t4} : Finset (Fin B.n)).card = 3 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem, Finset.card_singleton]
-      · simp [hne34]
-      · simp [hne23, hne24]
-    exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
-  have hU_ge2 : ∀ x ∈ commonOutside B.δ B.q, 2 ≤ B.ρ x ∧ B.ρ x ≤ 4 := by
-    intro x hx
-    rw [hU_eq, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl <;> omega
-  have hU_dist_inj : ∀ x1 ∈ commonOutside B.δ B.q, ∀ x2 ∈ commonOutside B.δ B.q,
-      B.ρ x1 = B.ρ x2 → x1 = x2 := by
-    intro x1 hx1 x2 hx2 hreq
-    rw [hU_eq, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hx1 hx2
-    rcases hx1 with rfl | rfl | rfl <;> rcases hx2 with rfl | rfl | rfl <;> first | rfl | omega
+  obtain ⟨hU_ge2,hU_dist_inj⟩ := B.outside_levels b0 hb0 4 (hU_eq_mob b0 hb0)
+    (by omega) t4 hrt4
   have hd1 : ∀ x : Fin B.n, B.ρ x = 1 → x ∈ commonFiber B.δ B.q :=
     B.dist_one_mem_E_of_U_ge2 (fun x hx => (hU_ge2 x hx).1)
   -- Family F3 of triples {q, p, t} with p in E, t in U, f({q, p}) = ρ(t) has card <= 3
@@ -2824,24 +2149,22 @@ private lemma R4Split.case_u_ge_four_s_eq_g (B : R4Split) (hu4 : 4 ≤ B.u)
   have hDge := B.D_ge
   have hu_def : B.u = B.n - B.h := rfl
   have hh_le := B.u_ge3_and_h_le.2
-  -- Track y_i = act (wP.take i) y, z_i = act (wP.take i) z
+  -- The two shortest paths descend through the same distance levels.
+  have descend {p : Fin B.n} (hp : B.ρ p = B.g)
+      (endp : OMA.S_sync_avoiding_word_2n_2.act B.δ wP p = B.q) (i : ℕ) :
+      B.ρ (OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i) p) = B.g-i := by
+    have lo := dist_le_add_act B.δ B.q B.hstrong p (wP.take i)
+    have hi := B.ρ_le_of_path (OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i) p)
+      (wP.drop i) (by rwa [← act_append,List.take_append_drop])
+    rw [List.length_take] at lo
+    rw [List.length_drop] at hi
+    change B.ρ p ≤ _ + B.ρ _ at lo
+    omega
   have hyz_take : ∀ i : ℕ, i ≤ B.g →
       B.ρ (OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i) B.y) = B.g - i ∧
       B.ρ (OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i) B.z) = B.g - i := by
-    intro i hi
-    constructor
-    · have h1 := dist_le_add_act B.δ B.q B.hstrong B.y (wP.take i)
-      have h2 : B.ρ (OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i) B.y) ≤ (wP.drop i).length := by
-        refine dist_le_of_path B.δ B.q B.hstrong _ (wP.drop i) ?_
-        rwa [← act_append, List.take_append_drop]
-      rw [List.length_take] at h1; rw [List.length_drop] at h2
-      change B.ρ B.y ≤ _ + B.ρ _ at h1; omega
-    · have h1 := dist_le_add_act B.δ B.q B.hstrong B.z (wP.take i)
-      have h2 : B.ρ (OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i) B.z) ≤ (wP.drop i).length := by
-        refine dist_le_of_path B.δ B.q B.hstrong _ (wP.drop i) ?_
-        rwa [← act_append, List.take_append_drop]
-      rw [List.length_take] at h1; rw [List.length_drop] at h2
-      change B.ρ B.z ≤ _ + B.ρ _ at h1; omega
+    intro i _
+    exact ⟨descend hry_eq hyq_wP i,descend hrz_eq hzq_wP i⟩
   have hyz_ne : ∀ i : ℕ, i ≤ B.u - 2 →
       OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i) B.y ≠
       OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i) B.z := by
@@ -2850,11 +2173,12 @@ private lemma R4Split.case_u_ge_four_s_eq_g (B : R4Split) (hu4 : 4 ≤ B.u)
     have hinj : Set.InjOn (OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i)) (B.S : Set (Fin B.n)) :=
       injOn_of_card_img_eq B.δ (wP.take i) B.S (by rw [h4, B.S_card])
     exact B.hyz (hinj (by rw [B.hSeq]; simp) (by rw [B.hSeq]; simp) heq)
-  -- For any mover b, the 2*(u-2) points at i = 0..u-3 are distinct and in moverOutside b
+  -- Pack both paths up to the last level where the rank and the
+  -- two-step lower bound on distance are still available.
   have h2u_le : ∀ b : Fin B.k, B.δ B.q b ≠ B.q →
-      2 * (B.u - 2) ≤ (moverOutside B.δ B.q b).card := by
+      2 * (min (B.u - 1) (B.g - 1)) ≤ (moverOutside B.δ B.q b).card := by
     intro b hb
-    let phi : Fin (B.u - 2) × Bool → {x : Fin B.n // x ∈ moverOutside B.δ B.q b} := fun ⟨i, fl⟩ =>
+    let phi : Fin (min (B.u - 1) (B.g - 1)) × Bool → {x : Fin B.n // x ∈ moverOutside B.δ B.q b} := fun ⟨i, fl⟩ =>
       let p := if fl then OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i.val) B.y
                else OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i.val) B.z
       ⟨p, B.mem_moverOutside_of_dist_ge2 b hb p (by
@@ -2890,35 +2214,8 @@ private lemma R4Split.case_u_ge_four_s_eq_g (B : R4Split) (hu4 : 4 ≤ B.u)
     have h1 := h2u_le b hb
     have h2 := (B.mover_v_le b hb).2.1
     omega
-  -- If g >= 4, i = 0, 1, 2 give 6 distinct points in moverOutside b0 (size 4), contradiction!
   have hg_eq3 : B.g = 3 := by
-    by_contra hne3
-    have hg4 : 4 ≤ B.g := by omega
-    let phi : Fin 3 × Bool → {x : Fin B.n // x ∈ moverOutside B.δ B.q b0} := fun ⟨i, fl⟩ =>
-      let p := if fl then OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i.val) B.y
-               else OMA.S_sync_avoiding_word_2n_2.act B.δ (wP.take i.val) B.z
-      ⟨p, B.mem_moverOutside_of_dist_ge2 b0 hb0 p (by
-        have hd := hyz_take i.val (by omega)
-        dsimp only [p]; split_ifs <;> omega)⟩
-    have hphi_inj : Function.Injective phi := by
-      intro ⟨i1, f1⟩ ⟨i2, f2⟩ hij
-      have hv := congrArg Subtype.val hij
-      dsimp only [phi] at hv
-      have hd1 := hyz_take i1.val (by omega)
-      have hd2 := hyz_take i2.val (by omega)
-      have hi_eq : i1 = i2 := by
-        have hreq : B.g - i1.val = B.g - i2.val := by
-          cases f1 <;> cases f2 <;> simp only [Bool.false_eq_true, ↓reduceIte] at hv <;>
-            (have := congrArg B.ρ hv; omega)
-        exact Fin.ext (by omega)
-      subst hi_eq
-      cases f1 <;> cases f2
-      · rfl
-      · exact False.elim ((hyz_ne i1.val (by omega)) hv.symm)
-      · exact False.elim ((hyz_ne i1.val (by omega)) hv)
-      · rfl
-    have hle := Fintype.card_le_of_injective phi hphi_inj
-    simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_bool, Fintype.card_coe] at hle
+    have := h2u_le b0 hb0
     have := hall_u b0 hb0
     omega
   -- Now u = 4, v = 4 for all movers, g = 3, h >= 4
@@ -3108,41 +2405,9 @@ private lemma R4Split.case_u4_s4 (B : R4Split) (hu4 : B.u = 4)
     ⟨hEb_eq, hE_card, hU_card, hE_rng, hE_inj, hE_surj, hTtest⟩
   have hU_eq_mob : ∀ b : Fin B.k, B.δ B.q b ≠ B.q → moverOutside B.δ B.q b = commonOutside B.δ B.q := by
     intro b hb; simp [moverOutside, commonOutside, hEb_eq b hb]
-  -- U has 1 point at each distance 2, 3, 4, 5
-  rcases exists_point_at_dist_le B.δ B.q B.hstrong B.y 2 (by change 2 ≤ B.ρ B.y; omega) with ⟨y2, hry2⟩
-  rcases exists_point_at_dist_le B.δ B.q B.hstrong B.y 3 (by change 3 ≤ B.ρ B.y; omega) with ⟨y3, hry3⟩
-  change B.ρ y2 = 2 at hry2
-  change B.ρ y3 = 3 at hry3
-  have hy2U : y2 ∈ commonOutside B.δ B.q := by
-    rw [← hU_eq_mob b0 hb0]; exact B.mem_moverOutside_of_dist_ge2 b0 hb0 y2 (by omega)
-  have hy3U : y3 ∈ commonOutside B.δ B.q := by
-    rw [← hU_eq_mob b0 hb0]; exact B.mem_moverOutside_of_dist_ge2 b0 hb0 y3 (by omega)
-  have hU_eq : commonOutside B.δ B.q = {y2, y3, B.z, B.y} := by
-    have hsub : ({y2, y3, B.z, B.y} : Finset (Fin B.n)) ⊆ commonOutside B.δ B.q := by
-      intro x hx
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hx
-      rcases hx with rfl | rfl | rfl | rfl <;> assumption
-    have h23 : y2 ≠ y3 := fun h => by rw [h] at hry2; omega
-    have h2z : y2 ≠ B.z := fun h => by rw [h] at hry2; omega
-    have h2y : y2 ≠ B.y := fun h => by rw [h] at hry2; omega
-    have h3z : y3 ≠ B.z := fun h => by rw [h] at hry3; omega
-    have h3y : y3 ≠ B.y := fun h => by rw [h] at hry3; omega
-    have hc4 : ({y2, y3, B.z, B.y} : Finset (Fin B.n)).card = 4 := by
-      rw [Finset.card_insert_of_notMem, Finset.card_insert_of_notMem,
-        Finset.card_insert_of_notMem, Finset.card_singleton]
-      · simp [B.hyz.symm]
-      · simp [h3z, h3y]
-      · simp [h23, h2z, h2y]
-    exact (Finset.eq_of_subset_of_card_le hsub (by omega)).symm
-  have hU_ge2 : ∀ x ∈ commonOutside B.δ B.q, 2 ≤ B.ρ x := by
-    intro x hx
-    rw [hU_eq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hx
-    rcases hx with rfl | rfl | rfl | rfl <;> omega
-  have hU_dist_inj : ∀ x1 ∈ commonOutside B.δ B.q, ∀ x2 ∈ commonOutside B.δ B.q,
-      B.ρ x1 = B.ρ x2 → x1 = x2 := by
-    intro x1 hx1 x2 hx2 hreq
-    rw [hU_eq, Finset.mem_insert, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hx1 hx2
-    rcases hx1 with rfl | rfl | rfl | rfl <;> rcases hx2 with rfl | rfl | rfl | rfl <;> first | rfl | omega
+  obtain ⟨rng,hU_dist_inj⟩ := B.outside_levels b0 hb0 5 (hU_eq_mob b0 hb0)
+    (by omega) B.y hry5
+  have hU_ge2 := fun x hx => (rng x hx).1
   have hd1 : ∀ x : Fin B.n, B.ρ x = 1 → x ∈ commonFiber B.δ B.q :=
     B.dist_one_mem_E_of_U_ge2 hU_ge2
   -- y reaches z in 1 step, so r < 1 (i.e. c < max h l + 3)
@@ -3832,32 +3097,14 @@ private lemma R4Split.contradiction (B : R4Split) : False := by
     rcases cost_spec B.δ B.q B.havoid B.P with ⟨wP, hwPlen, hwPav⟩
     change wP.length = B.g at hwPlen
     have hg_le_h : B.g ≤ B.h := cost_le_maxPair B.δ B.q (by omega) B.havoid B.P (by rw [B.P_card])
-    have hyq_wP : OMA.S_sync_avoiding_word_2n_2.act B.δ wP B.y = B.q := by
-      by_contra hne
-      have havC : B.q ∉ img B.δ wP B.C := by
-        intro hqimg
-        rcases Finset.mem_image.mp hqimg with ⟨s, hs, hsw⟩
-        rw [R4Split.C, Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hs
-        rcases hs with rfl | rfl | rfl
-        · exact hwPav (Finset.mem_image.mpr ⟨B.q, Finset.mem_insert_self B.q _, hsw⟩)
-        · exact hwPav (Finset.mem_image.mpr ⟨B.x0, Finset.mem_insert_of_mem (Finset.mem_singleton_self _), hsw⟩)
-        · exact hne hsw
-      have h1 := cost_le_of_avoid B.δ B.q B.havoid B.C wP havC
-      change B.c ≤ wP.length at h1
-      omega
-    have hzq_wP : OMA.S_sync_avoiding_word_2n_2.act B.δ wP B.z = B.q := by
-      by_contra hne
-      have havC' : B.q ∉ img B.δ wP B.C' := by
-        intro hqimg
-        rcases Finset.mem_image.mp hqimg with ⟨s, hs, hsw⟩
-        rw [R4Split.C', Finset.mem_insert, Finset.mem_insert, Finset.mem_singleton] at hs
-        rcases hs with rfl | rfl | rfl
-        · exact hwPav (Finset.mem_image.mpr ⟨B.q, Finset.mem_insert_self B.q _, hsw⟩)
-        · exact hwPav (Finset.mem_image.mpr ⟨B.x0, Finset.mem_insert_of_mem (Finset.mem_singleton_self _), hsw⟩)
-        · exact hne hsw
-      have h1 := cost_le_of_avoid B.δ B.q B.havoid B.C' wP havC'
-      change B.l ≤ wP.length at h1
-      omega
+    have hit (t : Fin B.n) (h : B.g < B.f (insert t B.P)) :
+        OMA.S_sync_avoiding_word_2n_2.act B.δ wP t = B.q := by
+      have step := B.f_le_add_img (insert t B.P) wP
+      have hq : B.q ∈ img B.δ wP (insert t B.P) := B.mem_of_f_pos (by omega)
+      rw [img_insert] at hq
+      exact ((Finset.mem_insert.mp hq).resolve_right hwPav).symm
+    have hyq_wP := hit B.y (by rw [← B.C_eq_ins_yP]; change B.g < B.c; omega)
+    have hzq_wP := hit B.z (by rw [← B.C'_eq_ins_zP]; change B.g < B.l; omega)
     have hry_le_g : B.ρ B.y ≤ B.g := by
       have := B.ρ_le_of_path B.y wP hyq_wP; omega
     have hrz_le_g : B.ρ B.z ≤ B.g := by
@@ -3868,81 +3115,34 @@ private lemma R4Split.contradiction (B : R4Split) : False := by
       have hinj : Set.InjOn (OMA.S_sync_avoiding_word_2n_2.act B.δ wP) (B.S : Set (Fin B.n)) :=
         injOn_of_card_img_eq B.δ wP B.S (by rw [h4, B.S_card])
       exact B.hyz (hinj (by rw [B.hSeq]; simp) (by rw [B.hSeq]; simp) (hyq_wP.trans hzq_wP.symm))
-    have hry_ge : B.u - 1 ≤ B.ρ B.y := by
-      by_contra hlt
-      rcases dist_spec B.δ B.q B.hstrong B.y with ⟨wy, hwylen, hwyq⟩
-      change wy.length = B.ρ B.y at hwylen
-      have hqP : B.q ∈ img B.δ wy B.P := by
-        have h1 := cost_le_add_img B.δ B.q B.havoid B.P wy
-        change B.g ≤ wy.length + B.f (img B.δ wy B.P) at h1
-        exact B.mem_of_f_pos (by omega)
-      have h4 := (B.S_uncomp wy (by omega)).2
-      have himg : img B.δ wy B.S = insert (OMA.S_sync_avoiding_word_2n_2.act B.δ wy B.z) (img B.δ wy B.P) := by
-        rw [B.S_eq_ins_zyP, img_insert, img_insert, hwyq, Finset.insert_eq_of_mem hqP]
-      have hle3 : (img B.δ wy B.S).card ≤ 3 := by
-        rw [himg]; exact le_trans (Finset.card_insert_le _ _) (by have := card_img_le B.δ wy B.P; rw [B.P_card] at this; omega)
-      omega
-    have hrz_ge : B.u - 1 ≤ B.ρ B.z := by
-      by_contra hlt
-      rcases dist_spec B.δ B.q B.hstrong B.z with ⟨wz, hwzlen, hwzq⟩
-      change wz.length = B.ρ B.z at hwzlen
-      have hqP : B.q ∈ img B.δ wz B.P := by
-        have h1 := cost_le_add_img B.δ B.q B.havoid B.P wz
-        change B.g ≤ wz.length + B.f (img B.δ wz B.P) at h1
-        exact B.mem_of_f_pos (by omega)
-      have h4 := (B.S_uncomp wz (by omega)).2
-      have himg : img B.δ wz B.S = insert (OMA.S_sync_avoiding_word_2n_2.act B.δ wz B.y) (img B.δ wz B.P) := by
-        rw [B.S_eq_ins_zyP, img_insert, img_insert, hwzq, Finset.insert_eq_of_mem (Finset.mem_insert_of_mem hqP)]
-      have hle3 : (img B.δ wz B.S).card ≤ 3 := by
-        rw [himg]; exact le_trans (Finset.card_insert_le _ _) (by have := card_img_le B.δ wz B.P; rw [B.P_card] at this; omega)
-      omega
-    -- s <= v_b for every mover b: shortest path from nearer point uses s-1 points of U, plus the other point
+    have far (t : Fin B.n) (ht : t ∈ B.S) (nt : t ∉ B.P) : B.u - 1 ≤ B.ρ t := by
+      by_contra small
+      obtain ⟨w,hw,endp⟩ := dist_spec B.δ B.q B.hstrong t
+      change w.length = B.ρ t at hw
+      have step : B.g ≤ w.length + B.f (img B.δ w B.P) := B.f_le_add_img _ _
+      obtain ⟨p,hp,e⟩ := Finset.mem_image.mp
+        (show B.q ∈ img B.δ w B.P from B.mem_of_f_pos (by omega))
+      have sub : B.P ⊆ B.S := by
+        rw [B.S_eq_ins_zyP]
+        exact fun _ h => Finset.mem_insert_of_mem (Finset.mem_insert_of_mem h)
+      have inj := injOn_of_card_img_eq B.δ w B.S
+        (by rw [(B.S_uncomp w (by omega)).2,B.S_card])
+      exact nt (inj (sub hp) ht (e.trans endp.symm) ▸ hp)
+    have hry_ge := far B.y (by simp [B.hSeq]) (by simp [R4Split.P,B.hyq,B.hx0y.symm])
+    have hrz_ge := far B.z (by simp [B.hSeq]) (by simp [R4Split.P,B.hzq,B.hx0z.symm])
     have hs_le_v : ∀ b : Fin B.k, B.δ B.q b ≠ B.q →
         min (B.ρ B.y) (B.ρ B.z) ≤ (moverOutside B.δ B.q b).card := by
       intro b hb
-      let s := min (B.ρ B.y) (B.ρ B.z)
-      have hpair : ∃ p1 p2 : Fin B.n, p1 ≠ p2 ∧ B.ρ p1 = s ∧ s ≤ B.ρ p2 := by
-        by_cases hle : B.ρ B.y ≤ B.ρ B.z
-        · exact ⟨B.y, B.z, B.hyz, (min_eq_left hle).symm, by dsimp only [s]; omega⟩
-        · exact ⟨B.z, B.y, B.hyz.symm, (min_eq_right (le_of_not_ge hle)).symm, by dsimp only [s]; omega⟩
-      rcases hpair with ⟨p1, p2, hp12, hr1, hr2⟩
-      rcases dist_spec B.δ B.q B.hstrong p1 with ⟨w1, hw1len, hw1q⟩
-      change w1.length = B.ρ p1 at hw1len
-      let pathSet : Finset (Fin B.n) :=
-        Finset.univ.image (fun i : Fin (s - 1) => OMA.S_sync_avoiding_word_2n_2.act B.δ (w1.take i.val) p1)
-      have hdist_path : ∀ i : Fin (s - 1),
-          B.ρ (OMA.S_sync_avoiding_word_2n_2.act B.δ (w1.take i.val) p1) = s - i.val := by
-        intro i
-        have h1 := dist_le_add_act B.δ B.q B.hstrong p1 (w1.take i.val)
-        have h2 : B.ρ (OMA.S_sync_avoiding_word_2n_2.act B.δ (w1.take i.val) p1) ≤ (w1.drop i.val).length := by
-          refine dist_le_of_path B.δ B.q B.hstrong _ (w1.drop i.val) ?_
-          rwa [← act_append, List.take_append_drop]
-        rw [List.length_take] at h1; rw [List.length_drop] at h2
-        change B.ρ p1 ≤ _ + B.ρ _ at h1; omega
-      have hpath_card : pathSet.card = s - 1 := by
-        rw [Finset.card_image_of_injective]
-        · simp
-        · intro i1 i2 heq
-          have h1 := hdist_path i1; have h2 := hdist_path i2
-          dsimp only at heq
-          rw [heq] at h1; exact Fin.ext (by omega)
-      have hp2_not : p2 ∉ pathSet := by
-        intro hmem
-        rcases Finset.mem_image.mp hmem with ⟨i, _, hi⟩
-        have hdi := hdist_path i
-        rw [hi] at hdi
-        have hi0 : i.val = 0 := by omega
-        rw [hi0, List.take_zero, act_nil] at hi
-        exact hp12 hi
-      have hsub : insert p2 pathSet ⊆ moverOutside B.δ B.q b := by
-        intro x hx
-        rcases Finset.mem_insert.mp hx with hx2 | hxP
-        · rw [hx2]; exact B.mem_moverOutside_of_dist_ge2 b hb p2 (by omega)
-        · rcases Finset.mem_image.mp hxP with ⟨i, _, rfl⟩
-          exact B.mem_moverOutside_of_dist_ge2 b hb _ (by have := hdist_path i; omega)
-      have hc := Finset.card_le_card hsub
-      rw [Finset.card_insert_of_notMem hp2_not, hpath_card] at hc
-      omega
+      by_contra small
+      have ub := B.card_moverOutside_ge_dist_sub_one b hb B.y (by omega)
+      have vb := B.card_moverOutside_ge_dist_sub_one b hb B.z (by omega)
+      have full : (moverOutside B.δ B.q b).card = B.ρ B.y - 1 := by omega
+      have h := exact_levels _ B.ρ _ full (by
+        intro i hi he
+        obtain ⟨x,hx⟩ := B.exists_at_dist_le B.y i he
+        exact ⟨x,B.mem_moverOutside_of_dist_ge2 b hb x (by omega),hx⟩)
+      exact B.hyz (h.2 _ (B.mem_moverOutside_of_dist_ge2 b hb _ (by omega))
+        _ (B.mem_moverOutside_of_dist_ge2 b hb _ (by omega)) (by omega))
     by_cases hs_eq : min (B.ρ B.y) (B.ρ B.z) = B.g
     · exact B.case_u_ge_four_s_eq_g hu4 wP hwPlen hwPav hyq_wP hzq_wP hg_ge (by omega) (by omega)
     · exact B.case_u_ge_four_s_lt_g hu4 hry_ge hrz_ge (by omega) hs_le_v

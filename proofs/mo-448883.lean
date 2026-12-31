@@ -1,189 +1,140 @@
 import OMAStatements.S_mo_448883
-import Mathlib
 
-namespace W241Q
-open Filter MeasureTheory
+open Filter MeasureTheory Set
 open scoped Topology
 
-open Classical in
-noncomputable def phi (x : ℝ) : ℝ :=
-  if h : ∃ q : ℚ, (q : ℝ) = x then (1 / 4 : ℝ) ^ (Encodable.encode h.choose) else 0
+namespace OMA.P_mo_448883
 
-noncomputable def ff (x : ℝ) : ℝ := 2 * x + phi x
+noncomputable def w (q : ℚ) : ℝ := (1 / 2 : ℝ) ^ (Encodable.encode q)
 
-lemma phi_rat (q : ℚ) : phi q = (1 / 4 : ℝ) ^ (Encodable.encode q) := by
-  have h : ∃ r : ℚ, (r : ℝ) = q := ⟨q, rfl⟩
-  unfold phi
-  rw [dif_pos h]
-  have : h.choose = q := by exact_mod_cast h.choose_spec
-  rw [this]
+theorem w_pos (q : ℚ) : 0 < w q := by unfold w; positivity
 
-lemma phi_irr (x : ℝ) (hx : Irrational x) : phi x = 0 := by
-  unfold phi
-  rw [dif_neg]
-  rintro ⟨q, rfl⟩
-  exact hx ⟨q, rfl⟩
+theorem w_summable : Summable w :=
+  summable_geometric_two.comp_injective Encodable.encode_injective
 
-def E (n : ℕ) : Set ℝ := {x | ∃ q : ℚ, Encodable.encode q = n ∧ |x - q| < (1 / 2 : ℝ) ^ n}
+noncomputable def J (x : ℝ) (q : ℚ) : ℝ := if (q : ℝ) < x then w q else 0
 
-lemma E_measure (n : ℕ) : volume (E n) ≤ ENNReal.ofReal (2 * (1 / 2 : ℝ) ^ n) := by
-  by_cases h : ∃ q : ℚ, Encodable.encode q = n
-  · obtain ⟨q, hq⟩ := h
-    have hsub : E n ⊆ Metric.ball (q : ℝ) ((1 / 2 : ℝ) ^ n) := by
-      rintro x ⟨r, hr, hx⟩
-      have : r = q := Encodable.encode_injective (hr.trans hq.symm)
-      subst this
-      rw [Metric.mem_ball, Real.dist_eq]; exact hx
-    exact (measure_mono hsub).trans (Real.volume_ball _ _).le
-  · have : E n = ∅ := by
-      ext x; simp only [E, Set.mem_ofPred_eq, Set.mem_empty_iff_false, iff_false]
-      rintro ⟨q, hq, _⟩; exact h ⟨q, hq⟩
-    rw [this, measure_empty]; simp
+theorem J_nonneg (x : ℝ) (q : ℚ) : 0 ≤ J x q := by
+  unfold J; split_ifs
+  · exact (w_pos q).le
+  · exact le_rfl
 
-lemma E_sum : (∑' n, volume (E n)) ≠ ⊤ := by
-  apply ne_top_of_le_ne_top _ (ENNReal.tsum_le_tsum E_measure)
-  rw [← ENNReal.ofReal_tsum_of_nonneg (fun n => by positivity)]
-  · exact ENNReal.ofReal_ne_top
-  · exact (summable_geometric_of_lt_one (by norm_num) (by norm_num)).mul_left 2
+theorem J_summable (x : ℝ) : Summable (J x) :=
+  w_summable.of_nonneg_of_le (J_nonneg x) (fun q => by
+    unfold J; split_ifs
+    · exact le_rfl
+    · exact (w_pos q).le)
 
-lemma good_deriv (x : ℝ) (hx : Irrational x) (hE : ∀ᶠ n in atTop, x ∉ E n) :
-    HasDerivAt ff 2 x := by
-  rw [hasDerivAt_iff_isLittleO, Asymptotics.isLittleO_iff]
-  intro c hc
-  obtain ⟨N0, hN0⟩ := eventually_atTop.mp hE
-  obtain ⟨N1, hN1⟩ := exists_pow_lt_of_lt_one hc (by norm_num : (1 / 2 : ℝ) < 1)
-  set N := max N0 N1
-  let F : Set ℝ := (fun q : ℚ => (q : ℝ)) '' {q : ℚ | Encodable.encode q < N}
-  have hFfin : F.Finite := by
-    apply Set.Finite.image
-    exact Set.Finite.preimage Encodable.encode_injective.injOn (Set.finite_lt_nat N)
-  have hxF : x ∉ F := by
-    rintro ⟨q, _, hq⟩; exact hx ⟨q, hq⟩
-  filter_upwards [hFfin.isClosed.isOpen_compl.mem_nhds hxF] with y hy
-  have hfx : ff y - ff x - (y - x) • (2 : ℝ) = phi y := by
-    unfold ff; rw [phi_irr x hx, smul_eq_mul]; ring
-  rw [hfx]
-  by_cases hrat : ∃ q : ℚ, (q : ℝ) = y
-  · obtain ⟨q, rfl⟩ := hrat
-    rw [phi_rat]
-    set n := Encodable.encode q
-    have hn : N ≤ n := by
-      by_contra hlt
-      exact hy ⟨q, by simp only [Set.mem_ofPred_eq]; omega, rfl⟩
-    have hnot : x ∉ E n := hN0 n (le_trans (le_max_left _ _) hn)
-    have hdist : (1 / 2 : ℝ) ^ n ≤ |x - q| := by
-      by_contra hlt
-      exact hnot ⟨q, rfl, lt_of_not_ge hlt⟩
-    have hpow : (1 / 2 : ℝ) ^ n ≤ c := by
-      refine le_trans ?_ hN1.le
-      exact pow_le_pow_of_le_one (by norm_num) (by norm_num) (le_trans (le_max_right _ _) hn)
-    have h4 : (1 / 4 : ℝ) ^ n = (1 / 2 : ℝ) ^ n * (1 / 2 : ℝ) ^ n := by
-      rw [← mul_pow]; norm_num
-    rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (by positivity), h4, abs_sub_comm]
-    have h0 : 0 ≤ (1 / 2 : ℝ) ^ n := by positivity
-    nlinarith [abs_nonneg (x - q)]
-  · have hirr : Irrational y := fun ⟨q, hq⟩ => hrat ⟨q, hq⟩
-    rw [phi_irr y hirr]
-    simp only [norm_zero]
-    positivity
+theorem J_mono {x y : ℝ} (hxy : x ≤ y) (q : ℚ) : J x q ≤ J y q := by
+  unfold J
+  split_ifs with h1 h2
+  · exact le_rfl
+  · exact absurd (h1.trans_le hxy) h2
+  · exact (w_pos q).le
+  · exact le_rfl
 
-lemma rat_deriv (q : ℚ) : deriv ff q = 0 := by
-  apply deriv_zero_of_not_differentiableAt
-  intro hd
-  have hc := hd.continuousAt
-  set a : ℝ := (1 / 4 : ℝ) ^ (Encodable.encode q)
-  have ha : 0 < a := by positivity
-  have hfq : ff q = 2 * q + a := by unfold ff; rw [phi_rat]
-  have h1 : ∀ᶠ y : ℝ in 𝓝 (q : ℝ), |ff y - ff q| < a / 2 := by
-    have := Metric.tendsto_nhds.mp hc (a / 2) (by positivity)
-    filter_upwards [this] with y hy
-    rwa [Real.dist_eq] at hy
-  have h2 : ∀ᶠ y : ℝ in 𝓝 (q : ℝ), |y - q| < a / 4 := by
-    have := Metric.ball_mem_nhds (q : ℝ) (by positivity : (0 : ℝ) < a / 4)
-    filter_upwards [this] with y hy
-    rwa [Metric.mem_ball, Real.dist_eq] at hy
-  obtain ⟨U, hU, hUo, hqU⟩ := mem_nhds_iff.mp (h1.and h2)
-  obtain ⟨y, hy, hyU⟩ := dense_irrational.exists_mem_open hUo ⟨q, hqU⟩
-  obtain ⟨hy1, hy2⟩ := hU hyU
-  have hfy : ff y = 2 * y := by unfold ff; rw [phi_irr y hy, add_zero]
-  rw [hfy, hfq] at hy1
-  rw [abs_lt] at hy1 hy2
-  obtain ⟨_, _⟩ := hy1
-  obtain ⟨_, _⟩ := hy2
+noncomputable def F (x : ℝ) : ℝ := x + ∑' q, J x q
+
+theorem G_mono : Monotone (fun x => ∑' q, J x q) := fun x y hxy =>
+  (J_summable x).tsum_le_tsum (J_mono hxy) (J_summable y)
+
+theorem F_mono : Monotone F := fun x y hxy => add_le_add hxy (G_mono hxy)
+
+theorem F_jump (q : ℚ) (y : ℝ) (hy : (q : ℝ) < y) : F q + w q ≤ F y := by
+  unfold F
+  have h1 : ∑' r, J y r - ∑' r, J q r = ∑' r, (J y r - J q r) :=
+    ((J_summable y).tsum_sub (J_summable q)).symm
+  have h2 : J y q - J q q ≤ ∑' r, (J y r - J q r) :=
+    ((J_summable y).sub (J_summable q)).le_tsum q
+      (fun r _ => sub_nonneg.mpr (J_mono hy.le r))
+  have h3 : J y q - J q q = w q := by
+    unfold J; simp [hy]
   linarith
 
-end W241Q
+theorem F_not_diff (q : ℚ) : ¬ DifferentiableAt ℝ F q := by
+  intro hd
+  have hc := hd.continuousAt
+  have ht : Tendsto F (𝓝[>] (q : ℝ)) (𝓝 (F q)) := hc.tendsto.mono_left nhdsWithin_le_nhds
+  have hev : ∀ᶠ y in 𝓝[>] (q : ℝ), F y < F q + w q :=
+    ht.eventually (gt_mem_nhds (by linarith [w_pos q]))
+  have hev2 : ∀ᶠ y in 𝓝[>] (q : ℝ), (q : ℝ) < y := self_mem_nhdsWithin
+  obtain ⟨y, hy1, hy2⟩ := (hev.and hev2).exists
+  linarith [F_jump q y hy2]
 
-open W241Q Filter in
-open scoped Topology in
+theorem deriv_F_ge (x : ℝ) (hd : DifferentiableAt ℝ F x) : 1 ≤ deriv F x := by
+  have hG : (fun x => ∑' q, J x q) = fun x => F x - x := by
+    funext x; unfold F; ring
+  have hGd : DifferentiableAt ℝ (fun x => F x - x) x := hd.sub differentiableAt_id
+  have h0 : 0 ≤ deriv (fun x => F x - x) x := by
+    rw [← hG]; exact G_mono.deriv_nonneg
+  have hD : HasDerivAt (fun x => F x - x) (deriv F x - 1) x :=
+    hd.hasDerivAt.sub (hasDerivAt_id x)
+  rw [hD.deriv] at h0
+  linarith
+
+theorem dense_diff (a b : ℝ) (hab : a < b) : ∃ z ∈ Ioo a b, DifferentiableAt ℝ F z := by
+  by_contra hcon
+  push_neg at hcon
+  have h0 : volume {x | ¬ DifferentiableAt ℝ F x} = 0 := ae_iff.mp F_mono.ae_differentiableAt
+  have h1 : volume (Ioo a b) = 0 := measure_mono_null (fun z hz => hcon z hz) h0
+  rw [Real.volume_Ioo, ENNReal.ofReal_eq_zero] at h1
+  linarith
+
+end OMA.P_mo_448883
+
+open OMA.P_mo_448883 in
 theorem OMA.solution : type_of% @OMA.S_mo_448883.main := by
-  refine ⟨fun f _ => measurable_deriv f, ff, ?_, ?_⟩
-  · have hirr : ∀ᵐ x ∂MeasureTheory.volume, Irrational x := by
-      have := (Set.countable_range ((↑) : ℚ → ℝ)).measure_zero MeasureTheory.volume
-      rw [MeasureTheory.measure_eq_zero_iff_ae_notMem] at this
-      exact this
-    filter_upwards [hirr, MeasureTheory.ae_eventually_notMem E_sum] with x hx hE
-    exact (good_deriv x hx hE).differentiableAt
-  · rintro ⟨u, hu, hlim⟩
-    let F : ℕ → Set ℝ := fun N => {x | ∀ m, N ≤ m → |u m x - u N x| ≤ 1 / 4}
-    have hFc : ∀ N, IsClosed (F N) := by
-      intro N
-      have : F N = ⋂ m, ⋂ (_ : N ≤ m), {x | |u m x - u N x| ≤ 1 / 4} := by
-        ext x; simp [F]
-      rw [this]
-      refine isClosed_iInter fun m => isClosed_iInter fun _ => ?_
-      exact isClosed_le (by fun_prop) continuous_const
-    have hFU : ⋃ N, F N = Set.univ := by
-      apply Set.eq_univ_of_forall
-      intro x
-      have hcs := (hlim x).cauchySeq
-      rw [Metric.cauchySeq_iff'] at hcs
-      obtain ⟨N, hN⟩ := hcs (1 / 4) (by norm_num)
-      refine Set.mem_iUnion.mpr ⟨N, fun m hm => ?_⟩
-      have := hN m hm
-      rw [Real.dist_eq] at this
-      exact this.le
-    obtain ⟨N, x0, hx0⟩ := nonempty_interior_of_iUnion_of_closed hFc hFU
-    have hgN : ∀ x ∈ F N, |deriv ff x - u N x| ≤ 1 / 4 := by
-      intro x hx
-      have ht : Tendsto (fun m => |u m x - u N x|) atTop (𝓝 |deriv ff x - u N x|) :=
-        ((hlim x).sub_const _).abs
-      exact le_of_tendsto ht (eventually_atTop.mpr ⟨N, fun m hm => hx m hm⟩)
-    let W : Set ℝ := interior (F N) ∩ {y | |u N y - u N x0| < 1 / 4}
-    have hWo : IsOpen W := by
-      refine isOpen_interior.inter ?_
-      exact isOpen_lt (by fun_prop) continuous_const
-    have hx0W : x0 ∈ W := ⟨hx0, by simp⟩
-    obtain ⟨q, hqW⟩ := Rat.denseRange_cast.exists_mem_open hWo ⟨x0, hx0W⟩
-    have hgood : ∀ᵐ x ∂MeasureTheory.volume, Irrational x ∧ ∀ᶠ n in atTop, x ∉ E n := by
-      have hirr : ∀ᵐ x ∂MeasureTheory.volume, Irrational x := by
-        have := (Set.countable_range ((↑) : ℚ → ℝ)).measure_zero MeasureTheory.volume
-        rw [MeasureTheory.measure_eq_zero_iff_ae_notMem] at this
-        exact this
-      filter_upwards [hirr, MeasureTheory.ae_eventually_notMem E_sum] with x hx hE
-      exact ⟨hx, hE⟩
-    have hpos : 0 < MeasureTheory.volume W := hWo.measure_pos _ ⟨x0, hx0W⟩
-    obtain ⟨a, haW, ha⟩ : ∃ a ∈ W, Irrational a ∧ ∀ᶠ n in atTop, a ∉ E n := by
-      by_contra hno
-      push Not at hno
-      have hsub : W ⊆ {x | ¬ (Irrational x ∧ ∀ᶠ n in atTop, x ∉ E n)} := by
-        intro x hx h; exact hno x hx h.1 h.2
-      have h0 : MeasureTheory.volume {x | ¬ (Irrational x ∧ ∀ᶠ n in atTop, x ∉ E n)} = 0 :=
-        MeasureTheory.ae_iff.mp hgood
-      exact absurd (MeasureTheory.measure_mono_null hsub h0) hpos.ne'
-    have hda : deriv ff a = 2 := (good_deriv a ha.1 ha.2).deriv
-    have hdq : deriv ff q = 0 := rat_deriv q
-    have e1 := hgN a (interior_subset haW.1)
-    have e2 := hgN q (interior_subset hqW.1)
-    have e3 : |u N a - u N x0| < 1 / 4 := haW.2
-    have e4 : |u N q - u N x0| < 1 / 4 := hqW.2
-    rw [hda] at e1
-    rw [hdq] at e2
-    rw [abs_le] at e1 e2
-    rw [abs_lt] at e3 e4
-    obtain ⟨_, _⟩ := e1
-    obtain ⟨_, _⟩ := e2
-    obtain ⟨_, _⟩ := e3
-    obtain ⟨_, _⟩ := e4
-    linarith
-
+  refine ⟨fun f _ => measurable_deriv f, F, F_mono.ae_differentiableAt, ?_⟩
+  rintro ⟨u, hu, hlim⟩
+  let S : ℕ → Set ℝ := fun N => ⋂ n, {x | |u (N + n) x - u N x| ≤ 1 / 4}
+  have hS : ∀ N, IsClosed (S N) := fun N =>
+    isClosed_iInter fun n => isClosed_le
+      (((hu (N + n)).sub (hu N)).abs) continuous_const
+  have hU : ⋃ N, S N = univ := by
+    apply eq_univ_of_forall
+    intro x
+    obtain ⟨N, hN⟩ := Metric.tendsto_atTop.mp (hlim x) (1 / 8) (by norm_num)
+    refine mem_iUnion.mpr ⟨N, mem_iInter.mpr fun n => ?_⟩
+    have h1 := hN (N + n) (by omega)
+    have h2 := hN N le_rfl
+    rw [Real.dist_eq] at h1 h2
+    show |u (N + n) x - u N x| ≤ 1 / 4
+    calc |u (N + n) x - u N x| = |(u (N + n) x - deriv F x) - (u N x - deriv F x)| := by ring_nf
+      _ ≤ |u (N + n) x - deriv F x| + |u N x - deriv F x| := abs_sub _ _
+      _ ≤ 1 / 4 := by linarith
+  obtain ⟨N, x0, hx0⟩ := nonempty_interior_of_iUnion_of_closed hS hU
+  obtain ⟨ε, hε, hball⟩ := Metric.isOpen_iff.mp isOpen_interior x0 hx0
+  have hclose : ∀ z ∈ Metric.ball x0 ε, |deriv F z - u N z| ≤ 1 / 4 := by
+    intro z hz
+    have hzS : z ∈ S N := interior_subset (hball hz)
+    have hb : ∀ n, |u (N + n) z - u N z| ≤ 1 / 4 := fun n => mem_iInter.mp hzS n
+    have ht0 := (((hlim z).comp (tendsto_add_atTop_nat N)).sub_const (u N z)).abs
+    have ht : Tendsto (fun n => |u (N + n) z - u N z|) atTop (𝓝 (|deriv F z - u N z|)) := by
+      refine Tendsto.congr (fun n => ?_) ht0
+      simp only [Function.comp_apply, add_comm n N]
+    exact le_of_tendsto' ht hb
+  obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn (show x0 - ε < x0 + ε by linarith)
+  have hqball : (q : ℝ) ∈ Metric.ball x0 ε := by
+    rw [Metric.mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith
+  have hq0 : deriv F q = 0 := deriv_zero_of_not_differentiableAt (F_not_diff q)
+  have huq : |u N q| ≤ 1 / 4 := by
+    have := hclose q hqball
+    rwa [hq0, zero_sub, abs_neg] at this
+  obtain ⟨δ, hδ, hcont⟩ := Metric.continuousAt_iff.mp (hu N).continuousAt (1 / 4) (by norm_num)
+  obtain ⟨z, hz, hzd⟩ := dense_diff (max (q - δ) (x0 - ε)) (min (q + δ) (x0 + ε))
+    (by
+      rw [max_lt_iff, lt_min_iff, lt_min_iff]
+      refine ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩)
+  rw [mem_Ioo, max_lt_iff, lt_min_iff] at hz
+  have hzball : z ∈ Metric.ball x0 ε := by
+    rw [Metric.mem_ball, Real.dist_eq, abs_lt]; constructor <;> linarith
+  have hzq : dist z q < δ := by
+    rw [Real.dist_eq, abs_lt]; constructor <;> linarith
+  have h1 := hcont hzq
+  rw [Real.dist_eq] at h1
+  have h2 := hclose z hzball
+  have h3 := deriv_F_ge z hzd
+  have h4 := abs_lt.mp h1
+  have h5 := abs_le.mp h2
+  have h6 := abs_le.mp huq
+  linarith [h4.1, h4.2, h5.1, h5.2, h6.1, h6.2]

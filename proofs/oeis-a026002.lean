@@ -3,12 +3,7 @@ import OMAStatements.S_oeis_a026002
 open OMA.S_oeis_a026002
 
 private theorem b i : D i 0 = 1 ∧ D i 1 = 2 * i + 1 ∧ D i 2 = 2 * i * i + 2 * i + 1 := by
-  induction i with
-  | zero => simp [D]
-  | succ i ih =>
-    obtain ⟨e, f, g⟩ := ih
-    simp [D, e, f, g]
-    constructor <;> ring
+  induction i <;> simp_all [D] <;> constructor <;> ring
 
 private theorem c : ∀ i j, D i j = D j i
   | 0, j | j, 0 => by simp [D, (b j).1]
@@ -26,7 +21,5 @@ private theorem d : ∀ i j, 2 * mm i j = D i (j + 2) + D (i + 2) j
 theorem OMA.solution : type_of% @OMA.S_oeis_a026002.main := by
   rintro (_ | k) i
   · omega
-  have h := d k k
-  rw [c (k + 2)] at h
-  simpa [m, a] using (by omega : mm k k = D k (k + 2))
-
+  simp [m, a]
+  grind [d k k, c (k + 2) k]

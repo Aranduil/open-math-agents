@@ -13,10 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_408944.main := by
   obtain ⟨u⟩ := hconn.nonempty
   obtain ⟨v, _, hmax⟩ := (univ : Finset V).exists_max_image out ⟨u, mem_univ _⟩
   let S : Set V := {v}
-  have hS : (G.induce S).Connected := by
-    let : Nonempty S := ⟨⟨v, rfl⟩⟩
-    let : Subsingleton S := ⟨fun a b => Subtype.ext (a.2.trans b.2.symm)⟩
-    exact Connected.of_subsingleton
+  have hS : (G.induce S).Connected := by aesop
   have hcut : Nat.card {e : E // src e ∈ S ∧ dst e ∉ S} = out v := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     unfold out

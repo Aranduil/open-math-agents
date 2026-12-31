@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a255370_R1_H1_R1_H2_R1
+open List (mem_map)
+open Finsupp (le_def)
 
 -- Step oeis-a255370.R1.H1.R1.H2.R1.H1: the first 23 terms are certified by the kernel. A computable checker recomputes
 -- each greedy step from a table of spiral positions (checked against pos), the list of nearby
@@ -58,7 +60,7 @@ theorem pf_sub_iff {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
   constructor
   · intro h
     rw [← Nat.factorization_le_iff_dvd (by omega) (by positivity)]
-    rw [Finsupp.le_def]
+    rw [le_def]
     intro p
     rw [Nat.factorization_pow]
     simp only [Finsupp.smul_apply, smul_eq_mul]
@@ -66,7 +68,7 @@ theorem pf_sub_iff {a b : ℕ} (ha : 0 < a) (hb : 0 < b) :
     · have hpb := h hp
       rw [Nat.mem_primeFactors] at hpb
       have h1 : 1 ≤ b.factorization p :=
-        (Nat.Prime.dvd_iff_one_le_factorization hpb.1 (by omega)).mp hpb.2.1
+        (Nat.Prime.dvd_iff_one_le_factorization hpb.1 (by omega)).1 hpb.2.1
       have h2 : a.factorization p < a := Nat.factorization_lt p (by omega)
       nlinarith
     · have h0 : a.factorization p = 0 := by
@@ -118,7 +120,7 @@ theorem body_iff (d : ℤ × ℤ) (m w : ℕ) :
             rw [← hs, hb] at h
             exact absurd h (by decide)
           simp [hn]
-        · have hy : StrictConn m w := hs.mp hb
+        · have hy : StrictConn m w := hs.1 hb
           simp [hy]
       · simp only [h0, h1, h2, if_false, condB]
         simp
@@ -190,7 +192,7 @@ theorem ok_iff (L : List ℕ) (n : ℕ) (pn : ℤ × ℤ) (hlen : L.length = n) 
   subst hlen
   constructor
   · rintro h ⟨c, w⟩ hq
-    rw [List.mem_map] at hq
+    rw [mem_map] at hq
     obtain ⟨⟨j, c'⟩, hmem, heq⟩ := hq
     simp only [Prod.mk.injEq] at heq
     obtain ⟨rfl, rfl⟩ := heq
@@ -206,7 +208,7 @@ theorem ok_iff (L : List ℕ) (n : ℕ) (pn : ℤ × ℤ) (hlen : L.length = n) 
     subst hp
     have hb := h j hjn hpre
     rw [hc']
-    exact (body_iff (pos j - pos L.length) m (val L j)).mp hb
+    exact (body_iff (pos j - pos L.length) m (val L j)).1 hb
   · intro h j hjn hpre
     have hj : j < 30 := by
       rcases hpre with h1 | h1
@@ -214,14 +216,14 @@ theorem ok_iff (L : List ℕ) (n : ℕ) (pn : ℤ × ℤ) (hlen : L.length = n) 
       · have := lt23 h1
         omega
     show (_ ∧ _ ∧ _)
-    apply (body_iff (pos j - pos L.length) m (val L j)).mpr
+    apply (body_iff (pos j - pos L.length) m (val L j)).2
     by_cases h3 : cls (pos j - pos L.length) = 3
     · rw [h3]
       simp [condB]
     · have hmem : (j, cls (pos j - pos L.length)) ∈ scan (pos L.length) L.length posT 0 := by
         rw [mem_scan]
         exact ⟨pos j, Nat.zero_le _, by rw [Nat.sub_zero]; exact pos_eq j hj, ⟨hjn, hpre, h3⟩, rfl⟩
-      exact h (cls (pos j - pos L.length), val L j) (List.mem_map.mpr ⟨_, hmem, rfl⟩)
+      exact h (cls (pos j - pos L.length), val L j) (mem_map.2 ⟨_, hmem, rfl⟩)
 
 theorem seed_hi {m : ℕ} (h : 10 ≤ m) : ∀ j : ℕ, initVal j ≠ m := by
   intro j
@@ -230,15 +232,7 @@ theorem seed_hi {m : ℕ} (h : 10 ≤ m) : ∀ j : ℕ, initVal j ≠ m := by
 
 theorem seed_lo {m : ℕ} (h1 : 0 < m) (h2 : m < 10) : ∃ j : ℕ, initVal j = m := by
   interval_cases m
-  · exact ⟨0, by decide⟩
-  · exact ⟨1, by decide⟩
-  · exact ⟨10, by decide⟩
-  · exact ⟨3, by decide⟩
-  · exact ⟨14, by decide⟩
-  · exact ⟨5, by decide⟩
-  · exact ⟨18, by decide⟩
-  · exact ⟨7, by decide⟩
-  · exact ⟨22, by decide⟩
+  exacts [⟨0, by decide⟩, ⟨1, by decide⟩, ⟨10, by decide⟩, ⟨3, by decide⟩, ⟨14, by decide⟩, ⟨5, by decide⟩, ⟨18, by decide⟩, ⟨7, by decide⟩, ⟨22, by decide⟩]
 
 theorem good_iff (L : List ℕ) (n : ℕ) (pn : ℤ × ℤ) (hlen : L.length = n) (hn : n ≤ 23)
     (hpn : posT[n]? = some pn) (NB : List (ℕ × ℕ)) (hNB : scanMap L n pn = NB) (m : ℕ) :
@@ -264,29 +258,29 @@ theorem next_eq (L : List ℕ) (v : ℕ) (h0 : initVal L.length = 0)
   rw [if_neg (by simp [h0])]
   apply le_antisymm (Nat.sInf_le hv')
   by_contra hlt
-  exact hmin _ (not_le.mp hlt) hmem
+  exact hmin _ (not_le.1 hlt) hmem
 
 theorem len_take (n : ℕ) (hn : n ≤ 23) : (T.take n).length = n := by
   rw [List.length_take, T_length]
   omega
 
-theorem stepLemma (n : ℕ) (pn : ℤ × ℤ) (NB : List (ℕ × ℕ)) (hn : n ≤ 23)
-    (h : stepB n pn NB = true) : next (T.take n) = T.getD n 0 := by
+theorem stepLemma (n : ℕ) (pn : ℤ × ℤ) (NB : List (ℕ × ℕ)) (hn : n ≤ 23 := by norm_num)
+    (h : stepB n pn NB = true := by decide +kernel) : next (T.take n) = T.getD n 0 := by
   unfold stepB at h
   simp only [Bool.and_eq_true, decide_eq_true_eq] at h
   obtain ⟨⟨⟨⟨h0, hpn⟩, hNB⟩, hv⟩, hall⟩ := h
   have hlen := len_take n hn
   apply next_eq
   · rw [hlen]; exact h0
-  · exact (good_iff (T.take n) n pn hlen hn hpn NB hNB _).mpr hv
+  · exact (good_iff (T.take n) n pn hlen hn hpn NB hNB _).2 hv
   · intro m hm hg
     rw [good_iff (T.take n) n pn hlen hn hpn NB hNB m] at hg
     rw [List.all_eq_true] at hall
-    have := hall m (List.mem_range.mpr hm)
+    have := hall m (List.mem_range.2 hm)
     rw [hg] at this
     exact absurd this (by decide)
 
-theorem initStep (n : ℕ) (hn : n ≤ 23) (h : initVal n ≠ 0 ∧ initVal n = T.getD n 0) :
+theorem initStep (n : ℕ) (hn : n ≤ 23 := by norm_num) (h : initVal n ≠ 0 ∧ initVal n = T.getD n 0 := by decide +kernel) :
     next (T.take n) = T.getD n 0 := by
   unfold next
   rw [len_take n hn, if_pos h.1]
@@ -297,29 +291,7 @@ set_option maxRecDepth 100000 in
 theorem stepAll : ∀ n < 23, next (T.take n) = T.getD n 0 := by
   intro n hn
   interval_cases n
-  · exact initStep 0 (by norm_num) (by decide +kernel)
-  · exact initStep 1 (by norm_num) (by decide +kernel)
-  · exact stepLemma 2 (1, -1) [(0, 2), (0, 4), (2, 6), (2, 8)] (by norm_num) (by decide +kernel)
-  · exact initStep 3 (by norm_num) (by decide +kernel)
-  · exact stepLemma 4 (-1, -1) [(2, 2), (1, 11), (0, 4), (0, 6), (2, 8)] (by norm_num) (by decide +kernel)
-  · exact initStep 5 (by norm_num) (by decide +kernel)
-  · exact stepLemma 6 (-1, 1) [(2, 2), (2, 4), (1, 55), (0, 6), (0, 8)] (by norm_num) (by decide +kernel)
-  · exact initStep 7 (by norm_num) (by decide +kernel)
-  · exact stepLemma 8 (1, 1) [(0, 2), (1, 11), (2, 4), (2, 6), (1, 25), (0, 8)] (by norm_num) (by decide +kernel)
-  · exact stepLemma 9 (2, 1) [(2, 1), (2, 11), (1, 8), (0, 165), (0, 3), (2, 9)] (by norm_num) (by decide +kernel)
-  · exact initStep 10 (by norm_num) (by decide +kernel)
-  · exact stepLemma 11 (2, -1) [(2, 1), (0, 11), (1, 4), (2, 165), (1, 14), (0, 3), (2, 5)] (by norm_num) (by decide +kernel)
-  · exact stepLemma 12 (2, -2) [(2, 2), (2, 4), (1, 3), (0, 16), (1, 5)] (by norm_num) (by decide +kernel)
-  · exact stepLemma 13 (1, -2) [(2, 1), (1, 2), (0, 11), (2, 55), (2, 3), (0, 15), (0, 5)] (by norm_num) (by decide +kernel)
-  · exact initStep 14 (by norm_num) (by decide +kernel)
-  · exact stepLemma 15 (-1, -2) [(2, 1), (2, 11), (0, 55), (1, 6), (1, 26), (0, 5), (2, 7)] (by norm_num) (by decide +kernel)
-  · exact stepLemma 16 (-2, -2) [(2, 4), (2, 6), (1, 5), (0, 12), (1, 7)] (by norm_num) (by decide +kernel)
-  · exact stepLemma 17 (-2, -1) [(2, 1), (1, 4), (0, 55), (2, 25), (2, 5), (0, 35), (0, 7)] (by norm_num) (by decide +kernel)
-  · exact initStep 18 (by norm_num) (by decide +kernel)
-  · exact stepLemma 19 (-2, 1) [(2, 1), (2, 55), (0, 25), (1, 8), (1, 18), (0, 7), (2, 9)] (by norm_num) (by decide +kernel)
-  · exact stepLemma 20 (-2, 2) [(2, 6), (2, 8), (1, 7), (0, 22), (1, 9)] (by norm_num) (by decide +kernel)
-  · exact stepLemma 21 (-1, 2) [(2, 1), (1, 6), (0, 25), (2, 165), (2, 7), (0, 21), (0, 9)] (by norm_num) (by decide +kernel)
-  · exact initStep 22 (by norm_num) (by decide +kernel)
+  exacts [initStep 0, initStep 1, stepLemma 2 (1, -1) [(0, 2), (0, 4), (2, 6), (2, 8)], initStep 3, stepLemma 4 (-1, -1) [(2, 2), (1, 11), (0, 4), (0, 6), (2, 8)], initStep 5, stepLemma 6 (-1, 1) [(2, 2), (2, 4), (1, 55), (0, 6), (0, 8)], initStep 7, stepLemma 8 (1, 1) [(0, 2), (1, 11), (2, 4), (2, 6), (1, 25), (0, 8)], stepLemma 9 (2, 1) [(2, 1), (2, 11), (1, 8), (0, 165), (0, 3), (2, 9)], initStep 10, stepLemma 11 (2, -1) [(2, 1), (0, 11), (1, 4), (2, 165), (1, 14), (0, 3), (2, 5)], stepLemma 12 (2, -2) [(2, 2), (2, 4), (1, 3), (0, 16), (1, 5)], stepLemma 13 (1, -2) [(2, 1), (1, 2), (0, 11), (2, 55), (2, 3), (0, 15), (0, 5)], initStep 14, stepLemma 15 (-1, -2) [(2, 1), (2, 11), (0, 55), (1, 6), (1, 26), (0, 5), (2, 7)], stepLemma 16 (-2, -2) [(2, 4), (2, 6), (1, 5), (0, 12), (1, 7)], stepLemma 17 (-2, -1) [(2, 1), (1, 4), (0, 55), (2, 25), (2, 5), (0, 35), (0, 7)], initStep 18, stepLemma 19 (-2, 1) [(2, 1), (2, 55), (0, 25), (1, 8), (1, 18), (0, 7), (2, 9)], stepLemma 20 (-2, 2) [(2, 6), (2, 8), (1, 7), (0, 22), (1, 9)], stepLemma 21 (-1, 2) [(2, 1), (1, 6), (0, 25), (2, 165), (2, 7), (0, 21), (0, 9)], initStep 22]
 
 theorem take_succ (n : ℕ) (hn : n < 23) : T.take (n + 1) = T.take n ++ [T.getD n 0] := by
   rw [List.take_add_one, List.getD_eq_getElem?_getD]

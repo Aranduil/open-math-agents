@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_419265
-import Mathlib
 
 universe u
 
@@ -16,17 +15,9 @@ theorem OMA.W252.counit_adj {k H : Type*} [Field k] [Ring H] [HopfAlgebra k H] (
   ring
 
 open Coalgebra in
+
 open scoped TensorProduct BigOperators in
-theorem OMA.W252.aux419 : ∀ {k : Type*} {H : Type u} [Field k] [Ring H] [HopfAlgebra k H]
-    (A : Subalgebra k H),
-    (∀ a : A, ∃ t : H ⊗[k] A, TensorProduct.map (LinearMap.id (R := k) (M := H)) A.val.toLinearMap t = comul (a : H)) →
-    ∀ stable : ∀ (h : H) (a : A), OMA.S_mo_419265.adj (k := k) h (a : H) ∈ A,
-    (∀ (V : Type u) [AddCommGroup V] [Module k V]
-       (p : A →ₐ[k] Module.End k V) (q : H →ₐ[k] Module.End k V),
-       (∀ (h : H) (a : A) (v : V), q h (p a v) =
-         ∑ i ∈ (Repr.arbitrary k h).index,
-           p ⟨_, stable ((Repr.arbitrary k h).left i) a⟩ (q ((Repr.arbitrary k h).right i) v)) →
-       ∀ a : A, p a = q (a : H)) ↔ A = ⊥ := by
+theorem OMA.solution : type_of% @OMA.S_mo_419265.main := by
   intro k H _ _ _ A _ stable
   constructor
   · intro h
@@ -64,5 +55,3 @@ theorem OMA.W252.aux419 : ∀ {k : Type*} {H : Type u} [Field k] [Ring H] [HopfA
     rw [this, AlgHom.commutes]
     change _ = q (algebraMap k H c)
     rw [AlgHom.commutes]
-
-theorem OMA.solution : type_of% @OMA.S_mo_419265.main := OMA.W252.aux419

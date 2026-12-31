@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a389105
+set_option maxHeartbeats 3000000 in
+section
+set_option maxRecDepth 16000 in
+section
 
 /-!
 # An early occurrence of 214 in A389105
@@ -21,7 +25,6 @@ determines the calculation exactly.
 This counterexample settles the waiting-time claim. Whether every positive integer
 ever occurs as a divisor remains open.
 
-Credit: @cdev9.
 -/
 
 open OMA.S_oeis_a389105
@@ -109,7 +112,6 @@ private theorem reach (l r : ℕ) (hr : 280 ≤ r) (h : Good r) (hle : r ≤ l+3
 termination_by l-r
 decreasing_by omega
 
-
 /-- The products of all sublists include every divisor of a product of primes. -/
 private def products : List ℕ → List ℕ
   | [] => [1]
@@ -155,8 +157,8 @@ private abbrev value : ℕ := 4569018665773986
 private abbrev witness : ℕ := 9138037331548164
 
 private theorem from_case (s d : ℕ) (ps : List ℕ) (h : Good s)
-    (hps : ps.prod = s) (hp : ∀ p ∈ ps, Nat.Prime p) (hd : s+d = joined)
-    (table : ∀ x ∈ products ps, 7 ≤ x → x < s → run s x d = value) :
+    (hps : ps.prod = s := by decide) (hp : ∀ p ∈ ps, Nat.Prime p := by norm_num [List.forall_mem_cons, List.forall_mem_nil]) (hd : s+d = joined := by decide)
+    (table : ∀ x ∈ products ps, 7 ≤ x → x < s → run s x d = value := by decide +kernel) :
     b joined = value := by
   obtain ⟨a,g,bs,hs,ha,hg⟩ := h
   have hdiv : a ∣ ps.prod := ⟨g, by rw [hps, hs, Nat.mul_comm]⟩
@@ -164,8 +166,6 @@ private theorem from_case (s d : ℕ) (ps : List ℕ) (h : Good s)
   rw [← hd, replay s a bs d]
   exact table a (divisor_mem hp hdiv) ha hlt
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem joined_value : b joined = value := by
   have seed : Good 284 := ⟨71, 4, by decide +kernel, by decide, by decide, by decide⟩
   obtain ⟨s,hs,hu,h⟩ := reach start 284 (by decide) seed (by decide)
@@ -175,17 +175,11 @@ private theorem joined_value : b joined = value := by
     change s ≤ 9138037331547937+3 at hu
     omega
   rcases cases with rfl | rfl | rfl | rfl
-  · exact from_case _ 35 [113,1153,147083,476851] h (by decide)
-      (by norm_num [List.forall_mem_cons, List.forall_mem_nil]) (by decide) (by decide +kernel)
-  · exact from_case _ 34 [2,11,17,337,196291,369361] h (by decide)
-      (by norm_num [List.forall_mem_cons, List.forall_mem_nil]) (by decide) (by decide +kernel)
-  · exact from_case _ 33 [3,31,101,163,4591,1300031] h (by decide)
-      (by norm_num [List.forall_mem_cons, List.forall_mem_nil]) (by decide) (by decide +kernel)
-  · exact from_case _ 32 [2,2,5,11093,21397,1924957] h (by decide)
-      (by norm_num [List.forall_mem_cons, List.forall_mem_nil]) (by decide) (by decide +kernel)
+  · exact from_case _ 35 [113,1153,147083,476851] h
+  · exact from_case _ 34 [2,11,17,337,196291,369361] h
+  · exact from_case _ 33 [3,31,101,163,4591,1300031] h
+  · exact from_case _ 32 [2,2,5,11093,21397,1924957] h
 
-set_option maxRecDepth 16000 in
-set_option maxHeartbeats 3000000 in
 private theorem witness_gcd : Nat.gcd (b (witness-1)) witness = 214 := by
   have eqn := replay joined value joined_value 191
   change b (witness-1) = run joined value 191 at eqn

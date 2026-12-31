@@ -1,7 +1,6 @@
 import OMAStatements.S_oeis_a250661
 
-namespace OMAA250661Helpers
-open OMA.S_oeis_a250661 Finset
+open OMA.S_oeis_a250661 Finset PowerSeries
 abbrev R := Fin 8 → Fin 2
 abbrev cell (a b c e : Fin 2) : Prop := (b : ℤ) - a ≤ (e : ℤ) - c ∧ min c a ≤ min e b
 
@@ -59,23 +58,24 @@ lemma allRows (f : R → ℕ) : ∑ r, f r = ∑ x0 : Fin 2, ∑ x1 : Fin 2, ∑
   simp only [sumCons, last]
   rfl
 
-lemma eta (r : R) : r = ![r 0, r 1, r 2, r 3, r 4, r 5, r 6, r 7] := by
-  funext i
-  fin_cases i <;> rfl
-
 -- Sum over valid prefixes only. Consecutive positions are tested as soon as possible.
-def transfer (f : R → ℕ) (r : R) := ∑ x0 : Fin 2,
-  ∑ x1 : Fin 2, if cell x0 (r 0) x1 (r 1) then
-  ∑ x2 : Fin 2, if cell x1 (r 1) x2 (r 2) then
-  ∑ x3 : Fin 2, if cell x2 (r 2) x3 (r 3) then
-  ∑ x4 : Fin 2, if cell x3 (r 3) x4 (r 4) then
-  ∑ x5 : Fin 2, if cell x4 (r 4) x5 (r 5) then
-  ∑ x6 : Fin 2, if cell x5 (r 5) x6 (r 6) then
-  ∑ x7 : Fin 2, if cell x6 (r 6) x7 (r 7) then
-  f ![x0, x1, x2, x3, x4, x5, x6, x7] else 0 else 0 else 0 else 0 else 0 else 0 else 0
+def tot (f : Fin 2 → ℕ) := f 0 + f 1
+
+lemma tot_eq (f : Fin 2 → ℕ) : tot f = ∑ x, f x := (Fin.sum_univ_two f).symm
+
+def transfer (f : R → ℕ) (r : R) := tot (fun x0 =>
+  tot (fun x1 => if cell x0 (r 0) x1 (r 1) then
+  tot (fun x2 => if cell x1 (r 1) x2 (r 2) then
+  tot (fun x3 => if cell x2 (r 2) x3 (r 3) then
+  tot (fun x4 => if cell x3 (r 3) x4 (r 4) then
+  tot (fun x5 => if cell x4 (r 4) x5 (r 5) then
+  tot (fun x6 => if cell x5 (r 5) x6 (r 6) then
+  tot (fun x7 => if cell x6 (r 6) x7 (r 7) then
+  f ![x0, x1, x2, x3, x4, x5, x6, x7] else 0) else 0) else 0) else 0) else 0) else 0) else 0))
 
 lemma eval_push (f : R → ℕ) (r : R) : push f r = transfer f r := by
   unfold push transfer
+  simp only [tot_eq]
   rw [allRows]
   have eq (u v : R) : Edge u v ↔
       ∀ i : Fin 7, cell (u i.castSucc) (v i.castSucc) (u i.succ) (v i.succ) :=
@@ -84,89 +84,61 @@ lemma eval_push (f : R → ℕ) (r : R) : push f r = transfer f r := by
   change (∑ x0 : Fin 2, ∑ x1 : Fin 2, ∑ x2 : Fin 2, ∑ x3 : Fin 2, ∑ x4 : Fin 2, ∑ x5 : Fin 2, ∑ x6 : Fin 2, ∑ x7 : Fin 2, if cell x0 (r 0) x1 (r 1) ∧ cell x1 (r 1) x2 (r 2) ∧ cell x2 (r 2) x3 (r 3) ∧ cell x3 (r 3) x4 (r 4) ∧ cell x4 (r 4) x5 (r 5) ∧ cell x5 (r 5) x6 (r 6) ∧ cell x6 (r 6) x7 (r 7) then f ![x0, x1, x2, x3, x4, x5, x6, x7] else 0) = _
   simp only [ite_and, sum_ite_irrel, sum_const_zero]
 
--- Each field gives one vector of counts, with equal vectors sharing an index.
-def field (p b : ℕ) (r : R) :=
-  let i := (0xa0102010301020105010201030102010601020103010201050102010301020108010201030102010501020103010201060102010301020105010201030102010a010201030102010501020103010201060102010301020105010201030102010d141714191417141b141714191417141c141714191417141b141714191417141 >>> (4 * ((((((((r 0).val*2+(r 1).val)*2+(r 2).val)*2+(r 3).val)*2+(r 4).val)*2+(r 5).val)*2+(r 6).val)*2+(r 7).val))) % 16
-  (p >>> (b*i)) % 2^b
+def tab : ℕ → R → ℕ
+  | 0 => fun _ => 1
+  | i+1 => transfer (tab i)
 
-def tab (i : ℕ) : R → ℕ :=
-  [(fun _ => 1), field 0xeca98766544321 4, field 0x9e16d254d3cb2491c50c1 6, field 0x264068714133840690141c201 7].getD i (fun _ => 0)
-
-set_option maxHeartbeats 2000000 in
-lemma steps : ∀ i < 3, ∀ x0 x1 x2 x3 x4 x5 x6 x7 : Fin 2,
-    transfer (tab i) ![x0, x1, x2, x3, x4, x5, x6, x7] = tab (i+1) ![x0, x1, x2, x3, x4, x5, x6, x7] := by decide +kernel
-
-lemma step (i : ℕ) (hi : i < 3) : push (tab i) = tab (i+1) := by
-  funext r
-  rw [eval_push, eta r]
-  exact steps i hi (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6) (r 7)
-
-lemma tally (i : ℕ) (hi : i ≤ 3) (n : ℕ) : a (n+i) = count n (tab i) := by
+lemma tally (i n : ℕ) : a (n+i) = count n (tab i) := by
   induction i generalizing n with
   | zero => exact start n
   | succ i ih =>
-    rw [show n+i.succ = n+1+i by omega, ih (by omega), count_succ, step i hi]
+    rw [show n+i.succ = n+1+i by omega, ih, count_succ, tab, funext (eval_push (tab i))]
 
-lemma small (i : ℕ) (hi : i ≤ 3) : a i = ∑ x0 : Fin 2, ∑ x1 : Fin 2, ∑ x2 : Fin 2, ∑ x3 : Fin 2, ∑ x4 : Fin 2, ∑ x5 : Fin 2, ∑ x6 : Fin 2, ∑ x7 : Fin 2, tab i ![x0, x1, x2, x3, x4, x5, x6, x7] := by
-  have h := tally i hi 0
+lemma small (i : ℕ) : a i = ∑ r, tab i r := by
+  have h := tally i 0
   rw [Nat.zero_add] at h
   rw [h, count, ← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  simp only [Walk, IsEmpty.forall_iff, if_true, Equiv.funUnique_symm_apply, allRows]
+  simp only [Walk, IsEmpty.forall_iff, if_true, Equiv.funUnique_symm_apply]
   rfl
 
-lemma rel (r : R) : tab 3 r + 3 * tab 1 r = 3 * tab 2 r + tab 0 r := by
-  have h : ∀ x0 x1 x2 x3 x4 x5 x6 x7 : Fin 2,
-      let r : R := ![x0, x1, x2, x3, x4, x5, x6, x7]
-      tab 3 r + 3 * tab 1 r = 3 * tab 2 r + tab 0 r := by decide +kernel
-  rw [eta r]
-  exact h (r 0) (r 1) (r 2) (r 3) (r 4) (r 5) (r 6) (r 7)
-
-lemma recN (n : ℕ) : a (n + 3) + 3 * a (n + 1) = 3 * a (n + 2) + a n := by
-  rw [tally 3 (by decide), tally 2 (by decide), tally 1 (by decide), start n]
-  simp only [count, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl (fun x _ => ?_)
-  split_ifs
-  · exact rel _
+set_option maxHeartbeats 2200000 in
+lemma recN (n : ℕ) : a (n+3) + 3*a (n+1) = 3*a (n+2) + a n := by
+  have h : ∀ r ∈ (univ : Finset R), tab 3 r + 3*tab 1 r = 3*tab 2 r + tab 0 r := by decide +kernel
+  rw [tally 3, tally 2, tally 1, start n]
+  simp only [count,mul_sum,← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · exact h _ (mem_univ _)
   · simp
 
-lemma a_v1 : a 1 = 639 := (small 1 (by decide)).trans (by decide +kernel)
-lemma a_v2 : a 2 = 1150 := (small 2 (by decide)).trans (by decide +kernel)
-lemma a_v3 : a 3 = 1789 := (small 3 (by decide)).trans (by decide +kernel)
-
-theorem a_rec : ∀ m : ℕ, 4 ≤ m → (a m : ℤ) = 3 * (a (m - 1) : ℤ) - 3 * (a (m - 2) : ℤ) + (a (m - 3) : ℤ) := by
-  rintro (_|_|_|_|k) h <;> try omega
-  have h := recN (k+1)
-  simp [Nat.add_assoc] at h ⊢
-  omega
-
-theorem closed0 : ∀ n : ℕ, 1 ≤ n → (a n : ℤ) = 64 * (n : ℤ) ^ 2 + 319 * (n : ℤ) + 256 := by
-  intro n hn
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases hs : n < 4
-    · interval_cases n <;> norm_num [a_v1, a_v2, a_v3]
-    · obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp hs)
-      have h := a_rec (k+4) (by omega)
-      simp at h
-      rw [h, ih (k+3) (by omega) (by omega), ih (k+2) (by omega) (by omega), ih (k+1) (by omega) (by omega)]
-      push_cast
-      ring
-
-set_option maxHeartbeats 1500000 in
-open PowerSeries in
-theorem gf_eq : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
-  rw [G, eq_mul_inv_iff_mul_eq (by simp)]
-  ext (_|_|_|_|k) <;>
-    simp [a_v1, a_v2, a_v3, pow_succ,mul_add,mul_sub,sub_mul,
-        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
-  have h := a_rec (k+4) (by omega)
-  simp at h
-  qify at h
-  linear_combination h
-
-end OMAA250661Helpers
-
-open OMA.S_oeis_a250661 OMAA250661Helpers
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a250661.main :=
-  ⟨a_rec, gf_eq, closed0⟩
+set_option maxHeartbeats 3200000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a250661.main := by
+  have init : a 1 = 639 ∧ a 2 = 1150 ∧ a 3 = 1789 := by
+    simp only [small]
+    decide +kernel
+  obtain ⟨v1,v2,v3⟩ := init
+  have h := recN
+  generalize a = f at *
+  refine ⟨fun n hn => ?_,?_,?_⟩
+  · obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    have := h (n+1)
+    try simp only [Nat.add_assoc,Nat.reduceAdd] at this
+    simp
+    omega
+  · rw [G,PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+    ring_nf
+    ext (_|_|_|_|n) <;>
+      simp [← map_ofNat C,coeff_X_pow,coeff_X,coeff_mul_X_pow',v1,v2,v3] <;> try norm_num
+    have e := h (n+1)
+    qify at e
+    linear_combination e
+  · intro n hn
+    induction n using Nat.strong_induction_on with | h n ih =>
+    rcases n with _|_|_|_|n
+    all_goals try solve | omega | norm_num [v1,v2,v3]
+    have e := h (n+1)
+    zify at e
+    try simp only [Nat.add_assoc,Nat.reduceAdd] at e
+    simp (disch := omega) only [ih] at e
+    push_cast at *
+    linear_combination e

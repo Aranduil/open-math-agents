@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H1_R2_H2_R1_H4_R31
+open OMA.R_Erdos142_erdos_142_variants_lower_R3_H2_R3_H1_R2_H2_R1_H4_R31 (phase_eq orth)
 
 -- Step Erdos142.erdos_142.variants.lower.R3.H2.R3.H1.R2.H2.R1.H4.R31.H1: hypothesis H1 of reduction Erdos142.erdos_142.variants.lower.R3.H2.R3.H1.R2.H2.R1.H4.R31
 -- Graph L^4 identity: sum over (r, s) of |sum_h e(r h + s xi(h))|^4 = q^2 * #{additive quadruples of the graph of xi}.
@@ -10,15 +11,6 @@ namespace OMAW1LFour
 
 open Filter Real Finset
 open scoped BigOperators
-
-lemma phase_eq {q : ℕ} [Fact q.Prime] (j : ZMod q) :
-    Complex.exp (2 * π * Complex.I * ((j.val : ℕ) : ℂ) / (q : ℂ)) = (ZMod.stdAddChar j : ℂ) := by
-  rw [ZMod.stdAddChar_apply, ZMod.toCircle_apply]
-
-lemma orth {q : ℕ} [Fact q.Prime] (b : ZMod q) :
-    ∑ x : ZMod q, (ZMod.stdAddChar (x * b) : ℂ) = if b = 0 then (q : ℂ) else 0 := by
-  have h := AddChar.sum_mulShift b (ZMod.isPrimitive_stdAddChar q)
-  simpa [ZMod.card] using h
 
 lemma normsq_expand {q : ℕ} [Fact q.Prime] (ξ : ZMod q → ZMod q) (r s : ZMod q) :
     ((‖∑ h : ZMod q, (ZMod.stdAddChar (r * h + s * ξ h) : ℂ)‖ : ℝ) : ℂ) ^ 2 =

@@ -16,31 +16,10 @@ noncomputable section
 private def rowCode (r : Fin 2 → Fin 2) : ℕ :=
   2 * (r 0).1 + (r 1).1
 
-private lemma rowCode_le_three (r : Fin 2 → Fin 2) : rowCode r ≤ 3 := by
-  unfold rowCode; have := (r 0).2; have := (r 1).2; omega
-
 private lemma rowLex_iff_code {r s : Fin 2 → Fin 2} :
     (r 0 < s 0 ∨ (r 0 = s 0 ∧ r 1 ≤ s 1)) ↔ rowCode r ≤ rowCode s := by
   unfold rowCode
-  have h0 := (r 0).2; have h1 := (r 1).2; have h2 := (s 0).2; have h3 := (s 1).2
-  constructor
-  · rintro (h | ⟨heq, hle⟩)
-    · change (r 0).1 < (s 0).1 at h; omega
-    · rw [heq]; change (r 1).1 ≤ (s 1).1 at hle; omega
-  · intro h
-    by_cases hlt : (r 0).1 < (s 0).1
-    · exact Or.inl hlt
-    · right
-      have heq : (r 0).1 = (s 0).1 := by omega
-      exact ⟨Fin.ext heq, by change (r 1).1 ≤ (s 1).1; omega⟩
-
--- Construct array from (c00, c01, c10, c11) with c00 + c01 + c10 + c11 = n
-private def mkArr (n c00 c01 c10 : ℕ) : Fin n → Fin 2 → Fin 2 :=
-  fun i j =>
-    if i.1 < c00 then 0
-    else if i.1 < c00 + c01 then (if j = 0 then 0 else 1)
-    else if i.1 < c00 + c01 + c10 then (if j = 0 then 1 else 0)
-    else 1
+  omega
 
 -- Valid parameter triples (s, b, c00): s = c10 + c11, b = c11, c00 = #(0,0), c01 = n - s - c00
 private def paramSet (n : ℕ) : Finset (ℕ × ℕ × ℕ) :=
@@ -81,309 +60,167 @@ private lemma mono_rowCode {n : ℕ} {A : Fin n → Fin 2 → Fin 2}
     rw [hjeq] at hstep
     exact le_trans hprev hstep
 
--- Bijection: valid arrays ↔ paramSet n
+
+private abbrev Mat (n : ℕ) := Fin n → Fin 2 → Fin 2
+
+variable {n : ℕ}
+
+private def cut (A : Mat n) (t : ℕ) :=
+  (univ.filter fun i => rowCode (A i) < t).card
+
+-- The three cuts between successive row types 00, 01, 10 and 11.
+private def Cuts (A : Mat n) (x y z : ℕ) :=
+  ∀ i, (rowCode (A i) < 1 ↔ i.val < x) ∧ (rowCode (A i) < 2 ↔ i.val < y) ∧
+    (rowCode (A i) < 3 ↔ i.val < z)
+
+private def mkA (n x y z : ℕ) : Mat n :=
+  fun i => ![if i.val < y then 0 else 1, if i.val < x ∨ y ≤ i.val ∧ i.val < z then 0 else 1]
+
+private lemma mk_cuts {x y z : ℕ} (h : x ≤ y) (k : y ≤ z) : Cuts (mkA n x y z) x y z := by
+  intro i
+  simp [rowCode,mkA]
+  split_ifs <;> simp <;> omega
+
+private lemma preCard (k : ℕ) (hk : k ≤ n) :
+    (univ.filter fun i : Fin n => i.val < k).card = k := by
+  rw [← card_range k]
+  refine card_bij (fun i _ => i.val) (by simp) (fun _ _ _ _ => Fin.ext) ?_
+  intro m hm
+  rw [mem_range] at hm
+  exact ⟨⟨m,by omega⟩,by simp [hm],rfl⟩
+
+private lemma ones (i t : ℕ) (hi : i ≤ n) :
+    (∑ r ∈ univ.filter (fun r : Fin n => r.val < i), if t ≤ r.val then 1 else 0 : ℕ) = i-t := by
+  let S := univ.filter (fun r : Fin n => r.val < i)
+  have e : S.filter (fun r => ¬ t ≤ r.val) = univ.filter (fun r : Fin n => r.val < min i t) := by
+    ext r
+    simp [S,lt_min_iff]
+  have h := card_filter_add_card_filter_not (s := S) (fun r => t ≤ r.val)
+  rw [e,preCard _ (by omega),show S.card=i from preCard _ hi] at h
+  rw [sum_boole,Nat.cast_id]
+  change (S.filter fun r => t ≤ r.val).card = _
+  omega
+
+private lemma valid_iff {A : Mat n} {x y z : ℕ} (h : Cuts A x y z)
+    (hx : x ≤ y) (hy : y ≤ z) (hz : z ≤ n) :
+    isValid n A ↔ (n-y,n-z,x) ∈ paramSet n := by
+  have r1 (r : Fin n) : (A r 0).val = if y ≤ r.val then 1 else 0 := by
+    have u := h r
+    unfold rowCode at u
+    split <;> omega
+  have r2 (r : Fin n) : (A r 0).val + (A r 1).val =
+      (if x ≤ r.val then 1 else 0) + (if z ≤ r.val then 1 else 0) := by
+    have u := h r
+    unfold rowCode at u
+    split_ifs <;> omega
+  rw [mem_paramSet]
+  constructor
+  · rintro ⟨_,hc,hu,hv⟩
+    specialize hu n le_rfl
+    specialize hv n le_rfl
+    simp only [r2,sum_add_distrib,ones _ _ le_rfl] at hv
+    simp only [r1,ones _ _ le_rfl] at hu
+    have : x < y ∨ y = z := by
+      rcases hc with hh|⟨i,_,hi⟩
+      · by_contra! he
+        specialize hh ⟨y,by omega⟩
+        have e := h ⟨y,by omega⟩
+        simp only [rowCode] at e
+        omega
+      · have e := h i
+        unfold rowCode at e
+        omega
+    split <;> omega
+  · intro hp
+    have ⟨ha,hb,hc⟩ : n ≤ 2*y ∧ n ≤ x+z ∧ (x < y ∨ y=z) := by split at hp <;> omega
+    clear hp
+    refine ⟨?_,?_,?_,?_⟩
+    · intro i hi
+      apply rowLex_iff_code.mpr
+      have u := h i
+      have v := h ⟨i.val+1,hi⟩
+      simp only [rowCode] at u v ⊢
+      omega
+    · by_cases e : x < y
+      · refine Or.inr ⟨⟨x,by omega⟩,?_,?_⟩
+        · intro k hk
+          change k.val < x at hk
+          have u := h k
+          simp only [rowCode] at u
+          omega
+        · have u := h ⟨x,by omega⟩
+          simp only [rowCode] at u
+          omega
+      · left
+        intro i
+        have u := h i
+        unfold rowCode at u
+        omega
+    · intro i hi
+      simp only [r1,ones _ _ hi]
+      omega
+    · intro i hi
+      simp only [r2,sum_add_distrib,ones _ _ hi]
+      omega
+
 private lemma card_valid_eq_paramSet (n : ℕ) :
     (univ.filter (isValid n)).card = (paramSet n).card := by
-  let cnt (A : Fin n → Fin 2 → Fin 2) (code : ℕ) : ℕ :=
-    (univ.filter (fun i : Fin n => rowCode (A i) = code)).card
-  have hsum_cnt : ∀ A : Fin n → Fin 2 → Fin 2,
-      cnt A 0 + cnt A 1 + cnt A 2 + cnt A 3 = n := by
-    intro A
-    have hu : (univ : Finset (Fin n)) =
-        univ.filter (fun i => rowCode (A i) = 0) ∪
-        univ.filter (fun i => rowCode (A i) = 1) ∪
-        univ.filter (fun i => rowCode (A i) = 2) ∪
-        univ.filter (fun i => rowCode (A i) = 3) := by
-      ext i; simp only [mem_univ, mem_union, mem_filter, true_and, true_iff]
-      have := rowCode_le_three (A i); omega
-    have hd : ∀ a b : ℕ, a ≠ b →
-        Disjoint (univ.filter (fun i : Fin n => rowCode (A i) = a))
-                 (univ.filter (fun i : Fin n => rowCode (A i) = b)) := by
-      intro a b hab; rw [disjoint_left]; intro i h1 h2
-      simp only [mem_filter] at h1 h2; omega
-    have hc : (univ : Finset (Fin n)).card = n := Fintype.card_fin n
-    rw [← hc, hu]
-    rw [card_union_of_disjoint (by
-          rw [disjoint_union_left, disjoint_union_left]
-          exact ⟨⟨hd 0 3 (by omega), hd 1 3 (by omega)⟩, hd 2 3 (by omega)⟩)]
-    rw [card_union_of_disjoint (by
-          rw [disjoint_union_left]
-          exact ⟨hd 0 2 (by omega), hd 1 2 (by omega)⟩)]
-    rw [card_union_of_disjoint (hd 0 1 (by omega))]
-  -- For any lex-nondecreasing A, A = mkArr n (cnt A 0) (cnt A 1) (cnt A 2)
-  have hA_eq_mk : ∀ A : Fin n → Fin 2 → Fin 2,
-      (∀ (i : Fin n) (h : i.1 + 1 < n),
-        A i 0 < A ⟨i.1 + 1, h⟩ 0 ∨ (A i 0 = A ⟨i.1 + 1, h⟩ 0 ∧ A i 1 ≤ A ⟨i.1 + 1, h⟩ 1)) →
-      A = mkArr n (cnt A 0) (cnt A 1) (cnt A 2) := by
-    intro A hlex
-    have hmono := mono_rowCode hlex
-    -- A prefix of indices has rowCode < t
-    have hpref : ∀ (t : ℕ) (i : Fin n),
-        rowCode (A i) < t ↔ i.1 < (univ.filter (fun r : Fin n => rowCode (A r) < t)).card := by
-      intro t i
-      let F := univ.filter (fun r : Fin n => rowCode (A r) < t)
-      have hF_down : ∀ a b : Fin n, a.1 ≤ b.1 → b ∈ F → a ∈ F := by
-        intro a b hab hb
-        simp only [F, mem_filter, mem_univ, true_and] at hb ⊢
-        exact lt_of_le_of_lt (hmono a b hab) hb
+  let f (A : Mat n) := (n-cut A 2,n-cut A 3,cut A 1)
+  let g (p : ℕ × ℕ × ℕ) := mkA n p.2.2 (n-p.1) (n-p.2.1)
+  have hf (A : Mat n) (ha : A ∈ univ.filter (isValid n)) :
+      f A ∈ paramSet n ∧ g (f A) = A := by
+    have hv := (mem_filter.mp ha).2
+    have hm := mono_rowCode hv.1
+    have h (i : Fin n) (t : ℕ) : rowCode (A i) < t ↔ i.val < cut A t := by
       constructor
       · intro hi
-        have hsub : univ.filter (fun r : Fin n => r.1 ≤ i.1) ⊆ F := by
-          intro r hr; simp only [mem_filter, mem_univ, true_and] at hr
-          exact hF_down r i hr (by simp [F, hi])
-        have hcard_le : (univ.filter (fun r : Fin n => r.1 ≤ i.1)).card = i.1 + 1 := by
-          have : (univ.filter (fun r : Fin n => r.1 ≤ i.1)).card = (range (i.1 + 1)).card := by
-            refine card_bij (fun r _ => r.1) ?_ ?_ ?_
-            · intro r hr; simp only [mem_filter, mem_univ, true_and] at hr
-              exact mem_range.mpr (by omega)
-            · intro r1 _ r2 _ h; exact Fin.ext h
-            · intro m hm; rw [mem_range] at hm
-              exact ⟨⟨m, by omega⟩, by simp only [mem_filter, mem_univ, true_and]; omega, rfl⟩
-          rw [this, card_range]
-        have hle := card_le_card hsub
-        change i.1 < F.card; omega
-      · intro hi
-        change i.1 < F.card at hi
-        by_contra hnot
-        have hsub : F ⊆ univ.filter (fun r : Fin n => r.1 < i.1) := by
-          intro r hr
-          simp only [mem_filter, mem_univ, true_and]
-          by_contra hge
-          have : i ∈ F := hF_down i r (by omega) hr
-          simp only [F, mem_filter, mem_univ, true_and] at this
-          exact hnot this
-        have hcard_lt : (univ.filter (fun r : Fin n => r.1 < i.1)).card = i.1 := by
-          have : (univ.filter (fun r : Fin n => r.1 < i.1)).card = (range i.1).card := by
-            refine card_bij (fun r _ => r.1) ?_ ?_ ?_
-            · intro r hr; simp only [mem_filter, mem_univ, true_and] at hr
-              exact mem_range.mpr hr
-            · intro r1 _ r2 _ h; exact Fin.ext h
-            · intro m hm; rw [mem_range] at hm
-              exact ⟨⟨m, by omega⟩, by simp only [mem_filter, mem_univ, true_and]; omega, rfl⟩
-          rw [this, card_range]
-        have hle := card_le_card hsub
-        omega
-    have hc1 : (univ.filter (fun r : Fin n => rowCode (A r) < 1)).card = cnt A 0 := by
-      congr 1; ext r; simp only [mem_filter, mem_univ, true_and]; omega
-    have hc2 : (univ.filter (fun r : Fin n => rowCode (A r) < 2)).card = cnt A 0 + cnt A 1 := by
-      have hu : univ.filter (fun r : Fin n => rowCode (A r) < 2) =
-          univ.filter (fun r : Fin n => rowCode (A r) = 0) ∪
-          univ.filter (fun r : Fin n => rowCode (A r) = 1) := by
-        ext r; simp only [mem_filter, mem_union, mem_univ, true_and]; omega
-      rw [hu, card_union_of_disjoint]
-      rw [disjoint_left]; intro r h1 h2; simp only [mem_filter] at h1 h2; omega
-    have hc3 : (univ.filter (fun r : Fin n => rowCode (A r) < 3)).card = cnt A 0 + cnt A 1 + cnt A 2 := by
-      have hu : univ.filter (fun r : Fin n => rowCode (A r) < 3) =
-          univ.filter (fun r : Fin n => rowCode (A r) < 2) ∪
-          univ.filter (fun r : Fin n => rowCode (A r) = 2) := by
-        ext r; simp only [mem_filter, mem_union, mem_univ, true_and]; omega
-      rw [hu, card_union_of_disjoint, hc2]
-      rw [disjoint_left]; intro r h1 h2; simp only [mem_filter] at h1 h2; omega
+        apply Nat.succ_le_iff.mp
+        rw [← preCard _ i.isLt]
+        apply card_le_card
+        intro j hj
+        simp at hj
+        exact mem_filter.mpr ⟨mem_univ _,lt_of_le_of_lt (hm j i (by omega)) hi⟩
+      · contrapose!
+        intro hi
+        rw [← preCard _ i.isLt.le]
+        apply card_le_card
+        intro j hj
+        have u := (mem_filter.mp hj).2
+        exact mem_filter.mpr ⟨mem_univ _,lt_of_not_ge fun e => (not_lt.mpr (hi.trans (hm i j e))) u⟩
+    have hm' : Monotone (cut A) := fun _ _ he => card_le_card (fun _ hh => mem_filter.mpr ⟨mem_univ _,lt_of_lt_of_le (mem_filter.mp hh).2 he⟩)
+    have h12 := hm' (show 1 ≤ 2 by decide)
+    have h23 := hm' (show 2 ≤ 3 by decide)
+    have h3 : cut A 3 ≤ n := by simpa [cut] using (card_le_univ (univ.filter fun i => rowCode (A i) < 3))
+    have c : Cuts A (cut A 1) (cut A 2) (cut A 3) := fun i => ⟨h i 1,h i 2,h i 3⟩
+    refine ⟨(valid_iff c h12 h23 h3).mp hv,?_⟩
+    dsimp only [g,f]
+    rw [Nat.sub_sub_self (by omega),Nat.sub_sub_self (by omega)]
     funext i j
-    unfold mkArr
-    have hp1 := hpref 1 i; rw [hc1] at hp1
-    have hp2 := hpref 2 i; rw [hc2] at hp2
-    have hp3 := hpref 3 i; rw [hc3] at hp3
-    have hrc := rowCode_le_three (A i)
-    unfold rowCode at hp1 hp2 hp3 hrc
-    have ha0 := (A i 0).2; have ha1 := (A i 1).2
-    by_cases h1 : i.1 < cnt A 0
-    · rw [if_pos h1]
-      have h0 : 2 * (A i 0).1 + (A i 1).1 < 1 := hp1.mpr h1
-      match j with | 0 => exact Fin.ext (by omega) | 1 => exact Fin.ext (by omega)
-    · rw [if_neg h1]
-      by_cases h2 : i.1 < cnt A 0 + cnt A 1
-      · rw [if_pos h2]
-        have h01 : 2 * (A i 0).1 + (A i 1).1 = 1 := by
-          have := hp2.mpr h2; have : ¬ (2 * (A i 0).1 + (A i 1).1 < 1) := fun h => h1 (hp1.mp h); omega
-        match j with
-        | 0 => simp; exact Fin.ext (by omega)
-        | 1 => simp; exact Fin.ext (by omega)
-      · rw [if_neg h2]
-        by_cases h3 : i.1 < cnt A 0 + cnt A 1 + cnt A 2
-        · rw [if_pos h3]
-          have h10 : 2 * (A i 0).1 + (A i 1).1 = 2 := by
-            have := hp3.mpr h3; have : ¬ (2 * (A i 0).1 + (A i 1).1 < 2) := fun h => h2 (hp2.mp h); omega
-          match j with
-          | 0 => simp; exact Fin.ext (by omega)
-          | 1 => simp; exact Fin.ext (by omega)
-        · rw [if_neg h3]
-          have h11 : 2 * (A i 0).1 + (A i 1).1 = 3 := by
-            have : ¬ (2 * (A i 0).1 + (A i 1).1 < 3) := fun h => h3 (hp3.mp h); omega
-          match j with | 0 => exact Fin.ext (by omega) | 1 => exact Fin.ext (by omega)
-  -- Helper: sums for mkArr
-  have hmk_sum0 : ∀ c00 c01 c10 : ℕ, c00 + c01 + c10 ≤ n → ∀ i : ℕ, i ≤ n →
-      (∑ r ∈ univ.filter (fun r : Fin n => r.1 < i), (mkArr n c00 c01 c10 r 0).1) =
-        i - (c00 + c01) := by
-    intro c00 c01 c10 hle i hi
-    have hval : ∀ r : Fin n, (mkArr n c00 c01 c10 r 0).1 = if r.1 < c00 + c01 then 0 else 1 := by
-      intro r; unfold mkArr; split_ifs <;> simp <;> omega
-    simp_rw [hval]
-    rw [sum_ite, sum_const_zero, zero_add, sum_const, smul_eq_mul, mul_one]
-    have hcard : (filter (fun r : Fin n => ¬ r.1 < c00 + c01)
-        (univ.filter (fun r : Fin n => r.1 < i))).card = i - (c00 + c01) := by
-      have : (filter (fun r : Fin n => ¬ r.1 < c00 + c01)
-          (univ.filter (fun r : Fin n => r.1 < i))).card = (Finset.Ico (c00 + c01) i).card := by
-        refine card_bij (fun r _ => r.1) ?_ ?_ ?_
-        · intro r hr; simp only [mem_filter, mem_univ, true_and] at hr
-          exact mem_Ico.mpr ⟨by omega, hr.1⟩
-        · intro r1 _ r2 _ h; exact Fin.ext h
-        · intro m hm; rw [mem_Ico] at hm
-          exact ⟨⟨m, by omega⟩, by simp; omega, rfl⟩
-      rw [this, card_Ico]
-    exact hcard
-  have hmk_sum01 : ∀ c00 c01 c10 : ℕ, c00 + c01 + c10 ≤ n → ∀ i : ℕ, i ≤ n →
-      (∑ r ∈ univ.filter (fun r : Fin n => r.1 < i),
-        ((mkArr n c00 c01 c10 r 0).1 + (mkArr n c00 c01 c10 r 1).1)) =
-        (i - c00) + (i - (c00 + c01 + c10)) := by
-    intro c00 c01 c10 hle i hi
-    have hval : ∀ r : Fin n,
-        (mkArr n c00 c01 c10 r 0).1 + (mkArr n c00 c01 c10 r 1).1 =
-          (if r.1 < c00 then 0 else 1) + (if r.1 < c00 + c01 + c10 then 0 else 1) := by
-      intro r; unfold mkArr; split_ifs <;> simp <;> omega
-    simp_rw [hval]
-    rw [sum_add_distrib]
-    have hcnt : ∀ t : ℕ,
-        (∑ r ∈ univ.filter (fun r : Fin n => r.1 < i), if r.1 < t then 0 else 1) = i - t := by
-      intro t
-      rw [sum_ite, sum_const_zero, zero_add, sum_const, smul_eq_mul, mul_one]
-      have : (filter (fun r : Fin n => ¬ r.1 < t)
-          (univ.filter (fun r : Fin n => r.1 < i))).card = (Finset.Ico t i).card := by
-        refine card_bij (fun r _ => r.1) ?_ ?_ ?_
-        · intro r hr; simp only [mem_filter, mem_univ, true_and] at hr
-          exact mem_Ico.mpr ⟨by omega, hr.1⟩
-        · intro r1 _ r2 _ h; exact Fin.ext h
-        · intro m hm; rw [mem_Ico] at hm
-          exact ⟨⟨m, by omega⟩, by simp; omega, rfl⟩
-      rw [this, card_Ico]
-    rw [hcnt c00, hcnt (c00 + c01 + c10)]
-  -- Main bijection
-  refine card_bij (fun A _ => (cnt A 2 + cnt A 3, cnt A 3, cnt A 0)) ?_ ?_ ?_
-  · intro A hA
-    simp only [mem_filter, mem_univ, true_and] at hA
-    rcases hA with ⟨hlex, hcol, hsum1, hsum2⟩
-    have htot := hsum_cnt A
-    have hAeq := hA_eq_mk A hlex
-    have hs1 := hsum1 n le_rfl
-    rw [hAeq, hmk_sum0 _ _ _ (by omega) n le_rfl] at hs1
-    have hs2 := hsum2 n le_rfl
-    rw [hAeq, hmk_sum01 _ _ _ (by omega) n le_rfl] at hs2
-    have hc01_or_c10 : 0 < cnt A 1 ∨ cnt A 2 = 0 := by
-      by_contra hbad
-      have hb1 : cnt A 1 = 0 := by omega
-      have hb2 : 0 < cnt A 2 := by omega
-      have hidx : cnt A 0 < n := by omega
-      let i0 : Fin n := ⟨cnt A 0, hidx⟩
-      have hA0 : A i0 0 = 1 := by
-        rw [hAeq]; unfold mkArr; dsimp only [i0]
-        rw [if_neg (by omega), if_neg (by omega), if_pos (by omega)]; rfl
-      have hA1 : A i0 1 = 0 := by
-        rw [hAeq]; unfold mkArr; dsimp only [i0]
-        rw [if_neg (by omega), if_neg (by omega), if_pos (by omega)]; rfl
-      rcases hcol with hall | ⟨i, hlt, hilt⟩
-      · have := hall i0; rw [hA0, hA1] at this; exact absurd this (by decide)
-      · by_cases hi : i.1 < cnt A 0
-        · rw [hAeq] at hilt; unfold mkArr at hilt; simp [hi] at hilt
-        · by_cases hieq : i.1 = cnt A 0
-          · have : i = i0 := Fin.ext hieq; rw [this, hA0, hA1] at hilt; exact absurd hilt (by decide)
-          · have := hlt i0 (by dsimp only [i0]; omega); rw [hA0, hA1] at this; exact absurd this (by decide)
-    rw [mem_paramSet]
-    refine ⟨by omega, by omega, ?_⟩
-    split_ifs with h
-    · omega
-    · omega
-  · intro A1 hA1 A2 hA2 h
-    simp only [mem_filter, mem_univ, true_and] at hA1 hA2
-    simp only [Prod.mk.injEq] at h
-    have ht1 := hsum_cnt A1; have ht2 := hsum_cnt A2
-    have h1 := hA_eq_mk A1 hA1.1; have h2 := hA_eq_mk A2 hA2.1
-    rw [h1, h2]
-    have e0 : cnt A1 0 = cnt A2 0 := h.2.2
-    have e3 : cnt A1 3 = cnt A2 3 := h.2.1
-    have e2 : cnt A1 2 = cnt A2 2 := by omega
-    have e1 : cnt A1 1 = cnt A2 1 := by omega
-    rw [e0, e1, e2]
-  · intro ⟨s, b, c00⟩ hp
-    rw [mem_paramSet] at hp
-    rcases hp with ⟨hs, hb, hc⟩
-    have hc_le : c00 + s ≤ n := by split_ifs at hc <;> omega
-    have hb_le_c00 : b ≤ c00 := by split_ifs at hc <;> omega
-    have hc01_or : 0 < n - s - c00 ∨ s - b = 0 := by split_ifs at hc <;> omega
-    let c01 := n - s - c00
-    let c10 := s - b
-    let A := mkArr n c00 c01 c10
-    have hA_valid : isValid n A := by
-      refine ⟨fun i hi => ?_, ?_, fun i hi => ?_, fun i hi => ?_⟩
-      · rw [rowLex_iff_code]
-        unfold rowCode A mkArr
-        dsimp only
-        split_ifs <;> simp <;> omega
-      · by_cases h01 : 0 < c01
-        · right
-          refine ⟨⟨c00, by omega⟩, fun k hk => ?_, ?_⟩
-          · unfold A mkArr; dsimp only at hk; simp [hk]
-          · unfold A mkArr; dsimp only
-            simp only [lt_irrefl, show c00 < c00 + c01 by omega, ↓reduceIte]; decide
-        · left
-          have h10 : c10 = 0 := by omega
-          intro i
-          unfold A mkArr
-          by_cases h1 : i.1 < c00
-          · simp [h1]
-          · simp only [h1, show ¬ i.1 < c00 + c01 by omega, show ¬ i.1 < c00 + c01 + c10 by omega, ↓reduceIte]
-      · rw [hmk_sum0 c00 c01 c10 (by omega) i hi]; omega
-      · rw [hmk_sum01 c00 c01 c10 (by omega) i hi]; omega
-    -- Check cnt A values
-    have hcntA : ∀ code : ℕ,
-        cnt A 0 = c00 ∧ cnt A 1 = c01 ∧ cnt A 2 = c10 ∧ cnt A 3 = b := by
-      intro _
-      have hcard_Ico : ∀ l r : ℕ, l ≤ r → r ≤ n →
-          (univ.filter (fun i : Fin n => l ≤ i.1 ∧ i.1 < r)).card = r - l := by
-        intro l r hlr hrn
-        have : (univ.filter (fun i : Fin n => l ≤ i.1 ∧ i.1 < r)).card = (Finset.Ico l r).card := by
-          refine card_bij (fun i _ => i.1) ?_ ?_ ?_
-          · intro i hi; simp only [mem_filter, mem_univ, true_and] at hi
-            exact mem_Ico.mpr hi
-          · intro i1 _ i2 _ h; exact Fin.ext h
-          · intro m hm; rw [mem_Ico] at hm
-            exact ⟨⟨m, by omega⟩, by simp; omega, rfl⟩
-        rw [this, card_Ico]
-      have hrcA : ∀ i : Fin n, rowCode (A i) =
-          if i.1 < c00 then 0 else if i.1 < c00 + c01 then 1 else if i.1 < c00 + c01 + c10 then 2 else 3 := by
-        intro i; unfold rowCode A mkArr
-        by_cases h1 : i.1 < c00
-        · simp [h1]
-        · by_cases h2 : i.1 < c00 + c01
-          · simp [h1, h2]
-          · by_cases h3 : i.1 < c00 + c01 + c10
-            · simp [h1, h2, h3]
-            · simp [h1, h2, h3]
-      have h0 : cnt A 0 = c00 := by
-        have : univ.filter (fun i : Fin n => rowCode (A i) = 0) =
-            univ.filter (fun i : Fin n => 0 ≤ i.1 ∧ i.1 < c00) := by
-          ext i; simp only [mem_filter, mem_univ, true_and, hrcA]
-          split_ifs <;> simp <;> omega
-        unfold cnt; rw [this, hcard_Ico 0 c00 (by omega) (by omega)]; omega
-      have h1 : cnt A 1 = c01 := by
-        have : univ.filter (fun i : Fin n => rowCode (A i) = 1) =
-            univ.filter (fun i : Fin n => c00 ≤ i.1 ∧ i.1 < c00 + c01) := by
-          ext i; simp only [mem_filter, mem_univ, true_and, hrcA]
-          split_ifs <;> simp <;> omega
-        unfold cnt; rw [this, hcard_Ico c00 (c00 + c01) (by omega) (by omega)]; omega
-      have h2 : cnt A 2 = c10 := by
-        have : univ.filter (fun i : Fin n => rowCode (A i) = 2) =
-            univ.filter (fun i : Fin n => c00 + c01 ≤ i.1 ∧ i.1 < c00 + c01 + c10) := by
-          ext i; simp only [mem_filter, mem_univ, true_and, hrcA]
-          split_ifs <;> simp <;> omega
-        unfold cnt; rw [this, hcard_Ico (c00 + c01) (c00 + c01 + c10) (by omega) (by omega)]; omega
-      have h3 : cnt A 3 = b := by have := hsum_cnt A; omega
-      exact ⟨h0, h1, h2, h3⟩
-    rcases hcntA 0 with ⟨h0, h1, h2, h3⟩
-    refine ⟨A, mem_filter.mpr ⟨mem_univ A, hA_valid⟩, ?_⟩
-    simp only [Prod.mk.injEq]
-    omega
+    have u := c i
+    have v := mk_cuts h12 h23 i
+    unfold rowCode at u v
+    have hj : j=0 ∨ j=1 := by omega
+    rcases hj with rfl|rfl <;> omega
+  have hg (p : ℕ × ℕ × ℕ) (hp : p ∈ paramSet n) :
+      g p ∈ univ.filter (isValid n) ∧ f (g p) = p := by
+    obtain ⟨s,b,x⟩ := p
+    have h := mem_paramSet.mp hp
+    have hx : x ≤ n-s := by split at h <;> omega
+    have h1 : n-(n-s)=s := by omega
+    have h2 : n-(n-b)=b := by omega
+    have e : Cuts (g (s,b,x)) x (n-s) (n-b) := mk_cuts (z := n-b) hx (by omega)
+    refine ⟨mem_filter.mpr ⟨mem_univ _,(valid_iff e hx (by omega) (by omega)).mpr (by rwa [h1,h2])⟩,?_⟩
+    have u (t k : ℕ) (hk : k ≤ n) (r : ∀ i, rowCode (g (s,b,x) i) < t ↔ i.val < k) :
+        cut (g (s,b,x)) t = k := by
+      unfold cut
+      simp_rw [r]
+      exact preCard _ hk
+    unfold f
+    rw [u 1 x (by omega) (fun i => (e i).1),u 2 (n-s) (by omega) (fun i => (e i).2.1),
+      u 3 (n-b) (by omega) (fun i => (e i).2.2),h1,h2]
+  exact card_nbij' f g (fun a ha => (hf a ha).1) (fun p hp => (hg p hp).1)
+    (fun a ha => (hf a ha).2) (fun p hp => (hg p hp).2)
 
--- Exact cardinality of paramSet n as a double sum
 private def rowSum (n s : ℕ) : ℕ :=
   (n - 2 * s + 1) + ∑ b ∈ range s, (n - s - b)
 

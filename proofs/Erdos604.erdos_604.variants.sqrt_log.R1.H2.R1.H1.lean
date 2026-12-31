@@ -1,4 +1,5 @@
 import OMAReductions.R_Erdos604_erdos_604_variants_sqrt_log_R1_H2_R1
+open Real
 
 /-! Converts the integer multiplicity estimate to a bound for the sum of reciprocal fiber sizes. -/
 
@@ -24,17 +25,17 @@ lemma reciprocal_sum {α β : Type*} [DecidableEq β] (s : Finset α) (f : α �
     _ = _ := by simp
 
 lemma log_estimates (n : ℕ) (hn : 4 ≤ n) :
-    (Nat.log 2 n : ℝ) ≤ 2 * Real.log n ∧ 1 ≤ Real.log n := by
+    (Nat.log 2 n : ℝ) ≤ 2 * log n ∧ 1 ≤ log n := by
   have hpow : (2 : ℝ) ^ Nat.log 2 n ≤ (n : ℝ) := by
     exact_mod_cast Nat.pow_log_le_self 2 (by omega : n ≠ 0)
-  have hlog := Real.log_le_log (by positivity) hpow
-  rw [Real.log_pow] at hlog
-  have hhalf : (1 : ℝ) / 2 ≤ Real.log 2 := by linarith [Real.log_two_gt_d9]
+  have hlog := log_le_log (by positivity) hpow
+  rw [log_pow] at hlog
+  have hhalf : (1 : ℝ) / 2 ≤ log 2 := by linarith [log_two_gt_d9]
   constructor
   · linarith [mul_le_mul_of_nonneg_left hhalf (Nat.cast_nonneg (α := ℝ) (Nat.log 2 n))]
-  · have hfour := Real.log_le_log (by norm_num : (0 : ℝ) < 4)
+  · have hfour := log_le_log (by norm_num : (0 : ℝ) < 4)
         (by exact_mod_cast hn : (4 : ℝ) ≤ (n : ℝ))
-    rw [Real.log_four_eq] at hfour
+    rw [log_four_eq] at hfour
     linarith
 
 end OMA.SqrtLog604
@@ -43,14 +44,14 @@ theorem OMA.solution : OMA.R_Erdos604_erdos_604_variants_sqrt_log_R1_H2_R1.H1 :=
   classical
   intro P
   rintro ⟨A, hA, h⟩
-  have hrootA : 0 < Real.sqrt (3 * (A : ℝ)) := by positivity
-  refine ⟨(Real.sqrt (3 * (A : ℝ)))⁻¹, inv_pos.mpr hrootA, ?_⟩
+  have hrootA : 0 < √ (3 * (A : ℝ)) := by positivity
+  refine ⟨(√ (3 * (A : ℝ)))⁻¹, inv_pos.mpr hrootA, ?_⟩
   filter_upwards [h, eventually_ge_atTop (4 : ℕ)] with n hn hfour
   intro B hP hlight
   obtain ⟨hlog, hone⟩ := SqrtLog604.log_estimates n hfour
-  have cutoff (m : ℕ) (hm : 2 * m ^ 2 ≤ Nat.log 2 n) : (m : ℝ) ≤ Real.sqrt (Real.log n) := by
+  have cutoff (m : ℕ) (hm : 2 * m ^ 2 ≤ Nat.log 2 n) : (m : ℝ) ≤ √ (log n) := by
     have hr : 2 * (m : ℝ) ^ 2 ≤ (Nat.log 2 n : ℝ) := by exact_mod_cast hm
-    apply Real.le_sqrt_of_sq_le
+    apply le_sqrt_of_sq_le
     linarith
   have hbound := hn B hP (by
     intro x hx
@@ -61,18 +62,18 @@ theorem OMA.solution : OMA.R_Erdos604_erdos_604_variants_sqrt_log_R1_H2_R1.H1 :=
   let D := ∑ x ∈ B, ((B.erase x).image (fun y => dist y x)).card
   have hcast : (n : ℝ) ^ 4 ≤ (A : ℝ) * ((Nat.log 2 n : ℝ) + 1) * (D : ℝ) ^ 2 := by
     exact_mod_cast hbound
-  have hroot : 0 < Real.sqrt (Real.log n) := Real.sqrt_pos.2 (by linarith)
+  have hroot : 0 < √ (log n) := sqrt_pos.2 (by linarith)
   have hsquare : ((n : ℝ) ^ 2) ^ 2 ≤
-      ((Real.sqrt (3 * (A : ℝ)) * Real.sqrt (Real.log n)) * (D : ℝ)) ^ 2 := by
+      ((√ (3 * (A : ℝ)) * √ (log n)) * (D : ℝ)) ^ 2 := by
     calc
       _ = (n : ℝ) ^ 4 := by ring
       _ ≤ _ := hcast
-      _ ≤ (A : ℝ) * (3 * Real.log n) * (D : ℝ) ^ 2 := by
+      _ ≤ (A : ℝ) * (3 * log n) * (D : ℝ) ^ 2 := by
         gcongr
         linarith
       _ = _ := by
-        rw [mul_pow, mul_pow, Real.sq_sqrt (by positivity : 0 ≤ 3 * (A : ℝ)),
-          Real.sq_sqrt (by linarith : 0 ≤ Real.log n)]
+        rw [mul_pow, mul_pow, sq_sqrt (by positivity : 0 ≤ 3 * (A : ℝ)),
+          sq_sqrt (by linarith : 0 ≤ log n)]
         ring
   calc
     _ ≤ (D : ℝ) := by

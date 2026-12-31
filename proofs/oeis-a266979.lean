@@ -2,22 +2,24 @@ import OMAStatements.S_oeis_a266979
 
 open OMA.S_oeis_a266979 Finset PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a266979.main := by
-  have so : ∀ k : ℕ, state 79 (2 * k) = (fun x : ℤ => decide (0 ≤ x ∧ x ≤ 2 * (k : ℤ) ∧ x % 2 = 0)) ∧
-      state 79 (2 * k + 1) = fun x : ℤ => decide ¬(0 < x ∧ x ≤ 2 * (k : ℤ) + 1 ∧ x % 2 = 1) := by
-    have s : ∀ k : ℤ, 0 ≤ k → step 79 (fun x => decide (0 ≤ x ∧ x ≤ 2 * k ∧ x % 2 = 0)) = (fun x => decide ¬(0 < x ∧ x ≤ 2 * k + 1 ∧ x % 2 = 1)) ∧
-        step 79 (fun x => decide ¬(0 < x ∧ x ≤ 2 * k + 1 ∧ x % 2 = 1)) = fun x => decide (0 ≤ x ∧ x ≤ 2 * (k + 1) ∧ x % 2 = 0) := fun k hk => by
+  let even (k x : ℤ) := decide (0 ≤ x ∧ x ≤ 2 * k ∧ x % 2 = 0)
+  let odd (k x : ℤ) := decide ¬(0 < x ∧ x ≤ 2 * k + 1 ∧ x % 2 = 1)
+  have so : ∀ k : ℕ, state 79 (2 * k) = even k ∧ state 79 (2 * k + 1) = odd k := by
+    have s : ∀ k : ℤ, 0 ≤ k → step 79 (even k) = odd k ∧ step 79 (odd k) = even (k + 1) := fun k hk => by
       constructor <;> funext x <;>
         rcases (by omega : x < -1 ∨ x = -1 ∨ x = 0 ∨ (0 < x ∧ x < 2 * k + 1) ∨ x = 2 * k + 1 ∨ x = 2 * k + 2 ∨ 2 * k + 2 < x) with h|h|h|h|h|h|h <;>
-        rcases Int.emod_two_eq_zero_or_one x with g|g <;> first | omega | (simp (disch := omega) only [step, decide_eq_true, decide_eq_false] <;> decide)
+        rcases Int.emod_two_eq_zero_or_one x with g|g <;> first | omega | (simp (disch := omega) only [step, even, odd, decide_eq_true, decide_eq_false] <;> decide)
     intro k; induction k with
     | zero =>
-      have : state 79 (2 * 0) = fun x : ℤ => decide (0 ≤ x ∧ x ≤ 2 * ((0 : ℕ) : ℤ) ∧ x % 2 = 0) := by
+      have : state 79 (2 * 0) = even 0 := by
+        unfold even
         funext x; show decide (x = 0) = _; simp only [decide_eq_decide]; omega
       exact ⟨this, (congrArg (step 79) this).trans (s _ le_rfl).1⟩
     | succ k ih =>
-      have : state 79 (2 * (k + 1)) = fun x : ℤ => decide (0 ≤ x ∧ x ≤ 2 * ((k + 1 : ℕ) : ℤ) ∧ x % 2 = 0) :=
+      have : state 79 (2 * (k + 1)) = even (k + 1 : ℕ) :=
         (congrArg (step 79) ih.2).trans (by rw [(s _ (by omega)).2]; push_cast; rfl)
       exact ⟨this, (congrArg (step 79) this).trans (s _ (by omega)).1⟩
+  unfold even odd at so
   have G : ∀ k : ℕ, ∑ i ∈ range (2 * k + 1), ((10 : ℚ) ^ i + (-10) ^ i) / 2 = (100 ^ (k + 1) - 1) / 99 ∧
       ∑ i ∈ range (2 * k + 1), ((10 : ℚ) ^ i - (-10) ^ i) / 2 = 10 * (100 ^ k - 1) / 99 := fun k => by
     rw [← sum_div, ← sum_div, sum_add_distrib, sum_sub_distrib, geom_sum_eq (by norm_num), geom_sum_eq (by norm_num),
@@ -55,12 +57,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266979.main := by
   generalize hg : (fun n => (a n : ℚ)) = g
   have hr : ∀ k, g (k + 6) = 10101 * g (k + 4) - 1010100 * g (k + 2) + 1000000 * g k := fun k => by
     subst hg; exact rq (k + 6) (by omega)
-  obtain ⟨h0, h1, h2, h3, h4, h5⟩ : g 0 = 1 ∧ g 1 = 110 ∧ g 2 = 101 ∧ g 3 = 1111010 ∧ g 4 = 10101 ∧ g 5 = 11111101010 := by
+  have initial : g 0 = 1 ∧ g 1 = 110 ∧ g 2 = 101 ∧ g 3 = 1111010 ∧ g 4 = 10101 ∧ g 5 = 11111101010 := by
     subst hg; have := v 0; have := v 1; have := v 2; norm_num at *; simp_all
-  have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
   ext k
   rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 - 100 * X) * (1 + 100 * X)) =
     g - 10101 * (g * X ^ 2) + 1010100 * (g * X ^ 4) - 1000000 * (g * X ^ 6) by intro; ring]
-  rcases k with _|_|_|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, h0, h1, h2, h3, h4, h5, hr, -coeff_zero_eq_constantCoeff] <;> norm_num
+  rcases k with _|_|_|_|_|_|k <;> simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X, initial, hr, -coeff_zero_eq_constantCoeff] <;> norm_num
   ring

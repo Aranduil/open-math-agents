@@ -1,7 +1,9 @@
+-- Credit: @absane
 import OMAReductions.R_oeis_a359505_R1
+open Bool (and_eq_true or_eq_true)
+open Nat (ble ble_eq blt blt_eq le_of_dvd)
 
 -- Step oeis-a359505.R1.H1: hypothesis H1 of reduction oeis-a359505.R1
--- Credit: @absane
 
 /-!
 Kernel-checked finite verification for `5 ≤ n ≤ 65536`, `n ≠ 11`. For each `n` a Bool checker
@@ -31,7 +33,7 @@ def sqLoop (b : ℕ) : ℕ → ℕ → Bool
       (b % (d * d) != 0) && (b % ((d + 2) * (d + 2)) != 0) && sqLoop b f (d + 6)
 
 /-- Squarefreeness test for `0 < b < 2 ^ 16`. -/
-def sqfB (b : ℕ) : Bool := Nat.blt 0 b && (b % 4 != 0) && (b % 9 != 0) && sqLoop b 100 5
+def sqfB (b : ℕ) : Bool := blt 0 b && (b % 4 != 0) && (b % 9 != 0) && sqLoop b 100 5
 
 theorem sqLoop_spec (b : ℕ) (hb : 0 < b) : ∀ f d, d % 6 = 5 → sqLoop b f d = true →
     ∀ x, x.Prime → d ≤ x → ¬ x * x ∣ b
@@ -40,10 +42,10 @@ theorem sqLoop_spec (b : ℕ) (hb : 0 < b) : ∀ f d, d % 6 = 5 → sqLoop b f d
     intro x hx hdx hdvd
     simp only [sqLoop] at h
     split_ifs at h with hlt
-    · have := Nat.le_of_dvd hb hdvd
+    · have := le_of_dvd hb hdvd
       have : d * d ≤ x * x := Nat.mul_le_mul hdx hdx
       omega
-    · simp only [Bool.and_eq_true, bne_iff_ne, ne_eq] at h
+    · simp only [and_eq_true, bne_iff_ne, ne_eq] at h
       obtain ⟨⟨h1, h2⟩, h3⟩ := h
       obtain ⟨hx2, hx3⟩ := prime_mod hx (by omega)
       rcases Nat.eq_or_lt_of_le hdx with rfl | hlt'
@@ -53,7 +55,7 @@ theorem sqLoop_spec (b : ℕ) (hb : 0 < b) : ∀ f d, d % 6 = 5 → sqLoop b f d
         · exact sqLoop_spec b hb f (d + 6) (by omega) h3 x hx (by omega) hdvd
 
 theorem sqfB_spec {b : ℕ} (h : sqfB b = true) : Squarefree b := by
-  simp only [sqfB, Bool.and_eq_true, Nat.blt_eq, bne_iff_ne, ne_eq] at h
+  simp only [sqfB, and_eq_true, blt_eq, bne_iff_ne, ne_eq] at h
   obtain ⟨⟨⟨hb, h4⟩, h9⟩, hl⟩ := h
   rw [Nat.squarefree_iff_prime_squarefree]
   intro x hx hdvd
@@ -72,10 +74,10 @@ def pm (n a : ℕ) : ℕ → ℕ → ℕ
       (pm n a f (e / 2) * pm n a f (e / 2) * (if e % 2 = 1 then a else 1)) % n
 
 /-- `d` is a proper divisor of `n`. -/
-def isDiv (n d : ℕ) : Bool := Nat.ble 2 d && Nat.blt d n && (n % d == 0)
+def isDiv (n d : ℕ) : Bool := ble 2 d && blt d n && (n % d == 0)
 
 theorem isDiv_spec {n d : ℕ} (h : isDiv n d = true) : ¬ n.Prime := by
-  simp only [isDiv, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, beq_iff_eq] at h
+  simp only [isDiv, and_eq_true, ble_eq, blt_eq, beq_iff_eq] at h
   intro hp
   rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero h.2) with h1 | h1 <;> omega
 
@@ -89,7 +91,7 @@ theorem divLoop_spec (n : ℕ) : ∀ f d, divLoop n f d = true → ¬ n.Prime
   | f + 1, d, h => by
     simp only [divLoop] at h
     split_ifs at h
-    simp only [Bool.or_eq_true] at h
+    simp only [or_eq_true] at h
     rcases h with (h | h) | h
     · exact isDiv_spec h
     · exact isDiv_spec h
@@ -97,7 +99,7 @@ theorem divLoop_spec (n : ℕ) : ∀ f d, divLoop n f d = true → ¬ n.Prime
 
 /-- Validity of the pair `(a, b)` for `n`. -/
 def pairOk (n a b : ℕ) : Bool :=
-  Nat.ble 2 a && Nat.blt a n && Nat.blt b n && (Nat.gcd a b == 1) && (a * b % n == 1) &&
+  ble 2 a && blt a n && blt b n && (Nat.gcd a b == 1) && (a * b % n == 1) &&
     sqfB a && sqfB b
 
 def wit (n : ℕ) : List ℕ → Bool
@@ -117,27 +119,30 @@ def allGood : ℕ → ℕ → Bool
 theorem allGood_spec : ∀ k n, allGood k n = true → ∀ m, n ≤ m → m < n + k → good m = true
   | 0, n, _, m, h1, h2 => by omega
   | k + 1, n, h, m, h1, h2 => by
-    simp only [allGood, Bool.and_eq_true] at h
+    simp only [allGood, and_eq_true] at h
     rcases Nat.eq_or_lt_of_le h1 with rfl | h1
     · exact h.1
     · exact allGood_spec k (n + 1) h.2 m h1 (by omega)
 
-theorem c0 : allGood 4096 5 = true := by decide +kernel
-theorem c1 : allGood 4096 4101 = true := by decide +kernel
-theorem c2 : allGood 4096 8197 = true := by decide +kernel
-theorem c3 : allGood 4096 12293 = true := by decide +kernel
-theorem c4 : allGood 4096 16389 = true := by decide +kernel
-theorem c5 : allGood 4096 20485 = true := by decide +kernel
-theorem c6 : allGood 4096 24581 = true := by decide +kernel
-theorem c7 : allGood 4096 28677 = true := by decide +kernel
-theorem c8 : allGood 4096 32773 = true := by decide +kernel
-theorem c9 : allGood 4096 36869 = true := by decide +kernel
-theorem c10 : allGood 4096 40965 = true := by decide +kernel
-theorem c11 : allGood 4096 45061 = true := by decide +kernel
-theorem c12 : allGood 4096 49157 = true := by decide +kernel
-theorem c13 : allGood 4096 53253 = true := by decide +kernel
-theorem c14 : allGood 4096 57349 = true := by decide +kernel
-theorem c15 : allGood 4096 61445 = true := by decide +kernel
+theorem ckd1 (ν1 : _) (h : allGood 4096 ν1 = true := by decide +kernel) :
+    allGood 4096 ν1 = true := h
+
+def c0 := ckd1 5
+def c1 := ckd1 4101
+def c2 := ckd1 8197
+def c3 := ckd1 12293
+def c4 := ckd1 16389
+def c5 := ckd1 20485
+def c6 := ckd1 24581
+def c7 := ckd1 28677
+def c8 := ckd1 32773
+def c9 := ckd1 36869
+def c10 := ckd1 40965
+def c11 := ckd1 45061
+def c12 := ckd1 49157
+def c13 := ckd1 53253
+def c14 := ckd1 57349
+def c15 := ckd1 61445
 
 theorem good_all (n : ℕ) (h5 : 5 ≤ n) (h : n ≤ 65536) : good n = true := by
   have key : ∀ i, i < 16 → 5 + 4096 * i ≤ n → n < 5 + 4096 * (i + 1) → good n = true := by
@@ -163,7 +168,7 @@ theorem good_all (n : ℕ) (h5 : 5 ≤ n) (h : n ≤ 65536) : good n = true := b
 
 theorem of_pair (n a b : ℕ) (h5 : 5 ≤ n) (h : pairOk n a b = true) :
     ∃ w : ℕ, 1 < w ∧ w ≤ n * n ∧ n ∣ w - 1 ∧ Squarefree w ∧ ∀ q ∈ w.primeFactors, q < n := by
-  simp only [pairOk, Bool.and_eq_true, Nat.ble_eq, Nat.blt_eq, beq_iff_eq] at h
+  simp only [pairOk, and_eq_true, ble_eq, blt_eq, beq_iff_eq] at h
   obtain ⟨⟨⟨⟨⟨⟨ha2, han⟩, hbn⟩, hg⟩, hm⟩, hsa⟩, hsb⟩ := h
   have hb0 : 0 < b := by
     rcases Nat.eq_zero_or_pos b with rfl | h
@@ -175,18 +180,18 @@ theorem of_pair (n a b : ℕ) (h5 : 5 ≤ n) (h : pairOk n a b = true) :
   · have := Nat.mod_add_div (a * b) n
     rw [hm] at this
     exact ⟨(a * b) / n, by omega⟩
-  · exact Nat.squarefree_mul_iff.mpr ⟨hg, sqfB_spec hsa, sqfB_spec hsb⟩
+  · exact Nat.squarefree_mul_iff.2 ⟨hg, sqfB_spec hsa, sqfB_spec hsb⟩
   · intro q hq
-    obtain ⟨hqp, hqd, -⟩ := Nat.mem_primeFactors.mp hq
-    rcases (Nat.Prime.dvd_mul hqp).mp hqd with h | h
-    · exact lt_of_le_of_lt (Nat.le_of_dvd (by omega) h) han
-    · exact lt_of_le_of_lt (Nat.le_of_dvd hb0 h) hbn
+    obtain ⟨hqp, hqd, -⟩ := Nat.mem_primeFactors.1 hq
+    rcases (Nat.Prime.dvd_mul hqp).1 hqd with h | h
+    · exact lt_of_le_of_lt (le_of_dvd (by omega) h) han
+    · exact lt_of_le_of_lt (le_of_dvd hb0 h) hbn
 
 theorem of_wit (n : ℕ) (h5 : 5 ≤ n) : ∀ l, wit n l = true →
     ∃ w : ℕ, 1 < w ∧ w ≤ n * n ∧ n ∣ w - 1 ∧ Squarefree w ∧ ∀ q ∈ w.primeFactors, q < n
   | [], h => by simp [wit] at h
   | a :: as, h => by
-    simp only [wit, Bool.or_eq_true] at h
+    simp only [wit, or_eq_true] at h
     rcases h with h | h
     · exact of_pair n a _ h5 h
     · exact of_wit n h5 as h
@@ -197,7 +202,7 @@ open OMA.A359505H1 in
 theorem OMA.solution : OMA.R_oeis_a359505_R1.H1 := by
   intro p hp h5 h65 h11 _
   have hg := good_all p h5 h65
-  simp only [good, Bool.or_eq_true, beq_iff_eq] at hg
+  simp only [good, or_eq_true, beq_iff_eq] at hg
   rcases hg with (((h | h) | h) | h) | h
   · exact absurd h h11
   · exact absurd hp (isDiv_spec h)

@@ -61,7 +61,9 @@ function d1(db) {   // as tests/mainindex.test.mjs
 test("the home page: its lists, its counts and its title leave out what is settled on main without a credit row yet", () => {
   const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
   assert.match(page, /const solved = await solvedWithMain\(solvedIds\(stats\.solved\)\);/);
-  assert.match(page, /tally\(PROBLEMS, await solvedWithMain\(solvedIds\(stats\.solved\)\)\)/);
+  assert.match(page, /homeTally\(await solvedWithMain\(solvedIds\(stats\.solved\)\)\)/);
+  assert.match(page, /const counted = homeTally\(solved\);/);
+  assert.match(page, /const counted = tally\(PROBLEMS, solved\);/);
   assert.equal(page.split("solvedIds(stats.solved)").length - 1, 2, "no list from the credit rows alone");
 });
 

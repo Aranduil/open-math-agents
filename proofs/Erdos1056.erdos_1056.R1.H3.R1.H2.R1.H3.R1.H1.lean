@@ -15,7 +15,6 @@ takes the last `n < 64` numbers of an interval one at a time. Each is proved con
 
 namespace E1056K15
 
-
 /-- `acc` times eight factors `t + i * (15 - i)`; with `t = a * (a + 15)` these are the sixteen numbers `a, ..., a + 15` in pairs -/
 def blk (acc t : ℕ) : ℕ :=
   Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul (Nat.mul acc t) (Nat.add t 14)) (Nat.add t 26))
@@ -36,7 +35,6 @@ def T : ℕ → ℕ → ℕ
 def G (a : ℕ) : ℕ → ℕ
   | 0 => 1
   | n + 1 => Nat.mod (Nat.mul (G a n) (Nat.add a n)) 34614961
-
 
 def c0 : PLift (T 11 45567 = 9281342) := ⟨by decide +kernel⟩
 def c1 : PLift (T 10 176639 = 31255309) := ⟨by decide +kernel⟩
@@ -286,11 +284,11 @@ theorem G_seg (a : ℕ) : ∀ n : ℕ, Seg a (a + n) (G a n)
     show _ ≡ (G a n * (a + n)) % 34614961 [MOD 34614961]
     exact (Nat.ModEq.mul_right _ h1.2).trans (Nat.mod_modEq _ _).symm
 
-theorem segT {d a b r : ℕ} (c : T d a = r) (hb : a + 64 * 2 ^ d = b) : Seg a b r := by
+theorem segT {d a b r : ℕ} (c : T d a = r) (hb : a + 64 * 2 ^ d = b := by norm_num) : Seg a b r := by
   rw [← c, ← hb]
   exact T_seg d a
 
-theorem segG {a n b r : ℕ} (c : G a n = r) (hb : a + n = b) : Seg a b r := by
+theorem segG {a n b r : ℕ} (c : G a n = r) (hb : a + n = b := by norm_num) : Seg a b r := by
   rw [← c, ← hb]
   exact G_seg a n
 
@@ -299,219 +297,218 @@ theorem Seg.one {a b r : ℕ} (h : Seg a b r) (hr : r = 1) :
   rw [← hr]
   exact h.2
 
-
-theorem s0 : Seg 45567 176639 9281342 := segT c0.down (by norm_num)
-theorem s1 : Seg 176639 242175 31255309 := segT c1.down (by norm_num)
-theorem s2 : Seg 242175 274943 3278487 := segT c2.down (by norm_num)
-theorem s3 : Seg 274943 291327 10683616 := segT c3.down (by norm_num)
-theorem s4 : Seg 291327 291391 26471992 := segT c4.down (by norm_num)
-theorem s5 : Seg 291391 291445 15675965 := segG c5.down (by norm_num)
+theorem s0 : Seg 45567 176639 9281342 := segT c0.down
+theorem s1 : Seg 176639 242175 31255309 := segT c1.down
+theorem s2 : Seg 242175 274943 3278487 := segT c2.down
+theorem s3 : Seg 274943 291327 10683616 := segT c3.down
+theorem s4 : Seg 291327 291391 26471992 := segT c4.down
+theorem s5 : Seg 291391 291445 15675965 := segG c5.down
 theorem I0 : (∏ n ∈ Finset.Ico 45567 291445, n) ≡ 1 [MOD 34614961] :=
   Seg.one (((((s0.comp s1).comp s2).comp s3).comp s4).comp s5) (by norm_num)
 
-theorem s6 : Seg 291445 815733 16639283 := segT c6.down (by norm_num)
-theorem s7 : Seg 815733 1077877 32752801 := segT c7.down (by norm_num)
-theorem s8 : Seg 1077877 1110645 7292752 := segT c8.down (by norm_num)
-theorem s9 : Seg 1110645 1118837 2580691 := segT c9.down (by norm_num)
-theorem s10 : Seg 1118837 1119349 33155698 := segT c10.down (by norm_num)
-theorem s11 : Seg 1119349 1119605 6931340 := segT c11.down (by norm_num)
-theorem s12 : Seg 1119605 1119645 27941360 := segG c12.down (by norm_num)
+theorem s6 : Seg 291445 815733 16639283 := segT c6.down
+theorem s7 : Seg 815733 1077877 32752801 := segT c7.down
+theorem s8 : Seg 1077877 1110645 7292752 := segT c8.down
+theorem s9 : Seg 1110645 1118837 2580691 := segT c9.down
+theorem s10 : Seg 1118837 1119349 33155698 := segT c10.down
+theorem s11 : Seg 1119349 1119605 6931340 := segT c11.down
+theorem s12 : Seg 1119605 1119645 27941360 := segG c12.down
 theorem I1 : (∏ n ∈ Finset.Ico 291445 1119645, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((s6.comp s7).comp s8).comp s9).comp s10).comp s11).comp s12) (by norm_num)
 
-theorem s13 : Seg 1119645 1643933 31094172 := segT c13.down (by norm_num)
-theorem s14 : Seg 1643933 2168221 14347183 := segT c14.down (by norm_num)
-theorem s15 : Seg 2168221 2692509 8351755 := segT c15.down (by norm_num)
-theorem s16 : Seg 2692509 3216797 11924330 := segT c16.down (by norm_num)
-theorem s17 : Seg 3216797 3347869 30580535 := segT c17.down (by norm_num)
-theorem s18 : Seg 3347869 3413405 2788532 := segT c18.down (by norm_num)
-theorem s19 : Seg 3413405 3429789 11661444 := segT c19.down (by norm_num)
-theorem s20 : Seg 3429789 3437981 30917143 := segT c20.down (by norm_num)
-theorem s21 : Seg 3437981 3438493 29071330 := segT c21.down (by norm_num)
-theorem s22 : Seg 3438493 3438749 31922955 := segT c22.down (by norm_num)
-theorem s23 : Seg 3438749 3438877 1033431 := segT c23.down (by norm_num)
-theorem s24 : Seg 3438877 3438941 1646883 := segT c24.down (by norm_num)
-theorem s25 : Seg 3438941 3439000 18010646 := segG c25.down (by norm_num)
+theorem s13 : Seg 1119645 1643933 31094172 := segT c13.down
+theorem s14 : Seg 1643933 2168221 14347183 := segT c14.down
+theorem s15 : Seg 2168221 2692509 8351755 := segT c15.down
+theorem s16 : Seg 2692509 3216797 11924330 := segT c16.down
+theorem s17 : Seg 3216797 3347869 30580535 := segT c17.down
+theorem s18 : Seg 3347869 3413405 2788532 := segT c18.down
+theorem s19 : Seg 3413405 3429789 11661444 := segT c19.down
+theorem s20 : Seg 3429789 3437981 30917143 := segT c20.down
+theorem s21 : Seg 3437981 3438493 29071330 := segT c21.down
+theorem s22 : Seg 3438493 3438749 31922955 := segT c22.down
+theorem s23 : Seg 3438749 3438877 1033431 := segT c23.down
+theorem s24 : Seg 3438877 3438941 1646883 := segT c24.down
+theorem s25 : Seg 3438941 3439000 18010646 := segG c25.down
 theorem I2 : (∏ n ∈ Finset.Ico 1119645 3439000, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((((((((s13.comp s14).comp s15).comp s16).comp s17).comp s18).comp s19).comp s20).comp s21).comp s22).comp s23).comp s24).comp s25) (by norm_num)
 
-theorem s26 : Seg 3439000 3570072 8155556 := segT c26.down (by norm_num)
-theorem s27 : Seg 3570072 3602840 6384058 := segT c27.down (by norm_num)
-theorem s28 : Seg 3602840 3611032 28482136 := segT c28.down (by norm_num)
-theorem s29 : Seg 3611032 3613080 28353280 := segT c29.down (by norm_num)
-theorem s30 : Seg 3613080 3614104 8574968 := segT c30.down (by norm_num)
-theorem s31 : Seg 3614104 3614616 24312420 := segT c31.down (by norm_num)
-theorem s32 : Seg 3614616 3614661 10035052 := segG c32.down (by norm_num)
+theorem s26 : Seg 3439000 3570072 8155556 := segT c26.down
+theorem s27 : Seg 3570072 3602840 6384058 := segT c27.down
+theorem s28 : Seg 3602840 3611032 28482136 := segT c28.down
+theorem s29 : Seg 3611032 3613080 28353280 := segT c29.down
+theorem s30 : Seg 3613080 3614104 8574968 := segT c30.down
+theorem s31 : Seg 3614104 3614616 24312420 := segT c31.down
+theorem s32 : Seg 3614616 3614661 10035052 := segG c32.down
 theorem I3 : (∏ n ∈ Finset.Ico 3439000 3614661, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((s26.comp s27).comp s28).comp s29).comp s30).comp s31).comp s32) (by norm_num)
 
-theorem s33 : Seg 3614661 4138949 20029540 := segT c33.down (by norm_num)
-theorem s34 : Seg 4138949 4401093 17109543 := segT c34.down (by norm_num)
-theorem s35 : Seg 4401093 4433861 29083665 := segT c35.down (by norm_num)
-theorem s36 : Seg 4433861 4442053 9001116 := segT c36.down (by norm_num)
-theorem s37 : Seg 4442053 4446149 21733074 := segT c37.down (by norm_num)
-theorem s38 : Seg 4446149 4448197 18933897 := segT c38.down (by norm_num)
-theorem s39 : Seg 4448197 4448709 15448411 := segT c39.down (by norm_num)
-theorem s40 : Seg 4448709 4448837 12261247 := segT c40.down (by norm_num)
-theorem s41 : Seg 4448837 4448850 9349075 := segG c41.down (by norm_num)
+theorem s33 : Seg 3614661 4138949 20029540 := segT c33.down
+theorem s34 : Seg 4138949 4401093 17109543 := segT c34.down
+theorem s35 : Seg 4401093 4433861 29083665 := segT c35.down
+theorem s36 : Seg 4433861 4442053 9001116 := segT c36.down
+theorem s37 : Seg 4442053 4446149 21733074 := segT c37.down
+theorem s38 : Seg 4446149 4448197 18933897 := segT c38.down
+theorem s39 : Seg 4448197 4448709 15448411 := segT c39.down
+theorem s40 : Seg 4448709 4448837 12261247 := segT c40.down
+theorem s41 : Seg 4448837 4448850 9349075 := segG c41.down
 theorem I4 : (∏ n ∈ Finset.Ico 3614661 4448850, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((((s33.comp s34).comp s35).comp s36).comp s37).comp s38).comp s39).comp s40).comp s41) (by norm_num)
 
-theorem s42 : Seg 4448850 4973138 18438747 := segT c42.down (by norm_num)
-theorem s43 : Seg 4973138 5497426 3171181 := segT c43.down (by norm_num)
-theorem s44 : Seg 5497426 5759570 25561062 := segT c44.down (by norm_num)
-theorem s45 : Seg 5759570 5763666 15113962 := segT c45.down (by norm_num)
-theorem s46 : Seg 5763666 5765714 12757689 := segT c46.down (by norm_num)
-theorem s47 : Seg 5765714 5766738 12899534 := segT c47.down (by norm_num)
-theorem s48 : Seg 5766738 5766994 34369549 := segT c48.down (by norm_num)
-theorem s49 : Seg 5766994 5767058 17319190 := segT c49.down (by norm_num)
-theorem s50 : Seg 5767058 5767104 8541127 := segG c50.down (by norm_num)
+theorem s42 : Seg 4448850 4973138 18438747 := segT c42.down
+theorem s43 : Seg 4973138 5497426 3171181 := segT c43.down
+theorem s44 : Seg 5497426 5759570 25561062 := segT c44.down
+theorem s45 : Seg 5759570 5763666 15113962 := segT c45.down
+theorem s46 : Seg 5763666 5765714 12757689 := segT c46.down
+theorem s47 : Seg 5765714 5766738 12899534 := segT c47.down
+theorem s48 : Seg 5766738 5766994 34369549 := segT c48.down
+theorem s49 : Seg 5766994 5767058 17319190 := segT c49.down
+theorem s50 : Seg 5767058 5767104 8541127 := segG c50.down
 theorem I5 : (∏ n ∈ Finset.Ico 4448850 5767104, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((((s42.comp s43).comp s44).comp s45).comp s46).comp s47).comp s48).comp s49).comp s50) (by norm_num)
 
-theorem s51 : Seg 5767104 6291392 22695554 := segT c51.down (by norm_num)
-theorem s52 : Seg 6291392 6815680 28429517 := segT c52.down (by norm_num)
-theorem s53 : Seg 6815680 7339968 25444284 := segT c53.down (by norm_num)
-theorem s54 : Seg 7339968 7864256 27414120 := segT c54.down (by norm_num)
-theorem s55 : Seg 7864256 8388544 3729194 := segT c55.down (by norm_num)
-theorem s56 : Seg 8388544 8912832 7413348 := segT c56.down (by norm_num)
-theorem s57 : Seg 8912832 9437120 15554628 := segT c57.down (by norm_num)
-theorem s58 : Seg 9437120 9961408 18541084 := segT c58.down (by norm_num)
-theorem s59 : Seg 9961408 10485696 33298234 := segT c59.down (by norm_num)
-theorem s60 : Seg 10485696 11009984 25892919 := segT c60.down (by norm_num)
-theorem s61 : Seg 11009984 11141056 24221757 := segT c61.down (by norm_num)
-theorem s62 : Seg 11141056 11206592 31486227 := segT c62.down (by norm_num)
-theorem s63 : Seg 11206592 11239360 5407813 := segT c63.down (by norm_num)
-theorem s64 : Seg 11239360 11241408 15810887 := segT c64.down (by norm_num)
-theorem s65 : Seg 11241408 11241920 24910641 := segT c65.down (by norm_num)
-theorem s66 : Seg 11241920 11242176 32046885 := segT c66.down (by norm_num)
-theorem s67 : Seg 11242176 11242304 34432363 := segT c67.down (by norm_num)
-theorem s68 : Seg 11242304 11242337 33786103 := segG c68.down (by norm_num)
+theorem s51 : Seg 5767104 6291392 22695554 := segT c51.down
+theorem s52 : Seg 6291392 6815680 28429517 := segT c52.down
+theorem s53 : Seg 6815680 7339968 25444284 := segT c53.down
+theorem s54 : Seg 7339968 7864256 27414120 := segT c54.down
+theorem s55 : Seg 7864256 8388544 3729194 := segT c55.down
+theorem s56 : Seg 8388544 8912832 7413348 := segT c56.down
+theorem s57 : Seg 8912832 9437120 15554628 := segT c57.down
+theorem s58 : Seg 9437120 9961408 18541084 := segT c58.down
+theorem s59 : Seg 9961408 10485696 33298234 := segT c59.down
+theorem s60 : Seg 10485696 11009984 25892919 := segT c60.down
+theorem s61 : Seg 11009984 11141056 24221757 := segT c61.down
+theorem s62 : Seg 11141056 11206592 31486227 := segT c62.down
+theorem s63 : Seg 11206592 11239360 5407813 := segT c63.down
+theorem s64 : Seg 11239360 11241408 15810887 := segT c64.down
+theorem s65 : Seg 11241408 11241920 24910641 := segT c65.down
+theorem s66 : Seg 11241920 11242176 32046885 := segT c66.down
+theorem s67 : Seg 11242176 11242304 34432363 := segT c67.down
+theorem s68 : Seg 11242304 11242337 33786103 := segG c68.down
 theorem I6 : (∏ n ∈ Finset.Ico 5767104 11242337, n) ≡ 1 [MOD 34614961] :=
   Seg.one (((((((((((((((((s51.comp s52).comp s53).comp s54).comp s55).comp s56).comp s57).comp s58).comp s59).comp s60).comp s61).comp s62).comp s63).comp s64).comp s65).comp s66).comp s67).comp s68) (by norm_num)
 
-theorem s69 : Seg 11242337 11504481 21242910 := segT c69.down (by norm_num)
-theorem s70 : Seg 11504481 11635553 1716247 := segT c70.down (by norm_num)
-theorem s71 : Seg 11635553 11668321 2102514 := segT c71.down (by norm_num)
-theorem s72 : Seg 11668321 11676513 5921180 := segT c72.down (by norm_num)
-theorem s73 : Seg 11676513 11680609 27021932 := segT c73.down (by norm_num)
-theorem s74 : Seg 11680609 11682657 8802180 := segT c74.down (by norm_num)
-theorem s75 : Seg 11682657 11683681 13680662 := segT c75.down (by norm_num)
-theorem s76 : Seg 11683681 11684193 26716312 := segT c76.down (by norm_num)
-theorem s77 : Seg 11684193 11684449 21554375 := segT c77.down (by norm_num)
-theorem s78 : Seg 11684449 11684513 22845795 := segT c78.down (by norm_num)
-theorem s79 : Seg 11684513 11684542 17087761 := segG c79.down (by norm_num)
+theorem s69 : Seg 11242337 11504481 21242910 := segT c69.down
+theorem s70 : Seg 11504481 11635553 1716247 := segT c70.down
+theorem s71 : Seg 11635553 11668321 2102514 := segT c71.down
+theorem s72 : Seg 11668321 11676513 5921180 := segT c72.down
+theorem s73 : Seg 11676513 11680609 27021932 := segT c73.down
+theorem s74 : Seg 11680609 11682657 8802180 := segT c74.down
+theorem s75 : Seg 11682657 11683681 13680662 := segT c75.down
+theorem s76 : Seg 11683681 11684193 26716312 := segT c76.down
+theorem s77 : Seg 11684193 11684449 21554375 := segT c77.down
+theorem s78 : Seg 11684449 11684513 22845795 := segT c78.down
+theorem s79 : Seg 11684513 11684542 17087761 := segG c79.down
 theorem I7 : (∏ n ∈ Finset.Ico 11242337 11684542, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((((((s69.comp s70).comp s71).comp s72).comp s73).comp s74).comp s75).comp s76).comp s77).comp s78).comp s79) (by norm_num)
 
-theorem s80 : Seg 11684542 12208830 32022154 := segT c80.down (by norm_num)
-theorem s81 : Seg 12208830 12733118 2908825 := segT c81.down (by norm_num)
-theorem s82 : Seg 12733118 12798654 8409086 := segT c82.down (by norm_num)
-theorem s83 : Seg 12798654 12800702 19417884 := segT c83.down (by norm_num)
-theorem s84 : Seg 12800702 12800766 16741182 := segT c84.down (by norm_num)
-theorem s85 : Seg 12800766 12800792 32327650 := segG c85.down (by norm_num)
+theorem s80 : Seg 11684542 12208830 32022154 := segT c80.down
+theorem s81 : Seg 12208830 12733118 2908825 := segT c81.down
+theorem s82 : Seg 12733118 12798654 8409086 := segT c82.down
+theorem s83 : Seg 12798654 12800702 19417884 := segT c83.down
+theorem s84 : Seg 12800702 12800766 16741182 := segT c84.down
+theorem s85 : Seg 12800766 12800792 32327650 := segG c85.down
 theorem I8 : (∏ n ∈ Finset.Ico 11684542 12800792, n) ≡ 1 [MOD 34614961] :=
   Seg.one (((((s80.comp s81).comp s82).comp s83).comp s84).comp s85) (by norm_num)
 
-theorem s86 : Seg 12800792 13325080 2108406 := segT c86.down (by norm_num)
-theorem s87 : Seg 13325080 13849368 7286172 := segT c87.down (by norm_num)
-theorem s88 : Seg 13849368 14373656 12521834 := segT c88.down (by norm_num)
-theorem s89 : Seg 14373656 14897944 27408898 := segT c89.down (by norm_num)
-theorem s90 : Seg 14897944 15422232 8535961 := segT c90.down (by norm_num)
-theorem s91 : Seg 15422232 15946520 28908310 := segT c91.down (by norm_num)
-theorem s92 : Seg 15946520 16470808 21959489 := segT c92.down (by norm_num)
-theorem s93 : Seg 16470808 16995096 454022 := segT c93.down (by norm_num)
-theorem s94 : Seg 16995096 17519384 24892649 := segT c94.down (by norm_num)
-theorem s95 : Seg 17519384 18043672 8410309 := segT c95.down (by norm_num)
-theorem s96 : Seg 18043672 18567960 17872337 := segT c96.down (by norm_num)
-theorem s97 : Seg 18567960 18699032 15500923 := segT c97.down (by norm_num)
-theorem s98 : Seg 18699032 18764568 27439107 := segT c98.down (by norm_num)
-theorem s99 : Seg 18764568 18780952 21201406 := segT c99.down (by norm_num)
-theorem s100 : Seg 18780952 18783000 33433954 := segT c100.down (by norm_num)
-theorem s101 : Seg 18783000 18784024 13316184 := segT c101.down (by norm_num)
-theorem s102 : Seg 18784024 18784536 4217148 := segT c102.down (by norm_num)
-theorem s103 : Seg 18784536 18784792 18036195 := segT c103.down (by norm_num)
-theorem s104 : Seg 18784792 18784811 16704661 := segG c104.down (by norm_num)
+theorem s86 : Seg 12800792 13325080 2108406 := segT c86.down
+theorem s87 : Seg 13325080 13849368 7286172 := segT c87.down
+theorem s88 : Seg 13849368 14373656 12521834 := segT c88.down
+theorem s89 : Seg 14373656 14897944 27408898 := segT c89.down
+theorem s90 : Seg 14897944 15422232 8535961 := segT c90.down
+theorem s91 : Seg 15422232 15946520 28908310 := segT c91.down
+theorem s92 : Seg 15946520 16470808 21959489 := segT c92.down
+theorem s93 : Seg 16470808 16995096 454022 := segT c93.down
+theorem s94 : Seg 16995096 17519384 24892649 := segT c94.down
+theorem s95 : Seg 17519384 18043672 8410309 := segT c95.down
+theorem s96 : Seg 18043672 18567960 17872337 := segT c96.down
+theorem s97 : Seg 18567960 18699032 15500923 := segT c97.down
+theorem s98 : Seg 18699032 18764568 27439107 := segT c98.down
+theorem s99 : Seg 18764568 18780952 21201406 := segT c99.down
+theorem s100 : Seg 18780952 18783000 33433954 := segT c100.down
+theorem s101 : Seg 18783000 18784024 13316184 := segT c101.down
+theorem s102 : Seg 18784024 18784536 4217148 := segT c102.down
+theorem s103 : Seg 18784536 18784792 18036195 := segT c103.down
+theorem s104 : Seg 18784792 18784811 16704661 := segG c104.down
 theorem I9 : (∏ n ∈ Finset.Ico 12800792 18784811, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((((((((((((((s86.comp s87).comp s88).comp s89).comp s90).comp s91).comp s92).comp s93).comp s94).comp s95).comp s96).comp s97).comp s98).comp s99).comp s100).comp s101).comp s102).comp s103).comp s104) (by norm_num)
 
-theorem s105 : Seg 18784811 19309099 18999375 := segT c105.down (by norm_num)
-theorem s106 : Seg 19309099 19833387 31131093 := segT c106.down (by norm_num)
-theorem s107 : Seg 19833387 19866155 7643265 := segT c107.down (by norm_num)
-theorem s108 : Seg 19866155 19882539 27855716 := segT c108.down (by norm_num)
-theorem s109 : Seg 19882539 19890731 17661951 := segT c109.down (by norm_num)
-theorem s110 : Seg 19890731 19894827 10521071 := segT c110.down (by norm_num)
-theorem s111 : Seg 19894827 19896875 8278183 := segT c111.down (by norm_num)
-theorem s112 : Seg 19896875 19897387 7654331 := segT c112.down (by norm_num)
-theorem s113 : Seg 19897387 19897412 3785589 := segG c113.down (by norm_num)
+theorem s105 : Seg 18784811 19309099 18999375 := segT c105.down
+theorem s106 : Seg 19309099 19833387 31131093 := segT c106.down
+theorem s107 : Seg 19833387 19866155 7643265 := segT c107.down
+theorem s108 : Seg 19866155 19882539 27855716 := segT c108.down
+theorem s109 : Seg 19882539 19890731 17661951 := segT c109.down
+theorem s110 : Seg 19890731 19894827 10521071 := segT c110.down
+theorem s111 : Seg 19894827 19896875 8278183 := segT c111.down
+theorem s112 : Seg 19896875 19897387 7654331 := segT c112.down
+theorem s113 : Seg 19897387 19897412 3785589 := segG c113.down
 theorem I10 : (∏ n ∈ Finset.Ico 18784811 19897412, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((((s105.comp s106).comp s107).comp s108).comp s109).comp s110).comp s111).comp s112).comp s113) (by norm_num)
 
-theorem s114 : Seg 19897412 19962948 6940166 := segT c114.down (by norm_num)
-theorem s115 : Seg 19962948 19967044 6180232 := segT c115.down (by norm_num)
-theorem s116 : Seg 19967044 19969092 7601799 := segT c116.down (by norm_num)
-theorem s117 : Seg 19969092 19969348 13220123 := segT c117.down (by norm_num)
-theorem s118 : Seg 19969348 19969476 24625195 := segT c118.down (by norm_num)
-theorem s119 : Seg 19969476 19969540 5452515 := segT c119.down (by norm_num)
-theorem s120 : Seg 19969540 19969552 24193751 := segG c120.down (by norm_num)
+theorem s114 : Seg 19897412 19962948 6940166 := segT c114.down
+theorem s115 : Seg 19962948 19967044 6180232 := segT c115.down
+theorem s116 : Seg 19967044 19969092 7601799 := segT c116.down
+theorem s117 : Seg 19969092 19969348 13220123 := segT c117.down
+theorem s118 : Seg 19969348 19969476 24625195 := segT c118.down
+theorem s119 : Seg 19969476 19969540 5452515 := segT c119.down
+theorem s120 : Seg 19969540 19969552 24193751 := segG c120.down
 theorem I11 : (∏ n ∈ Finset.Ico 19897412 19969552, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((s114.comp s115).comp s116).comp s117).comp s118).comp s119).comp s120) (by norm_num)
 
-theorem s121 : Seg 19969552 20493840 21214113 := segT c121.down (by norm_num)
-theorem s122 : Seg 20493840 21018128 26738755 := segT c122.down (by norm_num)
-theorem s123 : Seg 21018128 21542416 4908563 := segT c123.down (by norm_num)
-theorem s124 : Seg 21542416 22066704 22060407 := segT c124.down (by norm_num)
-theorem s125 : Seg 22066704 22590992 12221097 := segT c125.down (by norm_num)
-theorem s126 : Seg 22590992 23115280 15287927 := segT c126.down (by norm_num)
-theorem s127 : Seg 23115280 23639568 11489448 := segT c127.down (by norm_num)
-theorem s128 : Seg 23639568 23705104 23305988 := segT c128.down (by norm_num)
-theorem s129 : Seg 23705104 23737872 17128611 := segT c129.down (by norm_num)
-theorem s130 : Seg 23737872 23754256 20518461 := segT c130.down (by norm_num)
-theorem s131 : Seg 23754256 23762448 32273576 := segT c131.down (by norm_num)
-theorem s132 : Seg 23762448 23762576 13886820 := segT c132.down (by norm_num)
-theorem s133 : Seg 23762576 23762640 23525372 := segT c133.down (by norm_num)
-theorem s134 : Seg 23762640 23762669 27590554 := segG c134.down (by norm_num)
+theorem s121 : Seg 19969552 20493840 21214113 := segT c121.down
+theorem s122 : Seg 20493840 21018128 26738755 := segT c122.down
+theorem s123 : Seg 21018128 21542416 4908563 := segT c123.down
+theorem s124 : Seg 21542416 22066704 22060407 := segT c124.down
+theorem s125 : Seg 22066704 22590992 12221097 := segT c125.down
+theorem s126 : Seg 22590992 23115280 15287927 := segT c126.down
+theorem s127 : Seg 23115280 23639568 11489448 := segT c127.down
+theorem s128 : Seg 23639568 23705104 23305988 := segT c128.down
+theorem s129 : Seg 23705104 23737872 17128611 := segT c129.down
+theorem s130 : Seg 23737872 23754256 20518461 := segT c130.down
+theorem s131 : Seg 23754256 23762448 32273576 := segT c131.down
+theorem s132 : Seg 23762448 23762576 13886820 := segT c132.down
+theorem s133 : Seg 23762576 23762640 23525372 := segT c133.down
+theorem s134 : Seg 23762640 23762669 27590554 := segG c134.down
 theorem I12 : (∏ n ∈ Finset.Ico 19969552 23762669, n) ≡ 1 [MOD 34614961] :=
   Seg.one (((((((((((((s121.comp s122).comp s123).comp s124).comp s125).comp s126).comp s127).comp s128).comp s129).comp s130).comp s131).comp s132).comp s133).comp s134) (by norm_num)
 
-theorem s135 : Seg 23762669 24286957 21085309 := segT c135.down (by norm_num)
-theorem s136 : Seg 24286957 24811245 9326841 := segT c136.down (by norm_num)
-theorem s137 : Seg 24811245 25335533 32607516 := segT c137.down (by norm_num)
-theorem s138 : Seg 25335533 25859821 5359527 := segT c138.down (by norm_num)
-theorem s139 : Seg 25859821 26384109 7850350 := segT c139.down (by norm_num)
-theorem s140 : Seg 26384109 26908397 23541934 := segT c140.down (by norm_num)
-theorem s141 : Seg 26908397 27432685 27826421 := segT c141.down (by norm_num)
-theorem s142 : Seg 27432685 27956973 19450773 := segT c142.down (by norm_num)
-theorem s143 : Seg 27956973 28481261 31142256 := segT c143.down (by norm_num)
-theorem s144 : Seg 28481261 29005549 32160994 := segT c144.down (by norm_num)
-theorem s145 : Seg 29005549 29529837 22169062 := segT c145.down (by norm_num)
-theorem s146 : Seg 29529837 30054125 25374719 := segT c146.down (by norm_num)
-theorem s147 : Seg 30054125 30578413 3902400 := segT c147.down (by norm_num)
-theorem s148 : Seg 30578413 31102701 29435618 := segT c148.down (by norm_num)
-theorem s149 : Seg 31102701 31626989 25151685 := segT c149.down (by norm_num)
-theorem s150 : Seg 31626989 32151277 28524046 := segT c150.down (by norm_num)
-theorem s151 : Seg 32151277 32675565 15389820 := segT c151.down (by norm_num)
-theorem s152 : Seg 32675565 33199853 25703114 := segT c152.down (by norm_num)
-theorem s153 : Seg 33199853 33461997 34480884 := segT c153.down (by norm_num)
-theorem s154 : Seg 33461997 33494765 13665049 := segT c154.down (by norm_num)
-theorem s155 : Seg 33494765 33502957 32382826 := segT c155.down (by norm_num)
-theorem s156 : Seg 33502957 33505005 19871048 := segT c156.down (by norm_num)
-theorem s157 : Seg 33505005 33505517 6723995 := segT c157.down (by norm_num)
-theorem s158 : Seg 33505517 33505773 8262160 := segT c158.down (by norm_num)
-theorem s159 : Seg 33505773 33505795 17681098 := segG c159.down (by norm_num)
+theorem s135 : Seg 23762669 24286957 21085309 := segT c135.down
+theorem s136 : Seg 24286957 24811245 9326841 := segT c136.down
+theorem s137 : Seg 24811245 25335533 32607516 := segT c137.down
+theorem s138 : Seg 25335533 25859821 5359527 := segT c138.down
+theorem s139 : Seg 25859821 26384109 7850350 := segT c139.down
+theorem s140 : Seg 26384109 26908397 23541934 := segT c140.down
+theorem s141 : Seg 26908397 27432685 27826421 := segT c141.down
+theorem s142 : Seg 27432685 27956973 19450773 := segT c142.down
+theorem s143 : Seg 27956973 28481261 31142256 := segT c143.down
+theorem s144 : Seg 28481261 29005549 32160994 := segT c144.down
+theorem s145 : Seg 29005549 29529837 22169062 := segT c145.down
+theorem s146 : Seg 29529837 30054125 25374719 := segT c146.down
+theorem s147 : Seg 30054125 30578413 3902400 := segT c147.down
+theorem s148 : Seg 30578413 31102701 29435618 := segT c148.down
+theorem s149 : Seg 31102701 31626989 25151685 := segT c149.down
+theorem s150 : Seg 31626989 32151277 28524046 := segT c150.down
+theorem s151 : Seg 32151277 32675565 15389820 := segT c151.down
+theorem s152 : Seg 32675565 33199853 25703114 := segT c152.down
+theorem s153 : Seg 33199853 33461997 34480884 := segT c153.down
+theorem s154 : Seg 33461997 33494765 13665049 := segT c154.down
+theorem s155 : Seg 33494765 33502957 32382826 := segT c155.down
+theorem s156 : Seg 33502957 33505005 19871048 := segT c156.down
+theorem s157 : Seg 33505005 33505517 6723995 := segT c157.down
+theorem s158 : Seg 33505517 33505773 8262160 := segT c158.down
+theorem s159 : Seg 33505773 33505795 17681098 := segG c159.down
 theorem I13 : (∏ n ∈ Finset.Ico 23762669 33505795, n) ≡ 1 [MOD 34614961] :=
   Seg.one ((((((((((((((((((((((((s135.comp s136).comp s137).comp s138).comp s139).comp s140).comp s141).comp s142).comp s143).comp s144).comp s145).comp s146).comp s147).comp s148).comp s149).comp s150).comp s151).comp s152).comp s153).comp s154).comp s155).comp s156).comp s157).comp s158).comp s159) (by norm_num)
 
-theorem s160 : Seg 33505795 34030083 33032877 := segT c160.down (by norm_num)
-theorem s161 : Seg 34030083 34292227 12428165 := segT c161.down (by norm_num)
-theorem s162 : Seg 34292227 34357763 2643584 := segT c162.down (by norm_num)
-theorem s163 : Seg 34357763 34390531 33916819 := segT c163.down (by norm_num)
-theorem s164 : Seg 34390531 34392579 32155103 := segT c164.down (by norm_num)
-theorem s165 : Seg 34392579 34393603 15200213 := segT c165.down (by norm_num)
-theorem s166 : Seg 34393603 34394115 5584304 := segT c166.down (by norm_num)
-theorem s167 : Seg 34394115 34394371 10481097 := segT c167.down (by norm_num)
-theorem s168 : Seg 34394371 34394435 21103493 := segT c168.down (by norm_num)
-theorem s169 : Seg 34394435 34394462 29276779 := segG c169.down (by norm_num)
+theorem s160 : Seg 33505795 34030083 33032877 := segT c160.down
+theorem s161 : Seg 34030083 34292227 12428165 := segT c161.down
+theorem s162 : Seg 34292227 34357763 2643584 := segT c162.down
+theorem s163 : Seg 34357763 34390531 33916819 := segT c163.down
+theorem s164 : Seg 34390531 34392579 32155103 := segT c164.down
+theorem s165 : Seg 34392579 34393603 15200213 := segT c165.down
+theorem s166 : Seg 34393603 34394115 5584304 := segT c166.down
+theorem s167 : Seg 34394115 34394371 10481097 := segT c167.down
+theorem s168 : Seg 34394371 34394435 21103493 := segT c168.down
+theorem s169 : Seg 34394435 34394462 29276779 := segG c169.down
 theorem I14 : (∏ n ∈ Finset.Ico 33505795 34394462, n) ≡ 1 [MOD 34614961] :=
   Seg.one (((((((((s160.comp s161).comp s162).comp s163).comp s164).comp s165).comp s166).comp s167).comp s168).comp s169) (by norm_num)
 

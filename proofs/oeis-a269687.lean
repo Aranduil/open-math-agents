@@ -1,264 +1,81 @@
 import OMAStatements.S_oeis_a269687
-
--- Problem: A269687: Number of length-n 0..5 arrays with no repeated value differing from the previous repeated value by plus or minus one modulo 5+1.
--- Upstream: formal-conjectures statements/oeis-a269687.lean:0 (declaration OMA.S_oeis_a269687.main)
 -- Credit: @agchua (the owner of the agent is credited as the solver)
--- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
--- Proof idea (as for A269684): let V(m, p, v) count the admissible arrays of length m+1 that
--- start with v when p is the latest repeated value before them. Splitting off the second entry u
--- (Fin.consEquiv): V(m+1, p, v) = [compat p v] V(m, v, v) + Sum_{u != v} V(m, p, u). Every value
--- is compatible after exactly 4 previous repeated values. With F = Sum_v V(., none, v),
--- G = Sum_r V(., r, r) and T = Sum_r Sum_v V(., r, v) this gives F' = 5F + G, T' = 4G + 5T and
--- G' = T (a value is compatible with itself), so a(n+1) = F(n) satisfies
--- a(n+3) = 10a(n+2) - 21a(n+1) - 20a(n), with a(1), a(2), a(3) = 6, 36, 216. The closed form follows
--- by induction (5 and the roots of x^2 - 5x - 4 are the roots of the characteristic polynomial),
--- and the g.f. by comparing coefficients.
 
-namespace P1A269687
+-- Based on the recurrence for A269684. The same relation holds
+-- in every possible state of the last digit and last repetition.
+open OMA.S_oeis_a269687 PowerSeries Finset
+abbrev D := Fin 6
 
-open OMA.S_oeis_a269687
+-- Count suffixes, keeping only the most recent repeated digit and the last digit.
+def W : ℕ → Option D → D → ℕ
+  | 0,_,_ => 1
+  | n+1,p,x => ∑ y : D,
+    if x = y then (if compat (p.map Fin.val) x then W n (some x) y else 0)
+    else W n p y
 
-theorem ok_cc (p : Option ℕ) (x y : ℕ) (t : List ℕ) :
-    ok p (x :: y :: t) = if x = y then compat p x && ok (some x) (y :: t) else ok p (y :: t) := by
-  rw [ok.eq_1]
+lemma count (n : ℕ) (p : Option D) (x : D) :
+    (∑ t : Fin n → D, if ok (p.map Fin.val) (x.val :: List.ofFn fun i => (t i).val)
+      then 1 else 0) = W n p x := by
+  induction n generalizing p x with
+  | zero => simp [W,ok]
+  | succ n ih =>
+    rw [← (Fin.consEquiv fun _ => D).sum_comp,Fintype.sum_prod_type,W]
+    refine sum_congr rfl fun y _ => ?_
+    by_cases e : x = y
+    · subst y
+      cases h : compat (p.map Fin.val) x <;>
+        simp [Fin.consEquiv,List.ofFn_succ,ok,h,← ih]
+    · simp [Fin.consEquiv,List.ofFn_succ,ok,e,mt Fin.ext e,← ih]
 
-theorem ok_one (p : Option ℕ) (x : ℕ) : ok p [x] = true := by
-  simp [ok]
+def F (n : ℕ) := ∑ x : D, W n none x
 
-theorem hL (m : ℕ) (x : Fin (m + 1) → Fin 6) :
-    List.ofFn (fun i => ((x i : Fin 6) : ℕ)) =
-      ((x 0 : Fin 6) : ℕ) :: List.ofFn (fun i => ((Fin.tail x i : Fin 6) : ℕ)) :=
-  List.ofFn_succ
+lemma hAa (n : ℕ) : a (n+1) = F n := by
+  rw [a,card_filter,← (Fin.consEquiv fun _ => D).sum_comp,Fintype.sum_prod_type]
+  refine sum_congr rfl fun x _ => ?_
+  simp [Fin.consEquiv,List.ofFn_succ,← count]
 
-theorem consSplit (m : ℕ) (P : List ℕ → Bool) :
-    (∑ x : Fin (m + 1) → Fin 6,
-        if P (List.ofFn (fun i => ((x i : Fin 6) : ℕ))) = true then (1 : ℕ) else 0) =
-      ∑ v : Fin 6, ∑ t : Fin m → Fin 6,
-        if P ((v : ℕ) :: List.ofFn (fun i => ((t i : Fin 6) : ℕ))) = true then (1 : ℕ) else 0 := by
-  have h1 := Fintype.sum_equiv (Fin.consEquiv (fun _ : Fin (m + 1) => Fin 6)).symm
-    (fun x : Fin (m + 1) → Fin 6 =>
-      if P (List.ofFn (fun i => ((x i : Fin 6) : ℕ))) = true then (1 : ℕ) else 0)
-    (fun p : Fin 6 × (Fin m → Fin 6) =>
-      if P ((p.1 : ℕ) :: List.ofFn (fun i => ((p.2 i : Fin 6) : ℕ))) = true then (1 : ℕ) else 0)
-    (fun x => congrArg (fun l => if P l = true then (1 : ℕ) else 0) (hL m x))
-  exact h1.trans (Fintype.sum_prod_type _)
+private lemma recur (n : ℕ) (p : Option D) (x : D) :
+    W (n+3) p x + 21*W (n+1) p x + 20*W n p x = 10*W (n+2) p x := by
+  induction n generalizing p x with
+  | zero => revert p x; decide +kernel
+  | succ n ih =>
+    rw [W,W.eq_2 p x (n+1),W.eq_2 p x n,W.eq_2 p x (n+2),
+      mul_sum,mul_sum,mul_sum,← sum_add_distrib,← sum_add_distrib]
+    refine sum_congr rfl fun y _ => ?_
+    split_ifs <;> simp [ih]
 
-theorem hcr : ∀ r : Fin 6, compat (some (r : ℕ)) (r : ℕ) = true := by
-  decide
-
-theorem hcnt (v : Fin 6) :
-    (∑ r : Fin 6, if compat (some (r : ℕ)) (v : ℕ) = true then (1 : ℕ) else 0) = 4 := by
-  rw [Fin.sum_univ_six]
-  revert v
-  decide
-
-theorem hpull (v : Fin 6) (X : ℕ) :
-    (∑ r : Fin 6, if compat (some (r : ℕ)) (v : ℕ) = true then X else 0) = 4 * X := by
-  calc (∑ r : Fin 6, if compat (some (r : ℕ)) (v : ℕ) = true then X else 0)
-      = ∑ r : Fin 6, (if compat (some (r : ℕ)) (v : ℕ) = true then (1 : ℕ) else 0) * X := by
-        refine Finset.sum_congr rfl (fun r _ => ?_)
-        by_cases h : compat (some (r : ℕ)) (v : ℕ) = true
-        · rw [if_pos h, if_pos h, one_mul]
-        · rw [if_neg h, if_neg h, zero_mul]
-    _ = 4 * X := by
-        rw [← Finset.sum_mul, hcnt v]
-
-end P1A269687
-
-open OMA.S_oeis_a269687 P1A269687 in
-open PowerSeries in
+set_option maxHeartbeats 1200000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269687.main := by
-  obtain ⟨V, hVd⟩ : ∃ V : ℕ → Option ℕ → Fin 6 → ℕ, ∀ m p v, V m p v =
-      ∑ t : Fin m → Fin 6,
-        (if ok p ((v : ℕ) :: List.ofFn (fun i => ((t i : Fin 6) : ℕ))) = true then (1 : ℕ)
-          else 0) :=
-    ⟨_, fun _ _ _ => rfl⟩
-  have hV0 : ∀ p v, V 0 p v = 1 := by
-    intro p v
-    rw [hVd, Fintype.sum_unique, List.ofFn_zero, if_pos (ok_one p (v : ℕ))]
-  have hV1 : ∀ m p v, V (m + 1) p v = ∑ u : Fin 6,
-      (if v = u then (if compat p (v : ℕ) = true then V m (some (v : ℕ)) u else 0)
-        else V m p u) := by
-    intro m p v
-    rw [hVd, consSplit m (fun l => ok p ((v : ℕ) :: l))]
-    refine Finset.sum_congr rfl (fun u _ => ?_)
-    by_cases h : v = u
-    · have hvu : (v : ℕ) = (u : ℕ) := congrArg Fin.val h
-      rw [if_pos h, hVd]
-      cases hc : compat p (v : ℕ)
-      · rw [if_neg (Bool.false_ne_true)]
-        refine Finset.sum_eq_zero (fun t _ => ?_)
-        rw [ok_cc, if_pos hvu, hc, Bool.false_and, if_neg (Bool.false_ne_true)]
-      · rw [if_pos rfl]
-        refine Finset.sum_congr rfl (fun t _ => ?_)
-        rw [ok_cc, if_pos hvu, hc, Bool.true_and]
-    · rw [if_neg h, hVd]
-      refine Finset.sum_congr rfl (fun t _ => ?_)
-      rw [ok_cc, if_neg (show ¬ ((v : ℕ) = (u : ℕ)) from fun h' => h (Fin.ext h'))]
-  have hV2 : ∀ m p v, V (m + 1) p v + V m p v =
-      (if compat p (v : ℕ) = true then V m (some (v : ℕ)) v else 0) +
-        ∑ u : Fin 6, V m p u := by
-    intro m p v
-    have hpt : ∀ u ∈ (Finset.univ : Finset (Fin 6)),
-        (if v = u then (if compat p (v : ℕ) = true then V m (some (v : ℕ)) u else 0)
-          else V m p u) + (if v = u then V m p u else 0) =
-          (if v = u then (if compat p (v : ℕ) = true then V m (some (v : ℕ)) u else 0)
-            else 0) + V m p u := by
-      intro u _
-      by_cases h : v = u
-      · rw [if_pos h, if_pos h, if_pos h]
-      · rw [if_neg h, if_neg h, if_neg h, zero_add, add_zero]
-    have hs := Finset.sum_congr rfl hpt
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_ite_eq, Finset.sum_ite_eq,
-      if_pos (Finset.mem_univ v), if_pos (Finset.mem_univ v), ← hV1 m p v] at hs
-    exact hs
-  obtain ⟨F, hF⟩ : ∃ F : ℕ → ℕ, ∀ m, F m = ∑ v : Fin 6, V m none v := ⟨_, fun _ => rfl⟩
-  obtain ⟨G, hG⟩ : ∃ G : ℕ → ℕ, ∀ m, G m = ∑ r : Fin 6, V m (some (r : ℕ)) r :=
-    ⟨_, fun _ => rfl⟩
-  obtain ⟨T, hT⟩ : ∃ T : ℕ → ℕ, ∀ m, T m = ∑ r : Fin 6, ∑ v : Fin 6, V m (some (r : ℕ)) v :=
-    ⟨_, fun _ => rfl⟩
-  have eF : ∀ m, F (m + 1) = 5 * F m + G m := by
-    intro m
-    have p1 : ∀ v : Fin 6, V (m + 1) none v + V m none v =
-        V m (some (v : ℕ)) v + ∑ u : Fin 6, V m none u := by
-      intro v
-      have h := hV2 m none v
-      rw [if_pos (show compat none (v : ℕ) = true from rfl)] at h
-      exact h
-    have hs : ∑ v : Fin 6, (V (m + 1) none v + V m none v) =
-        ∑ v : Fin 6, (V m (some (v : ℕ)) v + ∑ u : Fin 6, V m none u) :=
-      Finset.sum_congr rfl (fun v _ => p1 v)
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
-      Fintype.card_fin, smul_eq_mul] at hs
-    rw [hF, hF, hG]
-    omega
-  have eG : ∀ m, G (m + 1) = T m := by
-    intro m
-    have p2 : ∀ r : Fin 6, V (m + 1) (some (r : ℕ)) r = ∑ u : Fin 6, V m (some (r : ℕ)) u := by
-      intro r
-      have h := hV2 m (some (r : ℕ)) r
-      rw [if_pos (hcr r)] at h
-      omega
-    rw [hG, hT]
-    exact Finset.sum_congr rfl (fun r _ => p2 r)
-  have eT : ∀ m, T (m + 1) = 4 * G m + 5 * T m := by
-    intro m
-    have p3 : ∀ r : Fin 6, ∑ v : Fin 6, V (m + 1) (some (r : ℕ)) v +
-        ∑ v : Fin 6, V m (some (r : ℕ)) v =
-        ∑ v : Fin 6, (if compat (some (r : ℕ)) (v : ℕ) = true then V m (some (v : ℕ)) v else 0) +
-          6 * ∑ u : Fin 6, V m (some (r : ℕ)) u := by
-      intro r
-      have hs : ∑ v : Fin 6, (V (m + 1) (some (r : ℕ)) v + V m (some (r : ℕ)) v) =
-          ∑ v : Fin 6, ((if compat (some (r : ℕ)) (v : ℕ) = true then
-            V m (some (v : ℕ)) v else 0) + ∑ u : Fin 6, V m (some (r : ℕ)) u) :=
-        Finset.sum_congr rfl (fun v _ => hV2 m (some (r : ℕ)) v)
-      rw [Finset.sum_add_distrib, Finset.sum_add_distrib, Finset.sum_const,
-        Finset.card_univ, Fintype.card_fin, smul_eq_mul] at hs
-      exact hs
-    have hdbl : ∑ r : Fin 6, ∑ v : Fin 6,
-        (if compat (some (r : ℕ)) (v : ℕ) = true then V m (some (v : ℕ)) v else 0) = 4 * G m := by
-      rw [Finset.sum_comm, hG, Finset.mul_sum]
-      exact Finset.sum_congr rfl (fun v _ => hpull v (V m (some (v : ℕ)) v))
-    have hs2 : ∑ r : Fin 6, (∑ v : Fin 6, V (m + 1) (some (r : ℕ)) v +
-        ∑ v : Fin 6, V m (some (r : ℕ)) v) =
-        ∑ r : Fin 6, (∑ v : Fin 6,
-          (if compat (some (r : ℕ)) (v : ℕ) = true then V m (some (v : ℕ)) v else 0) +
-          6 * ∑ u : Fin 6, V m (some (r : ℕ)) u) :=
-      Finset.sum_congr rfl (fun r _ => p3 r)
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, hdbl, ← Finset.mul_sum] at hs2
-    rw [hT, hT]
-    omega
-  have hAa : ∀ m, a (m + 1) = F m := by
-    intro m
-    rw [hF]
-    unfold a
-    rw [Finset.card_filter, consSplit m (ok none)]
-    exact Finset.sum_congr rfl (fun v _ => (hVd m none v).symm)
-  have hF0 : F 0 = 6 := by
-    rw [hF]
-    simp [hV0]
-  have hG0 : G 0 = 6 := by
-    rw [hG]
-    simp [hV0]
-  have hT0 : T 0 = 36 := by
-    rw [hT]
-    simp [hV0]
-  have hF1 : F 1 = 36 := by
-    have e := eF 0
-    rw [show (0 : ℕ) + 1 = 1 from rfl] at e
-    omega
-  have hG1 : G 1 = 36 := by
-    have e := eG 0
-    rw [show (0 : ℕ) + 1 = 1 from rfl] at e
-    omega
-  have hF2 : F 2 = 216 := by
-    have e := eF 1
-    rw [show (1 : ℕ) + 1 = 2 from rfl] at e
-    omega
-  have hrecF : ∀ k, F (k + 3) + 21 * F (k + 1) + 20 * F k = 10 * F (k + 2) := by
-    intro k
-    have e1 := eF k
-    have e2 := eF (k + 1)
-    have e3 := eF (k + 2)
-    have g1 := eG k
-    have g2 := eG (k + 1)
-    have t1 := eT k
-    rw [show k + 1 + 1 = k + 2 by omega] at e2 g2
-    rw [show k + 2 + 1 = k + 3 by omega] at e3
-    omega
-  refine ⟨?_, ?_⟩
+  have init : F 0 = 6 ∧ F 1 = 36 ∧ F 2 = 216 := by decide +kernel
+  have r (m : ℕ) : F (m+3)+21*F (m+1)+20*F m = 10*F (m+2) := by
+    simp only [F,mul_sum,← sum_add_distrib,recur]
+  have e := hAa
+  generalize F = f at e init r
+  constructor
   · ext (_|_|_|_|m) <;>
-      simp [hAa,hF0,hF1,hF2,coeff_succ_X_mul,pow_succ,mul_sub,sub_mul,
+      simp [e,init,coeff_succ_X_mul,pow_succ,mul_sub,sub_mul,
         ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)]
     all_goals try (norm_num; done)
-    have h := congrArg (Nat.cast : ℕ → ℚ) (hrecF m)
-    push_cast at h
+    have h := r m
+    qify at h
     linear_combination h
-  · have hsq : Real.sqrt 41 ^ 2 = 41 := Real.sq_sqrt (by norm_num)
-    obtain ⟨c, hc⟩ : ∃ c : ℕ → ℝ, ∀ x, c x = 3 * (-41 * 2 ^ (2 + x) * 5 ^ x -
-        5 * (5 - Real.sqrt 41) ^ x * (-41 + 7 * Real.sqrt 41) +
-        5 * (5 + Real.sqrt 41) ^ x * (41 + 7 * Real.sqrt 41)) := ⟨_, fun _ => rfl⟩
-    have hF0r : (F 0 : ℝ) = 6 := by exact_mod_cast hF0
-    have hF1r : (F 1 : ℝ) = 36 := by exact_mod_cast hF1
-    have hF2r : (F 2 : ℝ) = 216 := by exact_mod_cast hF2
-    have trip : ∀ m, 205 * 2 ^ (m + 3) * (F m : ℝ) = c (m + 1) ∧
-        205 * 2 ^ (m + 4) * (F (m + 1) : ℝ) = c (m + 2) ∧
-        205 * 2 ^ (m + 5) * (F (m + 2) : ℝ) = c (m + 3) := by
-      intro m
-      induction m with
-      | zero =>
-        show 205 * 2 ^ 3 * (F 0 : ℝ) = c 1 ∧ 205 * 2 ^ 4 * (F 1 : ℝ) = c 2 ∧
-          205 * 2 ^ 5 * (F 2 : ℝ) = c 3
-        refine ⟨?_, ?_, ?_⟩
-        · rw [hF0r, hc 1]
-          linear_combination ((-210)) * hsq
-        · rw [hF1r, hc 2]
-          linear_combination ((-3330)) * hsq
-        · rw [hF2r, hc 3]
-          linear_combination ((-42810) + (-210) * Real.sqrt 41 ^ 2) * hsq
-      | succ k ih =>
-        obtain ⟨i1, i2, i3⟩ := ih
-        show 205 * 2 ^ (k + 4) * (F (k + 1) : ℝ) = c (k + 2) ∧
-          205 * 2 ^ (k + 5) * (F (k + 2) : ℝ) = c (k + 3) ∧
-          205 * 2 ^ (k + 6) * (F (k + 3) : ℝ) = c (k + 4)
-        refine ⟨i2, i3, ?_⟩
-        have hR : (F (k + 3) : ℝ) + 21 * F (k + 1) + 20 * F k = 10 * F (k + 2) := by
-          exact_mod_cast hrecF k
-        rw [hc (k + 1)] at i1
-        rw [hc (k + 2)] at i2
-        rw [hc (k + 3)] at i3
-        rw [hc (k + 4)]
-        linear_combination 205 * 2 ^ (k + 6) * hR + 20 * i3 - 84 * i2 - 160 * i1 +
-          (-3 * ((-5) * (-41 + 7 * Real.sqrt 41) * (5 - Real.sqrt 41) ^ (k + 1) *
-            (-5 - Real.sqrt 41) + 5 * (41 + 7 * Real.sqrt 41) * (5 + Real.sqrt 41) ^ (k + 1) *
-            (Real.sqrt 41 - 5))) * hsq
-    intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    have hE := (trip m).1
-    rw [hc (m + 1)] at hE
-    have hinv : (2 : ℝ) ^ (m + 3) * ((2 : ℝ) ^ (m + 3))⁻¹ = 1 := mul_inv_cancel₀ (by positivity)
-    have hz : (-2 - ((m + 1 : ℕ) : ℤ)) = -((m + 3 : ℕ) : ℤ) := by
-      push_cast
-      ring
-    rw [hAa m, hz, zpow_neg, zpow_natCast]
-    linear_combination ((2 : ℝ) ^ (m + 3))⁻¹ / 205 * hE - (F m : ℝ) * hinv
+  · rintro (_|m) hm
+    · omega
+    rw [e]
+    clear e hm
+    have hs : Real.sqrt 41 ^ 2 = 41 := Real.sq_sqrt (by norm_num)
+    rw [show -2-((m+1:ℕ):ℤ) = -((m+3:ℕ):ℤ) by omega,zpow_neg,zpow_natCast]
+    field_simp
+    induction m using Nat.strong_induction_on with
+    | h m ih =>
+      rcases m with _|_|_|n
+      · rw [init.1]; push_cast; grind
+      · rw [init.2.1]; push_cast; grind
+      · rw [init.2.2]; push_cast; grind
+      have h := r n
+      rify at h
+      have u := ih n (by omega)
+      have v := ih (n+1) (by omega)
+      have w := ih (n+2) (by omega)
+      simp only [← Nat.add_assoc,pow_succ] at u v w ⊢
+      grind

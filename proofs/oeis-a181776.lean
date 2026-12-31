@@ -1,67 +1,48 @@
 import OMAStatements.S_oeis_a181776
 
-open OMA.S_oeis_a181776
-
-namespace OMA.P_oeis_a181776
 open Filter
+open OMA.S_oeis_a181776 (carmichael countBelow)
 
-lemma carm_le (m : ℕ) : carmichael m ≤ m := by
-  unfold carmichael
-  split_ifs with h
-  · simp
-  · have : NeZero m := ⟨h⟩
-    calc Monoid.exponent (ZMod m)ˣ ≤ Fintype.card (ZMod m)ˣ :=
-          Nat.le_of_dvd Fintype.card_pos Group.exponent_dvd_card
-      _ = m.totient := ZMod.card_units_eq_totient m
-      _ ≤ m := Nat.totient_le m
+private theorem carmichael_le (n : ℕ) : carmichael n ≤ n := by
+  by_cases hn : n = 0
+  · simp [carmichael, hn]
+  · letI : NeZero n := ⟨hn⟩
+    rw [carmichael, if_neg hn]
+    exact (Nat.le_of_dvd Fintype.card_pos (Group.exponent_dvd_card (G := (ZMod n)ˣ))).trans
+      (by rw [ZMod.card_units_eq_totient]; exact Nat.totient_le n)
 
-lemma exists_large (s : Set ℕ)
-    (hs : Tendsto (fun N : ℕ => (countBelow s N : ℝ) / N) atTop (nhds 1)) (K : ℕ) :
-    ∃ n ∈ s, K ≤ n := by
-  by_contra hne
-  push Not at hne
-  have hle : ∀ N : ℕ, countBelow s N ≤ K := by
-    intro N
-    classical
-    unfold countBelow
-    calc ((Finset.range N).filter (· ∈ s)).card ≤ (Finset.range K).card := by
-          apply Finset.card_le_card
-          intro x hx
-          simp only [Finset.mem_filter] at hx
-          simpa using hne x hx.2
-      _ = K := Finset.card_range K
-  have h0 : Tendsto (fun N : ℕ => (countBelow s N : ℝ) / N) atTop (nhds 0) := by
-    apply squeeze_zero (fun N => by positivity) (fun N => ?_)
-      (tendsto_const_div_atTop_nhds_zero_nat (K : ℝ))
-    apply div_le_div_of_nonneg_right _ (Nat.cast_nonneg _)
-    exact_mod_cast hle N
-  have := tendsto_nhds_unique hs h0
-  norm_num at this
-
-end OMA.P_oeis_a181776
-
-open Filter in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a181776.main) := by
-  rintro ⟨s, ε, hs, hε, h⟩
-  have hl := Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop
-  have hll := Real.tendsto_log_atTop.comp hl
-  have hlll := Real.tendsto_log_atTop.comp hll
-  have e1 : ∀ᶠ n : ℕ in atTop, -1/2 < ε n :=
-    hε.eventually (lt_mem_nhds (by norm_num))
-  have e2 := hll.eventually_gt_atTop 0
-  have e3 := hlll.eventually_gt_atTop 0
-  have e4 : ∀ᶠ n : ℕ in atTop, 0 < n := eventually_gt_atTop 0
-  obtain ⟨K, hK⟩ := eventually_atTop.mp (((e1.and e2).and e3).and e4)
-  obtain ⟨n, hn, hKn⟩ := OMA.P_oeis_a181776.exists_large s hs K
-  obtain ⟨⟨⟨h1, h2⟩, h3⟩, h4⟩ := hK n hKn
-  simp only [Function.comp] at h2 h3
-  have hx : 0 < (1 + ε n) * (Real.log (Real.log n)) ^ 2 * Real.log (Real.log (Real.log n)) := by
-    have : 0 < 1 + ε n := by linarith
-    positivity
-  have hexp : 1 < Real.exp ((1 + ε n) * (Real.log (Real.log n)) ^ 2
-      * Real.log (Real.log (Real.log n))) := Real.one_lt_exp_iff.mpr hx
-  have hnpos : (0 : ℝ) < n := by exact_mod_cast h4
-  have hle : (carmichael (carmichael n) : ℝ) ≤ n := by
-    exact_mod_cast (OMA.P_oeis_a181776.carm_le _).trans (OMA.P_oeis_a181776.carm_le n)
-  have := h n hn
-  nlinarith
+  classical
+  rintro ⟨s, ε, hdensity, hε, heq⟩
+  have hcast : Tendsto (fun n : ℕ => (n : ℝ)) atTop atTop :=
+    tendsto_natCast_atTop_atTop
+  have hlog := Real.tendsto_log_atTop.comp hcast
+  have hlog₂ := Real.tendsto_log_atTop.comp hlog
+  have hlog₃ := Real.tendsto_log_atTop.comp hlog₂
+  have hout : ∀ᶠ n in atTop, n ∉ s := by
+    filter_upwards [hcast.eventually_gt_atTop 0, hlog₂.eventually_gt_atTop 0,
+      hlog₃.eventually_gt_atTop 0, hε.eventually_const_lt (show (-1 : ℝ) < 0 by norm_num)]
+      with n hn h₂ h₃ hεn
+    intro hs
+    have hexp : 0 < (1 + ε n) * (Real.log (Real.log (n : ℝ))) ^ 2 *
+        Real.log (Real.log (Real.log (n : ℝ))) :=
+      mul_pos (mul_pos (by linarith) (pow_pos h₂ 2)) h₃
+    have hlt := mul_lt_mul_of_pos_left (Real.one_lt_exp_iff.mpr hexp) hn
+    rw [mul_one, ← heq n hs] at hlt
+    have hle : (carmichael (carmichael n) : ℝ) ≤ (n : ℝ) := by
+      exact_mod_cast (carmichael_le (carmichael n)).trans (carmichael_le n)
+    exact (not_lt_of_ge hle) hlt
+  obtain ⟨K, hK⟩ := eventually_atTop.mp hout
+  have hcount (N : ℕ) : countBelow s N ≤ K := by
+    unfold countBelow
+    rw [← Finset.card_range K]
+    apply Finset.card_le_card
+    intro n hn
+    exact Finset.mem_range.mpr (lt_of_not_ge fun h => hK n h (Finset.mem_filter.mp hn).2)
+  have hlim : Tendsto (fun N : ℕ => (K : ℝ) / N) atTop (nhds 0) :=
+    hcast.const_div_atTop (K : ℝ)
+  have hle : (1 : ℝ) ≤ 0 := by
+    apply le_of_tendsto_of_tendsto hdensity hlim
+    exact Eventually.of_forall fun N =>
+      div_le_div_of_nonneg_right (by exact_mod_cast hcount N) (Nat.cast_nonneg N)
+  exact (not_le_of_gt zero_lt_one) hle

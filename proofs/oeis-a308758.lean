@@ -2,7 +2,8 @@ import OMAStatements.S_oeis_a308758
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import Mathlib.Tactic.LinearCombination
 
-open OMA.S_oeis_a308758 PowerSeries Finset
+open OMA.S_oeis_a308758 PowerSeries
+open Finset (sum_range_succ' sum_add_distrib)
 
 -- Separate the term with zero copies of the new part and
 -- shift all the remaining multiplicities by one.
@@ -45,12 +46,8 @@ theorem gf : ((1-X)^5*(1+X)^3*(1+X^2)^2*(1+X+X^2)^2 : ℤ⟦X⟧)*mk a =
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a308758.main := by
   refine ⟨gf, fun n hn => ?_⟩
-  have h := gf
-  rw [show ((1-X)^5*(1+X)^3*(1+X^2)^2*(1+X+X^2)^2 : ℤ⟦X⟧) =
-        1-X^2-C 2*X^3-C 2*X^4+C 2*X^5+C 3*X^6+C 4*X^7-C 4*X^9-C 3*X^10
-          -C 2*X^11+C 2*X^12+C 2*X^13+X^14-X^16 by norm_num; ring,
-      show (X^4*(1+X+X^2+X^3+X^4+X^5+X^6) : ℤ⟦X⟧) = X^4+X^5+X^6+X^7+X^8+X^9+X^10 by ring] at h
-  have e := congrArg (coeff n) h
-  simp (disch := omega) only [if_pos,if_neg,sub_mul,add_mul,one_mul,mul_assoc,map_sub,
-    map_add,coeff_C_mul,coeff_X_pow_mul',coeff_mk,coeff_X_pow] at e
+  have e := congrArg (coeff n) gf
+  ring_nf at e
+  simp (disch := omega) [← map_ofNat (C : ℤ →+* _), -eq_intCast,
+    coeff_X_pow_mul', coeff_mul_X_pow', if_neg, if_pos] at e
   omega

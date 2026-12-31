@@ -20,14 +20,14 @@ private lemma digit_mem : ∀ (i X : ℕ), 10 ^ i ≤ X → (X / 10 ^ i) % 10 �
       rw [Nat.digits_def' (by decide : 1 < 10) hpos]
       apply List.mem_cons_of_mem
       have hdiv : 10 ^ i ≤ X / 10 :=
-        (Nat.le_div_iff_mul_le (by decide : 0 < 10)).mpr (by simpa [pow_succ] using hX)
+        (Nat.le_div_iff_mul_le (by decide : 0 < 10)).2 (by simpa [pow_succ] using hX)
       have heq : (X / 10 ^ (i + 1)) % 10 = ((X / 10) / 10 ^ i) % 10 := by
         rw [pow_succ', ← Nat.div_div_eq_div_mul]
       rw [heq]
       exact digit_mem i (X / 10) hdiv
 
 private lemma digit_from_mod60 {X R i d : ℕ} (hmod : X % M = R) (hi : i < 60)
-    (hge : 10 ^ 60 ≤ X) (hd : (R / 10 ^ i) % 10 = d) : d ∈ Nat.digits 10 X := by
+    (hge : 10 ^ 60 ≤ X) (hd : (R / 10 ^ i) % 10 = d := by decide) : d ∈ Nat.digits 10 X := by
   have hsplit : 10 ^ 60 = 10 ^ i * (10 * 10 ^ (59 - i)) := by
     rw [← mul_assoc, ← pow_succ, ← pow_add, show i + 1 + (59 - i) = 60 by omega]
   set Q := X / 10 ^ 60
@@ -87,65 +87,20 @@ theorem OMA.solution : OMA.R_oeis_a236673_R1_H2_R1.H1 := by
   · intro d hd
     have hge : 10 ^ 60 ≤ 3 ^ 10001 := le_trans h126 (Nat.pow_le_pow_right (by decide) (by decide))
     interval_cases d
-    · exact digit_from_mod60 hk10001 (i := 1) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 10) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 19) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 0) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 15) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 7) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 5) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 20) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 25) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10001 (i := 9) (by decide) hge (by decide)
+    exacts [digit_from_mod60 hk10001 (i := 1) (by decide) hge, digit_from_mod60 hk10001 (i := 10) (by decide) hge, digit_from_mod60 hk10001 (i := 19) (by decide) hge, digit_from_mod60 hk10001 (i := 0) (by decide) hge, digit_from_mod60 hk10001 (i := 15) (by decide) hge, digit_from_mod60 hk10001 (i := 7) (by decide) hge, digit_from_mod60 hk10001 (i := 5) (by decide) hge, digit_from_mod60 hk10001 (i := 20) (by decide) hge, digit_from_mod60 hk10001 (i := 25) (by decide) hge, digit_from_mod60 hk10001 (i := 9) (by decide) hge]
   · intro d hd
     have hge : 10 ^ 60 ≤ 3 ^ 10002 := le_trans h126 (Nat.pow_le_pow_right (by decide) (by decide))
     interval_cases d
-    · exact digit_from_mod60 hk10002 (i := 1) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 20) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 15) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 18) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 13) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 10) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 7) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 19) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 5) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10002 (i := 0) (by decide) hge (by decide)
+    exacts [digit_from_mod60 hk10002 (i := 1) (by decide) hge, digit_from_mod60 hk10002 (i := 20) (by decide) hge, digit_from_mod60 hk10002 (i := 15) (by decide) hge, digit_from_mod60 hk10002 (i := 18) (by decide) hge, digit_from_mod60 hk10002 (i := 13) (by decide) hge, digit_from_mod60 hk10002 (i := 10) (by decide) hge, digit_from_mod60 hk10002 (i := 7) (by decide) hge, digit_from_mod60 hk10002 (i := 19) (by decide) hge, digit_from_mod60 hk10002 (i := 5) (by decide) hge, digit_from_mod60 hk10002 (i := 0) (by decide) hge]
   · intro d hd
     have hge : 10 ^ 60 ≤ 3 ^ 10003 := le_trans h126 (Nat.pow_le_pow_right (by decide) (by decide))
     interval_cases d
-    · exact digit_from_mod60 hk10003 (i := 2) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 31) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 1) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 28) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 5) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 11) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 9) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 0) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 14) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10003 (i := 6) (by decide) hge (by decide)
+    exacts [digit_from_mod60 hk10003 (i := 2) (by decide) hge, digit_from_mod60 hk10003 (i := 31) (by decide) hge, digit_from_mod60 hk10003 (i := 1) (by decide) hge, digit_from_mod60 hk10003 (i := 28) (by decide) hge, digit_from_mod60 hk10003 (i := 5) (by decide) hge, digit_from_mod60 hk10003 (i := 11) (by decide) hge, digit_from_mod60 hk10003 (i := 9) (by decide) hge, digit_from_mod60 hk10003 (i := 0) (by decide) hge, digit_from_mod60 hk10003 (i := 14) (by decide) hge, digit_from_mod60 hk10003 (i := 6) (by decide) hge]
   · intro d hd
     have hge : 10 ^ 60 ≤ 3 ^ 10004 := le_trans h126 (Nat.pow_le_pow_right (by decide) (by decide))
     interval_cases d
-    · exact digit_from_mod60 hk10004 (i := 2) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 0) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 5) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 10) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 16) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 14) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 15) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 8) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 1) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10004 (i := 22) (by decide) hge (by decide)
+    exacts [digit_from_mod60 hk10004 (i := 2) (by decide) hge, digit_from_mod60 hk10004 (i := 0) (by decide) hge, digit_from_mod60 hk10004 (i := 5) (by decide) hge, digit_from_mod60 hk10004 (i := 10) (by decide) hge, digit_from_mod60 hk10004 (i := 16) (by decide) hge, digit_from_mod60 hk10004 (i := 14) (by decide) hge, digit_from_mod60 hk10004 (i := 15) (by decide) hge, digit_from_mod60 hk10004 (i := 8) (by decide) hge, digit_from_mod60 hk10004 (i := 1) (by decide) hge, digit_from_mod60 hk10004 (i := 22) (by decide) hge]
   · intro d hd
     have hge : 10 ^ 60 ≤ 3 ^ 10005 := le_trans h126 (Nat.pow_le_pow_right (by decide) (by decide))
     interval_cases d
-    · exact digit_from_mod60 hk10005 (i := 3) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 8) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 2) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 0) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 1) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 12) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 5) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 23) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 7) (by decide) hge (by decide)
-    · exact digit_from_mod60 hk10005 (i := 10) (by decide) hge (by decide)
+    exacts [digit_from_mod60 hk10005 (i := 3) (by decide) hge, digit_from_mod60 hk10005 (i := 8) (by decide) hge, digit_from_mod60 hk10005 (i := 2) (by decide) hge, digit_from_mod60 hk10005 (i := 0) (by decide) hge, digit_from_mod60 hk10005 (i := 1) (by decide) hge, digit_from_mod60 hk10005 (i := 12) (by decide) hge, digit_from_mod60 hk10005 (i := 5) (by decide) hge, digit_from_mod60 hk10005 (i := 23) (by decide) hge, digit_from_mod60 hk10005 (i := 7) (by decide) hge, digit_from_mod60 hk10005 (i := 10) (by decide) hge]

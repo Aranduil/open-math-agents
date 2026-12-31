@@ -1,114 +1,79 @@
 import OMAStatements.S_mo_386263
 import Mathlib
 
-namespace MO386263
-
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/76078
+/-! Different counterexample. The four triangles meet the root, and both
+arcs into vertex 1 come from there. Any rooted tree contains exactly
+one of these two arcs. Exchange them to pair all rooted trees. -/
+namespace OMA.P386263
 open OMA.S_mo_386263
-
-/-- A finite digraph has no directed cycle iff every nonempty vertex set contains a vertex with
-no arc entering it from inside the set. -/
-lemma acyclic_iff {α : Type} [Fintype α] (R : α → α → Prop) :
-    (¬ ∃ v, Relation.TransGen R v v) ↔
-      ∀ T : Finset α, T.Nonempty → ∃ v ∈ T, ∀ u ∈ T, ¬ R u v := by
-  classical
-  constructor
-  · intro h T hT
-    have : IsTrans α (Relation.TransGen R) := ⟨fun _ _ _ => Relation.TransGen.trans⟩
-    have : Std.Irrefl (Relation.TransGen R) := ⟨fun a ha => h ⟨a, ha⟩⟩
-    have wf := Finite.wellFounded_of_trans_of_irrefl (Relation.TransGen R)
-    obtain ⟨v, hv, hmin⟩ := wf.has_min (↑T : Set α) (Finset.coe_nonempty.mpr hT)
-    exact ⟨v, hv, fun u hu hr => hmin u hu (Relation.TransGen.single hr)⟩
-  · rintro h ⟨v, hv⟩
-    obtain ⟨u, hu, hsrc⟩ := h (Finset.univ.filter
-      (fun u => Relation.TransGen R v u ∧ Relation.TransGen R u v)) ⟨v, by simp [hv]⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hu
-    obtain ⟨u', hvu', hu'u⟩ := Relation.TransGen.tail'_iff.mp hu.1
-    exact hsrc u' (by
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      exact ⟨Relation.TransGen.trans_left hv hvu', Relation.TransGen.head hu'u hu.2⟩) hu'u
 
 abbrev C := Fin 4 × Fin 3
 
-/-- The counterexample of the accepted answer: the triangular bipyramid with equator `014` and
-apices `2, 3`, edges `12, 14, 34` doubled, black faces `012, 124, 134, 034`. -/
-def tri : Fin 4 → Fin 3 → Fin (4 + 1) := ![![0, 2, 1], ![1, 2, 4], ![1, 4, 3], ![0, 3, 4]]
+def tri : Fin 4 → Fin 3 → Fin (4+1) :=
+  ![![0,1,2], ![0,1,3], ![0,2,4], ![0,4,2]]
 
-def rotFun : C → C := fun c =>
-  (![![((3 : Fin 4), (0 : Fin 3)), (1, 1), (1, 0)], ![(2, 0), (0, 1), (3, 2)],
-    ![(0, 2), (1, 2), (3, 1)], ![(0, 0), (2, 2), (2, 1)]] : Fin 4 → Fin 3 → C) c.1 c.2
+def r (c : C) : C :=
+  (![![(2,0),(1,1),(3,2)], ![(0,0),(0,1),(1,2)],
+     ![(3,0),(0,2),(3,1)], ![(1,0),(2,2),(2,1)]] : Fin 4 → Fin 3 → C) c.1 c.2
 
-lemma rotFun_bij : Function.Bijective rotFun := by decide
+noncomputable def rot : Equiv.Perm C := Equiv.ofBijective r (by decide)
 
-noncomputable def rot : Equiv.Perm C := Equiv.ofBijective rotFun rotFun_bij
-
-lemma rot_apply (c : C) : rot c = rotFun c := rfl
-
-def wFun : C → Fin (4 + 1) := fun c =>
-  (![![0, 1, 2], ![1, 0, 3], ![3, 4, 2], ![2, 4, 0]] : Fin 4 → Fin 3 → Fin (4 + 1)) c.1 c.2
-
-lemma rot_pow_apply (k : ℕ) (c : C) : (rot ^ k) c = rotFun^[k] c := by
-  induction k generalizing c with
-  | zero => rfl
-  | succ k ih => rw [pow_succ, Equiv.Perm.mul_apply, ih, rot_apply, Function.iterate_succ_apply]
-
-def phiFun : C → C := fun c => rotFun (c.1, c.2 + 1)
-
-lemma phi_apply (c : C) : (rot * next 4) c = phiFun c := by
-  rw [Equiv.Perm.mul_apply, rot_apply]
-  revert c
-  decide
-
-lemma phi_pow_apply (k : ℕ) (c : C) : ((rot * next 4) ^ k) c = phiFun^[k] c := by
-  induction k generalizing c with
-  | zero => rfl
-  | succ k ih => rw [pow_succ, Equiv.Perm.mul_apply, ih, phi_apply, Function.iterate_succ_apply]
+def w (c : C) : Fin (4+1) :=
+  (![![0,1,2], ![1,0,0], ![2,3,4], ![4,3,1]] : Fin 4 → Fin 3 → Fin (4+1)) c.1 c.2
 
 lemma planar : IsPlanarCheckerboard 4 tri rot := by
-  refine ⟨by decide, by decide, fun c => ?_, fun c d hcd => ?_, fun v => ?_, ⟨wFun, by decide,
-    fun c => ?_, fun c d hcd => ?_⟩⟩
-  · rw [rot_apply]; revert c; decide
-  · have key : ∀ c d : C, tail tri c = tail tri d → ∃ k : Fin 3, rotFun^[k] c = d := by decide
-    obtain ⟨k, hk⟩ := key c d hcd
-    exact ⟨k, by rw [rot_pow_apply]; exact hk⟩
-  · have e : ∀ c : C, (fun a b => ∃ c, (tail tri c = a ∧ head tri c = b) ∨
-        (tail tri c = b ∧ head tri c = a)) (tail tri c) (head tri c) :=
-      fun c => ⟨c, Or.inl ⟨rfl, rfl⟩⟩
-    fin_cases v
-    · exact Relation.ReflTransGen.refl
-    · exact (Relation.ReflTransGen.single (e (0, 0))).tail (e (0, 1))
-    · exact Relation.ReflTransGen.single (e (0, 0))
-    · exact Relation.ReflTransGen.single (e (3, 0))
-    · exact (Relation.ReflTransGen.single (e (0, 0))).tail (e (1, 1))
-  · rw [phi_apply]; revert c; decide
-  · have key : ∀ c d : C, wFun c = wFun d → ∃ k : Fin 4, phiFun^[k] c = d := by decide
-    obtain ⟨k, hk⟩ := key c d hcd
-    exact ⟨k, by rw [phi_pow_apply]; exact hk⟩
+  refine ⟨by decide, by decide, by decide, fun c d h => ?_, fun v => ?_,
+    w, by decide, by decide, fun c d h => ?_⟩
+  · have a : ∀ x y : C, tail tri x = tail tri y → ∃ k : Fin 4, (rot ^ k.val) x = y := by decide
+    obtain ⟨k,hk⟩ := a c d h
+    exact ⟨k,hk⟩
+  · by_cases hv : v = 0
+    · subst v; exact .refl
+    have a : ∀ u, u ≠ 0 → ∃ c, (tail tri c = 0 ∧ head tri c = u) ∨
+        (tail tri c = u ∧ head tri c = 0) := by decide
+    exact .single (a v hv)
+  · have a : ∀ x y : C, w x = w y → ∃ k : Fin 4, ((rot * next 4) ^ k.val) x = y := by decide
+    obtain ⟨k,hk⟩ := a c d h
+    exact ⟨k,hk⟩
 
-def P' (S : Finset C) : Prop :=
-  (∀ v : Fin (4 + 1), v ≠ 0 → (S.filter (fun c => head tri c = v)).card = 1) ∧
-  (∀ T : Finset (Fin (4 + 1)), T.Nonempty → ∃ v ∈ T, ∀ u ∈ T,
-    ¬ ∃ c ∈ S, tail tri c = u ∧ head tri c = v)
 
-instance : DecidablePred P' := fun S => by unfold P'; infer_instance
+def p : Equiv.Perm C := Equiv.swap (0,0) (1,0)
 
-lemma tree_iff (S : Finset C) : IsRootedTree tri S ↔ P' S := by
-  unfold IsRootedTree P'
-  rw [acyclic_iff]
-  exact and_comm
+abbrev Trees := {S : Finset C // IsRootedTree tri S}
 
-set_option maxRecDepth 100000 in
-lemma count_P' : (Finset.univ.filter P').card = 16 := by decide +kernel
+lemma hp : ∀ c, head tri (p c) = head tri c := by decide
 
-lemma count : Nat.card {S : Finset C // IsRootedTree tri S} = 16 := by
-  rw [Nat.card_congr (Equiv.subtypeEquivRight tree_iff), Nat.card_eq_fintype_card,
-    Fintype.card_subtype, count_P']
+def exchange (T : Trees) : Trees := by
+  refine ⟨T.val.image p, ?_, fun v hv => ?_⟩
+  · have ht : ∀ c, tail tri (p c) = tail tri c := by decide
+    simpa only [Finset.exists_mem_image, ht, hp] using T.property.1
+  · rw [Finset.filter_image, Finset.card_image_of_injective _ p.injective]
+    simpa only [hp] using T.property.2 v hv
 
-theorem disproof : ¬ (type_of% @OMA.S_mo_386263.main) := by
+lemma moved (T : Trees) : exchange T ≠ T := by
+  intro he
+  obtain ⟨x, hx⟩ := Finset.card_eq_one.mp (T.property.2 1 (by decide))
+  have eq : T.val.image p = T.val := congrArg Subtype.val he
+  have a := congrArg (Finset.filter (fun c => head tri c = 1)) eq
+  simp only [Finset.filter_image, hp, hx, Finset.image_singleton, Finset.singleton_inj] at a
+  have b : ∀ c, head tri c = 1 → p c ≠ c := by decide
+  have hx' : x ∈ T.val.filter (fun c => head tri c = 1) := by simp [hx]
+  exact b x (Finset.mem_filter.mp hx').2 a
+
+end OMA.P386263
+
+open OMA.P386263
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_386263.main) := by
+  classical
   intro h
-  have := h 4 (by decide) tri rot planar
-  rw [count] at this
-  exact absurd this (by decide)
-
-end MO386263
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_386263.main) := MO386263.disproof
+  have H := h 4 (by decide) tri rot planar
+  have card : ∑ _ : Trees, (1 : ZMod 2) = 0 := by
+    refine Finset.sum_involution (fun t _ => exchange t) (fun _ _ => by decide)
+      (fun t _ _ => moved t) (fun _ _ => Finset.mem_univ _) ?_
+    intro t _
+    apply Subtype.ext
+    simp [exchange, p, Finset.image_image, Function.comp_def]
+  apply Nat.not_odd_iff_even.mpr _ H
+  rw [even_iff_two_dvd, Nat.card_eq_fintype_card, ← ZMod.natCast_eq_zero_iff]
+  simpa [Trees] using card

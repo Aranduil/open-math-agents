@@ -201,10 +201,10 @@ lemma validUpper {p q r : ℕ} {A B C : Box} (hp : 2≤p := by decide +kernel) (
     (mul3_le (wn _ _) (wn _ _) (wn _ _) (weight_bounds hp ha).2 (weight_bounds hq hb).2 (weight_bounds hr hc).2)
     (mul3_le (gn _ _) (gn _ _) (gn _ _) (ratio_bounds hp ha).2 (ratio_bounds hq hb).2 (ratio_bounds hr hc).2)
 
-lemma validLower {p q r : ℕ} {A B C : Box} (hp : 2≤p) (hq : 2≤q) (hr : 2≤r)
+lemma validLower {p q r : ℕ} {A B C : Box} (hp : 2≤p := by decide +kernel) (hq : 2≤q := by decide +kernel) (hr : 2≤r := by decide +kernel)
     (hn : 0 ≤ weightLo p A ∧ 0 ≤ weightLo q B ∧ 0 ≤ weightLo r C ∧
-      0 ≤ low p A.hi ∧ 0 ≤ low q B.hi ∧ 0 ≤ low r C.hi)
-    (test : 2 < lower p q r A B C) : Valid p q r A B C := by
+      0 ≤ low p A.hi ∧ 0 ≤ low q B.hi ∧ 0 ≤ low r C.hi := by decide +kernel)
+    (test : 2 < lower p q r A B C := by decide +kernel) : Valid p q r A B C := by
   intro a b c ha hb hc
   by_contra h
   have H := normalized (by omega : 1≤p) (by omega : 1≤q) (by omega : 1≤r) h
@@ -356,7 +356,7 @@ private theorem box7_23 : Valid 3 5 7 ⟨5,5⟩ ⟨128,255⟩ ⟨128,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box7_24 : Valid 3 5 7 ⟨5,5⟩ ⟨256,0⟩ ⟨128,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_25 : Valid 3 5 7 ⟨5,5⟩ ⟨128,0⟩ ⟨128,0⟩ :=
   splitB (k := 255) box7_23 box7_24
@@ -407,13 +407,13 @@ private theorem box7_40 : Valid 3 5 7 ⟨6,6⟩ ⟨32,0⟩ ⟨16,31⟩ :=
   cycle (validRect (k := 2) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box7_41 : Valid 3 5 7 ⟨6,6⟩ ⟨32,0⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_42 : Valid 3 5 7 ⟨6,6⟩ ⟨32,0⟩ ⟨16,0⟩ :=
   splitC (k := 31) box7_40 box7_41
 
 private theorem box7_43 : Valid 3 5 7 ⟨7,7⟩ ⟨32,0⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_44 : Valid 3 5 7 ⟨6,7⟩ ⟨32,0⟩ ⟨16,0⟩ :=
   splitA (k := 6) box7_42 box7_43
@@ -482,7 +482,7 @@ private theorem box7_65 : Valid 3 5 7 ⟨256,0⟩ ⟨2,2⟩ ⟨64,127⟩ :=
   validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box7_66 : Valid 3 5 7 ⟨256,0⟩ ⟨2,2⟩ ⟨128,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_67 : Valid 3 5 7 ⟨256,0⟩ ⟨2,2⟩ ⟨64,0⟩ :=
   splitC (k := 127) box7_65 box7_66
@@ -512,7 +512,7 @@ private theorem box7_75 : Valid 3 5 7 ⟨64,0⟩ ⟨3,3⟩ ⟨8,15⟩ :=
   validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box7_76 : Valid 3 5 7 ⟨64,0⟩ ⟨3,3⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_77 : Valid 3 5 7 ⟨64,0⟩ ⟨3,3⟩ ⟨8,0⟩ :=
   splitC (k := 15) box7_75 box7_76
@@ -569,7 +569,7 @@ private theorem box7_94 : Valid 3 5 7 ⟨256,0⟩ ⟨64,127⟩ ⟨1,1⟩ :=
   validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box7_95 : Valid 3 5 7 ⟨256,0⟩ ⟨128,0⟩ ⟨1,1⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_96 : Valid 3 5 7 ⟨256,0⟩ ⟨64,0⟩ ⟨1,1⟩ :=
   splitB (k := 127) box7_94 box7_95
@@ -617,7 +617,7 @@ private theorem box7_110 : Valid 3 5 7 ⟨8,11⟩ ⟨16,0⟩ ⟨8,15⟩ :=
   cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box7_111 : Valid 3 5 7 ⟨8,11⟩ ⟨16,0⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_112 : Valid 3 5 7 ⟨8,11⟩ ⟨16,0⟩ ⟨8,0⟩ :=
   splitC (k := 15) box7_110 box7_111
@@ -626,7 +626,7 @@ private theorem box7_113 : Valid 3 5 7 ⟨8,11⟩ ⟨8,0⟩ ⟨8,0⟩ :=
   splitB (k := 15) box7_109 box7_112
 
 private theorem box7_114 : Valid 3 5 7 ⟨12,15⟩ ⟨8,0⟩ ⟨8,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_115 : Valid 3 5 7 ⟨8,15⟩ ⟨8,0⟩ ⟨8,0⟩ :=
   splitA (k := 11) box7_113 box7_114
@@ -650,7 +650,7 @@ private theorem box7_121 : Valid 3 5 7 ⟨32,0⟩ ⟨8,15⟩ ⟨2,3⟩ :=
   validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box7_122 : Valid 3 5 7 ⟨32,0⟩ ⟨16,0⟩ ⟨2,3⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_123 : Valid 3 5 7 ⟨32,0⟩ ⟨8,0⟩ ⟨2,3⟩ :=
   splitB (k := 15) box7_121 box7_122
@@ -668,7 +668,7 @@ private theorem box7_127 : Valid 3 5 7 ⟨32,0⟩ ⟨4,7⟩ ⟨4,7⟩ :=
   validRect (k := 6) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box7_128 : Valid 3 5 7 ⟨32,0⟩ ⟨4,7⟩ ⟨8,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_129 : Valid 3 5 7 ⟨32,0⟩ ⟨4,7⟩ ⟨4,0⟩ :=
   splitC (k := 7) box7_127 box7_128
@@ -680,13 +680,13 @@ private theorem box7_131 : Valid 3 5 7 ⟨16,31⟩ ⟨8,0⟩ ⟨4,7⟩ :=
   cycle (validRect (k := 2) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box7_132 : Valid 3 5 7 ⟨16,31⟩ ⟨8,0⟩ ⟨8,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_133 : Valid 3 5 7 ⟨16,31⟩ ⟨8,0⟩ ⟨4,0⟩ :=
   splitC (k := 7) box7_131 box7_132
 
 private theorem box7_134 : Valid 3 5 7 ⟨32,0⟩ ⟨8,0⟩ ⟨4,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box7_135 : Valid 3 5 7 ⟨16,0⟩ ⟨8,0⟩ ⟨4,0⟩ :=
   splitA (k := 31) box7_133 box7_134
@@ -846,7 +846,7 @@ private theorem box11_40 : Valid 3 5 11 ⟨16,16⟩ ⟨512,0⟩ ⟨128,255⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box11_41 : Valid 3 5 11 ⟨16,16⟩ ⟨512,0⟩ ⟨256,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_42 : Valid 3 5 11 ⟨16,16⟩ ⟨512,0⟩ ⟨128,0⟩ :=
   splitC (k := 255) box11_40 box11_41
@@ -864,7 +864,7 @@ private theorem box11_46 : Valid 3 5 11 ⟨17,17⟩ ⟨128,255⟩ ⟨64,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box11_47 : Valid 3 5 11 ⟨17,17⟩ ⟨256,0⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_48 : Valid 3 5 11 ⟨17,17⟩ ⟨128,0⟩ ⟨64,0⟩ :=
   splitB (k := 255) box11_46 box11_47
@@ -891,7 +891,7 @@ private theorem box11_55 : Valid 3 5 11 ⟨18,19⟩ ⟨128,0⟩ ⟨32,63⟩ :=
   cycle (validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box11_56 : Valid 3 5 11 ⟨18,19⟩ ⟨128,0⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_57 : Valid 3 5 11 ⟨18,19⟩ ⟨128,0⟩ ⟨32,0⟩ :=
   splitC (k := 63) box11_55 box11_56
@@ -924,7 +924,7 @@ private theorem box11_66 : Valid 3 5 11 ⟨20,23⟩ ⟨64,127⟩ ⟨32,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box11_67 : Valid 3 5 11 ⟨20,23⟩ ⟨128,0⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_68 : Valid 3 5 11 ⟨20,23⟩ ⟨64,0⟩ ⟨32,0⟩ :=
   splitB (k := 127) box11_66 box11_67
@@ -954,7 +954,7 @@ private theorem box11_76 : Valid 3 5 11 ⟨24,31⟩ ⟨32,63⟩ ⟨16,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box11_77 : Valid 3 5 11 ⟨24,31⟩ ⟨64,0⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_78 : Valid 3 5 11 ⟨24,31⟩ ⟨32,0⟩ ⟨16,0⟩ :=
   splitB (k := 63) box11_76 box11_77
@@ -1002,7 +1002,7 @@ private theorem box11_92 : Valid 3 5 11 ⟨256,0⟩ ⟨64,127⟩ ⟨3,3⟩ :=
   validRect (k := 6) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box11_93 : Valid 3 5 11 ⟨256,0⟩ ⟨128,0⟩ ⟨3,3⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_94 : Valid 3 5 11 ⟨256,0⟩ ⟨64,0⟩ ⟨3,3⟩ :=
   splitB (k := 127) box11_92 box11_93
@@ -1053,7 +1053,7 @@ private theorem box11_109 : Valid 3 5 11 ⟨256,511⟩ ⟨8,8⟩ ⟨64,0⟩ :=
   cycle (cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box11_110 : Valid 3 5 11 ⟨512,0⟩ ⟨8,8⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_111 : Valid 3 5 11 ⟨256,0⟩ ⟨8,8⟩ ⟨64,0⟩ :=
   splitA (k := 511) box11_109 box11_110
@@ -1062,7 +1062,7 @@ private theorem box11_112 : Valid 3 5 11 ⟨256,0⟩ ⟨8,8⟩ ⟨32,0⟩ :=
   splitC (k := 63) box11_108 box11_111
 
 private theorem box11_113 : Valid 3 5 11 ⟨256,0⟩ ⟨9,9⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_114 : Valid 3 5 11 ⟨256,0⟩ ⟨8,9⟩ ⟨32,0⟩ :=
   splitB (k := 8) box11_112 box11_113
@@ -1077,7 +1077,7 @@ private theorem box11_117 : Valid 3 5 11 ⟨128,0⟩ ⟨10,11⟩ ⟨16,31⟩ :=
   validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box11_118 : Valid 3 5 11 ⟨128,0⟩ ⟨10,11⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_119 : Valid 3 5 11 ⟨128,0⟩ ⟨10,11⟩ ⟨16,0⟩ :=
   splitC (k := 31) box11_117 box11_118
@@ -1098,7 +1098,7 @@ private theorem box11_124 : Valid 3 5 11 ⟨64,127⟩ ⟨12,15⟩ ⟨16,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box11_125 : Valid 3 5 11 ⟨128,0⟩ ⟨12,15⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_126 : Valid 3 5 11 ⟨64,0⟩ ⟨12,15⟩ ⟨16,0⟩ :=
   splitA (k := 127) box11_124 box11_125
@@ -1137,7 +1137,7 @@ private theorem box11_137 : Valid 3 5 11 ⟨32,63⟩ ⟨32,0⟩ ⟨8,15⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box11_138 : Valid 3 5 11 ⟨32,63⟩ ⟨32,0⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_139 : Valid 3 5 11 ⟨32,63⟩ ⟨32,0⟩ ⟨8,0⟩ :=
   splitC (k := 15) box11_137 box11_138
@@ -1158,7 +1158,7 @@ private theorem box11_144 : Valid 3 5 11 ⟨128,0⟩ ⟨32,63⟩ ⟨4,7⟩ :=
   validRect (k := 6) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box11_145 : Valid 3 5 11 ⟨128,0⟩ ⟨64,0⟩ ⟨4,7⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_146 : Valid 3 5 11 ⟨128,0⟩ ⟨32,0⟩ ⟨4,7⟩ :=
   splitB (k := 63) box11_144 box11_145
@@ -1173,13 +1173,13 @@ private theorem box11_149 : Valid 3 5 11 ⟨64,0⟩ ⟨16,31⟩ ⟨8,15⟩ :=
   validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box11_150 : Valid 3 5 11 ⟨64,0⟩ ⟨16,31⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_151 : Valid 3 5 11 ⟨64,0⟩ ⟨16,31⟩ ⟨8,0⟩ :=
   splitC (k := 15) box11_149 box11_150
 
 private theorem box11_152 : Valid 3 5 11 ⟨64,0⟩ ⟨32,0⟩ ⟨8,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box11_153 : Valid 3 5 11 ⟨64,0⟩ ⟨16,0⟩ ⟨8,0⟩ :=
   splitB (k := 31) box11_151 box11_152
@@ -1417,13 +1417,13 @@ private theorem box13_62 : Valid 3 5 13 ⟨32,32⟩ ⟨1536,1791⟩ ⟨1024,2047
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box13_63 : Valid 3 5 13 ⟨32,32⟩ ⟨1792,2047⟩ ⟨1024,2047⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_64 : Valid 3 5 13 ⟨32,32⟩ ⟨1536,2047⟩ ⟨1024,2047⟩ :=
   splitB (k := 1791) box13_62 box13_63
 
 private theorem box13_65 : Valid 3 5 13 ⟨32,32⟩ ⟨1536,2047⟩ ⟨2048,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_66 : Valid 3 5 13 ⟨32,32⟩ ⟨1536,2047⟩ ⟨1024,0⟩ :=
   splitC (k := 2047) box13_64 box13_65
@@ -1438,19 +1438,19 @@ private theorem box13_69 : Valid 3 5 13 ⟨32,32⟩ ⟨2048,4095⟩ ⟨512,767�
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_70 : Valid 3 5 13 ⟨32,32⟩ ⟨2048,4095⟩ ⟨768,1023⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_71 : Valid 3 5 13 ⟨32,32⟩ ⟨2048,4095⟩ ⟨512,1023⟩ :=
   splitC (k := 767) box13_69 box13_70
 
 private theorem box13_72 : Valid 3 5 13 ⟨32,32⟩ ⟨4096,0⟩ ⟨512,1023⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_73 : Valid 3 5 13 ⟨32,32⟩ ⟨2048,0⟩ ⟨512,1023⟩ :=
   splitB (k := 4095) box13_71 box13_72
 
 private theorem box13_74 : Valid 3 5 13 ⟨32,32⟩ ⟨2048,0⟩ ⟨1024,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_75 : Valid 3 5 13 ⟨32,32⟩ ⟨2048,0⟩ ⟨512,0⟩ :=
   splitC (k := 1023) box13_73 box13_74
@@ -1468,13 +1468,13 @@ private theorem box13_79 : Valid 3 5 13 ⟨33,33⟩ ⟨512,1023⟩ ⟨256,511⟩
   cycle (validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_80 : Valid 3 5 13 ⟨33,33⟩ ⟨512,1023⟩ ⟨512,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_81 : Valid 3 5 13 ⟨33,33⟩ ⟨512,1023⟩ ⟨256,0⟩ :=
   splitC (k := 511) box13_79 box13_80
 
 private theorem box13_82 : Valid 3 5 13 ⟨33,33⟩ ⟨1024,0⟩ ⟨256,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_83 : Valid 3 5 13 ⟨33,33⟩ ⟨512,0⟩ ⟨256,0⟩ :=
   splitB (k := 1023) box13_81 box13_82
@@ -1501,7 +1501,7 @@ private theorem box13_90 : Valid 3 5 13 ⟨34,35⟩ ⟨256,383⟩ ⟨256,0⟩ :=
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box13_91 : Valid 3 5 13 ⟨34,35⟩ ⟨384,511⟩ ⟨256,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_92 : Valid 3 5 13 ⟨34,35⟩ ⟨256,511⟩ ⟨256,0⟩ :=
   splitB (k := 383) box13_90 box13_91
@@ -1513,7 +1513,7 @@ private theorem box13_94 : Valid 3 5 13 ⟨34,35⟩ ⟨512,0⟩ ⟨128,255⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_95 : Valid 3 5 13 ⟨34,35⟩ ⟨512,0⟩ ⟨256,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_96 : Valid 3 5 13 ⟨34,35⟩ ⟨512,0⟩ ⟨128,0⟩ :=
   splitC (k := 255) box13_94 box13_95
@@ -1549,13 +1549,13 @@ private theorem box13_106 : Valid 3 5 13 ⟨36,37⟩ ⟨256,0⟩ ⟨64,127⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_107 : Valid 3 5 13 ⟨36,37⟩ ⟨256,0⟩ ⟨128,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_108 : Valid 3 5 13 ⟨36,37⟩ ⟨256,0⟩ ⟨64,0⟩ :=
   splitC (k := 127) box13_106 box13_107
 
 private theorem box13_109 : Valid 3 5 13 ⟨38,39⟩ ⟨256,0⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_110 : Valid 3 5 13 ⟨36,39⟩ ⟨256,0⟩ ⟨64,0⟩ :=
   splitA (k := 37) box13_108 box13_109
@@ -1597,7 +1597,7 @@ private theorem box13_122 : Valid 3 5 13 ⟨40,47⟩ ⟨128,0⟩ ⟨32,63⟩ :=
   cycle (validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_123 : Valid 3 5 13 ⟨40,47⟩ ⟨128,0⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_124 : Valid 3 5 13 ⟨40,47⟩ ⟨128,0⟩ ⟨32,0⟩ :=
   splitC (k := 63) box13_122 box13_123
@@ -1642,19 +1642,19 @@ private theorem box13_137 : Valid 3 5 13 ⟨48,55⟩ ⟨64,127⟩ ⟨32,63⟩ :=
   cycle (validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_138 : Valid 3 5 13 ⟨48,55⟩ ⟨64,127⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_139 : Valid 3 5 13 ⟨48,55⟩ ⟨64,127⟩ ⟨32,0⟩ :=
   splitC (k := 63) box13_137 box13_138
 
 private theorem box13_140 : Valid 3 5 13 ⟨56,63⟩ ⟨64,127⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_141 : Valid 3 5 13 ⟨48,63⟩ ⟨64,127⟩ ⟨32,0⟩ :=
   splitA (k := 55) box13_139 box13_140
 
 private theorem box13_142 : Valid 3 5 13 ⟨48,63⟩ ⟨128,0⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_143 : Valid 3 5 13 ⟨48,63⟩ ⟨64,0⟩ ⟨32,0⟩ :=
   splitB (k := 127) box13_141 box13_142
@@ -1798,7 +1798,7 @@ private theorem box13_189 : Valid 3 5 13 ⟨512,767⟩ ⟨17,17⟩ ⟨128,0⟩ :
   cycle (cycle (validRect (k := 3) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)))
 
 private theorem box13_190 : Valid 3 5 13 ⟨768,1023⟩ ⟨17,17⟩ ⟨128,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_191 : Valid 3 5 13 ⟨512,1023⟩ ⟨17,17⟩ ⟨128,0⟩ :=
   splitA (k := 767) box13_189 box13_190
@@ -1819,13 +1819,13 @@ private theorem box13_196 : Valid 3 5 13 ⟨1024,1535⟩ ⟨16,16⟩ ⟨256,511�
   validRect (k := 6) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_197 : Valid 3 5 13 ⟨1024,1535⟩ ⟨16,16⟩ ⟨512,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_198 : Valid 3 5 13 ⟨1024,1535⟩ ⟨16,16⟩ ⟨256,0⟩ :=
   splitC (k := 511) box13_196 box13_197
 
 private theorem box13_199 : Valid 3 5 13 ⟨1536,2047⟩ ⟨16,16⟩ ⟨256,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_200 : Valid 3 5 13 ⟨1024,2047⟩ ⟨16,16⟩ ⟨256,0⟩ :=
   splitA (k := 1535) box13_198 box13_199
@@ -1837,7 +1837,7 @@ private theorem box13_202 : Valid 3 5 13 ⟨2048,0⟩ ⟨16,16⟩ ⟨128,255⟩ 
   validRect (k := 6) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_203 : Valid 3 5 13 ⟨2048,0⟩ ⟨16,16⟩ ⟨256,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_204 : Valid 3 5 13 ⟨2048,0⟩ ⟨16,16⟩ ⟨128,0⟩ :=
   splitC (k := 255) box13_202 box13_203
@@ -1846,7 +1846,7 @@ private theorem box13_205 : Valid 3 5 13 ⟨1024,0⟩ ⟨16,16⟩ ⟨128,0⟩ :=
   splitA (k := 2047) box13_201 box13_204
 
 private theorem box13_206 : Valid 3 5 13 ⟨1024,0⟩ ⟨17,17⟩ ⟨128,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_207 : Valid 3 5 13 ⟨1024,0⟩ ⟨16,17⟩ ⟨128,0⟩ :=
   splitB (k := 16) box13_205 box13_206
@@ -1864,7 +1864,7 @@ private theorem box13_211 : Valid 3 5 13 ⟨512,0⟩ ⟨18,19⟩ ⟨32,63⟩ :=
   validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_212 : Valid 3 5 13 ⟨512,0⟩ ⟨18,19⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_213 : Valid 3 5 13 ⟨512,0⟩ ⟨18,19⟩ ⟨32,0⟩ :=
   splitC (k := 63) box13_211 box13_212
@@ -1885,13 +1885,13 @@ private theorem box13_218 : Valid 3 5 13 ⟨256,511⟩ ⟨20,23⟩ ⟨32,63⟩ :
   validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_219 : Valid 3 5 13 ⟨256,511⟩ ⟨20,23⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_220 : Valid 3 5 13 ⟨256,511⟩ ⟨20,23⟩ ⟨32,0⟩ :=
   splitC (k := 63) box13_218 box13_219
 
 private theorem box13_221 : Valid 3 5 13 ⟨512,0⟩ ⟨20,23⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_222 : Valid 3 5 13 ⟨256,0⟩ ⟨20,23⟩ ⟨32,0⟩ :=
   splitA (k := 511) box13_220 box13_221
@@ -1912,13 +1912,13 @@ private theorem box13_227 : Valid 3 5 13 ⟨128,191⟩ ⟨24,31⟩ ⟨32,63⟩ :
   validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_228 : Valid 3 5 13 ⟨128,191⟩ ⟨24,31⟩ ⟨64,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_229 : Valid 3 5 13 ⟨128,191⟩ ⟨24,31⟩ ⟨32,0⟩ :=
   splitC (k := 63) box13_227 box13_228
 
 private theorem box13_230 : Valid 3 5 13 ⟨192,255⟩ ⟨24,31⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_231 : Valid 3 5 13 ⟨128,255⟩ ⟨24,31⟩ ⟨32,0⟩ :=
   splitA (k := 191) box13_229 box13_230
@@ -1930,7 +1930,7 @@ private theorem box13_233 : Valid 3 5 13 ⟨256,0⟩ ⟨24,31⟩ ⟨16,31⟩ :=
   validRect (k := 5) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_234 : Valid 3 5 13 ⟨256,0⟩ ⟨24,31⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_235 : Valid 3 5 13 ⟨256,0⟩ ⟨24,31⟩ ⟨16,0⟩ :=
   splitC (k := 31) box13_233 box13_234
@@ -1975,13 +1975,13 @@ private theorem box13_248 : Valid 3 5 13 ⟨512,1023⟩ ⟨256,511⟩ ⟨5,5⟩ 
   validRect (k := 7) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_249 : Valid 3 5 13 ⟨512,1023⟩ ⟨512,0⟩ ⟨5,5⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_250 : Valid 3 5 13 ⟨512,1023⟩ ⟨256,0⟩ ⟨5,5⟩ :=
   splitB (k := 511) box13_248 box13_249
 
 private theorem box13_251 : Valid 3 5 13 ⟨1024,0⟩ ⟨256,0⟩ ⟨5,5⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_252 : Valid 3 5 13 ⟨512,0⟩ ⟨256,0⟩ ⟨5,5⟩ :=
   splitA (k := 1023) box13_250 box13_251
@@ -2011,13 +2011,13 @@ private theorem box13_260 : Valid 3 5 13 ⟨256,511⟩ ⟨128,255⟩ ⟨6,7⟩ :
   validRect (k := 6) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_261 : Valid 3 5 13 ⟨256,511⟩ ⟨256,0⟩ ⟨6,7⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_262 : Valid 3 5 13 ⟨256,511⟩ ⟨128,0⟩ ⟨6,7⟩ :=
   splitB (k := 255) box13_260 box13_261
 
 private theorem box13_263 : Valid 3 5 13 ⟨512,0⟩ ⟨128,0⟩ ⟨6,7⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_264 : Valid 3 5 13 ⟨256,0⟩ ⟨128,0⟩ ⟨6,7⟩ :=
   splitA (k := 511) box13_262 box13_263
@@ -2071,7 +2071,7 @@ private theorem box13_280 : Valid 3 5 13 ⟨64,95⟩ ⟨32,47⟩ ⟨32,0⟩ :=
   splitA (k := 79) box13_278 box13_279
 
 private theorem box13_281 : Valid 3 5 13 ⟨64,95⟩ ⟨48,63⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_282 : Valid 3 5 13 ⟨64,95⟩ ⟨32,63⟩ ⟨32,0⟩ :=
   splitB (k := 47) box13_280 box13_281
@@ -2083,13 +2083,13 @@ private theorem box13_284 : Valid 3 5 13 ⟨96,127⟩ ⟨32,47⟩ ⟨16,31⟩ :=
   validRect (k := 7) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_285 : Valid 3 5 13 ⟨96,127⟩ ⟨48,63⟩ ⟨16,31⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_286 : Valid 3 5 13 ⟨96,127⟩ ⟨32,63⟩ ⟨16,31⟩ :=
   splitB (k := 47) box13_284 box13_285
 
 private theorem box13_287 : Valid 3 5 13 ⟨96,127⟩ ⟨32,63⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_288 : Valid 3 5 13 ⟨96,127⟩ ⟨32,63⟩ ⟨16,0⟩ :=
   splitC (k := 31) box13_286 box13_287
@@ -2101,25 +2101,25 @@ private theorem box13_290 : Valid 3 5 13 ⟨64,79⟩ ⟨64,127⟩ ⟨16,31⟩ :=
   cycle (validRect (k := 4) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel))
 
 private theorem box13_291 : Valid 3 5 13 ⟨80,95⟩ ⟨64,127⟩ ⟨16,31⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_292 : Valid 3 5 13 ⟨64,95⟩ ⟨64,127⟩ ⟨16,31⟩ :=
   splitA (k := 79) box13_290 box13_291
 
 private theorem box13_293 : Valid 3 5 13 ⟨64,95⟩ ⟨128,0⟩ ⟨16,31⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_294 : Valid 3 5 13 ⟨64,95⟩ ⟨64,0⟩ ⟨16,31⟩ :=
   splitB (k := 127) box13_292 box13_293
 
 private theorem box13_295 : Valid 3 5 13 ⟨64,95⟩ ⟨64,0⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_296 : Valid 3 5 13 ⟨64,95⟩ ⟨64,0⟩ ⟨16,0⟩ :=
   splitC (k := 31) box13_294 box13_295
 
 private theorem box13_297 : Valid 3 5 13 ⟨96,127⟩ ⟨64,0⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_298 : Valid 3 5 13 ⟨64,127⟩ ⟨64,0⟩ ⟨16,0⟩ :=
   splitA (k := 95) box13_296 box13_297
@@ -2137,19 +2137,19 @@ private theorem box13_302 : Valid 3 5 13 ⟨128,255⟩ ⟨64,127⟩ ⟨8,11⟩ :
   validRect (k := 8) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_303 : Valid 3 5 13 ⟨128,255⟩ ⟨64,127⟩ ⟨12,15⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_304 : Valid 3 5 13 ⟨128,255⟩ ⟨64,127⟩ ⟨8,15⟩ :=
   splitC (k := 11) box13_302 box13_303
 
 private theorem box13_305 : Valid 3 5 13 ⟨128,255⟩ ⟨128,0⟩ ⟨8,15⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_306 : Valid 3 5 13 ⟨128,255⟩ ⟨64,0⟩ ⟨8,15⟩ :=
   splitB (k := 127) box13_304 box13_305
 
 private theorem box13_307 : Valid 3 5 13 ⟨256,0⟩ ⟨64,0⟩ ⟨8,15⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_308 : Valid 3 5 13 ⟨128,0⟩ ⟨64,0⟩ ⟨8,15⟩ :=
   splitA (k := 255) box13_306 box13_307
@@ -2161,25 +2161,25 @@ private theorem box13_310 : Valid 3 5 13 ⟨128,255⟩ ⟨32,47⟩ ⟨16,31⟩ :
   validRect (k := 7) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
 
 private theorem box13_311 : Valid 3 5 13 ⟨128,255⟩ ⟨48,63⟩ ⟨16,31⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_312 : Valid 3 5 13 ⟨128,255⟩ ⟨32,63⟩ ⟨16,31⟩ :=
   splitB (k := 47) box13_310 box13_311
 
 private theorem box13_313 : Valid 3 5 13 ⟨128,255⟩ ⟨32,63⟩ ⟨32,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_314 : Valid 3 5 13 ⟨128,255⟩ ⟨32,63⟩ ⟨16,0⟩ :=
   splitC (k := 31) box13_312 box13_313
 
 private theorem box13_315 : Valid 3 5 13 ⟨256,0⟩ ⟨32,63⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_316 : Valid 3 5 13 ⟨128,0⟩ ⟨32,63⟩ ⟨16,0⟩ :=
   splitA (k := 255) box13_314 box13_315
 
 private theorem box13_317 : Valid 3 5 13 ⟨128,0⟩ ⟨64,0⟩ ⟨16,0⟩ :=
-  validLower (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel) (by decide +kernel)
+  validLower
 
 private theorem box13_318 : Valid 3 5 13 ⟨128,0⟩ ⟨32,0⟩ ⟨16,0⟩ :=
   splitB (k := 63) box13_316 box13_317
@@ -2258,8 +2258,8 @@ private lemma weighted_at (p e : ℕ) (hp : p.Prime) :
 private lemma sigma_at (p e : ℕ) (hp : p.Prime) : σ 1 (p^e)=geom p e := by
   simp [sigma_apply_prime_pow hp,geom]
 
-theorem safe_gap {p q r a b c : ℕ} (hp : p.Prime) (hq : q.Prime) (hr : r.Prime)
-    (hpq : p<q) (hqr : q<r) (safe : Safe p q r a b c) :
+theorem safe_gap {p q r a b c : ℕ}
+    (safe : Safe p q r a b c) (hp : p.Prime := by decide) (hq : q.Prime := by decide) (hr : r.Prime := by decide) (hpq : p<q := by decide) (hqr : q<r := by decide) :
     let n := p^a*q^b*r^c
     OeisA245212.a n ≠ (σ 1 n : ℤ) := by
   intro n eq
@@ -2295,6 +2295,6 @@ theorem OMA.solution : OMA.R_OeisA245212_conjecture_R1_H1_R1_H2_R1_H1_R2.H1 := b
   have fc : Fits ⟨1,0⟩ c := ⟨hc,Or.inl rfl⟩
   simp only [Finset.mem_insert,Finset.mem_singleton] at hr
   rcases hr with rfl|rfl|rfl
-  · exact safe_gap (by decide) (by decide) (by decide) (by decide) (by decide) (triples7 a b c fa fb fc)
-  · exact safe_gap (by decide) (by decide) (by decide) (by decide) (by decide) (triples11 a b c fa fb fc)
-  · exact safe_gap (by decide) (by decide) (by decide) (by decide) (by decide) (triples13 a b c fa fb fc)
+  · exact safe_gap (triples7 a b c fa fb fc)
+  · exact safe_gap (triples11 a b c fa fb fc)
+  · exact safe_gap (triples13 a b c fa fb fc)

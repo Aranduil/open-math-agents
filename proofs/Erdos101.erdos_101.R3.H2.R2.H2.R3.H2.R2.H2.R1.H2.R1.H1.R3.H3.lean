@@ -1,95 +1,83 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2_H2_R1_H2_R1_H1_R3
--- adapted from proofs/Erdos101.erdos_101.R1.H1.R2.H2.R3.H4.R3.H4.R3.H3.lean by @parker-spec
+import Mathlib
 
-/-!
-# Proof of Erdos101.erdos_101.R1.H1.R2.H2.R3.H4.R3.H4.R3.H3
-
-Iterative low-degree peeling for four-point lines: deleting any vertex with degree `< c * |V|`
-and all incident lines preserves four-point saturation of surviving lines and loses at most
-`c * |V| ^ 2` lines in total.
--/
+namespace OMA.PeelAux
 
 open EuclideanGeometry Finset
 open scoped EuclideanGeometry Classical
 
-private lemma linesWithPointsFor_erase {U : Finset ℝ²} {p : ℝ²} {L : AffineSubspace ℝ ℝ²}
-    (hL : L ∈ linesWithPointsFor 4 (U : Set ℝ²)) (hp : p ∉ L) :
-    L ∈ linesWithPointsFor 4 ((U.erase p : Finset ℝ²) : Set ℝ²) := by
-  rcases hL with ⟨⟨a, ha, b, hb, hab, rfl⟩, hcard⟩
-  have hap : a ≠ p := by
-    intro h; subst h; exact hp (left_mem_affineSpan_pair ℝ a b)
-  have hbp : b ≠ p := by
-    intro h; subst h; exact hp (right_mem_affineSpan_pair ℝ a b)
+lemma erase_mem (V' : Finset ℝ²) (p : ℝ²) (L : AffineSubspace ℝ ℝ²)
+    (hL : L ∈ linesWithPointsFor 4 (V' : Set ℝ²)) (hp : p ∉ (L : Set ℝ²)) :
+    L ∈ linesWithPointsFor 4 ((V'.erase p : Finset ℝ²) : Set ℝ²) := by
+  obtain ⟨⟨a, ha, b, hb, hab, rfl⟩, hcard⟩ := hL
+  have hset : ((affineSpan ℝ {a, b} : AffineSubspace ℝ ℝ²) : Set ℝ²) ∩ ((V'.erase p : Finset ℝ²) : Set ℝ²)
+      = ((affineSpan ℝ {a, b} : AffineSubspace ℝ ℝ²) : Set ℝ²) ∩ (V' : Set ℝ²) := by
+    ext x
+    simp only [Set.mem_inter_iff, Finset.coe_erase, Set.mem_diff, Set.mem_singleton_iff]
+    constructor
+    · rintro ⟨h1, h2, _⟩; exact ⟨h1, h2⟩
+    · rintro ⟨h1, h2⟩
+      refine ⟨h1, h2, ?_⟩
+      rintro rfl
+      exact hp h1
+  have hpa : a ≠ p := by
+    rintro rfl
+    exact hp (subset_affineSpan ℝ _ (by simp))
+  have hpb : b ≠ p := by
+    rintro rfl
+    exact hp (subset_affineSpan ℝ _ (by simp))
   refine ⟨⟨a, ?_, b, ?_, hab, rfl⟩, ?_⟩
-  · exact Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hap, Finset.mem_coe.mp ha⟩)
-  · exact Finset.mem_coe.mpr (Finset.mem_erase.mpr ⟨hbp, Finset.mem_coe.mp hb⟩)
-  · have heq : (↑line[ℝ, a, b] : Set ℝ²) ∩ ((U.erase p : Finset ℝ²) : Set ℝ²) =
-        (↑line[ℝ, a, b] : Set ℝ²) ∩ (U : Set ℝ²) := by
-      ext x
-      simp only [Set.mem_inter_iff, Finset.mem_coe, Finset.mem_erase]
-      constructor
-      · rintro ⟨hx1, _, hx2⟩; exact ⟨hx1, hx2⟩
-      · rintro ⟨hx1, hx2⟩
-        refine ⟨hx1, ?_, hx2⟩
-        intro hxp; subst hxp; exact hp hx1
-    rw [heq]
-    exact hcard
+  · simp [Finset.mem_erase, hpa, ha]
+  · simp [Finset.mem_erase, hpb, hb]
+  · rw [hset]; exact hcard
+
+lemma peel (c : ℝ) (hc : 0 < c) (V : Finset ℝ²) (G : Finset (AffineSubspace ℝ ℝ²)) :
+    ∀ m : ℕ, ∀ (V' : Finset ℝ²) (G' : Finset (AffineSubspace ℝ ℝ²)),
+      V'.card = m → V' ⊆ V → G' ⊆ G →
+      (∀ L ∈ G', L ∈ linesWithPointsFor 4 (V' : Set ℝ²)) →
+      (G.card : ℝ) - (G'.card : ℝ) ≤ c * (V.card : ℝ) * ((V.card : ℝ) - (V'.card : ℝ)) →
+      ∃ (V'' : Finset ℝ²) (G'' : Finset (AffineSubspace ℝ ℝ²)),
+        V'' ⊆ V ∧ G'' ⊆ G ∧
+        (G.card : ℝ) - (G''.card : ℝ) ≤ c * (V.card : ℝ) ^ 2 ∧
+        (∀ L ∈ G'', L ∈ linesWithPointsFor 4 (V'' : Set ℝ²)) ∧
+        (∀ p ∈ V'', c * (V.card : ℝ) ≤ ((G''.filter (fun L => p ∈ L)).card : ℝ)) := by
+  intro m
+  induction m with
+  | zero =>
+    intro V' G' hm hVV hGG hG1 hbd
+    have : V' = ∅ := Finset.card_eq_zero.mp hm
+    subst this
+    refine ⟨∅, G', hVV, hGG, ?_, hG1, by simp⟩
+    simp at hbd
+    nlinarith
+  | succ m ih =>
+    intro V' G' hm hVV hGG hG1 hbd
+    by_cases h : ∀ p ∈ V', c * (V.card : ℝ) ≤ ((G'.filter (fun L => p ∈ L)).card : ℝ)
+    · refine ⟨V', G', hVV, hGG, ?_, hG1, h⟩
+      have h0 : (0 : ℝ) ≤ c * (V.card : ℝ) * (V'.card : ℝ) := by positivity
+      nlinarith
+    · push Not at h
+      obtain ⟨p, hp, hlt⟩ := h
+      have hcardsplit := Finset.card_filter_add_card_filter_not (s := G') (fun L : AffineSubspace ℝ ℝ² => p ∈ L)
+      have hcs : ((G'.filter (fun L => p ∈ L)).card : ℝ) + ((G'.filter (fun L => ¬ p ∈ L)).card : ℝ) = (G'.card : ℝ) := by
+        exact_mod_cast hcardsplit
+      have hVc : (V'.erase p).card = m := by
+        rw [Finset.card_erase_of_mem hp]; omega
+      have hVc' : ((V'.erase p).card : ℝ) = (V'.card : ℝ) - 1 := by
+        rw [Finset.card_erase_of_mem hp]
+        have : 1 ≤ V'.card := Finset.card_pos.mpr ⟨p, hp⟩
+        push_cast [Nat.cast_sub this]; ring
+      apply ih (V'.erase p) (G'.filter (fun L => ¬ p ∈ L)) hVc
+        (fun x hx => hVV (Finset.mem_of_mem_erase hx))
+        (fun L hL => hGG (Finset.mem_filter.mp hL).1)
+      · intro L hL
+        obtain ⟨hL1, hL2⟩ := Finset.mem_filter.mp hL
+        exact erase_mem V' p L (hG1 L hL1) hL2
+      · rw [hVc']
+        nlinarith
+
+end OMA.PeelAux
 
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R2_H2_R3_H2_R2_H2_R1_H2_R1_H1_R3.H3 := by
   intro c hc V G hG
-  have peel : ∀ (k : ℕ) (U : Finset ℝ²) (L : Finset (AffineSubspace ℝ ℝ²)),
-      U.card = k → U ⊆ V → L ⊆ G →
-      (∀ l ∈ L, l ∈ linesWithPointsFor 4 (U : Set ℝ²)) →
-      ((G.card : ℝ) - (L.card : ℝ)) ≤ c * (V.card : ℝ) * ((V.card : ℝ) - (U.card : ℝ)) →
-      ∃ (V' : Finset ℝ²) (G' : Finset (AffineSubspace ℝ ℝ²)),
-        V' ⊆ V ∧ G' ⊆ G ∧
-        (∀ l ∈ G', l ∈ linesWithPointsFor 4 (V' : Set ℝ²)) ∧
-        ((G.card : ℝ) - (G'.card : ℝ)) ≤ c * (V.card : ℝ) * ((V.card : ℝ) - (V'.card : ℝ)) ∧
-        (∀ p ∈ V', c * (V.card : ℝ) ≤ ((G'.filter (fun l => p ∈ l)).card : ℝ)) := by
-    intro k
-    induction k using Nat.strong_induction_on with
-    | h k ih =>
-      intro U L hUk hUV hLG hL4 hinv
-      by_cases hdeg : ∀ p ∈ U, c * (V.card : ℝ) ≤ ((L.filter (fun l => p ∈ l)).card : ℝ)
-      · exact ⟨U, L, hUV, hLG, hL4, hinv, hdeg⟩
-      · push Not at hdeg
-        obtain ⟨p, hpU, hpdeg⟩ := hdeg
-        let U₁ := U.erase p
-        let L₁ := L.filter (fun l => p ∉ l)
-        have hU1lt : U₁.card < k := by
-          rw [← hUk]
-          exact Finset.card_erase_lt_of_mem hpU
-        have hU1V : U₁ ⊆ V := (Finset.erase_subset p U).trans hUV
-        have hL1G : L₁ ⊆ G := (Finset.filter_subset _ L).trans hLG
-        have hL14 : ∀ l ∈ L₁, l ∈ linesWithPointsFor 4 (U₁ : Set ℝ²) := by
-          intro l hl
-          obtain ⟨hlL, hpl⟩ := Finset.mem_filter.mp hl
-          exact linesWithPointsFor_erase (hL4 l hlL) hpl
-        have hLsplit_nat : (L.filter (fun l => p ∈ l)).card + L₁.card = L.card := by
-          have h := Finset.sum_filter_add_sum_filter_not L (fun l => p ∈ l) (fun _ => (1 : ℕ))
-          simpa only [Finset.sum_const, smul_eq_mul, mul_one, L₁] using h
-        have hLsplit : ((L.filter (fun l => p ∈ l)).card : ℝ) + (L₁.card : ℝ) = (L.card : ℝ) := by
-          exact_mod_cast hLsplit_nat
-        have hU1_nat : U₁.card + 1 = U.card := by
-          have := Finset.card_erase_add_one hpU
-          simpa [U₁] using this
-        have hU1_r : (U₁.card : ℝ) + 1 = (U.card : ℝ) := by exact_mod_cast hU1_nat
-        have hinv1 : ((G.card : ℝ) - (L₁.card : ℝ)) ≤
-            c * (V.card : ℝ) * ((V.card : ℝ) - (U₁.card : ℝ)) := by
-          have hrhs : c * (V.card : ℝ) * ((V.card : ℝ) - (U₁.card : ℝ)) =
-              c * (V.card : ℝ) * ((V.card : ℝ) - (U.card : ℝ)) + c * (V.card : ℝ) := by
-            rw [← hU1_r]; ring
-          linarith
-        exact ih U₁.card hU1lt U₁ L₁ rfl hU1V hL1G hL14 hinv1
-  obtain ⟨V', G', hV'V, hG'G, hG'4, hinv, hdeg⟩ :=
-    peel V.card V G rfl (Subset.refl V) (Subset.refl G) hG (by simp)
-  have hloss : (G.card : ℝ) - (G'.card : ℝ) ≤ c * (V.card : ℝ) ^ 2 := by
-    have hcoeff_nn : 0 ≤ c * (V.card : ℝ) := by positivity
-    have hsub_le : (V.card : ℝ) - (V'.card : ℝ) ≤ (V.card : ℝ) := by
-      linarith [Nat.cast_nonneg (α := ℝ) V'.card]
-    have h1 : c * (V.card : ℝ) * ((V.card : ℝ) - (V'.card : ℝ)) ≤ c * (V.card : ℝ) ^ 2 := by
-      have hmul := mul_le_mul_of_nonneg_left hsub_le hcoeff_nn
-      have hsq : c * (V.card : ℝ) * (V.card : ℝ) = c * (V.card : ℝ) ^ 2 := by ring
-      linarith
-    exact le_trans hinv h1
-  exact ⟨V', G', hV'V, hG'G, hloss, hG'4, hdeg⟩
+  exact OMA.PeelAux.peel c hc V G _ V G rfl (Finset.Subset.refl _) (Finset.Subset.refl _) hG (by simp)

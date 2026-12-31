@@ -1,4 +1,7 @@
 import OMAStatements.S_mo_477506
+-- Source: https://mathoverflow.net/questions/477506
+-- Giorgio Metafune's comments explain the common direction and radial cancellation.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/1bbedee57bfc20c8f0083c78ed34a1b229bd0b76/proofs/mo-477506.lean
 
 open MeasureTheory Set Metric OMA.S_mo_477506
 open scoped ENNReal
@@ -34,6 +37,17 @@ lemma polar_integral (x : E) (f : E → ℝ≥0∞) :
     _ = _ := μ.measurePreserving_homeomorphUnitSphereProd.lintegral_comp_emb
       H.measurableEmbedding g
 
+/-- Translate and polarize once, then use Tonelli for either of the two integrands. -/
+lemma polar_indicator (x : E) {B : Set E} (hB : MeasurableSet B)
+    {f : E → ℝ≥0∞} (hf : Measurable f) :
+    (∫⁻ y in B, f y) = ∫⁻ ω : UnitSphere E, ∫⁻ r : Positive,
+      B.indicator f (x + (r : ℝ) • (ω : E))
+      ∂Measure.volumeIoiPow (Module.finrank ℝ E - 1) ∂(volume : Measure E).toSphere := by
+  have hY : Continuous (fun p : UnitSphere E × Positive => x + (p.2 : ℝ) • (p.1 : E)) := by
+    fun_prop
+  rw [← lintegral_indicator hB, polar_integral x]
+  exact lintegral_prod _ ((hf.indicator hB).comp hY.measurable).aemeasurable
+
 lemma polar_norm (ω : UnitSphere E) (r : Positive) :
     ‖(r : ℝ) • (ω : E)‖ = r := by
   have hω : ‖(ω : E)‖ = 1 := mem_sphere_zero_iff_norm.mp ω.property
@@ -41,51 +55,32 @@ lemma polar_norm (ω : UnitSphere E) (r : Positive) :
 
 lemma segment_on_ray (x : E) (ω : UnitSphere E) (r : Positive) (V : E → ℝ≥0∞) :
     alongSegment x (x + (r : ℝ) • (ω : E)) V = alongRay x ω r V := by
-  have he : x + (r : ℝ) • (ω : E) - x = (r : ℝ) • (ω : E) := add_sub_cancel_left _ _
-  have hn := polar_norm ω r
-  have hd : direction x (x + (r : ℝ) • (ω : E)) = (ω : E) := by
-    rw [direction, he, hn, smul_smul, inv_mul_cancel₀ r.property.ne', one_smul]
-  simp only [alongSegment, alongRay, he, hn, hd]
+  simp only [alongSegment, alongRay, direction, add_sub_cancel_left, polar_norm,
+    smul_smul, inv_mul_cancel₀ (show (r : ℝ) ≠ 0 from ne_of_gt r.property), one_smul]
 
 lemma potential_eq_angular (x : E) {B : Set E} (hB : MeasurableSet B)
     {V : E → ℝ≥0∞} (hV : Measurable V) :
     potential x B V = angularRays x B V := by
   let n := Module.finrank ℝ E - 1
-  let μ : Measure E := volume
-  let Y : UnitSphere E × Positive → E := fun p => x + (p.2 : ℝ) • (p.1 : E)
-  have hy : Continuous Y := by fun_prop
+  let f : E → ℝ≥0∞ := fun y => V y / ENNReal.ofReal (‖y - x‖ ^ n)
+  have hf : Measurable f := hV.div (by fun_prop)
   unfold potential angularRays
-  rw [← lintegral_indicator hB, polar_integral x]
-  have hpoint (p : UnitSphere E × Positive) :
-      B.indicator (fun y => V y / ENNReal.ofReal (‖y - x‖ ^ n)) (Y p) =
-      B.indicator V (Y p) / ENNReal.ofReal ((p.2 : ℝ) ^ n) := by
-    by_cases h : Y p ∈ B
-    · rw [Set.indicator_of_mem h, Set.indicator_of_mem h]
-      change V (Y p) / ENNReal.ofReal (‖x + (p.2 : ℝ) • (p.1 : E) - x‖ ^ n) = _
-      rw [add_sub_cancel_left, polar_norm]
-    · simp [Set.indicator_of_notMem h]
-  change (∫⁻ p, B.indicator (fun y => V y / ENNReal.ofReal (‖y - x‖ ^ n)) (Y p)
-    ∂(μ.toSphere.prod (Measure.volumeIoiPow n))) = _
-  simp only [hpoint]
-  have hm : Measurable (fun p : UnitSphere E × Positive =>
-      B.indicator V (Y p) / ENNReal.ofReal ((p.2 : ℝ) ^ n)) :=
-    ((hV.indicator hB).comp hy.measurable).div (by fun_prop)
-  rw [lintegral_prod _ hm.aemeasurable]
+  change (∫⁻ y in B, f y) = _
+  rw [polar_indicator x hB hf]
   apply lintegral_congr
   intro ω
   have hD : Measurable (fun r : Positive => ENNReal.ofReal ((r : ℝ) ^ n)) := by fun_prop
-  have hF : Measurable (fun r : Positive =>
-      B.indicator V (Y (ω, r)) / ENNReal.ofReal ((r : ℝ) ^ n)) :=
-    hm.comp (measurable_const.prodMk measurable_id)
+  have hF : Measurable (fun r : Positive => B.indicator f (x + (r : ℝ) • (ω : E))) :=
+    (hf.indicator hB).comp (by fun_prop)
   rw [Measure.volumeIoiPow, lintegral_withDensity_eq_lintegral_mul _ hD hF]
   apply lintegral_congr
   intro r
-  have hp : 0 < (r : ℝ) ^ n := pow_pos r.property _
-  have h₀ : ENNReal.ofReal ((r : ℝ) ^ n) ≠ 0 := (ENNReal.ofReal_pos.mpr hp).ne'
-  change ENNReal.ofReal ((r : ℝ) ^ n) *
-    (B.indicator V (Y (ω, r)) / ENNReal.ofReal ((r : ℝ) ^ n)) =
-      B.indicator V (Y (ω, r))
-  rw [mul_comm, ENNReal.div_mul_cancel h₀ ENNReal.ofReal_ne_top]
+  by_cases h : x + (r : ℝ) • (ω : E) ∈ B
+  · have hp : 0 < (r : ℝ) ^ n := pow_pos r.property _
+    have h₀ := (ENNReal.ofReal_pos.mpr hp).ne'
+    simp only [Pi.mul_apply, Set.indicator_of_mem h, f, add_sub_cancel_left, polar_norm]
+    rw [mul_comm, ENNReal.div_mul_cancel h₀ ENNReal.ofReal_ne_top]
+  · simp [Set.indicator_of_notMem h]
 
 lemma alongSegment_measurable (x : E) {V : E → ℝ≥0∞} (hV : Measurable V) :
     Measurable (fun y => alongSegment x y V) := by
@@ -110,15 +105,7 @@ lemma alongSegment_measurable (x : E) {V : E → ℝ≥0∞} (hV : Measurable V)
 lemma segments_eq_polar (x : E) {B : Set E} (hB : MeasurableSet B)
     {V : E → ℝ≥0∞} (hV : Measurable V) :
     (∫⁻ y in B, alongSegment x y V) = polarSegments x B V := by
-  let μ : Measure E := volume
-  let n := Module.finrank ℝ E - 1
-  let f : E → ℝ≥0∞ := B.indicator (fun y => alongSegment x y V)
-  have hf : Measurable f := (alongSegment_measurable x hV).indicator hB
-  have hY : Continuous (fun p : UnitSphere E × Positive => x + (p.2 : ℝ) • (p.1 : E)) := by fun_prop
-  have hm : AEMeasurable (fun p : UnitSphere E × Positive =>
-      f (x + (p.2 : ℝ) • (p.1 : E))) (μ.toSphere.prod (Measure.volumeIoiPow n)) :=
-    (hf.comp hY.measurable).aemeasurable
-  rw [← lintegral_indicator hB, polar_integral x, lintegral_prod _ hm]
+  rw [polar_indicator x hB (alongSegment_measurable x hV)]
   unfold polarSegments
   apply lintegral_congr
   intro ω
@@ -136,14 +123,10 @@ lemma alongRay_le (c x : E) {ρ : ℝ} (hx : x ∈ Metric.ball c ρ)
   let B := Metric.ball c ρ
   let f : ℝ → ℝ≥0∞ := fun r => B.indicator V (x + r • (ω : E))
   have hseg (r : ℝ) (hr : r ∈ Set.Ioo 0 (R : ℝ)) : x + r • (ω : E) ∈ B := by
-    let a := r / (R : ℝ)
-    have ha₀ : 0 ≤ a := div_nonneg hr.1.le R.property.le
-    have ha₁ : a ≤ 1 := (div_le_one R.property).mpr hr.2.le
-    have heq : a * (R : ℝ) = r := div_mul_cancel₀ r R.property.ne'
-    have h := (convex_ball c ρ) hx hy (sub_nonneg.mpr ha₁) ha₀ (sub_add_cancel 1 a)
-    have hId : (1 - a) • x + a • (x + (R : ℝ) • (ω : E)) = x + r • (ω : E) := by
-      rw [smul_add, smul_smul, heq, ← add_assoc, ← add_smul, sub_add_cancel, one_smul]
-    exact hId ▸ h
+    have ha : r / (R : ℝ) ∈ Icc (0 : ℝ) 1 :=
+      ⟨div_nonneg hr.1.le R.property.le, (div_le_one R.property).mpr hr.2.le⟩
+    simpa only [smul_smul, div_mul_cancel₀ _ (show (R : ℝ) ≠ 0 from ne_of_gt R.property)] using
+      (convex_ball c ρ).add_smul_mem hx hy ha
   calc
     alongRay x ω R V = ∫⁻ r in Set.Ioo 0 (R : ℝ), f r := by
       unfold alongRay
@@ -156,16 +139,9 @@ lemma alongRay_le (c x : E) {ρ : ℝ} (hx : x ∈ Metric.ball c ρ)
 lemma radius_lt_two (c x : E) {ρ : ℝ} (hx : x ∈ Metric.ball c ρ)
     (ω : UnitSphere E) (R : Positive) (hy : x + (R : ℝ) • (ω : E) ∈ Metric.ball c ρ) :
     (R : ℝ) < 2 * ρ := by
-  let y := x + (R : ℝ) • (ω : E)
-  have hx' := Metric.mem_ball.mp hx
-  have hy' := Metric.mem_ball.mp hy
-  have h := dist_triangle y c x
-  rw [dist_comm c x] at h
-  have he : dist y x = R := by
-    rw [dist_eq_norm]
-    dsimp [y]
-    rw [add_sub_cancel_left, polar_norm]
-  linarith
+  have h := (dist_triangle_right _ x c).trans_lt
+    (add_lt_add (Metric.mem_ball.mp hy) (Metric.mem_ball.mp hx))
+  rwa [dist_eq_norm, add_sub_cancel_left, polar_norm, ← two_mul] at h
 
 lemma segment_bound (c x : E) {ρ : ℝ} (hρ : 0 < ρ) (hx : x ∈ Metric.ball c ρ)
     {V : E → ℝ≥0∞} (hV : Measurable V) :

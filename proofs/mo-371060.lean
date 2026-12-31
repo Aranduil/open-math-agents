@@ -36,19 +36,14 @@ lemma kernel : Matrix.mulVec (OMA.S_mo_371060.M 7 a7) v = 0 := by
   simp only [Matrix.mulVec, dotProduct, entry, Fin.sum_univ_succ, Fin.sum_univ_zero]
   fin_cases i <;> simp [v, a7] <;> norm_num
 
-lemma v_ne : v ≠ 0 := by
-  intro hv
-  have := congrFun hv 0
-  simp [v] at this
+lemma v_ne : v ≠ 0 := by tauto
 
 end H371
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_371060.main) := by
   intro h
   refine h 7 (by norm_num) (by norm_num) H371.a7 H371.b7 ?_ ?_ ?_
-  · intro i h1 h2
-    have h2' : i ≤ 6 := h2
-    interval_cases i <;> simp [H371.a7, H371.b7]
+  · decide
   · refine ⟨2, 3, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, ?_⟩
     simp [H371.b7]
   · exact Matrix.exists_mulVec_eq_zero_iff.mp ⟨H371.v, H371.v_ne, H371.kernel⟩

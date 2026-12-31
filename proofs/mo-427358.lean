@@ -35,7 +35,7 @@ theorem u_big (m n : ℕ) (h : n < m) : u m n = n + 1 := by
       · subst hn
         refine ⟨{fun i => i.elim0}, by simp, ?_⟩
         intro r
-        exact ⟨fun i => i.elim0, by simp, fun i => i.elim0⟩
+        simp
       · have hc : Function.Injective c := by
           intro a b hab
           have h0 : (⟨0, Nat.pos_of_ne_zero hn⟩ : Fin n) = ⟨0, Nat.pos_of_ne_zero hn⟩ := rfl
@@ -55,7 +55,7 @@ theorem u_big (m n : ℕ) (h : n < m) : u m n = n + 1 := by
             have h2 := hf b
             rw [hab] at h1
             have : (⟨a.val, by omega⟩ : Fin m) = ⟨b.val, by omega⟩ := h1.symm.trans h2
-            exact Fin.ext (Fin.mk.inj this)
+            grind
           have := Fintype.card_le_of_injective f hinj
           simp at this
         obtain ⟨a, ha⟩ := hnot
@@ -69,11 +69,7 @@ theorem u_big (m n : ℕ) (h : n < m) : u m n = n + 1 := by
       let r : Fin n → Fin m := fun i =>
         if hh : ∃ p : P, e p = i then (Classical.choose hh).1 i else ⟨0, hm⟩
       obtain ⟨p, hp, hpr⟩ := hP r
-      have : r (e ⟨p, hp⟩) = p (e ⟨p, hp⟩) := by
-        have hh : ∃ q : P, e q = e ⟨p, hp⟩ := ⟨_, rfl⟩
-        simp only [r, dif_pos hh]
-        have := e.injective (Classical.choose_spec hh)
-        rw [this]
+      have : r (e ⟨p, hp⟩) = p (e ⟨p, hp⟩) := by aesop
       exact hpr _ this
   exact hL.csInf_eq
 

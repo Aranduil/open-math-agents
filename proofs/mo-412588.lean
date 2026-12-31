@@ -1,7 +1,5 @@
 import OMAStatements.S_mo_412588
 
-namespace MO412588Proof
-
 open OMA.S_mo_412588 Matrix
 open scoped BigOperators Matrix
 
@@ -778,48 +776,7 @@ private lemma metzler_fin2_hurwitz_iff_posVec (U : Matrix (Fin 2) (Fin 2) ℝ)
 
 /-! ### Section 9: Assembly of the main theorem -/
 
-theorem main :
-    ((∀ A : Matrix (Fin 2) (Fin 2) ℝ,
-        IsHurwitz A ↔ A 0 0 + A 1 1 < 0 ∧ 0 < A 0 0 * A 1 1 - A 0 1 * A 1 0) ∧
-      (∀ L U : Matrix (Fin 2) (Fin 2) ℝ, (∀ i j, L i j ≤ U i j) →
-        ((∀ A, InIntervalBox L U A → IsHurwitz A) ↔
-          (∀ V, IsBoxVertex L U V → IsHurwitz V)))) ∧
-    ((IsHurwitz segA0 ∧ IsHurwitz segA1 ∧
-        ¬ IsHurwitz ((1 - (1 / 2 : ℝ)) • segA0 + (1 / 2 : ℝ) • segA1)) ∧
-      (∀ A : Matrix (Fin 3) (Fin 3) ℝ,
-        IsHurwitz A ↔
-          0 < -A.trace ∧ 0 < -A.det ∧ -A.det < (-A.trace) * minorSum3 A) ∧
-      ((∀ i j, boxL3 i j ≤ boxU3 i j) ∧
-        (∀ V, IsBoxVertex boxL3 boxU3 V → IsHurwitz V) ∧
-        InIntervalBox boxL3 boxU3 boxM3 ∧
-        ¬ IsHurwitz boxM3)) ∧
-    ((∀ {n : ℕ} (A : Matrix (Fin n) (Fin n) ℝ), A.IsSymm →
-        (IsHurwitz A ↔ (-A).PosDef)) ∧
-      (∀ {n m : ℕ} (A : Fin m → Matrix (Fin n) (Fin n) ℝ) (w : Fin m → ℝ),
-        (∀ k, (A k).IsSymm) → (∀ k, IsHurwitz (A k)) →
-        (∀ k, 0 ≤ w k) → (∑ k : Fin m, w k = 1) →
-        IsHurwitz (∑ k : Fin m, w k • A k)) ∧
-      (∀ {n m : ℕ} (A₀ : Matrix (Fin n) (Fin n) ℝ) (B : Fin m → Matrix (Fin n) (Fin n) ℝ),
-        A₀.IsSymm → (∀ k, (B k).IsSymm) →
-        ((∀ u : Fin m → ℝ, (∀ k, 0 ≤ u k ∧ u k ≤ 1) → IsHurwitz (affinePolytope A₀ B u)) ↔
-          (∀ e : Fin m → Bool, IsHurwitz (affinePolytope A₀ B (boolCorner e)))))) ∧
-    ((∀ {n : ℕ} (A P : Matrix (Fin n) (Fin n) ℝ),
-        P.PosDef → (-(Aᵀ * P + P * A)).PosDef → IsHurwitz A) ∧
-      (∀ {n m : ℕ} (A₀ : Matrix (Fin n) (Fin n) ℝ) (B : Fin m → Matrix (Fin n) (Fin n) ℝ)
-          (P : Matrix (Fin n) (Fin n) ℝ),
-        P.PosDef →
-        (∀ e : Fin m → Bool,
-          (-((affinePolytope A₀ B (boolCorner e))ᵀ * P +
-            P * affinePolytope A₀ B (boolCorner e))).PosDef) →
-        ∀ u : Fin m → ℝ, (∀ k, 0 ≤ u k ∧ u k ≤ 1) → IsHurwitz (affinePolytope A₀ B u))) ∧
-    ((∀ {n : ℕ} (L U : Matrix (Fin n) (Fin n) ℝ),
-        (∀ i j, L i j ≤ U i j) → IsMetzler L →
-        (∀ A, InIntervalBox L U A → IsMetzler A) ∧
-        ((∃ v : Fin n → ℝ, (∀ i, 0 < v i) ∧ (∀ i, (U *ᵥ v) i < 0)) →
-          ∀ A, InIntervalBox L U A → IsHurwitz A) ∧
-        ((∀ A, InIntervalBox L U A → IsHurwitz A) → IsHurwitz U)) ∧
-      (∀ U : Matrix (Fin 2) (Fin 2) ℝ, IsMetzler U →
-        (IsHurwitz U ↔ ∃ v : Fin 2 → ℝ, (∀ i, 0 < v i) ∧ (∀ i, (U *ᵥ v) i < 0)))) :=
+theorem OMA.solution : type_of% @OMA.S_mo_412588.main :=
   ⟨⟨isHurwitz_fin2_iff, interval_fin2_iff_vertices⟩,
    ⟨seg_counterexample, isHurwitz_fin3_iff, box3_counterexample⟩,
    ⟨fun A hA => symm_isHurwitz_iff_neg_posDef A hA,
@@ -832,7 +789,3 @@ theorem main :
        fun hv _ hA => metzler_posVec_hurwitz hL hv hA,
        fun hAll => hAll U (fun i j => ⟨hLU i j, le_rfl⟩)⟩,
     metzler_fin2_hurwitz_iff_posVec⟩⟩
-
-end MO412588Proof
-
-theorem OMA.solution : type_of% @OMA.S_mo_412588.main := @MO412588Proof.main

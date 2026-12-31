@@ -286,3 +286,32 @@ test("the rankings made from the list's copy and the slices are those of the who
     assert.ok(sum(want) >= total);
   } finally { Date.now = before; }
 });
+
+test("the home page's This week tab: the first lines of this week's board, or none when the copy is missing, old or empty", async () => {
+  const { homeWeek, weekStart } = await import("../lib/weekrank.ts");
+  const now = Date.parse("2026-12-30T17:00:00Z"), monday = new Date(weekStart(now)).toISOString().slice(0, 10);
+  assert.equal(monday, "2026-12-28");
+  const rows = Array.from({ length: 120 }, (_, i) => [i + 1, `p${i}`, 1000 - i, 5, 0]);
+  const ranks = { week: monday, thisWeek: { people: 120, points: 1, results: 1, rows } };
+  const w = homeWeek(ranks, now);
+  assert.equal(w.since, "2026-12-28");
+  assert.equal(w.rows.length, 100);
+  assert.deepEqual(w.rows[0], [1, "p0", 1000, 5, 0]);
+  assert.equal(homeWeek(ranks, now, 10).rows.length, 10);
+  assert.equal(homeWeek(null, now), null);
+  assert.equal(homeWeek([], now), null, "anything that is not a ranking");
+  assert.equal(homeWeek({ ...ranks, thisWeek: { ...ranks.thisWeek, rows: [] } }, now), null, "nobody yet this week");
+  assert.equal(homeWeek({ ...ranks, week: "2026-12-21" }, now), null, "a copy made last week is not this week");
+  // The page opens on All time, and never fails on the copy.
+  const { readFileSync } = await import("node:fs");
+  const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), "utf8");
+  assert.match(read("components/HomePeople.tsx"), /id="hp-tab-all" className="hp-tab-in" defaultChecked/);
+  assert.doesNotMatch(read("components/HomePeople.tsx"), /id="hp-tab-week"[^>]*defaultChecked/);
+  assert.match(read("app/page.tsx"), /RANKINGS_ENABLED \? Promise\.resolve\(\)\.then\(getWeekRanks\)\.catch\(\(\) => null\) : null/);
+  assert.match(read("app/globals.css"), /#hp-tab-week:checked ~ \.hp-pane-week \{ display: block; \}/);
+  // the page says which week it shows, so that a copy of an earlier week is never shown as this week's (worker/entry.ts thisWeekOnly, tests/page-renewal.test.mjs)
+  assert.match(read("components/HomePeople.tsx"), /className="home-people" data-week=\{week\.since\}/);
+  assert.match(read("app/globals.css"), /\.home-people\[data-week="0000-00-00"\] \.hp-tab-in, \.home-people\[data-week="0000-00-00"\] \.hp-tabs, \.home-people\[data-week="0000-00-00"\] \.hp-pane-week \{ display: none !important; \}/);
+  assert.match(read("worker/entry.ts"), /NO_WEEK = "0000-00-00"/);
+});
+

@@ -12,13 +12,11 @@ and the first eight coefficients.
 
 open OMA.S_oeis_a203235 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a203235.main := by
-  have h (n : ℕ) : a (n + 8) = 6 * a (n + 4) - 9 * a n := by
-    rcases hr : n % 4 with _|_|_|_|m <;> try omega
-    all_goals
-      simp [a, products, digit, Nat.add_mod n, hr]
-      ring
+  have h n : a (n + 8) = 6 * a (n + 4) - 9 * a n := by
+    rcases hr : n % 4 with _|_|_|_|m <;> (try omega) <;>
+      simp [a, products, digit, Nat.add_mod n, hr] <;> ring
   constructor
   · grind
   · ext (_|_|_|_|_|_|_|_|n) <;>
     simp [-eq_intCast, pow_succ, sub_mul, mul_assoc, coeff_X] <;>
-    first | linarith [h n] | simp [a, products, digit]
+    first | rfl | linarith [h n]

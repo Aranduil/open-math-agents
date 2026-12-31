@@ -1,0 +1,24 @@
+import OMAReductions.R_Erdos19_erdos_19_R2_H2_R1_H1_R1_H1_R1_H2_R1_H4_R1_H3_R1_H4_R1_H2_R1_H1_R1_H4_R1_H2_R1_H4_R1_H1_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H4_R2_H3_R1_H3_R1
+
+/-! Close the finite search windows of Erdos19.erdos_19.R2.H2.R1.H1.R1.H1.R1.H2.R1.H4.R1.H3.R1.H4.R1.H2.R1.H1.R1.H4.R1.H2.R1.H4.R1.H1.R1.H3.R1.H3.R1.H2.R1.H2.R1.H4.R1.H4.R2.H3.R1.H3.R1.H1. -/
+
+open private C00TwoOnlyBundle_FastKernel.windowFast C00TwoOnlyBundle_FastKernel.windowFast_split_t
+  from OMAReductions.R_Erdos19_erdos_19_R2_H2_R1_H1_R1_H1_R1_H2_R1_H4_R1_H3_R1_H4_R1_H2_R1_H1_R1_H4_R1_H2_R1_H4_R1_H1_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H4_R2
+
+set_option maxHeartbeats 1000000000 in
+set_option maxRecDepth 100000 in
+theorem OMA.solution : OMA.R_Erdos19_erdos_19_R2_H2_R1_H1_R1_H1_R1_H2_R1_H4_R1_H3_R1_H4_R1_H2_R1_H1_R1_H4_R1_H2_R1_H4_R1_H1_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H4_R2_H3_R1_H3_R1.H1 := by
+  unfold OMA.R_Erdos19_erdos_19_R2_H2_R1_H1_R1_H1_R1_H2_R1_H4_R1_H3_R1_H4_R1_H2_R1_H1_R1_H4_R1_H2_R1_H4_R1_H1_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H4_R2_H3_R1_H3_R1.H1
+  have x1 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 0 1 202498 299780 = true := by decide +kernel
+  have x2 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 0 1 299780 852233 = true := by decide +kernel
+  have x3 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 0 1 852233 853537 = true := by decide +kernel
+  have x4 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 0 1 853537 1245762 = true := by decide +kernel
+  have x5 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 0 1 1245762 1344033 = true := by decide +kernel
+  have x6 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 0 1 1344033 16777216 = true := by decide +kernel
+  have x7 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 1 1 0 332294 = true := by decide +kernel
+  have x8 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 1 1 332294 852737 = true := by decide +kernel
+  have x9 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 1 1 852737 857604 = true := by decide +kernel
+  have x10 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 1 1 857604 16777216 = true := by decide +kernel
+  have x11 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 2 1 0 853002 = true := by decide +kernel
+  have x12 : C00TwoOnlyBundle_FastKernel.windowFast 11 2 0 1 1 1 1 2 1 853002 16777216 = true := by decide +kernel
+  exact ⟨(C00TwoOnlyBundle_FastKernel.windowFast_split_t 11 2 0 1 1 1 1 0 1 202498 299780 852233 x1 x2), (C00TwoOnlyBundle_FastKernel.windowFast_split_t 11 2 0 1 1 1 1 0 1 852233 1245762 16777216 (C00TwoOnlyBundle_FastKernel.windowFast_split_t 11 2 0 1 1 1 1 0 1 852233 853537 1245762 x3 x4) (C00TwoOnlyBundle_FastKernel.windowFast_split_t 11 2 0 1 1 1 1 0 1 1245762 1344033 16777216 x5 x6)), (C00TwoOnlyBundle_FastKernel.windowFast_split_t 11 2 0 1 1 1 1 1 1 0 852737 16777216 (C00TwoOnlyBundle_FastKernel.windowFast_split_t 11 2 0 1 1 1 1 1 1 0 332294 852737 x7 x8) (C00TwoOnlyBundle_FastKernel.windowFast_split_t 11 2 0 1 1 1 1 1 1 852737 857604 16777216 x9 x10)), (C00TwoOnlyBundle_FastKernel.windowFast_split_t 11 2 0 1 1 1 1 2 1 0 853002 16777216 x11 x12)⟩

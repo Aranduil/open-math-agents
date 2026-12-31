@@ -1,10 +1,6 @@
 import OMAStatements.S_oeis_a336035
 import Mathlib.Tactic.IntervalCases
-
-namespace A336035
-
 open OMA.S_oeis_a336035
-
 theorem excludes (f : ℕ → ℕ) (hf : Admissible f) (i : ℕ) :
     f i ≠ 10000000000 := by
   intro hi
@@ -17,12 +13,7 @@ theorem excludes (f : ℕ → ℕ) (hf : Admissible f) (i : ℕ) :
     decide
   rw [history, hi, hdigs] at hmatch
   interval_cases d <;> simp at hmatch
-
-theorem disproof : ¬ (∃ f, IsA336035 f ∧ ∀ x : ℕ, 0 < x → ∃ i, f i = x) := by
+theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a336035.main) := by
   rintro ⟨f, hf, honto⟩
   obtain ⟨i, hi⟩ := honto 10000000000 (by decide)
   exact excludes f hf.1 i hi
-
-end A336035
-
-theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a336035.main) := A336035.disproof

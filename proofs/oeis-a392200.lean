@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a392200
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 -- The witness and reset argument are due to divmxnd0x, PR 127181.
 namespace A392200Check
@@ -26,7 +30,7 @@ lemma reset {m x : ℕ} (hm : 0 < m) (hx : b m = step x m)
     _ ∣ 6 * x := mul_dvd_mul h (Nat.gcd_dvd_left x m)
 
 lemma arithmetic {u m d c : ℕ} (hm : 300 < m) (hu : u ∣ m)
-    (hd : d ≤ 6) (hc : c ≤ 40) (hc' : 0 < c) (he : d * u = m + c) : False := by
+    (hd : d ≤ 6 := by omega) (hc : c ≤ 40 := by omega) (hc' : 0 < c := by omega) (he : d * u = m + c := by omega) : False := by
   have huc : u ∣ c := (Nat.dvd_add_right hu).1 (he ▸ Nat.dvd_mul_left u d)
   have hule := Nat.le_of_dvd hc' huc
   have hmul : d * u ≤ 6 * u := Nat.mul_le_mul_right u hd
@@ -45,8 +49,8 @@ lemma shift2 {u m : ℕ} (hm : 300 < m) (hd : u ∣ m) (hu : 4 ≤ u) (hl : 2 * 
     omega
   interval_cases k
   · omega
-  · exact arithmetic hm hd (d := 6) (c := 8) (by omega) (by omega) (by omega) (by omega)
-  · exact arithmetic hm hd (d := 3) (c := 5) (by omega) (by omega) (by omega) (by omega)
+  · exact arithmetic hm hd (d := 6) (c := 8)
+  · exact arithmetic hm hd (d := 3) (c := 5)
 
 lemma shift3 {u m : ℕ} (hm : 300 < m) (hd : u ∣ m) (hu : 4 ≤ u) (hl : 2 * u ≤ m) :
     ¬ m + 3 ∣ 6 * (u + (m + 1) + (m + 2)) := by
@@ -61,8 +65,8 @@ lemma shift3 {u m : ℕ} (hm : 300 < m) (hd : u ∣ m) (hu : 4 ≤ u) (hl : 2 * 
     omega
   interval_cases k
   · omega
-  · exact arithmetic hm hd (d := 6) (c := 21) (by omega) (by omega) (by omega) (by omega)
-  · exact arithmetic hm hd (d := 3) (c := 12) (by omega) (by omega) (by omega) (by omega)
+  · exact arithmetic hm hd (d := 6) (c := 21)
+  · exact arithmetic hm hd (d := 3) (c := 12)
 
 lemma shift4 {u m : ℕ} (hm : 300 < m) (hd : u ∣ m) (hu : 4 ≤ u) (hn : u ≠ 6) (hl : 2 * u ≤ m) :
     ¬ m + 4 ∣ 6 * (u + (m + 1) + (m + 2) + (m + 3)) := by
@@ -78,8 +82,8 @@ lemma shift4 {u m : ℕ} (hm : 300 < m) (hd : u ∣ m) (hu : 4 ≤ u) (hn : u �
   interval_cases k
   · omega
   · omega
-  · exact arithmetic hm hd (d := 6) (c := 40) (by omega) (by omega) (by omega) (by omega)
-  · exact arithmetic hm hd (d := 3) (c := 22) (by omega) (by omega) (by omega) (by omega)
+  · exact arithmetic hm hd (d := 6) (c := 40)
+  · exact arithmetic hm hd (d := 3) (c := 22)
 
 lemma coprime_parity {x y : ℕ} (h : Nat.gcd x y = 1) : x % 2 = 1 ∨ y % 2 = 1 := by
   by_contra! he
@@ -142,11 +146,11 @@ lemma nearby {m₀ : ℕ} (h₀ : 300 < m₀) (hg : Good m₀) (n : ℕ) (hn : m
   | succ n hn ih =>
     obtain ⟨m, hg, hm, hclose, hlarge⟩ := ih
     by_cases h : n + 1 < m + 4
-    · exact ⟨m, hg, by omega, h, hlarge⟩
+    · grind
     · rcases next hlarge hg with hh | hh | hh
-      · exact ⟨m + 2, hh, by omega, by omega, by omega⟩
-      · exact ⟨m + 3, hh, by omega, by omega, by omega⟩
-      · exact ⟨m + 4, hh, by omega, by omega, by omega⟩
+      · grind
+      · grind
+      · grind
 
 def run : ℕ → ℕ → ℕ → ℕ
   | 0, _, x => x
@@ -159,7 +163,6 @@ lemma run_correct (k m : ℕ) : b (m + k) = run k m (b m) := by
     rw [show m + (k + 1) = (m + 1) + k by omega, ih, step_seq m]
     rfl
 
-set_option maxRecDepth 10000 in
 lemma run_base : run 303 0 4 = 101 := by decide +kernel
 
 lemma base_good : Good 303 := by
@@ -205,21 +208,14 @@ lemma checked {k m : ℕ} (ps : List ℕ) (hp : ∀ p ∈ ps, Nat.Prime p) (he :
   · exact (hn (Nat.dvd_of_mod_eq_zero hmod)).elim
   · rw [← hk, run_correct]; exact hval
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 2000000 in
 lemma chk0 : (divs [2, 2, 2, 3, 23, 541, 13267, 2306449]).all (test 107 9138037331548056) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
 lemma chk1 : (divs [5, 7, 7, 617, 6653, 9086239]).all (test 108 9138037331548055) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
 lemma chk2 : (divs [2, 59, 8403089, 9215777]).all (test 109 9138037331548054) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
 lemma chk3 : (divs [3, 3, 733, 4129, 335476081]).all (test 110 9138037331548053) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 4000000 in
 lemma trial : ∀ i < 136, ∀ j < 136, 136 * i + j < 2 ∨ 335476081 % (136 * i + j) ≠ 0 := by decide +kernel
 
 lemma prime_large : Nat.Prime 335476081 := by
@@ -242,7 +238,6 @@ lemma primes_last : ∀ p ∈ [3, 3, 733, 4129, 335476081], Nat.Prime p := by
   rcases hp with rfl | rfl | rfl | rfl | rfl
   all_goals first | exact prime_large | norm_num
 
-set_option maxRecDepth 10000 in
 lemma gcd_witness : Nat.gcd (b 9138037331548163) 9138037331548164 = 214 := by
   obtain ⟨m, hg, hlo, hhi, _⟩ := nearby (by norm_num) base_good 9138037331548056 (by norm_num)
   have hm : m = 9138037331548056 ∨ m = 9138037331548055 ∨ m = 9138037331548054 ∨ m = 9138037331548053 := by omega
@@ -269,7 +264,6 @@ lemma predecessor (w : ℕ) (hw : w + 1 = 9138037331548164) : Nat.gcd (b w) 9138
   subst w
   exact gcd_witness
 
-set_option maxRecDepth 10000 in
 lemma witness : a 9138037331548164 = 214 :=
   via_fun (n := 9138037331548164) (v := 214) predecessor (by norm_num)
 

@@ -1,6 +1,8 @@
 import OMAStatements.S_neural_code_decomposable_convexity
 import Mathlib
 
+-- Credit: @Qwert-ly
+
 namespace OMA.S_neural_code_decomposable_convexity
 
 theorem glue {n a : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) (σ τ : Finset (Fin n))
@@ -34,7 +36,7 @@ theorem glue {n a : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) (σ τ : Fi
       exact ⟨hs,hc⟩
   let E := EuclideanSpace ℝ (Fin a) × EuclideanSpace ℝ (Fin b)
   let f : EuclideanSpace ℝ (Fin (Module.finrank ℝ E)) ≃L[ℝ] E :=
-    (LinearEquiv.ofFinrankEq _ _ (by simp)).toContinuousLinearEquiv
+    ContinuousLinearEquiv.ofFinrankEq (by simp)
   let W : Fin n → Set (EuclideanSpace ℝ (Fin a) × EuclideanSpace ℝ (Fin b)) := fun i => if i ∈ τ then B ×ˢ V i else U i ×ˢ Set.univ
   have mw (x : EuclideanSpace ℝ (Fin a)) (y : EuclideanSpace ℝ (Fin b)) (i : Fin n) :
       (x,y) ∈ W i ↔ if i ∈ τ then x ∈ B ∧ y ∈ V i else x ∈ U i := by
@@ -77,13 +79,8 @@ theorem glue {n a : ℕ} (C : Set (Finset (Fin n))) (h0 : ∅ ∈ C) (σ τ : Fi
           rw [mw] at hz
           have hi := Finset.ext_iff.mp eq i
           simp [t] at hi
-          rw [← hz, Finset.mem_union, Finset.mem_inter, ← hi]
-          split
-          · rename_i hit
-            simp [h, show i ∉ σ from fun hi' => ds hi' hit]
-          · rename_i hit
-            have no : y ∉ V i := fun hy => hit (hi.mp hy).2
-            simp [no,patch x h]
+          have fixed := patch x h i
+          split at hz <;> grind only [Finset.mem_inter, Finset.mem_union, Finset.mem_compl]
         rw [eqc]
         exact (splitC d hd').1
       · let t := Finset.univ.filter fun i => x ∈ U i
@@ -124,23 +121,11 @@ theorem thicken {n : ℕ} (D : Set (Finset (Fin n))) (σ : Finset (Fin n))
   have ko : IsOpen K :=
     isOpen_lt (((continuous_fst.sub continuous_const).norm).add continuous_snd) continuous_const
   have kc : Convex ℝ K := by
-    intro x hx y hy a b ha hb hab
-    change ‖x.1 - p‖ + x.2 < r at hx
-    change ‖y.1 - p‖ + y.2 < r at hy
-    change ‖a • x.1 + b • y.1 - p‖ + (a*x.2 + b*y.2) < r
-    have eq : a • x.1 + b • y.1 - p = a • (x.1 - p) + b • (y.1 - p) := by
-      rw [smul_sub, smul_sub, sub_add_sub_comm, ← add_smul, hab, one_smul]
-    rw [eq]
-    have h := norm_add_le (a • (x.1 - p)) (b • (y.1 - p))
-    rw [norm_smul,norm_smul,Real.norm_of_nonneg ha,Real.norm_of_nonneg hb] at h
-    have lt : a * (‖x.1-p‖ + x.2) + b * (‖y.1-p‖ + y.2) < r := by
-      rcases ha.eq_or_lt with h0' | hpos
-      · subst a
-        simp at hab
-        simpa [hab] using hy
-      · nlinarith [mul_lt_mul_of_pos_left hx hpos,mul_le_mul_of_nonneg_left hy.le hb,
-          congrArg (fun t : ℝ => t*r) hab]
-    linarith
+    have hd : ConvexOn ℝ Set.univ (fun z : E => dist z.1 p) :=
+      (convexOn_dist p convex_univ).comp_linearMap (LinearMap.fst ℝ _ ℝ)
+    have ht : ConvexOn ℝ Set.univ (fun z : E => z.2) :=
+      (LinearMap.snd ℝ _ ℝ).convexOn convex_univ
+    simpa [K, dist_eq_norm] using (hd.add ht).convex_lt r
   let W : Fin n → Set E := fun i =>
     K ∩ (U i ×ˢ (if i ∈ σ then Set.univ else Set.Iio (0 : ℝ)))
   have mw (z : E) (i : Fin n) :
@@ -211,10 +196,8 @@ open OMA.S_neural_code_decomposable_convexity
 
 theorem OMA.solution : type_of% @OMA.S_neural_code_decomposable_convexity.main := by
   intro n C h0 φ ψ hdisj hφ hφ' hψ' hψ hdec hemb hamb
-  have eq : ψ = ψ ∩ φᶜ := by
-    ext i
-    rw [Finset.mem_inter, Finset.mem_compl]
-    exact ⟨fun hi => ⟨hi, Finset.disjoint_right.mp hdisj hi⟩, And.left⟩
+  have eq : ψ = ψ ∩ φᶜ := (Finset.inter_eq_left.mpr fun i hi =>
+    Finset.mem_compl.mpr (Finset.disjoint_right.mp hdisj hi)).symm
   obtain ⟨a,U,hu,cu,B,bo,bc,bn,hp⟩ :=
     thicken (restrict C φᶜ) ψ ⟨∅,h0,by simp⟩ ⟨ψ,hψ,eq⟩ hamb
   exact glue C h0 ψ φ hdisj.symm hψ hdec hemb U hu cu B bo bc bn hp

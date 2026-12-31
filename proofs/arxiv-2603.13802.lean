@@ -1,12 +1,5 @@
 import OMAStatements.S_arxiv_2603_13802
-import Mathlib
-
-namespace OMA.S_arxiv_2603_13802
-
-private theorem w_main : ∀ (p : ℕ) [Fact p.Prime], 5 ≤ p →
-    ∀ (F : Type) [Field F] [Fintype F] [CharP F p], Fintype.card F % 3 = 2 →
-    ∀ (D : Polynomial F), 1 ≤ D.natDegree →
-    ∀ g : Polynomial F, Irreducible g → g ∣ 4 + 27 * D ^ 2 → Even g.natDegree := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2603_13802.main := by
   intro p hp hp5 F _ _ _ hcard D _ g hg hdvd
   have : Fact (Irreducible g) := ⟨hg⟩
   let K := AdjoinRoot g
@@ -101,7 +94,3 @@ private theorem w_main : ∀ (p : ℕ) [Fact p.Prime], 5 ≤ p →
       rw [hstep, Nat.mul_mod, ih, Nat.mul_mod (Fintype.card F), hcard]
   rw [hk, hodd_mod k] at hpow_mod
   omega
-
-end OMA.S_arxiv_2603_13802
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2603_13802.main := OMA.S_arxiv_2603_13802.w_main

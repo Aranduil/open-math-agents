@@ -23,25 +23,24 @@ The proof splits into two parts for `m = 2n + 1 ≥ 3`:
      `g.natAbs = (B_{2n+1}(1/3)).num.natAbs`.
 -/
 
-namespace OEIS_A002111
-
-open Finset
+open Finset OMA.S_oeis_a002111
+open Polynomial hiding bernoulli bernoulli_zero bernoulli_one
 
 lemma bernoulliPoly_eq_eval (m : ℕ) (x : ℚ) :
-    OMA.S_oeis_a002111.bernoulliPoly m x = (Polynomial.bernoulli m).eval x := by
-  simp only [OMA.S_oeis_a002111.bernoulliPoly, Polynomial.bernoulli,
-    Polynomial.eval_finsetSum, Polynomial.eval_monomial]
-  refine Finset.sum_congr rfl fun k _ => ?_
+    bernoulliPoly m x = (Polynomial.bernoulli m).eval x := by
+  simp only [bernoulliPoly, Polynomial.bernoulli,
+    eval_finsetSum, eval_monomial]
+  refine sum_congr rfl fun k _ => ?_
   ring
 
 def M (m : ℕ) : ℚ :=
-  (3 : ℚ) ^ m * OMA.S_oeis_a002111.bernoulliPoly m (1 / 3)
+  (3 : ℚ) ^ m * bernoulliPoly m (1 / 3)
 
 lemma M_eq_sum (m : ℕ) :
     M m = ∑ k ∈ range (m + 1), (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k := by
-  simp only [M, OMA.S_oeis_a002111.bernoulliPoly, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hkm : k ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+  simp only [M, bernoulliPoly, mul_sum]
+  refine sum_congr rfl fun k hk => ?_
+  have hkm : k ≤ m := Nat.lt_succ_iff.mp (mem_range.mp hk)
   have hpow : (3 : ℚ) ^ m * (1 / 3 : ℚ) ^ (m - k) = (3 : ℚ) ^ k := by
     rw [one_div, inv_pow]
     have hsplit : (3 : ℚ) ^ m = (3 : ℚ) ^ k * (3 : ℚ) ^ (m - k) := by
@@ -55,13 +54,10 @@ lemma M_eq_sum (m : ℕ) :
 /-! ### Part 1: 3-adic integrality and congruence mod 3 -/
 
 lemma padicVal3_le_one_of_not_dvd_den (q : ℚ) (h : ¬ 3 ∣ q.den) :
-    have : Fact (Nat.Prime 3) := ⟨by decide⟩
     Rat.padicValuation 3 q ≤ 1 := by
-  have : Fact (Nat.Prime 3) := ⟨by decide⟩
   exact Rat.padicValuation_le_one_iff.mpr h
 
 lemma padicVal3_le_one_of_two_mul_int (q : ℚ) (z : ℤ) (hz : q = (z : ℚ) / 2) :
-    have : Fact (Nat.Prime 3) := ⟨by decide⟩
     Rat.padicValuation 3 q ≤ 1 := by
   refine padicVal3_le_one_of_not_dvd_den q ?_
   have hdiv : q.den ∣ 2 := by
@@ -73,9 +69,7 @@ lemma padicVal3_le_one_of_two_mul_int (q : ℚ) (z : ℤ) (hz : q = (z : ℚ) / 
   omega
 
 lemma padicVal3_three_mul_bernoulli (k : ℕ) :
-    have : Fact (Nat.Prime 3) := ⟨by decide⟩
     Rat.padicValuation 3 (3 * bernoulli k) ≤ 1 := by
-  have : Fact (Nat.Prime 3) := ⟨by decide⟩
   rcases k with _ | _ | k
   · rw [bernoulli_zero, mul_one]
     exact Int.padicValuation_le_one 3 3
@@ -90,15 +84,15 @@ lemma padicVal3_three_mul_bernoulli (k : ℕ) :
             (fun p => p.Prime ∧ (p - 1) ∣ 2 * j), (3 : ℚ) / p := by
         have hz' : bernoulli (2 * j) = (z : ℚ) - ∑ p ∈ (range (2 * j + 2)).filter
             (fun p => p.Prime ∧ (p - 1) ∣ 2 * j), (1 : ℚ) / p := eq_sub_of_add_eq hz.symm
-        rw [hz', mul_sub, Finset.mul_sum]
+        rw [hz', mul_sub, mul_sum]
         push_cast
         congr 1
-        refine Finset.sum_congr rfl fun p _ => ?_
+        refine sum_congr rfl fun p _ => ?_
         ring
       rw [hsub]
       refine (Rat.padicValuation 3).map_sub_le (Int.padicValuation_le_one 3 (3 * z)) ?_
       refine (Rat.padicValuation 3).map_sum_le fun p hp => ?_
-      have hp_prime : p.Prime := (Finset.mem_filter.mp hp).2.1
+      have hp_prime : p.Prime := (mem_filter.mp hp).2.1
       by_cases hp3 : p = 3
       · aesop
       · refine padicVal3_le_one_of_not_dvd_den _ ?_
@@ -113,30 +107,28 @@ lemma padicVal3_three_mul_bernoulli (k : ℕ) :
     · aesop
 
 lemma padicVal3_M_sub_one_div_three {m : ℕ} (hm : 1 ≤ m) :
-    have : Fact (Nat.Prime 3) := ⟨by decide⟩
     Rat.padicValuation 3 ((M m - 1) / 3) ≤ 1 := by
-  have : Fact (Nat.Prime 3) := ⟨by decide⟩
   have hdecomp : (M m - 1) / 3 =
       (m : ℚ) * (-1 / 2) +
-        ∑ k ∈ Finset.Ico 2 (m + 1),
+        ∑ k ∈ Ico 2 (m + 1),
           (Nat.choose m k : ℚ) * (3 : ℚ) ^ (k - 2) * (3 * bernoulli k) := by
     rw [M_eq_sum]
     have h0 : ∑ k ∈ range (m + 1), (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k =
-        1 + ∑ k ∈ Finset.Ico 1 (m + 1), (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k := by
-      rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega)]
+        1 + ∑ k ∈ Ico 1 (m + 1), (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k := by
+      rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot (by omega)]
       simp
     rw [h0, add_sub_cancel_left]
     by_cases hm1 : m = 1
     · aesop
-    · have h1 : ∑ k ∈ Finset.Ico 1 (m + 1), (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k =
+    · have h1 : ∑ k ∈ Ico 1 (m + 1), (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k =
           (m : ℚ) * (-1 / 2) * 3 +
-            ∑ k ∈ Finset.Ico 2 (m + 1), (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k := by
-        rw [Finset.sum_eq_sum_Ico_succ_bot (by omega)]
+            ∑ k ∈ Ico 2 (m + 1), (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k := by
+        rw [sum_eq_sum_Ico_succ_bot (by omega)]
         simp [Nat.choose_one_right, bernoulli_one]
-      rw [h1, add_div, mul_div_cancel_right₀ _ (by norm_num : (3 : ℚ) ≠ 0), Finset.sum_div]
+      rw [h1, add_div, mul_div_cancel_right₀ _ (by norm_num : (3 : ℚ) ≠ 0), sum_div]
       congr 1
-      refine Finset.sum_congr rfl fun k hk => ?_
-      have hk2 : 2 ≤ k := (Finset.mem_Ico.mp hk).1
+      refine sum_congr rfl fun k hk => ?_
+      have hk2 : 2 ≤ k := (mem_Ico.mp hk).1
       have hpow : (3 : ℚ) ^ k = (3 : ℚ) ^ (k - 2) * 3 * 3 := by
         have hk_eq : k = k - 2 + 1 + 1 := by omega
         grind
@@ -157,7 +149,6 @@ lemma padicVal3_M_sub_one_div_three {m : ℕ} (hm : 1 ≤ m) :
       (mul_le_one' h1 (padicVal3_three_mul_bernoulli k))
 
 lemma not_three_dvd_M_den {m : ℕ} (hm : 1 ≤ m) : ¬ 3 ∣ (M m).den := by
-  have : Fact (Nat.Prime 3) := ⟨by decide⟩
   apply Rat.padicValuation_le_one_iff.mp
   have hM : M m = (1 : ℤ) + (3 : ℤ) * ((M m - 1) / 3) := by push_cast; ring
   rw [hM]
@@ -173,7 +164,7 @@ lemma M_is_int_and_not_dvd_three {n : ℕ} (hn : 1 ≤ n) :
   have hm_odd : Odd m := ⟨n, rfl⟩
   have hBm_zero : bernoulli m = 0 := bernoulli_eq_zero_of_odd hm_odd (by omega)
   set D : ℕ := ∏ k ∈ range m, (bernoulli k).den
-  have hD_pos : 0 < D := Finset.prod_pos fun k _ => (bernoulli k).den_pos
+  have hD_pos : 0 < D := prod_pos fun k _ => (bernoulli k).den_pos
   have hD_ne : D ≠ 0 := hD_pos.ne'
   set r : ℕ := D.factorization 3
   set Q : ℕ := D / 3 ^ r
@@ -196,7 +187,7 @@ lemma M_is_int_and_not_dvd_three {n : ℕ} (hn : 1 ≤ n) :
   let c : ℕ → ℤ := fun k => (bernoulli k).num * ((D / (bernoulli k).den : ℕ) : ℤ)
   have hc_eq : ∀ k ∈ range m, ((c k : ℤ) : ℚ) = (D : ℚ) * bernoulli k := by
     intro k hk
-    have hdvd : (bernoulli k).den ∣ D := Finset.dvd_prod_of_mem _ hk
+    have hdvd : (bernoulli k).den ∣ D := dvd_prod_of_mem _ hk
     have hdiv : ((D / (bernoulli k).den : ℕ) : ℚ) * ((bernoulli k).den : ℚ) = (D : ℚ) := by aesop
     have hden_ne : ((bernoulli k).den : ℚ) ≠ 0 := by positivity
     have hnum : ((bernoulli k).num : ℚ) = bernoulli k * ((bernoulli k).den : ℚ) :=
@@ -210,28 +201,28 @@ lemma M_is_int_and_not_dvd_three {n : ℕ} (hn : 1 ≤ n) :
       _ = (D : ℚ) * bernoulli k := by rw [hdiv]; ring
   -- Express M m and 3^m * B_m(a) via range m (since bernoulli m = 0)
   have hM_range : M m = ∑ k ∈ range m, (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k := by
-    rw [M_eq_sum, Finset.sum_range_succ, hBm_zero, mul_zero, zero_mul, add_zero]
+    rw [M_eq_sum, sum_range_succ, hBm_zero, mul_zero, zero_mul, add_zero]
   set S_int : ℤ := ∑ k ∈ range m, (Nat.choose m k : ℤ) * c k * (3 : ℤ) ^ k
   have hS_int : (S_int : ℚ) = (D : ℚ) * M m := by
-    rw [hM_range, Finset.mul_sum]
+    rw [hM_range, mul_sum]
     push_cast [S_int]
-    refine Finset.sum_congr rfl fun k hk => ?_
+    refine sum_congr rfl fun k hk => ?_
     grind
   set I_int : ℤ := (3 : ℤ) ^ m * ((m : ℤ) * ∑ j ∈ range a, (j : ℤ) ^ (m - 1))
   have hI_int : (I_int : ℚ) =
       ∑ k ∈ range m, (Nat.choose m k : ℚ) * bernoulli k * (3 : ℚ) ^ k * (3 * (a : ℚ)) ^ (m - k) := by
-    have hfaul := Polynomial.sum_range_pow_eq_bernoulli_sub a (m - 1)
+    have hfaul := sum_range_pow_eq_bernoulli_sub a (m - 1)
     have hm_succ : (m - 1).succ = m := by omega
     rw [hm_succ, hBm_zero, sub_zero, ← bernoulliPoly_eq_eval] at hfaul
     have hfaul' : ((m : ℚ) * ∑ j ∈ range a, (j : ℚ) ^ (m - 1)) =
-        OMA.S_oeis_a002111.bernoulliPoly m (a : ℚ) := by
+        bernoulliPoly m (a : ℚ) := by
       have : ((m - 1 : ℕ) : ℚ) + 1 = (m : ℚ) := by grind
       rwa [this] at hfaul
     have hcast_I : (I_int : ℚ) = (3 : ℚ) ^ m * ((m : ℚ) * ∑ j ∈ range a, (j : ℚ) ^ (m - 1)) := by aesop
-    rw [hcast_I, hfaul', OMA.S_oeis_a002111.bernoulliPoly, Finset.mul_sum,
-      Finset.sum_range_succ, hBm_zero, mul_zero, zero_mul, mul_zero, add_zero]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have hkm : k ≤ m := (Finset.mem_range.mp hk).le
+    rw [hcast_I, hfaul', bernoulliPoly, mul_sum,
+      sum_range_succ, hBm_zero, mul_zero, zero_mul, mul_zero, add_zero]
+    refine sum_congr rfl fun k hk => ?_
+    have hkm : k ≤ m := (mem_range.mp hk).le
     have hpow : (3 : ℚ) ^ m * (a : ℚ) ^ (m - k) = (3 : ℚ) ^ k * (3 * (a : ℚ)) ^ (m - k) := by
       rw [mul_pow, ← mul_assoc, ← pow_add, Nat.add_sub_of_le hkm]
     calc
@@ -244,13 +235,13 @@ lemma M_is_int_and_not_dvd_three {n : ℕ} (hn : 1 ≤ n) :
       ∑ k ∈ range m, (Nat.choose m k : ℤ) * c k * (3 : ℤ) ^ k * ((3 * (a : ℤ)) ^ (m - k) - 1) := by
     apply Int.cast_injective (α := ℚ)
     push_cast
-    rw [hI_int, hS_int, hM_range, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
-    refine Finset.sum_congr rfl fun k hk => ?_
+    rw [hI_int, hS_int, hM_range, mul_sum, mul_sum, ← sum_sub_distrib]
+    refine sum_congr rfl fun k hk => ?_
     rw [hc_eq k hk]
     ring
   have hQ_dvd_diff : (Q : ℤ) ∣ ((D : ℤ) * I_int - S_int) := by
     rw [hdiff_eq]
-    refine Finset.dvd_sum fun k _ => ?_
+    refine dvd_sum fun k _ => ?_
     exact dvd_mul_of_dvd_right (hQ_dvd_3a.trans (sub_one_dvd_pow_sub_one _ _)) _
   have hQ_dvd_D : (Q : ℤ) ∣ (D : ℤ) := by
     refine ⟨(3 : ℤ) ^ r, ?_⟩
@@ -287,7 +278,6 @@ lemma M_is_int_and_not_dvd_three {n : ℕ} (hn : 1 ≤ n) :
     have hqden : q.den ∣ 3 := by
       rw [hqrat]
       exact Int.natCast_dvd_natCast.mp (Rat.den_dvd _ 3)
-    haveI : Fact (Nat.Prime 3) := ⟨by decide⟩
     have hq3 : ¬ 3 ∣ q.den := Rat.padicValuation_le_one_iff.mp
       (padicVal3_M_sub_one_div_three (m := m) (by omega))
     have hq1 : q.den = 1 := by
@@ -308,32 +298,32 @@ noncomputable def B_R (m : ℕ) (x : ℝ) : ℝ :=
   ((Polynomial.bernoulli m).map (algebraMap ℚ ℝ)).eval x
 
 lemma B_R_rat (m : ℕ) (x : ℚ) :
-    B_R m (x : ℝ) = (OMA.S_oeis_a002111.bernoulliPoly m x : ℝ) := by
+    B_R m (x : ℝ) = (bernoulliPoly m x : ℝ) := by
   rw [B_R, bernoulliPoly_eq_eval]
-  simpa using Polynomial.eval_map_apply (algebraMap ℚ ℝ) x (p := Polynomial.bernoulli m)
+  simpa using eval_map_apply (algebraMap ℚ ℝ) x (p := Polynomial.bernoulli m)
 
 lemma hasDerivAt_B_R (m : ℕ) (x : ℝ) :
     HasDerivAt (B_R (m + 1)) (((m + 1 : ℕ) : ℝ) * B_R m x) x := by
   have hd := ((Polynomial.bernoulli (m + 1)).map (algebraMap ℚ ℝ)).hasDerivAt x
   have hder : ((Polynomial.bernoulli (m + 1)).map (algebraMap ℚ ℝ)).derivative =
-      Polynomial.C (((m + 1 : ℕ) : ℝ)) * (Polynomial.bernoulli m).map (algebraMap ℚ ℝ) := by
-    rw [Polynomial.derivative_map, Polynomial.derivative_bernoulli_add_one,
+      C (((m + 1 : ℕ) : ℝ)) * (Polynomial.bernoulli m).map (algebraMap ℚ ℝ) := by
+    rw [derivative_map, derivative_bernoulli_add_one,
       Polynomial.map_mul, Polynomial.map_add, Polynomial.map_natCast, Polynomial.map_one]
     simp
-  rw [hder, Polynomial.eval_mul, Polynomial.eval_C] at hd
+  rw [hder, eval_mul, eval_C] at hd
   exact hd
 
 lemma B_R_one_sub (m : ℕ) (x : ℝ) :
     B_R m (1 - x) = (-1 : ℝ) ^ m * B_R m x := by
-  have hcomp := congr_arg (Polynomial.map (algebraMap ℚ ℝ)) (Polynomial.bernoulli_comp_one_sub_X m)
+  have hcomp := congr_arg (map (algebraMap ℚ ℝ)) (bernoulli_comp_one_sub_X m)
   rw [Polynomial.map_comp, Polynomial.map_sub, Polynomial.map_one, Polynomial.map_X,
     Polynomial.map_mul, Polynomial.map_pow, Polynomial.map_neg, Polynomial.map_one] at hcomp
-  have hev := congr_arg (Polynomial.eval x) hcomp
-  simpa [B_R, Polynomial.eval_comp] using hev
+  have hev := congr_arg (eval x) hcomp
+  simpa [B_R, eval_comp] using hev
 
 lemma B_R_odd_zero {n : ℕ} (hn : 1 ≤ n) : B_R (2 * n + 1) 0 = 0 := by
   have h0 := B_R_rat (2 * n + 1) 0
-  rw [Rat.cast_zero, bernoulliPoly_eq_eval, Polynomial.bernoulli_eval_zero,
+  rw [Rat.cast_zero, bernoulliPoly_eq_eval, bernoulli_eval_zero,
     bernoulli_eq_zero_of_odd ⟨n, rfl⟩ (by omega), Rat.cast_zero] at h0
   omega
 
@@ -345,19 +335,19 @@ lemma B_R_odd_half {n : ℕ} : B_R (2 * n + 1) (1 / 2) = 0 := by
 lemma B_R_three (x : ℝ) :
     B_R 3 x = x * (1 / 2 - x) * (1 - x) := by
   have h3 : Polynomial.bernoulli 3 =
-      Polynomial.X ^ 3 - Polynomial.C (3 / 2 : ℚ) * Polynomial.X ^ 2 +
-        Polynomial.C (1 / 2 : ℚ) * Polynomial.X := by
-    simp only [Polynomial.bernoulli, Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+      X ^ 3 - C (3 / 2 : ℚ) * X ^ 2 +
+        C (1 / 2 : ℚ) * X := by
+    simp only [Polynomial.bernoulli, sum_range_succ, sum_range_zero, zero_add]
     have hb3 : bernoulli 3 = 0 := bernoulli_eq_zero_of_odd ⟨1, rfl⟩ (by decide)
     simp only [bernoulli_zero, bernoulli_one, bernoulli_two, hb3]
     norm_num [Nat.choose]
     ext k
-    simp [Polynomial.coeff_X_pow, Polynomial.coeff_X, Polynomial.coeff_monomial]
+    simp [coeff_X_pow, coeff_X, coeff_monomial]
     rcases k with _ | _ | _ | _ | k <;> simp
   rw [B_R, h3]
   simp only [Polynomial.map_add, Polynomial.map_sub, Polynomial.map_mul, Polynomial.map_pow,
-    Polynomial.map_X, Polynomial.map_C, Polynomial.eval_add, Polynomial.eval_sub,
-    Polynomial.eval_mul, Polynomial.eval_pow, Polynomial.eval_X, Polynomial.eval_C]
+    Polynomial.map_X, Polynomial.map_C, eval_add, eval_sub,
+    eval_mul, eval_pow, eval_X, eval_C]
   norm_num
   ring
 
@@ -429,27 +419,26 @@ lemma sign_B_R_odd :
     linarith
 
 lemma pos_glaisherG {n : ℕ} (hn : 1 ≤ n) :
-    0 < OMA.S_oeis_a002111.glaisherG n := by
+    0 < glaisherG n := by
   have h13 : (1 / 3 : ℝ) ∈ Set.Ioo (0 : ℝ) (1 / 2) := by grind
   have hposR : 0 < (-1 : ℝ) ^ (n + 1) * B_R (2 * n + 1) (1 / 3) := sign_B_R_odd n hn (1 / 3) h13
   have hcast : (1 / 3 : ℝ) = ((1 / 3 : ℚ) : ℝ) := by norm_num
   rw [hcast, B_R_rat] at hposR
-  have hposQ : 0 < (-1 : ℚ) ^ (n + 1) * OMA.S_oeis_a002111.bernoulliPoly (2 * n + 1) (1 / 3) := by
+  have hposQ : 0 < (-1 : ℚ) ^ (n + 1) * bernoulliPoly (2 * n + 1) (1 / 3) := by
     have : (0 : ℝ) < (((-1 : ℚ) ^ (n + 1) *
-        OMA.S_oeis_a002111.bernoulliPoly (2 * n + 1) (1 / 3) : ℚ) : ℝ) := by
+        bernoulliPoly (2 * n + 1) (1 / 3) : ℚ) : ℝ) := by
       push_cast
       exact hposR
     exact Rat.cast_pos.mp this
-  rw [OMA.S_oeis_a002111.glaisherG, mul_right_comm]
+  rw [glaisherG, mul_right_comm]
   exact mul_pos hposQ (by positivity)
 
-end OEIS_A002111
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a002111.main := by
   intro n hn
   set m := 2 * n + 1
-  set q := OMA.S_oeis_a002111.bernoulliPoly m (1 / 3)
-  obtain ⟨g, hg_eq, hg_not_dvd⟩ := OEIS_A002111.M_is_int_and_not_dvd_three hn
+  set q := bernoulliPoly m (1 / 3)
+  obtain ⟨g, hg_eq, hg_not_dvd⟩ := M_is_int_and_not_dvd_three hn
   have hq_mul : (3 : ℚ) ^ m * q = (g : ℚ) := hg_eq
   have hcop : Nat.Coprime 3 g.natAbs :=
     (Nat.Prime.coprime_iff_not_dvd (by decide : Nat.Prime 3)).mpr fun h =>
@@ -461,14 +450,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002111.main := by
   have hnum : q.num = g := by
     rw [hq, Rat.num_mkRat, if_neg (by positivity), (hcop.pow_left m).gcd_eq_one]
     simp
-  have hG_eq : OMA.S_oeis_a002111.glaisherG n = (((-1 : ℤ) ^ (n + 1) * g : ℤ) : ℚ) := by grind [OMA.S_oeis_a002111.glaisherG, mul_assoc]
+  have hG_eq : glaisherG n = (((-1 : ℤ) ^ (n + 1) * g : ℤ) : ℚ) := by grind [glaisherG, mul_assoc]
   have hG_pos : (0 : ℤ) < (-1 : ℤ) ^ (n + 1) * g := by
-    have hpos := OEIS_A002111.pos_glaisherG hn
+    have hpos := pos_glaisherG hn
     rw [hG_eq] at hpos
     exact_mod_cast hpos
   have habs_eq : ((-1 : ℤ) ^ (n + 1) * g : ℤ) = (g.natAbs : ℤ) := by
     have hnat : ((-1 : ℤ) ^ (n + 1) * g).natAbs = g.natAbs := by simp [Int.natAbs_mul]
     omega
-  change OMA.S_oeis_a002111.glaisherG n = (q.num.natAbs : ℚ)
+  change glaisherG n = (q.num.natAbs : ℚ)
   rw [hG_eq, habs_eq, hnum]
   simp

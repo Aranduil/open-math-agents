@@ -1,11 +1,5 @@
 import OMAReductions.R_oeis_a182084_R1
-import Mathlib
 
-/-!
-# oeis-a182084.R1.H2
+-- Shorter proof by @s618392: the lemma `construct_order` of the imported reduction chain is this statement.
 
-The reduction file itself proves this hypothesis as `construction_proved`.
--/
-
-theorem OMA.solution : OMA.R_oeis_a182084_R1.H2 :=
-  OMA.R_oeis_a182084_R1.construction_proved
+theorem OMA.solution : OMA.R_oeis_a182084_R1.H2 := @R_oeis_a182084_R1.construct_order

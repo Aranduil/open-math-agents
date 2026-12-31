@@ -17,11 +17,8 @@ lemma c_pos (n : ℕ) : 0 < c n :=
 lemma c_succ (n : ℕ) : c (n + 1) * (2 ^ (n + 1) - 1) = c n := by
   rcases n with _ | n
   · norm_num [c]
-  have := one_div_pos.1 (c_pos (n + 1))
-  have : (1 : ℝ) < 2 ^ (n + 1 + 1) := one_lt_pow₀ (by norm_num) (by omega)
-  rw [c, c, prod_Icc_succ_top (by omega : 2 ≤ n + 2)]
-  field_simp
-  exact div_self (by linarith)
+  rw [c, c, prod_Icc_succ_top (by omega : 2 ≤ n + 2), ← div_div]
+  exact div_mul_cancel₀ _ (sub_ne_zero.mpr (one_lt_pow₀ (by norm_num) (by omega)).ne')
 
 lemma c_le (n : ℕ) : c n ≤ 2 * (1 / 2 : ℝ) ^ n := by
   induction n with
@@ -42,15 +39,14 @@ lemma T_big (N : ℕ) {n : ℕ} (h : N < n) : T N n = 0 := by
 
 lemma T_succ (N n : ℕ) : T (N + 1) (n + 1) = T N (n + 1) + (1 / 2 : ℝ) ^ (N + 1) * T N n := by
   rw [T, T, T, prod_range_succ', prod_range_succ]
-  have hsh : ∀ j, N + 1 - (j + 1) = N - j := by omega
-  simp only [hsh, Nat.sub_zero]
+  simp only [Nat.succ_sub_succ_eq_sub, Nat.sub_zero]
   have hc := c_succ n
   by_cases hn : n ≤ N
-  · obtain ⟨d, rfl⟩ : ∃ d, N = n + d := ⟨N - n, by omega⟩
+  · obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le hn
     rw [Nat.add_sub_cancel_left, add_right_comm, pow_add, ← hc]
-    have hx : (2 : ℝ) ^ (n + 1) * (1 / 2) ^ (n + 1) = 1 := by rw [← mul_pow]; norm_num
-    linear_combination (-(c (n + 1) * (∏ j ∈ range n, (1 - (1 / 2 : ℝ) ^ (n + d - j))) *
-      (1 / 2 : ℝ) ^ d)) * hx
+    simp only [one_div, inv_pow]
+    field_simp
+    ring
   · rw [prod_eq_zero (i := N) (mem_range.2 (by omega)) (by simp)]
     ring
 
@@ -82,11 +78,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a079555.main := by
     norm_num [c]
     ring
   rw [hfun, heq]
-  refine tendsto_tsum_of_dominated_convergence hg (fun n => ?_) (.of_forall fun N n => ?_)
+  refine tendsto_tsum_of_dominated_convergence hs (fun n => ?_) (.of_forall fun N n => ?_)
   · have := (tendsto_finsetProd (range n) fun j _ => ((tendsto_pow_atTop_nhds_zero_of_lt_one
       (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)).comp (tendsto_sub_atTop_nat j)).const_sub 1).const_mul (c n)
     simpa [T] using this
-  · rw [Real.norm_eq_abs, T, abs_of_nonneg (mul_nonneg (c_pos n).le (prod_nonneg fun j _ =>
-      sub_nonneg.2 (pow_le_one₀ (by norm_num) (by norm_num))))]
-    exact (mul_le_of_le_one_right (c_pos n).le (prod_le_one (fun j _ => sub_nonneg.2
-      (pow_le_one₀ (by norm_num) (by norm_num))) fun j _ => sub_le_self _ (by positivity))).trans (c_le n)
+  · have h (j : ℕ) (_ : j ∈ range n) : 0 ≤ 1 - (1 / 2 : ℝ) ^ (N - j) :=
+      sub_nonneg.2 (pow_le_one₀ (by norm_num) (by norm_num))
+    rw [Real.norm_eq_abs, T, abs_of_nonneg (mul_nonneg (c_pos n).le (prod_nonneg h))]
+    exact mul_le_of_le_one_right (c_pos n).le (prod_le_one h fun j _ => sub_le_self _ (by positivity))

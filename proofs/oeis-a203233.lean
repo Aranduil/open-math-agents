@@ -1,8 +1,6 @@
 import OMAStatements.S_oeis_a203233
 import Mathlib
 
-namespace OpenMath.A203233
-
 open OMA.S_oeis_a203233
 
 private theorem step (n : ℕ) :
@@ -48,15 +46,9 @@ theorem generating_function :
       show k+4-4 = k by omega, shift_recur]
     split_ifs <;> omega
 
-theorem main :
-    (∀ n : ℕ, 4 < n → a n = 12 * a (n-2) - 36 * a (n-4)) ∧
-    ((1 - C 6 * X^2 : ℤ⟦X⟧)^2 * mk a = X^1 + C 5 * X^2 + C 9 * X^3) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a203233.main := by
   refine ⟨?_, generating_function⟩
   intro n hn
   obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k+4 := ⟨n-4, by omega⟩
   rw [show k+4-2 = k+2 by omega, show k+4-4 = k by omega]
   exact shift_recur k
-
-end OpenMath.A203233
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a203233.main := OpenMath.A203233.main

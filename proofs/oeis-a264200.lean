@@ -7,21 +7,14 @@ open OMA.S_oeis_a264200 List
 def low (k : ℤ) (n : ℕ) := (values 2 n).filter fun x => x < k * scale 2 n
 
 theorem noneLow (n) : low 0 n = [] := by
-  have h (x) (hx : x ∈ values 2 n) : 0 < x := by
-    induction n generalizing x with
-    | zero => simp [values] at hx; omega
-    | succ n ih =>
-      rw [values, mem_append] at hx
-      have d : 0 < scale 2 n := pow_pos (by decide : (0:ℤ)<2) n
-      rcases hx with h|h
-      · obtain ⟨y,hy,rfl⟩ := mem_map.mp h
-        have := ih y hy
-        omega
-      · exact ih _ (mem_filter.mp h).1
-  apply eq_nil_iff_forall_not_mem.mpr
-  intro x hx
-  simp [low] at hx
-  exact (h x hx.1).not_gt hx.2
+  suffices h : ∀ x ∈ values 2 n, 0 ≤ x by
+    simpa [low, filter_eq_nil_iff] using h
+  induction n with
+  | zero => simp [values]
+  | succ n ih =>
+    have : 0 < scale 2 n := pow_pos (by decide : (0:ℤ)<2) n
+    simp [values]
+    grind
 
 def joinLow (n : ℕ) (u : List ℤ) :=
   u.map (fun x => 2*(x+scale 2 n)) ++ low 2 n
@@ -43,9 +36,8 @@ theorem step {k : ℤ} (hk : 0 < k) (n) :
   · unfold low
     apply filter_congr
     intro x _
-    by_cases h : x < 2 * scale 2 n
-    · simp [h, h.trans_le a]
-    · simp [h]
+    simp
+    omega
 
 -- Apply the same recurrence to the sum and the scaled length
 -- of every threshold list. Both are linear under the update.
@@ -59,7 +51,7 @@ theorem propagate {n} {u v : ℕ → List ℤ} (h : P n u) (g : P n (low 2))
       (w.map (fun x => 2*(x+scale 2 k))).sum = 2*w.sum + 2*scale 2 k*w.length := by
     induction w with
     | nil => simp
-    | cons x w ih => simp only [map_cons,sum_cons,length_cons,Nat.cast_succ,ih]; ring
+    | cons x w ih => simp [ih]; ring
   have s (j) : scale 2 (j+1) = 2 * scale 2 j := pow_succ' _ _
   simp only [P,R,Nat.succ_add,e,joinLow,sum_append,d,length_append,length_map,Nat.cast_add,Nat.add_zero] at h g ⊢
   simp only [s] at h g ⊢

@@ -10,9 +10,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_230438.main) := by
   have rts (x : ℝ) (hx : x ∈ Icc 0 1) : ∃ y ∈ Icc (0 : ℝ) 1, G y = 1 - x :=
     intermediate_value_Icc (by norm_num : (0 : ℝ) ≤ 1) (by dsimp [G]; fun_prop) (by simp [G]; constructor <;> linarith [hx.1, hx.2])
   let H (x : ℝ) : ℝ := if hx : x ∈ Icc (0 : ℝ) 1 then 1 - Classical.choose (rts x hx) else 0
-  have Hp (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) : H x ∈ Icc (0 : ℝ) 1 ∧ G (1 - H x) = 1 - x := by
-    have hr := Classical.choose_spec (rts x hx); simp only [H, dif_pos hx]
-    exact ⟨⟨by linarith [hr.1.2], by linarith [hr.1.1]⟩, by convert hr.2 using 1 <;> ring⟩
+  have Hp (x : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) : H x ∈ Icc (0 : ℝ) 1 ∧ G (1 - H x) = 1 - x := by grind
   have Hv (x y : ℝ) (hx : x ∈ Icc (0 : ℝ) 1) (hy : y ∈ Icc (0 : ℝ) 1) (hG : G y = 1 - x) : H x = 1 - y := by
     have hh := Hp x hx
     have heq : 1 - H x = y := Gs.injOn ⟨by linarith [hh.1.2], by linarith [hh.1.1]⟩ hy (hh.2.trans hG.symm)

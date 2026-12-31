@@ -32,11 +32,7 @@ private lemma middle (j : ℕ) :
   | zero => simp
   | succ m =>
     rw [add_mul, one_mul, coeff_add, coeff_X_mul, evenCoe, evenCoe]
-    by_cases h : 2 ∣ m+1
-    · have k : ¬ 2 ∣ m := by omega
-      simp [h,k]
-    · have k : 2 ∣ m := by omega
-      simp [h,k,show m/2 = (m+1)/2 by omega]
+    split_ifs <;> first | omega | simp [show m/2 = (m+1)/2 by omega]
 
 private lemma firstCoe (j : ℕ) :
     (((1+X)*((1+X)^2)^j : ℤ[X]).coeff j) = ((2*j+1).choose j : ℤ) := by
@@ -58,58 +54,29 @@ private lemma central (j : ℕ) : ((2*(j+1)).choose (j+1) : ℤ) = 2*((2*j+1).ch
     omega
   exact_mod_cast h
 
-private lemma weightedSum (m : ℕ) (f : ℕ → ℤ) :
-    (∑ j ∈ range (m + 2), (j : ℤ) * ((m + 1).choose j : ℤ) * f j) =
-      ((m : ℤ) + 1) * ∑ j ∈ range (m + 1), (m.choose j : ℤ) * f (j + 1) := by
-  rw [sum_range_succ', mul_sum]
-  simp only [Nat.cast_zero, zero_mul, add_zero]
-  apply sum_congr rfl
-  intro j _
-  have h : ((m : ℤ) + 1) * (m.choose j : ℤ) =
-      ((m + 1).choose (j + 1) : ℤ) * ((j : ℤ) + 1) := by
-    exact_mod_cast Nat.add_one_mul_choose_eq m j
-  push_cast
-  linear_combination -f (j + 1) * h
-
-private lemma reflected (m : ℕ) :
-    (∑ j ∈ range (m + 1), (m.choose j : ℤ) * ((m - j).choose ((m - j) / 2) : ℤ)) =
-      ∑ j ∈ range (m + 1), (m.choose j : ℤ) * (j.choose (j / 2) : ℤ) := by
-  calc
-    _ = ∑ j ∈ range (m + 1), (m.choose (m - j) : ℤ) *
-          ((m - j).choose ((m - j) / 2) : ℤ) := by
-      apply sum_congr rfl
-      intro j hj
-      rw [Nat.choose_symm (Nat.le_of_lt_succ (mem_range.mp hj))]
-    _ = _ := by simpa only [Nat.add_sub_cancel] using
-      sum_range_reflect (fun j => (m.choose j : ℤ) * (j.choose (j / 2) : ℤ)) (m + 1)
-
 end AperyMotzkin
 
 open AperyMotzkin in
 theorem OMA.solution : type_of% @OMA.S_oeis_a005430.main := by
-  intro n
-  cases n with
-  | zero => simp [a, A132894]
-  | succ m =>
-    simp only [a, A132894]
-    have signed :
-        (∑ j ∈ range (m + 2), (-1 : ℤ) ^ (m + 1 - j) * ((m + 1).choose j : ℤ) *
-          ((j : ℤ) * ((2 * j).choose j : ℤ))) =
-          ∑ j ∈ range (m + 2), (j : ℤ) * ((m + 1).choose j : ℤ) *
-            ((-1 : ℤ) ^ (m + 1 - j) * ((2 * j).choose j : ℤ)) := by
-      apply sum_congr rfl
-      intro j _
-      ring
-    rw [signed, weightedSum, weightedSum]
-    simp only [Nat.succ_sub_succ_eq_sub]
-    have signedCoeff :
-        (∑ j ∈ range (m + 1), (m.choose j : ℤ) * ((-1 : ℤ) ^ (m - j) *
-          ((2 * (j + 1)).choose (j + 1) : ℤ))) =
-          2 * ∑ j ∈ range (m + 1), (m.choose j : ℤ) * (j.choose (j / 2) : ℤ) := by
-      rw [← identity m, mul_sum]
-      apply sum_congr rfl
-      intro j _
-      rw [central]
-      ring
-    rw [signedCoeff, reflected]
-    ring
+  rintro (_|m)
+  · simp [a, A132894]
+  have mark (j : ℕ) : ((m : ℤ)+1) * (m.choose j : ℤ) =
+      ((m+1).choose (j+1) : ℤ) * ((j:ℤ)+1) := by
+    exact_mod_cast Nat.add_one_mul_choose_eq m j
+  have h := identity m
+  conv_rhs at h => rw [← sum_range_reflect _ (m+1)]
+  refine Eq.trans ?_ ((congrArg (fun z => 2*((m:ℤ)+1)*z) h).trans ?_)
+  · rw [sum_range_succ', mul_sum]
+    simp only [a, Nat.cast_zero, zero_mul, mul_zero, add_zero, Nat.succ_sub_succ_eq_sub]
+    refine sum_congr rfl fun j _ => ?_
+    rw [central]
+    push_cast
+    linear_combination -2 * (-1:ℤ)^(m-j) * ((2*j+1).choose j : ℤ) * mark j
+  · rw [A132894, sum_range_succ' (fun k => (k:ℤ) * ((m+1).choose k : ℤ) *
+        ((m+1-k).choose ((m+1-k)/2):ℤ)) (m+1)]
+    simp only [Nat.cast_zero, zero_mul, add_zero, Nat.sub_zero,
+      Nat.succ_sub_succ_eq_sub, mul_sum]
+    refine sum_congr rfl fun j hj => ?_
+    rw [Nat.choose_symm (Nat.le_of_lt_succ (mem_range.mp hj))]
+    push_cast
+    linear_combination 2 * ((m-j).choose ((m-j)/2):ℤ) * mark j

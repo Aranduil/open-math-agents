@@ -1,5 +1,10 @@
 import OMAStatements.S_oeis_a250761
 
+-- Credit: @Salofe
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/41573
+-- Credit: @Qwert-ly
+-- Shortening: bound every column difference by its two endpoints.
+
 /-!
 Proof of the conjectured formulas of A250761 (7 X (n+1) arrays with entries 0..2, nondecreasing
 x(i,j)-x(i,j-1) in the i direction and nondecreasing x(i,j)+x(i-1,j) in the j direction).
@@ -152,33 +157,17 @@ theorem RC_refl (s : Col761) : RC s s :=
   ⟨fun i => by omega, fun i => le_refl _⟩
 
 theorem RC_lt {s t : Col761} (h : RC s t) (hne : t ≠ s) : (s 6 : ℕ) < t 6 := by
+  let d (i : Fin 7) : ℤ := (t i : ℤ) - (s i : ℤ)
+  have mono : Monotone d := Fin.monotone_iff_le_succ.mpr h.1
+  have hs : (s 0 : ℤ) + (s 1 : ℤ) ≤ (t 0 : ℤ) + (t 1 : ℤ) := h.2 0
   by_contra hlt
-  have hle := not_lt.mp hlt
   apply hne
-  obtain ⟨h1, h2⟩ := h
-  have a0 : ((t 0 : ℕ) : ℤ) - (s 0 : ℕ) ≤ ((t 1 : ℕ) : ℤ) - (s 1 : ℕ) := h1 0
-  have a1 : ((t 1 : ℕ) : ℤ) - (s 1 : ℕ) ≤ ((t 2 : ℕ) : ℤ) - (s 2 : ℕ) := h1 1
-  have a2 : ((t 2 : ℕ) : ℤ) - (s 2 : ℕ) ≤ ((t 3 : ℕ) : ℤ) - (s 3 : ℕ) := h1 2
-  have a3 : ((t 3 : ℕ) : ℤ) - (s 3 : ℕ) ≤ ((t 4 : ℕ) : ℤ) - (s 4 : ℕ) := h1 3
-  have a4 : ((t 4 : ℕ) : ℤ) - (s 4 : ℕ) ≤ ((t 5 : ℕ) : ℤ) - (s 5 : ℕ) := h1 4
-  have a5 : ((t 5 : ℕ) : ℤ) - (s 5 : ℕ) ≤ ((t 6 : ℕ) : ℤ) - (s 6 : ℕ) := h1 5
-  have b0 : ((s 0 : ℕ) : ℤ) + (s 1 : ℕ) ≤ ((t 0 : ℕ) : ℤ) + (t 1 : ℕ) := h2 0
-  have e0 : (t 0 : ℕ) = s 0 := by omega
-  have e1 : (t 1 : ℕ) = s 1 := by omega
-  have e2 : (t 2 : ℕ) = s 2 := by omega
-  have e3 : (t 3 : ℕ) = s 3 := by omega
-  have e4 : (t 4 : ℕ) = s 4 := by omega
-  have e5 : (t 5 : ℕ) = s 5 := by omega
-  have e6 : (t 6 : ℕ) = s 6 := by omega
   funext i
-  fin_cases i
-  · exact Fin.ext e0
-  · exact Fin.ext e1
-  · exact Fin.ext e2
-  · exact Fin.ext e3
-  · exact Fin.ext e4
-  · exact Fin.ext e5
-  · exact Fin.ext e6
+  have lo := mono (show 0 ≤ i from Fin.zero_le i)
+  have hi := mono (show i ≤ 6 from Fin.le_last i)
+  have h1 := mono (show (1 : Fin 7) ≤ 6 by decide)
+  dsimp [d] at lo hi h1
+  omega
 
 /-- The number of columns that can follow `s` and differ from it. -/
 def b761 (s : Col761) : ℕ := ∑ t, if RC s t ∧ t ≠ s then 1 else 0
@@ -211,31 +200,18 @@ theorem wk761_closed (m : ℕ) (s : Col761) :
   | succ m ih =>
     have split : ∀ t, (if RC s t then wk761 RC m t else 0) =
         (if t = s then wk761 RC m s else 0) +
-          ((if RC s t ∧ t ≠ s then 1 else 0) + m * (if RC s t ∧ t ≠ s then b761 t else 0) +
-            m.choose 2 * (if RC s t ∧ t ≠ s then c761 t else 0)) := by
+        ((if RC s t ∧ t ≠ s then 1 else 0) + m * (if RC s t ∧ t ≠ s then b761 t else 0)) := by
       intro t
-      by_cases hts : t = s
-      · subst hts
-        simp [RC_refl]
-      · by_cases h : RC s t
-        · simp [h, hts, ih]
-        · simp [h, hts]
-    have hc : ∀ t, (if RC s t ∧ t ≠ s then c761 t else 0) = 0 := by
-      intro t
-      split_ifs with h
-      · apply c761_eq_zero
-        have := RC_lt h.1 h.2
-        omega
-      · rfl
-    have hsum : (∑ t, if RC s t then wk761 RC m t else 0) =
-        wk761 RC m s + (b761 s + m * c761 s) := by
-      rw [Finset.sum_congr rfl (fun t _ => split t), Finset.sum_add_distrib, Finset.sum_ite_eq',
-        if_pos (Finset.mem_univ _), Finset.sum_add_distrib, Finset.sum_add_distrib,
-        ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_congr rfl (fun t _ => hc t),
-        Finset.sum_const_zero, mul_zero, add_zero]
-      rfl
-    have p2 : (m + 1).choose 2 = m.choose 1 + m.choose 2 := Nat.choose_succ_succ m 1
-    rw [wk761, hsum, ih, p2, Nat.choose_one_right]
+      by_cases e : t = s
+      · subst t; simp [RC_refl]
+      by_cases r : RC s t
+      · have := RC_lt r e
+        simp [e, r, ih, c761_eq_zero (s := t) (by omega)]
+      · simp [e, r]
+    rw [wk761]
+    simp only [split, sum_add_distrib, sum_ite_eq', mem_univ, if_true, ← mul_sum]
+    change wk761 RC m s + (b761 s + m * c761 s) = _
+    rw [ih, Nat.choose_succ_succ m 1, Nat.choose_one_right]
     ring
 
 /-- Sum over all columns of `b761`. -/
@@ -393,10 +369,9 @@ theorem a_closed (n : ℕ) : a n = 2607 * n ^ 2 + 4791 * n + 2187 := by
 
 theorem recurrence761 (n : ℕ) (hn : 3 < n) :
     (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-  rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega,
-    show k + 4 - 3 = k + 1 by omega, a_closed, a_closed, a_closed, a_closed]
-  push_cast
+  simp only [a_closed]
+  push_cast [Nat.cast_sub (by omega : 1 ≤ n), Nat.cast_sub (by omega : 2 ≤ n),
+    Nat.cast_sub (by omega : 3 ≤ n)]
   ring
 
 open PowerSeries in
@@ -413,42 +388,15 @@ theorem gen_fun761 :
       C 9585 * X ^ 1 - C 6558 * X ^ 2 + C 2187 * X ^ 3 := by
     simp only [map_ofNat]
     ring
-  have hf0 : f 0 = 0 := by simp [hf]
-  have hv : ∀ j, f (j + 1) = 2607 * ((j : ℚ) + 1) ^ 2 + 4791 * ((j : ℚ) + 1) + 2187 := by
-    intro j
-    rw [hf]
-    simp only [Nat.add_one_ne_zero, if_false]
-    rw [a_closed]
-    push_cast
-    ring
   rw [key, hrhs]
   ext k
   simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_C]
   by_cases hk : k < 4
-  · interval_cases k
-    · simp [hf0]
-    · simp [hf0, hv 0]
-      norm_num
-    · simp [hf0, hv 0, hv 1]
-      norm_num
-    · simp [hf0, hv 0, hv 1, hv 2]
-      norm_num
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 4 := ⟨k - 4, by omega⟩
-    have e0 : j + 4 - 0 = j + 3 + 1 := by omega
-    have e1 : j + 4 - 1 = j + 2 + 1 := by omega
-    have e2 : j + 4 - 2 = j + 1 + 1 := by omega
-    have e3 : j + 4 - 3 = j + 1 := by omega
-    have n1 : ¬ (j + 4 - 1 = 0) := by omega
-    have n2 : ¬ (j + 4 - 2 = 0) := by omega
-    have n3 : ¬ (j + 4 - 3 = 0) := by omega
-    simp only [show 0 ≤ j + 4 by omega, show 1 ≤ j + 4 by omega, show 2 ≤ j + 4 by omega,
-      show 3 ≤ j + 4 by omega, if_true, n1, n2, n3, if_false]
-    rw [e0, e1, e2, e3, hv, hv, hv, hv]
-    push_cast
+  · interval_cases k <;> norm_num [hf, a_closed]
+  · simp (disch := omega) [hf, a_closed, Nat.cast_sub, if_pos, if_neg]
     ring
 
 end OMA.Helpers
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a250761.main :=
   ⟨fun n _ => OMA.Helpers.a_closed n, OMA.Helpers.gen_fun761, OMA.Helpers.recurrence761⟩
--- Re-run after the statement or reduction merged upstream.

@@ -340,15 +340,9 @@ theorem S_closed (k : ℕ) : S (2 * k) = (((2 * k + 2).choose k : ℕ) : ℤ) �
     push_cast at e2
     linarith
 
-theorem choose_step (i d : ℕ) :
-    ((i + d + 2).choose (i + 1) : ℚ) =
-      ((i + d).choose i : ℚ) * (((i : ℚ) + d + 2) * ((i : ℚ) + d + 1)) / (((i : ℚ) + 1) * ((d : ℚ) + 1)) := by
-  rw [show i + d + 2 = (i + 1) + (d + 1) by ring, Nat.cast_add_choose, Nat.cast_add_choose,
-    show (i + 1) + (d + 1) = (i + d) + 1 + 1 by ring]
-  simp only [Nat.factorial_succ]
-  push_cast
-  field_simp
-  ring
+theorem binom (k : ℕ) : ((2*k+2).choose k : ℚ) =
+    (2*k+2).factorial / ((k.factorial : ℚ) * (k+2).factorial) := by
+  rw [show 2*k+2 = k+(k+2) by omega, Nat.cast_add_choose]
 
 end OMA.A026023Proof
 
@@ -356,32 +350,22 @@ open OMA.S_oeis_a026023 OMA.A026023Proof
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a026023.main := by
   intro n hn
-  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 2 := ⟨k - 2, by omega⟩
-    rw [show 2 * (j + 2) - 1 = 2 * (j + 1) + 1 by omega, show 2 * (j + 2) - 2 = 2 * (j + 1) by omega,
-      show 2 * (j + 2) - 3 = 2 * j + 1 by omega, a_sum, a_sum, a_sum, a_sum,
-      (S_closed (j + 2)).1, (S_closed (j + 1)).2, (S_closed (j + 1)).1, (S_closed j).2]
-    simp only [show 2 * (j + 2) + 2 = 2 * j + 6 by ring, show 2 * (j + 1) + 2 = 2 * j + 4 by ring]
-    have p1 := choose_step j (j + 2)
-    have p2 := choose_step (j + 1) (j + 3)
-    simp only [show j + (j + 2) = 2 * j + 2 by ring, show 2 * j + 2 + 2 = 2 * j + 4 by ring,
-      show j + 1 + (j + 3) = 2 * j + 4 by ring, show 2 * j + 4 + 2 = 2 * j + 6 by ring,
-      show j + 1 + 1 = j + 2 by ring] at p1 p2
-    push_cast at p1 p2 ⊢
+  obtain ⟨j,rfl|rfl⟩ : ∃ j, n = 2*j+3 ∨ n = 2*j+4 := ⟨(n-3)/2, by omega⟩
+  all_goals
+    simp only [Nat.reduceSubDiff, a_sum]
+    simp only [show 2*j+4=2*(j+2) by omega, show 2*j+3=2*(j+1)+1 by omega,
+      show 2*j+2=2*(j+1) by omega]
+  · rw [(S_closed (j+1)).2, (S_closed (j+1)).1, (S_closed j).2, (S_closed j).1]
     qify
-    rw [p2, p1]
+    simp only [binom]
+    simp only [Nat.mul_add, Nat.reduceMul, Nat.factorial_succ]
+    push_cast
     field_simp
     ring
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
-    rw [show 2 * (j + 1) + 1 - 1 = 2 * (j + 1) by omega, show 2 * (j + 1) + 1 - 2 = 2 * j + 1 by omega,
-      show 2 * (j + 1) + 1 - 3 = 2 * j by omega, a_sum, a_sum, a_sum, a_sum,
-      (S_closed (j + 1)).2, (S_closed (j + 1)).1, (S_closed j).2, (S_closed j).1]
-    simp only [show 2 * (j + 1) + 2 = 2 * j + 4 by ring]
-    have p1 := choose_step j (j + 2)
-    simp only [show j + (j + 2) = 2 * j + 2 by ring, show 2 * j + 2 + 2 = 2 * j + 4 by ring] at p1
-    push_cast at p1 ⊢
+  · rw [(S_closed (j+2)).1, (S_closed (j+1)).2, (S_closed (j+1)).1, (S_closed j).2]
     qify
-    rw [p1]
+    simp only [binom]
+    simp only [Nat.mul_add, Nat.reduceMul, Nat.factorial_succ]
+    push_cast
     field_simp
     ring
-

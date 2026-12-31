@@ -13,13 +13,15 @@ private theorem constantTail (n k : ℕ) (h : half n k = half n (k + 1)) :
     | zero => exact ⟨rfl, h.symm⟩
     | succ i ih =>
       refine ⟨ih.2, ?_⟩
-      change (half n (k + i) + half n (k + i + 1)) / 2 = half n k
-      rw [ih.1, ih.2]
+      unfold half at *
+      change term n (k+i+2) / 2 = _
+      rw [term]
       omega
   intro j hj
   obtain ⟨i, rfl⟩ : ∃ i, j = (k + i) + 2 := ⟨j - (k + 2), by omega⟩
-  change half n (k + i) + half n (k + i + 1) = _
-  rw [(stay i).1, (stay i).2]
+  have := stay i
+  rw [term]
+  unfold half at *
   omega
 
 private theorem settle (n : ℕ) (d : ℤ) : ∀ k, half n k - half n (k + 1) = d →
@@ -42,8 +44,8 @@ private theorem settle (n : ℕ) (d : ℤ) : ∀ k, half n k - half n (k + 1) = 
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a073504.main := by
   intro n hn
-  obtain ⟨v, hv, ht⟩ := settle n ((n : ℤ) / (-2)) 0 (by change 1 / 2 - (n : ℤ) / 2 = _; omega)
+  obtain ⟨v, hv, ht⟩ := settle n ((n : ℤ) / (-2)) 0 (by simp [half, term])
   refine ⟨v, ?_, ht⟩
-  change 3 * v = 2 * (1 / 2 + 2 * ((n : ℤ) / 2) - digitSum ((n : ℤ) / (-2))) at hv
+  simp only [half, term] at hv
   rw [digitSum, if_neg (by omega)]
   omega

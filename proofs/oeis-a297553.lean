@@ -14,7 +14,7 @@ Kimberling's total-variation array A297551 (Left to Solve PR #42238). The endpoi
 height identity handles both directional statistics. Two digit transitions advance three rows. -/
 
 namespace DirectionalVariation
-open OMA.S_oeis_a297553
+open OMA.S_oeis_a297553 Finset
 
 abbrev State (D : ℕ) := Option (Option Digit × Fin (D+1))
 
@@ -146,7 +146,7 @@ end DirectionalVariation
 
 namespace DirectionalVariation
 
-open OMA.S_oeis_a297553
+open OMA.S_oeis_a297553 Finset
 
 private theorem flat_take {A B : Type} (f : A → List B) (xs : List A) {K m : ℕ} (hm : m≤K) :
     (xs.flatMap (fun a ↦ (f a).take K)).take m = (xs.flatMap f).take m := by
@@ -210,14 +210,9 @@ private theorem ranked_succ (q : Q) (t : ℕ) (i : Fin K) :
   simp only [List.getElem?_take_of_lt i.isLt,List.getElem?_map] at h
   exact congrArg (fun o : Option ℕ ↦ o.getD 0) h.symm
 
-end DirectionalVariation
 
 
-namespace DirectionalVariation
-open Finset OMA.S_oeis_a297553
-
-variable {Q : Type} [Fintype Q] [DecidableEq Q]
-variable (δ : Q → Digit → Q) (ok : Q → Bool) (K : ℕ)
+variable [Fintype Q] [DecidableEq Q]
 
 abbrev Coord (Q : Type) (K : ℕ) := Option (Q × Fin K)
 abbrev Idx (Q : Type) (K : ℕ) := Option (Counts Q K) × Coord Q K
@@ -234,48 +229,32 @@ private def compatible (a : Option (Counts Q K)) (b : Counts Q K) : Bool :=
 private def record (t : ℕ) (s : Idx Q K) : ℤ :=
   if compatible K s.1 (cnt δ ok K t) then raw δ ok K t s.2 else 0
 
-private def projI (i : Idx Q K) : (Idx Q K → ℤ) →ₗ[ℤ] ℤ := LinearMap.proj i
-
 private noncomputable def block (c : Counts Q K) : Coord Q K → ((Idx Q K → ℤ) →ₗ[ℤ] ℤ)
-  | none => (4:ℤ) • projI K (some c,none)
+  | none => (4:ℤ) • LinearMap.proj (some c,none)
   | some (q,i) => match (slots δ K c q)[i.val]? with
     | none => 0
-    | some (a,j) => (a.val:ℤ) • projI K (some c,none) + projI K (some c,some (δ q a,j))
+    | some (a,j) => (a.val:ℤ) • LinearMap.proj (some c,none) + LinearMap.proj (some c,some (δ q a,j))
 
 private noncomputable def transition : (Idx Q K → ℤ) →ₗ[ℤ] (Idx Q K → ℤ) :=
   LinearMap.pi fun s ↦ ∑ c : Counts Q K, if compatible K s.1 (upd δ K c) then block δ K c s.2 else 0
 
-omit [DecidableEq Q] in
-private lemma inactive (t : ℕ) (v : Coord Q K) {c : Counts Q K} (hc : c ≠ cnt δ ok K t) :
-    block δ K c v (record δ ok K t) = 0 := by
-  rcases v with _|⟨q,i⟩
-  · simp [block,projI,record,compatible,hc]
-  · cases h : (slots δ K c q)[i.val]? with
-    | none => simp [block,h]
-    | some z => rcases z with ⟨a,j⟩; simp [block,h,projI,record,compatible,hc]
-
-omit [DecidableEq Q] in
-private lemma active (t : ℕ) (v : Coord Q K) :
-    block δ K (cnt δ ok K t) v (record δ ok K t) = raw δ ok K (t+1) v := by
-  rcases v with _|⟨q,i⟩
-  · simp [block,projI,record,compatible,raw,pow_succ']
-  · have hr := ranked_succ δ ok K q t i
-    cases h : (slots δ K (cnt δ ok K t) q)[i.val]? with
-    | none => simp [h] at hr; simp [block,h,raw,hr]
-    | some z =>
-      rcases z with ⟨a,j⟩
-      simp [h,evalItem] at hr
-      simp [block,h,raw,projI,record,compatible,hr]
-
 private theorem step_record (t : ℕ) : record δ ok K (t+1) = transition δ K (record δ ok K t) := by
   classical
-  funext s
-  rw [transition,LinearMap.pi_apply,LinearMap.sum_apply]
-  rw [Finset.sum_eq_single (cnt δ ok K t)]
+  funext ⟨s,v⟩
+  rw [transition,LinearMap.pi_apply,LinearMap.sum_apply, sum_eq_single (cnt δ ok K t)]
   · simp only [record,cnt_succ]
-    cases h : compatible K s.1 (upd δ K (cnt δ ok K t)) <;> simp [active]
-  · intro b _ hb
-    split_ifs <;> simp [inactive δ ok K t s.2 hb]
+    split_ifs
+    · rcases v with _|⟨q,i⟩
+      · simp [block,record,compatible,raw,pow_succ']
+      · simp only [block,raw,ranked_succ]
+        cases (slots δ K (cnt δ ok K t) q)[i.val]? <;>
+          simp [evalItem,raw,record,compatible]
+    · simp
+  · intro c _ h
+    split_ifs <;> [skip; rfl]
+    rcases v with _|⟨q,i⟩
+    · simp [block,record,compatible,h]
+    · cases e : (slots δ K c q)[i.val]? <;> simp [block,e,record,compatible,h]
   · simp
 
 private theorem recurrence_linear {I : Type} [Fintype I] [Nonempty I]
@@ -293,17 +272,11 @@ private theorem recurrence_linear {I : Type} [Fintype I] [Nonempty I]
   have h := T.aeval_self_charpoly
   rw [Polynomial.aeval_eq_sum_range,Finset.sum_range_succ] at h
   have hh := congrArg (fun A : Module.End ℤ (I→ℤ) ↦ A (v n) i) h
-  simp only [LinearMap.add_apply,Pi.add_apply,LinearMap.sum_apply,Finset.sum_apply,
-    LinearMap.smul_apply,Pi.smul_apply,smul_eq_mul,LinearMap.zero_apply,Pi.zero_apply,
-    hpow,T.charpoly_monic.coeff_natDegree,one_mul] at hh
-  simp only [neg_mul,Finset.sum_neg_distrib]
+  simp [LinearMap.sum_apply,Finset.sum_apply,hpow,T.charpoly_monic.coeff_natDegree] at hh
+  simp only [neg_mul,sum_neg_distrib]
   linarith
 
-end DirectionalVariation
 
-
-namespace DirectionalVariation
-open Finset OMA.S_oeis_a297553
 
 private lemma stride (g : ℕ → ℤ) (d : ℕ) :
     (∑ j ∈ range (3*d), if j%3=0 then g (j/3) else 0) = ∑ j ∈ range d, g j := by

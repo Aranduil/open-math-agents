@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2407_20169
-import Mathlib
 
 /-!
 Proof of the Goodman–Goodman theorem (Theorem 2.1 of the survey arXiv:2407.20169).
@@ -12,8 +11,6 @@ a separating line). In one dimension, if `R` is the largest right end `eⱼ = m�
 -/
 
 open OMA.S_arxiv_2407_20169 Metric Finset MeasureTheory
-
-namespace OMA.P_arxiv_2407_20169
 
 theorem gap_bound {n : ℕ} (m r : Fin n → ℝ) (hr : ∀ j, 0 < r j)
     (NG : ∀ t : ℝ, (∃ j, m j + r j < t) → (∃ j, t < m j - r j) →
@@ -104,13 +101,7 @@ theorem one_dim {n : ℕ} (m r : Fin n → ℝ) (hr : ∀ j, 0 < r j)
     ring
   linarith
 
-theorem final : ∀ (n : ℕ) (x : Fin n → EuclideanSpace ℝ (Fin 2)) (τ : Fin n → ℝ), (∀ i, 0 < τ i) →
-    (¬ ∃ (u : EuclideanSpace ℝ (Fin 2)) (c : ℝ), u ≠ 0 ∧
-      (∀ i, (∀ p ∈ closedBall (x i) (τ i), inner ℝ u p < c) ∨
-            (∀ p ∈ closedBall (x i) (τ i), c < inner ℝ u p)) ∧
-      (∃ i, ∀ p ∈ closedBall (x i) (τ i), inner ℝ u p < c) ∧
-      (∃ i, ∀ p ∈ closedBall (x i) (τ i), c < inner ℝ u p)) →
-    ∃ z : EuclideanSpace ℝ (Fin 2), ∀ i, closedBall (x i) (τ i) ⊆ closedBall z (∑ j, τ j) := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2407_20169.main := by
   intro n x τ hτ hNS
   set T := ∑ j, τ j with hT
   set z : EuclideanSpace ℝ (Fin 2) := T⁻¹ • ∑ j, τ j • x j with hz
@@ -192,8 +183,3 @@ theorem final : ∀ (n : ℕ) (x : Fin n → EuclideanSpace ℝ (Fin 2)) (τ : F
     exact le_of_mul_le_mul_left this hpos
   have h5 : ‖u‖ * (‖u‖ + τ i) ≤ ‖u‖ * T := by nlinarith
   exact le_of_mul_le_mul_left h5 hun
-
-end OMA.P_arxiv_2407_20169
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2407_20169.main :=
-  OMA.P_arxiv_2407_20169.final

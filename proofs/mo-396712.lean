@@ -22,58 +22,27 @@ def sat (P : Prop) : (ℕ → ℕ) → Form → Prop
 def ins (e : ℕ → ℕ) (i v : ℕ) : ℕ → ℕ :=
   fun j => if j < i then e j else if j = i then v else e (j - 1)
 
-lemma termVal_subst (s : Term) (i : ℕ) (t : Term) (e : ℕ → ℕ) :
+lemma tvs (s : Term) (i : ℕ) (t : Term) (e : ℕ → ℕ) :
     termVal e (substTerm s i t) = termVal (ins e i (termVal e t)) s := by
-  induction s with
-  | var j =>
-    unfold substTerm
-    split_ifs <;> simp [termVal, ins, *]
-  | zero => rfl
-  | succ v ih => simp [substTerm, termVal, ih]
-  | plus a b iha ihb => simp [substTerm, termVal, iha, ihb]
-  | times a b iha ihb => simp [substTerm, termVal, iha, ihb]
+  induction s <;> simp [substTerm, termVal, ins, *] <;> split_ifs <;> simp [termVal, *]
 
-lemma termVal_lift (s : Term) (k : ℕ) (e : ℕ → ℕ) :
+lemma tvl (s : Term) (k : ℕ) (e : ℕ → ℕ) :
     termVal e (liftTerm s k) = termVal (fun j => e (if k ≤ j then j + 1 else j)) s := by
-  induction s with
-  | var j =>
-    unfold liftTerm
-    split_ifs with h1 <;> simp [termVal, h1]
-  | zero => rfl
-  | succ v ih => simp [liftTerm, termVal, ih]
-  | plus a b iha ihb => simp [liftTerm, termVal, iha, ihb]
-  | times a b iha ihb => simp [liftTerm, termVal, iha, ihb]
+  induction s <;> simp [liftTerm, termVal, *] <;> split_ifs <;> simp [termVal, *]
 
-lemma shift_lift (e : ℕ → ℕ) (k i : ℕ) :
+lemma shl (e : ℕ → ℕ) (k i : ℕ) :
     (fun j => shiftEnv e i (if k + 1 ≤ j then j + 1 else j)) =
       shiftEnv (fun j => e (if k ≤ j then j + 1 else j)) i := by
   funext j
   rcases j with _ | j
   · simp [shiftEnv]
-  · by_cases h : k ≤ j
-    · have h' : k + 1 ≤ j + 1 := by omega
-      simp [shiftEnv, h, h']
-    · have h' : ¬ (k + 1 ≤ j + 1) := by omega
-      simp [shiftEnv, h, h']
+  · by_cases h : k ≤ j <;> simp [shiftEnv, h]
 
-lemma sat_lift (P : Prop) (φ : Form) : ∀ (k : ℕ) (e : ℕ → ℕ),
+lemma sal (P : Prop) (φ : Form) : ∀ (k : ℕ) (e : ℕ → ℕ),
     sat P e (liftForm φ k) ↔ sat P (fun j => e (if k ≤ j then j + 1 else j)) φ := by
-  induction φ with
-  | aEq t u => intro k e; simp [liftForm, sat, termVal_lift]
-  | aNeq t u => intro k e; simp [liftForm, sat, termVal_lift]
-  | triv => intro k e; simp [liftForm, sat]
-  | conj φ ψ ih1 ih2 => intro k e; simp [liftForm, sat, ih1, ih2]
-  | imp φ ψ ih1 ih2 => intro k e; simp [liftForm, sat, ih1, ih2]
-  | allB n φ ih => intro k e; simp only [liftForm, sat, ih, shift_lift]
-  | exB n φ ih => intro k e; simp only [liftForm, sat, ih, shift_lift]
-  | allU φ ih => intro k e; simp only [liftForm, sat, ih, shift_lift]
-  | exU φ ih => intro k e; simp only [liftForm, sat, ih, shift_lift]
-  | stepR a b c d => intro k e; simp [liftForm, sat]
-  | lenR a b => intro k e; simp [liftForm, sat]
-  | concatR a b c => intro k e; simp [liftForm, sat]
-  | polyR a b c => intro k e; simp [liftForm, sat]
+  induction φ <;> intro k e <;> simp only [liftForm, sat, tvl, shl, *]
 
-lemma shift_ins (e : ℕ → ℕ) (i v a : ℕ) :
+lemma shi (e : ℕ → ℕ) (i v a : ℕ) :
     ins (shiftEnv e a) (i + 1) v = shiftEnv (ins e i v) a := by
   funext j
   rcases j with _ | j
@@ -83,53 +52,29 @@ lemma shift_ins (e : ℕ → ℕ) (i v a : ℕ) :
     · simp only [ins, shiftEnv, Nat.add_one_ne_zero, if_false, Nat.add_sub_cancel]
       split_ifs <;> first | rfl | omega | (congr 1; omega)
 
-lemma termVal_lift0 (s : Term) (e : ℕ → ℕ) (a : ℕ) :
+lemma tv0 (s : Term) (e : ℕ → ℕ) (a : ℕ) :
     termVal (shiftEnv e a) (liftTerm s 0) = termVal e s := by
-  rw [termVal_lift]
+  rw [tvl]
   congr 1
 
-lemma sat_subst (P : Prop) (φ : Form) : ∀ (i : ℕ) (s : Term) (e : ℕ → ℕ),
+lemma sas (P : Prop) (φ : Form) : ∀ (i : ℕ) (s : Term) (e : ℕ → ℕ),
     sat P e (substForm φ i s) ↔ sat P (ins e i (termVal e s)) φ := by
-  induction φ with
-  | aEq t u => intro i s e; simp [substForm, sat, termVal_subst]
-  | aNeq t u => intro i s e; simp [substForm, sat, termVal_subst]
-  | triv => intro i s e; simp [substForm, sat]
-  | conj φ ψ ih1 ih2 => intro i s e; simp [substForm, sat, ih1, ih2]
-  | imp φ ψ ih1 ih2 => intro i s e; simp [substForm, sat, ih1, ih2]
-  | allB n φ ih => intro i s e; simp [substForm, sat, ih, termVal_lift0, shift_ins]
-  | exB n φ ih => intro i s e; simp [substForm, sat, ih, termVal_lift0, shift_ins]
-  | allU φ ih => intro i s e; simp [substForm, sat, ih, termVal_lift0, shift_ins]
-  | exU φ ih => intro i s e; simp [substForm, sat, ih, termVal_lift0, shift_ins]
-  | stepR a b c d => intro i s e; simp [substForm, sat]
-  | lenR a b => intro i s e; simp [substForm, sat]
-  | concatR a b c => intro i s e; simp [substForm, sat]
-  | polyR a b c => intro i s e; simp [substForm, sat]
+  induction φ <;> intro i s e <;> simp [substForm, sat, tvs, tv0, shi, *]
 
-lemma ins_zero (e : ℕ → ℕ) (v : ℕ) : ins e 0 v = shiftEnv e v := by
+lemma inz (e : ℕ → ℕ) (v : ℕ) : ins e 0 v = shiftEnv e v := by
   funext j
   simp [ins, shiftEnv]
 
-lemma ins_lift (e : ℕ → ℕ) (n v : ℕ) :
+lemma insl (e : ℕ → ℕ) (n v : ℕ) :
     (fun j => ins (shiftEnv e n) 1 v (if 0 ≤ j then j + 1 else j)) = shiftEnv e v := by
   funext j
-  rcases j with _ | j
-  · simp [ins, shiftEnv]
-  · simp [ins, shiftEnv]
+  rcases j <;> simp [ins, shiftEnv]
 
-lemma termVal_congr (t : Term) (e e' : ℕ → ℕ) (h : ∀ j ∈ fvTerm t, e j = e' j) :
+lemma tvc (t : Term) (e e' : ℕ → ℕ) (h : ∀ j ∈ fvTerm t, e j = e' j) :
     termVal e t = termVal e' t := by
-  induction t with
-  | var j => simp [fvTerm] at h; simp [termVal, h]
-  | zero => rfl
-  | succ v ih => simp [fvTerm] at h; simp [termVal, ih h]
-  | plus a b iha ihb =>
-    simp only [fvTerm, List.mem_append] at h
-    simp [termVal, iha (fun j hj => h j (Or.inl hj)), ihb (fun j hj => h j (Or.inr hj))]
-  | times a b iha ihb =>
-    simp only [fvTerm, List.mem_append] at h
-    simp [termVal, iha (fun j hj => h j (Or.inl hj)), ihb (fun j hj => h j (Or.inr hj))]
+  induction t <;> simp_all [fvTerm, termVal]
 
-lemma shift_agree (φ : Form) (e e' : ℕ → ℕ) (i : ℕ)
+lemma sha (φ : Form) (e e' : ℕ → ℕ) (i : ℕ)
     (h : ∀ j ∈ ((freeFormVars φ).filter (fun j => 1 ≤ j)).map (fun j => j - 1), e j = e' j) :
     ∀ j ∈ freeFormVars φ, shiftEnv e i j = shiftEnv e' i j := by
   intro j hj
@@ -141,20 +86,19 @@ lemma shift_agree (φ : Form) (e e' : ℕ → ℕ) (i : ℕ)
     simp only [List.mem_map, List.mem_filter]
     exact ⟨j + 1, ⟨hj, by simp⟩, by simp⟩
 
-lemma sat_congr (P : Prop) (φ : Form) : ∀ (e e' : ℕ → ℕ),
+lemma sac (P : Prop) (φ : Form) : ∀ (e e' : ℕ → ℕ),
     (∀ j ∈ freeFormVars φ, e j = e' j) → (sat P e φ ↔ sat P e' φ) := by
   induction φ with
   | aEq t u =>
     intro e e' h
     simp only [freeFormVars, List.mem_append] at h
-    simp [sat, termVal_congr t e e' (fun j hj => h j (Or.inl hj)),
-      termVal_congr u e e' (fun j hj => h j (Or.inr hj))]
+    simp [sat, tvc t e e' (fun j hj => h j (Or.inl hj)),
+      tvc u e e' (fun j hj => h j (Or.inr hj))]
   | aNeq t u =>
     intro e e' h
     simp only [freeFormVars, List.mem_append] at h
-    simp [sat, termVal_congr t e e' (fun j hj => h j (Or.inl hj)),
-      termVal_congr u e e' (fun j hj => h j (Or.inr hj))]
-  | triv => intro e e' _; simp [sat]
+    simp [sat, tvc t e e' (fun j hj => h j (Or.inl hj)),
+      tvc u e e' (fun j hj => h j (Or.inr hj))]
   | conj φ ψ ih1 ih2 =>
     intro e e' h
     simp only [freeFormVars, List.mem_append] at h
@@ -167,26 +111,23 @@ lemma sat_congr (P : Prop) (φ : Form) : ∀ (e e' : ℕ → ℕ),
     intro e e' h
     simp only [sat]
     exact forall_congr' fun i => imp_congr_right fun _ =>
-      ih _ _ (shift_agree φ e e' i h)
+      ih _ _ (sha φ e e' i h)
   | exB n φ ih =>
     intro e e' h
     simp only [sat]
     exact exists_congr fun i => and_congr_right fun _ =>
-      ih _ _ (shift_agree φ e e' i h)
+      ih _ _ (sha φ e e' i h)
   | allU φ ih =>
     intro e e' h
     simp only [sat]
-    exact forall_congr' fun i => ih _ _ (shift_agree φ e e' i h)
+    exact forall_congr' fun i => ih _ _ (sha φ e e' i h)
   | exU φ ih =>
     intro e e' h
     simp only [sat]
-    exact exists_congr fun i => ih _ _ (shift_agree φ e e' i h)
-  | stepR a b c d => intro e e' _; simp [sat]
-  | lenR a b => intro e e' _; simp [sat]
-  | concatR a b c => intro e e' _; simp [sat]
-  | polyR a b c => intro e e' _; simp [sat]
+    exact exists_congr fun i => ih _ _ (sha φ e e' i h)
+  | _ => intro e e' _; simp [sat]
 
-lemma axiom_sound (P : Prop) (f : Form) (h : isAxiom f = true) (e : ℕ → ℕ) : sat P e f := by
+lemma axs (P : Prop) (f : Form) (h : isAxiom f = true) (e : ℕ → ℕ) : sat P e f := by
   unfold isAxiom at h
   split at h
   · simp [sat]
@@ -223,14 +164,14 @@ lemma axiom_sound (P : Prop) (f : Form) (h : isAxiom f = true) (e : ℕ → ℕ)
     intro h0 hs n
     induction n with
     | zero =>
-      rw [sat_subst, ins_zero] at h0
+      rw [sas, inz] at h0
       simpa [termVal] using h0
     | succ n ih =>
       have hv0 : termVal (shiftEnv e n) (.var 0) = n := by simp [termVal, shiftEnv]
       have hv1 : termVal (shiftEnv e n) (.succ (.var 0)) = n + 1 := by
         simp [termVal, shiftEnv]
-      have := hs n (by rw [sat_subst, sat_lift, ins_lift, hv0]; exact ih)
-      rw [sat_subst, sat_lift, ins_lift, hv1] at this
+      have := hs n (by rw [sas, sal, insl, hv0]; exact ih)
+      rw [sas, sal, insl, hv1] at this
       exact this
   · simp at h
     obtain ⟨rfl, rfl⟩ := h
@@ -240,20 +181,20 @@ lemma axiom_sound (P : Prop) (f : Form) (h : isAxiom f = true) (e : ℕ → ℕ)
     obtain ⟨t, _, _, rfl⟩ := h
     simp only [sat]
     intro h
-    rw [sat_subst, ins_zero]
+    rw [sas, inz]
     exact h _
   · rename_i ψ φ
     simp only [List.any_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
     obtain ⟨t, _, _, rfl⟩ := h
     simp only [sat]
     intro h
-    rw [sat_subst, ins_zero] at h
+    rw [sas, inz] at h
     exact ⟨_, h⟩
   · simp at h
     obtain ⟨rfl, hc⟩ := h
     simp only [sat]
     intro h i
-    refine (sat_congr P _ e (shiftEnv e i) ?_).1 h
+    refine (sac P _ e (shiftEnv e i) ?_).1 h
     rw [hc]
     simp
   · simp at h
@@ -262,7 +203,7 @@ lemma axiom_sound (P : Prop) (f : Form) (h : isAxiom f = true) (e : ℕ → ℕ)
     exact fun a _ => a
   · simp at h
 
-lemma entries_sound (P : Prop) (pr : List Form) : ∀ ctx : List Form,
+lemma ens (P : Prop) (pr : List Form) : ∀ ctx : List Form,
     entriesOK ctx pr = true → (∀ g ∈ ctx, ∀ e, sat P e g) → ∀ f ∈ pr, ∀ e, sat P e f := by
   induction pr with
   | nil => intro ctx _ _ f hf; simp at hf
@@ -272,7 +213,7 @@ lemma entries_sound (P : Prop) (pr : List Form) : ∀ ctx : List Form,
     obtain ⟨h1, h2⟩ := h
     have hf : ∀ e, sat P e f := by
       rcases h1 with h1 | h1
-      · exact axiom_sound P f h1
+      · exact axs P f h1
       · simp only [mpOK, List.any_eq_true, decide_eq_true_eq] at h1
         obtain ⟨g, hg, g', hg', rfl⟩ := h1
         intro e
@@ -289,7 +230,7 @@ lemma entries_sound (P : Prop) (pr : List Form) : ∀ ctx : List Form,
     · exact hf
     · exact ih _ h2 hctx' x hx
 
-lemma check_sound (P : Prop) (pr : List Form) (φ : Form) (h : ProofCheck pr φ) (e : ℕ → ℕ) :
+lemma cks (P : Prop) (pr : List Form) (φ : Form) (h : ProofCheck pr φ) (e : ℕ → ℕ) :
     sat P e φ := by
   unfold ProofCheck checkProof at h
   split at h
@@ -297,7 +238,7 @@ lemma check_sound (P : Prop) (pr : List Form) (φ : Form) (h : ProofCheck pr φ)
   · rename_i f hl
     simp only [Bool.and_eq_true, decide_eq_true_eq] at h
     obtain ⟨rfl, h2⟩ := h
-    exact entries_sound P pr [] h2 (by simp) f (List.mem_of_getLast? hl) e
+    exact ens P pr [] h2 (by simp) f (List.mem_of_getLast? hl) e
 
 end OMA.P_mo_396712
 
@@ -307,9 +248,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_396712.main := by
   exfalso
   cases a with
   | PeqNP =>
-    have := check_sound False pr _ h (fun _ => 0)
+    have := cks False pr _ h (fun _ => 0)
     simp [Answer.Sent, sentPEqNP, sentBody, sentMem, sentAns1, sentAns0, delta, sat] at this
   | PneNP =>
-    have := check_sound True pr _ h (fun _ => 0)
+    have := cks True pr _ h (fun _ => 0)
     simp [Answer.Sent, sentPNeNP, sentPEqNP, sentBody, sentMem, sentAns1, sentAns0, delta, sat,
       termVal] at this

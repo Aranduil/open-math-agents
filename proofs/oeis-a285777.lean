@@ -20,39 +20,29 @@ theorem P_four (m : ℕ) (x y : ℤ) : P (m + 4) x y = decide (m % 2 = 1) := rfl
 /-- Away from the origin every stage has the background value, ON exactly at odd stages. -/
 theorem P_far (t : ℕ) (u v : ℤ) (h : 3 ≤ u.natAbs + v.natAbs) :
     P t u v = decide (t % 2 = 1) := by
-  rcases (by omega : t = 0 ∨ t = 1 ∨ t = 2 ∨ t = 3 ∨ 4 ≤ t) with rfl | rfl | rfl | rfl | h4
-  · exact decide_eq_false (by omega)
-  · exact decide_eq_true (by omega)
-  · exact decide_eq_false (by omega)
-  · show (!decide ((u = 0 ∧ (v = 0 ∨ v.natAbs = 2)) ∨ (v = 0 ∧ u.natAbs = 2))) = _
-    rw [decide_eq_false (by omega)]; rfl
-  · obtain ⟨m, rfl⟩ : ∃ m, t = m + 4 := ⟨t - 4, by omega⟩
-    rw [P_four, show (m + 4) % 2 = m % 2 by omega]
+  match t with
+  | 0 | 1 | 2 | 3 => simp [P] <;> omega
+  | m + 4 => rw [P_four, show (m + 4) % 2 = m % 2 by omega]
 
 /-- One step of Rule 89 maps the pattern at stage t to the pattern at stage t + 1. -/
 theorem step (t : ℕ) (x y : ℤ) :
     Nat.testBit 89 ((P t x y).toNat + 2 * ((P t (x - 1) y).toNat + (P t (x + 1) y).toNat +
       (P t x (y - 1)).toNat + (P t x (y + 1)).toNat)) = P (t + 1) x y := by
-  rcases (by omega : t < 4 ∨ 4 ≤ t) with ht | ht
-  · rcases (by omega : x.natAbs + y.natAbs ≤ 3 ∨ 4 ≤ x.natAbs + y.natAbs) with h | h
+  rcases lt_or_ge t 4 with ht | ht
+  · rcases le_or_gt (x.natAbs + y.natAbs) 3 with h | h
     · have hx1 : -3 ≤ x := by omega
       have hx2 : x ≤ 3 := by omega
       have hy1 : -3 ≤ y := by omega
       have hy2 : y ≤ 3 := by omega
       interval_cases t <;> interval_cases x <;> interval_cases y <;> rfl
-    · rw [P_far t x y (by omega), P_far t (x - 1) y (by omega), P_far t (x + 1) y (by omega),
-        P_far t x (y - 1) (by omega), P_far t x (y + 1) (by omega),
-        P_far (t + 1) x y (by omega), show (t + 1) % 2 = (t % 2 + 1) % 2 by omega]
-      have hr : t % 2 < 2 := Nat.mod_lt _ (by norm_num)
-      generalize t % 2 = r at *
-      interval_cases r <;> rfl
+    · simp (disch := omega) only [P_far]
+      rw [show (t + 1) % 2 = (t % 2 + 1) % 2 by omega]
+      rcases Nat.mod_two_eq_zero_or_one t with e | e <;> rw [e] <;> rfl
   · obtain ⟨m, rfl⟩ : ∃ m, t = m + 4 := ⟨t - 4, by omega⟩
     rw [show m + 4 + 1 = m + 1 + 4 by ring]
     simp only [P_four]
     rw [show (m + 1) % 2 = (m % 2 + 1) % 2 by omega]
-    have hr : m % 2 < 2 := Nat.mod_lt _ (by norm_num)
-    generalize m % 2 = r at *
-    interval_cases r <;> rfl
+    rcases Nat.mod_two_eq_zero_or_one m with e | e <;> rw [e] <;> rfl
 
 /-- Stage t is the pattern `P t`. -/
 theorem state_eq (t : ℕ) : ∀ x y, state t x y = P t x y := by

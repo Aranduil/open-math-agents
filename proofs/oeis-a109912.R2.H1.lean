@@ -22,7 +22,7 @@ private lemma necessary {xs : List ℕ} (fuel n : ℕ)
     rw [Nat.digits_of_two_le_of_pos (by decide : 2 ≤ 10) (Nat.pos_of_ne_zero hz)] at h
     have hd : n%10 ∉ xs := by
       intro hm
-      exact Finset.disjoint_left.mp h (by simpa using hm) (by simp)
+      exact disjoint_left.1 h (by simpa using hm) (by simp)
     have ht : Disjoint xs.toFinset (Nat.digits 10 (n/10)).toFinset :=
       h.mono_right (by intro i hi; simp only [List.toFinset_cons]; exact mem_insert_of_mem hi)
     simp [avoids,hd,ih _ ht]
@@ -35,11 +35,11 @@ private lemma trailing {xs : List ℕ} (k n : ℕ) (h : avoids xs k n = true) :
     by_cases hn : n = 0
     · simp [hn,avoids]
     rw [avoids,Bool.or_eq_true] at h ⊢
-    have p := Bool.and_eq_true_iff.mp (h.resolve_left (by simpa using hn))
+    have p := Bool.and_eq_true_iff.1 (h.resolve_left (by simpa using hn))
     right
     rw [pow_succ', Nat.mod_mul_right_div_self,
       Nat.mod_mod_of_dvd _ (dvd_mul_right 10 (10^k))]
-    exact Bool.and_eq_true_iff.mpr ⟨p.1, ih _ p.2⟩
+    exact Bool.and_eq_true_iff.2 ⟨p.1, ih _ p.2⟩
 
 private def test (xs : List ℕ) (x y b d N : ℕ) : Bool :=
   (List.range b).all fun r =>
@@ -61,7 +61,7 @@ private lemma leastStep (x y b d N : ℕ)
     obtain ⟨⟨m,rfl⟩,h5,hdis⟩ := hv
     have hmn : m < b*N := Nat.lt_of_mul_lt_mul_left (hn.trans_le hc)
     have bp : 0 < b := Nat.pos_of_ne_zero (by intro he; rw [he,zero_mul] at hmn; omega)
-    have res := List.all_eq_true.mp hs (m%b) (List.mem_range.mpr (Nat.mod_lt _ bp))
+    have res := List.all_eq_true.mp hs (m%b) (List.mem_range.2 (Nat.mod_lt _ bp))
     have eq : x*m%10^d = x*(m%b)%10^d := by
       have he : x*m = x*(m%b) + x*b*(m/b) := by
         rw [mul_assoc, ← mul_add, Nat.mod_add_div]
@@ -70,10 +70,10 @@ private lemma leastStep (x y b d N : ℕ)
     have ha := trailing d _ (necessary d _ hdis)
     rw [eq] at ha
     simp only [ha, Bool.not_true, Bool.false_or] at res
-    have hi : m/b < N := (Nat.div_lt_iff_lt_mul bp).mpr (by rwa [mul_comm N b])
-    have hi' := List.all_eq_true.mp res (m/b) (List.mem_range.mpr hi)
+    have hi : m/b < N := (Nat.div_lt_iff_lt_mul bp).2 (by rwa [mul_comm N b])
+    have hi' := List.all_eq_true.mp res (m/b) (List.mem_range.2 hi)
     have hne : x*m%5 ≠ 0 := by simpa [Nat.dvd_iff_mod_eq_zero] using h5
-    simp [Nat.mod_add_div, Nat.not_le.mpr hn,hne,necessary 14 _ hdis] at hi'
+    simp [Nat.mod_add_div, Nat.not_le.2 hn,hne,necessary 14 _ hdis] at hi'
   exact reject _ (Nat.find_spec hw) hn
 
 set_option maxHeartbeats 2000000 in
@@ -84,54 +84,27 @@ private lemma lastStep : OMA.S_oeis_a109912.next 1010700288 = 46655946694656 := 
   · unfold Valid; decide +kernel
   · decide +kernel
 
-private lemma seed0 : OMA.S_oeis_a109912.next 1 = 2 := by
-  apply leastStep _ _ 1 0 2
-  · decide
-  · decide
-  · unfold Valid; decide +kernel
-  · decide +kernel
+theorem ckm1 (ν0 ν1 : _) (h : OMA.S_oeis_a109912.next ν0 = ν1 := by
+    apply leastStep _ _ 1 0 2
+    · decide
+    · decide
+    · unfold Valid; decide +kernel
+    · decide +kernel) :
+    OMA.S_oeis_a109912.next ν0 = ν1 := h
 
-private lemma seed1 : OMA.S_oeis_a109912.next 2 = 4 := by
-  apply leastStep _ _ 1 0 2
-  · decide
-  · decide
-  · unfold Valid; decide +kernel
-  · decide +kernel
+private def seed0 := ckm1 1 2
 
-private lemma seed2 : OMA.S_oeis_a109912.next 4 = 8 := by
-  apply leastStep _ _ 1 0 2
-  · decide
-  · decide
-  · unfold Valid; decide +kernel
-  · decide +kernel
+private def seed1 := ckm1 2 4
 
-private lemma seed3 : OMA.S_oeis_a109912.next 8 = 16 := by
-  apply leastStep _ _ 1 0 2
-  · decide
-  · decide
-  · unfold Valid; decide +kernel
-  · decide +kernel
+private def seed2 := ckm1 4 8
 
-private lemma seed4 : OMA.S_oeis_a109912.next 16 = 32 := by
-  apply leastStep _ _ 1 0 2
-  · decide
-  · decide
-  · unfold Valid; decide +kernel
-  · decide +kernel
+private def seed3 := ckm1 8 16
 
-private lemma seed5 : OMA.S_oeis_a109912.next 32 = 64 := by
-  apply leastStep _ _ 1 0 2
-  · decide
-  · decide
-  · unfold Valid; decide +kernel
-  · decide +kernel
+private def seed4 := ckm1 16 32
 
-private lemma seed6 : OMA.S_oeis_a109912.next 64 = 128 := by
-  apply leastStep _ _ 1 0 2
-  · decide
-  · decide
-  · unfold Valid; decide +kernel
-  · decide +kernel
+private def seed5 := ckm1 32 64
+
+private def seed6 := ckm1 64 128
 
 private lemma seed7 : OMA.S_oeis_a109912.next 128 = 3456 := by
   apply leastStep _ _ 1 0 27

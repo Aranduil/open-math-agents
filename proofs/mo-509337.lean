@@ -6,7 +6,7 @@ private def r (t : ℝ) := 2 + sin (2*t)
 private def X (t : ℝ) := 5/2*cos (4*t)+5*cos (2*t)
 private def Y (t : ℝ) := 5/2*sin (4*t)+5*sin (2*t)
 private def F (t v : ℝ) : V := (X t+r t*cos v*cos (3*t), Y t+r t*cos v*sin (3*t), r t*sin v)
-private lemma periodic_aux (t : ℝ) : 2*(t+Real.pi)=2*t+2*Real.pi ∧ 3*(t+Real.pi)=(3*t+Real.pi)+2*Real.pi ∧ 4*(t+Real.pi)=(4*t+2*Real.pi)+2*Real.pi := by exact ⟨by ring, by ring, by ring⟩
+private lemma periodic_aux (t : ℝ) : 2*(t+Real.pi)=2*t+2*Real.pi ∧ 3*(t+Real.pi)=(3*t+Real.pi)+2*Real.pi ∧ 4*(t+Real.pi)=(4*t+2*Real.pi)+2*Real.pi := by grind
 private def ds (n t : ℝ) := ((hasDerivAt_id' t).const_mul n).sin
 private def dc (n t : ℝ) := ((hasDerivAt_id' t).const_mul n).cos
 theorem OMA.solution : type_of% @OMA.S_mo_509337.main := by
@@ -34,10 +34,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_509337.main := by
    have c := cos_sq_add_sin_sq (3*t); have d := cos_sq_add_sin_sq v
    have s : sin (4*t)+sin (2*t)=2*sin (3*t)*cos t := by rw [show 4*t=3*t+t by ring,show 2*t=3*t-t by ring,sin_add,sin_sub]; ring
    have k : cos (4*t)+cos (2*t)=2*cos (3*t)*cos t := by rw [show 4*t=3*t+t by ring,show 2*t=3*t-t by ring,cos_add,cos_sub]; ring
-   have normal : a*(20*cos t+3*r t*cos v)=0 := by linear_combination -sin (3*t)*hx+cos (3*t)*hy - a*10*sin (3*t)*s-a*10*cos (3*t)*k-a*(20*cos t+3*r t*cos v)*c
-   have radial : a*2*cos (2*t)*cos v-b*r t*sin v=0 := by linear_combination cos (3*t)*hx+sin (3*t)*hy+a*10*cos (3*t)*s-a*10*sin (3*t)*k-(a*2*cos (2*t)*cos v-b*r t*sin v)*c
-   have A : a*2*cos (2*t)=0 := by linear_combination cos v*radial+sin v*hz-a*2*cos (2*t)*d
-   have B : b*r t=0 := by linear_combination -sin v*radial+cos v*hz-b*r t*d
+   have normal : a*(20*cos t+3*r t*cos v)=0 := by grind
+   have radial : a*2*cos (2*t)*cos v-b*r t*sin v=0 := by grind
+   have A : a*2*cos (2*t)=0 := by grind
+   have B : b*r t=0 := by grind
    have hr : 0 < r t := by unfold r; linarith [neg_one_le_sin (2*t)]
    refine ⟨?_, (mul_eq_zero.mp B).resolve_right hr.ne'⟩
    by_contra ha

@@ -60,17 +60,14 @@ theorem cnt_succ (H : ℤ) (L : ℕ) (h : ℤ) :
         (InStrip H s ∧ ht s L = h - dl b) ∧ (0 ≤ h ∧ h ≤ H) := by
     rw [valid_snoc, ht_snoc_last]
     constructor
-    · rintro ⟨⟨hv, lo, hi⟩, he⟩; exact ⟨⟨hv, by omega⟩, by omega, by omega⟩
-    · rintro ⟨⟨hv, he⟩, lo, hi⟩; exact ⟨⟨hv, by omega, by omega⟩, by omega⟩
+    · grind
+    · grind
   change (∑ s, if InStrip H (Fin.snoc s true) ∧ ht (Fin.snoc s true) (L+1) = h then 1 else 0) +
     (∑ s, if InStrip H (Fin.snoc s false) ∧ ht (Fin.snoc s false) (L+1) = h then 1 else 0) = _
   simp only [step]
   by_cases hh : 0 ≤ h ∧ h ≤ H
-  · rw [if_pos hh]
-    simp only [hh, and_true, dl]
-    congr 1
-  · rw [if_neg hh]
-    simp only [hh, and_false, if_false, Finset.sum_const_zero, add_zero]
+  · aesop
+  · aesop
 
 theorem cnt_outside (H : ℤ) (L : ℕ) (h : ℤ) (hh : h < 0 ∨ H < h) : cnt H L h = 0 := by
   simp only [cnt, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
@@ -100,12 +97,8 @@ private lemma transferRow {N : ℕ} (f : ℤ → ℤ)
       (if (j.val:ℤ) = i.val+1 then f j.val else 0) := by
     unfold Msub
     by_cases he : i=j
-    · subst j
-      simp [a, show (i.val:ℤ) ≠ i.val-1 by omega]
-    · have h := Fin.val_inj.not.mpr he
-      by_cases hl : j.val+1=i.val <;> by_cases hr : i.val+1=j.val <;>
-        simp [he,hl,hr, show (j.val:ℤ) ≠ i.val by omega] <;>
-        split_ifs <;> omega
+    · grind
+    · grind
   simp only [row, Finset.sum_add_distrib, ← Finset.mul_sum, sample f _ outside]
   rfl
 
@@ -117,8 +110,7 @@ theorem all_widths (N n : ℕ) [NeZero N] (i : Fin N) :
   induction n generalizing i with
   | zero =>
     rw [pow_zero, Nat.mul_zero, cnt_zero _ (by omega), Matrix.one_apply]
-    have hz : i = 0 ↔ 2*(i.val:ℤ)=0 := by
-      rw [← Fin.val_inj]; simp only [Fin.val_zero]; omega
+    have hz : i = 0 ↔ 2*(i.val:ℤ)=0 := by simp
     by_cases he : i = 0
     · simp [he]
     · simp [he, hz.not.mp he]
@@ -144,10 +136,7 @@ theorem all_widths (N n : ℕ) [NeZero N] (i : Fin N) :
       dsimp [f,H] at hm
       simp [iz] at *
       omega
-    · have hd : 0 ≤ 2*(i.val:ℤ)-1 ∧ 2*(i.val:ℤ)-1 ≤ 2*(N:ℤ)-1 := by omega
-      simp [iz,hd, mul_sub, mul_add]
-      ring_nf
-      omega
+    · grind
 
 private lemma two_case (n : ℕ) : (Msub 2 ^ n) 0 0 = A001519 n := by
   have sq : Msub 2 ^ 2 = Msub 2 + Msub 2 + Msub 2 - 1 := by decide

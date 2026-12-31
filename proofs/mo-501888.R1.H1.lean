@@ -1,7 +1,4 @@
 import OMAReductions.R_mo_501888_R1
-import Mathlib
-
-namespace M501888
 
 def step (n j : ℕ) (L : List ℕ) : List ℕ :=
   (L.flatMap fun v => [v, v + 4 * 5 ^ j]).filter (fun w => (n * n * w + 1) % 5 ^ (j + 1) = 0)
@@ -17,7 +14,6 @@ def cert (n : ℕ) : Bool := n % 5 == 0 || (List.range 11).any (good n)
 
 theorem cert_all : ∀ n < 1001, 2 ≤ n → cert n = true := by
   decide +kernel
-
 
 theorem split (N j : ℕ) (a : ℕ → ℕ) (hj : j ≤ N) :
     ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i) =
@@ -68,9 +64,7 @@ theorem mem_S (N n : ℕ) (a : ℕ → ℕ) (ha : ∀ i ∈ Finset.Icc 1 N, a i 
       rw [t_succ N j a (by omega)] at this
       simpa using this
 
-theorem main_H1 : ∀ (N n : ℕ) (a : ℕ → ℕ), 0 < N → 2 ≤ n → n ≤ 1000 →
-    (∀ i ∈ Finset.Icc 1 N, a i = 0 ∨ a i = 4) →
-    5 ^ N - 1 = n ^ 2 * ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i) → False := by
+theorem OMA.solution : OMA.R_mo_501888_R1.H1 := by
   intro N n a hN hn2 hn ha heq0
   have hpos : 1 ≤ 5 ^ N := Nat.one_le_pow _ _ (by norm_num)
   have heq : n ^ 2 * ∑ i ∈ Finset.Icc 1 N, a i * 5 ^ (N - i) + 1 = 5 ^ N := by omega
@@ -97,7 +91,3 @@ theorem main_H1 : ∀ (N n : ℕ) (a : ℕ → ℕ), 0 < N → 2 ≤ n → n ≤
       · omega
       · apply hv _ hm
         rw [Nat.sub_self, ← hs, ← heq, sq]
-
-end M501888
-
-theorem OMA.solution : OMA.R_mo_501888_R1.H1 := M501888.main_H1

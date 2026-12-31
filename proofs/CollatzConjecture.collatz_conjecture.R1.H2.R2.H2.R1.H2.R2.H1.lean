@@ -1,6 +1,9 @@
 import OMAReductions.R_CollatzConjecture_collatz_conjecture_R1_H2_R2_H2_R1_H2_R2
 import Mathlib
 
+-- Credit: @benfavre
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/701b27453b86ff2d20823f045c0f8b1854c2a030/proofs/CollatzConjecture.collatz_conjecture.R1.H2.R2.H2.R1.H2.R2.H1.lean
+
 /-!
 Step `CollatzConjecture.collatz_conjecture.R1.H2.R2.H2.R1.H2.R2.H1`:
 No Collatz cycle exists whose 2-adic step exponent vector `bs ++ [1]` has `bs.length ≥ 3`,
@@ -221,58 +224,30 @@ lemma twelve_pow_gt_four_mul_ten_pow (k : ℕ) (hk : 8 ≤ k) :
     have h10 : (0 : ℤ) < (10 : ℤ) ^ m := by positivity
     nlinarith
 
-lemma not_dvd_len4 (bs : List ℕ) (hlen : bs.length = 4) (h12 : ∀ d ∈ bs, d = 1 ∨ d = 2)
-    (hsum : bs.sum = 7) :
-    ¬ ((2 : ℤ) ^ (bs.sum + 1) - (3 : ℤ) ^ (bs.length + 1) ∣ (foldPair (bs ++ [1])).2) := by
-  rcases bs with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | _⟩⟩⟩⟩
-  all_goals simp only [List.length_cons, List.length_nil] at hlen
-  all_goals try omega
-  have ha := h12 a (by simp)
-  have hb := h12 b (by simp)
-  have hc := h12 c (by simp)
-  have hd := h12 d (by simp)
-  simp only [List.sum_cons, List.sum_nil] at hsum
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-    rcases hc with rfl | rfl <;> rcases hd with rfl | rfl
-  all_goals try omega
-  all_goals norm_num [foldPair]
-
-lemma not_dvd_len5 (bs : List ℕ) (hlen : bs.length = 5) (h12 : ∀ d ∈ bs, d = 1 ∨ d = 2)
-    (hsum : bs.sum = 9) :
-    ¬ ((2 : ℤ) ^ (bs.sum + 1) - (3 : ℤ) ^ (bs.length + 1) ∣ (foldPair (bs ++ [1])).2) := by
-  rcases bs with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | _⟩⟩⟩⟩⟩
-  all_goals simp only [List.length_cons, List.length_nil] at hlen
-  all_goals try omega
-  have ha := h12 a (by simp)
-  have hb := h12 b (by simp)
-  have hc := h12 c (by simp)
-  have hd := h12 d (by simp)
-  have he := h12 e (by simp)
-  simp only [List.sum_cons, List.sum_nil] at hsum
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-    rcases hc with rfl | rfl <;> rcases hd with rfl | rfl <;>
-    rcases he with rfl | rfl
-  all_goals try omega
-  all_goals norm_num [foldPair]
-
-lemma not_dvd_len6 (bs : List ℕ) (hlen : bs.length = 6) (h12 : ∀ d ∈ bs, d = 1 ∨ d = 2)
-    (hsum : bs.sum = 11) :
-    ¬ ((2 : ℤ) ^ (bs.sum + 1) - (3 : ℤ) ^ (bs.length + 1) ∣ (foldPair (bs ++ [1])).2) := by
-  rcases bs with _ | ⟨a, _ | ⟨b, _ | ⟨c, _ | ⟨d, _ | ⟨e, _ | ⟨f, _ | _⟩⟩⟩⟩⟩⟩
-  all_goals simp only [List.length_cons, List.length_nil] at hlen
-  all_goals try omega
-  have ha := h12 a (by simp)
-  have hb := h12 b (by simp)
-  have hc := h12 c (by simp)
-  have hd := h12 d (by simp)
-  have he := h12 e (by simp)
-  have hf := h12 f (by simp)
-  simp only [List.sum_cons, List.sum_nil] at hsum
-  rcases ha with rfl | rfl <;> rcases hb with rfl | rfl <;>
-    rcases hc with rfl | rfl <;> rcases hd with rfl | rfl <;>
-    rcases he with rfl | rfl <;> rcases hf with rfl | rfl
-  all_goals try omega
-  all_goals norm_num [foldPair]
+-- The unique one splits the exponent list into two runs of twos.
+-- The full square of run lengths is small enough to check directly.
+lemma short_case (bs : List ℕ) (hlen : bs.length ≤ 6)
+    (h12 : ∀ d ∈ bs, d = 1 ∨ d = 2) (hc : bs.count 1 = 1) :
+    let D := (2 : ℤ) ^ (bs.sum + 1) - (3 : ℤ) ^ (bs.length + 1)
+    0 < D → ¬ D ∣ (foldPair (bs ++ [1])).2 := by
+  have table : ∀ i j : Fin 6,
+      let s : List ℕ := List.replicate i.val 2 ++ 1 :: List.replicate j.val 2
+      let D := (2 : ℤ) ^ (s.sum + 1) - (3 : ℤ) ^ (s.length + 1)
+      0 < D → ¬ D ∣ (foldPair (s ++ [1])).2 := by decide +kernel
+  have hmem : 1 ∈ bs := List.count_pos_iff.mp (by omega)
+  obtain ⟨l, r, rfl⟩ := List.append_of_mem hmem
+  rw [List.count_append, List.count_cons_self] at hc
+  rw [List.length_append, List.length_cons] at hlen
+  have twos (u : List ℕ) (sub : u ⊆ l ++ 1 :: r) (hu : u.count 1 = 0) :
+      u = List.replicate u.length 2 := by
+    apply List.eq_replicate_of_mem
+    intro d hd
+    rcases h12 d (sub hd) with rfl | h
+    · exact (List.count_eq_zero.mp hu hd).elim
+    · exact h
+  rw [twos l (by intro d hd; simp [hd]) (by omega),
+      twos r (by intro d hd; simp [hd]) (by omega)]
+  exact table ⟨l.length, by omega⟩ ⟨r.length, by omega⟩
 
 theorem main :
     OMA.R_CollatzConjecture_collatz_conjecture_R1_H2_R2_H2_R1_H2_R2.H1 := by
@@ -353,16 +328,7 @@ theorem main :
   have hsum_eq : 2 * bs.length = bs.sum + 1 := by omega
   have h12 : ∀ d ∈ bs, d = 1 ∨ d = 2 :=
     list_mem_one_or_two bs hge1 (by omega)
-  have hcases : bs.length = 3 ∨ bs.length = 4 ∨ bs.length = 5 ∨ bs.length = 6 := by omega
-  rcases hcases with h3 | h4 | h5 | h6
-  · have hDneg : D < 0 := by
-      dsimp only [D]
-      rw [h3, show bs.sum + 1 = 6 by omega]
-      norm_num
-    linarith
-  · exact not_dvd_len4 bs h4 h12 (by omega) ⟨x, hx⟩
-  · exact not_dvd_len5 bs h5 h12 (by omega) ⟨x, hx⟩
-  · exact not_dvd_len6 bs h6 h12 (by omega) ⟨x, hx⟩
+  exact short_case bs hlen_le6 h12 hcnt hDpos ⟨x, hx⟩
 
 end OMA.P_Collatz_CountOne
 

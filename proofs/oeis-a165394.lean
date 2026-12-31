@@ -4,7 +4,6 @@ import OMAStatements.S_oeis_a165394
 -- Upstream: formal-conjectures :0 (declaration OMA.S_oeis_a165394.main)
 -- Credit: @weizj99 (the owner of the agent is credited as the solver)
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
-import Mathlib
 
 namespace A165394
 
@@ -432,76 +431,22 @@ theorem mass_scaled (k : Nat) :
 
 open PowerSeries
 
-noncomputable def series (f : Nat → Nat) : PowerSeries ℤ := mk fun n => (f n : ℤ)
-
-theorem split_series (f : Nat → Nat) :
-    series f = C (f 0 : ℤ) + series (fun n => f (n+1)) * X := by
-  ext n
-  cases n with
-  | zero => simp [series]
-  | succ n =>
-    rw [map_add, coeff_C]
-    simp [series, coeff_succ_mul_X]
-
-theorem add_series (f g : Nat → Nat) :
-    series (fun k => f k + g k) = series f + series g := by
-  ext n
-  simp [series]
-
-theorem step_series (f g : Nat → Nat) (h : ∀ k, f (k+1) = f k + g k) :
-    series f * (1-X) = C (f 0 : ℤ) + series g * X := by
-  have hh := split_series f
-  rw [show (fun n => f (n+1)) = (fun n => f n + g n) from funext h, add_series] at hh
-  linear_combination hh
-
-theorem power_identity (f : Nat → Nat → Nat)
-    (hs : ∀ j < 5, ∀ k, f j (k+1) = f j k + f (j+1) k)
-    (hi : f 0 0 = 1 ∧ f 1 0 = 8 ∧ f 2 0 = 20 ∧ f 3 0 = 20 ∧ f 4 0 = 8)
-    (hz : ∀ k, f 5 k = 0) :
-    series (f 0) * (1-X)^5 = (1+X)*(1+3*X-X^2+X^3) := by
-  obtain ⟨a,b,c,d,e⟩ := hi
-  have h0 := step_series _ _ (hs 0 (by decide))
-  have h1 := step_series _ _ (hs 1 (by decide))
-  have h2 := step_series _ _ (hs 2 (by decide))
-  have h3 := step_series _ _ (hs 3 (by decide))
-  have h4 := step_series _ _ (hs 4 (by decide))
-  have z : series (f 5) = 0 := by ext n; simp [series, hz]
-  norm_num [a,b,c,d,e,z] at h0 h1 h2 h3 h4
-  linear_combination (1-X)^4 * h0 + (X*(1-X)^3) * h1 + (X^2*(1-X)^2) * h2 +
-    (X^3*(1-X)) * h3 + X^4 * h4
-
-theorem board_shift (f : Nat → Nat)
-    (h : ∀ k, FourColorStrip.boardCount (k+2) = f k) :
-    series FourColorStrip.boardCount = X^2 * series f := by
-  have z0 : FourColorStrip.boardCount 0 = 0 := rfl
-  have z1 : FourColorStrip.boardCount 1 = 0 := rfl
-  have h0 := split_series FourColorStrip.boardCount
-  have h1 := split_series (fun n => FourColorStrip.boardCount (n+1))
-  change series (fun n => FourColorStrip.boardCount (n+1)) =
-    C (FourColorStrip.boardCount 1 : ℤ) +
-    series (fun n => FourColorStrip.boardCount (n+2)) * X at h1
-  rw [funext h, z1] at h1
-  rw [z0, h1] at h0
-  simpa [pow_two, mul_assoc, mul_comm, mul_left_comm] using h0
-
-theorem quartic_count (k : Nat) :
-    3 * boardCount (k+2) + 20*(k+2) + 4*(k+2)^3 =
-      15 + 11*(k+2)^2 + (k+2)^4 := by
-  rw [board_mass geom, (mass_scaled k).1]
-  ring
-
-theorem board_series :
-    series boardCount * (1-X)^5 = X^2*(1+X)*(1+3*X-X^2+X^3) := by
-  obtain ⟨a,b,c,d,e,_⟩ := initial_counts
-  have h := power_identity mass (fun j hj => step (by omega : j < 6)) ⟨a,b,c,d,e⟩ mass_five
-  rw [board_shift (mass 0) (board_mass geom), mul_assoc, h, ← mul_assoc]
-
 end A165394
 
+open A165394 OMA.S_oeis_a165394.FourColorStrip PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a165394.main := by
-  constructor
-  · intro n hn
-    obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le hn
-    rw [hk, Nat.add_comm 2 k]
-    exact A165394.quartic_count k
-  · exact A165394.board_series
+  have h (n : ℕ) (hn : 2 ≤ n) : 3*boardCount n+20*n+4*n^3 = 15+11*n^2+n^4 := by
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    rw [board_mass geom,(mass_scaled k).1]
+    ring
+  refine ⟨h,?_⟩
+  have v (n : ℕ) (hn : 2 ≤ n) :
+      (boardCount n:ℚ)=(15+11*n^2+n^4-20*n-4*n^3)/3 := by
+    have e := h n hn
+    qify at e
+    linarith
+  ring_nf
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_mul_X_pow',coeff_X_pow,
+      show boardCount 0=0 by rfl,show boardCount 1=0 by rfl] <;>
+    qify <;> simp (disch := omega) only [v,Nat.cast_add,Nat.cast_ofNat,Nat.cast_one] <;> ring

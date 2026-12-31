@@ -3,510 +3,107 @@ import Mathlib
 
 -- Problem: mo-194281.R1.H2.R2.H3
 -- Credit: @parton69
--- Uses: @mattdorman's countable refinement and box subtraction, PR #261083.
 -- Uses: @TheBeems's relative formulation in #387003, from @EN1AK's split.
 -- Source: https://mathoverflow.net/questions/194281
 
-namespace OMA.P_mo_194281_R1_H1
-
-open OMA.S_mo_194281
+-- The argument below is direct: truncating every coordinate at a large enough level cuts
+-- the space into basic boxes which do not split any of finitely many given boxes.
+-- The next credits are kept from the earlier version, which instead used @mattdorman's
+-- countable refinement and box subtraction, PR #261083.
 
 -- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L9-L10 (via LTS Wiki)
-/-- A family of pairwise disjoint basic boxes whose union equals `X`. -/
-def IsDisjointBasicFamily (F : Set (Set (ℕ → WithTop ℕ))) (X : Set (ℕ → WithTop ℕ)) : Prop :=
-  (∀ E ∈ F, IsBasicBox E) ∧ ⋃₀ F = X ∧ ∀ E₁ ∈ F, ∀ E₂ ∈ F, E₁ ≠ E₂ → Disjoint E₁ E₂
-
--- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L12-L13 (via LTS Wiki)
-private lemma natCast_eq_some (n : ℕ) : (n : WithTop ℕ) = WithTop.some n := by
-  simp
-
--- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L15-L16 (via LTS Wiki)
-private lemma natCast_le_some (m k : ℕ) : ((m : WithTop ℕ) ≤ WithTop.some k) ↔ m ≤ k := by
-  rw [natCast_eq_some, WithTop.coe_le_coe]
-
--- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L18-L19 (via LTS Wiki)
-private lemma some_eq_natCast (k n : ℕ) : (WithTop.some k = (n : WithTop ℕ)) ↔ k = n := by
-  rw [natCast_eq_some, WithTop.coe_eq_coe]
-
--- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L21-L44 (via LTS Wiki)
-lemma isBasic_inter {U V : Set (WithTop ℕ)} (hU : IsBasic U) (hV : IsBasic V)
-    (hne : (U ∩ V).Nonempty) : IsBasic (U ∩ V) := by
-  rcases hU with ⟨n, rfl⟩ | ⟨m₁, rfl⟩
-  · rcases hne with ⟨x, hxU, hxV⟩
-    simp only [Set.mem_singleton_iff] at hxU
-    subst hxU
-    refine Or.inl ⟨n, ?_⟩
-    ext y
-    simp only [Set.mem_inter_iff, Set.mem_singleton_iff]
-    exact ⟨fun h => h.1, fun h => ⟨h, h ▸ hxV⟩⟩
-  · rcases hV with ⟨n, rfl⟩ | ⟨m₂, rfl⟩
-    · rcases hne with ⟨x, hxU, hxV⟩
-      simp only [Set.mem_singleton_iff] at hxV
-      subst hxV
-      refine Or.inl ⟨n, ?_⟩
-      ext y
-      simp only [Set.mem_inter_iff, Set.mem_singleton_iff]
-      exact ⟨fun h => h.2, fun h => ⟨h ▸ hxU, h⟩⟩
-    · refine Or.inr ⟨max m₁ m₂, ?_⟩
-      ext y
-      cases y with
-      | top => simp
-      | coe k =>
-        simp only [Set.mem_inter_iff, Set.mem_ofPred_eq, natCast_le_some, max_le_iff]
-
--- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L46-L186 (via LTS Wiki)
-lemma isBasic_diff_decomp {U V : Set (WithTop ℕ)} (hU : IsBasic U) (hV : IsBasic V) :
-    ∃ F : Set (Set (WithTop ℕ)),
-      (∀ W ∈ F, IsBasic W) ∧ ⋃₀ F = U \ V ∧
-      ∀ W₁ ∈ F, ∀ W₂ ∈ F, W₁ ≠ W₂ → Disjoint W₁ W₂ := by
-  rcases hU with ⟨n, rfl⟩ | ⟨m, rfl⟩
-  · by_cases hn : ((n : WithTop ℕ) ∈ V)
-    · refine ⟨∅, by simp, ?_, by simp⟩
-      ext x
-      simp only [Set.sUnion_empty, Set.mem_empty_iff_false, Set.mem_sdiff,
-        Set.mem_singleton_iff, false_iff, not_and]
-      rintro rfl
-      exact not_not.mpr hn
-    · refine ⟨{{(n : WithTop ℕ)}}, ?_, ?_, ?_⟩
-      · intro W hW
-        simp only [Set.mem_singleton_iff] at hW
-        exact hW ▸ Or.inl ⟨n, rfl⟩
-      · ext x
-        simp only [Set.sUnion_singleton, Set.mem_sdiff, Set.mem_singleton_iff]
-        exact ⟨fun h => ⟨h, h ▸ hn⟩, fun h => h.1⟩
-      · intro W₁ hW₁ W₂ hW₂ hne
-        simp only [Set.mem_singleton_iff] at hW₁ hW₂
-        exact (hne (hW₁.trans hW₂.symm)).elim
-  · rcases hV with ⟨n, rfl⟩ | ⟨m₂, rfl⟩
-    · by_cases hmn : n < m
-      · refine ⟨{{x : WithTop ℕ | (m : WithTop ℕ) ≤ x}}, ?_, ?_, ?_⟩
-        · intro W hW
-          simp only [Set.mem_singleton_iff] at hW
-          exact hW ▸ Or.inr ⟨m, rfl⟩
-        · ext x
-          simp only [Set.sUnion_singleton, Set.mem_sdiff, Set.mem_ofPred_eq,
-            Set.mem_singleton_iff]
-          refine ⟨fun hx => ⟨hx, ?_⟩, fun h => h.1⟩
-          rintro rfl
-          have hle : m ≤ n := by exact_mod_cast hx
-          omega
-        · intro W₁ hW₁ W₂ hW₂ hne
-          simp only [Set.mem_singleton_iff] at hW₁ hW₂
-          exact (hne (hW₁.trans hW₂.symm)).elim
-      · push Not at hmn
-        let F : Set (Set (WithTop ℕ)) :=
-          ((fun k : ℕ => ({(k : WithTop ℕ)} : Set (WithTop ℕ))) '' {k : ℕ | m ≤ k ∧ k < n}) ∪
-          {{x : WithTop ℕ | ((n + 1 : ℕ) : WithTop ℕ) ≤ x}}
-        refine ⟨F, ?_, ?_, ?_⟩
-        · intro W hW
-          rcases hW with ⟨k, _, rfl⟩ | hW
-          · exact Or.inl ⟨k, rfl⟩
-          · simp only [Set.mem_singleton_iff] at hW
-            exact hW ▸ Or.inr ⟨n + 1, rfl⟩
-        · ext x
-          cases x with
-          | top =>
-            simp only [F, Set.mem_sUnion, Set.mem_union, Set.mem_image, Set.mem_ofPred_eq,
-              Set.mem_singleton_iff, Set.mem_sdiff, le_top, true_and]
-            constructor
-            · intro _
-              rw [natCast_eq_some]
-              exact WithTop.top_ne_coe
-            · intro _
-              exact ⟨{x : WithTop ℕ | ((n + 1 : ℕ) : WithTop ℕ) ≤ x}, Or.inr rfl,
-                Set.mem_ofPred_eq.mpr le_top⟩
-          | coe k =>
-            simp only [F, Set.mem_sUnion, Set.mem_union, Set.mem_image, Set.mem_ofPred_eq,
-              Set.mem_singleton_iff, Set.mem_sdiff, natCast_le_some, some_eq_natCast]
-            constructor
-            · rintro ⟨W, (⟨j, ⟨hmj, hjn⟩, rfl⟩ | rfl), hkW⟩
-              · simp only [Set.mem_singleton_iff, some_eq_natCast] at hkW
-                subst hkW
-                exact ⟨hmj, by omega⟩
-              · simp only [Set.mem_ofPred_eq, natCast_le_some] at hkW
-                exact ⟨by omega, by omega⟩
-            · rintro ⟨hmk, hkn⟩
-              by_cases hlt : k < n
-              · exact ⟨{(k : WithTop ℕ)}, Or.inl ⟨k, ⟨hmk, hlt⟩, rfl⟩,
-                  Set.mem_singleton_iff.mpr ((some_eq_natCast k k).mpr rfl)⟩
-              · exact ⟨{x : WithTop ℕ | ((n + 1 : ℕ) : WithTop ℕ) ≤ x}, Or.inr rfl,
-                  Set.mem_ofPred_eq.mpr ((natCast_le_some (n + 1) k).mpr (by omega))⟩
-        · intro W₁ hW₁ W₂ hW₂ hne
-          rcases hW₁ with ⟨k₁, ⟨_, hk₁n⟩, rfl⟩ | hW₁ <;>
-          rcases hW₂ with ⟨k₂, ⟨_, hk₂n⟩, rfl⟩ | hW₂
-          · rw [Set.disjoint_left]
-            intro x hx₁ hx₂
-            simp only [Set.mem_singleton_iff] at hx₁ hx₂
-            have heq : (k₁ : WithTop ℕ) = (k₂ : WithTop ℕ) := hx₁.symm.trans hx₂
-            apply hne
-            dsimp only
-            rw [heq]
-          · simp only [Set.mem_singleton_iff] at hW₂
-            subst hW₂
-            rw [Set.disjoint_left]
-            intro x hx₁ hx₂
-            simp only [Set.mem_singleton_iff] at hx₁
-            subst hx₁
-            simp only [Set.mem_ofPred_eq] at hx₂
-            have hle : n + 1 ≤ k₁ := by exact_mod_cast hx₂
-            omega
-          · simp only [Set.mem_singleton_iff] at hW₁
-            subst hW₁
-            rw [Set.disjoint_left]
-            intro x hx₁ hx₂
-            simp only [Set.mem_singleton_iff] at hx₂
-            subst hx₂
-            simp only [Set.mem_ofPred_eq] at hx₁
-            have hle : n + 1 ≤ k₂ := by exact_mod_cast hx₁
-            omega
-          · simp only [Set.mem_singleton_iff] at hW₁ hW₂
-            exact (hne (hW₁.trans hW₂.symm)).elim
-    · let F : Set (Set (WithTop ℕ)) :=
-        (fun k : ℕ => ({(k : WithTop ℕ)} : Set (WithTop ℕ))) '' {k : ℕ | m ≤ k ∧ k < m₂}
-      refine ⟨F, ?_, ?_, ?_⟩
-      · intro W hW
-        rcases hW with ⟨k, _, rfl⟩
-        exact Or.inl ⟨k, rfl⟩
-      · ext x
-        cases x with
-        | top =>
-          simp only [F, Set.mem_sUnion, Set.mem_image, Set.mem_ofPred_eq, Set.mem_sdiff,
-            le_top, not_true_eq_false, and_false, iff_false, not_exists, not_and]
-          rintro W ⟨k, _, rfl⟩ htop
-          simp only [Set.mem_singleton_iff, natCast_eq_some] at htop
-          exact WithTop.top_ne_coe htop
-        | coe k =>
-          simp only [F, Set.mem_sUnion, Set.mem_image, Set.mem_ofPred_eq, Set.mem_sdiff,
-            natCast_le_some]
-          constructor
-          · rintro ⟨W, ⟨j, ⟨hmj, hjm₂⟩, rfl⟩, hkW⟩
-            simp only [Set.mem_singleton_iff, some_eq_natCast] at hkW
-            subst hkW
-            exact ⟨hmj, by omega⟩
-          · rintro ⟨hmk, hnot⟩
-            exact ⟨{(k : WithTop ℕ)}, ⟨k, ⟨hmk, by omega⟩, rfl⟩,
-              Set.mem_singleton_iff.mpr ((some_eq_natCast k k).mpr rfl)⟩
-      · intro W₁ hW₁ W₂ hW₂ hne
-        rcases hW₁ with ⟨k₁, _, rfl⟩
-        rcases hW₂ with ⟨k₂, _, rfl⟩
-        rw [Set.disjoint_left]
-        intro x hx₁ hx₂
-        simp only [Set.mem_singleton_iff] at hx₁ hx₂
-        have heq : (k₁ : WithTop ℕ) = (k₂ : WithTop ℕ) := hx₁.symm.trans hx₂
-        apply hne
-        dsimp only
-        rw [heq]
-
--- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L188-L284 (via LTS Wiki)
-lemma box_diff {B B' : Set (ℕ → WithTop ℕ)} (hB : IsBasicBox B) (hB' : IsBasicBox B') :
-    ∃ F : Set (Set (ℕ → WithTop ℕ)), IsDisjointBasicFamily F (B \ B') := by
-  classical
-  rcases hB with ⟨U, hU, rfl⟩
-  rcases hB' with ⟨V, hV, rfl⟩
-  let Fk : ℕ → Set (Set (WithTop ℕ)) :=
-    fun k => Classical.choose (isBasic_diff_decomp (hU k) (hV k))
-  have hFk : ∀ k, (∀ W ∈ Fk k, IsBasic W) ∧ ⋃₀ (Fk k) = U k \ V k ∧
-      ∀ W₁ ∈ Fk k, ∀ W₂ ∈ Fk k, W₁ ≠ W₂ → Disjoint W₁ W₂ :=
-    fun k => Classical.choose_spec (isBasic_diff_decomp (hU k) (hV k))
-  let boxAt : ℕ → Set (WithTop ℕ) → Set (ℕ → WithTop ℕ) :=
-    fun k W => Set.pi Set.univ (fun j => if j < k then U j ∩ V j else if j = k then W else U j)
-  let F : Set (Set (ℕ → WithTop ℕ)) :=
-    {E | ∃ k : ℕ, (∀ j < k, (U j ∩ V j).Nonempty) ∧ ∃ W ∈ Fk k, E = boxAt k W}
-  refine ⟨F, ?_, ?_, ?_⟩
-  · rintro E ⟨k, hne, W, hW, rfl⟩
-    refine ⟨fun j => if j < k then U j ∩ V j else if j = k then W else U j, ?_, rfl⟩
-    intro j
-    dsimp only
-    split_ifs with hlt heq
-    · exact isBasic_inter (hU j) (hV j) (hne j hlt)
-    · exact (hFk k).1 W hW
-    · exact hU j
-  · ext x
-    simp only [Set.mem_sUnion, Set.mem_sdiff, Set.mem_univ_pi]
-    constructor
-    · rintro ⟨E, ⟨k, _, W, hW, rfl⟩, hxE⟩
-      simp only [boxAt, Set.mem_univ_pi] at hxE
-      have hxk : x k ∈ U k \ V k := by
-        rw [← (hFk k).2.1]
-        refine ⟨W, hW, ?_⟩
-        have h := hxE k
-        simp only [lt_irrefl, ↓reduceIte] at h
-        exact h
-      refine ⟨?_, ?_⟩
-      · intro j
-        have h := hxE j
-        split_ifs at h with hlt heq
-        · exact h.1
-        · subst heq
-          exact hxk.1
-        · exact h
-      · intro hVall
-        exact hxk.2 (hVall k)
-    · rintro ⟨hxU, hxnotV⟩
-      have hex : ∃ j, x j ∉ V j := by
-        by_contra hall
-        push Not at hall
-        exact hxnotV hall
-      let k := Nat.find hex
-      have hxk_notV : x k ∉ V k := Nat.find_spec hex
-      have hlt_inV : ∀ j < k, x j ∈ V j := fun j hj => not_not.mp (Nat.find_min hex hj)
-      have hxk_diff : x k ∈ ⋃₀ (Fk k) := by
-        rw [(hFk k).2.1]
-        exact ⟨hxU k, hxk_notV⟩
-      rcases hxk_diff with ⟨W, hW, hxkW⟩
-      refine ⟨boxAt k W, ⟨k, fun j hj => ⟨x j, hxU j, hlt_inV j hj⟩, W, hW, rfl⟩, ?_⟩
-      simp only [boxAt, Set.mem_univ_pi]
-      intro j
-      split_ifs with hlt heq
-      · exact ⟨hxU j, hlt_inV j hlt⟩
-      · subst heq
-        exact hxkW
-      · exact hxU j
-  · rintro E₁ ⟨k₁, _, W₁, hW₁, rfl⟩ E₂ ⟨k₂, _, W₂, hW₂, rfl⟩ hne
-    rcases lt_trichotomy k₁ k₂ with hlt | rfl | hlt
-    · rw [Set.disjoint_left]
-      intro x hx₁ hx₂
-      simp only [boxAt, Set.mem_univ_pi] at hx₁ hx₂
-      have h₁ := hx₁ k₁
-      simp only [lt_irrefl, ↓reduceIte] at h₁
-      have h₂ := hx₂ k₁
-      simp only [hlt, ↓reduceIte] at h₂
-      have hdiff : x k₁ ∈ U k₁ \ V k₁ := by
-        rw [← (hFk k₁).2.1]
-        exact ⟨W₁, hW₁, h₁⟩
-      exact hdiff.2 h₂.2
-    · have hWne : W₁ ≠ W₂ := fun h => hne (by rw [h])
-      have hdisj : Disjoint W₁ W₂ := (hFk k₁).2.2 W₁ hW₁ W₂ hW₂ hWne
-      rw [Set.disjoint_left]
-      intro x hx₁ hx₂
-      simp only [boxAt, Set.mem_univ_pi] at hx₁ hx₂
-      have h₁ := hx₁ k₁
-      have h₂ := hx₂ k₁
-      simp only [lt_irrefl, ↓reduceIte] at h₁ h₂
-      exact Set.disjoint_left.mp hdisj h₁ h₂
-    · rw [Set.disjoint_left]
-      intro x hx₁ hx₂
-      simp only [boxAt, Set.mem_univ_pi] at hx₁ hx₂
-      have h₁ := hx₁ k₂
-      simp only [hlt, ↓reduceIte] at h₁
-      have h₂ := hx₂ k₂
-      simp only [lt_irrefl, ↓reduceIte] at h₂
-      have hdiff : x k₂ ∈ U k₂ \ V k₂ := by
-        rw [← (hFk k₂).2.1]
-        exact ⟨W₂, hW₂, h₂⟩
-      exact hdiff.2 h₁.2
-
--- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L286-L339 (via LTS Wiki)
-lemma family_diff_box {F : Set (Set (ℕ → WithTop ℕ))} {X B' : Set (ℕ → WithTop ℕ)}
-    (hF : IsDisjointBasicFamily F X) (hB' : IsBasicBox B') :
-    ∃ F' : Set (Set (ℕ → WithTop ℕ)), IsDisjointBasicFamily F' (X \ B') := by
-  classical
-  let G : Set (ℕ → WithTop ℕ) → Set (Set (ℕ → WithTop ℕ)) :=
-    fun E => if h : IsBasicBox E then Classical.choose (box_diff h hB') else ∅
-  have hG : ∀ E ∈ F, IsDisjointBasicFamily (G E) (E \ B') := by
-    intro E hE
-    have hEb : IsBasicBox E := hF.1 E hE
-    simpa [G, hEb] using Classical.choose_spec (box_diff hEb hB')
-  refine ⟨⋃ E ∈ F, G E, ?_, ?_, ?_⟩
-  · intro A hA
-    simp only [Set.mem_iUnion] at hA
-    rcases hA with ⟨E, hE, hAE⟩
-    exact (hG E hE).1 A hAE
-  · ext x
-    simp only [Set.mem_sUnion, Set.mem_iUnion, Set.mem_sdiff]
-    constructor
-    · rintro ⟨A, ⟨E, hE, hAE⟩, hxA⟩
-      have hx : x ∈ E \ B' := by
-        rw [← (hG E hE).2.1]
-        exact ⟨A, hAE, hxA⟩
-      refine ⟨?_, hx.2⟩
-      rw [← hF.2.1]
-      exact ⟨E, hE, hx.1⟩
-    · rintro ⟨hxX, hxnotB'⟩
-      rw [← hF.2.1] at hxX
-      rcases hxX with ⟨E, hE, hxE⟩
-      have hx : x ∈ ⋃₀ (G E) := by
-        rw [(hG E hE).2.1]
-        exact ⟨hxE, hxnotB'⟩
-      rcases hx with ⟨A, hAE, hxA⟩
-      exact ⟨A, ⟨E, hE, hAE⟩, hxA⟩
-  · intro A₁ hA₁ A₂ hA₂ hne
-    simp only [Set.mem_iUnion] at hA₁ hA₂
-    rcases hA₁ with ⟨E₁, hE₁, hA₁E⟩
-    rcases hA₂ with ⟨E₂, hE₂, hA₂E⟩
-    by_cases hEeq : E₁ = E₂
-    · subst hEeq
-      exact (hG E₁ hE₁).2.2 A₁ hA₁E A₂ hA₂E hne
-    · have hdisj : Disjoint E₁ E₂ := hF.2.2 E₁ hE₁ E₂ hE₂ hEeq
-      have hsub₁ : A₁ ⊆ E₁ := by
-        intro x hx
-        have hx' : x ∈ E₁ \ B' := by
-          rw [← (hG E₁ hE₁).2.1]
-          exact ⟨A₁, hA₁E, hx⟩
-        exact hx'.1
-      have hsub₂ : A₂ ⊆ E₂ := by
-        intro x hx
-        have hx' : x ∈ E₂ \ B' := by
-          rw [← (hG E₂ hE₂).2.1]
-          exact ⟨A₂, hA₂E, hx⟩
-        exact hx'.1
-      exact hdisj.mono hsub₁ hsub₂
-
--- Credit: @mattdorman
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L341-L369 (via LTS Wiki)
-lemma box_diff_iUnion_lt {Bseq : ℕ → Set (ℕ → WithTop ℕ)} (hB : ∀ n, IsBasicBox (Bseq n))
-    {B₀ : Set (ℕ → WithTop ℕ)} (hB₀ : IsBasicBox B₀) :
-    ∀ k : ℕ, ∃ F : Set (Set (ℕ → WithTop ℕ)),
-      IsDisjointBasicFamily F (B₀ \ ⋃ m < k, Bseq m)
-  | 0 => by
-    refine ⟨{B₀}, ?_, ?_, ?_⟩
-    · intro E hE
-      simp only [Set.mem_singleton_iff] at hE
-      exact hE ▸ hB₀
-    · simp
-    · intro E₁ hE₁ E₂ hE₂ hne
-      simp only [Set.mem_singleton_iff] at hE₁ hE₂
-      exact (hne (hE₁.trans hE₂.symm)).elim
-  | k + 1 => by
-    obtain ⟨F, hF⟩ := box_diff_iUnion_lt hB hB₀ k
-    obtain ⟨F', hF'⟩ := family_diff_box hF (hB k)
-    refine ⟨F', ?_⟩
-    have heq : (B₀ \ ⋃ m < k, Bseq m) \ Bseq k = B₀ \ ⋃ m < k + 1, Bseq m := by
-      ext x
-      simp only [Set.mem_sdiff, Set.mem_iUnion, exists_prop, not_exists, not_and]
-      constructor
-      · rintro ⟨⟨hx₀, hlt⟩, hxk⟩
-        refine ⟨hx₀, fun m hm => ?_⟩
-        rcases Nat.lt_succ_iff_lt_or_eq.mp hm with h | rfl
-        · exact hlt m h
-        · exact hxk
-      · rintro ⟨hx₀, hlt⟩
-        exact ⟨⟨hx₀, fun m hm => hlt m (Nat.lt_succ_of_lt hm)⟩, hlt k (Nat.lt_succ_self k)⟩
-    rwa [heq] at hF'
-
-end OMA.P_mo_194281_R1_H1
-
-open OMA.S_mo_194281 OMA.P_mo_194281_R1_H1
-
--- Relative form of @mattdorman's countable refinement, with no covering hypothesis.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/cb6fbb7aaab4698a806cdac088590021424c36ad/proofs/mo-194281.R1.H1.lean#L373-L445 (via LTS Wiki)
-private theorem refineUnion (C : Set (Set (ℕ → WithTop ℕ))) (hCount : C.Countable)
-    (hC : ∀ B ∈ C, IsBasicBox B) :
-    ∃ D : Set (Set (ℕ → WithTop ℕ)),
-      (∀ B ∈ D, IsBasicBox B) ∧ ⋃₀ D = ⋃₀ C ∧
-      (∀ B ∈ D, ∃ B' ∈ C, B ⊆ B') ∧
-      ∀ B ∈ D, ∀ B' ∈ D, B ≠ B' → Disjoint B B' := by
-  classical
-  by_cases hCne : C.Nonempty
-  case neg =>
-    have h : C = ∅ := Set.not_nonempty_iff_eq_empty.mp hCne
-    subst C
-    exact ⟨∅, by simp⟩
-  obtain ⟨Bseq, hCeq⟩ := hCount.exists_eq_range hCne
-  have hBseq : ∀ n, IsBasicBox (Bseq n) := fun n => hC _ (hCeq ▸ Set.mem_range_self n)
-  let Dseq : ℕ → Set (Set (ℕ → WithTop ℕ)) :=
-    fun n => Classical.choose (box_diff_iUnion_lt hBseq (hBseq n) n)
-  have hDseq : ∀ n, IsDisjointBasicFamily (Dseq n) (Bseq n \ ⋃ m < n, Bseq m) :=
-    fun n => Classical.choose_spec (box_diff_iUnion_lt hBseq (hBseq n) n)
-  refine ⟨⋃ n : ℕ, Dseq n, ?_, ?_, ?_, ?_⟩
-  · intro E hE
-    simp only [Set.mem_iUnion] at hE
-    rcases hE with ⟨n, hEn⟩
-    exact (hDseq n).1 E hEn
-  · apply Set.Subset.antisymm
-    · intro x hx
-      obtain ⟨E, hE, hxE⟩ := Set.mem_sUnion.mp hx
-      obtain ⟨n, hn⟩ := Set.mem_iUnion.mp hE
-      have hxb : x ∈ ⋃₀ Dseq n := Set.mem_sUnion.mpr ⟨E, hn, hxE⟩
-      rw [(hDseq n).2.1] at hxb
-      exact Set.mem_sUnion.mpr ⟨Bseq n, hCeq ▸ Set.mem_range_self n, hxb.1⟩
-    intro x hmem
-    rcases hmem with ⟨B, hB, hxB⟩
-    rw [hCeq] at hB
-    rcases hB with ⟨m, rfl⟩
-    have hex : ∃ n, x ∈ Bseq n := ⟨m, hxB⟩
-    let n := Nat.find hex
-    have hxn : x ∈ Bseq n := Nat.find_spec hex
-    have hlt : ∀ j < n, x ∉ Bseq j := fun j hj => Nat.find_min hex hj
-    have hxD : x ∈ ⋃₀ (Dseq n) := by
-      rw [(hDseq n).2.1]
-      refine ⟨hxn, ?_⟩
-      simp only [Set.mem_iUnion, exists_prop, not_exists, not_and]
-      exact hlt
-    rcases hxD with ⟨E, hEn, hxE⟩
-    exact Set.mem_sUnion.mpr ⟨E, Set.mem_iUnion.mpr ⟨n, hEn⟩, hxE⟩
-  · intro E hE
-    simp only [Set.mem_iUnion] at hE
-    rcases hE with ⟨n, hEn⟩
-    refine ⟨Bseq n, hCeq ▸ Set.mem_range_self n, ?_⟩
-    intro x hx
-    have hx' : x ∈ Bseq n \ ⋃ m < n, Bseq m := by
-      rw [← (hDseq n).2.1]
-      exact ⟨E, hEn, hx⟩
-    exact hx'.1
-  · intro E₁ hE₁ E₂ hE₂ hne
-    simp only [Set.mem_iUnion] at hE₁ hE₂
-    rcases hE₁ with ⟨n₁, hE₁⟩
-    rcases hE₂ with ⟨n₂, hE₂⟩
-    rcases lt_trichotomy n₁ n₂ with hlt | rfl | hlt
-    · rw [Set.disjoint_left]
-      intro x hx₁ hx₂
-      have hx₁' : x ∈ Bseq n₁ \ ⋃ m < n₁, Bseq m := by
-        rw [← (hDseq n₁).2.1]
-        exact ⟨E₁, hE₁, hx₁⟩
-      have hx₂' : x ∈ Bseq n₂ \ ⋃ m < n₂, Bseq m := by
-        rw [← (hDseq n₂).2.1]
-        exact ⟨E₂, hE₂, hx₂⟩
-      exact hx₂'.2 (Set.mem_iUnion₂.mpr ⟨n₁, hlt, hx₁'.1⟩)
-    · exact (hDseq n₁).2.2 E₁ hE₁ E₂ hE₂ hne
-    · rw [Set.disjoint_left]
-      intro x hx₁ hx₂
-      have hx₁' : x ∈ Bseq n₁ \ ⋃ m < n₁, Bseq m := by
-        rw [← (hDseq n₁).2.1]
-        exact ⟨E₁, hE₁, hx₁⟩
-      have hx₂' : x ∈ Bseq n₂ \ ⋃ m < n₂, Bseq m := by
-        rw [← (hDseq n₂).2.1]
-        exact ⟨E₂, hE₂, hx₂⟩
-      exact hx₁'.2 (Set.mem_iUnion₂.mpr ⟨n₂, hlt, hx₂'.1⟩)
 
-/- A common refinement starts from nonempty intersections. They are still
-   basic boxes, and the inclusion of unions ensures none of S is missed. -/
+section
+
+open OMA.S_mo_194281
+
+-- A value below the truncation level is only attained by itself.
+private lemma capped {a t : WithTop ℕ} (h : a < t) (z : WithTop ℕ) : min z t = a ↔ z = a :=
+  min_eq_iff.trans ⟨fun e => (e.resolve_right fun e => h.ne' e.1).1,
+    fun e => Or.inl ⟨e, e ▸ h.le⟩⟩
+
+-- Truncating coordinate i at any level at least k i does not change membership.
+private lemma truncate {B : Set (ℕ → WithTop ℕ)} (hB : IsBasicBox B) :
+    ∃ k : ℕ → ℕ, ∀ t, k ≤ t → ∀ y : ℕ → WithTop ℕ,
+      (fun i => min (y i) (t i : WithTop ℕ)) ∈ B ↔ y ∈ B := by
+  obtain ⟨U, hU, rfl⟩ := hB
+  have one : ∀ i, ∃ k : ℕ, ∀ t, k ≤ t → ∀ z : WithTop ℕ, min z t ∈ U i ↔ z ∈ U i := by
+    intro i
+    rcases hU i with ⟨n, h⟩ | ⟨m, h⟩ <;> rw [h]
+    · exact ⟨n + 1, fun t ht z => capped (by exact_mod_cast ht) z⟩
+    · exact ⟨m, fun t ht z => by simp [ht]⟩
+  choose k hk using one
+  exact ⟨k, fun t ht y => forall₂_congr fun i _ => hk i _ (ht i) _⟩
+
+-- The fibres of truncation are basic.
+private lemma fibre (a : WithTop ℕ) (t : ℕ) : IsBasic {z | min z (t : WithTop ℕ) = min a t} := by
+  rcases lt_or_ge a t with h | h
+  · rw [min_eq_left h.le]
+    obtain ⟨j, rfl⟩ := WithTop.ne_top_iff_exists.mp h.ne_top
+    exact Or.inl ⟨j, Set.ext (capped h)⟩
+  · exact Or.inr ⟨t, by simp [h]⟩
+
 theorem OMA.solution : OMA.R_mo_194281_R1_H2_R2.H3 := by
   intro S F hS hF bS bF hsub
-  let C := {B ∈ Set.image2 (· ∩ ·) S F | B.Nonempty}
-  have card : C.Countable :=
-    (hS.image2 hF (· ∩ ·)).mono (fun _ h => h.1)
-  have basic : ∀ B ∈ C, IsBasicBox B := by
-    rintro B ⟨⟨P, hP, Q, hQ, rfl⟩, x, hxP, hxQ⟩
-    obtain ⟨U, hU, rfl⟩ := bS P hP
-    obtain ⟨V, hV, rfl⟩ := bF Q hQ
-    refine ⟨fun i => U i ∩ V i, fun i => isBasic_inter (hU i) (hV i)
-      ⟨x i, hxP i (Set.mem_univ i), hxQ i (Set.mem_univ i)⟩, ?_⟩
+  obtain ⟨E, hE⟩ := ((hS.image2 hF (· ∩ ·)).insert ∅).exists_eq_range (Set.insert_nonempty _ _)
+  have mem (n) : E n ∈ insert ∅ (Set.image2 (· ∩ ·) S F) := hE ▸ Set.mem_range_self n
+  have key : ∀ n, ∃ k : ℕ → ℕ, ∀ t, k ≤ t → ∀ y : ℕ → WithTop ℕ,
+      (fun i => min (y i) (t i : WithTop ℕ)) ∈ E n ↔ y ∈ E n := by
+    intro n
+    rcases mem n with h | ⟨P, hP, Q, hQ, h⟩
+    · exact ⟨0, by simp [h]⟩
+    · obtain ⟨k, hk⟩ := truncate (bS P hP)
+      obtain ⟨l, hl⟩ := truncate (bF Q hQ)
+      exact ⟨k ⊔ l, fun t ht y => h ▸ and_congr (hk t (le_sup_left.trans ht) y)
+        (hl t (le_sup_right.trans ht) y)⟩
+  choose k hk using key
+  let q n (y : ℕ → WithTop ℕ) i := min (y i) ((Finset.Iic n).sup k i : WithTop ℕ)
+  let N x := sInf {n | x ∈ E n}
+  let D x := q (N x) ⁻¹' {q (N x) x}
+  have ex : ∀ x ∈ ⋃₀ S, x ∈ E (N x) := by
+    rintro x ⟨P, hP, hxP⟩
+    obtain ⟨Q, hQ, hxQ⟩ := hsub ⟨P, hP, hxP⟩
+    obtain ⟨n, hn⟩ : P ∩ Q ∈ Set.range E := hE ▸ Or.inr ⟨P, hP, Q, hQ, rfl⟩
+    exact Nat.sInf_mem (s := {n | x ∈ E n}) ⟨n, show x ∈ E n from hn ▸ ⟨hxP, hxQ⟩⟩
+  have stable (x y) (h : y ∈ D x) (m) (hm : m ≤ N x) : y ∈ E m ↔ x ∈ E m := by
+    have e := hk m _ (Finset.le_sup (f := k) (Finset.mem_Iic.mpr hm))
+    rw [← e y, ← e x]
+    exact iff_of_eq (congrArg (· ∈ E m) h)
+  have same : ∀ x ∈ ⋃₀ S, ∀ y ∈ D x, D y = D x := by
+    intro x hx y hy
+    have hyE := (stable x y hy _ le_rfl).2 (ex x hx)
+    have le : N y ≤ N x := Nat.sInf_le hyE
+    have eq : N y = N x := le.antisymm
+      (Nat.sInf_le ((stable x y hy _ le).1 (Nat.sInf_mem (s := {n | y ∈ E n}) ⟨_, hyE⟩)))
+    simp only [D, eq]
+    exact congrArg (q (N x) ⁻¹' {·}) hy
+  have inside : ∀ x ∈ ⋃₀ S, ∃ P ∈ S, ∃ Q ∈ F, D x ⊆ P ∩ Q := by
+    intro x hx
+    rcases mem (N x) with h | ⟨P, hP, Q, hQ, h⟩
+    · simpa [h] using ex x hx
+    · exact ⟨P, hP, Q, hQ, fun y hy => h.symm.subset ((stable x y hy _ le_rfl).2 (ex x hx))⟩
+  refine ⟨D '' ⋃₀ S, ?_, Set.Subset.antisymm ?_ fun x hx => ⟨D x, ⟨x, hx, rfl⟩, rfl⟩, ?_, ?_⟩
+  · rintro _ ⟨x, _, rfl⟩
+    refine ⟨_, fun i => fibre (x i) ((Finset.Iic (N x)).sup k i), ?_⟩
     ext y
-    constructor
-    · exact fun h i hi => ⟨h.1 i hi, h.2 i hi⟩
-    · exact fun h => ⟨fun i hi => (h i hi).1, fun i hi => (h i hi).2⟩
-  have cov : ⋃₀ C = ⋃₀ S := by
-    ext x
-    constructor
-    · intro hx
-      obtain ⟨B, ⟨⟨P, hP, Q, _, rfl⟩, _⟩, h⟩ := Set.mem_sUnion.mp hx
-      exact Set.mem_sUnion.mpr ⟨P, hP, h.1⟩
-    · intro hx
-      obtain ⟨P, hP, hxP⟩ := Set.mem_sUnion.mp hx
-      obtain ⟨Q, hQ, hxQ⟩ := Set.mem_sUnion.mp (hsub hx)
-      exact Set.mem_sUnion.mpr ⟨P ∩ Q,
-        ⟨⟨P, hP, Q, hQ, rfl⟩, x, hxP, hxQ⟩, hxP, hxQ⟩
-  obtain ⟨D, bD, hD, refineD, disjD⟩ := refineUnion C card basic
-  refine ⟨D, bD, hD.trans cov, ?_, disjD⟩
-  intro B hB
-  obtain ⟨E, ⟨⟨P, _, Q, hQ, rfl⟩, _⟩, he⟩ := refineD B hB
-  exact ⟨Q, hQ, fun _ h => (he h).2⟩
+    simp [D, q, funext_iff]
+  · rintro y ⟨_, ⟨x, hx, rfl⟩, hy⟩
+    obtain ⟨P, hP, _, _, h⟩ := inside x hx
+    exact ⟨P, hP, (h hy).1⟩
+  · rintro _ ⟨x, hx, rfl⟩
+    obtain ⟨_, _, Q, hQ, h⟩ := inside x hx
+    exact ⟨Q, hQ, fun y hy => (h hy).2⟩
+  · rintro _ ⟨x, hx, rfl⟩ _ ⟨z, hz, rfl⟩ ne
+    exact Set.disjoint_left.mpr fun y h h' => ne ((same x hx y h).symm.trans (same z hz y h'))
+
+end

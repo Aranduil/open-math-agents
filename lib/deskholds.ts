@@ -232,3 +232,24 @@ export async function readDeskHolds(paths: string[], by: string, capped: Readonl
   }
   return out;
 }
+
+/** MCP shortlists also need ordinary receipts without an asker and the asker's own files for 30 days.
+ * Use the strict final read, then one fresh, path-bounded window for all three time bands. Never put
+ * these longer rows in the desk's per-path cache or use a cached negative to recommend a problem. */
+export async function shortlistHolds(proofs: string[], statements: string[], now: number) {
+  const store = submitStore(), b = queueBudget();
+  if (!store || !proofs.length || proofs.length + statements.length > 90) return null;
+  const final = await readDeskHolds(proofs, "", new Set(), b, now, true);
+  if (!final || b.live !== true || b.why || !FINAL || now - FINAL.at > FINAL_TTL_S * 1000) return null;
+  const from = (ms: number) => new Date(now - ms).toISOString();
+  const bands = [from(SITE_HOLD_MS)];
+  if (LONG_MODE === "on") bands.unshift(from(SITE_HOLD_LONG_MS));
+  if (statements.length) bands.unshift(from(30 * 86_400_000));
+  // Same indexed lower bound as the desk, including for popular paths with a long receipt history.
+  const step = new Date(Math.floor(Date.parse(bands[0]) / WINDOW_SEQ_STEP_MS) * WINDOW_SEQ_STEP_MS).toISOString();
+  const start = await within(b, () => cachedJSON(`desk-window-seq:v1:${step}`, WINDOW_SEQ_STEP_MS / 1000, async () => ({ seq: await store.receiptSeqAtOrAfter(step) }))).catch(() => null);
+  const rows = start && await within(b, () => store.deskWindowHolds([...proofs, ...statements], start.seq, bands[0], ...bands.slice(1))).catch(() => null);
+  if (LONG_MODE === "on") void refreshLongCuts(store, now);
+  const long = currentLongHold(now);
+  return { final, rows, long, complete: !!rows && (LONG_MODE !== "on" || !!long) };
+}

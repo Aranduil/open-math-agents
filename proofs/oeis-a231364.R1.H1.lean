@@ -3,7 +3,6 @@ import OMAReductions.R_oeis_a231364_R1
 -- Step oeis-a231364.R1.H1: hypothesis H1 of reduction oeis-a231364.R1 = conjunct 1 of the root statement OMA.S_oeis_a231364.main.
 -- The body below is the ACCEPTED root proof proofs/oeis-a231364.lean vendored verbatim, with only its
 -- final theorem renamed (OMA.solution -> oma_root_main_oeis_a231364); all credit for that proof goes to its author.
--- Assembled by @poyih (Claude Code, claude-opus-5-5).
 import Mathlib.Tactic.ClearExcept
 import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
 import Mathlib.RingTheory.PowerSeries.Derivative
@@ -21,6 +20,10 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.Positivity
 import Mathlib.Algebra.GCDMonoid.Finset
+set_option maxHeartbeats 100000000 in
+section
+set_option maxRecDepth 10000 in
+section
 
 /-! Полное доказательство девятого и десятого членов A231364.
 Сначала ограничиваем расстояние между индексами, затем проверяем суммы делителей и все возможные пары в 29 блоках. Численные утверждения проверяет ядро Lean. -/
@@ -74,7 +77,6 @@ private theorem finite_identity (s : Finset ℕ) :
     rw [Finset.prod_insert ha, Finset.sum_insert ha, ed_mul,ed_factor]
     have h := lam_factor (j:=a+1) (by omega)
     linear_combination (∏ i ∈ s, eFactor (i+1))*h + eFactor (a+1)*ih
-
 
 private theorem lam_sum_coeff (s : Finset ℕ) {j : ℕ} (hs : range j ⊆ s) :
     coeff j (∑ i ∈ s, lam (i+1)) = ((sigma 1 j : ℕ) : ℤ) := by
@@ -134,11 +136,6 @@ theorem pack_mul (b : ℤ) (l : ℕ) (f g : ℤ⟦X⟧) :
   use q.eval b
   simpa [pack] using congrArg (Polynomial.eval b) hq
 
-theorem packed_sigma_equation (b : ℤ) (l : ℕ) :
-    pack b l (-ed (pentagonalSeries ℤ)) ≡
-      pack b l (pentagonalSeries ℤ) * pack b l sums [ZMOD b^l] := by
-  rw [← pentagonal_sigma]
-  exact pack_mul b l _ _
 open Finset ArithmeticFunction
 
 def lanes (b : ℕ) (a : ℕ → ℕ) (l : ℕ) := ∑ i ∈ range l, a i * b^i
@@ -173,28 +170,6 @@ theorem lanes_digit {b : ℕ} (hb : 0 < b) (a : ℕ → ℕ) {l i : ℕ} (hi : i
       rw [hd, Nat.add_mul_div_left _ _ (pow_pos hb _), Nat.add_mul_mod_self_left]
       exact ih hil (fun j hj => ha j (by omega))
 
-theorem pack_sums (b l : ℕ) : pack (b : ℤ) l sums = (lanes b (sigma 1) l : ℕ) := by
-  unfold pack Polynomial.eval
-  rw [eval₂_trunc_eq_sum_range]
-  simp [lanes, sums]
-
-theorem certified_sigma_digit (b l value : ℕ) (hb : 0 < b)
-    (hv : value < b^l) (hd : ∀ j < l, sigma 1 j < b)
-    (hc : IsCoprime ((b : ℤ)^l) (pack b l (pentagonalSeries ℤ)))
-    (hcheck : pack b l (-ed (pentagonalSeries ℤ)) ≡
-      pack b l (pentagonalSeries ℤ) * value [ZMOD (b : ℤ)^l])
-    {i : ℕ} (hi : i < l) : value / b^i % b = sigma 1 i := by
-  have h := (packed_sigma_equation b l).symm.trans hcheck
-  rw [Int.modEq_iff_dvd, ← mul_sub, pack_sums] at h
-  have he := Int.modEq_iff_dvd.mpr (hc.dvd_of_dvd_mul_left h)
-  have ht := lanes_lt (sigma 1) l hd
-  change ((lanes b (sigma 1) l : ℕ) : ℤ) % (b : ℤ)^l = (value : ℤ) % (b : ℤ)^l at he
-  rw [Int.emod_eq_of_lt (by positivity) (by exact_mod_cast ht),
-      Int.emod_eq_of_lt (by positivity) (by exact_mod_cast hv)] at he
-  have hh : lanes b (sigma 1) l = value := by exact_mod_cast he
-  rw [← hh]
-  exact lanes_digit hb _ hi hd
-
 end OMA.AntisigmaEuler
 end
 
@@ -202,8 +177,8 @@ section
 namespace OMA.AntisigmaEuler
 open Finset
 
-theorem lane_bit (w : ℕ) (a : ℕ → ℕ) {m i j : ℕ} (hi : i < m) (hj : j < w)
-    (ha : ∀ k < m, a k < 2^w) :
+theorem lane_bit (w : ℕ) (a : ℕ → ℕ) {m i j : ℕ} (hi : i < m)
+    (ha : ∀ k < m, a k < 2^w) (hj : j < w := by decide) :
     (lanes (2^w) a m).testBit (j+w*i) = (a i).testBit j := by
   have h := lanes_digit (by positivity : 0 < 2^w) a hi ha
   rw [← pow_mul] at h
@@ -252,7 +227,7 @@ theorem lanes_and (w m : ℕ) (hw : 0 < w) (a c : ℕ → ℕ)
   have he : j+w*i=k := Nat.mod_add_div _ _
   rw [Nat.testBit_and]
   by_cases hi : i < m
-  · rw [←he,lane_bit w a hi hj ha,lane_bit w c hi hj hc,lane_bit w _ hi hj hac,Nat.testBit_and]
+  · rw [←he,lane_bit w a hi ha hj,lane_bit w c hi hc hj,lane_bit w _ hi hac hj,Nat.testBit_and]
   · have hk : w*m ≤ k := le_trans (Nat.mul_le_mul_left w (by omega : m ≤ i)) (by omega)
     have hz (f : ℕ → ℕ) (hf : ∀ n < m, f n < 2^w) :
         (lanes (2^w) f m).testBit k = false := by
@@ -286,8 +261,6 @@ def odds (n : ℕ) : ℕ :=
   let mask := (1 <<< (32*(limit+1)))-1
   let z := (x*x) &&& mask
   (z*z) &&& mask
-
-def coeffAt (n : ℕ) := odds n >>> (32*((n-1)/2))
 
 end OMA.TriSigma
 end
@@ -382,13 +355,13 @@ private theorem mask_small (w : ℕ) : mask w < 2^(2*w) := by
 
 private theorem keep_lo (w n k j : ℕ) (hw : 0<w) (hk : k<n) (hj : j<w) :
     (keep (2*w*n) w).testBit (2*w*k+j) = true := by
-  rw [keep_lanes _ _ hw, Nat.add_comm, lane_bit (2*w) _ hk (by omega) (fun _ _ => mask_small _)]
+  rw [keep_lanes _ _ hw, Nat.add_comm, lane_bit (2*w) _ hk (fun _ _ => mask_small _) (by omega)]
   simp [mask,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one,hj]
 
 private theorem keep_hi (w n k j : ℕ) (hw : 0<w) (hk : k<n) (hj : j<w) :
     (keep (2*w*n) w).testBit (2*w*k+w+j) = false := by
   rw [show 2*w*k+w+j=(w+j)+(2*w)*k by omega,keep_lanes _ _ hw,
-    lane_bit (2*w) _ hk (by omega) (fun _ _ => mask_small _)]
+    lane_bit (2*w) _ hk (fun _ _ => mask_small _) (by omega)]
   simp [mask,Nat.one_shiftLeft,Nat.testBit_two_pow_sub_one]
 
 private structure Shape (p n x out : ℕ) : Prop where
@@ -476,9 +449,9 @@ theorem scatter_lanes (h : ℕ) (a : ℕ → ℕ) (ha : ∀ i < 2^h, a i < 2^wid
   have hj : j<2*w := Nat.mod_lt _ (by omega)
   have hp : j+2*w*i=p := Nat.mod_add_div _ _
   by_cases hi : i<2^h
-  · rw [←hp,lane_bit (2*w) a hi hj he,Nat.add_comm]
+  · rw [←hp,lane_bit (2*w) a hi he hj,Nat.add_comm]
     by_cases small : j<w
-    · rw [s.lo i hi j small,show width*i+j=j+width*i by omega,lane_bit width a hi small ha]
+    · rw [s.lo i hi j small,show width*i+j=j+width*i by omega,lane_bit width a hi ha small]
     · have hdiff : j-w<w := by omega
       rw [show 2*w*i+j=2*w*i+w+(j-w) by omega,s.hi i hi (j-w) hdiff]
       symm
@@ -613,16 +586,6 @@ section
 namespace OMA.AntisigmaEuler
 open PowerSeries Finset
 
-private theorem pack_coeff_congr (b : ℤ) {l : ℕ} {f g : ℤ⟦X⟧}
-    (h : ∀ i < l, coeff i f = coeff i g) : pack b l f = pack b l g := by
-  unfold pack
-  congr 1
-  ext i
-  simp only [coeff_trunc]
-  split_ifs with hi
-  · exact h i hi
-  · rfl
-
 private theorem section_pack (b : ℤ) (l r : ℕ) (f : ℤ⟦X⟧) :
     pack b l (section2 r f) = ∑ i ∈ range l, coeff (2*i+r) f * b^i := by
   unfold pack Polynomial.eval
@@ -713,8 +676,6 @@ end
 section
 namespace OMA.SmallBase
 
-def pent (j side : ℕ) := j*(3*j-1)/2+side*j
-
 /-- Упаковка возрастающего списка разреженных членов. -/
 def sparse (base limit : ℕ) (pos val : ℕ → ℕ) : ℕ → ℕ → ℕ
   | 0, k => if pos k < limit then val k else 0
@@ -724,38 +685,7 @@ def sparse (base limit : ℕ) (pos val : ℕ → ℕ) : ℕ → ℕ → ℕ
     if pos m ≥ limit then a else
       a + sparse base limit pos val h m * base^(pos m-pos k)
 
-def p0 (r k : ℕ) := pent (4*k+1) (1-r)
-def group (base r k : ℕ) (deriv : Bool) : ℕ :=
-  let x0 := p0 r k
-  let x1 := if r=0 then pent (4*k+3) 0 else pent (4*k+2) 0
-  let x2 := if r=0 then pent (4*k+4) 0 else pent (4*k+2) 1
-  let x3 := if r=0 then pent (4*k+4) 1 else pent (4*k+3) 1
-  let w := fun (x : ℕ) => if deriv then x else 1
-  let t := w x3 * base^((x3-x2)/2)
-  let u := (if r=0 then t+w x2 else t-w x2) * base^((x2-x1)/2)
-  let v := (u-w x1)*base^((x1-x0)/2)
-  if r=0 then v-w x0 else v+w x0
-
-def signedPart (base l r : ℕ) (deriv : Bool) : ℤ :=
-  let pos := fun k => p0 r k / 2
-  let abs := sparse base l pos (fun k => group base r k deriv) ((2*l+2).sqrt.log2+1) 0
-             *base^(pos 0)
-  let v := if r=0 then (abs:ℤ)+(if deriv then 0 else 1) else -(abs:ℤ)
-  if deriv then -v else v
-
 def tri (k : ℕ) := k*(k+1)/2
-
-def checkOdd (base l : ℕ) : Bool :=
-  let modn : ℤ := (base^l : ℕ)
-  let red := fun (x : ℤ) => x%modn
-  let a := signedPart base l 0 false
-  let b := signedPart base l 1 false
-  let d0 := signedPart base l 0 true
-  let d1 := signedPart base l 1 true
-  let t := (sparse base l tri (fun _ => 1) ((2*l+2).sqrt.log2+1) 0 : ℤ)
-  let t2 := red (t*t)
-  let t4 := red (t2*t2)
-  red (red (a*a - (base:ℤ)*b*b)*t4 - (a*d1-b*d0)) == 0
 
 end OMA.SmallBase
 end
@@ -828,15 +758,15 @@ private theorem offset_scaled (b l r : ℕ) (d : Bool) {o : ℕ} {z : ℤ}
   · rw [if_pos ok,if_pos ok,mul_assoc,←Nat.cast_mul,←pow_add,Nat.sub_add_cancel h,Nat.cast_pow]
   · simp [ok]
 
-private theorem pair_scaled (b l r : ℕ) (d : Bool) {k j : ℕ} (hj : 4*k+1 ≤ j) :
+private theorem pair_scaled (b l r : ℕ) (d : Bool) {k j : ℕ} (hj : 4*k+1 ≤ j := by omega) :
     pair (offsetTerm b l r d (anchor k)) j * (b^anchor k : ℕ) = pair (term b l r d) j := by
   rw [pair,pair,add_mul,offset_scaled _ _ _ _ (anchor_left hj),offset_scaled _ _ _ _ (anchor_right hj)]
 
 private theorem group_scaled (b l r : ℕ) (d : Bool) (k : ℕ) :
     groupSum (offsetTerm b l r d (anchor k)) k * (b^anchor k : ℕ) = groupSum (term b l r d) k := by
   simp only [groupSum,add_mul]
-  rw [pair_scaled _ _ _ _ (by omega),pair_scaled _ _ _ _ (by omega),
-    pair_scaled _ _ _ _ (by omega),pair_scaled _ _ _ _ (by omega)]
+  rw [pair_scaled _ _ _ _,pair_scaled _ _ _ _,
+    pair_scaled _ _ _ _,pair_scaled _ _ _ _]
 
 private theorem group_ge_limit (b l r : ℕ) (d : Bool) {k : ℕ} (hl : l ≤ anchor k) :
     groupSum (term b l r d) k = 0 := by
@@ -873,7 +803,7 @@ theorem directSparse_correct (b l r : ℕ) (d : Bool) (h k : ℕ) :
         Nat.sub_add_cancel (anchor_mono (Nat.le_add_right k u)),ih]
       simp [Nat.add_assoc,u]
 
-theorem directPart_eq (b : ℕ) {r : ℕ} (hr : r < 2) (d : Bool) :
+theorem directPart_eq (b : ℕ) {r : ℕ} (d : Bool) (hr : r < 2 := by decide) :
     let e := PowerSeries.pentagonalSeries ℤ
     directPart b 14943097 r d = pack b 14943097 (section2 r (if d then -ed e else e)) := by
   dsimp only
@@ -1152,10 +1082,10 @@ theorem check_sound {b : ℕ} (h : directOddCheck b = true) :
   have hx : P X = (b:ℤ) := by
     change (trunc (14943095+2) (X:ℤ⟦X⟧)).eval _ = _
     rw [trunc_X,Polynomial.eval_X]
-  have ha : directPart b l 0 false = P a := directPart_eq b (by decide) false
-  have hc : directPart b l 1 false = P c := directPart_eq b (by decide) false
-  have hd0 : directPart b l 0 true = P d0 := directPart_eq b (by decide) true
-  have hd1 : directPart b l 1 true = P d1 := directPart_eq b (by decide) true
+  have ha : directPart b l 0 false = P a := directPart_eq b false
+  have hc : directPart b l 1 false = P c := directPart_eq b false
+  have hd0 : directPart b l 0 true = P d0 := directPart_eq b true
+  have hd1 : directPart b l 1 true = P d1 := directPart_eq b true
   have hN : P oddNum ≡ P a*P d1-P c*P d0 [ZMOD (b:ℤ)^l] := by
     change pack _ _ (a*d1-c*d0) ≡ _ [ZMOD _]
     rw [pack_sub]
@@ -1232,7 +1162,6 @@ theorem antisigma_finite_partner {n : ℕ} (hn : 0 < n) :
   · rintro ⟨k,hk,hd,he⟩
     exact ⟨hn,k,(Finset.mem_Icc.mp hk).1,hd,he⟩
 
-
 open ArithmeticFunction
 
 private theorem sig_split {n : ℕ} (hn : 0 < n) :
@@ -1253,47 +1182,47 @@ private theorem consecutive_eq {n : ℕ} (hn : 0 < n)
       Finset.sum_insert (by simp)] at hb
   omega
 
-private theorem sigma_mul {a b x y : ℕ} (h : a.Coprime b)
-    (ha : sigma 1 a = x) (hb : sigma 1 b = y) : sigma 1 (a*b) = x*y := by
+private theorem sigma_mul {a b x y : ℕ}
+    (ha : sigma 1 a = x) (hb : sigma 1 b = y) (h : a.Coprime b := by decide) : sigma 1 (a*b) = x*y := by
   rw [isMultiplicative_sigma.map_mul_of_coprime h,ha,hb]
 
-private theorem sigma_p {p : ℕ} (hp : p.Prime) : sigma 1 p = p+1 := by
+private theorem sigma_p {p : ℕ} (hp : p.Prime := by norm_num) : sigma 1 p = p+1 := by
   simpa [Finset.sum_range_succ, Nat.add_comm] using
     (ArithmeticFunction.sigma_one_apply_prime_pow (i := 1) hp)
 
 theorem collision_1 : antisigma 1 = antisigma 2 := by
   apply consecutive_eq (n := 1) (by decide)
   have a : sigma 1 1 = 1 := (ArithmeticFunction.sigma_one 1)
-  have b : sigma 1 2 = 3 := (sigma_p (p := 2) (by norm_num))
+  have b : sigma 1 2 = 3 := (sigma_p (p := 2))
   change sigma 1 2 = sigma 1 1 + 2
   rw [a,b]
 
 theorem collision_5 : antisigma 5 = antisigma 6 := by
   apply consecutive_eq (n := 5) (by decide)
-  have a : sigma 1 5 = 6 := (sigma_p (p := 5) (by norm_num))
-  have b : sigma 1 6 = 12 := (sigma_mul (a := 2) (b := 3) (by decide) (sigma_p (p := 2) (by norm_num)) (sigma_p (p := 3) (by norm_num)))
+  have a : sigma 1 5 = 6 := (sigma_p (p := 5))
+  have b : sigma 1 6 = 12 := (sigma_mul (a := 2) (b := 3) (sigma_p (p := 2)) (sigma_p (p := 3)))
   change sigma 1 6 = sigma 1 5 + 6
   rw [a,b]
 
 theorem collision_8585 : antisigma 8585 = antisigma 8586 := by
   apply consecutive_eq (n := 8585) (by decide)
-  have a : sigma 1 8585 = 11016 := (sigma_mul (a := 85) (b := 101) (by decide) (sigma_mul (a := 5) (b := 17) (by decide) (sigma_p (p := 5) (by norm_num)) (sigma_p (p := 17) (by norm_num))) (sigma_p (p := 101) (by norm_num)))
-  have b : sigma 1 8586 = 19602 := (sigma_mul (a := 162) (b := 53) (by decide) (sigma_mul (a := 2) (b := 81) (by decide) (sigma_p (p := 2) (by norm_num)) (show sigma 1 (3^4) = 121 by rw [ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 3)]; decide)) (sigma_p (p := 53) (by norm_num)))
+  have a : sigma 1 8585 = 11016 := (sigma_mul (a := 85) (b := 101) (sigma_mul (a := 5) (b := 17) (sigma_p (p := 5)) (sigma_p (p := 17))) (sigma_p (p := 101)))
+  have b : sigma 1 8586 = 19602 := (sigma_mul (a := 162) (b := 53) (sigma_mul (a := 2) (b := 81) (sigma_p (p := 2)) (show sigma 1 (3^4) = 121 by rw [ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 3)]; decide)) (sigma_p (p := 53)))
   change sigma 1 8586 = sigma 1 8585 + 8586
   rw [a,b]
 
 theorem collision_16119 : antisigma 16119 = antisigma 16120 := by
   apply consecutive_eq (n := 16119) (by decide)
-  have a : sigma 1 16119 = 24200 := (sigma_mul (a := 81) (b := 199) (by decide) (show sigma 1 (3^4) = 121 by rw [ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 3)]; decide) (sigma_p (p := 199) (by norm_num)))
-  have b : sigma 1 16120 = 40320 := (sigma_mul (a := 520) (b := 31) (by decide) (sigma_mul (a := 40) (b := 13) (by decide) (sigma_mul (a := 8) (b := 5) (by decide) (show sigma 1 (2^3) = 15 by rw [ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 2)]; decide) (sigma_p (p := 5) (by norm_num))) (sigma_p (p := 13) (by norm_num))) (sigma_p (p := 31) (by norm_num)))
+  have a : sigma 1 16119 = 24200 := (sigma_mul (a := 81) (b := 199) (show sigma 1 (3^4) = 121 by rw [ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 3)]; decide) (sigma_p (p := 199)))
+  have b : sigma 1 16120 = 40320 := (sigma_mul (a := 520) (b := 31) (sigma_mul (a := 40) (b := 13) (sigma_mul (a := 8) (b := 5) (show sigma 1 (2^3) = 15 by rw [ArithmeticFunction.sigma_one_apply_prime_pow (by norm_num : Nat.Prime 2)]; decide) (sigma_p (p := 5))) (sigma_p (p := 13))) (sigma_p (p := 31)))
   change sigma 1 16120 = sigma 1 16119 + 16120
   rw [a,b]
 
-private lemma sigma_mul_cert {a b n x y z : ℕ} (h : a.Coprime b)
-    (hn : a*b=n) (hz : x*y=z) (ha : sigma 1 a=x) (hb : sigma 1 b=y) :
+private lemma sigma_mul_cert {a b n x y z : ℕ}
+    (ha : sigma 1 a=x) (hb : sigma 1 b=y) (h : a.Coprime b := by decide) (hn : a*b=n := by decide) (hz : x*y=z := by decide) :
     sigma 1 n=z := by
   rw [← hn, ← hz]
-  exact sigma_mul h ha hb
+  exact sigma_mul ha hb h
 
 private lemma adjacent_cert {n m x y : ℕ} (hn : 0<n) (hm : n+1=m)
     (ha : sigma 1 n=x) (hb : sigma 1 m=y) (hs : x+m=y) : antisigma n=antisigma m := by
@@ -1301,27 +1230,26 @@ private lemma adjacent_cert {n m x y : ℕ} (hn : 0<n) (hm : n+1=m)
   apply consecutive_eq hn
   rw [ha,hb,hs]
 
-private theorem sig3 : sigma 1 3 = 4 := sigma_p (by norm_num)
-private theorem sigBig : sigma 1 9962053 = 9962054 := sigma_p (p := 9962053) (by norm_num)
+private theorem sig3 : sigma 1 3 = 4 := sigma_p
+private theorem sigBig : sigma 1 9962053 = 9962054 := sigma_p (p := 9962053)
 private theorem sig16 : sigma 1 16 = 31 := by
   change sigma 1 (2^4) = 31
   rw [ArithmeticFunction.sigma_one_apply_prime_pow (by decide : Nat.Prime 2)]
   decide
-private theorem sig5 : sigma 1 5 = 6 := sigma_p (by norm_num)
-private theorem sig397 : sigma 1 397 = 398 := sigma_p (by norm_num)
-private theorem sig941 : sigma 1 941 = 942 := sigma_p (by norm_num)
+private theorem sig5 : sigma 1 5 = 6 := sigma_p
+private theorem sig397 : sigma 1 397 = 398 := sigma_p
+private theorem sig941 : sigma 1 941 = 942 := sigma_p
 private theorem sigA : sigma 1 29886159 = 39848216 :=
-  sigma_mul_cert (n:=29886159) (z:=39848216) (by decide) (by decide) (by decide) sig3 sigBig
+  sigma_mul_cert (n:=29886159) (z:=39848216) sig3 sigBig
 private theorem sig80 : sigma 1 80 = 186 :=
-  sigma_mul_cert (n:=80) (z:=186) (by decide) (by decide) (by decide) sig16 sig5
+  sigma_mul_cert (n:=80) (z:=186) sig16 sig5
 private theorem sig31760 : sigma 1 31760 = 74028 :=
-  sigma_mul_cert (n:=31760) (z:=74028) (by decide) (by decide) (by decide) sig80 sig397
+  sigma_mul_cert (n:=31760) (z:=74028) sig80 sig397
 private theorem sigB : sigma 1 29886160 = 69734376 :=
-  sigma_mul_cert (n:=29886160) (z:=69734376) (by decide) (by decide) (by decide) sig31760 sig941
+  sigma_mul_cert (n:=29886160) (z:=69734376) sig31760 sig941
 
 theorem collision_29886159 : antisigma 29886159 = antisigma 29886160 :=
   adjacent_cert (n:=29886159) (m:=29886160) (by decide) (by decide) sigA sigB (by decide)
-
 
 private def hits : Finset ℕ := {1,2,5,6,8585,8586,16119,16120,29886159,29886160}
 
@@ -1366,7 +1294,6 @@ theorem antisigma_indices_from_table
   exact ⟨h8 ▸ Nat.nth_count ((spec _ (by decide)).mpr (by decide)),
          h9 ▸ Nat.nth_count ((spec _ (by decide)).mpr (by decide))⟩
 
-
 private theorem dyadic_div_sum (n t : ℕ) :
     (∑ d ∈ Finset.Ico 1 (2^t), n / d) ≤ t*n := by
   induction t with
@@ -1386,7 +1313,7 @@ private theorem dyadic_div_sum (n t : ℕ) :
     rw [Nat.mul_comm b 2, ← join, Nat.add_mul, one_mul]
     exact Nat.add_le_add ih block
 
-theorem sigma_dyadic {n t : ℕ} (hn : n < 2^t) : sigma 1 n ≤ t*n := by
+theorem sigma_dyadic {n t : ℕ} (hn : n < 2^t := by omega) : sigma 1 n ≤ t*n := by
   rw [ArithmeticFunction.sigma_eq_sum_div]
   simp only [pow_one]
   apply le_trans _ (dyadic_div_sum n t)
@@ -1394,7 +1321,7 @@ theorem sigma_dyadic {n t : ℕ} (hn : n < 2^t) : sigma 1 n ≤ t*n := by
   intro d hd
   exact Finset.mem_Ico.mpr ⟨Nat.pos_of_mem_divisors hd, lt_of_le_of_lt (Nat.le_of_dvd (Nat.pos_of_ne_zero (Nat.mem_divisors.mp hd).2) (Nat.mem_divisors.mp hd).1) hn⟩
 
-theorem antisigma_formula_twice {n : ℕ} (hn : 0 < n) :
+theorem antisigma_formula_twice {n : ℕ} (hn : 0 < n := by omega) :
     2 * antisigma n + 2 * sigma 1 n = n*(n+1) := by
   have h := sig_split hn
   have step := Finset.sum_range_add_sum_Ico (fun j : ℕ => j) (show 1 ≤ n+1 by omega)
@@ -1414,7 +1341,7 @@ theorem antisigma_distance {n k : ℕ} (hn : 0 < n) (hmax : n ≤ 29886160)
     exact (antisigma_lt_of_two_mul_lt hn h).ne he
   have bound := sigma_dyadic (n:=k) (t:=26) (by norm_num; omega)
   have lo := antisigma_formula_twice hn
-  have hi := antisigma_formula_twice (n:=k) (by omega)
+  have hi := antisigma_formula_twice (n:=k)
   rw [he] at lo
   have prod := Nat.mul_le_mul_right (k+n+1) (show 35 ≤ k-n by omega)
   have subeq : k-n+n=k := by omega
@@ -1440,7 +1367,7 @@ theorem odd_table_from_checks
   apply hc _ i hi
   intro j hj
   have ht := triangles_four_bounds 5467 j
-  have hs := sigma_dyadic (n:=2*j+1) (t:=25) (by omega)
+  have hs := sigma_dyadic (n:=2*j+1) (t:=25)
   have hlcm : bases.lcm id = 7420738134810 := by decide +kernel
   rw [hlcm]
   simp only [section2,coeff_mk,sums]
@@ -1449,74 +1376,50 @@ end OMA.AntisigmaEuler
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd2 : OMA.AntisigmaEuler.directOddCheck 2 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd3 : OMA.AntisigmaEuler.directOddCheck 3 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd5 : OMA.AntisigmaEuler.directOddCheck 5 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd7 : OMA.AntisigmaEuler.directOddCheck 7 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd11 : OMA.AntisigmaEuler.directOddCheck 11 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd13 : OMA.AntisigmaEuler.directOddCheck 13 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd17 : OMA.AntisigmaEuler.directOddCheck 17 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd19 : OMA.AntisigmaEuler.directOddCheck 19 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd23 : OMA.AntisigmaEuler.directOddCheck 23 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd29 : OMA.AntisigmaEuler.directOddCheck 29 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd31 : OMA.AntisigmaEuler.directOddCheck 31 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaEuler.checkedOdd37 : OMA.AntisigmaEuler.directOddCheck 37 = true := by decide +kernel
 end
 
@@ -1707,8 +1610,8 @@ theorem boundFlag_sound (m : ℕ) (hm : 0 < m) (a : ℕ → ℕ)
   have hb := congrArg (fun u : ℕ => u.testBit (31+32*i)) he
   simp only at hb
   rw [show B=2^32 by decide] at hb
-  rw [Nat.testBit_and,lane_bit 32 z hi (j:=31) (by decide) hza,
-    lane_bit 32 (fun _ => H) hi (j:=31) (by decide) hhi] at hb
+  rw [Nat.testBit_and,lane_bit 32 z hi (j:=31) hza,
+    lane_bit 32 (fun _ => H) hi (j:=31) hhi] at hb
   have h1 : H.testBit 31 = true := by decide
   simp only [h1,Bool.and_true] at hb
   by_contra! bad
@@ -1720,8 +1623,6 @@ end
 
 section
 namespace OMA.AntisigmaEuler
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def checkedOddBound : boundFlag (OMA.TriSigma.odds 29886194) 14943097 = 0 := by decide +kernel
 end OMA.AntisigmaEuler
 end
@@ -1768,7 +1669,7 @@ theorem sigma_below_six {n : ℕ} (hn : 0 < n) (hl : n ≤ 29886194) : sigma 1 n
   have h := checkedOddBound
   rw [odds_lanes (fun _ hi => odd_sigma_table hi)] at h
   have bound := boundFlag_sound _ (by decide) (fun j => sigma 1 (2*j+1))
-    (by intro j hj; change sigma 1 (2*j+1) ≤ 2147483648; have u := sigma_dyadic (n:=2*j+1) (t:=25) (by omega); omega) (by decide) h i hi
+    (by intro j hj; change sigma 1 (2*j+1) ≤ 2147483648; have u := sigma_dyadic (n:=2*j+1) (t:=25); omega) (by decide) h i hi
   omega
 
 private theorem init_gap (n k : Fin 21) (hn : 0<n.val) (hk : n.val<k.val)
@@ -1788,7 +1689,7 @@ theorem antisigma_distance_five {n k : ℕ} (hn : 0 < n) (hmax : n ≤ 29886160)
     rw [sigma_one_apply]
     exact Finset.single_le_sum (fun i _ => Nat.zero_le i) (Nat.mem_divisors.mpr ⟨dvd_rfl,hn.ne'⟩)
   have q1 := antisigma_formula_twice hn
-  have q2 := antisigma_formula_twice (n:=k) (by omega)
+  have q2 := antisigma_formula_twice (n:=k)
   rw [he] at q1
   let d := k-n
   have eq : d+n=k := by dsimp [d]; omega
@@ -1852,7 +1753,7 @@ theorem real_digit (i : ℕ) : digit oddPack i =
   let a := fun j => sigma 1 (2*j+1)
   have ha : ∀ j < 14943097, a j < radix := by
     intro j hj
-    have s := sigma_dyadic (n:=2*j+1) (t:=25) (by omega)
+    have s := sigma_dyadic (n:=2*j+1) (t:=25)
     change sigma 1 (2*j+1) < 4294967296
     omega
   dsimp only [digit,oddPack]
@@ -2029,9 +1930,9 @@ theorem mark_at (z : ℕ → ℕ) {m i : ℕ} (hi : i < m) (hz : ∀ k < m, z k 
   unfold mark
   rw [hs,Nat.testBit_and,Nat.testBit_and,Nat.testBit_xor]
   simp only [b32]
-  rw [lane_bit 32 z hi (j:=31) (by decide) hz,
-    lane_bit 32 (fun _ => high) hi (j:=31) (by decide) hhi,
-    lane_bit 32 ls hi (j:=31) (by decide) hls,show ls i=low by dsimp [ls]; rw [he]; decide,he]
+  rw [lane_bit 32 z hi (j:=31) hz,
+    lane_bit 32 (fun _ => high) hi (j:=31) hhi,
+    lane_bit 32 ls hi (j:=31) hls,show ls i=low by dsimp [ls]; rw [he]; decide,he]
   decide
 end OMA.AntisigmaEuler
 end
@@ -2147,7 +2048,6 @@ private theorem clip {s N k : ℕ} (hs : s ≤ N) : s+min k (N-s) ≤ N := by
 private theorem pad {s d m U V : ℕ} (hd : d≤V) (hm : s+m≤U) : s+d+m≤U+V := by omega
 private theorem permute {s i n : ℕ} (h : s+i=n) (d : ℕ) : s+d+i=n+d := by omega
 
-set_option maxRecDepth 10000 in
 private theorem block_slice {j u len : ℕ} (hj : j < 29) (hu : u+len ≤ 1048576+5)
     (hl : j*1048576+u+len ≤ 29886195) :
     ((baseChunk oddPack 20 j >>> (width*u)) &&& mask (width*len)) =
@@ -2171,18 +2071,16 @@ private theorem diff_sigma {n d : ℕ} (hn : 0 < n) (hd : 0 < d) (hd5 : d ≤ 5)
     (he : antisigma n = antisigma (n+d)) :
     sigma 1 (n+d) = sigma 1 n + d*n + d*(d+1)/2 := by
   have f := antisigma_formula_twice hn
-  have g := antisigma_formula_twice (n:=n+d) (by omega)
+  have g := antisigma_formula_twice (n:=n+d)
   rw [he] at f
   clear he
   interval_cases d <;> norm_num at f g ⊢ <;> nlinarith only [f,g]
 
 private theorem est_lo {s k d : ℕ} (hs : s+k < 29886161) (hd : d≤5) :
     sigma 1 (s+k) + (d*k+(d*s+d*(d+1)/2)) ≤ 2147483648 := by
-  have h := sigma_dyadic (n:=s+k) (t:=25) (by omega)
+  have h := sigma_dyadic (n:=s+k) (t:=25)
   interval_cases d <;> omega
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 3000000 in
 theorem root_in_block {n d j : ℕ} (hj : j < 29) (check_ok : check 20 j = true)
     (hN : n ≤ 29886160) (hn : 0<n) (hstart : j*1048576 ≤ n) (hend : n < (j+1)*1048576)
     (hd : 0<d) (hd5 : d ≤ 5) (heq : antisigma n=antisigma (n+d)) :
@@ -2231,176 +2129,118 @@ end OMA.AntisigmaChunk
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock0 : OMA.AntisigmaChunk.check 20 0 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock1 : OMA.AntisigmaChunk.check 20 1 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock2 : OMA.AntisigmaChunk.check 20 2 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock3 : OMA.AntisigmaChunk.check 20 3 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock4 : OMA.AntisigmaChunk.check 20 4 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock5 : OMA.AntisigmaChunk.check 20 5 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock6 : OMA.AntisigmaChunk.check 20 6 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock7 : OMA.AntisigmaChunk.check 20 7 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock8 : OMA.AntisigmaChunk.check 20 8 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock9 : OMA.AntisigmaChunk.check 20 9 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock10 : OMA.AntisigmaChunk.check 20 10 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock11 : OMA.AntisigmaChunk.check 20 11 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock12 : OMA.AntisigmaChunk.check 20 12 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock13 : OMA.AntisigmaChunk.check 20 13 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock14 : OMA.AntisigmaChunk.check 20 14 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock15 : OMA.AntisigmaChunk.check 20 15 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock16 : OMA.AntisigmaChunk.check 20 16 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock17 : OMA.AntisigmaChunk.check 20 17 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock18 : OMA.AntisigmaChunk.check 20 18 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock19 : OMA.AntisigmaChunk.check 20 19 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock20 : OMA.AntisigmaChunk.check 20 20 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock21 : OMA.AntisigmaChunk.check 20 21 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock22 : OMA.AntisigmaChunk.check 20 22 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock23 : OMA.AntisigmaChunk.check 20 23 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock24 : OMA.AntisigmaChunk.check 20 24 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock25 : OMA.AntisigmaChunk.check 20 25 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock26 : OMA.AntisigmaChunk.check 20 26 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock27 : OMA.AntisigmaChunk.check 20 27 = true := by decide +kernel
 end
 
 section
-set_option maxHeartbeats 100000000 in
-set_option maxRecDepth 10000 in
 def OMA.AntisigmaChunk.checkedBlock28 : OMA.AntisigmaChunk.check 20 28 = true := by decide +kernel
 end
 

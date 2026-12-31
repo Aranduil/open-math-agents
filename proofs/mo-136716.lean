@@ -18,179 +18,51 @@ private def headP (x : ℝ) : ℝ :=
     (23/400)*(-232/1000)*t3 x + (259/10000)*(55/1000)*t4 x +
     (21/2000)*(236/1000)*t5 x
 
--- On each subinterval [l, r], the scaled gap is expressed in the basis
--- (d - l)^k * (r - d)^(10 - k), with nonnegative integer coefficients.
--- The identities are checked by ring.
+-- Polynomial nonnegativity certificates in products of d, 2-d and squares.
+-- A rational linear program found the weights. All identities are verified below.
+set_option maxHeartbeats 1600000 in
 private theorem pair_poly_bound (d : ℝ) (h0 : 0 ≤ d) (h2 : d ≤ 2) :
     0 ≤ pairP (1 - d ^ 2 / 2) - d := by
-  by_cases hcut1 : d ≤ (1 / 2)
-  · have hR : 0 ≤ (1 / 2) - d := sub_nonneg.mpr hcut1
-    let p : ℝ :=
-      4442112 * ((1 / 2) - d) ^ 10 +
-      34181120 * d ^ 1 * ((1 / 2) - d) ^ 9 +
-      114468352 * d ^ 2 * ((1 / 2) - d) ^ 8 +
-      218279936 * d ^ 3 * ((1 / 2) - d) ^ 7 +
-      260230528 * d ^ 4 * ((1 / 2) - d) ^ 6 +
-      200323328 * d ^ 5 * ((1 / 2) - d) ^ 5 +
-      99250592 * d ^ 6 * ((1 / 2) - d) ^ 4 +
-      30648960 * d ^ 7 * ((1 / 2) - d) ^ 3 +
-      5603532 * d ^ 8 * ((1 / 2) - d) ^ 2 +
-      607384 * d ^ 9 * ((1 / 2) - d) ^ 1 +
-      45717 * d ^ 10
-    have hp : 0 ≤ p := by dsimp [p]; positivity
-    have he : 20000 * (pairP (1 - d ^ 2 / 2) - d) = p := by
-      unfold pairP t2 t3 t4 t5 p
+  have hd : 0 ≤ 2-d := sub_nonneg.mpr h2
+  have e : 20252835621785430370972800000 * (pairP (1-d^2/2)-d) =
+    46930222217317007246976*(2-d)^10 +
+    256278602689920025666382016*(2-d)^4*(d-1)^6 +
+    94711995829845565166011977*d*(2-d)^3*(2*d-1)^4*(2*d-3)^2 +
+    34298459303247593239234842*d*(2-d)^3*(2*d-1)^4*(3*d-4)^2 +
+    6314344673762868869267847*d*(2-d)^3*(2*d-1)^4*(5*d-7)^2 +
+    903133196667581157779616*d*(2-d)^3*(3*d-1)^4*(5*d-7)^2 +
+    93499479775014289875072*d*(2-d)^2*(5*d-3)^4*(5*d-7)^2 +
+    977229554304403443640192*d^2*(d-1)^2*(3*d-1)^2*(3*d-5)^2*(6*d-11)^2 +
+    127842169694737424933144*d^2*(d-1)^2*(3*d-2)^2*(6*d-11)^4 +
+    227581203324228476804676*d^2*(2*d-1)^2*(3*d-4)^2*(6*d-11)^4 +
+    260746635919684897485*(3*d-2)^6*(6*d-11)^4 := by
+      unfold pairP t2 t3 t4 t5
       ring
-    rw [← he] at hp
-    exact nonneg_of_mul_nonneg_right hp (by norm_num)
-  by_cases hcut2 : d ≤ 1
-  · have hL : 0 ≤ d - (1 / 2) := sub_nonneg.mpr (le_of_not_ge hcut1)
-    have hR : 0 ≤ 1 - d := sub_nonneg.mpr hcut2
-    let p : ℝ :=
-      45717 * (1 - d) ^ 10 +
-      306956 * (d - (1 / 2)) ^ 1 * (1 - d) ^ 9 +
-      2899680 * (d - (1 / 2)) ^ 2 * (1 - d) ^ 8 +
-      15432576 * (d - (1 / 2)) ^ 3 * (1 - d) ^ 7 +
-      43207808 * (d - (1 / 2)) ^ 4 * (1 - d) ^ 6 +
-      70729216 * (d - (1 / 2)) ^ 5 * (1 - d) ^ 5 +
-      71744000 * (d - (1 / 2)) ^ 6 * (1 - d) ^ 4 +
-      45754368 * (d - (1 / 2)) ^ 7 * (1 - d) ^ 3 +
-      17859840 * (d - (1 / 2)) ^ 8 * (1 - d) ^ 2 +
-      3898368 * (d - (1 / 2)) ^ 9 * (1 - d) ^ 1 +
-      364544 * (d - (1 / 2)) ^ 10
-    have hp : 0 ≤ p := by dsimp [p]; positivity
-    have he : 20000 * (pairP (1 - d ^ 2 / 2) - d) = p := by
-      unfold pairP t2 t3 t4 t5 p
-      ring
-    rw [← he] at hp
-    exact nonneg_of_mul_nonneg_right hp (by norm_num)
-  by_cases hcut3 : d ≤ (3 / 2)
-  · have hL : 0 ≤ d - 1 := sub_nonneg.mpr (le_of_not_ge hcut2)
-    have hR : 0 ≤ (3 / 2) - d := sub_nonneg.mpr hcut3
-    let p : ℝ :=
-      364544 * ((3 / 2) - d) ^ 10 +
-      3392512 * (d - 1) ^ 1 * ((3 / 2) - d) ^ 9 +
-      13307136 * (d - 1) ^ 2 * ((3 / 2) - d) ^ 8 +
-      28600320 * (d - 1) ^ 3 * ((3 / 2) - d) ^ 7 +
-      36649472 * (d - 1) ^ 4 * ((3 / 2) - d) ^ 6 +
-      28613120 * (d - 1) ^ 5 * ((3 / 2) - d) ^ 5 +
-      13604992 * (d - 1) ^ 6 * ((3 / 2) - d) ^ 4 +
-      4257920 * (d - 1) ^ 7 * ((3 / 2) - d) ^ 3 +
-      1279456 * (d - 1) ^ 8 * ((3 / 2) - d) ^ 2 +
-      406132 * (d - 1) ^ 9 * ((3 / 2) - d) ^ 1 +
-      64509 * (d - 1) ^ 10
-    have hp : 0 ≤ p := by dsimp [p]; positivity
-    have he : 20000 * (pairP (1 - d ^ 2 / 2) - d) = p := by
-      unfold pairP t2 t3 t4 t5 p
-      ring
-    rw [← he] at hp
-    exact nonneg_of_mul_nonneg_right hp (by norm_num)
-  by_cases hcut4 : d ≤ (7 / 4)
-  · have hL : 0 ≤ d - (3 / 2) := sub_nonneg.mpr (le_of_not_ge hcut3)
-    have hR : 0 ≤ (7 / 4) - d := sub_nonneg.mpr hcut4
-    let p : ℝ :=
-      66057216 * ((7 / 4) - d) ^ 10 +
-      782918656 * (d - (3 / 2)) ^ 1 * ((7 / 4) - d) ^ 9 +
-      4208649472 * (d - (3 / 2)) ^ 2 * ((7 / 4) - d) ^ 8 +
-      13295541248 * (d - (3 / 2)) ^ 3 * ((7 / 4) - d) ^ 7 +
-      27059347072 * (d - (3 / 2)) ^ 4 * ((7 / 4) - d) ^ 6 +
-      36843432320 * (d - (3 / 2)) ^ 5 * ((7 / 4) - d) ^ 5 +
-      33850255136 * (d - (3 / 2)) ^ 6 * ((7 / 4) - d) ^ 4 +
-      20657480640 * (d - (3 / 2)) ^ 7 * ((7 / 4) - d) ^ 3 +
-      7991855268 * (d - (3 / 2)) ^ 8 * ((7 / 4) - d) ^ 2 +
-      1765927588 * (d - (3 / 2)) ^ 9 * ((7 / 4) - d) ^ 1 +
-      169136393 * (d - (3 / 2)) ^ 10
-    have hp : 0 ≤ p := by dsimp [p]; positivity
-    have he : 20000 * (pairP (1 - d ^ 2 / 2) - d) = p := by
-      unfold pairP t2 t3 t4 t5 p
-      ring
-    rw [← he] at hp
-    exact nonneg_of_mul_nonneg_right hp (by norm_num)
-  have hL : 0 ≤ d - (7 / 4) := sub_nonneg.mpr (le_of_not_ge hcut4)
-  have hR : 0 ≤ 2 - d := sub_nonneg.mpr h2
-  let p : ℝ :=
-    169136393 * (2 - d) ^ 10 +
-    1616800272 * (d - (7 / 4)) ^ 1 * (2 - d) ^ 9 +
-    6649709424 * (d - (7 / 4)) ^ 2 * (2 - d) ^ 8 +
-    15289568256 * (d - (7 / 4)) ^ 3 * (2 - d) ^ 7 +
-    21328257536 * (d - (7 / 4)) ^ 4 * (2 - d) ^ 6 +
-    18288271360 * (d - (7 / 4)) ^ 5 * (2 - d) ^ 5 +
-    9396740096 * (d - (7 / 4)) ^ 6 * (2 - d) ^ 4 +
-    3006529536 * (d - (7 / 4)) ^ 7 * (2 - d) ^ 3 +
-    1080950784 * (d - (7 / 4)) ^ 8 * (2 - d) ^ 2 +
-    568328192 * (d - (7 / 4)) ^ 9 * (2 - d) ^ 1 +
-    144703488 * (d - (7 / 4)) ^ 10
-  have hp : 0 ≤ p := by dsimp [p]; positivity
-  have he : 20000 * (pairP (1 - d ^ 2 / 2) - d) = p := by
-    unfold pairP t2 t3 t4 t5 p
-    ring
-  rw [← he] at hp
-  exact nonneg_of_mul_nonneg_right hp (by norm_num)
+  apply nonneg_of_mul_nonneg_right _ (by norm_num : (0:ℝ) < 20252835621785430370972800000)
+  rw [e]
+  positivity
 
+set_option maxHeartbeats 1600000 in
 private theorem head_poly_bound (d : ℝ) (h0 : 0 ≤ d) (h2 : d ≤ 2) :
     0 ≤ headP (1 - d ^ 2 / 2) - d := by
-  by_cases hcut1 : d ≤ 1
-  · have hR : 0 ≤ 1 - d := sub_nonneg.mpr hcut1
-    let p : ℝ :=
-      1846882 * (1 - d) ^ 10 +
-      14468820 * d ^ 1 * (1 - d) ^ 9 +
-      49441062 * d ^ 2 * (1 - d) ^ 8 +
-      96276816 * d ^ 3 * (1 - d) ^ 7 +
-      117082652 * d ^ 4 * (1 - d) ^ 6 +
-      91725192 * d ^ 5 * (1 - d) ^ 5 +
-      46256928 * d ^ 6 * (1 - d) ^ 4 +
-      14684704 * d ^ 7 * (1 - d) ^ 3 +
-      2808323 * d ^ 8 * (1 - d) ^ 2 +
-      300422 * d ^ 9 * (1 - d) ^ 1 +
-      15151 * d ^ 10
-    have hp : 0 ≤ p := by dsimp [p]; positivity
-    have he : 4000000 * (headP (1 - d ^ 2 / 2) - d) = p := by
-      unfold headP t2 t3 t4 t5 p
+  have hd : 0 ≤ 2-d := sub_nonneg.mpr h2
+  have e : 132017408948224000000 * (headP (1-d^2/2)-d) =
+    119053015758356366*(2-d)^9 +
+    90155974040391190*d*(2-d)^9 +
+    1702540182643059024*d^3*(2-d)^5*(d-1)^2 +
+    3050252578659175792*d^4*(2-d)^4*(d-1)^2 +
+    421389606086843072*d^4*(2-d)*(d-1)^2*(3*d-5)^2 +
+    54729427699595560*d^3*(2-d)^2*(3*d-4)^4 +
+    22723149486684497*d^4*(2-d)^2*(3*d-4)^4 +
+    94551351060252096*d*(2*d-3)^6 +
+    7752951509249059*d^3*(2-d)*(3*d-4)^6 +
+    69613941062208*d*(3*d-5)^8 +
+    364304305770240*d^2*(3*d-5)^8 := by
+      unfold headP t2 t3 t4 t5
       ring
-    rw [← he] at hp
-    exact nonneg_of_mul_nonneg_right hp (by norm_num)
-  by_cases hcut2 : d ≤ (3 / 2)
-  · have hL : 0 ≤ d - 1 := sub_nonneg.mpr (le_of_not_ge hcut1)
-    have hR : 0 ≤ (3 / 2) - d := sub_nonneg.mpr hcut2
-    let p : ℝ :=
-      3878656 * ((3 / 2) - d) ^ 10 +
-      19725824 * (d - 1) ^ 1 * ((3 / 2) - d) ^ 9 +
-      53317376 * (d - 1) ^ 2 * ((3 / 2) - d) ^ 8 +
-      142961920 * (d - 1) ^ 3 * ((3 / 2) - d) ^ 7 +
-      350991264 * (d - 1) ^ 4 * ((3 / 2) - d) ^ 6 +
-      586836288 * (d - 1) ^ 5 * ((3 / 2) - d) ^ 5 +
-      612727904 * (d - 1) ^ 6 * ((3 / 2) - d) ^ 4 +
-      392598480 * (d - 1) ^ 7 * ((3 / 2) - d) ^ 3 +
-      149655261 * (d - 1) ^ 8 * ((3 / 2) - d) ^ 2 +
-      31227774 * (d - 1) ^ 9 * ((3 / 2) - d) ^ 1 +
-      2778586 * (d - 1) ^ 10
-    have hp : 0 ≤ p := by dsimp [p]; positivity
-    have he : 1000000 * (headP (1 - d ^ 2 / 2) - d) = p := by
-      unfold headP t2 t3 t4 t5 p
-      ring
-    rw [← he] at hp
-    exact nonneg_of_mul_nonneg_right hp (by norm_num)
-  have hL : 0 ≤ d - (3 / 2) := sub_nonneg.mpr (le_of_not_ge hcut2)
-  have hR : 0 ≤ 2 - d := sub_nonneg.mpr h2
-  let p : ℝ :=
-    2778586 * (2 - d) ^ 10 +
-    24343946 * (d - (3 / 2)) ^ 1 * (2 - d) ^ 9 +
-    87700809 * (d - (3 / 2)) ^ 2 * (2 - d) ^ 8 +
-    172528800 * (d - (3 / 2)) ^ 3 * (2 - d) ^ 7 +
-    228723248 * (d - (3 / 2)) ^ 4 * (2 - d) ^ 6 +
-    284508288 * (d - (3 / 2)) ^ 5 * (2 - d) ^ 5 +
-    366431616 * (d - (3 / 2)) ^ 6 * (2 - d) ^ 4 +
-    353628160 * (d - (3 / 2)) ^ 7 * (2 - d) ^ 3 +
-    194907392 * (d - (3 / 2)) ^ 8 * (2 - d) ^ 2 +
-    47012864 * (d - (3 / 2)) ^ 9 * (2 - d) ^ 1 +
-    1479168 * (d - (3 / 2)) ^ 10
-  have hp : 0 ≤ p := by dsimp [p]; positivity
-  have he : 1000000 * (headP (1 - d ^ 2 / 2) - d) = p := by
-    unfold headP t2 t3 t4 t5 p
-    ring
-  rw [← he] at hp
-  exact nonneg_of_mul_nonneg_right hp (by norm_num)
-
+  apply nonneg_of_mul_nonneg_right _ (by norm_num : (0:ℝ) < 132017408948224000000)
+  rw [e]
+  positivity
 
 private theorem chord_re (u v : ℂ) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) :
     (u * conj v).re = 1 - ‖u - v‖ ^ 2 / 2 := by

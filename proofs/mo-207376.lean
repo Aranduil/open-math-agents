@@ -3,6 +3,9 @@ import OMAStatements.S_mo_207376
 open MeasureTheory Set Filter
 open scoped Topology Interval
 
+-- Source: Alexander, https://mathoverflow.net/questions/207376 and Igor Khavkine, https://mathoverflow.net/a/207393
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/db44745fe54ee04cff7a26e3f63501cd4bf82e2c/proofs/mo-207376.lean
+
 private lemma hasDerivAt_J (p : ℝ) {α β : ℝ → ℝ}
     (hα : Continuous α) (hβ : Continuous β) :
     HasDerivAt
@@ -118,25 +121,7 @@ private lemma hasDerivAt_J (p : ℝ) {α β : ℝ → ℝ}
     simp
   simpa only [F, hF'0] using hmain
 
-private lemma mo_207376_proof :
-    ∀ p : ℝ, 1 < p →
-      ¬ ∃ Φ : (ℝ → ℝ) → ℝ,
-        (∀ u φ : ℝ → ℝ,
-          ContDiff ℝ (⊤ : ℕ∞) u →
-          ContDiff ℝ (⊤ : ℕ∞) φ →
-          HasCompactSupport φ →
-          tsupport φ ⊆ Set.Ioo (0 : ℝ) 1 →
-          HasDerivAt (fun t : ℝ => Φ (fun x => u x + t * φ x))
-            (∫ x in (0 : ℝ)..1, deriv u x * |deriv u x| ^ (p - 2) * φ x) 0) ∧
-        (∀ u φ ψ : ℝ → ℝ,
-          ContDiff ℝ (⊤ : ℕ∞) u →
-          ContDiff ℝ (⊤ : ℕ∞) φ →
-          HasCompactSupport φ →
-          tsupport φ ⊆ Set.Ioo (0 : ℝ) 1 →
-          ContDiff ℝ (⊤ : ℕ∞) ψ →
-          HasCompactSupport ψ →
-          tsupport ψ ⊆ Set.Ioo (0 : ℝ) 1 →
-          ContDiffAt ℝ 2 (fun q : ℝ × ℝ => Φ (fun x => u x + q.1 * φ x + q.2 * ψ x)) (0, 0)) := by
+theorem OMA.solution : type_of% @OMA.S_mo_207376.main := by
   intro p hp ⟨Φ, hderiv_eq, hc2⟩
   let b : ContDiffBump (1 / 2 : ℝ) := ⟨1 / 8, 1 / 4, by norm_num, by norm_num⟩
   let η : ℝ → ℝ := b
@@ -180,132 +165,66 @@ private lemma mo_207376_proof :
     have h1 : ContDiffAt ℝ 1 (fderiv ℝ F) (0, 0) :=
       hF_c2.fderiv_right (by norm_num [minSmoothness])
     exact h1.differentiableAt one_ne_zero
-  let I₁ : ℝ → ℝ → ℝ := fun s t =>
-    ∫ x in (0 : ℝ)..1,
-      deriv (fun y => u₀ y + s * η y + t * ψ y) x *
-        |deriv (fun y => u₀ y + s * η y + t * ψ y) x| ^ (p - 2) * η x
-  let I₂ : ℝ → ℝ → ℝ := fun s t =>
-    ∫ x in (0 : ℝ)..1,
-      deriv (fun y => u₀ y + s * η y + t * ψ y) x *
-        |deriv (fun y => u₀ y + s * η y + t * ψ y) x| ^ (p - 2) * ψ x
-  have hfderiv_10 : ∀ q ∈ V, fderiv ℝ F q (1, 0) = I₁ q.1 q.2 := by
-    intro ⟨s, t⟩ hq
-    let w : ℝ → ℝ := fun y => u₀ y + s * η y + t * ψ y
-    have hw_smooth : ContDiff ℝ (⊤ : ℕ∞) w :=
-      (hu₀_smooth.add (contDiff_const.mul hη_smooth)).add (contDiff_const.mul hψ_smooth)
-    have hdir1 := hderiv_eq w η hw_smooth hη_smooth hη_supp hη_tsupp
-    have hdir1' : HasDerivAt (fun h : ℝ => F (s + h, t)) (I₁ s t) 0 := by
-      have hfun : (fun h : ℝ => F (s + h, t)) = (fun h : ℝ => Φ (fun y => w y + h * η y)) := by
-        funext h
-        dsimp [F, w]
-        congr 1
-        ext y
-        ring
-      rw [hfun]
-      exact hdir1
-    have hcurve : HasDerivAt (fun h : ℝ => (s + h, t)) (1, 0) 0 := by
-      simpa using ((hasDerivAt_id 0).const_add s).prodMk (hasDerivAt_const 0 t)
-    have hdir2 : HasDerivAt (fun h : ℝ => F (s + h, t)) (fderiv ℝ F (s, t) (1, 0)) 0 :=
-      (hF_diff (s, t) hq).hasFDerivAt.comp_hasDerivAt_of_eq 0 hcurve (by simp)
-    exact hdir2.unique hdir1'
-  have hfderiv_01 : ∀ q ∈ V, fderiv ℝ F q (0, 1) = I₂ q.1 q.2 := by
-    intro ⟨s, t⟩ hq
-    let w : ℝ → ℝ := fun y => u₀ y + s * η y + t * ψ y
-    have hw_smooth : ContDiff ℝ (⊤ : ℕ∞) w :=
-      (hu₀_smooth.add (contDiff_const.mul hη_smooth)).add (contDiff_const.mul hψ_smooth)
-    have hdir1 := hderiv_eq w ψ hw_smooth hψ_smooth hψ_supp hψ_tsupp
-    have hdir1' : HasDerivAt (fun h : ℝ => F (s, t + h)) (I₂ s t) 0 := by
-      have hfun : (fun h : ℝ => F (s, t + h)) = (fun h : ℝ => Φ (fun y => w y + h * ψ y)) := by
-        funext h
-        dsimp [F, w]
-        congr 1
-        ext y
-        ring
-      rw [hfun]
-      exact hdir1
-    have hcurve : HasDerivAt (fun h : ℝ => (s, t + h)) (0, 1) 0 := by
-      simpa using (hasDerivAt_const 0 s).prodMk ((hasDerivAt_id 0).const_add t)
-    have hdir2 : HasDerivAt (fun h : ℝ => F (s, t + h)) (fderiv ℝ F (s, t) (0, 1)) 0 :=
-      (hF_diff (s, t) hq).hasFDerivAt.comp_hasDerivAt_of_eq 0 hcurve (by simp)
-    exact hdir2.unique hdir1'
-  have hG₂ : HasDerivAt (fun s : ℝ => fderiv ℝ F (s, 0) (0, 1))
-      (fderiv ℝ (fderiv ℝ F) (0, 0) (1, 0) (0, 1)) 0 := by
-    have happly : HasFDerivAt (fun q : ℝ × ℝ => fderiv ℝ F q (0, 1))
-        ((ContinuousLinearMap.apply ℝ ℝ ((0 : ℝ), (1 : ℝ))).comp (fderiv ℝ (fderiv ℝ F) (0, 0)))
-        (0, 0) :=
-      (ContinuousLinearMap.apply ℝ ℝ ((0 : ℝ), (1 : ℝ))).hasFDerivAt.comp (0, 0) hF'_diff.hasFDerivAt
-    have hcurve : HasDerivAt (fun s : ℝ => (s, (0 : ℝ))) (1, 0) 0 := by
-      simpa using (hasDerivAt_id 0).prodMk (hasDerivAt_const 0 0)
-    exact happly.comp_hasDerivAt_of_eq 0 hcurve (by simp)
-  have hG₁ : HasDerivAt (fun t : ℝ => fderiv ℝ F (0, t) (1, 0))
-      (fderiv ℝ (fderiv ℝ F) (0, 0) (0, 1) (1, 0)) 0 := by
-    have happly : HasFDerivAt (fun q : ℝ × ℝ => fderiv ℝ F q (1, 0))
-        ((ContinuousLinearMap.apply ℝ ℝ ((1 : ℝ), (0 : ℝ))).comp (fderiv ℝ (fderiv ℝ F) (0, 0)))
-        (0, 0) :=
-      (ContinuousLinearMap.apply ℝ ℝ ((1 : ℝ), (0 : ℝ))).hasFDerivAt.comp (0, 0) hF'_diff.hasFDerivAt
-    have hcurve : HasDerivAt (fun t : ℝ => ((0 : ℝ), t)) (0, 1) 0 := by
-      simpa using (hasDerivAt_const 0 0).prodMk (hasDerivAt_id 0)
-    exact happly.comp_hasDerivAt_of_eq 0 hcurve (by simp)
-  have hI₂_ev : (fun s : ℝ => I₂ s 0) =ᶠ[𝓝 0] (fun s : ℝ => fderiv ℝ F (s, 0) (0, 1)) := by
-    have hev : ∀ᶠ s in 𝓝 (0 : ℝ), (s, (0 : ℝ)) ∈ V :=
-      (continuous_id.prodMk continuous_const).continuousAt.eventually (hV_open.mem_nhds h00_V)
-    filter_upwards [hev] with s hs
-    exact (hfderiv_01 (s, 0) hs).symm
-  have hI₁_ev : (fun t : ℝ => I₁ 0 t) =ᶠ[𝓝 0] (fun t : ℝ => fderiv ℝ F (0, t) (1, 0)) := by
-    have hev : ∀ᶠ t in 𝓝 (0 : ℝ), ((0 : ℝ), t) ∈ V :=
-      (continuous_const.prodMk continuous_id).continuousAt.eventually (hV_open.mem_nhds h00_V)
+  -- The two orders of differentiation use the same affine line calculation.
+  let line (q v : ℝ × ℝ) (t : ℝ) := (q.1 + t * v.1, q.2 + t * v.2)
+  have line_zero (q v : ℝ × ℝ) : line q v 0 = q := by simp [line]
+  have hline (q v : ℝ × ℝ) : HasDerivAt (line q v) v 0 := by
+    simpa [line] using
+      (((hasDerivAt_id (0 : ℝ)).mul_const v.1).const_add q.1).prodMk
+        (((hasDerivAt_id (0 : ℝ)).mul_const v.2).const_add q.2)
+  have mixed (a d : ℝ × ℝ) (φ χ : ℝ → ℝ)
+      (hφ : ContDiff ℝ (⊤ : ℕ∞) φ) (hχ : ContDiff ℝ (⊤ : ℕ∞) χ)
+      (hc : HasCompactSupport χ) (hs : tsupport χ ⊆ Ioo (0 : ℝ) 1)
+      (ha : ∀ x, a.1 * η x + a.2 * ψ x = φ x)
+      (hd : ∀ x, d.1 * η x + d.2 * ψ x = χ x) :
+      fderiv ℝ (fderiv ℝ F) (0, 0) a d =
+        ∫ x in (0 : ℝ)..1, (p - 1) * deriv φ x * χ x := by
+    have happly : HasFDerivAt (fun q : ℝ × ℝ => fderiv ℝ F q d)
+        ((ContinuousLinearMap.apply ℝ ℝ d).comp (fderiv ℝ (fderiv ℝ F) (0, 0))) (0, 0) :=
+      (ContinuousLinearMap.apply ℝ ℝ d).hasFDerivAt.comp (0, 0) hF'_diff.hasFDerivAt
+    have hsec : HasDerivAt (fun t => fderiv ℝ F (line (0, 0) a t) d)
+        (fderiv ℝ (fderiv ℝ F) (0, 0) a d) 0 :=
+      happly.comp_hasDerivAt_of_eq 0 (hline (0, 0) a) (by simp [line_zero])
+    have hφ' : ContDiff ℝ (⊤ : ℕ∞) (deriv φ) := hφ.deriv'
+    have hJ := hasDerivAt_J p hφ'.continuous hχ.continuous
+    refine hsec.unique (hJ.congr_of_eventuallyEq ?_)
+    have hev : ∀ᶠ t in 𝓝 (0 : ℝ), line (0, 0) a t ∈ V :=
+      (hline (0, 0) a).continuousAt.eventually
+        (hV_open.mem_nhds (by rw [line_zero]; exact h00_V))
     filter_upwards [hev] with t ht
-    exact (hfderiv_10 (0, t) ht).symm
-  have hI₂_deriv1 : HasDerivAt (fun s : ℝ => I₂ s 0)
-      (fderiv ℝ (fderiv ℝ F) (0, 0) (1, 0) (0, 1)) 0 :=
-    hG₂.congr_of_eventuallyEq hI₂_ev
-  have hI₁_deriv1 : HasDerivAt (fun t : ℝ => I₁ 0 t)
-      (fderiv ℝ (fderiv ℝ F) (0, 0) (0, 1) (1, 0)) 0 :=
-    hG₁.congr_of_eventuallyEq hI₁_ev
+    let q := line (0, 0) a t
+    let w : ℝ → ℝ := fun x => u₀ x + t * φ x
+    have hw : ContDiff ℝ (⊤ : ℕ∞) w := hu₀_smooth.add (contDiff_const.mul hφ)
+    have hdir : HasDerivAt (fun s => F (line q d s)) (fderiv ℝ F q d) 0 :=
+      (hF_diff q ht).hasFDerivAt.comp_hasDerivAt_of_eq 0 (hline q d) (by simp [line_zero])
+    have hfun : (fun s => F (line q d s)) = (fun s => Φ (fun x => w x + s * χ x)) := by
+      funext s
+      dsimp [F, q, line, w]
+      congr 1
+      ext x
+      rw [← ha x, ← hd x]
+      ring
+    rw [hfun] at hdir
+    refine (hdir.unique (hderiv_eq w χ hw hχ hc hs)).trans ?_
+    refine intervalIntegral.integral_congr fun x _ => ?_
+    have hdx : HasDerivAt w (1 + t * deriv φ x) x :=
+      (hasDerivAt_id x).add (((hφ.differentiable (by simp) x).hasDerivAt).const_mul t)
+    rw [hdx.deriv]
   have hη_diff : ∀ x, HasDerivAt η (ψ x) x := fun x =>
     (hη_smooth.differentiable (by simp) x).hasDerivAt
   have hψ_diff : ∀ x, HasDerivAt ψ (deriv ψ x) x := fun x =>
     (hψ_smooth.differentiable (by simp) x).hasDerivAt
-  have hI₂_eq : (fun s : ℝ => I₂ s 0) =
-      (fun s : ℝ => ∫ x in (0 : ℝ)..1, (1 + s * ψ x) * |1 + s * ψ x| ^ (p - 2) * ψ x) := by
-    ext s
-    dsimp [I₂]
-    refine intervalIntegral.integral_congr fun x _ => ?_
-    have hdx : deriv (fun y => u₀ y + s * η y + 0 * ψ y) x = 1 + s * ψ x := by
-      have hd : HasDerivAt (fun y => u₀ y + s * η y + 0 * ψ y) (1 + s * ψ x + 0 * deriv ψ x) x :=
-        ((hasDerivAt_id x).add ((hη_diff x).const_mul s)).add ((hψ_diff x).const_mul 0)
-      simpa using hd.deriv
-    rw [hdx]
-  have hI₁_eq : (fun t : ℝ => I₁ 0 t) =
-      (fun t : ℝ => ∫ x in (0 : ℝ)..1,
-        (1 + t * deriv ψ x) * |1 + t * deriv ψ x| ^ (p - 2) * η x) := by
-    ext t
-    dsimp [I₁]
-    refine intervalIntegral.integral_congr fun x _ => ?_
-    have hdx : deriv (fun y => u₀ y + 0 * η y + t * ψ y) x = 1 + t * deriv ψ x := by
-      have hd : HasDerivAt (fun y => u₀ y + 0 * η y + t * ψ y) (1 + 0 * ψ x + t * deriv ψ x) x :=
-        ((hasDerivAt_id x).add ((hη_diff x).const_mul 0)).add ((hψ_diff x).const_mul t)
-      simpa using hd.deriv
-    rw [hdx]
   have hψ_cont : Continuous ψ := hψ_smooth.continuous
   have hdψ_smooth : ContDiff ℝ (⊤ : ℕ∞) (deriv ψ) := hψ_smooth.deriv'
   have hdψ_cont : Continuous (deriv ψ) := hdψ_smooth.continuous
   have hη_cont : Continuous η := hη_smooth.continuous
-  have hI₂_deriv2 : HasDerivAt (fun s : ℝ => I₂ s 0)
-      (∫ x in (0 : ℝ)..1, (p - 1) * ψ x * ψ x) 0 := by
-    rw [hI₂_eq]
-    exact hasDerivAt_J p hψ_cont hψ_cont
-  have hI₁_deriv2 : HasDerivAt (fun t : ℝ => I₁ 0 t)
-      (∫ x in (0 : ℝ)..1, (p - 1) * deriv ψ x * η x) 0 := by
-    rw [hI₁_eq]
-    exact hasDerivAt_J p hdψ_cont hη_cont
   have heq_int : (∫ x in (0 : ℝ)..1, (p - 1) * ψ x * ψ x) =
       ∫ x in (0 : ℝ)..1, (p - 1) * deriv ψ x * η x := by
-    calc (∫ x in (0 : ℝ)..1, (p - 1) * ψ x * ψ x)
-        = fderiv ℝ (fderiv ℝ F) (0, 0) (1, 0) (0, 1) := hI₂_deriv2.unique hI₂_deriv1
-      _ = fderiv ℝ (fderiv ℝ F) (0, 0) (0, 1) (1, 0) := hsymm
-      _ = ∫ x in (0 : ℝ)..1, (p - 1) * deriv ψ x * η x :=
-          (hI₁_deriv1.unique hI₁_deriv2)
+    rw [mixed (1, 0) (0, 1) η ψ hη_smooth hψ_smooth hψ_supp hψ_tsupp
+          (by intro x; simp) (by intro x; simp),
+        mixed (0, 1) (1, 0) ψ η hψ_smooth hη_smooth hη_supp hη_tsupp
+          (by intro x; simp) (by intro x; simp)] at hsymm
+    exact hsymm
   have hibp : ∫ x in (0 : ℝ)..1, deriv ψ x * η x + ψ x * ψ x = 0 := by
     have h := intervalIntegral.integral_deriv_mul_eq_sub_of_hasDerivAt
       hψ_cont.continuousOn hη_cont.continuousOn
@@ -322,15 +241,7 @@ private lemma mo_207376_proof :
     exact hibp
   have heq_mul : (p - 1) * (∫ x in (0 : ℝ)..1, ψ x * ψ x) =
       (p - 1) * (∫ x in (0 : ℝ)..1, deriv ψ x * η x) := by
-    have hL : (∫ x in (0 : ℝ)..1, (p - 1) * ψ x * ψ x) =
-        (p - 1) * ∫ x in (0 : ℝ)..1, ψ x * ψ x := by
-      simp_rw [mul_assoc]
-      exact intervalIntegral.integral_const_mul (p - 1) (fun x => ψ x * ψ x)
-    have hR : (∫ x in (0 : ℝ)..1, (p - 1) * deriv ψ x * η x) =
-        (p - 1) * ∫ x in (0 : ℝ)..1, deriv ψ x * η x := by
-      simp_rw [mul_assoc]
-      exact intervalIntegral.integral_const_mul (p - 1) (fun x => deriv ψ x * η x)
-    linarith
+    simpa only [mul_assoc, intervalIntegral.integral_const_mul] using heq_int
   have hp1 : 0 < p - 1 := sub_pos.mpr hp
   have hint_zero : ∫ x in (0 : ℝ)..1, ψ x * ψ x = 0 := by nlinarith
   have hpos_int : 0 < ∫ x in (0 : ℝ)..1, ψ x * ψ x := by
@@ -365,6 +276,3 @@ private lemma mo_207376_proof :
     rw [hη_half, hη0, sub_zero, hzero_half] at hftc
     norm_num at hftc
   linarith
-
-theorem OMA.solution : type_of% @OMA.S_mo_207376.main := by
-  exact mo_207376_proof

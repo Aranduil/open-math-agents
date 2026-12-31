@@ -81,7 +81,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_127974.main := by
     rw [Matrix.one_apply]
     by_cases h : r = j.val
     · rw [if_pos (Fin.ext h), if_pos h]
-    · rw [if_neg (fun e => h (congrArg Fin.val e)), if_neg h]
+    · grind
   | cons x xs ih =>
     intro j r hr
     simp only [List.length_cons] at hr ⊢
@@ -100,13 +100,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_127974.main := by
         ext t
         simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert]
         constructor
-        · intro h
-          rcases Nat.lt_succ_iff_lt_or_eq.mp h with h | h
-          · exact Or.inr h
-          · exact Or.inl (Fin.ext h)
-        · rintro (h | h)
-          · rw [h]; exact Nat.lt_succ_self u
-          · omega
+        · grind
+        · grind
       have hnot : (⟨u, hu0⟩ : Fin n) ∉ Finset.univ.filter (fun t : Fin n => t.val < u) := by
         simp
       rw [hsplit, Finset.sum_insert hnot]

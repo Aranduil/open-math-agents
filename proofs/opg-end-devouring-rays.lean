@@ -2,7 +2,7 @@ import OMAStatements.S_opg_end_devouring_rays
 import Mathlib
 
 /-!
-We use the finite-prefix construction of Gollin and Heuer, arXiv:1704.06577.
+Based on @AkiRA-COM-FP and the finite-prefix construction of Gollin and Heuer, arXiv:1704.06577.
 A maximal disjoint family gives a countable set of vertices that every end ray visits
 arbitrarily far along its tail. The prefix construction preserves the starting vertices
 and makes each of those vertices inaccessible to any end ray avoiding the final family.
@@ -16,27 +16,16 @@ variable {V : Type} {G : SimpleGraph V} {r₀ r s t : ℕ → V}
 
 private theorem tail_avoids (hr : IsRay G r) (S : Finset V) :
     ∃ a, ∀ n ≥ a, r n ∉ S := by
-  have hfin : (r ⁻¹' (↑S : Set V)).Finite :=
-    S.finite_toSet.preimage hr.1.injOn
-  obtain ⟨a, ha⟩ := hfin.bddAbove
-  refine ⟨a + 1, ?_⟩
-  intro n hn hm
-  have hh : n ≤ a := ha hm
-  omega
+  obtain ⟨a, ha⟩ := (S.finite_toSet.preimage hr.1.injOn).bddAbove
+  exact ⟨a+1, fun _ hn hm => Nat.not_lt_of_ge (ha hm) hn⟩
 
-private theorem tail_reachable {S : Finset V} {a i j : ℕ}
-    (hr : IsRay G r) (hS : ∀ n ≥ a, r n ∉ S) (hai : a ≤ i) (haj : a ≤ j) :
-    (G.induce {v | v ∉ S}).Reachable ⟨r i, hS i hai⟩ ⟨r j, hS j haj⟩ := by
-  have forward (u v : ℕ) (hau : a ≤ u) (huv : u ≤ v) :
-      (G.induce {v | v ∉ S}).Reachable ⟨r u, hS u hau⟩
-        ⟨r v, hS v (hau.trans huv)⟩ := by
-    induction v, huv using Nat.le_induction with
-    | base => exact SimpleGraph.Reachable.rfl
-    | succ v huv ih =>
-      exact ih.trans (SimpleGraph.Adj.reachable (G := G.induce {v | v ∉ S}) (hr.2 v))
-  rcases le_total i j with hij | hji
-  · exact forward i j hai hij
-  · exact (forward j i haj hji).symm
+private theorem tail_reachable {S : Finset V} {a j : ℕ}
+    (hr : IsRay G r) (hS : ∀ n ≥ a, r n ∉ S) (haj : a ≤ j) :
+    (G.induce {v | v ∉ S}).Reachable ⟨r a, hS a le_rfl⟩ ⟨r j, hS j haj⟩ := by
+  induction j, haj using Nat.le_induction with
+  | base => exact SimpleGraph.Reachable.rfl
+  | succ j _ ih =>
+    exact ih.trans (SimpleGraph.Adj.reachable (G := G.induce {v | v ∉ S}) (hr.2 j))
 
 private theorem sameEnd_symm (h : SameEnd G r s) : SameEnd G s r := by
   intro S
@@ -48,9 +37,8 @@ private theorem sameEnd_trans (hs : IsRay G s) (hrs : SameEnd G r s) (hst : Same
   intro S
   obtain ⟨i, j, hi, hj, hit, hjt, h₁⟩ := hrs S
   obtain ⟨k, l, hk, hl, hkt, hlt, h₂⟩ := hst S
-  let u := max j k
-  have h₃ := tail_reachable hs hjt (le_refl j) (show j ≤ u by exact le_max_left _ _)
-  have h₄ := tail_reachable hs hkt (le_refl k) (show k ≤ u by exact le_max_right _ _)
+  have h₃ := tail_reachable hs hjt (le_max_left j k)
+  have h₄ := tail_reachable hs hkt (le_max_right j k)
   exact ⟨i, l, hi, hl, hit, hlt, h₁.trans (h₃.trans (h₄.symm.trans h₂))⟩
 
 private def shiftRay (r : ℕ → V) (i : ℕ) : ℕ → V := fun n => r (i + n)
@@ -82,25 +70,28 @@ private theorem rayVertices_countable {K : Set (ℕ → V)} (hK : K.Countable) :
     (rayVertices K).Countable :=
   hK.biUnion (fun r _ => Set.countable_range r)
 
+-- Disjointness recovers the ray and injectivity then recovers the index.
+private theorem eval_inj {K : Set (ℕ → V)} (hr : ∀ r ∈ K, IsEndRay G r₀ r)
+    (hd : PairwiseDisjointRays K) :
+    Function.Injective (fun p : K × ℕ => p.1.val p.2) := by
+  rintro ⟨r,i⟩ ⟨s,j⟩ h
+  have e : r = s := Subtype.ext (by
+    by_contra hn
+    exact hd _ r.prop _ s.prop hn i j h)
+  subst s
+  exact Prod.ext rfl ((hr _ r.prop).1.1 h)
+
 private theorem packing_countable {C K : Set (ℕ → V)} (hC : C.Countable)
     (hdev : Devours G r₀ C) (hK : ∀ r ∈ K, IsEndRay G r₀ r)
     (hdis : PairwiseDisjointRays K) : K.Countable := by
   classical
-  have hw : ∀ r : K, ∃ v ∈ rayVertices C, v ∈ Set.range r.val := by
-    intro r
-    obtain ⟨s, hs, m, n, he⟩ := hdev r.val (hK r.val r.property)
-    exact ⟨s n, mem_rayVertices.mpr ⟨s, hs, n, rfl⟩, m, he⟩
-  choose f hf_C hf_range using hw
-  let e : K → rayVertices C := fun r => ⟨f r, hf_C r⟩
-  have h_e : Function.Injective e := by
-    intro r s he
-    by_contra hne
-    obtain ⟨m, hm⟩ := hf_range r
-    obtain ⟨n, hn⟩ := hf_range s
-    exact hdis _ r.property _ s.property (fun h => hne (Subtype.ext h)) m n
-      (hm.trans ((congrArg Subtype.val he).trans hn.symm))
-  let : Countable ↑(rayVertices C) := (rayVertices_countable hC).to_subtype
-  exact h_e.countable
+  have hc := (rayVertices_countable hC).preimage_of_injOn (eval_inj hK hdis).injOn
+  change Countable K
+  apply Set.countable_univ_iff.mp
+  apply (hc.image Prod.fst).mono
+  intro r _
+  obtain ⟨s, hs, m, n, he⟩ := hdev _ (hK _ r.prop)
+  exact ⟨(r,m), mem_rayVertices.mpr ⟨s, hs, n, he.symm⟩, rfl⟩
 
 private theorem maximal_packing (r₀ : ℕ → V) :
     ∃ R : Set (ℕ → V), (∀ r ∈ R, IsEndRay G r₀ r) ∧
@@ -128,17 +119,17 @@ private theorem maximal_packing (r₀ : ℕ → V) :
   have hinsert : insert r R ∈ pack := by
     refine ⟨?_, ?_⟩
     · intro s hs
-      rcases Set.mem_insert_iff.mp hs with rfl | hs
-      · exact hr
-      · exact hrays s hs
-    · intro s hs t ht hne m n
-      rcases Set.mem_insert_iff.mp hs with he | hs
-      · subst s
-        exact hmiss t ((Set.mem_insert_iff.mp ht).resolve_left (Ne.symm hne)) m n
-      · rcases Set.mem_insert_iff.mp ht with he | ht
-        · subst t
-          exact (hmiss s hs n m).symm
-        · exact hdis s hs t ht hne m n
+      rcases Set.mem_insert_iff.mp hs with h | h
+      · exact h.symm ▸ hr
+      · exact hrays s h
+    intro s hs t ht hne m n
+    rcases Set.mem_insert_iff.mp hs with h | hs <;> rcases Set.mem_insert_iff.mp ht with k | ht
+    · exact (hne (h.trans k.symm)).elim
+    · subst s
+      exact hmiss _ ht m n
+    · subst t
+      exact (hmiss _ hs n m).symm
+    · exact hdis _ hs _ ht hne m n
   have hrR : r ∈ R :=
     hR.le_of_ge hinsert (Set.subset_insert _ _) (Set.mem_insert _ _)
   exact hmiss r hrR 0 0 rfl
@@ -156,46 +147,23 @@ private theorem endRay_of_recurrent {R : Set (ℕ → V)}
   classical
   refine ⟨hr, ?_⟩
   intro S
-  let cutHits : R → Set V := fun s => Set.range s.val ∩ (↑S : Set V)
-  have hdisj : Pairwise fun s t : R => Disjoint (cutHits s) (cutHits t) := by
-    intro s t hne
-    refine Set.disjoint_left.mpr ?_
-    intro v hs ht
-    obtain ⟨m, hm⟩ := hs.1
-    obtain ⟨n, hn⟩ := ht.1
-    exact hdis _ s.property _ t.property (fun he => hne (Subtype.ext he)) m n
-      (hm.trans hn.symm)
-  have hunion : (⋃ s, cutHits s).Finite := S.finite_toSet.subset (by
-    intro v hv
-    obtain ⟨s, hs⟩ := Set.mem_iUnion.mp hv
-    exact hs.2)
-  have hbad : {s : R | (cutHits s).Nonempty}.Finite :=
-    ((Set.finite_iUnion_iff hdisj).mp hunion).2
-  have htail : ∀ s : R, ∃ a, ∀ n ≥ a, s.val n ∉ S :=
-    fun s => tail_avoids (hR s.val s.property).1 S
-  choose a ha using htail
-  let E : Set V := ⋃ s ∈ {s : R | (cutHits s).Nonempty}, s.val '' {n | n < a s}
-  have hE : E.Finite := hbad.biUnion (fun s _ => (Set.finite_lt_nat _).image s.val)
+  -- Every cut hit rules out only a finite prefix on its unique ray.
+  let hits := (fun p : R × ℕ => p.1.val p.2) ⁻¹' (↑S : Set V)
+  have hf : hits.Finite := S.finite_toSet.preimage (eval_inj hR hdis).injOn
+  let E := ⋃ p ∈ hits, p.1.val '' Set.Iic p.2
+  have hE : E.Finite := hf.biUnion fun p _ => (Set.finite_Iic _).image _
   obtain ⟨b, hb⟩ := tail_avoids hr S
   obtain ⟨c, hc⟩ := tail_avoids hr hE.toFinset
   obtain ⟨j, hj, hv⟩ := hrec (max b c)
   obtain ⟨s, hs, k, hk⟩ := mem_rayVertices.mp hv
-  let q : R := ⟨s, hs⟩
   have hkc : ∀ n ≥ k, s n ∉ S := by
-    by_cases hq : (cutHits q).Nonempty
-    · have hka : a q ≤ k := by
-        by_contra! hlt
-        have he : r j ∈ E :=
-          Set.mem_iUnion.mpr ⟨q, Set.mem_iUnion.mpr ⟨hq, k, hlt, hk⟩⟩
-        exact hc j ((le_max_right b c).trans hj) (hE.mem_toFinset.mpr he)
-      exact fun n hn => ha q n (hka.trans hn)
-    · intro n _ hsn
-      exact hq ⟨s n, ⟨⟨n, rfl⟩, hsn⟩⟩
+    intro n hn hsn
+    apply hc j ((le_max_right b c).trans hj)
+    exact hE.mem_toFinset.mpr (Set.mem_iUnion.mpr
+      ⟨(⟨s,hs⟩,n), Set.mem_iUnion.mpr ⟨hsn,k,hn,hk⟩⟩)
   obtain ⟨i, l, hi, hl, hit, hlt, hlink⟩ := (hR s hs).2 S
-  have hmove := tail_reachable (hR s hs).1 hlt (le_refl l)
-    (show l ≤ max l k by exact le_max_left _ _)
-  have hback := tail_reachable (hR s hs).1 hkc (le_refl k)
-    (show k ≤ max l k by exact le_max_right _ _)
+  have hmove := tail_reachable (hR s hs).1 hlt (le_max_left l k)
+  have hback := tail_reachable (hR s hs).1 hkc (le_max_right l k)
   have hbj : b ≤ j := (le_max_left b c).trans hj
   have hend := (hlink.trans (hmove.trans hback.symm))
   have heq : (⟨s k, hkc k le_rfl⟩ : {v // v ∉ S}) = ⟨r j, hb j hbj⟩ :=
@@ -356,8 +324,7 @@ private def activeVertices (F : ℕ → ℕ → V) (d : ℕ → ℕ) : Set V :=
 
 private theorem active_finite {F : ℕ → ℕ → V} {d : ℕ → ℕ}
     (hd : {i | d i ≠ 0}.Finite) : (activeVertices F d).Finite := by
-  refine hd.biUnion (fun i _ => ?_)
-  exact ((Set.finite_lt_nat (d i + 1)).subset (fun n hn => Nat.lt_succ_of_le hn)).image _
+  exact hd.biUnion fun i _ => (Set.finite_Iic (d i)).image _
 
 private theorem active_fixed (F : ℕ → ℕ → V) (d : ℕ → ℕ) :
     activeVertices F d ⊆ fixedVertices F d := by
@@ -370,13 +337,7 @@ private def Avoids (r : ℕ → V) (A : Set V) : Prop := ∀ n, r n ∉ A
 
 private theorem disjoint_range_iff_avoids {A : Set V} :
     Disjoint (Set.range r) A ↔ Avoids r A := by
-  constructor
-  · intro h n hn
-    exact (Set.disjoint_left.mp h) ⟨n, rfl⟩ hn
-  · intro h
-    refine Set.disjoint_left.mpr ?_
-    rintro _ ⟨n, rfl⟩ hn
-    exact h n hn
+  simp [Set.disjoint_left, Avoids]
 
 private structure Packing (G : SimpleGraph V) (r₀ : ℕ → V) (start : ℕ → V) where
   ray : ℕ → ℕ → V
@@ -862,12 +823,10 @@ private theorem end_ray_packing_fusion {start : ℕ → V} {R : Set (ℕ → V)}
   obtain ⟨n, i, l, hl, he⟩ := hB s' hs' hs₀
   exact hMiss i (m + n) l (((hQL i).2 l hl).symm.trans he).symm
 
-theorem end_rays_main :
-    ∀ (V : Type) (G : SimpleGraph V) (r₀ : ℕ → V), IsRay G r₀ →
-      (∃ C : Set (ℕ → V), C.Countable ∧ (∀ r ∈ C, IsRay G r) ∧ Devours G r₀ C) →
-      ∀ K : Set (ℕ → V), K.Infinite → (∀ r ∈ K, IsEndRay G r₀ r) → PairwiseDisjointRays K →
-        ∃ K' : Set (ℕ → V), (∀ r ∈ K', IsEndRay G r₀ r) ∧ PairwiseDisjointRays K' ∧
-          Devours G r₀ K' ∧ (fun r => r 0) '' K' = (fun r => r 0) '' K := by
+end EndRaysDraft
+
+open EndRaysDraft SimpleGraph Set OMA.S_opg_end_devouring_rays in
+theorem OMA.solution : type_of% @OMA.S_opg_end_devouring_rays.main := by
   classical
   intro V G r₀ hanchor hcount K hInf hEnd hDis
   obtain ⟨C, hC, _, hDev⟩ := hcount
@@ -899,14 +858,7 @@ theorem end_rays_main :
   · ext v
     constructor
     · rintro ⟨_, ⟨i, rfl⟩, he⟩
-      exact ⟨(e i).val, (e i).property, (FL.starting i).symm.trans he⟩
-    · rintro ⟨s, hs, hv⟩
-      let i := e.symm ⟨s, hs⟩
-      have he : e i = ⟨s, hs⟩ := e.apply_symm_apply _
-      exact ⟨FL.ray i, ⟨i, rfl⟩, (FL.starting i).trans
-        ((congrArg (fun r : K => r.val 0) he).trans hv)⟩
-
-end EndRaysDraft
-
-theorem OMA.solution : type_of% @OMA.S_opg_end_devouring_rays.main := by
-  exact EndRaysDraft.end_rays_main
+      exact ⟨_, (e i).property, (FL.starting i).symm.trans he⟩
+    · rintro ⟨s, hs, rfl⟩
+      obtain ⟨i, hi⟩ := e.surjective ⟨s,hs⟩
+      exact ⟨_, ⟨i,rfl⟩, (FL.starting i).trans (congrArg (fun r : K => r.val 0) hi)⟩

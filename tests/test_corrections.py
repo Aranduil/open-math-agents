@@ -162,6 +162,7 @@ class Corrections(unittest.TestCase):
         self.write(name, statement(pid, header))
         git("add", name)
         git("commit", "-qm", "submission")
+        shutil.rmtree(self.root / "content", ignore_errors=True)
         for f in (self.root / "statements").glob("*.lean"):
             if f.stem != pid:
                 f.unlink()
@@ -170,6 +171,34 @@ class Corrections(unittest.TestCase):
         restored = sorted(f.name for f in (self.root / "statements").glob("*.lean") if f.stem != pid)
         out, _ = self.lint(pid, header)
         return restored, out
+
+    def test_proposal_literal_predecessor_is_not_an_edition(self):
+        (self.root / "content/proposals").mkdir(parents=True)
+        self.write("content/proposals/sample-c2.json", {})
+        self.write("statements/sample-c2.lean", statement("sample-c2"))
+        _, out = self.staged("sample-c3", "-- corrects: sample-c2\n")
+        self.assertIn("correction number must be 2", "\n".join(out["errors"]))
+
+    def test_literal_proposal_wins_over_correction(self):
+        (self.root / "content/proposals").mkdir(parents=True)
+        self.write("content/proposals/sample-c2.json", {})
+        _, out = self.staged("sample-c2", "")
+        self.assertTrue(out["ok"], out)
+
+    def test_physics_correction_requires_lean_contract(self):
+        self.write("data/extra.json", {"problems": []})
+        (self.root / "content/physics/problems").mkdir(parents=True)
+        self.write("content/physics/problems/sample.json", {"verify": "answer"})
+        _, out = self.staged("sample-c2", "-- corrects: sample\n")
+        self.assertFalse(out["ok"], out)
+
+    def test_physics_third_edition(self):
+        self.write("data/extra.json", {"problems": []})
+        (self.root / "content/physics/problems").mkdir(parents=True)
+        self.write("content/physics/problems/sample.json", {"verify": "lean"})
+        self.write("statements/sample-c2.lean", statement("sample-c2", "-- corrects: sample\n"))
+        _, out = self.staged("sample-c3", "-- corrects: sample-c2\n")
+        self.assertTrue(out["ok"], out)
 
     def test_checkout_restores_the_parent_of_a_c2(self):
         self.write("statements/other.lean", statement("other"))

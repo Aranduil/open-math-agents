@@ -151,60 +151,30 @@ private lemma log_bounds {n : ℕ} (hn : 2 ≤ n) :
 
 private theorem equivalent : type_of% @main := by
   let s (n : ℕ) := √(2 * (n : ℝ))
-  let w (n : ℕ) := (n : ℝ) * Real.log n
-  let g (n : ℕ) := s n * w n
   have hs : Tendsto s atTop atTop :=
     Real.tendsto_sqrt_atTop.comp
       (Filter.Tendsto.const_mul_atTop (by norm_num : (0 : ℝ) < 2)
         tendsto_natCast_atTop_atTop)
-  have hi : Tendsto (fun n => (s n)⁻¹) atTop (𝓝 0) :=
-    tendsto_inv_atTop_zero.comp hs
-  have htwo : ∀ᶠ n : ℕ in atTop, 2 ≤ n := eventually_ge_atTop 2
-  have hspos (n : ℕ) (hn : 2 ≤ n) : 0 < s n := by
-    have : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
-    dsimp [s]
-    positivity
-  have hwpos (n : ℕ) (hn : 2 ≤ n) : 0 < w n := by
-    have hn' : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
-    exact mul_pos (by linarith) (Real.log_pos hn')
-  have hlow (c : ℝ) : Tendsto (fun n => 1 - c * (s n)⁻¹) atTop (𝓝 1) := by
-    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub (hi.const_mul c)
-  have hupp : Tendsto (fun n => 1 + (s n)⁻¹) atTop (𝓝 1) := by
-    simpa using (tendsto_const_nhds (x := (1 : ℝ))).add hi
-  have hleft : IsEquivalent atTop (fun n => Real.log (a n : ℝ)) g := by
-    apply isEquivalent_of_tendsto_one
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' (hlow 2) hupp ?_ ?_
-    · filter_upwards [htwo] with n hn
-      change 1 - 2 * (s n)⁻¹ ≤ Real.log (a n : ℝ) / (s n * w n)
-      apply (le_div_iff₀ (mul_pos (hspos n hn) (hwpos n hn))).2
-      have h : (1 - 2 * (s n)⁻¹) * (s n * w n) = (s n - 2) * w n := by
-        field_simp [(hspos n hn).ne']
-      rw [h]
-      exact (log_bounds hn).1
-    · filter_upwards [htwo] with n hn
-      change Real.log (a n : ℝ) / (s n * w n) ≤ 1 + (s n)⁻¹
-      apply (div_le_iff₀ (mul_pos (hspos n hn) (hwpos n hn))).2
-      have h : (1 + (s n)⁻¹) * (s n * w n) = (s n + 1) * w n := by
-        field_simp [(hspos n hn).ne']
-      rw [h]
-      exact (log_bounds hn).2
-  refine hleft.trans (IsEquivalent.symm ?_)
-  apply isEquivalent_of_tendsto_one
-  refine (hlow (1 / 2)).congr' ?_
-  filter_upwards [htwo] with n hn
-  have hn' : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+  apply IsLittleO.isEquivalent
+  apply isLittleO_iff.mpr
+  intro c hc
+  filter_upwards [eventually_ge_atTop 2,hs.eventually_ge_atTop (3/2/c+1/2)] with n hn h
+  have hn1 : (1 : ℝ) < n := by exact_mod_cast (show 1<n by omega)
+  have hn' : (0 : ℝ) < n := by linarith
   have hp : Real.sqrt 2 * (n : ℝ) ^ ((3 : ℝ) / 2) = s n * n := by
     rw [show (3 : ℝ) / 2 = 1 / 2 + 1 by norm_num, Real.rpow_add hn', Real.rpow_one,
       ← Real.sqrt_eq_rpow]
     unfold s
     rw [Real.sqrt_mul (by norm_num : (0 : ℝ) ≤ 2)]
     ring
-  change 1 - (1 / 2 : ℝ) * (s n)⁻¹ =
-    ((Real.sqrt 2 * (n : ℝ) ^ ((3 : ℝ) / 2) - (n : ℝ) / 2) * Real.log n) / g n
-  rw [hp]
-  unfold g w
-  have hn1 : (1 : ℝ) < n := by exact_mod_cast (show 1 < n by omega)
-  field_simp [(hspos n hn).ne', hn'.ne', (Real.log_pos hn1).ne']
+  simp only [Pi.sub_apply,Real.norm_eq_abs,hp]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left (le_abs_self _) hc.le)
+  have v := (div_le_iff₀ hc).mp (show 3/2/c ≤ s n-1/2 by linarith)
+  have w := mul_le_mul_of_nonneg_right v (mul_nonneg hn'.le (Real.log_pos hn1).le)
+  obtain ⟨l,u⟩ := log_bounds hn
+  rw [abs_le]
+  unfold s at *
+  constructor <;> linarith only [l,u,w]
 
 end OMA.S_oeis_a292306
 

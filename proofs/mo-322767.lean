@@ -11,7 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_322767.main := by
     simp only [hw, ENNReal.tsum_coe_ne_top_iff_summable, ← NNReal.summable_coe]
     refine (summable_nat_add_iff (f := fun n : ℕ => (n : ℝ) ^ (-p)) 1).trans ?_
     rw [Real.summable_nat_rpow]
-    constructor <;> intro h <;> linarith
+    simp
   have he : {ω | ∀ N : ℕ, ∃ n ≥ N, ω ∈ A n} = limsup A atTop := by
     ext ω
     simp [Filter.limsup_eq_iInf_iSup_of_nat]
@@ -19,5 +19,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_322767.main := by
   split_ifs with h
   · apply measure_limsup_eq_one hA hind
     by_contra hn
-    exact (not_lt_of_ge h) (hc.mp hn)
+    grind
   · exact measure_limsup_atTop_eq_zero (hc.mpr (lt_of_not_ge h))

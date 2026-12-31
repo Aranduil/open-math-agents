@@ -1,107 +1,82 @@
 import OMAStatements.S_mo_423623
 
-namespace Mo423623Proof
-
 open OMA.S_mo_423623
+open scoped BigOperators
 
-private lemma mem_convexHull_of_weights {n : ℕ} (b s : ℝ) (x : Fin n → ℝ)
-    (w : Option (Fin n) → ℝ) (hw : ∀ v, 0 ≤ w v) (hsum : ∑ v : Option (Fin n), w v = 1)
-    (hcomb : ∑ v : Option (Fin n), w v • vertices n b s v = x) :
-    x ∈ convexHull ℝ (Set.range (vertices n b s)) := by
+private lemma mem_hull_of_weights {n : ℕ} (b s : ℝ) (a : Fin n → ℝ)
+    (ha : ∀ j, 0 ≤ a j) (hsum : ∑ j, a j ≤ 1) :
+    (fun j => b + s * a j) ∈ convexHull ℝ (Set.range (vertices n b s)) := by
+  -- The base vertex receives the weight left over from the axis vertices.
+  let w : Option (Fin n) → ℝ
+    | none => 1 - ∑ j, a j
+    | some j => a j
+  have hw : ∑ i, w i = 1 := by
+    rw [Fintype.sum_option]
+    change 1 - (∑ j, a j) + (∑ j, a j) = 1
+    ring
+  have hvertex (i : Option (Fin n)) (j : Fin n) :
+      vertices n b s i j = b + (if i = some j then s else 0) := by
+    cases i <;> simp [vertices]
+  have hcomb :
+      (∑ i, w i • vertices n b s i) = fun j => b + s * a j := by
+    funext j
+    simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, hvertex,
+      mul_add, Finset.sum_add_distrib, mul_ite, mul_zero,
+      Finset.sum_ite_eq', Finset.mem_univ, if_true, ← Finset.sum_mul, hw, one_mul]
+    change b + a j * s = b + s * a j
+    rw [mul_comm (a j)]
   rw [← hcomb]
-  exact (convex_convexHull ℝ (Set.range (vertices n b s))).sum_mem
-    (fun v _ => hw v) hsum (fun v _ => subset_convexHull ℝ _ (Set.mem_range_self v))
+  refine (convex_convexHull ℝ _).sum_mem (w := w) ?_ hw ?_
+  · intro i _
+    cases i with
+    | none => exact sub_nonneg.mpr hsum
+    | some j => exact ha j
+  · intro i _
+    exact subset_convexHull ℝ _ ⟨i, rfl⟩
 
-end Mo423623Proof
-
-open OMA.S_mo_423623 Mo423623Proof in
 theorem OMA.solution : type_of% @OMA.S_mo_423623.main := by
-  intro n hn
-  set r : ℝ := (n : ℝ) / 2
-  have hn_real : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  have h2r : 2 * r = (n : ℝ) := by simp only [r]; ring
-  have hr_ge_one : 1 ≤ r := by linarith
-  have hr_pos : 0 < r := by linarith
-  refine ⟨?_, ?_⟩
+  intro n hn r
+  have hr : 1 ≤ r := by
+    have hn' : (2 : ℝ) ≤ n := by exact_mod_cast hn
+    dsimp [r]
+    linarith
+  have hr0 : 0 < r := by linarith
+  constructor
   · intro v j
     cases v with
-    | none =>
-      simp only [vertices, abs_zero, abs_one]
-      exact ⟨by linarith, hr_ge_one⟩
+    | none => simpa [vertices] using And.intro hr0.le hr
     | some i =>
-      simp only [vertices, zero_add]
-      split_ifs
-      · constructor
-        · rw [abs_of_pos hr_pos]
-        · rw [show (1 : ℝ) + -r = -(r - 1) by ring, abs_neg, abs_of_nonneg (by linarith)]
-          linarith
-      · simp only [add_zero, abs_zero, abs_one]
-        exact ⟨by linarith, hr_ge_one⟩
+      by_cases hij : i = j
+      · simp only [vertices, if_pos hij, zero_add, abs_of_nonneg hr0.le, le_refl,
+          true_and]
+        rw [abs_le]
+        constructor <;> linarith
+      · simpa [vertices, hij] using And.intro hr0.le hr
   · intro x hx
-    by_cases hle : ∑ j : Fin n, x j ≤ r
+    -- The coordinate sums from the two opposite corners add up to twice the radius.
+    by_cases h : ∑ j, x j ≤ r
     · left
-      let w : Option (Fin n) → ℝ
-        | none => 1 - (∑ j : Fin n, x j) / r
-        | some i => x i / r
-      refine mem_convexHull_of_weights 0 r x w ?_ ?_ ?_
-      · intro v
-        cases v with
-        | none =>
-          simp only [w]
-          have : (∑ j : Fin n, x j) / r ≤ 1 := (div_le_one hr_pos).mpr hle
-          linarith
-        | some i =>
-          simp only [w]
-          exact div_nonneg (hx i).1 hr_pos.le
-      · rw [Fintype.sum_option]
-        simp only [w, ← Finset.sum_div]
-        ring
-      · ext k
-        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        rw [Fintype.sum_option]
-        simp only [w, vertices, zero_add, mul_zero, zero_add]
-        rw [Finset.sum_eq_single k]
-        · simp only [ite_true]
-          field_simp [hr_pos.ne']
-        · intro i _ hik
-          simp [hik]
-        · intro hk; exact absurd (Finset.mem_univ k) hk
+      have hsum : ∑ j, x j / r ≤ 1 := by
+        rw [← Finset.sum_div, div_le_iff₀ hr0, one_mul]
+        exact h
+      have hx' := mem_hull_of_weights 0 r (fun j => x j / r)
+        (fun j => div_nonneg (hx j).1 hr0.le) hsum
+      have hrepr : (fun j => 0 + r * (x j / r)) = x := by
+        funext j
+        rw [zero_add, mul_comm r, div_mul_cancel₀ _ hr0.ne']
+      rwa [hrepr] at hx'
     · right
-      push Not at hle
-      have hsum_comp : ∑ j : Fin n, (1 - x j) ≤ r := by
-        have h1 : ∑ j : Fin n, (1 - x j) = (n : ℝ) - ∑ j : Fin n, x j := by
-          simp [Finset.sum_sub_distrib]
-        linarith
-      let w : Option (Fin n) → ℝ
-        | none => 1 - (∑ j : Fin n, (1 - x j)) / r
-        | some i => (1 - x i) / r
-      refine mem_convexHull_of_weights 1 (-r) x w ?_ ?_ ?_
-      · intro v
-        cases v with
-        | none =>
-          simp only [w]
-          have : (∑ j : Fin n, (1 - x j)) / r ≤ 1 := (div_le_one hr_pos).mpr hsum_comp
-          linarith
-        | some i =>
-          simp only [w]
-          exact div_nonneg (by linarith [(hx i).2]) hr_pos.le
-      · rw [Fintype.sum_option]
-        simp only [w, ← Finset.sum_div]
+      have hsum : ∑ j, (1 - x j) / r ≤ 1 := by
+        rw [← Finset.sum_div, div_le_iff₀ hr0, one_mul, Finset.sum_sub_distrib]
+        have hconst : ∑ _j : Fin n, (1 : ℝ) = n := by
+          simp
+        rw [hconst]
+        have hrn : (n : ℝ) = 2 * r := by dsimp [r]; ring
+        linarith [lt_of_not_ge h]
+      have hx' := mem_hull_of_weights 1 (-r) (fun j => (1 - x j) / r)
+        (fun j => div_nonneg (sub_nonneg.mpr (hx j).2) hr0.le) hsum
+      have hrepr : (fun j => 1 + (-r) * ((1 - x j) / r)) = x := by
+        funext j
+        rw [neg_mul, mul_comm r, div_mul_cancel₀ _ hr0.ne']
         ring
-      · ext k
-        simp only [Finset.sum_apply, Pi.smul_apply, smul_eq_mul]
-        rw [Fintype.sum_option]
-        simp only [w, vertices, mul_one]
-        have hsplit : ∑ i : Fin n, (1 - x i) / r * (1 + if i = k then -r else 0) =
-            (∑ i : Fin n, (1 - x i) / r) + ∑ i : Fin n, (1 - x i) / r * (if i = k then -r else 0) := by
-          rw [← Finset.sum_add_distrib]
-          refine Finset.sum_congr rfl (fun i _ => by ring)
-        rw [hsplit]
-        have hsingle : ∑ i : Fin n, (1 - x i) / r * (if i = k then -r else 0) = -(1 - x k) := by
-          rw [Finset.sum_eq_single k]
-          · simp only [ite_true]
-            field_simp [hr_pos.ne']
-          · intro i _ hik; simp [hik]
-          · intro hk; exact absurd (Finset.mem_univ k) hk
-        rw [hsingle, ← Finset.sum_div]
-        ring
+      rwa [hrepr] at hx'

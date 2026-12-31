@@ -1,22 +1,11 @@
 import OMAReductions.R_Erdos101_erdos_101_R2_H1_R2
-import Mathlib
-
-/-!
-# Pre-verified proof of PR #40245 H1 (`Erdos101.erdos_101.R2.H1.R2.H1`)
-Credit: @DPS0340
--/
-
-namespace Scratch40245H1
-
 open EuclideanGeometry
 open scoped Classical Finset
-
 private lemma four_lines_finite (S : Finset ℝ²) :
     (linesWithPointsFor 4 (S : Set ℝ²)).Finite := by
   apply (S.finite_toSet.image2 (fun p q => line[ℝ, p, q]) S.finite_toSet).subset
   rintro L ⟨⟨p, hp, q, hq, _, he⟩, _⟩
   exact ⟨p, hp, q, hq, he⟩
-
 private lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     (hL : L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     (S.filter (fun p => p ∈ L)).card = 4 := by
@@ -25,7 +14,6 @@ private lemma four_points {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
     simp [and_comm]
   rw [← Set.ncard_coe_finset, he]
   exact hL.2
-
 private lemma exists_rainbow_4 {S : Finset ℝ²} {A : Finset (AffineSubspace ℝ ℝ²)}
     (hA : ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) :
     ∃ V0 V1 V2 V3 : Finset ℝ²,
@@ -144,21 +132,7 @@ private lemma exists_rainbow_4 {S : Finset ℝ²} {A : Finset (AffineSubspace �
     A.filter (fun L => good f L), Finset.filter_subset _ A, hf, ?_⟩
   intro L hL
   exact (Finset.mem_filter.mp hL).2
-
-theorem h1 :
-    ∀ δ : ℝ, 0 < δ → ∃ ρ : ℝ, 0 < ρ ∧ ∃ N : ℕ,
-      ∀ S : Finset ℝ², N ≤ S.card → NonCollinearFor 5 (S : Set ℝ²) →
-      δ * (S.card : ℝ) ^ 2 ≤ (linesWithPointsFor 4 (S : Set ℝ²)).ncard →
-      ∃ V0 V1 V2 V3 : Finset ℝ²,
-        V0 ⊆ S ∧ V1 ⊆ S ∧ V2 ⊆ S ∧ V3 ⊆ S ∧
-        Disjoint V0 V1 ∧ Disjoint V0 V2 ∧ Disjoint V0 V3 ∧
-        Disjoint V1 V2 ∧ Disjoint V1 V3 ∧ Disjoint V2 V3 ∧
-        ∃ A : Finset (AffineSubspace ℝ ℝ²), ρ * (S.card : ℝ) ^ 2 ≤ A.card ∧
-          ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-            (V0.filter (fun p => p ∈ L)).card = 1 ∧
-            (V1.filter (fun p => p ∈ L)).card = 1 ∧
-            (V2.filter (fun p => p ∈ L)).card = 1 ∧
-            (V3.filter (fun p => p ∈ L)).card = 1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R2.H1 := by
   intro δ hδ
   refine ⟨δ / 256, by positivity, 0, ?_⟩
   intro S _ _ hnc
@@ -176,7 +150,3 @@ theorem h1 :
     linarith
   · intro L hL
     exact ⟨hAall_mem L (hBA hL), hBrainbow L hL⟩
-
-end Scratch40245H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R2.H1 := Scratch40245H1.h1

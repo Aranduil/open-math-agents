@@ -83,16 +83,7 @@ private theorem nb_iff {n : ℕ} (A : Fin n → Row) (i : Fin n) (j : Fin 3) (Q 
       exact ⟨fun ⟨i', h1, h2⟩ => ⟨i', by omega, h2⟩, fun ⟨i', h1, h2⟩ => ⟨i', by omega, h2⟩⟩
   unfold nb
   rw [hup, dnP_rowAt]
-  unfold hz nextTo
-  constructor
-  · rintro ⟨i', j', (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩), hP⟩
-    · left; obtain rfl : i' = i := Fin.ext h1; exact ⟨j', h2, hP⟩
-    · right; left; exact ⟨i', h1, j', h2, hP⟩
-    · right; right; exact ⟨i', h1, j', h2, hP⟩
-  · rintro (⟨j', h2, hP⟩ | ⟨i', h1, j', h2, hP⟩ | ⟨i', h1, j', h2, hP⟩)
-    · exact ⟨i, j', Or.inl ⟨rfl, h2⟩, hP⟩
-    · exact ⟨i', j', Or.inr (Or.inl ⟨h1, h2⟩), hP⟩
-    · exact ⟨i', j', Or.inr (Or.inr ⟨h1, h2⟩), hP⟩
+  simp [hz, nextTo, or_and_right, exists_or, ← Fin.ext_iff, and_assoc, exists_and_left]
 
 private theorem valid_iff (n : ℕ) (A : Fin n → Row) :
     valid n A ↔ Good n none A ∧ ∀ i : Fin n, i.val = 0 → A i 0 = 0 := by
@@ -305,42 +296,40 @@ private theorem a_rec (m : ℕ) : a (m + 3) = 4 * a (m + 2) + 17 * a (m + 1) := 
 private theorem gf :
     (1 - 4 * X - 17 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
       (2 * X ^ 2 : PowerSeries ℤ) := by
-  set s : PowerSeries ℤ := mk (fun n => if n = 0 then 0 else (a n : ℤ)) with hs
-  have hd : (1 - 4 * X - 17 * X ^ 2) * s =
-      s - (s * C (4 : ℤ)) * X ^ 1 - (s * C (17 : ℤ)) * X ^ 2 := by
-    simp only [pow_one, map_ofNat]
-    ring
-  have hn : (2 * X ^ 2 : PowerSeries ℤ) = C (2 : ℤ) * X ^ 2 := by
-    simp only [map_ofNat]
-  rw [hd, hn]
-  ext n
-  simp only [map_sub, coeff_mul_X_pow', coeff_mul_C, coeff_C, hs, coeff_mk]
-  match n with
-  | 0 | 1 | 2 => simp [a1, a2]
-  | m + 3 => have := a_rec m; simp; omega
+  rw [mul_comm]
+  ring_nf
+  ext (_ | _ | _ | m) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, a1, a2]
+  have h := a_rec m
+  norm_num [Nat.add_assoc]
+  omega
 
 private noncomputable def R (n : ℕ) : ℝ :=
   ((2 - Real.sqrt 21) ^ n * (2 + Real.sqrt 21) + (-2 + Real.sqrt 21) * (2 + Real.sqrt 21) ^ n) /
     (17 * Real.sqrt 21)
 
 private theorem R_rec (j : ℕ) : R (j + 2) = 4 * R (j + 1) + 17 * R j := by
-  unfold R
-  linear_combination (((2 - √21) ^ j * (2 + √21) + (-2 + √21) * (2 + √21) ^ j) / (17 * √21)) * Real.sq_sqrt (show (0:ℝ) ≤ 21 by norm_num)
+  have hs : Real.sqrt 21 ^ 2 = 21 := Real.sq_sqrt (by norm_num)
+  simp only [R, pow_add]
+  field_simp
+  grind
 
 private theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) := by
-  have hne : Real.sqrt 21 ≠ 0 := Real.sqrt_ne_zero'.2 (by norm_num)
   have hs : Real.sqrt 21 ^ 2 = 21 := Real.sq_sqrt (by norm_num)
   induction m with
   | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a1, R]; field_simp; ring
-    · rw [a2, R]; field_simp; linear_combination (-2 * Real.sqrt 21) * hs
+    norm_num [a1, a2, R]
+    all_goals field_simp
+    all_goals grind
   | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 3) : ℝ) = 4 * a (m + 2) + 17 * a (m + 1) := by exact_mod_cast a_rec m
-    have hR := R_rec (m + 1)
-    rw [show m + 1 + 2 = m + 3 from rfl, hr, h1, h2, hR]
+    refine ⟨ih.2, ?_⟩
+    have h := a_rec m
+    rify at h
+    have r := R_rec (m + 1)
+    norm_num [Nat.add_assoc] at r ⊢
+    rcases ih with ⟨h1, h2⟩
+    linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a231280.main := by
   refine ⟨gf, fun n hn => ?_⟩

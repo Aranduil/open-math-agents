@@ -1,6 +1,7 @@
 import OMAStatements.S_mo_194201
 import Mathlib.Combinatorics.Hall.Finite
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/5d243326ceed5c9227587e3e9455b0edf8f2812f/proofs/mo-194201.lean
 namespace OMA.S_mo_194201
 
 open SimpleGraph
@@ -92,6 +93,7 @@ private lemma tree_center [Finite V] (hT : G.IsTree) : CenterBound G G.diam := b
     have hd := path_length_eq_dist hT hright
     rw [Walk.length_append, Walk.drop_length] at hd
     exact hd.trans_le (hdiam.symm ▸ dist_le_diam htop)
+  have hmnl : m + n = p.length := by dsimp [m, n]; omega
   have hnear : min (G.dist v (p.getVert m)) (G.dist v (p.getVert n)) ≤ m := by
     have hqle := dist_le q'
     by_cases hjm : j ≤ m
@@ -102,18 +104,15 @@ private lemma tree_center [Finite V] (hT : G.IsTree) : CenterBound G G.diam := b
       have hseg := dist_getVert_le p hnj
       have htri := hT.connected.dist_triangle (u := v) (v := p.getVert j) (w := p.getVert n)
       rw [dist_comm (G := G) (u := p.getVert j) (v := p.getVert n)] at htri
-      have hmnl : m + n = p.length := by dsimp [m, n]; omega
       exact (min_le_right ..).trans (show G.dist v (p.getVert n) ≤ m by omega)
+  -- The two midpoint indices sum to the diameter. Distinct endpoints
+  -- force distinct indices, which pays the extra unit for the center edge.
   rw [← hdiam]
-  rcases hmn with heq | hsucc
-  · have hcharge : centerCharge (p.getVert m) (p.getVert n) = 0 := by
-      simp [heq, centerCharge]
-    have hevenBound : 2 * m ≤ p.length := by dsimp [m]; omega
-    omega
-  · have hcharge : centerCharge (p.getVert m) (p.getVert n) ≤ 1 := by
-      unfold centerCharge
-      split <;> omega
-    have hodd : 2 * m + 1 = p.length := by dsimp [m, n] at hsucc ⊢; omega
+  unfold centerCharge
+  split
+  · omega
+  · rename_i hne
+    have : m ≠ n := fun h => hne (congrArg p.getVert h)
     omega
 
 private lemma allowed_at_distance (hG : G.Connected) {a b v : V}
@@ -134,17 +133,12 @@ private lemma allowed_at_distance (hG : G.Connected) {a b v : V}
         have hxy' := dist_eq_one_iff_adj.mpr hxy
         have ha := hG.dist_triangle (u := v) (v := y) (w := a)
         have hb := hG.dist_triangle (u := v) (v := y) (w := b)
-        have hz : G.dist y c + 1 = G.dist v c := by
-          have ht := hG.dist_triangle (u := v) (v := y) (w := c)
-          simp only [Walk.length_cons] at hp
-          omega
-        have hzmin : min (G.dist y a) (G.dist y b) ≤ G.dist y c := by
-          rcases hcenter with h | h
-          · rw [h]; exact min_le_left ..
-          · rw [h]; exact min_le_right ..
+        -- The remaining path gives one inequality and the two triangle
+        -- inequalities give the reverse bound for either choice of center.
+        simp only [Walk.length_cons] at hp
         refine ⟨y, hxy, fun h => (hvb h).elim, fun _ => ?_⟩
         dsimp
-        omega
+        rcases hcenter with rfl | rfl <;> omega
     by_cases h : G.dist v a ≤ G.dist v b
     · exact step a hva (Or.inl rfl) (min_eq_left h).symm
     · exact step b hvb (Or.inr rfl) (min_eq_right (le_of_not_ge h)).symm
@@ -211,25 +205,18 @@ private lemma fromParents [Finite V] {a b : V} {d : ℕ} {level : V → ℕ}
   have hconn : H.Connected :=
     (connected_iff_exists_forall_reachable H).mpr ⟨a, fun w => ⟨(allWalks a w).choose⟩⟩
   refine ⟨hle, (isTree_iff_connected_and_card (G := H)).mpr ⟨hconn, ?_⟩, ?_⟩
-  · let vertexFintype := Fintype.ofFinite V
-    let rangeFintype := Fintype.ofFinite E
-    let edgeFintype := Fintype.ofFinite H.edgeSet
+  · -- Each edge comes from a non-root vertex. Connectivity gives the opposite bound.
     have hsub : H.edgeSet ⊆ E := by
       change (fromEdgeSet E).edgeSet ⊆ E
       rw [edgeSet_fromEdgeSet]
       exact Set.sdiff_subset
-    have h₁ : Fintype.card H.edgeSet ≤ Fintype.card E :=
-      Fintype.card_le_of_injective (Set.inclusion hsub) (Set.inclusion_injective hsub)
-    have h₂ : Fintype.card E ≤ Fintype.card {v // v ≠ a} := Fintype.card_range_le _
-    let centerUnique : Unique {v // v = a} :=
-      ⟨⟨⟨a, rfl⟩⟩, fun v => Subtype.ext v.property⟩
-    have h₃ : Fintype.card {v // v ≠ a} = Fintype.card V - 1 := by
-      rw [Fintype.card_subtype_compl (fun v : V => v = a),
-        Fintype.card_unique (α := {v : V // v = a})]
-    have h₄ := hconn.card_vert_le_card_edgeSet_add_one
-    simp only [Nat.card_eq_fintype_card] at h₄ ⊢
-    have hpos := Fintype.card_pos (α := V)
-    omega
+    have h₁ : Nat.card H.edgeSet ≤ Nat.card E :=
+      Nat.card_le_card_of_injective _ (Set.inclusion_injective hsub)
+    have h₂ : Nat.card E ≤ Nat.card {v // v ≠ a} := Finite.card_range_le _
+    have h₃ : Nat.card {v // v ≠ a} < Nat.card V :=
+      Finite.card_subtype_lt (p := fun v => v ≠ a) (x := a) (by simp)
+    exact le_antisymm (Nat.succ_le_of_lt ((h₁.trans h₂).trans_lt h₃))
+      hconn.card_vert_le_card_edgeSet_add_one
   · obtain ⟨x, y, hxy⟩ := exists_dist_eq_diam (G := H)
     obtain ⟨p, hp'⟩ := allWalks x y
     exact hxy ▸ (dist_le p).trans hp'
@@ -340,7 +327,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_194201.main := by
   classical
   by_cases hk : k = 0
   · subst k
-    exact iff_of_true ⟨Fin.elim0, (fun i => i.elim0), by intro i; exact i.elim0⟩ (Or.inl rfl)
+    simp [Pairwise]
   have i₀ : Fin k := ⟨0, Nat.pos_of_ne_zero hk⟩
   constructor
   · rintro ⟨T, hT, hdisj⟩

@@ -20,17 +20,9 @@ private theorem multiply_rotate (v : State) : multiply (rotate v) = rotate (mult
 private theorem frame_update (printed : Bool) (n : ℕ) (v : State) :
     update printed n (frame n v) = frame (n + 1) (framedUpdate printed v) := by
   have hn : n % 3 = 0 ∨ n % 3 = 1 ∨ n % 3 = 2 := by omega
-  rcases hn with h | h | h
-  · have h' : (n + 1) % 3 = 1 := by omega
-    simp [update, frame, framedUpdate, h, h', rotate]
-  · have h' : (n + 1) % 3 = 2 := by omega
-    norm_num [frame, h, h']
-    simp only [update, h, multiply_rotate]
-    rfl
-  · have h' : (n + 1) % 3 = 0 := by omega
-    norm_num [frame, h, h']
-    simp only [update, h, multiply_rotate]
-    rfl
+  rcases hn with h | h | h <;>
+    norm_num [frame, Nat.add_mod n 1 3, h] <;>
+    simp only [update, h, multiply_rotate] <;> rfl
 
 -- In the rotating frame these centers form a six-cycle. The remaining
 -- displacement lies in a plane with recurrence xₙ₊₂ = rate * xₙ₊₁ - xₙ.
@@ -196,48 +188,37 @@ private theorem ellipse_closure (printed : Bool) (i : Fin 6) :
   rw [← closure_image_closure hc, hd.closure_range, Set.image_univ,
     (isCompact_range hc).isClosed.closure_eq]
 
-private theorem ellipse_distinct (printed : Bool) :
-    Function.Injective (fun i : Fin 6 => Set.range (ellipsePoint printed i)) := by
-  have hr : 0 ≤ radius printed := by cases printed <;> norm_num [radius]
-  have hcos (a : Real.Angle) : a.cos ≤ 1 := by
+end OMA.S_mo_224376
+
+open OMA.S_mo_224376 in
+theorem OMA.solution : type_of% @OMA.S_mo_224376.main := by
+  intro printed
+  have hr : 0 < radius printed := by cases printed <;> norm_num [radius]
+  refine ⟨hr, ?_, plot_eq printed, ellipse_closure printed, ?_⟩
+  · intro h
+    have hsq := Real.sin_sq_add_cos_sq (angle printed)
+    rw [h, cos_angle] at hsq
+    cases printed <;> norm_num [rate] at hsq
+  have ub (a : Real.Angle) : radius printed * a.cos ≤ radius printed := by
     rw [← Real.Angle.coe_toReal a, Real.Angle.cos_coe]
-    exact Real.cos_le_one _
-  have hfirst (i : Fin 6) :
-      IsGreatest (Prod.fst '' Set.range (ellipsePoint printed i)) (center printed i + radius printed) := by
-    refine ⟨⟨ellipsePoint printed i 0, Set.mem_range_self _, ?_⟩, ?_⟩
-    · simp [ellipsePoint]
-    · rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
-      change center printed i + radius printed * a.cos ≤ _
-      linarith [mul_le_mul_of_nonneg_left (hcos a) hr]
-  have hsecond (i : Fin 6) :
-      IsGreatest (Prod.snd '' Set.range (ellipsePoint printed i))
-        (center printed (i + 1) + radius printed) := by
-    refine ⟨⟨ellipsePoint printed i (- (angle printed : Real.Angle)), Set.mem_range_self _, ?_⟩, ?_⟩
-    · simp [ellipsePoint]
-    · rintro _ ⟨_, ⟨a, rfl⟩, rfl⟩
-      change center printed (i + 1) + radius printed * (a + (angle printed : Real.Angle)).cos ≤ _
-      linarith [mul_le_mul_of_nonneg_left (hcos (a + (angle printed : Real.Angle))) hr]
+    exact mul_le_of_le_one_right hr.le (Real.cos_le_one _)
+  have le (i j : Fin 6) (h : Set.range (ellipsePoint printed i) = Set.range (ellipsePoint printed j)) :
+      center printed i ≤ center printed j ∧ center printed (i+1) ≤ center printed (j+1) := by
+    have q (x : Real.Angle) : ellipsePoint printed i x ∈ Set.range (ellipsePoint printed j) :=
+      h ▸ Set.mem_range_self x
+    obtain ⟨a,ha⟩ := q 0
+    obtain ⟨b,hb⟩ := q (-(angle printed : Real.Angle))
+    simp [ellipsePoint] at ha hb
+    constructor
+    · linarith [ub a]
+    · linarith [ub (b + (angle printed : Real.Angle))]
   intro i j h
-  change Set.range (ellipsePoint printed i) = Set.range (ellipsePoint printed j) at h
-  have hi : center printed i + radius printed = center printed j + radius printed :=
-    (hfirst i).unique (h.symm ▸ hfirst j)
-  have hj : center printed (i + 1) + radius printed = center printed (j + 1) + radius printed :=
-    (hsecond i).unique (h.symm ▸ hsecond j)
+  have m := le i j h
+  have n := le j i h.symm
+  have hi := m.1.antisymm n.1
+  have hj := m.2.antisymm n.2
   cases printed <;> fin_cases i <;> fin_cases j <;>
     try rfl
   all_goals norm_num [center, Matrix.cons_val, Fin.add_def] at hi
   all_goals norm_num [center, Matrix.cons_val, Fin.add_def] at hj
 
-end OMA.S_mo_224376
-
-theorem OMA.solution : type_of% @OMA.S_mo_224376.main := by
-  intro printed
-  have hr : 0 < OMA.S_mo_224376.radius printed := by
-    cases printed <;> norm_num [OMA.S_mo_224376.radius]
-  have hs : Real.sin (OMA.S_mo_224376.angle printed) ≠ 0 := by
-    intro h
-    have hsq := Real.sin_sq_add_cos_sq (OMA.S_mo_224376.angle printed)
-    rw [h, OMA.S_mo_224376.cos_angle] at hsq
-    cases printed <;> norm_num [OMA.S_mo_224376.rate] at hsq
-  exact ⟨hr, hs, OMA.S_mo_224376.plot_eq printed, OMA.S_mo_224376.ellipse_closure printed,
-    OMA.S_mo_224376.ellipse_distinct printed⟩

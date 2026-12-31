@@ -1,5 +1,7 @@
 import OMAStatements.S_g_weighted_data_selection_2_2_3
 
+-- Credit: @Qwert-ly
+
 noncomputable section
 
 namespace OMA.S_g_weighted_data_selection_2_2_3
@@ -121,7 +123,6 @@ section Planar
 
 variable {ι : Type*}
 
-set_option maxHeartbeats 800000 in
 lemma signed_perturbation (s : Finset ι) (v : ι → Vec) (hc : 3 < s.card) :
     ∃ d : ι → ℝ, (∑ i ∈ s, d i) = 0 ∧ (∑ i ∈ s, d i • v i) = 0 ∧
       0 ≤ (∑ i ∈ s, d i * sqV (v i)) ∧ ∃ i ∈ s, 0 < d i := by
@@ -159,7 +160,6 @@ lemma signed_perturbation (s : Finset ι) (v : ι → Vec) (hc : 3 < s.card) :
       exact neg_nonneg.mpr (le_of_not_ge hp)
 
 
-set_option maxHeartbeats 800000 in
 lemma compress (s : Finset ι) (p : ι → ℝ) (v : ι → Vec) (hp : ∀ i ∈ s, 0 ≤ p i) :
     ∃ (t : Finset ι) (q : ι → ℝ), t ⊆ s ∧ t.card ≤ 3 ∧
       (∀ i ∈ t, 0 < q i) ∧ (∑ i ∈ t, q i) = ∑ i ∈ s, p i ∧
@@ -168,49 +168,44 @@ lemma compress (s : Finset ι) (p : ι → ℝ) (v : ι → Vec) (hp : ∀ i ∈
   classical
   induction s using Finset.strongInductionOn generalizing p with
   | _ s ih =>
-    have drop : ∀ (q : ι → ℝ) (j : ι), j ∈ s → q j = 0 →
-        (∀ i ∈ s, 0 ≤ q i) →
-        (∑ i ∈ s, q i) = (∑ i ∈ s, p i) →
-        (∑ i ∈ s, q i • v i) = (∑ i ∈ s, p i • v i) →
-        (∑ i ∈ s, q i * sqV (v i)) ≤ (∑ i ∈ s, p i * sqV (v i)) →
-        ∃ (t : Finset ι) (r : ι → ℝ), t ⊆ s ∧ t.card ≤ 3 ∧
-          (∀ i ∈ t, 0 < r i) ∧ (∑ i ∈ t, r i) = ∑ i ∈ s, p i ∧
-          (∑ i ∈ t, r i • v i) = ∑ i ∈ s, p i • v i ∧
-          (∑ i ∈ t, r i * sqV (v i)) ≤ ∑ i ∈ s, p i * sqV (v i) := by
-      intro q j hj hj0 hq hmass hmean hcost
-      obtain ⟨t, r, ht, hcard, hr, h1, h2, h3⟩ :=
-        ih (s.erase j) (erase_ssubset hj) q (fun i hi => hq i (mem_erase.mp hi).2)
-      rw [sum_erase s hj0] at h1
-      rw [sum_erase s (f := fun i => q i • v i) (by rw [hj0, zero_smul] : q j • v j = 0)] at h2
-      rw [sum_erase s (f := fun i => q i * sqV (v i))
-        (by rw [hj0, zero_mul] : q j * sqV (v j) = 0)] at h3
-      exact ⟨t, r, ht.trans (erase_subset _ _), hcard, hr, h1.trans hmass,
-        h2.trans hmean, h3.trans hcost⟩
-    by_cases hpos : ∀ i ∈ s, 0 < p i
-    · by_cases hc : s.card ≤ 3
-      · exact ⟨s, p, Subset.rfl, hc, hpos, rfl, rfl, le_rfl⟩
-      obtain ⟨d, hd, hdv, hdm, j, hj, hjp⟩ := signed_perturbation s v (lt_of_not_ge hc)
-      let a := s.filter fun i => 0 < d i
-      obtain ⟨k, hk, hmin⟩ := a.exists_min_image (fun i => p i / d i)
-        ⟨j, mem_filter.mpr ⟨hj, hjp⟩⟩
-      obtain ⟨hks, hkd⟩ := mem_filter.mp hk
-      let r := p k / d k
-      have hr : 0 < r := div_pos (hpos k hks) hkd
-      refine drop (fun i => p i - r * d i) k hks ?_ ?_ ?_ ?_ ?_
-      · exact sub_eq_zero.mpr (div_mul_cancel₀ (p k) hkd.ne').symm
-      · intro i hi
-        apply sub_nonneg.mpr
-        by_cases hi' : 0 < d i
-        · exact (le_div_iff₀ hi').mp (hmin i (mem_filter.mpr ⟨hi, hi'⟩))
-        · exact (mul_nonpos_of_nonneg_of_nonpos hr.le (le_of_not_gt hi')).trans (hp i hi)
-      · rw [sum_sub_distrib, ← mul_sum, hd, mul_zero, sub_zero]
-      · simp only [sub_smul, mul_smul, sum_sub_distrib, ← Finset.smul_sum, hdv, smul_zero,
-          sub_zero]
-      · simp only [sub_mul, mul_assoc, sum_sub_distrib, ← mul_sum]
-        exact sub_le_self _ (mul_nonneg hr.le hdm)
-    · push Not at hpos
-      obtain ⟨j, hj, h⟩ := hpos
-      exact drop p j hj (le_antisymm h (hp j hj)) hp rfl rfl le_rfl
+    -- Zeros are harmless when taking the minimum ratio. Discard any remaining
+    -- zero weights only when the support is small enough.
+    by_cases hc : s.card ≤ 3
+    · let t := s.filter fun i => 0 < p i
+      have ht : t ⊆ s := filter_subset _ _
+      have hz (i) (hi : i ∈ s) (hn : i ∉ t) : p i = 0 :=
+        (hp i hi).antisymm' (le_of_not_gt fun h => hn (mem_filter.mpr ⟨hi,h⟩))
+      refine ⟨t,p,ht,(card_le_card ht).trans hc, fun i h => (mem_filter.mp h).2,
+        sum_subset ht hz, sum_subset ht ?_, le_of_eq (sum_subset ht ?_)⟩ <;>
+        intro i hi hn <;> simp [hz i hi hn]
+    obtain ⟨d, hd, hdv, hdm, j, hj, hjp⟩ := signed_perturbation s v (lt_of_not_ge hc)
+    let a := s.filter fun i => 0 < d i
+    obtain ⟨k, hk, hmin⟩ := a.exists_min_image (fun i => p i / d i)
+      ⟨j, mem_filter.mpr ⟨hj, hjp⟩⟩
+    obtain ⟨hks, hkd⟩ := mem_filter.mp hk
+    let r := p k / d k
+    have hr : 0 ≤ r := div_nonneg (hp k hks) hkd.le
+    let q := fun i => p i - r * d i
+    have hz : q k = 0 := sub_eq_zero.mpr (div_mul_cancel₀ _ hkd.ne').symm
+    have hq : ∀ i ∈ s, 0 ≤ q i := by
+      intro i hi
+      apply sub_nonneg.mpr
+      by_cases h : 0 < d i
+      · exact (le_div_iff₀ h).mp (hmin i (mem_filter.mpr ⟨hi,h⟩))
+      · exact (mul_nonpos_of_nonneg_of_nonpos hr (le_of_not_gt h)).trans (hp i hi)
+    obtain ⟨t,w,ht,hc,hw,h1,h2,h3⟩ := ih (s.erase k) (erase_ssubset hks) q
+      (fun i hi => hq i (mem_erase.mp hi).2)
+    rw [sum_erase s hz] at h1
+    rw [sum_erase s (f := fun i => q i • v i) (by simp [hz])] at h2
+    rw [sum_erase s (f := fun i => q i * sqV (v i)) (by simp [hz])] at h3
+    refine ⟨t,w,ht.trans (erase_subset _ _),hc,hw,?_,?_,h3.trans ?_⟩
+    · rw [h1]
+      simp [q, sum_sub_distrib, ← mul_sum, hd]
+    · rw [h2]
+      simp only [q, sub_smul, mul_smul, sum_sub_distrib, ← Finset.smul_sum, hdv,
+        smul_zero, sub_zero]
+    · simp only [q, sub_mul, mul_assoc, sum_sub_distrib, ← mul_sum]
+      exact sub_le_self _ (mul_nonneg hr hdm)
 
 /-- All one- and two-point means have squared norm at least d. -/
 def pairFloor (s : Finset ι) (v : ι → Vec) (d : ℝ) : Prop :=
@@ -234,7 +229,6 @@ lemma small_mean (s : Finset ι) (p : ι → ℝ) (v : ι → Vec) (d : ℝ)
 
 /- The unweighted sum in the deletion cross term is controlled by a
 weighted Cauchy inequality. The pointwise certificate uses two squares. -/
-set_option maxHeartbeats 800000 in
 lemma deletion_cs (s : Finset ι) (p : ι → ℝ) (v : ι → Vec)
     (hc : s.card = 3) (hp : ∀ i ∈ s, 0 < p i)
     (a H N : ℝ) (m : Vec) (ha : a = ∑ i ∈ s, p i)
@@ -278,7 +272,6 @@ lemma deletion_cs (s : Finset ι) (p : ι → ℝ) (v : ι → Vec)
 
 /- Delete each of three observations once. The unnormalized weight of
 deletion i is (a - p i)^2 / p i, where a is the total mass. -/
-set_option maxHeartbeats 800000 in
 lemma three_deletions (s : Finset ι) (p : ι → ℝ) (v : ι → Vec) (d : ℝ)
     (hc : s.card = 3) (hp : ∀ i ∈ s, 0 < p i) (hf : pairFloor s v d) :
     4 * d * (∑ i ∈ s, p i) ^ 2 ≤
@@ -368,7 +361,6 @@ structure Frame (x y : ι → Vec) : Prop where
   ht : tight x
   ho : orth x y
   he : ∑ i, sqV (y i) = 1
-  hz : ∀ i, x i = 0 → y i = 0
 
 def rowA (W : Mat) : Vec := (W.1.1, W.2.1)
 def rowB (W : Mat) : Vec := (W.1.2, W.2.2)
@@ -496,7 +488,6 @@ lemma R_sum (hf : Frame x y) : ∑ l, Rijl x y i j l = Uij x y i j := by
   rw [tight_loss hf.ht ho, Uij, Dij]
   simp only [nv_scale, ← mul_sum, hf.he, mul_one]
 
-set_option maxHeartbeats 800000 in
 lemma N_relation :
     dij x i j • Nij x y i l - dij x i l • Nij x y i j =
       outer (rijl x y i j l) (turn (x i)) := by
@@ -593,7 +584,6 @@ lemma edge_sum_pos (hr : 0 < Rijl x y i j l)
 
 /- The cyclic sum counts each mixed inner product once. It is the
 excess of the weighted fit multiplied by R and the squared denominator. -/
-set_option maxHeartbeats 1000000 in
 lemma cycle_formula (hu : 0 < Uij x y i j) (hv : 0 < Uij x y i l)
     (hw : 0 < Uij x y j l) :
     cycTerm x y i j l = Rijl x y i j l *
@@ -621,7 +611,6 @@ lemma cycle_formula (hu : 0 < Uij x y i j) (hv : 0 < Uij x y i l)
 
 /- Choose the mass of a vertex to be U on the opposite edge. The common
 factor P in the normal equations is the product of the three U values. -/
-set_option maxHeartbeats 800000 in
 lemma triple_pos (hf : Frame x y) (hb : Bad x y) (hr : 0 < Rijl x y i j l) :
     0 < cycTerm x y i j l := by
   have hu := u_of_r x y i j l hf hr
@@ -735,7 +724,6 @@ lemma nm_affine (P Q : Mat) (t : ℝ) :
     sqM (t • P + Q) = t ^ 2 * sqM P + 2 * t * mp P Q + sqM Q := by
   simp [sqM, sqV, mp, dp] <;> ring
 
-set_option maxHeartbeats 800000 in
 lemma weak_star {ι : Type*} [Fintype ι] {x y : ι → Vec} (hb : Bad x y) (i j l : ι)
     (b c : ℝ) (hb' : 0 ≤ b) (hc : 0 ≤ c) (hd : 0 < b * Dij x i j + c * Dij x i l) :
     5 / 8 * (b * Dij x i j + c * Dij x i l) ^ 2 ≤
@@ -795,7 +783,6 @@ lemma side_D (hx : x i = r • u) (j : ι) :
     Dij x i j = r ^ 2 * side x u j ^ 2 := by
   rw [Dij, side_d x i r u hx j, mul_pow]
 
-set_option maxHeartbeats 800000 in
 lemma side_N (hx : x i = r • u) (hy : y i = r • v) (hu : sqV u = 1) (j : ι) :
     Nij x y i j = r • rotMap u (side x u j • v) (resid x y u v j) := by
   have he : turn (x j) = dp u (x j) • turn u - side x u j • u := by
@@ -820,7 +807,6 @@ lemma side_R (hx : x i = r • u) (hy : y i = r • v) (hu : sqV u = 1) (j l : �
     apply vext <;> simp [resid, side] <;> ring
   rw [Rijl, h, nv_scale, wedge]
 
-set_option maxHeartbeats 800000 in
 lemma side_Z (hx : x i = r • u) (hy : y i = r • v) (hu : sqV u = 1)
     (j : ι) (hj : side x u j ≠ 0) :
     Zij x y i j = Dij x i j • rotMap u v (leaf (side x u) (resid x y u v) j) := by
@@ -829,7 +815,6 @@ lemma side_Z (hx : x i = r • u) (hy : y i = r • v) (hu : sqV u = 1)
   rw [Zij, side_d x i r u hx, side_N x y i r u v hx hy hu, side_D x i r u hx, he]
   apply mext <;> simp [rotMap, outer] <;> ring
 
-set_option maxHeartbeats 800000 in
 lemma anchor_floor (hb : Bad x y) (hx : x i = r • u) (hy : y i = r • v)
     (hu : sqV u = 1) (hr : 0 < r) (s : Finset ι) (hs : ∀ j ∈ s, side x u j ≠ 0) :
     pairFloor s (leaf (side x u) (resid x y u v)) (5 / 8 - sqV v) := by
@@ -903,7 +888,6 @@ lemma moment_relations {L : ℝ} (hL : 0 < L) (a : ℝ) (z : Vec) :
     congr 1
     linear_combination a * he
 
-set_option maxHeartbeats 800000 in
 lemma planar_reweight (s : ι → ℝ) (z : ι → Vec) (d : ℝ)
     (hf : pairFloor (univ.filter (fun j => s j ≠ 0)) (leaf s z) d)
     (p : ι → ℝ) (hp : ∀ j, 0 ≤ p j) :
@@ -984,14 +968,12 @@ lemma two_star_bounds (L : ℝ) (hL : 0 < L) (s : ι → ℝ) (z : ι → Vec)
   exact ⟨by linarith only [h₁], by linear_combination h₂⟩
 
 
-set_option maxHeartbeats 800000 in
 lemma first_wedge (L a b : ℝ) (z w : Vec) :
     wedge a b z w * tau L a z * tau L b w =
     mass L a z * momentB L b w + momentB L a z * mass L b w -
       2 * dp (vecC L a z) (vecC L b w) := by
   simp [wedge, tau, mass, momentB, vecC, dp, sqV] <;> ring
 
-set_option maxHeartbeats 1000000 in
 lemma second_wedge (L a b : ℝ) (z w : Vec) :
     wedge a b z w ^ 2 * (fee L a z)⁻¹ * (fee L b w)⁻¹ =
     mass L a z * momentC L b w + momentC L a z * mass L b w +
@@ -1007,7 +989,6 @@ def secondSum (L : ℝ) (s : ι → ℝ) (z : ι → Vec) : ℝ :=
   ∑ j, ∑ l, wedge (s j) (s l) (z j) (z l) ^ 2 *
     (fee L (s j) (z j))⁻¹ * (fee L (s l) (z l))⁻¹
 
-set_option maxHeartbeats 800000 in
 lemma firstSum_eq (L : ℝ) (s : ι → ℝ) (z : ι → Vec) :
     firstSum L s z =
     2 * (∑ j, mass L (s j) (z j)) * (∑ j, momentB L (s j) (z j)) -
@@ -1016,7 +997,6 @@ lemma firstSum_eq (L : ℝ) (s : ι → ℝ) (z : ι → Vec) :
     ← dp_sum, ← dp_sum', dp_self]
   ring
 
-set_option maxHeartbeats 800000 in
 lemma secondSum_eq (L : ℝ) (s : ι → ℝ) (z : ι → Vec) :
     secondSum L s z =
     2 * (∑ j, mass L (s j) (z j)) * (∑ j, momentC L (s j) (z j)) +
@@ -1035,7 +1015,6 @@ def scalarQ (L A : ℝ) : ℝ :=
   2 + (65 / 16 - 4 * L) * A + (3 * L ^ 2 - 13 / 4 * L) * A ^ 2 +
   A * ((13 / 2 - 3 * L) * A - 1) / 16 - 3 / 2 + 39 / 64 * (L - 3 / 2)
 
-set_option maxHeartbeats 800000 in
 lemma scalarQ_nonneg (L A : ℝ) (hL : 13 / 10 ≤ L) : 0 ≤ scalarQ L A := by
   let a := 384 * L ^ 2 - 440 * L + 52
   have ha : 0 < a := by
@@ -1054,7 +1033,6 @@ lemma scalarQ_nonneg (L A : ℝ) (hL : 13 / 10 ≤ L) : 0 ≤ scalarQ L A := by
     (nonneg_of_mul_nonneg_right hnon (by positivity : 0 < 4 * a))
     (by norm_num : (0 : ℝ) < 128)
 
-set_option maxHeartbeats 800000 in
 lemma scalar_estimate (L A C D O : ℝ) (hL : 13 / 10 ≤ L) (hC : 0 ≤ C)
     (h : A * ((13 / 2 - 3 * L) * A - 1) ≤ 7 * C) :
     3 - 39 / 32 * (L - 3 / 2) ≤
@@ -1066,7 +1044,6 @@ lemma scalar_estimate (L A C D O : ℝ) (hL : 13 / 10 ≤ L) (hC : 0 ≤ C)
   have hc := mul_nonneg (show 0 ≤ 8 * L - 59 / 8 by linarith only [hL]) hC
   linear_combination 2 * hq + h / 8 + hc + 2 * sq_nonneg D + 2 * sq_nonneg O
 
-set_option maxHeartbeats 800000 in
 lemma moment_lower (L : ℝ) (hL : 0 < L) (s : ι → ℝ) (z : ι → Vec)
     (hs : ∑ j, s j ^ 2 = 1) (hz : ∑ j, sqV (z j) = L) (hv : ∑ j, s j • z j = 0)
     (hf : pairFloor (univ.filter (fun j => s j ≠ 0)) (leaf s z) (13 / 8 - L)) :
@@ -1148,7 +1125,6 @@ lemma local_total (hf : Frame x y) (i : ι) :
   simp only [local_row x y hf i, sum_sub_distrib, sum_add_distrib, ← mul_sum,
     D_sum x i hf.ht, termA, termB, termC]
 
-set_option maxHeartbeats 1000000 in
 lemma local_normalized (hf : Frame x y) (i : ι) (r : ℝ) (u v : Vec)
     (hx : x i = r • u) (hy : y i = r • v) (hu : sqV u = 1) (hr : 0 < r) :
     (∑ j, ∑ l, localTerm x y i j l) =
@@ -1204,12 +1180,11 @@ lemma unit_direction (w : Vec) (hw : w ≠ 0) :
   · rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
 
 /- The correction on the right sums to zero by the two normalizations. -/
-set_option maxHeartbeats 800000 in
 lemma local_bound (hf : Frame x y) (hb : Bad x y) (i : ι) :
     (∑ j, ∑ l, localTerm x y i j l) ≤ 39 / 32 * (sqV (y i) - sqV (x i) / 2) := by
   classical
   by_cases h0 : x i = 0
-  · simp [localTerm, tij, Dij, dij, cross, h0, hf.hz i h0]
+  · simp [localTerm, tij, Dij, dij, cross, h0, nv]
   obtain ⟨r, u, hr, hu, hx⟩ := unit_direction (x i) h0
   let v := r⁻¹ • y i
   have hy : y i = r • v := by dsimp [v]; rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
@@ -1256,88 +1231,45 @@ lemma tight_pair {x : ι → Vec} (ht : tight x) : ∃ i j, 0 < Dij x i j := by
   rw [tight_total ht] at hn
   norm_num at hn
 
-def activeResidual (x y : ι → Vec) (j : ι) : Vec :=
-  if x j = 0 then 0 else y j
-
 lemma rescale_num (x y z : ι → Vec) (t : ℝ)
-    (h : ∀ i, x i ≠ 0 → y i = t • z i)
+    (h : ∀ i, y i = t • z i)
     (i j l : ι) (a b c : ℝ) :
     num3 x y i j l a b c = t • num3 x z i j l a b c := by
   have he : ∀ p q : ι, Zij x y p q = t • Zij x z p q := by
     intro p q
-    by_cases hp : x p = 0
-    · simp [Zij, dij, cross, hp]
-    by_cases hq : x q = 0
-    · simp [Zij, dij, cross, hq]
-    rw [Zij, Nij, h p hp, h q hq, Zij, Nij]
+    rw [Zij, Nij, h p, h q, Zij, Nij]
     apply mext <;> simp [outer] <;> ring
   rw [num3, num3, he, he, he]
   simp only [smul_add, smul_smul, mul_comm t]
 
-set_option maxHeartbeats 800000 in
 lemma residual_choice (x y : ι → Vec) (ht : tight x) (ho : orth x y) :
     ∃ (i j l : ι) (a b c : ℝ), 0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c ∧
       0 < den3 x i j l a b c ∧ sqM (num3 x y i j l a b c) ≤
         den3 x i j l a b c ^ 2 * (5 / 8 * ∑ j, sqV (y j)) := by
-  classical
-  let f := activeResidual x y
-  let E := ∑ j, sqV (f j)
+  -- Zero-design observations already give a nonnegative local bound.
+  -- Normalize the entire error vector, including those observations.
+  let E := ∑ j, sqV (y j)
   have he : 0 ≤ E := sum_nonneg fun _ _ => nv _
-  have he' : E ≤ ∑ j, sqV (y j) := by
-    apply sum_le_sum
-    intro j _
-    by_cases h : x j = 0
-    · simpa [f, activeResidual, h] using nv (y j)
-    · simp [f, activeResidual, h]
-  rcases he.eq_or_lt with he0 | he0
-  · obtain ⟨i, j, hd⟩ := tight_pair ht
-    have hf : ∀ k, f k = 0 := by
-      intro k
-      apply nv_eq
-      exact (sum_eq_zero_iff_of_nonneg
-        (s := univ) (f := fun j => sqV (f j)) (fun j _ => nv _)).mp he0.symm k (mem_univ _)
-    have hz : ∀ k, x k ≠ 0 → y k = (1 : ℝ) • (0 : Vec) := by
-      intro k hk
-      simpa [f, activeResidual, hk] using hf k
-    refine ⟨i, j, i, 1, 1, 0, zero_le_one, zero_le_one, le_rfl, ?_, ?_⟩
-    · simpa [den3] using hd
-    · rw [rescale_num x y (fun _ => 0) 1 hz]
-      have hn : 0 ≤ ∑ j, sqV (y j) := sum_nonneg fun j _ => nv _
-      have hnum : num3 x (fun _ => 0) i j i 1 1 0 = 0 := by
-        simp [num3, Zij, Nij, outer]
-      rw [hnum, smul_zero, nm_zero]
-      exact mul_nonneg (sq_nonneg _) (mul_nonneg (by norm_num) hn)
-  · let t := Real.sqrt E
-    have ht' : 0 < t := Real.sqrt_pos.2 he0
-    have ht2 : t ^ 2 = E := Real.sq_sqrt he
-    let z := fun j => t⁻¹ • f j
-    have hframe : Frame x z := by
-      refine ⟨ht, ?_, ?_, ?_⟩
-      · intro u
-        calc
-          _ = ∑ j, t⁻¹ • dp u (x j) • y j := by
-            apply sum_congr rfl
-            intro j _
-            by_cases hx : x j = 0
-            · simp [z, f, activeResidual, hx, dp]
-            · simp only [z, f, activeResidual, if_neg hx]
-              exact smul_comm _ _ _
-          _ = 0 := by rw [← Finset.smul_sum, ho u, smul_zero]
-      · simp only [z, nv_scale, ← mul_sum, inv_pow, ht2]
-        exact inv_mul_cancel₀ he0.ne'
-      · intro j hj
-        simp [z, f, activeResidual, hj]
-    obtain ⟨i, j, l, a, b, c, ha, hb, hc, hd, hn⟩ := frame_select x z hframe
-    have hre : ∀ k, x k ≠ 0 → y k = t • z k := by
-      intro k hk
-      simp only [z, f, activeResidual, if_neg hk, smul_smul, mul_inv_cancel₀ ht'.ne', one_smul]
-    refine ⟨i, j, l, a, b, c, ha, hb, hc, hd, ?_⟩
-    rw [rescale_num x y z t hre, nm_scale, ht2]
-    calc
-      _ ≤ E * (5 / 8 * den3 x i j l a b c ^ 2) := mul_le_mul_of_nonneg_left hn he
-      _ = den3 x i j l a b c ^ 2 * (5 / 8 * E) := by ring
-      _ ≤ _ := mul_le_mul_of_nonneg_left
-        (mul_le_mul_of_nonneg_left he' (by norm_num)) (sq_nonneg _)
+  rcases he.eq_or_lt with hz | hp
+  · obtain ⟨i,j,hd⟩ := tight_pair ht
+    have hy (k) : y k = 0 := nv_eq
+      ((sum_eq_zero_iff_of_nonneg (fun j _ => nv (y j))).mp hz.symm k (mem_univ _))
+    refine ⟨i,j,i,1,1,0,zero_le_one,zero_le_one,le_rfl,by simpa [den3] using hd,?_⟩
+    simp [num3, Zij, Nij, outer, hy]
+  let t := Real.sqrt E
+  have ht' : t ≠ 0 := (Real.sqrt_pos.mpr hp).ne'
+  have ht2 : t ^ 2 = E := Real.sq_sqrt he
+  let z := fun i => t⁻¹ • y i
+  have hframe : Frame x z := by
+    refine ⟨ht, fun u => ?_, ?_⟩
+    · simp only [z, smul_comm _ t⁻¹, ← Finset.smul_sum, ho u, smul_zero]
+    · simp only [z, nv_scale, ← mul_sum, inv_pow, ht2]
+      exact inv_mul_cancel₀ hp.ne'
+  obtain ⟨i,j,l,a,b,c,ha,hb,hc,hd,hn⟩ := frame_select x z hframe
+  refine ⟨i,j,l,a,b,c,ha,hb,hc,hd,?_⟩
+  have hy : ∀ k, y k = t • z k := fun k => by simp [z, smul_smul, mul_inv_cancel₀ ht']
+  rw [rescale_num x y z t hy, nm_scale, ht2]
+  exact (mul_le_mul_of_nonneg_left hn he).trans_eq (by dsimp [E]; ring)
 
 end Scaling
 
@@ -1352,7 +1284,6 @@ def quad (A B C : ℝ) (U V : Vec) (W : Mat) : ℝ :=
 def adjNum (A B C : ℝ) (U V : Vec) : Mat :=
   (C • U - B • V, A • V - B • U)
 
-set_option maxHeartbeats 800000 in
 lemma adj_normal (A B C : ℝ) (U V : Vec) (hd : 0 < A * C - B ^ 2)
     (W : Mat) (hw : W = (A * C - B ^ 2)⁻¹ • adjNum A B C U V) :
     A • W.1 + B • W.2 = U ∧ B • W.1 + C • W.2 = V := by
@@ -1360,7 +1291,6 @@ lemma adj_normal (A B C : ℝ) (U V : Vec) (hd : 0 < A * C - B ^ 2)
   have hn := hd.ne'
   constructor <;> apply vext <;> simp [adjNum] <;> field_simp <;> ring
 
-set_option maxHeartbeats 800000 in
 lemma quad_square (A B C : ℝ) (U V : Vec) (W T : Mat)
     (hu : A • W.1 + B • W.2 = U) (hv : B • W.1 + C • W.2 = V) :
     A * (quad A B C U V T - quad A B C U V W) =
@@ -1413,14 +1343,12 @@ lemma det_three :
   unfold den3 aa3 bb3 ab3 Dij dij cross
   ring
 
-set_option maxHeartbeats 1400000 in
 lemma numerator_three :
     num3 x y i j l a b c = adjNum (aa3 x i j l a b c) (ab3 x i j l a b c)
       (bb3 x i j l a b c) (ay3 x y i j l a b c) (by3 x y i j l a b c) := by
   apply mext <;>
     simp [num3, Zij, Nij, outer, turn, dij, cross, adjNum, aa3, ab3, bb3, ay3, by3] <;> ring
 
-set_option maxHeartbeats 1000000 in
 lemma loss3_quad (W : Mat) :
     loss3 x y i j l a b c W =
       quad (aa3 x i j l a b c) (ab3 x i j l a b c) (bb3 x i j l a b c)
@@ -1441,7 +1369,6 @@ lemma loss3_strict (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
 
 end Three
 
-set_option maxHeartbeats 800000 in
 theorem spanning_choice {ι : Type*} [Fintype ι] (x y : ι → Vec)
     (ht : tight x) (ho : orth x y) :
     ∃ (i j l : ι) (a b c : ℝ) (W : Mat), 0 ≤ a ∧ 0 ≤ b ∧ 0 ≤ c ∧
@@ -1512,7 +1439,6 @@ lemma normalize_training (S : Finset (Fin n)) (w : Fin n → ℝ) (W : Mat)
     rw [he, he] at h
     exact (div_le_div_iff_of_pos_right hM).mp h
 
-set_option maxHeartbeats 800000 in
 lemma train_three (i j l : Fin n) (a b c : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
     (hp : 0 < a + b + c) (W : Mat)
     (hu : ∀ V : Mat, V ≠ W → loss3 D.x D.y i j l a b c W < loss3 D.x D.y i j l a b c V) :
@@ -1618,7 +1544,6 @@ lemma centered_loss {n : ℕ} (D : DataSet n) (A : Mat) (x : Fin n → Vec)
   ring
 
 
-set_option maxHeartbeats 800000 in
 lemma full_case {n : ℕ} (D : DataSet n) (A B : Mat)
     (hinv : ∀ u, predict B (predict A u) = u)
     (ht : tight (fun i => predict A (D.x i))) : upper D := by
@@ -1670,7 +1595,6 @@ lemma column_bound (W : Mat) (u : Vec) (hu : sqV u = 1) :
   rw [hu, one_mul] at h
   linarith only [h, nv (predict W (turn u))]
 
-set_option maxHeartbeats 800000 in
 lemma line_point (u v y : Vec) (hu : sqV u = 1) (a p : ℝ) (T : Mat) :
     p * sqV (predict T (a • u) - y) - p * sqV (predict (outer v u) (a • u) - y) =
       (p * a ^ 2) * sqV (predict T u - v) +
@@ -1679,7 +1603,6 @@ lemma line_point (u v y : Vec) (hu : sqV u = 1) (a p : ℝ) (T : Mat) :
   rw [predict_scale', predict_scale', predict_outer, dp_self, hu, one_smul]
   simp [sqV, dp] <;> ring
 
-set_option maxHeartbeats 800000 in
 lemma line_min {n : ℕ} (D : DataSet n) (u v : Vec) (hu : sqV u = 1)
     (a : Fin n → ℝ) (hx : ∀ i, D.x i = a i • u) (S : Finset (Fin n)) (p : Fin n → ℝ)
     (hm : 0 < ∑ i ∈ S, p i * (a i) ^ 2)
@@ -1725,7 +1648,6 @@ lemma zero_case {n : ℕ} (hn : 0 < n) (D : DataSet n) (hz : ∀ i, D.x i = 0) :
   · intro T
     simp [loss, hz, predict]
 
-set_option maxHeartbeats 800000 in
 lemma line_case {n : ℕ} (hn : 0 < n) (D : DataSet n) (u : Vec) (hu : sqV u = 1)
     (a : Fin n → ℝ) (hx : ∀ i, D.x i = a i • u) : upper D := by
   classical
@@ -1831,7 +1753,6 @@ lemma normalize_col {ι : Type*} [Fintype ι] (t : ι → ℝ)
     (h : 0 < ∑ i, t i ^ 2) : ∑ i, (t i / Real.sqrt (∑ j, t j ^ 2)) ^ 2 = 1 := by
   simp only [div_pow, Real.sq_sqrt h.le, ← sum_div, div_self h.ne']
 
-set_option maxHeartbeats 800000 in
 theorem upper_all {n : ℕ} (hn : 0 < n) (D : DataSet n) : upper D := by
   classical
   let f := fun i => (D.x i).1
@@ -1907,7 +1828,6 @@ def used3 (a b c : ℝ) : ℕ := used a + used b + used c
 
 lemma sqrt3_sq : Real.sqrt 3 ^ 2 = (3 : ℝ) := Real.sq_sqrt (by norm_num)
 
-set_option maxHeartbeats 800000 in
 lemma spike_loss (W : Mat) :
     loss spike W = 4 + (deltaV W.1 + deltaV W.2) / 2 := by
   norm_num [loss, Fin.sum_univ_succ, spike, predict, sqV, deltaV]
@@ -1927,92 +1847,46 @@ lemma spike_opt : lsLoss spike = 4 := by
   have h₂ : 0 ≤ deltaV T.2 := nv _
   linarith
 
-set_option maxHeartbeats 800000 in
 lemma axis_diff (a b c : ℝ) (v w : Vec) :
     (a + b + c) * (axisLoss a b c v - axisLoss a b c w) =
       sqV ((a + b + c) • v - targetV a b c) -
       sqV ((a + b + c) • w - targetV a b c) := by
   simp [axisLoss, targetV, sqV] <;> ring
 
-lemma axis_normal (a b c : ℝ) (v : Vec) (hp : 0 < a + b + c)
-    (hm : ∀ w, axisLoss a b c v ≤ axisLoss a b c w) :
-    (a + b + c) • v = targetV a b c := by
-  let w := (a + b + c)⁻¹ • targetV a b c
-  have he : (a + b + c) • w = targetV a b c := by
-    dsimp [w]
-    rw [smul_smul, mul_inv_cancel₀ hp.ne', one_smul]
-  have h := mul_nonpos_of_nonneg_of_nonpos hp.le (sub_nonpos.mpr (hm w))
-  rw [axis_diff, he, sub_self, nv_zero, sub_zero] at h
-  exact sub_eq_zero.mp (nv_eq (le_antisymm h (nv _)))
-
-lemma axis_identity (a b c : ℝ) (v : Vec)
-    (h : (a + b + c) • v = targetV a b c) :
-    (a + b + c) ^ 2 * deltaV v =
-      (2 * a - b - c) ^ 2 + 3 * (b - c) ^ 2 := by
-  rw [deltaV, ← nv_scale, smul_sub, h]
-  simp [targetV, sqV, mul_pow, sqrt3_sq] <;> ring
-
-lemma count_empty (a b c : ℝ) (h : used3 a b c = 0) : a = 0 ∧ b = 0 ∧ c = 0 := by
-  unfold used3 used at h
-  split_ifs at h <;> simp_all
-
-lemma count_single (a b c : ℝ) (h : used3 a b c ≤ 1) :
-    (a = 0 ∧ b = 0) ∨ (a = 0 ∧ c = 0) ∨ (b = 0 ∧ c = 0) := by
-  unfold used3 used at h
-  split_ifs at h <;> simp_all
-
-lemma count_edge (a b c : ℝ) (h : used3 a b c ≤ 2) : a = 0 ∨ b = 0 ∨ c = 0 := by
-  unfold used3 used at h
-  split_ifs at h <;> simp_all
-
-set_option maxHeartbeats 800000 in
 lemma axis_bound (a b c : ℝ) (v : Vec) (ha : 0 ≤ a) (hb : 0 ≤ b) (hc : 0 ≤ c)
     (hm : ∀ w, axisLoss a b c v ≤ axisLoss a b c w)
     (hz : axisLoss a b c 0 ≤ axisLoss a b c v → sqV v ≤ 0) :
-    (used3 a b c = 0 → 9 ≤ deltaV v) ∧
-    (used3 a b c ≤ 1 → 4 ≤ deltaV v) ∧
-    (used3 a b c ≤ 2 → 1 ≤ deltaV v) := by
-  have hempty : used3 a b c = 0 → 9 ≤ deltaV v := by
-    intro he
-    obtain ⟨h1, h2, h3⟩ := count_empty a b c he
-    have hv := hz (by simp [axisLoss, h1, h2, h3])
-    rw [nv_eq (le_antisymm hv (nv _))]
-    norm_num [deltaV, sqV]
-  refine ⟨hempty, ?_⟩
-  by_cases he : used3 a b c = 0
-  · have h := hempty he
-    exact ⟨fun _ => by linarith only [h], fun _ => by linarith only [h]⟩
-  have hp : 0 < a + b + c := by
-    by_contra! h
-    have h1 : a = 0 := by linarith
-    have h2 : b = 0 := by linarith
-    have h3 : c = 0 := by linarith
-    exact he (by simp [used3, used, h1, h2, h3])
-  have hs := axis_identity a b c v (axis_normal a b c v hp hm)
-  constructor
-  · intro hn
+    7 - 3 * (used3 a b c : ℝ) ≤ deltaV v := by
+  by_cases hp : 0 < a+b+c
+  · let w := (a+b+c)⁻¹ • targetV a b c
+    have h := mul_nonpos_of_nonneg_of_nonpos hp.le (sub_nonpos.mpr (hm w))
+    rw [axis_diff, show (a+b+c) • w = targetV a b c by
+      exact smul_inv_smul₀ hp.ne' _, sub_self, nv_zero, sub_zero] at h
+    have hv := sub_eq_zero.mp (nv_eq (le_antisymm h (nv _)))
     apply le_of_mul_le_mul_left _ (pow_pos hp 2)
-    rw [hs]
-    rcases count_single a b c hn with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> ring_nf <;> exact le_rfl
-  · intro hn
-    apply le_of_mul_le_mul_left _ (pow_pos hp 2)
-    rw [hs]
-    rcases count_edge a b c hn with ha0 | hb0 | hc0
-    · rw [ha0]
-      nlinarith only [sq_nonneg (b - c)]
-    · rw [hb0]
-      nlinarith only [sq_nonneg (a - c)]
-    · rw [hc0]
-      nlinarith only [sq_nonneg (a - b)]
+    rw [deltaV, ← nv_scale, smul_sub, hv]
+    have he : sqV (targetV a b c - (a+b+c) • ((3,0) : Vec)) =
+        (2*a-b-c)^2 + 3*(b-c)^2 := by
+      simp [targetV, sqV, mul_pow, sqrt3_sq] <;> ring
+    rw [he]
+    unfold used3 used
+    split_ifs <;> subst_vars <;> push_cast <;>
+      first
+      | ring_nf; exact le_rfl
+      | nlinarith only [sq_nonneg (a-b)]
+      | nlinarith only [sq_nonneg (a-c)]
+      | nlinarith only [sq_nonneg (b-c)]
+      | nlinarith only [sq_nonneg (a+b+c),sq_nonneg (2*a-b-c),sq_nonneg (b-c)]
+  have ha' : a = 0 := by linarith
+  have hb' : b = 0 := by linarith
+  have hc' : c = 0 := by linarith
+  have hv := hz (by simp [axisLoss,ha',hb',hc'])
+  rw [nv_eq (le_antisymm hv (nv _))]
+  norm_num [used3, used, ha', hb', hc', deltaV, sqV]
 
 
 def extW (S : Finset (Fin 6)) (w : Fin 6 → ℝ) (i : Fin 6) : ℝ :=
   if i ∈ S then w i else 0
-
-lemma sum_fin6 {M : Type*} [AddCommMonoid M] (f : Fin 6 → M) :
-    (∑ i : Fin 6, f i) = f 0 + (f 1 + (f 2 + (f 3 + (f 4 + f 5)))) := by
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
-  rfl
 
 lemma spike_train (S : Finset (Fin 6)) (w : Fin 6 → ℝ) (T : Mat) :
     trainLoss spike S w T =
@@ -2021,16 +1895,9 @@ lemma spike_train (S : Finset (Fin 6)) (w : Fin 6 → ℝ) (T : Mat) :
   have h : trainLoss spike S w T =
       ∑ i, extW S w i * sqV (predict T (spike.x i) - spike.y i) := by
     simp only [extW, ite_mul, zero_mul, Fintype.sum_ite_mem, trainLoss]
-  have h0 : spike.x 0 = (1, 0) ∧ spike.y 0 = (5, 0) := ⟨rfl, rfl⟩
-  have h1 : spike.x 1 = (1, 0) ∧ spike.y 1 = (2, Real.sqrt 3) := ⟨rfl, rfl⟩
-  have h2 : spike.x 2 = (1, 0) ∧ spike.y 2 = (2, -Real.sqrt 3) := ⟨rfl, rfl⟩
-  have h3 : spike.x 3 = (0, 1) ∧ spike.y 3 = (5, 0) := ⟨rfl, rfl⟩
-  have h4 : spike.x 4 = (0, 1) ∧ spike.y 4 = (2, Real.sqrt 3) := ⟨rfl, rfl⟩
-  have h5 : spike.x 5 = (0, 1) ∧ spike.y 5 = (2, -Real.sqrt 3) := ⟨rfl, rfl⟩
-  rw [h, sum_fin6, h0.1, h0.2, h1.1, h1.2, h2.1, h2.2, h3.1, h3.2, h4.1, h4.2, h5.1, h5.2]
-  dsimp only [predict, axisLoss]
-  simp only [one_smul, zero_smul, add_zero, zero_add]
-  ring
+  rw [h]
+  norm_num [spike, Fin.sum_univ_succ, predict, axisLoss, add_assoc]
+  rfl
 
 lemma spike_count (S : Finset (Fin 6)) (w : Fin 6 → ℝ) (ha : admissible S w) :
     used3 (extW S w 0) (extW S w 1) (extW S w 2) +
@@ -2046,11 +1913,8 @@ lemma spike_count (S : Finset (Fin 6)) (w : Fin 6 → ℝ) (ha : admissible S w)
         · simp [extW, hi, used]
       _ = S.card := by rw [Fintype.sum_ite_mem]; simp
       _ ≤ 3 := ha.1
-  rw [sum_fin6] at h
-  unfold used3
-  omega
+  simpa only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero, used3, add_assoc] using! h
 
-set_option maxHeartbeats 800000 in
 lemma spike_sharp (S : Finset (Fin 6)) (w : Fin 6 → ℝ) (W : Mat)
     (ha : admissible S w) (hm : minNormLS spike S w W) :
     13 / 8 * lsLoss spike ≤ loss spike W := by
@@ -2074,40 +1938,20 @@ lemma spike_sharp (S : Finset (Fin 6)) (w : Fin 6 → ℝ) (W : Mat)
     intro V
     rw [hl, hl]
     exact hT.trans (hmin V)
-  have h₁ : ∀ z, f W.1 ≤ f z := by
-    intro z
-    have h : f W.1 + g W.2 ≤ f z + g W.2 := hmin (z, W.2)
-    linarith only [h]
-  have h₂ : ∀ z, g W.2 ≤ g z := by
-    intro z
-    have h : f W.1 + g W.2 ≤ f W.1 + g z := hmin (W.1, z)
-    linarith only [h]
-  have h₃ : f 0 ≤ f W.1 → sqV W.1 ≤ 0 := by
-    intro h
-    have h' : sqV W.1 + sqV W.2 ≤ sqV 0 + sqV W.2 :=
-      hnorm (0, W.2) (add_le_add h le_rfl)
-    rw [nv_zero] at h'
-    linarith only [h']
-  have h₄ : g 0 ≤ g W.2 → sqV W.2 ≤ 0 := by
-    intro h
-    have h' : sqV W.1 + sqV W.2 ≤ sqV W.1 + sqV 0 :=
-      hnorm (W.1, 0) (add_le_add le_rfl h)
-    rw [nv_zero] at h'
-    linarith only [h']
+  have h₁ (z) : f W.1 ≤ f z := le_of_add_le_add_right (hmin (z,W.2))
+  have h₂ (z) : g W.2 ≤ g z := le_of_add_le_add_left (hmin (W.1,z))
+  have h₃ (h : f 0 ≤ f W.1) : sqV W.1 ≤ 0 :=
+    (le_of_add_le_add_right (hnorm (0,W.2) (add_le_add h le_rfl))).trans_eq nv_zero
+  have h₄ (h : g 0 ≤ g W.2) : sqV W.2 ≤ 0 :=
+    (le_of_add_le_add_left (hnorm (W.1,0) (add_le_add le_rfl h))).trans_eq nv_zero
   let k := used3 (q 0) (q 1) (q 2)
   let l := used3 (q 3) (q 4) (q 5)
-  have hc : k + l ≤ 3 := spike_count S w ha
-  obtain ⟨h10, h11, h12⟩ := axis_bound (q 0) (q 1) (q 2) W.1 (hp 0) (hp 1) (hp 2) h₁ h₃
-  obtain ⟨h20, h21, h22⟩ := axis_bound (q 3) (q 4) (q 5) W.2 (hp 3) (hp 4) (hp 5) h₂ h₄
-  have hv₁ : 0 ≤ deltaV W.1 := nv _
-  have hv₂ : 0 ≤ deltaV W.2 := nv _
+  have hc : (k : ℝ) + (l : ℝ) ≤ 3 := by exact_mod_cast spike_count S w ha
+  have hx := axis_bound (q 0) (q 1) (q 2) W.1 (hp 0) (hp 1) (hp 2) h₁ h₃
+  have hy := axis_bound (q 3) (q 4) (q 5) W.2 (hp 3) (hp 4) (hp 5) h₂ h₄
   rw [spike_opt, spike_loss]
-  rcases (show k = 0 ∨ l = 0 ∨ (k ≤ 1 ∧ l ≤ 2) ∨ (k ≤ 2 ∧ l ≤ 1) by omega) with
-    h | h | ⟨h, h'⟩ | ⟨h, h'⟩
-  · linarith only [h10 h, hv₂]
-  · linarith only [h20 h, hv₁]
-  · linarith only [h11 h, h22 h']
-  · linarith only [h12 h, h21 h']
+  dsimp [k,l] at hc
+  linarith only [hc,hx,hy]
 
 end OMA.S_g_weighted_data_selection_2_2_3
 

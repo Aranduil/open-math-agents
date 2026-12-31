@@ -13,15 +13,12 @@ import OMAStatements.S_oeis_a321003
 -- 3 + f(1) + ... + f(n), and induction on n with f(n+1) gives 2^n*(4*3^n - 1).
 open OMA.S_oeis_a321003 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a321003.main := by
-  have d0 : ∀ m : ℕ, 0 < m → Nat.digits 2 (2 * m) = 0 :: Nat.digits 2 m := by
-    intro m hm
-    rw [Nat.digits_def' (by norm_num : 1 < 2) (by omega : 0 < 2 * m), Nat.mul_mod_right,
-      Nat.mul_div_cancel_left m (by norm_num : 0 < 2)]
+  have d0 : ∀ m : ℕ, 0 < m → Nat.digits 2 (2 * m) = 0 :: Nat.digits 2 m := by simp_all
   have d1 : ∀ m : ℕ, Nat.digits 2 (2 * m + 1) = 1 :: Nat.digits 2 m := by
     intro m
     have h1 : (2 * m + 1) % 2 = 1 := by omega
     have h2 : (2 * m + 1) / 2 = m := by omega
-    rw [Nat.digits_def' (by norm_num : 1 < 2) (by omega : 0 < 2 * m + 1), h1, h2]
+    simp_all
   have e00 : ∀ L : List ℕ, expand (0 :: 0 :: L) = 0 :: expand (0 :: L) := by
     intro L
     simp [expand]
@@ -54,18 +51,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a321003.main := by
     unfold A175046
     rw [d1 (2 * i + 1), d1 i, e11, Nat.ofDigits_cons]
     ring
-  have hA1 : A175046 1 = 3 := by
-    unfold A175046
-    rw [Nat.digits_of_lt 2 1 one_ne_zero one_lt_two]
-    decide
-  have hA2 : A175046 (2 * 1) = 12 := by
-    unfold A175046
-    rw [d0 1 one_pos, Nat.digits_of_lt 2 1 one_ne_zero one_lt_two]
-    decide
-  have hA3 : A175046 (2 * 1 + 1) = 7 := by
-    unfold A175046
-    rw [d1 1, Nat.digits_of_lt 2 1 one_ne_zero one_lt_two]
-    decide
+  have hA1 : A175046 1 = 3 := by rfl
+  have hA2 : A175046 (2 * 1) = 12 := by rfl
+  have hA3 : A175046 (2 * 1 + 1) = 7 := by rfl
   have pair : ∀ (g : ℕ → ℤ) (P Q : ℕ), P ≤ Q →
       ∑ j ∈ Finset.Ico (2 * P) (2 * Q), g j
         = ∑ i ∈ Finset.Ico P Q, (g (2 * i) + g (2 * i + 1)) := by
@@ -111,10 +99,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a321003.main := by
             + ((A175046 (2 * (2 * m + 1)) : ℤ) + (A175046 (2 * (2 * m + 1) + 1) : ℤ)))
           = 6 * ((A175046 (2 * m) : ℤ) + (A175046 (2 * m + 1) : ℤ)) + 4 := by
       intro m hm
-      have hm1 : 0 < m := by
-        have hle := (Finset.mem_Ico.mp hm).1
-        have hpos : 0 < 2 ^ k := by positivity
-        omega
+      have hm1 : 0 < m := by grind
       rw [r0 m hm1, r1 m hm1, r2 m, r3 m]
       push_cast
       ring

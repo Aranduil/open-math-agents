@@ -63,13 +63,9 @@ lemma prime_exclusion {b m : ℕ} (hb : 2 ≤ b) (hm : 1 < m) (ho : Odd m)
   intro p hp hpm heq
   have : Fact p.Prime := ⟨hp⟩
   have hS : (S : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).2 (hpm.trans hmS)
-  have ht0 : (t : ZMod p) = 0 := by
-    simpa [S, Nat.cast_sum, Nat.cast_pow, heq] using hS
+  have ht0 : (t : ZMod p) = 0 := by aesop
   have hm0 : (m : ZMod p) = 0 := (ZMod.natCast_eq_zero_iff _ _).2 hpm
-  have hmt' : (m : ZMod p) = 2 * (t : ZMod p) + 1 := by
-    rw [show m = 2 * t + 1 by omega]
-    push_cast
-    rfl
+  have hmt' : (m : ZMod p) = 2 * (t : ZMod p) + 1 := by simp_all
   rw [hm0, ht0] at hmt'
   norm_num at hmt'
 
@@ -90,10 +86,7 @@ lemma prime_power_sq_one {p e : ℕ} (hp : p.Prime) (he : 0 < e)
     x = 1 ∨ x = -1 := by
   have : Fact p.Prime := ⟨hp⟩
   let f := ZMod.castHom (dvd_pow_self p (by omega : e ≠ 0)) (ZMod p)
-  have hprod : (x - 1) * (x + 1) = 0 := by
-    calc
-      (x - 1) * (x + 1) = x ^ 2 - 1 := by ring
-      _ = 0 := by rw [hx]; ring
+  have hprod : (x - 1) * (x + 1) = 0 := by grind
   have htwo : (2 : ZMod p) ≠ 0 := by
     intro hzero
     have hd : p ∣ 2 := (ZMod.natCast_eq_zero_iff 2 p).1 hzero
@@ -103,14 +96,7 @@ lemma prime_power_sq_one {p e : ℕ} (hp : p.Prime) (he : 0 < e)
     norm_num at hpodd
   by_cases hleft : f (x - 1) = 0
   · left
-    have hright : f (x + 1) ≠ 0 := by
-      intro hr
-      apply htwo
-      have hh : f (x + 1) - f (x - 1) = 2 := by
-        simp only [map_add, map_sub, map_one]
-        ring
-      rw [hr, hleft] at hh
-      simpa using hh.symm
+    have hright : f (x + 1) ≠ 0 := by grind
     exact sub_eq_zero.mp ((unit_of_reduction hp he (x + 1) hright).mul_left_eq_zero.mp hprod)
   · right
     exact eq_neg_of_add_eq_zero_left
@@ -126,8 +112,7 @@ lemma sqrt_neg_one_of_two_power {R : Type*} [CommRing R]
     simp [hs] at hx2
   | succ s ih =>
     by_cases ht : x ^ (2 ^ s) = 1
-    · obtain ⟨hle, z, hz⟩ := ih ht
-      exact ⟨by omega, z, hz⟩
+    · grind
     · have hsq : (x ^ (2 ^ s)) ^ 2 = 1 := by
         rw [← pow_mul, ← pow_succ]
         exact hs
@@ -174,18 +159,14 @@ lemma square_root {b s n : ℕ} (ho : Odd n)
     simp only [map_pow, map_neg, map_one, RingEquiv.apply_symm_apply]
     exact Prod.ext hx hy
 
-lemma cast_pred {m : ℕ} (hm : 1 ≤ m) : ((m - 1 : ℕ) : ZMod m) = -1 := by
-  rw [Nat.cast_sub hm, ZMod.natCast_self, Nat.cast_one, zero_sub]
+lemma cast_pred {m : ℕ} (hm : 1 ≤ m) : ((m - 1 : ℕ) : ZMod m) = -1 := by simp_all
 
 lemma residue_bounds {m : ℕ} (hm : 1 < m) (x : ZMod m)
     (hzero : x ≠ 0) (hone : x ≠ 1) (hneg : x ≠ -1) :
     2 ≤ x.val ∧ x.val ≤ m - 2 := by
   have : NeZero m := ⟨by omega⟩
   have hlt := x.val_lt
-  have h0 : x.val ≠ 0 := by
-    intro h
-    apply hzero
-    rw [← x.natCast_zmod_val, h, Nat.cast_zero]
+  have h0 : x.val ≠ 0 := by simp_all
   have h1 : x.val ≠ 1 := by
     intro h
     apply hone
@@ -203,16 +184,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322120.main := by
   have hdiv : (b ^ 2 - 1) * m ∣ b ^ (m - 1) - 1 := h.symm.dvd'
   have ho := OMA.A322120Proof.modulus_odd hb hm hdiv
   have hex := OMA.A322120Proof.prime_exclusion hb hm ho hdiv
-  have hm3 : 2 < m := by
-    have hmod := Nat.odd_iff.mp ho
-    omega
+  have hm3 : 2 < m := by grind
   have : NeZero m := ⟨by omega⟩
   have : Fact (1 < m) := ⟨hm⟩
   have : Fact (2 < m) := ⟨hm3⟩
   have hfermat : (b : ZMod m) ^ (m - 1) = 1 := by
     have hh := (ZMod.natCast_eq_natCast_iff (b ^ (m - 1)) 1 m).2
       (h.of_mul_left (b ^ 2 - 1))
-    simpa only [Nat.cast_pow, Nat.cast_one] using hh
+    grind
   obtain ⟨s, d, hd, hfac⟩ := Nat.exists_eq_two_pow_mul_odd (by omega : m - 1 ≠ 0)
   let c : ZMod m := (b : ZMod m) ^ (2 ^ s)
   have hcd : c ^ d = 1 := by
@@ -231,8 +210,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322120.main := by
       by_contra hs
       have hcases : s = 0 ∨ s = 1 := by omega
       rcases hcases with rfl | rfl
-      · simp only [pow_zero, pow_one] at hc
-        exact hb2 (by rw [hc, one_pow])
+      · grind
       · exact hb2 (by simpa using hc)
     obtain ⟨x, hx⟩ := OMA.A322120Proof.square_root ho hc hex
     have hx0 : x ≠ 0 := by
@@ -260,7 +238,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a322120.main := by
     have hcneg : c ≠ -1 := by
       intro hh
       apply ZMod.neg_one_ne_one (n := m)
-      simpa only [hh, hd.neg_one_pow] using hcd
+      simp_all
     obtain ⟨hlo, hhi⟩ := OMA.A322120Proof.residue_bounds hm c hc0 hc hcneg
     refine ⟨c.val, hlo, hhi, s, d, hd, hfac, Or.inl ?_⟩
     apply (ZMod.natCast_eq_natCast_iff _ _ _).1

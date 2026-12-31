@@ -1,4 +1,8 @@
 import OMAReductions.R_oeis_a099617_R1_H2_R2
+set_option maxHeartbeats 3000000 in
+section
+set_option maxRecDepth 15000 in
+section
 
 -- Credit: @thematthewdunlop-cpu
 
@@ -17,8 +21,6 @@ private def tab (n : ℕ) : ℕ :=
   [1, 1, 1, 2, 5, 16, 61, 272, 1385, 7936, 50521, 353792, 2702765, 22368256,
     199360981, 1903757312].getD n 0
 
-set_option maxRecDepth 4000 in
-set_option maxHeartbeats 1000000 in
 private lemma tab_rec : ∀ m : Fin 15, 1 ≤ m.val →
     2 * tab (m.val+1) = ∑ j ∈ range (m.val+1),
       m.val.choose j * tab j * tab (m.val-j) := by
@@ -94,8 +96,8 @@ private lemma cast_alt {q : ℕ} (hq : 0 < q) (n k : ℕ) :
       zero_sub, ← neg_one_pow_eq_pow_mod_two, Nat.cast_mul, Nat.cast_ofNat, ih,
       sum_range_succ]
 
-private lemma certificate {p n z : ℕ} (hp : 0 < p) (hc : natAlt (p^2) n p = z)
-    (hz : ¬ p^2 ∣ z) :
+private lemma certificate {p n z : ℕ} (hp : 0 < p) (hc : natAlt (p^2) n p = z := by decide +kernel)
+    (hz : ¬ p^2 ∣ z := by decide) :
     (∑ j ∈ range p, (-1 : ZMod (p^2))^j * (2 * (j : ZMod (p^2)))^n) ≠ 0 := by
   rw [← cast_alt (pow_pos hp 2), hc, Ne, ZMod.natCast_eq_zero_iff]
   exact hz
@@ -104,18 +106,16 @@ end SmallResidue
 
 open SmallResidue
 
-set_option maxRecDepth 15000 in
-set_option maxHeartbeats 3000000 in
 theorem OMA.solution : OMA.R_oeis_a099617_R1_H2_R2.H3 := by
   intro E h0 h1 recE p r hp op hr _hrp hb hd
   rw [agree E h0 h1 recE r hb] at hd
   rcases classify hp op hr hb hd with
       ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ |
       ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-  · exact certificate (z := 34) hp.pos (by decide +kernel) (by decide)
-  · exact certificate (z := 744) hp.pos (by decide +kernel) (by decide)
-  · exact certificate (z := 99504) hp.pos (by decide +kernel) (by decide)
-  · exact certificate (z := 860) hp.pos (by decide +kernel) (by decide)
-  · exact certificate (z := 8255) hp.pos (by decide +kernel) (by decide)
-  · exact certificate (z := 30583) hp.pos (by decide +kernel) (by decide)
-  · exact certificate (z := 11317593) hp.pos (by decide +kernel) (by decide)
+  · exact certificate (z := 34) hp.pos
+  · exact certificate (z := 744) hp.pos
+  · exact certificate (z := 99504) hp.pos
+  · exact certificate (z := 860) hp.pos
+  · exact certificate (z := 8255) hp.pos
+  · exact certificate (z := 30583) hp.pos
+  · exact certificate (z := 11317593) hp.pos

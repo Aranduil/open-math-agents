@@ -21,16 +21,13 @@ theorem a358704_key0 (N r M : ℕ) (hmin : r.Prime) (hM : N = r * M) (hM2 : 2 �
   have hsub : N.primeFactors = r.primeFactors ∪ M.primeFactors := by
     rw [hM]; exact Nat.primeFactors_mul hmin.ne_zero hM0
   have hu := Finset.sum_union_inter (s₁ := r.primeFactors) (s₂ := M.primeFactors) (f := fun d : ℕ => d)
-  have hp' : ∑ x ∈ r.primeFactors, x = r := by rw [hmin.primeFactors]; simp
+  have hp' : ∑ x ∈ r.primeFactors, x = r := by simp_all
   have hMs : ∑ p ∈ M.primeFactors, p ≤ M := by
     refine le_trans (a358704_sum_le_prod _ (fun p hp => (Nat.prime_of_mem_primeFactors hp).two_le)).1 ?_
     exact Nat.le_of_dvd (by omega) (Nat.prod_primeFactors_dvd M)
   rw [hp'] at hu
   rw [hsub]
-  have h7 : 2 * r + 2 * M ≤ r * M + 4 := by
-    obtain ⟨a, ha⟩ : ∃ a, r = a + 2 := ⟨r - 2, by omega⟩
-    obtain ⟨b, hb⟩ : ∃ b, M = b + 2 := ⟨M - 2, by omega⟩
-    rw [ha, hb]; nlinarith
+  have h7 : 2 * r + 2 * M ≤ r * M + 4 := by nlinarith
   omega
 
 theorem a358704_key (N : ℕ) (h4 : 4 ≤ N) (hc : ¬ N.Prime) :
@@ -39,12 +36,9 @@ theorem a358704_key (N : ℕ) (h4 : 4 ≤ N) (hc : ¬ N.Prime) :
   obtain ⟨M, hM⟩ := Nat.minFac_dvd N
   have hM2 : 2 ≤ M := by
     by_contra hlt
-    have hM1 : M = 1 := by
-      rcases Nat.eq_zero_or_pos M with h | h
-      · subst h; simp at hM; omega
-      · omega
+    have hM1 : M = 1 := by grind
     subst hM1
-    exact hc (by rw [Nat.mul_one] at hM; rw [hM]; exact hmin)
+    grind
   exact a358704_key0 N _ M hmin hM hM2
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a358704.main := by
@@ -58,10 +52,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a358704.main := by
       have : q m = 1 := by
         unfold q
         rw [hpr.divisors, Finset.filter_insert, Finset.filter_singleton]
-        simp [hpr, Nat.not_prime_one]
-      rw [this] at hq; exact Nat.not_prime_one hq
-    have hpf : (m ^ 2 + 1).divisors.filter Nat.Prime = (m ^ 2 + 1).primeFactors := by
-      ext d; simp [Nat.mem_primeFactors, Nat.mem_divisors, hN0]; tauto
+        aesop
+      aesop
+    have hpf : (m ^ 2 + 1).divisors.filter Nat.Prime = (m ^ 2 + 1).primeFactors := by grind
     have hpe : p m = ∑ d ∈ (m ^ 2 + 1).primeFactors, d := by
       unfold p; rw [hpf]; rfl
     have hk := a358704_key _ h4 hnp
@@ -71,7 +64,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a358704.main := by
         intro d hd
         simp only [Finset.mem_insert, Finset.mem_singleton] at hd
         rcases hd with rfl | rfl
-        · simp [Nat.mem_divisors, Nat.not_prime_one]
+        · norm_num
         · simp [Nat.mem_divisors, hnp]
       have h1 : ∑ x ∈ ({1, m ^ 2 + 1} : Finset ℕ), id x ≤
           ((m ^ 2 + 1).divisors.filter fun d : ℕ => ¬ d.Prime).sum id :=
@@ -79,11 +72,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a358704.main := by
       rw [Finset.sum_pair (by omega)] at h1
       simp only [id] at h1 ⊢
       omega
-    have hp0 : 0 < p m := by
-      rw [hpe]
-      apply Finset.sum_pos
-      · intro i hi; exact (Nat.prime_of_mem_primeFactors hi).pos
-      · exact ⟨(m ^ 2 + 1).minFac, Nat.mem_primeFactors.2 ⟨Nat.minFac_prime (by omega), Nat.minFac_dvd _, hN0⟩⟩
+    have hp0 : 0 < p m := by omega
     refine ⟨?_, ?_, hp0⟩
     · exact_mod_cast (by omega : m ^ 2 + 2 ≤ q m)
     · rw [hpe]; exact_mod_cast (by omega : 2 * ∑ d ∈ (m ^ 2 + 1).primeFactors, d ≤ m ^ 2 + 5)
@@ -103,7 +92,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a358704.main := by
     have : (2 - 6 / ((m : ℝ) ^ 2 + 5)) * p m ≤ q m := by
       have e : (2 - 6 / ((m : ℝ) ^ 2 + 5)) = 2 * ((m:ℝ)^2 + 2) / ((m:ℝ)^2 + 5) := by field_simp; ring
       rw [e, div_mul_eq_mul_div, div_le_iff₀ h5]
-      nlinarith [mul_le_mul_of_nonneg_left h2 (show (0:ℝ) ≤ (m:ℝ)^2 + 2 by positivity)]
+      nlinarith
     exact this
   · rw [eventually_inf_principal]
     filter_upwards [eventually_ge_atTop 2] with m hm hB

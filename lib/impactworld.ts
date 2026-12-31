@@ -16,7 +16,8 @@ export type PublishedUse = {
   kind: UseKind;
   /** The exact sentence of the source that shows the use. */
   quote: string;
-  /** ISO day a person read the source and accepted the use; null for a draft, which the page never shows. */
+  /** ISO day the source was read and the quote checked against it (by the owner or, on his word of 30 Dec 2026, by his AI assistant: the
+   * page says "checked", not who); null for a draft, which the page never shows. */
   checked: string | null;
 };
 
@@ -65,7 +66,7 @@ export function publishedProblems(p: Published, known: (id: string) => boolean =
     if (!USE_KINDS.includes(u?.kind)) out.push(`${at}: kind is one of ${USE_KINDS.join(", ")}`);
     if (!text(u?.quote, 500)) out.push(`${at}: quote: the source's sentence, at most 500 characters, no <, > or e-mail address`);
     if (!isDay(u?.date)) out.push(`${at}: date: the ISO day of the source`);
-    if (u?.checked !== null && !isDay(u?.checked)) out.push(`${at}: checked: the ISO day a person read the source, or null for a draft`);
+    if (u?.checked !== null && !isDay(u?.checked)) out.push(`${at}: checked: the ISO day the source was read and the quote checked, or null for a draft`);
     if (typeof u?.url !== "string" || !/^https:\/\/[^\s"'<>]+$/.test(u.url)) out.push(`${at}: url: an https address`);
     else if (/^https:\/\/([a-z0-9-]+\.)*lefttosolve\.com(?:[/:?#]|$)/i.test(u.url) || /^https:\/\/([a-z0-9-]+\.)*github(?:usercontent)?\.com\/lefttosolve2(?:[/?#]|$)/i.test(u.url))
       out.push(`${at}: url: a source outside Left to Solve`);
@@ -79,7 +80,7 @@ export function publishedProblems(p: Published, known: (id: string) => boolean =
 export type ResultView = { id: string; highlight?: Highlight; uses: PublishedUse[] };
 
 /** One view per result: highlights first in their order, then results with most uses, newest use first within each.
- * Drafts (checked null) are left out: only uses a person has read are shown. */
+ * Drafts (checked null) are left out: only uses whose source was read are shown. */
 export function resultViews(p: Published): ResultView[] {
   const by = new Map<string, ResultView>();
   for (const h of Array.isArray(p?.highlights) ? p.highlights : []) by.set(h.id, { id: h.id, highlight: h, uses: [] });

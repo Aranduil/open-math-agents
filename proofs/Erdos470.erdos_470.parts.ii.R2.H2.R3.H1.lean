@@ -1,34 +1,26 @@
 import OMAReductions.R_Erdos470_erdos_470_parts_ii_R2_H2_R3
-import Mathlib
 
-/-!
-The nonzero remainder gives `E+j*p=M*p+M+r`. Positivity of E
-forces `j≤M`, and `M+r<p` then identifies the exact residue.
--/
+-- Step Erdos470.erdos_470.parts.ii.R2.H2.R3.H1: hypothesis H1 of reduction Erdos470.erdos_470.parts.ii.R2.H2.R3
+-- Credit: @v3ai
+-- Write r = (j*p) % d, so d*q = j*p - r with 0 < r < d. Since d*q < C = M*p + M, j ≤ M,
+-- hence C - d*q = (M-j)*p + (M+r) with M + r < M + d = p, so the remainder mod p is M + r ≥ M + 1.
 
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_parts_ii_R2_H2_R3.H1 := by
-  intro M d j hd p q C hrem hhi
-  let r := (j * p) % d
-  let E := C - d * q
-  have hp : p = M + d := rfl
-  have hq : q = j * p / d := rfl
-  have hC : C = M * p + M := by dsimp only [C]; ring
-  have hr : r < d := Nat.mod_lt _ (by omega)
-  have hrp : M + r < p := by omega
-  have hdiv : r + d * q = j * p := by
-    rw [hq]
-    exact Nat.mod_add_div _ _
-  have hE : E + d * q = C := Nat.sub_add_cancel hhi.le
-  have heq : E + j * p = M * p + (M + r) := by omega
+  intro M d j hd p q C hr hlt
+  have hdiv : d * q + j * p % d = j * p := Nat.div_add_mod (j * p) d
+  have hmod : j * p % d < d := Nat.mod_lt _ (by omega)
+  have hC : C = M * p + M := by simp only [C]; ring
   have hj : j ≤ M := by
-    by_contra! h
-    have hprod := Nat.mul_le_mul_right p (show M + 1 ≤ j by omega)
-    rw [add_mul, one_mul] at hprod
+    by_contra h
+    have : (M + 1) * p ≤ j * p := Nat.mul_le_mul_right p (by omega)
+    have hp : p = M + d := rfl
+    rw [add_mul, one_mul] at this
     omega
-  have hprod := congrArg (fun t => t * p) (Nat.sub_add_cancel hj)
-  rw [add_mul] at hprod
-  have hrepr : E = M + r + (M - j) * p := by omega
-  change M + 1 ≤ E % p
-  rw [hrepr, Nat.add_mul_mod_self_right, Nat.mod_eq_of_lt hrp]
-  change 0 < r at hrem
+  have hjp : j * p ≤ M * p := Nat.mul_le_mul_right p hj
+  have hsub : (M - j) * p = M * p - j * p := Nat.sub_mul M j p
+  have hkey : C - d * q = (M - j) * p + (M + j * p % d) := by omega
+  have hsmall : M + j * p % d < p := by
+    have hp : p = M + d := rfl
+    omega
+  rw [hkey, Nat.mul_add_mod_of_lt hsmall]
   omega

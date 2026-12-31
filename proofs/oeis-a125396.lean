@@ -14,76 +14,29 @@ variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 def pathW (A : Matrix ι ι ℕ) (m : ℕ) (v : Fin (m + 1) → ι) : ℕ :=
   ∏ i : Fin m, A (v i.castSucc) (v i.succ)
 
-lemma snoc_zero' (m : ℕ) (v : Fin (m + 1) → ι) (z : ι) :
-    (Fin.snoc v z : Fin (m + 2) → ι) 0 = v 0 := by
-  have := Fin.snoc_castSucc (α := fun _ => ι) (p := v) (x := z) 0
-  simpa using this
-
-lemma pathW_snoc (A : Matrix ι ι ℕ) (m : ℕ) (v : Fin (m + 1) → ι) (z : ι) :
-    pathW A (m + 1) (Fin.snoc v z) = pathW A m v * A (v (Fin.last m)) z := by
-  simp only [pathW, Fin.prod_univ_castSucc, Fin.snoc_castSucc, Fin.succ_last, Fin.snoc_last,
-    Fin.succ_castSucc]
-
-lemma pow_apply_eq (A : Matrix ι ι ℕ) (m : ℕ) (x y : ι) :
-    (A ^ m) x y = ∑ v : Fin (m + 1) → ι,
-      if v 0 = x ∧ v (Fin.last m) = y then pathW A m v else 0 := by
-  induction m generalizing y with
+-- Keep the last edge arbitrary.  Appending a vertex then amounts
+-- to multiplying that last-edge matrix on the left.
+lemma trace_path (A B : Matrix ι ι ℕ) (m : ℕ) : (A^m * B).trace =
+    ∑ v : Fin (m+1) → ι, pathW A m v * B (v (Fin.last m)) (v 0) := by
+  induction m generalizing B with
   | zero =>
-    rw [pow_zero, Matrix.one_apply, ← (Equiv.funUnique (Fin 1) ι).symm.sum_comp]
-    simp only [pathW, Finset.univ_eq_empty, Finset.prod_empty]
-    by_cases h : x = y
-    · subst h; simp [Fin.last]
-    · rw [if_neg h]; symm; apply Finset.sum_eq_zero; intro z _
-      simp only [Equiv.funUnique_symm_apply, Fin.last]
-      split_ifs with hz
-      · exact absurd (hz.1.symm.trans hz.2) h
-      · rfl
+    symm
+    rw [← (Equiv.funUnique (Fin 1) ι).symm.sum_comp]
+    simp [pathW,Matrix.trace,Matrix.diag]
   | succ m ih =>
-    rw [pow_succ, Matrix.mul_apply]
-    simp_rw [ih]
-    calc _ = ∑ v : Fin (m + 1) → ι,
-          if v 0 = x then pathW A m v * A (v (Fin.last m)) y else 0 := by
-          simp_rw [Finset.sum_mul]
-          rw [Finset.sum_comm]
-          apply Finset.sum_congr rfl
-          intro v _
-          by_cases hx : v 0 = x
-          · simp [hx, ite_mul]
-          · simp [hx]
-      _ = _ := by
-          symm
-          rw [← (Fin.snocEquiv (fun _ => ι)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-          apply Finset.sum_congr rfl
-          intro v _
-          simp only [Fin.snocEquiv, Equiv.coe_fn_mk, snoc_zero', Fin.snoc_last, pathW_snoc]
-          by_cases hx : v 0 = x
-          · simp [hx]
-          · simp [hx]
+    rw [pow_succ,mul_assoc,ih]
+    symm
+    rw [← (Fin.snocEquiv (fun _ => ι)).sum_comp,Fintype.sum_prod_type,Finset.sum_comm]
+    apply Finset.sum_congr rfl
+    intro v _
+    simp only [Fin.snocEquiv,Equiv.coe_fn_mk,Fin.snoc_apply_zero,Fin.snoc_last,
+      pathW,Fin.prod_univ_castSucc,Fin.snoc_castSucc,Fin.succ_last,Fin.succ_castSucc,
+      Matrix.mul_apply,Finset.mul_sum,mul_assoc]
 
-/-- The adjacency matrix of the digit relation. -/
 def A : Matrix (Fin 8) (Fin 8) ℕ := Matrix.of fun x y => if adjOk x y then 1 else 0
 
-lemma trace_pow (m : ℕ) : (A ^ (m + 1)).trace =
-    ∑ v : Fin (m + 1) → Fin 8, pathW A m v * A (v (Fin.last m)) (v 0) := by
-  simp only [Matrix.trace, Matrix.diag, pow_apply_eq]
-  rw [Finset.sum_comm]
-  calc _ = ∑ u : Fin (m + 2) → Fin 8,
-        if u (Fin.last (m + 1)) = u 0 then pathW A (m + 1) u else 0 := by
-        apply Finset.sum_congr rfl; intro u _
-        by_cases h : u (Fin.last (m + 1)) = u 0
-        · rw [if_pos h]; simp [h]
-        · rw [if_neg h]; apply Finset.sum_eq_zero; intro x _
-          split_ifs with hx
-          · exact absurd (hx.2.trans hx.1.symm) h
-          · rfl
-    _ = _ := by
-        rw [← (Fin.snocEquiv (fun _ => Fin 8)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-        apply Finset.sum_congr rfl; intro v _
-        simp only [Fin.snocEquiv, Equiv.coe_fn_mk, snoc_zero', Fin.snoc_last, pathW_snoc]
-        rw [Finset.sum_ite_eq']; simp
-
 lemma count_eq (m : ℕ) : a (m + 1) = (A ^ (m + 1)).trace := by
-  rw [trace_pow, a, Finset.card_filter]
+  rw [pow_succ, trace_path, a, Finset.card_filter]
   apply Finset.sum_congr rfl; intro v _
   have key : pathW A m v * A (v (Fin.last m)) (v 0) =
       ∏ i : Fin (m + 1), (if adjOk (v i) (v ⟨(i.val + 1) % (m + 1), Nat.mod_lt _ (by omega)⟩)
@@ -138,18 +91,12 @@ end OMA.A125396Proof
 open OMA.A125396Proof OMA.S_oeis_a125396 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a125396.main := by
   refine ⟨?_, ?_, ?_⟩
-  · ext n
-    have e : ((1-X)*(1-7*X-6*X^2) : PowerSeries ℚ) =
-        1-C 8*X^1+X^2+C 6*X^3 := by simp only [map_ofNat]; ring
-    rw [e, ← map_ofNat C 12]
-    simp only [mul_add, mul_sub, mul_one, map_add, map_sub, mul_left_comm _ (C _), coeff_C_mul,
-      mul_comm (PowerSeries.mk _) (X ^ _), coeff_X_pow_mul', coeff_mk, coeff_one,
-      coeff_X_pow, coeff_C_mul_X_pow]
-    rcases n with _ | _ | _ | _ | k
-    all_goals try solve | norm_num [a0, a1, a2, a3]
-    have r : (a (k + 4) : ℚ) + a (k + 2) + 6 * a (k + 1) = 8 * a (k + 3) := by
-      exact_mod_cast a_rec k
-    simp
+  · ring_nf
+    ext (_|_|_|_|k) <;>
+      simp [coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_succ_mul_X, ← map_ofNat C,
+        coeff_mul_C,a0,a1,a2,a3] <;> try norm_num
+    have h := congrArg (Nat.cast : ℕ → ℚ) (a_rec k)
+    push_cast at h
     linarith
   · rintro (_ | n) hn
     · omega

@@ -13,7 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a305499.main := by
     push_cast
     congr 1
     refine sum_congr rfl fun i hi => ?_
-    obtain ⟨h1, h2⟩ := mem_Icc.1 hi
+    simp at hi
     rw [show n + 1 + 1 - i = n - i + 2 by omega, A.eq_3, show n - i + 1 = n + 1 - i by omega,
       A000035, show n + 1 - i + i = n + 1 by omega]
     split_ifs <;> omega
@@ -25,9 +25,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a305499.main := by
     unfold A211538 at *
     rcases Nat.even_or_odd' n with ⟨t, rfl | rfl⟩
     all_goals
-      first
-      | rw [show (2 * t + 1) % 2 = 1 by omega, show min ((2 * t + 1) / 2) (2 * t) = t by omega]
-      | rw [show (2 * t + 1 + 1) % 2 = 0 by omega]
-      push_cast at ih ⊢
-      norm_num [pow_succ, pow_mul] at ih ⊢
+      norm_num [Nat.add_mod, show min ((2 * t + 1) / 2) (2 * t) = t by omega, pow_succ, pow_mul] at ih ⊢
       linarith

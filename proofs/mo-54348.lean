@@ -1,144 +1,125 @@
 import OMAStatements.S_mo_54348
-import Mathlib
 
 open Set Topology
 
-namespace D3M54348
+namespace OMA.P_mo_54348
 
-theorem normal_of_closed_surj {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y]
-    [NormalSpace X] (f : X → Y) (hc : Continuous f) (hcl : IsClosedMap f)
-    (hs : Function.Surjective f) : NormalSpace Y := by
-  refine ⟨fun A B hA hB hAB => ?_⟩
-  obtain ⟨U, V, hU, hV, hAU, hBV, hUV⟩ := NormalSpace.normal (f ⁻¹' A) (f ⁻¹' B)
-    (hA.preimage hc) (hB.preimage hc) (hAB.preimage f)
-  refine ⟨(f '' Uᶜ)ᶜ, (f '' Vᶜ)ᶜ, (hcl _ hU.isClosed_compl).isOpen_compl,
-    (hcl _ hV.isClosed_compl).isOpen_compl, ?_, ?_, ?_⟩
-  · rintro y hy ⟨x, hx, rfl⟩
-    exact hx (hAU hy)
-  · rintro y hy ⟨x, hx, rfl⟩
-    exact hx (hBV hy)
-  · rw [Set.disjoint_left]
-    intro y h1 h2
-    obtain ⟨x, rfl⟩ := hs y
-    have hxU : x ∈ U := by
-      by_contra h
-      exact h1 ⟨x, h, rfl⟩
-    have hxV : x ∈ V := by
-      by_contra h
-      exact h2 ⟨x, h, rfl⟩
-    exact Set.disjoint_left.mp hUV hxU hxV
-
-def rel {X : Type} (C : Set X) : Setoid X where
-  r x y := x = y ∨ (x ∈ C ∧ y ∈ C)
+/-- The setoid collapsing a set `F` to a single point. -/
+def collapse {X : Type} (F : Set X) : Setoid X where
+  r x y := x = y ∨ (x ∈ F ∧ y ∈ F)
   iseqv := by
-    refine ⟨fun x => Or.inl rfl, ?_, ?_⟩
-    · rintro x y (h | h)
-      · exact Or.inl h.symm
-      · exact Or.inr ⟨h.2, h.1⟩
-    · rintro x y z (h | h) (h' | h')
-      · exact Or.inl (h.trans h')
-      · subst h; exact Or.inr h'
-      · subst h'; exact Or.inr h
-      · exact Or.inr ⟨h.1, h'.2⟩
+    refine ⟨fun x => Or.inl rfl, fun h => ?_, fun h1 h2 => ?_⟩
+    · rcases h with rfl | ⟨a, b⟩
+      · exact Or.inl rfl
+      · exact Or.inr ⟨b, a⟩
+    · rcases h1 with rfl | ⟨a, b⟩ <;> rcases h2 with rfl | ⟨c, d⟩
+      · exact Or.inl rfl
+      · exact Or.inr ⟨c, d⟩
+      · exact Or.inr ⟨a, b⟩
+      · exact Or.inr ⟨a, d⟩
 
-theorem mk_eq {X : Type} (C : Set X) (x y : X) :
-    (Quotient.mk'' x : Quotient (rel C)) = Quotient.mk'' y ↔ (x = y ∨ (x ∈ C ∧ y ∈ C)) :=
-  Quotient.eq''
+theorem collapse_eq {X : Type} (F : Set X) (x y : X) :
+    Quotient.mk (collapse F) x = Quotient.mk (collapse F) y ↔ x = y ∨ (x ∈ F ∧ y ∈ F) :=
+  Quotient.eq
 
-theorem closedMap {X : Type} [TopologicalSpace X] (C : Set X) (hC : IsClosed C) :
-    IsClosedMap (Quotient.mk'' : X → Quotient (rel C)) := by
-  intro F hF
-  rw [← ((isQuotientMap_quotient_mk' (s := rel C) : IsQuotientMap (Quotient.mk'' : X → Quotient (rel C)))).isClosed_preimage]
-  change IsClosed ((Quotient.mk'' : X → Quotient (rel C)) ⁻¹' (Quotient.mk'' '' F))
-  by_cases hne : (F ∩ C).Nonempty
-  · obtain ⟨z, hzF, hzC⟩ := hne
-    have : (Quotient.mk'' : X → Quotient (rel C)) ⁻¹' (Quotient.mk'' '' F) = F ∪ C := by
-      ext y
-      simp only [mem_preimage, mem_image, mem_union, mk_eq]
-      constructor
-      · rintro ⟨x, hx, h | h⟩
-        · exact Or.inl (h ▸ hx)
-        · exact Or.inr h.2
-      · rintro (hy | hy)
-        · exact ⟨y, hy, Or.inl rfl⟩
-        · exact ⟨z, hzF, Or.inr ⟨hzC, hy⟩⟩
-    rw [this]
-    exact hF.union hC
-  · have : (Quotient.mk'' : X → Quotient (rel C)) ⁻¹' (Quotient.mk'' '' F) = F := by
-      ext y
-      simp only [mem_preimage, mem_image, mk_eq]
-      constructor
-      · rintro ⟨x, hx, h | h⟩
-        · exact h ▸ hx
-        · exact absurd ⟨x, hx, h.1⟩ hne
-      · intro hy
-        exact ⟨y, hy, Or.inl rfl⟩
-    rw [this]
-    exact hF
-
-theorem t4 {X : Type} [TopologicalSpace X] [T4Space X] (C : Set X) (hC : IsClosed C) :
-    T4Space (Quotient (rel C)) := by
-  have h1 : T1Space (Quotient (rel C)) := by
-    refine ⟨fun q => ?_⟩
-    obtain ⟨x, rfl⟩ := Quotient.mk''_surjective q
+theorem t4_of_closedMap {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y] [T4Space X]
+    (f : X → Y) (hc : Continuous f) (hcl : IsClosedMap f) (hs : Function.Surjective f) :
+    T4Space Y := by
+  have : T1Space Y := ⟨fun y => by
+    obtain ⟨x, rfl⟩ := hs y
     rw [← Set.image_singleton]
-    exact closedMap C hC _ isClosed_singleton
-  have h2 : NormalSpace (Quotient (rel C)) :=
-    normal_of_closed_surj _ ((isQuotientMap_quotient_mk' (s := rel C) : IsQuotientMap (Quotient.mk'' : X → Quotient (rel C)))).continuous
-      (closedMap C hC) Quotient.mk''_surjective
-  exact { toT1Space := h1, toNormalSpace := h2 }
+    exact hcl _ isClosed_singleton⟩
+  have : NormalSpace Y := by
+    refine ⟨fun A B hA hB hAB => ?_⟩
+    obtain ⟨U, V, hU, hV, hAU, hBV, hUV⟩ :=
+      normal_separation (hA.preimage hc) (hB.preimage hc) (hAB.preimage f)
+    refine ⟨(f '' Uᶜ)ᶜ, (f '' Vᶜ)ᶜ, (hcl _ hU.isClosed_compl).isOpen_compl,
+      (hcl _ hV.isClosed_compl).isOpen_compl, ?_, ?_, ?_⟩
+    · rintro a ha ⟨x, hx, rfl⟩
+      exact hx (hAU ha)
+    · rintro a ha ⟨x, hx, rfl⟩
+      exact hx (hBV ha)
+    · rw [Set.disjoint_left]
+      intro y h1 h2
+      obtain ⟨x, rfl⟩ := hs y
+      by_cases hxU : x ∈ U
+      · exact h2 ⟨x, fun hxV => Set.disjoint_left.mp hUV hxU hxV, rfl⟩
+      · exact h1 ⟨x, hxU, rfl⟩
+  infer_instance
 
-end D3M54348
+theorem collapse_closedMap {X : Type} [TopologicalSpace X] (F : Set X) (hF : IsClosed F) :
+    IsClosedMap (Quotient.mk (collapse F)) := by
+  intro C hC
+  rw [← (isQuotientMap_quotient_mk' (s := collapse F)).isCoinducing.isClosed_preimage]
+  by_cases h : ∃ x ∈ C, x ∈ F
+  · have : Quotient.mk (collapse F) ⁻¹' (Quotient.mk (collapse F) '' C) = C ∪ F := by
+      ext y
+      constructor
+      · rintro ⟨x, hx, hxy⟩
+        rcases (collapse_eq F x y).mp hxy with rfl | ⟨_, hy⟩
+        · exact Or.inl hx
+        · exact Or.inr hy
+      · rintro (hy | hy)
+        · exact ⟨y, hy, rfl⟩
+        · obtain ⟨x, hx, hxF⟩ := h
+          exact ⟨x, hx, (collapse_eq F x y).mpr (Or.inr ⟨hxF, hy⟩)⟩
+    show IsClosed (Quotient.mk (collapse F) ⁻¹' (Quotient.mk (collapse F) '' C))
+    rw [this]
+    exact hC.union hF
+  · push_neg at h
+    have : Quotient.mk (collapse F) ⁻¹' (Quotient.mk (collapse F) '' C) = C := by
+      ext y
+      constructor
+      · rintro ⟨x, hx, hxy⟩
+        rcases (collapse_eq F x y).mp hxy with rfl | ⟨hxF, _⟩
+        · exact hx
+        · exact absurd hxF (h x hx)
+      · intro hy
+        exact ⟨y, hy, rfl⟩
+    show IsClosed (Quotient.mk (collapse F) ⁻¹' (Quotient.mk (collapse F) '' C))
+    rw [this]
+    exact hC
 
-open D3M54348 in
+end OMA.P_mo_54348
+
+open OMA.P_mo_54348 in
 theorem OMA.solution : type_of% @OMA.S_mo_54348.main := by
-  intro X _ _ hX
-  have hex : ∃ f : Ultrafilter X, ∀ x, ¬ ((f : Filter X) ≤ 𝓝 x) := by
-    by_contra h
-    apply hX
-    rw [isCompact_iff_ultrafilter_le_nhds]
-    intro f _
-    by_contra h'
-    exact h ⟨f, fun x hx => h' ⟨x, mem_univ x, hx⟩⟩
-  obtain ⟨f, hf⟩ := hex
-  have key : ∀ x : X, ∃ U : Set X, IsOpen U ∧ x ∈ U ∧ Uᶜ ∈ f := by
-    intro x
-    have := hf x
-    rw [le_nhds_iff] at this
-    push Not at this
-    obtain ⟨U, hxU, hU, hUf⟩ := this
-    exact ⟨U, hU, hxU, Ultrafilter.compl_mem_iff_notMem.mpr hUf⟩
-  let I := {C : Set X // IsClosed C ∧ C ∈ f}
-  refine ⟨I, fun i => Quotient (rel i.1), fun i => inferInstance, fun i => t4 i.1 i.2.1,
-    fun i => Quotient.mk'', fun i => isQuotientMap_quotient_mk' (s := rel i.1), ?_, ?_, ?_⟩
+  classical
+  intro X _ _ hnc
+  rw [isCompact_iff_finite_subcover] at hnc
+  push_neg at hnc
+  obtain ⟨ι, U, hUo, hcov, hfin⟩ := hnc
+  have hcov' : ∀ x, ∃ i, x ∈ U i := fun x => mem_iUnion.mp (hcov (mem_univ x))
+  have hfin' : ∀ t : Finset ι, ∃ p, ∀ i ∈ t, p ∉ U i := by
+    intro t
+    obtain ⟨p, -, hp⟩ := not_subset.mp (hfin t)
+    refine ⟨p, fun i hi hpi => hp ?_⟩
+    exact mem_iUnion₂.mpr ⟨i, hi, hpi⟩
+  refine ⟨ι, fun i => Quotient (collapse (U i)ᶜ), fun i => inferInstance,
+    fun i => t4_of_closedMap _ continuous_quotient_mk'
+      (collapse_closedMap _ (hUo i).isClosed_compl) Quotient.mk_surjective,
+    fun i => Quotient.mk (collapse (U i)ᶜ), fun i => isQuotientMap_quotient_mk', ?_, ?_, ?_⟩
   · intro x y hxy
-    obtain ⟨U, hU, hxU, hUf⟩ := key x
-    have := congrFun hxy ⟨Uᶜ, hU.isClosed_compl, hUf⟩
-    rcases (mk_eq _ x y).mp this with h | h
+    obtain ⟨i, hi⟩ := hcov' x
+    have := congrFun hxy i
+    rcases (collapse_eq _ x y).mp this with h | ⟨h, _⟩
     · exact h
-    · exact absurd hxU h.1
+    · exact absurd hi h
   · intro x
-    obtain ⟨U, hU, hxU, hUf⟩ := key x
-    refine ⟨⟨Uᶜ, hU.isClosed_compl, hUf⟩, U, hU, hxU, ?_⟩
-    intro a ha b _ hab
-    rcases (mk_eq _ a b).mp hab with h | h
+    obtain ⟨i, hi⟩ := hcov' x
+    refine ⟨i, U i, hUo i, hi, fun a ha b _ hab => ?_⟩
+    rcases (collapse_eq _ a b).mp hab with h | ⟨h, _⟩
     · exact h
-    · exact absurd ha h.1
+    · exact absurd ha h
   · intro s hinj
-    have hS : (⋂ i ∈ s, (i : I).1) ∈ (f : Filter X) :=
-      (Filter.biInter_finset_mem s).mpr (fun i _ => i.2.2)
-    obtain ⟨a, ha⟩ := Ultrafilter.nonempty_of_mem hS
-    have hb : ∃ b ∈ (⋂ i ∈ s, (i : I).1), b ≠ a := by
-      by_contra h
-      push Not at h
-      have hsub : (⋂ i ∈ s, (i : I).1) ⊆ {a} := fun b hb => h b hb
-      have : ({a} : Set X) ∈ (f : Filter X) := Filter.mem_of_superset hS hsub
-      exact hf a ((Filter.le_pure_iff.mpr this).trans (pure_le_nhds a))
-    obtain ⟨b, hbS, hba⟩ := hb
-    apply hba
+    obtain ⟨p, hp⟩ := hfin' s
+    obtain ⟨j, hj⟩ := hcov' p
+    obtain ⟨p', hp'⟩ := hfin' (insert j s)
+    have hne : p ≠ p' := by
+      rintro rfl
+      exact hp' j (Finset.mem_insert_self j s) hj
+    apply hne
     apply hinj
     funext i
-    rw [mk_eq]
-    right
-    simp only [mem_iInter] at ha hbS
-    exact ⟨hbS i.1 i.2, ha i.1 i.2⟩
+    exact (collapse_eq _ p p').mpr
+      (Or.inr ⟨hp i i.2, hp' i (Finset.mem_insert_of_mem i.2)⟩)

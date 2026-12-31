@@ -34,89 +34,56 @@ private noncomputable def row (b : ℕ) : Bool :=
     (20*b < (b-k-3)*k) || (10*(b-k) < k) || test b k)
     (if b < 300 then b-2 else 26)
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block9 : every (fun i => row (9+i)) 50 = true := by decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : every (fun i => row (ν0+i)) ν1 = true := by decide +kernel) :
+    every (fun i => row (ν0+i)) ν1 = true := h
 
 set_option maxHeartbeats 10000000 in
+section
 set_option maxRecDepth 6000 in
-private theorem block59 : every (fun i => row (59+i)) 50 = true := by decide +kernel
+section
+private def block9 := ckd1 9 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block109 : every (fun i => row (109+i)) 50 = true := by decide +kernel
+private def block59 := ckd1 59 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block159 : every (fun i => row (159+i)) 50 = true := by decide +kernel
+private def block109 := ckd1 109 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block209 : every (fun i => row (209+i)) 50 = true := by decide +kernel
+private def block159 := ckd1 159 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block259 : every (fun i => row (259+i)) 50 = true := by decide +kernel
+private def block209 := ckd1 209 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block309 : every (fun i => row (309+i)) 50 = true := by decide +kernel
+private def block259 := ckd1 259 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block359 : every (fun i => row (359+i)) 50 = true := by decide +kernel
+private def block309 := ckd1 309 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block409 : every (fun i => row (409+i)) 50 = true := by decide +kernel
+private def block359 := ckd1 359 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block459 : every (fun i => row (459+i)) 50 = true := by decide +kernel
+private def block409 := ckd1 409 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block509 : every (fun i => row (509+i)) 50 = true := by decide +kernel
+private def block459 := ckd1 459 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block559 : every (fun i => row (559+i)) 50 = true := by decide +kernel
+private def block509 := ckd1 509 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block609 : every (fun i => row (609+i)) 50 = true := by decide +kernel
+private def block559 := ckd1 559 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block659 : every (fun i => row (659+i)) 50 = true := by decide +kernel
+private def block609 := ckd1 609 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block709 : every (fun i => row (709+i)) 50 = true := by decide +kernel
+private def block659 := ckd1 659 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block759 : every (fun i => row (759+i)) 50 = true := by decide +kernel
+private def block709 := ckd1 709 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block809 : every (fun i => row (809+i)) 50 = true := by decide +kernel
+private def block759 := ckd1 759 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block859 : every (fun i => row (859+i)) 50 = true := by decide +kernel
+private def block809 := ckd1 809 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block909 : every (fun i => row (909+i)) 50 = true := by decide +kernel
+private def block859 := ckd1 859 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block959 : every (fun i => row (959+i)) 50 = true := by decide +kernel
+private def block909 := ckd1 909 50
 
-set_option maxHeartbeats 10000000 in
-set_option maxRecDepth 6000 in
-private theorem block1009 : every (fun i => row (1009+i)) 15 = true := by decide +kernel
+private def block959 := ckd1 959 50
+
+private def block1009 := ckd1 1009 15
+end
+end
 
 private theorem every_spec {f : ℕ → Bool} {n : ℕ} (h : every f n = true)
     {i : ℕ} (hi : i < n) : f i = true := by
@@ -124,13 +91,13 @@ private theorem every_spec {f : ℕ → Bool} {n : ℕ} (h : every f n = true)
   | zero => omega
   | succ n ih =>
     change (every f n && f n) = true at h
-    obtain ⟨h₁,h₂⟩ := Bool.and_eq_true_iff.mp h
+    obtain ⟨h₁,h₂⟩ := Bool.and_eq_true_iff.1 h
     by_cases e : i = n
     · exact e.symm ▸ h₂
     exact ih h₁ (by omega)
 
 private theorem rowSegment {a n : ℕ} (h : every (fun i => row (a+i)) n = true)
-    {b : ℕ} (lo : a ≤ b) (hi : b < a+n) : row b = true := by
+    {b : ℕ} (lo : a ≤ b := by omega) (hi : b < a+n := by omega) : row b = true := by
   simpa only [Nat.add_sub_of_le lo] using every_spec h (i := b-a) (by omega)
 
 private theorem fact_eq (b : ℕ) : fact b = b.factorial := by
@@ -187,7 +154,7 @@ private theorem exclude {b k n : ℕ} (hb : 9 ≤ b) (hs : b < 1024)
       (Nat.pow_log_le_self 2 (by omega))
   have hL : b ≤ 2^10 := by norm_num; omega
   have hkd : k ≤ 10*d := by
-    apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp
+    apply (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).1
     rw [pow_mul]
     have hl := lower (n := n) (k := k) (by omega)
     rw [Nat.descFactorial_eq_factorial_mul_choose, mul_comm (2 ^ k), hc] at hl
@@ -202,7 +169,7 @@ private theorem exclude {b k n : ℕ} (hb : 9 ≤ b) (hs : b < 1024)
       _ ≤ 2 ^ k * (2 ^ 10) ^ b :=
         Nat.mul_le_mul_left _ (b.factorial_le_pow.trans (Nat.pow_le_pow_left hL b))
       _ = _ := by rw [pow_add 2 k (10*b), pow_mul 2 10 b]
-  have hi := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).mp hpow
+  have hi := (Nat.pow_le_pow_iff_right (by decide : 1 < 2)).1 hpow
   have bound : (d-3)*k ≤ 20*b := by
     by_cases h : d ≤ 3
     · simp [Nat.sub_eq_zero_of_le h]
@@ -224,7 +191,7 @@ private theorem exclude {b k n : ℕ} (hb : 9 ≤ b) (hs : b < 1024)
   dsimp only at ht
   rw [Nat.sub_add_cancel hk] at ht
   change (decide (20*b < (d-3)*k) || decide (10*d < k) || test b k) = true at ht
-  simp only [not_lt.mpr bound, not_lt.mpr hkd, decide_false, Bool.false_or] at ht
+  simp only [not_lt.2 bound, not_lt.2 hkd, decide_false, Bool.false_or] at ht
   unfold test at ht
   simp only [Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, prod_eq, fact_eq] at ht
   obtain ⟨hm,hu⟩ := ht
@@ -245,7 +212,7 @@ private theorem finish {b k : ℕ} (hb : 9 ≤ b) (hs : b < 1024)
   have hm : P m := Nat.findGreatest_spec (m := k) (by omega)
     (by simpa [P, Nat.descFactorial_eq_factorial_mul_choose] using Nat.factorial_le (show k ≤ b by omega))
   refine ⟨m, ?_, ?_⟩
-  · exact or_iff_not_imp_left.mpr fun h =>
+  · exact or_iff_not_imp_left.2 fun h =>
       lt_of_le_of_ne hm (exclude hb hs hk hkb (by omega) hr)
   · by_cases h : m+1 ≤ b ! + k
     · exact lt_of_not_ge (Nat.findGreatest_is_greatest (P := P) (Nat.lt_succ_self m) h)
@@ -258,43 +225,43 @@ theorem OMA.solution : OMA.R_Erdos373_erdos_373_variants_suranyi_R2_H1_R1.H1 := 
   intro b k hb hs hk hkb
   apply finish hb hs hk hkb
   by_cases h9 : b < 59
-  · exact rowSegment block9 (by omega) (by omega)
+  · exact rowSegment block9
   by_cases h59 : b < 109
-  · exact rowSegment block59 (by omega) (by omega)
+  · exact rowSegment block59
   by_cases h109 : b < 159
-  · exact rowSegment block109 (by omega) (by omega)
+  · exact rowSegment block109
   by_cases h159 : b < 209
-  · exact rowSegment block159 (by omega) (by omega)
+  · exact rowSegment block159
   by_cases h209 : b < 259
-  · exact rowSegment block209 (by omega) (by omega)
+  · exact rowSegment block209
   by_cases h259 : b < 309
-  · exact rowSegment block259 (by omega) (by omega)
+  · exact rowSegment block259
   by_cases h309 : b < 359
-  · exact rowSegment block309 (by omega) (by omega)
+  · exact rowSegment block309
   by_cases h359 : b < 409
-  · exact rowSegment block359 (by omega) (by omega)
+  · exact rowSegment block359
   by_cases h409 : b < 459
-  · exact rowSegment block409 (by omega) (by omega)
+  · exact rowSegment block409
   by_cases h459 : b < 509
-  · exact rowSegment block459 (by omega) (by omega)
+  · exact rowSegment block459
   by_cases h509 : b < 559
-  · exact rowSegment block509 (by omega) (by omega)
+  · exact rowSegment block509
   by_cases h559 : b < 609
-  · exact rowSegment block559 (by omega) (by omega)
+  · exact rowSegment block559
   by_cases h609 : b < 659
-  · exact rowSegment block609 (by omega) (by omega)
+  · exact rowSegment block609
   by_cases h659 : b < 709
-  · exact rowSegment block659 (by omega) (by omega)
+  · exact rowSegment block659
   by_cases h709 : b < 759
-  · exact rowSegment block709 (by omega) (by omega)
+  · exact rowSegment block709
   by_cases h759 : b < 809
-  · exact rowSegment block759 (by omega) (by omega)
+  · exact rowSegment block759
   by_cases h809 : b < 859
-  · exact rowSegment block809 (by omega) (by omega)
+  · exact rowSegment block809
   by_cases h859 : b < 909
-  · exact rowSegment block859 (by omega) (by omega)
+  · exact rowSegment block859
   by_cases h909 : b < 959
-  · exact rowSegment block909 (by omega) (by omega)
+  · exact rowSegment block909
   by_cases h959 : b < 1009
-  · exact rowSegment block959 (by omega) (by omega)
-  exact rowSegment block1009 (by omega) (by omega)
+  · exact rowSegment block959
+  exact rowSegment block1009

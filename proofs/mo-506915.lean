@@ -1,6 +1,8 @@
 import OMAStatements.S_mo_506915
 open OMA.S_mo_506915 MvPolynomial
 namespace BloomGreen
+open scoped TensorProduct
+open WithConv
 universe u v w
 variable {k:Type u} [Field k] {A:Type v} [CommRing A] [HopfAlgebra k A]
 lemma rep_sum {M N:MatrixModel A} (hM:IsRepresentation k M)
@@ -12,12 +14,10 @@ lemma rep_sum {M N:MatrixModel A} (hM:IsRepresentation k M)
     change Coalgebra.counit (R:=k) (B (e i) (e j)) = if i = j then 1 else 0
     have hb:∀ a b,Coalgebra.counit (R:=k) (B a b) = if a = b then 1 else 0:=by
       rintro (a | a) (b | b) <;> simp [B,hM.1,hN.1]
-    simp only [hb]
-    by_cases hij:i = j
-    · have he:e i = e j:=e.injective.eq_iff.mpr hij
-      simp [he,hij]
-    · have he:e i ≠ e j:=fun h => hij (e.injective h)
-      simp [he,hij]
+    rw [hb]
+    by_cases h:i = j
+    · simp [h]
+    simp [h,show e i ≠ e j from e.injective.ne h]
   · intro i j
     change Coalgebra.comul (R:=k) (B (e i) (e j)) =
       ∑ l,TensorProduct.tmul k (B (e i) (e l)) (B (e l) (e j))
@@ -133,6 +133,35 @@ theorem finite_type_of_rep_finite (h:HasFiniteRepresentationType k A) :
   finite_of_list (quotient_respects k A) Ideal.Quotient.mk_surjective h
 end Presentation
 abbrev unitModel : MatrixModel A := ⟨1,1⟩
+section TensorSummands
+open scoped Kronecker
+variable {B C:Type*} [CommRing B] [CommRing C] {m n l a b c:ℕ}
+def grid (P:Matrix (Fin n) (Fin m) B) (Q:Matrix (Fin b) (Fin a) B) :
+    Matrix (Fin (n * b)) (Fin (m * a)) B :=
+  (P ⊗ₖ Q).submatrix finProdFinEquiv.symm finProdFinEquiv.symm
+lemma grid_apply (P:Matrix (Fin n) (Fin m) B) (Q:Matrix (Fin b) (Fin a) B)
+    (i:Fin n) (j:Fin m) (s:Fin b) (t:Fin a) :
+    grid P Q (finProdFinEquiv (i,s)) (finProdFinEquiv (j,t)) = P i j * Q s t:=by
+  unfold grid
+  rewrite [Matrix.submatrix_apply,Equiv.symm_apply_apply,Equiv.symm_apply_apply]
+  rfl
+lemma grid_one (m a:ℕ) :
+    grid (1:Matrix (Fin m) (Fin m) B) (1:Matrix (Fin a) (Fin a) B) = 1:=by
+  rw [grid,Matrix.one_kronecker_one,Matrix.submatrix_one_equiv]
+lemma grid_mul (P:Matrix (Fin l) (Fin n) B) (Q:Matrix (Fin c) (Fin b) B)
+    (U:Matrix (Fin n) (Fin m) B) (V:Matrix (Fin b) (Fin a) B) :
+    grid P Q * grid U V = grid (P * U) (Q * V):=by
+  unfold grid
+  rw [Matrix.submatrix_mul_equiv,Matrix.mul_kronecker_mul]
+lemma grid_map (P:Matrix (Fin n) (Fin m) B) (Q:Matrix (Fin b) (Fin a) B)
+    {F:Type*} [FunLike F B C] [RingHomClass F B C] (f:F) :
+    (grid P Q).map f = grid (P.map f) (Q.map f):=by
+  apply Matrix.ext
+  intro i j
+  obtain ⟨⟨i,s⟩,rfl⟩:=(finProdFinEquiv (m:=n) (n:=b)).surjective i
+  obtain ⟨⟨j,t⟩,rfl⟩:=(finProdFinEquiv (m:=m) (n:=a)).surjective j
+  simp only [Matrix.map_apply,grid_apply,map_mul]
+end TensorSummands
 section Tensor
 def pIdx (M N:MatrixModel A) :
     Fin M.1 × Fin N.1 ≃ Fin (tensor M N).1:=finProdFinEquiv
@@ -141,10 +170,7 @@ def sumIndex (M N:MatrixModel A) :
 lemma tensor_at (M N:MatrixModel A) (i j:Fin M.1) (a b:Fin N.1) :
     (tensor M N).2 (pIdx M N (i,a)) (pIdx M N (j,b)) =
       M.2 i j * N.2 a b:=by
-  change Matrix.kronecker M.2 N.2 ((pIdx M N).symm (pIdx M N (i,a)))
-    ((pIdx M N).symm (pIdx M N (j,b))) = _
-  rewrite [Equiv.symm_apply_apply,Equiv.symm_apply_apply]
-  rfl
+  exact grid_apply M.2 N.2 i j a b
 lemma sum_at (M N:MatrixModel A) (i j:Fin M.1 ⊕ Fin N.1) :
     (directSum M N).2 (sumIndex M N i) (sumIndex M N j) =
       Matrix.fromBlocks M.2 0 0 N.2 i j:=by
@@ -152,19 +178,9 @@ lemma sum_at (M N:MatrixModel A) (i j:Fin M.1 ⊕ Fin N.1) :
     ((sumIndex M N).symm (sumIndex M N j)) = _
   rw [Equiv.symm_apply_apply,Equiv.symm_apply_apply]
 lemma rep_unit:IsRepresentation k (unitModel (A:=A)):=by
-  constructor
-  · intro i j
-    change Coalgebra.counit (R:=k) ((1:Matrix (Fin 1) (Fin 1) A) i j) = _
-    have hij:i = j:=Subsingleton.elim (α:=Fin 1) i j
-    subst j
-    rw [Matrix.one_apply_eq,Bialgebra.counit_one,if_pos rfl]
-  · intro i j
-    change Coalgebra.comul (R:=k) ((1:Matrix (Fin 1) (Fin 1) A) i j) =
-      ∑ l:Fin 1,TensorProduct.tmul k ((1:Matrix (Fin 1) (Fin 1) A) i l)
-        ((1:Matrix (Fin 1) (Fin 1) A) l j)
-    rw [Fintype.sum_unique,Subsingleton.elim (α:=Fin 1) i (default:Fin 1),
-      Subsingleton.elim (α:=Fin 1) j (default:Fin 1),Matrix.one_apply_eq,Bialgebra.comul_one,
-      Algebra.TensorProduct.one_def]
+  constructor <;> intro i j <;> fin_cases i <;> fin_cases j <;>
+    simp [unitModel, Matrix.one_apply, Bialgebra.counit_one,
+      Bialgebra.comul_one, Algebra.TensorProduct.one_def]
 lemma rep_tensor {M N:MatrixModel A} (hM:IsRepresentation k M)
     (hN:IsRepresentation k N):IsRepresentation k (tensor M N):=by
   constructor
@@ -196,9 +212,7 @@ lemma iso_comm (M N:MatrixModel A):IsIsomorphic k (tensor M N) (tensor N M):=by
   refine iso_reindexed (pIdx M N)
     ((Equiv.prodComm _ _).trans (pIdx N M)) ?_
   rintro ⟨i,a⟩ ⟨j,b⟩
-  change (tensor M N).2 (pIdx M N (i,a)) (pIdx M N (j,b)) =
-    (tensor N M).2 (pIdx N M (a,i)) (pIdx N M (b,j))
-  rw [tensor_at,tensor_at,mul_comm]
+  exact (tensor_at M N i j a b).trans ((mul_comm _ _).trans (tensor_at N M a b i j).symm)
 lemma iso_assoc (M N T:MatrixModel A) :
     IsIsomorphic k (tensor (tensor M N) T) (tensor M (tensor N T)):=by
   refine iso_reindexed
@@ -206,11 +220,8 @@ lemma iso_assoc (M N T:MatrixModel A) :
     ((Equiv.prodAssoc _ _ _).trans
       ((Equiv.prodCongr (Equiv.refl _) (pIdx N T)).trans (pIdx M (tensor N T)))) ?_
   rintro ⟨⟨i,a⟩,c⟩ ⟨⟨j,b⟩,d⟩
-  change (tensor (tensor M N) T).2 (pIdx (tensor M N) T (pIdx M N (i,a),c))
-      (pIdx (tensor M N) T (pIdx M N (j,b),d)) =
-    (tensor M (tensor N T)).2 (pIdx M (tensor N T) (i,pIdx N T (a,c)))
-      (pIdx M (tensor N T) (j,pIdx N T (b,d)))
-  simp only [tensor_at,mul_assoc]
+  simp only [Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply,
+    Equiv.prodAssoc_apply, tensor_at, mul_assoc]
 lemma iso_unit (M:MatrixModel A):IsIsomorphic k (tensor M unitModel) M:=by
   refine iso_reindexed (pIdx M unitModel) (Equiv.prodUnique _ (Fin 1)) ?_
   rintro ⟨i,a⟩ ⟨j,b⟩
@@ -232,44 +243,6 @@ lemma iso_distrib (M N T:MatrixModel A) :
       Sum.map_inl,Sum.map_inr,tensor_at,sum_at,Matrix.fromBlocks_apply₁₁,
       Matrix.fromBlocks_apply₁₂,Matrix.fromBlocks_apply₂₁,Matrix.fromBlocks_apply₂₂,
       Matrix.zero_apply,zero_mul]
-open scoped Kronecker
-set_option maxHeartbeats 1200000 in
-lemma iso_tensor_left {M N:MatrixModel A} (h:IsIsomorphic k M N) (T:MatrixModel A) :
-    IsIsomorphic k (tensor M T) (tensor N T):=by
-  obtain ⟨e,P,he⟩:=h
-  let s:=(pIdx M T).symm
-  let g:=s.trans ((Equiv.prodCongr e (Equiv.refl _)).trans (pIdx N T))
-  let Q:=Matrix.GeneralLinearGroup.kronecker P (1:Matrix.GeneralLinearGroup (Fin T.1) k)
-  let U:Matrix.GeneralLinearGroup (Fin (tensor M T).1) k :=
-    ⟨Q.val.submatrix s s,Q.inv.submatrix s s,
-      by rw [Matrix.submatrix_mul_equiv,Q.val_inv,Matrix.submatrix_one_equiv],
-      by rw [Matrix.submatrix_mul_equiv,Q.inv_val,Matrix.submatrix_one_equiv]⟩
-  refine ⟨g,U,?_⟩
-  let D:=P.val.map (algebraMap k A)
-  let I:Matrix (Fin T.1) (Fin T.1) A:=1
-  have hQ:U.val.map (algebraMap k A) = (D ⊗ₖ I).submatrix s s:=by
-    have h0:Q.val.map (algebraMap k A) = D ⊗ₖ I:=by
-      apply Matrix.ext
-      rintro ⟨i,a⟩ ⟨j,b⟩
-      change algebraMap k A (P.val i j * (1:Matrix (Fin T.1) (Fin T.1) k) a b) =
-        algebraMap k A (P.val i j) * (1:Matrix (Fin T.1) (Fin T.1) A) a b
-      rw [map_mul,Matrix.one_apply,Matrix.one_apply]
-      split_ifs <;> simp
-    rewrite [← h0]
-    rfl
-  have hN:(tensor N T).2.submatrix g g = (N.2.submatrix e e ⊗ₖ T.2).submatrix s s:=by
-    apply Matrix.ext
-    intro i j
-    change (tensor N T).2 (pIdx N T (e (s i).1,(s i).2))
-        (pIdx N T (e (s j).1,(s j).2)) =
-      N.2 (e (s i).1) (e (s j).1) * T.2 (s i).2 (s j).2
-    rw [tensor_at]
-  change D * M.2 = N.2.submatrix e e * D at he
-  change U.val.map (algebraMap k A) * (M.2 ⊗ₖ T.2).submatrix s s =
-    (tensor N T).2.submatrix g g * U.val.map (algebraMap k A)
-  rw [hQ,hN,Matrix.submatrix_mul_equiv,Matrix.submatrix_mul_equiv,
-    ← Matrix.mul_kronecker_mul,← Matrix.mul_kronecker_mul,he]
-  simp only [I,Matrix.one_mul,Matrix.mul_one]
 end Tensor
 section Tests
 abbrev Valid (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A] :=
@@ -283,6 +256,144 @@ abbrev times (M N:Valid k A):Valid k A :=
 abbrev tRep (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A] :
     Valid k A :=
   ⟨⟨1,1⟩,rep_unit⟩
+section Intertwiners
+abbrev Ix (M:Valid k A):=Fin M.val.1
+abbrev Rect (M N:Valid k A):=Matrix (Ix N) (Ix M) k
+abbrev tIdx (M N:Valid k A):Ix M × Ix N ≃ Ix (times M N):=finProdFinEquiv
+abbrev sIdx (M N:Valid k A):Ix M ⊕ Ix N ≃ Ix (plus M N):=finSumFinEquiv
+lemma times_at (M N:Valid k A) (i j:Ix M) (a b:Ix N) :
+    (Matrix.kronecker M.val.2 N.val.2).submatrix finProdFinEquiv.symm finProdFinEquiv.symm
+      (tIdx M N (i,a)) (tIdx M N (j,b)) = M.val.2 i j * N.val.2 a b:=by
+  exact grid_apply M.val.2 N.val.2 i j a b
+def arrows (M N:Valid k A):Submodule k (Rect M N) where
+  carrier:={P | P.map (algebraMap k A) * M.val.2 = N.val.2 * P.map (algebraMap k A)}
+  zero_mem' := by
+    simp only [Set.mem_setOf_eq, Matrix.map_zero (algebraMap k A) (map_zero _),
+      Matrix.zero_mul, Matrix.mul_zero]
+  add_mem' := by
+    intro P Q hp hq
+    simp only [Set.mem_setOf_eq] at hp hq ⊢
+    rw [Matrix.map_add (algebraMap k A) (map_add _),Matrix.add_mul,Matrix.mul_add,hp,hq]
+  smul_mem' := by
+    intro c P hp
+    simp only [Set.mem_setOf_eq] at hp ⊢
+    rw [Matrix.map_smul (algebraMap k A) c (fun x => by
+      rw [smul_eq_mul,map_mul,Algebra.smul_def]),Matrix.smul_mul,Matrix.mul_smul,hp]
+lemma arrow_iff {M N:Valid k A} {P:Rect M N} :
+    P ∈ arrows M N ↔ P.map (algebraMap k A) * M.val.2 = N.val.2 * P.map (algebraMap k A) :=
+  Iff.rfl
+lemma arrow_id (M:Valid k A):(1:Rect M M) ∈ arrows M M:=by
+  rw [arrow_iff,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _),
+    Matrix.one_mul,Matrix.mul_one]
+lemma aComp {M N T:Valid k A} {P:Rect M N} {Q:Rect N T}
+    (hq:Q ∈ arrows N T) (hp:P ∈ arrows M N):Q * P ∈ arrows M T:=by
+  rw [arrow_iff] at hq hp ⊢
+  rw [Matrix.map_mul,Matrix.mul_assoc,hp,← Matrix.mul_assoc,hq,Matrix.mul_assoc]
+lemma sandwich_arrow {M N:Valid k A} {U:Rect M N} {V:Rect N M} {P:Rect N N}
+    (hv:V ∈ arrows N M) (hp:P ∈ arrows N N) (hu:U ∈ arrows M N) :
+    V * P * U ∈ arrows M M:=aComp (aComp hv hp) hu
+lemma aReidx {ι κ:Type*} [Fintype ι] [Fintype κ] {M N:Valid k A}
+    (e:Ix M ≃ ι) (f:Ix N ≃ κ) (B:Matrix ι ι A) (C:Matrix κ κ A)
+    (P:Matrix κ ι k) (hm:M.val.2 = B.submatrix e e) (hn:N.val.2 = C.submatrix f f)
+    (hp:P.map (algebraMap k A) * B = C * P.map (algebraMap k A)) :
+    P.submatrix f e ∈ arrows M N:=by
+  rw [arrow_iff,hm,hn]
+  change (P.map (algebraMap k A)).submatrix f e * B.submatrix e e =
+    C.submatrix f f * (P.map (algebraMap k A)).submatrix f e
+  rw [Matrix.submatrix_mul_equiv,Matrix.submatrix_mul_equiv,hp]
+lemma map_inv_arrow {ι:Type*} [Fintype ι] [DecidableEq ι] (U:(Matrix ι ι k)ˣ)
+    {B C:Matrix ι ι A} (h:U.val.map (algebraMap k A) * B = C * U.val.map (algebraMap k A)):
+    U.inv.map (algebraMap k A) * C = B * U.inv.map (algebraMap k A):=by
+  let f:Matrix ι ι k →* Matrix ι ι A:=(algebraMap k A).mapMatrix.toMonoidHom
+  let v:=Units.map f U
+  have hv:SemiconjBy v.val B C:=h
+  exact SemiconjBy.units_inv_symm_left (a:=v) hv
+lemma iso_arrows {M N:Valid k A} (h:IsIsomorphic k M.val N.val) :
+    ∃ (P:Rect M N) (Q:Rect N M),
+      P ∈ arrows M N ∧ Q ∈ arrows N M ∧ Q * P = 1 ∧ P * Q = 1:=by
+  obtain ⟨e,U,hu⟩:=h
+  let i:=Equiv.refl (Ix M)
+  let B:=N.val.2.submatrix e e
+  have hm:M.val.2 = M.val.2.submatrix i i:=rfl
+  have hn:N.val.2 = B.submatrix e.symm e.symm:=by
+    ext a b
+    simp only [B,Matrix.submatrix_apply,Equiv.apply_symm_apply]
+  have hv:U.inv.map (algebraMap k A) * B = M.val.2 * U.inv.map (algebraMap k A):=
+    map_inv_arrow U (B:=M.val.2) (C:=B) hu
+  refine ⟨U.val.submatrix e.symm i,U.inv.submatrix i e.symm,
+    aReidx i e.symm M.val.2 B U.val hm hn hu,
+    aReidx e.symm i B M.val.2 U.inv hn hm hv,?_,?_⟩
+  · rw [Matrix.submatrix_mul_equiv,U.inv_val,Matrix.submatrix_one_equiv]
+  · rw [Matrix.submatrix_mul_equiv,U.val_inv,Matrix.submatrix_one_equiv]
+lemma sum_arrows (M N:Valid k A) :
+    ∃ (a:Rect M (plus M N)) (b:Rect N (plus M N))
+      (c:Rect (plus M N) M) (d:Rect (plus M N) N),
+      a ∈ arrows M (plus M N) ∧ b ∈ arrows N (plus M N) ∧
+      c ∈ arrows (plus M N) M ∧ d ∈ arrows (plus M N) N ∧
+      c * a = 1 ∧ c * b = 0 ∧ d * a = 0 ∧ d * b = 1 ∧ a * c + b * d = 1:=by
+  let m:=Equiv.refl (Ix M)
+  let n:=Equiv.refl (Ix N)
+  let e:=(sIdx M N).symm
+  let B:=Matrix.fromBlocks M.val.2 0 0 N.val.2
+  let i:Matrix (Ix M ⊕ Ix N) (Ix M) k:=Matrix.fromRows 1 0
+  let j:Matrix (Ix M ⊕ Ix N) (Ix N) k:=Matrix.fromRows 0 1
+  let r:Matrix (Ix M) (Ix M ⊕ Ix N) k:=Matrix.fromCols 1 0
+  let s:Matrix (Ix N) (Ix M ⊕ Ix N) k:=Matrix.fromCols 0 1
+  refine ⟨i.submatrix e m,j.submatrix e n,r.submatrix m e,s.submatrix n e,
+    aReidx m e M.val.2 B i rfl rfl ?_,aReidx n e N.val.2 B j rfl rfl ?_,
+    aReidx e m B M.val.2 r rfl rfl ?_,aReidx e n B N.val.2 s rfl rfl ?_,
+    ?_,?_,?_,?_,?_⟩
+  rotate_left 8
+  · rw [Matrix.submatrix_mul_equiv,Matrix.submatrix_mul_equiv]
+    change (i * r + j * s).submatrix e e = 1
+    have h:i * r + j * s = 1:=by
+      dsimp only [i,r,j,s]
+      rw [Matrix.fromRows_mul_fromCols,Matrix.fromRows_mul_fromCols,Matrix.fromBlocks_add]
+      simp [Matrix.fromBlocks_one]
+    rw [h,Matrix.submatrix_one_equiv]
+  all_goals
+    simp only [i, j, r, s, B, Matrix.submatrix_mul_equiv, Matrix.fromRows_map,
+      Matrix.fromCols_map, Matrix.map_one (algebraMap k A) (map_zero _) (map_one _),
+      Matrix.map_zero (algebraMap k A) (map_zero _), Matrix.fromRows_mul,
+      Matrix.fromBlocks_mul_fromRows, Matrix.mul_fromCols, Matrix.fromCols_mul_fromBlocks,
+      Matrix.fromCols_mul_fromRows, Matrix.one_mul,
+      Matrix.mul_one, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add,
+      Matrix.submatrix_one_equiv]
+    try rfl
+lemma arrows_iso {M N:Valid k A} {P:Rect M N} {Q:Rect N M}
+    (hp:P ∈ arrows M N) (hqp:Q * P = 1) (hpq:P * Q = 1) :
+    IsIsomorphic k M.val N.val:=by
+  have hmn:Fintype.card (Ix M) ≤ Fintype.card (Ix N):=by
+    have h:=(Matrix.rank_mul_le_left Q P).trans (Matrix.rank_le_card_width Q)
+    rwa [hqp,Matrix.rank_one] at h
+  have hnm:Fintype.card (Ix N) ≤ Fintype.card (Ix M):=by
+    have h:=(Matrix.rank_mul_le_left P Q).trans (Matrix.rank_le_card_width P)
+    rwa [hpq,Matrix.rank_one] at h
+  let e:=Fintype.equivOfCardEq (le_antisymm hmn hnm)
+  let d:=Equiv.refl (Ix M)
+  let U:Matrix.GeneralLinearGroup (Ix M) k :=
+    ⟨P.submatrix e d,Q.submatrix d e,
+      by rw [Matrix.submatrix_mul_equiv,hpq,Matrix.submatrix_one_equiv],
+      by rw [Matrix.submatrix_mul_equiv,hqp,Matrix.submatrix_one_equiv]⟩
+  refine ⟨e,U,?_⟩
+  change (P.map (algebraMap k A)).submatrix e d * M.val.2.submatrix d d =
+    N.val.2.submatrix e e * (P.map (algebraMap k A)).submatrix e d
+  rw [Matrix.submatrix_mul_equiv,Matrix.submatrix_mul_equiv,arrow_iff.mp hp]
+variable {D M N T:Valid k A}
+lemma tensor_arrow {P:Rect M N} {Q:Rect D T}
+    (hp:P ∈ arrows M N) (hq:Q ∈ arrows D T) :
+    grid P Q ∈ arrows (times M D) (times N T):=by
+  rw [arrow_iff] at hp hq ⊢
+  change (grid P Q).map (algebraMap k A) * grid M.val.2 D.val.2 =
+    grid N.val.2 T.val.2 * (grid P Q).map (algebraMap k A)
+  rw [grid_map,grid_mul,grid_mul,hp,hq]
+lemma iso_tensor_left (h:IsIsomorphic k M.val N.val) (D:Valid k A) :
+    IsIsomorphic k (times M D).val (times N D).val := by
+  obtain ⟨P,Q,hp,_,hq,hp'⟩ := iso_arrows (M:=M) (N:=N) h
+  refine arrows_iso (tensor_arrow hp (arrow_id D)) (Q := grid Q (1:Rect D D)) ?_ ?_
+  · rw [grid_mul,hq,Matrix.one_mul,grid_one]
+  · rw [grid_mul,hp',Matrix.one_mul,grid_one]
+end Intertwiners
 def tests (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A] :
     Submodule ℤ (Valid k A → ℤ) where
   carrier:={f | (∀ M N:Valid k A,IsIsomorphic k M.val N.val → f M = f N) ∧
@@ -320,7 +431,7 @@ def shift (M:Valid k A):Module.End ℤ (tests k A) where
   toFun f:=⟨fun T => f.val (times T M),by
     constructor
     · intro U V he
-      exact test_iso f (M:=times U M) (N:=times V M) (iso_tensor_left he M.val)
+      exact test_iso f (M:=times U M) (N:=times V M) (iso_tensor_left (M:=U) (N:=V) he M)
     · intro U V
       exact (test_iso f (M:=times (plus U V) M) (N:=plus (times U M) (times V M))
         (iso_distrib U.val V.val M.val)).trans (f.property.2 _ _)⟩
@@ -328,14 +439,13 @@ def shift (M:Valid k A):Module.End ℤ (tests k A) where
   map_smul':=by intro a f; rfl
 lemma shift_ext {F G:Module.End ℤ (tests k A)}
     (h:∀ (f:tests k A) (T:Valid k A),(F f).val T = (G f).val T):F = G:=by
-  apply LinearMap.ext
-  intro f
+  ext f : 1
   exact Subtype.ext (funext (h f))
 lemma shift_iso {M N:Valid k A} (h:IsIsomorphic k M.val N.val):shift M = shift N:=by
   apply shift_ext
   intro f T
   exact (test_comm f T M).trans ((test_iso f (M:=times M T) (N:=times N T)
-    (iso_tensor_left h T.val)).trans (test_comm f N T))
+    (iso_tensor_left (M:=M) (N:=N) h T)).trans (test_comm f N T))
 lemma shift_sum (M N:Valid k A):shift (plus M N) = shift M + shift N:=by
   apply shift_ext
   intro f T
@@ -372,7 +482,6 @@ lemma commuting_eval {B:Type*} [Ring B] {ι:Type*} (g:ι → B)
   intro i
   rewrite [RingHom.comp_apply,MvPolynomial.eval₂Hom_X']
   rfl
-set_option maxHeartbeats 800000 in
 lemma shift_relations (φ:MvPolynomial (MatrixModel A) ℤ →+* Module.End ℤ (tests k A))
     (hv:∀ M:Valid k A,φ (X M.val) = shift M)
     (hz:∀ M,¬ IsRepresentation k M → φ (X M) = 0) :
@@ -398,7 +507,6 @@ lemma shift_relations (φ:MvPolynomial (MatrixModel A) ℤ →+* Module.End ℤ 
       hv ⟨OMA.S_mo_506915.unitModel,by
         simpa only [OMA.S_mo_506915.unitModel,unitModel] using rep_unit⟩]
     exact shift_unit
-set_option maxHeartbeats 800000 in
 lemma test_action (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A] :
     ∃ σ:GreenRing k A →+* Module.End ℤ (tests k A),∀ M:Valid k A,
       σ (Ideal.Quotient.mk (Ideal.span (relations (A:=A) k)) (X M.val)) = shift M:=by
@@ -445,7 +553,6 @@ lemma annihilate_span {B:Type*} [AddCommGroup B] [Module ℤ B]
     simp only [map_add,LinearMap.add_apply,hy,hz,add_zero]
   · intro a y _ hy
     rw [smul_eq_mul,map_mul,Module.End.mul_apply,hy,map_zero]
-set_option maxHeartbeats 800000 in
 theorem finite_test_list {ι:Type*} [IsNoetherianRing (GreenRing k A)]
     (x:ι → Valid k A) :
     ∃ t:Finset ι,∀ f:tests k A,
@@ -469,171 +576,6 @@ theorem finite_test_list {ι:Type*} [IsNoetherianRing (GreenRing k A)]
   rw [test_comm,test_unit] at he
   exact he
 end TestAction
-section Intertwiners
-abbrev Ix (M:Valid k A):=Fin M.val.1
-abbrev Rect (M N:Valid k A):=Matrix (Ix N) (Ix M) k
-abbrev tIdx (M N:Valid k A):Ix M × Ix N ≃ Ix (times M N):=finProdFinEquiv
-abbrev sIdx (M N:Valid k A):Ix M ⊕ Ix N ≃ Ix (plus M N):=finSumFinEquiv
-lemma times_at (M N:Valid k A) (i j:Ix M) (a b:Ix N) :
-    (Matrix.kronecker M.val.2 N.val.2).submatrix finProdFinEquiv.symm finProdFinEquiv.symm
-      (tIdx M N (i,a)) (tIdx M N (j,b)) = M.val.2 i j * N.val.2 a b:=by
-  change Matrix.kronecker M.val.2 N.val.2 ((tIdx M N).symm (tIdx M N (i,a)))
-    ((tIdx M N).symm (tIdx M N (j,b))) = _
-  rw [Equiv.symm_apply_apply,Equiv.symm_apply_apply]
-  rfl
-set_option maxHeartbeats 800000 in
-def arrows (M N:Valid k A):Submodule k (Rect M N) where
-  carrier:={P | P.map (algebraMap k A) * M.val.2 = N.val.2 * P.map (algebraMap k A)}
-  zero_mem':=by
-    change (0:Rect M N).map (algebraMap k A) * M.val.2 =
-      N.val.2 * (0:Rect M N).map (algebraMap k A)
-    rw [Matrix.map_zero (algebraMap k A) (map_zero _),Matrix.zero_mul,Matrix.mul_zero]
-  add_mem':=by
-    intro P Q hp hq
-    change P.map (algebraMap k A) * M.val.2 = N.val.2 * P.map (algebraMap k A) at hp
-    change Q.map (algebraMap k A) * M.val.2 = N.val.2 * Q.map (algebraMap k A) at hq
-    change (P + Q).map (algebraMap k A) * M.val.2 =
-      N.val.2 * (P + Q).map (algebraMap k A)
-    rw [Matrix.map_add (algebraMap k A) (map_add _),Matrix.add_mul,Matrix.mul_add,hp,hq]
-  smul_mem':=by
-    intro c P hp
-    change P.map (algebraMap k A) * M.val.2 = N.val.2 * P.map (algebraMap k A) at hp
-    change (c • P).map (algebraMap k A) * M.val.2 =
-      N.val.2 * (c • P).map (algebraMap k A)
-    have hs:∀ x:k,algebraMap k A (c • x) = c • algebraMap k A x:=by
-      intro x
-      rw [smul_eq_mul,map_mul,Algebra.smul_def]
-    rw [Matrix.map_smul (algebraMap k A) c hs,Matrix.smul_mul,Matrix.mul_smul,hp]
-lemma arrow_iff {M N:Valid k A} {P:Rect M N} :
-    P ∈ arrows M N ↔ P.map (algebraMap k A) * M.val.2 = N.val.2 * P.map (algebraMap k A) :=
-  Iff.rfl
-lemma arrow_id (M:Valid k A):(1:Rect M M) ∈ arrows M M:=by
-  rw [arrow_iff,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _),
-    Matrix.one_mul,Matrix.mul_one]
-lemma aComp {M N T:Valid k A} {P:Rect M N} {Q:Rect N T}
-    (hq:Q ∈ arrows N T) (hp:P ∈ arrows M N):Q * P ∈ arrows M T:=by
-  rw [arrow_iff] at hq hp ⊢
-  rw [Matrix.map_mul,Matrix.mul_assoc,hp,← Matrix.mul_assoc,hq,Matrix.mul_assoc]
-lemma aReidx {ι κ:Type*} [Fintype ι] [Fintype κ] {M N:Valid k A}
-    (e:Ix M ≃ ι) (f:Ix N ≃ κ) (B:Matrix ι ι A) (C:Matrix κ κ A)
-    (P:Matrix κ ι k) (hm:M.val.2 = B.submatrix e e) (hn:N.val.2 = C.submatrix f f)
-    (hp:P.map (algebraMap k A) * B = C * P.map (algebraMap k A)) :
-    P.submatrix f e ∈ arrows M N:=by
-  rw [arrow_iff,hm,hn]
-  change (P.map (algebraMap k A)).submatrix f e * B.submatrix e e =
-    C.submatrix f f * (P.map (algebraMap k A)).submatrix f e
-  rw [Matrix.submatrix_mul_equiv,Matrix.submatrix_mul_equiv,hp]
-set_option maxHeartbeats 800000 in
-lemma iso_arrows {M N:Valid k A} (h:IsIsomorphic k M.val N.val) :
-    ∃ (P:Rect M N) (Q:Rect N M),
-      P ∈ arrows M N ∧ Q ∈ arrows N M ∧ Q * P = 1 ∧ P * Q = 1:=by
-  obtain ⟨e,U,hu⟩:=h
-  let i:=Equiv.refl (Ix M)
-  let B:=N.val.2.submatrix e e
-  have hm:M.val.2 = M.val.2.submatrix i i:=rfl
-  have hn:N.val.2 = B.submatrix e.symm e.symm:=by
-    ext a b
-    simp only [B,Matrix.submatrix_apply,Equiv.apply_symm_apply]
-  let P:=U.val.map (algebraMap k A)
-  let Q:=U.inv.map (algebraMap k A)
-  have hqp:Q * P = 1:=by
-    dsimp only [Q,P]
-    rw [← Matrix.map_mul,U.inv_val,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _)]
-  have hpq:P * Q = 1:=by
-    dsimp only [P,Q]
-    rw [← Matrix.map_mul,U.val_inv,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _)]
-  change P * M.val.2 = B * P at hu
-  have hv:Q * B = M.val.2 * Q:=by
-    calc
-      Q * B = Q * (B * P) * Q:=by rw [Matrix.mul_assoc,Matrix.mul_assoc,hpq,Matrix.mul_one]
-      _ = M.val.2 * Q:=by rw [← hu,← Matrix.mul_assoc,hqp,Matrix.one_mul]
-  refine ⟨U.val.submatrix e.symm i,U.inv.submatrix i e.symm,
-    aReidx i e.symm M.val.2 B U.val hm hn hu,
-    aReidx e.symm i B M.val.2 U.inv hn hm hv,?_,?_⟩
-  · rw [Matrix.submatrix_mul_equiv,U.inv_val,Matrix.submatrix_one_equiv]
-  · rw [Matrix.submatrix_mul_equiv,U.val_inv,Matrix.submatrix_one_equiv]
-set_option maxHeartbeats 10000000 in
-lemma sum_arrows (M N:Valid k A) :
-    ∃ (a:Rect M (plus M N)) (b:Rect N (plus M N))
-      (c:Rect (plus M N) M) (d:Rect (plus M N) N),
-      a ∈ arrows M (plus M N) ∧ b ∈ arrows N (plus M N) ∧
-      c ∈ arrows (plus M N) M ∧ d ∈ arrows (plus M N) N ∧
-      c * a = 1 ∧ c * b = 0 ∧ d * a = 0 ∧ d * b = 1 ∧ a * c + b * d = 1:=by
-  let m:=Equiv.refl (Ix M)
-  let n:=Equiv.refl (Ix N)
-  let e:=(sIdx M N).symm
-  let B:=Matrix.fromBlocks M.val.2 0 0 N.val.2
-  let i:Matrix (Ix M ⊕ Ix N) (Ix M) k:=Matrix.fromRows 1 0
-  let j:Matrix (Ix M ⊕ Ix N) (Ix N) k:=Matrix.fromRows 0 1
-  let r:Matrix (Ix M) (Ix M ⊕ Ix N) k:=Matrix.fromCols 1 0
-  let s:Matrix (Ix N) (Ix M ⊕ Ix N) k:=Matrix.fromCols 0 1
-  refine ⟨i.submatrix e m,j.submatrix e n,r.submatrix m e,s.submatrix n e,
-    aReidx m e M.val.2 B i rfl rfl ?_,aReidx n e N.val.2 B j rfl rfl ?_,
-    aReidx e m B M.val.2 r rfl rfl ?_,aReidx e n B N.val.2 s rfl rfl ?_,
-    ?_,?_,?_,?_,?_⟩
-  · dsimp only [i,B]
-    rw [Matrix.fromRows_map,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _),
-      Matrix.map_zero (algebraMap k A) (map_zero _),Matrix.fromRows_mul,
-      Matrix.fromBlocks_mul_fromRows]
-    simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-      add_zero,zero_add]
-  · dsimp only [j,B]
-    rw [Matrix.fromRows_map,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _),
-      Matrix.map_zero (algebraMap k A) (map_zero _),Matrix.fromRows_mul,
-      Matrix.fromBlocks_mul_fromRows]
-    simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-      add_zero,zero_add]
-  · dsimp only [r,B]
-    rw [Matrix.fromCols_map,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _),
-      Matrix.map_zero (algebraMap k A) (map_zero _),Matrix.mul_fromCols,
-      Matrix.fromCols_mul_fromBlocks]
-    simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-      add_zero,zero_add]
-  · dsimp only [s,B]
-    rw [Matrix.fromCols_map,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _),
-      Matrix.map_zero (algebraMap k A) (map_zero _),Matrix.mul_fromCols,
-      Matrix.fromCols_mul_fromBlocks]
-    simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-      add_zero,zero_add]
-  · rw [Matrix.submatrix_mul_equiv]
-    have h:r * i = 1:=by
-      dsimp only [r,i]
-      rw [Matrix.fromCols_mul_fromRows]
-      simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-        add_zero,zero_add]
-    rw [h,Matrix.submatrix_one_equiv]
-  · rw [Matrix.submatrix_mul_equiv]
-    have h:r * j = 0:=by
-      dsimp only [r,j]
-      rw [Matrix.fromCols_mul_fromRows]
-      simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-        add_zero,zero_add]
-    rw [h]
-    rfl
-  · rw [Matrix.submatrix_mul_equiv]
-    have h:s * i = 0:=by
-      dsimp only [s,i]
-      rw [Matrix.fromCols_mul_fromRows]
-      simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-        add_zero,zero_add]
-    rw [h]
-    rfl
-  · rw [Matrix.submatrix_mul_equiv]
-    have h:s * j = 1:=by
-      dsimp only [s,j]
-      rw [Matrix.fromCols_mul_fromRows]
-      simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-        add_zero,zero_add]
-    rw [h,Matrix.submatrix_one_equiv]
-  · rw [Matrix.submatrix_mul_equiv,Matrix.submatrix_mul_equiv]
-    change (i * r + j * s).submatrix e e = 1
-    have h:i * r + j * s = 1:=by
-      dsimp only [i,r,j,s]
-      rw [Matrix.fromRows_mul_fromCols,Matrix.fromRows_mul_fromCols,Matrix.fromBlocks_add]
-      simp only [Matrix.one_mul,Matrix.mul_one,Matrix.zero_mul,Matrix.mul_zero,
-        Matrix.fromBlocks_one,add_zero,zero_add]
-    rw [h,Matrix.submatrix_one_equiv]
-end Intertwiners
 section Factorization
 open Module
 def PostStable (D:Valid k A) (F:∀ M:Valid k A,Submodule k (Rect D M)):Prop :=
@@ -659,7 +601,6 @@ lemma post_iso (hf:PostStable D F) {M N:Valid k A} (he:IsIsomorphic k M.val N.va
       map_add':=fun u v => Subtype.ext (Matrix.mul_add P u.val v.val)
       map_smul':=fun c u => Subtype.ext (Matrix.mul_smul P c u.val) }
   exact e.finrank_eq
-set_option maxHeartbeats 800000 in
 lemma post_sum (hf:PostStable D F) (M N:Valid k A) :
     finrank k (F (plus M N)) = finrank k (F M) + finrank k (F N):=by
   obtain ⟨a,b,c,d,ha,hb,hc,hd,hca,hcb,hda,hdb,hab⟩:=sum_arrows M N
@@ -772,7 +713,6 @@ lemma TensorFinite.retracts {ι:Type*} (ht:TensorFinite k A) (x:ι → Valid k A
   exact ⟨g j,Finset.mem_image_of_mem g hj,Y,by rw [hg]⟩
 end Factorization
 section Splittings
-open scoped TensorProduct
 lemma rep_matrix (M:MatrixModel A) :
     IsRepresentation k M ↔
     M.2.map (Bialgebra.counitAlgHom k A) = 1 ∧
@@ -792,7 +732,6 @@ lemma counit_scalars {ι κ:Type*} (P:Matrix ι κ k) :
     (P.map (algebraMap k A)).map (Bialgebra.counitAlgHom k A) = P:=by
   ext i j
   exact Bialgebra.counit_algebraMap _
-set_option maxHeartbeats 800000 in
 lemma rep_of_projection {M N:MatrixModel A} (hm:IsRepresentation k M)
     (P:Matrix (Fin N.1) (Fin M.1) k) (Q:Matrix (Fin M.1) (Fin N.1) k)
     (hp:P.map (algebraMap k A) * M.2 = N.2 * P.map (algebraMap k A)) (hq:P * Q = 1) :
@@ -820,7 +759,6 @@ lemma rep_of_projection {M N:MatrixModel A} (hm:IsRepresentation k M)
       ← Matrix.map_mul,hq,Matrix.map_one (algebraMap k (A ⊗[k] A)) (map_zero _) (map_one _),
       Matrix.mul_one,Matrix.mul_one] at g
     exact g
-set_option maxHeartbeats 800000 in
 lemma split_matrix {n:ℕ} (P:Matrix (Fin n) (Fin n) k) (hp:P * P = P) :
     ∃ (m:ℕ) (I:Matrix (Fin n) (Fin m) k) (R:Matrix (Fin m) (Fin n) k),
       R * I = 1 ∧ I * R = P:=by
@@ -831,8 +769,7 @@ lemma split_matrix {n:ℕ} (P:Matrix (Fin n) (Fin n) k) (hp:P * P = P) :
   let i:=W.subtype.comp e.symm.toLinearMap
   let r:=e.toLinearMap.comp f.rangeRestrict
   have h1:r.comp i = LinearMap.id:=by
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     change e (f.rangeRestrict (e.symm x).val) = x
     have ha:∀ w:W,f.rangeRestrict w.val = w:=by
       rintro ⟨_,y,rfl⟩
@@ -841,15 +778,13 @@ lemma split_matrix {n:ℕ} (P:Matrix (Fin n) (Fin n) k) (hp:P * P = P) :
       rw [← Matrix.toLin'_mul_apply,hp]
     rw [ha,LinearEquiv.apply_symm_apply]
   have h2:i.comp r = Matrix.toLin' P:=by
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     change (e.symm (e (f.rangeRestrict x))).val = f x
     rewrite [LinearEquiv.symm_apply_apply]
     rfl
   refine ⟨m,LinearMap.toMatrix' i,LinearMap.toMatrix' r,?_,?_⟩
   · rw [← LinearMap.toMatrix'_comp,h1,LinearMap.toMatrix'_id]
   · rw [← LinearMap.toMatrix'_comp,h2,LinearMap.toMatrix'_toLin']
-set_option maxHeartbeats 800000 in
 lemma split_arrow {M:Valid k A} {P:Rect M M} (hp:P ∈ arrows M M)
     (he:P * P = P) :
     ∃ (N:Valid k A) (I:Rect N M) (R:Rect M N),
@@ -875,26 +810,6 @@ lemma split_arrow {M:Valid k A} {P:Rect M M} (hp:P ∈ arrows M M)
       ← Matrix.mul_assoc,hcb,Matrix.one_mul]
   have hn:IsRepresentation k N:=rep_of_projection M.property R I hr' hr
   exact ⟨⟨N,hn⟩,I,R,hi',hr',hr,hi⟩
-set_option maxHeartbeats 800000 in
-lemma arrows_iso {M N:Valid k A} {P:Rect M N} {Q:Rect N M}
-    (hp:P ∈ arrows M N) (hqp:Q * P = 1) (hpq:P * Q = 1) :
-    IsIsomorphic k M.val N.val:=by
-  have hmn:Fintype.card (Ix M) ≤ Fintype.card (Ix N):=by
-    have h:=(Matrix.rank_mul_le_left Q P).trans (Matrix.rank_le_card_width Q)
-    rwa [hqp,Matrix.rank_one] at h
-  have hnm:Fintype.card (Ix N) ≤ Fintype.card (Ix M):=by
-    have h:=(Matrix.rank_mul_le_left P Q).trans (Matrix.rank_le_card_width P)
-    rwa [hpq,Matrix.rank_one] at h
-  let e:=Fintype.equivOfCardEq (le_antisymm hmn hnm)
-  let d:=Equiv.refl (Ix M)
-  let U:Matrix.GeneralLinearGroup (Ix M) k :=
-    ⟨P.submatrix e d,Q.submatrix d e,
-      by rw [Matrix.submatrix_mul_equiv,hpq,Matrix.submatrix_one_equiv],
-      by rw [Matrix.submatrix_mul_equiv,hqp,Matrix.submatrix_one_equiv]⟩
-  refine ⟨e,U,?_⟩
-  change (P.map (algebraMap k A)).submatrix e d * M.val.2.submatrix d d =
-    N.val.2.submatrix e e * (P.map (algebraMap k A)).submatrix e d
-  rw [Matrix.submatrix_mul_equiv,Matrix.submatrix_mul_equiv,arrow_iff.mp hp]
 lemma cross_term {M U V:Valid k A} {I:Rect U M} {J:Rect V M}
     {R:Rect M U} {S:Rect M V} (hi:R * I = 1) (hj:S * J = 1)
     (hs:I * R + J * S = 1):R * J = 0:=by
@@ -903,7 +818,6 @@ lemma cross_term {M U V:Valid k A} {I:Rect U M} {J:Rect V M}
     Matrix.one_mul,← Matrix.mul_assoc R J S,Matrix.mul_assoc (R * J) S J,
     hj,Matrix.mul_one,Matrix.mul_one] at h
   exact add_left_cancel (h.trans (add_zero _).symm)
-set_option maxHeartbeats 800000 in
 lemma sum_iso {M U V:Valid k A} {I:Rect U M} {J:Rect V M}
     {R:Rect M U} {S:Rect M V} (hr:R ∈ arrows M U) (hs:S ∈ arrows M V)
     (hi:R * I = 1) (hj:S * J = 1) (ht:I * R + J * S = 1) :
@@ -913,16 +827,14 @@ lemma sum_iso {M U V:Valid k A} {I:Rect U M} {J:Rect V M}
   have hsi:=cross_term (M:=M) (U:=V) (V:=U) hj hi ((add_comm _ _).trans ht)
   refine arrows_iso (M:=M) (N:=plus U V) (P:=a * R + b * S) (Q:=I * c + J * d)
     ((arrows M (plus U V)).add_mem (aComp ha hr) (aComp hb hs)) ?_ ?_
-  · rw [Matrix.add_mul,Matrix.mul_add,Matrix.mul_add,
-      Matrix.mul_assoc I c,Matrix.mul_assoc I c,Matrix.mul_assoc J d,Matrix.mul_assoc J d,
-      ← Matrix.mul_assoc c a,← Matrix.mul_assoc c b,← Matrix.mul_assoc d a,
-      ← Matrix.mul_assoc d b,hca,hcb,hda,hdb]
-    simpa only [Matrix.one_mul,Matrix.zero_mul,Matrix.mul_zero,add_zero,zero_add] using ht
-  · rw [Matrix.add_mul,Matrix.mul_add,Matrix.mul_add,
-      Matrix.mul_assoc a R,Matrix.mul_assoc a R,Matrix.mul_assoc b S,Matrix.mul_assoc b S,
-      ← Matrix.mul_assoc R I,← Matrix.mul_assoc R J,← Matrix.mul_assoc S I,
-      ← Matrix.mul_assoc S J,hi,hrj,hsi,hj]
-    simpa only [Matrix.one_mul,Matrix.zero_mul,Matrix.mul_zero,add_zero,zero_add] using hab
+  all_goals
+    simp only [Matrix.add_mul,Matrix.mul_add,Matrix.mul_assoc]
+    simp only [← Matrix.mul_assoc c a,← Matrix.mul_assoc c b,← Matrix.mul_assoc d a,
+      ← Matrix.mul_assoc d b,← Matrix.mul_assoc R I,← Matrix.mul_assoc R J,
+      ← Matrix.mul_assoc S I,← Matrix.mul_assoc S J,hca,hcb,hda,hdb,hi,hrj,hsi,hj,
+      Matrix.one_mul,Matrix.zero_mul,Matrix.mul_zero,add_zero,zero_add]
+  · exact ht
+  · exact hab
 lemma pos_middle {M N:Valid k A} {I:Rect N M} {R:Rect M N}
     (h:I * R ≠ 0):0 < N.val.1:=by
   by_contra hn
@@ -1004,20 +916,7 @@ lemma indecomp_endo {M:Valid k A} (hm:IsIndecomposable k M.val) {P:Rect M M}
   · exact Or.inr (hn.map S.val)
 lemma arrow_inverse {M:Valid k A} (U:(Rect M M)ˣ) (hu:U.val ∈ arrows M M) :
     U.inv ∈ arrows M M:=by
-  let P:=U.val.map (algebraMap k A)
-  let Q:=U.inv.map (algebraMap k A)
-  have hqp:Q * P = 1:=by
-    dsimp only [Q,P]
-    rw [← Matrix.map_mul,U.inv_val,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _)]
-  have hpq:P * Q = 1:=by
-    dsimp only [Q,P]
-    rw [← Matrix.map_mul,U.val_inv,Matrix.map_one (algebraMap k A) (map_zero _) (map_one _)]
-  change P * M.val.2 = M.val.2 * P at hu
-  change Q * M.val.2 = M.val.2 * Q
-  calc
-    Q * M.val.2 = Q * (M.val.2 * P) * Q:=by
-      rw [Matrix.mul_assoc,Matrix.mul_assoc,hpq,Matrix.mul_one]
-    _ = M.val.2 * Q:=by rw [← hu,← Matrix.mul_assoc,hqp,Matrix.one_mul]
+  exact map_inv_arrow U (B:=M.val.2) (C:=M.val.2) hu
 lemma indecomp_add_unit {M:Valid k A} (hm:IsIndecomposable k M.val)
     {P Q:Rect M M} (hp:P ∈ arrows M M) (hq:Q ∈ arrows M M)
     (hu:IsUnit (P + Q)):IsUnit P ∨ IsUnit Q:=by
@@ -1039,7 +938,6 @@ end LocalEndomorphisms
 section Summands
 def Rts (M N:Valid k A):Prop :=
   ∃ (U:Rect M N) (V:Rect N M),U ∈ arrows M N ∧ V ∈ arrows N M ∧ V * U = 1
-set_option maxHeartbeats 800000 in
 lemma thRet {D:Valid k A} (hd:IsIndecomposable k D.val) {S:Set (Valid k A)}
     (h:(1:Rect D D) ∈ thru S D D):∃ T ∈ S,Rts D T:=by
   haveI:Nonempty (Ix D):=⟨⟨0,hd.2.1⟩⟩
@@ -1106,7 +1004,6 @@ def Preserved (H:∀ M:Valid k A,Submodule K (Column K M)):Prop :=
   ∀ (M N:Valid k A) (P:Rect M N),P ∈ arrows M N →
     ∀ x ∈ H M,P.map (algebraMap k K) * x ∈ H N
 variable {H J:∀ M:Valid k A,Submodule K (Column K M)}
-set_option maxHeartbeats 800000 in
 lemma through_transfer (hh:Preserved H) (hj:Preserved J) {M:Valid k A}
     {S:Set (Valid k A)} (h:(1:Rect M M) ∈ thru S M M)
     (hs:∀ T ∈ S,H T ≤ J T):H M ≤ J M:=by
@@ -1184,8 +1081,6 @@ lemma fails_of_vector {f:A →ₗ[k] K} {M:Valid k A} (x:Column K M)
   exact hy y hxy
 end OperatorTests
 section Distributions
-open scoped TensorProduct
-open WithConv
 abbrev Dist (k:Type u) [Field k] (A:Type v) [CommRing A] [Algebra k A] :=
   WithConv (A →ₗ[k] k)
 noncomputable instance (priority := 2000) distAddCommGroup (k:Type u) [Field k]
@@ -1240,8 +1135,7 @@ lemma dist_tensor_ext {x y:A ⊗[k] A}
     (h:∀ f g:Dist k A,TensorProduct.dualDistrib k A A (f.ofConv ⊗ₜ[k] g.ofConv) x =
       TensorProduct.dualDistrib k A A (f.ofConv ⊗ₜ[k] g.ofConv) y):x = y:=by
   apply Module.eval_apply_injective k
-  apply LinearMap.ext
-  intro φ
+  ext φ : 1
   obtain ⟨z,rfl⟩:=(TensorProduct.dualDistribEquiv k A A).surjective φ
   change TensorProduct.dualDistrib k A A z x = TensorProduct.dualDistrib k A A z y
   induction z using TensorProduct.induction_on with
@@ -1253,7 +1147,6 @@ lemma dist_coefficient (φ:Dist k A →ₗ[k] k):∃ a:A,∀ f:Dist k A,f a = φ
   refine ⟨(Module.evalEquiv k A).symm ψ,?_⟩
   intro f
   exact Module.apply_evalEquiv_symm_apply k A f.ofConv ψ
-set_option maxHeartbeats 800000 in
 lemma dist_matrix {n:ℕ} (ρ:Dist k A →ₐ[k] Matrix (Fin n) (Fin n) k) :
     ∃ B:Matrix (Fin n) (Fin n) A,IsRepresentation k ⟨n,B⟩ ∧
       ∀ f:Dist k A,B.map f.ofConv = ρ f:=by
@@ -1294,7 +1187,6 @@ lemma dist_model [Module.Finite k V] (ρ:Dist k A →ₐ[k] Module.End k V) :
   rw [LinearEquiv.symm_apply_apply]
 end Distributions
 section Translations
-open WithConv
 def Regular (ρ:Dist k A →ₐ[k] Module.End k A):Prop :=
   ∀ (f g:Dist k A) (a:A),g (ρ f a) = (g * f) a
 def OppositeAction (f:Dist k A) (E:Module.End k A):Prop :=
@@ -1308,8 +1200,7 @@ lemma opposite_counit {f:Dist k A} {E:Module.End k A} (h:OppositeAction f E)
 lemma translation_commute {ρ:Dist k A →ₐ[k] Module.End k A} (h:Regular ρ)
     {f:Dist k A} {E:Module.End k A} (he:OppositeAction f E) (g:Dist k A) :
     Commute E (ρ g):=by
-  apply LinearMap.ext
-  intro a
+  ext a : 1
   apply dist_ext (k:=k)
   intro x
   change x (E (ρ g a)) = x (ρ g (E a))
@@ -1337,7 +1228,6 @@ lemma opposite_sum {f:Dist k A} {E:Module.End k A} (h:OppositeAction f E)
   apply Finset.sum_congr rfl
   intro i _
   exact (map_smul g.ofConv _ _).symm
-open scoped TensorProduct
 variable [Module.Finite k A]
 lemma transpose_dist (L:Dist k A →ₗ[k] Dist k A) :
     ∃ E:Module.End k A,∀ (g:Dist k A) (a:A),g (E a) = L g a:=by
@@ -1358,7 +1248,6 @@ lemma transpose_dist (L:Dist k A →ₗ[k] Dist k A) :
     rw [map_smul,hb,hb,map_smul]
 lemma opposite_exists (f:Dist k A):∃ E:Module.End k A,OppositeAction f E :=
   transpose_dist (LinearMap.mulLeft k f)
-set_option maxHeartbeats 800000 in
 lemma regular_exists (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A]
     [Module.Finite k A] :
     ∃ ρ:Dist k A →ₐ[k] Module.End k A,Regular ρ:=by
@@ -1370,16 +1259,14 @@ lemma regular_exists (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k
     { toFun:=D
       map_add':=by
         intro f g
-        apply LinearMap.ext
-        intro a
+        ext a : 1
         apply dist_ext (k:=k)
         intro x
         change x (D (f + g) a) = x.ofConv (D f a + D g a)
         rw [hd,mul_add,ofConv_add,LinearMap.add_apply,map_add,hd,hd]
       map_smul':=by
         intro c f
-        apply LinearMap.ext
-        intro a
+        ext a : 1
         apply dist_ext (k:=k)
         intro x
         change x (D (c • f) a) = x.ofConv (c • D f a)
@@ -1392,8 +1279,7 @@ lemma regular_exists (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k
     change g (D 1 a) = g a
     rw [hd,mul_one]
   · intro f g
-    apply LinearMap.ext
-    intro a
+    ext a : 1
     apply dist_ext (k:=k)
     intro x
     change x (D (f * g) a) = x (D f (D g a))
@@ -1474,7 +1360,6 @@ lemma slice_from_unit (hd:PR D) (he:PR E) (hc:Commute E D)
 end DerivativeSlices
 section KernelTests
 variable {V:Type w} [AddCommGroup V] [Module k V]
-set_option maxHeartbeats 800000 in
 lemma restrict_action (ρ:Dist k A →ₐ[k] Module.End k V) (W:Submodule k V)
     (h:∀ f:Dist k A,∀ x ∈ W,ρ f x ∈ W) :
     ∃ σ:Dist k A →ₐ[k] Module.End k W,∀ f:Dist k A,∀ x:W,
@@ -1483,15 +1368,13 @@ lemma restrict_action (ρ:Dist k A →ₐ[k] Module.End k V) (W:Submodule k V)
     { toFun:=fun f => (ρ f).restrict (h f)
       map_add':=by
         intro f g
-        apply LinearMap.ext
-        intro x
+        ext x : 1
         apply Subtype.ext
         change ρ (f + g) x.val = ρ f x.val + ρ g x.val
         rw [map_add,LinearMap.add_apply]
       map_smul':=by
         intro c f
-        apply LinearMap.ext
-        intro x
+        ext x : 1
         apply Subtype.ext
         change ρ (c • f) x.val = c • ρ f x.val
         rw [map_smul,LinearMap.smul_apply] }
@@ -1503,8 +1386,7 @@ lemma restrict_action (ρ:Dist k A →ₐ[k] Module.End k V) (W:Submodule k V)
     rewrite [map_one]
     rfl
   · intro f g
-    apply LinearMap.ext
-    intro x
+    ext x : 1
     apply Subtype.ext
     change ρ (f * g) x.val = ρ f (ρ g x.val)
     rw [map_mul,Module.End.mul_apply]
@@ -1534,68 +1416,70 @@ lemma slice_of_linear {M:Valid k A} {f:A →ₗ[k] K} (D:Module.End K W)
   apply Matrix.toLin'.injective
   rw [map_add,Matrix.toLin'_mul,Matrix.toLin'_mul,Matrix.toLin'_one,
     Matrix.toLin'_toMatrix']
-  apply LinearMap.ext
-  intro w
+  refine LinearMap.ext fun w => ?_
   obtain ⟨v,rfl⟩:=e.surjective w
   rw [LinearMap.comp_apply,hj,he,hh,map_add,LinearMap.add_apply,LinearMap.comp_apply,
     he,hj,LinearMap.id_apply]
 end ExtendedTests
 end KernelTests
+section GroupValuedPoints
+abbrev Maps (k:Type*) [Field k] (A:Type*) [CommRing A] [Algebra k A]
+    (B:Type*) [CommRing B] [Algebra k B]:=WithConv (A →ₐ[k] B)
+abbrev Points (k:Type*) [Field k] (A:Type*) [CommRing A] [HopfAlgebra k A]
+    (B:Type*) [CommRing B] [Algebra k B]:=(Maps k A B)ˣ
+variable {B D:Type*} [CommRing B] [CommRing D] [Algebra k B] [Algebra k D]
+lemma point_unit_eval (a:A) :
+    (1:Maps k A B) a = algebraMap k B (Coalgebra.counit (R:=k) a):=rfl
+lemma point_mul_eval (f g:Maps k A B) {a:A} {ι:Type*} (d:Coalgebra.Repr k a ι) :
+    (f * g) a = ∑ i ∈ d.index,f (d.left i) * g (d.right i) :=
+  d.convMul_apply (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)
+def pointsPost (A:Type*) [CommRing A] [HopfAlgebra k A] (φ:B →ₐ[k] D) :
+    Maps k A B →* Maps k A D where
+  toFun f:=toConv (φ.comp f.ofConv)
+  map_one':=by
+    apply WithConv.ext
+    ext x : 1
+    exact φ.commutes _
+  map_mul' f g:=WithConv.ext (AlgHom.comp_convMul_distrib φ f g)
+lemma point_surj (f:A →ₐ[k] B):∃ g:Points k A B,g.val.ofConv = f:=by
+  have h:IsUnit (toConv f):=(Group.isUnit (toConv (AlgHom.id k A))).map (pointsPost A f)
+  exact ⟨h.unit,rfl⟩
+end GroupValuedPoints
 section TranslationTrace
-open scoped TensorProduct
-set_option maxHeartbeats 1200000 in
 lemma translation_equiv (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A]
     [Module.Finite k A] :
     ∃ e:(A ⊗[k] A) ≃ₐ[A] (A ⊗[k] A),∀ x:A,
       e (1 ⊗ₜ[k] x) = Coalgebra.comul (R:=k) x:=by
-  let δ:=Coalgebra.comul (R:=k) (A:=A)
-  let S:=HopfAlgebra.antipode k (A:=A)
-  let T:(A ⊗[k] A) →ₐ[A] (A ⊗[k] A) :=
-    AlgHom.liftEquiv k A A (A ⊗[k] A) (Bialgebra.comulAlgHom k A)
-  let F:=(LinearMap.mul' k A).comp (S.rTensor A)
-  let e:=(TensorProduct.assoc k A A A).symm
-  have ht (x y:A):T (x ⊗ₜ[k] y) = x • δ y:=rfl
-  have hF (x:A) (z:A ⊗[k] A):F.rTensor A (e (x ⊗ₜ[k] z)) = S x • z:=by
-    induction z using TensorProduct.induction_on with
-    | zero => rw [TensorProduct.tmul_zero,map_zero,map_zero,smul_zero]
-    | tmul a b =>
-      change (S x * a) ⊗ₜ[k] b = S x • (a ⊗ₜ[k] b)
-      rfl
-    | add z w hz hw => rw [TensorProduct.tmul_add,map_add,map_add,hz,hw,smul_add]
-  have hT (z:A ⊗[k] A) :
-      T (S.rTensor A z) = F.rTensor A (e (δ.lTensor A z)):=by
-    induction z using TensorProduct.induction_on with
-    | zero => simp only [map_zero]
-    | tmul a b => rw [LinearMap.rTensor_tmul,ht,LinearMap.lTensor_tmul,hF]
-    | add z w hz hw => rw [map_add,map_add,map_add,map_add,map_add,hz,hw]
-  have hg (x:A):T (S.rTensor A (δ x)) = 1 ⊗ₜ[k] x:=by
-    have hc:e (δ.lTensor A (δ x)) = δ.rTensor A (δ x) :=
-      Coalgebra.coassoc_symm_apply x
-    have hs:F.comp δ = (Algebra.linearMap k A).comp (Coalgebra.counit (R:=k)) :=
-      HopfAlgebra.mul_antipode_rTensor_comul
-    rw [hT,hc,← LinearMap.rTensor_comp_apply,hs,LinearMap.rTensor_comp_apply]
-    change (Algebra.linearMap k A).rTensor A ((Coalgebra.counit (R:=k)).rTensor A
-      (Coalgebra.comul x)) = _
-    rw [Coalgebra.rTensor_counit_comul,LinearMap.rTensor_tmul]
-    change (algebraMap k A 1) ⊗ₜ[k] x = _
-    rw [map_one]
-  have hs:Function.Surjective T:=by
-    intro z
-    induction z using TensorProduct.induction_on with
-    | zero => exact ⟨0,map_zero T⟩
-    | tmul a b =>
-      refine ⟨a • S.rTensor A (δ b),?_⟩
-      rw [map_smul,hg,TensorProduct.smul_tmul',smul_eq_mul,mul_one]
-    | add z w hz hw =>
-      obtain ⟨u,rfl⟩:=hz
-      obtain ⟨v,rfl⟩:=hw
-      exact ⟨u + v,map_add T u v⟩
-  have hi:Function.Injective T :=
-    (LinearMap.injective_iff_surjective (f:=T.toLinearMap.restrictScalars k)).mpr hs
-  have hbij:Function.Bijective ⇑T:=show Function.Injective ⇑T ∧ Function.Surjective ⇑T from ⟨hi,hs⟩
-  refine ⟨AlgEquiv.ofBijective T hbij,fun x => ?_⟩
-  rewrite [AlgEquiv.ofBijective_apply,ht,one_smul]
-  rfl
+  let l:Maps k A (A ⊗[k] A):=toConv Algebra.TensorProduct.includeLeft
+  let r:Maps k A (A ⊗[k] A):=toConv Algebra.TensorProduct.includeRight
+  let T (f:Maps k A (A ⊗[k] A)):=AlgHom.liftEquiv k A A (A ⊗[k] A) (f * r).ofConv
+  have act (f:Maps k A (A ⊗[k] A)) (x:A) : T f (1 ⊗ₜ[k] x) = (f * r) x :=one_smul A ((f * r) x)
+  have comp (f g:Maps k A (A ⊗[k] A))
+      (hfix:pointsPost A ((T f).restrictScalars k) g = g) (hgf:g * f = 1) :
+      (T f).comp (T g) = AlgHom.id A _:=by
+    let F:=pointsPost A ((T f).restrictScalars k)
+    have h:F r = f * r:=WithConv.ext (AlgHom.ext (act f))
+    have he:F (g * r) = r:=by rw [map_mul,h,hfix,← mul_assoc,hgf,one_mul]
+    apply Algebra.TensorProduct.ext_ring
+    apply AlgHom.ext
+    intro x
+    change T f (T g (1 ⊗ₜ[k] x)) = r x
+    rw [act]
+    exact DFunLike.congr_fun (congrArg WithConv.ofConv he) x
+  have hl (f):pointsPost A ((T f).restrictScalars k) l = l:=
+    WithConv.ext (AlgHom.ext fun x => (T f).commutes x)
+  obtain ⟨u,hu⟩:=point_surj l.ofConv
+  have hv:u.val = l:=WithConv.ext hu
+  have fix (f):pointsPost A ((T f).restrictScalars k) u.val = u.val:=by rw [hv,hl]
+  have hi:pointsPost A ((T u.val).restrictScalars k) u.inv = u.inv:=
+    congrArg Units.inv (show Units.map (pointsPost A ((T u.val).restrictScalars k)) u = u from
+      Units.ext (fix u.val))
+  refine ⟨AlgEquiv.ofAlgHom (T u.val) (T u.inv) (comp _ _ hi u.inv_val)
+    (comp _ _ (fix _) u.val_inv),fun x => ?_⟩
+  change T u.val (1 ⊗ₜ[k] x) = _
+  rw [hv]
+  rw [act,AlgHom.convMul_apply]
+  exact DFunLike.congr_fun Algebra.TensorProduct.lift_includeLeft_includeRight _
 def InvariantAverage (τ:A →ₗ[k] k) (L:A ⊗[k] A →ₗ[A] A):Prop :=
   (∀ a,L (1 ⊗ₜ[k] a) = algebraMap k A (τ a)) ∧
     ∀ a,L (Coalgebra.comul (R:=k) a) = algebraMap k A (τ a)
@@ -1611,12 +1495,12 @@ lemma invariant_trace (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra 
   rw [← he,Algebra.trace_eq_of_algEquiv,ht]
 end TranslationTrace
 section Averaging
-open scoped TensorProduct
+def coeffRepr (M:Valid k A) (i j:Ix M):Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
+  ⟨Finset.univ,fun t => M.val.2 i t,fun t => M.val.2 t j,(M.property.2 i j).symm⟩
 lemma right_inverse (M:Valid k A) :
     M.val.2 * M.val.2.map (HopfAlgebra.antipode k) = 1:=by
   ext i j
-  let d:Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
-    ⟨Finset.univ,fun l => M.val.2 i l,fun l => M.val.2 l j,(M.property.2 i j).symm⟩
+  let d:=coeffRepr M i j
   have hd:=HopfAlgebra.sum_mul_antipode_eq_algebraMap_counit d
   rw [M.property.1] at hd
   rw [Matrix.one_apply,← show algebraMap k A (if i = j then 1 else 0) =
@@ -1624,14 +1508,7 @@ lemma right_inverse (M:Valid k A) :
   exact hd
 lemma left_inverse (M:Valid k A) :
     M.val.2.map (HopfAlgebra.antipode k) * M.val.2 = 1:=by
-  ext i j
-  let d:Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
-    ⟨Finset.univ,fun l => M.val.2 i l,fun l => M.val.2 l j,(M.property.2 i j).symm⟩
-  have hd:=HopfAlgebra.sum_antipode_mul_eq_algebraMap_counit d
-  rw [M.property.1] at hd
-  rw [Matrix.one_apply,← show algebraMap k A (if i = j then 1 else 0) =
-    (if i = j then 1 else 0:A) by split <;> simp]
-  exact hd
+  exact mul_eq_one_comm.mp (right_inverse M)
 variable {ι κ ν:Type*} [Fintype κ] {S:Type*} [CommRing S] [Algebra A S]
 lemma linear_mul_left (L:S →ₗ[A] A) (P:Matrix ι κ A) (Q:Matrix κ ν S) :
     (P.map (algebraMap A S) * Q).map L = P * Q.map L:=by
@@ -1653,7 +1530,6 @@ lemma cancel_right {R':Type*} [CommRing R'] [DecidableEq κ]
   have h:=congrArg (fun X:Matrix ι κ R' => X * U) he
   rwa [Matrix.mul_assoc,Matrix.mul_assoc,ht,Matrix.mul_one,Matrix.mul_one] at h
 variable {M N:Valid k A}
-set_option maxHeartbeats 1200000 in
 lemma conjugation_comul (P:Rect M N) (B:Matrix (Ix N) (Ix M) A)
     (hB:B * M.val.2 = N.val.2 * P.map (algebraMap k A)) :
     B.map (Bialgebra.comulAlgHom k A) * M.val.2.map (algebraMap A (A ⊗[k] A)) =
@@ -1695,7 +1571,6 @@ lemma averaged {τ:A →ₗ[k] k} {L:A ⊗[k] A →ₗ[A] A} (ht:InvariantAverag
   rw [Matrix.mul_assoc,left_inverse,Matrix.mul_one]
 end Averaging
 section RegularGenerator
-open scoped TensorProduct
 variable {M N:Valid k A}
 lemma inverse_intertwines {U:Rect M N} (hu:U ∈ arrows M N) :
     N.val.2.map (HopfAlgebra.antipode k) * U.map (algebraMap k A) =
@@ -1709,7 +1584,6 @@ lemma map_matrix_sum {R' S' ι ι' ι'':Type*} [AddCommMonoid R'] [AddCommMonoid
     (∑ i,B i).map f = ∑ i,(B i).map f:=by
   ext i j
   simp only [Matrix.map_apply,Matrix.sum_apply,map_sum]
-set_option maxHeartbeats 1000000 in
 lemma factor_by_average {τ:A →ₗ[k] k} {L:A ⊗[k] A →ₗ[A] A} (ht:InvariantAverage τ L)
     (hn:τ 1 ≠ 0) {ι:Type*} [Fintype ι] (U:ι → Rect M N) (P:ι → Rect N M)
     (hu:∀ i,U i ∈ arrows M N) (hp:∑ i,P i * U i = 1) :
@@ -1738,7 +1612,6 @@ lemma factor_by_average {τ:A →ₗ[k] k} {L:A ⊗[k] A →ₗ[A] A} (ht:Invari
   rw [h1] at h
   have h':=(thru {N} M M).smul_mem (τ 1)⁻¹ h
   rwa [inv_smul_smul₀ hn] at h'
-set_option maxHeartbeats 1000000 in
 lemma coefficient_arrows {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
     (e:A ≃ₗ[k] (Ix N → k)) (he:∀ (f:Dist k A) (a:A),
       Matrix.toLin' (op f.ofConv N) (e a) = e (ρ f a)) (M:Valid k A) :
@@ -1754,8 +1627,7 @@ lemma coefficient_arrows {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
     rw [dist_arrow]
     intro f
     ext l j
-    let d:Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
-      ⟨Finset.univ,fun t => M.val.2 i t,fun t => M.val.2 t j,(M.property.2 i j).symm⟩
+    let d:=coeffRepr M i j
     change (U i * op f.ofConv M) l j = Matrix.toLin' (op f.ofConv N) (e (M.val.2 i j)) l
     rw [he,regular_sum hr f d,map_sum,Finset.sum_apply,Matrix.mul_apply]
     refine Finset.sum_congr rfl ?_
@@ -1793,7 +1665,6 @@ lemma retract_trans {D M N:Valid k A} (hm:Rts D M) (hn:Rts M N) :
 lemma retract_of_iso {M N:Valid k A} (h:IsIsomorphic k M.val N.val):Rts M N:=by
   obtain ⟨P,Q,hp,hq,hqp,_⟩:=iso_arrows (M:=M) (N:=N) h
   exact ⟨P,Q,hp,hq,hqp⟩
-set_option maxHeartbeats 800000 in
 lemma retract_plus {D M N:Valid k A} (hd:IsIndecomposable k D.val)
     (h:Rts D (plus M N)):Rts D M ∨ Rts D N:=by
   obtain ⟨U,V,hu,hv,he⟩:=h
@@ -1814,7 +1685,6 @@ lemma retract_plus {D M N:Valid k A} (hd:IsIndecomposable k D.val)
   rcases hs with rfl | rfl
   · exact Or.inl hh
   · exact Or.inr hh
-set_option maxHeartbeats 1000000 in
 lemma summand_list (M:Valid k A) :
     ∃ s:Finset (MatrixModel A),(∀ X ∈ s,IsIndecomposable k X) ∧
       ∀ D:Valid k A,IsIndecomposable k D.val → Rts D M →
@@ -1858,7 +1728,6 @@ theorem finite_of_generator (M:Valid k A)
   obtain ⟨T,ht,hu⟩:=thRet (D:=D) hx (h D)
   have he:T = M:=Set.mem_singleton_iff.mp ht
   exact hc D hx (he ▸ hu)
-open scoped TensorProduct
 theorem finite_of_average [Module.Finite k A] {τ:A →ₗ[k] k}
     {L:A ⊗[k] A →ₗ[A] A} (ht:InvariantAverage τ L) (hn:τ 1 ≠ 0) :
     HasFiniteRepresentationType k A:=by
@@ -1921,8 +1790,7 @@ lemma action_arrow {M N:Valid k A} {P:Rect M N} :
     rw [action_matrix,action_matrix,← Matrix.toLin'_mul_apply,h,Matrix.toLin'_mul_apply]
   · intro h f
     apply Matrix.toLin'.injective
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     rw [Matrix.toLin'_mul_apply,Matrix.toLin'_mul_apply]
     exact h f x
 lemma matrix_of_morphism {M N:Valid k A} (P:Vec M →ₗ[k] Vec N)
@@ -1931,7 +1799,6 @@ lemma matrix_of_morphism {M N:Valid k A} (P:Vec M →ₗ[k] Vec N)
   rw [action_arrow,Matrix.toLin'_toMatrix']
   exact h
 variable [Module.Finite k A]
-set_option maxHeartbeats 800000 in
 lemma coinduced_map {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
     (M:Valid k A) (φ:Vec M →ₗ[k] k) :
     ∃ U:Vec M →ₗ[k] A,(∀ (f:Dist k A) x,f (U x) = φ (dAct M f x)) ∧
@@ -1982,8 +1849,6 @@ theorem finite_of_generator_list (s:Finset (Valid k A))
     obtain ⟨N,hn,hi⟩:=hc M D hx hu
     exact ⟨N,Finset.mem_biUnion.mpr ⟨M,hm,hn⟩,hi⟩
 section Augmentation
-open scoped TensorProduct
-open WithConv
 def augmentation (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A] :
     Dist k A →+* k where
   toFun:=fun f => f 1
@@ -2001,18 +1866,7 @@ lemma augmentation_sub (f:Dist k A) :
   rw [Bialgebra.counit_one,smul_eq_mul,mul_one,sub_self]
 end Augmentation
 section PrimitiveCoordinates
-open scoped TensorProduct
-open WithConv
-def trIn (a:A) (f:Dist k A):Dist k A where
-  ofConv :=
-    { toFun:=fun b => f (a * b)
-      map_add':=by
-        intro x y
-        rw [mul_add,map_add]
-      map_smul':=by
-        intro c x
-        change f.ofConv (a * (c • x)) = c • f.ofConv (a * x)
-        rw [mul_smul_comm,map_smul] }
+def trIn (a:A) (f:Dist k A):Dist k A:=toConv (f.ofConv.comp (LinearMap.mulLeft k a))
 lemma trAp (a:A) (f:Dist k A) (b:A):trIn a f b = f (a * b) :=
   rfl
 end PrimitiveCoordinates
@@ -2021,7 +1875,10 @@ lemma dist_add_at (f g:Dist k A) (a:A):(f + g) a = f a + g a:=rfl
 lemma dist_sub_at (f g:Dist k A) (a:A):(f - g) a = f a - g a:=rfl
 lemma dist_scale_at (f:Dist k A) (c:k) (a:A):(c • f) a = c * f a:=rfl
 end CoordinateActions
-section CoordinateSlices
+
+-- Credit: @Qwert-ly
+
+-- CoordinateSlices
 namespace Axes
 variable {V:Type w} [AddCommGroup V] [Module k V]
 lemma combo {R:Type*} [Ring R] {F X Y U V' T K L:R}
@@ -2036,7 +1893,6 @@ lemma combo {R:Type*} [Ring R] {F X Y U V' T K L:R}
   rw [← mul_assoc,mul_sub,h1,h2,add_sub_add_comm,← sub_mul,add_mul,
     mul_assoc (X * U - Y * V'),ht.eq,← mul_assoc]
 end Axes
-end CoordinateSlices
 section SpectralParameters
 abbrev Parameter (k:Type u) [Field k]:={q:Polynomial k // 0 < q.natDegree}
 lemma parameter_ne (q:Parameter k):q.val ≠ 0:=by
@@ -2069,15 +1925,14 @@ lemma polynomial_move {S:Module.End k U} {Z:Module.End k V}
     {L:U →ₗ[k] V} (h:∀ u,L (S u) = Z (L u)) (q:Polynomial k) (u:U) :
     L (Polynomial.aeval S q u) = Polynomial.aeval Z q (L u):=by
   have ha (n:ℕ) (x:U):L ((S ^ n) x) = (Z ^ n) (L x):=by
-    induction n with
-    | zero => simp
-    | succ n ih => rw [pow_succ',pow_succ' Z,Module.End.mul_apply,h,ih,Module.End.mul_apply]
+    rw [Module.End.pow_apply,Module.End.pow_apply]
+    exact Function.Semiconj.iterate_right (show Function.Semiconj L S Z from h) n x
   refine Polynomial.induction_on' q ?_ ?_
   · intro a b ha' hb
     rw [map_add,map_add,LinearMap.add_apply,LinearMap.add_apply,map_add,ha',hb]
   · intro n c
-    simp only [← Polynomial.C_mul_X_pow_eq_monomial,map_mul,Polynomial.aeval_C,map_pow,
-      Polynomial.aeval_X,Module.End.mul_apply,Module.algebraMap_end_apply,map_smul,ha]
+    simp only [Polynomial.aeval_monomial,Module.End.mul_apply,
+      Module.algebraMap_end_apply,map_smul,ha]
 lemma polynomial_move_pair {S:Module.End k U} {Z:Module.End k V}
     {L:V →ₗ[k] U →ₗ[k] W} (h:∀ v u,L (Z v) u = L v (S u))
     (q:Polynomial k) (v:V) (u:U) :
@@ -2091,18 +1946,15 @@ lemma polynomial_move_pair {S:Module.End k U} {Z:Module.End k V}
   · intro a b ha' hb
     simp only [map_add,LinearMap.add_apply,ha',hb]
   · intro n c
-    simp only [← Polynomial.C_mul_X_pow_eq_monomial,map_mul,Polynomial.aeval_C,map_pow,
-      Polynomial.aeval_X,Module.End.mul_apply,Module.algebraMap_end_apply,map_smul,
-      LinearMap.smul_apply,ha]
+    simp only [Polynomial.aeval_monomial,Module.End.mul_apply,
+      Module.algebraMap_end_apply,map_smul,LinearMap.smul_apply,ha]
 lemma polynomial_pre {S:Module.End k U} {Z:Module.End k V}
     {L:V →ₗ[k] U →ₗ[k] W} (hl:Function.Injective L)
     (h:∀ v u,L (Z v) u = L v (S u)) {q:Polynomial k}
     (hs:Polynomial.aeval S q = 0):Polynomial.aeval Z q = 0:=by
-  apply LinearMap.ext
-  intro v
+  ext v : 1
   apply hl
-  apply LinearMap.ext
-  intro u
+  ext u : 1
   rw [polynomial_move_pair h,hs,LinearMap.zero_apply,LinearMap.zero_apply,map_zero,
     map_zero,LinearMap.zero_apply]
 lemma coprime_zero {S:Module.End k U} {Z:Module.End k V} {L:U →ₗ[k] V}
@@ -2110,8 +1962,7 @@ lemma coprime_zero {S:Module.End k U} {Z:Module.End k V} {L:U →ₗ[k] V}
     (hs:Polynomial.aeval S q = 0) (hz:Polynomial.aeval Z r = 0)
     (hqr:IsCoprime q r):L = 0:=by
   obtain ⟨a,b,hab⟩:=hqr
-  apply LinearMap.ext
-  intro u
+  ext u : 1
   have he:Polynomial.aeval Z q (L u) = 0:=by
     rw [← polynomial_move h,hs,
       LinearMap.zero_apply,map_zero]
@@ -2129,8 +1980,7 @@ lemma sylvester_not_surjective [Module.Finite k I] [Nontrivial I] (T:Module.End 
     ¬ Function.Surjective (sylvester T T):=by
   intro h
   have hz:sylvester T T 1 = 0:=by
-    apply LinearMap.ext
-    intro x
+    ext x : 1
     exact sub_self _
   exact one_ne_zero (LinearMap.injective_iff_surjective.mpr h (hz.trans (map_zero _).symm))
 def pencil (F G:Module.End k V) (T:Module.End k I):Module.End k (I →ₗ[k] V) :=
@@ -2141,40 +1991,17 @@ lemma pencil_apply (F G:Module.End k V) (T:Module.End k I) (w:I →ₗ[k] V) (x:
 lemma pencil_ker {F G:Module.End k V} {T:Module.End k I} {w:I →ₗ[k] V} :
     pencil F G T w = 0 ↔ ∀ x,F (w x) = G (w (T x)):=by
   simp only [LinearMap.ext_iff,pencil_apply,LinearMap.zero_apply,sub_eq_zero]
-set_option maxHeartbeats 800000 in
 lemma post_action (U:Type*) [AddCommGroup U] [Module k U]
     (σ:Dist k A →ₐ[k] Module.End k V) :
     ∃ τ:Dist k A →ₐ[k] Module.End k (U →ₗ[k] V),∀ f w u,τ f w u = σ f (w u):=by
   let L:Dist k A →ₗ[k] Module.End k (U →ₗ[k] V) :=
-    { toFun:=fun f => LinearMap.compRight k (σ f)
-      map_add':=by
-        intro f g
-        apply LinearMap.ext
-        intro w
-        apply LinearMap.ext
-        intro u
-        change σ (f + g) (w u) = σ f (w u) + σ g (w u)
-        rw [map_add,LinearMap.add_apply]
-      map_smul':=by
-        intro c f
-        apply LinearMap.ext
-        intro w
-        apply LinearMap.ext
-        intro u
-        change σ (c • f) (w u) = c • σ f (w u)
-        rw [map_smul,LinearMap.smul_apply] }
+    (LinearMap.llcomp k U V V).comp σ.toLinearMap
   refine ⟨AlgHom.ofLinearMap L ?_ ?_,fun _ _ _ => rfl⟩
-  · apply LinearMap.ext
-    intro w
-    apply LinearMap.ext
-    intro u
+  · ext w u
     change σ 1 (w u) = w u
     rw [map_one,Module.End.one_apply]
   · intro f g
-    apply LinearMap.ext
-    intro w
-    apply LinearMap.ext
-    intro u
+    ext w u
     change σ (f * g) (w u) = σ f (σ g (w u))
     rw [map_mul,Module.End.mul_apply]
 end Pencils
@@ -2216,15 +2043,12 @@ lemma pencil_power_move {F G:Module.End k V} {F' G':Module.End k W}
     (hf:∀ x,L (F x) = F' (L x)) (hg:∀ x,L (G x) = G' (L x))
     (n:ℕ) (w:I →ₗ[k] V) :
     L.comp ((pencil F G T ^ n) w) = (pencil F' G' T ^ n) (L.comp w):=by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [pow_succ',pow_succ' (pencil F' G' T),Module.End.mul_apply,
-      Module.End.mul_apply,← ih]
-    apply LinearMap.ext
-    intro x
-    simp only [LinearMap.comp_apply,pencil_apply,map_sub,hf,hg]
-set_option maxHeartbeats 800000 in
+  rw [Module.End.pow_apply,Module.End.pow_apply]
+  suffices Function.Semiconj (fun a:I →ₗ[k] V => L.comp a)
+      (pencil F G T) (pencil F' G' T) from this.iterate_right n w
+  intro a
+  ext x
+  simp only [LinearMap.comp_apply,pencil_apply,map_sub,hf,hg]
 lemma pencil_nil {F G:Module.End k V} (hc:Commute F G)
     {p:ℕ} [CharP k p] (hp:p.Prime) (hf:F ^ p = 0) (hg:G ^ p = 0)
     (T:Module.End k I):pencil F G T ^ p = 0:=by
@@ -2245,10 +2069,8 @@ lemma pencil_nil {F G:Module.End k V} (hc:Commute F G)
       exact congrArg G (ih (T x))
   have hxy:Commute X Y:=by
     change X * Y = Y * X
-    apply LinearMap.ext
-    intro w
-    apply LinearMap.ext
-    intro x
+    ext w : 1
+    ext x : 1
     exact DFunLike.congr_fun hc.eq (w (T x))
   change (X - Y) ^ p = 0
   rcases subsingleton_or_nontrivial (Module.End k (I →ₗ[k] V)) with h | h
@@ -2257,10 +2079,8 @@ lemma pencil_nil {F G:Module.End k V} (hc:Commute F G)
   haveI:CharP (Module.End k (I →ₗ[k] V)) p :=
     CharP.of_ringHom_of_ne_zero (algebraMap k _) p hp.ne_zero
   rw [sub_pow_char_of_commute p hxy]
-  apply LinearMap.ext
-  intro w
-  apply LinearMap.ext
-  intro x
+  ext w : 1
+  ext x : 1
   simp only [LinearMap.sub_apply,hx,hy,hf,hg,LinearMap.zero_apply,sub_zero]
 end PencilTests
 section CoordinateProbes
@@ -2386,7 +2206,6 @@ lemma part_iff {v:Vec M}:v ∈ d.part M ↔ ∀ i,coefficient M v i ∈ d.coords
   · intro h f hf
     funext i
     exact (action_coefficient M f v i).trans (hf _ (h i))
-set_option maxHeartbeats 800000 in
 lemma part_tensor (hs:d.Supported (dAct M)) {v:Vec (times M N)} :
     v ∈ d.part (times M N) ↔ ∀ i,rowSlice M N i v ∈ d.part N:=by
   constructor
@@ -2415,7 +2234,8 @@ lemma part_tensor (hs:d.Supported (dAct M)) {v:Vec (times M N)} :
       d.coords.mul_mem (supported_entries hs i j) (part_iff.mp (h j) a)
 end Probe
 end TensorSlices
-section TrivialFactors
+
+-- TrivialFactors
 namespace Probe
 variable {d:Probe k A} {M:Valid k A}
 def Stable (d:Probe k A) (M:Valid k A) (W:Submodule k (Vec M)):Prop :=
@@ -2431,7 +2251,6 @@ lemma part_commute {f g:Dist k A} (hf:d.allowed f) (hg:d.allowed g)
     hv _ fun a ha => (dist_sub_at _ _ a).trans (sub_eq_zero.mpr (d.symmetric hf hg ha))
   rwa [map_sub,LinearMap.sub_apply,map_mul,map_mul,Module.End.mul_apply,
     Module.End.mul_apply,sub_eq_zero] at hh
-set_option maxHeartbeats 1200000 in
 lemma simple_factor {p:ℕ} [CharP k p] (hp:p.Prime) {W:Submodule k (Vec M)}
     (hw:d.Stable M W) (hle:W ≤ d.part M) (hn:W ≠ ⊥) :
     ∃ (φ:Vec M →ₗ[k] k) (v:Vec M),v ∈ W ∧ φ v = 1 ∧
@@ -2482,8 +2301,7 @@ lemma test_nil {p:ℕ} [CharP k p] (hp:p.Prime) (T:Module.End k I)
   obtain ⟨σ,he⟩:=restrict_action (dAct M) W (fun f _ hy => part_stable f hy)
   have hs:d.Supported σ:=by
     intro f hf
-    apply LinearMap.ext
-    intro x
+    ext x : 1
     apply Subtype.ext
     change (σ f x).val = 0
     rw [he]
@@ -2495,8 +2313,8 @@ lemma test_nil {p:ℕ} [CharP k p] (hp:p.Prime) (T:Module.End k I)
   rw [hn,LinearMap.zero_apply,LinearMap.comp_zero] at ha
   exact ha.symm
 end Probe
-end TrivialFactors
-section TensorFiltration
+
+-- TensorFiltration
 namespace Probe
 variable {d:Probe k A} {M N:Valid k A}
   {I:Type*} [AddCommGroup I] [Module k I]
@@ -2568,8 +2386,7 @@ lemma contract_test (d:Probe k A)
     (hw:Rows M N W w) (T:Module.End k I) :
     (contract M N φ).comp (d.test (dAct (times M N)) T w) =
       d.test (dAct M) T ((contract M N φ).comp w):=by
-  apply LinearMap.ext
-  intro x
+  ext x : 1
   simp only [test,LinearMap.comp_apply,pencil_apply,map_sub,
     contract_action hφ hw d.f d.af,contract_action hφ hw d.g d.ag]
 lemma contract_pow (d:Probe k A) (hs:d.Stable N W)
@@ -2585,28 +2402,19 @@ lemma contract_pow (d:Probe k A) (hs:d.Stable N W)
 def Exact (d:Probe k A) (T:Module.End k I) (n:ℕ) (M:Valid k A):Prop :=
   ∀ w:I →ₗ[k] Vec M,(∀ x,w x ∈ d.part M) → d.test (dAct M) T w = 0 →
     ∃ z,(d.test (dAct M) T ^ n) z = w
-set_option maxHeartbeats 800000 in
 lemma rows_exact {p:ℕ} [CharP k p] (hp:p.Prime) (hm:d.Supported (dAct M))
     {T:Module.End k I} (he:d.Exact T (p - 1) M)
-    (m:ℕ) (hs:d.Stable N W) (hle:W ≤ d.part N) (hr:Module.finrank k W ≤ m)
+    (hs:d.Stable N W) (hle:W ≤ d.part N)
     (hw:Rows M N W w) (hz:d.test (dAct (times M N)) T w = 0) :
     ∃ z,(d.test (dAct (times M N)) T ^ (p - 1)) z = w:=by
-  induction m generalizing W w with
-  | zero =>
-    have hb:W = ⊥:=by
-      by_contra h
-      have ht:=Submodule.finrank_lt_finrank_of_lt (bot_lt_iff_ne_bot.mpr h)
-      exact (Nat.not_lt_zero _) (lt_of_lt_of_le ht hr)
-    have hw0:w = 0:=by
-      apply LinearMap.ext
-      intro x
-      apply slice_zero
+  induction W using WellFoundedLT.induction generalizing w with
+  | ind W ih =>
+    by_cases hb:W = ⊥
+    · refine ⟨0, (map_zero _).trans ?_⟩
+      symm
+      refine LinearMap.ext fun x => slice_zero ?_
       intro i
       exact (Submodule.mem_bot k).mp (hb ▸ hw x i)
-    exact ⟨0,(map_zero _).trans hw0.symm⟩
-  | succ m ih =>
-    by_cases hb:W = ⊥
-    · exact ih (W:=W) (w:=w) hs hle (by rw [hb]; simp) hw hz
     obtain ⟨φ,y,hy,hy',hφ⟩:=simple_factor hp hs hle hb
     let C:=contract M N φ
     have hz':d.test (dAct M) T (C.comp w) = 0:=by
@@ -2649,9 +2457,7 @@ lemma rows_exact {p:ℕ} [CharP k p] (hp:p.Prime) (hm:d.Supported (dAct M))
       rw [map_sub,← Module.End.mul_apply,← pow_succ',Nat.sub_add_cancel hp.pos,
         hn,sub_zero]
       exact hz
-    have hur:Module.finrank k U ≤ m :=
-      Nat.le_of_lt_succ (lt_of_lt_of_le (Submodule.finrank_lt_finrank_of_lt hu) hr)
-    obtain ⟨c,hcz⟩:=ih (W:=U) (w:=a) hus (hu.le.trans hle) hur hau haz
+    obtain ⟨c,hcz⟩:=ih U hu (w:=a) hus (hu.le.trans hle) hau haz
     refine ⟨c + b,?_⟩
     rw [map_add,hcz]
     exact sub_add_cancel _ _
@@ -2659,15 +2465,14 @@ lemma exact_tensor {p:ℕ} [CharP k p] (hp:p.Prime) (hm:d.Supported (dAct M))
     {T:Module.End k I} (he:d.Exact T (p - 1) M) (N:Valid k A) :
     d.Exact T (p - 1) (times M N):=by
   intro w hw hz
-  exact rows_exact hp hm he _ (fun f _ _ hy => part_stable f hy) le_rfl le_rfl
+  exact rows_exact hp hm he (fun f _ _ hy => part_stable f hy) le_rfl
     (fun x => (part_tensor hm).mp (hw x)) hz
 end Probe
-end TensorFiltration
-section AxesObstruction
+
+-- AxesObstruction
 namespace Probe
 variable {d:Probe k A} {I:Type*} [AddCommGroup I] [Module k I]
   {T:Module.End k I} {M:Valid k A}
-set_option maxHeartbeats 1000000 in
 lemma exact_through {n:ℕ} {S:Set (Valid k A)}
     (h:(1:Rect M M) ∈ thru S M M) (he:∀ N ∈ S,d.Exact T n N) :
     d.Exact T n M:=by
@@ -2702,13 +2507,11 @@ lemma exact_through {n:ℕ} {S:Set (Valid k A)}
   rw [Matrix.toLin'_one,LinearMap.id_comp] at hi
   exact hi
 end Probe
-end AxesObstruction
 section CommonKernels
 variable {V W:Type*} [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
 def NilFamily (R:Set (Module.End k V)):Prop :=
   (∀ L ∈ R,IsNilpotent L) ∧ ∀ L ∈ R,∀ M ∈ R,Commute L M
 variable {R:Set (Module.End k V)}
-set_option maxHeartbeats 800000 in
 lemma common_kernel_on [Module.Finite k V] (U:Submodule k V) (hu:U ≠ ⊥)
     (hnil:∀ L ∈ R,∀ x ∈ U,∃ n:ℕ,(L ^ n) x = 0)
     (hc:∀ L ∈ R,∀ M ∈ R,Commute L M)
@@ -2754,7 +2557,6 @@ lemma common_kernel [Module.Finite k V] (hr:NilFamily R) (U:Submodule k V) (hu:U
   intro L hl x _
   obtain ⟨n,hn⟩:=hr.1 L hl
   exact ⟨n,by rw [hn,LinearMap.zero_apply]⟩
-set_option maxHeartbeats 1200000 in
 lemma kernel_of_proper_range [Module.Finite k V] (T:Submodule k V) (ht:T ≠ ⊤)
     (hc:∀ L ∈ R,∀ M ∈ R,Commute L M) (hi:∀ L ∈ R,∀ x,L x ∈ T) :
     ∃ x:V,x ≠ 0 ∧ ∀ L ∈ R,L x = 0:=by
@@ -2766,11 +2568,8 @@ lemma kernel_of_proper_range [Module.Finite k V] (T:Submodule k V) (ht:T ≠ ⊤
       ∃ n:ℕ,(L ^ n) x = 0:=by
     let F:Module.End k U:=L.restrict (hu L hl)
     have hf (n:ℕ) (y:U):((F ^ n) y).val = (L ^ n) y.val:=by
-      induction n with
-      | zero => simp
-      | succ n ih =>
-        rewrite [pow_succ',pow_succ' L,Module.End.mul_apply,Module.End.mul_apply,← ih]
-        rfl
+      rw [show F = L.restrict (hu L hl) from rfl,Module.End.pow_restrict]
+      rfl
     obtain ⟨n,h,hp⟩:=(F.eventually_isCompl_ker_pow_range_pow.and
       (Filter.eventually_gt_atTop 0)).exists
     let W:=U ⊓ LinearMap.ker (L ^ n)
@@ -2814,11 +2613,9 @@ lemma nil_family_lift {S:Set (Module.End k W)} (hr:NilFamily R)
     obtain ⟨L,hl,hL⟩:=h B hb
     obtain ⟨n,hn⟩:=hr.1 L hl
     refine ⟨n,?_⟩
-    apply LinearMap.ext
-    intro w
+    ext w : 1
     apply he
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     have hp (m:ℕ):e ((B ^ m) w) u = (L ^ m) (e w u):=by
       induction m with
       | zero => simp
@@ -2829,11 +2626,9 @@ lemma nil_family_lift {S:Set (Module.End k W)} (hr:NilFamily R)
     obtain ⟨L,hl,hL⟩:=h B hb
     obtain ⟨M,hm,hM⟩:=h C hc
     change B * C = C * B
-    apply LinearMap.ext
-    intro w
+    ext w : 1
     apply he
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     rw [Module.End.mul_apply,Module.End.mul_apply,hL,hM,hM,hL]
     exact DFunLike.congr_fun (hr.2 L hl M hm).eq _
 def ScalarOn (R:Set (Module.End k V)) (F:Module.End k V) (a:k):Prop :=
@@ -2860,7 +2655,6 @@ lemma of_shift (hr:NilFamily R) (h:F - a • (1:Module.End k V) ∈ R) :
     have he:=hv _ h
     rwa [LinearMap.sub_apply,LinearMap.smul_apply,Module.End.one_apply,sub_eq_zero] at he
 end ScalarOn
-set_option maxHeartbeats 800000 in
 lemma joint_kernel_bijective [Module.Finite k V] [Module.Finite k W]
     (hr:NilFamily R) {F G Z:Module.End k V} {T:Module.End k W}
     (hf:∀ L ∈ R,Commute L F) (hg:∀ L ∈ R,Commute L G)
@@ -2969,11 +2763,9 @@ lemma action :
       (τ f w).val u = σ f (w.val u):=by rw [hτ,hρ]
   refine ⟨τ,?_,ha⟩
   intro f hf
-  apply LinearMap.ext
-  intro w
+  ext w : 1
   apply Subtype.ext
-  apply LinearMap.ext
-  intro u
+  ext u : 1
   rewrite [ha,B.supp _ hf]
   rfl
 def operators:Set (Module.End k (B.space S)) :=
@@ -3013,7 +2805,6 @@ lemma pre_operator :
   exact ⟨Z,fun _ _ => rfl⟩
 variable {τ:Dist k A →ₐ[k] Module.End k (B.space S)}
   {H:Module.End k (B.space S)}
-set_option maxHeartbeats 800000 in
 lemma aux_bracket
     (he:∀ f w u,(τ f w).val u = σ f (w.val u))
     (hh:∀ w u,(H w).val u = B.P (w.val (S u)) + B.Q (w.val u))
@@ -3032,11 +2823,9 @@ lemma aux_bracket
   constructor
   · rintro L ⟨P,hP,hL⟩
     change L * bEnd (τ f) H = bEnd (τ f) H * L
-    apply LinearMap.ext
-    intro w
+    ext w : 1
     apply Subtype.ext
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     rw [Module.End.mul_apply,Module.End.mul_apply,hL,ha,ha,hL,hL,map_add]
     exact congrArg₂ (· + ·) (DFunLike.congr_fun (hp.1 P hP).eq _)
       (DFunLike.congr_fun (hq.1 P hP).eq _)
@@ -3047,7 +2836,6 @@ end RelativeKernels
 section RelativeTests
 variable {V U I:Type*} [AddCommGroup V] [Module k V] [AddCommGroup U] [Module k U]
   [AddCommGroup I] [Module k I]
-set_option maxHeartbeats 800000 in
 lemma pencil_slice {F G H Z:Module.End k V} {T:Module.End k I} {R:Set (Module.End k V)}
     [Module.Finite k V] [Module.Finite k I] (hr:NilFamily R) (hf:F ∈ R) (hg:G ∈ R)
     (ha:∀ L ∈ R,Commute L (bEnd F H)) (hb:∀ L ∈ R,Commute L (bEnd G H))
@@ -3060,15 +2848,13 @@ lemma pencil_slice {F G H Z:Module.End k V} {T:Module.End k I} {R:Set (Module.En
   have hk:=joint_kernel_bijective hr ha hb ha' hb' ht hz hc
   refine slice_range_bijective (H:=LinearMap.compRight k H) ?_ ?_ hk hn w hw
   · intro z
-    apply LinearMap.ext
-    intro x
+    ext x : 1
     change F (H (z x)) - G (H (z (T x))) =
       H (F (z x) - G (z (T x))) + (bEnd F H (z x) - bEnd G H (z (T x)))
     rw [map_sub,bracket_apply,bracket_apply]
     abel
   · intro z
-    apply LinearMap.ext
-    intro x
+    ext x : 1
     have hfa (v:V):F (bEnd F H v) = bEnd F H (F v) :=
       DFunLike.congr_fun (ha F hf).eq _
     have hga (v:V):G (bEnd F H v) = bEnd F H (G v) :=
@@ -3090,8 +2876,7 @@ lemma pencil_misses [Module.Finite k I] [Nontrivial I]
   refine ⟨j.comp b,pencil_ker.mpr (fun _ => (hf _).trans (hg _).symm),?_⟩
   intro z hz
   apply hb ((r.comp G).comp z)
-  apply LinearMap.ext
-  intro x
+  ext x : 1
   have h:=congrArg r (DFunLike.congr_fun hz x)
   change r (F (z x) - G (z (T x))) = r (j (b x)) at h
   rw [map_sub,he,hr] at h
@@ -3099,7 +2884,6 @@ lemma pencil_misses [Module.Finite k I] [Nontrivial I]
 namespace Plane
 variable {d:Probe k A} {σ:Dist k A →ₐ[k] Module.End k V} (B:Plane d σ)
   (S:Module.End k U) {τ:Dist k A →ₐ[k] Module.End k (B.space S)}
-set_option maxHeartbeats 800000 in
 lemma exact_at [Module.Finite k V] [Module.Finite k U] [Module.Finite k I]
     (he:∀ f w u,(τ f w).val u = σ f (w.val u))
     {T:Module.End k I} {q r:Polynomial k} (ht:Polynomial.aeval T q = 0)
@@ -3117,15 +2901,12 @@ lemma exact_at [Module.Finite k V] [Module.Finite k U] [Module.Finite k I]
   refine pencil_slice (B.nil_operators S) hf hg ha hb ?_ ?_ ht hz' hc hn w hw
   · intro v hv
     apply Subtype.ext
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     rw [ha' _ hv,hz,one_smul,zero_smul,add_zero]
   · intro v hv
     apply Subtype.ext
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     rw [hb' _ hv,zero_smul,one_smul,zero_add]
-set_option maxHeartbeats 800000 in
 lemma misses [Module.Finite k U] [Nontrivial U] (he:∀ f w u,(τ f w).val u = σ f (w.val u)) :
     ∃ w,d.test τ S.dualMap w = 0 ∧ ∀ z,d.test τ S.dualMap z ≠ w:=by
   let J:Module.Dual k U →ₗ[k] U →ₗ[k] V :=
@@ -3141,26 +2922,22 @@ lemma misses [Module.Finite k U] [Nontrivial U] (he:∀ f w u,(τ f w).val u = �
   refine pencil_misses (j:=j) (r:=r) ?_ ?_ ?_ ?_
   · intro x
     apply Subtype.ext
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     rw [he]
     change σ d.f (x u • B.c) = 0
     rw [map_smul,B.fc',smul_zero]
   · intro x
     apply Subtype.ext
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     rw [he]
     change σ d.g (x u • B.c) = 0
     rw [map_smul,B.gc',smul_zero]
   · intro x
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     change B.η (x u • B.c) = x u
     rw [map_smul,B.ηc,smul_eq_mul,mul_one]
   · intro v
-    apply LinearMap.ext
-    intro u
+    ext u : 1
     change B.η ((τ d.f v).val u) = B.η ((τ d.g v).val (S u))
     rw [he,he,B.ηf,B.ηg,(B.space_iff S).mp v.property u]
 end Plane
@@ -3174,8 +2951,7 @@ lemma full_move {τ:Dist k A →ₐ[k] Module.End k U} (e:V ≃ₗ[k] U)
   intro w hw
   let v:=e.symm.toLinearMap.comp w
   have hv:e.toLinearMap.comp v = w:=by
-    apply LinearMap.ext
-    intro x
+    ext x : 1
     exact e.apply_symm_apply _
   have h0:d.test σ T v = 0:=by
     apply pencil_ker.mpr
@@ -3198,8 +2974,7 @@ lemma test_transport (e:V ≃ₗ[k] Vec M)
   · intro hm
     have hsu:d.Supported (dAct M):=by
       intro f hf
-      apply LinearMap.ext
-      intro x
+      refine LinearMap.ext fun x => ?_
       obtain ⟨v,rfl⟩:=e.surjective x
       rw [he,hs f hf,LinearMap.zero_apply,map_zero,LinearMap.zero_apply]
     have he' (f:Dist k A) (x:Vec M):σ f (e.symm x) = e.symm (dAct M f x):=by
@@ -3210,11 +2985,11 @@ lemma test_transport (e:V ≃ₗ[k] Vec M)
     exact full_move e he h w hw
 end Probe
 end RelativeTests
-section PlaneObstruction
+
+-- PlaneObstruction
 namespace Plane
 variable {V:Type*} [AddCommGroup V] [Module k V] [Module.Finite k V] [Module.Finite k A]
   {d:Probe k A} {σ:Dist k A →ₐ[k] Module.End k V} (B:Plane d σ)
-set_option maxHeartbeats 800000 in
 lemma model_of_parameter (r:Parameter k) :
     ∃ (M:Valid k A) (S:Module.End k (AdjoinRoot r.val))
       (τ:Dist k A →ₐ[k] Module.End k (B.space S)) (e:B.space S ≃ₗ[k] Vec M),
@@ -3228,11 +3003,9 @@ lemma model_of_parameter (r:Parameter k) :
   obtain ⟨M,e,he⟩:=dist_model τ
   refine ⟨M,S,τ,e,hs,ht,?_,hτ,he⟩
   intro f hf
-  apply LinearMap.ext
-  intro x
+  refine LinearMap.ext fun x => ?_
   obtain ⟨w,rfl⟩:=e.surjective x
   rw [action_matrix,he,ht f hf,LinearMap.zero_apply,map_zero,LinearMap.zero_apply]
-set_option maxHeartbeats 1400000 in
 theorem obstruction (B:Plane d σ) {p:ℕ} [CharP k p] (hp:p.Prime) :
     ¬ TensorFinite k A:=by
   intro hft
@@ -3263,10 +3036,7 @@ theorem obstruction (B:Plane d σ) {p:ℕ} [CharP k p] (hp:p.Prime) :
   apply hw' ((d.test (τ r) (S r).dualMap ^ (p - 1 - 1)) z)
   rwa [← Module.End.mul_apply,← pow_succ',Nat.sub_add_cancel (Nat.sub_pos_of_lt hp.one_lt)]
 end Plane
-end PlaneObstruction
 section SkewPrimitives
-open scoped TensorProduct
-open WithConv
 abbrev Skew (k:Type u) [Field k] {A:Type v} [CommRing A] [HopfAlgebra k A] (a x:A) :
     Prop:=Coalgebra.comul (R:=k) x = x ⊗ₜ[k] 1 + a ⊗ₜ[k] x
 def WI (f:Dist k A):Prop :=
@@ -3288,8 +3058,7 @@ lemma WI.aug {f:Dist k A} (hf:WI f) :
 lemma translate_group {a:A} (ha:IsGroupLikeElem k a) (f g:Dist k A) :
     trIn a (f * g) = trIn a f * trIn a g:=by
   apply WithConv.ext
-  apply LinearMap.ext
-  intro b
+  ext b : 1
   let d:=Coalgebra.Repr.arbitrary k b
   change (f * g) (a * b) = (trIn a f * trIn a g) b
   rewrite [dist_mul,Bialgebra.comul_mul,ha.comul_eq_tmul_self,← d.eq,Finset.mul_sum,
@@ -3329,8 +3098,7 @@ lemma translate_skew {a x:A} (hx:Skew k a x) (f g:Dist k A) :
     trIn x (f * g) =
       trIn x f * g + trIn a f * trIn x g:=by
   apply WithConv.ext
-  apply LinearMap.ext
-  intro b
+  ext b : 1
   let d:=Coalgebra.Repr.arbitrary k b
   change (f * g) (x * b) =
     (trIn x f * g) b + (trIn a f * trIn x g) b
@@ -3342,45 +3110,60 @@ lemma translate_skew_inv {a x:A} (ha:IsGroupLikeElem k a) (hx:Skew k a x)
     {f:Dist k A} (hf:WI f) (g:Dist k A) :
     trIn x (f * g) = trIn x f * g + f * trIn x g:=by
   rw [translate_skew hx,hf.translate_eq ha]
-lemma regular_skew {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
-    {a x:A} (hx:Skew k a x) (f:Dist k A) (b:A) :
-    ρ f (x * b) = x * ρ f b + a * ρ (trIn x f) b:=by
-  apply dist_ext (k:=k)
-  intro g
-  change g (ρ f (x * b)) = g.ofConv (x * ρ f b + a * ρ (trIn x f) b)
-  rw [hr f g _,map_add]
-  change trIn x (g * f) b =
-    trIn x g (ρ f b) + trIn a g (ρ (trIn x f) b)
-  rewrite [translate_skew hx,hr f _ b,hr (trIn x f) _ b]
-  rfl
-lemma regular_group {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
-    {a:A} (ha:IsGroupLikeElem k a) (f:Dist k A) (b:A) :
-    ρ f (a * b) = a * ρ (trIn a f) b:=by
-  apply dist_ext (k:=k)
-  intro g
-  rw [hr f g _]
-  change trIn a (g * f) b = trIn a g (ρ (trIn a f) b)
-  rw [translate_group ha,hr _ _ b]
-lemma opposite_skew_general {E:Dist k A → Module.End k A} (he:∀ f,OppositeAction f (E f))
-    {a x:A} (hx:Skew k a x) (f:Dist k A) (b:A) :
-    E f (x * b) = x * E (trIn a f) b + E (trIn x f) b:=by
-  apply dist_ext (k:=k)
-  intro g
-  change g (E f (x * b)) = g.ofConv (x * E (trIn a f) b + E (trIn x f) b)
-  rw [he f g _,map_add]
-  change trIn x (f * g) b =
-    trIn x g (E (trIn a f) b) + g (E (trIn x f) b)
-  rw [translate_skew hx,he (trIn a f) _ b,he (trIn x f) g b,
-    dist_add_at,add_comm]
-lemma opposite_group {E:Dist k A → Module.End k A} (he:∀ f,OppositeAction f (E f))
-    {a:A} (ha:IsGroupLikeElem k a) (f:Dist k A) (b:A) :
-    E f (a * b) = a * E (trIn a f) b:=by
-  apply dist_ext (k:=k)
-  intro g
-  rw [he f g _]
-  change trIn a (f * g) b = trIn a g (E (trIn a f) b)
-  rw [translate_group ha,he _ _ b]
 end SkewPrimitives
+
+section Closure
+def HasTerms (C:Subalgebra k A) (a:A):Prop :=
+  ∃ (ι:Type) (d:Coalgebra.Repr k a ι),∀ i,d.left i ∈ C ∧ d.right i ∈ C
+def ClosedCoords (C:Subalgebra k A):Prop := ∀ a ∈ C,HasTerms C a
+
+lemma closed_adjoin {s:Set A} (hs:∀ x ∈ s,HasTerms (Algebra.adjoin k s) x) :
+    ClosedCoords (Algebra.adjoin k s):=by
+  classical
+  let C:=Algebra.adjoin k s
+  intro a ha
+  refine Algebra.adjoin_induction (p:=fun x _ => HasTerms C x) hs ?_ ?_ ?_ ha
+  · intro c
+    refine ⟨Unit,⟨{()},fun _ => algebraMap k A c,fun _ => 1,?_⟩,
+      fun _ => ⟨C.algebraMap_mem c,C.one_mem⟩⟩
+    rw [Finset.sum_singleton,Bialgebra.comul_algebraMap,Algebra.TensorProduct.algebraMap_apply]
+  · rintro x y _ _ ⟨ι,d,hd⟩ ⟨κ,e,he⟩
+    refine ⟨ι ⊕ κ,⟨d.index.disjSum e.index,Sum.elim d.left e.left,
+      Sum.elim d.right e.right,?_⟩,?_⟩
+    · rewrite [Finset.sum_disjSum,map_add,← d.eq,← e.eq]
+      rfl
+    · rintro (i | j)
+      · exact hd i
+      · exact he j
+  · rintro x y _ _ ⟨ι,d,hd⟩ ⟨κ,e,he⟩
+    exact ⟨_,d.mul e,fun ij => ⟨C.mul_mem (hd ij.1).1 (he ij.2).1,
+      C.mul_mem (hd ij.1).2 (he ij.2).2⟩⟩
+variable {C:Subalgebra k A}
+lemma ClosedCoords.vanish_left (hc:ClosedCoords C) {f:Dist k A}
+    (hf:∀ a ∈ C,f a = 0) (g:Dist k A) {a:A} (ha:a ∈ C) :
+    (f * g) a = 0:=by
+  obtain ⟨ι,d,hd⟩:=hc a ha
+  rw [d.convMul_apply]
+  exact Finset.sum_eq_zero fun i _ => by rw [hf _ (hd i).1,zero_mul]
+lemma ClosedCoords.vanish_right (hc:ClosedCoords C) {f:Dist k A}
+    (hf:∀ a ∈ C,f a = 0) (g:Dist k A) {a:A} (ha:a ∈ C) :
+    (g * f) a = 0:=by
+  obtain ⟨ι,d,hd⟩:=hc a ha
+  rw [d.convMul_apply]
+  exact Finset.sum_eq_zero fun i _ => by rw [hf _ (hd i).2,mul_zero]
+lemma ClosedCoords.regular_mem (hc:ClosedCoords C)
+    {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
+    (f:Dist k A) {a:A} (ha:a ∈ C):ρ f a ∈ C:=by
+  obtain ⟨ι,d,hd⟩:=hc a ha
+  rw [regular_sum hr f d]
+  exact C.sum_mem fun i _ => C.smul_mem (hd i).1 _
+lemma ClosedCoords.opposite_mem (hc:ClosedCoords C) {f:Dist k A}
+    {E:Module.End k A} (he:OppositeAction f E)
+    {a:A} (ha:a ∈ C):E a ∈ C:=by
+  obtain ⟨ι,d,hd⟩:=hc a ha
+  rw [opposite_sum he d]
+  exact C.sum_mem fun i _ => C.smul_mem (hd i).2 _
+end Closure
 section SkewCoordinates
 structure SkewAxes (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A] where
   a:A
@@ -3455,80 +3238,23 @@ lemma antipode_mem {a:A} (ha:a ∈ d.coords) :
     rw [HopfAlgebra.antipode_mul_distrib,antipode_skew ha hp]
     exact d.coords.mul_mem (d.coords.neg_mem
       (d.coords.mul_mem (d.mem_group ha.antipode) hx)) hb
-set_option maxHeartbeats 800000 in
-lemma regular_mem {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
-    (f:Dist k A) {a:A} (ha:a ∈ d.coords):ρ f a ∈ d.coords:=by
-  revert f
-  refine d.coord_induction (P:=fun z => ∀ f,ρ f z ∈ d.coords) ?_ ?_ ?_ ?_ ?_ ha
-  · intro f
-    have he:ρ f 1 = f 1 • (1:A):=by
-      apply dist_ext (k:=k)
-      intro g
-      rw [hr f g 1,group_eval IsGroupLikeElem.one,map_smul,smul_eq_mul,mul_comm]
-    rw [he]
-    exact d.coords.smul_mem d.coords.one_mem _
-  · intro x y hx hy f
-    rw [map_add]
-    exact d.coords.add_mem (hx f) (hy f)
-  · intro c x hx f
-    rw [map_smul]
-    exact d.coords.smul_mem (hx f) c
-  · intro a ha b _ hb f
-    rw [regular_group hr ha]
-    exact d.coords.mul_mem (d.mem_group ha) (hb _)
-  · intro a x ha hx hp b _ hb f
-    rw [regular_skew hr hp]
-    exact d.coords.add_mem (d.coords.mul_mem hx (hb f))
-      (d.coords.mul_mem (d.mem_group ha) (hb _))
-set_option maxHeartbeats 800000 in
-lemma opposite_mem {E:Dist k A → Module.End k A} (he:∀ f,OppositeAction f (E f))
-    (f:Dist k A) {a:A} (ha:a ∈ d.coords) :
-    E f a ∈ d.coords:=by
-  revert f
-  refine d.coord_induction (P:=fun z => ∀ f,E f z ∈ d.coords)
-    ?_ ?_ ?_ ?_ ?_ ha
-  · intro f
-    have hh:E f 1 = f 1 • (1:A):=by
-      apply dist_ext (k:=k)
-      intro g
-      rw [he f g 1,group_eval IsGroupLikeElem.one,map_smul,smul_eq_mul]
-    rw [hh]
-    exact d.coords.smul_mem d.coords.one_mem _
-  · intro x y hx hy f
-    rw [map_add]
-    exact d.coords.add_mem (hx f) (hy f)
-  · intro c x hx f
-    rw [map_smul]
-    exact d.coords.smul_mem (hx f) c
-  · intro a ha b _ hb f
-    rw [opposite_group he ha]
-    exact d.coords.mul_mem (d.mem_group ha) (hb _)
-  · intro a x _ hx hp b _ hb f
-    rw [opposite_skew_general he hp]
-    exact d.coords.add_mem (d.coords.mul_mem hx (hb _)) (hb _)
-lemma vanish_right {f:Dist k A} (hf:∀ b ∈ d.coords,f b = 0)
-    (g:Dist k A) {a:A} (ha:a ∈ d.coords):(g * f) a = 0:=by
-  revert f
-  revert g
-  refine d.coord_induction (P:=fun z => ∀ g f:Dist k A,
-    (∀ b ∈ d.coords,f b = 0) → (g * f) z = 0) ?_ ?_ ?_ ?_ ?_ ha
-  · intro g f hf
-    rw [group_eval IsGroupLikeElem.one,hf _ d.coords.one_mem,mul_zero]
-  · intro x y hx hy g f hf
-    change (g * f).ofConv (x + y) = _
-    rw [map_add,hx g f hf,hy g f hf,zero_add]
-  · intro c x hx g f hf
-    change (g * f).ofConv (c • x) = _
-    rw [map_smul,hx g f hf,smul_zero]
-  · intro x hx y _ hy g f hf
-    change trIn x (g * f) y = _
-    rw [translate_group hx]
-    exact hy _ _ fun b hb => hf _ (d.coords.mul_mem (d.mem_group hx) hb)
-  · intro a x _ hx hp y _ hy g f hf
-    change trIn x (g * f) y = _
-    rw [translate_skew hp,dist_add_at,hy _ f hf,zero_add]
-    exact hy _ _ fun b hb => hf _ (d.coords.mul_mem hx hb)
-set_option maxHeartbeats 800000 in
+-- Group-like and skew-primitive generators have one and two terms respectively.
+lemma closed:ClosedCoords d.coords:=by
+  apply closed_adjoin
+  have hs {a x:A} (ha:IsGroupLikeElem k a) (hx:x ∈ d.coords)
+      (h:Skew k a x):HasTerms d.coords x:=by
+    refine ⟨Fin 2,⟨Finset.univ,![x,a],![1,x],?_⟩,?_⟩
+    · rw [Fin.sum_univ_two]
+      exact h.symm
+    · intro i
+      fin_cases i
+      · exact ⟨hx,d.coords.one_mem⟩
+      · exact ⟨d.mem_group ha,hx⟩
+  rintro a (ha | rfl | rfl)
+  · refine ⟨Unit,⟨{()},fun _ => a,fun _ => a,?_⟩,fun _ => ⟨d.mem_group ha,d.mem_group ha⟩⟩
+    rw [Finset.sum_singleton,ha.comul_eq_tmul_self]
+  · exact hs d.ga d.mem_x d.px
+  · exact hs d.gb d.mem_y d.py
 lemma symmetric {f g:Dist k A} (hf:WI f) (hg:WI g)
     {a:A} (ha:a ∈ d.coords):(f * g) a = (g * f) a:=by
   revert f g
@@ -3591,16 +3317,13 @@ def probe:Probe k A where
   shift:=fun a _ h => h.translate a
   aug:=fun _ h => h.aug
   antipode_mem:=d.antipode_mem
-  vanish:=by
-    intro f hf g a ha
-    obtain ⟨ρ,hr⟩:=regular_exists k A
-    rw [← hr g]
-    exact hf _ (d.regular_mem hr g ha)
+  vanish:=d.closed.vanish_left
   symmetric:=d.symmetric
   nil:=d.nil
 end SkewAxes
 end SkewCoordinates
-section CoordinatesBimodule
+
+-- CoordinatesBimodule
 namespace SkewAxes
 variable (d:SkewAxes k A)
 abbrev Carrier:=↥d.coords.toSubmodule
@@ -3611,16 +3334,14 @@ lemma mult_apply (a:A) (ha:a ∈ d.coords) (v:d.Carrier) :
 lemma mult_comm (a:A) (ha:a ∈ d.coords) (b:A) (hb:b ∈ d.coords) :
     Commute (d.mult a ha) (d.mult b hb):=by
   change d.mult a ha * d.mult b hb = d.mult b hb * d.mult a ha
-  apply LinearMap.ext
-  intro v
+  ext v : 1
   apply Subtype.ext
   exact mul_left_comm _ _ _
 lemma mult_nil {a:A} (ha:a ∈ d.coords) (ha':IsNilpotent (a - 1)) :
     IsNilpotent (d.mult a ha - 1):=by
   obtain ⟨n,hn⟩:=ha'
   refine ⟨n,?_⟩
-  apply LinearMap.ext
-  intro v
+  ext v : 1
   apply Subtype.ext
   have hh (m:ℕ):(((d.mult a ha - 1) ^ m) v).val = (a - 1) ^ m * v.val:=by
     induction m with
@@ -3639,9 +3360,9 @@ structure Actions where
 lemma actions [Module.Finite k A]:Nonempty d.Actions:=by
   obtain ⟨ρ,hr⟩:=regular_exists k A
   choose E he using (opposite_exists (k:=k) (A:=A))
-  obtain ⟨σ,hσ⟩:=restrict_action ρ d.coords.toSubmodule (fun f _ hx => d.regular_mem hr f hx)
+  obtain ⟨σ,hσ⟩:=restrict_action ρ d.coords.toSubmodule (fun f _ hx => d.closed.regular_mem hr f hx)
   let T:Dist k A → Module.End k d.Carrier:=fun f =>
-    (E f).restrict (fun _ hx => d.opposite_mem he f hx)
+    (E f).restrict (fun _ hx => d.closed.opposite_mem (he f) hx)
   refine ⟨⟨σ,T,?_,?_⟩⟩
   · intro f g v
     rw [hσ,hr]
@@ -3655,80 +3376,54 @@ lemma eval_right (f:Dist k A) (v:d.Carrier) :
 lemma eval_left (f:Dist k A) (v:d.Carrier) :
     Coalgebra.counit (R:=k) (t.E f v).val = f v.val:=by
   rw [← dist_one,t.left,mul_one]
-lemma vanish_left (t:d.Actions) {f:Dist k A} (hf:∀ a ∈ d.coords,f a = 0) (g:Dist k A)
-    {a:A} (ha:a ∈ d.coords):(f * g) a = 0:=by
-  let v:d.Carrier:=⟨a,ha⟩
-  exact (t.right g f v).symm.trans (hf _ (t.σ g v).property)
+lemma action_ext {X Y:Module.End k d.Carrier}
+    (h:∀ v:d.Carrier,∀ f:Dist k A,f (X v).val = f (Y v).val):X = Y:=
+  LinearMap.ext fun v => Subtype.ext (dist_ext (h v))
 lemma supported [Module.Finite k A]:d.probe.Supported t.σ:=by
   intro f hf
-  apply LinearMap.ext
-  intro v
-  apply Subtype.ext
-  apply dist_ext (k:=k)
-  intro g
+  apply action_ext (d:=d)
+  intro v g
   change g (t.σ f v).val = g.ofConv 0
-  rw [t.right,d.vanish_right hf _ v.property,map_zero]
+  rw [t.right,d.closed.vanish_right hf _ v.property,map_zero]
 lemma commute_cross (f g:Dist k A):Commute (t.E f) (t.σ g):=by
-  change t.E f * t.σ g = t.σ g * t.E f
-  apply LinearMap.ext
-  intro v
-  apply Subtype.ext
-  apply dist_ext (k:=k)
-  intro x
+  apply action_ext (d:=d)
+  intro v x
   rw [Module.End.mul_apply,Module.End.mul_apply,t.left,t.right,t.right,t.left,mul_assoc]
 lemma commute_left {f g:Dist k A} (hf:WI f) (hg:WI g) :
     Commute (t.E f) (t.E g):=by
-  change t.E f * t.E g = t.E g * t.E f
-  apply LinearMap.ext
-  intro v
-  apply Subtype.ext
-  apply dist_ext (k:=k)
-  intro x
+  apply action_ext (d:=d)
+  intro v x
   rw [Module.End.mul_apply,Module.End.mul_apply,t.left,t.left,t.left,t.left,
     ← mul_assoc,← mul_assoc]
   have h:∀ a ∈ d.coords,(g * f - f * g) a = 0 :=
     fun a ha => (dist_sub_at _ _ a).trans (sub_eq_zero.mpr (d.symmetric hg hf ha))
-  have hz:=t.vanish_left h x v.property
+  have hz:=d.closed.vanish_left h x v.property
   rwa [sub_mul,dist_sub_at,sub_eq_zero] at hz
 lemma commute_weight_right {f:Dist k A} (hf:WI f)
     {a:A} (ha:IsGroupLikeElem k a):Commute (t.σ f) (d.mult a (d.mem_group ha)):=by
-  change t.σ f * d.mult a (d.mem_group ha) = d.mult a (d.mem_group ha) * t.σ f
-  apply LinearMap.ext
-  intro v
-  apply Subtype.ext
-  apply dist_ext (k:=k)
-  intro g
+  apply action_ext (d:=d)
+  intro v g
   change g (t.σ f (d.mult a (d.mem_group ha) v)).val =
     trIn a g (t.σ f v).val
   rw [t.right,mult_apply,t.right,← trAp,translate_group ha,hf.translate_eq ha]
 lemma commute_weight_left {f:Dist k A} (hf:WI f)
     {a:A} (ha:IsGroupLikeElem k a):Commute (t.E f) (d.mult a (d.mem_group ha)):=by
-  change t.E f * d.mult a (d.mem_group ha) = d.mult a (d.mem_group ha) * t.E f
-  apply LinearMap.ext
-  intro v
-  apply Subtype.ext
-  apply dist_ext (k:=k)
-  intro g
+  apply action_ext (d:=d)
+  intro v g
   change g (t.E f (d.mult a (d.mem_group ha) v)).val =
     trIn a g (t.E f v).val
   rw [t.left,mult_apply,t.left,← trAp,translate_group ha,hf.translate_eq ha]
 lemma left_aug (f:Dist k A) :
     t.E (f - f 1 • (1:Dist k A)) = t.E f - f 1 • (1:Module.End k d.Carrier):=by
-  apply LinearMap.ext
-  intro v
-  apply Subtype.ext
-  apply dist_ext (k:=k)
-  intro g
+  apply action_ext (d:=d)
+  intro v g
   change g (t.E (f - f 1 • (1:Dist k A)) v).val = g.ofConv ((t.E f v).val - f 1 • v.val)
   rw [t.left,sub_mul,smul_mul_assoc,one_mul,dist_sub_at,dist_scale_at,
     map_sub,map_smul,t.left,smul_eq_mul]
 lemma left_nil {p:ℕ} [CharP k p] (hp:p.Prime) {f:Dist k A}
     (hf:WI f) (h:f 1 = 0):t.E f ^ p = 0:=by
-  apply LinearMap.ext
-  intro v
-  apply Subtype.ext
-  apply dist_ext (k:=k)
-  intro g
+  apply action_ext (d:=d)
+  intro v g
   have hh (n:ℕ) (b:Dist k A):b ((t.E f ^ n) v).val = (f ^ n * b) v.val:=by
     induction n generalizing b with
     | zero => simp
@@ -3736,12 +3431,11 @@ lemma left_nil {p:ℕ} [CharP k p] (hp:p.Prime) {f:Dist k A}
       rw [pow_succ' (t.E f),Module.End.mul_apply,t.left,ih,← mul_assoc,← pow_succ]
   change g ((t.E f ^ p) v).val = g.ofConv 0
   rw [hh,map_zero]
-  exact t.vanish_left (fun _ hx => d.nil hp hf h hx) g v.property
+  exact d.closed.vanish_left (fun _ hx => d.nil hp hf h hx) g v.property
 lemma bracket_right {a x:A} (ha:IsGroupLikeElem k a) (hm:x ∈ d.coords)
     (hx:Skew k a x) (f:Dist k A) :
     bEnd (t.σ f) (d.mult x hm) = d.mult a (d.mem_group ha) * t.σ (trIn x f):=by
-  apply LinearMap.ext
-  intro v
+  ext v : 1
   rw [bracket_apply,sub_eq_iff_eq_add]
   apply Subtype.ext
   apply dist_ext (k:=k)
@@ -3755,8 +3449,7 @@ lemma bracket_right {a x:A} (ha:IsGroupLikeElem k a) (hm:x ∈ d.coords)
 lemma bracket_left {a x:A} (ha:IsGroupLikeElem k a) (hm:x ∈ d.coords)
     (hx:Skew k a x) {f:Dist k A} (hf:WI f) :
     bEnd (t.E f) (d.mult x hm) = t.E (trIn x f):=by
-  apply LinearMap.ext
-  intro v
+  ext v : 1
   rw [bracket_apply,sub_eq_iff_eq_add]
   apply Subtype.ext
   apply dist_ext (k:=k)
@@ -3769,30 +3462,9 @@ lemma bracket_left {a x:A} (ha:IsGroupLikeElem k a) (hm:x ∈ d.coords)
   rw [translate_skew_inv ha hx hf,t.left,t.left,dist_add_at]
 end Actions
 end SkewAxes
-end CoordinatesBimodule
 section SkewOperators
 namespace SkewAxes.Actions
 variable {d:SkewAxes k A} (t:d.Actions)
-lemma commute_sub_one {X Y:Module.End k d.Carrier} (h:Commute X Y):
-    Commute (X - 1) Y:=by
-  change (X - 1) * Y = Y * (X - 1)
-  apply LinearMap.ext
-  intro v
-  rw [Module.End.mul_apply,Module.End.mul_apply,LinearMap.sub_apply,Module.End.one_apply,
-    LinearMap.sub_apply,Module.End.one_apply,map_sub]
-  have hh:X (Y v) = Y (X v):=by
-    simpa only [Module.End.mul_apply] using DFunLike.congr_fun h.eq v
-  rw [hh]
-lemma commute_sub_one_right {X Y:Module.End k d.Carrier} (h:Commute X Y):
-    Commute X (Y - 1):=by
-  change X * (Y - 1) = (Y - 1) * X
-  apply LinearMap.ext
-  intro v
-  rw [Module.End.mul_apply,Module.End.mul_apply,LinearMap.sub_apply,Module.End.one_apply,
-    LinearMap.sub_apply,Module.End.one_apply,map_sub]
-  have hh:X (Y v) = Y (X v):=by
-    simpa only [Module.End.mul_apply] using DFunLike.congr_fun h.eq v
-  rw [hh]
 def fam:Set (Module.End k d.Carrier) :=
   {L | (∃ f:Dist k A,WI f ∧ f 1 = 0 ∧ (L = t.σ f ∨ L = t.E f)) ∨
     ∃ a:A,∃ ha:IsGroupLikeElem k a,IsNilpotent (a - 1) ∧
@@ -3803,25 +3475,29 @@ lemma family_left {f:Dist k A} (hf:WI f) (h:f 1 = 0) :
     t.E f ∈ t.fam:=Or.inl ⟨f,hf,h,Or.inr rfl⟩
 lemma family_weight {a:A} (ha:IsGroupLikeElem k a) (hn:IsNilpotent (a - 1)) :
     d.mult a (d.mem_group ha) - 1 ∈ t.fam:=Or.inr ⟨a,ha,hn,rfl⟩
+lemma commute_shift {V:Type*} [AddCommGroup V] [Module k V] {X Y:Module.End k V}
+    (h:Commute X Y):Commute (X - 1) Y:=by
+  change (X - 1) * Y = Y * (X - 1)
+  rw [sub_mul,mul_sub,one_mul,mul_one,h.eq]
 lemma central_weight {a:A} (ha:IsGroupLikeElem k a) (L:Module.End k d.Carrier)
     (hl:L ∈ t.fam):Commute L (d.mult a (d.mem_group ha)):=by
   rcases hl with ⟨f,hf,_,rfl | rfl⟩ | ⟨b,hb,_,rfl⟩
   · exact t.commute_weight_right hf ha
   · exact t.commute_weight_left hf ha
-  · exact commute_sub_one (d.mult_comm b (d.mem_group hb) a (d.mem_group ha))
+  · exact commute_shift (d.mult_comm b (d.mem_group hb) a (d.mem_group ha))
 lemma central_left {f:Dist k A} (hf:WI f) (L:Module.End k d.Carrier)
     (hl:L ∈ t.fam):Commute L (t.E f):=by
   rcases hl with ⟨g,hg,_,rfl | rfl⟩ | ⟨b,hb,_,rfl⟩
   · exact (t.commute_cross f g).symm
   · exact t.commute_left hg hf
-  · exact commute_sub_one (t.commute_weight_left hf hb).symm
+  · exact commute_shift (t.commute_weight_left hf hb).symm
 variable [Module.Finite k A]
 lemma central_right {f:Dist k A} (hf:WI f) (L:Module.End k d.Carrier)
     (hl:L ∈ t.fam):Commute L (t.σ f):=by
   rcases hl with ⟨g,hg,_,rfl | rfl⟩ | ⟨b,hb,_,rfl⟩
   · exact Probe.supported_commute t.supported hg hf
   · exact t.commute_cross g f
-  · exact commute_sub_one (t.commute_weight_right hf hb).symm
+  · exact commute_shift (t.commute_weight_right hf hb).symm
 lemma nil_family {p:ℕ} [CharP k p] (hp:p.Prime):NilFamily t.fam:=by
   constructor
   · rintro _ (⟨f,hf,hz,rfl | rfl⟩ | ⟨a,ha,hn,rfl⟩)
@@ -3831,7 +3507,7 @@ lemma nil_family {p:ℕ} [CharP k p] (hp:p.Prime):NilFamily t.fam:=by
   · rintro L hl _ (⟨f,hf,_,rfl | rfl⟩ | ⟨a,ha,_,rfl⟩)
     · exact t.central_right hf _ hl
     · exact t.central_left hf _ hl
-    · exact commute_sub_one_right (t.central_weight ha L hl)
+    · exact (commute_shift (t.central_weight ha L hl).symm).symm
 lemma right_scalar (hn:NilFamily t.fam) {f:Dist k A} (hf:WI f) :
     ScalarOn t.fam (t.σ f) (f 1):=by
   apply ScalarOn.of_shift hn
@@ -3903,7 +3579,6 @@ lemma constant_left {f:Dist k A} (hf:f 1 = 0) :
   rw [t.left,map_zero]
   change (f * g) 1 = 0
   rw [group_eval IsGroupLikeElem.one,hf,zero_mul]
-set_option maxHeartbeats 1000000 in
 lemma plane {p:ℕ} [CharP k p] (hp:p.Prime):Nonempty (Plane d.probe t.σ):=by
   have hn:=t.nil_family hp
   let P:=t.operator d.x d.y d.mem_x d.mem_y d.g
@@ -3942,7 +3617,6 @@ theorem SkewAxes.obstruction [Module.Finite k A] (d:SkewAxes k A)
   exact B.obstruction hp
 end SkewOperators
 section WeightSeparation
-open WithConv
 structure WeightProjection (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A] where
   L:Dist k A
   unit:L 1 = 1
@@ -3993,7 +3667,6 @@ lemma remove_at_skew (f:Dist k A) {a x:A} (hx:Skew k a x) :
     normalize,map_sub,map_smul,map_sub,smul_eq_mul]
   ring
 variable [Module.Finite k A]
-set_option maxHeartbeats 1000000 in
 lemma invariant_distribution (f:Dist k A) :
     ∃ g:Dist k A,WI g ∧ g 1 = 0 ∧
       ∀ a x:A,IsGroupLikeElem k a → Skew k a x → g x = f (P.normalize a x):=by
@@ -4031,7 +3704,6 @@ lemma invariant_distribution (f:Dist k A) :
         show h (b.val * a) = 0 from P.remove_at_weight f (b.isGroupLikeElem_val.mul ha),
         mul_zero,zero_mul,add_zero]
     · exact fun hn => (hn (Finset.mem_univ _)).elim
-set_option maxHeartbeats 800000 in
 lemma axes_of_independent {a b x y:A} (ha:IsGroupLikeElem k a)
     (hb:IsGroupLikeElem k b) (hna:IsNilpotent (a - 1)) (hnb:IsNilpotent (b - 1))
     (hx:Skew k a x) (hy:Skew k b y) (hnx:P.normalize a x ≠ 0)
@@ -4190,21 +3862,13 @@ lemma thin_image (ht:Thin R M) (f:M →ₗ[R] N) (hs:Function.Surjective f) :
     Thin R N:=by
   intro L P h
   have hi:L.comap f ⊔ P.comap f = ⊤:=by
-    apply Submodule.eq_top_iff'.mpr
-    intro x
-    have hx:f x ∈ L ⊔ P:=by rw [h]; exact Submodule.mem_top
-    obtain ⟨l,hl,y,hy,he⟩:=Submodule.mem_sup.mp hx
-    obtain ⟨u,rfl⟩:=hs l
-    refine Submodule.mem_sup.mpr ⟨u,hl,x - u,?_,by abel⟩
-    change f (x - u) ∈ P
-    rw [map_sub,← he,add_sub_cancel_left]
-    exact hy
-  have hh (D:Submodule R N) (hd:D.comap f = ⊤):D = ⊤:=by
-    apply Submodule.eq_top_iff'.mpr
-    intro y
-    obtain ⟨x,rfl⟩:=hs y
-    exact (Submodule.eq_top_iff'.mp hd x)
-  exact (ht _ _ hi).imp (hh L) (hh P)
+    have hk:LinearMap.ker f ≤ L.comap f ⊔ P.comap f:= f.ker_le_comap.trans le_sup_left
+    rw [← Submodule.comap_map_eq_self hk,Submodule.map_sup,
+      Submodule.map_comap_eq_of_surjective hs,Submodule.map_comap_eq_of_surjective hs,
+      h,Submodule.comap_top]
+  have hh {D:Submodule R N} (hd:D.comap f = ⊤):D = ⊤:=
+    Submodule.comap_injective_of_surjective hs (hd.trans (Submodule.comap_top f).symm)
+  exact (ht _ _ hi).imp hh hh
 lemma below_coatom (ht:Thin R M) {K:Submodule R M} (hk:IsCoatom K)
     {L:Submodule R M} (hl:L ≠ ⊤):L ≤ K:=by
   by_contra h
@@ -4272,7 +3936,6 @@ lemma single_projector [IsArtinian R M] {x:M} (hx:x ≠ 0) :
   have h0:=Submodule.disjoint_def.mp hc.disjoint _
     (hz hc.symm hn.1) (hz hc hn.2)
   exact h (congrArg Subtype.val h0)
-set_option maxHeartbeats 800000 in
 lemma finite_parts [IsArtinian R M] :
     ∃ s:Finset (Submodule R M),
       (∀ U ∈ s,IsComplemented U ∧ Single R U) ∧
@@ -4306,7 +3969,6 @@ section Presentations
 variable {R X S P Q:Type*} [Ring R] [AddCommGroup X] [Module R X]
   [AddCommGroup S] [Module R S] [AddCommGroup P] [Module R P]
   [AddCommGroup Q] [Module R Q]
-set_option maxHeartbeats 1200000 in
 lemma thin_kernel [IsSimpleModule R S] [Module.Projective R P] [Module.Projective R Q]
     [IsArtinian R Q] [IsNoetherian R Q] (hi:Module.Baer R Q)
     (w:P →ₗ[R] S) (hw:Function.Surjective w)
@@ -4320,15 +3982,8 @@ lemma thin_kernel [IsSimpleModule R S] [Module.Projective R P] [Module.Projectiv
   have hd:Disjoint (LinearMap.ker f) K:=by
     by_contra h
     exact hne (ha.not_disjoint_iff_le.mp h hx)
-  let i:=f.comp K.subtype
-  have hii:Function.Injective i:=by
-    intro b c h
-    apply Subtype.ext
-    apply sub_eq_zero.mp
-    apply Submodule.disjoint_def.mp hd
-    · rw [LinearMap.mem_ker,map_sub,sub_eq_zero]
-      exact h
-    · exact K.sub_mem b.property c.property
+  let i:=f.domRestrict K
+  have hii:Function.Injective i:=LinearMap.injective_domRestrict_iff.mpr hd.symm
   obtain ⟨r,hr⟩:=(baer_of_compl hi he.isCompl.symm).extension_property i hii LinearMap.id
   obtain ⟨g,hg⟩:=Module.projective_lifting_property q w hq
   let z:=g - g.comp (i.comp r)
@@ -4397,11 +4052,7 @@ lemma thin_radical [IsArtinianRing R] [IsNoetherian R X] (hr:Narrow R)
     obtain ⟨x,_,hx⟩:=SetLike.exists_of_lt hk.lt_top
     exact ⟨x,0,fun he => hx (he.symm ▸ K.zero_mem)⟩
   obtain ⟨P,hp,hs,g,hg⟩:=thin_cover ht
-  letI:IsSimpleModule R (X ⧸ K):=isSimpleModule_iff_isCoatom.mpr hk
-  have hco:IsCoatom (K.comap g):=by
-    have h:=LinearMap.isCoatom_ker_of_surjective (f:=K.mkQ.comp g)
-      (K.mkQ_surjective.comp hg)
-    rwa [LinearMap.ker_comp,Submodule.ker_mkQ] at h
+  have hco:= (Submodule.isCoatom_comap_iff hg).mpr hk
   apply thin_image (hr P hp hs _ hco)
     ((g.comp (K.comap g).subtype).codRestrict K (fun x => x.property))
   intro x
@@ -4414,21 +4065,18 @@ variable {R:Type*} [Ring R] {M:Type w} [AddCommGroup M] [Module R M]
   {N:Type*} [AddCommGroup N] [Module R N]
 lemma chain_image (ht:Chain R M) (f:M →ₗ[R] N) (hf:Function.Surjective f) :
     Chain R N:=by
-  have h {L P:Submodule R N} (hle:L.comap f ≤ P.comap f):L ≤ P:=by
-    intro x hx
-    obtain ⟨y,rfl⟩:=hf x
-    exact @hle y hx
-  exact fun L P => (ht (L.comap f) (P.comap f)).imp h h
-set_option maxHeartbeats 800000 in
+  intro L P
+  exact (ht (L.comap f) (P.comap f)).imp (Submodule.comap_le_comap_iff_of_surjective hf).mp
+    (Submodule.comap_le_comap_iff_of_surjective hf).mp
 lemma chain_of_thin [IsArtinianRing R] (hr:Narrow R)
     [IsArtinian R M] [IsNoetherian R M] (ht:Thin R M):Chain R M:=by
-  suffices aux:∀ n:ℕ,∀ (Y:Type w) [AddCommGroup Y] [Module R Y]
+  suffices aux:∀ n:ℕ∞,∀ (Y:Type w) [AddCommGroup Y] [Module R Y]
       [IsArtinian R Y] [IsNoetherian R Y],
-      Module.length R Y ≤ (n:ℕ∞) → Thin R Y → Chain R Y from
-    aux (Module.length R M).toNat M (ENat.natCast_toNat Module.length_ne_top).symm.le ht
+      Module.length R Y ≤ n → Thin R Y → Chain R Y from
+    aux _ M le_rfl ht
   intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
+  induction n using WellFoundedLT.induction with
+  | ind n ih =>
     intro Y _ _ _ _ hl h L P
     by_cases he:L = ⊤
     · exact Or.inr (he.symm ▸ le_top)
@@ -4436,13 +4084,7 @@ lemma chain_of_thin [IsArtinianRing R] (hr:Narrow R)
     · exact Or.inl (he'.symm ▸ le_top)
     obtain ⟨K,hk,hlk⟩:=(eq_top_or_exists_le_coatom L).resolve_left he
     have hpk:=below_coatom h hk he'
-    have heq:=ENat.natCast_toNat (Module.length_ne_top (R:=R) (M:=K))
-    have hn:(Module.length R K).toNat < n:=by
-      have hlt:((Module.length R K).toNat:ℕ∞) < n:=by
-        rw [heq]
-        exact (Submodule.length_lt hk.1).trans_le hl
-      exact_mod_cast hlt
-    have hch:=ih _ hn K heq.symm.le (thin_radical hr h hk)
+    have hch:=ih _ ((Submodule.length_lt hk.1).trans_le hl) K le_rfl (thin_radical hr h hk)
     have hmon {A B:Submodule R Y} (ha:A ≤ K)
         (hab:A.comap K.subtype ≤ B.comap K.subtype):A ≤ B:=by
       intro x hx
@@ -4461,20 +4103,18 @@ lemma chain_le [IsArtinian R M] [IsNoetherian R M] (hc:Chain R M)
   by_contra hn
   rw [Module.length_submodule,Module.length_submodule] at hl
   exact (not_lt_of_ge hl) (Submodule.height_strictMono (lt_of_le_not_ge h hn))
+lemma finite_lengths (R M:Type*) [Ring R] [AddCommGroup M] [Module R M]
+    [IsArtinian R M] [IsNoetherian R M] :
+    (Set.range fun L:Submodule R M => Module.length R L).Finite:=by
+  apply ((Set.finite_le_nat (Module.length R M).toNat).image (Nat.cast:ℕ → ℕ∞)).subset
+  rintro _ ⟨L,rfl⟩
+  exact ⟨_,ENat.toNat_le_toNat (Module.length_le_of_injective L.subtype L.subtype_injective)
+    Module.length_ne_top, ENat.natCast_toNat Module.length_ne_top⟩
 lemma chain_finite [IsArtinian R M] [IsNoetherian R M] (hc:Chain R M) :
     Finite (Submodule R M):=by
-  let f:Submodule R M → Fin ((Module.length R M).toNat + 1) :=
-    fun L => ⟨(Module.length R L).toNat,Nat.lt_succ_of_le
-      (ENat.toNat_le_toNat (Module.length_le_of_injective L.subtype L.subtype_injective)
-        Module.length_ne_top)⟩
-  apply Finite.of_injective f
-  intro L P h
-  have he:(Module.length R L).toNat = (Module.length R P).toNat :=
-    congrArg Fin.val h
-  have he':=congrArg (Nat.cast:ℕ → ℕ∞) he
-  rw [ENat.natCast_toNat Module.length_ne_top,
-    ENat.natCast_toNat Module.length_ne_top] at he'
-  exact le_antisymm (chain_le hc he'.le) (chain_le hc he'.ge)
+  refine (Set.finite_range_iff ?_).mp (finite_lengths R M)
+  intro L P he
+  exact le_antisymm (chain_le hc he.le) (chain_le hc he.ge)
 end Chains
 section Quotients
 variable {R M:Type*} [Ring R] [AddCommGroup M] [Module R M]
@@ -4493,20 +4133,17 @@ lemma covering_parts {s:Finset (Submodule R R)}
     exact hd _ hu (f.comp U.subtype) (LinearMap.mem_range_self (f.comp U.subtype) ⟨a,ha⟩)
   have h:f 1 ∈ D:=Submodule.eq_top_iff'.mp he 1
   exact (LinearMap.toSpanSingleton_apply_one R M x) ▸ h
-set_option maxHeartbeats 800000 in
 lemma maximum_image [Nontrivial M] [IsArtinian R M] [IsNoetherian R M]
     {s:Finset (Submodule R R)}
     (hs:∀ D:Submodule R R,(∀ U ∈ s,U ≤ D) → D = ⊤) :
     ∃ U ∈ s,∃ f:U →ₗ[R] M,LinearMap.range f ≠ ⊥ ∧
       ∀ V ∈ s,∀ g:V →ₗ[R] M,
         Module.length R (LinearMap.range g) ≤ Module.length R (LinearMap.range f):=by
-  let t:Set ℕ:={n | ∃ U ∈ s,∃ f:U →ₗ[R] M,LinearMap.range f ≠ ⊥ ∧
-    (Module.length R (LinearMap.range f)).toNat = n}
-  have ht:t.Finite:=by
-    apply (Set.finite_le_nat (Module.length R M).toNat).subset
+  let t:Set ℕ∞:={n | ∃ U ∈ s,∃ f:U →ₗ[R] M,LinearMap.range f ≠ ⊥ ∧
+    (Module.length R (LinearMap.range f)) = n}
+  have ht:t.Finite:=(finite_lengths R M).subset (by
     rintro _ ⟨U,_,f,_,rfl⟩
-    exact ENat.toNat_le_toNat (Module.length_le_of_injective
-      (LinearMap.range f).subtype (LinearMap.range f).subtype_injective) Module.length_ne_top
+    exact ⟨_,rfl⟩)
   have hne:t.Nonempty:=by
     by_contra hn
     apply bot_ne_top (α:=Submodule R M)
@@ -4522,11 +4159,7 @@ lemma maximum_image [Nontrivial M] [IsArtinian R M] [IsNoetherian R M]
   by_cases hg:LinearMap.range g = ⊥
   · rw [hg,Module.length_bot]
     exact zero_le
-  have h:(Module.length R (LinearMap.range g)).toNat ≤
-      (Module.length R (LinearMap.range f)).toNat:=hmax _ ⟨V,hv,g,hg,rfl⟩
-  have h':((Module.length R (LinearMap.range g)).toNat:ℕ∞) ≤
-      (Module.length R (LinearMap.range f)).toNat:=by exact_mod_cast h
-  rwa [ENat.natCast_toNat Module.length_ne_top,ENat.natCast_toNat Module.length_ne_top] at h'
+  exact hmax _ ⟨V,hv,g,hg,rfl⟩
 lemma embeds_in_part [IsArtinianRing R] [IsArtinian R M]
     (hc:Separates R M) {L:Submodule R M} (hl:L ≠ ⊥) (hh:Chain R L) :
     ∃ U:Submodule R R,IsComplemented U ∧ Single R U ∧
@@ -4546,7 +4179,6 @@ lemma embeds_in_part [IsArtinianRing R] [IsArtinian R M]
     have heq:g y.val = 0:=hle hy
     exact hne (congrArg Subtype.val heq)
   exact (hk.lt_iff.mp (lt_of_le_not_ge ((hh K _).resolve_left h) h))
-set_option maxHeartbeats 1200000 in
 lemma all_quotients [IsArtinianRing R] [IsNoetherianRing R]
     [IsArtinian R M] [IsNoetherian R M] [Nontrivial M]
     (hr:Narrow R) (hc:Separates R M) (hm:Single R M)
@@ -4563,27 +4195,14 @@ lemma all_quotients [IsArtinianRing R] [IsNoetherianRing R]
   have he:L ⊔ LinearMap.ker g = ⊤:=by
     apply covering_parts hs
     intro V hv a
-    have hle:LinearMap.range (g.comp a) ≤ LinearMap.range (g.comp L.subtype):=by
-      apply chain_le hch
-      rw [← (LinearEquiv.ofInjective _ hi).length_eq]
-      refine le_trans ?_ (hmax V hv a)
-      let b:=g.comp (LinearMap.range a).subtype
-      have heq:LinearMap.range (g.comp a) = LinearMap.range b:=by
-        rw [LinearMap.range_comp,show b = g.comp (LinearMap.range a).subtype from rfl,
-          LinearMap.range_comp,Submodule.range_subtype]
-      rw [heq]
-      exact Module.length_le_of_surjective b.rangeRestrict b.surjective_rangeRestrict
-    rintro _ ⟨x,rfl⟩
-    obtain ⟨y,hy⟩:=hle (LinearMap.mem_range_self _ x)
-    refine Submodule.mem_sup.mpr ⟨y.val,y.property,a x - y.val,?_,by abel⟩
-    change g (a x - y.val) = 0
-    rw [map_sub,sub_eq_zero]
-    exact hy.symm
-  have hd:Disjoint L (LinearMap.ker g):=by
-    apply Submodule.disjoint_def.mpr
-    intro x hx h
-    have h0:(⟨x,hx⟩:L) = 0:=hi ((show g x = 0 from h).trans (map_zero _).symm)
-    exact congrArg Subtype.val h0
+    rw [← Submodule.comap_map_eq,← Submodule.map_le_iff_le_comap]
+    have hi':Function.Injective (g.domRestrict L):=hi
+    rw [← LinearMap.range_domRestrict,← LinearMap.range_domRestrict]
+    apply chain_le hch
+    rw [← (LinearEquiv.ofInjective _ hi').length_eq]
+    exact (Module.length_le_of_surjective (g.domRestrict _).rangeRestrict
+      (g.domRestrict _).surjective_rangeRestrict).trans (hmax V hv a)
+  have hd:Disjoint L (LinearMap.ker g):=LinearMap.injective_domRestrict_iff.mp hi
   have hk:=(hm _ _ ⟨hd,codisjoint_iff.mpr he⟩).resolve_left hf
   rw [hk,sup_bot_eq] at he
   exact ⟨U,hu,_,⟨f.quotKerEquivOfSurjective (LinearMap.range_eq_top.mp he)⟩⟩
@@ -4612,7 +4231,6 @@ lemma matrix_equiv {M N:Valid k A} (e:Vec M ≃ₗ[k] Vec N)
       LinearMap.id from LinearMap.ext e.symm_apply_apply,LinearMap.toMatrix'_id]
   · rw [← LinearMap.toMatrix'_comp,show e.toLinearMap.comp e.symm.toLinearMap =
       LinearMap.id from LinearMap.ext e.apply_symm_apply,LinearMap.toMatrix'_id]
-set_option maxHeartbeats 800000 in
 lemma single_matrix {M:Valid k A} (hm:IsIndecomposable k M.val) :
     letI:=Module.compHom (Vec M) (dAct M).toRingHom
     Serial.Single (Dist k A) (Vec M):=by
@@ -4625,8 +4243,7 @@ lemma single_matrix {M:Valid k A} (hm:IsIndecomposable k M.val) :
   have hf:LinearMap.toMatrix' f ∈ arrows M M :=
     matrix_of_morphism (M:=M) (N:=M) f (fun a x => map_smul F a x)
   have hi:f.comp f = f:=by
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     exact Submodule.projection_apply_of_mem_left h (Submodule.projection_apply_mem h x)
   have he:LinearMap.toMatrix' f * LinearMap.toMatrix' f = LinearMap.toMatrix' f:=by
     rw [← LinearMap.toMatrix'_comp,hi]
@@ -4671,7 +4288,6 @@ lemma models_iso {M N:Valid k A} [Module (Dist k A) V] [IsScalarTower k (Dist k 
 def Separated (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A]:Prop :=
   ∀ M:Valid k A,letI:=Module.compHom (Vec M) (dAct M).toRingHom;
                    Serial.Separates (Dist k A) (Vec M)
-set_option maxHeartbeats 1000000 in
 theorem finite_of_narrow (hr:Serial.Narrow (Dist k A)) (hc:Separated k A) :
     HasFiniteRepresentationType k A:=by
   classical
@@ -4707,7 +4323,6 @@ theorem finite_of_narrow (hr:Serial.Narrow (Dist k A)) (hc:Separated k A) :
   exact ⟨N,Finset.mem_biUnion.mpr ⟨i,Finset.mem_univ _,hn⟩,heq⟩
 end MatrixModules
 section Shifts
-open scoped TensorProduct
 lemma dist_sum_at {ι:Type*} (t:Finset ι) (f:ι → Dist k A) (a:A) :
     (∑ i ∈ t,f i) a = ∑ i ∈ t,f i a:=by
   rw [WithConv.ofConv_sum,LinearMap.sum_apply]
@@ -4715,8 +4330,7 @@ lemma translate_entry (M:Valid k A) (i j:Ix M) (f g:Dist k A) :
     trIn (M.val.2 i j) (f * g) =
       ∑ l,trIn (M.val.2 i l) f * trIn (M.val.2 l j) g:=by
   apply WithConv.ext
-  apply LinearMap.ext
-  intro b
+  ext b : 1
   let d:=Coalgebra.Repr.arbitrary k b
   rw [trAp,dist_mul,Bialgebra.comul_mul,M.property.2,← d.eq,
     Finset.sum_mul,map_sum,dist_sum_at]
@@ -4727,8 +4341,7 @@ lemma translate_entry (M:Valid k A) (i j:Ix M) (f g:Dist k A) :
 lemma translate_identity (M:Valid k A) (i j:Ix M) :
     trIn (M.val.2 i j) (1:Dist k A) = if i = j then 1 else 0:=by
   apply WithConv.ext
-  apply LinearMap.ext
-  intro b
+  ext b : 1
   rw [trAp,dist_one,Bialgebra.counit_mul,M.property.1]
   split_ifs
   · rw [one_mul,dist_one]
@@ -4742,13 +4355,11 @@ lemma translate_zero (a:A):trIn a (0:Dist k A) = 0 :=
 lemma translate_arg (a b:A) (f:Dist k A) :
     trIn a (trIn b f) = trIn (a * b) f:=by
   apply WithConv.ext
-  apply LinearMap.ext
-  intro c
+  ext c : 1
   rw [trAp,trAp,trAp,mul_assoc,mul_left_comm]
 lemma translate_unit (f:Dist k A):trIn 1 f = f:=by
   apply WithConv.ext
-  apply LinearMap.ext
-  intro c
+  ext c : 1
   rw [trAp,one_mul]
 lemma regular_entry {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
     (M:Valid k A) (i j:Ix M) (f:Dist k A) (b:A) :
@@ -4778,7 +4389,6 @@ noncomputable def act (M:Valid k A) (a:Dist k A) (x:Shifted M V):Shifted M V :=
   pack M fun i => ∑ j,trIn (M.val.2 i j) a • row x j
 lemma row_act (a:Dist k A) (x:Shifted M V) (i:Ix M) :
     row (act M a x) i = ∑ j,trIn (M.val.2 i j) a • row x j:=rfl
-set_option maxHeartbeats 800000 in
 noncomputable instance:Module (Dist k A) (Shifted M V) where
   smul:=act M
   one_smul:=by
@@ -4860,8 +4470,7 @@ lemma transVec_mul (P Q:Matrix ι ι A) (x:ι → Dist k A) :
     transVec P (transVec Q x) = transVec (P * Q) x:=by
   funext i
   apply WithConv.ext
-  apply LinearMap.ext
-  intro a
+  ext a : 1
   simp only [transVec_at,Matrix.mul_apply,Finset.sum_mul,map_sum,mul_assoc]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
@@ -4872,14 +4481,12 @@ lemma transVec_mul (P Q:Matrix ι ι A) (x:ι → Dist k A) :
 lemma transVec_one [DecidableEq ι] (x:ι → Dist k A):transVec 1 x = x:=by
   funext i
   apply WithConv.ext
-  apply LinearMap.ext
-  intro a
+  ext a : 1
   rw [transVec_at,Finset.sum_eq_single i]
   · rw [Matrix.one_apply_eq,one_mul]
   · intro j _ h
     rw [Matrix.one_apply_ne (Ne.symm h),zero_mul,map_zero]
   · exact fun h => (h (Finset.mem_univ _)).elim
-set_option maxHeartbeats 800000 in
 lemma free_equiv (M:Valid k A) :
     Nonempty ((Ix M → Dist k A) ≃ₗ[Dist k A] Shifted M (Dist k A)):=by
   let N:=M.val.2.map (HopfAlgebra.antipode k)
@@ -4909,7 +4516,6 @@ lemma free_equiv (M:Valid k A) :
       simp only [transVec,Pi.smul_apply,smul_eq_mul,translate_entry,Finset.mul_sum]
       rw [Finset.sum_comm]
   }⟩
-set_option maxHeartbeats 800000 in
 lemma cofree_equiv (M:Valid k A) {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ) :
     letI:=Module.compHom A ρ.toRingHom
     Nonempty (Shifted M A ≃ₗ[Dist k A] (Ix M → A)):=by
@@ -4947,7 +4553,6 @@ namespace Shifted
 variable {V W:Type*} [AddCommGroup V] [Module k V] [Module (Dist k A) V]
   [AddCommGroup W] [Module k W] [Module (Dist k A) W]
   {M N:Valid k A}
-set_option maxHeartbeats 800000 in
 lemma symmetry (hm:Realizes M W) (hn:Realizes N V) :
     Nonempty (Shifted M V ≃ₗ[Dist k A] Shifted N W):=by
   obtain ⟨a,ha⟩:=hm
@@ -5004,7 +4609,6 @@ lemma separates_of_power {R X Y ι:Type*} [Ring R] [AddCommGroup X] [Module R X]
   funext i
   exact hn ((LinearMap.proj i).comp (e.toLinearMap.comp g))
 variable [Module.Finite k A]
-set_option maxHeartbeats 800000 in
 lemma cofree_baer {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ) :
     letI:=Module.compHom A ρ.toRingHom
     Module.Baer (Dist k A) A:=by
@@ -5048,7 +4652,6 @@ lemma has_index {M:Valid k A} {V:Type*} [AddCommGroup V] [Module k V]
   letI:=not_nonempty_iff.mp hn
   obtain ⟨x,hx⟩:=exists_ne (0:V)
   exact hx (e.injective (Subsingleton.elim _ _))
-set_option maxHeartbeats 800000 in
 theorem frobenius_properties (k:Type u) [Field k] (A:Type v) [CommRing A]
     [HopfAlgebra k A] [Module.Finite k A] :
     Module.Baer (Dist k A) (Dist k A) ∧ Separated k A:=by
@@ -5081,7 +4684,6 @@ theorem frobenius_properties (k:Type u) [Field k] (A:Type v) [CommRing A]
       (fun h => hg (congrFun h j))
 end ShiftSymmetry
 section Characters
-open scoped TensorProduct
 lemma eigenline [Module.Finite k A] {V:Type*} [AddCommGroup V] [Module k V]
     [Module (Dist k A) V] [IsScalarTower k (Dist k A) V] {z:V} (hz:z ≠ 0)
     (h:∀ f:Dist k A,∃ c:k,f • z = c • z) :
@@ -5121,7 +4723,6 @@ section Simple
 variable {S V W:Type*} [AddCommGroup S] [Module k S] [Module (Dist k A) S]
   [AddCommGroup V] [Module k V] [Module (Dist k A) V] [IsScalarTower k (Dist k A) V]
   [AddCommGroup W] [Module (Dist k A) W] {M:Valid k A}
-set_option maxHeartbeats 1200000 in
 lemma simple_kernel [Module.Finite k A] [IsSimpleModule (Dist k A) S] (hm:Realizes M S)
     (g:V →ₗ[Dist k A] W) {z:V} (hz:z ≠ 0)
     (h:∀ v:V,g v = 0 ↔ ∃ c:k,c • z = v) :
@@ -5173,7 +4774,6 @@ lemma simple_kernel [Module.Finite k A] [IsSimpleModule (Dist k A) S] (hm:Realiz
         rw [mul_left_comm,mul_comm (HopfAlgebra.antipode k a),group_inverse ha,mul_one]
       rw [hval]
     exact ht ▸ L.smul_mem t hxl
-set_option maxHeartbeats 1000000 in
 lemma simple_cokernel (hm:Realizes M S) (q:V →ₗ[k] k)
     (hq:Function.Surjective q)
     (he:∀ (f:Dist k A) (v:V),q (f • v) = f 1 * q v)
@@ -5249,7 +4849,6 @@ lemma Shifted.parts [Module.Finite k A] (hb:Module.Baer (Dist k A) (Dist k A))
   exact ⟨Module.Projective.of_split i r (LinearMap.ext hi),
     Serial.baer_of_split (Module.Baer.of_equiv e (baer_power hb _)) i r hi,
     isArtinian_of_injective i hinj,isNoetherian_of_injective i hinj⟩
-set_option maxHeartbeats 1000000 in
 theorem finite_of_presentation [Module.Finite k A] (h:UnitPresentation k A) :
     HasFiniteRepresentationType k A:=by
   obtain ⟨hb,hc⟩:=frobenius_properties k A
@@ -5299,7 +4898,6 @@ structure Cover (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A] w
   thin:Serial.Thin (Dist k A) P
   e:P
   unit:e.val 1 = 1
-set_option maxHeartbeats 800000 in
 lemma cover_exists (k:Type u) [Field k] (A:Type v) [CommRing A] [HopfAlgebra k A]
     [Module.Finite k A]:Nonempty (Cover k A):=by
   letI:IsArtinianRing (Dist k A):=IsArtinianRing.of_finite k _
@@ -5365,7 +4963,6 @@ lemma cover {x:p.P} (hx:p.q x = 1) (y:p.P):∃ f:Dist k A,f • x = y:=by
     exact one_ne_zero (hx.symm.trans hh)
   have h:=(p.thin _ _ he).resolve_right hn
   exact Submodule.mem_span_singleton.mp (Submodule.eq_top_iff'.mp h y)
-set_option maxHeartbeats 800000 in
 noncomputable def d:Dist k A →ₗ[k] p.K where
   toFun f:=⟨⟨distProduct f p.e.val - f 1 • p.e.val,
     p.P.sub_mem (p.P.smul_mem f p.e.property) (p.P.smul_of_tower_mem (f 1) p.e.property)⟩,by
@@ -5463,7 +5060,6 @@ lemma head_le (ho:OneExtension k A) (b:Head p U) (d:Head p V):U ≤ V:=by
   have h:=p.cancel_principal b.a e φ ha hc v
   rwa [hφ,(b.detects v).mpr hv,mul_zero,sub_zero] at h
 variable [Module.Finite k A]
-set_option maxHeartbeats 900000 in
 lemma head_exists (hs:ScalarCocycles k A) (hu:IsCoatom U):Nonempty (Head p U):=by
   letI:Module.Finite k p.P :=
     Module.Finite.of_injective (p.P.subtype.restrictScalars k) p.P.subtype_injective
@@ -5545,56 +5141,30 @@ def twistIdeal {a:A} (ha:IsGroupLikeElem k a)
     change trIn a (f * x) ∈ P
     rw [translate_group ha]
     exact P.smul_mem _ hx
-lemma translation_bijective {a:A} (ha:IsGroupLikeElem k a) :
-    Function.Bijective (trIn (k:=k) a):=by
-  let b:=HopfAlgebra.antipode k a
-  have hl:Function.LeftInverse (trIn (k:=k) b) (trIn a):=by
-    intro x
-    rw [translate_arg,mul_comm,show a * b = 1 from group_inverse ha,translate_unit]
-  have hr:Function.RightInverse (trIn (k:=k) b) (trIn a):=by
-    intro x
-    rw [translate_arg,show a * b = 1 from group_inverse ha,translate_unit]
-  exact ⟨hl.injective,hr.surjective⟩
+def twist {a:A} (ha:IsGroupLikeElem k a):Dist k A ≃ₗ[k] Dist k A where
+  toFun:=trIn a
+  map_add':=translate_add a
+  map_smul':=fun _ _ => WithConv.ext (LinearMap.ext fun _ => rfl)
+  invFun:=trIn (HopfAlgebra.antipode k a)
+  left_inv f:=by rw [translate_arg,mul_comm,group_inverse ha,translate_unit]
+  right_inv f:=by rw [translate_arg,group_inverse ha,translate_unit]
 lemma twist_dimension {a:A} (ha:IsGroupLikeElem k a)
     (P:Submodule (Dist k A) (Dist k A)) :
     Module.finrank k (twistIdeal ha P) = Module.finrank k P:=by
-  let T:twistIdeal ha P →ₗ[k] P :=
-    { toFun:=fun f => ⟨trIn a f.val,f.property⟩
-      map_add':=fun f g => Subtype.ext (translate_add a f.val g.val)
-      map_smul':=by
-        intro c f
-        apply Subtype.ext
-        exact WithConv.ext (LinearMap.ext fun _ => rfl) }
-  refine (LinearEquiv.ofBijective T ⟨?_,?_⟩).finrank_eq
-  · intro f g h
-    exact Subtype.ext ((translation_bijective ha).1 (congrArg Subtype.val h))
-  · intro g
-    obtain ⟨f,hf⟩:=(translation_bijective ha).2 g.val
-    have h:trIn a f ∈ P:=by rw [hf]; exact g.property
-    exact ⟨⟨f,h⟩,Subtype.ext hf⟩
+  exact ((twist ha).ofSubmodule' (P.restrictScalars k)).finrank_eq
 lemma twist_complement {a:A} (ha:IsGroupLikeElem k a)
     {P:Submodule (Dist k A) (Dist k A)} (hp:IsComplemented P) :
     IsComplemented (twistIdeal ha P):=by
   obtain ⟨Q,hq⟩:=hp
-  refine ⟨twistIdeal ha Q,?_,?_⟩
-  · apply Submodule.disjoint_def.mpr
-    intro x hx hy
-    have h:trIn a x = 0:=Submodule.disjoint_def.mp hq.disjoint _ hx hy
-    exact (translation_bijective ha).1 (h.trans (translate_zero a).symm)
-  · apply codisjoint_iff.mpr
-    apply Submodule.eq_top_iff'.mpr
-    intro x
-    have h:trIn a x ∈ P ⊔ Q:=by rw [hq.sup_eq_top]; exact Submodule.mem_top
-    obtain ⟨u,hu,v,hv,he⟩:=Submodule.mem_sup.mp h
-    obtain ⟨f,rfl⟩:=(translation_bijective ha).2 u
-    obtain ⟨g,rfl⟩:=(translation_bijective ha).2 v
-    exact Submodule.mem_sup.mpr
-      ⟨f,hu,g,hv,(translation_bijective ha).1 ((translate_add _ _ _).trans he)⟩
+  refine ⟨twistIdeal ha Q,(Submodule.isCompl_restrictScalars_iff k).mp ?_⟩
+  exact ((Submodule.isCompl_restrictScalars_iff k).mpr hq).map
+    (Submodule.orderIsoMapComap (twist ha)).symm
 namespace Cover
 variable (p:Cover k A)
 lemma twisted_element {a:A} (ha:IsGroupLikeElem k a) :
     ∃ f:twistIdeal ha p.P,f.val a = 1:=by
-  obtain ⟨g,hg⟩:=(translation_bijective ha).2 p.e.val
+  obtain ⟨g,hg⟩:=(twist ha).surjective p.e.val
+  change trIn a g = p.e.val at hg
   have hm:trIn a g ∈ p.P:=by rw [hg]; exact p.e.property
   refine ⟨⟨g,hm⟩,?_⟩
   change g a = 1
@@ -5626,7 +5196,23 @@ lemma has_source (hs:ScalarCocycles k A) (ho:OneExtension k A) :
   have h0:b.φ (f.val • y) = 0:=(b.detects _).mpr he
   rw [b.action,hf,one_mul] at h0
   exact hy ((b.detects _).mp h0)
-set_option maxHeartbeats 10000000 in
+lemma ker_line {V W:Type*} [AddCommGroup V] [AddCommGroup W]
+    [Module k V] [Module k W] [Module.Finite k V] [Module.Finite k W]
+    (F:V →ₗ[k] W) (q:W →ₗ[k] k) (hq:Function.Surjective q)
+    (hd:Module.finrank k V = Module.finrank k W)
+    (he:LinearMap.range F = LinearMap.ker q):
+    ∃ z:V,z ≠ 0 ∧ ∀ y,F y = 0 ↔ ∃ c:k,c • z = y:=by
+  have hp:=q.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr hq,finrank_top,Module.finrank_self] at hp
+  have hf:=F.finrank_range_add_finrank_ker
+  rw [he,hd] at hf
+  have h1:Module.finrank k (LinearMap.ker F) = 1:=by omega
+  obtain ⟨z,hn,hz⟩:=finrank_eq_one_iff'.mp h1
+  refine ⟨z.val,fun e => hn (Subtype.ext e),fun y => ⟨fun hy => ?_,?_⟩⟩
+  · obtain ⟨c,hc⟩:=hz ⟨y,hy⟩
+    exact ⟨c,congrArg Subtype.val hc⟩
+  · rintro ⟨c,rfl⟩
+    exact (LinearMap.ker F).smul_mem c z.property
 lemma pres (p:Cover k A) (hs:ScalarCocycles k A) (ho:OneExtension k A) :
     UnitPresentation k A:=by
   obtain ⟨Q,hq,hdim,g,hg⟩:=p.has_source hs ho
@@ -5640,31 +5226,9 @@ lemma pres (p:Cover k A) (hs:ScalarCocycles k A) (ho:OneExtension k A) :
     Module.Finite.of_injective (p.P.subtype.restrictScalars k) p.P.subtype_injective
   letI:Module.Finite k Q :=
     Module.Finite.of_injective (Q.subtype.restrictScalars k) Q.subtype_injective
-  let F:=f.restrictScalars k
-  letI:AddCommGroup ↥(LinearMap.ker F):=
-    { @Submodule.addCommGroup k Q _ _ _ (LinearMap.ker F) with
-        toAddCommMonoid := (LinearMap.ker F).addCommMonoid }
-  have hr:LinearMap.range F = LinearMap.ker p.q:=by
-    rewrite [show F = f.restrictScalars k from rfl,LinearMap.range_restrictScalars,he]
-    rfl
-  have hp:=LinearMap.finrank_range_add_finrank_ker (K:=k) (V:=p.P) (V₂:=k) p.q
-  rw [LinearMap.range_eq_top.mpr p.q_onto,finrank_top,Module.finrank_self] at hp
-  have hf:=LinearMap.finrank_range_add_finrank_ker (K:=k) (V:=Q) (V₂:=p.P) F
-  rw [hr,hdim] at hf
-  have h1:Module.finrank k (LinearMap.ker F) = 1:=by omega
-  have hker:LinearMap.ker F ≠ ⊥:=by
-    intro hb
-    rw [hb,finrank_bot] at h1
-    omega
-  obtain ⟨z,hz,hn⟩:=(LinearMap.ker F).ne_bot_iff.mp hker
-  refine ⟨z,hn,fun y => ?_⟩
-  constructor
-  · intro hy
-    obtain ⟨c,hc⟩:=(finrank_eq_one_iff_of_nonzero' (⟨z,hz⟩:LinearMap.ker F)
-      (fun h => hn (by simpa using congrArg Subtype.val h))).mp h1 ⟨y,hy⟩
-    exact ⟨c,congrArg Subtype.val hc⟩
-  · rintro ⟨c,rfl⟩
-    exact (LinearMap.ker F).smul_mem c hz
+  refine ker_line (V:=↥Q) (W:=↥p.P) (f.restrictScalars k) p.q p.q_onto hdim ?_
+  rw [LinearMap.range_restrictScalars,he]
+  rfl
 end Cover
 theorem finite_of_scalar_cocycles [Module.Finite k A] (hs:ScalarCocycles k A)
     (ho:OneExtension k A):HasFiniteRepresentationType k A:=by
@@ -5675,7 +5239,6 @@ namespace Geometry
 abbrev Affine (K:Type*) [Field K] (d:ℕ):=MvPolynomial (Fin d) K
 section Height
 variable {K:Type*} [Field K] {d n h:ℕ}
-set_option maxHeartbeats 1200000 in
 lemma origin_height (K:Type*) [Field K] (d:ℕ) :
     (d:ℕ∞) ≤ (RingHom.ker (aeval (R:=K) (0:Fin d → K))).height:=by
   let t (m:ℕ):Fin d → Affine K d:=fun i => if i.val < m then 0 else X i
@@ -5722,7 +5285,6 @@ lemma origin_height (K:Type*) [Field K] (d:ℕ) :
   change F d a = 0 at ha
   change g a = 0
   exact (DFunLike.congr_fun he a).symm.trans (by rw [AlgHom.comp_apply,ha,map_zero])
-set_option maxHeartbeats 1000000 in
 lemma fix_integral_fiber (S:Subalgebra K (Affine K d))
     (g:Affine K n →ₐ[K] S) (hg:g.IsIntegral)
     (P:Ideal (Affine K d)) [P.IsPrime]
@@ -5735,10 +5297,6 @@ lemma fix_integral_fiber (S:Subalgebra K (Affine K d))
   let J:=P.comap S.val
   let L:=(RingHom.ker e).comap S.val
   haveI:J.IsPrime:=Ideal.comap_isPrime _ _
-  haveI:L.IsPrime:=by
-    letI:=RingHom.ker_isPrime e
-    exact Ideal.comap_isPrime _ _
-  have hsur:Function.Surjective f:=fun a => ⟨algebraMap K _ a,f.commutes a⟩
   have heq:(Ideal.Quotient.mkₐ K P).comp (S.val.comp g) =
       (Algebra.ofId K (Affine K d ⧸ P)).comp f:=by
     apply MvPolynomial.algHom_ext
@@ -5752,19 +5310,18 @@ lemma fix_integral_fiber (S:Subalgebra K (Affine K d))
     have hh:=DFunLike.congr_fun heq a
     change (Ideal.Quotient.mkₐ K P) (g a).val = (Algebra.ofId K (Affine K d ⧸ P)) (f a) at hh
     rwa [ha,map_zero] at hh
-  have hm:(J.comap g.toRingHom).IsMaximal:=by
-    have hprime:(J.comap g.toRingHom).IsPrime:=Ideal.comap_isPrime _ _
-    rw [← (RingHom.ker_isMaximal_of_surjective f hsur).eq_of_le hprime.ne_top hx]
-    exact RingHom.ker_isMaximal_of_surjective f hsur
-  have hj:=Ideal.isMaximal_of_isIntegral_of_isMaximal_comap' g.toRingHom hg J hm
-  have he:J = L:=hj.eq_of_le Ideal.IsPrime.ne_top' (fun _ h => hp h)
+  letI:Algebra (Affine K n) S:=g.toRingHom.toAlgebra
+  haveI:Algebra.IsIntegral (Affine K n) S:=⟨hg⟩
+  have he:L ≤ J:=by
+    by_contra h
+    exact (Ideal.IsIntegral.comap_lt_comap (R:=Affine K n) (I:=J) (J:=L)
+      (lt_of_le_not_ge (fun _ h => hp h) h)).not_ge hx
   intro s
   have h:s - algebraMap K S (e s.val) ∈ J:=by
-    rw [he]
+    apply he
     change e (s.val - algebraMap K (Affine K d) (e s.val)) = 0
     rw [map_sub,e.commutes,Algebra.algebraMap_self_apply,sub_self]
   exact h
-set_option maxHeartbeats 1200000 in
 lemma dimension_bound [IsAlgClosed K] (S:Subalgebra K (Affine K d))
     (g:Affine K n →ₐ[K] S) (hg:g.IsIntegral)
     (F:Fin h → Affine K d) (hF:∀ i,aeval (R:=K) (0:Fin d → K) (F i) = 0)
@@ -5828,7 +5385,6 @@ lemma dependent (f:Fin n → Affine K r) (hn:r < n) :
     Cardinal.lift_natCast] at hle
   exact hn.not_ge (by exact_mod_cast hle)
 variable {ι J:Type*} [Fintype J]
-set_option maxHeartbeats 1000000 in
 lemma bound_normalization [Infinite K] (P:ι → Affine K d) (B:J → ι → Affine K r)
     (he:∀ x:Fin d → K,∃ (j:J) (y:Fin r → K),
       ∀ i,aeval (R:=K) x (P i) = aeval (R:=K) y (B j i))
@@ -5867,7 +5423,6 @@ lemma bound_normalization [Infinite K] (P:ι → Affine K d) (B:J → ι → Aff
     change aeval (R:=K) y (aeval (b j) (F j)) = 0
     rw [hrel,map_zero]
   exact hne (hg ((show g H = 0 from Subtype.ext hz).trans (map_zero g).symm))
-set_option maxHeartbeats 800000 in
 lemma parameter_bound [IsAlgClosed K] [Finite ι]
     (P:ι → Affine K d) (B:J → ι → Affine K r)
     (he:∀ x:Fin d → K,∃ (j:J) (y:Fin r → K),
@@ -5948,7 +5503,6 @@ lemma padded {κ:Type*} [Fintype κ] (hκ:Fintype.card κ ≤ r) (c:ι → κ �
     exact mul_eq_zero_of_right _ hy
   · intro j
     simp [C,y,e.injective.extend_apply]
-set_option maxHeartbeats 800000 in
 lemma row_parameters [IsAlgClosed K] [Finite ι] [Module.Finite K V]
     (hd:Module.finrank K V ≤ r) (v:ℕ → V)
     (hv:∀ a b:Module.Dual K V,(∀ n,a (v n) = b (v n)) → a = b)
@@ -6147,7 +5701,6 @@ lemma eigen_form {x:Matrix ι ι K} {z:K} (hz:Module.End.HasEigenvalue x.toLin' 
   refine ⟨f,fun n => ?_⟩
   change φ (Matrix.toLin' (x ^ n) v) = z ^ n
   rw [Matrix.toLin'_pow,hv.pow_apply,map_smul,hφ,smul_eq_mul,mul_one]
-set_option maxHeartbeats 800000 in
 lemma spectrum_parameters [IsAlgClosed K] [CharP K p] [Fact p.Prime]
     (x:Matrix ι ι K) (hr:Module.finrank K (sSpace K p x N) ≤ r) :
     ∃ (c:ι → Fin r → Fixed K p) (y:Fin r → K),
@@ -6242,7 +5795,6 @@ lemma nil_of_tests (G:Submodule K (Matrix ι ι K)) (hp:∀ x ∈ G,x ^ p ∈ G)
     rw [pow_succ,pow_mul] at hn
     exact ih (hf _ (series_le hp hx h (series_first _ _)) hn (hz (Fin.last h)))
       (fun i => hz i.castSucc)
-set_option maxHeartbeats 800000 in
 lemma generic_bound [IsAlgClosed K] (G:Submodule K (Matrix ι ι K))
     (hp:∀ x ∈ G,x ^ p ∈ G)
     (f:Module.Dual K (Matrix ι ι K)) (hf:∀ x ∈ G,x ^ p = 0 → f x = 0 → x = 0)
@@ -6395,7 +5947,8 @@ lemma metabelian {ι:Type*} [Fintype ι] [DecidableEq ι] [Nonempty ι] [IsAlgCl
   exact derived_commuting ht hu hc
 end Commutators
 end Geometry
-section RelativeProducts
+
+-- RelativeProducts
 namespace Probe
 variable {d:Probe k A} {D M N Y:Valid k A}
 lemma part_model [Module.Finite k A] (d:Probe k A) (N:Valid k A) :
@@ -6406,8 +5959,7 @@ lemma part_model [Module.Finite k A] (d:Probe k A) (N:Valid k A) :
   obtain ⟨Y,e,he⟩:=dist_model σ
   refine ⟨Y,e,?_,?_⟩
   · intro f hf
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     obtain ⟨w,rfl⟩:=e.surjective x
     have hz:σ f w = 0:=Subtype.ext ((hσ f w).trans (w.property f hf))
     rw [action_matrix,he,hz,map_zero,LinearMap.zero_apply]
@@ -6465,7 +6017,6 @@ lemma cancel_inclusion {D T R:Valid k A} {Q:Rect T R} {P:Rect D T}
   apply hi
   rw [← Matrix.toLin'_mul_apply,action_arrow.mp hp,action_arrow.mp hq,
     Matrix.toLin'_mul_apply]
-set_option maxHeartbeats 800000 in
 lemma restrict_product [Module.Finite k A] (hd:d.Supported (dAct D))
     (hm:d.Supported (dAct M)) {U:Rect D (times M N)}
     (hu:U ∈ arrows D (times M N)) :
@@ -6484,8 +6035,7 @@ lemma restrict_product [Module.Finite k A] (hd:d.Supported (dAct D))
   let P:=LinearMap.toMatrix' (assemble M Y L)
   have heq:Q * P = U:=by
     apply Matrix.toLin'.injective
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     dsimp only [P]
     rw [Matrix.toLin'_mul_apply,Matrix.toLin'_toMatrix']
     apply row_ext (M:=M) (N:=N)
@@ -6510,7 +6060,6 @@ lemma finite_products [Module.Finite k A] {ι:Type*}
   exact Submodule.subset_span ⟨_,⟨j,hj,Y,hy,rfl⟩,P,V * Q,hp,aComp hv hq,
     by rw [Matrix.mul_assoc,he]⟩
 end Probe
-end RelativeProducts
 section RelativeDirections
 open scoped Kronecker
 variable {K:Type*} [Field K] [Algebra k K]
@@ -6523,7 +6072,6 @@ lemma Tangent.one {C:Subalgebra k A} {f:A →ₗ[k] K} (hf:Tangent C f) :
   have h:=hf 1 C.one_mem 1 C.one_mem
   rw [one_mul,Bialgebra.counit_one,map_one (algebraMap k K),mul_one,one_mul] at h
   exact add_left_cancel (h.symm.trans (add_zero _).symm)
-set_option maxHeartbeats 800000 in
 lemma relative_slice {d:Probe k A} {f:A →ₗ[k] K} (hf:Tangent d.coords f)
     {M N:Valid k A} (hm:d.Supported (dAct M)) (hn:d.Supported (dAct N))
     (hs:HasSlice f M):HasSlice f (times M N):=by
@@ -6601,7 +6149,6 @@ lemma avoid_vectors (s:Finset V) :
   exact ⟨f,fun x hx h => Classical.byContradiction fun hn => hf ⟨x,hx,hn⟩ (Finset.mem_univ _) h⟩
 end Avoidance
 section CoefficientAlgebras
-open scoped TensorProduct
 def cAlg (M:Valid k A):Subalgebra k A :=
   Algebra.adjoin k {x | ∃ i j,M.val.2 i j = x}
 lemma entry_mem (M:Valid k A) (i j:Ix M):M.val.2 i j ∈ cAlg M :=
@@ -6610,75 +6157,18 @@ def cMat (M:Valid k A):Matrix (Ix M) (Ix M) (cAlg M) :=
   Matrix.of fun i j => ⟨_,entry_mem M i j⟩
 lemma core_val (M:Valid k A) (i j:Ix M) :
     (cMat M i j).val = M.val.2 i j:=rfl
-def ClosedCoords (C:Subalgebra k A):Prop :=
-  ∀ a ∈ C,∃ (ι:Type) (d:Coalgebra.Repr k a ι),∀ i,d.left i ∈ C ∧ d.right i ∈ C
-set_option maxHeartbeats 1000000 in
 lemma coeff_closed (M:Valid k A):ClosedCoords (cAlg M):=by
-  classical
-  intro a ha
-  unfold cAlg at ha
-  refine Algebra.adjoin_induction (p:=fun x _ =>
-    ∃ (ι:Type) (d:Coalgebra.Repr k x ι),∀ i,d.left i ∈ cAlg M ∧
-      d.right i ∈ cAlg M) ?_ ?_ ?_ ?_ ha
-  · rintro _ ⟨i,j,rfl⟩
-    exact ⟨Ix M,⟨Finset.univ,fun l => M.val.2 i l,fun l => M.val.2 l j,
-      (M.property.2 i j).symm⟩,fun l => ⟨entry_mem M i l,entry_mem M l j⟩⟩
-  · intro c
-    refine ⟨Unit,⟨{()},fun _ => algebraMap k A c,fun _ => 1,?_⟩,
-      fun _ => ⟨(cAlg M).algebraMap_mem c,(cAlg M).one_mem⟩⟩
-    rw [Finset.sum_singleton,Bialgebra.comul_algebraMap,Algebra.TensorProduct.algebraMap_apply]
-  · rintro x y _ _ ⟨ι,d,hd⟩ ⟨κ,e,he⟩
-    refine ⟨ι ⊕ κ,⟨d.index.disjSum e.index,Sum.elim d.left e.left,
-      Sum.elim d.right e.right,?_⟩,?_⟩
-    · rewrite [Finset.sum_disjSum,map_add,← d.eq,← e.eq]
-      rfl
-    · rintro (i | j)
-      · exact hd i
-      · exact he j
-  · rintro x y _ _ ⟨ι,d,hd⟩ ⟨κ,e,he⟩
-    refine ⟨ι × κ,⟨d.index ×ˢ e.index,fun ij => d.left ij.1 * e.left ij.2,
-      fun ij => d.right ij.1 * e.right ij.2,?_⟩,fun ij =>
-        ⟨(cAlg M).mul_mem (hd ij.1).1 (he ij.2).1,
-          (cAlg M).mul_mem (hd ij.1).2 (he ij.2).2⟩⟩
-    rewrite [Bialgebra.comul_mul,← d.eq,← e.eq,Finset.sum_mul_sum,Finset.sum_product]
-    simp only [Algebra.TensorProduct.tmul_mul_tmul]
+  apply closed_adjoin
+  rintro _ ⟨i,j,rfl⟩
+  exact ⟨Ix M,coeffRepr M i j,fun l => ⟨entry_mem M i l,entry_mem M l j⟩⟩
 variable {C:Subalgebra k A}
-lemma ClosedCoords.vanish_left (hc:ClosedCoords C) {f:Dist k A}
-    (hf:∀ a ∈ C,f a = 0) (g:Dist k A) {a:A} (ha:a ∈ C) :
-    (f * g) a = 0:=by
-  obtain ⟨ι,d,hd⟩:=hc a ha
-  rw [d.convMul_apply]
-  exact Finset.sum_eq_zero fun i _ => by rw [hf _ (hd i).1,zero_mul]
-lemma ClosedCoords.vanish_right (hc:ClosedCoords C) {f:Dist k A}
-    (hf:∀ a ∈ C,f a = 0) (g:Dist k A) {a:A} (ha:a ∈ C) :
-    (g * f) a = 0:=by
-  obtain ⟨ι,d,hd⟩:=hc a ha
-  rw [d.convMul_apply]
-  exact Finset.sum_eq_zero fun i _ => by rw [hf _ (hd i).2,mul_zero]
-lemma ClosedCoords.regular_mem (hc:ClosedCoords C)
-    {ρ:Dist k A →ₐ[k] Module.End k A} (hr:Regular ρ)
-    (f:Dist k A) {a:A} (ha:a ∈ C):ρ f a ∈ C:=by
-  obtain ⟨ι,d,hd⟩:=hc a ha
-  rw [regular_sum hr f d]
-  exact C.sum_mem fun i _ => C.smul_mem (hd i).1 _
-lemma ClosedCoords.opposite_mem (hc:ClosedCoords C) {f:Dist k A}
-    {E:Module.End k A} (he:OppositeAction f E)
-    {a:A} (ha:a ∈ C):E a ∈ C:=by
-  obtain ⟨ι,d,hd⟩:=hc a ha
-  rw [opposite_sum he d]
-  exact C.sum_mem fun i _ => C.smul_mem (hd i).2 _
-set_option maxHeartbeats 800000 in
 lemma ClosedCoords.regular_rule (hc:ClosedCoords C)
     {ρ:Dist k A →ₐ[k] Module.End k A} (h:Regular ρ)
     {f:Dist k A} (hf:Tangent C f.ofConv) {a b:A} (ha:a ∈ C) (hb:b ∈ C) :
     ρ f (a * b) = ρ f a * b + a * ρ f b:=by
   obtain ⟨ι,d,hd⟩:=hc a ha
   obtain ⟨κ,e,he⟩:=hc b hb
-  let r:Coalgebra.Repr k (a * b) (ι × κ) :=
-    ⟨d.index ×ˢ e.index,fun ij => d.left ij.1 * e.left ij.2,
-      fun ij => d.right ij.1 * e.right ij.2,by
-        rewrite [Bialgebra.comul_mul,← d.eq,← e.eq,Finset.sum_mul_sum,Finset.sum_product]
-        simp only [Algebra.TensorProduct.tmul_mul_tmul]⟩
+  let r:=d.mul e
   have hf' (i:ι) (j:κ):f (d.right i * e.right j) =
       f (d.right i) * (1:Dist k A) (e.right j) + (1:Dist k A) (d.right i) * f (e.right j) :=
     hf _ (hd i).2 _ (he j).2
@@ -6686,20 +6176,15 @@ lemma ClosedCoords.regular_rule (hc:ClosedCoords C)
     _ = ρ f a * ρ 1 b + ρ 1 a * ρ f b:=by
       rw [regular_sum h f r,regular_sum h f d,regular_sum h 1 e,regular_sum h 1 d,
         regular_sum h f e,Finset.sum_mul_sum,Finset.sum_mul_sum]
-      dsimp only [r]
+      simp only [r,Coalgebra.Repr.mul_index,Coalgebra.Repr.mul_left,Coalgebra.Repr.mul_right]
       simp only [Finset.sum_product,hf',add_smul,smul_mul_smul_comm,Finset.sum_add_distrib]
     _ = _:=by rewrite [map_one]; rfl
-set_option maxHeartbeats 800000 in
 lemma ClosedCoords.opposite_rule (hc:ClosedCoords C) {f:Dist k A}
     {E:Module.End k A} (h:OppositeAction f E) (hf:Tangent C f.ofConv)
     {a b:A} (ha:a ∈ C) (hb:b ∈ C):E (a * b) = E a * b + a * E b:=by
   obtain ⟨ι,d,hd⟩:=hc a ha
   obtain ⟨κ,e,he⟩:=hc b hb
-  let r:Coalgebra.Repr k (a * b) (ι × κ) :=
-    ⟨d.index ×ˢ e.index,fun ij => d.left ij.1 * e.left ij.2,
-      fun ij => d.right ij.1 * e.right ij.2,by
-        rewrite [Bialgebra.comul_mul,← d.eq,← e.eq,Finset.sum_mul_sum,Finset.sum_product]
-        simp only [Algebra.TensorProduct.tmul_mul_tmul]⟩
+  let r:=d.mul e
   have hf' (i:ι) (j:κ):f (d.left i * e.left j) =
       f (d.left i) * Coalgebra.counit (R:=k) (e.left j) +
         Coalgebra.counit (R:=k) (d.left i) * f (e.left j) :=
@@ -6711,13 +6196,12 @@ lemma ClosedCoords.opposite_rule (hc:ClosedCoords C) {f:Dist k A}
         (∑ i ∈ d.index,Coalgebra.counit (R:=k) (d.left i) • d.right i) *
           (∑ j ∈ e.index,f (e.left j) • e.right j):=by
       rw [Finset.sum_mul_sum,Finset.sum_mul_sum]
-      dsimp only [r]
+      simp only [r,Coalgebra.Repr.mul_index,Coalgebra.Repr.mul_left,Coalgebra.Repr.mul_right]
       simp only [Finset.sum_product,hf',add_smul,smul_mul_smul_comm,Finset.sum_add_distrib]
     _ = _:=by rw [Coalgebra.sum_counit_smul d,Coalgebra.sum_counit_smul e]
 end CoefficientAlgebras
 section CoefficientInverse
 variable [Module.Finite k A]
-set_option maxHeartbeats 800000 in
 lemma core_inverse (M:Valid k A) :
     ∃ Y:Matrix (Ix M) (Ix M) (cAlg M),Y.map (cAlg M).val =
       M.val.2.map (HopfAlgebra.antipode k):=by
@@ -6806,35 +6290,18 @@ lemma PR.smul (h:PR D) (c:k):PR (c • D):=by
 lemma PR.zero:PR (0:Module.End k B):=by
   intro a b
   simp
-set_option maxHeartbeats 1000000 in
 lemma PR.pth (h:PR D) {p:ℕ} [CharP k p] (hp:p.Prime) :
     PR (D ^ p):=by
   let L:Module.End k (Module.End k B):=LinearMap.mulLeft k D
   let R:Module.End k (Module.End k B):=LinearMap.mulRight k D
-  have he:Commute L R:=by
-    apply LinearMap.ext
-    intro x
-    exact (mul_assoc D x D).symm
-  have hl (n:ℕ) (x:Module.End k B):(L ^ n) x = D ^ n * x:=by
-    induction n with
-    | zero => rw [pow_zero,pow_zero,Module.End.one_apply,one_mul]
-    | succ n ih =>
-      rewrite [pow_succ',pow_succ' D,Module.End.mul_apply,ih,mul_assoc]
-      rfl
-  have hr (n:ℕ) (x:Module.End k B):(R ^ n) x = x * D ^ n:=by
-    induction n with
-    | zero => rw [pow_zero,pow_zero,Module.End.one_apply,mul_one]
-    | succ n ih =>
-      rewrite [pow_succ',pow_succ D,Module.End.mul_apply,ih,← mul_assoc]
-      rfl
+  have he:Commute L R:=LinearMap.commute_mulLeft_right D D
   have ha (n:ℕ) (a:B) :
       ((L - R) ^ n) (LinearMap.mulLeft k a) = LinearMap.mulLeft k ((D ^ n) a):=by
     induction n with
     | zero => rw [pow_zero,pow_zero,Module.End.one_apply,Module.End.one_apply]
     | succ n ih =>
       rw [pow_succ',pow_succ' D,Module.End.mul_apply,ih]
-      apply LinearMap.ext
-      intro b
+      ext b : 1
       change D ((D ^ n) a * b) - (D ^ n) a * D b = D ((D ^ n) a) * b
       rw [h _ b,add_sub_cancel_right]
   intro a b
@@ -6844,10 +6311,10 @@ lemma PR.pth (h:PR D) {p:ℕ} [CharP k p] (hp:p.Prime) :
   haveI:CharP (Module.End k (Module.End k B)) p :=
     CharP.of_ringHom_of_ne_zero (algebraMap k _) p hp.ne_zero
   have hh:=ha p a
-  have hsub:(L - R) ^ p = L ^ p - R ^ p:=by
-    convert sub_pow_char_of_commute (R:=Module.End k (Module.End k B))
-      (x:=L) (y:=R) p he
-  rw [hsub,LinearMap.sub_apply,hl,hr] at hh
+  have hpow:(L - R) ^ p = L ^ p - R ^ p:=sub_pow_char_of_commute (x:=L) (y:=R) p he
+  rw [hpow,LinearMap.sub_apply] at hh
+  simp only [L,R,LinearMap.pow_mulLeft,LinearMap.pow_mulRight,LinearMap.mulLeft_apply,
+    LinearMap.mulRight_apply] at hh
   exact sub_eq_iff_eq_add.mp (DFunLike.congr_fun hh b)
 end PowerRule
 section CoreTranslations
@@ -6872,8 +6339,7 @@ lemma core_actions [Module.Finite k A] (M:Valid k A):Nonempty (CoreActions M):=b
 namespace CoreActions
 variable {M:Valid k A} (t:CoreActions M)
 lemma commute (f g:Dist k A):Commute (t.τ f) (t.σ g):=by
-  apply LinearMap.ext
-  intro a
+  ext a : 1
   apply Subtype.ext
   rw [Module.End.mul_apply,Module.End.mul_apply,t.left,t.right,t.right,t.left]
   exact DFunLike.congr_fun (translation_commute t.regular (t.opposite f) g).eq a.val
@@ -6893,8 +6359,7 @@ lemma opposite_rule {f:Dist k A} (h:Tangent (cAlg M) f.ofConv) :
   exact (coeff_closed M).opposite_rule (t.opposite f) h x.property y.property
 lemma supported [Module.Finite k A]:(coreProbe M).Supported t.σ:=by
   intro f hf
-  apply LinearMap.ext
-  intro x
+  ext x : 1
   apply Subtype.ext
   apply dist_ext (k:=k)
   intro g
@@ -6902,30 +6367,26 @@ lemma supported [Module.Finite k A]:(coreProbe M).Supported t.σ:=by
   rw [t.right,t.regular f g x.val,(coeff_closed M).vanish_right hf _ x.property,map_zero]
 lemma right_entry (f:Dist k A) (i j:Ix M) :
     t.σ f (cMat M i j) = ∑ l,f (M.val.2 l j) • cMat M i l:=by
-  let d:Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
-    ⟨Finset.univ,fun l => M.val.2 i l,fun l => M.val.2 l j,(M.property.2 i j).symm⟩
+  let d:=coeffRepr M i j
   apply (show Function.Injective (cAlg M).val from Subtype.val_injective)
   rewrite [Subalgebra.val_apply,t.right,core_val,regular_sum t.regular f d,map_sum]
   exact Finset.sum_congr rfl fun l _ => (map_smul (cAlg M).val (f (M.val.2 l j)) (cMat M i l)).symm
 lemma left_entry (f:Dist k A) (i j:Ix M) :
     t.τ f (cMat M i j) = ∑ l,f (M.val.2 i l) • cMat M l j:=by
-  let d:Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
-    ⟨Finset.univ,fun l => M.val.2 i l,fun l => M.val.2 l j,(M.property.2 i j).symm⟩
+  let d:=coeffRepr M i j
   apply (show Function.Injective (cAlg M).val from Subtype.val_injective)
   rewrite [Subalgebra.val_apply,t.left,core_val,opposite_sum (t.opposite f) d,map_sum]
   exact Finset.sum_congr rfl fun l _ => (map_smul (cAlg M).val (f (M.val.2 i l)) (cMat M l j)).symm
 lemma left_entries {N:Valid k A} (h:∀ i j,N.val.2 i j ∈ cAlg M)
     (f:Dist k A) (i j:Ix N) :
     t.τ f ⟨_,h i j⟩ = ∑ l,f (N.val.2 i l) • (⟨_,h l j⟩:cAlg M):=by
-  let d:Coalgebra.Repr k (N.val.2 i j) (Ix N) :=
-    ⟨Finset.univ,fun l => N.val.2 i l,fun l => N.val.2 l j,(N.property.2 i j).symm⟩
+  let d:=coeffRepr N i j
   apply (show Function.Injective (cAlg M).val from Subtype.val_injective)
   rewrite [Subalgebra.val_apply,t.left,opposite_sum (t.opposite f) d,map_sum]
   exact Finset.sum_congr rfl fun l _ => (map_smul (cAlg M).val (f (N.val.2 i l)) (⟨_,h l j⟩:cAlg M)).symm
 end CoreActions
 end CoreTranslations
 section TangentExtension
-open scoped TensorProduct
 variable {K:Type*} [Field K] [Algebra k K] {C:Subalgebra k A}
     {f:A →ₗ[k] K}
 structure Dirs (C:Subalgebra k A) (f:A →ₗ[k] K) where
@@ -6934,7 +6395,6 @@ structure Dirs (C:Subalgebra k A) (f:A →ₗ[k] K) where
   b:Fin n → Dist k A
   tangent:∀ i,Tangent C (b i).ofConv
   eval:∀ a,f a = ∑ i,c i * algebraMap k K (b i a)
-set_option maxHeartbeats 800000 in
 lemma Tangent.directions [Module.Finite k A] (h:Tangent C f):Nonempty (Dirs C f):=by
   let V:=LinearMap.range f
   let b:=Module.finBasis k V
@@ -7049,7 +6509,6 @@ lemma value [DecidableEq ι] (hx:ColumnAction D X v) (q:V →ₗ[K] K) (j:ι)
 end ColumnAction
 end ColumnOperations
 section GeometricLie
-open scoped TensorProduct
 variable {K:Type*} [Field K] [Algebra k K] {M:Valid k A}
 def tSpace (K:Type*) [Field K] [Algebra k K] (M:Valid k A) :
     Submodule K (Matrix (Ix M) (Ix M) K) where
@@ -7081,7 +6540,6 @@ lemma fiberPoint_chart (K:Type*) [Field K] [Algebra k K] (M:Valid k A) (i j:Ix M
     fiberPoint K M (chart K M i j) = if i = j then 1 else 0:=by
   rw [chart,fiberPoint_apply,core_val,M.property.1,apply_ite (algebraMap k K),
     map_one,map_zero]
-set_option maxHeartbeats 800000 in
 lemma tangent_of_derivative {D:Module.End K (Fiber K M)} (hd:PR D)
     {X:Matrix (Ix M) (Ix M) K}
     (h:∀ j,ColumnAction D X (fun i => chart K M i j)) :
@@ -7108,7 +6566,6 @@ lemma tangent_of_derivative {D:Module.End K (Fiber K M)} (hd:PR D)
     change f (M.val.2 i j) = _
     rw [he _ (entry_mem M i j)]
     exact (h j).value ε.toLinearMap j (fun l => fiberPoint_chart K M l j) i
-set_option maxHeartbeats 1000000 in
 lemma derivative_zero {D:Module.End K (Fiber K M)} (hd:PR D)
     (h:∀ i j,D (chart K M i j) = 0):D = 0:=by
   have hc (a:cAlg M):D (1 ⊗ₜ[k] a) = 0:=by
@@ -7133,8 +6590,7 @@ lemma derivative_zero {D:Module.End K (Fiber K M)} (hd:PR D)
       rw [show (1:K) ⊗ₜ[k] (x * y) = (1 ⊗ₜ[k] x) * ((1:K) ⊗ₜ[k] y) by
         rw [Algebra.TensorProduct.tmul_mul_tmul,one_mul],hd _ _,ea,eb,
         zero_mul,mul_zero,add_zero]
-  apply LinearMap.ext
-  intro z
+  refine LinearMap.ext fun z => ?_
   change D z = 0
   induction z using TensorProduct.induction_on with
   | zero => exact map_zero _
@@ -7203,7 +6659,6 @@ lemma unit_of_points [IsAlgClosed K] [Module.Finite K B] {x:B}
   apply h (q.comp (Ideal.Quotient.mkₐ K I))
   change q (Ideal.Quotient.mk I x) = 0
   rw [Ideal.Quotient.eq_zero_iff_mem.mpr hx,map_zero]
-set_option maxHeartbeats 800000 in
 lemma PR.slice [IsAlgClosed K] [Module.Finite K B] (hd:PR D)
     {p:ℕ} [CharP K p] (hp:p.Prime) (hn:D ^ p = 0)
     (h:∀ q:B →ₐ[K] K,∃ x,q (D x) ≠ 0):∃ b,D b = 1:=by
@@ -7273,7 +6728,6 @@ lemma extend_character {K B:Type*} [Field K] [CommRing B]
   intro c
   exact (he (algebraMap k C c)).trans (q.commutes c)
 section ExtendedModel
-open scoped TensorProduct
 variable {K:Type*} [Field K] [Algebra k K] {C:Subalgebra k A}
     {f:A →ₗ[k] K} {V:Type*} [AddCommGroup V] [Module k V]
     {N:Valid k A}
@@ -7285,7 +6739,6 @@ lemma extended_basis (K:Type*) [Field K] [Algebra k K] (e:V ≃ₗ[k] Vec N) :
   refine ⟨E,fun c x i => ?_⟩
   simp only [E,LinearEquiv.trans_apply,LinearEquiv.baseChange_tmul,
     TensorProduct.piScalarRight_apply,TensorProduct.piScalarRightHom_tmul,Algebra.smul_def]
-set_option maxHeartbeats 800000 in
 lemma Dirs.model (q:Dirs C f) (ρ:Dist k A →ₐ[k] Module.End k V)
     (e:V ≃ₗ[k] Vec N)
     (he:∀ (b:Dist k A) x,Matrix.toLin' (op b.ofConv N) (e x) = e (ρ b x)) :
@@ -7305,7 +6758,6 @@ lemma Dirs.model (q:Dirs C f) (ρ:Dist k A →ₐ[k] Module.End k V)
     simp only [q.eval,Finset.sum_mul,map_smul,Pi.smul_apply,hE,he',smul_eq_mul,map_sum,
       map_mul,Finset.mul_sum,mul_assoc]
     exact Finset.sum_comm
-set_option maxHeartbeats 800000 in
 lemma Dirs.model_nil (q:Dirs C f) (ρ:Dist k A →ₐ[k] Module.End k V)
     (e:V ≃ₗ[k] Vec N)
     (he:∀ (b:Dist k A) x,Matrix.toLin' (op b.ofConv N) (e x) = e (ρ b x))
@@ -7319,8 +6771,7 @@ lemma Dirs.model_nil (q:Dirs C f) (ρ:Dist k A →ₐ[k] Module.End k V)
     | succ n ih =>
       rw [pow_succ',pow_succ' (q.action ρ),Module.End.mul_apply,ih,
         Module.End.mul_apply,hE]
-  apply LinearMap.ext
-  intro x
+  refine LinearMap.ext fun x => ?_
   apply E.injective
   rw [← hv,← Matrix.toLin'_pow,hn,map_zero,LinearMap.zero_apply,LinearMap.zero_apply,
     map_zero]
@@ -7357,7 +6808,6 @@ lemma Dirs.detect [IsAlgClosed K] [Module.Finite k B] (q:Dirs C f)
   exact h (q.slice_of_model ρ e he hd hu)
 end ExtendedModel
 section Submodels
-open scoped TensorProduct
 variable {B:Type*} [CommRing B] [Algebra k B]
 structure Submodel (ρ:Dist k A →ₐ[k] Module.End k B) (W:Subalgebra k B) where
   N:Valid k A
@@ -7376,13 +6826,11 @@ variable {ρ:Dist k A →ₐ[k] Module.End k B} {W:Subalgebra k B} (s:Submodel �
 lemma supported {d:Probe k A} (h:d.Supported ρ):d.Supported (dAct s.N):=by
   intro f hf
   have hz:s.σ f = 0:=by
-    apply LinearMap.ext
-    intro x
+    ext x : 1
     apply Subtype.ext
     rewrite [s.included,h f hf]
     rfl
-  apply LinearMap.ext
-  intro x
+  refine LinearMap.ext fun x => ?_
   obtain ⟨x,rfl⟩:=s.e.surjective x
   rw [action_matrix,s.intertwine,hz,LinearMap.zero_apply,map_zero,LinearMap.zero_apply]
 lemma rule {b:Dist k A} (hb:PR (ρ b)):PR (s.σ b):=by
@@ -7430,7 +6878,6 @@ lemma detect [Module.Finite k B] [IsAlgClosed K] {p:ℕ} [CharP K p] [CharP k p]
 end Submodel
 end Submodels
 section ResidualDerivations
-open scoped TensorProduct
 variable {K B:Type*} [Field K] [CommRing B] [Algebra K B]
     {D E:Module.End K B}
 lemma PR.residual (he:PR E) (hd:PR D)
@@ -7452,7 +6899,6 @@ lemma PR.residual (he:PR E) (hd:PR D)
   rw [map_sub,map_smul,map_smul,map_sub,map_smul,map_smul,smul_eq_mul,
     smul_eq_mul,sub_eq_zero] at h
   rw [div_mul_eq_mul_div,eq_div_iff ha,mul_comm,h,mul_comm]
-set_option maxHeartbeats 1000000 in
 lemma PR.residual_after_extension {R:Type*} [CommRing R] [Algebra k R]
     [Algebra k K] {E:Module.End k R} (he:PR E)
     {D:Module.End K (K ⊗[k] R)} (hd:PR D)
@@ -7488,7 +6934,6 @@ lemma PR.residual_after_extension {R:Type*} [CommRing R] [Algebra k R]
     AlgHom.liftEquiv_tmul,one_smul] at h
 end ResidualDerivations
 section FiberActions
-open scoped TensorProduct
 variable {M:Valid k A} {L K:Type*} [Field L] [Field K] [Algebra k L] [Algebra k K]
     {f:A →ₗ[k] L} {g:A →ₗ[k] K}
 def forgetEnd (k L V:Type*) [Field k] [Field L] [Algebra k L] [AddCommGroup V]
@@ -7573,7 +7018,6 @@ lemma diagonal_failure (r:Dirs (cAlg M) g) (ι:L →ₐ[k] K)
 end CoreActions
 end FiberActions
 section ConjugateDirections
-open scoped TensorProduct
 variable {M:Valid k A} {L K:Type*} [Field L] [Field K] [Algebra k L] [Algebra k K]
     {f:A →ₗ[k] L} {g:A →ₗ[k] K}
 lemma map_matrix_nonzero {ι:Type*} (φ:L →+* K) {X:Matrix ι ι L} (hx:X ≠ 0) :
@@ -7589,7 +7033,6 @@ def pMat (χ:Fiber L M →ₐ[k] K):Matrix (Ix M) (Ix M) K :=
 def sMap (χ:Fiber L M →ₐ[k] K):L →+* K :=
   χ.toRingHom.comp (algebraMap L (Fiber L M))
 lemma core_val_map (M:Valid k A):(cMat M).map (cAlg M).val = M.val.2:=rfl
-set_option maxHeartbeats 800000 in
 lemma point_inverse [Module.Finite k A] (χ:Fiber L M →ₐ[k] K) :
     ∃ Q:Matrix (Ix M) (Ix M) K,Q * pMat χ = 1 ∧ pMat χ * Q = 1:=by
   obtain ⟨Y,hY⟩:=core_inverse M
@@ -7659,7 +7102,6 @@ lemma conjugate {p:ℕ} [CharP K p] [CharP L p] (hp:p.Prime)
     ext i j
     rw [← t.point_horizontal r χ,hc,t.point_vertical,Matrix.smul_apply,smul_eq_mul]
   exact ⟨c,by rw [← Matrix.mul_smul,← he,← Matrix.mul_assoc,hi,Matrix.one_mul]⟩
-set_option maxHeartbeats 800000 in
 lemma exceptional [IsAlgClosed K] [Module.Finite k A] [Module.Finite k L]
     {p:ℕ} [CharP k p] [CharP K p] [CharP L p] (hp:p.Prime)
     (hf:op f M ≠ 0) (hn:op f M ^ p = 0) (s:Submodel (t.reg L) (t.invariants q)) :
@@ -7719,7 +7161,6 @@ lemma descend_direction {L:Type*} [Field L] [Algebra k L] (ι:L →ₐ[k] K)
     change (op f M ^ p).map ι.toRingHom = (0:Matrix (Ix M) (Ix M) L).map ι.toRingHom
     rw [Matrix.map_pow,hm,hn,Matrix.map_zero ι.toRingHom (map_zero _)]
 variable [IsAlgClosed K] {p:ℕ} [CharP k p] [CharP K p]
-set_option maxHeartbeats 800000 in
 lemma direction_witness (hp:p.Prime)
     {g:A →ₗ[k] K} (hg:Tangent (cAlg M) g)
     (hz:op g M ≠ 0) (hn:op g M ^ p = 0) :
@@ -7737,7 +7178,6 @@ lemma direction_witness (hp:p.Prime)
   obtain ⟨s⟩:=t.invariant_model q
   obtain ⟨u,hu⟩:=t.exceptional (K:=K) q hp hne hpow s
   exact ⟨s.N,u,s.supported (t.reg_supported L),t.diagonal_failure q r L.val he s,hu⟩
-set_option maxHeartbeats 800000 in
 theorem geometric_directions (M:Valid k A) (K:Type*) [Field K] [Algebra k K]
     [Algebra.IsAlgebraic k K] [IsAlgClosed K] [CharP K p] (hp:p.Prime)
     (hft:TensorFinite k A) :
@@ -7825,7 +7265,6 @@ lemma tangent_metabelian (M:Valid k A) (hp:p.Prime)
   apply Matrix.map_injective (algebraMap k K).injective
   simp only [Geometry.br,Matrix.map_mul,Matrix.map_sub (algebraMap k K) (map_sub _)]
   exact hc.eq
-set_option maxHeartbeats 800000 in
 lemma tangent_proportional (hp:p.Prime) (hft:TensorFinite k A)
     {X Y:Matrix (Ix M) (Ix M) k} (hx:X ∈ tSpace k M)
     (hy:Y ∈ tSpace k M) (hne:X ≠ 0) (hn:X ^ p = 0) (hm:Y ^ p = 0)
@@ -7859,7 +7298,6 @@ lemma tangent_proportional (hp:p.Prime) (hft:TensorFinite k A)
   · rw [map_sub,map_smul,smul_eq_mul,show c * ℓ x = ℓ y from div_mul_cancel₀ _ he,sub_self]
 end TangentDescent
 section AdjointMatrices
-open WithConv
 def inverseMatrix (M:Valid k A):=M.val.2.map (HopfAlgebra.antipode k)
 def coadj (M:Valid k A) (X:Matrix (Ix M) (Ix M) k) :=
   inverseMatrix M * X.map (algebraMap k A) * M.val.2
@@ -7873,7 +7311,6 @@ lemma logDerivative_sum (E:Module.End k A) {a:A} {ι:Type*}
     logDerivative E a =
       ∑ i ∈ d.index,HopfAlgebra.antipode k (d.left i) * E (d.right i) :=
   d.convMul_apply (toConv (HopfAlgebra.antipode k)) (toConv E)
-set_option maxHeartbeats 800000 in
 lemma logDerivative_rule {C:Subalgebra k A} (hc:ClosedCoords C) {E:Module.End k A}
     (he:∀ a ∈ C,∀ b ∈ C,E (a * b) = E a * b + a * E b)
     {a b:A} (ha:a ∈ C) (hb:b ∈ C) :
@@ -7896,14 +7333,12 @@ lemma coadjoint_log {M:Valid k A} {f:Dist k A} {E:Module.End k A}
     coadj M (op f.ofConv M) = M.val.2.map (logDerivative E):=by
   have hv:(op f.ofConv M).map (algebraMap k A) * M.val.2 = M.val.2.map E:=by
     ext i j
-    let d:Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
-      ⟨Finset.univ,fun l => M.val.2 i l,fun l => M.val.2 l j,(M.property.2 i j).symm⟩
+    let d:=coeffRepr M i j
     rw [Matrix.mul_apply,Matrix.map_apply,opposite_sum he d]
     exact Finset.sum_congr rfl fun l _ => (Algebra.smul_def _ _).symm
   rw [coadj,Matrix.mul_assoc,hv]
   ext i j
-  let d:Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
-    ⟨Finset.univ,fun l => M.val.2 i l,fun l => M.val.2 l j,(M.property.2 i j).symm⟩
+  let d:=coeffRepr M i j
   exact (logDerivative_sum E d).symm
 lemma tangent_natural [Module.Finite k A] (M:Valid k A) :
     NaturalSpace M (tSpace k M):=by
@@ -7994,7 +7429,6 @@ lemma coadjoint_br (X Y:Matrix (Ix M) (Ix M) k) :
 def bracketSet (S:Submodule k (Matrix (Ix M) (Ix M) k)) :
     Set (Matrix (Ix M) (Ix M) k) :=
   {x | ∃ y ∈ S,∃ z ∈ S,Geometry.br y z = x}
-set_option maxHeartbeats 800000 in
 lemma NaturalSpace.derived [Module.Finite k A] (h:NaturalSpace M S) :
     NaturalSpace M (Submodule.span k (bracketSet (M:=M) S)):=by
   intro X hx f
@@ -8015,7 +7449,6 @@ lemma NaturalSpace.derived [Module.Finite k A] (h:NaturalSpace M S) :
   · intro c x _ hu
     rw [coadjoint_scale,Matrix.map_smul f c (map_smul f c)]
     exact D.smul_mem c hu
-set_option maxHeartbeats 800000 in
 lemma natural_abelian [Module.Finite k A] {p:ℕ} [CharP k p] (hp:p.Prime)
     (hft:TensorFinite k A) (hne:tSpace k M ≠ ⊥) :
     ∃ S:Submodule k (Matrix (Ix M) (Ix M) k),S ≠ ⊥ ∧ S ≤ tSpace k M ∧
@@ -8100,15 +7533,13 @@ lemma cocycle_zero (hd:cocycle d):d 1 = 0:=by
   have h:=hd 1 1
   rw [one_mul,one_smul,dist_one,Bialgebra.counit_one,one_smul] at h
   exact add_left_cancel (h.symm.trans (add_zero _).symm)
-set_option maxHeartbeats 1000000 in
 lemma extension_action (hd:cocycle d) :
     ∃ ρ:Dist k A →ₐ[k] Module.End k (T × k),∀ b,ρ b = extOp d b:=by
   let F:Dist k A →ₗ[k] Module.End k (T × k) :=
     { toFun:=extOp d
       map_add':=by
         intro a b
-        apply LinearMap.ext
-        intro x
+        refine LinearMap.ext fun x => ?_
         rw [LinearMap.add_apply,extension_apply,extension_apply,extension_apply,
           add_smul,map_add,smul_add,dist_add_at,add_mul]
         apply Prod.ext
@@ -8117,8 +7548,7 @@ lemma extension_action (hd:cocycle d) :
         · rfl
       map_smul':=by
         intro c b
-        apply LinearMap.ext
-        intro x
+        refine LinearMap.ext fun x => ?_
         change extOp d (c • b) x = c • extOp d b x
         rw [extension_apply,extension_apply,dist_scale_at,map_smul,smul_assoc]
         apply Prod.ext
@@ -8132,8 +7562,7 @@ lemma extension_action (hd:cocycle d) :
     rw [extension_apply,one_smul,cocycle_zero hd,smul_zero,add_zero,
       dist_one,Bialgebra.counit_one,one_mul]
   · intro f g
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     change extOp d (f * g) x = extOp d f (extOp d g x)
     have he:(f * g) 1 = f 1 * g 1:=map_mul (augmentation k A) f g
     rw [extension_apply,extension_apply,extension_apply,hd f g,he]
@@ -8157,8 +7586,7 @@ lemma extension_model [Module.Finite k T] [Module.Finite k A] (hd:cocycle d) :
     Matrix.toLinAlgEquiv'.trans (e.symm.conjAlgEquiv k)
   refine ⟨⟨M,θ,?_,e,fun b x => (he b x).trans (by rw [hρ])⟩⟩
   intro b
-  apply LinearMap.ext
-  intro x
+  refine LinearMap.ext fun x => ?_
   change e.symm (Matrix.toLin' (op b.ofConv M) (e x)) = extOp d b x
   rw [he,LinearEquiv.symm_apply_apply,hρ]
 lemma principal_of_vector {x:T × k} (hx:x.2 ≠ 0)
@@ -8199,7 +7627,8 @@ lemma nontrivial (hn:¬ principalCocycle d) :
   rw [smul_zero,smul_zero,sub_zero,hh]
 end ExtensionModel
 end CocycleActions
-section ExtensionKernels
+
+-- ExtensionKernels
 namespace ExtensionModel
 variable {T:Type*} [AddCommGroup T] [Module k T] [Module (Dist k A) T]
     [IsScalarTower k (Dist k A) T] {d:Dist k A →ₗ[k] T} (m:ExtensionModel d)
@@ -8271,7 +7700,6 @@ lemma factor {X:Matrix (Ix m.M) (Ix m.M) k}
     change y.2 - y.2 * 1 = 0
     rw [mul_one,sub_self])
   rwa [map_sub,map_smul,sub_eq_zero] at he
-set_option maxHeartbeats 1000000 in
 lemma scalar_target [Module.Finite k A] [IsSimpleModule (Dist k A) T]
     (hs:S ≤ tSpace k m.M) (h:NaturalSpace m.M S)
     (hz:∀ x:T × k,x.2 = 0 → m.fixed S x)
@@ -8286,8 +7714,7 @@ lemma scalar_target [Module.Finite k A] [IsSimpleModule (Dist k A) T]
     apply hne
     apply m.act.injective
     rw [map_zero]
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     rw [m.factor (fun v hv => hz v hv X hx),hzero,smul_zero,LinearMap.zero_apply]
   apply (finrank_eq_one_iff_of_nonzero' z.1 hz1).mpr
   intro y
@@ -8311,7 +7738,6 @@ lemma scalar_target [Module.Finite k A] [IsSimpleModule (Dist k A) T]
     exact congrArg Prod.fst hsum
   rw [hz0,zero_smul,add_zero,hf] at hfirst
   exact ⟨a,hfirst.symm⟩
-set_option maxHeartbeats 800000 in
 lemma dimension_one [Module.Finite k A] [Module.Finite k T] [IsSimpleModule (Dist k A) T]
     {p:ℕ} [CharP k p] (hp:p.Prime)
     (hft:TensorFinite k A) (hn:¬ principalCocycle d)
@@ -8323,14 +7749,12 @@ lemma dimension_one [Module.Finite k A] [Module.Finite k T] [IsSimpleModule (Dis
     rw [pow_two]
     apply m.act.injective
     rw [map_mul,map_zero]
-    apply LinearMap.ext
-    intro x
+    refine LinearMap.ext fun x => ?_
     exact hz _ (m.image (hle hx) x) X hx
   obtain ⟨X,hx,hne⟩:=(Submodule.ne_bot_iff S).mp hs
   exact m.scalar_target hle h hz hx hne fun Y hy =>
     tangent_proportional hp hft (hle hx) (hle hy) hne (hn' _ hx) (hn' _ hy) (hc X hx Y hy)
 end ExtensionModel
-end ExtensionKernels
 section ConnectedTangent
 variable {M:Valid k A}
 def origin (M:Valid k A):cAlg M →ₐ[k] k :=
@@ -8350,7 +7774,6 @@ lemma tangent_ext {f:A →ₗ[k] k} (hf:Tangent (cAlg M) f) (hz:op f M = 0)
     rw [map_add,ha,hb,add_zero]
   · intro a b ha hb ea eb
     rw [hf a ha b hb,ea,eb,zero_mul,mul_zero,add_zero]
-set_option maxHeartbeats 1000000 in
 lemma cotangent (M:Valid k A) (h:tSpace k M = ⊥) :
     RingHom.ker (origin M) ≤ RingHom.ker (origin M) * RingHom.ker (origin M):=by
   let J:=RingHom.ker (origin M)
@@ -8404,54 +7827,10 @@ lemma etale_origin (M:Valid k A) (h:tSpace k M = ⊥) :
   exact congrArg Subtype.val hz
 end ConnectedTangent
 section GroupValuedPoints
-open WithConv
-abbrev Maps (k:Type*) [Field k] (A:Type*) [CommRing A] [Algebra k A]
-    (B:Type*) [CommRing B] [Algebra k B]:=WithConv (A →ₐ[k] B)
-abbrev Points (k:Type*) [Field k] (A:Type*) [CommRing A] [HopfAlgebra k A]
-    (B:Type*) [CommRing B] [Algebra k B]:=(Maps k A B)ˣ
 variable {B D:Type*} [CommRing B] [CommRing D] [Algebra k B] [Algebra k D]
-lemma point_unit_eval (a:A) :
-    (1:Maps k A B) a = algebraMap k B (Coalgebra.counit (R:=k) a):=rfl
-lemma point_mul_eval (f g:Maps k A B) {a:A} {ι:Type*} (d:Coalgebra.Repr k a ι) :
-    (f * g) a = ∑ i ∈ d.index,f (d.left i) * g (d.right i) :=
-  d.convMul_apply (toConv f.ofConv.toLinearMap) (toConv g.ofConv.toLinearMap)
-set_option maxHeartbeats 800000 in
-lemma point_unit (f:A →ₐ[k] B):IsUnit (toConv f):=by
-  let g:=toConv (f.comp (HopfAlgebra.antipodeAlgHom k A))
-  refine isUnit_iff_exists.mpr ⟨g,?_,?_⟩
-  · apply WithConv.ext
-    apply AlgHom.ext
-    intro a
-    let d:=Coalgebra.Repr.arbitrary k a
-    have he:=congrArg f (HopfAlgebra.sum_mul_antipode_eq_algebraMap_counit d)
-    rw [map_sum,f.commutes] at he
-    change (toConv f * g) a = (1:Maps k A B) a
-    rw [point_mul_eval _ _ d,point_unit_eval,← he]
-    exact Finset.sum_congr rfl fun i _ => (map_mul f _ _).symm
-  · apply WithConv.ext
-    apply AlgHom.ext
-    intro a
-    let d:=Coalgebra.Repr.arbitrary k a
-    have he:=congrArg f (HopfAlgebra.sum_antipode_mul_eq_algebraMap_counit d)
-    rw [map_sum,f.commutes] at he
-    change (g * toConv f) a = (1:Maps k A B) a
-    rw [point_mul_eval _ _ d,point_unit_eval,← he]
-    exact Finset.sum_congr rfl fun i _ => (map_mul f _ _).symm
-lemma point_surj (f:A →ₐ[k] B):∃ g:Points k A B,g.val.ofConv = f:=by
-  obtain ⟨g,hg⟩:=point_unit f
-  exact ⟨g,congrArg WithConv.ofConv hg⟩
 instance points_finite [Module.Finite k A] [IsDomain B]:Finite (Points k A B) :=
   Finite.of_injective (fun g:Points k A B => g.val.ofConv)
     (fun _ _ h => Units.ext (WithConv.ext h))
-def pointsPost (A:Type*) [CommRing A] [HopfAlgebra k A] (φ:B →ₐ[k] D) :
-    Maps k A B →* Maps k A D where
-  toFun f:=toConv (φ.comp f.ofConv)
-  map_one':=by
-    apply WithConv.ext
-    apply AlgHom.ext
-    intro x
-    exact φ.commutes _
-  map_mul' f g:=WithConv.ext (AlgHom.comp_convMul_distrib φ f g)
 def atPoint (M:Valid k A) (g:Maps k A B):=M.val.2.map g.ofConv
 lemma atPoint_one (M:Valid k A):atPoint M (1:Maps k A B) = 1:=by
   ext i j
@@ -8461,8 +7840,7 @@ lemma atPoint_one (M:Valid k A):atPoint M (1:Maps k A B) = 1:=by
 lemma atPoint_mul (M:Valid k A) (g h:Maps k A B) :
     atPoint M (g * h) = atPoint M g * atPoint M h:=by
   ext i j
-  let d:Coalgebra.Repr k (M.val.2 i j) (Ix M) :=
-    ⟨Finset.univ,fun l => M.val.2 i l,fun l => M.val.2 l j,(M.property.2 i j).symm⟩
+  let d:=coeffRepr M i j
   exact point_mul_eval g h d
 def pointRep (M:Valid k A) (B:Type*) [CommRing B] [Algebra k B] :
     Points k A B →* Matrix (Ix M) (Ix M) B where
@@ -8485,7 +7863,6 @@ lemma point_nil [Module.Finite k A] {K:Type*} [Field K] [Algebra k K] [IsAlgClos
   have he:=h g
   rw [hg] at he
   exact he
-set_option maxHeartbeats 800000 in
 lemma nil_group_char [Module.Finite k A] {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K]
     {p:ℕ} [CharP K p] (hp:p.Prime) (hg:IsPGroup p (Points k A K))
     {a:A} (ha:IsGroupLikeElem k a):IsNilpotent (a - 1):=by
@@ -8513,97 +7890,44 @@ end GroupValuedPoints
 section FixedVectors
 variable {G K V:Type*} [Group G] [Finite G] [Field K] [AddCommGroup V] [Module K V]
     {p:ℕ}
-lemma central_operator (hp:p.Prime) (hg:IsPGroup p G) (ρ:G →* Module.End K V)
-    (hne:∃ g,ρ g ≠ 1):∃ g,ρ g ≠ 1 ∧ ∀ h,Commute (ρ h) (ρ g):=by
-  haveI:Fact p.Prime:=⟨hp⟩
-  let π:=ρ.toHomUnits
-  haveI:Finite π.range:=Finite.of_surjective π.rangeRestrict π.rangeRestrict_surjective
-  haveI:Nontrivial π.range:=by
-    obtain ⟨g,h⟩:=hne
-    exact ⟨π.rangeRestrict g,1,fun e => h (congrArg (fun z:π.range => z.val.val) e)⟩
-  haveI:=(hg.of_surjective π.rangeRestrict π.rangeRestrict_surjective).center_nontrivial
-  obtain ⟨z,hz⟩:=exists_ne (1:Subgroup.center π.range)
-  obtain ⟨g,h⟩:=π.rangeRestrict_surjective z.val
-  refine ⟨g,?_,fun a => ?_⟩
-  · intro he
-    apply hz
-    apply Subtype.ext
-    change z.val = 1
-    rw [← h]
-    exact Subtype.ext (Units.ext he)
-  · have hx:=Subgroup.mem_center_iff.mp z.property (π.rangeRestrict a)
-    rw [← h] at hx
-    exact congrArg (fun y:π.range => y.val.val) hx
-set_option maxHeartbeats 1200000 in
-lemma p_fixed [CharP K p] [Module.Finite K V] [Nontrivial V]
+-- Work inside the finite prime-field span of one nonzero orbit. Orbit counting
+-- gives another fixed vector besides zero even when K is infinite.
+lemma fixed_finite_field [Fact p.Prime] [Finite K] [Nontrivial V] (hc:Nat.card K = p)
+    (hg:IsPGroup p G) (ρ:G → Module.End K V)
+    (ho:∀ x,ρ 1 x = x) (hm:∀ g h x,ρ (g * h) x = ρ g (ρ h x)) :
+    ∃ x:V,x ≠ 0 ∧ ∀ g,ρ g x = x:=by
+  obtain ⟨v,hv⟩:=exists_ne (0:V)
+  let W:=Submodule.span K (Set.range fun g => ρ g v)
+  have hW:=Module.Finite.span_of_finite K (Set.finite_range fun g => ρ g v)
+  have hfin:Finite W:=Module.finite_of_finite K
+  have h:v ∈ W:=Submodule.subset_span (Set.mem_range.mpr ⟨1,ho v⟩)
+  have hn:Nontrivial W:=⟨⟨⟨v,h⟩,0,fun e => hv (congrArg Subtype.val e)⟩⟩
+  have stable (g:G):W ≤ W.comap (ρ g):=by
+    apply Submodule.span_le.mpr
+    rintro _ ⟨a,rfl⟩
+    exact Submodule.subset_span (Set.mem_range.mpr ⟨g * a,hm g a v⟩)
+  let act:MulAction G W:=
+    { smul:=fun g x => ⟨ρ g x.val,stable g x.property⟩
+      one_smul:=fun x => Subtype.ext (ho x.val)
+      mul_smul:=fun g a x => Subtype.ext (hm g a x.val) }
+  have hd:p ∣ Nat.card W:=by
+    rw [Module.natCard_eq_pow_finrank (K:=K),hc]
+    exact dvd_pow_self _ (Module.finrank_pos (R:=K) (M:=W)).ne'
+  obtain ⟨x,hx,hn⟩:=hg.exists_fixed_point_of_prime_dvd_card_of_fixed_point W hd
+    (a:=0) (fun g => Subtype.ext (map_zero (ρ g)))
+  exact ⟨x.val,fun e => hn (Subtype.ext e.symm),fun g => congrArg Subtype.val (hx g)⟩
+lemma p_fixed [CharP K p] [Nontrivial V]
     (hp:p.Prime) (hg:IsPGroup p G) (ρ:G →* Module.End K V) :
     ∃ x:V,x ≠ 0 ∧ ∀ g,ρ g x = x:=by
-  classical
-  haveI:Fact p.Prime:=⟨hp⟩
-  let s:Set (Submodule K V):={W | W ≠ ⊥ ∧ ∀ g,∀ x ∈ W,ρ g x ∈ W}
-  have hs:s.Nonempty:=⟨⊤,top_ne_bot,fun _ _ _ => Submodule.mem_top⟩
-  obtain ⟨W,⟨hw,hW⟩,hm⟩:=wellFounded_lt.has_min s hs
-  let σ:G →* Module.End K W :=
-    { toFun:=fun g => (ρ g).restrict (hW g)
-      map_one':=by
-        apply LinearMap.ext
-        intro x
-        apply Subtype.ext
-        change ρ 1 x.val = x.val
-        rw [map_one,Module.End.one_apply]
-      map_mul':=by
-        intro g h
-        apply LinearMap.ext
-        intro x
-        apply Subtype.ext
-        change ρ (g * h) x.val = ρ g (ρ h x.val)
-        rw [map_mul,Module.End.mul_apply] }
-  obtain ⟨v,hv,hv0⟩:=(Submodule.ne_bot_iff W).mp hw
-  haveI:Nontrivial W:=⟨⟨⟨v,hv⟩,0,fun h => hv0 (congrArg Subtype.val h)⟩⟩
-  by_cases ht:∀ g,σ g = 1
-  · refine ⟨v,hv0,fun g => ?_⟩
-    exact congrArg Subtype.val (DFunLike.congr_fun (ht g) ⟨v,hv⟩)
-  push Not at ht
-  obtain ⟨g,hne,hc⟩:=central_operator hp hg σ ht
-  obtain ⟨m,hm'⟩:=hg g
-  let L:=σ g - 1
-  haveI:CharP (Module.End K W) p:=CharP.of_ringHom_of_ne_zero (algebraMap K _) p hp.ne_zero
-  have hn:IsNilpotent L:=by
-    refine ⟨p ^ m,?_⟩
-    unfold L
-    rw [sub_pow_char_pow_of_commute p m (Commute.one_right _),one_pow,← map_pow,
-      hm',map_one,sub_self]
-  have hr:NilFamily ({L}:Set (Module.End K W)):=by
-    constructor
-    · rintro _ rfl
-      exact hn
-    · rintro _ rfl _ rfl
-      exact Commute.refl _
-  obtain ⟨x,_,hx,hz⟩:=common_kernel hr ⊤ top_ne_bot (fun _ _ _ _ => Submodule.mem_top)
-  let U:=W ⊓ LinearMap.ker (ρ g - 1)
-  have hu:U ∈ s:=by
-    constructor
-    · apply (Submodule.ne_bot_iff U).mpr
-      refine ⟨x.val,⟨x.property,?_⟩,fun h => hx (Subtype.ext h)⟩
-      exact congrArg Subtype.val (hz L rfl)
-    · intro a y hy
-      refine ⟨hW a y hy.1,?_⟩
-      have e:ρ g y = y:=sub_eq_zero.mp hy.2
-      have he:=congrArg Subtype.val (DFunLike.congr_fun (hc a).eq ⟨y,hy.1⟩)
-      change ρ a (ρ g y) = ρ g (ρ a y) at he
-      rw [e] at he
-      exact sub_eq_zero.mpr he.symm
-  exfalso
-  apply hm U hu
-  apply lt_of_le_not_ge inf_le_left
-  intro h
-  apply hne
-  apply LinearMap.ext
-  intro x
-  exact Subtype.ext (sub_eq_zero.mp (h x.property).2)
+  have hf:Fact p.Prime:=⟨hp⟩
+  let modV:Module (ZMod p) V:=AddCommGroup.zmodModule (n:=p) fun x => by
+    rw [← Nat.cast_smul_eq_nsmul K,CharP.cast_eq_zero K p,zero_smul]
+  exact fixed_finite_field (Nat.card_zmod p) hg
+    (fun g => (ρ g).toAddMonoidHom.toZModLinearMap p)
+    (fun x => show ρ 1 x = x by rw [map_one,Module.End.one_apply])
+    (fun g h x => show ρ (g * h) x = _ by rw [map_mul]; rfl)
 end FixedVectors
 section PointsAndActions
-open scoped TensorProduct
 variable {K:Type*} [Field K] [Algebra k K] {M:Valid k A}
 lemma eq_of_locally_killed {R:Type*} [CommRing R] [Algebra K R] [Module.Finite K R]
     [IsAlgClosed K] {x y:R} (h:∀ q:R →ₐ[K] K,∃ e:R,q e = 1 ∧ e * x = e * y) :
@@ -8634,7 +7958,6 @@ lemma local_matrix {B:Type*} [CommRing B] [Algebra k B]
   change h.ofConv e * h.ofConv (M.val.2 i j) = h.ofConv e * (1:Matrix (Ix M) (Ix M) B) i j
   rw [← map_mul,hm,map_smul,M.property.1,Matrix.one_apply,Algebra.smul_def,
     apply_ite (algebraMap k B),map_one,map_zero,mul_comm]
-set_option maxHeartbeats 800000 in
 lemma local_point_translation {R:Type*} [CommRing R] [Algebra k R] [Algebra K R]
     [IsScalarTower k K R] {e:A} (he:Coalgebra.counit (R:=k) e = 1)
     (hm:∀ i j,e * M.val.2 i j = Coalgebra.counit (R:=k) (M.val.2 i j) • e)
@@ -8649,8 +7972,7 @@ lemma local_point_translation {R:Type*} [CommRing R] [Algebra k R] [Algebra K R]
     have h₁:pointsPost A q u = g.val:=WithConv.ext hg.symm
     have h₂:pointsPost A q (pointsPost A a g.inv) = g.inv:=by
       apply WithConv.ext
-      apply AlgHom.ext
-      intro x
+      ext x : 1
       exact χ.commutes _
     unfold h
     rw [map_mul,h₁,h₂,g.val_inv]
@@ -8667,7 +7989,6 @@ lemma local_point_translation {R:Type*} [CommRing R] [Algebra k R] [Algebra K R]
         rewrite [atPoint_mul,← Matrix.smul_mul,local_matrix (M:=M) hm,
           Matrix.smul_mul,Matrix.one_mul]
         rfl
-set_option maxHeartbeats 800000 in
 lemma lift_fixed [Module.Finite k A] [IsAlgClosed K] {e:A}
     (he:Coalgebra.counit (R:=k) e = 1)
     (hm:∀ i j,e * M.val.2 i j = Coalgebra.counit (R:=k) (M.val.2 i j) • e)
@@ -8766,41 +8087,7 @@ theorem finite_of_p_components (hp:p.Prime) (hg:IsPGroup p (Points k A K))
     (one_extension_nil (fun _ ha => nil_group_char hp hg ha) hp ht)
 end PComponentCase
 section TensorSummands
-open scoped Kronecker
-variable {B C:Type*} [CommRing B] [CommRing C] {m n l a b c:ℕ}
-def grid (P:Matrix (Fin n) (Fin m) B) (Q:Matrix (Fin b) (Fin a) B) :
-    Matrix (Fin (n * b)) (Fin (m * a)) B :=
-  (P ⊗ₖ Q).submatrix finProdFinEquiv.symm finProdFinEquiv.symm
-lemma grid_apply (P:Matrix (Fin n) (Fin m) B) (Q:Matrix (Fin b) (Fin a) B)
-    (i:Fin n) (j:Fin m) (s:Fin b) (t:Fin a) :
-    grid P Q (finProdFinEquiv (i,s)) (finProdFinEquiv (j,t)) = P i j * Q s t:=by
-  unfold grid
-  rewrite [Matrix.submatrix_apply,Equiv.symm_apply_apply,Equiv.symm_apply_apply]
-  rfl
-lemma grid_one (m a:ℕ) :
-    grid (1:Matrix (Fin m) (Fin m) B) (1:Matrix (Fin a) (Fin a) B) = 1:=by
-  rw [grid,Matrix.one_kronecker_one,Matrix.submatrix_one_equiv]
-lemma grid_mul (P:Matrix (Fin l) (Fin n) B) (Q:Matrix (Fin c) (Fin b) B)
-    (U:Matrix (Fin n) (Fin m) B) (V:Matrix (Fin b) (Fin a) B) :
-    grid P Q * grid U V = grid (P * U) (Q * V):=by
-  unfold grid
-  rw [Matrix.submatrix_mul_equiv,Matrix.mul_kronecker_mul]
-lemma grid_map (P:Matrix (Fin n) (Fin m) B) (Q:Matrix (Fin b) (Fin a) B)
-    {F:Type*} [FunLike F B C] [RingHomClass F B C] (f:F) :
-    (grid P Q).map f = grid (P.map f) (Q.map f):=by
-  apply Matrix.ext
-  intro i j
-  obtain ⟨⟨i,s⟩,rfl⟩:=(finProdFinEquiv (m:=n) (n:=b)).surjective i
-  obtain ⟨⟨j,t⟩,rfl⟩:=(finProdFinEquiv (m:=m) (n:=a)).surjective j
-  simp only [Matrix.map_apply,grid_apply,map_mul]
 variable {D M N T:Valid k A}
-lemma tensor_arrow {P:Rect M N} {Q:Rect D T}
-    (hp:P ∈ arrows M N) (hq:Q ∈ arrows D T) :
-    grid P Q ∈ arrows (times M D) (times N T):=by
-  rw [arrow_iff] at hp hq ⊢
-  change (grid P Q).map (algebraMap k A) * grid M.val.2 D.val.2 =
-    grid N.val.2 T.val.2 * (grid P Q).map (algebraMap k A)
-  rw [grid_map,grid_mul,grid_mul,hp,hq]
 lemma retract_self (M:Valid k A):Rts M M :=
   ⟨1,1,arrow_id M,arrow_id M,Matrix.one_mul _⟩
 lemma retract_tensor (h:Rts M N) (g:Rts D T) :
@@ -8844,7 +8131,6 @@ lemma through_retracts (h:Rts D X) (hx:X ∈ S) :
     (1:Rect D D) ∈ thru S D D:=by
   obtain ⟨U,V,hu,hv,he⟩:=h
   exact Submodule.subset_span ⟨X,hx,U,V,hu,hv,he⟩
-set_option maxHeartbeats 1000000 in
 lemma through_indecomp (M:Valid k A)
     (hh:∀ X:Valid k A,IsIndecomposable k X.val → Rts X M →
       (1:Rect X X) ∈ thru S X X):(1:Rect M M) ∈ thru S M M:=by
@@ -8943,7 +8229,6 @@ lemma tensor_finite_of_pairs
     ⟨m i,Finset.mem_image_of_mem _ hi,Y,rfl⟩
 end TensorOrder
 section ExtendingCoefficients
-open scoped TensorProduct
 variable (L:Type*) [Field L] [Algebra k L]
 lemma lifted_comul {a:A} {ι:Type*} (s:Finset ι) (u v:ι → A)
     (h:Coalgebra.comul (R:=k) a = ∑ i ∈ s,u i ⊗ₜ[k] v i) :
@@ -9001,7 +8286,6 @@ lemma raised_through {M N:Valid k A} {P:Rect M N} {S:Set (Valid k A)}
       exact map_mul (algebraMap k L) _ _
     rw [he]
     exact W.smul_mem _ hu
-open WithConv
 def rDual (f:Dist k A):Dist L (L ⊗[k] A) :=
   toConv (((Algebra.linearMap k L).comp f.ofConv).liftBaseChange L)
 lemma raisedDual_apply (f:Dist k A) (x:L) (a:A) :
@@ -9031,7 +8315,6 @@ lemma raisedDual_one:rDual L (1:Dist k A) = 1:=by
   intro a
   rw [raisedDual_basic,dist_one,dist_one,TensorProduct.counit_tmul,
     CommSemiring.counit_apply,Algebra.smul_def,mul_one]
-set_option maxHeartbeats 800000 in
 lemma raisedDual_hom :
     ∃ E:Dist k A →ₐ[k] Dist L (L ⊗[k] A),∀ f,E f = rDual L f:=by
   let F:Dist k A →ₗ[k] Dist L (L ⊗[k] A) :=
@@ -9122,8 +8405,6 @@ lemma finite_of_dominant (F:Valid k A → Valid L B) (a:AdditiveMaps F)
   rwa [he] at h'
 end AdditiveTransfer
 section ScalarRestriction
-open scoped TensorProduct
-open WithConv
 variable {L:Type*} [Field L] [Algebra k L]
 lemma raisedDual_ext [Module.Finite k A] {x y:L ⊗[k] A}
     (h:∀ f:Dist k A,rDual L f x = rDual L f y):x = y:=by
@@ -9145,7 +8426,6 @@ lemma raised_op (L:Type*) [Field L] [Algebra k L] (X:Valid k A) (f:Dist k A) :
     op (rDual L f).ofConv (raised L X) = (op f.ofConv X).map (algebraMap k L):=by
   ext i j
   exact raisedDual_basic L f (X.val.2 i j)
-set_option maxHeartbeats 800000 in
 lemma arrow_of_raisedDual [Module.Finite k A]
     {M N:Valid L (L ⊗[k] A)} {P:Rect M N}
     (hp:∀ f:Dist k A,
@@ -9168,7 +8448,6 @@ structure ScalarModel (X:Valid L (L ⊗[k] A)) where
   M:Valid k A
   e:Vec X ≃ₗ[k] Vec M
   act:∀ (f:Dist k A) v,dAct M f (e v) = e (dAct X (rDual L f) v)
-set_option maxHeartbeats 800000 in
 lemma scalar_model [Module.Finite k A] [Module.Finite k L]
     (X:Valid L (L ⊗[k] A)):Nonempty (ScalarModel X):=by
   obtain ⟨E,he⟩:=raisedDual_hom (k:=k) (A:=A) L
@@ -9195,7 +8474,6 @@ lemma hom_action {P:Rect X Y} (hp:P ∈ arrows X Y) :
   change n.e (Matrix.toLin' P (m.e.symm (dAct m.M f v))) =
     dAct n.M f (n.e (Matrix.toLin' P (m.e.symm v)))
   rw [m.act_symm,n.act,action_arrow.mp hp]
-set_option maxHeartbeats 800000 in
 lemma additive (g:∀ X:Valid L (L ⊗[k] A),ScalarModel X) :
     Nonempty (AdditiveMaps (fun X => (g X).M)):=by
   refine ⟨{ hom:=fun {X Y} P => LinearMap.toMatrix' ((g X).convertMap (g Y) P)
@@ -9205,8 +8483,7 @@ lemma additive (g:∀ X:Valid L (L ⊗[k] A),ScalarModel X) :
             arrow:=fun {X Y _} h => (g X).hom_action (g Y) h }⟩
   · intro X
     have he:(g X).convertMap (g X) 1 = LinearMap.id:=by
-      apply LinearMap.ext
-      intro v
+      refine LinearMap.ext fun v => ?_
       change (g X).e (Matrix.toLin' (1:Rect X X) ((g X).e.symm v)) = v
       rw [Matrix.toLin'_one]
       exact LinearEquiv.apply_symm_apply _ _
@@ -9214,23 +8491,20 @@ lemma additive (g:∀ X:Valid L (L ⊗[k] A),ScalarModel X) :
   · intro X Y P Q
     rw [← map_add]
     congr 1
-    apply LinearMap.ext
-    intro v
+    refine LinearMap.ext fun v => ?_
     change (g Y).e (Matrix.toLin' (P + Q) ((g X).e.symm v)) =
       (g Y).e (Matrix.toLin' P ((g X).e.symm v)) + (g Y).e (Matrix.toLin' Q ((g X).e.symm v))
     rw [map_add,LinearMap.add_apply,map_add]
   · intro X Y Z P Q
     rw [← LinearMap.toMatrix'_comp]
     congr 1
-    apply LinearMap.ext
-    intro v
+    refine LinearMap.ext fun v => ?_
     change (g Z).e (Matrix.toLin' (P * Q) ((g X).e.symm v)) =
       (g Z).e (Matrix.toLin' P ((g Y).e.symm ((g Y).e (Matrix.toLin' Q ((g X).e.symm v)))))
     rw [Matrix.toLin'_mul_apply,LinearEquiv.symm_apply_apply]
 end ScalarModel
 end ScalarRestriction
 section ReturningScalars
-open scoped TensorProduct
 variable {L:Type*} [Field L] [Algebra k L]
 lemma raised_action (L:Type*) [Field L] [Algebra k L] (M:Valid k A)
     (f:Dist k A) (v:Vec M) :
@@ -9256,7 +8530,6 @@ lemma retract_linear {M N:Valid k A} (U:Vec M →ₗ[k] Vec N) (V:Vec N →ₗ[k
     matrix_of_morphism (M:=N) (N:=M) V hv,?_⟩
   rw [← LinearMap.toMatrix'_comp,show V.comp U = LinearMap.id from LinearMap.ext he,
     LinearMap.toMatrix'_id]
-set_option maxHeartbeats 800000 in
 lemma retract_raised (M:Valid k A) (m:ScalarModel (raised L M)):Rts M m.M:=by
   obtain ⟨φ,hφ⟩:=Module.Projective.exists_dual_eq_one k (one_ne_zero (α:=L))
   let i:=(Algebra.linearMap k L).compLeft (Ix M)
@@ -9306,7 +8579,6 @@ lemma complete_blocks {G:Type*} [Fintype G]
   ext i j
   rewrite [Matrix.sum_apply,Matrix.mul_apply,Fintype.sum_prod_type]
   rfl
-set_option maxHeartbeats 800000 in
 lemma conjugate_separation [Module.Finite k L] (τ:L ≃ₐ[k] L)
     [DecidableEq (L ≃ₐ[k] L)] :
     ∃ c:Fin (Module.finrank k L) → L,∀ σ:L ≃ₐ[k] L,
@@ -9341,7 +8613,6 @@ lemma conjugate_of_matrix {P:Matrix κ ι L} {v:ι → k} {x:κ → L}
   rw [← h]
   change _ = σ (∑ j,P i j * algebraMap k L (v j))
   simp only [map_sum,map_mul,AlgEquiv.commutes]
-set_option maxHeartbeats 1000000 in
 lemma conjugate_blocks [Module.Finite k L] [IsGalois k L]
     (e:(κ → L) ≃ₗ[k] (ι → k)) (P:Matrix κ ι L)
     (hp:∀ x,P.mulVec (algebraMap k L ∘ e x) = x) :
@@ -9380,7 +8651,6 @@ lemma conjugate_blocks [Module.Finite k L] [IsGalois k L]
   exact hd
 end GaloisProjections
 section ScalarConjugation
-open scoped TensorProduct
 variable {L:Type*} [Field L] [Algebra k L]
 def scalarTwist (A:Type*) [CommRing A] [Algebra k A] (σ:L ≃ₐ[k] L) :
     L ⊗[k] A →ₐ[k] L ⊗[k] A :=
@@ -9415,7 +8685,6 @@ lemma scalarTwist_equation (σ:L ≃ₐ[k] L) {P:Rect X Y} (hp:P ∈ arrows X Y)
   have h:=congrArg (fun U:Matrix (Ix Y) (Ix X) (L ⊗[k] A) =>
     U.map (scalarTwist A σ)) (arrow_iff.mp hp)
   rwa [Matrix.map_mul,Matrix.map_mul,scalarTwist_scalars] at h
-set_option maxHeartbeats 800000 in
 lemma scalar_projection [Module.Finite k A] (m:ScalarModel X) :
     ∃ P:Rect (raised L m.M) X,P ∈ arrows (raised L m.M) X ∧
       ∀ x,P.mulVec (algebraMap k L ∘ m.e x) = x:=by
@@ -9515,10 +8784,8 @@ lemma through_tensor_sum {G:Type*} [Fintype G] (M:Valid k A) (N:G → Valid k A)
     tensor_arrow (hq g) (arrow_id Y),rfl⟩
 end SumsOfRetracts
 section GaloisTransfer
-open scoped TensorProduct
 variable {L:Type*} [Field L] [Algebra k L] [Module.Finite k A] [Module.Finite k L]
     [IsGalois k L]
-set_option maxHeartbeats 800000 in
 lemma ScalarModel.galois {X:Valid L (L ⊗[k] A)} (m:ScalarModel X) :
     Rts X (raised L m.M) ∧
       ∀ (Y:Valid L (L ⊗[k] A)) (S:Set (Valid L (L ⊗[k] A))),
@@ -9538,7 +8805,6 @@ lemma ScalarModel.galois {X:Valid L (L ⊗[k] A)} (m:ScalarModel X) :
   · have h:Rts (N 1) (raised L m.M):=⟨Q 1,P 1,hv 1,hp 1,hq 1⟩
     rwa [show N 1 = X from conjugate_one X] at h
   · exact fun Y S hs => through_tensor_sum _ N P Q hp hv ht Y hs
-set_option maxHeartbeats 800000 in
 lemma galois_pair (ht:TensorFinite k A) (x:ℕ → Valid L (L ⊗[k] A))
     (hx:∀ i,IsIndecomposable L (x i).val) :
     ∃ i j,i < j ∧ ∃ σ:L ≃ₐ[k] L,Generates (cRep σ (x i)) (x j):=by
@@ -9577,7 +8843,6 @@ theorem tensor_finite_galois (ht:TensorFinite k A) :
   rwa [conjugate_one] at hr
 end GaloisTransfer
 section SeparatingComponents
-open scoped TensorProduct
 variable {K:Type*} [Field K] [Algebra k K] {p:ℕ} [CharP k p]
 lemma separable_power [Algebra.IsAlgebraic k K] (hp:p.Prime) (z:K) :
     ∃ n:ℕ,z ^ p ^ n ∈ separableClosure k K:=by
@@ -9640,7 +8905,6 @@ lemma separating_field [Module.Finite k A] [Algebra.IsAlgebraic k K] [Normal k K
   obtain ⟨L,hL,hgal,he⟩:=finite_separable_set S hs hl
   exact ⟨L,hL,hgal,fun g h hgh => ⟨a g h,he (Or.inl ⟨(g,h),rfl⟩),
     he (Or.inr ⟨(g,h),rfl⟩),hn _ _ hgh⟩⟩
-set_option maxHeartbeats 1000000 in
 lemma separate_raised (L:IntermediateField k K)
     (h:∀ g t:Points k A K,g ≠ t →
       ∃ a:A,g.val a ∈ L ∧ t.val a ∈ L ∧ g.val a ≠ t.val a)
@@ -9654,17 +8918,8 @@ lemma separate_raised (L:IntermediateField k K)
     apply hne
     apply Units.ext
     apply WithConv.ext
-    apply AlgHom.ext
-    intro z
-    have hj (a:A):f.val (j a) = u.val (j a) :=
-      DFunLike.congr_fun (hg.symm.trans ((congrArg (fun w:Points k A K =>
-        w.val.ofConv) he).trans ht)) a
-    induction z using TensorProduct.induction_on with
-    | zero => rw [map_zero,map_zero]
-    | add x y hx hy => rw [map_add,map_add,hx,hy]
-    | tmul c a =>
-      rw [TensorProduct.tmul_eq_smul_one_tmul,map_smul,map_smul]
-      exact congrArg (c • ·) (hj a)
+    apply Algebra.TensorProduct.ext_ring
+    exact hg.symm.trans ((congrArg (fun w:Points k A K => w.val.ofConv) he).trans ht)
   obtain ⟨a,ha,hb,hab⟩:=h g t hgt
   let r:L:=⟨g.val a,ha⟩
   let s:L:=⟨t.val a,hb⟩
@@ -9672,17 +8927,7 @@ lemma separate_raised (L:IntermediateField k K)
   have hu:u.val (j a) = algebraMap L K s:=(DFunLike.congr_fun ht a).symm
   have hrs:r - s ≠ 0:=sub_ne_zero.mpr fun he => hab (congrArg Subtype.val he)
   have hleft (g:Points L (L ⊗[k] A) K) (t:L) :
-      g.val.ofConv (t ⊗ₜ[k] (1:A)) = algebraMap L K t:=by
-    have hsm:t ⊗ₜ[k] (1:A) = t • ((1:L) ⊗ₜ[k] (1:A)):=by
-      rw [TensorProduct.smul_tmul',smul_eq_mul,mul_one]
-    have h1:g.val.ofConv ((1:L) ⊗ₜ[k] (1:A)) = 1:=by
-      rw [← Algebra.TensorProduct.one_def]
-      exact g.val.ofConv.toRingHom.map_one
-    have h2:g.val.ofConv (t • ((1:L) ⊗ₜ[k] (1:A))) =
-        t • g.val.ofConv ((1:L) ⊗ₜ[k] (1:A)):=by
-      rw [← AlgHom.toLinearMap_apply]
-      exact (g.val.ofConv.toLinearMap).map_smul t ((1:L) ⊗ₜ[k] (1:A))
-    rw [hsm,h2,h1,Algebra.smul_def,mul_one]
+      g.val.ofConv (t ⊗ₜ[k] (1:A)) = algebraMap L K t:=g.val.ofConv.commutes t
   refine ⟨(r - s)⁻¹ • (j a - s ⊗ₜ[k] (1:A)),?_,?_⟩
   · rw [map_smul,map_sub,hf,hleft f s,← map_sub,Algebra.smul_def,
       ← map_mul,inv_mul_cancel₀ hrs,map_one]
@@ -9710,7 +8955,6 @@ lemma idem_eq_of_points [Module.Finite k A] [IsAlgClosed K]
     rwa [mul_sub,mul_one,sub_eq_zero] at he
   exact (aux x y hx hy h).trans ((mul_comm _ _).trans
     (aux y x hy hx (fun g => (h g).symm)).symm)
-set_option maxHeartbeats 800000 in
 lemma interpolate_points [Module.Finite k A]
     (hs:∀ g h:Points k A K,g ≠ h → ∃ a:A,g.val a = 1 ∧ h.val a = 0)
     (S:Set (Points k A K)):∃ y:A,
@@ -9740,7 +8984,6 @@ lemma interpolate_points [Module.Finite k A]
     intro g hg
     have hne:g ≠ h:=fun he => hh (he ▸ (Finset.mem_filter.mp hg).2)
     rw [map_sub,map_one,hv' g h hne,sub_zero]
-set_option maxHeartbeats 800000 in
 lemma split_components [Module.Finite k A] [IsAlgClosed K] {p:ℕ} [CharP k p] (hp:p.Prime)
     (hs:∀ g h:Points k A K,g ≠ h → ∃ a:A,g.val a = 1 ∧ h.val a = 0) :
     Nonempty (Components k A K):=by
@@ -9765,8 +9008,6 @@ lemma split_components [Module.Finite k A] [IsAlgClosed K] {p:ℕ} [CharP k p] (
       fun g hg => by rw [map_pow,hy' g hg,zero_pow (pow_pos hp.pos _).ne']⟩
   choose e he hi ho using aux
   exact ⟨e,he,hi,ho⟩
-open scoped TensorProduct
-set_option maxHeartbeats 800000 in
 theorem split_after_galois [Module.Finite k A] [IsAlgClosure k K] {p:ℕ} [CharP k p]
     (hp:p.Prime) :
     ∃ L:IntermediateField k K,Module.Finite k L ∧ IsGalois k L ∧
@@ -9778,22 +9019,14 @@ theorem split_after_galois [Module.Finite k A] [IsAlgClosure k K] {p:ℕ} [CharP
   exact ⟨L,hL,hgal,split_components hp (separate_raised L hs)⟩
 end ComponentIdempotents
 section ComponentsAndProducts
-open scoped TensorProduct
-open WithConv
 variable {K:Type*} [Field K] [Algebra k K]
 lemma point_antipode (g:Points k A K) (x:A) :
     g.val (HopfAlgebra.antipode k x) = (g⁻¹).val x:=by
   let t:=toConv (g.val.ofConv.comp (HopfAlgebra.antipodeAlgHom k A))
-  have he:t * g.val = 1:=by
-    apply WithConv.ext
-    apply AlgHom.ext
-    intro a
-    let d:=Coalgebra.Repr.arbitrary k a
-    have h:=congrArg g.val.ofConv (HopfAlgebra.sum_antipode_mul_eq_algebraMap_counit d)
-    rw [map_sum,g.val.ofConv.commutes] at h
-    change (t * g.val) a = (1:Maps k A K) a
-    rw [point_mul_eval _ _ d,point_unit_eval,← h]
-    exact Finset.sum_congr rfl fun i _ => (map_mul g.val.ofConv _ _).symm
+  have h:=congrArg (pointsPost A g.val.ofConv)
+    (AlgHom.antipode_id_cancel (R:=k) (A:=A))
+  rw [map_mul,map_one] at h
+  have he:t * g.val = 1:=h
   change t x = g.inv x
   rw [left_inv_eq_right_inv he g.val_inv]
 lemma tensor_characters (φ:A ⊗[k] A →ₐ[k] K) :
@@ -9870,8 +9103,6 @@ lemma cut_antipode (H:Subgroup (Points k A K)) :
 end Components
 end ComponentsAndProducts
 section ComponentProducts
-open scoped TensorProduct
-open WithConv
 lemma dual_weight (f b:Dist k A) (x y:A) (z:A ⊗[k] A) :
     TensorProduct.dualDistrib k A A
       ((trIn x f).ofConv ⊗ₜ[k] (trIn y b).ofConv) z =
@@ -9886,8 +9117,7 @@ lemma dual_component_rule {x y u v a:A}
     trIn a (trIn x f * trIn y b) =
       trIn u f * trIn v b:=by
   apply WithConv.ext
-  apply LinearMap.ext
-  intro z
+  ext z : 1
   change (trIn x f * trIn y b) (a * z) =
     (trIn u f * trIn v b) z
   rw [dist_mul,dist_mul,dual_weight,dual_weight,Bialgebra.comul_mul,
@@ -9939,9 +9169,8 @@ lemma dist_cut_right (h:∀ t ∈ T,∀ g:Points k A K,g * t ∈ S ↔ g ∈ U) 
   simpa only [translate_unit] using dual_component_rule (C.cut_right h) f b
 end Components
 end ComponentProducts
-section OpenSubgroups
-open scoped TensorProduct
-open WithConv
+
+-- OpenSubgroups
 namespace Components
 variable {K:Type*} [Field K] [Algebra k K] (C:Components k A K)
   (H:Subgroup (Points k A K))
@@ -9969,7 +9198,6 @@ lemma proj_cut_comul :
   rw [map_mul,Algebra.TensorProduct.map_tmul,Algebra.TensorProduct.map_tmul,
     C.proj_cut,map_one,← Algebra.TensorProduct.one_def,one_mul] at he
   exact he
-set_option maxHeartbeats 800000 in
 instance hopfIdeal:Ideal.IsHopfIdeal k (C.ideal H) where
   counit_eq_zero:=by
     intro x hx
@@ -10025,10 +9253,7 @@ lemma points_p_group {p:ℕ} (h:IsPGroup p H):IsPGroup p (Points k (C.coord H) K
   apply Ideal.Quotient.algHom_ext k
   exact congrArg (fun z:Points k A K => z.val.ofConv) hh
 end Components
-end OpenSubgroups
 section ComponentGrading
-open scoped TensorProduct
-open WithConv
 lemma op_add_dist (f b:Dist k A) (M:Valid k A) :
     op (f + b).ofConv M = op f.ofConv M + op b.ofConv M :=
   Matrix.ext fun _ _ => rfl
@@ -10046,7 +9271,6 @@ lemma grade_project (g:Points k A K) (f:Dist k A) :
   rw [Grade,translate_arg,(C.piece_idem g).eq]
 def productsOf (g t:Points k A K):Set (Dist k A) :=
   {b | ∃ x y:Dist k A,C.Grade g x ∧ C.Grade t y ∧ x * y = b}
-set_option maxHeartbeats 800000 in
 lemma one_products [Module.Finite k A] (g:Points k A K) :
     (1:Dist k A) ∈ Submodule.span k (C.productsOf g g⁻¹):=by
   by_contra hn
@@ -10122,7 +9346,8 @@ lemma grade_span (g t:Points k A K) {f:Dist k A} (hf:C.Grade (g * t) f) :
   rwa [one_mul] at h
 end Components
 end ComponentGrading
-section MovingArrows
+
+-- MovingArrows
 namespace Components
 variable {K:Type*} [Field K] [Algebra k K] (C:Components k A K)
 def Moves (M N:Valid k A) (g:Points k A K) (P Q:Rect M N):Prop :=
@@ -10173,7 +9398,6 @@ lemma Moves.back (hp:C.Moves M N g P Q) (h:C.Moves M N 1 P P) :
   have he:C.Grade 1 (f * b):=by simpa only [inv_mul_cancel] using C.grade_mul hf hb
   rw [Matrix.mul_assoc,← hp b hb,← Matrix.mul_assoc,← eval_mul,h _ he,
     eval_mul,Matrix.mul_assoc]
-set_option maxHeartbeats 800000 in
 lemma Moves.exists_next (h:C.Moves M N 1 P P) (g:Points k A K) :
     ∃ Q,C.Moves M N g P Q:=by
   have aux (z:Dist k A) (hz:z ∈ Submodule.span k (C.productsOf g g⁻¹)) :
@@ -10196,22 +9420,7 @@ lemma Moves.exists_next (h:C.Moves M N 1 P P) (g:Points k A K) :
   obtain ⟨Q,hq⟩:=aux 1 (C.one_products g)
   exact ⟨Q,fun f hf => by simpa only [one_mul] using hq f hf⟩
 end Components
-end MovingArrows
 section LocalMatrixEquations
-lemma map_right_matrix {ι κ ν:Type*} [Fintype κ] (X:Matrix ι κ A) (P:Matrix κ ν k)
-    (f:A →ₗ[k] k) :
-    (X * P.map (algebraMap k A)).map f = X.map f * P:=by
-  ext i j
-  simp only [Matrix.map_apply,Matrix.mul_apply,map_sum]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  rw [mul_comm,← Algebra.smul_def,map_smul,smul_eq_mul,mul_comm]
-lemma map_left_matrix {ι κ ν:Type*} [Fintype κ] (P:Matrix ι κ k) (X:Matrix κ ν A)
-    (f:A →ₗ[k] k) :
-    (P.map (algebraMap k A) * X).map f = P * X.map f:=by
-  ext i j
-  simp only [Matrix.map_apply,Matrix.mul_apply,map_sum]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  rw [← Algebra.smul_def,map_smul,smul_eq_mul]
 lemma grid_smul_left {m n a b:ℕ} (e:A) (P:Matrix (Fin m) (Fin n) A)
     (Q:Matrix (Fin a) (Fin b) A):grid (e • P) Q = e • grid P Q:=by
   rw [grid,grid,Matrix.smul_kronecker,Matrix.submatrix_smul]
@@ -10227,7 +9436,6 @@ lemma grid_zero_right {m n a b:ℕ} (P:Matrix (Fin m) (Fin n) k) :
 namespace Components
 variable {K:Type*} [Field K] [Algebra k K] {C:Components k A K}
   {M N D T:Valid k A} {g:Points k A K} {P Q:Rect M N}
-set_option maxHeartbeats 800000 in
 lemma move_iff:C.Moves M N g P Q ↔
     C.pc g • (N.val.2 * P.map (algebraMap k A)) =
       C.pc g • (Q.map (algebraMap k A) * M.val.2):=by
@@ -10238,7 +9446,7 @@ lemma move_iff:C.Moves M N g P Q ↔
         Q * op (trIn (C.pc g) f).ofConv M:=by
     change (N.val.2 * P.map (algebraMap k A)).map (trIn (C.pc g) f).ofConv =
       (Q.map (algebraMap k A) * M.val.2).map (trIn (C.pc g) f).ofConv ↔ _
-    rewrite [map_right_matrix,map_left_matrix]
+    rewrite [linear_mul_right,linear_mul_left]
     rfl
   constructor
   · intro h
@@ -10279,7 +9487,6 @@ lemma restrict_arrow_iff_cut (C:Components k A K) (H:Subgroup (Points k A K)) :
     exact forall_congr' fun i => forall_congr' fun j => C.proj_eq H (X i j) (Y i j)
   rewrite [← he,Matrix.map_mul,Matrix.map_mul,map_scalars,arrow_iff,eq_comm]
   rfl
-set_option maxHeartbeats 800000 in
 lemma restrict_arrow_iff (C:Components k A K) (H:Subgroup (Points k A K)) :
     P ∈ arrows (C.rRep H M) (C.rRep H N) ↔
       ∀ g ∈ H,C.Moves M N g P P:=by
@@ -10372,10 +9579,10 @@ lemma cosetSupport_disjoint {H:Subgroup G} {g t:G} (h:g⁻¹ * t ∉ H) :
   rintro a ⟨ha,hb⟩
   exact h ((coset_shift a g t).mp (H.mul_mem (H.inv_mem ha) hb))
 end CosetSums
-section CosetIdempotents
-namespace Components
+section Induction
 variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-  (C:Components k A K) (H:Subgroup (Points k A K))
+namespace Components
+variable (C:Components k A K) (H:Subgroup (Points k A K))
 lemma coset_zero {g t:Points k A K} (h:g⁻¹ * t ∉ H) :
     C.cut (cosetSup H g) * C.cut (cosetSup H t) = 0:=by
   rw [C.cut_inter,cosetSupport_disjoint h,C.cut_empty]
@@ -10412,24 +9619,17 @@ lemma coset_filter_right (g t:Points k A K) (f:Dist k A)
       rw [Set.mem_singleton_iff.mp ha]
       exact cosetSupport_right H g t) f b
   rwa [show trIn (C.cut {t}) b = b from hb] at he
-end Components
-end CosetIdempotents
-section SubgroupDistributions
-open WithConv
-namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-  (C:Components k A K) (H:Subgroup (Points k A K))
+
+-- Distributions of the subgroup.
 def qD (f:Dist k (C.coord H)):Dist k A :=
   toConv (f.ofConv.comp (C.proj H).toLinearMap)
 lemma pushD_apply (f:Dist k (C.coord H)) (a:A) :
     C.qD H f a = f (C.proj H a):=rfl
 lemma pushD_inj:Function.Injective (C.qD H):=by
   intro f b he
-  apply WithConv.ext
-  apply LinearMap.ext
-  intro x
-  obtain ⟨a,rfl⟩:=C.proj_surjective H x
-  exact congrArg (fun u:Dist k A => u a) he
+  refine WithConv.ext (LinearMap.ext ?_)
+  exact (C.proj_surjective H).forall.mpr fun a =>
+    DFunLike.congr_fun (congrArg WithConv.ofConv he) a
 lemma pushD_one:C.qD H 1 = 1:=WithConv.ext (LinearMap.ext fun _ => rfl)
 lemma pushD_mul (f b:Dist k (C.coord H)) :
     C.qD H (f * b) = C.qD H f * C.qD H b :=
@@ -10438,8 +9638,7 @@ lemma pushD_mul (f b:Dist k (C.coord H)) :
 lemma pushD_support (f:Dist k (C.coord H)) :
     trIn (C.cut H) (C.qD H f) = C.qD H f:=by
   apply WithConv.ext
-  apply LinearMap.ext
-  intro a
+  ext a : 1
   rw [trAp,pushD_apply,pushD_apply,map_mul,C.proj_cut,one_mul]
 def pD (f:Dist k A):Dist k (C.coord H) :=
   toConv (((C.ideal H).restrictScalars k).liftQ (trIn (C.cut H) f).ofConv (by
@@ -10478,12 +9677,9 @@ lemma pull_smul (c:k) (f:Dist k A):C.pD H (c • f) = c • C.pD H f:=by
   change C.qD H (C.pD H (c • f)) = c • C.qD H (C.pD H f)
   rewrite [push_pull,push_pull]
   rfl
-end Components
-end SubgroupDistributions
-section CoinducedSpaces
-namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-  (C:Components k A K) (H:Subgroup (Points k A K)) (X:Valid k (C.coord H))
+
+-- Coinduction.
+variable (X:Valid k (C.coord H))
 def sectionSpace:Submodule k (Dist k A →ₗ[k] Vec X) where
   carrier:={F | ∀ b d,F (C.qD H b * d) = dAct X b (F d)}
   zero_mem':=fun _ _ => (map_zero _).symm
@@ -10495,7 +9691,6 @@ def sectionSpace:Submodule k (Dist k A →ₗ[k] Vec X) where
     intro c F hf b d
     change c • F (C.qD H b * d) = dAct X b (c • F d)
     rw [hf b d,map_smul]
-set_option maxHeartbeats 1000000 in
 lemma section_action :
     ∃ ρ:Dist k A →ₐ[k] Module.End k (C.sectionSpace H X),
       ∀ b F d,(ρ b F).val d = F.val (d * b):=by
@@ -10510,39 +9705,31 @@ lemma section_action :
           map_smul':=fun _ _ => Subtype.ext (LinearMap.ext fun _ => rfl) }
       map_add':=by
         intro a b
-        apply LinearMap.ext
-        intro F
+        ext F : 1
         apply Subtype.ext
-        apply LinearMap.ext
-        intro d
+        ext d : 1
         change F.val (d * (a + b)) = F.val (d * a) + F.val (d * b)
         rw [mul_add,map_add]
       map_smul':=by
         intro c b
-        apply LinearMap.ext
-        intro F
+        ext F : 1
         apply Subtype.ext
-        apply LinearMap.ext
-        intro d
+        ext d : 1
         change F.val (d * (c • b)) = c • F.val (d * b)
         rw [mul_smul_comm,map_smul] }
   refine ⟨AlgHom.ofLinearMap L ?_ ?_,fun _ _ _ => rfl⟩
   · apply LinearMap.ext
     intro F
     apply Subtype.ext
-    apply LinearMap.ext
-    intro d
+    ext d : 1
     change F.val (d * 1) = F.val d
     rw [mul_one]
   · intro a b
-    apply LinearMap.ext
-    intro F
+    ext F : 1
     apply Subtype.ext
-    apply LinearMap.ext
-    intro d
+    ext d : 1
     change F.val (d * (a * b)) = F.val (d * a * b)
     rw [mul_assoc]
-set_option maxHeartbeats 800000 in
 def startSection:Vec X →ₗ[k] C.sectionSpace H X where
   toFun x:=⟨{
     toFun:=fun f => Matrix.mulVec (X.val.2.map (C.pD H f).ofConv) x
@@ -10592,8 +9779,7 @@ lemma selectSection_apply (g:Points k A K) (F:C.sectionSpace H X) (b:Dist k A) :
 lemma start_atOne (F:C.sectionSpace H X) :
     C.startSection H X (C.atOne H X F) = C.sSec H X 1 F:=by
   apply Subtype.ext
-  apply LinearMap.ext
-  intro d
+  ext d : 1
   rw [selectSection_apply,cosetSupport_one]
   have h:=F.property (C.pD H d) 1
   rw [mul_one,push_pull] at h
@@ -10601,13 +9787,11 @@ lemma start_atOne (F:C.sectionSpace H X) :
 lemma select_zero {g t:Points k A K} (h:g⁻¹ * t ∉ H) (F:C.sectionSpace H X) :
     C.sSec H X g (C.sSec H X t F) = 0:=by
   apply Subtype.ext
-  apply LinearMap.ext
-  intro d
+  ext d : 1
   rw [selectSection_apply,selectSection_apply,translate_arg,mul_comm,C.coset_zero H h]
   have he:trIn (0:A) d = 0:=by
     apply WithConv.ext
-    apply LinearMap.ext
-    intro a
+    ext a : 1
     rewrite [trAp,zero_mul,map_zero]
     rfl
   rewrite [he,map_zero]
@@ -10615,22 +9799,16 @@ lemma select_zero {g t:Points k A K} (h:g⁻¹ * t ∉ H) (F:C.sectionSpace H X)
 lemma select_total {s:Finset (Points k A K)} (hs:Cosets ⊤ H s) (F:C.sectionSpace H X) :
     ∑ g ∈ s,C.sSec H X g F = F:=by
   apply Subtype.ext
-  apply LinearMap.ext
-  intro d
+  ext d : 1
   have hd:∑ g ∈ s,trIn (C.cut (cosetSup H g)) d = d:=by
     apply WithConv.ext
-    apply LinearMap.ext
-    intro a
+    ext a : 1
     rw [dist_sum_at]
     simp only [trAp,← map_sum,← Finset.sum_mul,C.coset_total H hs,one_mul]
   rw [Submodule.coe_sum,LinearMap.sum_apply]
   simp only [selectSection_apply,← map_sum,hd]
-end Components
-end CoinducedSpaces
-section CosetPlacements
-namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    (C:Components k A K) (H:Subgroup (Points k A K)) (X:Valid k (C.coord H))
+
+-- Placements over cosets.
 structure Placement where
   obj:Valid k A
   enter:Rect X (C.rRep H obj)
@@ -10651,7 +9829,6 @@ lemma realize_space :
   refine ⟨M,e,fun b v d => ?_⟩
   obtain ⟨F,rfl⟩:=e.surjective v
   rw [action_matrix,he,LinearEquiv.symm_apply_apply,LinearEquiv.symm_apply_apply,hρ]
-set_option maxHeartbeats 2000000 in
 lemma placement:Nonempty (Placement C H X):=by
   obtain ⟨M,e,he⟩:=C.realize_space H X
   let I:=e.toLinearMap.comp (C.startSection H X)
@@ -10677,8 +9854,7 @@ lemma placement:Nonempty (Placement C H X):=by
     intro f x
     apply e.symm.injective
     apply Subtype.ext
-    apply LinearMap.ext
-    intro d
+    ext d : 1
     change (e.symm (e (C.startSection H X (dAct X f x)))).val d =
       (e.symm (dAct M (C.qD H f) (e (C.startSection H X x)))).val d
     rw [he,LinearEquiv.symm_apply_apply,LinearEquiv.symm_apply_apply]
@@ -10693,39 +9869,33 @@ lemma placement:Nonempty (Placement C H X):=by
     have h:=(e.symm v).property f 1
     rwa [mul_one] at h
   · have hri:R.comp I = LinearMap.id:=by
-      apply LinearMap.ext
-      intro x
+      refine LinearMap.ext fun x => ?_
       change C.atOne H X (e.symm (e (C.startSection H X x))) = x
       rw [LinearEquiv.symm_apply_apply,C.atOne_start]
     rw [← LinearMap.toMatrix'_comp,hri,LinearMap.toMatrix'_id]
   · have hir:I.comp R = B 1:=by
-      apply LinearMap.ext
-      intro v
+      refine LinearMap.ext fun v => ?_
       exact congrArg e (C.start_atOne H X (e.symm v))
     rw [← LinearMap.toMatrix'_comp,hir]
   · intro t g f hf
     apply Matrix.toLin'.injective
-    apply LinearMap.ext
-    intro v
+    refine LinearMap.ext fun v => ?_
     rw [Matrix.toLin'_mul_apply,Matrix.toLin'_mul_apply]
     apply e.symm.injective
     apply Subtype.ext
-    apply LinearMap.ext
-    intro d
+    ext d : 1
     change (e.symm (dAct M f (Matrix.toLin' (p g) v))).val d =
       (e.symm (Matrix.toLin' (p (t * g)) (dAct M f v))).val d
     rw [he,hb,hb,selectSection_apply,selectSection_apply,he,C.coset_filter_right H g t d hf]
   · intro g t h
     apply Matrix.toLin'.injective
-    apply LinearMap.ext
-    intro v
+    refine LinearMap.ext fun v => ?_
     rw [Matrix.toLin'_mul_apply,map_zero,LinearMap.zero_apply]
     apply e.symm.injective
     rw [hb,hb,C.select_zero H X h,map_zero]
   · intro s hs
     apply Matrix.toLin'.injective
-    apply LinearMap.ext
-    intro v
+    refine LinearMap.ext fun v => ?_
     rw [map_sum,LinearMap.sum_apply,Matrix.toLin'_one]
     apply e.symm.injective
     rw [map_sum]
@@ -10734,8 +9904,9 @@ lemma contains_restriction:∃ M,Rts X (C.rRep H M):=by
   obtain ⟨m⟩:=C.placement H X
   exact ⟨m.obj,m.enter,m.leave,m.enters,m.leaves,m.split⟩
 end Components
-end CosetPlacements
-section ComponentFamilies
+end Induction
+
+-- ComponentFamilies
 namespace Components
 variable {K:Type*} [Field K] [Algebra k K]
 structure Fam (C:Components k A K) (M N:Valid k A) where
@@ -10811,7 +9982,6 @@ lemma idem (m:Placement C H X):m.block 1 * m.block 1 = m.block 1:=by
     _ = m.block 1:=by rw [← Matrix.mul_assoc,m.enter_block,← m.base]
 end Placement
 end Components
-end ComponentFamilies
 section TensorUnitArrows
 def unitIndex (n:ℕ):Fin (n * 1) ≃ Fin n :=
   finProdFinEquiv.symm.trans (Equiv.prodUnique _ (Fin 1))
@@ -10823,7 +9993,6 @@ lemma grid_unit {R:Type*} [CommRing R] {n m:ℕ} (P:Matrix (Fin n) (Fin m) R) :
   rw [grid_apply,Subsingleton.elim a b,Matrix.one_apply_eq,mul_one]
   simp only [Matrix.submatrix_apply,unitIndex,Equiv.trans_apply,Equiv.symm_apply_apply,
     Equiv.prodUnique_apply]
-set_option maxHeartbeats 1200000 in
 lemma unit_arrows (D:Valid k A) :
     ∃ (I:Rect D (times D (tRep k A))) (R:Rect (times D (tRep k A)) D),
       I ∈ arrows D (times D (tRep k A)) ∧ R ∈ arrows (times D (tRep k A)) D ∧
@@ -10843,7 +10012,10 @@ lemma unit_arrows (D:Valid k A) :
   change (1:Rect D D) * P * 1 = P
   rw [Matrix.one_mul,Matrix.mul_one]
 end TensorUnitArrows
-section TransferMatrices
+
+section Transfer
+variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
+-- Transfer matrices.
 lemma sandwich_grid {D M T W:Valid k A} (p:Rect M M)
     {G:Type*} (s:Finset G) (U:G → Rect D M) (V:G → Rect M D)
     (i:G → Rect T W) (r:G → Rect W T)
@@ -10859,8 +10031,12 @@ lemma sandwich_grid {D M T W:Valid k A} (p:Rect M M)
   · intro t ht hne
     rw [grid_mul,grid_mul,Matrix.mul_one,hz g hg t ht hne.symm,grid_zero_right]
 namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    {C:Components k A K} {H J:Subgroup (Points k A K)}
+variable {C:Components k A K} {H J:Subgroup (Points k A K)}
+lemma rComp {D M N:Valid k A} {P:Rect D M} {Q:Rect M N}
+    (hq:Q ∈ arrows (C.rRep H M) (C.rRep H N)) (hp:P ∈ arrows (C.rRep H D) (C.rRep H M)) :
+    Q * P ∈ arrows (C.rRep H D) (C.rRep H N) :=
+  (C.restrict_arrow_iff H).mpr fun g hg =>
+    ((C.restrict_arrow_iff H).mp hq g hg).comp ((C.restrict_arrow_iff H).mp hp g hg)
 lemma restrict_tensor_arrow {D M T W:Valid k A} {U:Rect D M} {V:Rect T W}
     (hu:U ∈ arrows (C.rRep H D) (C.rRep H M))
     (hv:V ∈ arrows (C.rRep H T) (C.rRep H W)) :
@@ -10868,7 +10044,6 @@ lemma restrict_tensor_arrow {D M T W:Valid k A} {U:Rect D M} {V:Rect T W}
   apply (C.restrict_arrow_iff H).mpr
   exact fun g hg => ((C.restrict_arrow_iff H).mp hu g hg).tensor
     ((C.restrict_arrow_iff H).mp hv g hg)
-set_option maxHeartbeats 800000 in
 lemma coset_vectors (w:Placement C J (C.rRep J (tRep k A))) :
     ∃ (i:Fam C (tRep k A) w.obj) (r:Fam C w.obj (tRep k A)),
       i.fn 1 = w.enter ∧ r.fn 1 = w.leave ∧
@@ -10894,7 +10069,6 @@ lemma coset_vectors (w:Placement C J (C.rRep J (tRep k A))) :
     _ = 0:=by rw [Matrix.mul_assoc,← Matrix.mul_assoc (w.block g),w.orthogonal _ _ hgt,
       Matrix.zero_mul,Matrix.mul_zero]
 variable {D M:Valid k A}
-set_option maxHeartbeats 4000000 in
 lemma trProd {s:Finset (Points k A K)} (hs:Cosets H J s)
     (w:Placement C J (C.rRep J (tRep k A)))
     (U:Fam C D M) (V:Fam C M D)
@@ -10917,29 +10091,11 @@ lemma trProd {s:Finset (Points k A K)} (hs:Cosets H J s)
     change grid (V.fn 1) (r.fn 1) ∈ _
     rw [hr]
     exact restrict_tensor_arrow hv w.leaves
-  have t1 : (∑ g ∈ s,(U.prod i).fn g) ∈
-      arrows (C.rRep H (times D (tRep k A))) (C.rRep H (times M w.obj)) :=
-    (U.prod i).transfer hs h₁
-  have t2 : a ∈ arrows (C.rRep H D) (C.rRep H (times D (tRep k A))) :=
-    C.restrict_arrow H ha
-  have t3 : (∑ g ∈ s,(U.prod i).fn g) * a ∈
-      arrows (C.rRep H D) (C.rRep H (times M w.obj)) :=
-    aComp (M:=C.rRep H D) (N:=C.rRep H (times D (tRep k A)))
-      (T:=C.rRep H (times M w.obj)) t1 t2
-  have t0b : b ∈ arrows (C.rRep H (times D (tRep k A))) (C.rRep H D) :=
-    C.restrict_arrow H hb
-  have t2b : (∑ g ∈ s,(V.prod r).fn g) ∈
-      arrows (C.rRep H (times M w.obj)) (C.rRep H (times D (tRep k A))) :=
-    (V.prod r).transfer hs h₂
-  have t3b : b * (∑ g ∈ s,(V.prod r).fn g) ∈
-      arrows (C.rRep H (times M w.obj)) (C.rRep H D) :=
-    aComp (M:=C.rRep H (times M w.obj)) (N:=C.rRep H (times D (tRep k A)))
-      (T:=C.rRep H D) t0b t2b
   let A₁:=∑ g ∈ s,(U.prod i).fn g
   let A₂:=∑ g ∈ s,(V.prod r).fn g
   refine ⟨A₁ * a,b * A₂,?_,?_,?_⟩
-  · exact t3
-  · exact t3b
+  · exact rComp ((U.prod i).transfer hs h₁) (C.restrict_arrow H ha)
+  · exact rComp (C.restrict_arrow H hb) ((V.prod r).transfer hs h₂)
   · have h:A₂ * grid p (1:Rect w.obj w.obj) * A₁ =
         grid (∑ g ∈ s,V.fn g * p * U.fn g) (1:Rect (tRep k A) (tRep k A)) :=
       sandwich_grid (D:=D) (M:=M) (T:=tRep k A) (W:=w.obj) p s
@@ -10947,16 +10103,15 @@ lemma trProd {s:Finset (Points k A K)} (hs:Cosets H J s)
         (fun g hg t ht hgt => hz g t (fun h => hgt (hs.distinct g hg t ht h)))
     rw [Matrix.mul_assoc b,← Matrix.mul_assoc _ A₁ a,Matrix.mul_assoc b,h,hab]
 end Components
-end TransferMatrices
-section TransferOfFactorizations
+
+-- Transfer of factorizations.
 lemma through_sandwich {S:Set (Valid k A)} {M N D X:Valid k A}
     {U:Rect D M} {P:Rect M N} {V:Rect N X}
     (hv:V ∈ arrows N X) (hp:P ∈ thru S M N) (hu:U ∈ arrows D M) :
     V * P * U ∈ thru S D X :=
   through_pre (through_stable S M N X V hv _ hp) hu
 namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    {C:Components k A K} {H J:Subgroup (Points k A K)}
+variable {C:Components k A K} {H J:Subgroup (Points k A K)}
 def Lifts (C:Components k A K) (H J:Subgroup (Points k A K)) (B:Valid k A)
     (S:Set (Valid k (C.coord H))) (Y:Valid k (C.coord J)):Prop :=
   ∃ (M:Valid k A) (i:Rect Y (C.rRep J M)) (r:Rect (C.rRep J M) Y)
@@ -10965,7 +10120,6 @@ def Lifts (C:Components k A K) (H J:Subgroup (Points k A K)) (B:Valid k A)
     r * p * i = 1 ∧ p ∈ arrows (C.rRep H M) (C.rRep H M) ∧
     grid p (1:Rect B B) ∈ thru S (C.rRep H (times M B)) (C.rRep H (times M B))
 variable {D:Valid k A} {s:Finset (Points k A K)} {S:Set (Valid k (C.coord H))}
-set_option maxHeartbeats 1600000 in
 lemma transfer_factor (hs:Cosets H J s)
     (w:Placement C J (C.rRep J (tRep k A)))
     (F:Fam C D D) {Y:Valid k (C.coord J)} (hy:C.Lifts H J w.obj S Y)
@@ -10991,7 +10145,6 @@ lemma transfer_factor (hs:Cosets H J s)
     exact ht.unique (F.init g)
   rw [← hsum,← h]
   exact through_sandwich hR hh hI
-set_option maxHeartbeats 1600000 in
 lemma transfer_factors (hs:Cosets H J s)
     (w:Placement C J (C.rRep J (tRep k A)))
     {T:Set (Valid k (C.coord J))} (hl:∀ Y ∈ T,C.Lifts H J w.obj S Y)
@@ -11035,11 +10188,10 @@ lemma transfer_factors (hs:Cosets H J s)
       exact W.smul_mem _ (hu a ha)
   exact aux _ hf F rfl
 end Components
-end TransferOfFactorizations
-section FiniteByIndex
+
+-- Finite by index.
 namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    (C:Components k A K) {M N:Valid k A} {P:Rect M N}
+variable (C:Components k A K) {M N:Valid k A} {P:Rect M N}
 lemma restrict_top_iff :
     P ∈ arrows (C.rRep ⊤ M) (C.rRep ⊤ N) ↔ P ∈ arrows M N:=by
   constructor
@@ -11056,7 +10208,6 @@ lemma through_top {S:Set (Valid k A)}
     exact Submodule.subset_span ⟨Y,hy,U,V,C.restrict_top_iff.mp hu,
       C.restrict_top_iff.mp hv,rfl⟩
   exact hle h
-set_option maxHeartbeats 1400000 in
 theorem finite_of_index (J:Subgroup (Points k A K)) (hj:(J.index:k) ≠ 0)
     (hf:HasFiniteRepresentationType k (C.coord J)):HasFiniteRepresentationType k A:=by
   classical
@@ -11083,8 +10234,8 @@ theorem finite_of_index (J:Subgroup (Points k A K)) (hj:(J.index:k) ≠ 0)
   have hu:=(thru (l:Set (Valid k A)) D D).smul_mem (J.index:k)⁻¹ h'
   rwa [inv_smul_smul₀ hj] at hu
 end Components
-end FiniteByIndex
-section BlockFactorizations
+
+-- Block factorizations.
 lemma through_unit {M:Valid k A} {S:Set (Valid k A)} {P:Rect M M}
     (hp:P ∈ thru S M M) (hu:IsUnit P) :
     (1:Rect M M) ∈ thru S M M:=by
@@ -11093,8 +10244,7 @@ lemma through_unit {M:Valid k A} {S:Set (Valid k A)} {P:Rect M M}
   have h:=through_stable S M M M _ hi _ hp
   rwa [U.inv_val] at h
 namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    {C:Components k A K} {H J:Subgroup (Points k A K)}
+variable {C:Components k A K} {H J:Subgroup (Points k A K)}
     {M N W:Valid k A} {X Y Z:Valid k (C.coord H)}
 structure Block (C:Components k A K) (H:Subgroup (Points k A K))
     (X:Valid k (C.coord H)) (M:Valid k A) (p:Rect M M) where
@@ -11155,7 +10305,6 @@ lemma pack (b:Block C H X M p) (d:Block C H Y N q) (h:Rts Y X) :
   rw [Matrix.mul_assoc _ b.r p,Matrix.mul_assoc _ _ (b.i * _),
     ← Matrix.mul_assoc (b.r * p),b.project,Matrix.one_mul,Matrix.mul_assoc,
     ← Matrix.mul_assoc v,he,Matrix.one_mul,d.ir]
-set_option maxHeartbeats 1200000 in
 lemma unpack (b:Block C H X M p) (d:Block C H Y N q)
     {U:Rect N M} {V:Rect M N}
     (hu:U ∈ arrows (C.rRep H N) (C.rRep H M))
@@ -11186,11 +10335,10 @@ lemma Block.fIff (b:Block C H X M p) (d:Block C H Y N q) :
     exact ⟨W,(b.prod (Block.whole C H W)).pack d
       (retract_trans hz (retract_tensor (retract_self X) hw))⟩
 end Components
-end BlockFactorizations
-section RelativeSummands
+
+-- Relative summands.
 namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    {C:Components k A K} {H J:Subgroup (Points k A K)}
+variable {C:Components k A K} {H J:Subgroup (Points k A K)}
     {X:Valid k (C.coord H)} {Y:Valid k (C.coord J)}
 namespace Placement
 def Relative (m:Placement C H X) (J:Subgroup (Points k A K)):Prop :=
@@ -11201,7 +10349,6 @@ lemma smaller (m:Placement C H X) (h:J ≤ H) :
     ∃ Y:Valid k (C.coord J),Nonempty (Block C J Y m.obj (m.block 1)):=by
   obtain ⟨Y,i,r,hi,hr,he,hp⟩:=split_arrow (C.restrict_smaller h m.base_arrow) m.idem
   exact ⟨Y,⟨i,r,hi,hr,he,hp⟩⟩
-set_option maxHeartbeats 1200000 in
 lemma lift_multiple (m:Placement C H X) (b:Block C J Y m.obj (m.block 1))
     (B:Valid k A) (S:Set (Valid k (C.coord H)))
     (hs:∀ W,times X W ∈ S) (Z:Valid k (C.coord J)) :
@@ -11214,7 +10361,6 @@ lemma lift_multiple (m:Placement C H X) (b:Block C J Y m.obj (m.block 1))
   · apply (d.prod (Block.whole C H B)).through_block
     refine through_retracts ?_ (hs (times (C.rRep H W) (C.rRep H B)))
     exact retract_of_iso (iso_assoc X.val (C.rRep H W).val (C.rRep H B).val)
-set_option maxHeartbeats 1500000 in
 lemma trRel (m:Placement C H X) (b:Block C J Y m.obj (m.block 1))
     (h:m.Relative J) {T:Set (Valid k (C.coord J))} {S:Set (Valid k (C.coord H))}
     (hy:(1:Rect Y Y) ∈ thru T Y Y)
@@ -11255,7 +10401,7 @@ lemma relative_bound {x:ℕ → Valid k (C.coord H)} (m:∀ i,Placement C H (x i
   exact hb i j (lt_of_le_of_lt (Finset.le_sup (f:=id) hi) (Nat.lt_of_succ_le hj)) ⟨W,hw⟩
 end Placement
 end Components
-end RelativeSummands
+end Transfer
 section DoubleCosets
 variable {G:Type*} [Group G]
 def overlapGroup (H:Subgroup G) (g:G):Subgroup G where
@@ -11352,7 +10498,10 @@ lemma double_normal {s:Finset G} (hs:Cosets ⊤ H s) (hg:g ∈ s)
   · rintro rfl
     exact ⟨hg,rfl⟩
 end DoubleCosets
-section LocalTransfer
+
+section Transfer
+variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
+-- Local transfer.
 lemma indecomp_sum_unit {ι:Type*} {M:Valid k A} (hm:IsIndecomposable k M.val)
     (s:Finset ι) (f:ι → Rect M M) (hf:∀ i ∈ s,f i ∈ arrows M M)
     (hu:IsUnit (∑ i ∈ s,f i)):∃ i ∈ s,IsUnit (f i):=by
@@ -11372,8 +10521,7 @@ lemma indecomp_sum_unit {ι:Type*} {M:Valid k A} (hm:IsIndecomposable k M.val)
     · obtain ⟨j,hj,h₃⟩:=ih h h₂
       exact ⟨j,Finset.mem_insert_of_mem hj,h₃⟩
 namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    {C:Components k A K} {H J:Subgroup (Points k A K)}
+variable {C:Components k A K} {H J:Subgroup (Points k A K)}
     {X:Valid k (C.coord H)} {M N:Valid k A} {g:Points k A K}
 lemma Fam.restrict_at (f:Fam C M N)
     (hf:f.fn 1 ∈ arrows (C.rRep H M) (C.rRep H N))
@@ -11386,7 +10534,10 @@ lemma Fam.restrict_at (f:Fam C M N)
   rwa [← h] at he
 namespace Placement
 def Full (m:Placement C H X):Prop:=∀ J,J < H → ¬ m.Relative J
-set_option maxHeartbeats 5000000 in
+lemma compress_arrow (n:Placement C H X) {P:Rect n.obj n.obj}
+    (hp:P ∈ arrows (C.rRep H n.obj) (C.rRep H n.obj)):
+    n.leave * P * n.enter ∈ arrows X X :=
+  sandwich_arrow (M:=X) (N:=C.rRep H n.obj) n.leaves hp n.enters
 lemma sum_normal (m:Placement C H X) (hx:IsIndecomposable k X.val) (hm:m.Full)
     (f:Fam C m.obj m.obj)
     (hf:f.fn 1 ∈ arrows (C.rRep H m.obj) (C.rRep H m.obj))
@@ -11419,9 +10570,7 @@ lemma sum_normal (m:Placement C H X) (hx:IsIndecomposable k X.val) (hm:m.Full)
     obtain ⟨r,hr⟩:=smaller_cosets (overlap_le H g)
     dsimp only [L]
     rw [hb g hr]
-    exact aComp (M:=X) (N:=C.rRep H m.obj) (T:=X)
-      (aComp (M:=C.rRep H m.obj) (N:=C.rRep H m.obj) (T:=X)
-        m.leaves ((shifted g).transfer hr (overlap g))) m.enters
+    exact m.compress_arrow ((shifted g).transfer hr (overlap g))
   have hu':IsUnit (∑ z ∈ t,L z):=by
     rw [← hsum,Matrix.mul_sum,Matrix.sum_mul] at hu
     exact hu
@@ -11437,11 +10586,10 @@ lemma sum_normal (m:Placement C H X) (hx:IsIndecomposable k X.val) (hm:m.Full)
     exact (hm _ (overlap_lt hn) ⟨r,hr,shifted g,overlap g,h⟩).elim
 end Placement
 end Components
-end LocalTransfer
-section ConjugationLabels
+
+-- Conjugation labels.
 namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    {C:Components k A K} {H:Subgroup (Points k A K)}
+variable {C:Components k A K} {H:Subgroup (Points k A K)}
     {X Y Z:Valid k (C.coord H)} {g h:Points k A K}
 namespace Placement
 lemma block_arrow (m:Placement C H X) (hg:Normalizes H g) :
@@ -11461,7 +10609,6 @@ def Label (m:Placement C H X) (n:Placement C H Y) (g:Points k A K):Prop :=
 variable {m:Placement C H X} {n:Placement C H Y} {l:Placement C H Z}
 lemma Label.one (h:m.Label n 1):Generates X Y :=
   (m.mainBlock.fIff n.mainBlock).mp h.2
-set_option maxHeartbeats 1300000 in
 lemma Label.move (a:m.Label n g) (hh:Normalizes H h) :
     C.Factors H (M:=m.obj) (N:=n.obj) (m.block (h * g)) (n.block h):=by
   obtain ⟨W,U,V,hu,hv,he⟩:=a.2
@@ -11477,7 +10624,14 @@ lemma Label.trans (a:m.Label n g) (b:n.Label l h):m.Label l (h * g):=by
   obtain ⟨U,⟨u⟩⟩:=n.block_at b.1
   refine ⟨b.1.mul a.1,(t.fIff l.mainBlock).mpr ?_⟩
   exact ((t.fIff u).mp (a.move b.1)).trans ((u.fIff l.mainBlock).mp b.2)
-set_option maxHeartbeats 5000000 in
+lemma crossed (m:Placement C H X) {N W:Valid k A}
+    {U:Rect N (times m.obj W)} {V:Rect (times m.obj W) N}
+    (hu:U ∈ arrows N (times m.obj W)) (hv:V ∈ arrows (times m.obj W) N)
+    (ha:m.block g ∈ arrows (C.rRep H m.obj) (C.rRep H m.obj)) :
+    V * grid (m.block g) (1:Rect W W) * U ∈ arrows (C.rRep H N) (C.rRep H N) :=
+  (C.restrict_arrow_iff H).mpr fun t ht =>
+    ((Moves.of_arrow C t hv).comp (((C.restrict_arrow_iff H).mp ha t ht).tensor
+      (Moves.of_arrow C t (arrow_id W)))).comp (Moves.of_arrow C t hu)
 lemma label_of_unit (m:Placement C H X) (n:Placement C H Y)
     (hg:Normalizes H g) {W:Valid k A}
     {U:Rect n.obj (times m.obj W)} {V:Rect (times m.obj W) n.obj}
@@ -11485,28 +10639,16 @@ lemma label_of_unit (m:Placement C H X) (n:Placement C H Y)
     (h:IsUnit (n.leave * (V * grid (m.block g) (1:Rect W W) * U) * n.enter)) :
     m.Label n g:=by
   let p:=grid (m.block g) (1:Rect W W)
-  have hp:p ∈ arrows (C.rRep H (times m.obj W)) (C.rRep H (times m.obj W)) :=
-    restrict_tensor_arrow (D:=m.obj) (M:=m.obj) (T:=W) (W:=W)
-      (m.block_arrow hg) (arrow_id (C.rRep H W))
   have hU:=C.restrict_arrow H hu
   have hV:=C.restrict_arrow H hv
   obtain ⟨L,he⟩:=h
   have hL:L.val ∈ arrows Y Y:=by
     rw [show L.val = n.leave * (V * p * U) * n.enter from he]
-    exact aComp (M:=Y) (N:=C.rRep H n.obj) (T:=Y)
-      (aComp (M:=C.rRep H n.obj) (N:=C.rRep H n.obj) (T:=Y) n.leaves
-        (aComp (M:=C.rRep H n.obj) (N:=C.rRep H (times m.obj W))
-            (T:=C.rRep H n.obj)
-          (aComp (M:=C.rRep H (times m.obj W)) (N:=C.rRep H (times m.obj W))
-              (T:=C.rRep H n.obj) hV hp) hU)) n.enters
+    exact n.compress_arrow (m.crossed hu hv (m.block_arrow hg))
   have hi:=arrow_inverse L hL
   refine ⟨hg,W,U * n.block 1,n.enter * L.inv * n.leave * V,
-    aComp (M:=C.rRep H n.obj) (N:=C.rRep H n.obj)
-      (T:=C.rRep H (times m.obj W)) hU n.base_arrow,
-    aComp (M:=C.rRep H (times m.obj W)) (N:=C.rRep H n.obj)
-      (T:=C.rRep H n.obj)
-      (aComp (M:=C.rRep H n.obj) (N:=Y) (T:=C.rRep H n.obj)
-        (aComp (M:=Y) (N:=Y) (T:=C.rRep H n.obj) n.enters hi) n.leaves) hV,
+    rComp hU n.base_arrow,rComp
+      (sandwich_arrow (M:=C.rRep H n.obj) (N:=Y) n.enters hi n.leaves) hV,
     ?_⟩
   calc
     n.enter * L.inv * n.leave * V * p * (U * n.block 1) =
@@ -11516,7 +10658,6 @@ lemma label_of_unit (m:Placement C H X) (n:Placement C H Y)
     _ = n.block 1:=by
       rw [← show L.val = n.leave * (V * p * U) * n.enter from he,L.inv_val,
         Matrix.mul_one,n.base]
-set_option maxHeartbeats 3000000 in
 lemma lfac (m:Placement C H X) (n:Placement C H Y)
     (hy:IsIndecomposable k Y.val) (hn:n.Full) {W:Valid k A}
     {U:Rect n.obj (times m.obj W)} {V:Rect (times m.obj W) n.obj}
@@ -11526,13 +10667,7 @@ lemma lfac (m:Placement C H X) (n:Placement C H Y)
   let f:=((Fam.constant C hv).comp
     (m.fam.prod (Fam.constant C (arrow_id W)))).comp (Fam.constant C hu)
   have hf:f.fn 1 ∈ arrows (C.rRep H n.obj) (C.rRep H n.obj) :=
-    aComp (M:=C.rRep H n.obj) (N:=C.rRep H (times m.obj W))
-      (T:=C.rRep H n.obj)
-      (aComp (M:=C.rRep H (times m.obj W)) (N:=C.rRep H (times m.obj W))
-        (T:=C.rRep H n.obj) (C.restrict_arrow H hv)
-        (restrict_tensor_arrow (D:=m.obj) (M:=m.obj) (T:=W) (W:=W)
-          m.base_arrow (arrow_id (C.rRep H W))))
-      (C.restrict_arrow H hu)
+    m.crossed hu hv m.base_arrow
   obtain ⟨s,hs,_⟩:=full_cosets H
   have he:∑ a ∈ s,f.fn a = V * U:=by
     change ∑ a ∈ s,V * grid (m.block a) (1:Rect W W) * U = V * U
@@ -11542,14 +10677,12 @@ lemma lfac (m:Placement C H X) (n:Placement C H Y)
   exact ⟨g,m.label_of_unit n hg hu hv h₁⟩
 end Placement
 end Components
-end ConjugationLabels
-section SubgroupFiniteness
+
+-- Subgroup finiteness.
 namespace Components
-variable {K:Type*} [Field K] [Algebra k K] [IsAlgClosed K] [Module.Finite k A]
-    {C:Components k A K} {H:Subgroup (Points k A K)}
+variable {C:Components k A K} {H:Subgroup (Points k A K)}
     {x:ℕ → Valid k (C.coord H)}
 namespace Placement
-set_option maxHeartbeats 5000000 in
 lemma lthru (m:∀ i,Placement C H (x i)) {j:ℕ}
     (hx:IsIndecomposable k (x j).val) (hm:(m j).Full) {t:Finset ℕ}
     (ht:(1:Rect (m j).obj (m j).obj) ∈
@@ -11560,9 +10693,7 @@ lemma lthru (m:∀ i,Placement C H (x i)) {j:ℕ}
   let S:=mults (fun i => (m i).obj) t
   have ha (P:Rect n.obj n.obj) (hp:P ∈ thru S n.obj n.obj) :
       n.leave * P * n.enter ∈ arrows (x j) (x j) :=
-    aComp (M:=x j) (N:=C.rRep H n.obj) (T:=x j)
-      (aComp (M:=C.rRep H n.obj) (N:=C.rRep H n.obj) (T:=x j)
-        n.leaves (C.restrict_arrow H (thruLe S _ _ hp))) n.enters
+    n.compress_arrow (C.restrict_arrow H (thruLe S _ _ hp))
   have aux (P:Rect n.obj n.obj) (hp:P ∈ thru S n.obj n.obj) :
       IsUnit (n.leave * P * n.enter) → ∃ i ∈ t,∃ g,(m i).Label n g:=by
     unfold thru at hp
@@ -11597,7 +10728,6 @@ lemma full_generates (m:∀ i,Placement C H (x i))
     full_pair (fun i => m (f i)) (fun i => hx (f i)) (fun i => hm (f i)) ht)
   exact ⟨i,j,hij,Label.one hr⟩
 end Placement
-set_option maxHeartbeats 800000 in
 theorem tensor_finite_subgroup (C:Components k A K) (ht:TensorFinite k A)
     (H:Subgroup (Points k A K)):TensorFinite k (C.coord H):=by
   induction H using WellFoundedLT.induction with
@@ -11615,7 +10745,6 @@ theorem tensor_finite_subgroup (C:Components k A K) (ht:TensorFinite k A)
     obtain ⟨i,j,hij,hg⟩ :=
       Placement.full_generates (fun i => m (N + i)) (fun i => hx (N + i)) hm ht
     exact hb _ _ (Nat.add_lt_add_left hij N) hg
-set_option maxHeartbeats 800000 in
 theorem finite_of_split (C:Components k A K) {p:ℕ} [CharP k p]
     (hp:p.Prime) (ht:TensorFinite k A):HasFiniteRepresentationType k A:=by
   haveI:Fact p.Prime:=⟨hp⟩
@@ -11626,10 +10755,8 @@ theorem finite_of_split (C:Components k A K) {p:ℕ} [CharP k p]
   exact C.finite_of_index P.toSubgroup hi (finite_of_p_components hp
     (C.points_p_group P.toSubgroup P.isPGroup') (C.tensor_finite_subgroup ht P.toSubgroup))
 end Components
-end SubgroupFiniteness
+end Transfer
 section Conclusion
-open scoped TensorProduct
-set_option maxHeartbeats 1600000 in
 theorem finite_of_tensor [Module.Finite k A] {p:ℕ} [CharP k p]
     (hp:p.Prime) (ht:TensorFinite k A):HasFiniteRepresentationType k A:=by
   obtain ⟨L,hl,hg,⟨C⟩⟩ :=

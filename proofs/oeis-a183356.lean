@@ -194,21 +194,17 @@ theorem N_eq (m : ℕ) : ∀ p c : Fin 4 → Fin 4,
     exact sum_row_split (stepX (p 0, p 2) (c 1, c 3)) (stepY (p 1, p 3) (c 0, c 2))
       (K m false (c 1, c 3)) (K m true (c 0, c 2))
 
-/-- The index of a class state in the tables. -/
-def idx (b : Bool) (u v : Fin 4 × Fin 4) : ℕ :=
-  (if b then 0 else 256) + u.1.val * 64 + u.2.val * 16 + v.1.val * 4 + v.2.val
+-- Only the equalities of the four colors matter. In a legal state
+-- the two possible repeated-color pairs give different continuations.
+def counts (b : Bool) (u v : Fin 4 × Fin 4) : ℕ × ℕ :=
+  if (if b then baseX u v else baseY u v) then
+    if u.1 = u.2 then (1,1)
+    else if (if b then u.1 = v.2 else u.2 = v.1) then (1,2)
+    else (2,3)
+  else (0,0)
 
-/-- The table of K 1: its value at a state is the base-16 digit of index `idx b u v`. -/
-def t1 (b : Bool) (u v : Fin 4 × Fin 4) : ℕ :=
-  127944125952726661392515866095850546089922561213373913214381421554275608287824209809405769709014533920555700847597744437090044394230652145847392942384150813687654117419218161686737123588172078577403145737974896599320751963373430044776446326137881907160563437992988119534827127635624798028009135280830267147816094071825513410894344855521634305680297607723568520401495178851179469026571769361362326768791702687541299118388457695689648494699815112327202904062603679877801816452576559606349590989436493654418124650979920413942922094708390050291945244323164792053740646770890100055395551970825228083821348002988032 / 16 ^ idx b u v % 16
-
-/-- The table of K 2, as base-16 digits. -/
-def t2 (b : Bool) (u v : Fin 4 × Fin 4) : ℕ :=
-  127944125952726661399450137685856730267777570713557907462757582663314920282880102501187815190732844222592143549021576734393151524125110942391538384887397173369288977076952918186353616882679209932967437871900180571409518540175156416395795735013336835944857137777457841285252408863207141058639588215712680262542092448779497113266226920261162752998285987772120595992351451723327231094425755060033432830097915610288622831753805542823925275632239582660177717363632863842038858277303222890824774717555068510535804798028548654306732189435803278021119281216928542121218097218595924483890180346748325390799790877442048 / 16 ^ idx b u v % 16
-
-/-- The table of K 3, as base-16 digits. -/
-def t3 (b : Bool) (u v : Fin 4 × Fin 4) : ℕ :=
-  255888251905453322791966003781707276357700131926931820677139004217590528570704312310593584899747378143147844396619321171483195918355763088238931327271547987056943094496171079873090740470851288510370583609875077170730270503548586461172242061151218743105420575770445960820079536498831939086648723496542947410358186520605010524160571775782797058678583595495689116393846630574506700120997524421395759598889618297829921950142263238513573770332054694987380621426236543719840674729879782497174365706991562164953929449008469068249654284144193328313064525540093334174958743989486024539285732317573553474621138880430080 / 16 ^ idx b u v % 16
+def t1 b u v := (counts b u v).1
+def t2 b u v := (counts b u v).2
 
 lemma K1 (b : Bool) (u v : Fin 4 × Fin 4) : K 1 b u v = t1 b u v := by
   cases b
@@ -232,7 +228,7 @@ lemma K2 (b : Bool) (u v : Fin 4 × Fin 4) : K 2 b u v = t2 b u v := by
     revert u v
     decide +kernel
 
-lemma K3 (b : Bool) (u v : Fin 4 × Fin 4) : K 3 b u v = t3 b u v := by
+lemma K3 (b : Bool) (u v : Fin 4 × Fin 4) : K 3 b u v = t2 b u v + t1 b u v := by
   cases b
   · rw [KY]
     simp only [K2]
@@ -248,9 +244,7 @@ theorem K_rec (m : ℕ) : ∀ b u v, K (m + 3) b u v = K (m + 2) b u v + K (m + 
   induction m with
   | zero =>
     intro b u v
-    rw [K3, K2, K1]
-    revert b u v
-    decide +kernel
+    rw [K3,K2,K1]
   | succ m ih =>
     intro b u v
     cases b
@@ -392,31 +386,15 @@ theorem a_rec (m : ℕ) : (a (m + 5) : ℤ) = 2 * a (m + 4) + 2 * a (m + 3) - a 
 /-- Barker's g.f., as A(x) (1 + x)(1 - 3x + x^2) = 36x(1 + 14x + 2x^2 - 3x^3) in Z[[x]]. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 + X) * (1 - 3 * X + X ^ 2)) =
     36 * X * (1 + 14 * X + 2 * X ^ 2 - 3 * X ^ 3) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * ((1 + X) * (1 - 3 * X + X ^ 2)) = A - C 2 * (A * X ^ 1) - C 2 * (A * X ^ 2) + A * X ^ 3 := by
-    simp only [map_ofNat]; ring
-  have e2 : (36 * X * (1 + 14 * X + 2 * X ^ 2 - 3 * X ^ 3) : ℤ⟦X⟧) =
-      X ^ 1 * C 36 + X ^ 2 * C 504 + X ^ 3 * C 72 - X ^ 4 * C 108 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
   have v1 : a 1 = 36 := a_one
   have v2 : a 2 = 576 := (a_fib 0).trans (by norm_num)
   have v3 : a 3 = 1296 := (a_fib 1).trans (by norm_num)
   have v4 : a 4 = 3600 := (a_fib 2).trans (by norm_num)
-  rcases Nat.lt_or_ge n 5 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 5 := ⟨n - 5, by omega⟩
-    simp only [show q + 5 - 1 = q + 4 by omega, show q + 5 - 2 = q + 3 by omega,
-      show q + 5 - 3 = q + 2 by omega]
-    simp only [show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega,
-      show ¬ q + 2 = 0 by omega, show 1 ≤ q + 5 by omega, show 2 ≤ q + 5 by omega,
-      show 3 ≤ q + 5 by omega, show ¬ q + 5 = 1 by omega, show ¬ q + 5 = 2 by omega,
-      show ¬ q + 5 = 3 by omega, show ¬ q + 5 = 4 by omega, if_true, if_false]
-    rw [a_rec q]
-    ring
+  ring_nf
+  ext (_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,v1,v2,v3,v4] <;> try norm_num
+  have h := a_rec m
+  omega
 
 /-- Barker's closed form, for n > 1. -/
 theorem closed (n : ℕ) (hn : 1 < n) : (a n : ℝ) = 9 / 5 * 2 ^ ((3 : ℤ) - n) *
@@ -451,18 +429,10 @@ theorem closed (n : ℕ) (hn : 1 < n) : (a n : ℝ) = 9 / 5 * 2 ^ ((3 : ℤ) - n
   linear_combination (-9 / 5 * ((Real.goldenRatio ^ (n + 1)) ^ 2 + (Real.goldenConj ^ (n + 1)) ^ 2)) * hZ1 +
     (-9 / 5 * (-1) ^ n) * hZ2 + (-288 / 5) * hpq
 
-/-- All three conjectures: Barker's g.f. and closed form, and Metcalfe's Fibonacci form. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 + X) * (1 - 3 * X + X ^ 2)) =
-      36 * X * (1 + 14 * X + 2 * X ^ 2 - 3 * X ^ 3) ∧
-    (∀ n : ℕ, 1 < n → (a n : ℝ) = 9 / 5 * 2 ^ ((3 : ℤ) - n) *
-      ((-1) ^ n * 2 ^ (2 + n) + (3 - Real.sqrt 5) ^ (1 + n) + (3 + Real.sqrt 5) ^ (1 + n))) ∧
-    ∀ n : ℕ, 1 < n → a n = (12 * Nat.fib (n + 1)) ^ 2 :=
-  ⟨gf, closed, fun n hn => by
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 2 := ⟨n - 2, by omega⟩
-    exact a_fib k⟩
-
 end OMA.S_oeis_a183356
 
+open OMA.S_oeis_a183356 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a183356.main :=
-  OMA.S_oeis_a183356.conjecture
+  ⟨gf,closed,fun n hn => by
+    obtain ⟨k,rfl⟩ : ∃ k, n = k+2 := ⟨n-2,by omega⟩
+    exact a_fib k⟩

@@ -16,8 +16,7 @@ private lemma six : ∃ (p : Fin 4 → Equiv.Perm (Fin 6)) (w : Fin 4 → ℝ),
       Function.Injective p ∧ (∀ i, 0 < w i) ∧ (∑ i, w i) = 1 ∧ (mix p w)^2 = uniform 6 := by
   let w : Fin 4 → ℝ := ![1/3,1/3,1/6,1/6]
   refine ⟨perms,w,?_,?_,?_,?_⟩
-  · have h : Function.Injective (fun i : Fin 4 => (perms i 0, perms i 1)) := by decide
-    exact fun i j hij => h (congrArg (fun σ : Equiv.Perm (Fin 6) => (σ 0, σ 1)) hij)
+  · decide
   · intro i
     fin_cases i <;> norm_num [w]
   · norm_num [w,Fin.sum_univ_succ]
@@ -43,7 +42,7 @@ private lemma two (n k : ℕ) (hn : 2≤n) (hk : 0<k) (p q : Equiv.Perm (Fin n))
   have hdet : A.det=0 := by
     have e := congrArg Matrix.det h
     rw [det_pow,hz] at e
-    exact (pow_eq_zero_iff hk.ne').mp e
+    simp_all
   obtain ⟨v,hv,hker⟩ := Matrix.exists_mulVec_eq_zero_iff.mpr hdet
   change (a • p.permMatrix ℝ + (1-a) • q.permMatrix ℝ) *ᵥ v = 0 at hker
   rw [add_mulVec,smul_mulVec,smul_mulVec,permMatrix_mulVec,permMatrix_mulVec] at hker
@@ -56,9 +55,7 @@ private lemma two (n k : ℕ) (hn : 2≤n) (hk : 0<k) (p q : Equiv.Perm (Fin n))
   have point (i : Fin n) : a^2*(v (p i))^2=(1-a)^2*(v (q i))^2 := by
     have e := congrFun hker i
     change a*v (p i)+(1-a)*v (q i)=0 at e
-    calc _ = (a*v (p i))^2 := by ring
-         _ = (-(1-a)*v (q i))^2 := by rw [show a*v (p i)= -(1-a)*v (q i) by linarith]
-         _ = _ := by ring
+    grind
   have ee := Finset.sum_congr (s₁ := Finset.univ) rfl (fun i _ => point i)
   rw [← Finset.mul_sum, ← Finset.mul_sum, Equiv.sum_comp p (fun i => (v i)^2), Equiv.sum_comp q (fun i => (v i)^2)] at ee
   change a^2*S=(1-a)^2*S at ee
@@ -125,7 +122,7 @@ private lemma no_three_draws (w : Fin 3 → ℝ) (hw : ∀ i, 0 ≤ w i) (hs : �
       have hh := calc w u.1*w u.2 ≤ w u.1*M := mul_le_mul_of_nonneg_left (leM _) (hw _)
                       _ < M*M := mul_lt_mul_of_pos_right (lt_of_le_of_ne (leM _) hne) hM
       linarith
-    have h₂ : w u.2=M := by rw [h₁,←eq] at e; exact mul_left_cancel₀ hM.ne' e
+    have h₂ : w u.2=M := by grind
     exact ⟨u,(memB _ _).mp (by simp [hu]),h₁,h₂,eq⟩
   -- Nine ordered draws cannot give at least two outcomes to each of five other fibers.
   have extra : ∃ y : Fin 6, y≠f (a,a) ∧ (B y).card=1 := by
@@ -143,18 +140,11 @@ private lemma no_three_draws (w : Fin 3 → ℝ) (hw : ∀ i, 0 ≤ w i) (hs : �
     omega
   obtain ⟨y,hy,hy'⟩ := extra
   obtain ⟨u,hu,hu₁,hu₂,eq⟩:=single_heavy hy'
-  obtain ⟨b,hab,hb⟩ : ∃ b, a ≠ b ∧ w b=M := by
-    by_cases h : a=u.1
-    · refine ⟨u.2,?_,hu₂⟩
-      intro h'
-      have : u=(a,a) := Prod.ext h.symm h'.symm
-      exact hy (hu ▸ congrArg f this)
-    · exact ⟨u.1,h,hu₁⟩
+  obtain ⟨b,hab,hb⟩ : ∃ b, a ≠ b ∧ w b=M := by grind
   obtain ⟨c,hca,hcb⟩ : ∃ c : Fin 3, c≠a ∧ c≠b := by
     revert hab
     fin_cases a <;> fin_cases b <;> decide
-  have cases3 (i : Fin 3) : i=a ∨ i=b ∨ i=c := by
-    exact (by decide : ∀ a b c i : Fin 3, a ≠ b → c ≠ a → c ≠ b → i=a ∨ i=b ∨ i=c) a b c i hab hca hcb
+  have cases3 (i : Fin 3) : i=a ∨ i=b ∨ i=c := by omega
   have hc : w c=1-2*M := by
     have eu : univ = {a,b,c} := by ext i; simp [cases3]
     rw [eu] at hs
@@ -163,10 +153,7 @@ private lemma no_three_draws (w : Fin 3 → ℝ) (hw : ∀ i, 0 ≤ w i) (hs : �
   -- Outside these five destinations, every contributing word uses one of the two
   -- maximum-weight letters and the unique remaining letter.
   let exceptional : Finset (Fin 6) := {f (a,a), f (a,b), f (b,a), f (b,b), f (c,c)}
-  have exc_card : exceptional.card ≤ 5 := by
-    dsimp [exceptional]
-    grw [card_insert_le,card_insert_le,card_insert_le,card_insert_le]
-    simp
+  have exc_card : exceptional.card ≤ 5 := by grind
   obtain ⟨z,hz⟩ : ∃ z : Fin 6, z ∉ exceptional := by
     by_contra! he
     have : exceptional = univ := eq_univ_iff_forall.mpr he

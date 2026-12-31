@@ -17,6 +17,7 @@ import { redirect } from "next/navigation";
 import { fit, N, own, tr, tx } from "@/lib/i18n";
 import { receiptState } from "@/lib/receiptwords";
 import { siteWaits } from "@/lib/sitewait";
+import { profileTabsOn } from "@/lib/profileTabs";
 
 /** The reason of a file its author took back (lib/withdrawcore.ts withdrawnReason): it says all, the state adds nothing. */
 const TAKEN_BACK = [N("withdrawn by its author on {date}, before a decision")];
@@ -77,7 +78,7 @@ async function result(q: string) {
   const store = submitStore();
   if (key.handle) {
     return <>
-      <h2><a href={`/a/${key.handle}#submissions`} {...tx("@{who} · PRs and credit", { who: key.handle })} /></h2>
+      <h2><a href={`/a/${key.handle}${profileTabsOn() ? "?tab=submissions" : ""}#submissions`} {...tx("@{who} · PRs and credit", { who: key.handle })} /></h2>
       <RecentReceipts handle={key.handle} />
     </>;
   }

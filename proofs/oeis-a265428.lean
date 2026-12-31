@@ -6,7 +6,7 @@ open OMA.S_oeis_a265428 PowerSeries Finset
 
 lemma localRule (l c r) :
     rule l c r ↔ (l ∧ ¬ c) ∨ (¬ l ∧ c) ∨ (l ∧ c ∧ r) := by
-  cases l <;> cases c <;> cases r <;> decide
+  decide +revert
 
 lemma pattern (n : ℕ) : ∀ i : ℤ, state n i ↔
     0 ≤ i ∧ i ≤ n ∧ (i = 0 ∨ (i + n) % 4 ≠ 3) := by
@@ -25,26 +25,15 @@ lemma rows (n : ℕ) : a n = ∑ i ∈ range (n+1), v n i := by
     intro i hi
     have := mem_range.mp hi
     exact if_neg (by rw [pattern]; omega)), zero_add]
-  refine sum_congr rfl fun i hi => ?_
+  refine sum_congr rfl λ i hi ↦ ?_
   have := mem_range.mp hi
   exact if_congr (by rw [pattern]; omega) rfl rfl
 
 lemma shift (n : ℕ) : a (n+4) = a n + 3 := by
   rw [rows, rows, show n+4+1=n+1+4 by omega, sum_range_add]
   congr 1
-  · exact sum_congr rfl fun i _ => by unfold v; split_ifs <;> omega
-  · let t := (2*n+5)%4
-    have u : t < 4 := Nat.mod_lt _ (by decide)
-    have key : (∑ j ∈ range 4, if (t+j)%4 = 3 then 0 else 1) = (3:ℕ) := by
-      generalize t = r at u ⊢
-      interval_cases r <;> decide
-    rw [← key]
-    refine sum_congr rfl fun j _ => ?_
-    have w : (n+1+j+(n+4))%4 = (t+j)%4 := by
-      unfold t
-      rw [Nat.mod_add_mod,show n+1+j+(n+4)=2*n+5+j by omega]
-    unfold v
-    rw [w]
+  · exact sum_congr rfl λ i _ ↦ by unfold v; split_ifs <;> omega
+  · simp [sum_range_succ, v]
     split_ifs <;> omega
 
 lemma recu (n : ℕ) (h : 4 < n) :
@@ -57,7 +46,7 @@ lemma recu (n : ℕ) (h : 4 < n) :
 set_option maxRecDepth 3500 in
 set_option maxHeartbeats 1500000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a265428.main := by
-  have init : ∀ i < 5, a i = [1,2,2,4,4].getD i 0 := fun i h => by rw [rows]; interval_cases i <;> decide
+  have init : ∀ i < 5, a i = [1,2,2,4,4].getD i 0 := λ i h ↦ by rw [rows]; interval_cases i <;> decide
   refine ⟨?_, recu, ?_⟩
   · intro n
     induction n using Nat.strong_induction_on with
@@ -78,7 +67,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a265428.main := by
       coeff_mk, coeff_C_mul, coeff_X_pow, coeff_one, coeff_C, coeff_X]
     by_cases h : n < 5
     · interval_cases n <;> norm_num [init]
-    · have := congrArg (Int.cast (R:=ℚ)) (recu n (by omega))
-      push_cast at this
+    · have := recu n (by omega)
+      qify at this
       simp (disch := omega) only [if_pos, if_neg]
       linarith

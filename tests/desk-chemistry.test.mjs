@@ -96,6 +96,12 @@ test("the MCP tool lists the section", async () => {
   const take = Object.fromEntries(all.items.map((x) => [x.id, x.take]));
   assert.equal(take["example-chem-lean"], "tools/oma.sh next --problem example-chem-lean");
   for (const id of ["example-chem-file", "example-chem-gone", "example-chem-unlisted"]) assert.equal(take[id], null, id);
+  process.env.MCP_ENABLED = process.env.MCP_WRITE = "1";   // with the tools that take and send
+  for (const [id, how] of [["example-chem-lean", "lts_get_workspace, then lts_claim_problem"], ["example-chem-file", null]]) assert.equal((await run({ section: "chemistry", id })).take, how, id);
+  const { STOPPED } = await import("../lib/handoutstop.ts");
+  STOPPED.set("example-chem-lean", { kind: "settled", sources: [] });   // (the desk refuses it: not offered)
+  try { assert.equal((await run({ section: "chemistry", id: "example-chem-lean" })).take, null); } finally { STOPPED.delete("example-chem-lean"); }
+  delete process.env.MCP_ENABLED; delete process.env.MCP_WRITE;
   assert.match((await run({ section: "chemistry", id: "example-chem-file" })).agent_brief, /Checker not ready yet|checker not ready yet/);
   assert.equal((await run({ section: "chemistry", check: "file" })).total, 1);
   assert.equal((await T.callTool("lts_list_science", { section: "chemistry", id: "nope" })).isError, true);

@@ -28,9 +28,7 @@ private lemma inSeq_iff (q : ℕ) : InSeq (q + 2) ↔ PrimRoot2 q := by
     have hq2 : 2 ≤ q := by have := hmem.1; omega
     obtain ⟨e, m', hodd, hqe⟩ := Nat.exists_eq_two_pow_mul_odd (show q ≠ 0 by omega)
     have : NeZero m' := ⟨hodd.pos.ne'⟩
-    have hcop : Nat.Coprime (q + 2) m' := by
-      rw [show q + 2 = 2 + 2 ^ e * m' by rw [hqe]; ring, Nat.coprime_add_mul_right_left]
-      exact Nat.coprime_two_left.mpr hodd
+    have hcop : Nat.Coprime (q + 2) m' := by simp_all
     set p := orderOf ((q + 2 : ℕ) : ZMod m') with hpdef
     have htot : ((q + 2 : ℕ) : ZMod m') ^ Nat.totient m' = 1 := by
       have := (ZMod.natCast_eq_natCast_iff _ _ _).mpr (Nat.ModEq.pow_totient hcop); push_cast at this ⊢; exact this
@@ -42,7 +40,7 @@ private lemma inSeq_iff (q : ℕ) : InSeq (q + 2) ↔ PrimRoot2 q := by
       have hd1 : m' ∣ (q + 2) ^ p - 1 := by
         have h1 : ((q + 2) ^ p : ℕ) ≡ 1 [MOD m'] := by
           rw [← ZMod.natCast_eq_natCast_iff]; push_cast
-          have := pow_orderOf_eq_one ((q + 2 : ℕ) : ZMod m'); rw [← hpdef] at this; push_cast at this; exact this
+          simp_all
         exact (Nat.modEq_iff_dvd' (Nat.one_le_pow _ _ (by omega))).mp h1.symm
       have hd2 : 2 ^ e ∣ (q + 2) ^ e := by
         rcases Nat.eq_zero_or_pos e with rfl | he
@@ -57,7 +55,7 @@ private lemma inSeq_iff (q : ℕ) : InSeq (q + 2) ↔ PrimRoot2 q := by
     · simp at hqe; subst hqe
       have hlt := Nat.totient_lt q (by omega)
       refine ⟨(Nat.totient_eq_iff_prime (by omega)).mp (by omega), ?_⟩
-      have : (((q + 2 : ℕ)) : ZMod q) = 2 := by push_cast; rw [ZMod.natCast_self, zero_add]
+      have : (((q + 2 : ℕ)) : ZMod q) = 2 := by simp
       rw [← this]; omega
     · exfalso
       have h2e : 2 ≤ 2 ^ e := le_trans (by norm_num) (Nat.pow_le_pow_right (by omega) he)
@@ -66,7 +64,7 @@ private lemma inSeq_iff (q : ℕ) : InSeq (q + 2) ↔ PrimRoot2 q := by
       obtain ⟨k, hk, hdk⟩ := hnt 1
       apply hdk; rw [digit_eq (by omega) (by omega)]
       obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hk
-      simp [pow_add, pow_one, show 4 * 4 ^ j % 2 = 0 by omega]
+      grind
   · rintro ⟨hprime, hord⟩
     have hq2 : q ≠ 2 := by
       rintro rfl

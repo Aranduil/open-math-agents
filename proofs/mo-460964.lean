@@ -60,34 +60,34 @@ private theorem swaps_lower_bound {α : Type*} [DecidableEq α] {s t : Finset α
     -- Every old mismatch except possibly x survives the move.
     have hsub : s \ t ⊆ insert x (insert y (s.erase x) \ t) := by
       intro z hz
-      obtain ⟨hzs, hzt⟩ := Finset.mem_sdiff.mp hz
+      obtain ⟨hzs, hzt⟩ := mem_sdiff.mp hz
       by_cases hzx : z = x
-      · exact Finset.mem_insert.mpr (Or.inl hzx)
-      · exact Finset.mem_insert_of_mem (Finset.mem_sdiff.mpr
-          ⟨Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨hzx, hzs⟩), hzt⟩)
-    exact (Finset.card_le_card hsub).trans
-      ((Finset.card_insert_le _ _).trans (Nat.succ_le_succ ih))
+      · exact mem_insert.mpr (Or.inl hzx)
+      · exact mem_insert_of_mem (mem_sdiff.mpr
+          ⟨mem_insert_of_mem (mem_erase.mpr ⟨hzx, hzs⟩), hzt⟩)
+    exact (card_le_card hsub).trans
+      ((card_insert_le _ _).trans (Nat.succ_le_succ ih))
 
 private theorem swaps_attained {α : Type*} [DecidableEq α] (s t : Finset α)
     (hcard : s.card = t.card) : Swaps t (s \ t).card s := by
   generalize hd : (s \ t).card = d
   induction d generalizing s with
   | zero =>
-    have hsub := Finset.sdiff_eq_empty_iff_subset.mp (Finset.card_eq_zero.mp hd)
-    obtain rfl := Finset.eq_of_subset_of_card_le hsub hcard.ge
+    have hsub := sdiff_eq_empty_iff_subset.mp (card_eq_zero.mp hd)
+    obtain rfl := eq_of_subset_of_card_le hsub hcard.ge
     exact Swaps.done
   | succ d ih =>
     have hpos : 0 < (s \ t).card := hd ▸ Nat.succ_pos d
-    obtain ⟨x, hx⟩ := Finset.card_pos.mp hpos
-    obtain ⟨y, hy⟩ := Finset.card_pos.mp (hpos.trans_eq (Finset.card_sdiff_comm hcard))
-    obtain ⟨hxs, _⟩ := Finset.mem_sdiff.mp hx
-    obtain ⟨hyt, hys⟩ := Finset.mem_sdiff.mp hy
+    obtain ⟨x, hx⟩ := card_pos.mp hpos
+    obtain ⟨y, hy⟩ := card_pos.mp (hpos.trans_eq (card_sdiff_comm hcard))
+    obtain ⟨hxs, _⟩ := mem_sdiff.mp hx
+    obtain ⟨hyt, hys⟩ := mem_sdiff.mp hy
     apply Swaps.move x y hxs hys
     apply ih
-    · have hye : y ∉ s.erase x := fun h => hys (Finset.mem_of_mem_erase h)
-      rw [Finset.card_insert_of_notMem hye, Finset.card_erase_add_one hxs, hcard]
-    · rw [Finset.insert_sdiff_of_mem _ hyt, Finset.erase_sdiff_comm]
-      exact Nat.succ.inj ((Finset.card_erase_add_one hx).trans hd)
+    · have hye : y ∉ s.erase x := fun h => hys (mem_of_mem_erase h)
+      rw [card_insert_of_notMem hye, card_erase_add_one hxs, hcard]
+    · rw [insert_sdiff_of_mem _ hyt, erase_sdiff_comm]
+      exact Nat.succ.inj ((card_erase_add_one hx).trans hd)
 
 /-- The minimum number of swaps is the number of occupied positions outside the target. -/
 theorem swap_distance {α : Type*} [DecidableEq α] (s t : Finset α)
@@ -98,19 +98,19 @@ theorem swap_distance {α : Type*} [DecidableEq α] (s t : Finset α)
 def evenLabels (n : ℕ) : Finset (Fin n) := univ.filter fun v => v.val % 2 = 1
 
 theorem card_evenLabels (n : ℕ) : (evenLabels n).card = n / 2 := by
-  rw [← Finset.card_range (n / 2)]
-  apply Finset.card_bij (fun (v : Fin n) _ => v.val / 2)
+  rw [← card_range (n / 2)]
+  apply card_bij (fun (v : Fin n) _ => v.val / 2)
   · intro v hv
-    have := (Finset.mem_filter.mp hv).2
-    exact Finset.mem_range.mpr (by omega)
+    have := (mem_filter.mp hv).2
+    exact mem_range.mpr (by omega)
   · intro v hv w hw h
-    have := (Finset.mem_filter.mp hv).2
-    have := (Finset.mem_filter.mp hw).2
+    have := (mem_filter.mp hv).2
+    have := (mem_filter.mp hw).2
     apply Fin.ext
     change v.val / 2 = w.val / 2 at h
     omega
   · intro j hj
-    have hj' := Finset.mem_range.mp hj
+    have hj' := mem_range.mp hj
     let v : Fin n := ⟨2 * j + 1, by omega⟩
     refine ⟨v, ?_, ?_⟩
     · simp [evenLabels, v]
@@ -126,11 +126,11 @@ theorem card_closedEven {n : ℕ} (hn : 0 < n) :
   · let v : Fin n := ⟨1, by omega⟩
     have eqv : closedEven n = (evenLabels n).erase v := by
       ext x
-      simp only [closedEven, Finset.mem_filter, Finset.mem_erase, h, true_and]
+      simp only [closedEven, mem_filter, mem_erase, h, true_and]
       have : x = v ↔ x.val = 1 := Fin.ext_iff
       tauto
     have mem : v ∈ evenLabels n := by simp [evenLabels, v]
-    rw [eqv, Finset.card_erase_of_mem mem, card_evenLabels]
+    rw [eqv, card_erase_of_mem mem, card_evenLabels]
   · simpa [closedEven, h] using card_evenLabels n
 
 def opens {n : ℕ} (hn : 0 < n) : Finset (Event n) :=
@@ -146,27 +146,27 @@ theorem mem_midpoint {n : ℕ} (hn : 0 < n) (e : Event n) :
 
 theorem card_opens {n : ℕ} (hn : 0 < n) : (opens hn).card = n / 2 + 1 := by
   have hr : (⟨0, hn⟩ : Fin n) ∉ evenLabels n := by simp [evenLabels]
-  rw [opens, Finset.card_product, Finset.card_insert_of_notMem hr, Finset.card_singleton,
+  rw [opens, card_product, card_insert_of_notMem hr, card_singleton,
     Nat.mul_one, card_evenLabels]
 
 theorem card_midpoint {n : ℕ} (hn : 0 < n) : (midpoint hn).card = n := by
   have disj : Disjoint (opens hn) (closedEven n ×ˢ {true}) := by
-    apply Finset.disjoint_left.mpr
+    apply disjoint_left.mpr
     rintro ⟨x,b⟩ h₁ h₂
-    have hb := (Finset.mem_product.mp h₁).2
-    have hb' := (Finset.mem_product.mp h₂).2
-    simp only [Finset.mem_singleton] at hb hb'
+    have hb := (mem_product.mp h₁).2
+    have hb' := (mem_product.mp h₂).2
+    simp only [mem_singleton] at hb hb'
     simp_all
-  rw [midpoint, Finset.card_union_of_disjoint disj, card_opens, Finset.card_product,
-    Finset.card_singleton, Nat.mul_one, card_closedEven hn]
+  rw [midpoint, card_union_of_disjoint disj, card_opens, card_product,
+    card_singleton, Nat.mul_one, card_closedEven hn]
   split_ifs <;> omega
 
 theorem early_eq_midpoint {n : ℕ} (hn : 0 < n) : early n = midpoint hn := by
   classical
   ext e
   unfold early
-  rw [Finset.mem_filter]
-  simp only [Finset.mem_univ, true_and, rank]
+  rw [mem_filter]
+  simp only [mem_univ, true_and, rank]
   let s := univ.filter (fun f : Event n => key f < key e)
   change s.card < n ↔ e ∈ midpoint hn
   by_cases he : e ∈ midpoint hn
@@ -174,15 +174,15 @@ theorem early_eq_midpoint {n : ℕ} (hn : 0 < n) : early n = midpoint hn := by
       intro f hf
       by_contra h
       exact (not_lt_of_gt (middle_lt ((mem_midpoint hn e).mp he)
-        (fun hm => h ((mem_midpoint hn f).mpr hm)))) ((Finset.mem_filter.mp hf).2)
-    have strict := Finset.card_lt_card ((Finset.ssubset_iff_of_subset sub).mpr
-      ⟨e, he, fun h => (lt_irrefl (key e)) ((Finset.mem_filter.mp h).2)⟩)
+        (fun hm => h ((mem_midpoint hn f).mpr hm)))) ((mem_filter.mp hf).2)
+    have strict := card_lt_card ((ssubset_iff_of_subset sub).mpr
+      ⟨e, he, fun h => (lt_irrefl (key e)) ((mem_filter.mp h).2)⟩)
     simp_all [card_midpoint]
   · have sub : midpoint hn ⊆ s := by
       intro f hf
-      exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, middle_lt ((mem_midpoint hn f).mp hf)
+      exact mem_filter.mpr ⟨mem_univ _, middle_lt ((mem_midpoint hn f).mp hf)
         (fun hm => he ((mem_midpoint hn e).mpr hm))⟩
-    have := Finset.card_le_card sub
+    have := card_le_card sub
     simp_all [card_midpoint]
 
 theorem separation_exact {n : ℕ} (hn : 0 < n) : separation n = n / 2 + 1 := by
@@ -191,7 +191,7 @@ theorem separation_exact {n : ℕ} (hn : 0 < n) : separation n = n / 2 + 1 := by
     ext ⟨v,b⟩
     cases b <;> simp [ones]
   have same : (ones n).card = ((early n)ᶜ).card := by
-    rw [hones, early_eq_midpoint hn, Finset.card_compl, card_midpoint, Finset.card_product]
+    rw [hones, early_eq_midpoint hn, card_compl, card_midpoint, card_product]
     simp [Event]
     omega
   have diff : ones n \ (early n)ᶜ = opens hn := by

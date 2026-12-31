@@ -71,16 +71,8 @@ private theorem cycle_shapes (n : ℕ) (s : Multiset ℕ) (h : ∀ x ∈ s, 2 �
 private theorem fixed_iff {n : ℕ} (g : Equiv.Perm (Fin n)) :
     (∀ x : Fin n, g x ≠ x) ↔ g.cycleType.sum = n := by
   rw [Equiv.Perm.sum_cycleType]
-  constructor
-  · intro h
-    have hs : g.support = univ := by
-      ext x
-      exact iff_of_true (Equiv.Perm.mem_support.mpr (h x)) (mem_univ x)
-    simp [hs]
-  · intro h x
-    have hs : g.support = univ := eq_univ_of_card g.support (by simpa using h)
-    apply Equiv.Perm.mem_support.mp
-    simp [hs]
+  simpa [Finset.eq_univ_iff_forall, Equiv.Perm.mem_support] using
+    (Finset.card_eq_iff_eq_univ g.support).symm
 
 private theorem split_count (n : ℕ) :
     a n = (cycleCount n (oneFour n) : ℤ) + cycleCount n (twoThrees n) := by
@@ -185,16 +177,16 @@ private theorem count_threes_zero : cycleCount 0 (twoThrees 0) = 0 := by
 private theorem cross_formula (n : ℕ) :
     a n * (36 * 2 ^ n * (n.factorial : ℤ)) = (4 * (n : ℤ) + 9) * ((2 * n + 4)! : ℤ) := by
   rw [split_count]
-  have h4 : (cycleCount n (oneFour n) : ℤ) * (4 * 2 ^ n * (n.factorial : ℤ)) =
-      ((2 * n + 4)! : ℤ) := by exact_mod_cast count_four n
+  have h4 := count_four n
+  zify at h4
   cases n with
   | zero =>
     rw [count_threes_zero]
     norm_num at h4 ⊢
     omega
   | succ n =>
-    have h3 : (cycleCount (n + 1) (twoThrees (n + 1)) : ℤ) * (18 * 2 ^ n * (n.factorial : ℤ)) =
-        ((2 * (n + 1) + 4)! : ℤ) := by exact_mod_cast count_threes n
+    have h3 := count_threes n
+    zify at h3
     rw [Nat.factorial_succ n, pow_succ (2 : ℤ) n] at h4 ⊢
     push_cast at h4 ⊢
     linear_combination 9 * h4 + (4 * ((n : ℤ) + 1)) * h3
@@ -205,7 +197,7 @@ open scoped Nat in
 open OMA.S_oeis_a000907 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a000907.main := by
   intro n hn
-  obtain ⟨k, rfl⟩ : ∃ k : ℕ, n = k + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h0 := cross_formula (k + 1)
   have h1 := cross_formula k
   have hf : (2 * (k + 1) + 4)! = (2 * k + 6) * (2 * k + 5) * (2 * k + 4)! := by
@@ -213,10 +205,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000907.main := by
       Nat.factorial_succ, Nat.factorial_succ, mul_assoc]
   rw [hf, Nat.factorial_succ k, pow_succ (2 : ℤ) k] at h0
   push_cast at h0 ⊢
-  have h : (72 * (2 : ℤ) ^ k * (k.factorial : ℤ)) *
-      (((k : ℤ) + 1) * (4 * ((k : ℤ) + 1) + 5) * a (k + 1) -
-        (2 * ((k : ℤ) + 1) + 3) * ((k : ℤ) + 1 + 2) *
-          (4 * ((k : ℤ) + 1) + 9) * a k) = 0 := by
-    linear_combination (4 * (k : ℤ) + 9) * h0 -
-       2 * (2 * (k : ℤ) + 5) * ((k : ℤ) + 3) * (4 * (k : ℤ) + 13) * h1
-  exact (mul_eq_zero.mp h).resolve_left (by positivity)
+  apply mul_left_cancel₀ (show 72 * (2 : ℤ)^k * k.factorial ≠ 0 by positivity)
+  linear_combination (4 * (k : ℤ) + 9) * h0 -
+    2 * (2 * (k : ℤ) + 5) * ((k : ℤ) + 3) * (4 * (k : ℤ) + 13) * h1

@@ -10,6 +10,10 @@ import Mathlib.Data.Nat.Choose.Sum
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
+open Function (iterate_succ_apply')
+open Nat (cast_ofNat reduceSub)
+open Finsupp (lsum single_apply)
+open PowerSeries (coeff coeff_C coeff_C_mul coeff_X coeff_derivative coeff_map coeff_mk coeff_mul_C coeff_succ_X_mul coeff_zero_X_mul coeff_zero_eq_constantCoeff constantCoeff constantCoeff_mk derivative derivative_C derivative_X derivative_pow isUnit_iff_constantCoeff map_C map_X)
 
 namespace MO486776
 
@@ -18,8 +22,8 @@ open Finset
 /-! ## Part 1: TASEP ladder representation of `b` and 2D quadrant walk -/
 
 lemma sum_range_eq_zero_add_Ico {α : Type*} [AddCommMonoid α] (f : ℕ → α) {n : ℕ} (h : 0 < n) :
-    ∑ i ∈ Finset.range n, f i = f 0 + ∑ i ∈ Finset.Ico 1 n, f i := by
-  rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot h]
+    ∑ i ∈ range n, f i = f 0 + ∑ i ∈ Finset.Ico 1 n, f i := by
+  rw [range_eq_Ico, sum_eq_sum_Ico_succ_bot h]
 
 def stepD (v : ℕ → ℤ) (k : ℕ) : ℤ :=
   if k = 0 then v 0 else v k + v (k - 1)
@@ -37,16 +41,16 @@ lemma stepE_add (u v : ℕ → ℤ) (k : ℕ) :
 
 lemma stepE_sum {ι : Type*} (s : Finset ι) (f : ι → ℕ → ℤ) (k : ℕ) :
     stepE (fun j => ∑ i ∈ s, f i j) k = ∑ i ∈ s, stepE (f i) k := by
-  simp [stepE, Finset.sum_add_distrib]
+  simp [stepE, sum_add_distrib]
 
 lemma stepE_iter_stepD (m : ℕ) (v : ℕ → ℤ) :
     stepE^[m] (stepD v) = fun k => stepD v k + ∑ j ∈ range m, stepE^[j + 1] v k := by
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [Function.iterate_succ_apply', ih]; funext k
-    simp only [stepE_add, stepE_stepD, stepE_sum, Finset.sum_range_succ',
-      Function.iterate_succ_apply', Function.iterate_zero_apply]
+    rw [iterate_succ_apply', ih]; funext k
+    simp only [stepE_add, stepE_stepD, stepE_sum, sum_range_succ',
+      iterate_succ_apply', Function.iterate_zero_apply]
     ring
 
 def vec : ℕ → ℕ → ℤ
@@ -71,7 +75,7 @@ lemma vec_pow_two_mul (m k : ℕ) : vec (2 ^ m * k) = stepE^[m] (vec k) := by
   induction m with
   | zero => simp
   | succ m ih =>
-    rw [pow_succ', mul_assoc, vec_two_mul, ih, Function.iterate_succ_apply']
+    rw [pow_succ', mul_assoc, vec_two_mul, ih, iterate_succ_apply']
 
 def b (n : ℕ) : ℤ := vec n 0
 
@@ -79,9 +83,9 @@ lemma b_zero : b 0 = 1 := by
   simp [b, vec]
 
 lemma b_rec (m k : ℕ) :
-    b (2 ^ m * (2 * k + 1)) = ∑ j ∈ Finset.range (m + 1), b (2 ^ j * k) := by
+    b (2 ^ m * (2 * k + 1)) = ∑ j ∈ range (m + 1), b (2 ^ j * k) := by
   simp only [b]
-  rw [vec_pow_two_mul, vec_two_mul_add_one, stepE_iter_stepD, Finset.sum_range_succ']
+  rw [vec_pow_two_mul, vec_two_mul_add_one, stepE_iter_stepD, sum_range_succ']
   simp [stepD, vec_pow_two_mul, add_comm]
 
 def walk : ℕ → ℕ → ℕ → ℚ
@@ -107,17 +111,17 @@ lemma walk_symm (n : ℕ) : ∀ i j : ℕ, walk n i j = walk n j i := by
   | succ n ih => intro i j; simp only [walk, ih, or_comm]; ring
 
 lemma sum_range_two_mul {α : Type*} [AddCommMonoid α] (f : ℕ → α) (m : ℕ) :
-    ∑ k ∈ Finset.range (2 * m), f k = ∑ k ∈ Finset.range m, (f (2 * k) + f (2 * k + 1)) := by
+    ∑ k ∈ range (2 * m), f k = ∑ k ∈ range m, (f (2 * k) + f (2 * k + 1)) := by
   induction m with
   | zero => simp
   | succ m ih => rw [mul_add, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, ih, add_assoc]
 
 lemma sum_vec_mul_eq_walk (n : ℕ) : ∀ i j : ℕ,
-    ∑ k ∈ Finset.range (2 ^ n), (vec k i : ℚ) * (vec k j : ℚ) = walk n i j := by
+    ∑ k ∈ range (2 ^ n), (vec k i : ℚ) * (vec k j : ℚ) = walk n i j := by
   induction n with
   | zero =>
     intro i j
-    simp only [pow_zero, Finset.range_one, Finset.sum_singleton, vec, walk]
+    simp only [pow_zero, range_one, sum_singleton, vec, walk]
     by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp [hi, hj]
   | succ n ih =>
     intro i j
@@ -135,10 +139,10 @@ lemma sum_vec_mul_eq_walk (n : ℕ) : ∀ i j : ℕ,
       rw [vec_two_mul, vec_two_mul_add_one]
       simp only [stepE, stepD, Int.cast_add]
       by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp [hi, hj] <;> ring
-    simp only [hterm, Finset.sum_add_distrib, Finset.sum_ite_irrel, Finset.sum_const_zero, ih, walk]
+    simp only [hterm, sum_add_distrib, sum_ite_irrel, sum_const_zero, ih, walk]
 
 lemma sum_b_sq_eq_walk (n : ℕ) :
-    ∑ i ∈ Finset.range (2 ^ n), (b i : ℚ) ^ 2 = walk n 0 0 := by
+    ∑ i ∈ range (2 ^ n), (b i : ℚ) ^ 2 = walk n 0 0 := by
   have h := sum_vec_mul_eq_walk n 0 0
   simpa [b, sq] using h
 
@@ -250,7 +254,7 @@ lemma invX1_coeff (f : L1) (k : ℤ) : (invX1 f).coeff k = f.coeff (-k) := by
   | add f g hf hg => simp [hf, hg]
   | single i r =>
     rw [invX1_single, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, Finsupp.single_apply]
+      single_apply, single_apply]
     simp [neg_eq_iff_eq_neg]
 
 lemma embX_coeff (f : L1) (a b : ℤ) :
@@ -260,7 +264,7 @@ lemma embX_coeff (f : L1) (a b : ℤ) :
   | add f g hf hg => simp [hf, hg]; split_ifs <;> simp
   | single i r =>
     rw [embX_single, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, Finsupp.single_apply]
+      single_apply, single_apply]
     split_ifs <;> simp_all [Prod.ext_iff, eq_comm]
 
 lemma embY_coeff (f : L1) (a b : ℤ) :
@@ -270,7 +274,7 @@ lemma embY_coeff (f : L1) (a b : ℤ) :
   | add f g hf hg => simp [hf, hg]; split_ifs <;> simp
   | single i r =>
     rw [embY_single, AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, Finsupp.single_apply]
+      single_apply, single_apply]
     split_ifs <;> simp_all [Prod.ext_iff, eq_comm]
 
 lemma embQ1_apply (r : ℚ) : embQ1 r = AddMonoidAlgebra.single 0 r := rfl
@@ -309,60 +313,60 @@ lemma phi2_comp_embX_eq_psi2_comp_embY : phi2.comp embX = psi2.comp embY := by
 
 lemma phi2_ps_embY (F : PowerSeries L1) : phi2_ps (embY_ps F) = embY_ps F := by
   refine PowerSeries.ext fun n => ?_
-  simp only [phi2_ps, embY_ps, PowerSeries.coeff_map]
-  exact congrFun (congrArg DFunLike.coe phi2_comp_embY) (PowerSeries.coeff n F)
+  simp only [phi2_ps, embY_ps, coeff_map]
+  exact congrFun (congrArg DFunLike.coe phi2_comp_embY) (coeff n F)
 
 lemma psi2_ps_embX (F : PowerSeries L1) : psi2_ps (embX_ps F) = embX_ps F := by
   refine PowerSeries.ext fun n => ?_
-  simp only [psi2_ps, embX_ps, PowerSeries.coeff_map]
-  exact congrFun (congrArg DFunLike.coe psi2_comp_embX) (PowerSeries.coeff n F)
+  simp only [psi2_ps, embX_ps, coeff_map]
+  exact congrFun (congrArg DFunLike.coe psi2_comp_embX) (coeff n F)
 
 lemma phi2_ps_embX_eq_psi2_ps_embY (F : PowerSeries L1) :
     phi2_ps (embX_ps F) = psi2_ps (embY_ps F) := by
   refine PowerSeries.ext fun n => ?_
-  simp only [phi2_ps, psi2_ps, embX_ps, embY_ps, PowerSeries.coeff_map]
-  exact congrFun (congrArg DFunLike.coe phi2_comp_embX_eq_psi2_comp_embY) (PowerSeries.coeff n F)
+  simp only [phi2_ps, psi2_ps, embX_ps, embY_ps, coeff_map]
+  exact congrFun (congrArg DFunLike.coe phi2_comp_embX_eq_psi2_comp_embY) (coeff n F)
 
 noncomputable def W2_coeff (n : ℕ) : L2 :=
-  ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1),
+  ∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1),
     AddMonoidAlgebra.single ((i : ℤ), (j : ℤ)) (walk n i j)
 
 noncomputable def W1_coeff (n : ℕ) : L1 :=
-  ∑ i ∈ Finset.range (n + 1), AddMonoidAlgebra.single (i : ℤ) (walk n i 0)
+  ∑ i ∈ range (n + 1), AddMonoidAlgebra.single (i : ℤ) (walk n i 0)
 
 noncomputable def Wd_coeff (n : ℕ) : L1 :=
-  ∑ i ∈ Finset.range (n + 1), AddMonoidAlgebra.single (-(i : ℤ)) (walk n i i)
+  ∑ i ∈ range (n + 1), AddMonoidAlgebra.single (-(i : ℤ)) (walk n i i)
 
 lemma W2_coeff_apply (n : ℕ) (a b : ℤ) :
     (W2_coeff n).coeff (a, b) =
       if 0 ≤ a ∧ 0 ≤ b then walk n a.toNat b.toNat else 0 := by
-  simp only [W2_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp only [W2_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, single_apply]
   split_ifs with h
   · obtain ⟨ha, hb⟩ := h
     lift a to ℕ using ha
     lift b to ℕ using hb
-    simp only [Prod.mk.injEq, Nat.cast_inj, ite_and, Finset.sum_ite_irrel, Finset.sum_const_zero,
-      Finset.sum_ite_eq', Finset.mem_range, Int.toNat_natCast]
+    simp only [Prod.mk.injEq, Nat.cast_inj, ite_and, sum_ite_irrel, sum_const_zero,
+      sum_ite_eq', mem_range, Int.toNat_natCast]
     split_ifs <;> first | rfl | exact (walk_eq_zero_of_lt _ _ _ (by omega)).symm
-  · exact Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => if_neg (by simp; omega)
+  · exact sum_eq_zero fun i _ => sum_eq_zero fun j _ => if_neg (by simp; omega)
 
 lemma W1_coeff_apply (n : ℕ) (a : ℤ) :
     (W1_coeff n).coeff a = if 0 ≤ a then walk n a.toNat 0 else 0 := by
-  simp only [W1_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp only [W1_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, single_apply]
   split_ifs with ha
   · lift a to ℕ using ha
-    simp only [Nat.cast_inj, Finset.sum_ite_eq', Finset.mem_range, Int.toNat_natCast]
+    simp only [Nat.cast_inj, sum_ite_eq', mem_range, Int.toNat_natCast]
     split_ifs <;> first | rfl | exact (walk_eq_zero_of_lt _ _ _ (by omega)).symm
-  · exact Finset.sum_eq_zero fun i _ => if_neg (by omega)
+  · exact sum_eq_zero fun i _ => if_neg (by omega)
 
 lemma Wd_coeff_apply (n : ℕ) (a : ℤ) :
     (Wd_coeff n).coeff a = if a ≤ 0 then walk n (-a).toNat (-a).toNat else 0 := by
-  simp only [Wd_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp only [Wd_coeff, coeff_sum, AddMonoidAlgebra.coeff_single, single_apply]
   split_ifs with ha
   · obtain ⟨k, rfl⟩ : ∃ k : ℕ, a = -k := ⟨(-a).toNat, by omega⟩
-    simp only [neg_inj, neg_neg, Nat.cast_inj, Finset.sum_ite_eq', Finset.mem_range, Int.toNat_natCast]
+    simp only [neg_inj, neg_neg, Nat.cast_inj, sum_ite_eq', mem_range, Int.toNat_natCast]
     split_ifs <;> first | rfl | exact (walk_eq_zero_of_lt _ _ _ (by omega)).symm
-  · exact Finset.sum_eq_zero fun i _ => if_neg (by omega)
+  · exact sum_eq_zero fun i _ => if_neg (by omega)
 
 noncomputable def W2 : PowerSeries L2 := PowerSeries.mk W2_coeff
 noncomputable def W1 : PowerSeries L1 := PowerSeries.mk W1_coeff
@@ -411,27 +415,27 @@ lemma psi2_stepPoly : psi2 stepPoly = stepPoly := by
 
 lemma phi2_ps_Kr : phi2_ps Kr = Kr := by
   unfold Kr
-  simp [phi2_ps, PowerSeries.map_X, PowerSeries.map_C, phi2_stepPoly]
+  simp [phi2_ps, map_X, map_C, phi2_stepPoly]
 
 lemma psi2_ps_Kr : psi2_ps Kr = Kr := by
   unfold Kr
-  simp [psi2_ps, PowerSeries.map_X, PowerSeries.map_C, psi2_stepPoly]
+  simp [psi2_ps, map_X, map_C, psi2_stepPoly]
 
-lemma R1_coeff_zero : PowerSeries.coeff 0 R1 = 0 := by
+lemma R1_coeff_zero : coeff 0 R1 = 0 := by
   unfold R1
-  simp [mul_assoc, PowerSeries.coeff_zero_X_mul]
+  simp [mul_assoc, coeff_zero_X_mul]
 
 lemma R1_coeff_succ (n : ℕ) :
-    PowerSeries.coeff (n + 1) R1 =
+    coeff (n + 1) R1 =
       (1 + x1 1) * W1_coeff n - AddMonoidAlgebra.single 0 ((1 / 2 : ℚ) * walk n 0 0) := by
   unfold R1
-  rw [map_sub, mul_assoc, mul_assoc, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_succ_X_mul,
-      PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul]
-  simp only [W1, W0, embQ1_ps, PowerSeries.coeff_map, PowerSeries.coeff_mk, embQ1_apply,
+  rw [map_sub, mul_assoc, mul_assoc, coeff_succ_X_mul, coeff_succ_X_mul,
+      coeff_C_mul, coeff_C_mul]
+  simp only [W1, W0, embQ1_ps, coeff_map, coeff_mk, embQ1_apply,
     AddMonoidAlgebra.single_mul_single, add_zero]
 
 lemma R1_coeff_succ_apply (n : ℕ) (a : ℤ) :
-    (PowerSeries.coeff (n + 1) R1).coeff a =
+    (coeff (n + 1) R1).coeff a =
       (if 0 ≤ a then walk n a.toNat 0 else 0) +
       (if 1 ≤ a then walk n (a - 1).toNat 0 else 0) -
       (if a = 0 then (1 / 2 : ℚ) * walk n 0 0 else 0) := by
@@ -445,7 +449,7 @@ lemma R1_coeff_succ_apply (n : ℕ) (a : ℤ) :
       simp [h, h']
     · have h' : ¬(0 ≤ a - 1) := by omega
       simp [h, h']
-  rw [hx1, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+  rw [hx1, AddMonoidAlgebra.coeff_single, single_apply]
   by_cases ha : a = 0
   · subst ha; simp
   · have hne : (0 : ℤ) ≠ a := fun h => ha h.symm
@@ -457,32 +461,32 @@ lemma walk_func_eq :
   refine PowerSeries.ext fun n => ?_
   cases n with
   | zero =>
-    have hL : PowerSeries.coeff 0 (PowerSeries.C (xy2 1 1) * Kr * W2) = xy2 1 1 := by
+    have hL : coeff 0 (PowerSeries.C (xy2 1 1) * Kr * W2) = xy2 1 1 := by
       unfold Kr
-      rw [mul_sub, mul_one, sub_mul, map_sub, PowerSeries.coeff_C_mul]
+      rw [mul_sub, mul_one, sub_mul, map_sub, coeff_C_mul]
       have h2 : PowerSeries.C (xy2 1 1) * (PowerSeries.X * PowerSeries.C stepPoly) * W2 =
           PowerSeries.X * (PowerSeries.C (xy2 1 1 * stepPoly) * W2) := by
         rw [map_mul]; ring
-      rw [h2, PowerSeries.coeff_zero_X_mul, sub_zero]
-      simp only [W2, PowerSeries.coeff_mk, W2_coeff]
+      rw [h2, coeff_zero_X_mul, sub_zero]
+      simp only [W2, coeff_mk, W2_coeff]
       simp [walk, xy2]
-    have hR : PowerSeries.coeff 0 (PowerSeries.C (xy2 1 1) - embX_ps R1 - embY_ps R1) = xy2 1 1 := by
-      simp only [map_sub, PowerSeries.coeff_C, ↓reduceIte, embX_ps, embY_ps, PowerSeries.coeff_map,
+    have hR : coeff 0 (PowerSeries.C (xy2 1 1) - embX_ps R1 - embY_ps R1) = xy2 1 1 := by
+      simp only [map_sub, coeff_C, ↓reduceIte, embX_ps, embY_ps, coeff_map,
         R1_coeff_zero, map_zero, sub_zero]
     rw [hL, hR]
   | succ n =>
-    have hL : PowerSeries.coeff (n + 1) (PowerSeries.C (xy2 1 1) * Kr * W2) =
+    have hL : coeff (n + 1) (PowerSeries.C (xy2 1 1) * Kr * W2) =
         xy2 1 1 * W2_coeff (n + 1) - (xy2 1 1 * stepPoly) * W2_coeff n := by
       unfold Kr
-      rw [mul_sub, mul_one, sub_mul, map_sub, PowerSeries.coeff_C_mul]
+      rw [mul_sub, mul_one, sub_mul, map_sub, coeff_C_mul]
       have h2 : PowerSeries.C (xy2 1 1) * (PowerSeries.X * PowerSeries.C stepPoly) * W2 =
           PowerSeries.X * (PowerSeries.C (xy2 1 1 * stepPoly) * W2) := by
         rw [map_mul]; ring
-      rw [h2, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul]
-      simp [W2, PowerSeries.coeff_mk]
-    have hR : PowerSeries.coeff (n + 1) (PowerSeries.C (xy2 1 1) - embX_ps R1 - embY_ps R1) =
-        -embX (PowerSeries.coeff (n + 1) R1) - embY (PowerSeries.coeff (n + 1) R1) := by
-      simp [embX_ps, embY_ps, PowerSeries.coeff_C, PowerSeries.coeff_map]
+      rw [h2, coeff_succ_X_mul, coeff_C_mul]
+      simp [W2, coeff_mk]
+    have hR : coeff (n + 1) (PowerSeries.C (xy2 1 1) - embX_ps R1 - embY_ps R1) =
+        -embX (coeff (n + 1) R1) - embY (coeff (n + 1) R1) := by
+      simp [embX_ps, embY_ps, coeff_C, coeff_map]
     rw [hL, hR]
     apply AddMonoidAlgebra.ext
     ext ⟨a, b⟩
@@ -588,9 +592,9 @@ lemma orbit_sum_eq :
   have h2 := congrArg phi2_ps walk_func_eq
   have h3 := congrArg psi2_ps walk_func_eq
   have hphiC : phi2_ps (PowerSeries.C (xy2 1 1)) = PowerSeries.C (xy2 (-1) 0) := by
-    simp [phi2_ps, PowerSeries.map_C, phi2_xy2]
+    simp [phi2_ps, map_C, phi2_xy2]
   have hpsiC : psi2_ps (PowerSeries.C (xy2 1 1)) = PowerSeries.C (xy2 0 (-1)) := by
-    simp [psi2_ps, PowerSeries.map_C, psi2_xy2]
+    simp [psi2_ps, map_C, psi2_xy2]
   simp only [map_mul, map_sub, hphiC, hpsiC, phi2_ps_Kr, psi2_ps_Kr,
     phi2_ps_embY, psi2_ps_embX, phi2_ps_embX_eq_psi2_ps_embY] at h2 h3
   simp only [map_add, map_sub]
@@ -603,16 +607,16 @@ noncomputable def singleL1 (i : ℤ) : ℚ →ₗ[ℚ] L1 where
   map_add' r s := by
     apply AddMonoidAlgebra.ext; apply Finsupp.ext; intro k
     simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply]
+      single_apply]
     split_ifs <;> ring
   map_smul' c r := by
     apply AddMonoidAlgebra.ext; apply Finsupp.ext; intro k
     simp only [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply, smul_eq_mul, RingHom.id_apply]
+      single_apply, smul_eq_mul, RingHom.id_apply]
     split_ifs <;> ring
 
 noncomputable def ctY2 (f : L2) : L1 :=
-  Finsupp.lsum ℚ (fun p : ℤ × ℤ => if p.2 = 0 then singleL1 p.1 else 0) f.coeff
+  lsum ℚ (fun p : ℤ × ℤ => if p.2 = 0 then singleL1 p.1 else 0) f.coeff
 
 lemma ctY2_zero : ctY2 0 = 0 := by simp [ctY2]
 
@@ -628,7 +632,7 @@ lemma ctY2_sum {ι : Type*} (s : Finset ι) (f : ι → L2) :
   induction s using Finset.induction_on with
   | empty => exact ctY2_zero
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, ctY2_add, ih, Finset.sum_insert ha]
+    rw [sum_insert ha, ctY2_add, ih, sum_insert ha]
 
 lemma ctY2_single (i j : ℤ) (r : ℚ) :
     ctY2 (AddMonoidAlgebra.single (i, j) r) =
@@ -654,54 +658,54 @@ lemma ctY2_embX_mul (g : L1) (f : L2) : ctY2 (embX g * f) = g * ctY2 f := by
       · simp
 
 noncomputable def ctY_ps (F : PowerSeries L2) : PowerSeries L1 :=
-  PowerSeries.mk (fun n => ctY2 (PowerSeries.coeff n F))
+  PowerSeries.mk (fun n => ctY2 (coeff n F))
 
 lemma ctY_ps_add (F G : PowerSeries L2) : ctY_ps (F + G) = ctY_ps F + ctY_ps G := by
-  refine PowerSeries.ext fun n => ?_; simp [ctY_ps, PowerSeries.coeff_mk, ctY2_add]
+  refine PowerSeries.ext fun n => ?_; simp [ctY_ps, coeff_mk, ctY2_add]
 
 lemma ctY_ps_sub (F G : PowerSeries L2) : ctY_ps (F - G) = ctY_ps F - ctY_ps G := by
-  refine PowerSeries.ext fun n => ?_; simp [ctY_ps, PowerSeries.coeff_mk, ctY2_sub]
+  refine PowerSeries.ext fun n => ?_; simp [ctY_ps, coeff_mk, ctY2_sub]
 
 lemma ctY_ps_embX_mul (G : PowerSeries L1) (F : PowerSeries L2) :
     ctY_ps (embX_ps G * F) = G * ctY_ps F := by
   refine PowerSeries.ext fun n => ?_
-  simp only [ctY_ps, embX_ps, PowerSeries.coeff_mk, PowerSeries.coeff_mul, PowerSeries.coeff_map]
+  simp only [ctY_ps, embX_ps, coeff_mk, PowerSeries.coeff_mul, coeff_map]
   rw [ctY2_sum]
-  refine Finset.sum_congr rfl fun p _ => ?_
+  refine sum_congr rfl fun p _ => ?_
   rw [ctY2_embX_mul]
 
 lemma ctY_ps_one : ctY_ps 1 = 1 := by
   refine PowerSeries.ext fun n => ?_
   cases n with
   | zero =>
-    simp only [ctY_ps, PowerSeries.coeff_mk, PowerSeries.coeff_zero_eq_constantCoeff, map_one]
+    simp only [ctY_ps, coeff_mk, coeff_zero_eq_constantCoeff, map_one]
     change ctY2 (AddMonoidAlgebra.single (0, 0) 1) = AddMonoidAlgebra.single 0 1
     simp [ctY2_single]
   | succ n =>
-    simp [ctY_ps, PowerSeries.coeff_mk, ctY2_zero]
+    simp [ctY_ps, coeff_mk, ctY2_zero]
 
 lemma ctY_ps_C_xy11_W2 : ctY_ps (PowerSeries.C (xy2 1 1) * W2) = 0 := by
   refine PowerSeries.ext fun n => ?_
-  simp only [ctY_ps, W2, PowerSeries.coeff_mk, PowerSeries.coeff_C_mul, map_zero]
+  simp only [ctY_ps, W2, coeff_mk, coeff_C_mul, map_zero]
   unfold W2_coeff xy2
-  rw [Finset.mul_sum, ctY2_sum]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  rw [Finset.mul_sum, ctY2_sum]
-  refine Finset.sum_eq_zero fun j _ => ?_
+  rw [mul_sum, ctY2_sum]
+  refine sum_eq_zero fun i _ => ?_
+  rw [mul_sum, ctY2_sum]
+  refine sum_eq_zero fun j _ => ?_
   rw [AddMonoidAlgebra.single_mul_single, ctY2_single]
   have hne : (1 : ℤ) + (j : ℤ) ≠ 0 := by omega
   simp [hne]
 
 lemma ctY_ps_C_xy0m1_psiW2 : ctY_ps (PowerSeries.C (xy2 0 (-1)) * psi2_ps W2) = 0 := by
   refine PowerSeries.ext fun n => ?_
-  simp only [ctY_ps, psi2_ps, W2, PowerSeries.coeff_mk, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_map, map_zero]
+  simp only [ctY_ps, psi2_ps, W2, coeff_mk, coeff_C_mul,
+    coeff_map, map_zero]
   unfold W2_coeff xy2
   simp_rw [map_sum, psi2_single]
-  rw [Finset.mul_sum, ctY2_sum]
-  refine Finset.sum_eq_zero fun i _ => ?_
-  rw [Finset.mul_sum, ctY2_sum]
-  refine Finset.sum_eq_zero fun j _ => ?_
+  rw [mul_sum, ctY2_sum]
+  refine sum_eq_zero fun i _ => ?_
+  rw [mul_sum, ctY2_sum]
+  refine sum_eq_zero fun j _ => ?_
   rw [AddMonoidAlgebra.single_mul_single, ctY2_single]
   have hne : (-1 : ℤ) + -(j : ℤ) ≠ 0 := by omega
   simp [hne]
@@ -709,17 +713,17 @@ lemma ctY_ps_C_xy0m1_psiW2 : ctY_ps (PowerSeries.C (xy2 0 (-1)) * psi2_ps W2) = 
 lemma ctY_ps_C_xym10_phiW2 :
     ctY_ps (PowerSeries.C (xy2 (-1) 0) * phi2_ps W2) = PowerSeries.C (x1 (-1)) * Wd := by
   have h1 : PowerSeries.C (xy2 (-1) 0) = embX_ps (PowerSeries.C (x1 (-1))) := by
-    simp [embX_ps, PowerSeries.map_C, embX_x1]
+    simp [embX_ps, map_C, embX_x1]
   rw [h1, ctY_ps_embX_mul]
   congr 1
   refine PowerSeries.ext fun n => ?_
-  simp only [ctY_ps, phi2_ps, W2, Wd, PowerSeries.coeff_mk, PowerSeries.coeff_map]
+  simp only [ctY_ps, phi2_ps, W2, Wd, coeff_mk, coeff_map]
   unfold W2_coeff Wd_coeff
   simp_rw [map_sum, phi2_single]
   rw [ctY2_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
+  refine sum_congr rfl fun i hi => ?_
   rw [ctY2_sum]
-  rw [Finset.sum_eq_single i]
+  rw [sum_eq_single i]
   · rw [ctY2_single]
     simp
   · intro j _ hji
@@ -736,10 +740,10 @@ lemma Kr_mul_U : Kr * U_ps = 1 := by
   rw [sub_mul, one_mul, map_sub]
   cases n with
   | zero =>
-    simp [mul_assoc, PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_mk]
+    simp [mul_assoc, coeff_zero_X_mul, coeff_mk]
   | succ n =>
-    rw [mul_assoc, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk,
-        PowerSeries.coeff_mk, pow_succ', sub_self]
+    rw [mul_assoc, coeff_succ_X_mul, coeff_C_mul, coeff_mk,
+        coeff_mk, pow_succ', sub_self]
     simp
 
 noncomputable def a0 : L1 := 1 + x1 1
@@ -766,7 +770,7 @@ lemma ctY_Kr_eq :
         PowerSeries.C (xy2 1 1 + xy2 0 (-1)) := by
     unfold Kr
     rw [stepPoly_decomp]
-    simp only [embX_ps, map_sub, map_add, map_mul, map_one, PowerSeries.map_X, PowerSeries.map_C]
+    simp only [embX_ps, map_sub, map_add, map_mul, map_one, map_X, map_C]
     ring
   have h := congrArg ctY_ps Kr_mul_U
   rw [ctY_ps_one, hKr, sub_mul, ctY_ps_sub, ctY_ps_embX_mul, mul_assoc, ctY_ps_embX_mul] at h
@@ -793,7 +797,7 @@ lemma orbit_ctY_eq :
       PowerSeries.C (xy2 1 1 + xy2 0 (-1)) * U_ps -
         embX_ps (PowerSeries.C (x1 (-1)) + 2 * R1) * U_ps := by
     have hx : embX_ps (PowerSeries.C (x1 (-1))) = PowerSeries.C (xy2 (-1) 0) := by
-      simp [embX_ps, PowerSeries.map_C, embX_x1]
+      simp [embX_ps, map_C, embX_x1]
     simp only [map_add, map_sub, map_mul, map_ofNat, hx]
     ring
   rw [hR_split, ctY_ps_sub, ctY_ps_embX_mul] at h2
@@ -815,7 +819,7 @@ lemma orbit_ctY_eq :
 
 lemma ctY2_stepPoly_pow (n : ℕ) :
     ctY2 (stepPoly ^ n) =
-      ∑ m ∈ Finset.range (n / 2 + 1),
+      ∑ m ∈ range (n / 2 + 1),
         ((Nat.choose n (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) • (b0 ^ (n - m)) := by
   have hsp : stepPoly = embX b0 + (embX a0 * xy2 0 1 + embX c0 * xy2 0 (-1)) := by
     rw [stepPoly_decomp]
@@ -838,12 +842,12 @@ lemma ctY2_stepPoly_pow (n : ℕ) :
         if k % 2 = 0 then ((Nat.choose k (k / 2) : ℕ) : ℚ) • (b0 ^ (k / 2)) else 0 := by
     intro k
     rw [add_pow, ctY2_sum]
-    have hterm : ∀ r ∈ Finset.range (k + 1),
+    have hterm : ∀ r ∈ range (k + 1),
         ctY2 ((embX a0 * xy2 0 1) ^ r * (embX c0 * xy2 0 (-1)) ^ (k - r) *
           (Nat.choose k r : L2)) =
         if 2 * r = k then ((Nat.choose k r : ℕ) : ℚ) • (b0 ^ r) else 0 := by
       intro r hr
-      have hrle : r ≤ k := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
+      have hrle : r ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hr)
       have hpow1 : (xy2 0 1) ^ r = xy2 0 (r : ℤ) := by
         clear hr hrle
         induction r with
@@ -890,22 +894,22 @@ lemma ctY2_stepPoly_pow (n : ℕ) :
         rfl
       · have hne : (r : ℤ) + -(k - r : ℕ) ≠ 0 := mt hcond.mp h2r
         simp [hne, h2r]
-    rw [Finset.sum_congr rfl hterm]
+    rw [sum_congr rfl hterm]
     by_cases heven : k % 2 = 0
     · simp only [heven, ↓reduceIte]
-      rw [Finset.sum_eq_single (k / 2)]
+      rw [sum_eq_single (k / 2)]
       · have h2 : 2 * (k / 2) = k := by omega
         simp [h2]
       · intro r _ hr
         have hne : 2 * r ≠ k := by omega
         simp [hne]
       · intro hmem
-        exact absurd (Finset.mem_range.mpr (by omega)) hmem
+        exact absurd (mem_range.mpr (by omega)) hmem
     · simp only [heven, ↓reduceIte]
-      refine Finset.sum_eq_zero fun r _ => ?_
+      refine sum_eq_zero fun r _ => ?_
       have hne : 2 * r ≠ k := by omega
       simp [hne]
-  have houter : ∀ k ∈ Finset.range (n + 1),
+  have houter : ∀ k ∈ range (n + 1),
       ctY2 (embX b0 ^ k * (embX a0 * xy2 0 1 + embX c0 * xy2 0 (-1)) ^ (n - k) *
         (Nat.choose n k : L2)) =
       if (n - k) % 2 = 0 then
@@ -913,7 +917,7 @@ lemma ctY2_stepPoly_pow (n : ℕ) :
           (b0 ^ (n - (n - k) / 2))
       else 0 := by
     intro k hk
-    have hkle : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+    have hkle : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
     have hnat : ((Nat.choose n k : ℕ) : L2) = embX (((Nat.choose n k : ℕ) : ℚ) • (1 : L1)) := by
       rw [embX_smul, map_one, ← Algebra.algebraMap_eq_smul_one]
       exact (map_natCast (algebraMap ℚ L2) (Nat.choose n k)).symm
@@ -931,28 +935,28 @@ lemma ctY2_stepPoly_pow (n : ℕ) :
       push_cast
       rw [mul_comm]
     · rw [mul_zero]
-  rw [Finset.sum_congr rfl houter]
+  rw [sum_congr rfl houter]
   -- Reindex k ↦ m = (n - k) / 2
   symm
-  refine Finset.sum_bij_ne_zero (fun m _ _ => n - 2 * m) ?_ ?_ ?_ ?_
+  refine sum_bij_ne_zero (fun m _ _ => n - 2 * m) ?_ ?_ ?_ ?_
   · intro m hm _
-    simp only [Finset.mem_range] at hm ⊢
+    simp only [mem_range] at hm ⊢
     omega
   · intro m₁ hm₁ _ m₂ hm₂ _ h
-    simp only [Finset.mem_range] at hm₁ hm₂
+    simp only [mem_range] at hm₁ hm₂
     omega
   · intro k hk hne
-    simp only [Finset.mem_range] at hk
+    simp only [mem_range] at hk
     have hev : (n - k) % 2 = 0 := by
       by_contra hodd
       simp [hodd] at hne
-    refine ⟨(n - k) / 2, Finset.mem_range.mpr (by omega), ?_, by omega⟩
+    refine ⟨(n - k) / 2, mem_range.mpr (by omega), ?_, by omega⟩
     have hsub : n - (n - 2 * ((n - k) / 2)) = 2 * ((n - k) / 2) := by omega
     have h2 : 2 * ((n - k) / 2) = n - k := by omega
     rw [h2]
     simpa [hev] using hne
   · intro m hm _
-    simp only [Finset.mem_range] at hm
+    simp only [mem_range] at hm
     have hsub : n - (n - 2 * m) = 2 * m := by omega
     have hev : (2 * m) % 2 = 0 := by omega
     have hdiv : (2 * m) / 2 = m := by omega
@@ -990,31 +994,31 @@ lemma ctY2_stepPoly_rec (n : ℕ) (hn : 1 ≤ n) :
   rw [ctY2_stepPoly_pow (n + 1), ctY2_stepPoly_pow n, ctY2_stepPoly_pow (n - 1)]
   set K : ℕ := (n + 1) / 2 + 1
   have pad : ∀ k ≤ n + 1,
-      ∑ m ∈ Finset.range (k / 2 + 1),
+      ∑ m ∈ range (k / 2 + 1),
         ((Nat.choose k (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) • (b0 ^ (k - m)) =
-      ∑ m ∈ Finset.range K,
+      ∑ m ∈ range K,
         ((Nat.choose k (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) • (b0 ^ (k - m)) := by
     intro k hk
-    refine Finset.sum_subset (Finset.range_mono (by omega)) ?_
+    refine sum_subset (range_mono (by omega)) ?_
     intro m hm hnot
-    simp only [Finset.mem_range] at hm hnot
+    simp only [mem_range] at hm hnot
     have hlt : k < 2 * m := by omega
     simp [Nat.choose_eq_zero_of_lt hlt]
   rw [pad n (by omega), pad (n - 1) (by omega)]
-  rw [Finset.mul_sum, Finset.mul_sum, Finset.smul_sum, Finset.smul_sum, Finset.smul_sum]
+  rw [mul_sum, mul_sum, smul_sum, smul_sum, smul_sum]
   -- Split the (b0^2 - 4•b0) sum into two sums and reindex the -4•b0 sum by m ↦ m + 1
   have hsplit :
-      ∑ m ∈ Finset.range K,
+      ∑ m ∈ range K,
         (n : ℚ) • ((b0 ^ 2 - (4 : ℚ) • b0) *
           (((Nat.choose (n - 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) • b0 ^ (n - 1 - m))) =
-      ∑ m ∈ Finset.range K,
+      ∑ m ∈ range K,
         ((n : ℚ) * ((Nat.choose (n - 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ)) •
           b0 ^ (n + 1 - m) -
-      ∑ m ∈ Finset.range K,
+      ∑ m ∈ range K,
         (if m = 0 then (0 : ℚ) else
           4 * (n : ℚ) * ((Nat.choose (n - 1) (2 * m - 2) *
             Nat.choose (2 * m - 2) (m - 1) : ℕ) : ℚ)) • b0 ^ (n + 1 - m) := by
-    have h1 : ∀ m ∈ Finset.range K,
+    have h1 : ∀ m ∈ range K,
         (n : ℚ) • ((b0 ^ 2 - (4 : ℚ) • b0) *
           (((Nat.choose (n - 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) • b0 ^ (n - 1 - m))) =
         ((n : ℚ) * ((Nat.choose (n - 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ)) •
@@ -1022,7 +1026,7 @@ lemma ctY2_stepPoly_rec (n : ℕ) (hn : 1 ≤ n) :
         (4 * (n : ℚ) * ((Nat.choose (n - 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ)) •
           b0 ^ (n - m) := by
       intro m hm
-      simp only [Finset.mem_range] at hm
+      simp only [mem_range] at hm
       rw [sub_mul, mul_smul_comm, mul_smul_comm, smul_mul_assoc, smul_smul, smul_sub,
           smul_smul, smul_smul]
       by_cases hle : 2 * m ≤ n - 1
@@ -1034,7 +1038,7 @@ lemma ctY2_stepPoly_rec (n : ℕ) (hn : 1 ≤ n) :
         congr 2; ring
       · have hch : Nat.choose (n - 1) (2 * m) = 0 := Nat.choose_eq_zero_of_lt (by omega)
         simp [hch]
-    rw [Finset.sum_congr rfl h1, Finset.sum_sub_distrib]
+    rw [sum_congr rfl h1, sum_sub_distrib]
     congr 1
     -- Reindex second sum: m ↦ m + 1
     have hKpos : 0 < K := by omega
@@ -1046,44 +1050,44 @@ lemma ctY2_stepPoly_rec (n : ℕ) (hn : 1 ≤ n) :
       simp [Nat.choose_eq_zero_of_lt hlt]
     conv_lhs =>
       rw [show K = (K - 1) + 1 by omega, Finset.sum_range_succ, hlast, add_zero]
-    refine Finset.sum_bij (fun m _ => m + 1) ?_ ?_ ?_ ?_
+    refine sum_bij (fun m _ => m + 1) ?_ ?_ ?_ ?_
     · intro m hm
-      simp only [Finset.mem_range, Finset.mem_Ico] at hm ⊢
+      simp only [mem_range, mem_Ico] at hm ⊢
       omega
     · intro m₁ _ m₂ _ h; omega
     · intro m hm
-      simp only [Finset.mem_Ico, Finset.mem_range] at hm ⊢
+      simp only [mem_Ico, mem_range] at hm ⊢
       exact ⟨m - 1, by omega, by omega⟩
     · intro m hm
-      simp only [Finset.mem_range] at hm
+      simp only [mem_range] at hm
       have hne : m + 1 ≠ 0 := by omega
       have h2m : 2 * (m + 1) - 2 = 2 * m := by omega
       have hm1 : m + 1 - 1 = m := by omega
       have hexp : n + 1 - (m + 1) = n - m := by omega
       simp [hne, h2m, hm1, hexp]
   rw [hsplit]
-  have hmid : ∀ m ∈ Finset.range K,
+  have hmid : ∀ m ∈ range K,
       (2 * n + 1 : ℚ) • (b0 * (((Nat.choose n (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) •
         b0 ^ (n - m))) =
       ((2 * n + 1 : ℚ) * ((Nat.choose n (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ)) •
         b0 ^ (n + 1 - m) := by
     intro m hm
-    simp only [Finset.mem_range] at hm
+    simp only [mem_range] at hm
     rw [mul_smul_comm, smul_smul]
     by_cases hle : 2 * m ≤ n
     · have hexp : b0 * b0 ^ (n - m) = b0 ^ (n + 1 - m) := by
         rw [← pow_succ']; congr 1; omega
       rw [hexp]
     · simp [Nat.choose_eq_zero_of_lt (by omega : n < 2 * m)]
-  rw [Finset.sum_congr rfl hmid]
-  have hfirst : ∀ m ∈ Finset.range K,
+  rw [sum_congr rfl hmid]
+  have hfirst : ∀ m ∈ range K,
       (n + 1 : ℚ) • (((Nat.choose (n + 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ) •
         b0 ^ (n + 1 - m)) =
       ((n + 1 : ℚ) * ((Nat.choose (n + 1) (2 * m) * Nat.choose (2 * m) m : ℕ) : ℚ)) •
         b0 ^ (n + 1 - m) := fun _ _ => smul_smul _ _ _
-  rw [Finset.sum_congr rfl hfirst]
-  rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_eq_zero fun m _ => ?_
+  rw [sum_congr rfl hfirst]
+  rw [← sum_sub_distrib, ← sum_sub_distrib, ← sum_add_distrib]
+  refine sum_eq_zero fun m _ => ?_
   rw [← sub_smul, ← sub_smul, ← add_smul]
   have hcomb :
       ((n + 1 : ℚ) * ↑((n + 1).choose (2 * m) * (2 * m).choose m) -
@@ -1098,7 +1102,7 @@ noncomputable def Delta1 : PowerSeries L1 :=
   (1 - PowerSeries.X * PowerSeries.C b0) ^ 2 - 4 * PowerSeries.X ^ 2 * PowerSeries.C b0
 
 lemma ctY_U_ode :
-    Delta1 * PowerSeries.derivative L1 (ctY_ps U_ps) =
+    Delta1 * derivative L1 (ctY_ps U_ps) =
       (PowerSeries.C b0 - PowerSeries.X * PowerSeries.C (b0 ^ 2 - (4 : ℚ) • b0)) * ctY_ps U_ps := by
   have hD : Delta1 = 1 - PowerSeries.X * PowerSeries.C ((2 : ℚ) • b0) +
       PowerSeries.X ^ 2 * PowerSeries.C (b0 ^ 2 - (4 : ℚ) • b0) := by
@@ -1113,12 +1117,12 @@ lemma ctY_U_ode :
     linear_combination -PowerSeries.X * h2 - PowerSeries.X ^ 2 * h4
   refine PowerSeries.ext fun n => ?_
   rw [hD]
-  have h_coeff : ∀ k : ℕ, PowerSeries.coeff k (ctY_ps U_ps) = ctY2 (stepPoly ^ k) := fun k => by
-    simp [ctY_ps, U_ps, PowerSeries.coeff_mk]
-  have h_deriv : ∀ k : ℕ, PowerSeries.coeff k (PowerSeries.derivative L1 (ctY_ps U_ps)) =
+  have h_coeff : ∀ k : ℕ, coeff k (ctY_ps U_ps) = ctY2 (stepPoly ^ k) := fun k => by
+    simp [ctY_ps, U_ps, coeff_mk]
+  have h_deriv : ∀ k : ℕ, coeff k (derivative L1 (ctY_ps U_ps)) =
       ((k + 1 : ℚ)) • ctY2 (stepPoly ^ (k + 1)) := by
     intro k
-    rw [PowerSeries.coeff_derivative, h_coeff (k + 1), mul_comm]
+    rw [coeff_derivative, h_coeff (k + 1), mul_comm]
     have hcast : ((k : L1) + 1) = algebraMap ℚ L1 ((k : ℚ) + 1) := by
       rw [map_add, map_natCast, map_one]
     rw [hcast, ← Algebra.smul_def]
@@ -1127,48 +1131,48 @@ lemma ctY_U_ode :
     rw [add_mul, sub_mul, one_mul, map_add, map_sub,
         mul_assoc PowerSeries.X, mul_assoc (PowerSeries.X ^ 2),
         pow_two, mul_assoc PowerSeries.X,
-        PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_zero_X_mul, sub_zero, add_zero,
-        h_deriv 0, sub_mul, map_sub, PowerSeries.coeff_C_mul, mul_assoc PowerSeries.X,
-        PowerSeries.coeff_zero_X_mul, sub_zero, h_coeff 0]
+        coeff_zero_X_mul, coeff_zero_X_mul, sub_zero, add_zero,
+        h_deriv 0, sub_mul, map_sub, coeff_C_mul, mul_assoc PowerSeries.X,
+        coeff_zero_X_mul, sub_zero, h_coeff 0]
     simp only [Nat.cast_zero, zero_add, one_smul]
     rw [ctY2_stepPoly_pow 1, ctY2_stepPoly_pow 0]
     simp
   | succ n =>
-    have hL : PowerSeries.coeff (n + 1)
+    have hL : coeff (n + 1)
         ((1 - PowerSeries.X * PowerSeries.C ((2 : ℚ) • b0) +
           PowerSeries.X ^ 2 * PowerSeries.C (b0 ^ 2 - (4 : ℚ) • b0)) *
-          PowerSeries.derivative L1 (ctY_ps U_ps)) =
+          derivative L1 (ctY_ps U_ps)) =
         ((n + 2 : ℚ)) • ctY2 (stepPoly ^ (n + 2)) -
         ((2 * (n + 1) : ℚ)) • (b0 * ctY2 (stepPoly ^ (n + 1))) +
         ((n : ℚ)) • ((b0 ^ 2 - (4 : ℚ) • b0) * ctY2 (stepPoly ^ n)) := by
       rw [add_mul, sub_mul, one_mul, map_add, map_sub,
-          mul_assoc PowerSeries.X, PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul,
+          mul_assoc PowerSeries.X, coeff_succ_X_mul, coeff_C_mul,
           h_deriv (n + 1), h_deriv n]
-      have hx2 : PowerSeries.coeff (n + 1)
+      have hx2 : coeff (n + 1)
           (PowerSeries.X ^ 2 * PowerSeries.C (b0 ^ 2 - (4 : ℚ) • b0) *
-            PowerSeries.derivative L1 (ctY_ps U_ps)) =
+            derivative L1 (ctY_ps U_ps)) =
           ((n : ℚ)) • ((b0 ^ 2 - (4 : ℚ) • b0) * ctY2 (stepPoly ^ n)) := by
         rw [pow_two, mul_assoc PowerSeries.X, mul_assoc PowerSeries.X,
-            PowerSeries.coeff_succ_X_mul, mul_assoc PowerSeries.X]
+            coeff_succ_X_mul, mul_assoc PowerSeries.X]
         cases n with
         | zero =>
-          rw [PowerSeries.coeff_zero_X_mul]
+          rw [coeff_zero_X_mul]
           simp
         | succ m =>
-          rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul, h_deriv m]
+          rw [coeff_succ_X_mul, coeff_C_mul, h_deriv m]
           rw [mul_smul_comm]
           push_cast
           rfl
       rw [hx2, smul_mul_assoc, mul_smul_comm, smul_smul]
       push_cast
       congr 2; congr 1; ring
-    have hR : PowerSeries.coeff (n + 1)
+    have hR : coeff (n + 1)
         ((PowerSeries.C b0 - PowerSeries.X * PowerSeries.C (b0 ^ 2 - (4 : ℚ) • b0)) *
           ctY_ps U_ps) =
         b0 * ctY2 (stepPoly ^ (n + 1)) -
           (b0 ^ 2 - (4 : ℚ) • b0) * ctY2 (stepPoly ^ n) := by
-      rw [sub_mul, map_sub, PowerSeries.coeff_C_mul, mul_assoc PowerSeries.X,
-          PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul, h_coeff (n + 1), h_coeff n]
+      rw [sub_mul, map_sub, coeff_C_mul, mul_assoc PowerSeries.X,
+          coeff_succ_X_mul, coeff_C_mul, h_coeff (n + 1), h_coeff n]
     rw [hL, hR]
     have hrec := ctY2_stepPoly_rec (n + 1) (by omega)
     simp only [Nat.add_sub_cancel] at hrec
@@ -1192,17 +1196,17 @@ lemma ctY_U_ode :
     exact sub_eq_zero.mp hsub_eq
 
 lemma eq_C_of_derivative_eq_zero {R : Type*} [CommRing R] [Algebra ℚ R]
-    (H : PowerSeries R) (h0 : PowerSeries.constantCoeff H = 1)
-    (hd : PowerSeries.derivative R H = 0) : H = 1 := by
+    (H : PowerSeries R) (h0 : constantCoeff H = 1)
+    (hd : derivative R H = 0) : H = 1 := by
   refine PowerSeries.ext fun n => ?_
   cases n with
   | zero =>
-    rw [PowerSeries.coeff_zero_eq_constantCoeff, h0]
+    rw [coeff_zero_eq_constantCoeff, h0]
     simp
   | succ n =>
-    have h1 : PowerSeries.coeff n (PowerSeries.derivative R H) = 0 := by rw [hd, map_zero]
-    rw [PowerSeries.coeff_derivative] at h1
-    have hinv : (((n : ℚ) + 1)⁻¹ : ℚ) • (PowerSeries.coeff (n + 1) H * ((n : R) + 1)) = 0 := by
+    have h1 : coeff n (derivative R H) = 0 := by rw [hd, map_zero]
+    rw [coeff_derivative] at h1
+    have hinv : (((n : ℚ) + 1)⁻¹ : ℚ) • (coeff (n + 1) H * ((n : R) + 1)) = 0 := by
       rw [h1, smul_zero]
     have hnat : ((n : R) + 1) = algebraMap ℚ R ((n : ℚ) + 1) := by
       simp [map_add, map_natCast]
@@ -1214,12 +1218,12 @@ lemma ctY_U_sq_mul_Delta1 : (ctY_ps U_ps) ^ 2 * Delta1 = 1 := by
   apply eq_C_of_derivative_eq_zero
   · simp only [map_mul, map_pow, Delta1, map_sub, map_one, PowerSeries.constantCoeff_X,
       zero_mul, sub_zero, one_pow, zero_pow (by norm_num : 2 ≠ 0), mul_zero]
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff]
-    simp only [ctY_ps, U_ps, PowerSeries.coeff_mk, pow_zero]
+    rw [← coeff_zero_eq_constantCoeff]
+    simp only [ctY_ps, U_ps, coeff_mk, pow_zero]
     change (ctY2 (AddMonoidAlgebra.single (0, 0) 1)) ^ 2 * 1 = 1
     simp only [ctY2_single, ↓reduceIte, mul_one]
     exact one_pow 2
-  · have hdD : PowerSeries.derivative L1 Delta1 =
+  · have hdD : derivative L1 Delta1 =
         -(2 : PowerSeries L1) * (PowerSeries.C b0 -
           PowerSeries.X * PowerSeries.C (b0 ^ 2 - (4 : ℚ) • b0)) := by
       unfold Delta1
@@ -1227,15 +1231,15 @@ lemma ctY_U_sq_mul_Delta1 : (ctY_ps U_ps) ^ 2 * Delta1 = 1 := by
         have h4' : (4 : ℚ) • b0 = b0 + b0 + b0 + b0 := by
           rw [show (4 : ℚ) = 1 + 1 + 1 + 1 by norm_num]; simp only [add_smul, one_smul]
         rw [h4']; simp only [map_add]; ring
-      have hd1 : PowerSeries.derivative L1 (1 : PowerSeries L1) = 0 := Derivation.map_one_eq_zero _
-      have hd4 : PowerSeries.derivative L1 (4 : PowerSeries L1) = 0 := by
-        rw [← map_ofNat PowerSeries.C 4, PowerSeries.derivative_C]
-      simp only [map_sub, Derivation.leibniz, PowerSeries.derivative_pow, PowerSeries.derivative_C,
-        PowerSeries.derivative_X, hd1, hd4, smul_eq_mul, mul_zero, add_zero, zero_add,
-        mul_one, one_mul, Nat.cast_ofNat, Nat.reduceSub, pow_one, map_pow]
+      have hd1 : derivative L1 (1 : PowerSeries L1) = 0 := Derivation.map_one_eq_zero _
+      have hd4 : derivative L1 (4 : PowerSeries L1) = 0 := by
+        rw [← map_ofNat PowerSeries.C 4, derivative_C]
+      simp only [map_sub, Derivation.leibniz, derivative_pow, derivative_C,
+        derivative_X, hd1, hd4, smul_eq_mul, mul_zero, add_zero, zero_add,
+        mul_one, one_mul, cast_ofNat, reduceSub, pow_one, map_pow]
       linear_combination -(2 * PowerSeries.X) * h4
-    rw [Derivation.leibniz, PowerSeries.derivative_pow, hdD]
-    simp only [smul_eq_mul, Nat.cast_ofNat, Nat.reduceSub, pow_one]
+    rw [Derivation.leibniz, derivative_pow, hdD]
+    simp only [smul_eq_mul, cast_ofNat, reduceSub, pow_one]
     linear_combination (2 * ctY_ps U_ps) * ctY_U_ode
 
 /-! ## Part 4: Rational parametrization `u`, canonical factorization, `[x^0]` extraction, and ODE -/
@@ -1249,10 +1253,10 @@ def uCoeff : ℕ → ℚ
     (∑ i ∈ Finset.Ico 1 (n + 1), ∑ j ∈ Finset.Ico 1 (n + 1 - i),
       (if _ : i ≤ n then uCoeff i else 0) * (if _ : j ≤ n then uCoeff j else 0) *
         (if _ : n + 1 - i - j ≤ n then uCoeff (n + 1 - i - j) else 0)) +
-    2 * (∑ i ∈ Finset.range (n + 1),
+    2 * (∑ i ∈ range (n + 1),
       (if _ : i ≤ n then uCoeff i else 0) * (if _ : n - i ≤ n then uCoeff (n - i) else 0)) +
-    (∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1 - i),
-      ∑ k ∈ Finset.range (n + 1 - i - j),
+    (∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1 - i),
+      ∑ k ∈ range (n + 1 - i - j),
         (if _ : i ≤ n then uCoeff i else 0) * (if _ : j ≤ n then uCoeff j else 0) *
           (if _ : k ≤ n then uCoeff k else 0) *
           (if _ : n - i - j - k ≤ n then uCoeff (n - i - j - k) else 0))
@@ -1265,113 +1269,113 @@ lemma uCoeff_succ (n : ℕ) :
     2 * (∑ i ∈ Finset.Ico 1 (n + 1), uCoeff i * uCoeff (n + 1 - i)) -
     (∑ i ∈ Finset.Ico 1 (n + 1), ∑ j ∈ Finset.Ico 1 (n + 1 - i),
       uCoeff i * uCoeff j * uCoeff (n + 1 - i - j)) +
-    2 * (∑ i ∈ Finset.range (n + 1), uCoeff i * uCoeff (n - i)) +
-    (∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1 - i),
-      ∑ k ∈ Finset.range (n + 1 - i - j),
+    2 * (∑ i ∈ range (n + 1), uCoeff i * uCoeff (n - i)) +
+    (∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1 - i),
+      ∑ k ∈ range (n + 1 - i - j),
         uCoeff i * uCoeff j * uCoeff k * uCoeff (n - i - j - k)) := by
   conv_lhs => rw [uCoeff]
   have h1 : ∑ i ∈ Finset.Ico 1 (n + 1),
       (if _ : i ≤ n then uCoeff i else 0) * (if _ : n + 1 - i ≤ n then uCoeff (n + 1 - i) else 0) =
       ∑ i ∈ Finset.Ico 1 (n + 1), uCoeff i * uCoeff (n + 1 - i) := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hi' := Finset.mem_Ico.mp hi
+    refine sum_congr rfl fun i hi => ?_
+    have hi' := mem_Ico.mp hi
     simp [show i ≤ n by omega, show n + 1 - i ≤ n by omega]
   have h2 : ∑ i ∈ Finset.Ico 1 (n + 1), ∑ j ∈ Finset.Ico 1 (n + 1 - i),
       (if _ : i ≤ n then uCoeff i else 0) * (if _ : j ≤ n then uCoeff j else 0) *
         (if _ : n + 1 - i - j ≤ n then uCoeff (n + 1 - i - j) else 0) =
       ∑ i ∈ Finset.Ico 1 (n + 1), ∑ j ∈ Finset.Ico 1 (n + 1 - i),
         uCoeff i * uCoeff j * uCoeff (n + 1 - i - j) := by
-    refine Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun j hj => ?_
-    have hi' := Finset.mem_Ico.mp hi
-    have hj' := Finset.mem_Ico.mp hj
+    refine sum_congr rfl fun i hi => sum_congr rfl fun j hj => ?_
+    have hi' := mem_Ico.mp hi
+    have hj' := mem_Ico.mp hj
     simp [show i ≤ n by omega, show j ≤ n by omega, show n + 1 - i - j ≤ n by omega]
-  have h3 : ∑ i ∈ Finset.range (n + 1),
+  have h3 : ∑ i ∈ range (n + 1),
       (if _ : i ≤ n then uCoeff i else 0) * (if _ : n - i ≤ n then uCoeff (n - i) else 0) =
-      ∑ i ∈ Finset.range (n + 1), uCoeff i * uCoeff (n - i) := by
-    refine Finset.sum_congr rfl fun i hi => ?_
-    have hi' := Finset.mem_range.mp hi
+      ∑ i ∈ range (n + 1), uCoeff i * uCoeff (n - i) := by
+    refine sum_congr rfl fun i hi => ?_
+    have hi' := mem_range.mp hi
     simp [show i ≤ n by omega, show n - i ≤ n by omega]
-  have h4 : ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1 - i),
-      ∑ k ∈ Finset.range (n + 1 - i - j),
+  have h4 : ∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1 - i),
+      ∑ k ∈ range (n + 1 - i - j),
         (if _ : i ≤ n then uCoeff i else 0) * (if _ : j ≤ n then uCoeff j else 0) *
           (if _ : k ≤ n then uCoeff k else 0) *
           (if _ : n - i - j - k ≤ n then uCoeff (n - i - j - k) else 0) =
-      ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1 - i),
-        ∑ k ∈ Finset.range (n + 1 - i - j),
+      ∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1 - i),
+        ∑ k ∈ range (n + 1 - i - j),
           uCoeff i * uCoeff j * uCoeff k * uCoeff (n - i - j - k) := by
-    refine Finset.sum_congr rfl fun i hi => Finset.sum_congr rfl fun j hj =>
-      Finset.sum_congr rfl fun k hk => ?_
-    have hi' := Finset.mem_range.mp hi
-    have hj' := Finset.mem_range.mp hj
-    have hk' := Finset.mem_range.mp hk
+    refine sum_congr rfl fun i hi => sum_congr rfl fun j hj =>
+      sum_congr rfl fun k hk => ?_
+    have hi' := mem_range.mp hi
+    have hj' := mem_range.mp hj
+    have hk' := mem_range.mp hk
     simp [show i ≤ n by omega, show j ≤ n by omega, show k ≤ n by omega,
       show n - i - j - k ≤ n by omega]
   rw [h1, h2, h3, h4]
 
 noncomputable def u_ps : PowerSeries ℚ := PowerSeries.mk uCoeff
 
-lemma u_ps_coeff_zero : PowerSeries.constantCoeff u_ps = 0 := by
-  simp [u_ps, PowerSeries.constantCoeff_mk, uCoeff]
+lemma u_ps_coeff_zero : constantCoeff u_ps = 0 := by
+  simp [u_ps, constantCoeff_mk, uCoeff]
 
 lemma coeff_mul_eq_sum_range {R : Type*} [Semiring R] (f g : PowerSeries R) (n : ℕ) :
-    PowerSeries.coeff n (f * g) =
-      ∑ i ∈ Finset.range (n + 1), PowerSeries.coeff i f * PowerSeries.coeff (n - i) g := by
+    coeff n (f * g) =
+      ∑ i ∈ range (n + 1), coeff i f * coeff (n - i) g := by
   rw [PowerSeries.coeff_mul]
   exact Finset.Nat.sum_antidiagonal_eq_sum_range_succ
-    (fun i j => PowerSeries.coeff i f * PowerSeries.coeff j g) n
+    (fun i j => coeff i f * coeff j g) n
 
 lemma u_ps_sq_coeff (n : ℕ) :
-    PowerSeries.coeff n (u_ps ^ 2) =
-      ∑ i ∈ Finset.range (n + 1), uCoeff i * uCoeff (n - i) := by
+    coeff n (u_ps ^ 2) =
+      ∑ i ∈ range (n + 1), uCoeff i * uCoeff (n - i) := by
   rw [pow_two, coeff_mul_eq_sum_range]
-  simp [u_ps, PowerSeries.coeff_mk]
+  simp [u_ps, coeff_mk]
 
 lemma u_ps_sq_coeff_Ico (n : ℕ) :
-    PowerSeries.coeff (n + 1) (u_ps ^ 2) =
+    coeff (n + 1) (u_ps ^ 2) =
       ∑ i ∈ Finset.Ico 1 (n + 1), uCoeff i * uCoeff (n + 1 - i) := by
   rw [u_ps_sq_coeff (n + 1), Finset.sum_range_succ, Nat.sub_self, uCoeff, mul_zero, add_zero,
       sum_range_eq_zero_add_Ico _ (by omega)]
   simp [uCoeff]
 
 lemma u_ps_cube_coeff_Ico (n : ℕ) :
-    PowerSeries.coeff (n + 1) (u_ps ^ 3) =
+    coeff (n + 1) (u_ps ^ 3) =
       ∑ i ∈ Finset.Ico 1 (n + 1), ∑ j ∈ Finset.Ico 1 (n + 1 - i),
         uCoeff i * uCoeff j * uCoeff (n + 1 - i - j) := by
   rw [show (3 : ℕ) = 1 + 2 by rfl, pow_add, pow_one, coeff_mul_eq_sum_range]
-  simp_rw [u_ps_sq_coeff, u_ps, PowerSeries.coeff_mk, Finset.mul_sum]
+  simp_rw [u_ps_sq_coeff, u_ps, coeff_mk, mul_sum]
   rw [Finset.sum_range_succ, Nat.sub_self]
-  have hlast : ∑ j ∈ Finset.range 1, uCoeff (n + 1) * (uCoeff j * uCoeff (0 - j)) = 0 := by
+  have hlast : ∑ j ∈ range 1, uCoeff (n + 1) * (uCoeff j * uCoeff (0 - j)) = 0 := by
     simp [uCoeff]
   rw [hlast, add_zero, sum_range_eq_zero_add_Ico _ (by omega)]
-  have hfirst : ∑ j ∈ Finset.range (n + 1 + 1), uCoeff 0 * (uCoeff j * uCoeff (n + 1 - j)) = 0 := by
+  have hfirst : ∑ j ∈ range (n + 1 + 1), uCoeff 0 * (uCoeff j * uCoeff (n + 1 - j)) = 0 := by
     simp [uCoeff]
   simp only [Nat.sub_zero]
   rw [hfirst, zero_add]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hi' := Finset.mem_Ico.mp hi
+  refine sum_congr rfl fun i hi => ?_
+  have hi' := mem_Ico.mp hi
   have hpos : 0 < n + 1 - i := by omega
   rw [Finset.sum_range_succ, Nat.sub_self, uCoeff, mul_zero, mul_zero, add_zero,
       sum_range_eq_zero_add_Ico _ hpos]
   simp only [uCoeff, zero_mul, mul_zero, zero_add]
-  refine Finset.sum_congr rfl fun j _ => by ring
+  refine sum_congr rfl fun j _ => by ring
 
 lemma u_ps_pow4_coeff (n : ℕ) :
-    PowerSeries.coeff n (u_ps ^ 4) =
-      ∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1 - i),
-        ∑ k ∈ Finset.range (n + 1 - i - j),
+    coeff n (u_ps ^ 4) =
+      ∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1 - i),
+        ∑ k ∈ range (n + 1 - i - j),
           uCoeff i * uCoeff j * uCoeff k * uCoeff (n - i - j - k) := by
   rw [show (4 : ℕ) = 1 + (1 + 2) by rfl, pow_add, pow_one, coeff_mul_eq_sum_range]
-  simp_rw [pow_add, pow_one, coeff_mul_eq_sum_range, u_ps_sq_coeff, u_ps, PowerSeries.coeff_mk,
-    Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i hi => ?_
-  have hi' := Finset.mem_range.mp hi
+  simp_rw [pow_add, pow_one, coeff_mul_eq_sum_range, u_ps_sq_coeff, u_ps, coeff_mk,
+    mul_sum]
+  refine sum_congr rfl fun i hi => ?_
+  have hi' := mem_range.mp hi
   have hsub1 : n - i + 1 = n + 1 - i := by omega
   rw [hsub1]
-  refine Finset.sum_congr rfl fun j hj => ?_
-  have hj' := Finset.mem_range.mp hj
+  refine sum_congr rfl fun j hj => ?_
+  have hj' := mem_range.mp hj
   have hsub2 : n - i - j + 1 = n + 1 - i - j := by omega
   rw [hsub2]
-  refine Finset.sum_congr rfl fun k _ => by ring
+  refine sum_congr rfl fun k _ => by ring
 
 lemma u_ps_eq : u_ps * (1 - u_ps) ^ 2 = PowerSeries.X * (1 + u_ps ^ 2) ^ 2 := by
   refine PowerSeries.ext fun n => ?_
@@ -1383,13 +1387,13 @@ lemma u_ps_eq : u_ps * (1 - u_ps) ^ 2 = PowerSeries.X * (1 + u_ps ^ 2) ^ 2 := by
   rw [hL, hR]
   cases n with
   | zero =>
-    simp [u_ps, PowerSeries.coeff_mk, uCoeff, PowerSeries.coeff_zero_X_mul, PowerSeries.coeff_C_mul]
+    simp [u_ps, coeff_mk, uCoeff, coeff_zero_X_mul, coeff_C_mul]
   | succ n =>
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_X,
-      PowerSeries.coeff_succ_X_mul, u_ps_sq_coeff_Ico, u_ps_cube_coeff_Ico,
+    simp only [map_add, map_sub, coeff_C_mul, coeff_X,
+      coeff_succ_X_mul, u_ps_sq_coeff_Ico, u_ps_cube_coeff_Ico,
       u_ps_sq_coeff, u_ps_pow4_coeff]
-    have hcoeff : PowerSeries.coeff (n + 1) u_ps = uCoeff (n + 1) := by
-      simp [u_ps, PowerSeries.coeff_mk]
+    have hcoeff : coeff (n + 1) u_ps = uCoeff (n + 1) := by
+      simp [u_ps, coeff_mk]
     rw [hcoeff, uCoeff_succ]
     have hif : (if n + 1 = 1 then (1 : ℚ) else 0) = if n = 0 then 1 else 0 := by
       by_cases hn : n = 0 <;> simp [hn]
@@ -1398,19 +1402,19 @@ lemma u_ps_eq : u_ps * (1 - u_ps) ^ 2 = PowerSeries.X * (1 + u_ps ^ 2) ^ 2 := by
     generalize (∑ i ∈ Finset.Ico 1 (n + 1), uCoeff i * uCoeff (n + 1 - i)) = s2
     generalize (∑ i ∈ Finset.Ico 1 (n + 1), ∑ j ∈ Finset.Ico 1 (n + 1 - i),
       uCoeff i * uCoeff j * uCoeff (n + 1 - i - j)) = s3
-    generalize (∑ i ∈ Finset.range (n + 1), uCoeff i * uCoeff (n - i)) = t2
-    generalize (∑ i ∈ Finset.range (n + 1), ∑ j ∈ Finset.range (n + 1 - i),
-      ∑ k ∈ Finset.range (n + 1 - i - j),
+    generalize (∑ i ∈ range (n + 1), uCoeff i * uCoeff (n - i)) = t2
+    generalize (∑ i ∈ range (n + 1), ∑ j ∈ range (n + 1 - i),
+      ∑ k ∈ range (n + 1 - i - j),
         uCoeff i * uCoeff j * uCoeff k * uCoeff (n - i - j - k)) = t4
     ring
 
 -- Unit denominators in `PowerSeries ℚ`
 lemma isUnit_one_sub_u : IsUnit (1 - u_ps) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, map_sub, map_one, u_ps_coeff_zero, sub_zero]
+  rw [isUnit_iff_constantCoeff, map_sub, map_one, u_ps_coeff_zero, sub_zero]
   exact isUnit_one
 
 lemma isUnit_one_add_u_sq : IsUnit (1 + u_ps ^ 2) := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, map_add, map_one, map_pow, u_ps_coeff_zero]
+  rw [isUnit_iff_constantCoeff, map_add, map_one, map_pow, u_ps_coeff_zero]
   norm_num
 
 noncomputable def invOneSubU : PowerSeries ℚ := ((isUnit_one_sub_u.unit⁻¹ : (PowerSeries ℚ)ˣ) : PowerSeries ℚ)
@@ -1423,17 +1427,17 @@ noncomputable def sqD0_ps : PowerSeries ℚ := (1 - u_ps) ^ 2 * invOneAddUSq ^ 2
 noncomputable def p_ps : PowerSeries ℚ := 2 * u_ps * (1 + u_ps ^ 2) * invOneSubU ^ 2
 noncomputable def q_ps : PowerSeries ℚ := u_ps ^ 2
 
-lemma sqD0_const : PowerSeries.constantCoeff sqD0_ps = 1 := by
-  have hinv : PowerSeries.constantCoeff invOneAddUSq = 1 := by
-    have h := congrArg PowerSeries.constantCoeff one_add_u_sq_mul_inv
+lemma sqD0_const : constantCoeff sqD0_ps = 1 := by
+  have hinv : constantCoeff invOneAddUSq = 1 := by
+    have h := congrArg constantCoeff one_add_u_sq_mul_inv
     simp [map_mul, map_add, map_pow, u_ps_coeff_zero] at h
     exact h
   simp [sqD0_ps, map_mul, map_pow, map_sub, u_ps_coeff_zero, hinv]
 
-lemma p_ps_const : PowerSeries.constantCoeff p_ps = 0 := by
+lemma p_ps_const : constantCoeff p_ps = 0 := by
   simp [p_ps, map_mul, u_ps_coeff_zero]
 
-lemma q_ps_const : PowerSeries.constantCoeff q_ps = 0 := by
+lemma q_ps_const : constantCoeff q_ps = 0 := by
   simp [q_ps, map_pow, u_ps_coeff_zero]
 
 noncomputable def A_pos : PowerSeries L1 :=
@@ -1447,11 +1451,11 @@ lemma A_neg_eq :
   unfold A_neg A_pos
   have hQ : ∀ F : PowerSeries ℚ, invX1_ps (embQ1_ps F) = embQ1_ps F := by
     intro F; refine PowerSeries.ext fun n => ?_
-    simp only [invX1_ps, embQ1_ps, PowerSeries.coeff_map, embQ1_apply, invX1_single, neg_zero]
+    simp only [invX1_ps, embQ1_ps, coeff_map, embQ1_apply, invX1_single, neg_zero]
   have hC1 : invX1_ps (PowerSeries.C (x1 1)) = PowerSeries.C (x1 (-1)) := by
-    simp [invX1_ps, PowerSeries.map_C, invX1_x1]
+    simp [invX1_ps, map_C, invX1_x1]
   have hC2 : invX1_ps (PowerSeries.C (x1 2)) = PowerSeries.C (x1 (-2)) := by
-    simp [invX1_ps, PowerSeries.map_C, invX1_x1]
+    simp [invX1_ps, map_C, invX1_x1]
   simp only [map_add, map_sub, map_mul, map_one, hQ, hC1, hC2]
 
 lemma Delta1_factorization :
@@ -1464,7 +1468,7 @@ lemma Delta1_factorization :
   set U : PowerSeries L1 := embQ1_ps u_ps
   have hX : (PowerSeries.X : PowerSeries L1) * (1 + U ^ 2) ^ 2 = U * (1 - U) ^ 2 := by
     have h := congrArg embQ1_ps u_ps_eq
-    simp only [map_mul, map_pow, map_sub, map_add, map_one, embQ1_ps, PowerSeries.map_X] at h
+    simp only [map_mul, map_pow, map_sub, map_add, map_one, embQ1_ps, map_X] at h
     exact h.symm
   have hsqD0 : embQ1_ps sqD0_ps * (1 + U ^ 2) ^ 2 = (1 - U) ^ 2 := by
     have h : sqD0_ps * (1 + u_ps ^ 2) ^ 2 = (1 - u_ps) ^ 2 := by
@@ -1559,40 +1563,40 @@ noncomputable def gA_ps : PowerSeries L1 :=
 lemma A_pos_eq_one_add_gA : A_pos = 1 + gA_ps := by
   unfold A_pos gA_ps; ring
 
-lemma gA_ps_coeff_zero : PowerSeries.coeff 0 gA_ps = 0 := by
+lemma gA_ps_coeff_zero : coeff 0 gA_ps = 0 := by
   unfold gA_ps
-  rw [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_C, map_neg,
-      PowerSeries.coeff_zero_eq_constantCoeff]
-  have hp0 : PowerSeries.constantCoeff (embQ1_ps p_ps) = 0 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff, embQ1_ps, PowerSeries.coeff_map,
-        PowerSeries.coeff_zero_eq_constantCoeff, p_ps_const, map_zero]
-  have hq0 : PowerSeries.constantCoeff (embQ1_ps q_ps) = 0 := by
-    rw [← PowerSeries.coeff_zero_eq_constantCoeff, embQ1_ps, PowerSeries.coeff_map,
-        PowerSeries.coeff_zero_eq_constantCoeff, q_ps_const, map_zero]
+  rw [map_add, coeff_mul_C, coeff_mul_C, map_neg,
+      coeff_zero_eq_constantCoeff]
+  have hp0 : constantCoeff (embQ1_ps p_ps) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff, embQ1_ps, coeff_map,
+        coeff_zero_eq_constantCoeff, p_ps_const, map_zero]
+  have hq0 : constantCoeff (embQ1_ps q_ps) = 0 := by
+    rw [← coeff_zero_eq_constantCoeff, embQ1_ps, coeff_map,
+        coeff_zero_eq_constantCoeff, q_ps_const, map_zero]
   simp [hp0, hq0]
 
 lemma gA_ps_coeff_apply (n : ℕ) (i : ℤ) :
-    (PowerSeries.coeff n gA_ps).coeff i =
-      (if i = 1 then -(PowerSeries.coeff n p_ps) else 0) +
-      (if i = 2 then PowerSeries.coeff n q_ps else 0) := by
+    (coeff n gA_ps).coeff i =
+      (if i = 1 then -(coeff n p_ps) else 0) +
+      (if i = 2 then coeff n q_ps else 0) := by
   unfold gA_ps
-  rw [map_add, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_C, map_neg,
+  rw [map_add, coeff_mul_C, coeff_mul_C, map_neg,
       AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
-  have h1 : (-(PowerSeries.coeff n (embQ1_ps p_ps)) * x1 1).coeff i =
-      if i = 1 then -(PowerSeries.coeff n p_ps) else 0 := by
+  have h1 : (-(coeff n (embQ1_ps p_ps)) * x1 1).coeff i =
+      if i = 1 then -(coeff n p_ps) else 0 := by
     rw [neg_mul, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply]
-    simp only [embQ1_ps, PowerSeries.coeff_map, embQ1_apply,
+    simp only [embQ1_ps, coeff_map, embQ1_apply,
       x1, AddMonoidAlgebra.single_mul_single, zero_add, mul_one, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply]
+      single_apply]
     by_cases hi : i = 1
     · subst hi; simp
     · have hne : (1 : ℤ) ≠ i := fun h => hi h.symm
       simp [hi, hne]
-  have h2 : (PowerSeries.coeff n (embQ1_ps q_ps) * x1 2).coeff i =
-      if i = 2 then PowerSeries.coeff n q_ps else 0 := by
-    simp only [embQ1_ps, PowerSeries.coeff_map, embQ1_apply,
+  have h2 : (coeff n (embQ1_ps q_ps) * x1 2).coeff i =
+      if i = 2 then coeff n q_ps else 0 := by
+    simp only [embQ1_ps, coeff_map, embQ1_apply,
       x1, AddMonoidAlgebra.single_mul_single, zero_add, mul_one, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_apply]
+      single_apply]
     by_cases hi : i = 2
     · subst hi; simp
     · have hne : (2 : ℤ) ≠ i := fun h => hi h.symm
@@ -1602,7 +1606,7 @@ lemma gA_ps_coeff_apply (n : ℕ) (i : ℤ) :
 noncomputable def sqACoeff : ℕ → L1
   | 0 => 1
   | n + 1 =>
-    (1 / 2 : ℚ) • (PowerSeries.coeff (n + 1) gA_ps -
+    (1 / 2 : ℚ) • (coeff (n + 1) gA_ps -
       ∑ k ∈ Finset.Ico 1 (n + 1),
         (if _ : k ≤ n then sqACoeff k else 0) *
           (if _ : n + 1 - k ≤ n then sqACoeff (n + 1 - k) else 0))
@@ -1613,32 +1617,32 @@ lemma sqACoeff_zero : sqACoeff 0 = 1 := by rw [sqACoeff]
 
 lemma sqACoeff_succ (n : ℕ) :
     sqACoeff (n + 1) =
-    (1 / 2 : ℚ) • (PowerSeries.coeff (n + 1) gA_ps -
+    (1 / 2 : ℚ) • (coeff (n + 1) gA_ps -
       ∑ k ∈ Finset.Ico 1 (n + 1), sqACoeff k * sqACoeff (n + 1 - k)) := by
   conv_lhs => rw [sqACoeff]
   congr 2
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have hk' := Finset.mem_Ico.mp hk
+  refine sum_congr rfl fun k hk => ?_
+  have hk' := mem_Ico.mp hk
   simp [show k ≤ n by omega, show n + 1 - k ≤ n by omega]
 
 noncomputable def sqA_pos : PowerSeries L1 := PowerSeries.mk sqACoeff
 noncomputable def sqA_neg : PowerSeries L1 := invX1_ps sqA_pos
 
-lemma sqA_pos_const : PowerSeries.constantCoeff sqA_pos = 1 := by
-  simp [sqA_pos, PowerSeries.constantCoeff_mk, sqACoeff_zero]
+lemma sqA_pos_const : constantCoeff sqA_pos = 1 := by
+  simp [sqA_pos, constantCoeff_mk, sqACoeff_zero]
 
 lemma sqA_pos_sq : sqA_pos ^ 2 = A_pos := by
   rw [A_pos_eq_one_add_gA]
   refine PowerSeries.ext fun n => ?_
   rw [pow_two, coeff_mul_eq_sum_range]
-  simp only [sqA_pos, PowerSeries.coeff_mk, map_add]
+  simp only [sqA_pos, coeff_mk, map_add]
   cases n with
   | zero =>
     simp [sqACoeff_zero, gA_ps_coeff_zero]
   | succ n =>
     rw [Finset.sum_range_succ, Nat.sub_self, sum_range_eq_zero_add_Ico _ (by omega)]
     rw [Nat.sub_zero, sqACoeff_zero, one_mul, mul_one,
-        show (PowerSeries.coeff (n + 1)) (1 : PowerSeries L1) = 0 by simp, zero_add]
+        show (coeff (n + 1)) (1 : PowerSeries L1) = 0 by simp, zero_add]
     have hrearr : sqACoeff (n + 1) + ∑ i ∈ Finset.Ico 1 (n + 1), sqACoeff i * sqACoeff (n + 1 - i) +
         sqACoeff (n + 1) =
         (2 : ℚ) • sqACoeff (n + 1) + ∑ i ∈ Finset.Ico 1 (n + 1), sqACoeff i * sqACoeff (n + 1 - i) := by
@@ -1650,17 +1654,17 @@ lemma sqA_neg_sq : sqA_neg ^ 2 = A_neg := by
   unfold sqA_neg A_neg
   rw [← map_pow, sqA_pos_sq]
 
-lemma sqA_neg_const : PowerSeries.constantCoeff sqA_neg = 1 := by
+lemma sqA_neg_const : constantCoeff sqA_neg = 1 := by
   unfold sqA_neg
-  rw [← PowerSeries.coeff_zero_eq_constantCoeff, invX1_ps, PowerSeries.coeff_map,
-      PowerSeries.coeff_zero_eq_constantCoeff, sqA_pos_const, map_one]
+  rw [← coeff_zero_eq_constantCoeff, invX1_ps, coeff_map,
+      coeff_zero_eq_constantCoeff, sqA_pos_const, map_one]
 
 lemma mul_coeff_eq_zero_of_support {f g : L1} {a b k : ℤ}
     (hf : ∀ i < a, f.coeff i = 0) (hg : ∀ j < b, g.coeff j = 0) (hk : k < a + b) :
     (f * g).coeff k = 0 := by
   rw [AddMonoidAlgebra.coeff_mul]
   unfold Finsupp.sum
-  refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => ?_
+  refine sum_eq_zero fun i _ => sum_eq_zero fun j _ => ?_
   dsimp only
   split_ifs with heq
   · by_cases h1 : i < a
@@ -1679,13 +1683,13 @@ lemma sqACoeff_support_pos : ∀ n : ℕ, 1 ≤ n → ∀ i : ℤ, i ≤ 0 → (
     | succ m =>
       rw [sqACoeff_succ, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply,
           AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, gA_ps_coeff_apply, coeff_sum]
-      have h1 : (if i = 1 then -(PowerSeries.coeff (m + 1) p_ps) else 0) = 0 := by
+      have h1 : (if i = 1 then -(coeff (m + 1) p_ps) else 0) = 0 := by
         split_ifs <;> [omega; rfl]
-      have h2 : (if i = 2 then PowerSeries.coeff (m + 1) q_ps else 0) = 0 := by
+      have h2 : (if i = 2 then coeff (m + 1) q_ps else 0) = 0 := by
         split_ifs <;> [omega; rfl]
       have hsum : ∑ k ∈ Finset.Ico 1 (m + 1), (sqACoeff k * sqACoeff (m + 1 - k)).coeff i = 0 := by
-        refine Finset.sum_eq_zero fun k hk => ?_
-        have hk' := Finset.mem_Ico.mp hk
+        refine sum_eq_zero fun k hk => ?_
+        have hk' := mem_Ico.mp hk
         exact mul_coeff_eq_zero_of_support (a := 1) (b := 1)
           (fun r hr => ih k (by omega) (by omega) r (by omega))
           (fun r hr => ih (m + 1 - k) (by omega) (by omega) r (by omega))
@@ -1698,15 +1702,15 @@ lemma sqACoeff_support_nonneg (n : ℕ) (i : ℤ) (hi : i < 0) : (sqACoeff n).co
   | zero =>
     rw [sqACoeff_zero]
     change (AddMonoidAlgebra.single (0 : ℤ) (1 : ℚ)).coeff i = 0
-    rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    rw [AddMonoidAlgebra.coeff_single, single_apply]
     have hne : (0 : ℤ) ≠ i := by omega
     simp [hne]
   | succ m =>
     exact sqACoeff_support_pos (m + 1) (by omega) i (by omega)
 
 lemma sqA_pos_support_nonneg (n : ℕ) (i : ℤ) (hi : i < 0) :
-    (PowerSeries.coeff n sqA_pos).coeff i = 0 := by
-  simpa [sqA_pos, PowerSeries.coeff_mk] using sqACoeff_support_nonneg n i hi
+    (coeff n sqA_pos).coeff i = 0 := by
+  simpa [sqA_pos, coeff_mk] using sqACoeff_support_nonneg n i hi
 
 lemma sqACoeff_at_zero (n : ℕ) : (sqACoeff n).coeff 0 = if n = 0 then 1 else 0 := by
   cases n with
@@ -1717,19 +1721,19 @@ lemma sqACoeff_at_zero (n : ℕ) : (sqACoeff n).coeff 0 = if n = 0 then 1 else 0
   | succ m =>
     simpa using sqACoeff_support_pos (m + 1) (by omega) 0 le_rfl
 
-lemma sqACoeff_at_one (n : ℕ) : (sqACoeff n).coeff 1 = -(1 / 2 : ℚ) * PowerSeries.coeff n p_ps := by
+lemma sqACoeff_at_one (n : ℕ) : (sqACoeff n).coeff 1 = -(1 / 2 : ℚ) * coeff n p_ps := by
   cases n with
   | zero =>
-    rw [PowerSeries.coeff_zero_eq_constantCoeff, p_ps_const, mul_zero, sqACoeff_zero]
+    rw [coeff_zero_eq_constantCoeff, p_ps_const, mul_zero, sqACoeff_zero]
     change (AddMonoidAlgebra.single (0 : ℤ) (1 : ℚ)).coeff 1 = 0
-    rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+    rw [AddMonoidAlgebra.coeff_single, single_apply]
     norm_num
   | succ m =>
     rw [sqACoeff_succ, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply,
         AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, gA_ps_coeff_apply, coeff_sum]
     have hsum : ∑ k ∈ Finset.Ico 1 (m + 1), (sqACoeff k * sqACoeff (m + 1 - k)).coeff 1 = 0 := by
-      refine Finset.sum_eq_zero fun k hk => ?_
-      have hk' := Finset.mem_Ico.mp hk
+      refine sum_eq_zero fun k hk => ?_
+      have hk' := mem_Ico.mp hk
       exact mul_coeff_eq_zero_of_support (a := 1) (b := 1)
         (fun r hr => sqACoeff_support_pos k (by omega) r (by omega))
         (fun r hr => sqACoeff_support_pos (m + 1 - k) (by omega) r (by omega))
@@ -1739,7 +1743,7 @@ lemma sqACoeff_at_one (n : ℕ) : (sqACoeff n).coeff 1 = -(1 / 2 : ℚ) * PowerS
 
 -- Inverse of `sqA_pos` and its support/low coefficients
 lemma isUnit_sqA_pos : IsUnit sqA_pos := by
-  rw [PowerSeries.isUnit_iff_constantCoeff, sqA_pos_const]
+  rw [isUnit_iff_constantCoeff, sqA_pos_const]
   exact isUnit_one
 
 noncomputable def invSqA_pos : PowerSeries L1 :=
@@ -1748,42 +1752,42 @@ noncomputable def invSqA_pos : PowerSeries L1 :=
 lemma sqA_pos_mul_inv : sqA_pos * invSqA_pos = 1 := isUnit_sqA_pos.mul_val_inv
 
 lemma invSqA_pos_support_nonneg : ∀ n : ℕ, ∀ i : ℤ, i < 0 →
-    (PowerSeries.coeff n invSqA_pos).coeff i = 0 := by
+    (coeff n invSqA_pos).coeff i = 0 := by
   intro n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro i hi
-    have hm := congrArg (PowerSeries.coeff n) sqA_pos_mul_inv
+    have hm := congrArg (coeff n) sqA_pos_mul_inv
     rw [coeff_mul_eq_sum_range] at hm
     cases n with
     | zero =>
-      rw [Finset.sum_range_one] at hm
-      simp only [Nat.sub_zero, sqA_pos, PowerSeries.coeff_mk, sqACoeff_zero, one_mul,
-        PowerSeries.coeff_zero_eq_constantCoeff, map_one] at hm
-      rw [PowerSeries.coeff_zero_eq_constantCoeff, hm]
+      rw [sum_range_one] at hm
+      simp only [Nat.sub_zero, sqA_pos, coeff_mk, sqACoeff_zero, one_mul,
+        coeff_zero_eq_constantCoeff, map_one] at hm
+      rw [coeff_zero_eq_constantCoeff, hm]
       change (AddMonoidAlgebra.single (0 : ℤ) (1 : ℚ)).coeff i = 0
-      rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+      rw [AddMonoidAlgebra.coeff_single, single_apply]
       have hne : (0 : ℤ) ≠ i := by omega
       simp [hne]
     | succ m =>
       rw [sum_range_eq_zero_add_Ico _ (by omega)] at hm
-      have h0 : PowerSeries.coeff 0 sqA_pos = 1 := by
-        simp [sqA_pos, PowerSeries.coeff_mk, sqACoeff_zero]
+      have h0 : coeff 0 sqA_pos = 1 := by
+        simp [sqA_pos, coeff_mk, sqACoeff_zero]
       rw [h0, Nat.sub_zero, one_mul] at hm
-      have h1 : PowerSeries.coeff (m + 1) (1 : PowerSeries L1) = 0 := by simp
+      have h1 : coeff (m + 1) (1 : PowerSeries L1) = 0 := by simp
       rw [h1] at hm
-      have hneg : PowerSeries.coeff (m + 1) invSqA_pos =
+      have hneg : coeff (m + 1) invSqA_pos =
           -∑ k ∈ Finset.Ico 1 (m + 2),
-            sqACoeff k * PowerSeries.coeff (m + 1 - k) invSqA_pos := by
-        have : PowerSeries.coeff (m + 1) invSqA_pos +
+            sqACoeff k * coeff (m + 1 - k) invSqA_pos := by
+        have : coeff (m + 1) invSqA_pos +
             ∑ k ∈ Finset.Ico 1 (m + 2),
-              sqACoeff k * PowerSeries.coeff (m + 1 - k) invSqA_pos = 0 := by
-          simpa [sqA_pos, PowerSeries.coeff_mk] using hm
+              sqACoeff k * coeff (m + 1 - k) invSqA_pos = 0 := by
+          simpa [sqA_pos, coeff_mk] using hm
         exact eq_neg_of_add_eq_zero_left this
       rw [hneg, AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, coeff_sum]
       rw [neg_eq_zero]
-      refine Finset.sum_eq_zero fun k hk => ?_
-      have hk' := Finset.mem_Ico.mp hk
+      refine sum_eq_zero fun k hk => ?_
+      have hk' := mem_Ico.mp hk
       exact mul_coeff_eq_zero_of_support (a := 1) (b := 0)
         (fun r hr => sqACoeff_support_pos k (by omega) r (by omega))
         (fun r hr => ih (m + 1 - k) (by omega) r hr)
@@ -1791,51 +1795,51 @@ lemma invSqA_pos_support_nonneg : ∀ n : ℕ, ∀ i : ℤ, i < 0 →
 
 -- Coefficient extraction `[x^k]` from `PowerSeries L1` to `PowerSeries ℚ`
 noncomputable def coeffX_ps (k : ℤ) (F : PowerSeries L1) : PowerSeries ℚ :=
-  PowerSeries.mk (fun n => (PowerSeries.coeff n F).coeff k)
+  PowerSeries.mk (fun n => (coeff n F).coeff k)
 
 lemma coeffX_ps_add (k : ℤ) (F G : PowerSeries L1) :
     coeffX_ps k (F + G) = coeffX_ps k F + coeffX_ps k G := by
-  refine PowerSeries.ext fun n => ?_; simp [coeffX_ps, PowerSeries.coeff_mk, AddMonoidAlgebra.coeff_add]
+  refine PowerSeries.ext fun n => ?_; simp [coeffX_ps, coeff_mk, AddMonoidAlgebra.coeff_add]
 
 lemma coeffX_ps_neg (k : ℤ) (F : PowerSeries L1) :
     coeffX_ps k (-F) = -coeffX_ps k F := by
-  refine PowerSeries.ext fun n => ?_; simp [coeffX_ps, PowerSeries.coeff_mk, AddMonoidAlgebra.coeff_neg]
+  refine PowerSeries.ext fun n => ?_; simp [coeffX_ps, coeff_mk, AddMonoidAlgebra.coeff_neg]
 
 lemma coeffX_ps_embQ1_mul (k : ℤ) (c : PowerSeries ℚ) (F : PowerSeries L1) :
     coeffX_ps k (embQ1_ps c * F) = c * coeffX_ps k F := by
   refine PowerSeries.ext fun n => ?_
-  simp only [coeffX_ps, embQ1_ps, PowerSeries.coeff_mk, coeff_mul_eq_sum_range,
-    PowerSeries.coeff_map, embQ1_apply]
+  simp only [coeffX_ps, embQ1_ps, coeff_mk, coeff_mul_eq_sum_range,
+    coeff_map, embQ1_apply]
   rw [coeff_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  refine sum_congr rfl fun i _ => ?_
   rw [coeff_single_mul, sub_zero]
 
 lemma coeffX_ps_C_x1_mul (k d : ℤ) (F : PowerSeries L1) :
     coeffX_ps k (PowerSeries.C (x1 d) * F) = coeffX_ps (k - d) F := by
   refine PowerSeries.ext fun n => ?_
-  simp only [coeffX_ps, PowerSeries.coeff_mk, PowerSeries.coeff_C_mul, x1, coeff_single_mul,
+  simp only [coeffX_ps, coeff_mk, coeff_C_mul, x1, coeff_single_mul,
     one_mul]
 
 lemma coeffX_ps_X_mul (k : ℤ) (F : PowerSeries L1) :
     coeffX_ps k (PowerSeries.X * F) = PowerSeries.X * coeffX_ps k F := by
   refine PowerSeries.ext fun n => ?_
   cases n with
-  | zero => simp [coeffX_ps, PowerSeries.coeff_mk, PowerSeries.coeff_zero_X_mul]
-  | succ n => simp [coeffX_ps, PowerSeries.coeff_mk, PowerSeries.coeff_succ_X_mul]
+  | zero => simp [coeffX_ps, coeff_mk, coeff_zero_X_mul]
+  | succ n => simp [coeffX_ps, coeff_mk, coeff_succ_X_mul]
 
 lemma coeffX_ps_zero_mul_of_nonneg (F G : PowerSeries L1)
-    (hF : ∀ n, ∀ i < 0, (PowerSeries.coeff n F).coeff i = 0)
-    (hG : ∀ n, ∀ j < 0, (PowerSeries.coeff n G).coeff j = 0) :
+    (hF : ∀ n, ∀ i < 0, (coeff n F).coeff i = 0)
+    (hG : ∀ n, ∀ j < 0, (coeff n G).coeff j = 0) :
     coeffX_ps 0 (F * G) = coeffX_ps 0 F * coeffX_ps 0 G := by
   refine PowerSeries.ext fun n => ?_
-  simp only [coeffX_ps, PowerSeries.coeff_mk, coeff_mul_eq_sum_range]
+  simp only [coeffX_ps, coeff_mk, coeff_mul_eq_sum_range]
   rw [coeff_sum]
-  refine Finset.sum_congr rfl fun r _ => ?_
+  refine sum_congr rfl fun r _ => ?_
   rw [AddMonoidAlgebra.coeff_mul]
   have h1 : ∀ a b : ℤ, a + b = 0 →
-      (PowerSeries.coeff r F).coeff a * (PowerSeries.coeff (n - r) G).coeff b =
+      (coeff r F).coeff a * (coeff (n - r) G).coeff b =
       if a = 0 ∧ b = 0 then
-        (PowerSeries.coeff r F).coeff 0 * (PowerSeries.coeff (n - r) G).coeff 0
+        (coeff r F).coeff 0 * (coeff (n - r) G).coeff 0
       else 0 := by
     intro a b hab
     by_cases ha : a = 0
@@ -1852,7 +1856,7 @@ lemma coeffX_ps_zero_mul_of_nonneg (F G : PowerSeries L1)
     · intro _; simp
   · intro a _ ha
     unfold Finsupp.sum
-    refine Finset.sum_eq_zero fun b _ => ?_
+    refine sum_eq_zero fun b _ => ?_
     dsimp only
     split_ifs with hab
     · have := h1 a b hab
@@ -1861,41 +1865,41 @@ lemma coeffX_ps_zero_mul_of_nonneg (F G : PowerSeries L1)
     · rfl
   · intro h0
     unfold Finsupp.sum
-    refine Finset.sum_eq_zero fun b _ => ?_
+    refine sum_eq_zero fun b _ => ?_
     dsimp only
     split_ifs <;> simp [h0]
 
 lemma coeffX_ps_zero_mul_of_nonpos (F G : PowerSeries L1)
-    (hF : ∀ n, ∀ i > 0, (PowerSeries.coeff n F).coeff i = 0)
-    (hG : ∀ n, ∀ j > 0, (PowerSeries.coeff n G).coeff j = 0) :
+    (hF : ∀ n, ∀ i > 0, (coeff n F).coeff i = 0)
+    (hG : ∀ n, ∀ j > 0, (coeff n G).coeff j = 0) :
     coeffX_ps 0 (F * G) = coeffX_ps 0 F * coeffX_ps 0 G := by
   have h1 : ∀ H : PowerSeries L1, coeffX_ps 0 (invX1_ps H) = coeffX_ps 0 H := by
     intro H; refine PowerSeries.ext fun n => ?_
-    simp [coeffX_ps, invX1_ps, PowerSeries.coeff_mk, PowerSeries.coeff_map, invX1_coeff]
+    simp [coeffX_ps, invX1_ps, coeff_mk, coeff_map, invX1_coeff]
   rw [← h1 (F * G), map_mul]
   rw [coeffX_ps_zero_mul_of_nonneg]
   · rw [h1, h1]
   · intro n i hi
-    simp only [invX1_ps, PowerSeries.coeff_map, invX1_coeff]
+    simp only [invX1_ps, coeff_map, invX1_coeff]
     exact hF n (-i) (by omega)
   · intro n j hj
-    simp only [invX1_ps, PowerSeries.coeff_map, invX1_coeff]
+    simp only [invX1_ps, coeff_map, invX1_coeff]
     exact hG n (-j) (by omega)
 
 lemma coeffX_ps_one_mul_of_nonneg (F G : PowerSeries L1)
-    (hF : ∀ n, ∀ i < 0, (PowerSeries.coeff n F).coeff i = 0)
-    (hG : ∀ n, ∀ j < 0, (PowerSeries.coeff n G).coeff j = 0) :
+    (hF : ∀ n, ∀ i < 0, (coeff n F).coeff i = 0)
+    (hG : ∀ n, ∀ j < 0, (coeff n G).coeff j = 0) :
     coeffX_ps 1 (F * G) =
       coeffX_ps 0 F * coeffX_ps 1 G + coeffX_ps 1 F * coeffX_ps 0 G := by
   refine PowerSeries.ext fun n => ?_
-  simp only [coeffX_ps, PowerSeries.coeff_mk, map_add, coeff_mul_eq_sum_range]
-  rw [coeff_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun r _ => ?_
+  simp only [coeffX_ps, coeff_mk, map_add, coeff_mul_eq_sum_range]
+  rw [coeff_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun r _ => ?_
   rw [AddMonoidAlgebra.coeff_mul]
   have hsum_inner : ∀ (a : ℤ) (ra : ℚ),
-      ((PowerSeries.coeff (n - r) G).coeff.sum fun b rb =>
+      ((coeff (n - r) G).coeff.sum fun b rb =>
         if a + b = 1 then ra * rb else 0) =
-      ra * (PowerSeries.coeff (n - r) G).coeff (1 - a) := by
+      ra * (coeff (n - r) G).coeff (1 - a) := by
     intro a ra
     rw [Finsupp.sum_eq_single (1 - a)]
     · simp
@@ -1906,38 +1910,38 @@ lemma coeffX_ps_one_mul_of_nonneg (F G : PowerSeries L1)
       simp
   simp_rw [hsum_inner]
   have hsupp : ∀ a : ℤ, a ≠ 0 → a ≠ 1 →
-      (PowerSeries.coeff r F).coeff a * (PowerSeries.coeff (n - r) G).coeff (1 - a) = 0 := by
+      (coeff r F).coeff a * (coeff (n - r) G).coeff (1 - a) = 0 := by
     intro a ha0 ha1
     by_cases hlt : a < 0
     · simp [hF r a hlt]
     · have hb : 1 - a < 0 := by omega
       simp [hG (n - r) (1 - a) hb]
   unfold Finsupp.sum
-  have heq1 : ∑ a ∈ (PowerSeries.coeff r F).coeff.support,
-        (PowerSeries.coeff r F).coeff a * (PowerSeries.coeff (n - r) G).coeff (1 - a) =
+  have heq1 : ∑ a ∈ (coeff r F).coeff.support,
+        (coeff r F).coeff a * (coeff (n - r) G).coeff (1 - a) =
       ∑ a ∈ ({0, 1} : Finset ℤ),
-        (PowerSeries.coeff r F).coeff a * (PowerSeries.coeff (n - r) G).coeff (1 - a) := by
-    refine (Finset.sum_subset (s₁ := (PowerSeries.coeff r F).coeff.support)
-      (s₂ := (PowerSeries.coeff r F).coeff.support ∪ {0, 1}) Finset.subset_union_left ?_).trans ?_
+        (coeff r F).coeff a * (coeff (n - r) G).coeff (1 - a) := by
+    refine (sum_subset (s₁ := (coeff r F).coeff.support)
+      (s₂ := (coeff r F).coeff.support ∪ {0, 1}) subset_union_left ?_).trans ?_
     · intro a _ hnot
-      have h0 : (PowerSeries.coeff r F).coeff a = 0 :=
+      have h0 : (coeff r F).coeff a = 0 :=
         Finsupp.notMem_support_iff.mp hnot
       simp [h0]
     · symm
-      refine Finset.sum_subset Finset.subset_union_right ?_
+      refine sum_subset subset_union_right ?_
       intro a _ hnot
-      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hnot
+      simp only [mem_insert, mem_singleton, not_or] at hnot
       exact hsupp a hnot.1 hnot.2
-  rw [heq1, Finset.sum_pair (by norm_num : (0 : ℤ) ≠ 1)]
+  rw [heq1, sum_pair (by norm_num : (0 : ℤ) ≠ 1)]
   norm_num
 
 lemma sqA_pos_coeffX_zero : coeffX_ps 0 sqA_pos = 1 := by
   refine PowerSeries.ext fun n => ?_
-  cases n <;> simp [coeffX_ps, sqA_pos, PowerSeries.coeff_mk, sqACoeff_at_zero]
+  cases n <;> simp [coeffX_ps, sqA_pos, coeff_mk, sqACoeff_at_zero]
 
 lemma sqA_pos_coeffX_one : coeffX_ps 1 sqA_pos = -(1 / 2 : ℚ) • p_ps := by
   refine PowerSeries.ext fun n => ?_
-  simp [coeffX_ps, sqA_pos, PowerSeries.coeff_mk, sqACoeff_at_one]
+  simp [coeffX_ps, sqA_pos, coeff_mk, sqACoeff_at_one]
 
 lemma invSqA_pos_coeffX_zero : coeffX_ps 0 invSqA_pos = 1 := by
   have h := congrArg (coeffX_ps 0) sqA_pos_mul_inv
@@ -1947,10 +1951,10 @@ lemma invSqA_pos_coeffX_zero : coeffX_ps 0 invSqA_pos = 1 := by
     refine PowerSeries.ext fun n => ?_
     cases n with
     | zero =>
-      simp only [coeffX_ps, PowerSeries.coeff_mk, PowerSeries.coeff_zero_eq_constantCoeff, map_one]
+      simp only [coeffX_ps, coeff_mk, coeff_zero_eq_constantCoeff, map_one]
       change (AddMonoidAlgebra.single (0 : ℤ) (1 : ℚ)).coeff 0 = 1
       simp [AddMonoidAlgebra.coeff_single]
-    | succ n => simp [coeffX_ps, PowerSeries.coeff_mk]
+    | succ n => simp [coeffX_ps, coeff_mk]
   rw [h, h1]
 
 lemma invSqA_pos_coeffX_one : coeffX_ps 1 invSqA_pos = (1 / 2 : ℚ) • p_ps := by
@@ -1962,63 +1966,63 @@ lemma invSqA_pos_coeffX_one : coeffX_ps 1 invSqA_pos = (1 / 2 : ℚ) • p_ps :=
     refine PowerSeries.ext fun n => ?_
     cases n with
     | zero =>
-      simp only [coeffX_ps, PowerSeries.coeff_mk, PowerSeries.coeff_zero_eq_constantCoeff,
+      simp only [coeffX_ps, coeff_mk, coeff_zero_eq_constantCoeff,
         map_one, map_zero]
       change (AddMonoidAlgebra.single (0 : ℤ) (1 : ℚ)).coeff 1 = 0
-      rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+      rw [AddMonoidAlgebra.coeff_single, single_apply]
       norm_num
-    | succ n => simp [coeffX_ps, PowerSeries.coeff_mk]
+    | succ n => simp [coeffX_ps, coeff_mk]
   rw [h1] at h
   have h2 : coeffX_ps 1 invSqA_pos = -(-(1 / 2 : ℚ) • p_ps) := eq_neg_of_add_eq_zero_left h
   rw [h2, neg_smul, neg_neg]
 
 lemma sqA_neg_support_nonpos (n : ℕ) (i : ℤ) (hi : i > 0) :
-    (PowerSeries.coeff n sqA_neg).coeff i = 0 := by
-  simp only [sqA_neg, invX1_ps, PowerSeries.coeff_map, invX1_coeff, sqA_pos, PowerSeries.coeff_mk]
+    (coeff n sqA_neg).coeff i = 0 := by
+  simp only [sqA_neg, invX1_ps, coeff_map, invX1_coeff, sqA_pos, coeff_mk]
   exact sqACoeff_support_nonneg n (-i) (by omega)
 
 lemma sqA_neg_coeffX_zero : coeffX_ps 0 sqA_neg = 1 := by
   refine PowerSeries.ext fun n => ?_
-  simp only [coeffX_ps, sqA_neg, invX1_ps, PowerSeries.coeff_mk, PowerSeries.coeff_map,
+  simp only [coeffX_ps, sqA_neg, invX1_ps, coeff_mk, coeff_map,
     invX1_coeff, neg_zero]
-  simpa [coeffX_ps, PowerSeries.coeff_mk] using congrArg (PowerSeries.coeff n) sqA_pos_coeffX_zero
+  simpa [coeffX_ps, coeff_mk] using congrArg (coeff n) sqA_pos_coeffX_zero
 
 lemma sqA_neg_coeffX_neg_one : coeffX_ps (-1) sqA_neg = -(1 / 2 : ℚ) • p_ps := by
   refine PowerSeries.ext fun n => ?_
-  simp only [coeffX_ps, sqA_neg, invX1_ps, PowerSeries.coeff_mk, PowerSeries.coeff_map,
+  simp only [coeffX_ps, sqA_neg, invX1_ps, coeff_mk, coeff_map,
     invX1_coeff, neg_neg]
-  simpa [coeffX_ps, PowerSeries.coeff_mk] using congrArg (PowerSeries.coeff n) sqA_pos_coeffX_one
+  simpa [coeffX_ps, coeff_mk] using congrArg (coeff n) sqA_pos_coeffX_one
 
 -- Uniqueness of square root of 1 with constant term 1 in `PowerSeries L1`
-lemma eq_one_of_sq_eq_one (H : PowerSeries L1) (h0 : PowerSeries.constantCoeff H = 1)
+lemma eq_one_of_sq_eq_one (H : PowerSeries L1) (h0 : constantCoeff H = 1)
     (hsq : H ^ 2 = 1) : H = 1 := by
   refine PowerSeries.ext fun n => ?_
   induction n using Nat.strong_induction_on with
   | h n ih =>
     cases n with
     | zero =>
-      rw [PowerSeries.coeff_zero_eq_constantCoeff, h0]; simp
+      rw [coeff_zero_eq_constantCoeff, h0]; simp
     | succ m =>
-      have hm := congrArg (PowerSeries.coeff (m + 1)) hsq
+      have hm := congrArg (coeff (m + 1)) hsq
       rw [pow_two, coeff_mul_eq_sum_range, Finset.sum_range_succ, Nat.sub_self,
           sum_range_eq_zero_add_Ico _ (by omega)] at hm
-      have h0' : PowerSeries.coeff 0 H = 1 := by
-        rw [PowerSeries.coeff_zero_eq_constantCoeff]; exact h0
+      have h0' : coeff 0 H = 1 := by
+        rw [coeff_zero_eq_constantCoeff]; exact h0
       rw [h0', Nat.sub_zero, one_mul, mul_one] at hm
       have hmid : ∑ k ∈ Finset.Ico 1 (m + 1),
-          PowerSeries.coeff k H * PowerSeries.coeff (m + 1 - k) H = 0 := by
-        refine Finset.sum_eq_zero fun k hk => ?_
-        have hk' := Finset.mem_Ico.mp hk
+          coeff k H * coeff (m + 1 - k) H = 0 := by
+        refine sum_eq_zero fun k hk => ?_
+        have hk' := mem_Ico.mp hk
         have hzk := ih k (by omega)
-        have h1 : PowerSeries.coeff k (1 : PowerSeries L1) = 0 := by
+        have h1 : coeff k (1 : PowerSeries L1) = 0 := by
           cases k with | zero => omega | succ _ => simp
         rw [hzk, h1, zero_mul]
       rw [hmid, add_zero] at hm
-      have h1 : PowerSeries.coeff (m + 1) (1 : PowerSeries L1) = 0 := by simp
+      have h1 : coeff (m + 1) (1 : PowerSeries L1) = 0 := by simp
       rw [h1] at hm
-      have h2 : (2 : ℚ) • PowerSeries.coeff (m + 1) H = 0 := by
+      have h2 : (2 : ℚ) • coeff (m + 1) H = 0 := by
         rw [two_smul]; exact hm
-      have h3 : (1 / 2 : ℚ) • ((2 : ℚ) • PowerSeries.coeff (m + 1) H) = 0 := by
+      have h3 : (1 / 2 : ℚ) • ((2 : ℚ) • coeff (m + 1) H) = 0 := by
         rw [h2, smul_zero]
       rw [smul_smul] at h3
       norm_num at h3
@@ -2033,16 +2037,16 @@ lemma ctY_U_mul_sqA_neg :
       _ = (ctY_ps U_ps) ^ 2 * Delta1 := by rw [sqA_pos_sq, sqA_neg_sq, Delta1_factorization]
       _ = 1 := ctY_U_sq_mul_Delta1
   have hprod_const :
-      PowerSeries.constantCoeff (ctY_ps U_ps * embQ1_ps sqD0_ps * sqA_pos * sqA_neg) = 1 := by
+      constantCoeff (ctY_ps U_ps * embQ1_ps sqD0_ps * sqA_pos * sqA_neg) = 1 := by
     simp only [map_mul, sqA_pos_const, sqA_neg_const, mul_one]
-    have hU0 : PowerSeries.constantCoeff (ctY_ps U_ps) = 1 := by
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff]
-      simp only [ctY_ps, U_ps, PowerSeries.coeff_mk, pow_zero]
+    have hU0 : constantCoeff (ctY_ps U_ps) = 1 := by
+      rw [← coeff_zero_eq_constantCoeff]
+      simp only [ctY_ps, U_ps, coeff_mk, pow_zero]
       change ctY2 (AddMonoidAlgebra.single (0, 0) 1) = AddMonoidAlgebra.single 0 1
       simp [ctY2_single]
-    have hD0 : PowerSeries.constantCoeff (embQ1_ps sqD0_ps) = 1 := by
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff, embQ1_ps, PowerSeries.coeff_map,
-          PowerSeries.coeff_zero_eq_constantCoeff, sqD0_const, map_one]
+    have hD0 : constantCoeff (embQ1_ps sqD0_ps) = 1 := by
+      rw [← coeff_zero_eq_constantCoeff, embQ1_ps, coeff_map,
+          coeff_zero_eq_constantCoeff, sqD0_const, map_one]
     rw [hU0, hD0, mul_one]
   have hprod : ctY_ps U_ps * embQ1_ps sqD0_ps * sqA_pos * sqA_neg = 1 :=
     eq_one_of_sq_eq_one _ hprod_const hprod_sq
@@ -2105,10 +2109,10 @@ lemma W0_rational_eq :
           -(PowerSeries.X * ((PowerSeries.C (1 + x1 (-1)) * Wd) * sqA_neg)) := by ring
       rw [hre, coeffX_ps_neg, coeffX_ps_X_mul]
       have hsupp1 : ∀ n, ∀ i > 0,
-          (PowerSeries.coeff n (PowerSeries.C (1 + x1 (-1)) * Wd)).coeff i = 0 := by
+          (coeff n (PowerSeries.C (1 + x1 (-1)) * Wd)).coeff i = 0 := by
         intro n i hi
-        rw [PowerSeries.coeff_C_mul, add_mul, one_mul, AddMonoidAlgebra.coeff_add,
-            Finsupp.add_apply, Wd, PowerSeries.coeff_mk, Wd_coeff_apply]
+        rw [coeff_C_mul, add_mul, one_mul, AddMonoidAlgebra.coeff_add,
+            Finsupp.add_apply, Wd, coeff_mk, Wd_coeff_apply]
         unfold x1
         rw [coeff_single_mul, one_mul, Wd_coeff_apply]
         have h1' : ¬(i ≤ 0) := by omega
@@ -2118,7 +2122,7 @@ lemma W0_rational_eq :
           mul_one]
       have hWd0 : coeffX_ps 0 (PowerSeries.C (1 + x1 (-1)) * Wd) = W0 := by
         refine PowerSeries.ext fun n => ?_
-        simp only [coeffX_ps, PowerSeries.coeff_mk, PowerSeries.coeff_C_mul, add_mul, one_mul,
+        simp only [coeffX_ps, coeff_mk, coeff_C_mul, add_mul, one_mul,
           AddMonoidAlgebra.coeff_add, Finsupp.add_apply, Wd, W0, Wd_coeff_apply]
         unfold x1
         rw [coeff_single_mul, one_mul, Wd_coeff_apply]
@@ -2133,41 +2137,41 @@ lemma W0_rational_eq :
   set G_nonneg : PowerSeries L1 :=
     PowerSeries.C (x1 1) - PowerSeries.X * PowerSeries.C (2 + 2 * x1 1 + x1 2) -
       2 * PowerSeries.X * PowerSeries.C a0 * R1
-  have hG_supp : ∀ n, ∀ i < 0, (PowerSeries.coeff n G_nonneg).coeff i = 0 := by
+  have hG_supp : ∀ n, ∀ i < 0, (coeff n G_nonneg).coeff i = 0 := by
     intro n i hi
     unfold G_nonneg
     rw [map_sub, map_sub, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply,
         AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply]
-    have h1' : (PowerSeries.coeff n (PowerSeries.C (x1 1))).coeff i = 0 := by
-      rw [PowerSeries.coeff_C]
+    have h1' : (coeff n (PowerSeries.C (x1 1))).coeff i = 0 := by
+      rw [coeff_C]
       split_ifs
-      · unfold x1; rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+      · unfold x1; rw [AddMonoidAlgebra.coeff_single, single_apply]
         have : (1 : ℤ) ≠ i := by omega
         simp [this]
       · simp
-    have h2' : (PowerSeries.coeff n (PowerSeries.X * PowerSeries.C (2 + 2 * x1 1 + x1 2))).coeff i = 0 := by
+    have h2' : (coeff n (PowerSeries.X * PowerSeries.C (2 + 2 * x1 1 + x1 2))).coeff i = 0 := by
       cases n with
-      | zero => rw [PowerSeries.coeff_zero_X_mul]; simp
+      | zero => rw [coeff_zero_X_mul]; simp
       | succ m =>
-        rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C]
+        rw [coeff_succ_X_mul, coeff_C]
         split_ifs
         · simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
           have hc0 : ((2 : L1)).coeff i = 0 := by
-            rw [two_L1_eq_single, AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+            rw [two_L1_eq_single, AddMonoidAlgebra.coeff_single, single_apply]
             have : (0 : ℤ) ≠ i := by omega
             simp [this]
           have hc1 : ((2 : L1) * x1 1).coeff i = 0 := by
             rw [two_L1_eq_single, x1, AddMonoidAlgebra.single_mul_single, zero_add, mul_one,
-                AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+                AddMonoidAlgebra.coeff_single, single_apply]
             have : (1 : ℤ) ≠ i := by omega
             simp [this]
           have hc2 : (x1 2).coeff i = 0 := by
-            unfold x1; rw [AddMonoidAlgebra.coeff_single, Finsupp.single_apply]
+            unfold x1; rw [AddMonoidAlgebra.coeff_single, single_apply]
             have : (2 : ℤ) ≠ i := by omega
             simp [this]
           rw [hc0, hc1, hc2]; ring
         · simp
-    have h3' : (PowerSeries.coeff n (2 * PowerSeries.X * PowerSeries.C a0 * R1)).coeff i = 0 := by
+    have h3' : (coeff n (2 * PowerSeries.X * PowerSeries.C a0 * R1)).coeff i = 0 := by
       have hre : 2 * PowerSeries.X * PowerSeries.C a0 * R1 =
           PowerSeries.X * (PowerSeries.C ((2 : ℚ) • a0) * R1) := by
         have h2a : (2 : PowerSeries L1) * PowerSeries.C a0 = PowerSeries.C ((2 : ℚ) • a0) := by
@@ -2175,9 +2179,9 @@ lemma W0_rational_eq :
         linear_combination (PowerSeries.X * R1) * h2a
       rw [hre]
       cases n with
-      | zero => rw [PowerSeries.coeff_zero_X_mul]; simp
+      | zero => rw [coeff_zero_X_mul]; simp
       | succ m =>
-        rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul]
+        rw [coeff_succ_X_mul, coeff_C_mul]
         cases m with
         | zero => rw [R1_coeff_zero, mul_zero]; simp
         | succ k =>
@@ -2199,18 +2203,18 @@ lemma W0_rational_eq :
   have hG_at_zero : coeffX_ps 0 G_nonneg = -2 * PowerSeries.X - PowerSeries.X ^ 2 * W0 := by
     refine PowerSeries.ext fun n => ?_
     unfold G_nonneg
-    simp only [coeffX_ps, PowerSeries.coeff_mk, map_sub, AddMonoidAlgebra.coeff_sub,
+    simp only [coeffX_ps, coeff_mk, map_sub, AddMonoidAlgebra.coeff_sub,
       Finsupp.sub_apply]
-    have h1' : (PowerSeries.coeff n (PowerSeries.C (x1 1))).coeff 0 = 0 := by
-      rw [PowerSeries.coeff_C]; split_ifs
+    have h1' : (coeff n (PowerSeries.C (x1 1))).coeff 0 = 0 := by
+      rw [coeff_C]; split_ifs
       · unfold x1; simp [AddMonoidAlgebra.coeff_single]
       · simp
-    have h2' : (PowerSeries.coeff n (PowerSeries.X * PowerSeries.C (2 + 2 * x1 1 + x1 2))).coeff 0 =
+    have h2' : (coeff n (PowerSeries.X * PowerSeries.C (2 + 2 * x1 1 + x1 2))).coeff 0 =
         if n = 1 then 2 else 0 := by
       cases n with
-      | zero => rw [PowerSeries.coeff_zero_X_mul]; simp
+      | zero => rw [coeff_zero_X_mul]; simp
       | succ m =>
-        rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C]
+        rw [coeff_succ_X_mul, coeff_C]
         cases m with
         | zero =>
           simp only [↓reduceIte, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
@@ -2222,8 +2226,8 @@ lemma W0_rational_eq :
           have hc2 : (x1 2).coeff 0 = 0 := by unfold x1; simp [AddMonoidAlgebra.coeff_single]
           rw [hc0, hc1, hc2]; ring
         | succ _ => simp
-    have h3' : (PowerSeries.coeff n (2 * PowerSeries.X * PowerSeries.C a0 * R1)).coeff 0 =
-        PowerSeries.coeff n (PowerSeries.X ^ 2 * W0) := by
+    have h3' : (coeff n (2 * PowerSeries.X * PowerSeries.C a0 * R1)).coeff 0 =
+        coeff n (PowerSeries.X ^ 2 * W0) := by
       have hre : 2 * PowerSeries.X * PowerSeries.C a0 * R1 =
           PowerSeries.X * (PowerSeries.C ((2 : ℚ) • a0) * R1) := by
         have h2a : (2 : PowerSeries L1) * PowerSeries.C a0 = PowerSeries.C ((2 : ℚ) • a0) := by
@@ -2232,29 +2236,29 @@ lemma W0_rational_eq :
       rw [hre]
       cases n with
       | zero =>
-        rw [PowerSeries.coeff_zero_X_mul, pow_two, mul_assoc, PowerSeries.coeff_zero_X_mul]; simp
+        rw [coeff_zero_X_mul, pow_two, mul_assoc, coeff_zero_X_mul]; simp
       | succ m =>
-        rw [PowerSeries.coeff_succ_X_mul, PowerSeries.coeff_C_mul, pow_two, mul_assoc,
-            PowerSeries.coeff_succ_X_mul]
+        rw [coeff_succ_X_mul, coeff_C_mul, pow_two, mul_assoc,
+            coeff_succ_X_mul]
         cases m with
         | zero =>
-          rw [R1_coeff_zero, mul_zero, PowerSeries.coeff_zero_X_mul]; simp
+          rw [R1_coeff_zero, mul_zero, coeff_zero_X_mul]; simp
         | succ k =>
-          rw [PowerSeries.coeff_succ_X_mul, smul_mul_assoc, AddMonoidAlgebra.coeff_smul,
+          rw [coeff_succ_X_mul, smul_mul_assoc, AddMonoidAlgebra.coeff_smul,
               Finsupp.smul_apply]
           unfold a0
           rw [add_mul, one_mul, AddMonoidAlgebra.coeff_add, Finsupp.add_apply,
               R1_coeff_succ_apply]
           unfold x1
           rw [coeff_single_mul, one_mul, R1_coeff_succ_apply]
-          simp only [W0, PowerSeries.coeff_mk]
+          simp only [W0, coeff_mk]
           norm_num
           ring
     rw [h1', h2', h3']
-    have hX : PowerSeries.coeff n ((-2 : PowerSeries ℚ) * PowerSeries.X) =
+    have hX : coeff n ((-2 : PowerSeries ℚ) * PowerSeries.X) =
         if n = 1 then -2 else 0 := by
       rw [show (-2 : PowerSeries ℚ) = PowerSeries.C (-2 : ℚ) by rw [map_neg, map_ofNat],
-          PowerSeries.coeff_C_mul, PowerSeries.coeff_X]
+          coeff_C_mul, coeff_X]
       split_ifs <;> ring
     rw [hX]
     split_ifs <;> ring
@@ -2308,8 +2312,8 @@ lemma W0_rational_eq :
           (W0 * PowerSeries.X * (1 - u_ps) ^ 2 + (1 + u_ps ^ 2))) * u_ps_eq.symm
   have hcancelX : ∀ F : PowerSeries ℚ, PowerSeries.X * F = 0 → F = 0 := by
     intro F hF; refine PowerSeries.ext fun n => ?_
-    have := congrArg (PowerSeries.coeff (n + 1)) hF
-    simpa [PowerSeries.coeff_succ_X_mul] using this
+    have := congrArg (coeff (n + 1)) hF
+    simpa [coeff_succ_X_mul] using this
   have hstep1 : (1 - u_ps) * (1 + u_ps ^ 2) ^ 2 *
       (W0 * (1 - u_ps) ^ 4 - (1 + u_ps ^ 2) ^ 2 * (1 - 2 * u_ps - u_ps ^ 2)) = 0 := by
     apply hcancelX
@@ -2328,31 +2332,31 @@ lemma W0_rational_eq :
 
 lemma W0_ode :
     2 * PowerSeries.X ^ 2 * (1 + PowerSeries.X) * (1 - 8 * PowerSeries.X) *
-      PowerSeries.derivative ℚ (PowerSeries.derivative ℚ W0) +
+      derivative ℚ (derivative ℚ W0) +
     PowerSeries.X * (9 - 56 * PowerSeries.X - 56 * PowerSeries.X ^ 2) *
-      PowerSeries.derivative ℚ W0 +
+      derivative ℚ W0 +
     6 * (1 - 5 * PowerSeries.X - 4 * PowerSeries.X ^ 2) * W0 = 6 := by
-  have hd1 : PowerSeries.derivative ℚ (1 : PowerSeries ℚ) = 0 := Derivation.map_one_eq_zero _
-  have hd2 : PowerSeries.derivative ℚ (2 : PowerSeries ℚ) = 0 := by
-    rw [← map_ofNat PowerSeries.C 2, PowerSeries.derivative_C]
-  have hd4 : PowerSeries.derivative ℚ (4 : PowerSeries ℚ) = 0 := by
-    rw [← map_ofNat PowerSeries.C 4, PowerSeries.derivative_C]
-  have hd8 : PowerSeries.derivative ℚ (8 : PowerSeries ℚ) = 0 := by
-    rw [← map_ofNat PowerSeries.C 8, PowerSeries.derivative_C]
-  have hd10 : PowerSeries.derivative ℚ (10 : PowerSeries ℚ) = 0 := by
-    rw [← map_ofNat PowerSeries.C 10, PowerSeries.derivative_C]
+  have hd1 : derivative ℚ (1 : PowerSeries ℚ) = 0 := Derivation.map_one_eq_zero _
+  have hd2 : derivative ℚ (2 : PowerSeries ℚ) = 0 := by
+    rw [← map_ofNat PowerSeries.C 2, derivative_C]
+  have hd4 : derivative ℚ (4 : PowerSeries ℚ) = 0 := by
+    rw [← map_ofNat PowerSeries.C 4, derivative_C]
+  have hd8 : derivative ℚ (8 : PowerSeries ℚ) = 0 := by
+    rw [← map_ofNat PowerSeries.C 8, derivative_C]
+  have hd10 : derivative ℚ (10 : PowerSeries ℚ) = 0 := by
+    rw [← map_ofNat PowerSeries.C 10, derivative_C]
   have hXu : PowerSeries.X * (1 + u_ps ^ 2) ^ 2 = u_ps * (1 - u_ps) ^ 2 := u_ps_eq.symm
   have hWu : W0 * (1 - u_ps) ^ 4 = (1 + u_ps ^ 2) ^ 2 * (1 - 2 * u_ps - u_ps ^ 2) := W0_rational_eq
-  set du := PowerSeries.derivative ℚ u_ps
-  set d2u := PowerSeries.derivative ℚ du
-  set dW := PowerSeries.derivative ℚ W0
-  set d2W := PowerSeries.derivative ℚ dW
+  set du := derivative ℚ u_ps
+  set d2u := derivative ℚ du
+  set dW := derivative ℚ W0
+  set d2W := derivative ℚ dW
   have hdu_raw : (1 + u_ps ^ 2) ^ 2 + 4 * PowerSeries.X * u_ps * (1 + u_ps ^ 2) * du =
       (1 - u_ps) * (1 - 3 * u_ps) * du := by
-    have h := congrArg (PowerSeries.derivative ℚ) hXu
-    simp only [Derivation.leibniz, PowerSeries.derivative_pow, PowerSeries.derivative_X,
+    have h := congrArg (derivative ℚ) hXu
+    simp only [Derivation.leibniz, derivative_pow, derivative_X,
       map_add, map_sub, hd1, smul_eq_mul, mul_zero, zero_add, add_zero, one_mul,
-      mul_one, Nat.cast_ofNat, Nat.reduceSub, pow_one] at h
+      mul_one, cast_ofNat, reduceSub, pow_one] at h
     linear_combination h
   have hdu : (1 - u_ps) * (1 + u_ps) * (1 - 4 * u_ps + u_ps ^ 2) * du = (1 + u_ps ^ 2) ^ 3 := by
     linear_combination -(1 + u_ps ^ 2) * hdu_raw + (4 * u_ps * du) * hXu
@@ -2360,17 +2364,17 @@ lemma W0_ode :
       (1 - u_ps) * (1 + u_ps) * (1 - 4 * u_ps + u_ps ^ 2) * d2u +
       (-4 + 12 * u_ps ^ 2 - 4 * u_ps ^ 3) * du ^ 2 =
       6 * u_ps * (1 + u_ps ^ 2) ^ 2 * du := by
-    have h := congrArg (PowerSeries.derivative ℚ) hdu
-    simp only [Derivation.leibniz, PowerSeries.derivative_pow, map_add, map_sub, hd1, hd4,
-      smul_eq_mul, mul_zero, zero_add, add_zero, one_mul, mul_one, Nat.cast_ofNat, Nat.reduceSub,
+    have h := congrArg (derivative ℚ) hdu
+    simp only [Derivation.leibniz, derivative_pow, map_add, map_sub, hd1, hd4,
+      smul_eq_mul, mul_zero, zero_add, add_zero, one_mul, mul_one, cast_ofNat, reduceSub,
       pow_one] at h
     linear_combination h
   have hdW_raw :
       dW * (1 - u_ps) ^ 4 - 4 * W0 * (1 - u_ps) ^ 3 * du =
       (-2 + 2 * u_ps - 12 * u_ps ^ 2 - 4 * u_ps ^ 3 - 10 * u_ps ^ 4 - 6 * u_ps ^ 5) * du := by
-    have h := congrArg (PowerSeries.derivative ℚ) hWu
-    simp only [Derivation.leibniz, PowerSeries.derivative_pow, map_add, map_sub, hd1, hd2,
-      smul_eq_mul, mul_zero, zero_add, add_zero, one_mul, mul_one, Nat.cast_ofNat, Nat.reduceSub,
+    have h := congrArg (derivative ℚ) hWu
+    simp only [Derivation.leibniz, derivative_pow, map_add, map_sub, hd1, hd2,
+      smul_eq_mul, mul_zero, zero_add, add_zero, one_mul, mul_one, cast_ofNat, reduceSub,
       pow_one] at h
     linear_combination h
   have hdW :
@@ -2383,16 +2387,16 @@ lemma W0_ode :
       (-4 - 20 * u_ps - 24 * u_ps ^ 2 - 40 * u_ps ^ 3 - 20 * u_ps ^ 4 + 12 * u_ps ^ 5) * du ^ 2 +
       (2 - 4 * u_ps - 10 * u_ps ^ 2 - 8 * u_ps ^ 3 - 10 * u_ps ^ 4 - 4 * u_ps ^ 5 +
         2 * u_ps ^ 6) * d2u := by
-    have h := congrArg (PowerSeries.derivative ℚ) hdW
-    simp only [Derivation.leibniz, PowerSeries.derivative_pow, map_add, map_sub, hd1, hd2, hd4,
-      hd8, hd10, smul_eq_mul, mul_zero, zero_add, add_zero, one_mul, mul_one, Nat.cast_ofNat,
-      Nat.reduceSub, pow_one] at h
+    have h := congrArg (derivative ℚ) hdW
+    simp only [Derivation.leibniz, derivative_pow, map_add, map_sub, hd1, hd2, hd4,
+      hd8, hd10, smul_eq_mul, mul_zero, zero_add, add_zero, one_mul, mul_one, cast_ofNat,
+      reduceSub, pow_one] at h
     linear_combination h
   set u := u_ps
   set X := (PowerSeries.X : PowerSeries ℚ)
   set P : PowerSeries ℚ := (1 - u) * (1 + u) * (1 - 4 * u + u ^ 2)
   have hP_unit : IsUnit P := by
-    rw [PowerSeries.isUnit_iff_constantCoeff]
+    rw [isUnit_iff_constantCoeff]
     simp [P, u, map_mul, map_add, map_sub, map_pow, u_ps_coeff_zero]
   have hunit : IsUnit ((1 - u) ^ 6 * (1 + u ^ 2) ^ 8 * P ^ 3) :=
     ((isUnit_one_sub_u.pow 6).mul (isUnit_one_add_u_sq.pow 8)).mul (hP_unit.pow 3)
@@ -2465,22 +2469,22 @@ lemma walk_rec (n : ℕ) :
     ((n + 4 : ℚ) * (2 * n + 7)) * walk (n + 2) 0 0 =
       (2 * (7 * ((n + 2 : ℚ) ^ 2) + 7 * (n + 2 : ℚ) + 1)) * walk (n + 1) 0 0 +
       (8 * (n + 1 : ℚ) * (2 * n + 3)) * walk n 0 0 := by
-  have h := congrArg (PowerSeries.coeff (n + 2)) W0_ode
-  have hW : ∀ k, PowerSeries.coeff k W0 = walk k 0 0 := fun k => by
-    simp [W0, PowerSeries.coeff_mk]
-  have hdW : ∀ k, PowerSeries.coeff k (PowerSeries.derivative ℚ W0) =
+  have h := congrArg (coeff (n + 2)) W0_ode
+  have hW : ∀ k, coeff k W0 = walk k 0 0 := fun k => by
+    simp [W0, coeff_mk]
+  have hdW : ∀ k, coeff k (derivative ℚ W0) =
       ((k : ℚ) + 1) * walk (k + 1) 0 0 := fun k => by
-    rw [PowerSeries.coeff_derivative, hW (k + 1)]; ring
-  have hd2W : ∀ k, PowerSeries.coeff k (PowerSeries.derivative ℚ (PowerSeries.derivative ℚ W0)) =
+    rw [coeff_derivative, hW (k + 1)]; ring
+  have hd2W : ∀ k, coeff k (derivative ℚ (derivative ℚ W0)) =
       ((k : ℚ) + 1) * ((k : ℚ) + 2) * walk (k + 2) 0 0 := fun k => by
-    rw [PowerSeries.coeff_derivative, hdW (k + 1)]; push_cast; ring
-  have hRHS : PowerSeries.coeff (n + 2) (6 : PowerSeries ℚ) = 0 := by
-    rw [← map_ofNat PowerSeries.C 6, PowerSeries.coeff_C]
+    rw [coeff_derivative, hdW (k + 1)]; push_cast; ring
+  have hRHS : coeff (n + 2) (6 : PowerSeries ℚ) = 0 := by
+    rw [← map_ofNat PowerSeries.C 6, coeff_C]
     simp
   rw [hRHS] at h
   have hXp : ∀ (k m : ℕ) (f : PowerSeries ℚ),
-      PowerSeries.coeff m (PowerSeries.X ^ k * f) =
-        if k ≤ m then PowerSeries.coeff (m - k) f else 0 := by
+      coeff m (PowerSeries.X ^ k * f) =
+        if k ≤ m then coeff (m - k) f else 0 := by
     intro k
     induction k with
     | zero => intro m f; simp
@@ -2488,30 +2492,30 @@ lemma walk_rec (n : ℕ) :
       intro m f
       rw [pow_succ', mul_assoc]
       cases m with
-      | zero => simp [PowerSeries.coeff_zero_X_mul]
+      | zero => simp [coeff_zero_X_mul]
       | succ m =>
-        rw [PowerSeries.coeff_succ_X_mul, ih m f]
+        rw [coeff_succ_X_mul, ih m f]
         simp [Nat.succ_sub_succ]
   -- Expand LHS of W0_ode into powers of X times W0, dW, d2W
   have hexp :
       2 * PowerSeries.X ^ 2 * (1 + PowerSeries.X) * (1 - 8 * PowerSeries.X) *
-        PowerSeries.derivative ℚ (PowerSeries.derivative ℚ W0) +
+        derivative ℚ (derivative ℚ W0) +
       PowerSeries.X * (9 - 56 * PowerSeries.X - 56 * PowerSeries.X ^ 2) *
-        PowerSeries.derivative ℚ W0 +
+        derivative ℚ W0 +
       6 * (1 - 5 * PowerSeries.X - 4 * PowerSeries.X ^ 2) * W0 =
-      PowerSeries.C 2 * (PowerSeries.X ^ 2 * PowerSeries.derivative ℚ (PowerSeries.derivative ℚ W0)) -
-      PowerSeries.C 14 * (PowerSeries.X ^ 3 * PowerSeries.derivative ℚ (PowerSeries.derivative ℚ W0)) -
-      PowerSeries.C 16 * (PowerSeries.X ^ 4 * PowerSeries.derivative ℚ (PowerSeries.derivative ℚ W0)) +
-      PowerSeries.C 9 * (PowerSeries.X ^ 1 * PowerSeries.derivative ℚ W0) -
-      PowerSeries.C 56 * (PowerSeries.X ^ 2 * PowerSeries.derivative ℚ W0) -
-      PowerSeries.C 56 * (PowerSeries.X ^ 3 * PowerSeries.derivative ℚ W0) +
+      PowerSeries.C 2 * (PowerSeries.X ^ 2 * derivative ℚ (derivative ℚ W0)) -
+      PowerSeries.C 14 * (PowerSeries.X ^ 3 * derivative ℚ (derivative ℚ W0)) -
+      PowerSeries.C 16 * (PowerSeries.X ^ 4 * derivative ℚ (derivative ℚ W0)) +
+      PowerSeries.C 9 * (PowerSeries.X ^ 1 * derivative ℚ W0) -
+      PowerSeries.C 56 * (PowerSeries.X ^ 2 * derivative ℚ W0) -
+      PowerSeries.C 56 * (PowerSeries.X ^ 3 * derivative ℚ W0) +
       PowerSeries.C 6 * W0 -
       PowerSeries.C 30 * (PowerSeries.X ^ 1 * W0) -
       PowerSeries.C 24 * (PowerSeries.X ^ 2 * W0) := by
     simp only [map_ofNat]
     ring
   rw [hexp] at h
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul, hXp] at h
+  simp only [map_add, map_sub, coeff_C_mul, hXp] at h
   cases n with
   | zero =>
     simp only [hW, hdW, hd2W] at h
@@ -2561,11 +2565,11 @@ private def termT (n j : ℕ) : ℚ :=
   if j ≤ n then denomQ n / (denomQ j * denomQ (n - j)) else 0
 
 private lemma a_eq_sum_termT (n : ℕ) :
-    OMA.S_mo_486776.a n = ∑ j ∈ Finset.range (n + 1), termT n j := by
+    OMA.S_mo_486776.a n = ∑ j ∈ range (n + 1), termT n j := by
   unfold OMA.S_mo_486776.a
-  rw [Finset.mul_sum]
-  refine Finset.sum_congr rfl fun j hj => ?_
-  have hle : j ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+  rw [mul_sum]
+  refine sum_congr rfl fun j hj => ?_
+  have hle : j ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hj)
   simp only [termT, denomQ, hle, ↓reduceIte, Nat.cast_mul]
   ring
 
@@ -2688,14 +2692,14 @@ lemma a_rec (n : ℕ) :
     ((n + 4 : ℚ) * (2 * n + 7)) * OMA.S_mo_486776.a (n + 2) =
       (2 * (7 * ((n + 2 : ℚ) ^ 2) + 7 * (n + 2 : ℚ) + 1)) * OMA.S_mo_486776.a (n + 1) +
       (8 * (n + 1 : ℚ) * (2 * n + 3)) * OMA.S_mo_486776.a n := by
-  have ha2 : OMA.S_mo_486776.a (n + 2) = ∑ j ∈ Finset.range (n + 3), termT (n + 2) j :=
+  have ha2 : OMA.S_mo_486776.a (n + 2) = ∑ j ∈ range (n + 3), termT (n + 2) j :=
     a_eq_sum_termT (n + 2)
-  have ha1 : OMA.S_mo_486776.a (n + 1) = ∑ j ∈ Finset.range (n + 3), termT (n + 1) j := by
+  have ha1 : OMA.S_mo_486776.a (n + 1) = ∑ j ∈ range (n + 3), termT (n + 1) j := by
     rw [a_eq_sum_termT (n + 1)]
     conv_rhs => rw [Finset.sum_range_succ]
     have : termT (n + 1) (n + 2) = 0 := by simp [termT]
     rw [this, add_zero]
-  have ha0 : OMA.S_mo_486776.a n = ∑ j ∈ Finset.range (n + 3), termT n j := by
+  have ha0 : OMA.S_mo_486776.a n = ∑ j ∈ range (n + 3), termT n j := by
     rw [a_eq_sum_termT n]
     conv_rhs => rw [Finset.sum_range_succ, Finset.sum_range_succ]
     have h1 : termT n (n + 1) = 0 := by simp [termT]
@@ -2703,18 +2707,18 @@ lemma a_rec (n : ℕ) :
     rw [h1, h2, add_zero, add_zero]
   rw [ha2, ha1, ha0]
   have hsum :
-      ∑ j ∈ Finset.range (n + 3),
+      ∑ j ∈ range (n + 3),
         (((n + 4 : ℚ) * (2 * n + 7)) * termT (n + 2) j -
          (2 * (7 * ((n + 2 : ℚ) ^ 2) + 7 * (n + 2 : ℚ) + 1)) * termT (n + 1) j -
          (8 * (n + 1 : ℚ) * (2 * n + 3)) * termT n j) = 0 := by
-    have hcongr : ∀ j ∈ Finset.range (n + 3),
+    have hcongr : ∀ j ∈ range (n + 3),
         (((n + 4 : ℚ) * (2 * n + 7)) * termT (n + 2) j -
          (2 * (7 * ((n + 2 : ℚ) ^ 2) + 7 * (n + 2 : ℚ) + 1)) * termT (n + 1) j -
          (8 * (n + 1 : ℚ) * (2 * n + 3)) * termT n j) = wzG n (j + 1) - wzG n j := by
       intro j hj
-      exact wz_step n j (by have := Finset.mem_range.mp hj; omega)
-    rw [Finset.sum_congr rfl hcongr, Finset.sum_range_sub (wzG n) (n + 3), wzG_top, wzG_zero, sub_self]
-  simp only [Finset.sum_sub_distrib, ← Finset.mul_sum] at hsum
+      exact wz_step n j (by have := mem_range.mp hj; omega)
+    rw [sum_congr rfl hcongr, sum_range_sub (wzG n) (n + 3), wzG_top, wzG_zero, sub_self]
+  simp only [sum_sub_distrib, ← mul_sum] at hsum
   linarith
 
 lemma walk_eq_a (n : ℕ) : walk n 0 0 = OMA.S_mo_486776.a n := by
@@ -2732,8 +2736,8 @@ lemma walk_eq_a (n : ℕ) : walk n 0 0 = OMA.S_mo_486776.a n := by
 
 theorem main_proof :
     ∃ b : ℕ → ℤ, b 0 = 1 ∧
-      (∀ m k : ℕ, b (2 ^ m * (2 * k + 1)) = ∑ j ∈ Finset.range (m + 1), b (2 ^ j * k)) ∧
-      ∀ n : ℕ, (∑ i ∈ Finset.range (2 ^ n), (b i : ℚ) ^ 2) = OMA.S_mo_486776.a n :=
+      (∀ m k : ℕ, b (2 ^ m * (2 * k + 1)) = ∑ j ∈ range (m + 1), b (2 ^ j * k)) ∧
+      ∀ n : ℕ, (∑ i ∈ range (2 ^ n), (b i : ℚ) ^ 2) = OMA.S_mo_486776.a n :=
   ⟨b, b_zero, b_rec, fun n => (sum_b_sq_eq_walk n).trans (walk_eq_a n)⟩
 
 end MO486776

@@ -5,39 +5,26 @@ namespace OMA.S_oeis_a184223
 open PowerSeries Finset
 
 
-/-! ## The window condition, rows and the transfer -/
+abbrev R := Fin 2 → Fin 4
 
-/-- A row. -/
-abbrev Row := Fin 2 → Fin 4
-
-/-- The window condition on the 2 X 2 block with top row (p, q) and bottom row (r, s). -/
-def P (p q r s : Fin 4) : Prop :=
-  3 < |((p).val + (s).val : ℤ) - ((q).val + (r).val)|
-
-instance (p q r s : Fin 4) : Decidable (P p q r s) := by unfold P; infer_instance
-
-/-- Row s may follow row r: every block between them satisfies P. -/
-def rowOK (r s : Fin 2 → Fin 4) : Prop :=
-  ∀ j j' : Fin 2, j'.val = j.val + 1 → P (r j) (r j') (s j) (s j')
-
-instance : DecidableRel rowOK := fun r s => by unfold rowOK; infer_instance
+abbrev Edge (r s : R) :=
+  ∀ j k : Fin 2, k.val = j.val + 1 →
+    3 < |(r j).val + (s k).val - ((r k).val + (s j).val : ℤ)|
 
 /-- Consecutive rows allowed. -/
-def Valid {m : ℕ} (x : Fin m → Fin 2 → Fin 4) : Prop :=
-  ∀ i i' : Fin m, i'.val = i.val + 1 → rowOK (x i) (x i')
+def Valid {m : ℕ} (x : Fin m → R) : Prop :=
+  ∀ i i' : Fin m, i'.val = i.val + 1 → Edge (x i) (x i')
 
 instance {m : ℕ} : DecidablePred (@Valid m) := fun x => by unfold Valid; infer_instance
 
 /-- The number of valid arrays with n + 1 rows. -/
 def cnt (n : ℕ) : ℕ :=
-  ((univ : Finset (Fin (n + 1) → Fin 2 → Fin 4)).filter Valid).card
+  ((univ : Finset (Fin (n + 1) → R)).filter Valid).card
 
 lemma a_eq (n : ℕ) : a n = cnt n / 2 := by
   unfold a cnt
   congr 1
 
-abbrev R := Row
-abbrev Edge := rowOK
 abbrev Walk {n : ℕ} (x : Fin (n+1) → R) : Prop := ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
 -- Count walks with a weight at the first column.
@@ -56,8 +43,8 @@ lemma count_succ (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (push f) :=
     simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
       ← Fin.succ_castSucc, Fin.cons_succ]
   by_cases h : Walk x
-  · simp only [e, iff_true_intro h, and_true, if_true]
-  · simp only [e, h, and_false, if_false, sum_const_zero]
+  · simp [e,iff_true_intro h]
+  · simp [e,h]
 
 lemma start (n : ℕ) : cnt n = count n (fun _ => 1) := by
   rw [cnt,card_filter]
@@ -110,14 +97,13 @@ lemma twice (n : ℕ) (hn : 1 ≤ n) : cnt n = 2*a n := by
     · interval_cases n <;> norm_num [a_eq,v1,v2,v3]
     · obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp h)
       have g := cnt_rec k
-      rw [ih (k+1) (by omega) (by omega), ih (k+2) (by omega) (by omega),
-        ih (k+3) (by omega) (by omega)] at g
+      simp (disch := omega) only [ih] at g
       rw [a_eq]
       omega
 
 lemma a_rec (m : ℕ) : (a (m+4) : ℤ) = 3*a (m+3) + 3*a (m+2) - 6*a (m+1) := by
   have h := cnt_rec m
-  rw [twice _ (by omega),twice _ (by omega),twice _ (by omega),twice _ (by omega)] at h
+  simp (disch := omega) only [twice] at h
   omega
 
 end OMA.S_oeis_a184223

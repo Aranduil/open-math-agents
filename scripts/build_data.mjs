@@ -360,7 +360,7 @@ function unreadHere() {
   const config = fs.readFileSync(path.join(ROOT, "cloudflare.config.ts"), "utf8");
   if (!pauseOn(config)) {
     if (/^\s*DESK_PAUSE_UNREAD:\s*bindings\.text\(\s*(["'])0\1\s*\)\s*,?\s*(?:\/\/.*)?$/m.test(config)) return;
-    throw new Error("cloudflare.config.ts: expected DESK_PAUSE_UNREAD set to 0, 1 or 2");
+    throw new Error("cloudflare.config.ts: expected DESK_PAUSE_UNREAD set to 0, 1, 2 or 3");
   }
   const requireMap = (value, name) => {
     if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error(`expected an object for ${name}`);

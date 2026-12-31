@@ -49,14 +49,14 @@ private lemma forward (hch : aleph.{0} 1 < (2 : Cardinal.{0}) ^ aleph0.{0}) :
       rw [← hsum, hC_card]
       calc #A + aleph.{0} 1 ≤ aleph.{0} 1 + aleph.{0} 1 := add_le_add hle le_rfl
         _ = aleph.{0} 1 := Cardinal.add_eq_self (aleph0_le_aleph 1)
-    exact not_lt_of_ge hbound hι_gt
+    grind
   have h_pair : ∀ a : A, ∃ b₁ b₂ : C, b₁ ≠ b₂ ∧ c (B a.1 + B b₁.1) = c (B a.1 + B b₂.1) := by
     intro a
     have hnotinj : ¬ Function.Injective (fun b : C => c (B a.1 + B b.1)) := by
       intro hinj
       have hle := Cardinal.mk_le_of_injective hinj
       rw [hC_card, Cardinal.mk_nat] at hle
-      exact not_lt_of_ge hle aleph0_lt_aleph_one
+      simp_all
     rw [Function.Injective] at hnotinj
     push Not at hnotinj
     obtain ⟨b₁, b₂, heq, hne⟩ := hnotinj
@@ -69,9 +69,7 @@ private lemma forward (hch : aleph.{0} 1 < (2 : Cardinal.{0}) ^ aleph0.{0}) :
     have hcod : #(ℕ × C × C) = aleph.{0} 1 := by
       rw [Cardinal.mk_prod, Cardinal.mk_prod, Cardinal.mk_nat, hC_card]
       simp only [Cardinal.lift_id]
-      rw [Cardinal.mul_eq_self (aleph0_le_aleph 1),
-          Cardinal.mul_eq_right (aleph0_le_aleph 1) (le_of_lt aleph0_lt_aleph_one)
-            Cardinal.aleph0_ne_zero]
+      simp
     rw [hcod] at hle
     exact not_lt_of_ge hle hA_gt
   rw [Function.Injective] at hF_notinj
@@ -146,18 +144,10 @@ private lemma backward (hreg : AlephZeroRegular 4 ![1, 1, -1, -1]) :
   obtain ⟨emb⟩ := hemb
   let r : Ω → ℝ := fun α =>
     if h : ∃ y : ℝ, emb y = α then h.choose else 0
-  have hr_emb : ∀ y : ℝ, r (emb y) = y := by
-    intro y
-    have h : ∃ z : ℝ, emb z = emb y := ⟨y, rfl⟩
-    dsimp only [r]
-    rw [dif_pos h]
-    exact emb.injective h.choose_spec
+  have hr_emb : ∀ y : ℝ, r (emb y) = y := by aesop
   let Vlt : Ω → Submodule ℚ ℝ := fun α => Submodule.span ℚ (r '' Set.Iio α)
   let Vle : Ω → Submodule ℚ ℝ := fun α => Submodule.span ℚ (r '' Set.Iic α)
-  have hmem_Vle : ∀ y : ℝ, y ∈ Vle (emb y) := by
-    intro y
-    apply Submodule.subset_span
-    exact ⟨emb y, Set.mem_Iic.mpr le_rfl, hr_emb y⟩
+  have hmem_Vle : ∀ y : ℝ, y ∈ Vle (emb y) := by aesop
   let idx : ℝ → Ω := fun y => wellFounded_lt.min { α : Ω | y ∈ Vle α } ⟨emb y, hmem_Vle y⟩
   have hidx_mem : ∀ y : ℝ, y ∈ Vle (idx y) := fun y =>
     wellFounded_lt.min_mem { α : Ω | y ∈ Vle α } ⟨emb y, hmem_Vle y⟩
@@ -167,19 +157,13 @@ private lemma backward (hreg : AlephZeroRegular 4 ![1, 1, -1, -1]) :
     intro y hy hmem
     rw [Submodule.mem_span_set] at hmem
     obtain ⟨f, hf_supp, hf_sum⟩ := hmem
-    have hsupp_ne : f.support.Nonempty := by
-      by_contra hempty
-      rw [Finset.not_nonempty_iff_eq_empty] at hempty
-      rw [Finsupp.sum, hempty, Finset.sum_empty] at hf_sum
-      exact hy hf_sum.symm
+    have hsupp_ne : f.support.Nonempty := by aesop
     have hex : ∀ z ∈ f.support, ∃ γ : Ω, γ < idx y ∧ r γ = z := by
       intro z hz
       exact hf_supp hz
     choose γ hγ_lt hγ_eq using hex
     let S : Finset Ω := f.support.attach.image (fun z => γ z.1 z.2)
-    have hS_ne : S.Nonempty := by
-      obtain ⟨z, hz⟩ := hsupp_ne
-      exact ⟨γ z hz, Finset.mem_image.mpr ⟨⟨z, hz⟩, Finset.mem_attach _ _, rfl⟩⟩
+    have hS_ne : S.Nonempty := by aesop
     let β : Ω := S.max' hS_ne
     have hβ_lt : β < idx y := by
       have hmem_S := Finset.max'_mem S hS_ne
@@ -341,8 +325,7 @@ private lemma backward (hreg : AlephZeroRegular 4 ![1, 1, -1, -1]) :
 private lemma lift_ch_iff.{u} :
     (aleph.{u} 1 < (2 : Cardinal.{u}) ^ aleph0.{u}) ↔
       (aleph.{0} 1 < (2 : Cardinal.{0}) ^ aleph0.{0}) := by
-  have h1 : Cardinal.lift.{u, 0} (aleph.{0} 1) = aleph.{u} 1 := by
-    rw [Cardinal.lift_aleph, Ordinal.lift_one]
+  have h1 : Cardinal.lift.{u, 0} (aleph.{0} 1) = aleph.{u} 1 := by simp
   have h2 : Cardinal.lift.{u, 0} ((2 : Cardinal.{0}) ^ aleph0.{0}) =
       (2 : Cardinal.{u}) ^ aleph0.{u} := by
     rw [Cardinal.lift_power, Cardinal.lift_ofNat, Cardinal.lift_aleph0]

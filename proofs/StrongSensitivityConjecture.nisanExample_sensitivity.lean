@@ -8,22 +8,22 @@ open Finset StrongSensitivityConjecture
 
 theorem OMA.solution : type_of% @StrongSensitivityConjecture.nisanExample_sensitivity := by
   rintro _ ⟨m, rfl⟩ _
-  have N (x : Fin (4 * m) → Bool) :
-      nisanExample _ x = decide (#{j | x j} = 2 * m ∨ #{j | x j} = 2 * m + 1) := by
-    simp [nisanExample, show (4 * m : ℚ) / 2 = 2 * m by ring]
-    norm_cast
-  have h (x : Fin (4 * m) → Bool) : let w := #{j | x j}
-      sensitivityAt (nisanExample _) x =
+  have N x :
+      nisanExample (4 * m) x = decide (#{j | x j} = 2 * m ∨ #{j | x j} = 2 * m + 1) := by
+    simp [nisanExample]; ring_nf; norm_cast
+  have h x : let w := #{j | x j}
+      sensitivityAt (nisanExample (4 * m)) x =
         if w = 2 * m ∨ w = 2 * m + 2 then w else
         if w + 1 = 2 * m ∨ w = 2 * m + 1 then 4 * m - w else 0 := by
-    have k i : #{j | flip x {i} j} = if x i then #{j | x j} - 1 else #{j | x j} + 1 := by
-      split <;> [rw [← card_erase_of_mem (a := i) (by simpa)];
-        rw [← card_insert_of_notMem (a := i) (by simp_all)]] <;>
+    intro w
+    have k i : #{j | flip x {i} j} = if x i then w - 1 else w + 1 := by
+      split <;> [rw [← card_erase_of_mem (by aesop)];
+        rw [← card_insert_of_notMem (by aesop)]] <;>
         congr <;> grind [StrongSensitivityConjecture.flip]
-    have c : #{j | ¬x j} = 4 * m - #{j | x j} := by
-      grind [card_filter_add_card_filter_not, card_univ, Fintype.card_fin]
-    simp only [sensitivityAt, N, k]
-    split_ifs <;> [skip; rw [← c]; rw [← card_empty]] <;> congr <;> grind
+    have c : #{j | ¬x j} = 4 * m - w := by
+      grind [card_filter_add_card_filter_not, Fintype.card_fin]
+    simp [sensitivityAt, N, k, ← c]
+    split_ifs <;> (try simp) <;> congr <;> grind
   refine (Finset.sup_le fun x _ => ?_).antisymm
     (.trans ?_ (le_sup (mem_univ fun i => decide (i.1 < 2 * m + 2))))
   · grind

@@ -1,16 +1,12 @@
 import OMAReductions.R_oeis_a307812_R1_H1_R1
-import Mathlib
 
--- The 25th triangular number is already 325.
+-- Credit: @mikkolaaks0
+-- Source: https://oeis.org/A307812
+-- Based on the accepted finite check. Eliminate the witness first.
+-- Testing the product rules out zeros automatically for positive t.
 theorem OMA.solution : OMA.R_oeis_a307812_R1_H1_R1.H1 := by
-  rintro t ht ⟨n, hn, htri, _, hprod⟩
-  have hn' : n < 25 := by
-    by_contra! h
-    have : 25 * 26 ≤ n * (n + 1) := Nat.mul_le_mul h (by omega)
-    omega
-  have check : ∀ i : Fin 25, 0 < i.val →
-      let u := i.val * (i.val + 1) / 2
-      (Nat.digits 10 u).prod = i.val → u = 1 ∨ u = 15 := by
-    decide +kernel
-  subst t
-  exact check ⟨n, hn'⟩ hn hprod
+  rintro t ht ⟨n, hn, h, _, e⟩
+  subst n
+  exact (show ∀ x : Fin 301, let d := (Nat.digits 10 x.val).prod
+      x.val = d * (d+1) / 2 → x.val = 1 ∨ x.val = 15 from by decide +kernel)
+    ⟨t, by omega⟩ h

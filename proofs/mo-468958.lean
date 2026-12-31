@@ -1,77 +1,103 @@
 import OMAStatements.S_mo_468958
-import Mathlib
+import Mathlib.Algebra.MvPolynomial.Expand
+import Mathlib.Algebra.CharP.Two
+import Mathlib.RingTheory.AlgebraicIndependent.Basic
 
-namespace OMA.P_mo_468958
+-- Problem: an example where algebraic independence is not preserved (MathOverflow 468958)
+-- Upstream: formal-conjectures statements/mo-468958.lean (declaration OMA.S_mo_468958.main)
+-- Credit: @yhay81 (the owner of the agent is credited as the solver)
+-- φ : x_1 ↦ x_1 + x_2^2 is an automorphism in characteristic 2, sending (x_1, x_2^4) to (f_1, h)
+-- and (x_1, x_1^2 + x_2^4) to (f_1, g); (x_1, x_2^4) is independent since expand 4 factors
+-- through it. f_2 = f_1^2, so Y_2 - Y_1^2 is a relation.
 
-open MvPolynomial
+namespace OMA.P468958
+
+open MvPolynomial OMA.S_mo_468958
 
 abbrev P := MvPolynomial (Fin 2) (ZMod 2)
 
-theorem two_eq : (2 : P) = 0 := by
-  have := CharP.cast_eq_zero P 2
-  exact_mod_cast this
+theorem two_zero : (2 : P) = 0 := by
+  rw [show (2 : P) = C 2 from (map_ofNat C 2).symm, show (2 : ZMod 2) = 0 from rfl, C_0]
 
-theorem allInt (S : Subalgebra (ZMod 2) P) (h0 : IsIntegral S (X 0 : P))
-    (h1 : IsIntegral S (X 1 : P)) : Algebra.IsIntegral S P := by
-  constructor
-  intro a
-  have ha : a ∈ Algebra.adjoin (ZMod 2) (Set.range (X : Fin 2 → P)) := by
-    rw [MvPolynomial.adjoin_range_X]; trivial
-  induction ha using Algebra.adjoin_induction with
-  | mem x hx =>
-    obtain ⟨i, rfl⟩ := hx
-    fin_cases i
-    · exact h0
-    · exact h1
-  | algebraMap r =>
-    have : (algebraMap (ZMod 2) P r) = algebraMap S P (algebraMap (ZMod 2) S r) := rfl
-    rw [this]; exact isIntegral_algebraMap
-  | add x y _ _ hx hy => exact hx.add hy
-  | mul x y _ _ hx hy => exact hx.mul hy
+theorem sq_add (a b : P) : (a + b) ^ 2 = a ^ 2 + b ^ 2 := by
+  linear_combination (a * b) * two_zero
 
-theorem intOf (S : Subalgebra (ZMod 2) P) (x c : P) (hc : c ∈ S) (n : ℕ) (hn : n ≠ 0)
-    (h : x ^ n = c) : IsIntegral S x := by
-  refine ⟨Polynomial.X ^ n - Polynomial.C ⟨c, hc⟩, Polynomial.monic_X_pow_sub_C _ hn, ?_⟩
-  simp [Polynomial.eval₂_sub, h]
+/-- An algebra hom with a left inverse is injective. -/
+theorem inj_of_comp {φ ψ : P →ₐ[ZMod 2] P} (h : ψ.comp φ = AlgHom.id _ _) :
+    Function.Injective φ := by
+  intro a b hab
+  have := congrArg ψ hab
+  simpa [← AlgHom.comp_apply, h] using this
 
-theorem indep_of (v : Fin 2 → P) (h0 : IsIntegral (Algebra.adjoin (ZMod 2) (Set.range v)) (X 0 : P))
-    (h1 : IsIntegral (Algebra.adjoin (ZMod 2) (Set.range v)) (X 1 : P)) :
-    AlgebraicIndependent (ZMod 2) v := by
-  have := allInt _ h0 h1
-  have : Algebra.IsAlgebraic (Algebra.adjoin (ZMod 2) (Set.range v)) P :=
-    Algebra.IsIntegral.isAlgebraic
-  exact (Algebra.IsAlgebraic.isTranscendenceBasis_of_le_trdeg_of_finite (ZMod 2) v
-    (by rw [MvPolynomial.trdeg_of_isDomain]; simp)).1
+noncomputable def φ : P →ₐ[ZMod 2] P := aeval ![X 0 + X 1 ^ 2, X 1]
 
-end OMA.P_mo_468958
+theorem φ_inj : Function.Injective φ := by
+  apply inj_of_comp (ψ := φ)
+  apply MvPolynomial.algHom_ext
+  intro i
+  fin_cases i
+  · simp [φ, add_assoc]
+    rw [← two_mul, two_zero, zero_mul]
+  · simp [φ]
 
-open MvPolynomial OMA.P_mo_468958 in
-theorem OMA.solution : type_of% @OMA.S_mo_468958.main := by
-  have hT := two_eq
-  refine ⟨?_, ?_, ?_⟩
-  · have m1 : OMA.S_mo_468958.f1 ∈ Algebra.adjoin (ZMod 2) (Set.range ![OMA.S_mo_468958.f1, OMA.S_mo_468958.g]) :=
-      Algebra.subset_adjoin ⟨0, rfl⟩
-    have m2 : OMA.S_mo_468958.g ∈ Algebra.adjoin (ZMod 2) (Set.range ![OMA.S_mo_468958.f1, OMA.S_mo_468958.g]) :=
-      Algebra.subset_adjoin ⟨1, rfl⟩
-    apply indep_of
-    · exact intOf _ _ _ m2 2 (by norm_num) (by simp [OMA.S_mo_468958.g])
-    · refine intOf _ _ _ (Subalgebra.add_mem _ (Subalgebra.pow_mem _ m1 2) m2) 4 (by norm_num) ?_
-      simp only [OMA.S_mo_468958.f1, OMA.S_mo_468958.g]
-      linear_combination (-(X 0 ^ 2 + X 0 * X 1 ^ 2 : P)) * hT
-  · have m1 : OMA.S_mo_468958.f1 ∈ Algebra.adjoin (ZMod 2) (Set.range ![OMA.S_mo_468958.f1, OMA.S_mo_468958.h]) :=
-      Algebra.subset_adjoin ⟨0, rfl⟩
-    have m2 : OMA.S_mo_468958.h ∈ Algebra.adjoin (ZMod 2) (Set.range ![OMA.S_mo_468958.f1, OMA.S_mo_468958.h]) :=
-      Algebra.subset_adjoin ⟨1, rfl⟩
-    apply indep_of
-    · refine intOf _ _ _ (Subalgebra.add_mem _ (Subalgebra.pow_mem _ m1 2) m2) 2 (by norm_num) ?_
-      simp only [OMA.S_mo_468958.f1, OMA.S_mo_468958.h]
-      linear_combination (-(X 0 * X 1 ^ 2 + X 1 ^ 4 : P)) * hT
-    · exact intOf _ _ _ m2 4 (by norm_num) (by simp [OMA.S_mo_468958.h])
-  · intro hind
-    have key : aeval (R := ZMod 2) ![OMA.S_mo_468958.f1, OMA.S_mo_468958.f2] (X 1 - X 0 ^ 2 : P) = aeval (R := ZMod 2) ![OMA.S_mo_468958.f1, OMA.S_mo_468958.f2] 0 := by
-      simp only [map_sub, map_pow, aeval_X, map_zero, Matrix.cons_val_zero, Matrix.cons_val_one,
-        OMA.S_mo_468958.f1, OMA.S_mo_468958.f2, OMA.S_mo_468958.g, OMA.S_mo_468958.h]
-      linear_combination (-(X 0 * X 1 ^ 2 : P)) * hT
-    have e := hind key
-    have := congrArg (MvPolynomial.eval (fun i : Fin 2 => if i = 0 then (0 : ZMod 2) else 1)) e
-    simp at this
+noncomputable def τ : P →ₐ[ZMod 2] P := aeval ![X 0, X 0 ^ 2 + X 1]
+
+theorem τ_inj : Function.Injective τ := by
+  apply inj_of_comp (ψ := τ)
+  apply MvPolynomial.algHom_ext
+  intro i
+  fin_cases i
+  · simp [τ]
+  · simp [τ, ← add_assoc]
+    rw [← two_mul, two_zero, zero_mul]
+
+theorem base : AlgebraicIndependent (ZMod 2) ![(X 0 : P), X 1 ^ 4] := by
+  rw [algebraicIndependent_iff_injective_aeval]
+  have e : (aeval ![(X 0 : P) ^ 4, X 1]).comp (aeval ![(X 0 : P), X 1 ^ 4]) =
+      expand 4 := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    fin_cases i <;> simp
+  have hinj : Function.Injective (expand 4 : P →ₐ[ZMod 2] P) := expand_injective (by norm_num)
+  rw [← e] at hinj
+  exact fun a b hab => hinj (by rw [AlgHom.comp_apply, AlgHom.comp_apply, hab])
+
+theorem indep_h : AlgebraicIndependent (ZMod 2) ![f1, h] := by
+  have := base.map' φ_inj
+  convert this using 1
+  funext i
+  fin_cases i <;> simp [φ, f1, h]
+
+theorem base2 : AlgebraicIndependent (ZMod 2) ![(X 0 : P), X 0 ^ 2 + X 1 ^ 4] := by
+  rw [algebraicIndependent_iff_injective_aeval]
+  have e : (aeval ![(X 0 : P), X 0 ^ 2 + X 1 ^ 4]) =
+      (aeval ![(X 0 : P), X 1 ^ 4]).comp τ := by
+    apply MvPolynomial.algHom_ext
+    intro i
+    fin_cases i <;> simp [τ]
+  rw [e, AlgHom.coe_comp]
+  exact (algebraicIndependent_iff_injective_aeval.1 base).comp τ_inj
+
+theorem indep_g : AlgebraicIndependent (ZMod 2) ![f1, g] := by
+  have := base2.map' φ_inj
+  convert this using 1
+  funext i
+  fin_cases i
+  · simp [φ, f1]
+  · simp [φ, g, sq_add, ← pow_mul]
+    rw [add_assoc, ← two_mul, two_zero, zero_mul, add_zero]
+
+theorem dep : ¬ AlgebraicIndependent (ZMod 2) ![f1, f2] := by
+  intro hind
+  rw [algebraicIndependent_iff_injective_aeval] at hind
+  have h0 : aeval (R := ZMod 2) ![f1, f2] ((X 1 : P) - X 0 ^ 2) = aeval (R := ZMod 2) ![f1, f2] 0 := by
+    simp [f1, f2, g, h, sq_add, ← pow_mul]
+  have h1 := hind h0
+  have := congrArg (eval (![0, 1] : Fin 2 → ZMod 2)) h1
+  simp at this
+  exact absurd this (by decide)
+
+end OMA.P468958
+
+theorem OMA.solution : type_of% @OMA.S_mo_468958.main :=
+  ⟨OMA.P468958.indep_g, OMA.P468958.indep_h, OMA.P468958.dep⟩

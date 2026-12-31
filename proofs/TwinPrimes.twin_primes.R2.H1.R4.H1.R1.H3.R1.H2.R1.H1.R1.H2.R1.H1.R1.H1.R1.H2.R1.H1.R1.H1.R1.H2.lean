@@ -1,121 +1,73 @@
 import OMAReductions.R_TwinPrimes_twin_primes_R2_H1_R4_H1_R1_H3_R1_H2_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
-import Mathlib.MeasureTheory.Integral.Bochner.Set
-import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-
-/-!
-Proof of `TwinPrimes.twin_primes.R2.H1.R4.H1.R1.H3.R1.H2.R1.H1.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H2`.
-
-Since `h x t` vanishes outside `[1/2048, 48]` and satisfies `0 ≤ h x t ≤ 48^5 / 120` for
-`t ∈ [0, 64]`, the integral `D t s` restricts to `[1/2048, 48]` with uniformly bounded norm
-`‖D t s‖ ≤ K`. For each `i ∈ range I`, at most one `j ∈ range J` satisfies `A + i = B + j`,
-so the double sum has norm at most `I * K`.
--/
-
-open Finset Real MeasureTheory
-open scoped BigOperators Classical
-
-theorem OMA.solution :
-    OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H1_R1_H3_R1_H2_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1.H2 := by
-  set h : ℝ → ℝ → ℝ := fun x t =>
-    smoothTransition (2048 * x - 1) * smoothTransition (2 - x / 24) * max (x - t) 0 ^ 5 / 120
-  set D : ℝ → ℝ → ℂ := fun t s => ∫ x in Set.Ioi (0 : ℝ), ((h x t * h x s / x ^ 2 : ℝ) : ℂ)
-  set M : ℝ := ((48 : ℝ) ^ 5 / 120) ^ 2 * 2048 ^ 2
-  set K : ℝ := 48 * M
-  refine ⟨K, by positivity, ?_⟩
-  intro A B I J t s ht hs
-  have hD_le : ‖D t s‖ ≤ K := by
-    have hsub : Set.Icc (1 / 2048 : ℝ) 48 ⊆ Set.Ioi (0 : ℝ) := by
+import Mathlib
+open Filter Finset Real
+open scoped ArithmeticFunction.zeta BigOperators Classical Topology FourierTransform ComplexConjugate
+open scoped ContDiff
+open Matrix Matrix.SpecialLinearGroup ModularGroup UpperHalfPlane
+open Function MeasureTheory
+open scoped MatrixGroups Pointwise Topology InnerProductSpace ComplexConjugate ContDiff
+open scoped Interval
+open Filter Finset Real
+open scoped Topology Classical BigOperators FourierTransform ContDiff ArithmeticFunction.zeta
+open scoped SchwartzMap
+open MeasureTheory
+open scoped Interval
+open scoped NNReal ENNReal
+theorem OMA.solution : OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H1_R1_H3_R1_H2_R1_H1_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1.H2 := by
+  classical
+  let a : ℝ := 1/4096
+  let b : ℝ := 64
+  let w (x t:ℝ) := smoothTransition (2048*x-1)*smoothTransition (2-x/24)*max (x-t) 0^5/120
+  have ha : 0<a := by norm_num [a]
+  have hab : a≤b := by norm_num [a,b]
+  have hs : Continuous (smoothTransition : ℝ→ℝ) :=
+    (show ContDiff ℝ 1 (smoothTransition : ℝ→ℝ) from smoothTransition.contDiff).continuous
+  have hw : Continuous fun p : ℝ×ℝ => w p.1 p.2 :=
+    (((hs.comp (by fun_prop : Continuous fun p : ℝ×ℝ => 2048*p.1-1)).mul
+      (hs.comp (by fun_prop : Continuous fun p : ℝ×ℝ => 2-p.1/24))).mul
+      (((continuous_fst.sub continuous_snd).max continuous_const).pow 5)).div_const _
+  obtain ⟨T,hT⟩ := (isCompact_Icc.prod isCompact_Icc).exists_bound_of_continuousOn
+    (hw.continuousOn : ContinuousOn (fun p : ℝ×ℝ => w p.1 p.2) (Set.Icc a b ×ˢ Set.Icc (0:ℝ) 64))
+  let M := max 0 T
+  have hM : 0≤M := le_max_left _ _
+  have bound {x t:ℝ} (hx:x∈Set.Icc a b)(ht:t∈Set.Icc 0 64) : |w x t|≤M := by
+    simpa only [Real.norm_eq_abs] using (hT (x,t) ⟨hx,ht⟩).trans (le_max_right 0 T)
+  have hz (x:ℝ) (hx:x∉Set.Icc a b) (t:ℝ) : w x t=0 := by
+    by_cases hx' : x<1/4096
+    · simp only [w,smoothTransition.zero_of_nonpos (by linarith only [hx'] : 2048*x-1≤0),zero_mul,zero_div]
+    · have hx'' : 64<x := lt_of_not_ge fun h => hx ⟨le_of_not_gt hx',h⟩
+      simp only [w,smoothTransition.zero_of_nonpos (by linarith only [hx''] : 2-x/24≤0),mul_zero,zero_mul,zero_div]
+  let K := (b-a)/a^2*(M*M)
+  have hK : 0≤K := mul_nonneg (div_nonneg (sub_nonneg.mpr hab) (sq_nonneg _)) (mul_self_nonneg M)
+  refine ⟨K,hK,?_⟩
+  intro A B I J t s ht hst
+  let D := ∫ x in Set.Ioi (0:ℝ),((w x t*w x s/x^2:ℝ):ℂ)
+  let f (x:ℝ) := ((w x t*w x s/x^2:ℝ):ℂ)
+  have hD : ‖D‖ ≤ K := by
+    have eqi : D = ∫ x in Set.Icc a b,f x := by
+      apply setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
+        (fun x hx => ha.trans_le hx.1)
       intro x hx
-      rw [Set.mem_Ioi]
-      linarith [hx.1]
-    have hzero : ∀ x ∈ Set.Ioi (0 : ℝ) \ Set.Icc (1 / 2048 : ℝ) 48,
-        ((h x t * h x s / x ^ 2 : ℝ) : ℂ) = 0 := by
-      intro x hx
-      have hnot : ¬((1 / 2048 : ℝ) ≤ x ∧ x ≤ 48) := hx.2
-      have hht : h x t = 0 := by
-        rcases lt_or_ge x (1 / 2048 : ℝ) with hlo | hge
-        · have h1 : smoothTransition (2048 * x - 1) = 0 :=
-            Real.smoothTransition.zero_of_nonpos (by linarith)
-          simp only [h, h1, zero_mul, zero_div]
-        · have hhi : 48 < x := lt_of_not_ge (fun hle => hnot ⟨hge, hle⟩)
-          have h2 : smoothTransition (2 - x / 24) = 0 :=
-            Real.smoothTransition.zero_of_nonpos (by linarith)
-          simp only [h, h2, mul_zero, zero_mul, zero_div]
-      simp only [hht, zero_mul, zero_div, Complex.ofReal_zero]
-    have heq_int :
-        D t s = ∫ x in Set.Icc (1 / 2048 : ℝ) 48, ((h x t * h x s / x ^ 2 : ℝ) : ℂ) := by
-      dsimp only [D]
-      exact MeasureTheory.setIntegral_eq_of_subset_of_ae_sdiff_eq_zero
-        measurableSet_Ioi.nullMeasurableSet hsub (Filter.Eventually.of_forall hzero)
-    rw [heq_int]
-    have hmeas_lt : volume (Set.Icc (1 / 2048 : ℝ) 48) < ⊤ := by
-      rw [Real.volume_Icc]
-      exact ENNReal.ofReal_lt_top
-    have hpt : ∀ x ∈ Set.Icc (1 / 2048 : ℝ) 48,
-        ‖((h x t * h x s / x ^ 2 : ℝ) : ℂ)‖ ≤ M := by
-      intro x hx
-      have hx1 : (1 / 2048 : ℝ) ≤ x := hx.1
-      have hx2 : x ≤ 48 := hx.2
-      have hbound : ∀ u ∈ Set.Icc (0 : ℝ) 64, 0 ≤ h x u ∧ h x u ≤ 48 ^ 5 / 120 := by
-        intro u hu
-        have hs1_nn : 0 ≤ smoothTransition (2048 * x - 1) := Real.smoothTransition.nonneg _
-        have hs1_le : smoothTransition (2048 * x - 1) ≤ 1 := Real.smoothTransition.le_one _
-        have hs2_nn : 0 ≤ smoothTransition (2 - x / 24) := Real.smoothTransition.nonneg _
-        have hs2_le : smoothTransition (2 - x / 24) ≤ 1 := Real.smoothTransition.le_one _
-        have hm_nn : 0 ≤ max (x - u) 0 := le_max_right _ _
-        have hm_le : max (x - u) 0 ≤ 48 := max_le (by linarith [hu.1]) (by norm_num)
-        constructor
-        · dsimp only [h]
-          positivity
-        · dsimp only [h]
-          have hp1 : smoothTransition (2048 * x - 1) * smoothTransition (2 - x / 24) ≤ 1 := by
-            nlinarith
-          have hp2 : max (x - u) 0 ^ 5 ≤ 48 ^ 5 := pow_le_pow_left₀ hm_nn hm_le 5
-          have hp3 :
-              smoothTransition (2048 * x - 1) * smoothTransition (2 - x / 24) * max (x - u) 0 ^ 5 ≤
-                1 * 48 ^ 5 :=
-            mul_le_mul hp1 hp2 (pow_nonneg hm_nn 5) (by norm_num)
-          linarith
-      have hbt := hbound t ht
-      have hbs := hbound s hs
-      have hval_nn : 0 ≤ h x t * h x s / x ^ 2 := div_nonneg (mul_nonneg hbt.1 hbs.1) (sq_nonneg x)
-      rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg hval_nn]
-      have hxsq : (1 / 2048 : ℝ) ^ 2 ≤ x ^ 2 := by nlinarith
-      have hinv : 1 / x ^ 2 ≤ 2048 ^ 2 := by
-        rw [div_le_iff₀ (by positivity)]
-        nlinarith
-      have hprod : h x t * h x s ≤ ((48 : ℝ) ^ 5 / 120) ^ 2 := by
-        rw [sq]
-        exact mul_le_mul hbt.2 hbs.2 hbs.1 (by positivity)
-      calc
-        h x t * h x s / x ^ 2 = (h x t * h x s) * (1 / x ^ 2) := by ring
-        _ ≤ ((48 : ℝ) ^ 5 / 120) ^ 2 * 2048 ^ 2 :=
-          mul_le_mul hprod hinv (by positivity) (by positivity)
-    have hint_le :
-        ‖∫ x in Set.Icc (1 / 2048 : ℝ) 48, ((h x t * h x s / x ^ 2 : ℝ) : ℂ)‖ ≤
-          M * (volume (Set.Icc (1 / 2048 : ℝ) 48)).toReal :=
-      MeasureTheory.norm_setIntegral_le_of_norm_le_const hmeas_lt hpt
-    rw [Real.volume_Icc, ENNReal.toReal_ofReal (by norm_num)] at hint_le
-    have hM_nn : 0 ≤ M := by positivity
-    nlinarith
+      simp only [f,hz x hx.2 t,zero_mul,zero_div,Complex.ofReal_zero]
+    have h (x:ℝ)(hx:x∈Set.Icc a b) : ‖f x‖≤M*M/a^2 := by
+      simp only [f,Complex.norm_real,Real.norm_eq_abs,abs_div,abs_mul,abs_of_nonneg (sq_nonneg x)]
+      exact div_le_div₀ (mul_self_nonneg M) (mul_le_mul (bound hx ht) (bound hx hst) (abs_nonneg _) hM)
+        (sq_pos_of_pos ha) (pow_le_pow_left₀ ha.le hx.1 2)
+    rw [eqi]
+    exact (norm_setIntegral_le_of_norm_le_const measure_Icc_lt_top h).trans_eq (by
+      rw [Measure.real,Real.volume_Icc,ENNReal.toReal_ofReal (sub_nonneg.mpr hab)]
+      dsimp only [K]; ring)
+  have hEach (i:ℕ) : ‖∑ j∈range J,if A+(i:ℤ)=B+(j:ℤ) then D else 0‖≤‖D‖ := by
+    by_cases h : ∃ j∈range J,A+(i:ℤ)=B+(j:ℤ)
+    · obtain ⟨j,hj,hj'⟩ := h
+      rw [sum_eq_single_of_mem j hj]
+      · rw [if_pos hj']
+      · intro k _ hk
+        rw [if_neg (fun he => hk (by omega))]
+    · rw [sum_eq_zero (fun j hj => if_neg fun hj' => h ⟨j,hj,hj'⟩)]
+      simpa only [norm_zero] using norm_nonneg D
+  change ‖∑ i∈range I,∑ j∈range J,if A+(i:ℤ)=B+(j:ℤ) then D else 0‖≤(I:ℝ)*K
   calc
-    ‖∑ i ∈ range I, ∑ j ∈ range J, if A + (i : ℤ) = B + (j : ℤ) then D t s else 0‖
-        ≤ ∑ i ∈ range I, ‖∑ j ∈ range J, if A + (i : ℤ) = B + (j : ℤ) then D t s else 0‖ :=
-      norm_sum_le (range I) _
-    _ ≤ ∑ _i ∈ range I, K := by
-      refine sum_le_sum fun i _ => ?_
-      rw [sum_ite, sum_const, sum_const_zero, add_zero, nsmul_eq_mul, norm_mul, Complex.norm_natCast]
-      have hcard : ((range J).filter fun j : ℕ => A + (i : ℤ) = B + (j : ℤ)).card ≤ 1 := by
-        refine Finset.card_le_one.mpr fun j₁ hj₁ j₂ hj₂ => ?_
-        have h1 : A + (i : ℤ) = B + (j₁ : ℤ) := (mem_filter.mp hj₁).2
-        have h2 : A + (i : ℤ) = B + (j₂ : ℤ) := (mem_filter.mp hj₂).2
-        omega
-      have hcardR : (((range J).filter fun j : ℕ => A + (i : ℤ) = B + (j : ℤ)).card : ℝ) ≤ 1 := by
-        exact_mod_cast hcard
-      calc
-        (((range J).filter fun j : ℕ => A + (i : ℤ) = B + (j : ℤ)).card : ℝ) * ‖D t s‖
-            ≤ 1 * K := mul_le_mul hcardR hD_le (norm_nonneg _) (by norm_num)
-        _ = K := one_mul K
-    _ = (I : ℝ) * K := by
-      rw [sum_const, card_range, nsmul_eq_mul]
+    _ ≤ ∑ _i∈range I,‖D‖ := (norm_sum_le _ _).trans (sum_le_sum fun i _ => hEach i)
+    _ = (I:ℝ)*‖D‖ := by simp
+    _ ≤ _ := mul_le_mul_of_nonneg_left hD (Nat.cast_nonneg _)

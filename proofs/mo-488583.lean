@@ -1,1154 +1,1032 @@
 import OMAStatements.S_mo_488583
+import Mathlib
 
-/-!
-Rank neighbors by distance and label. On the real line, two sufficiently
-large gaps isolate the middle group of three consecutive groups. In
-independent exponential gap coordinates the specified disjoint blocks
-are independent. The homogeneous event transfers to uniform samples:
-integration over the total gap length gives n! times the volume of the
-event in the unit simplex, and the n! label permutations have disjoint
-images in the unit cube.
--/
-
-namespace NearestClique
-open Filter MeasureTheory
-open scoped Topology
 open OMA.S_mo_488583
+open Filter MeasureTheory Set ProbabilityTheory
+open scoped ENNReal BigOperators Topology Pointwise
 
-noncomputable def neighborKey {M : Type*} [Dist M] {n : ℕ}
-    (x : Fin n → M) (i j : Fin n) : ℝ ×ₗ Fin n :=
-  toLex (dist (x i) (x j), j)
+namespace OMA
+namespace Clique488583
 
-theorem neighborKey_injective {M : Type*} [Dist M] {n : ℕ}
-    (x : Fin n → M) (i : Fin n) : Function.Injective (neighborKey x i) := by
-  intro a b h
-  exact congrArg (fun p => (ofLex p).2) h
+private def Earlier {M : Type*} [Dist M] {n : ℕ} (x : Fin n → M)
+    (i l j : Fin n) : Prop :=
+  dist (x i) (x l) < dist (x i) (x j) ∨
+    (dist (x i) (x l) = dist (x i) (x j) ∧ l < j)
 
-theorem chooses_iff_rank {M : Type*} [Dist M] {n k : ℕ}
-    (x : Fin n → M) (i j : Fin n) :
-    chooses x k i j ↔ j ≠ i ∧
-      ((Finset.univ.erase i).filter (fun l => neighborKey x i l < neighborKey x i j)).card < k := by
+private lemma earlier_trans {M : Type*} [Dist M] {n : ℕ} (x : Fin n → M)
+    {i a b c : Fin n} (hab : Earlier x i a b) (hbc : Earlier x i b c) :
+    Earlier x i a c := by
+  rcases hab with h | ⟨h, hi⟩ <;> rcases hbc with h' | ⟨h', hi'⟩
+  · exact Or.inl (h.trans h')
+  · exact Or.inl (h.trans_le h'.le)
+  · exact Or.inl (h.le.trans_lt h')
+  · exact Or.inr ⟨h.trans h', hi.trans hi'⟩
+
+private noncomputable def predecessors {M : Type*} [Dist M] {n : ℕ}
+    (x : Fin n → M) (i j : Fin n) : Finset (Fin n) := by
   classical
-  have hfilter :
-      (Finset.univ.filter fun l : Fin n => l ≠ i ∧
-        (dist (x i) (x l) < dist (x i) (x j) ∨
-         (dist (x i) (x l) = dist (x i) (x j) ∧ l < j))) =
-      (Finset.univ.erase i).filter (fun l => neighborKey x i l < neighborKey x i j) := by
-    ext l
-    simp [neighborKey, Prod.Lex.toLex_lt_toLex]
-  unfold chooses
-  rw [hfilter, ne_comm]
+  exact Finset.univ.filter fun l =>
+    l ≠ i ∧ (dist (x i) (x l) < dist (x i) (x j) ∨
+      (dist (x i) (x l) = dist (x i) (x j) ∧ l < j))
 
-noncomputable def chosen {M : Type*} [Dist M] {n : ℕ}
-    (x : Fin n → M) (k : ℕ) (i : Fin n) : Finset (Fin n) := by
+private lemma mem_predecessors {M : Type*} [Dist M] {n : ℕ}
+    (x : Fin n → M) (i j l : Fin n) :
+    l ∈ predecessors x i j ↔ l ≠ i ∧ Earlier x i l j := by
   classical
-  exact Finset.univ.filter (chooses x k i)
+  simp [predecessors, Earlier]
 
-theorem card_chosen {M : Type*} [Dist M] {n k : ℕ}
-    (x : Fin n → M) (i : Fin n) :
-    (chosen x k i).card = min k (n - 1) := by
-  classical
-  let key : Fin n ↪ ℝ ×ₗ Fin n := ⟨neighborKey x i, neighborKey_injective x i⟩
-  let s := (Finset.univ : Finset (Fin n)).erase i
-  let t := s.map key
-  have ht : t.card = n - 1 := by simp [t, s]
-  let e : Fin (n - 1) ≃o t := t.orderIsoOfFin ht
-  let toKey : s ≃ t :=
-    Equiv.ofBijective
-      (fun a : s => ⟨key a.val, Finset.mem_map.mpr ⟨a.val, a.prop, rfl⟩⟩)
-      (by
-        constructor
-        · intro a b h
-          exact Subtype.ext (key.injective (congrArg Subtype.val h))
-        · intro b
-          obtain ⟨a, ha, hab⟩ := Finset.mem_map.mp b.prop
-          exact ⟨⟨a, ha⟩, Subtype.ext hab⟩)
-  let f : Fin (n - 1) ≃ s := e.toEquiv.trans toKey.symm
-  have hf (j : Fin (n - 1)) : key (f j).val = (e j).val := by
-    exact congrArg Subtype.val (toKey.apply_symm_apply (e j))
-  let g : Fin (n - 1) ↪ Fin n := f.toEmbedding.trans (Function.Embedding.subtype _)
-  have hg (j : Fin (n - 1)) : g j ∈ s := (f j).prop
-  have hrange (a : Fin n) (ha : a ∈ s) : ∃ b : Fin (n - 1), g b = a :=
-    ⟨f.symm ⟨a, ha⟩, congrArg Subtype.val (f.apply_symm_apply ⟨a, ha⟩)⟩
-  have horder (a b : Fin (n - 1)) :
-      neighborKey x i (g a) < neighborKey x i (g b) ↔ a < b := by
-    change key (f a).val < key (f b).val ↔ a < b
-    rw [hf, hf]
-    exact e.lt_iff_lt
-  have hpred (b : Fin (n - 1)) :
-      s.filter (fun l => neighborKey x i l < neighborKey x i (g b)) =
-        (Finset.Iio b).map g := by
-    ext a
-    simp only [Finset.mem_filter, Finset.mem_map, Finset.mem_Iio]
-    constructor
-    · rintro ⟨ha, hlt⟩
-      obtain ⟨j, rfl⟩ := hrange a ha
-      exact ⟨j, (horder j b).mp hlt, rfl⟩
-    · rintro ⟨j, hj, rfl⟩
-      exact ⟨hg j, (horder j b).mpr hj⟩
-  have hchosen (b : Fin (n - 1)) : chooses x k i (g b) ↔ b.val < k := by
-    have hb : g b ≠ i := (Finset.mem_erase.mp (hg b)).1
-    rw [chooses_iff_rank, hpred, Finset.card_map, Fin.card_Iio]
-    exact and_iff_right hb
-  let h : Fin (min k (n - 1)) ↪ Fin (n - 1) :=
-    Fin.castLEEmb (min_le_right _ _)
-  have hchosenSet :
-      chosen x k i =
-        (Finset.univ : Finset (Fin (min k (n - 1)))).map (h.trans g) := by
-    ext a
-    simp only [chosen, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map]
-    constructor
-    · intro ha
-      have has : a ∈ s := by
-        simpa [s] using (chooses_iff_rank x i a).mp ha |>.1
-      obtain ⟨b, rfl⟩ := hrange a has
-      have hb := (hchosen b).mp ha
-      exact ⟨⟨b.val, lt_min hb b.isLt⟩, rfl⟩
-    · rintro ⟨b, rfl⟩
-      exact (hchosen (h b)).mpr (lt_of_lt_of_le b.isLt (min_le_left _ _))
-  rw [hchosenSet, Finset.card_map, Finset.card_univ, Fintype.card_fin]
+private lemma chooses_iff {M : Type*} [Dist M] {n : ℕ}
+    (x : Fin n → M) (k : ℕ) (i j : Fin n) :
+    chooses x k i j ↔ i ≠ j ∧ (predecessors x i j).card < k := Iff.rfl
 
-theorem clique_iff_closed_choices {M : Type*} [Dist M] {n k : ℕ}
-    (x : Fin n → M) :
+private lemma predecessor_card_lt {M : Type*} [Dist M] {n : ℕ}
+    (x : Fin n → M) {i l j : Fin n} (hl : l ∈ predecessors x i j) :
+    (predecessors x i l).card < (predecessors x i j).card := by
+  have hh := (mem_predecessors x i j l).mp hl
+  apply Finset.card_lt_card
+  refine Finset.ssubset_iff_subset_ne.mpr ⟨?_, ?_⟩
+  · intro a ha
+    have hh' := (mem_predecessors x i l a).mp ha
+    exact (mem_predecessors x i j a).mpr ⟨hh'.1, earlier_trans x hh'.2 hh.2⟩
+  · intro h
+    have : l ∈ predecessors x i l := h ▸ hl
+    simp [mem_predecessors, Earlier] at this
+
+private theorem characterize (M : Type*) [Dist M] (n k : ℕ) (x : Fin n → M) :
     HasCliqueComponent x k ↔
       ∃ S : Finset (Fin n), S.card = k + 1 ∧
         (∀ i ∈ S, ∀ j, chooses x k i j ↔ j ∈ S ∧ i ≠ j) ∧
         ∀ j ∉ S, ∀ i ∈ S, ¬ chooses x k j i := by
   classical
   constructor
-  · rintro ⟨S, hcard, _, hclosed⟩
-    have hn : k ≤ n - 1 := by
-      have hsn : S.card ≤ n := by simpa using Finset.card_le_univ S
-      omega
-    refine ⟨S, hcard, ?_, fun j hj i hi hc => hclosed i hi j hj (Or.inr hc)⟩
-    intro i hi j
-    have hsubset : chosen x k i ⊆ S.erase i := by
-      intro a ha
-      have hc : chooses x k i a := by simpa [chosen] using ha
-      refine Finset.mem_erase.mpr ⟨(chooses_iff_rank x i a).mp hc |>.1, ?_⟩
-      by_contra hab
-      exact hclosed i hi a hab (Or.inl hc)
-    have heq := Finset.eq_of_subset_of_card_le hsubset (by
-      rw [card_chosen, min_eq_left hn, Finset.card_erase_of_mem hi, hcard]
-      omega)
-    have hm := Finset.ext_iff.mp heq j
-    simpa [chosen, Finset.mem_erase, and_comm, ne_comm] using hm
-  · rintro ⟨S, hcard, hchoose, hout⟩
-    refine ⟨S, hcard, ?_, ?_⟩
-    · intro i hi j hj hij
-      exact Or.inl ((hchoose i hi j).mpr ⟨hj, hij⟩)
-    · intro i hi j hj hadj
-      rcases hadj with h | h
-      · exact hj ((hchoose i hi j).mp h).1
-      · exact hout j hj i hi h
+  · rintro ⟨S, hcard, _, hsep⟩
+    refine ⟨S, hcard, ?_, fun j hj i hi hc => hsep i hi j hj (Or.inr hc)⟩
+    intro i hi
+    have hout : ∀ l, chooses x k i l → l ∈ S := by
+      intro l hl
+      by_contra hn
+      exact hsep i hi l hn (Or.inl hl)
+    intro j
+    refine ⟨fun h => ⟨hout _ h, (chooses_iff x k i j).mp h |>.1⟩, ?_⟩
+    rintro ⟨hj, hij⟩
+    by_contra hn
+    have hjk : k ≤ (predecessors x i j).card :=
+      Nat.le_of_not_gt (fun h => hn ((chooses_iff x k i j).mpr ⟨hij, h⟩))
+    let bad := Finset.univ.filter (fun l => l ≠ i ∧ k ≤ (predecessors x i l).card)
+    have hbad : bad.Nonempty := ⟨j, by simp [bad, hij.symm, hjk]⟩
+    obtain ⟨b, hb, hmin⟩ := Finset.exists_min_image bad
+      (fun l => (predecessors x i l).card) hbad
+    have hbk : k ≤ (predecessors x i b).card := by simpa [bad] using (Finset.mem_filter.mp hb).2.2
+    have hsubset : predecessors x i b ⊆ (S.erase i).erase j := by
+      intro l hl
+      have hli := ((mem_predecessors x i b l).mp hl).1
+      have hlt : (predecessors x i l).card < k := by
+        by_contra! h
+        have hmem : l ∈ bad := by simp [bad, hli, h]
+        exact (not_lt_of_ge (hmin l hmem)) (predecessor_card_lt x hl)
+      have hc := (chooses_iff x k i l).mpr ⟨hli.symm, hlt⟩
+      exact Finset.mem_erase.mpr ⟨fun h => hn (h ▸ hc),
+        Finset.mem_erase.mpr ⟨hli, hout l hc⟩⟩
+    have hpos := Finset.card_pos.mpr (show (S.erase i).Nonempty from
+      ⟨j, Finset.mem_erase.mpr ⟨hij.symm, hj⟩⟩)
+    rw [Finset.card_erase_of_mem hi, hcard] at hpos
+    have hcard' := Finset.card_le_card hsubset
+    rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hij.symm, hj⟩),
+      Finset.card_erase_of_mem hi, hcard] at hcard'
+    omega
+  · rintro ⟨S, hcard, hin, hout⟩
+    exact ⟨S, hcard, fun i hi j hj hij => Or.inl ((hin i hi j).mpr ⟨hj, hij⟩),
+      fun i hi j hj h => h.elim (fun h => hj ((hin i hi j).mp h).1) (hout j hj i hi)⟩
 
-end NearestClique
-
-namespace NearestClique
-open Filter MeasureTheory Set
-open scoped Topology ENNReal
-open OMA.S_mo_488583
-
-theorem unitSamples_eq_restrict (n : ℕ) :
-    unitSamples n = (volume : Measure (Fin n → ℝ)).restrict
-      (Set.univ.pi (fun _ => Set.Icc (0 : ℝ) 1)) := by
-  unfold unitSamples
-  rw [volume_pi, Measure.restrict_pi_pi]
-
-theorem unitSamples_univ (n : ℕ) :
-    unitSamples n Set.univ = 1 := by
-  rw [unitSamples_eq_restrict, Measure.restrict_apply MeasurableSet.univ,
-    Set.univ_inter, volume_pi_pi]
-  simp
-
-theorem probability_le_one (n k : ℕ) : probability n k ≤ 1 := by
-  have h := measure_mono (μ := unitSamples n)
-    (Set.subset_univ {x | HasCliqueComponent x k})
-  rw [unitSamples_univ] at h
-  simpa [probability] using ENNReal.toReal_mono (by simp : (1 : ℝ≥0∞) ≠ ∞) h
-
-theorem blockProbability_pos (k : ℕ) : 0 < blockProbability k := by
-  have h : 0 < 1 - Real.exp (-1) := by
-    have h' : Real.exp (-1) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
-    linarith
-  unfold blockProbability
-  positivity
-
-theorem blockProbability_le_one (k : ℕ) : blockProbability k ≤ 1 := by
-  have he : Real.exp (-1) < 1 := Real.exp_lt_one_iff.mpr (by norm_num)
-  have hbase : 0 ≤ 1 - Real.exp (-1) := by linarith
-  have hb : 1 - Real.exp (-1) ≤ 1 := by linarith [Real.exp_pos (-1)]
-  have he' : Real.exp (-(2 * (k : ℝ))) ≤ 1 :=
-    Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
-  unfold blockProbability
-  exact mul_le_one₀ (pow_le_one₀ hbase hb) (Real.exp_nonneg _) he'
-
-theorem tendsto_nat_quotient {d : ℕ} (hd : 0 < d) :
-    Tendsto (fun n : ℕ => n / d) atTop atTop := by
-  refine tendsto_atTop.2 fun a => ?_
-  filter_upwards [eventually_ge_atTop (a * d)] with n hn
-  exact (Nat.le_div_iff_mul_le hd).2 hn
-
-theorem clique_limit_of_bound (k : ℕ)
-    (hbound : ∀ n : ℕ,
-      1 - (1 - blockProbability k) ^ (n / (3 * (k + 1))) ≤ probability n k) :
-    Tendsto (fun n => probability n k) atTop (𝓝 1) := by
-  have hp : 1 - blockProbability k < 1 := by linarith [blockProbability_pos k]
-  have hn : 0 ≤ 1 - blockProbability k := by linarith [blockProbability_le_one k]
-  have hzero := (tendsto_pow_atTop_nhds_zero_of_lt_one hn hp).comp
-    (tendsto_nat_quotient (d := 3 * (k + 1)) (by positivity))
-  have hlow : Tendsto (fun n : ℕ => 1 - (1 - blockProbability k) ^ (n / (3 * (k + 1))))
-      atTop (𝓝 1) := by
-    simpa [Function.comp_def] using tendsto_const_nhds.sub hzero
-  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlow tendsto_const_nhds
-    hbound (fun n => probability_le_one n k)
-
-theorem measurable_filtered_card {Ω α : Type*} [MeasurableSpace Ω]
-    (s : Finset α) (p : Ω → α → Prop) [∀ x i, Decidable (p x i)]
-    (hp : ∀ i, MeasurableSet {x | p x i}) :
-    Measurable (fun x => (s.filter (p x)).card) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using (measurable_const (a := 0) : Measurable (fun _ : Ω => (0 : ℕ)))
-  | @insert i s hi ih =>
-    have heq : (fun x => ((insert i s).filter (p x)).card) =
-        fun x => if p x i then (s.filter (p x)).card + 1 else (s.filter (p x)).card := by
-      funext x
-      by_cases hx : p x i
-      · simpa [Finset.filter_insert, hx] using
-          Finset.card_insert_of_notMem (s := s.filter (p x))
-            (by simp [hi] : i ∉ s.filter (p x))
-      · simp [Finset.filter_insert, hx]
-    rw [heq]
-    exact Measurable.ite (hp i) (ih.add_const _) ih
-
-theorem measurableSet_chooses {n : ℕ} (k : ℕ) (i j : Fin n) :
-    MeasurableSet {x : Fin n → ℝ | chooses x k i j} := by
-  classical
-  by_cases h : i = j
-  · subst j
-    simp [chooses]
-  have hs (l : Fin n) : MeasurableSet
-      {x : Fin n → ℝ | l ≠ i ∧
-        (dist (x i) (x l) < dist (x i) (x j) ∨
-          dist (x i) (x l) = dist (x i) (x j) ∧ l < j)} := by
-    have hleft : Continuous (fun x : Fin n → ℝ => dist (x i) (x l)) := by fun_prop
-    have hright : Continuous (fun x : Fin n → ℝ => dist (x i) (x j)) := by fun_prop
-    apply MeasurableSet.inter (MeasurableSet.const _)
-    apply (measurableSet_lt hleft.measurable hright.measurable).union
-    exact (measurableSet_eq_fun hleft.measurable hright.measurable).inter (MeasurableSet.const _)
-  simpa only [chooses, Ne, h, not_false_eq_true, true_and] using
-    measurableSet_lt (measurable_filtered_card Finset.univ (fun (x : Fin n → ℝ) l => l ≠ i ∧
-      (dist (x i) (x l) < dist (x i) (x j) ∨
-        dist (x i) (x l) = dist (x i) (x j) ∧ l < j)) hs) measurable_const
-
-theorem measurableSet_hasCliqueComponent (n k : ℕ) :
-    MeasurableSet {x : Fin n → ℝ | HasCliqueComponent x k} := by
-  classical
-  have hadj (i j : Fin n) : MeasurableSet {x : Fin n → ℝ | adjacent x k i j} :=
-    (measurableSet_chooses k i j).union (measurableSet_chooses k j i)
-  simp only [HasCliqueComponent, ofPred_exists, ofPred_and, ofPred_forall]
-  refine MeasurableSet.iUnion fun S : Finset (Fin n) => ?_
-  refine (MeasurableSet.const _).inter <| MeasurableSet.inter ?_ ?_
-  · refine MeasurableSet.iInter fun i : Fin n => MeasurableSet.iInter fun hi : i ∈ S => ?_
-    refine MeasurableSet.iInter fun j : Fin n => MeasurableSet.iInter fun hj : j ∈ S => ?_
-    exact MeasurableSet.iInter fun _ : i ≠ j => hadj i j
-  · refine MeasurableSet.iInter fun i : Fin n => MeasurableSet.iInter fun hi : i ∈ S => ?_
-    refine MeasurableSet.iInter fun j : Fin n => MeasurableSet.iInter fun hj : j ∉ S => ?_
-    exact (hadj i j).compl
-
-end NearestClique
-
-namespace NearestClique
-
-open OMA.S_mo_488583
-
-theorem not_chooses_of_closer {n k : ℕ} (x : Fin n → ℝ) (i j : Fin n)
-    (S : Finset (Fin n)) (hcard : k ≤ S.card)
-    (hclose : ∀ a ∈ S, a ≠ i ∧ dist (x i) (x a) < dist (x i) (x j)) :
-    ¬ chooses x k i j := by
-  classical
-  intro hc
-  unfold chooses at hc
-  have hsub :
-      S ⊆ Finset.univ.filter (fun l : Fin n => l ≠ i ∧
-        (dist (x i) (x l) < dist (x i) (x j) ∨
-        dist (x i) (x l) = dist (x i) (x j) ∧ l < j)) := by
-    intro a ha
-    exact Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hclose a ha).1,
-      Or.inl (hclose a ha).2⟩
-  exact (not_lt_of_ge (hcard.trans (Finset.card_le_card hsub))) hc.2
-
-theorem chooses_of_inside_closer {n k : ℕ} (x : Fin n → ℝ)
-    (S : Finset (Fin n)) (hcard : S.card = k + 1)
-    (i j : Fin n) (hi : i ∈ S) (hj : j ∈ S) (hne : i ≠ j)
-    (hclose : ∀ a ∉ S, dist (x i) (x j) < dist (x i) (x a)) :
-    chooses x k i j := by
-  classical
-  unfold chooses
-  refine ⟨hne, ?_⟩
-  have hsub :
-      (Finset.univ.filter fun l : Fin n => l ≠ i ∧
-        (dist (x i) (x l) < dist (x i) (x j) ∨
-        dist (x i) (x l) = dist (x i) (x j) ∧ l < j)) ⊆ (S.erase i).erase j := by
-    intro a ha
-    obtain ⟨_, hai, hlt | ⟨heq, ha'⟩⟩ := Finset.mem_filter.mp ha
-    · refine Finset.mem_erase.mpr ⟨?_, Finset.mem_erase.mpr ⟨hai, ?_⟩⟩
-      · intro hab
-        subst a
-        exact (lt_irrefl _) hlt
-      · by_contra hab
-        exact (asymm (hclose a hab)) hlt
-    · refine Finset.mem_erase.mpr ⟨ha'.ne, Finset.mem_erase.mpr ⟨hai, ?_⟩⟩
-      by_contra hab
-      exact ((hclose a hab).ne' heq)
-  have hle := Finset.card_le_card hsub
-  rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hne.symm, hj⟩),
-    Finset.card_erase_of_mem hi, hcard] at hle
-  have hk : 0 < k := by
-    have := Finset.card_pos.mpr
-      (show (S.erase i).Nonempty from ⟨j, Finset.mem_erase.mpr ⟨hne.symm, hj⟩⟩)
-    rwa [Finset.card_erase_of_mem hi, hcard, Nat.add_sub_cancel] at this
-  omega
-
-theorem has_clique_of_guards {n k : ℕ} (x : Fin n → ℝ)
-    (L S R : Finset (Fin n)) (hL : L.card = k + 1)
-    (hS : S.card = k + 1) (hR : R.card = k + 1)
-    (g aL bL aS bS aR bR : ℝ)
-    (hleL : bL - aL ≤ g) (hleS : bS - aS ≤ g) (hleR : bR - aR ≤ g)
-    (hgL : bL + g < aS) (hgR : bS + g < aR)
-    (hLpos : ∀ j ∈ L, aL ≤ x j ∧ x j ≤ bL)
-    (hSpos : ∀ j ∈ S, aS ≤ x j ∧ x j ≤ bS)
-    (hRpos : ∀ j ∈ R, aR ≤ x j ∧ x j ≤ bR)
-    (hout : ∀ j ∉ S, x j ≤ bL ∨ aR ≤ x j) :
+private lemma clique_of_guards {n k : ℕ} (x : Fin n → ℝ)
+    (S L R : Finset (Fin n)) (hS : S.card = k + 1)
+    (hL : L.card = k + 1) (hR : R.card = k + 1)
+    (hout : ∀ i ∈ S, ∀ j ∉ S, ∀ l ∈ S, dist (x i) (x l) < dist (x i) (x j))
+    (hin : ∀ j ∉ S, ∃ T ∈ ({L, R} : Finset (Finset (Fin n))),
+      ∀ i ∈ S, ∀ l ∈ T, dist (x j) (x l) < dist (x j) (x i)) :
     HasCliqueComponent x k := by
   classical
-  have hbc : aS ≤ bS := by
-    obtain ⟨j, hj⟩ := Finset.card_pos.mp (by omega : 0 < S.card)
-    exact (hSpos j hj).1.trans (hSpos j hj).2
-  have hg : 0 ≤ g := by linarith
-  have hsep (i j v : Fin n) (hi : i ∈ S) (hj : j ∈ S) (hv : v ∉ S) :
-      dist (x i) (x j) < dist (x i) (x v) := by
-    obtain ⟨hil, hir⟩ := hSpos i hi
-    obtain ⟨hjl, hjr⟩ := hSpos j hj
-    have close : dist (x i) (x j) ≤ g := by
-      rw [Real.dist_eq, abs_le]
-      constructor <;> linarith
-    refine close.trans_lt ?_
-    rcases hout v hv with h | h
-    · rw [Real.dist_eq, abs_of_nonneg (by linarith : 0 ≤ x i - x v)]
-      linarith
-    · rw [Real.dist_eq, abs_of_nonpos (by linarith : x i - x v ≤ 0)]
-      linarith
   refine ⟨S, hS, ?_, ?_⟩
   · intro i hi j hj hij
-    exact Or.inl (chooses_of_inside_closer x S hS i j hi hj hij
-      (fun v hv => hsep i j v hi hj hv))
-  · intro i hi j hj h
-    rcases h with h | h
-    · apply not_chooses_of_closer x i j (S.erase i) _ _ h
-      · simp [Finset.card_erase_of_mem hi, hS]
-      · intro v hv
-        obtain ⟨hne, hvs⟩ := Finset.mem_erase.mp hv
-        exact ⟨hne, hsep i v j hi hvs hj⟩
-    · obtain ⟨hil, hir⟩ := hSpos i hi
-      rcases hout j hj with hleft | hright
-      · apply not_chooses_of_closer x j i (L.erase j) _ _ h
-        · by_cases hjL : j ∈ L
-          · simp [Finset.card_erase_of_mem hjL, hL]
-          · simp [Finset.erase_eq_of_notMem hjL, hL]
-        · intro v hv
-          obtain ⟨hne, hvL⟩ := Finset.mem_erase.mp hv
-          obtain ⟨hvl, hvr⟩ := hLpos v hvL
-          refine ⟨hne, ?_⟩
-          rw [Real.dist_eq, Real.dist_eq, abs_of_nonpos (by linarith : x j - x i ≤ 0), abs_lt]
-          constructor <;> linarith
-      · apply not_chooses_of_closer x j i (R.erase j) _ _ h
-        · by_cases hjR : j ∈ R
-          · simp [Finset.card_erase_of_mem hjR, hR]
-          · simp [Finset.erase_eq_of_notMem hjR, hR]
-        · intro v hv
-          obtain ⟨hne, hvR⟩ := Finset.mem_erase.mp hv
-          obtain ⟨hvl, hvr⟩ := hRpos v hvR
-          refine ⟨hne, ?_⟩
-          rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (by linarith : 0 ≤ x j - x i), abs_lt]
-          constructor <;> linarith
-
-end NearestClique
-
-namespace NearestClique
-
-open OMA.S_mo_488583
-
-def gapPrefix {n : ℕ} (g : Fin n → ℝ) (i : Fin n) : ℝ :=
-  ∑ j ∈ Finset.Iic i, g j
-
-theorem prefix_sub_prefix {n : ℕ} (g : Fin n → ℝ) {i j : Fin n} (hij : i ≤ j) :
-    gapPrefix g j - gapPrefix g i = ∑ v ∈ Finset.Ioc i j, g v := by
-  have hsub : Finset.Iic i ⊆ Finset.Iic j := Finset.Iic_subset_Iic.mpr hij
-  have hdiff : Finset.Iic j \ Finset.Iic i = Finset.Ioc i j := by
-    ext v
-    simp [and_comm, not_le]
-  have hs := Finset.sum_sdiff (f := g) hsub
-  rw [hdiff] at hs
-  unfold gapPrefix
-  linarith
-
-theorem prefix_mono {n : ℕ} {g : Fin n → ℝ} (hg : ∀ i, 0 ≤ g i) :
-    Monotone (gapPrefix g) := by
-  intro i j hij
-  have h := prefix_sub_prefix g hij
-  have hs : 0 ≤ ∑ v ∈ Finset.Ioc i j, g v := Finset.sum_nonneg (fun v _ => hg v)
-  linarith
-
-theorem prefix_width {n : ℕ} {g : Fin n → ℝ} {i j : Fin n}
-    (hij : i ≤ j) {r : ℝ} (h : ∀ v ∈ Finset.Ioc i j, g v ≤ r) :
-    gapPrefix g j - gapPrefix g i ≤ ((j.val - i.val : ℕ) : ℝ) * r := by
-  rw [prefix_sub_prefix g hij]
-  simpa [Fin.card_Ioc, nsmul_eq_mul] using Finset.sum_le_card_nsmul _ _ r h
-
-theorem prefix_next {n : ℕ} (g : Fin n → ℝ) {i j : Fin n} (h : i.val + 1 = j.val) :
-    gapPrefix g j - gapPrefix g i = g j := by
-  rw [prefix_sub_prefix g (Fin.le_iff_val_le_val.mpr (by omega))]
-  have he : Finset.Ioc i j = {j} := by
-    ext v
-    simp only [Finset.mem_Ioc, Finset.mem_singleton, Fin.lt_def,
-      Fin.le_iff_val_le_val, ← Fin.val_inj]
+    left
+    apply (chooses_iff x k i j).mpr
+    refine ⟨hij, ?_⟩
+    have hsub : predecessors x i j ⊆ (S.erase i).erase j := by
+      intro l hl
+      obtain ⟨hli, he⟩ := (mem_predecessors x i j l).mp hl
+      have hle : dist (x i) (x l) ≤ dist (x i) (x j) := by
+        rcases he with h | ⟨h, _⟩
+        · exact h.le
+        · exact h.le
+      have hlS : l ∈ S := by
+        by_contra hn
+        exact (not_lt_of_ge hle) (hout i hi l hn j hj)
+      have hlj : l ≠ j := by
+        rintro rfl
+        simp [Earlier] at he
+      exact Finset.mem_erase.mpr ⟨hlj, Finset.mem_erase.mpr ⟨hli, hlS⟩⟩
+    have h := Finset.card_le_card hsub
+    have hpos := Finset.card_pos.mpr (show (S.erase i).Nonempty from
+      ⟨j, Finset.mem_erase.mpr ⟨hij.symm, hj⟩⟩)
+    rw [Finset.card_erase_of_mem hi, hS] at hpos
+    rw [Finset.card_erase_of_mem (Finset.mem_erase.mpr ⟨hij.symm, hj⟩),
+      Finset.card_erase_of_mem hi, hS] at h
     omega
-  simp [he]
-
-theorem clique_of_prefix_block {n k : ℕ} (g : Fin n → ℝ) (e : Equiv.Perm (Fin n))
-    (s : ℕ) (hs : s + 3 * (k + 1) ≤ n) (r : ℝ)
-    (hg : ∀ i, 0 ≤ g i)
-    (hsmall : ∀ i : Fin n, s < i.val → i.val < s + 3 * (k + 1) →
-      i.val ≠ s + k + 1 → i.val ≠ s + 2 * (k + 1) → g i ≤ r)
-    (hgapL : (k : ℝ) * r < g ⟨s + k + 1, by omega⟩)
-    (hgapR : (k : ℝ) * r < g ⟨s + 2 * (k + 1), by omega⟩) :
-    HasCliqueComponent (fun j => gapPrefix g (e j)) k := by
-  classical
-  let l₁ : Fin n := ⟨s, by omega⟩
-  let l₂ : Fin n := ⟨s + k, by omega⟩
-  let m₁ : Fin n := ⟨s + k + 1, by omega⟩
-  let m₂ : Fin n := ⟨s + k + 1 + k, by omega⟩
-  let r₁ : Fin n := ⟨s + 2 * (k + 1), by omega⟩
-  let r₂ : Fin n := ⟨s + 2 * (k + 1) + k, by omega⟩
-  let L := (Finset.Icc l₁ l₂).map e.symm.toEmbedding
-  let S := (Finset.Icc m₁ m₂).map e.symm.toEmbedding
-  let R := (Finset.Icc r₁ r₂).map e.symm.toEmbedding
-  have mem_interval (a b j : Fin n) :
-      j ∈ (Finset.Icc a b).map e.symm.toEmbedding ↔ a ≤ e j ∧ e j ≤ b := by
-    rw [← Finset.mem_Icc]
-    exact Finset.mem_map_equiv
-  have hL : L.card = k + 1 := by simp [L, l₁, l₂, Fin.card_Icc] <;> omega
-  have hS : S.card = k + 1 := by simp [S, m₁, m₂, Fin.card_Icc]; omega
-  have hR : R.card = k + 1 := by simp [R, r₁, r₂, Fin.card_Icc]; omega
-  have hmono := prefix_mono hg
-  have width (a b : Fin n) (hab : a ≤ b) (hlen : b.val - a.val = k)
-      (ha : s ≤ a.val) (hb : b.val < s + 3 * (k + 1))
-      (hL' : ¬ (a.val < s + k + 1 ∧ s + k + 1 ≤ b.val))
-      (hR' : ¬ (a.val < s + 2 * (k + 1) ∧ s + 2 * (k + 1) ≤ b.val)) :
-      gapPrefix g b - gapPrefix g a ≤ (k : ℝ) * r := by
-    rw [← hlen]
-    apply prefix_width hab
-    intro i hi
-    obtain ⟨hai, hib⟩ := Finset.mem_Ioc.mp hi
-    change a.val < i.val at hai
-    change i.val ≤ b.val at hib
-    exact hsmall i (by omega) (by omega) (by omega) (by omega)
-  apply has_clique_of_guards _ L S R hL hS hR ((k : ℝ) * r)
-    (gapPrefix g l₁) (gapPrefix g l₂) (gapPrefix g m₁) (gapPrefix g m₂)
-    (gapPrefix g r₁) (gapPrefix g r₂)
-  · apply width <;> simp [l₁, l₂, Fin.le_iff_val_le_val] <;> omega
-  · apply width <;> simp [m₁, m₂, Fin.le_iff_val_le_val] <;> omega
-  · apply width <;> simp [r₁, r₂, Fin.le_iff_val_le_val] <;> omega
-  · have h := prefix_next g (i := l₂) (j := m₁) rfl
-    change (k : ℝ) * r < g m₁ at hgapL
-    linarith
-  · have h := prefix_next g (i := m₂) (j := r₁) (by dsimp [m₂, r₁]; omega)
-    change (k : ℝ) * r < g r₁ at hgapR
-    linarith
-  · intro j hj
-    obtain ⟨ha, hb⟩ := (mem_interval l₁ l₂ j).mp hj
-    exact ⟨hmono ha, hmono hb⟩
-  · intro j hj
-    obtain ⟨ha, hb⟩ := (mem_interval m₁ m₂ j).mp hj
-    exact ⟨hmono ha, hmono hb⟩
-  · intro j hj
-    obtain ⟨ha, hb⟩ := (mem_interval r₁ r₂ j).mp hj
-    exact ⟨hmono ha, hmono hb⟩
-  · intro j hj
-    have ho := mt (mem_interval m₁ m₂ j).mpr hj
-    have hlr : e j ≤ l₂ ∨ r₁ ≤ e j := by
-      simp only [Fin.le_iff_val_le_val, m₁, m₂, l₂, r₁] at *
+  · intro i hi j hj hadj
+    rcases hadj with h | h
+    · have hsub : S.erase i ⊆ predecessors x i j := by
+        intro l hl
+        obtain ⟨hli, hl⟩ := Finset.mem_erase.mp hl
+        exact (mem_predecessors x i j l).mpr ⟨hli, Or.inl (hout i hi j hj l hl)⟩
+      have hc := Finset.card_le_card hsub
+      rw [Finset.card_erase_of_mem hi, hS] at hc
+      have hh := ((chooses_iff x k i j).mp h).2
       omega
-    exact hlr.imp (fun h => hmono h) (fun h => hmono h)
+    · obtain ⟨T, hT, hdist⟩ := hin j hj
+      have hTc : T.card = k + 1 := by
+        simp only [Finset.mem_insert, Finset.mem_singleton] at hT
+        rcases hT with rfl | rfl <;> assumption
+      have hsub : T.erase j ⊆ predecessors x j i := by
+        intro l hl
+        obtain ⟨hlj, hl⟩ := Finset.mem_erase.mp hl
+        exact (mem_predecessors x j i l).mpr ⟨hlj, Or.inl (hdist i hi l hl)⟩
+      have hc := Finset.card_le_card hsub
+      have hh := ((chooses_iff x k j i).mp h).2
+      by_cases hjT : j ∈ T
+      · rw [Finset.card_erase_of_mem hjT, hTc] at hc
+        omega
+      · rw [Finset.erase_eq_of_notMem hjT, hTc] at hc
+        omega
 
-end NearestClique
+private lemma ordered_clique {n k : ℕ} {x : Fin n → ℝ}
+    (e : Equiv.Perm (Fin n)) (hx : Monotone (x ∘ e))
+    (a b c d f g : Fin n)
+    (hab : (b : ℕ) = a + k) (hbc : (c : ℕ) = b + 1)
+    (hcd : (d : ℕ) = c + k) (hdf : (f : ℕ) = d + 1)
+    (hfg : (g : ℕ) = f + k)
+    (hL : x (e b) - x (e a) < x (e c) - x (e b))
+    (hML : x (e d) - x (e c) < x (e c) - x (e b))
+    (hMR : x (e d) - x (e c) < x (e f) - x (e d))
+    (hR : x (e g) - x (e f) < x (e f) - x (e d)) :
+    HasCliqueComponent x k := by
+  change ∀ ⦃i j : Fin n⦄, i ≤ j → x (e i) ≤ x (e j) at hx
+  let S := (Finset.Icc c d).map e.toEmbedding
+  let L := (Finset.Icc a b).map e.toEmbedding
+  let R := (Finset.Icc f g).map e.toEmbedding
+  have hcS : S.card = k + 1 := by simp [S, hcd]; omega
+  have hcL : L.card = k + 1 := by simp [L, hab]; omega
+  have hcR : R.card = k + 1 := by simp [R, hfg]; omega
+  have hmem (u v j : Fin n) :
+      e j ∈ (Finset.Icc u v).map e.toEmbedding ↔ u ≤ j ∧ j ≤ v := by
+    simp
+  have hab' : a ≤ b := by change (a : ℕ) ≤ b; omega
+  have hfg' : f ≤ g := by change (f : ℕ) ≤ g; omega
+  apply clique_of_guards x S L R hcS hcL hcR
+  · intro i hi j hj l hl
+    obtain ⟨i, rfl⟩ := e.surjective i
+    obtain ⟨j, rfl⟩ := e.surjective j
+    obtain ⟨l, rfl⟩ := e.surjective l
+    obtain ⟨hic, hid⟩ := (hmem c d i).mp hi
+    obtain ⟨hlc, hld⟩ := (hmem c d l).mp hl
+    have hle : dist (x (e i)) (x (e l)) ≤ x (e d) - x (e c) := by
+      rw [Real.dist_eq, abs_le]
+      exact ⟨by linarith [hx hic, hx hld], by linarith [hx hid, hx hlc]⟩
+    have hj' : ¬ (c ≤ j ∧ j ≤ d) := fun h => hj ((hmem c d j).mpr h)
+    rcases lt_or_ge j c with hjc | hjc
+    · have hjb : j ≤ b := by change (j : ℕ) ≤ b; change (j : ℕ) < c at hjc; omega
+      rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (hx (hjc.le.trans hic)))]
+      rw [Real.dist_eq] at hle
+      linarith [hx hjb, hx hic]
+    · have hdj : d < j := lt_of_not_ge (fun h => hj' ⟨hjc, h⟩)
+      have hfj : f ≤ j := by change (f : ℕ) ≤ j; exact hdf.symm ▸ hdj
+      rw [Real.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr (hx (hid.trans hdj.le)))]
+      rw [Real.dist_eq] at hle
+      linarith [hx hfj, hx hid]
+  · intro j hj
+    obtain ⟨j, rfl⟩ := e.surjective j
+    have hj' : ¬ (c ≤ j ∧ j ≤ d) := fun h => hj ((hmem c d j).mpr h)
+    rcases lt_or_ge j c with hjc | hjc
+    · have hjb : j ≤ b := by change (j : ℕ) ≤ b; change (j : ℕ) < c at hjc; omega
+      refine ⟨L, by simp, ?_⟩
+      intro i hi l hl
+      obtain ⟨i, rfl⟩ := e.surjective i
+      obtain ⟨l, rfl⟩ := e.surjective l
+      obtain ⟨hic, _⟩ := (hmem c d i).mp hi
+      obtain ⟨hla, hlb⟩ := (hmem a b l).mp hl
+      rw [Real.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr (hx (hjc.le.trans hic))), abs_lt]
+      constructor <;> linarith [hx hjb, hx hlb, hx hic, hx hla, hx hab']
+    · have hdj : d < j := lt_of_not_ge (fun h => hj' ⟨hjc, h⟩)
+      have hfj : f ≤ j := by change (f : ℕ) ≤ j; exact hdf.symm ▸ hdj
+      refine ⟨R, by simp, ?_⟩
+      intro i hi l hl
+      obtain ⟨i, rfl⟩ := e.surjective i
+      obtain ⟨l, rfl⟩ := e.surjective l
+      obtain ⟨_, hid⟩ := (hmem c d i).mp hi
+      obtain ⟨hlf, hlg⟩ := (hmem f g l).mp hl
+      rw [Real.dist_eq, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (hx (hid.trans hdj.le))), abs_lt]
+      constructor <;> linarith [hx hfj, hx hlf, hx hid, hx hlg, hx hfg']
 
-namespace NearestClique
-open MeasureTheory Set
-open scoped ENNReal Pointwise
+private def cumulative {n : ℕ} (y : Fin n → ℝ) (i : Fin n) : ℝ :=
+  ∑ j ∈ Finset.Iic i, y j
 
-def total {n : ℕ} (x : Fin n → ℝ) : ℝ := ∑ i, x i
+private lemma cumulative_sub {n : ℕ} (y : Fin n → ℝ) {a b : Fin n} (hab : a ≤ b) :
+    cumulative y b - cumulative y a = ∑ j ∈ Finset.Ioc a b, y j := by
+  have hsub : Finset.Iic a ⊆ Finset.Iic b := fun i hi =>
+    Finset.mem_Iic.mpr ((Finset.mem_Iic.mp hi).trans hab)
+  have heq : Finset.Iic b \ Finset.Iic a = Finset.Ioc a b := by
+    ext i
+    simp [not_le, and_comm]
+  have h := Finset.sum_sdiff (f := y) hsub
+  rw [heq] at h
+  unfold cumulative
+  linarith
 
-theorem total_smul {n : ℕ} (r : ℝ) (x : Fin n → ℝ) :
-    total (r • x) = r * total x := by
-  simp [total, Finset.mul_sum, Pi.smul_apply, smul_eq_mul]
+private lemma cumulative_step {n : ℕ} (y : Fin n → ℝ) {a b : Fin n}
+    (hab : (b : ℕ) = a + 1) : cumulative y b - cumulative y a = y b := by
+  have hle : a ≤ b := by change (a : ℕ) ≤ b; omega
+  rw [cumulative_sub y hle]
+  have h : Finset.Ioc a b = {b} := by
+    ext i
+    simp only [Finset.mem_Ioc, Finset.mem_singleton]
+    change ((a : ℕ) < i ∧ (i : ℕ) ≤ b) ↔ i = b
+    rw [Fin.ext_iff]
+    omega
+  rw [h, Finset.sum_singleton]
 
-theorem volume_cone_truncation {n : ℕ} (C : Set (Fin n → ℝ))
-    (hscale : ∀ (r : ℝ), 0 < r → ∀ x, r • x ∈ C ↔ x ∈ C)
-    {b : ℝ} (hb : 0 < b) :
-    volume ({x | total x < b} ∩ C) =
-      ENNReal.ofReal (b ^ n) * volume ({x | total x < 1} ∩ C) := by
-  have hset : {x | total x < b} ∩ C = b • ({x | total x < 1} ∩ C) := by
-    ext x
-    constructor
-    · rintro ⟨hx, hC⟩
-      change total x < b at hx
-      refine ⟨b⁻¹ • x, ⟨?_, (hscale b⁻¹ (inv_pos.mpr hb) x).mpr hC⟩, ?_⟩
-      · change total (b⁻¹ • x) < 1
-        rw [total_smul, ← div_eq_inv_mul]
-        exact (div_lt_iff₀ hb).2 (by simpa using hx)
-      · change b • (b⁻¹ • x) = x
-        rw [smul_smul, mul_inv_cancel₀ hb.ne', one_smul]
-    · rintro ⟨y, ⟨hy, hC⟩, rfl⟩
-      change total y < 1 at hy
-      refine ⟨?_, (hscale b hb y).mpr hC⟩
-      change total (b • y) < b
-      rw [total_smul]
-      simpa using mul_lt_mul_of_pos_left hy hb
-  rw [hset, Measure.addHaar_smul_of_nonneg volume hb.le]
-  simp
+private lemma cumulative_strictMono {n : ℕ} (y : Fin n → ℝ) (hy : ∀ i, 0 < y i) :
+    StrictMono (cumulative y) := by
+  intro i j hij
+  have hs : (Finset.Ioc i j).Nonempty := ⟨j, Finset.mem_Ioc.mpr ⟨hij, le_rfl⟩⟩
+  have hp := Finset.sum_pos (fun l _ => hy l) hs
+  rw [← cumulative_sub y hij.le] at hp
+  exact sub_pos.mp hp
 
-end NearestClique
+private def cumulativeLinear (n : ℕ) : (Fin n → ℝ) →ₗ[ℝ] Fin n → ℝ where
+  toFun := cumulative
+  map_add' x y := by ext i; simp [cumulative, Finset.sum_add_distrib]
+  map_smul' c x := by ext i; simp [cumulative, Finset.mul_sum]
 
-namespace NearestClique
-open MeasureTheory Set
-open scoped ENNReal
+private noncomputable def cumulativeEquiv (n : ℕ) : (Fin n → ℝ) ≃ₗ[ℝ] Fin n → ℝ := by
+  have hi : Function.Injective (cumulativeLinear n) := by
+    intro x y he
+    funext i
+    refine (wellFounded_lt.induction (C := fun j => x j = y j) i) (fun j ih => ?_)
+    have h := congrFun he j
+    change cumulative x j = cumulative y j at h
+    simp only [cumulative, Finset.Iic_eq_cons_Iio, Finset.sum_cons] at h
+    have hh : ∑ l ∈ Finset.Iio j, x l = ∑ l ∈ Finset.Iio j, y l :=
+      Finset.sum_congr rfl fun l hl => ih l (Finset.mem_Iio.mp hl)
+    linarith
+  exact LinearEquiv.ofBijective _ ⟨hi, LinearMap.injective_iff_surjective.mp hi⟩
 
-theorem lintegral_exp_tail (a : ℝ) :
-    (∫⁻ t in Ioi a, ENNReal.ofReal (Real.exp (-t))) = ENNReal.ofReal (Real.exp (-a)) := by
-  rw [← ofReal_integral_eq_lintegral_ofReal
-    (integrableOn_exp_neg_Ioi a) (Filter.Eventually.of_forall fun t => Real.exp_nonneg _)]
-  exact congrArg ENNReal.ofReal (integral_exp_neg_Ioi a)
+private lemma cumulativeEquiv_apply {n : ℕ} (y : Fin n → ℝ) :
+    cumulativeEquiv n y = cumulative y := rfl
 
-theorem lintegral_exp_gamma (n : ℕ) :
-    (∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-t) * t ^ n)) = (n.factorial : ℝ≥0∞) := by
-  have hint : IntegrableOn (fun t : ℝ => Real.exp (-t) * t ^ n) (Ioi 0) := by
-    have h := integrableOn_rpow_mul_exp_neg_rpow
-      (p := 1) (s := (n : ℝ)) (by linarith [Nat.cast_nonneg (α := ℝ) n]) zero_lt_one
-    simpa [Real.rpow_natCast, Real.rpow_one, mul_comm] using h
-  have hpos : 0 ≤ᵐ[(volume : Measure ℝ).restrict (Ioi 0)]
-      (fun t => Real.exp (-t) * t ^ n) := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t ht
-    exact mul_nonneg (Real.exp_nonneg _) (pow_nonneg (le_of_lt ht) _)
-  rw [← ofReal_integral_eq_lintegral_ofReal hint hpos]
-  have h := Real.Gamma_eq_integral (s := (n : ℝ) + 1) (by positivity)
-  rw [Real.Gamma_nat_eq_factorial] at h
-  simp only [add_sub_cancel_right, Real.rpow_natCast] at h
-  rw [← h]
-  simp
+private noncomputable def expOne : Measure ℝ := expMeasure 1
 
-theorem lintegral_exp_cone_factorial {n : ℕ} {C : Set (Fin n → ℝ)}
-    (hscale : ∀ (r : ℝ), 0 < r → ∀ x, r • x ∈ C ↔ x ∈ C)
-    (hC : ∀ x ∈ C, 0 ≤ total x) :
-    (∫⁻ x in C, ENNReal.ofReal (Real.exp (-total x))) =
-      (n.factorial : ℝ≥0∞) * volume ({x | total x < 1} ∩ C) := by
-  let F : (Fin n → ℝ) → ℝ → ℝ≥0∞ := fun x t =>
-    (Ioi (total x)).indicator (fun u => ENNReal.ofReal (Real.exp (-u))) t
-  have htotal : Continuous (total : (Fin n → ℝ) → ℝ) := by
-    unfold total
-    fun_prop
-  have hm : Measurable (Function.uncurry F) := by
-    have hs : MeasurableSet {p : (Fin n → ℝ) × ℝ | total p.1 < p.2} :=
-      measurableSet_lt (htotal.measurable.comp measurable_fst) measurable_snd
-    have hfun : Function.uncurry F =
-        {p : (Fin n → ℝ) × ℝ | total p.1 < p.2}.indicator
-          (fun p => ENNReal.ofReal (Real.exp (-p.2))) := by
-      funext p
-      by_cases hp : total p.1 < p.2 <;> simp [F, Function.uncurry, Set.indicator, hp]
-    rw [hfun]
-    exact (by fun_prop : Measurable (fun p : (Fin n → ℝ) × ℝ =>
-      ENNReal.ofReal (Real.exp (-p.2)))).indicator hs
-  have hinner (x : Fin n → ℝ) : (∫⁻ t, F x t) = ENNReal.ofReal (Real.exp (-total x)) := by
-    change (∫⁻ t, (Ioi (total x)).indicator (fun u => ENNReal.ofReal (Real.exp (-u))) t) = _
-    rw [lintegral_indicator measurableSet_Ioi, lintegral_exp_tail]
-  have houter (t : ℝ) : (∫⁻ x in C, F x t) =
-      (Ioi (0 : ℝ)).indicator
-        (fun v => ENNReal.ofReal (Real.exp (-v) * v ^ n) *
-          volume ({x | total x < 1} ∩ C)) t := by
-    have heq : (fun x => F x t) =
-        {x | total x < t}.indicator (fun _ => ENNReal.ofReal (Real.exp (-t))) := by
-      funext x
-      by_cases h : total x < t <;> simp [F, Set.indicator, h]
-    have ht : MeasurableSet {x : Fin n → ℝ | total x < t} :=
-      measurableSet_lt htotal.measurable measurable_const
-    rw [heq, lintegral_indicator ht, setLIntegral_const,
-      Measure.restrict_apply ht]
-    by_cases h : 0 < t
-    · rw [Set.indicator_of_mem (show t ∈ Ioi 0 from h),
-        volume_cone_truncation C hscale h, ENNReal.ofReal_mul (Real.exp_nonneg _), mul_assoc]
-    · have hzero : {x | total x < t} ∩ C = ∅ := by
-        apply Set.eq_empty_iff_forall_notMem.mpr
-        rintro x ⟨hx, hxc⟩
-        exact h ((hC x hxc).trans_lt hx)
-      rw [Set.indicator_of_notMem (show t ∉ Ioi 0 from h), hzero, measure_empty, mul_zero]
-  simp_rw [← hinner]
-  rw [lintegral_lintegral_swap hm.aemeasurable]
-  simp_rw [houter]
-  rw [lintegral_indicator measurableSet_Ioi, lintegral_mul_const _
-    (by fun_prop : Measurable (fun t : ℝ => ENNReal.ofReal (Real.exp (-t) * t ^ n))),
-    lintegral_exp_gamma]
+private instance : IsProbabilityMeasure expOne := isProbabilityMeasure_expMeasure zero_lt_one
 
-end NearestClique
+private noncomputable def gapLaw (n : ℕ) : Measure (Fin n → ℝ) :=
+  Measure.pi fun _ => expOne
 
-namespace NearestClique
-open MeasureTheory ProbabilityTheory Set
-open scoped ENNReal
-
-noncomputable def expSamples (n : ℕ) : Measure (Fin n → ℝ) :=
-  Measure.pi fun _ => expMeasure 1
-
-noncomputable instance expSamples_isProbabilityMeasure (n : ℕ) :
-    IsProbabilityMeasure (expSamples n) := by
-  let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
-  unfold expSamples
+private instance (n : ℕ) : IsProbabilityMeasure (gapLaw n) := by
+  unfold gapLaw
   infer_instance
 
-theorem expMeasure_one_eq_density :
-    expMeasure 1 = (volume : Measure ℝ).withDensity (exponentialPDF 1) := rfl
+private noncomputable def density {n : ℕ} (y : Fin n → ℝ) : ℝ≥0∞ :=
+  ENNReal.ofReal (Real.exp (-∑ i, y i))
 
-theorem null_expMeasure_singleton (x : ℝ) : expMeasure 1 {x} = 0 := by
-  rw [expMeasure_one_eq_density, withDensity_apply _ (measurableSet_singleton x)]
-  exact setLIntegral_measure_zero _ _ (measure_singleton x)
+private def positive (n : ℕ) : Set (Fin n → ℝ) := {y | ∀ i, 0 < y i}
 
-theorem expMeasure_Iio_of_nonneg {a : ℝ} (h : 0 ≤ a) :
-    expMeasure 1 (Iio a) = ENNReal.ofReal (1 - Real.exp (-a)) := by
-  have hzero := null_expMeasure_singleton a
-  have hd : Disjoint (Iio a) ({a} : Set ℝ) := by
-    rw [Set.disjoint_left]
-    intro x hx hxa
-    rw [mem_singleton_iff.mp hxa] at hx
-    exact (lt_irrefl a) hx
-  have hI : expMeasure 1 (Iio a) = expMeasure 1 (Iic a) := by
-    rw [← Iio_union_right, measure_union hd (measurableSet_singleton a), hzero, add_zero]
-  rw [hI, expMeasure_one_eq_density, withDensity_apply _ measurableSet_Iic,
-    lintegral_exponentialPDF_eq_antiDeriv zero_lt_one, if_pos h, one_mul]
+private lemma measurable_positive (n : ℕ) : MeasurableSet (positive n) := by
+  simp only [positive, ofPred_forall]
+  exact MeasurableSet.iInter fun i => (measurable_pi_apply i) measurableSet_Ioi
 
-theorem expMeasure_Ioo_zero_one : expMeasure 1 (Ioo 0 1) =
-    ENNReal.ofReal (1 - Real.exp (-1)) := by
-  have hsubset : Ioo (0 : ℝ) 1 ⊆ Iio 1 := fun x hx => hx.2
-  have hdiff : Iio (1 : ℝ) \ Ioo 0 1 = Iic 0 := by
-    ext x
-    simp only [mem_sdiff, mem_Iio, mem_Ioo, mem_Iic]
-    constructor
-    · rintro ⟨hx, h⟩
-      exact le_of_not_gt (fun hpos => h ⟨hpos, hx⟩)
-    · intro hx
-      exact ⟨by linarith, fun h => (not_lt_of_ge hx) h.1⟩
-  have hz : expMeasure 1 (Iic 0) = 0 := by
-    rw [expMeasure_one_eq_density, withDensity_apply _ measurableSet_Iic,
- lintegral_exponentialPDF_eq_antiDeriv zero_lt_one]
-    norm_num
-  have hsum := measure_sdiff_add_inter (μ := expMeasure 1) (s := Iio (1 : ℝ))
-    (t := Ioo 0 1) measurableSet_Ioo
-  rw [hdiff, hz, zero_add, inter_eq_right.mpr hsubset] at hsum
-  rw [hsum, expMeasure_Iio_of_nonneg zero_le_one]
+private lemma expOne_density :
+    expOne = (volume.restrict (Ioi (0 : ℝ))).withDensity
+      (fun x => ENNReal.ofReal (Real.exp (-x))) := by
+  change volume.withDensity (exponentialPDF 1) = _
+  rw [← withDensity_indicator measurableSet_Ioi]
+  apply withDensity_congr_ae
+  have h0 : ∀ᵐ x : ℝ ∂volume, x ≠ 0 := by
+    rw [ae_iff]
+    simp
+  filter_upwards [h0] with x hx
+  rcases lt_or_gt_of_ne hx with h | h
+  · rw [exponentialPDF_of_neg h, indicator_of_notMem (by simpa using h.not_gt)]
+  · rw [exponentialPDF_of_nonneg h.le, indicator_of_mem (show x ∈ Ioi (0 : ℝ) from h), one_mul, one_mul]
 
-theorem expMeasure_Ioi_of_nonneg {a : ℝ} (ha : 0 ≤ a) :
-    expMeasure 1 (Ioi a) = ENNReal.ofReal (Real.exp (-a)) := by
-  let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
-  have hI : expMeasure 1 (Iic a) = ENNReal.ofReal (1 - Real.exp (-a)) := by
-    rw [expMeasure_one_eq_density, withDensity_apply _ measurableSet_Iic,
-      lintegral_exponentialPDF_eq_antiDeriv zero_lt_one, if_pos ha, one_mul]
-  rw [← compl_Iic, measure_compl measurableSet_Iic (measure_ne_top _ _), measure_univ, hI,
-    ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (by
-      exact sub_nonneg.mpr (Real.exp_le_one_iff.mpr (neg_nonpos.mpr ha)))]
-  congr 1
-  ring
-
-theorem lintegral_coordinate_product (n : ℕ) (μ : Fin n → Measure ℝ)
-    [∀ i, SigmaFinite (μ i)] (f : Fin n → ℝ → ℝ≥0∞) (hf : ∀ i, Measurable (f i)) :
-    (∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ) = ∏ i, ∫⁻ x, f i x ∂μ i := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) 0
-    have he := measurePreserving_piFinSuccAbove μ (0 : Fin (n + 1))
-    have hsplit : (fun x : Fin (n + 1) → ℝ => ∏ i, f i (x i)) =
-        (fun p : ℝ × (Fin n → ℝ) => f 0 p.1 *
-          ∏ i : Fin n, f ((0 : Fin (n + 1)).succAbove i) (p.2 i)) ∘ e := by
-      funext x
-      exact Fin.prod_univ_succAbove _ _
-    rw [hsplit]
-    change (∫⁻ x, f 0 (e x).1 * ∏ i : Fin n, f ((0 : Fin (n + 1)).succAbove i) ((e x).2 i)
-      ∂Measure.pi μ) = _
-    rw [← MeasurePreserving.lintegral_map_equiv (fun p : ℝ × (Fin n → ℝ) =>
-      f 0 p.1 * ∏ i : Fin n, f ((0 : Fin (n + 1)).succAbove i) (p.2 i)) e he,
-      lintegral_prod_mul
-      (hf 0).aemeasurable ((by fun_prop) : Measurable (fun x : Fin n → ℝ =>
-        ∏ i : Fin n, f ((0 : Fin (n + 1)).succAbove i) (x i))).aemeasurable]
-    rw [ih (fun i : Fin n => μ ((0 : Fin (n + 1)).succAbove i))]
-    · exact (Fin.prod_univ_succAbove (fun i => ∫⁻ x, f i x ∂μ i)
-        (0 : Fin (n + 1))).symm
-    · exact fun i => hf ((0 : Fin (n + 1)).succAbove i)
-
-theorem expSamples_eq_density (n : ℕ) :
-    expSamples n = (volume : Measure (Fin n → ℝ)).withDensity
-      (fun x => ∏ i, exponentialPDF 1 (x i)) := by
-  unfold expSamples
-  let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
-  apply Measure.pi_eq
-  intro s hs
-  rw [withDensity_apply _ (MeasurableSet.univ_pi hs),
-    ← lintegral_indicator (MeasurableSet.univ_pi hs)]
-  have hf :
-      (Set.univ.pi s).indicator (fun x => ∏ i, exponentialPDF 1 (x i)) =
-        fun x => ∏ i, (s i).indicator (exponentialPDF 1) (x i) := by
-    funext x
-    by_cases hx : x ∈ Set.univ.pi s
-    · rw [Set.indicator_of_mem hx]
-      apply Finset.prod_congr rfl
-      intro i hi
-      exact (Set.indicator_of_mem (mem_univ_pi.mp hx i) _).symm
-    · rw [Set.indicator_of_notMem hx]
-      obtain ⟨i, hi⟩ := not_forall.mp (mt mem_univ_pi.mpr hx)
-      exact (Finset.prod_eq_zero (Finset.mem_univ i) (Set.indicator_of_notMem hi _)).symm
-  rw [hf, volume_pi, lintegral_coordinate_product _
-    (fun _ => (volume : Measure ℝ)) (fun i => (s i).indicator (exponentialPDF 1))
-    (fun i => (measurable_exponentialPDFReal 1).ennreal_ofReal.indicator (hs i))]
-  apply Finset.prod_congr rfl
-  intro i hi
-  rw [lintegral_indicator (hs i), expMeasure_one_eq_density, withDensity_apply _ (hs i)]
-
-theorem expSamples_block_map {m d n : ℕ} (j : Fin m → Fin d → Fin n)
-    (hj : Function.Injective (fun i : (a : Fin m) × Fin d => j i.1 i.2)) :
-    (expSamples n).map (fun x i v => x (j i v)) =
-      Measure.pi (fun _ : Fin m => expSamples d) := by
-  let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
-  let J : ((a : Fin m) × Fin d) → Fin n := fun i => j i.1 i.2
-  have hi : iIndepFun (fun (i : Fin n) (x : Fin n → ℝ) => x i) (expSamples n) :=
-    iIndepFun_pi (X := fun _ => id) fun _ => aemeasurable_id
-  have hflat : (expSamples n).map (fun (x : Fin n → ℝ) i => x (J i)) =
-      Measure.pi (fun _ : (a : Fin m) × Fin d => expMeasure 1) := by
-    rw [(hi.precomp (g := J) hj).map_fun_eq_pi_map (fun i => (measurable_pi_apply (J i)).aemeasurable)]
-    apply congrArg Measure.pi
-    funext i
-    exact (measurePreserving_eval (fun _ : Fin n => expMeasure 1) (J i)).map_eq
-  let c := MeasurableEquiv.piCurry (fun (_ : Fin m) (_ : Fin d) => ℝ)
-  have hc := Measure.infinitePi_map_piCurry (fun (_ : Fin m) (_ : Fin d) => expMeasure 1)
-  simp only [Measure.infinitePi_eq_pi] at hc
-  change (expSamples n).map (c ∘ fun x i => x (J i)) = _
-  have hmeas : Measurable (fun (x : Fin n → ℝ) (i : (a : Fin m) × Fin d) => x (J i)) :=
-    measurable_pi_iff.mpr fun i => measurable_pi_apply (J i)
-  rw [← Measure.map_map c.measurable hmeas, hflat, hc]
+private lemma map_density {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (e : α ≃ᵐ β) (μ : Measure α) (f : β → ℝ≥0∞) :
+    (μ.withDensity (f ∘ e)).map e = (μ.map e).withDensity f := by
+  ext s hs
+  rw [Measure.map_apply e.measurable hs, withDensity_apply _ (e.measurable hs),
+    withDensity_apply _ hs, ← lintegral_indicator (e.measurable hs), ← lintegral_indicator hs,
+    lintegral_map_equiv]
   rfl
 
-end NearestClique
+private lemma gapLaw_density (n : ℕ) :
+    gapLaw n = ((volume : Measure (Fin n → ℝ)).restrict (positive n)).withDensity density := by
+  have hpos (m : ℕ) : positive m = univ.pi (fun _ => Ioi (0 : ℝ)) := by
+    ext y
+    simp [positive]
+  simp only [hpos, volume_pi, Measure.restrict_pi_pi]
+  induction n with
+  | zero =>
+    have hv : density (n := 0) = (1 : (Fin 0 → ℝ) → ℝ≥0∞) := by funext y; simp [density]
+    rw [hv, withDensity_one]
+    apply Measure.pi_eq
+    intro s _
+    simp [Measure.pi_pi]
+  | succ n ih =>
+    let e := MeasurableEquiv.piFinSuccAbove (fun _ : Fin (n + 1) => ℝ) (Fin.last n)
+    let μ : Measure ℝ := volume.restrict (Ioi 0)
+    have h₁ := measurePreserving_piFinSuccAbove
+      (fun _ : Fin (n + 1) => expOne) (Fin.last n)
+    have h₂ := measurePreserving_piFinSuccAbove
+      (fun _ : Fin (n + 1) => μ) (Fin.last n)
+    have hf : density (n := n + 1) =
+        (fun z : ℝ × (Fin n → ℝ) => ENNReal.ofReal (Real.exp (-z.1)) * density z.2) ∘ e := by
+      funext y
+      change ENNReal.ofReal (Real.exp (-∑ i, y i)) =
+        ENNReal.ofReal (Real.exp (-y (Fin.last n))) *
+          ENNReal.ofReal (Real.exp (-∑ i, y ((Fin.last n).succAbove i)))
+      rw [Fin.sum_univ_castSucc, Fin.succAbove_last, ← ENNReal.ofReal_mul (Real.exp_pos _).le,
+        ← Real.exp_add]
+      congr 2
+      ring
+    have hh : Measure.map e (gapLaw (n + 1)) =
+        Measure.map e ((Measure.pi (fun _ => μ)).withDensity density) := by
+      change Measure.map e (Measure.pi (fun _ => expOne)) = _
+      rw [hf, map_density]
+      change _ = (Measure.map e (Measure.pi (fun _ => μ))).withDensity _
+      rw [h₁.map_eq, h₂.map_eq]
+      change expOne.prod (gapLaw n) = _
+      rw [ih, expOne_density]
+      exact prod_withDensity (by fun_prop) (by unfold density; fun_prop)
+    have hh' := congrArg (Measure.map e.symm) hh
+    rwa [Measure.map_map e.symm.measurable e.measurable,
+      Measure.map_map e.symm.measurable e.measurable,
+      show (e.symm ∘ e) = id by funext y; exact e.symm_apply_apply y,
+      Measure.map_id, Measure.map_id] at hh'
 
-namespace NearestClique
-open Filter MeasureTheory ProbabilityTheory Set
-open scoped ENNReal Function
-open OMA.S_mo_488583
+private def slice {n : ℕ} (C : Set (Fin n → ℝ)) (r : ℝ) : Set (Fin n → ℝ) :=
+  C ∩ {y | ∑ i, y i < r}
 
-noncomputable def prefixMatrix (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
-  fun i j => if j ≤ i then 1 else 0
+private def IsCone {n : ℕ} (C : Set (Fin n → ℝ)) : Prop :=
+  ∀ (r : ℝ), 0 < r → ∀ y, r • y ∈ C ↔ y ∈ C
 
-theorem prefixMatrix_det (n : ℕ) : (prefixMatrix n).det = 1 := by
-  rw [Matrix.det_of_isLowerTriangular]
-  · simp [prefixMatrix]
-  · intro i j hij
-    change i < j at hij
-    simp [prefixMatrix, not_le_of_gt hij]
+private lemma positive_cone (n : ℕ) : IsCone (positive n) := by
+  intro r hr y
+  simp [positive, Pi.smul_apply, smul_eq_mul, mul_pos_iff_of_pos_left hr]
 
-theorem prefixMatrix_apply {n : ℕ} (g : Fin n → ℝ) :
-    (prefixMatrix n).toLin' g = gapPrefix g := by
-  funext i
-  simp [Matrix.toLin'_apply, Matrix.mulVec, dotProduct, prefixMatrix, gapPrefix]
-  rw [← Finset.sum_filter]
-  congr 1
-  ext j
-  simp
+private lemma slice_scale {n : ℕ} {C : Set (Fin n → ℝ)} (hcone : IsCone C)
+    {r : ℝ} (hr : 0 < r) : slice C r = r • slice C 1 := by
+  ext y
+  have hy (z : Fin n → ℝ) : ((r • z : Fin n → ℝ) ∈ slice C r) ↔ z ∈ slice C 1 := by
+    simp only [slice, mem_inter_iff, mem_ofPred_eq, hcone r hr, Pi.smul_apply,
+      smul_eq_mul, ← Finset.mul_sum]
+    have h : r * (∑ i, z i) < r ↔ (∑ i, z i) < 1 := by
+      simpa only [mul_one] using (mul_lt_mul_iff_right₀ hr (b := ∑ i, z i) (c := 1))
+    rw [h]
+  constructor
+  · intro hm
+    have h : r • (r⁻¹ • y) = y := by rw [smul_smul, mul_inv_cancel₀ hr.ne', one_smul]
+    exact ⟨r⁻¹ • y, (hy _).mp (show r • (r⁻¹ • y) ∈ slice C r by rw [h]; exact hm), h⟩
+  · rintro ⟨z, hz, rfl⟩
+    exact (hy z).mpr hz
 
-noncomputable def prefixEquiv (n : ℕ) : (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
-  ((prefixMatrix n).toLin'.equivOfDetNeZero (by
-    rw [LinearMap.det_toLin', prefixMatrix_det]
-    exact one_ne_zero)).toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
+private noncomputable def radialFactor (n : ℕ) : ℝ≥0∞ :=
+  ∫⁻ t in Ioo (0 : ℝ) 1, ENNReal.ofReal ((-Real.log t) ^ Module.finrank ℝ (Fin n → ℝ))
 
-theorem prefixEquiv_apply {n : ℕ} (g : Fin n → ℝ) : prefixEquiv n g = gapPrefix g :=
-  prefixMatrix_apply g
+/-- The exponential density integrates over a positive cone by dilation of its unit slice. -/
+private lemma cone_mass {n : ℕ} {C : Set (Fin n → ℝ)} (hC : MeasurableSet C)
+    (hsub : C ⊆ positive n) (hcone : IsCone C) :
+    gapLaw n C = radialFactor n * volume (slice C 1) := by
+  rw [gapLaw_density, withDensity_apply _ hC, Measure.restrict_restrict hC,
+    inter_eq_left.mpr hsub]
+  unfold density
+  rw [lintegral_eq_lintegral_meas_lt _ (Eventually.of_forall fun _ => (Real.exp_pos _).le)
+    (by fun_prop)]
+  have heq (t : ℝ) (ht : 0 < t) :
+      (volume.restrict C) {y | t < Real.exp (-∑ i, y i)} =
+        (Ioo (0 : ℝ) 1).indicator
+          (fun t => ENNReal.ofReal ((-Real.log t) ^ Module.finrank ℝ (Fin n → ℝ)) *
+            volume (slice C 1)) t := by
+    rw [Measure.restrict_apply (measurableSet_lt measurable_const (by fun_prop))]
+    have hset : {y : Fin n → ℝ | t < Real.exp (-∑ i, y i)} ∩ C =
+        slice C (-Real.log t) := by
+      ext y
+      simp only [mem_inter_iff, mem_ofPred_eq, slice, ← Real.log_lt_iff_lt_exp ht]
+      constructor <;> rintro ⟨h₁, h₂⟩
+      · exact ⟨h₂, by linarith⟩
+      · exact ⟨by linarith, h₁⟩
+    rw [hset]
+    by_cases h : t < 1
+    · have hp : 0 < -Real.log t := neg_pos.mpr (Real.log_neg ht h)
+      rw [indicator_of_mem (show t ∈ Ioo (0 : ℝ) 1 from ⟨ht, h⟩), slice_scale hcone hp,
+        Measure.addHaar_smul_of_nonneg _ hp.le]
+    · have hp : 0 ≤ Real.log t := Real.log_nonneg (le_of_not_gt h)
+      have hempty : slice C (-Real.log t) = ∅ := by
+        apply eq_empty_iff_forall_notMem.mpr
+        intro y hy
+        have hsum : 0 ≤ ∑ i, y i := Finset.sum_nonneg fun i _ => (hsub hy.1 i).le
+        exact (not_lt_of_ge (by linarith : -Real.log t ≤ ∑ i, y i)) hy.2
+      rw [indicator_of_notMem (show t ∉ Ioo (0 : ℝ) 1 from fun hm => h hm.2), hempty, measure_empty]
+  rw [lintegral_congr_ae (by
+    filter_upwards [self_mem_ae_restrict (measurableSet_Ioi : MeasurableSet (Ioi (0 : ℝ)))]
+      with t ht using heq t ht)]
+  rw [lintegral_indicator measurableSet_Ioo, Measure.restrict_restrict measurableSet_Ioo,
+    inter_eq_left.mpr (show Ioo (0 : ℝ) 1 ⊆ Ioi 0 from fun _ h => h.1)]
+  rw [lintegral_mul_const _ (by fun_prop)]
+  rfl
 
-theorem prefixEquiv_preserving (n : ℕ) : MeasurePreserving (prefixEquiv n) := by
-  refine ⟨(prefixEquiv n).measurable, ?_⟩
-  change Measure.map (prefixMatrix n).toLin' volume = volume
-  rw [Real.map_matrix_volume_pi_eq_smul_volume_pi (by rw [prefixMatrix_det]; exact one_ne_zero)]
-  simp [prefixMatrix_det]
+private lemma gapLaw_positive (n : ℕ) : gapLaw n (positive n) = 1 := by
+  rw [gapLaw_density, withDensity_apply _ (measurable_positive n),
+    Measure.restrict_restrict (measurable_positive n), inter_self]
+  have h := withDensity_apply (μ := (volume : Measure (Fin n → ℝ)).restrict (positive n))
+    density (s := univ) MeasurableSet.univ
+  rw [Measure.restrict_univ, ← gapLaw_density, measure_univ] at h
+  exact h.symm
 
-noncomputable def labeledPrefix {n : ℕ} (e : Equiv.Perm (Fin n)) :
-    (Fin n → ℝ) ≃ᵐ (Fin n → ℝ) :=
-  (prefixEquiv n).trans (MeasurableEquiv.piCongrLeft (fun _ : Fin n => ℝ) e.symm)
+private lemma gapLaw_cone_eq {n : ℕ} {C : Set (Fin n → ℝ)}
+    (hC : MeasurableSet C) (hsub : C ⊆ positive n) (hcone : IsCone C) :
+    volume (slice C 1) = gapLaw n C * volume (slice (positive n) 1) := by
+  have hp := cone_mass (measurable_positive n) (Subset.rfl) (positive_cone n)
+  rw [gapLaw_positive] at hp
+  have h0 : radialFactor n ≠ 0 := by
+    intro h
+    simp [h] at hp
+  have htop : radialFactor n ≠ ∞ := by
+    intro h
+    by_cases hz : volume (slice (positive n) 1) = 0
+    · simp [hz] at hp
+    · simp [h, ENNReal.top_mul, hz] at hp
+  apply (ENNReal.mul_left_inj h0 htop).mp
+  rw [mul_comm (volume (slice C 1)), ← cone_mass hC hsub hcone]
+  nth_rw 1 [mul_comm (gapLaw n C * _) (radialFactor n)]
+  rw [← mul_assoc, mul_comm (radialFactor n) (gapLaw n C), mul_assoc, ← hp, mul_one]
 
-theorem labeledPrefix_apply {n : ℕ} (e : Equiv.Perm (Fin n)) (g : Fin n → ℝ)
-    (i : Fin n) : labeledPrefix e g i = gapPrefix g (e i) := by
-  have h := MeasurableEquiv.piCongrLeft_apply_apply (β := fun _ : Fin n => ℝ) e.symm
-    (prefixEquiv n g) (e i)
-  simpa only [labeledPrefix, MeasurableEquiv.trans_apply, e.symm_apply_apply,
-    prefixEquiv_apply] using h
+private abbrev BlockIndex (n k : ℕ) := Fin (n / (3 * (k + 1)))
 
-theorem labeledPrefix_preserving {n : ℕ} (e : Equiv.Perm (Fin n)) :
-    MeasurePreserving (labeledPrefix e) :=
-  (volume_measurePreserving_piCongrLeft (fun _ : Fin n => ℝ) e.symm).comp
-    (prefixEquiv_preserving n)
+private def blockPoint {n k : ℕ} (t : BlockIndex n k) (r : Fin (3 * (k + 1))) : Fin n :=
+  ⟨t.val * (3 * (k + 1)) + r.val, by
+    have h := Nat.mul_le_mul_right (3 * (k + 1)) (Nat.succ_le_of_lt t.isLt)
+    rw [Nat.succ_mul] at h
+    exact (Nat.add_lt_add_left r.isLt _).trans_le (h.trans (Nat.div_mul_le_self _ _))⟩
 
-theorem gapPrefix_strictMono {n : ℕ} {g : Fin n → ℝ} (h : ∀ i, 0 < g i) :
-    StrictMono (gapPrefix g) := by
-  intro i j hij
-  have hs : 0 < ∑ v ∈ Finset.Ioc i j, g v := Finset.sum_pos
-    (fun v _ => h v) ⟨j, Finset.mem_Ioc.mpr ⟨hij, le_rfl⟩⟩
-  rw [← prefix_sub_prefix g hij.le] at hs
-  linarith
+private abbrev leftStart {n k : ℕ} (t : BlockIndex n k) := blockPoint t ⟨0, by omega⟩
+private abbrev leftEnd {n k : ℕ} (t : BlockIndex n k) := blockPoint t ⟨k, by omega⟩
+private abbrev midStart {n k : ℕ} (t : BlockIndex n k) := blockPoint t ⟨k + 1, by omega⟩
+private abbrev midEnd {n k : ℕ} (t : BlockIndex n k) := blockPoint t ⟨2 * k + 1, by omega⟩
+private abbrev rightStart {n k : ℕ} (t : BlockIndex n k) := blockPoint t ⟨2 * k + 2, by omega⟩
+private abbrev rightEnd {n k : ℕ} (t : BlockIndex n k) := blockPoint t ⟨3 * k + 2, by omega⟩
 
-theorem labeledPrefix_disjoint {n : ℕ} {T : Set (Fin n → ℝ)}
-    (hpos : ∀ g ∈ T, ∀ i, 0 < g i) :
-    Pairwise (Disjoint on fun e : Equiv.Perm (Fin n) => (labeledPrefix e) '' T) := by
-  intro e f hef
-  apply Set.disjoint_left.mpr
-  rintro x ⟨g, hg, rfl⟩ ⟨h, hh, heq⟩
-  have horder : StrictMono (fun i => f (e.symm i)) := by
-    intro i j hij
-    apply (gapPrefix_strictMono (hpos h hh)).lt_iff_lt.mp
-    have eq (a : Fin n) :
-        gapPrefix h (f (e.symm a)) = gapPrefix g a := by
-      have hp := congrFun heq (e.symm a)
-      simpa only [labeledPrefix_apply, e.apply_symm_apply] using hp
-    rw [eq, eq]
-    exact gapPrefix_strictMono (hpos g hg) hij
-  apply hef
-  ext i
-  have eq : f (e.symm (e i)) = e i := le_antisymm horder.apply_le horder.le_apply
-  exact congrArg Fin.val (by simpa using eq.symm)
+private def used {n k : ℕ} (t : BlockIndex n k) : Finset (Fin n) :=
+  Finset.Ioc (leftStart t) (rightEnd t)
 
-theorem volume_labeled_prefix_union {n : ℕ} {T : Set (Fin n → ℝ)}
-    (hT : MeasurableSet T) (hpos : ∀ g ∈ T, ∀ i, 0 < g i) :
-    volume (⋃ e : Equiv.Perm (Fin n), (labeledPrefix e) '' T) =
-      (n.factorial : ℝ≥0∞) * volume T := by
+private def wide {n k : ℕ} (t : BlockIndex n k) : Finset (Fin n) :=
+  {midStart t, rightStart t}
+
+private lemma wide_subset {n k : ℕ} (t : BlockIndex n k) : wide t ⊆ used t := by
+  intro i hi
+  simp only [wide, Finset.mem_insert, Finset.mem_singleton] at hi
+  rcases hi with rfl | rfl <;>
+    (simp only [used, Finset.mem_Ioc, Fin.lt_def, Fin.le_def, blockPoint]; omega)
+
+private lemma used_disjoint {n k : ℕ} {u t : BlockIndex n k} (h : u ≠ t) :
+    Disjoint (used u) (used t) := by
+  suffices hh : ∀ a b : BlockIndex n k, a < b → Disjoint (used a) (used b) by
+    rcases lt_or_gt_of_ne h with h | h
+    · exact hh _ _ h
+    · exact (hh _ _ h).symm
+  intro a b hab
+  have hh := Nat.mul_le_mul_right (3 * (k + 1)) (Nat.succ_le_of_lt hab)
+  rw [Nat.succ_mul] at hh
+  apply Finset.disjoint_left.mpr
+  intro i ha hb
+  simp only [used, Finset.mem_Ioc, Fin.lt_def, Fin.le_def, blockPoint] at ha hb
+  omega
+
+private def blockSide {n k : ℕ} (t : BlockIndex n k) (i : Fin n) : Set ℝ :=
+  if i ∈ wide t then Ioi (k : ℝ) else if i ∈ used t then Iio 1 else univ
+
+private def box {n k : ℕ} (t : BlockIndex n k) : Set (Fin n → ℝ) :=
+  univ.pi (blockSide t)
+
+private lemma measurable_side {n k : ℕ} (t : BlockIndex n k) (i : Fin n) :
+    MeasurableSet (blockSide t i) := by
+  unfold blockSide
+  split_ifs <;> simp [measurableSet_Ioi, measurableSet_Iio]
+
+private lemma measurable_box {n k : ℕ} (t : BlockIndex n k) : MeasurableSet (box t) :=
+  MeasurableSet.univ_pi (measurable_side t)
+
+private lemma outside_used {n k : ℕ} {t : BlockIndex n k} {i : Fin n} (hi : i ∉ used t) :
+    blockSide t i = univ := by
+  have hw : i ∉ wide t := fun h => hi (wide_subset t h)
+  simp [blockSide, hi, hw]
+
+private lemma expOne_Iic {x : ℝ} (hx : 0 ≤ x) :
+    expOne (Iic x) = ENNReal.ofReal (1 - Real.exp (-x)) := by
+  have h := cdf_expMeasure_eq (r := 1) zero_lt_one x
+  simp only [hx, if_true, one_mul] at h
+  change (cdf expOne x : ℝ) = _ at h
+  rw [cdf_eq_real] at h
+  exact (ENNReal.ofReal_toReal (measure_ne_top _ _)).symm.trans (congrArg ENNReal.ofReal h)
+
+private lemma expOne_Ioi {x : ℝ} (hx : 0 ≤ x) :
+    expOne (Ioi x) = ENNReal.ofReal (Real.exp (-x)) := by
+  rw [← compl_Iic, measure_compl measurableSet_Iic (measure_ne_top _ _), measure_univ,
+    expOne_Iic hx, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub]
+  · ring_nf
+  · exact sub_nonneg.mpr (Real.exp_le_one_iff.mpr (neg_nonpos.mpr hx))
+
+private lemma expOne_Iio_one :
+    expOne (Iio 1) = ENNReal.ofReal (1 - Real.exp (-1)) := by
+  have : NullSingletonClass expOne := ⟨fun x => by
+    rw [expOne_density, withDensity_apply _ (measurableSet_singleton x)]
+    simp [Measure.restrict_restrict (measurableSet_singleton x),
+      Measure.restrict_eq_zero.mpr (measure_mono_null (inter_subset_left) (measure_singleton x))]⟩
+  rw [measure_congr Iio_ae_eq_Iic]
+  exact expOne_Iic zero_le_one
+
+/-- A block has two long separating gaps and three groups of `k` short gaps. -/
+private lemma box_mass {n k : ℕ} (t : BlockIndex n k) :
+    gapLaw n (box t) = ENNReal.ofReal (blockProbability k) := by
   classical
-  rw [measure_iUnion (labeledPrefix_disjoint hpos)
-    (fun e => (labeledPrefix e).measurableSet_image.mpr hT)]
-  have he (e : Equiv.Perm (Fin n)) : volume ((labeledPrefix e) '' T) = volume T := by
-    conv_lhs => rw [← (labeledPrefix_preserving e).map_eq]
-    rw [(labeledPrefix e).map_apply, Set.preimage_image_eq _ (labeledPrefix e).injective]
-  simp [he, tsum_fintype, Fintype.card_perm]
+  have hwide : (wide t).card = 2 := by
+    have hne : midStart t ≠ rightStart t := by
+      intro h
+      have hh := congrArg Fin.val h
+      simp only [blockPoint] at hh
+      omega
+    simp [wide, hne]
+  have hused : (used t).card = 3 * k + 2 := by simp [used, blockPoint]
+  have hshort : ((used t) \ wide t).card = 3 * k := by
+    rw [Finset.card_sdiff, Finset.inter_eq_left.mpr (wide_subset t), hwide, hused]
+    omega
+  have hprod := Finset.prod_subset (s₁ := used t) (s₂ := Finset.univ)
+    (Finset.subset_univ _) (f := fun i => expOne (blockSide t i))
+    (fun i _ hi => by rw [outside_used hi, measure_univ])
+  rw [gapLaw, box, Measure.pi_pi, ← hprod]
+  rw [← Finset.sdiff_union_of_subset (wide_subset t),
+    Finset.prod_union disjoint_sdiff_self_left]
+  have hs : ∏ i ∈ used t \ wide t, expOne (blockSide t i) =
+      ENNReal.ofReal (1 - Real.exp (-1)) ^ (3 * k) := by
+    rw [← hshort, ← Finset.prod_const]
+    apply Finset.prod_congr rfl
+    intro i hi
+    obtain ⟨ht, hw⟩ := Finset.mem_sdiff.mp hi
+    simp [blockSide, hw, ht, expOne_Iio_one]
+  have hw : ∏ i ∈ wide t, expOne (blockSide t i) =
+      ENNReal.ofReal (Real.exp (-(k : ℝ))) ^ 2 := by
+    rw [← hwide, ← Finset.prod_const]
+    exact Finset.prod_congr rfl fun i hi => by simp [blockSide, hi, expOne_Ioi]
+  rw [hs, hw, ← ENNReal.ofReal_pow, ← ENNReal.ofReal_pow, ← ENNReal.ofReal_mul]
+  · simp only [blockProbability, ← Real.exp_nat_mul]
+    congr 2
+    norm_num
+  · exact pow_nonneg (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by norm_num))) _
+  · exact (Real.exp_pos _).le
+  · exact sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by norm_num))
 
-theorem gapPrefix_mem_unit {n : ℕ} {g : Fin n → ℝ} (hg : ∀ i, 0 ≤ g i)
-    (ht : total g < 1) (i : Fin n) : gapPrefix g i ∈ Set.Icc (0 : ℝ) 1 := by
-  refine ⟨Finset.sum_nonneg (fun j _ => hg j), ?_⟩
-  exact (Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun j _ _ => hg j)).trans ht.le
+private lemma boxes_factor {n k : ℕ} (T : Finset (BlockIndex n k)) :
+    gapLaw n (⋂ t ∈ T, box t) = ∏ t ∈ T, gapLaw n (box t) := by
+  classical
+  have hbox (U : Finset (BlockIndex n k)) :
+      (⋂ t ∈ U, box t) = univ.pi (fun i => ⋂ t ∈ U, blockSide t i) := by
+    ext x
+    simp only [mem_iInter, box, mem_univ_pi]
+    constructor
+    · intro h i t ht
+      exact h t ht i
+    · intro h t ht i
+      exact h i t ht
+  induction T using Finset.induction_on with
+  | empty => simp
+  | @insert t U ht ih =>
+    rw [Finset.prod_insert ht, ← ih, hbox (insert t U), hbox U]
+    simp only [gapLaw, box, Measure.pi_pi, ← Finset.prod_mul_distrib]
+    apply Finset.prod_congr rfl
+    intro i _
+    have hsplit : (⋂ a ∈ insert t U, blockSide a i) =
+        blockSide t i ∩ (⋂ a ∈ U, blockSide a i) := by
+      ext z
+      simp
+    rw [hsplit]
+    by_cases hi : i ∈ used t
+    · have hU : (⋂ a ∈ U, blockSide a i) = univ := by
+        apply eq_univ_of_forall
+        intro z
+        simp only [mem_iInter]
+        intro a ha
+        have hne : t ≠ a := fun e => ht (e.symm ▸ ha)
+        have hia : i ∉ used a := fun h => Finset.disjoint_left.mp (used_disjoint hne) hi h
+        rw [outside_used hia]
+        exact mem_univ z
+      simp [hU]
+    · simp [outside_used hi]
 
-theorem expSamples_cone_eq {n : ℕ} {C : Set (Fin n → ℝ)} (hC : MeasurableSet C)
-    (hscale : ∀ (r : ℝ), 0 < r → ∀ x, r • x ∈ C ↔ x ∈ C)
-    (hpos : ∀ g ∈ C, ∀ i, 0 < g i) :
-    expSamples n C = (n.factorial : ℝ≥0∞) * volume ({x | total x < 1} ∩ C) := by
-  rw [expSamples_eq_density, withDensity_apply _ hC, ← lintegral_exp_cone_factorial hscale
-    (fun g h => Finset.sum_nonneg fun i _ => (hpos g h i).le)]
-  apply setLIntegral_congr_fun hC
-  intro g hg
-  calc
-    _ = ∏ i, ENNReal.ofReal (Real.exp (-g i)) := by
-      apply Finset.prod_congr rfl
-      intro i _
-      rw [exponentialPDF_of_nonneg (r := 1) (hpos g hg i).le, one_mul, one_mul]
-    _ = ENNReal.ofReal (∏ i, Real.exp (-g i)) := by
-      rw [ENNReal.ofReal_prod_of_nonneg]
-      exact fun i _ => Real.exp_nonneg _
-    _ = _ := by simp only [← Real.exp_sum, Finset.sum_neg_distrib, total]
+private lemma union_box_mass (n k : ℕ) :
+    gapLaw n (⋃ t : BlockIndex n k, box t) =
+      1 - (1 - ENNReal.ofReal (blockProbability k)) ^ (n / (3 * (k + 1))) := by
+  have hind : iIndepSet (fun t : BlockIndex n k => box t) (gapLaw n) :=
+    (iIndepSet_iff_meas_biInter measurable_box).mpr boxes_factor
+  have hind' := (iIndepSet_iff_iIndep _ _).mp hind
+  have hcompl := hind'.meas_iInter (s := fun t => (box t)ᶜ) (fun t =>
+    (MeasurableSpace.measurableSet_generateFrom (by simp : box t ∈ {box t})).compl)
+  have heq : (⋃ t : BlockIndex n k, box t) = (⋂ t : BlockIndex n k, (box t)ᶜ)ᶜ := by
+    simp
+  rw [heq, measure_compl (MeasurableSet.iInter fun t => (measurable_box t).compl)
+    (measure_ne_top _ _), measure_univ, hcompl]
+  simp [measure_compl, measurable_box, box_mass]
 
-theorem transfer_clique_cone {n k : ℕ} {C : Set (Fin n → ℝ)} (hC : MeasurableSet C)
-    (hscale : ∀ (r : ℝ), 0 < r → ∀ x, r • x ∈ C ↔ x ∈ C)
-    (hpos : ∀ g ∈ C, ∀ i, 0 < g i)
-    (hclique : ∀ g ∈ C, ∀ e : Equiv.Perm (Fin n),
-      HasCliqueComponent (fun i => gapPrefix g (e i)) k) :
-    expSamples n C ≤ unitSamples n {x | HasCliqueComponent x k} := by
-  let T : Set (Fin n → ℝ) := {x | total x < 1} ∩ C
-  have ht : MeasurableSet T := by
-    exact (measurableSet_lt (by unfold total; fun_prop) measurable_const).inter hC
-  rw [expSamples_cone_eq hC hscale hpos, ← volume_labeled_prefix_union ht
-    (fun g hg => hpos g hg.2), unitSamples_eq_restrict, Measure.restrict_apply
-    (measurableSet_hasCliqueComponent n k)]
+private def fitsBlock {n k : ℕ} (t : BlockIndex n k) (x : Fin n → ℝ) : Prop :=
+  x (leftEnd t) - x (leftStart t) < x (midStart t) - x (leftEnd t) ∧
+  x (midEnd t) - x (midStart t) < x (midStart t) - x (leftEnd t) ∧
+  x (midEnd t) - x (midStart t) < x (rightStart t) - x (midEnd t) ∧
+  x (rightEnd t) - x (rightStart t) < x (rightStart t) - x (midEnd t)
+
+private def hasBlock (n k : ℕ) : Set (Fin n → ℝ) := {x | ∃ t, fitsBlock (n := n) (k := k) t x}
+
+private lemma measurable_hasBlock (n k : ℕ) : MeasurableSet (hasBlock n k) := by
+  simp only [hasBlock, ofPred_exists]
+  apply MeasurableSet.iUnion
+  intro t
+  simp only [fitsBlock, ofPred_and]
+  repeat' apply MeasurableSet.inter
+  all_goals exact measurableSet_lt (by fun_prop) (by fun_prop)
+
+private lemma fitsBlock_smul {n k : ℕ} (t : BlockIndex n k) (x : Fin n → ℝ)
+    {r : ℝ} (hr : 0 < r) : fitsBlock t (r • x) ↔ fitsBlock t x := by
+  simp only [fitsBlock, Pi.smul_apply, smul_eq_mul, ← mul_sub, mul_lt_mul_iff_right₀ hr]
+
+private def goodCone (n k : ℕ) : Set (Fin n → ℝ) :=
+  positive n ∩ cumulative ⁻¹' hasBlock n k
+
+private lemma cumulative_measurable (n : ℕ) : Measurable (cumulative (n := n)) :=
+  (cumulativeEquiv n).toContinuousLinearEquiv.continuous.measurable
+
+private lemma measurable_goodCone (n k : ℕ) : MeasurableSet (goodCone n k) :=
+  (measurable_positive n).inter ((cumulative_measurable n) (measurable_hasBlock n k))
+
+private lemma goodCone_cone (n k : ℕ) : IsCone (goodCone n k) := by
+  intro r hr y
+  have hc : cumulative (r • y) = r • cumulative y := (cumulativeLinear n).map_smul r y
+  simp only [goodCone, mem_inter_iff, mem_preimage, positive_cone n r hr, hc, hasBlock,
+    mem_ofPred_eq, fitsBlock_smul _ _ hr]
+
+private lemma box_fitsBlock {n k : ℕ} (t : BlockIndex n k) (y : Fin n → ℝ) (hy : y ∈ box t) :
+    fitsBlock t (cumulative y) := by
+  let a := leftStart t
+  let b := leftEnd t
+  let c := midStart t
+  let d := midEnd t
+  let f := rightStart t
+  let g := rightEnd t
+  have hab : (b : ℕ) = a + k := by simp [a, b, blockPoint]
+  have hbc : (c : ℕ) = b + 1 := by simp [b, c, blockPoint]; omega
+  have hcd : (d : ℕ) = c + k := by simp [c, d, blockPoint]; omega
+  have hdf : (f : ℕ) = d + 1 := by simp [d, f, blockPoint]; omega
+  have hfg : (g : ℕ) = f + k := by simp [f, g, blockPoint]; omega
+  have hc : c ∈ wide t := by simp [c, wide]
+  have hf : f ∈ wide t := by simp [f, wide]
+  have hbig {i : Fin n} (hi : i ∈ wide t) : (k : ℝ) < y i := by
+    have hh := mem_univ_pi.mp hy i
+    simpa [blockSide, hi] using hh
+  have hsmall {u v : Fin n} (hu : a ≤ u) (hv : v ≤ g) (huv : (v : ℕ) = u + k)
+      (hw : Disjoint (Finset.Ioc u v) (wide t)) :
+      cumulative y v - cumulative y u ≤ (k : ℝ) := by
+    have hle : u ≤ v := by change (u : ℕ) ≤ v; omega
+    rw [cumulative_sub y hle]
+    have hcard : (Finset.Ioc u v).card = k := by simp [Fin.card_Ioc, huv]
+    calc
+      _ ≤ ∑ _ ∈ Finset.Ioc u v, (1 : ℝ) := Finset.sum_le_sum fun i hi => by
+        have h₁ := Finset.mem_Ioc.mp hi
+        have h₂ : i ∈ used t := Finset.mem_Ioc.mpr ⟨hu.trans_lt h₁.1, h₁.2.trans hv⟩
+        have h₃ : i ∉ wide t := fun h => Finset.disjoint_left.mp hw hi h
+        have hh := mem_univ_pi.mp hy i
+        exact (show y i < 1 by simpa [blockSide, h₂, h₃] using hh).le
+      _ = k := by simp [hcard]
+  have hw (u v : Fin n) (h₁ : v < c ∨ c ≤ u) (h₂ : v < f ∨ f ≤ u) :
+      Disjoint (Finset.Ioc u v) (wide t) := by
+    apply Finset.disjoint_left.mpr
+    intro i hi hi'
+    have hm := Finset.mem_Ioc.mp hi
+    simp only [wide, Finset.mem_insert, Finset.mem_singleton] at hi'
+    rcases hi' with rfl | rfl
+    · exact h₁.elim (fun h => h.not_ge hm.2) (fun h => hm.1.not_ge h)
+    · exact h₂.elim (fun h => h.not_ge hm.2) (fun h => hm.1.not_ge h)
+  have hbg : b ≤ g := by change (b : ℕ) ≤ g; omega
+  have hdg : d ≤ g := by change (d : ℕ) ≤ g; omega
+  have hac : a ≤ c := by change (a : ℕ) ≤ c; omega
+  have haf : a ≤ f := by change (a : ℕ) ≤ f; omega
+  have hbc' : b < c := by change (b : ℕ) < c; omega
+  have hbf' : b < f := by change (b : ℕ) < f; omega
+  have hdf' : d < f := by change (d : ℕ) < f; omega
+  have hcf : c ≤ f := by change (c : ℕ) ≤ f; omega
+  have h₁ := hsmall le_rfl hbg hab (hw a b (Or.inl hbc') (Or.inl hbf'))
+  have h₂ := hsmall hac hdg hcd (hw c d (Or.inr le_rfl) (Or.inl hdf'))
+  have h₃ := hsmall haf le_rfl hfg (hw f g (Or.inr hcf) (Or.inr le_rfl))
+  change cumulative y b - cumulative y a < cumulative y c - cumulative y b ∧
+    cumulative y d - cumulative y c < cumulative y c - cumulative y b ∧
+    cumulative y d - cumulative y c < cumulative y f - cumulative y d ∧
+    cumulative y g - cumulative y f < cumulative y f - cumulative y d
+  rw [cumulative_step y hbc, cumulative_step y hdf]
+  exact ⟨h₁.trans_lt (hbig hc), h₂.trans_lt (hbig hc), h₂.trans_lt (hbig hf),
+    h₃.trans_lt (hbig hf)⟩
+
+private lemma gapLaw_good_lower (n k : ℕ) :
+    1 - (1 - ENNReal.ofReal (blockProbability k)) ^ (n / (3 * (k + 1))) ≤
+      gapLaw n (goodCone n k) := by
+  rw [← union_box_mass]
+  have hfull : ∀ᵐ y ∂gapLaw n, y ∈ positive n := by
+    exact (mem_ae_iff_prob_eq_one (measurable_positive n)).mpr (gapLaw_positive n)
+  apply measure_mono_ae
+  filter_upwards [hfull] with y hy
+  intro h
+  obtain ⟨t, ht⟩ := mem_iUnion.mp h
+  exact ⟨hy, t, box_fitsBlock t y ht⟩
+
+private def chamber (n : ℕ) : Set (Fin n → ℝ) :=
+  {x | StrictMono x ∧ ∀ i, x i ∈ Ioo (0 : ℝ) 1}
+
+private lemma measurable_chamber (n : ℕ) : MeasurableSet (chamber n) := by
+  simp only [chamber, StrictMono, ofPred_and, ofPred_forall]
+  exact (MeasurableSet.iInter fun i => MeasurableSet.iInter fun j => MeasurableSet.iInter fun _ =>
+    measurableSet_lt (measurable_pi_apply i) (measurable_pi_apply j)).inter
+    (MeasurableSet.iInter fun i => measurable_pi_apply i measurableSet_Ioo)
+
+private lemma cumulative_chamber {n : ℕ} (y : Fin n → ℝ) :
+    cumulative y ∈ chamber n ↔ y ∈ slice (positive n) 1 := by
+  have hzero (i : Fin n) (hi : i.val = 0) : cumulative y i = y i := by
+    have h : Finset.Iic i = {i} := by
+      ext j
+      simp only [Finset.mem_Iic, Finset.mem_singleton, Fin.le_def, Fin.ext_iff]
+      omega
+    simp [cumulative, h]
+  have hlast (i : Fin n) (hi : ∀ j : Fin n, j ≤ i) :
+      cumulative y i = ∑ j, y j := by
+    have h : Finset.Iic i = Finset.univ := by ext j; simp [hi j]
+    simp [cumulative, h]
+  constructor
+  · rintro ⟨hm, hb⟩
+    refine ⟨?_, ?_⟩
+    · intro i
+      by_cases hi : i.val = 0
+      · rw [← hzero i hi]
+        exact (hb i).1
+      · let j : Fin n := ⟨i.val - 1, by omega⟩
+        have hji : j < i := by change j.val < i.val; dsimp [j]; omega
+        have hstep : i.val = j.val + 1 := by dsimp [j]; omega
+        rw [← cumulative_step y hstep]
+        exact sub_pos.mpr (hm hji)
+    · change (∑ i, y i) < 1
+      cases n with
+      | zero => simp
+      | succ m =>
+        rw [← hlast (Fin.last m) (Fin.le_last)]
+        exact (hb (Fin.last m)).2
+  · rintro ⟨hy, hs⟩
+    refine ⟨cumulative_strictMono y hy, fun i => ⟨?_, ?_⟩⟩
+    · exact Finset.sum_pos (fun j _ => hy j) ⟨i, Finset.mem_Iic.mpr le_rfl⟩
+    · have hle : cumulative y i ≤ ∑ j, y j :=
+        Finset.sum_le_sum_of_subset_of_nonneg (Finset.subset_univ _) (fun j _ _ => (hy j).le)
+      exact hle.trans_lt hs
+
+private def cube (n : ℕ) : Set (Fin n → ℝ) := univ.pi (fun _ => Icc 0 1)
+
+private lemma samples_restrict (n : ℕ) :
+    unitSamples n = (volume : Measure (Fin n → ℝ)).restrict (cube n) := by
+  rw [cube, volume_pi, Measure.restrict_pi_pi]
+  rfl
+
+private instance (n : ℕ) : IsProbabilityMeasure (unitSamples n) := by
+  constructor
+  rw [unitSamples, Measure.pi_univ]
+  simp [Real.volume_Icc]
+
+/-- Cumulative sums carry the simplex of positive gaps to the increasing chamber. -/
+private lemma chamber_mass (n k : ℕ) :
+    unitSamples n (chamber n ∩ hasBlock n k) =
+      gapLaw n (goodCone n k) * unitSamples n (chamber n) := by
+  have hsub : chamber n ⊆ cube n := by
+    intro x hx
+    exact mem_univ_pi.mpr fun i => ⟨(hx.2 i).1.le, (hx.2 i).2.le⟩
+  have hbase : cumulativeEquiv n '' slice (positive n) 1 = chamber n := by
+    ext x
+    obtain ⟨y, rfl⟩ := (cumulativeEquiv n).surjective x
+    rw [(cumulativeEquiv n).injective.mem_set_image, cumulativeEquiv_apply, cumulative_chamber]
+  have hgood : cumulativeEquiv n '' slice (goodCone n k) 1 = chamber n ∩ hasBlock n k := by
+    ext x
+    obtain ⟨y, rfl⟩ := (cumulativeEquiv n).surjective x
+    rw [(cumulativeEquiv n).injective.mem_set_image, cumulativeEquiv_apply]
+    have h := cumulative_chamber y
+    change (y ∈ positive n ∧ cumulative y ∈ hasBlock n k) ∧ (∑ i, y i) < 1 ↔
+      cumulative y ∈ chamber n ∧ cumulative y ∈ hasBlock n k
+    rw [h]
+    simp only [slice, mem_inter_iff, mem_ofPred_eq]
+    tauto
+  rw [samples_restrict, Measure.restrict_apply ((measurable_chamber n).inter (measurable_hasBlock n k)),
+    inter_eq_left.mpr (inter_subset_left.trans hsub),
+    Measure.restrict_apply (measurable_chamber n), inter_eq_left.mpr hsub, ← hgood, ← hbase]
+  have hhaar (s : Set (Fin n → ℝ)) :
+      volume (cumulativeEquiv n '' s) =
+        ENNReal.ofReal |LinearMap.det ((cumulativeEquiv n : (Fin n → ℝ) ≃ₗ[ℝ] Fin n → ℝ) :
+          (Fin n → ℝ) →ₗ[ℝ] Fin n → ℝ)| * volume s :=
+    Measure.addHaar_image_linearMap volume _ s
+  rw [hhaar, hhaar, gapLaw_cone_eq (measurable_goodCone n k) inter_subset_left (goodCone_cone n k)]
+  ac_rfl
+
+private lemma exists_sort_perm {n : ℕ} {x : Fin n → ℝ} (hx : Function.Injective x) :
+    ∃ e : Equiv.Perm (Fin n), StrictMono (x ∘ e) := by
+  classical
+  let S := Finset.univ.image x
+  have hS : S.card = n := by simp [S, Finset.card_image_of_injective _ hx]
+  let f : Fin n → S := fun i => ⟨x i, Finset.mem_image_of_mem x (Finset.mem_univ i)⟩
+  have he : Function.Bijective f := by
+    refine ⟨fun i j h => hx (congrArg Subtype.val h), ?_⟩
+    intro z
+    obtain ⟨i, _, hi⟩ := Finset.mem_image.mp z.2
+    exact ⟨i, Subtype.ext hi⟩
+  let q := Equiv.ofBijective f he
+  let o := S.orderIsoOfFin hS
+  refine ⟨o.toEquiv.trans q.symm, ?_⟩
+  have hq (i : Fin n) : x (q.symm (o i)) = (o i).val :=
+    congrArg Subtype.val (q.apply_symm_apply (o i))
+  intro i j hij
+  change x (q.symm (o i)) < x (q.symm (o j))
+  rw [hq, hq]
+  exact o.strictMono hij
+
+private lemma sort_perm_unique {n : ℕ} {x : Fin n → ℝ} {e f : Equiv.Perm (Fin n)}
+    (he : StrictMono (x ∘ e)) (hf : StrictMono (x ∘ f)) : e = f := by
+  have hx : Function.Injective x := by
+    intro i j h
+    obtain ⟨a, rfl⟩ := e.surjective i
+    obtain ⟨b, rfl⟩ := e.surjective j
+    exact congrArg e (he.injective h)
+  classical
+  let S := Finset.univ.image x
+  have hS : S.card = n := by simp [S, Finset.card_image_of_injective _ hx]
+  have he' := Finset.orderEmbOfFin_unique hS (f := x ∘ e)
+    (fun i => Finset.mem_image_of_mem x (Finset.mem_univ (e i))) he
+  have hf' := Finset.orderEmbOfFin_unique hS (f := x ∘ f)
+    (fun i => Finset.mem_image_of_mem x (Finset.mem_univ (f i))) hf
+  apply Equiv.ext
+  intro i
+  exact hx (congrFun (he'.trans hf'.symm) i)
+
+private lemma samples_ae_sorted (n : ℕ) :
+    ∀ᵐ x ∂unitSamples n, ∃ e : Equiv.Perm (Fin n), x ∘ e ∈ chamber n := by
+  have hcube : MeasurableSet (cube n) := MeasurableSet.univ_pi fun _ => measurableSet_Icc
+  have hmem : ∀ᵐ x ∂unitSamples n, x ∈ cube n := by
+    rw [samples_restrict]
+    exact self_mem_ae_restrict hcube
+  have hnull (i : Fin n) (r : ℝ) : ∀ᵐ x ∂unitSamples n, x i ≠ r := by
+    unfold unitSamples
+    exact Measure.ae_eval_ne (fun _ : Fin n => volume.restrict (Icc (0 : ℝ) 1)) i r
+  have hinj : ∀ᵐ x ∂unitSamples n, Function.Injective x := by
+    have hh : ∀ᵐ x ∂unitSamples n, ∀ i j : Fin n, i ≠ j → x i ≠ x j := by
+      simp only [ae_all_iff]
+      intro i j h
+      rw [ae_iff]
+      simp only [not_not]
+      let L : (Fin n → ℝ) →ₗ[ℝ] ℝ := LinearMap.proj (R := ℝ) (φ := fun _ : Fin n => ℝ) i - LinearMap.proj j
+      have hL : LinearMap.ker L ≠ ⊤ := by
+        intro htop
+        have hmem : Pi.single i (1 : ℝ) ∈ LinearMap.ker L := htop ▸ Submodule.mem_top
+        have hh := LinearMap.mem_ker.mp hmem
+        simp [L, Pi.single_eq_of_ne h.symm] at hh
+      have hzero := Measure.addHaar_submodule (volume : Measure (Fin n → ℝ)) _ hL
+      apply le_antisymm _ bot_le
+      calc
+        _ ≤ volume {x : Fin n → ℝ | x i = x j} := by
+          rw [samples_restrict]
+          exact Measure.restrict_le_self _
+        _ = 0 := by
+          have hset : {x : Fin n → ℝ | x i = x j} = (LinearMap.ker L : Set _) := by
+            ext x
+            simp [L, sub_eq_zero]
+          rw [hset]
+          exact hzero
+    filter_upwards [hh] with x hx i j h
+    by_contra hn
+    exact hx i j hn h
+  filter_upwards [hmem, hinj, ae_all_iff.mpr (fun i => hnull i 0),
+    ae_all_iff.mpr (fun i => hnull i 1)] with x hx hi h0 h1
+  obtain ⟨e, he⟩ := exists_sort_perm hi
+  refine ⟨e, he, fun i => ?_⟩
+  have hh := mem_univ_pi.mp hx (e i)
+  exact ⟨lt_of_le_of_ne hh.1 (h0 (e i)).symm, lt_of_le_of_ne hh.2 (h1 (e i))⟩
+
+private lemma permute_samples {n : ℕ} (e : Equiv.Perm (Fin n)) :
+    MeasurePreserving (fun x : Fin n → ℝ => x ∘ e) (unitSamples n) (unitSamples n) := by
+  unfold unitSamples
+  convert measurePreserving_piCongrLeft
+    (fun _ => volume.restrict (Icc (0 : ℝ) 1)) e.symm using 1
+  funext x i
+  have h := MeasurableEquiv.piCongrLeft_apply_apply e.symm
+    (β := fun _ => ℝ) x (e i)
+  simpa only [Equiv.symm_apply_apply, Function.comp_apply] using h.symm
+
+private lemma samples_good_lower (n k : ℕ) :
+    gapLaw n (goodCone n k) ≤ unitSamples n {x | HasCliqueComponent x k} := by
+  classical
+  let f : Equiv.Perm (Fin n) → Set (Fin n → ℝ) := fun e => (fun x => x ∘ e) ⁻¹' chamber n
+  let g : Equiv.Perm (Fin n) → Set (Fin n → ℝ) :=
+    fun e => (fun x => x ∘ e) ⁻¹' (chamber n ∩ hasBlock n k)
+  have hmf e : MeasurableSet (f e) := (permute_samples e).measurable (measurable_chamber n)
+  have hmg e : MeasurableSet (g e) :=
+    (permute_samples e).measurable ((measurable_chamber n).inter (measurable_hasBlock n k))
+  have hdis : Pairwise (Function.onFun Disjoint f) := by
+    intro e e' h
+    apply Set.disjoint_left.mpr
+    intro x hx hx'
+    exact h (sort_perm_unique hx.1 hx'.1)
+  have hgdis : Pairwise (Function.onFun Disjoint g) := fun _ _ h =>
+    (hdis h).mono (preimage_mono inter_subset_left) (preimage_mono inter_subset_left)
+  have hunion : unitSamples n (⋃ e, f e) = 1 := by
+    have h : (⋃ e, f e) ∈ ae (unitSamples n) := by
+      filter_upwards [samples_ae_sorted n] with x hx
+      exact mem_iUnion.mpr hx
+    exact (mem_ae_iff_prob_eq_one (MeasurableSet.iUnion hmf)).mp h
+  have hsum : ∑ e : Equiv.Perm (Fin n), unitSamples n (chamber n) = 1 := by
+    rw [measure_iUnion hdis hmf, tsum_fintype] at hunion
+    convert hunion using 1
+    exact Finset.sum_congr rfl fun e _ =>
+      ((permute_samples e).measure_preimage (measurable_chamber n).nullMeasurableSet).symm
+  have hmass : unitSamples n (⋃ e, g e) = gapLaw n (goodCone n k) := by
+    rw [measure_iUnion hgdis hmg, tsum_fintype]
+    calc
+      _ = ∑ _ : Equiv.Perm (Fin n), gapLaw n (goodCone n k) * unitSamples n (chamber n) := by
+        apply Finset.sum_congr rfl
+        intro e _
+        change unitSamples n ((fun x => x ∘ e) ⁻¹' (chamber n ∩ hasBlock n k)) = _
+        rw [(permute_samples e).measure_preimage
+          ((measurable_chamber n).inter (measurable_hasBlock n k)).nullMeasurableSet, chamber_mass]
+      _ = _ := by rw [← Finset.mul_sum, hsum, mul_one]
+  rw [← hmass]
   apply measure_mono
   intro x hx
-  obtain ⟨e, g, ⟨hsum, hg⟩, rfl⟩ := Set.mem_iUnion.mp hx
-  have hx (i : Fin n) : labeledPrefix e g i = gapPrefix g (e i) := labeledPrefix_apply e g i
-  have hfun : labeledPrefix e g = fun i => gapPrefix g (e i) := funext hx
-  refine ⟨?_, ?_⟩
-  · rw [hfun]
-    exact hclique g hg e
-  · exact Set.mem_univ_pi.mpr fun i => by
-      rw [hx]
-      exact gapPrefix_mem_unit (fun j => (hpos g hg j).le) hsum (e i)
+  obtain ⟨e, hmono, t, ht⟩ := mem_iUnion.mp hx
+  change fitsBlock t (x ∘ e) at ht
+  exact ordered_clique e hmono.1.monotone (leftStart t) (leftEnd t) (midStart t) (midEnd t)
+    (rightStart t) (rightEnd t) (by simp [blockPoint]) (by simp [blockPoint]; omega)
+    (by simp [blockPoint]; omega) (by simp [blockPoint]; omega) (by simp [blockPoint]; omega)
+    ht.1 ht.2.1 ht.2.2.1 ht.2.2.2
 
-end NearestClique
+private lemma blockProbability_pos (k : ℕ) : 0 < blockProbability k := by
+  unfold blockProbability
+  exact mul_pos (pow_pos (sub_pos.mpr (Real.exp_lt_one_iff.mpr (by norm_num))) _) (Real.exp_pos _)
 
-namespace NearestClique
-open Filter MeasureTheory ProbabilityTheory Set
-open scoped ENNReal Pointwise
-open OMA.S_mo_488583
+private lemma blockProbability_le_one (k : ℕ) : blockProbability k ≤ 1 := by
+  have hp : 0 ≤ 1 - Real.exp (-1) := sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by norm_num))
+  have hq : (1 - Real.exp (-1)) ^ (3 * k) ≤ 1 :=
+    pow_le_one₀ hp (sub_le_self _ (Real.exp_pos _).le)
+  have hr : Real.exp (-(2 * (k : ℝ))) ≤ 1 := Real.exp_le_one_iff.mpr (neg_nonpos.mpr (by positivity))
+  exact mul_le_one₀ hq (Real.exp_pos _).le hr
 
-abbrev blockSize (k : ℕ) := 3 * (k + 1)
-
-def blockIndex (n k : ℕ) (i : Fin (n / blockSize k))
-    (j : Fin (blockSize k)) : Fin n :=
-  Fin.castLE (Nat.div_mul_le_self n (blockSize k)) (finProdFinEquiv (i, j))
-
-theorem blockIndex_val (n k : ℕ) (i : Fin (n / blockSize k))
-    (j : Fin (blockSize k)) :
-    (blockIndex n k i j).val = (blockSize k) * i.val + j.val := by
-  change j.val + blockSize k * i.val = _
-  exact Nat.add_comm _ _
-
-theorem blockIndex_injective (n k : ℕ) :
-    Function.Injective (fun p : (i : Fin (n / blockSize k)) × Fin (blockSize k) =>
-      blockIndex n k p.1 p.2) := by
-  intro a b h
-  have hh := Fin.castLE_injective _ h
-  have h' := finProdFinEquiv.injective hh
-  exact Sigma.ext (congrArg Prod.fst h') (heq_of_eq (congrArg Prod.snd h'))
-
-def blockInterval (k : ℕ) (r : ℝ) (v : Fin (blockSize k)) : Set ℝ :=
-  if v.val = 0 then univ else
-    if v.val = k + 1 ∨ v.val = 2 * (k + 1) then Ioi ((k : ℝ) * r) else Ioo 0 r
-
-def blockBox (k : ℕ) (r : ℝ) : Set (Fin (blockSize k) → ℝ) :=
-  univ.pi (blockInterval k r)
-
-theorem isOpen_blockBox (k : ℕ) (r : ℝ) : IsOpen (blockBox k r) := by
-  unfold blockBox
-  apply isOpen_set_pi finite_univ
-  intro i _
-  unfold blockInterval
-  split_ifs
-  · exact isOpen_univ
-  · exact isOpen_Ioi
-  · exact isOpen_Ioo
-
-theorem blockBox_smul {k : ℕ} {t : ℝ} (ht : 0 < t) (r : ℝ)
-    (g : Fin (blockSize k) → ℝ) :
-    t • g ∈ blockBox k (t * r) ↔ g ∈ blockBox k r := by
-  simp only [blockBox, mem_univ_pi]
-  apply forall_congr'
-  intro i
-  simp only [blockInterval, Pi.smul_apply, smul_eq_mul]
-  split_ifs
-  · simp
-  · simp only [mem_Ioi, mul_left_comm (k : ℝ) t r, mul_lt_mul_iff_right₀ ht]
-  · simp only [mem_Ioo, mul_pos_iff_of_pos_left ht, mul_lt_mul_iff_right₀ ht]
-
-def successAt (n k : ℕ) (r : ℝ) : Set (Fin n → ℝ) :=
-  {g | ∃ i : Fin (n / blockSize k), (fun v => g (blockIndex n k i v)) ∈ blockBox k r}
-
-theorem isOpen_successAt (n k : ℕ) (r : ℝ) : IsOpen (successAt n k r) := by
-  unfold successAt
-  rw [ofPred_exists]
-  apply isOpen_iUnion
-  intro i
-  exact (isOpen_blockBox k r).preimage (by fun_prop)
-
-def positiveGaps (n : ℕ) : Set (Fin n → ℝ) := univ.pi (fun _ => Ioi 0)
-
-def successCone (n k : ℕ) : Set (Fin n → ℝ) :=
-  positiveGaps n ∩ ⋃ r : ℝ, ⋃ (_ : 0 < r), successAt n k r
-
-theorem isOpen_successCone (n k : ℕ) : IsOpen (successCone n k) := by
-  unfold successCone positiveGaps
-  exact (isOpen_set_pi finite_univ fun _ _ => isOpen_Ioi).inter
-    (isOpen_iUnion fun _ => isOpen_iUnion fun _ => isOpen_successAt n k _)
-
-theorem successCone_scale (n k : ℕ) (t : ℝ) (ht : 0 < t) (g : Fin n → ℝ) :
-    t • g ∈ successCone n k ↔ g ∈ successCone n k := by
-  simp only [successCone, positiveGaps, mem_inter_iff, mem_univ_pi,
-    Pi.smul_apply, smul_eq_mul, mem_Ioi, mul_pos_iff_of_pos_left ht, mem_iUnion,
-    successAt, mem_ofPred_eq]
-  constructor
-  · rintro ⟨hg, r, hr, i, hi⟩
-    have he : t * (r / t) = r := mul_div_cancel₀ r ht.ne'
-    refine ⟨hg, r / t, div_pos hr ht, i, ?_⟩
-    apply (blockBox_smul ht (r / t) (fun v => g (blockIndex n k i v))).mp
-    rw [he]
-    exact hi
-  · rintro ⟨hg, r, hr, i, hi⟩
-    exact ⟨hg, t * r, mul_pos ht hr, i, (blockBox_smul ht r _).mpr hi⟩
-
-theorem successCone_clique {n k : ℕ} {g : Fin n → ℝ} (hg : g ∈ successCone n k)
-    (e : Equiv.Perm (Fin n)) : HasCliqueComponent (fun i => gapPrefix g (e i)) k := by
-  obtain ⟨hpos, hs⟩ := hg
-  obtain ⟨r, hs⟩ := Set.mem_iUnion.mp hs
-  obtain ⟨hr, hs⟩ := Set.mem_iUnion.mp hs
-  obtain ⟨j, hj⟩ := hs
-  let s := blockSize k * j.val
-  have hend : s + 3 * (k + 1) ≤ n := by
-    calc
-      _ = (j.val + 1) * blockSize k := by dsimp [s]; ring
-      _ ≤ (n / blockSize k) * blockSize k := Nat.mul_le_mul_right _ j.isLt
-      _ ≤ n := Nat.div_mul_le_self _ _
-  have hlookup (a : Fin n) (ha₁ : s ≤ a.val) (ha₂ : a.val < s + blockSize k) :
-      g a ∈ blockInterval k r ⟨a.val - s, by omega⟩ := by
-    let v : Fin (blockSize k) := ⟨a.val - s, by omega⟩
-    have he : blockIndex n k j v = a := Fin.ext (by
-      rw [blockIndex_val]
-      change s + (a.val - s) = a.val
-      omega)
-    have hh := mem_univ_pi.mp hj v
-    rw [he] at hh
-    exact hh
-  apply clique_of_prefix_block g e s hend r (fun i => (mem_univ_pi.mp hpos i).le)
-  · intro i h1 h2 h3 h4
-    have h := hlookup i h1.le h2
-    have h0 : i.val - s ≠ 0 := by omega
-    have h₁ : i.val - s ≠ k + 1 := by omega
-    have h₂ : i.val - s ≠ 2 * (k + 1) := by omega
-    exact (show g i ∈ Ioo 0 r by simpa [blockInterval, h0, h₁, h₂] using h).2.le
-  · have hb : k + 1 < blockSize k := by unfold blockSize; omega
-    let i : Fin n := ⟨s + k + 1, by omega⟩
-    have h := hlookup i (by change s ≤ s + k + 1; omega)
-      (by change s + k + 1 < s + blockSize k; omega)
-    have hh : i.val - s = k + 1 := by dsimp [i]; omega
-    simpa only [blockInterval, hh, if_neg (by omega : k + 1 ≠ 0),
-      true_or, if_true, mem_Ioi, one_mul] using h
-  · have hb : 2 * (k + 1) < blockSize k := by unfold blockSize; omega
-    let i : Fin n := ⟨s + 2 * (k + 1), by omega⟩
-    have h := hlookup i (by change s ≤ s + 2 * (k + 1); omega)
-      (by change s + 2 * (k + 1) < s + blockSize k; omega)
-    have hh : i.val - s = 2 * (k + 1) := by dsimp [i]; omega
-    simpa only [blockInterval, hh, if_neg (by omega : 2 * (k + 1) ≠ 0),
-      or_true, if_true, mem_Ioi, one_mul] using h
-
-theorem blockBox_exp_probability (k : ℕ) :
-    expSamples (blockSize k) (blockBox k 1) =
-      ENNReal.ofReal (blockProbability k) := by
-  classical
-  let d := blockSize k
-  let z : Fin d := ⟨0, by dsimp [d, blockSize]; omega⟩
-  let a : Fin d := ⟨k + 1, by dsimp [d, blockSize]; omega⟩
-  let b : Fin d := ⟨2 * (k + 1), by dsimp [d, blockSize]; omega⟩
-  let S : Finset (Fin d) := ((Finset.univ.erase z).erase a).erase b
-  let M (i : Fin d) := expMeasure 1 (blockInterval k 1 i)
-  have hza : a ≠ z := by
-    intro h
-    have hh : k + 1 = 0 := congrArg Fin.val h
-    omega
-  have hzb : b ≠ z := by
-    intro h
-    have hh : 2 * (k + 1) = 0 := congrArg Fin.val h
-    omega
-  have hab : b ≠ a := by
-    intro h
-    have hh : 2 * (k + 1) = k + 1 := congrArg Fin.val h
-    omega
-  have ha : a ∈ Finset.univ.erase z := by simp [hza]
-  have hb : b ∈ (Finset.univ.erase z).erase a := by simp [hab, hzb]
-  have hS : S.card = 3 * k := by
-    dsimp [S]
-    rw [Finset.card_erase_of_mem hb, Finset.card_erase_of_mem ha,
-      Finset.card_erase_of_mem (Finset.mem_univ z), Finset.card_univ, Fintype.card_fin]
-    dsimp [d, blockSize]
-    omega
-  have hM (i : Fin d) (hi : i ∈ S) : M i = ENNReal.ofReal (1 - Real.exp (-1)) := by
-    have hz : i.val ≠ 0 := fun h => (Finset.mem_erase.mp (Finset.mem_erase.mp
-      (Finset.mem_erase.mp hi).2).2).1 (Fin.ext h)
-    have hia : i.val ≠ k + 1 := fun h => (Finset.mem_erase.mp
-      (Finset.mem_erase.mp hi).2).1 (Fin.ext h)
-    have hib : i.val ≠ 2 * (k + 1) := fun h => (Finset.mem_erase.mp hi).1 (Fin.ext h)
-    have he : blockInterval k 1 i = Ioo 0 1 := by
-      simp only [blockInterval, if_neg hz, hia, hib, or_self, if_false]
-    rw [show M i = expMeasure 1 (blockInterval k 1 i) from rfl, he]
-    exact expMeasure_Ioo_zero_one
-  let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
-  have hz : M z = 1 := by simp [M, blockInterval, z]
-  have hMa : M a = ENNReal.ofReal (Real.exp (-(k : ℝ))) := by
-    simpa [M, blockInterval, a] using expMeasure_Ioi_of_nonneg (Nat.cast_nonneg (α := ℝ) k)
-  have hMb : M b = ENNReal.ofReal (Real.exp (-(k : ℝ))) := by
-    simpa [M, blockInterval, b] using expMeasure_Ioi_of_nonneg (Nat.cast_nonneg (α := ℝ) k)
-  unfold expSamples blockBox
-  rw [Measure.pi_pi]
-  change (∏ i, M i) = _
-  rw [← Finset.prod_erase_mul _ _ (Finset.mem_univ z),
-    ← Finset.prod_erase_mul _ _ ha, ← Finset.prod_erase_mul _ _ hb, hz, hMa, hMb, mul_one]
-  change ((∏ i ∈ S, M i) * _ * _) = _
-  rw [Finset.prod_congr rfl hM, Finset.prod_const, hS, mul_assoc,
-    ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
-  have hneg : -(k : ℝ) + -(k : ℝ) = -(2 * (k : ℝ)) := by ring
-  rw [hneg, ← ENNReal.ofReal_pow (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by norm_num))),
-    ← ENNReal.ofReal_mul (by
-      exact pow_nonneg (sub_nonneg.mpr (Real.exp_le_one_iff.mpr (by norm_num))) _)]
-  rfl
-
-theorem expSamples_positiveGaps (n : ℕ) : expSamples n (positiveGaps n) = 1 := by
-  unfold expSamples positiveGaps
-  let _ : IsProbabilityMeasure (expMeasure 1) := isProbabilityMeasure_expMeasure zero_lt_one
-  rw [Measure.pi_pi]
-  simp [expMeasure_Ioi_of_nonneg (a := 0) le_rfl]
-
-theorem expSamples_successAt (n k : ℕ) :
-    expSamples n (successAt n k 1) =
-      ENNReal.ofReal (1 - (1 - blockProbability k) ^ (n / blockSize k)) := by
-  let q := n / blockSize k
-  let B := blockBox k 1
-  let F (x : Fin n → ℝ) (i : Fin q) (j : Fin (blockSize k)) := x (blockIndex n k i j)
-  have hF : Measurable F := by unfold F; fun_prop
-  have hset : (successAt n k 1)ᶜ = F ⁻¹' (univ.pi (fun _ => Bᶜ)) := by
-    ext x
-    simp [successAt, F, B, q]
-  have hB : MeasurableSet B := (isOpen_blockBox k 1).measurableSet
-  have h := expSamples_block_map (blockIndex n k) (blockIndex_injective n k)
-  have hno : expSamples n (successAt n k 1)ᶜ = (expSamples (blockSize k) Bᶜ) ^ q := by
-    rw [hset, ← Measure.map_apply hF (MeasurableSet.univ_pi fun _ => hB.compl)]
-    unfold F
-    rw [h, Measure.pi_pi]
-    simp [q]
-  rw [measure_compl (isOpen_successAt n k 1).measurableSet (measure_ne_top _ _), measure_univ] at hno
-  have hyes : expSamples n (successAt n k 1) = 1 - (expSamples (blockSize k) Bᶜ) ^ q := by
-    rw [← hno, ENNReal.sub_sub_cancel ENNReal.one_ne_top (prob_le_one (μ := expSamples n))]
-  rw [hyes, measure_compl hB (measure_ne_top _ _), measure_univ]
-  change 1 - (1 - expSamples (blockSize k) (blockBox k 1)) ^ q = _
-  rw [blockBox_exp_probability, ← ENNReal.ofReal_one, ← ENNReal.ofReal_sub _ (blockProbability_pos k).le,
-    ← ENNReal.ofReal_pow (sub_nonneg.mpr (blockProbability_le_one k)),
-    ← ENNReal.ofReal_sub _ (pow_nonneg (sub_nonneg.mpr (blockProbability_le_one k)) _)]
-
-theorem finite_sample_bound (n k : ℕ) :
+private lemma probability_lower (n k : ℕ) :
     1 - (1 - blockProbability k) ^ (n / (3 * (k + 1))) ≤ probability n k := by
-  have hpos : ∀ᵐ g ∂expSamples n, g ∈ positiveGaps n := by
-    rw [ae_iff]
-    change expSamples n (positiveGaps n)ᶜ = 0
-    have hm : MeasurableSet (positiveGaps n) :=
-      MeasurableSet.univ_pi fun _ => measurableSet_Ioi
-    rw [measure_compl hm (measure_ne_top _ _),
-      measure_univ, expSamples_positiveGaps n, tsub_self]
-  have hsub : expSamples n (successAt n k 1) ≤ expSamples n (successCone n k) := by
-    apply measure_mono_ae
-    filter_upwards [hpos] with g hg
-    intro h
-    exact ⟨hg, mem_iUnion.mpr ⟨1, mem_iUnion.mpr ⟨one_pos, h⟩⟩⟩
-  have hb := hsub.trans
-    (transfer_clique_cone (isOpen_successCone n k).measurableSet
-      (successCone_scale n k) (fun g hg => mem_univ_pi.mp hg.1)
-      (fun _ hg e => successCone_clique hg e))
-  rw [expSamples_successAt] at hb
-  have htop : unitSamples n {x | HasCliqueComponent x k} ≠ ∞ := by
-    apply ne_of_lt
-    exact (measure_mono (Set.subset_univ _)).trans_lt (by rw [unitSamples_univ]; simp)
-  have hreal := ENNReal.toReal_mono htop hb
-  rw [ENNReal.toReal_ofReal (sub_nonneg.mpr
-    (pow_le_one₀ (sub_nonneg.mpr (blockProbability_le_one k))
-      (by linarith [blockProbability_pos k])))] at hreal
-  exact hreal
+  have hp := blockProbability_le_one k
+  have hp₀ := (blockProbability_pos k).le
+  have hq := pow_le_one₀ (sub_nonneg.mpr hp) (sub_le_self 1 hp₀)
+    (n := n / (3 * (k + 1)))
+  have he : ENNReal.ofReal (1 - (1 - blockProbability k) ^ (n / (3 * (k + 1)))) =
+      1 - (1 - ENNReal.ofReal (blockProbability k)) ^ (n / (3 * (k + 1))) := by
+    rw [ENNReal.ofReal_sub 1 (pow_nonneg (sub_nonneg.mpr hp) _), ENNReal.ofReal_one,
+      ENNReal.ofReal_pow (sub_nonneg.mpr hp), ENNReal.ofReal_sub 1 hp₀, ENNReal.ofReal_one]
+  have hh := (gapLaw_good_lower n k).trans (samples_good_lower n k)
+  rw [← he] at hh
+  simpa [probability, ENNReal.toReal_ofReal (sub_nonneg.mpr hq)] using
+    (ENNReal.toReal_mono (measure_ne_top _ _) hh)
 
-end NearestClique
+private lemma probability_upper (n k : ℕ) : probability n k ≤ 1 := by
+  unfold probability
+  simpa using ENNReal.toReal_mono (b := 1) (by simp)
+    ((measure_mono (subset_univ {x | HasCliqueComponent x k})).trans_eq
+      (measure_univ (μ := unitSamples n)))
 
-theorem OMA.solution : type_of% @OMA.S_mo_488583.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro M _ n k x
-    exact NearestClique.clique_iff_closed_choices x
-  · intro n k _
-    exact NearestClique.finite_sample_bound n k
-  · intro k _
-    exact NearestClique.clique_limit_of_bound k (fun n => NearestClique.finite_sample_bound n k)
+private lemma probability_limit (k : ℕ) :
+    Tendsto (fun n => probability n k) atTop (𝓝 1) := by
+  have hp : 0 ≤ 1 - blockProbability k := sub_nonneg.mpr (blockProbability_le_one k)
+  have hlt : 1 - blockProbability k < 1 := sub_lt_self _ (blockProbability_pos k)
+  have hd : 0 < 3 * (k + 1) := by positivity
+  have hdiv : Tendsto (fun n : ℕ => n / (3 * (k + 1))) atTop atTop := by
+    refine tendsto_atTop.2 fun b => ?_
+    filter_upwards [eventually_ge_atTop (b * (3 * (k + 1)))] with n hn
+    exact (Nat.le_div_iff_mul_le hd).2 hn
+  have ht := (tendsto_pow_atTop_nhds_zero_of_lt_one hp hlt).comp hdiv
+  have hlim : Tendsto (fun n : ℕ => 1 - (1 - blockProbability k) ^ (n / (3 * (k + 1)))) atTop
+      (𝓝 1) := by simpa using tendsto_const_nhds.sub ht
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le hlim tendsto_const_nhds
+    (fun n => probability_lower n k) (fun n => probability_upper n k)
+
+end Clique488583
+end OMA
+
+theorem OMA.solution : type_of% @OMA.S_mo_488583.main :=
+  ⟨OMA.Clique488583.characterize, fun n k _ => OMA.Clique488583.probability_lower n k,
+    fun k _ => OMA.Clique488583.probability_limit k⟩

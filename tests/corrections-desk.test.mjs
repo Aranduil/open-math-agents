@@ -13,7 +13,7 @@ globalThis.__deskStub = state;
 // (no index of main or queue here: the desk as with DESK_FAIL_OPEN=1; tests/desk-step-onmain.test.mjs covers fail closed)
 globalThis.__deskFailOpen = true;
 const STUBS = {
-  "@/lib/handoutstop": `export const handoutStop = () => null, STOP_FORCE = "", stopText = () => "", hasUnread = () => false, PAUSE_FORCE = "", readingReports = false, stopOfStatement = () => false, statementNotice = () => null, statementNoticeOn = () => false;`,
+  "@/lib/handoutstop": `export const handoutStop = () => null, STOP_FORCE = "", stopText = () => "", hasUnread = () => false, pausedUnread = () => false, PAUSE_FORCE = "", readingReports = false, stopOfStatement = () => false, statementNotice = () => null, statementNoticeOn = () => false;`,
   "@/lib/physics": `export const physicsProblems = [], physicsProblem = () => null, physicsStatement = () => "";`,
   "@/lib/biology": `export const biologyProblems = [], biologyProblem = () => null, biologyStatement = () => "", biologyStatementNow = async () => "";`,
   "@/lib/biology-challenges": `export const biologyChallenges = [], biologyChallenge = () => null, challengeRefusal = () => null;`,

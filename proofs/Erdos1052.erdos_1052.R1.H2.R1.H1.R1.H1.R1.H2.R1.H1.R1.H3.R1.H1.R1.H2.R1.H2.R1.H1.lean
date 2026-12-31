@@ -31,8 +31,8 @@ theorem PmOk (a m : ℕ) : ∀ f e, e < 2 ^ f → Pm a m f e % m = a ^ e % m := 
 
 /-- Lucas primality test, `p - 1` given as a list of primes with multiplicity; the powers are
 computed by the kernel with `Pm`. -/
-theorem Luc (p a : ℕ) (l : List ℕ) (e : p - 1 = l.prod) (hl : ∀ q ∈ l, q.Prime)
-    (h : Pm a p p (p - 1) % p = 1 ∧ ∀ q ∈ l, Pm a p p ((p - 1) / q) % p ≠ 1) : p.Prime := by
+theorem Luc (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime := by norm_num) (e : p - 1 = l.prod := by norm_num)
+    (h : Pm a p p (p - 1) % p = 1 ∧ ∀ q ∈ l, Pm a p p ((p - 1) / q) % p ≠ 1 := by decide +kernel) : p.Prime := by
   have hp : p ≠ 1 := by rintro rfl; have := h.1; omega
   have k : ∀ n ≤ p, ((a : ZMod p) ^ n = 1 ↔ Pm a p p n % p = 1) := by
     intro n hn
@@ -45,29 +45,29 @@ theorem Luc (p a : ℕ) (l : List ℕ) (e : p - 1 = l.prod) (hl : ∀ q ∈ l, q
   rw [(Nat.prime_dvd_prime_iff_eq hq (hl x hx)).1 hqx, Ne, k _ ((Nat.div_le_self _ _).trans (by omega))]
   exact h.2 x hx
 
-theorem P1 : Nat.Prime 41088989 := Luc _ 2 [2, 2, 10272247] (by norm_num) (by norm_num) (by decide +kernel)
+theorem P1 : Nat.Prime 41088989 := Luc _ 2 [2, 2, 10272247]
 
-theorem P2 : Nat.Prime 23913791599 := Luc _ 3 [2, 3, 97, 41088989] (by norm_num) (by simp [P1] <;> norm_num) (by decide +kernel)
+theorem P2 : Nat.Prime 23913791599 := Luc _ 3 [2, 3, 97, 41088989] (by simp [P1] <;> norm_num)
 
-theorem P3 : Nat.Prime 30003977429 := Luc _ 2 [2, 2, 107, 1051, 66701] (by norm_num) (by norm_num) (by decide +kernel)
+theorem P3 : Nat.Prime 30003977429 := Luc _ 2 [2, 2, 107, 1051, 66701]
 
-theorem P4 : Nat.Prime 39654649898881 := Luc _ 11 [2, 2, 2, 2, 2, 2, 2, 3, 5, 17, 103, 11795239] (by norm_num) (by norm_num) (by decide +kernel)
+theorem P4 : Nat.Prime 39654649898881 := Luc _ 11 [2, 2, 2, 2, 2, 2, 2, 3, 5, 17, 103, 11795239]
 
-theorem P5 : Nat.Prime 406910649418155548474076559 := Luc _ 3 [2, 3, 3, 19, 30003977429, 39654649898881] (by norm_num) (by simp [P3, P4] <;> norm_num) (by decide +kernel)
+theorem P5 : Nat.Prime 406910649418155548474076559 := Luc _ 3 [2, 3, 3, 19, 30003977429, 39654649898881] (by simp [P3, P4] <;> norm_num)
 
-theorem P6 : Nat.Prime 1035817877926014488587133818491976759389034764353 := Luc _ 3 [2, 2, 2, 2, 2, 2, 23, 29, 61, 40879, 23913791599, 406910649418155548474076559] (by norm_num) (by simp [P2, P5] <;> norm_num) (by decide +kernel)
+theorem P6 : Nat.Prime 1035817877926014488587133818491976759389034764353 := Luc _ 3 [2, 2, 2, 2, 2, 2, 23, 29, 61, 40879, 23913791599, 406910649418155548474076559] (by simp [P2, P5] <;> norm_num)
 
-theorem P7 : Nat.Prime 29039512946627 := Luc _ 2 [2, 7, 13, 13, 7043, 1742677] (by norm_num) (by norm_num) (by decide +kernel)
+theorem P7 : Nat.Prime 29039512946627 := Luc _ 2 [2, 7, 13, 13, 7043, 1742677]
 
-theorem P8 : Nat.Prime 132025508897 := Luc _ 3 [2, 2, 2, 2, 2, 43, 1187, 80833] (by norm_num) (by norm_num) (by decide +kernel)
+theorem P8 : Nat.Prime 132025508897 := Luc _ 3 [2, 2, 2, 2, 2, 43, 1187, 80833]
 
-theorem P9 : Nat.Prime 34905874893880942231853 := Luc _ 2 [2, 2, 11, 13, 20327, 22739, 132025508897] (by norm_num) (by simp [P8] <;> norm_num) (by decide +kernel)
+theorem P9 : Nat.Prime 34905874893880942231853 := Luc _ 2 [2, 2, 11, 13, 20327, 22739, 132025508897] (by simp [P8] <;> norm_num)
 
-theorem P10 : Nat.Prime 981624360245576690649742817048370330199387 := Luc _ 2 [2, 3, 103, 1567, 29039512946627, 34905874893880942231853] (by norm_num) (by simp [P7, P9] <;> norm_num) (by decide +kernel)
+theorem P10 : Nat.Prime 981624360245576690649742817048370330199387 := Luc _ 2 [2, 3, 103, 1567, 29039512946627, 34905874893880942231853] (by simp [P7, P9] <;> norm_num)
 
-theorem P11 : Nat.Prime 151170151477818810360060393825449030850705599 := Luc _ 11 [2, 7, 11, 981624360245576690649742817048370330199387] (by norm_num) (by simp [P10] <;> norm_num) (by decide +kernel)
+theorem P11 : Nat.Prime 151170151477818810360060393825449030850705599 := Luc _ 11 [2, 7, 11, 981624360245576690649742817048370330199387] (by simp [P10] <;> norm_num)
 
-theorem P12 : Nat.Prime 172636312987669081431188969748662793231505794059 := Luc _ 2 [2, 571, 151170151477818810360060393825449030850705599] (by norm_num) (by simp [P11] <;> norm_num) (by decide +kernel)
+theorem P12 : Nat.Prime 172636312987669081431188969748662793231505794059 := Luc _ 2 [2, 571, 151170151477818810360060393825449030850705599] (by simp [P11] <;> norm_num)
 
 /-- `a` is not an odd multiple of `488` when a power of `3` is the only repeated odd prime power. -/
 theorem k_d488 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

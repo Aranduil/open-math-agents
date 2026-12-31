@@ -39,12 +39,8 @@ private theorem upper_step (z : ℝ) (hz : 0 ≤ z) :
     dsimp [t]
     apply (div_lt_iff₀ hr).2
     linarith
-  have hsq : 0 < 1 - t^2 := by nlinarith [mul_nonneg ht (sub_nonneg.mpr hlt.le)]
-  have htail : t^9/(1-t^2) = 1/(4*(z+1)*(z+2)*(2*z+3)^7) := by
-    apply (div_eq_div_iff hsq.ne' (ne_of_gt (by positivity : 0 < 4*(z+1)*(z+2)*(2*z+3)^7))).2
-    dsimp [t]
-    field_simp [ne_of_gt hr]
-    ring
+  have hsq : 0 < 1 - t^2 := by nlinarith
+  have htail : t^9/(1-t^2) = 1/(4*(z+1)*(z+2)*(2*z+3)^7) := by grind
   have heq : upper (z+1) - upper (z+2) - (t^3/3 + t^5/5 + t^7/7 + t^9/(1-t^2)) =
       (152768*z^10 + 2291520*z^9 + 15483888*z^8 + 62064576*z^7 + 163417284*z^6 +
         295296516*z^5 + 370797663*z^4 + 319404510*z^3 + 180588915*z^2 + 60502248*z + 9119007) /
@@ -96,12 +92,7 @@ private theorem residue_step (k : ℕ) (hk : 1 ≤ k) :
     dsimp [t]
     apply (div_lt_iff₀ (by positivity)).2
     linarith
-  have hratio : (1+t)/(1-t) = ((k : ℝ)+1)/(k : ℝ) := by
-    have hnon : (1 - t) ≠ 0 := by linarith
-    apply (div_eq_div_iff hnon hk'.ne').2
-    dsimp [t]
-    field_simp [ne_of_gt (by positivity : 0 < (2 : ℝ)*(k : ℝ) + 1)]
-    ring
+  have hratio : (1+t)/(1-t) = ((k : ℝ)+1)/(k : ℝ) := by grind
   have hdiff : residue k - residue (k+1) = 1/2 * Real.log ((1+t)/(1-t)) - t := by
     rw [hratio, Real.log_div (by positivity) hk'.ne']
     unfold residue oddSum
@@ -115,9 +106,7 @@ private theorem residue_step (k : ℕ) (hk : 1 ≤ k) :
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hlogL hlogU
   norm_num at hlogL hlogU
   let z : ℝ := (k : ℝ)-1
-  have hz : 0 ≤ z := by
-    dsimp [z]
-    exact sub_nonneg.mpr (by exact_mod_cast hk)
+  have hz : 0 ≤ z := by aesop
   have ha : z+1 = (k : ℝ) := by dsimp [z]; ring
   have hb : z+2 = (k : ℝ)+1 := by dsimp [z]; ring
   have hc : 2*z+3 = 2*(k : ℝ)+1 := by dsimp [z]; ring
@@ -177,7 +166,7 @@ private theorem lower_nonneg (x : ℝ) (hx : 1 ≤ x) : 0 ≤ lower x := by
     ring
   rw [hi]
   apply div_nonneg _ (by positivity)
-  nlinarith [sq_nonneg (x-1)]
+  nlinarith
 
 private def oddRat (k : ℕ) : ℚ := ∑ j ∈ Finset.range k, 1/(2*(j : ℚ)+1)
 
@@ -204,12 +193,7 @@ private theorem log_interval (r : ℚ) (hr : 1 ≤ r) (n : ℕ) :
     dsimp [t]
     apply (div_lt_iff₀ hd).2
     linarith
-  have hRat : (1+t)/(1-t) = (r : ℝ) := by
-    have hz : 1-t ≠ 0 := by linarith
-    apply (div_eq_iff hz).2
-    dsimp [t]
-    field_simp [hd.ne']
-    ring
+  have hRat : (1+t)/(1-t) = (r : ℝ) := by grind
   have hL := Real.sum_range_le_log_div ht hlt n
   have hU := Real.log_div_le_sum_range_add ht hlt n
   rw [hRat] at hL hU
@@ -247,9 +231,8 @@ private theorem log_bounds_at_cutoff :
     Real.eulerMascheroniConstant + Real.log (4*(cutoff : ℝ) - 1/2) < 34 := by
   have hRatLo : 1 ≤ ratioLo := by norm_num [ratioLo]
   have hRatHi : 1 ≤ ratioHi := by norm_num [ratioHi]
-  have hPosLo : (ratioLo : ℝ) ≠ 0 := by exact_mod_cast (show ratioLo ≠ 0 by positivity)
-  have hPosHi : (ratioHi : ℝ) ≠ 0 := by
-    exact_mod_cast (show ratioHi ≠ 0 by norm_num [ratioHi])
+  have hPosLo : (ratioLo : ℝ) ≠ 0 := by positivity
+  have hPosHi : (ratioHi : ℝ) ≠ 0 := by positivity
   have hlog0 : Real.log (4*(256 : ℝ)) = 10 * Real.log 2 := by
     rw [show (4 : ℝ)*256 = 2^10 by norm_num, Real.log_pow]
     norm_num
@@ -295,7 +278,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a092315.main) := by
   have hInf : OMA.S_oeis_a092315.a 17 ≤ cutoff - 1 := by
     apply Nat.sInf_le
     change (17 : ℝ) < oddSum (cutoff - 1 + 1)
-    rwa [show cutoff-1+1 = cutoff by decide]
+    grind
   have hPos : 0 < 4*(cutoff : ℝ)-1/2 := by norm_num [cutoff]
   have hExp : 4*(cutoff : ℝ)-1/2 < Real.exp (34 - Real.eulerMascheroniConstant) := by
     calc

@@ -15,74 +15,14 @@ noncomputable def A (x : V) : V :=
     x 0 * ((r x - 1) * (r x - 1)),
     (-1 / 2) * r x]
 
-theorem pd_mul' (f g : V → ℝ) (i : Fin 3) (x : V)
-    (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
-    pd (fun y => f y * g y) i x = f x * pd g i x + g x * pd f i x := by
-  simp [pd, fderiv_fun_mul hf hg, smul_eq_mul, add_comm]
-
-theorem pd_add' (f g : V → ℝ) (i : Fin 3) (x : V)
-    (hf : DifferentiableAt ℝ f x) (hg : DifferentiableAt ℝ g x) :
-    pd (fun y => f y + g y) i x = pd f i x + pd g i x := by
-  simp [pd, fderiv_fun_add hf hg]
-
-theorem pd_sub_const' (f : V → ℝ) (c : ℝ) (i : Fin 3) (x : V) :
-    pd (fun y => f y - c) i x = pd f i x := by
-  simp [pd, fderiv_sub_const]
-
-theorem pd_neg' (f : V → ℝ) (i : Fin 3) (x : V) :
-    pd (fun y => -f y) i x = -pd f i x := by
-  simp [pd, fderiv_neg]
-
-theorem pd_coord (i j : Fin 3) (x : V) :
-    pd (fun y => y j) i x = (Pi.single i (1 : ℝ) : V) j := by
-  rw [pd, (hasFDerivAt_apply j x).fderiv]
-  rfl
-
-theorem pd_const' (c : ℝ) (i : Fin 3) (x : V) :
-    pd (fun _ => c) i x = 0 := by simp [pd]
-
-theorem pd_r (i : Fin 3) (x : V) :
-    pd r i x = 2 * x 0 * (Pi.single i (1 : ℝ) : V) 0 +
-      2 * x 1 * (Pi.single i (1 : ℝ) : V) 1 := by
-  unfold r
-  rw [pd_add' _ _ _ _ (by fun_prop) (by fun_prop)]
-  rw [pd_mul' _ _ _ _ (by fun_prop) (by fun_prop),
-    pd_mul' _ _ _ _ (by fun_prop) (by fun_prop)]
-  rw [pd_coord, pd_coord]
-  ring
-
-theorem pd_f (i : Fin 3) (x : V) :
-    pd (fun y => (r y - 1) * (r y - 1)) i x = 2 * (r x - 1) * pd r i x := by
-  have hr : DifferentiableAt ℝ r x := by unfold r; fun_prop
-  rw [pd_mul' _ _ _ _ (by fun_prop) (by fun_prop), pd_sub_const']
-  ring
-
 theorem curl_A (x : V) :
     curl A x = ![-x 1, x 0, 2 * (r x - 1) * (3 * r x - 1)] := by
-  have hr : DifferentiableAt ℝ r x := by unfold r; fun_prop
-  have h0 (i : Fin 3) :
-      pd (fun y => A y 0) i x =
-        -x 1 * (2 * (r x - 1) * pd r i x) -
-          (r x - 1) * (r x - 1) * (Pi.single i (1 : ℝ) : V) 1 := by
-    change pd (fun y => -y 1 * ((r y - 1) * (r y - 1))) i x = _
-    rw [pd_mul' _ _ _ _ (by fun_prop) (by fun_prop), pd_f, pd_neg', pd_coord]
-    ring
-  have h1 (i : Fin 3) :
-      pd (fun y => A y 1) i x =
-        x 0 * (2 * (r x - 1) * pd r i x) +
-          (r x - 1) * (r x - 1) * (Pi.single i (1 : ℝ) : V) 0 := by
-    change pd (fun y => y 0 * ((r y - 1) * (r y - 1))) i x = _
-    rw [pd_mul' _ _ _ _ (by fun_prop) (by fun_prop), pd_f, pd_coord]
-  have h2 (i : Fin 3) : pd (fun y => A y 2) i x = (-1 / 2) * pd r i x := by
-    change pd (fun y => (-1 / 2) * r y) i x = _
-    rw [pd_mul' _ _ _ _ (by fun_prop) hr, pd_const']
-    ring
+  have coord (j : Fin 3) : fderiv ℝ (fun y : V => y j) x = ContinuousLinearMap.proj j :=
+    (hasFDerivAt_apply j x).fderiv
   funext i
   fin_cases i <;>
-    simp only [curl, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
-      h0, h1, h2, pd_r, r, Pi.single_apply] <;>
-    norm_num [show (0 : Fin 3) ≠ 2 by decide, show (1 : Fin 3) ≠ 2 by decide,
-      show (2 : Fin 3) ≠ 0 by decide, show (2 : Fin 3) ≠ 1 by decide] <;> ring
+    simp (disch := fun_prop) [curl,A,r,pd,fderiv_fun_mul,fderiv_fun_add,fderiv_sub_const,
+      fderiv_fun_neg,coord,smul_eq_mul,Pi.single_apply] <;> ring
 
 noncomputable def L : V →L[ℝ] (V →L[ℝ] ℝ) :=
   ∑ i : Fin 3, (proj i : V →L[ℝ] ℝ).smulRight (proj i : V →L[ℝ] ℝ)
@@ -100,31 +40,15 @@ theorem symm (s : V → V) (hs : Differentiable ℝ s)
     L (fderiv ℝ s a u) v = L (fderiv ℝ s a v) u := by
   have h (i j : Fin 3) :
       fderiv ℝ s a (Pi.single i 1) j = fderiv ℝ s a (Pi.single j 1) i := by
-    have hp (i j : Fin 3) : pd (fun y => s y j) i a =
-        fderiv ℝ s a (Pi.single i 1) j := by
-      unfold pd
-      change fderiv ℝ ((fun y : V => y j) ∘ s) a (Pi.single i 1) = _
-      rw [((hasFDerivAt_apply j (s a)).comp a (hs a).hasFDerivAt).fderiv]
-      rfl
-    rw [← hp i j, ← hp j i]
-    exact hc a i j
+    have e := hc a i j
+    simp only [pd, fderiv_apply (hs a)] at e
+    exact e
   have expand (w : V) (j : Fin 3) :
       fderiv ℝ s a w j = ∑ i, w i * fderiv ℝ s a (Pi.single i 1) j := by
     conv_lhs => rw [← basis_sum w]
     simp [map_sum, map_smul, Finset.sum_apply, smul_eq_mul]
   rw [L_eval, L_eval]
-  have el : (∑ j, fderiv ℝ s a u j * v j) =
-      ∑ j, (∑ i, u i * fderiv ℝ s a (Pi.single i 1) j) * v j := by
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [expand]
-  have er : (∑ j, fderiv ℝ s a v j * u j) =
-      ∑ j, (∑ i, v i * fderiv ℝ s a (Pi.single i 1) j) * u j := by
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [expand]
-  rw [el, er]
-  simp only [Finset.sum_mul]
+  simp_rw [expand u,expand v,Finset.sum_mul]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro i hi

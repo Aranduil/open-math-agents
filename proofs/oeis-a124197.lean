@@ -44,8 +44,7 @@ private lemma shift_image (l u : ℕ) :
     refine mem_family.mpr ⟨?_, (shift_good S).mpr hg⟩
     intro x hx
     obtain ⟨y,hy,rfl⟩ := mem_image.mp hx
-    exact mem_Icc.mpr ⟨Nat.succ_le_succ (mem_Icc.mp (hs hy)).1,
-      Nat.succ_le_succ (mem_Icc.mp (hs hy)).2⟩
+    grind
   · intro hT
     obtain ⟨ht,hg⟩ := mem_family.mp hT
     have back : (T.image Nat.pred).image Nat.succ = T := by
@@ -62,7 +61,7 @@ private lemma shift_image (l u : ℕ) :
     obtain ⟨y,hy,rfl⟩ := mem_image.mp hx
     obtain ⟨h₁,h₂⟩ := mem_Icc.mp (ht hy)
     rw [Nat.pred_eq_sub_one]
-    exact mem_Icc.mpr ⟨by omega, by omega⟩
+    grind
 
 private lemma card_shift (l u : ℕ) : (family (l+1) (u+1)).card = (family l u).card := by
   rw [← shift_image, card_image_of_injective]
@@ -79,33 +78,14 @@ private lemma second_difference (n : ℕ) :
     ext S
     simp only [A, B, mem_inter, mem_family]
     constructor
-    · rintro ⟨⟨ha,hg⟩,hb,_⟩
-      exact ⟨fun x hx => mem_Icc.mpr ⟨(mem_Icc.mp (hb hx)).1,(mem_Icc.mp (ha hx)).2⟩,hg⟩
-    · rintro ⟨h,hg⟩
-      exact ⟨⟨fun x hx => mem_Icc.mpr ⟨by have := (mem_Icc.mp (h hx)).1; omega, (mem_Icc.mp (h hx)).2⟩,hg⟩,
-        fun x hx => mem_Icc.mpr ⟨(mem_Icc.mp (h hx)).1, by have := (mem_Icc.mp (h hx)).2; omega⟩,hg⟩
+    · grind
+    · grind
   have hu : (A ∪ B) ∪ endpoints (n+1) = family 1 (n+2) := by
     ext S
     simp only [A, B, endpoints, mem_union, mem_filter, mem_family]
     constructor
-    · rintro ((⟨ha,hg⟩ | ⟨hb,hg⟩) | ⟨h,_⟩)
-      · exact ⟨fun x hx => mem_Icc.mpr ⟨(mem_Icc.mp (ha hx)).1, by have := (mem_Icc.mp (ha hx)).2; omega⟩, hg⟩
-      · exact ⟨fun x hx => mem_Icc.mpr ⟨by have := (mem_Icc.mp (hb hx)).1; omega, (mem_Icc.mp (hb hx)).2⟩, hg⟩
-      · exact h
-    · rintro ⟨h,hg⟩
-      by_cases hl : 1 ∈ S
-      · by_cases hr : n+2 ∈ S
-        · exact Or.inr ⟨⟨h,hg⟩,hl,hr⟩
-        · left; left
-          exact ⟨fun x hx => mem_Icc.mpr ⟨(mem_Icc.mp (h hx)).1, by
-            have := (mem_Icc.mp (h hx)).2
-            have : x ≠ n+2 := fun q => hr (q ▸ hx)
-            omega⟩,hg⟩
-      · left; right
-        exact ⟨fun x hx => mem_Icc.mpr ⟨by
-          have := (mem_Icc.mp (h hx)).1
-          have : x ≠ 1 := fun q => hl (q ▸ hx)
-          omega, (mem_Icc.mp (h hx)).2⟩,hg⟩
+    · grind
+    · grind
   have hdis : Disjoint (A ∪ B) (endpoints (n+1)) := by
     rw [Finset.disjoint_left]
     intro S hS hE
@@ -141,7 +121,7 @@ private lemma progression_good {N d : ℕ} (hd : Odd d) : Good (progression N d)
     omega
   rw [hsum] at he
   have hdne : ¬ Even d := Nat.not_even_iff_odd.mpr hd
-  have huv : Even (u+v) := by simpa [Nat.even_add, Nat.even_mul, hdne] using he
+  have huv : Even (u+v) := by grind
   obtain ⟨t,ht⟩ := huv
   have hm : x+y = 2*(1+d*t) := by rw [hsum, ht]; ring
   exact mem_progression.mpr ⟨⟨by omega, by omega⟩, t, by omega⟩
@@ -153,35 +133,27 @@ private lemma classify {N : ℕ} (hN : 0 < N) {S : Finset ℕ} (hS : S ∈ endpo
   obtain ⟨hf, hone, hend⟩ := mem_filter.mp hS
   obtain ⟨hsub, hg⟩ := mem_family.mp hf
   have hcard : 2 ≤ S.card := by
-    have hle : ({1,N+1} : Finset ℕ) ⊆ S := by
-      intro v hv
-      simp only [mem_insert, mem_singleton] at hv
-      rcases hv with rfl | rfl <;> assumption
+    have hle : ({1,N+1} : Finset ℕ) ⊆ S := by grind
     have hc := Finset.card_le_card hle
-    rwa [Finset.card_pair (by omega : 1 ≠ N+1)] at hc
+    grind
   let e := S.orderEmbOfFin rfl
   let f (i : ℕ) := if h : i < S.card then e ⟨i,h⟩ else 0
   have f_eq (i : ℕ) (hi : i < S.card) : f i = e ⟨i,hi⟩ := dif_pos hi
-  have fmem (i : ℕ) (hi : i < S.card) : f i ∈ S := by
-    rw [f_eq i hi]
-    exact S.orderEmbOfFin_mem _ _
+  have fmem (i : ℕ) (hi : i < S.card) : f i ∈ S := by aesop
   have covers {z : ℕ} (hz : z ∈ S) : ∃ i < S.card, f i = z := by
     have hz' : z ∈ Set.range e := by simpa [e] using hz
     obtain ⟨i,hi⟩ := hz'
-    exact ⟨i, i.isLt, (f_eq i i.isLt).trans hi⟩
+    aesop
   have increasing {i j : ℕ} (hij : i < j) (hj : j < S.card) : f i < f j := by
     rw [f_eq i (by omega), f_eq j hj]
-    exact e.strictMono (show (⟨i, by omega⟩ : Fin S.card) < ⟨j,hj⟩ from hij)
-  have monotone {i j : ℕ} (hij : i ≤ j) (hj : j < S.card) : f i ≤ f j := by
-    rcases hij.eq_or_lt with rfl | h
-    · rfl
-    · exact (increasing h hj).le
+    simp_all
+  have monotone {i j : ℕ} (hij : i ≤ j) (hj : j < S.card) : f i ≤ f j := by aesop
   have no_between (i : ℕ) (hi : i+1 < S.card) {z : ℕ} (hz : z ∈ S) :
       z ≤ f i ∨ f (i+1) ≤ z := by
     obtain ⟨j,hj,rfl⟩ := covers hz
     by_cases h : j ≤ i
-    · exact Or.inl (monotone h (by omega))
-    · exact Or.inr (monotone (by omega) hj)
+    · grind
+    · grind
   have opposite (i : ℕ) (hi : i+1 < S.card) : ¬ Even (f i + f (i+1)) := by
     intro he
     have hlt : f i < f (i+1) := increasing (Nat.lt_succ_self i) hi
@@ -239,10 +211,8 @@ private lemma classify {N : ℕ} (hN : 0 < N) {S : Finset ℕ} (hS : S ∈ endpo
   constructor
   · intro hv
     obtain ⟨⟨hv₁,hv₂⟩,i,hi⟩ := mem_progression.mp hv
-    have hiv : v = 1+i*d := by rw [Nat.mul_comm] at hi; omega
-    have hij : i ≤ j := by
-      apply Nat.le_of_mul_le_mul_right _ hdpos
-      omega
+    have hiv : v = 1+i*d := by grind
+    have hij : i ≤ j := by nlinarith
     have hidx : i < S.card := lt_of_le_of_lt hij hj
     rw [hiv, ← formula i hidx]
     exact fmem i hidx

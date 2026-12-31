@@ -6,9 +6,9 @@ open OMA.S_oeis_a000265 Finset
 
 private theorem evenA (m : ℕ) (hm : m≠0) : a (2*m)=a m := by
   unfold a
-  have h : (2*m).factorization 2=1+m.factorization 2 := by
-    rw [Nat.factorization_mul (by decide) hm,Finsupp.add_apply,Nat.Prime.factorization_self Nat.prime_two]
-  rw [h,pow_add,pow_one,Nat.mul_div_mul_left _ _ (by decide)]
+  rw [Nat.factorization_mul (by decide) hm, Finsupp.add_apply,
+    Nat.Prime.factorization_self Nat.prime_two, pow_add, pow_one,
+    Nat.mul_div_mul_left _ _ (by decide)]
 
 private theorem oddA (m : ℕ) : a (2*m+1)=2*m+1 := by
   simp [a,Nat.factorization_eq_zero_of_not_dvd (by omega : ¬ 2∣2*m+1)]
@@ -26,11 +26,11 @@ private theorem pairs (m : ℕ) : F (2*m)=F m+m^2 := by
     ring
 
 private theorem pref (n : ℕ) : F n=F (n/2)+((n+1)/2)^2 := by
-  rcases Nat.mod_two_eq_zero_or_one n with h|h
-  · conv_lhs => rw [show n=2*(n/2) by omega,pairs]
-    rw [show (n+1)/2=n/2 by omega]
-  · conv_lhs => rw [show n=2*(n/2)+1 by omega,fs,pairs,oddA]
-    rw [show (n+1)/2=n/2+1 by omega]
+  obtain ⟨m, hm | hm⟩ : ∃ m, n = 2*m ∨ n = 2*m+1 := ⟨n/2, by omega⟩
+  · subst n
+    rw [pairs, show 2*m/2=m by omega, show (2*m+1)/2=m by omega]
+  · subst n
+    rw [fs, pairs, oddA, show (2*m+1)/2=m by omega, show (2*m+1+1)/2=m+1 by omega]
     ring
 
 private theorem interval (i : ℕ) : ∑ j ∈ Icc ((i+1)/2) i, a (j+1)=((i+2)/2)^2 := by
@@ -42,8 +42,7 @@ private theorem interval (i : ℕ) : ∑ j ∈ Icc ((i+1)/2) i, a (j+1)=((i+2)/2
 private theorem detNZ (N : ℕ) : (t N).det≠0 := by
   have h : (t N).BlockTriangular OrderDual.toDual := by
     intro i j hij
-    have hl : ¬ (j : ℕ) ≤ i := not_le_of_gt (OrderDual.toDual_lt_toDual.mp hij)
-    simp [t, hl]
+    simp [t, not_le_of_gt (OrderDual.toDual_lt_toDual.mp hij)]
   rw [Matrix.det_of_isLowerTriangular _ h,prod_ne_zero_iff]
   intro i _
   simp [t,show (i:ℕ) ≤ 2*i by omega]
@@ -54,20 +53,18 @@ private theorem vec (N : ℕ) : (t N).mulVec (fun j => (a (j.val+1):ℚ)) =
   ext i
   rw [Matrix.mulVec,dotProduct,sum_fin_eq_sum_range]
   let d : ℚ := (((i.val + 2) / 2 : ℕ) : ℚ)
-  have h : (range N).filter (fun j => j ≤ i.val ∧ i.val ≤ 2*j)=Icc ((i.val+1)/2) i.val := by
+  have h : (range N).filter (fun j => j < N ∧ (j ≤ i.val ∧ i.val ≤ 2*j)) = Icc ((i.val+1)/2) i.val := by
     ext j
     simp only [mem_filter, mem_range, mem_Icc]
     omega
-  calc
-    _ = ∑ j ∈ Icc ((i.val + 1) / 2) i.val, d⁻¹ * (a (j + 1) : ℚ) := by
-      rw [← h, sum_filter]
-      exact sum_congr rfl fun j hj => by simp [t, d, mem_range.mp hj, ite_mul, one_div]
-    _ = d := by
-      have hc : ∑ j ∈ Icc ((i.val + 1) / 2) i.val, (a (j + 1) : ℚ) = d ^ 2 := by
-        dsimp [d]
-        exact_mod_cast interval i.val
-      have hd : d ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-      rw [← mul_sum, hc, pow_two, inv_mul_cancel_left₀ hd]
+  have hc : ∑ j ∈ Icc ((i.val+1)/2) i.val, (a (j+1) : ℚ) = d^2 := by
+    dsimp [d]
+    exact_mod_cast interval i.val
+  have hd : d ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
+  simp only [t, dite_eq_ite, one_div, ite_mul, zero_mul, ← sum_filter,
+    filter_filter, ← mul_sum]
+  change d⁻¹ * _ = d
+  rw [h, hc, pow_two, inv_mul_cancel_left₀ hd]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a000265.main := by
   intro n

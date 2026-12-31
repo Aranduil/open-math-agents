@@ -85,7 +85,7 @@ lemma det_B1 (m : ℕ) :
     grind
 
 lemma closed (n : ℕ) (hn : 1 ≤ n) : 16 * a n = (-4) ^ n * (1 - 9 * n) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rcases m with _ | m
   · simp [a, entry]
     norm_num
@@ -97,36 +97,26 @@ lemma closed (n : ℕ) (hn : 1 ≤ n) : 16 * a n = (-4) ^ n * (1 - 9 * n) := by
     ring
 
 lemma rec (n : ℕ) (hn : 3 ≤ n) : a n = -8 * a (n - 1) - 16 * a (n - 2) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have h3 := closed (k + 3) (by omega)
   have h2 := closed (k + 2) (by omega)
   have h1 := closed (k + 1) (by omega)
-  simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega]
+  simp only [Nat.reduceSubDiff]
   push_cast at h1 h2 h3
   grind
 
 lemma gf : generatingFunction = -(X * (X - C 2)) * ((C 4 * X + 1) ^ 2)⁻¹ := by
-  have hc : constantCoeff ((C 4 * X + 1 : PowerSeries ℚ) ^ 2) ≠ 0 := by simp
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq hc]
-  have e1 : generatingFunction * (C 4 * X + 1 : PowerSeries ℚ) ^ 2 =
-      C 16 * (X * (X * generatingFunction)) + C 8 * (X * generatingFunction) +
-        generatingFunction := by
-    simp only [map_ofNat]; ring
-  have e2 : -(X * (X - C 2) : PowerSeries ℚ) = C 2 * X - X ^ 2 := by
-    simp only [map_ofNat]; ring
+  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
   have a1 : a 1 = 2 := by have := closed 1 le_rfl; norm_num at this; linarith
   have a2 : a 2 = -17 := by have := closed 2 (by norm_num); norm_num at this; linarith
-  rw [e1, e2]
-  ext n
-  rcases n with _ | _ | _ | k
-  · simp [generatingFunction]
-  · simp [generatingFunction, a1]
-  · simp [generatingFunction, coeff_X_pow, a1, a2]
-    norm_num
-  · have hr := rec (k + 3) (by omega)
-    simp only [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega] at hr
-    simp [generatingFunction, coeff_X_pow]
-    linarith
+  simp only [map_ofNat]
+  ring_nf
+  ext (_ | _ | _ | k) <;>
+    simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
+      coeff_X, generatingFunction, a1, a2] <;> try norm_num
+  have hr := rec (k + 3) (by omega)
+  simp only [Nat.reduceSubDiff] at hr
+  linarith
 
 end OMA.A204238
 

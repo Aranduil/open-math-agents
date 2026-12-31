@@ -1,0 +1,39 @@
+import OMAReductions.R_oeis_a358315_R1_H2_R1_H2_R1
+
+/-!
+Refine H2 at r = 1204.
+-/
+
+namespace OMA.R_oeis_a358315_R1_H2_R1_H2_R1_H2_R1
+
+open OMA.S_oeis_a358315 Filter
+
+def H1 : Prop :=
+  ∀ r : ℕ, 602 < r → r ≤ 1204 → Tendsto
+      (fun N : ℕ =>
+        (∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime ∧ p % 3 = 1),
+          ((((Finset.Icc 1 (p - 2)).filter (fun x : ℕ =>
+            (p : ℤ) ^ 2 ∣ ((x : ℤ) + 1) ^ p - (x : ℤ) ^ p - 1 ∧
+              ¬ (p : ℤ) ∣ (x : ℤ) ^ 2 + (x : ℤ) + 1 ∧
+              x ≠ 1 ∧ x ≠ p - 2 ∧ (2 * x + 1) % p ≠ 0)).card / 6).choose r : ℝ)) /
+          (((Finset.range (N + 1)).filter (fun p : ℕ => p.Prime ∧ p % 3 = 1)).card : ℝ))
+      atTop (nhds ((1 / 6 : ℝ) ^ r / (r.factorial : ℝ)))
+
+def H2 : Prop :=
+  ∀ r : ℕ, 1204 < r → Tendsto
+      (fun N : ℕ =>
+        (∑ p ∈ (Finset.range (N + 1)).filter (fun p : ℕ => p.Prime ∧ p % 3 = 1),
+          ((((Finset.Icc 1 (p - 2)).filter (fun x : ℕ =>
+            (p : ℤ) ^ 2 ∣ ((x : ℤ) + 1) ^ p - (x : ℤ) ^ p - 1 ∧
+              ¬ (p : ℤ) ∣ (x : ℤ) ^ 2 + (x : ℤ) + 1 ∧
+              x ≠ 1 ∧ x ≠ p - 2 ∧ (2 * x + 1) % p ≠ 0)).card / 6).choose r : ℝ)) /
+          (((Finset.range (N + 1)).filter (fun p : ℕ => p.Prime ∧ p % 3 = 1)).card : ℝ))
+      atTop (nhds ((1 / 6 : ℝ) ^ r / (r.factorial : ℝ)))
+
+theorem main : H1 → H2 → OMA.R_oeis_a358315_R1_H2_R1_H2_R1.H2 := by
+  intro h1 h2 r hlo
+  by_cases h : r ≤ 1204
+  · exact h1 r hlo h
+  · exact h2 r (Nat.lt_of_not_ge h)
+
+end OMA.R_oeis_a358315_R1_H2_R1_H2_R1_H2_R1

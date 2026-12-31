@@ -28,24 +28,13 @@ theorem md n (j : Fin (n + 1)) :
           A i (Fin.last n) = if i = Fin.last n then -2 else 0 := by
         simp only [A, Mn, submatrix_apply, Fin.succAbove_ne_last_last hk,
           H, Fin.val_last, Fin.val_castSucc]
-        by_cases hi : i = Fin.last n
-        · simp [hi]
-        · have hil : i.1 < n := by
-            have hne : i.1 ≠ n := fun h => hi (Fin.ext h)
-            omega
-          have hne2 : i.castSucc ≠ Fin.last (n + 1) := by simp
-          simp [hi, hne2, show n ≠ i.1 by omega,
-            Nat.choose_eq_zero_of_lt (show i.1 < n + 1 by omega)]
-      have hminor : A.submatrix (Fin.last n).succAbove (Fin.last n).succAbove = Mn n k := by
+        have hcast : i.castSucc ≠ Fin.last (n+1) := by simp
+        simp [hcast, Nat.choose_eq_zero_of_lt i.isLt, Fin.ext_iff, eq_comm]
+      have hminor : A.submatrix Fin.castSucc Fin.castSucc = Mn n k := by
         ext; simp [A, Mn, hc]
       have hA : A.det = -2 * (Mn n k).det := by
         rw [det_succ_column A (Fin.last n)]
-        simp_rw [hentry]
-        rw [sum_eq_single (Fin.last n)]
-        · simp_all
-        · intro b _ hb
-          simp [hb]
-        · simp
+        simp [hentry, hminor, mul_ite, ite_mul, ← two_mul, pow_mul]
       change A.det = (-2 : ℤ) ^ ((n + 1) - k.1) * (H k.1).det
       rw [hA, ih k, show (n + 1) - k.1 = (n - k.1) + 1 by omega, pow_succ]
       ring
@@ -66,26 +55,22 @@ theorem hr n :
     rw [show (-2 : ℤ) = (-1) * 2 by decide, mul_pow, ← mul_assoc, ← pow_add,
       show n + j.1 + (n - j.1) = 2 * n by omega, pow_mul]
     norm_num
-  have hterm (j : Fin (n + 1)) :
-      (-1 : ℤ) ^ (n + j.1) * ((n.choose j.1 : ℤ) + if j = Fin.last n then 1 else 0) *
-          ((-2 : ℤ) ^ (n - j.1) * (H j.1).det) =
-      (n.choose j.1 : ℤ) * 2 ^ (n - j.1) * (H j.1).det +
+  have hterm (j : Fin (n+1)) : (-1 : ℤ) ^ (n + j.1) *
+      ((n.choose j.1 : ℤ) + if j = Fin.last n then 1 else 0) *
+        ((-2 : ℤ) ^ (n-j.1) * (H j.1).det) =
+      (n.choose j.1 : ℤ) * 2 ^ (n-j.1) * (H j.1).det +
         if j = Fin.last n then (H n).det else 0 := by
-    calc
-      _ = ((n.choose j.1 : ℤ) + if j = Fin.last n then 1 else 0) *
-          ((-1 : ℤ) ^ (n + j.1) * (-2 : ℤ) ^ (n - j.1)) * (H j.1).det := by ring
-      _ = _ := by grind
-  simp_rw [hterm, sum_add_distrib]
-  simp only [sum_ite_eq', mem_univ, if_true]
+      rw [mul_right_comm, ← mul_assoc, hsign]
+      grind
+  simp_rw [hterm]
+  simp only [sum_add_distrib, sum_ite_eq', mem_univ, if_true]
   rw [add_comm]
   congr 1
   rw [← Equiv.sum_comp (Fin.revPerm : Equiv.Perm (Fin (n + 1)))
     (fun j => (n.choose j.1 : ℤ) * 2 ^ (n - j.1) * (H j.1).det)]
   refine sum_congr rfl fun k _ => ?_
-  change (n.choose (Fin.rev k).1 : ℤ) * 2 ^ (n - (Fin.rev k).1) *
-      (H (Fin.rev k).1).det = _
-  rw [show (Fin.rev k).1 = n - k.1 by simp [Fin.val_rev],
-    Nat.choose_symm (show k.1 ≤ n by omega), show n - (n - k.1) = k.1 by omega]
+  simp [Fin.revPerm, Fin.val_rev, Nat.choose_symm (show k.1 ≤ n by omega), Nat.sub_sub_self (show k.1 ≤ n by omega)]
+  exact Or.inl (congrArg (fun m => (H m).det) (by omega))
 
 theorem dd n : a n = (H n).det := by
   cases n with
@@ -119,9 +104,8 @@ theorem rd n : (Dm n).det = 1 := by
   rw [det_of_isLowerTriangular]
   · simp [Dm]
   · intro i j hij
-    have h : i.1 < j.1 := hij
-    simp [Dm, show i ≠ j by intro he; subst j; omega,
-      show j.1 + 1 ≠ i.1 by omega]
+    have h : i < j := hij
+    simp [Dm, h.ne, show j.1 + 1 ≠ i.1 by omega]
 
 theorem p0 n (j : Fin (n + 1)) :
     (Dm (n + 1) * Pm (n + 1)) 0 j = Pm (n + 1) 0 j := by
@@ -139,10 +123,7 @@ theorem pe n (i j : Fin n) :
     (Dm (n + 1) * Pm (n + 1)) i.succ j.succ = H n i j := by
   rw [ps]
   simp only [Pm, H, Fin.val_succ, Fin.val_castSucc]
-  rcases lt_trichotomy j.1 i.1 with h | h | h
-  · grind
-  · grind
-  · grind
+  rcases lt_trichotomy j.1 i.1 with h | h | h <;> grind
 
 theorem dp n : (Pm (n + 1)).det = (H n).det := by
   let D := Dm (n + 1) * Pm (n + 1)
@@ -154,12 +135,7 @@ theorem dp n : (Pm (n + 1)).det = (H n).det := by
     · simp [D, ps, Pm]
   have hsub : D.submatrix Fin.succ Fin.succ = H n := by ext; apply pe
   rw [← hD, det_succ_column D 0]
-  simp_rw [hentry]
-  rw [sum_eq_single (0 : Fin (n + 1))]
-  · simp [hsub]
-  · intro b _ hb
-    simp [hb]
-  · simp
+  simp [hentry, hsub, mul_ite, ite_mul]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a007405.main := by
   intro n hn

@@ -147,13 +147,6 @@ lemma cut_bounds (P : Par k c) : ∃ K B : ℝ≥0, LipschitzWith K (cut k c) �
 lemma Runs.cont (h : Runs k c u) : Continuous u :=
   continuous_iff_continuousAt.mpr fun y => (h y).continuousAt
 
-lemma Runs.unique (P : Par k c) (hu : Runs k c u) (hv : Runs k c v)
-    (he : u t = v t) : u = v := by
-  obtain ⟨K,_,hK,_⟩ := cut_bounds P
-  exact ODE_solution_unique_univ (v := fun _ => cut k c) (s := fun _ => univ)
-    (fun _ => hK.lipschitzOnWith) (fun y => ⟨hu y, mem_univ _⟩)
-    (fun y => ⟨hv y, mem_univ _⟩) he
-
 lemma Runs.dist_le {K : ℝ≥0} (hK : LipschitzWith K (cut k c))
     (hu : Runs k c u) (hv : Runs k c v) (h : t ≤ y) :
     dist (u y) (v y) ≤ dist (u t) (v t) * Real.exp (K * (y-t)) :=
@@ -316,14 +309,10 @@ lemma force_eq (hy : y ≤ 0) (k c : ℝ) (p : Pair) (w : State) :
     linear_combination (-lam3 k c * w.2.2) * hs
 
 lemma load_cont (k c : ℝ) (p : Pair) (hv : Continuous v) : Continuous (loadF k c p v) := by
-  unfold loadF force
-  have h1 : Continuous (fun y => coef k c y) := by unfold coef E; fun_prop
-  have h2 : Continuous (fun z : State × Pair × State => poly k c z) := by unfold poly; fun_prop
-  have h3 : Continuous (fun y => (coef k c y, p, v y)) :=
-    h1.prodMk (continuous_const.prodMk hv)
-  have hpoly : Continuous (fun y => poly k c (coef k c y, p, v y)) := h2.comp h3
-  have hE : Continuous (fun y => E (mu k c) y) := by unfold E; fun_prop
-  exact hE.smul hpoly
+  have hp : Continuous (poly k c) := by unfold poly; fun_prop
+  have hc : Continuous (coef k c) := by unfold coef E; fun_prop
+  exact (show Continuous (E (mu k c)) by unfold E; fun_prop).smul
+    (hp.comp (hc.prodMk (continuous_const.prodMk hv)))
 
 lemma coef_bound (P : Par k c) (y : ℝ) : ‖coef k c y‖ ≤ 1 := by
   have hb {r : ℝ} (h : mu k c ≤ r) : |E (r - mu k c) (min y 0)| ≤ 1 := by
@@ -969,37 +958,6 @@ lemma tail_unique (P : Par k c) (hu : Tail k c A D u) (hv : Tail k c A D v)
     _ = raw k c (1,1) (coord k c v) s := by simp only [raw,hw]
     _ = v s := coord_inv P _ _
 
--- Equality propagates to the endpoint on every common left interval, without
--- assuming positivity or bounds for either original solution.
-lemma tail_eqOn (P : Par k c) (hu : Tail k c A D u) (hv : Tail k c A D v)
-    (du : ∀ x ≤ T, HasDerivAt u (odeRHS k c (u x)) x)
-    (dv : ∀ x ≤ T, HasDerivAt v (odeRHS k c (v x)) x) : EqOn u v (Iic T) := by
-  have he : ∀ᶠ x in atBot, u x = v x := tail_unique P hu hv ((eventually_le_atBot T).mono du)
-    ((eventually_le_atBot T).mono dv)
-  intro y hy
-  change y ≤ T at hy
-  obtain ⟨t,ht,hlt⟩ := (he.and (eventually_lt_atBot y)).exists
-  have huc : ContinuousOn u (Icc (t-1) y) :=
-    fun x hx => (du x (hx.2.trans hy)).continuousAt.continuousWithinAt
-  have hvc : ContinuousOn v (Icc (t-1) y) :=
-    fun x hx => (dv x (hx.2.trans hy)).continuousAt.continuousWithinAt
-  obtain ⟨r,hr⟩ := isCompact_Icc.exists_bound_of_continuousOn huc
-  obtain ⟨s,hs⟩ := isCompact_Icc.exists_bound_of_continuousOn hvc
-  have hd := rhs_smooth k c
-  obtain ⟨K,hK⟩ := hd.contDiffOn.exists_lipschitzOnWith one_ne_zero
-    (convex_closedBall (0 : State) (max r s)) (isCompact_closedBall _ _)
-  have ht' : t ∈ Ioo (t-1) y := ⟨sub_lt_self _ zero_lt_one,hlt⟩
-  refine ODE_solution_unique_of_mem_Icc (v := fun _ => odeRHS k c)
-    (s := fun _ => closedBall (0 : State) (max r s)) (f := u) (g := v)
-    (fun _ _ => hK) ht' huc (fun x hx => du x (hx.2.le.trans hy)) ?_
-    hvc (fun x hx => dv x (hx.2.le.trans hy)) ?_ ht ⟨ht'.1.le.trans hlt.le,le_rfl⟩
-  · intro x hx
-    rw [mem_closedBall,dist_zero_right]
-    exact le_max_of_le_left (hr x (Ioo_subset_Icc_self hx))
-  · intro x hx
-    rw [mem_closedBall,dist_zero_right]
-    exact le_max_of_le_right (hs x (Ioo_subset_Icc_self hx))
-
 -- Restore the prescribed first amplitude by translation. The compact family
 -- also includes a terminal point with zero first amplitude.
 def delay (c : ℝ) (s : UnitP) := -Real.log (1-s.val) / lam2 c
@@ -1071,86 +1029,6 @@ lemma Family.shot_tail (F : Family k c) (P : Par k c) {s : UnitP} (hs : s.val < 
 lemma Family.shot_lim (F : Family k c) (s : UnitP) {z : State}
     (h : Tendsto (F.path s) atTop (𝓝 z)) : Tendsto (F.shot s) atTop (𝓝 z) :=
   h.comp (tendsto_atTop_add_const_right atTop (delay c s) tendsto_id)
-
--- Passing to the original parameter costs no continuity. In fact the inverse
--- of parOf is nonexpanding, including at zero.
-lemma par_sep (P : Par k c) {s t : UnitP} (hst : s ≤ t) (ht : t.val < 1) :
-    t.val - s.val ≤ parOf k c t - parOf k c s := by
-  rcases hst.eq_or_lt with he|he
-  · subst t; simp
-  have hs : s.val < t.val := he
-  have hlog := Real.log_lt_log (sub_pos.mpr ht) (sub_lt_sub_left hs 1)
-  have hle : delay c s ≤ delay c t :=
-    div_le_div_of_nonneg_right (neg_le_neg hlog.le) P.lpos.le
-  have h0 : 0 ≤ delay c s :=
-    div_nonneg (neg_nonneg.mpr (Real.log_nonpos (sub_nonneg.mpr s.property.2)
-      (sub_le_self _ s.property.1))) P.lpos.le
-  have h1 : 1 ≤ E (lam3 k c) (delay c s) :=
-    Real.one_le_exp_iff.mpr (mul_nonneg P.dpos.le h0)
-  have hmono := mul_le_mul_of_nonneg_left (Emono P.dpos.le hle) t.property.1
-  have hmul := mul_le_mul_of_nonneg_left h1 (sub_nonneg.mpr hs.le)
-  unfold parOf
-  linarith
-
-lemma par_inverse (P : Par k c) :
-    ∃ i : ℝ≥0 → UnitP, LipschitzWith 1 i ∧ ∀ x, (i x).val < 1 ∧ parOf k c (i x) = x := by
-  choose i hi he using fun x : ℝ≥0 => par_onto P x.coe_nonneg
-  refine ⟨i,LipschitzWith.mk_one ?_,fun x => ⟨hi x,he x⟩⟩
-  have hh (x y : ℝ≥0) (h : i x ≤ i y) : dist (i x) (i y) ≤ dist x y := by
-    change dist (i x).val (i y).val ≤ dist (x:ℝ) (y:ℝ)
-    rw [Real.dist_eq, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr (show (i x).val ≤ (i y).val from h))]
-    have ha := par_sep P h (hi y)
-    rw [he x,he y] at ha
-    linarith [neg_le_abs ((x:ℝ) - (y:ℝ))]
-  intro x y
-  rcases le_total (i x) (i y) with h|h
-  · exact hh x y h
-  · rw [dist_comm,dist_comm x y]
-    exact hh y x h
-
-lemma Family.joint (F : Family k c) (P : Par k c) {Z : Type} [TopologicalSpace Z]
-    {i : Z → UnitP} {t : Z → ℝ} (hi : Continuous i) (ht : Continuous t) :
-    Continuous (fun z => F.path (i z) (t z)) := by
-  obtain ⟨_,B,_,hB⟩ := cut_bounds P
-  have hl (s : UnitP) : LipschitzWith B (F.path s) := by
-    apply lipschitzWith_of_nnnorm_deriv_le (fun y => (F.runs s y).differentiableAt)
-    intro y
-    rw [← NNReal.coe_le_coe,coe_nnnorm,(F.runs s y).deriv]
-    exact hB _
-  apply continuous_iff_continuousAt.mpr
-  intro z
-  rw [ContinuousAt,tendsto_iff_dist_tendsto_zero]
-  have h1 := ((ht.tendsto z).dist (tendsto_const_nhds (x := t z))).const_mul (B:ℝ)
-  have h2 := (((F.cont (t z)).comp hi).tendsto z).dist
-    (tendsto_const_nhds (x := F.path (i z) (t z)))
-  have h0 := h1.add h2
-  simp only [Function.comp_apply,dist_self,mul_zero,add_zero] at h0
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds h0
-    (fun _ => dist_nonneg) fun w => ?_
-  exact (dist_triangle _ (F.path (i w) (t z)) _).trans
-    (add_le_add ((hl (i w)).dist_le_mul _ _) le_rfl)
-
-lemma Family.shooting (F : Family k c) (P : Par k c) :
-    ∃ S : ℝ≥0 → Curve, Continuous (fun z : ℝ≥0 × ℝ => S z.1 z.2) ∧
-      ∀ α : ℝ≥0, Tail k c 1 α (S α) ∧ Runs k c (S α) ∧
-        ∀ᶠ y in atBot, HasDerivAt (S α) (odeRHS k c (S α y)) y := by
-  obtain ⟨i,hi,he⟩ := par_inverse P
-  have ht (x : ℝ≥0) : Tail k c 1 x (F.shot (i x)) := by
-    have hh := F.shot_tail P (he x).1
-    rw [(he x).2] at hh
-    exact hh
-  refine ⟨fun α => F.shot (i α),?_,?_⟩
-  · have hc : Continuous (fun z : ℝ≥0 × ℝ => i z.1) := hi.continuous.comp continuous_fst
-    have hv : Continuous (fun z : ℝ≥0 × ℝ => 1 - (i z.1).val) :=
-      continuous_const.sub (continuous_subtype_val.comp hc)
-    have hlog := hv.log (fun z => (sub_pos.mpr (he z.1).1).ne')
-    exact F.joint P hc (continuous_snd.add (hlog.neg.div_const (lam2 c)))
-  · intro α
-    refine ⟨ht α,F.shot_runs _,?_⟩
-    have hb := tendsto_atBot_add_const_right atBot (delay c (i α)) tendsto_id
-    filter_upwards [hb.eventually (F.early (i α))] with y hy
-    exact (hy.scomp y ((hasDerivAt_id' y).add_const (delay c (i α)))).congr_deriv
-      (by simp only [one_smul,Family.shot,id_eq])
 
 end Tumour
 end
@@ -1493,41 +1371,6 @@ lemma global_orbit (P : Par k c) (hα : 0 ≤ α) (hu : HasGlobalPosSol k c α u
   rw [F.matches P hs hu]
   exact F.shot_orbit P hs
 
--- A finite maximal positive interval ends in a simple zero. No continuation
--- criterion for an unbounded polynomial field is required at that endpoint.
-lemma Orbit.first_zero (h : Orbit k c u) (bad : ¬∀ y, 0 < N u y) :
-    ∃ t, N u t = 0 ∧ (∀ y < t, 0 < N u y) ∧ (∀ y > t, N u y < 0) ∧
-      (∀ y ≤ t, HasDerivAt u (odeRHS k c (u y)) y) ∧ HasDerivAt (N u) (-Q u t) t ∧
-      -Q u t < 0 := by
-  push Not at bad
-  obtain ⟨r,hr⟩ := bad
-  obtain ⟨l,hl,hlr⟩ := ((h.nb.eventually (lt_mem_nhds zero_lt_one)).and
-    (eventually_le_atBot r)).exists
-  obtain ⟨t,_,ht⟩ := intermediate_value_Icc' hlr (scalar_cont h.dn).continuousOn
-    (show (0:ℝ) ∈ Icc (N u r) (N u l) from ⟨hr,hl.le⟩)
-  have ha := strictAnti_of_hasDerivAt_neg h.dn (fun y => neg_neg_of_pos (h.qpos y))
-  exact ⟨t,ht,fun y hy => ht.symm.trans_lt (ha hy),fun y hy => (ha hy).trans_eq ht,
-    fun y hy => h.original (ht.symm.trans_le (h.nanti hy)),h.dn t,neg_neg_of_pos (h.qpos t)⟩
-
-lemma shooting_theorem (P : Par k c) :
-    ∃ S : ℝ≥0 → Curve, Continuous (fun z : ℝ≥0 × ℝ => S z.1 z.2) ∧
-      ∀ α : ℝ≥0, Tail k c 1 α (S α) ∧ Orbit k c (S α) ∧
-        (∀ v : Curve, Tail k c 1 α v →
-          (∀ᶠ y in atBot, HasDerivAt v (odeRHS k c (v y)) y) → v =ᶠ[atBot] S α) ∧
-        (HasGlobalPosSol k c α (S α) ∨
-          ∃ t, N (S α) t = 0 ∧ (∀ y < t, 0 < N (S α) y) ∧
-            (∀ y ≤ t, HasDerivAt (S α) (odeRHS k c (S α y)) y)) := by
-  obtain ⟨F⟩ := family_exists P
-  obtain ⟨S,hc,hS⟩ := F.shooting P
-  refine ⟨S,hc,fun α => ?_⟩
-  obtain ⟨ht,hr,hd⟩ := hS α
-  have h := (hr.track P ht).orbit ht zero_lt_one
-  refine ⟨ht,h,fun v hv dv => tail_unique P hv ht dv hd,?_⟩
-  by_cases hn : ∀ y, 0 < N (S α) y
-  · exact Or.inl (toGlobal ht (fun y => h.original (hn y).le) hn)
-  · obtain ⟨t,he,hp,_,hd',_⟩ := h.first_zero hn
-    exact Or.inr ⟨t,he,hp,hd'⟩
-
 lemma Track.rle (h : Track k c u) (y : ℝ) : reaction u y ≤ X u y := by
   have hx : 0 ≤ X u y := sub_nonneg.mpr (h.nle y)
   have hn : nn u y ≤ 1 := max_le (h.nle y) zero_le_one
@@ -1704,16 +1547,6 @@ lemma band_of (hk : 0 < k) (hb : 0 < b) (hmax : b ≤ 1/(k+1))
   refine ⟨⟨hk,hp.trans_le hc⟩,hb,hl,by linarith,?_⟩
   nlinarith [mul_self_le_mul_self hp.le hc,Real.sq_sqrt (sub_nonneg.mpr hl.le)]
 
-lemma Orbit.fast (h : Orbit k c u) (hc : 2 ≤ c) :
-    (∀ y, 0 < strip c u y) ∧ (∀ y, 0 < N u y) := by
-  apply h.fence
-  intro y he
-  have hn := (h.at_contact he).1
-  have hl : X u y * (1-M u y) ≤ X u y :=
-    mul_le_of_le_one_right (sub_nonneg.mpr (h.nle y)) (sub_le_self _ (h.mlo y))
-  unfold X at hl ⊢
-  linarith only [hn, hl, mul_self_le_mul_self (by norm_num : (0:ℝ) ≤ 2) hc]
-
 lemma Orbit.trapped (h : Orbit k c u) (H : Band k c b) (hl : ¬Low k c b u) :
     (∀ y, 0 < strip c u y) ∧ (∀ y, 0 < N u y) := by
   apply h.fence
@@ -1731,18 +1564,6 @@ lemma Orbit.trapped (h : Orbit k c u) (H : Band k c b) (hl : ¬Low k c b u) :
           (sub_nonneg.mpr H.bl.le) hn.le) (by norm_num))
   unfold X at hx ⊢
   linarith only [hx, mul_pos (sub_pos.mpr H.bl) hn, H.speed]
-
--- The two surfaces are crossed transversally in the physical region.
-lemma Orbit.exit_B (h : Orbit k c u) (hb : 0 < b) (hm : M u y < b) :
-    ∃ r < 0, HasDerivAt (barrier k c b u) r y :=
-  ⟨_,div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (neg_neg_of_pos (sub_pos.mpr hm))
-    (add_pos_of_pos_of_nonneg (h.qpos y) (mul_nonneg h.par.dpos.le (h.rnonneg y))))
-    (mul_pos h.par.kpos hb),h.dB hb y⟩
-
-lemma Orbit.exit_m (h : Orbit k c u) (hb : 0 < b) (hm : M u y = b)
-    (hn : 0 < N u y) : ∃ r > 0, HasDerivAt (M u) r y :=
-  ⟨_,mul_pos (mul_pos (mul_pos h.par.dpos (hm.symm ▸ hb)) (sub_pos.mpr (h.mhi y)))
-    (lt_of_lt_of_le hn (le_max_left _ _)),h.dm y⟩
 
 structure Finish (c : ℝ) (u : Curve) (n m : ℝ) : Prop where
   nlim : Tendsto (N u) atTop (𝓝 n)
@@ -2187,19 +2008,6 @@ lemma Sync.later (h : Sync k c α β u v) (hy : Shared u v y) : y < clockAt u v 
   have hm : IsLocalMin f y := (h.around hy).mono fun _ ht => he.symm.trans_le (hn ht)
   exact (hp hy).ne' (hm.hasDerivAt_eq_zero (hd hy))
 
-lemma Sync.equal_density (h : Sync k c α β u v) {t : ℝ}
-    (hn : 0 < N u y) (he : N v t = N u y) :
-    y < t ∧ M u y < M v t ∧ Q v t < Q u y ∧ β * odds u y ≤ α * odds v t := by
-  have hy : Shared u v y :=
-    ⟨hn,t+1,(h.large.nstrict (lt_add_one t)).trans_eq he⟩
-  have heq : clockAt u v y = t := h.large.nstrict.injective ((h.same hy).trans he.symm)
-  obtain ⟨hm,hq,ht⟩ := h.strict hy
-  have hl := h.later hy
-  unfold tilt at ht
-  rw [heq] at hl hm hq ht
-  have hb := (div_le_div_iff₀ (h.odds_pos t) h.bp).mp ht
-  exact ⟨hl,hm,hq,by rw [mul_comm β]; exact hb⟩
-
 lemma Sync.density_lt (h : Sync k c α β u v) (hy : 0 < N u y) : N u y < N v y := by
   by_cases he : ∃ t, N v t < N u y
   · have hs : Shared u v y := ⟨hy,he⟩
@@ -2232,24 +2040,6 @@ lemma Sync.ratio_le (h : Sync k c α β u v) (y : ℝ) :
     field_simp <;> ring
   exact hr.ge_of_tendsto ht y
 
-lemma Sync.time_order (h : Sync k c α β u v) (hy : 0 < N u y) :
-    N u y < N v y ∧ M u y < M v y :=
-  ⟨h.density_lt hy,h.odds_lt ((h.ratio_le y).trans_lt ((div_lt_one₀ h.bp).mpr h.lt))⟩
-
--- Every larger parameter inherits global positivity. This also applies when
--- the smaller parameter is zero and when the larger shot saturates.
-lemma larger_global (P : Par k c) (ha : 0 ≤ α) (hab : α < β)
-    (hu : HasGlobalPosSol k c α u) :
-    ∃ v, HasGlobalPosSol k c β v ∧ ∀ y, N u y < N v y ∧ M u y < M v y := by
-  obtain ⟨S,_,hS⟩ := shooting_theorem P
-  let a : ℝ≥0 := ⟨β,(ha.trans_lt hab).le⟩
-  obtain ⟨ht,ho,_⟩ := hS a
-  have h : Sync k c α β u (S a) :=
-    ⟨as_shot P ha hu,⟨ho,a.coe_nonneg,ht⟩,hab⟩
-  have hn (y : ℝ) : 0 < N (S a) y := (hu.2.1 y).trans (h.density_lt (hu.2.1 y))
-  exact ⟨S a,toGlobal ht (fun y => ho.original (hn y).le) hn,
-    fun y => h.time_order (hu.2.1 y)⟩
-
 lemma Sync.terminal_bound (h : Sync k c α β u v)
     (hu : Tendsto (M u) atTop (𝓝 d)) (hv : Tendsto (M v) atTop (𝓝 b)) :
     β * d * (1-b) ≤ α*b*(1-d) := by
@@ -2275,22 +2065,6 @@ lemma compare_limit (P : Par k c) (ha : 0 < α) (hab : α < β)
     (hb : 0 < b) (hl : b < 1) : d < b := by
   have h : Sync k c α β u v := ⟨as_shot P ha.le hu,as_shot P (ha.trans hab).le hv,hab⟩
   exact h.terminal hm ht.snd_nhds.snd_nhds hb hl
-
--- Strict order holds up to the plateau. Both endpoints can equal one.
-lemma terminal_order (P : Par k c) (ha : 0 ≤ α) (hab : α < β)
-    (hu : HasGlobalPosSol k c α u) (hv : HasGlobalPosSol k c β v)
-    (hm : Tendsto (M u) atTop (𝓝 d)) (ht : Tendsto (M v) atTop (𝓝 b)) :
-    d < b ∨ d = 1 ∧ b = 1 := by
-  have h : Sync k c α β u v := ⟨as_shot P ha hu,as_shot P (ha.trans_lt hab).le hv,hab⟩
-  have hb := (h.large.toTrack.mpos h.large.tail h.bp 0).trans_le
-    (h.large.mmono.ge_of_tendsto ht 0)
-  have h1 : b ≤ 1 := le_of_tendsto ht (Eventually.of_forall fun y => (h.large.mhi y).le)
-  have h2 : d ≤ 1 := le_of_tendsto hm (Eventually.of_forall fun y => (h.small.mhi y).le)
-  rcases h1.eq_or_lt with he|hl
-  · rcases h2.eq_or_lt with hd|hd
-    · exact Or.inr ⟨hd,he⟩
-    · exact Or.inl (hd.trans_eq he.symm)
-  · exact Or.inl (h.terminal hm ht hb hl)
 
 lemma landing_unique (H : Band k c b) (ha : 0 ≤ α) (hb : 0 ≤ β)
     (hu : HasGlobalPosSol k c α u) (hv : HasGlobalPosSol k c β v)
@@ -2364,92 +2138,64 @@ lemma Track.dreserve (h : Track k c u) (hd : 0 < d) (y : ℝ) :
   unfold reaction lam3
   field_simp <;> ring
 
-lemma Orbit.fill (h : Orbit k c u) (H : Band k c b) (hbd : b < d)
-    (hm : d < M u t) (hr : 0 < reserve k c d u t) :
-    (∀ y, 0 < N u y) ∧ Tendsto (M u) atTop (𝓝 1) ∧
-      ∃ n > 0, Tendsto (N u) atTop (𝓝 n) := by
-  have hd := H.bp.trans hbd
-  have hw (y : ℝ) : reserve k c d u y ≤ W c u y :=
+lemma Orbit.fill (h : Orbit k c u) (H : Band k c b)
+    (hm : b < M u t) (hr : 0 < reserve k c b u t) :
+    (∀ y, 0 < N u y) ∧ Tendsto (M u) atTop (𝓝 1) := by
+  have hd := H.bp
+  have hw (y : ℝ) : reserve k c b u y ≤ W c u y :=
     sub_le_self _ (div_pos (sub_pos.mpr (h.mhi y)) (mul_pos H.kpos hd)).le
-  have hh : High c b u := ⟨t,hbd.trans hm,hr.trans_le (hw t)⟩
+  have hh : High c b u := ⟨t,hm,hr.trans_le (hw t)⟩
   have hn := (h.trapped H (h.exclusive H.bp hh)).2
   obtain ⟨n,m,f⟩ := h.finish hn
-  have hl : reserve k c d u t ≤ n := by
+  have hl : reserve k c b u t ≤ n := by
     refine ge_of_tendsto f.wlim ?_
     filter_upwards [eventually_ge_atTop t] with y hy
     refine le_trans (rise (h.dreserve hd) hy ?_) (hw y)
     intro z hz
-    have hx : d * X u z ≤ d :=
+    have hx : b * X u z ≤ b :=
       mul_le_of_le_one_right hd.le (sub_le_self _ (hn z).le)
     have he := hx.trans (hm.le.trans (h.mmono hz.1.le))
     exact div_nonneg (mul_nonneg (mul_nonneg (le_max_right _ _)
       (sub_nonneg.mpr (h.mhi z).le)) (sub_nonneg.mpr he)) (mul_pos H.cpos hd).le
   have hp := hr.trans_le hl
   have h1 := f.alternative.resolve_left hp.ne'
-  exact ⟨hn,h1 ▸ f.mlim,n,hp,f.nlim⟩
+  exact ⟨hn,h1 ▸ f.mlim⟩
 
-lemma Family.full_after (F : Family k c) (H : Band k c b) (hs : s.val < 1) :
-    ∃ β > parOf k c s, ∃ v, HasGlobalPosSol k c β v ∧ Tendsto (M v) atTop (𝓝 1) ∧
-      ∃ n > 0, Tendsto (N v) atTop (𝓝 n) := by
-  obtain ⟨d,hbd,hd⟩ := exists_between H.bl
+-- One shot near the last parameter suffices to witness the upper set.
+lemma Land.upper_nonempty (h : Land k c b F s) (H : Band k c b) :
+    (FullSet k c).Nonempty := by
   have ht := F.high_lim H.toPar
-  have hr : Tendsto (reserve k c d (F.path hiP)) atTop (𝓝 1) := by
+  have hr : Tendsto (reserve k c b (F.path hiP)) atTop (𝓝 1) := by
     have he : W c (F.path hiP) = fun _ => 1 := by
       funext x
       obtain ⟨hn,hq⟩ := F.high_const H.toPar x
       simp [W,hn,hq]
     unfold reserve
     rw [he]
-    simpa using ((ht.const_sub 1).div_const (k*d)).const_sub 1
-  obtain ⟨y,hm,hw⟩ := ((ht.eventually (lt_mem_nhds hd)).and
+    simpa using ((ht.const_sub 1).div_const (k*b)).const_sub 1
+  obtain ⟨y,hm,hw⟩ := ((ht.eventually (lt_mem_nhds H.bl)).and
     (hr.eventually (lt_mem_nhds zero_lt_one))).exists
   have hc := F.cont y
   have hM : Continuous (fun r => 1-M (F.path r) y) := continuous_const.sub hc.snd.snd
-  have hz : Continuous (fun r => reserve k c d (F.path r) y) :=
-    (F.contW y).sub (hM.div_const (k*d))
-  let U := {r | d < M (F.path r) y ∧ 0 < reserve k c d (F.path r) y}
+  have hz : Continuous (fun r => reserve k c b (F.path r) y) :=
+    (F.contW y).sub (hM.div_const (k*b))
+  let U := {r | b < M (F.path r) y ∧ 0 < reserve k c b (F.path r) y}
   have hU : U ∈ 𝓝 hiP := ((hc.snd.snd.tendsto hiP).eventually (lt_mem_nhds hm)).and
     ((hz.tendsto hiP).eventually (lt_mem_nhds hw))
-  obtain ⟨r,hsr,hr',h1,h2⟩ := near_last hs hU
-  obtain ⟨hp,h3,n,hn,h4⟩ := (F.orbit H.toPar hr').fill H hbd h1 h2
-  have hshift := tendsto_atTop_add_const_right atTop (delay c r) tendsto_id
-  exact ⟨parOf k c r,par_strict H.toPar hsr hr',F.shot r,F.global H.toPar hr' hp,
-    h3.comp hshift,n,hn,h4.comp hshift⟩
-
-lemma Land.saturation (h : Land k c b F s) (H : Band k c b) :
-    ∃ A > parOf k c s, ∀ β ≥ A,
-      ∃ v, HasGlobalPosSol k c β v ∧ Tendsto (M v) atTop (𝓝 1) ∧
-        ∃ n > 0, Tendsto (N v) atTop (𝓝 n) := by
-  obtain ⟨A,hA,u,hu,hm,n,hn,ht⟩ := F.full_after H h.right
-  have ha := (par_pos k c h.left).trans hA
-  refine ⟨A,hA,fun β hβ => ?_⟩
-  rcases hβ.eq_or_lt with he|he
-  · subst β
-    exact ⟨u,hu,hm,n,hn,ht⟩
-  obtain ⟨v,hv,hgt⟩ := larger_global H.toPar ha.le he hu
-  obtain ⟨z,m,f⟩ := (global_orbit H.toPar (ha.trans he).le hv).finish hv.2.1
-  have hz := hn.trans_le (le_of_tendsto_of_tendsto ht f.nlim
-    (Eventually.of_forall fun y => (hgt y).1.le))
-  have h1 := f.alternative.resolve_left hz.ne'
-  exact ⟨v,hv,h1 ▸ f.mlim,z,hz,f.nlim⟩
-
-lemma Land.upper_nonempty (h : Land k c b F s) (H : Band k c b) :
-    (FullSet k c).Nonempty := by
-  obtain ⟨β,hb,hfull⟩ := h.saturation H
-  obtain ⟨v,hv,ht,_⟩ := hfull β le_rfl
-  have h0 := (alpha0_bounds (par_pos k c h.left) (h.solution H.toPar).1).2
-  exact ⟨β,h0.trans_lt hb,v,hv,ht⟩
+  obtain ⟨r,hsr,hr',h1,h2⟩ := near_last h.right hU
+  obtain ⟨hp,h3⟩ := (F.orbit H.toPar hr').fill H h1 h2
+  have bound := (alpha0_bounds (par_pos k c h.left) (h.solution H.toPar).1).2
+  exact ⟨_,bound.trans_lt (par_strict H.toPar hsr hr'),F.shot r,F.global H.toPar hr' hp,
+    h3.comp (tendsto_atTop_add_const_right atTop (delay c r) tendsto_id)⟩
 
 -- For any larger level d the selected orbit exits low. This is stable in s,
 -- even at k*b = 1-b, since no strip estimate at d is needed.
 lemma Land.low_above (h : Land k c b F s) (P : Par k c) (hbd : b < d) (hd : 0 < d) :
     Low k c d (F.path s) := by
   have hn : Tendsto (N (F.path s)) atTop (𝓝 0) := h.lim.fst_nhds
-  have hq : Tendsto (Q (F.path s)) atTop (𝓝 0) := by
-    simpa [Q] using! h.lim.snd_nhds.fst_nhds.neg
   have hm : Tendsto (M (F.path s)) atTop (𝓝 b) := h.lim.snd_nhds.snd_nhds
   have hw : Tendsto (W c (F.path s)) atTop (𝓝 0) := by
-    simpa only [W,zero_div,sub_zero] using! hn.sub (hq.div_const c)
+    simpa [W, Q] using! hn.sub (h.lim.snd_nhds.fst_nhds.neg.div_const c)
   have hb := hw.sub (((hn.const_sub 1).mul (hm.const_sub d)).div_const (k*d))
   have he : 0 - (1-0)*(d-b)/(k*d) < 0 := by
     simpa using neg_neg_of_pos (div_pos (sub_pos.mpr hbd) (mul_pos P.kpos hd))
@@ -2529,14 +2275,6 @@ lemma ric_limit (P : Par k c) (ha : 0 ≤ α) (hu : HasGlobalPosSol k c α u)
     rw [show z-t = c/(L/2) by unfold z; ring, mul_div_cancel₀ _ he.ne']
   linarith [(ric_bounds P ha hu z).2,(ric_bounds P ha hu t).1]
 
-lemma speed_necessary (P : Par k c) (ha : 0 ≤ α) (hu : HasGlobalPosSol k c α u)
-    (hm : Tendsto (M u) atTop (𝓝 d)) (hd : d < 1) : 1-d ≤ c^2/4 := by
-  obtain ⟨n,m,f⟩ := (global_orbit P ha hu).finish hu.2.1
-  have he := tendsto_nhds_unique f.mlim hm
-  subst m
-  have hzero := f.alternative.resolve_right hd.ne
-  exact ric_limit P ha hu (hzero ▸ f.nlim) hm
-
 lemma critical_eq (H : Band k c b) (hc : c = 2*Real.sqrt (1-b))
     (ha : 0 < α) (hu : HasGlobalPosSol k c α u)
     (ht : Tendsto u atTop (𝓝 (0,0,b))) : alpha0 k c = α := by
@@ -2544,72 +2282,12 @@ lemma critical_eq (H : Band k c b) (hc : c = 2*Real.sqrt (1-b))
     (show α ≤ sInf (PosSet k c) from le_csInf ⟨α,ha,u,hu⟩ ?_)
   rintro β ⟨hβ,v,hv⟩
   by_contra! hlt
-  obtain ⟨d,_,hm⟩ := (global_orbit H.toPar hβ.le hv).mlim
-  have hd := compare_limit H.toPar hβ hlt hv hu hm ht H.bp H.bl
-  have hsp := speed_necessary H.toPar hβ.le hv hm (hd.trans H.bl)
+  obtain ⟨n,d,f⟩ := (global_orbit H.toPar hβ.le hv).finish hv.2.1
+  have hd := compare_limit H.toPar hβ hlt hv hu f.mlim ht H.bp H.bl
+  have hzero := f.alternative.resolve_right (hd.trans H.bl).ne
+  have hsp := ric_limit H.toPar hβ.le hv (hzero ▸ f.nlim) f.mlim
   rw [hc] at hsp
   nlinarith [Real.sq_sqrt (sub_nonneg.mpr H.bl.le)]
-
--- Endpoint checks. At and above speed two the zero shot is a genuine
--- positive Fisher wave. Below two it cannot be globally positive.
-lemma fast_exists (P : Par k c) (hc : 2 ≤ c) (ha : 0 ≤ α) :
-    ∃ u, HasGlobalPosSol k c α u := by
-  obtain ⟨F⟩ := family_exists P
-  obtain ⟨s,hs,rfl⟩ := par_onto P ha
-  exact ⟨_,F.global P hs ((F.orbit P hs).fast hc).2⟩
-
-lemma fast_zero (P : Par k c) (hc : 2 ≤ c) :
-    alpha0 k c = 0 ∧ ∃ u, HasGlobalPosSol k c 0 u ∧ Tendsto u atTop (𝓝 (0,0,0)) := by
-  obtain ⟨u,hu⟩ := fast_exists P hc (show (0:ℝ) ≤ 1 by norm_num)
-  have hn := (alpha0_bounds zero_lt_one hu).1
-  refine ⟨le_antisymm ?_ hn,?_⟩
-  · by_contra! h
-    obtain ⟨v,hv⟩ := fast_exists P hc (half_pos h).le
-    linarith [(alpha0_bounds (half_pos h) hv).2]
-  · obtain ⟨v,hv⟩ := fast_exists P hc (le_refl (0:ℝ))
-    obtain ⟨n,m,f⟩ := (global_orbit P le_rfl hv).finish hv.2.1
-    have h0 : M v = fun _ => 0 := funext (zero_shot P hv)
-    have hm := tendsto_nhds_unique f.mlim (show Tendsto (M v) atTop (𝓝 0) by
-      rw [h0]; exact tendsto_const_nhds)
-    subst m
-    have hn' := f.alternative.resolve_right zero_ne_one
-    subst n
-    exact ⟨v,hv,f.limit⟩
-
-lemma slow_zero (P : Par k c) (hc : c < 2) : ¬HasGlobalPosSol k c 0 u := by
-  intro hu
-  have h0 : M u = fun _ => 0 := funext (zero_shot P hu)
-  have hm : Tendsto (M u) atTop (𝓝 0) := by rw [h0]; exact tendsto_const_nhds
-  have h := speed_necessary P le_rfl hu hm zero_lt_one
-  linarith only [h,mul_self_lt_mul_self P.cpos.le hc]
-
--- A zero of the clipped zero shot is simple. A fixed later negative value
--- therefore excludes a whole interval of small positive parameters.
-lemma slow_positive (H : Band k c b) (hc : c < 2) : 0 < alpha0 k c := by
-  obtain ⟨F⟩ := family_exists H.toPar
-  obtain ⟨s,h⟩ := F.land H
-  have hp : (PosSet k c).Nonempty :=
-    ⟨parOf k c s,par_pos k c h.left,F.shot s,(h.solution H.toPar).1⟩
-  have hbad : ¬∀ y, 0 < N (F.path loP) y := by
-    intro hn
-    have hz := F.global H.toPar (s := loP) zero_lt_one hn
-    rw [show parOf k c loP = 0 by simp [parOf,loP]] at hz
-    exact slow_zero H.toPar hc hz
-  obtain ⟨t,_,_,ht,_⟩ := (F.orbit H.toPar (s := loP) zero_lt_one).first_zero hbad
-  let U := {r : UnitP | N (F.path r) (t+1) < 0}
-  have hU : U ∈ 𝓝 loP :=
-    ((F.cont (t+1)).fst.tendsto loP).eventually (gt_mem_nhds (ht (t+1) (lt_add_one t)))
-  obtain ⟨r,hr,hr',hl⟩ := near_right (s := loP) zero_lt_one hU
-  refine (par_pos k c (s := r) hr).trans_le
-    (show parOf k c r ≤ sInf (PosSet k c) from le_csInf hp ?_)
-  rintro β ⟨hβ,v,hv⟩
-  obtain ⟨w,hw,rfl⟩ := par_onto H.toPar hβ.le
-  by_contra! he
-  have hwr : w ≤ r := le_of_not_gt fun h' => he.asymm (par_strict H.toPar h' hw)
-  have hneg : N (F.path w) (t+1) < 0 := hl w w.property.1 hwr
-  have hpos := hv.2.1 (t+1-delay c w)
-  rw [F.matches H.toPar hw hv,Family.shot,sub_add_cancel] at hpos
-  exact hneg.asymm hpos
 
 end Tumour
 

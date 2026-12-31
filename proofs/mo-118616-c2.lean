@@ -1,85 +1,58 @@
 import OMAStatements.S_mo_118616_c2
 
-namespace OMA.P_mo_118616_c2
-open OMA.S_mo_118616_c2
+-- Credit: @yhay81 (original Lean disproof, commit 2b50d9c72ac9)
+-- Source: https://mathoverflow.net/a/118642 (Misha)
 
-/-- The step function on the integers. -/
-noncomputable def H (i : ℤ) : ℂ := if 0 ≤ i then 1 else 0
+/-!
+Use complementary values on the two copies of ℤ, including at zero.
+This convention also appears in @dr-jun's PR #397611. Left reflection
+then changes the value by exactly one in norm at every point.
+-/
 
-/-- The step function on rotations, extended by `F (z * s) = F z`. -/
-noncomputable def F : DihedralGroup 0 → ℂ
-  | .r i => H i
-  | .sr i => H (-(show ℤ from i))
+open DihedralGroup OMA.S_mo_118616_c2
 
-theorem H_shift (i j : ℤ) (h : H (i + j) - H i ≠ 0) : -|j| ≤ i ∧ i ≤ |j| := by
-  have h1 := neg_abs_le j
-  have h2 := le_abs_self j
-  by_contra hc
-  apply h
-  unfold H
-  by_cases h0 : 0 ≤ i
-  · rw [if_pos h0, if_pos (by omega), sub_self]
-  · rw [if_neg h0, if_neg (by omega), sub_self]
+private noncomputable def step (i : ℤ) : ℂ := if 0 ≤ i then 1 else 0
 
-theorem right_mem (g : DihedralGroup 0) : Memℓp (rightReg g F - F) 2 := by
-  have key : Memℓp (rightReg g F - F) 0 := by
-    rw [memℓp_zero_iff]
-    obtain ⟨j, hj⟩ : ∃ j : ℤ, g = .r j ∨ g = .sr j := by
-      cases g with
-      | r j => exact ⟨j, Or.inl rfl⟩
-      | sr j => exact ⟨j, Or.inr rfl⟩
-    have fin : (Set.Icc (-|j|) |j|).Finite := Set.finite_Icc _ _
-    refine ((fin.image (fun i : ℤ => (DihedralGroup.r i : DihedralGroup 0))).union
-      (fin.image (fun i : ℤ => (DihedralGroup.sr i : DihedralGroup 0)))).subset ?_
-    rintro (i | i) hx
-    · refine Or.inl ⟨i, ?_, rfl⟩
-      rcases hj with rfl | rfl
-      · exact H_shift i j hx
-      · have hx' : H (-((j : ℤ) - (show ℤ from i))) - H i ≠ 0 := hx
-        rw [show -((j : ℤ) - (show ℤ from i)) = (show ℤ from i) + -j by ring] at hx'
-        have := H_shift _ _ hx'
-        rwa [abs_neg] at this
-    · refine Or.inr ⟨i, ?_, rfl⟩
-      have aux : ∀ i : ℤ, -|j| ≤ -i ∧ -i ≤ |j| → i ∈ Set.Icc (-|j|) |j| := by
-        intro i h
-        constructor <;> linarith [h.1, h.2]
-      apply aux
-      rcases hj with rfl | rfl
-      · have hx' : H (-((show ℤ from i) + j)) - H (-(show ℤ from i)) ≠ 0 := hx
-        rw [show -((show ℤ from i) + j) = -(show ℤ from i) + -j by ring] at hx'
-        have := H_shift _ _ hx'
-        rwa [abs_neg] at this
-      · have hx' : H (j - (show ℤ from i)) - H (-(show ℤ from i)) ≠ 0 := hx
-        rw [show j - (show ℤ from i) = -(show ℤ from i) + j by ring] at hx'
-        exact H_shift _ _ hx'
-  exact key.of_exponent_ge (by simp)
+private noncomputable def side : DihedralGroup 0 → ℂ
+  | .r i => step i
+  | .sr i => 1 - step i
 
-theorem left_not_mem : ¬ Memℓp (leftReg (DihedralGroup.sr 0 : DihedralGroup 0) F - F) 2 := by
-  intro h
-  have hs := h.summable (by norm_num)
-  have inj : Function.Injective
-      (fun n : ℕ => (DihedralGroup.r ((n : ℤ) + 1 : ℤ) : DihedralGroup 0)) := by
-    intro a b hab
-    have : ((a : ℤ) + 1 : ℤ) = (b : ℤ) + 1 := DihedralGroup.r.inj hab
-    omega
-  have h1 := hs.comp_injective inj
-  have h2 : ∀ n : ℕ, (leftReg (DihedralGroup.sr 0 : DihedralGroup 0) F - F)
-      (DihedralGroup.r ((n : ℤ) + 1 : ℤ)) = -1 := by
-    intro n
-    change H (-((0 : ℤ) + ((n : ℤ) + 1))) - H ((n : ℤ) + 1) = -1
-    unfold H
-    rw [if_neg (by omega), if_pos (by omega)]
-    norm_num
-  have h3 : Summable (fun _ : ℕ => (1 : ℝ)) := by
-    refine h1.congr fun n => ?_
-    simp only [Function.comp, h2]
-    simp
-  have h4 := h3.tendsto_atTop_zero
-  exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h4)
-
-end OMA.P_mo_118616_c2
+private lemma right_mem (g : DihedralGroup 0) : Memℓp (rightReg g side - side) 2 := by
+  refine (memℓp_zero ?_).of_exponent_ge zero_le
+  obtain ⟨j, hj⟩ : ∃ j : ℤ, g = r j ∨ g = sr j := by
+    cases g with
+    | r j => exact ⟨j, Or.inl rfl⟩
+    | sr j => exact ⟨j, Or.inr rfl⟩
+  have fixed (i : ℤ) (hi : i ∉ Set.Icc (-|j|) |j|) :
+      side (r i * g) = side (r i) ∧ side (sr i * g) = side (sr i) := by
+    simp only [Set.mem_Icc] at hi
+    have h₁ := neg_abs_le j
+    have h₂ := le_abs_self j
+    rcases hj with rfl | rfl
+    · have e : step (i + j) = step i := by
+        unfold step
+        split_ifs <;> first | rfl | omega
+      exact ⟨e, congrArg (fun z : ℂ => 1 - z) e⟩
+    · have e : step (j - i) = 1 - step i := by
+        unfold step
+        split_ifs <;> simp <;> omega
+      exact ⟨(congrArg (fun z : ℂ => 1 - z) e).trans (sub_sub_cancel 1 _), e⟩
+  have fin := Set.finite_Icc (-|j|) |j|
+  refine ((fin.image (r (n := 0))).union (fin.image (sr (n := 0)))).subset ?_
+  rintro (i | i) hx
+  · refine Or.inl ⟨i, ?_, rfl⟩
+    by_contra hi
+    exact hx (sub_eq_zero.mpr (fixed i hi).1)
+  · refine Or.inr ⟨i, ?_, rfl⟩
+    by_contra hi
+    exact hx (sub_eq_zero.mpr (fixed i hi).2)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_118616_c2.main) := by
   intro h
-  exact OMA.P_mo_118616_c2.left_not_mem
-    (h (DihedralGroup 0) OMA.P_mo_118616_c2.F OMA.P_mo_118616_c2.right_mem (DihedralGroup.sr 0))
+  have hs := (h _ side right_mem (sr 0)).summable (by norm_num)
+  have bad : Summable (fun _ : DihedralGroup 0 => (1 : ℝ)) := by
+    refine hs.congr ?_
+    rintro (i | i) <;>
+      simp only [Pi.sub_apply, leftReg, inv_sr, sr_mul_r, sr_mul_sr, zero_add, sub_zero, side, step] <;>
+      split <;> simp
+  exact one_ne_zero ((summable_const_iff _).mp bad)

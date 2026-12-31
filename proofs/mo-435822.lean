@@ -36,13 +36,6 @@ private theorem flat_of_annihilation {A M : Type*} [CommRing A] [IsBezout A]
   have hbg : b • g = 0 := Subtype.ext (by change b * a = 0; rw [mul_comm, hab])
   rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', hbg, TensorProduct.zero_tmul]
 
-private theorem quotientFrobenius_mk {R : Type*} [CommRing R] [IsLocalRing R]
-    {p : ℕ} (hp : p.Prime) {π : R} (hπ : π ∈ IsLocalRing.maximalIdeal R)
-    (hdiv : π ^ p ∣ (p : R)) (x : R) :
-    quotientFrobenius p hp π hπ hdiv (Ideal.Quotient.mk _ x) =
-      Ideal.Quotient.mk _ (x ^ p) := by
-  exact (map_pow (Ideal.Quotient.mk _) x p).symm
-
 end OMA.S_mo_435822
 
 open OMA.S_mo_435822 in
@@ -67,17 +60,15 @@ theorem OMA.solution : type_of% @OMA.S_mo_435822.main := by
       Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton.mpr hx)
     exact ⟨1, r w, by rw [hzero, zero_mul], (one_smul A (r w)).symm⟩
   obtain ⟨b, hb⟩ := (ValuationRing.dvd_total x π).resolve_right hx
-  have hx0 : x ≠ 0 := by
-    intro he
-    exact (isRegular_iff_ne_zero.mp hreg) (by simpa [he] using hb)
+  have hx0 : x ≠ 0 := by aesop
   have hsmul (v u : R) : q v • r u = r (v ^ p * u) := by
     change quotientFrobenius p hp π hπ hdiv (q v) * r u = r (v ^ p * u)
-    rw [quotientFrobenius_mk hp hπ hdiv, map_mul]
+    rfl
   rw [hsmul] at haz
   obtain ⟨y, hy⟩ := Ideal.mem_span_singleton.mp (Ideal.Quotient.eq_zero_iff_mem.mp haz)
   have hw : w = b ^ p * y := mul_left_cancel₀ (pow_ne_zero _ hx0) (by
     simpa only [hb, mul_pow, mul_assoc] using hy)
   refine ⟨q b, r y, ?_, ?_⟩
   · rw [← map_mul, ← hb]
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self π)
+    aesop
   · rw [hsmul, hw]

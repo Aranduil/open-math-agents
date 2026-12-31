@@ -1,0 +1,110 @@
+import OMAReductions.R_mo_191889_R3_H3_R1_H3_R1_H1_R1_H2_R1
+import Mathlib
+
+open private OMA.R_mo_191889_R3_H3_R1.compositeIndex
+  OMA.R_mo_191889_R3_H3_R1.block
+  OMA.R_mo_191889_R3_H3_R1.block_sound
+  from OMAReductions.R_mo_191889_R3_H3_R1
+
+private abbrev B := OMA.R_mo_191889_R3_H3_R1.block OMA.R_mo_191889_R3_H3_R1.compositeIndex
+private abbrev R (l h : ℕ) := ∀ i : ℕ, l ≤ i → i < h → OMA.R_mo_191889_R3_H3_R1.compositeIndex i = true
+private theorem seg {l n : ℕ} (h : B l n = true) : R l (l+2^n) :=
+  fun _ lo hi => OMA.R_mo_191889_R3_H3_R1.block_sound h lo hi
+private theorem joinSeg {l m h : ℕ} (a : R l m) (b : R m h) : R l h := by
+  intro i il ih
+  rcases lt_or_ge i m with e|e
+  · exact a i il e
+  · exact b i e ih
+
+private theorem c0 : B 1128378 12 = true := by decide +kernel
+private theorem c1 : B 1132474 12 = true := by decide +kernel
+private theorem c2 : B 1136570 12 = true := by decide +kernel
+private theorem c3 : B 1140666 12 = true := by decide +kernel
+private theorem c4 : B 1144762 12 = true := by decide +kernel
+private theorem c5 : B 1148858 12 = true := by decide +kernel
+private theorem c6 : B 1152954 12 = true := by decide +kernel
+private theorem c7 : B 1157050 12 = true := by decide +kernel
+private theorem c8 : B 1161146 12 = true := by decide +kernel
+private theorem c9 : B 1165242 12 = true := by decide +kernel
+private theorem c10 : B 1169338 12 = true := by decide +kernel
+private theorem c11 : B 1173434 12 = true := by decide +kernel
+private theorem c12 : B 1177530 12 = true := by decide +kernel
+private theorem c13 : B 1181626 12 = true := by decide +kernel
+private theorem c14 : B 1185722 12 = true := by decide +kernel
+private theorem c15 : B 1189818 12 = true := by decide +kernel
+private theorem c16 : B 1193914 12 = true := by decide +kernel
+private theorem c17 : B 1198010 12 = true := by decide +kernel
+private theorem c18 : B 1202106 12 = true := by decide +kernel
+private theorem c19 : B 1206202 12 = true := by decide +kernel
+private theorem c20 : B 1210298 12 = true := by decide +kernel
+private theorem c21 : B 1214394 12 = true := by decide +kernel
+private theorem c22 : B 1218490 12 = true := by decide +kernel
+private theorem c23 : B 1222586 12 = true := by decide +kernel
+private theorem c24 : B 1226682 12 = true := by decide +kernel
+private theorem c25 : B 1230778 12 = true := by decide +kernel
+private theorem c26 : B 1234874 12 = true := by decide +kernel
+private theorem c27 : B 1238970 12 = true := by decide +kernel
+private theorem c28 : B 1243066 12 = true := by decide +kernel
+private theorem c29 : B 1247162 12 = true := by decide +kernel
+private theorem c30 : B 1251258 12 = true := by decide +kernel
+private theorem c31 : B 1255354 12 = true := by decide +kernel
+private theorem c32 : B 1259450 12 = true := by decide +kernel
+private theorem c33 : B 1263546 12 = true := by decide +kernel
+private theorem c34 : B 1267642 12 = true := by decide +kernel
+private theorem c35 : B 1271738 12 = true := by decide +kernel
+private theorem c36 : B 1275834 12 = true := by decide +kernel
+private theorem c37 : B 1279930 12 = true := by decide +kernel
+private theorem c38 : B 1284026 12 = true := by decide +kernel
+private theorem c39 : B 1288122 12 = true := by decide +kernel
+private theorem c40 : B 1292218 12 = true := by decide +kernel
+private theorem c41 : B 1296314 12 = true := by decide +kernel
+private theorem c42 : B 1300410 12 = true := by decide +kernel
+private theorem c43 : B 1304506 12 = true := by decide +kernel
+private theorem c44 : B 1308602 12 = true := by decide +kernel
+private theorem c45 : B 1312698 12 = true := by decide +kernel
+private theorem c46 : B 1316794 12 = true := by decide +kernel
+private theorem c47 : B 1320890 12 = true := by decide +kernel
+private theorem c48 : B 1324986 12 = true := by decide +kernel
+private theorem c49 : B 1329082 12 = true := by decide +kernel
+private theorem c50 : B 1333178 12 = true := by decide +kernel
+private theorem c51 : B 1337274 12 = true := by decide +kernel
+private theorem c52 : B 1341370 12 = true := by decide +kernel
+private theorem c53 : B 1345466 12 = true := by decide +kernel
+private theorem c54 : B 1349562 12 = true := by decide +kernel
+private theorem c55 : B 1353658 12 = true := by decide +kernel
+private theorem c56 : B 1357754 12 = true := by decide +kernel
+private theorem c57 : B 1361850 12 = true := by decide +kernel
+private theorem c58 : B 1365946 12 = true := by decide +kernel
+private theorem c59 : B 1370042 12 = true := by decide +kernel
+private theorem c60 : B 1374138 12 = true := by decide +kernel
+private theorem c61 : B 1378234 12 = true := by decide +kernel
+private theorem c62 : B 1382330 12 = true := by decide +kernel
+private theorem c63 : B 1386426 12 = true := by decide +kernel
+private theorem c64 : B 1390522 12 = true := by decide +kernel
+private theorem c65 : B 1394618 12 = true := by decide +kernel
+private theorem c66 : B 1398714 12 = true := by decide +kernel
+private theorem c67 : B 1402810 12 = true := by decide +kernel
+private theorem c68 : B 1406906 12 = true := by decide +kernel
+private theorem c69 : B 1411002 12 = true := by decide +kernel
+private theorem c70 : B 1415098 12 = true := by decide +kernel
+private theorem c71 : B 1419194 12 = true := by decide +kernel
+private theorem c72 : B 1423290 12 = true := by decide +kernel
+private theorem c73 : B 1427386 12 = true := by decide +kernel
+private theorem c74 : B 1431482 12 = true := by decide +kernel
+private theorem c75 : B 1435578 12 = true := by decide +kernel
+private theorem c76 : B 1439674 12 = true := by decide +kernel
+private theorem c77 : B 1443770 12 = true := by decide +kernel
+private theorem c78 : B 1447866 12 = true := by decide +kernel
+private theorem c79 : B 1451962 12 = true := by decide +kernel
+private theorem c80 : B 1456058 12 = true := by decide +kernel
+private theorem c81 : B 1460154 11 = true := by decide +kernel
+private theorem c82 : B 1462202 9 = true := by decide +kernel
+private theorem c83 : B 1462714 6 = true := by decide +kernel
+private theorem c84 : B 1462778 5 = true := by decide +kernel
+private theorem c85 : B 1462810 4 = true := by decide +kernel
+private theorem c86 : B 1462826 3 = true := by decide +kernel
+private theorem c87 : B 1462834 2 = true := by decide +kernel
+
+set_option maxHeartbeats 0 in
+theorem OMA.solution : OMA.R_mo_191889_R3_H3_R1_H3_R1_H1_R1_H2_R1.H3 :=
+  (joinSeg (joinSeg (joinSeg (joinSeg (joinSeg (joinSeg (seg c0) (seg c1)) (joinSeg (seg c2) (joinSeg (seg c3) (seg c4)))) (joinSeg (joinSeg (seg c5) (joinSeg (seg c6) (seg c7))) (joinSeg (seg c8) (joinSeg (seg c9) (seg c10))))) (joinSeg (joinSeg (joinSeg (seg c11) (seg c12)) (joinSeg (seg c13) (joinSeg (seg c14) (seg c15)))) (joinSeg (joinSeg (seg c16) (joinSeg (seg c17) (seg c18))) (joinSeg (seg c19) (joinSeg (seg c20) (seg c21)))))) (joinSeg (joinSeg (joinSeg (joinSeg (seg c22) (seg c23)) (joinSeg (seg c24) (joinSeg (seg c25) (seg c26)))) (joinSeg (joinSeg (seg c27) (joinSeg (seg c28) (seg c29))) (joinSeg (seg c30) (joinSeg (seg c31) (seg c32))))) (joinSeg (joinSeg (joinSeg (seg c33) (seg c34)) (joinSeg (seg c35) (joinSeg (seg c36) (seg c37)))) (joinSeg (joinSeg (seg c38) (joinSeg (seg c39) (seg c40))) (joinSeg (seg c41) (joinSeg (seg c42) (seg c43))))))) (joinSeg (joinSeg (joinSeg (joinSeg (joinSeg (seg c44) (seg c45)) (joinSeg (seg c46) (joinSeg (seg c47) (seg c48)))) (joinSeg (joinSeg (seg c49) (joinSeg (seg c50) (seg c51))) (joinSeg (seg c52) (joinSeg (seg c53) (seg c54))))) (joinSeg (joinSeg (joinSeg (seg c55) (seg c56)) (joinSeg (seg c57) (joinSeg (seg c58) (seg c59)))) (joinSeg (joinSeg (seg c60) (joinSeg (seg c61) (seg c62))) (joinSeg (seg c63) (joinSeg (seg c64) (seg c65)))))) (joinSeg (joinSeg (joinSeg (joinSeg (seg c66) (seg c67)) (joinSeg (seg c68) (joinSeg (seg c69) (seg c70)))) (joinSeg (joinSeg (seg c71) (joinSeg (seg c72) (seg c73))) (joinSeg (seg c74) (joinSeg (seg c75) (seg c76))))) (joinSeg (joinSeg (joinSeg (seg c77) (seg c78)) (joinSeg (seg c79) (joinSeg (seg c80) (seg c81)))) (joinSeg (joinSeg (seg c82) (joinSeg (seg c83) (seg c84))) (joinSeg (seg c85) (joinSeg (seg c86) (seg c87))))))))

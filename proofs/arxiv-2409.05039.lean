@@ -55,31 +55,15 @@ theorem kernel_exists (E : Digraph (Fin n)) (key : Fin n → ℤ)
   induction X using Finset.strongInduction with
   | H X ih =>
     rcases X.eq_empty_or_nonempty with hX | hne
-    · exact ⟨∅, empty_subset _, by simp, by simp [hX]⟩
+    · simp_all
     · obtain ⟨s, hsX, hsmin⟩ := X.exists_min_image key hne
       set X' := X.filter (fun x => x ≠ s ∧ ¬ E.Adj s x) with hX'
       have hlt : X' ⊂ X := filter_ssubset.2 ⟨s, hsX, by simp⟩
       obtain ⟨Y', hY'X', hY'st, hY'cov⟩ := ih X' hlt
       have hY'X : Y' ⊆ X := hY'X'.trans (filter_subset _ _)
       refine ⟨insert s Y', insert_subset hsX hY'X, ?_, ?_⟩
-      · intro y hy y' hy' hadj
-        rw [mem_insert] at hy hy'
-        rcases hy with rfl | hy <;> rcases hy' with rfl | hy'
-        · exact lt_irrefl _ (hkey _ _ hadj)
-        · exact (mem_filter.1 (hY'X' hy')).2.2 hadj
-        · have h1 := hkey _ _ hadj
-          have h2 := hsmin y (hY'X hy)
-          exact absurd h1 (not_lt.2 h2)
-        · exact hY'st y hy y' hy' hadj
-      · intro x hx
-        by_cases hxs : x = s
-        · exact Or.inl (hxs ▸ mem_insert_self _ _)
-        by_cases hsx : E.Adj s x
-        · exact Or.inr ⟨s, mem_insert_self _ _, hsx⟩
-        have hxX' : x ∈ X' := mem_filter.2 ⟨hx, hxs, hsx⟩
-        rcases hY'cov x hxX' with h | ⟨y, hy, hyx⟩
-        · exact Or.inl (mem_insert_of_mem h)
-        · exact Or.inr ⟨y, mem_insert_of_mem hy, hyx⟩
+      · grind
+      · grind
 
 theorem modstep {K s : ℕ} (hK : 0 < K) (h : (s + 1) % K ≠ 0) : (s + 1) % K = s % K + 1 := by
   have h1 := Nat.mod_add_div s K
@@ -89,7 +73,7 @@ theorem modstep {K s : ℕ} (hK : 0 < K) (h : (s + 1) % K ≠ 0) : (s + 1) % K =
     rw [e, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt h3]
   · exfalso
     apply h
-    have e : s + 1 = K * (s / K + 1) := by rw [Nat.mul_succ]; omega
+    have e : s + 1 = K * (s / K + 1) := by grind
     rw [e, Nat.mul_mod_right]
 
 theorem cls {K t c : ℕ} (hK : 0 < K) (hc : c < K) :
@@ -101,14 +85,10 @@ theorem cls {K t c : ℕ} (hK : 0 < K) (hc : c < K) :
   rcases Nat.lt_or_ge (t % K + c) K with h | h
   · rw [Nat.mod_eq_of_lt h]
     constructor
-    · intro h0
-      have : t % K = 0 := by omega
-      rw [this, Nat.sub_zero, Nat.mod_self]
-      omega
+    · simp_all
     · intro h1
       by_cases h0 : t % K = 0
-      · rw [h0, Nat.sub_zero, Nat.mod_self] at h1
-        omega
+      · simp_all
       · rw [Nat.mod_eq_of_lt (by omega)] at h1
         omega
   · have e : (t % K + c) % K = t % K + c - K := by
@@ -121,8 +101,7 @@ theorem cls {K t c : ℕ} (hK : 0 < K) (hc : c < K) :
       omega
     · intro h1
       by_cases h0 : t % K = 0
-      · rw [h0, Nat.sub_zero, Nat.mod_self] at h1
-        omega
+      · omega
       · rw [Nat.mod_eq_of_lt (by omega)] at h1
         omega
 
@@ -206,11 +185,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2409_05039.main := by
     obtain ⟨Z, hZY, hZst, hZcov⟩ := kernel_exists B (fun v => -key v)
       (fun x y h => by simp only [neg_lt_neg_iff]; exact h.2) Y
     refine ⟨Z, ⟨?_, ?_⟩, (card_le_card hZY).trans (card_le_card hYX), ?_⟩
-    · intro z hz z' hz' hadj
-      have hne : z ≠ z' := fun h => hloop z (h ▸ hadj)
-      rcases lt_or_gt_of_ne (hkey_ne z z' hne) with h | h
-      · exact hYst z (hZY hz) z' (hZY hz') ⟨hadj, h⟩
-      · exact hZst z hz z' hz' ⟨hadj, h⟩
+    · grind
     · intro v
       obtain ⟨x, hx, m, hm, hw⟩ := hcover c hc (d v) v rfl
       have hmK : m ≤ K - 1 := by
@@ -266,9 +241,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2409_05039.main := by
       constructor
       · rintro (h | h)
         · exact Or.inl h
-        · by_cases hv : v = r
-          · exact Or.inl hv
-          · exact Or.inr ⟨hv, h⟩
+        · omega
       · rintro (h | ⟨-, h⟩)
         · exact Or.inl h
         · exact Or.inr h

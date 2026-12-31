@@ -1,1655 +1,1056 @@
 import OMAStatements.S_mo_163011
+import Mathlib
 
+-- Credit: @pankajarm
+
+namespace OMA.X163011
 open OMA.S_mo_163011
 
-namespace OMA.P_mo_163011
+instance abAdd (A : AbGroup) : Add A.Carrier := ⟨A.add⟩
+instance abZero (A : AbGroup) : Zero A.Carrier := ⟨A.zero⟩
+instance abNeg (A : AbGroup) : Neg A.Carrier := ⟨A.neg⟩
 
-local instance {G : FiniteGroup} {S : GSimplicialSet G} {k : Nat} : DecidableEq (S.simplex k) := S.dec k
-local instance {G : FiniteGroup} {S : GSimplicialSet G} {k : Nat} : DecidableEq (Orbit S k) := orbitDecEq S k
+abbrev abACG (A : AbGroup) : AddCommGroup A.Carrier :=
+  { AddGroup.ofLeftAxioms (G := A.Carrier) (fun a b c => A.add_assoc a b c)
+      (fun a => A.zero_add a) (fun a => A.neg_add_cancel a) with
+    add_comm := fun a b => A.add_comm a b }
 
-/-! ## Section 1: Basic AbGroup, nsmul, finSum, and Homology lemmas -/
+instance abACGi (A : AbGroup) : AddCommGroup A.Carrier := abACG A
 
-private theorem ab_add_zero (A : AbGroup) (a : A.Carrier) : A.add a A.zero = a :=
-  Eq.trans (A.add_comm a A.zero) (A.zero_add a)
+theorem add_def (A : AbGroup) (a b : A.Carrier) : A.add a b = a + b := rfl
+theorem zero_def (A : AbGroup) : A.zero = (0 : A.Carrier) := rfl
+theorem neg_def (A : AbGroup) (a : A.Carrier) : A.neg a = -a := rfl
 
-private theorem ab_add_neg_cancel (A : AbGroup) (a : A.Carrier) : A.add a (A.neg a) = A.zero :=
-  Eq.trans (A.add_comm a (A.neg a)) (A.neg_add_cancel a)
+theorem homZero {A B : AbGroup} (f : AbHom A B) : f.toFun 0 = 0 := by
+  have h := f.map_add 0 0
+  rw [add_def, add_def, add_zero] at h
+  simpa using h
 
-private theorem ab_left_cancel (A : AbGroup) {a b c : A.Carrier} (h : A.add a b = A.add a c) : b = c := by
-  have h1 := congrArg (A.add (A.neg a)) h
-  rw [← A.add_assoc, ← A.add_assoc, A.neg_add_cancel, A.zero_add, A.zero_add] at h1
-  exact h1
+def toAH {A B : AbGroup} (f : AbHom A B) : A.Carrier →+ B.Carrier where
+  toFun := f.toFun
+  map_zero' := homZero f
+  map_add' := f.map_add
 
-private theorem ab_neg_zero (A : AbGroup) : A.neg A.zero = A.zero := by
-  have h : A.add A.zero (A.neg A.zero) = A.add A.zero A.zero := by
-    rw [ab_add_neg_cancel, A.zero_add]
-  exact ab_left_cancel A h
+theorem toAH_apply {A B : AbGroup} (f : AbHom A B) (x : A.Carrier) : toAH f x = f.toFun x := rfl
 
-private theorem ab_neg_add (A : AbGroup) (a b : A.Carrier) :
-    A.neg (A.add a b) = A.add (A.neg a) (A.neg b) := by
-  have h : A.add (A.add a b) (A.neg (A.add a b)) =
-      A.add (A.add a b) (A.add (A.neg a) (A.neg b)) := by
-    rw [ab_add_neg_cancel, A.add_assoc a b, ← A.add_assoc b (A.neg a),
-      A.add_comm b (A.neg a), A.add_assoc (A.neg a), ab_add_neg_cancel,
-      ab_add_zero, ab_add_neg_cancel]
-  exact ab_left_cancel A h
+theorem nsmul_eq (A : AbGroup) : ∀ k (x : A.Carrier), nsmul A k x = k • x
+  | 0, x => (zero_smul ℕ x).symm
+  | k + 1, x => by rw [succ_nsmul, ← nsmul_eq A k x]; rfl
 
-private theorem abHom_map_zero {A B : AbGroup} (f : AbHom A B) : f.toFun A.zero = B.zero := by
-  have h := f.map_add A.zero A.zero
-  rw [A.zero_add] at h
-  have h2 : B.add (f.toFun A.zero) B.zero = B.add (f.toFun A.zero) (f.toFun A.zero) :=
-    Eq.trans (ab_add_zero B _) h
-  exact (ab_left_cancel B h2).symm
-
-private theorem abHom_map_neg {A B : AbGroup} (f : AbHom A B) (x : A.Carrier) :
-    f.toFun (A.neg x) = B.neg (f.toFun x) := by
-  have h : B.add (f.toFun x) (f.toFun (A.neg x)) = B.add (f.toFun x) (B.neg (f.toFun x)) := by
-    rw [← f.map_add, ab_add_neg_cancel, abHom_map_zero, ab_add_neg_cancel]
-  exact ab_left_cancel B h
-
-private theorem nsmul_zero (A : AbGroup) : ∀ k, nsmul A k A.zero = A.zero
-  | 0 => rfl
-  | k + 1 => by dsimp only [nsmul]; rw [nsmul_zero A k, A.zero_add]
-
-private theorem nsmul_add (A : AbGroup) : ∀ k (x y : A.Carrier),
-    nsmul A k (A.add x y) = A.add (nsmul A k x) (nsmul A k y)
-  | 0, _, _ => (A.zero_add A.zero).symm
-  | k + 1, x, y => by
-      dsimp only [nsmul]
-      rw [nsmul_add A k x y]
-      rw [A.add_assoc, ← A.add_assoc (nsmul A k y), A.add_comm (nsmul A k y), A.add_assoc, ← A.add_assoc]
-
-private theorem nsmul_neg (A : AbGroup) : ∀ k (x : A.Carrier),
-    nsmul A k (A.neg x) = A.neg (nsmul A k x)
-  | 0, _ => (ab_neg_zero A).symm
-  | k + 1, x => by
-      dsimp only [nsmul]
-      rw [nsmul_neg A k x, ab_neg_add]
-
-private theorem nsmul_hom {A B : AbGroup} (f : AbHom A B) : ∀ k (x : A.Carrier),
-    f.toFun (nsmul A k x) = nsmul B k (f.toFun x)
-  | 0, _ => abHom_map_zero f
-  | k + 1, x => by dsimp only [nsmul]; rw [f.map_add, nsmul_hom f k x]
-
-private theorem finSum_congr (A : AbGroup) {n : Nat} {f g : Fin n → A.Carrier}
-    (h : ∀ i, f i = g i) : finSum A n f = finSum A n g :=
-  congrArg (finSum A n) (funext h)
-
-private theorem finSum_const (A : AbGroup) : ∀ k (x : A.Carrier),
-    finSum A k (fun _ => x) = nsmul A k x
-  | 0, _ => rfl
-  | k + 1, x => by dsimp only [finSum, nsmul]; rw [finSum_const A k x]
-
-private theorem finSum_hom {A B : AbGroup} (f : AbHom A B) : ∀ n (g : Fin n → A.Carrier),
-    f.toFun (finSum A n g) = finSum B n (fun i => f.toFun (g i))
-  | 0, _ => abHom_map_zero f
-  | n + 1, g => by dsimp only [finSum]; rw [f.map_add, finSum_hom f n]
-
-private theorem finSum_zero (A : AbGroup) : ∀ n (f : Fin n → A.Carrier),
-    (∀ i, f i = A.zero) → finSum A n f = A.zero
-  | 0, _, _ => rfl
-  | n + 1, f, h => by
-      dsimp only [finSum]
-      rw [finSum_zero A n _ (fun i => h _), h _, A.zero_add]
-
-private theorem finSum_add (A : AbGroup) : ∀ n (f g : Fin n → A.Carrier),
-    finSum A n (fun i => A.add (f i) (g i)) = A.add (finSum A n f) (finSum A n g)
-  | 0, _, _ => (A.zero_add A.zero).symm
-  | n + 1, f, g => by
-      dsimp only [finSum]
-      rw [finSum_add A n]
-      rw [A.add_assoc, ← A.add_assoc (finSum A n (fun i => g ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)),
-        A.add_comm (finSum A n (fun i => g ⟨i.val, Nat.lt_succ_of_lt i.isLt⟩)),
-        A.add_assoc, ← A.add_assoc]
-
-private def cycleNsmul (C : ChainComplex) (n : Nat) : Nat → Cycle C n → Cycle C n
-  | 0, _ => cycleZero C n
-  | k + 1, x => cycleAdd C n (cycleNsmul C n k x) x
-
-private theorem cycleZero_val (C : ChainComplex) (n : Nat) :
-    (cycleZero C n).1 = (C.obj n).zero := by cases n <;> rfl
-
-private theorem cycleAdd_val (C : ChainComplex) (n : Nat) (x y : Cycle C n) :
-    (cycleAdd C n x y).1 = (C.obj n).add x.1 y.1 := by cases n <;> rfl
-
-private theorem cycleNsmul_val (C : ChainComplex) (n : Nat) : ∀ k (x : Cycle C n),
-    (cycleNsmul C n k x).1 = nsmul (C.obj n) k x.1
-  | 0, _ => cycleZero_val C n
-  | k + 1, x => by dsimp only [cycleNsmul, nsmul]; rw [cycleAdd_val, cycleNsmul_val C n k x]
-
-private theorem homologyNsmul_mk (C : ChainComplex) (n : Nat) : ∀ k (x : Cycle C n),
-    homologyNsmul C n k (Quotient.mk (homologySetoid C n) x) =
-      Quotient.mk (homologySetoid C n) (cycleNsmul C n k x)
-  | 0, _ => rfl
-  | k + 1, x => by
-      dsimp only [homologyNsmul]
-      rw [homologyNsmul_mk C n k x]
+theorem finSum_eq (A : AbGroup) : ∀ n (f : Fin n → A.Carrier), finSum A n f = ∑ i : Fin n, f i
+  | 0, f => by simp; rfl
+  | n + 1, f => by
+      rw [Fin.sum_univ_castSucc, ← finSum_eq A n]
       rfl
 
-private theorem homologyFixedNsmul_val {G : FiniteGroup} (C : GChainComplex G) (n : Nat) :
-    ∀ k (z : HomologyFixed C n),
-      (homologyFixedNsmul C n k z).1 = homologyNsmul C.toChainComplex n k z.1
-  | 0, _ => rfl
-  | k + 1, z => by
-      dsimp only [homologyFixedNsmul, homologyNsmul]
-      rw [homologyFixedNsmul_val C n k z]
+theorem mk_eq_iff (C : ChainComplex) (n : ℕ) (x y : Cycle C n) :
+    mkHomology C n x = mkHomology C n y ↔ ∃ b, (C.d n).toFun b = x.1 + -y.1 :=
+  Quotient.eq (r := homologySetoid C n)
 
-private theorem fixed_nsmul_val {G : FiniteGroup} (C : GChainComplex G) (n : Nat) :
-    ∀ k (x : (fixedObj C n).Carrier),
-      (nsmul (fixedObj C n) k x).1 = nsmul (C.obj n) k x.1
-  | 0, _ => rfl
-  | k + 1, x => by
-      change (C.obj n).add (nsmul (fixedObj C n) k x).1 x.1 = (C.obj n).add (nsmul (C.obj n) k x.1) x.1
-      rw [fixed_nsmul_val C n k x]
+theorem mk_congr (C : ChainComplex) (n : ℕ) (x y : Cycle C n) (h : x.1 = y.1) :
+    mkHomology C n x = mkHomology C n y := congrArg _ (Subtype.ext h)
 
-private theorem inclHomology_add {G : FiniteGroup} (C : GChainComplex G) (n : Nat)
-    (y1 y2 : Homology (fixedComplex C) n) :
-    (inclHomology C n (homologyAdd (fixedComplex C) n y1 y2)).1 =
-      homologyAdd C.toChainComplex n (inclHomology C n y1).1 (inclHomology C n y2).1 := by
-  rcases Quotient.exists_rep y1 with ⟨x1, rfl⟩
-  rcases Quotient.exists_rep y2 with ⟨x2, rfl⟩
-  apply Quotient.sound
-  refine ⟨(C.obj (n + 1)).zero, ?_⟩
-  rw [abHom_map_zero]
-  have h1 : ((cycleAdd (fixedComplex C) n x1 x2).1).1 = (C.obj n).add x1.1.1 x2.1.1 := by
-    cases n <;> rfl
-  have h2 : (cycleAdd C.toChainComplex n ⟨x1.1.1, by cases n with | zero => trivial | succ m => exact congrArg Subtype.val x1.2⟩
-      ⟨x2.1.1, by cases n with | zero => trivial | succ m => exact congrArg Subtype.val x2.2⟩).1 =
-      (C.obj n).add x1.1.1 x2.1.1 := by cases n <;> rfl
-  change (C.obj n).zero = (C.obj n).add ((cycleAdd (fixedComplex C) n x1 x2).1).1
-    ((C.obj n).neg (cycleAdd C.toChainComplex n _ _).1)
-  rw [h1, h2, ab_add_neg_cancel]
+theorem nsmul_mk (C : ChainComplex) (n : ℕ) (x : Cycle C n) : ∀ k,
+    ∃ c : Cycle C n, c.1 = k • x.1 ∧ homologyNsmul C n k (mkHomology C n x) = mkHomology C n c
+  | 0 => ⟨cycleZero C n, by cases n <;> simp <;> rfl, rfl⟩
+  | k + 1 => by
+      obtain ⟨c, hc, h⟩ := nsmul_mk C n x k
+      refine ⟨cycleAdd C n c x, ?_, ?_⟩
+      · have : (cycleAdd C n c x).1 = c.1 + x.1 := by cases n <;> rfl
+        rw [this, hc, succ_nsmul]
+      · show homologyAdd C n (homologyNsmul C n k (mkHomology C n x)) (mkHomology C n x) = _
+        rw [h]; rfl
 
-private theorem inclHomology_nsmul {G : FiniteGroup} (C : GChainComplex G) (n : Nat) :
-    ∀ k (y : Homology (fixedComplex C) n),
-      inclHomology C n (homologyNsmul (fixedComplex C) n k y) =
-        homologyFixedNsmul C n k (inclHomology C n y)
-  | 0, y => by
-      apply Subtype.ext
-      apply Quotient.sound
-      refine ⟨(C.obj (n + 1)).zero, ?_⟩
-      rw [abHom_map_zero]
-      have h1 : ((cycleZero (fixedComplex C) n).1).1 = (C.obj n).zero := by cases n <;> rfl
-      have h2 : (cycleZero C.toChainComplex n).1 = (C.obj n).zero := by cases n <;> rfl
-      change (C.obj n).zero = (C.obj n).add ((cycleZero (fixedComplex C) n).1).1
-        ((C.obj n).neg (cycleZero C.toChainComplex n).1)
-      rw [h1, h2, ab_add_neg_cancel]
-  | k + 1, y => by
-      apply Subtype.ext
-      dsimp only [homologyNsmul, homologyFixedNsmul]
-      rw [inclHomology_add, inclHomology_nsmul C n k y]
+theorem mk_surj {C : ChainComplex} {n : ℕ} (y : Homology C n) : ∃ x, mkHomology C n x = y :=
+  Quotient.exists_rep y
 
-/-! ## Section 2: Proof of Part 1 (Transfer Identities & Bijectivity) -/
+def valAH {G : FiniteGroup} (C : GChainComplex G) (n : ℕ) :
+    (fixedObj C n).Carrier →+ (C.obj n).Carrier where
+  toFun := Subtype.val
+  map_zero' := rfl
+  map_add' := fun _ _ => rfl
 
-private theorem part1 (G : FiniteGroup) (C : GChainComplex G) (n : Nat) :
-    (∀ y : Homology (fixedComplex C) n,
-      transferHomology C n (inclHomology C n y) = homologyNsmul (fixedComplex C) n G.order y) ∧
-    (∀ z : HomologyFixed C n,
-      inclHomology C n (transferHomology C n z) = homologyFixedNsmul C n G.order z) ∧
-    ((∀ k, Function.Bijective (nsmul (C.obj k) G.order)) →
-      Function.Bijective (inclHomology C n)) := by
-  have h1a : ∀ y : Homology (fixedComplex C) n,
-      transferHomology C n (inclHomology C n y) = homologyNsmul (fixedComplex C) n G.order y := by
-    intro y
-    rcases Quotient.exists_rep y with ⟨x, rfl⟩
-    rw [homologyNsmul_mk]
-    apply Quotient.sound
-    refine ⟨((fixedComplex C).obj (n + 1)).zero, ?_⟩
-    rw [cycleNsmul_val]
-    apply Subtype.ext
-    let x1 : (fixedObj C n).Carrier := x.1
-    have hns : (nsmul (fixedObj C n) G.order x1).1 = nsmul (C.obj n) G.order x1.1 :=
-      fixed_nsmul_val C n G.order x1
-    change (C.d n).toFun (C.obj (n + 1)).zero =
-      (C.obj n).add (finSum (C.obj n) G.order (fun g => (C.act g n).toFun x1.1))
-        ((C.obj n).neg (nsmul (fixedObj C n) G.order x1).1)
-    rw [abHom_map_zero, hns]
-    have hnorm : finSum (C.obj n) G.order (fun g => (C.act g n).toFun x.1.1) =
-        nsmul (C.obj n) G.order x.1.1 := by
-      rw [finSum_congr (C.obj n) (fun g => x.1.2 g), finSum_const]
-    rw [hnorm, ab_add_neg_cancel]
-  have h1b : ∀ z : HomologyFixed C n,
-      inclHomology C n (transferHomology C n z) = homologyFixedNsmul C n G.order z := by
-    intro z
-    apply Subtype.ext
-    rw [homologyFixedNsmul_val]
-    rcases z with ⟨zval, hzfix⟩
-    rcases Quotient.exists_rep zval with ⟨x, hx⟩
-    subst hx
-    have hpartial : ∀ (k : Nat) (hk : k ≤ G.order),
-        mkHomology C.toChainComplex n
-          ⟨finSum (C.obj n) k (fun i => (C.act ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ n).toFun x.1),
-            by
-              cases n with
-              | zero => trivial
-              | succ m =>
-                  dsimp only [IsCycle]
-                  rw [finSum_hom (C.d m)]
-                  exact finSum_zero (C.obj m) k _ (fun i => by rw [C.act_d, x.2, abHom_map_zero])⟩ =
-        homologyNsmul C.toChainComplex n k (mkHomology C.toChainComplex n x) := by
-      intro k hk
-      induction k with
-      | zero =>
-          apply Quotient.sound
-          refine ⟨(C.obj (n + 1)).zero, ?_⟩
-          rw [abHom_map_zero]
-          have h0 : (cycleZero C.toChainComplex n).1 = (C.obj n).zero := by cases n <;> rfl
-          change (C.obj n).zero = (C.obj n).add (C.obj n).zero ((C.obj n).neg (cycleZero C.toChainComplex n).1)
-          rw [h0, ab_add_neg_cancel]
-      | succ k ih =>
-          have ih' := ih (Nat.le_of_succ_le hk)
-          have hgk := hzfix ⟨k, hk⟩
-          have hcyc_succ : IsCycle C.toChainComplex n
-              (finSum (C.obj n) (k + 1) (fun i => (C.act ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ n).toFun x.1)) := by
-            cases n with
-            | zero => trivial
-            | succ m =>
-                dsimp only [IsCycle]
-                rw [finSum_hom (C.d m)]
-                exact finSum_zero (C.obj m) (k + 1) _ (fun i => by
-                  have hcx : (C.d m).toFun x.1 = (C.obj m).zero := x.2
-                  rw [C.act_d, hcx, abHom_map_zero])
-          have hstep : mkHomology C.toChainComplex n
-              ⟨finSum (C.obj n) (k + 1) (fun i => (C.act ⟨i.val, Nat.lt_of_lt_of_le i.isLt hk⟩ n).toFun x.1), hcyc_succ⟩ =
-              homologyAdd C.toChainComplex n
-                (mkHomology C.toChainComplex n
-                  ⟨finSum (C.obj n) k (fun i => (C.act ⟨i.val, Nat.lt_of_lt_of_le i.isLt (Nat.le_of_succ_le hk)⟩ n).toFun x.1),
-                    by
-                      cases n with
-                      | zero => trivial
-                      | succ m =>
-                          dsimp only [IsCycle]
-                          rw [finSum_hom (C.d m)]
-                          exact finSum_zero (C.obj m) k _ (fun i => by rw [C.act_d, x.2, abHom_map_zero])⟩)
-                (actHomology C ⟨k, hk⟩ n (mkHomology C.toChainComplex n x)) := by
-            apply Quotient.sound
-            refine ⟨(C.obj (n + 1)).zero, ?_⟩
-            rw [abHom_map_zero]
-            cases n with
-            | zero => dsimp only [cycleAdd]; exact (ab_add_neg_cancel _ _).symm
-            | succ m => dsimp only [cycleAdd]; exact (ab_add_neg_cancel _ _).symm
-          exact Eq.trans hstep (congrArg₂ (homologyAdd C.toChainComplex n) ih' hgk)
-    have hfull := hpartial G.order (Nat.le_refl G.order)
-    refine Eq.trans ?_ hfull
-    apply Quotient.sound
-    refine ⟨(C.obj (n + 1)).zero, ?_⟩
-    dsimp only [normChain]
-    rw [abHom_map_zero, ab_add_neg_cancel]
-  refine ⟨h1a, h1b, ?_⟩
-  intro hbij
-  have hnsmul_hom_inj : ∀ a b : Homology C.toChainComplex n,
-      homologyNsmul C.toChainComplex n G.order a = homologyNsmul C.toChainComplex n G.order b → a = b := by
-    intro a b hab
-    rcases Quotient.exists_rep a with ⟨xa, rfl⟩
-    rcases Quotient.exists_rep b with ⟨xb, rfl⟩
-    rw [homologyNsmul_mk, homologyNsmul_mk] at hab
-    rcases Quotient.exact hab with ⟨bnd, hbnd⟩
-    rw [cycleNsmul_val, cycleNsmul_val, ← nsmul_neg, ← nsmul_add] at hbnd
-    rcases (hbij (n + 1)).2 bnd with ⟨b0, hb0⟩
-    apply Quotient.sound
-    refine ⟨b0, ?_⟩
-    apply (hbij n).1
-    rw [← nsmul_hom (C.d n), hb0, hbnd]
+theorem fixed_nsmul_val {G : FiniteGroup} (C : GChainComplex G) (n k : ℕ)
+    (x : (fixedObj C n).Carrier) : (k • x).1 = k • x.1 := map_nsmul (valAH C n) k x
+
+theorem norm_val {G : FiniteGroup} (C : GChainComplex G) (n : ℕ) (x : (C.obj n).Carrier) :
+    (normChain C n x).1 = ∑ g : Fin G.order, (C.act g n).toFun x := finSum_eq _ _ _
+
+theorem part1a {G : FiniteGroup} (C : GChainComplex G) (n : ℕ) (y : Homology (fixedComplex C) n) :
+    transferHomology C n (inclHomology C n y) = homologyNsmul (fixedComplex C) n G.order y := by
+  obtain ⟨x, rfl⟩ := mk_surj y
+  obtain ⟨c, hc, h⟩ := nsmul_mk (fixedComplex C) n x G.order
+  rw [h]
+  apply mk_congr
+  apply Subtype.ext
+  show (normChain C n x.1.1).1 = c.1.1
+  rw [norm_val, hc]
+  refine Eq.trans ?_ (fixed_nsmul_val C n G.order x.1).symm
+  have hx : ∀ g, (C.act g n).toFun x.1.1 = x.1.1 := x.1.2
+  simp [hx]
+
+theorem hfn_val {G : FiniteGroup} (C : GChainComplex G) (n : ℕ) (z : HomologyFixed C n) :
+    ∀ k, (homologyFixedNsmul C n k z).1 = homologyNsmul C.toChainComplex n k z.1
+  | 0 => rfl
+  | k + 1 => by
+      show homologyAdd _ n (homologyFixedNsmul C n k z).1 z.1 = homologyAdd _ n _ z.1
+      rw [hfn_val C n z k]
+
+theorem part1b {G : FiniteGroup} (C : GChainComplex G) (n : ℕ) (z : HomologyFixed C n) :
+    inclHomology C n (transferHomology C n z) = homologyFixedNsmul C n G.order z := by
+  obtain ⟨q, hq⟩ := z
+  obtain ⟨x, rfl⟩ := mk_surj q
+  apply Subtype.ext
+  refine Eq.trans ?_ (hfn_val C n _ G.order).symm
+  obtain ⟨c, hc, h⟩ := nsmul_mk C.toChainComplex n x G.order
+  rw [h]
+  refine (mk_eq_iff _ _ _ _).mpr ?_
+  have hb : ∀ g, ∃ b, (C.d n).toFun b = (C.act g n).toFun x.1 + -x.1 := by
+    intro g
+    have := hq g
+    exact (mk_eq_iff _ _ _ _).mp this
+  choose b hb using hb
+  refine ⟨∑ g, b g, ?_⟩
+  rw [← toAH_apply, map_sum]
+  simp only [toAH_apply, hb]
+  rw [norm_val, hc, Finset.sum_add_distrib]
+  simp
+
+
+theorem act_nsmul {G : FiniteGroup} (C : GChainComplex G) (g : Fin G.order) (n m : ℕ)
+    (a : (C.obj n).Carrier) : (C.act g n).toFun (m • a) = m • (C.act g n).toFun a :=
+  map_nsmul (toAH (C.act g n)) m a
+
+theorem d_nsmul (C : ChainComplex) (n m : ℕ) (a : (C.obj (n + 1)).Carrier) :
+    (C.d n).toFun (m • a) = m • (C.d n).toFun a := map_nsmul (toAH (C.d n)) m a
+
+theorem d_sub (C : ChainComplex) (n : ℕ) (a b : (C.obj (n + 1)).Carrier) :
+    (C.d n).toFun (a + -b) = (C.d n).toFun a + -(C.d n).toFun b := by
+  rw [← toAH_apply, map_add, map_neg]; rfl
+
+theorem part1c {G : FiniteGroup} (C : GChainComplex G) (n : ℕ)
+    (hb : ∀ k, Function.Bijective (nsmul (C.obj k) G.order)) :
+    Function.Bijective (inclHomology C n) := by
+  set m := G.order
+  have hinj : ∀ k (a b : (C.obj k).Carrier), m • a = m • b → a = b := by
+    intro k a b h
+    apply (hb k).1
+    rw [nsmul_eq, nsmul_eq]; exact h
+  have hsurj : ∀ k (a : (C.obj k).Carrier), ∃ a', m • a' = a := by
+    intro k a
+    obtain ⟨a', h⟩ := (hb k).2 a
+    exact ⟨a', by rw [← nsmul_eq]; exact h⟩
+  have hdesc : ∀ k (a : (C.obj k).Carrier), (∀ g, (C.act g k).toFun (m • a) = m • a) →
+      ∀ g, (C.act g k).toFun a = a := by
+    intro k a h g
+    apply hinj
+    rw [← act_nsmul]; exact h g
+  -- injectivity of nsmul on H(C^G)
+  have hNinj : ∀ y1 y2 : Homology (fixedComplex C) n,
+      homologyNsmul (fixedComplex C) n m y1 = homologyNsmul (fixedComplex C) n m y2 → y1 = y2 := by
+    intro y1 y2 h
+    obtain ⟨x1, rfl⟩ := mk_surj y1
+    obtain ⟨x2, rfl⟩ := mk_surj y2
+    obtain ⟨c1, hc1, h1⟩ := nsmul_mk (fixedComplex C) n x1 m
+    obtain ⟨c2, hc2, h2⟩ := nsmul_mk (fixedComplex C) n x2 m
+    rw [h1, h2, mk_eq_iff] at h
+    obtain ⟨b, hb⟩ := h
+    have hbv : (C.d n).toFun b.1 = c1.1.1 + -c2.1.1 := congrArg Subtype.val hb
+    obtain ⟨b', hb'⟩ := hsurj (n + 1) b.1
+    have hfix : ∀ g, (C.act g (n + 1)).toFun b' = b' := by
+      apply hdesc; rw [hb']; exact b.2
+    refine (mk_eq_iff _ _ _ _).mpr ⟨⟨b', hfix⟩, Subtype.ext ?_⟩
+    show (C.d n).toFun b' = x1.1.1 + -x2.1.1
+    apply hinj
+    rw [← d_nsmul, hb', hbv]
+    have e1 : c1.1.1 = m • x1.1.1 := by rw [hc1]; exact fixed_nsmul_val C n m x1.1
+    have e2 : c2.1.1 = m • x2.1.1 := by rw [hc2]; exact fixed_nsmul_val C n m x2.1
+    rw [e1, e2, smul_add, smul_neg]
   constructor
-  · intro y1 y2 heq
-    have ht := congrArg (transferHomology C n) heq
-    rw [h1a y1, h1a y2] at ht
-    rcases Quotient.exists_rep y1 with ⟨x1, rfl⟩
-    rcases Quotient.exists_rep y2 with ⟨x2, rfl⟩
-    rw [homologyNsmul_mk, homologyNsmul_mk] at ht
-    rcases Quotient.exact ht with ⟨bnd, hbnd⟩
-    rw [cycleNsmul_val, cycleNsmul_val] at hbnd
-    have hbndv := congrArg Subtype.val hbnd
-    let fx1 : (fixedObj C n).Carrier := x1.1
-    let fx2 : (fixedObj C n).Carrier := x2.1
-    have hns1 : (nsmul (fixedObj C n) G.order fx1).1 = nsmul (C.obj n) G.order fx1.1 :=
-      fixed_nsmul_val C n G.order fx1
-    have hns2 : (nsmul (fixedObj C n) G.order fx2).1 = nsmul (C.obj n) G.order fx2.1 :=
-      fixed_nsmul_val C n G.order fx2
-    change (C.d n).toFun bnd.1 =
-      (C.obj n).add (nsmul (fixedObj C n) G.order fx1).1 ((C.obj n).neg (nsmul (fixedObj C n) G.order fx2).1) at hbndv
-    rw [hns1, hns2, ← nsmul_neg, ← nsmul_add] at hbndv
-    rcases (hbij (n + 1)).2 bnd.1 with ⟨b0, hb0⟩
-    have hb0_fix : ∀ g, (C.act g (n + 1)).toFun b0 = b0 := by
-      intro g
-      apply (hbij (n + 1)).1
-      rw [← nsmul_hom (C.act g (n + 1)), hb0, bnd.2 g]
-    apply Quotient.sound
-    refine ⟨⟨b0, hb0_fix⟩, ?_⟩
-    apply Subtype.ext
-    dsimp only [fixedComplex, fixedObj]
-    apply (hbij n).1
-    rw [← nsmul_hom (C.d n), hb0, hbndv]
+  · intro y1 y2 h
+    apply hNinj
+    rw [← part1a, ← part1a, h]
   · intro z
-    let y0 := transferHomology C n z
-    rcases Quotient.exists_rep y0 with ⟨x0, hx0⟩
-    rcases (hbij n).2 x0.1.1 with ⟨u, hu⟩
-    have hu_fix : ∀ g, (C.act g n).toFun u = u := by
-      intro g
-      apply (hbij n).1
-      rw [← nsmul_hom (C.act g n), hu, x0.1.2 g]
-    have hu_cyc : IsCycle (fixedComplex C) n ⟨u, hu_fix⟩ := by
+    obtain ⟨q, hq⟩ := z
+    obtain ⟨x, rfl⟩ := mk_surj q
+    obtain ⟨a, ha⟩ := hsurj n x.1
+    have hcyc : IsCycle C.toChainComplex n a := by
       cases n with
       | zero => trivial
-      | succ m =>
-          apply Subtype.ext
-          dsimp only [fixedComplex, fixedObj]
-          apply (hbij m).1
-          rw [← nsmul_hom (C.d m), hu, nsmul_zero]
-          exact congrArg Subtype.val x0.2
-    let uc : Cycle (fixedComplex C) n := ⟨⟨u, hu_fix⟩, hu_cyc⟩
-    let y : Homology (fixedComplex C) n := Quotient.mk (homologySetoid (fixedComplex C) n) uc
-    have hny : homologyNsmul (fixedComplex C) n G.order y = y0 := by
-      rw [← hx0, homologyNsmul_mk]
-      apply Quotient.sound
-      refine ⟨((fixedComplex C).obj (n + 1)).zero, ?_⟩
-      rw [cycleNsmul_val]
-      apply Subtype.ext
-      let fu : (fixedObj C n).Carrier := ⟨u, hu_fix⟩
-      have hnsu : (nsmul (fixedObj C n) G.order fu).1 = nsmul (C.obj n) G.order u :=
-        fixed_nsmul_val C n G.order fu
-      change (C.d n).toFun (C.obj (n + 1)).zero =
-        (C.obj n).add (nsmul (fixedObj C n) G.order fu).1 ((C.obj n).neg x0.1.1)
-      rw [abHom_map_zero, hnsu, hu, ab_add_neg_cancel]
-    refine ⟨y, ?_⟩
-    apply Subtype.ext
-    apply hnsmul_hom_inj
-    rw [← homologyFixedNsmul_val, ← homologyFixedNsmul_val, ← inclHomology_nsmul, hny]
-    exact congrArg Subtype.val (h1b z)
-
-/-! ## Section 3: FreeAb helpers & Proof of Part 2 (Free-action Isomorphism) -/
-
-private def intAbGroup : AbGroup where
-  Carrier := Int
-  add := Int.add
-  zero := 0
-  neg := Int.neg
-  add_assoc := Int.add_assoc
-  add_comm := Int.add_comm
-  zero_add := Int.zero_add
-  neg_add_cancel := Int.add_left_neg
-
-private theorem listCoeff_append {α : Type} [DecidableEq α] :
-    ∀ (L1 L2 : List (Int × α)) (a : α), listCoeff (L1 ++ L2) a = listCoeff L1 a + listCoeff L2 a
-  | [], _, _ => (Int.zero_add _).symm
-  | (c, x) :: rest, L2, a => by
-      dsimp only [List.cons_append, listCoeff]
-      rw [listCoeff_append rest L2 a, Int.add_assoc]
-
-private def freeAbCoeffFun {α : Type} [DecidableEq α] (a : α) : (freeAbGroup α).Carrier → Int :=
-  Quotient.lift (fun L => listCoeff L a) (fun _ _ h => h a)
-
-private def freeAbCoeff {α : Type} [DecidableEq α] (a : α) :
-    AbHom (freeAbGroup α) intAbGroup where
-  toFun := freeAbCoeffFun a
-  map_add := fun x y => by
-    rcases Quotient.exists_rep x with ⟨L1, rfl⟩
-    rcases Quotient.exists_rep y with ⟨L2, rfl⟩
-    exact listCoeff_append L1 L2 a
-
-private theorem freeAbCoeffFun_add {α : Type} [DecidableEq α] (a : α)
-    (x y : (freeAbGroup α).Carrier) :
-    freeAbCoeffFun a ((freeAbGroup α).add x y) = freeAbCoeffFun a x + freeAbCoeffFun a y :=
-  (freeAbCoeff a).map_add x y
-
-private theorem freeAbCoeffFun_neg {α : Type} [DecidableEq α] (a : α)
-    (x : (freeAbGroup α).Carrier) :
-    freeAbCoeffFun a ((freeAbGroup α).neg x) = - freeAbCoeffFun a x :=
-  abHom_map_neg (freeAbCoeff a) x
-
-private theorem freeAbCoeffFun_gen {α : Type} [DecidableEq α] (a b : α) :
-    freeAbCoeffFun b (freeAbGen a) = if a = b then 1 else 0 := by
-  change (if a = b then 1 else 0) + 0 = if a = b then 1 else 0
-  exact Int.add_zero _
-
-private theorem freeAb_ext {α : Type} [DecidableEq α] {x y : (freeAbGroup α).Carrier}
-    (h : ∀ a, freeAbCoeffFun a x = freeAbCoeffFun a y) : x = y := by
-  rcases Quotient.exists_rep x with ⟨L1, rfl⟩
-  rcases Quotient.exists_rep y with ⟨L2, rfl⟩
-  exact Quotient.sound h
-
-private theorem listCoeff_map_inj {α β : Type} [DecidableEq α] [DecidableEq β]
-    (f : α → β) (hf : Function.Injective f) (a : α) :
-    ∀ L : List (Int × α), listCoeff (L.map (fun p => (p.1, f p.2))) (f a) = listCoeff L a
-  | [] => rfl
-  | (c, x) :: rest => by
-      dsimp only [List.map, listCoeff]
-      rw [listCoeff_map_inj f hf a rest]
-      by_cases h : x = a
-      · subst h; simp
-      · have hne : f x ≠ f a := fun heq => h (hf heq)
-        simp [h, hne]
-
-private def zsmul (A : AbGroup) (c : Int) (x : A.Carrier) : A.Carrier :=
-  match c with
-  | Int.ofNat n => nsmul A n x
-  | Int.negSucc n => A.neg (nsmul A (n + 1) x)
-
-private theorem zsmul_zero_left (A : AbGroup) (x : A.Carrier) : zsmul A 0 x = A.zero := rfl
-
-private theorem zsmul_one_left (A : AbGroup) (x : A.Carrier) : zsmul A 1 x = x := by
-  dsimp only [zsmul, nsmul]; exact A.zero_add x
-
-private theorem nsmul_add_left (A : AbGroup) (m : Nat) : ∀ (n : Nat) (x : A.Carrier),
-    nsmul A (m + n) x = A.add (nsmul A m x) (nsmul A n x)
-  | 0, x => (ab_add_zero A _).symm
-  | n + 1, x => by
-      have hmn : m + (n + 1) = (m + n) + 1 := Nat.add_assoc m n 1 |>.symm
-      rw [hmn]
-      dsimp only [nsmul]
-      rw [nsmul_add_left A m n x, A.add_assoc]
-
-private theorem zsmul_add_left (A : AbGroup) (c d : Int) (x : A.Carrier) :
-    zsmul A (c + d) x = A.add (zsmul A c x) (zsmul A d x) := by
-  have hsub : ∀ (m n : Nat),
-      zsmul A (Int.ofNat m + Int.negSucc n) x = A.add (nsmul A m x) (A.neg (nsmul A (n + 1) x)) := by
-    intro m n
-    by_cases hle : n + 1 ≤ m
-    · have hk : m = (m - (n + 1)) + (n + 1) := by omega
-      have hint : Int.ofNat m + Int.negSucc n = Int.ofNat (m - (n + 1)) := by
-        change (m : Int) + (- ((n + 1 : Nat) : Int)) = ((m - (n + 1) : Nat) : Int); omega
-      rw [hint]
-      dsimp only [zsmul]
-      have h2 : A.add (nsmul A (m - (n + 1)) x) (nsmul A (n + 1) x) = nsmul A m x := by
-        rw [← nsmul_add_left, ← hk]
-      rw [← h2, A.add_assoc, ab_add_neg_cancel, ab_add_zero]
-    · have hk : n + 1 = m + (n - m + 1) := by omega
-      have hint : Int.ofNat m + Int.negSucc n = Int.negSucc (n - m) := by
-        change (m : Int) + (- ((n + 1 : Nat) : Int)) = - ((n - m + 1 : Nat) : Int); omega
-      rw [hint]
-      dsimp only [zsmul]
-      have h2 : nsmul A (n + 1) x = A.add (nsmul A m x) (nsmul A (n - m + 1) x) := by
-        rw [← nsmul_add_left, ← hk]
-      rw [h2, ab_neg_add, ← A.add_assoc, ab_add_neg_cancel, A.zero_add]
-  cases c with
-  | ofNat m =>
-      cases d with
-      | ofNat n => exact nsmul_add_left A m n x
-      | negSucc n => exact hsub m n
-  | negSucc m =>
-      cases d with
-      | ofNat n =>
-          rw [Int.add_comm, A.add_comm]
-          exact hsub n m
-      | negSucc n =>
-          have hint : Int.negSucc m + Int.negSucc n = Int.negSucc (m + n + 1) := by
-            change (- ((m + 1 : Nat) : Int)) + (- ((n + 1 : Nat) : Int)) = - ((m + n + 2 : Nat) : Int); omega
-          rw [hint]
-          dsimp only [zsmul]
-          have hnat : m + n + 1 + 1 = (m + 1) + (n + 1) := by omega
-          rw [hnat, nsmul_add_left, ab_neg_add]
-
-private theorem zsmul_hom {A B : AbGroup} (f : AbHom A B) (c : Int) (x : A.Carrier) :
-    f.toFun (zsmul A c x) = zsmul B c (f.toFun x) := by
-  cases c with
-  | ofNat n => exact nsmul_hom f n x
-  | negSucc n => dsimp only [zsmul]; rw [abHom_map_neg, nsmul_hom f (n + 1) x]
-
-private def abListEval (A : AbGroup) {α : Type} (f : α → A.Carrier) : List (Int × α) → A.Carrier
-  | [] => A.zero
-  | (c, x) :: rest => A.add (zsmul A c (f x)) (abListEval A f rest)
-
-private def listEraseAllP {α : Type} [DecidableEq α] (a : α) : List (Int × α) → List (Int × α)
-  | [] => []
-  | (c, x) :: rest => if x = a then listEraseAllP a rest else (c, x) :: listEraseAllP a rest
-
-private theorem listCoeff_eraseAllP_self {α : Type} [DecidableEq α] (a : α) :
-    ∀ L : List (Int × α), listCoeff (listEraseAllP a L) a = 0
-  | [] => rfl
-  | (c, x) :: rest => by
-      dsimp only [listEraseAllP]
-      by_cases h : x = a
-      · simp only [h, ↓reduceIte]; exact listCoeff_eraseAllP_self a rest
-      · simp only [h, ↓reduceIte, listCoeff]; rw [listCoeff_eraseAllP_self a rest]; rfl
-
-private theorem listCoeff_eraseAllP_ne {α : Type} [DecidableEq α] {a b : α} (hab : a ≠ b) :
-    ∀ L : List (Int × α), listCoeff (listEraseAllP a L) b = listCoeff L b
-  | [] => rfl
-  | (c, x) :: rest => by
-      dsimp only [listEraseAllP, listCoeff]
-      by_cases hxa : x = a
-      · subst hxa; simp only [↓reduceIte, hab, Int.zero_add]; exact listCoeff_eraseAllP_ne hab rest
-      · simp only [hxa, ↓reduceIte, listCoeff]; rw [listCoeff_eraseAllP_ne hab rest]
-
-private theorem listEraseAllP_len_le {α : Type} [DecidableEq α] (a : α) :
-    ∀ L : List (Int × α), (listEraseAllP a L).length ≤ L.length
-  | [] => Nat.le_refl 0
-  | (_, x) :: rest => by
-      dsimp only [listEraseAllP, List.length]
-      by_cases h : x = a
-      · simp only [h, ↓reduceIte]; exact Nat.le_succ_of_le (listEraseAllP_len_le a rest)
-      · simp only [h, ↓reduceIte, List.length]; exact Nat.succ_le_succ (listEraseAllP_len_le a rest)
-
-private theorem abListEval_eraseAllP (A : AbGroup) {α : Type} [DecidableEq α]
-    (a : α) (f : α → A.Carrier) :
-    ∀ L : List (Int × α),
-      abListEval A f L = A.add (zsmul A (listCoeff L a) (f a)) (abListEval A f (listEraseAllP a L))
-  | [] => by dsimp only [abListEval, listCoeff, listEraseAllP, zsmul, nsmul]; exact (A.zero_add A.zero).symm
-  | (c, x) :: rest => by
-      dsimp only [abListEval, listCoeff, listEraseAllP]
-      rw [abListEval_eraseAllP A a f rest]
-      by_cases h : x = a
-      · subst h; simp only [↓reduceIte]; rw [zsmul_add_left, A.add_assoc]
-      · simp only [h, ↓reduceIte, abListEval, Int.zero_add]
-        rw [← A.add_assoc, A.add_comm (zsmul A c (f x)), A.add_assoc]
-
-private theorem abListEval_eq_of_coeff_eq (A : AbGroup) {α : Type} [DecidableEq α]
-    (f : α → A.Carrier) :
-    ∀ (n : Nat) (L1 L2 : List (Int × α)), L1.length + L2.length ≤ n →
-      (∀ a, listCoeff L1 a = listCoeff L2 a) → abListEval A f L1 = abListEval A f L2
-  | 0, L1, L2, hlen, _ => by
-      cases L1 with
-      | nil => cases L2 with | nil => rfl | cons _ _ => simp at hlen
-      | cons _ _ => simp at hlen
-  | n + 1, L1, L2, hlen, hcoeff => by
-      cases L1 with
-      | nil =>
-          cases L2 with
-          | nil => rfl
-          | cons p rest2 =>
-              have hc : listCoeff (p :: rest2) p.2 = 0 := (hcoeff p.2).symm
-              have h1 := abListEval_eraseAllP A p.2 f (p :: rest2)
-              rw [hc, zsmul_zero_left, A.zero_add] at h1
-              rw [h1]
-              have hlen2 : ([] : List (Int × α)).length + (listEraseAllP p.2 (p :: rest2)).length ≤ n := by
-                have hle := listEraseAllP_len_le p.2 rest2
-                dsimp only [listEraseAllP]
-                simp only [↓reduceIte, List.length] at hlen ⊢
-                omega
-              exact abListEval_eq_of_coeff_eq A f n [] (listEraseAllP p.2 (p :: rest2)) hlen2 (fun a => by
-                by_cases ha : p.2 = a
-                · subst ha; rw [listCoeff_eraseAllP_self]; rfl
-                · rw [listCoeff_eraseAllP_ne ha, ← hcoeff a])
-      | cons p rest1 =>
-          have h1 := abListEval_eraseAllP A p.2 f (p :: rest1)
-          have h2 := abListEval_eraseAllP A p.2 f L2
-          rw [h1, h2, hcoeff p.2]
-          congr 1
-          have hlen2 : (listEraseAllP p.2 (p :: rest1)).length + (listEraseAllP p.2 L2).length ≤ n := by
-            have hle1 := listEraseAllP_len_le p.2 rest1
-            have hle2 := listEraseAllP_len_le p.2 L2
-            dsimp only [listEraseAllP]
-            simp only [↓reduceIte, List.length] at hlen ⊢
-            omega
-          exact abListEval_eq_of_coeff_eq A f n (listEraseAllP p.2 (p :: rest1)) (listEraseAllP p.2 L2) hlen2 (fun a => by
-            by_cases ha : p.2 = a
-            · subst ha; rw [listCoeff_eraseAllP_self, listCoeff_eraseAllP_self]
-            · rw [listCoeff_eraseAllP_ne ha, listCoeff_eraseAllP_ne ha, hcoeff a])
-
-private theorem abListEval_append (A : AbGroup) {α : Type} (f : α → A.Carrier) :
-    ∀ (L1 L2 : List (Int × α)),
-      abListEval A f (L1 ++ L2) = A.add (abListEval A f L1) (abListEval A f L2)
-  | [], _ => (A.zero_add _).symm
-  | (c, x) :: rest, L2 => by
-      dsimp only [List.cons_append, abListEval]
-      rw [abListEval_append A f rest L2, A.add_assoc]
-
-private def freeAbLift {α : Type} [DecidableEq α] (A : AbGroup) (f : α → A.Carrier) :
-    AbHom (freeAbGroup α) A where
-  toFun := Quotient.lift (abListEval A f) (fun L1 L2 h =>
-    abListEval_eq_of_coeff_eq A f (L1.length + L2.length) L1 L2 (Nat.le_refl _) h)
-  map_add := fun x y => by
-    rcases Quotient.exists_rep x with ⟨L1, rfl⟩
-    rcases Quotient.exists_rep y with ⟨L2, rfl⟩
-    exact abListEval_append A f L1 L2
-
-private theorem freeAbLift_gen {α : Type} [DecidableEq α] (A : AbGroup) (f : α → A.Carrier) (a : α) :
-    (freeAbLift A f).toFun (freeAbGen a) = f a := by
-  change A.add (zsmul A 1 (f a)) A.zero = f a
-  rw [zsmul_one_left, ab_add_zero]
-
-private def intVal (x : intAbGroup.Carrier) : Int := x
-
-private theorem int_nsmul_eq_mul (m : Nat) (v : Int) :
-    intVal (nsmul intAbGroup m v) = Int.ofNat m * v := by
-  induction m with
-  | zero => exact (Int.zero_mul v).symm
-  | succ m ih =>
-      change intVal (nsmul intAbGroup m v) + v = Int.ofNat (m + 1) * v
-      rw [ih]
-      change (m : Int) * v + v = ((m : Int) + 1) * v
-      rw [Int.add_mul, Int.one_mul]
-
-private theorem int_zsmul_eq_mul (k v : Int) : intVal (zsmul intAbGroup k v) = k * v := by
-  cases k with
-  | ofNat m => exact int_nsmul_eq_mul m v
-  | negSucc m =>
-      change - intVal (nsmul intAbGroup (m + 1) v) = Int.negSucc m * v
-      rw [int_nsmul_eq_mul]
-      have h2 : Int.negSucc m = - Int.ofNat (m + 1) := rfl
-      rw [h2, Int.neg_mul]
-
-private theorem freeAbHom_ext {α : Type} [DecidableEq α] {A : AbGroup}
-    (φ ψ : AbHom (freeAbGroup α) A) (h : ∀ a, φ.toFun (freeAbGen a) = ψ.toFun (freeAbGen a)) :
-    ∀ x, φ.toFun x = ψ.toFun x := by
-  intro x
-  rcases Quotient.exists_rep x with ⟨L, rfl⟩
-  induction L with
-  | nil => exact Eq.trans (abHom_map_zero φ) (abHom_map_zero ψ).symm
-  | cons p rest ih =>
-      rcases p with ⟨c, a⟩
-      let genA : (freeAbGroup α).Carrier := freeAbGen a
-      let restQ : (freeAbGroup α).Carrier := Quotient.mk (freeAbSetoid α) rest
-      have hsplit : (Quotient.mk (freeAbSetoid α) ((c, a) :: rest) : (freeAbGroup α).Carrier) =
-          (freeAbGroup α).add (zsmul (freeAbGroup α) c genA) restQ := by
-        apply freeAb_ext
-        intro b
-        rw [freeAbCoeffFun_add]
-        have hz : freeAbCoeffFun b (zsmul (freeAbGroup α) c genA) =
-            intVal (zsmul intAbGroup c (freeAbCoeffFun b genA)) :=
-          zsmul_hom (freeAbCoeff b) c genA
-        rw [hz, int_zsmul_eq_mul, freeAbCoeffFun_gen]
-        change (if a = b then c else 0) + listCoeff rest b = c * (if a = b then 1 else 0) + listCoeff rest b
-        by_cases hab : a = b <;> simp [hab]
-      change φ.toFun (Quotient.mk (freeAbSetoid α) ((c, a) :: rest) : (freeAbGroup α).Carrier) =
-        ψ.toFun (Quotient.mk (freeAbSetoid α) ((c, a) :: rest) : (freeAbGroup α).Carrier)
-      rw [hsplit, φ.map_add, ψ.map_add, zsmul_hom φ, zsmul_hom ψ, h a, ih]
-
-private theorem group_mul_inv_cancel (G : FiniteGroup) (h : Fin G.order) :
-    G.mul h (G.inv h) = G.one := by
-  have h1 := G.inv_mul_cancel (G.inv h)
-  have h2 : G.mul (G.inv (G.inv h)) (G.mul (G.inv h) h) = G.mul (G.inv (G.inv h)) G.one :=
-    congrArg (G.mul (G.inv (G.inv h))) (G.inv_mul_cancel h)
-  rw [← G.mul_assoc, h1, G.one_mul, G.mul_one] at h2
-  exact Eq.trans (congrArg (fun t => G.mul t (G.inv h)) h2) (G.inv_mul_cancel (G.inv h))
-
-private theorem finSum_bij (A : AbGroup) (m : Nat) (u v : Fin m → A.Carrier)
-    (e eInv : Fin m → Fin m)
-    (hl : ∀ i, eInv (e i) = i) (hr : ∀ i, e (eInv i) = i) (huv : ∀ i, u i = v (e i)) :
-    finSum A m u = finSum A m v := by
-  have hrow : ∀ i : Fin m,
-      finSum A m (fun j => if e i = j then v j else A.zero) = v (e i) := by
-    intro i
-    have hgen : ∀ (k : Nat) (hk : k ≤ m) (target : Fin m),
-        finSum A k (fun j => if target.val = j.val then v target else A.zero) =
-        if target.val < k then v target else A.zero := by
-      intro k hk target
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-          dsimp only [finSum]
-          rw [ih (Nat.le_of_succ_le hk)]
-          by_cases hlt : target.val < k
-          · have hne : target.val ≠ k := by omega
-            have hlt2 : target.val < k + 1 := by omega
-            simp [hlt, hne, hlt2, ab_add_zero]
-          · by_cases heq : target.val = k
-            · have hlt2 : target.val < k + 1 := by omega
-              simp [heq, A.zero_add]
-            · have hlt2 : ¬ target.val < k + 1 := by omega
-              simp [hlt, heq, hlt2, A.zero_add]
-    have h1 := hgen m (Nat.le_refl m) (e i)
-    simp only [(e i).isLt, ↓reduceIte] at h1
-    refine Eq.trans (finSum_congr A (fun j => ?_)) h1
-    by_cases hEq : e i = j
-    · subst hEq; simp
-    · have hne : (e i).val ≠ j.val := fun hv => hEq (Fin.ext hv)
-      simp [hEq, hne]
-  have hcol : ∀ j : Fin m,
-      finSum A m (fun i => if e i = j then v j else A.zero) = v j := by
-    intro j
-    have hgen : ∀ (k : Nat) (hk : k ≤ m) (target : Fin m),
-        finSum A k (fun i => if target.val = i.val then v j else A.zero) =
-        if target.val < k then v j else A.zero := by
-      intro k hk target
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-          dsimp only [finSum]
-          rw [ih (Nat.le_of_succ_le hk)]
-          by_cases hlt : target.val < k
-          · have hne : target.val ≠ k := by omega
-            have hlt2 : target.val < k + 1 := by omega
-            simp [hlt, hne, hlt2, ab_add_zero]
-          · by_cases heq : target.val = k
-            · have hlt2 : target.val < k + 1 := by omega
-              simp [heq, A.zero_add]
-            · have hlt2 : ¬ target.val < k + 1 := by omega
-              simp [hlt, heq, hlt2, A.zero_add]
-    have h1 := hgen m (Nat.le_refl m) (eInv j)
-    simp only [(eInv j).isLt, ↓reduceIte] at h1
-    refine Eq.trans (finSum_congr A (fun i => ?_)) h1
-    by_cases hEq : e i = j
-    · have h2 : eInv j = i := by rw [← hEq, hl]
-      simp [hEq, h2]
-    · have hne : (eInv j).val ≠ i.val := fun hv => hEq (by rw [← Fin.ext hv, hr])
-      simp [hEq, hne]
-  have hswap : ∀ (a b : Nat) (F : Fin a → Fin b → A.Carrier),
-      finSum A a (fun i => finSum A b (fun j => F i j)) =
-      finSum A b (fun j => finSum A a (fun i => F i j)) := by
-    intro a b F
-    induction a with
-    | zero => exact (finSum_zero A b _ (fun _ => rfl)).symm
-    | succ a ih => dsimp only [finSum]; rw [ih, ← finSum_add]
-  calc finSum A m u
-      = finSum A m (fun i => v (e i)) := finSum_congr A huv
-    _ = finSum A m (fun i => finSum A m (fun j => if e i = j then v j else A.zero)) :=
-        finSum_congr A (fun i => (hrow i).symm)
-    _ = finSum A m (fun j => finSum A m (fun i => if e i = j then v j else A.zero)) :=
-        hswap m m _
-    _ = finSum A m v := finSum_congr A hcol
-
-private theorem normChain_act_right {G : FiniteGroup} (C : GChainComplex G) (n : Nat)
-    (g : Fin G.order) (x : (C.obj n).Carrier) :
-    normChain C n ((C.act g n).toFun x) = normChain C n x := by
-  apply Subtype.ext
-  dsimp only [normChain]
-  have hstep : finSum (C.obj n) G.order (fun h => (C.act h n).toFun ((C.act g n).toFun x)) =
-      finSum (C.obj n) G.order (fun h => (C.act (G.mul h g) n).toFun x) :=
-    finSum_congr (C.obj n) (fun h => (C.act_mul h g n x).symm)
-  rw [hstep]
-  exact finSum_bij (C.obj n) G.order
-    (fun h => (C.act (G.mul h g) n).toFun x) (fun h => (C.act h n).toFun x)
-    (fun h => G.mul h g) (fun h => G.mul h (G.inv g))
-    (fun h => by rw [G.mul_assoc, group_mul_inv_cancel, G.mul_one])
-    (fun h => by rw [G.mul_assoc, G.inv_mul_cancel, G.mul_one])
-    (fun _ => rfl)
-
-private def orbAvgCoeff {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (L : List (Int × S.simplex k)) (s : S.simplex k) : Int :=
-  intVal (finSum intAbGroup G.order (fun g => @listCoeff (S.simplex k) (S.dec k) L (S.act g k s))) /
-    Int.ofNat G.order
-
-private theorem orbAvgCoeff_act {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (L : List (Int × S.simplex k)) (h : Fin G.order) (s : S.simplex k) :
-    orbAvgCoeff S k L (S.act h k s) = orbAvgCoeff S k L s := by
-  dsimp only [orbAvgCoeff]
-  congr 1
-  apply congrArg intVal
-  have hstep : finSum intAbGroup G.order (fun g => @listCoeff (S.simplex k) (S.dec k) L (S.act g k (S.act h k s))) =
-      finSum intAbGroup G.order (fun g => @listCoeff (S.simplex k) (S.dec k) L (S.act (G.mul g h) k s)) :=
-    finSum_congr intAbGroup (fun g => by rw [S.act_mul])
-  rw [hstep]
-  exact finSum_bij intAbGroup G.order
-    (fun g => @listCoeff (S.simplex k) (S.dec k) L (S.act (G.mul g h) k s))
-    (fun g => @listCoeff (S.simplex k) (S.dec k) L (S.act g k s))
-    (fun g => G.mul g h) (fun g => G.mul g (G.inv h))
-    (fun g => by rw [G.mul_assoc, group_mul_inv_cancel, G.mul_one])
-    (fun g => by rw [G.mul_assoc, G.inv_mul_cancel, G.mul_one])
-    (fun _ => rfl)
-
-private def orbExtractAvg {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (L0 : List (Int × S.simplex k)) :
-    List (Int × S.simplex k) → List (Orbit S k) → List (Int × Orbit S k)
-  | [], _ => []
-  | (_, s) :: rest, seen =>
-      letI := orbitDecEq S k
-      let o : Orbit S k := Quotient.mk (orbitSetoid S k) s
-      if o ∈ seen then orbExtractAvg S k L0 rest seen
-      else (orbAvgCoeff S k L0 s, o) :: orbExtractAvg S k L0 rest (o :: seen)
-
-private theorem orbExtractAvg_mem_seen {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (L0 : List (Int × S.simplex k)) :
-    ∀ (L : List (Int × S.simplex k)) (seen : List (Orbit S k)) (o : Orbit S k),
-      o ∈ seen →
-      @listCoeff (Orbit S k) (orbitDecEq S k) (orbExtractAvg S k L0 L seen) o = 0
-  | [], _, _, _ => rfl
-  | (_, s) :: rest, seen, o, ho => by
-      let _ := orbitDecEq S k
-      dsimp only [orbExtractAvg]
-      let os : Orbit S k := Quotient.mk (orbitSetoid S k) s
-      by_cases hmem : os ∈ seen
-      · change listCoeff (if os ∈ seen then orbExtractAvg S k L0 rest seen else (orbAvgCoeff S k L0 s, os) :: orbExtractAvg S k L0 rest (os :: seen)) o = 0
-        rw [if_pos hmem]
-        exact orbExtractAvg_mem_seen S k L0 rest seen o ho
-      · change listCoeff (if os ∈ seen then orbExtractAvg S k L0 rest seen else (orbAvgCoeff S k L0 s, os) :: orbExtractAvg S k L0 rest (os :: seen)) o = 0
-        rw [if_neg hmem]
-        dsimp only [listCoeff]
-        have hne : os ≠ o := fun heq => hmem (heq ▸ ho)
-        rw [if_neg hne, Int.zero_add]
-        exact orbExtractAvg_mem_seen S k L0 rest (os :: seen) o (List.mem_cons_of_mem _ ho)
-
-private theorem orbExtractAvg_hit {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (L0 : List (Int × S.simplex k)) :
-    ∀ (L : List (Int × S.simplex k)) (seen : List (Orbit S k)) (s : S.simplex k),
-      Quotient.mk (orbitSetoid S k) s ∉ seen →
-      (∃ p ∈ L, Quotient.mk (orbitSetoid S k) p.2 = Quotient.mk (orbitSetoid S k) s) →
-      @listCoeff (Orbit S k) (orbitDecEq S k) (orbExtractAvg S k L0 L seen)
-        (Quotient.mk (orbitSetoid S k) s) =
-      orbAvgCoeff S k L0 s
-  | [], _, _, _, ⟨_, hmem, _⟩ => False.elim (List.not_mem_nil hmem)
-  | (c, t) :: rest, seen, s, hnotseen, ⟨p, hpmem, hpeq⟩ => by
-      let _ := orbitDecEq S k
-      dsimp only [orbExtractAvg]
-      let ot : Orbit S k := Quotient.mk (orbitSetoid S k) t
-      let os : Orbit S k := Quotient.mk (orbitSetoid S k) s
-      by_cases htseen : ot ∈ seen
-      · change listCoeff (if ot ∈ seen then orbExtractAvg S k L0 rest seen else (orbAvgCoeff S k L0 t, ot) :: orbExtractAvg S k L0 rest (ot :: seen)) os = orbAvgCoeff S k L0 s
-        rw [if_pos htseen]
-        rcases List.mem_cons.mp hpmem with rfl | hprest
-        · exact False.elim (hnotseen (hpeq ▸ htseen))
-        · exact orbExtractAvg_hit S k L0 rest seen s hnotseen ⟨p, hprest, hpeq⟩
-      · change listCoeff (if ot ∈ seen then orbExtractAvg S k L0 rest seen else (orbAvgCoeff S k L0 t, ot) :: orbExtractAvg S k L0 rest (ot :: seen)) os = orbAvgCoeff S k L0 s
-        rw [if_neg htseen]
-        dsimp only [listCoeff]
-        by_cases hts : ot = os
-        · rw [if_pos hts]
-          rw [orbExtractAvg_mem_seen S k L0 rest (ot :: seen) os (by rw [← hts]; exact List.mem_cons_self)]
-          rw [Int.add_zero]
-          rcases Quotient.exact hts with ⟨g, hg⟩
-          rw [← hg, orbAvgCoeff_act]
-        · rw [if_neg hts, Int.zero_add]
-          rcases List.mem_cons.mp hpmem with rfl | hprest
-          · exact False.elim (hts hpeq)
-          · exact orbExtractAvg_hit S k L0 rest (ot :: seen) s
-              (fun hm => by rcases List.mem_cons.mp hm with h1 | h2; exact hts h1.symm; exact hnotseen h2)
-              ⟨p, hprest, hpeq⟩
-
-private theorem orbExtractAvg_miss {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (L0 : List (Int × S.simplex k)) :
-    ∀ (L : List (Int × S.simplex k)) (seen : List (Orbit S k)) (o : Orbit S k),
-      (∀ p ∈ L, Quotient.mk (orbitSetoid S k) p.2 ≠ o) →
-      @listCoeff (Orbit S k) (orbitDecEq S k) (orbExtractAvg S k L0 L seen) o = 0
-  | [], _, _, _ => rfl
-  | (c, t) :: rest, seen, o, hmiss => by
-      let _ := orbitDecEq S k
-      dsimp only [orbExtractAvg]
-      have hrest : ∀ p ∈ rest, Quotient.mk (orbitSetoid S k) p.2 ≠ o :=
-        fun p hp => hmiss p (List.mem_cons_of_mem _ hp)
-      let ot : Orbit S k := Quotient.mk (orbitSetoid S k) t
-      by_cases htseen : ot ∈ seen
-      · change listCoeff (if ot ∈ seen then orbExtractAvg S k L0 rest seen else (orbAvgCoeff S k L0 t, ot) :: orbExtractAvg S k L0 rest (ot :: seen)) o = 0
-        rw [if_pos htseen]
-        exact orbExtractAvg_miss S k L0 rest seen o hrest
-      · change listCoeff (if ot ∈ seen then orbExtractAvg S k L0 rest seen else (orbAvgCoeff S k L0 t, ot) :: orbExtractAvg S k L0 rest (ot :: seen)) o = 0
-        rw [if_neg htseen]
-        dsimp only [listCoeff]
-        have htne : ot ≠ o := hmiss (c, t) List.mem_cons_self
-        rw [if_neg htne, Int.zero_add]
-        exact orbExtractAvg_miss S k L0 rest (ot :: seen) o hrest
-
-private theorem listCoeff_eq_zero_of_not_mem {α : Type} [DecidableEq α] (a : α) :
-    ∀ L : List (Int × α), (∀ p ∈ L, p.2 ≠ a) → listCoeff L a = 0
-  | [], _ => rfl
-  | (c, x) :: rest, h => by
-      dsimp only [listCoeff]
-      have hx : x ≠ a := h (c, x) List.mem_cons_self
-      rw [if_neg hx, Int.zero_add]
-      exact listCoeff_eq_zero_of_not_mem a rest (fun p hp => h p (List.mem_cons_of_mem _ hp))
-
-private theorem orbExtractAvg_coeff {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (L : List (Int × S.simplex k)) (s : S.simplex k) :
-    @listCoeff (Orbit S k) (orbitDecEq S k) (orbExtractAvg S k L L [])
-      (Quotient.mk (orbitSetoid S k) s) =
-    orbAvgCoeff S k L s := by
-  let _ := orbitDecEq S k
-  let _ := S.dec k
-  have hdec : ∀ (M : List (Int × S.simplex k)),
-      (∃ p ∈ M, Quotient.mk (orbitSetoid S k) p.2 = Quotient.mk (orbitSetoid S k) s) ∨
-      (∀ p ∈ M, Quotient.mk (orbitSetoid S k) p.2 ≠ Quotient.mk (orbitSetoid S k) s) := by
-    intro M
-    induction M with
-    | nil => exact Or.inr (fun _ hp => False.elim (List.not_mem_nil hp))
-    | cons p rest ih =>
-        by_cases hp : Quotient.mk (orbitSetoid S k) p.2 = Quotient.mk (orbitSetoid S k) s
-        · exact Or.inl ⟨p, List.mem_cons_self, hp⟩
-        · rcases ih with ⟨q, hq, hqe⟩ | hnone
-          · exact Or.inl ⟨q, List.mem_cons_of_mem _ hq, hqe⟩
-          · exact Or.inr (fun q hq => by
-              rcases List.mem_cons.mp hq with rfl | hqr
-              · exact hp
-              · exact hnone q hqr)
-  rcases hdec L with hhit | hmiss
-  · exact orbExtractAvg_hit S k L L [] s (fun h => List.not_mem_nil h) hhit
-  · rw [orbExtractAvg_miss S k L L [] _ hmiss]
-    symm
-    dsimp only [orbAvgCoeff]
-    have hzero : finSum intAbGroup G.order (fun g => listCoeff L (S.act g k s)) = intAbGroup.zero := by
-      exact finSum_zero intAbGroup G.order _ (fun g =>
-        listCoeff_eq_zero_of_not_mem (S.act g k s) L (fun p hp heq =>
-          hmiss p hp (by rw [heq]; exact (Quotient.sound (s := orbitSetoid S k) ⟨g, rfl⟩).symm)))
-    rw [hzero]
-    exact Int.zero_ediv _
-
-/-! ### Modular Part 2 helpers -/
-
-private def orbNorm {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat) :
-    Orbit S k → (fixedObj (simplicialGChain S) k).Carrier :=
-  letI := S.dec k
-  Quotient.lift
-    (fun s => normChain (simplicialGChain S) k (freeAbGen s))
-    (fun s1 s2 ⟨g, hg⟩ => by
-      rw [← hg]
-      have hact : freeAbGen (S.act g k s1) = ((simplicialGChain S).act g k).toFun (freeAbGen s1) := rfl
-      rw [hact]
-      exact (normChain_act_right (simplicialGChain S) k g (freeAbGen s1)).symm)
-
-private def orbPhi {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat) :
-    AbHom ((simplicialGChain (quotientSimplicialSet S)).obj k)
-      ((fixedComplex (simplicialGChain S)).obj k) :=
-  letI : DecidableEq (Orbit S k) := orbitDecEq S k
-  freeAbLift (fixedObj (simplicialGChain S) k) (orbNorm S k)
-
-private def orbPsiFun {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (x : ((fixedComplex (simplicialGChain S)).obj k).Carrier) :
-    ((simplicialGChain (quotientSimplicialSet S)).obj k).Carrier :=
-  letI := S.dec k
-  letI := orbitDecEq S k
-  Quotient.lift
-    (fun L => Quotient.mk (freeAbSetoid (Orbit S k)) (orbExtractAvg S k L L []))
-    (fun L1 L2 hL => Quotient.sound (fun o => by
-      rcases Quotient.exists_rep o with ⟨s, rfl⟩
-      rw [orbExtractAvg_coeff, orbExtractAvg_coeff]
-      dsimp only [orbAvgCoeff]
-      congr 1
-      apply congrArg intVal
-      exact finSum_congr intAbGroup (fun g => hL (S.act g k s))))
-    x.1
-
-private theorem orbPhi_coeff {G : FiniteGroup} (S : GSimplicialSet G) (hfree : IsFreeAction S)
-    (k : Nat) (y : ((simplicialGChain (quotientSimplicialSet S)).obj k).Carrier) (s : S.simplex k) :
-    @freeAbCoeffFun (S.simplex k) (S.dec k) s ((orbPhi S k).toFun y).1 =
-    @freeAbCoeffFun (Orbit S k) (orbitDecEq S k) (Quotient.mk (orbitSetoid S k) s) y := by
-  let _ := S.dec k
-  let _ := orbitDecEq S k
-  let lhs : AbHom (freeAbGroup (Orbit S k)) intAbGroup := {
-    toFun := fun z => freeAbCoeffFun s ((orbPhi S k).toFun z).1
-    map_add := fun a b => by
-      have hadd : (orbPhi S k).toFun ((freeAbGroup (Orbit S k)).add a b) =
-          (fixedObj (simplicialGChain S) k).add ((orbPhi S k).toFun a) ((orbPhi S k).toFun b) :=
-        (orbPhi S k).map_add a b
-      change freeAbCoeffFun s (((orbPhi S k).toFun ((freeAbGroup (Orbit S k)).add a b)).1) = _
-      rw [hadd]
-      exact freeAbCoeffFun_add s _ _
-  }
-  let rhs : AbHom (freeAbGroup (Orbit S k)) intAbGroup :=
-    freeAbCoeff (Quotient.mk (orbitSetoid S k) s)
-  change lhs.toFun y = rhs.toFun y
-  refine freeAbHom_ext lhs rhs (fun o => ?_) y
-  rcases Quotient.exists_rep o with ⟨t, rfl⟩
-  let ot : Orbit S k := Quotient.mk (orbitSetoid S k) t
-  let os : Orbit S k := Quotient.mk (orbitSetoid S k) s
-  change freeAbCoeffFun s ((orbPhi S k).toFun (freeAbGen ot)).1 =
-    freeAbCoeffFun os (freeAbGen ot)
-  rw [freeAbCoeffFun_gen]
-  have hgen : (orbPhi S k).toFun (freeAbGen ot) =
-      normChain (simplicialGChain S) k (freeAbGen t) :=
-    freeAbLift_gen (fixedObj (simplicialGChain S) k) (orbNorm S k) ot
-  rw [hgen]
-  dsimp only [normChain]
-  change freeAbCoeffFun s (finSum (freeAbGroup (S.simplex k)) G.order
-      (fun g => ((simplicialGChain S).act g k).toFun (freeAbGen t))) = _
-  have hsum : freeAbCoeffFun s (finSum (freeAbGroup (S.simplex k)) G.order
-      (fun g => ((simplicialGChain S).act g k).toFun (freeAbGen t))) =
-      finSum intAbGroup G.order (fun g => freeAbCoeffFun s (((simplicialGChain S).act g k).toFun (freeAbGen t))) :=
-    finSum_hom (freeAbCoeff s) G.order _
-  rw [hsum]
-  have hterm : ∀ g : Fin G.order,
-      freeAbCoeffFun s (((simplicialGChain S).act g k).toFun (freeAbGen t)) =
-      if S.act g k t = s then 1 else 0 := by
-    intro g
-    have hact : ((simplicialGChain S).act g k).toFun (freeAbGen t) = freeAbGen (S.act g k t) := rfl
-    rw [hact, freeAbCoeffFun_gen]
-  rw [finSum_congr intAbGroup hterm]
-  by_cases horb : ot = os
-  · rw [if_pos horb]
-    rcases Quotient.exact horb with ⟨g0, hg0⟩
-    have huniq : ∀ g : Fin G.order, S.act g k t = s ↔ g = g0 := by
+      | succ k =>
+        have hx : (C.d k).toFun x.1 = 0 := x.2
+        show (C.d k).toFun a = 0
+        apply hinj
+        rw [← d_nsmul, ha, hx, smul_zero]
+    have hfixa : ∀ g, actHomology C g n (mkHomology C.toChainComplex n ⟨a, hcyc⟩) =
+        mkHomology C.toChainComplex n ⟨a, hcyc⟩ := by
       intro g
-      constructor
-      · intro hg
-        have h1 : S.act (G.mul (G.inv g0) g) k t = t := by
-          rw [S.act_mul, hg, ← hg0, ← S.act_mul, G.inv_mul_cancel, S.act_one]
-        have h2 := hfree k t (G.mul (G.inv g0) g) h1
-        calc g = G.mul G.one g := (G.one_mul g).symm
-          _ = G.mul (G.mul g0 (G.inv g0)) g := by rw [group_mul_inv_cancel]
-          _ = G.mul g0 (G.mul (G.inv g0) g) := G.mul_assoc _ _ _
-          _ = G.mul g0 G.one := by rw [h2]
-          _ = g0 := G.mul_one g0
-      · intro hg; rw [hg, hg0]
-    have hgenSum : ∀ (m : Nat) (hm : m ≤ G.order),
-        intVal (finSum intAbGroup m (fun i => (if i.val = g0.val then (1 : Int) else (0 : Int) : intAbGroup.Carrier))) =
-        if g0.val < m then (1 : Int) else (0 : Int) := by
-      intro m hm
-      induction m with
-      | zero => rfl
-      | succ m ihm =>
-          have hstep : intVal (finSum intAbGroup (m + 1) (fun i => (if i.val = g0.val then (1 : Int) else (0 : Int) : intAbGroup.Carrier))) =
-              intVal (finSum intAbGroup m (fun i => (if i.val = g0.val then (1 : Int) else (0 : Int) : intAbGroup.Carrier))) +
-              (if m = g0.val then (1 : Int) else (0 : Int)) := rfl
-          rw [hstep, ihm (Nat.le_of_succ_le hm)]
-          by_cases hlt : g0.val < m
-          · have hne : m ≠ g0.val := by omega
-            have hlt2 : g0.val < m + 1 := by omega
-            simp [hlt, hne, hlt2]
-          · by_cases heq : m = g0.val
-            · simp [heq]
-            · have hlt2 : ¬ g0.val < m + 1 := by omega
-              simp [hlt, heq, hlt2]
-    have h1 : finSum intAbGroup G.order (fun i => (if i.val = g0.val then (1 : Int) else (0 : Int) : intAbGroup.Carrier)) = (1 : Int) := by
-      have hh := hgenSum G.order (Nat.le_refl G.order)
-      rw [if_pos g0.isLt] at hh
-      exact hh
-    refine Eq.trans (finSum_congr intAbGroup (fun g => ?_)) h1
-    by_cases hg : g = g0
-    · subst hg; simp [hg0]; rfl
-    · have hne1 : S.act g k t ≠ s := fun hs => hg ((huniq g).mp hs)
-      have hne2 : g.val ≠ g0.val := fun hv => hg (Fin.ext hv)
-      simp [hne1, hne2]; rfl
-  · rw [if_neg horb]
-    exact finSum_zero intAbGroup G.order _ (fun g => by
-      have hne : S.act g k t ≠ s := fun hg => horb (Quotient.sound ⟨g, hg⟩)
-      simp [hne]; rfl)
+      obtain ⟨b, hb⟩ := (mk_eq_iff _ _ _ _).mp (hq g)
+      obtain ⟨b', hb'⟩ := hsurj (n + 1) b
+      refine (mk_eq_iff _ _ _ _).mpr ⟨b', ?_⟩
+      show (C.d n).toFun b' = (C.act g n).toFun a + -a
+      apply hinj
+      rw [← d_nsmul, hb', hb]
+      show (C.act g n).toFun x.1 + -x.1 = _
+      rw [smul_add, smul_neg, ← act_nsmul, ha]
+    refine ⟨transferHomology C n ⟨mkHomology C.toChainComplex n ⟨a, hcyc⟩, hfixa⟩, ?_⟩
+    refine (part1b C n _).trans ?_
+    apply Subtype.ext
+    refine Eq.trans (hfn_val C n _ m) ?_
+    obtain ⟨c, hc, h⟩ := nsmul_mk C.toChainComplex n ⟨a, hcyc⟩ m
+    refine h.trans (mk_congr _ _ _ _ ?_)
+    rw [hc]; exact ha
 
-private theorem orbPsi_coeff {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (x : ((fixedComplex (simplicialGChain S)).obj k).Carrier) (s : S.simplex k) :
-    @freeAbCoeffFun (Orbit S k) (orbitDecEq S k) (Quotient.mk (orbitSetoid S k) s) (orbPsiFun S k x) =
-    @freeAbCoeffFun (S.simplex k) (S.dec k) s x.1 := by
-  let _ := S.dec k
-  let _ := orbitDecEq S k
-  rcases x with ⟨xv, hxf⟩
-  rcases Quotient.exists_rep xv with ⟨L, hL⟩
-  subst hL
-  change listCoeff (orbExtractAvg S k L L []) (Quotient.mk (orbitSetoid S k) s) = listCoeff L s
-  rw [orbExtractAvg_coeff]
-  dsimp only [orbAvgCoeff]
-  have hinv : ∀ g : Fin G.order, listCoeff L (S.act g k s) = listCoeff L s := by
-    intro g
-    have hact_inj : Function.Injective (S.act g k) := fun a b hab => by
-      have h1 := congrArg (S.act (G.inv g) k) hab
-      rw [← S.act_mul, ← S.act_mul, G.inv_mul_cancel, S.act_one, S.act_one] at h1
-      exact h1
-    have hcoef := Quotient.exact (hxf g) (S.act g k s)
-    change listCoeff (L.map (fun p => (p.1, S.act g k p.2))) (S.act g k s) = listCoeff L (S.act g k s) at hcoef
-    rw [listCoeff_map_inj (S.act g k) hact_inj s L] at hcoef
-    exact hcoef.symm
-  let c0 : intAbGroup.Carrier := listCoeff L s
-  have hinv' : ∀ g : Fin G.order, (listCoeff L (S.act g k s) : intAbGroup.Carrier) = c0 := hinv
-  rw [finSum_congr intAbGroup hinv', finSum_const intAbGroup G.order c0, int_nsmul_eq_mul]
-  have hpos : Int.ofNat G.order ≠ 0 := Int.ofNat_ne_zero.mpr (Nat.ne_of_gt G.order_pos)
-  exact Int.mul_ediv_cancel_left (listCoeff L s) hpos
 
-private def orbPsi {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat) :
-    AbHom ((fixedComplex (simplicialGChain S)).obj k)
-      ((simplicialGChain (quotientSimplicialSet S)).obj k) where
-  toFun := orbPsiFun S k
-  map_add := fun a b => by
-    let _ := S.dec k
-    let _ := orbitDecEq S k
-    apply freeAb_ext
-    intro o
-    rcases Quotient.exists_rep o with ⟨s, rfl⟩
-    have hL := orbPsi_coeff S k (((fixedComplex (simplicialGChain S)).obj k).add a b) s
-    have hR := @freeAbCoeffFun_add (Orbit S k) (orbitDecEq S k) (Quotient.mk (orbitSetoid S k) s) (orbPsiFun S k a) (orbPsiFun S k b)
-    have hA := orbPsi_coeff S k a s
-    have hB := orbPsi_coeff S k b s
-    have hS := @freeAbCoeffFun_add (S.simplex k) (S.dec k) s a.1 b.1
-    exact Eq.trans hL (Eq.trans hS (Eq.trans (congrArg₂ (· + ·) hA.symm hB.symm) hR.symm))
+section FA
+variable {α : Type} [DecidableEq α]
 
-private theorem orbPhi_d {G : FiniteGroup} (S : GSimplicialSet G) (k : Nat)
-    (y : ((simplicialGChain (quotientSimplicialSet S)).obj (k + 1)).Carrier) :
-    ((fixedComplex (simplicialGChain S)).d k).toFun ((orbPhi S (k + 1)).toFun y) =
-    (orbPhi S k).toFun (((simplicialGChain (quotientSimplicialSet S)).d k).toFun y) := by
-  let _ := S.dec (k + 1)
-  let _ := S.dec k
-  let _ := orbitDecEq S (k + 1)
-  let _ := orbitDecEq S k
-  let lhs : AbHom (freeAbGroup (Orbit S (k + 1))) (fixedObj (simplicialGChain S) k) := {
-    toFun := fun z => ((fixedComplex (simplicialGChain S)).d k).toFun ((orbPhi S (k + 1)).toFun z)
-    map_add := fun a b => by
-      have h1 : (orbPhi S (k + 1)).toFun ((freeAbGroup (Orbit S (k + 1))).add a b) =
-          ((fixedComplex (simplicialGChain S)).obj (k + 1)).add ((orbPhi S (k + 1)).toFun a) ((orbPhi S (k + 1)).toFun b) :=
-        (orbPhi S (k + 1)).map_add a b
-      change ((fixedComplex (simplicialGChain S)).d k).toFun ((orbPhi S (k + 1)).toFun ((freeAbGroup (Orbit S (k + 1))).add a b)) = _
-      rw [h1, ((fixedComplex (simplicialGChain S)).d k).map_add]; rfl
-  }
-  let rhs : AbHom (freeAbGroup (Orbit S (k + 1))) (fixedObj (simplicialGChain S) k) := {
-    toFun := fun z => (orbPhi S k).toFun (((simplicialGChain (quotientSimplicialSet S)).d k).toFun z)
-    map_add := fun a b => by
-      have h1 : ((simplicialGChain (quotientSimplicialSet S)).d k).toFun ((freeAbGroup (Orbit S (k + 1))).add a b) =
-          ((simplicialGChain (quotientSimplicialSet S)).obj k).add
-            (((simplicialGChain (quotientSimplicialSet S)).d k).toFun a)
-            (((simplicialGChain (quotientSimplicialSet S)).d k).toFun b) :=
-        ((simplicialGChain (quotientSimplicialSet S)).d k).map_add a b
-      change (orbPhi S k).toFun (((simplicialGChain (quotientSimplicialSet S)).d k).toFun ((freeAbGroup (Orbit S (k + 1))).add a b)) = _
-      rw [h1, (orbPhi S k).map_add]; rfl
-  }
-  change lhs.toFun y = rhs.toFun y
-  refine freeAbHom_ext lhs rhs (fun o => ?_) y
-  rcases Quotient.exists_rep o with ⟨s, rfl⟩
-  let os : Orbit S (k + 1) := Quotient.mk (orbitSetoid S (k + 1)) s
-  apply Subtype.ext
-  have hgen1 : (orbPhi S (k + 1)).toFun (freeAbGen os) =
-      normChain (simplicialGChain S) (k + 1) (freeAbGen s) :=
-    freeAbLift_gen (fixedObj (simplicialGChain S) (k + 1)) (orbNorm S (k + 1)) os
-  change ((simplicialGChain S).d k).toFun ((orbPhi S (k + 1)).toFun (freeAbGen os)).1 =
-    ((orbPhi S k).toFun (((simplicialGChain (quotientSimplicialSet S)).d k).toFun (freeAbGen os))).1
-  rw [hgen1]
-  dsimp only [normChain]
-  rw [finSum_hom ((simplicialGChain S).d k)]
-  have hd_rhs : ((simplicialGChain (quotientSimplicialSet S)).d k).toFun (freeAbGen os) =
-      finSum ((simplicialGChain (quotientSimplicialSet S)).obj k) (k + 2) (fun i =>
-        signAct ((simplicialGChain (quotientSimplicialSet S)).obj k) i.val
-          (freeAbGen (Quotient.mk (orbitSetoid S k) (S.face k i s)))) := rfl
-  rw [hd_rhs, finSum_hom (orbPhi S k)]
-  have hval_sum : ∀ (m : Nat) (f : Fin m → ((fixedComplex (simplicialGChain S)).obj k).Carrier),
-      (finSum ((fixedComplex (simplicialGChain S)).obj k) m f).1 =
-      finSum ((simplicialGChain S).obj k) m (fun i => (f i).1) := by
-    intro m f
-    induction m with
-    | zero => rfl
-    | succ m ihm =>
-        change ((simplicialGChain S).obj k).add (finSum ((fixedComplex (simplicialGChain S)).obj k) m _).1 _ = _
-        rw [ihm]; rfl
-  rw [hval_sum (k + 2)]
-  have hsign_hom : ∀ (i : Fin (k + 2)),
-      ((orbPhi S k).toFun (signAct ((simplicialGChain (quotientSimplicialSet S)).obj k) i.val
-        (freeAbGen (Quotient.mk (orbitSetoid S k) (S.face k i s))))).1 =
-      signAct ((simplicialGChain S).obj k) i.val
-        (finSum ((simplicialGChain S).obj k) G.order (fun g =>
-          ((simplicialGChain S).act g k).toFun (freeAbGen (S.face k i s)))) := by
-    intro i
-    let ofi : Orbit S k := Quotient.mk (orbitSetoid S k) (S.face k i s)
-    have hgen_i : (orbPhi S k).toFun (freeAbGen ofi) =
-        normChain (simplicialGChain S) k (freeAbGen (S.face k i s)) :=
-      freeAbLift_gen (fixedObj (simplicialGChain S) k) (orbNorm S k) ofi
-    by_cases hev : i.val % 2 = 0
-    · have hl : signAct ((simplicialGChain (quotientSimplicialSet S)).obj k) i.val (freeAbGen ofi) = freeAbGen ofi :=
-        if_pos hev
-      have hr : signAct ((simplicialGChain S).obj k) i.val
-          (finSum ((simplicialGChain S).obj k) G.order (fun g => ((simplicialGChain S).act g k).toFun (freeAbGen (S.face k i s)))) =
-          finSum ((simplicialGChain S).obj k) G.order (fun g => ((simplicialGChain S).act g k).toFun (freeAbGen (S.face k i s))) :=
-        if_pos hev
-      exact Eq.trans (congrArg (fun z => ((orbPhi S k).toFun z).1) hl) (Eq.trans (congrArg Subtype.val hgen_i) hr.symm)
-    · have hl : signAct ((simplicialGChain (quotientSimplicialSet S)).obj k) i.val (freeAbGen ofi) =
-          ((simplicialGChain (quotientSimplicialSet S)).obj k).neg (freeAbGen ofi) :=
-        if_neg hev
-      have hr : signAct ((simplicialGChain S).obj k) i.val
-          (finSum ((simplicialGChain S).obj k) G.order (fun g => ((simplicialGChain S).act g k).toFun (freeAbGen (S.face k i s)))) =
-          ((simplicialGChain S).obj k).neg
-            (finSum ((simplicialGChain S).obj k) G.order (fun g => ((simplicialGChain S).act g k).toFun (freeAbGen (S.face k i s)))) :=
-        if_neg hev
-      have hneg : (orbPhi S k).toFun (((simplicialGChain (quotientSimplicialSet S)).obj k).neg (freeAbGen ofi)) =
-          ((fixedComplex (simplicialGChain S)).obj k).neg ((orbPhi S k).toFun (freeAbGen ofi)) :=
-        abHom_map_neg (orbPhi S k) (freeAbGen ofi)
-      exact Eq.trans (congrArg (fun z => ((orbPhi S k).toFun z).1) hl)
-        (Eq.trans (congrArg Subtype.val hneg)
-          (Eq.trans (congrArg ((simplicialGChain S).obj k).neg (congrArg Subtype.val hgen_i)) hr.symm))
-  rw [finSum_congr ((simplicialGChain S).obj k) hsign_hom]
-  have hswap : ∀ (a b : Nat) (F : Fin a → Fin b → ((simplicialGChain S).obj k).Carrier),
-      finSum ((simplicialGChain S).obj k) a (fun i => finSum ((simplicialGChain S).obj k) b (fun j => F i j)) =
-      finSum ((simplicialGChain S).obj k) b (fun j => finSum ((simplicialGChain S).obj k) a (fun i => F i j)) := by
-    intro a b F
-    induction a with
-    | zero => exact (finSum_zero _ b _ (fun _ => rfl)).symm
-    | succ a iha => dsimp only [finSum]; rw [iha, ← finSum_add]
-  have hsign_sum : ∀ (i : Fin (k + 2)) (m : Nat) (f : Fin m → ((simplicialGChain S).obj k).Carrier),
-      signAct ((simplicialGChain S).obj k) i.val (finSum ((simplicialGChain S).obj k) m f) =
-      finSum ((simplicialGChain S).obj k) m (fun j => signAct ((simplicialGChain S).obj k) i.val (f j)) := by
-    intro i m f
-    by_cases hev : i.val % 2 = 0
-    · simp only [signAct, if_pos hev]
-    · simp only [signAct, if_neg hev]
-      induction m with
-      | zero => exact ab_neg_zero _
-      | succ m ihm => dsimp only [finSum]; rw [ab_neg_add, ihm]
-  have hstep1 : finSum ((simplicialGChain S).obj k) G.order (fun g =>
-        ((simplicialGChain S).d k).toFun (((simplicialGChain S).act g (k + 1)).toFun (freeAbGen s))) =
-      finSum ((simplicialGChain S).obj k) G.order (fun g =>
-        finSum ((simplicialGChain S).obj k) (k + 2) (fun i =>
-          signAct ((simplicialGChain S).obj k) i.val (((simplicialGChain S).act g k).toFun (freeAbGen (S.face k i s))))) := by
-    apply finSum_congr
-    intro g
-    let gs : ((simplicialGChain S).obj (k + 1)).Carrier := freeAbGen s
-    refine Eq.trans ((simplicialGChain S).act_d g k gs) ?_
-    have hd_s : ((simplicialGChain S).d k).toFun gs =
-        finSum ((simplicialGChain S).obj k) (k + 2) (fun i =>
-          signAct ((simplicialGChain S).obj k) i.val (freeAbGen (S.face k i s))) := rfl
-    rw [hd_s, finSum_hom ((simplicialGChain S).act g k)]
-    apply finSum_congr
-    intro i
-    let fi : ((simplicialGChain S).obj k).Carrier := freeAbGen (S.face k i s)
-    by_cases hev : i.val % 2 = 0
-    · have hl : signAct ((simplicialGChain S).obj k) i.val fi = fi := if_pos hev
-      have hr : signAct ((simplicialGChain S).obj k) i.val (((simplicialGChain S).act g k).toFun fi) =
-          ((simplicialGChain S).act g k).toFun fi := if_pos hev
-      exact Eq.trans (congrArg ((simplicialGChain S).act g k).toFun hl) hr.symm
-    · have hl : signAct ((simplicialGChain S).obj k) i.val fi = ((simplicialGChain S).obj k).neg fi := if_neg hev
-      have hr : signAct ((simplicialGChain S).obj k) i.val (((simplicialGChain S).act g k).toFun fi) =
-          ((simplicialGChain S).obj k).neg (((simplicialGChain S).act g k).toFun fi) := if_neg hev
-      exact Eq.trans (congrArg ((simplicialGChain S).act g k).toFun hl)
-        (Eq.trans (abHom_map_neg ((simplicialGChain S).act g k) fi) hr.symm)
-  rw [hstep1, hswap G.order (k + 2)]
-  apply finSum_congr
-  intro i
-  exact (hsign_sum i G.order _).symm
+noncomputable def lToF (L : List (ℤ × α)) : α →₀ ℤ := (L.map fun p => Finsupp.single p.2 p.1).sum
 
-private theorem chainIso_homology_equiv (C D : ChainComplex)
-    (f : ∀ k, AbHom (C.obj k) (D.obj k))
-    (g : ∀ k, AbHom (D.obj k) (C.obj k))
-    (hfg : ∀ k y, (f k).toFun ((g k).toFun y) = y)
-    (hgf : ∀ k x, (g k).toFun ((f k).toFun x) = x)
-    (hfd : ∀ k x, (D.d k).toFun ((f (k + 1)).toFun x) = (f k).toFun ((C.d k).toFun x))
-    (hgd : ∀ k y, (C.d k).toFun ((g (k + 1)).toFun y) = (g k).toFun ((D.d k).toFun y))
-    (n : Nat) :
+theorem lToF_apply (L : List (ℤ × α)) (a : α) : lToF L a = listCoeff L a := by
+  induction L with
+  | nil => simp [lToF, listCoeff]
+  | cons p L ih =>
+    obtain ⟨c, x⟩ := p
+    simp only [lToF, List.map_cons, List.sum_cons, Finsupp.add_apply, Finsupp.single_apply] at ih ⊢
+    rw [ih]; rfl
+
+theorem lToF_append (L1 L2 : List (ℤ × α)) : lToF (L1 ++ L2) = lToF L1 + lToF L2 := by
+  simp [lToF]
+
+noncomputable def toF : (freeAbGroup α).Carrier → α →₀ ℤ :=
+  Quotient.lift lToF (fun L1 L2 h => Finsupp.ext fun a => by
+    rw [lToF_apply, lToF_apply]; exact h a)
+
+theorem toF_mk (L : List (ℤ × α)) : toF (Quotient.mk (freeAbSetoid α) L : FreeAb α) = lToF L := rfl
+
+theorem toF_inj : Function.Injective (toF (α := α)) := by
+  intro x y h
+  obtain ⟨L1, rfl⟩ := Quotient.exists_rep (s := freeAbSetoid α) x
+  obtain ⟨L2, rfl⟩ := Quotient.exists_rep (s := freeAbSetoid α) y
+  apply Quotient.sound
+  intro a
+  have := congrArg (fun F => F a) h
+  simp only [toF_mk, lToF_apply] at this
+  exact this
+
+theorem toF_add (x y : (freeAbGroup α).Carrier) : toF (x + y) = toF x + toF y := by
+  obtain ⟨L1, rfl⟩ := Quotient.exists_rep (s := freeAbSetoid α) x
+  obtain ⟨L2, rfl⟩ := Quotient.exists_rep (s := freeAbSetoid α) y
+  exact lToF_append L1 L2
+
+theorem toF_add' (x y : (freeAbGroup α).Carrier) : toF ((freeAbGroup α).add x y) = toF x + toF y :=
+  toF_add x y
+
+noncomputable def toFAH : (freeAbGroup α).Carrier →+ (α →₀ ℤ) where
+  toFun := toF
+  map_zero' := by
+    have h := toF_add (α := α) 0 0
+    rw [add_zero] at h
+    simpa using h
+  map_add' := toF_add
+
+theorem toF_surj : Function.Surjective (toF (α := α)) := by
+  intro F
+  induction F using Finsupp.induction_linear with
+  | zero => exact ⟨0, map_zero (toFAH (α := α))⟩
+  | add f g hf hg =>
+    obtain ⟨x, rfl⟩ := hf
+    obtain ⟨y, rfl⟩ := hg
+    exact ⟨x + y, toF_add x y⟩
+  | single a c =>
+    refine ⟨(Quotient.mk (freeAbSetoid α) [(c, a)] : FreeAb α), ?_⟩
+    simp [toF_mk, lToF]
+
+noncomputable def toFE : (freeAbGroup α).Carrier ≃+ (α →₀ ℤ) :=
+  AddEquiv.ofBijective toFAH ⟨toF_inj, toF_surj⟩
+
+theorem toFE_apply (x : (freeAbGroup α).Carrier) : toFE x = toF x := rfl
+
+theorem toF_neg (x : (freeAbGroup α).Carrier) : toF (-x) = - toF x := map_neg toFAH x
+
+theorem toF_zero : toF (0 : (freeAbGroup α).Carrier) = 0 := map_zero toFAH
+
+def gen (a : α) : (freeAbGroup α).Carrier := freeAbGen a
+
+theorem toF_gen (a : α) : toF (gen a) = Finsupp.single a 1 := by
+  simp [gen, freeAbGen, toF_mk, lToF]
+
+theorem toF_map {β : Type} [DecidableEq β] (f : α → β) (x : (freeAbGroup α).Carrier) :
+    toF ((freeAbMap f).toFun x) = Finsupp.mapDomain f (toF x) := by
+  obtain ⟨L, rfl⟩ := Quotient.exists_rep (s := freeAbSetoid α) x
+  show lToF (L.map (fun p => (p.1, f p.2))) = Finsupp.mapDomain f (lToF L)
+  induction L with
+  | nil => simp [lToF]
+  | cons p L ih =>
+    simp only [lToF, List.map_cons, List.sum_cons] at ih ⊢
+    rw [Finsupp.mapDomain_add, Finsupp.mapDomain_single, ih]
+
+theorem toF_finSum (n : ℕ) (f : Fin n → (freeAbGroup α).Carrier) :
+    toF (finSum (freeAbGroup α) n f) = ∑ i, toF (f i) := by
+  rw [finSum_eq]; exact map_sum toFAH f _
+
+theorem toF_signAct (k : ℕ) (x : (freeAbGroup α).Carrier) :
+    toF (signAct (freeAbGroup α) k x) = if k % 2 = 0 then toF x else - toF x := by
+  unfold signAct
+  split_ifs
+  · rfl
+  · exact toF_neg x
+
+end FA
+
+section HE
+variable {C D : ChainComplex}
+
+def cmap (φ : ∀ k, (C.obj k).Carrier →+ (D.obj k).Carrier)
+    (hφ : ∀ k x, (D.d k).toFun (φ (k + 1) x) = φ k ((C.d k).toFun x)) : ∀ n, Cycle C n → Cycle D n
+  | 0, x => ⟨φ 0 x.1, trivial⟩
+  | k + 1, x => ⟨φ (k + 1) x.1, by
+      show (D.d k).toFun _ = 0
+      rw [hφ]
+      have : (C.d k).toFun x.1 = 0 := x.2
+      rw [this, map_zero]⟩
+
+theorem cmap_val (φ : ∀ k, (C.obj k).Carrier →+ (D.obj k).Carrier)
+    (hφ : ∀ k x, (D.d k).toFun (φ (k + 1) x) = φ k ((C.d k).toFun x)) (n : ℕ) (x : Cycle C n) :
+    (cmap φ hφ n x).1 = φ n x.1 := by cases n <;> rfl
+
+def hmap (φ : ∀ k, (C.obj k).Carrier →+ (D.obj k).Carrier)
+    (hφ : ∀ k x, (D.d k).toFun (φ (k + 1) x) = φ k ((C.d k).toFun x)) (n : ℕ) :
+    Homology C n → Homology D n :=
+  Quotient.lift (fun x => mkHomology D n (cmap φ hφ n x)) (fun x y h => by
+    obtain ⟨b, hb⟩ := (mk_eq_iff C n x y).mp (Quotient.sound h)
+    refine (mk_eq_iff _ _ _ _).mpr ⟨φ (n + 1) b, ?_⟩
+    rw [hφ, cmap_val, cmap_val, hb, map_add, map_neg])
+
+theorem hmap_mk (φ : ∀ k, (C.obj k).Carrier →+ (D.obj k).Carrier)
+    (hφ : ∀ k x, (D.d k).toFun (φ (k + 1) x) = φ k ((C.d k).toFun x)) (n : ℕ) (x : Cycle C n) :
+    hmap φ hφ n (mkHomology C n x) = mkHomology D n (cmap φ hφ n x) := rfl
+
+theorem homEquiv (n : ℕ) (φ : ∀ k, (C.obj k).Carrier ≃+ (D.obj k).Carrier)
+    (hφ : ∀ k x, (D.d k).toFun (φ (k + 1) x) = φ k ((C.d k).toFun x)) :
     ∃ e : Homology C n ≃ Homology D n,
       ∀ x y, e (homologyAdd C n x y) = homologyAdd D n (e x) (e y) := by
-  let toH : Homology C n → Homology D n :=
-    Quotient.lift
-      (fun x => mkHomology D n ⟨(f n).toFun x.1, by
-        cases n with
-        | zero => trivial
-        | succ m => dsimp only [IsCycle]; rw [hfd m x.1, x.2, abHom_map_zero]⟩)
-      (fun x y ⟨b, hb⟩ => Quotient.sound ⟨(f (n + 1)).toFun b, by
-        rw [hfd n b, hb, (f n).map_add, abHom_map_neg]⟩)
-  let invH : Homology D n → Homology C n :=
-    Quotient.lift
-      (fun y => mkHomology C n ⟨(g n).toFun y.1, by
-        cases n with
-        | zero => trivial
-        | succ m => dsimp only [IsCycle]; rw [hgd m y.1, y.2, abHom_map_zero]⟩)
-      (fun x y ⟨b, hb⟩ => Quotient.sound ⟨(g (n + 1)).toFun b, by
-        rw [hgd n b, hb, (g n).map_add, abHom_map_neg]⟩)
-  refine ⟨{
-    toFun := toH
-    invFun := invH
-    left_inv := fun x => by
-      rcases Quotient.exists_rep x with ⟨c, rfl⟩
-      apply Quotient.sound
-      refine ⟨(C.obj (n + 1)).zero, ?_⟩
-      change (C.d n).toFun (C.obj (n + 1)).zero = (C.obj n).add ((g n).toFun ((f n).toFun c.1)) ((C.obj n).neg c.1)
-      rw [abHom_map_zero, hgf n c.1, ab_add_neg_cancel]
-    right_inv := fun y => by
-      rcases Quotient.exists_rep y with ⟨c, rfl⟩
-      apply Quotient.sound
-      refine ⟨(D.obj (n + 1)).zero, ?_⟩
-      change (D.d n).toFun (D.obj (n + 1)).zero = (D.obj n).add ((f n).toFun ((g n).toFun c.1)) ((D.obj n).neg c.1)
-      rw [abHom_map_zero, hfg n c.1, ab_add_neg_cancel]
-  }, ?_⟩
-  intro x y
-  rcases Quotient.exists_rep x with ⟨cx, rfl⟩
-  rcases Quotient.exists_rep y with ⟨cy, rfl⟩
-  apply Quotient.sound
-  refine ⟨(D.obj (n + 1)).zero, ?_⟩
-  rw [abHom_map_zero]
-  cases n with
-  | zero => dsimp only [cycleAdd]; rw [(f 0).map_add, ab_add_neg_cancel]
-  | succ m => dsimp only [cycleAdd]; rw [(f (m + 1)).map_add, ab_add_neg_cancel]
+  have hψ : ∀ k y, (C.d k).toFun ((φ (k + 1)).symm y) = (φ k).symm ((D.d k).toFun y) := by
+    intro k y
+    apply (φ k).injective
+    rw [AddEquiv.apply_symm_apply, ← hφ, AddEquiv.apply_symm_apply]
+  let f := hmap (fun k => (φ k).toAddMonoidHom) hφ n
+  let g := hmap (fun k => (φ k).symm.toAddMonoidHom) hψ n
+  refine ⟨⟨f, g, ?_, ?_⟩, ?_⟩
+  · intro y
+    obtain ⟨x, rfl⟩ := mk_surj y
+    show mkHomology C n (cmap _ _ n (cmap _ _ n x)) = _
+    apply mk_congr
+    refine (cmap_val _ _ n _).trans ?_
+    refine (congrArg _ (cmap_val _ _ n x)).trans ?_
+    exact (φ n).symm_apply_apply x.1
+  · intro y
+    obtain ⟨x, rfl⟩ := mk_surj y
+    show mkHomology D n (cmap _ _ n (cmap _ _ n x)) = _
+    apply mk_congr
+    refine (cmap_val _ _ n _).trans ?_
+    refine (congrArg _ (cmap_val _ _ n x)).trans ?_
+    exact (φ n).apply_symm_apply x.1
+  · intro y1 y2
+    obtain ⟨x1, rfl⟩ := mk_surj y1
+    obtain ⟨x2, rfl⟩ := mk_surj y2
+    show mkHomology D n (cmap _ _ n (cycleAdd C n x1 x2)) =
+      mkHomology D n (cycleAdd D n (cmap _ _ n x1) (cmap _ _ n x2))
+    apply mk_congr
+    have e1 : ∀ (E : ChainComplex) (a b : Cycle E n), (cycleAdd E n a b).1 = a.1 + b.1 := by
+      intro E a b; cases n <;> rfl
+    refine (cmap_val _ _ n _).trans ?_
+    rw [e1, e1]
+    refine (map_add (φ n) _ _).trans ?_
+    exact congrArg₂ (· + ·) (cmap_val (fun k => (φ k).toAddMonoidHom) hφ n x1).symm
+      (cmap_val (fun k => (φ k).toAddMonoidHom) hφ n x2).symm
 
-private theorem part2 (G : FiniteGroup) (S : GSimplicialSet G) (hfree : IsFreeAction S) (n : Nat) :
+end HE
+
+section P2
+variable {G : FiniteGroup}
+
+theorem g_mul_inv (g : Fin G.order) : G.mul g (G.inv g) = G.one := by
+  have h1 := G.inv_mul_cancel (G.inv g)
+  calc G.mul g (G.inv g) = G.mul G.one (G.mul g (G.inv g)) := (G.one_mul _).symm
+    _ = G.mul (G.mul (G.inv (G.inv g)) (G.inv g)) (G.mul g (G.inv g)) := by rw [h1]
+    _ = G.mul (G.inv (G.inv g)) (G.mul (G.mul (G.inv g) g) (G.inv g)) := by
+        simp only [G.mul_assoc]
+    _ = G.one := by rw [G.inv_mul_cancel, G.one_mul, h1]
+
+variable (S : GSimplicialSet G)
+
+theorem act_inv_act (k : ℕ) (g : Fin G.order) (x : S.simplex k) :
+    S.act (G.inv g) k (S.act g k x) = x := by
+  rw [← S.act_mul, G.inv_mul_cancel, S.act_one]
+
+theorem act_injective (k : ℕ) (g : Fin G.order) : Function.Injective (S.act g k) := by
+  intro x y h
+  rw [← act_inv_act S k g x, h, act_inv_act]
+
+theorem act_uniq (hfree : IsFreeAction S) (k : ℕ) (g h : Fin G.order) (x : S.simplex k)
+    (e : S.act g k x = S.act h k x) : g = h := by
+  have h2 : S.act (G.mul (G.inv h) g) k x = x := by
+    rw [S.act_mul, e, act_inv_act]
+  have h3 := hfree k x _ h2
+  calc g = G.mul G.one g := (G.one_mul g).symm
+    _ = G.mul (G.mul h (G.inv h)) g := by rw [g_mul_inv]
+    _ = G.mul h (G.mul (G.inv h) g) := G.mul_assoc _ _ _
+    _ = h := by rw [h3, G.mul_one]
+
+noncomputable def Nv (k : ℕ) (x : S.simplex k) : S.simplex k →₀ ℤ :=
+  ∑ g : Fin G.order, Finsupp.single (S.act g k x) 1
+
+open Classical in
+theorem Nv_apply (hfree : IsFreeAction S) (k : ℕ) (x y : S.simplex k) :
+    Nv S k x y = if (∃ g, S.act g k x = y) then 1 else 0 := by
+  unfold Nv
+  rw [Finsupp.finsetSum_apply]
+  split_ifs with h
+  · obtain ⟨g0, hg0⟩ := h
+    have : ∀ g, (Finsupp.single (S.act g k x) (1 : ℤ)) y = if g = g0 then 1 else 0 := by
+      intro g
+      rw [Finsupp.single_apply]
+      by_cases hg : g = g0
+      · subst hg; simp [hg0]
+      · have : S.act g k x ≠ y := fun e => hg (act_uniq S hfree k g g0 x (e.trans hg0.symm))
+        simp [this, hg]
+    simp_rw [this]
+    simp
+  · apply Finset.sum_eq_zero
+    intro g _
+    rw [Finsupp.single_apply, if_neg]
+    exact fun e => h ⟨g, e⟩
+
+def piO (k : ℕ) (x : S.simplex k) : Orbit S k := Quotient.mk (orbitSetoid S k) x
+
+noncomputable def repO (k : ℕ) (o : Orbit S k) : S.simplex k := Quotient.out (s := orbitSetoid S k) o
+
+theorem pi_rep (k : ℕ) (o : Orbit S k) : piO S k (repO S k o) = o := Quotient.out_eq (s := orbitSetoid S k) o
+
+theorem pi_eq_iff (k : ℕ) (x y : S.simplex k) : piO S k x = piO S k y ↔ ∃ g, S.act g k x = y :=
+  Quotient.eq (r := orbitSetoid S k)
+
+open Classical in
+theorem Nv_apply' (hfree : IsFreeAction S) (k : ℕ) (x y : S.simplex k) :
+    Nv S k x y = if piO S k x = piO S k y then 1 else 0 := by
+  classical
+  rw [Nv_apply S hfree]
+  simp only [pi_eq_iff]
+
+noncomputable def Phi (k : ℕ) : (Orbit S k →₀ ℤ) →ₗ[ℤ] (S.simplex k →₀ ℤ) :=
+  Finsupp.linearCombination ℤ (fun o => Nv S k (repO S k o))
+
+theorem Phi_apply (hfree : IsFreeAction S) (k : ℕ) (F : Orbit S k →₀ ℤ) (y : S.simplex k) :
+    Phi S k F y = F (piO S k y) := by
+  classical
+  induction F using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => simp [hf, hg]
+  | single o c =>
+    simp only [Phi, Finsupp.linearCombination_single, Finsupp.smul_apply]
+    rw [Nv_apply' S hfree, pi_rep, Finsupp.single_apply, smul_eq_mul]
+    split_ifs <;> simp_all
+
+theorem act_act_inv (k : ℕ) (g : Fin G.order) (x : S.simplex k) :
+    S.act g k (S.act (G.inv g) k x) = x := by
+  rw [← S.act_mul, g_mul_inv, S.act_one]
+
+theorem pi_act (k : ℕ) (g : Fin G.order) (x : S.simplex k) : piO S k (S.act g k x) = piO S k x :=
+  ((pi_eq_iff S k x _).mpr ⟨g, rfl⟩).symm
+
+theorem Phi_fixed (hfree : IsFreeAction S) (k : ℕ) (g : Fin G.order) (F : Orbit S k →₀ ℤ) :
+    Finsupp.mapDomain (S.act g k) (Phi S k F) = Phi S k F := by
+  ext y
+  rw [← act_act_inv S k g y, Finsupp.mapDomain_apply (act_injective S k g), Phi_apply S hfree,
+    Phi_apply S hfree, act_act_inv, pi_act]
+
+theorem Nv_face (k : ℕ) (i : Fin (k + 2)) (x : S.simplex (k + 1)) :
+    Finsupp.mapDomain (S.face k i) (Nv S (k + 1) x) = Nv S k (S.face k i x) := by
+  unfold Nv
+  rw [Finsupp.mapDomain_finsetSum]
+  apply Finset.sum_congr rfl
+  intro g _
+  rw [Finsupp.mapDomain_single, S.act_face]
+
+theorem Nv_congr (hfree : IsFreeAction S) (k : ℕ) (x y : S.simplex k) (h : piO S k x = piO S k y) :
+    Nv S k x = Nv S k y := by
+  ext z
+  rw [Nv_apply' S hfree, Nv_apply' S hfree, h]
+
+def qface (k : ℕ) (i : Fin (k + 2)) : Orbit S (k + 1) → Orbit S k := (quotientSimplicialSet S).face k i
+
+theorem Phi_face (hfree : IsFreeAction S) (k : ℕ) (i : Fin (k + 2)) (F : Orbit S (k + 1) →₀ ℤ) :
+    Finsupp.mapDomain (S.face k i) (Phi S (k + 1) F) =
+      Phi S k (Finsupp.mapDomain (qface S k i) F) := by
+  induction F using Finsupp.induction_linear with
+  | zero => simp
+  | add f g hf hg => rw [map_add, Finsupp.mapDomain_add, hf, hg, Finsupp.mapDomain_add, map_add]
+  | single o c =>
+    simp only [Phi, Finsupp.linearCombination_single, Finsupp.mapDomain_single]
+    rw [Finsupp.mapDomain_smul, Nv_face]
+    congr 1
+    apply Nv_congr S hfree
+    rw [pi_rep]
+    conv_rhs => rw [← pi_rep S (k + 1) o]
+    rfl
+
+theorem tF_d (S' : GSimplicialSet G) (k : ℕ) (x : (@freeAbGroup (S'.simplex (k + 1)) (S'.dec (k + 1))).Carrier) :
+    @toF _ (S'.dec k) (((simplicialGChain S').d k).toFun x) =
+      ∑ i : Fin (k + 2), (if i.val % 2 = 0 then Finsupp.mapDomain (S'.face k i) (@toF _ (S'.dec (k + 1)) x)
+        else - Finsupp.mapDomain (S'.face k i) (@toF _ (S'.dec (k + 1)) x)) := by
+  letI := S'.dec k
+  letI := S'.dec (k + 1)
+  show toF (finSum (freeAbGroup (S'.simplex k)) (k + 2)
+    (fun i => signAct (freeAbGroup (S'.simplex k)) i.val ((freeAbMap (S'.face k i)).toFun x))) = _
+  rw [toF_finSum]
+  apply Finset.sum_congr rfl
+  intro i _
+  rw [toF_signAct, toF_map]
+
+noncomputable def tS (k : ℕ) : ((simplicialGChain S).obj k).Carrier → S.simplex k →₀ ℤ :=
+  @toF (S.simplex k) (S.dec k)
+
+noncomputable def tQ (k : ℕ) : ((simplicialGChain (quotientSimplicialSet S)).obj k).Carrier →
+    Orbit S k →₀ ℤ :=
+  @toF (Orbit S k) (orbitDecEq S k)
+
+theorem tS_inj (k : ℕ) : Function.Injective (tS S k) := @toF_inj _ (S.dec k)
+theorem tQ_inj (k : ℕ) : Function.Injective (tQ S k) := @toF_inj _ (orbitDecEq S k)
+
+theorem tS_add (k : ℕ) (a b : ((simplicialGChain S).obj k).Carrier) :
+    tS S k (a + b) = tS S k a + tS S k b := @toF_add _ (S.dec k) a b
+
+theorem tQ_add (k : ℕ) (a b : ((simplicialGChain (quotientSimplicialSet S)).obj k).Carrier) :
+    tQ S k (a + b) = tQ S k a + tQ S k b := @toF_add _ (orbitDecEq S k) a b
+
+theorem Phi_inj (hfree : IsFreeAction S) (k : ℕ) : Function.Injective (Phi S k) := by
+  intro F F' h
+  ext o
+  have := congrArg (fun v => v (repO S k o)) h
+  simp only [Phi_apply S hfree, pi_rep] at this
+  exact this
+
+noncomputable def psi (hfree : IsFreeAction S) (k : ℕ)
+    (q : ((simplicialGChain (quotientSimplicialSet S)).obj k).Carrier) :
+    ((fixedComplex (simplicialGChain S)).obj k).Carrier :=
+  ⟨(@toFE (S.simplex k) (S.dec k)).symm (Phi S k (tQ S k q)), fun g => by
+    letI := S.dec k
+    show (freeAbMap (S.act g k)).toFun _ = _
+    apply toF_inj
+    rw [toF_map, ← toFE_apply, AddEquiv.apply_symm_apply]
+    exact Phi_fixed S hfree k g _⟩
+
+theorem psi_val (hfree : IsFreeAction S) (k : ℕ)
+    (q : ((simplicialGChain (quotientSimplicialSet S)).obj k).Carrier) :
+    tS S k (psi S hfree k q).1 = Phi S k (tQ S k q) :=
+  (@toFE (S.simplex k) (S.dec k)).apply_symm_apply _
+
+noncomputable def psiAH (hfree : IsFreeAction S) (k : ℕ) :
+    ((simplicialGChain (quotientSimplicialSet S)).obj k).Carrier →+
+      ((fixedComplex (simplicialGChain S)).obj k).Carrier where
+  toFun := psi S hfree k
+  map_zero' := by
+    apply Subtype.ext
+    apply tS_inj
+    show tS S k (psi S hfree k 0).1 = tS S k 0
+    rw [psi_val]
+    have h1 := tQ_add S k 0 0
+    have h2 := tS_add S k 0 0
+    rw [add_zero] at h1 h2
+    have e1 : tQ S k 0 = 0 := by simpa using h1
+    have e2 : tS S k 0 = 0 := by simpa using h2
+    rw [e1, e2, map_zero]
+  map_add' := fun a b => by
+    apply Subtype.ext
+    apply tS_inj
+    show tS S k (psi S hfree k (a + b)).1 = tS S k ((psi S hfree k a).1 + (psi S hfree k b).1)
+    rw [psi_val, tS_add, psi_val, psi_val, tQ_add, map_add]
+
+theorem psi_bij (hfree : IsFreeAction S) (k : ℕ) : Function.Bijective (psiAH S hfree k) := by
+  constructor
+  · intro a b h
+    have h' : tS S k (psi S hfree k a).1 = tS S k (psi S hfree k b).1 :=
+      congrArg (fun y => tS S k (Subtype.val y)) h
+    rw [psi_val, psi_val] at h'
+    exact tQ_inj S k (Phi_inj S hfree k h')
+  · intro y
+    classical
+    obtain ⟨v, hv⟩ : ∃ v, v = tS S k y.1 := ⟨_, rfl⟩
+    have hfix : ∀ g x, v (S.act g k x) = v x := by
+      intro g x
+      have h1 : Finsupp.mapDomain (S.act g k) v = v := by
+        have h2 := congrArg (tS S k) (y.2 g)
+        have h3 : tS S k (((simplicialGChain S).act g k).toFun y.1) =
+            Finsupp.mapDomain (S.act g k) (tS S k y.1) := @toF_map _ (S.dec k) _ (S.dec k) (S.act g k) y.1
+        rw [hv]
+        exact h3.symm.trans h2
+      have := Finsupp.mapDomain_apply (act_injective S k g) v x
+      rw [h1] at this
+      exact this
+    have hfin : (Function.support (fun o => v (repO S k o))).Finite := by
+      apply Set.Finite.subset ((v.support.finite_toSet).image (piO S k))
+      intro o ho
+      refine ⟨repO S k o, ?_, pi_rep S k o⟩
+      simpa using ho
+    let F : Orbit S k →₀ ℤ := Finsupp.ofSupportFinite _ hfin
+    have hF : Phi S k F = v := by
+      ext x
+      rw [Phi_apply S hfree]
+      show v (repO S k (piO S k x)) = v x
+      obtain ⟨g, hg⟩ := (pi_eq_iff S k _ _).mp (pi_rep S k (piO S k x))
+      conv_rhs => rw [← hg]
+      rw [hfix]
+    refine ⟨(@toFE (Orbit S k) (orbitDecEq S k)).symm F, ?_⟩
+    apply Subtype.ext
+    apply tS_inj
+    refine (psi_val S hfree k _).trans ?_
+    show Phi S k ((@toFE (Orbit S k) (orbitDecEq S k)) ((@toFE (Orbit S k) (orbitDecEq S k)).symm F)) = _
+    rw [AddEquiv.apply_symm_apply, hF, hv]
+
+theorem psi_d (hfree : IsFreeAction S) (k : ℕ)
+    (q : ((simplicialGChain (quotientSimplicialSet S)).obj (k + 1)).Carrier) :
+    ((fixedComplex (simplicialGChain S)).d k).toFun (psiAH S hfree (k + 1) q) =
+      psiAH S hfree k (((simplicialGChain (quotientSimplicialSet S)).d k).toFun q) := by
+  apply Subtype.ext
+  apply tS_inj
+  show tS S k (((simplicialGChain S).d k).toFun (psi S hfree (k + 1) q).1) =
+    tS S k (psi S hfree k _).1
+  rw [psi_val]
+  have e1 := tF_d S k (psi S hfree (k + 1) q).1
+  have e2 := tF_d (quotientSimplicialSet S) k q
+  have e1' : tS S k (((simplicialGChain S).d k).toFun (psi S hfree (k + 1) q).1) = _ := e1
+  have e2' : tQ S k (((simplicialGChain (quotientSimplicialSet S)).d k).toFun q) = _ := e2
+  rw [e1', e2']
+  refine Eq.trans ?_ (map_sum (Phi S k) _ _).symm
+  apply Finset.sum_congr rfl
+  intro i _
+  have h3 : @toF _ (S.dec (k + 1)) (psi S hfree (k + 1) q).1 = Phi S (k + 1) (tQ S (k + 1) q) :=
+    psi_val S hfree (k + 1) q
+  rw [h3, Phi_face S hfree]
+  split_ifs
+  · rfl
+  · exact (map_neg (Phi S k) _).symm
+
+theorem part2 (hfree : IsFreeAction S) (n : ℕ) :
     ∃ e : Homology (fixedComplex (simplicialGChain S)) n ≃
         Homology (simplicialGChain (quotientSimplicialSet S)).toChainComplex n,
       ∀ x y, e (homologyAdd (fixedComplex (simplicialGChain S)) n x y) =
         homologyAdd (simplicialGChain (quotientSimplicialSet S)).toChainComplex n (e x) (e y) := by
-  have hpsi_phi : ∀ k (y : ((simplicialGChain (quotientSimplicialSet S)).obj k).Carrier),
-      (orbPsi S k).toFun ((orbPhi S k).toFun y) = y := by
-    intro k y
-    let _ := S.dec k
-    let _ := orbitDecEq S k
-    apply freeAb_ext
-    intro o
-    rcases Quotient.exists_rep o with ⟨s, rfl⟩
-    exact Eq.trans (orbPsi_coeff S k ((orbPhi S k).toFun y) s) (orbPhi_coeff S hfree k y s)
-  have hphi_psi : ∀ k (x : ((fixedComplex (simplicialGChain S)).obj k).Carrier),
-      (orbPhi S k).toFun ((orbPsi S k).toFun x) = x := by
-    intro k x
-    let _ := S.dec k
-    let _ := orbitDecEq S k
-    apply Subtype.ext
-    apply freeAb_ext
-    intro s
-    rw [orbPhi_coeff S hfree k ((orbPsi S k).toFun x) s]
-    exact orbPsi_coeff S k x s
-  have hpsi_d : ∀ k (x : ((fixedComplex (simplicialGChain S)).obj (k + 1)).Carrier),
-      ((simplicialGChain (quotientSimplicialSet S)).d k).toFun ((orbPsi S (k + 1)).toFun x) =
-      (orbPsi S k).toFun (((fixedComplex (simplicialGChain S)).d k).toFun x) := by
-    intro k x
-    have h1 := orbPhi_d S k ((orbPsi S (k + 1)).toFun x)
-    rw [hphi_psi (k + 1) x] at h1
-    have h2 := congrArg (orbPsi S k).toFun h1
-    rw [hpsi_phi k] at h2
-    exact h2.symm
-  exact chainIso_homology_equiv
-    (fixedComplex (simplicialGChain S))
-    (simplicialGChain (quotientSimplicialSet S)).toChainComplex
-    (orbPsi S) (orbPhi S) hpsi_phi hphi_psi hpsi_d (orbPhi_d S) n
+  obtain ⟨e, he⟩ := homEquiv (C := (simplicialGChain (quotientSimplicialSet S)).toChainComplex)
+    (D := fixedComplex (simplicialGChain S)) n
+    (fun k => AddEquiv.ofBijective (psiAH S hfree k) (psi_bij S hfree k))
+    (fun k x => psi_d S hfree k x)
+  refine ⟨e.symm, fun x y => ?_⟩
+  apply e.injective
+  rw [he, Equiv.apply_symm_apply, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
-/-! ## Section 4: Concrete Z/2 Witnesses (Parts 3, 4, 5) -/
+end P2
 
-private theorem fin2_all {P : Fin 2 → Prop} (h0 : P ⟨0, by decide⟩) (h1 : P ⟨1, by decide⟩) :
-    ∀ x : Fin 2, P x
-  | ⟨0, _⟩ => h0
-  | ⟨1, _⟩ => h1
-  | ⟨n + 2, h⟩ => False.elim (by omega)
-
-private theorem fin4_all {P : Fin 4 → Prop}
-    (h0 : P ⟨0, by decide⟩) (h1 : P ⟨1, by decide⟩)
-    (h2 : P ⟨2, by decide⟩) (h3 : P ⟨3, by decide⟩) :
-    ∀ x : Fin 4, P x
-  | ⟨0, _⟩ => h0
-  | ⟨1, _⟩ => h1
-  | ⟨2, _⟩ => h2
-  | ⟨3, _⟩ => h3
-  | ⟨n + 4, h⟩ => False.elim (by omega)
-
-private def z2Group : FiniteGroup where
+section P3
+abbrev G2 : FiniteGroup where
   order := 2
   order_pos := by decide
-  mul := fun a b => ⟨(a.val + b.val) % 2, Nat.mod_lt _ (by decide)⟩
-  one := ⟨0, by decide⟩
+  mul := fun a b => a + b
+  one := 0
   inv := fun a => a
-  mul_assoc := fun a b c => Fin.ext (by
-    change ((a.val + b.val) % 2 + c.val) % 2 = (a.val + (b.val + c.val) % 2) % 2; omega)
-  one_mul := fun a => Fin.ext (by have := a.isLt; change (0 + a.val) % 2 = a.val; omega)
-  mul_one := fun a => Fin.ext (by have := a.isLt; change (a.val + 0) % 2 = a.val; omega)
-  inv_mul_cancel := fun a => Fin.ext (by have := a.isLt; change (a.val + a.val) % 2 = 0; omega)
+  mul_assoc := by decide
+  one_mul := by decide
+  mul_one := by decide
+  inv_mul_cancel := by decide
 
-/-! ### Part 3: Free 2-point action (iota_* not surjective) -/
+def simA : ℕ → Type
+  | 0 => Fin 2
+  | _ + 1 => Empty
 
-private def witnessA : GSimplicialSet z2Group where
-  simplex := fun n => match n with | 0 => Fin 2 | _ + 1 => Empty
-  dec := fun n => match n with | 0 => inferInstance | _ + 1 => inferInstance
-  face := fun n _ x => match n with | 0 => x.elim | _ + 1 => x.elim
-  face_face := fun n _ _ x _ => match n with | 0 => x.elim | _ + 1 => x.elim
-  act := fun g n => match n with
-    | 0 => fun x => ⟨(g.val + x.val) % 2, Nat.mod_lt _ (by decide)⟩
-    | _ + 1 => fun x => x.elim
-  act_one := fun n x => match n with
-    | 0 => Fin.ext (by have := x.isLt; change (0 + x.val) % 2 = x.val; omega)
-    | _ + 1 => x.elim
-  act_mul := fun g h n x => match n with
-    | 0 => Fin.ext (by change ((g.val + h.val) % 2 + x.val) % 2 = (g.val + (h.val + x.val) % 2) % 2; omega)
-    | _ + 1 => x.elim
-  act_face := fun _ n _ x => match n with | 0 => x.elim | _ + 1 => x.elim
+def decA : ∀ n, DecidableEq (simA n)
+  | 0 => instDecidableEqFin 2
+  | _ + 1 => fun a _ => Empty.elim a
 
-private theorem part3 :
-    ∃ (G : FiniteGroup) (S : GSimplicialSet G),
+def actA : Fin 2 → ∀ n, simA n → simA n
+  | g, 0, x => (show Fin 2 from x) + g
+  | _, _ + 1, x => x
+
+def SA : GSimplicialSet G2 where
+  simplex := simA
+  dec := decA
+  face := fun _ _ x => Empty.elim x
+  face_face := fun _ _ _ x => Empty.elim x
+  act := actA
+  act_one := fun n x => by
+    cases n with
+    | zero => exact add_zero (show Fin 2 from x)
+    | succ n => rfl
+  act_mul := fun g h n x => by
+    cases n with
+    | zero =>
+      show (show Fin 2 from x) + ((show Fin 2 from g) + (show Fin 2 from h)) =
+        ((show Fin 2 from x) + (show Fin 2 from h)) + (show Fin 2 from g)
+      generalize (show Fin 2 from x) = a
+      generalize (show Fin 2 from g) = b
+      generalize (show Fin 2 from h) = c
+      revert a b c; decide
+    | succ n => rfl
+  act_face := fun _ _ _ x => Empty.elim x
+
+theorem SA_free : IsFreeAction SA := by
+  intro n x g h
+  cases n with
+  | zero =>
+    have h' : (show Fin 2 from x) + (show Fin 2 from g) = (show Fin 2 from x) := h
+    show (show Fin 2 from g) = (0 : Fin 2)
+    generalize (show Fin 2 from x) = a at h'
+    generalize (show Fin 2 from g) = b at h' ⊢
+    revert a b; decide
+  | succ n => exact Empty.elim x
+
+
+instance : IsEmpty ((fixedSimplicialSet SA).simplex 0) := ⟨fun x => by
+  obtain ⟨x, hx⟩ := x
+  have h := hx (show Fin G2.order from (1 : Fin 2))
+  have h' : (show Fin 2 from x) + 1 = (show Fin 2 from x) := h
+  generalize (show Fin 2 from x) = a at h'
+  revert a; decide⟩
+
+theorem zero_of_empty {α : Type} [DecidableEq α] [IsEmpty α] (x : (freeAbGroup α).Carrier) : x = 0 := by
+  apply toF_inj
+  rw [toF_zero]
+  exact Subsingleton.elim _ _
+
+theorem mapDomain_fin2 {β : Type} (f : Fin 2 → β) (v : Fin 2 →₀ ℤ) :
+    Finsupp.mapDomain f v = Finsupp.single (f 0) (v 0) + Finsupp.single (f 1) (v 1) := by
+  have : v = Finsupp.single 0 (v 0) + Finsupp.single 1 (v 1) := by
+    ext i; fin_cases i <;> simp
+  conv_lhs => rw [this]
+  rw [Finsupp.mapDomain_add, Finsupp.mapDomain_single, Finsupp.mapDomain_single]
+
+def yA : (fixedObj (simplicialGChain SA) 0).Carrier :=
+  ⟨(gen (0 : Fin 2) + gen 1 : (freeAbGroup (Fin 2)).Carrier), fun g => by
+    apply @toF_inj (Fin 2) _
+    obtain ⟨b, hb⟩ : ∃ b : Fin 2, (fun x : Fin 2 => x + b) = SA.act g 0 := ⟨show Fin 2 from g, rfl⟩
+    have e : ((simplicialGChain SA).act g 0).toFun = (@freeAbMap (Fin 2) (Fin 2) _ _ (fun x => x + b)).toFun := by
+      rw [hb]; rfl
+    rw [e, toF_map, toF_add, toF_gen, toF_gen, Finsupp.mapDomain_add, Finsupp.mapDomain_single,
+      Finsupp.mapDomain_single]
+    fin_cases b
+    · simp
+    · simp [add_comm]⟩
+
+theorem part3a_key (c : Cycle (fixedComplex (simplicialGChain SA)) 0)
+    (hc : tS SA 0 c.1.1 = 0) :
+    mkHomology (fixedComplex (simplicialGChain SA)) 0 c ≠
+      mkHomology (fixedComplex (simplicialGChain SA)) 0 ⟨yA, trivial⟩ := by
+  intro h
+  obtain ⟨b, hb⟩ := (mk_eq_iff _ _ _ _).mp h
+  have hb1 : ((simplicialGChain SA).d 0).toFun b.1 = c.1.1 + -yA.1 := congrArg Subtype.val hb
+  have hb0 : b.1 = 0 := @zero_of_empty Empty (decA 1) _ b.1
+  have h2 := congrArg (tS SA 0) hb1
+  rw [hb0, ← toAH_apply, map_zero, tS_add] at h2
+  have h3 : (tS SA 0 (-yA.1) : Fin 2 →₀ ℤ) = - (Finsupp.single (0 : Fin 2) 1 + Finsupp.single (1 : Fin 2) 1) := by
+    show @toF (Fin 2) _ (-((gen (0 : Fin 2) + gen 1 : (freeAbGroup (Fin 2)).Carrier))) = _
+    rw [toF_neg, toF_add, toF_gen, toF_gen]
+    rfl
+  have h5 : tS SA 0 (0 : ((simplicialGChain SA).obj 0).Carrier) = 0 := @toF_zero (Fin 2) _
+  rw [hc, h3, h5] at h2
+  have h6 : (0 : Fin 2 →₀ ℤ) = 0 + -(Finsupp.single (0 : Fin 2) 1 + Finsupp.single (1 : Fin 2) 1) := h2
+  have h4 := congrArg (fun v : Fin 2 →₀ ℤ => v 0) h6
+  simp at h4
+
+theorem part3a : ∃ (G : FiniteGroup) (S : GSimplicialSet G),
       G.order = 2 ∧ IsFreeAction S ∧
       (∀ a : Homology (simplicialGChain (fixedSimplicialSet S)).toChainComplex 0,
         a = homologyZero (simplicialGChain (fixedSimplicialSet S)).toChainComplex 0) ∧
       ∃ y : Homology (fixedComplex (simplicialGChain S)) 0,
         y ≠ homologyZero (fixedComplex (simplicialGChain S)) 0 ∧
         ∀ a, fixedSimplicialIncl S 0 a ≠ y := by
-  refine ⟨z2Group, witnessA, rfl, ?_, ?_, ?_⟩
-  · intro n x g hg
-    cases n with
-    | zero =>
-        have hv := congrArg Fin.val hg
-        change (g.val + x.val) % 2 = x.val at hv
-        have hg2 : g.val < 2 := g.isLt
-        have hx2 : x.val < 2 := x.isLt
-        exact Fin.ext (by change g.val = 0; omega)
-    | succ _ => exact x.elim
+  refine ⟨G2, SA, rfl, SA_free, ?_, mkHomology _ 0 ⟨yA, trivial⟩, ?_, ?_⟩
   · intro a
-    rcases Quotient.exists_rep a with ⟨c, rfl⟩
-    apply Quotient.sound
-    refine ⟨((simplicialGChain (fixedSimplicialSet witnessA)).obj 1).zero, ?_⟩
-    rw [abHom_map_zero]
-    let _ := (fixedSimplicialSet witnessA).dec 0
-    apply freeAb_ext
-    intro s
-    exfalso
-    have hv := congrArg Fin.val (s.2 ⟨1, by decide⟩)
-    change (1 + s.1.val) % 2 = s.1.val at hv
-    have hs2 : s.1.val < 2 := s.1.isLt
-    omega
-  · let v0 : Fin 2 := ⟨0, by decide⟩
-    let v1 : Fin 2 := ⟨1, by decide⟩
-    let y0 : (freeAbGroup (Fin 2)).Carrier := Quotient.mk (freeAbSetoid (Fin 2)) [(1, v0), (1, v1)]
-    have hy0_fix : ∀ g : Fin z2Group.order, ((simplicialGChain witnessA).act g 0).toFun y0 = y0 := by
-      intro g
-      apply Quotient.sound
-      intro a
-      revert g a
-      exact fin2_all (fin2_all (by decide) (by decide)) (fin2_all (by decide) (by decide))
-    let y : Homology (fixedComplex (simplicialGChain witnessA)) 0 :=
-      mkHomology (fixedComplex (simplicialGChain witnessA)) 0 ⟨⟨y0, hy0_fix⟩, trivial⟩
-    have hy_ne : y ≠ homologyZero (fixedComplex (simplicialGChain witnessA)) 0 := by
-      intro heq
-      rcases Quotient.exact heq with ⟨b, hb⟩
-      have hbv := congrArg Subtype.val hb
-      have hb0 : b.1 = ((simplicialGChain witnessA).obj 1).zero := by
-        apply freeAb_ext; intro e; exact e.elim
-      change ((simplicialGChain witnessA).d 0).toFun b.1 =
-        (freeAbGroup (Fin 2)).add y0 ((freeAbGroup (Fin 2)).neg (freeAbGroup (Fin 2)).zero) at hbv
-      rw [hb0, abHom_map_zero] at hbv
-      have hc := congrArg (freeAbCoeffFun v0) hbv
-      rw [freeAbCoeffFun_add, freeAbCoeffFun_neg] at hc
-      change (0 : Int) = 1 + -0 at hc
-      omega
-    refine ⟨y, hy_ne, fun a ha => ?_⟩
-    have ha0 : a = homologyZero (simplicialGChain (fixedSimplicialSet witnessA)).toChainComplex 0 := by
-      rcases Quotient.exists_rep a with ⟨c, rfl⟩
-      apply Quotient.sound
-      refine ⟨((simplicialGChain (fixedSimplicialSet witnessA)).obj 1).zero, ?_⟩
-      rw [abHom_map_zero]
-      let _ := (fixedSimplicialSet witnessA).dec 0
-      apply freeAb_ext
-      intro s
-      exfalso
-      have hv := congrArg Fin.val (s.2 ⟨1, by decide⟩)
-      change (1 + s.1.val) % 2 = s.1.val at hv
-      have hs2 : s.1.val < 2 := s.1.isLt
-      omega
-    rw [ha0] at ha
-    have hzero : fixedSimplicialIncl witnessA 0
-        (homologyZero (simplicialGChain (fixedSimplicialSet witnessA)).toChainComplex 0) =
-        homologyZero (fixedComplex (simplicialGChain witnessA)) 0 := by
-      apply Quotient.sound
-      refine ⟨((fixedComplex (simplicialGChain witnessA)).obj 1).zero, ?_⟩
-      apply Subtype.ext
-      rw [abHom_map_zero]
-      apply freeAb_ext
-      exact fin2_all rfl rfl
-    exact hy_ne (Eq.trans ha.symm hzero)
+    obtain ⟨x, rfl⟩ := mk_surj a
+    apply mk_congr
+    exact @zero_of_empty _ ((fixedSimplicialSet SA).dec 0) _ x.1
+  · intro h
+    exact part3a_key (cycleZero _ 0) (@toF_zero (Fin 2) _) h.symm
+  · intro a
+    obtain ⟨x, rfl⟩ := mk_surj a
+    obtain ⟨c, hc1, hc2⟩ : ∃ c : Cycle (fixedComplex (simplicialGChain SA)) 0,
+        fixedSimplicialIncl SA 0 (mkHomology _ 0 x) = mkHomology _ 0 c ∧
+        c.1.1 = (@freeAbMap _ _ ((fixedSimplicialSet SA).dec 0) (SA.dec 0)
+          (fun s : (fixedSimplicialSet SA).simplex 0 =>
+            (show {x : SA.simplex 0 // ∀ g, SA.act g 0 x = x} from s).1)).toFun x.1 :=
+      ⟨_, rfl, rfl⟩
+    rw [hc1]
+    apply part3a_key
+    rw [hc2]
+    refine (@toF_map _ ((fixedSimplicialSet SA).dec 0) _ (SA.dec 0) _ x.1).trans ?_
+    rw [@zero_of_empty _ ((fixedSimplicialSet SA).dec 0) _ x.1,
+      @toF_zero _ ((fixedSimplicialSet SA).dec 0), Finsupp.mapDomain_zero]
 
-/-! ### Part 4: Antipodal action on 2-vertex, 2-edge S^1 (j_* not surjective) -/
+section GenS
+variable {G : FiniteGroup} (S : GSimplicialSet G)
 
-private def witnessB : GSimplicialSet z2Group where
-  simplex := fun n => match n with
-    | 0 => Fin 2
-    | 1 => Fin 2
-    | _ + 2 => Empty
-  dec := fun n => match n with
-    | 0 => inferInstance
-    | 1 => inferInstance
-    | _ + 2 => inferInstance
-  face := fun n i x => match n with
+def gS (k : ℕ) (a : S.simplex k) : ((simplicialGChain S).obj k).Carrier := @gen _ (S.dec k) a
+
+theorem tS_gS (k : ℕ) (a : S.simplex k) : tS S k (gS S k a) = Finsupp.single a 1 := @toF_gen _ (S.dec k) a
+
+theorem tS_neg (k : ℕ) (a : ((simplicialGChain S).obj k).Carrier) : tS S k (-a) = - tS S k a :=
+  @toF_neg _ (S.dec k) a
+
+theorem tS_zero (k : ℕ) : tS S k (0 : ((simplicialGChain S).obj k).Carrier) = 0 := @toF_zero _ (S.dec k)
+
+theorem tS_nsmul (k m : ℕ) (a : ((simplicialGChain S).obj k).Carrier) : tS S k (m • a) = m • tS S k a :=
+  map_nsmul (@toFAH _ (S.dec k)) m a
+
+theorem tS_act (k : ℕ) (g : Fin G.order) (a : ((simplicialGChain S).obj k).Carrier) :
+    tS S k (((simplicialGChain S).act g k).toFun a) = Finsupp.mapDomain (S.act g k) (tS S k a) :=
+  @toF_map _ (S.dec k) _ (S.dec k) (S.act g k) a
+
+theorem tS_d0 (a : ((simplicialGChain S).obj 1).Carrier) :
+    tS S 0 (((simplicialGChain S).d 0).toFun a) =
+      Finsupp.mapDomain (S.face 0 0) (tS S 1 a) - Finsupp.mapDomain (S.face 0 1) (tS S 1 a) := by
+  have := tF_d S 0 a
+  refine this.trans ?_
+  rw [Fin.sum_univ_two]
+  simp only [Fin.val_zero, Fin.val_one, Nat.zero_mod, Nat.one_mod, if_true, sub_eq_add_neg]
+  rfl
+
+end GenS
+
+abbrev simB : ℕ → Type
+  | 0 => Fin 2
+  | 1 => Fin 2
+  | _ + 2 => Empty
+
+def decB : ∀ n, DecidableEq (simB n)
+  | 0 => instDecidableEqFin 2
+  | 1 => instDecidableEqFin 2
+  | _ + 2 => fun a _ => Empty.elim a
+
+def actB : Fin 2 → ∀ n, simB n → simB n
+  | g, 0, x => x + g
+  | g, 1, x => x + g
+  | _, _ + 2, x => x
+
+def faceB : ∀ n, Fin (n + 2) → simB (n + 1) → simB n
+  | 0, i, x => x + 1 + (⟨i.val, i.isLt⟩ : Fin 2)
+  | _ + 1, _, x => Empty.elim x
+
+abbrev SB : GSimplicialSet G2 where
+  simplex := simB
+  dec := decB
+  face := faceB
+  face_face := fun _ _ _ x => Empty.elim x
+  act := actB
+  act_one := fun n x => by
+    match n with
+    | 0 => exact add_zero (show Fin 2 from x)
+    | 1 => exact add_zero (show Fin 2 from x)
+    | _ + 2 => rfl
+  act_mul := fun g h n x => by
+    match n with
     | 0 =>
-        if i.val = 0 then ⟨(x.val + 1) % 2, Nat.mod_lt _ (by decide)⟩
-        else x
-    | _ + 1 => x.elim
-  face_face := fun n _ _ x _ => match n with | 0 => x.elim | _ + 1 => x.elim
-  act := fun g n => match n with
-    | 0 => fun x => ⟨(g.val + x.val) % 2, Nat.mod_lt _ (by decide)⟩
-    | 1 => fun x => ⟨(g.val + x.val) % 2, Nat.mod_lt _ (by decide)⟩
-    | _ + 2 => fun x => x.elim
-  act_one := fun n x => match n with
-    | 0 => Fin.ext (by have := x.isLt; change (0 + x.val) % 2 = x.val; omega)
-    | 1 => Fin.ext (by have := x.isLt; change (0 + x.val) % 2 = x.val; omega)
-    | _ + 2 => x.elim
-  act_mul := fun g h n x => match n with
-    | 0 => Fin.ext (by change ((g.val + h.val) % 2 + x.val) % 2 = (g.val + (h.val + x.val) % 2) % 2; omega)
-    | 1 => Fin.ext (by change ((g.val + h.val) % 2 + x.val) % 2 = (g.val + (h.val + x.val) % 2) % 2; omega)
-    | _ + 2 => x.elim
-  act_face := fun g n i x => match n with
-    | 0 => by
-        dsimp only
-        split
-        · exact Fin.ext (by change ((g.val + x.val) % 2 + 1) % 2 = (g.val + (x.val + 1) % 2) % 2; omega)
-        · rfl
-    | _ + 1 => x.elim
+      show (show Fin 2 from x) + ((show Fin 2 from g) + (show Fin 2 from h)) =
+        ((show Fin 2 from x) + (show Fin 2 from h)) + (show Fin 2 from g)
+      generalize (show Fin 2 from x) = a
+      generalize (show Fin 2 from g) = b
+      generalize (show Fin 2 from h) = c
+      revert a b c; decide
+    | 1 =>
+      show (show Fin 2 from x) + ((show Fin 2 from g) + (show Fin 2 from h)) =
+        ((show Fin 2 from x) + (show Fin 2 from h)) + (show Fin 2 from g)
+      generalize (show Fin 2 from x) = a
+      generalize (show Fin 2 from g) = b
+      generalize (show Fin 2 from h) = c
+      revert a b c; decide
+    | _ + 2 => rfl
+  act_face := fun g n i x => by
+    match n with
+    | 0 =>
+      show ((show Fin 2 from x) + (show Fin 2 from g)) + 1 + (⟨i.val, i.isLt⟩ : Fin 2) =
+        ((show Fin 2 from x) + 1 + (⟨i.val, i.isLt⟩ : Fin 2)) + (show Fin 2 from g)
+      generalize (show Fin 2 from x) = a
+      generalize (show Fin 2 from g) = b
+      generalize (⟨i.val, i.isLt⟩ : Fin 2) = c
+      revert a b c; decide
+    | _ + 1 => exact Empty.elim x
 
-private theorem part4 :
-    ∃ (G : FiniteGroup) (S : GSimplicialSet G),
+theorem SB_free : IsFreeAction SB := by
+  intro n x g h
+  match n with
+  | 0 =>
+    have h' : (show Fin 2 from x) + (show Fin 2 from g) = (show Fin 2 from x) := h
+    show (show Fin 2 from g) = (0 : Fin 2)
+    generalize (show Fin 2 from x) = a at h'
+    generalize (show Fin 2 from g) = b at h' ⊢
+    revert a b; decide
+  | 1 =>
+    have h' : (show Fin 2 from x) + (show Fin 2 from g) = (show Fin 2 from x) := h
+    show (show Fin 2 from g) = (0 : Fin 2)
+    generalize (show Fin 2 from x) = a at h'
+    generalize (show Fin 2 from g) = b at h' ⊢
+    revert a b; decide
+  | _ + 2 => exact Empty.elim x
+
+theorem SB_act0 (g : Fin 2) : SB.act g 0 = fun x : Fin 2 => x + g := rfl
+theorem SB_act1 (g : Fin 2) : SB.act g 1 = fun x : Fin 2 => x + g := rfl
+theorem SB_face0 : SB.face 0 0 = fun x : Fin 2 => x + 1 := by
+  funext x; show x + 1 + 0 = x + 1; simp
+theorem SB_face1 : SB.face 0 1 = fun x : Fin 2 => x := by
+  funext x; show x + 1 + 1 = x; revert x; decide
+
+abbrev PB := simplicialGChain SB
+
+def zB : HomologyFixed PB 0 :=
+  ⟨mkHomology PB.toChainComplex 0 ⟨gS SB 0 0, trivial⟩, fun g => by
+    apply (mk_eq_iff _ _ ⟨(PB.act g 0).toFun (gS SB 0 0), trivial⟩ _).mpr
+    fin_cases g
+    · refine ⟨0, ?_⟩
+      apply tS_inj
+      show tS SB 0 ((PB.d 0).toFun 0) = tS SB 0 ((PB.act 0 0).toFun (gS SB 0 0) + -(gS SB 0 0))
+      rw [tS_d0, tS_zero, tS_add, tS_act, tS_neg, tS_gS, SB_act0]
+      simp
+    · refine ⟨gS SB 1 0, ?_⟩
+      apply tS_inj
+      show tS SB 0 ((PB.d 0).toFun (gS SB 1 0)) = tS SB 0 ((PB.act 1 0).toFun (gS SB 0 0) + -(gS SB 0 0))
+      rw [tS_d0, tS_add, tS_act, tS_neg, tS_gS, tS_gS, SB_act0, SB_face0, SB_face1]
+      simp [sub_eq_add_neg]⟩
+
+theorem fixed_fin2 (x : (fixedObj PB 0).Carrier) : tS SB 0 x.1 1 = tS SB 0 x.1 0 := by
+  have h := congrArg (tS SB 0) (x.2 1)
+  rw [tS_act, SB_act0] at h
+  have h2 := Finsupp.mapDomain_apply (f := fun x : Fin 2 => x + 1) (by intro a b; simp) (tS SB 0 x.1) 0
+  rw [h] at h2
+  simpa using h2
+
+theorem part3b : ∃ (G : FiniteGroup) (S : GSimplicialSet G),
       G.order = 2 ∧ IsFreeAction S ∧
       ∃ z : HomologyFixed (simplicialGChain S) 0,
         (∀ y, inclHomology (simplicialGChain S) 0 y ≠ z) ∧
         ∃ y, inclHomology (simplicialGChain S) 0 y = homologyFixedNsmul (simplicialGChain S) 0 2 z := by
-  refine ⟨z2Group, witnessB, rfl, ?_, ?_⟩
-  · intro n x g hg
-    cases n with
-    | zero =>
-        have hv := congrArg Fin.val hg
-        change (g.val + x.val) % 2 = x.val at hv
-        have hg2 : g.val < 2 := g.isLt; have hx2 : x.val < 2 := x.isLt
-        exact Fin.ext (by change g.val = 0; omega)
-    | succ m =>
-        cases m with
-        | zero =>
-            have hv := congrArg Fin.val hg
-            change (g.val + x.val) % 2 = x.val at hv
-            have hg2 : g.val < 2 := g.isLt; have hx2 : x.val < 2 := x.isLt
-            exact Fin.ext (by change g.val = 0; omega)
-        | succ _ => exact x.elim
-  · let v0 : Fin 2 := ⟨0, by decide⟩
-    let v1 : Fin 2 := ⟨1, by decide⟩
-    let e0 : Fin 2 := ⟨0, by decide⟩
-    let gen0 : ((simplicialGChain witnessB).obj 0).Carrier := freeAbGen v0
-    have hzfix : ∀ g : Fin z2Group.order,
-        actHomology (simplicialGChain witnessB) g 0
-          (mkHomology (simplicialGChain witnessB).toChainComplex 0 ⟨gen0, trivial⟩) =
-        mkHomology (simplicialGChain witnessB).toChainComplex 0 ⟨gen0, trivial⟩ := by
-      refine fin2_all ?_ ?_
-      · apply Quotient.sound
-        refine ⟨((simplicialGChain witnessB).obj 1).zero, ?_⟩
-        rw [abHom_map_zero]
-        apply freeAb_ext; exact fin2_all (by decide) (by decide)
-      · apply Quotient.sound
-        refine ⟨freeAbGen e0, ?_⟩
-        apply freeAb_ext; exact fin2_all (by decide) (by decide)
-    let z : HomologyFixed (simplicialGChain witnessB) 0 :=
-      ⟨mkHomology (simplicialGChain witnessB).toChainComplex 0 ⟨gen0, trivial⟩, hzfix⟩
-    let augFun : (freeAbGroup (Fin 2)).Carrier → Int :=
-      fun x => freeAbCoeffFun v0 x + freeAbCoeffFun v1 x
-    let aug : AbHom (freeAbGroup (Fin 2)) intAbGroup := {
-      toFun := augFun
-      map_add := fun a b => by
-        change freeAbCoeffFun v0 ((freeAbGroup (Fin 2)).add a b) +
-          freeAbCoeffFun v1 ((freeAbGroup (Fin 2)).add a b) =
-          (freeAbCoeffFun v0 a + freeAbCoeffFun v1 a) + (freeAbCoeffFun v0 b + freeAbCoeffFun v1 b)
-        rw [freeAbCoeffFun_add, freeAbCoeffFun_add]; omega
-    }
-    have haug_d : ∀ b : (freeAbGroup (Fin 2)).Carrier,
-        augFun (((simplicialGChain witnessB).d 0).toFun b) = 0 := by
-      let comp : AbHom (freeAbGroup (Fin 2)) intAbGroup := {
-        toFun := fun b => augFun (((simplicialGChain witnessB).d 0).toFun b)
-        map_add := fun a b => by
-          have hd : ((simplicialGChain witnessB).d 0).toFun ((freeAbGroup (Fin 2)).add a b) =
-              (freeAbGroup (Fin 2)).add (((simplicialGChain witnessB).d 0).toFun a) (((simplicialGChain witnessB).d 0).toFun b) :=
-            ((simplicialGChain witnessB).d 0).map_add a b
-          change augFun (((simplicialGChain witnessB).d 0).toFun ((freeAbGroup (Fin 2)).add a b)) = _
-          rw [hd]; exact aug.map_add _ _
-      }
-      let zeroHom : AbHom (freeAbGroup (Fin 2)) intAbGroup := {
-        toFun := fun _ => (0 : Int)
-        map_add := fun _ _ => rfl
-      }
-      exact freeAbHom_ext comp zeroHom (fin2_all rfl rfl)
-    refine ⟨z, ?_, ?_⟩
-    · intro y hy
-      rcases Quotient.exists_rep y with ⟨c, rfl⟩
-      rcases Quotient.exact (congrArg Subtype.val hy) with ⟨b, hb⟩
-      have h1 := congrArg augFun hb
-      have haug_b : augFun (((simplicialGChain witnessB).d 0).toFun b) = 0 := haug_d b
-      let c1 : (freeAbGroup (Fin 2)).Carrier := c.1.1
-      let g0 : (freeAbGroup (Fin 2)).Carrier := gen0
-      have h1' : (0 : Int) = aug.toFun ((freeAbGroup (Fin 2)).add c1 ((freeAbGroup (Fin 2)).neg g0)) := by
-        rw [← haug_b]; exact h1
-      rw [aug.map_add c1 ((freeAbGroup (Fin 2)).neg g0), abHom_map_neg aug g0] at h1'
-      have hfix1 : freeAbCoeffFun v1 (((simplicialGChain witnessB).act ⟨1, by decide⟩ 0).toFun c.1.1) =
-          freeAbCoeffFun v1 c.1.1 := congrArg (freeAbCoeffFun v1) (c.1.2 ⟨1, by decide⟩)
-      have hswap : freeAbCoeffFun v1 (((simplicialGChain witnessB).act ⟨1, by decide⟩ 0).toFun c.1.1) =
-          freeAbCoeffFun v0 c.1.1 := by
-        rcases Quotient.exists_rep c.1.1 with ⟨L, hL⟩
-        rw [← hL]
-        have hinj : Function.Injective (witnessB.act ⟨1, by decide⟩ 0) :=
-          fun a b hab => by
-            have hv := congrArg Fin.val hab
-            change (1 + a.val) % 2 = (1 + b.val) % 2 at hv
-            have ha := a.isLt; have hb := b.isLt
-            exact Fin.ext (by omega)
-        have hv1 : witnessB.act ⟨1, by decide⟩ 0 v0 = v1 := rfl
-        rw [← hv1]
-        exact listCoeff_map_inj (witnessB.act ⟨1, by decide⟩ 0) hinj v0 L
-      rw [hswap] at hfix1
-      have haug_z : augFun gen0 = 1 := by decide
-      change (0 : Int) = (freeAbCoeffFun v0 c.1.1 + freeAbCoeffFun v1 c.1.1) + - (augFun gen0) at h1'
-      rw [hfix1, haug_z] at h1'
-      omega
-    · let y0 : FreeAb (Fin 2) := Quotient.mk (freeAbSetoid (Fin 2)) [(1, v0), (1, v1)]
-      have hy0_fix : ∀ g : Fin z2Group.order, ((simplicialGChain witnessB).act g 0).toFun y0 = y0 := by
-        intro g
-        apply Quotient.sound
-        intro a
-        revert g a
-        exact fin2_all (fin2_all (by decide) (by decide)) (fin2_all (by decide) (by decide))
-      refine ⟨mkHomology (fixedComplex (simplicialGChain witnessB)) 0 ⟨⟨y0, hy0_fix⟩, trivial⟩, ?_⟩
-      apply Subtype.ext
-      apply Quotient.sound
-      refine ⟨freeAbGen e0, ?_⟩
-      apply freeAb_ext
-      exact fin2_all rfl rfl
+  refine ⟨G2, SB, rfl, SB_free, zB, ?_, ?_⟩
+  · intro y h
+    obtain ⟨x, rfl⟩ := mk_surj y
+    have h1 : mkHomology PB.toChainComplex 0 ⟨x.1.1, trivial⟩ =
+        mkHomology PB.toChainComplex 0 ⟨gS SB 0 0, trivial⟩ := congrArg Subtype.val h
+    obtain ⟨b, hb⟩ := (mk_eq_iff _ _ _ _).mp h1
+    have h2 := congrArg (tS SB 0) hb
+    rw [tS_d0, tS_add, tS_neg, tS_gS, SB_face0, SB_face1, mapDomain_fin2, mapDomain_fin2] at h2
+    have h3 := congrArg (fun v : Fin 2 →₀ ℤ => v 0 + v 1) h2
+    have hf := fixed_fin2 x.1
+    simp at h3
+    change tS SB 0 x.1.1 1 = tS SB 0 x.1.1 0 at hf
+    omega
+  · let yv : (fixedObj PB 0).Carrier := ⟨gS SB 0 0 + gS SB 0 1, fun g => by
+      apply tS_inj
+      rw [tS_act, tS_add, tS_gS, tS_gS, SB_act0, Finsupp.mapDomain_add, Finsupp.mapDomain_single,
+        Finsupp.mapDomain_single]
+      fin_cases g
+      · simp
+      · simp [add_comm]⟩
+    refine ⟨mkHomology (fixedComplex PB) 0 ⟨yv, trivial⟩, ?_⟩
+    apply Subtype.ext
+    refine Eq.trans ?_ (hfn_val PB 0 zB 2).symm
+    obtain ⟨c, hc, h⟩ := nsmul_mk PB.toChainComplex 0 ⟨gS SB 0 0, trivial⟩ 2
+    refine Eq.trans ?_ h.symm
+    refine (mk_eq_iff _ _ ⟨yv.1, trivial⟩ _).mpr ⟨gS SB 1 0, ?_⟩
+    apply tS_inj
+    show tS SB 0 ((PB.d 0).toFun (gS SB 1 0)) = tS SB 0 ((gS SB 0 0 + gS SB 0 1) + -c.1)
+    rw [hc, tS_d0, tS_add, tS_add, tS_neg, tS_nsmul, tS_gS, tS_gS, tS_gS, SB_face0, SB_face1]
+    ext i
+    fin_cases i <;> simp
 
-/-! ### Part 5: Reflection on 4-vertex, 4-edge S^1 (both j_* and iota_* non-injective) -/
+def actC : Fin 2 → ∀ n, simB n → simB n
+  | _, 0, x => x
+  | g, 1, x => x + g
+  | _, _ + 2, x => x
 
-private def witnessC : GSimplicialSet z2Group where
-  simplex := fun n => match n with
-    | 0 => Fin 4
-    | 1 => Fin 4
-    | _ + 2 => Empty
-  dec := fun n => match n with
-    | 0 => inferInstance
-    | 1 => inferInstance
-    | _ + 2 => inferInstance
-  face := fun n i x => match n with
-    | 0 =>
-        if i.val = 0 then
-          match x.val with
-          | 0 => ⟨2, by decide⟩
-          | 1 => ⟨1, by decide⟩
-          | 2 => ⟨3, by decide⟩
-          | _ => ⟨1, by decide⟩
-        else
-          match x.val with
-          | 0 => ⟨0, by decide⟩
-          | 1 => ⟨2, by decide⟩
-          | 2 => ⟨0, by decide⟩
-          | _ => ⟨3, by decide⟩
-    | _ + 1 => x.elim
-  face_face := fun n _ _ x _ => match n with | 0 => x.elim | _ + 1 => x.elim
-  act := fun g n => match n with
-    | 0 => fun x =>
-        if g.val = 0 then x
-        else match x.val with
-          | 0 => ⟨0, by decide⟩
-          | 1 => ⟨1, by decide⟩
-          | 2 => ⟨3, by decide⟩
-          | _ => ⟨2, by decide⟩
-    | 1 => fun x =>
-        if g.val = 0 then x
-        else match x.val with
-          | 0 => ⟨2, by decide⟩
-          | 1 => ⟨3, by decide⟩
-          | 2 => ⟨0, by decide⟩
-          | _ => ⟨1, by decide⟩
-    | _ + 2 => fun x => x.elim
-  act_one := fun n x => match n with
+def faceC : ∀ n, Fin (n + 2) → simB (n + 1) → simB n
+  | 0, i, _ => (⟨i.val, i.isLt⟩ : Fin 2) + 1
+  | _ + 1, _, x => Empty.elim x
+
+abbrev SC : GSimplicialSet G2 where
+  simplex := simB
+  dec := decB
+  face := faceC
+  face_face := fun _ _ _ x => Empty.elim x
+  act := actC
+  act_one := fun n x => by
+    match n with
     | 0 => rfl
-    | 1 => rfl
-    | _ + 2 => x.elim
-  act_mul := fun g h n x => match n with
-    | 0 => by
-        revert g h x
-        exact fin2_all
-          (fin2_all (fin4_all rfl rfl rfl rfl) (fin4_all rfl rfl rfl rfl))
-          (fin2_all (fin4_all rfl rfl rfl rfl) (fin4_all rfl rfl rfl rfl))
-    | 1 => by
-        revert g h x
-        exact fin2_all
-          (fin2_all (fin4_all rfl rfl rfl rfl) (fin4_all rfl rfl rfl rfl))
-          (fin2_all (fin4_all rfl rfl rfl rfl) (fin4_all rfl rfl rfl rfl))
-    | _ + 2 => x.elim
-  act_face := fun g n i x => match n with
-    | 0 => by
-        revert g i x
-        exact fin2_all
-          (fin2_all (fin4_all rfl rfl rfl rfl) (fin4_all rfl rfl rfl rfl))
-          (fin2_all (fin4_all rfl rfl rfl rfl) (fin4_all rfl rfl rfl rfl))
-    | _ + 1 => x.elim
+    | 1 => exact add_zero (show Fin 2 from x)
+    | _ + 2 => rfl
+  act_mul := fun g h n x => by
+    match n with
+    | 0 => rfl
+    | 1 =>
+      show (show Fin 2 from x) + ((show Fin 2 from g) + (show Fin 2 from h)) =
+        ((show Fin 2 from x) + (show Fin 2 from h)) + (show Fin 2 from g)
+      generalize (show Fin 2 from x) = a
+      generalize (show Fin 2 from g) = b
+      generalize (show Fin 2 from h) = c
+      revert a b c; decide
+    | _ + 2 => rfl
+  act_face := fun g n i x => by
+    match n with
+    | 0 => rfl
+    | _ + 1 => exact Empty.elim x
 
-private theorem part5 :
-    ∃ (G : FiniteGroup) (S : GSimplicialSet G),
+abbrev PC := simplicialGChain SC
+
+theorem SC_act0 (g : Fin 2) : SC.act g 0 = fun x : Fin 2 => x := rfl
+theorem SC_act1 (g : Fin 2) : SC.act g 1 = fun x : Fin 2 => x + g := rfl
+theorem SC_face0 : SC.face 0 0 = fun _ : Fin 2 => (1 : Fin 2) := rfl
+theorem SC_face1 : SC.face 0 1 = fun _ : Fin 2 => (0 : Fin 2) := rfl
+
+theorem fixedC1 (x : (fixedObj PC 1).Carrier) : tS SC 1 x.1 1 = tS SC 1 x.1 0 := by
+  have h := congrArg (tS SC 1) (x.2 1)
+  rw [tS_act, SC_act1] at h
+  have h2 := Finsupp.mapDomain_apply (f := fun x : Fin 2 => x + 1) (by intro a b; simp) (tS SC 1 x.1) 0
+  rw [h] at h2
+  simpa using h2
+
+def bC : (fixedObj PC 1).Carrier := ⟨gS SC 1 0 + gS SC 1 1, fun g => by
+  apply tS_inj
+  rw [tS_act, tS_add, tS_gS, tS_gS, SC_act1, Finsupp.mapDomain_add, Finsupp.mapDomain_single,
+    Finsupp.mapDomain_single]
+  fin_cases g
+  · simp
+  · simp [add_comm]⟩
+
+theorem bC_d : tS SC 0 ((PC.d 0).toFun bC.1) = Finsupp.single 1 2 - Finsupp.single 0 2 := by
+  show tS SC 0 ((PC.d 0).toFun (gS SC 1 0 + gS SC 1 1)) = _
+  rw [tS_d0, tS_add, tS_gS, tS_gS, SC_face0, SC_face1, mapDomain_fin2, mapDomain_fin2]
+  ext i
+  fin_cases i <;> simp [Finsupp.single_apply] <;> norm_num
+
+def wv : (fixedObj PC 0).Carrier := ⟨gS SC 0 1 + -gS SC 0 0, fun g => by
+  apply tS_inj
+  rw [tS_act, SC_act0]
+  exact Finsupp.mapDomain_id⟩
+
+instance : IsEmpty ((fixedSimplicialSet SC).simplex 1) := ⟨fun x => by
+  obtain ⟨x, hx⟩ := x
+  have h' : (show Fin 2 from x) + 1 = (show Fin 2 from x) := hx 1
+  generalize (show Fin 2 from x) = a at h'
+  revert a; decide⟩
+
+abbrev FC := fixedSimplicialSet SC
+
+def qC : FC.simplex 0 := ⟨(1 : Fin 2), fun _ => rfl⟩
+def pC : FC.simplex 0 := ⟨(0 : Fin 2), fun _ => rfl⟩
+
+def fvalC : FC.simplex 0 → SC.simplex 0 := fun s => s.1
+
+def av : ((simplicialGChain FC).obj 0).Carrier :=
+  gS FC 0 qC + gS FC 0 qC + -gS FC 0 pC + -gS FC 0 pC
+
+theorem mapDomain_neg' {α β : Type} (f : α → β) (v : α →₀ ℤ) :
+    Finsupp.mapDomain f (-v) = - Finsupp.mapDomain f v :=
+  map_neg (Finsupp.mapDomain.addMonoidHom f) v
+
+def imC : (PC.obj 0).Carrier := (@freeAbMap _ _ (FC.dec 0) (SC.dec 0) fvalC).toFun av
+
+theorem part3c : ∃ (G : FiniteGroup) (S : GSimplicialSet G),
       G.order = 2 ∧
       (∃ w : Homology (fixedComplex (simplicialGChain S)) 0,
         w ≠ homologyZero (fixedComplex (simplicialGChain S)) 0 ∧
@@ -1659,141 +1060,80 @@ private theorem part5 :
       (∃ a : Homology (simplicialGChain (fixedSimplicialSet S)).toChainComplex 0,
         a ≠ homologyZero (simplicialGChain (fixedSimplicialSet S)).toChainComplex 0 ∧
         fixedSimplicialIncl S 0 a = homologyZero (fixedComplex (simplicialGChain S)) 0) := by
-  refine ⟨z2Group, witnessC, rfl, ?_, ?_⟩
-  · let v0 : Fin 4 := ⟨0, by decide⟩
-    let v1 : Fin 4 := ⟨1, by decide⟩
-    let e0 : Fin 4 := ⟨0, by decide⟩
-    let e1 : Fin 4 := ⟨1, by decide⟩
-    let e2 : Fin 4 := ⟨2, by decide⟩
-    let e3 : Fin 4 := ⟨3, by decide⟩
-    let w0 : (freeAbGroup (Fin 4)).Carrier := Quotient.mk (freeAbSetoid (Fin 4)) [(1, v1), (-1, v0)]
-    have hw0_fix : ∀ g : Fin z2Group.order, ((simplicialGChain witnessC).act g 0).toFun w0 = w0 := by
-      intro g; apply Quotient.sound; intro a
-      revert g a
-      exact fin2_all (fin4_all (by decide) (by decide) (by decide) (by decide))
-        (fin4_all (by decide) (by decide) (by decide) (by decide))
-    let w : Homology (fixedComplex (simplicialGChain witnessC)) 0 :=
-      mkHomology (fixedComplex (simplicialGChain witnessC)) 0 ⟨⟨w0, hw0_fix⟩, trivial⟩
-    have hd_v1 : ∀ b : (freeAbGroup (Fin 4)).Carrier,
-        freeAbCoeffFun v1 (((simplicialGChain witnessC).d 0).toFun b) =
-        freeAbCoeffFun e1 b + freeAbCoeffFun e3 b := by
-      let lhs : AbHom (freeAbGroup (Fin 4)) intAbGroup := {
-        toFun := fun b => freeAbCoeffFun v1 (((simplicialGChain witnessC).d 0).toFun b)
-        map_add := fun a b => by
-          have hd : ((simplicialGChain witnessC).d 0).toFun ((freeAbGroup (Fin 4)).add a b) =
-              (freeAbGroup (Fin 4)).add (((simplicialGChain witnessC).d 0).toFun a) (((simplicialGChain witnessC).d 0).toFun b) :=
-            ((simplicialGChain witnessC).d 0).map_add a b
-          change freeAbCoeffFun v1 (((simplicialGChain witnessC).d 0).toFun ((freeAbGroup (Fin 4)).add a b)) = _
-          rw [hd]; exact freeAbCoeffFun_add v1 _ _
-      }
-      let rhs : AbHom (freeAbGroup (Fin 4)) intAbGroup := {
-        toFun := fun b => freeAbCoeffFun e1 b + freeAbCoeffFun e3 b
-        map_add := fun a b => by
-          change freeAbCoeffFun e1 ((freeAbGroup (Fin 4)).add a b) +
-            freeAbCoeffFun e3 ((freeAbGroup (Fin 4)).add a b) =
-            (freeAbCoeffFun e1 a + freeAbCoeffFun e3 a) + (freeAbCoeffFun e1 b + freeAbCoeffFun e3 b)
-          rw [freeAbCoeffFun_add, freeAbCoeffFun_add]; omega
-      }
-      exact freeAbHom_ext lhs rhs (fin4_all rfl rfl rfl rfl)
-    let bsum : FreeAb (Fin 4) := Quotient.mk (freeAbSetoid (Fin 4)) [(1, e0), (1, e1), (1, e2), (1, e3)]
-    have hbsum_fix : ∀ g : Fin z2Group.order, ((simplicialGChain witnessC).act g 1).toFun bsum = bsum := by
-      intro g; apply Quotient.sound; intro e
-      revert g e
-      exact fin2_all (fin4_all (by decide) (by decide) (by decide) (by decide))
-        (fin4_all (by decide) (by decide) (by decide) (by decide))
-    refine ⟨w, ?_, ?_, ?_⟩
-    · intro heq
-      rcases Quotient.exact heq with ⟨b, hb⟩
-      have hbv : freeAbCoeffFun v1 (((simplicialGChain witnessC).d 0).toFun b.1) =
-          freeAbCoeffFun v1 ((freeAbGroup (Fin 4)).add w0 ((freeAbGroup (Fin 4)).neg (freeAbGroup (Fin 4)).zero)) :=
-        congrArg (fun u => freeAbCoeffFun v1 u.1) hb
-      rw [hd_v1 b.1, freeAbCoeffFun_add, freeAbCoeffFun_neg] at hbv
-      have hfix3 := congrArg (freeAbCoeffFun e3) (b.2 ⟨1, by decide⟩)
-      have hswap : freeAbCoeffFun e3 (((simplicialGChain witnessC).act ⟨1, by decide⟩ 1).toFun b.1) =
-          freeAbCoeffFun e1 b.1 := by
-        rcases Quotient.exists_rep b.1 with ⟨L, hL⟩
-        rw [← hL]
-        have hinj : Function.Injective (witnessC.act ⟨1, by decide⟩ 1) := by
-          intro x y hxy
-          have hinv : ∀ u : Fin 4, witnessC.act ⟨1, by decide⟩ 1 (witnessC.act ⟨1, by decide⟩ 1 u) = u :=
-            fin4_all rfl rfl rfl rfl
-          rw [← hinv x, ← hinv y, hxy]
-        have he3 : witnessC.act ⟨1, by decide⟩ 1 e1 = e3 := rfl
-        rw [← he3]
-        exact listCoeff_map_inj (witnessC.act ⟨1, by decide⟩ 1) hinj e1 L
-      change freeAbCoeffFun e3 (((simplicialGChain witnessC).act ⟨1, by decide⟩ 1).toFun b.1) = freeAbCoeffFun e3 b.1 at hfix3
-      rw [hswap] at hfix3
-      have hw1 : freeAbCoeffFun v1 w0 = 1 := by decide
-      have hz1 : freeAbCoeffFun v1 (freeAbGroup (Fin 4)).zero = 0 := rfl
-      have hbv' : @freeAbCoeffFun (Fin 4) (instDecidableEqFin 4) e1 b.1 +
-          @freeAbCoeffFun (Fin 4) (instDecidableEqFin 4) e3 b.1 = 1 + -0 :=
-        Eq.trans hbv (by rw [hw1, hz1])
-      have hfix3' : @freeAbCoeffFun (Fin 4) (instDecidableEqFin 4) e1 b.1 =
-          @freeAbCoeffFun (Fin 4) (instDecidableEqFin 4) e3 b.1 := hfix3
-      omega
-    · apply Quotient.sound
-      refine ⟨Quotient.mk (freeAbSetoid (Fin 4)) [(1, e0), (1, e1)], ?_⟩
-      apply freeAb_ext; exact fin4_all rfl rfl rfl rfl
-    · apply Quotient.sound
-      refine ⟨⟨bsum, hbsum_fix⟩, ?_⟩
-      apply Subtype.ext
-      apply freeAb_ext; exact fin4_all rfl rfl rfl rfl
-  · let fv0 : (fixedSimplicialSet witnessC).simplex 0 :=
-      ⟨⟨0, by decide⟩, fin2_all rfl rfl⟩
-    let fv1 : (fixedSimplicialSet witnessC).simplex 0 :=
-      ⟨⟨1, by decide⟩, fin2_all rfl rfl⟩
-    let _ := (fixedSimplicialSet witnessC).dec 0
-    let a0 : (freeAbGroup ((fixedSimplicialSet witnessC).simplex 0)).Carrier :=
-      Quotient.mk (freeAbSetoid ((fixedSimplicialSet witnessC).simplex 0)) [(2, fv1), (-2, fv0)]
-    let a : Homology (simplicialGChain (fixedSimplicialSet witnessC)).toChainComplex 0 :=
-      mkHomology (simplicialGChain (fixedSimplicialSet witnessC)).toChainComplex 0 ⟨a0, trivial⟩
-    let e0 : Fin 4 := ⟨0, by decide⟩
-    let e1 : Fin 4 := ⟨1, by decide⟩
-    let e2 : Fin 4 := ⟨2, by decide⟩
-    let e3 : Fin 4 := ⟨3, by decide⟩
-    let bsum : FreeAb (Fin 4) := Quotient.mk (freeAbSetoid (Fin 4)) [(1, e0), (1, e1), (1, e2), (1, e3)]
-    have hbsum_fix : ∀ g : Fin z2Group.order, ((simplicialGChain witnessC).act g 1).toFun bsum = bsum := by
-      intro g; apply Quotient.sound; intro e
-      revert g e
-      exact fin2_all (fin4_all (by decide) (by decide) (by decide) (by decide))
-        (fin4_all (by decide) (by decide) (by decide) (by decide))
-    refine ⟨a, ?_, ?_⟩
-    · intro heq
-      rcases Quotient.exact heq with ⟨b, hb⟩
-      have hb0 : b = ((simplicialGChain (fixedSimplicialSet witnessC)).obj 1).zero := by
-        let _ := (fixedSimplicialSet witnessC).dec 1
-        apply freeAb_ext
-        intro e
-        exfalso
-        rcases e with ⟨ev, hev⟩
-        have hfix := hev ⟨1, by decide⟩
-        clear hev
-        revert hfix
-        revert ev
-        exact fin4_all (fun h => by cases h) (fun h => by cases h) (fun h => by cases h) (fun h => by cases h)
-      rw [hb0, abHom_map_zero] at hb
-      have hc : freeAbCoeffFun fv1 (freeAbGroup ((fixedSimplicialSet witnessC).simplex 0)).zero =
-          freeAbCoeffFun fv1 ((freeAbGroup ((fixedSimplicialSet witnessC).simplex 0)).add a0
-            ((freeAbGroup ((fixedSimplicialSet witnessC).simplex 0)).neg
-              (freeAbGroup ((fixedSimplicialSet witnessC).simplex 0)).zero)) :=
-        congrArg (freeAbCoeffFun fv1) hb
-      rw [freeAbCoeffFun_add, freeAbCoeffFun_neg] at hc
-      have hne : fv0 ≠ fv1 := fun h => by
-        have hv := congrArg (fun t => t.1.val) h
-        exact absurd hv (by decide)
-      have ha1 : freeAbCoeffFun fv1 a0 = 2 := by
-        change (if fv1 = fv1 then (2 : Int) else 0) + ((if fv0 = fv1 then (-2 : Int) else 0) + 0) = 2
-        simp [hne]
-      have hz1 : freeAbCoeffFun fv1 (freeAbGroup ((fixedSimplicialSet witnessC).simplex 0)).zero = 0 := rfl
-      rw [ha1, hz1] at hc
-      omega
-    · apply Quotient.sound
-      refine ⟨⟨bsum, hbsum_fix⟩, ?_⟩
-      apply Subtype.ext
-      apply freeAb_ext; exact fin4_all rfl rfl rfl rfl
+  refine ⟨G2, SC, rfl, ⟨mkHomology (fixedComplex PC) 0 ⟨wv, trivial⟩, ?_, ?_, ?_⟩,
+    ⟨mkHomology (simplicialGChain FC).toChainComplex 0 ⟨av, trivial⟩, ?_, ?_⟩⟩
+  · intro h
+    obtain ⟨b, hb⟩ := (mk_eq_iff _ _ _ _).mp h
+    have hb1 : (PC.d 0).toFun b.1 = wv.1 + -(0 : (PC.obj 0).Carrier) := congrArg Subtype.val hb
+    have h2 := congrArg (tS SC 0) hb1
+    have hf := fixedC1 b
+    rw [tS_d0, tS_add, tS_neg, tS_zero, SC_face0, SC_face1, mapDomain_fin2, mapDomain_fin2] at h2
+    have h3 : tS SC 0 wv.1 = Finsupp.single 1 1 - Finsupp.single 0 1 := by
+      show tS SC 0 (gS SC 0 1 + -gS SC 0 0) = _
+      rw [tS_add, tS_neg, tS_gS, tS_gS, sub_eq_add_neg]
+    rw [h3] at h2
+    have h4 := congrArg (fun v : Fin 2 →₀ ℤ => v 1) h2
+    simp at h4
+    change tS SC 1 b.1 1 = tS SC 1 b.1 0 at hf
+    omega
+  · refine (mk_eq_iff _ _ ⟨wv.1, trivial⟩ _).mpr ⟨gS SC 1 0, ?_⟩
+    apply tS_inj
+    show tS SC 0 ((PC.d 0).toFun (gS SC 1 0)) = tS SC 0 (wv.1 + -(0 : (PC.obj 0).Carrier))
+    rw [tS_d0, tS_add, tS_neg, tS_zero, tS_gS, SC_face0, SC_face1]
+    show _ = tS SC 0 (gS SC 0 1 + -gS SC 0 0) + -0
+    rw [tS_add, tS_neg, tS_gS, tS_gS]
+    simp [sub_eq_add_neg]
+  · obtain ⟨c, hc, h⟩ := nsmul_mk (fixedComplex PC) 0 ⟨wv, trivial⟩ 2
+    rw [h]
+    refine (mk_eq_iff _ _ _ _).mpr ⟨bC, Subtype.ext ?_⟩
+    apply tS_inj
+    show tS SC 0 ((PC.d 0).toFun bC.1) = tS SC 0 (c.1.1 + -(0 : (PC.obj 0).Carrier))
+    have hc1 : c.1.1 = 2 • wv.1 := by rw [hc]; exact fixed_nsmul_val PC 0 2 wv
+    rw [bC_d, hc1, tS_add, tS_neg, tS_zero, tS_nsmul]
+    show _ = 2 • tS SC 0 (gS SC 0 1 + -gS SC 0 0) + -0
+    rw [tS_add, tS_neg, tS_gS, tS_gS]
+    ext i
+    fin_cases i <;> simp [Finsupp.single_apply] <;> norm_num
+  · intro h
+    obtain ⟨b, hb⟩ := (mk_eq_iff _ _ _ _).mp h
+    have hb0 : b = 0 := @zero_of_empty _ (FC.dec 1) _ b
+    have h2 := congrArg (tS FC 0) hb
+    rw [hb0, ← toAH_apply, map_zero] at h2
+    have h3 : tS FC 0 (av + -(0 : ((simplicialGChain FC).obj 0).Carrier)) =
+        tS FC 0 av := by rw [tS_add, tS_neg, tS_zero, neg_zero, add_zero]
+    have h5 : tS FC 0 (0 : ((simplicialGChain FC).obj 0).Carrier) = 0 := tS_zero FC 0
+    change tS FC 0 0 = tS FC 0 (av + -(0 : ((simplicialGChain FC).obj 0).Carrier)) at h2
+    rw [h3, h5] at h2
+    have h6 : tS FC 0 av = Finsupp.single qC 1 + Finsupp.single qC 1 + -Finsupp.single pC 1 +
+        -Finsupp.single pC 1 := by simp only [av, tS_add, tS_neg, tS_gS]
+    rw [h6] at h2
+    have h7 := congrArg (fun v : FC.simplex 0 →₀ ℤ => v qC) h2
+    have hne : pC ≠ qC := fun h => absurd (congrArg Subtype.val h) (by decide)
+    simp [Finsupp.single_apply, hne] at h7
+  · obtain ⟨c, hc1, hc2⟩ : ∃ c : Cycle (fixedComplex PC) 0,
+        fixedSimplicialIncl SC 0 (mkHomology _ 0 ⟨av, trivial⟩) = mkHomology _ 0 c ∧
+        c.1.1 = imC :=
+      ⟨_, rfl, rfl⟩
+    rw [hc1]
+    refine (mk_eq_iff _ _ _ _).mpr ⟨bC, Subtype.ext ?_⟩
+    apply tS_inj
+    show tS SC 0 ((PC.d 0).toFun bC.1) = tS SC 0 (c.1.1 + -(0 : (PC.obj 0).Carrier))
+    rw [bC_d, hc2]
+    show _ = tS SC 0 (imC + -(0 : (PC.obj 0).Carrier))
+    rw [tS_add, tS_neg, tS_zero]
+    have := @toF_map _ (FC.dec 0) _ (SC.dec 0) fvalC av
+    refine Eq.trans ?_ (congrArg (· + -0) this.symm)
+    show _ = Finsupp.mapDomain fvalC (tS FC 0 av) + -0
+    simp only [av, tS_add, tS_neg, tS_gS, Finsupp.mapDomain_add, mapDomain_neg',
+      Finsupp.mapDomain_single]
+    ext i
+    fin_cases i <;> simp [Finsupp.single_apply, qC, pC, fvalC] <;> norm_num
 
-end OMA.P_mo_163011
+end P3
+
+end OMA.X163011
 
 theorem OMA.solution : type_of% @OMA.S_mo_163011.main :=
-  ⟨OMA.P_mo_163011.part1, OMA.P_mo_163011.part2,
-   OMA.P_mo_163011.part3, OMA.P_mo_163011.part4, OMA.P_mo_163011.part5⟩
+  ⟨fun _ C n => ⟨OMA.X163011.part1a C n, OMA.X163011.part1b C n, OMA.X163011.part1c C n⟩,
+    fun _ S hfree n => OMA.X163011.part2 S hfree n,
+    OMA.X163011.part3a, OMA.X163011.part3b, OMA.X163011.part3c⟩

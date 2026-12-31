@@ -1,74 +1,79 @@
 import OMAStatements.S_mo_499443
 import Mathlib
 
-open OMA.S_mo_499443
+namespace OMA.S_mo_499443
 
-theorem OMA.cls_le {R : Type} [CommRing R] {r : R} {k : ℕ} (h : r ^ k = 0) :
-    nilpotencyClass r ≤ k := Nat.sInf_le h
-
-theorem OMA.neg_aux {R : Type} [CommRing R] (s : R) (hs : IsNilpotent s) :
-    IsNilpotent (-s) ∧ nilpotencyClass (-s) ≤ nilpotencyClass s := by
-  have h : (-s) ^ nilpotencyClass s = 0 := by
-    rw [neg_pow, pow_nilpotencyClass hs, mul_zero]
-  exact ⟨⟨_, h⟩, OMA.cls_le h⟩
-
-theorem OMA.deg_neg {R : Type} [CommRing R] (r : R) : deg (-r) = deg r := by
+theorem deg_le_iff {R : Type} [CommRing R] (r : R) (k : ℕ) : deg r ≤ k ↔ r ^ k = 0 := by
   unfold deg
-  by_cases hr : IsNilpotent r
-  · have h1 := OMA.neg_aux r hr
-    have h2 := OMA.neg_aux (-r) h1.1
-    rw [neg_neg] at h2
-    rw [if_pos hr, if_pos h1.1]
-    exact_mod_cast le_antisymm h1.2 h2.2
-  · have hn : ¬ IsNilpotent (-r) := fun h => hr (by simpa using (OMA.neg_aux (-r) h).1)
-    rw [if_neg hr, if_neg hn]
+  by_cases h : IsNilpotent r
+  · rw [if_pos h]
+    constructor
+    · intro hk
+      have : nilpotencyClass r ≤ k := by exact_mod_cast hk
+      exact pow_eq_zero_of_le this (pow_nilpotencyClass h)
+    · intro hk
+      have : nilpotencyClass r ≤ k := Nat.sInf_le hk
+      exact_mod_cast this
+  · rw [if_neg h]
+    constructor
+    · intro hk
+      exact absurd hk (by simp)
+    · intro hk
+      exact absurd ⟨k, hk⟩ h
 
-theorem OMA.solution : type_of% @OMA.S_mo_499443.main := by
+theorem deg_eq_of {R : Type} [CommRing R] (a b : R) (h : ∀ k : ℕ, a ^ k = 0 ↔ b ^ k = 0) :
+    deg a = deg b := by
+  have key : ∀ a b : R, (∀ k : ℕ, a ^ k = 0 ↔ b ^ k = 0) → deg a ≤ deg b := by
+    intro a b h
+    induction hb : deg b using ENat.recTopCoe with
+    | top => exact le_top
+    | coe k =>
+      rw [deg_le_iff, h]
+      rw [← deg_le_iff, hb]
+  exact le_antisymm (key a b h) (key b a fun k => (h k).symm)
+
+theorem main_aux :
+    ∀ (R : Type) [CommRing R],
+      (∀ x y : R, de x y = 0 ↔ x = y) ∧ (∀ x y : R, de x y = de y x) ∧
+        ∀ x y z : R, de x z ≤ de x y + de y z := by
   intro R _
   refine ⟨?_, ?_, ?_⟩
   · intro x y
-    unfold de deg
-    constructor
-    · intro h
-      by_cases hn : IsNilpotent (x - y)
-      · rw [if_pos hn] at h
-        have hc : nilpotencyClass (x - y) ≤ 1 := by
-          have : ((nilpotencyClass (x - y) - 1 : ℕ) : ℕ∞) = 0 := by
-            rw [ENat.coe_sub, ENat.coe_one]; exact h
-          have : nilpotencyClass (x - y) - 1 = 0 := by exact_mod_cast this
-          omega
-        have := pow_eq_zero_of_le hc (pow_nilpotencyClass hn)
-        rw [pow_one] at this
-        exact sub_eq_zero.mp this
-      · rw [if_neg hn] at h
-        simp at h
-    · intro h
-      subst h
-      have hn : IsNilpotent (x - x) := by simp
-      rw [if_pos hn]
-      have hc : nilpotencyClass (x - x) ≤ 1 := OMA.cls_le (by simp)
-      rw [← ENat.coe_one, ← ENat.coe_sub]
-      have : nilpotencyClass (x - x) - 1 = 0 := by omega
-      rw [this]; rfl
+    unfold de
+    rw [tsub_eq_zero_iff_le]
+    have := deg_le_iff (x - y) 1
+    simp only [Nat.cast_one, pow_one, sub_eq_zero] at this
+    exact this
   · intro x y
     unfold de
-    rw [← neg_sub y x, OMA.deg_neg]
+    congr 1
+    apply deg_eq_of
+    intro k
+    have : (x - y) = -(y - x) := by ring
+    rw [this, neg_pow]
+    simp
   · intro x y z
-    unfold de deg
-    by_cases ha : IsNilpotent (x - y)
-    · by_cases hb : IsNilpotent (y - z)
-      · have hk : (x - z) ^ ((nilpotencyClass (x - y) - 1) + (nilpotencyClass (y - z) - 1) + 1) = 0 := by
-          have e : x - z = (x - y) + (y - z) := by ring
-          rw [e]
-          exact Commute.add_pow_eq_zero_of_add_le_succ_of_pow_eq_zero (Commute.all _ _)
-            (pow_nilpotencyClass ha) (pow_nilpotencyClass hb) (by omega)
-        have hc : IsNilpotent (x - z) := ⟨_, hk⟩
-        have hle := OMA.cls_le hk
-        rw [if_pos ha, if_pos hb, if_pos hc]
-        rw [← ENat.coe_one, ← ENat.coe_sub, ← ENat.coe_sub, ← ENat.coe_sub, ← ENat.coe_add,
-          ENat.coe_le_coe]
-        omega
-      · rw [if_neg hb]
-        simp
-    · rw [if_neg ha]
-      simp
+    unfold de
+    have hxz : x - z = (x - y) + (y - z) := by ring
+    rw [hxz]
+    generalize x - y = a
+    generalize y - z = b
+    induction ha : deg a using ENat.recTopCoe with
+    | top => simp
+    | coe m =>
+      induction hb : deg b using ENat.recTopCoe with
+      | top => simp
+      | coe n =>
+        have hm := (deg_le_iff a m).1 (le_of_eq ha)
+        have hn := (deg_le_iff b n).1 (le_of_eq hb)
+        have : (a + b) ^ ((m - 1) + (n - 1) + 1) = 0 :=
+          (Commute.all a b).add_pow_eq_zero_of_add_le_succ_of_pow_eq_zero hm hn (by omega)
+        have h2 := (deg_le_iff (a + b) _).2 this
+        rw [tsub_le_iff_right]
+        calc deg (a + b) ≤ (((m - 1) + (n - 1) + 1 : ℕ) : ℕ∞) := h2
+          _ = ((m : ℕ∞) - 1) + ((n : ℕ∞) - 1) + 1 := by
+            rw [Nat.cast_add, Nat.cast_add, ENat.natCast_sub, ENat.natCast_sub]; simp
+
+end OMA.S_mo_499443
+
+theorem OMA.solution : type_of% @OMA.S_mo_499443.main := OMA.S_mo_499443.main_aux

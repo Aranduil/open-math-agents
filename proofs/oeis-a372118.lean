@@ -110,26 +110,17 @@ theorem R_rec (m n k : ℕ) :
   have key := shift (fun i => (stirlingSecond (n + m + 1) (i + m) : ℚ) * ((i + m).factorial : ℚ) * i
       / ((m + 1).factorial : ℚ) * (k.choose i : ℚ)) k (by simp) (by simp)
   have hm : (m.factorial : ℚ) ≠ 0 := by positivity
-  have h : R (m + 1) (n + 1) k - ((k : ℚ) + m + 1) * R (m + 1) n k - R m (n + 1) k
-      = ∑ i ∈ range (k + 1), ((stirlingSecond (n + m + 1) (i + m) : ℚ) * ((i + m).factorial : ℚ) * i
-      / ((m + 1).factorial : ℚ) * (k.choose i : ℚ)) - ∑ i ∈ range (k + 1),
-      ((stirlingSecond (n + m + 1) (i + 1 + m) : ℚ) * ((i + 1 + m).factorial : ℚ) * ((i + 1 : ℕ) : ℚ)
-      / ((m + 1).factorial : ℚ) * (k.choose (i + 1) : ℚ)) := by
-    unfold R
-    rw [mul_sum, ← sum_sub_distrib, ← sum_sub_distrib, ← sum_sub_distrib]
-    refine sum_congr rfl fun i hi => ?_
-    have e1 : n + 1 + (m + 1) = (n + m + 1) + 1 := by ring
-    have e2 : i + (m + 1) = (i + m) + 1 := by ring
-    have e3 : n + (m + 1) = n + m + 1 := by ring
-    have e4 : n + 1 + m = n + m + 1 := by ring
-    have e5 : i + 1 + m = (i + m) + 1 := by ring
-    rw [e1, e2, e3, e4, e5, stirlingSecond_succ_succ, factorial_succ (i + m), factorial_succ m]
-    have := kchoose k i hi
-    push_cast
-    field_simp
-    linear_combination (-(stirlingSecond (n + m + 1) (i + m + 1) : ℚ) * ((i : ℚ) + m + 1)) * this
-  rw [key] at h
-  linarith
+  rw [← sub_eq_iff_eq_add, ← sub_eq_zero]
+  convert sub_eq_zero.mpr key using 1
+  unfold R
+  rw [mul_sum, ← sum_sub_distrib, ← sum_sub_distrib, ← sum_sub_distrib]
+  refine sum_congr rfl fun i hi => ?_
+  simp only [← Nat.add_assoc, Nat.add_right_comm _ 1 m]
+  rw [stirlingSecond_succ_succ, factorial_succ (i + m), factorial_succ m]
+  have := kchoose k i hi
+  push_cast
+  field_simp
+  linear_combination (-(stirlingSecond (n + m + 1) (i + m + 1) : ℚ) * ((i : ℚ) + m + 1)) * this
 
 theorem fam_eq_R : ∀ m n k : ℕ, fam m n k = R m n k := by
   intro m
@@ -205,26 +196,21 @@ theorem egf (m n : ℕ) : mk (fun k => fam m n k / (k.factorial : ℚ)) =
   rw [← sum_range_reflect]
   refine sum_congr rfl fun i hi => ?_
   have hi' : i ≤ k := by have := mem_range.mp hi; omega
-  simp only [coeff_exp, coeff_mk, add_sub_cancel]
+  simp only [coeff_exp, coeff_mk]
   have e1 : k - (k - i) = i := by omega
   have h1 := choose_mul_factorial_mul_factorial (sub_le k i)
   rw [e1] at h1
   rw [show k + 1 - 1 = k by omega]
+  have hj := Nat.sub_le k i
   generalize k - i = j at *
   have h2 := add_choose_mul_factorial_mul_factorial j m
   have h1' : (k.choose j : ℚ) * j.factorial * i.factorial = k.factorial := by exact_mod_cast h1
   have h2' : ((j + m).choose m : ℚ) * j.factorial * m.factorial = (j + m).factorial := by
     rw [add_comm j m, choose_symm_add] at *
     exact_mod_cast h2
-  have a1 : (i.factorial : ℚ) ≠ 0 := by positivity
-  have a2 : (m.factorial : ℚ) ≠ 0 := by positivity
-  have a3 : (j.factorial : ℚ) ≠ 0 := by positivity
-  have a4 : (k.choose j : ℚ) ≠ 0 := by
-    intro h
-    have h0 : (k.factorial : ℚ) = 0 := by rw [← h1', h]; ring
-    exact (Nat.cast_ne_zero.mpr k.factorial_ne_zero) h0
+  have a4 : 0 < (k.choose j : ℚ) := by exact_mod_cast Nat.choose_pos hj
   rw [← h1', ← h2']
-  simp only [map_div₀, map_one, eq_ratCast, Rat.cast_natCast, Algebra.algebraMap_self, RingHom.id_apply]
+  simp only [map_div₀, map_one, eq_ratCast, Rat.cast_natCast, Algebra.algebraMap_self]
   field_simp
 
 theorem A_eq (n k : ℕ) : A n k = fam 2 n k := by

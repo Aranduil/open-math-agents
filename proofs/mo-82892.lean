@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_82892
+open Finset
 
 open OMA.S_mo_82892
 
@@ -8,45 +9,45 @@ lemma small_support {K : Type} [Field K] [Fintype K] [DecidableEq K]
     {σ : Type} [Fintype σ] [DecidableEq σ] (f : MvPolynomial σ K) (n : ℕ)
     (hf : f.totalDegree ≤ n) (a : σ → K) (ha : MvPolynomial.eval a f ≠ 0)
     (hmin : ∀ x : σ → K, MvPolynomial.eval x f ≠ 0 →
-      (Finset.univ.filter (fun t => a t ≠ 0)).card ≤ (Finset.univ.filter (fun t => x t ≠ 0)).card) :
-    (Finset.univ.filter (fun t => a t ≠ 0)).card ≤ n := by
+      (univ.filter (fun t => a t ≠ 0)).card ≤ (univ.filter (fun t => x t ≠ 0)).card) :
+    (univ.filter (fun t => a t ≠ 0)).card ≤ n := by
   by_contra hlt
   push_neg at hlt
-  obtain ⟨h, hh⟩ : ∃ h : MvPolynomial σ K, h = f * ∏ t, ∏ c ∈ (Finset.univ.erase (0:K)).erase (a t),
+  obtain ⟨h, hh⟩ : ∃ h : MvPolynomial σ K, h = f * ∏ t, ∏ c ∈ (univ.erase (0:K)).erase (a t),
       (MvPolynomial.X t - MvPolynomial.C c) := ⟨_, rfl⟩
-  have hc : ∀ t, ((Finset.univ.erase (0:K)).erase (a t)).card + (if a t ≠ 0 then 1 else 0)
+  have hc : ∀ t, ((univ.erase (0:K)).erase (a t)).card + (if a t ≠ 0 then 1 else 0)
       = Fintype.card K - 1 := by
     intro t
     split_ifs with h0
-    · rw [Finset.card_erase_add_one (by simp [h0]), Finset.card_erase_of_mem (Finset.mem_univ _),
-        Finset.card_univ]
+    · rw [card_erase_add_one (by simp [h0]), card_erase_of_mem (mem_univ _),
+        card_univ]
     · push_neg at h0
-      rw [h0, Finset.erase_idem, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ]
+      rw [h0, erase_idem, card_erase_of_mem (mem_univ _), card_univ]
       rfl
-  have hs : ∑ t, ((Finset.univ.erase (0:K)).erase (a t)).card
-      + (Finset.univ.filter (fun t => a t ≠ 0)).card = (Fintype.card K - 1) * Fintype.card σ := by
-    rw [Finset.card_filter, ← Finset.sum_add_distrib, Finset.sum_congr rfl (fun t _ => hc t)]
-    simp [Finset.sum_const, Finset.card_univ, mul_comm]
-  have h1 : ∀ t, (∏ c ∈ (Finset.univ.erase (0:K)).erase (a t),
+  have hs : ∑ t, ((univ.erase (0:K)).erase (a t)).card
+      + (univ.filter (fun t => a t ≠ 0)).card = (Fintype.card K - 1) * Fintype.card σ := by
+    rw [card_filter, ← sum_add_distrib, sum_congr rfl (fun t _ => hc t)]
+    simp [sum_const, card_univ, mul_comm]
+  have h1 : ∀ t, (∏ c ∈ (univ.erase (0:K)).erase (a t),
       (MvPolynomial.X t - MvPolynomial.C c : MvPolynomial σ K)).totalDegree
-      ≤ ((Finset.univ.erase (0:K)).erase (a t)).card := by
+      ≤ ((univ.erase (0:K)).erase (a t)).card := by
     intro t
     refine (MvPolynomial.totalDegree_finsetProd _ _).trans ?_
-    refine (Finset.sum_le_card_nsmul _ _ 1 ?_).trans (by simp)
+    refine (sum_le_card_nsmul _ _ 1 ?_).trans (by simp)
     intro c _
     refine (MvPolynomial.totalDegree_sub _ _).trans ?_
     simp [MvPolynomial.totalDegree_X]
   have hdeg : h.totalDegree < (Fintype.card K - 1) * Fintype.card σ := by
-    have h2 : h.totalDegree ≤ n + ∑ t, ((Finset.univ.erase (0:K)).erase (a t)).card := by
+    have h2 : h.totalDegree ≤ n + ∑ t, ((univ.erase (0:K)).erase (a t)).card := by
       rw [hh]
       refine (MvPolynomial.totalDegree_mul _ _).trans ?_
       exact add_le_add hf ((MvPolynomial.totalDegree_finsetProd _ _).trans
-        (Finset.sum_le_sum fun t _ => h1 t))
+        (sum_le_sum fun t _ => h1 t))
     rw [← hs]
     omega
   have hsum := MvPolynomial.sum_eval_eq_zero h hdeg
   have hev : ∀ x, MvPolynomial.eval x h = MvPolynomial.eval x f *
-      ∏ t, ∏ c ∈ (Finset.univ.erase (0:K)).erase (a t), (x t - c) := by
+      ∏ t, ∏ c ∈ (univ.erase (0:K)).erase (a t), (x t - c) := by
     intro x
     rw [hh]
     simp [map_prod]
@@ -56,26 +57,26 @@ lemma small_support {K : Type} [Field K] [Fintype K] [DecidableEq K]
     rw [hev] at hne
     have hfx : MvPolynomial.eval x f ≠ 0 := left_ne_zero_of_mul hne
     have hpr := right_ne_zero_of_mul hne
-    rw [Finset.prod_ne_zero_iff] at hpr
+    rw [prod_ne_zero_iff] at hpr
     have hx0 : ∀ t, x t = 0 ∨ x t = a t := by
       intro t
       by_contra hcon
       push_neg at hcon
-      have h3 := hpr t (Finset.mem_univ _)
-      rw [Finset.prod_ne_zero_iff] at h3
+      have h3 := hpr t (mem_univ _)
+      rw [prod_ne_zero_iff] at h3
       exact h3 (x t) (by simp [hcon.1, hcon.2]) (sub_self _)
-    have hsub : Finset.univ.filter (fun t => x t ≠ 0) ⊆ Finset.univ.filter (fun t => a t ≠ 0) := by
+    have hsub : univ.filter (fun t => x t ≠ 0) ⊆ univ.filter (fun t => a t ≠ 0) := by
       intro t ht
-      rw [Finset.mem_filter] at ht ⊢
-      refine ⟨Finset.mem_univ _, ?_⟩
+      rw [mem_filter] at ht ⊢
+      refine ⟨mem_univ _, ?_⟩
       rcases hx0 t with h4 | h4
       · exact absurd h4 ht.2
       · rw [← h4]; exact ht.2
-    have heq := Finset.eq_of_subset_of_card_le hsub (hmin x hfx)
+    have heq := eq_of_subset_of_card_le hsub (hmin x hfx)
     apply hxa
     funext t
     rcases hx0 t with h4 | h4
-    · have h5 : t ∉ Finset.univ.filter (fun t => a t ≠ 0) := by
+    · have h5 : t ∉ univ.filter (fun t => a t ≠ 0) := by
         rw [← heq]; simp [h4]
       rw [h4]
       by_contra h6
@@ -84,26 +85,26 @@ lemma small_support {K : Type} [Field K] [Fintype K] [DecidableEq K]
   have h0 : MvPolynomial.eval a h = 0 := by
     rw [← hsum]
     symm
-    exact Finset.sum_eq_single a (fun x _ hx => hz x hx) (fun hn => absurd (Finset.mem_univ a) hn)
+    exact sum_eq_single a (fun x _ hx => hz x hx) (fun hn => absurd (mem_univ a) hn)
   rw [hev] at h0
   refine mul_ne_zero ha ?_ h0
-  rw [Finset.prod_ne_zero_iff]
+  rw [prod_ne_zero_iff]
   intro t _
-  rw [Finset.prod_ne_zero_iff]
+  rw [prod_ne_zero_iff]
   intro c hcm
-  exact sub_ne_zero.mpr (Ne.symm (Finset.mem_erase.mp hcm).1)
+  exact sub_ne_zero.mpr (Ne.symm (mem_erase.mp hcm).1)
 
 lemma decode_eq {K : Type} [Field K] {n : ℕ} (w : Code n K) (i : Index n) :
     decode w i = ∑ j, (w j).elim 0 (fun p => if p.1 = i then p.2 else 0) := by
   unfold decode
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro j _
   rcases w j with _ | ⟨t, b⟩ <;> rfl
 
 lemma exists_code {K : Type} [Field K] [DecidableEq K] {n : ℕ} (a : Index n → K)
-    (hs : (Finset.univ.filter (fun t => a t ≠ 0)).card ≤ n) :
+    (hs : (univ.filter (fun t => a t ≠ 0)).card ≤ n) :
     ∃ w : Code n K, decode w = a := by
-  obtain ⟨T, hT⟩ : ∃ T : Finset (Index n), T = Finset.univ.filter (fun t => a t ≠ 0) := ⟨_, rfl⟩
+  obtain ⟨T, hT⟩ : ∃ T : Finset (Index n), T = univ.filter (fun t => a t ≠ 0) := ⟨_, rfl⟩
   rw [← hT] at hs
   obtain ⟨e', he'⟩ : ∃ e' : Fin n → Option (Index n), ∀ j : Fin n, e' j =
       if h : j.val < T.card then some (T.equivFin.symm ⟨j.val, h⟩).1 else none := ⟨_, fun _ => rfl⟩
@@ -118,14 +119,14 @@ lemma exists_code {K : Type} [Field K] [DecidableEq K] {n : ℕ} (a : Index n �
       · simp [h1]
       · simp [h1]
   rw [decode_eq]
-  rw [Finset.sum_congr rfl (fun j _ => hterm j)]
+  rw [sum_congr rfl (fun j _ => hterm j)]
   by_cases hi : a i = 0
   · simp [hi]
   · have him : i ∈ T := by rw [hT]; simp [hi]
     obtain ⟨k, hk⟩ : ∃ k : Fin n, k.val = (T.equivFin ⟨i, him⟩).val :=
       ⟨⟨_, lt_of_lt_of_le (Fin.isLt _) hs⟩, rfl⟩
     have hklt : k.val < T.card := hk ▸ Fin.isLt _
-    rw [Finset.sum_eq_single k]
+    rw [sum_eq_single k]
     · have h2 : (⟨k.val, hklt⟩ : Fin T.card) = T.equivFin ⟨i, him⟩ := Fin.ext hk
       have h3 : e' k = some i := by
         rw [he', dif_pos hklt, h2, Equiv.symm_apply_apply]
@@ -145,7 +146,7 @@ lemma exists_code {K : Type} [Field K] [DecidableEq K] {n : ℕ} (a : Index n �
       · rw [dif_neg hlt] at hej
         exact absurd hej (by simp)
     · intro hn
-      exact absurd (Finset.mem_univ k) hn
+      exact absurd (mem_univ k) hn
 
 lemma forward {K : Type} [Field K] [Fintype K] {n : ℕ} (A : Index n → Fin n → Fin n → K)
     (x : Index n → K) (hx : (pencil A x).det ≠ 0) :
@@ -174,16 +175,16 @@ lemma forward {K : Type} [Field K] [Fintype K] {n : ℕ} (A : Index n → Fin n 
     refine (MvPolynomial.totalDegree_mul _ _).trans ?_
     refine (add_le_add (le_of_eq h0) ?_).trans (le_of_eq (zero_add n))
     refine (MvPolynomial.totalDegree_finsetProd _ _).trans ?_
-    refine (Finset.sum_le_card_nsmul _ _ 1 ?_).trans (by simp)
+    refine (sum_le_card_nsmul _ _ 1 ?_).trans (by simp)
     intro i _
     exact hentry _ _
-  obtain ⟨a, ha, hmin⟩ := Finset.exists_min_image
-    (Finset.univ.filter (fun y : Index n → K => MvPolynomial.eval y f ≠ 0))
-    (fun y => (Finset.univ.filter (fun t => y t ≠ 0)).card)
-    ⟨x, Finset.mem_filter.mpr ⟨Finset.mem_univ _, by rw [hev]; exact hx⟩⟩
-  have ha' : MvPolynomial.eval a f ≠ 0 := (Finset.mem_filter.mp ha).2
+  obtain ⟨a, ha, hmin⟩ := exists_min_image
+    (univ.filter (fun y : Index n → K => MvPolynomial.eval y f ≠ 0))
+    (fun y => (univ.filter (fun t => y t ≠ 0)).card)
+    ⟨x, mem_filter.mpr ⟨mem_univ _, by rw [hev]; exact hx⟩⟩
+  have ha' : MvPolynomial.eval a f ≠ 0 := (mem_filter.mp ha).2
   have hsm := small_support f n hdeg a ha'
-    (fun y hy => hmin y (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hy⟩))
+    (fun y hy => hmin y (mem_filter.mpr ⟨mem_univ _, hy⟩))
   obtain ⟨w, hw⟩ := exists_code a hsm
   exact ⟨w, by rw [hw, ← hev]; exact ha'⟩
 

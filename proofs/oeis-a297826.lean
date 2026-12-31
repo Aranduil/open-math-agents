@@ -7,8 +7,7 @@ import OMAStatements.S_oeis_a297826
 -- So 0 <= a-gap <= 6, and a-gap d at index p + 2 comes from the pair (D p, D (p+1)) with
 -- 2 D (p+1) + 1 - D p = d. A window of D determines the a-values above it and hence the b-gaps
 -- strictly between them (der). If a window occurs infinitely often, so do its derived windows,
--- its factors, and one of its three one-letter extensions. The factors 3 3 and 1 1 1 1 1 never
--- occur. A finite search over extensions of the empty window, checked by decide, then shows that
+-- its factors, and one of its three one-letter extensions. A finite search over extensions of the empty window, checked by decide, then shows that
 -- every pair needed for d = 0, ..., 6 occurs infinitely often.
 
 namespace P297826
@@ -30,31 +29,15 @@ theorem a2 : a 2 = 7 := by
 theorem a_ss (n : ℕ) : a (n + 2) = 2 * b (n + 1) + (n + 2) - b n := rfl
 
 theorem A_mem (k m : ℕ) : m ∈ (st k).2.2 ↔ ∃ i, i < k + 2 ∧ a i = m := by
-  induction k generalizing m with
-  | zero =>
-    show m ∈ ({1, 2} : Finset ℕ) ↔ _
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    constructor
-    · rintro (rfl | rfl)
-      · exact ⟨0, by norm_num, rfl⟩
-      · exact ⟨1, by norm_num, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      interval_cases i
-      · left; rfl
-      · right; rfl
-  | succ k ih =>
-    have e : (st (k + 1)).2.2 = insert (a (k + 2)) (st k).2.2 := rfl
-    rw [e, Finset.mem_insert, ih]
-    constructor
-    · rintro (rfl | ⟨i, hi, rfl⟩)
-      · exact ⟨k + 2, by omega, rfl⟩
-      · exact ⟨i, by omega, rfl⟩
-    · rintro ⟨i, hi, rfl⟩
-      rcases Nat.lt_or_ge i (k + 2) with h | h
-      · exact Or.inr ⟨i, h, rfl⟩
-      · left
-        obtain rfl : i = k + 2 := by omega
-        rfl
+  have h : (st k).2.2 = (Finset.range (k+2)).image a := by
+    induction k with
+    | zero =>
+      change ({1,2} : Finset ℕ) = (Finset.range 2).image a
+      simp [show Finset.range 2 = {0,1} by decide,a0,a1]
+    | succ k ih =>
+      change insert (a (k+2)) (st k).2.2 = (Finset.range (k+2+1)).image a
+      rw [ih,@Finset.range_add_one (k+2),Finset.image_insert]
+  simp [h]
 
 theorem b_sInf (k : ℕ) :
     b (k + 2) = sInf {m : ℕ | b (k + 1) < m ∧ m ∉ (st (k + 1)).2.2} := rfl
@@ -128,93 +111,47 @@ theorem gapI (n0 n1 n2 n3 : ℕ) (h1 : n1 = n0 + 1) (h2 : n2 = n1 + 1) (h3 : n3 
   rw [e1, e2, e3]
   ring
 
-theorem D3 (k : ℕ) : b (k + 1) ≤ b k + 3 := by
-  suffices H : ∀ K, ∀ k ≤ K, b (k + 1) ≤ b k + 3 from H k k le_rfl
-  intro K
-  induction K with
-  | zero =>
-    intro k hk
-    obtain rfl : k = 0 := by omega
-    rw [b0, b1]
-    norm_num
-  | succ K ih =>
-    intro k hk
-    rcases Nat.lt_or_ge k (K + 1) with hk' | hk'
-    · exact ih k (by omega)
-    obtain rfl : k = K + 1 := by omega
-    by_contra hcon
-    push_neg at hcon
-    have ihI : ∀ k k1, k1 = k + 1 → k ≤ K → b k1 ≤ b k + 3 := by
-      intro k k1 e hk
-      subst e
-      exact ih k hk
-    have G1 : ∀ n, 2 ≤ n → n + 1 ≤ K + 2 → a n ≤ a (n + 1) := by
-      intro n hn hK
-      have g := gapI (n - 2) (n - 1) n (n + 1) (by omega) (by omega) (by omega)
-      have d0 := ihI (n - 2) (n - 1) (by omega) (by omega)
-      have d1 := ltI (n - 1) n (by omega)
-      have d2 := ltI (n - 2) (n - 1) (by omega)
-      omega
-    have G2 : ∀ n, 2 ≤ n → n + 2 ≤ K + 2 → a n + 2 ≤ a (n + 2) := by
-      intro n hn hK
-      have g1 := gapI (n - 2) (n - 1) n (n + 1) (by omega) (by omega) (by omega)
-      have g2 := gapI (n - 1) n (n + 1) (n + 2) (by omega) (by omega) (by omega)
-      have d0 := ihI (n - 2) (n - 1) (by omega) (by omega)
-      have d1 := ltI (n - 1) n (by omega)
-      have d2 := ltI (n - 2) (n - 1) (by omega)
-      have d3 := ltI n (n + 1) (by omega)
-      omega
-    have G11 : ∀ n, 2 ≤ n → n + 2 ≤ K + 2 → a (n + 1) = a n + 1 →
-        a (n + 2) = a (n + 1) + 1 → False := by
-      intro n hn hK e1 e2
-      have g1 := gapI (n - 2) (n - 1) n (n + 1) (by omega) (by omega) (by omega)
-      have g2 := gapI (n - 1) n (n + 1) (n + 2) (by omega) (by omega) (by omega)
-      have d0 := ihI (n - 2) (n - 1) (by omega) (by omega)
-      have d1 := ltI (n - 1) n (by omega)
-      have d2 := ltI (n - 2) (n - 1) (by omega)
-      have d3 := ltI n (n + 1) (by omega)
-      omega
-    have MR : ∀ p q, 2 ≤ p → p ≤ q → q ≤ K + 2 → a p ≤ a q := by
-      intro p q hp hpq
-      induction q, hpq using Nat.le_induction with
-      | base => intro _; exact le_rfl
-      | succ q hq ih' =>
-        intro hq2
-        exact le_trans (ih' (by omega)) (G1 q (by omega) (by omega))
-    have hb := b_ge (K + 1)
-    obtain ⟨i, hi, hai⟩ := hcov (K + 1) (b (K + 1) + 1) (by omega) (by omega)
-    obtain ⟨j, hj, haj⟩ := hcov (K + 1) (b (K + 1) + 2) (by omega) (by omega)
-    obtain ⟨l, hl, hal⟩ := hcov (K + 1) (b (K + 1) + 3) (by omega) (by omega)
-    have two : ∀ p, 5 ≤ a p → 2 ≤ p := by
-      intro p hp
-      by_contra hlt2
-      interval_cases p
-      · rw [a0] at hp; omega
-      · rw [a1] at hp; omega
-    have hi2 := two i (by omega)
-    have hj2 := two j (by omega)
-    have hl2 := two l (by omega)
-    have hij : i < j := by
-      by_contra hc
-      have := MR j i hj2 (by omega) (by omega)
-      omega
-    have hjl : j < l := by
-      by_contra hc
-      have := MR l j hl2 (by omega) (by omega)
-      omega
-    have hj' : j = i + 1 := by
-      by_contra hc
-      have h1 := MR (i + 2) j (by omega) (by omega) (by omega)
-      have h2 := G2 i hi2 (by omega)
-      omega
-    have hl' : l = j + 1 := by
-      by_contra hc
-      have h1 := MR (j + 2) l (by omega) (by omega) (by omega)
-      have h2 := G2 j hj2 (by omega)
-      omega
-    subst hj' hl'
-    have hal' : a (i + 2) = b (K + 1) + 3 := hal
-    exact G11 i hi2 (by omega) (by omega) (by omega)
+-- Each covered value in a long gap has the form b(i+1)+i+2+δ,
+-- with 1 ≤ δ ≤ 3 by induction. Neighbouring values force neighbouring indices.
+theorem D3 (k : ℕ) : b (k+1) ≤ b k+3 := by
+  induction k using Nat.strong_induction_on with
+  | h k ih =>
+    by_contra! H
+    have hb := b_ge k
+    have covered (m : ℕ) (u : b k < m) (v : m < b (k+1)) :
+        ∃ i, i < k ∧ a (i+2) = m := by
+      obtain ⟨_|_|i,hi,e⟩ := hcov k m u v
+      · rw [a0] at e; omega
+      · rw [a1] at e; omega
+      exact ⟨i,by omega,e⟩
+    have val (i : ℕ) : a (i+2) = 2*b (i+1) + (i+2) - b (i) := rfl
+    have near (i j : ℕ) (hi : i < k) (hj : j < k)
+        (e : a (j+2) = a (i+2)+1) : j = i+1 := by
+      rw [val,val] at e
+      have := ih (i) hi
+      have := ih (j) hj
+      have := hlt (i)
+      have := hlt (j)
+      rcases lt_trichotomy j i with h|rfl|h
+      · have := bmono (show j+1 < i+1 by omega)
+        omega
+      · omega
+      · by_contra r
+        have := hlt (i+1)
+        have := bmono (show i+1+1 < j+1 by omega)
+        omega
+    obtain ⟨i,hi,e⟩ := covered (b k+1) (by omega) (by omega)
+    obtain ⟨j,hj,f⟩ := covered (b k+2) (by omega) (by omega)
+    obtain ⟨l,hl,g⟩ := covered (b k+3) (by omega) (by omega)
+    obtain rfl := near i j hi hj (by omega)
+    obtain rfl := near (i+1) l hj hl (by omega)
+    rw [val] at e f g
+    have w := ih (i) hi
+    have u := hlt (i)
+    have v := hlt (i+1)
+    have z := hlt (i+1+1)
+    simp only [Nat.add_assoc,Nat.reduceAdd] at w u v z e f g
+    omega
 
 theorem D3I (k k1 : ℕ) (h : k1 = k + 1) : b k1 ≤ b k + 3 := by
   subst h
@@ -582,181 +519,35 @@ theorem Occ_ext (P : List ℕ) (h : Occ P) : Occ (P ++ [1]) ∨ Occ (P ++ [2]) �
   · exact hN2 p (by omega) (hw 2 hx)
   · exact hN3 p (by omega) (hw 3 hx)
 
-theorem no33 (p : ℕ) (h1 : D p = 3) (h2 : D (p + 1) = 3) : False := by
-  have e1 := D_eqI p (p + 1) rfl
-  have e2 := D_eqI (p + 1) (p + 1 + 1) rfl
-  have hbp := b_ge p
-  obtain ⟨i, -, hi⟩ := hcov p (b p + 1) (by omega) (by omega)
-  obtain ⟨i', -, hi'⟩ := hcov p (b p + 2) (by omega) (by omega)
-  obtain ⟨l, -, hl⟩ := hcov (p + 1) (b p + 4) (by omega) (by omega)
-  obtain ⟨m, -, hm⟩ := hcov (p + 1) (b p + 5) (by omega) (by omega)
-  have hi2 : 2 ≤ i := by
-    by_contra hc
-    interval_cases i
-    · rw [a0] at hi; omega
-    · rw [a1] at hi; omega
-  obtain ⟨q, rfl⟩ : ∃ q, i = q + 2 := ⟨i - 2, by omega⟩
-  have g0 := agapI q (q + 1) (q + 2) (q + 3) rfl rfl rfl
-  have g1 := agapI (q + 1) (q + 2) (q + 3) (q + 4) rfl rfl rfl
-  have g2 := agapI (q + 2) (q + 3) (q + 4) (q + 5) rfl rfl rfl
-  have d0 := D_ge q
-  have d1 := D_le q
-  have d2 := D_ge (q + 1)
-  have d3 := D_le (q + 1)
-  have d4 := D_ge (q + 2)
-  have d5 := D_le (q + 2)
-  have d6 := D_ge (q + 3)
-  have d7 := D_le (q + 3)
-  have hb3 := disj (q + 3) (p + 1)
-  have hb4 := disj (q + 4) (p + 1)
-  -- a (q+3) = b p + 2
-  have hi'3 : q + 3 ≤ i' := by
-    have := idx (q + 2) i' (by omega)
-    omega
-  have hm3 := amono (q + 3) i' (by omega) hi'3
-  have e3 : a (q + 3) = b p + 2 := by
-    rcases Nat.eq_or_lt_of_le hi'3 with h | h
-    · subst h
-      omega
-    · have := amono (q + 4) i' (by omega) h
-      omega
-  have hl4 : q + 4 ≤ l := by
-    have := idx (q + 3) l (by omega)
-    omega
-  have hl5 := amono (q + 4) l (by omega) hl4
-  have e4 : a (q + 4) = b p + 4 := by omega
-  have hm5 : q + 5 ≤ m := by
-    have := idx (q + 4) m (by omega)
-    omega
-  have := amono (q + 5) m (by omega) hm5
-  omega
-
-theorem no1s (p : ℕ) (h0 : D p = 1) (h1 : D (p + 1) = 1) (h2 : D (p + 2) = 1)
-    (h3 : D (p + 3) = 1) (h4 : D (p + 4) = 1) : False := by
-  have e0 := D_eqI p (p + 1) rfl
-  have e1 := D_eqI (p + 1) (p + 2) rfl
-  have e2 := D_eqI (p + 2) (p + 3) rfl
-  have e3 := D_eqI (p + 3) (p + 4) rfl
-  have e4 := D_eqI (p + 4) (p + 5) rfl
-  have hbp := b_ge p
-  have hex : ∃ m, b p ≤ a m := ⟨b p, by have := ab (b p) (by omega); have := b_ge (b p); omega⟩
-  obtain ⟨m0, hm0, hmin⟩ : ∃ m0, b p ≤ a m0 ∧ ∀ m, m < m0 → ¬ b p ≤ a m :=
-    ⟨Nat.find hex, Nat.find_spec hex, fun m hm => Nat.find_min hex hm⟩
-  have hpos : 1 ≤ m0 := by
-    by_contra hc
-    have : m0 = 0 := by omega
-    rw [this, a0] at hm0
-    omega
-  have hlow := hmin (m0 - 1) (by omega)
-  have hle := agap_le6 (m0 - 1)
-  rw [show m0 - 1 + 1 = m0 by omega] at hle
-  have n0 := disj m0 p
-  have n1 := disj m0 (p + 1)
-  have n2 := disj m0 (p + 2)
-  have n3 := disj m0 (p + 3)
-  have n4 := disj m0 (p + 4)
-  have n5 := disj m0 (p + 5)
-  omega
-
-theorem Occ_forb (P : List ℕ) (h : Occ P) : ¬ ([3, 3] <:+: P) ∧ ¬ ([1, 1, 1, 1, 1] <:+: P) := by
-  constructor
-  · intro hi
-    obtain ⟨p, -, e⟩ := Occ_infix P _ h hi 0
-    have e' : [D p, D (p + 1)] = [3, 3] := e
-    simp only [List.cons.injEq] at e'
-    exact no33 p e'.1 e'.2.1
-  · intro hi
-    obtain ⟨p, -, e⟩ := Occ_infix P _ h hi 0
-    have e' : [D p, D (p + 1), D (p + 1 + 1), D (p + 1 + 1 + 1), D (p + 1 + 1 + 1 + 1)] =
-        [1, 1, 1, 1, 1] := e
-    simp only [List.cons.injEq] at e'
-    exact no1s p e'.1 e'.2.1 e'.2.2.1 e'.2.2.2.1 e'.2.2.2.2.1
-
-/-- Does the pair x, y occur in the list? -/
-def hasPair (x y : ℕ) : List ℕ → Bool
-  | u :: v :: r => (u == x && v == y) || hasPair x y (v :: r)
-  | _ => false
-
-/-- Do five consecutive 1 occur in the list? -/
-def has1s : List ℕ → Bool
-  | u1 :: u2 :: u3 :: u4 :: u5 :: r =>
-      (u1 == 1 && u2 == 1 && u3 == 1 && u4 == 1 && u5 == 1) || has1s (u2 :: u3 :: u4 :: u5 :: r)
-  | _ => false
-
-theorem hasPair_sound (x y : ℕ) : ∀ P, hasPair x y P = true → [x, y] <:+: P
-  | u :: v :: r, h => by
-    simp only [hasPair, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
-    rcases h with ⟨rfl, rfl⟩ | h
-    · exact ⟨[], r, rfl⟩
-    · exact (hasPair_sound x y (v :: r) h).trans (List.suffix_cons u _).isInfix
-  | [], h => by simp [hasPair] at h
-  | [_], h => by simp [hasPair] at h
-
-theorem has1s_sound : ∀ P, has1s P = true → [1, 1, 1, 1, 1] <:+: P
-  | u1 :: u2 :: u3 :: u4 :: u5 :: r, h => by
-    simp only [has1s, Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at h
-    rcases h with ⟨⟨⟨⟨rfl, rfl⟩, rfl⟩, rfl⟩, rfl⟩ | h
-    · exact ⟨[], r, rfl⟩
-    · exact (has1s_sound (u2 :: u3 :: u4 :: u5 :: r) h).trans (List.suffix_cons u1 _).isInfix
-  | [], h => by simp [has1s] at h
-  | [_], h => by simp [has1s] at h
-  | [_, _], h => by simp [has1s] at h
-  | [_, _, _], h => by simp [has1s] at h
-  | [_, _, _, _], h => by simp [has1s] at h
-
-/-- Forbidden factors. -/
-def forb (P : List ℕ) : Bool := hasPair 3 3 P || has1s P
-
 /-- The pair x, y occurs in one of the first j derived windows of P. -/
 def reachT (x y : ℕ) : ℕ → List ℕ → Bool
-  | 0, P => hasPair x y P
-  | j + 1, P => hasPair x y P || reachT x y j (der P)
+  | 0, P => decide ([x,y] <:+: P)
+  | j + 1, P => decide ([x,y] <:+: P) || reachT x y j (der P)
 
 /-- Search tree over right extensions of P. -/
 def good (x y J : ℕ) : ℕ → List ℕ → Bool
-  | 0, P => forb P || reachT x y J P
-  | f + 1, P => forb P || reachT x y J P ||
+  | 0, P => reachT x y J P
+  | f + 1, P => reachT x y J P ||
       (good x y J f (P ++ [1]) && good x y J f (P ++ [2]) && good x y J f (P ++ [3]))
 
-theorem forb_sound (P : List ℕ) (h : Occ P) (hf : forb P = true) : False := by
-  simp only [forb, Bool.or_eq_true] at hf
-  rcases hf with hf | hf
-  · exact (Occ_forb P h).1 (hasPair_sound 3 3 P hf)
-  · exact (Occ_forb P h).2 (has1s_sound P hf)
-
-theorem reach_sound (x y : ℕ) : ∀ j P, Occ P → reachT x y j P = true → Occ [x, y] := by
-  intro j
-  induction j with
-  | zero =>
-    intro P hP h
-    simp only [reachT] at h
-    exact Occ_infix P _ hP (hasPair_sound x y P h)
+theorem reach_sound (x y j : ℕ) (P : List ℕ) (hp : Occ P) (h : reachT x y j P = true) : Occ [x,y] := by
+  induction j generalizing P with
+  | zero => exact Occ_infix P _ hp (of_decide_eq_true h)
   | succ j ih =>
-    intro P hP h
-    simp only [reachT, Bool.or_eq_true] at h
-    rcases h with h | h
-    · exact Occ_infix P _ hP (hasPair_sound x y P h)
-    · exact ih (der P) (Occ_der P hP) h
+    simp only [reachT,Bool.or_eq_true,decide_eq_true_eq] at h
+    exact h.elim (Occ_infix P _ hp) (ih _ (Occ_der P hp))
 
-theorem good_sound (x y J : ℕ) : ∀ f P, Occ P → good x y J f P = true → Occ [x, y] := by
-  intro f
-  induction f with
-  | zero =>
-    intro P hP h
-    simp only [good, Bool.or_eq_true] at h
-    rcases h with h | h
-    · exact (forb_sound P hP h).elim
-    · exact reach_sound x y J P hP h
+theorem good_sound (x y J f : ℕ) (P : List ℕ) (hp : Occ P) (h : good x y J f P = true) : Occ [x,y] := by
+  induction f generalizing P with
+  | zero => exact reach_sound x y J P hp h
   | succ f ih =>
-    intro P hP h
-    simp only [good, Bool.or_eq_true, Bool.and_eq_true] at h
-    rcases h with (h | h) | ⟨⟨h1, h2⟩, h3⟩
-    · exact (forb_sound P hP h).elim
-    · exact reach_sound x y J P hP h
-    · rcases Occ_ext P hP with e | e | e
-      · exact ih _ e h1
-      · exact ih _ e h2
-      · exact ih _ e h3
+    simp only [good,Bool.or_eq_true,Bool.and_eq_true] at h
+    rcases h with h|⟨⟨u,v⟩,w⟩
+    · exact reach_sound x y J P hp h
+    rcases Occ_ext P hp with e|e|e
+    · exact ih _ e u
+    · exact ih _ e v
+    · exact ih _ e w
 
 theorem pairIO (x y J f : ℕ) (h : good x y J f [] = true) :
     ∀ N, ∃ p, N ≤ p ∧ a (p + 3) = a (p + 2) + (2 * y + 1 - x) := by
@@ -767,16 +558,9 @@ theorem pairIO (x y J f : ℕ) (h : good x y J f [] = true) :
   refine ⟨p, hp, ?_⟩
   rw [agap p, e'.1, e'.2.1]
 
-theorem g0 : good 3 1 7 8 [] = true := by decide +kernel
-theorem g1 : good 2 1 2 6 [] = true := by decide +kernel
-theorem g2 : good 1 1 2 5 [] = true := by decide +kernel
-theorem g3 : good 2 2 4 7 [] = true := by decide +kernel
-theorem g4 : good 1 2 3 7 [] = true := by decide +kernel
-theorem g5 : good 2 3 7 9 [] = true := by decide +kernel
-theorem g6 : good 1 3 3 8 [] = true := by decide +kernel
-
 end P297826
 
+set_option maxHeartbeats 3000000 in
 open OMA.S_oeis_a297826 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a297826.main := by
   refine ⟨fun k hk => ?_, fun d hd => ?_⟩
@@ -791,13 +575,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a297826.main := by
   · have key : ∀ N, ∃ p, N ≤ p ∧ a (p + 3) = a (p + 2) + d := by
       simp only [Finset.mem_range] at hd
       interval_cases d
-      · exact P297826.pairIO 3 1 7 8 P297826.g0
-      · exact P297826.pairIO 2 1 2 6 P297826.g1
-      · exact P297826.pairIO 1 1 2 5 P297826.g2
-      · exact P297826.pairIO 2 2 4 7 P297826.g3
-      · exact P297826.pairIO 1 2 3 7 P297826.g4
-      · exact P297826.pairIO 2 3 7 9 P297826.g5
-      · exact P297826.pairIO 1 3 3 8 P297826.g6
+      · exact P297826.pairIO 3 1 7 8 (by decide +kernel)
+      · exact P297826.pairIO 2 1 2 6 (by decide +kernel)
+      · exact P297826.pairIO 1 1 2 5 (by decide +kernel)
+      · exact P297826.pairIO 2 2 4 7 (by decide +kernel)
+      · exact P297826.pairIO 1 2 3 7 (by decide +kernel)
+      · exact P297826.pairIO 2 3 7 9 (by decide +kernel)
+      · exact P297826.pairIO 1 3 3 8 (by decide +kernel)
     apply Set.infinite_of_forall_exists_gt
     intro N
     obtain ⟨p, hp, e⟩ := key N

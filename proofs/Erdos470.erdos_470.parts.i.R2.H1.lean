@@ -1,25 +1,24 @@
 import OMAReductions.R_Erdos470_erdos_470_parts_i_R2
-open Nat Finset
 
+-- Shortening of the proof by @Raimo33 (PR #22278).
 theorem OMA.solution : OMA.R_Erdos470_erdos_470_parts_i_R2.H1 := by
   intro m t E hm ht hmt hE hs hp hgap
-  have h := (ArithmeticFunction.isMultiplicative_sigma (k := 1)).map_mul_of_coprime hmt
-  simp only [ArithmeticFunction.sigma_one_apply] at h
-  rw [hs, mul_assoc, sum_divisors_eq_sum_properDivisors_add_self] at h
+  have h := hmt.sum_divisors_mul
+  rw [hs, Nat.mul_assoc, Nat.sum_divisors_eq_sum_properDivisors_add_self] at h
   refine ⟨⟨?_, ?_⟩, hm.mul ht⟩
   · show m * t < ∑ d ∈ (m * t).properDivisors, d
     omega
   · rintro ⟨_, s, hsub, hss⟩
-    have := sum_sdiff (f := fun d : ℕ => d) hsub
+    have := Finset.sum_sdiff (f := fun d : ℕ => d) hsub
     have hc : ∑ d ∈ (m * t).properDivisors \ s, d = E := by omega
     apply hgap _ _ hc
     intro d hd
-    have hdvd := (mem_properDivisors.1 (mem_sdiff.1 hd).1).1
-    refine mem_divisors.2 ⟨?_, hm.pos.ne'⟩
+    have hdvd := (Nat.mem_properDivisors.1 (Finset.mem_sdiff.1 hd).1).1
+    refine Nat.mem_divisors.2 ⟨?_, hm.pos.ne'⟩
     suffices co : Nat.Coprime d t from co.dvd_of_dvd_mul_right hdvd
-    apply coprime_of_dvd
+    apply Nat.coprime_of_dvd
     intro p hpp hpd hpt
-    have := hp p (mem_primeFactors.2 ⟨hpp, hpt, ht.pos.ne'⟩)
-    have := le_of_dvd (pos_of_dvd_of_pos hdvd (mul_pos hm.pos ht.pos)) hpd
-    have := single_le_sum (f := fun d : ℕ => d) (fun _ _ => zero_le _) hd
+    have := hp p (Nat.mem_primeFactors.2 ⟨hpp, hpt, ht.pos.ne'⟩)
+    have := Nat.le_of_dvd (Nat.pos_of_dvd_of_pos hdvd (Nat.mul_pos hm.pos ht.pos)) hpd
+    have := Finset.single_le_sum (f := fun d : ℕ => d) (fun _ _ => Nat.zero_le _) hd
     omega

@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a262439_R1
+open Chebyshev (psi psi_mono)
+open Bool (and_eq_true)
 
 /-!
 An elementary Chebyshev bound and a finite prime-count certificate prove H2.
@@ -19,7 +21,7 @@ theorem factorial_lcm_bound (n : ℕ) :
     n.factorial * (n / 30).factorial ∣
       Nat.lcmUpto n * (n / 2).factorial * (n / 3).factorial * (n / 5).factorial := by
   have hlcm : 0 < Nat.lcmUpto n := Nat.lcmUpto_pos n
-  apply (Nat.factorization_le_iff_dvd (by positivity) (by positivity [Nat.lcmUpto_pos n])).mp
+  apply (Nat.factorization_le_iff_dvd (by positivity) (by positivity [Nat.lcmUpto_pos n])).1
   intro p
   by_cases hp : p.Prime
   · simp only [Nat.factorization_mul (by positivity : n.factorial ≠ 0)
@@ -34,9 +36,9 @@ theorem factorial_lcm_bound (n : ℕ) :
         ∑ i ∈ Ico 1 (Nat.log p n + 1), (n / d) / p ^ i :=
       Nat.factorization_factorial hp ((Nat.log_mono_right (Nat.div_le_self n d)).trans_lt (Nat.lt_succ_self _))
     rw [Nat.factorization_factorial hp (Nat.lt_succ_self (Nat.log p n)), hf 30, hf 2, hf 3, hf 5]
-    have hsum := Finset.sum_le_sum (s := Ico 1 (Nat.log p n + 1)) fun i hi =>
+    have hsum := sum_le_sum (s := Ico 1 (Nat.log p n + 1)) fun i hi =>
       floor_23530 (n / p ^ i)
-    simp only [Finset.sum_add_distrib, Finset.sum_const, Nat.card_Ico, Nat.add_sub_cancel,
+    simp only [sum_add_distrib, sum_const, Nat.card_Ico, Nat.add_sub_cancel,
       smul_eq_mul, mul_one] at hsum
     simpa only [Nat.div_div_eq_div_mul, Nat.mul_comm, Nat.succ_eq_add_one] using hsum
   · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
@@ -44,14 +46,14 @@ theorem factorial_lcm_bound (n : ℕ) :
 theorem factorial_log_lower_psi (n : ℕ) :
     Real.log (n.factorial : ℝ) + Real.log ((n / 30).factorial : ℝ) -
       Real.log ((n / 2).factorial : ℝ) - Real.log ((n / 3).factorial : ℝ) -
-      Real.log ((n / 5).factorial : ℝ) ≤ Chebyshev.psi n := by
+      Real.log ((n / 5).factorial : ℝ) ≤ psi n := by
   have hlcm : 0 < Nat.lcmUpto n := Nat.lcmUpto_pos n
   have hn := Nat.le_of_dvd (by positivity :
       0 < Nat.lcmUpto n * (n / 2).factorial * (n / 3).factorial * (n / 5).factorial)
     (factorial_lcm_bound n)
   have hnR : (n.factorial : ℝ) * (n / 30).factorial ≤
-      (Nat.lcmUpto n : ℝ) * (n / 2).factorial * (n / 3).factorial * (n / 5).factorial := by
-    exact_mod_cast hn
+      (Nat.lcmUpto n : ℝ) * (n / 2).factorial * (n / 3).factorial * (n / 5).factorial :=
+    mod_cast hn
   have hlog := Real.log_le_log (by positivity : 0 < (n.factorial : ℝ) * (n / 30).factorial) hnR
   simp only [Real.log_mul (by positivity : (n.factorial : ℝ) ≠ 0)
       (by positivity : ((n / 30).factorial : ℝ) ≠ 0),
@@ -67,7 +69,7 @@ theorem factorial_log_lower_psi (n : ℕ) :
 theorem factorial_log_lower_psi_mul30 (m : ℕ) :
     Real.log ((30 * m).factorial : ℝ) + Real.log (m.factorial : ℝ) -
       Real.log ((15 * m).factorial : ℝ) - Real.log ((10 * m).factorial : ℝ) -
-      Real.log ((6 * m).factorial : ℝ) ≤ Chebyshev.psi (30 * m) := by
+      Real.log ((6 * m).factorial : ℝ) ≤ psi (30 * m) := by
   have h30 : 30 * m / 30 = m := by omega
   have h2 : 30 * m / 2 = 15 * m := by omega
   have h3 : 30 * m / 3 = 10 * m := by omega
@@ -85,7 +87,7 @@ lemma log_factorial_lower (n : ℕ) (hn : 0 < n) :
     (n : ℝ) * log n - n ≤ log (n.factorial : ℝ) := by
   have h := Stirling.le_log_factorial_stirling (Nat.ne_of_gt hn)
   have hl : 0 ≤ log (n : ℝ) := log_nonneg (by exact_mod_cast hn)
-  have hp : 0 ≤ log (2 * Real.pi) := log_nonneg (by linarith [Real.two_le_pi])
+  have hp : 0 ≤ log (2 * Real.pi) := log_nonneg (by linarith [two_le_pi])
   linarith
 
 lemma log_factorial_upper (n : ℕ) (hn : 0 < n) :
@@ -102,7 +104,7 @@ lemma log_factorial_upper (n : ℕ) (hn : 0 < n) :
 
 lemma chebyshev_coefficient :
     (138 : ℝ) / 5 ≤ 14 * log 2 + 9 * log 3 + 5 * log 5 := by
-  linarith [Real.log_two_gt_d9, Real.log_three_gt_d9, Real.log_five_gt_d9]
+  linarith [log_two_gt_d9, log_three_gt_d9, log_five_gt_d9]
 
 end TriangularPrimeBound
 
@@ -112,8 +114,8 @@ open Real
 
 lemma psi_mul30_lower (m : ℕ) (hm : 0 < m) :
     (23 : ℝ) / 25 * (30 * m) - 3 / 2 * log (30 * m) - 3 ≤
-      Chebyshev.psi (30 * m) := by
-  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
+      psi (30 * m) := by
+  have hmR : (0 : ℝ) < m := mod_cast hm
   have h0 := log_factorial_lower (30 * m) (by omega)
   have h1 := log_factorial_lower m hm
   have h2 := log_factorial_upper (15 * m) (by omega)
@@ -145,18 +147,18 @@ lemma psi_mul30_lower (m : ℕ) (hm : 0 < m) :
   nlinarith
 
 lemma psi_lower (N : ℕ) (hN : 16384 ≤ N) :
-    (229 : ℝ) / 250 * N ≤ Chebyshev.psi N := by
+    (229 : ℝ) / 250 * N ≤ psi N := by
   let m := N / 30
   have hm : 0 < m := by dsimp [m]; omega
   have hmN : 30 * m ≤ N := by dsimp [m]; omega
   have hNm : N < 30 * m + 30 := by dsimp [m]; omega
-  have hmR : (0 : ℝ) < m := by exact_mod_cast hm
-  have hNR : (16384 : ℝ) ≤ N := by exact_mod_cast hN
-  have hmNR : (30 : ℝ) * m ≤ N := by exact_mod_cast hmN
-  have hNmR : (N : ℝ) < 30 * m + 30 := by exact_mod_cast hNm
+  have hmR : (0 : ℝ) < m := mod_cast hm
+  have hNR : (16384 : ℝ) ≤ N := mod_cast hN
+  have hmNR : (30 : ℝ) * m ≤ N := mod_cast hmN
+  have hNmR : (N : ℝ) < 30 * m + 30 := mod_cast hNm
   have hq := psi_mul30_lower m hm
-  have hmono : Chebyshev.psi (30 * (m : ℝ)) ≤ Chebyshev.psi N :=
-    Chebyshev.psi_mono hmNR
+  have hmono : psi (30 * (m : ℝ)) ≤ psi N :=
+    psi_mono hmNR
   have hlog : log (30 * (m : ℝ)) ≤ log N :=
     log_le_log (by positivity) hmNR
   have htan := log_le_sub_one_of_pos (show (0 : ℝ) < N / 4096 by positivity)
@@ -164,17 +166,17 @@ lemma psi_lower (N : ℕ) (hN : 16384 ≤ N) :
   have hl4096 : log (4096 : ℝ) ≤ 9 := by
     rw [show (4096 : ℝ) = 2 ^ 12 by norm_num, log_pow]
     norm_num only [Nat.cast_ofNat]
-    linarith [Real.log_two_lt_d9]
+    linarith [log_two_lt_d9]
   have hlogN : log (N : ℝ) ≤ N / 4096 + 8 := by linarith
   nlinarith
 
 lemma weighted_pi_large (N : ℕ) (hN : 16384 ≤ N) :
     (687 : ℝ) / 1000 * N ≤ (Nat.primeCounting N : ℝ) * log (Nat.primeCounting N) := by
   let t := √(√(N : ℝ))
-  have hNR : (16384 : ℝ) ≤ N := by exact_mod_cast hN
+  have hNR : (16384 : ℝ) ≤ N := mod_cast hN
   have hNpos : (0 : ℝ) < N := by linarith
-  have hs : (121 : ℝ) ≤ √(N : ℝ) := (le_sqrt (by norm_num) hNpos.le).mpr (by nlinarith)
-  have ht : (11 : ℝ) ≤ t := (le_sqrt (by norm_num) (sqrt_nonneg _)).mpr (by nlinarith)
+  have hs : (121 : ℝ) ≤ √(N : ℝ) := (le_sqrt (by norm_num) hNpos.le).2 (by nlinarith)
+  have ht : (11 : ℝ) ≤ t := (le_sqrt (by norm_num) (sqrt_nonneg _)).2 (by nlinarith)
   have htpos : 0 < t := by linarith
   have ht2 : t ^ 2 = √(N : ℝ) := sq_sqrt (sqrt_nonneg _)
   have ht4 : t ^ 4 = N := by
@@ -191,14 +193,14 @@ lemma weighted_pi_large (N : ℕ) (hN : 16384 ≤ N) :
   have hl16 : log (16 : ℝ) ≤ 14 / 5 := by
     rw [show (16 : ℝ) = 2 ^ 4 by norm_num, log_pow]
     norm_num only [Nat.cast_ofNat]
-    linarith [Real.log_two_lt_d9]
+    linarith [log_two_lt_d9]
   have hl : log (N : ℝ) ≤ (229 : ℝ) / 250 * t := by nlinarith
   have hp0 : (0 : ℝ) ≤ Nat.primeCounting N := Nat.cast_nonneg _
   have hp := (psi_lower N (by omega)).trans (Chebyshev.psi_le_primeCounting_mul_log N)
   have hp1 : t ^ 3 ≤ (Nat.primeCounting N : ℝ) := by
     have h := mul_le_mul_of_nonneg_left hl hp0
     have hz : 0 ≤ ((Nat.primeCounting N : ℝ) - t ^ 3) * t := by nlinarith
-    exact sub_nonneg.mp ((mul_nonneg_iff_of_pos_right htpos).mp hz)
+    exact sub_nonneg.1 ((mul_nonneg_iff_of_pos_right htpos).1 hz)
   have hpLog := log_le_log (by positivity : 0 < t ^ 3) hp1
   rw [log_pow] at hpLog
   norm_num only [Nat.cast_ofNat] at hpLog
@@ -215,13 +217,13 @@ lemma triangular_large (n : ℕ) (hn : 200 ≤ n) :
   have hnprod : 200 * (200 + 1) ≤ n * (n + 1) :=
     Nat.mul_le_mul hn (Nat.add_le_add_right hn 1)
   have hlarge : 16384 ≤ N := by omega
-  have hNR : (n : ℝ) * (n + 1) ≤ 2 * N := by exact_mod_cast hN
-  have hnR : (200 : ℝ) ≤ n := by exact_mod_cast hn
+  have hNR : (n : ℝ) * (n + 1) ≤ 2 * N := mod_cast hN
+  have hnR : (200 : ℝ) ≤ n := mod_cast hn
   have hp := weighted_pi_large N hlarge
   have hnpos : (0 : ℝ) < n := by linarith
   change ((n : ℝ) + 1) / 3 + 2 ≤
     (Nat.primeCounting N : ℝ) * log (Nat.primeCounting N) / n
-  apply (le_div_iff₀ hnpos).mpr
+  apply (le_div_iff₀ hnpos).2
   nlinarith [mul_nonneg hnpos.le (show (0 : ℝ) ≤ 61 * n - 11939 by linarith)]
 
 end TriangularPrimeBound
@@ -248,7 +250,7 @@ private theorem trialAux_sound (p fuel d : ℕ) (h : trialAux p fuel d = true) :
     · intro m hdm hmp
       have := Nat.mul_self_le_mul_self hdm
       omega
-    · simp only [Bool.and_eq_true, decide_eq_true_eq] at h
+    · simp only [and_eq_true, decide_eq_true_eq] at h
       intro m hdm hmp
       by_cases hmd : m = d
       · subst m
@@ -258,8 +260,8 @@ private theorem trialAux_sound (p fuel d : ℕ) (h : trialAux p fuel d = true) :
 private def trialPrime (p : ℕ) : Bool := decide (2 ≤ p) && trialAux p 160 2
 
 private theorem trialPrime_sound (p : ℕ) (h : trialPrime p = true) : p.Prime := by
-  simp only [trialPrime, Bool.and_eq_true, decide_eq_true_eq] at h
-  refine Nat.prime_def_le_sqrt.mpr ⟨h.1, ?_⟩
+  simp only [trialPrime, and_eq_true, decide_eq_true_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h.1, ?_⟩
   intro m hm hs
   exact trialAux_sound p 160 2 h.2 m hm
     ((Nat.mul_self_le_mul_self hs).trans (Nat.sqrt_le p))
@@ -317,7 +319,7 @@ private theorem blockCounts_sound (start acc : ℕ) (bs : List PrimeBlock)
   induction bs generalizing start acc with
   | nil => simp
   | cons b bs ih =>
-    simp only [blockCounts, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [blockCounts, and_eq_true, decide_eq_true_eq] at h
     let stop := 2 + b.1 * (b.1 + 1) / 2
     let tally := acc + countBalanced 12 start (stop - start)
     have hstop : start ≤ stop := h.1.1
@@ -329,7 +331,7 @@ private theorem blockCounts_sound (start acc : ℕ) (bs : List PrimeBlock)
       exact Nat.add_le_add hacc (Nat.count_mono_left (fun p hp hprime =>
         trialPrime_sound (start + p) hprime))
     intro c hc
-    rcases List.mem_cons.mp hc with hcb | hcb
+    rcases List.mem_cons.1 hc with hcb | hcb
     · subst c
       have hb : b.2.2.1 ≤ Nat.count Nat.Prime stop := h.1.2.2.trans htally
       have hs : stop = 1 + b.1 * (b.1 + 1) / 2 + 1 := by dsimp [stop]; omega
@@ -350,83 +352,48 @@ private theorem prependOK {start acc : ℕ} {b : PrimeBlock} {bs : List PrimeBlo
     (ht : blockCounts (2 + b.1 * (b.1 + 1) / 2) b.2.2.1 bs = true) :
     blockCounts start acc (b :: bs) = true :=
   by
-    simp only [blockCounts, Bool.and_eq_true]
+    simp only [blockCounts, and_eq_true]
     exact ⟨h, ht⟩
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece0 : segmentOK 0 0 (64, 68, 313, 8) = true := by
-  decide +kernel
+theorem ckm1 (ν0 ν1 ν2 ν3 ν4 ν5 : _) (h : segmentOK ν0 ν1 (ν2, ν3, ν4, ν5) = true := by
+    decide +kernel) :
+    segmentOK ν0 ν1 (ν2, ν3, ν4, ν5) = true := h
 
 set_option maxRecDepth 100000 in
+section
 set_option maxHeartbeats 20000000 in
-private theorem piece1 : segmentOK 2082 313 (69, 73, 358, 8) = true := by
-  decide +kernel
+section
+private def piece0 := ckm1 0 0 64 68 313 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece2 : segmentOK 2417 358 (74, 78, 403, 8) = true := by
-  decide +kernel
+private def piece1 := ckm1 2082 313 69 73 358 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece3 : segmentOK 2777 403 (79, 82, 446, 8) = true := by
-  decide +kernel
+private def piece2 := ckm1 2417 358 74 78 403 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece4 : segmentOK 3162 446 (83, 86, 487, 8) = true := by
-  decide +kernel
+private def piece3 := ckm1 2777 403 79 82 446 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece5 : segmentOK 3488 487 (87, 96, 531, 9) = true := by
-  decide +kernel
+private def piece4 := ckm1 3162 446 83 86 487 8
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece6 : segmentOK 3830 531 (97, 105, 640, 9) = true := by
-  decide +kernel
+private def piece5 := ckm1 3488 487 87 96 531 9
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece7 : segmentOK 4755 640 (106, 114, 747, 9) = true := by
-  decide +kernel
+private def piece6 := ckm1 3830 531 97 105 640 9
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece8 : segmentOK 5673 747 (115, 123, 859, 9) = true := by
-  decide +kernel
+private def piece7 := ckm1 4755 640 106 114 747 9
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece9 : segmentOK 6672 859 (124, 131, 982, 9) = true := by
-  decide +kernel
+private def piece8 := ckm1 5673 747 115 123 859 9
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece10 : segmentOK 7752 982 (132, 147, 1094, 10) = true := by
-  decide +kernel
+private def piece9 := ckm1 6672 859 124 131 982 9
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece11 : segmentOK 8780 1094 (148, 162, 1337, 10) = true := by
-  decide +kernel
+private def piece10 := ckm1 7752 982 132 147 1094 10
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece12 : segmentOK 11028 1337 (163, 177, 1586, 10) = true := by
-  decide +kernel
+private def piece11 := ckm1 8780 1094 148 162 1337 10
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece13 : segmentOK 13368 1586 (178, 192, 1857, 10) = true := by
-  decide +kernel
+private def piece12 := ckm1 11028 1337 163 177 1586 10
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 20000000 in
-private theorem piece14 : segmentOK 15933 1857 (193, 217, 2137, 11) = true := by
-  decide +kernel
+private def piece13 := ckm1 13368 1586 178 192 1857 10
+
+private def piece14 := ckm1 15933 1857 193 217 2137 11
+end
+end
 
 private theorem blockCounts_checked : blockCounts 0 0 primeBlocks = true :=
   (prependOK piece0
@@ -473,13 +440,13 @@ private theorem finite_block (n lo hi A r : ℕ) (hn : 0 < n)
         linarith [Real.log_two_gt_d9]
       _ = Real.log ((2 : ℝ) ^ r) := (Real.log_pow 2 r).symm
       _ ≤ Real.log P := Real.log_le_log (by positivity) hpow
-  have hAP' : (A : ℝ) ≤ P := by exact_mod_cast hAP
-  have hnum' : 100 * (hi : ℝ) * (hi + 7) ≤ 207 * A * r := by exact_mod_cast hnum
-  have hhi' : (n : ℝ) ≤ hi := by exact_mod_cast hhi
+  have hAP' : (A : ℝ) ≤ P := mod_cast hAP
+  have hnum' : 100 * (hi : ℝ) * (hi + 7) ≤ 207 * A * r := mod_cast hnum
+  have hhi' : (n : ℝ) ≤ hi := mod_cast hhi
   have hmul : (A : ℝ) * ((r : ℝ) * (69 / 100)) ≤ (P : ℝ) * Real.log P :=
     (mul_le_mul_of_nonneg_right hAP' (by positivity)).trans
       (mul_le_mul_of_nonneg_left hlog (by positivity))
-  apply (le_div_iff₀ (show (0 : ℝ) < n by exact_mod_cast hn)).mpr
+  apply (le_div_iff₀ (show (0 : ℝ) < n by exact_mod_cast hn)).2
   change (((n : ℝ) + 1) / 3 + 2) * n ≤ (P : ℝ) * Real.log P
   have hquad : (n : ℝ) * (n + 7) ≤ (hi : ℝ) * (hi + 7) := by gcongr
   nlinarith

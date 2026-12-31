@@ -5,7 +5,7 @@ import OMAStatements.S_opg_highly_arc_transitive_two_ended_digraphs
 
 /-!
 This is the two-ended counterexample from Construction 2 of
-Highly arc-transitive digraphs – structure and counterexamples, by Matt DeVos,
+Highly arc-transitive digraphs – counterexamples and structure, by Matt DeVos,
 Bojan Mohar and Robert Šámal (arXiv 1110.2945). The template is the directed
 complete bipartite graph with three vertices per side and a matching removed.
 Peter Cameron, Cheryl Praeger and Nicholas Wormald posed the conjecture.
@@ -33,10 +33,8 @@ theorem adj_of_arc {u w : V} (ha : D.Adj u w) : G.Adj u w := by
   omega
 
 theorem height_finite (i : ℤ) : {v : V | v.1 = i}.Finite := by
-  let layer := ({i} : Finset ℤ) ×ˢ (Finset.univ : Finset (Fin 3 × Fin 3))
-  apply layer.finite_toSet.subset
-  intro x hx
-  exact Finset.mem_product.mpr ⟨Finset.mem_singleton.mpr hx, Finset.mem_univ _⟩
+  exact (Set.finite_singleton i).prod (Set.finite_univ (α := Fin 3 × Fin 3)) |>.subset
+    fun _ h => ⟨h, trivial⟩
 
 theorem neighbors_finite (v : V) : {w | D.Adj v w ∨ D.Adj w v}.Finite := by
   apply ((height_finite (v.1 + 1)).union (height_finite (v.1 - 1))).subset
@@ -58,14 +56,12 @@ noncomputable def slab (R : ℕ) : Finset V :=
 theorem mem_slab {v : V} {R : ℕ} : v ∈ slab R ↔ -(R : ℤ) ≤ v.1 ∧ v.1 ≤ R := by
   simp [slab]
 
-theorem exists_slab (K : Finset V) : ∃ R : ℕ, K ⊆ slab R := by
-  let R := K.sup (fun v ↦ v.1.natAbs)
-  refine ⟨R, ?_⟩
+private noncomputable def cutBound (K : Finset V) : ℕ := K.sup fun v => v.1.natAbs
+
+private theorem inCut (K : Finset V) : K ⊆ slab (cutBound K) := by
   intro v hv
-  have h : v.1.natAbs ≤ R := Finset.le_sup (f := fun v : V ↦ v.1.natAbs) hv
-  have hz : (v.1.natAbs : ℤ) ≤ (R : ℤ) := by exact_mod_cast h
-  rw [Int.natCast_natAbs] at hz
-  exact mem_slab.mpr (abs_le.mp hz)
+  have h : v.1.natAbs ≤ cutBound K := Finset.le_sup (f := fun v : V => v.1.natAbs) hv
+  exact mem_slab.mpr (by omega)
 
 theorem opposite_ne (K : Finset V) (hzero : ∀ z : V, z.1 = 0 → z ∈ K) {v w : V}
     (hv : 0 < v.1) (hw : w.1 < 0) (hvn : v ∉ K) (hwn : w ∉ K) :
@@ -107,57 +103,41 @@ private theorem rail_chain (K : Finset V) (i j : ℤ) (hij : i ≤ j)
     exact (ih hs').trans (G.componentComplMk_eq_of_adj (K := (K : Set V))
       hj' (hs (j+1) (by omega) le_rfl) (adj_of_arc ⟨rfl, by change (0 : Fin 3) ≠ 1; decide⟩))
 
-private theorem high_anchor (K : Finset V) (r : ℤ) (hK : ∀ v ∈ K, v.1 ≤ r) (v : V)
-    (hv : r < v.1) (hvn : v ∉ K) (hn : rail (r+1) ∉ K) :
-    G.componentComplMk (K := (K : Set V)) hvn = G.componentComplMk (K := (K : Set V)) hn := by
-  have safe (w : V) (hw : r < w.1) : w ∉ K := fun h => (not_le.mpr hw) (hK w h)
-  obtain ⟨c, hvc, hrc⟩ := third_colour v.2.1 0
-  let z : V := (v.1+1,0,c)
-  have hz : z ∉ K := safe z (by change r < v.1+1; omega)
-  have hrv : rail v.1 ∉ K := safe _ hv
-  have ha : D.Adj v z := ⟨rfl,hvc⟩
-  have hb : D.Adj (rail v.1) z := ⟨rfl,hrc⟩
-  have ea := G.componentComplMk_eq_of_adj (K := (K : Set V)) hvn hz (adj_of_arc ha)
-  have eb := G.componentComplMk_eq_of_adj (K := (K : Set V)) hrv hz (adj_of_arc hb)
-  have er := rail_chain K (r+1) v.1 (by omega)
-    (fun t ht _ => safe _ (show r < t by omega))
-  exact (ea.trans eb.symm).trans er.symm
-
-private theorem low_anchor (K : Finset V) (r : ℤ) (hK : ∀ v ∈ K, r ≤ v.1) (v : V)
-    (hv : v.1 < r) (hvn : v ∉ K) (hn : rail (r-1) ∉ K) :
-    G.componentComplMk (K := (K : Set V)) hvn = G.componentComplMk (K := (K : Set V)) hn := by
-  have safe (w : V) (hw : w.1 < r) : w ∉ K := fun h => (not_le.mpr hw) (hK w h)
-  obtain ⟨c, hvc, hrc⟩ := third_colour v.2.2 1
-  let z : V := (v.1-1,c,0)
-  have hz : z ∉ K := safe z (by change v.1-1 < r; omega)
-  have hrv : rail v.1 ∉ K := safe _ hv
-  have ha : D.Adj z v := ⟨by change v.1 = v.1-1+1; omega,hvc.symm⟩
-  have hb : D.Adj z (rail v.1) := ⟨by change v.1 = v.1-1+1; omega,hrc.symm⟩
-  have ea := G.componentComplMk_eq_of_adj (K := (K : Set V)) hz hvn (adj_of_arc ha)
-  have eb := G.componentComplMk_eq_of_adj (K := (K : Set V)) hz hrv (adj_of_arc hb)
-  have er := rail_chain K v.1 (r-1) (by omega)
-    (fun t _ ht => safe _ (show t < r by omega))
-  exact (ea.symm.trans eb).trans er
+-- Both tails retract to the rail via a common neighbor one layer farther out.
+private theorem join_rail {K : Finset V} {v z : V}
+    (hv : v ∉ K) (hr : rail v.1 ∉ K) (hz : z ∉ K)
+    (a : G.Adj v z) (b : G.Adj (rail v.1) z) :
+    G.componentComplMk (K := (K : Set V)) hv = G.componentComplMk (K := (K : Set V)) hr :=
+  (G.componentComplMk_eq_of_adj (K := (K : Set V)) hv hz a).trans (G.componentComplMk_eq_of_adj (K := (K : Set V)) hr hz b).symm
 
 theorem high_eq (K : Finset V) (r : ℤ) (hK : ∀ v ∈ K, v.1 ≤ r) {v w : V}
     (hv : r < v.1) (hw : r < w.1) (hvn : v ∉ K) (hwn : w ∉ K) :
     G.componentComplMk (K := (K : Set V)) hvn = G.componentComplMk (K := (K : Set V)) hwn := by
-  have h : rail (r+1) ∉ K := by
-    intro hm
-    have hh := hK _ hm
-    change r+1 ≤ r at hh
-    omega
-  exact (high_anchor K r hK v hv hvn h).trans (high_anchor K r hK w hw hwn h).symm
+  have safe (x : V) (h : r < x.1) : x ∉ K := fun m => h.not_ge (hK x m)
+  have anchor (x : V) (h : r < x.1) :
+      G.componentComplMk (K := (K : Set V)) (safe x h) =
+      G.componentComplMk (K := (K : Set V)) (safe (rail (r+1)) (show r < r+1 by omega)) := by
+    obtain ⟨c,a,b⟩ := third_colour x.2.1 0
+    have hz := safe (x.1+1,0,c) (show r < x.1+1 by omega)
+    exact (join_rail (safe x h) (safe _ h) hz (adj_of_arc ⟨rfl,a⟩)
+      (adj_of_arc ⟨rfl,b⟩)).trans (rail_chain K (r+1) x.1 (by omega)
+        fun t ht _ => safe _ (show r < t by omega)).symm
+  exact (anchor v hv).trans (anchor w hw).symm
 
 theorem low_eq (K : Finset V) (r : ℤ) (hK : ∀ v ∈ K, r ≤ v.1) {v w : V}
     (hv : v.1 < r) (hw : w.1 < r) (hvn : v ∉ K) (hwn : w ∉ K) :
     G.componentComplMk (K := (K : Set V)) hvn = G.componentComplMk (K := (K : Set V)) hwn := by
-  have h : rail (r-1) ∉ K := by
-    intro hm
-    have hh := hK _ hm
-    change r ≤ r-1 at hh
-    omega
-  exact (low_anchor K r hK v hv hvn h).trans (low_anchor K r hK w hw hwn h).symm
+  have safe (x : V) (h : x.1 < r) : x ∉ K := fun m => h.not_ge (hK x m)
+  have anchor (x : V) (h : x.1 < r) :
+      G.componentComplMk (K := (K : Set V)) (safe x h) =
+      G.componentComplMk (K := (K : Set V)) (safe (rail (r-1)) (show r-1 < r by omega)) := by
+    obtain ⟨c,a,b⟩ := third_colour x.2.2 1
+    have hz := safe (x.1-1,c,0) (show x.1-1 < r by omega)
+    have e : x.1 = x.1-1+1 := by omega
+    exact (join_rail (safe x h) (safe _ h) hz (adj_of_arc ⟨e,a.symm⟩).symm
+      (adj_of_arc ⟨e,b.symm⟩).symm).trans (rail_chain K x.1 (r-1) (by omega)
+        fun t _ ht => safe _ (show t < r by omega))
+  exact (anchor v hv).trans (anchor w hw).symm
 
 theorem graph_connected : G.Connected := by
   refine ⟨?_⟩
@@ -247,13 +227,11 @@ private theorem relabel_isAut (d : ℤ) (σ : ℤ → Equiv.Perm (Fin 3)) :
     IsAut D (relabel d σ) := by
   rintro ⟨i,a,b⟩ ⟨j,c,e⟩
   change (j = i+1 ∧ a ≠ e) ↔ (j+d = i+d+1 ∧ σ i a ≠ σ (j-1) e)
-  constructor
-  · rintro ⟨rfl, h⟩
-    exact ⟨by omega, by simpa using (σ i).injective.ne h⟩
-  · rintro ⟨hh, h⟩
-    refine ⟨by omega, ?_⟩
-    rw [show j-1=i by omega] at h
-    exact fun he ↦ h (congrArg (σ i) he)
+  rw [show j+d = i+d+1 ↔ j = i+1 by omega]
+  by_cases h : j = i+1
+  · subst j
+    simp
+  · simp [h]
 
 theorem highly : HighlyArcTransitive D := by
   intro s v w hv hw
@@ -276,10 +254,6 @@ namespace TileExample
 
 open CategoryTheory Opposite
 
-private noncomputable def cutBound (K : Finset V) : ℕ := (exists_slab K).choose
-
-private theorem inCut (K : Finset V) : K ⊆ slab (cutBound K) :=
-  (exists_slab K).choose_spec
 
 private def far (b : Bool) (R : ℕ) (x : V) : Prop :=
   if b then (R : ℤ) < x.1 else x.1 < -(R : ℤ)
@@ -360,7 +334,8 @@ private theorem side_injective_zero :
 private theorem all_ends (e : G.end) : ∃ b, sideEnd b = e := by
   obtain ⟨b,hb⟩ := at_full_slab e 0
   refine ⟨b, Subtype.ext (funext (fun K => ?_))⟩
-  obtain ⟨R,hR⟩ := exists_slab K.unop
+  let R := cutBound K.unop
+  have hR := inCut K.unop
   have hz : slab 0 ⊆ slab R := by
     intro v hv
     have hv₀ := mem_slab.mp hv
@@ -386,7 +361,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_highly_arc_transitive_two_ended_d
   have rect := h V D graph_connected neighbors_finite highly endCard
     Prod.fst height_finite (fun _ _ h ↦ h.1)
     ((0,0,0) : V) ((0,1,0) : V) ((1,0,2) : V) ((1,0,1) : V)
-    (by change (1 : ℤ) = 0 + 1 ∧ (0 : Fin 3) ≠ 2; decide)
-    (by change (1 : ℤ) = 0 + 1 ∧ (1 : Fin 3) ≠ 2; decide)
-    (by change (1 : ℤ) = 0 + 1 ∧ (0 : Fin 3) ≠ 1; decide)
+    ⟨rfl, by change (0 : Fin 3) ≠ 2; decide⟩
+    ⟨rfl, by change (1 : Fin 3) ≠ 2; decide⟩
+    ⟨rfl, by change (0 : Fin 3) ≠ 1; decide⟩
   exact rect.2 rfl

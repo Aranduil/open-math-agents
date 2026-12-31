@@ -43,12 +43,8 @@ lemma addRows_get (a b : List ℕ) (i : ℕ) :
 lemma shift_get (s i : ℕ) (a : List ℕ) :
     (List.replicate s 0 ++ a).getD i 0 = if s ≤ i then a.getD (i - s) 0 else 0 := by
   split_ifs with h
-  · rw [List.getD_append_right]
-    · simp
-    · simpa using h
-  · rw [List.getD_append]
-    · simp [List.getD_eq_getElem?_getD]
-    · simpa using Nat.lt_of_not_ge h
+  · grind
+  · grind
 
 lemma row_coeff (n : ℕ) :
     (∀ i, (rows n).1.getD i 0 = (v n).coeff i) ∧
@@ -110,14 +106,7 @@ lemma good_step (n d e : ℕ) (hn : 52 ≤ n) (hwide : 2 * n + 101 ≤ e)
   unfold bounds
   rw [v, coeff_add, coeff_X_pow_mul']
   split_ifs with h
-  · by_cases hi : i + 49 ≤ e
-    · have hm := hbm (by omega) hi
-      omega
-    · by_cases hj : i + 49 ≤ d + (2 * n + 3)
-      · have hm := ham (by omega) (by omega)
-        omega
-      · have hz := hbz (by omega)
-        omega
+  · omega
   · simp only [add_zero]
     omega
 
@@ -151,5 +140,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a230001.main) := by
     have hrow : good n d := (show 52 + (n - 52) = n by omega) ▸ ha
     exact (hrow i).1 heq
   change i ≤ (v n).natDegree at hi
-  exact Finset.mem_biUnion.mpr ⟨n, Finset.mem_range.mpr hn,
-    Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr (by omega), rfl⟩⟩
+  grind

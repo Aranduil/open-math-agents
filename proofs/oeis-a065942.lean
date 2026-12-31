@@ -23,11 +23,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a065942.main := by
     have h0 := h i
     have p1 := p (i+1)
     simp [e, mul_add, add_assoc, show a (2*i) = (3*i).choose i by simpa using e i 0] at *
-    linear_combination -(-324*i-54)*p0 -(-144*i+96)*g0 -(-48*i+32)*h0 -(16*i+16)*p1
+    grind
   · have g0 := g i
     have h0 := h i
     have p1 := p (i+1)
     have g1 := g (i+1)
     have h1 := h (i+1)
     simp [e, mul_add, add_assoc] at *
-    linear_combination -(-324*i-270)*g0 -(-108*i-90)*h0 -84*p1 -(48*i+72)*g1 -(16*i+24)*h1
+    grind

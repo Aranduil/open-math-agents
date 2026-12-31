@@ -1,162 +1,126 @@
 import OMAStatements.S_mo_349735
 
-private lemma card_int_le_floor_add_one (S : Finset ℤ) (D : ℝ)
-    (hdiam : ∀ a ∈ S, ∀ b ∈ S, |(a : ℝ) - (b : ℝ)| ≤ D) :
-    S.card ≤ ⌊D⌋₊ + 1 := by
-  by_cases hS : S.Nonempty
-  · let a₀ : ℤ := S.min' hS
-    have ha₀ : a₀ ∈ S := Finset.min'_mem S hS
-    have hsub : S ⊆ Finset.Icc a₀ (a₀ + (⌊D⌋₊ : ℤ)) := by
-      intro a ha
-      rw [Finset.mem_Icc]
-      have hle : a₀ ≤ a := Finset.min'_le S a ha
-      refine ⟨hle, ?_⟩
-      have hdiff : (a : ℝ) - (a₀ : ℝ) ≤ D :=
-        (le_abs_self _).trans (hdiam a ha a₀ ha₀)
-      have hnonneg : 0 ≤ a - a₀ := sub_nonneg.mpr hle
-      lift (a - a₀) to ℕ using hnonneg with n hn
-      have hn_le : n ≤ ⌊D⌋₊ := by
-        apply Nat.le_floor
-        have : ((n : ℤ) : ℝ) = (a : ℝ) - (a₀ : ℝ) := by
-          rw [hn]
-          push_cast
-          rfl
-        simpa using this.le.trans hdiff
-      omega
-    calc S.card ≤ (Finset.Icc a₀ (a₀ + (⌊D⌋₊ : ℤ))).card := Finset.card_le_card hsub
-      _ = (a₀ + (⌊D⌋₊ : ℤ) + 1 - a₀).toNat := Int.card_Icc _ _
-      _ = ⌊D⌋₊ + 1 := by omega
-  · rw [Finset.not_nonempty_iff_eq_empty.mp hS, Finset.card_empty]
-    exact Nat.zero_le _
+open OMA.S_mo_349735
 
-private lemma card_le_of_fiber_diam (S : Finset GaussianInt) (B : ℕ) (D : ℝ)
-    (p₁ p₂ : GaussianInt → ℤ)
-    (hinj : ∀ x y, p₁ x = p₁ y → p₂ x = p₂ y → x = y)
-    (hp₁ : ∀ x ∈ S, p₁ x ∈ Finset.Icc (-(B : ℤ)) (B : ℤ))
-    (hdiam : ∀ x ∈ S, ∀ y ∈ S, p₁ x = p₁ y → |(p₂ x : ℝ) - (p₂ y : ℝ)| ≤ D) :
-    S.card ≤ (2 * B + 1) * (⌊D⌋₊ + 1) := by
+/-- Each slice lies in an integer interval starting at its least varying coordinate. -/
+private theorem card_le_of_slices {α : Type*} (s : Finset α) (fixed varying : α → ℤ)
+    (N : ℕ) (D : ℝ)
+    (hinj : Function.Injective (fun x => (fixed x, varying x)))
+    (hfixed : ∀ x ∈ s, fixed x ∈ Finset.Icc (-(N : ℤ)) N)
+    (hgap : ∀ x ∈ s, ∀ y ∈ s, fixed x = fixed y → (varying x : ℝ) - varying y ≤ D) :
+    s.card ≤ (2 * N + 1) * (⌊D⌋₊ + 1) := by
   classical
-  let I : Finset ℤ := Finset.Icc (-(B : ℤ)) (B : ℤ)
-  have hIcard : I.card = 2 * B + 1 := by
-    rw [Int.card_Icc]
-    omega
-  rw [Finset.card_eq_sum_card_fiberwise hp₁]
-  calc ∑ b ∈ I, (S.filter (fun x => p₁ x = b)).card
-      ≤ I.card • (⌊D⌋₊ + 1) := by
-        apply Finset.sum_le_card_nsmul
-        intro b _
-        let F := S.filter (fun x => p₁ x = b)
-        have hcard_eq : F.card = (F.image p₂).card := by
-          symm
-          apply Finset.card_image_of_injOn
-          intro x hx y hy hxy
-          rw [Finset.mem_coe, Finset.mem_filter] at hx hy
-          exact hinj x y (hx.2.trans hy.2.symm) hxy
-        rw [hcard_eq]
-        apply card_int_le_floor_add_one _ D
-        intro a ha c hc
-        rcases Finset.mem_image.mp ha with ⟨x, hx, rfl⟩
-        rcases Finset.mem_image.mp hc with ⟨y, hy, rfl⟩
-        rw [Finset.mem_filter] at hx hy
-        exact hdiam x hx.1 y hy.1 (hx.2.trans hy.2.symm)
-    _ = (2 * B + 1) * (⌊D⌋₊ + 1) := by
-        rw [smul_eq_mul, hIcard]
+  calc
+    s.card ≤ (⌊D⌋₊ + 1) * (Finset.Icc (-(N : ℤ)) N).card := by
+      apply Finset.card_le_mul_card_image_of_maps_to hfixed
+      intro b _
+      let fiber := s.filter (fun x => fixed x = b)
+      by_cases h : fiber.Nonempty
+      · let values := fiber.image varying
+        have hvalues : values.Nonempty := h.image _
+        let m := values.min' hvalues
+        obtain ⟨y, hy, hym⟩ := Finset.mem_image.mp (values.min'_mem hvalues)
+        have hsy := Finset.mem_filter.mp hy
+        have hcard : fiber.card ≤ (Finset.Icc m (m + (⌊D⌋₊ : ℤ))).card := by
+          apply Finset.card_le_card_of_injOn varying
+          · intro x hx
+            have hsx := Finset.mem_filter.mp hx
+            have hmin : m ≤ varying x :=
+              values.min'_le _ (Finset.mem_image_of_mem varying hx)
+            have hdiff : ((varying x - m : ℤ) : ℝ) ≤ D := by
+              rw [Int.cast_sub, ← show varying y = m from hym]
+              exact hgap x hsx.1 y hsy.1 (hsx.2.trans hsy.2.symm)
+            have hcast : ((varying x - m).toNat : ℝ) ≤ D := by
+              rw [← Int.cast_natCast, Int.toNat_of_nonneg (sub_nonneg.mpr hmin)]
+              exact hdiff
+            have hfloor := Nat.le_floor hcast
+            exact Finset.mem_Icc.mpr ⟨hmin, by omega⟩
+          · intro x hx y hy he
+            have hx' := (Finset.mem_filter.mp (show x ∈ fiber from hx)).2
+            have hy' := (Finset.mem_filter.mp (show y ∈ fiber from hy)).2
+            exact hinj (Prod.ext (hx'.trans hy'.symm) he)
+        exact hcard.trans (by rw [Int.card_Icc]; omega)
+      · rw [show s.filter (fun x => fixed x = b) = ∅ from Finset.not_nonempty_iff_eq_empty.mp h]
+        simp
+    _ = _ := by
+      rw [mul_comm, Int.card_Icc]
+      congr 1
+      omega
 
-private lemma gaussianInt_coe_mul_re (x : GaussianInt) (w : ℂ) :
-    ((x : ℂ) * w).re = (x.re : ℝ) * w.re - (x.im : ℝ) * w.im := by
-  rw [Complex.mul_re]
-  simp
+private theorem coordinate_gap {u a P M : ℝ} (hP : 0 < P)
+    (ha : P ≤ Real.sqrt 2 * |a|) (hstrip : |u * a| ≤ 2 * M) :
+    u ≤ 2 * Real.sqrt 2 * M / P := by
+  apply (le_div_iff₀ hP).2
+  calc
+    u * P ≤ |u| * P := mul_le_mul_of_nonneg_right (le_abs_self _) hP.le
+    _ ≤ |u| * (Real.sqrt 2 * |a|) := mul_le_mul_of_nonneg_left ha (abs_nonneg _)
+    _ = Real.sqrt 2 * |u * a| := by rw [abs_mul]; ring
+    _ ≤ Real.sqrt 2 * (2 * M) := mul_le_mul_of_nonneg_left hstrip (Real.sqrt_nonneg _)
+    _ = _ := by ring
 
-private lemma mem_annulus_coords {T : ℝ} {x : GaussianInt}
-    (hx : x ∈ OMA.S_mo_349735.annulus T) :
-    x.re ∈ Finset.Icc (-(⌊2 * T⌋₊ : ℤ)) (⌊2 * T⌋₊ : ℤ) ∧
-    x.im ∈ Finset.Icc (-(⌊2 * T⌋₊ : ℤ)) (⌊2 * T⌋₊ : ℤ) := by
-  unfold OMA.S_mo_349735.annulus at hx
-  rw [Finset.mem_filter] at hx
-  rcases Finset.mem_image.mp hx.1 with ⟨p, hp, rfl⟩
+private theorem annulus_coordinates {T : ℝ} {x : GaussianInt} (hx : x ∈ annulus T) :
+    x.re ∈ Finset.Icc (-(⌊2 * T⌋₊ : ℤ)) ⌊2 * T⌋₊ ∧
+    x.im ∈ Finset.Icc (-(⌊2 * T⌋₊ : ℤ)) ⌊2 * T⌋₊ := by
+  unfold annulus at hx
+  obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp (Finset.mem_filter.mp hx).1
   exact Finset.mem_product.mp hp
 
-theorem OMA.solution : type_of% @OMA.S_mo_349735.main := by
-  intro T₁ T₂ M k _hT₁ hT₂ _hM hk
-  unfold OMA.S_mo_349735.count
-  apply Finset.sum_le_card_nsmul
-  intro z hz
-  have hz_norm : T₂ < ‖(z : ℂ)‖ := by
-    unfold OMA.S_mo_349735.annulus at hz
-    exact (Finset.mem_filter.mp hz).2.1
-  let w : ℂ := (z : ℂ) ^ k
-  have hk_ne : k ≠ 0 := by omega
-  have hT₂k_pos : 0 < T₂ ^ k := pow_pos hT₂ k
-  have hsqrt2_pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-  have hw_gt : T₂ ^ k < ‖w‖ := by
-    change T₂ ^ k < ‖(z : ℂ) ^ k‖
-    rw [norm_pow]
-    exact pow_lt_pow_left₀ hz_norm hT₂.le hk_ne
-  have hmax : T₂ ^ k / Real.sqrt 2 < |w.re| ∨ T₂ ^ k / Real.sqrt 2 < |w.im| := by
-    by_contra h
-    push Not at h
-    rcases h with ⟨hre, him⟩
-    have hsq_re : w.re ^ 2 ≤ (T₂ ^ k) ^ 2 / 2 := by
-      have h1 : |w.re| ^ 2 ≤ (T₂ ^ k / Real.sqrt 2) ^ 2 :=
-        pow_le_pow_left₀ (abs_nonneg _) hre 2
-      rw [sq_abs, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at h1
-      exact h1
-    have hsq_im : w.im ^ 2 ≤ (T₂ ^ k) ^ 2 / 2 := by
-      have h1 : |w.im| ^ 2 ≤ (T₂ ^ k / Real.sqrt 2) ^ 2 :=
-        pow_le_pow_left₀ (abs_nonneg _) him 2
-      rw [sq_abs, div_pow, Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 2)] at h1
-      exact h1
-    have hnorm_sq : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
-      rw [Complex.sq_norm, Complex.normSq_apply]
+private theorem annulus_lt_norm {T : ℝ} {z : GaussianInt} (hz : z ∈ annulus T) :
+    T < ‖(z : ℂ)‖ := by
+  unfold annulus at hz
+  exact (Finset.mem_filter.mp hz).2.1
+
+/-- The larger coordinate of the complex multiplier controls the width of the slices. -/
+private theorem card_strip {T P M : ℝ} (w : ℂ) (hP : 0 < P) (hw : P ≤ ‖w‖) :
+    ((annulus T).filter (fun x : GaussianInt => |((x : ℂ) * w).re| ≤ M)).card ≤
+      (2 * ⌊2 * T⌋₊ + 1) * (⌊2 * Real.sqrt 2 * M / P⌋₊ + 1) := by
+  classical
+  let s := (annulus T).filter (fun x : GaussianInt => |((x : ℂ) * w).re| ≤ M)
+  have hmax := hw.trans (Complex.norm_le_sqrt_two_mul_max w)
+  have hstrip (x y : GaussianInt) (hx : x ∈ s) (hy : y ∈ s) :
+      |((x : ℂ) * w).re - ((y : ℂ) * w).re| ≤ 2 * M := by
+    have hx' := abs_le.mp (Finset.mem_filter.mp hx).2
+    have hy' := abs_le.mp (Finset.mem_filter.mp hy).2
+    exact abs_le.mpr ⟨by linarith, by linarith⟩
+  rcases le_total |w.im| |w.re| with hre | him
+  · rw [max_eq_left hre] at hmax
+    apply card_le_of_slices s (fun x => x.im) (fun x => x.re)
+    · intro x y he
+      exact Zsqrtd.ext_iff.mpr ⟨congrArg Prod.snd he, congrArg Prod.fst he⟩
+    · intro x hx
+      exact (annulus_coordinates (Finset.mem_filter.mp hx).1).2
+    · intro x hx y hy he
+      apply coordinate_gap hP hmax
+      convert hstrip x y hx hy using 1
+      congr 1
+      rw [Complex.mul_re, Complex.mul_re]
+      simp only [← GaussianInt.intCast_re, ← GaussianInt.intCast_im, he]
       ring
-    have hlt_sq : (T₂ ^ k) ^ 2 < ‖w‖ ^ 2 :=
-      pow_lt_pow_left₀ hw_gt hT₂k_pos.le (by norm_num)
-    linarith
-  let D : ℝ := 2 * Real.sqrt 2 * M / T₂ ^ k
-  have hbound : ∀ (t c : ℝ), T₂ ^ k / Real.sqrt 2 < |c| → |t| * |c| ≤ 2 * M → |t| ≤ D := by
-    intro t c hc htc
-    have hpos : 0 < T₂ ^ k / Real.sqrt 2 := div_pos hT₂k_pos hsqrt2_pos
-    have h1 : |t| * (T₂ ^ k / Real.sqrt 2) ≤ 2 * M :=
-      (mul_le_mul_of_nonneg_left hc.le (abs_nonneg t)).trans htc
-    have h2 : |t| ≤ 2 * M / (T₂ ^ k / Real.sqrt 2) := (le_div_iff₀ hpos).mpr h1
-    have heq : 2 * M / (T₂ ^ k / Real.sqrt 2) = D := by
-      dsimp [D]
-      field_simp
-    exact heq ▸ h2
-  rcases hmax with hre | him
-  · apply card_le_of_fiber_diam _ ⌊2 * T₁⌋₊ D (fun x => x.im) (fun x => x.re)
-    · intro x y him_eq hre_eq
-      exact Zsqrtd.ext hre_eq him_eq
+  · rw [max_eq_right him] at hmax
+    apply card_le_of_slices s (fun x => x.re) (fun x => x.im)
+    · intro x y he
+      exact Zsqrtd.ext_iff.mpr ⟨congrArg Prod.fst he, congrArg Prod.snd he⟩
     · intro x hx
-      exact (mem_annulus_coords (Finset.mem_filter.mp hx).1).2
-    · intro x hx y hy him_eq
-      have hxM : |((x : ℂ) * w).re| ≤ M := (Finset.mem_filter.mp hx).2
-      have hyM : |((y : ℂ) * w).re| ≤ M := (Finset.mem_filter.mp hy).2
-      rw [gaussianInt_coe_mul_re] at hxM hyM
-      apply hbound _ w.re hre
-      rw [← abs_mul]
-      have hdiff : ((x.re : ℝ) - (y.re : ℝ)) * w.re =
-          ((x.re : ℝ) * w.re - (x.im : ℝ) * w.im) -
-          ((y.re : ℝ) * w.re - (y.im : ℝ) * w.im) := by
-        rw [him_eq]
-        ring
-      rw [hdiff]
-      exact (abs_sub _ _).trans (by linarith)
-  · apply card_le_of_fiber_diam _ ⌊2 * T₁⌋₊ D (fun x => x.re) (fun x => x.im)
-    · intro x y hre_eq him_eq
-      exact Zsqrtd.ext hre_eq him_eq
-    · intro x hx
-      exact (mem_annulus_coords (Finset.mem_filter.mp hx).1).1
-    · intro x hx y hy hre_eq
-      have hxM : |((x : ℂ) * w).re| ≤ M := (Finset.mem_filter.mp hx).2
-      have hyM : |((y : ℂ) * w).re| ≤ M := (Finset.mem_filter.mp hy).2
-      rw [gaussianInt_coe_mul_re] at hxM hyM
-      apply hbound _ w.im him
-      rw [← abs_mul, ← abs_neg]
-      have hdiff : -(((x.im : ℝ) - (y.im : ℝ)) * w.im) =
-          ((x.re : ℝ) * w.re - (x.im : ℝ) * w.im) -
-          ((y.re : ℝ) * w.re - (y.im : ℝ) * w.im) := by
-        rw [hre_eq]
-        ring
-      rw [hdiff]
-      exact (abs_sub _ _).trans (by linarith)
+      exact (annulus_coordinates (Finset.mem_filter.mp hx).1).1
+    · intro x hx y hy he
+      apply coordinate_gap hP hmax
+      convert hstrip y x hy hx using 1
+      congr 1
+      rw [Complex.mul_re, Complex.mul_re]
+      simp only [← GaussianInt.intCast_re, ← GaussianInt.intCast_im, he]
+      ring
+
+theorem OMA.solution : type_of% @OMA.S_mo_349735.main := by
+  classical
+  intro T₁ T₂ M k _ hT₂ _ _
+  unfold count
+  calc
+    _ ≤ ∑ _z ∈ annulus T₂,
+        (2 * ⌊2 * T₁⌋₊ + 1) * (⌊2 * Real.sqrt 2 * M / T₂ ^ k⌋₊ + 1) := by
+      apply Finset.sum_le_sum
+      intro z hz
+      have hw : T₂ ^ k ≤ ‖(z : ℂ) ^ k‖ := by
+        rw [norm_pow]
+        exact pow_le_pow_left₀ hT₂.le (annulus_lt_norm hz).le k
+      exact card_strip ((z : ℂ) ^ k) (pow_pos hT₂ k) hw
+    _ = _ := by simp

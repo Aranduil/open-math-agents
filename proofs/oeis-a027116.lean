@@ -15,8 +15,8 @@ theorem L {n k} (hk : k ≤ n + 6) :
     match k with
     | 0 | 1 | 2 => rfl
     | j + 3 =>
-      have := @ih j (by omega); have := @ih (j + 1) (by omega); have := @ih (j + 2) (by omega)
-      rw [T]; simp [t]; split_ifs at * <;> omega
+      rw [T, t]
+      grind
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a027116.main := fun n hn => by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn

@@ -1,23 +1,18 @@
 import OMAStatements.S_oeis_a154623
-import Mathlib
 
 open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a154623.main := by
-  intro T G hT h0 hG n hn
+  intro T G hT _ hG n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  have h := congrArg (derivative ℚ) hT
-  simp only [← map_ofNat (C (R := ℚ))] at h hG
-  simp [Derivation.leibniz, pow_succ] at h
-  simp only [map_ofNat] at h
-  have o : (2 - 28*X + 90*X^2) * derivative ℚ T + 4*T = 0 :=
-    (mul_eq_zero.1 (by linear_combination (1-9*X)*h + 9*hT : T * _ = 0)).resolve_left
-      (by rintro rfl; simp at h0)
-  simp only [← map_ofNat (C (R := ℚ))] at o
-  have g (k : ℕ) : coeff (k+1) T = -2 * coeff (k+1) G := by
-    have := congrArg (coeff (k+1)) hG
-    simp at this
-    linarith
-  have c := congrArg (coeff (m+1)) o
-  rcases m with _ | m <;>
-  simp [sub_mul, add_mul, mul_assoc, pow_succ, coeff_derivative, g] at c ⊢ <;>
-  linear_combination (-1/4 : ℚ) * c
+  have w : (3-2*G)^2*(1-5*X) = 1-9*X := by
+    rw [hG]
+    linear_combination hT
+  have d := congrArg (d⁄dX ℚ) w
+  simp [← map_ofNat C] at d
+  simp only [map_ofNat] at d
+  have e : d⁄dX ℚ G*(4-56*X+180*X^2) + G*8 = 12 := by
+    linear_combination -(1-5*X)*((3-2*G)*d + 4*d⁄dX ℚ G*w) - 5*(3-2*G)*w
+  have h := congrArg (coeff (m+1)) e
+  rcases m with _|m <;>
+  simp [pow_succ, mul_sub, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_derivative, ← map_ofNat C] at h ⊢ <;>
+  linarith

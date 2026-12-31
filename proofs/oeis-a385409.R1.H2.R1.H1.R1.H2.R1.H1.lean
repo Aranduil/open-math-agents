@@ -90,25 +90,6 @@ set_option maxHeartbeats 20000000 in
 private theorem cert : ∀ i : Fin 300, readAt (i.val + 301) < 102 := by
   decide +kernel
 
-private theorem listed {m x y z w : ℕ} (hx : 1 ≤ x) (hy : x < y)
-    (hz : y < z) (hw : z < w) (ht : w ≤ m) :
-    [w,z,y,x] ∈ ways m 4 := by
-  cases x with
-  | zero => omega
-  | succ x =>
-    cases y with
-    | zero => omega
-    | succ y =>
-      cases z with
-      | zero => omega
-      | succ z =>
-        cases w with
-        | zero => omega
-        | succ w =>
-          have base : [] ∈ ways x 0 := by cases x <;> simp [ways]
-          exact addEntry (addEntry (addEntry (addEntry base (by omega)) (by omega))
-            (by omega)) ht
-
 private theorem count_le (m k : ℕ) (hi : k^2 < (m+1)^3) :
     solCount k ≤ ((ways m 4).filter (fun l => cubes l = k^2)).card := by
   unfold solCount
@@ -116,18 +97,20 @@ private theorem count_le (m k : ℕ) (hi : k^2 < (m+1)^3) :
   · rintro ⟨x,y,z,w⟩ h
     obtain ⟨mem, hxy, hyz, hzw, eq⟩ := mem_filter.mp h
     have hx := (mem_Icc.mp (mem_product.mp mem).1).1
-    change x^3 + y^3 + z^3 + w^3 = k^2 at eq
+    dsimp only at hxy hyz hzw eq
     have ht : w ≤ m := by
       by_contra! bad
       have a : (m+1)^3 ≤ w^3 := Nat.pow_le_pow_left bad _
       omega
-    refine mem_filter.mpr ⟨listed hx hxy hyz hzw ht, ?_⟩
-    simp only [cubes, List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
-    omega
+    refine mem_filter.mpr ⟨?_, ?_⟩
+    · cases x <;> cases y <;> cases z <;> cases w <;> try omega
+      rename_i x y z w
+      have base : [] ∈ ways x 0 := by cases x <;> simp [ways]
+      exact addEntry (addEntry (addEntry (addEntry base (by omega)) (by omega)) (by omega)) ht
+    · simpa [cubes, add_comm, add_left_comm, add_assoc] using eq
   · rintro ⟨x,y,z,w⟩ _ ⟨a,b,c,d⟩ _ h
-    simp only [List.cons.injEq] at h
-    obtain ⟨rfl, rfl, rfl, rfl, _⟩ := h
-    rfl
+    simp at h
+    aesop
 
 
 private theorem readDigit {α : Type} (S : Finset α) (w : α → ℕ) (B t : ℕ)

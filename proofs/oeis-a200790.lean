@@ -1,283 +1,145 @@
 import OMAStatements.S_oeis_a200790
 
+open OMA.S_oeis_a200790 Finset
 
-/-!
-A200790: arrays x of length 8 with entries 0..n and no i with x(i) < x(i+1) < x(i+2). Only the level sets, the
-positions where x is below v, matter: such an i shows at the step from v = x(i+1) to v + 1, as a condition on the two
-level sets (ok, good_iff). So the arrays are counted by chains of sets of positions (F, card_Y), one step for each
-value. The count is linear in the previous one, so the recurrence only needs a finite check at the start of the
-chain (rec), and the generating function follows from it.
+-- A threshold t is the number of letters above the preceding letter.
+-- The extra bit records whether the previous step was an ascent.
+private def ok {m : ℕ} : (n : ℕ) → Bool → ℕ → (Fin n → Fin m) → Bool
+  | 0,_,_,_ => true
+  | n+1,b,t,x =>
+    let j := (x 0).rev.val
+    let c := decide (j < t)
+    (!(b && c)) && ok n c j (Fin.tail x)
 
-It replaces a longer proof of the same statement in this repository. Apache License 2.0.
--/
+private def F (m n : ℕ) (b : Bool) (t : ℕ) : ℚ :=
+  ∑ x : Fin n → Fin m, if ok n b t x then 1 else 0
+private def G (m n : ℕ) := F m n false 0
 
-open OMA.S_oeis_a200790 PowerSeries
+private lemma bridge (k : ℕ) (hk : 1 ≤ k) : (a k : ℚ) = G (k+1) 8 := by
+  have E (n : ℕ) (x : Fin (n+2) → Fin (k+1)) :
+      ok (n+2) false 0 x = true ↔ ∀ i : Fin n,
+        ¬(x i.castSucc.castSucc < x i.castSucc.succ ∧ x i.castSucc.succ < x i.succ.succ) := by
+    induction n with
+    | zero => simp [ok]
+    | succ n ih =>
+      rw [Fin.forall_fin_succ]
+      simp only [Fin.castSucc_zero, Fin.succ_castSucc]
+      have t := ih (Fin.tail x)
+      simp [ok,Fin.tail] at t ⊢
+      exact and_congr (by omega) t
+  rw [a,if_neg (by omega),Fintype.card_subtype,G,F,card_filter,Nat.cast_sum]
+  refine sum_congr rfl fun x _ => ?_
+  have e : ok 8 false 0 x = true ↔ isValid k x := E 6 x
+  by_cases h : isValid k x <;> simp [e,h]
 
-/-- Sum of g (2 ^ k * u + s) over all k-bit numbers s whose bits are contained in those of t. -/
-private noncomputable def z (g : ℕ → ℕ) (t k : ℕ) : ℕ → ℕ :=
-  k.rec g fun k f u => Nat.add (f (Nat.mul 2 u)) (bif t.testBit k then f (Nat.succ (Nat.mul 2 u)) else 0)
+private lemma step (m n : ℕ) (b : Bool) (t : ℕ) :
+    F m (n+1) b t = ∑ j : Fin m,
+      if j.val < t then (if b then 0 else F m n true j.val) else F m n false j.val := by
+  rw [F,← (Fin.consEquiv (fun _ => Fin m)).sum_comp,Fintype.sum_prod_type,← Equiv.sum_comp Fin.revPerm]
+  refine sum_congr rfl fun j _ => ?_
+  change (∑ x : Fin n → Fin m, if ok (n+1) b t (Fin.cons j.rev x) then (1 : ℚ) else 0) = _
+  cases b <;> by_cases h : j.val < t <;> simp [ok,h,F]
 
-private theorem z_eq (g : ℕ → ℕ) (t k u : ℕ) :
-    z g t k u = ∑ s ∈ Finset.range (2 ^ k), if ∀ i < k, s.testBit i → t.testBit i then g (2 ^ k * u + s) else 0 := by
-  induction k generalizing u with
-  | zero => simp [z]
-  | succ k ih =>
-    rw [show z g t (k + 1) u = z g t k (2 * u) + bif t.testBit k then z g t k (2 * u + 1) else 0 from rfl, ih, ih, pow_succ, mul_two, Finset.sum_range_add]
-    congr 1
-    · refine Finset.sum_congr rfl fun s hs => ?_
-      have hs := Finset.mem_range.1 hs
-      simp only [Nat.forall_lt_succ_right]
-      simp [Nat.testBit_lt_two_pow hs, show (2 ^ k + 2 ^ k) * u = 2 ^ k * (2 * u) by ring]
-    · cases h : t.testBit k
-      · refine (Finset.sum_eq_zero fun s hs => if_neg fun q => ?_).symm
-        have := q k (by omega)
-        rw [Nat.testBit_two_pow_add_eq, Nat.testBit_lt_two_pow (Finset.mem_range.1 hs), h] at this
-        simp at this
-      · refine Finset.sum_congr rfl fun s hs => ?_
-        rw [show (2 ^ k + 2 ^ k) * u + (2 ^ k + s) = 2 ^ k * (2 * u + 1) + s by ring]
-        refine if_congr ?_ rfl rfl
-        rw [Nat.forall_lt_succ_right, h]
-        simp only [implies_true, and_true]
-        exact forall₂_congr fun i hi => by rw [Nat.testBit_two_pow_add_gt hi]
+private lemma inc (m n t : ℕ) (b : Bool) (h : t < m) :
+    F m (n+1) b (t+1) = F m (n+1) b t + (if b then 0 else F m n true t) - F m n false t := by
+  rw [step,step,add_sub_assoc]
+  let j : Fin m := ⟨t,h⟩
+  rw [← Fintype.sum_ite_eq' j (fun _ => (if b then 0 else F m n true t) - F m n false t),
+    ← sum_add_distrib]
+  refine sum_congr rfl fun i _ => ?_
+  by_cases a : i = j
+  · subst i
+    simp [j]
+  have z : i.val ≠ t := fun e => a (Fin.ext e)
+  simp [show i.val < t+1 ↔ i.val < t by omega,a]
 
-/-- The condition on two consecutive level sets (sets of positions, read in binary). -/
-private def ok (s t : ℕ) : Prop := ∀ i < 6, ¬(s.testBit i ∧ ((s ^^^ t) >>> 1).testBit i ∧ ((255 ^^^ t) >>> 2).testBit i)
+-- For each threshold, split the binomial sum into three residue classes.
+private def term (m t n j : ℕ) : ℚ :=
+  if j ≤ n then (t.choose j : ℚ) * G m (n-j) else 0
+private def H (m t n r : ℕ) := ∑ i ∈ range (n+1), term m t n (3*i+r)
 
-private instance (s t : ℕ) : Decidable (ok s t) := by
-  unfold ok
-  infer_instance
+private lemma pas (m t n j : ℕ) :
+    term m (t+1) (n+1) (j+1) = term m t (n+1) (j+1) + term m t n j := by
+  by_cases h : j ≤ n <;> simp [term,h,Nat.choose_succ_succ,add_mul,add_comm]
 
-/-- Zero exactly when the condition holds. -/
-private def w (s t : ℕ) : ℕ := s &&& ((s ^^^ t) >>> 1) &&& ((255 ^^^ t) >>> 2) &&& 63
+private lemma shift (m t n r : ℕ) :
+    H m (t+1) (n+1) (r+1) = H m t (n+1) (r+1) + H m t n r := by
+  simp only [H,← Nat.add_assoc,pas,sum_add_distrib]
+  congr 1
+  rw [sum_range_succ]
+  simp [term,show ¬3*(n+1)+r ≤ n by omega]
 
-private theorem w_eq (s t : ℕ) : w s t = 0 ↔ ok s t := by
-  have e (j : ℕ) : (w s t).testBit j = (((s.testBit j && ((s ^^^ t) >>> 1).testBit j) && ((255 ^^^ t) >>> 2).testBit j) && decide (j < 6)) := by
-    rw [w, show 63 = 2 ^ 6 - 1 by rfl, Nat.testBit_and, Nat.testBit_and, Nat.testBit_and, Nat.testBit_two_pow_sub_one]
-  constructor
-  · intro h j hj k
-    have := e j
-    rw [h, k.1, k.2.1, k.2.2] at this
-    simp [hj] at this
-  · refine fun h => Nat.eq_of_testBit_eq fun j => ?_
-    rw [e, Nat.zero_testBit]
-    by_cases hj : j < 6
-    · by_contra g
-      simp only [Bool.not_eq_false, Bool.and_eq_true] at g
-      exact h j hj ⟨g.1.1.1, g.1.1.2, g.1.2⟩
-    · simp [hj]
+private lemma wrap (m t n : ℕ) :
+    H m (t+1) (n+1) 0 = H m t (n+1) 0 + H m t n 2 := by
+  unfold H
+  rw [sum_range_succ',sum_range_succ' (n:=n+1)]
+  simp only [Nat.add_zero,show ∀ i : ℕ, 3*(i+1)=3*i+2+1 by intro i;omega,pas,sum_add_distrib,
+    Nat.mul_zero,show ∀ a, term m a (n+1) 0=G m (n+1) by simp [term]]
+  ring
 
-/-- The number of chains of n + 1 level sets that end in t. -/
-private noncomputable def F (n : ℕ) : ℕ → ℕ :=
-  n.rec (fun t => if t = 0 then 1 else 0) fun _ f t => z (fun s => Nat.mul (f s) (Nat.sub 1 (w s t))) t 8 0
-
-private theorem F_succ (k : ℕ) (hk : k = 8) (n t : ℕ) : F (n + 1) t =
-    ∑ s ∈ Finset.range (2 ^ k), if ∀ i < k, s.testBit i → t.testBit i then if ok s t then F n s else 0 else 0 := by
-  subst hk
-  have e (s) : F n s * (1 - w s t) = if ok s t then F n s else 0 := by
-    split_ifs with h
-    · simp [(w_eq s t).2 h]
-    · rw [Nat.sub_eq_zero_of_le (Nat.one_le_iff_ne_zero.2 fun g => h ((w_eq s t).1 g)), mul_zero]
-  rw [show F (n + 1) t = z (fun s => F n s * (1 - w s t)) t 8 0 from rfl, z_eq]
-  simp only [e, mul_zero, zero_add]
-
-/-- The positions where x is below v. -/
-private def lev (x : Fin 8 → ℕ) (v : ℕ) : ℕ := Nat.ofBits fun k => decide (x k < v)
-
-private theorem lev_bit (x : Fin 8 → ℕ) (v : ℕ) (k : Fin 8) : (lev x v).testBit k = decide (x k < v) :=
-  Nat.testBit_ofBits_lt _ _ k.2
-
-private theorem ext {s t : ℕ} (hs : s < 2 ^ 8) (ht : t < 2 ^ 8) (h : ∀ k : Fin 8, s.testBit k = t.testBit k) : s = t :=
-  Nat.eq_of_testBit_eq fun i => if hi : i < 8 then h ⟨i, hi⟩ else by
-    have := Nat.pow_le_pow_right two_pos (not_lt.1 hi)
-    rw [Nat.testBit_lt_two_pow (hs.trans_le this), Nat.testBit_lt_two_pow (ht.trans_le this)]
-
-/-- The arrays with values below n on t and equal to n elsewhere whose level sets satisfy the condition. -/
-private def Y (n t : ℕ) : Finset (Fin 8 → ℕ) :=
-  (Fintype.piFinset fun k : Fin 8 => if t.testBit k then Finset.range n else {n}).filter fun x => ∀ v < n, ok (lev x v) (lev x (v + 1))
-
-private theorem mem (n t : ℕ) (x : Fin 8 → ℕ) : x ∈ Y n t ↔ (∀ k : Fin 8, if t.testBit k then x k < n else x k = n) ∧
-    ∀ v < n, ok (lev x v) (lev x (v + 1)) := by
-  rw [Y, Finset.mem_filter, Fintype.mem_piFinset]
-  exact and_congr_left fun _ => forall_congr' fun k => by split_ifs <;> simp
-
-private theorem lt (x : Fin 8 → ℕ) (v : ℕ) : lev x v < 2 ^ 8 := Nat.ofBits_lt_two_pow _
-
-private theorem up {a b : Bool} {y n : ℕ} (h : b = true → a = true) (hy : if b then y < n else y = n) :
-    min (if a then y else n + 1) n = min y n ∧ decide ((if a then y else n + 1) < n) = b ∧
-      (if a then (if a then y else n + 1) < n + 1 else (if a then y else n + 1) = n + 1) ∧ decide ((if a then y else n + 1) < n + 1) = a := by
-  cases a <;> cases b <;> simp at * <;> omega
-
-private theorem down {a : Bool} {x n : ℕ} (h : if a then x < n + 1 else x = n + 1) :
-    (if decide (x < n) then min x n < n else min x n = n) ∧ (if a then min x n else n + 1) = x := by
-  cases a <;> simp at * <;> omega
-
-private theorem key {x y : Fin 8 → ℕ} {n v : ℕ} (e : ∀ k, min (x k) n = min (y k) n) (hv : v ≤ n) : lev x v = lev y v := by
-  refine ext (lt _ _) (lt _ _) fun k => ?_
-  rw [lev_bit, lev_bit, decide_eq_decide]
-  have := e k
-  omega
-
-private theorem top {n t : ℕ} (ht : t < 2 ^ 8) {x : Fin 8 → ℕ} (hx : x ∈ Y (n + 1) t) : lev x (n + 1) = t := ext (lt _ _) ht fun k => by
-  have := ((mem _ _ _).1 hx).1 k
-  rw [lev_bit]
-  cases h : t.testBit k <;> rw [h] at this <;> simp at * <;> omega
-
-private theorem fib {n s t : ℕ} (hs : s < 2 ^ 8) (ht : t < 2 ^ 8) (h : ∀ k < 8, s.testBit k → t.testBit k) (o : ok s t) :
-    ((Y (n + 1) t).filter fun x => lev x n = s).card = (Y n s).card := by
-  refine Finset.card_nbij' (fun x k => min (x k) n) (fun y k => if t.testBit k then y k else n + 1) ?_ ?_ ?_ ?_
-  · intro x hx
-    obtain ⟨g, rfl⟩ := Finset.mem_filter.1 (Finset.mem_coe.1 hx)
-    have hx := (mem _ _ _).1 g
-    refine (mem _ _ _).2 ⟨fun k => ?_, fun v hv => ?_⟩
-    · rw [lev_bit]
-      exact (down (hx.1 k)).1
-    · rw [key (y := x) (n := n) (by simp) hv.le, key (y := x) (n := n) (by simp) hv]
-      exact hx.2 v (by omega)
-  · intro y hy
-    have hy := (mem _ _ _).1 (Finset.mem_coe.1 hy)
-    have e (k : Fin 8) := up (h k k.2) (hy.1 k)
-    have l : lev (fun k => if t.testBit k then y k else n + 1) n = s := ext (lt _ _) hs fun k => (lev_bit _ _ _).trans (e k).2.1
-    have u : lev (fun k => if t.testBit k then y k else n + 1) (n + 1) = t := ext (lt _ _) ht fun k => (lev_bit _ _ _).trans (e k).2.2.2
-    refine Finset.mem_filter.2 ⟨(mem _ _ _).2 ⟨fun k => (e k).2.2.1, fun v hv => ?_⟩, l⟩
-    rcases Nat.lt_succ_iff_lt_or_eq.1 hv with hv | rfl
-    · rw [key (y := y) (fun k => (e k).1) hv.le, key (y := y) (fun k => (e k).1) hv]
-      exact hy.2 v hv
-    · rwa [l, u]
-  · intro x hx
-    have hx := (mem _ _ _).1 (Finset.mem_filter.1 (Finset.mem_coe.1 hx)).1
-    exact funext fun k => (down (hx.1 k)).2
-  · intro y hy
-    have hy := (mem _ _ _).1 (Finset.mem_coe.1 hy)
-    refine funext fun k => (up (h k k.2) (hy.1 k)).1.trans (min_eq_left ?_)
-    have := hy.1 k
-    split_ifs at this <;> omega
-
-private theorem card_Y (n t : ℕ) (ht : t < 2 ^ 8) : (Y n t).card = F n t := by
-  induction n generalizing t with
+private lemma calcF (m t n : ℕ) (h : t ≤ m) :
+    F m n true t = H m t n 0 - H m t n 1 ∧ F m n false t = H m t n 0 - H m t n 2 := by
+  induction t generalizing n with
   | zero =>
-    change _ = if t = 0 then 1 else 0
-    split_ifs with h
-    · refine Finset.card_eq_one.2 ⟨0, Finset.ext fun x => ?_⟩
-      simp [mem, h, funext_iff]
-    · refine Finset.card_eq_zero.2 (Finset.eq_empty_of_forall_notMem fun x hx => h (ext ht (by norm_num) fun k => ?_))
-      have := ((mem _ _ _).1 hx).1 k
-      by_contra e
-      simp_all
-  | succ n ih =>
-    rw [F_succ _ rfl, Finset.card_eq_sum_card_fiberwise (f := fun x => lev x n) (t := Finset.range (2 ^ 8)) fun x _ => by simpa using lt x n]
-    refine Finset.sum_congr rfl fun s hs => ?_
-    have hs := Finset.mem_range.1 hs
-    split_ifs with h o
-    · rw [fib hs ht h o, ih s hs]
-    · refine Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun x hx e => o ?_)
-      rw [← e, ← top ht hx]
-      exact ((mem _ _ _).1 hx).2 n (by omega)
-    · refine Finset.card_eq_zero.2 (Finset.filter_eq_empty_iff.2 fun x hx e => h fun i hi q => ?_)
-      rw [← e, lev_bit x n ⟨i, hi⟩] at q
-      rw [← top ht hx, lev_bit x _ ⟨i, hi⟩]
-      simp at *
-      omega
+    have z : F m n true 0 = G m n := by cases n <;> simp [G,F,ok]
+    rw [z]
+    simp [H,sum_range_succ',term,G,Nat.choose_zero_succ,Nat.mul_succ]
+  | succ t ih =>
+    cases n with
+    | zero => simp [F,H,term,G,ok]
+    | succ n =>
+      have ht : t < m := h
+      rw [inc _ _ _ _ ht,inc _ _ _ _ ht,wrap,shift _ _ _ 0,shift _ _ _ 1]
+      simp only [ite_true,Bool.false_eq_true,ite_false]
+      obtain ⟨a,b⟩ := ih n (by omega)
+      obtain ⟨c,d⟩ := ih (n+1) (by omega)
+      constructor <;> linarith
 
-private theorem full : ∀ k < 8, (255 : ℕ).testBit k = true := by decide
+private lemma core (m n : ℕ) : H m m (n+1) 0 = H m m (n+1) 1 := by
+  apply sub_eq_zero.mp
+  rw [← (calcF m m (n+1) le_rfl).1,step]
+  exact sum_eq_zero fun i _ => by simp [i.isLt]
 
-private theorem good_iff (n : ℕ) (x : Fin 8 → Fin (n + 1)) :
-    isValid n x ↔ ∀ v < n + 1, ok (lev (fun k => x k) v) (lev (fun k => x k) (v + 1)) := by
-  have b (j v : ℕ) (h : j < 8) : (lev (fun k => x k) v).testBit j = decide ((x ⟨j, h⟩ : ℕ) < v) := lev_bit _ v ⟨j, h⟩
-  have c (i v : ℕ) (hi : i < 6) : (lev (fun k => x k) v).testBit i ∧ ((lev (fun k => x k) v ^^^ lev (fun k => x k) (v + 1)) >>> 1).testBit i ∧
-      ((255 ^^^ lev (fun k => x k) (v + 1)) >>> 2).testBit i ↔ (x ⟨i, by omega⟩ : ℕ) < v ∧ (x ⟨i + 1, by omega⟩ : ℕ) = v ∧ v < (x ⟨i + 2, by omega⟩ : ℕ) := by
-    rw [Nat.testBit_shiftRight, Nat.testBit_shiftRight, Nat.add_comm 1, Nat.add_comm 2, Nat.testBit_xor, Nat.testBit_xor, full _ (by omega), b i v (by omega), b (i + 1) v (by omega),
-      b (i + 1) (v + 1) (by omega), b (i + 2) _ (by omega)]
-    simp
-    omega
-  constructor
-  · intro h v _ i hi q
-    have := h ⟨i, hi⟩
-    have := (c i v hi).1 q
-    simp only [Fin.lt_def] at *
-    omega
-  · intro h i q
-    simp only [Fin.lt_def] at q
-    exact h (x ⟨i + 1, by omega⟩) (x _).2 i i.2 ((c i _ i.2).2 (by omega))
+-- Separate out the single term of length n, so each recursive call
+-- on the right has strictly smaller length.
+private lemma posG (m n : ℕ) (h : 0 < n) :
+    G m n = ∑ i ∈ range n, (term m m n (3*i+1) - term m m n (3*(i+1))) := by
+  have z : H m m n 0 = H m m n 1 := by cases n with
+    | zero => omega
+    | succ k => exact core m k
+  unfold H at z
+  rw [sum_range_succ',sum_range_succ (f:=fun i => term m m n (3*i+1))] at z
+  simp only [Nat.mul_zero,show term m m n 0=G m n by simp [term],
+    show term m m n (3*n+1)=0 by simp [term,show ¬ 3*n+1 ≤ n by omega],add_zero] at z
+  rw [sum_sub_distrib]
+  exact eq_sub_of_add_eq (by rw [add_comm]; exact z)
 
-/-- The count, for n > 0. -/
-private noncomputable def b (n : ℕ) : ℤ := F (n + 1) 255
+private lemma nilG (m : ℕ) : G m 0 = 1 := by simp [G,F,ok]
 
-private theorem ab (n : ℕ) : (a (n + 1) : ℤ) = b (n + 1) := by
-  rw [b, ← card_Y _ _ (by norm_num), a, if_neg (by omega), Fintype.card_subtype]
-  norm_cast
-  refine Finset.card_nbij (fun x k => (x k : ℕ)) ?_ ?_ ?_
-  · intro x hx
-    rw [Finset.mem_coe, mem]
-    refine ⟨fun k => ?_, (good_iff _ x).1 (by simpa using hx)⟩
-    rw [if_pos (full k k.2)]
-    exact (x k).2
-  · intro x _ y _ h
-    funext k
-    exact Fin.ext (congrFun h k)
-  · intro y hy
-    have hy := (mem _ _ _).1 hy
-    have l (k : Fin 8) : y k < n + 1 + 1 := by
-      have := hy.1 k
-      rwa [if_pos (full k k.2)] at this
-    exact ⟨fun k => ⟨y k, l k⟩, by simpa [good_iff] using hy.2, rfl⟩
+open PowerSeries
 
-set_option maxHeartbeats 2000000 in
-private theorem rec (n t : ℕ) (ht : t < 2 ^ 8) : (F (n + 9) t - 9 * F (n + 8) t + 36 * F (n + 7) t - 84 * F (n + 6) t + 126 * F (n + 5) t - 126 * F (n + 4) t + 84 * F (n + 3) t - 36 * F (n + 2) t + 9 * F (n + 1) t - F n t : ℤ) = 0 := by
-  induction n generalizing t with
-  | zero => revert t; decide +kernel
-  | succ n ih =>
-    simp only [add_right_comm n 1, F_succ _ rfl _ t, Nat.cast_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
-    refine Finset.sum_eq_zero fun s hs => ?_
-    split_ifs
-    · exact ih s (Finset.mem_range.1 hs)
-    all_goals simp
+private def P (n : ℕ) : ℚ := (6679*(n : ℚ)^8 + 76784*(n : ℚ)^7 + 370286*(n : ℚ)^6 + 968576*(n : ℚ)^5 + 1485071*(n : ℚ)^4 + 1348256*(n : ℚ)^3 + 698284*(n : ℚ)^2 + 186864*(n : ℚ) + 20160)/20160
 
-private def v : List ℤ := [0, 256, 5157, 43681, 232275, 919413, 2964416, 8216484, 20273247, 45611500]
+set_option maxHeartbeats 6000000 in
+private lemma value (n : ℕ) (h : 1 ≤ n) : (a n : ℚ) = P n := by
+  rw [bridge n h]
+  simp (disch := decide) [posG,term,sum_range_succ,nilG]
+  norm_num [P,Nat.cast_choose_eq_descPochhammer_div,descPochhammer_succ_eval,Nat.factorial]
+  ring
 
-private theorem v_eq : ∀ n < 10, 0 < n → b n = v[n]! := by
-  unfold b
-  decide +kernel
-
-private theorem b_rec (m : ℕ) : b (m + 10) = 9 * b (m + 9) - 36 * b (m + 8) + 84 * b (m + 7) - 126 * b (m + 6) + 126 * b (m + 5) - 84 * b (m + 4) + 36 * b (m + 3) - 9 * b (m + 2) + b (m + 1) := by
-  have := rec (m + 2) 255 (by norm_num)
-  simp only [b, Nat.add_assoc, Nat.reduceAdd] at *
-  linear_combination this
-
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 2000000 in
-private theorem gf : mk (fun n => if n < 1 then 0 else (b n : ℚ)) * (-X ^ 9 + 9 * X ^ 8 - 36 * X ^ 7 + 84 * X ^ 6 - 126 * X ^ 5 + 126 * X ^ 4 - 84 * X ^ 3 + 36 * X ^ 2 - 9 * X + 1) = X ^ 9 - 9 * X ^ 8 + 36 * X ^ 7 - 79 * X ^ 6 + 522 * X ^ 5 + 3294 * X ^ 4 + 6484 * X ^ 3 + 2853 * X ^ 2 + 256 * X := by
-  have e (k n : ℕ) [k.AtLeastTwo] (φ : PowerSeries ℚ) :
-      coeff n ((OfNat.ofNat k : PowerSeries ℚ) * φ) = OfNat.ofNat k * coeff n φ := by
-    rw [← map_ofNat C, coeff_C_mul]
-  have x (n : ℕ) (φ : PowerSeries ℚ) : coeff n (X * φ) = if 1 ≤ n then coeff (n - 1) φ else 0 := by
-    simpa using coeff_X_pow_mul' φ 1 n
-  ext n
-  simp only [mul_comm (mk _), sub_mul, add_mul, one_mul, mul_assoc, map_sub, map_add, map_neg, neg_mul, e, x, coeff_X_pow_mul', coeff_mk,
-    coeff_X_pow, coeff_X, coeff_one]
-  by_cases h : n < 10
-  · have w (k) (hk : k < 10) : (if k < 1 then 0 else (b k : ℚ)) = ((v[k]! : ℤ) : ℚ) := by
-      split_ifs with g
-      · rw [show k = 0 by omega]; rfl
-      · exact congrArg _ (v_eq k hk (by omega))
-    simp only [w _ h, w _ ((Nat.sub_le n _).trans_lt h)]
-    clear w
-    norm_cast
-    revert n
-    decide +kernel
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 h)
-    simp [b_rec m] <;> ring
-
+set_option maxHeartbeats 6000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a200790.main := by
-  have e : (mk fun n => (a n : ℚ)) = mk fun n => if n < 1 then 0 else (b n : ℚ) := by
+  refine ⟨?_,fun n h => ?_⟩
+  · ring_nf
     ext n
-    rw [coeff_mk, coeff_mk]
-    rcases n with _ | n
-    · simp [a]
-    · rw [if_neg (by omega), ← ab, Int.cast_natCast]
-  refine ⟨?_, fun n h => ?_⟩
-  · rw [e]
-    linear_combination gf
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    have z := b_rec m
-    rw [← ab (m + 9), ← ab (m + 8), ← ab (m + 7), ← ab (m + 6), ← ab (m + 5), ← ab (m + 4), ← ab (m + 3), ← ab (m + 2), ← ab (m + 1), ← ab (m + 0)] at z
-    exact z
+    by_cases h : n ≤ 9
+    · have z : a 0 = 0 := by simp [a]
+      interval_cases n <;> simp (disch := decide) [z,value,P,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow'] <;> norm_num
+    obtain ⟨k,rfl⟩ : ∃ k,n=k+10 := ⟨n-10,by omega⟩
+    simp (disch := omega) [value,P,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_sub_assoc]
+    ring
+  obtain ⟨k,rfl⟩ : ∃ k,n=k+10 := ⟨n-10,by omega⟩
+  apply Int.cast_injective (α:=ℚ)
+  push_cast
+  simp (disch := omega) [value,P]
+  ring

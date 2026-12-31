@@ -1,11 +1,16 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R3_H4_R1_H1_R1_H1_R1_H1_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 10000 in
+section
+set_option synthInstance.maxSize 8192 in
+section
 
 /-!
 A finite certificate for the branch beginning at 67 with residual factors {5, 11, 13, 61, 67}.
 The certificate verifies 250 states, with at most 30 successor steps along any path.
 Each nonterminal state records a cutoff, horizon, rational charges and proper divisors.
-The subset-doubling argument follows @itsrainingmani's proof of
 Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R3.H4.R1.H1.R1.H2.
 -/
 
@@ -198,7 +203,6 @@ private inductive Tree where
   | node (z H e : ℕ) (weights : List (ℕ × ℚ)) (divisors : List ℕ)
       (children : List (ℕ × Finset ℕ × Tree))
 
-set_option synthInstance.maxSize 8192 in
 private def localCheck (b D : ℕ) (X : Finset ℕ) (z H e : ℕ) (weights : List (ℕ × ℚ))
     (ds : List ℕ) (keys : List (ℕ × Finset ℕ)) : Bool :=
   let w := cost H weights
@@ -608,8 +612,6 @@ private def subtree1 : Tree :=
       (7, ∅, .node 128 1800 13 [(13, 1229 / 512715), (61, 1 / 243), (79, 1 / 78)] [3, 5, 19, 7, 11] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree1_valid : covered roots state1 := by
   refine ⟨subtree1, rfl, ?_⟩
   decide +kernel
@@ -638,8 +640,6 @@ private def subtree2 : Tree :=
         [3, 5, 7, 17, 29, 13, 37] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree2_valid : covered roots state2 := by
   refine ⟨subtree2, rfl, ?_⟩
   decide +kernel
@@ -680,8 +680,6 @@ private def subtree3 : Tree :=
       (3, {2503}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree3_valid : covered roots state3 := by
   refine ⟨subtree3, rfl, ?_⟩
   decide +kernel
@@ -691,8 +689,6 @@ private def subtree4 : Tree :=
     [(11, 1 / 94290), (2143, 1 / 94290), (8191, 1 / 131055), (20023, 1 / 80091)]
     [3, 5, 7, 229, 29] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree4_valid : covered roots state4 := by
   refine ⟨subtree4, rfl, ?_⟩
   decide +kernel
@@ -722,8 +718,6 @@ private def subtree5 : Tree :=
       (3, {20023}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree5_valid : covered roots state5 := by
   refine ⟨subtree5, rfl, ?_⟩
   decide +kernel
@@ -743,8 +737,6 @@ private def subtree6 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree6_valid : covered roots state6 := by
   refine ⟨subtree6, rfl, ?_⟩
   decide +kernel
@@ -764,8 +756,6 @@ private def subtree7 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree7_valid : covered roots state7 := by
   refine ⟨subtree7, rfl, ?_⟩
   decide +kernel
@@ -789,8 +779,6 @@ private def subtree8 : Tree :=
         [3, 5, 7, 113, 11, 223, 233, 79] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree8_valid : covered roots state8 := by
   refine ⟨subtree8, rfl, ?_⟩
   decide +kernel
@@ -815,8 +803,6 @@ private def subtree9 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree9_valid : covered roots state9 := by
   refine ⟨subtree9, rfl, ?_⟩
   decide +kernel
@@ -856,8 +842,6 @@ private def subtree10 : Tree :=
       (9, {144847}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree10_valid : covered roots state10 := by
   refine ⟨subtree10, rfl, ?_⟩
   decide +kernel
@@ -884,8 +868,6 @@ private def subtree11 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree11_valid : covered roots state11 := by
   refine ⟨subtree11, rfl, ?_⟩
   decide +kernel
@@ -933,8 +915,6 @@ private def subtree12 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree12_valid : covered roots state12 := by
   refine ⟨subtree12, rfl, ?_⟩
   decide +kernel
@@ -967,8 +947,6 @@ private def subtree13 : Tree :=
         [3, 5, 8941, 13, 31, 1483, 7] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree13_valid : covered roots state13 := by
   refine ⟨subtree13, rfl, ?_⟩
   decide +kernel
@@ -998,8 +976,6 @@ private def subtree14 : Tree :=
       (7, {1281463}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree14_valid : covered roots state14 := by
   refine ⟨subtree14, rfl, ?_⟩
   decide +kernel
@@ -1009,8 +985,6 @@ private def subtree15 : Tree :=
     [(2143, 2442614273 / 836078588721307137), (1048573, 1 / 1073738751), (1281463, 1 / 82013631)]
     [3, 5, 7, 13, 1381, 7247, 11, 8941, 23, 137, 131] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree15_valid : covered roots state15 := by
   refine ⟨subtree15, rfl, ?_⟩
   decide +kernel
@@ -1047,8 +1021,6 @@ private def subtree16 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree16_valid : covered roots state16 := by
   refine ⟨subtree16, rfl, ?_⟩
   decide +kernel
@@ -1058,8 +1030,6 @@ private def subtree17 : Tree :=
     [(127, 94360576 / 52187523042148011), (2143, 1 / 561774591), (144847, 1 / 593293311), (67108351, 1 / 268433403)]
     [3, 5, 7, 137, 131] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree17_valid : covered roots state17 := by
   refine ⟨subtree17, rfl, ?_⟩
   decide +kernel
@@ -1086,8 +1056,6 @@ private def subtree18 : Tree :=
       (31, ∅, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree18_valid : covered roots state18 := by
   refine ⟨subtree18, rfl, ?_⟩
   decide +kernel
@@ -1102,8 +1070,6 @@ private def subtree19 : Tree :=
         [3, 5, 89, 13, 61, 31, 23, 223] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree19_valid : covered roots state19 := by
   refine ⟨subtree19, rfl, ?_⟩
   decide +kernel
@@ -1131,8 +1097,6 @@ private def subtree20 : Tree :=
       (7, {1994623}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree20_valid : covered roots state20 := by
   refine ⟨subtree20, rfl, ?_⟩
   decide +kernel
@@ -1159,8 +1123,6 @@ private def subtree21 : Tree :=
       (11, {1048573}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree21_valid : covered roots state21 := by
   refine ⟨subtree21, rfl, ?_⟩
   decide +kernel
@@ -1191,8 +1153,6 @@ private def subtree22 : Tree :=
         [3, 5, 7, 13, 89, 11, 61, 23, 677, 59, 5233, 157, 113, 173] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree22_valid : covered roots state22 := by
   refine ⟨subtree22, rfl, ?_⟩
   decide +kernel
@@ -1212,8 +1172,6 @@ private def subtree23 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree23_valid : covered roots state23 := by
   refine ⟨subtree23, rfl, ?_⟩
   decide +kernel
@@ -1233,8 +1191,6 @@ private def subtree24 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree24_valid : covered roots state24 := by
   refine ⟨subtree24, rfl, ?_⟩
   decide +kernel
@@ -1244,8 +1200,6 @@ private def subtree25 : Tree :=
     [(2143, 1 / 4493373822), (16381, 1 / 4493373822)]
     [3, 5, 11, 23, 89, 151, 7, 59, 9241, 967, 17, 47, 179] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree25_valid : covered roots state25 := by
   refine ⟨subtree25, rfl, ?_⟩
   decide +kernel
@@ -1255,8 +1209,6 @@ private def subtree26 : Tree :=
     [(127, 297645367169 / 353194924498822683585), (131071, 1 / 34359476223)]
     [3, 5, 7, 17, 11, 13, 23, 31, 89, 61, 151, 677, 59, 9241, 57839, 2851, 103, 967, 37, 67, 11839, 113, 47, 149, 173, 509] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree26_valid : covered roots state26 := by
   refine ⟨subtree26, rfl, ?_⟩
   decide +kernel
@@ -1271,8 +1223,6 @@ private def subtree27 : Tree :=
         [3, 5, 7, 1483, 11, 24611, 17] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree27_valid : covered roots state27 := by
   refine ⟨subtree27, rfl, ?_⟩
   decide +kernel
@@ -1282,8 +1232,6 @@ private def subtree28 : Tree :=
     [(127, 94360576 / 52187523042148011), (2143, 1 / 561774591), (144847, 1 / 593293311), (33554167, 1 / 536866671)]
     [3, 5, 7, 1483, 131, 17] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree28_valid : covered roots state28 := by
   refine ⟨subtree28, rfl, ?_⟩
   decide +kernel
@@ -1304,8 +1252,6 @@ private def subtree29 : Tree :=
       (31, ∅, .node 2147483648 30000000000 61 [] [3, 5, 89, 11, 761, 2677, 59, 79, 9241] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree29_valid : covered roots state29 := by
   refine ⟨subtree29, rfl, ?_⟩
   decide +kernel
@@ -1327,8 +1273,6 @@ private def subtree30 : Tree :=
         [(7, {1123549183}, .node 143814295424 300000000000 61 [] [3, 5] [])])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree30_valid : covered roots state30 := by
   refine ⟨subtree30, rfl, ?_⟩
   decide +kernel
@@ -1346,8 +1290,6 @@ private def subtree31 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree31_valid : covered roots state31 := by
   refine ⟨subtree31, rfl, ?_⟩
   decide +kernel
@@ -1374,8 +1316,6 @@ private def subtree32 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree32_valid : covered roots state32 := by
   refine ⟨subtree32, rfl, ?_⟩
   decide +kernel
@@ -1385,8 +1325,6 @@ private def subtree33 : Tree :=
     [(127, 1 / 2130706431), (2143, 1 / 4493373822), (16381, 1 / 4493373822)]
     [3, 5, 11, 89, 761, 2677, 59, 29, 17] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree33_valid : covered roots state33 := by
   refine ⟨subtree33, rfl, ?_⟩
   decide +kernel
@@ -1412,8 +1350,6 @@ private def subtree34 : Tree :=
       (3, {1186586623}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree34_valid : covered roots state34 := by
   refine ⟨subtree34, rfl, ?_⟩
   decide +kernel
@@ -1435,8 +1371,6 @@ private def subtree35 : Tree :=
       (3, {1186586623}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree35_valid : covered roots state35 := by
   refine ⟨subtree35, rfl, ?_⟩
   decide +kernel
@@ -1454,8 +1388,6 @@ private def subtree36 : Tree :=
       (9, {127, 144847}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree36_valid : covered roots state36 := by
   refine ⟨subtree36, rfl, ?_⟩
   decide +kernel
@@ -1484,8 +1416,6 @@ private def subtree37 : Tree :=
       (31, ∅, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree37_valid : covered roots state37 := by
   refine ⟨subtree37, rfl, ?_⟩
   decide +kernel
@@ -1521,8 +1451,6 @@ private def subtree38 : Tree :=
         [3, 5, 23, 17, 2677, 79, 29] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree38_valid : covered roots state38 := by
   refine ⟨subtree38, rfl, ?_⟩
   decide +kernel
@@ -1545,8 +1473,6 @@ private def subtree39 : Tree :=
       (25, {127}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree39_valid : covered roots state39 := by
   refine ⟨subtree39, rfl, ?_⟩
   decide +kernel
@@ -1557,8 +1483,6 @@ private def subtree40 : Tree :=
     [3, 5, 7, 17, 11, 59, 23, 89, 2677, 9241, 71, 701, 31, 809, 569, 173]
     [(25, {127}, .link)]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree40_valid : covered roots state40 := by
   refine ⟨subtree40, rfl, ?_⟩
   decide +kernel
@@ -1569,8 +1493,6 @@ private def subtree41 : Tree :=
     [3, 5, 7, 13, 23, 11, 31, 17, 19, 89, 61, 677, 59, 277, 9241, 57839, 53, 103, 3727, 67, 11839, 1087, 113, 173]
     [(3, {1186586623}, .tip), (19, {131071}, .tip)]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree41_valid : covered roots state41 := by
   refine ⟨subtree41, rfl, ?_⟩
   decide +kernel
@@ -1580,8 +1502,6 @@ private def subtree42 : Tree :=
     [(131071, 1 / 34359476223), (164027263, 1 / 167963917311), (1123549183, 1 / 71907147711)]
     [3, 5, 7, 17, 11, 61, 23, 677, 59, 113, 173] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree42_valid : covered roots state42 := by
   refine ⟨subtree42, rfl, ?_⟩
   decide +kernel
@@ -1591,8 +1511,6 @@ private def subtree43 : Tree :=
     [(127, 1 / 35672686590), (2143, 1 / 35672686590), (131071, 1 / 34359476223)]
     [3, 5, 17, 11, 23, 31, 61, 677, 59, 29, 1511, 809, 7, 113] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree43_valid : covered roots state43 := by
   refine ⟨subtree43, rfl, ?_⟩
   decide +kernel
@@ -1602,8 +1520,6 @@ private def subtree44 : Tree :=
     [(127, 1 / 35672686590), (2143, 1 / 35672686590), (131071, 1 / 34359476223)]
     [3, 5, 17, 7, 11, 23, 31, 61, 677, 59, 809, 113, 173] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree44_valid : covered roots state44 := by
   refine ⟨subtree44, rfl, ?_⟩
   decide +kernel
@@ -1623,8 +1539,6 @@ private def subtree45 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree45_valid : covered roots state45 := by
   refine ⟨subtree45, rfl, ?_⟩
   decide +kernel
@@ -1644,8 +1558,6 @@ private def subtree46 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree46_valid : covered roots state46 := by
   refine ⟨subtree46, rfl, ?_⟩
   decide +kernel
@@ -1670,8 +1582,6 @@ private def subtree47 : Tree :=
         ])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree47_valid : covered roots state47 := by
   refine ⟨subtree47, rfl, ?_⟩
   decide +kernel
@@ -1694,8 +1604,6 @@ private def subtree48 : Tree :=
       (15, {160183}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree48_valid : covered roots state48 := by
   refine ⟨subtree48, rfl, ?_⟩
   decide +kernel
@@ -1711,8 +1619,6 @@ private def subtree49 : Tree :=
         [3, 5, 7, 31, 23, 677, 2677, 17, 3079, 67, 11839] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree49_valid : covered roots state49 := by
   refine ⟨subtree49, rfl, ?_⟩
   decide +kernel
@@ -1723,8 +1629,6 @@ private def subtree50 : Tree :=
       (7, {2143, 16381}, .node 4493373824 300000000000 61 [] [3, 5, 7, 59, 89, 11, 2677, 29, 1511] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree50_valid : covered roots state50 := by
   refine ⟨subtree50, rfl, ?_⟩
   decide +kernel
@@ -1735,8 +1639,6 @@ private def subtree51 : Tree :=
       (7, {2143, 16381}, .node 4493373824 300000000000 61 [] [3, 5, 7, 59, 89, 11, 2677, 17, 173] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree51_valid : covered roots state51 := by
   refine ⟨subtree51, rfl, ?_⟩
   decide +kernel
@@ -1751,8 +1653,6 @@ private def subtree52 : Tree :=
         [3, 5, 23, 2677, 79, 17, 29, 9241] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree52_valid : covered roots state52 := by
   refine ⟨subtree52, rfl, ?_⟩
   decide +kernel
@@ -1765,8 +1665,6 @@ private def subtree53 : Tree :=
         [3, 5, 7, 17, 31, 23, 677, 79, 2677, 29, 1511, 11839] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree53_valid : covered roots state53 := by
   refine ⟨subtree53, rfl, ?_⟩
   decide +kernel
@@ -1779,8 +1677,6 @@ private def subtree54 : Tree :=
         [3, 5, 7, 17, 31, 23, 677, 79, 2677, 67, 11839] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree54_valid : covered roots state54 := by
   refine ⟨subtree54, rfl, ?_⟩
   decide +kernel
@@ -1790,8 +1686,6 @@ private def subtree55 : Tree :=
     [(127, 1 / 8522758416), (33554167, 1 / 8522758416), (255311743, 1 / 16339951551)]
     [3, 5, 7, 31, 23, 677, 2677, 29, 1511, 3079, 11839] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree55_valid : covered roots state55 := by
   refine ⟨subtree55, rfl, ?_⟩
   decide +kernel
@@ -1812,8 +1706,6 @@ private def subtree56 : Tree :=
       (11, {1994623}, .link)
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree56_valid : covered roots state56 := by
   refine ⟨subtree56, rfl, ?_⟩
   decide +kernel
@@ -1823,8 +1715,6 @@ private def subtree57 : Tree :=
     [(127, 1 / 35672686590), (2143, 1 / 35672686590)]
     [3, 5, 7, 17, 967, 677, 79, 19, 1511, 11, 74887, 13] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree57_valid : covered roots state57 := by
   refine ⟨subtree57, rfl, ?_⟩
   decide +kernel
@@ -1832,8 +1722,6 @@ private theorem subtree57_valid : covered roots state57 := by
 private def subtree58 : Tree :=
   .node 4084987904 80000000000 61 [(160183, 1 / 2624438271)] [3, 5, 23, 2677, 17, 223, 29, 11] []
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem subtree58_valid : covered roots state58 := by
   refine ⟨subtree58, rfl, ?_⟩
   decide +kernel
@@ -1850,13 +1738,10 @@ private def certificate : Tree :=
       (1, {5, 11}, .node 110 800 7 [(61, 1 / 243)] [3, 5, 7, 11] [])
     ]
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 10000 in
 private theorem certificate_valid :
     verify roots 45 67 16777216 {5, 11, 13, 61, 67} certificate = true := by
   decide +kernel
 
-set_option maxHeartbeats 2000000 in
 private theorem roots_covered : ∀ s ∈ roots, covered roots s := by
   refine List.forall_mem_cons.mpr ⟨subtree1_valid, ?_⟩
   refine List.forall_mem_cons.mpr ⟨subtree2_valid, ?_⟩

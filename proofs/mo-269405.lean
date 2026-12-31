@@ -1,215 +1,208 @@
 import OMAStatements.S_mo_269405
-import Mathlib
 
-namespace OMA.P269405
+open scoped Interval
+open OMA.S_mo_269405
 
-open OMA.S_mo_269405 Real Finset
+namespace OMA.Mo269405
 
-theorem fanti (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) :
-    Antitone (fun i : ℕ => x ^ (2 * i + 1) / ((2 * i + 1).factorial : ℝ)) := by
-  apply antitone_nat_of_succ_le
-  intro i
-  have hf : ((2 * (i + 1) + 1).factorial : ℝ) =
-      (2 * i + 1).factorial * ((2 * i + 2) * (2 * i + 3)) := by
-    have : 2 * (i + 1) + 1 = (2 * i + 1) + 1 + 1 := by ring
-    rw [this, Nat.factorial_succ, Nat.factorial_succ]; push_cast; ring
-  have hx2 : x ^ (2 * (i + 1) + 1) = x ^ (2 * i + 1) * x ^ 2 := by ring
-  rw [hf, hx2, div_le_div_iff₀ (by positivity) (by positivity)]
-  have hsq : x ^ 2 ≤ 1 := by nlinarith
-  have hP : 0 ≤ x ^ (2 * i + 1) * ((2 * i + 1).factorial : ℝ) := by positivity
-  have hF : (1 : ℝ) ≤ (2 * i + 2) * (2 * i + 3) := by nlinarith
-  nlinarith [mul_le_mul_of_nonneg_left hsq hP, mul_le_mul_of_nonneg_left hF hP]
+private noncomputable def p : ℝ := 3.141592653589794
 
-theorem tend (x : ℝ) : Filter.Tendsto (fun n => ∑ i ∈ range n,
-    (-1) ^ i * (x ^ (2 * i + 1) / ((2 * i + 1).factorial : ℝ))) Filter.atTop (nhds (sin x)) := by
-  have := (Real.hasSum_sin x).tendsto_sum_nat
-  simpa [mul_div_assoc] using this
+private theorem pi_bounds : 0 < Real.pi ∧ Real.pi ≤ p ∧ p - Real.pi ≤ 1 / 10^15 := by
+  refine ⟨Real.pi_pos, ?_, ?_⟩ <;> unfold p
+  · linarith [Real.pi_lt_d20]
+  · linarith [Real.pi_gt_d20]
 
-theorem sin_lo (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (k : ℕ) :
-    ∑ i ∈ range (2 * k), (-1) ^ i * (x ^ (2 * i + 1) / ((2 * i + 1).factorial : ℝ)) ≤ sin x :=
-  (fanti x h0 h1).alternating_series_le_tendsto (tend x) k
+private noncomputable def lower (x : ℝ) : ℝ :=
+  1 - x^2 / 6 + x^4 / 120 - x^6 / 5040 + x^8 / 362880 -
+    x^10 / 39916800 + x^12 / 6227020800 - x^14 / 1307674368000
 
-theorem sin_hi (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) (k : ℕ) :
-    sin x ≤ ∑ i ∈ range (2 * k + 1), (-1) ^ i * (x ^ (2 * i + 1) / ((2 * i + 1).factorial : ℝ)) :=
-  (fanti x h0 h1).tendsto_le_alternating_series (tend x) k
+private noncomputable def upper (x : ℝ) : ℝ :=
+  lower x + x^14 / 1307674368000
 
-noncomputable def SL (x : ℝ) : ℝ := x ^ 1 / 1 - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 + x ^ 9 / 362880 - x ^ 11 / 39916800 + x ^ 13 / 6227020800 - x ^ 15 / 1307674368000 + x ^ 17 / 355687428096000 - x ^ 19 / 121645100408832000 + x ^ 21 / 51090942171709440000 - x ^ 23 / 25852016738884976640000
+/-- The even and odd partial sums enclose the sine series on the unit interval. -/
+private theorem sin_bounds {x : ℝ} (hx : 0 ≤ x) (h1 : x ≤ 1) :
+    x * lower x ≤ Real.sin x ∧ Real.sin x ≤ x * upper x := by
+  have ha : Antitone (fun n : ℕ => x ^ (2*n+1) / (Nat.factorial (2*n+1) : ℝ)) := by
+    refine antitone_nat_of_succ_le fun n => ?_
+    have hp : x ^ (2*(n+1)+1) ≤ x ^ (2*n+1) :=
+      pow_le_pow_of_le_one hx h1 (by omega)
+    have hf : (Nat.factorial (2*n+1) : ℝ) ≤ (Nat.factorial (2*(n+1)+1) : ℝ) := by
+      exact_mod_cast Nat.factorial_le (show 2*n+1 ≤ 2*(n+1)+1 by omega)
+    exact (div_le_div_of_nonneg_right hp (by positivity)).trans
+      (div_le_div_of_nonneg_left (pow_nonneg hx _) (by positivity) hf)
+  have ht := (Real.hasSum_sin x).tendsto_sum_nat
+  simp only [mul_div_assoc] at ht
+  have hl := ha.alternating_series_le_tendsto ht 4
+  have hu := ha.tendsto_le_alternating_series ht 3
+  constructor
+  · convert hl using 1
+    · rfl
+    · norm_num [Finset.sum_range_succ, lower, Nat.factorial]
+      ring
+  · convert hu using 1
+    · rfl
+    · norm_num [Finset.sum_range_succ, lower, upper, Nat.factorial]
+      ring
 
-noncomputable def UU (x : ℝ) : ℝ := (1 : ℝ) * x ^ 0 + (1 / 6 : ℝ) * x ^ 2 + (7 / 360 : ℝ) * x ^ 4 + (31 / 15120 : ℝ) * x ^ 6 + (127 / 604800 : ℝ) * x ^ 8 + (73 / 3421440 : ℝ) * x ^ 10 + (1414477 / 653837184000 : ℝ) * x ^ 12 + (8191 / 37362124800 : ℝ) * x ^ 14 + (16931177 / 762187345920000 : ℝ) * x ^ 16 + (5749691557 / 2554547108585472000 : ℝ) * x ^ 18 + (91546277357 / 401428831349145600000 : ℝ) * x ^ 20 + (3 / 100000000000 : ℝ) * x ^ 22
+private theorem sin_pi_approx (a : ℝ) (ha : 0 ≤ a) (ha1 : a ≤ 1) :
+    |Real.sin (a * Real.pi) - Real.sin (a * p)| ≤ 1 / 10^15 := by
+  refine (Real.abs_sin_sub_sin_le _ _).trans ?_
+  rw [← mul_sub, abs_mul, abs_of_nonneg ha, abs_of_nonpos (sub_nonpos.mpr pi_bounds.2.1),
+    neg_sub]
+  exact (mul_le_of_le_one_left (sub_nonneg.mpr pi_bounds.2.1) ha1).trans pi_bounds.2.2
 
-noncomputable def WW (x : ℝ) : ℝ := (77492856278503 / 11241310618137600000000000 : ℝ) * x ^ 0 + (-7697416478796850973 / 2205500178036124569600000000000 : ℝ) * x ^ 2 + (125308744627469767823 / 595485048069753633792000000000000 : ℝ) * x ^ 4 + (-145539636460785277 / 27067502184988801536000000000000 : ℝ) * x ^ 6 + (8101859608267858577 / 104805368460276639547392000000000000 : ℝ) * x ^ 8 + (-194996321009533168897 / 272112847565954620497592320000000000000 : ℝ) * x ^ 10 + (129661310086639043 / 27887341520734479740436480000000000000 : ℝ) * x ^ 12 + (-7788784837749823909 / 348984727003336800788162150400000000000000 : ℝ) * x ^ 14 + (212856286658498401049 / 2579695102008665631426094615756800000000000000 : ℝ) * x ^ 16 + (-2499647066244530513 / 10318780408034662525704378463027200000000000000 : ℝ) * x ^ 18 + (93783490351922347 / 162152263554830411118211661561856000000000000000 : ℝ) * x ^ 20 + (-1 / 861733891296165888000000000000000 : ℝ) * x ^ 22
+private theorem comparison_bounds :
+    0.427509655269 < comparisonValue ∧ comparisonValue < 0.428 := by
+  let x := 13 * p / 46
+  let y := 6 * p / 53
+  have hx := sin_bounds (x := x) (by norm_num [x, p]) (by norm_num [x, p])
+  have hy := sin_bounds (x := y) (by norm_num [y, p]) (by norm_num [y, p])
+  have h₁ := abs_le.mp (sin_pi_approx (13 / 46) (by norm_num) (by norm_num))
+  have h₂ := abs_le.mp (sin_pi_approx (6 / 53) (by norm_num) (by norm_num))
+  simp only [div_mul_eq_mul_div] at h₁ h₂
+  dsimp [x, y] at hx hy
+  have hlo : (0.427509655269 : ℝ) < x * lower x - y * upper y - 2 / 10^15 := by
+    norm_num [x, y, p, lower, upper]
+  have hhi : x * upper x - y * lower y + 2 / 10^15 < (0.428 : ℝ) := by
+    norm_num [x, y, p, lower, upper]
+  dsimp [x, y] at hlo hhi
+  unfold comparisonValue
+  exact ⟨by linarith only [hlo, hx.1, hy.2, h₁.1, h₂.2],
+    by linarith only [hhi, hx.2, hy.1, h₁.2, h₂.1]⟩
 
-theorem SL_le (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : SL x ≤ sin x := by
-  have h := sin_lo x h0 h1 6
-  have e : (∑ i ∈ range (2 * 6), (-1) ^ i * (x ^ (2 * i + 1) / ((2 * i + 1).factorial : ℝ))) = SL x := by
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]
-    unfold SL
+/-- The Taylor polynomial of degree 22 for `x / sin x` at zero. -/
+private noncomputable def reciprocal (x : ℝ) : ℝ :=
+  1 + (1 / 6) * x^2 + (7 / 360) * x^4 + (31 / 15120) * x^6 +
+    (127 / 604800) * x^8 + (73 / 3421440) * x^10 + (1414477 / 653837184000) * x^12 +
+    (8191 / 37362124800) * x^14 + (3485831 / 156920924160000) * x^16 +
+    (1780091 / 790881457766400) * x^18 + (991988329 / 4349848017715200000) * x^20 +
+    (120611459 / 5219817621258240000) * x^22
+
+private noncomputable def scale : ℝ := 0.999999999997
+
+/-- After multiplication, the coefficients through degree 22 agree with the constant 1. -/
+private theorem reciprocal_certificate {x : ℝ} (hx : 0 ≤ x) (h1 : x ≤ 1) :
+    scale ≤ reciprocal x * lower x := by
+  have identity : reciprocal x * lower x =
+      1 - (667239508421 / 285002042120699904000000) * x^24 +
+        (196204733987 / 1282509189543149568000000) * x^26 -
+        (16188191 / 4037809333469184000000) * x^28 +
+        (10967528161 / 188101347799661936640000000) * x^30 -
+        (23801275247 / 43755267365090592030720000000) * x^32 +
+        (5028754249 / 1422046189365444240998400000000) * x^34 -
+        (120611459 / 6825821708954132356792320000000) * x^36 := by
+    unfold reciprocal lower
+    ring
+  have pow_le (n : ℕ) : x^n ≤ 1 := pow_le_one₀ hx h1
+  have pow_ge (n : ℕ) : 0 ≤ x^n := pow_nonneg hx n
+  rw [identity]
+  calc
+    scale ≤ 1 - (667239508421 / 285002042120699904000000) -
+        (16188191 / 4037809333469184000000) - (23801275247 / 43755267365090592030720000000) -
+        (120611459 / 6825821708954132356792320000000) := by
+      norm_num [scale]
+    _ ≤ _ := by
+      linarith only [
+        mul_le_mul_of_nonneg_left (pow_le 24)
+          (show (0 : ℝ) ≤ 667239508421 / 285002042120699904000000 by norm_num),
+        mul_nonneg (show (0 : ℝ) ≤ 196204733987 / 1282509189543149568000000 by norm_num)
+          (pow_ge 26),
+        mul_le_mul_of_nonneg_left (pow_le 28)
+          (show (0 : ℝ) ≤ 16188191 / 4037809333469184000000 by norm_num),
+        mul_nonneg (show (0 : ℝ) ≤ 10967528161 / 188101347799661936640000000 by norm_num)
+          (pow_ge 30),
+        mul_le_mul_of_nonneg_left (pow_le 32)
+          (show (0 : ℝ) ≤ 23801275247 / 43755267365090592030720000000 by norm_num),
+        mul_nonneg (show (0 : ℝ) ≤ 5028754249 / 1422046189365444240998400000000 by norm_num)
+          (pow_ge 34),
+        mul_le_mul_of_nonneg_left (pow_le 36)
+          (show (0 : ℝ) ≤ 120611459 / 6825821708954132356792320000000 by norm_num)]
+
+private noncomputable def majorant (x : ℝ) : ℝ :=
+  (x - x^2 / p) * reciprocal x / scale
+
+private theorem integral_majorant :
+    (∫ x in (0 : ℝ)..1, majorant x) < 0.427509655121 := by
+  have expand (x : ℝ) : (x - x^2 / p) * reciprocal x =
+      1 * (x^1 - x^2 / p) + (1 / 6) * (x^3 - x^4 / p) +
+        (7 / 360) * (x^5 - x^6 / p) + (31 / 15120) * (x^7 - x^8 / p) +
+        (127 / 604800) * (x^9 - x^10 / p) + (73 / 3421440) * (x^11 - x^12 / p) +
+        (1414477 / 653837184000) * (x^13 - x^14 / p) +
+        (8191 / 37362124800) * (x^15 - x^16 / p) +
+        (3485831 / 156920924160000) * (x^17 - x^18 / p) +
+        (1780091 / 790881457766400) * (x^19 - x^20 / p) +
+        (991988329 / 4349848017715200000) * (x^21 - x^22 / p) +
+        (120611459 / 5219817621258240000) * (x^23 - x^24 / p) := by
+    unfold reciprocal
+    ring
+  simp only [majorant, intervalIntegral.integral_div, expand]
+  simp (disch := exact Continuous.intervalIntegrable (by fun_prop) _ _) only
+    [intervalIntegral.integral_add, intervalIntegral.integral_sub,
+      intervalIntegral.integral_const_mul, intervalIntegral.integral_div, integral_pow]
+  norm_num [p, scale]
+
+private theorem sinc_pos_on {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) 1) :
+    0 < Real.sinc x := by
+  rcases eq_or_lt_of_le hx.1 with h | h
+  · rw [← h, Real.sinc_zero]
     norm_num
-    ring
-  linarith
+  · rw [Real.sinc_of_ne_zero h.ne']
+    exact div_pos (Real.sin_pos_of_pos_of_lt_pi h (by linarith [hx.2, Real.pi_gt_d20])) h
 
-theorem ident (x : ℝ) : UU x * SL x - x = x ^ 23 * WW x := by
-  unfold UU SL WW
-  ring
-
-theorem WW_nonneg (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : 0 ≤ WW x := by
-  have hp : ∀ n : ℕ, 0 ≤ x ^ n ∧ x ^ n ≤ 1 := fun n => ⟨pow_nonneg h0 n, pow_le_one₀ h0 h1⟩
-  unfold WW
-  norm_num
-  linarith [(hp 2).1, (hp 2).2, (hp 4).1, (hp 4).2, (hp 6).1, (hp 6).2, (hp 8).1, (hp 8).2, (hp 10).1, (hp 10).2, (hp 12).1, (hp 12).2, (hp 14).1, (hp 14).2, (hp 16).1, (hp 16).2, (hp 18).1, (hp 18).2, (hp 20).1, (hp 20).2, (hp 22).1, (hp 22).2]
-
-theorem UU_pos (x : ℝ) : 0 < UU x := by
-  unfold UU
-  positivity
-
-theorem key (x : ℝ) (h0 : 0 ≤ x) (h1 : x ≤ 1) : x ≤ UU x * sin x := by
-  have h1' := ident x
-  have h2 := WW_nonneg x h0 h1
-  have h3 : 0 ≤ x ^ 23 * WW x := mul_nonneg (pow_nonneg h0 _) h2
-  have h4 := SL_le x h0 h1
-  have h5 := UU_pos x
-  nlinarith [mul_le_mul_of_nonneg_left h4 h5.le]
-
-noncomputable def f (x : ℝ) : ℝ := x ^ 2 * (π - x) / (π * sin x)
-
-noncomputable def g (x : ℝ) : ℝ := x * (π - x) * UU x / π
-
-theorem f_le_g (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) : f x ≤ g x := by
-  obtain ⟨h0, h1⟩ := hx
-  rcases h0.eq_or_lt with h | h
-  · subst h; simp [f, g]
-  have hs : 0 < sin x := sin_pos_of_pos_of_lt_pi h (by linarith [pi_gt_three])
-  have hpi := pi_pos
-  have hk := key x h0 h1
-  have hpx : 0 ≤ x * (π - x) := mul_nonneg h0 (by linarith [pi_gt_three])
-  unfold f g
-  rw [div_le_div_iff₀ (by positivity) hpi]
-  have := mul_le_mul_of_nonneg_left hk hpx
-  nlinarith [this]
-
-theorem f_nonneg (x : ℝ) (hx : x ∈ Set.Icc (0 : ℝ) 1) : 0 ≤ f x := by
-  obtain ⟨h0, h1⟩ := hx
-  rcases h0.eq_or_lt with h | h
-  · subst h; simp [f]
-  have hs : 0 < sin x := sin_pos_of_pos_of_lt_pi h (by linarith [pi_gt_three])
-  unfold f
-  have : 0 ≤ π - x := by linarith [pi_gt_three]
-  positivity
-
-theorem g_cont : Continuous g := by
-  unfold g UU
-  fun_prop
-
-def bq : ℕ → ℚ
-  | 0 => (1 : ℚ)
-  | 1 => (1 / 6 : ℚ)
-  | 2 => (7 / 360 : ℚ)
-  | 3 => (31 / 15120 : ℚ)
-  | 4 => (127 / 604800 : ℚ)
-  | 5 => (73 / 3421440 : ℚ)
-  | 6 => (1414477 / 653837184000 : ℚ)
-  | 7 => (8191 / 37362124800 : ℚ)
-  | 8 => (16931177 / 762187345920000 : ℚ)
-  | 9 => (5749691557 / 2554547108585472000 : ℚ)
-  | 10 => (91546277357 / 401428831349145600000 : ℚ)
-  | 11 => (3 / 100000000000 : ℚ)
-  | _ => 0
-
-theorem UU_sum (x : ℝ) : UU x = ∑ k ∈ range 12, (bq k : ℝ) * x ^ (2 * k) := by
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, bq]
-  unfold UU
-  push_cast
-  ring
-
-theorem g_sum (x : ℝ) : g x = ∑ k ∈ range 12,
-    ((bq k : ℝ) * x ^ (2 * k + 1) - (bq k : ℝ) / π * x ^ (2 * k + 2)) := by
-  unfold g
-  rw [UU_sum, Finset.mul_sum, Finset.sum_div]
-  apply Finset.sum_congr rfl
-  intro k _
-  have := pi_pos
-  field_simp
-  ring
-
-theorem int_g : ∫ x in (0 : ℝ)..1, g x = ∑ k ∈ range 12,
-    ((bq k : ℝ) / (2 * k + 2) - (bq k : ℝ) / π / (2 * k + 3)) := by
-  simp_rw [g_sum]
-  rw [intervalIntegral.integral_finsetSum (fun k _ => (by fun_prop : Continuous _).intervalIntegrable _ _)]
-  apply Finset.sum_congr rfl
-  intro k _
-  rw [intervalIntegral.integral_sub ((by fun_prop : Continuous _).intervalIntegrable _ _)
-    ((by fun_prop : Continuous _).intervalIntegrable _ _),
-    intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    integral_pow, integral_pow]
-  push_cast
-  norm_num
-  ring
-
-theorem disproof_main : ¬ (relativeError ≤ 3 * 10 ^ (-10 : ℤ)) := by
-  have hpl := pi_gt_d20
-  have hph := pi_lt_d20
-  -- integral upper bound
-  have hfi : IntervalIntegrable f MeasureTheory.volume 0 1 := by
-    apply (g_cont.intervalIntegrable 0 1).mono_fun
-    · have hm : Measurable f := by unfold f; fun_prop
-      exact hm.aestronglyMeasurable
-    · rw [Set.uIoc_of_le zero_le_one]
-      refine (MeasureTheory.ae_restrict_iff' measurableSet_Ioc).2 (Filter.Eventually.of_forall ?_)
-      intro x hx
-      have hx' : x ∈ Set.Icc (0 : ℝ) 1 := ⟨hx.1.le, hx.2⟩
-      show ‖f x‖ ≤ ‖g x‖
-      rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_of_nonneg (f_nonneg x hx'),
-        abs_of_nonneg (le_trans (f_nonneg x hx') (f_le_g x hx'))]
-      exact f_le_g x hx'
-  have hI : integralValue ≤ ∫ x in (0 : ℝ)..1, g x := by
+private theorem integral_upper : integralValue < 0.427509655121 := by
+  let f (x : ℝ) := (x - x^2 / Real.pi) / Real.sinc x
+  have hf : ContinuousOn f (Set.Icc (0 : ℝ) 1) :=
+    (show Continuous (fun x : ℝ => x - x^2 / Real.pi) by fun_prop).continuousOn.div
+      Real.continuous_sinc.continuousOn (fun _ hx => (sinc_pos_on hx).ne')
+  have heq : integralValue = ∫ x in (0 : ℝ)..1, f x := by
     unfold integralValue
-    exact intervalIntegral.integral_mono_on zero_le_one hfi (g_cont.intervalIntegrable 0 1)
-      (fun x hx => f_le_g x hx)
-  rw [int_g] at hI
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, bq] at hI
-  push_cast at hI
-  have hpl' : (314159265358979323846 / 100000000000000000000 : ℝ) < π := by
-    have := hpl; norm_num at this ⊢; linarith
-  have hph' : π < (314159265358979323847 / 100000000000000000000 : ℝ) := by
-    have := hph; norm_num at this ⊢; linarith
-  have hAB : integralValue ≤ (526616557906523720702870477 / 965938125433881600000000000 : ℝ)
-      - (195999588513298196950972169347 / 530168312027914560000000000000 : ℝ) / π := by
-    refine le_trans hI (le_of_eq ?_)
-    ring
-  have hBp : (195999588513298196950972169347 / 530168312027914560000000000000 : ℝ) /
-      (314159265358979323847 / 100000000000000000000 : ℝ) <
-      (195999588513298196950972169347 / 530168312027914560000000000000 : ℝ) / π :=
-    div_lt_div_of_pos_left (by norm_num) pi_pos hph'
-  have hq1 : (2042035224833365604999 / 2300000000000000000000 : ℝ) ≤ 13 * π / 46 := by
-    linarith
-  have hq2 : 6 * π / 53 ≤ (942477796076937971541 / 2650000000000000000000 : ℝ) := by
-    linarith
-  have hs1 : sin (2042035224833365604999 / 2300000000000000000000 : ℝ) ≤ sin (13 * π / 46) := by
-    apply Real.sin_le_sin_of_le_of_le_pi_div_two
-    · linarith [pi_pos]
-    · linarith [pi_pos]
-    · exact hq1
-  have hs2 : sin (6 * π / 53) ≤ sin (942477796076937971541 / 2650000000000000000000 : ℝ) := by
-    apply Real.sin_le_sin_of_le_of_le_pi_div_two
-    · linarith [pi_pos]
-    · linarith [pi_pos]
-    · exact hq2
-  have hl1 := sin_lo (2042035224833365604999 / 2300000000000000000000 : ℝ) (by norm_num) (by norm_num) 4
-  have hu2 := sin_hi (942477796076937971541 / 2650000000000000000000 : ℝ) (by norm_num) (by norm_num) 4
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hl1 hu2
-  norm_num at hl1 hu2
-  have hc : comparisonValue = sin (13 * π / 46) - sin (6 * π / 53) := rfl
-  have h3 : (3 : ℝ) * 10 ^ (-10 : ℤ) = 3 / 10000000000 := by norm_num
-  intro hle
-  unfold relativeError at hle
-  rw [h3] at hle
-  have hcpos : 0 < comparisonValue := by rw [hc]; linarith
-  have hlt : integralValue < comparisonValue * (1 - 3 / 10000000000) := by
-    rw [hc]; linarith
-  rw [abs_of_neg (by linarith), abs_of_pos hcpos, div_le_iff₀ hcpos] at hle
-  linarith
+    apply intervalIntegral.integral_congr
+    intro x hx
+    by_cases h : x = 0
+    · simp [h, f]
+    · have hp := Real.pi_pos.ne'
+      dsimp [f]
+      rw [Real.sinc_of_ne_zero h]
+      field_simp
+  rw [heq]
+  refine lt_of_le_of_lt (intervalIntegral.integral_mono_on (by norm_num) ?_ ?_ ?_) integral_majorant
+  · exact hf.intervalIntegrable_of_Icc (by norm_num)
+  · exact (show Continuous majorant by unfold majorant reciprocal; fun_prop).intervalIntegrable _ _
+  · intro x hx
+    have hs := sinc_pos_on hx
+    have hl : lower x ≤ Real.sinc x := by
+      rcases eq_or_lt_of_le hx.1 with h | h
+      · norm_num [← h, lower]
+      · rw [Real.sinc_of_ne_zero h.ne', le_div_iff₀ h, mul_comm]
+        exact (sin_bounds hx.1 hx.2).1
+    have hq : 0 ≤ reciprocal x := by
+      unfold reciprocal
+      positivity
+    have hr : 1 / Real.sinc x ≤ reciprocal x / scale := by
+      have h := (reciprocal_certificate hx.1 hx.2).trans (mul_le_mul_of_nonneg_left hl hq)
+      rw [div_le_div_iff₀ hs (show 0 < scale by norm_num [scale]), one_mul]
+      exact h
+    have hw : x - x^2 / Real.pi ≤ x - x^2 / p := by
+      exact sub_le_sub_left (div_le_div_of_nonneg_left (sq_nonneg x) pi_bounds.1 pi_bounds.2.1) _
+    have hp : (1 : ℝ) ≤ p := by norm_num [p]
+    have hn : 0 ≤ x - x^2 / p := by
+      rw [sub_nonneg, div_le_iff₀ (show 0 < p by positivity [p])]
+      nlinarith only [mul_nonneg hx.1 (sub_nonneg.mpr (hx.2.trans hp))]
+    calc
+      f x ≤ (x - x^2 / p) / Real.sinc x := div_le_div_of_nonneg_right hw hs.le
+      _ = (x - x^2 / p) * (1 / Real.sinc x) := by ring
+      _ ≤ (x - x^2 / p) * (reciprocal x / scale) := mul_le_mul_of_nonneg_left hr hn
+      _ = majorant x := by unfold majorant; ring
 
-end OMA.P269405
+end OMA.Mo269405
 
-open scoped Interval in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_269405.main) := OMA.P269405.disproof_main
+open OMA.Mo269405 in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_269405.main) := by
+  have hc : 0 < comparisonValue := by linarith [comparison_bounds.1]
+  have hi : integralValue < comparisonValue :=
+    integral_upper.trans (by linarith [comparison_bounds.1])
+  apply not_le.mpr
+  rw [relativeError, abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hi.le),
+    abs_of_pos hc, lt_div_iff₀ hc]
+  norm_num
+  linarith only [comparison_bounds.1, comparison_bounds.2, integral_upper]

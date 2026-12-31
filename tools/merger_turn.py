@@ -568,30 +568,39 @@ def rest_count(directory, name, mark_ns):
     return max(count, 1)
 
 
-def git_only(root, row, now):
-    """While Git pushes are refused and pull requests are merged through REST (tools/rest_merge.sh): this pull request, at
-    this head, can land by a push only, and gave its slot back less than half an hour ago. 15 minutes after the last refused
-    push the next group is pushed again, and every such row is free."""
+def git_only(root, name, row, now, route):
+    """Defer only a matching, still-pending turn on the configured fallback route."""
     fields = row.split(b"\t")
-    title = re.search(rb"#([1-9][0-9]{0,8})$", fields[6]) if len(fields) > 6 else None
-    if not title or not re.fullmatch(rb"[0-9a-f]{40}", fields[1]):
+    if len(fields) not in (7, 8) or fields[5] != b"success" or not re.fullmatch(rb"[0-9a-f]{40}", fields[1]):
         return False
+    mode = fields[7] if len(fields) == 8 else b""
+    if mode not in (b"", b"batch"):
+        return False
+    prefix = b"batch" if mode else b"check-proof"
+    title = re.fullmatch(prefix + rb" #([1-9][0-9]{0,8})", fields[6])
+    if not title:
+        return False
+    number = title[1].decode()
+    identity = f"{number}.{fields[1].decode()}"
     try:
-        if now - (root / "git-push-refused-at").stat().st_mtime >= 900:
+        note = root / "rest-merge-refused" / identity
+        if route == "group":
+            # A group can land replacements and heads refused by one-by-one REST.
+            if not (0 <= now - note.stat().st_mtime < 1800 and note.read_bytes() == b"api\n"):
+                return False
+        elif not any(0 <= now - item.stat().st_mtime < 1800 for item in (note, root / "rest-merge-git-only" / identity)
+                     if item.is_file()):
             return False
-    except OSError:
+        if not (root / "writer-turns" / name).read_text().startswith(number + "\t"):
+            return False
+        return not (root / "done" / f"pr.{identity}").exists()
+    except (OSError, ValueError):
         return False
-    for folder in ("rest-merge-git-only", "rest-merge-refused"):
-        try:
-            if now - (root / folder / f"{title[1].decode()}.{fields[1].decode()}").stat().st_mtime < 1800:
-                return True
-        except OSError:
-            pass
-    return False
 
 
 def backoff_ready(root, directory, name, row, now):
-    if git_only(root, row, now):
+    route = os.environ.get("OMA_RETRY_ROUTE")
+    if route in ("single", "group") and git_only(root, name, row, now, route):
         return False
     # 16 Dec: a review whose REST file list decided nothing waits, batch rows included (verdict_one.sh restnoverdict)
     try:

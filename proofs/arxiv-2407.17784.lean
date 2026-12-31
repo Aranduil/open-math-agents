@@ -84,19 +84,15 @@ lemma blocks (a t : ℕ) (hat : a ≠ t) (A B : List (List ℕ)) (hA0 : A ≠ []
 
 def fut (n t : ℕ) : List ℕ := range' (t + 1) (n - 1 - t)
 
-def befPre (t a : ℕ) : List ℕ :=
-  (range' (a + 1) (t - 1 - a)).reverse ++ t :: (range (a + 1)).reverse
+-- Cut the decreasing prefix at i and put t in the gap.
+def front (t i : ℕ) : List ℕ :=
+  (range' i (t-i)).reverse ++ t :: (range i).reverse
 
-def aftPre (t a : ℕ) : List ℕ :=
-  (range' a (t - a)).reverse ++ t :: (range a).reverse
-
-def bef (n t a : ℕ) : List ℕ := befPre t a ++ fut n t
-
-def aft (n t a : ℕ) : List ℕ := aftPre t a ++ fut n t
+def permAt (n t i : ℕ) : List ℕ := front t i ++ fut n t
 
 open Classical in
 noncomputable def stp (n : ℕ) (R : ℕ → ℕ → Prop) (t a : ℕ) : List (List ℕ) :=
-  if R t a then [bef n t a] else [bef n t a, aft n t a, bef n t a]
+  if R t a then [permAt n t (a+1)] else [permAt n t (a+1), permAt n t a, permAt n t (a+1)]
 
 noncomputable def stage (n : ℕ) (R : ℕ → ℕ → Prop) (t : ℕ) : List (List ℕ) :=
   (range t).flatMap (stp n R t)
@@ -105,59 +101,38 @@ noncomputable def perms (n : ℕ) (R : ℕ → ℕ → Prop) : List (List ℕ) :
   range n :: (range n).flatMap (stage n R)
 
 lemma mem_stp {n : ℕ} {R : ℕ → ℕ → Prop} {t a : ℕ} {P : List ℕ} (h : P ∈ stp n R t a) :
-    P = bef n t a ∨ P = aft n t a := by
+    ∃ i, a ≤ i ∧ i ≤ a+1 ∧ P = permAt n t i := by
   unfold stp at h
-  split_ifs at h <;> simp at h <;> tauto
+  split_ifs at h <;> simp at h
+  · exact ⟨a+1,by omega,le_rfl,h⟩
+  · rcases h with h|h|h
+    · exact ⟨a+1,by omega,le_rfl,h⟩
+    · exact ⟨a,le_rfl,by omega,h⟩
+    · exact ⟨a+1,by omega,le_rfl,h⟩
 
-lemma mem_befPre {t a z : ℕ} (h : a < t) : z ∈ befPre t a ↔ z ≤ t := by
-  simp only [befPre, mem_append, mem_cons, mem_reverse, mem_range'_1,
-    mem_range]; omega
-
-lemma mem_aftPre {t a z : ℕ} (h : a < t) : z ∈ aftPre t a ↔ z ≤ t := by
-  simp only [aftPre, mem_append, mem_cons, mem_reverse, mem_range'_1,
-    mem_range]; omega
+lemma mem_front {t i z : ℕ} (h : i ≤ t) : z ∈ front t i ↔ z ≤ t := by
+  simp only [front,mem_append,mem_cons,mem_reverse,mem_range'_1,mem_range];omega
 
 lemma mem_fut {n t z : ℕ} : z ∈ fut n t ↔ t < z ∧ z < n := by
   simp only [fut, mem_range'_1]; omega
 
 lemma nd' (s m : ℕ) : (range' s m).Nodup := nodup_range' 1
 
-lemma nodup_bef (n t a : ℕ) (h : a < t) : (bef n t a).Nodup := by
-  simp only [bef, befPre, fut, nodup_append, nodup_cons, nodup_reverse,
-    nd', nodup_range, mem_append, mem_cons, mem_reverse,
-    mem_range'_1, mem_range]
+lemma nd (n t i : ℕ) (h : i ≤ t) : (permAt n t i).Nodup := by
+  simp only [permAt, front, fut, nodup_append, nodup_cons, nodup_reverse,
+    nd', nodup_range, mem_append, mem_cons, mem_reverse, mem_range'_1, mem_range]
   refine ⟨⟨trivial, ⟨by omega, trivial⟩, ?_⟩, trivial, ?_⟩ <;> intros <;> omega
-
-lemma nodup_aft (n t a : ℕ) (h : a < t) : (aft n t a).Nodup := by
-  simp only [aft, aftPre, fut, nodup_append, nodup_cons, nodup_reverse,
-    nd', nodup_range, mem_append, mem_cons, mem_reverse,
-    mem_range'_1, mem_range]
-  refine ⟨⟨trivial, ⟨by omega, trivial⟩, ?_⟩, trivial, ?_⟩ <;> intros <;> omega
-
-
-/-! ### Order of a pair inside one permutation -/
 
 lemma pw_sub {r : ℕ → ℕ → Prop} : ∀ {l : List ℕ}, l.Pairwise r → ∀ {x y : ℕ}, x ∈ l → y ∈ l →
     x ≠ y → ¬ r y x → [x, y] <+ l
   | [], _, _, _, hx, _, _, _ => by simp at hx
   | c :: l, hl, x, y, hx, hy, hxy, hnr => by
     rw [pairwise_cons] at hl
-    by_cases hxc : x = c
-    · subst hxc
-      have hy' : y ∈ l := by
-        rcases mem_cons.1 hy with h | h
-        · exact absurd h.symm hxy
-        · exact h
-      exact List.Sublist.cons_cons _ (singleton_sublist.2 hy')
-    · have hx' : x ∈ l := by
-        rcases mem_cons.1 hx with h | h
-        · exact absurd h hxc
-        · exact h
-      have hy' : y ∈ l := by
-        rcases mem_cons.1 hy with h | h
-        · subst h; exact absurd (hl.1 x hx') hnr
-        · exact h
-      exact List.Sublist.cons _ (pw_sub hl.2 hx' hy' hxy hnr)
+    rcases mem_cons.mp hx with rfl|hxl
+    · exact .cons_cons _ (singleton_sublist.mpr ((mem_cons.mp hy).resolve_left hxy.symm))
+    · rcases mem_cons.mp hy with rfl|hy
+      · exact (hnr (hl.1 x hxl)).elim
+      · exact .cons _ (pw_sub hl.2 hxl hy hxy hnr)
 
 lemma app_sub {x y : ℕ} {L1 L2 : List ℕ} (hx : x ∈ L1) (hy : y ∈ L2) : [x, y] <+ L1 ++ L2 :=
   (singleton_sublist.2 hx).append (singleton_sublist.2 hy)
@@ -212,63 +187,32 @@ lemma s0 : [a, t] <+ range n := by
   exact pw_sub (pw_lt 0 n) (by simp [mem_range'_1]; omega) (by simp [mem_range'_1]; omega)
     (by omega) (by omega)
 
-lemma s1 {s a' : ℕ} (hs : s < t) (ha' : a' < s) :
-    [a, t] <+ bef n s a' ∧ [a, t] <+ aft n s a' := by
-  have ht : t ∈ fut n s := mem_fut.2 ⟨hs, htn⟩
-  by_cases has : a ≤ s
-  · exact ⟨app_sub ((mem_befPre ha').2 has) ht, app_sub ((mem_aftPre ha').2 has) ht⟩
-  · have ha : a ∈ fut n s := mem_fut.2 ⟨by omega, by omega⟩
-    have := pw_sub (pw_lt (s + 1) (n - 1 - s)) ha ht (by omega) (by omega)
-    exact ⟨this.trans (sublist_append_right _ _), this.trans (sublist_append_right _ _)⟩
+lemma early {s i : ℕ} (hi : i ≤ s) (h : s < t ∨ s = t ∧ i ≤ a) :
+    [a,t] <+ permAt n s i := by
+  rcases h with hs|⟨rfl,hia⟩
+  · have ht : t ∈ fut n s := mem_fut.2 ⟨hs,htn⟩
+    by_cases ha : a ≤ s
+    · exact app_sub ((mem_front hi).2 ha) ht
+    · have hx : a ∈ fut n s := mem_fut.2 ⟨by omega, by omega⟩
+      exact (pw_sub (pw_lt (s+1) (n-1-s)) hx ht hat.ne (by omega)).trans (sublist_append_right _ _)
+  · refine (?_ : [a,s] <+ front s i).trans (sublist_append_left _ _)
+    exact app_sub (by simp [mem_range'_1];omega) mem_cons_self
 
-lemma s2 {a' : ℕ} (ha' : a' < a) : [a, t] <+ bef n t a' ∧ [a, t] <+ aft n t a' := by
-  constructor
-  · refine (?_ : [a, t] <+ befPre t a').trans (sublist_append_left _ _)
-    exact app_sub (by simp [mem_range'_1]; omega) (mem_cons_self)
-  · refine (?_ : [a, t] <+ aftPre t a').trans (sublist_append_left _ _)
-    exact app_sub (by simp [mem_range'_1]; omega) (mem_cons_self)
-
-lemma s3 : [t, a] <+ bef n t a ∧ [a, t] <+ aft n t a := by
-  constructor
-  · refine (?_ : [t, a] <+ befPre t a).trans (sublist_append_left _ _)
-    refine List.Sublist.trans ?_ (sublist_append_right _ _)
-    exact List.Sublist.cons_cons _ (singleton_sublist.2 (by simp))
-  · refine (?_ : [a, t] <+ aftPre t a).trans (sublist_append_left _ _)
-    exact app_sub (by simp [mem_range'_1]; omega) (mem_cons_self)
-
-lemma s4 {a' : ℕ} (ha' : a < a') (ha't : a' < t) :
-    [t, a] <+ bef n t a' ∧ [t, a] <+ aft n t a' := by
-  constructor
-  · refine (?_ : [t, a] <+ befPre t a').trans (sublist_append_left _ _)
-    refine List.Sublist.trans ?_ (sublist_append_right _ _)
-    exact List.Sublist.cons_cons _ (singleton_sublist.2 (by simp; omega))
-  · refine (?_ : [t, a] <+ aftPre t a').trans (sublist_append_left _ _)
-    refine List.Sublist.trans ?_ (sublist_append_right _ _)
-    exact List.Sublist.cons_cons _ (singleton_sublist.2 (by simp; omega))
-
-lemma s5 {s a' : ℕ} (hs : t < s) (ha' : a' < s) :
-    [t, a] <+ bef n s a' ∧ [t, a] <+ aft n s a' := by
-  constructor
-  · refine (?_ : [t, a] <+ befPre s a').trans (sublist_append_left _ _)
-    have hpw : ((range' (a' + 1) (s - 1 - a')).reverse ++ (range (a' + 1)).reverse).Pairwise
-        (· > ·) := by
-      rw [pairwise_append]
-      refine ⟨pw_gt _ _, pw_gt0 _, ?_⟩
-      intro x hx y hy
-      simp [mem_range'_1] at hx hy; omega
-    have := pw_sub hpw (x := t) (y := a) (by simp [mem_range'_1]; omega)
-      (by simp [mem_range'_1]; omega) (by omega) (by omega)
-    exact this.trans (List.Sublist.append_left (sublist_cons_self _ _) _)
-  · refine (?_ : [t, a] <+ aftPre s a').trans (sublist_append_left _ _)
-    have hpw : ((range' a' (s - a')).reverse ++ (range a').reverse).Pairwise
-        (· > ·) := by
-      rw [pairwise_append]
-      refine ⟨pw_gt _ _, pw_gt0 _, ?_⟩
-      intro x hx y hy
-      simp [mem_range'_1] at hx hy; omega
-    have := pw_sub hpw (x := t) (y := a) (by simp [mem_range'_1]; omega)
-      (by simp [mem_range'_1]; omega) (by omega) (by omega)
-    exact this.trans (List.Sublist.append_left (sublist_cons_self _ _) _)
+lemma late {s i : ℕ} (hi : i ≤ s) (h : t < s ∨ s = t ∧ a < i) :
+    [t,a] <+ permAt n s i := by
+  refine (?_ : [t,a] <+ front s i).trans (sublist_append_left _ _)
+  rcases h with hs|⟨rfl,hai⟩
+  · have hs' : [t,a] <+ (range s).reverse :=
+      pw_sub (pw_gt0 s) (by simp;omega) (by simp;omega) hat.ne' (by omega)
+    have e : range s = range i ++ range' i (s-i) := by
+      rw [range_eq_range',range_eq_range']
+      conv_lhs => rw [show s = i+(s-i) by omega]
+      rw [← range'_append_1]
+      simp
+    rw [e,reverse_append] at hs'
+    exact hs'.trans (List.Sublist.append_left (sublist_cons_self _ _) _)
+  · exact (List.Sublist.cons_cons _ (singleton_sublist.mpr (by simp [hai]))).trans
+      (sublist_append_right _ _)
 
 end pair
 
@@ -282,13 +226,10 @@ lemma word_lt (n : ℕ) (R : ℕ → ℕ → Prop) : ∀ z ∈ word n R, z < n :
     mem_flatMap, stage, mem_range] at hz
   rcases hz with hz | ⟨P, ⟨s, hs, a', ha', hP⟩, hz⟩
   · exact hz
-  · rcases mem_stp hP with rfl | rfl
-    · rcases mem_append.1 hz with h | h
-      · have := (mem_befPre ha').1 h; omega
-      · exact (mem_fut.1 h).2
-    · rcases mem_append.1 hz with h | h
-      · have := (mem_aftPre ha').1 h; omega
-      · exact (mem_fut.1 h).2
+  · obtain ⟨i,h1,h2,rfl⟩ := mem_stp hP
+    rcases mem_append.1 hz with h|h
+    · have := (mem_front (show i ≤ s by omega)).1 h;omega
+    · exact (mem_fut.1 h).2
 
 lemma mem_word (n : ℕ) (R : ℕ → ℕ → Prop) (i : ℕ) (hi : i < n) : i ∈ word n R := by
   simp only [word, perms, flatten_cons, mem_append]
@@ -317,28 +258,20 @@ lemma core (n : ℕ) (R : ℕ → ℕ → Prop) (a t : ℕ) (hat : a < t) (htn :
       mem_range, stage] at hb
     rcases hb with rfl | ⟨P, hP, rfl⟩
     · exact filt _ nodup_range a t hne (s0 hat htn)
-    · rcases hP with ⟨s, hs, a', ha', hP⟩ | ⟨a', ha', hP⟩
-      · rcases mem_stp hP with rfl | rfl
-        · exact filt _ (nodup_bef _ _ _ ha') a t hne (s1 hat htn hs ha').1
-        · exact filt _ (nodup_aft _ _ _ ha') a t hne (s1 hat htn hs ha').2
-      · rcases mem_stp hP with rfl | rfl
-        · exact filt _ (nodup_bef _ _ _ (by omega)) a t hne (s2 hat htn ha').1
-        · exact filt _ (nodup_aft _ _ _ (by omega)) a t hne (s2 hat htn ha').2
+    · rcases hP with ⟨s, hs, a', ha', hP⟩ | ⟨a', ha', hP⟩ <;>
+        obtain ⟨i,h1,h2,rfl⟩ := mem_stp hP <;>
+        exact filt _ (nd _ _ _ (by omega)) a t hne (early hat htn (by omega) (by omega))
   have hB : ∀ b ∈ ((range' (a + 1) (t - 1 - a)).flatMap (stp n R t) ++
         (range' (t + 1) (n - 1 - t)).flatMap (stage n R)).map f, b = [t, a] := by
     intro b hb
     simp only [mem_map, mem_append, mem_flatMap, mem_range'_1,
       mem_range, stage] at hb
     rcases hb with ⟨P, hP, rfl⟩
-    rcases hP with ⟨a', ha', hP⟩ | ⟨s, hs, a', ha', hP⟩
-    · rcases mem_stp hP with rfl | rfl
-      · exact filt' _ (nodup_bef _ _ _ (by omega)) a t hne (s4 hat htn (by omega) (by omega)).1
-      · exact filt' _ (nodup_aft _ _ _ (by omega)) a t hne (s4 hat htn (by omega) (by omega)).2
-    · rcases mem_stp hP with rfl | rfl
-      · exact filt' _ (nodup_bef _ _ _ ha') a t hne (s5 hat htn (by omega) ha').1
-      · exact filt' _ (nodup_aft _ _ _ ha') a t hne (s5 hat htn (by omega) ha').2
-  have hb := filt' _ (nodup_bef n t a hat) a t hne (s3 hat htn).1
-  have ha := filt _ (nodup_aft n t a hat) a t hne (s3 hat htn).2
+    rcases hP with ⟨a', ha', hP⟩ | ⟨s, hs, a', ha', hP⟩ <;>
+      obtain ⟨i,h1,h2,rfl⟩ := mem_stp hP <;>
+      exact filt' _ (nd _ _ _ (by omega)) a t hne (late hat htn (by omega) (by omega))
+  have hb := filt' _ (nd n t (a+1) hat) a t hne (late hat htn hat (by omega))
+  have ha := filt _ (nd n t a hat.le) a t hne (early hat htn hat.le (by omega))
   have key := blocks a t hne _ _ (by simp) hA hB
   by_cases hR : R t a
   · have hS : (stp n R t a).map f = [[t, a]] := by

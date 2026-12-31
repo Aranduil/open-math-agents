@@ -11,7 +11,7 @@
 # 29 Dec, 04:33-06:56Z: series of 9 to 27 requests merged 3.2 on average. The others could land by Git only: replacements,
 # kept up to 13 minutes in their slot without being asked for, and pull requests that GitHub refuses here every time, back in
 # a slot 2 minutes after each refusal. Both now give their place back at once, noted (rest-merge-git-only, rest-merge-refused),
-# and tools/merger_turn.py queues them again after half an hour, or as soon as pushes are tried again.
+# and the retry sweep can defer a saved turn for up to half an hour while its fallback is configured, including a brief REST pause.
 # Each merged request gets its result at once, so its own worker credits it as after a push.
 # Switch: .github/merger-rest-push, one line "on <expiry> [merges a minute]" (a 10-digit Unix time; 1 to 8, 1 if not
 # given), read from the merger's own checkout before every merge. Absent, past or anything else: off, as today.
@@ -44,7 +44,8 @@ api_land_on() {
   [[ -z $(find "$root/api-land-wait" -mmin -5 2>/dev/null) ]] || return 1
   API_LAND_LINE=${ctl[0]}
 }
-api_land_first() { api_land_on && [[ -n $(find "$GITHUB_WORKSPACE/git-push-refused-at" -mmin -15 2>/dev/null) ]]; }
+git_push_refused_recently() { [[ -n $(find "$GITHUB_WORKSPACE/git-push-refused-at" -mmin -15 2>/dev/null) ]]; }
+api_land_first() { api_land_on && git_push_refused_recently; }
 # GitHub has just refused this group's push, main read again and unmoved: the window goes back, and the group is read and built
 # once more, for api_land_group.
 api_land_after() {
@@ -99,7 +100,7 @@ api_land_group() {
         else
           printf '%s\t%s\n' "$P.$H" "$API_LAND_LINE" > "$before"
           if [[ -n $found ]]; then
-            mkdir -p "$GITHUB_WORKSPACE/rest-merge-refused" && : > "$GITHUB_WORKSPACE/rest-merge-refused/$P.$H" || :
+            mkdir -p "$GITHUB_WORKSPACE/rest-merge-refused" && echo api > "$GITHUB_WORKSPACE/rest-merge-refused/$P.$H" || :
             finish_group DEFER "$found"
           fi
           (( api_again || TRY >= 10 )) || { api_again=1; rc=4; }
@@ -111,7 +112,7 @@ api_land_group() {
   rest_merge_log "whole group: $word${commit:+ ${commit:0:12}} requests=${#REQS[@]} s=$(( SECONDS - t ))"
   return "$rc"
 }
-rest_merge_on() {
+rest_merge_configured() {
   local root=${GITHUB_WORKSPACE:-} mode="" expiry="" rate="" extra="" stopped=""
   local -a ctl=()
   route_on && [[ -r base/tools/rest_merge.py ]] &&
@@ -123,11 +124,13 @@ rest_merge_on() {
     { read -r stopped < "$root/rest-merge-stopped"; } 2>/dev/null || return 1
     [[ $stopped != "${ctl[0]}" ]] || return 1
   fi
-  [[ -z $(find "$root/rest-merge-wait" -mmin -5 2>/dev/null) ]] || return 1
   REST_MERGE_LINE=${ctl[0]} REST_MERGE_RATE=$rate
 }
+rest_merge_on() {
+  rest_merge_configured && [[ -z $(find "$GITHUB_WORKSPACE/rest-merge-wait" -mmin -5 2>/dev/null) ]]
+}
 rest_merge_first() {  # a push was refused in the last 15 minutes: REST before the next one
-  rest_merge_on && [[ -n $(find "$GITHUB_WORKSPACE/git-push-refused-at" -mmin -15 2>/dev/null) ]]
+  rest_merge_on && git_push_refused_recently
 }
 rest_merge_after() { rest_merge_on && : > "$GITHUB_WORKSPACE/git-push-refused-at"; }  # GitHub has just refused this group's push
 rest_merge_room() {  # what one series can merge (240 s), and four more: some of the oldest may have to wait for Git

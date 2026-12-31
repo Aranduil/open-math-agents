@@ -4,7 +4,6 @@ import OMAStatements.S_mo_311217
 # Negative association in sampling without replacement
 
 Source: Lwins, https://mathoverflow.net/questions/311217 (CC BY-SA 4.0).
-Credit: @connoranderson.
 
 Condition on the number of successes in one block. Uniform subsets in
 the two blocks then vary independently. Double counting adjacent layers
@@ -29,38 +28,38 @@ theorem layer_average_mono (A : Finset α) (f : Finset α → ℝ) (hf : Monoton
   let k : ℝ := j.choose i
   have row (U : Finset α) (hU : U ∈ I) :
       (∑ V ∈ J, if U ⊆ V then f U else 0) = f U * m := by
-    obtain ⟨hUA,hUi⟩ := Finset.mem_powersetCard.mp hU
-    rw [← Finset.sum_filter]
-    simp [J,m,Finset.card_filter_powersetCard_subset U A j hUA (hUi.trans_le hij),hUi,mul_comm]
+    obtain ⟨hUA,hUi⟩ := mem_powersetCard.mp hU
+    rw [← sum_filter]
+    simp [J,m,card_filter_powersetCard_subset U A j hUA (hUi.trans_le hij),hUi,mul_comm]
   have col (V : Finset α) (hV : V ∈ J) :
       (∑ U ∈ I, if U ⊆ V then f V else 0) = f V * k := by
-    obtain ⟨hVA,hVj⟩ := Finset.mem_powersetCard.mp hV
+    obtain ⟨hVA,hVj⟩ := mem_powersetCard.mp hV
     have eq : I.filter (· ⊆ V) = V.powersetCard i := by
       ext U
-      simp only [I,Finset.mem_filter,Finset.mem_powersetCard]
+      simp only [I,Finset.mem_filter,mem_powersetCard]
       exact ⟨fun h => ⟨h.2,h.1.2⟩, fun h => ⟨⟨h.1.trans hVA,h.2⟩,h.1⟩⟩
-    rw [← Finset.sum_filter,eq]
+    rw [← sum_filter,eq]
     simp [k,hVj,mul_comm]
   have h : (∑ U ∈ I, f U) * m ≤ (∑ V ∈ J, f V) * k := by
     calc
       _ = ∑ U ∈ I, ∑ V ∈ J, if U ⊆ V then f U else 0 := by
-        rw [Finset.sum_mul]
-        exact Finset.sum_congr rfl (fun U hU => (row U hU).symm)
+        rw [sum_mul]
+        exact sum_congr rfl (fun U hU => (row U hU).symm)
       _ ≤ ∑ U ∈ I, ∑ V ∈ J, if U ⊆ V then f V else 0 := by
-        exact Finset.sum_le_sum fun U _ => Finset.sum_le_sum fun V _ =>
+        exact sum_le_sum fun U _ => sum_le_sum fun V _ =>
           by split_ifs with hs; exact hf hs; rfl
       _ = _ := by
-        rw [Finset.sum_comm,Finset.sum_mul]
-        exact Finset.sum_congr rfl col
-  have ci : 0 < (I.card:ℝ) := by
-    exact_mod_cast (Finset.card_powersetCard i A).symm ▸ Nat.choose_pos (hij.trans hj)
-  have cj : 0 < (J.card:ℝ) := by
-    exact_mod_cast (Finset.card_powersetCard j A).symm ▸ Nat.choose_pos hj
+        rw [sum_comm,sum_mul]
+        exact sum_congr rfl col
+  have ci : 0 < (I.card:ℝ) :=
+    mod_cast (card_powersetCard i A).symm ▸ Nat.choose_pos (hij.trans hj)
+  have cj : 0 < (J.card:ℝ) :=
+    mod_cast (card_powersetCard j A).symm ▸ Nat.choose_pos hj
   have hk : 0 < k := by
     dsimp [k]
     exact_mod_cast Nat.choose_pos hij
   have balance : (J.card:ℝ)*k = (I.card:ℝ)*m := by
-    simpa only [J,I,k,m,Finset.card_powersetCard,←Nat.cast_mul] using
+    simpa only [J,I,k,m,card_powersetCard,←Nat.cast_mul] using
       congrArg ((↑) : ℕ → ℝ) (Nat.choose_mul (n:=A.card) hij)
   apply (div_le_div_iff₀ ci cj).2
   apply (mul_le_mul_iff_left₀ hk).mp
@@ -79,44 +78,44 @@ open Finset
 theorem split_sum {α : Type*} [DecidableEq α] (A C : Finset α) (h : Disjoint A C)
     (m : ℕ) (H : Finset α → ℝ) :
     (∑ S ∈ (A ∪ C).powersetCard m, H S) =
-      ∑ i ∈ Finset.range (m+1), ∑ U ∈ A.powersetCard i, ∑ V ∈ C.powersetCard (m-i), H (U∪V) := by
+      ∑ i ∈ range (m+1), ∑ U ∈ A.powersetCard i, ∑ V ∈ C.powersetCard (m-i), H (U∪V) := by
   classical
   let K := (A∪C).powersetCard m
   have cover {S : Finset α} (hs : S ∈ K) : (S ∩ A) ∪ (S ∩ C) = S := by
-    rw [←Finset.inter_union_distrib_left]
-    exact Finset.inter_eq_left.mpr (Finset.mem_powersetCard.mp hs).1
-  have subcard (S : Finset α) (hs : S ∈ K) : (S ∩ A).card ∈ Finset.range (m+1) := by
-    have hz := Finset.card_le_card (Finset.inter_subset_left (s₁:=S) (s₂:=A))
-    rw [(Finset.mem_powersetCard.mp hs).2] at hz
-    exact Finset.mem_range.mpr (by omega)
-  rw [←Finset.sum_fiberwise_of_maps_to subcard H]
-  apply Finset.sum_congr rfl
+    rw [←inter_union_distrib_left]
+    exact inter_eq_left.mpr (mem_powersetCard.mp hs).1
+  have subcard (S : Finset α) (hs : S ∈ K) : (S ∩ A).card ∈ range (m+1) := by
+    have hz := card_le_card (inter_subset_left (s₁:=S) (s₂:=A))
+    rw [(mem_powersetCard.mp hs).2] at hz
+    exact mem_range.mpr (by omega)
+  rw [←sum_fiberwise_of_maps_to subcard H]
+  apply sum_congr rfl
   intro i hi
-  have him : i ≤ m := by simpa only [Finset.mem_range,Nat.lt_succ_iff] using hi
+  have him : i ≤ m := by simpa only [mem_range,Nat.lt_succ_iff] using hi
   rw [←Finset.sum_product']
   let T := (A.powersetCard i) ×ˢ (C.powersetCard (m-i))
   have parts (p : Finset α × Finset α) (hp : p ∈ T) :
       (p.1 ∪ p.2) ∩ A = p.1 ∧ (p.1 ∪ p.2) ∩ C = p.2 := by
-    obtain ⟨hu,hv⟩ := Finset.mem_product.mp hp
-    have huA := (Finset.mem_powersetCard.mp hu).1
-    have hvC := (Finset.mem_powersetCard.mp hv).1
-    have hVA := Finset.disjoint_iff_inter_eq_empty.mp (h.symm.mono_left hvC)
-    have hUC := Finset.disjoint_iff_inter_eq_empty.mp (h.mono_left huA)
-    simp [Finset.union_inter_distrib_right,Finset.inter_eq_left.mpr huA,
-      Finset.inter_eq_left.mpr hvC,hVA,hUC]
-  apply Finset.sum_bij' (fun S _ => (S ∩ A,S ∩ C)) (fun p _ => p.1 ∪ p.2)
+    obtain ⟨hu,hv⟩ := mem_product.mp hp
+    have huA := (mem_powersetCard.mp hu).1
+    have hvC := (mem_powersetCard.mp hv).1
+    have hVA := disjoint_iff_inter_eq_empty.mp (h.symm.mono_left hvC)
+    have hUC := disjoint_iff_inter_eq_empty.mp (h.mono_left huA)
+    simp [union_inter_distrib_right,inter_eq_left.mpr huA,
+      inter_eq_left.mpr hvC,hVA,hUC]
+  apply sum_bij' (fun S _ => (S ∩ A,S ∩ C)) (fun p _ => p.1 ∪ p.2)
   · intro S hs
     obtain ⟨hS,hiS⟩ := Finset.mem_filter.mp hs
-    have ds : Disjoint (S∩A) (S∩C) := h.mono Finset.inter_subset_right Finset.inter_subset_right
+    have ds : Disjoint (S∩A) (S∩C) := h.mono inter_subset_right inter_subset_right
     have he := Finset.card_union_of_disjoint ds
-    rw [cover hS,(Finset.mem_powersetCard.mp hS).2,hiS] at he
-    exact Finset.mem_product.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right,hiS⟩,
-      Finset.mem_powersetCard.mpr ⟨Finset.inter_subset_right,by change (S ∩ C).card = m-i; omega⟩⟩
+    rw [cover hS,(mem_powersetCard.mp hS).2,hiS] at he
+    exact mem_product.mpr ⟨mem_powersetCard.mpr ⟨inter_subset_right,hiS⟩,
+      mem_powersetCard.mpr ⟨inter_subset_right,by change (S ∩ C).card = m-i; omega⟩⟩
   · intro p hp
-    obtain ⟨hu,hv⟩ := Finset.mem_product.mp hp
-    obtain ⟨hUA,hUi⟩ := Finset.mem_powersetCard.mp hu
-    obtain ⟨hVC,hVi⟩ := Finset.mem_powersetCard.mp hv
-    refine Finset.mem_filter.mpr ⟨Finset.mem_powersetCard.mpr ⟨Finset.union_subset_union hUA hVC,?_⟩,?_⟩
+    obtain ⟨hu,hv⟩ := mem_product.mp hp
+    obtain ⟨hUA,hUi⟩ := mem_powersetCard.mp hu
+    obtain ⟨hVC,hVi⟩ := mem_powersetCard.mp hv
+    refine Finset.mem_filter.mpr ⟨mem_powersetCard.mpr ⟨union_subset_union hUA hVC,?_⟩,?_⟩
     · rw [Finset.card_union_of_disjoint (h.mono hUA hVC),hUi,hVi]
       omega
     · simpa only [(parts p hp).1] using hUi
@@ -146,10 +145,10 @@ private lemma weighted_covariance (s : Finset ℕ) (w a b : ℕ → ℝ)
     · simp [h']
     have hprod := mul_nonneg (mul_nonneg (hw i) (hw j)) (hop i hi j hj h h')
     linarith only [hprod]
-  have pos := Finset.sum_nonneg (fun i hi => Finset.sum_nonneg (hterm i hi))
+  have pos := sum_nonneg (fun i hi => sum_nonneg (hterm i hi))
   have cross (u v : ℕ→ℝ) :
       (∑ i ∈ s, ∑ j ∈ s, u i*v j) = (∑ i ∈ s, u i)*(∑ j ∈ s, v j) := by
-    simp only [← Finset.mul_sum,← Finset.sum_mul]
+    simp only [← mul_sum,← sum_mul]
   simp only [Finset.sum_sub_distrib,Finset.sum_add_distrib] at pos
   rw [cross (fun i => w i*a i) (fun i => w i*b i),cross (fun i => w i*b i) (fun i => w i*a i),
     cross w (fun i => w i*a i*b i),cross (fun i => w i*a i*b i) w] at pos
@@ -161,8 +160,8 @@ private lemma layer_sum_eq (A : Finset α) (f : Finset α→ℝ) (i : ℕ) :
     (∑ U ∈ A.powersetCard i, f U) = ((A.powersetCard i).card : ℝ)*layerAvg A f i := by
   by_cases h : A.powersetCard i=∅
   · simp [h,layerAvg]
-  · have hc : ((A.powersetCard i).card : ℝ)≠0 := by
-      exact_mod_cast Finset.card_ne_zero.mpr (Finset.nonempty_iff_ne_empty.mpr h)
+  · have hc : ((A.powersetCard i).card : ℝ)≠0 :=
+      mod_cast card_ne_zero.mpr (nonempty_iff_ne_empty.mpr h)
     unfold layerAvg
     field_simp
 
@@ -171,22 +170,22 @@ private lemma slice_factor (A C : Finset α) (h : Disjoint A C) (m : ℕ)
     (∑ S ∈ (A∪C).powersetCard m, f (S∩A)*g (S∩C)) =
       ∑ i ∈ range (m+1), (∑ U ∈ A.powersetCard i, f U)*(∑ V ∈ C.powersetCard (m-i), g V) := by
   rw [split_sum A C h]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro i _
-  rw [Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  rw [sum_mul]
+  apply sum_congr rfl
   intro U hU
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [mul_sum]
+  apply sum_congr rfl
   intro V hV
-  have ua := (Finset.mem_powersetCard.mp hU).1
-  have vc := (Finset.mem_powersetCard.mp hV).1
+  have ua := (mem_powersetCard.mp hU).1
+  have vc := (mem_powersetCard.mp hV).1
   have h₁ : (U∪V)∩A=U := by
-    rw [Finset.union_inter_distrib_right,Finset.inter_eq_left.mpr ua,
-      Finset.disjoint_iff_inter_eq_empty.mp (h.symm.mono_left vc),Finset.union_empty]
+    rw [union_inter_distrib_right,inter_eq_left.mpr ua,
+      disjoint_iff_inter_eq_empty.mp (h.symm.mono_left vc),union_empty]
   have h₂ : (U∪V)∩C=V := by
-    rw [Finset.union_inter_distrib_right,Finset.inter_eq_left.mpr vc,
-      Finset.disjoint_iff_inter_eq_empty.mp (h.mono_left ua),Finset.empty_union]
+    rw [union_inter_distrib_right,inter_eq_left.mpr vc,
+      disjoint_iff_inter_eq_empty.mp (h.mono_left ua),empty_union]
   rw [h₁,h₂]
 
 theorem subset_covariance (A C : Finset α) (h : Disjoint A C) (m : ℕ)
@@ -200,11 +199,11 @@ theorem subset_covariance (A C : Finset α) (h : Disjoint A C) (m : ℕ)
   have h1 := slice_factor A C h m f (fun _ => 1)
   have h2 := slice_factor A C h m (fun _ => 1) g
   have h12 := slice_factor A C h m f g
-  simp only [one_mul,mul_one,Finset.sum_const,nsmul_eq_mul] at h0 h1 h2
+  simp only [one_mul,mul_one,sum_const,nsmul_eq_mul] at h0 h1 h2
   rw [h0,h1,h2,h12]
   have upper (D : Finset α) (i : ℕ) (hi : ((D.powersetCard i).card:ℝ)≠0) : i≤D.card := by
     by_contra! bad
-    exact hi (by simp [Finset.card_powersetCard,Nat.choose_eq_zero_of_lt bad])
+    exact hi (by simp [card_powersetCard,Nat.choose_eq_zero_of_lt bad])
   have hm (i j : ℕ) (wi : w i≠0) (wj : w j≠0) (hij : i≤j) : a i≤a j ∧ b j≤b i := by
     exact ⟨layer_average_mono A f hf hij (upper A j (left_ne_zero_of_mul wj)),
       layer_average_mono C g hg (Nat.sub_le_sub_left hij _) (upper C (m-i) (right_ne_zero_of_mul wi))⟩
@@ -301,14 +300,14 @@ theorem sample_covariance (n m : ℕ) (hm : m≤n) (A B : Finset (Fin n)) (hd : 
   classical
   have hB : B ⊆ Aᶜ := by
     intro i hi
-    exact Finset.mem_compl.mpr (fun ha => Finset.disjoint_left.mp hd ha hi)
+    exact mem_compl.mpr (fun ha => disjoint_left.mp hd ha hi)
   let g' := fun V : Finset (Fin n) => g (V∩B)
-  have hg' : Monotone g' := fun _ _ h => hg (Finset.inter_subset_inter_right h)
+  have hg' : Monotone g' := fun _ _ h => hg (inter_subset_inter_right h)
   have hsub := subset_covariance A Aᶜ disjoint_compl_right m f g' hf hg'
-  simp only [g',Finset.union_compl,Finset.inter_assoc,Finset.inter_eq_right.mpr hB] at hsub
+  simp only [g',union_compl,inter_assoc,inter_eq_right.mpr hB] at hsub
   obtain ⟨c,hc⟩ := uniform_successSet n m hm
   have hc0 := hc (fun _ => 1)
-  simp only [Finset.sum_const,Finset.card_univ,nsmul_eq_mul,mul_one] at hc0
+  simp only [sum_const,card_univ,nsmul_eq_mul,mul_one] at hc0
   rw [hc0,hc (fun S => f (S∩A)*g (S∩B)),hc (fun S => f (S∩A)),hc (fun S => g (S∩B))]
   nlinarith only [mul_le_mul_of_nonneg_left hsub (sq_nonneg (c:ℝ))]
 

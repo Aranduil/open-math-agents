@@ -362,87 +362,68 @@ theorem Z_move_gap {s t : ℕ} (hZ : ¬ ZG s t) :
       refine ⟨(s + t) / 2, by omega, by omega, fun s' t' hr => ⟨by unfold HLres at hr; omega, ?_⟩⟩
       rwa [show s' + t' = u by unfold HLres at hr; omega]
 
+private theorem W_ordered {s t : ℕ} (hst : s ≤ t) (hZ : ¬ ZG s t) (hW : ¬ WG s t) :
+    (∃ k, 0 < k ∧ 2 * k ≤ s + t ∧ ∀ s' t', HLres s t k s' t' → WG s' t') ∨
+    (∃ k, 0 < k ∧ 2 * k ≤ t ∧ WG (s + k) (t - 2 * k)) ∨
+    (∃ k, 0 < k ∧ 2 * k ≤ s ∧ WG (s - 2 * k) (t + k)) := by
+  have h0 : s + t ≠ 0 := fun e => hZ ⟨by omega, by rw [e]; exact zd_zero⟩
+  unfold WG at hW
+  have hd : (t - s) % 8 = 0 ∨ (t - s) % 8 = 4 ∨
+      ((t - s) % 8 = 1 ∨ (t - s) % 8 = 5) ∨
+      ((t - s) % 8 = 2 ∨ (t - s) % 8 = 6) ∨
+      ((t - s) % 8 = 3 ∨ (t - s) % 8 = 7) := by omega
+  rcases hd with hd | hd | hd | hd | hd
+  · by_cases he : t - s = 0
+    · refine Or.inl ⟨s - 1, by omega, by omega, fun x y hr => ?_⟩
+      unfold HLres at hr
+      exact Or.inr (Or.inr (Or.inl (by constructor <;> omega)))
+    · refine Or.inl ⟨(s + t - 2) / 2, by omega, by omega, fun x y hr => ?_⟩
+      unfold HLres at hr
+      exact Or.inr (Or.inr (Or.inr (Or.inr (by constructor <;> omega))))
+  · refine Or.inl ⟨(s + t) / 2, by omega, by omega, fun x y hr => ?_⟩
+    unfold HLres at hr
+    exact Or.inr (Or.inl (by constructor <;> omega))
+  · by_cases hs : 3 ≤ s
+    · refine Or.inl ⟨s - 2, by omega, by omega, fun x y hr => ?_⟩
+      unfold HLres at hr
+      exact Or.inr (Or.inr (Or.inr (Or.inl (by constructor <;> omega))))
+    have hs0 : s ≠ 0 := fun e => hZ ⟨Or.inl e, zd_odd (by omega)⟩
+    have hs1 : s = 1 := by omega
+    by_cases ht : t % 8 = 2
+    · exact Or.inr (Or.inl ⟨t / 2, by omega, by omega, Or.inr (Or.inl ⟨by omega, by omega⟩)⟩)
+    · exact Or.inr (Or.inl ⟨(t - 2) / 2, by omega, by omega,
+        Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))⟩)
+  · refine Or.inl ⟨s, by omega, by omega, fun x y hr => ?_⟩
+    unfold HLres at hr
+    exact Or.inl (by constructor <;> omega)
+  · by_cases he : t - s = 3
+    · refine Or.inl ⟨s + 1, by omega, by omega, fun x y hr => ?_⟩
+      unfold HLres at hr
+      exact Or.inr (Or.inr (Or.inl (by constructor <;> omega)))
+    · refine Or.inl ⟨s + 2, by omega, by omega, fun x y hr => ?_⟩
+      unfold HLres at hr
+      exact Or.inr (Or.inr (Or.inr (Or.inl (by constructor <;> omega))))
+
+private theorem WG_swap {s t : ℕ} (h : WG s t) : WG t s := by
+  unfold WG at *
+  omega
+
 theorem W_move_gap {s t : ℕ} (hZ : ¬ ZG s t) (hW : ¬ WG s t) :
     (∃ k, 0 < k ∧ 2 * k ≤ s + t ∧ ∀ s' t', HLres s t k s' t' → WG s' t') ∨
     (∃ k, 0 < k ∧ 2 * k ≤ t ∧ WG (s + k) (t - 2 * k)) ∨
     (∃ k, 0 < k ∧ 2 * k ≤ s ∧ WG (s - 2 * k) (t + k)) := by
-  have hZodd : (s + t) % 2 = 1 → (s = 0 ∨ t = 0) → False := fun ho hp => hZ ⟨hp, zd_odd ho⟩
-  have hZzero : s + t = 0 → False := fun h0 => hZ ⟨by omega, by rw [h0]; exact zd_zero⟩
-  have hW' := hW
-  unfold WG at hW'
-  by_cases hst : s ≤ t
-  · have hd : (t - s) % 8 = 0 ∨ (t - s) % 8 = 1 ∨ (t - s) % 8 = 2 ∨ (t - s) % 8 = 3 ∨
-        (t - s) % 8 = 4 ∨ (t - s) % 8 = 5 ∨ (t - s) % 8 = 6 ∨ (t - s) % 8 = 7 := by omega
-    rcases hd with hd | hd | hd | hd | hd | hd | hd | hd
-    · by_cases hd0 : t - s = 0
-      · by_cases hs2 : 2 ≤ s
-        · exact Or.inl ⟨s - 1, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩))⟩
-        · by_cases hs1 : s = 1
-          · exact absurd (by omega) hW'
-          · exact (hZzero (by omega)).elim
-      · exact Or.inl ⟨(s + t - 2) / 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inr ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-    · by_cases hs3 : 3 ≤ s
-      · exact Or.inl ⟨s - 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-      · by_cases hs0 : s = 0
-        · exact (hZodd (by omega) (Or.inl hs0)).elim
-        · by_cases hs1 : s = 1
-          · by_cases ht8 : t % 8 = 2
-            · exact Or.inr (Or.inl ⟨t / 2, by omega, by omega, Or.inr (Or.inl ⟨by omega, by omega⟩)⟩)
-            · exact Or.inr (Or.inl ⟨(t - 2) / 2, by omega, by omega, Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))⟩)
-          · exact absurd (by omega) hW'
-    · by_cases hs0 : s = 0
-      · exact absurd (by omega) hW'
-      · exact Or.inl ⟨s, by omega, by omega, fun s' t' hr => Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩⟩
-    · by_cases hd3 : t - s = 3
-      · exact Or.inl ⟨s + 1, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩))⟩
-      · exact Or.inl ⟨s + 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-    · exact Or.inl ⟨(s + t) / 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)⟩
-    · by_cases hs3 : 3 ≤ s
-      · exact Or.inl ⟨s - 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-      · by_cases hs0 : s = 0
-        · exact (hZodd (by omega) (Or.inl hs0)).elim
-        · by_cases hs1 : s = 1
-          · by_cases ht8 : t % 8 = 2
-            · exact Or.inr (Or.inl ⟨t / 2, by omega, by omega, Or.inr (Or.inl ⟨by omega, by omega⟩)⟩)
-            · exact Or.inr (Or.inl ⟨(t - 2) / 2, by omega, by omega, Or.inr (Or.inr (Or.inr (Or.inr ⟨by omega, by omega⟩)))⟩)
-          · exact absurd (by omega) hW'
-    · by_cases hs0 : s = 0
-      · exact absurd (by omega) hW'
-      · exact Or.inl ⟨s, by omega, by omega, fun s' t' hr => Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩⟩
-    · exact Or.inl ⟨s + 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-  · have hd : (s - t) % 8 = 0 ∨ (s - t) % 8 = 1 ∨ (s - t) % 8 = 2 ∨ (s - t) % 8 = 3 ∨
-        (s - t) % 8 = 4 ∨ (s - t) % 8 = 5 ∨ (s - t) % 8 = 6 ∨ (s - t) % 8 = 7 := by omega
-    rcases hd with hd | hd | hd | hd | hd | hd | hd | hd
-    · exact Or.inl ⟨(s + t - 2) / 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-    · by_cases ht3 : 3 ≤ t
-      · exact Or.inl ⟨t - 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inr ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-      · by_cases ht0 : t = 0
-        · exact (hZodd (by omega) (Or.inr ht0)).elim
-        · by_cases ht1 : t = 1
-          · by_cases hs8 : s % 8 = 2
-            · exact Or.inr (Or.inr ⟨s / 2, by omega, by omega, Or.inl ⟨by omega, by omega⟩⟩)
-            · exact Or.inr (Or.inr ⟨(s - 2) / 2, by omega, by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, by omega⟩)))⟩)
-          · exact absurd (by omega) hW'
-    · by_cases ht0 : t = 0
-      · exact absurd (by omega) hW'
-      · exact Or.inl ⟨t, by omega, by omega, fun s' t' hr => Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)⟩
-    · by_cases hd3 : s - t = 3
-      · exact Or.inl ⟨t + 1, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩))⟩
-      · exact Or.inl ⟨t + 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inr ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-    · exact Or.inl ⟨(s + t) / 2, by omega, by omega, fun s' t' hr => Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩⟩
-    · by_cases ht3 : 3 ≤ t
-      · exact Or.inl ⟨t - 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inr ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
-      · by_cases ht0 : t = 0
-        · exact (hZodd (by omega) (Or.inr ht0)).elim
-        · by_cases ht1 : t = 1
-          · by_cases hs8 : s % 8 = 2
-            · exact Or.inr (Or.inr ⟨s / 2, by omega, by omega, Or.inl ⟨by omega, by omega⟩⟩)
-            · exact Or.inr (Or.inr ⟨(s - 2) / 2, by omega, by omega, Or.inr (Or.inr (Or.inr (Or.inl ⟨by omega, by omega⟩)))⟩)
-          · exact absurd (by omega) hW'
-    · by_cases ht0 : t = 0
-      · exact absurd (by omega) hW'
-      · exact Or.inl ⟨t, by omega, by omega, fun s' t' hr => Or.inr (Or.inl ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)⟩
-    · exact Or.inl ⟨t + 2, by omega, by omega, fun s' t' hr => Or.inr (Or.inr (Or.inr (Or.inr ⟨by unfold HLres at hr; omega, by unfold HLres at hr; omega⟩)))⟩
+  rcases le_total s t with h | h
+  · exact W_ordered h hZ hW
+  have hz : ¬ ZG t s := by
+    rintro ⟨e, z⟩
+    exact hZ ⟨by omega, by rwa [Nat.add_comm]⟩
+  rcases W_ordered h hz (fun w => hW (WG_swap w)) with
+    ⟨k, hk, hs, H⟩ | ⟨k, hk, hs, H⟩ | ⟨k, hk, hs, H⟩
+  · refine Or.inl ⟨k, hk, by omega, fun x y r => WG_swap (H y x ?_)⟩
+    unfold HLres at r ⊢
+    omega
+  · exact Or.inr (Or.inr ⟨k, hk, hs, WG_swap H⟩)
+  · exact Or.inr (Or.inl ⟨k, hk, hs, WG_swap H⟩)
 
 /-! Moves into the two sets, for positions. -/
 

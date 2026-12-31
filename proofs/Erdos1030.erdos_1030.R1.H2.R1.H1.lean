@@ -43,7 +43,7 @@ theorem delete_hits {α : Type*} [DecidableEq α] (F : Finset (Finset α))
 theorem weight_sup (M : ℕ) (q : ℝ) (S : Finset (Fin M)) :
     ∑ t ∈ (univ : Finset (Fin M)).powerset,
       (if S ⊆ t then q ^ t.card * (1 - q) ^ (univ \ t).card else 0) = q ^ S.card := by
-  have h := Finset.prod_add (fun _ : Fin M => q) (fun i => if i ∈ S then (0 : ℝ) else 1 - q)
+  have h := prod_add (fun _ : Fin M => q) (fun i => if i ∈ S then (0 : ℝ) else 1 - q)
     (univ : Finset (Fin M))
   have hl : ∏ i ∈ (univ : Finset (Fin M)), (q + (if i ∈ S then (0 : ℝ) else 1 - q)) =
       q ^ S.card := by
@@ -51,20 +51,20 @@ theorem weight_sup (M : ℕ) (q : ℝ) (S : Finset (Fin M)) :
       intro i
       split_ifs <;> ring
     simp_rw [hi]
-    rw [Finset.prod_ite_mem, Finset.univ_inter, Finset.prod_const]
+    rw [prod_ite_mem, univ_inter, prod_const]
   rw [hl] at h
   rw [h]
-  refine Finset.sum_congr rfl fun t _ => ?_
-  rw [Finset.prod_const]
+  refine sum_congr rfl fun t _ => ?_
+  rw [prod_const]
   split_ifs with hst
   · congr 1
-    rw [← Finset.prod_const]
-    refine Finset.prod_congr rfl fun i hi => ?_
-    have hit : i ∉ t := (Finset.mem_sdiff.mp hi).2
+    rw [← prod_const]
+    refine prod_congr rfl fun i hi => ?_
+    have hit : i ∉ t := (mem_sdiff.mp hi).2
     rw [if_neg (fun hiS => hit (hst hiS))]
-  · obtain ⟨i, hiS, hit⟩ := Finset.not_subset.mp hst
+  · obtain ⟨i, hiS, hit⟩ := not_subset.mp hst
     have hz : ∏ j ∈ (univ : Finset (Fin M)) \ t, (if j ∈ S then (0 : ℝ) else 1 - q) = 0 :=
-      Finset.prod_eq_zero (Finset.mem_sdiff.mpr ⟨Finset.mem_univ i, hit⟩) (if_pos hiS)
+      prod_eq_zero (mem_sdiff.mpr ⟨mem_univ i, hit⟩) (if_pos hiS)
     rw [hz, mul_zero]
 
 theorem main (M k n : ℕ) (ℋ₁ ℋ₂ : Finset (Finset (Fin M))) (q : ℝ)
@@ -89,10 +89,10 @@ theorem main (M k n : ℕ) (ℋ₁ ℋ₂ : Finset (Finset (Fin M))) (q : ℝ)
       have hc : ∀ t : Finset (Fin M),
           w t * (t.card : ℝ) = ∑ i : Fin M, (if {i} ⊆ t then w t else 0) := by
         intro t
-        simp only [Finset.singleton_subset_iff]
-        rw [Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const, nsmul_eq_mul, mul_comm]
-      rw [Finset.sum_congr rfl fun t _ => hc t, Finset.sum_comm]
-      rw [Finset.sum_congr rfl fun i _ => hsup {i}]
+        simp only [singleton_subset_iff]
+        rw [sum_ite_mem, univ_inter, sum_const, nsmul_eq_mul, mul_comm]
+      rw [sum_congr rfl fun t _ => hc t, sum_comm]
+      rw [sum_congr rfl fun i _ => hsup {i}]
       simp
     have hbad : ∀ (ℋ : Finset (Finset (Fin M))) (j : ℕ), (∀ S ∈ ℋ, S.card = j) →
         ∑ t ∈ P, w t * ((ℋ.filter (· ⊆ t)).card : ℝ) = ℋ.card * q ^ j := by
@@ -100,25 +100,25 @@ theorem main (M k n : ℕ) (ℋ₁ ℋ₂ : Finset (Finset (Fin M))) (q : ℝ)
       have hc : ∀ t : Finset (Fin M),
           w t * ((ℋ.filter (· ⊆ t)).card : ℝ) = ∑ S ∈ ℋ, (if S ⊆ t then w t else 0) := by
         intro t
-        rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
-      rw [Finset.sum_congr rfl fun t _ => hc t, Finset.sum_comm]
-      rw [Finset.sum_congr rfl fun S hS => (hsup S).trans (by rw [hj S hS])]
-      rw [Finset.sum_const, nsmul_eq_mul]
+        rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
+      rw [sum_congr rfl fun t _ => hc t, sum_comm]
+      rw [sum_congr rfl fun S hS => (hsup S).trans (by rw [hj S hS])]
+      rw [sum_const, nsmul_eq_mul]
     have hle : ∑ t ∈ P, w t * ((t.card : ℝ) + 1) ≤
         ∑ t ∈ P, w t * ((n : ℝ) + (ℋ₁.filter (· ⊆ t)).card + (ℋ₂.filter (· ⊆ t)).card) := by
-      refine Finset.sum_le_sum fun t _ => mul_le_mul_of_nonneg_left ?_ (hw0 t)
+      refine sum_le_sum fun t _ => mul_le_mul_of_nonneg_left ?_ (hw0 t)
       have h' : t.card + 1 ≤ n + (ℋ₁.filter (· ⊆ t)).card + (ℋ₂.filter (· ⊆ t)).card :=
         hcon t
       exact_mod_cast h'
     have e1 : ∑ t ∈ P, w t * ((t.card : ℝ) + 1) =
         ∑ t ∈ P, w t * (t.card : ℝ) + ∑ t ∈ P, w t := by
       rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun t _ => by ring
+      exact sum_congr rfl fun t _ => by ring
     have e2 : ∑ t ∈ P, w t * ((n : ℝ) + (ℋ₁.filter (· ⊆ t)).card + (ℋ₂.filter (· ⊆ t)).card) =
         (n : ℝ) * ∑ t ∈ P, w t + ∑ t ∈ P, w t * ((ℋ₁.filter (· ⊆ t)).card : ℝ) +
           ∑ t ∈ P, w t * ((ℋ₂.filter (· ⊆ t)).card : ℝ) := by
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun t _ => by ring
+      rw [mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
+      exact sum_congr rfl fun t _ => by ring
     rw [e1, hsize, htot] at hle
     rw [e2, htot, hbad ℋ₁ (k + 1) h₁, hbad ℋ₂ k h₂] at hle
     linarith
@@ -126,21 +126,21 @@ theorem main (M k n : ℕ) (ℋ₁ ℋ₂ : Finset (Finset (Fin M))) (q : ℝ)
   have hFne : ∀ e ∈ F, e.Nonempty := by
     intro e he
     have he' := (Finset.mem_filter.mp he).1
-    apply Finset.card_pos.mp
-    rcases Finset.mem_union.mp he' with h | h
+    apply card_pos.mp
+    rcases mem_union.mp he' with h | h
     · rw [h₁ e h]; omega
     · rw [h₂ e h]; omega
   obtain ⟨R', hR'R, hcard, hav⟩ := delete_hits F hFne R
   have hFcard : F.card ≤ (ℋ₁.filter (· ⊆ R)).card + (ℋ₂.filter (· ⊆ R)).card := by
-    rw [hFdef, Finset.filter_union]
-    exact Finset.card_union_le _ _
-  obtain ⟨W, hWR', hWcard⟩ := Finset.exists_subset_card_eq (show n ≤ R'.card by omega)
+    rw [hFdef, filter_union]
+    exact card_union_le _ _
+  obtain ⟨W, hWR', hWcard⟩ := exists_subset_card_eq (show n ≤ R'.card by omega)
   have hfree : ∀ S ∈ ℋ₁ ∪ ℋ₂, ¬ S ⊆ W := by
     intro S hS hSW
     have hSR' : S ⊆ R' := hSW.trans hWR'
     exact hav S (Finset.mem_filter.mpr ⟨hS, hSR'.trans hR'R⟩) hSR'
-  exact ⟨W, hWcard, fun S hS => hfree S (Finset.mem_union_left _ hS),
-    fun T hT => hfree T (Finset.mem_union_right _ hT)⟩
+  exact ⟨W, hWcard, fun S hS => hfree S (mem_union_left _ hS),
+    fun T hT => hfree T (mem_union_right _ hT)⟩
 
 end OMAStepE1030Deletion
 

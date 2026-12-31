@@ -2,6 +2,7 @@ import OMAReductions.R_wp_does_there_exist_a_jonsson_algebra_on_R3
 
 -- Step wp-does-there-exist-a-jonsson-algebra-on.R3.H1: hypothesis H1 of reduction wp-does-there-exist-a-jonsson-algebra-on.R3
 -- Credit: @ordinarybob
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/8f021410f1ad6aef19cbf96fb6486eda80886631/proofs/wp-does-there-exist-a-jonsson-algebra-on.R3.H1.lean
 
 /-!
 # Existence of One-Step Jónsson Algebras on Every `ℵ_{n+1}`
@@ -41,12 +42,7 @@ private lemma mk_Iio_lt_of_ord (κ : Cardinal.{0}) (a : κ.ord.ToType) :
   have hlt : Ordinal.typein ((· < ·) : κ.ord.ToType → κ.ord.ToType → Prop) a < κ.ord := by
     simpa [Ordinal.type_toType] using
       Ordinal.typein_lt_type ((· < ·) : κ.ord.ToType → κ.ord.ToType → Prop) a
-  have hcard : (Ordinal.typein ((· < ·) : κ.ord.ToType → κ.ord.ToType → Prop) a).card < κ :=
-    Cardinal.lt_ord.mp hlt
-  have hmk : Cardinal.mk { b : κ.ord.ToType // b < a } =
-      (Ordinal.typein ((· < ·) : κ.ord.ToType → κ.ord.ToType → Prop) a).card := by
-    rw [Ordinal.card_typein]
-  rwa [hmk]
+  exact Cardinal.lt_ord.mp hlt
 
 /-- Step-up lemma: from an infinite cardinal `κ` to its successor `Order.succ κ`. -/
 private lemma hasOneStepJonsson_succ {κ : Cardinal.{0}} (hκ : Cardinal.aleph0 ≤ κ)
@@ -56,9 +52,7 @@ private lemma hasOneStepJonsson_succ {κ : Cardinal.{0}} (hκ : Cardinal.aleph0 
   let κ' : Cardinal.{0} := Order.succ κ
   let Y : Type := κ'.ord.ToType
   have hY : Cardinal.mk Y = κ' := by
-    have h1 : Cardinal.mk Y = (Ordinal.type ((· < ·) : Y → Y → Prop)).card :=
-      (Ordinal.card_type ((· < ·) : Y → Y → Prop)).symm
-    rw [h1, Ordinal.type_toType, Cardinal.card_ord]
+    rw [show Cardinal.mk Y = κ'.ord.card from Cardinal.mk_toType _, Cardinal.card_ord]
   have hκ_lt : κ < κ' := Order.lt_succ κ
   have hY_nonempty : Nonempty Y := by
     rw [← Cardinal.mk_ne_zero_iff, hY]
@@ -129,23 +123,13 @@ private lemma hasOneStepJonsson_succ {κ : Cardinal.{0}} (hκ : Cardinal.aleph0 
   -- Show A ⊆ {b ∈ H | b < α}, whence both {b ∈ H | b < α} and {b | b < α} have cardinality κ.
   have hA_sub : A ⊆ { b : Y | b ∈ H ∧ b < α } := fun a ha =>
     ⟨hAH ha, lt_of_le_of_lt ((hγ₁ a ha).trans (le_max_right x γ₁)) hγα⟩
-  have hHα_card : Cardinal.mk { b : Y // b ∈ H ∧ b < α } = κ := by
-    apply le_antisymm
-    · calc
-        Cardinal.mk { b : Y // b ∈ H ∧ b < α } ≤ Cardinal.mk { b : Y // b < α } :=
-          Cardinal.mk_le_of_injective (f := fun z => ⟨z.1, z.2.2⟩) (fun u v huv =>
-            Subtype.ext (congrArg (fun w : { b : Y // b < α } => w.1) huv))
-        _ ≤ κ := hIio_le α
-    · calc
-        κ = Cardinal.mk A := hAcard.symm
-        _ ≤ Cardinal.mk { b : Y // b ∈ H ∧ b < α } := Cardinal.mk_le_mk_of_subset hA_sub
-  have hIioα_card : Cardinal.mk { b : Y // b < α } = κ := by
-    apply le_antisymm (hIio_le α)
-    calc
-      κ = Cardinal.mk { b : Y // b ∈ H ∧ b < α } := hHα_card.symm
-      _ ≤ Cardinal.mk { b : Y // b < α } :=
-        Cardinal.mk_le_of_injective (f := fun z => ⟨z.1, z.2.2⟩) (fun u v huv =>
-          Subtype.ext (congrArg (fun w : { b : Y // b < α } => w.1) huv))
+  have hsub : { b : Y | b ∈ H ∧ b < α } ⊆ Set.Iio α := fun _ hb => hb.2
+  have hlo := hAcard.ge.trans (Cardinal.mk_le_mk_of_subset hA_sub)
+  have hmid := Cardinal.mk_le_mk_of_subset hsub
+  have hHα_card : Cardinal.mk { b : Y // b ∈ H ∧ b < α } = κ :=
+    le_antisymm (hmid.trans (hIio_le α)) hlo
+  have hIioα_card : Cardinal.mk { b : Y // b < α } = κ :=
+    le_antisymm (hIio_le α) (hlo.trans hmid)
   -- Transport H ∩ Iio α via eqv α hIioα_card into X and apply the one-step Jónsson map g.
   let e : { b : Y // b < α } ≃ X := eqv α hIioα_card
   let H_X : Set X := { u : X | (e.symm u).1 ∈ H }

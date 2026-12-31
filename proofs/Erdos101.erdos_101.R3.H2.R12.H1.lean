@@ -1,5 +1,6 @@
 import OMAReductions.R_Erdos101_erdos_101_R3_H2_R12
 import Mathlib
+open Function
 
 /-!
 # Dyadic degree bucketing for dense four-point line families (`Erdos101.R3.H2.R12.H1`)
@@ -23,32 +24,32 @@ private lemma three_mul_deg_le {T : Finset ℝ²} {A : Finset (AffineSubspace �
   let pts : AffineSubspace ℝ ℝ² → Finset ℝ² := fun L => (T.filter (fun q => q ∈ L)).erase p
   have hcard3 : ∀ L ∈ Ap, (pts L).card = 3 := by
     intro L hL
-    have hpL : p ∈ L := (Finset.mem_filter.mp hL).2
-    have hL4 := hA L (Finset.mem_filter.mp hL).1
+    have hpL : p ∈ L := (mem_filter.mp hL).2
+    have hL4 := hA L (mem_filter.mp hL).1
     have hcard4 : (T.filter (fun q => q ∈ L)).card = 4 := by
       have heq : ((T.filter (fun q => q ∈ L) : Finset ℝ²) : Set ℝ²) =
           (L : Set ℝ²) ∩ (T : Set ℝ²) := by ext q; simp [and_comm]
       rw [← Set.ncard_coe_finset, heq]
       exact hL4.2
     have h1 : ((T.filter (fun q => q ∈ L)).erase p).card + 1 = (T.filter (fun q => q ∈ L)).card :=
-      Finset.card_erase_add_one (Finset.mem_filter.mpr ⟨hpT, hpL⟩)
+      card_erase_add_one (mem_filter.mpr ⟨hpT, hpL⟩)
     rw [hcard4] at h1
     dsimp only [pts]
     omega
   have hdisj : (Ap : Set (AffineSubspace ℝ ℝ²)).PairwiseDisjoint pts := by
     intro L1 hL1 L2 hL2 hne
     change Disjoint (pts L1) (pts L2)
-    rw [Finset.disjoint_left]
+    rw [disjoint_left]
     intro r hr1 hr2
     apply hne
-    obtain ⟨hrp, hr1'⟩ := Finset.mem_erase.mp hr1
-    obtain ⟨_, hr2'⟩ := Finset.mem_erase.mp hr2
-    have hrL1 := (Finset.mem_filter.mp hr1').2
-    have hrL2 := (Finset.mem_filter.mp hr2').2
-    have hpL1 := (Finset.mem_filter.mp (Finset.mem_coe.mp hL1)).2
-    have hpL2 := (Finset.mem_filter.mp (Finset.mem_coe.mp hL2)).2
-    obtain ⟨⟨a1, _, b1, _, _, hspan1⟩, _⟩ := hA L1 (Finset.mem_filter.mp (Finset.mem_coe.mp hL1)).1
-    obtain ⟨⟨a2, _, b2, _, _, hspan2⟩, _⟩ := hA L2 (Finset.mem_filter.mp (Finset.mem_coe.mp hL2)).1
+    obtain ⟨hrp, hr1'⟩ := mem_erase.mp hr1
+    obtain ⟨_, hr2'⟩ := mem_erase.mp hr2
+    have hrL1 := (mem_filter.mp hr1').2
+    have hrL2 := (mem_filter.mp hr2').2
+    have hpL1 := (mem_filter.mp (mem_coe.mp hL1)).2
+    have hpL2 := (mem_filter.mp (mem_coe.mp hL2)).2
+    obtain ⟨⟨a1, _, b1, _, _, hspan1⟩, _⟩ := hA L1 (mem_filter.mp (mem_coe.mp hL1)).1
+    obtain ⟨⟨a2, _, b2, _, _, hspan2⟩, _⟩ := hA L2 (mem_filter.mp (mem_coe.mp hL2)).1
     have h1 : line[ℝ, r, p] = L1 := by
       rw [← hspan1] at hrL1 hpL1 ⊢; exact affineSpan_pair_eq_of_mem_of_mem_of_ne hrL1 hpL1 hrp
     have h2 : line[ℝ, r, p] = L2 := by
@@ -56,22 +57,22 @@ private lemma three_mul_deg_le {T : Finset ℝ²} {A : Finset (AffineSubspace �
     exact h1.symm.trans h2
   have hsub : Ap.biUnion pts ⊆ T := by
     intro r hr
-    obtain ⟨L, _, hrL⟩ := Finset.mem_biUnion.mp hr
-    exact (Finset.mem_filter.mp (Finset.mem_erase.mp hrL).2).1
+    obtain ⟨L, _, hrL⟩ := mem_biUnion.mp hr
+    exact (mem_filter.mp (mem_erase.mp hrL).2).1
   calc
     3 * Ap.card = ∑ _L ∈ Ap, 3 := by simp [mul_comm]
-    _ = ∑ L ∈ Ap, (pts L).card := Finset.sum_congr rfl fun L hL => (hcard3 L hL).symm
-    _ = (Ap.biUnion pts).card := (Finset.card_biUnion hdisj).symm
-    _ ≤ T.card := Finset.card_le_card hsub
+    _ = ∑ L ∈ Ap, (pts L).card := sum_congr rfl fun L hL => (hcard3 L hL).symm
+    _ = (Ap.biUnion pts).card := (card_biUnion hdisj).symm
+    _ ≤ T.card := card_le_card hsub
 
 theorem dyadic_bucketing : OMA.R_Erdos101_erdos_101_R3_H2_R12.H1 := by
   intro s hs
   set ε : ℝ := 1 / (2 * (s : ℝ))
-  have hsR : (0 : ℝ) < (s : ℝ) := by exact_mod_cast hs
+  have hsR : (0 : ℝ) < (s : ℝ) := mod_cast hs
   have hε : 0 < ε := by positivity
   set K : ℕ := Nat.clog 2 (⌈1 / ε⌉₊ + 2) + 2
   have hK_pos : 0 < K := by dsimp only [K]; omega
-  have hK_posR : (0 : ℝ) < (K : ℝ) := by exact_mod_cast hK_pos
+  have hK_posR : (0 : ℝ) < (K : ℝ) := mod_cast hK_pos
   set c : ℝ := min (ε / 2) (ε / (K : ℝ))
   have hc_pos : 0 < c := lt_min (by positivity) (by positivity)
   set N : ℕ := ⌈2 / ε⌉₊ + 4
@@ -86,12 +87,12 @@ theorem dyadic_bucketing : OMA.R_Erdos101_erdos_101_R3_H2_R12.H1 := by
     exact (hA L hL).2
   have hdouble : ∑ p ∈ T, deg p = 4 * A.card := by
     have h1 : ∑ p ∈ T, deg p = ∑ L ∈ A, (T.filter (fun p => p ∈ L)).card := by
-      simp_rw [deg, Finset.card_filter]
-      exact Finset.sum_comm
-    rw [h1, Finset.sum_congr rfl hcard4, Finset.sum_const, smul_eq_mul]
+      simp_rw [deg, card_filter]
+      exact sum_comm
+    rw [h1, sum_congr rfl hcard4, sum_const, smul_eq_mul]
     ring
   have hAcard : ε * (T.card : ℝ) ^ 2 ≤ (A.card : ℝ) := by
-    have hdR : (T.card : ℝ) ^ 2 ≤ 2 * (s : ℝ) * (A.card : ℝ) := by exact_mod_cast hdense
+    have hdR : (T.card : ℝ) ^ 2 ≤ 2 * (s : ℝ) * (A.card : ℝ) := mod_cast hdense
     have h2s : (0 : ℝ) < 2 * (s : ℝ) := by positivity
     dsimp only [ε]
     rw [one_div_mul_eq_div, div_le_iff₀ h2s]
@@ -119,20 +120,20 @@ theorem dyadic_bucketing : OMA.R_Erdos101_erdos_101_R3_H2_R12.H1 := by
     have hsplit : ∑ p ∈ High, deg p + ∑ p ∈ Low, deg p = ∑ p ∈ T, deg p := by
       simpa [High, Low] using Finset.sum_filter_add_sum_filter_not T (fun p => D0 ≤ deg p) deg
     have hLow_le : ∑ p ∈ Low, deg p ≤ T.card * D0 := by
-      calc ∑ p ∈ Low, deg p ≤ ∑ _p ∈ Low, D0 := Finset.sum_le_sum fun p hp => by
-            have := (Finset.mem_filter.mp hp).2; omega
-        _ = Low.card * D0 := by rw [Finset.sum_const, smul_eq_mul]
-        _ ≤ T.card * D0 := Nat.mul_le_mul_right D0 (Finset.card_filter_le _ _)
+      calc ∑ p ∈ Low, deg p ≤ ∑ _p ∈ Low, D0 := sum_le_sum fun p hp => by
+            have := (mem_filter.mp hp).2; omega
+        _ = Low.card * D0 := by rw [sum_const, smul_eq_mul]
+        _ ≤ T.card * D0 := Nat.mul_le_mul_right D0 (card_filter_le _ _)
     have hLowR : ((∑ p ∈ Low, deg p : ℕ) : ℝ) ≤ ε * (T.card : ℝ) ^ 2 := by
-      have h1 : ((∑ p ∈ Low, deg p : ℕ) : ℝ) ≤ (T.card : ℝ) * (D0 : ℝ) := by exact_mod_cast hLow_le
+      have h1 : ((∑ p ∈ Low, deg p : ℕ) : ℝ) ≤ (T.card : ℝ) * (D0 : ℝ) := mod_cast hLow_le
       nlinarith
-    have htotR : ((∑ p ∈ T, deg p : ℕ) : ℝ) = 4 * (A.card : ℝ) := by exact_mod_cast hdouble
+    have htotR : ((∑ p ∈ T, deg p : ℕ) : ℝ) = 4 * (A.card : ℝ) := mod_cast hdouble
     have hsplitR : ((∑ p ∈ High, deg p : ℕ) : ℝ) + ((∑ p ∈ Low, deg p : ℕ) : ℝ) =
-        ((∑ p ∈ T, deg p : ℕ) : ℝ) := by exact_mod_cast hsplit
+        ((∑ p ∈ T, deg p : ℕ) : ℝ) := mod_cast hsplit
     nlinarith
-  have hcover : High ⊆ (Finset.range K).biUnion B := by
+  have hcover : High ⊆ (range K).biUnion B := by
     intro p hp
-    obtain ⟨hpT, hpD0⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hpT, hpD0⟩ := mem_filter.mp hp
     have hdeg_le : deg p ≤ T.card := by have := hdeg_ub p hpT; omega
     have h2K_gt : T.card < 2 ^ K * D0 := by
       have hclog : ⌈1 / ε⌉₊ + 2 ≤ 2 ^ Nat.clog 2 (⌈1 / ε⌉₊ + 2) := Nat.le_pow_clog (by norm_num) _
@@ -140,9 +141,9 @@ theorem dyadic_bucketing : OMA.R_Erdos101_erdos_101_R3_H2_R12.H1 := by
         dsimp only [K]; rw [pow_add]; ring
       have hceil1 : 1 / ε ≤ (⌈1 / ε⌉₊ : ℝ) := Nat.le_ceil (1 / ε)
       have h1 : (2 : ℝ) / ε < (2 ^ K : ℝ) := by
-        have hclogR : ((⌈1 / ε⌉₊ : ℝ) + 2) ≤ (2 ^ Nat.clog 2 (⌈1 / ε⌉₊ + 2) : ℝ) := by
-          exact_mod_cast hclog
-        have h2powR : (2 ^ K : ℝ) = 4 * (2 ^ Nat.clog 2 (⌈1 / ε⌉₊ + 2) : ℝ) := by exact_mod_cast h2pow
+        have hclogR : ((⌈1 / ε⌉₊ : ℝ) + 2) ≤ (2 ^ Nat.clog 2 (⌈1 / ε⌉₊ + 2) : ℝ) :=
+          mod_cast hclog
+        have h2powR : (2 ^ K : ℝ) = 4 * (2 ^ Nat.clog 2 (⌈1 / ε⌉₊ + 2) : ℝ) := mod_cast h2pow
         have h2div : (2 : ℝ) / ε = 2 * (1 / ε) := by ring
         linarith
       have h2 : (T.card : ℝ) < (2 ^ K : ℝ) * (D0 : ℝ) := by
@@ -170,14 +171,14 @@ theorem dyadic_bucketing : OMA.R_Erdos101_erdos_101_R3_H2_R12.H1 := by
       have hpow_le : 2 ^ K ≤ 2 ^ j := Nat.pow_le_pow_right (by norm_num) hge
       have hmul_le : 2 ^ K * D0 ≤ 2 ^ j * D0 := Nat.mul_le_mul_right D0 hpow_le
       omega
-    exact Finset.mem_biUnion.mpr ⟨j, Finset.mem_range.mpr hj_lt_K,
-      Finset.mem_filter.mpr ⟨hpT, hlo_mul, hhi_mul⟩⟩
-  have hdisj_B : ((Finset.range K : Finset ℕ) : Set ℕ).PairwiseDisjoint B := by
+    exact mem_biUnion.mpr ⟨j, mem_range.mpr hj_lt_K,
+      mem_filter.mpr ⟨hpT, hlo_mul, hhi_mul⟩⟩
+  have hdisj_B : ((range K : Finset ℕ) : Set ℕ).PairwiseDisjoint B := by
     intro j₁ _ j₂ _ hne
-    rw [Function.onFun, Finset.disjoint_left]
+    rw [onFun, disjoint_left]
     intro p h1 h2
-    have ⟨_, hl1, hu1⟩ := Finset.mem_filter.mp h1
-    have ⟨_, hl2, hu2⟩ := Finset.mem_filter.mp h2
+    have ⟨_, hl1, hu1⟩ := mem_filter.mp h1
+    have ⟨_, hl2, hu2⟩ := mem_filter.mp h2
     rcases lt_or_gt_of_ne hne with hlt | hlt
     · have hp : 2 * 2 ^ j₁ ≤ 2 ^ j₂ := by
         rw [mul_comm, ← pow_succ]
@@ -193,50 +194,50 @@ theorem dyadic_bucketing : OMA.R_Erdos101_erdos_101_R3_H2_R12.H1 := by
         calc 2 * (2 ^ j₂ * D0) = (2 * 2 ^ j₂) * D0 := by ring
           _ ≤ 2 ^ j₁ * D0 := Nat.mul_le_mul_right D0 hp
       omega
-  have hsum_le_bi : ∑ p ∈ High, deg p ≤ ∑ j ∈ Finset.range K, ∑ p ∈ B j, deg p := by
-    rw [← Finset.sum_biUnion hdisj_B]
-    exact Finset.sum_le_sum_of_subset hcover
-  have hex_j : ∃ j ∈ Finset.range K,
+  have hsum_le_bi : ∑ p ∈ High, deg p ≤ ∑ j ∈ range K, ∑ p ∈ B j, deg p := by
+    rw [← sum_biUnion hdisj_B]
+    exact sum_le_sum_of_subset hcover
+  have hex_j : ∃ j ∈ range K,
       (2 : ℝ) * ε / (K : ℝ) * (T.card : ℝ) ^ 2 ≤ ((∑ p ∈ B j, deg p : ℕ) : ℝ) := by
     by_contra hall
     push Not at hall
-    have hr_ne : (Finset.range K).Nonempty := ⟨0, Finset.mem_range.mpr hK_pos⟩
-    have hlt : ∑ j ∈ Finset.range K, ((∑ p ∈ B j, deg p : ℕ) : ℝ) <
-        ∑ _j ∈ Finset.range K, ((2 : ℝ) * ε / (K : ℝ) * (T.card : ℝ) ^ 2) :=
-      Finset.sum_lt_sum_of_nonempty hr_ne hall
-    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hlt
+    have hr_ne : (range K).Nonempty := ⟨0, mem_range.mpr hK_pos⟩
+    have hlt : ∑ j ∈ range K, ((∑ p ∈ B j, deg p : ℕ) : ℝ) <
+        ∑ _j ∈ range K, ((2 : ℝ) * ε / (K : ℝ) * (T.card : ℝ) ^ 2) :=
+      sum_lt_sum_of_nonempty hr_ne hall
+    rw [sum_const, card_range, nsmul_eq_mul] at hlt
     have hcancel : (K : ℝ) * ((2 : ℝ) * ε / (K : ℝ) * (T.card : ℝ) ^ 2) =
         2 * ε * (T.card : ℝ) ^ 2 := by field_simp [hK_posR.ne']
     rw [hcancel] at hlt
     have hsumR : ((∑ p ∈ High, deg p : ℕ) : ℝ) ≤
-        ∑ j ∈ Finset.range K, ((∑ p ∈ B j, deg p : ℕ) : ℝ) := by
-      exact_mod_cast hsum_le_bi
+        ∑ j ∈ range K, ((∑ p ∈ B j, deg p : ℕ) : ℝ) :=
+      mod_cast hsum_le_bi
     linarith
   obtain ⟨j, _, hj_sum⟩ := hex_j
   set W := B j
   set D := 2 ^ j * D0
   have hW_ne : W.Nonempty := by
     by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
+    rw [not_nonempty_iff_eq_empty] at hemp
     have : ((∑ p ∈ W, deg p : ℕ) : ℝ) = 0 := by simp [hemp]
     have hpos : (0 : ℝ) < (2 : ℝ) * ε / (K : ℝ) * (T.card : ℝ) ^ 2 := by positivity
     linarith
   have h3D : 3 * D ≤ T.card := by
     obtain ⟨p, hp⟩ := hW_ne
-    obtain ⟨hpT, hpD, _⟩ := Finset.mem_filter.mp hp
+    obtain ⟨hpT, hpD, _⟩ := mem_filter.mp hp
     have := hdeg_ub p hpT
     omega
   have hsum_ub : ∑ p ∈ W, deg p ≤ W.card * (2 * D) := by
-    calc ∑ p ∈ W, deg p ≤ ∑ _p ∈ W, (2 * D) := Finset.sum_le_sum fun p hp =>
-          le_of_lt (Finset.mem_filter.mp hp).2.2
-      _ = W.card * (2 * D) := by rw [Finset.sum_const, smul_eq_mul]
+    calc ∑ p ∈ W, deg p ≤ ∑ _p ∈ W, (2 * D) := sum_le_sum fun p hp =>
+          le_of_lt (mem_filter.mp hp).2.2
+      _ = W.card * (2 * D) := by rw [sum_const, smul_eq_mul]
   have hWD : (ε / (K : ℝ)) * (T.card : ℝ) ^ 2 ≤ (W.card : ℝ) * (D : ℝ) := by
-    have h1 : ((∑ p ∈ W, deg p : ℕ) : ℝ) ≤ (W.card : ℝ) * (2 * (D : ℝ)) := by exact_mod_cast hsum_ub
+    have h1 : ((∑ p ∈ W, deg p : ℕ) : ℝ) ≤ (W.card : ℝ) * (2 * (D : ℝ)) := mod_cast hsum_ub
     have h2 : (2 : ℝ) * ε / (K : ℝ) = 2 * (ε / (K : ℝ)) := by ring
     nlinarith
   have hc_le1 : c ≤ ε / 2 := min_le_left _ _
   have hc_le2 : c ≤ ε / (K : ℝ) := min_le_right _ _
-  refine ⟨W, D, Finset.filter_subset _ _, ?_, ?_, h3D, ?_, fun p hp => (Finset.mem_filter.mp hp).2⟩
+  refine ⟨W, D, filter_subset _ _, ?_, ?_, h3D, ?_, fun p hp => (mem_filter.mp hp).2⟩
   · have hDle : (D : ℝ) ≤ (T.card : ℝ) := by exact_mod_cast (by omega : D ≤ T.card)
     have hW_ge : c * (T.card : ℝ) ^ 2 ≤ (W.card : ℝ) * (T.card : ℝ) := by
       calc c * (T.card : ℝ) ^ 2 ≤ (ε / (K : ℝ)) * (T.card : ℝ) ^ 2 := by

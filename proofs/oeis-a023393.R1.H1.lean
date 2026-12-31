@@ -28,19 +28,19 @@ private theorem packable_of_checked (r : ℕ) (p : Array (ℤ × ℤ)) (hr : 1 �
     (h : Checked r p) : Packable r p.size := by
   refine ⟨fun i => center p[i], ?_, ?_⟩
   · intro i
-    have bound : (p[i].1 : ℝ) ^ 2 + (p[i].2 : ℝ) ^ 2 ≤ ((r : ℝ) - 1) ^ 2 * 1000 ^ 2 := by
-      exact_mod_cast h.1 i
-    have hr' : 1 ≤ (r : ℝ) := by exact_mod_cast hr
+    have bound : (p[i].1 : ℝ) ^ 2 + (p[i].2 : ℝ) ^ 2 ≤ ((r : ℝ) - 1) ^ 2 * 1000 ^ 2 :=
+      mod_cast h.1 i
+    have hr' : 1 ≤ (r : ℝ) := mod_cast hr
     rw [← le_sub_iff_add_le]
-    apply (sq_le_sq₀ (norm_nonneg _) (by linarith)).mp
+    apply (sq_le_sq₀ (norm_nonneg _) (by linarith)).1
     rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
     change ((p[i].1 : ℝ) / 1000) ^ 2 + ((p[i].2 : ℝ) / 1000) ^ 2 ≤ _
     nlinarith only [bound]
   · intro i j hij
     have bound : (2000 : ℝ) ^ 2 ≤ ((p[i].1 : ℝ) - (p[j].1 : ℝ)) ^ 2 +
-        ((p[i].2 : ℝ) - (p[j].2 : ℝ)) ^ 2 := by exact_mod_cast h.2 i j hij
+        ((p[i].2 : ℝ) - (p[j].2 : ℝ)) ^ 2 := mod_cast h.2 i j hij
     rw [dist_eq_norm]
-    apply (sq_le_sq₀ (by norm_num) (norm_nonneg _)).mp
+    apply (sq_le_sq₀ (by norm_num) (norm_nonneg _)).1
     rw [EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
     change _ ≤ ((p[i].1 : ℝ) / 1000 - (p[j].1 : ℝ) / 1000) ^ 2 +
       ((p[i].2 : ℝ) / 1000 - (p[j].2 : ℝ) / 1000) ^ 2
@@ -158,38 +158,24 @@ private def points12 : Array (ℤ × ℤ) := #[
   (3588, 10397), (7248, 8273), (5550, 9495)]
 
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at6 : Packable 6 27 :=
   packable_of_checked 6 points6 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at7 : Packable 7 38 :=
   packable_of_checked 7 points7 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at8 : Packable 8 50 :=
   packable_of_checked 8 points8 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at9 : Packable 9 64 :=
   packable_of_checked 9 points9 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at10 : Packable 10 80 :=
   packable_of_checked 10 points10 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at11 : Packable 11 98 :=
   packable_of_checked 11 points11 (by decide) (by decide +kernel)
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
 private theorem at12 : Packable 12 118 :=
   packable_of_checked 12 points12 (by decide) (by decide +kernel)
 

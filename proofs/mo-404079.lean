@@ -117,9 +117,9 @@ lemma R_inj {c s : ℂ} (hs : s ≠ 0) {x y z x2 y2 z2 : ℂ} (h : R c s x y z =
   have e10 := congrFun (congrFun h 1) 0
   have e01 := congrFun (congrFun h 0) 1
   simp [R] at e21 e12 e02 e20 e10 e01
-  have hx : s * (x - x2) = 0 := by linear_combination (e21 - e12) / 2
-  have hy : s * (y - y2) = 0 := by linear_combination (e02 - e20) / 2
-  have hz : s * (z - z2) = 0 := by linear_combination (e10 - e01) / 2
+  have hx : s * (x - x2) = 0 := by grind
+  have hy : s * (y - y2) = 0 := by grind
+  have hz : s * (z - z2) = 0 := by grind
   rcases mul_eq_zero.1 hx with h1 | h1
   · exact absurd h1 hs
   rcases mul_eq_zero.1 hy with h2 | h2
@@ -128,21 +128,14 @@ lemma R_inj {c s : ℂ} (hs : s ≠ 0) {x y z x2 y2 z2 : ℂ} (h : R c s x y z =
   · exact absurd h3 hs
   exact ⟨by linear_combination h1, by linear_combination h2, by linear_combination h3⟩
 
-lemma sq_cases {x a : ℂ} (h : x * x = a * a) : x = a ∨ x = -a := by
-  have : (x - a) * (x + a) = 0 := by linear_combination h
-  rcases mul_eq_zero.1 this with h1 | h1
-  · left; linear_combination h1
-  · right; linear_combination h1
+lemma sq_cases {x a : ℂ} (h : x * x = a * a) : x = a ∨ x = -a := by grind
 
 /-- The section of the class of `rot c s` by the two hyperplanes is the 8 rotations about the
 axes `(±2/3, ±2/3, ±1/3)`. -/
 lemma section_eq {c s : ℂ} (hcs : c ^ 2 + s ^ 2 = 1) (hs : s ≠ 0) :
     cl (rot c s) ∩ {X | form1 X = 0 ∧ form2 X = (1 - c) / 3} =
       (fun p : ℂ × ℂ × ℂ => R c s p.1 p.2.1 p.2.2) '' (T : Set (ℂ × ℂ × ℂ)) := by
-  have hc : 1 - c ≠ 0 := by
-    intro h0
-    have : s ^ 2 = 0 := by linear_combination hcs + (1 + c) * h0
-    exact hs (pow_eq_zero_iff (n := 2) (by norm_num) |>.1 this)
+  have hc : 1 - c ≠ 0 := by grind
   ext X
   constructor
   · rintro ⟨⟨h, hh, rfl⟩, h1, h2⟩
@@ -158,9 +151,9 @@ lemma section_eq {c s : ℂ} (hcs : c ^ 2 + s ^ 2 = 1) (hs : s ≠ 0) :
     refine ⟨(h 0 2, h 1 2, h 2 2), ?_, rfl⟩
     rw [Finset.mem_coe, mem_T]
     refine ⟨sq_cases ?_, sq_cases ?_, sq_cases ?_⟩
-    · linear_combination (hn + 2 * hxy2 + hyz2) / 3
-    · linear_combination (hn - hxy2 + hyz2) / 3
-    · linear_combination (hn - hxy2 - 2 * hyz2) / 3
+    · grind
+    · grind
+    · grind
   · rintro ⟨⟨x, y, z⟩, hp, rfl⟩
     have hm := hmat_mem hp
     refine ⟨⟨hmat x y z, hm, ?_⟩, ?_⟩
@@ -168,13 +161,13 @@ lemma section_eq {c s : ℂ} (hcs : c ^ 2 + s ^ 2 = 1) (hs : s ≠ 0) :
       simp [hmat]
     · rw [Finset.mem_coe, mem_T] at hp
       obtain ⟨hx, hy, hz⟩ := hp
-      have hx2 : x * x = 4 / 9 := by rcases hx with rfl | rfl <;> norm_num
-      have hy2 : y * y = 4 / 9 := by rcases hy with rfl | rfl <;> norm_num
-      have hz2 : z * z = 1 / 9 := by rcases hz with rfl | rfl <;> norm_num
+      have hx2 : x * x = 4 / 9 := by grind
+      have hy2 : y * y = 4 / 9 := by grind
+      have hz2 : z * z = 1 / 9 := by grind
       simp [form1, form2, R]
       constructor
-      · linear_combination (1 - c) * (hx2 - hy2)
-      · linear_combination (1 - c) * (hy2 - hz2)
+      · grind
+      · grind
 
 theorem solution : ¬ (∃ c s : ℂ, c ^ 2 + s ^ 2 = 1 ∧ s ≠ 0 ∧
     ∀ (f1 f2 : Matrix (Fin 3) (Fin 3) ℂ →ₗ[ℂ] ℂ) (a b : ℂ), LinearIndependent ℂ ![f1, f2] →

@@ -66,3 +66,18 @@ test("no binding, no address or a limiter that fails: no limit", async () => {
   assert.equal((await worker(0).get("/c/a/b", { ip: null })).status, 200);
   assert.equal((await worker(0, true).get("/c/a/b")).status, 200);
 });
+
+test("the MCP server has its own number per address, on both addresses, and pages do not count", async () => {
+  const w = worker(0), used = new Map();
+  const env = { MCP_RL: { async limit({ key }) { used.set(key, (used.get(key) ?? 0) + 1); return { success: used.get(key) <= 2 }; } } };
+  const post = (path, ip) => w.get(path, { method: "POST", env, ip });
+  assert.deepEqual([(await post("/mcp")).status, (await post("/api/mcp")).status], [200, 200]);
+  const no = await post("/mcp");
+  assert.deepEqual([no.status, no.headers.get("retry-after"), (await no.json()).error.code], [429, "60", -32000]);
+  assert.equal((await post("/api/mcp/")).status, 429);
+  assert.equal((await post("/mcp", "192.0.2.2")).status, 200);
+  assert.equal((await post("/api/desk/claim")).status, 200);
+  assert.equal((await post("/mcp", null)).status, 200);
+  assert.equal((await w.get("/mcp", { method: "POST", env: {} })).status, 200);
+  assert.deepEqual([...used.keys()], ["192.0.2.1", "192.0.2.2"]);
+});

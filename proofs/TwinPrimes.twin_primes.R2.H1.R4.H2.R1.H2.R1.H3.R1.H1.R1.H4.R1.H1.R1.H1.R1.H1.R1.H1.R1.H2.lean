@@ -1,655 +1,535 @@
 import OMAReductions.R_TwinPrimes_twin_primes_R2_H1_R4_H2_R1_H2_R1_H3_R1_H1_R1_H4_R1_H1_R1_H1_R1_H1_R1_H1_R1
-import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
-import Mathlib.Data.ZMod.ValMinAbs
-import Mathlib.Data.Int.Interval
-import Mathlib.Algebra.BigOperators.Ring.Finset
-import Mathlib.Data.Fintype.BigOperators
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
+import Mathlib
 
-/-!
-Proof of `TwinPrimes.twin_primes.R2.H1.R4.H2.R1.H2.R1.H3.R1.H1.R1.H4.R1.H1.R1.H1.R1.H1.R1.H1.R1.H2`.
-
-Recovers the smooth Fejér-convolved band sum `∑ h ∈ K i, β (r+1) h * b i h * G h`:
-- In the unit-weight branch (`Or.inl`), we show `‖β (r+1) h‖ ≤ 1` for every `h : ℤ` by induction.
-- In the finite character branch (`Or.inr`), we expand `β (r+1) h` by exact Fourier inversion on
-  `ZMod Q` (`Q = 3 * ((r+1) * R)`), identify the Fourier multiplier as `R * (‖D z‖ / R)^(2*(r+1))`
-  for the Dirichlet kernel `D z = ∑ u ∈ range R, e_Q(u * z)`, bound `(‖D z‖ / R) * (1 + |z|_min)
-  ≤ 1 + 6 * (r + 1)` via geometric-sum cancellation and Jordan's inequality, and close with
-  Parseval's identity `∑ z : ZMod Q, ‖D z‖^2 = R * Q`.
--/
-
-open Finset Real
-open scoped BigOperators Classical ComplexConjugate
-
-private noncomputable def beta (R : ℕ) : ℕ → ℤ → ℂ :=
-  Nat.rec (fun k => if k = 0 then (R : ℂ) else 0)
-    (fun _ v k => (R : ℂ)⁻¹ ^ 2 * ∑ i ∈ range R, ∑ j ∈ range R, v (k - ((i : ℤ) - j)))
-
-private lemma beta_zero (R : ℕ) (k : ℤ) :
-    beta R 0 k = if k = 0 then (R : ℂ) else 0 := rfl
-
-private lemma beta_succ (R n : ℕ) (k : ℤ) :
-    beta R (n + 1) k =
-      (R : ℂ)⁻¹ ^ 2 * ∑ i ∈ range R, ∑ j ∈ range R, beta R n (k - ((i : ℤ) - j)) := rfl
-
-private lemma norm_beta_succ_le_one {R : ℕ} (hR : 0 < R) :
-    ∀ n : ℕ, ∀ k : ℤ, ‖beta R (n + 1) k‖ ≤ 1 := by
-  have hRpos : (0 : ℝ) < (R : ℝ) := Nat.cast_pos.mpr hR
-  have hRne : (R : ℝ) ≠ 0 := hRpos.ne'
-  intro n
-  induction n with
-  | zero =>
-    intro k
-    rw [beta_succ, norm_mul, norm_pow, norm_inv, Complex.norm_natCast]
-    have hinner : ∀ i ∈ range R,
-        ‖∑ j ∈ range R, beta R 0 (k - ((i : ℤ) - j))‖ ≤ (R : ℝ) := by
-      intro i _
-      by_cases hex : ∃ j ∈ range R, k - ((i : ℤ) - j) = 0
-      · rcases hex with ⟨j₀, hj₀, hkj⟩
-        rw [Finset.sum_eq_single j₀]
-        · rw [beta_zero, if_pos hkj, Complex.norm_natCast]
-        · intro j _ hne
-          rw [beta_zero, if_neg]
-          omega
-        · intro hnot; exact (hnot hj₀).elim
-      · push Not at hex
-        have hzero : (∑ j ∈ range R, beta R 0 (k - ((i : ℤ) - j))) = 0 :=
-          Finset.sum_eq_zero fun j hj => by rw [beta_zero, if_neg (hex j hj)]
-        rw [hzero, norm_zero]
-        positivity
-    have hsum : ‖∑ i ∈ range R, ∑ j ∈ range R, beta R 0 (k - ((i : ℤ) - j))‖ ≤
-        (R : ℝ) * (R : ℝ) := by
-      calc
-        ‖∑ i ∈ range R, ∑ j ∈ range R, beta R 0 (k - ((i : ℤ) - j))‖
-            ≤ ∑ i ∈ range R, ‖∑ j ∈ range R, beta R 0 (k - ((i : ℤ) - j))‖ := norm_sum_le _ _
-        _ ≤ ∑ _i ∈ range R, (R : ℝ) := Finset.sum_le_sum hinner
-        _ = (R : ℝ) * (R : ℝ) := by simp
-    calc
-      (R : ℝ)⁻¹ ^ 2 * ‖∑ i ∈ range R, ∑ j ∈ range R, beta R 0 (k - ((i : ℤ) - j))‖
-          ≤ (R : ℝ)⁻¹ ^ 2 * ((R : ℝ) * (R : ℝ)) :=
-            mul_le_mul_of_nonneg_left hsum (by positivity)
-      _ = 1 := by field_simp
-  | succ n ih =>
-    intro k
-    rw [beta_succ, norm_mul, norm_pow, norm_inv, Complex.norm_natCast]
-    have hsum : ‖∑ i ∈ range R, ∑ j ∈ range R, beta R (n + 1) (k - ((i : ℤ) - j))‖ ≤
-        (R : ℝ) * (R : ℝ) := by
-      calc
-        ‖∑ i ∈ range R, ∑ j ∈ range R, beta R (n + 1) (k - ((i : ℤ) - j))‖
-            ≤ ∑ i ∈ range R, ‖∑ j ∈ range R, beta R (n + 1) (k - ((i : ℤ) - j))‖ :=
-              norm_sum_le _ _
-        _ ≤ ∑ i ∈ range R, ∑ j ∈ range R, ‖beta R (n + 1) (k - ((i : ℤ) - j))‖ :=
-              Finset.sum_le_sum fun _ _ => norm_sum_le _ _
-        _ ≤ ∑ _i ∈ range R, ∑ _j ∈ range R, (1 : ℝ) :=
-              Finset.sum_le_sum fun _ _ => Finset.sum_le_sum fun _ _ => ih _
-        _ = (R : ℝ) * (R : ℝ) := by simp
-    calc
-      (R : ℝ)⁻¹ ^ 2 * ‖∑ i ∈ range R, ∑ j ∈ range R, beta R (n + 1) (k - ((i : ℤ) - j))‖
-          ≤ (R : ℝ)⁻¹ ^ 2 * ((R : ℝ) * (R : ℝ)) :=
-            mul_le_mul_of_nonneg_left hsum (by positivity)
-      _ = 1 := by field_simp
-
-private lemma beta_eq_zero_of_not_mem_Icc (R : ℕ) :
-    ∀ n : ℕ, ∀ k : ℤ, k ∉ Icc (-(n * R : ℤ)) (n * R) → beta R n k = 0 := by
-  intro n
-  induction n with
-  | zero =>
-    intro k hk
-    rw [beta_zero, if_neg]
-    intro h0
-    apply hk
-    simp [h0]
-  | succ n ih =>
-    intro k hk
-    rw [beta_succ]
-    have hsum : (∑ i ∈ range R, ∑ j ∈ range R, beta R n (k - ((i : ℤ) - j))) = 0 := by
-      refine Finset.sum_eq_zero fun i hi => Finset.sum_eq_zero fun j hj => ih _ ?_
-      rw [mem_range] at hi hj
-      rw [mem_Icc] at hk ⊢
-      have hmul : ((n + 1 : ℕ) : ℤ) * (R : ℤ) = (n : ℤ) * R + R := by push_cast; ring
-      omega
-    rw [hsum, mul_zero]
-
-private lemma norm_stdAddChar {Q : ℕ} [NeZero Q] (x : ZMod Q) :
-    ‖ZMod.stdAddChar x‖ = 1 := by
-  rw [ZMod.stdAddChar_apply]
-  exact Circle.norm_coe _
-
-private lemma conj_stdAddChar {Q : ℕ} [NeZero Q] (x : ZMod Q) :
-    conj (ZMod.stdAddChar x) = ZMod.stdAddChar (-x) := by
-  have h1 : ZMod.stdAddChar x * ZMod.stdAddChar (-x) = 1 := by
-    rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
-  have h2 : ZMod.stdAddChar x * conj (ZMod.stdAddChar x) = 1 := by
-    rw [Complex.mul_conj, Complex.normSq_eq_norm_sq, norm_stdAddChar]
-    norm_num
-  have hne : ZMod.stdAddChar x ≠ 0 := by
-    intro h0
-    have := norm_stdAddChar x
-    rw [h0, norm_zero] at this
-    norm_num at this
-  exact mul_left_cancel₀ hne (h2.trans h1.symm)
-
-private lemma sum_stdAddChar_mul {Q : ℕ} [NeZero Q] (a : ZMod Q) :
-    (∑ z : ZMod Q, ZMod.stdAddChar (a * z)) = if a = 0 then (Q : ℂ) else 0 := by
-  by_cases ha : a = 0
-  · subst ha
-    simp [ZMod.card]
-  · rw [if_neg ha]
-    have hchar : ZMod.stdAddChar a ≠ 1 := by
-      intro h1
-      apply ha
-      apply ZMod.injective_stdAddChar
-      rw [h1, AddChar.map_zero_eq_one]
-    have hshift :
-        ZMod.stdAddChar a * (∑ z : ZMod Q, ZMod.stdAddChar (a * z)) =
-          ∑ z : ZMod Q, ZMod.stdAddChar (a * z) := by
-      rw [Finset.mul_sum]
-      have hterm :
-          (∑ z : ZMod Q, ZMod.stdAddChar a * ZMod.stdAddChar (a * z)) =
-            ∑ z : ZMod Q, ZMod.stdAddChar (a * (z + 1)) := by
-        refine Finset.sum_congr rfl fun z _ => ?_
-        rw [← AddChar.map_add_eq_mul, mul_add, mul_one, add_comm]
-      rw [hterm]
-      exact Fintype.sum_equiv (Equiv.addRight (1 : ZMod Q)) _ _ (fun _ => rfl)
-    have hprod :
-        (ZMod.stdAddChar a - 1) * (∑ z : ZMod Q, ZMod.stdAddChar (a * z)) = 0 := by
-      rw [sub_mul, one_mul, hshift, sub_self]
-    exact (mul_eq_zero.mp hprod).resolve_left (sub_ne_zero.mpr hchar)
-
-private noncomputable def dirSum (Q R : ℕ) [NeZero Q] (z : ZMod Q) : ℂ :=
-  ∑ u ∈ range R, ZMod.stdAddChar ((u : ZMod Q) * z)
-
-private lemma conj_dirSum {Q R : ℕ} [NeZero Q] (z : ZMod Q) :
-    conj (dirSum Q R z) = dirSum Q R (-z) := by
-  unfold dirSum
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun u _ => ?_
-  rw [conj_stdAddChar, mul_neg]
-
-private lemma norm_dirSum_le (Q R : ℕ) [NeZero Q] (z : ZMod Q) :
-    ‖dirSum Q R z‖ ≤ (R : ℝ) := by
-  unfold dirSum
+/-! Finite Fejér interpolation on one smooth frequency band. -/
+namespace H1.ShortC2
+end H1.ShortC2
+namespace H1Head.Pascadi.Additive
+end H1Head.Pascadi.Additive
+namespace H1Spectrum
+end H1Spectrum
+namespace MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+end MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+/- MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvryCompletion -/
+section
+noncomputable section
+open Finset
+namespace MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+variable {q : ℕ} [NeZero q]
+def intervalFourier (q : ℕ) [NeZero q] (A : ℤ) (L : ℕ) (m : ZMod q) : ℂ :=
+  ∑ j ∈ range L, ZMod.stdAddChar (m * ((A : ZMod q) + (j : ZMod q)))
+theorem stdAddChar_norm (u : ZMod q) : ‖ZMod.stdAddChar u‖ = 1 := by
+  exact Circle.norm_coe (ZMod.toCircle u)
+theorem intervalFourier_eq_geom (A : ℤ) (L : ℕ) (m : ZMod q) :
+    intervalFourier q A L m =
+      ZMod.stdAddChar (m * (A : ZMod q)) *
+        ∑ j ∈ range L, (ZMod.stdAddChar m) ^ j := by
+  simp only [intervalFourier, mul_add, AddChar.map_add_eq_mul, mul_sum]
+  apply sum_congr rfl
+  intro j _
+  rw [mul_comm m (j : ZMod q), ← nsmul_eq_mul, AddChar.map_nsmul_eq_pow]
+theorem intervalFourier_norm_mul (A : ℤ) (L : ℕ) (m : ZMod q) :
+    ‖intervalFourier q A L m‖ * ‖ZMod.stdAddChar m - 1‖ ≤ 2 := by
+  rw [intervalFourier_eq_geom, norm_mul, stdAddChar_norm, one_mul, ← norm_mul,
+    geom_sum_mul]
   calc
-    ‖∑ u ∈ range R, ZMod.stdAddChar ((u : ZMod Q) * z)‖
-        ≤ ∑ u ∈ range R, ‖ZMod.stdAddChar ((u : ZMod Q) * z)‖ := norm_sum_le _ _
-    _ = ∑ _u ∈ range R, (1 : ℝ) := Finset.sum_congr rfl fun u _ => norm_stdAddChar _
-    _ = (R : ℝ) := by simp
-
-private lemma fourier_beta {Q R : ℕ} [NeZero Q] (z : ZMod Q) :
-    ∀ n : ℕ,
-      (∑ k ∈ Icc (-(n * R : ℤ)) (n * R), beta R n k * ZMod.stdAddChar ((k : ZMod Q) * z)) =
-        (R : ℂ) * ((R : ℂ)⁻¹ ^ 2 * (dirSum Q R z * dirSum Q R (-z))) ^ n := by
-  intro n
-  induction n with
-  | zero =>
-    simp [beta_zero]
-  | succ n ih =>
-    have hstep :
-        (∑ k ∈ Icc (-((n + 1 : ℕ) * R : ℤ)) ((n + 1 : ℕ) * R),
-            beta R (n + 1) k * ZMod.stdAddChar ((k : ZMod Q) * z)) =
-          (R : ℂ)⁻¹ ^ 2 *
-            ∑ i ∈ range R, ∑ j ∈ range R,
-              ∑ k ∈ Icc (-((n + 1 : ℕ) * R : ℤ)) ((n + 1 : ℕ) * R),
-                beta R n (k - ((i : ℤ) - j)) * ZMod.stdAddChar ((k : ZMod Q) * z) := by
-      simp_rw [beta_succ, mul_assoc, ← Finset.mul_sum]
-      congr 1
-      simp_rw [Finset.sum_mul]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Finset.sum_comm]
-    rw [hstep]
-    have hshift :
-        ∀ i ∈ range R, ∀ j ∈ range R,
-          (∑ k ∈ Icc (-((n + 1 : ℕ) * R : ℤ)) ((n + 1 : ℕ) * R),
-              beta R n (k - ((i : ℤ) - j)) * ZMod.stdAddChar ((k : ZMod Q) * z)) =
-            ZMod.stdAddChar ((i : ZMod Q) * z) * ZMod.stdAddChar ((j : ZMod Q) * (-z)) *
-              ∑ m ∈ Icc (-(n * R : ℤ)) (n * R), beta R n m * ZMod.stdAddChar ((m : ZMod Q) * z) := by
-      intro i hi j hj
-      rw [mem_range] at hi hj
-      let d : ℤ := (i : ℤ) - j
-      have hsub :
-          (Icc (-(n * R : ℤ)) (n * R)).image (fun m => m + d) ⊆
-            Icc (-((n + 1 : ℕ) * R : ℤ)) ((n + 1 : ℕ) * R) := by
-        intro k hk
-        rcases mem_image.mp hk with ⟨m, hm, rfl⟩
-        rw [mem_Icc] at hm ⊢
-        have hmul : ((n + 1 : ℕ) : ℤ) * (R : ℤ) = (n : ℤ) * R + R := by push_cast; ring
-        omega
-      rw [← Finset.sum_subset hsub]
-      · rw [Finset.sum_image (fun _ _ _ _ h => by omega)]
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun m _ => ?_
-        have hsub' : m + d - ((i : ℤ) - j) = m := by dsimp [d]; ring
-        rw [hsub']
-        have hcast : (((m + d : ℤ) : ZMod Q) * z) =
-            (i : ZMod Q) * z + ((j : ZMod Q) * (-z) + (m : ZMod Q) * z) := by
-          dsimp [d]
-          push_cast
-          ring
-        rw [hcast, AddChar.map_add_eq_mul, AddChar.map_add_eq_mul]
-        ring
-      · intro k _ hk_not
-        have hm_not : k - d ∉ Icc (-(n * R : ℤ)) (n * R) := by
-          intro hm
-          apply hk_not
-          exact mem_image.mpr ⟨k - d, hm, by ring⟩
-        rw [beta_eq_zero_of_not_mem_Icc R n (k - d) hm_not, zero_mul]
-    have hdouble :
-        (∑ i ∈ range R, ∑ j ∈ range R,
-            ∑ k ∈ Icc (-((n + 1 : ℕ) * R : ℤ)) ((n + 1 : ℕ) * R),
-              beta R n (k - ((i : ℤ) - j)) * ZMod.stdAddChar ((k : ZMod Q) * z)) =
-          (dirSum Q R z * dirSum Q R (-z)) *
-            ∑ m ∈ Icc (-(n * R : ℤ)) (n * R), beta R n m * ZMod.stdAddChar ((m : ZMod Q) * z) := by
-      calc
-        (∑ i ∈ range R, ∑ j ∈ range R,
-            ∑ k ∈ Icc (-((n + 1 : ℕ) * R : ℤ)) ((n + 1 : ℕ) * R),
-              beta R n (k - ((i : ℤ) - j)) * ZMod.stdAddChar ((k : ZMod Q) * z))
-            = ∑ i ∈ range R, ∑ j ∈ range R,
-                ZMod.stdAddChar ((i : ZMod Q) * z) * ZMod.stdAddChar ((j : ZMod Q) * (-z)) *
-                  ∑ m ∈ Icc (-(n * R : ℤ)) (n * R),
-                    beta R n m * ZMod.stdAddChar ((m : ZMod Q) * z) :=
-              Finset.sum_congr rfl fun i hi =>
-                Finset.sum_congr rfl fun j hj => hshift i hi j hj
-        _ = (∑ i ∈ range R, ∑ j ∈ range R,
-                ZMod.stdAddChar ((i : ZMod Q) * z) * ZMod.stdAddChar ((j : ZMod Q) * (-z))) *
-              ∑ m ∈ Icc (-(n * R : ℤ)) (n * R),
-                beta R n m * ZMod.stdAddChar ((m : ZMod Q) * z) := by
-              rw [Finset.sum_mul]
-              refine Finset.sum_congr rfl fun i _ => ?_
-              rw [Finset.sum_mul]
-        _ = (dirSum Q R z * dirSum Q R (-z)) *
-              ∑ m ∈ Icc (-(n * R : ℤ)) (n * R),
-                beta R n m * ZMod.stdAddChar ((m : ZMod Q) * z) := by
-              congr 1
-              unfold dirSum
-              rw [Finset.sum_mul]
-              refine Finset.sum_congr rfl fun i _ => ?_
-              rw [Finset.mul_sum]
-    rw [hdouble, ih]
-    ring
-
-private lemma beta_fourier_inversion {r R : ℕ}
-    (Q : ℕ) (hQ : Q = 3 * ((r + 1) * R)) [NeZero Q]
-    (h : ℤ) (hh : h.natAbs < 2 * ((r + 1) * R)) :
-    beta R (r + 1) h =
-      (Q : ℂ)⁻¹ * ∑ z : ZMod Q,
-        (∑ k ∈ Icc (-(((r + 1) * R : ℕ) : ℤ)) (((r + 1) * R : ℕ) : ℤ),
-          beta R (r + 1) k * ZMod.stdAddChar ((k : ZMod Q) * z)) *
-          ZMod.stdAddChar (((-h : ℤ) : ZMod Q) * z) := by
-  let N : ℕ := (r + 1) * R
-  have hQne : (Q : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne Q)
-  have hswap :
-      (∑ z : ZMod Q,
-        (∑ k ∈ Icc (-(N : ℤ)) (N : ℤ),
-          beta R (r + 1) k * ZMod.stdAddChar ((k : ZMod Q) * z)) *
-          ZMod.stdAddChar (((-h : ℤ) : ZMod Q) * z)) =
-      ∑ k ∈ Icc (-(N : ℤ)) (N : ℤ),
-        beta R (r + 1) k * ∑ z : ZMod Q, ZMod.stdAddChar ((((k - h : ℤ) : ZMod Q)) * z) := by
-    simp_rw [Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun z _ => ?_
-    rw [mul_assoc, ← AddChar.map_add_eq_mul]
-    congr 2
-    push_cast
-    ring
-  rw [hswap]
-  have heq :
-      ∀ k ∈ Icc (-(N : ℤ)) (N : ℤ),
-        (((k - h : ℤ) : ZMod Q) = 0) ↔ k = h := by
-    intro k hk
-    rw [mem_Icc] at hk
-    constructor
-    · intro h0
-      rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h0
-      rcases h0 with ⟨t, ht⟩
-      have hlt : (k - h).natAbs < Q := by omega
-      have hzero : k - h = 0 := by
-        by_contra hne
-        have htne : t ≠ 0 := by
-          intro ht0
-          apply hne
-          rw [ht, ht0, mul_zero]
-        have hge : Q ≤ (k - h).natAbs := by
-          rw [ht, Int.natAbs_mul, Int.natAbs_natCast]
-          exact Nat.le_mul_of_pos_right Q (Int.natAbs_pos.mpr htne)
-        omega
-      omega
-    · rintro rfl
-      simp
-  have hcollapse :
-      (∑ k ∈ Icc (-(N : ℤ)) (N : ℤ),
-        beta R (r + 1) k * ∑ z : ZMod Q, ZMod.stdAddChar ((((k - h : ℤ) : ZMod Q)) * z)) =
-      (Q : ℂ) * beta R (r + 1) h := by
-    have h1 :
-        (∑ k ∈ Icc (-(N : ℤ)) (N : ℤ),
-          beta R (r + 1) k * ∑ z : ZMod Q, ZMod.stdAddChar ((((k - h : ℤ) : ZMod Q)) * z)) =
-        ∑ k ∈ Icc (-(N : ℤ)) (N : ℤ), if k = h then (Q : ℂ) * beta R (r + 1) k else 0 := by
-      refine Finset.sum_congr rfl fun k hk => ?_
-      rw [sum_stdAddChar_mul]
-      by_cases hkh : k = h
-      · rw [if_pos ((heq k hk).mpr hkh), if_pos hkh, mul_comm]
-      · rw [if_neg (mt (heq k hk).mp hkh), if_neg hkh, mul_zero]
-    rw [h1, Finset.sum_ite_eq']
-    split_ifs with hmem
-    · rfl
-    · have hmem' : h ∉ Icc (-((r + 1 : ℕ) * R : ℤ)) ((r + 1 : ℕ) * R) := by
-        simpa [N] using hmem
-      rw [beta_eq_zero_of_not_mem_Icc R (r + 1) h hmem', mul_zero]
-  rw [hcollapse, inv_mul_cancel_left₀ hQne]
-
-private lemma parseval_dirSum {Q R : ℕ} [NeZero Q] (hRQ : R < Q) :
-    (∑ z : ZMod Q, ‖dirSum Q R z‖ ^ 2) = (R : ℝ) * (Q : ℝ) := by
-  apply Complex.ofReal_injective
-  push_cast
-  have hterm : ∀ z : ZMod Q,
-      ((‖dirSum Q R z‖ : ℂ) ^ 2) = dirSum Q R z * dirSum Q R (-z) := by
-    intro z
-    rw [← conj_dirSum, Complex.mul_conj, Complex.normSq_eq_norm_sq]
-    push_cast
-    rfl
-  simp_rw [hterm]
-  have hexpand :
-      (∑ z : ZMod Q, dirSum Q R z * dirSum Q R (-z)) =
-        ∑ u ∈ range R, ∑ v ∈ range R,
-          ∑ z : ZMod Q, ZMod.stdAddChar ((((u : ℤ) - v : ℤ) : ZMod Q) * z) := by
-    unfold dirSum
-    simp_rw [Finset.sum_mul, Finset.mul_sum]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun u _ => ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun v _ => ?_
-    refine Finset.sum_congr rfl fun z _ => ?_
-    rw [← AddChar.map_add_eq_mul]
+    ‖ZMod.stdAddChar m ^ L - 1‖ ≤ ‖ZMod.stdAddChar m ^ L‖ + ‖(1 : ℂ)‖ :=
+      norm_sub_le _ _
+    _ = 2 := by rw [norm_pow, stdAddChar_norm]; norm_num
+private theorem sin_pi_mul_lower {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ 1) :
+    2 * min t (1 - t) ≤ Real.sin (Real.pi * t) := by
+  have half (s : ℝ) (hs0 : 0 ≤ s) (hs1 : s ≤ 1 / 2) :
+      2 * s ≤ Real.sin (Real.pi * s) := by
+    have h := Real.mul_le_sin (mul_nonneg Real.pi_pos.le hs0)
+      (show Real.pi * s ≤ Real.pi / 2 by nlinarith [Real.pi_pos])
+    convert h using 1
+    field_simp
+  by_cases ht : t ≤ 1 / 2
+  · rw [min_eq_left (by linarith)]
+    exact half t h0 ht
+  · rw [min_eq_right (by linarith)]
+    have h := half (1 - t) (by linarith) (by linarith)
+    simpa only [mul_sub, mul_one, Real.sin_pi_sub] using h
+theorem stdAddChar_sub_one_lower (k : ℕ) (hk : k ≤ q) :
+    4 * min (k : ℝ) ((q : ℝ) - k) ≤
+      (q : ℝ) * ‖ZMod.stdAddChar (k : ZMod q) - 1‖ := by
+  have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
+  have hkR : (k : ℝ) ≤ q := by exact_mod_cast hk
+  have ht0 : 0 ≤ (k : ℝ) / q := by positivity
+  have ht1 : (k : ℝ) / q ≤ 1 := (div_le_one hq).2 hkR
+  have hs := sin_pi_mul_lower ht0 ht1
+  have hs0 : 0 ≤ Real.sin (Real.pi * ((k : ℝ) / q)) :=
+    (mul_nonneg (by norm_num) (le_min ht0 (by linarith))).trans hs
+  have he : ZMod.stdAddChar (k : ZMod q) =
+      Complex.exp (Complex.I * ((2 * Real.pi * ((k : ℝ) / q) : ℝ) : ℂ)) := by
+    rw [← Int.cast_natCast k, ZMod.stdAddChar_coe]
     congr 1
     push_cast
     ring
-  rw [hexpand]
-  have hinner :
-      ∀ u ∈ range R, ∀ v ∈ range R,
-        (∑ z : ZMod Q, ZMod.stdAddChar ((((u : ℤ) - v : ℤ) : ZMod Q) * z)) =
-          if u = v then (Q : ℂ) else 0 := by
-    intro u hu v hv
-    rw [mem_range] at hu hv
-    rw [sum_stdAddChar_mul]
-    have hiff : (((u : ℤ) - v : ℤ) : ZMod Q) = 0 ↔ u = v := by
-      constructor
-      · intro h0
-        rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h0
-        rcases h0 with ⟨t, ht⟩
-        have hlt : ((u : ℤ) - v).natAbs < Q := by omega
-        have hzero : (u : ℤ) - v = 0 := by
-          by_contra hne
-          have htne : t ≠ 0 := by
-            intro ht0
-            apply hne
-            rw [ht, ht0, mul_zero]
-          have hge : Q ≤ ((u : ℤ) - v).natAbs := by
-            rw [ht, Int.natAbs_mul, Int.natAbs_natCast]
-            exact Nat.le_mul_of_pos_right Q (Int.natAbs_pos.mpr htne)
-          omega
-        omega
-      · rintro rfl
-        simp
-    by_cases huv : u = v
-    · rw [if_pos (hiff.mpr huv), if_pos huv]
-    · rw [if_neg (mt hiff.mp huv), if_neg huv]
-  calc
-    (∑ u ∈ range R, ∑ v ∈ range R,
-        ∑ z : ZMod Q, ZMod.stdAddChar ((((u : ℤ) - v : ℤ) : ZMod Q) * z))
-        = ∑ u ∈ range R, ∑ v ∈ range R, if u = v then (Q : ℂ) else 0 :=
-          Finset.sum_congr rfl fun u hu => Finset.sum_congr rfl fun v hv => hinner u hu v hv
-    _ = ∑ u ∈ range R, (Q : ℂ) := by
-          refine Finset.sum_congr rfl fun u hu => ?_
-          rw [Finset.sum_ite_eq, if_pos hu]
-    _ = (R : ℂ) * (Q : ℂ) := by simp
-
-private lemma norm_exp_mul_I_sub_one (θ : ℝ) :
-    ‖Complex.exp ((θ : ℂ) * Complex.I) - 1‖ = 2 * |Real.sin (θ / 2)| := by
-  have hdiff :
-      Complex.exp (((θ / 2 : ℝ) : ℂ) * Complex.I) -
-        Complex.exp (((-(θ / 2) : ℝ) : ℂ) * Complex.I) =
-      2 * Complex.I * (Real.sin (θ / 2) : ℂ) := by
-    rw [Complex.exp_mul_I, Complex.exp_mul_I]
-    push_cast
-    rw [Complex.cos_neg, Complex.sin_neg]
-    ring
-  have hfac :
-      Complex.exp ((θ : ℂ) * Complex.I) - 1 =
-        Complex.exp (((θ / 2 : ℝ) : ℂ) * Complex.I) *
-          (2 * Complex.I * (Real.sin (θ / 2) : ℂ)) := by
-    rw [← hdiff, mul_sub, ← Complex.exp_add, ← Complex.exp_add]
-    have h1 : ((θ / 2 : ℝ) : ℂ) * Complex.I + ((θ / 2 : ℝ) : ℂ) * Complex.I =
-        (θ : ℂ) * Complex.I := by
-      push_cast; ring
-    have h2 : ((θ / 2 : ℝ) : ℂ) * Complex.I + ((-(θ / 2) : ℝ) : ℂ) * Complex.I = 0 := by
-      push_cast; ring
-    rw [h1, h2, Complex.exp_zero]
-  rw [hfac, norm_mul, Complex.norm_exp_ofReal_mul_I, one_mul,
-    norm_mul, norm_mul, Complex.norm_two, Complex.norm_I, mul_one, Complex.norm_real,
-    Real.norm_eq_abs]
-
-private lemma geom_sum_mul_sub_one (ω : ℂ) :
-    ∀ n : ℕ, (∑ u ∈ range n, ω ^ u) * (ω - 1) = ω ^ n - 1
-  | 0 => by simp
-  | n + 1 => by
-    rw [Finset.sum_range_succ, add_mul, geom_sum_mul_sub_one ω n]
-    ring
-
-private lemma norm_dirSum_mul_one_add_valMinAbs_le {r R Q : ℕ}
-    (hR : 0 < R) (hQ : Q = 3 * ((r + 1) * R)) [NeZero Q] (z : ZMod Q) :
-    (‖dirSum Q R z‖ / (R : ℝ)) * (1 + (z.valMinAbs.natAbs : ℝ)) ≤ 1 + 6 * ((r : ℝ) + 1) := by
-  have hRpos : (0 : ℝ) < (R : ℝ) := Nat.cast_pos.mpr hR
-  have hQpos : (0 : ℝ) < (Q : ℝ) := Nat.cast_pos.mpr (NeZero.pos Q)
-  have htriv : ‖dirSum Q R z‖ / (R : ℝ) ≤ 1 :=
-    (div_le_one hRpos).mpr (norm_dirSum_le Q R z)
-  by_cases hz : z = 0
-  · subst hz
-    have h0 : ((0 : ZMod Q).valMinAbs.natAbs : ℝ) = 0 := by simp
-    rw [h0, add_zero, mul_one]
-    linarith [Nat.cast_nonneg (α := ℝ) r]
-  · let m : ℤ := z.valMinAbs
-    have hm_ne : m ≠ 0 := by
-      dsimp [m]
-      exact (ZMod.valMinAbs_eq_zero z).not.mpr hz
-    have hm_le : m.natAbs ≤ Q / 2 := ZMod.natAbs_valMinAbs_le z
-    have h2m_le : 2 * (m.natAbs : ℝ) ≤ (Q : ℝ) := by
-      have hnat : 2 * m.natAbs ≤ Q := by omega
-      exact_mod_cast hnat
-    let θ : ℝ := 2 * Real.pi * (m : ℝ) / (Q : ℝ)
-    let ω : ℂ := Complex.exp ((θ : ℂ) * Complex.I)
-    have hω : ZMod.stdAddChar z = ω := by
-      rw [← ZMod.coe_valMinAbs z, ZMod.stdAddChar_coe]
-      dsimp [ω, θ, m]
-      congr 1
-      push_cast
-      ring
-    have hdir_geom : dirSum Q R z = ∑ u ∈ range R, ω ^ u := by
-      unfold dirSum
-      refine Finset.sum_congr rfl fun u _ => ?_
-      have hpow : ZMod.stdAddChar ((u : ZMod Q) * z) = (ZMod.stdAddChar z) ^ u := by
-        rw [← nsmul_eq_mul, AddChar.map_nsmul_eq_pow]
-      rw [hpow, hω]
-    have hgeom : dirSum Q R z * (ω - 1) = ω ^ R - 1 := by
-      rw [hdir_geom, geom_sum_mul_sub_one]
-    have hnorm_ω : ‖ω‖ = 1 := Complex.norm_exp_ofReal_mul_I θ
-    have hnorm_rhs : ‖ω ^ R - 1‖ ≤ 2 := by
-      calc
-        ‖ω ^ R - 1‖ ≤ ‖ω ^ R‖ + ‖(1 : ℂ)‖ := norm_sub_le _ _
-        _ = ‖ω‖ ^ R + 1 := by rw [norm_pow, norm_one]
-        _ = 2 := by rw [hnorm_ω, one_pow]; norm_num
-    have hprod_le : ‖dirSum Q R z‖ * ‖ω - 1‖ ≤ 2 := by
-      rw [← norm_mul, hgeom]
-      exact hnorm_rhs
-    have hhalf_abs : |θ / 2| = Real.pi * (m.natAbs : ℝ) / (Q : ℝ) := by
-      have hθ2 : θ / 2 = Real.pi * (m : ℝ) / (Q : ℝ) := by dsimp [θ]; ring
-      rw [hθ2, abs_div, abs_mul, abs_of_pos Real.pi_pos, abs_of_pos hQpos]
-      congr 2
-      rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-    have hhalf_le : |θ / 2| ≤ Real.pi / 2 := by
-      rw [hhalf_abs, div_le_div_iff₀ hQpos (by norm_num : (0 : ℝ) < 2)]
-      nlinarith [Real.pi_pos, h2m_le]
-    have hsin_lb : 2 * (m.natAbs : ℝ) / (Q : ℝ) ≤ |Real.sin (θ / 2)| := by
-      have hj := Real.mul_abs_le_abs_sin hhalf_le
-      rw [hhalf_abs] at hj
-      have hsimp : 2 / Real.pi * (Real.pi * (m.natAbs : ℝ) / (Q : ℝ)) =
-          2 * (m.natAbs : ℝ) / (Q : ℝ) := by
-        field_simp [Real.pi_ne_zero]
-      linarith
-    have hω_sub_lb : 4 * (m.natAbs : ℝ) / (Q : ℝ) ≤ ‖ω - 1‖ := by
-      rw [show ω = Complex.exp ((θ : ℂ) * Complex.I) from rfl, norm_exp_mul_I_sub_one]
-      have h4 : 4 * (m.natAbs : ℝ) / (Q : ℝ) = 2 * (2 * (m.natAbs : ℝ) / (Q : ℝ)) := by ring
-      linarith
-    have hmul_lb :
-        ‖dirSum Q R z‖ * (4 * (m.natAbs : ℝ) / (Q : ℝ)) ≤ 2 :=
-      le_trans (mul_le_mul_of_nonneg_left hω_sub_lb (norm_nonneg _)) hprod_le
-    have hQ_real : (Q : ℝ) = 3 * (((r : ℝ) + 1) * (R : ℝ)) := by
-      rw [hQ]
-      push_cast
-      ring
-    have hmain : (‖dirSum Q R z‖ / (R : ℝ)) * (m.natAbs : ℝ) ≤ 3 / 2 * ((r : ℝ) + 1) := by
-      have h1 : 4 * (‖dirSum Q R z‖ * (m.natAbs : ℝ)) ≤ 2 * (Q : ℝ) := by
-        have h' := (mul_le_mul_iff_left₀ hQpos).mpr hmul_lb
-        have hl : (Q : ℝ) * (‖dirSum Q R z‖ * (4 * (m.natAbs : ℝ) / (Q : ℝ))) =
-            4 * (‖dirSum Q R z‖ * (m.natAbs : ℝ)) := by
-          field_simp [hQpos.ne']
-        linarith
-      have h2 : ‖dirSum Q R z‖ * (m.natAbs : ℝ) ≤ 3 / 2 * ((r : ℝ) + 1) * (R : ℝ) := by
-        linarith [hQ_real]
-      rw [div_mul_eq_mul_div, div_le_iff₀ hRpos]
-      exact h2
-    calc
-      (‖dirSum Q R z‖ / (R : ℝ)) * (1 + (m.natAbs : ℝ))
-          = ‖dirSum Q R z‖ / (R : ℝ) + (‖dirSum Q R z‖ / (R : ℝ)) * (m.natAbs : ℝ) := by ring
-      _ ≤ 1 + 3 / 2 * ((r : ℝ) + 1) := add_le_add htriv hmain
-      _ ≤ 1 + 6 * ((r : ℝ) + 1) := by linarith [Nat.cast_nonneg (α := ℝ) r]
-
-theorem OMA.solution :
-    OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H2_R1_H2_R1_H3_R1_H1_R1_H4_R1_H1_R1_H1_R1_H1_R1_H1_R1.H2 := by
-  intro r R i G M hM hi Q _ β K0 b0 hDisj
-  have hR : 0 < R := by
-    by_contra hle
-    have hR0 : R = 0 := by omega
-    have hpos : (0 : ℝ) < 4 / 5 * (5 / 4 : ℝ) ^ i := by positivity
-    rw [hR0, mul_zero, Nat.cast_zero] at hi
-    linarith
-  rcases hDisj with hUnit | hChar
-  · exact hUnit (beta R (r + 1)) fun h _ => norm_beta_succ_le_one hR r h
-  · let N : ℕ := (r + 1) * R
-    let K : Finset ℤ :=
-      let w := (5 / 4 : ℝ) ^ i
-      let m := ⌊5 / 4 * w⌋₊
-      (Icc (-(m : ℤ)) (m : ℤ)).filter (fun h : ℤ => (h.natAbs : ℝ) / w ∈ Set.Icc (4 / 5 : ℝ) (5 / 4))
-    let b : ℤ → ℂ := fun h =>
-      let z : ℝ := h.natAbs / (5 / 4 : ℝ) ^ i
-      (smoothTransition (5 * z - 4) - smoothTransition (5 * (z / (5 / 4)) - 4) : ℝ)
-    change ‖∑ h ∈ K, beta R (r + 1) h * b h * G h‖ ≤ M
-    have hK_bound : ∀ h ∈ K, h.natAbs < 2 * N := by
-      intro h hh
-      have hmem := (mem_filter.mp hh).2
-      have hwpos : (0 : ℝ) < (5 / 4 : ℝ) ^ i := by positivity
-      have hle : (h.natAbs : ℝ) / (5 / 4 : ℝ) ^ i ≤ 5 / 4 := hmem.2
-      have h1 : (h.natAbs : ℝ) ≤ 5 / 4 * (5 / 4 : ℝ) ^ i := (div_le_iff₀ hwpos).mp hle
-      have h2 : (h.natAbs : ℝ) < (2 * N : ℕ) := by
-        have hN : (4 / 5 : ℝ) * (5 / 4 : ℝ) ^ i < (N : ℝ) := by
-          simpa [N] using hi
-        push_cast
-        linarith
-      exact_mod_cast h2
-    let W : ZMod Q → ℂ := fun z =>
-      ∑ k ∈ Icc (-(N : ℤ)) (N : ℤ), beta R (r + 1) k * ZMod.stdAddChar ((k : ZMod Q) * z)
-    have hexpand :
-        (∑ h ∈ K, beta R (r + 1) h * b h * G h) =
-          (Q : ℂ)⁻¹ * ∑ z : ZMod Q,
-            W z * ∑ h ∈ K, ZMod.stdAddChar (((-h : ℤ) : ZMod Q) * z) * b h * G h := by
-      have h1 :
-          (∑ h ∈ K, beta R (r + 1) h * b h * G h) =
-            ∑ h ∈ K, ((Q : ℂ)⁻¹ * ∑ z : ZMod Q,
-              W z * ZMod.stdAddChar (((-h : ℤ) : ZMod Q) * z)) * b h * G h := by
-        refine Finset.sum_congr rfl fun h hh => ?_
-        rw [beta_fourier_inversion Q rfl h (hK_bound h hh)]
-      rw [h1]
-      simp_rw [mul_assoc, ← Finset.mul_sum]
-      congr 1
-      simp_rw [Finset.sum_mul]
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun z _ => ?_
-      rw [Finset.mul_sum]
-      refine Finset.sum_congr rfl fun h _ => ?_
-      ring
-    rw [hexpand, norm_mul, norm_inv, Complex.norm_natCast]
-    have hRpos : (0 : ℝ) < (R : ℝ) := Nat.cast_pos.mpr hR
-    have hQpos : (0 : ℝ) < (Q : ℝ) := Nat.cast_pos.mpr (NeZero.pos Q)
-    have hRQ : R < Q := by
-      change R < 3 * ((r + 1) * R)
+  rw [he, Complex.norm_exp_I_mul_ofReal_sub_one]
+  rw [show 2 * Real.pi * ((k : ℝ) / q) / 2 =
+    Real.pi * ((k : ℝ) / q) by ring]
+  rw [Real.norm_eq_abs, abs_of_nonneg (mul_nonneg (by norm_num) hs0)]
+  have hmin : min ((k : ℝ) / q) (1 - (k : ℝ) / q) =
+      min (k : ℝ) ((q : ℝ) - k) / q := by
+    rw [← min_div_div_right hq.le, sub_div, div_self hq.ne']
+  rw [hmin] at hs
+  have hh := mul_le_mul_of_nonneg_left hs hq.le
+  field_simp at hh
+  rw [show Real.pi * ((k : ℝ) / q) = (k : ℝ) * Real.pi / q by ring]
+  nlinarith
+theorem intervalFourier_norm_le_reciprocals (A : ℤ) (L k : ℕ)
+    (hk0 : 0 < k) (hkq : k < q) :
+    ‖intervalFourier q A L (k : ZMod q)‖ ≤
+      (q : ℝ) * ((k : ℝ)⁻¹ + ((q - k : ℕ) : ℝ)⁻¹) := by
+  have hq : (0 : ℝ) < q := by exact_mod_cast NeZero.pos q
+  have hk : (0 : ℝ) < k := by exact_mod_cast hk0
+  have hqk : (0 : ℝ) < (q : ℝ) - k := sub_pos.mpr (by exact_mod_cast hkq)
+  have hlow := stdAddChar_sub_one_lower k hkq.le
+  have hu := intervalFourier_norm_mul A L (k : ZMod q)
+  have hm := mul_le_mul_of_nonneg_left hlow
+    (norm_nonneg (intervalFourier q A L (k : ZMod q)))
+  have huq := mul_le_mul_of_nonneg_left hu hq.le
+  rw [Nat.cast_sub hkq.le]
+  by_cases hhalf : (k : ℝ) ≤ (q : ℝ) - k
+  · rw [min_eq_left hhalf] at hm
+    have hb : ‖intervalFourier q A L (k : ZMod q)‖ ≤ (q : ℝ) / k := by
+      apply (le_div_iff₀ hk).2
       nlinarith
-    have hCpos : (0 : ℝ) < 1 + 6 * ((r : ℝ) + 1) := by positivity
-    have hW_norm : ∀ z : ZMod Q,
-        ‖W z‖ = (‖dirSum Q R z‖ ^ 2 / (R : ℝ)) * (‖dirSum Q R z‖ / (R : ℝ)) ^ (2 * r) := by
-      intro z
-      have hWz : W z = (R : ℂ) * ((R : ℂ)⁻¹ ^ 2 * (dirSum Q R z * dirSum Q R (-z))) ^ (r + 1) := by
-        simpa [W, N] using fourier_beta (Q := Q) (R := R) z (r + 1)
-      rw [hWz, norm_mul, Complex.norm_natCast, norm_pow, norm_mul, norm_pow, norm_inv,
-        Complex.norm_natCast, norm_mul, ← conj_dirSum, Complex.norm_conj]
-      have hbase : (R : ℝ)⁻¹ ^ 2 * (‖dirSum Q R z‖ * ‖dirSum Q R z‖) =
-          (‖dirSum Q R z‖ / (R : ℝ)) ^ 2 := by
-        field_simp [hRpos.ne']
-      rw [hbase, ← pow_mul, show 2 * (r + 1) = 2 + 2 * r by omega, pow_add, div_pow]
-      field_simp [hRpos.ne']
-    have hterm_le : ∀ z : ZMod Q,
-        ‖W z * ∑ h ∈ K, ZMod.stdAddChar (((-h : ℤ) : ZMod Q) * z) * b h * G h‖ ≤
-          (‖dirSum Q R z‖ ^ 2 / (R : ℝ)) * M := by
-      intro z
-      rw [norm_mul]
-      have hCz := hChar z
-      have h1 :
-          ‖W z‖ * ‖∑ h ∈ K, ZMod.stdAddChar (((-h : ℤ) : ZMod Q) * z) * b h * G h‖ ≤
-            ‖W z‖ * ((1 + (z.valMinAbs.natAbs : ℝ)) ^ (2 * r) *
-              (M / (1 + 6 * ((r : ℝ) + 1)) ^ (2 * r))) :=
-        mul_le_mul_of_nonneg_left hCz (norm_nonneg _)
-      refine h1.trans ?_
-      rw [hW_norm z]
-      have hpow_le :
-          (‖dirSum Q R z‖ / (R : ℝ)) ^ (2 * r) * (1 + (z.valMinAbs.natAbs : ℝ)) ^ (2 * r) ≤
-            (1 + 6 * ((r : ℝ) + 1)) ^ (2 * r) := by
-        rw [← mul_pow]
-        exact pow_le_pow_left₀ (by positivity)
-          (norm_dirSum_mul_one_add_valMinAbs_le hR rfl z) (2 * r)
-      have hfrac_le :
-          ((‖dirSum Q R z‖ / (R : ℝ)) ^ (2 * r) * (1 + (z.valMinAbs.natAbs : ℝ)) ^ (2 * r)) /
-            (1 + 6 * ((r : ℝ) + 1)) ^ (2 * r) ≤ 1 :=
-        (div_le_one (pow_pos hCpos (2 * r))).mpr hpow_le
-      have hrearr :
-          (‖dirSum Q R z‖ ^ 2 / (R : ℝ)) * (‖dirSum Q R z‖ / (R : ℝ)) ^ (2 * r) *
-            ((1 + (z.valMinAbs.natAbs : ℝ)) ^ (2 * r) *
-              (M / (1 + 6 * ((r : ℝ) + 1)) ^ (2 * r))) =
-          ((‖dirSum Q R z‖ ^ 2 / (R : ℝ)) * M) *
-            (((‖dirSum Q R z‖ / (R : ℝ)) ^ (2 * r) * (1 + (z.valMinAbs.natAbs : ℝ)) ^ (2 * r)) /
-              (1 + 6 * ((r : ℝ) + 1)) ^ (2 * r)) := by
-        ring
-      rw [hrearr]
-      calc
-        ((‖dirSum Q R z‖ ^ 2 / (R : ℝ)) * M) *
-            (((‖dirSum Q R z‖ / (R : ℝ)) ^ (2 * r) * (1 + (z.valMinAbs.natAbs : ℝ)) ^ (2 * r)) /
-              (1 + 6 * ((r : ℝ) + 1)) ^ (2 * r))
-            ≤ ((‖dirSum Q R z‖ ^ 2 / (R : ℝ)) * M) * 1 :=
-              mul_le_mul_of_nonneg_left hfrac_le (by positivity)
-        _ = (‖dirSum Q R z‖ ^ 2 / (R : ℝ)) * M := mul_one _
-    calc
-      (Q : ℝ)⁻¹ *
-          ‖∑ z : ZMod Q, W z * ∑ h ∈ K, ZMod.stdAddChar (((-h : ℤ) : ZMod Q) * z) * b h * G h‖
-          ≤ (Q : ℝ)⁻¹ * ∑ z : ZMod Q,
-              ‖W z * ∑ h ∈ K, ZMod.stdAddChar (((-h : ℤ) : ZMod Q) * z) * b h * G h‖ :=
-            mul_le_mul_of_nonneg_left (norm_sum_le _ _) (by positivity)
-      _ ≤ (Q : ℝ)⁻¹ * ∑ z : ZMod Q, (‖dirSum Q R z‖ ^ 2 / (R : ℝ)) * M :=
-            mul_le_mul_of_nonneg_left (Finset.sum_le_sum fun z _ => hterm_le z) (by positivity)
-      _ = (Q : ℝ)⁻¹ * (((∑ z : ZMod Q, ‖dirSum Q R z‖ ^ 2) / (R : ℝ)) * M) := by
-            rw [← Finset.sum_mul, ← Finset.sum_div]
-      _ = (Q : ℝ)⁻¹ * ((((R : ℝ) * (Q : ℝ)) / (R : ℝ)) * M) := by
-            rw [parseval_dirSum hRQ]
-      _ = M := by field_simp [hRpos.ne', hQpos.ne']
+    exact hb.trans (by
+      rw [div_eq_mul_inv, mul_add]
+      exact le_add_of_nonneg_right (by positivity))
+  · rw [min_eq_right (le_of_not_ge hhalf)] at hm
+    have hb : ‖intervalFourier q A L (k : ZMod q)‖ ≤ (q : ℝ) / ((q : ℝ) - k) := by
+      apply (le_div_iff₀ hqk).2
+      nlinarith
+    exact hb.trans (by
+      rw [div_eq_mul_inv, mul_add]
+      exact le_add_of_nonneg_left (by positivity))
+end MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+end
+end
+/- H1AddThinReferenceReturn -/
+section
+section
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.Additive
+variable {c C g d : ℕ} [NeZero c] [NeZero C] {a b k l : ℤ}
+theorem char_trivial (A : ℤ) (I : ℕ) (t : ZMod c) :
+    ‖intervalFourier c A I t‖ ≤ I := by
+  unfold intervalFourier
+  refine (norm_sum_le _ _).trans ?_
+  have he (x : ZMod c) : ‖ZMod.stdAddChar x‖ = 1 := (ZMod.toCircle x).norm_coe
+  simp [he]
+theorem char_decay (A : ℤ) (I : ℕ) (t : ZMod c) :
+    ‖intervalFourier c A I t‖*t.valMinAbs.natAbs ≤ 2*(c:ℝ) := by
+  by_cases ht : t = 0
+  · simp [ht]
+  let v := t.val
+  have hv : 0 < v := Nat.pos_of_ne_zero (fun hz => ht ((ZMod.val_eq_zero t).mp hz))
+  have hv' : v < c := ZMod.val_lt t
+  have hgeom := intervalFourier_norm_le_reciprocals A I v hv hv'
+  rw [show (v:ZMod c) = t from ZMod.natCast_zmod_val t] at hgeom
+  have hx : t.valMinAbs.natAbs = min v (c-v) := ZMod.valMinAbs_natAbs_eq_min t
+  have h₁ : (t.valMinAbs.natAbs:ℝ) ≤ v := by rw [hx]; exact_mod_cast min_le_left _ _
+  have h₂ : (t.valMinAbs.natAbs:ℝ) ≤ (c-v:ℕ) := by rw [hx]; exact_mod_cast min_le_right _ _
+  have h₀ : 0 < (t.valMinAbs.natAbs:ℝ) := by rw [hx]; exact_mod_cast lt_min hv (Nat.sub_pos_of_lt hv')
+  refine (mul_le_mul_of_nonneg_right (hgeom.trans (mul_le_mul_of_nonneg_left
+    (add_le_add (inv_anti₀ h₀ h₁) (inv_anti₀ h₀ h₂)) (Nat.cast_nonneg _))) h₀.le).trans_eq ?_
+  field_simp
+  ring
+end H1Head.Pascadi.Additive
+end
+end
+end
+/- H1AddThinSmoothReturn -/
+section
+section
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+variable {c : ℕ} [NeZero c] {K : Finset ℤ} {l : ℤ → ℂ} {f : ℤ}
+def poly (K : Finset ℤ) (l : ℤ → ℂ) (z : ZMod c) :=
+  ∑ k ∈ K, l k*ZMod.stdAddChar ((k:ZMod c)*z)
+end H1Head.Pascadi.W5
+end
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+def indices (n R : ℕ) := Icc (-((n*R:ℕ):ℤ)) ((n*R:ℕ):ℤ)
+def coeff (R : ℕ) : ℕ → ℤ → ℂ
+  | 0 => fun k => if k = 0 then R else 0
+  | n+1 => fun k => (R:ℂ)⁻¹^2 * ∑ i ∈ range R, ∑ j ∈ range R,
+      coeff R n (k-((i:ℤ)-j))
+theorem indices_iff {n R : ℕ} {k : ℤ} : k ∈ indices n R ↔ k.natAbs ≤ n*R := by
+  rw [indices,mem_Icc]
+  omega
+theorem step_index {n R i j : ℕ} {k : ℤ} (hi : i ∈ range R) (hj : j ∈ range R)
+    (hk : k ∈ indices n R) : k+((i:ℤ)-j) ∈ indices (n+1) R := by
+  rw [indices,mem_Icc,Nat.succ_mul]
+  rw [indices,mem_Icc] at hk
+  rw [mem_range] at hi hj
+  omega
+theorem coeff_support (R n : ℕ) (k : ℤ) (hk : k ∉ indices n R) : coeff R n k = 0 := by
+  induction n generalizing k with
+  | zero =>
+    have h : k ≠ 0 := by simpa [indices] using hk
+    simp [coeff,h]
+  | succ n ih =>
+    rw [coeff]
+    refine (congrArg (fun z : ℂ => (R:ℂ)⁻¹^2*z) (sum_eq_zero fun i hi =>
+      sum_eq_zero fun j hj => ih _ ?_)).trans (mul_zero _)
+    intro h
+    exact hk (by simpa only [sub_add_cancel] using step_index hi hj h)
+theorem first_coeff (R : ℕ) (hR : 0 < R) (k : ℤ) : ‖coeff R 1 k‖ ≤ 1 := by
+  have h : (0:ℝ) < R := Nat.cast_pos.mpr hR
+  have hsum (i : ℕ) : (∑ j ∈ range R, ‖coeff R 0 (k-((i:ℤ)-j))‖) ≤ R := by
+    have he (j : ℕ) : ‖coeff R 0 (k-((i:ℤ)-j))‖ =
+        if (j:ℤ) = i-k then (R:ℝ) else 0 := by
+      simp only [coeff,show k-((i:ℤ)-j) = 0 ↔ (j:ℤ) = i-k by omega]
+      split <;> simp
+    simp_rw [he]
+    rw [← sum_filter]
+    rw [sum_const,nsmul_eq_mul]
+    have hc : ((range R).filter (fun j : ℕ => (j:ℤ) = i-k)).card ≤ 1 := by
+      refine card_le_one.mpr fun j hj t ht => ?_
+      have h₁ := (mem_filter.mp hj).2
+      have h₂ := (mem_filter.mp ht).2
+      omega
+    exact mul_le_of_le_one_left h.le (by exact_mod_cast hc)
+  rw [coeff,norm_mul,norm_pow,norm_inv,Complex.norm_natCast]
+  refine (mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans
+    (sum_le_sum fun i _ => (norm_sum_le _ _).trans (hsum i))) (by positivity)).trans_eq ?_
+  rw [sum_const,card_range,nsmul_eq_mul]
+  field_simp
+theorem coeff_bound (R : ℕ) (hR : 0 < R) (n : ℕ) (k : ℤ) :
+    ‖coeff R (n+1) k‖ ≤ 1 := by
+  induction n generalizing k with
+  | zero => exact first_coeff R hR k
+  | succ n ih =>
+    have h : (0:ℝ) < R := Nat.cast_pos.mpr hR
+    rw [coeff,norm_mul,norm_pow,norm_inv,Complex.norm_natCast]
+    refine (mul_le_mul_of_nonneg_left ((norm_sum_le _ _).trans
+      (sum_le_sum fun i _ => (norm_sum_le _ _).trans (sum_le_sum fun j _ => ih _)))
+      (by positivity)).trans_eq ?_
+    rw [sum_const,card_range,nsmul_eq_mul,sum_const,card_range,nsmul_eq_mul]
+    field_simp
+end H1Head.Pascadi.W5
+end
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+variable {c : ℕ} [NeZero c] {i j n R : ℕ}
+def char (z : ZMod c) (k : ℤ) := ZMod.stdAddChar ((k:ZMod c)*z)
+def mean (R : ℕ) (z : ZMod c) := (R:ℂ)⁻¹*∑ i ∈ range R, char z i
+theorem char_add (z : ZMod c) (k l : ℤ) : char z (k+l) = char z k*char z l := by
+  rw [char,Int.cast_add,add_mul,AddChar.map_add_eq_mul]; rfl
+theorem char_neg (z : ZMod c) (k : ℤ) : char z (-k) = conj (char z k) := by
+  have h : ‖char z k‖ = 1 := by rw [char,ZMod.stdAddChar_apply,Circle.norm_coe]
+  have he := char_add z (-k) k
+  rw [neg_add_cancel,show char z 0 = 1 by simp [char]] at he
+  calc
+    _ = char z (-k)*(char z k*conj (char z k)) := by
+      rw [Complex.mul_conj,Complex.normSq_eq_norm_sq,h,one_pow,Complex.ofReal_one,mul_one]
+    _ = _ := by rw [← mul_assoc,← he,one_mul]
+theorem shift_sum (z : ZMod c) (n : ℕ) (hi : i ∈ range R) (hj : j ∈ range R) :
+    (∑ k ∈ indices (n+1) R, coeff R n (k-((i:ℤ)-j))*char z k) =
+      poly (indices n R) (coeff R n) z*(char z i*conj (char z j)) := by
+  let d : ℤ := (i:ℤ)-j
+  let T := (indices n R).image (fun k => k+d)
+  have ht : T ⊆ indices (n+1) R := by
+    intro y hy
+    obtain ⟨k,hk,rfl⟩ := mem_image.mp hy
+    exact step_index hi hj hk
+  rw [← sum_subset ht (fun k _ h => show coeff R n (k-d)*char z k = 0 from by
+    rw [coeff_support _ _ _ (fun h' => h (mem_image.mpr ⟨k-d,h',sub_add_cancel _ _⟩)),zero_mul])]
+  unfold T
+  rw [sum_image (show Set.InjOn (fun k : ℤ => k+d) ↑(indices n R) from fun _ _ _ _ h => add_right_cancel h),poly,sum_mul]
+  refine sum_congr rfl fun k _ => ?_
+  rw [add_sub_cancel_right,char_add,show d = (i:ℤ) + -j from sub_eq_add_neg _ _,char_add,char_neg,mul_assoc]
+  rfl
+theorem poly_step (z : ZMod c) (R n : ℕ) :
+    poly (indices (n+1) R) (coeff R (n+1)) z =
+      poly (indices n R) (coeff R n) z*(‖mean R z‖^2:ℝ) := by
+  rw [← Complex.normSq_eq_norm_sq,← Complex.mul_conj]
+  unfold poly
+  simp only [coeff,mul_assoc,sum_mul]
+  rw [← mul_sum,sum_comm]
+  have he (i : ℕ) (hi : i ∈ range R) :
+      (∑ k ∈ indices (n+1) R, ∑ j ∈ range R,
+        coeff R n (k-((i:ℤ)-j))*char z k) =
+      ∑ j ∈ range R, poly (indices n R) (coeff R n) z*(char z i*conj (char z j)) := by
+    rw [sum_comm]
+    exact sum_congr rfl fun j hj => shift_sum z n hi hj
+  change (R:ℂ)⁻¹^2*(∑ i ∈ range R, ∑ k ∈ indices (n+1) R, ∑ j ∈ range R,
+        coeff R n (k-((i:ℤ)-j))*char z k) = _
+  rw [sum_congr rfl he]
+  simp only [← mul_sum,← sum_mul,mean,map_mul,map_inv₀,map_natCast,map_sum]
+  conv_rhs =>
+    arg 2
+    ext i
+    rw [← mul_assoc]
+  rw [← sum_mul]
+  unfold poly
+  ring
+theorem poly_value (z : ZMod c) (R n : ℕ) :
+    poly (indices n R) (coeff R n) z = (((R:ℝ)*(‖mean R z‖^2)^n:ℝ):ℂ) := by
+  induction n with
+  | zero => simp [indices,coeff,poly]
+  | succ n ih => rw [poly_step,ih,pow_succ _ n,← mul_assoc,← Complex.ofReal_mul]
+end H1Head.Pascadi.W5
+end
+end
+section
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+variable {D R n : ℕ} [NeZero D]
+def mass (R n : ℕ) (z : ZMod D) := (D:ℝ)⁻¹*((R:ℝ)*(‖mean R z‖^2)^n)
+theorem mass_nonneg (R n : ℕ) (z : ZMod D) : 0 ≤ mass R n z := by
+  unfold mass
+  positivity
+theorem mass_poly (R n : ℕ) (z : ZMod D) :
+    (mass R n z:ℂ) = (D:ℂ)⁻¹*poly (indices n R) (coeff R n) z := by
+  rw [poly_value,mass,Complex.ofReal_mul,Complex.ofReal_inv,Complex.ofReal_natCast]
+theorem orthogonal {i k : ℤ} (h : i.natAbs+k.natAbs < D) (hne : i ≠ k) :
+    (∑ z : ZMod D, char z i*char z (-k)) = 0 := by
+  have hn : ((i-k:ℤ):ZMod D) ≠ 0 := by
+    rw [Ne,ZMod.intCast_zmod_eq_zero_iff_dvd]
+    intro hd
+    have he := Int.natAbs_dvd_natAbs.mpr hd
+    rw [Int.natAbs_natCast] at he
+    exact (lt_irrefl D) ((Nat.le_of_dvd (Int.natAbs_pos.mpr (sub_ne_zero.mpr hne)) he).trans_lt
+      ((Int.natAbs_sub_le i k).trans_lt h))
+  simp_rw [← char_add,← sub_eq_add_neg,char]
+  simpa only [AddChar.mulShift_apply] using
+    (AddChar.sum_eq_zero_of_ne_one (ZMod.isPrimitive_stdAddChar D hn))
+theorem inversion (R n : ℕ) (k : ℤ) (h : n*R+k.natAbs < D) :
+    (∑ z : ZMod D, (mass R n z:ℂ)*char z (-k)) = coeff R n k := by
+  have he (z : ZMod D) :
+      (mass R n z:ℂ)*char z (-k) =
+        (D:ℂ)⁻¹*∑ i ∈ indices n R, coeff R n i*(char z i*char z (-k)) := by
+    rw [mass_poly,mul_assoc,poly,sum_mul]
+    simp only [char,mul_assoc]
+  simp_rw [he]
+  rw [← mul_sum,sum_comm]
+  have hoff (i : ℤ) (hi : i ∈ indices n R) (hne : i ≠ k) :
+      (∑ z : ZMod D, coeff R n i*(char z i*char z (-k))) = 0 := by
+    rw [← mul_sum,orthogonal ((Nat.add_le_add_right (indices_iff.mp hi) _).trans_lt h) hne,mul_zero]
+  by_cases hk : k ∈ indices n R
+  · rw [sum_eq_single_of_mem k hk hoff]
+    simp only [← char_add,add_neg_cancel,show ∀ z : ZMod D, char z 0 = 1 from fun z => by simp [char],
+      mul_one,sum_const,card_univ,ZMod.card,nsmul_eq_mul]
+    exact inv_mul_cancel_left₀ (Nat.cast_ne_zero.mpr (NeZero.ne D)) _
+  · rw [sum_eq_zero (fun i hi => hoff i hi (fun e => hk (e ▸ hi))),mul_zero,coeff_support _ _ _ hk]
+theorem mass_sum {R n : ℕ} (hr : 0 < R) (h : (n+1)*R < D) :
+    (∑ z : ZMod D, mass R (n+1) z) ≤ 1 := by
+  have he := inversion (D := D) R (n+1) 0 (by simpa using h)
+  simp only [neg_zero,show ∀ z : ZMod D, char z 0 = 1 from fun z => by simp [char],
+    mul_one,← Complex.ofReal_sum] at he
+  have hn := congrArg norm he
+  rw [Complex.norm_of_nonneg (sum_nonneg fun _ _ => mass_nonneg _ _ _)] at hn
+  exact hn.trans_le (coeff_bound R hr n 0)
+end H1Head.Pascadi.W5
+end
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+variable {D R n : ℕ}
+def rank (z : ZMod D) := 1+(z.valMinAbs.natAbs:ℝ)
+theorem rank_one (z : ZMod D) : 1 ≤ rank z :=
+  le_add_of_nonneg_right (Nat.cast_nonneg _)
+variable [NeZero D]
+theorem mean_eq (R : ℕ) (z : ZMod D) :
+    mean R z = (R:ℂ)⁻¹*intervalFourier D 0 R z := by
+  simp only [mean,intervalFourier,char,Int.cast_natCast,Int.cast_zero,zero_add,mul_comm z]
+theorem mean_rank (hr : 0 < R) (z : ZMod D) :
+    ‖mean R z‖*rank z ≤ 1+2*(D:ℝ)/R := by
+  have hr' : 0 < (R:ℝ) := by positivity
+  rw [mean_eq,norm_mul,norm_inv,Complex.norm_natCast,rank,mul_add,mul_one,mul_assoc]
+  apply add_le_add
+  · rw [inv_mul_le_iff₀ hr',mul_one]
+    exact char_trivial _ _ _
+  · rw [div_eq_inv_mul]
+    exact mul_le_mul_of_nonneg_left (char_decay _ _ _) (by positivity)
+theorem weighted_mass (hr : 0 < R) (n j : ℕ) (hj : j ≤ 2*n) (z : ZMod D) :
+    mass R (n+1) z*rank z^j ≤ mass R 1 z*(1+2*(D:ℝ)/R)^(2*n) := by
+  calc
+    _ ≤ mass R (n+1) z*rank z^(2*n) := mul_le_mul_of_nonneg_left
+      (pow_le_pow_right₀ (rank_one z) hj) (mass_nonneg _ _ _)
+    _ = mass R 1 z*(‖mean R z‖*rank z)^(2*n) := by
+      simp only [mass,pow_one,pow_succ _ n,mul_pow,pow_mul]
+      ring
+    _ ≤ _ := mul_le_mul_of_nonneg_left
+      (pow_le_pow_left₀ (mul_nonneg (norm_nonneg _) (zero_le_one.trans (rank_one z))) (mean_rank hr z) _)
+      (mass_nonneg _ _ _)
+theorem moment (hr : 0 < R) (hd : R < D) (n j : ℕ) (hj : j ≤ 2*n) :
+    (∑ z : ZMod D, mass R (n+1) z*rank z^j) ≤ (1+2*(D:ℝ)/R)^(2*n) := by
+  refine (sum_le_sum fun z _ => weighted_mass hr n j hj z).trans ?_
+  rw [← sum_mul]
+  exact mul_le_of_le_one_left (by positivity)
+    (mass_sum (n := 0) hr (by simpa using hd))
+theorem moment_fixed (hr : 0 < R) (hd : R < D) (n j : ℕ) (hj : j ≤ 2*n)
+    {M : ℝ} (hm : (D:ℝ) ≤ M*R) :
+    (∑ z : ZMod D, mass R (n+1) z*rank z^j) ≤ (1+2*M)^(2*n) := by
+  refine (moment hr hd n j hj).trans (pow_le_pow_left₀ (by positivity) ?_ _)
+  rw [mul_div_assoc]
+  exact add_le_add le_rfl (mul_le_mul_of_nonneg_left
+    ((div_le_iff₀ (by positivity : (0:ℝ) < R)).mpr hm) (by norm_num))
+end H1Head.Pascadi.W5
+end
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+def width (i : ℕ) := (5/4:ℝ)^i
+def ramp (x : ℝ) := Real.smoothTransition (5*x-4)
+def ridge (x : ℝ) := ramp x-ramp (x/(5/4))
+def bump (x : ℝ) : ℂ := ridge x
+theorem width_pos (i : ℕ) : 0 < width i := by unfold width; positivity
+end H1Head.Pascadi.W5
+end
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+def shelf (W : ℝ) : Finset ℤ :=
+  (indices 1 ⌊5/4*W⌋₊).filter fun k : ℤ => (k.natAbs:ℝ)/W ∈ Set.Icc (4/5:ℝ) (5/4)
+theorem mem_shelf {W : ℝ} (hw : 0 < W) (k : ℤ) :
+    k ∈ shelf W ↔ (k.natAbs:ℝ)/W ∈ Set.Icc (4/5:ℝ) (5/4) := by
+  rw [shelf,mem_filter,indices_iff,one_mul]
+  exact and_iff_right_of_imp (fun h => Nat.le_floor ((div_le_iff₀ hw).mp h.2))
+end H1Head.Pascadi.W5
+end
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+def line (K : Finset ℤ) (l A : ℤ → ℂ) := ∑ k ∈ K.erase 0, l k*A k
+def atScale (W : ℝ) (l : ℤ → ℂ) (k : ℤ) := l k*bump ((k.natAbs:ℝ)/W)
+variable {D : ℕ} [NeZero D]
+def twisted (W : ℝ) (z : ZMod D) : ℤ → ℂ :=
+  atScale W (fun k => char z (-k))
+theorem line_invert {n R : ℕ} {W : ℝ}
+    (h : ∀ k ∈ shelf W, n*R+k.natAbs < D) (A : ℤ → ℂ) :
+    line (shelf W) (atScale W (coeff R n)) A =
+      ∑ z : ZMod D, (mass R n z:ℂ)*line (shelf W) (twisted W z) A := by
+  simp only [line,twisted,atScale,mul_sum]
+  rw [sum_comm (s := univ)]
+  refine sum_congr rfl fun k hk => ?_
+  rw [← inversion R n k (h _ (mem_erase.mp hk).2),sum_mul,sum_mul]
+  exact sum_congr rfl fun z _ => by simp only [mul_assoc]
+end H1Head.Pascadi.W5
+end
+noncomputable section
+open Finset Real H1Spectrum H1.ShortC2
+open MathlibNt.AnalyticNumberTheory.LargeSieve.LiLiuPrereqFouvry
+open scoped ContDiff ComplexConjugate
+namespace H1Head.Pascadi.W5
+open H1Head.Pascadi.Additive
+def overhead (n : ℕ) := (1+2*(3*((n:ℝ)+1)))^(2*n)
+theorem line_bound {D n R : ℕ} [NeZero D] (hr : 0 < R) (hd : D = 3*((n+1)*R))
+    {W : ℝ} (h : ∀ k ∈ shelf W, (n+1)*R+k.natAbs < D) (A : ℤ → ℂ)
+    {j : ℕ} (hj : j ≤ 2*n) {E : ℝ} (he : 0 ≤ E)
+    (hs : ∀ z : ZMod D, ‖line (shelf W) (twisted W z) A‖ ≤ rank z^j*E) :
+    ‖line (shelf W) (atScale W (coeff R (n+1))) A‖ ≤ overhead n*E := by
+  have hd' : R < D := by rw [hd,Nat.succ_mul n R]; omega
+  have hm : (D:ℝ) ≤ 3*((n:ℝ)+1)*R := by rw [hd];push_cast;exact le_of_eq (by ring)
+  rw [line_invert h A]
+  refine (norm_sum_le _ _).trans ((sum_le_sum fun z _ =>
+    show ‖(mass R (n+1) z:ℂ)*line (shelf W) (twisted W z) A‖ ≤
+        mass R (n+1) z*rank z^j*E from ?_).trans ?_)
+  · rw [norm_mul,Complex.norm_of_nonneg (mass_nonneg _ _ _),mul_assoc]
+    exact mul_le_mul_of_nonneg_left (hs z) (mass_nonneg _ _ _)
+  · rw [← sum_mul]
+    exact mul_le_mul_of_nonneg_right (moment_fixed hr hd' n j hj hm) he
+end H1Head.Pascadi.W5
+end
+end
+end
+
+open Filter Finset Real
+open scoped BigOperators Classical ComplexConjugate Topology ContDiff
+open H1Head.Pascadi.W5
+open H1Head.Pascadi.W5 in
+private theorem centerShelfIndices (i : ℕ) :
+    let w := (5/4:ℝ)^i
+    let m := ⌊5/4*w⌋₊
+    ((Finset.Icc (-(m:ℤ)) (m:ℤ)).filter (fun h:ℤ=>(h.natAbs:ℝ)/w∈Set.Icc (4/5:ℝ) (5/4))) =
+      (H1Head.Pascadi.W5.shelf (H1Head.Pascadi.W5.width i)).erase 0 := by
+  intro w m
+  have hn : (0:ℤ) ∉ shelf (width i) := by
+    intro h
+    have hlo := ((mem_shelf (width_pos i) 0).mp h).1
+    norm_num at hlo
+  rw [erase_eq_of_notMem hn]
+  simp only [shelf,indices,one_mul,width,w,m]
+
+set_option maxHeartbeats 1200000 in
+theorem OMA.solution : OMA.R_TwinPrimes_twin_primes_R2_H1_R4_H2_R1_H2_R1_H3_R1_H1_R1_H4_R1_H1_R1_H1_R1_H1_R1_H1_R1.H2 := by
+  intro r R i G M hM hi Q inst β K b h
+  have hR : 0 < R := by
+    by_contra! hR
+    have hzero : R = 0 := by omega
+    have hpos : 0 < 4/5*(5/4:ℝ)^i := by positivity
+    exact hpos.not_gt (by simpa only [hzero,mul_zero,Nat.cast_zero] using hi)
+  have hβ (s : ℕ) : β s = coeff R s := by
+    induction s with
+    | zero => rfl
+    | succ n ih =>
+      funext k
+      change (R:ℂ)⁻¹^2*∑ a∈range R,∑ j∈range R,β n (k-((a:ℤ)-j)) = _
+      simp only [ih,coeff]
+  rcases h with h | h
+  · apply h
+    intro k _
+    simpa only [← hβ (r+1)] using (coeff_bound R hR r k)
+  have hK : K i = (shelf (width i)).erase 0 := centerShelfIndices i
+  have hactive : 4/5*width i < (((r+1)*R:ℕ):ℝ) := hi
+  have hAlias (k : ℤ) (hk : k ∈ shelf (width i)) : (r+1)*R+k.natAbs < Q := by
+    have htop := (div_le_iff₀ (width_pos i)).mp (((mem_shelf (width_pos i) k).mp hk).2)
+    have hsmall : (k.natAbs:ℝ) < 2*(((r+1)*R:ℕ):ℝ) := by
+      have h' : 5/4*width i < (25/16:ℝ)*(((r+1)*R:ℕ):ℝ) := by linarith only [hactive]
+      have hpos : 0 < (((r+1)*R:ℕ):ℝ) := by positivity
+      linarith only [htop,h',hpos]
+    have hn : k.natAbs < 2*((r+1)*R) := by exact_mod_cast hsmall
+    change (r+1)*R+k.natAbs < 3*((r+1)*R)
+    omega
+  have hb (k : ℤ) : b i k = (bump ((k.natAbs:ℝ)/width i):ℂ) := rfl
+  have ho : overhead r = (1+6*((r:ℝ)+1))^(2*r) := by
+    unfold overhead
+    congr 1
+    ring
+  have hopos : 0 < overhead r := by unfold overhead; positivity
+  have hs (z : ZMod Q) : ‖line (shelf (width i)) (twisted (width i) z) G‖ ≤
+      rank z^(2*r)*(M/overhead r) := by
+    simpa only [line,twisted,atScale,char,rank,← hK,← hb,ho] using h z
+  have he := line_bound hR (D := Q) rfl hAlias G (show 2*r ≤ 2*r by rfl)
+    (div_nonneg hM hopos.le) hs
+  have hcancel : overhead r*(M/overhead r) = M := by field_simp [hopos.ne']
+  rw [hcancel] at he
+  simpa only [line,atScale,← hK,← hb,← hβ] using he

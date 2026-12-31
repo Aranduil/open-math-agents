@@ -25,8 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_193667.main := by
     intro A B hA hB i j
     rw [Matrix.mul_apply]
     refine Submodule.sum_mem _ fun k _ => ?_
-    have e : xor (xor (p i) (p k)) (xor (p k) (p j)) = xor (p i) (p j) := by
-      cases p i <;> cases p k <;> cases p j <;> rfl
+    have e : xor (xor (p i) (p k)) (xor (p k) (p j)) = xor (p i) (p j) := by simp
     rw [← e]
     exact hmul (hA i k) (hB k j)
   have Epow : ∀ A : Matrix ι ι R, (∀ i j, A i j ∈ grade (xor (p i) (p j))) →
@@ -95,25 +94,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_193667.main := by
         rintro u v ⟨hu, hu', hJu⟩ ⟨hv, hv', hJv⟩
         show _ ∧ _ ∧ _
         refine ⟨?_, ?_, ?_⟩
-        · rw [Units.val_mul]
-          exact Emul _ _ hu hv
-        · rw [mul_inv_rev, Units.val_mul]
-          exact Emul _ _ hv' hu'
+        · tauto
+        · tauto
         · rw [Units.val_mul, STmul _ _ hu hv]
-          calc superTranspose p (v : Matrix ι ι R) * superTranspose p (u : Matrix ι ι R) * J *
-                ((u : Matrix ι ι R) * (v : Matrix ι ι R))
-              = superTranspose p (v : Matrix ι ι R) *
-                (superTranspose p (u : Matrix ι ι R) * J * (u : Matrix ι ι R)) *
-                (v : Matrix ι ι R) := by simp only [mul_assoc]
-            _ = J := by rw [hJu, hJv]
+          grind
       one_mem' := by
         show _ ∧ _ ∧ _
         refine ⟨?_, ?_, ?_⟩
         · rw [Units.val_one]
           exact E1
-        · rw [inv_one, Units.val_one]
-          exact E1
-        · rw [Units.val_one, ST1, one_mul, mul_one]
+        · omega
+        · simp_all
       inv_mem' := by
         rintro u ⟨hu, hu', hJu⟩
         show _ ∧ _ ∧ _
@@ -149,7 +140,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_193667.main := by
             rw [pow_succ, mul_assoc]
         _ = (superTranspose p X) ^ k * J * (-X) := by rw [hSX, mul_assoc]
         _ = J * (-X) ^ k * (-X) := by rw [ih]
-        _ = J * (-X) ^ (k + 1) := by rw [pow_succ, mul_assoc]
+        _ = J * (-X) ^ (k + 1) := by grind
   have hstexp : superTranspose p (IsNilpotent.exp X) =
       ∑ k ∈ Finset.range n, ((k.factorial : ℚ))⁻¹ • (superTranspose p X) ^ k := by
     rw [IsNilpotent.exp_eq_sum hn]

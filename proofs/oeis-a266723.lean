@@ -47,10 +47,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266723.main := by
   have hr : ∀ k, g (k + 5) = g (k + 4) + 2 * g (k + 3) - 2 * g (k + 2) - g (k + 1) + g k := fun k => by
     subst hg; exact rc (k + 5) (by omega)
   obtain ⟨h0, h1, h2, h3, h4⟩ : g 0 = 1 ∧ g 1 = 3 ∧ g 2 = 5 ∧ g 3 = 11 ∧ g 4 = 13 := by subst hg; simp [hv]
-  have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℤ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
-  ext k
-  rw [show ∀ g : ℤ⟦X⟧, g * ((1 - X) ^ 3 * (1 + X) ^ 2) = g - g * X - 2 * (g * X ^ 2) + 2 * (g * X ^ 3) + g * X ^ 4 - g * X ^ 5 by intro; ring,
-    show ((1 + 2 * X - X ^ 2) * (1 + X ^ 2) : ℤ⟦X⟧) = 1 + 2 * X + 2 * X ^ 3 - X ^ 4 by ring]
-  rcases k with _|_|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_zero_mul_X, h0, h1, h2, h3, h4, hr, -coeff_zero_eq_constantCoeff]
-  ring
+  ring_nf
+  ext (_|_|_|_|_|k) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,h0,h1,h2,h3,h4,hr] <;>
+    norm_num <;> ring

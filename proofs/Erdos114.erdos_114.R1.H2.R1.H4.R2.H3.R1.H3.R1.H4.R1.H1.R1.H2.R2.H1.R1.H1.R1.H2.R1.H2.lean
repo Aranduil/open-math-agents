@@ -1,5 +1,11 @@
 import OMAReductions.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H3_R1_H4_R1_H1_R1_H2_R2_H1_R1_H1_R1_H2_R1
 import Mathlib
+open Bool (and_eq_true_iff)
+open Function (iterate_succ_apply')
+open List (all_eq_true countP_append countP_cons)
+open Int (cast_natCast cast_neg)
+open Real (sin_le_one)
+open Nat (cast_mul cast_ne_zero cast_nonneg cast_ofNat cast_sub mod_lt)
 
 -- Credit: @damred
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/Erdos114.erdos_114.R1.H2.R1.H4.R2.H3.R1.H3.R1.H4.R1.H1.R1.H2.R2.H1.R1.H1.R1.H2.R1.H1.R1.H3.R1.H1.R1.H1.R1.H1.lean (via LTS Wiki)
@@ -29,7 +35,7 @@ def imaginaryPart (p : ℂ[X]) : ℝ[X] :=
 
 theorem imaginaryPart_natDegree_le (p : ℂ[X]) :
     (imaginaryPart p).natDegree ≤ p.natDegree := by
-  apply natDegree_le_iff_coeff_eq_zero.mpr
+  apply natDegree_le_iff_coeff_eq_zero.2
   intro j hj
   simp [coeff_eq_zero_of_natDegree_lt hj]
 
@@ -115,8 +121,8 @@ theorem countable_zero_slice_directions (n : ℕ) (hn : 0 < n) :
   have hnz : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
   apply (Set.countable_range (fun k : ℤ => (k : ℝ) * Real.pi / (n : ℝ))).mono
   intro θ hθ
-  obtain ⟨k, hk⟩ := Real.sin_eq_zero_iff.mp hθ
-  exact ⟨k, (div_eq_iff hnz).mpr (by simpa [mul_comm] using hk)⟩
+  obtain ⟨k, hk⟩ := Real.sin_eq_zero_iff.1 hθ
+  exact ⟨k, (div_eq_iff hnz).2 (by simpa [mul_comm] using hk)⟩
 
 /-- The exceptional directions are countable. Outside them every offset has
 a nonzero slice and at most `natDegree p` distinct intersection parameters. -/
@@ -148,7 +154,7 @@ noncomputable section
 open Polynomial Complex MeasureTheory Set Filter Finset
 open scoped ENNReal NNReal Topology
 def normalProjection (θ : ℝ) (z : ℂ) : ℝ :=
-  (Complex.exp (-(θ : ℂ) * Complex.I) * z).im
+  (exp (-(θ : ℂ) * Complex.I) * z).im
 
 def curveIntersectionCount (S : Set ℂ) (θ h : ℝ) : ℝ≥0∞ :=
   ({z : ℂ | z ∈ S ∧ normalProjection θ z = h}.encard : ℝ≥0∞)
@@ -258,7 +264,7 @@ theorem real_root_count_le_iterated_derivative (S : ℝ[X]) (k : ℕ) :
   | zero => simp
   | succ k ih =>
     have hh := (derivative^[k] S).card_roots_toFinset_le_derivative
-    rw [Function.iterate_succ_apply']
+    rw [iterate_succ_apply']
     omega
 
 /-- Two distinct real zeros of a cubic force a nonnegative discriminant.
@@ -272,7 +278,7 @@ theorem cubic_discr_nonneg_of_two_roots (P : Cubic ℝ) (x y : ℝ) (hxy : x ≠
   have hmul : (x - y) * (P.a * (x ^ 2 + x * y + y ^ 2) + P.b * (x + y) + P.c) = 0 := by
     nlinarith [hx', hy']
   have hc : P.c = -P.a * (x ^ 2 + x * y + y ^ 2) - P.b * (x + y) := by
-    have hh := (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.mpr hxy)
+    have hh := (mul_eq_zero.mp hmul).resolve_left (sub_ne_zero.2 hxy)
     linarith
   have hd : P.d = P.a * x * y * (x + y) + P.b * x * y := by
     rw [hc] at hx'
@@ -288,12 +294,12 @@ theorem cubic_discr_nonneg_of_two_roots (P : Cubic ℝ) (x y : ℝ) (hxy : x ≠
 theorem cubic_real_root_count_le_one_of_discr_neg (P : Cubic ℝ) (hd : P.discr < 0) :
     P.toPoly.roots.toFinset.card ≤ 1 := by
   classical
-  apply Finset.card_le_one.mpr
+  apply Finset.card_le_one.2
   intro x hx y hy
   by_contra hxy
   have hh := cubic_discr_nonneg_of_two_roots P x y hxy
-    (isRoot_of_mem_roots (Multiset.mem_toFinset.mp hx))
-    (isRoot_of_mem_roots (Multiset.mem_toFinset.mp hy))
+    (isRoot_of_mem_roots (Multiset.mem_toFinset.1 hx))
+    (isRoot_of_mem_roots (Multiset.mem_toFinset.1 hy))
   linarith
 
 theorem real_root_count_le_of_cubic_derivative (S : ℝ[X]) (k : ℕ) (P : Cubic ℝ)
@@ -347,7 +353,7 @@ theorem imaginaryPart_iterated_derivative (p : ℂ[X]) (k : ℕ) :
   induction k with
   | zero => rfl
   | succ k ih =>
-    simp only [Function.iterate_succ_apply', ih, imaginaryPart_derivative]
+    simp only [iterate_succ_apply', ih, imaginaryPart_derivative]
 
 theorem iterated_derivative_comp_linear (p : ℂ[X]) (u v : ℂ) (k : ℕ) :
     derivative^[k] (p.comp (C u * X + C v)) =
@@ -355,7 +361,7 @@ theorem iterated_derivative_comp_linear (p : ℂ[X]) (u v : ℂ) (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    simp only [Function.iterate_succ_apply', ih, derivative_comp,
+    simp only [iterate_succ_apply', ih, derivative_comp,
       derivative_add, derivative_mul, derivative_C, zero_mul, derivative_X, mul_one,
       zero_add, add_zero, pow_succ, C_mul]
     ring
@@ -419,17 +425,17 @@ noncomputable section
 open Polynomial Complex MeasureTheory Set Filter Finset
 open scoped ENNReal NNReal Topology
 def targetAngleCount (f : ℝ → ℂ) (φ : ℝ) : ℝ≥0∞ :=
-  ({x : ℝ | (Complex.exp (-(φ : ℂ) * Complex.I) * f x).im = 0}.encard : ℝ≥0∞)
+  ({x : ℝ | (exp (-(φ : ℂ) * Complex.I) * f x).im = 0}.encard : ℝ≥0∞)
 
 def polynomialAngularCount (P : ℂ[X]) (φ θ h : ℝ) : ℝ≥0∞ :=
-  targetAngleCount (fun x : ℝ => P.eval (Complex.exp ((θ : ℂ) * Complex.I) *
+  targetAngleCount (fun x : ℝ => P.eval (exp ((θ : ℂ) * Complex.I) *
     ((x : ℂ) + (h : ℂ) * Complex.I))) φ
 
 theorem angle_count_zero_eq (P : ℂ[X]) (θ h : ℝ) :
     polynomialAngularCount P 0 θ h = curveIntersectionCount {z : ℂ | (P.eval z).im = 0} θ h := by
   rw [polynomial_intersection_count_eq]
   simp only [polynomialAngularCount,targetAngleCount,sliceIntersectionParameters,
-    Complex.ofReal_zero,neg_zero,zero_mul,Complex.exp_zero,one_mul]
+    ofReal_zero,neg_zero,zero_mul,exp_zero,one_mul]
 
 end
 end EHP
@@ -478,13 +484,13 @@ theorem sub_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains
 
 theorem neg_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
     I.neg.Contains (-x) := by
-  simpa only [Contains,neg,Int.cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
+  simpa only [Contains,neg,cast_neg] using ⟨neg_le_neg hx.2,neg_le_neg hx.1⟩
 
 theorem scale_mem (n : ℕ) {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
     (scale n I).Contains ((n:ℝ)*x) := by
-  simpa only [Contains,scale,Int.cast_mul,Int.cast_natCast] using
-    ⟨mul_le_mul_of_nonneg_left hx.1 (Nat.cast_nonneg n : (0:ℝ) ≤ n),
-     mul_le_mul_of_nonneg_left hx.2 (Nat.cast_nonneg n : (0:ℝ) ≤ n)⟩
+  simpa only [Contains,scale,Int.cast_mul,cast_natCast] using
+    ⟨mul_le_mul_of_nonneg_left hx.1 (cast_nonneg n : (0:ℝ) ≤ n),
+     mul_le_mul_of_nonneg_left hx.2 (cast_nonneg n : (0:ℝ) ≤ n)⟩
 
 private theorem between_mul {u v t L U : ℝ} (k : ℝ) (hu : u ≤ t) (hv : t ≤ v)
     (hl : L ≤ u*k ∧ L ≤ v*k) (hh : u*k ≤ U ∧ v*k ≤ U) : L ≤ t*k ∧ t*k ≤ U := by
@@ -515,11 +521,11 @@ theorem mul_mem {I J : IntSpan} {x y : ℝ} (hx : I.Contains x) (hy : J.Contains
 theorem square_mem {I : IntSpan} {x : ℝ} (hx : I.Contains x) :
     I.square.Contains (x^2) := by
   have hl : (I.absLo:ℝ) ≤ |x| := by
-    simp only [absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
+    simp only [absLo,Int.cast_max,Int.cast_zero,cast_neg,max_le_iff]
     exact ⟨abs_nonneg _,hx.1.trans (le_abs_self _),(neg_le_neg hx.2).trans (neg_le_abs _)⟩
   have hu : |x| ≤ (I.absHi:ℝ) := by
-    simp only [absHi,Int.cast_max,Int.cast_neg]
-    exact abs_le.mpr ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
+    simp only [absHi,Int.cast_max,cast_neg]
+    exact abs_le.2 ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
       (by simpa using hx.1),hx.2.trans (le_max_right _ _)⟩
   have h₀ : (0:ℝ) ≤ (I.absLo:ℝ) := by exact_mod_cast (le_max_left 0 (max I.lo (-I.hi)))
   constructor
@@ -615,7 +621,7 @@ theorem trigZeroCoeff_spec (n : ℕ) :
   | zero => simp [trigZeroCoeff]
   | succ n ih =>
     simp only [Real.iteratedDeriv_add_one_sin, Real.iteratedDeriv_add_one_cos,
-      Pi.neg_apply, trigZeroCoeff, Int.cast_neg]
+      Pi.neg_apply, trigZeroCoeff, cast_neg]
     exact ⟨ih.2, congrArg Neg.neg ih.1⟩
 
 def sinTaylor (n : ℕ) (x : ℝ) : ℝ :=
@@ -657,9 +663,9 @@ theorem taylor_at_zero_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
     ring
   rw [hpoly, sub_zero] at hy
   rw [hy, abs_div, abs_mul, abs_pow,
-    abs_of_nonneg (Nat.cast_nonneg (n + 1).factorial : (0 : ℝ)  ≤  _)]
+    abs_of_nonneg (cast_nonneg (n + 1).factorial : (0 : ℝ)  ≤  _)]
   exact div_le_div_of_nonneg_right (mul_le_of_le_one_left (by positivity) (hb y))
-    (Nat.cast_nonneg _)
+    (cast_nonneg _)
 
 theorem sinTaylor_error (n : ℕ) (x : ℝ) :
     |Real.sin x - sinTaylor n x|  ≤  |x| ^ (n + 1) / ((n + 1).factorial : ℝ) := by
@@ -679,14 +685,14 @@ theorem sin_mem_of_taylor (n : ℕ) (x a b e : ℝ)
     (ha : a + e  ≤  sinTaylor n x) (hb : sinTaylor n x  ≤  b - e)
     (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
     Real.sin x ∈ Set.Icc a b := by
-  have H := abs_le.mp ((sinTaylor_error n x).trans he)
+  have H := abs_le.1 ((sinTaylor_error n x).trans he)
   constructor <;> linarith
 
 theorem cos_mem_of_taylor (n : ℕ) (x a b e : ℝ)
     (ha : a + e  ≤  cosTaylor n x) (hb : cosTaylor n x  ≤  b - e)
     (he : |x| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e) :
     Real.cos x ∈ Set.Icc a b := by
-  have H := abs_le.mp ((cosTaylor_error n x).trans he)
+  have H := abs_le.1 ((cosTaylor_error n x).trans he)
   constructor <;> linarith
 
 /-- Evaluation at a rational center also encloses a nearby irrational
@@ -695,16 +701,16 @@ theorem sin_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
     (ha : a + e + δ  ≤  sinTaylor n y) (hb : sinTaylor n y  ≤  b - e - δ)
     (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
     (hδ : |x - y|  ≤  δ) : Real.sin x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((sinTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_sin_sub_sin_le x y).trans hδ)
+  have happrox := abs_le.1 ((sinTaylor_error n y).trans he)
+  have hnear := abs_le.1 ((Real.abs_sin_sub_sin_le x y).trans hδ)
   constructor <;> linarith
 
 theorem cos_mem_of_taylor_center (n : ℕ) (x y a b e δ : ℝ)
     (ha : a + e + δ  ≤  cosTaylor n y) (hb : cosTaylor n y  ≤  b - e - δ)
     (he : |y| ^ (n + 1) / ((n + 1).factorial : ℝ)  ≤  e)
     (hδ : |x - y|  ≤  δ) : Real.cos x ∈ Set.Icc a b := by
-  have happrox := abs_le.mp ((cosTaylor_error n y).trans he)
-  have hnear := abs_le.mp ((Real.abs_cos_sub_cos_le x y).trans hδ)
+  have happrox := abs_le.1 ((cosTaylor_error n y).trans he)
+  have hnear := abs_le.1 ((Real.abs_cos_sub_cos_le x y).trans hδ)
   constructor <;> linarith
 
 end EHP
@@ -729,15 +735,15 @@ def quarterCheck (a : ℕ → ℤ) (k : ℕ) : Bool :=
 
 private theorem taylor_numerator (k : ℕ) :
     (denominator:ℝ) * EHP.sinTaylor 12 (355*(k:ℝ)/57856) = (numerator k:ℝ) := by
-  simp only [numerator,denominator,Int.cast_mul,Int.cast_add,Int.cast_sub,Int.cast_natCast,Int.cast_pow]
+  simp only [numerator,denominator,Int.cast_mul,Int.cast_add,Int.cast_sub,cast_natCast,Int.cast_pow]
   norm_num [EHP.sinTaylor, Finset.sum_range_succ,EHP.trigZeroCoeff,Nat.factorial]
   ring
 
 private theorem quarter_correct (a : ℕ → ℤ) (k : ℕ) (hk : k ≤ 256) (hc : quarterCheck a k=true) :
     |65536 * Real.sin (angle k) - (a k:ℝ)|  ≤  2 := by
   let x := 355*(k:ℝ)/57856
-  have hk₀ : (0:ℝ)  ≤  k := Nat.cast_nonneg k
-  have hk₁ : (k:ℝ)  ≤  256 := by exact_mod_cast hk
+  have hk₀ : (0:ℝ)  ≤  k := cast_nonneg k
+  have hk₁ : (k:ℝ)  ≤  256 := mod_cast hk
   have hdist : |angle k - x|  ≤  1/1000000 := by
     have hπ : |Real.pi-355/113|  ≤  1/1000000 := by
       rw [abs_le]; constructor <;> linarith only [Real.pi_gt_d6,Real.pi_lt_d6]
@@ -757,8 +763,8 @@ private theorem quarter_correct (a : ℕ → ℤ) (k : ℕ) (hk : k ≤ 256) (hc
     norm_num [Nat.factorial] at hb ⊢
     linarith only [hb]
   have hnum : |denominator*a k - 65536*numerator k|  ≤  denominator := of_decide_eq_true hc
-  have hr : |(denominator:ℝ)*(a k:ℝ)-65536*(numerator k:ℝ)|  ≤  (denominator:ℝ) := by
-    exact_mod_cast hnum
+  have hr : |(denominator:ℝ)*(a k:ℝ)-65536*(numerator k:ℝ)|  ≤  (denominator:ℝ) :=
+    mod_cast hnum
   rw [←taylor_numerator k] at hr
   change |(denominator:ℝ)*(a k:ℝ)-65536*((denominator:ℝ)*EHP.sinTaylor 12 x)|  ≤  _ at hr
   have hpos : 0 < (denominator:ℝ) := by norm_num [denominator]
@@ -768,9 +774,9 @@ private theorem quarter_correct (a : ℕ → ℤ) (k : ℕ) (hk : k ≤ 256) (hc
   have herr : |(a k:ℝ)-65536*EHP.sinTaylor 12 x|  ≤  1 :=
     le_of_mul_le_mul_left (by simpa only [mul_one] using hr :
       (denominator:ℝ) * |(a k:ℝ)-65536*EHP.sinTaylor 12 x|  ≤  (denominator:ℝ)*1) hpos
-  rcases abs_le.mp hnear with ⟨ha,hb⟩
-  rcases abs_le.mp htail with ⟨hc,hd⟩
-  rcases abs_le.mp herr with ⟨he,hf⟩
+  rcases abs_le.1 hnear with ⟨ha,hb⟩
+  rcases abs_le.1 htail with ⟨hc,hd⟩
+  rcases abs_le.1 herr with ⟨he,hf⟩
   rw [abs_le]
   constructor <;> linarith only [ha,hb,hc,hd,he,hf]
 
@@ -792,9 +798,9 @@ private theorem sin_mod_angle (k : ℕ) :
 theorem sample_correct (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
     |65536*Real.sin (angle k)-(sample a k:ℝ)|  ≤  2 := by
   have hQ (j : ℕ) (hj : j ≤ 256) := quarter_correct a j hj
-    (List.all_eq_true.mp hv j (List.mem_range.mpr (by omega)))
+    (all_eq_true.mp hv j (List.mem_range.2 (by omega)))
   let r := k%1024
-  have hr : r<1024 := Nat.mod_lt k (by decide)
+  have hr : r<1024 := mod_lt k (by decide)
   rw [sin_mod_angle]
   change |65536*Real.sin (angle r)-((if r ≤ 256 then a r else if r ≤ 512 then a (512-r)
     else if r ≤ 768 then -a (r-512) else -a (1024-r):ℤ):ℝ)| ≤ 2
@@ -802,21 +808,21 @@ theorem sample_correct (a : ℕ → ℤ) (hv : (List.range 257).all (quarterChec
   · exact hQ r h₁
   · have H := hQ (512-r) (by omega)
     have he : angle (512-r)=Real.pi-angle r := by
-      unfold angle; rw [Nat.cast_sub h₂]; norm_num; ring
+      unfold angle; rw [cast_sub h₂]; norm_num; ring
     simpa only [he,Real.sin_pi_sub] using H
   · have hn : 512 ≤ r := by omega
     have H := hQ (r-512) (by omega)
     have he : angle r=angle (r-512)+Real.pi := by
-      unfold angle; rw [Nat.cast_sub hn]; norm_num; ring
-    rw [he,Real.sin_add_pi,Int.cast_neg,show
+      unfold angle; rw [cast_sub hn]; norm_num; ring
+    rw [he,Real.sin_add_pi,cast_neg,show
       65536*(-Real.sin (angle (r-512)))- -(a (r-512):ℝ) =
       -(65536*Real.sin (angle (r-512))-(a (r-512):ℝ)) by ring,abs_neg]
     exact H
   · have hn : r ≤ 1024 := hr.le
     have H := hQ (1024-r) (by omega)
     have he : angle r=2*Real.pi-angle (1024-r) := by
-      unfold angle; rw [Nat.cast_sub hn]; norm_num; ring
-    rw [he,Real.sin_two_pi_sub,Int.cast_neg,show
+      unfold angle; rw [cast_sub hn]; norm_num; ring
+    rw [he,Real.sin_two_pi_sub,cast_neg,show
       65536*(-Real.sin (angle (1024-r)))- -(a (1024-r):ℝ) =
       -(65536*Real.sin (angle (1024-r))-(a (1024-r):ℝ)) by ring,abs_neg]
     exact H
@@ -825,7 +831,7 @@ def span (a : ℕ → ℤ) (k : ℕ) : IntSpan := ⟨sample a k - 2,sample a k +
 
 theorem sin_mem (a : ℕ → ℤ) (hv : (List.range 257).all (quarterCheck a)=true) (k : ℕ) :
     (span a k).Contains (65536*Real.sin (angle k)) := by
-  have hh := abs_le.mp (sample_correct a hv k)
+  have hh := abs_le.1 (sample_correct a hv k)
   simp only [IntSpan.Contains,span,Int.cast_add,Int.cast_sub,Int.cast_ofNat]
   constructor <;> linarith only [hh.1,hh.2]
 
@@ -878,7 +884,9 @@ open Polynomial
 namespace EHP
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 theorem centered_cubic_derivative_coefficients (p : ℂ[X]) (hp : p.Monic)
     (hn : 3  ≤  p.natDegree) (hc : IsCentered p) :
     derivative^[p.natDegree - 3] p =
@@ -901,8 +909,6 @@ theorem centered_cubic_derivative_coefficients (p : ℂ[X]) (hp : p.Monic)
     · simp [coeff_iterate_derivative, h3, hp.coeff_natDegree, nsmul_eq_mul]
   · rw [coeff_eq_zero_of_natDegree_lt (by omega), Cubic.coeff_eq_zero (by omega)]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem imaginaryPart_C_ofReal_mul (L : ℝ) (p : ℂ[X]) :
     imaginaryPart (C (L : ℂ) * p) = C L * imaginaryPart p := by
   ext j
@@ -910,8 +916,6 @@ theorem imaginaryPart_C_ofReal_mul (L : ℝ) (p : ℂ[X]) :
 
 /- Expanding a translated complex cubic and taking imaginary parts
 produces the real cubic used by the discriminant certificate. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem imaginaryPart_translated_cubic (E J K : ℂ) (h : ℝ) :
     imaginaryPart (C E * (X + C ((h : ℂ) * Complex.I)) ^ 3 +
       C J * (X + C ((h : ℂ) * Complex.I)) + C K) =
@@ -926,8 +930,6 @@ theorem imaginaryPart_translated_cubic (E J K : ℂ) (h : ℝ) :
     Complex.one_re, Complex.one_im]
   ring
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem realSlice_normalized_cubic_derivative (p : ℂ[X]) (u : ℂ) (h : ℝ) (k : ℕ)
     (L : ℝ) (A B : ℂ)
     (hder : derivative^[k] p = C (L : ℂ) * (X ^ 3 + C A * X + C B)) :
@@ -945,15 +947,13 @@ theorem realSlice_normalized_cubic_derivative (p : ℂ[X]) (u : ℂ) (h : ℝ) (
     ring
   rw [heq, imaginaryPart_C_ofReal_mul, imaginaryPart_translated_cubic]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem exists_normalized_cubic_derivative (p : ℂ[X]) (hp : p.Monic)
     (hn : 3  ≤  p.natDegree) (hc : IsCentered p) :
     ∃ (L : ℝ) (A B : ℂ), 0  <  L ∧
       derivative^[p.natDegree - 3] p = C (L : ℂ) * (X ^ 3 + C A * X + C B) := by
   let l := p.natDegree.descFactorial (p.natDegree - 3)
-  have hl : 0  <  l := Nat.descFactorial_pos.mpr (by omega)
-  have hlC : (l : ℂ)  ≠  0 := Nat.cast_ne_zero.mpr hl.ne'
+  have hl : 0  <  l := Nat.descFactorial_pos.2 (by omega)
+  have hlC : (l : ℂ)  ≠  0 := cast_ne_zero.2 hl.ne'
   let A₀ := ((p.natDegree - 2).descFactorial (p.natDegree - 3) : ℂ) * p.coeff (p.natDegree - 2)
   let B₀ := ((p.natDegree - 3).descFactorial (p.natDegree - 3) : ℂ) * p.coeff (p.natDegree - 3)
   refine ⟨(l : ℝ), A₀ / (l : ℂ), B₀ / (l : ℂ), by exact_mod_cast hl, ?_⟩
@@ -964,70 +964,63 @@ theorem exists_normalized_cubic_derivative (p : ℂ[X]) (hp : p.Monic)
   change C (l : ℂ) * X ^ 3 + C A₀ * X + C B₀ = _
   rw [mul_add, mul_add, ← mul_assoc (C (l : ℂ)), ← C_mul, ← C_mul, hA, hB]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem cubic_discr_real_scale (P : Cubic ℝ) (L : ℝ) :
     (Cubic.mk (L * P.a) (L * P.b) (L * P.c) (L * P.d)).discr = L ^ 4 * P.discr := by
   dsimp only [Cubic.discr]
   ring
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem cubic_toPoly_real_scale (P : Cubic ℝ) (L : ℝ) :
     (Cubic.mk (L * P.a) (L * P.b) (L * P.c) (L * P.d)).toPoly = C L * P.toPoly := by
   simp only [Cubic.toPoly, C_mul]
   ring
+end
+end
 
-end EHP
-
-namespace EHP
 noncomputable section
 open Polynomial Complex Set MeasureTheory Filter Finset
 open scoped Topology ENNReal NNReal
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def cubicSliceTest (E J : ℂ) (c h : ℝ) : ℝ :=
   (h * (E * star J).im + E.im * c) ^ 2 + (4 / 27 : ℝ) * E.im * J.im ^ 3 +
     h ^ 2 * (4 * h * E.re * c - (4 / 3 : ℝ) * J.im ^ 2 +
       4 * h ^ 2 * ((E * star J).re - h ^ 2))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem cubicSliceTest_discriminant (E J : ℂ) (c h : ℝ) (hE : ‖E‖ = 1) :
     (Cubic.mk E.im (3 * h * E.re) (J.im - 3 * h ^ 2 * E.im)
       (c + h * J.re - h ^ 3 * E.re)).discr = -27 * cubicSliceTest E J c h := by
   have hu : E.re ^ 2 + E.im ^ 2 = 1 := by
     have hh := Complex.sq_norm E
-    rw [hE, Complex.normSq_apply] at hh
+    rw [hE, normSq_apply] at hh
     nlinarith
   rw [cubic_slice_discriminant_identity E.re E.im J.re J.im c h hu]
-  simp only [cubicSliceTest, Complex.star_def, Complex.mul_re, Complex.mul_im, Complex.conj_re, Complex.conj_im,
+  simp only [cubicSliceTest, star_def, mul_re, mul_im, conj_re, conj_im,
     mul_neg, sub_neg_eq_add]
   ring
 
 /- Positivity of the explicit test gives two missing intersections for
 the original slice, without replacing it by an assumed root count. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem intersection_bound_of_cubicSliceTest (p : ℂ[X]) (θ h : ℝ)
     (hn : 3  ≤  p.natDegree) (L : ℝ) (A B : ℂ) (hL : L  ≠  0)
     (hder : derivative^[p.natDegree - 3] p = C (L : ℂ) * (X ^ 3 + C A * X + C B))
-    (hs : realSlice p (Complex.exp ((θ : ℂ) * Complex.I)) h  ≠  0)
+    (hs : realSlice p (exp ((θ : ℂ) * Complex.I)) h  ≠  0)
     (hpos : 0  <  cubicSliceTest
-      (Complex.exp ((θ : ℂ) * Complex.I) ^ (p.natDegree - 3) *
-        Complex.exp ((θ : ℂ) * Complex.I) ^ 3)
-      (Complex.exp ((θ : ℂ) * Complex.I) ^ (p.natDegree - 3) * A *
-        Complex.exp ((θ : ℂ) * Complex.I))
-      (Complex.exp ((θ : ℂ) * Complex.I) ^ (p.natDegree - 3) * B).im h) :
+      (exp ((θ : ℂ) * Complex.I) ^ (p.natDegree - 3) *
+        exp ((θ : ℂ) * Complex.I) ^ 3)
+      (exp ((θ : ℂ) * Complex.I) ^ (p.natDegree - 3) * A *
+        exp ((θ : ℂ) * Complex.I))
+      (exp ((θ : ℂ) * Complex.I) ^ (p.natDegree - 3) * B).im h) :
     curveIntersectionCount {z : ℂ | (p.eval z).im = 0} θ h  ≤  (p.natDegree - 2 : ℕ) := by
-  let u := Complex.exp ((θ : ℂ) * Complex.I)
+  let u := exp ((θ : ℂ) * Complex.I)
   let E := u ^ (p.natDegree - 3) * u ^ 3
   let J := u ^ (p.natDegree - 3) * A * u
   let c := (u ^ (p.natDegree - 3) * B).im
   let P : Cubic ℝ := ⟨E.im, 3 * h * E.re, J.im - 3 * h ^ 2 * E.im,
     c + h * J.re - h ^ 3 * E.re⟩
   have hE : ‖E‖ = 1 := by
-    simp [E, u, norm_pow, Complex.norm_exp_ofReal_mul_I]
+    simp [E, u, norm_pow, norm_exp_ofReal_mul_I]
   have hd : P.discr  <  0 := by
     rw [show P.discr = -27 * cubicSliceTest E J c h from cubicSliceTest_discriminant E J c h hE]
     exact mul_neg_of_neg_of_pos (by norm_num) hpos
@@ -1039,6 +1032,8 @@ theorem intersection_bound_of_cubicSliceTest (p : ℂ[X]) (θ h : ℝ)
   have hcard : (realSlice p u h).roots.toFinset.card  ≤  p.natDegree - 2 := by omega
   rw [polynomial_intersection_count_eq_root_card p θ h hs]
   exact_mod_cast hcard
+end
+end
 
 
 end
@@ -1049,7 +1044,9 @@ noncomputable section
 open Polynomial Complex Set MeasureTheory Filter Finset
 open scoped Topology ENNReal NNReal
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 theorem cubic_derivative_factorials (n : ℕ) (hn : 3  ≤  n) :
     3 * n.descFactorial (n - 3) = n.choose 2 * (n - 2).descFactorial (n - 3) ∧
     n.descFactorial (n - 3) = n.choose 3 * (n - 3).descFactorial (n - 3) := by
@@ -1071,8 +1068,6 @@ theorem cubic_derivative_factorials (n : ℕ) (hn : 3  ≤  n) :
 
 /- The actual coefficients of the cubic derivative, with precisely the
 binomial normalizations used in the manuscript. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem centered_cubic_derivative_choose (p : ℂ[X]) (hp : p.Monic)
     (hn : 3  ≤  p.natDegree) (hc : IsCentered p) :
     derivative^[p.natDegree - 3] p =
@@ -1080,8 +1075,8 @@ theorem centered_cubic_derivative_choose (p : ℂ[X]) (hp : p.Monic)
         (X ^ 3 + C (3 * p.coeff (p.natDegree - 2) / (p.natDegree.choose 2 : ℂ)) * X +
           C (p.coeff (p.natDegree - 3) / (p.natDegree.choose 3 : ℂ))) := by
   have H := cubic_derivative_factorials p.natDegree hn
-  have htwo : (p.natDegree.choose 2 : ℂ)  ≠  0 := Nat.cast_ne_zero.mpr (Nat.choose_pos (by omega)).ne'
-  have hthree : (p.natDegree.choose 3 : ℂ)  ≠  0 := Nat.cast_ne_zero.mpr (Nat.choose_pos hn).ne'
+  have htwo : (p.natDegree.choose 2 : ℂ)  ≠  0 := cast_ne_zero.2 (Nat.choose_pos (by omega)).ne'
+  have hthree : (p.natDegree.choose 3 : ℂ)  ≠  0 := cast_ne_zero.2 (Nat.choose_pos hn).ne'
   have hA : (p.natDegree.descFactorial (p.natDegree - 3) : ℂ) *
       (3 * p.coeff (p.natDegree - 2) / (p.natDegree.choose 2 : ℂ)) =
       ((p.natDegree - 2).descFactorial (p.natDegree - 3) : ℂ) * p.coeff (p.natDegree - 2) := by
@@ -1107,14 +1102,14 @@ theorem centered_cubic_derivative_choose (p : ℂ[X]) (hp : p.Monic)
   rw [mul_add, mul_add, ← mul_assoc (C (p.natDegree.descFactorial (p.natDegree - 3) : ℂ)),
     ← C_mul, ← C_mul, hA, hB]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def cubicLineTest (p : ℂ[X]) (u : ℂ) (θ h : ℝ) : ℝ :=
-  let v := Complex.exp ((θ : ℂ) * Complex.I)
+  let v := exp ((θ : ℂ) * Complex.I)
   let A := 3 * p.coeff (p.natDegree - 2) / (p.natDegree.choose 2 : ℂ)
   let B := p.coeff (p.natDegree - 3) / (p.natDegree.choose 3 : ℂ)
   cubicSliceTest (u⁻¹ * v ^ p.natDegree) (u⁻¹ * A * v ^ (p.natDegree - 2))
     (u⁻¹ * B * v ^ (p.natDegree - 3)).im h
+end
+end
 
 
 end
@@ -1137,7 +1132,7 @@ theorem missingSlicePair_of_cubicLineTest (p : ℂ[X]) (hp : p.Monic)
   let A := 3*p.coeff (p.natDegree-2)/(p.natDegree.choose 2:ℂ)
   let B := p.coeff d/(p.natDegree.choose 3:ℂ)
   let L : ℝ := p.natDegree.descFactorial d
-  have hL : L ≠ 0 := Nat.cast_ne_zero.mpr (Nat.descFactorial_pos.mpr (by dsimp [d]; omega)).ne'
+  have hL : L ≠ 0 := cast_ne_zero.2 (Nat.descFactorial_pos.2 (by dsimp [d]; omega)).ne'
   have der : derivative^[d] p = C (L:ℂ)*(X^3+C A*X+C B) := by
     simpa only [L,d,A,B,ofReal_natCast] using centered_cubic_derivative_choose p hp hn hc
   let E := v^d*v^3
@@ -1164,7 +1159,7 @@ theorem missingSlicePair_of_cubicLineTest (p : ℂ[X]) (hp : p.Monic)
     have deriv : derivative^[d] (realSlice p v h)=C L*Q.toPoly :=
       realSlice_normalized_cubic_derivative p v h d L A B der
     rw [hz,iterate_map_zero] at deriv
-    have hzQ : Q=0 := (Cubic.toPoly_eq_zero_iff Q).mp
+    have hzQ : Q=0 := (Cubic.toPoly_eq_zero_iff Q).1
       ((mul_eq_zero.mp deriv.symm).resolve_left (fun h => hL (C_eq_zero.mp h)))
     rw [hzQ] at disc
     change (Cubic.mk (0:ℝ) 0 0 0).discr  <  0 at disc
@@ -1182,23 +1177,23 @@ noncomputable section
 open Polynomial Complex Set MeasureTheory Filter Finset
 open scoped Topology ENNReal NNReal
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 theorem cubicSliceTest_projected_identity (E J : ℂ) (r h : ℝ) (hE : ‖E‖ = 1) :
     E.im^2 * cubicSliceTest E J r h =
       (E.im^2*r + h*E.im*(E*star J).im + 2*h^3*E.re)^2 -
       4*(h^2-E.im*J.im/3)^3 := by
   have unit : E.re^2 + E.im^2 = 1 := by
     have sq := Complex.sq_norm E
-    rw [hE, Complex.normSq_apply] at sq
+    rw [hE, normSq_apply] at sq
     nlinarith only [sq]
-  simp only [cubicSliceTest, Complex.star_def, Complex.mul_re, Complex.mul_im,
-    Complex.conj_re, Complex.conj_im]
+  simp only [cubicSliceTest, star_def, mul_re, mul_im,
+    conj_re, conj_im]
   linear_combination (4*h^4*(E.im*J.im-h^2))*unit
 
 /- If the line does not lose a pair of intersections, the same projected
 constant must lie inside the interval dictated by this height. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem projected_bound_of_no_missing_pair (p : ℂ[X]) (hp : p.Monic)
     (hn : 3  ≤  p.natDegree) (hc : IsCentered p) (θ h : ℝ) (E J : ℂ) (r : ℝ)
     (hE : ‖E‖ = 1) (coord : cubicLineTest p 1 θ h = cubicSliceTest E J r h)
@@ -1214,8 +1209,6 @@ theorem projected_bound_of_no_missing_pair (p : ℂ[X]) (hp : p.Monic)
 /- Closed bounds for the center and radius give one interval containing
 every compatible projected constant. A negative upper bound for the cube
 argument already forces the loss of a pair. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem projected_interval_conditions (T c u a lo hi ρ : ℝ)
     (necessary : (T+c)^2  ≤  4*u^3) (ha : u  ≤  a)
     (hlo : lo  ≤  c) (hhi : c  ≤  hi) (hr : 0  ≤  ρ) (hρ : 4*a^3  ≤  ρ^2) :
@@ -1227,9 +1220,11 @@ theorem projected_interval_conditions (T c u a lo hi ρ : ℝ)
   have powBound := pow_le_pow_left₀ hu ha 3
   have limit : (T+c)^2  ≤  ρ^2 := necessary.trans ((mul_le_mul_of_nonneg_left powBound (by norm_num)).trans hρ)
   have bound : |T+c|  ≤  ρ := by
-    simpa only [abs_of_nonneg hr] using sq_le_sq.mp limit
-  have both := abs_le.mp bound
+    simpa only [abs_of_nonneg hr] using sq_le_sq.1 limit
+  have both := abs_le.1 bound
   exact ⟨hu.trans ha, by constructor <;> linarith only [both.1,both.2,hlo,hhi]⟩
+end
+end
 
 
 end
@@ -1277,7 +1272,7 @@ theorem sextic_slice_in_phase_coordinates (p : ℂ[X]) (hd : p.natDegree = 6)
     push_cast <;> ring
   have eqJ : 3 * p.coeff 4 / 15 * v^4 =
       ((‖p.coeff 4‖/5:ℝ):ℂ) * exp (((4*θ+φ:ℝ):ℂ)*I) := by
-    rw [hpow, ←hphase, Complex.ofReal_div, Complex.ofReal_ofNat]
+    rw [hpow, ←hphase, ofReal_div, ofReal_ofNat]
     conv_lhs => rw [top]
     ring
   have eqR : (p.coeff 3 / 20 * v^3).im =
@@ -1285,11 +1280,11 @@ theorem sextic_slice_in_phase_coordinates (p : ℂ[X]) (hd : p.natDegree = 6)
     rw [hpow]
     change (p.coeff 3 / 20 * t 3).im = (p.coeff 3 * t 3).im /20
     rw [show p.coeff 3 / 20 * t 3 = (p.coeff 3 * t 3) * ((1/20:ℝ):ℂ) by push_cast; ring,
-      Complex.im_mul_ofReal]
+      im_mul_ofReal]
     ring
   simp only [cubicLineTest,hd,show (6-2:ℕ)=4 by decide,show (6-3:ℕ)=3 by decide,
     show Nat.choose 6 2=15 by decide,show Nat.choose 6 3=20 by decide,inv_one,one_mul,
-    Nat.cast_ofNat]
+    cast_ofNat]
   change cubicSliceTest (v^6) (3*p.coeff 4/15*v^4) ((p.coeff 3/20*v^3).im) h = _
   rw [hpow,eqJ,eqR] <;> rfl
 
@@ -1305,8 +1300,8 @@ theorem polar_cubic_height_coordinates (f θ φ : ℝ) :
   dsimp only
   have hd : 2*θ-φ = 6*θ-(4*θ+φ) := by ring
   rw [hd,Real.sin_sub,Real.cos_sub]
-  simp only [Complex.star_def,Complex.mul_im,Complex.mul_re,Complex.conj_im,Complex.conj_re,
-    Complex.ofReal_re,Complex.ofReal_im,Complex.exp_ofReal_mul_I_re,Complex.exp_ofReal_mul_I_im,
+  simp only [star_def,mul_im,mul_re,conj_im,conj_re,
+    ofReal_re,ofReal_im,exp_ofReal_mul_I_re,exp_ofReal_mul_I_im,
     zero_mul,add_zero,sub_zero,true_and]
   constructor <;> ring
 
@@ -1318,37 +1313,27 @@ namespace FineStrip
 /- Index of the sine sample nearest the midpoint. Soundness only uses
 the distances to that sample at the two ends of the angular interval. -/
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def center (N l w : ℕ) := ((2*l+w)*512+N)/(2*N)
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def gap (a b : ℕ) := (a-b)+(b-a)
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def reach (N l w k : ℕ) := max (gap (512*l) (N*k)) (gap (512*(l+w)) (N*k))
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def padding (N e : ℕ) := 3 + 2816*e/(7*N)
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def sinBox (N l w : ℕ) : IntSpan :=
   let k := center N l w
   let p : ℤ := padding N (reach N l w k)
   let v := QuinticSineGrid.sample QuinticPaired.quarter k
   ⟨max (-65536) (v-p), min 65536 (v+p)⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem cast_gap (a b : ℕ) : |(a:ℝ)-(b:ℝ)|=(gap a b:ℝ) := by
   rcases le_total b a with h|h
-  · simp [gap,Nat.sub_eq_zero_of_le h,Nat.cast_sub h,
-      abs_of_nonneg (sub_nonneg.mpr (show (b:ℝ) ≤ a by exact_mod_cast h))]
+  · simp [gap,Nat.sub_eq_zero_of_le h,cast_sub h,
+      abs_of_nonneg (sub_nonneg.2 (show (b:ℝ) ≤ a by exact_mod_cast h))]
   · rw [abs_sub_comm]
-    simp [gap,Nat.sub_eq_zero_of_le h,Nat.cast_sub h,
-      abs_of_nonneg (sub_nonneg.mpr (show (a:ℝ) ≤ b by exact_mod_cast h))]
+    simp [gap,Nat.sub_eq_zero_of_le h,cast_sub h,
+      abs_of_nonneg (sub_nonneg.2 (show (a:ℝ) ≤ b by exact_mod_cast h))]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem endpoint_distance (N j k : ℕ) (hN : 0 < N) :
     |(j:ℝ)*(Real.pi/N)-QuinticSineGrid.angle k| =
       (gap (512*j) (N*k):ℝ)*(Real.pi/(512*(N:ℝ))) := by
@@ -1358,27 +1343,23 @@ private theorem endpoint_distance (N j k : ℕ) (hN : 0 < N) :
   push_cast
   field_simp
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem pad_ge (N e : ℕ) (hN : 0 < N) :
     2+65536*((e:ℝ)*(Real.pi/(512*(N:ℝ))))  ≤  (padding N e:ℝ) := by
   have hd : 0 < 7*N := by omega
-  have hmod := Nat.mod_lt (2816*e) hd
+  have hmod := mod_lt (2816*e) hd
   have heq := Nat.mod_add_div (2816*e) (7*N)
   have hint : 2816*e ≤ (7*N)*(2816*e/(7*N)+1) := by
     rw [Nat.mul_add,Nat.mul_one]
     omega
-  have hrat : (2816:ℝ)*e  ≤  (7*(N:ℝ))*((2816*e/(7*N):ℕ)+1) := by exact_mod_cast hint
+  have hrat : (2816:ℝ)*e  ≤  (7*(N:ℝ))*((2816*e/(7*N):ℕ)+1) := mod_cast hint
   have hπ : Real.pi  ≤  22/7 := by linarith only [Real.pi_lt_d4]
-  have hN' : 0 < (N:ℝ) := by exact_mod_cast hN
-  have hh := mul_le_mul_of_nonneg_left hπ (Nat.cast_nonneg e : 0 ≤ (e:ℝ))
-  simp only [padding,Nat.cast_add,Nat.cast_ofNat]
+  have hN' : 0 < (N:ℝ) := mod_cast hN
+  have hh := mul_le_mul_of_nonneg_left hπ (cast_nonneg e : 0 ≤ (e:ℝ))
+  simp only [padding,Nat.cast_add,cast_ofNat]
   field_simp [hN'.ne']
   nlinarith only [hrat,hh]
 
 /- A rational enclosure for sine on the entire closed cell in units of π/N. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem sinBox_mem (N l w : ℕ) (hN : 0 < N) (t : ℝ)
     (hl : (l:ℝ)*(Real.pi/N) ≤ t) (hu : t ≤ ((l+w:ℕ):ℝ)*(Real.pi/N)) :
     (sinBox N l w).Contains (65536*Real.sin t) := by
@@ -1389,22 +1370,24 @@ theorem sinBox_mem (N l w : ℕ) (hN : 0 < N) (t : ℝ)
       |(j:ℝ)*(Real.pi/N)-QuinticSineGrid.angle k| ≤ d := by
     rw [endpoint_distance N j k hN]
     exact mul_le_mul_of_nonneg_right (by exact_mod_cast le) (by positivity)
-  have L := (abs_le.mp (dist l (le_max_left ..))).1
-  have U := (abs_le.mp (dist (l+w) (le_max_right ..))).2
-  have hd : |t-QuinticSineGrid.angle k| ≤ d := abs_le.mpr ⟨by linarith only [hl,L],by linarith only [hu,U]⟩
+  have L := (abs_le.1 (dist l (le_max_left ..))).1
+  have U := (abs_le.1 (dist (l+w) (le_max_right ..))).2
+  have hd : |t-QuinticSineGrid.angle k| ≤ d := abs_le.2 ⟨by linarith only [hl,L],by linarith only [hu,U]⟩
   have hsin := (Real.abs_sin_sub_sin_le t (QuinticSineGrid.angle k)).trans hd
   have old := QuinticSineGrid.sample_correct _ QuinticPaired.quarter_valid k
-  have near := abs_le.mp hsin
-  have sample := abs_le.mp old
+  have near := abs_le.1 hsin
+  have sample := abs_le.1 old
   have pad : 2+65536*d ≤ (padding N e:ℝ) := pad_ge N e hN
   have lower := Real.neg_one_le_sin t
-  have upper := Real.sin_le_one t
+  have upper := sin_le_one t
   change ((max (-65536) (QuinticSineGrid.sample QuinticPaired.quarter k-(padding N e:ℤ)):ℤ):ℝ) ≤ _ ∧
     _ ≤ ((min 65536 (QuinticSineGrid.sample QuinticPaired.quarter k+(padding N e:ℤ)):ℤ):ℝ)
   push_cast
   constructor
   · apply max_le <;> linarith only [near.1,sample.1,pad,lower]
   · apply le_min <;> linarith only [near.2,sample.2,pad,upper]
+end
+end
 
 end FineStrip
 end EHP.Certificates
@@ -1416,46 +1399,42 @@ namespace EHP.Certificates.FineStrip
 /- A point of maximum or minimum sine has angle sπ/2 + 2kπ.
 Use the last such point at or before the right endpoint. -/
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def hasPeak (N l w : ℕ) (s : ℤ) : Bool :=
   let m := 4*(N:ℤ)
   let off := s*N
   decide (2*(l:ℤ)  ≤  m*((2*((l+w:ℕ):ℤ)-off)/m)+off)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def sineRange (N l w : ℕ) : IntSpan :=
   let a := sinBox N l 0
   let b := sinBox N (l+w) 0
   ⟨if hasPeak N l w (-1) then -65536 else min a.lo b.lo,
    if hasPeak N l w 1 then 65536 else max a.hi b.hi⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem hasPeak_of_mem (N l w : ℕ) (hN : 0 < N) (s k : ℤ)
     (ht : (s:ℝ)*Real.pi/2 + (k:ℝ)*(2*Real.pi) ∈
       Set.Icc ((l:ℝ)*(Real.pi/N)) (((l+w:ℕ):ℝ)*(Real.pi/N))) : hasPeak N l w s=true := by
-  have hNr : 0 < (N:ℝ) := by exact_mod_cast hN
+  have hNr : 0 < (N:ℝ) := mod_cast hN
   have step : 0 < Real.pi/(N:ℝ) := div_pos Real.pi_pos hNr
   have coord : (s:ℝ)*Real.pi/2 + (k:ℝ)*(2*Real.pi) =
       ((4*(N:ℝ)*k+s*N)/2)*(Real.pi/N) := by field_simp; ring
   rw [coord] at ht
-  have a := (mul_le_mul_iff_left₀ step).mp ht.1
-  have b := (mul_le_mul_iff_left₀ step).mp ht.2
+  have a := (mul_le_mul_iff_left₀ step).1 ht.1
+  have b := (mul_le_mul_iff_left₀ step).1 ht.2
   have low : 2*(l:ℤ) ≤ 4*(N:ℤ)*k+s*N := by
     exact_mod_cast (show 2*(l:ℝ) ≤ 4*(N:ℝ)*k+s*N by linarith only [a])
   have high : 4*(N:ℤ)*k+s*N ≤ 2*((l+w:ℕ):ℤ) := by
     exact_mod_cast (show 4*(N:ℝ)*k+s*N ≤ 2*((l+w:ℕ):ℝ) by linarith only [b])
   have mpos : 0 < 4*(N:ℤ) := by exact_mod_cast (show 0 < 4*N by omega)
   have divBound : k  ≤  (2*((l+w:ℕ):ℤ)-s*N)/(4*N) := by
-    apply (Int.le_ediv_iff_mul_le mpos).mpr
+    apply (Int.le_ediv_iff_mul_le mpos).2
     rw [mul_comm k]
     omega
   apply decide_eq_true
   exact low.trans (add_le_add_left (mul_le_mul_of_nonneg_left divBound mpos.le) _)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem sine_lower (a b t : ℝ) (ht : t∈Set.Icc a b)
     (avoids : ∀ z∈Set.Icc a b, Real.sin z ≠  -1) :
     min (Real.sin a) (Real.sin b)  ≤  Real.sin t := by
@@ -1467,11 +1446,9 @@ private theorem sine_lower (a b t : ℝ) (ht : t∈Set.Icc a b)
   · rw [h]; exact min_le_right ..
   have zero := (hmin.isLocalMin (Icc_mem_nhds ha hb)).hasDerivAt_eq_zero (Real.hasDerivAt_sin z)
   rcases Real.cos_eq_zero_iff_sin_eq.mp zero with one|neg
-  · rw [one]; exact (min_le_left ..).trans (Real.sin_le_one a)
+  · rw [one]; exact (min_le_left ..).trans (sin_le_one a)
   · exact (avoids z hz neg).elim
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem sine_upper (a b t : ℝ) (ht : t∈Set.Icc a b)
     (avoids : ∀ z∈Set.Icc a b, Real.sin z ≠ 1) :
     Real.sin t  ≤  max (Real.sin a) (Real.sin b) := by
@@ -1488,8 +1465,6 @@ private theorem sine_upper (a b t : ℝ) (ht : t∈Set.Icc a b)
 
 /- Except where an actual extremum lies in the interval, the two endpoint
 enclosures suffice, independently of the width of the angle box. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem sineRange_mem (N l w : ℕ) (hN : 0 < N) (t : ℝ)
     (hl : (l:ℝ)*(Real.pi/N) ≤ t) (hu : t ≤ ((l+w:ℕ):ℝ)*(Real.pi/N)) :
     (sineRange N l w).Contains (65536*Real.sin t) := by
@@ -1504,26 +1479,28 @@ theorem sineRange_mem (N l w : ℕ) (hN : 0 < N) (t : ℝ)
     · push_cast
       have h := sine_lower a b t ⟨hl,hu⟩ (by
         intro z hz eq
-        obtain ⟨k,hk⟩ := Real.sin_eq_neg_one_iff.mp eq
+        obtain ⟨k,hk⟩ := Real.sin_eq_neg_one_iff.1 eq
         apply peak
         apply hasPeak_of_mem N l w hN (-1) k
-        simpa only [Int.cast_neg,Int.cast_one,neg_one_mul,neg_div,hk] using hz)
+        simpa only [cast_neg,Int.cast_one,neg_one_mul,neg_div,hk] using hz)
       have lower := mul_le_mul_of_nonneg_left h (by norm_num : (0:ℝ) ≤ 65536)
       rw [mul_min_of_nonneg _ _ (by norm_num : (0:ℝ) ≤ 65536)] at lower
       exact (min_le_min left.1 right.1).trans lower
   · change _  ≤  ((if hasPeak N l w 1 then (65536:ℤ) else max _ _ : ℤ):ℝ)
     split_ifs with peak
-    · push_cast; linarith only [Real.sin_le_one t]
+    · push_cast; linarith only [sin_le_one t]
     · push_cast
       have h := sine_upper a b t ⟨hl,hu⟩ (by
         intro z hz eq
-        obtain ⟨k,hk⟩ := Real.sin_eq_one_iff.mp eq
+        obtain ⟨k,hk⟩ := Real.sin_eq_one_iff.1 eq
         apply peak
         apply hasPeak_of_mem N l w hN 1 k
         simpa only [Int.cast_one,one_mul,hk] using hz)
       exact (mul_le_mul_of_nonneg_left h (by norm_num : (0:ℝ) ≤ 65536)).trans (by
         rw [mul_max_of_nonneg _ _ (by norm_num : (0:ℝ) ≤ 65536)]
         exact max_le_max left.2 right.2)
+end
+end
 
 end EHP.Certificates.FineStrip
 
@@ -1580,7 +1557,9 @@ namespace EHP.Certificates.IntervalOverlap
 /- Merge two lists of endpoints. The structural recursion bound allows
 the Lean kernel to evaluate this operation on numerical certificates. -/
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def mergeEndpoints : ℕ → List ℤ → List ℤ → List ℤ
   | 0, xs, ys => xs ++ ys
   | _+1, [], ys => ys
@@ -1589,8 +1568,6 @@ def mergeEndpoints : ℕ → List ℤ → List ℤ → List ℤ
     if x  ≤  y then x :: mergeEndpoints k xs (y::ys)
     else y :: mergeEndpoints k (x::xs) ys
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem mergeEndpoints_count (f : ℤ → Bool) (fuel : ℕ) (xs ys : List ℤ) :
     (mergeEndpoints fuel xs ys).countP f = xs.countP f + ys.countP f := by
   induction fuel generalizing xs ys with
@@ -1603,12 +1580,10 @@ theorem mergeEndpoints_count (f : ℤ → Bool) (fuel : ℕ) (xs ys : List ℤ) 
       | nil => simp [mergeEndpoints]
       | cons y ys =>
         simp only [mergeEndpoints]
-        split <;> simp only [List.countP_cons, ih] <;> omega
+        split <;> simp only [countP_cons, ih] <;> omega
 
 /- The overlap argument only requires preservation of the endpoints.
 The sort uses one binary subdivision per recursion level. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def sortEndpointLevels : ℕ → List ℤ → List ℤ
   | 0, xs => xs
   | _+1, [] => []
@@ -1619,8 +1594,6 @@ def sortEndpointLevels : ℕ → List ℤ → List ℤ
     mergeEndpoints xs.length (sortEndpointLevels k (xs.take m))
       (sortEndpointLevels k (xs.drop m))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem sortEndpointLevels_count (f : ℤ → Bool) (depth : ℕ) (xs : List ℤ) :
     (sortEndpointLevels depth xs).countP f = xs.countP f := by
   induction depth generalizing xs with
@@ -1632,34 +1605,22 @@ theorem sortEndpointLevels_count (f : ℤ → Bool) (depth : ℕ) (xs : List ℤ
       cases xs with
       | nil => rfl
       | cons y tail =>
-        simp only [sortEndpointLevels, mergeEndpoints_count, ih, ←List.countP_append,
+        simp only [sortEndpointLevels, mergeEndpoints_count, ih, ←countP_append,
           List.take_append_drop]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def sortedEndpoints (xs : List ℤ) : List ℤ := sortEndpointLevels (xs.length.log2+1) xs
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem sortedEndpoints_count (f : ℤ → Bool) (xs : List ℤ) :
     (sortedEndpoints xs).countP f = xs.countP f := sortEndpointLevels_count f _ xs
 
-end EHP.Certificates.IntervalOverlap
-
-
-namespace EHP.Certificates.IntervalOverlap
 
 /- An ending strictly before a starting point makes the two events
 disjoint even when closed intervals share other endpoints. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def earlier : List ℤ → List ℤ → Bool
   | [], _ => true
   | _::_, [] => false
   | a::as, b::bs => decide (b < a) && earlier as bs
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def check (k : ℕ) (xs : List IntSpan) : Bool :=
   if xs.length  ≤  k then true else
     let starts := sortedEndpoints (xs.map IntSpan.lo)
@@ -1669,13 +1630,9 @@ def check (k : ℕ) (xs : List IntSpan) : Bool :=
 noncomputable def active (t : ℝ) (s : IntSpan) : Bool :=
   decide ((s.lo:ℝ) ≤ t) && decide (t ≤ (s.hi:ℝ))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem active_iff (t : ℝ) (s : IntSpan) : active t s = true ↔ s.Contains t := by
   simp [active, IntSpan.Contains]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem earlier_count (t : ℝ) (starts ends : List ℤ)
     (ok : earlier starts ends = true) :
     starts.countP (fun a : ℤ => decide ((a:ℝ) ≤ t))  ≤ 
@@ -1686,31 +1643,27 @@ private theorem earlier_count (t : ℝ) (starts ends : List ℤ)
     cases ends with
     | nil => simp [earlier] at ok
     | cons b ends =>
-      obtain ⟨lt,tail⟩ := Bool.and_eq_true_iff.mp ok
+      obtain ⟨lt,tail⟩ := and_eq_true_iff.1 ok
       have lt' : (b:ℝ) < (a:ℝ) := by exact_mod_cast of_decide_eq_true lt
       have rest := ih ends tail
-      simp only [List.countP_cons]
+      simp only [countP_cons]
       by_cases ha : (a:ℝ) ≤ t
       · simpa only [ha, lt'.trans_le ha, decide_true, if_true, Nat.add_le_add_iff_right] using rest
       · by_cases hb : (b:ℝ) < t <;>
           simp only [ha, hb, decide_true, decide_false, Bool.false_eq_true,
             if_true, if_false, Nat.add_zero] <;> omega
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem one_balance (t : ℝ) (s : IntSpan) (hs : s.lo  ≤  s.hi) :
     (if active t s then 1 else 0 : ℕ) + (if decide ((s.hi:ℝ) < t) then 1 else 0) =
       (if decide ((s.lo:ℝ) ≤ t) then 1 else 0) := by
-  have order : (s.lo:ℝ)  ≤  (s.hi:ℝ) := by exact_mod_cast hs
+  have order : (s.lo:ℝ)  ≤  (s.hi:ℝ) := mod_cast hs
   by_cases started : (s.lo:ℝ)  ≤  t
   · by_cases ended : (s.hi:ℝ)  <  t
-    · simp [active, started, ended, not_le.mpr ended]
+    · simp [active, started, ended, not_le.2 ended]
     · simp [active, started, ended, le_of_not_gt ended]
   · have survives : ¬ (s.hi:ℝ)  <  t := fun h => started (order.trans h.le)
     simp [active, started, survives]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem balance (t : ℝ) (xs : List IntSpan)
     (ok : xs.all (fun s => decide (s.lo ≤ s.hi)) = true) :
     xs.countP (active t) + (xs.map IntSpan.hi).countP (fun b : ℤ => decide ((b:ℝ) < t)) =
@@ -1718,17 +1671,15 @@ private theorem balance (t : ℝ) (xs : List IntSpan)
   induction xs with
   | nil => simp
   | cons s xs ih =>
-    have both := Bool.and_eq_true_iff.mp ok
+    have both := and_eq_true_iff.1 ok
     have rest := ih both.2
     have step := one_balance t s (of_decide_eq_true both.1)
-    simp only [List.map_cons, List.countP_cons]
+    simp only [List.map_cons, countP_cons]
     omega
 
 /- No real parameter belongs to more than k of these closed intervals.
 Sorting supplies a matching of all but k starting points to earlier ends.
 Only the permutation property of the two sorted lists is used. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem count_le (k : ℕ) (xs : List IntSpan) (ok : check k xs = true) (t : ℝ) :
     xs.countP (active t)  ≤  k := by
   by_cases short : xs.length  ≤  k
@@ -1738,7 +1689,7 @@ theorem count_le (k : ℕ) (xs : List IntSpan) (ok : check k xs = true) (t : ℝ
   let b := sortedEndpoints (xs.map IntSpan.hi)
   let start (u : ℤ) := decide ((u:ℝ) ≤ t)
   let stop (u : ℤ) := decide ((u:ℝ) < t)
-  obtain ⟨valid,hmatch⟩ := Bool.and_eq_true_iff.mp ok
+  obtain ⟨valid,hmatch⟩ := and_eq_true_iff.1 ok
   have counted := balance t xs valid
   have sa : a.countP start = (xs.map IntSpan.lo).countP start :=
     sortedEndpoints_count start _
@@ -1747,10 +1698,12 @@ theorem count_le (k : ℕ) (xs : List IntSpan) (ok : check k xs = true) (t : ℝ
   have tail : (a.drop k).countP start  ≤  b.countP stop := earlier_count t _ _ hmatch
   have head : (a.take k).countP start  ≤  k := List.countP_le_length.trans (List.length_take_le k a)
   have parts : (a.take k).countP start + (a.drop k).countP start = a.countP start := by
-    rw [← List.countP_append, List.take_append_drop]
+    rw [← countP_append, List.take_append_drop]
   change xs.countP (active t) + (xs.map IntSpan.hi).countP stop =
     (xs.map IntSpan.lo).countP start at counted
   omega
+end
+end
 
 end EHP.Certificates.IntervalOverlap
 
@@ -1765,40 +1718,34 @@ namespace EHP.Certificates.IntervalOverlap
 /- The possible values of a common parameter at the two signs of each
 height. An empty window rules out that sign throughout the height cell. -/
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def signedWindows (pos neg : ℕ → Option IntSpan) : ℕ → List IntSpan
   | 0 => []
   | j+1 => (pos j).toList ++ ((neg j).toList ++ signedWindows pos neg j)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def excluded (T : ℝ) (o : Option IntSpan) : ℕ :=
   if o.any (active T) then 0 else 1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem excluded_count (T : ℝ) (o : Option IntSpan) :
     excluded T o + o.toList.countP (active T) = 1 := by
   cases o with
   | none => rfl
   | some s =>
-    cases hit : active T s <;> simp [excluded, List.countP_cons, hit]
+    cases hit : active T s <;> simp [excluded, countP_cons, hit]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem signed_excluded_count (T : ℝ) (pos neg : ℕ → Option IntSpan) (H : ℕ) :
     (∑ j ∈ range H, (excluded T (pos j) + excluded T (neg j))) +
       (signedWindows pos neg H).countP (active T) = 2*H := by
   induction H with
   | zero => simp [signedWindows]
   | succ j ih =>
-    rw [sum_range_succ, signedWindows, List.countP_append, List.countP_append]
+    rw [sum_range_succ, signedWindows, countP_append, countP_append]
     have hpos := excluded_count T (pos j)
     have hneg := excluded_count T (neg j)
     omega
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem excluded_le (T : ℝ) (o : Option IntSpan) (v : ℝ≥0∞)
     (necessary : v  ≠  1 → o.any (active T) = true) :
     (excluded T o : ℝ≥0∞)  ≤  v := by
@@ -1808,6 +1755,8 @@ theorem excluded_le (T : ℝ) (o : Option IntSpan) (v : ℝ≥0∞)
       by_contra ne
       exact h (necessary ne)
     simp [excluded, h, equal]
+end
+end
 
 
 end EHP.Certificates.IntervalOverlap
@@ -1819,45 +1768,37 @@ open EHP.Certificates.IntervalOverlap
 namespace EHP.Certificates.CubicHeightColumn
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def cubeUpper (c : CubicHeightColumn) (H : ℕ) (t : IntSpan) : ℤ :=
   3*(c.den:ℤ)^2*t.square.hi - (H:ℤ)^2*(c.y.mul c.j).lo
 
 /- The projected constant is measured in units of 1/(D² H³), where D
 is the coordinate denominator. In these units the center uses no division. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def centerSpan (c : CubicHeightColumn) (H : ℕ) (t : IntSpan) : IntSpan :=
   (IntSpan.scale (H^2) (t.mul (c.y.mul c.s))).add
     (IntSpan.scale (2*c.den) ((t.mul t.square).mul c.x))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def cubeRadius (D : ℕ) (a : ℤ) : ℕ :=
   Nat.sqrt (4*a.toNat^3/(27*D^2))+1
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def parameterWindow (c : CubicHeightColumn) (H : ℕ) (t : IntSpan) : Option IntSpan :=
   let a := c.cubeUpper H t
   let s := c.centerSpan H t
   let R : ℤ := cubeRadius c.den a
   if a  <  0 then none else some ⟨-s.hi-R, -s.lo+R⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem cubeRadius_bound (D : ℕ) (hd : 0 < D) (a : ℤ) (ha : 0 ≤ a) :
     4*(a:ℝ)^3  ≤  (27*(D:ℝ)^2)*(cubeRadius D a:ℝ)^2 := by
   have den : 0 < 27*D^2 := by positivity
   have bound : 4*a.toNat^3  <  (cubeRadius D a)^2*(27*D^2) :=
-    (Nat.div_lt_iff_lt_mul den).mp (Nat.lt_succ_sqrt' _)
+    (Nat.div_lt_iff_lt_mul den).1 (Nat.lt_succ_sqrt' _)
   have realbound : (4:ℝ)*(a.toNat:ℝ)^3  ≤  (cubeRadius D a:ℝ)^2*(27*(D:ℝ)^2) := by
     exact_mod_cast bound.le
   have cast : (a.toNat:ℝ)=(a:ℝ) := by exact_mod_cast Int.toNat_of_nonneg ha
   simpa only [cast,mul_comm ((cubeRadius D a:ℝ)^2)] using realbound
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem column_bounds (c : CubicHeightColumn) (H : ℕ) (t : IntSpan)
     (E J : ℂ) (r h : ℝ) (enc : CubicHeightEnclosure c E J r)
     (height : t.Contains ((H:ℝ)*h)) :
@@ -1881,8 +1822,6 @@ theorem column_bounds (c : CubicHeightColumn) (H : ℕ) (t : IntSpan)
 /- A height at which the slice could still contain the full number of real
 intersections gives a closed interval containing the same scalar T as every
 other such height at that direction. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem parameterWindow_necessary (c : CubicHeightColumn) (hD : 0 < c.den)
     (H : ℕ) (t : IntSpan) (p : ℂ[X]) (hp : p.Monic)
     (hn : 3  ≤  p.natDegree) (hc : IsCentered p) (θ h : ℝ) (E J : ℂ) (r : ℝ)
@@ -1910,32 +1849,30 @@ theorem parameterWindow_necessary (c : CubicHeightColumn) (hD : 0 < c.den)
   have hA : 0 ≤ A := by exact_mod_cast (hU.trans upper : 0 ≤ (A:ℝ))
   have cube := pow_le_pow_left₀ hU upper 3
   have hsq : (T+C)^2  ≤  (R:ℝ)^2 := by
-    apply (mul_le_mul_iff_right₀ hfactor).mp
+    apply (mul_le_mul_iff_right₀ hfactor).1
     exact inequality.trans ((mul_le_mul_of_nonneg_left cube (by norm_num)).trans
       (cubeRadius_bound c.den hD A hA))
   have radius : |T+C|  ≤  (R:ℝ) :=
-    (sq_le_sq.mp hsq).trans_eq (abs_of_nonneg (Nat.cast_nonneg R))
+    (sq_le_sq.1 hsq).trans_eq (abs_of_nonneg (cast_nonneg R))
   have shiftLo : (S.lo:ℝ)  ≤  C := center.1
   have shiftHi : C  ≤  (S.hi:ℝ) := center.2
   change (if A  <  0 then none else some (⟨-S.hi-(R:ℤ),-S.lo+(R:ℤ)⟩:IntSpan)).any (active T) = true
-  rw [if_neg (not_lt.mpr hA)]
-  apply (active_iff ..).mpr
+  rw [if_neg (not_lt.2 hA)]
+  apply (active_iff ..).2
   unfold IntSpan.Contains
   push_cast
-  obtain ⟨l,u⟩ := abs_le.mp radius
+  obtain ⟨l,u⟩ := abs_le.1 radius
   constructor <;> linarith only [l,u,shiftLo,shiftHi]
 
 /- The height index is nonnegative. Its reflection supplies the corresponding
 interval on the other side of the source line through the origin. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def gridHeight (j : ℕ) : IntSpan := ⟨j,(j:ℤ)+1⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def windowRow (c : CubicHeightColumn) (H cap : ℕ) : List IntSpan :=
   signedWindows (fun j => c.parameterWindow H (gridHeight j))
     (fun j => c.parameterWindow H (gridHeight j).neg) cap
+end
+end
 
 
 end EHP.Certificates.CubicHeightColumn
@@ -1949,7 +1886,9 @@ namespace EHP.Certificates.SexticWindows
 /- The last interval bounds the modulus of the projected coefficient at
 order three. The signed-window test only reads the first five coordinates. -/
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def column (N i a w : ℕ) (fourth : IntSpan) (rbound : ℕ) : CubicHeightColumn :=
   let f (l v : ℕ) := IntSpan.scale 4 (fourth.mul (sineRange N l v))
   let diff := 2*i+2*N-a-w
@@ -1957,15 +1896,13 @@ def column (N i a w : ℕ) (fourth : IntSpan) (rbound : ℕ) : CubicHeightColumn
     IntSpan.scale 20000 (sineRange N (6*i+N/2) 6),
     f (4*i+a) (4+w), f diff (2+w), f (diff+N/2) (2+w), ⟨0,(20000*65536:ℤ)*rbound⟩⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem halfShift (N l w : ℕ) (hn : 0 < N) (heven : 2*(N/2)=N) (t : ℝ)
     (ht : t ∈ angleCell N l w) :
     (sineRange N (l+N/2) w).Contains (65536*Real.cos t) := by
   let s := Real.pi/N
   have period : (N:ℝ)*s = Real.pi := by dsimp [s]; field_simp
   have half : ((N/2:ℕ):ℝ)*s = Real.pi/2 := by
-    have h : 2*((N/2:ℕ):ℝ)=(N:ℝ) := by exact_mod_cast heven
+    have h : 2*((N/2:ℕ):ℝ)=(N:ℝ) := mod_cast heven
     nlinarith only [congrArg (fun x:ℝ => x*s) h, period]
   have shifted : t+Real.pi/2 ∈ angleCell N (l+N/2) w := by
     change (l:ℝ)*s  ≤  t ∧ t  ≤  ((l+w:ℕ):ℝ)*s at ht
@@ -1975,8 +1912,6 @@ private theorem halfShift (N l w : ℕ) (hn : 0 < N) (heven : 2*(N/2)=N) (t : �
   simpa only [Real.sin_add_pi_div_two] using
     sineRange_mem N (l+N/2) w hn _ shifted.1 shifted.2
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem column_encloses (N i a w : ℕ) (hN : 0 < N) (heven : 2*(N/2)=N)
     (endphase : a+w ≤ 2*N) (fourth : IntSpan) (rbound : ℕ) (f r θ φ : ℝ)
     (hf : fourth.Contains (1000*f)) (hr : |r| ≤ rbound)
@@ -1988,7 +1923,7 @@ theorem column_encloses (N i a w : ℕ) (hN : 0 < N) (heven : 2*(N/2)=N)
   have left : a  ≤  2*i+2*N := by omega
   have right : w  ≤  2*i+2*N-a := by omega
   have cut : ((2*i+2*N-a-w:ℕ):ℝ)=2*(i:ℝ)+2*N-a-w := by
-    push_cast [Nat.cast_sub right, Nat.cast_sub left]
+    push_cast [cast_sub right, cast_sub left]
     ring
   change (i:ℝ)*s  ≤  θ ∧ θ  ≤  ((i+1:ℕ):ℝ)*s at t
   change (a:ℝ)*s  ≤  φ ∧ φ  ≤  ((a+w:ℕ):ℝ)*s at phase
@@ -2019,15 +1954,13 @@ theorem column_encloses (N i a w : ℕ) (hN : 0 < N) (heven : 2*(N/2)=N)
   · rw [j]; convert IntSpan.scale_mem 4 (IntSpan.mul_mem hf sj) using 1 <;> norm_num [column] <;> ring
   · rw [b]; convert IntSpan.scale_mem 4 (IntSpan.mul_mem hf ss) using 1 <;> norm_num [column] <;> ring
   · rw [k]; convert IntSpan.scale_mem 4 (IntSpan.mul_mem hf sk) using 1 <;> norm_num [column] <;> ring
-  · simp only [column, IntSpan.Contains, Int.cast_zero, Int.cast_mul, Int.cast_natCast,
-      Int.cast_ofNat, Nat.cast_mul, Nat.cast_ofNat]
+  · simp only [column, IntSpan.Contains, Int.cast_zero, Int.cast_mul, cast_natCast,
+      Int.cast_ofNat, cast_mul, cast_ofNat]
     exact ⟨by positivity, mul_le_mul_of_nonneg_left hr (by norm_num)⟩
 
 /- Every source direction has the required enclosure, without any upper
 bound on the modulus of the third coefficient. Its magnitude is absorbed
 by rbound and is absent from the overlap checks. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem polynomial_column (N i a w : ℕ) (hN : 0 < N) (heven : 2*(N/2)=N)
     (endphase : a+w ≤ 2*N) (fourth : IntSpan) (p : ℂ[X]) (hd : p.natDegree=6)
     (φ θ : ℝ) (top : p.coeff 4=(‖p.coeff 4‖:ℂ)*exp ((φ:ℂ)*I))
@@ -2047,6 +1980,8 @@ theorem polynomial_column (N i a w : ℕ) (hN : 0 < N) (heven : 2*(N/2)=N)
   exact ⟨_,_,r, norm_exp_ofReal_mul_I _,
     column_encloses N i a w hN heven endphase fourth _ _ r θ φ hf hr t phase,
     fun h => sextic_slice_in_phase_coordinates p hd φ θ h top⟩
+end
+end
 
 end EHP.Certificates.SexticWindows
 
@@ -2070,16 +2005,14 @@ structure Cubic where
   d : ℤ
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def Cubic.eval (p : Cubic) (t : ℤ) : ℤ := p.a+t*(p.b+t*(p.c+t*p.d))
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def Cubic.deriv (p : Cubic) (t : ℤ) : ℤ := p.b+t*(2*p.c+3*p.d*t)
 
 /- The four Bernstein coefficients multiplied by three. The polynomial's
 argument is the square of the height in grid units. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def Cubic.positive (p : Cubic) (w : Band) : Bool :=
   let l : ℤ := (w.lo:ℤ)^2
   let r : ℤ := (w.hi:ℤ)^2
@@ -2091,12 +2024,8 @@ structure Vertex where
   poly : Cubic
   slopeLo : ℤ
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def scale : ℤ := 27*65536^4*60000
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def vertex (samples : ℕ→ℤ) (i k : ℕ) : Vertex :=
   let y := QuinticSineGrid.span samples (5*k+2*i)
   let j := QuinticSineGrid.span samples (3*k+2*i)
@@ -2108,44 +2037,30 @@ def vertex (samples : ℕ→ℤ) (i k : ℕ) : Vertex :=
   let a₂ := 4*27*65536^3*60000*c.lo-5*27*65536^4
   ⟨⟨a₀*512^6,a₁*512^4,a₂*512^2,-4*scale⟩,(y.mul j).lo⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def vertices (samples : ℕ→ℤ) (i k : ℕ) : List Vertex :=
   [vertex samples i k,vertex samples (i+1) k,vertex samples i (k+1),vertex samples (i+1) (k+1)]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def Vertex.slopeCheck (v : Vertex) (m : ℕ) : Bool :=
   decide (7500*65536^2*(m:ℤ)^2  <  512^2*(2500*v.slopeLo-65536^2))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def bandsCheck (vs : List Vertex) (prev : ℕ) : List Band → Bool
   | [] => true
   | w :: ws =>
     decide (prev ≤ w.lo ∧ w.lo < w.hi) && vs.all (fun v=>v.poly.positive w) && bandsCheck vs w.hi ws
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def columnCheck (samples : ℕ→ℤ) (i k : ℕ) (c : Column) : Bool :=
   let vs := vertices samples i k
   (c.slopeEnd==0 || vs.all (fun v=>v.slopeCheck c.slopeEnd)) && bandsCheck vs 0 c.bands
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def blockCheck (samples : ℕ→ℤ) (i k : ℕ) : List Column → Bool
   | [] => true
   | c :: cs => columnCheck samples i k c && blockCheck samples i (k+1) cs
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def bandUnits (ws : List Band) := (ws.map (fun w=>w.hi-w.lo)).sum
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def columnUnits (c : Column) := c.slopeEnd + bandUnits c.bands
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def blockUnits (cs : List Column) := (cs.map columnUnits).sum
+end
+end
 
 /- Each leaf checks adjacent angular columns; joins concatenate contiguous
 segments and add their independently certified amounts of area. -/
@@ -2162,26 +2077,20 @@ open Set
 namespace EHP.Certificates.QuinticPaired
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def Cubic.value (p : Cubic) (t : ℝ) : ℝ := p.a+t*(p.b+t*(p.c+t*p.d))
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def Cubic.slope (p : Cubic) (t : ℝ) : ℝ := p.b+t*(2*p.c+3*p.d*t)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem cast_eval (p : Cubic) (l : ℤ) : ((p.eval l:ℤ):ℝ)=p.value l := by
   simp [Cubic.eval,Cubic.value]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem cast_deriv (p : Cubic) (l : ℤ) : ((p.deriv l:ℤ):ℝ)=p.slope l := by
   simp [Cubic.deriv,Cubic.slope]
 
 /- A positive Bernstein expansion certifies the whole interval, including
 both endpoints. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem Cubic.positive_sound (p : Cubic) (w : Band) (hw : w.lo < w.hi)
     (hp : p.positive w=true) {x : ℝ} (hx : x∈Icc ((w.lo:ℝ)^2) ((w.hi:ℝ)^2)) :
     0 < p.value x := by
@@ -2193,14 +2102,14 @@ theorem Cubic.positive_sound (p : Cubic) (w : Band) (hw : w.lo < w.hi)
       0 < 3*p.value (r:ℝ)-((r:ℝ)-l)*p.slope (r:ℝ) ∧ 0 < 3*p.value (r:ℝ) := by
     simp only [←cast_eval,←cast_deriv]
     exact_mod_cast hv
-  have hx' : x∈Icc (l:ℝ) (r:ℝ) := by simpa only [l,r,Int.cast_pow,Int.cast_natCast] using hx
+  have hx' : x∈Icc (l:ℝ) (r:ℝ) := by simpa only [l,r,Int.cast_pow,cast_natCast] using hx
   have hrl : (l:ℝ) < r := by
-    simp only [l,r,Int.cast_pow,Int.cast_natCast]
+    simp only [l,r,Int.cast_pow,cast_natCast]
     exact pow_lt_pow_left₀ (by exact_mod_cast hw) (by positivity) (by decide)
   rcases H with ⟨v₀,v₁,v₂,v₃⟩
   rcases hx'.2.lt_or_eq with hr | rfl
-  · have hu := sub_pos.mpr hr
-    have ht := sub_nonneg.mpr hx'.1
+  · have hu := sub_pos.2 hr
+    have ht := sub_nonneg.2 hx'.1
     have V : 0  <  3*p.value (l:ℝ)*((r:ℝ)-x)^3 +
         3*(3*p.value (l:ℝ)+((r:ℝ)-l)*p.slope (l:ℝ))*((r:ℝ)-x)^2*(x-l) +
         3*(3*p.value (r:ℝ)-((r:ℝ)-l)*p.slope (r:ℝ))*((r:ℝ)-x)*(x-l)^2 +
@@ -2213,8 +2122,10 @@ theorem Cubic.positive_sound (p : Cubic) (w : Band) (hw : w.lo < w.hi)
       simp only [Cubic.slope,Cubic.value]; ring
     rw [←he] at V
     by_contra! hn
-    exact V.not_ge (mul_nonpos_of_nonneg_of_nonpos (by have := sub_pos.mpr hrl; positivity) hn)
+    exact V.not_ge (mul_nonpos_of_nonneg_of_nonpos (by have := sub_pos.2 hrl; positivity) hn)
   · linarith only [v₃]
+end
+end
 
 end EHP.Certificates.QuinticPaired
 
@@ -2225,31 +2136,25 @@ open scoped ENNReal
 namespace CubicHeightColumn
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def evenNumerator (D y j s k t : ℝ) : ℝ :=
   4*D^2*y*j^3 + D^2*(27*s^2-36*j^2)*t^2 + 108*D*k*t^4 - 108*t^6
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def oddNumerator (D x y s t : ℝ) : ℝ := 2*D*t*y*s + 4*t^3*x
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def evenPoly (c : CubicHeightColumn) : Cubic :=
   let D : ℤ := c.den
   let j3 := c.j.mul c.j.square
   ⟨4*D^2*(c.y.mul j3).lo, D^2*(27*c.s.square.lo-36*c.j.square.hi),
     108*D*c.k.lo, -108⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def oddSpan (c : CubicHeightColumn) (band : Band) : IntSpan :=
   let t : IntSpan := ⟨band.lo,band.hi⟩
   t.mul ((IntSpan.scale (2*c.den) (c.y.mul c.s)).add
     (IntSpan.scale 4 (c.x.mul t.square)))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem evenPoly_le (c : CubicHeightColumn) {y j s k : ℝ} (hy : c.y.Contains y)
     (hj : c.j.Contains j) (hs : c.s.Contains s) (hk : c.k.Contains k) (t : ℝ) :
     c.evenPoly.value (t^2)  ≤  evenNumerator c.den y j s k t := by
@@ -2269,8 +2174,6 @@ theorem evenPoly_le (c : CubicHeightColumn) {y j s k : ℝ} (hy : c.y.Contains y
   push_cast
   linarith only [const,quad,quart]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem oddSpan_mem (c : CubicHeightColumn) (band : Band) {x y s t : ℝ}
     (hx : c.x.Contains x) (hy : c.y.Contains y) (hs : c.s.Contains s)
     (ht : t ∈ Icc (band.lo:ℝ) (band.hi:ℝ)) :
@@ -2284,8 +2187,6 @@ theorem oddSpan_mem (c : CubicHeightColumn) (band : Band) {x y s t : ℝ}
 
 /- After the common rescaling, the signed numerator is 27 D^6 times
 the corresponding discriminant test in the physical coordinates. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem physical_scale (D y x j s k r h : ℝ) :
     evenNumerator D (D*y) (D*j) (D*s) (D*k) (D*h) +
         27*(D*(D*r)*(D*y))^2 + 27*D*(D*r)*oddNumerator D (D*x) (D*y) (D*s) (D*h) =
@@ -2293,6 +2194,8 @@ theorem physical_scale (D y x j s k r h : ℝ) :
         (r*y)^2 + r*(2*h*y*s+4*h^3*x)) := by
   unfold evenNumerator oddNumerator
   ring
+end
+end
 
 end CubicHeightColumn
 
@@ -2313,18 +2216,18 @@ structure HeightPairCertificate (p : ℂ[X]) (θ h : ℝ) (both one : Bool) : Pr
   someSign : one = true → missingSlicePair p θ h = 1 ∨ missingSlicePair p θ (-h) = 1
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 theorem HeightPairCertificate.combine {p : ℂ[X]} {θ h : ℝ} {b₁ o₁ b₂ o₂ : Bool}
     (c₁ : HeightPairCertificate p θ h b₁ o₁) (c₂ : HeightPairCertificate p θ h b₂ o₂) :
     HeightPairCertificate p θ h (b₁ || b₂) (o₁ || o₂) := by
   constructor
   · intro he
-    exact (Bool.or_eq_true_iff.mp he).elim c₁.two c₂.two
+    exact (Bool.or_eq_true_iff.1 he).elim c₁.two c₂.two
   · intro he
-    exact (Bool.or_eq_true_iff.mp he).elim c₁.someSign c₂.someSign
+    exact (Bool.or_eq_true_iff.1 he).elim c₁.someSign c₂.someSign
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem HeightPairCertificate.count_le {p : ℂ[X]} {θ h : ℝ} {b o : Bool}
     (c : HeightPairCertificate p θ h b o) :
     ((b.toNat + o.toNat : ℕ) : ℝ≥0∞)  ≤  missingSlicePair p θ h + missingSlicePair p θ (-h) := by
@@ -2343,8 +2246,6 @@ Each sign and each derivative may be certified by a different test. -/
 /- Bounds for the even and odd parts of the cubic discriminant.
 The free parameter `anchor` selects a supporting line for a quadratic on [l,u].
 The conclusion applies to both signs of any r in the stated magnitude range. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem paired_quadratic_bounds (e y r w E Y l u v V anchor : ℝ)
     (hE : E  ≤  e) (hY : 0  ≤  Y) (hy : Y  ≤  |y|)
     (hl : 0  ≤  l) (hr : l  ≤  |r|) (hu : |r|  ≤  u)
@@ -2371,8 +2272,6 @@ theorem paired_quadratic_bounds (e y r w E Y l u v V anchor : ℝ)
 
 /- Two evaluations with opposite heights have the same even part and opposite
 odd parts. In particular the magnitude of the projected cubic coefficient suffices. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem heightPairCertificate_of_cubic {p : ℂ[X]} (hp : p.Monic) (hn : 3  ≤  p.natDegree)
     (hc : IsCentered p) (θ h e w y r : ℝ) (b o : Bool)
     (plus : cubicLineTest p 1 θ h = e + (r*y)^2 + r*w)
@@ -2400,6 +2299,8 @@ theorem heightPairCertificate_of_cubic {p : ℂ[X]} (hp : p.Monic) (hn : 3  ≤ 
       apply hit
       rw [minus]
       simpa only [abs_of_nonpos hw,sub_eq_add_neg] using one yes
+end
+end
 
 end EHP
 
@@ -2415,34 +2316,30 @@ private theorem abs_span_bounds {I : IntSpan} {x : ℝ} (h : I.Contains x) :
   · simp only [IntSpan.absLo,Int.cast_max,Int.cast_zero]
     exact le_max_left .. 
   constructor
-  · simp only [IntSpan.absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
+  · simp only [IntSpan.absLo,Int.cast_max,Int.cast_zero,cast_neg,max_le_iff]
     exact ⟨abs_nonneg _,h.1.trans (le_abs_self _),(neg_le_neg h.2).trans (neg_le_abs _)⟩
-  · simp only [IntSpan.absHi,Int.cast_max,Int.cast_neg]
-    exact abs_le.mpr ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
+  · simp only [IntSpan.absHi,Int.cast_max,cast_neg]
+    exact abs_le.2 ⟨(neg_le_neg (le_max_left (-(I.lo:ℝ)) (I.hi:ℝ))).trans
       (by simpa using h.1),h.2.trans (le_max_right _ _)⟩
 
 namespace CubicHeightColumn
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def bothTerm (c : CubicHeightColumn) (band : Band) (anchor : ℤ) : ℤ :=
   let Y : ℤ := c.den*c.y.absLo
   let V : ℤ := c.den*(c.oddSpan band).absHi
   let slope := 2*Y^2*anchor - V
   min (slope*c.r.absLo) (slope*c.r.absHi) - (Y*anchor)^2
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def oneTerm (c : CubicHeightColumn) (band : Band) : ℤ :=
   (c.r.absLo*((c.den:ℤ)*c.y.absLo))^2 +
     c.r.absLo*((c.den:ℤ)*(c.oddSpan band).absLo)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def adjusted (p : Cubic) (adjustment : ℤ) : Cubic := {p with a := p.a+27*adjustment}
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem adjusted_value (p : Cubic) (a : ℤ) (t : ℝ) :
     (adjusted p a).value t = p.value t + 27*a := by
   push_cast [adjusted,Cubic.value]
@@ -2450,8 +2347,6 @@ theorem adjusted_value (p : Cubic) (a : ℤ) (t : ℝ) :
 
 /- Combine bounds for the projected constant coefficient with the even and
 odd parts. The two bounds apply to the smaller and larger discriminants. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem terms_le (c : CubicHeightColumn) (band : Band) (anchor : ℤ)
     {x y s r t : ℝ} (hx : c.x.Contains x) (hy : c.y.Contains y)
     (hs : c.s.Contains s) (hr : c.r.Contains |r|) (ht : t ∈ Icc (band.lo:ℝ) (band.hi:ℝ)) :
@@ -2462,7 +2357,7 @@ theorem terms_le (c : CubicHeightColumn) (band : Band) (anchor : ℤ)
   dsimp only
   let D : ℝ := c.den
   let W := oddNumerator D x y s t
-  have hD : 0 ≤ D := Nat.cast_nonneg _
+  have hD : 0 ≤ D := cast_nonneg _
   obtain ⟨hyl,ylo,yhi⟩ := abs_span_bounds hy
   obtain ⟨hrl,rlo,rhi⟩ := abs_span_bounds hr
   simp only [abs_abs] at rlo rhi
@@ -2480,20 +2375,14 @@ theorem terms_le (c : CubicHeightColumn) (band : Band) (anchor : ℤ)
     c.r.absLo c.r.absHi (D*(c.oddSpan band).absLo) (D*(c.oddSpan band).absHi)
     anchor le_rfl (mul_nonneg hD hyl) hyl' hrl rlo rhi (mul_nonneg hD hol) wol woh
   simpa only [bothTerm,oneTerm,Int.cast_sub,Int.cast_min,Int.cast_mul,Int.cast_pow,
-    Int.cast_natCast,Int.cast_ofNat,Int.cast_add,zero_add,D,W] using H
+    cast_natCast,Int.cast_ofNat,Int.cast_add,zero_add,D,W] using H
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def bothPass (c : CubicHeightColumn) (band : Band) (anchor : ℤ) : Bool :=
   (adjusted c.evenPoly (c.bothTerm band anchor)).positive band
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def onePass (c : CubicHeightColumn) (band : Band) : Bool :=
   (adjusted c.evenPoly (c.oneTerm band)).positive band
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem band_sound (c : CubicHeightColumn) (band : Band) (anchor : ℤ)
     (hw : band.lo  <  band.hi) {x y j s k r t : ℝ} (hx : c.x.Contains x) (hy : c.y.Contains y)
     (hj : c.j.Contains j) (hs : c.s.Contains s) (hk : c.k.Contains k)
@@ -2505,7 +2394,7 @@ theorem band_sound (c : CubicHeightColumn) (band : Band) (anchor : ℤ)
     (c.onePass band = true → 0  <  E + 27*((r*(D*y))^2 + |r*(D*W)|)) := by
   dsimp only
   have t2 : t^2 ∈ Icc ((band.lo:ℝ)^2) ((band.hi:ℝ)^2) :=
-    ⟨pow_le_pow_left₀ (Nat.cast_nonneg _) ht.1 _,pow_le_pow_left₀ ((Nat.cast_nonneg _).trans ht.1) ht.2 _⟩
+    ⟨pow_le_pow_left₀ (cast_nonneg _) ht.1 _,pow_le_pow_left₀ ((cast_nonneg _).trans ht.1) ht.2 _⟩
   have even := c.evenPoly_le hy hj hs hk t
   obtain ⟨ll,gg⟩ := c.terms_le band anchor hx hy hs hr ht
   constructor
@@ -2517,6 +2406,8 @@ theorem band_sound (c : CubicHeightColumn) (band : Band) (anchor : ℤ)
     have hpos := Cubic.positive_sound (adjusted c.evenPoly (c.oneTerm band)) band hw h t2
     rw [adjusted_value] at hpos
     linarith only [hpos,even,gg]
+end
+end
 
 end CubicHeightColumn
 end EHP.Certificates
@@ -2571,10 +2462,10 @@ theorem cubic_height_band_for_polynomial (p : ℂ[X]) (hp : p.Monic)
     dsimp [cubicSliceTest,e,w,x,y,s,j,k]
     ring
   · intro yes
-    apply (mul_pos_iff_of_pos_left pos).mp
+    apply (mul_pos_iff_of_pos_left pos).1
     linarith only [test.1 yes]
   · intro yes
-    apply (mul_pos_iff_of_pos_left pos).mp
+    apply (mul_pos_iff_of_pos_left pos).1
     linarith only [test.2 yes]
 
 
@@ -2591,31 +2482,27 @@ namespace EHP.HeightBands
 /- Different tests may certify either sign of a height. Within each list
 the intervals are disjoint. The two lists may overlap. -/
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def ordered (cap previous : ℕ) : List Band → Bool
   | [] => true
   | w::ws => decide (previous ≤ w.lo ∧ w.lo < w.hi ∧ w.hi ≤ cap) && ordered cap w.hi ws
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def cells : List Band → Finset ℕ
   | [] => ∅
   | w::ws => Finset.Ico w.lo w.hi ∪ cells ws
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem mem_cells {j : ℕ} {ws : List Band} (hj : j∈cells ws) :
     ∃ w∈ws, w.lo ≤ j ∧ j < w.hi := by
   induction ws with
   | nil => simp [cells] at hj
   | cons w ws ih =>
-    rcases Finset.mem_union.mp hj with head|tail
-    · exact ⟨w,List.mem_cons_self,Finset.mem_Ico.mp head⟩
+    rcases Finset.mem_union.1 hj with head|tail
+    · exact ⟨w,List.mem_cons_self,Finset.mem_Ico.1 head⟩
     · obtain ⟨u,hu,hit⟩ := ih tail
       exact ⟨u,List.mem_cons_of_mem w hu,hit⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem bounds (cap : ℕ) (ws : List Band) (previous : ℕ)
     (ok : ordered cap previous ws=true) :
     (cells ws ⊆ Finset.Ico previous cap) ∧ (cells ws).card=bandUnits ws := by
@@ -2626,27 +2513,27 @@ private theorem bounds (cap : ℕ) (ws : List Band) (previous : ℕ)
       simpa only [ordered,Bool.and_eq_true,decide_eq_true_eq] using ok
     obtain ⟨sub,card⟩ := ih w.hi rest
     have disj : Disjoint (Finset.Ico w.lo w.hi) (cells ws) := by
-      apply Finset.disjoint_left.mpr
+      apply Finset.disjoint_left.2
       intro j a b
-      exact (not_lt_of_ge (Finset.mem_Ico.mp (sub b)).1) (Finset.mem_Ico.mp a).2
+      exact (not_lt_of_ge (Finset.mem_Ico.1 (sub b)).1) (Finset.mem_Ico.1 a).2
     constructor
     · intro j hj
-      rcases Finset.mem_union.mp hj with h|h
-      · obtain ⟨l,r⟩ := Finset.mem_Ico.mp h
-        exact Finset.mem_Ico.mpr ⟨lo.trans l,r.trans_le hi⟩
-      · obtain ⟨l,r⟩ := Finset.mem_Ico.mp (sub h)
-        exact Finset.mem_Ico.mpr ⟨lo.trans (hw.le.trans l),r⟩
-    · simp only [cells,Finset.card_union_of_disjoint disj,Nat.card_Ico,card,
+      rcases Finset.mem_union.1 hj with h|h
+      · obtain ⟨l,r⟩ := Finset.mem_Ico.1 h
+        exact Finset.mem_Ico.2 ⟨lo.trans l,r.trans_le hi⟩
+      · obtain ⟨l,r⟩ := Finset.mem_Ico.1 (sub h)
+        exact Finset.mem_Ico.2 ⟨lo.trans (hw.le.trans l),r⟩
+    · simp only [cells,card_union_of_disjoint disj,Nat.card_Ico,card,
         bandUnits,List.map_cons,List.sum_cons]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem sum_hits (cap : ℕ) (ws : List Band) (ok : ordered cap 0 ws=true) :
     ∑ j ∈ range cap, (if j∈cells ws then 1 else 0 : ℕ) = bandUnits ws := by
   obtain ⟨sub,card⟩ := bounds cap ws 0 ok
-  have s : cells ws ⊆ range cap := fun j hj => mem_range.mpr (Finset.mem_Ico.mp (sub hj)).2
-  rw [Finset.sum_boole,Finset.filter_mem_eq_inter,Finset.inter_eq_right.mpr s]
+  have s : cells ws ⊆ range cap := fun j hj => mem_range.2 (Finset.mem_Ico.1 (sub hj)).2
+  rw [sum_boole,filter_mem_eq_inter,Finset.inter_eq_right.mpr s]
   exact card
+end
+end
 
 end EHP.HeightBands
 
@@ -2656,60 +2543,46 @@ open Polynomial Complex
 namespace EHP.Certificates.CubicHeightColumn
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def magnitude (s : IntSpan) : IntSpan := ⟨s.absLo,s.absHi⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem magnitude_mem {s : IntSpan} {x : ℝ} (h : s.Contains x) :
     (magnitude s).Contains |x| := by
   constructor
-  · simp only [magnitude,IntSpan.absLo,Int.cast_max,Int.cast_zero,Int.cast_neg,max_le_iff]
+  · simp only [magnitude,IntSpan.absLo,Int.cast_max,Int.cast_zero,cast_neg,max_le_iff]
     exact ⟨abs_nonneg _,h.1.trans (le_abs_self _),(neg_le_neg h.2).trans (neg_le_abs _)⟩
-  · simp only [magnitude,IntSpan.absHi,Int.cast_max,Int.cast_neg]
-    exact abs_le.mpr ⟨(neg_le_neg (le_max_left (-(s.lo:ℝ)) (s.hi:ℝ))).trans
+  · simp only [magnitude,IntSpan.absHi,Int.cast_max,cast_neg]
+    exact abs_le.2 ⟨(neg_le_neg (le_max_left (-(s.lo:ℝ)) (s.hi:ℝ))).trans
       (by simpa using h.1),h.2.trans (le_max_right _ _)⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def projectedMagnitude (c : CubicHeightColumn) (H : ℕ) : IntSpan :=
   IntSpan.scale (H^3) (c.y.square.mul c.r)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def centerMagnitude (c : CubicHeightColumn) (H : ℕ) (t : IntSpan) : IntSpan :=
   IntSpan.scale c.den (magnitude (c.centerSpan H t))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def squareGap (c : CubicHeightColumn) (H : ℕ) (t : IntSpan) : ℤ :=
   ((c.projectedMagnitude H).sub (c.centerMagnitude H t)).absLo
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def squareSum (c : CubicHeightColumn) (H : ℕ) (t : IntSpan) : ℤ :=
   max 0 ((c.projectedMagnitude H).lo+(c.centerMagnitude H t).lo)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def squareBothPass (c : CubicHeightColumn) (H : ℕ) (t : IntSpan) : Bool :=
   decide (4*(c.cubeUpper H t)^3  <  27*(c.squareGap H t)^2)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def squareOnePass (c : CubicHeightColumn) (H : ℕ) (t : IntSpan) : Bool :=
   decide (4*(c.cubeUpper H t)^3  <  27*(c.squareSum H t)^2)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem opposite_squares (x y : ℝ) :
     (|x|-|y|)^2  ≤  (x+y)^2 ∧ (|x|-|y|)^2  ≤  (x-y)^2 ∧
     ((|x|+|y|)^2=(x+y)^2 ∨ (|x|+|y|)^2=(x-y)^2) := by
   constructor
-  · apply sq_le_sq.mpr
+  · apply sq_le_sq.2
     simpa only [Real.dist_eq,sub_zero,abs_neg,sub_neg_eq_add] using abs_dist_sub_le x (-y) 0
   constructor
-  · apply sq_le_sq.mpr
+  · apply sq_le_sq.2
     simpa only [Real.dist_eq,sub_zero] using abs_dist_sub_le x y 0
   rcases le_total 0 x with hx|hx <;> rcases le_total 0 y with hy|hy
   · left; rw [abs_of_nonneg hx,abs_of_nonneg hy]
@@ -2720,8 +2593,6 @@ private theorem opposite_squares (x y : ℝ) :
 /- Squaring the two necessary inequalities at opposite heights gives
 integer tests without square roots. The constant projected at a direction
 may be enclosed independently of the height band. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem square_height_certificate (c : CubicHeightColumn) (H : ℕ) (t : IntSpan)
     (p : ℂ[X]) (hp : p.Monic) (hn : 3 ≤ p.natDegree) (hc : IsCentered p)
     (θ h : ℝ) (E J : ℂ) (r : ℝ) (hE : ‖E‖=1)
@@ -2733,7 +2604,7 @@ theorem square_height_certificate (c : CubicHeightColumn) (H : ℕ) (t : IntSpan
   let K := D^3*(H:ℝ)^3*(h*E.im*(E*star J).im+2*h^3*E.re)
   let A : ℝ := c.cubeUpper H t
   obtain ⟨upper,center⟩ := column_bounds c H t E J r h enc height
-  have hD : 0 ≤ D := Nat.cast_nonneg _
+  have hD : 0 ≤ D := cast_nonneg _
   have hP : (c.projectedMagnitude H).Contains |P| := by
     have mem := IntSpan.scale_mem (H^3) (IntSpan.mul_mem (IntSpan.square_mem enc.y) enc.rmag)
     have repr : |P|=(H:ℝ)^3*((D*E.im)^2*(D*|r|)) := by
@@ -2765,7 +2636,7 @@ theorem square_height_certificate (c : CubicHeightColumn) (H : ℕ) (t : IntSpan
     have scaled := mul_le_mul_of_nonneg_left raw
       (show 0 ≤ 27*D^6*(H:ℝ)^6 by positivity)
     have bound : 3*D^2*(H:ℝ)^2*(z^2-E.im*J.im/3)  ≤  A := by simpa only [same] using upper
-    have cubed := (show Odd (3:ℕ) from ⟨1,rfl⟩).pow_le_pow.mpr bound
+    have cubed := (show Odd (3:ℕ) from ⟨1,rfl⟩).pow_le_pow.2 bound
     calc _  ≤  4*(3*D^2*(H:ℝ)^2*(z^2-E.im*J.im/3))^3 := by
                 nlinarith only [scaled]
          _  ≤  4*A^3 := mul_le_mul_of_nonneg_left cubed (by norm_num)
@@ -2797,6 +2668,8 @@ theorem square_height_certificate (c : CubicHeightColumn) (H : ℕ) (t : IntSpan
       linarith only [strict,l,plus none.1]
     · rw [eqn] at l
       linarith only [strict,l,minus none.2]
+end
+end
 
 end EHP.Certificates.CubicHeightColumn
 
@@ -2825,33 +2698,27 @@ structure Mark where
   anchor : ℤ
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def heightSpan (w : Band) : IntSpan := ⟨w.lo,w.hi⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def Mark.twoPass (c : CubicHeightColumn) (H scale : ℕ) (m : Mark) : Bool :=
   if m.squared then c.squareBothPass H (heightSpan m.band)
   else c.bothPass (SexticCubic.scaled scale m.band) m.anchor
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def Mark.onePass (c : CubicHeightColumn) (H scale : ℕ) (m : Mark) : Bool :=
   if m.squared then c.squareOnePass H (heightSpan m.band)
   else c.onePass (SexticCubic.scaled scale m.band)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem grid_height (H : ℕ) (pos : 0  <  H) (w : Band) (h : ℝ)
     (inside : h ∈ Ioo ((w.lo : ℝ)*(1/H)) ((w.hi : ℝ)*(1/H))) :
     (H:ℝ)*h ∈ Ioo (w.lo:ℝ) (w.hi:ℝ) := by
-  have hH : (0:ℝ) < H := by exact_mod_cast pos
+  have hH : (0:ℝ) < H := mod_cast pos
   have endpoint (i : ℕ) : (H:ℝ)*((i:ℝ)*(1/H))=i := by field_simp
   exact ⟨endpoint w.lo ▸ mul_lt_mul_of_pos_left inside.1 hH,
     endpoint w.hi ▸ mul_lt_mul_of_pos_left inside.2 hH⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem Mark.sound (c : CubicHeightColumn) (H scale : ℕ) (hH : 0 < H)
     (hD : 0 < c.den) (prod : H*scale=c.den) (m : Mark)
     (p : ℂ[X]) (hp : p.Monic) (hn : 3 ≤ p.natDegree) (hc : IsCentered p)
@@ -2873,13 +2740,13 @@ theorem Mark.sound (c : CubicHeightColumn) (H scale : ℕ) (hH : 0 < H)
       have := Nat.eq_zero_of_le_zero hz
       simp [this] at prod
       omega
-    have repr : ((c.den:ℝ)*h)=((H:ℝ)*h)*scale := by rw [←prod,Nat.cast_mul]; ring
+    have repr : ((c.den:ℝ)*h)=((H:ℝ)*h)*scale := by rw [←prod,cast_mul]; ring
     have width : m.band.lo  <  m.band.hi := by exact_mod_cast ht.1.trans ht.2
-    have lower := mul_le_mul_of_nonneg_right ht.1.le (Nat.cast_nonneg scale : (0:ℝ) ≤ scale)
-    have upper := mul_le_mul_of_nonneg_right ht.2.le (Nat.cast_nonneg scale : (0:ℝ) ≤ scale)
+    have lower := mul_le_mul_of_nonneg_right ht.1.le (cast_nonneg scale : (0:ℝ) ≤ scale)
+    have upper := mul_le_mul_of_nonneg_right ht.2.le (cast_nonneg scale : (0:ℝ) ≤ scale)
     have height : (c.den:ℝ)*h ∈ Icc
         ((SexticCubic.scaled scale m.band).lo:ℝ) ((SexticCubic.scaled scale m.band).hi:ℝ) := by
-      simpa only [repr,SexticCubic.scaled,Nat.cast_mul,Set.mem_Icc] using And.intro lower upper
+      simpa only [repr,SexticCubic.scaled,cast_mul,Set.mem_Icc] using And.intro lower upper
     have wide : (SexticCubic.scaled scale m.band).lo  <  (SexticCubic.scaled scale m.band).hi :=
       Nat.mul_lt_mul_of_pos_right width hs
     simpa only [Mark.twoPass,Mark.onePass,test,Bool.false_eq_true,ite_false] using
@@ -2892,13 +2759,9 @@ structure Piece where
   both : List Mark
   one : List Mark
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def withMagnitude (c : CubicHeightColumn) (l u : ℤ) : CubicHeightColumn :=
   {c with r:=⟨l,u⟩}
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def Piece.check (c : CubicHeightColumn) (H scale cap mass : ℕ) (start : ℤ)
     (s : Piece) : Bool :=
   let b := s.both.map Mark.band
@@ -2908,8 +2771,6 @@ def Piece.check (c : CubicHeightColumn) (H scale cap mass : ℕ) (start : ℤ)
     decide (mass  ≤  bandUnits b+bandUnits a)) &&
   (s.both.all (Mark.twoPass col H scale) && s.one.all (Mark.onePass col H scale))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def piecesPass (c : CubicHeightColumn) (H scale cap mass : ℕ) (top : ℤ) :
     ℤ → List Piece → Bool
   | _, [] => false
@@ -2919,8 +2780,6 @@ def piecesPass (c : CubicHeightColumn) (H scale cap mass : ℕ) (top : ℤ) :
 
 /- Only the single value of the projection at the chosen direction is used
 to select the height bands; its value is then fixed throughout the integration. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem locate_piece (c : CubicHeightColumn) (H scale cap mass : ℕ) (l u : ℤ)
     (parts : List Piece) (x : ℝ) (hl : (l:ℝ) ≤ x) (hu : x ≤ (u:ℝ))
     (ok : piecesPass c H scale cap mass u l parts = true) :
@@ -2929,7 +2788,7 @@ theorem locate_piece (c : CubicHeightColumn) (H scale cap mass : ℕ) (l u : ℤ
   induction parts generalizing l with
   | nil => simp [piecesPass] at ok
   | cons s ss ih =>
-    obtain ⟨valid,rest⟩ := Bool.and_eq_true_iff.mp ok
+    obtain ⟨valid,rest⟩ := and_eq_true_iff.1 ok
     by_cases hit : x ≤ (s.stop:ℝ)
     · exact ⟨l,s,⟨hl,hit⟩,valid⟩
     · have cut : ¬ u ≤ s.stop := fun v => hit (hu.trans (by exact_mod_cast v))
@@ -2939,8 +2798,6 @@ theorem locate_piece (c : CubicHeightColumn) (H scale cap mass : ℕ) (l u : ℤ
 
 /- The two lists witness a lower bound for the height integral in this
 direction. Their overlap contributes once for each missing sign. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def HeightWitness (p : ℂ[X]) (θ : ℝ) (H cap mass : ℕ) : Prop :=
   ∃ two one : List Band,
     HeightBands.ordered cap 0 two = true ∧ HeightBands.ordered cap 0 one = true ∧
@@ -2950,8 +2807,6 @@ def HeightWitness (p : ℂ[X]) (θ : ℝ) (H cap mass : ℕ) : Prop :=
     (∀ w∈one, ∀ h∈Ioo ((w.lo:ℝ)*(1/H)) ((w.hi:ℝ)*(1/H)),
       missingSlicePair p θ h=1 ∨ missingSlicePair p θ (-h)=1)
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem Piece.witness (base : CubicHeightColumn) (H scale cap mass : ℕ)
     (hH : 0 < H) (hD : 0 < base.den) (prod : H*scale=base.den) (l : ℤ) (s : Piece)
     (p : ℂ[X]) (hp : p.Monic) (hn : 3 ≤ p.natDegree) (hc : IsCentered p)
@@ -2959,22 +2814,24 @@ theorem Piece.witness (base : CubicHeightColumn) (H scale cap mass : ℕ)
     (coord : ∀ t, cubicLineTest p 1 θ t = cubicSliceTest E J r t)
     (enc : CubicHeightEnclosure (withMagnitude base l s.stop) E J r)
     (ok : s.check base H scale cap mass l=true) : HeightWitness p θ H cap mass := by
-  obtain ⟨bounds,tests⟩ := Bool.and_eq_true_iff.mp ok
-  obtain ⟨orders,width⟩ := Bool.and_eq_true_iff.mp bounds
-  obtain ⟨orderedBoth,orderedOne⟩ := Bool.and_eq_true_iff.mp orders
-  obtain ⟨both,one⟩ := Bool.and_eq_true_iff.mp tests
+  obtain ⟨bounds,tests⟩ := and_eq_true_iff.1 ok
+  obtain ⟨orders,width⟩ := and_eq_true_iff.1 bounds
+  obtain ⟨orderedBoth,orderedOne⟩ := and_eq_true_iff.1 orders
+  obtain ⟨both,one⟩ := and_eq_true_iff.1 tests
   refine ⟨s.both.map Mark.band,s.one.map Mark.band,orderedBoth,orderedOne,
     of_decide_eq_true width,?_,?_⟩
   · intro w hw h hh
-    obtain ⟨m,hm,rfl⟩ := List.mem_map.mp hw
+    obtain ⟨m,hm,rfl⟩ := List.mem_map.1 hw
     exact (m.sound (withMagnitude base l s.stop) H scale hH hD prod
       p hp hn hc θ h E J r hE coord enc hh).two
-      (List.all_eq_true.mp both m hm)
+      (all_eq_true.mp both m hm)
   · intro w hw h hh
-    obtain ⟨m,hm,rfl⟩ := List.mem_map.mp hw
+    obtain ⟨m,hm,rfl⟩ := List.mem_map.1 hw
     exact (m.sound (withMagnitude base l s.stop) H scale hH hD prod
       p hp hn hc θ h E J r hE coord enc hh).someSign
-      (List.all_eq_true.mp one m hm)
+      (all_eq_true.mp one m hm)
+end
+end
 
 end EHP.Certificates.SexticBands
 
@@ -2993,31 +2850,25 @@ structure Grid where
   third : ℕ
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 24000 in
+section
 def Grid.col (g : Grid) (a w i : ℕ) : CubicHeightColumn :=
   SexticWindows.column g.N i a w g.fourth 0
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def RowBound (g : Grid) (a w i mass : ℕ) : Prop :=
   ∃ parts : List Piece, piecesPass (g.col a w i) g.H g.scale g.cap mass
     ((g.third:ℤ)*65536) 0 parts=true
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def allRows (P : ℕ→ℕ→Prop) : ℕ → List ℕ → Prop
   | _, [] => True
   | j, m::ms => P j m ∧ allRows P (j+1) ms
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 def Block (g : Grid) (a w start stop mass : ℕ) : Prop :=
   ∃ ms : List ℕ, start+ms.length=stop ∧ ms.sum=mass ∧ allRows (RowBound g a w) start ms
 
 /- The geometric column is computed once per angular cell. Its equality
 to the supplied integer column and all the tests on it are kernel-checked. -/
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem single (g : Grid) (a w i mass : ℕ) (c : CubicHeightColumn)
     (eqCol : g.col a w i=c) (parts : List Piece)
     (ok : piecesPass c g.H g.scale g.cap mass ((g.third:ℤ)*65536) 0 parts=true) :
@@ -3025,8 +2876,6 @@ theorem single (g : Grid) (a w i mass : ℕ) (c : CubicHeightColumn)
   refine ⟨[mass],rfl,by simp,⟨⟨parts,?_⟩,trivial⟩⟩
   rwa [eqCol]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem append_rows (P : ℕ→ℕ→Prop) (xs ys : List ℕ) (i : ℕ)
     (hx : allRows P i xs) (hy : allRows P (i+xs.length) ys) :
     allRows P i (xs++ys) := by
@@ -3036,8 +2885,6 @@ private theorem append_rows (P : ℕ→ℕ→Prop) (xs ys : List ℕ) (i : ℕ)
     refine ⟨hx.1, ih (i+1) hx.2 ?_⟩
     rwa [show i+1+xs.length=i+(x::xs).length by simp; omega]
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem join {g : Grid} {a w i j k u v : ℕ} (left : Block g a w i j u)
     (right : Block g a w j k v) : Block g a w i k (u+v) := by
   obtain ⟨xs,l,s,hx⟩ := left
@@ -3045,8 +2892,6 @@ theorem join {g : Grid} {a w i j k u v : ℕ} (left : Block g a w i j u)
   exact ⟨xs++ys,by rw [List.length_append]; omega,by simp [s,t],
     append_rows _ _ _ _ hx (l.symm ▸ hy)⟩
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem rows_at (P : ℕ→ℕ→Prop) (ms : List ℕ) (j i : ℕ)
     (hi : i < ms.length) (proof : allRows P j ms) : P (j+i) (ms[i]?.getD 0) := by
   induction ms generalizing j i with
@@ -3058,8 +2903,6 @@ private theorem rows_at (P : ℕ→ℕ→Prop) (ms : List ℕ) (j i : ℕ)
       have tail := ih (j+1) i (by simpa using hi) proof.2
       rwa [show j+1+i=j+(i+1) by omega] at tail
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 private theorem mass_sum (ms : List ℕ) : (∑ i∈range ms.length, ms[i]?.getD 0)=ms.sum := by
   induction ms with
   | nil => simp
@@ -3067,8 +2910,6 @@ private theorem mass_sum (ms : List ℕ) : (∑ i∈range ms.length, ms[i]?.getD
     rw [List.length_cons,sum_range_succ']
     simpa [add_comm] using congrArg (fun t:ℕ => t+m) ih
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 24000 in
 theorem RowBound.witness {g : Grid} {a w i mass : ℕ}
     (hN : 0 < g.N) (hH : 0 < g.H) (prod : g.H*g.scale=20000*65536)
     (heven : 2*(g.N/2)=g.N) (hend : a+w ≤ 2*g.N) (row : RowBound g a w i mass)
@@ -3104,12 +2945,10 @@ theorem RowBound.witness {g : Grid} {a w i mass : ℕ}
     (norm_exp_ofReal_mul_I _) (fun h => ?_) ?_ passed
   · exact sextic_slice_in_phase_coordinates p hd φ θ h top
   · exact ⟨enc.y,enc.x,enc.j,enc.s,enc.k,rangeR⟩
+end
+end
 
 
-end EHP.Certificates.SexticBands
-
-
-namespace EHP.Certificates.SexticBands
 open EHP.Certificates.QuinticPaired Polynomial Set Finset
 open scoped ENNReal
 noncomputable section
@@ -3170,7 +3009,7 @@ def goodRows (a : ℕ) : ℕ → List (ℕ × List Piece) → Bool
       ((grid.third:ℤ)*65536) 0 ps && goodRows a (i+1) tail
 
 theorem intervalBlock (a i : ℕ) (rows : List (ℕ × List Piece))
-    (h : goodRows a i rows = true) :
+    (h : goodRows a i rows = true := by decide +kernel) :
     Block grid a 8 i (i + rows.length) (rows.map Prod.fst).sum := by
   refine ⟨rows.map Prod.fst, by rw [List.length_map], rfl, ?_⟩
   induction rows generalizing i with
@@ -3190,9 +3029,11 @@ def b28_000 : List (ℕ × List Piece) := [
   (123,[segment 22412805 13 8 0x2f9500000012850000000499300000012448000000489100000012040000000478f00000011c00aaff02a1c32abfc0a8508aaff02a0c12abfc0a8100aaff029fbf2abfc0a7cf8aaff029ebd2abfc0a78f0aaff029dbb2abfc0a74e8aaff029cb92abfc0a70e00000004700, segment 70320128 1 3 0xd1800000002f9c000000036000000004880]),
   (124,[segment 21722876 12 5 0x2f1600000012a500000004992000000122400000004780296edf88910a5bb7e21c3296edf88508a5bb7e20c1296edf88100a5bb7e1fbf296edf87cf4a5bb7e1e3b296edf874e8a5bb7e1cb9296edf870e00000004780, segment 22906516 1 3 0xd1800000002f9e00000003a000000004900, segment 70320128 1 3 0xd1800000002f9f00000003c000000004980])]
 set_option maxRecDepth 60000 in
+section
 set_option maxHeartbeats 0 in
+section
 theorem cb28_000 : Block grid 28 8 0 8 923 :=
-  intervalBlock 28 0 b28_000 (by decide +kernel)
+  intervalBlock 28 0 b28_000
 
 def b28_008 : List (ℕ × List Piece) := [
   (126,[segment 21511123 14 4 0xbc600000004b9500000012848000000488029077a68910a41de9a1c329077a68508a41de9a0c129077a68100a41de99fbf29077a67cf8a41de99ebd29077a678f0a41de99dbb29077a674e8a41de99cb929077a670e00000004880, segment 22540972 1 3 0xd1800000002fa000000003e000000004a00, segment 70320128 1 3 0xd1800000002fa1000000040000000004a80]),
@@ -3203,10 +3044,8 @@ def b28_008 : List (ℕ × List Piece) := [
   (131,[segment 19380751 13 3 0xb888000000509a0000001320093dd07a2c524f741e891093dd07a1c324f741e850893dd07a0c124f741e810093dd079fbf24f741e7cf893dd079ebd24f741e78f093dd079dbb24f741e74e80000004c80, segment 20432209 1 3 0xcb780000002ea800000004e000000004e00, segment 70320128 1 3 0xcd7c0000002f29000000050000000004e80]),
   (133,[segment 19095640 13 3 0xb894000000521c0000001360091b02c2244246c0b0870c91b02c2142246c0b0830491b02c2040246c0b07efc91b02c1f3e246c0b07af491b02c1e3c246c0b076ec91b02c1d3a246c0b072e40000004d80, segment 70320128 1 3 0xcb780000002ea9000000150000000004f00]),
   (133,[segment 18496649 13 3 0xb69c000000531d000000138008d1e44a2c5234791289108d1e44a1c3234791285088d1e44a0c1234791281008d1e449fbf23479127cf88d1e449ebd234791278f08d1e449dbb234791274e80000004e00, segment 70320128 1 3 0xc9780000002eab000000154000000004f80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_008 : Block grid 28 8 8 16 1039 :=
-  intervalBlock 28 8 b28_008 (by decide +kernel)
+  intervalBlock 28 8 b28_008
 
 def b28_016 : List (ℕ × List Piece) := [
   (134,[segment 18080841 12 2 0xb67c0000004f00227c892891089f224a1c3227c892850889f224a0c1227c892810089f2249fbf227c8927cf889f2249ebd227c89278f089f2249dbb227c89274e80000004f00, segment 18898395 1 3 0xc9740000002e2d000000158000000005000, segment 70320128 1 3 0xc9780000002ead000000158000000005000]),
@@ -3217,10 +3056,8 @@ def b28_016 : List (ℕ × List Piece) := [
   (135,[segment 15668220 9 2 0x2c2600000014a007789fe204000000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c00000005280, segment 70320128 1 3 0xc16c0000002d34000000166000000005280]),
   (130,[segment 15604983 4 2 0xae9c0000005300000000170e00000005bb700000016cd80000005300, segment 16022325 1 2 0x2d3600000016a000000005300, segment 70320128 1 2 0x2d3600000016a000000005300]),
   (136,[segment 15601003 10 2 0xaca00000005380000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c00000005380, segment 70320128 1 3 0xbf680000002cb700000016c000000005380])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_016 : Block grid 28 8 16 24 1070 :=
-  intervalBlock 28 16 b28_016 (by decide +kernel)
+  intervalBlock 28 16 b28_016
 
 def b28_024 : List (ℕ × List Piece) := [
   (136,[segment 15692843 9 2 0x2b29000000150000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c40000005400, segment 70320128 1 3 0xbd680000002cb9000000170000000005400]),
@@ -3231,10 +3068,8 @@ def b28_024 : List (ℕ × List Piece) := [
   (138,[segment 14973971 10 2 0xa2bc0000005700000000174e80000005cb9000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c80000005700, segment 70320128 1 3 0xb5600000002bbf00000017c000000005700]),
   (138,[segment 14717060 10 2 0xa0c00000005780000000174e80000005cb9000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c80000005780, segment 70320128 1 3 0xb35c0000002b3f00000017c000000005780]),
   (137,[segment 14626073 9 2 0x283000000015e000000005d3a000000172e40000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005780, segment 70320128 1 3 0xb1580000002ac000000017e000000005780])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_024 : Block grid 28 8 24 32 1089 :=
-  intervalBlock 28 24 b28_024 (by decide +kernel)
+  intervalBlock 28 24 b28_024
 
 def b28_032 : List (ℕ × List Piece) := [
   (135,[segment 14391663 7 2 0x27b1000000160000000005d3a000000172e40000005c3800000016edc0000005b3600000016ad40000005800, segment 70320128 1 2 0x2ac1000000180000000005800]),
@@ -3245,10 +3080,8 @@ def b28_032 : List (ℕ × List Piece) := [
   (134,[segment 12364737 4 3 0x654a000000092d40000005a00000000178f00000005cb800000016ed40000005a00, segment 70320128 1 2 0x2843000000184000000005a00]),
   (133,[segment 11998144 4 3 0x64c9000000090d40000005a00000000178f00000005cb800000016ed40000005a00, segment 70320128 1 2 0x27c4000000186000000005a00]),
   (133,[segment 11125157 3 3 0x1932400000023b600000016a000000005dba000000172d80000005a80, segment 12888265 1 2 0x2744000000186000000005a80, segment 70320128 1 2 0x27c5000000188000000005a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_032 : Block grid 28 8 32 40 1073 :=
-  intervalBlock 28 32 b28_032 (by decide +kernel)
+  intervalBlock 28 32 b28_032
 
 def b28_040 : List (ℕ × List Piece) := [
   (133,[segment 10682144 3 3 0x18f1800000022b600000016a000000005e3b000000174d80000005a80, segment 12546155 1 3 0x19f3c00000066c4000000186000000005a80, segment 70320128 1 2 0x6745000000188000000005a80]),
@@ -3259,10 +3092,8 @@ def b28_040 : List (ℕ × List Piece) := [
   (128,[segment 8242232 2 4 0x1891000000061c3000000184e40000001c00000000174dc0000005b00, segment 10331408 1 2 0x6443000000184000000005b00, segment 70320128 1 2 0x64c4000000186000000005b00]),
   (127,[segment 7484272 2 4 0x1870c0000006142000000182e40000001c00000000174dc0000005b00, segment 9612250 1 2 0x63c2000000182000000005b00, segment 70320128 1 2 0x6444000000186000000005b00]),
   (126,[segment 7423998 3 4 0x614200000018304000000603800000006e000000005dbb000000172dc0000005b00, segment 9297949 1 2 0x6342000000182000000005b00, segment 70320128 1 2 0x63c3000000184000000005b00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_040 : Block grid 28 8 40 48 1036 :=
-  intervalBlock 28 40 b28_040 (by decide +kernel)
+  intervalBlock 28 40 b28_040
 
 def b28_048 : List (ℕ × List Piece) := [
   (122,[segment 6622323 2 2 0x17edc0000005b00000000172dc0000005b00, segment 8759044 1 2 0x6241000000180000000005b00, segment 70320128 1 1 0x184000000005b00]),
@@ -3273,10 +3104,8 @@ def b28_048 : List (ℕ × List Piece) := [
   (115,[segment 4589988 2 2 0x174d80000005a8000000016ed80000005a80, segment 6036389 1 1 0x178000000005a80, segment 70320128 1 1 0x17c000000005a80]),
   (115,[segment 2468011 2 2 0x172d80000005a80000000170d80000005a80, segment 4486388 1 2 0x5e3b000000174000000005a80, segment 5262344 1 1 0x178000000005a80, segment 70320128 1 1 0x178000000005a80]),
   (112,[segment 3445864 2 2 0x170d40000005a0000000016cd40000005a00, segment 70320128 1 1 0x174000000005a00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_048 : Block grid 28 8 48 56 942 :=
-  intervalBlock 28 48 b28_048 (by decide +kernel)
+  intervalBlock 28 48 b28_048
 
 def b28_056 : List (ℕ × List Piece) := [
   (111,[segment 2236888 2 2 0x16ed40000005a0000000016cd40000005a00, segment 4227673 1 2 0x5d3a000000170000000005a00, segment 70320128 1 1 0x174000000005a00]),
@@ -3287,10 +3116,8 @@ def b28_056 : List (ℕ × List Piece) := [
   (101,[segment 1301465 2 2 0x164c40000005800000000164c80000005800, segment 2498199 1 1 0x166000000005800, segment 70320128 1 1 0x168000000005800]),
   (98,[segment 1053007 1 2 0x58b000000015e000000005780, segment 2304140 1 1 0x162000000005780, segment 70320128 1 1 0x166000000005780]),
   (97,[segment 2091276 2 2 0x160bc000000570000000015ebc0000005700, segment 70320128 1 1 0x164000000005700])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_056 : Block grid 28 8 56 64 833 :=
-  intervalBlock 28 56 b28_056 (by decide +kernel)
+  intervalBlock 28 56 b28_056
 
 def b28_064 : List (ℕ × List Piece) := [
   (95,[segment 1852722 2 3 0x57af00000015cb8000000568000000015cb80000005680, segment 70320128 1 1 0x160000000005680]),
@@ -3301,10 +3128,8 @@ def b28_064 : List (ℕ × List Piece) := [
   (82,[segment 1496203 2 2 0x150a00000005380000000150a00000005380, segment 70320128 1 1 0x152000000005380]),
   (79,[segment 70320128 1 2 0x53a700000014c000000005300]),
   (76,[segment 2047371 2 2 0x14a94000000520000000014a940000005200, segment 70320128 1 1 0x14e000000005200])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_064 : Block grid 28 8 64 72 687 :=
-  intervalBlock 28 64 b28_064 (by decide +kernel)
+  intervalBlock 28 64 b28_064
 
 def b28_072 : List (ℕ × List Piece) := [
   (73,[segment 70320128 1 2 0x5224000000146000000005180]),
@@ -3315,10 +3140,8 @@ def b28_072 : List (ℕ × List Piece) := [
   (56,[segment 3378419 2 2 0x1366c0000004d000000001366c0000004d00, segment 70320128 1 1 0x138000000004d00]),
   (52,[segment 3604389 2 2 0x132640000004c00000000132640000004c00, segment 70320128 1 1 0x134000000004c00]),
   (53,[segment 149067 2 3 0x1d3600000012e580000004a800048c9672e00000004a80, segment 3086467 1 3 0x76d40000004b9700000012c000000004a80, segment 70320128 1 2 0x1f2e00000012e000000004a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_072 : Block grid 28 8 72 80 493 :=
-  intervalBlock 28 72 b28_072 (by decide +kernel)
+  intervalBlock 28 72 b28_072
 
 def b28_080 : List (ℕ × List Piece) := [
   (57,[segment 826026 2 4 0x7cc80000004a95000000128500000004980019355470dc0000004980, segment 6190951 1 2 0x1f2f000000128000000004980, segment 70320128 1 2 0x202800000012a000000004980]),
@@ -3329,10 +3152,8 @@ def b28_080 : List (ℕ × List Piece) := [
   (43,[segment 3831002 4 1 0x22a5074e9b476e81d3a6d1cb7074e9b46cd01d3a6d19b2, segment 4320745 0 2 0x951800000022a0, segment 4329380 0 2 0x951c0000002320, segment 70320128 0 2 0x9518000000229f]),
   (46,[segment 4472954 6 1 0x232308880f476ec22203d1d3a08880f472e022203d1bb608880f46ad022203d19b2, segment 4926180 0 2 0x971c000000231e, segment 70320128 0 2 0x971c000000231d]),
   (50,[segment 4985066 7 1 0x8e882608751dbb09821d474e82608751cb809821d46ed42608751a3309821d464c42608751830, segment 70320128 0 2 0x9920000000239b])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_080 : Block grid 28 8 80 88 414 :=
-  intervalBlock 28 80 b28_080 (by decide +kernel)
+  intervalBlock 28 80 b28_080
 
 def b28_088 : List (ℕ × List Piece) := [
   (53,[segment 5364801 6 1 0x23a00a3b88278f028ee209dbb0a3b88274e028ee209bb50a3b88268c828ee2098b0, segment 6097792 0 2 0x9b240000002419, segment 70320128 0 2 0x9d240000002419]),
@@ -3343,10 +3164,8 @@ def b28_088 : List (ℕ × List Piece) := [
   (67,[segment 7884989 6 1 0x25980f0a17a76e83c285e9cb70f0a17a6cd03c285e99b10f0a17a60bc3c285e972d, segment 8848557 0 2 0xa330000000258f, segment 70320128 0 2 0xa530000000258e]),
   (70,[segment 8107221 6 1 0x25970f769aa7af43dda6a9db90f769aa70d43dda6a9a310f769aa60b83dda6a96ac, segment 9372201 0 2 0xa530000000258d, segment 70320128 0 2 0xa530000000258c]),
   (72,[segment 8568675 6 1 0x25951057ec676e8415fb19cb71057ec66ccc415fb199301057ec65eb4415fb1962b, segment 9846929 0 3 0x29d30000000a534000000260c, segment 9882672 0 2 0xa734000000260b, segment 70320128 0 2 0xa734000000260a])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_088 : Block grid 28 8 88 96 503 :=
-  intervalBlock 28 88 b28_088 (by decide +kernel)
+  intervalBlock 28 88 b28_088
 
 def b28_096 : List (ℕ × List Piece) := [
   (74,[segment 9221493 8 1 0x26141196aea78f0465aba9dbb1196aea74e4465aba9c361196aea6acc465aba99301196aea5eb8465aba96ac, segment 10388004 0 2 0xa734000000260a, segment 70320128 0 2 0xa9340000002609]),
@@ -3357,10 +3176,8 @@ def b28_096 : List (ℕ × List Piece) := [
   (84,[segment 11146758 7 1 0x9a38550b031e3c1542c0c76e4550b031c351542c0c68c4550b03182e1542c0c5aac550b031529, segment 12790029 0 2 0xab3c0000002702, segment 70320128 0 2 0xad3c0000002701]),
   (86,[segment 11526504 7 1 0x9c3457f0b41dba15fc2d072dc57f0b41b3315fc2d064bc57f0b4172c15fc2d056a857f0b414a8, segment 13236361 0 3 0x2bd70000000ab3c0000002701, segment 13255189 0 2 0xad3c0000002700, segment 70320128 0 2 0xad3c0000002700]),
   (87,[segment 11907414 7 1 0x9c305ad8ab1dba16b62ac72dc5ad8ab1b3316b62ac64bc5ad8ab172c16b62ac56a85ad8ab14a8, segment 13675998 0 2 0xad3c0000002700, segment 70320128 0 2 0xad3c0000002700])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_096 : Block grid 28 8 96 104 648 :=
-  intervalBlock 28 96 b28_096 (by decide +kernel)
+  intervalBlock 28 96 b28_096
 
 def b28_104 : List (ℕ × List Piece) := [
   (88,[segment 12340705 7 1 0x9c2c5e26f09dba1789bc272dc5e26f09b331789bc264bc5e26f0972c1789bc256a85e26f094a8, segment 14134677 1 2 0x2b4f00000009c005e26f08080, segment 70320128 0 2 0xaf3c0000002700]),
@@ -3371,10 +3188,8 @@ def b28_104 : List (ℕ × List Piece) := [
   (95,[segment 13940736 8 1 0x27071a970007af46a5c001db91a9700070d46a5c001a311a9700060b46a5c00162a1a9700052a06a5c0013a6, segment 16182674 1 2 0x2b5000000009e000000004380, segment 70320128 1 2 0x2bd000000009e000000004400]),
   (95,[segment 14017073 6 1 0x27061abc46278e86af1189cb51abc46268c06af11897ac1abc46256a46af1189427, segment 16539200 1 2 0x2b5000000009e000000004380, segment 70320128 1 2 0x2bd000000009e000000004500]),
   (97,[segment 14395133 7 1 0x9c146dd37e9ebc1b74dfa76e46dd37e9c351b74dfa68c06dd37e97ac1b74dfa56a46dd37e9427, segment 16918380 1 2 0x2b5000000009e000000004480, segment 70320128 1 2 0x2bd000000009e000000004580])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_104 : Block grid 28 8 104 112 741 :=
-  intervalBlock 28 104 b28_104 (by decide +kernel)
+  intervalBlock 28 104 b28_104
 
 def b28_112 : List (ℕ × List Piece) := [
   (98,[segment 14621014 7 1 0x9c146f8cab1e3a1be32ac72d46f8cab1a301be32ac5eb06f8cab15a91be32ac509c6f8cab1325, segment 17268845 1 2 0x2b5000000009e000000004500, segment 70320128 1 2 0x2bd000000009e000000004600]),
@@ -3385,10 +3200,8 @@ def b28_112 : List (ℕ × List Piece) := [
   (103,[segment 16374896 9 1 0x9a087cee381d391f3b8e070d47cee381a311f3b8e060b4000000562a0000001529c00000053240000001468800000050a0, segment 18969438 1 2 0x2b4f00000009c000000004780, segment 70320128 1 2 0x2bd000000009e000000004880]),
   (104,[segment 16641973 9 1 0x9a047ef7da9dba1fbdf6a72dc7ef7da9b331fbdf6a64bc000000572c000000156a4000000542600000014a8c0000005121, segment 19309816 1 2 0x2b4f00000009c000000004800, segment 70320128 1 2 0x2bcf00000009c000000004900]),
   (105,[segment 16725821 8 1 0x26811fe6e7a76e47f9b9e9c351fe6e7a68c47f9b9e982d000000158a800000054a600000014a8c0000005120, segment 19799843 1 3 0xad580000002acf00000009c000000004880, segment 70320128 1 2 0x2b4f00000009c000000004a00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_112 : Block grid 28 8 112 120 812 :=
-  intervalBlock 28 112 b28_112 (by decide +kernel)
+  intervalBlock 28 112 b28_112
 
 def b28_120 : List (ℕ × List Piece) := [
   (104,[segment 16757051 7 1 0x98047fd89d9d371ff62766cc87fd89d98ae00000015aa800000054a600000014a88000000509f, segment 20287765 1 2 0x2acf00000009c000000004880, segment 70320128 1 2 0x2b4f00000009c000000004a80]),
@@ -3399,10 +3212,8 @@ def b28_120 : List (ℕ × List Piece) := [
   (110,[segment 20689055 10 1 0x2500000000168d000000059b3000000164c8000000582f00000015cb4000000562a0000001529c0000005324000000146880000004800, segment 22588867 1 2 0x2a4d000000098000000004c00, segment 70320128 1 2 0x2a4d000000098000000004d00]),
   (110,[segment 20987822 8 1 0x2480000000168d0000000582f00000015cb000000055a90000001509800000052a3000000144840000004900, segment 23010842 1 2 0x29cd000000098000000004c80, segment 70320128 1 2 0x2a4d000000098000000004d80]),
   (111,[segment 21692484 9 1 0x920000000059b3000000164c800000057ae00000015ab000000055a90000001509800000052a4000000146880000004a00, segment 23424757 1 2 0x29cc000000096000000004d00, segment 70320128 1 2 0x29cc000000096000000004e00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_120 : Block grid 28 8 120 128 865 :=
-  intervalBlock 28 120 b28_120 (by decide +kernel)
+  intervalBlock 28 120 b28_120
 
 def b28_128 : List (ℕ × List Piece) := [
   (111,[segment 22262446 10 1 0x2400000000164c800000058b1000000160c0000000572d000000158ac00000055290000001509c00000053250000001488c0000004b00, segment 23755584 1 2 0x294c000000096000000004d80, segment 70320128 1 2 0x29cc000000096000000004e00]),
@@ -3413,10 +3224,8 @@ def b28_128 : List (ℕ × List Piece) := [
   (109,[segment 23991965 8 1 0x228000000015cb800000056ad000000158b000000055ab000000154a800000054a800000014e980000004e80, segment 24845562 1 2 0x2749000000090000000004e80, segment 70320128 1 2 0x27c9000000090000000004f00]),
   (110,[segment 24192497 9 1 0x8800000000572e00000015ab4000000562c000000156ac00000055290000001509c000000532600000014a940000004f00, segment 25023344 1 2 0x274800000008e000000004f00, segment 70320128 1 2 0x274800000008e000000004f00]),
   (110,[segment 24554237 11 1 0x860000000056ad000000158b000000055ab000000154a800000054a9000000150a000000053a700000014c9800000052a5000000148900000004f80, segment 70320128 1 2 0x26c700000008c000000004f80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_128 : Block grid 28 8 128 136 881 :=
-  intervalBlock 28 128 b28_128 (by decide +kernel)
+  intervalBlock 28 128 b28_128
 
 def b28_136 : List (ℕ × List Piece) := [
   (110,[segment 24605414 11 1 0x840000000056ad000000158b000000055ab000000154a800000054a9000000150a000000053a700000014c9800000052a5000000148900000005000, segment 70320128 1 2 0x264700000008c000000005000]),
@@ -3427,10 +3236,8 @@ def b28_136 : List (ℕ × List Piece) := [
   (107,[segment 24806300 6 2 0x17cf80000001e80000000158b000000055ab000000152a000000053a600000014a900000005180, segment 70320128 1 2 0x6342000000082000000005180]),
   (107,[segment 24107303 5 2 0x5ebd0000000780000000056ad000000156a800000054a800000014e940000005200, segment 26008786 1 2 0x22c1000000080000000005200, segment 70320128 1 2 0x62c2000000082000000005200]),
   (106,[segment 24453131 6 2 0x178f00000001d80000000158b000000055ab000000154a4000000542700000014c940000005200, segment 70320128 1 2 0x224000000007e000000005200])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_136 : Block grid 28 8 136 144 866 :=
-  intervalBlock 28 136 b28_136 (by decide +kernel)
+  intervalBlock 28 136 b28_136
 
 def b28_144 : List (ℕ × List Piece) := [
   (104,[segment 24156599 5 2 0x5dbb00000007400000000562c000000156ac00000054a800000014e940000005200, segment 70320128 1 2 0x613f00000007c000000005200]),
@@ -3441,10 +3248,8 @@ def b28_144 : List (ℕ × List Piece) := [
   (93,[segment 21971172 2 1 0x1a0000000014e940000005200, segment 25923661 1 1 0x6e000000005200, segment 70320128 1 1 0x170000000005200]),
   (95,[segment 22137736 3 2 0x5a330000000640000000054a800000014e940000005200, segment 70320128 1 2 0x5cb700000006c000000005200]),
   (92,[segment 20952790 3 1 0x620000000054a800000014e940000005200, segment 25540763 1 2 0x5bb5000000168000000005200, segment 70320128 1 1 0x16c000000005200])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_144 : Block grid 28 8 144 152 782 :=
-  intervalBlock 28 144 b28_144 (by decide +kernel)
+  intervalBlock 28 144 b28_144
 
 def b28_152 : List (ℕ × List Piece) := [
   (91,[segment 20981431 3 2 0x58b000000005e00000000542700000014c900000005180, segment 25558228 1 2 0x5b34000000166000000005180, segment 70320128 1 2 0x5bb5000000168000000005180]),
@@ -3455,10 +3260,8 @@ def b28_152 : List (ℕ × List Piece) := [
   (77,[segment 19668590 2 2 0x152a00000001380000000144840000005000, segment 24412554 1 1 0x156000000005000, segment 70320128 1 1 0x15a000000005000]),
   (76,[segment 18842474 3 2 0x542700000004c0000000051a3000000142800000004f80, segment 24223739 1 2 0x55aa000000152000000004f80, segment 70320128 1 1 0x156000000004f80]),
   (73,[segment 17615728 3 2 0x53250000000480000000051220000001407c0000004f00, segment 23905300 1 2 0x54a800000014e000000004f00, segment 70320128 1 1 0x152000000004f00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_152 : Block grid 28 8 152 160 657 :=
-  intervalBlock 28 152 b28_152 (by decide +kernel)
+  intervalBlock 28 152 b28_152
 
 def b28_160 : List (ℕ × List Piece) := [
   (69,[segment 18854914 2 2 0x1488c000000110000000013e780000004e80, segment 70320128 1 1 0x14c000000004e80]),
@@ -3469,10 +3272,8 @@ def b28_160 : List (ℕ × List Piece) := [
   (49,[segment 19984458 2 3 0x4c99000000130600000000b8000000012c580000004a80, segment 70320128 1 1 0x134000000004a80]),
   (43,[segment 21544781 2 3 0x4b1600000012a540000000a000000001264c0000004900, segment 70320128 1 1 0x12e000000004900]),
   (36,[segment 15270610 1 2 0x4912000000022000000004800, segment 70320128 1 1 0x124000000004800])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_160 : Block grid 28 8 160 168 436 :=
-  intervalBlock 28 160 b28_160 (by decide +kernel)
+  intervalBlock 28 160 b28_160
 
 def b28_168 : List (ℕ × List Piece) := [
   (28,[segment 70320128 1 2 0x470e00000001a000000004600]),
@@ -3483,10 +3284,8 @@ def b28_168 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_168 : Block grid 28 8 168 176 45 :=
-  intervalBlock 28 168 b28_168 (by decide +kernel)
+  intervalBlock 28 168 b28_168
 
 def b28_176 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3497,10 +3296,8 @@ def b28_176 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_176 : Block grid 28 8 176 184 0 :=
-  intervalBlock 28 176 b28_176 (by decide +kernel)
+  intervalBlock 28 176 b28_176
 
 def b28_184 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3511,10 +3308,8 @@ def b28_184 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_184 : Block grid 28 8 184 192 0 :=
-  intervalBlock 28 184 b28_184 (by decide +kernel)
+  intervalBlock 28 184 b28_184
 
 def b28_192 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3525,10 +3320,8 @@ def b28_192 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_192 : Block grid 28 8 192 200 0 :=
-  intervalBlock 28 192 b28_192 (by decide +kernel)
+  intervalBlock 28 192 b28_192
 
 def b28_200 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3539,10 +3332,8 @@ def b28_200 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_200 : Block grid 28 8 200 208 0 :=
-  intervalBlock 28 200 b28_200 (by decide +kernel)
+  intervalBlock 28 200 b28_200
 
 def b28_208 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3553,10 +3344,8 @@ def b28_208 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_208 : Block grid 28 8 208 216 0 :=
-  intervalBlock 28 208 b28_208 (by decide +kernel)
+  intervalBlock 28 208 b28_208
 
 def b28_216 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3567,10 +3356,8 @@ def b28_216 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_216 : Block grid 28 8 216 224 0 :=
-  intervalBlock 28 216 b28_216 (by decide +kernel)
+  intervalBlock 28 216 b28_216
 
 def b28_224 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3581,10 +3368,8 @@ def b28_224 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_224 : Block grid 28 8 224 232 0 :=
-  intervalBlock 28 224 b28_224 (by decide +kernel)
+  intervalBlock 28 224 b28_224
 
 def b28_232 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3595,10 +3380,8 @@ def b28_232 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_232 : Block grid 28 8 232 240 0 :=
-  intervalBlock 28 232 b28_232 (by decide +kernel)
+  intervalBlock 28 232 b28_232
 
 def b28_240 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3609,10 +3392,8 @@ def b28_240 : List (ℕ × List Piece) := [
   (11,[segment 883541 1 1 0x180c06bdaa8489, segment 70320128 0 1 0x602]),
   (12,[segment 1071444 1 1 0x1808082caa0489, segment 1138766 0 1 0x601, segment 70320128 0 1 0x600]),
   (13,[segment 1378620 1 1 0x18040000004306, segment 70320128 0 1 0x600])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_240 : Block grid 28 8 240 248 51 :=
-  intervalBlock 28 240 b28_240 (by decide +kernel)
+  intervalBlock 28 240 b28_240
 
 def b28_248 : List (ℕ × List Piece) := [
   (12,[segment 1708896 1 1 0x16040000004387, segment 70320128 0 1 0x580]),
@@ -3623,10 +3404,8 @@ def b28_248 : List (ℕ × List Piece) := [
   (10,[segment 1999614 1 2 0x4284000000106000000004180, segment 70320128 1 1 0x10a000000004180]),
   (7,[segment 70320128 1 2 0x4183000000104000000004100]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_248 : Block grid 28 8 248 256 78 :=
-  intervalBlock 28 248 b28_248 (by decide +kernel)
+  intervalBlock 28 248 b28_248
 
 def b28_256 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3637,10 +3416,8 @@ def b28_256 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_256 : Block grid 28 8 256 264 0 :=
-  intervalBlock 28 256 b28_256 (by decide +kernel)
+  intervalBlock 28 256 b28_256
 
 def b28_264 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3651,10 +3428,8 @@ def b28_264 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_264 : Block grid 28 8 264 272 0 :=
-  intervalBlock 28 264 b28_264 (by decide +kernel)
+  intervalBlock 28 264 b28_264
 
 def b28_272 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3665,10 +3440,8 @@ def b28_272 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_272 : Block grid 28 8 272 280 0 :=
-  intervalBlock 28 272 b28_272 (by decide +kernel)
+  intervalBlock 28 272 b28_272
 
 def b28_280 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3679,10 +3452,8 @@ def b28_280 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_280 : Block grid 28 8 280 288 0 :=
-  intervalBlock 28 280 b28_280 (by decide +kernel)
+  intervalBlock 28 280 b28_280
 
 def b28_288 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3693,10 +3464,8 @@ def b28_288 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_288 : Block grid 28 8 288 296 0 :=
-  intervalBlock 28 288 b28_288 (by decide +kernel)
+  intervalBlock 28 288 b28_288
 
 def b28_296 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3707,10 +3476,8 @@ def b28_296 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_296 : Block grid 28 8 296 304 0 :=
-  intervalBlock 28 296 b28_296 (by decide +kernel)
+  intervalBlock 28 296 b28_296
 
 def b28_304 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3721,10 +3488,8 @@ def b28_304 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_304 : Block grid 28 8 304 312 0 :=
-  intervalBlock 28 304 b28_304 (by decide +kernel)
+  intervalBlock 28 304 b28_304
 
 def b28_312 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3735,10 +3500,8 @@ def b28_312 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_312 : Block grid 28 8 312 320 0 :=
-  intervalBlock 28 312 b28_312 (by decide +kernel)
+  intervalBlock 28 312 b28_312
 
 def b28_320 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3749,10 +3512,8 @@ def b28_320 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_320 : Block grid 28 8 320 328 0 :=
-  intervalBlock 28 320 b28_320 (by decide +kernel)
+  intervalBlock 28 320 b28_320
 
 def b28_328 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3763,10 +3524,8 @@ def b28_328 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_328 : Block grid 28 8 328 336 0 :=
-  intervalBlock 28 328 b28_328 (by decide +kernel)
+  intervalBlock 28 328 b28_328
 
 def b28_336 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3777,10 +3536,8 @@ def b28_336 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (15,[segment 70320128 1 2 0x438700000010c000000004300]),
   (24,[segment 12078841 1 2 0x460b000000114000000004500, segment 70320128 1 1 0x118000000004500])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_336 : Block grid 28 8 336 344 39 :=
-  intervalBlock 28 336 b28_336 (by decide +kernel)
+  intervalBlock 28 336 b28_336
 
 def b28_344 : List (ℕ × List Piece) := [
   (31,[segment 14797327 1 3 0x12040000000478f00000001c000000004680, segment 70320128 1 1 0x120000000004680]),
@@ -3791,10 +3548,8 @@ def b28_344 : List (ℕ × List Piece) := [
   (53,[segment 16097519 2 2 0x1386c0000000d0000000012e580000004a80, segment 19479454 1 2 0x4f1e00000013a000000004a80, segment 70320128 1 1 0x13c000000004a80]),
   (55,[segment 16968517 2 2 0x13c780000000e000000001305c0000004b00, segment 70320128 1 1 0x13e000000004b00]),
   (58,[segment 17430496 2 3 0x502000000013e780000000e80000000134680000004b80, segment 70320128 1 1 0x142000000004b80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_344 : Block grid 28 8 344 352 370 :=
-  intervalBlock 28 344 b28_344 (by decide +kernel)
+  intervalBlock 28 344 b28_344
 
 def b28_352 : List (ℕ × List Piece) := [
   (61,[segment 16002015 2 2 0x142800000000f80000000134640000004c00, segment 19839131 1 2 0x5223000000144000000004c00, segment 70320128 1 1 0x146000000004c00]),
@@ -3805,10 +3560,8 @@ def b28_352 : List (ℕ × List Piece) := [
   (69,[segment 18765711 2 2 0x150a00000001380000000136680000004c80, segment 70320128 1 1 0x54000000004c80]),
   (71,[segment 18408430 3 1 0x50000000004e9c000000136680000004c80, segment 20068660 1 2 0x572c000000056000000004c80, segment 70320128 1 1 0x58000000004c80]),
   (72,[segment 19229570 3 2 0x55ab000000054000000004f1e00000013a740000004c80, segment 70320128 1 1 0x5a000000004c80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_352 : Block grid 28 8 352 360 532 :=
-  intervalBlock 28 352 b28_352 (by decide +kernel)
+  intervalBlock 28 352 b28_352
 
 def b28_360 : List (ℕ × List Piece) := [
   (73,[segment 18846789 3 2 0x562c000000056000000004f9f00000013c780000004c80, segment 19762064 1 1 0x5c000000004c80, segment 70320128 1 1 0x5c000000004c80]),
@@ -3819,10 +3572,8 @@ def b28_360 : List (ℕ × List Piece) := [
   (75,[segment 18034774 4 1 0x1800000000140800000004f9f00000013c780000004b00, segment 18614842 1 1 0x66000000004b00, segment 70320128 1 1 0x66000000004b00]),
   (75,[segment 17777634 4 1 0x188000000014284000000502000000013e7c0000004a80, segment 18331905 1 1 0x68000000004a80, segment 70320128 1 1 0x68000000004a80]),
   (79,[segment 17598257 8 1 0x190000000014284000000502000000013e7c0000004f1e00000013a740000004e1c0000001366c0000004a00, segment 70320128 1 2 0x1cb600000006a000000004a00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_360 : Block grid 28 8 360 368 612 :=
-  intervalBlock 28 360 b28_360 (by decide +kernel)
+  intervalBlock 28 360 b28_360
 
 def b28_368 : List (ℕ × List Piece) := [
   (74,[segment 17132857 4 1 0x19800000001448800000050a1000000140800000004900, segment 17723052 1 1 0x6c000000004900, segment 70320128 1 1 0x6c000000004900]),
@@ -3833,10 +3584,8 @@ def b28_368 : List (ℕ × List Piece) := [
   (79,[segment 13958941 7 1 0x6e0000000052a400000014688000000509f00000013c700000004d990000001305c0000004380, segment 15908743 1 2 0x1f3a000000072000000004780, segment 15983772 1 2 0x1f3a000000072000000004880, segment 70320128 1 2 0x1f3a000000072000000004880]),
   (76,[segment 11820199 5 1 0x6e045a2e53952700000014c8c000000511e00000013a640000004c15, segment 15459385 1 2 0x1eba000000072000000004680, segment 70320128 1 1 0x74000000004800]),
   (77,[segment 11988226 5 1 0x70045b7681152700000014c8c000000511f00000013c680000004c96, segment 15132973 1 2 0x1f3a000000072000000004680, segment 70320128 1 2 0x203b000000074000000004800])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_368 : Block grid 28 8 368 376 613 :=
-  intervalBlock 28 368 b28_368 (by decide +kernel)
+  intervalBlock 28 368 b28_368
 
 def b28_376 : List (ℕ × List Piece) := [
   (75,[segment 11601232 4 1 0x1c811620aa0549c0000005323000000144780000004e99, segment 14612053 1 2 0x1fbb000000074000000004600, segment 14797953 1 1 0x74000000004780, segment 70320128 1 1 0x74000000004780]),
@@ -3847,10 +3596,8 @@ def b28_376 : List (ℕ × List Piece) := [
   (76,[segment 10812431 7 1 0x740c527e0796ad149f81e56a0527e0793a400000014684000000501e00000013a6c0000004d19, segment 12613051 1 2 0x20bc000000076000000004480, segment 70320128 1 2 0x213d000000078000000004580]),
   (76,[segment 10143494 6 1 0x1d041358e0c58a04d638313a3000000144800000004f9d000000138680000004c98, segment 12150815 2 2 0x82f00000001d800000001468c0000004400, segment 70320128 1 2 0x213d000000078000000004500]),
   (75,[segment 9911454 6 1 0x1d8512e793c5cb04b9e4f15a712e793c4c8c000000512000000013e740000004e1b, segment 11735650 1 3 0x850800000020bd000000078000000004380, segment 70320128 1 2 0x213d000000078000000004480])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_376 : Block grid 28 8 376 384 610 :=
-  intervalBlock 28 376 b28_376 (by decide +kernel)
+  intervalBlock 28 376 b28_376
 
 def b28_384 : List (ℕ × List Piece) := [
   (75,[segment 9633496 6 1 0x1d85125fdb05aa8497f6c14a5125fdb04884000000501e00000013a700000004d9a, segment 11289322 2 2 0x84f40000001e0015885d44c980000004300, segment 70320128 1 2 0x213d000000078000000004400]),
@@ -3861,10 +3608,8 @@ def b28_384 : List (ℕ × List Piece) := [
   (67,[segment 7577239 4 1 0x1d8a0e73d2e5eac39cf4b95260e73d2e4a8839cf4b909f, segment 9053212 0 3 0x2142000000082f00000001d80, segment 70320128 0 2 0x84f40000001e00]),
   (67,[segment 7207907 5 1 0x762c36fdf197ad0dbf7c658a036fdf193a30dbf7c6448036fdf18f9e, segment 8594552 1 2 0x20bc0000000760041923c13a7, segment 70320128 0 2 0x84f00000001d80]),
   (65,[segment 6829925 5 1 0x7630341bb2972d0d06eca58a0341bb293a30d06eca4480341bb28f9e, segment 8126409 1 2 0x20bc000000076083dffe493a7, segment 70320128 0 2 0x84f00000001d80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_384 : Block grid 28 8 384 392 557 :=
-  intervalBlock 28 384 b28_384 (by decide +kernel)
+  intervalBlock 28 384 b28_384
 
 def b28_392 : List (ℕ × List Piece) := [
   (62,[segment 6431718 4 1 0x1d0d0c447cc5eb03111f315a70c447cc4c8c3111f31120, segment 7655866 0 2 0x80f00000001d83, segment 70320128 0 2 0x82f00000001d82]),
@@ -3875,10 +3620,8 @@ def b28_392 : List (ℕ × List Piece) := [
   (52,[segment 4514026 4 1 0x1c93089c1d45cac2270751527089c1d44c9022707511a2, segment 5201312 0 2 0x7cec0000001d0b, segment 70320128 0 2 0x7eec0000001d0a]),
   (50,[segment 4091503 4 1 0x1c1407cdcde5cac1f3737952707cdcde4c901f373791a2, segment 4698673 0 3 0x1f3e00000007ae80000001c8d, segment 70320128 0 2 0x7ce80000001c8c]),
   (46,[segment 3600764 3 1 0x6e541b78be172c06de2f8569c1b78be1324, segment 4181903 0 2 0x78e80000001c8f, segment 70320128 0 2 0x7ae80000001c8e])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_392 : Block grid 28 8 392 400 440 :=
-  intervalBlock 28 392 b28_392 (by decide +kernel)
+  intervalBlock 28 392 b28_392
 
 def b28_400 : List (ℕ × List Piece) := [
   (44,[segment 3202963 4 1 0x1b97061bf265ab0186fc995a8061bf264e94186fc99223, segment 70320128 0 2 0x76e40000001c10]),
@@ -3889,10 +3632,8 @@ def b28_400 : List (ℕ × List Piece) := [
   (22,[segment 742527 2 1 0x1821016a8fe58a805aa3f94a6, segment 964978 0 2 0x66cc000000191e, segment 70320128 0 1 0x191d]),
   (14,[segment 362481 1 1 0x5c9002c3f89528, segment 70320128 0 1 0x17a2]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_400 : Block grid 28 8 400 408 217 :=
-  intervalBlock 28 400 b28_400 (by decide +kernel)
+  intervalBlock 28 400 b28_400
 
 def b28_408 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3903,10 +3644,8 @@ def b28_408 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_408 : Block grid 28 8 408 416 0 :=
-  intervalBlock 28 408 b28_408 (by decide +kernel)
+  intervalBlock 28 408 b28_408
 
 def b28_416 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3917,10 +3656,8 @@ def b28_416 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_416 : Block grid 28 8 416 424 0 :=
-  intervalBlock 28 416 b28_416 (by decide +kernel)
+  intervalBlock 28 416 b28_416
 
 def b28_424 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -3931,10 +3668,8 @@ def b28_424 : List (ℕ × List Piece) := [
   (34,[segment 70320128 1 2 0x489000000011e000000004780]),
   (41,[segment 70320128 1 3 0x12a540000004a14000000026000000004900]),
   (48,[segment 14629358 2 3 0x4c1800000012e5c0000000b0000000012c580000004a80, segment 70320128 1 1 0x132000000004a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_424 : Block grid 28 8 424 432 160 :=
-  intervalBlock 28 424 b28_424 (by decide +kernel)
+  intervalBlock 28 424 b28_424
 
 def b28_432 : List (ℕ × List Piece) := [
   (52,[segment 12198357 2 2 0x134640000000c00000000132640000004b80, segment 70320128 1 1 0x136000000004b80]),
@@ -3945,10 +3680,8 @@ def b28_432 : List (ℕ × List Piece) := [
   (75,[segment 11618304 3 3 0x14c9800000052a40000000460000000051a3000000144880000005080, segment 70320128 1 1 0x150000000005080]),
   (78,[segment 10614096 2 3 0x542800000014e98000000128000000014a940000005180, segment 13151658 1 1 0x152000000005180, segment 70320128 1 1 0x154000000005180]),
   (81,[segment 9500369 2 2 0x152a0000000138000000014c940000005200, segment 14098506 1 1 0x156000000005200, segment 70320128 1 1 0x158000000005200])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_432 : Block grid 28 8 432 440 544 :=
-  intervalBlock 28 432 b28_432 (by decide +kernel)
+  intervalBlock 28 432 b28_432
 
 def b28_440 : List (ℕ × List Piece) := [
   (84,[segment 8271196 2 2 0x154a400000014000000001509c0000005300, segment 13048972 1 1 0x158000000005300, segment 70320128 1 1 0x15c000000005300]),
@@ -3959,10 +3692,8 @@ def b28_440 : List (ℕ × List Piece) := [
   (97,[segment 10545905 2 2 0x164c0000000178000000015ab00000005580, segment 15078119 1 1 0x168000000005580, segment 70320128 1 1 0x16e000000005580]),
   (100,[segment 11033771 2 3 0x5a34000000166c4000000180000000015cb40000005600, segment 15290641 1 1 0x16c000000005600, segment 70320128 1 1 0x170000000005600]),
   (102,[segment 11427356 2 2 0x16ac8000000188000000015eb80000005680, segment 15477129 1 1 0x16e000000005680, segment 70320128 1 1 0x172000000005680])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_440 : Block grid 28 8 440 448 749 :=
-  intervalBlock 28 440 b28_440 (by decide +kernel)
+  intervalBlock 28 440 b28_440
 
 def b28_448 : List (ℕ × List Piece) := [
   (106,[segment 10025678 2 3 0x5bb700000016ccc0000001900000000162bc0000005700, segment 14577955 1 2 0x5d39000000170000000005700, segment 15641056 1 1 0x174000000005700, segment 70320128 1 1 0x176000000005700]),
@@ -3973,10 +3704,8 @@ def b28_448 : List (ℕ × List Piece) := [
   (115,[segment 12623973 2 2 0x178e40000001c0000000016ac80000005880, segment 17699678 1 2 0x60be00000017a000000005880, segment 70320128 1 1 0x180000000005880]),
   (117,[segment 12692860 2 2 0x17cec0000001d0000000016ac80000005880, segment 17796188 1 2 0x613f00000017c000000005880, segment 70320128 1 2 0x6242000000182000000005880]),
   (119,[segment 15179190 3 2 0x5fbc000000076000000005b35000000168c80000005880, segment 18864275 1 2 0x6241000000180000000005880, segment 70320128 1 2 0x6343000000184000000005880])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_448 : Block grid 28 8 448 456 900 :=
-  intervalBlock 28 448 b28_448 (by decide +kernel)
+  intervalBlock 28 448 b28_448
 
 def b28_456 : List (ℕ × List Piece) := [
   (122,[segment 14020596 3 2 0x603d000000078000000005c3700000016ccc0000005900, segment 18550740 1 3 0x18d1800000062c1000000180000000005900, segment 70320128 1 2 0x63c4000000186000000005900]),
@@ -3987,10 +3716,8 @@ def b28_456 : List (ℕ × List Piece) := [
   (128,[segment 17773362 3 3 0x18d1800000062c4000000086000000005c3700000016ccc0000005900, segment 21185860 1 2 0x664800000008e000000005900, segment 70320128 1 2 0x66c9000000090000000005900]),
   (129,[segment 17681662 3 2 0x6344000000086000000005cb800000016ecc0000005900, segment 21425506 1 2 0x66c9000000090000000005900, segment 70320128 1 2 0x67ca000000092000000005900]),
   (131,[segment 18399661 3 3 0x1912000000063c3000000084000000005cb800000016ecc0000005900, segment 21876463 1 2 0x67ca000000092000000005900, segment 70320128 1 2 0x684b000000094000000005900])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_456 : Block grid 28 8 456 464 1011 :=
-  intervalBlock 28 456 b28_456 (by decide +kernel)
+  intervalBlock 28 456 b28_456
 
 def b28_464 : List (ℕ × List Piece) := [
   (131,[segment 19746888 3 3 0x1932000000063c3000000084000000005c3600000016ac80000005880, segment 22200609 1 2 0x684b000000094000000005880, segment 70320128 1 2 0x68cc000000096000000005880]),
@@ -4001,10 +3728,8 @@ def b28_464 : List (ℕ × List Piece) := [
   (135,[segment 22082038 4 3 0x66cd000000099000000001f80000000170dc0000005b34000000166c00000005780, segment 23622230 1 2 0x6b5000000009e000000005780, segment 70320128 1 2 0x6bd10000000a0000000005780]),
   (136,[segment 22293166 5 3 0x19d3800000026c000000007e000000005d3a00000016ed80000005ab3000000164c00000005780, segment 23733705 1 2 0x6bd10000000a0000000005780, segment 70320128 1 2 0x2c510000000a0000000005780]),
   (136,[segment 23111371 8 3 0x67cf00000009cfc0000001f00000000170e00000005bb700000016cd80000005ab5000000168cc0000005931000000160c00000005700, segment 70320128 1 2 0x2c520000000a2000000005700])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_464 : Block grid 28 8 464 472 1073 :=
-  intervalBlock 28 464 b28_464 (by decide +kernel)
+  intervalBlock 28 464 b28_464
 
 def b28_472 : List (ℕ × List Piece) := [
   (136,[segment 22951370 8 2 0x9ef80000001e80000000172e40000005c3800000016edc0000005b3600000016ad000000059b2000000162c00000005680, segment 70320128 1 2 0x2cd30000000a4000000005680]),
@@ -4015,10 +3740,8 @@ def b28_472 : List (ℕ × List Piece) := [
   (136,[segment 23200884 11 2 0x29ba000000072000000005cb9000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c00000005480, segment 70320128 1 2 0x2ed60000000aa000000005480]),
   (136,[segment 23179895 11 2 0x2a3a000000072000000005cb9000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c00000005400, segment 23947639 1 2 0x2f570000000ac000000005400, segment 70320128 1 2 0x2f570000000ac000000005400]),
   (136,[segment 23353214 11 2 0x2ab9000000070000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc0000005380, segment 70320128 1 2 0x2fd80000000ae000000005380])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_472 : Block grid 28 8 472 480 1091 :=
-  intervalBlock 28 472 b28_472 (by decide +kernel)
+  intervalBlock 28 472 b28_472
 
 def b28_480 : List (ℕ × List Piece) := [
   (136,[segment 23295320 11 2 0x2b3800000006e000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc0000005300, segment 70320128 1 2 0x30580000000ae000000005300]),
@@ -4029,10 +3752,8 @@ def b28_480 : List (ℕ × List Piece) := [
   (133,[segment 22275356 12 2 0xb2e00000001b80000000172e40000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc0000004f80, segment 23083578 1 2 0x31db0000000b4000000005000, segment 70320128 1 2 0x31db0000000b4000000005080]),
   (132,[segment 22241305 11 2 0x2d3a000000072000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc0000004f00, segment 22865685 1 2 0x31dc0000000b6000000004f80, segment 70320128 1 2 0x31dc0000000b6000000005000]),
   (132,[segment 21901970 12 2 0xb4f40000001e00000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb80000004e80, segment 22597901 1 2 0x325c0000000b6000000004f00, segment 70320128 1 2 0x325c0000000b6000000004f80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_480 : Block grid 28 8 480 488 1068 :=
-  intervalBlock 28 480 b28_480 (by decide +kernel)
+  intervalBlock 28 480 b28_480
 
 def b28_488 : List (ℕ × List Piece) := [
   (131,[segment 21783782 12 2 0xb7100000002180298c9cc7af4a632731e3c00000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc0000004d80, segment 22305038 1 2 0x325c0000000b6000000004e80, segment 70320128 1 2 0x325c0000000b6000000004f00]),
@@ -4043,10 +3764,8 @@ def b28_488 : List (ℕ × List Piece) := [
   (129,[segment 22424221 13 1 0xba00ab154ea2442ac553a870cab154ea1422ac553a8304ab154ea0402ac553a7efcab154e9f3d2ac553a78ecab154e9d3a2ac553a72e4ab154e9c382ac553a6edc0000004a00, segment 70320128 1 2 0x335e0000000ba000000004c80]),
   (129,[segment 22396340 12 1 0x2e802ab7b688b14aadeda22442ab7b68870caadeda21422ab7b688300aadeda1fbe2ab7b687af0aadeda1dba2ab7b6872e0aadeda1bb72ab7b686cd80000004900, segment 23904547 1 2 0x33df0000000bc000000004c00, segment 70320128 1 2 0x33df0000000bc000000004c00]),
   (128,[segment 22754019 12 1 0x2f002b665c68910ad9971a1c32b665c68508ad9971a0c02b665c67ef8ad99719ebc2b665c676e8ad99719cb82b665c66edcad99719b362b665c66ad40000004800, segment 70320128 1 2 0x33df0000000bc000000004b80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_488 : Block grid 28 8 488 496 1038 :=
-  intervalBlock 28 488 b28_488 (by decide +kernel)
+  intervalBlock 28 488 b28_488
 
 def b28_496 : List (ℕ × List Piece) := [
   (127,[segment 22798023 12 1 0x2f002b7bd8e8b14adef63a2442b7bd8e870cadef63a1412b7bd8e80fcadef639f3d2b7bd8e78ecadef639d392b7bd8e70dcadef639b362b7bd8e6ad40000004700, segment 24443270 1 2 0x345f0000000bc000000004a80, segment 70320128 1 2 0x34600000000be000000004b00]),
@@ -4057,10 +3776,8 @@ def b28_496 : List (ℕ × List Piece) := [
   (122,[segment 23147747 12 1 0x2f802c269c68f1cb09a71a3462c269c68b10b09a71a1c22c269c68300b09a719fbe2c269c67aecb09a719d392c269c670dcb09a719b352c269c668cc0000004200, segment 25467108 1 2 0x34e10000000c0000000004780, segment 70320128 1 2 0x35610000000c0000000004800]),
   (120,[segment 22798714 11 1 0xc004adf0bd24482b7c2f48f1cadf0bd23452b7c2f4890cadf0bd21402b7c2f47ef4adf0bd1e3a2b7c2f472dcadf0bd1b352b7c2f468ccadf0bd1931, segment 25621712 1 2 0x34e10000000c0000000004680, segment 70320128 1 2 0x35610000000c0000000004700]),
   (120,[segment 23013687 11 1 0xc004af949ba3c72be526e8d14af949ba2432be526e8500af949b9fbd2be526e78e8af949b9cb72be526e6cd4af949b9a332be526e64c4af949b9830, segment 25759771 1 2 0x35610000000c0000000004600, segment 70320128 1 2 0x35610000000c0000000004680])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_496 : Block grid 28 8 496 504 989 :=
-  intervalBlock 28 496 b28_496 (by decide +kernel)
+  intervalBlock 28 496 b28_496
 
 def b28_504 : List (ℕ × List Piece) := [
   (119,[segment 23462497 13 1 0xc004b30130a3462cc04c28b14b30130a2432cc04c28504b30130a03f2cc04c27cf0b301309dba2cc04c272e0b301309bb62cc04c26ad0b3013099b22cc04c262c4b301309830, segment 25811428 1 2 0x35610000000c0000000004580, segment 70320128 1 2 0x35e10000000c0000000004580]),
@@ -4071,13 +3788,9 @@ def b28_504 : List (ℕ × List Piece) := [
   (107,[segment 23825299 11 1 0xc01cb5c5c9a2c52d717268910b5c5c9a1c32d717268508b5c5c9a0c02d717267ef8b5c5c99ebc2d7172676e8b5c5c99cb82d717266ed8b5c5c99ab5, segment 25510008 0 2 0xd5840000003000, segment 70320128 0 2 0xd7840000003000]),
   (107,[segment 23721143 13 1 0xc024b4fa5ba2c52d3e96e8910b4fa5ba1c32d3e96e8508b4fa5ba0c02d3e96e7ef8b4fa5b9ebc2d3e96e76e8b4fa5b9cb82d3e96e6ed8b4fa5b9ab52d3e96e68d0b4fa5b99b3, segment 25411725 0 3 0x35610000000c0240000000400, segment 70320128 0 3 0x35e10000000c0280000000480]),
   (96,[segment 23979226 7 1 0xc02cb6f26d22442dbc9b4870cb6f26d21422dbc9b48304b6f26d1f3d2dbc9b478ecb6f26d1d39, segment 25302705 0 2 0xd584000000300a, segment 70320128 0 2 0xd584000000300a])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb28_504 : Block grid 28 8 504 512 881 :=
-  intervalBlock 28 504 b28_504 (by decide +kernel)
+  intervalBlock 28 504 b28_504
 
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem band28 : Block grid 28 8 0 512 30458 :=
   (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_000 cb28_008) (EHP.Certificates.SexticBands.join cb28_016 cb28_024)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_032 cb28_040) (EHP.Certificates.SexticBands.join cb28_048 cb28_056))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_064 cb28_072) (EHP.Certificates.SexticBands.join cb28_080 cb28_088)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_096 cb28_104) (EHP.Certificates.SexticBands.join cb28_112 cb28_120)))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_128 cb28_136) (EHP.Certificates.SexticBands.join cb28_144 cb28_152)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_160 cb28_168) (EHP.Certificates.SexticBands.join cb28_176 cb28_184))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_192 cb28_200) (EHP.Certificates.SexticBands.join cb28_208 cb28_216)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_224 cb28_232) (EHP.Certificates.SexticBands.join cb28_240 cb28_248))))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_256 cb28_264) (EHP.Certificates.SexticBands.join cb28_272 cb28_280)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_288 cb28_296) (EHP.Certificates.SexticBands.join cb28_304 cb28_312))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_320 cb28_328) (EHP.Certificates.SexticBands.join cb28_336 cb28_344)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_352 cb28_360) (EHP.Certificates.SexticBands.join cb28_368 cb28_376)))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_384 cb28_392) (EHP.Certificates.SexticBands.join cb28_400 cb28_408)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_416 cb28_424) (EHP.Certificates.SexticBands.join cb28_432 cb28_440))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_448 cb28_456) (EHP.Certificates.SexticBands.join cb28_464 cb28_472)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb28_480 cb28_488) (EHP.Certificates.SexticBands.join cb28_496 cb28_504))))))
 
@@ -4090,10 +3803,8 @@ def b36_000 : List (ℕ × List Piece) := [
   (121,[segment 20335020 12 2 0xbc58000000468026c93588f1c9b24d6234626c93588b109b24d621c226c935883009b24d61fbe26c93587af09b24d61dba26c935872e09b24d61bb626c93586ad00000004680, segment 22422890 1 4 0x34e80000000cf7c0000002f1600000002a000000004700, segment 70320128 1 3 0xd17c0000002f1800000002e000000004780]),
   (122,[segment 20667218 11 6 0x2f1700000012c580000004a9500000012850000000499300000011e009dada922c5276b6a489109dada921c3276b6a485089dada920c1276b6a480fc9dada91f3d276b6a478ec9dada91d39276b6a470e00000004780, segment 22028004 1 3 0xcf7c0000002f19000000030000000004880, segment 70320128 1 3 0xd17c0000002f1a000000032000000004880]),
   (124,[segment 20378814 12 9 0x2e99000000130600000004b9700000012c580000004a9500000012850000000499300000012448000000480026de97c89109b7a5f21c326de97c85089b7a5f20c126de97c81009b7a5f1fbe26de97c7af09b7a5f1dba26de97c72e49b7a5f1c3826de97c6edc0000004800, segment 21632883 1 3 0xcf7c0000002f1b000000134000000004980, segment 70320128 1 3 0xcf7c0000002f1d000000038000000004980])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_000 : Block grid 36 8 0 8 919 :=
-  intervalBlock 36 0 b36_000 (by decide +kernel)
+  intervalBlock 36 0 b36_000
 
 def b36_008 : List (ℕ × List Piece) := [
   (128,[segment 20219343 16 6 0xba6c0000004d190000001305c0000004b150000001284c00000049002690b9e89109a42e7a1c32690b9e85089a42e7a0c12690b9e81009a42e79fbf2690b9e7cf89a42e79ebd2690b9e78f09a42e79dbb2690b9e74e89a42e79cb92690b9e70e09a42e79bb72690b9e6cd80000004900, segment 70320128 2 4 0xd19c000000335e0000000ba780000000e8000000012c540000004a00]),
@@ -4104,10 +3815,8 @@ def b36_008 : List (ℕ × List Piece) := [
   (130,[segment 17888714 11 3 0xb688000000509b00000013400887ae522c5221eb948910887ae521c3221eb948508887ae520c1221eb948100887ae51fbe221eb947af4887ae51e3c221eb9476ec0000004d00, segment 18909596 1 3 0xc9740000002e2800000014e000000004e00, segment 70320128 1 3 0xc9740000002e2800000014e000000004e80]),
   (131,[segment 17696264 11 3 0xb694000000521d00000013800870304224421c0c10870c870304214221c0c108304870304204021c0c107efc8703041f3e21c0c107af48703041e3c21c0c1076ec0000004e00, segment 18413449 1 3 0xc7740000002e2a000000152000000004f00, segment 70320128 1 3 0xc9740000002e2a000000152000000004f00]),
   (131,[segment 16977636 11 3 0xb498000000529e00000013a0081877222c52061dc8891081877221c32061dc8850881877220c12061dc881008187721fbf2061dc87cf88187721ebd2061dc878f00000004e80, segment 17891181 1 3 0xc5700000002dab000000154000000004f80, segment 70320128 1 3 0xc7740000002e2c000000156000000004f80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_008 : Block grid 36 8 8 16 1036 :=
-  intervalBlock 36 8 b36_008 (by decide +kernel)
+  intervalBlock 36 8 b36_008
 
 def b36_016 : List (ℕ × List Piece) := [
   (132,[segment 16738651 10 3 0x2d29000000150800000004f801fed2b689107fb4ada1c31fed2b685087fb4ada0c11fed2b681007fb4ad9fbf1fed2b67cf87fb4ad9ebd1fed2b678f00000004f80, segment 70320128 1 3 0xc5700000002dad000000158000000005000]),
@@ -4118,10 +3827,8 @@ def b36_016 : List (ℕ × List Piece) := [
   (134,[segment 14402748 8 2 0xae9c00000053001b7897881006de25e1fbf00000016cd80000005ab5000000168d000000059b3000000164c80000005300, segment 70320128 1 3 0xbd680000002cb4000000166000000005300]),
   (135,[segment 14348776 9 2 0x2b2800000014e000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c40000005380, segment 70320128 1 3 0xbd680000002cb600000016a000000005380]),
   (135,[segment 14390573 9 2 0x2aa9000000150000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c40000005400, segment 70320128 1 3 0xbb640000002c3700000016c000000005400])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_016 : Block grid 36 8 16 24 1069 :=
-  intervalBlock 36 16 b36_016 (by decide +kernel)
+  intervalBlock 36 16 b36_016
 
 def b36_024 : List (ℕ × List Piece) := [
   (135,[segment 14208826 9 2 0x2a2a000000152000000005cb9000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c80000005480, segment 14687189 1 3 0xb9640000002c39000000170000000005480, segment 70320128 1 3 0xbb640000002c39000000170000000005480]),
@@ -4132,10 +3839,8 @@ def b36_024 : List (ℕ × List Piece) := [
   (137,[segment 13477174 9 2 0x283000000015e000000005d3a000000172e40000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005780, segment 70320128 1 3 0xb1580000002abe00000017a000000005780]),
   (136,[segment 13284480 9 2 0x27b000000015e000000005d3a000000172e40000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005780, segment 70320128 1 3 0xaf540000002a3f00000017c000000005780]),
   (137,[segment 13006799 10 2 0x9cc40000005800000000174e80000005cb9000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c80000005800, segment 70320128 1 3 0xaf540000002a4000000017e000000005800])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_024 : Block grid 36 8 24 32 1092 :=
-  intervalBlock 36 24 b36_024 (by decide +kernel)
+  intervalBlock 36 24 b36_024
 
 def b36_032 : List (ℕ × List Piece) := [
   (136,[segment 12632163 8 2 0x9ac80000005880000000174e80000005cb9000000170e00000005bb700000016cd80000005ab4000000166cc0000005880, segment 70320128 1 3 0xab5000000029c1000000180000000005880]),
@@ -4146,10 +3851,8 @@ def b36_032 : List (ℕ × List Piece) := [
   (134,[segment 10635428 6 3 0x644800000008ed40000005a00000000178f00000005dbb000000174e80000005cb800000016ed40000005a00, segment 70320128 1 3 0xa13c0000002743000000184000000005a00]),
   (132,[segment 10242649 3 4 0x644800000018f1c000000233600000016a000000005d39000000170d80000005a80, segment 70320128 1 2 0x26c3000000184000000005a80]),
   (132,[segment 9825657 3 3 0x18f1800000022b600000016a000000005dba000000172d80000005a80, segment 70320128 1 3 0x19d380000006643000000184000000005a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_032 : Block grid 36 8 32 40 1072 :=
-  intervalBlock 36 32 b36_032 (by decide +kernel)
+  intervalBlock 36 32 b36_032
 
 def b36_040 : List (ℕ × List Piece) := [
   (132,[segment 8870171 3 3 0x18d1000000061b700000016c000000005e3b000000174dc0000005b00, segment 10697929 1 3 0x1993000000065c3000000184000000005b00, segment 70320128 1 2 0x6644000000186000000005b00]),
@@ -4160,10 +3863,8 @@ def b36_040 : List (ℕ × List Piece) := [
   (127,[segment 5598086 2 3 0x6141000000180e00000005b80000000176e00000005b80, segment 7948613 1 3 0x18d1800000062c1000000180000000005b80, segment 8258840 1 2 0x63c3000000184000000005b80, segment 70320128 1 2 0x63c3000000184000000005b80]),
   (125,[segment 5553919 2 2 0x180e00000005b80000000176e00000005b80, segment 7700681 1 2 0x624000000017e000000005b80, segment 70320128 1 2 0x6342000000182000000005b80]),
   (124,[segment 4722097 2 2 0x17ee00000005b80000000176e00000005b80, segment 6700294 1 2 0x61c000000017e000000005b80, segment 70320128 1 2 0x6241000000180000000005b80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_040 : Block grid 36 8 40 48 1025 :=
-  intervalBlock 36 40 b36_040 (by decide +kernel)
+  intervalBlock 36 40 b36_040
 
 def b36_048 : List (ℕ × List Piece) := [
   (123,[segment 3826279 2 2 0x17ce00000005b80000000176e00000005b80, segment 6019858 1 3 0x1850800000060be00000017a000000005b80, segment 6507306 1 2 0x61c1000000180000000005b80, segment 70320128 1 2 0x61c1000000180000000005b80]),
@@ -4174,10 +3875,8 @@ def b36_048 : List (ℕ × List Piece) := [
   (115,[segment 2580230 2 3 0x5d3a000000172d80000005a8000000016ed80000005a80, segment 4070684 1 2 0x5e3b000000174000000005a80, segment 70320128 1 1 0x178000000005a80]),
   (113,[segment 2465977 2 3 0x5cb9000000170d80000005a8000000016edc0000005a80, segment 70320128 1 1 0x174000000005a80]),
   (111,[segment 2332438 2 3 0x5c3800000016ed40000005a0000000016cd80000005a00, segment 3107762 1 1 0x172000000005a00, segment 70320128 1 1 0x174000000005a00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_048 : Block grid 36 8 48 56 936 :=
-  intervalBlock 36 48 b36_048 (by decide +kernel)
+  intervalBlock 36 48 b36_048
 
 def b36_056 : List (ℕ × List Piece) := [
   (110,[segment 2191811 2 3 0x5bb700000016cd40000005a0000000016ad40000005a00, segment 70320128 1 1 0x170000000005a00]),
@@ -4188,10 +3887,8 @@ def b36_056 : List (ℕ × List Piece) := [
   (99,[segment 70320128 1 2 0x58b1000000160000000005800]),
   (97,[segment 70320128 1 2 0x583000000015e000000005780]),
   (94,[segment 70320128 1 1 0x15c000000005700])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_056 : Block grid 36 8 56 64 816 :=
-  intervalBlock 36 56 b36_056 (by decide +kernel)
+  intervalBlock 36 56 b36_056
 
 def b36_064 : List (ℕ × List Piece) := [
   (92,[segment 70320128 1 1 0x15a000000005680]),
@@ -4202,10 +3899,8 @@ def b36_064 : List (ℕ × List Piece) := [
   (80,[segment 70320128 1 1 0x14e000000005380]),
   (77,[segment 70320128 1 2 0x532600000014a000000005280]),
   (74,[segment 70320128 1 1 0x148000000005200])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_064 : Block grid 36 8 64 72 668 :=
-  intervalBlock 36 64 b36_064 (by decide +kernel)
+  intervalBlock 36 64 b36_064
 
 def b36_072 : List (ℕ × List Piece) := [
   (72,[segment 953286 2 2 0x1468c00000051000000001468c0000005100, segment 70320128 1 1 0x148000000005100]),
@@ -4216,10 +3911,8 @@ def b36_072 : List (ℕ × List Piece) := [
   (67,[segment 690000 2 3 0x1fb40000001366c0000004c800150ea074e40000004c80, segment 771209 1 2 0x2033000000134000000004c80, segment 3879524 1 2 0x2032000000134000000004c80, segment 70320128 1 2 0x20ae000000138000000004c80]),
   (71,[segment 1366695 4 4 0x82c40000004c99000000130600000004b80029b54e76ec0a6d539d39029b54e70e00000004b80, segment 4419546 1 3 0x890c000000212f000000130000000004b80, segment 70320128 1 2 0x21ab000000134000000004b80]),
   (69,[segment 2028264 3 2 0x21af00000012a000f79741dba03de5d072e00000004a80, segment 2205998 1 2 0x21ac00000012c000000004a80, segment 4439777 1 2 0x21ac00000012c000000004a80, segment 70320128 1 2 0x222900000012e000000004a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_072 : Block grid 36 8 72 80 533 :=
-  intervalBlock 36 72 b36_072 (by decide +kernel)
+  intervalBlock 36 72 b36_072
 
 def b36_080 : List (ℕ × List Piece) := [
   (70,[segment 2535855 4 2 0x88b4000000498004d635e78ec1358d79d3804d635e6ed80000004980, segment 2911112 1 2 0x22a9000000128000000004980, segment 3325129 1 2 0x22a9000000128000000004980, segment 70320128 1 2 0x22a8000000128000000004980]),
@@ -4230,10 +3923,8 @@ def b36_080 : List (ℕ × List Piece) := [
   (51,[segment 5668246 6 1 0x24a20acfb2c78ec2b3ecb1d390acfb2c70dc2b3ecb1b350acfb2c68cc2b3ecb1932, segment 6277564 0 2 0x9d28000000249c, segment 70320128 0 2 0x9f28000000249c]),
   (54,[segment 6129610 6 1 0x25210bb0f947af42ec3e51e3b0bb0f9474e42ec3e51c360bb0f946ad02ec3e519b2, segment 6848675 0 2 0x9f2c000000251a, segment 70320128 0 2 0xa12c0000002519]),
   (57,[segment 6571865 6 1 0x251f0c88eb27af43223ac9dba0c88eb272dc3223ac9b340c88eb266c83223ac98b0, segment 7419447 0 2 0xa1300000002598, segment 70320128 0 2 0xa3300000002597])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_080 : Block grid 36 8 80 88 494 :=
-  intervalBlock 36 80 b36_080 (by decide +kernel)
+  intervalBlock 36 80 b36_080
 
 def b36_088 : List (ℕ × List Piece) := [
   (60,[segment 7191641 7 1 0x967436de2c9ebd0db78b278f036de2c9dba0db78b272e036de2c9bb50db78b268cc36de2c9931, segment 7983837 0 2 0xa3300000002596, segment 70320128 0 2 0xa5300000002595]),
@@ -4244,10 +3935,8 @@ def b36_088 : List (ℕ × List Piece) := [
   (75,[segment 9314925 9 1 0x9a584711369f3e11c44da7af44711369e3b11c44da74e04711369bb511c44da68c847113698af11c44da5cb4471136962c, segment 10629655 0 3 0x2b550000000a93c000000270c, segment 70320128 0 2 0xab3c000000270b]),
   (76,[segment 9882375 7 1 0x9c504b65839ebc12d960e76e84b65839cb712d960e6cd04b658399b112d960e60bc4b6583972d, segment 11125744 0 2 0xab3c000000270a, segment 70320128 0 2 0xad3c0000002709]),
   (78,[segment 10191315 7 1 0x9c4c4dc0e99ebc13703a676e44dc0e99c3613703a66acc4dc0e9993013703a65eb84dc0e996ac, segment 11612297 0 2 0xad400000002789, segment 70320128 0 2 0xad400000002787])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_088 : Block grid 36 8 88 96 558 :=
-  intervalBlock 36 88 b36_088 (by decide +kernel)
+  intervalBlock 36 88 b36_088
 
 def b36_096 : List (ℕ × List Piece) := [
   (80,[segment 10734000 7 1 0x9e4851e4d81ebc147936076e451e4d81c3614793606acc51e4d8193014793605eb851e4d816ac, segment 12102263 0 2 0xad400000002787, segment 70320128 0 2 0xaf400000002786]),
@@ -4258,10 +3947,8 @@ def b36_096 : List (ℕ × List Piece) := [
   (89,[segment 12656179 8 1 0x280c1823c667cf8608f199e3b1823c6674e0608f199bb41823c6666c4608f19982e1823c665ab0608f1995aa, segment 14360618 0 2 0xb1440000002800, segment 70320128 0 2 0xb1440000002800]),
   (90,[segment 12936713 7 1 0xa02c62b3049e3b18acc1274e062b3049bb418acc1266c062b30497ad18acc1258ac62b3049529, segment 14781096 1 2 0x2c510000000a00062b3048080, segment 70320128 0 2 0xb3440000002800]),
   (92,[segment 13373415 8 1 0x280a1981fce7cf86607f39e3a1981fce72dc6607f39b331981fce64c06607f397ad1981fce58ac6607f39529, segment 15216587 1 2 0x2c510000000a0000000004100, segment 70320128 1 2 0x2cd10000000a0000000004180])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_096 : Block grid 36 8 96 104 693 :=
-  intervalBlock 36 96 b36_096 (by decide +kernel)
+  intervalBlock 36 96 b36_096
 
 def b36_104 : List (ℕ × List Piece) := [
   (93,[segment 13714597 8 1 0x28091a2894a7cf868a2529e3a1a2894a72dc68a2529b331a2894a64c068a25297ad1a2894a58ac68a2529529, segment 15620984 1 2 0x2c520000000a2000000004180, segment 70320128 1 2 0x2cd20000000a2000000004200]),
@@ -4272,10 +3959,8 @@ def b36_104 : List (ℕ × List Piece) := [
   (101,[segment 14894580 8 1 0x28051c68be87cf471a2fa1e391c68be870d471a2fa1a311c68be860b471a2fa162a1c68be852a071a2fa13a6, segment 17488892 1 3 0xb5680000002cd20000000a2000000004480, segment 70320128 1 2 0x2d520000000a2000000004580]),
   (100,[segment 15079379 7 1 0xa014730be99ebb1cc2fa674d8730be99ab11cc2fa660b4730be9962a1cc2fa652a0730be993a6, segment 17830681 1 2 0x2c520000000a2000000004500, segment 70320128 1 2 0x2d520000000a2000000004600]),
   (102,[segment 15461095 8 1 0x28041d7d5ce7cf475f5739e391d7d5ce70d475f5739a311d7d5ce60b475f573962a1d7d5ce52a075f57393a6, segment 18165961 1 3 0xb5680000002c520000000a2000000004580, segment 70320128 1 2 0x2d520000000a2000000004680])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_104 : Block grid 36 8 104 112 784 :=
-  intervalBlock 36 104 b36_104 (by decide +kernel)
+  intervalBlock 36 104 b36_104
 
 def b36_112 : List (ℕ × List Piece) := [
   (102,[segment 15976026 9 1 0xa00c79e32d1f3e1e78cb47af479e32d1e3a1e78cb472d879e32d1ab21e78cb462b879e32d16ab1e78cb454a479e32d1427, segment 18496470 1 2 0x2c520000000a2000000004600, segment 70320128 1 2 0x2cd20000000a2000000004700]),
@@ -4286,10 +3971,8 @@ def b36_112 : List (ℕ × List Piece) := [
   (106,[segment 17370776 9 1 0x9e0484874c1e3b2121d3074e084874c1bb42121d3066c000000057ad000000158a800000054a700000014c9000000051a2, segment 20039892 1 2 0x2bd10000000a0000000004880, segment 70320128 1 2 0x2c510000000a0000000004980]),
   (108,[segment 17452385 9 1 0x9e048526b09dba2149ac272d88526b09ab22149ac262b800000056ab0000001549c000000532400000014684000000501f, segment 20539395 1 3 0xb1600000002bd10000000a0000000004900, segment 70320128 1 2 0x2c510000000a0000000004a80]),
   (107,[segment 17105829 7 1 0x9c048281d29db820a074a6ecc000000592f00000015cac000000552600000014a88000000509f, segment 20955294 1 3 0xaf5c0000002b5000000009e000000004900, segment 70320128 1 2 0x2c510000000a0000000004b00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_112 : Block grid 36 8 112 120 842 :=
-  intervalBlock 36 112 b36_112 (by decide +kernel)
+  intervalBlock 36 112 b36_112
 
 def b36_120 : List (ℕ × List Piece) := [
   (110,[segment 19073890 11 1 0x9c009185b11cb924616c46cd40000005a33000000164c4000000582e00000015aac000000552800000014e940000005223000000144840000004380, segment 21486347 1 2 0x2bd000000009e000000004a80, segment 70320128 1 2 0x2c5000000009e000000004b80]),
@@ -4300,10 +3983,8 @@ def b36_120 : List (ℕ × List Piece) := [
   (113,[segment 21979070 10 1 0x2580000000168d000000059b3000000164c8000000582f00000015cb4000000562b000000154a000000053a600000014a900000004a00, segment 23608385 1 2 0x2ace00000009a000000004d00, segment 70320128 1 2 0x2b4e00000009a000000004e00]),
   (114,[segment 22483413 10 1 0x2580000000166cc0000005932000000162c400000057ae00000015ab000000055aa000000152a000000053a600000014a900000004b00, segment 23991159 1 2 0x2ace00000009a000000004d80, segment 70320128 1 2 0x2ace00000009a000000004e80]),
   (114,[segment 22921177 9 1 0x940000000059b3000000164c800000057ae00000015ab000000055aa000000152a000000053a600000014a900000004c00, segment 24374981 1 2 0x2a4d000000098000000004e00, segment 70320128 1 2 0x2ace00000009a000000004f00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_120 : Block grid 36 8 120 128 897 :=
-  intervalBlock 36 120 b36_120 (by decide +kernel)
+  intervalBlock 36 120 b36_120
 
 def b36_128 : List (ℕ × List Piece) := [
   (114,[segment 23441765 10 1 0x2480000000164c800000058b1000000160c000000057af00000015cb4000000562b000000154a4000000542700000014c940000004c80, segment 24664615 1 2 0x29cd000000098000000004e80, segment 70320128 1 2 0x2a4d000000098000000004f00]),
@@ -4314,10 +3995,8 @@ def b36_128 : List (ℕ × List Piece) := [
   (112,[segment 24776662 9 2 0x634600000008a0000000057af00000015cb800000056ad000000158b000000055ab000000154a800000054a800000014e9c0000004f80, segment 25566702 1 2 0x27ca000000092000000004f80, segment 70320128 1 2 0x284a000000092000000004f80]),
   (112,[segment 24851028 8 1 0x228000000015cb800000056ad000000158b000000055ab000000154a4000000542700000014c980000005000, segment 25706322 1 2 0x2749000000090000000005000, segment 70320128 1 2 0x27c9000000090000000005000]),
   (112,[segment 25144121 10 1 0x220000000015cb800000056ad000000158b000000055ab000000154a800000054a9000000150a000000053a700000014c980000005080, segment 70320128 1 2 0x66c800000008e000000005080])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_128 : Block grid 36 8 128 136 903 :=
-  intervalBlock 36 128 b36_128 (by decide +kernel)
+  intervalBlock 36 128 b36_128
 
 def b36_136 : List (ℕ × List Piece) := [
   (112,[segment 25149283 9 1 0x8600000000572e00000015ab4000000562c000000156ac000000552a000000152a000000053a700000014c980000005100, segment 70320128 1 2 0x664700000008c000000005100]),
@@ -4328,10 +4007,8 @@ def b36_136 : List (ℕ × List Piece) := [
   (110,[segment 24599494 5 2 0x5fbf00000007c00000000572e000000158ac0000005529000000150980000005280, segment 26346956 1 2 0x23c3000000084000000005280, segment 70320128 1 2 0x63c3000000084000000005280]),
   (108,[segment 24916187 5 2 0x5f3e00000007a0000000056ad000000156a800000054a800000014e980000005280, segment 70320128 1 2 0x62c2000000082000000005280]),
   (107,[segment 24646149 5 2 0x5ebd0000000780000000056ad000000156a800000054a800000014e980000005280, segment 70320128 1 2 0x6241000000080000000005280])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_136 : Block grid 36 8 136 144 881 :=
-  intervalBlock 36 136 b36_136 (by decide +kernel)
+  intervalBlock 36 136 b36_136
 
 def b36_144 : List (ℕ × List Piece) := [
   (106,[segment 23541096 4 2 0x178f00000001d8000000015cb800000055aa0000001529c0000005300, segment 26401707 1 2 0x613f00000007c000000005300, segment 70320128 1 2 0x61c000000007e000000005300]),
@@ -4342,10 +4019,8 @@ def b36_144 : List (ℕ × List Piece) := [
   (98,[segment 21800200 3 2 0x5b35000000068000000005529000000150980000005280, segment 26120479 1 2 0x5db9000000070000000005280, segment 70320128 1 2 0x5e3a000000172000000005280]),
   (96,[segment 21914056 3 2 0x5ab5000000066000000005529000000150980000005280, segment 25930557 1 2 0x5cb700000016c000000005280, segment 70320128 1 2 0x5d3800000016e000000005280]),
   (95,[segment 20571018 3 2 0x59b2000000062000000005529000000150980000005280, segment 25609431 1 2 0x5c3600000006a000000005280, segment 70320128 1 2 0x5cb700000016c000000005280])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_144 : Block grid 36 8 144 152 806 :=
-  intervalBlock 36 144 b36_144 (by decide +kernel)
+  intervalBlock 36 144 b36_144
 
 def b36_152 : List (ℕ × List Piece) := [
   (91,[segment 20525891 3 1 0x600000000054a800000014e940000005200, segment 25623863 1 2 0x5b34000000166000000005200, segment 70320128 1 1 0x16a000000005200]),
@@ -4356,10 +4031,8 @@ def b36_152 : List (ℕ × List Piece) := [
   (80,[segment 18571503 3 2 0x55290000000500000000052a5000000146880000005080, segment 24015514 1 2 0x56ac000000156000000005080, segment 70320128 1 1 0x15a000000005080]),
   (77,[segment 17501340 3 2 0x542700000004c000000005224000000144840000005000, segment 23711986 1 2 0x55aa000000152000000005000, segment 70320128 1 1 0x156000000005000]),
   (74,[segment 15952135 3 2 0x53250000000480000000051a3000000142800000004f80, segment 23217078 1 2 0x54a800000014e000000004f80, segment 70320128 1 1 0x152000000004f80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_152 : Block grid 36 8 152 160 665 :=
-  intervalBlock 36 152 b36_152 (by decide +kernel)
+  intervalBlock 36 152 b36_152
 
 def b36_160 : List (ℕ × List Piece) := [
   (70,[segment 17121424 2 2 0x1488c00000011000000001407c0000004f00, segment 22404723 1 1 0x14c000000004f00, segment 70320128 1 1 0x14e000000004f00]),
@@ -4370,10 +4043,8 @@ def b36_160 : List (ℕ × List Piece) := [
   (49,[segment 21226775 2 2 0x132600000000b8000000012c580000004a80, segment 70320128 1 1 0x134000000004a80]),
   (43,[segment 18032482 1 2 0x4b1600000002a000000004980, segment 70320128 1 1 0x12c000000004980]),
   (36,[segment 16733627 1 2 0x4912000000022000000004800, segment 70320128 1 1 0x124000000004800])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_160 : Block grid 36 8 160 168 439 :=
-  intervalBlock 36 160 b36_160 (by decide +kernel)
+  intervalBlock 36 160 b36_160
 
 def b36_168 : List (ℕ × List Piece) := [
   (28,[segment 16167963 1 2 0x470e00000001a000000004600, segment 70320128 1 1 0x11c000000004600]),
@@ -4384,10 +4055,8 @@ def b36_168 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_168 : Block grid 36 8 168 176 45 :=
-  intervalBlock 36 168 b36_168 (by decide +kernel)
+  intervalBlock 36 168 b36_168
 
 def b36_176 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4398,10 +4067,8 @@ def b36_176 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_176 : Block grid 36 8 176 184 0 :=
-  intervalBlock 36 176 b36_176 (by decide +kernel)
+  intervalBlock 36 176 b36_176
 
 def b36_184 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4412,10 +4079,8 @@ def b36_184 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_184 : Block grid 36 8 184 192 0 :=
-  intervalBlock 36 184 b36_184 (by decide +kernel)
+  intervalBlock 36 184 b36_184
 
 def b36_192 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4426,10 +4091,8 @@ def b36_192 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_192 : Block grid 36 8 192 200 0 :=
-  intervalBlock 36 192 b36_192 (by decide +kernel)
+  intervalBlock 36 192 b36_192
 
 def b36_200 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4440,10 +4103,8 @@ def b36_200 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_200 : Block grid 36 8 200 208 0 :=
-  intervalBlock 36 200 b36_200 (by decide +kernel)
+  intervalBlock 36 200 b36_200
 
 def b36_208 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4454,10 +4115,8 @@ def b36_208 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_208 : Block grid 36 8 208 216 0 :=
-  intervalBlock 36 208 b36_208 (by decide +kernel)
+  intervalBlock 36 208 b36_208
 
 def b36_216 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4468,10 +4127,8 @@ def b36_216 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_216 : Block grid 36 8 216 224 0 :=
-  intervalBlock 36 216 b36_216 (by decide +kernel)
+  intervalBlock 36 216 b36_216
 
 def b36_224 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4482,10 +4139,8 @@ def b36_224 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_224 : Block grid 36 8 224 232 0 :=
-  intervalBlock 36 224 b36_224 (by decide +kernel)
+  intervalBlock 36 224 b36_224
 
 def b36_232 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4496,10 +4151,8 @@ def b36_232 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (7,[segment 242574 2 1 0x689007671c183001d9c7058b, segment 70320128 0 1 0x708])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_232 : Block grid 36 8 232 240 7 :=
-  intervalBlock 36 232 b36_232 (by decide +kernel)
+  intervalBlock 36 232 b36_232
 
 def b36_240 : List (ℕ × List Piece) := [
   (11,[segment 592895 1 1 0x1e1c0485ff860b, segment 70320128 0 1 0x785]),
@@ -4510,10 +4163,8 @@ def b36_240 : List (ℕ × List Piece) := [
   (16,[segment 2225985 1 1 0x1e04000000450a, segment 70320128 0 1 0x780]),
   (16,[segment 2540856 1 1 0x1e040000004489, segment 70320128 0 1 0x780]),
   (15,[segment 2971053 1 1 0x1c040000004489, segment 70320128 0 1 0x700])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_240 : Block grid 36 8 240 248 121 :=
-  intervalBlock 36 240 b36_240 (by decide +kernel)
+  intervalBlock 36 240 b36_240
 
 def b36_248 : List (ℕ × List Piece) := [
   (18,[segment 3456626 1 1 0x1a000000004180, segment 70320128 1 1 0x1a000000004180]),
@@ -4524,10 +4175,8 @@ def b36_248 : List (ℕ × List Piece) := [
   (12,[segment 2865198 1 2 0x4305000000108000000004200, segment 70320128 1 1 0x10c000000004200]),
   (9,[segment 70320128 1 2 0x4204000000106000000004180]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_248 : Block grid 36 8 248 256 105 :=
-  intervalBlock 36 248 b36_248 (by decide +kernel)
+  intervalBlock 36 248 b36_248
 
 def b36_256 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4538,10 +4187,8 @@ def b36_256 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_256 : Block grid 36 8 256 264 0 :=
-  intervalBlock 36 256 b36_256 (by decide +kernel)
+  intervalBlock 36 256 b36_256
 
 def b36_264 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4552,10 +4199,8 @@ def b36_264 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_264 : Block grid 36 8 264 272 0 :=
-  intervalBlock 36 264 b36_264 (by decide +kernel)
+  intervalBlock 36 264 b36_264
 
 def b36_272 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4566,10 +4211,8 @@ def b36_272 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_272 : Block grid 36 8 272 280 0 :=
-  intervalBlock 36 272 b36_272 (by decide +kernel)
+  intervalBlock 36 272 b36_272
 
 def b36_280 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4580,10 +4223,8 @@ def b36_280 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_280 : Block grid 36 8 280 288 0 :=
-  intervalBlock 36 280 b36_280 (by decide +kernel)
+  intervalBlock 36 280 b36_280
 
 def b36_288 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4594,10 +4235,8 @@ def b36_288 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_288 : Block grid 36 8 288 296 0 :=
-  intervalBlock 36 288 b36_288 (by decide +kernel)
+  intervalBlock 36 288 b36_288
 
 def b36_296 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4608,10 +4247,8 @@ def b36_296 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_296 : Block grid 36 8 296 304 0 :=
-  intervalBlock 36 296 b36_296 (by decide +kernel)
+  intervalBlock 36 296 b36_296
 
 def b36_304 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4622,10 +4259,8 @@ def b36_304 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_304 : Block grid 36 8 304 312 0 :=
-  intervalBlock 36 304 b36_304 (by decide +kernel)
+  intervalBlock 36 304 b36_304
 
 def b36_312 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4636,10 +4271,8 @@ def b36_312 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_312 : Block grid 36 8 312 320 0 :=
-  intervalBlock 36 312 b36_312 (by decide +kernel)
+  intervalBlock 36 312 b36_312
 
 def b36_320 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4650,10 +4283,8 @@ def b36_320 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_320 : Block grid 36 8 320 328 0 :=
-  intervalBlock 36 320 b36_320 (by decide +kernel)
+  intervalBlock 36 320 b36_320
 
 def b36_328 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4664,10 +4295,8 @@ def b36_328 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_328 : Block grid 36 8 328 336 0 :=
-  intervalBlock 36 328 b36_328 (by decide +kernel)
+  intervalBlock 36 328 b36_328
 
 def b36_336 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4678,10 +4307,8 @@ def b36_336 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (15,[segment 70320128 1 2 0x438700000010c000000004300]),
   (24,[segment 70320128 1 3 0x11830000000458b000000114000000004500])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_336 : Block grid 36 8 336 344 39 :=
-  intervalBlock 36 336 b36_336 (by decide +kernel)
+  intervalBlock 36 336 b36_336
 
 def b36_344 : List (ℕ × List Piece) := [
   (30,[segment 12279604 1 2 0x478e00000011a000000004680, segment 70320128 1 1 0x11e000000004680]),
@@ -4692,10 +4319,8 @@ def b36_344 : List (ℕ × List Piece) := [
   (52,[segment 13535345 2 2 0x136680000000c8000000012e580000004a80, segment 17610179 1 2 0x4e9d000000138000000004a80, segment 70320128 1 1 0x13a000000004a80]),
   (53,[segment 16484324 2 2 0x13a700000000d80000000130600000004a80, segment 70320128 1 1 0x13c000000004a80]),
   (56,[segment 16785002 2 3 0x4f9f00000013c780000000e80000000132640000004b00, segment 70320128 1 1 0x140000000004b00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_344 : Block grid 36 8 344 352 360 :=
-  intervalBlock 36 344 b36_344 (by decide +kernel)
+  intervalBlock 36 344 b36_344
 
 def b36_352 : List (ℕ × List Piece) := [
   (59,[segment 15372988 2 2 0x1407c0000000f00000000132600000004b80, segment 18869414 1 2 0x51a2000000142000000004b80, segment 70320128 1 1 0x144000000004b80]),
@@ -4706,10 +4331,8 @@ def b36_352 : List (ℕ × List Piece) := [
   (67,[segment 17590690 2 2 0x14e9c0000001300000000134640000004c00, segment 70320128 1 1 0x52000000004c00]),
   (71,[segment 17196480 4 2 0x150a0000000138000000013c780000004e1b000000134640000004c00, segment 18831785 1 2 0x56ab000000054000000004c00, segment 70320128 1 2 0x56ab000000054000000004c00]),
   (69,[segment 17941395 4 1 0x148000000013a740000004e1c0000001366c0000004b80, segment 70320128 1 1 0x58000000004b80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_352 : Block grid 36 8 352 360 517 :=
-  intervalBlock 36 352 b36_352 (by decide +kernel)
+  intervalBlock 36 352 b36_352
 
 def b36_360 : List (ℕ × List Piece) := [
   (73,[segment 17945483 7 1 0x54000000004e9d000000138700000004d9b000000134680000004c99000000130600000004b80, segment 70320128 1 2 0x582e00000005a000000004b80]),
@@ -4720,10 +4343,8 @@ def b36_360 : List (ℕ × List Piece) := [
   (75,[segment 16716662 8 1 0x178000000013e7c0000004f1e00000013a740000004e1c0000001366c0000004d1a000000132640000004980, segment 70320128 1 2 0x1b33000000064000000004980]),
   (75,[segment 16502094 8 1 0x180000000013e7c0000004f1e00000013a740000004e1c0000001366c0000004d1a000000132640000004900, segment 70320128 1 2 0x1bb3000000064000000004900]),
   (75,[segment 16037038 8 1 0x1880000000140800000004f9f00000013c780000004e9d000000138700000004d9b000000134680000004880, segment 16493432 1 2 0x1c34000000066000000004880, segment 70320128 1 2 0x1c34000000066000000004880])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_360 : Block grid 36 8 360 368 593 :=
-  intervalBlock 36 360 b36_360 (by decide +kernel)
+  intervalBlock 36 360 b36_360
 
 def b36_368 : List (ℕ × List Piece) := [
   (74,[segment 15542023 8 1 0x190000000014284000000502000000013e7c0000004f1e00000013a740000004e1c0000001366c0000004780, segment 16149312 1 2 0x1c35000000068000000004800, segment 70320128 1 2 0x1cb5000000068000000004880]),
@@ -4734,10 +4355,8 @@ def b36_368 : List (ℕ × List Piece) := [
   (72,[segment 10927978 5 1 0x6a04535fb514a614d7ed44a88000000509d000000138600000004b94, segment 14057993 1 2 0x1db700000006c000000004580, segment 14262315 1 1 0x6e000000004780, segment 70320128 1 1 0x6e000000004780]),
   (75,[segment 11293560 7 1 0x6c045629bc1427158a6f04c9000000051a1000000140740000004e19000000130580000004a94, segment 13804361 2 2 0x78e00000001b8000000013e7c0000004600, segment 70320128 1 2 0x1eb800000006e000000004700]),
   (74,[segment 10840617 6 1 0x1b0114ad45252a052b51493a400000014684000000501d000000138640000004c16, segment 13301652 2 2 0x78e00000001b80000000142840000004580, segment 70320128 1 2 0x1eb9000000070000000004680])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_368 : Block grid 36 8 368 376 592 :=
-  intervalBlock 36 368 b36_368 (by decide +kernel)
+  intervalBlock 36 368 b36_368
 
 def b36_376 : List (ℕ × List Piece) := [
   (72,[segment 10376643 5 1 0x6c084f2ae1942513cab864884000000501d000000138640000004c16, segment 12913597 1 2 0x1e3800000006e000000004500, segment 70320128 1 2 0x1f39000000070000000004680]),
@@ -4748,10 +4367,8 @@ def b36_376 : List (ℕ × List Piece) := [
   (71,[segment 9288176 7 1 0x701446dcf815aa11b73e0529846dcf812a211b73e0427c0000004f1d0000001386c0000004d19, segment 10705324 2 2 0x7ce80000001c80000000142840000004300, segment 70320128 1 2 0x1fba000000072000000004400]),
   (69,[segment 8769399 6 1 0x1c0610b9eee549842e7bb92a20000001427c0000004f1d0000001386c0000004d19, segment 10277696 1 2 0x1f3a000000072000000004280, segment 70320128 1 2 0x1fba000000072000000004380]),
   (68,[segment 8380846 5 1 0x70183ff0d7162a0ffc35c52943ff0d712210ffc35c40780000004e9c, segment 9880607 1 2 0x1f3a000000072000000004200, segment 70320128 1 2 0x1fba000000072000000004300])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_376 : Block grid 36 8 376 384 570 :=
-  intervalBlock 36 376 b36_376 (by decide +kernel)
+  intervalBlock 36 376 b36_376
 
 def b36_384 : List (ℕ × List Piece) := [
   (68,[segment 7971244 5 1 0x701c3cd0d616290f3435850903cd0d611a00f343583e740000004e1b, segment 9444713 1 3 0x7efc0000001f3a000000072000000004180, segment 70320128 1 2 0x1fba000000072000000004280]),
@@ -4762,10 +4379,8 @@ def b36_384 : List (ℕ × List Piece) := [
   (60,[segment 5890011 4 1 0x1b8c0b3bfb65ab02cefed95a60b3bfb64a842cefed901e, segment 7123603 0 3 0x1f3e00000007ae40000001c03, segment 70320128 0 2 0x7ce40000001c01]),
   (58,[segment 5693236 4 1 0x1b8d0adbe6858a02b6f9a13a30adbe6844802b6f9a0f9e, segment 6663794 0 2 0x7ae40000001c04, segment 70320128 0 2 0x7ce40000001c03]),
   (55,[segment 5168205 3 1 0x6e38276e26962909db89a5090276e2691a0, segment 6165016 0 2 0x78e40000001c06, segment 70320128 0 2 0x7ae40000001c04])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_384 : Block grid 36 8 384 392 495 :=
-  intervalBlock 36 384 b36_384 (by decide +kernel)
+  intervalBlock 36 384 b36_384
 
 def b36_392 : List (ℕ × List Piece) := [
   (54,[segment 4933039 4 1 0x1b8f0968b5e56a025a2d793a40968b5e468425a2d7901f, segment 5692372 0 2 0x78e40000001c07, segment 70320128 0 2 0x7ae40000001c06]),
@@ -4776,10 +4391,8 @@ def b36_392 : List (ℕ × List Piece) := [
   (41,[segment 2826203 4 1 0x1a160563fb656ac158fed95270563fb64c90158fed91a2, segment 70320128 0 2 0x70d80000001a90]),
   (38,[segment 2284251 3 1 0x6660116d6d95a8045b5b64e90116d6d91a2, segment 2668639 1 2 0x1bb50000000684c145c2f93a7, segment 70320128 0 2 0x6ed40000001a12]),
   (34,[segment 1862934 3 1 0x64680e368b15a9038da2c50940e368b1223, segment 2159728 0 2 0x6cd00000001995, segment 70320128 0 2 0x6cd00000001994])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_392 : Block grid 36 8 392 400 358 :=
-  intervalBlock 36 392 b36_392 (by decide +kernel)
+  intervalBlock 36 392 b36_392
 
 def b36_400 : List (ℕ × List Piece) := [
   (27,[segment 1368512 1 1 0x62700a70e014a5, segment 1634071 0 1 0x1918, segment 70320128 0 1 0x1917]),
@@ -4790,10 +4403,8 @@ def b36_400 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_400 : Block grid 36 8 400 408 73 :=
-  intervalBlock 36 400 b36_400 (by decide +kernel)
+  intervalBlock 36 400 b36_400
 
 def b36_408 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4804,10 +4415,8 @@ def b36_408 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_408 : Block grid 36 8 408 416 0 :=
-  intervalBlock 36 408 b36_408 (by decide +kernel)
+  intervalBlock 36 408 b36_408
 
 def b36_416 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4818,10 +4427,8 @@ def b36_416 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_416 : Block grid 36 8 416 424 0 :=
-  intervalBlock 36 416 b36_416 (by decide +kernel)
+  intervalBlock 36 416 b36_416
 
 def b36_424 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -4832,10 +4439,8 @@ def b36_424 : List (ℕ × List Piece) := [
   (34,[segment 14446041 1 2 0x4891000000020000000004780, segment 70320128 1 1 0x122000000004780]),
   (42,[segment 16983456 2 3 0x4a950000001285000000009800000001264c0000004900, segment 70320128 1 1 0x12c000000004900]),
   (48,[segment 16112543 2 2 0x1305c0000000b0000000012c580000004a80, segment 70320128 1 1 0x132000000004a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_424 : Block grid 36 8 424 432 161 :=
-  intervalBlock 36 424 b36_424 (by decide +kernel)
+  intervalBlock 36 424 b36_424
 
 def b36_432 : List (ℕ × List Piece) := [
   (54,[segment 13742857 2 3 0x4d9b000000134680000000c80000000132640000004c00, segment 70320128 1 1 0x138000000004c00]),
@@ -4846,10 +4451,8 @@ def b36_432 : List (ℕ × List Piece) := [
   (75,[segment 9930273 2 2 0x14c940000001200000000146880000005080, segment 15450041 1 2 0x542800000014e000000005080, segment 70320128 1 1 0x152000000005080]),
   (79,[segment 8974619 2 2 0x1509c000000130000000014a900000005180, segment 11992916 2 1 0x548000000014a940000005180, segment 14483485 1 1 0x154000000005180, segment 70320128 1 1 0x156000000005180]),
   (81,[segment 10838109 2 2 0x152a0000000138000000014c940000005200, segment 15388452 1 1 0x156000000005200, segment 70320128 1 1 0x15a000000005200])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_432 : Block grid 36 8 432 440 548 :=
-  intervalBlock 36 432 b36_432 (by decide +kernel)
+  intervalBlock 36 432 b36_432
 
 def b36_440 : List (ℕ × List Piece) := [
   (85,[segment 9579037 2 2 0x156a800000014800000001509c0000005300, segment 14326488 1 2 0x56ad000000158000000005300, segment 70320128 1 1 0x15c000000005300]),
@@ -4860,10 +4463,8 @@ def b36_440 : List (ℕ × List Piece) := [
   (98,[segment 11748298 2 3 0x59b3000000164c0000000178000000015ab00000005580, segment 16332812 1 1 0x16a000000005580, segment 70320128 1 1 0x16e000000005580]),
   (100,[segment 12218491 2 2 0x168c4000000180000000015cb40000005600, segment 16532818 1 1 0x16c000000005600, segment 70320128 1 1 0x170000000005600]),
   (104,[segment 10778561 2 3 0x5b3600000016acc0000001900000000160b80000005680, segment 15579173 1 2 0x5cb800000016e000000005680, segment 16703419 1 1 0x172000000005680, segment 70320128 1 1 0x174000000005680])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_440 : Block grid 36 8 440 448 755 :=
-  intervalBlock 36 440 b36_440 (by decide +kernel)
+  intervalBlock 36 440 b36_440
 
 def b36_448 : List (ℕ × List Piece) := [
   (106,[segment 11170170 2 3 0x5bb700000016cd00000001980000000162bc0000005700, segment 16848637 1 2 0x5d39000000170000000005700, segment 70320128 1 1 0x176000000005700]),
@@ -4874,10 +4475,8 @@ def b36_448 : List (ℕ × List Piece) := [
   (115,[segment 15007682 2 2 0x17ae80000001c80000000168c40000005800, segment 19395554 1 2 0x613f00000017c000000005800, segment 70320128 1 1 0x182000000005800]),
   (117,[segment 13721119 2 2 0x17cf00000001d8000000016ac80000005880, segment 18926983 1 2 0x61bf00000017c000000005880, segment 19520753 1 2 0x62c2000000182000000005880, segment 70320128 1 1 0x184000000005880]),
   (120,[segment 15036646 3 2 0x5fbd000000078000000005bb600000016ac80000005880, segment 19602484 1 2 0x62c1000000180000000005880, segment 70320128 1 2 0x6343000000184000000005880])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_448 : Block grid 36 8 448 456 902 :=
-  intervalBlock 36 448 b36_448 (by decide +kernel)
+  intervalBlock 36 448 b36_448
 
 def b36_456 : List (ℕ × List Piece) := [
   (121,[segment 16181709 3 2 0x603e00000007a000000005bb600000016ac80000005880, segment 20559829 1 2 0x6342000000182000000005880, segment 70320128 1 2 0x6444000000186000000005880]),
@@ -4888,10 +4487,8 @@ def b36_456 : List (ℕ × List Piece) := [
   (128,[segment 18681207 3 2 0x6344000000086000000005c3700000016cc80000005880, segment 22400198 1 2 0x66c800000008e000000005880, segment 70320128 1 2 0x6749000000090000000005880]),
   (129,[segment 19386288 3 2 0x63c600000008a000000005c3700000016cc80000005880, segment 22712453 1 2 0x6749000000090000000005880, segment 70320128 1 2 0x67cb000000094000000005880]),
   (131,[segment 19258059 3 2 0x644700000008c000000005cb700000016cc80000005880, segment 22979910 1 3 0x1a14000000067ca000000092000000005880, segment 70320128 1 2 0x68cc000000096000000005880])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_456 : Block grid 36 8 456 464 1009 :=
-  intervalBlock 36 456 b36_456 (by decide +kernel)
+  intervalBlock 36 456 b36_456
 
 def b36_464 : List (ℕ × List Piece) := [
   (131,[segment 20603215 3 2 0x64c800000008e000000005c3600000016ac40000005800, segment 23296918 1 2 0x68cc000000096000000005800, segment 70320128 1 2 0x694d000000098000000005800]),
@@ -4902,10 +4499,8 @@ def b36_464 : List (ℕ × List Piece) := [
   (135,[segment 23267048 6 3 0x66cd0000001991c0000002300000000172e40000005c3800000016cd40000005a32000000162bc0000005700, segment 70320128 1 2 0x6bd10000000a0000000005700]),
   (135,[segment 23732386 7 3 0x19d3800000026c700000008c000000005c3800000016edc0000005b35000000168cc0000005931000000160bc0000005680, segment 70320128 1 2 0x2c520000000a2000000005680]),
   (136,[segment 23870723 8 3 0x67cf00000009d1c0000002300000000170e00000005bb700000016cd80000005ab4000000166c800000058b000000015ebc0000005680, segment 70320128 1 2 0x2cd20000000a2000000005680])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_464 : Block grid 36 8 464 472 1072 :=
-  intervalBlock 36 464 b36_464 (by decide +kernel)
+  intervalBlock 36 464 b36_464
 
 def b36_472 : List (ℕ × List Piece) := [
   (136,[segment 23622765 8 2 0x9f180000002280000000172e40000005c3800000016edc0000005ab4000000166c800000058b000000015eb80000005600, segment 24694460 1 2 0x2d530000000a4000000005600, segment 70320128 1 2 0x2d530000000a4000000005600]),
@@ -4916,10 +4511,8 @@ def b36_472 : List (ℕ × List Piece) := [
   (135,[segment 23859871 12 2 0xa7240000002400000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb80000005380, segment 70320128 1 2 0x2f570000000ac000000005380]),
   (135,[segment 23837391 12 2 0xa9280000002480000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb80000005300, segment 70320128 1 2 0x2fd70000000ac000000005300]),
   (134,[segment 23793343 11 2 0x2acd000000098000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc0000005280, segment 70320128 1 2 0x2fd80000000ae000000005280])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_472 : Block grid 36 8 472 480 1081 :=
-  intervalBlock 36 472 b36_472 (by decide +kernel)
+  intervalBlock 36 472 b36_472
 
 def b36_480 : List (ℕ × List Piece) := [
   (134,[segment 23705317 11 2 0x2b520000000a2000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc0000005200, segment 24309463 1 2 0x30580000000ae000000005200, segment 70320128 1 2 0x30590000000b0000000005200]),
@@ -4930,10 +4523,8 @@ def b36_480 : List (ℕ × List Piece) := [
   (132,[segment 22652666 12 1 0x2c80000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb80000004f00, segment 23385788 1 2 0x31db0000000b4000000004f80, segment 70320128 1 2 0x31db0000000b4000000005000]),
   (131,[segment 22430276 12 1 0x2d00000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb80000004e00, segment 23124138 1 2 0x31dc0000000b6000000004f00, segment 70320128 1 2 0x31dc0000000b6000000004f80]),
   (131,[segment 22016586 13 1 0xb4000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc000000572e00000015ab40000004d80, segment 22821720 1 2 0x325c0000000b6000000004e80, segment 70320128 1 2 0x325c0000000b6000000004f00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_480 : Block grid 36 8 480 488 1059 :=
-  intervalBlock 36 480 b36_480 (by decide +kernel)
+  intervalBlock 36 480 b36_480
 
 def b36_488 : List (ℕ × List Piece) := [
   (130,[segment 22187468 13 1 0xb600a946e61f3e2a51b987af4a946e61e3c2a51b9876eca946e61d3a00000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc0000004c80, segment 70320128 1 2 0x325c0000000b6000000004e00]),
@@ -4944,10 +4535,8 @@ def b36_488 : List (ℕ × List Piece) := [
   (127,[segment 22439441 12 1 0x2e802accc228910ab3308a1c32accc228508ab3308a0c12accc228100ab33089fbe2accc227af0ab33089dba2accc2272e0ab33089bb72accc226cd80000004880, segment 23804018 1 2 0x335e0000000ba000000004b80, segment 70320128 1 2 0x33de0000000ba000000004c00]),
   (127,[segment 22389360 12 1 0x2e802ab44e08b14aad13822442ab44e0870caad13821422ab44e08300aad1381fbe2ab44e07af0aad1381dba2ab44e072e0aad1381bb62ab44e06ad40000004780, segment 24047745 1 2 0x33df0000000bc000000004b00, segment 70320128 1 2 0x33df0000000bc000000004b80]),
   (126,[segment 22608431 12 1 0x2f002b1f45e8b14ac7d17a2442b1f45e870cac7d17a1422b1f45e8300ac7d179fbe2b1f45e7af0ac7d179dba2b1f45e72e0ac7d179bb62b1f45e6ad40000004680, segment 24273702 1 2 0x33df0000000bc000000004a80, segment 70320128 1 2 0x345f0000000bc000000004b00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_488 : Block grid 36 8 488 496 1026 :=
-  intervalBlock 36 488 b36_488 (by decide +kernel)
+  intervalBlock 36 488 b36_488
 
 def b36_496 : List (ℕ × List Piece) := [
   (125,[segment 22449747 11 1 0xbc00ab4729a3462ad1ca68b14ab4729a1c22ad1ca68300ab47299fbe2ad1ca67af0ab47299dba2ad1ca672e0ab47299bb62ad1ca66ad00000004580, segment 24485783 1 2 0x33df0000000bc000000004a00, segment 70320128 1 2 0x345f0000000bc000000004a80]),
@@ -4958,10 +4547,8 @@ def b36_496 : List (ℕ × List Piece) := [
   (120,[segment 22182264 10 1 0x2f812a4f2f08f18a93cbc22c42a4f2f08704a93cbc203e2a4f2f07aeca93cbc1d382a4f2f06ed4a93cbc1a332a4f2f064c4a93cbc182f, segment 25237426 1 2 0x34e00000000be000000004680, segment 70320128 1 2 0x34e00000000be000000004780]),
   (119,[segment 22422233 10 1 0x2f812ac45b29120ab116ca3452ac45b28908ab116ca0bf2ac45b27cf0ab116c9db92ac45b270d8ab116c9ab42ac45b266c8ab116c98b0, segment 25271286 1 2 0x34e00000000be000000004600, segment 25292756 1 2 0x35600000000be000000004680, segment 70320128 1 2 0x35600000000be000000004680]),
   (118,[segment 22612303 12 1 0x2f822b2129e8f1cac84a7a3462b2129e8b14ac84a7a2432b2129e8500ac84a79fbd2b2129e78e8ac84a79cb72b2129e6cd4ac84a79a332b2129e64c4ac84a79830, segment 25233222 1 2 0x34e00000000be000000004580, segment 70320128 1 2 0x35600000000be000000004580])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_496 : Block grid 36 8 496 504 974 :=
-  intervalBlock 36 496 b36_496 (by decide +kernel)
+  intervalBlock 36 496 b36_496
 
 def b36_504 : List (ℕ × List Piece) := [
   (116,[segment 22564940 11 1 0xbe0cac282623c72b0a0988d18ac282622c52b0a098890cac282621402b0a0987ef4ac28261e3a2b0a09872dcac28261b352b0a09868ccac28261931, segment 25167028 1 2 0x34e00000000be000000004480, segment 70320128 1 2 0x35600000000be000000004500]),
@@ -4972,13 +4559,9 @@ def b36_504 : List (ℕ × List Piece) := [
   (106,[segment 22684265 11 1 0xbe24ad1134a2c52b444d28910ad1134a1c22b444d28300ad11349fbe2b444d27af0ad11349dba2b444d272e0ad11349bb62b444d26ad0ad113499b3, segment 24644844 0 3 0x34e10000000c0a80000001480, segment 70320128 0 3 0x35620000000c2c00000001780]),
   (102,[segment 22524062 9 1 0xbe2cabd84f22c52af613c8708abd84f20c02af613c7ef8abd84f1ebc2af613c76e8abd84f1cb82af613c6ed8abd84f1ab4, segment 24502274 0 3 0x34e00000000be240000000402, segment 70320128 0 3 0x35600000000be600000000b84]),
   (100,[segment 22997625 12 1 0x2f8c2bdd4f28910af753ca1c32bdd4f28508af753ca0c12bdd4f28100af753c9fbe2bdd4f27af0af753c9dba2bdd4f272e0af753c9bb72bdd4f26cd8af753c9ab5, segment 24347268 0 3 0x34e00000000be280000000486, segment 70320128 0 3 0x34e00000000be2c0000000506])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb36_504 : Block grid 36 8 504 512 868 :=
-  intervalBlock 36 504 b36_504 (by decide +kernel)
+  intervalBlock 36 504 b36_504
 
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem band36 : Block grid 36 8 0 512 30458 :=
   (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_000 cb36_008) (EHP.Certificates.SexticBands.join cb36_016 cb36_024)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_032 cb36_040) (EHP.Certificates.SexticBands.join cb36_048 cb36_056))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_064 cb36_072) (EHP.Certificates.SexticBands.join cb36_080 cb36_088)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_096 cb36_104) (EHP.Certificates.SexticBands.join cb36_112 cb36_120)))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_128 cb36_136) (EHP.Certificates.SexticBands.join cb36_144 cb36_152)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_160 cb36_168) (EHP.Certificates.SexticBands.join cb36_176 cb36_184))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_192 cb36_200) (EHP.Certificates.SexticBands.join cb36_208 cb36_216)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_224 cb36_232) (EHP.Certificates.SexticBands.join cb36_240 cb36_248))))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_256 cb36_264) (EHP.Certificates.SexticBands.join cb36_272 cb36_280)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_288 cb36_296) (EHP.Certificates.SexticBands.join cb36_304 cb36_312))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_320 cb36_328) (EHP.Certificates.SexticBands.join cb36_336 cb36_344)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_352 cb36_360) (EHP.Certificates.SexticBands.join cb36_368 cb36_376)))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_384 cb36_392) (EHP.Certificates.SexticBands.join cb36_400 cb36_408)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_416 cb36_424) (EHP.Certificates.SexticBands.join cb36_432 cb36_440))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_448 cb36_456) (EHP.Certificates.SexticBands.join cb36_464 cb36_472)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb36_480 cb36_488) (EHP.Certificates.SexticBands.join cb36_496 cb36_504))))))
 
@@ -4991,10 +4574,8 @@ def b44_000 : List (ℕ × List Piece) := [
   (121,[segment 18984145 13 2 0x2e9800000011c0090d668a3c724359a28d1890d668a2c524359a2890c90d668a14124359a280fc90d6689f3c24359a276e890d6689cb824359a26ed890d6689ab424359a266cc0000004700, segment 21094682 2 3 0x335e0000000ba580000004a800000001223c0000004700, segment 70320128 2 3 0x335e0000000ba580000004a800000001223c0000004700]),
   (121,[segment 18533905 10 2 0xb86400000048002359c228f1c8d6708a2c42359c2287088d6708a0bf2359c227cf08d67089dba2359c2272e08d67089bb62359c226ad00000004800, segment 20667889 2 3 0x32de0000000ba600000004b80000000126440000004800, segment 70320128 1 3 0xcd780000002e99000000130000000004880]),
   (124,[segment 18899022 13 8 0x2e1b000000134680000004c99000000130600000004b9700000012c580000004a950000001220090302722c5240c09c891090302721c3240c09c850890302720c1240c09c80fc9030271f3d240c09c78ec9030271d39240c09c70e09030271bb7240c09c6cd80000004880, segment 20225318 2 3 0x32dd0000000b86c0000004d0000000012a4c0000004900, segment 70320128 1 4 0x33e60000000cb740000002e1b000000134000000004980])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_000 : Block grid 44 8 0 8 913 :=
-  intervalBlock 44 0 b44_000 (by decide +kernel)
+  intervalBlock 44 0 b44_000
 
 def b44_008 : List (ℕ × List Piece) := [
   (123,[segment 18773211 11 8 0x2e1c000000136680000004c9800000012e5c0000004b1600000012a540000004a14000000126008f3a6da24423ce9b6870c8f3a6da14223ce9b683048f3a6da04023ce9b67efc8f3a6d9f3e23ce9b67af48f3a6d9e3c23ce9b676ec0000004980, segment 19764783 1 3 0xcb740000002e1d000000138000000004a00, segment 70320128 1 3 0xcb740000002e1e00000013a000000004a80]),
@@ -5005,10 +4586,8 @@ def b44_008 : List (ℕ × List Piece) := [
   (132,[segment 16534060 14 3 0x2d22000000142700000004d801f8945889107e251621c31f8945885087e251620c11f8945881007e25161fbf1f894587cf87e25161ebd1f8945878f07e25161dbb1f8945874e87e25161cb91f8945870e00000004d80, segment 70320128 2 4 0xc98c000000315c0000000b6a0000000538000000013c740000004e00]),
   (128,[segment 15975304 9 3 0xb290000000519e00000013a0079e1c422441e78710870c79e1c421421e78710830479e1c420401e787107efc79e1c41f3e1e787107af40000004e80, segment 16740644 1 3 0xc36c0000002d2a000000152000000004e80, segment 70320128 1 3 0xc56c0000002d2a000000152000000004e80]),
   (129,[segment 15551028 9 3 0xb298000000529f00000013c0076a51a22441da9468870c76a51a21421da9468830476a51a20401da94687efc76a51a1f3e1da94687af40000004f00, segment 16192850 1 3 0xc36c0000002d2b000000154000000004f00, segment 70320128 1 3 0xc36c0000002d2c000000156000000004f80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_008 : Block grid 44 8 8 16 1021 :=
-  intervalBlock 44 8 b44_008 (by decide +kernel)
+  intervalBlock 44 8 b44_008
 
 def b44_016 : List (ℕ × List Piece) := [
   (130,[segment 15043467 9 3 0xb0a400000054210000001400072c5c5a2441cb1716870c72c5c5a1421cb1716830472c5c5a0401cb17167efc72c5c59f3e1cb17167af40000005000, segment 70320128 1 3 0xc16c0000002d2d000000158000000005000]),
@@ -5019,10 +4598,8 @@ def b44_016 : List (ℕ × List Piece) := [
   (133,[segment 12845738 8 2 0xaaa0000000538000000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c40000005380, segment 70320128 1 3 0xb9600000002bb4000000166000000005380]),
   (134,[segment 12845955 9 2 0x2a29000000150000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c40000005400, segment 70320128 1 3 0xb9600000002bb600000016a000000005400]),
   (134,[segment 12894899 8 2 0xa8a80000005480000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c80000005480, segment 70320128 1 3 0xb7600000002bb700000016c000000005480])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_016 : Block grid 44 8 16 24 1059 :=
-  intervalBlock 44 16 b44_016 (by decide +kernel)
+  intervalBlock 44 16 b44_016
 
 def b44_024 : List (ℕ × List Piece) := [
   (135,[segment 12734635 9 2 0x29ab000000154000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c40000005500, segment 13179861 1 3 0xb75c0000002b39000000170000000005500, segment 70320128 1 3 0xb75c0000002b39000000170000000005500]),
@@ -5033,10 +4610,8 @@ def b44_024 : List (ℕ × List Piece) := [
   (135,[segment 11939121 8 2 0x9ec00000005780000000172e40000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005780, segment 70320128 1 3 0xad5000000029be00000017a000000005780]),
   (135,[segment 11661176 8 2 0x9cc40000005800000000174e80000005cb9000000170e00000005bb700000016cd80000005ab5000000168d00000005800, segment 70320128 1 3 0xab4c000000293f00000017c000000005800]),
   (135,[segment 11413907 8 2 0x9ac80000005880000000174e80000005cb9000000170e00000005bb700000016cd80000005ab5000000168d00000005880, segment 70320128 1 3 0xa94c000000293f00000017c000000005880])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_024 : Block grid 44 8 24 32 1080 :=
-  intervalBlock 44 24 b44_024 (by decide +kernel)
+  intervalBlock 44 24 b44_024
 
 def b44_032 : List (ℕ × List Piece) := [
   (135,[segment 11140113 8 2 0x98cc0000005900000000174e80000005cb9000000170e00000005bb700000016cd80000005ab5000000168d00000005900, segment 70320128 1 3 0xa74800000028c000000017e000000005900]),
@@ -5047,10 +4622,8 @@ def b44_032 : List (ℕ × List Piece) := [
   (131,[segment 8818411 3 4 0x63c700000018d1800000022b600000016a000000005d39000000170d80000005a80, segment 9930806 1 2 0x2642000000182000000005a80, segment 70320128 1 2 0x26c3000000184000000005a80]),
   (131,[segment 8400566 3 3 0x18d14000000223600000016a000000005dba000000172d80000005a80, segment 9557847 1 3 0x1993000000025c2000000182000000005a80, segment 70320128 1 2 0x2643000000184000000005a80]),
   (131,[segment 7466033 3 3 0x18b0c000000613700000016c000000005e3b000000174dc0000005b00, segment 9170209 1 3 0x1972800000064c2000000182000000005b00, segment 70320128 1 3 0x1992c0000006543000000184000000005b00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_032 : Block grid 44 8 32 40 1059 :=
-  intervalBlock 44 32 b44_032 (by decide +kernel)
+  intervalBlock 44 32 b44_032
 
 def b44_040 : List (ℕ × List Piece) := [
   (129,[segment 7491881 2 4 0x18b140000006243000000184dc0000005b00000000174dc0000005b00, segment 8769861 1 2 0x64c2000000182000000005b00, segment 70320128 1 2 0x6543000000184000000005b00]),
@@ -5061,10 +4634,8 @@ def b44_040 : List (ℕ × List Piece) := [
   (124,[segment 4337260 2 2 0x17ee00000005b80000000176e00000005b80, segment 6290234 1 2 0x61c000000017e000000005b80, segment 70320128 1 2 0x62c1000000180000000005b80]),
   (123,[segment 3541637 2 2 0x17ce00000005b80000000176e00000005b80, segment 5367150 1 2 0x613f00000017c000000005b80, segment 5725954 1 2 0x61c1000000180000000005b80, segment 70320128 1 2 0x61c1000000180000000005b80]),
   (122,[segment 3473878 2 3 0x5f3e00000017ae00000005b80000000174e00000005b80, segment 5138385 1 2 0x60be00000017a000000005b80, segment 70320128 1 2 0x614000000017e000000005b80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_040 : Block grid 44 8 40 48 1007 :=
-  intervalBlock 44 40 b44_040 (by decide +kernel)
+  intervalBlock 44 40 b44_040
 
 def b44_048 : List (ℕ × List Piece) := [
   (119,[segment 2632610 2 2 0x178e00000005b80000000174e00000005b80, segment 4021973 1 2 0x5fbd000000178000000005b80, segment 4519491 1 1 0x17c000000005b80, segment 70320128 1 1 0x17c000000005b80]),
@@ -5075,10 +4646,8 @@ def b44_048 : List (ℕ × List Piece) := [
   (111,[segment 1339802 1 3 0x170e00000005bb600000016a000000005a80, segment 2040440 1 1 0x170000000005a80, segment 70320128 1 1 0x172000000005a80]),
   (111,[segment 1203124 2 2 0x16ed80000005a8000000016cd80000005a80, segment 70320128 1 1 0x170000000005a80]),
   (109,[segment 1056313 2 3 0x5b3600000016ad40000005a0000000016ad40000005a00, segment 70320128 1 1 0x16e000000005a00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_048 : Block grid 44 8 48 56 913 :=
-  intervalBlock 44 48 b44_048 (by decide +kernel)
+  intervalBlock 44 48 b44_048
 
 def b44_056 : List (ℕ × List Piece) := [
   (107,[segment 896199 2 3 0x5ab5000000168d00000005980000000168d00000005980, segment 70320128 1 1 0x16c000000005980]),
@@ -5089,10 +4658,8 @@ def b44_056 : List (ℕ × List Piece) := [
   (96,[segment 70320128 1 1 0x15e000000005780]),
   (94,[segment 70320128 1 1 0x15c000000005700]),
   (92,[segment 70320128 1 1 0x15a000000005680])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_056 : Block grid 44 8 56 64 793 :=
-  intervalBlock 44 56 b44_056 (by decide +kernel)
+  intervalBlock 44 56 b44_056
 
 def b44_064 : List (ℕ × List Piece) := [
   (90,[segment 70320128 1 1 0x158000000005600]),
@@ -5103,10 +4670,8 @@ def b44_064 : List (ℕ × List Piece) := [
   (78,[segment 70320128 1 1 0x14c000000005300]),
   (76,[segment 70320128 1 1 0x14a000000005280]),
   (72,[segment 70320128 1 1 0x146000000005180])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_064 : Block grid 44 8 64 72 654 :=
-  intervalBlock 44 64 b44_064 (by decide +kernel)
+  intervalBlock 44 64 b44_064
 
 def b44_072 : List (ℕ × List Piece) := [
   (70,[segment 70320128 1 1 0x144000000005100]),
@@ -5117,10 +4682,8 @@ def b44_072 : List (ℕ × List Piece) := [
   (84,[segment 2551767 7 3 0x8abc0000004d1a000000132001377eb9f3e04ddfae7af41377eb9e3b04ddfae74e41377eb9c3804ddfae6edc0000004c80, segment 70320128 1 3 0x931c000000232c000000136000000004c80]),
   (83,[segment 3218670 6 3 0x232d000000130600000004b8006239dc7cf8188e771ebc06239dc76e8188e771cb806239dc6edc0000004b80, segment 70320128 1 3 0x952000000023aa000000132000000004b80]),
   (82,[segment 3658755 5 4 0x23ab00000012c580000004a95000000128001bea019f3e06fa8067aec1bea019d3806fa8066ed80000004a00, segment 4224041 1 3 0x9924000000242800000012e000000004a00, segment 5105415 1 3 0x9924000000242700000012e000000004a00, segment 70320128 1 3 0x9b24000000242700000012e000000004a00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_072 : Block grid 44 8 72 80 624 :=
-  intervalBlock 44 72 b44_072 (by decide +kernel)
+  intervalBlock 44 72 b44_072
 
 def b44_080 : List (ℕ × List Piece) := [
   (81,[segment 4628438 9 4 0x242900000012850000000499300000012400234feb1ebd08d3fac78f0234feb1dbb08d3fac74e4234feb1c3808d3fac6edc234feb1b3608d3fac6ad40000004900, segment 70320128 1 3 0x9b2800000024a5000000128000000004900]),
@@ -5131,10 +4694,8 @@ def b44_080 : List (ℕ × List Piece) := [
   (58,[segment 7470357 8 1 0x26200e3fa2a7cf838fe8a9ebd0e3fa2a78ec38fe8a9d390e3fa2a70dc38fe8a9b350e3fa2a68cc38fe8a9932, segment 70320128 0 2 0xa5340000002619]),
   (61,[segment 7908417 7 1 0x9a783c56209f3e0f158827af43c56209e3b0f1588274e03c56209bb60f158826ad03c562099b2, segment 8763130 0 2 0xa7380000002697, segment 70320128 0 2 0xa9380000002696]),
   (64,[segment 8311917 7 1 0x9a703f6a369f3e0fda8da7af43f6a369e3b0fda8da74e03f6a369bb50fda8da68cc3f6a369931, segment 9304710 0 2 0xa93c0000002715, segment 70320128 0 2 0xab3c0000002714])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_080 : Block grid 44 8 80 88 559 :=
-  intervalBlock 44 80 b44_080 (by decide +kernel)
+  intervalBlock 44 80 b44_080
 
 def b44_088 : List (ℕ × List Piece) := [
   (67,[segment 8726032 6 1 0x271b10a4c207cf44293081e3a10a4c2072dc4293081b3410a4c2066c842930818b0, segment 9834886 0 2 0xab3c0000002713, segment 70320128 0 2 0xab3c0000002712]),
@@ -5145,10 +4706,8 @@ def b44_088 : List (ℕ × List Piece) := [
   (81,[segment 10852308 9 1 0xa05052cbea1fbf14b2fa87cf452cbea1e3a14b2fa872dc52cbea1b3414b2fa866c452cbea182f14b2fa85cb452cbea162c, segment 12353239 0 3 0x2cd80000000af440000002809, segment 70320128 0 2 0xb1440000002808]),
   (82,[segment 11393146 8 1 0x281215bb0f47efc56ec3d1f3d15bb0f478e856ec3d1cb715bb0f46cd056ec3d19b115bb0f460bc56ec3d172d, segment 12837322 0 2 0xb1480000002887, segment 70320128 0 2 0xb3480000002886]),
   (85,[segment 11657922 8 1 0x2891163c5847efc58f1611f3d163c58478e858f1611cb6163c5846acc58f1611930163c5845eb858f16116ac, segment 13279175 0 3 0x2d590000000b1480000002886, segment 70320128 0 2 0xb3480000002884])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_088 : Block grid 44 8 88 96 608 :=
-  intervalBlock 44 88 b44_088 (by decide +kernel)
+  intervalBlock 44 88 b44_088
 
 def b44_096 : List (ℕ × List Piece) := [
   (86,[segment 12172496 9 1 0xa2405cde681fbf17379a07cf85cde681ebc17379a076e45cde681c3617379a06acc5cde68193017379a05eb85cde6816ac, segment 13752242 0 2 0xb3480000002884, segment 70320128 0 2 0xb3480000002883]),
@@ -5159,10 +4718,8 @@ def b44_096 : List (ℕ × List Piece) := [
   (94,[segment 13742099 7 1 0xa42c68d8099f3c1a3602676e068d8099bb41a3602666c068d80997ad1a3602658ac68d8099529, segment 15852171 1 3 0xb9700000002d530000000a4000000004080, segment 70320128 1 2 0x2dd30000000a4000000004180]),
   (97,[segment 14123320 9 1 0xa4286bc09c1fbe1af02707aec6bc09c1d371af02706ccc6bc09c19301af02705eb46bc09c162b1af027054a46bc09c1428, segment 16265114 1 3 0xb96c0000002d530000000a4000000004180, segment 70320128 1 2 0x2dd30000000a4000000004200]),
   (98,[segment 14537481 10 1 0x29091bba6127efc6ee9849f3e1bba6127aec6ee9849d371bba6126ccc6ee98499301bba6125eb46ee984962b1bba61254a46ee9849428, segment 16647260 1 3 0xb96c0000002d530000000a4000000004200, segment 70320128 1 2 0x2dd30000000a4000000004280])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_096 : Block grid 44 8 96 104 736 :=
-  intervalBlock 44 96 b44_096 (by decide +kernel)
+  intervalBlock 44 96 b44_096
 
 def b44_104 : List (ℕ × List Piece) := [
   (99,[segment 14685276 8 1 0x29081c028b87ef8700a2e1ebb1c028b874dc700a2e1b331c028b864bc700a2e172c1c028b856a8700a2e14a8, segment 17003336 1 3 0xb96c0000002d530000000a4000000004280, segment 70320128 1 2 0x2dd40000000a6000000004380]),
@@ -5173,10 +4730,8 @@ def b44_104 : List (ℕ × List Piece) := [
   (105,[segment 15984294 9 1 0xa41079f35320401e7cd4c7ef879f3531eba1e7cd4c72d879f3531ab21e7cd4c62b879f35316ab1e7cd4c54a479f3531427, segment 18704495 1 3 0xb96c0000002d540000000a6000000004580, segment 70320128 1 2 0x2e540000000a6000000004680]),
   (105,[segment 16223638 8 1 0x29031ef1b2c7ef87bc6cb1eba1ef1b2c72d87bc6cb1ab21ef1b2c62b87bc6cb16ab1ef1b2c54a47bc6cb1427, segment 19008639 1 3 0xb9700000002d530000000a4000000004600, segment 70320128 1 2 0x2dd40000000a6000000004700]),
   (105,[segment 16573098 9 1 0xa40c7e71551fbf1f9c5547cf47e71551e3a1f9c55472d87e71551ab21f9c55462b87e715516ab1f9c55454a47e71551427, segment 19301408 1 2 0x2d530000000a4000000004680, segment 70320128 1 2 0x2dd40000000a6000000004780])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_104 : Block grid 44 8 104 112 820 :=
-  intervalBlock 44 104 b44_104 (by decide +kernel)
+  intervalBlock 44 104 b44_104
 
 def b44_112 : List (ℕ × List Piece) := [
   (106,[segment 17029724 10 1 0x2902207b4b87efc81ed2e1f3d207b4b878e881ed2e1cb6207b4b86ac881ed2e18af207b4b85cb000000055aa000000152a000000053a7, segment 19583570 1 2 0x2d530000000a4000000004700, segment 70320128 1 2 0x2dd30000000a4000000004800]),
@@ -5187,10 +4742,8 @@ def b44_112 : List (ℕ × List Piece) := [
   (112,[segment 17551162 9 1 0xa00485e79d1ebb2179e7474dc85e79d1b332179e7464bc000000572b0000001549c0000005323000000144800000004f9e, segment 21114756 3 3 0xb5680000002cd20000000a200000000572e00000015ab40000004900, segment 21203298 1 2 0x2d530000000a4000000004a80, segment 70320128 1 2 0x2d530000000a4000000004b00]),
   (112,[segment 19395409 12 1 0x280024fe6a274e893f9a89bb624fe6a26ad000000059b2000000162c000000057ae00000015aac000000552800000014e9800000052a4000000146880000004380, segment 21632322 1 2 0x2cd20000000a2000000004a80, segment 70320128 1 2 0x2d520000000a2000000004b80]),
   (113,[segment 19842042 11 1 0x9e009761fd1cb925d87f470e00000005a33000000164c4000000582f00000015cb000000055a90000001509800000052a4000000146880000004580, segment 22077129 1 2 0x2cd20000000a2000000004b00, segment 70320128 1 2 0x2cd20000000a2000000004c00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_112 : Block grid 44 8 112 120 878 :=
-  intervalBlock 44 112 b44_112 (by decide +kernel)
+  intervalBlock 44 112 b44_112
 
 def b44_120 : List (ℕ × List Piece) := [
   (113,[segment 20533647 10 1 0x278000000016cd800000059b2000000162c000000057ae00000015ab000000055a90000001509c00000053250000001488c0000004700, segment 22508713 1 2 0x2c510000000a0000000004b80, segment 70320128 1 2 0x2cd20000000a2000000004c80]),
@@ -5201,10 +4754,8 @@ def b44_120 : List (ℕ × List Piece) := [
   (116,[segment 23103205 9 1 0x98000000005a34000000166cc00000058b000000015eb800000056ac000000156a800000054a800000014e980000004c00, segment 24475652 1 2 0x2b4f00000009c000000004e00, segment 70320128 1 2 0x2bd000000009e000000004f00]),
   (117,[segment 23369926 10 1 0x2580000000168d000000059b3000000164c8000000582f00000015cb4000000562b000000154a4000000542700000014c940000004c80, segment 24834883 1 2 0x2b4f00000009c000000004e80, segment 70320128 1 2 0x2b4f00000009c000000004f00]),
   (117,[segment 23979165 9 1 0x960000000059b3000000164c800000058b100000015eb800000056ac000000156a800000054a800000014e980000004d80, segment 25191346 1 2 0x2ace00000009a000000004f00, segment 70320128 1 2 0x2b4f00000009c000000004f80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_120 : Block grid 44 8 120 128 923 :=
-  intervalBlock 44 120 b44_120 (by decide +kernel)
+  intervalBlock 44 120 b44_120
 
 def b44_128 : List (ℕ × List Piece) := [
   (117,[segment 24215122 9 1 0x94000000005932000000162c4000000583000000015eb800000056ac000000156a800000054a800000014e980000004e00, segment 25428455 1 2 0x2a4e00000009a000000004f80, segment 70320128 1 2 0x2ace00000009a000000005000]),
@@ -5215,10 +4766,8 @@ def b44_128 : List (ℕ × List Piece) := [
   (115,[segment 25260159 9 1 0x8c00000000583000000015ebc000000572e00000015ab4000000562c000000156a800000054a800000014e9c0000005080, segment 26137938 1 2 0x284a000000092000000005080, segment 70320128 1 2 0x684b000000094000000005080]),
   (115,[segment 25583843 10 2 0x18d18000000228000000015ebc000000572e00000015ab4000000562c000000156ac000000552a000000152a4000000542800000014e9c0000005100, segment 70320128 1 2 0x27ca000000092000000005100]),
   (115,[segment 25572768 9 2 0x62c50000000880000000057af00000015cb800000056ad000000158b000000055ab000000154a4000000542800000014e9c0000005180, segment 70320128 1 2 0x2749000000090000000005180])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_128 : Block grid 44 8 128 136 927 :=
-  intervalBlock 44 128 b44_128 (by decide +kernel)
+  intervalBlock 44 128 b44_128
 
 def b44_136 : List (ℕ × List Piece) := [
   (115,[segment 25529624 8 2 0x18910000000218000000015ebc000000572e00000015ab4000000562c000000156a800000054a800000014e9c0000005200, segment 70320128 1 2 0x26c800000008e000000005200]),
@@ -5229,10 +4778,8 @@ def b44_136 : List (ℕ × List Piece) := [
   (111,[segment 24703938 5 2 0x5fbf00000007c0000000057af00000015ab000000055aa0000001529c0000005300, segment 70320128 1 2 0x63c3000000084000000005300]),
   (110,[segment 23635628 4 2 0x17cf80000001e80000000160c000000056ac000000156a00000005380, segment 26588529 1 2 0x62c2000000082000000005380, segment 70320128 1 2 0x6343000000084000000005380]),
   (109,[segment 23125730 4 2 0x17af40000001e00000000160c000000056ac000000156a00000005380, segment 26562923 1 2 0x6241000000080000000005380, segment 70320128 1 2 0x62c2000000082000000005380])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_136 : Block grid 44 8 136 144 898 :=
-  intervalBlock 44 136 b44_136 (by decide +kernel)
+  intervalBlock 44 136 b44_136
 
 def b44_144 : List (ℕ × List Piece) := [
   (108,[segment 23424412 5 2 0x5e3c0000000760000000057af00000015cb8000000562b000000154a00000005380, segment 26536461 1 2 0x61c000000007e000000005380, segment 70320128 1 2 0x6241000000080000000005380]),
@@ -5243,10 +4790,8 @@ def b44_144 : List (ℕ × List Piece) := [
   (99,[segment 21317576 3 1 0x6a00000000562b0000001549c0000005300, segment 26092124 1 2 0x5db9000000070000000005300, segment 70320128 1 2 0x5e3a000000172000000005300]),
   (98,[segment 21409382 3 2 0x5ab40000000660000000055aa0000001529c0000005300, segment 25865339 1 2 0x5d3800000006e000000005300, segment 70320128 1 2 0x5db9000000170000000005300]),
   (95,[segment 19924731 3 1 0x640000000055aa0000001529c0000005300, segment 25481467 1 2 0x5c3600000016a000000005300, segment 70320128 1 1 0x16e000000005300])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_144 : Block grid 44 8 144 152 816 :=
-  intervalBlock 44 144 b44_144 (by decide +kernel)
+  intervalBlock 44 144 b44_144
 
 def b44_152 : List (ℕ × List Piece) := [
   (93,[segment 19813393 3 2 0x5931000000060000000005529000000150980000005280, segment 25508634 1 2 0x5b34000000166000000005280, segment 70320128 1 1 0x16c000000005280]),
@@ -5257,10 +4802,8 @@ def b44_152 : List (ℕ × List Piece) := [
   (80,[segment 17115237 2 2 0x154a40000001400000000148880000005080, segment 23305130 1 2 0x56ac000000156000000005080, segment 24500923 1 1 0x15a000000005080, segment 70320128 1 1 0x15c000000005080]),
   (76,[segment 18538439 2 2 0x152a40000001380000000144840000005000, segment 24251689 1 1 0x154000000005000, segment 70320128 1 1 0x158000000005000]),
   (74,[segment 19833066 2 3 0x53a700000014c980000001280000000142800000004f80, segment 70320128 1 1 0x152000000004f80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_152 : Block grid 44 8 152 160 672 :=
-  intervalBlock 44 152 b44_152 (by decide +kernel)
+  intervalBlock 44 152 b44_152
 
 def b44_160 : List (ℕ × List Piece) := [
   (71,[segment 18204960 2 2 0x14a9000000011800000001407c0000004f00, segment 23154982 1 2 0x53a700000014c000000004f00, segment 70320128 1 1 0x14e000000004f00]),
@@ -5271,10 +4814,8 @@ def b44_160 : List (ℕ × List Piece) := [
   (49,[segment 17767184 2 2 0x132640000000c0000000012e5c0000004a80, segment 22201842 1 1 0x134000000004a80, segment 70320128 1 1 0x134000000004a80]),
   (44,[segment 19220777 2 2 0x12c580000000a80000000128500000004980, segment 70320128 1 1 0x12e000000004980]),
   (37,[segment 17938529 2 1 0x900000000122440000004800, segment 70320128 1 1 0x126000000004800])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_160 : Block grid 44 8 160 168 444 :=
-  intervalBlock 44 160 b44_160 (by decide +kernel)
+  intervalBlock 44 160 b44_160
 
 def b44_168 : List (ℕ × List Piece) := [
   (28,[segment 17178443 1 1 0x1c000000004600, segment 70320128 1 1 0x11c000000004600]),
@@ -5285,10 +4826,8 @@ def b44_168 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_168 : Block grid 44 8 168 176 45 :=
-  intervalBlock 44 168 b44_168 (by decide +kernel)
+  intervalBlock 44 168 b44_168
 
 def b44_176 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5299,10 +4838,8 @@ def b44_176 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_176 : Block grid 44 8 176 184 0 :=
-  intervalBlock 44 176 b44_176 (by decide +kernel)
+  intervalBlock 44 176 b44_176
 
 def b44_184 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5313,10 +4850,8 @@ def b44_184 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_184 : Block grid 44 8 184 192 0 :=
-  intervalBlock 44 184 b44_184 (by decide +kernel)
+  intervalBlock 44 184 b44_184
 
 def b44_192 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5327,10 +4862,8 @@ def b44_192 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_192 : Block grid 44 8 192 200 0 :=
-  intervalBlock 44 192 b44_192 (by decide +kernel)
+  intervalBlock 44 192 b44_192
 
 def b44_200 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5341,10 +4874,8 @@ def b44_200 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_200 : Block grid 44 8 200 208 0 :=
-  intervalBlock 44 200 b44_200 (by decide +kernel)
+  intervalBlock 44 200 b44_200
 
 def b44_208 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5355,10 +4886,8 @@ def b44_208 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_208 : Block grid 44 8 208 216 0 :=
-  intervalBlock 44 208 b44_208 (by decide +kernel)
+  intervalBlock 44 208 b44_208
 
 def b44_216 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5369,10 +4898,8 @@ def b44_216 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_216 : Block grid 44 8 216 224 0 :=
-  intervalBlock 44 216 b44_216 (by decide +kernel)
+  intervalBlock 44 216 b44_216
 
 def b44_224 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5383,10 +4910,8 @@ def b44_224 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_224 : Block grid 44 8 224 232 0 :=
-  intervalBlock 44 224 b44_224 (by decide +kernel)
+  intervalBlock 44 224 b44_224
 
 def b44_232 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5397,10 +4922,8 @@ def b44_232 : List (ℕ × List Piece) := [
   (15,[segment 1012149 1 1 0x261c07b8da878e, segment 1109620 0 1 0x985, segment 70320128 0 1 0x985]),
   (18,[segment 1302193 3 1 0x261809ef58878f027bd621c3409ef58860c, segment 70320128 0 1 0xa03]),
   (19,[segment 1545964 2 1 0x98502f2dd81e380bcb76068c, segment 1827967 0 1 0xa02, segment 70320128 0 1 0xa01])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_232 : Block grid 44 8 232 240 72 :=
-  intervalBlock 44 232 b44_232 (by decide +kernel)
+  intervalBlock 44 232 b44_232
 
 def b44_240 : List (ℕ × List Piece) := [
   (21,[segment 1921141 3 1 0x260c0ea83a878f03aa0ea1c34000000460c, segment 2139391 0 1 0xa00, segment 70320128 0 1 0xa00]),
@@ -5411,10 +4934,8 @@ def b44_240 : List (ℕ × List Piece) := [
   (22,[segment 3418655 3 1 0x2204000000468d000000116280000004488, segment 4183544 1 1 0x24000000004100, segment 70320128 1 1 0x24000000004180]),
   (23,[segment 4404631 2 1 0x800000000114280000004200, segment 4535806 1 1 0x22000000004200, segment 70320128 1 1 0x22000000004200]),
   (23,[segment 4750431 2 1 0x780000000114280000004280, segment 70320128 1 1 0x20000000004280])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_240 : Block grid 44 8 240 248 173 :=
-  intervalBlock 44 240 b44_240 (by decide +kernel)
+  intervalBlock 44 240 b44_240
 
 def b44_248 : List (ℕ × List Piece) := [
   (23,[segment 5002211 2 1 0x700000000112240000004300, segment 70320128 1 1 0x1e000000004300]),
@@ -5425,10 +4946,8 @@ def b44_248 : List (ℕ × List Piece) := [
   (14,[segment 3654173 1 2 0x438600000010a000000004280, segment 70320128 1 1 0x10e000000004280]),
   (11,[segment 70320128 1 2 0x4285000000108000000004200]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_248 : Block grid 44 8 248 256 130 :=
-  intervalBlock 44 248 b44_248 (by decide +kernel)
+  intervalBlock 44 248 b44_248
 
 def b44_256 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5439,10 +4958,8 @@ def b44_256 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_256 : Block grid 44 8 256 264 0 :=
-  intervalBlock 44 256 b44_256 (by decide +kernel)
+  intervalBlock 44 256 b44_256
 
 def b44_264 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5453,10 +4970,8 @@ def b44_264 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_264 : Block grid 44 8 264 272 0 :=
-  intervalBlock 44 264 b44_264 (by decide +kernel)
+  intervalBlock 44 264 b44_264
 
 def b44_272 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5467,10 +4982,8 @@ def b44_272 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_272 : Block grid 44 8 272 280 0 :=
-  intervalBlock 44 272 b44_272 (by decide +kernel)
+  intervalBlock 44 272 b44_272
 
 def b44_280 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5481,10 +4994,8 @@ def b44_280 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_280 : Block grid 44 8 280 288 0 :=
-  intervalBlock 44 280 b44_280 (by decide +kernel)
+  intervalBlock 44 280 b44_280
 
 def b44_288 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5495,10 +5006,8 @@ def b44_288 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_288 : Block grid 44 8 288 296 0 :=
-  intervalBlock 44 288 b44_288 (by decide +kernel)
+  intervalBlock 44 288 b44_288
 
 def b44_296 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5509,10 +5018,8 @@ def b44_296 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_296 : Block grid 44 8 296 304 0 :=
-  intervalBlock 44 296 b44_296 (by decide +kernel)
+  intervalBlock 44 296 b44_296
 
 def b44_304 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5523,10 +5030,8 @@ def b44_304 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_304 : Block grid 44 8 304 312 0 :=
-  intervalBlock 44 304 b44_304 (by decide +kernel)
+  intervalBlock 44 304 b44_304
 
 def b44_312 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5537,10 +5042,8 @@ def b44_312 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_312 : Block grid 44 8 312 320 0 :=
-  intervalBlock 44 312 b44_312 (by decide +kernel)
+  intervalBlock 44 312 b44_312
 
 def b44_320 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5551,10 +5054,8 @@ def b44_320 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_320 : Block grid 44 8 320 328 0 :=
-  intervalBlock 44 320 b44_320 (by decide +kernel)
+  intervalBlock 44 320 b44_320
 
 def b44_328 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5565,10 +5066,8 @@ def b44_328 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_328 : Block grid 44 8 328 336 0 :=
-  intervalBlock 44 328 b44_328 (by decide +kernel)
+  intervalBlock 44 328 b44_328
 
 def b44_336 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5579,10 +5078,8 @@ def b44_336 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (15,[segment 70320128 1 2 0x438700000010c000000004300]),
   (23,[segment 7094774 1 2 0x458b000000114000000004500, segment 70320128 1 1 0x116000000004500])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_336 : Block grid 44 8 336 344 38 :=
-  intervalBlock 44 336 b44_336 (by decide +kernel)
+  intervalBlock 44 336 b44_336
 
 def b44_344 : List (ℕ × List Piece) := [
   (29,[segment 13575791 1 2 0x478e00000001a000000004600, segment 70320128 1 1 0x11e000000004600]),
@@ -5593,10 +5090,8 @@ def b44_344 : List (ℕ × List Piece) := [
   (50,[segment 13282893 2 2 0x134640000000c0000000012c540000004a00, segment 70320128 1 2 0x4e9d000000136000000004a00]),
   (53,[segment 14035656 2 2 0x1386c0000000d0000000012e580000004a80, segment 70320128 1 2 0x4f9f00000013a000000004a80]),
   (56,[segment 15951589 4 3 0x4f1e00000013a740000000e00000000130600000004b9700000012c580000004a80, segment 70320128 1 2 0x50a000000013e000000004a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_344 : Block grid 44 8 344 352 351 :=
-  intervalBlock 44 344 b44_344 (by decide +kernel)
+  intervalBlock 44 344 b44_344
 
 def b44_352 : List (ℕ × List Piece) := [
   (56,[segment 14554767 2 1 0xf000000001305c0000004b00, segment 17770282 1 1 0x140000000004b00, segment 70320128 1 1 0x142000000004b00]),
@@ -5607,10 +5102,8 @@ def b44_352 : List (ℕ × List Piece) := [
   (66,[segment 16887371 5 2 0x532600000004a000000004d9b000000134680000004c99000000130600000004b00, segment 70320128 1 2 0x5529000000050000000004b00]),
   (68,[segment 16953092 6 2 0x14e9c00000013000000001366c0000004d1a000000132640000004c1800000012e5c0000004b00, segment 70320128 1 2 0x562a000000052000000004b00]),
   (69,[segment 16540264 6 2 0x150a00000001380000000138700000004d9b000000134680000004c99000000130600000004b00, segment 17283839 1 2 0x56ab000000054000000004b00, segment 70320128 1 2 0x56ab000000054000000004b00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_352 : Block grid 44 8 352 360 507 :=
-  intervalBlock 44 352 b44_352 (by decide +kernel)
+  intervalBlock 44 352 b44_352
 
 def b44_360 : List (ℕ × List Piece) := [
   (69,[segment 16575150 6 1 0x14800000001366c0000004d1a000000132640000004c1800000012e5c0000004a80, segment 70320128 1 2 0x572c000000056000000004a80]),
@@ -5621,10 +5114,8 @@ def b44_360 : List (ℕ × List Piece) := [
   (70,[segment 15337067 7 1 0x5c000000004e9d000000138700000004d9b000000134680000004c99000000130600000004800, segment 70320128 1 2 0x1a31000000060000000004800]),
   (70,[segment 14616737 9 1 0x5c000000004f9f00000013c780000004e9d000000138700000004d9b000000134680000004c99000000130600000004700, segment 70320128 1 2 0x1ab2000000062000000004780]),
   (70,[segment 14089762 10 1 0x1780000000140800000004f9f00000013c780000004e9d000000138700000004d9b000000134680000004c99000000130600000004600, segment 14862710 1 2 0x1ab2000000062000000004780, segment 70320128 1 2 0x1b32000000062000000004780])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_360 : Block grid 44 8 360 368 560 :=
-  intervalBlock 44 360 b44_360 (by decide +kernel)
+  intervalBlock 44 360 b44_360
 
 def b44_368 : List (ℕ × List Piece) := [
   (70,[segment 13405029 7 1 0x600000000050a1000000140800000004f1d0000001386c0000004d190000001305c0000004500, segment 14437090 1 2 0x1b33000000064000000004700, segment 70320128 1 2 0x1bb3000000064000000004780]),
@@ -5635,10 +5126,8 @@ def b44_368 : List (ℕ × List Piece) := [
   (72,[segment 10083469 7 1 0x66044cee4693a6133b91a4a8c000000512000000013e700000004d9800000012e540000004a13, segment 12366918 4 2 0x72d40000001a0000000013c780000004e9d000000138700000004500, segment 12447090 1 2 0x1d3600000006a000000004600, segment 70320128 1 2 0x1d3600000006a000000004600]),
   (70,[segment 9728049 7 1 0x66084a381893a6128e0624a8c000000512000000013e740000004e19000000130580000004a94, segment 11936688 3 2 0x1cb5000000068000000004f9f00000013c780000004480, segment 70320128 1 2 0x1d3600000006a000000004600]),
   (70,[segment 9582490 7 1 0x6808491bcd13a61246f344a8c000000512000000013e740000004e1a0000001325c0000004b15, segment 11515748 2 3 0x1d3a000000072d80000001a8000000013c780000004480, segment 70320128 1 2 0x1d3600000006a000000004580])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_368 : Block grid 44 8 368 376 563 :=
-  intervalBlock 44 368 b44_368 (by decide +kernel)
+  intervalBlock 44 368 b44_368
 
 def b44_376 : List (ℕ × List Piece) := [
   (68,[segment 9361924 7 1 0x680c476d02142811db4084c90476d0211a1000000140780000004e9b000000134600000004b96, segment 11080129 1 2 0x1d3600000006a000000004400, segment 70320128 1 2 0x1db600000006a000000004500]),
@@ -5649,10 +5138,8 @@ def b44_376 : List (ℕ × List Piece) := [
   (64,[segment 7649743 6 1 0x1a860e9739e52a43a5ce794250e9739e48843a5ce7901e00000013a700000004d9a, segment 8823987 1 2 0x1db600000006a000000004180, segment 70320128 1 2 0x1db700000006c000000004280]),
   (63,[segment 7362054 6 1 0x1a870e0ac0c52a0382b0313a40e0ac0c4680382b030f9d0e0ac0c386c0000004d1a, segment 8442915 1 2 0x1db600000006a000000004100, segment 70320128 1 2 0x1e3700000006c000000004180]),
   (60,[segment 6824801 4 1 0x1a880d046c250903411b091a00d046c23e740000004e1b, segment 8016413 0 2 0x76d80000001a80, segment 70320128 0 2 0x76dc0000001b00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_376 : Block grid 44 8 376 384 520 :=
-  intervalBlock 44 376 b44_376 (by decide +kernel)
+  intervalBlock 44 376 b44_376
 
 def b44_384 : List (ℕ × List Piece) := [
   (60,[segment 6395761 4 1 0x1a890c32ee2529430cbb892200c32ee23e7430cbb88e1b, segment 7560438 0 3 0x1dbb000000074d80000001a80, segment 70320128 0 2 0x76d80000001a80]),
@@ -5663,10 +5150,8 @@ def b44_384 : List (ℕ × List Piece) := [
   (52,[segment 4393681 4 1 0x1a0f08615a2549c218568932208615a2427c2185688f1d, segment 5172450 1 2 0x1cb600000006a1c2776711224, segment 70320128 0 2 0x72d80000001a86]),
   (49,[segment 3969590 4 1 0x1990079246c529c1e491b1322079246c427c1e491b0f1d, segment 4683926 1 2 0x1c350000000682423bc4b1224, segment 70320128 0 2 0x72d40000001a08]),
   (47,[segment 3613679 4 1 0x199106e47de52a01b91f793a306e47de44801b91f78f9e, segment 4190046 0 3 0x1c3800000006ed40000001a0a, segment 70320128 0 2 0x70d40000001a09])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_384 : Block grid 44 8 384 392 434 :=
-  intervalBlock 44 384 b44_384 (by decide +kernel)
+  intervalBlock 44 384 b44_384
 
 def b44_392 : List (ℕ × List Piece) := [
   (44,[segment 3068153 3 1 0x644c17687c94a405da1f2468017687c8f9e, segment 3674601 1 2 0x1bb4000000066341c08f492a5, segment 70320128 0 2 0x6ed0000000198b]),
@@ -5677,10 +5162,8 @@ def b44_392 : List (ℕ × List Piece) := [
   (24,[segment 986126 2 1 0x169c01e181c509807860712a3, segment 1145186 0 2 0x60bc0000001719, segment 70320128 0 2 0x60bc0000001718]),
   (17,[segment 553233 2 1 0x159f010e2224e9c0438889324, segment 70320128 0 1 0x161c]),
   (7,[segment 96507 1 1 0x4e8c00bc7d9325, segment 70320128 0 1 0x1422])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_392 : Block grid 44 8 392 400 233 :=
-  intervalBlock 44 392 b44_392 (by decide +kernel)
+  intervalBlock 44 392 b44_392
 
 def b44_400 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5691,10 +5174,8 @@ def b44_400 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_400 : Block grid 44 8 400 408 0 :=
-  intervalBlock 44 400 b44_400 (by decide +kernel)
+  intervalBlock 44 400 b44_400
 
 def b44_408 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5705,10 +5186,8 @@ def b44_408 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_408 : Block grid 44 8 408 416 0 :=
-  intervalBlock 44 408 b44_408 (by decide +kernel)
+  intervalBlock 44 408 b44_408
 
 def b44_416 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5719,10 +5198,8 @@ def b44_416 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0]),
   (0,[segment 70320128 0 0 0x0])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_416 : Block grid 44 8 416 424 0 :=
-  intervalBlock 44 416 b44_416 (by decide +kernel)
+  intervalBlock 44 416 b44_416
 
 def b44_424 : List (ℕ × List Piece) := [
   (0,[segment 70320128 0 0 0x0]),
@@ -5733,10 +5210,8 @@ def b44_424 : List (ℕ × List Piece) := [
   (34,[segment 15710564 1 2 0x4891000000020000000004780, segment 70320128 1 1 0x122000000004780]),
   (42,[segment 18205592 2 2 0x12a540000000a000000001264c0000004900, segment 70320128 1 1 0x12c000000004900]),
   (48,[segment 17387193 2 2 0x130600000000b8000000012c580000004a80, segment 70320128 1 1 0x132000000004a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_424 : Block grid 44 8 424 432 162 :=
-  intervalBlock 44 424 b44_424 (by decide +kernel)
+  intervalBlock 44 424 b44_424
 
 def b44_432 : List (ℕ × List Piece) := [
   (54,[segment 15076304 2 2 0x1366c0000000d00000000132640000004c00, segment 70320128 1 1 0x138000000004c00]),
@@ -5747,10 +5222,8 @@ def b44_432 : List (ℕ × List Piece) := [
   (75,[segment 11141134 2 2 0x14c940000001200000000146880000005080, segment 16615804 1 2 0x542800000014e000000005080, segment 70320128 1 1 0x152000000005080]),
   (79,[segment 10148966 2 2 0x1509c000000130000000014a900000005180, segment 15634474 1 2 0x552a000000152000000005180, segment 70320128 1 1 0x156000000005180]),
   (82,[segment 11983101 2 3 0x552a000000152a0000000138000000014c940000005200, segment 16537415 1 1 0x158000000005200, segment 70320128 1 1 0x15a000000005200])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_432 : Block grid 44 8 432 440 551 :=
-  intervalBlock 44 432 b44_432 (by decide +kernel)
+  intervalBlock 44 432 b44_432
 
 def b44_440 : List (ℕ × List Piece) := [
   (85,[segment 10708528 2 2 0x156a800000014800000001509c0000005300, segment 15454552 1 1 0x15a000000005300, segment 70320128 1 1 0x15e000000005300]),
@@ -5761,10 +5234,8 @@ def b44_440 : List (ℕ × List Piece) := [
   (100,[segment 12787380 3 3 0x168d000000059b10000000600000000057af00000015ab00000005580, segment 17445426 1 2 0x5bb600000016a000000005580, segment 70320128 1 1 0x16e000000005580]),
   (102,[segment 11309160 2 3 0x5ab5000000168c8000000188000000015eb40000005600, segment 16424945 1 2 0x5c3700000016c000000005600, segment 17633375 1 1 0x170000000005600, segment 70320128 1 1 0x172000000005600]),
   (104,[segment 11775366 2 3 0x5b3600000016acc0000001900000000160b80000005680, segment 17787438 1 2 0x5cb800000016e000000005680, segment 70320128 1 1 0x174000000005680])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_440 : Block grid 44 8 440 448 761 :=
-  intervalBlock 44 440 b44_440 (by decide +kernel)
+  intervalBlock 44 440 b44_440
 
 def b44_448 : List (ℕ × List Piece) := [
   (106,[segment 13888410 2 3 0x5c3800000016ed40000001a00000000160b80000005680, segment 18786283 1 2 0x5dba000000172000000005680, segment 70320128 1 1 0x176000000005680]),
@@ -5775,10 +5246,8 @@ def b44_448 : List (ℕ × List Piece) := [
   (117,[segment 14563883 3 2 0x5ebb000000074000000005b35000000168c40000005800, segment 19886877 1 3 0x1870c000000613f00000017c000000005800, segment 70320128 1 2 0x6242000000182000000005800]),
   (118,[segment 15914475 3 2 0x5f3c000000076000000005b35000000168c40000005800, segment 21021749 1 2 0x624000000017e000000005800, segment 70320128 1 2 0x6343000000184000000005800]),
   (121,[segment 15891656 3 2 0x603e00000007a000000005bb600000016ac40000005800, segment 21123286 2 3 0x634600000018b040000006000000000164c80000005800, segment 70320128 1 2 0x63c4000000186000000005800])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_448 : Block grid 44 8 448 456 905 :=
-  intervalBlock 44 448 b44_448 (by decide +kernel)
+  intervalBlock 44 448 b44_448
 
 def b44_456 : List (ℕ × List Piece) := [
   (122,[segment 17027506 3 2 0x60bf00000007c000000005bb600000016ac40000005800, segment 21878876 1 3 0x1912000000063c3000000084000000005800, segment 70320128 1 2 0x6444000000186000000005800]),
@@ -5789,10 +5258,8 @@ def b44_456 : List (ℕ × List Piece) := [
   (128,[segment 20255646 3 3 0x18f1c0000006345000000088000000005bb5000000168c40000005800, segment 23459506 1 2 0x6749000000090000000005800, segment 70320128 1 2 0x67ca000000092000000005800]),
   (129,[segment 20878332 3 3 0x1912000000063c600000008a000000005bb5000000168c40000005800, segment 23735286 1 2 0x67ca000000092000000005800, segment 70320128 1 2 0x684b000000094000000005800]),
   (130,[segment 21439112 4 2 0x1911c0000002300000000170dc0000005b35000000168c40000005800, segment 24008488 1 2 0x684b000000094000000005800, segment 70320128 1 2 0x68cc000000096000000005800])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_456 : Block grid 44 8 456 464 1006 :=
-  intervalBlock 44 456 b44_456 (by decide +kernel)
+  intervalBlock 44 456 b44_456
 
 def b44_464 : List (ℕ × List Piece) := [
   (130,[segment 22520203 4 3 0x654a000000193200000002380000000170e00000005ab3000000164c00000005780, segment 70320128 1 2 0x68cc000000096000000005780]),
@@ -5803,10 +5270,8 @@ def b44_464 : List (ℕ × List Piece) := [
   (134,[segment 24266421 6 2 0x19d380000002680000000170e00000005ab4000000166c800000058b000000015eb80000005680, segment 25336229 1 2 0x6bd10000000a0000000005680, segment 70320128 1 2 0x2c510000000a0000000005680]),
   (134,[segment 24406815 7 1 0x9c000000005bb700000016cd80000005ab4000000166c800000058b000000015eb80000005600, segment 70320128 1 2 0x6c520000000a2000000005600]),
   (134,[segment 24494936 8 1 0x278000000016edc0000005b3600000016ad40000005a33000000164c4000000582f00000015cb80000005580, segment 70320128 1 2 0x2cd30000000a4000000005580])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_464 : Block grid 44 8 464 472 1062 :=
-  intervalBlock 44 464 b44_464 (by decide +kernel)
+  intervalBlock 44 464 b44_464
 
 def b44_472 : List (ℕ × List Piece) := [
   (134,[segment 24549076 8 2 0x1a140000000278000000016edc0000005b3600000016ad40000005a33000000164c4000000582f00000015cb80000005500, segment 70320128 1 2 0x2d530000000a4000000005500]),
@@ -5817,10 +5282,8 @@ def b44_472 : List (ℕ × List Piece) := [
   (134,[segment 24480075 11 1 0xa8000000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb80000005300, segment 70320128 1 2 0x2f570000000ac000000005300]),
   (134,[segment 24228348 12 1 0x2a00000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb80000005280, segment 70320128 1 2 0x2fd70000000ac000000005280]),
   (134,[segment 24089638 13 1 0xaa000000005c3800000016edc0000005b3600000016ad40000005a34000000166cc0000005932000000162c4000000583000000015ebc000000572e00000015ab40000005180, segment 24814118 1 3 0xc3800000002fd80000000ae000000005180, segment 70320128 1 2 0x30580000000ae000000005200])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_472 : Block grid 44 8 472 480 1075 :=
-  intervalBlock 44 472 b44_472 (by decide +kernel)
+  intervalBlock 44 472 b44_472
 
 def b44_480 : List (ℕ × List Piece) := [
   (133,[segment 23960325 12 1 0x2b00000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb80000005100, segment 24662568 1 2 0x30590000000b0000000005180, segment 70320128 1 2 0x30590000000b0000000005180]),
@@ -5831,10 +5294,8 @@ def b44_480 : List (ℕ × List Piece) := [
   (131,[segment 22705707 14 1 0x2c80000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb800000056ad000000158b00000004d80, segment 23550214 1 2 0x31db0000000b4000000004f00, segment 70320128 1 2 0x31db0000000b4000000004f00]),
   (132,[segment 22469292 16 1 0x2c80000000170e00000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb800000056ad000000158b000000055ab000000154a80000004d00, segment 70320128 1 3 0xcb9000000031db0000000b4000000004e80]),
   (130,[segment 22297950 15 1 0xb400aa1eaf1e3c2a87abc76ec0000005bb700000016cd80000005ab5000000168d000000059b3000000164c800000058b1000000160c000000057af00000015cb800000056ad000000158b00000004c00, segment 70320128 1 2 0x325c0000000b6000000004e00])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_480 : Block grid 44 8 480 488 1056 :=
-  intervalBlock 44 480 b44_480 (by decide +kernel)
+  intervalBlock 44 480 b44_480
 
 def b44_488 : List (ℕ × List Piece) := [
   (131,[segment 22345955 17 1 0xb400aa7c719fbf2a9f1c67cf8aa7c719ebd2a9f1c678f0aa7c719dbb2a9f1c674e8aa7c719cb92a9f1c670e00000005a34000000166cc0000005932000000162c4000000583000000015ebc000000572e00000015ab40000004b80, segment 70320128 1 3 0xcd94000000325c0000000b6000000004d80]),
@@ -5845,10 +5306,8 @@ def b44_488 : List (ℕ × List Piece) := [
   (128,[segment 22159950 13 1 0xba00a9112722442a4449c870ca9112721412a4449c80fca911271f3d2a4449c78eca911271d392a4449c70dca911271b352a4449c68d0a9112719b32a4449c64c80000004700, segment 23883276 1 3 0xd19c000000335e0000000ba000000004b00, segment 70320128 1 2 0x33de0000000ba000000004b80]),
   (127,[segment 22228036 14 1 0x2e802a658888b14a9962222442a65888870ca9962221412a6588880fca996221f3d2a6588878eca996221d392a6588870dca996221b352a6588868d0a9962219b32a6588864c80000004600, segment 24076963 1 3 0xd19c000000335e0000000ba000000004a80, segment 70320128 1 2 0x33de0000000ba000000004b00]),
   (124,[segment 22026858 11 1 0xba00a80d3522c52a034d48910a80d3521c22a034d48300a80d351fbe2a034d47aeca80d351d392a034d470dca80d351b352a034d468cc0000004500, segment 24225789 1 2 0x33df0000000bc000000004980, segment 70320128 1 2 0x33df0000000bc000000004a80])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_488 : Block grid 44 8 488 496 1022 :=
-  intervalBlock 44 488 b44_488 (by decide +kernel)
+  intervalBlock 44 488 b44_488
 
 def b44_496 : List (ℕ × List Piece) := [
   (125,[segment 22181516 14 1 0x2e802a4ed188d18a93b4622c52a4ed188910a93b4621c22a4ed188300a93b461fbe2a4ed187aeca93b461d392a4ed1870dca93b461b352a4ed1868cca93b4619322a4ed1862c40000004400, segment 24384698 1 3 0xd3a000000033df0000000bc000000004900, segment 70320128 1 2 0x345f0000000bc000000004a00]),
@@ -5859,10 +5318,8 @@ def b44_496 : List (ℕ × List Piece) := [
   (120,[segment 21693157 13 1 0xbc08a58172a44829605ca8f1ca58172a34629605ca8b10a58172a1c129605ca80f8a581729ebb29605ca74e0a581729bb529605ca68cca58172993129605ca60bca58172972e, segment 24687900 1 3 0xd5a400000034600000000be000000004600, segment 70320128 1 2 0x34e00000000be000000004680]),
   (117,[segment 22057033 12 1 0x2f022a120928f1ca84824a3462a120928b14a84824a2432a120928500a848249fbd2a1209278e8a848249cb72a120926cd4a848249a332a1209264c4a848249830, segment 24605128 1 2 0x34600000000be000000004580, segment 70320128 1 2 0x34e00000000be000000004580]),
   (117,[segment 22010563 12 1 0x2f8329fb5868d18a7ed61a2c529fb586890ca7ed61a14029fb5867ef4a7ed619e3a29fb58672dca7ed619b3529fb58668cca7ed61993129fb58660c0a7ed6197af, segment 24506800 1 3 0xd5a400000034600000000be000000004480, segment 70320128 1 2 0x34e00000000be000000004500])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_496 : Block grid 44 8 496 504 967 :=
-  intervalBlock 44 496 b44_496 (by decide +kernel)
+  intervalBlock 44 496 b44_496
 
 def b44_504 : List (ℕ × List Piece) := [
   (114,[segment 22235280 13 1 0xbe10a9a44823462a691208b14a9a44822442a691208708a9a44820c02a691207ef8a9a4481ebc2a6912076e8a9a4481cb82a691206ed8a9a4481ab42a6912066c8a9a44818b1, segment 24407493 1 2 0x34600000000be000000004400, segment 70320128 1 2 0x34e00000000be000000004400]),
@@ -5873,15 +5330,13 @@ def b44_504 : List (ℕ × List Piece) := [
   (104,[segment 21589204 12 1 0x2f0b292d9a88d18a4b66a22c5292d9a88910a4b66a21c3292d9a88504a4b66a203f292d9a87cf4a4b66a1e3b292d9a874e4a4b66a1c37292d9a86cd4a4b66a1a33, segment 23652453 0 3 0x345f0000000bc480000000880, segment 70320128 0 3 0x34e00000000be600000000b80]),
   (103,[segment 21809886 13 1 0xbc30a6656f224429995bc870ca6656f214129995bc80fca6656f1f3d29995bc78eca6656f1d3929995bc70dca6656f1b3529995bc68d0a6656f19b329995bc64c8a6656f18b1, segment 70320128 0 4 0xd5a4000000345f0000000bc300000000584]),
   (99,[segment 21874917 13 1 0xbc38a6e472a24429b91ca870ca6e472a14229b91ca8304a6e472a03f29b91ca7cf4a6e4729e3b29b91ca74e4a6e4729c3729b91ca6cd8a6e4729ab529b91ca68d0a6e47299b3, segment 70320128 0 4 0xd5a4000000345f0000000bc600000000b88])]
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem cb44_504 : Block grid 44 8 504 512 861 :=
-  intervalBlock 44 504 b44_504 (by decide +kernel)
+  intervalBlock 44 504 b44_504
 
-set_option maxRecDepth 60000 in
-set_option maxHeartbeats 0 in
 theorem band44 : Block grid 44 8 0 512 30458 :=
   (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_000 cb44_008) (EHP.Certificates.SexticBands.join cb44_016 cb44_024)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_032 cb44_040) (EHP.Certificates.SexticBands.join cb44_048 cb44_056))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_064 cb44_072) (EHP.Certificates.SexticBands.join cb44_080 cb44_088)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_096 cb44_104) (EHP.Certificates.SexticBands.join cb44_112 cb44_120)))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_128 cb44_136) (EHP.Certificates.SexticBands.join cb44_144 cb44_152)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_160 cb44_168) (EHP.Certificates.SexticBands.join cb44_176 cb44_184))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_192 cb44_200) (EHP.Certificates.SexticBands.join cb44_208 cb44_216)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_224 cb44_232) (EHP.Certificates.SexticBands.join cb44_240 cb44_248))))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_256 cb44_264) (EHP.Certificates.SexticBands.join cb44_272 cb44_280)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_288 cb44_296) (EHP.Certificates.SexticBands.join cb44_304 cb44_312))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_320 cb44_328) (EHP.Certificates.SexticBands.join cb44_336 cb44_344)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_352 cb44_360) (EHP.Certificates.SexticBands.join cb44_368 cb44_376)))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_384 cb44_392) (EHP.Certificates.SexticBands.join cb44_400 cb44_408)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_416 cb44_424) (EHP.Certificates.SexticBands.join cb44_432 cb44_440))) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_448 cb44_456) (EHP.Certificates.SexticBands.join cb44_464 cb44_472)) (EHP.Certificates.SexticBands.join (EHP.Certificates.SexticBands.join cb44_480 cb44_488) (EHP.Certificates.SexticBands.join cb44_496 cb44_504))))))
+end
+end
 
 
 theorem summed (a total : ℕ) (h : 30457 ≤ total)
@@ -5933,4 +5388,4 @@ theorem OMA.solution : OMA.R_Erdos114_erdos_114_R1_H2_R1_H4_R2_H3_R1_H3_R1_H4_R1
   have w := row.witness (by decide) (by decide) (by decide) (by decide) he
     F hF hd hcent φ θ phase hf hg th ph
   have ww := witness_counts (by decide) w
-  simpa only [grid,missingSlicePair,angle_count_zero_eq,curveIntersectionCount,normalProjection,Set.mem_setOf_eq,hd,Nat.reduceSub,Nat.cast_ofNat] using ww
+  simpa only [grid,missingSlicePair,angle_count_zero_eq,curveIntersectionCount,normalProjection,mem_setOf_eq,hd,Nat.reduceSub,cast_ofNat] using ww

@@ -11,19 +11,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002627.main := by
     simp [a]
     ring
   intro n
-  let F (n : ℕ) := ∑ k ∈ Icc 1 n, (n.factorial / k.factorial) * a k
-  change a (n + 1) = a n + n.factorial + F n
   induction n with
-  | zero => simp [F, a]
+  | zero => simp [a]
   | succ n ih =>
-    -- The old summands acquire a common factor n+1.
-    have h : F (n + 1) = (n + 1) * F n + a (n + 1) := by
-      dsimp [F]
-      rw [sum_Icc_succ_top (by omega), Nat.div_self (Nat.factorial_pos _), one_mul, mul_sum]
-      congr 1
-      refine sum_congr rfl fun k hk => ?_
-      rw [Nat.factorial_succ, Nat.mul_div_assoc _ (Nat.factorial_dvd_factorial (mem_Icc.mp hk).2),
-        mul_assoc]
-    rw [h, Nat.factorial_succ]
+    rw [sum_Icc_succ_top (by omega), Nat.div_self (Nat.factorial_pos _), one_mul]
+    rw [Finset.sum_congr (s₂ := Icc 1 n) rfl (g := fun k =>
+      (n+1) * (n.factorial / k.factorial * a k)) fun k hk => by
+        rw [Nat.factorial_succ, Nat.mul_div_assoc _ (Nat.factorial_dvd_factorial (mem_Icc.mp hk).2),
+          mul_assoc]]
+    rw [← mul_sum, Nat.factorial_succ]
     simp only [a] at ih ⊢
-    nlinarith [congrArg (fun x => (n + 1) * x) ih]
+    nlinarith [congrArg (fun x => (n+1)*x) ih]

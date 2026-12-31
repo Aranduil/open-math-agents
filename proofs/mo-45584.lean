@@ -37,8 +37,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_45584.main) := by
     have ht0 : t ∈ e.toPartialEquiv.source := trivial
     have heapp : e.toPartialEquiv t = (t 0 + 1) / 2 := rfl
     rw [heapp]
-    exact ⟨fun ⟨_, h1, h2⟩ => ⟨by linarith, by linarith⟩,
-      fun ⟨h1, h2⟩ => ⟨ht0, by linarith, by linarith⟩⟩
+    grind
   let cw : CWComplex (Set.univ : Set (AddCircle (1 : ℝ))) := CWComplex.mkFinite
     (Set.univ : Set (AddCircle (1 : ℝ)))
     (fun n => match n with | 0 => Unit | 1 => Unit | _ + 2 => PEmpty)
@@ -51,14 +50,14 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_45584.main) := by
       rcases n with _ | _ | n
       · exact continuousOn_const
       · change ContinuousOn (fun t : Fin 1 → ℝ => ((e t : ℝ) : AddCircle (1 : ℝ))) (closedBall 0 1)
-        exact (AddCircle.continuous_mk' 1 |>.comp e.continuous).continuousOn
+        fun_prop
       · exact PEmpty.elim i)
     (fun n i => by
       rcases n with _ | _ | n
       · exact continuousOn_const
       · change ContinuousOn (fun x : AddCircle (1 : ℝ) => e.symm (h0.symm x)) p1.target
         have ht : p1.target ⊆ h0.target := fun _ hx => hx.1
-        exact e.symm.continuous.comp_continuousOn (h0.continuousOn_invFun.mono ht)
+        fun_prop
       · exact PEmpty.elim i)
     (fun ⟨n, i⟩ _ ⟨m, j⟩ _ hne => by
       rcases n with _ | _ | n <;> rcases m with _ | _ | m
@@ -68,7 +67,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_45584.main) := by
         have h0eq : x = 0 := by simpa [p0] using hx0
         rcases hx1 with ⟨t, ht, rfl⟩
         have h1mem : p1 t ∈ p1.target := p1.map_source (hp1_source ▸ ht)
-        have : p1 t ≠ 0 := by simpa [h0, p1] using h1mem.1
+        have : p1 t ≠ 0 := by aesop
         exact this h0eq
       · exact PEmpty.elim j
       · refine Set.disjoint_left.2 fun x hx1 hx0 => ?_
@@ -76,7 +75,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_45584.main) := by
         have h0eq : x = 0 := by simpa [p0] using hx0
         rcases hx1 with ⟨t, ht, rfl⟩
         have h1mem : p1 t ∈ p1.target := p1.map_source (hp1_source ▸ ht)
-        have : p1 t ≠ 0 := by simpa [h0, p1] using h1mem.1
+        have : p1 t ≠ 0 := by aesop
         exact this h0eq
       · exact absurd (by subsingleton) hne
       · exact PEmpty.elim j
@@ -87,21 +86,19 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_45584.main) := by
       rcases n with _ | _ | n
       · intro x hx
         exfalso
-        have : dist x (0 : Fin 0 → ℝ) = 0 := by simp [Subsingleton.elim x 0]
+        have : dist x (0 : Fin 0 → ℝ) = 0 := by rfl
         simp only [mem_sphere, this] at hx
         norm_num at hx
       · intro t ht
         have hnorm : |t 0| = 1 := by
-          have h1 : ‖t‖ = 1 := by simpa [mem_sphere_zero_iff_norm] using ht
+          have h1 : ‖t‖ = 1 := by simp_all
           simpa [Pi.norm_def] using h1
         have h01 : ((e t : ℝ) : AddCircle (1 : ℝ)) = 0 := by
           rcases abs_eq zero_le_one |>.mp hnorm with h | h
-          · have : e t = 1 := by simp [e, h]
-            simp [this, AddCircle.coe_period]
-          · have : e t = 0 := by simp [e, h]
-            simp [this]
+          · aesop
+          · aesop
         refine mem_iUnion₂.mpr ⟨0, zero_lt_one, mem_iUnion.mpr ⟨(), ⟨![], by simp, ?_⟩⟩⟩
-        simpa [p1, h0, p0] using h01.symm
+        tauto
       · exact PEmpty.elim i)
     (by
       ext x

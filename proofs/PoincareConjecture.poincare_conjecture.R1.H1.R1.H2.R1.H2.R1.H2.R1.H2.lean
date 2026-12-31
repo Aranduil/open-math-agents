@@ -2,7 +2,6 @@ import OMAReductions.R_PoincareConjecture_poincare_conjecture_R1_H1_R1_H2_R1_H2_
 
 -- Step PoincareConjecture.poincare_conjecture.R1.H1.R1.H2.R1.H2.R1.H2.R1.H2
 -- Shorter proof of the identical statement: port of the merged proof of PoincareConjecture.poincare_conjecture.R1.H1.R1.H1.R1.H2.R1.H2.R1.H2 on main.
--- Submitted by @McCune1 (LeanSolver). Original author credit stays with that proof.
 
 open CategoryTheory Limits HomologicalComplex
 
@@ -26,6 +25,4 @@ theorem OMA.solution :
   have hleft : QuasiIso φ.τ₁ := by
     change QuasiIso (𝟙 A)
     infer_instance
-  have hmiddle : QuasiIso φ.τ₂ := by tauto
-  have hright : QuasiIso φ.τ₃ := HomologySequence.quasiIso_τ₃ φ hS hT hleft hmiddle
-  exact (quasiIsoAt_iff_isIso_homologyMap φ.τ₃ n).mp (hright.quasiIsoAt n)
+  exact (quasiIsoAt_iff_isIso_homologyMap φ.τ₃ n).mp ((HomologySequence.quasiIso_τ₃ φ hS hT hleft (by tauto)).quasiIsoAt n)

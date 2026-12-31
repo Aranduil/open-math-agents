@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a018894_R1
+set_option maxRecDepth 16000 in
+section
 
 /-!
 In the finite range, compare a nonrecord with the most recent record.
@@ -24,32 +26,6 @@ private instance block_dec (b : ℕ) : Decidable (block b) := by
   unfold block
   infer_instance
 
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
-set_option maxRecDepth 16000 in
-
 theorem blocks (b : ℕ) (hb : b ≤ 12) : block b := by
   interval_cases b <;> decide +kernel
 
@@ -63,7 +39,6 @@ private instance smallRecord_dec (n : ℕ) : Decidable (smallRecord n) := by
 theorem isRecord_of_smallRecord {n : ℕ} (h : smallRecord n) : IsRecord n :=
   ⟨h.1, fun j hj hjn => h.2 ⟨j, hjn⟩ hj⟩
 
-set_option maxRecDepth 16000 in
 theorem small_records :
     smallRecord 1 ∧ smallRecord 2 ∧ smallRecord 6 ∧ smallRecord 12 ∧ smallRecord 30 ∧
       smallRecord 60 := by decide +kernel

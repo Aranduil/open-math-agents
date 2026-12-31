@@ -32,25 +32,19 @@ private theorem cat (k : ℕ) :
 private theorem jump (m k : ℕ) :
     ((k : ℤ)+2)^2*(k+1)*(k+3)*term (m+4) (k+2) =
       ((m : ℤ)+4)*(m+3)*(m+2)*(m+1)*term m k := by
-  have lift (n j : ℕ) :
-      ((n : ℤ)+1)*n.choose j = ((n+1).choose (j+1) : ℤ)*(j+1 : ℤ) := by
-    exact_mod_cast Nat.add_one_mul_choose_eq n j
-  have h₀ := lift m (2*k)
-  have h₁ := lift (m+1) (2*k+1)
-  have h₂ := lift (m+2) (2*k+2)
-  have h₃ := lift (m+3) (2*k+3)
+  have h := Nat.choose_mul (n := m+4) (show 4 ≤ 2*k+4 by omega)
+  have e := congrArg (fun x : ℕ => Nat.factorial 4*x) h
+  rw [mul_left_comm, ← Nat.descFactorial_eq_factorial_mul_choose, ← mul_assoc,
+    ← Nat.descFactorial_eq_factorial_mul_choose] at e
+  replace e := congrArg (Nat.cast : ℕ → ℤ) e
   have c := cat (k+1)
-  push_cast at h₀ h₁ h₂ h₃ c
-  have e : ((m : ℤ)+4)*(m+3)*(m+2)*(m+1)*m.choose (2*k) =
-      ((m+4).choose (2*k+4) : ℤ)*(2*k+4)*(2*k+3)*(2*k+2)*(2*k+1) := by
-    linear_combination ((m : ℤ)+4)*(m+3)*(m+2)*h₀
-      + ((m : ℤ)+4)*(m+3)*(2*k+1)*h₁ + ((m : ℤ)+4)*(2*k+2)*(2*k+1)*h₂
-      + (2*k+3 : ℤ)*(2*k+2)*(2*k+1)*h₃
+  simp only [Nat.descFactorial_succ, Nat.descFactorial_zero,Nat.reduceSubDiff] at e
+  push_cast at e c
   unfold term
   rw [show 2*(k+2) = 2*k+4 by omega, show (k+2+1)%2 = (k+1)%2 by omega]
   linear_combination (((k+1)%2 : ℕ) : ℤ) *
     ((((m+4).choose (2*k+4) : ℤ)*(k+2)*(k+1))*(((k : ℤ)+2)*c + 2*(2*k+3 : ℤ)*cat k)
-      - catalan k * e)
+      + catalan k * e)
 
 private theorem four (m : ℕ) :
     ((m : ℤ)+4)*(m+2)*(m+6)*a (m+4)
@@ -75,12 +69,12 @@ private theorem four (m : ℕ) :
     have h₁ := down (m+1) k
     have h₂ := down (m+2) k
     have h₃ := down (m+3) k
-    have j := jump m k
+    let z := (m:ℤ)+4
     unfold t f
     push_cast at h₁ h₂ h₃ ⊢
-    linear_combination -(((m : ℤ)+4)+2*k)*(((m : ℤ)+4)^2+4*k^2-4)*h₃
-      + ((m : ℤ)+4)*(3*((m : ℤ)+4)^2-3*((m : ℤ)+4)-3+4*k*((m : ℤ)+4)-2*k+4*k^2)*h₂
-      + ((m : ℤ)+4)*(((m : ℤ)+4)-1)*(-3*((m : ℤ)+4)+3-2*k)*h₁ + ((m : ℤ)+4)*(((m : ℤ)+4)-1)*(((m : ℤ)+4)-2)*down m k + 16*j
+    linear_combination -(z+2*k)*(z^2+4*k^2-4)*h₃
+      + z*(3*z^2-3*z-3+4*k*z-2*k+4*k^2)*h₂
+      + z*(z-1)*(-3*z+3-2*k)*h₁ + z*(z-1)*(z-2)*down m k + 16*jump m k
   · rw [sum_range_sub]
     simp [t, f, term, Nat.choose_eq_zero_of_lt (by omega : m+4 < 2*(m+5)),
       Nat.choose_eq_zero_of_lt (by omega : m+4 < 2*(m+5+1))]

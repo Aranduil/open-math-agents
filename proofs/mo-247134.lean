@@ -42,9 +42,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_247134.main := by
   let T := fun g : AlgebraicClosure k ≃ₐ[k] AlgebraicClosure k =>
     Algebra.TensorProduct.map (AlgHom.id k A) g.toAlgHom
   let j := algebraMap A B
-  have hj (g) (a : A) : T g (j a) = j a := by
-    change Algebra.TensorProduct.map (AlgHom.id k A) _ (a ⊗ₜ[k] (1 : AlgebraicClosure k)) = _
-    simp [j, B, Algebra.TensorProduct.algebraMap_apply]
+  have hj (g) (a : A) : T g (j a) = j a := by aesop
   constructor
   · intro hinv
     obtain ⟨b, hb, t, ht⟩ :=

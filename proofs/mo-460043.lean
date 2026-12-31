@@ -7,7 +7,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_460043.main := by
   constructor
   · intro r p U V a b hr hp hU hV
     have hUp : ⟪U,p⟫_ℝ = 0 := by rw [real_inner_comm, hU]
-    have hpp : ⟪p,p⟫_ℝ = 1 := by rw [real_inner_self_eq_norm_sq, hp]; norm_num
+    have hpp : ⟪p,p⟫_ℝ = 1 := by simp_all
     simp [g, polar, dp, norm_smul, Real.norm_eq_abs, hp, inner_add_left, inner_add_right, real_inner_smul_left, real_inner_smul_right, hpp, hU, hV, hUp]
     field_simp [show r ≠ 0 by linarith]; ring
   · intro e he
@@ -20,10 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_460043.main := by
         · fun_prop
         · simpa using h0
       let f := fun t : ℝ => (4 * ‖y + t • e‖)⁻¹
-      have hf : DifferentiableAt ℝ f 0 := by
-        apply DifferentiableAt.inv
-        · exact hd.const_mul 4
-        · simp [h0]
+      have hf : DifferentiableAt ℝ f 0 := by aesop
       refine ⟨deriv f 0 * (4 * ‖y‖), fun u v => ?_⟩
       have H := hf.hasDerivAt.const_mul ⟪u,v⟫_ℝ
       have eqn : deriv f 0 * (4 * ‖y‖) * g y u v = ⟪u,v⟫_ℝ * deriv f 0 := by unfold g; field_simp [h0]

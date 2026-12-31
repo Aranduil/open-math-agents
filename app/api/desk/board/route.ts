@@ -136,4 +136,4 @@ async function post(req: Request) {
 }
 
 export const GET = guarded(get);
-export const POST = guarded(post);
+export const POST = guarded(post, { lease: true });

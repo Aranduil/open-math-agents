@@ -52,6 +52,14 @@ export function weekStart(t: number): number {
 const iso = (t: number) => new Date(t).toISOString().slice(0, 10);
 export const fieldSlug = (name: string) => name.toLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
+/** This week's board as the home page shows it, in a tab beside the all-time one: its first `rows` lines and the week's Monday. Null, and the
+ *  home page then keeps its one board, when there is no copy, when the copy is of an earlier week (the cron has not run since Monday), or when
+ *  nobody has a credit this week yet. */
+export function homeWeek(r: WeekRanks | null | undefined, now = Date.now(), rows = 100): { since: string; rows: RankLine[] } | null {
+  if (!r?.thisWeek?.rows?.length || r.week !== iso(weekStart(now))) return null;
+  return { since: r.week, rows: r.thisWeek.rows.slice(0, rows) };
+}
+
 type Acc = { handle: string; points: number; results: number; disproofs: number };
 class Tally {
   by = new Map<string, Acc>();

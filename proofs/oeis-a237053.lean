@@ -30,10 +30,7 @@ theorem proportional_not_prime {A B c d n : ℕ} (hA : 0 < A)
     (hne : (A,B) ≠ (c,d)) (hdet : A*d = c*B)
     (hp : (A*n+B).Prime) (hlarge : A < A*n+B) : ¬ (c*n+d).Prime := by
   intro hq
-  have hid : A*(c*n+d) = c*(A*n+B) := by
-    calc
-      _ = c*(A*n) + A*d := by ring
-      _ = _ := by rw [hdet]; ring
+  have hid : A*(c*n+d) = c*(A*n+B) := by grind
   have hdvd : A*n+B ∣ A*(c*n+d) := by
     rw [hid]
     exact dvd_mul_left _ _
@@ -70,13 +67,11 @@ private theorem separateForms {A B c b M r : ℕ} (hA : 0 < A) (hc : 0 < c) (hM 
                     div_mul_cancel₀ _ hden, neg_add_cancel]
   refine ⟨p, z.val, pp, ?_, ?_⟩
   · apply (ZMod.natCast_eq_zero_iff _ _).mp
-    simpa only [Nat.cast_mul, Nat.cast_add, ZMod.natCast_zmod_val] using hz
+    simp_all
   · intro hdiv
     have hgood := (ZMod.natCast_eq_zero_iff _ _).mpr hdiv
     simp only [Nat.cast_mul, Nat.cast_add, ZMod.natCast_zmod_val] at hgood
-    have heq : ((A * b : ℕ) : ZMod p) = ((c * B : ℕ) : ZMod p) := by
-      push_cast
-      linear_combination (A : ZMod p) * hz - (c : ZMod p) * hgood
+    have heq : ((A * b : ℕ) : ZMod p) = ((c * B : ℕ) : ZMod p) := by grind
     apply hne
     simpa only [Nat.mod_eq_of_lt (show A * b < p by omega),
       Nat.mod_eq_of_lt (show c * B < p by omega)] using
@@ -101,7 +96,7 @@ theorem blockForms (A B : ℕ) (hA : 0 < A) (hab : A.Coprime B) (F : Finset (ℕ
     · rw [← Nat.mul_assoc, Nat.coprime_mul_iff_left]
       refine ⟨?_, pp.coprime_iff_not_dvd.mpr hgood⟩
       rw [show A * (M * x + r) + B = (A * r + B) + (A * M) * x by ring]
-      exact (Nat.coprime_add_mul_left_right _ _ _).mpr hc
+      aesop
     · intro u hu j hj
       rcases Finset.mem_insert.mp hu with hut | hu
       · subst u
@@ -143,7 +138,7 @@ theorem forms_mono {j k : ℕ} (hjk : j ≤ k) : forms j ⊆ forms k := by
   refine mem_forms.mpr ⟨s, ?_, heq⟩
   intro i hi
   obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp (hs hi)
-  exact Finset.mem_Icc.mpr ⟨h1, h2.trans hjk⟩
+  grind
 
 private theorem translated_sum (n : ℕ) (s : Finset ℕ) :
     (∑ m ∈ s.image (n + ·), m) = s.card * n + ∑ i ∈ s, i := by
@@ -160,33 +155,21 @@ theorem admissible_iff (n k : ℕ) :
   constructor
   · rintro ⟨s, hs, hp⟩
     let u := s.image (· - n)
-    have hu : u ⊆ Finset.Icc 1 k := by
-      intro i hi
-      obtain ⟨m, hm, rfl⟩ := Finset.mem_image.mp hi
-      obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp (hs hm)
-      exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    have hu : u ⊆ Finset.Icc 1 k := by grind
     have recover : u.image (n + ·) = s := by
       ext m
       simp only [u, Finset.mem_image]
       constructor
-      · rintro ⟨i, ⟨e, he, rfl⟩, rfl⟩
-        have h1 := (Finset.mem_Icc.mp (hs he)).1
-        rwa [show n + (e - n) = e by omega]
-      · intro hm
-        have h1 := (Finset.mem_Icc.mp (hs hm)).1
-        exact ⟨m - n, ⟨m, hm, rfl⟩, by omega⟩
+      · grind
+      · grind
     refine ⟨(u.card + 1, ∑ i ∈ u, i), mem_forms.mpr ⟨u, hu, rfl⟩, ?_⟩
     rw [← recover, translated_sum] at hp
     change ((u.card + 1) * n + ∑ i ∈ u, i).Prime
-    rwa [show (u.card + 1) * n + (∑ i ∈ u, i) =
-      n + (u.card * n + ∑ i ∈ u, i) by ring]
+    grind
   · rintro ⟨t, ht, hp⟩
     obtain ⟨s, hs, rfl⟩ := mem_forms.mp ht
     refine ⟨s.image (n + ·), ?_, ?_⟩
-    · intro m hm
-      obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp hm
-      obtain ⟨h1, h2⟩ := Finset.mem_Icc.mp (hs hi)
-      exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    · grind
     · rw [translated_sum, show n + (s.card * n + ∑ i ∈ s, i) =
           (s.card + 1) * n + ∑ i ∈ s, i by ring]
       exact hp
@@ -197,9 +180,7 @@ private theorem fresh_pair {v u : ℕ} (hu : 0 < u) (hlt : u < v)
   have hne : v ≠ u := by omega
   constructor
   · refine mem_forms.mpr ⟨{v,u}, ?_, ?_⟩
-    · intro i hi
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hi
-      rcases hi with rfl | rfl <;> exact Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    · grind
     · simp [hne]
   · intro h
     obtain ⟨s, hs, heq⟩ := mem_forms.mp h
@@ -239,17 +220,9 @@ private theorem isolatePrime (A B : ℕ) (hA : 0 < A) (hab : A.Coprime B)
   let n := M*j+r
   have hjn : j ≤ n := by
     dsimp [n]
-    calc
-      j = 1*j := (one_mul j).symm
-      _ ≤ M*j := Nat.mul_le_mul_right _ hM
-      _ ≤ M*j+r := Nat.le_add_right _ _
-  have hpn : (A*n+B).Prime := by
-    simpa only [n, Nat.mul_add, Nat.mul_assoc, Nat.add_assoc] using hp
-  have hnval : n ≤ A*n+B := by
-    calc
-      n = 1*n := (one_mul n).symm
-      _ ≤ A*n := Nat.mul_le_mul_right _ hA
-      _ ≤ A*n+B := Nat.le_add_right _ _
+    nlinarith
+  have hpn : (A*n+B).Prime := by grind
+  have hnval : n ≤ A*n+B := by nlinarith
   refine ⟨n, by omega, hpn, ?_⟩
   intro t ht
   by_cases hd : A*t.2 = t.1*B
@@ -258,7 +231,7 @@ private theorem isolatePrime (A B : ℕ) (hA : 0 < A) (hab : A.Coprime B)
     apply hnew
     rw [he]
     exact ht
-  · exact hblock t (Finset.mem_filter.mpr ⟨ht,hd⟩) j (by omega)
+  · grind
 
 private theorem least_run {n v : ℕ} (hv : Admissible n v)
     (hprev : ∀ k < v, ¬Admissible n k) : a n = v := by

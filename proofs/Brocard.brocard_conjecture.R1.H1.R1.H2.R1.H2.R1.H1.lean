@@ -1,87 +1,47 @@
 import OMAReductions.R_Brocard_brocard_conjecture_R1_H1_R1_H2_R1_H2_R1
-set_option maxHeartbeats 4000000 in
-section
-set_option maxRecDepth 65536 in
-section
 
--- The gcd test rules out every possible small prime factor at once.
-private def primeOK (b p : ℕ) : Bool :=
-  decide (1 < p ∧ p ≤ b^2 ∧ Nat.gcd p (Nat.factorial b) = 1)
+-- Step Brocard.brocard_conjecture.R1.H1.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction Brocard.brocard_conjecture.R1.H1.R1.H2.R1.H2.R1
+-- H1 := ∀ x : ℕ, 663 < x → x ≤ 963 → Odd x → ∃ j : ℕ, 0 < j ∧ 2*j < x ∧ (x^2+2*j).Prime
+namespace OMA.Brocards1
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 931225. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 964 n || g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with (((h | h) | h) | h) | h <;> exact G h1 h
+/-- Row test: a bounded search for the witness. -/
+def r (x : ℕ) : Bool :=
+  x % 2 != 1 || (List.range 29).any fun d =>
+    Nat.blt (0) ((d + 1)) && Nat.blt (2*(d + 1)) (x) && pb (x^2+2*(d + 1))
 
-private theorem primeOK_sound {b p : ℕ} (h : primeOK b p = true) : p.Prime := by
-  obtain ⟨hp, hb, hg⟩ := of_decide_eq_true h
-  have hm : b < p.minFac := (Nat.coprime_factorial_iff (by omega : p ≠ 1)).mp hg
-  by_contra hn
-  have hf := Nat.minFac_sq_le_self (by omega : 0 < p) hn
-  nlinarith
+lemma T0 : ((List.range 300).all fun k => r (664 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 664 ≤ n) (h2 : n < 964) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-private abbrev Row (n : ℕ) : Prop :=
-  ∃ d : ℕ, 0 < d ∧ d < n ∧ d % 2 ≠ n % 2 ∧ (n^2 + d).Prime
+end OMA.Brocards1
 
-private def entry (n d : ℕ) : Bool :=
-  decide (0 < d ∧ d < n ∧ d % 2 ≠ n % 2) && primeOK 964 (n^2 + d)
-
-private theorem entry_sound (n d : ℕ) (h : entry n d = true) : Row n := by
-  simp only [entry, Bool.and_eq_true, decide_eq_true_eq] at h
-  exact ⟨d, h.1.1, h.1.2.1, h.1.2.2, primeOK_sound h.2⟩
-
-private def checkRows : ℕ → List ℕ → Bool
-  | _, [] => true
-  | a, x :: xs => entry a x && checkRows (a + 1) xs
-
-private theorem checked {n a : ℕ} (xs : List ℕ)
-    (hs : checkRows a xs = true) (lo : a ≤ n) (hi : n < a + xs.length) : Row n := by
-  induction xs generalizing a with
-  | nil => simp at hi; omega
-  | cons x xs ih =>
-    rw [checkRows, Bool.and_eq_true] at hs
-    rw [List.length_cons] at hi
-    by_cases e : n = a
-    · subst n
-      exact entry_sound a x hs.1
-    · exact ih hs.2 (by omega) (by omega)
-
-private def data664 : List ℕ :=
-  [7,4,5,4,3,8,7,16,17,24,1,2,3,4,7,10,1,2,9,28,11,4,
-   1,28,7,16,1,16,7,38,3,6,1,10,7,2,1,16,35,4,1,16,3,4,
-   7,6,3,2,19,4,1,12,1,4,15,12,11,22,15,8,13,16,5,30,3,16,
-   7,6,25,18,7,8,3,18,7,16,1,8,13,4,7,4,3,8,7,18,1,12,
-   3,2,7,4,5,52,33,8,1,12,19,4]
-
-private theorem part664 (n : ℕ) (lo : 664 ≤ n) (hi : n ≤ 763) : Row n :=
-  checked data664 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data764 : List ℕ :=
-  [1,26,13,4,5,16,3,8,25,10,11,6,3,2,25,6,1,18,7,8,1,4,
-   5,4,3,8,19,16,5,12,15,4,7,40,5,22,7,22,9,28,5,4,3,2,
-   7,10,13,22,9,4,21,18,1,12,3,2,39,16,29,4,13,8,1,4,7,36,
-   7,22,15,54,5,34,3,2,13,22,13,12,15,14,3,4,11,4,15,28,9,10,
-   5,4,13,8,13,22,17,6,1,16,3,22]
-
-private theorem part764 (n : ℕ) (lo : 764 ≤ n) (hi : n ≤ 863) : Row n :=
-  checked data764 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private def data864 : List ℕ :=
-  [1,24,15,2,3,10,19,30,27,58,3,24,5,18,13,8,27,12,53,4,25,2,
-   7,34,5,6,1,8,3,24,23,12,13,2,43,10,13,18,9,2,21,4,1,18,
-   13,2,1,28,7,24,3,32,15,18,5,40,1,10,9,24,17,16,37,32,7,6,
-   1,16,15,2,13,4,1,28,15,8,13,6,13,12,15,4,1,28,13,6,1,40,
-   9,4,5,6,7,2,3,10,1,18,3,4]
-
-private theorem part864 (n : ℕ) (lo : 864 ≤ n) (hi : n ≤ 963) : Row n :=
-  checked data864 (by decide +kernel) lo (hi.trans_lt (by decide +kernel))
-
-private theorem interval (n : ℕ) (lo : 664 ≤ n) (hi : n ≤ 963) : Row n := by
-  by_cases h664 : n ≤ 763
-  · exact part664 n (by omega) h664
-  by_cases h764 : n ≤ 863
-  · exact part764 n (by omega) h764
-  exact part864 n (by omega) hi
-
+open OMA.Brocards1 in
 theorem OMA.solution : OMA.R_Brocard_brocard_conjecture_R1_H1_R1_H2_R1_H2_R1.H1 := by
-  intro n hl hh hpar
-  obtain ⟨d, hd, hu, hmod, hp⟩ := interval n (by omega) hh
-  obtain ⟨m, hm⟩ := hpar
-  refine ⟨d/2, by omega, by omega, ?_⟩
-  rw [show 2*(d/2) = d by omega]
-  exact hp
+  intro x h1 h2 h3
+  have hr := T x (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, bne_iff_ne, ne_eq, Bool.or_eq_true] at hr
+  rcases hr with h | ⟨d, -, ⟨⟨c0, c1⟩, c2⟩⟩
+  · exact absurd (Nat.odd_iff.1 h3) h
+  · exact ⟨d + 1, c0, c1, L c2⟩

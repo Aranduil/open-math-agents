@@ -111,24 +111,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a205342.main := by
     have h := hdiff (k + 1)
     simp only [Nat.add_assoc, Nat.reduceAdd] at h
     linarith
-  · let F := mk (fun n => (a n : ℚ))
-    let c := C (R := ℚ)
-    change F * (1 - X) ^ 4 = _
-    have e : F * (1 - X) ^ 4 =
-        F - c 4 * (F * X ^ 1) + c 6 * (F * X ^ 2) - c 4 * (F * X ^ 3) +
-          F * X ^ 4 := by
-      simp only [c, map_ofNat]
-      ring
-    have e2 : X * (2 + 3 * X + 3 * X ^ 2) = c 2 * X ^ 1 + c 3 * X ^ 2 +
-        c 3 * X ^ 3 := by
-      simp only [c, map_ofNat]
-      ring
-    rw [e, e2]
-    ext m
-    simp only [map_add, map_sub, c, coeff_C_mul_X_pow]
-    simp only [coeff_C_mul, coeff_mul_X_pow', F, coeff_mk]
-    rcases Nat.lt_or_ge m 4 with hm | hm
-    · interval_cases m <;> norm_num [a0, a1, a2, a3]
-    · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hm
-      simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc, Nat.reduceSub, add_zero]
-      exact_mod_cast hdiff j
+  · ring_nf
+    ext (_ | _ | _ | _ | j) <;>
+      simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
+        coeff_X, a0, a1, a2, a3] <;> try norm_num
+    have h := hdiff j
+    qify at h
+    linarith

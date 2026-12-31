@@ -1,7 +1,7 @@
 import OMAStatements.S_oeis_a024385
-import Mathlib
-
-namespace OMA.P024385
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Ring
 
 open OMA.S_oeis_a024385
 
@@ -32,16 +32,10 @@ lemma value (n : ℕ) (h : 0 < n) : a n = (n : ℤ)^2 + ((n:ℤ)-3)/6 := by
   have remainder : 6*B = (6*(n:ℤ)^2+n-3)*A + 3*(n+1) := by
     apply mul_left_cancel₀ (show (6:ℤ) ≠ 0 by decide)
     linear_combination 6*h2 - (6*(n:ℤ)^2+n-3)*h1
-  have pos : 0 < A := by omega
-  have lo : 6*(((n:ℤ)-3)/6) ≤ (n:ℤ)-3 := by omega
-  have hi : (n:ℤ)-3 ≤ 6*(((n:ℤ)-3)/6)+5 := by omega
-  apply le_antisymm
-  · have := mul_le_mul_of_nonneg_right hi pos.le
-    have H : B / A < (n:ℤ)^2 + ((n:ℤ)-3)/6 + 1 :=
-      (Int.ediv_lt_iff_lt_mul pos).mpr (by linarith)
-    omega
-  · exact (Int.le_ediv_iff_mul_le pos).mpr (by
-      linarith [mul_le_mul_of_nonneg_right lo pos.le])
+  rw [← Int.mul_ediv_mul_of_pos B A (show (0:ℤ)<6 by decide),mul_comm 6 A,
+    ← Int.ediv_ediv_of_nonneg (by omega),remainder,add_comm,
+    Int.add_mul_ediv_right _ _ (by omega),Int.ediv_eq_zero_of_lt (by omega) bound]
+  omega
 
 lemma step (n : ℕ) (h : 0 < n) : a (n+6) - a n = 12*(n:ℤ) + 37 := by
   rw [value _ (by omega),value _ h]
@@ -49,23 +43,23 @@ lemma step (n : ℕ) (h : 0 < n) : a (n+6) - a n = 12*(n:ℤ) + 37 := by
   ring_nf
   omega
 
-lemma rec (m : ℕ) : a (m+9) = 2*a (m+8)-a (m+7)+a (m+3)-2*a (m+2)+a (m+1) := by
-  have h := step (m+3) (by omega)
-  have g := step (m+2) (by omega)
-  have f := step (m+1) (by omega)
-  simp only [Nat.add_assoc,Nat.cast_add,Nat.cast_ofNat] at h g f
-  linear_combination h - 2*g + f
+lemma recurrence (m : ℕ) : a (m+9) = 2*a (m+8)-a (m+7)+a (m+3)-2*a (m+2)+a (m+1) := by
+  have t := fun i => step (m+i+1) (by omega)
+  have h := t 2
+  have g := t 1
+  have f := t 0
+  push_cast at h g f
+  simp only [Nat.add_assoc,Nat.zero_add,Nat.reduceAdd,Nat.add_zero] at h g f
+  omega
 
-end OMA.P024385
-
-open PowerSeries OMA.S_oeis_a024385 OMA.P024385 in
+open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a024385.main := by
   constructor
   · rintro (_|_|_|_|_|_|_|_|_|m) h <;> try omega
-    exact OMA.P024385.rec m
+    exact recurrence m
   · rw [mul_comm]
     ext (_|_|_|_|_|_|_|_|_|m) <;>
       simp [pow_succ,mul_sub,sub_mul,← mul_assoc,coeff_succ_mul_X,
         coeff_X,-eq_intCast,← map_ofNat (C : ℤ →+* _)]
     all_goals try decide
-    linear_combination OMA.P024385.rec m
+    linear_combination recurrence m

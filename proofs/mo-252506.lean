@@ -17,38 +17,36 @@ theorem OMA.solution : type_of% @OMA.S_mo_252506.main := by
   · exact (isClosed_eq cx continuous_const).inter (isClosed_eq (continuous_fst.comp continuous_snd) continuous_const)
   · intro z hz
     change ¬ (z.1 = 0 ∧ z.2.1 = 0) at hz
-    by_cases hy : z.2.1 = 0
-    · have hx : z.1 ≠ 0 := fun h => hz ⟨h,hy⟩
-      refine ⟨{a : G | a.1 ≠ z.1}, (isClosed_eq cx continuous_const).isOpen_compl.mem_nhds (Ne.symm hx), ?_⟩
-      rintro ⟨w, ⟨l,hl,u,hu,rfl⟩, r,hr,e⟩
-      change l.1 = 0 ∧ l.2.1 = 0 at hl
-      change r.1 = 0 ∧ r.2.1 = 0 at hr
-      have ey := congrArg (fun a : G => a.2.1) e
-      change l.2.1 + u.2.1 + r.2.1 = z.2.1 at ey
-      have uy : u.2.1 = 0 := by simpa [hl.2,hr.2,hy] using ey
-      have ex := congrArg (fun a : G => a.1) e
+    let P (a : G) := if z.2.1 = 0 then a.1 else a.2.1
+    have cp : Continuous P := by
+      unfold P; split_ifs
+      · exact cx
+      · exact continuous_fst.comp continuous_snd
+    have ne : P 1 ≠ P z := by
+      change (if z.2.1 = 0 then (0:ℝ) else 0) ≠ _
+      unfold P
+      split_ifs <;> grind
+    refine ⟨{a : G | P a ≠ P z}, (isClosed_eq cp continuous_const).isOpen_compl.mem_nhds ne,?_⟩
+    rintro ⟨_,⟨l,⟨hl,hl'⟩,u,hu,rfl⟩,r,⟨hr,hr'⟩,e⟩
+    have ey := congrArg (fun a : G => a.2.1) e
+    change l.2.1 + u.2.1 + r.2.1 = z.2.1 at ey
+    simp only [hl',hr',zero_add,add_zero] at ey
+    apply hu
+    unfold P
+    split_ifs with hy
+    · have ex := congrArg (fun a : G => a.1) e
       change l.1 + u.1 + l.2.2 * u.2.1 + r.1 + (l.2.2 + u.2.2) * r.2.1 = z.1 at ex
-      exact hu (by simpa [hl.1,hr.1,uy,hr.2] using ex)
-    · refine ⟨{a : G | a.2.1 ≠ z.2.1}, (isClosed_eq (continuous_fst.comp continuous_snd) continuous_const).isOpen_compl.mem_nhds (Ne.symm hy), ?_⟩
-      rintro ⟨w, ⟨l,hl,u,hu,rfl⟩, r,hr,e⟩
-      change l.1 = 0 ∧ l.2.1 = 0 at hl
-      change r.1 = 0 ∧ r.2.1 = 0 at hr
-      have ey := congrArg (fun a : G => a.2.1) e
-      change l.2.1 + u.2.1 + r.2.1 = z.2.1 at ey
-      exact hu (by simpa [hl.2,hr.2] using ey)
+      simpa [hl,hr,hr',ey,hy] using ex
+    · exact ey
   · intro hs
     obtain ⟨U,hU,hsub⟩ := hs {a : G | a.1 < 1} ((isOpen_lt cx continuous_const).mem_nhds (by change (0:ℝ) < 1; norm_num))
     have cf : Continuous (fun y : ℝ => ((0,y,0) : G)) := by
       change Continuous (fun y : ℝ => ((0:ℝ),y,(0:ℝ)))
       fun_prop
     have hn : (fun y : ℝ => ((0,y,0) : G)) ⁻¹' U ∈ 𝓝 (0 : ℝ) := cf.continuousAt.preimage_mem_nhds hU
-    obtain ⟨d,hd,hdU⟩ := Metric.mem_nhds_iff.mp hn
-    let y := d / 2
-    have hpos : 0 < y := by dsimp [y]; linarith
-    have hu : ((0,y,0) : G) ∈ U := by
-      apply hdU
-      rw [Metric.mem_ball,Real.dist_eq,sub_zero,abs_of_pos hpos]
-      dsimp [y]; linarith
+    obtain ⟨y,hu,hy⟩ := Filter.nonempty_of_mem (inter_mem (mem_nhdsWithin_of_mem_nhds hn)
+      (self_mem_nhdsWithin (s := Set.Ioi (0:ℝ))))
+    have hpos : 0 < y := hy
     let l : G := (0,0,y⁻¹)
     let u : G := (0,y,0)
     have hl : l ∈ H := by exact ⟨rfl,rfl⟩

@@ -11,4 +11,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2405_12836.main := by
   have h4 : 2 * (OMA.S_arxiv_2405_12836.conflictGraph p v D).edgeFinset.card ≤ n * maxc := by
     rw [← h2]; convert h3
   apply Nat.le_div_iff_mul_le (by norm_num) |>.mpr
-  convert (by omega : (OMA.S_arxiv_2405_12836.conflictGraph p v D).edgeFinset.card * 2 ≤ n * maxc)
+  omega

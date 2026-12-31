@@ -14,6 +14,6 @@ theorem OMA.solution : OMA.R_ABC_abc_R2_H2_R1.H1 := by
   have hc := (h.pow_left 4).pow_right 4
   have first := (Nat.coprime_sub_self_right hle).2 hc
   have last := hc.mul_left ((Nat.coprime_self_sub_left hle).2 hc)
-  have bridge (n : ℕ) : ABC.radical n = radical n := Nat.radical_eq_prod_primeFactors.symm
-  simp only [bridge, radical_mul (Nat.coprime_iff_isRelPrime.mp last),
+  simp only [ABC.radical, id, Nat.radical_eq_prod_primeFactors.symm,
+    radical_mul (Nat.coprime_iff_isRelPrime.mp last),
     radical_mul (Nat.coprime_iff_isRelPrime.mp first), radical_pow _ (by decide : 4 ≠ 0)]

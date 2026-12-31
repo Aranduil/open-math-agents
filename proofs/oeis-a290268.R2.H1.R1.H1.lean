@@ -139,30 +139,16 @@ lemma interval_prime (x : ℕ) (hx : 18 ≤ x) :
   by_cases big : 41057 ≤ x
   · obtain ⟨p, hp, hlt, hle⟩ := Nat.exists_prime_lt_and_le_two_mul x (by omega)
     exact ⟨p, hp, hlt, hle, fun h => (bad_bound hp h).not_gt (big.trans_lt hlt)⟩
-  by_cases x31 : x < 31
-  · exact ⟨31, by norm_num, x31, by omega, by decide⟩
-  by_cases x59 : x < 59
-  · exact ⟨59, by norm_num, x59, by omega, by decide⟩
-  by_cases x113 : x < 113
-  · exact ⟨113, by norm_num, x113, by omega, by decide⟩
-  by_cases x223 : x < 223
-  · exact ⟨223, by norm_num, x223, by omega, by decide⟩
-  by_cases x443 : x < 443
-  · exact ⟨443, by norm_num, x443, by omega, by decide⟩
-  by_cases x883 : x < 883
-  · exact ⟨883, by norm_num, x883, by omega, by decide⟩
-  by_cases x1759 : x < 1759
-  · exact ⟨1759, by norm_num, x1759, by omega, by decide⟩
-  by_cases x3517 : x < 3517
-  · exact ⟨3517, by norm_num, x3517, by omega, by decide⟩
-  by_cases x7027 : x < 7027
-  · exact ⟨7027, by norm_num, x7027, by omega, by decide⟩
-  by_cases x14051 : x < 14051
-  · exact ⟨14051, by norm_num, x14051, by omega, by decide⟩
-  by_cases x28099 : x < 28099
-  · exact ⟨28099, by norm_num, x28099, by omega, by decide⟩
-  exact ⟨56197, by norm_num, by omega, by omega, by decide⟩
-
+  -- A single list certifies both coverage and admissibility.
+  let ps : List ℕ := [31,59,113,223,443,883,1759,3517,7027,14051,28099,56197]
+  have cover : ∃ p, ∃ _ : p ∈ ps, x < p ∧ p ≤ 2*x := by
+    simp only [ps, List.exists_mem_cons, List.exists_mem_nil, or_false]
+    omega
+  obtain ⟨p, hp, hlt, hle⟩ := cover
+  refine ⟨p, ?_, hlt, hle, ?_⟩ <;>
+    simp only [ps, List.mem_cons, List.not_mem_nil, or_false] at hp <;>
+    rcases hp with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
+  all_goals norm_num [bad]
 
 lemma short_rows : ∀ k : Fin 9, 2 ≤ k.val → ∀ s : Fin 16,
     k.val ≤ s.val → s.val < 2*k.val → minusRow seed s.val k.val ∣ (bad : ℤ) := by

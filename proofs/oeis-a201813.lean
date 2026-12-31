@@ -72,23 +72,8 @@ lemma Gn_one (n : ℕ) :
   show X ^ (n + 1) * Pn n = _
   rw [Pn, Finset.mul_sum]
   apply Finset.sum_nbij' (fun j : ℕ => (j : ℤ) + 1) (fun u : ℤ => (u - 1).toNat)
-  · intro j hj
-    simp only [Finset.mem_range] at hj
-    simp only [Finset.mem_Icc]
-    omega
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    simp only [Finset.mem_range]
-    omega
-  · intro j _
-    simp
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    omega
-  · intro j _
-    rw [← pow_add]
-    congr 1
-    omega
+  all_goals intro i h; simp only [Finset.mem_Icc,Finset.mem_range,← pow_add] at *
+  all_goals first | omega | (congr 1;omega)
 
 lemma Gn_two (n : ℕ) :
     Gn n 2 = ∑ u ∈ (Finset.Icc (-(n : ℤ)) n).filter (fun u => cls u = 2), X ^ (u + n).toNat := by
@@ -101,22 +86,8 @@ lemma Gn_two (n : ℕ) :
   show Pn n = _
   rw [Pn]
   apply Finset.sum_nbij' (fun j : ℕ => (j : ℤ) - n) (fun u : ℤ => (u + n).toNat)
-  · intro j hj
-    simp only [Finset.mem_range] at hj
-    simp only [Finset.mem_Icc]
-    omega
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    simp only [Finset.mem_range]
-    omega
-  · intro j _
-    simp
-  · intro u hu
-    simp only [Finset.mem_Icc] at hu
-    omega
-  · intro j _
-    congr 1
-    omega
+  all_goals intro i h; simp only [Finset.mem_Icc,Finset.mem_range] at *
+  all_goals first | omega | (congr 1;omega)
 
 lemma Gn_eq (n : ℕ) (c : Fin 3) :
     Gn n c = ∑ u ∈ (Finset.Icc (-(n : ℤ)) n).filter (fun u => cls u = c), X ^ (u + n).toNat := by
@@ -136,12 +107,7 @@ lemma coeff_mono (p q z K n : ℕ) (hK : p + q + z = K) :
     show (X ^ (n + 1) * Pn n) ^ p * Pn n ^ q * (X ^ n) ^ z = _
     ring
   rw [e, coeff_X_pow_mul', Mc, ← hK, show (p + q + z) * n = (n * p + n * z) + q * n by ring]
-  obtain ⟨A, hA⟩ : ∃ A, n * p + n * z = A := ⟨_, rfl⟩
-  obtain ⟨B, hB⟩ : ∃ B, q * n = B := ⟨_, rfl⟩
-  rw [hA, hB]
-  by_cases h : p ≤ B
-  · rw [if_pos (by omega), if_pos h, show A + B - (A + p) = B - p by omega]
-  · rw [if_neg (by omega), if_neg h]
+  simp only [Nat.add_le_add_iff_left, Nat.add_sub_add_left]
 
 lemma coeff_Pn_pow (d n S : ℕ) :
     coeff S (Pn n ^ (d + 1)) = ∑ t ∈ Finset.range (d + 1 + 1), (-1) ^ t * ((d + 1).choose t : ℤ) *
@@ -186,54 +152,6 @@ lemma choose_div (N k : ℕ) :
     (N.choose k : ℚ) = (∏ i ∈ Finset.range k, ((N : ℚ) - i)) / k.factorial := by
   rw [eq_div_iff (by positivity), choose_mul_factorial]
 
-lemma Mc_closed (p q n : ℕ) (hp : 1 ≤ p) (hq : 1 ≤ q) (hn : 1 ≤ n) :
-    (Mc p q n : ℚ) = ∑ t ∈ Finset.range q,
-      (-1) ^ t * ((p + q).choose t : ℚ) * (((q - t) * n + (q - 1)).choose (p + q - 1) : ℚ) := by
-  obtain ⟨d, hd⟩ : ∃ d, p + q = d + 1 := ⟨p + q - 1, by omega⟩
-  have hd' : p + q - 1 = d := by omega
-  rw [hd', hd]
-  have hsplit : Finset.range (d + 1 + 1) = Finset.range q ∪ Finset.Ico q (d + 1 + 1) := by
-    rw [Finset.range_eq_Ico, Finset.range_eq_Ico,
-      Finset.Ico_union_Ico_eq_Ico (Nat.zero_le q) (by omega)]
-  have hdisj : Disjoint (Finset.range q) (Finset.Ico q (d + 1 + 1)) := by
-    rw [Finset.range_eq_Ico]
-    exact Finset.Ico_disjoint_Ico_consecutive 0 q (d + 1 + 1)
-  have hz : ∀ t, q ≤ t → ¬ (t * n ≤ q * n - p) := by
-    intro t ht
-    have : q * n ≤ t * n := Nat.mul_le_mul_right n ht
-    have : 1 ≤ t * n := Nat.one_le_iff_ne_zero.2 (Nat.mul_ne_zero (by omega) (by omega))
-    omega
-  have hzero : ∀ t, (q - t) * n < p → ((q - t) * n + (q - 1)).choose d = 0 := by
-    intro t h
-    apply Nat.choose_eq_zero_of_lt
-    omega
-  unfold Mc
-  rw [hd]
-  by_cases h : p ≤ q * n
-  · rw [if_pos h, coeff_Pn_pow d n _, hsplit, Finset.sum_union hdisj]
-    rw [Finset.sum_eq_zero (s := Finset.Ico q (d + 1 + 1)) (fun t ht => by
-      rw [Finset.mem_Ico] at ht
-      rw [if_neg (hz t ht.1), mul_zero])]
-    push_cast
-    rw [add_zero]
-    refine Finset.sum_congr rfl (fun t ht => ?_)
-    rw [Finset.mem_range] at ht
-    have e1 : (q - t) * n = q * n - t * n := Nat.sub_mul q t n
-    have e2 : t * n ≤ q * n := Nat.mul_le_mul_right n ht.le
-    by_cases ht' : t * n ≤ q * n - p
-    · rw [if_pos ht', show d + (q * n - p - t * n) = (q - t) * n + (q - 1) by omega]
-    · rw [if_neg ht', hzero t (by omega)]
-      push_cast
-      ring
-  · rw [if_neg h]
-    push_cast
-    symm
-    refine Finset.sum_eq_zero (fun t _ => ?_)
-    have : (q - t) * n ≤ q * n := Nat.mul_le_mul_right n (Nat.sub_le q t)
-    rw [hzero t (by omega)]
-    push_cast
-    ring
-
 lemma Mc_zero_zero (n : ℕ) : Mc 0 0 n = 1 := by
   unfold Mc
   simp
@@ -261,98 +179,6 @@ lemma prod_cls {K : ℕ} {M : Type*} [CommMonoid M] (G : Fin 3 → M) (σ : Fin 
   ac_rfl
 
 /-- The number of class patterns of length K with p entries of class 1 and q of class 2. -/
-def trin : ℕ → ℕ → ℕ → ℕ
-  | 0, p, q => if p = 0 ∧ q = 0 then 1 else 0
-  | K + 1, p, q => trin K p q + (if p = 0 then 0 else trin K (p - 1) q) +
-      (if q = 0 then 0 else trin K p (q - 1))
-
-lemma ncls_cons {K : ℕ} (c : Fin 3) (τ : Fin K → Fin 3) (d : Fin 3) :
-    ncls (Fin.cons c τ : Fin (K + 1) → Fin 3) d = (if c = d then 1 else 0) + ncls τ d := by
-  unfold ncls
-  rw [Finset.card_filter, Finset.card_filter, Fin.sum_univ_succ]
-  simp only [Fin.cons_zero, Fin.cons_succ]
-
-lemma card_head3 {K : ℕ} (Q : (Fin (K + 1) → Fin 3) → Prop) [DecidablePred Q] :
-    (Finset.univ.filter Q).card =
-      ∑ v : Fin 3, (Finset.univ.filter (fun h : Fin K → Fin 3 => Q (Fin.cons v h))).card := by
-  rw [Finset.card_eq_sum_card_fiberwise (f := fun g : Fin (K + 1) → Fin 3 => g 0)
-    (t := Finset.univ) (by intro x _; simp)]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  symm
-  apply Finset.card_bij (fun h _ => (Fin.cons v h : Fin (K + 1) → Fin 3))
-  · intro h hh
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh ⊢
-    exact ⟨hh, by simp⟩
-  · intro h₁ _ h₂ _ e
-    simpa using congrArg Fin.tail e
-  · intro g hg
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
-    obtain ⟨hq, h0⟩ := hg
-    refine ⟨Fin.tail g, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [← h0, Fin.cons_self_tail]
-      exact hq
-    · show Fin.cons v (Fin.tail g) = g
-      rw [← h0, Fin.cons_self_tail]
-
-lemma card_ncls : ∀ (K p q : ℕ),
-    (Finset.univ.filter (fun σ : Fin K → Fin 3 => ncls σ 1 = p ∧ ncls σ 2 = q)).card = trin K p q
-  | 0, p, q => by
-    have h1 : ∀ σ : Fin 0 → Fin 3, ncls σ 1 = 0 := fun σ => by simp [ncls]
-    have h2 : ∀ σ : Fin 0 → Fin 3, ncls σ 2 = 0 := fun σ => by simp [ncls]
-    rw [trin]
-    split_ifs with h
-    · rw [Finset.filter_true_of_mem (fun σ _ => by rw [h1, h2]; exact ⟨h.1.symm, h.2.symm⟩)]
-      simp
-    · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-      intro σ _ hσ
-      rw [h1, h2] at hσ
-      exact h ⟨hσ.1.symm, hσ.2.symm⟩
-  | K + 1, p, q => by
-    rw [card_head3, Fin.sum_univ_three, trin]
-    have e0 : (Finset.univ.filter (fun τ : Fin K → Fin 3 =>
-        ncls (Fin.cons 0 τ : Fin (K + 1) → Fin 3) 1 = p ∧
-          ncls (Fin.cons 0 τ : Fin (K + 1) → Fin 3) 2 = q)).card = trin K p q := by
-      rw [← card_ncls K p q]
-      congr 1
-      ext τ
-      rw [Finset.mem_filter, Finset.mem_filter, ncls_cons, ncls_cons]
-      simp
-    have e1 : (Finset.univ.filter (fun τ : Fin K → Fin 3 =>
-        ncls (Fin.cons 1 τ : Fin (K + 1) → Fin 3) 1 = p ∧
-          ncls (Fin.cons 1 τ : Fin (K + 1) → Fin 3) 2 = q)).card =
-        if p = 0 then 0 else trin K (p - 1) q := by
-      split_ifs with hp
-      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-        intro τ _ hτ
-        rw [ncls_cons, ncls_cons] at hτ
-        simp at hτ
-        omega
-      · rw [← card_ncls K (p - 1) q]
-        congr 1
-        ext τ
-        rw [Finset.mem_filter, Finset.mem_filter, ncls_cons, ncls_cons]
-        simp
-        omega
-    have e2 : (Finset.univ.filter (fun τ : Fin K → Fin 3 =>
-        ncls (Fin.cons 2 τ : Fin (K + 1) → Fin 3) 1 = p ∧
-          ncls (Fin.cons 2 τ : Fin (K + 1) → Fin 3) 2 = q)).card =
-        if q = 0 then 0 else trin K p (q - 1) := by
-      split_ifs with hq
-      · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-        intro τ _ hτ
-        rw [ncls_cons, ncls_cons] at hτ
-        simp at hτ
-        omega
-      · rw [← card_ncls K p (q - 1)]
-        congr 1
-        ext τ
-        rw [Finset.mem_filter, Finset.mem_filter, ncls_cons, ncls_cons]
-        simp
-        omega
-    rw [e0, e1, e2]
-
-/-- The zero-sum arrays in -n..n whose class pattern satisfies P, through the class patterns. -/
 theorem count_pattern (K n : ℕ) (P : (Fin K → Fin 3) → Prop) [DecidablePred P] :
     ((((Fintype.piFinset fun _ : Fin K => Finset.Icc (-(n : ℤ)) n).filter
       (fun x => P (fun i => cls (x i)))).filter
@@ -424,38 +250,10 @@ theorem a_group (n : ℕ) :
     simp only [Finset.mem_filter, bal] at hσ
     rw [← hσ.1.2, hσ.2]), Finset.sum_const, nsmul_eq_mul]
 
-lemma cnt0 : ((Finset.univ.filter bal).filter (fun σ => ncls σ 1 = 0)).card = 1 := by
-  rw [Finset.filter_filter, Finset.filter_congr (fun σ _ =>
-    show bal σ ∧ ncls σ 1 = 0 ↔ ncls σ 1 = 0 ∧ ncls σ 2 = 0 by unfold bal; omega), card_ncls]
-  decide
+lemma cnt0 : ((Finset.univ.filter bal).filter (fun σ => ncls σ 1 = 0)).card = 1 := by decide +kernel
+lemma cnt1 : ((Finset.univ.filter bal).filter (fun σ => ncls σ 1 = 1)).card = 20 := by decide +kernel
+lemma cnt2 : ((Finset.univ.filter bal).filter (fun σ => ncls σ 1 = 2)).card = 30 := by decide +kernel
 
-lemma cnt1 : ((Finset.univ.filter bal).filter (fun σ => ncls σ 1 = 1)).card = 20 := by
-  rw [Finset.filter_filter, Finset.filter_congr (fun σ _ =>
-    show bal σ ∧ ncls σ 1 = 1 ↔ ncls σ 1 = 1 ∧ ncls σ 2 = 1 by unfold bal; omega), card_ncls]
-  decide
-
-lemma cnt2 : ((Finset.univ.filter bal).filter (fun σ => ncls σ 1 = 2)).card = 30 := by
-  rw [Finset.filter_filter, Finset.filter_congr (fun σ _ =>
-    show bal σ ∧ ncls σ 1 = 2 ↔ ncls σ 1 = 2 ∧ ncls σ 2 = 2 by unfold bal; omega), card_ncls]
-  decide
-
-lemma M_1_1 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 1 1 n : ℚ) = (n : ℚ) := by
-  rw [Mc_closed 1 1 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma M_2_2 (n : ℕ) (hn : 1 ≤ n) :
-    (Mc 2 2 n : ℚ) = 2 / 3 * (n : ℚ) ^ 3 + 1 / 3 * (n : ℚ) := by
-  rw [Mc_closed 2 2 n (by norm_num) (by norm_num) hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-/-- Hardin's polynomial, for n ≥ 1. -/
 theorem poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 20 * (n : ℚ) ^ 3 + 30 * (n : ℚ) + 1 := by
   have h := a_group n
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cnt0, cnt1, cnt2] at h
@@ -463,70 +261,49 @@ theorem poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 20 * (n : ℚ) ^ 3 + 30 * 
   have hq : (a n : ℚ) = ((a n : ℤ) : ℚ) := by norm_cast
   rw [hq, h]
   push_cast
-  rw [M_1_1 n hn, M_2_2 n hn]
-  ring
-
-lemma val (n v : ℕ) (hn : 1 ≤ n) (h : 20 * (n : ℚ) ^ 3 + 30 * (n : ℚ) + 1 = v) : a n = v := by
-  have e := poly n hn
-  rw [h] at e
-  exact_mod_cast e
-
-/-- The values a(1..4). -/
-theorem small : a 1 = 51 ∧ a 2 = 221 ∧ a 3 = 631 ∧ a 4 = 1401 :=
-  ⟨val 1 51 (by norm_num) (by norm_num), val 2 221 (by norm_num) (by norm_num),
-    val 3 631 (by norm_num) (by norm_num), val 4 1401 (by norm_num) (by norm_num)⟩
-
-/-- Barker's recurrence, for n > 4. -/
-theorem recurrence (n : ℕ) (hn : 4 < n) :
-    (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 5 := ⟨n - 5, by omega⟩
-  simp only [show q + 5 - 1 = q + 4 by omega, show q + 5 - 2 = q + 3 by omega, show q + 5 - 3 = q
-    + 2 by omega, show q + 5 - 4 = q + 1 by omega]
-  apply Int.cast_injective (α := ℚ)
-  push_cast
-  rw [poly (q + 5) (by omega), poly (q + 4) (by omega), poly (q + 3) (by omega),
-    poly (q + 2) (by omega), poly (q + 1) (by omega)]
-  push_cast
-  ring
-
-/-- Barker's g.f., as A(x) (1 - x)^4 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 4 =
-    X * (51 + 17 * X + 53 * X ^ 2 - X ^ 3) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 4 =
-      A - C 4 * (A * X ^ 1) + C 6 * (A * X ^ 2) - C 4 * (A * X ^ 3) + A * X ^ 4 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (51 + 17 * X + 53 * X ^ 2 - X ^ 3) : ℤ⟦X⟧) =
-      X ^ 1 * C 51 + X ^ 2 * C 17 + X ^ 3 * C 53 - X ^ 4 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := small
-  rcases Nat.lt_or_ge n 5 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 5 := ⟨n - 5, by omega⟩
-    have h := recurrence (q + 5) (by omega)
-    simp only [show q + 5 - 1 = q + 4 by omega, show q + 5 - 2 = q + 3 by omega, show q + 5
-      - 3 = q + 2 by omega, show q + 5 - 4 = q + 1 by omega] at h ⊢
-    simp only [show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show ¬ q + 3 = 0 by omega,
-      show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by omega, show 1 ≤ q + 5 by omega, show 2 ≤ q
-      + 5 by omega, show 3 ≤ q + 5 by omega, show 4 ≤ q + 5 by omega, show ¬ q
-      + 5 = 1 by omega, show ¬ q + 5 = 2 by omega, show ¬ q + 5 = 3 by omega, show ¬ q
-      + 5 = 4 by omega, if_true, if_false]
-    rw [h]
+  rcases n with _ | _ | n
+  · omega
+  · norm_num [Mc,Pn]
+  · have c1 : Mc 1 1 (n+2) = (n+2 : ℕ) := by
+      rw [Mc, if_pos (by omega), coeff_Pn_pow]
+      simp (disch := omega) [Finset.sum_range_succ]
+      split_ifs <;> omega
+    have c2 : Mc 2 2 (n+2) = (((2*n+5).choose 3 : ℕ) : ℤ) - 4 * ((n+3).choose 3 : ℤ) := by
+      rw [Mc,if_pos (by omega),show 2+2=3+1 by rfl,coeff_Pn_pow]
+      simp (disch := omega) [Finset.sum_range_succ,
+        show 3+(2*(n+2)-2) = 2*n+5 by omega,show 3+(2*(n+2)-2-(n+2))=n+3 by omega]
+      split_ifs <;> omega
+    rw [c1,c2]
+    push_cast
+    rw [choose_div,choose_div]
+    simp only [Finset.prod_range_succ,Finset.prod_range_zero,Nat.factorial]
+    push_cast
     ring
 
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 4 =
-      X * (51 + 17 * X + 53 * X ^ 2 - X ^ 3) ∧
-    (∀ n : ℕ, 4 < n →
-      (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4)) :=
-  ⟨gf, recurrence⟩
+theorem small : a 1 = 51 ∧ a 2 = 221 ∧ a 3 = 631 ∧ a 4 = 1401 := by
+  have h := poly
+  generalize a = f at h ⊢
+  refine ⟨?_,?_,?_,?_⟩ <;> rw [← Nat.cast_inj (R:=ℚ),h _ (by decide)] <;> norm_num
+
+theorem recurrence (n : ℕ) (hn : 4 < n) :
+    (a n : ℤ) = 4 * a (n - 1) - 6 * a (n - 2) + 4 * a (n - 3) - a (n - 4) := by
+  obtain ⟨q,rfl⟩ : ∃ q, n=q+5 := ⟨n-5,by omega⟩
+  apply Int.cast_injective (α := ℚ)
+  simp (disch := omega) [poly]
+  ring
+
+set_option maxHeartbeats 1200000 in
+theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 4 =
+    X * (51 + 17 * X + 53 * X ^ 2 - X ^ 3) := by
+  obtain ⟨v1,v2,v3,v4⟩ := small
+  ext (_|_|_|_|_|m) <;>
+    simp [v1,v2,v3,v4,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
+      coeff_succ_mul_X,coeff_mul_C,coeff_X,-eq_intCast,← map_ofNat (C : ℤ →+* _)]
+  have h := recurrence (m+5) (by omega)
+  simp only [Nat.reduceSubDiff] at h
+  linear_combination h
 
 end OMA.S_oeis_a201813
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a201813.main :=
-  OMA.S_oeis_a201813.conjecture
+  ⟨OMA.S_oeis_a201813.gf, OMA.S_oeis_a201813.recurrence⟩

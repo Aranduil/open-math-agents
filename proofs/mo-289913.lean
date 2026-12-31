@@ -1,28 +1,11 @@
 import OMAStatements.S_mo_289913
-
-open OMA.S_mo_289913
-open InnerProductSpace
+import Mathlib
 
 theorem OMA.solution : type_of% @OMA.S_mo_289913.main := by
-  intro E _ _ _ I J K _ _ _ hIJ T hT hN
-  have intoOrthogonal (A : E ≃ₗᵢ[ℝ] E) (hA : IsotropicOn A T)
-      (x : E) (hx : x ∈ T) : A x ∈ Tᗮ := by
-    rw [Submodule.mem_orthogonal]
-    intro y hy
-    rw [real_inner_comm]
-    exact hA x hx y hy
-  have hbot : T = ⊥ := by
-    apply le_antisymm _ bot_le
-    intro x hx
-    have h := hN.1 (J x) (intoOrthogonal J hT.2.1 x hx)
-      (K x) (intoOrthogonal K hT.2.2 x hx)
-    rw [hIJ] at h
-    have hxzero : x = 0 := K.injective (by simpa using h)
-    simp [hxzero]
-  have hNtop : IsotropicOn I (⊤ : Submodule ℝ E) := by
-    simpa [hbot] using hN.1
-  have hz (x : E) : x = 0 := by
-    have h := hNtop x (Submodule.mem_top) (I x) (Submodule.mem_top)
-    apply I.injective
-    simpa using h
-  exact ⟨fun x y => (hz x).trans (hz y).symm⟩
+  intro E _ _ _ I J K _ _ hK hIJ T ⟨_, hJ, hK'⟩ ⟨hI, _, hK''⟩
+  have z x (h : inner ℝ (K x) (K x) = 0) : x = 0 := by simpa [inner_self_eq_zero.1 h] using (hK x).symm
+  have m A (h : OMA.S_mo_289913.IsotropicOn A T) x (hx : x ∈ T) : A x ∈ Tᗮ :=
+    (Submodule.mem_orthogonal' _ _).2 (h x hx)
+  have a x : x ∈ Tᗮ := (Submodule.mem_orthogonal' _ _).2 fun u hu => by
+    rw [z u (by simpa [hIJ] using hI _ (m J hJ u hu) _ (m K hK' u hu)), inner_zero_right]
+  exact ⟨fun x y => by rw [z x (hK'' x (a x) _ (a _)), z y (hK'' y (a y) _ (a _))]⟩

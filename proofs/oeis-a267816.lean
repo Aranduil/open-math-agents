@@ -13,11 +13,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267816.main := by
     rw [sum_congr rfl (g := fun k => (2 : ℚ) ^ (2 * n - k) - (if k = n - 1 then 2 ^ (2 * n - k) else 0)), sum_sub_distrib, sum_ite_eq', if_pos (by simp <;> omega), T, geom_sum_eq (by norm_num), show 2 * n - (n - 1) = n + 1 by omega]
     · norm_num
     intro k _
-    split_ifs <;> first | (exfalso; omega) | contradiction | simp
+    grind
   have R : ∀ n, 3 < n → (a n : ℤ) = 7 * a (n - 1) - 14 * a (n - 2) + 8 * a (n - 3) := fun n hn => by
     obtain ⟨p, rfl⟩ : ∃ p, n = p + 4 := ⟨n - 4, by omega⟩
-    have h : (a (p + 4) : ℚ) = 7 * a (p + 3) - 14 * a (p + 2) + 8 * a (p + 1) := by
-      rw [F _ (by omega), F _ (by omega), F _ (by omega), F _ (by omega)]; ring
+    have h : (a (p + 4) : ℚ) = 7 * a (p + 3) - 14 * a (p + 2) + 8 * a (p + 1) := by grind
     simp; exact_mod_cast h
   refine ⟨R, ?_⟩
   ext n

@@ -20,12 +20,9 @@ theorem ac (k : ℕ) : 27 * a (k + 1) = -1 + 4 ^ (k + 1) - 12 * ((k : ℤ) + 1) 
   have h := bc (2 * k)
   have h1 : (2 : ℤ) ^ (2 * k + 1) = 2 * 4 ^ k := by rw [pow_succ, pow_mul]; norm_num; ring
   have h2 : (-2 : ℤ) ^ (2 * k + 1) = -2 * 4 ^ k := by rw [pow_succ, pow_mul]; norm_num; ring
-  have ha : a (k + 1) = b (2 * k + 1) := by unfold a; congr 1
   rw [h1, h2] at h
-  rw [ha]
+  rw [show a (k + 1) = b (2 * k + 1) by unfold a; congr 1, pow_succ (4 : ℤ)]
   push_cast at h
-  have : 4 * (27 * b (2 * k + 1)) = 4 * (-1 + 4 ^ (k + 1) - 12 * ((k : ℤ) + 1) + 36 * ((k : ℤ) + 1) ^ 2) := by
-    linear_combination h
   linarith
 
 end OMA.P_a239367

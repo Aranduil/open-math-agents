@@ -616,11 +616,12 @@ catalogue_pin_ok() {  # $1 the main the commit is built on, then the push's git 
     [[ $o == "$b" ]] || return 1
   done
 }
-# A file of a physics problem (its catalogue file on the lint's main) lands only where that check sees the main it lands
+# Physics files and proposal corrections (identified by their pins) land only where that check sees the main they land
 # on: alone (merge_alone), or under the paced writer in a group whose leader makes it (pin_requests). Never by the writer
 # hand-off or a journaled group. 24 Dec: alone, each met the writer cooldown or one refused head read, and none landed.
 catalogue_pin_physics() {
-  [[ ${OMA_CATALOGUE_PIN:-} == unknown || " ${OMA_CATALOGUE_PIN:-} " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]
+  [[ ${OMA_CATALOGUE_PIN:-} == unknown || " ${OMA_CATALOGUE_PIN:-} " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ||
+       ( " ${OMA_CATALOGUE_PIN:-} " =~ \ content/proposals/[^=\ ]+=[0-9a-f]{40}\  && ${FPATH:-} =~ -c([2-9]|[1-9][0-9])(\.R|\.lean$) ) ]]
 }
 
 # The blob of a file on a main ("" when that main does not list it). Its tree is asked, never the blob: a slot without
@@ -775,7 +776,7 @@ if [[ -n ${GITHUB_WORKSPACE:-} && -r "$GITHUB_WORKSPACE/base/.github/merger-writ
     begin_writer_handoff "$GITHUB_WORKSPACE" "$PWD/writer-waiting" "$LIMIT" || :
   fi
 fi
-trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/req/.t0.$RID" "$Q/res/.alone.$RID" "$PWD/writer-waiting" "$Q/req/.hd.$RID" "$Q/req/.pin.$RID"; (( ! ${THIN:-0} )) || thin_forget' EXIT
+trap 'rm -f -- "$Q/req/.$RID" "$Q/req/$RID" "$Q/req/.rq.$RID" "$Q/req/.t0.$RID" "$Q/res/.alone.$RID" "$PWD/writer-waiting" "$Q/req/.hd.$RID" "$Q/req/.pin.$RID" "$Q/req/.ah.$RID"; (( ! ${THIN:-0} )) || thin_forget' EXIT
 # Intake: this request's head is left to the leader's live read (HEAD_DEFERRED); the leader tells it apart (DEFER
 # "head", confirm_paced_refs) when that read does not show the head. Without the marker results are written as today.
 (( ! HEAD_DEFERRED )) || : > "$Q/req/.hd.$RID" || :
@@ -1882,6 +1883,8 @@ prepare_paced_prefix() {
 }
 
 use_paced_prefix() {
+  # (.github/merger-build-ahead, tools/thin_heads.sh: its chain, or none)
+  if (( ${ahead_chain:-0} )); then build_ahead_on && use_built_ahead; return; fi
   local n=${#early_names[@]} i tip=$early_tip
   (( n > 0 && n <= ${#REQS[@]} )) && [[ $MAIN == "$early_main" ]] && group_builder_enabled 4 || return 1
   for (( i=0; i<n; i++ )); do [[ ${REQS[i]} == "${early_names[i]}" ]] || return 1; done
@@ -1993,16 +1996,17 @@ prefetch_paced_batch() {
 # averaged 46), stranding PRs ready 15-90 s later for a whole cycle. MERGER_EARLY_MIN_GROUP=1: the old rule.
 # .github/merger-early-share, the one line "use <expiry>" (a 10-digit Unix time): the lower of that number and 85 %
 # (rounded up) of the review places in force, never under 16. 29 Dec 01:09-01:49Z: the number was 28 with 27 places, so
-# no group took the early turn, and each cycle was one push (12 to 28 s) longer. The places are the ones that
+# no group took the early turn, and each cycle was one push (12 to 28 s) longer. "use <expiry> <share>": that many per
+# cent of the places (50 to 99) instead of 85. The places are the ones that
 # .github/merger-workers asks for, or the merger's slots_cap when that is lower. Absent, past, anything else in it, or
 # places that cannot be read: MERGER_EARLY_MIN_GROUP alone, as before.
 early_min_group() {  # sets early_min
   early_min=${MERGER_EARLY_MIN_GROUP:-36}
-  local root=${GITHUB_WORKSPACE:-} mode="" count="" expiry="" extra="" cap="" now
+  local root=${GITHUB_WORKSPACE:-} mode="" count="" expiry="" extra="" cap="" share="" now
   [[ -n $root && $early_min =~ ^[1-9][0-9]{0,3}$ ]] || return 0
-  { read -r mode expiry extra < "$root/base/.github/merger-early-share"; } 2>/dev/null || [[ -n $mode ]] || return 0
+  { read -r mode expiry share extra < "$root/base/.github/merger-early-share"; } 2>/dev/null || [[ -n $mode ]] || return 0
   now=$(date +%s)
-  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )) || return 0
+  [[ $mode == use && -z $extra && $expiry =~ ^[1-9][0-9]{9}$ && ${share:=85} =~ ^[5-9][0-9]$ ]] && (( now < expiry )) || return 0
   mode="" expiry="" extra=""
   { read -r mode count expiry extra < "$root/base/.github/merger-workers"; } 2>/dev/null || [[ -n $mode ]] || return 0
   [[ $mode == use && -z $extra && $count =~ ^[1-9][0-9]$ && $expiry =~ ^[1-9][0-9]{9}$ ]] && (( now < expiry )) || return 0
@@ -2011,7 +2015,7 @@ early_min_group() {  # sets early_min
     [[ $cap =~ ^[1-9][0-9]{0,3}$ ]] || return 0
     (( cap >= count )) || count=$cap
   fi
-  count=$(( (count * 85 + 99) / 100 ))
+  count=$(( (count * share + 99) / 100 ))
   (( count >= 16 )) || count=16
   (( count >= early_min )) || early_min=$count
 }
@@ -2041,6 +2045,7 @@ prefetch_shared_turn() {
   declare -F writer_gap_remaining >/dev/null || return 0
   while [[ ! -f $Q/res/$RID && ! -e $GITHUB_WORKSPACE/writer-block-main ]] && ! shared_turn_ready; do
     now=$(date +%s) && remaining=$(writer_gap_remaining "$now") || return 0
+    if declare -F build_ahead_on >/dev/null && build_ahead_on; then build_ahead 2>/dev/null || :; sleep 2; continue; fi
     # the early turn has passed with a small group: prefetch against the plain turn
     if (( remaining <= 0 )); then remaining=$(OMA_ORDINARY_GROUP_TURN=0 writer_gap_remaining "$now") || return 0; fi
     if (( ! considered && now >= next_probe && remaining >= 5 && remaining <= FETCH_TIMEOUT + 2 )); then
@@ -2343,6 +2348,9 @@ lead() {
             fi
           fi
         fi
+        # (.github/merger-build-ahead: what was built before the turn is for this one landing. Whatever follows a request
+        # held back here or a refusal is read and built anew, as before)
+        (( ! ${ahead_chain:-0} )) || early_drop
         local -a push_known=() stray=()
         if [[ -n ${verified_main:-} ]] && known_commits; then
           if (( ${THIN:-0} )) && { ! stray_heads || (( ${#stray[@]} )); }; then
@@ -2607,12 +2615,13 @@ finish_group() {
 # for the lock to read its result, and a new leader that took the lock first held it through the whole next push gap
 # (1 Dec: at 300 s that came within ~90 s of the 900 s worker limit; landed merges then timed out and were redone).
 # 0: lock held; 1: result ready without the lock; 2: no lock and no result after 1200 s (the worker's limit).
-# 3: the file landed meanwhile (landed_while_waiting).
+# 3: the file landed meanwhile (landed_while_waiting). 4: parked (tools/merger_park.sh): no lead any more, only the result.
 wait_request_lock() {
   local fd=$1 waited=0
   until flock -w 5 "$fd"; do
     [ -f "$Q/res/$RID" ] && return 1
     ! landed_while_waiting || return 3
+    if (( fd == 7 )) && declare -F park_worker >/dev/null && park_worker; then return 4; fi
     waited=$(( waited + 5 ))
     (( waited < 1200 )) || return 2
   done
@@ -2629,7 +2638,12 @@ wait_main_lock() {
 shared_paced=0
 if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
   exec 7>> "$Q/ordinary-leader.lock" || fail "cannot open ordinary leader lock" 3
+  # Parking (.github/merger-park, open while the dispatcher says so), for an ordinary request only.
+  if [[ -f ${GITHUB_WORKSPACE:-}/park-open && $RID != .* && $RID != *.handoff && -r base/tools/merger_park.sh ]]; then
+    source base/tools/merger_park.sh || :
+  fi
 fi
+PARKED=0
 for (( ROUND=1; ROUND<=12; ROUND++ )); do
   if landed_while_waiting; then GOT=3; else wait_main_lock; GOT=$?; fi
   if (( GOT == 3 )); then
@@ -2639,6 +2653,7 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
     [[ $RID != *.handoff ]] || fail "handed-off review is still waiting for the writer" 3
     rm -f "$Q/req/$RID"; fail "main locked"
   fi
+  if (( GOT == 4 )); then PARKED=1; gm_tick gmparked; park_wait; fi
   LOCKED=0
   if (( GOT == 0 )); then LOCKED=1; [ -f "$Q/res/$RID" ] || lead; fi
   if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then flock -u 7; fi
@@ -2652,6 +2667,8 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
     if [[ $RID == *.handoff ]]; then
       case "$S" in JOURNALED|RULE|HOLD) ;; *) fail "handed-off review needs the ordinary retry queue" 3 ;; esac
     fi
+    # Every other answer needs a copy of main (its own landing recognised, a merge alone): the review is done again.
+    if (( PARKED )); then case "$S" in OK|JOURNALED|DEFER|HOLD) ;; *) fail "parked request (${S:-none}): reviewed again" 3 ;; esac; fi
     case "$S" in
       OK) echo "$X"; exit 0 ;;
       JOURNALED) : > writer-receipt.flag; echo "$X"; exit 0 ;;
@@ -2666,6 +2683,7 @@ for (( ROUND=1; ROUND<=12; ROUND++ )); do
       *) (( ! alternate_head )) || fail "alternate head needs a freshly confirmed group" 3; merge_alone ;;
     esac
   fi
+  (( ! PARKED )) || fail "parked request without a result: reviewed again" 3
   (( LOCKED )) && flock -u 8
   if [[ ${OMA_WRITER_SPACING:-} == 1 ]]; then
     # The outer verdict timeout bounds a wait. Keep the registered request

@@ -1,163 +1,156 @@
 import OMAStatements.S_mo_135626
 
-open Filter Polynomial
-open scoped Topology
-
-namespace RothQuadratic
-
 open OMA.S_mo_135626
 
-private theorem common_interval (κ : ℝ) (N : ℕ) :
-    ∃ (s : Finset ℚ) (l u : ℝ), s.card = N ∧ 0 ≤ l ∧ l < u ∧ u ≤ 1 ∧
-      (∀ q ∈ s, (q : ℝ) ∉ Set.Ioo l u) ∧
-      ∀ x ∈ Set.Ioo l u, ∀ q ∈ s, IsRothApproximation κ x q := by
-  classical
+/-- Each new rational lies in the preceding interval, which is then shrunk to keep
+all the approximation inequalities strict. -/
+private theorem approximation_interval (κ : ℝ) (N : ℕ) :
+    ∃ (l u : ℝ) (Q : ℕ) (r : Fin N → ℚ),
+      0 ≤ l ∧ l < u ∧ u ≤ 1 ∧ 0 < Q ∧ Function.Injective r ∧
+        ∀ i, (r i).den ≤ Q ∧ (r i : ℝ) ≤ l ∧
+          ∀ x : ℝ, l < x → x < u → IsRothApproximation κ x (r i) := by
   induction N with
   | zero =>
-      refine ⟨∅, 0, 1, by simp, le_rfl, zero_lt_one, le_rfl, ?_, ?_⟩
-      · simp
-      · simp
+    exact ⟨0, 1, 1, Fin.elim0, le_rfl, zero_lt_one, le_rfl, Nat.one_pos,
+      fun i => i.elim0, fun i => i.elim0⟩
   | succ N ih =>
-      obtain ⟨s, l, u, hcard, hl, hlu, hu, houtside, happ⟩ := ih
-      obtain ⟨q, hlq, hqu⟩ := exists_rat_btwn hlu
-      have hq : q ∉ s := fun hs => houtside q hs ⟨hlq, hqu⟩
-      let radius : ℝ := (q.den : ℝ) ^ (-κ)
-      have hradius : 0 < radius := Real.rpow_pos_of_pos (by exact_mod_cast q.den_pos) _
-      let upper := min u ((q : ℝ) + radius)
-      have hupper : (q : ℝ) < upper := lt_min hqu (lt_add_of_pos_right _ hradius)
-      have hsub : Set.Ioo (q : ℝ) upper ⊆ Set.Ioo l u :=
-        fun _ hx => ⟨hlq.trans hx.1, hx.2.trans_le (min_le_left _ _)⟩
-      refine ⟨insert q s, q, upper, by rw [Finset.card_insert_of_notMem hq, hcard],
-        hl.trans hlq.le, hupper, (min_le_left _ _).trans hu, ?_, ?_⟩
-      · intro r hr
-        rcases Finset.mem_insert.mp hr with rfl | hs
-        · exact fun hx => lt_irrefl _ hx.1
-        · exact fun hx => houtside r hs (hsub hx)
-      · intro x hx r hr
-        rcases Finset.mem_insert.mp hr with rfl | hs
-        · change |x - (r : ℝ)| < radius
-          rw [abs_of_pos (sub_pos.mpr hx.1)]
-          exact sub_lt_iff_lt_add.mpr (by simpa [add_comm] using hx.2.trans_le (min_le_right u ((r : ℝ) + radius)))
-        · exact happ x (hsub hx) r hs
+    obtain ⟨l, u, Q, r, hl, hlu, hu, hQ, hr, h⟩ := ih
+    obtain ⟨q, hlq, hqu⟩ := exists_rat_btwn hlu
+    have hrad : 0 < (q.den : ℝ) ^ (-κ) := Real.rpow_pos_of_pos (by exact_mod_cast q.den_pos) _
+    refine ⟨(q : ℝ), min u ((q : ℝ) + (q.den : ℝ) ^ (-κ)), max Q q.den,
+      Fin.snoc r q, hl.trans hlq.le, lt_min hqu (lt_add_of_pos_right _ hrad),
+      (min_le_left _ _).trans hu, hQ.trans_le (le_max_left _ _), ?_, ?_⟩
+    · refine Fin.snoc_injective_iff.mpr ⟨hr, ?_⟩
+      rintro ⟨i, hi⟩
+      exact (not_le_of_gt hlq) (by simpa only [hi] using (h i).2.1)
+    · intro i
+      refine Fin.lastCases ?_ (fun j => ?_) i
+      · simp only [Fin.snoc_last]
+        refine ⟨le_max_right _ _, le_rfl, fun x hqx hx => ?_⟩
+        rw [IsRothApproximation, abs_of_pos (sub_pos.mpr hqx)]
+        exact sub_lt_iff_lt_add.mpr ((lt_min_iff.mp hx).2.trans_eq (add_comm _ _))
+      · simp only [Fin.snoc_castSucc]
+        obtain ⟨hd, hj, hjapprox⟩ := h j
+        exact ⟨hd.trans (le_max_left _ _), hj.trans hlq.le, fun x hqx hx =>
+          hjapprox x (hlq.trans hqx) (hx.trans_le (min_le_left _ _))⟩
 
-private theorem sqrt_two_properties : (Real.sqrt 2) ^ 2 = 2 ∧ 1 < Real.sqrt 2 ∧ Real.sqrt 2 < 2 := by
-  have hs : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
-  have hz := Real.sqrt_nonneg (2 : ℝ)
-  exact ⟨hs, by nlinarith, by nlinarith⟩
+private theorem sqrt_two_sq : (Real.sqrt 2) ^ 2 = 2 := Real.sq_sqrt (by norm_num)
 
-private theorem unit_coefficients (k : ℕ) :
+private theorem unit_power (n : ℕ) :
     ∃ a b : ℤ,
-      (a : ℝ) + (b : ℝ) * Real.sqrt 2 = (Real.sqrt 2 - 1) ^ k ∧
-      (a : ℝ) - (b : ℝ) * Real.sqrt 2 = (-Real.sqrt 2 - 1) ^ k := by
-  induction k with
-  | zero => exact ⟨1, 0, by norm_num, by norm_num⟩
-  | succ k ih =>
-      obtain ⟨a, b, hp, hn⟩ := ih
-      have hs := sqrt_two_properties.1
-      refine ⟨-a + 2 * b, a - b, ?_, ?_⟩
-      · push_cast
-        rw [pow_succ, ← hp]
-        nlinarith [congrArg (fun x : ℝ => (b : ℝ) * x) hs]
-      · push_cast
-        rw [pow_succ, ← hn]
-        nlinarith [congrArg (fun x : ℝ => (b : ℝ) * x) hs]
-
-private theorem quadratic_in_interval {l u : ℝ} (hl : 0 ≤ l) (hlu : l < u) (hu : u ≤ 1)
-    (threshold : ℝ) :
-    ∃ a b : ℤ, b ≠ 0 ∧ (a : ℝ) + (b : ℝ) * Real.sqrt 2 ∈ Set.Ioo l u ∧
-      threshold < |(a : ℝ) - (b : ℝ) * Real.sqrt 2| := by
-  obtain ⟨_, hs₁, hs₂⟩ := sqrt_two_properties
-  let δ : ℝ := Real.sqrt 2 - 1
-  have hδ : 0 < δ := sub_pos.mpr hs₁
-  have hδ₁ : δ < 1 := by dsimp [δ]; linarith
-  have hsmall : ∀ᶠ k : ℕ in atTop, δ ^ k < u - l :=
-    (tendsto_pow_atTop_nhds_zero_of_lt_one hδ.le hδ₁).eventually (Iio_mem_nhds (sub_pos.mpr hlu))
-  have hlarge : ∀ᶠ k : ℕ in atTop, max threshold 1 < (Real.sqrt 2 + 1) ^ k :=
-    (tendsto_pow_atTop_atTop_of_one_lt (by linarith : 1 < Real.sqrt 2 + 1)).eventually_gt_atTop _
-  obtain ⟨k, hk, hklarge⟩ := (hsmall.and hlarge).exists
-  have hkpos : 0 < δ ^ k := pow_pos hδ _
-  let t : ℕ := ⌊l / δ ^ k⌋₊ + 1
-  have ht : 1 ≤ t := by dsimp [t]; omega
-  have htcast : (1 : ℝ) ≤ t := by exact_mod_cast ht
-  have hlt : l < (t : ℝ) * δ ^ k := (div_lt_iff₀ hkpos).mp (by
-    simpa [t] using Nat.lt_floor_add_one (l / δ ^ k))
-  have htu : (t : ℝ) * δ ^ k < u := by
-    have hh : (t : ℝ) ≤ l / δ ^ k + 1 := by
-      dsimp [t]
+      (a : ℝ) + b * Real.sqrt 2 = (3 - 2 * Real.sqrt 2) ^ n ∧
+      (a : ℝ) - b * Real.sqrt 2 = (3 + 2 * Real.sqrt 2) ^ n := by
+  induction n with
+  | zero => exact ⟨1, 0, by norm_num⟩
+  | succ n ih =>
+    obtain ⟨a, b, ha, hb⟩ := ih
+    refine ⟨3 * a - 4 * b, 3 * b - 2 * a, ?_, ?_⟩
+    · rw [pow_succ, ← ha]
       push_cast
-      linarith [Nat.floor_le (div_nonneg hl hkpos.le)]
-    have hmul := mul_le_mul_of_nonneg_right hh hkpos.le
-    rw [add_mul, div_mul_cancel₀ _ hkpos.ne', one_mul] at hmul
-    exact hmul.trans_lt (by linarith)
-  obtain ⟨a, b, hab, hab'⟩ := unit_coefficients k
-  let A : ℤ := (t : ℤ) * a
-  let B : ℤ := (t : ℤ) * b
-  have hemb : (A : ℝ) + (B : ℝ) * Real.sqrt 2 = (t : ℝ) * δ ^ k := by
-    dsimp [A, B, δ]
+      linear_combination 2 * (b : ℝ) * sqrt_two_sq
+    · rw [pow_succ, ← hb]
+      push_cast
+      linear_combination 2 * (b : ℝ) * sqrt_two_sq
+
+/-- Positive integer multiples of powers of the unit $3-2\sqrt{2}$ meet every
+open subinterval of $(0,1)$ with arbitrarily large conjugate. -/
+private theorem quadratic_in_interval {l u : ℝ} (hl : 0 ≤ l) (hlu : l < u)
+    (hu : u ≤ 1) (T : ℝ) :
+    ∃ a b : ℤ, b ≠ 0 ∧ l < (a : ℝ) + b * Real.sqrt 2 ∧
+      (a : ℝ) + b * Real.sqrt 2 < u ∧ T < |(a : ℝ) - b * Real.sqrt 2| := by
+  have hs : 1 < Real.sqrt 2 := by nlinarith [sqrt_two_sq, Real.sqrt_nonneg (2 : ℝ)]
+  have hs' : Real.sqrt 2 < 3 / 2 := by
+    nlinarith [sqrt_two_sq, sq_nonneg (Real.sqrt 2 - 3 / 2)]
+  have hpos : 0 < 3 - 2 * Real.sqrt 2 := by linarith
+  have hlt : 3 - 2 * Real.sqrt 2 < 1 := by linarith
+  have hT : 0 < |T| + 1 := by positivity
+  obtain ⟨n, hn⟩ := exists_pow_lt_of_lt_one
+    (lt_min (sub_pos.mpr hlu) (one_div_pos.mpr hT)) hlt
+  let t : ℝ := (3 - 2 * Real.sqrt 2) ^ n
+  have ht : 0 < t := pow_pos hpos _
+  obtain ⟨a, b, ha, hb⟩ := unit_power n
+  change (a : ℝ) + b * Real.sqrt 2 = t at ha
+  let m : ℤ := ⌊l / t⌋ + 1
+  have hm : (1 : ℝ) ≤ m := by
+    have hm₀ : (0 : ℤ) ≤ ⌊l / t⌋ := Int.floor_nonneg.mpr (div_nonneg hl ht.le)
+    have hm₁ : (1 : ℤ) ≤ m := by dsimp [m]; omega
+    exact_mod_cast hm₁
+  have hml : l < (m : ℝ) * t := (div_lt_iff₀ ht).mp (by
+    simp [m])
+  have hmu : (m : ℝ) * t < u := by
+    have h : (m : ℝ) ≤ l / t + 1 := by
+      simpa [m] using add_le_add_right (Int.floor_le (l / t)) (1 : ℝ)
+    have h' : (m : ℝ) * t ≤ l + t := by
+      calc
+        (m : ℝ) * t ≤ (l / t + 1) * t := mul_le_mul_of_nonneg_right h ht.le
+        _ = l + t := by rw [add_mul, div_mul_cancel₀ _ ht.ne', one_mul]
+    exact h'.trans_lt (by linarith [(lt_min_iff.mp hn).1])
+  have hnorm : t * ((a : ℝ) - b * Real.sqrt 2) = 1 := by
+    rw [hb]
+    change (3 - 2 * Real.sqrt 2) ^ n * (3 + 2 * Real.sqrt 2) ^ n = 1
+    rw [← mul_pow, show (3 - 2 * Real.sqrt 2) * (3 + 2 * Real.sqrt 2) = 1 by
+      linear_combination -4 * sqrt_two_sq, one_pow]
+  have hlarge : |T| + 1 < (m : ℝ) * ((a : ℝ) - b * Real.sqrt 2) := by
+    apply (mul_lt_mul_iff_left₀ ht).mp
+    calc
+      (|T| + 1) * t < 1 := by
+        rw [mul_comm]
+        exact (lt_div_iff₀ hT).mp (lt_min_iff.mp hn).2
+      _ ≤ (m : ℝ) := hm
+      _ = ((m : ℝ) * ((a : ℝ) - b * Real.sqrt 2)) * t := by
+        rw [mul_assoc, mul_comm _ t, hnorm, mul_one]
+  have hα : ((m * a : ℤ) : ℝ) + (m * b : ℤ) * Real.sqrt 2 = (m : ℝ) * t := by
+    rw [← ha]
     push_cast
-    rw [← hab]
     ring
-  have hconj : |(A : ℝ) - (B : ℝ) * Real.sqrt 2| = (t : ℝ) * (Real.sqrt 2 + 1) ^ k := by
-    have hsign : -Real.sqrt 2 - 1 < 0 := by linarith
-    have hneg : -(-Real.sqrt 2 - 1) = Real.sqrt 2 + 1 := by ring
-    have hsub : (A : ℝ) - (B : ℝ) * Real.sqrt 2 = (t : ℝ) * (-Real.sqrt 2 - 1) ^ k := by
-      dsimp [A, B]
-      push_cast
-      rw [← hab']
-      ring
-    rw [hsub, abs_mul, abs_pow, abs_of_nonneg (Nat.cast_nonneg t), abs_of_neg hsign, hneg]
-  have H : max threshold 1 < |(A : ℝ) - (B : ℝ) * Real.sqrt 2| := by
-    rw [hconj]
-    exact hklarge.trans_le <| le_mul_of_one_le_left (pow_nonneg (by linarith) _) htcast
-  have hB : B ≠ 0 := by
-    intro h
-    rw [h, Int.cast_zero, zero_mul, sub_zero] at H
-    rw [h, Int.cast_zero, zero_mul, add_zero] at hemb
-    have hA : 0 < (A : ℝ) := by rw [hemb]; positivity
-    rw [abs_of_pos hA, hemb] at H
-    exact (le_max_right threshold 1).not_gt (H.trans (htu.trans_le hu))
-  exact ⟨A, B, hB, hemb ▸ ⟨hlt, htu⟩, (le_max_left threshold 1).trans_lt H⟩
+  have hβ : ((m * a : ℤ) : ℝ) - (m * b : ℤ) * Real.sqrt 2 =
+      (m : ℝ) * ((a : ℝ) - b * Real.sqrt 2) := by
+    push_cast
+    ring
+  rw [← hβ] at hlarge
+  refine ⟨m * a, m * b, ?_, hα ▸ hml, hα ▸ hmu, ?_⟩
+  · intro h
+    rw [h, Int.cast_zero, zero_mul, sub_zero] at hlarge
+    rw [← hα, h, Int.cast_zero, zero_mul, add_zero] at hmu
+    linarith [abs_nonneg T]
+  · have hT' := le_abs_self T
+    have hβ' := le_abs_self (((m * a : ℤ) : ℝ) - (m * b : ℤ) * Real.sqrt 2)
+    linarith
 
-private theorem quadratic_degree (a b : ℤ) (hb : b ≠ 0) :
-    IsIntegral ℤ ((a : ℝ) + (b : ℝ) * Real.sqrt 2) ∧
-    (minpoly ℚ ((a : ℝ) + (b : ℝ) * Real.sqrt 2)).natDegree = 2 := by
+open Polynomial in
+private theorem integral_and_quadratic (a b : ℤ) (hb : b ≠ 0) :
+    IsIntegral ℤ ((a : ℝ) + b * Real.sqrt 2) ∧
+      (minpoly ℚ ((a : ℝ) + b * Real.sqrt 2)).natDegree = 2 := by
   let α : ℝ := a + b * Real.sqrt 2
-  have hsq := sqrt_two_properties.1
-  have hroot : IsIntegral ℤ (Real.sqrt 2) := by
-    apply IsIntegral.of_pow (n := 2) (by decide)
-    rw [hsq]
-    exact isIntegral_algebraMap (x := (2 : ℤ))
-  have hα : IsIntegral ℤ α := isIntegral_algebraMap.add (isIntegral_algebraMap.mul hroot)
-  let p : ℚ[X] := (X - C (a : ℚ)) ^ 2 - C (2 * (b : ℚ) ^ 2)
-  have hpdeg : p.natDegree = 2 := by
+  let p : ℤ[X] := (X ^ 2 - C (2 * b ^ 2)).comp (X - C a)
+  have hp : p.Monic := (monic_X_pow_sub_C _ (n := 2) (by decide)).comp_X_sub_C a
+  have hdeg : p.natDegree = 2 := by
     dsimp only [p]
-    rw [natDegree_sub_C, natDegree_pow, natDegree_X_sub_C]
-  have hpeval : aeval α p = 0 := by
-    simp [p, α]
-    nlinarith [congrArg (fun x : ℝ => (b : ℝ) ^ 2 * x) hsq]
-  have hlow : 2 ≤ (minpoly ℚ α).natDegree := by
-    apply (minpoly.two_le_natDegree_iff (hα.tower_top : IsIntegral ℚ α)).mpr
+    rw [natDegree_comp, natDegree_X_pow_sub_C, natDegree_X_sub_C, mul_one]
+  have hroot : aeval α p = 0 := by
+    simp only [p, α, aeval_comp, map_sub, map_pow, aeval_X, aeval_C]
+    change (((a : ℝ) + b * Real.sqrt 2) - a) ^ 2 - ((2 * b ^ 2 : ℤ) : ℝ) = 0
+    push_cast
+    linear_combination (b : ℝ) ^ 2 * sqrt_two_sq
+  let q := p.map (algebraMap ℤ ℚ)
+  have hq : q.Monic := hp.map _
+  have hqroot : aeval α q = 0 := by
+    dsimp only [q]
+    rw [aeval_map_algebraMap]
+    exact hroot
+  have hα : Irrational α := by
+    dsimp [α]
     exact (irrational_sqrt_two.intCast_mul hb).intCast_add a
-  have hhigh : (minpoly ℚ α).natDegree ≤ 2 := by
-    have hpne : p ≠ 0 := by intro h; simp [h] at hpdeg
-    exact hpdeg ▸ natDegree_le_of_dvd (minpoly.dvd ℚ α hpeval) hpne
-  exact ⟨hα, le_antisymm hhigh hlow⟩
+  refine ⟨⟨p, hp, hroot⟩, le_antisymm ?_ ?_⟩
+  · rw [← hdeg, ← hp.natDegree_map (algebraMap ℤ ℚ)]
+    exact natDegree_le_natDegree (minpoly.min ℚ α hq hqroot)
+  · exact (minpoly.two_le_natDegree_iff ⟨q, hq, hqroot⟩).mpr hα
 
-end RothQuadratic
-
-open OMA.S_mo_135626 in
 theorem OMA.solution : type_of% @OMA.S_mo_135626.main := by
-  classical
   intro κ _ N
-  obtain ⟨s, l, u, hcard, hl, hlu, hu, _, happrox⟩ := RothQuadratic.common_interval κ N
-  let Q := max 1 (s.sup Rat.den)
-  refine ⟨Q, zero_lt_one.trans_le (le_max_left _ _), ?_⟩
-  intro threshold
-  obtain ⟨a, b, hB, hloc, hconj⟩ := RothQuadratic.quadratic_in_interval hl hlu hu threshold
-  obtain ⟨hint, hdeg⟩ := RothQuadratic.quadratic_degree a b hB
-  let e : Fin N ≃ ↥s := (s.equivFinOfCardEq hcard).symm
-  refine ⟨a, b, hB, hl.trans_lt hloc.1, hloc.2.trans_le hu, hint, hdeg, hconj,
-    fun i => (e i).val, Subtype.val_injective.comp e.injective, ?_⟩
-  intro i
-  exact ⟨(Finset.le_sup (f := Rat.den) (e i).property).trans (le_max_right _ _),
-    happrox _ hloc (e i).val (e i).property⟩
+  obtain ⟨l, u, Q, r, hl, hlu, hu, hQ, hr, h⟩ := approximation_interval κ N
+  refine ⟨Q, hQ, fun T => ?_⟩
+  obtain ⟨a, b, hb, hal, hau, haT⟩ := quadratic_in_interval hl hlu hu T
+  obtain ⟨hint, hdeg⟩ := integral_and_quadratic a b hb
+  exact ⟨a, b, hb, hl.trans_lt hal, hau.trans_le hu, hint, hdeg, haT, r, hr,
+    fun i => ⟨(h i).1, (h i).2.2 _ hal hau⟩⟩

@@ -60,33 +60,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a200039.main := by
   have hQ : ∀ n : ℕ, (a n : ℚ) = 3 * (n : ℚ) ^ 2 - 3 * n - 4 * ((n / 2 : ℕ) : ℚ) := fun n => by
     rw [← Int.cast_natCast, hA n]
     simp only [Int.cast_sub, Int.cast_mul, Int.cast_pow, Int.cast_ofNat, Int.cast_natCast]
-  have hc : ∀ m, (a (m + 1) : ℚ) - (if 1 ≤ m then (a (m - 1 + 1) : ℚ) else 0) -
-      (if 1 ≤ m then (a (m - 1 + 1) : ℚ) else 0) + (if 3 ≤ m then (a (m - 3 + 1) : ℚ) else 0) +
-      (if 3 ≤ m then (a (m - 3 + 1) : ℚ) else 0) - (if 4 ≤ m then (a (m - 4 + 1) : ℚ) else 0) =
-      (if 1 ≤ m then coeff (m - 1) (C (2 : ℚ)) else 0) +
-        if 2 ≤ m then coeff (m - 2) (C (10 : ℚ)) else 0 := by
-    intro m
-    rcases Nat.lt_or_ge m 4 with hm | hm
-    · interval_cases m <;> simp [hQ, coeff_C] <;> norm_num
-    · obtain ⟨j, rfl⟩ : ∃ j, m = j + 4 := ⟨m - 4, by omega⟩
-      have hf : (j + 5) / 2 + 2 * ((j + 2) / 2) = 2 * ((j + 4) / 2) + (j + 1) / 2 := by omega
-      have hf' : (((j + 5) / 2 : ℕ) : ℚ) + 2 * ((j + 2) / 2 : ℕ) = 2 * ((j + 4) / 2 : ℕ) + ((j + 1) / 2 : ℕ) := by
-        exact_mod_cast hf
-      simp only [show j + 4 - 1 + 1 = j + 4 by omega, show j + 4 - 3 + 1 = j + 2 by omega,
-        show j + 4 - 4 + 1 = j + 1 by omega, coeff_C, hQ, if_pos (show 1 ≤ j + 4 by omega),
-        if_pos (show 3 ≤ j + 4 by omega), if_pos (show 4 ≤ j + 4 by omega),
-        if_pos (show 2 ≤ j + 4 by omega), if_neg (show ¬ j + 4 - 1 = 0 by omega),
-        if_neg (show ¬ j + 4 - 2 = 0 by omega)]
-      push_cast
-      linear_combination (-4) * hf'
   refine ⟨?_, fun n _ ⟨m, hn⟩ => ?_, fun n _ ⟨m, hn⟩ => ?_⟩
   · rw [mul_assoc, show ((1 : ℚ⟦X⟧) - X) ^ 3 * (1 + X) = 1 - X ^ 1 - X ^ 1 + X ^ 3 + X ^ 3 - X ^ 4 by ring]
     rw [show (2 * X ^ 2 * (1 + 5 * X) : ℚ⟦X⟧) = X * (C 2 * X ^ 1 + C 10 * X ^ 2) by simp only [map_ofNat]; ring]
     congr 1
     ext m
-    simp only [mul_sub, mul_add, mul_one, map_sub, map_add, coeff_mul_X_pow', coeff_mk,
-      ]
-    exact hc m
+    simp only [mul_sub, mul_add, mul_one, map_sub, map_add, coeff_mul_X_pow', coeff_mk, coeff_C]
+    rcases Nat.lt_or_ge m 4 with hm | hm
+    · interval_cases m <;> norm_num [hQ]
+    · obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hm
+      have hf : (j + 5) / 2 + 2 * ((j + 2) / 2) = 2 * ((j + 4) / 2) + (j + 1) / 2 := by omega
+      have h := congrArg (Nat.cast : ℕ → ℚ) hf
+      simp (disch := omega) only [hQ, if_pos, if_neg, Nat.reduceSubDiff]
+      push_cast at h ⊢
+      linear_combination (-4) * h
   · rw [hA, hn, show (m + m) / 2 = m by omega]
     push_cast
     ring

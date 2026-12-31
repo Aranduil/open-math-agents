@@ -128,47 +128,20 @@ theorem a_formula (n : ℕ) :
 
 theorem recurrence (n : ℕ) (hn : 5 < n) :
     (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
-  have hQ : (a n : ℚ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4)
-      + a (n - 5) := by
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 6 := ⟨n - 6, by omega⟩
-    simp only [Nat.reduceSubDiff]
-    rw [a_formula (k + 6), a_formula (k + 5), a_formula (k + 4), a_formula (k + 3),
-      a_formula (k + 2), a_formula (k + 1)]
-    push_cast
-    ring
-  exact_mod_cast hQ
+  obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' (show 6 ≤ n from hn)
+  qify
+  simp only [Nat.reduceSubDiff, a_formula]
+  push_cast
+  ring
 
 open PowerSeries in
 theorem gen_fun :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) =
       (X * (16 - 5 * X + 10 * X ^ 2 - 5 * X ^ 3 + X ^ 4)) * ((1 - X) ^ 5)⁻¹ := by
-  have hD : constantCoeff ((1 - X : ℚ⟦X⟧) ^ 5) ≠ 0 := by
-    simp
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq hD]
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have key : A * (1 - X) ^ 5 =
-      A * X ^ 0 - C (5 : ℚ) * (A * X ^ 1) + C (10 : ℚ) * (A * X ^ 2) - C (10 : ℚ) * (A * X ^ 3) +
-        C (5 : ℚ) * (A * X ^ 4) - A * X ^ 5 := by
-    simp only [map_ofNat]
-    ring
-  have hrhs : (X : ℚ⟦X⟧) * (16 - 5 * X + 10 * X ^ 2 - 5 * X ^ 3 + X ^ 4) =
-      C (16 : ℚ) * X ^ 1 - C (5 : ℚ) * X ^ 2 + C (10 : ℚ) * X ^ 3 - C (5 : ℚ) * X ^ 4 +
-        C (1 : ℚ) * X ^ 5 := by
-    simp only [map_ofNat, map_one]
-    ring
-  rw [key, hrhs]
-  ext k
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_C, hA, coeff_mk]
-  by_cases hk : k < 6
-  · interval_cases k <;> norm_num [a_formula]
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 6 := ⟨k - 6, by omega⟩
-    simp only [show ¬ (j + 6 = 0) by omega, show ¬ (j + 5 = 0) by omega, show ¬ (j + 4 = 0) by omega,
-      show ¬ (j + 3 = 0) by omega, show ¬ (j + 2 = 0) by omega, show ¬ (j + 1 = 0) by omega,
-      if_true, if_false, Nat.reduceLeDiff, Nat.reduceSubDiff]
-    rw [a_formula (j + 6), a_formula (j + 5), a_formula (j + 4), a_formula (j + 3),
-      a_formula (j + 2), a_formula (j + 1)]
-    push_cast
-    ring
+  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+  ring_nf
+  ext (_ | _ | _ | _ | _ | _ | k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X, coeff_X, a_formula] <;> ring
 
 end OMA.Helpers
 

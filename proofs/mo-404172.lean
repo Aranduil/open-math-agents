@@ -7,9 +7,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_404172.main := by
   intro h k l q b hk _ _ _ _ _ k' l' S
   have hk' : 0 < k' :=
     Nat.div_pos (Nat.gcd_le_left l hk) (Nat.gcd_pos_of_pos_left l hk)
-  have hroot : IsPrimitiveRoot (root k') k' := Complex.isPrimitiveRoot_exp k' hk'.ne'
   have hmin : cyclotomic k' ℚ = minpoly ℚ (root k') :=
-    cyclotomic_eq_minpoly_rat hroot hk'
+    cyclotomic_eq_minpoly_rat (Complex.isPrimitiveRoot_exp k' hk'.ne') hk'
   have hsum : S = aeval (root k') (phasePolynomial h l' k' q b) := by
     dsimp only [S, phasePolynomial]
     rw [map_sum]

@@ -19,7 +19,7 @@ variable {K δ : ℕ}
 
 lemma condA (hK : δ < K) [NeZero K] (w : ℤ) :
     (1 ≤ w % K ∧ w % K ≤ δ) ↔ (((δ : ℤ) - w : ℤ) : ZMod K).val < δ := by
-  have hK0 : (0 : ℤ) < K := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne K)
+  have hK0 : (0 : ℤ) < K := by omega
   rw [← Nat.cast_lt (α := ℤ), ZMod.val_intCast, Int.sub_emod,
     Int.emod_eq_of_lt (by omega : (0 : ℤ) ≤ δ) (by exact_mod_cast hK)]
   have hm0 : 0 ≤ w % K := Int.emod_nonneg _ hK0.ne'
@@ -36,7 +36,7 @@ lemma condA (hK : δ < K) [NeZero K] (w : ℤ) :
 
 lemma condB (hK : δ < K) (h1K : 1 < K) [NeZero K] (w : ℤ) :
     (1 ≤ w % K ∧ w % K ≤ δ) ↔ ((w - 1 : ℤ) : ZMod K).val < δ := by
-  have hK0 : (0 : ℤ) < K := by exact_mod_cast Nat.pos_of_ne_zero (NeZero.ne K)
+  have hK0 : (0 : ℤ) < K := by omega
   rw [← Nat.cast_lt (α := ℤ), ZMod.val_intCast, Int.sub_emod,
     Int.emod_eq_of_lt (by omega : (0 : ℤ) ≤ 1) (by exact_mod_cast h1K)]
   have hm0 : 0 ≤ w % K := Int.emod_nonneg _ hK0.ne'
@@ -92,9 +92,7 @@ lemma L2 (hK : δ < K) (c v : ZMod K) (h1 : ¬ mem δ c v) (h2 : mem δ (c - 1) 
     ring
   · omega
 
-lemma L3 (hδ : 1 ≤ δ) (c : ZMod K) : mem δ c c := by
-  simp only [mem, sub_self, ZMod.val_zero]
-  omega
+lemma L3 (hδ : 1 ≤ δ) (c : ZMod K) : mem δ c c := by aesop
 
 lemma L4 (hK : δ < K) (c : ZMod K) : ¬ mem δ (c - 1) c := by
   have e : c - 1 - c = (0 : ZMod K) - 1 := by ring
@@ -119,9 +117,7 @@ lemma L6 (hδ : 1 ≤ δ) (hK : δ < K) (v : ZMod K) : mem δ (v + (δ : ZMod K)
 
 lemma L7 (hδ : 1 ≤ δ) (hK : δ < K) (v : ZMod K) : v + (δ : ZMod K) ≠ v := by
   intro h
-  have : (δ : ZMod K) = 0 := by
-    have := congrArg (· - v) h
-    simpa using this
+  have : (δ : ZMod K) = 0 := by grind
   have h2 := congrArg ZMod.val this
   rw [val_delta hK, ZMod.val_zero] at h2
   omega
@@ -143,8 +139,7 @@ lemma prod_form {N : ℕ} (P M : Fin N → Prop) [DecidablePred P] [DecidablePre
   rw [Finset.prod_filter, ← Finset.prod_pow_eq_pow_sum]
   refine Finset.prod_congr rfl fun p _ => ?_
   by_cases hp : P p
-  · rw [hf p hp]
-    by_cases hm : M p <;> simp [hp, hm]
+  · simp_all
   · simp [hp]
 
 section
@@ -172,12 +167,9 @@ lemma G_alpha (hK : δ < K) (r : Fin N) : G z δ (z r) r.val = α z δ r + 1 := 
     (fun p => (if p < r ∧ ¬ mem δ (z r) (z p) then 1 else 0) +
       (if r < p ∧ ¬ mem δ (z r - 1) (z p) then 1 else 0)) 0 1 ?_ ?_
   · simpa [G, α] using this
-  · intro p hp
-    have hne := Fin.val_ne_of_ne hp
-    have e : (r.val ≤ p.val) ↔ (r < p) := by rw [Fin.lt_def]; omega
-    simp only [Fin.lt_def, e]
+  · grind
   · have h4 := L4 (δ := δ) hK (z r)
-    rw [if_neg (by simp), if_pos ⟨le_refl _, h4⟩, if_neg (by simp), if_neg (by simp)]
+    grind
 
 lemma G_beta (hK : δ < K) (r : Fin N) :
     G z δ (z r + (δ : ZMod K)) (r.val + 1) = β z δ r + 1 := by
@@ -187,26 +179,16 @@ lemma G_beta (hK : δ < K) (r : Fin N) :
     (fun p => (if p < r ∧ ¬ mem δ (z r + (δ : ZMod K)) (z p) then 1 else 0) +
       (if r < p ∧ ¬ mem δ (z r + (δ : ZMod K) - 1) (z p) then 1 else 0)) 0 1 ?_ ?_
   · simpa [G, β] using this
-  · intro p hp
-    have hne := Fin.val_ne_of_ne hp
-    have e1 : (p.val < r.val + 1) ↔ (p < r) := by rw [Fin.lt_def]; omega
-    have e2 : (r.val + 1 ≤ p.val) ↔ (r < p) := by rw [Fin.lt_def]; omega
-    simp only [e1, e2]
+  · grind
   · have h5 := L5 (δ := δ) hK (z r)
-    rw [if_pos ⟨Nat.lt_succ_self _, h5⟩, if_neg (by simp), if_neg (by simp), if_neg (by simp)]
+    grind
 
 lemma G_step (c : ZMod K) (r : Fin N) :
     G z δ c (r.val + 1) + (if ¬ mem δ (c - 1) (z r) then 1 else 0) =
       G z δ c r.val + (if ¬ mem δ c (z r) then 1 else 0) := by
   apply sum_sep r
-  · intro p hp
-    have hne := Fin.val_ne_of_ne hp
-    have e1 : (p.val < r.val + 1) ↔ (p.val < r.val) := by omega
-    have e2 : (r.val + 1 ≤ p.val) ↔ (r.val ≤ p.val) := by omega
-    simp only [e1, e2]
-  · simp only [lt_add_iff_pos_right, Nat.lt_one_iff, lt_irrefl, false_and, if_false,
-      le_refl, true_and, Nat.not_succ_le_self, zero_add, add_zero]
-    by_cases h1 : mem δ c (z r) <;> by_cases h2 : mem δ (c - 1) (z r) <;> simp [h1, h2]
+  · grind
+  · grind
 
 lemma G_last (c : ZMod K) : G z δ c N = ∑ p, (if ¬ mem δ c (z p) then 1 else 0) := by
   unfold G
@@ -303,16 +285,7 @@ theorem main_proof : ∀ (K δ : ℕ), 1 ≤ δ → δ < K →
   | succ n =>
     set last : Fin (n + 1) := Fin.last n with hlast
     set x : Fin (n + 1) → ℤ := fun p => if p = last then 0 else A p last with hxdef
-    have hx : ∀ p q, p < q → A p q = x p - x q := by
-      intro p q hpq
-      have hp : p ≠ last := by
-        intro h; rw [h] at hpq; exact absurd (Fin.le_last q) (not_le.mpr hpq)
-      by_cases hq : q = last
-      · simp [hxdef, hp, hq]
-      · have hql : q < last := lt_of_le_of_ne (Fin.le_last q) hq
-        simp only [hxdef, hp, hq, if_false]
-        rw [hA p q last hpq hql]
-        ring
+    have hx : ∀ p q, p < q → A p q = x p - x q := by grind
     set z : Fin (n + 1) → ZMod K := fun p => (((δ : ℤ) * x p : ℤ) : ZMod K) with hzdef
     have QA : ∀ (w : ℤ) (c v : ZMod K), (((δ : ℤ) - δ * w : ℤ) : ZMod K) = c - v →
         Q K δ w = if mem δ c v then 1 else X := by

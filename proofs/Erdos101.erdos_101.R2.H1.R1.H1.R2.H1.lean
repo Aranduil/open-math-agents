@@ -6,8 +6,6 @@ import Mathlib
 Credit: @DPS0340
 -/
 
-namespace Scratch40837H1
-
 open EuclideanGeometry
 open scoped Classical Finset
 
@@ -32,18 +30,7 @@ private lemma line_through {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   obtain ⟨⟨a, _, b, _, _, rfl⟩, _⟩ := hL
   exact affineSpan_pair_eq_of_mem_of_mem_of_ne hp hq hne
 
-theorem h1 :
-    ∀ δ : ℝ, 0 < δ → ∃ ρ : ℝ, 0 < ρ ∧ ∃ N : ℕ, ∀ S : Finset ℝ²,
-      N ≤ S.card → NonCollinearFor 5 (S : Set ℝ²) →
-      δ * (S.card : ℝ) ^ 2 ≤ (linesWithPointsFor 4 (S : Set ℝ²)).ncard →
-      ∃ S1 S2 S3 : Finset ℝ²,
-        S1 ⊆ S ∧ S2 ⊆ S ∧ S3 ⊆ S ∧
-        Disjoint S1 S2 ∧ Disjoint S1 S3 ∧ Disjoint S2 S3 ∧
-        ∃ T : Finset (S × S × S), ρ * (S.card : ℝ) ^ 2 ≤ T.card ∧
-          (T : Set (S × S × S)).InjOn (fun e => line[ℝ, (e.1 : ℝ²), (e.2.1 : ℝ²)]) ∧
-          ∀ e ∈ T, (e.1 : ℝ²) ∈ S1 ∧ (e.2.1 : ℝ²) ∈ S2 ∧ (e.2.2 : ℝ²) ∈ S3 ∧
-            line[ℝ, (e.1 : ℝ²), (e.2.1 : ℝ²)] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-            (e.2.2 : ℝ²) ∈ line[ℝ, (e.1 : ℝ²), (e.2.1 : ℝ²)] := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R2.H1 := by
   intro δ hδ
   refine ⟨δ / 27, by positivity, 0, ?_⟩
   intro S _ _ hnc
@@ -203,7 +190,3 @@ theorem h1 :
       exact hA_mem x.1 hLA
     · rw [hmk_line x]
       exact (hpick_mem x.1 hLA 2).2
-
-end Scratch40837H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R2_H1_R1_H1_R2.H1 := Scratch40837H1.h1

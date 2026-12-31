@@ -1,8 +1,8 @@
 import OMAReductions.R_oeis_a062730_R3_H3_R1
+open List (all_eq_true mem_range'_1 range')
 
 -- Credit: @ErwinTxp
 -- Source: OEIS A062730, rows 24 through 300, longer left gap.
--- Prior work: @yuka30240's R3 and the 20 Dec 2026 computation on the parent
 -- used the prime-free interval. Here both the prime distances and all
 -- remaining binomial comparisons are certified independently in Lean.
 
@@ -19,7 +19,7 @@ private theorem nearby {x : ℕ} (hx : x ≤ 300) :
   have ht : (List.range 301).all (fun y =>
       decide (0 < distance y ∧ (y + distance y).Prime)) = true := by
     decide +kernel
-  exact of_decide_eq_true (List.all_eq_true.mp ht x (List.mem_range.mpr (by omega)))
+  exact of_decide_eq_true (all_eq_true.mp ht x (List.mem_range.2 (by omega)))
 
 private theorem short_gap {r i j : ℕ} (hb : r ≤ 300) (hij : i < j) (hj : j ≤ r)
     (hfree : ∀ p : ℕ, r-j < p → p ≤ r-i → ¬p.Prime) :
@@ -42,15 +42,15 @@ private def test (r j a b : ℕ) : Bool :=
   else true
 
 private def row (r : ℕ) : Bool :=
-  (List.range' 3 (r/2-3)).all fun j =>
-    (List.range' 3 (min (j+1) (distance (r-j)) - 3)).all fun a =>
-      (List.range' 1 (a-1)).all fun b => test r j a b
+  (range' 3 (r/2-3)).all fun j =>
+    (range' 3 (min (j+1) (distance (r-j)) - 3)).all fun a =>
+      (range' 1 (a-1)).all fun b => test r j a b
 
 private def Clean (a b : ℕ) : Prop := ∀ n : ℕ, a ≤ n → n < b → row n = true
 
-private theorem checked {a b : ℕ} (h : (List.range' a (b-a)).all row = true) : Clean a b := by
+private theorem checked {a b : ℕ} (h : (range' a (b-a)).all row = true := by decide +kernel) : Clean a b := by
   intro n hl hu
-  exact List.all_eq_true.mp h n (List.mem_range'_1.mpr ⟨hl, by omega⟩)
+  exact all_eq_true.mp h n (mem_range'_1.2 ⟨hl, by omega⟩)
 
 private theorem combine {a b c : ℕ} (u : Clean a b) (v : Clean b c) : Clean a c := by
   intro n hl hu
@@ -60,29 +60,20 @@ private theorem combine {a b c : ℕ} (u : Clean a b) (v : Clean b c) : Clean a 
 
 -- Separate intervals keep the kernel's working set small.
 set_option maxHeartbeats 2000000 in
-private theorem block24 : Clean 24 49 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block49 : Clean 49 74 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block74 : Clean 74 99 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block99 : Clean 99 124 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block124 : Clean 124 149 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block149 : Clean 149 174 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block174 : Clean 174 199 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block199 : Clean 199 224 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block224 : Clean 224 249 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block249 : Clean 249 274 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block274 : Clean 274 299 := checked (by decide +kernel)
-set_option maxHeartbeats 2000000 in
-private theorem block299 : Clean 299 301 := checked (by decide +kernel)
+section
+private theorem block24 : Clean 24 49 := checked
+private theorem block49 : Clean 49 74 := checked
+private theorem block74 : Clean 74 99 := checked
+private theorem block99 : Clean 99 124 := checked
+private theorem block124 : Clean 124 149 := checked
+private theorem block149 : Clean 149 174 := checked
+private theorem block174 : Clean 174 199 := checked
+private theorem block199 : Clean 199 224 := checked
+private theorem block224 : Clean 224 249 := checked
+private theorem block249 : Clean 249 274 := checked
+private theorem block274 : Clean 274 299 := checked
+private theorem block299 : Clean 299 301 := checked
+end
 
 private theorem table : Clean 24 301 :=
   (combine (combine (combine block24 (combine block49 block74))
@@ -98,13 +89,13 @@ private theorem exclude {r i j k : ℕ} (hb : r ≤ 300) (hl : 24 ≤ r)
   have hgap := short_gap hb hij (by omega) hp
   have hr := table r hl (by omega)
   unfold row at hr
-  have jm : j ∈ List.range' 3 (r/2-3) := List.mem_range'_1.mpr (by omega)
-  have am : j-i ∈ List.range' 3 (min (j+1) (distance (r-j))-3) :=
-    List.mem_range'_1.mpr (by omega)
-  have bm : k-j ∈ List.range' 1 (j-i-1) := List.mem_range'_1.mpr (by omega)
-  have hj' := List.all_eq_true.mp hr j jm
-  have ha' := List.all_eq_true.mp hj' (j-i) am
-  have hc := List.all_eq_true.mp ha' (k-j) bm
+  have jm : j ∈ range' 3 (r/2-3) := mem_range'_1.2 (by omega)
+  have am : j-i ∈ range' 3 (min (j+1) (distance (r-j))-3) :=
+    mem_range'_1.2 (by omega)
+  have bm : k-j ∈ range' 1 (j-i-1) := mem_range'_1.2 (by omega)
+  have hj' := all_eq_true.mp hr j jm
+  have ha' := all_eq_true.mp hj' (j-i) am
+  have hc := all_eq_true.mp ha' (k-j) bm
   rw [test, show j+(k-j) = k by omega, show j-(j-i) = i by omega,
     if_pos ⟨hh,hclose⟩, bin_eq (show j ≤ r by omega), bin_eq (show i ≤ r by omega),
     bin_eq (show k ≤ r by omega), heq] at hc

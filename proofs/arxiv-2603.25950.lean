@@ -20,21 +20,12 @@ theorem star_span (ρ : Ordinal.{0} → Ordinal.{0}) (K : Finset Ordinal.{0})
         Pi.single η 1 := by
     intro ξ
     funext ζ
-    have hnot : ζ = ξ → ¬ ((ζ : Ordinal.{0}) ≠ 0 ∧ ρ ζ = ξ) := by
-      rintro rfl ⟨h0, h1⟩
-      have := (h ζ.1 ζ.2 h0).1
-      rw [h1] at this
-      exact lt_irrefl _ this
+    have hnot : ζ = ξ → ¬ ((ζ : Ordinal.{0}) ≠ 0 ∧ ρ ζ = ξ) := by grind
     simp only [starVec, Pi.add_apply, Finset.sum_apply, Pi.single_apply, Finset.sum_ite_eq,
       Finset.mem_filter, Finset.mem_univ, true_and]
     by_cases h1 : ζ = ξ
-    · have := hnot h1
-      simp [h1] at this ⊢
-      intro h0 h2
-      exact absurd h2 (this h0)
-    · by_cases h2 : ((ζ : Ordinal.{0}) ≠ 0 ∧ ρ ζ = ξ)
-      · simp [h1, h2]
-      · simp [h1, h2]
+    · grind
+    · grind
   have single_mem : ∀ ξ : K,
       (Pi.single ξ 1 : K → ZMod 2) ∈ Submodule.span (ZMod 2) (Set.range (starVec ρ K)) := by
     intro ξ
@@ -66,9 +57,7 @@ theorem star_span (ρ : Ordinal.{0} → Ordinal.{0}) (K : Finset Ordinal.{0})
 theorem fixed_pt (G : Type*) [Group G] [Finite G] (S : Type*) [MulAction G S] [Finite S]
     (hG : IsPGroup 2 G) (hS : Odd (Nat.card S)) : ∃ s : S, ∀ g : G, g • s = s := by
   have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
-  have hnd : ¬ 2 ∣ Nat.card S := by
-    rw [← even_iff_two_dvd, Nat.not_even_iff_odd]
-    exact hS
+  have hnd : ¬ 2 ∣ Nat.card S := by grind
   obtain ⟨s, hs⟩ := hG.nonempty_fixed_point_of_prime_not_dvd_card S hnd
   exact ⟨s, fun g => hs g⟩
 

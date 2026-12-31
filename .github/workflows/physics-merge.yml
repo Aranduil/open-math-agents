@@ -56,7 +56,7 @@ jobs:
           api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
           mkdir base
-          (cd base && PATTERNS=$'/*\n!/*/\n/tools/\n/content/\n!/content/*/\n/content/physics/\n/evidence/\n!/evidence/*/\n/evidence/physics/\n/.github/\n!/.github/*/\n/.github/workflows/' \
+          (cd base && READ_LIST=1 PATTERNS=$'/*\n!/*/\n/tools/\n/content/\n!/content/*/\n/content/physics/\n/evidence/\n!/evidence/*/\n/evidence/physics/\n/.github/\n!/.github/*/\n/.github/workflows/' \
             bash "$RUNNER_TEMP/read_tree.sh" sparse "$main")
           # (without the switch's file the tool would say "off" and end green, as with nothing to merge)
           for f in .github/physics-merge .github/workflows/physics-check.yml tools/physics_merge.py content/physics/results.json; do

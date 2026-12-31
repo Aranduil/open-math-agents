@@ -54,30 +54,15 @@ lemma c_zero (k : ℕ) : c 0 k = if k = 0 then 1 else 0 := by
 
 lemma boundAux (N k : ℕ) : |c N k| ≤ (2:ℝ)^(N+k) := by
   induction N generalizing k with
-  | zero =>
-    rw [c_zero]
-    split_ifs with h
-    · simp [h]
-    · simp
+  | zero => rw [c_zero]; split <;> simp_all
   | succ N outer =>
     induction k using Nat.strong_induction_on with
     | h k inner =>
-      have e := recurr N k
-      have hpow : (2:ℝ)^(N+1+k) = 2^(N+k)*2 := by
-        rw [show N+1+k = N+k+1 by omega, pow_succ]
-      rw [hpow]
-      by_cases hk : N+1 ≤ k
-      · rw [if_pos hk] at e
-        have d : k - (N+1) < k := by omega
-        have hsmall := inner _ d
-        have hp : (2:ℝ)^(N+1+(k-(N+1))) ≤ 2^(N+k) := by
-          apply pow_le_pow_right₀ (by norm_num)
-          omega
-        rw [show c (N+1) k = c N k - c (N+1) (k-(N+1)) by linarith [e]]
-        linarith [abs_sub (c N k) (c (N+1) (k-(N+1))), outer k]
-      · rw [if_neg hk, add_zero] at e
-        rw [e]
-        linarith [outer k, pow_nonneg (by norm_num : (0:ℝ) ≤ 2) (N+k)]
+      rw [eq_sub_of_add_eq (recurr N k), show N+1+k=N+k+1 by omega, pow_succ, mul_two]
+      refine (abs_sub _ _).trans (add_le_add (outer k) ?_)
+      split
+      · exact (inner _ (by omega)).trans (pow_le_pow_right₀ (by norm_num) (by omega))
+      · simp
 
 lemma bound (N k : ℕ) : |c N k| ≤ (4:ℝ)^k := by
   have hh : (4:ℝ)^k = (2:ℝ)^(k+k) := by rw [pow_add, ← mul_pow]; norm_num
@@ -87,25 +72,24 @@ lemma bound (N k : ℕ) : |c N k| ≤ (4:ℝ)^k := by
     exact boundAux k k
   · exact (boundAux N k).trans (pow_le_pow_right₀ (by norm_num) (by omega))
 
+lemma major {q : ℝ} (h0 : 0 ≤ q) (N k : ℕ) :
+    ‖c N k * q^k‖ ≤ (4*q)^k := by
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg h0 _), mul_pow]
+  exact mul_le_mul_of_nonneg_right (bound N k) (pow_nonneg h0 _)
+
 lemma summ (N : ℕ) {q : ℝ} (h0 : 0 ≤ q) (h4 : 4*q < 1) :
     Summable (fun k => c N k * q^k) := by
   apply (summable_geometric_of_lt_one (by positivity : 0 ≤ 4*q) h4).of_norm_bounded
-  intro k
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg h0 _), mul_pow]
-  exact mul_le_mul_of_nonneg_right (bound N k) (pow_nonneg h0 _)
+  exact major h0 N
 
 lemma sum_recurr (N : ℕ) {q : ℝ} (h0 : 0 ≤ q) (h4 : 4*q < 1) :
     (∑' k, c (N+1) k * q^k) * (1 + q^(N+1)) = ∑' k, c N k * q^k := by
   let m := N+1
   let f (k : ℕ) := (if m ≤ k then c m (k-m) else 0) * q^k
-  have hi : Function.Injective (fun k : ℕ => k+m) := by intro i j h; exact Nat.add_right_cancel h
   have hs : HasSum f ((∑' k, c m k * q^k) * q^m) := by
-    apply (hi.hasSum_iff (fun k hk => ?_)).mp
-    · simpa [Function.comp_def, f, pow_add, ← mul_assoc] using ((summ m h0 h4).hasSum.mul_right (q^m))
-    · have h : ¬ m ≤ k := by
-        intro h
-        exact hk ⟨k-m, by dsimp; omega⟩
-      simp [f, h]
+    rw [← hasSum_nat_add_iff' m, Finset.sum_eq_zero (fun k hk => by
+      simp [f, not_le.mpr (Finset.mem_range.mp hk)]), sub_zero]
+    simpa [f, pow_add, ← mul_assoc] using ((summ m h0 h4).hasSum.mul_right (q^m))
   rw [mul_add, mul_one, ← hs.tsum_eq, ← (summ m h0 h4).tsum_add hs.summable]
   apply tsum_congr
   intro k
@@ -133,11 +117,9 @@ lemma transfer {q : ℝ} (h0 : 0 ≤ q) (h4 : 4*q < 1) :
     · intro k
       apply tendsto_const_nhds.congr'
       filter_upwards [eventually_ge_atTop k] with N hN using by rw [stab hN]
-    · apply Eventually.of_forall
-      intro N k
-      rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (pow_nonneg h0 _), mul_pow]
-      exact mul_le_mul_of_nonneg_right (bound N k) (pow_nonneg h0 _)
-  simpa only [sum_formula _ h0 h4] using tendsto_nhds_unique (by simpa only [sum_formula _ h0 h4] using hlim) ht
+    · exact Eventually.of_forall (major h0)
+  simp_rw [sum_formula _ h0 h4] at hlim
+  exact tendsto_nhds_unique hlim ht 
 
 lemma series_product :
     (∑' k : ℕ, (OMA.S_oeis_a081362.a k : ℝ) / Real.exp ((k:ℝ)*Real.pi)) =
@@ -201,21 +183,16 @@ namespace A081362Work
 
 lemma realEulerProd (q : ℝ) (hq0 : 0 ≤ q) (hq : q < 1) :
     HasProd (fun n : ℕ => 1 - q^(n+1)) ‖eulerF (q:ℂ)‖ := by
-  have hp : Summable (fun n : ℕ => q^(n+1)) := by
-    simpa [pow_succ] using (summable_geometric_of_lt_one hq0 hq).mul_right q
-  have hpos : ∀ n : ℕ, 0 < 1-q^(n+1) := fun n => sub_pos.mpr (pow_lt_one₀ hq0 hq (by omega))
-  have hl : Summable (fun n : ℕ => Real.log (1-q^(n+1))) := by
-    simpa [sub_eq_add_neg] using Real.summable_log_one_add_of_summable hp.neg
-  have hr := Real.hasProd_of_hasSum_log hpos hl.hasSum
-  have hc := hr.map Complex.ofRealHom.toMonoidHom Complex.continuous_ofReal
-  have he : eulerF (q:ℂ) = (Real.exp (∑' n : ℕ, Real.log (1-q^(n+1))) : ℂ) := by
-    simpa [eulerF, Function.comp_def] using hc.tprod_eq
-  simpa [he, Complex.norm_real, Real.norm_eq_abs, abs_of_pos (Real.exp_pos _)] using hr
+  have h : ‖(q : ℂ)‖ < 1 := by simpa [Complex.norm_real, abs_of_nonneg hq0] using hq
+  apply (subprod h id Function.injective_id).hasProd.norm.congr_fun
+  intro n
+  change _ = ‖1 - (q : ℂ)^(n+1)‖
+  rw [← Complex.ofReal_pow, ← Complex.ofReal_one, ← Complex.ofReal_sub, Complex.norm_real,
+    Real.norm_eq_abs, abs_of_pos (sub_pos.mpr (pow_lt_one₀ hq0 hq (by omega)))]
 
 lemma euler_plus_real (q : ℝ) (hq0 : 0 ≤ q) (hq : q < 1) :
     ‖eulerF (q:ℂ)‖ = (∏' n : ℕ, (1 + q ^ (n+1))⁻¹) * ‖eulerF ((q:ℂ)^2)‖ := by
-  have hp : Summable (fun n : ℕ => q^(n+1)) := by
-    simpa [pow_succ] using (summable_geometric_of_lt_one hq0 hq).mul_right q
+  have hp := (summable_nat_add_iff 1).mpr (summable_geometric_of_lt_one hq0 hq)
   have hl := Real.hasProd_of_hasSum_log (f := fun n : ℕ => 1+q^(n+1))
     (fun n => by positivity) (Real.summable_log_one_add_of_summable hp).hasSum
   have hi := (hl.inv₀ (Real.exp_pos _).ne').multipliable.hasProd

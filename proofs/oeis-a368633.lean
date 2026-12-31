@@ -8,92 +8,66 @@ namespace P368633
 
 open Finset
 
-theorem sym (f : ℕ → ZMod 2) (m : ℕ) :
-    ∑ p ∈ antidiagonal m, f p.1 * f p.2 = if Even m then f (m / 2) * f (m / 2) else 0 := by
-  induction m using Nat.twoStepInduction generalizing f with
-  | zero => simp
-  | one =>
-    rw [Finset.Nat.sum_antidiagonal_succ (f := fun p => f p.1 * f p.2)]
-    simpa [mul_comm (f 1)] using CharTwo.add_self_eq_zero (f 0 * f 1)
-  | more n ih _ =>
-    rw [Finset.Nat.sum_antidiagonal_succ (f := fun p => f p.1 * f p.2),
-        Finset.Nat.sum_antidiagonal_succ' (f := fun p => f (p.1 + 1) * f p.2)]
-    simp only [mul_comm (f (n + 1 + 1)) (f 0), ← add_assoc,
-      CharTwo.add_self_eq_zero, zero_add]
-    rw [ih (fun j => f (j+1))]
-    have hdiv : (n + 2) / 2 = n / 2 + 1 := by omega
-    have he : Even (n + 2) ↔ Even n := by simp [Nat.even_iff]
-    simp [hdiv, he]
+-- Reducing modulo two turns squaring into expansion by two.
+lemma sq (A : ℤ⟦X⟧) (n : ℕ) :
+    ((coeff n (A^2) : ℤ) : ZMod 2) = if Even n then ((coeff (n/2) A : ℤ) : ZMod 2) else 0 := by
+  let B := map (Int.castRingHom (ZMod 2)) A
+  have h : map (frobenius (ZMod 2) 2) (expand 2 (by decide) B) = B^2 :=
+    MvPowerSeries.map_frobenius_expand 2 (by decide)
+  have p : ∀ x : ZMod 2, frobenius (ZMod 2) 2 x = x := by decide
+  have e := congrArg (coeff n) h
+  rw [coeff_map,p,coeff_expand] at e
+  simpa only [even_iff_two_dvd,B,← map_pow,coeff_map,Int.coe_castRingHom] using e.symm
 
-theorem coeff_rel (A : PowerSeries ℤ) (h : IsGF A) (n : ℕ) :
-    coeff (n + 1) A = (2 - (-1) ^ n) * ∑ p ∈ antidiagonal n, coeff p.1 A * coeff p.2 A := by
-  conv_lhs => rw [h]
-  rw [← map_pow, map_sub, map_add, mul_assoc, coeff_succ_X_mul, coeff_rescale,
-    show (2 : PowerSeries ℤ) = C (2 : ℤ) by simp, coeff_C_mul, coeff_succ_X_mul, pow_two, coeff_mul]
-  simp
-  ring
-
-theorem coeff_zero_eq (A : PowerSeries ℤ) (h : IsGF A) : coeff 0 A = 1 := by
-  conv_lhs => rw [h]
-  simp [mul_assoc]
-
-theorem parity (A : PowerSeries ℤ) (h : IsGF A) :
-    ∀ n, Odd (coeff n A) ↔ ∃ k, n + 1 = 2 ^ k := by
+lemma rel (A : ℤ⟦X⟧) : IsGF A ↔ coeff 0 A = 1 ∧ ∀ n,
+    coeff (n+1) A = (2-(-1)^n)*coeff n (A^2) := by
+  have e (P : ℕ → Prop) : (∀ n, P n) ↔ P 0 ∧ ∀ n, P (n+1) :=
+    ⟨fun h => ⟨h _,fun _ => h _⟩,fun h n => by cases n; exact h.1; apply h.2⟩
+  rw [IsGF, PowerSeries.ext_iff,e, ← map_pow,mul_assoc]
+  apply and_congr
+  · simp
+  apply forall_congr'
   intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    cases n with
-    | zero => exact ⟨fun _ => ⟨0, rfl⟩, fun _ => by rw [coeff_zero_eq A h]; decide⟩
-    | succ n =>
-      rw [coeff_rel A h n]
-      have hodd : Odd ((2 : ℤ) - (-1) ^ n) := by
-        rcases neg_one_pow_eq_or ℤ n with h1 | h1 <;> rw [h1] <;> decide
-      rw [Int.odd_mul, and_iff_right hodd, ← ZMod.intCast_eq_one_iff_odd]
-      push_cast
-      rw [sym (fun i => ((coeff i A : ℤ) : ZMod 2)) n]
-      split_ifs with he
-      · obtain ⟨m, rfl⟩ := he
-        have hm : (m + m) / 2 = m := by omega
-        rw [hm, ← Int.cast_mul, ZMod.intCast_eq_one_iff_odd, Int.odd_mul, and_self,
-          ih m (by omega)]
-        constructor
-        · rintro ⟨k, hk⟩; exact ⟨k + 1, by rw [pow_succ]; omega⟩
-        · rintro ⟨k, hk⟩
-          cases k with
-          | zero => simp at hk
-          | succ k => exact ⟨k, by rw [pow_succ] at hk; omega⟩
-      · simp only [zero_ne_one, false_iff]
-        rintro ⟨k, hk⟩
-        apply he
-        cases k with
-        | zero => simp at hk
-        | succ k => exact ⟨2 ^ k - 1, by rw [pow_succ] at hk; have := Nat.one_le_two_pow (n := k); omega⟩
+  rw [map_sub,map_add,coeff_succ_X_mul,coeff_rescale,
+    show (2 : ℤ⟦X⟧) = C (2:ℤ) by simp,coeff_C_mul,coeff_succ_X_mul]
+  simp [sub_mul]
 
 def b : ℕ → ℤ
   | 0 => 1
   | n + 1 => (2 - (-1) ^ n) * ∑ i : Fin (n + 1), b i * b (n - i)
 decreasing_by all_goals (have := i.isLt; omega)
 
-theorem exists_gf : ∃ A, IsGF A := by
-  refine ⟨mk b, ?_⟩
-  unfold IsGF
-  ext n
-  cases n with
-  | zero => simp [mul_assoc, b]
-  | succ n =>
-    rw [← map_pow, map_sub, map_add, mul_assoc, coeff_succ_X_mul, coeff_rescale,
-      show (2 : PowerSeries ℤ) = C (2 : ℤ) by simp, coeff_C_mul, coeff_succ_X_mul, pow_two,
-      coeff_mul]
-    simp only [coeff_mk, coeff_one, Nat.succ_ne_zero, if_false, zero_add]
-    rw [b, Fin.sum_univ_eq_sum_range (fun i => b i * b (n - i)),
+lemma exists_gf : ∃ A, IsGF A := by
+  refine ⟨mk b,(rel _).mpr ⟨by rw [coeff_mk,b],?_⟩⟩
+  intro n
+  simp only [pow_two,coeff_mul,coeff_mk]
+  rw [b, Fin.sum_univ_eq_sum_range (fun i => b i * b (n-i)),
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    ring
+
+lemma step (A) (h : IsGF A) (n : ℕ) :
+    ((coeff (n+1) A : ℤ) : ZMod 2) = if Even n then ((coeff (n/2) A : ℤ) : ZMod 2) else 0 := by
+  rw [((rel A).mp h).2, Int.cast_mul, sq]
+  rcases neg_one_pow_eq_or ℤ n with h|h <;> rw [h] <;> norm_num
+  rw [show (3 : ZMod 2) = 1 by decide, one_mul]
 
 end P368633
 
+open P368633
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a368633.main := by
-  refine ⟨P368633.exists_gf, fun A h n => ?_⟩
-  rw [P368633.parity A h n]
-  constructor
-  · rintro ⟨k, hk⟩; exact ⟨k, by omega⟩
-  · rintro ⟨k, hk⟩; exact ⟨k, by have := Nat.one_le_two_pow (n := k); omega⟩
+  refine ⟨exists_gf,?_⟩
+  intro A h n
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    cases n with
+    | zero => exact ⟨fun _ => ⟨0,rfl⟩,fun _ => by rw [((rel A).mp h).1]; decide⟩
+    | succ n =>
+      rw [← ZMod.intCast_eq_one_iff_odd,step A h n]
+      simp only [ite_eq_iff,zero_ne_one,and_false,or_false,ZMod.intCast_eq_one_iff_odd,ih (n/2) (by omega),Nat.even_iff]
+      constructor
+      · rintro ⟨e,k,hk⟩
+        exact ⟨k+1,by rw [pow_succ]; have := Nat.one_le_two_pow (n := k); omega⟩
+      rintro ⟨_|k,hk⟩
+      · simp at hk
+      rw [pow_succ] at hk
+      exact ⟨by omega,k,by omega⟩

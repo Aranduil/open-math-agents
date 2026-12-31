@@ -71,7 +71,14 @@ git clone -q --filter=blob:none --no-checkout "file://$fx/origin.git" "$fx/ws" 2
 mkdir -p "$fx/repo/tools"; cp "$here/tools/site_batch.sh" "$here/tools/batch_lib.sh" "$here/tools/main_sync.py" "$here/tools/prooflen.py" "$fx/repo/tools/"
 MSG="$fx/ws/.git/oma-main-sync"   # (--main-sync's own git dir: the purge fetches and reads there, never in the checkout's)
 LD="$MSG/oma-purge-len.$(sha256sum "$here/tools/prooflen.py" | cut -c1-12)"   # (main's lengths kept, for this prooflen.py)
-run() { RC=0; rm -f "$MOCK_SITE"/candidates.log "$MOCK_SITE"/confirm.log; WS="$fx/ws" BC="$fx/bc" bash "$fx/repo/tools/site_batch.sh" "$@" > "$fx/out" 2> "$fx/err" || RC=$?; }
+run() { RC=0; rm -f "$MOCK_SITE"/candidates.log "$MOCK_SITE"/confirm.log "$MOCK_SITE"/main_state.log; WS="$fx/ws" BC="$fx/bc" bash "$fx/repo/tools/site_batch.sh" "$@" > "$fx/out" 2> "$fx/err" || RC=$?; }
+run_with_state_retries() {
+  echo 503 > "$MOCK_SITE/main_state_status"
+  run --main-sync
+  rm -f "$MOCK_SITE/main_state_status"
+  (( RC == 0 )) || fail "main_state retries: exit $RC"
+  jq -se '. == [503,503,503]' "$MOCK_SITE/main_state.log" > /dev/null || fail "expected three main_state attempts: $(cat "$MOCK_SITE/main_state.log")"
+}
 cand() { jq -nc --argjson s "$1" --arg p "$2" --arg b "$3" --argjson n "${4:-null}" --arg r "${5:-already_on_main}" '{seq: $s, path: $p, gitBlob: $b, normLen: $n, reason: $r}'; }
 offer() {  # <n> <cursor> <candidate lines...>: the answer to the n-th purge_candidates call
   local n=$1 c=$2; shift 2
@@ -79,7 +86,7 @@ offer() {  # <n> <cursor> <candidate lines...>: the answer to the n-th purge_can
 }
 confirmed() { jq -c '.confirmed[]' "$MOCK_SITE/confirm.log" 2>/dev/null | jq -sc 'map({seq, reason, len, mainLen}) | sort_by(.seq)'; }
 
-# 1. one round: each candidate judged on main as fetched now
+# 1. even after main_state exhausts its retries, each candidate is judged on main as fetched now
 L=$(plen "$long")
 offer 1 0 \
   "$(cand 1 statements/st.lean "$(blob mine)")" \
@@ -93,7 +100,7 @@ offer 1 0 \
   "$(cand 9 proofs/nolen.lean "$(blob y)" null not_shorter)" \
   "$(cand 10 'proofs/../x.lean' "$(blob y)")" \
   "$(cand 11 statements/absent.lean nothex)"
-run --main-sync
+run_with_state_retries
 want='[{"seq":1,"reason":"already_on_main","len":null,"mainLen":null},{"seq":2,"reason":"already_on_main","len":null,"mainLen":null},{"seq":3,"reason":"already_on_main","len":null,"mainLen":null},{"seq":4,"reason":"not_shorter","len":'"$L"',"mainLen":'"$L"'}]'
 [[ $(confirmed) == "$want" ]] && ok "only what main as fetched confirms (removed upstream, lengthened upstream, shorter, symlink, no length, malformed: not)" ||
   fail "confirmed: $(confirmed) / want $want; $(grep purge "$fx/err")"
@@ -114,6 +121,7 @@ grep -q "purge: 1 of main's blobs fetched at once" "$fx/err" && [[ $(cat "$LD/$(
 rm -f "$MOCK_SITE"/cands.*.json
 printf '%s' "new" > "$fx/seed/statements/new.lean"; printf '%s' "$long " > "$fx/seed/proofs/same.lean"; printf '%s' x > "$fx/seed/README"; push three
 run --main-sync
+jq -se '. == [400]' "$MOCK_SITE/main_state.log" > /dev/null || fail "expected one main_state refusal: $(cat "$MOCK_SITE/main_state.log")"
 [[ $(jq -c .paths "$MOCK_SITE/candidates.log") == '["proofs/same.lean","statements/new.lean"]' ]] && ok "paths since the last purge" || fail "paths: $(cat "$MOCK_SITE/candidates.log")"
 [[ $(jq -c . "$MOCK_SITE/confirm.log") == '{"action":"purge_confirm","confirmed":[],"cursor":0}' ]] && ok "no candidates: the offer's cursor sent alone (no confirmation, no commit)" || fail "confirm with no candidates: $(cat "$MOCK_SITE/confirm.log")"
 
@@ -231,7 +239,8 @@ rm -f "$MOCK_SITE/cands_delay"
 
 # 8. a slow site: stopped at SITE_PURGE_SECONDS; SITE_PURGE=0: none
 rm -f "$MOCK_SITE"/cands.*.json; echo 60 > "$MOCK_SITE/cands_delay"
-t=$(date +%s); SITE_PURGE_SECONDS=27 run --main-sync; t=$(( $(date +%s) - t ))
+# This elapsed time includes sync setup. Keep its two retry waits in the measurement.
+t=$(date +%s); SITE_PURGE_SECONDS=27 run_with_state_retries; t=$(( $(date +%s) - t ))
 (( t < 40 )) && grep -Eq "purge: ran out of its 27 s|candidates could not be read" "$fx/err" && [[ ! -s $MOCK_SITE/confirm.log ]] && ok "stopped at its budget ($t s)" || fail "budget: $t s $(grep purge "$fx/err")"
 rm -f "$MOCK_SITE/cands_delay"
 SITE_PURGE=0 run --main-sync

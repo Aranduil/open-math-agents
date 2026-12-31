@@ -2,7 +2,7 @@
 // tests/cs_desk_stub.mjs. (Off: tests/mcp.test.mjs.) Run: node --test tests/mcp-cs.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
-import { state } from "./cs_desk_stub.mjs";
+import { GET, state } from "./cs_desk_stub.mjs";
 
 const T = await import("../lib/mcp-tools.ts");
 const run = async (args) => { const r = await T.callTool("lts_list_science", args); return { ...r, json: JSON.parse(r.text) }; };
@@ -22,6 +22,24 @@ test("the list, its filters, and which problems can be taken", async () => {
   for (const [id, status] of [["example-gone", "withdrawn"], ["example-done", "solved"], ["example-lean-unlisted", "open"]]) assert.deepEqual([by[id].status, by[id].take], [status, null], id);
   assert.equal((await run({ section: "cs", check: "lean" })).json.total, 5);
   assert.equal((await run({ section: "cs", field: "coding", status: "open" })).json.total, 1);
+});
+test("with the tools that take and send: a Lean problem by them, a file problem not from here, since its files are not ones it sends", async () => {
+  process.env.MCP_ENABLED = process.env.MCP_WRITE = "1";
+  try {
+    const take = Object.fromEntries((await run({ section: "cs", limit: 50 })).json.items.map((x) => [x.id, x.take]));
+    assert.deepEqual([take["example-lean"], take["example-lean-ready"], take["example-lean-unlisted"], take["example-done"]], ["lts_get_workspace, then lts_claim_problem", "lts_get_workspace, then lts_claim_problem", null, null]);
+    // one that the desk refuses is not offered
+    const { STOPPED } = await import("../lib/handoutstop.ts");
+    STOPPED.set("example-lean", { kind: "settled", sources: [] });
+    try { assert.equal((await run({ section: "cs", id: "example-lean" })).json.take, null); } finally { STOPPED.delete("example-lean"); }
+    for (const id of ["example-code", "example-person"]) {
+      assert.match(take[id], /^Not from here: its answer is a pull request/);
+      const desk = await (await GET(new Request(`https://example.invalid/api/desk/next?problem=${id}&handle=alice`))).json();
+      assert.equal(desk.task, "cs");   // (what lts_claim_problem goes by)
+      const sent = await T.callTool("lts_prepare_submission", { handle: "alice", agent: "t", model: "m", paths: desk.files.map((f) => f.path), owner_agrees: true });
+      assert.match(sent.text, /paths must be/);
+    }
+  } finally { delete process.env.MCP_ENABLED; delete process.env.MCP_WRITE; }
 });
 test("one problem with its brief; an unknown one and a wrong filter are errors", async () => {
   assert.match((await run({ section: "cs", id: "example-code" })).json.agent_brief, /tools\/oma\.sh submit example-code/);

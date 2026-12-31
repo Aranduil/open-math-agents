@@ -11,54 +11,13 @@ instance (u v : ℕ) : Decidable (bad u v) := by unfold bad; infer_instance
 
 theorem bad_comm (u v : ℕ) : bad u v ↔ bad v u := by unfold bad; omega
 
+set_option maxHeartbeats 900000 in
 theorem good_iff (x : Fin 6 → ℕ) : good x ↔
     (¬ (bad (x 1) (x 2) ∧ bad (x 2) (x 3)) ∧ ¬ bad (x 0) (x 1)) ∧
     (¬ (bad (x 2) (x 3) ∧ bad (x 3) (x 4)) ∧ ¬ bad (x 4) (x 5)) := by
-  unfold good
-  constructor
-  · intro h
-    have e0 : ¬ bad (x 0) (x 1) := by
-      obtain ⟨j, hj, h1⟩ := h 0
-      have hv : j.val = 1 := by simp at hj; omega
-      have : j = 1 := Fin.ext hv
-      subst this; unfold bad; omega
-    have e5 : ¬ bad (x 4) (x 5) := by
-      obtain ⟨j, hj, h1⟩ := h 5
-      have hv : j.val = 4 := by simp at hj; omega
-      have : j = 4 := Fin.ext hv
-      subst this; unfold bad; omega
-    have e2 : ¬ (bad (x 1) (x 2) ∧ bad (x 2) (x 3)) := by
-      obtain ⟨j, hj, h1⟩ := h 2
-      have hv : j.val = 3 ∨ j.val = 1 := by simp at hj; omega
-      rcases hv with hv | hv
-      · have : j = 3 := Fin.ext hv
-        subst this; unfold bad; omega
-      · have : j = 1 := Fin.ext hv
-        subst this; unfold bad; omega
-    have e3 : ¬ (bad (x 2) (x 3) ∧ bad (x 3) (x 4)) := by
-      obtain ⟨j, hj, h1⟩ := h 3
-      have hv : j.val = 4 ∨ j.val = 2 := by simp at hj; omega
-      rcases hv with hv | hv
-      · have : j = 4 := Fin.ext hv
-        subst this; unfold bad; omega
-      · have : j = 2 := Fin.ext hv
-        subst this; unfold bad; omega
-    exact ⟨⟨e2, e0⟩, ⟨e3, e5⟩⟩
-  · rintro ⟨⟨h12, h01⟩, ⟨h23, h45⟩⟩ i
-    unfold bad at *
-    fin_cases i
-    · exact ⟨1, by decide, show (x 0 ≤ x 1 + 1 ∧ x 1 ≤ x 0 + 1) by omega⟩
-    · exact ⟨0, by decide, show (x 1 ≤ x 0 + 1 ∧ x 0 ≤ x 1 + 1) by omega⟩
-    · by_cases hc : x 1 + 2 ≤ x 2 ∨ x 2 + 2 ≤ x 1
-      · exact ⟨3, by decide, show (x 2 ≤ x 3 + 1 ∧ x 3 ≤ x 2 + 1) by omega⟩
-      · exact ⟨1, by decide, show (x 2 ≤ x 1 + 1 ∧ x 1 ≤ x 2 + 1) by omega⟩
-    · by_cases hc : x 2 + 2 ≤ x 3 ∨ x 3 + 2 ≤ x 2
-      · exact ⟨4, by decide, show (x 3 ≤ x 4 + 1 ∧ x 4 ≤ x 3 + 1) by omega⟩
-      · exact ⟨2, by decide, show (x 3 ≤ x 2 + 1 ∧ x 2 ≤ x 3 + 1) by omega⟩
-    · exact ⟨5, by decide, show (x 4 ≤ x 5 + 1 ∧ x 5 ≤ x 4 + 1) by omega⟩
-    · exact ⟨4, by decide, show (x 5 ≤ x 4 + 1 ∧ x 4 ≤ x 5 + 1) by omega⟩
+  simp [good,Fin.forall_fin_succ,Fin.exists_fin_succ,bad]
+  omega
 
-/-- The tuples of a good array with values in 0..n, starting with 0: the middle values and the two arms. -/
 def T (n : ℕ) : Finset ((ℕ × ℕ) × ℕ × (ℕ × ℕ)) :=
   ((range (n + 1) ×ˢ range (n + 1)) ×ˢ range (n + 1) ×ˢ (range (n + 1) ×ˢ range (n + 1))).filter fun t =>
       (¬ (bad t.2.1 t.1.1 ∧ bad t.1.1 t.1.2) ∧ ¬ bad 0 t.2.1) ∧
@@ -68,41 +27,24 @@ def T (n : ℕ) : Finset ((ℕ × ℕ) × ℕ × (ℕ × ℕ)) :=
 def ψ (t : (ℕ × ℕ) × ℕ × (ℕ × ℕ)) : Fin 6 → ℕ :=
   ![0, t.2.1, t.1.1, t.1.2, t.2.2.1, t.2.2.2]
 
-theorem ψ_inj : Function.Injective ψ := by
-  rintro ⟨⟨a2, a3⟩, a1, ⟨a4, a5⟩⟩ ⟨⟨b2, b3⟩, b1, ⟨b4, b5⟩⟩ h
-  have e1 := congrFun h 1
-  have e2 := congrFun h 2
-  have e3 := congrFun h 3
-  have e4 := congrFun h 4
-  have e5 := congrFun h 5
-  simp only [ψ, Matrix.cons_val] at e1 e2 e3 e4 e5
-  subst e1 e2 e3 e4 e5
-  rfl
+def back (x : Fin 6 → ℕ) := ((x 2,x 3),x 1,(x 4,x 5))
+
+theorem ψ_inj : Function.Injective ψ :=
+  Function.LeftInverse.injective (g := back) (by intro x; rfl)
 
 theorem set_eq (n : ℕ) :
     {x : Fin 6 → ℕ | x 0 = 0 ∧ (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
-    Finset.mem_product, Finset.mem_range]
+  simp only [Set.mem_setOf_eq,Set.mem_image,mem_coe]
   constructor
-  · rintro ⟨h0, hb, hg⟩
-    rw [good_iff, h0] at hg
-    refine ⟨((x 2, x 3), x 1, (x 4, x 5)), ⟨⟨⟨?_, ?_⟩, ?_, ⟨?_, ?_⟩⟩, hg⟩, ?_⟩
-    · exact Nat.lt_succ_of_le (hb 2)
-    · exact Nat.lt_succ_of_le (hb 3)
-    · exact Nat.lt_succ_of_le (hb 1)
-    · exact Nat.lt_succ_of_le (hb 4)
-    · exact Nat.lt_succ_of_le (hb 5)
-    · funext i
-      fin_cases i
-      · exact h0.symm
-      all_goals rfl
-  · rintro ⟨⟨⟨x2, x3⟩, x1, ⟨x4, x5⟩⟩, ⟨⟨⟨h2, h3⟩, h1, ⟨h4, h5⟩⟩, hc⟩, rfl⟩
-    dsimp only at h1 h2 h3 h4 h5
-    refine ⟨rfl, fun i => ?_, ?_⟩
-    · fin_cases i <;> simp [ψ] <;> omega
-    · rw [good_iff]
-      exact hc
+  · intro h
+    refine ⟨back x,?_,?_⟩
+    · simp [T,back,good_iff,Fin.forall_fin_succ] at h ⊢
+      grind
+    · funext j; fin_cases j <;> first | rfl | exact h.1.symm
+  · rintro ⟨y,hy,rfl⟩
+    simp [T,ψ,good_iff,Fin.forall_fin_succ] at hy ⊢
+    grind
 
 theorem a_eq (n : ℕ) : a n = (T n).card := by
   unfold a
@@ -354,104 +296,33 @@ theorem a_big (m : ℕ) : (a (m + 6) : ℤ) = 18 * ((m + 6 : ℕ) : ℤ) ^ 2 + 5
   push_cast
   ring
 
-theorem small1 : (a 1 : ℤ) = 32 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
+set_option maxHeartbeats 1300000 in
+theorem small : (a 1 : ℤ) = 32 ∧ (a 2 : ℤ) = 113 ∧ (a 3 : ℤ) = 241 ∧ (a 4 : ℤ) = 418 ∧ (a 5 : ℤ) = 636 := by
+  refine ⟨?_ ,?_ ,?_ ,?_ ,?_ ⟩ <;> rw [a_sum] <;>
+    simp only [sum_range_succ, sum_range_zero] <;>
+    simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg] <;>
+    norm_num
 
-theorem small2 : (a 2 : ℤ) = 113 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
-
-theorem small3 : (a 3 : ℤ) = 241 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
-
-theorem small4 : (a 4 : ℤ) = 418 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
-
-theorem small5 : (a 5 : ℤ) = 636 := by
-  rw [a_sum]
-  simp only [sum_range_succ, sum_range_zero]
-  simp (disch := omega) only [P_val, Q_val, D_val, f_val, F_val, gz_val, G_val, E_val, TD_val, TE_val, if_pos, if_neg]
-  norm_num
-
-/-- The closed form for n >= 5 (Hardin's empirical polynomial). -/
 theorem a_poly (n : ℕ) (hn : 5 ≤ n) : (a n : ℤ) = 18 * (n : ℤ) ^ 2 + 57 * (n : ℤ) - 99 := by
+  obtain ⟨v1,v2,v3,v4,v5⟩ := small
   rcases (show n = 5 ∨ 6 ≤ n by omega) with rfl | h
-  · rw [small5]; norm_num
+  · rw [v5]; norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
     exact a_big m
 
-/-- Barker's recurrence, for n > 7. -/
-theorem recurrence (n : ℕ) (hn : 7 < n) :
-    (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 8 := ⟨n - 8, by omega⟩
-  simp only [ show q + 8 - 1 = q + 7 by omega, show q + 8 - 2 = q + 6 by omega,
-    show q + 8 - 3 = q + 5 by omega]
-  rw [ a_poly (q + 8) (by omega), a_poly (q + 7) (by omega), a_poly (q + 6) (by omega),
-    a_poly (q + 5) (by omega)]
-  push_cast
-  ring
-
-theorem val (n v : ℕ) (hn : 5 ≤ n := by norm_num)
-    (h : 18 * (n : ℤ) ^ 2 + 57 * (n : ℤ) - 99 = v := by norm_num) : a n = v := by
-  have := a_poly n hn
-  rw [h] at this
-  exact_mod_cast this
-
-/-- Barker's g.f., as A(x) (1 - x)^3 = X * (32 + 17 * X - 2 * X ^ 2 + 2 * X ^ 3 - 8 * X ^ 4 - 4 * X ^ 5 - X ^ 6) in Z[[x]], with
-A(x) = Sum_{n >= 1} a(n) x^n. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 3 =
-    X * (32 + 17 * X - 2 * X ^ 2 + 2 * X ^ 3 - 8 * X ^ 4 - 4 * X ^ 5 - X ^ 6) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 3 = A - C 3 * (A * X ^ 1) + C 3 * (A * X ^ 2) - A * X ^ 3 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (32 + 17 * X - 2 * X ^ 2 + 2 * X ^ 3 - 8 * X ^ 4 - 4 * X ^ 5 - X ^ 6) : ℤ⟦X⟧) =
-      X ^ 1 * C 32 + X ^ 2 * C 17 - X ^ 3 * C 2 + X ^ 4 * C 2 - X ^ 5 * C 8 - X ^ 6 * C 4 -
-      X ^ 7 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 32 := by exact_mod_cast small1
-  have v2 : a 2 = 113 := by exact_mod_cast small2
-  have v3 : a 3 = 241 := by exact_mod_cast small3
-  have v4 : a 4 = 418 := by exact_mod_cast small4
-  have v5 : a 5 = 636 := by exact_mod_cast small5
-  have v6 : a 6 = 891 := val 6 _
-  have v7 : a 7 = 1182 := val 7 _
-  rcases Nat.lt_or_ge n 8 with hn | hn
-  · interval_cases n <;> simp [ v1, v2, v3, v4, v5, v6, v7]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 8 := ⟨n - 8, by omega⟩
-    have h := recurrence (q + 8) (by omega)
-    simp only [ show q + 8 - 1 = q + 7 by omega, show q + 8 - 2 = q + 6 by omega,
-      show q + 8 - 3 = q + 5 by omega] at h ⊢
-    simp only [ show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega, show ¬ q + 6 = 0 by omega,
-      show ¬ q + 5 = 0 by omega, show 1 ≤ q + 8 by omega, show 2 ≤ q + 8 by omega,
-      show 3 ≤ q + 8 by omega, show ¬ q + 8 = 1 by omega, show ¬ q + 8 = 2 by omega,
-      show ¬ q + 8 = 3 by omega, show ¬ q + 8 = 4 by omega, show ¬ q + 8 = 5 by omega,
-      show ¬ q + 8 = 6 by omega, show ¬ q + 8 = 7 by omega, if_true, if_false]
-    rw [h]
-    ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 3 =
-      X * (32 + 17 * X - 2 * X ^ 2 + 2 * X ^ 3 - 8 * X ^ 4 - 4 * X ^ 5 - X ^ 6) ∧
-    ∀ n : ℕ, 7 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) :=
-  ⟨gf, recurrence⟩
-
 end OMA.S_oeis_a221685
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a221685.main :=
-  OMA.S_oeis_a221685.conjecture
+open PowerSeries OMA.S_oeis_a221685 in
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a221685.main := by
+  have h := a_poly
+  obtain ⟨v1,v2,v3,v4,v5⟩ := small
+  generalize a = f at *
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|n) <;>
+      simp (disch := omega) [-eq_intCast,← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,v1,v2,v3,v4,h] <;>
+      ring
+  · intro n p
+    simp (disch := omega) only [h,Nat.cast_sub,Nat.cast_ofNat]
+    ring

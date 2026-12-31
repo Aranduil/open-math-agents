@@ -157,29 +157,29 @@ end
 section
 open OMA.S_oeis_a334511
 
-private lemma rule9_certify {n T P : ℕ} (hn : n ≠ 0) (hp : 0 < P) (table : List ℕ)
-    (h0 : ∀ i : Fin n, decide (i.val = 0) = (table.getD 0 0).testBit i.val)
-    (hstep : ∀ j : Fin (T+P), ∀ i : Fin n,
-      step 9 n (fun k => (table.getD j.val 0).testBit k.val) i =
-        (table.getD (j.val+1) 0).testBit i.val)
-    (hcycle : table.getD (T+P) 0 = table.getD T 0)
-    (hmin : ∀ j : Fin P, 0 < j.val → ∃ i : Fin n,
-      (table.getD (T+j.val) 0).testBit i.val ≠ (table.getD T 0).testBit i.val) :
-    a n = P := by
-  have tab (t : ℕ) (ht : t ≤ T+P) :
-      state 9 n t = fun i => (table.getD t 0).testBit i.val := by
+-- Keep each layer as a list, so the finite checks reuse its cells.
+private def layer (n : ℕ) : ℕ → List Bool :=
+  Nat.rec (List.ofFn fun i : Fin n => decide (i.val=0))
+    (fun _ v => List.ofFn (step 9 n fun i => v.getD i.val false))
+
+private lemma cert {n T P : ℕ} (hn : n ≠ 0) (hp : 0 < P)
+    (hc : layer n (T+P) = layer n T)
+    (hd : ∀ j : Fin P, 0 < j.val → layer n (T+j.val) ≠ layer n T) : a n = P := by
+  have tab (t : ℕ) : List.ofFn (state 9 n t) = layer n t := by
     induction t with
-    | zero => exact funext h0
+    | zero => rfl
     | succ t ih =>
-      change step 9 n (state 9 n t) = _
-      rw [ih (by omega)]
-      exact funext (hstep ⟨t, by omega⟩)
+      change _ = List.ofFn (step 9 n fun i => (layer n t).getD i.val false)
+      rw [← ih]
+      simp only [List.getD,List.getElem?_ofFn,dif_pos (Fin.isLt _),Option.getD_some]
+      rfl
+  rw [← tab,← tab] at hc
   have per : Function.Periodic (fun j => state 9 n (T+j)) P := by
     intro j
     induction j with
     | zero =>
       change state 9 n (T+(0+P)) = state 9 n (T+0)
-      rw [zero_add, add_zero, tab (T+P) le_rfl, tab T (by omega), hcycle]
+      rw [zero_add, add_zero]; exact List.ofFn_injective hc
     | succ j ih =>
       change state 9 n (T + (j+1+P)) = state 9 n (T + (j+1))
       rw [show T+(j+1+P) = (T+(j+P))+1 by omega, show T+(j+1) = (T+j)+1 by omega]
@@ -207,50 +207,22 @@ private lemma rule9_certify {n T P : ℕ} (hn : n ≠ 0) (hp : 0 < P) (table : L
       _ = state 9 n (T+U*P+r) := by congr 1; omega
       _ = state 9 n (T+U*P) := he _ hu
       _ = _ := h0'
-  obtain ⟨i,hi⟩ := hmin ⟨r,small⟩ hr
-  apply hi
-  rw [tab (T+r) (by omega), tab T (by omega)] at same
-  exact congrFun same i
+  exact hd ⟨r,small⟩ hr (by rw [← tab,← tab]; exact congrArg List.ofFn same)
 
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 4000000 in
 private lemma rule9_small (n : ℕ) (hn : n < 11) :
     a n = ([0,2,2,2,2,2,9,5,12,18,5] : List ℕ).getD n 0 := by
   interval_cases n
   · rfl
-  · change a 1 = 2
-    apply rule9_certify (T := 0) (by decide) (by decide)
-      [1, 0, 1] <;> decide
-  · change a 2 = 2
-    apply rule9_certify (T := 1) (by decide) (by decide)
-      [1, 0, 3, 0] <;> decide
-  · change a 3 = 2
-    apply rule9_certify (T := 1) (by decide) (by decide)
-      [1, 0, 7, 0] <;> decide
-  · change a 4 = 2
-    apply rule9_certify (T := 0) (by decide) (by decide)
-      [1, 4, 1] <;> decide
-  · change a 5 = 2
-    apply rule9_certify (T := 3) (by decide) (by decide)
-      [1, 12, 5, 0, 31, 0] <;> decide
-  · change a 6 = 9
-    apply rule9_certify (T := 0) (by decide) (by decide)
-      [1, 28, 5, 16, 7, 17, 4, 49, 20, 1] <;> decide
-  · change a 7 = 5
-    apply rule9_certify (T := 0) (by decide) (by decide)
-      [1, 60, 5, 48, 23, 1] <;> decide
-  · change a 8 = 12
-    apply rule9_certify (T := 2) (by decide) (by decide)
-      [1, 124, 5, 112, 23, 65, 28, 197, 80, 7, 113, 20, 193, 92, 5] <;> decide
-  · change a 9 = 18
-    apply rule9_certify (T := 4) (by decide) (by decide)
-      [1, 252, 5, 240, 23, 193, 92, 261, 368, 22, 450, 88, 267, 352, 46, 386, 184, 11, 225, 44, 389, 176, 23] <;> decide
-  · change a 10 = 5
-    apply rule9_certify (T := 4) (by decide) (by decide)
-      [1, 508, 5, 496, 23, 449, 92, 773, 368, 23] <;> decide
+  all_goals apply cert (T := 4) <;> decide +kernel
+
 end
 
 section
 open OMA.S_oeis_a334511 PowerSeries
 
+set_option maxHeartbeats 2600000 in
 private lemma rule9_conclusion
     (hs : ∀ n : ℕ, n < 11 → a n = ([0,2,2,2,2,2,9,5,12,18,5] : List ℕ).getD n 0)
     (tailLaw : ∀ n : ℕ, 11 ≤ n → a n = if n % 2 = 0 then n else 2*n) :
@@ -276,23 +248,12 @@ private lemma rule9_conclusion
         norm_num
       rw [if_neg h, hp]
       omega
-  · let A := mk (fun n => (a n : ℤ))
-    have lhs : A * ((1-X)^2*(1+X)^2) = A - C 2 * (A*X^2) + A*X^4 := by
-      norm_num [map_ofNat]
-      ring
-    have rhs : X * (2 + 2*X - 2*X^2 - 2*X^3 + 7*X^5 + 3*X^6 - 4*X^7 +
-        10*X^8 - 10*X^9 - 9*X^10 + 14*X^11 - 5*X^13) =
-        C (2 : ℤ)*X^1 + C 2*X^2 - C 2*X^3 - C 2*X^4 + C 7*X^6 +
-        C 3*X^7 - C 4*X^8 + C 10*X^9 - C 10*X^10 - C 9*X^11 + C 14*X^12 -
-        C 5*X^14 := by
-      norm_num [map_ofNat]
-      ring
-    change A * ((1-X)^2*(1+X)^2) = _
-    rw [lhs, rhs]
+  · ring_nf
     ext n
-    simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', A, coeff_mk, coeff_C]
+    simp only [map_add,map_sub,map_neg,←map_ofNat C,coeff_mul_C,coeff_C_mul,
+      coeff_X_pow,coeff_X,coeff_mul_X_pow',coeff_mk]
     by_cases large : 14 < n
-    · simp (disch := omega) only [if_neg, if_pos]
+    · simp (disch := omega) only [if_neg, if_pos, zero_mul, mul_zero,add_zero,sub_zero,neg_zero]
       linarith [hrec n large]
     · have val (k : ℕ) : a k = if k < 11 then
           ([0,2,2,2,2,2,9,5,12,18,5] : List ℕ).getD k 0 else if k%2=0 then k else 2*k := by

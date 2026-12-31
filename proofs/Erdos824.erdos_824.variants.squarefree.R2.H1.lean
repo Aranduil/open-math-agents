@@ -4,32 +4,17 @@ import Mathlib
 open Filter
 
 theorem OMA.solution : OMA.R_Erdos824_erdos_824_variants_squarefree_R2.H1 := by
-  intro hcore ε hε
-  obtain ⟨m, hm⟩ := exists_nat_gt (1 / ε)
-  have hkR : (0 : ℝ) < ((m + 1 : ℕ) : ℝ) := by positivity
-  have hkε : 1 / ((m + 1 : ℕ) : ℝ) ≤ ε := by
-    rw [div_le_iff₀ hkR]
-    have := (div_lt_iff₀ hε).mp hm
-    push_cast; nlinarith
-  filter_upwards [hcore (m + 1) (Nat.succ_pos m), eventually_ge_atTop 1] with x hb hx
-  have hx1 : (1 : ℝ) ≤ x := by exact_mod_cast hx
-  have hxp : (0 : ℝ) < x := by linarith
-  set a : ℝ := 2 - 1 / ((m + 1 : ℕ) : ℝ) with ha
-  have e : ((x : ℝ) ^ a) ^ (m + 1) * (x : ℝ) = (x : ℝ) ^ (2 * (m + 1)) := by
-    rw [← Real.rpow_natCast ((x : ℝ) ^ a), ← Real.rpow_mul hxp.le]
-    nth_rewrite 2 [← Real.rpow_one (x : ℝ)]
-    rw [← Real.rpow_add hxp, ← Real.rpow_natCast (x : ℝ) (2 * (m + 1))]
-    congr 1
-    rw [ha]; push_cast; field_simp; try ring
-  have hb' : (x : ℝ) ^ (2 * (m + 1)) < (Erdos824.hSquarefree x : ℝ) ^ (m + 1) * x := by
-    exact_mod_cast hb
-  have hroot : (x : ℝ) ^ a < (Erdos824.hSquarefree x : ℝ) := by
-    by_contra hle
-    push_neg at hle
-    have h2 := pow_le_pow_left₀ (Nat.cast_nonneg _) hle (m + 1)
-    have h3 := mul_le_mul_of_nonneg_right h2 hxp.le
-    rw [e] at h3
-    linarith
-  have hmono : (x : ℝ) ^ (2 - ε) ≤ (x : ℝ) ^ a :=
-    Real.rpow_le_rpow_of_exponent_le hx1 (by rw [ha]; linarith)
-  linarith
+  intro h ε hε
+  obtain ⟨j, hj⟩ := exists_nat_gt (1 / ε)
+  filter_upwards [h j (Nat.cast_pos.1 ((by positivity : (0 : ℝ) < 1 / ε).trans hj)),
+    eventually_ge_atTop 1] with x hx h1
+  rw [div_lt_iff₀ hε] at hj
+  have hx0 : (0 : ℝ) < x := by exact_mod_cast h1
+  refine lt_of_pow_lt_pow_left₀ j (by positivity) ?_
+  calc ((x : ℝ) ^ (2 - ε)) ^ j ≤ (x : ℝ) ^ (2 * j - 1 : ℝ) := by
+        rw [← Real.rpow_natCast, ← Real.rpow_mul hx0.le]
+        exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast h1) (by nlinarith)
+    _ < (Erdos824.hSquarefree x : ℝ) ^ j := by
+        rw [Real.rpow_sub hx0, Real.rpow_one, div_lt_iff₀ hx0,
+          show (2 * (j : ℝ)) = ((2 * j : ℕ) : ℝ) by push_cast; ring, Real.rpow_natCast]
+        exact_mod_cast hx

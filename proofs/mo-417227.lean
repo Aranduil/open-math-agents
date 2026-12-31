@@ -1,5 +1,10 @@
 import OMAStatements.S_mo_417227
 
+-- Statement credit: @sobrien032
+-- Source: https://mathoverflow.net/questions/417227 (John Palmieri's opposite-category suggestion)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/9eca923413d6e508811dd687a8906dc9ce8e8c10/proofs/mo-417227.lean
+-- Background: Keir H. Lockridge, Corollary 1.3, https://arxiv.org/abs/math/0511534
+
 open CategoryTheory CategoryTheory.Limits CategoryTheory.Preadditive
 open CategoryTheory.Pretriangulated
 open DerivedCategory HomologicalComplex Opposite ZeroObject
@@ -80,25 +85,12 @@ private lemma stalk_hom_eq_zero {i j : ℤ} (hij : i ≠ j) (f : stalk.{u} i ⟶
     f = 0 := by
   let K := (CochainComplex.singleFunctor A.{u} i).obj P.{u}
   let L := (CochainComplex.singleFunctor A.{u} j).obj P.{u}
-  have : K.IsKProjective := by
-    have (n : ℤ) : Projective (K.X n) := by
-      change Projective (((single A.{u} (.up ℤ) i).obj P.{u}).X n)
-      infer_instance
-    exact CochainComplex.isKProjective_of_projective K i
-  let F := HomotopyCategory.quotient A.{u} (.up ℤ)
-  let eK := (quotientCompQhIso A.{u}).app K
-  let eL := (quotientCompQhIso A.{u}).app L
-  obtain ⟨g, hg⟩ := (CochainComplex.IsKProjective.Qh_map_bijective K (F.obj L)).surjective
-    (eK.hom ≫ f ≫ eL.inv)
-  obtain ⟨g, rfl⟩ := F.map_surjective g
-  have hg0 : g = 0 := by
-    apply from_single_hom_ext
-    exact (isZero_single_obj_X (.up ℤ) j P.{u} i hij).eq_of_tgt _ _
-  have hz : eK.hom ≫ f ≫ eL.inv = 0 := by simpa only [hg0, F.map_zero, Qh.map_zero] using hg.symm
-  have hf : eK.hom ≫ f = 0 := by
-    apply (cancel_mono eL.inv).mp
-    exact (Category.assoc _ _ _).trans (hz.trans zero_comp.symm)
-  exact (cancel_epi eK.hom).mp (hf.trans comp_zero.symm)
+  rcases lt_or_gt_of_ne hij with h | h
+  · -- The target is supported strictly above the source.
+    exact (subsingleton_hom_of_isStrictlyLE_of_isStrictlyGE K L i j h).elim f 0
+  · -- In the other direction, use projectivity of the source module.
+    exact from_singleFunctor_obj_eq_zero_of_projective
+      (P := P.{u}) (i := i) (L := L) f j h
 
 private lemma two_nsmul_stalk_hom_eq_zero {i j : ℤ}
     (f : stalk.{u} i ⟶ stalk.{u} j) (h : 2 • f = 0) : f = 0 := by
@@ -145,8 +137,7 @@ private lemma oppositeStalkCogenerates (Y : Dᵒᵖ)
   apply isZero_of_no_stalk_maps
   intro i f
   apply Quiver.Hom.op_inj
-  have hf := (h i).elim (f.op ≫ (oppositeStalkShift i).inv) 0
-  simpa using congrArg (fun g => g ≫ (oppositeStalkShift i).hom) hf
+  exact (cancel_mono (oppositeStalkShift i).inv).mp ((h i).elim _ _)
 
 /-- The third arrow in the triangle of multiplication by two is a nonzero ghost. -/
 private lemma exists_ghost :

@@ -6,47 +6,21 @@ import Mathlib
 -- by (p - 1) v_p(m!) = m - s_p(m).
 
 theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R3_H2_R3_H3_R3_H3_R3.H1 := by
-  intro k n p hp hkn hpk hdiv
-  haveI := Fact.mk hp
-  have key : ∀ i ∈ Finset.range (k + 1), padicValNat p (n - i) = padicValNat p (i + 1) := by
-    intro i hi
-    rw [Finset.mem_range] at hi
-    have ha0 : i + 1 ≠ 0 := by omega
-    have hx : n - i = (n + 1) - (i + 1) := by omega
-    have hx0 : n - i ≠ 0 := by omega
-    have hta : p ^ padicValNat p (i + 1) ∣ i + 1 := pow_padicValNat_dvd
-    have hle : p ^ padicValNat p (i + 1) ≤ i + 1 := Nat.le_of_dvd (by omega) hta
-    have hlt : i + 1 < p ^ (k + 1) :=
-      lt_of_le_of_lt (by omega : i + 1 ≤ k + 1) (Nat.lt_pow_self hp.one_lt)
-    have htk : padicValNat p (i + 1) < k + 1 :=
-      (Nat.pow_lt_pow_iff_right hp.one_lt).1 (lt_of_le_of_lt hle hlt)
-    apply le_antisymm
-    · by_contra hc
-      push Not at hc
-      have h1 : p ^ (padicValNat p (i + 1) + 1) ∣ n - i := (padicValNat_dvd_iff_le hx0).2 hc
-      have h2 : p ^ (padicValNat p (i + 1) + 1) ∣ n + 1 :=
-        dvd_trans (pow_dvd_pow p (by omega)) hdiv
-      have h3 : p ^ (padicValNat p (i + 1) + 1) ∣ i + 1 := by
-        have e : n + 1 = (n - i) + (i + 1) := by omega
-        rw [e] at h2
-        exact (Nat.dvd_add_right h1).1 h2
-      have := (padicValNat_dvd_iff_le ha0).1 h3
+  intro k n p hp hkn _ hdiv
+  have := Fact.mk hp
+  have hlt := Nat.lt_pow_self hp.one_lt (n := k + 1)
+  have h1 : p ^ ∑ i ∈ Finset.range (k + 1), padicValNat p (n - i) ∣ (k + 1).factorial := by
+    rw [← Finset.prod_pow_eq_pow_sum, ← Finset.prod_range_add_one_eq_factorial]
+    refine Finset.prod_dvd_prod_of_dvd _ _ fun i hi => ?_
+    have hi' := Finset.mem_range.1 hi
+    have d : ∀ j ≤ k + 1, p ^ j ∣ n - i → p ^ j ∣ i + 1 := fun j hj h =>
+      (Nat.dvd_add_right h).1 (by
+        rw [show n - i + (i + 1) = n + 1 by omega]
+        exact (pow_dvd_pow p hj).trans hdiv)
+    rcases le_or_gt (padicValNat p (n - i)) (k + 1) with h | h
+    · exact d _ h pow_padicValNat_dvd
+    · have := Nat.le_of_dvd (by omega) (d _ le_rfl ((pow_dvd_pow p h.le).trans pow_padicValNat_dvd))
       omega
-    · apply (padicValNat_dvd_iff_le hx0).1
-      rw [hx]
-      exact Nat.dvd_sub (dvd_trans (pow_dvd_pow p htk.le) hdiv) hta
-  rw [Finset.sum_congr rfl key]
-  have hfac : ∀ m, ∑ i ∈ Finset.range m, padicValNat p (i + 1) = padicValNat p m.factorial := by
-    intro m
-    induction m with
-    | zero => simp
-    | succ m ih =>
-      rw [Finset.sum_range_succ, ih, Nat.factorial_succ,
-        padicValNat.mul (by omega) (Nat.factorial_ne_zero m)]
-      ring
-  rw [hfac]
-  have h1 := sub_one_mul_padicValNat_factorial (p := p) (k + 1)
-  have hp2 := hp.two_le
-  have h2 : padicValNat p (k + 1).factorial ≤ (p - 1) * padicValNat p (k + 1).factorial :=
-    Nat.le_mul_of_pos_left _ (by omega)
-  omega
+  exact ((padicValNat_dvd_iff_le (Nat.factorial_ne_zero _)).1 h1).trans
+    ((Nat.le_mul_of_pos_left _ (by have := hp.two_le; omega)).trans
+      ((sub_one_mul_padicValNat_factorial (k + 1)).le.trans (Nat.sub_le _ _)))

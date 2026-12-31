@@ -1,0 +1,3 @@
+import OMAReductions.R_opg_uniquely_hamiltonian_graphs_R1_H4_R1_H2_R2_H2_R1
+
+theorem OMA.solution : OMA.R_opg_uniquely_hamiltonian_graphs_R1_H4_R1_H2_R2_H2_R1.H1 := OMA.R_opg_uniquely_hamiltonian_graphs_R1_H4_R1_H2_R2_H2_R1.quantized

@@ -1,85 +1,73 @@
 import OMAStatements.S_mo_363130
-/- References:
-Daniel Robert-Nicoud, When is the dual of a limit the same as the colimit of the duals?, 2020, https://mathoverflow.net/questions/363130
--/
 
-open CategoryTheory CategoryTheory.Limits Opposite OMA.S_mo_363130
+namespace OMA.P_mo_363130
 
-lemma mo363130_module {K J : Type} [Field K] [SmallCategory J]
-    (D : J ⥤ ModuleCat.{0} K) (L : Cone D)
-    (hD : ∀ j, FiniteDimensional K (D.obj j)) [FiniteDimensional K L.pt]
-    (hL : IsLimit L) :
-    Nonempty (IsColimit ((linearDual K).mapCocone L.op)) := by
-  classical
-  let F := D.op ⋙ linearDual K
-  let t := (linearDual K).mapCocone L.op
-  let p : colimit F ⟶ t.pt := colimit.desc F t
-  have hp (j : J) (a : Module.Dual K (D.obj j)) :
-      p.hom ((colimit.ι F (op j)).hom a) = a.comp (L.π.app j).hom :=
-    LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (colimit.ι_desc (F := F) t (op j))) a
-  let E := Module.evalEquiv K L.pt
-  let e := Types.isLimitEquivSections (isLimitOfPreserves (forget (ModuleCat K)) hL)
-  have hb : Function.Bijective p.hom.dualMap := by
-    constructor
-    · intro a b hab
-      obtain ⟨x, rfl⟩ := E.surjective a
-      obtain ⟨y, rfl⟩ := E.surjective b
-      apply congrArg E
-      apply e.injective
-      apply Subtype.ext
-      funext j
-      change (L.π.app j).hom x = (L.π.app j).hom y
-      apply (Module.evalEquiv K (D.obj j)).injective
-      ext f
-      have h := LinearMap.congr_fun hab ((colimit.ι F (op j)).hom f)
-      change (E x) (p.hom ((colimit.ι F (op j)).hom f)) = (E y) (p.hom ((colimit.ι F (op j)).hom f)) at h
-      rw [hp] at h
-      exact h
-    · intro b
-      let x (j : J) : D.obj j := (Module.evalEquiv K (D.obj j)).symm
-        (b.comp (colimit.ι F (op j)).hom)
-      have hx (j : J) (a : Module.Dual K (D.obj j)) :
-          a (x j) = b ((colimit.ι F (op j)).hom a) :=
-        LinearMap.congr_fun ((Module.evalEquiv K (D.obj j)).apply_symm_apply _) a
-      have hs : x ∈ (D ⋙ forget (ModuleCat K)).sections := by
-        intro i j f
-        change (D.map f).hom (x i) = x j
-        apply (Module.evalEquiv K (D.obj j)).injective
-        ext a
-        change (a.comp (D.map f).hom) (x i) = a (x j)
-        rw [hx, hx]
-        apply congrArg b
-        exact LinearMap.congr_fun (congrArg ModuleCat.Hom.hom (colimit.w F f.op)) a
-      let v := e.symm ⟨x, hs⟩
-      have hv (j : J) : (L.π.app j).hom v = x j :=
-        Types.isLimitEquivSections_symm_apply (isLimitOfPreserves (forget (ModuleCat K)) hL) ⟨x, hs⟩ j
-      refine ⟨E v, ?_⟩
-      have heq : ModuleCat.ofHom (p.hom.dualMap (E v)) = ModuleCat.ofHom b := by
-        apply colimit.hom_ext (F := F)
-        intro j
-        apply ModuleCat.hom_ext
-        ext a
-        change Module.Dual K (D.obj j.unop) at a
-        change (E v) (p.hom ((colimit.ι F (op j.unop)).hom a)) = b _
-        rw [hp]
-        change a ((L.π.app j.unop).hom v) = _
-        rw [hv, hx]
-        rfl
-      exact congrArg ModuleCat.Hom.hom heq
-  let B := LinearEquiv.ofBijective p.hom (LinearMap.dualMap_bijective_iff.mp hb)
-  have : IsIso ((colimit.isColimit F).desc t) := by
-    change IsIso p
-    exact ⟨⟨ModuleCat.ofHom B.symm.toLinearMap,
-    ModuleCat.hom_ext (LinearMap.ext B.symm_apply_apply),
-    ModuleCat.hom_ext (LinearMap.ext B.apply_symm_apply)⟩⟩
-  exact ⟨(colimit.isColimit F).ofPointIso (t := t)⟩
+open CategoryTheory CategoryTheory.Limits Opposite
+open OMA.S_mo_363130
 
+noncomputable section
+
+variable {K : Type} [Field K]
+
+private def dualUnit (K : Type) [Field K] :
+    𝟭 (ModuleCat.{0} K) ⟶ (linearDual K).rightOp ⋙ linearDual K where
+  app V := ModuleCat.ofHom (Module.Dual.eval K V)
+  naturality _ _ _ := rfl
+
+/-- Transposition of bilinear forms makes dualization a right adjoint. -/
+private def dualAdjunction (K : Type) [Field K] : (linearDual K).rightOp ⊣ linearDual K :=
+  Adjunction.mkOfUnitCounit
+    { unit := dualUnit K
+      counit :=
+        { app V := (ModuleCat.ofHom (Module.Dual.eval K (↑(unop V) : Type))).op
+          naturality _ _ _ := rfl }
+      left_triangle := rfl
+      right_triangle := rfl }
+
+/-- A linear map whose transpose is bijective is itself bijective. -/
+private lemma dualReflectsIsomorphisms (K : Type) [Field K] :
+    (linearDual K).ReflectsIsomorphisms where
+  reflects f hf := by
+    have h : Function.Bijective f.unop.hom.dualMap :=
+      (ConcreteCategory.isIso_iff_bijective ((linearDual K).map f)).mp hf
+    exact (isIso_unop_iff f).mp
+      ((ConcreteCategory.isIso_iff_bijective f.unop).mpr (LinearMap.dualMap_bijective_iff.mp h))
+
+private lemma isIso_dualUnit (V : ModuleCat.{0} K) [FiniteDimensional K V] :
+    IsIso ((dualUnit K).app V) :=
+  (ConcreteCategory.isIso_iff_bijective _).mpr (Module.evalEquiv K V).bijective
+
+private def dualIsColimit {J : Type} [SmallCategory J] {D : J ⥤ ModuleCat.{0} K}
+    (L : Cone D) (hL : IsLimit L) [∀ j, FiniteDimensional K (D.obj j)]
+    [FiniteDimensional K L.pt] : IsColimit ((linearDual K).mapCocone L.op) := by
+  let F := linearDual K
+  let s := F.mapCocone L.op
+  let t := coneRightOpOfCocone s
+  letI : F.IsRightAdjoint := (dualAdjunction K).isRightAdjoint
+  letI : F.ReflectsIsomorphisms := dualReflectsIsomorphisms K
+  letI : HasLimitsOfShape J (ModuleCat.{0} K)ᵒᵖ := hasLimitsOfShape_op_of_hasColimitsOfShape
+  letI : ReflectsLimitsOfShape J F := reflectsLimitsOfShape_of_reflectsIsomorphisms
+  let e : D ≅ (D.op ⋙ F).rightOp ⋙ F :=
+    NatIso.ofComponents (F := D) (G := (D.op ⋙ F).rightOp ⋙ F) (fun j => by
+      letI := isIso_dualUnit (D.obj j)
+      exact asIso ((dualUnit K).app (D.obj j)))
+      (fun p => (dualUnit K).naturality (D.map p))
+  letI := isIso_dualUnit L.pt
+  have he : (Cone.postcompose e.hom).obj L ≅ F.mapCone t :=
+    Cone.ext (asIso ((dualUnit K).app L.pt)) (fun j => (dualUnit K).naturality (L.π.app j))
+  have h : IsLimit (F.mapCone t) := (IsLimit.equivOfNatIsoOfIso e L _ he) hL
+  exact isColimitOfConeRightOpOfCocone (D.op ⋙ F) (isLimitOfReflects F h)
+
+end
+
+end OMA.P_mo_363130
+
+open CategoryTheory CategoryTheory.Limits OMA.P_mo_363130 in
 theorem OMA.solution : type_of% @OMA.S_mo_363130.main := by
   intro K J _ _ c D L hD hL h
   obtain ⟨h⟩ := h
-  classical
-  refine ⟨HomologicalComplex.isColimitOfEval _ _ fun n => ?_⟩
-  let ev := HomologicalComplex.eval (ModuleCat K) c n
-  letI : FiniteDimensional K (ev.mapCone L).pt := hL n
-  exact (mo363130_module (D ⋙ ev) (ev.mapCone L) (fun j => hD j n)
-    (hL := isLimitOfPreserves ev h)).some
+  refine ⟨HomologicalComplex.isColimitOfEval _ _ (fun n => ?_)⟩
+  let E := HomologicalComplex.eval (ModuleCat.{0} K) c n
+  letI (j : J) : FiniteDimensional K ((D ⋙ E).obj j) := hD j n
+  letI : FiniteDimensional K (E.mapCone L).pt := hL n
+  exact dualIsColimit (E.mapCone L) (isLimitOfPreserves E h)

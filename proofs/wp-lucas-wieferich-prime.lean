@@ -51,33 +51,19 @@ theorem dvd_of_prime (a : ℤ) (p : ℕ) (hp : p.Prime) (hp2 : p ≠ 2)
     have := (Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).mp this
     exact hp2 this
   set i : ZMod p := (2 : ZMod p)⁻¹ with hi_def
-  have hi : 2 * i - 1 = 0 := by rw [hi_def, mul_inv_cancel₀ h2]; ring
+  have hi : 2 * i - 1 = 0 := by grind
   set α : ZMod p := ((a : ZMod p) + s) * i
   set β : ZMod p := ((a : ZMod p) - s) * i
-  have hα : α ^ 2 = (a : ZMod p) * α + 1 := by
-    simp only [α]
-    linear_combination (1 + i * ((a : ZMod p) ^ 2 + a * s + 2)) * hi + i ^ 2 * hsD
-  have hβ : β ^ 2 = (a : ZMod p) * β + 1 := by
-    simp only [β]
-    linear_combination (1 + i * ((a : ZMod p) ^ 2 - a * s + 2)) * hi + i ^ 2 * hsD
-  have hαβ : α - β = s := by
-    simp only [α, β]
-    linear_combination s * hi
-  have hprod : α * β = -1 := by
-    simp only [α, β]
-    linear_combination (-i ^ 2) * hsD - (2 * i + 1) * hi
-  have hα0 : α ≠ 0 := by
-    intro h; rw [h, zero_mul] at hprod; exact one_ne_zero (neg_eq_zero.mp hprod.symm)
-  have hβ0 : β ≠ 0 := by
-    intro h; rw [h, mul_zero] at hprod; exact one_ne_zero (neg_eq_zero.mp hprod.symm)
-  have hs0 : s ≠ 0 := by
-    intro h; apply hD0; rw [hs, h, mul_zero]
+  have hα : α ^ 2 = (a : ZMod p) * α + 1 := by grind
+  have hβ : β ^ 2 = (a : ZMod p) * β + 1 := by grind
+  have hαβ : α - β = s := by grind
+  have hprod : α * β = -1 := by grind
+  have hα0 : α ≠ 0 := by grind
+  have hβ0 : β ≠ 0 := by grind
+  have hs0 : s ≠ 0 := by grind
   have key := (binet a s α β hα hβ hαβ (p - 1)).1
   rw [ZMod.pow_card_sub_one_eq_one hα0, ZMod.pow_card_sub_one_eq_one hβ0, sub_self] at key
-  have : ((lucasU a (p - 1) : ℤ) : ZMod p) = 0 := by
-    rcases mul_eq_zero.mp key with h | h
-    · exact h
-    · exact absurd h hs0
+  have : ((lucasU a (p - 1) : ℤ) : ZMod p) = 0 := by grind
   exact (ZMod.intCast_zmod_eq_zero_iff_dvd _ p).mp this
 
 theorem infinite (a : ℤ) (ha : 0 < a) : {p : ℕ | IsLucasWieferichPrime a p}.Infinite := by

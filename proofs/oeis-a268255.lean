@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a268255
 
-namespace OMA.A
+
 open OMA.S_oeis_a268255 PowerSeries
 
 def G {n} (s : Fin 3 → Prop) (x : Fin (n+1) → Fin 3) : Prop :=
@@ -66,35 +66,21 @@ theorem st : a 0 = 3 ∧ a 1 = 7 ∧ a 2 = 17 ∧ a 3 = 42 ∧ a 4 = 106 := by
   zify; simp only [at']; repeat rw [vs]
   simp [V, S, h]
 
-noncomputable def F (n : ℕ) : ℝ := 2^n + 3^n/2 + (3/4-1/√2)*(1-√2)^n + (3/4+1/√2)*(1+√2)^n
 
-theorem fo (n) : (a n : ℝ) = F n := by
-  have s := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
-  have hi : 1 / √2 = √2 / 2 := by field_simp; nlinarith [Real.sqrt_pos.2 (by norm_num : (0:ℝ) < 2)]
-  have h3 : √2 ^ 3 = 2 * √2 := by rw [pow_succ, s]
-  have h4 : √2 ^ 4 = 4 := by rw [show 4 = 2*2 by rfl, pow_mul, s]; norm_num
-  obtain ⟨a0,a1,a2,a3,_⟩ := st
-  induction n using Nat.strong_induction_on with | h n ih =>
-  rcases n with _|_|_|_|n
-  all_goals try solve | norm_num [a0,a1,a2,a3,F,hi] <;> ring_nf <;> norm_num [h4,h3,s] <;> ring
-  simp only [F] at *
-  linear_combination rc (K := ℝ) n + 7*ih (n+3) (by omega) - 15*ih (n+2) (by omega) + 7*ih (n+1) (by omega) + 6*ih n (by omega) - ((3/4-1/√2)*(1-√2)^n*(-1-√2)*(-2-√2) + (3/4+1/√2)*(1+√2)^n*(-1+√2)*(-2+√2)) * s
-
-theorem sf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n) *
-      ((1-2*X)*(1-3*X)*(1-2*X-X^2)) = X*(7-32*X+28*X^2+18*X^3) := by
-  let F := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else a n)
-  change F * _ = _
-  rw [show F*((1-2*X)*(1-3*X)*(1-2*X-X^2)) =
-      F + (C (-7:ℚ) * F + (C (15:ℚ) * F + (C (-7:ℚ) * F + (C (-6:ℚ) * F)*X)*X)*X)*X by simp only [map_neg, map_ofNat]; ring,
-    show X*(7-32*X+28*X^2+18*X^3) = (C (7:ℚ) + (C (-32:ℚ) + (C (28:ℚ) + C (18:ℚ)*X)*X)*X)*X by simp only [map_neg, map_ofNat]; ring]
-  ext n
+set_option maxHeartbeats 1500000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a268255.main := by
   obtain ⟨a0,a1,a2,a3,a4⟩ := st
-  rcases n with _|_|_|_|_|n
-  all_goals simp only [map_add, coeff_C_mul, coeff_succ_mul_X, coeff_zero_mul_X, coeff_C,
-    F, coeff_mk, Nat.succ_ne_zero, if_false, if_true]
-  all_goals norm_num [a0,a1,a2,a3,a4]
-  linarith [rc (K := ℚ) (n+1)]
-
-end OMA.A
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a268255.main := ⟨OMA.A.sf, fun n _ => OMA.A.fo n⟩
+  have r := @rc
+  generalize a = f at *
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|n) <;>
+      simp [← map_ofNat C,coeff_X_pow,coeff_X,coeff_mul_X_pow',coeff_X_pow_mul',a1,a2,a3,a4] <;> try norm_num
+    linear_combination r (K := ℚ) (n+1)
+  · have s := Real.sq_sqrt (show (0:ℝ) ≤ 2 by norm_num)
+    have hi : 1 / √2 = √2 / 2 := by field_simp; nlinarith [Real.sqrt_pos.2 (by norm_num : (0:ℝ) < 2)]
+    suffices ∀ n, (f n : ℝ) = 2^n + 3^n/2 + (3/4-1/√2)*(1-√2)^n + (3/4+1/√2)*(1+√2)^n from fun n _ => this n
+    intro n
+    induction n using Nat.strong_induction_on with | h n ih =>
+    rcases n with _|_|_|_|n
+    all_goals norm_num [a0,a1,a2,a3,hi] <;> grind

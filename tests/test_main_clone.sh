@@ -173,6 +173,9 @@ job f none; run take; [[ $(val ok) == 1 ]] && ! grep -q 'artifacts/9/zip' "$T/gh
 { artifact 8 80 "$NOW"; cat "$T/list.good"; } > "$T/list"; good_run 80; echo "not a zip" > "$T/art/8.zip"
 job f none; run take; [[ $(val ok) == 1 && $(at) == "$(G -C "$T/b" rev-parse refs/remotes/origin/main)" ]] && grep -q '::warning.*artifact 8 not used' "$T/out" && grep -q 'from artifact 7' "$T/out" || fail "4: the second artifact not taken: $(cat "$T/out")"
 grep -q -- '--paginate.*actions/artifacts?' "$T/gh.calls" || fail "4: only the first page of artifacts read"
+# (13 GB and more: the download has 1,300 s of the step's budget, the digest and the unpacking the rest)
+printf '#!/usr/bin/env bash\n[[ "$*" != *"/zip"* ]] || echo "$3" >> "%s"\nexec "%s" "$@"\n' "$T/limits" "$(command -v timeout)" > "$T/bin/timeout"; chmod +x "$T/bin/timeout"
+job f none; run take; rm "$T/bin/timeout"; [[ $(head -n 1 "$T/limits") == 1300 ]] || fail "4: the download's time: $(cat "$T/limits")"
 job f none; run take TAKE_BUDGET=990; [[ -z $(val ok) && $(grep -c '/zip' "$T/gh.calls") == 1 ]] || fail "4: a second one with no time for it: $(cat "$T/out")"
 cp "$T/art/8.zip" "$T/art/9.zip"; good_run 90; { artifact 9 90 "$NOW"; cat "$T/list"; } > "$T/x"; cp "$T/x" "$T/list"
 job f none; run take; [[ -z $(val ok) && $(grep -c '/zip' "$T/gh.calls") == 2 ]] || fail "4: a third one: $(cat "$T/out")"

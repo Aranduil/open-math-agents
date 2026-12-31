@@ -1,463 +1,94 @@
 import OMAStatements.S_ctln_proper_sources_die
 import Mathlib
 
-/-!
-Proper sources die in threshold-linear networks
-
-Curto and Morrison (2023, Open Question 13) asked whether the activity of a
-proper source of a combinatorial threshold-linear network (CTLN) always tends
-to zero. This file proves it for every graph, every legal parameter choice and
-every solution started in the nonnegative orthant
-(`ctln_proper_source_dies`), as a corollary of a statement about general
-threshold-linear networks (`tln_decay`).
-
-Adapted for OMA from the public Lean proof in IsaacZhangg/neuro-conjectures
+/-! Adapted for OMA from the public Lean proof in IsaacZhangg/neuro-conjectures
 (CTLNProperSources.lean); see also the independent public proof in TRBF/kogaion.
-See `results/ctln-proper-sources/` (PROOF.md, Remark 5, and FORMALIZATION.md)
-for the written argument this file follows. The key step is that
-`V t = log u t - w t / u t + ε t` is nonincreasing once total activity is at
-least `θ_j / (1 + δ)`, where `u` is the source and `w` one out-neighbour.
--/
 
-namespace CTLNProperProof
+The argument is that of the previous proof: for the source `u` and one out-neighbour `w`, `log u - w / u + ε t` is nonincreasing once the total activity `T`
+is at least `θ / (1 + δ)`, so `u` tends to 0. What is new: one lemma `M` (if `c g + g' ≥ 0`, then `exp (c t) g` is monotone) gives positivity, the bound on `w`,
+the lower bound on `T` and the monotone quantity; and `Z` writes each weighted sum exactly as `(1 + δ) (x i - T) + (ε + δ) r i`, with `r i` the activity entering `i`. -/
 
-open Set Filter Topology Real
-open OMA.S_ctln_proper_sources_die
+open OMA.S_ctln_proper_sources_die Set Filter Topology Real Finset
 
-/-- `x` solves the threshold-linear network `dx_k/dt = -x_k + [θ_k + Σ_m W_km x_m]_+`
-on `[0, ∞)`. -/
-def IsSolution {n : ℕ} (W : Fin n → Fin n → ℝ) (θ : Fin n → ℝ) (x : ℝ → Fin n → ℝ) :
-    Prop :=
-  ∀ k t, 0 ≤ t → HasDerivWithinAt (fun s => x s k)
-    (-x t k + max (θ k + ∑ m, W k m * x t m) 0) (Ici 0) t
-
-/-- Comparison with a differentiable barrier, for functions with derivatives
-within `[0, ∞)`. -/
-theorem le_of_boundary {f f' B B' : ℝ → ℝ} {a : ℝ} (ha0 : 0 ≤ a)
-    (hf : ∀ t, a ≤ t → HasDerivWithinAt f (f' t) (Ici 0) t)
-    (hB : ∀ t, HasDerivAt B (B' t) t) (hfa : f a ≤ B a)
-    (bound : ∀ t, a ≤ t → f t = B t → f' t < B' t) :
-    ∀ t, a ≤ t → f t ≤ B t := by
-  intro t ht
-  have hcont : ContinuousOn f (Icc a t) := fun s hs =>
-    ((hf s hs.1).continuousWithinAt).mono (fun r hr => Set.mem_Ici.2 (le_trans ha0 hr.1))
-  have hf' : ∀ s ∈ Ico a t, HasDerivWithinAt f (f' s) (Ici s) s := fun s hs =>
-    (hf s hs.1).mono (fun r hr => Set.mem_Ici.2 (le_trans (le_trans ha0 hs.1) (Set.mem_Ici.1 hr)))
-  exact image_le_of_deriv_right_lt_deriv_boundary hcont hf' hfa hB
-    (fun s hs => bound s hs.1) ⟨ht, le_rfl⟩
-
-/-- A function with nonpositive derivative on `[a, ∞)` does not increase. -/
-theorem le_of_deriv_nonpos {g g' : ℝ → ℝ} {a : ℝ} (ha0 : 0 ≤ a)
-    (hg : ∀ t, a ≤ t → HasDerivWithinAt g (g' t) (Ici 0) t)
-    (hneg : ∀ t, a ≤ t → g' t ≤ 0) : ∀ t, a ≤ t → g t ≤ g a := by
-  intro t ht
-  apply le_of_forall_pos_le_add
-  intro e he
-  have hpos : 0 < t - a + 1 := by linarith
-  have hne : t - a + 1 ≠ 0 := hpos.ne'
-  obtain ⟨η, hη⟩ : ∃ η : ℝ, η = e / (t - a + 1) := ⟨_, rfl⟩
-  have hηpos : 0 < η := by rw [hη]; exact div_pos he hpos
-  have key : g t ≤ t * η + (g a + η - a * η) :=
-    le_of_boundary (B := fun s => s * η + (g a + η - a * η)) (B' := fun _ => η)
-      ha0 hg (fun s => (hasDerivAt_mul_const η).add_const _)
-      (by show g a ≤ a * η + (g a + η - a * η); linarith)
-      (fun s hs _ => by show g' s < η; linarith [hneg s hs]) t ht
-  have h2 : η * (t - a + 1) = e := by rw [hη]; field_simp
-  linarith
-
-/-- If `f' ≤ -c f` on `[a, ∞)` then `f t · e^{ct}` does not increase. -/
-theorem mul_exp_le {f f' : ℝ → ℝ} {a c : ℝ} (ha0 : 0 ≤ a)
-    (hf : ∀ t, a ≤ t → HasDerivWithinAt f (f' t) (Ici 0) t)
-    (hb : ∀ t, a ≤ t → f' t ≤ -c * f t) :
-    ∀ t, a ≤ t → f t * exp (t * c) ≤ f a * exp (a * c) := by
-  refine le_of_deriv_nonpos (g := fun s => f s * exp (s * c))
-    (g' := fun s => f' s * exp (s * c) + f s * (exp (s * c) * c)) ha0 ?_ ?_
-  · intro t ht
-    exact (hf t ht).mul ((hasDerivAt_mul_const c).exp.hasDerivWithinAt)
-  · intro t ht
-    have h1 := hb t ht
-    have h2 := exp_pos (t * c)
-    show f' t * exp (t * c) + f t * (exp (t * c) * c) ≤ 0
-    nlinarith [mul_le_mul_of_nonneg_right h1 h2.le]
-
-theorem sum_ite_mul {n : ℕ} (k : Fin n) (v : Fin n → ℝ) (a : ℝ) :
-    ∑ m, (if m = k then a else 0) * v m = a * v k := by
-  simp
-
-/-- **General theorem.** In a threshold-linear network with off-diagonal
-weights in `[-1 - δ, 0]`, a node `j` that receives weight `-1 - δ` from every
-other node, sends weight at least `-1 + ε` (with `0 < ε ≤ 1`) to some node `i`,
-and has the smallest input `θ_j > 0`, has activity tending to zero along every
-solution that starts in the nonnegative orthant. -/
-theorem tln_decay {n : ℕ} (W : Fin n → Fin n → ℝ) (θ : Fin n → ℝ) (δ ε : ℝ)
-    (j i : Fin n) (hδ : 0 < δ) (hε : 0 < ε) (hε1 : ε ≤ 1) (hij : i ≠ j)
-    (hWd : ∀ k, W k k = 0)
-    (hW : ∀ k m, k ≠ m → -1 - δ ≤ W k m ∧ W k m ≤ 0)
-    (hj : ∀ m, m ≠ j → W j m = -1 - δ)
-    (hi : -1 + ε ≤ W i j)
-    (hθj : 0 < θ j) (hθ : ∀ k, θ j ≤ θ k)
-    (x : ℝ → Fin n → ℝ) (hx : IsSolution W θ x) (hx0 : ∀ k, 0 ≤ x 0 k) :
-    Tendsto (fun t => x t j) atTop (𝓝 0) := by
-  obtain ⟨T, hT⟩ : ∃ T : ℝ → ℝ, T = fun t => ∑ m, x t m := ⟨_, rfl⟩
-  have hTt : ∀ t, T t = ∑ m, x t m := fun t => by rw [hT]
-  obtain ⟨Y, hY⟩ : ∃ Y : Fin n → ℝ → ℝ, ∀ k t, Y k t = θ k + ∑ m, W k m * x t m :=
-    ⟨fun k t => θ k + ∑ m, W k m * x t m, fun _ _ => rfl⟩
-  have hder : ∀ k t, 0 ≤ t → HasDerivWithinAt (fun s => x s k)
-      (-x t k + max (Y k t) 0) (Ici 0) t := by
-    intro k t ht
-    rw [hY]
-    exact hx k t ht
-  -- Step 1: the orthant is forward invariant.
-  have hnn : ∀ t, 0 ≤ t → ∀ k, 0 ≤ x t k := by
-    intro t ht k
-    have h : -x t k * exp (t * 1) ≤ -x 0 k * exp (0 * 1) :=
-      mul_exp_le (f := fun s => -x s k) (f' := fun s => -(-x s k + max (Y k s) 0))
-        (c := 1) le_rfl (fun s hs => (hder k s hs).neg)
-        (fun s _ => by
-          show -(-x s k + max (Y k s) 0) ≤ -1 * -x s k
-          have := le_max_right (Y k s) 0
-          linarith) t ht
-    have e0 : exp ((0 : ℝ) * 1) = 1 := by simp
-    rw [e0] at h
-    by_contra hneg
-    push Not at hneg
-    have := mul_pos (show 0 < -x t k by linarith) (exp_pos (t * 1))
-    have := hx0 k
-    linarith
-  -- Step 2: bounds on the inputs.
-  have hYlow : ∀ t, 0 ≤ t → ∀ k, θ j - (1 + δ) * (T t - x t k) ≤ Y k t := by
-    intro t ht k
-    have hterm : ∀ m, -(1 + δ) * x t m + (if m = k then (1 + δ) else 0) * x t m
-        ≤ W k m * x t m := by
-      intro m
-      have h2 := hnn t ht m
-      by_cases h : m = k
-      · subst h
-        rw [if_pos rfl, hWd]
-        linarith
-      · rw [if_neg h, zero_mul, add_zero]
-        have h1 := mul_le_mul_of_nonneg_right (hW k m (fun e => h e.symm)).1 h2
-        linarith
-    have hsum := Finset.sum_le_sum (fun m (_ : m ∈ Finset.univ) => hterm m)
-    rw [Finset.sum_add_distrib, sum_ite_mul, ← Finset.mul_sum] at hsum
-    rw [hY, hTt]
-    have := hθ k
-    linarith
-  have hYj : ∀ t, Y j t = θ j - (1 + δ) * (T t - x t j) := by
-    intro t
-    have hterm : ∀ m, W j m * x t m
-        = -(1 + δ) * x t m + (if m = j then (1 + δ) else 0) * x t m := by
-      intro m
-      by_cases h : m = j
-      · rw [h, if_pos rfl, hWd]; ring
-      · rw [if_neg h, hj m h]; ring
-    rw [hY, hTt, Finset.sum_congr rfl (fun m _ => hterm m), Finset.sum_add_distrib,
-      sum_ite_mul, ← Finset.mul_sum]
-    ring
-  have hYi : ∀ t, 0 ≤ t →
-      θ j - (1 + δ) * (T t - x t i) + (δ + ε) * x t j ≤ Y i t := by
-    intro t ht
-    have hterm : ∀ m, -(1 + δ) * x t m + (if m = i then (1 + δ) else 0) * x t m
-        + (if m = j then (δ + ε) else 0) * x t m ≤ W i m * x t m := by
-      intro m
-      have h2 := hnn t ht m
-      by_cases h : m = i
-      · rw [h, if_pos rfl, if_neg hij, hWd]
-        linarith
-      · by_cases h' : m = j
-        · rw [h', if_neg (Ne.symm hij), if_pos rfl]
-          have h1 := mul_le_mul_of_nonneg_right hi (hnn t ht j)
-          linarith
-        · rw [if_neg h, if_neg h']
-          have h1 := mul_le_mul_of_nonneg_right (hW i m (fun e => h e.symm)).1 h2
-          linarith
-    have hsum := Finset.sum_le_sum (fun m (_ : m ∈ Finset.univ) => hterm m)
-    rw [Finset.sum_add_distrib, Finset.sum_add_distrib, sum_ite_mul, sum_ite_mul,
-      ← Finset.mul_sum] at hsum
-    rw [hY, hTt]
-    have := hθ i
-    linarith
-  have hYup : ∀ t, 0 ≤ t → ∀ k, Y k t ≤ θ k := by
-    intro t ht k
-    rw [hY]
-    have : ∑ m, W k m * x t m ≤ 0 := Finset.sum_nonpos (fun m _ => by
-      by_cases h : m = k
-      · rw [h, hWd, zero_mul]
-      · have := mul_le_mul_of_nonneg_right (hW k m (fun e => h e.symm)).2 (hnn t ht m)
-        linarith)
-    linarith
-  -- Step 3: total activity eventually stays above θ_j / (1 + δ).
-  have hTder : ∀ t, 0 ≤ t →
-      HasDerivWithinAt T (∑ k, (-x t k + max (Y k t) 0)) (Ici 0) t := by
-    intro t ht
-    have h := HasDerivWithinAt.sum (u := Finset.univ) (fun k _ => hder k t ht)
-    rw [hT]
-    have hfun : (Finset.univ.sum (fun i => (fun s : Real => x s i))) = (fun s : Real => Finset.univ.sum (fun i => x s i)) := by
-      funext s
-      simp
-    rw [<- hfun]
-    exact h
-  have hTlow : ∀ t, 0 ≤ t → (n : ℝ) * θ j - (1 + (1 + δ) * ((n : ℝ) - 1)) * T t
-      ≤ ∑ k, (-x t k + max (Y k t) 0) := by
-    intro t ht
-    have h1 : ∀ k ∈ (Finset.univ : Finset (Fin n)),
-        (θ j - (1 + δ) * T t) + δ * x t k ≤ -x t k + max (Y k t) 0 := by
-      intro k _
-      have := hYlow t ht k
-      have := le_max_left (Y k t) 0
-      linarith
-    have h2 := Finset.sum_le_sum h1
-    have h3 : ∑ k, ((θ j - (1 + δ) * T t) + δ * x t k)
-        = (n : ℝ) * (θ j - (1 + δ) * T t) + δ * T t := by
-      rw [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-        nsmul_eq_mul, ← Finset.mul_sum, ← hTt]
-    linarith
-  have hn1 : (1 : ℝ) ≤ n := by
-    have : 1 ≤ n := Nat.one_le_iff_ne_zero.mpr (by rintro rfl; exact Fin.elim0 j)
-    exact_mod_cast this
-  obtain ⟨C, hC⟩ : ∃ C : ℝ, C = 1 + (1 + δ) * ((n : ℝ) - 1) := ⟨_, rfl⟩
-  have hCpos : 0 < C := by rw [hC]; nlinarith
-  have hCne : C ≠ 0 := hCpos.ne'
-  obtain ⟨L, hL⟩ : ∃ L : ℝ, C * L = n * θ j := ⟨n * θ j / C, by field_simp⟩
-  have h1δ : (0 : ℝ) < 1 + δ := by linarith
-  have h1δne : (1 : ℝ) + δ ≠ 0 := h1δ.ne'
-  obtain ⟨τ, hτ⟩ : ∃ τ : ℝ, (1 + δ) * τ = θ j := ⟨θ j / (1 + δ), by field_simp⟩
-  have hLτ : 0 < L - τ := by
-    have e : C * (1 + δ) * (L - τ) = θ j * δ := by
-      linear_combination (1 + δ) * hL - C * hτ - θ j * hC
-    nlinarith [mul_pos hθj hδ, mul_pos hCpos h1δ]
-  obtain ⟨t0, ht0⟩ : ∃ t0 : ℝ, t0 = max (L - T 0) 0 / ((L - τ) * C) := ⟨_, rfl⟩
-  have ht0nn : 0 ≤ t0 := by
-    rw [ht0]; exact div_nonneg (le_max_right _ _) (mul_pos hLτ hCpos).le
-  have hfl : ∀ t, t0 ≤ t → τ ≤ T t := by
-    intro t ht
-    have htnn : 0 ≤ t := le_trans ht0nn ht
-    have h : (L - T t) * exp (t * C) ≤ (L - T 0) * exp (0 * C) :=
-      mul_exp_le (f := fun s => L - T s) (f' := fun s => -(∑ k, (-x s k + max (Y k s) 0)))
-        (c := C) le_rfl (fun s hs => (hTder s hs).const_sub L)
-        (fun s hs => by
-          show -(∑ k, (-x s k + max (Y k s) 0)) ≤ -C * (L - T s)
-          have := hTlow s hs
-          rw [← hC] at this
-          linarith [hL]) t htnn
-    have e0 : exp ((0 : ℝ) * C) = 1 := by simp
-    rw [e0, mul_one] at h
-    have hE : t * C + 1 ≤ exp (t * C) := Real.add_one_le_exp _
-    have e1 : (L - τ) * C * t0 = max (L - T 0) 0 := by
-      rw [ht0]
-      have : (L - τ) * C ≠ 0 := (mul_pos hLτ hCpos).ne'
-      field_simp
-    have hA : max (L - T 0) 0 ≤ (L - τ) * exp (t * C) := by
-      have h3 := mul_le_mul_of_nonneg_left ht (mul_pos hLτ hCpos).le
-      have h4 := mul_le_mul_of_nonneg_left hE hLτ.le
-      nlinarith
-    have hB : (L - T t) * exp (t * C) ≤ (L - τ) * exp (t * C) :=
-      le_trans (le_trans h (le_max_left _ _)) hA
-    have := le_of_mul_le_mul_right hB (exp_pos _)
-    linarith
-  have hYjup : ∀ t, t0 ≤ t → Y j t ≤ (1 + δ) * x t j := by
-    intro t ht
-    rw [hYj]
-    have h1 := mul_le_mul_of_nonneg_left (hfl t ht) h1δ.le
-    linarith
-  -- Step 4: the out-neighbour stays bounded.
-  obtain ⟨M, hM0, hM⟩ : ∃ M : ℝ, 0 ≤ M ∧ ∀ t, 0 ≤ t → x t i ≤ M := by
-    refine ⟨θ i + max (x 0 i - θ i) 0, ?_, ?_⟩
-    · have := le_max_right (x 0 i - θ i) 0
-      have := hθ i
-      linarith
-    · intro t ht
-      have h : (x t i - θ i) * exp (t * 1) ≤ (x 0 i - θ i) * exp (0 * 1) :=
-        mul_exp_le (f := fun s => x s i - θ i) (f' := fun s => -x s i + max (Y i s) 0)
-          (c := 1) le_rfl (fun s hs => (hder i s hs).sub_const (θ i))
-          (fun s hs => by
-            show -x s i + max (Y i s) 0 ≤ -1 * (x s i - θ i)
-            have := max_le (hYup s hs i) (le_trans hθj.le (hθ i))
-            linarith) t ht
-      have e0 : exp ((0 : ℝ) * 1) = 1 := by simp
-      rw [e0, mul_one] at h
-      have hE : t + 1 ≤ exp t := Real.add_one_le_exp t
-      by_cases hd : x t i - θ i ≤ 0
-      · have := le_max_right (x 0 i - θ i) 0
-        linarith
-      · push Not at hd
-        have h3 := mul_le_mul_of_nonneg_left hE hd.le
-        have h4 := mul_nonneg hd.le ht
-        have := le_max_left (x 0 i - θ i) 0
-        nlinarith
-  -- Step 5: the source is either zero from t0 on, or positive from t0 on.
-  by_cases hu0 : x t0 j ≤ 0
-  · have hzero : ∀ t, t0 ≤ t → x t j = 0 := by
-      intro t ht
-      have h : x t j * exp (t * -δ) ≤ x t0 j * exp (t0 * -δ) :=
-        mul_exp_le (f := fun s => x s j) (f' := fun s => -x s j + max (Y j s) 0)
-          (c := -δ) ht0nn (fun s hs => hder j s (le_trans ht0nn hs))
-          (fun s hs => by
-            show -x s j + max (Y j s) 0 ≤ - -δ * x s j
-            have hpos := hnn s (le_trans ht0nn hs) j
-            have := max_le (hYjup s hs) (mul_nonneg h1δ.le hpos)
-            linarith) t ht
-      have h0 : x t0 j = 0 := le_antisymm hu0 (hnn t0 ht0nn j)
-      rw [h0, zero_mul] at h
-      have hpos := hnn t (le_trans ht0nn ht) j
-      have hE := exp_pos (t * -δ)
-      by_contra hne
-      have : 0 < x t j := lt_of_le_of_ne hpos (Ne.symm hne)
-      have := mul_pos this hE
-      linarith
-    refine (tendsto_const_nhds : Tendsto (fun _ : ℝ => (0 : ℝ)) atTop (𝓝 0)).congr' ?_
-    exact Filter.eventually_atTop.2 ⟨t0, fun t ht => (hzero t ht).symm⟩
-  push Not at hu0
-  have hupos : ∀ t, t0 ≤ t → 0 < x t j := by
-    intro t ht
-    have h : -x t j * exp (t * 1) ≤ -x t0 j * exp (t0 * 1) :=
-      mul_exp_le (f := fun s => -x s j) (f' := fun s => -(-x s j + max (Y j s) 0))
-        (c := 1) ht0nn (fun s hs => (hder j s (le_trans ht0nn hs)).neg)
-        (fun s _ => by
-          show -(-x s j + max (Y j s) 0) ≤ -1 * -x s j
-          have := le_max_right (Y j s) 0
-          linarith) t ht
-    have h1 := mul_pos hu0 (exp_pos (t0 * 1))
-    by_contra hneg
-    push Not at hneg
-    have := mul_nonneg (show 0 ≤ -x t j by linarith) (exp_pos (t * 1)).le
-    linarith
-  -- Step 6: V = log u - w / u + ε t does not increase from t0 on.
-  have hV : ∀ t, t0 ≤ t →
-      Real.log (x t j) - x t i / x t j + t * ε
-        ≤ Real.log (x t0 j) - x t0 i / x t0 j + t0 * ε := by
-    refine le_of_deriv_nonpos (g := fun s => Real.log (x s j) - x s i / x s j + s * ε)
-      (g' := fun s => (-x s j + max (Y j s) 0) / x s j
-        - ((-x s i + max (Y i s) 0) * x s j - x s i * (-x s j + max (Y j s) 0)) / x s j ^ 2
-        + ε) ht0nn ?_ ?_
-    · intro t ht
-      have htnn : 0 ≤ t := le_trans ht0nn ht
-      have hne : x t j ≠ 0 := (hupos t ht).ne'
-      exact (((hder j t htnn).log hne).sub ((hder i t htnn).div (hder j t htnn) hne)).add
-        (hasDerivAt_mul_const ε).hasDerivWithinAt
-    · intro t ht
-      have htnn : 0 ≤ t := le_trans ht0nn ht
-      have hu := hupos t ht
-      have hne : x t j ≠ 0 := hu.ne'
-      have hw := hnn t htnn i
-      show (-x t j + max (Y j t) 0) / x t j
-        - ((-x t i + max (Y i t) 0) * x t j - x t i * (-x t j + max (Y j t) 0)) / x t j ^ 2
-        + ε ≤ 0
-      have key : (-x t j + max (Y j t) 0) * (x t j + x t i)
-          - (-x t i + max (Y i t) 0) * x t j ≤ -ε * x t j ^ 2 := by
-        have hb0 : 0 ≤ max (Y i t) 0 := le_max_right _ _
-        have hb1 : Y i t ≤ max (Y i t) 0 := le_max_left _ _
-        have hsq : 0 ≤ (1 - ε) * x t j ^ 2 :=
-          mul_nonneg (by linarith) (sq_nonneg _)
-        by_cases hyj : Y j t ≤ 0
-        · rw [max_eq_right hyj]
-          have := mul_nonneg hb0 hu.le
-          nlinarith
-        · push Not at hyj
-          rw [max_eq_left hyj.le]
-          have hYi' : Y j t + (1 + δ) * x t i - (1 - ε) * x t j ≤ max (Y i t) 0 := by
-            have := hYi t htnn
-            have := hYj t
-            linarith
-          have h1 := mul_le_mul_of_nonneg_right hYi' hu.le
-          have h2 := mul_le_mul_of_nonneg_left (hYjup t ht) hw
-          nlinarith
-      have hq : ((-x t j + max (Y j t) 0) / x t j
-          - ((-x t i + max (Y i t) 0) * x t j - x t i * (-x t j + max (Y j t) 0)) / x t j ^ 2
-          + ε) * x t j ^ 2
-          = (-x t j + max (Y j t) 0) * (x t j + x t i)
-            - (-x t i + max (Y i t) 0) * x t j + ε * x t j ^ 2 := by
-        field_simp
-        ring
-      have hu2 : 0 < x t j ^ 2 := by positivity
-      nlinarith
-  -- Step 7: conclude.
-  obtain ⟨R, hR⟩ : ∃ R : ℝ, R = Real.log (x t0 j) - x t0 i / x t0 j + t0 * ε := ⟨_, rfl⟩
-  refine tendsto_order.2 ⟨fun a ha => ?_, fun η hη => ?_⟩
-  · exact Filter.eventually_atTop.2 ⟨0, fun t ht => lt_of_lt_of_le ha (hnn t ht j)⟩
-  · obtain ⟨N, hN⟩ : ∃ N : ℝ, N = max t0 ((R - (Real.log η - M / η)) / ε + 1) := ⟨_, rfl⟩
-    refine Filter.eventually_atTop.2 ⟨N, fun t ht => ?_⟩
-    have ht0 : t0 ≤ t := le_trans (by rw [hN]; exact le_max_left _ _) ht
-    have ht1 : (R - (Real.log η - M / η)) / ε + 1 ≤ t :=
-      le_trans (by rw [hN]; exact le_max_right _ _) ht
-    have htnn : 0 ≤ t := le_trans ht0nn ht0
-    by_contra hge
-    push Not at hge
-    have hu := hupos t ht0
-    have hlog : Real.log η ≤ Real.log (x t j) := Real.log_le_log hη hge
-    have hune : x t j ≠ 0 := hu.ne'
-    have hηne : η ≠ 0 := hη.ne'
-    have hεne : ε ≠ 0 := hε.ne'
-    have hq1 : x t i / x t j * x t j = x t i := by field_simp
-    have hq2 : M / η * η = M := by field_simp
-    have hq0 : 0 ≤ M / η := div_nonneg hM0 hη.le
-    have hratio : x t i / x t j ≤ M / η := by
-      have h3 := mul_le_mul_of_nonneg_left hge hq0
-      have h4 := hM t htnn
-      have h5 : x t i / x t j * x t j ≤ M / η * x t j := by nlinarith
-      exact le_of_mul_le_mul_right h5 hu
-    have hVt := hV t ht0
-    rw [← hR] at hVt
-    have h6 : (R - (Real.log η - M / η)) / ε * ε = R - (Real.log η - M / η) := by
-      field_simp
-    have h7 := mul_le_mul_of_nonneg_right ht1 hε.le
-    nlinarith
-
--- Coordinate bridge from the imported vector derivative to scalar components.
-private theorem isSolution_of_field_deriv {n : Nat}
-    (G : Fin n -> Fin n -> Prop) [DecidableRel G] (eps delta theta : Real)
-    (x : Real -> Fin n -> Real)
-    (hx : forall t : Real, 0 <= t ->
-      HasDerivWithinAt x (field G eps delta theta (x t)) (Ici 0) t) :
-    IsSolution (weight G eps delta) (fun _ => theta) x := by
-  intro k t ht
-  have hcomp := ((hasDerivWithinAt_pi).mp (hx t ht)) k
-  have hderiv : field G eps delta theta (x t) k =
-      -x t k + max (theta + Finset.univ.sum (fun m => weight G eps delta k m * x t m)) 0 := by
-    unfold field
-    change -x t k + max 0 (Finset.univ.sum (fun m => weight G eps delta k m * x t m) + theta) =
-      -x t k + max (theta + Finset.univ.sum (fun m => weight G eps delta k m * x t m)) 0
-    rw [max_comm (0 : Real), <- add_comm (Finset.univ.sum (fun m => weight G eps delta k m * x t m)) theta]
-  rw [hderiv] at hcomp
-  exact hcomp
-
-/-- Adapted proof for the imported statement definitions. -/
-theorem ctln_proper_source_dies_adapted {n : Nat}
-    (G : Fin n -> Fin n -> Prop) [DecidableRel G]
-    (eps delta theta : Real) (hdelta : 0 < delta) (htheta : 0 < theta)
-    (heps : 0 < eps) (hepsdelta : eps < delta / (delta + 1))
-    (s : Fin n) (hsrc : ProperSource G s)
-    (x : Real -> Fin n -> Real) (hx0 : forall k, 0 <= x 0 k)
-    (hx : forall t : Real, 0 <= t ->
-      HasDerivWithinAt x (field G eps delta theta (x t)) (Ici 0) t) :
-    Tendsto (fun t => x t s) atTop (nhds 0) := by
-  rcases hsrc with ⟨hnoin, i, his, hout⟩
-  have heps1 : eps < 1 := by
-    have hden : 0 < delta + 1 := by linarith
-    have hratio : delta / (delta + 1) < 1 := by
-      rw [div_lt_one hden]
-      linarith
-    exact lt_trans hepsdelta hratio
-  have heps1le : eps <= 1 := heps1.le
-  have hsol : IsSolution (weight G eps delta) (fun _ => theta) x :=
-    isSolution_of_field_deriv G eps delta theta x hx
-  refine tln_decay (weight G eps delta) (fun _ => theta) delta eps s i
-    hdelta heps heps1le his ?_ ?_ ?_ ?_ htheta (fun _ => le_rfl) x hsol hx0
-  · intro k
-    simp [weight]
-  · intro k m hkm
-    unfold weight
-    rw [if_neg hkm]
-    split_ifs <;> constructor <;> linarith
-  · intro m hm
-    unfold weight
-    rw [if_neg (Ne.symm hm), if_neg (hnoin m)]
-  · unfold weight
-    rw [if_neg his, if_pos hout]
-
-end CTLNProperProof
+theorem M {g g' : ℝ → ℝ} {a t : ℝ} (c : ℝ) (o : 0 ≤ a) (h : ∀ t ≥ a, HasDerivWithinAt g (g' t) (Ici 0) t) (i : ∀ t ≥ a, 0 ≤ c * g t + g' t) (j : a ≤ t) : exp (c * a) * g a ≤ exp (c * t) * g t := by
+  have h t j := ((hasDerivAt_id t).const_mul c).exp.hasDerivWithinAt.mul (h t j)
+  have k t (l : t ∈ interior (Ici a)) := (h t (interior_subset l)).hasDerivAt (Ici_mem_nhds (o.trans_lt (by simpa using l)))
+  refine monotoneOn_of_deriv_nonneg (convex_Ici a) (fun t l ↦ (h t l).continuousWithinAt.mono (Ici_subset_Ici.2 o)) (fun t l ↦ (k t l).differentiableAt.differentiableWithinAt)
+    (fun t l ↦ ?_) self_mem_Ici j j
+  rw [(k t l).deriv]
+  refine (mul_nonneg (exp_pos (c * t)).le (i t (interior_subset l))).trans_eq ?_
+  simp only [id]
+  ring
 
 theorem OMA.solution : type_of% @OMA.S_ctln_proper_sources_die.main := by
-  intro n G _ eps delta theta hdelta heps hepsdelta htheta s hsrc x hx0 hx
-  exact CTLNProperProof.ctln_proper_source_dies_adapted
-    G eps delta theta hdelta htheta heps hepsdelta s hsrc x hx0 hx
+  intro n G _ ε δ θ d e e' o s ⟨a, k, ks, sk⟩ x x0 h
+  have e1 : ε < 1 := e'.trans ((div_lt_one (by linarith)).2 (by linarith))
+  have D i t (ht : 0 ≤ t) : HasDerivWithinAt (fun t ↦ x t i) (field G ε δ θ (x t) i) (Ici 0) t := hasDerivWithinAt_pi.1 (h t ht) i
+  have N i {a t} (ha : 0 ≤ a) := M (t := t) 1 ha (fun t j ↦ D i t (ha.trans j)) (by simp [field])
+  have p i t (ht : 0 ≤ t) : 0 ≤ x t i :=
+    nonneg_of_mul_nonneg_right ((mul_nonneg (exp_pos _).le (x0 i)).trans (N i le_rfl ht)) (exp_pos _)
+  let T t := ∑ i, x t i
+  let r i t := ∑ j, if i ≠ j ∧ G j i then x t j else 0
+  have r0 i t (ht : 0 ≤ t) : 0 ≤ r i t := sum_nonneg fun j _ ↦ by split_ifs <;> simp [p j t ht]
+  have Z i t : ∑ j, weight G ε δ i j * x t j = (1 + δ) * (x t i - T t) + (ε + δ) * r i t := by
+    simp only [T, r, mul_sub, mul_sum]
+    rw [← Fintype.sum_ite_eq i fun j ↦ (1 + δ) * x t j, ← sum_sub_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun j _ ↦ ?_
+    unfold weight
+    grind
+  simp only [field, Z] at D
+  have B t (ht : 0 ≤ t) : x t k ≤ θ + x 0 k := by
+    have := M 1 le_rfl (fun t j ↦ (D k t j).const_sub θ) (fun t j ↦ by
+      have := Z k t ▸ sum_nonpos fun l _ ↦ mul_nonpos_of_nonpos_of_nonneg (by unfold weight; split_ifs <;> linarith) (p l t j)
+      have := max_le o.le (add_le_of_nonpos_left this)
+      linarith) ht
+    simp at this
+    nlinarith [one_le_exp ht, x0 k]
+  have C : ∀ᶠ t in atTop, θ ≤ (1 + δ) * T t := by
+    have hn : (1 : ℝ) ≤ n := mod_cast s.pos
+    obtain ⟨c, hc⟩ : ∃ c, c = (1 + δ) * n - δ := ⟨_, rfl⟩
+    have c0 : 0 < c := by nlinarith
+    filter_upwards [eventually_ge_atTop 0, (tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop c0)).eventually_gt_atTop (n * (1 + δ) / δ)] with t t0 a
+    have := M c le_rfl (fun t j ↦ ((HasDerivWithinAt.fun_sum fun i _ ↦ D i t j).const_mul c).sub_const (n * θ)) (fun t j ↦ by
+      have : n * θ - c * T t ≤ ∑ i, (-x t i + max 0 ((1 + δ) * (x t i - T t) + (ε + δ) * r i t + θ)) := by
+        trans ∑ i, (-x t i + ((1 + δ) * (x t i - T t) + θ))
+        · simp [sum_add_distrib, ← mul_sum, T, hc]; linarith
+        gcongr with i
+        exact le_max_of_le_right (by nlinarith [r0 i t j])
+      rw [← mul_add]
+      exact mul_nonneg c0.le (by simp only [T] at *; linarith)) t0
+    have b : 0 ≤ T 0 := sum_nonneg fun i _ ↦ x0 i
+    rw [div_lt_iff₀ d] at a
+    simp at this a
+    refine le_of_mul_le_mul_left ?_ (mul_pos (exp_pos (c * t)) c0)
+    linear_combination (1 + δ) * this + θ * a + (1 + δ) * c * b + exp (c * t) * θ * hc
+  by_cases z : ∀ t ≥ 0, x t s = 0
+  · exact tendsto_const_nhds.congr' ((eventually_ge_atTop 0).mono fun t ht ↦ (z t ht).symm)
+  push Not at z
+  have ⟨b, b0, z⟩ := z
+  have ⟨c, l⟩ := eventually_atTop.1 (C.and (eventually_ge_atTop b))
+  have P t (ht : c ≤ t) : 0 < x t s :=
+    pos_of_mul_pos_right ((mul_pos (exp_pos _) ((p s b b0).lt_of_ne' z)).trans_le (N s b0 (l t ht).2)) (exp_pos _).le
+  have c0 : 0 ≤ c := b0.trans (l c le_rfl).2
+  have V t (ht : c ≤ t) := M 0 c0 (fun t j ↦ have q := D s t (c0.trans j); have z := (P t j).ne'; (((q.log z).sub ((D k t (c0.trans j)).div q z)).add ((hasDerivAt_id t).const_mul ε).hasDerivWithinAt).neg) (fun t j ↦ by
+      have a := P t j
+      have b := p k t (c0.trans j)
+      have y : x t s ≤ r k t := by
+        simpa [ks, sk] using single_le_sum (f := fun j ↦ if k ≠ j ∧ G j k then x t j else 0) (fun j _ ↦ by split_ifs <;> simp [p j t (c0.trans ‹_›)]) (mem_univ s)
+      rw [show r s t = 0 by simp [r, *]]
+      have ⟨m, m'⟩ := max_le_iff.1 (le_refl (max 0 ((1 + δ) * (x t k - T t) + (ε + δ) * r k t + θ)))
+      have : max 0 ((1 + δ) * (x t s - T t) + (ε + δ) * 0 + θ) * (x t s + x t k) ≤ (max 0 ((1 + δ) * (x t k - T t) + (ε + δ) * r k t + θ) + (1 - ε) * x t s) * x t s := by
+        rw [max_mul_of_nonneg _ _ (by linarith)]
+        exact max_le (by nlinarith [m, mul_pos a a]) (by nlinarith [mul_nonneg b (sub_nonneg.2 (l t j).1), mul_nonneg a.le (sub_nonneg.2 m'), mul_nonneg (mul_pos (add_pos e d) a).le (sub_nonneg.2 y)])
+      refine (div_nonneg (sub_nonneg.2 this) (sq_nonneg (x t s))).trans_eq ?_
+      field_simp
+      ring) ht
+  refine tendsto_order.2 ⟨fun a ha ↦ (eventually_ge_atTop c).mono fun t ht ↦ ha.trans (P t ht), fun η hη ↦ ?_⟩
+  filter_upwards [eventually_ge_atTop c, eventually_gt_atTop ((log (x c s) - x c k / x c s + ε * c + (θ + x 0 k) / η - log η) / ε)] with t a b
+  by_contra! f
+  rw [div_lt_iff₀ e] at b
+  have := V t a
+  have := log_le_log hη f
+  have := div_le_div₀ (by linarith [x0 k]) (B t (c0.trans a)) hη f
+  simp at *
+  linarith

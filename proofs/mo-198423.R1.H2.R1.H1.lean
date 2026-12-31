@@ -25,7 +25,6 @@ noncomputable section
 
 /-! The initial bound with an arbitrary field. -/
 
-set_option maxHeartbeats 1000000 in
 private theorem split_choices {I V : Type} [Fintype I] [DecidableEq I]
     [Fintype V] [DecidableEq V] (r : I → V) (m : V → ℕ)
     (f : V → Finset I → ℝ) :
@@ -47,24 +46,16 @@ private theorem split_choices {I V : Type} [Fintype I] [DecidableEq I]
     simpa [φ] using Iff.of_eq he
   · intro g hg
     have mem (v : V) : g v ∈ F v := Fintype.mem_piFinset.mp hg v
-    let A := univ.biUnion g
+    let A := univ.filter fun i => i ∈ g (r i)
     have part (v : V) : φ A v = g v := by
       ext i
-      constructor
-      · intro h
-        obtain ⟨hi, hri⟩ := mem_filter.mp h
-        obtain ⟨w, _, hw⟩ := mem_biUnion.mp hi
-        have he := (mem_filter.mp ((mem_powersetCard.mp (mem w)).1 hw)).2
-        have hwv : w = v := he.symm.trans hri
-        simpa only [hwv] using hw
-      · intro hi
-        exact mem_filter.mpr ⟨mem_biUnion.mpr ⟨v, mem_univ v, hi⟩,
-          (mem_filter.mp ((mem_powersetCard.mp (mem v)).1 hi)).2⟩
+      have h : i ∈ g v → r i = v := fun h => (mem_filter.mp ((mem_powersetCard.mp (mem v)).1 h)).2
+      simp [φ,A]
+      grind
     refine ⟨A, mem_filter.mpr ⟨mem_univ _, ?_⟩, funext part⟩
     intro v
     exact (congrArg Finset.card (part v)).trans (mem_powersetCard.mp (mem v)).2
 
-set_option maxHeartbeats 1000000 in
 private theorem one_block {I : Type} [DecidableEq I] (M N : ℕ)
     (hm : 0 < M) (hmn : M ≤ N) (U : Finset I) (hu : U.card = N) (z : I → ℝ) :
     (N.choose M : ℝ) * Real.exp ((((N-1).choose (M-1) : ℝ) / (N.choose M : ℝ)) *
@@ -90,17 +81,11 @@ private theorem one_block {I : Type} [DecidableEq I] (M N : ℕ)
         have hc : (N.choose M : ℝ) ≠ 0 := by exact_mod_cast (Nat.choose_pos hmn).ne'
         dsimp only [L]
         field_simp
-  have lower (A : Finset I) :
-      ((∑ i ∈ A, z i) - L + 1) * Real.exp L ≤ Real.exp (∑ i ∈ A, z i) := by
-    have h := mul_le_mul_of_nonneg_right (Real.add_one_le_exp ((∑ i ∈ A, z i) - L))
-      (Real.exp_pos L).le
-    rwa [← Real.exp_add, sub_add_cancel] at h
-  have t := sum_le_sum (s := U.powersetCard M) (fun A _ => lower A)
-  rw [← sum_mul, sum_add_distrib, sum_sub_distrib, tot, sum_const, sum_const,
-      nsmul_eq_mul, nsmul_eq_mul, card_powersetCard, hu, sub_self, zero_add, mul_one] at t
-  exact t
+  have t := sum_le_sum (s := U.powersetCard M) fun A _ =>
+    mul_le_mul_of_nonneg_right (Real.add_one_le_exp ((∑ i ∈ A,z i)-L)) (Real.exp_pos L).le
+  simpa only [← Real.exp_add,sub_add_cancel,← sum_mul,sum_add_distrib,sum_sub_distrib,
+    tot,sum_const,nsmul_eq_mul,card_powersetCard,hu,sub_self,zero_add,mul_one] using t
 
-set_option maxHeartbeats 1000000 in
 private theorem initial_side {I V : Type} [Fintype I] [DecidableEq I]
     [Fintype V] [DecidableEq V] (M N : ℕ) (hm : 0 < M) (hmn : M ≤ N)
     (r : I → V) (hr : ∀ v, #{i | r i = v} = N) (z : I → ℝ) :
@@ -126,7 +111,6 @@ private theorem initial_side {I V : Type} [Fintype I] [DecidableEq I]
       unfold f
       rw [← Real.exp_sum, Finset.sum_fiberwise]
 
-set_option maxHeartbeats 1000000 in
 private theorem initial_pair {I R S : Type} [Fintype I] [DecidableEq I]
     [Fintype R] [DecidableEq R] [Fintype S] [DecidableEq S]
     (M N : ℕ) (hm : 0 < M) (hmn : M ≤ N)
@@ -148,12 +132,7 @@ private theorem initial_pair {I R S : Type} [Fintype I] [DecidableEq I]
   simp only [sum_neg_distrib, mul_neg] at h
   rw [mul_mul_mul_comm, ← Real.exp_add, add_neg_cancel, Real.exp_zero, mul_one,
     Finset.sum_mul_sum] at h
-  refine h.trans_eq ?_
-  apply sum_congr rfl
-  intro a _
-  apply sum_congr rfl
-  intro b _
-  rw [← Real.exp_add, sub_eq_add_neg]
+  simpa only [Real.exp_sub,Real.exp_neg,div_eq_mul_inv] using h
 
 /-! Removing a single field. An infimum need not be attained. -/
 
@@ -198,22 +177,12 @@ private theorem merge_minors (a b c d e f g k : ℝ)
     (h0 : b*c ≤ a*d) (h1 : f*g ≤ e*k)
     (h2 : b*g ≤ d*e) (h3 : c*f ≤ d*e) :
     (b+f)*(c+g) ≤ (a+e)*(d+k) := by
-  have cross : b*g+c*f ≤ a*k+d*e := by
-    rcases (mul_nonneg hd he).eq_or_lt with h | h
-    · exact (add_le_add (h2.trans_eq h.symm) h3).trans
-        (add_le_add (mul_nonneg ha hk) le_rfl)
-    have hm : b*c*(f*g) ≤ a*d*(e*k) := mul_le_mul h0 h1 (mul_nonneg hf hg) (mul_nonneg ha hd)
-    have hq := mul_nonneg (sub_nonneg.mpr h2) (sub_nonneg.mpr h3)
-    apply (mul_le_mul_iff_right₀ h).mp
-    apply sub_nonneg.mp
-    calc
-      0 ≤ (d*e-b*g)*(d*e-c*f) + (a*d*(e*k)-b*c*(f*g)) :=
-        add_nonneg hq (sub_nonneg.mpr hm)
-      _ = d*e*(a*k+d*e) - d*e*(b*g+c*f) := by ring
-  calc
-    (b+f)*(c+g) = b*c + f*g + (b*g+c*f) := by ring
-    _ ≤ a*d + e*k + (a*k+d*e) := add_le_add (add_le_add h0 h1) cross
-    _ = _ := by ring
+  suffices b*g+c*f ≤ a*k+d*e by linarith only [this,h0,h1]
+  rcases (mul_nonneg hd he).eq_or_lt with h|h
+  · linarith only [h,h2,h3,mul_nonneg ha hk]
+  apply (mul_le_mul_iff_right₀ h).mp
+  linarith only [mul_le_mul h0 h1 (mul_nonneg hf hg) (mul_nonneg ha hd),
+    mul_nonneg (sub_nonneg.mpr h2) (sub_nonneg.mpr h3)]
 
 /-! ## Pairings and their ends
 
@@ -281,14 +250,10 @@ private theorem Wind.pull (h : Wind s f) (u : ℕ → ℕ) :
     have ne : u i ≠ u j := fun e => hij (hin i hi j hj e)
     refine Wind.bond (f := fun x => f (fun k => x (u k))) (u i) (u j)
       (hm i hi) (hm j hj) ne (ih ((t.erase (u i)).erase (u j)) ?_ ?_)
-    · intro k hk
-      obtain ⟨kj, hk⟩ := mem_erase.mp hk
-      obtain ⟨ki, hk⟩ := mem_erase.mp hk
-      exact mem_erase.mpr ⟨fun e => kj (hin k hk j hj e),
-        mem_erase.mpr ⟨fun e => ki (hin k hk i hi e), hm k hk⟩⟩
-    · intro a ha b hb
-      exact hin a (mem_of_mem_erase (mem_of_mem_erase ha))
-        b (mem_of_mem_erase (mem_of_mem_erase hb))
+    · simp only [mem_erase]
+      grind
+    · simp only [mem_erase]
+      grind
 
 private theorem Wind.enlarge (h : Wind s f) (hs : s ⊆ t) : Wind t f :=
   h.pull (fun i => i) t (fun _ hi => hs hi) (fun _ _ _ _ e => e)
@@ -301,18 +266,11 @@ private theorem Wind.times (h : Wind s f) (hg : Wind t g) (hd : Disjoint s t) :
   | plus _ _ ih ik =>
     simpa only [add_mul] using Wind.plus (ih hd) (ik hd)
   | @bond s f i j hi hj hij _ ih =>
-    have hd' : Disjoint ((s.erase i).erase j) t :=
-      disjoint_left.mpr fun _ hk => disjoint_left.mp hd
-        (mem_of_mem_erase (mem_of_mem_erase hk))
+    have hd' := hd.mono_left ((erase_subset j (s.erase i)).trans (erase_subset i s))
     have sub : ((s.erase i).erase j) ∪ t ⊆ ((s ∪ t).erase i).erase j := by
-      intro k hk
-      rcases mem_union.mp hk with hks | hkt
-      · obtain ⟨kj,hks⟩ := mem_erase.mp hks
-        obtain ⟨ki,hks⟩ := mem_erase.mp hks
-        exact mem_erase.mpr ⟨kj,mem_erase.mpr ⟨ki,mem_union.mpr (Or.inl hks)⟩⟩
-      · have ki : k ≠ i := fun e => disjoint_left.mp hd (e ▸ hi) hkt
-        have kj : k ≠ j := fun e => disjoint_left.mp hd (e ▸ hj) hkt
-        exact mem_erase.mpr ⟨kj,mem_erase.mpr ⟨ki,mem_union.mpr (Or.inr hkt)⟩⟩
+      rw [disjoint_left] at hd
+      simp only [subset_iff,mem_union,mem_erase]
+      grind
     have eq : (fun x => bar i j f x * g x) = bar i j (fun x => f x * g x) := by
       funext x
       by_cases he : x i = x j <;> simp [bar, he]
@@ -326,12 +284,10 @@ private theorem Wind.compare (h : Wind s f) (i j : ℕ) (hs : s ⊆ {i,j})
   | weight => exact le_rfl
   | plus _ _ ih ik => exact add_le_add (ih hs) (ik hs)
   | bond a b ha hb hab hf _ =>
-    have hconst (k) (hk : k ∈ ({i,j} : Finset ℕ)) : x k = x j := by
-      simp only [mem_insert, mem_singleton] at hk
-      rcases hk with rfl | rfl
-      · exact he
-      · rfl
-    have eq := (hconst a (hs ha)).trans (hconst b (hs hb)).symm
+    have eq : x a = x b := by
+      have := hs ha
+      have := hs hb
+      grind
     rw [bar, if_pos eq]
     exact (Wind.bond a b ha hb hab hf).pos y
 
@@ -346,19 +302,15 @@ private def seam (i j : ℕ) (f : Paint → ℝ) (x : Paint) : ℝ :=
 
 private theorem bar_rev (i j : ℕ) (f : Paint → ℝ) : bar i j f = bar j i f := by
   funext x
-  by_cases he : x i = x j
-  · simp [bar, he]
-  · simp [bar, he, Ne.symm he]
+  simp only [bar,eq_comm]
 
 private theorem seam_rev {i j : ℕ} (hne : i ≠ j) (f : Paint → ℝ) :
     seam i j f = seam j i f := by
   have comm (x : Paint) (a b : Bool) :
       put (put x i a) j b = put (put x j b) i a := by
     funext k
-    by_cases h : k = i
-    · subst k
-      simp [put, hne]
-    · simp [put, h]
+    unfold put
+    grind
   funext x
   unfold seam
   rw [comm, comm x true false, add_comm]
@@ -398,9 +350,7 @@ private theorem Wind.drop (h : Wind s f) (i : ℕ) : Wind (s.erase i) (dropEnd i
       exact drop_bar hb ha hab.symm (by rw [erase_right_comm]; exact hf)
     have eq : dropEnd i (bar a b f) = bar a b (dropEnd i f) := by
       funext x
-      have da (c : Bool) : put x i c a = x a := if_neg hai
-      have db (c : Bool) : put x i c b = x b := if_neg hbi
-      by_cases hab' : x a = x b <;> simp [dropEnd, bar, da, db, hab']
+      by_cases e : x a = x b <;> simp [dropEnd,bar,put,hai,hbi,e]
     rw [eq]
     refine Wind.bond a b (mem_erase.mpr ⟨hai,ha⟩) (mem_erase.mpr ⟨hbi,hb⟩) hab ?_
     apply ih.enlarge
@@ -427,34 +377,22 @@ private theorem seam_bar {i j k : ℕ} (hi : i ∈ s) (hk : k ∈ s)
       simp [put, hij]
     rw [eq]
     exact Wind.plus hf hf
-  let u (l : ℕ) := if l = j then k else l
+  let u := Equiv.swap j k
   have hm (l) (hl : l ∈ (s.erase i).erase k) : u l ∈ (s.erase i).erase j := by
-    obtain ⟨_,hl⟩ := mem_erase.mp hl
-    by_cases h : l = j
-    · simp only [u, if_pos h]
-      exact mem_erase.mpr ⟨hkj,mem_erase.mpr ⟨hik.symm,hk⟩⟩
-    · simp only [u, if_neg h]
-      exact mem_erase.mpr ⟨h,hl⟩
-  have hin (l) (hl : l ∈ (s.erase i).erase k)
-      (m) (hm' : m ∈ (s.erase i).erase k) (e : u l = u m) : l = m := by
-    have lk := (mem_erase.mp hl).1
-    have mk := (mem_erase.mp hm').1
-    by_cases lj : l = j
-    · by_cases mj : m = j
-      · exact lj.trans mj.symm
-      · have bad : k = m := by simpa only [u, if_pos lj, if_neg mj] using e
-        exact (mk bad.symm).elim
-    · by_cases mj : m = j
-      · have bad : l = k := by simpa only [u, if_neg lj, if_pos mj] using e
-        exact (lk bad).elim
-      · simpa only [u, if_neg lj, if_neg mj] using e
+    simp only [mem_erase] at hl ⊢
+    by_cases e : l = j
+    · simpa [u,e] using And.intro hkj (And.intro hik.symm hk)
+    · rw [show u l = l from Equiv.swap_apply_of_ne_of_ne e hl.1]
+      exact ⟨e,hl.2⟩
   have eq : seam i j (bar i k f) = fun x => f (fun l => x (u l)) := by
     funext x
     have hd (a b : Bool) (hb : x k = b) :
         f (put (put x i a) j b) = f (fun l => x (u l)) := by
       refine hf.dep fun l hl => ?_
-      have li := (mem_erase.mp (mem_erase.mp hl).2).1
-      by_cases lj : l = j <;> simp [put, li, lj, u, hb]
+      simp only [mem_erase] at hl
+      by_cases lj : l = j
+      · simp [lj,put,u,hb]
+      · simp [put,hl.2.1,lj,u,Equiv.swap_apply_of_ne_of_ne lj hl.1]
     have vi (a b : Bool) : put (put x i a) j b i = a := by simp [put, hij]
     have vk (a b : Bool) : put (put x i a) j b k = x k := by simp [put, hkj, hik.symm]
     unfold seam bar
@@ -463,7 +401,7 @@ private theorem seam_bar {i j k : ℕ} (hi : i ∈ s) (hk : k ∈ s)
     · simpa using hd true false hx
     · simpa using hd false true hx
   rw [eq]
-  exact hf.pull u ((s.erase i).erase j) hm hin
+  exact hf.pull u _ hm (fun _ _ _ _ e => u.injective e)
 
 private theorem Wind.glue (h : Wind s f) (i j : ℕ) (hne : i ≠ j) :
     Wind ((s.erase i).erase j) (seam i j f) := by
@@ -496,9 +434,7 @@ private theorem Wind.glue (h : Wind s f) (i j : ℕ) (hne : i ≠ j) :
       exact seam_bar hb ha hab.symm hne.symm hf'
     have eq : seam i j (bar a b f) = bar a b (seam i j f) := by
       funext x
-      have da (c d : Bool) : put (put x i c) j d a = x a := by simp [put, hai, haj]
-      have db (c d : Bool) : put (put x i c) j d b = x b := by simp [put, hbi, hbj]
-      by_cases hab' : x a = x b <;> simp [seam, bar, da, db, hab']
+      by_cases e : x a = x b <;> simp [seam,bar,put,hai,haj,hbi,hbj,e]
     rw [eq]
     refine Wind.bond a b (by simp [mem_erase, hai, haj, ha])
       (by simp [mem_erase, hbi, hbj, hb]) hab ?_
@@ -594,7 +530,6 @@ private theorem lift_pair {N a b : ℕ} (h : a + b ≤ N) :
       _ = _ := by ring
   nlinarith only [hh, sq_nonneg (liftWt N a * liftWt N b - 2)]
 
-set_option maxHeartbeats 550000 in
 private theorem edge_ratio (N c : ℕ) :
     w0 N c * w2 N c = ratio N c * (w1 N c)^2 := by
   unfold w0 w1 w2 ratio rate
@@ -748,7 +683,6 @@ private theorem two_bonds (i j k l : ℕ) (hi : i ∈ s) (hj : j ∈ s)
     (mem_erase.mpr ⟨hjl.symm,mem_erase.mpr ⟨hil.symm,hl⟩⟩)
     hkl (Wind.weight _ r hr))
 
-set_option maxHeartbeats 1200000 in
 private theorem four_gates (i j k l : ℕ) (hij : i ≠ j) (hkl : k ≠ l)
     (hik : i ≠ k) (hil : i ≠ l) (hjk : j ≠ k) (hjl : j ≠ l)
     (a : ℝ) (ha : 0 ≤ a) (hb : a ≤ 2) :
@@ -878,27 +812,14 @@ variable {P : Board V} {N : ℕ} {B : V → ℕ}
 private theorem Board.in_names (P : Board V) (v : V) {i : ℕ} (hi : i ∈ P.ends v) :
     i ∈ P.names := mem_biUnion.mpr ⟨v,mem_univ _,hi⟩
 
+private theorem Board.pin_mem (P : Board V) (v w : V) (i k : ℕ) :
+    k ∈ (P.pin v i).ends w ↔ w = v ∧ k = i ∨ k ∈ P.ends w := by
+  by_cases h : w = v <;> simp [Board.pin,h]
 private theorem Board.names_pin (P : Board V) (v : V) (i : ℕ) :
     (P.pin v i).names = insert i P.names := by
   ext k
-  constructor
-  · intro hk
-    obtain ⟨w,_,hw⟩ := mem_biUnion.mp hk
-    by_cases h : w = v
-    · have hw' : k ∈ insert i (P.ends w) := by simpa only [Board.pin, if_pos h] using hw
-      exact (mem_insert.mp hw').elim (fun e => mem_insert.mpr (Or.inl e))
-        (fun he => mem_insert_of_mem (P.in_names w he))
-    · have hw' : k ∈ P.ends w := by simpa only [Board.pin, if_neg h] using hw
-      exact mem_insert_of_mem (P.in_names w hw')
-  · intro hk
-    rcases mem_insert.mp hk with he | hk
-    · subst k
-      exact (P.pin v i).in_names v (by simp [Board.pin])
-    · obtain ⟨w,_,hw⟩ := mem_biUnion.mp hk
-      refine (P.pin v i).in_names w ?_
-      by_cases h : w = v
-      · simpa only [Board.pin, if_pos h] using (mem_insert_of_mem (b := i) hw)
-      · simpa only [Board.pin, if_neg h] using hw
+  simp only [Board.names,mem_biUnion,mem_univ,true_and,Board.pin_mem,mem_insert,
+    exists_or,exists_eq_left]
 
 private theorem Board.names_twins (P : Board V) (v : V) (i j : ℕ) (a : ℝ) :
     (P.twins v i j a).names = insert i (insert j P.names) := by
@@ -908,19 +829,12 @@ private theorem Board.names_twins (P : Board V) (v : V) (i j : ℕ) (a : ℝ) :
 private theorem Board.apart_pin (h : P.apart) (v : V) (i : ℕ) (hi : i ∉ P.names) :
     (P.pin v i).apart := by
   intro a b hab
-  apply disjoint_left.mpr
-  intro k hka hkb
-  have ex (w : V) (hw : k ∈ (P.pin v i).ends w) :
-      (w = v ∧ k = i) ∨ k ∈ P.ends w := by
-    by_cases hv : w = v
-    · have hh : k ∈ insert i (P.ends w) := by simpa only [Board.pin, if_pos hv] using hw
-      exact (mem_insert.mp hh).imp_left (fun e => ⟨hv,e⟩)
-    · exact Or.inr (by simpa only [Board.pin, if_neg hv] using hw)
-  rcases ex a hka with ⟨ha,ea⟩ | ha <;> rcases ex b hkb with ⟨hb,eb⟩ | hb
-  · exact hab (ha.trans hb.symm)
-  · exact hi (ea ▸ P.in_names b hb)
-  · exact hi (eb ▸ P.in_names a ha)
-  · exact disjoint_left.mp (h a b hab) ha hb
+  rw [disjoint_left]
+  have hd := disjoint_left.mp (h a b hab)
+  have ha : i ∉ P.ends a := fun ha => hi (P.in_names _ ha)
+  have hb : i ∉ P.ends b := fun hb => hi (P.in_names _ hb)
+  simp only [Board.pin_mem]
+  grind
 
 private theorem Board.OK.pin (h : P.OK N B) (v : V) (i : ℕ) (hi : i ∉ P.names) :
     (P.pin v i).OK N (B + pt v) := by
@@ -983,14 +897,8 @@ private theorem pic_twins (P : Board V) (σ : V → Bool) (v : V) (i j : ℕ)
     (a : ℝ) (Z : Mass V) (d e : V → ℕ) (x : Paint) :
     pic σ (P.twins v i j a) Z d e x =
       factor i j a x * pic σ ((P.pin v j).pin v i) Z d e x := by
-  have hw : (∏ w, (P.twins v i j a).wt w x) = factor i j a x * ∏ w, P.wt w x := by
-    have hsplit (w : V) : (P.twins v i j a).wt w x =
-        (if w = v then factor i j a x else 1) * P.wt w x := by
-      by_cases h : w = v <;> simp [Board.twins, h]
-    simp_rw [hsplit, prod_mul_distrib]
-    simp
-  unfold pic
-  rw [hw, mul_assoc] <;> rfl
+  simp only [pic, Board.twins, prod_mul_distrib,prod_ite_eq',mem_univ,↓reduceIte,mul_assoc]
+  rfl
 
 private theorem finish_prod (d : V → ℕ) :
     finish d = ∏ v, if d v = 2 then (1 : ℝ) else 0 := by
@@ -1004,7 +912,6 @@ private theorem finish_prod (d : V → ℕ) :
     apply prod_eq_zero (mem_univ v)
     exact if_neg hv
 
-set_option maxHeartbeats 620000 in
 private theorem Board.OK.base (h : P.OK N B) (σ : V → Bool) (d : V → ℕ) :
     Wind P.names (pic σ P finish d d) := by
   let F (v : V) (x : Paint) := P.wt v x * gate (P.ends v) (d v) x
@@ -1081,6 +988,9 @@ private theorem pin_drop (h : P.OK N B) (σ : V → Bool) (v : V) (i : ℕ)
   simp only [dropEnd, pic_pin _ _ _ _ hi, eq, mixed]
   cases hv : σ v <;> simp [put, add_comm]
 
+private theorem flip_eq {a b c d : Bool} (h : a ≠ b) (k : c ≠ d) :
+    b = d ↔ a = c := by
+  cases a <;> cases b <;> cases c <;> cases d <;> simp at h k ⊢
 private theorem pins (P : Board V) (σ : V → Bool) (v w : V) (i j : ℕ)
     (hi : i ∉ P.names) (hj : j ∉ P.names) (hij : i ≠ j) (hs : σ v ≠ σ w)
     (Z : Mass V) (d e : V → ℕ) (x : Paint) (hx : x i ≠ x j) :
@@ -1088,10 +998,7 @@ private theorem pins (P : Board V) (σ : V → Bool) (v w : V) (i j : ℕ)
       if x i = σ v then pic σ P Z (d+(pt v + pt w)) e x
       else pic σ P Z d (e+(pt v + pt w)) x := by
   have hj' : j ∉ (P.pin v i).names := by rw [Board.names_pin]; simp [hij.symm, hj]
-  have corr : x j = σ w ↔ x i = σ v := by
-    cases h1 : x i <;> cases h2 : x j <;> cases h3 : σ v <;> cases h4 : σ w <;>
-      simp [h1,h2,h3,h4] at hs hx ⊢
-  simp only [pic_pin _ _ _ _ hj', pic_pin _ _ _ _ hi, corr]
+  simp only [pic_pin _ _ _ _ hj',pic_pin _ _ _ _ hi,flip_eq hx hs]
   split_ifs <;> simp only [add_assoc, add_comm, add_left_comm]
 
 private theorem pins_glue (h : P.OK N B) (v w : V) (i j : ℕ)
@@ -1102,9 +1009,7 @@ private theorem pins_glue (h : P.OK N B) (v w : V) (i j : ℕ)
   have eq (c b) (d e : V → ℕ) :
       pic σ P Z d e (put (put x i c) j b) = pic σ P Z d e x := by
     refine h.same _ _ _ _ fun k hk => ?_
-    have ki : k ≠ i := by rintro rfl; contradiction
-    have kj : k ≠ j := by rintro rfl; contradiction
-    simp [put,ki,kj]
+    unfold put; grind
   have hx (a b : Bool) (ne : a ≠ b) :
       put (put x i a) j b i ≠ put (put x i a) j b j := by simp [put,hij,ne]
   unfold seam mixed
@@ -1115,9 +1020,6 @@ private theorem pins_glue (h : P.OK N B) (v w : V) (i j : ℕ)
   simp only [eq]
   cases hv : σ v <;> simp [put,hij,add_comm]
 
-private theorem flip_eq {a b c d : Bool} (h : a ≠ b) (k : c ≠ d) :
-    b = d ↔ a = c := by
-  cases a <;> cases b <;> cases c <;> cases d <;> simp at h k ⊢
 
 private def twinsTerm (σ : V → Bool) (P : Board V) (Z : Mass V) (d p : V → ℕ)
     (a : ℝ) (b c r : Bool) (x : Paint) : ℝ :=
@@ -1125,7 +1027,6 @@ private def twinsTerm (σ : V → Bool) (P : Board V) (Z : Mass V) (d p : V → 
     else pic σ P Z d (d+(p+p)) x)
   else pic σ P Z (d+p) (d+p) x
 
-set_option maxHeartbeats 1400000 in
 private theorem twins_eval (h : P.OK N B) (v w : V) (i j k l : ℕ)
     (hi : i ∉ P.names) (hj : j ∉ P.names) (hk : k ∉ P.names) (hl : l ∉ P.names)
     (hij : i ≠ j) (hkl : k ≠ l) (hik : i ≠ k) (hil : i ≠ l)
@@ -1141,11 +1042,7 @@ private theorem twins_eval (h : P.OK N B) (v w : V) (i j k l : ℕ)
   have hyl : y l = !c := by simp [y,put]
   have ed (s t : V → ℕ) : pic σ P Z s t y = pic σ P Z s t x := by
     refine h.same _ _ _ _ fun m hm => ?_
-    have mi : m ≠ i := by rintro rfl; contradiction
-    have mj : m ≠ j := by rintro rfl; contradiction
-    have mk : m ≠ k := by rintro rfl; contradiction
-    have ml : m ≠ l := by rintro rfl; contradiction
-    simp [y,put,mi,mj,mk,ml]
+    unfold y put; grind
   have h₁ : i ∉ (P.pin v k).names := by simp [Board.names_pin,hik,hi]
   have h₂ : l ∉ (P.twins v i k a).names := by
     simp [Board.names_twins,hil.symm,hkl.symm,hl]
@@ -1157,17 +1054,8 @@ private theorem twins_eval (h : P.OK N B) (v w : V) (i j k l : ℕ)
   simp only [pic_twins, pic_pin _ _ _ _ h₃, pic_pin _ _ _ _ h₂, pic_pin _ _ _ _ h₁,
     pic_pin _ _ _ _ hk, ed, factor, hyi, hyj, hyk, hyl, twinsTerm, flip_eq nb hs,
     flip_eq nc hs, flip_eq nb nc]
-  by_cases hb : b = σ v <;> by_cases hc : c = σ v
-  · have eq := hb.trans hc.symm
-    simp only [if_pos hb, if_pos hc, if_pos eq, pow_two, mul_assoc, add_assoc,
-      add_comm, add_left_comm]
-  · have ne : b ≠ c := fun he => hc (he.symm.trans hb)
-    simp only [if_pos hb, if_neg hc, if_neg ne, one_mul, add_assoc, add_comm, add_left_comm]
-  · have ne : b ≠ c := fun he => hb (he.trans hc)
-    simp only [if_neg hb, if_pos hc, if_neg ne, one_mul, add_assoc, add_comm, add_left_comm]
-  · have eq : b = c := by cases b <;> cases c <;> cases hv : σ v <;> simp [hv] at hb hc ⊢
-    simp only [if_neg hb, if_neg hc, if_pos eq, pow_two, mul_assoc, add_assoc,
-      add_comm, add_left_comm]
+  cases b <;> cases c <;> cases σ v <;>
+    simp [pow_two,mul_assoc,add_assoc,add_comm,add_left_comm]
 
 private theorem twins_glue (h : P.OK N B) (v w : V) (i j k l : ℕ)
     (hi : i ∉ P.names) (hj : j ∉ P.names) (hk : k ∉ P.names) (hl : l ∉ P.names)
@@ -1178,13 +1066,13 @@ private theorem twins_glue (h : P.OK N B) (v w : V) (i j k l : ℕ)
       middle σ P Z d (pt v + pt w) a := by
   funext x
   have e := twins_eval h v w i j k l hi hj hk hl hij hkl hik hil hjk hjl hs Z d a x
-  have e00 := e false false
-  have e01 := e false true
-  have e10 := e true false
-  have e11 := e true true
-  simp only [Bool.not_false, Bool.not_true] at e00 e01 e10 e11
-  simp only [seam]
-  rw [e00, e01, e10, e11]
+  have a₁ := e false false
+  have a₂ := e false true
+  have a₃ := e true false
+  have a₄ := e true true
+  simp only [Bool.not_false,Bool.not_true] at a₁ a₂ a₃ a₄
+  unfold seam
+  rw [a₁,a₂,a₃,a₄]
   cases hv : σ v <;> simp [twinsTerm, middle, mixed] <;> ring
 
 private theorem Pairable.free_mixed (z : Pairable N σ C Z) (h : P.OK N B)
@@ -1218,7 +1106,6 @@ private theorem Pairable.edge_mixed (z : Pairable N σ C Z) (h : P.OK N B)
   simp only [mem_erase, mem_insert] at hk
   tauto
 
-set_option maxHeartbeats 670000 in
 private theorem Pairable.edge_middle (z : Pairable N σ C Z) (h : P.OK N B)
     (v w : V) (c : ℕ) (hs : σ v ≠ σ w)
     (hc : ∀ u, B u + (C + pile v c + pile w c) u ≤ N) (d : V → ℕ) :
@@ -1236,15 +1123,9 @@ private theorem Pairable.edge_middle (z : Pairable N σ C Z) (h : P.OK N B)
     simp only [Pi.add_apply] at this ⊢
     omega
   have hv : B v + c ≤ N := by
-    have := hcap v
-    have ev : pile v c v = c := by simp [pile]
-    simp only [Pi.add_apply, ev] at this
-    omega
+    have := hcap v; simp [pile] at this; omega
   have hw : (B + pile v c) w + c ≤ N := by
-    have := hcap w
-    have ew : pile w c w = c := by simp [pile]
-    simp only [Pi.add_apply, ew] at this ⊢
-    omega
+    have := hcap w; simp [pile] at this ⊢; omega
   have ha := h.twins v i k c hi hk ki.symm hv
   have hb := ha.twins w j l c
     (by simp [Board.names_twins,ji,kj.symm,hj]) (by simp [Board.names_twins,li,lk,hl])
@@ -1265,7 +1146,6 @@ private theorem leaf_square (σ : V → Bool) (P : Board V) (Z : Mass V)
   simp only [leaf, shift, mixed, pic, zero_mul, add_zero, add_assoc, add_left_comm, add_comm]
   ring
 
-set_option maxHeartbeats 1200000 in
 private theorem shift_square (σ : V → Bool) (P : Board V) (Z : Mass V)
     (p : V → ℕ) (a b c r : ℝ) (h : a*c = r^2/2 * b^2) (d : V → ℕ) :
     pic σ P (shift p a b c Z) d d = fun x =>
@@ -1277,11 +1157,11 @@ private theorem shift_square (σ : V → Bool) (P : Board V) (Z : Mass V)
     _ = a^2 * pic σ P Z d d x + (a*b) * mixed σ P Z d p x +
         (a*c) * mixed σ P Z d (p+p) x + b^2 * pic σ P Z (d+p) (d+p) x +
         (b*c) * mixed σ P Z (d+p) p x + c^2 * pic σ P Z (d+p+p) (d+p+p) x := by
-      simp only [shift, mixed, pic, add_assoc, add_left_comm, add_comm]
+      have slide (u z : V → ℕ) : u + z + p = u + p + z := add_right_comm _ _ _
+      simp only [shift,mixed,pic,← add_assoc d p p,slide]
       ring
     _ = _ := by rw [h]; unfold middle; ring
 
-set_option maxHeartbeats 800000 in
 private theorem Net.pairable {l : ℕ} (h : Net N σ l C Z) : Pairable N σ C Z := by
   induction h with
   | start => exact fun P _ hp _ d => hp.base σ d
@@ -1302,15 +1182,9 @@ private theorem Net.pairable {l : ℕ} (h : Net N σ l C Z) : Pairable N σ C Z 
       simp only [Pi.add_apply] at this
       omega
     have h'' (u : V) : B u + (C + pt v + pt w) u ≤ N := by
-      have le (t : V) : pt t u ≤ pile t c u := by
-        by_cases h : u = t
-        · simp [pt,pile,h] <;> omega
-        · simp [pt,pile,h]
-      have h1 := le v
-      have h2 := le w
       have := bound u
-      simp only [Pi.add_apply] at this ⊢
-      omega
+      simp only [Pi.add_apply, pt, pile] at this ⊢
+      split_ifs at * <;> omega
     have eq : w0 N c * w2 N c = (liftWt N c)^2 / 2 * (w1 N c)^2 := by
       rw [edge_ratio, lift_sq]
       ring
@@ -1326,7 +1200,6 @@ private theorem Net.pairable {l : ℕ} (h : Net N σ l C Z) : Pairable N σ C Z 
     exact Wind.plus (Wind.plus (Wind.plus (Wind.plus a b) g) k)
       ((z (d+(pt v+pt w)+(pt v+pt w))).scale ((w2 N c)^2) (sq_nonneg _))
 
-set_option maxHeartbeats 700000 in
 /-- Exposing a single end on each side. In the unfavorable product
 their colors coincide after the reversal on the second side. -/
 private theorem Net.sign {l : ℕ} (h : Net N σ l C Z) (hc : ∀ u, C u ≤ N)
@@ -1374,7 +1247,6 @@ section Deletion
 variable {V : Type} [DecidableEq V] {N l : ℕ} {σ : V → Bool}
     {C : V → ℕ} {Z : Mass V}
 
-set_option maxHeartbeats 660000 in
 private theorem shift_comm (p q : V → ℕ) (a b c r s t : ℝ) (Z : Mass V) :
     shift p a b c (shift q r s t Z) = shift q r s t (shift p a b c Z) := by
   funext d
@@ -1445,7 +1317,6 @@ private theorem Net.low (h : Net N σ l C Z) (d : V → ℕ) (v : V)
       simp
     · simp [w2,Nat.choose_eq_zero_of_lt (show c < 2 by omega)]
 
-set_option maxHeartbeats 1000000 in
 private theorem Net.peel (h : Net N σ l C Z) (v : V) :
     0 < C v →
     ∃ k D Y, k < l ∧ Net N σ k D Y ∧
@@ -1500,7 +1371,6 @@ The rate of a union of two groups follows by completing a square.
 Peeling a single group makes the off-diagonal estimate exactly the
 opposite-side sign at the two ends of the removed edge. -/
 
-set_option maxHeartbeats 550000 in
 private theorem rate_pool (m c : ℕ) (x y : ℝ) (hc : 0 < c) (hx : m = 0 → x = 0) :
     rate m * x^2 + 2*x*y + rate c * y^2 ≤ rate (m+c) * (x+y)^2 := by
   by_cases hm : m = 0
@@ -1519,12 +1389,7 @@ private theorem blend (m c : ℕ) (a x b u y v : ℝ) (hc : 0 < c)
     (hx : m = 0 → x = 0) (hp : 2*a*b ≤ rate m * x^2) (hq : u*b ≤ x*y)
     (hr : 2*v*b ≤ rate c * y^2) :
     2*(a+u+v)*b ≤ rate (m+c) * (x+y)^2 := by
-  calc
-    _ = 2*a*b + 2*(u*b) + 2*v*b := by ring
-    _ ≤ rate m * x^2 + 2*(x*y) + rate c * y^2 :=
-      add_le_add (add_le_add hp (mul_le_mul_of_nonneg_left hq (by norm_num))) hr
-    _ = rate m * x^2 + 2*x*y + rate c * y^2 := by ring
-    _ ≤ _ := rate_pool m c x y hc hx
+  linarith only [rate_pool m c x y hc hx,hp,hq,hr]
 
 private theorem edge_diag (N c : ℕ) (x y z : ℝ)
     (h : 2*x*z ≤ rate (N-c) * y^2) :
@@ -1562,7 +1427,6 @@ private theorem sharp_leaf (h : Net N σ l C Z) (v : V) (d : V → ℕ)
   simp only [leaf_apply, h3, mul_zero, add_zero]
   simpa only [add_zero] using t
 
-set_option maxHeartbeats 1200000 in
 private theorem sharp_edge (h : Net N σ l C Z) (v w : V) (d : V → ℕ)
     (hd : d v = 0) (c : ℕ) (hc : 0 < c) (hs : σ v ≠ σ w)
     (bound : ∀ u, C u ≤ N) (hv : C v < N) (hw : C w < N)
@@ -1608,7 +1472,6 @@ private theorem sharp_edge (h : Net N σ l C Z) (v w : V) (d : V → ℕ)
   rw [he, hf', hf, ek, eg, ej]
   simpa only [mul_zero,add_zero] using pool
 
-set_option maxHeartbeats 800000 in
 private theorem sharp_all (N : ℕ) (σ : V → Bool) (l : ℕ) :
     ∀ (C : V → ℕ) (Z : Mass V), Net N σ l C Z → (∀ u, C u ≤ N) →
     ∀ (v : V) (d : V → ℕ), SharpAt Z v (C v) d := by
@@ -1680,7 +1543,6 @@ private theorem rate_minor (n : ℕ) (a b u v x : ℝ) (ha : 0 ≤ a) (hb : 0 �
     _ ≤ a*b/2 * (rate n*x^2) := mul_le_mul_of_nonneg_left h (by positivity)
     _ = _ := by rw [er]; ring
 
-set_option maxHeartbeats 550000 in
 private theorem gain_zero {N t n : ℕ} (hn : t+1+n = N) (A : ℝ)
     (ha : n < 2 → A = 0) :
     w0 N (t+1)*A = w0 N t*A + w0 N t*A*(2/((n-1 : ℕ) : ℝ)) := by
@@ -1697,7 +1559,6 @@ private theorem gain_zero {N t n : ℕ} (hn : t+1+n = N) (A : ℝ)
     field_simp <;> ring
   simp [ha (by omega)]
 
-set_option maxHeartbeats 550000 in
 private theorem gain_one {N t n : ℕ} (hn : t+1+n = N) (D : ℝ)
     (hd : n = 0 → D = 0) :
     w1 N (t+1)*D = (w0 N t+w1 N t)*D + w0 N t*D*(((n-1 : ℕ) : ℝ)/2) +
@@ -1718,7 +1579,6 @@ private theorem gain_two {N t n : ℕ} (hn : t+1+n = N) (G : ℝ) :
   simp only [Nat.cast_add, Nat.cast_one]
   field_simp <;> ring
 
-set_option maxHeartbeats 1500000 in
 private theorem slot_scalar {N t n : ℕ} (hn : t+1+n = N) (K A D G U V E F : ℝ)
     (ha : 0 ≤ A) (hd : 0 ≤ D) (hg : 0 ≤ G) (hu : 0 ≤ U) (hv : 0 ≤ V)
     (he : 0 ≤ E) (hf : 0 ≤ F)
@@ -1772,7 +1632,6 @@ private theorem tilt_split (v w : V) (Y : Mass V) (x : ℝ) :
         Y (pt v) * Real.exp x + Y (pt w) * Real.exp (-x) := by ring
     _ = _ := by rw [hx, one_mul]
 
-set_option maxHeartbeats 650000 in
 private theorem tilt_sum (h : Net N σ l C Z) (v w : V) (t : ℕ) (x : ℝ) :
     let p := pt v + pt w
     leaf v (Real.exp x) (leaf w (Real.exp (-x)) (link N v w t Z)) 0 =
@@ -1795,7 +1654,6 @@ private theorem tilt_sum (h : Net N σ l C Z) (v w : V) (t : ℕ) (x : ℝ) :
     add_comm (pt v) p, add_comm (pt w) p]
   ring
 
-set_option maxHeartbeats 720000 in
 private theorem Net.insert_bound (h : Net N σ l C Z) (bound : ∀ u, C u ≤ N)
     (v w : V) (hs : σ v ≠ σ w) (t n : ℕ) (hn : t+1+n = N)
     (hv : C v = n) (hw : C w = n) (K : ℝ)
@@ -1893,38 +1751,23 @@ private theorem sum_vectors (U : Finset E) (e : E) (he : e ∉ U) (F : (E → Fi
   rw [← sum_product' (univ : Finset (Fin 3)) (vectors U)
     (fun i g => F (Function.update g e i))]
   symm
-  refine sum_bij (fun p _ => Function.update p.2 e p.1) ?_ ?_ ?_ (fun _ _ => rfl)
-  · intro p hp
-    rw [mem_vectors]
+  refine sum_bij' (fun p _ => Function.update p.2 e p.1)
+    (fun g _ => (g e,Function.update g e 0)) ?_ ?_ ?_ ?_ (fun _ _ => rfl)
+  · rintro ⟨i,g⟩ hg
+    simp only [mem_product,mem_vectors] at hg ⊢
     intro j hj
-    have hne : j ≠ e := fun h => hj (mem_insert.mpr (Or.inl h))
-    rw [Function.update_of_ne hne]
-    exact (mem_vectors _ _).mp (mem_product.mp hp).2 j (fun h => hj (mem_insert_of_mem h))
-  · intro p hp q hq h
-    apply Prod.ext
-    · simpa using congrFun h e
-    · funext j
-      by_cases hj : j = e
-      · subst j
-        exact ((mem_vectors _ _).mp (mem_product.mp hp).2 e he).trans
-          ((mem_vectors _ _).mp (mem_product.mp hq).2 e he).symm
-      · simpa only [Function.update_of_ne hj] using congrFun h j
+    simp [Function.update_of_ne (show j ≠ e by grind),hg.2 j (by grind)]
   · intro g hg
-    refine ⟨(g e,Function.update g e 0),mem_product.mpr ⟨mem_univ _,?_⟩,?_⟩
-    · apply (mem_vectors _ _).mpr
-      intro j hj
-      change Function.update g e 0 j = 0
-      by_cases hne : j = e
-      · subst j
-        simp
-      · rw [Function.update_of_ne hne]
-        exact (mem_vectors _ _).mp hg j (by simp [hne,hj])
-    · funext j
-      change Function.update (Function.update g e 0) e (g e) j = g j
-      by_cases hne : j = e
-      · subst j
-        simp
-      · simp only [Function.update_of_ne hne]
+    simp only [mem_product,mem_univ,true_and,mem_vectors] at hg ⊢
+    intro j hj
+    by_cases h : j=e
+    · simp [h]
+    · rw [Function.update_of_ne h]; exact hg j (by simp [h,hj])
+  · rintro ⟨i,g⟩ hg
+    have h := (mem_vectors _ _).mp (mem_product.mp hg).2 e he
+    simp [Function.update_idem,← h]
+  · intro g hg
+    simp [Function.update_idem]
 
 private theorem pack_congr (N : ℕ) (r s : E → V) (U : Finset E) {b b' : E → ℕ}
     (h : ∀ e ∈ U, b e = b' e) : pack N r s U b = pack N r s U b' := by
@@ -1939,12 +1782,7 @@ private theorem pack_empty (N : ℕ) (r s : E → V) (b : E → ℕ) :
     pack N r s ∅ b = finish := by
   have e : vectors (∅ : Finset E) = {(fun _ => 0)} := by
     ext g
-    rw [mem_vectors,mem_singleton]
-    constructor
-    · intro hg
-      exact funext fun i => hg i (notMem_empty _)
-    · rintro rfl i _
-      rfl
+    simp [mem_vectors,funext_iff]
   funext d
   simp [pack, e, flow]
 
@@ -1954,7 +1792,6 @@ private theorem pile_two (v w : V) :
   simp only [Pi.add_apply,pt,pile]
   split_ifs <;> omega
 
-set_option maxHeartbeats 1200000 in
 private theorem pack_insert (N : ℕ) (r s : E → V) (U : Finset E) (b : E → ℕ)
     (e : E) (he : e ∉ U) :
     pack N r s (insert e U) b = link N (r e) (s e) (b e) (pack N r s U b) := by
@@ -2194,7 +2031,6 @@ private theorem outside_capacity (r s : E → V) (q : I → E)
         (slots a U + slots b U) + (pt (a u) + pt (b u)) := by ac_rfl
     _ = _ := by rw [← he]; ac_rfl
 
-set_option maxHeartbeats 1100000 in
 private theorem stage_step (N : ℕ) (hn : 2 ≤ N) (σ : V → Bool) (r s : E → V)
     (hs : ∀ e, σ (r e) ≠ σ (s e)) (q : I → E)
     (cap : ∀ y, (slots (fun i => r (q i)) univ + slots (fun i => s (q i)) univ) y = N)
@@ -2328,21 +2164,12 @@ private theorem flow_margins (r : E → R) (s : E → S) (b : E → ℕ)
     (hb : ∀ v, flow (rowV S r) (colV R s) univ b v = 2) :
     (∀ v, (∑ e : {e // r e = v}, b e.val) = 2) ∧
     (∀ v, (∑ e : {e // s e = v}, b e.val) = 2) := by
-  constructor
-  · intro v
-    let U := univ.filter fun e => r e = v
-    have hm (e) : e ∈ U ↔ r e = v := by simp [U]
-    rw [← Finset.sum_subtype U hm b]
-    have h := hb (Sum.inl v)
-    simpa [U,flow,Finset.sum_apply,pile,rowV,colV,sum_filter,eq_comm] using h
-  · intro v
-    let U := univ.filter fun e => s e = v
-    have hm (e) : e ∈ U ↔ s e = v := by simp [U]
-    rw [← Finset.sum_subtype U hm b]
-    have h := hb (Sum.inr v)
-    simpa [U,flow,Finset.sum_apply,pile,rowV,colV,sum_filter,eq_comm] using h
+  constructor <;> intro v
+  · rw [← sum_subtype (univ.filter fun e=>r e=v) (fun e=>by simp) b]
+    simpa [flow,Finset.sum_apply,pile,rowV,colV,sum_filter,eq_comm] using hb (Sum.inl v)
+  · rw [← sum_subtype (univ.filter fun e=>s e=v) (fun e=>by simp) b]
+    simpa [flow,Finset.sum_apply,pile,rowV,colV,sum_filter,eq_comm] using hb (Sum.inr v)
 
-set_option maxHeartbeats 1200000 in
 private theorem cover_bound (N : ℕ) (r : E → R) (s : E → S) (b : E → ℕ)
     (g : Ω → E → ℕ)
     (hc : ∀ z : E → ℕ, (∀ v, (∑ e : {e // r e = v}, z e.val) = 2) →
@@ -2350,57 +2177,35 @@ private theorem cover_bound (N : ℕ) (r : E → R) (s : E → S) (b : E → ℕ
       (∀ e, z e ≤ b e) → ∃ j, ∀ e, g j e = z e) :
     pack N (rowV S r) (colV R s) univ b 0 ≤ ∑ j, ∏ e, cell N (b e) (g j e) := by
   let wt (z : E → ℕ) := ∏ e, cell N (b e) (z e)
-  let ok (z : E → Fin 3) (j : Ω) := ∀ e, g j e = (z e).val
-  have pos (z) : 0 ≤ wt z := prod_nonneg fun _ _ => by unfold cell; positivity
-  have pos' (z j) : 0 ≤ if ok z j then wt (g j) else 0 := by
+  let y (z : E → Fin 3) (e:E) := (z e).val
+  let flowOK (x : E → ℕ) := ∀ v, flow (rowV S r) (colV R s) univ x v = 2
+  let legal (x : E → ℕ) := flowOK x ∧ ∀ e, x e ≤ b e
+  have pos (x) : 0 ≤ wt x := prod_nonneg fun _ _ => by unfold cell; positivity
+  -- Count each legal vector just once, even if the enumerator repeats it.
+  refine le_trans ?_ (sum_image_le_of_nonneg (s:=univ) (g:=g) (f:=wt) fun x _ => pos x)
+  let A := (vectors univ).filter (fun z => legal (y z))
+  have sub : A.image y ⊆ univ.image g := by
+    intro x hx
+    obtain ⟨z,hz,rfl⟩ := mem_image.mp hx
+    obtain ⟨hf,hb⟩ := (mem_filter.mp hz).2
+    obtain ⟨hr,hs⟩ := flow_margins r s (y z) hf
+    obtain ⟨j,hj⟩ := hc _ hr hs hb
+    exact mem_image.mpr ⟨j,mem_univ _,funext hj⟩
+  refine le_trans ?_ (sum_le_sum_of_subset_of_nonneg sub fun x _ _ => pos x)
+  rw [sum_image (show Set.InjOn y A from fun _ _ _ _ h => funext fun e => Fin.ext (congrFun h e))]
+  unfold A pack
+  rw [sum_filter]
+  refine sum_le_sum fun z _=>?_
+  rw [zero_add]
+  by_cases hf : flowOK (y z)
+  · rw [finish_yes _ hf,mul_one]
     split
-    · exact pos _
     · exact le_rfl
-  unfold pack
-  calc
-    _ ≤ ∑ z ∈ vectors (univ : Finset E), ∑ j, if ok z j then wt (g j) else 0 := by
-      apply sum_le_sum
-      intro z _
-      let y (e : E) := (z e).val
-      let F := flow (rowV S r) (colV R s) univ y
-      have nn := sum_nonneg (s := univ) fun j _ => pos' z j
-      change wt y * finish (0 + F) ≤ _
-      rw [zero_add]
-      by_cases hf : ∀ v, F v = 2
-      · have hfinish := finish_yes F hf
-        rw [hfinish,mul_one]
-        by_cases hle : ∀ e, y e ≤ b e
-        · obtain ⟨hr,hs⟩ := flow_margins r s y hf
-          obtain ⟨j,hj⟩ := hc y hr hs hle
-          have he : g j = y := funext hj
-          have h₁ := single_le_sum (f := fun i => if ok z i then wt (g i) else 0)
-            (fun i _ => pos' z i) (mem_univ j)
-          rwa [if_pos (show ok z j from hj),he] at h₁
-        · obtain ⟨e,he⟩ := not_forall.mp hle
-          have ez : wt y = 0 := by
-            unfold wt
-            apply prod_eq_zero (mem_univ e)
-            simp [cell,Nat.choose_eq_zero_of_lt (lt_of_not_ge he)]
-          rw [ez]
-          exact nn
-      · have hfinish := finish_no F hf
-        rw [hfinish,mul_zero]
-        exact nn
-    _ ≤ _ := by
-      rw [sum_comm]
-      apply sum_le_sum
-      intro j _
-      let H := (vectors (univ : Finset E)).filter fun z => ok z j
-      have ch : H.card ≤ 1 := by
-        apply card_le_one.mpr
-        intro x hx y hy
-        have ax : ok x j := (mem_filter.mp hx).2
-        have ay : ok y j := (mem_filter.mp hy).2
-        exact funext fun e => Fin.ext ((ax e).symm.trans (ay e))
-      rw [← sum_filter,sum_const,nsmul_eq_mul]
-      change (H.card : ℝ) * wt (g j) ≤ wt (g j)
-      exact (mul_le_mul_of_nonneg_right (show (H.card : ℝ) ≤ 1 by exact_mod_cast ch)
-        (pos _)).trans_eq (one_mul _)
+    · rename_i h
+      obtain ⟨e,he⟩:=not_forall.mp (fun hb=>h ⟨hf,hb⟩)
+      exact le_of_eq (prod_eq_zero (mem_univ e) (by
+        simp [cell,y,Nat.choose_eq_zero_of_lt (lt_of_not_ge he)]))
+  · rw [finish_no _ hf,mul_zero,if_neg (fun h=>hf h.1)]
 
 end Evaluation
 
@@ -2415,17 +2220,10 @@ private theorem slot_count {E : Type} [Fintype E] [DecidableEq E] (b : E → ℕ
 private theorem count_vertex {I E V : Type} [Fintype E] [DecidableEq E] [DecidableEq V]
     (q : I → E) (r : E → V) (A : Finset I) (v : V) :
     (∑ e : {e // r e = v}, #{i ∈ A | q i = e.val}) = #{i ∈ A | r (q i) = v} := by
-  let B := univ.filter fun e => r e = v
-  have hB (e : E) : e ∈ B ↔ r e = v := by simp [B]
-  calc
-    _ = ∑ e ∈ B, #{i ∈ A | q i = e} := by
-      symm
-      exact Finset.sum_subtype B hB (fun e => #{i ∈ A | q i = e})
-    _ = _ := by
-      rw [sum_card_fiberwise_eq_card_filter]
-      exact congrArg Finset.card (Finset.filter_congr fun i _ => hB (q i))
+  rw [← sum_subtype (univ.filter fun e=>r e=v) (fun e=>by simp)
+    (fun e => #{i ∈ A | q i = e}),sum_card_fiberwise_eq_card_filter]
+  simp
 
-set_option maxHeartbeats 1000000 in
 private theorem count_bound {E R S Ω : Type} [Fintype E] [DecidableEq E]
     [Fintype R] [DecidableEq R] [Fintype S] [DecidableEq S] [Fintype Ω]
     (N : ℕ) (hn : 2 ≤ N) (b : E → ℕ) (r : E → R) (s : E → S)
@@ -2463,18 +2261,8 @@ variable {E : Type*} {T : Multiset (Multiset E)} {U : Multiset E}
 
 private theorem mem_total {v : Multiset E} (hTU : T.sum = U) (hv : v ∈ T) {e : E}
     (he : e ∈ v) : e ∈ U := by
-  obtain ⟨T', rfl⟩ := Multiset.exists_cons_of_mem hv
-  rw [← hTU, Multiset.sum_cons]
-  exact Multiset.mem_add.mpr (Or.inl he)
-
-private theorem exists_block {e : E} (he : e ∈ T.sum) : ∃ v ∈ T, e ∈ v := by
-  induction T using Multiset.induction_on with
-  | empty => simp at he
-  | cons v T ih =>
-    rcases Multiset.mem_add.mp (Multiset.sum_cons v T ▸ he) with hv | ht
-    · exact ⟨v, Multiset.mem_cons_self _ _, hv⟩
-    · obtain ⟨w, hw, hew⟩ := ih ht
-      exact ⟨w, Multiset.mem_cons_of_mem hw, hew⟩
+  rw [← hTU]
+  exact Multiset.mem_join.mpr ⟨v,hv,he⟩
 
 private theorem eq_block_of_mem {v w : Multiset E} {e : E} (hTU : T.sum = U)
     (hU : U.Nodup) (hv : v ∈ T) (hw : w ∈ T) (hev : e ∈ v) (hew : e ∈ w) : v = w := by
@@ -2523,17 +2311,14 @@ private theorem members_sum {A : Type*} [AddCommMonoid A] (m : Multiset E) (hm :
     ← Multiset.toFinset_eq hm]
   rfl
 
-set_option maxHeartbeats 1000000 in
 private theorem partition_map (hTU : T.sum = U) (hU : U.Nodup) :
     ∃ q : {e // e ∈ U} → {v // v ∈ T},
-      (∀ e, e.val ∈ (q e).val) ∧
-      (∀ v, #{e | q e = v} = v.val.card) ∧
       ∀ (v : {v // v ∈ T}) (z : E → ℕ),
         (∑ i : {e // q e = v}, z i.val.val) = (v.val.map z).sum := by
-  have has (e : {e // e ∈ U}) : ∃ v ∈ T, e.val ∈ v :=
-    exists_block (show e.val ∈ T.sum from hTU.symm ▸ e.property)
-  let q (e : {e // e ∈ U}) : {v // v ∈ T} := ⟨(has e).choose, (has e).choose_spec.1⟩
-  have mem (e : {e // e ∈ U}) : e.val ∈ (q e).val := (has e).choose_spec.2
+  have has (e : {e // e ∈ U}) : ∃ v : {v // v ∈ T}, e.val ∈ v.val := by
+    obtain ⟨v,hv,h⟩ := Multiset.mem_join.mp (show e.val ∈ T.sum from hTU.symm ▸ e.property)
+    exact ⟨⟨v,hv⟩,h⟩
+  choose q mem using has
   have loc (e : {e // e ∈ U}) (v : {v // v ∈ T}) : e.val ∈ v.val ↔ q e = v := by
     constructor
     · intro he
@@ -2547,37 +2332,21 @@ private theorem partition_map (hTU : T.sum = U) (hU : U.Nodup) :
         ⟨edge, (loc edge v).mp i.property⟩
       left_inv := fun _ => Subtype.ext (Subtype.ext rfl)
       right_inv := fun _ => Subtype.ext rfl }
-  refine ⟨q, mem, ?_, ?_⟩
-  · intro v
-    rw [← Fintype.card_subtype (fun e => q e = v)]
-    exact (Fintype.card_congr (iso v)).trans (members_card _ (block_nodup hTU hU v.property))
-  · intro v z
-    rw [← members_sum v.val (block_nodup hTU hU v.property) z]
-    exact Fintype.sum_equiv (iso v) _ _ (fun _ => rfl)
+  refine ⟨q,fun v z=>?_⟩
+  rw [← members_sum v.val (block_nodup hTU hU v.property) z]
+  exact Fintype.sum_equiv (iso v) _ _ (fun _ => rfl)
 
 end Incidence
 
-set_option maxHeartbeats 1800000 in
 /-- The coverage assumption suffices even with repeated enumerator entries. -/
-private theorem reduce_network (N : ℕ) (hn : 4 < N)
-    (E Ω : Type) [Fintype Ω] (R S : Multiset (Multiset E))
-    (b : E → ℕ) (f : Ω → E → ℕ) :
-    let margin (z : E → ℕ) (m : ℕ) := ∀ t ∈ R + S, (t.map z).sum = m
-    let legal (z : E → ℕ) := margin z 2 ∧ ∀ e ∈ R.sum, z e ≤ b e
-    R.sum = S.sum → R.sum.Nodup →
-    (∀ r ∈ R, ∀ s ∈ S, Set.Subsingleton {e | e ∈ r ∧ e ∈ s}) → margin b N →
-    (∀ t ∈ R + S, t.card ≤ 3) →
-    (∀ z, legal z → ∃ i, ∀ e ∈ R.sum, f i e = z e) →
-    (N.choose 2 : ℚ) ^ (R.card + S.card) ≤
-      ∑ i, (R.sum.map fun e => (N.choose 2 : ℚ) *
-        ((b e).choose (f i e) : ℚ) / ((N - b e).choose (2 - f i e) : ℚ)).prod := by
+theorem solution : OMA.R_mo_198423_R1_H2_R1.H1 := by
   classical
-  intro margin legal hRS hnd _ hcap _ cover
+  intro N hn E Ω _ R S b f margin legal hRS hnd _ hcap _ _ cover
   let Edge := {e // e ∈ R.sum}
   let cap (e : Edge) := b e.val
   let g (i : Ω) (e : Edge) := f i e.val
-  obtain ⟨r, _, _, rs⟩ := partition_map (T := R) rfl hnd
-  obtain ⟨s, _, _, ss⟩ := partition_map (T := S) hRS.symm hnd
+  obtain ⟨r, rs⟩ := partition_map (T := R) rfl hnd
+  obtain ⟨s, ss⟩ := partition_map (T := S) hRS.symm hnd
   have hr (v) : (∑ e : {e // r e = v}, cap e.val) = N :=
     (rs v b).trans (hcap _ (Multiset.mem_add.mpr (Or.inl v.property)))
   have hs (v) : (∑ e : {e // s e = v}, cap e.val) = N :=
@@ -2622,6 +2391,4 @@ end
 
 end TwoSelection
 
-theorem OMA.solution : OMA.R_mo_198423_R1_H2_R1.H1 := by
-  intro N hn E Ω _ R S b f margin legal hRS hnd simple hcap hdeg _ cover
-  exact TwoSelection.reduce_network N hn E Ω R S b f hRS hnd simple hcap hdeg cover
+theorem OMA.solution : OMA.R_mo_198423_R1_H2_R1.H1 := TwoSelection.solution

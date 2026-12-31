@@ -14,22 +14,7 @@ theorem OMA.solution :
   have hA : A = range ((p + 1) / 2) := by
     ext a
     simp only [mem_filter, mem_range, A]
-    constructor
-    · rintro ⟨hap, h2⟩
-      have hle : a * 2 ≤ p - 1 := by simpa [mul_comm] using (show 2 * a ≤ p - 1 by omega)
-      have hdiv : a ≤ (p - 1) / 2 := (le_div_iff_mul_le (by decide : 0 < 2)).2 hle
-      have hone : (p - 1) / 2 + 1 = (p + 1) / 2 := by
-        have h2n : 2 * ((p - 1) / 2) + (p - 1) % 2 = p - 1 := div_add_mod (p - 1) 2
-        omega
-      omega
-    · intro ha
-      have hone : (p - 1) / 2 + 1 = (p + 1) / 2 := by
-        have h2n : 2 * ((p - 1) / 2) + (p - 1) % 2 = p - 1 := div_add_mod (p - 1) 2
-        omega
-      have hdiv : a ≤ (p - 1) / 2 := by omega
-      have hle : a * 2 ≤ p - 1 := (le_div_iff_mul_le (by decide : 0 < 2)).1 hdiv
-      have h2a : 2 * a ≤ p - 1 := by simpa [mul_comm] using hle
-      omega
+    constructor <;> intro h <;> omega
   have hAcard : A.card = (p + 1) / 2 := by simp [hA]
   have hstep : ∀ n, (S (n + 1)).card ≤ A.card * (S n).card := by
     intro n

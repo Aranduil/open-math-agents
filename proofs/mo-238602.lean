@@ -46,20 +46,9 @@ lemma act_d (p : P) (i j : I) : act p (d i j) = d (p i) (p j) := by
 
 abbrev T (u : L) : A := tl (Multiplicative.ofAdd u)
 
-lemma conj_tl (p : P) (v : L) : pr p * T v * (pr p)⁻¹ = T (act p v) := by
-  apply mul_inv_eq_of_eq_mul
-  apply SemidirectProduct.ext
-  · change (0 : L) + act p v = act p v + act 1 0
-    simp [show act 1 0 = 0 by rfl]
-  · change p * 1 = 1 * p
-    simp
+lemma conj_tl (p : P) (v : L) : pr p * T v * (pr p)⁻¹ = T (act p v) := by aesop
 
-lemma pair_mul (u : L) (p : P) : T u * pr p = ⟨Multiplicative.ofAdd u, p⟩ := by
-  apply SemidirectProduct.ext
-  · change u + act 1 0 = u
-    simp [show act 1 0 = 0 by rfl]
-  · change 1 * p = p
-    simp
+lemma pair_mul (u : L) (p : P) : T u * pr p = ⟨Multiplicative.ofAdd u, p⟩ := by simp
 
 abbrev t : P := Equiv.swap 3 4
 abbrev x : P := Equiv.swap 0 1
@@ -88,7 +77,7 @@ abbrev C := Multiplicative (ℤ × ℤ)
 
 def em : C →* A where
   toFun z := aa ^ z.toAdd.1 * bb ^ z.toAdd.2
-  map_one' := by change aa ^ (0 : ℤ) * bb ^ (0 : ℤ) = 1; simp
+  map_one' := by rfl
   map_mul' z y := by
     have hab : Commute aa bb :=
       ((Commute.all (Multiplicative.ofAdd (w+w)) (Multiplicative.ofAdd v)).map tl).mul_right
@@ -110,7 +99,7 @@ lemma em_inj : Function.Injective em := by
   change z.toAdd.1 * (0 + 0) + z.toAdd.2 * 1 = y.toAdd.1 * (0 + 0) + y.toAdd.2 * 1 at h0
   change z.toAdd.1 * (1 + 1) + z.toAdd.2 * 0 = y.toAdd.1 * (1 + 1) + y.toAdd.2 * 0 at h1
   change z.toAdd = y.toAdd
-  exact Prod.ext (by omega) (by omega)
+  grind
 
 lemma em_not_surj : ¬ Function.Surjective em := by
   intro h
@@ -122,15 +111,13 @@ lemma em_not_surj : ¬ Function.Surjective em := by
     let S : Subgroup P := MulAction.stabilizer P (0 : I)
     exact fun n => S.zpow_mem (show t ∈ S from rfl) n
   rw [hst] at hx
-  exact (by decide : (0 : I) ≠ 1) hx
+  grind
 
 lemma sum_d (u : L) : (∑ i : I, u.val i • d i 0) = u := by
   apply Subtype.ext
   funext k
   have hu : (∑ i : I, u.val i) = 0 := u.property
-  have hs (f : I → L) : (∑ i : I, f i).val k = ∑ i : I, (f i).val k := by
-    let F : L →+ ℤ := {toFun := fun z => z.val k, map_zero' := rfl, map_add' := fun _ _ => rfl}
-    exact map_sum F f Finset.univ
+  have hs (f : I → L) : (∑ i : I, f i).val k = ∑ i : I, (f i).val k := by rfl
   rw [hs]
   change (∑ i : I, u.val i * ((if k = i then 1 else 0) - (if k = 0 then 1 else 0))) = _
   simp_rw [mul_sub, Finset.sum_sub_distrib, ← Finset.sum_mul, hu, zero_mul, sub_zero]
@@ -177,10 +164,10 @@ lemma odd_order {G : Type*} [Group G] [Finite G] (g k : A →* G)
 lemma pair_perm (i j : I) (h : i ≠ j) : ∃ p : P, p 3 = i ∧ p 4 = j := by
   let q : P := Equiv.swap 3 i
   have hq : q 3 = i := Equiv.swap_apply_left _ _
-  have hk : q 4 ≠ i := by rw [← hq]; exact q.injective.ne (by decide)
+  have hk : q 4 ≠ i := by grind
   refine ⟨Equiv.swap (q 4) j * q, ?_, ?_⟩
   · change Equiv.swap (q 4) j (q 3) = i
-    rw [hq, Equiv.swap_apply_of_ne_of_ne hk.symm h]
+    grind
   · exact Equiv.swap_apply_left _ _
 
 lemma map_conj_tl {G : Type*} [Group G] (g : A →* G) (p : P) (u : L) :
@@ -205,16 +192,10 @@ lemma kills_factor {G : Type*} [Group G] [Finite G] (g : A →* G)
     have hh := map_conj_tl g t (d 3 0)
     rw [(hcom (d 3 0)).eq, mul_assoc, mul_inv_cancel, mul_one, act_d] at hh
     change g (T (d 3 0)) = g (T (d 4 0)) at hh
-    have hd : d 3 4 + d 4 0 = d 3 0 := by
-      apply Subtype.ext
-      funext i
-      change ((if i = 3 then (1 : ℤ) else 0) - (if i = 4 then 1 else 0)) +
-        ((if i = 4 then 1 else 0) - (if i = 0 then 1 else 0)) = _
-      change _ = (if i = 3 then 1 else 0) - (if i = 0 then 1 else 0)
-      ring
+    have hd : d 3 4 + d 4 0 = d 3 0 := by decide
     have hd' : T (d 3 4) * T (d 4 0) = T (d 3 0) := (tl.map_mul _ _).symm.trans (congrArg T hd)
     rw [← hd', g.map_mul] at hh
-    exact mul_right_cancel (hh.trans (one_mul _).symm)
+    simp_all
   have hall (i j : I) : g (T (d i j)) = 1 := by
     by_cases hij : i = j
     · subst j
@@ -225,7 +206,7 @@ lemma kills_factor {G : Type*} [Group G] [Finite G] (g : A →* G)
       rw [h34, mul_one, mul_inv_cancel, act_d, hp, hq] at hh
       exact hh.symm
   have htrans (u : L) : g (T u) = 1 := trans_mem g.ker (fun i => hall i 0) u
-  have ht' : g (pr t) = 1 := by rw [ht, htrans, one_pow, inv_one]
+  have ht' : g (pr t) = 1 := by simp_all
   have hs (p : P) : g (pr p) = 1 := by
     let f := g.comp pr
     change p ∈ f.ker
@@ -239,7 +220,7 @@ lemma kills_factor {G : Type*} [Group G] [Finite G] (g : A →* G)
       change f (Equiv.swap i j) = 1
       rw [← hc, f.map_mul, f.map_mul, f.map_inv]
       change g (pr q) * g (pr t) * (g (pr q))⁻¹ = 1
-      rw [ht', mul_one, mul_inv_cancel]
+      simp_all
     exact hk (mem_closure_isSwap'.mpr (Set.toFinite _))
   obtain ⟨l, p⟩ := y
   change g (⟨Multiplicative.ofAdd l.toAdd, p⟩ : A) = 1
@@ -269,7 +250,7 @@ lemma lf_range (i : Fin 2) : (lf i).range ≠ ⊤ := by
   intro a
   have ha : a ∈ (lf i).range := h.symm ▸ Subgroup.mem_top a
   obtain ⟨z, hz⟩ := ha
-  exact ⟨(if i = 0 then MonoidHom.id _ else swapC.toMonoidHom) z, hz⟩
+  tauto
 
 lemma virt : OMA.S_mo_238602.VirtuallyNilpotent A := by
   let R : A →* P := SemidirectProduct.rightHom

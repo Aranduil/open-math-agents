@@ -27,17 +27,7 @@ private lemma profiles (k : ℕ) :
   induction k with
   | zero =>
     have h : profile 0 (H 0 0) (H 0 (-1)) := by
-      constructor
-      · intro x y
-        change (x=0 ∧ y=0) ↔ H 0 0 (x,y)
-        constructor
-        · rintro ⟨rfl,rfl⟩; norm_num [H]
-        · intro z; dsimp [H] at z; omega
-      · intro x y
-        change False ↔ H 0 (-1) (x,y)
-        constructor
-        · exact False.elim
-        · intro z; dsimp [H] at z; omega
+      constructor <;> intro x y <;> simp [ball,H] <;> omega
     exact ⟨h, first 0 h⟩
   | succ k ih =>
     have h : profile (2*(k+1)) (H (-(k+1:ℕ)) (k+1)) (H (-(k+1:ℕ)) ((k+1:ℕ)-1 : ℤ)) := by
@@ -79,18 +69,11 @@ private noncomputable def polygon (b t j h : ℤ) : Finset (ℤ×ℤ) :=
 
 private lemma lowCount (b t j : ℤ) (_hj : 0≤j) (hw : j≤t-b) :
     ((sq b t).filter fun p => p.1+p.2 < 2*b+j).card = ((j+1).toNat).choose 2 := by
-  let f : (ℤ×ℤ) → ℤ×ℤ := fun p => (p.1-b,b+j-p.2)
-  have bij : Function.Bijective f := by
-    constructor
-    · rintro ⟨x,y⟩ ⟨u,v⟩ e
-      have ex := congrArg Prod.fst e
-      have ey := congrArg Prod.snd e
-      dsimp [f] at ex ey
-      exact Prod.ext (by dsimp; omega) (by dsimp; omega)
-    · rintro ⟨x,y⟩; exact ⟨(b+x,b+j-y),Prod.ext (by dsimp [f]; omega) (by dsimp [f]; omega)⟩
+  let f : (ℤ×ℤ) → ℤ×ℤ := fun p => (p.1,2*b+j-p.2)
+  have inv : Function.Involutive f := by intro p; simp [f]
   calc
-    _ = (((Icc 0 j) ×ˢ (Icc 0 j)).filter fun p => p.1<p.2).card := by
-      apply card_bijective f bij
+    _ = (((Icc b (b+j)) ×ˢ (Icc b (b+j))).filter fun p => p.1<p.2).card := by
+      apply card_bijective f inv.bijective
       rintro ⟨x,y⟩
       simp only [sq,f,mem_filter,mem_product,mem_Icc]
       omega
@@ -110,23 +93,14 @@ private theorem polyCount (b t j h : ℤ) (hj : 0≤j) (hh : 0≤h)
     (hjw : j≤t-b) (hhw : h≤t-b) :
     2*((polygon b t j h).card:ℚ) =
       2*((t:ℚ)-b+1)^2-((j:ℚ)+1)*j-((h:ℚ)+1)*h := by
-  let low := (sq b t).filter fun p => p.1+p.2 < 2*b+j
-  let high := (sq b t).filter fun p => 2*t-h < p.1+p.2
-  let middle := polygon b t j h
-  have dh : Disjoint low high := by
-    rw [disjoint_left]; rintro ⟨x,y⟩ h1 h2
-    simp only [low,high,mem_filter] at h1 h2; omega
-  have dm : Disjoint (low ∪ high) middle := by
-    rw [disjoint_left]; rintro ⟨x,y⟩ h1 h2
-    simp only [low,high,middle,polygon,mem_filter,mem_union] at h1 h2; omega
-  have cover : (low ∪ high) ∪ middle = sq b t := by
-    ext ⟨x,y⟩
-    by_cases hm : (x,y) ∈ sq b t
-    · simp [low,high,middle,polygon,hm]; omega
-    · simp [low,high,middle,polygon,hm]
-  have cardEq := congrArg Finset.card cover
-  rw [card_union_of_disjoint dm,card_union_of_disjoint dh] at cardEq
-  change ((sq b t).filter _).card + ((sq b t).filter _).card + (polygon b t j h).card = _ at cardEq
+  have cardEq : ((sq b t).filter fun p => p.1+p.2 < 2*b+j).card +
+      ((sq b t).filter fun p => 2*t-h < p.1+p.2).card +
+      (polygon b t j h).card = (sq b t).card := by
+    simp only [polygon,card_filter,←sum_add_distrib]
+    rw [show (sq b t).card = ∑ _ ∈ sq b t, 1 by simp]
+    apply sum_congr rfl
+    intro p _
+    split_ifs <;> omega
   rw [lowCount _ _ _ hj hjw,highCount _ _ _ hh hhw] at cardEq
   simp only [sq,card_product,Int.card_Icc] at cardEq
   have E := congrArg (fun k : ℕ => (k:ℚ)) cardEq
@@ -140,12 +114,8 @@ private theorem polyCount (b t j h : ℤ) (hj : 0≤j) (hh : 0≤h)
 private theorem mem_fullFaces {U D : Finset Pt} (p : Pt) :
     p ∈ fullFaces U D ↔ full U D p := by
   classical
-  simp only [fullFaces,mem_filter]
-  refine ⟨And.right,fun h => ⟨?_,h⟩⟩
-  have h0 := h.1 (0 : Dir)
-  have hp : p ∈ U := by change p - (0:Pt) ∈ U at h0; simpa using h0
-  apply mem_biUnion.mpr ⟨p,hp,?_⟩
-  exact mem_image.mpr ⟨0,mem_univ _,by simp [upFace,sh]⟩
+  simp only [fullFaces,mem_filter,mem_biUnion,mem_image,mem_univ,true_and]
+  exact ⟨And.right,fun z => ⟨⟨p-sh 0,z.1 0,0,by simp [upFace]⟩,z⟩⟩
 
 private theorem U_poly {U D b t} (h : Patch U D b t) :
     U = polygon b t (-b) t := by
@@ -225,114 +195,50 @@ private lemma exterior_pre {U D a b}
   obtain ⟨t,r,z⟩ := hb.2 M
   exact ⟨t,r.head h,z⟩
 
-private inductive Axis | x | y | xy
-
-private def height : Axis → Pt → ℤ
-  | .x,p => p.1
-  | .y,p => p.2
-  | .xy,p => p.1+p.2
-
-private def towards : Axis → Dir | .x | .xy => 1 | .y => 2
-
-private lemma height_move (a : Axis) (p : Pt) :
-    height a (p+sh (towards a)) = height a p + 1 ∧
-    height a (p-sh (towards a)) = height a p - 1 := by
-  cases a <;> simp [height,sh,towards] <;> omega
-
-private lemma height_mem {b t p} (h : H b t p) (a : Axis) :
-    b ≤ height a p ∧ height a p ≤ t := by
-  cases a <;> dsimp [height] <;> unfold H at h <;> omega
-
-private lemma missing {b t p} (h : ¬ H b t p) :
-    ∃ a : Axis, height a p < b ∨ t < height a p := by
-  by_contra! hn
-  apply h
-  have hx := hn .x
-  have hy := hn .y
-  have hz := hn .xy
-  exact ⟨hx.1,hx.2,hy.1,hy.2,hz.1,hz.2⟩
-
-private lemma abs_height (a : Axis) (p : Pt) :
-    |height a p| ≤ |p.1| + |p.2| := by
-  cases a
-  · exact le_add_of_nonneg_right (abs_nonneg _)
-  · exact le_add_of_nonneg_left (abs_nonneg _)
-  · exact abs_add_le _ _
-
-private lemma walk_escape {U D : Finset Pt} (Q : Pt → Prop) (f : Pt → ℤ)
-    (hU : ∀ p, Q p → p ∉ U) (hnorm : ∀ p, f p ≤ |p.1|+|p.2|)
-    (hs : ∀ p, Q p → ∃ q, Q q ∧ f p < f q ∧ route ch U D (.up p) (.up q))
-    (p : Pt) (hp : Q p) : Exterior ch U D (.up p) := by
-  refine ⟨hU p hp,fun M => ?_⟩
-  have go (n : ℕ) : ∃ q, Q q ∧ f p+n ≤ f q ∧ route ch U D (.up p) (.up q) := by
-    induction n with
-    | zero => exact ⟨p,hp,by simp,.refl⟩
-    | succ n ih =>
-      obtain ⟨q,hq,hf,hpath⟩ := ih
-      obtain ⟨w,hw,hle,hstep⟩ := hs q hq
-      exact ⟨w,hw,by omega,hpath.trans hstep⟩
-  obtain ⟨q,_,h,path⟩ := go (M+(-f p).toNat+1)
-  refine ⟨.up q,path,?_⟩
-  have := hnorm q
-  change (M:ℤ) < |q.1|+|q.2|
-  omega
-
+-- Each horizontal slice is an interval centred at (b+t-y)/2.
+-- From a missing triangle, move away from that centre along the same row.
 private lemma up_out {U D b t} (h : Patch U D b t) (p : Pt) (hp : p ∉ U) :
     Exterior ch U D (.up p) := by
-  obtain ⟨a,ha|ha⟩ := missing (fun e => hp ((h.1 _).mpr e))
-  · apply walk_escape (fun v => height a v < b) (fun v => -height a v) _ _ _ p ha
-    · intro v hv hm; have := (height_mem ((h.1 _).mp hm) a).1; omega
-    · intro v; exact (neg_le_abs _).trans (abs_height a v)
-    · intro v hv
-      let q := v - sh (towards a)
-      have hq : height a q = height a v-1 := (height_move a v).2
-      have vu : v ∉ U := fun z => by have := (height_mem ((h.1 _).mp z) a).1; omega
-      have qu : q ∉ U := fun z => by have := (height_mem ((h.1 _).mp z) a).1; omega
-      have qd : q ∉ D := fun z => by have := (height_mem ((h.2 _).mp z) a).1; omega
-      have da : downAt v (towards a)=q := rfl
-      have db : downAt q 0=q := by simp [downAt,sh]
-      refine ⟨q,by omega,by omega,?_⟩
-      have r1 := (neighbor_route (ch:=ch) v (towards a) vu (da ▸ qd)).1
-      have r2 := (neighbor_route (ch:=ch) q 0 qu (db ▸ qd)).2
-      rw [da] at r1; rw [db] at r2
-      exact r1.trans r2
-  · apply walk_escape (fun v => t < height a v) (height a) _ _ _ p ha
-    · intro v hv hm; have := (height_mem ((h.1 _).mp hm) a).2; omega
-    · intro v; exact (le_abs_self _).trans (abs_height a v)
-    · intro v hv
-      let q := v+sh (towards a)
-      have hq : height a q = height a v+1 := (height_move a v).1
-      have vu : v ∉ U := fun z => by have := (height_mem ((h.1 _).mp z) a).2; omega
-      have qu : q ∉ U := fun z => by have := (height_mem ((h.1 _).mp z) a).2; omega
-      have vd : v ∉ D := fun z => by have := (height_mem ((h.2 _).mp z) a).2; omega
-      have da : downAt v 0=v := by simp [downAt,sh]
-      have db : downAt q (towards a)=v := by simp [q,downAt]
-      refine ⟨q,by omega,by omega,?_⟩
-      have r1 := (neighbor_route (ch:=ch) v 0 vu (da ▸ vd)).1
-      have r2 := (neighbor_route (ch:=ch) q (towards a) qu (db ▸ vd)).2
-      rw [da] at r1; rw [db] at r2
-      exact r1.trans r2
+  rcases p with ⟨x,y⟩
+  have step (v : ℤ) (hv : (v,y) ∉ U) (hw : (v+1,y) ∉ U) :
+      route ch U D (.up (v,y)) (.up (v+1,y)) ∧ route ch U D (.up (v+1,y)) (.up (v,y)) := by
+    have hd : (v,y) ∉ D := fun m => hv (by simpa [sh] using all_down h _ m 0)
+    have a := neighbor_route (ch:=ch) (v,y) 0 hv (by simpa [downAt,sh] using hd)
+    have c := neighbor_route (ch:=ch) (v+1,y) 1 hw (by simpa [downAt,sh] using hd)
+    simp [downAt,sh] at a c
+    exact ⟨a.1.trans c.2,c.1.trans a.2⟩
+  let g (v : ℤ) := |2*v+y-b-t|
+  have go (n : ℕ) : ∃ v, (v,y) ∉ U ∧ (n : ℤ) ≤ g v ∧ route ch U D (.up (x,y)) (.up (v,y)) := by
+    induction n with
+    | zero => exact ⟨x,hp,by simp [g],.refl⟩
+    | succ n ih =>
+      obtain ⟨v,hv,hn,r⟩ := ih
+      have : (v-1,y) ∉ U ∧ g v < g (v-1) ∨ (v+1,y) ∉ U ∧ g v < g (v+1) := by
+        simp [h.1,H,g,abs_eq_max_neg] at hv ⊢
+        omega
+      rcases this with ⟨w,e⟩|⟨w,e⟩
+      · refine ⟨v-1,w,by omega,r.trans ?_⟩
+        simpa using (step (v-1) w (by simpa using hv)).2
+      exact ⟨v+1,w,by omega,r.trans (step v hv w).1⟩
+  refine ⟨hp,fun M => ?_⟩
+  obtain ⟨v,_,a,r⟩ := go (2*M+|b+t|.toNat+1)
+  refine ⟨.up (v,y),r,?_⟩
+  change (M:ℤ) < |v|+|y|
+  simp only [g,abs_eq_max_neg] at a ⊢
+  omega
 
 private lemma down_out {U D b t} (h : Patch U D b t) (v : Pt) :
     Exterior ch U D (.down v) ↔ v ∉ D := by
   refine ⟨fun e => e.1,fun hv => ?_⟩
-  obtain ⟨a,ha|ha⟩ := missing (fun z => hv ((h.2 _).mpr z))
-  · have hu : v ∉ U := fun z => by have := (height_mem ((h.1 _).mp z) a).1; omega
-    have eq : downAt v 0 = v := by simp [downAt,sh]
-    have path := (neighbor_route (ch:=ch) v 0 hu (eq ▸ hv)).2
-    rw [eq] at path
-    refine ⟨hv,fun M => ?_⟩
-    obtain ⟨z,rt,vz⟩ := (up_out (ch:=ch) h v hu).2 M
-    exact ⟨z,path.trans rt,vz⟩
-  · let q := v+sh (towards a)
-    have he := (height_move a v).1
-    have hq : q ∉ U := fun z => by have := (height_mem ((h.1 _).mp z) a).2; dsimp [q] at *; omega
-    have eq : downAt q (towards a) = v := by simp [q,downAt]
-    have path := (neighbor_route (ch:=ch) q (towards a) hq (eq ▸ hv)).2
-    rw [eq] at path
-    refine ⟨hv,fun M => ?_⟩
-    obtain ⟨z,rt,vz⟩ := (up_out (ch:=ch) h q hq).2 M
-    exact ⟨z,path.trans rt,vz⟩
+  obtain ⟨i,hi⟩ : ∃ i, v+sh i ∉ U := by
+    by_contra! z
+    simp [h.1,h.2,Fin.forall_fin_succ,sh,H] at z hv
+    omega
+  have a := (neighbor_route (ch:=ch) _ i hi (by simpa [downAt] using hv)).2
+  simp only [downAt,add_sub_cancel_right] at a
+  refine ⟨hv,fun M => ?_⟩
+  obtain ⟨w,r,m⟩ := (up_out (ch:=ch) h _ hi).2 M
+  exact ⟨w,a.trans r,m⟩
 
 end OMA.S_oeis_a087444
 namespace OMA.S_oeis_a087444
@@ -431,13 +337,7 @@ private theorem translated_out (S T : Finset Pt) (t : Pt)
   omega
 
 private theorem full_iff_mem (U D : Finset Pt) (f : Pt) :
-    full U D f ↔ f ∈ fullFaces U D := by
-  classical
-  simp only [fullFaces, mem_filter, mem_biUnion, mem_image, mem_univ, true_and]
-  constructor
-  · intro hf
-    exact ⟨⟨f-sh 0,hf.1 0,0,by simp [upFace]⟩,hf⟩
-  · exact And.right
+    full U D f ↔ f ∈ fullFaces U D := (mem_fullFaces f).symm
 
 private theorem hits_eq_sum {α : Type} [Fintype α] (p : α → Prop) :
     hits p = ∑ i : α, @ite ℕ (p i) (Classical.propDecidable _) 1 0 := by

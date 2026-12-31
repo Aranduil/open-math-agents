@@ -13,7 +13,7 @@ lemma tet_one (b : ℕ) : tet b 1 = b := by
   exact pow_one b
 
 lemma tet_pos (b : ℕ) (hb : 0 < b) : ∀ x, 0 < tet b x
-  | 0 => by show 0 < 1; exact Nat.one_pos
+  | 0 => by tauto
   | x + 1 => by rw [tet_succ]; exact pow_pos hb _
 
 lemma coprime_of_mem (n b x : ℕ) (hb : 0 < b) (hx : 1 ≤ x) (h : tet b x ≡ 1 [MOD n]) :
@@ -50,7 +50,7 @@ lemma not_mem (n b m : ℕ) (hb1 : ¬ b ≡ 1 [MOD n]) (hm : b ^ m ≡ 1 [MOD n]
 lemma witness (n : ℕ) (hn : 4 ≤ n) : ∃ q, Nat.Prime q ∧ 2 < q ∧ q < n ∧ n < 2 * q := by
   obtain ⟨q, hq, h1, h2⟩ := Nat.exists_prime_lt_and_le_two_mul (n / 2) (by omega)
   have hodd := hq.eq_two_or_odd
-  refine ⟨q, hq, ?_, ?_, ?_⟩ <;> omega
+  grind
 
 lemma lt_totient (n : ℕ) (hn : 4 ≤ n) : a n < Nat.totient n := by
   obtain ⟨q, hq, hq2, hqn, hnq⟩ := witness n hn
@@ -84,9 +84,7 @@ lemma lt_totient (n : ℕ) (hn : 4 ≤ n) : a n < Nat.totient n := by
     obtain ⟨hb0, hbn, x, hx, hxb⟩ := hb
     rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_range]
     exact ⟨hbn, (coprime_of_mem n b x hb0 hx hxb).symm⟩
-  have hq_in : q ∈ (T : Set ℕ) := by
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_range]
-    exact ⟨hqn, hcopn.symm⟩
+  have hq_in : q ∈ (T : Set ℕ) := by grind
   have hq_out : q ∉ {b : ℕ | 0 < b ∧ b < n ∧ ∃ x : ℕ, 1 ≤ x ∧ tet b x ≡ 1 [MOD n]} := by
     rintro ⟨_, _, x, hx, hxq⟩
     exact not_mem n q (Nat.totient n) hq1 (Nat.ModEq.pow_totient hcopn) hcopt x hx hxq
@@ -105,10 +103,9 @@ lemma a_two : a 2 = 1 := by
     constructor
     · rintro ⟨h1, h2, _⟩
       omega
-    · rintro rfl
-      exact ⟨by norm_num, by norm_num, 1, le_rfl, by decide⟩
+    · aesop
   unfold a
-  rw [h, Set.ncard_singleton]
+  simp_all
 
 lemma a_three : a 3 = 2 := by
   have h : {b : ℕ | 0 < b ∧ b < 3 ∧ ∃ x : ℕ, 1 ≤ x ∧ tet b x ≡ 1 [MOD 3]} = {1, 2} := by
@@ -118,10 +115,10 @@ lemma a_three : a 3 = 2 := by
     · rintro ⟨h1, h2, _⟩
       omega
     · rintro (rfl | rfl)
-      · exact ⟨by norm_num, by norm_num, 1, le_rfl, by decide⟩
+      · tauto
       · exact ⟨by norm_num, by norm_num, 2, by norm_num, by decide⟩
   unfold a
-  rw [h, Set.ncard_pair (by norm_num)]
+  simp_all
 
 end A343073Sol
 
@@ -137,4 +134,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343073.main := by
   · rintro (rfl | rfl)
     · exact ⟨le_rfl, by rw [A343073Sol.a_two]; decide⟩
     · exact ⟨by norm_num, by rw [A343073Sol.a_three]; decide⟩
-

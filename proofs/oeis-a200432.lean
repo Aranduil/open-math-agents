@@ -1,630 +1,314 @@
 import OMAStatements.S_oeis_a200432
-import Mathlib
 
-/-!
-# A generating function for constrained five-term arrays
+open OMA.S_oeis_a200432 PowerSeries Finset
 
-Credit: @jacklarmer
+private abbrev V := Fin 5 → ℤ
+private noncomputable abbrev D (n : ℕ) := Icc (-(n:ℤ)) n
+private abbrev test (w : V) := (∑ i,w i)=0 ∧
+  (∀ i : Fin 4, w i.castSucc + w i.succ ≠ 0) ∧
+  ∀ i : Fin 3, w i.castSucc.castSucc + w i.succ.castSucc + w i.succ.succ ≠ 0
+private noncomputable def A (n : ℕ) := (Fintype.piFinset fun _ : Fin 5 => D n).filter test
+private lemma cardA (n : ℕ) : a n = #(A n) := rfl
 
-On the zero-sum slice of the box, a consecutive triple vanishes exactly when
-the complementary pair vanishes. Inclusion-exclusion over the five edges of
-the cycle reduces the count to unrestricted zero-sum boxes in dimensions
-three and five. The coefficients of finite geometric series count these
-boxes. Substitution gives a quartic, whose fifth finite difference gives
-the numerator of the conjectured generating function.
--/
+-- Think of a word as the increments of a closed walk. Splitting
+-- each height into quotient and remainder modulo n makes validity
+-- depend on the remainders only through their relative order.
+private abbrev Q := Fin 5 → Fin 11
+private abbrev ok {m : ℕ} (q : Q) (x : Fin 5 → Fin (m+1)) :=
+  let le (i j : Fin 5) := (q i).val < (q j).val+1 ∨
+    (q i).val = (q j).val+1 ∧ x i ≤ x j
+  let eq (i j : Fin 5) := q i = q j ∧ x i = x j
+  (q 0).val = 5 ∧ x 0 = 0 ∧
+    (∀ i : Fin 5,le i (i+1) ∧ le (i+1) i) ∧
+    (∀ i : Fin 4,¬eq (i.castSucc+2) i.castSucc) ∧
+    ∀ i : Fin 3,¬eq (i.castSucc.castSucc+3) i.castSucc.castSucc
 
-namespace A200432Proof
+private def b (q : Q) (m : ℕ) := #{x : Fin 5 → Fin (m+1) | ok q x}
+private def ranks (q : Q) (j : ℕ) := #{x : Fin 5 → Fin (j+1) | ok q x ∧ Function.Surjective x}
 
-noncomputable def box (k n : ℕ) : Finset (Fin k → ℤ) :=
-  Fintype.piFinset fun _ => Finset.Icc (-(n : ℤ)) n
-
-noncomputable def zeroSet (k n : ℕ) : Finset (Fin k → ℤ) :=
-  (box k n).filter fun v => ∑ i, v i = 0
-
-def edge (i : Fin 5) (v : Fin 5 → ℤ) : ℤ := v i + v (i + 1)
-
-noncomputable def maskSet (n m : ℕ) : Finset (Fin 5 → ℤ) :=
-  (zeroSet 5 n).filter fun v => ∀ i : Fin 5, m.testBit i.val = true → edge i v = 0
-
-end A200432Proof
-
-namespace A200432Proof
-
-lemma cyclic_nonzero_iff (v : Fin 5 → ℤ) (hz : ∑ i, v i = 0) :
-    ((∀ i : Fin 4, v i.castSucc + v i.succ ≠ 0) ∧
-      (∀ i : Fin 3, v i.castSucc.castSucc + v i.succ.castSucc + v i.succ.succ ≠ 0)) ↔
-      ∀ i : Fin 5, v i + v (i + 1) ≠ 0 := by
-  have hsum : v 0 + v 1 + v 2 + v 3 + v 4 = 0 := by
-    simpa [Fin.sum_univ_succ, add_assoc] using hz
-  constructor
-  · rintro ⟨hp, ht⟩ i
-    fin_cases i
-    · exact hp 0
-    · exact hp 1
-    · exact hp 2
-    · exact hp 3
-    · have hmid : v 1 + v 2 + v 3 ≠ 0 := ht 1
-      change v 4 + v 0 ≠ 0
-      omega
-  · intro h
+-- The image always contains zero. Rank the remaining elements
+-- consecutively, in order, starting at one.
+private lemma byImage (q : Q) (m : ℕ) (s : Finset (Fin (m+1))) (hs : 0 ∉ s) :
+    #{x ∈ {x : Fin 5 → Fin (m+1) | ok q x} | (univ.image x).erase 0 = s} = ranks q #s := by
+  let e := (insert 0 s).orderIsoOfFin (card_insert_of_notMem hs)
+  let f : Fin (#s+1) → Fin (m+1) := fun i => e i
+  have hf : StrictMono f := fun _ _ h => e.strictMono h
+  have h0 : f 0 = 0 := by
+    obtain ⟨i,hi⟩ := e.surjective ⟨0,mem_insert_self _ _⟩
+    apply le_antisymm _ (Fin.zero_le _)
+    exact (hf.monotone (Fin.zero_le i)).trans (by simp [f,hi])
+  have preserve (x : Fin 5 → Fin (#s+1)) : ok q (f ∘ x) ↔ ok q x := by
+    simp only [ok,Function.comp_apply,hf.le_iff_le,← h0,hf.injective.eq_iff]
+  have image (x : Fin 5 → Fin (m+1)) (h : ok q x) :
+      (univ.image x).erase 0 = s ↔ univ.image x = insert 0 s := by
     constructor
-    · intro i
-      fin_cases i
-      · exact h 0
-      · exact h 1
-      · exact h 2
-      · exact h 3
-    · intro i
-      fin_cases i
-      · have hedge : v 3 + v 4 ≠ 0 := h 3
-        change v 0 + v 1 + v 2 ≠ 0
-        omega
-      · have hedge : v 4 + v 0 ≠ 0 := h 4
-        change v 1 + v 2 + v 3 ≠ 0
-        omega
-      · have hedge : v 0 + v 1 ≠ 0 := h 0
-        change v 2 + v 3 + v 4 ≠ 0
-        omega
+    · intro a
+      rw [← a,insert_erase (show 0 ∈ univ.image x from mem_image.mpr ⟨0,mem_univ _,h.2.1⟩)]
+    intro a
+    rw [a,erase_insert hs]
+  symm
+  refine card_bij (fun x _ => f ∘ x) ?_ (fun x _ y _ h => funext fun i =>
+    hf.injective (congrFun h i)) ?_
+  · intro x hx
+    simp only [mem_filter,mem_univ,true_and,preserve] at hx ⊢
+    refine ⟨hx.1,(image _ ((preserve _).mpr hx.1)).mpr ?_⟩
+    ext y
+    simp only [mem_image,mem_univ,true_and]
+    refine ⟨by rintro ⟨i,rfl⟩; exact (e (x i)).property, fun h => ?_⟩
+    obtain ⟨i,hi⟩ := hx.2 (e.symm ⟨y,h⟩)
+    exact ⟨i,by simp [f,hi]⟩
+  intro x hx
+  simp only [mem_filter,mem_univ,true_and] at hx
+  have a := (image _ hx.1).mp hx.2
+  let g (i) : ↥(insert 0 s) := ⟨x i, a ▸ mem_image_of_mem x (mem_univ i)⟩
+  have sur : Function.Surjective g := by
+    intro y
+    obtain ⟨i,_,h⟩ := mem_image.mp (a.symm ▸ y.property : y.val ∈ univ.image x)
+    exact ⟨i,Subtype.ext h⟩
+  have h : f ∘ (e.symm ∘ g) = x := by ext i; simp [f,g]
+  exact ⟨_,mem_filter.mpr ⟨mem_univ _,(preserve _).mp (h.symm ▸ hx.1),e.symm.surjective.comp sur⟩,h⟩
 
-end A200432Proof
+private lemma decomp (q : Q) (m : ℕ) : b q m = ∑ j ∈ range 5, m.choose j * ranks q j := by
+  let T : Finset (Finset (Fin (m+1))) := {s | 0 ∉ s ∧ #s < 5}
+  have h : ∀ s ∈ T,#s ∈ range 5 := fun s hs => mem_range.mpr (mem_filter.mp hs).2.2
+  rw [b,card_eq_sum_card_fiberwise (t:=T) (f:=fun x => (univ.image x).erase 0)]
+  · refine (sum_congr rfl fun s hs => byImage q m s (mem_filter.mp hs).2.1).trans ?_
+    rw [← sum_fiberwise_of_maps_to h (fun s => ranks q #s)]
+    refine sum_congr rfl fun j hj => ?_
+    have e : {s ∈ T | #s = j} = powersetCard j (univ.erase 0) := by
+      ext s
+      simp [T,Finset.subset_iff]
+      grind
+    rw [sum_congr rfl (g:=fun _ => ranks q j) (fun s hs => congrArg (ranks q) (mem_filter.mp hs).2),
+      sum_const,smul_eq_mul,e,card_powersetCard,card_erase_of_mem (mem_univ _),card_univ,Fintype.card_fin]
+    rfl
+  intro x hx
+  have h0 : 0 ∈ univ.image x := mem_image.mpr ⟨0,mem_univ _,(mem_filter.mp hx).2.2.1⟩
+  refine mem_filter.mpr ⟨mem_univ _,notMem_erase _ _,?_⟩
+  rw [card_erase_of_mem h0]
+  have hle : #(univ.image x) ≤ 5 := card_image_le.trans (by simp)
+  omega
 
-namespace A200432Proof
+open fwdDiff Function
+private lemma vanish (q : Q) (u : ℕ) : Δ_[1] ^[5] (fun n => (b q n:ℤ)) u=0 := by
+  have eq : (fun n => (b q n:ℤ))=∑ j ∈ range 5,
+      (ranks q j:ℤ) • (fun n => (n.choose j:ℤ)) := by
+    funext n
+    rw [decomp,Nat.cast_sum,Finset.sum_apply]
+    exact sum_congr rfl fun j _ => by rw [Nat.cast_mul,Pi.smul_apply,smul_eq_mul,mul_comm]
+  rw [eq,fwdDiff_iter_finsetSum,Finset.sum_apply]
+  refine sum_eq_zero fun j hj => ?_
+  obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_lt (mem_range.mp hj)
+  rw [fwdDiff_iter_const_smul,show 5=k+1+j by omega,iterate_add_apply,
+    show Δ_[1] ^[j] (fun n => (n.choose j:ℤ))=(fun _ => 1) by
+      simpa using fwdDiff_iter_choose 0 j,iterate_succ_apply,fwdDiff_const]
+  simp [fwdDiff_iter_eq_sum_shift]
 
-def ieCoeff (m : ℕ) : ℤ :=
-  (-1) ^ ((Finset.univ : Finset (Fin 5)).filter (fun i => m.testBit i.val)).card
+private lemma cmpH {m : ℕ} (a b : Fin 11) (u v : Fin (m+1)) (d : ℕ) :
+    (m+1)*a.val+u.val ≤ (m+1)*b.val+v.val+d*(m+1) ↔
+      a.val < b.val+d ∨ a.val = b.val+d ∧ u ≤ v := by
+  rw [show (m+1)*b.val+v.val+d*(m+1)=(m+1)*(b.val+d)+v.val by ring]
+  rcases lt_trichotomy a.val (b.val+d) with h|h|h
+  · have w := Nat.mul_le_mul_left (m+1) h
+    rw [Nat.mul_succ] at w
+    omega
+  · rw [h];omega
+  have w := Nat.mul_le_mul_left (m+1) h
+  rw [Nat.mul_succ] at w
+  omega
 
-set_option maxRecDepth 50000 in
+
+private def pref (w : V) : V :=
+  ![0,w 0,w 0+w 1,w 0+w 1+w 2,w 0+w 1+w 2+w 3]
+private def stepV (p : V) : V := fun i => p (i+1)-p i
+private abbrev path (n : ℕ) (p : V) :=
+  p 0=0 ∧ (∀ i : Fin 5,p i ≤ p (i+1)+n ∧ p (i+1) ≤ p i+n) ∧
+    (∀ i : Fin 4,p (i.castSucc+2) ≠ p i.castSucc) ∧
+    ∀ i : Fin 3,p (i.castSucc.castSucc+3) ≠ p i.castSucc.castSucc
+
+private lemma back (w : V) (e : ∑ i,w i=0) : stepV (pref w)=w := by
+  simp [Fin.sum_univ_succ] at e
+  funext i
+  fin_cases i <;> simp [stepV,pref]
+  linarith! only [e]
+
+private lemma forwardV (p : V) (h : p 0=0) : pref (stepV p)=p := by
+  funext i
+  fin_cases i <;> simp [pref,stepV,h]
+
+private lemma legal (n : ℕ) (p : V) (h : p 0=0) : stepV p ∈ A n ↔ path n p := by
+  have pair (i : Fin 4) : stepV p i.castSucc + stepV p i.succ=p (i.castSucc+2)-p i.castSucc := by
+    fin_cases i <;> unfold stepV <;> ring!
+  have triple (i : Fin 3) : stepV p i.castSucc.castSucc + stepV p i.succ.castSucc +
+      stepV p i.succ.succ=p (i.castSucc.castSucc+3)-p i.castSucc.castSucc := by
+    fin_cases i <;> unfold stepV <;> ring!
+  have sum : ∑ i,stepV p i=0 := by simp [stepV,Fin.sum_univ_succ];ring!
+  have bound (i : Fin 5) : stepV p i ∈ D n ↔ p i ≤ p (i+1)+n ∧ p (i+1) ≤ p i+n := by
+    rw [mem_Icc,stepV];omega
+  simp only [A,test,path,mem_filter,Fintype.mem_piFinset,h,bound,pair,triple,sum,sub_ne_zero,true_and]
+
+private def H {m : ℕ} (q : Q) (x : Fin 5 → Fin (m+1)) (i : Fin 5) : ℤ :=
+  (m+1:ℤ)*(q i).val + (x i).val - 5*(m+1:ℤ)
+
+private lemma recov {m : ℕ} (q : Q) (x : Fin 5 → Fin (m+1)) (i : Fin 5) : (H q x i + 5*(m+1:ℤ))/(m+1:ℤ) = (q i).val := by
+  rw [H,sub_add_cancel,mul_comm,add_comm,Int.add_mul_ediv_right _ _ (by omega),
+      Int.ediv_eq_zero_of_lt (by omega) (by omega),zero_add]
+
+private lemma liftH {m : ℕ} (q : Q) (x : Fin 5 → Fin (m+1)) :
+    path (m+1) (H q x) ↔ ok q x := by
+  have le (i j : Fin 5) : H q x i ≤ H q x j+↑(m+1) ↔
+      (q i).val < (q j).val+1 ∨ (q i).val = (q j).val+1 ∧ x i ≤ x j := by
+    have e := cmpH (q i) (q j) (x i) (x j) 1
+    rw [one_mul] at e
+    unfold H
+    rw [← e]
+    zify
+    omega
+  have eq (i j) : H q x i = H q x j ↔ q i=q j ∧ x i=x j := by
+    constructor
+    · intro a
+      have e := recov q x i
+      rw [a,recov] at e
+      unfold H at a
+      rw [e] at a
+      omega
+    rintro ⟨e,b⟩;rw [H,H,e,b]
+  have zero : H q x 0=0 ↔ (q 0).val=5 ∧ x 0=0 := by
+    constructor
+    · intro a
+      have e := recov q x 0
+      rw [a,zero_add,Int.mul_ediv_cancel _ (show (m+1:ℤ) ≠ 0 by omega)] at e
+      unfold H at a
+      rw [← e] at a
+      rw [mul_comm] at a
+      rw [← Fin.val_eq_zero_iff]
+      omega
+    rintro ⟨e,b⟩
+    simp [H,e,b,mul_comm]
+  rw [path,zero]
+  simp only [le,ne_eq,eq,ok,and_assoc]
+
+private lemma counts (m : ℕ) : (a (m+1):ℤ)=∑ q : Q,(b q m:ℤ) := by
+  let U : Q → Finset (Fin 5 → Fin (m+1)) := fun q => {x | ok q x}
+  have mem (y : Σ _ : Q, Fin 5 → Fin (m+1)) :
+      y ∈ univ.sigma U ↔ path (m+1) (H y.1 y.2) := by simp [U,liftH]
+  rw [cardA,← Nat.cast_sum,Nat.cast_inj]
+  change _ = ∑ q : Q, #(U q)
+  rw [← card_sigma]
+  symm
+  refine card_bij (fun y _ => stepV (H y.1 y.2)) ?_ ?_ ?_
+  · intro y hy
+    have h := (mem _).mp hy
+    exact (legal _ _ h.1).mpr h
+  · rintro ⟨q,x⟩ ha ⟨r,y⟩ hb e
+    have z := congrArg pref e
+    rw [forwardV _ ((mem _).mp ha).1,forwardV _ ((mem _).mp hb).1] at z
+    change H q x=H r y at z
+    have qr : q=r := by
+      funext i
+      have w := recov q x i
+      rw [z,recov] at w
+      omega
+    subst r
+    have xy : x=y := by
+      funext i
+      have w := congrFun z i
+      unfold H at w
+      omega
+    rw [xy]
+  intro w hw
+  have h := mem_filter.mp hw
+  have eq := back w h.2.1
+  have p := (legal (m+1) (pref w) rfl).mp (by rw [eq];exact hw)
+  let t (i) := pref w i+5*(m+1:ℤ)
+  have ht (i) : 0 ≤ t i ∧ t i < 11*(m+1:ℤ) := by
+    have hb := Fintype.mem_piFinset.mp h.1
+    simp [D,Fin.forall_fin_succ] at hb
+    fin_cases i <;> simp [t,pref] <;> omega
+  let q : Q := fun i => ⟨(t i/(m+1:ℤ)).toNat,by
+    have := (Int.ediv_lt_iff_lt_mul (show (0:ℤ) < m+1 by omega)).mpr (ht i).2
+    omega⟩
+  let x : Fin 5 → Fin (m+1) := fun i => ⟨(t i%(m+1:ℤ)).toNat,by
+    have := Int.emod_lt_of_pos (t i) (show (0:ℤ) < m+1 by omega)
+    omega⟩
+  have z : H q x=pref w := by
+    funext i
+    simp only [H,q,x,Int.toNat_of_nonneg (Int.ediv_nonneg (ht i).1 (by omega : (0:ℤ) ≤ m+1)),
+      Int.toNat_of_nonneg (Int.emod_nonneg _ (by omega : (m+1:ℤ) ≠ 0))]
+    have := Int.emod_add_mul_ediv (t i) (m+1:ℤ)
+    unfold t at *
+    omega
+  refine ⟨⟨q,x⟩,(mem _).mpr ?_,?_⟩
+  · exact z.symm ▸ p
+  change stepV (H q x)=w
+  rw [z,eq]
+
+-- In the finite checks, remember just the sum and last two letters.
+private def forceZ (s : ℤ) (f : ℤ → ℕ) : ℕ :=
+  match s with
+  | .ofNat k => Nat.casesOn k (f 0) (fun i => f (.ofNat (i+1)))
+  | .negSucc k => Nat.casesOn k (f (-1)) (fun i => f (.negSucc (i+1)))
+private lemma forceZ_eq (s : ℤ) (f : ℤ → ℕ) : forceZ s f = f s := by
+  cases s with
+  | ofNat k | negSucc k => cases k <;> rfl
+
+private noncomputable def W (n : ℕ) : ℕ → ℤ → ℤ → ℤ → ℕ
+  | 0,s,_,_ => if s=0 then 1 else 0
+  | k+1,s,u,v => ∑ z ∈ D n, if v+z ≠ 0 ∧ u+v+z ≠ 0 then
+      forceZ (s+z) (fun t => W n k t v z) else 0
+private noncomputable def T (n : ℕ) :=
+  ∑ u ∈ D n,∑ v ∈ D n,if u+v ≠ 0 then W n 3 (u+v) u v else 0
+
 set_option maxHeartbeats 2000000 in
-private lemma mask_indicator : ∀ b : Fin 5 → Bool,
-    (if ∀ i, b i = false then (1 : ℤ) else 0) =
-      ∑ m ∈ Finset.range 32, ieCoeff m *
-        (if ∀ i : Fin 5, m.testBit i.val = true → b i = true then (1 : ℤ) else 0) := by
+private lemma countT (n : ℕ) : a n=T n := by
+  let L (k : ℕ) := Fintype.piFinset (fun _ : Fin k => D n)
+  have split {k : ℕ} (f : (Fin (k+1) → ℤ) → ℕ) :
+      ∑ x ∈ L (k+1),f x=∑ u ∈ D n,∑ y ∈ L k,f (Fin.cons u y) := by
+    rw [← sum_product']
+    symm
+    refine sum_equiv (Fin.consEquiv (fun _ => ℤ)) ?_ (fun _ _ => rfl)
+    rintro ⟨u,y⟩
+    simp [L,Fintype.mem_piFinset,Fin.forall_fin_succ]
+  have emp : L 0 = {0} := by ext x; simp only [L,Fintype.mem_piFinset,IsEmpty.forall_iff,mem_singleton,Subsingleton.elim x 0]
+  rw [cardA,A,card_filter]
+  change (∑ x ∈ L 5,if test x then 1 else 0)=_
+  simp only [split,emp,sum_singleton,test,Fin.forall_fin_succ,Fin.sum_univ_succ,Fin.cons_zero,
+    Fin.cons_succ,Fin.castSucc_zero,Fin.castSucc_succ,T,W,forceZ_eq,ite_sum_zero]
+  iterate 5 refine sum_congr rfl fun _ _ => ?_
+  simp only [Fintype.sum_empty,IsEmpty.forall_iff,and_true,add_zero,
+    ← add_assoc,← ite_and]
+  exact if_congr (by grind only) rfl rfl
+
+set_option maxHeartbeats 30000000 in
+private lemma vals : a 0=0 ∧ a 1=0 ∧ a 2=80 ∧ a 3=520 ∧ a 4=1830 ∧ a 5=4750 := by
+  simp only [countT]
   decide +kernel
 
-lemma inclusion (n : ℕ) : (OMA.S_oeis_a200432.a n : ℤ) =
-    ∑ m ∈ Finset.range 32, ieCoeff m * ((maskSet n m).card : ℤ) := by
-  have hcard : OMA.S_oeis_a200432.a n =
-      ((zeroSet 5 n).filter (fun v => ∀ i, edge i v ≠ 0)).card := by
-    unfold OMA.S_oeis_a200432.a zeroSet box
-    congr 1
-    ext v
-    simp only [Finset.mem_filter]
-    constructor
-    · rintro ⟨hv, hz, h⟩
-      exact ⟨⟨hv, hz⟩, (cyclic_nonzero_iff v hz).mp h⟩
-    · rintro ⟨⟨hv, hz⟩, h⟩
-      exact ⟨hv, hz, (cyclic_nonzero_iff v hz).mpr h⟩
-  rw [hcard, Finset.natCast_card_filter]
-  calc
-    _ = ∑ v ∈ zeroSet 5 n, ∑ m ∈ Finset.range 32, ieCoeff m *
-          (if ∀ i : Fin 5, m.testBit i.val = true → edge i v = 0 then (1 : ℤ) else 0) := by
-      apply Finset.sum_congr rfl
-      intro v hv
-      simpa using mask_indicator (fun i => decide (edge i v = 0))
-    _ = _ := by
-      rw [Finset.sum_comm]
-      apply Finset.sum_congr rfl
-      intro m hm
-      simp only [← Finset.mul_sum, Finset.sum_boole, maskSet]
+private lemma recA (n : ℕ) (hn : 5 < n) : (a n:ℤ) = 5*a (n-1) - 10*a (n-2) + 10*a (n-3) - 5*a (n-4) + a (n-5) := by
+  obtain ⟨m,rfl⟩ : ∃ m,n=m+6 := ⟨n-6,by omega⟩
+  have z : Δ_[1] ^[5] (fun i => (a (i+1):ℤ)) m=0 := by
+    have e : (fun i => (a (i+1):ℤ))=∑ q : Q,(fun i => (b q i:ℤ)) := by
+      funext i
+      rw [Finset.sum_apply,counts]
+    rw [e,fwdDiff_iter_finsetSum,Finset.sum_apply]
+    exact sum_eq_zero fun q _ => vanish q m
+  rw [fwdDiff_iter_eq_sum_shift] at z
+  norm_num [sum_range_succ,Nat.choose,smul_eq_mul] at z
+  simp (disch:=omega) [Nat.add_sub_assoc]
+  linear_combination z
 
-end A200432Proof
-
-namespace A200432Proof
-
-private theorem rot_mem (n m k : ℕ) (d : Fin 5)
-    (hb : ∀ i : Fin 5, k.testBit i.val = m.testBit (i + d).val)
-    (v : Fin 5 → ℤ) (hv : v ∈ maskSet n m) :
-    (fun i => v (i + d)) ∈ maskSet n k := by
-  simp only [maskSet, zeroSet, box, Finset.mem_filter, Fintype.mem_piFinset] at hv ⊢
-  refine ⟨⟨fun i => hv.1.1 (i + d), ?_⟩, ?_⟩
-  · exact (Equiv.sum_comp (Equiv.addRight d) v).trans hv.1.2
-  · intro i hi
-    have he := hv.2 (i + d) ((hb i).symm.trans hi)
-    simpa only [edge, add_right_comm i 1 d] using he
-
-theorem mask_card_rot (n m k : ℕ) (d : Fin 5)
-    (hb : ∀ i : Fin 5, k.testBit i.val = m.testBit (i + d).val) :
-    (maskSet n m).card = (maskSet n k).card := by
-  refine Finset.card_nbij' (fun v i => v (i + d)) (fun v i => v (i + -d))
-    (fun v hv => rot_mem n m k d hb v hv) ?_ ?_ ?_
-  · intro v hv
-    apply rot_mem n k m (-d) _ v hv
-    intro i
-    simpa [add_assoc] using (hb (i + -d)).symm
-  · intro v _
-    funext i
-    simp [add_assoc]
-  · intro v _
-    funext i
-    simp [add_assoc]
-
-def orbitRep : ℕ → ℕ
-  | 0 => 0
-  | 1 | 2 | 4 | 8 | 16 => 1
-  | 3 | 6 | 12 | 17 | 24 => 3
-  | 5 | 9 | 10 | 18 | 20 => 5
-  | 7 | 14 | 19 | 25 | 28 => 7
-  | 11 | 13 | 21 | 22 | 26 => 11
-  | 15 | 23 | 27 | 29 | 30 => 15
-  | 31 => 31
-  | _ => 0
-
-theorem mask_card_rep (n m : ℕ) (hm : m < 32) :
-    (maskSet n m).card = (maskSet n (orbitRep m)).card := by
-  have cert : ∀ a : Fin 32, ∃ d : Fin 5, ∀ i : Fin 5,
-      (orbitRep a.val).testBit i.val = a.val.testBit (i + d).val := by decide
-  obtain ⟨d, hd⟩ := cert ⟨m, hm⟩
-  exact mask_card_rot n m (orbitRep m) d hd
-
-end A200432Proof
-
-namespace A200432Proof
-
-private noncomputable def maskInterval (n : ℕ) : Finset ℤ := Finset.Icc (-(n : ℤ)) n
-
-private lemma maskInterval_card (n : ℕ) : (maskInterval n).card = 2*n+1 := by
-  rw [maskInterval, Int.card_Icc]
-  omega
-
-private lemma memMask1 (n : ℕ) (v : Fin 5 → ℤ) :
-    v ∈ maskSet n 1 ↔ v ∈ zeroSet 5 n ∧ (v 0 + v 1 = 0) := by
-  rw [maskSet, Finset.mem_filter]
-  apply and_congr_right
-  intro _
-  constructor
-  · intro h
-    exact h 0 (by decide)
-  · intro h i
-    fin_cases i
-    · exact fun _ => h
-    · exact fun hb => nomatch hb
-    · exact fun hb => nomatch hb
-    · exact fun hb => nomatch hb
-    · exact fun hb => nomatch hb
-
-private lemma memMask3 (n : ℕ) (v : Fin 5 → ℤ) :
-    v ∈ maskSet n 3 ↔ v ∈ zeroSet 5 n ∧ (v 0 + v 1 = 0 ∧ v 1 + v 2 = 0) := by
-  rw [maskSet, Finset.mem_filter]
-  apply and_congr_right
-  intro _
-  constructor
-  · intro h
-    exact ⟨h 0 (by decide), h 1 (by decide)⟩
-  · intro h i
-    fin_cases i
-    · exact fun _ => h.1
-    · exact fun _ => h.2
-    · exact fun hb => nomatch hb
-    · exact fun hb => nomatch hb
-    · exact fun hb => nomatch hb
-
-private lemma memMask5 (n : ℕ) (v : Fin 5 → ℤ) :
-    v ∈ maskSet n 5 ↔ v ∈ zeroSet 5 n ∧ (v 0 + v 1 = 0 ∧ v 2 + v 3 = 0) := by
-  rw [maskSet, Finset.mem_filter]
-  apply and_congr_right
-  intro _
-  constructor
-  · intro h
-    exact ⟨h 0 (by decide), h 2 (by decide)⟩
-  · intro h i
-    fin_cases i
-    · exact fun _ => h.1
-    · exact fun hb => nomatch hb
-    · exact fun _ => h.2
-    · exact fun hb => nomatch hb
-    · exact fun hb => nomatch hb
-
-theorem card_mask_one (n : ℕ) :
-    (maskSet n 1).card = (2*n+1) * (zeroSet 3 n).card := by
-  rw [← maskInterval_card n, ← Finset.card_product]
-  refine Finset.card_nbij' (fun v : Fin 5 → ℤ => (v 0, ![v 2,v 3,v 4]))
-    (fun p : ℤ × (Fin 3 → ℤ) => ![p.1,-p.1,p.2 0,p.2 1,p.2 2]) ?_ ?_ ?_ ?_
-  · intro v hv
-    simp [memMask1, zeroSet, box, maskInterval, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv ⊢
-    omega
-  · rintro ⟨a,v⟩ hv
-    simp [memMask1, zeroSet, box, maskInterval, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv ⊢
-    omega
-  · intro v hv
-    simp [memMask1, zeroSet, box, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv
-    funext i
-    fin_cases i <;> simp [Fin.isValue]
-    omega
-  · rintro ⟨a,v⟩ _
-    apply Prod.ext
-    · rfl
-    funext i
-    fin_cases i <;> rfl
-
-theorem card_mask_three (n : ℕ) : (maskSet n 3).card = (zeroSet 3 n).card := by
-  refine Finset.card_nbij' (fun v : Fin 5 → ℤ => ![v 0,v 3,v 4])
-    (fun v : Fin 3 → ℤ => ![v 0,-v 0,v 0,v 1,v 2]) ?_ ?_ ?_ ?_
-  · intro v hv
-    simp [memMask3, zeroSet, box, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv ⊢
-    omega
-  · intro v hv
-    simp [memMask3, zeroSet, box, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv ⊢
-    omega
-  · intro v hv
-    simp [memMask3, zeroSet, box, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv
-    funext i
-    fin_cases i <;> simp [Fin.isValue] <;> omega
-  · intro v _
-    funext i
-    fin_cases i <;> rfl
-
-theorem card_mask_five (n : ℕ) : (maskSet n 5).card = (2*n+1)^2 := by
-  rw [pow_two, ← maskInterval_card n, ← Finset.card_product]
-  refine Finset.card_nbij' (fun v : Fin 5 → ℤ => (v 0, v 2))
-    (fun p : ℤ × ℤ => ![p.1,-p.1,p.2,-p.2,0]) ?_ ?_ ?_ ?_
-  · intro v hv
-    simp [memMask5, zeroSet, box, maskInterval, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv ⊢
-    omega
-  · rintro ⟨a,b⟩ hv
-    simp [memMask5, zeroSet, box, maskInterval, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv ⊢
-    omega
-  · intro v hv
-    simp [memMask5, zeroSet, box, Fin.forall_fin_succ, Fin.sum_univ_succ, Fin.isValue] at hv
-    funext i
-    fin_cases i <;> simp [Fin.isValue] <;> omega
-  · intro p _
-    rfl
-
-end A200432Proof
-
-namespace A200432Proof
-
-private theorem edge_data {n m : ℕ} {v : Fin 5 → ℤ} (hv : v ∈ maskSet n m) :
-    (∀ i, -(n : ℤ) ≤ v i ∧ v i ≤ n) ∧
-    v 0 + v 1 + v 2 + v 3 + v 4 = 0 ∧
-    ∀ i : Fin 5, m.testBit i.val = true → edge i v = 0 := by
-  simp only [maskSet, zeroSet, box, Finset.mem_filter, Fintype.mem_piFinset,
-    Finset.mem_Icc] at hv
-  exact ⟨hv.1.1, by simpa [Fin.sum_univ_succ, add_assoc] using hv.1.2, hv.2⟩
-
-private theorem edge_intro {n m : ℕ} {v : Fin 5 → ℤ}
-    (bounds : ∀ i, -(n : ℤ) ≤ v i ∧ v i ≤ n)
-    (total : v 0 + v 1 + v 2 + v 3 + v 4 = 0)
-    (edges : ∀ i : Fin 5, m.testBit i.val = true → edge i v = 0) : v ∈ maskSet n m := by
-  simp only [maskSet, zeroSet, box, Finset.mem_filter, Fintype.mem_piFinset, Finset.mem_Icc]
-  exact ⟨⟨bounds, by simpa [Fin.sum_univ_succ, add_assoc] using total⟩, edges⟩
-
-private theorem card_mask_line (n m : ℕ) (k : Fin 5) (f : ℤ → Fin 5 → ℤ)
-    (surj : ∀ v ∈ maskSet n m, f (v k) = v)
-    (fits : ∀ t : ℤ, -(n : ℤ) ≤ t → t ≤ n → f t ∈ maskSet n m)
-    (back : ∀ t, f t k = t) : (maskSet n m).card = 2*n+1 := by
-  calc
-    (maskSet n m).card = (Finset.Icc (-(n : ℤ)) n).card := by
-      refine Finset.card_bij' (fun v _ => v k) (fun t _ => f t) ?_ ?_ surj ?_
-      · exact fun v hv => Finset.mem_Icc.mpr ((edge_data hv).1 k)
-      · intro t ht
-        exact fits t (Finset.mem_Icc.mp ht).1 (Finset.mem_Icc.mp ht).2
-      · exact fun t _ => back t
-    _ = 2*n+1 := by rw [Int.card_Icc]; omega
-
-theorem card_mask_seven (n : ℕ) : (maskSet n 7).card = 2*n+1 := by
-  let f (t : ℤ) : Fin 5 → ℤ := ![t,-t,t,-t,0]
-  apply card_mask_line n 7 0 f
-  · intro v hv
-    obtain ⟨_, hz, h⟩ := edge_data hv
-    have h0 : v 0 + v 1 = 0 := h 0 (by decide)
-    have h1 : v 1 + v 2 = 0 := h 1 (by decide)
-    have h2 : v 2 + v 3 = 0 := h 2 (by decide)
-    funext i
-    fin_cases i <;> simp [f] <;> omega
-  · intro t hlo hhi
-    apply edge_intro
-    · intro i; fin_cases i <;> simp [f] <;> omega
-    · simp [f]
-    · intro i hi
-      fin_cases i
-      · change t + -t = 0; omega
-      · change -t + t = 0; omega
-      · change t + -t = 0; omega
-      · exact (by decide : ¬ (7 : ℕ).testBit 3 = true) hi |>.elim
-      · exact (by decide : ¬ (7 : ℕ).testBit 4 = true) hi |>.elim
-  · intro t; rfl
-
-theorem card_mask_eleven (n : ℕ) : (maskSet n 11).card = 2*n+1 := by
-  let f (t : ℤ) : Fin 5 → ℤ := ![0,0,0,t,-t]
-  apply card_mask_line n 11 3 f
-  · intro v hv
-    obtain ⟨_, hz, h⟩ := edge_data hv
-    have h0 : v 0 + v 1 = 0 := h 0 (by decide)
-    have h1 : v 1 + v 2 = 0 := h 1 (by decide)
-    have h3 : v 3 + v 4 = 0 := h 3 (by decide)
-    funext i
-    fin_cases i <;> simp [f] <;> omega
-  · intro t hlo hhi
-    apply edge_intro
-    · intro i; fin_cases i <;> simp [f] <;> omega
-    · simp [f]
-    · intro i hi
-      fin_cases i
-      · rfl
-      · rfl
-      · exact (by decide : ¬ (11 : ℕ).testBit 2 = true) hi |>.elim
-      · change t + -t = 0; omega
-      · exact (by decide : ¬ (11 : ℕ).testBit 4 = true) hi |>.elim
-  · intro t; rfl
-
-private theorem card_mask_point (n m : ℕ)
-    (hbits : ∀ i : Fin 4, m.testBit i.val = true) : (maskSet n m).card = 1 := by
-  have heq : maskSet n m = {0} := by
-    ext v
-    rw [Finset.mem_singleton]
-    constructor
-    · intro hv
-      obtain ⟨_, hz, h⟩ := edge_data hv
-      have h0 : v 0 + v 1 = 0 := h 0 (hbits 0)
-      have h1 : v 1 + v 2 = 0 := h 1 (hbits 1)
-      have h2 : v 2 + v 3 = 0 := h 2 (hbits 2)
-      have h3 : v 3 + v 4 = 0 := h 3 (hbits 3)
-      funext i; fin_cases i <;> simp <;> omega
-    · rintro rfl
-      apply edge_intro <;> simp [edge]
-  rw [heq, Finset.card_singleton]
-
-theorem card_mask_fifteen (n : ℕ) : (maskSet n 15).card = 1 :=
-  card_mask_point n 15 (by decide)
-
-theorem card_mask_thirty_one (n : ℕ) : (maskSet n 31).card = 1 :=
-  card_mask_point n 31 (by decide)
-
-end A200432Proof
-
-namespace A200432Proof
-
-private def orbitWeight (k : ℕ) : ℤ :=
-  ∑ m ∈ Finset.range 32, if orbitRep m = k then ieCoeff m else 0
-
-private theorem orbit_sum (f : ℕ → ℤ) :
-    ∑ m ∈ Finset.range 32, ieCoeff m * f (orbitRep m) =
-      f 0 - 5 * f 1 + 5 * f 3 + 5 * f 5 - 5 * f 7 - 5 * f 11 + 5 * f 15 - f 31 := by
-  let reps : Finset ℕ := {0, 1, 3, 5, 7, 11, 15, 31}
-  have hmem : ∀ i : Fin 32, orbitRep i ∈ reps := by decide +kernel
-  have part (m : ℕ) (hm : m ∈ Finset.range 32) :
-      ieCoeff m * f (orbitRep m) =
-      ∑ k ∈ reps, (if orbitRep m = k then ieCoeff m else 0) * f k := by
-    rw [Finset.sum_eq_single_of_mem (orbitRep m) (hmem ⟨m, Finset.mem_range.mp hm⟩)]
-    · simp
-    · intro b _ hb
-      simp [Ne.symm hb]
-  have collapse : ∑ m ∈ Finset.range 32, ieCoeff m * f (orbitRep m) =
-      ∑ k ∈ reps, orbitWeight k * f k := by
-    calc
-      _ = ∑ m ∈ Finset.range 32, ∑ k ∈ reps,
-            (if orbitRep m = k then ieCoeff m else 0) * f k := Finset.sum_congr rfl part
-      _ = _ := by rw [Finset.sum_comm]; simp only [orbitWeight, Finset.sum_mul]
-  have c0 : orbitWeight 0 = 1 := by decide +kernel
-  have c1 : orbitWeight 1 = -5 := by decide +kernel
-  have c3 : orbitWeight 3 = 5 := by decide +kernel
-  have c5 : orbitWeight 5 = 5 := by decide +kernel
-  have c7 : orbitWeight 7 = -5 := by decide +kernel
-  have c11 : orbitWeight 11 = -5 := by decide +kernel
-  have c15 : orbitWeight 15 = 5 := by decide +kernel
-  have c31 : orbitWeight 31 = -1 := by decide +kernel
-  rw [collapse]
-  simp [reps, c0, c1, c3, c5, c7, c11, c15, c31]
-  ring
-
-theorem edge_count (n : ℕ) : (OMA.S_oeis_a200432.a n : ℤ) =
-    ((zeroSet 5 n).card : ℤ) - 5 * (2*(n:ℤ)+1) * ((zeroSet 3 n).card : ℤ) +
-      5 * ((zeroSet 3 n).card : ℤ) + 5 * (2*(n:ℤ)+1)^2 - 10 * (2*(n:ℤ)+1) + 4 := by
-  have zeroMask : maskSet n 0 = zeroSet 5 n := by ext v; simp [maskSet]
-  calc
-    _ = ∑ m ∈ Finset.range 32, ieCoeff m * ((maskSet n (orbitRep m)).card : ℤ) := by
-      rw [inclusion]
-      refine Finset.sum_congr rfl fun m hm => ?_
-      rw [mask_card_rep n m (Finset.mem_range.mp hm)]
-    _ = _ := by
-      rw [orbit_sum (fun m => ((maskSet n m).card : ℤ))]
-      simp only [zeroMask, card_mask_one, card_mask_three, card_mask_five, card_mask_seven,
-        card_mask_eleven, card_mask_fifteen, card_mask_thirty_one, Nat.cast_mul, Nat.cast_add,
-        Nat.cast_one, Nat.cast_ofNat, Nat.cast_pow]
-      ring
-
-end A200432Proof
-
-namespace OMA.A200432Count
-
-open PowerSeries
-
-/-- Translate the integer interval into exponents starting at zero. -/
-lemma interval_series (n : ℕ) :
-    (∑ j ∈ Finset.range (2 * n + 1), (X : PowerSeries ℤ) ^ j) =
-      ∑ z ∈ Finset.Icc (-(n : ℤ)) n, (X : PowerSeries ℤ) ^ (z + n).toNat := by
-  rw [Int.Icc_eq_finset_map, Finset.sum_map]
-  have h : ((n : ℤ) + 1 - -(n : ℤ)).toNat = 2 * n + 1 := by omega
-  rw [h]
-  apply Finset.sum_congr rfl
-  intro j hj
-  congr 1
-  simp only [Function.Embedding.trans_apply, Nat.castEmbedding_apply, addLeftEmbedding_apply]
-  omega
-
-/-- The total of the translated entries equals `k*n` precisely when the original sum is zero. -/
-lemma zero_count_coeff (k n : ℕ) :
-    (((Fintype.piFinset fun _ : Fin k => Finset.Icc (-(n : ℤ)) n).filter
-        (fun v => ∑ i, v i = 0)).card : ℤ) =
-      coeff (k * n) ((∑ j ∈ Finset.range (2*n+1), (X : PowerSeries ℤ)^j)^k) := by
-  classical
-  rw [interval_series, Finset.sum_pow', map_sum, Finset.natCast_card_filter]
-  refine Finset.sum_congr rfl fun v hv => ?_
-  rw [Finset.prod_pow_eq_pow_sum, coeff_X_pow]
-  have he : (∑ i, ((v i + n).toNat : ℤ)) = ∑ i, v i + (k : ℤ) * n := by
-    calc
-      _ = ∑ i, (v i + n) := by
-        apply Finset.sum_congr rfl
-        intro i hi
-        have h := (Finset.mem_Icc.mp (Fintype.mem_piFinset.mp hv i)).1
-        omega
-      _ = _ := by simp [Finset.sum_add_distrib]
-  have hp : (∑ i, v i = 0) ↔ k*n = ∑ i, (v i + n).toNat := by
-    constructor
-    · intro h
-      exact_mod_cast (show (k : ℤ)*n = (∑ i, ((v i+n).toNat : ℤ)) by omega)
-    · intro h
-      have hh : (k : ℤ)*n = (∑ i, ((v i+n).toNat : ℤ)) := by exact_mod_cast h
-      omega
-  by_cases h : ∑ i, v i = 0
-  · simp only [if_pos h, if_pos (hp.mp h)]
-  · simp only [if_neg h, if_neg (fun h' => h (hp.mpr h'))]
-
-/-- Coefficients of the bounded five-coordinate box, before imposing edge conditions. -/
-theorem geom_coeff (n : ℕ) :
-    coeff (R := ℤ) (5 * n) ((∑ j ∈ Finset.range (2 * n + 1), (X : PowerSeries ℤ) ^ j) ^ 5) =
-      (Nat.choose (5 * n + 4) 4 : ℤ) - 5 * (Nat.choose (3 * n + 3) 4 : ℤ) +
-        10 * (Nat.choose (n + 2) 4 : ℤ) := by
-  let k := 2 * n + 1
-  let F : PowerSeries ℤ := mk fun m => (Nat.choose (4 + m) 4 : ℤ)
-  let G : PowerSeries ℤ := ∑ j ∈ Finset.range k, X ^ j
-  have hF : F * (1 - X) ^ 5 = 1 := mk_add_choose_mul_one_sub_pow_eq_one ℤ 4
-  have hG : G * (1 - X) = 1 - X ^ k := geom_sum_mul_neg X k
-  have hnum : G ^ 5 = F * (1 - X ^ k) ^ 5 := by
-    rw [← hG, mul_pow]
-    calc G ^ 5 = G ^ 5 * (F * (1 - X) ^ 5) := by rw [hF, mul_one]
-         _ = _ := by ring
-  have hshift (t : ℕ) : coeff (5 * n) (F * X ^ t) = (Nat.choose (5 * n + 4 - t) 4 : ℤ) := by
-    rw [coeff_mul_X_pow']
-    split_ifs with h
-    · simp only [F, coeff_mk]
-      rw [show 4 + (5 * n - t) = 5 * n + 4 - t by omega]
-    · rw [Nat.choose_eq_zero_of_lt (by omega : 5 * n + 4 - t < 4)]
-      simp
-  have hexpand : F * (1 - X ^ k) ^ 5 =
-      F - 5 • (F * X ^ k) + 10 • (F * X ^ (k * 2)) - 10 • (F * X ^ (k * 3)) +
-      5 • (F * X ^ (k * 4)) - F * X ^ (k * 5) := by
-    simp only [pow_mul, nsmul_eq_mul]
-    ring
-  change coeff (5 * n) (G ^ 5) = _
-  rw [hnum, hexpand]
-  simp only [map_sub, map_add, map_nsmul, hshift]
-  simp only [F, coeff_mk, nsmul_eq_mul]
-  rw [show 4 + 5*n = 5*n+4 by omega,
-      show 5*n+4-k = 3*n+3 by dsimp [k]; omega,
-      show 5*n+4-k*2 = n+2 by dsimp [k]; omega]
-  rw [Nat.choose_eq_zero_of_lt (by dsimp [k]; omega : 5*n+4-k*3 < 4),
-      Nat.choose_eq_zero_of_lt (by dsimp [k]; omega : 5*n+4-k*4 < 4),
-      Nat.choose_eq_zero_of_lt (by dsimp [k]; omega : 5*n+4-k*5 < 4)]
-  simp
-
-/-- The zero-sum five-tuples in the box, before excluding adjacent pairs. -/
-theorem total_zero (n : ℕ) :
-    (((Fintype.piFinset fun _ : Fin 5 => Finset.Icc (-(n : ℤ)) n).filter
-        (fun v => ∑ i, v i = 0)).card : ℤ) =
-      (Nat.choose (5*n+4) 4 : ℤ) - 5 * (Nat.choose (3*n+3) 4 : ℤ) +
-        10 * (Nat.choose (n+2) 4 : ℤ) :=
-  (zero_count_coeff 5 n).trans (geom_coeff n)
-
-end OMA.A200432Count
-
-namespace A200432Proof
-
-open PowerSeries
-
-theorem boxPower_series (l d : ℕ) :
-    (∑ j ∈ Finset.range l, (X : PowerSeries ℤ) ^ j) ^ (d + 1) =
-      (mk fun t => (Nat.choose (d + t) d : ℤ)) * (1 - X ^ l) ^ (d + 1) := by
-  let s := ∑ j ∈ Finset.range l, (X : PowerSeries ℤ) ^ j
-  have h : s = (mk 1 : PowerSeries ℤ) * (1 - X ^ l) := calc
-    s = s * ((mk 1 : PowerSeries ℤ) * (1 - X)) := by rw [mk_one_mul_one_sub_eq_one, mul_one]
-    _ = (mk 1 : PowerSeries ℤ) * (s * (1 - X)) := by ring
-    _ = _ := by rw [show s * (1 - X) = 1 - X ^ l from geom_sum_mul_neg _ _]
-  change s ^ (d + 1) = _
-  rw [h, mul_pow, mk_one_pow_eq_mk_choose_add]
-
-theorem boxPower_three (n : ℕ) :
-    coeff (3 * n) ((∑ j ∈ Finset.range (2*n+1), (X : PowerSeries ℤ)^j)^3) =
-      3*(n:ℤ)^2 + 3*(n:ℤ) + 1 := by
-  rw [boxPower_series (2*n+1) 2]
-  let p := mk fun t => (Nat.choose (2 + t) 2 : ℤ)
-  let l := 2*n+1
-  change coeff (3*n) (p * (1 - X^l)^3) = _
-  rw [show p * (1-X^l)^3 = p - 3 • (p * X^l) + 3 • (p * X^(l*2)) - p * X^(l*3) by
-    simp only [nsmul_eq_mul, pow_mul]; ring]
-  simp only [map_sub, map_add, map_nsmul, coeff_mul_X_pow', p, coeff_mk]
-  cases n with
-  | zero => norm_num [l]
-  | succ k =>
-    simp (disch := dsimp [l]; omega) only [if_neg, if_pos, nsmul_zero, add_zero, sub_zero]
-    have hsub : 3 * (k + 1) - l = k := by dsimp [l]; omega
-    rw [hsub, nsmul_eq_mul]
-    apply Int.cast_injective (α := ℚ)
-    push_cast
-    rw [Nat.cast_choose_two, Nat.cast_choose_two]
-    push_cast
-    ring
-
-end A200432Proof
-
-namespace A200432Proof
-
-lemma choose_four_rational (k : ℕ) :
-    (k.choose 4 : ℚ) = (k : ℚ) * (k - 1 : ℚ) * (k - 2 : ℚ) * (k - 3 : ℚ) / 24 := by
-  have polys (n : ℕ) :
-      (n.choose 2 : ℚ) = (n : ℚ) * (n - 1 : ℚ) / 2 ∧
-      (n.choose 3 : ℚ) = (n : ℚ) * (n - 1 : ℚ) * (n - 2 : ℚ) / 6 ∧
-      (n.choose 4 : ℚ) = (n : ℚ) * (n - 1 : ℚ) * (n - 2 : ℚ) * (n - 3 : ℚ) / 24 := by
-    induction n with
-    | zero => norm_num
-    | succ n ih =>
-      rcases ih with ⟨h₂, h₃, h₄⟩
-      refine ⟨?_, ?_, ?_⟩ <;>
-        simp [Nat.choose_succ_succ, Nat.cast_add, h₂, h₃, h₄] <;> ring
-  exact (polys k).2.2
-
-theorem polynomial_from_counts (n a b t : ℕ)
-    (ha : (a : ℤ) = (b : ℤ) - 5*(2*(n : ℤ)+1)*(t : ℤ) + 5*(t : ℤ) +
-      5*(2*(n : ℤ)+1)^2 - 10*(2*(n : ℤ)+1) + 4)
-    (hb : (b : ℤ) = ((5*n+4).choose 4 : ℤ) - 5*((3*n+3).choose 4 : ℤ) +
-      10*((n+2).choose 4 : ℤ))
-    (ht : (t : ℤ) = 3*(n : ℤ)^2 + 3*(n : ℤ) + 1) :
-    (a : ℚ) = (115*(n : ℚ)^4 - 130*(n : ℚ)^3 + 65*(n : ℚ)^2 - 50*(n : ℚ))/12 := by
-  rw [hb, ht] at ha
-  have hq := congrArg (fun z : ℤ => (z : ℚ)) ha
-  push_cast at hq
-  simp only [choose_four_rational] at hq
-  push_cast at hq
-  rw [hq]
-  ring
-
-end A200432Proof
-
-namespace OMA.A200432
-
-open PowerSeries
-
-/-- The fifth finite difference of the proposed counting polynomial gives the numerator. -/
-theorem series_of_polynomial (s : ℕ → ℕ)
-    (hs : ∀ n : ℕ, (s n : ℚ) =
-      (115 * (n : ℚ) ^ 4 - 130 * (n : ℚ) ^ 3 + 65 * (n : ℚ) ^ 2 - 50 * (n : ℚ)) / 12) :
-    (PowerSeries.mk fun n => (s n : ℚ)) * (1 - X) ^ 5 =
-      10 * X ^ 2 * (8 + 12 * X + 3 * X ^ 2) := by
-  let p := PowerSeries.mk fun n => (s n : ℚ)
-  change p * (1 - X) ^ 5 = _
-  rw [show p * (1 - X) ^ 5 =
-      p - 5 • (p * X ^ 1) + 10 • (p * X ^ 2) - 10 • (p * X ^ 3) +
-        5 • (p * X ^ 4) - p * X ^ 5 by simp only [nsmul_eq_mul]; ring]
-  rw [show (10 : PowerSeries ℚ) * X ^ 2 * (8 + 12 * X + 3 * X ^ 2) =
-      80 • (X ^ 2 : PowerSeries ℚ) + 120 • X ^ 3 + 30 • X ^ 4 by
-        simp only [nsmul_eq_mul]; ring]
-  apply PowerSeries.ext
-  intro n
-  simp only [map_add, map_sub, map_nsmul, coeff_mul_X_pow', coeff_X_pow, p, coeff_mk, hs]
-  by_cases hn : n < 5
-  · interval_cases n <;> norm_num
-  · simp (disch := omega) only [if_pos, if_neg, Nat.cast_sub, Nat.cast_ofNat, nsmul_eq_mul]
-    ring
-
-end OMA.A200432
-
+set_option maxHeartbeats 5000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a200432.main := by
-  apply OMA.A200432.series_of_polynomial
-  intro n
-  apply A200432Proof.polynomial_from_counts n (OMA.S_oeis_a200432.a n)
-    (A200432Proof.zeroSet 5 n).card (A200432Proof.zeroSet 3 n).card
-  · exact A200432Proof.edge_count n
-  · exact OMA.A200432Count.total_zero n
-  · exact (OMA.A200432Count.zero_count_coeff 3 n).trans (A200432Proof.boxPower_three n)
+  have e (k n : ℕ) [k.AtLeastTwo] (φ : PowerSeries ℚ) :
+      coeff n (φ*ofNat(k))=coeff n φ*ofNat(k) := by rw [← map_ofNat C,coeff_mul_C]
+  have x (n : ℕ) (φ : PowerSeries ℚ) : coeff n (φ*X)=if 1 ≤ n then coeff (n-1) φ else 0 := by
+    simpa using coeff_mul_X_pow' φ 1 n
+  ring_nf
+  ext n
+  simp only [map_sub,map_add,e,x,coeff_mul_X_pow',coeff_mk,coeff_X_pow]
+  by_cases h : n ≤ 5
+  · interval_cases n <;> norm_num [vals]
+  simp (disch:=omega) only [if_pos,if_neg]
+  have h := recA n (by omega)
+  qify at h
+  linarith only [h]

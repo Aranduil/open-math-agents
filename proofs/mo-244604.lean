@@ -25,31 +25,34 @@ open OMA.S_mo_244604
 open scoped Matrix IntermediateField
 
 /-- A rational center and an absolute error bound. -/
-structure Ball where
+structure BI where
   c : ℚ
   r : ℚ
 
-namespace Ball
-def fits (b : Ball) (z : ℝ) : Prop := |z - (b.c : ℝ)| ≤ (b.r : ℝ)
-def atom (q : ℚ) : Ball := ⟨q, 0⟩
-def plus (a b : Ball) : Ball := ⟨a.c+b.c, a.r+b.r⟩
-def minus (a b : Ball) : Ball := ⟨a.c-b.c, a.r+b.r⟩
-def times (a b : Ball) : Ball :=
+namespace BI
+def fits (b : BI) (z : ℝ) : Prop := |z - (b.c : ℝ)| ≤ (b.r : ℝ)
+def atom (q : ℚ) : BI := ⟨q, 0⟩
+def plus (a b : BI) : BI := ⟨a.c+b.c, a.r+b.r⟩
+def minus (a b : BI) : BI := ⟨a.c-b.c, a.r+b.r⟩
+def times (a b : BI) : BI :=
   ⟨a.c*b.c, |a.c| * b.r+|b.c| * a.r+a.r*b.r⟩
-theorem exactVal (q : ℚ) : (atom q).fits q := by simp [fits,atom]
-theorem addVal {a b : Ball} {x y : ℝ} (ha : a.fits x) (hb : b.fits y) :
+lemma exactVal (q : ℚ) : (atom q).fits q := by simp [fits,atom]
+section
+variable {a b : BI} {x y : ℝ} (ha : a.fits x) (hb : b.fits y)
+include ha hb
+lemma addVal :
     (plus a b).fits (x+y) := by
   unfold fits at *
   simp only [plus, Rat.cast_add]
   rw [show x+y-((a.c:ℝ)+b.c) = (x-a.c)+(y-b.c) by ring]
   exact (abs_add_le ..).trans (add_le_add ha hb)
-theorem subVal {a b : Ball} {x y : ℝ} (ha : a.fits x) (hb : b.fits y) :
+lemma subVal :
     (minus a b).fits (x-y) := by
   unfold fits at *
   simp only [minus, Rat.cast_sub, Rat.cast_add]
   rw [show x-y-((a.c:ℝ)-b.c) = (x-a.c)-(y-b.c) by ring]
   exact (abs_sub _ _).trans (add_le_add ha hb)
-theorem mulVal {a b : Ball} {x y : ℝ} (ha : a.fits x) (hb : b.fits y) :
+lemma mulVal :
     (times a b).fits (x*y) := by
   unfold fits at *
   have hA : 0 ≤ (a.r:ℝ) := (abs_nonneg _).trans ha
@@ -62,39 +65,40 @@ theorem mulVal {a b : Ball} {x y : ℝ} (ha : a.fits x) (hb : b.fits y) :
       (mul_le_mul_of_nonneg_left ha (abs_nonneg _))
   · rw [abs_mul]
     exact mul_le_mul ha hb (abs_nonneg _) hA
-theorem widen {a b : Ball} {x : ℝ} (ha : a.fits x) (h : |a.c-b.c|+a.r ≤ b.r) :
+end
+lemma widen {a b : BI} {x : ℝ} (ha : a.fits x) (h : |a.c-b.c|+a.r ≤ b.r) :
     b.fits x := by
   unfold fits at *
   have h' : |(a.c:ℝ)-b.c|+a.r ≤ b.r := by exact_mod_cast h
   rw [show x-(b.c:ℝ) = ((a.c:ℝ)-b.c)+(x-a.c) by ring]
   exact (abs_add_le ..).trans ((add_le_add (le_refl _) ha).trans h')
-theorem ltVal {a b : Ball} {x y : ℝ} (ha : a.fits x) (hb : b.fits y)
+lemma ltVal {a b : BI} {x y : ℝ} (ha : a.fits x) (hb : b.fits y)
     (h : a.c+a.r < b.c-b.r) : x < y := by
   have h' : (a.c:ℝ)+a.r < (b.c:ℝ)-b.r := by exact_mod_cast h
   unfold fits at ha hb
   linarith [(abs_le.mp ha).2, (abs_le.mp hb).1]
-theorem excludes {a : Ball} {x : ℝ} {q : ℚ} (ha : a.fits x) (h : a.r < |q-a.c|) :
+lemma excludes {a : BI} {x : ℝ} {q : ℚ} (ha : a.fits x) (h : a.r < |q-a.c|) :
     x ≠ (q:ℝ) := by
   rintro rfl
   unfold fits at ha
   exact (not_lt_of_ge ha) (by exact_mod_cast h)
-end Ball
+end BI
 
 /-- Evaluate a coefficient list, constant term first. -/
 def ev (x : ℝ) : List ℚ → ℝ
   | [] => 0
   | c :: p => (c : ℝ) + x * ev x p
 
-def eb (x : Ball) : List ℚ → Ball
+def eb (x : BI) : List ℚ → BI
   | [] => .atom 0
   | c :: p => .plus (.atom c) (.times x (eb x p))
 
-theorem evFits {x : ℝ} {b : Ball} (h : b.fits x) (cs : List ℚ) : (eb b cs).fits (ev x cs) := by
+lemma evFits {x : ℝ} {b : BI} (h : b.fits x) (cs : List ℚ) : (eb b cs).fits (ev x cs) := by
   induction cs with
-  | nil => simpa [eb, ev] using Ball.exactVal 0
-  | cons c cs ih => exact Ball.addVal (Ball.exactVal c) (Ball.mulVal h ih)
+  | nil => simpa [eb, ev] using BI.exactVal 0
+  | cons c cs ih => exact BI.addVal (BI.exactVal c) (BI.mulVal h ih)
 
-theorem evIn (x : ℝ) (cs : List ℚ) : ev x cs ∈ ℚ⟮x⟯ := by
+lemma evIn (x : ℝ) (cs : List ℚ) : ev x cs ∈ ℚ⟮x⟯ := by
   induction cs with
   | nil => exact zero_mem _
   | cons c cs ih =>
@@ -102,66 +106,47 @@ theorem evIn (x : ℝ) (cs : List ℚ) : ev x cs ∈ ℚ⟮x⟯ := by
       (mul_mem (IntermediateField.mem_adjoin_simple_self ℚ x) ih)
 
 open scoped IntermediateField
-open OMA.S_mo_244604
 
 /-- The chosen root has positive second coordinate in the twice-unit normalization. -/
-def relation (x : ℝ) : ℝ := (-6912) + (-59904) * x ^ 2 + 147552 * x ^ 4 + (-98704) * x ^ 6 + 117981 * x ^ 8 + (-67023) * x ^ 10 + 35128 * x ^ 12 + (-12192) * x ^ 14 + 5760 * x ^ 16 + 576 * x ^ 18
-def seed : Ball := ⟨(61701205463879 / 80000000000000), (1 / 400000000000000)⟩
+def polyR (x : ℝ) : ℝ := (-6912) + (-59904) * x ^ 2 + 147552 * x ^ 4 + (-98704) * x ^ 6 + 117981 * x ^ 8 + (-67023) * x ^ 10 + 35128 * x ^ 12 + (-12192) * x ^ 14 + 5760 * x ^ 16 + 576 * x ^ 18
+def seed : BI := ⟨(61701205463879 / 80000000000000), (1 / 400000000000000)⟩
 
-theorem seedExists : ∃ x : ℝ, seed.fits x ∧ relation x = 0 := by
-  obtain ⟨x, hx, hzero⟩ := @intermediate_value_Icc ℝ _ _ _ _ ℝ _ _ _ (154253013659697 / 200000000000000) (77126506829849 / 100000000000000) (by norm_num) relation (by unfold relation; fun_prop) 0 (by norm_num [relation])
+lemma seedExists : ∃ x : ℝ, seed.fits x ∧ polyR x = 0 := by
+  obtain ⟨x, hx, hzero⟩ := @intermediate_value_Icc ℝ _ _ _ _ ℝ _ _ _ (154253013659697 / 200000000000000) (77126506829849 / 100000000000000) (by norm_num) polyR (by unfold polyR; fun_prop) 0 (by norm_num [polyR])
   refine ⟨x, ?_, hzero⟩
   rcases hx with ⟨hl,hu⟩
-  unfold Ball.fits seed
+  unfold BI.fits seed
   push_cast
   exact abs_le.mpr ⟨by linarith, by linarith⟩
 
-def coeffD : List ℚ := [(-49653021601 / 21182509536), 0, (1715306040289 / 254190114432), 0, (-16721776391671 / 3050281373184), 0, (262655783951147 / 36603376478208), 0, (-160535504104693 / 36603376478208), 0, (11554838552749 / 4575422059776), 0, (-388732755701 / 381285171648), 0, (12346410485 / 31773764304), 0, (2558034395 / 63547528608)]
-def bD : Ball := ⟨(169061 / 200000), (1 / 500000)⟩
-theorem approxD {x : ℝ} (hx : seed.fits x) : (bD).fits (ev x coeffD) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
+def box (q : ℚ) : BI := ⟨q, 1 / 500000⟩
+
+lemma enc {x : ℝ} (hx : seed.fits x) (cs : List ℚ) (q : ℚ)
+    (bound : |(eb seed cs).c-q|+(eb seed cs).r ≤ 1/500000 := by decide +kernel) :
+    (box q).fits (ev x cs) :=
+  BI.widen (evFits hx _) bound
+
+def coeffD : List ℚ := [-49653021601 / 21182509536, 0, 1715306040289 / 254190114432, 0, -16721776391671 / 3050281373184, 0, 262655783951147 / 36603376478208, 0, -160535504104693 / 36603376478208, 0, 11554838552749 / 4575422059776, 0, -388732755701 / 381285171648, 0, 12346410485 / 31773764304, 0, 2558034395 / 63547528608]
 
 def coeffS : List ℚ := [0, 1]
-def bS : Ball := ⟨(154253 / 200000), (1 / 500000)⟩
-theorem approxS {x : ℝ} (hx : seed.fits x) : (bS).fits (ev x coeffS) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
 
-def coeffT : List ℚ := [0, (-145313807718482837 / 16022534943068544), 0, (4640344609411726613 / 192270419316822528), 0, (-37368875926716855971 / 2307245031801870336), 0, (528755393736698509255 / 27686940381622444032), 0, (-302103413916708665177 / 27686940381622444032), 0, (20250643662681716081 / 3460867547702805504), 0, (-551185806606572377 / 288405628975233792), 0, (21179152498456729 / 24033802414602816), 0, (4264818022750135 / 48067604829205632)]
-def bT : Ball := ⟨(249251 / 125000), (1 / 500000)⟩
-theorem approxT {x : ℝ} (hx : seed.fits x) : (bT).fits (ev x coeffT) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
+def coeffT : List ℚ := [0, -145313807718482837 / 16022534943068544, 0, 4640344609411726613 / 192270419316822528, 0, -37368875926716855971 / 2307245031801870336, 0, 528755393736698509255 / 27686940381622444032, 0, -302103413916708665177 / 27686940381622444032, 0, 20250643662681716081 / 3460867547702805504, 0, -551185806606572377 / 288405628975233792, 0, 21179152498456729 / 24033802414602816, 0, 4264818022750135 / 48067604829205632]
 
-def coeffU : List ℚ := [(86341289837323031 / 96135209658411264), 0, (-2851599675079886579 / 1153622515900935168), 0, (25983428996615685209 / 13843470190811222016), 0, (-297157047383940991561 / 166121642289734664192), 0, (122269845100646608391 / 166121642289734664192), 0, (-5289592635239910575 / 20765205286216833024), 0, (156993448079087431 / 1730433773851402752), 0, (-6349974445036735 / 144202814487616896), 0, (-1266956299291753 / 288405628975233792)]
-def bU : Ball := ⟨(-13041 / 62500), (1 / 500000)⟩
-theorem approxU {x : ℝ} (hx : seed.fits x) : (bU).fits (ev x coeffU) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
+def restU : List ℚ := [0, -2851599675079886579 / 1153622515900935168, 0, 25983428996615685209 / 13843470190811222016, 0, -297157047383940991561 / 166121642289734664192, 0, 122269845100646608391 / 166121642289734664192, 0, -5289592635239910575 / 20765205286216833024, 0, 156993448079087431 / 1730433773851402752, 0, -6349974445036735 / 144202814487616896, 0, -1266956299291753 / 288405628975233792]
+def coeffU : List ℚ := 86341289837323031 / 96135209658411264 :: restU
 
-def coeffV : List ℚ := [0, (-185528250917084893 / 128180279544548352), 0, (1328803623798822661 / 1538163354534580224), 0, (-36147072265107540811 / 18457960254414962688), 0, (326163377374928814695 / 221495523052979552256), 0, (-141202670508225337177 / 221495523052979552256), 0, (8250277602068423665 / 27686940381622444032), 0, (-428409615512933081 / 2307245031801870336), 0, (5756764405760873 / 192270419316822528), 0, (1497270506912951 / 384540838633645056)]
-def bV : Ball := ⟨(-1065519 / 1000000), (1 / 500000)⟩
-theorem approxV {x : ℝ} (hx : seed.fits x) : (bV).fits (ev x coeffV) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
+def coeffV : List ℚ := [0, -185528250917084893 / 128180279544548352, 0, 1328803623798822661 / 1538163354534580224, 0, -36147072265107540811 / 18457960254414962688, 0, 326163377374928814695 / 221495523052979552256, 0, -141202670508225337177 / 221495523052979552256, 0, 8250277602068423665 / 27686940381622444032, 0, -428409615512933081 / 2307245031801870336, 0, 5756764405760873 / 192270419316822528, 0, 1497270506912951 / 384540838633645056]
 
-def coeffR : List ℚ := [(-407822964402231119 / 96135209658411264), 0, (10636385775672451115 / 1153622515900935168), 0, (-101873940295208751713 / 13843470190811222016), 0, (1489200361006641363889 / 166121642289734664192), 0, (-850848029781483832223 / 166121642289734664192), 0, (57730349239161238151 / 20765205286216833024), 0, (-1921227516138642655 / 1730433773851402752), 0, (62383220104012375 / 144202814487616896), 0, (12876400990385233 / 288405628975233792)]
-def bR : Ball := ⟨(53961 / 1000000), (1 / 500000)⟩
-theorem approxR {x : ℝ} (hx : seed.fits x) : (bR).fits (ev x coeffR) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
+def coeffR : List ℚ := [-407822964402231119 / 96135209658411264, 0, 10636385775672451115 / 1153622515900935168, 0, -101873940295208751713 / 13843470190811222016, 0, 1489200361006641363889 / 166121642289734664192, 0, -850848029781483832223 / 166121642289734664192, 0, 57730349239161238151 / 20765205286216833024, 0, -1921227516138642655 / 1730433773851402752, 0, 62383220104012375 / 144202814487616896, 0, 12876400990385233 / 288405628975233792]
 
-def coeffJ : List ℚ := [0, (-122548973878631599 / 11652752685868032), 0, (3495596409008421415 / 139833032230416384), 0, (-30463461788985671689 / 1677996386764996608), 0, (414200593388046989885 / 20135956641179959296), 0, (-232548180167444968963 / 20135956641179959296), 0, (15477766082138377483 / 2516994580147494912), 0, (-439808733487773827 / 209749548345624576), 0, (15926362217583155 / 17479129028802048), 0, (3237801335355821 / 34958258057604096)]
-def bJ : Ball := ⟨(928489 / 1000000), (1 / 500000)⟩
-theorem approxJ {x : ℝ} (hx : seed.fits x) : (bJ).fits (ev x coeffJ) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
+def restJ : List ℚ := [0, 3495596409008421415 / 139833032230416384, 0, -30463461788985671689 / 1677996386764996608, 0, 414200593388046989885 / 20135956641179959296, 0, -232548180167444968963 / 20135956641179959296, 0, 15477766082138377483 / 2516994580147494912, 0, -439808733487773827 / 209749548345624576, 0, 15926362217583155 / 17479129028802048, 0, 3237801335355821 / 34958258057604096]
+def coeffJ : List ℚ := 0 :: -122548973878631599 / 11652752685868032 :: restJ
 
-def coeffW : List ℚ := [(278611709154145559 / 96135209658411264), 0, (-2851599675079886579 / 1153622515900935168), 0, (25983428996615685209 / 13843470190811222016), 0, (-297157047383940991561 / 166121642289734664192), 0, (122269845100646608391 / 166121642289734664192), 0, (-5289592635239910575 / 20765205286216833024), 0, (156993448079087431 / 1730433773851402752), 0, (-6349974445036735 / 144202814487616896), 0, (-1266956299291753 / 288405628975233792)]
-def bW : Ball := ⟨(111959 / 62500), (1 / 500000)⟩
-theorem approxW {x : ℝ} (hx : seed.fits x) : (bW).fits (ev x coeffW) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
+def coeffW : List ℚ := 278611709154145559 / 96135209658411264 :: restU
 
-def coeffK : List ℚ := [0, (-134201726564499631 / 11652752685868032), 0, (3495596409008421415 / 139833032230416384), 0, (-30463461788985671689 / 1677996386764996608), 0, (414200593388046989885 / 20135956641179959296), 0, (-232548180167444968963 / 20135956641179959296), 0, (15477766082138377483 / 2516994580147494912), 0, (-439808733487773827 / 209749548345624576), 0, (15926362217583155 / 17479129028802048), 0, (3237801335355821 / 34958258057604096)]
-def bK : Ball := ⟨(19653 / 125000), (1 / 500000)⟩
-theorem approxK {x : ℝ} (hx : seed.fits x) : (bK).fits (ev x coeffK) :=
-  Ball.widen (evFits hx _) (by decide +kernel)
+def coeffK : List ℚ := 0 :: -134201726564499631 / 11652752685868032 :: restJ
 
-structure Frame where
+structure FR where
   d : ℝ
   s : ℝ
   t : ℝ
@@ -172,10 +157,10 @@ structure Frame where
   w : ℝ
   k : ℝ
 
-def realization (x : ℝ) : Frame := ⟨ev x coeffD, ev x coeffS, ev x coeffT, ev x coeffU, ev x coeffV, ev x coeffR, ev x coeffJ, ev x coeffW, ev x coeffK⟩
+def realF (x : ℝ) : FR := ⟨ev x coeffD, ev x coeffS, ev x coeffT, ev x coeffU, ev x coeffV, ev x coeffR, ev x coeffJ, ev x coeffW, ev x coeffK⟩
 
 /-- The eight circle equations. The other edges follow by reflection. -/
-structure Circles (f : Frame) : Prop where
+structure Crc (f : FR) : Prop where
   c0 : (f.d + 1)^2 + f.s^2 = 4
   c1 : (f.d - 1)^2 + f.t^2 = 4
   c2 : (f.u + 1)^2 + (f.v - f.s)^2 = 4
@@ -187,25 +172,27 @@ structure Circles (f : Frame) : Prop where
 
 set_option maxHeartbeats 2400000 in
 set_option maxRecDepth 8192 in
-theorem circles (x : ℝ) (hx : relation x = 0) : Circles (realization x) := by
-  unfold relation at hx
+section
+lemma crc (x : ℝ) (hx : polyR x = 0) : Crc (realF x) := by
+  unfold polyR at hx
   constructor <;>
-    simp only [realization, coeffD, coeffS, coeffT, coeffU, coeffV, coeffR, coeffJ, coeffW,
-      coeffK, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg,
+    simp only [realF, coeffD, coeffS, coeffT, coeffU, coeffV, coeffR, coeffJ, coeffW,
+      coeffK, restJ, restU, ev, Rat.cast_ofNat, Rat.cast_intCast, Rat.cast_div, Rat.cast_neg,
       Rat.cast_natCast, Rat.cast_one, Rat.cast_zero] <;> ring_nf <;> grind only
 
-theorem degreeSeed {x : ℝ} (hx : relation x = 0) :
+open Polynomial (C X) in
+lemma degreeSeed {x : ℝ} (hx : polyR x = 0) :
     IsIntegral ℚ x ∧ (minpoly ℚ x).natDegree ≤ 18 := by
-  let p : Polynomial ℚ := Polynomial.C ((-6912) : ℚ)+ Polynomial.C ((-59904) : ℚ) * Polynomial.X ^ 2 + Polynomial.C (147552 : ℚ) * Polynomial.X ^ 4 + Polynomial.C ((-98704) : ℚ) * Polynomial.X ^ 6 + Polynomial.C (117981 : ℚ) * Polynomial.X ^ 8 + Polynomial.C ((-67023) : ℚ) * Polynomial.X ^ 10 + Polynomial.C (35128 : ℚ) * Polynomial.X ^ 12 + Polynomial.C ((-12192) : ℚ) * Polynomial.X ^ 14 + Polynomial.C (5760 : ℚ) * Polynomial.X ^ 16 + Polynomial.C (576 : ℚ) * Polynomial.X ^ 18
+  let p : Polynomial ℚ := C ((-6912) : ℚ)+ C ((-59904) : ℚ) * X ^ 2 + C (147552 : ℚ) * X ^ 4 + C ((-98704) : ℚ) * X ^ 6 + C (117981 : ℚ) * X ^ 8 + C ((-67023) : ℚ) * X ^ 10 + C (35128 : ℚ) * X ^ 12 + C ((-12192) : ℚ) * X ^ 14 + C (5760 : ℚ) * X ^ 16 + C (576 : ℚ) * X ^ 18
   have hd : p.natDegree = 18 := by dsimp [p]; compute_degree <;> norm_num
   have hn : p ≠ 0 := by intro h; simpa [h] using hd
   have he : Polynomial.aeval x p = 0 := by
-    norm_num [p, relation, map_add, map_mul, map_pow, Polynomial.aeval_C] at hx ⊢
+    norm_num [p, polyR, map_add, map_mul, map_pow, Polynomial.aeval_C] at hx ⊢
     exact hx
   exact ⟨(show IsAlgebraic ℚ x from ⟨p, hn, he⟩).isIntegral,
     hd ▸ (Polynomial.natDegree_le_of_dvd (minpoly.dvd ℚ x he) hn)⟩
 
-theorem degreeOfMem {x y : ℝ} (hx : relation x = 0) (hy : y ∈ ℚ⟮x⟯) :
+lemma degreeOfMem {x y : ℝ} (hx : polyR x = 0) (hy : y ∈ ℚ⟮x⟯) :
     IsAlgebraic ℚ y ∧ (minpoly ℚ y).natDegree ≤ 18 := by
   have ⟨hint,hdeg⟩ := degreeSeed hx
   letI := IntermediateField.adjoin.finiteDimensional hint
@@ -216,114 +203,106 @@ theorem degreeOfMem {x y : ℝ} (hx : relation x = 0) (hy : y ∈ ℚ⟮x⟯) :
   exact ⟨minpoly ℚ a, minpoly.ne_zero halg.isIntegral, minpoly.dvd_iff.mp (heq ▸ dvd_refl _)⟩
 
 
-def Frame.xx (f : Frame) : Fin 14 → ℝ := ![1, -(f.u), f.w, -(f.r), 1, -(f.d), (-1), -((-1)), f.d, -(1), f.r, -(f.w), f.u, -(1)]
-def Frame.yy (f : Frame) : Fin 14 → ℝ := ![f.s, f.v, f.k, f.j, -f.s, 0, f.t, f.t, 0, -f.s, f.j, f.k, f.v, f.s]
+def FR.xx (f : FR) : Fin 14 → ℝ := ![1, -(f.u), f.w, -(f.r), 1, -(f.d), (-1), -((-1)), f.d, -(1), f.r, -(f.w), f.u, -(1)]
+def FR.yy (f : FR) : Fin 14 → ℝ := ![f.s, f.v, f.k, f.j, -f.s, 0, f.t, f.t, 0, -f.s, f.j, f.k, f.v, f.s]
 
-def bx : Fin 14 → Ball := ![⟨1, 0⟩, ⟨(13041 / 62500), (1 / 500000)⟩, ⟨(111959 / 62500), (1 / 500000)⟩, ⟨(-53961 / 1000000), (1 / 500000)⟩, ⟨1, 0⟩, ⟨(-169061 / 200000), (1 / 500000)⟩, ⟨(-1), 0⟩, ⟨1, 0⟩, ⟨(169061 / 200000), (1 / 500000)⟩, ⟨(-1), 0⟩, ⟨(53961 / 1000000), (1 / 500000)⟩, ⟨(-111959 / 62500), (1 / 500000)⟩, ⟨(-13041 / 62500), (1 / 500000)⟩, ⟨(-1), 0⟩]
-def byy : Fin 14 → Ball := ![⟨(154253 / 200000), (1 / 500000)⟩, ⟨(-1065519 / 1000000), (1 / 500000)⟩, ⟨(19653 / 125000), (1 / 500000)⟩, ⟨(928489 / 1000000), (1 / 500000)⟩, ⟨(-154253 / 200000), (1 / 500000)⟩, ⟨0, 0⟩, ⟨(249251 / 125000), (1 / 500000)⟩, ⟨(249251 / 125000), (1 / 500000)⟩, ⟨0, 0⟩, ⟨(-154253 / 200000), (1 / 500000)⟩, ⟨(928489 / 1000000), (1 / 500000)⟩, ⟨(19653 / 125000), (1 / 500000)⟩, ⟨(-1065519 / 1000000), (1 / 500000)⟩, ⟨(154253 / 200000), (1 / 500000)⟩]
+def bx : Fin 14 → BI := ![⟨1, 0⟩, box (13041 / 62500), box (111959 / 62500), box (-53961 / 1000000), ⟨1, 0⟩, box (-169061 / 200000), ⟨(-1), 0⟩, ⟨1, 0⟩, box (169061 / 200000), ⟨(-1), 0⟩, box (53961 / 1000000), box (-111959 / 62500), box (-13041 / 62500), ⟨(-1), 0⟩]
+def byy : Fin 14 → BI := ![box (154253 / 200000), box (-1065519 / 1000000), box (19653 / 125000), box (928489 / 1000000), box (-154253 / 200000), ⟨0, 0⟩, box (249251 / 125000), box (249251 / 125000), ⟨0, 0⟩, box (-154253 / 200000), box (928489 / 1000000), box (19653 / 125000), box (-1065519 / 1000000), box (154253 / 200000)]
 
 def edge (i j : Fin 14) : Prop :=
   (i-j = 1 ∨ j-i = 1) ∨ (Even i.val ∧ j = i+5) ∨ (Even j.val ∧ i = j+5)
-instance : DecidableRel edge := fun i j => by unfold edge; infer_instance
+instance : DecidableRel edge := λ i j ↦ by unfold edge; infer_instance
 
-theorem adjIff (i j : Fin 14) : heawoodGraph.Adj i j ↔ edge i j := by
+lemma adjIff (i j : Fin 14) : heawoodGraph.Adj i j ↔ edge i j := by
   change ((i-j = 1 ∨ j-i = 1) ∨
     ((∃ k : {v : Fin 14 // Even v.val}, s(k.val,k.val+5) = s(i,j)) ∧ i ≠ j)) ↔ edge i j
   revert i j
   decide +kernel
 
-noncomputable def framePt (f : Frame) (i : Fin 14) : Plane := !₂[f.xx i / 2, f.yy i / 2]
+noncomputable def ptF (f : FR) (i : Fin 14) : Plane := !₂[f.xx i / 2, f.yy i / 2]
 
-theorem distEq (f : Frame) (i j : Fin 14) : dist (framePt f i) (framePt f j) = 1 ↔
+lemma distEq (f : FR) (i j : Fin 14) : dist (ptF f i) (ptF f j) = 1 ↔
     (f.xx i-f.xx j)^2+(f.yy i-f.yy j)^2=4 := by
   have h : ∀ x y z w : ℝ, dist !₂[x,y] !₂[z,w] = 1 ↔ (x-z)^2+(y-w)^2=1 := by
     intro x y z w
     simp [dist_eq_norm_sub, PiLp.norm_eq_of_L2]
-  rw [framePt,framePt,h]
+  rw [ptF,ptF,h]
   constructor <;> intro hh <;> linarith
 
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 8192 in
-theorem edgeLengths (f : Frame) (hc : Circles f) : ∀ i j : Fin 14,
+lemma edgeLengths (f : FR) (hc : Crc f) : ∀ i j : Fin 14,
     edge i j → (f.xx i-f.xx j)^2+(f.yy i-f.yy j)^2=4 := by
   intro i j hij
   cases hc
   fin_cases i <;> fin_cases j <;> first
     | exact absurd hij (by decide +kernel)
-    | simp [Frame.xx, Frame.yy]; linarith
+    | simp [FR.xx, FR.yy]; linarith
 
-def distanceBox (i j : Fin 14) : Ball :=
-  let x := Ball.minus (bx i) (bx j)
-  let y := Ball.minus (byy i) (byy j)
-  Ball.plus (Ball.times x x) (Ball.times y y)
+def dBox (i j : Fin 14) : BI :=
+  let x := BI.minus (bx i) (bx j)
+  let y := BI.minus (byy i) (byy j)
+  BI.plus (BI.times x x) (BI.times y y)
 
-def BoxesFit (f : Frame) := ∀ i, (bx i).fits (f.xx i) ∧ (byy i).fits (f.yy i)
+def FitB (f : FR) := ∀ i, (bx i).fits (f.xx i) ∧ (byy i).fits (f.yy i)
 
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 8192 in
-theorem separatesCoord : ∀ i j : Fin 14, i ≠ j →
+lemma sepC : ∀ i j : Fin 14, i ≠ j →
     (bx i).c+(bx i).r < (bx j).c-(bx j).r ∨ (bx j).c+(bx j).r < (bx i).c-(bx i).r ∨
     (byy i).c+(byy i).r < (byy j).c-(byy j).r ∨ (byy j).c+(byy j).r < (byy i).c-(byy i).r := by
   decide +kernel
 
-theorem pointsInjective (f : Frame) (hf : BoxesFit f) : Function.Injective (framePt f) := by
+lemma injPt (f : FR) (hf : FitB f) : Function.Injective (ptF f) := by
   intro i j hh
   by_contra hn
-  have h0 := congrArg (fun p : Plane => p 0) hh
-  have h1 := congrArg (fun p : Plane => p 1) hh
+  have h0 := congrArg (λ p : Plane => p 0) hh
+  have h1 := congrArg (λ p : Plane => p 1) hh
   change f.xx i / 2 = f.xx j / 2 at h0
   change f.yy i / 2 = f.yy j / 2 at h1
-  rcases separatesCoord i j hn with q|q|q|q
-  · linarith [Ball.ltVal (hf i).1 (hf j).1 q]
-  · linarith [Ball.ltVal (hf j).1 (hf i).1 q]
-  · linarith [Ball.ltVal (hf i).2 (hf j).2 q]
-  · linarith [Ball.ltVal (hf j).2 (hf i).2 q]
+  rcases sepC i j hn with q|q|q|q
+  · linarith [BI.ltVal (hf i).1 (hf j).1 q]
+  · linarith [BI.ltVal (hf j).1 (hf i).1 q]
+  · linarith [BI.ltVal (hf i).2 (hf j).2 q]
+  · linarith [BI.ltVal (hf j).2 (hf i).2 q]
 
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 8192 in
-theorem distanceData : ∀ i j : Fin 14, ¬edge i j →
-    (distanceBox i j).r < |4-(distanceBox i j).c| := by
+lemma distanceData : ∀ i j : Fin 14, ¬edge i j →
+    (dBox i j).r < |4-(dBox i j).c| := by
   decide +kernel
 
-theorem noExtra (f : Frame) (hf : BoxesFit f) (i j : Fin 14)
-    (h : dist (framePt f i) (framePt f j) = 1) : heawoodGraph.Adj i j := by
+lemma noExtra (f : FR) (hf : FitB f) (i j : Fin 14)
+    (h : dist (ptF f i) (ptF f j) = 1) : heawoodGraph.Adj i j := by
   apply (adjIff i j).2
   by_contra hn
-  have ax := Ball.subVal (hf i).1 (hf j).1
-  have ay := Ball.subVal (hf i).2 (hf j).2
-  have b := Ball.addVal (Ball.mulVal ax ax) (Ball.mulVal ay ay)
-  have he := Ball.excludes (a := distanceBox i j) (q := 4) b (distanceData i j hn)
+  have ax := BI.subVal (hf i).1 (hf j).1
+  have ay := BI.subVal (hf i).2 (hf j).2
+  have b := BI.addVal (BI.mulVal ax ax) (BI.mulVal ay ay)
+  have he := BI.excludes (a := dBox i j) (q := 4) b (distanceData i j hn)
   apply he
   simpa [pow_two] using (distEq f i j).1 h
 
-def scoreBox (q : ℚ × ℚ) (i : Fin 14) : Ball :=
-  Ball.plus (Ball.times (Ball.atom q.1) (bx i)) (Ball.times (Ball.atom q.2) (byy i))
-def score (q : ℚ × ℚ) (f : Frame) (i : Fin 14) : ℝ :=
+def sBox (q : ℚ × ℚ) (i : Fin 14) : BI :=
+  BI.plus (BI.times (BI.atom q.1) (bx i)) (BI.times (BI.atom q.2) (byy i))
+def score (q : ℚ × ℚ) (f : FR) (i : Fin 14) : ℝ :=
   (q.1 : ℝ)*f.xx i+(q.2 : ℝ)*f.yy i
 def below (q : ℚ × ℚ) (i w : Fin 14) : Prop :=
-  (scoreBox q i).c+(scoreBox q i).r < (scoreBox q w).c-(scoreBox q w).r
+  (sBox q i).c+(sBox q i).r < (sBox q w).c-(sBox q w).r
 instance (q : ℚ × ℚ) (i w : Fin 14) : Decidable (below q i w) := by unfold below; infer_instance
 
-theorem scoreFits {f : Frame} (hf : BoxesFit f) (q : ℚ × ℚ) (i : Fin 14) :
-    (scoreBox q i).fits (score q f i) :=
-  Ball.addVal (Ball.mulVal (Ball.exactVal _) (hf i).1) (Ball.mulVal (Ball.exactVal _) (hf i).2)
+lemma scoreFits {f : FR} (hf : FitB f) (q : ℚ × ℚ) (i : Fin 14) :
+    (sBox q i).fits (score q f i) :=
+  BI.addVal (BI.mulVal (BI.exactVal _) (hf i).1) (BI.mulVal (BI.exactVal _) (hf i).2)
 
 def dirs : Fin 13 → ℚ × ℚ := ![((-8), (-5)), (8, 5), (1, (-1)), ((-1), 3), (1, 7), (0, (-1)), ((-2), (-1)), ((-1), (-1)), ((-2), 1), (1, 2), (2, (-1)), ((-5), (-1)), (5, (-1))]
-set_option maxHeartbeats 2400000 in
-set_option maxRecDepth 8192 in
-theorem sepData : ∀ i j w : Fin 14, edge i j → ∃ q : Fin 13,
+lemma sepData : ∀ i j w : Fin 14, edge i j → ∃ q : Fin 13,
     (i = w ∨ below (dirs q) i w) ∧ (j = w ∨ below (dirs q) j w) := by
   intro i; fin_cases i <;> decide +kernel
 
-theorem noInterior (f : Frame) (hf : BoxesFit f) {i j : Fin 14} (hij : heawoodGraph.Adj i j)
-    (w : Fin 14) : framePt f w ∉ openSegment ℝ (framePt f i) (framePt f j) := by
+lemma noInterior (f : FR) (hf : FitB f) {i j : Fin 14} (hij : heawoodGraph.Adj i j)
+    (w : Fin 14) : ptF f w ∉ openSegment ℝ (ptF f i) (ptF f j) := by
   rintro ⟨a,b,ha,hb,hab,hh⟩
   obtain ⟨q,hi,hj⟩ := sepData i j w ((adjIff ..).1 hij)
   let L := score (dirs q) f
   have strict (n : Fin 14) (hn : below (dirs q) n w) : L n < L w :=
-    Ball.ltVal (scoreFits hf _ n) (scoreFits hf _ w) hn
-  have h0 := congrArg (fun p : Plane => p 0) hh
-  have h1 := congrArg (fun p : Plane => p 1) hh
+    BI.ltVal (scoreFits hf _ n) (scoreFits hf _ w) hn
+  have h0 := congrArg (λ p : Plane => p 0) hh
+  have h1 := congrArg (λ p : Plane => p 1) hh
   change a * (f.xx i / 2) + b * (f.xx j / 2) = f.xx w / 2 at h0
   change a * (f.yy i / 2) + b * (f.yy j / 2) = f.yy w / 2 at h1
   have he : a*L i+b*L j=L w := by
@@ -340,7 +319,7 @@ theorem noInterior (f : Frame) (hf : BoxesFit f) {i j : Fin 14} (hij : heawoodGr
       (mul_pos hb (sub_pos.mpr (strict j hj)))).ne' hz
 
 def flip (p : Plane) : Plane := !₂[-p 0, p 1]
-theorem flipTwice (p : Plane) : flip (flip p) = p := by
+lemma flipTwice (p : Plane) : flip (flip p) = p := by
   ext i
   fin_cases i <;> simp [flip]
 noncomputable def mirror : Plane ≃ᵢ Plane where
@@ -359,54 +338,50 @@ def reversal : heawoodGraph ≃g heawoodGraph where
     revert i j
     decide +kernel
 
-theorem positionSym (f : Frame) (i : Fin 14) : mirror (framePt f i) = framePt f (reversal i) := by
-  change flip (framePt f i) = framePt f i.rev
-  fin_cases i <;> ext n <;> fin_cases n <;> simp [flip,framePt,Frame.xx,Frame.yy] <;> ring
+lemma positionSym (f : FR) (i : Fin 14) : mirror (ptF f i) = ptF f (reversal i) := by
+  change flip (ptF f i) = ptF f i.rev
+  fin_cases i <;> ext n <;> fin_cases n <;> simp [flip,ptF,FR.xx,FR.yy] <;> ring
 
 
 
-theorem negApprox {a : Ball} {x : ℝ} (h : a.fits x) : (⟨-a.c,a.r⟩ : Ball).fits (-x) := by
-  unfold Ball.fits at *
+lemma negB {a : BI} {x : ℝ} (h : a.fits x) : (⟨-a.c,a.r⟩ : BI).fits (-x) := by
+  unfold BI.fits at *
   push_cast
   rwa [show -x- -(a.c:ℝ) = -(x-a.c) by ring, abs_neg]
 
-theorem realizedBoxes {x : ℝ} (hx : seed.fits x) : BoxesFit (realization x) := by
-  have hD := approxD hx
-  have nD := negApprox hD
-  have hS := approxS hx
-  have nS := negApprox hS
-  have hT := approxT hx
-  have nT := negApprox hT
-  have hU := approxU hx
-  have nU := negApprox hU
-  have hV := approxV hx
-  have nV := negApprox hV
-  have hR := approxR hx
-  have nR := negApprox hR
-  have hJ := approxJ hx
-  have nJ := negApprox hJ
-  have hW := approxW hx
-  have nW := negApprox hW
-  have hK := approxK hx
-  have nK := negApprox hK
+lemma realizedBoxes {x : ℝ} (hx : seed.fits x) : FitB (realF x) := by
+  have hD := enc hx coeffD (169061 / 200000)
+  have nD := negB hD
+  have hS := enc hx coeffS (154253 / 200000)
+  have nS := negB hS
+  have hT := enc hx coeffT (249251 / 125000)
+  have hU := enc hx coeffU (-13041 / 62500)
+  have nU := negB hU
+  have hV := enc hx coeffV (-1065519 / 1000000)
+  have hR := enc hx coeffR (53961 / 1000000)
+  have nR := negB hR
+  have hJ := enc hx coeffJ (928489 / 1000000)
+  have hW := enc hx coeffW (111959 / 62500)
+  have nW := negB hW
+  have hK := enc hx coeffK (19653 / 125000)
   intro i
   fin_cases i
-  · exact ⟨by norm_num [bx, Frame.xx, Ball.fits], hS⟩
-  · exact ⟨Ball.widen nU (by decide +kernel), hV⟩
+  · exact ⟨by norm_num [bx, FR.xx, BI.fits], hS⟩
+  · exact ⟨BI.widen nU (by decide +kernel), hV⟩
   · exact ⟨hW, hK⟩
-  · exact ⟨Ball.widen nR (by decide +kernel), hJ⟩
-  · exact ⟨by norm_num [bx, Frame.xx, Ball.fits], Ball.widen nS (by decide +kernel)⟩
-  · exact ⟨Ball.widen nD (by decide +kernel), by norm_num [byy, Frame.yy, Ball.fits]⟩
-  · exact ⟨by norm_num [bx, Frame.xx, Ball.fits], hT⟩
-  · exact ⟨by norm_num [bx, Frame.xx, Ball.fits], hT⟩
-  · exact ⟨hD, by norm_num [byy, Frame.yy, Ball.fits]⟩
-  · exact ⟨by norm_num [bx, Frame.xx, Ball.fits], Ball.widen nS (by decide +kernel)⟩
+  · exact ⟨BI.widen nR (by decide +kernel), hJ⟩
+  · exact ⟨by norm_num [bx, FR.xx, BI.fits], BI.widen nS (by decide +kernel)⟩
+  · exact ⟨BI.widen nD (by decide +kernel), by norm_num [byy, FR.yy, BI.fits]⟩
+  · exact ⟨by norm_num [bx, FR.xx, BI.fits], hT⟩
+  · exact ⟨by norm_num [bx, FR.xx, BI.fits], hT⟩
+  · exact ⟨hD, by norm_num [byy, FR.yy, BI.fits]⟩
+  · exact ⟨by norm_num [bx, FR.xx, BI.fits], BI.widen nS (by decide +kernel)⟩
   · exact ⟨hR, hJ⟩
-  · exact ⟨Ball.widen nW (by decide +kernel), hK⟩
+  · exact ⟨BI.widen nW (by decide +kernel), hK⟩
   · exact ⟨hU, hV⟩
-  · exact ⟨by norm_num [bx, Frame.xx, Ball.fits], hS⟩
+  · exact ⟨by norm_num [bx, FR.xx, BI.fits], hS⟩
 
-theorem coordsIn (x : ℝ) (i : Fin 14) (j : Fin 2) : framePt (realization x) i j ∈ ℚ⟮x⟯ := by
+lemma coordsIn (x : ℝ) (i : Fin 14) (j : Fin 2) : ptF (realF x) i j ∈ ℚ⟮x⟯ := by
   have two : (2:ℝ) ∈ ℚ⟮x⟯ := natCast_mem _ 2
   fin_cases i <;> fin_cases j <;> refine div_mem ?_ two <;> repeat first
     | exact evIn x _
@@ -414,16 +389,17 @@ theorem coordsIn (x : ℝ) (i : Fin 14) (j : Fin 2) : framePt (realization x) i 
     | exact zero_mem _
     | apply neg_mem
 
+end
 end Heawood18
 
 open Heawood18 OMA.S_mo_244604
 
 theorem OMA.solution : type_of% @OMA.S_mo_244604.main := by
   obtain ⟨x,hbox,hroot⟩ := seedExists
-  let f := realization x
-  have hb : BoxesFit f := realizedBoxes hbox
-  let drawing : Drawing := ⟨⟨framePt f, pointsInjective f hb⟩, fun {i j} e =>
-    (distEq f i j).2 (edgeLengths f (circles x hroot) i j ((adjIff i j).1 e))⟩
+  let f := realF x
+  have hb : FitB f := realizedBoxes hbox
+  let drawing : Drawing := ⟨⟨ptF f, injPt f hb⟩, λ {i j} e ↦
+    (distEq f i j).2 (edgeLengths f (crc x hroot) i j ((adjIff i j).1 e))⟩
   refine ⟨drawing,18,by decide,?_,?_,?_,?_⟩
   · intro i j h w; exact noInterior f hb h w
   · intro i j h; exact noExtra f hb i j h

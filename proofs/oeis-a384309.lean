@@ -51,6 +51,17 @@ lemma sum_visits (t : ℕ) : (∑ j, visits t j) = t := by
     simp only [next_visits, Finset.sum_add_distrib, ih]
     simp
 
+lemma sum_step (t : ℕ) (F u : ℕ → ℕ) (step : ∀ n, F (n+1) = F n + u (n+1)) :
+    (∑ i, F (visits (t+1) i)) = (∑ i, F (visits t i)) + u (val (t+1)) := by
+  have hs : (∑ i : Digit, if i = leading (val t) then u (val (t+1)) else 0) = u (val (t+1)) :=
+    by simp
+  rw [← hs, ← Finset.sum_add_distrib]
+  apply Finset.sum_congr rfl
+  intro i _
+  by_cases he : i = leading (val t)
+  · subst i; simp [next_visits, next_val, step]
+  · simp [next_visits, he]
+
 /-- Each recorded visit emits one new value. Counting destinations accounts for all visits except the current one and includes the initial digit separately. -/
 lemma flow (t : ℕ) (d : Digit) :
     incoming (visits t) d + (if d = 0 then 1 else 0) =
@@ -62,18 +73,8 @@ lemma flow (t : ℕ) (d : Digit) :
   | succ t ih =>
     have step : incoming (visits (t+1)) d =
         incoming (visits t) d + (if d = leading (val (t+1)) then 1 else 0) := by
-      unfold incoming
-      let v := if d = leading (val (t+1)) then 1 else 0
-      have hs : (∑ i : Digit, if i = leading (val t) then v else 0) = v := by simp
-      change _ = _ + v
-      rw [← hs, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro i hi
-      by_cases he : i = leading (val t)
-      · subst i
-        simp [v, next_visits, next_val, count_succ, eq_comm]
-        rfl
-      · simp [next_visits, he]
+      exact sum_step t (fun n => count n d) (fun n => if d = leading n then 1 else 0)
+        (fun n => by simpa [eq_comm] using count_succ n d)
     rw [step, next_visits]
     omega
 
@@ -146,34 +147,21 @@ lemma sum_cap (D : ℕ) (hD : 0 < D) : (∑ d, cap D d) = 24*D-8 := by
   omega
 
 lemma cap_first (k : ℕ) : leading (cap (10^k) 0) = 8 := by
+  have : 0 < 10^k := by positivity
   simp [cap]
-  apply leading_block k (8 : Digit)
-  · rfl
-  · change 9*10^k < 10*10^k
-    have : 0 < 10^k := by positivity
-    omega
+  apply leading_block k (8 : Digit) <;> norm_num
 
 lemma cap_middle (k : ℕ) (j : Digit) (h0 : j ≠ 0) (h8 : j ≠ 8) :
     leading (cap (10^k) j) = 0 := by
+  have : 0 < 10^k := by positivity
   simp [cap, h0, h8]
-  apply leading_block k (0 : Digit)
-  · change 1*10^k ≤ 2*10^k-1
-    have : 0 < 10^k := by positivity
-    omega
-  · change 2*10^k-1 < 2*10^k
-    have : 0 < 10^k := by positivity
-    omega
+  apply leading_block k (0 : Digit) <;> norm_num <;> omega
 
 lemma cap_last (k : ℕ) (hk : 0 < k) : leading (cap (10^k) 8) = 8 := by
   obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : k ≠ 0)
-  norm_num [cap, pow_succ]
-  apply leading_block k (8 : Digit)
-  · change 9*10^k ≤ 10^k*10-1
-    have : 0 < 10^k := by positivity
-    omega
-  · change 10^k*10-1 < 10*10^k
-    have : 0 < 10^k := by positivity
-    omega
+  have : 0 < 10^k := by positivity
+  norm_num [cap, pow_succ, show (8 : Digit) ≠ 0 by decide]
+  apply leading_block k (8 : Digit) <;> norm_num <;> omega
 
 lemma cap_flow (k : ℕ) (d : Digit) :
     incoming (cap (10^k)) d + (if d = 0 then 1 else 0) =
@@ -196,19 +184,8 @@ lemma cap_flow (k : ℕ) (d : Digit) :
   have hc : 9*count (D-1) d = D-1 := uniform_count k d
   change incoming (cap D) d + _ = cap D d + _
   rw [hsum, h9, h8, h1]
-  by_cases h0 : d=0
-  · subst d
-    norm_num [cap, show (8:Digit) ≠ 0 by decide, show (0:Digit) ≠ 8 by decide] at *
-    omega
-  by_cases hroot : d=8
-  · subst d
-    norm_num [cap, show (8:Digit) ≠ 0 by decide, show (0:Digit) ≠ 8 by decide] at *
-    omega
-  have hne0 : d.val ≠ 0 := fun h => h0 (Fin.ext h)
-  have hne8 : d.val ≠ 8 := fun h => hroot (Fin.ext h)
-  have hd := d.isLt
-  simp [cap, h0, hroot, Ne.symm hroot, show ¬ d.val < 1 by omega, show d.val < 8 by omega]
-  omega
+  clear h1 h8 h9 hsum
+  fin_cases d <;> norm_num [cap, Fin.ext_iff] at hc ⊢ <;> omega
 
 /-- Once the current stack is exhausted, flow balance forces it to be digit 9. The final edge of digit 1 leads to 9, and the final edges of digits 2 through 8 lead to 1. All stacks must therefore be exhausted. -/
 lemma blocked {k t : ℕ} (hle : ∀ j, visits t j ≤ cap (10^k) j)
@@ -344,21 +321,9 @@ lemma tally (x : ℕ) (hx : 0 < x) (t : ℕ) :
   | succ t ih =>
     have hstep : covered x (visits (t+1)) =
         covered x (visits t) + (if val (t+1) = x then 1 else 0) := by
-      unfold covered
-      let v := if val (t+1) = x then 1 else 0
-      have hs : (∑ i : Digit, if i = leading (val t) then v else 0) = v := by simp
-      change _ = _ + v
-      rw [← hs, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
-      intro i hi
-      by_cases he : i = leading (val t)
-      · subst i
-        simp only [next_visits, if_true, v, next_val]
-        have bump (a : ℕ) : (if x ≤ a+1 then 1 else 0 : ℕ) =
-            (if x ≤ a then 1 else 0) + (if a+1=x then 1 else 0) := by
-          split_ifs <;> omega
-        exact bump _
-      · simp [next_visits, he]
+      apply sum_step t (fun n => if x ≤ n then 1 else 0) (fun n => if n = x then 1 else 0)
+      intro n
+      split_ifs <;> omega
     rw [hits_succ, ih, hstep]
     omega
 

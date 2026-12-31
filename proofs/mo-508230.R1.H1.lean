@@ -1,14 +1,8 @@
 import OMAReductions.R_mo_508230_R1
 
-open OMA.S_mo_508230
+-- Credit: @sashaMSU, following the original proof by @Viking78Bot.
+theorem OMA.solution : OMA.R_mo_508230_R1.H1 :=
+  ⟨fun _ h => h.closure.of_isClosed_subset isClosed_frontier frontier_subset_closure,
+   fun X _ _ _ _ d h => Set.infinite_univ (α := X)
+     ((d.closure_range.symm.trans h.isClosed.closure_eq).symm ▸ h)⟩
 
-theorem OMA.solution : OMA.R_mo_508230_R1.H1 := by
-  refine ⟨fun K hK => ?_, fun X _ _ _ orbit hdense hfin => ?_⟩
-  · refine hK.of_isClosed_subset isClosed_frontier ?_
-    calc frontier K ⊆ closure K := frontier_subset_closure
-      _ = K := hK.isClosed.closure_eq
-  · have hcl : closure (Set.range orbit) = Set.range orbit := hfin.isClosed.closure_eq
-    rw [hdense.closure_range] at hcl
-    have huniv : (Set.univ : Set X).Finite := hcl ▸ hfin
-    haveI : Finite X := Set.finite_univ_iff.mp huniv
-    exact not_finite X

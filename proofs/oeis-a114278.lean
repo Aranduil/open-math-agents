@@ -21,11 +21,8 @@ theorem entry_self (i : ℕ) : entry i i = 1 := by
   unfold entry
   rw [sum_eq_single 0]
   · simp
-  · intro b hb hb0
-    rw [mem_range] at hb
-    rw [Nat.choose_eq_zero_of_lt (by omega : i - b < i), mul_zero]
-  · intro h
-    exact absurd (mem_range.mpr (by omega)) h
+  · grind
+  · simp
 
 theorem corner_apply {n : ℕ} (i j : Fin (n + 1)) : corner n i j = (entry i.val j.val : ℚ) := rfl
 
@@ -68,6 +65,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a114278.main := by
   simp only [Matrix.mulVec, dotProduct, mul_one] at h
   rw [h]
   rcases n with _ | m
-  · show (if (0 : ℕ) = 0 then (1 : ℚ) else 0) = 0 ^ 0
-    rw [if_pos rfl, pow_zero]
-  · rw [BC4I.ev_eq, if_neg (by rw [Fin.val_last]; omega), pow_succ, mul_zero]
+  · rfl
+  · aesop

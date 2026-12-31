@@ -1,5 +1,4 @@
 import OMAReductions.R_oeis_a372707_R1_H1_R1
-import Mathlib.FieldTheory.Finite.Basic
 
 /-! In `ZMod q` (q prime), `2^(q p) = (2^p)^q = (p + 2)^q = p + 2` and `p + 2^q = p + 2`,
 both by Fermat's little theorem `x^q = x` (`ZMod.pow_card`). -/

@@ -46,11 +46,6 @@ private lemma iso_hasInducedCopy {K U V : Type} {M : SimpleGraph K}
     refine ⟨fun x => e.symm (f x), e.symm.injective.comp hfinj, fun u v => ?_⟩
     rw [e.symm.map_rel_iff, hfadj]
 
-private lemma iso_berge {U V : Type} {G : SimpleGraph U} {H : SimpleGraph V}
-    (e : G ≃g H) : IsBerge G ↔ IsBerge H := by
-  unfold IsBerge
-  simp_rw [iso_hasInducedCopy e]
-
 private lemma iso_perfect {U V : Type} {G : SimpleGraph U} {H : SimpleGraph V}
     (e : G ≃g H) (hG : IsPerfect G) : IsPerfect H := by
   intro S
@@ -964,68 +959,11 @@ private noncomputable def orbitEquiv (n : ℕ) :
   right_inv G := Subtype.ext (mkPhiGraph_bitsOf n G.1 G.2)
 
 private lemma two_mul_card_pairLT (n : ℕ) : 2 * Fintype.card (PairLT n) = n * (n - 1) := by
-  have h1 : Fintype.card (Fin n × Fin n) =
-      Fintype.card {p : Fin n × Fin n // p.1 < p.2} +
-      Fintype.card {p : Fin n × Fin n // p.1 = p.2} +
-      Fintype.card {p : Fin n × Fin n // p.2 < p.1} := by
-    have hsplit : (Finset.univ : Finset (Fin n × Fin n)).card =
-        (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2)).card +
-        (Finset.univ.filter (fun p : Fin n × Fin n => p.1 = p.2)).card +
-        (Finset.univ.filter (fun p : Fin n × Fin n => p.2 < p.1)).card := by
-      have hunion : (Finset.univ : Finset (Fin n × Fin n)) =
-          (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2) ∪
-           Finset.univ.filter (fun p : Fin n × Fin n => p.1 = p.2)) ∪
-          Finset.univ.filter (fun p : Fin n × Fin n => p.2 < p.1) := by
-        ext p
-        simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_filter, true_and, true_iff]
-        rcases lt_trichotomy p.1 p.2 with h | h | h
-        · exact Or.inl (Or.inl h)
-        · exact Or.inl (Or.inr h)
-        · exact Or.inr h
-      have hd1 : Disjoint
-          (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2))
-          (Finset.univ.filter (fun p : Fin n × Fin n => p.1 = p.2)) := by
-        rw [Finset.disjoint_left]
-        intro p hp1 hp2
-        exact (ne_of_lt (Finset.mem_filter.mp hp1).2) (Finset.mem_filter.mp hp2).2
-      have hd2 : Disjoint
-          (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2) ∪
-           Finset.univ.filter (fun p : Fin n × Fin n => p.1 = p.2))
-          (Finset.univ.filter (fun p : Fin n × Fin n => p.2 < p.1)) := by
-        rw [Finset.disjoint_left]
-        intro p hp1 hp2
-        have hgt := (Finset.mem_filter.mp hp2).2
-        rcases Finset.mem_union.mp hp1 with hp | hp
-        · exact lt_asymm (Finset.mem_filter.mp hp).2 hgt
-        · exact (ne_of_lt hgt).symm (Finset.mem_filter.mp hp).2
-      calc (Finset.univ : Finset (Fin n × Fin n)).card
-          = ((Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2) ∪
-              Finset.univ.filter (fun p : Fin n × Fin n => p.1 = p.2)) ∪
-             Finset.univ.filter (fun p : Fin n × Fin n => p.2 < p.1)).card := by
-            rw [← hunion]
-        _ = (Finset.univ.filter (fun p : Fin n × Fin n => p.1 < p.2)).card +
-            (Finset.univ.filter (fun p : Fin n × Fin n => p.1 = p.2)).card +
-            (Finset.univ.filter (fun p : Fin n × Fin n => p.2 < p.1)).card := by
-            rw [Finset.card_union_of_disjoint hd2, Finset.card_union_of_disjoint hd1]
-    simpa [Fintype.card_subtype] using hsplit
-  have hsym : Fintype.card {p : Fin n × Fin n // p.2 < p.1} =
-      Fintype.card {p : Fin n × Fin n // p.1 < p.2} := by
-    refine Fintype.card_congr ⟨fun ⟨⟨a, b⟩, h⟩ => ⟨⟨b, a⟩, h⟩,
-      fun ⟨⟨a, b⟩, h⟩ => ⟨⟨b, a⟩, h⟩, fun ⟨⟨_, _⟩, _⟩ => rfl, fun ⟨⟨_, _⟩, _⟩ => rfl⟩
-  have hdiag : Fintype.card {p : Fin n × Fin n // p.1 = p.2} = n := by
-    have e : {p : Fin n × Fin n // p.1 = p.2} ≃ Fin n :=
-      ⟨fun ⟨⟨a, _⟩, _⟩ => a, fun a => ⟨⟨a, a⟩, rfl⟩,
-       fun ⟨⟨a, b⟩, h⟩ => by dsimp at h; subst h; rfl, fun _ => rfl⟩
-    rw [Fintype.card_congr e, Fintype.card_fin]
-  have hsq : Fintype.card (Fin n × Fin n) = n * n := by simp
-  rw [hsq, hsym, hdiag] at h1
-  cases n with
-  | zero => simp at h1 ⊢
-  | succ m =>
-    have hmul : (m + 1) * (m + 1) = (m + 1) * m + (m + 1) := by ring
-    change 2 * Fintype.card {p : Fin (m + 1) × Fin (m + 1) // p.1 < p.2} = (m + 1) * m
-    omega
-
+  have h : Fintype.card (PairLT n) = n.choose 2 := by
+    simpa [PairLT, Fintype.card_subtype] using
+      Finset.card_product_filter_lt (s := (Finset.univ : Finset (Fin n)))
+  rw [h, Nat.choose_two_right, mul_comm 2,
+    Nat.div_two_mul_two_of_even (Nat.even_mul_pred_self n)]
 private lemma card_phiSelfCompGraphs (n : ℕ) :
     (phiSelfCompGraphs n).card = 2 ^ (2 * n ^ 2) := by
   have hcard1 : (phiSelfCompGraphs n).card =

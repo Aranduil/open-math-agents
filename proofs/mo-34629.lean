@@ -1,477 +1,306 @@
 import OMAStatements.S_mo_34629
 import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
-import Mathlib.RingTheory.TensorProduct.Quotient
 
-open OMA.S_mo_34629 Submodule Ideal Quotient TensorProduct
+namespace OMA.Mo34629
 
-private noncomputable def quotSmulEquiv {A : Type*} [CommRing A] (I₁ I₂ : Ideal A) (m n : ℕ) :
-    (A ⧸ (I₁ ^ m ⊔ I₂ ^ n)) ≃ₗ[A]
-      ((A ⧸ I₂ ^ n) ⧸ (I₁ ^ m • ⊤ : Submodule A (A ⧸ I₂ ^ n))) := by
-  let f : A →ₗ[A] (A ⧸ I₂ ^ n) ⧸ (I₁ ^ m • ⊤ : Submodule A (A ⧸ I₂ ^ n)) :=
-    (Submodule.mkQ (I₁ ^ m • ⊤ : Submodule A (A ⧸ I₂ ^ n))).comp
-      (Ideal.Quotient.mkₐ A (I₂ ^ n)).toLinearMap
-  have hker : (I₁ ^ m ⊔ I₂ ^ n : Ideal A) ≤ LinearMap.ker f := by
-    intro a ha
-    simp only [f, LinearMap.mem_ker, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-      Ideal.Quotient.mkₐ_eq_mk, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero]
-    rcases Submodule.mem_sup.mp ha with ⟨x, hx, y, hy, rfl⟩
-    rw [map_add, Ideal.Quotient.eq_zero_iff_mem.mpr hy, add_zero]
-    have hx1 : Ideal.Quotient.mk (I₂ ^ n) x = x • (1 : A ⧸ I₂ ^ n) := by
-      simp [Algebra.smul_def, Ideal.Quotient.algebraMap_eq]
-    rw [hx1]
-    exact Submodule.smul_mem_smul hx Submodule.mem_top
-  refine LinearEquiv.ofBijective (Submodule.liftQ _ f hker) ⟨?_, ?_⟩
-  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro q hq
-    obtain ⟨a, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-    simp only [Submodule.Quotient.mk_eq_zero, Submodule.liftQ_apply, f, LinearMap.comp_apply,
-      AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk, Submodule.mkQ_apply] at hq ⊢
-    have hrange : Submodule.map (Ideal.Quotient.mkₐ A (I₂ ^ n)).toLinearMap ⊤ =
-        (⊤ : Submodule A (A ⧸ I₂ ^ n)) := by
-      rw [Submodule.map_top, LinearMap.range_eq_top]
-      exact Ideal.Quotient.mk_surjective
-    rw [← hrange, ← Submodule.map_smul'', Submodule.mem_map] at hq
-    rcases hq with ⟨x, hx, hxa⟩
-    have hsub : a - x ∈ I₂ ^ n := by
-      rw [← Ideal.Quotient.eq_zero_iff_mem, map_sub]
-      rw [AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk] at hxa
-      rw [hxa, sub_self]
-    have hx' : x ∈ I₁ ^ m := by simpa using hx
-    rw [← add_sub_cancel x a]
-    exact Submodule.add_mem_sup hx' hsub
-  · intro z
-    obtain ⟨q, rfl⟩ := Submodule.Quotient.mk_surjective _ z
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective q
-    exact ⟨Submodule.Quotient.mk a, rfl⟩
+open Ideal Quotient AdicCompletion
+open scoped TensorProduct
 
-private lemma quotSmulEquiv_mk {A : Type*} [CommRing A] (I₁ I₂ : Ideal A) (m n : ℕ) (a : A) :
-    quotSmulEquiv I₁ I₂ m n (Ideal.Quotient.mk (I₁ ^ m ⊔ I₂ ^ n) a) =
-      Submodule.Quotient.mk (Ideal.Quotient.mk (I₂ ^ n) a) :=
+variable {A : Type*} [CommRing A]
+
+lemma eval_factor {I : Ideal A} {m n : ℕ} (h : m ≤ n)
+    (x : AdicCompletion I A) :
+    factorₐ A (Ideal.pow_le_pow_right h) (evalₐ I n x) = evalₐ I m x := by
+  obtain ⟨a, rfl⟩ := AdicCompletion.mk_surjective I A x
+  simpa only [evalₐ_mk, factorₐ_apply_mk] using AdicCompletion.Ideal.mk_eq_mk I h a
+
+noncomputable def row (I L : Ideal A) (m : ℕ) : AdicCompletion I A →ₐ[A] A ⧸ (I ^ m ⊔ L) :=
+  (factorₐ A le_sup_left).comp (evalₐ I m)
+
+lemma row_of (I L : Ideal A) (m : ℕ) (a : A) :
+    row I L m (algebraMap A (AdicCompletion I A) a) = Ideal.Quotient.mk _ a := by
+  simp [row, AdicCompletion.algebraMap_apply]
+
+lemma factor_factor {R : Type*} [CommRing R] [Algebra A R]
+    {P Q S : Ideal R} (h : P ≤ Q) (h' : Q ≤ S) (x : R ⧸ P) :
+    factorₐ A h' (factorₐ A h x) = factorₐ A (h.trans h') x :=
+  DFunLike.congr_fun (factorₐ_comp A h h') x
+
+lemma row_mono (I : Ideal A) {L L' : Ideal A} (h : L ≤ L') {m m' : ℕ}
+    (hm : m ≤ m') (x : AdicCompletion I A) :
+    factorₐ A (sup_le_sup (Ideal.pow_le_pow_right hm) h) (row I L m' x) =
+      row I L' m x := by
+  simp only [row, AlgHom.comp_apply]
+  rw [factor_factor, ← eval_factor hm x, factor_factor]
+
+def rowLinear (I L : Ideal A) (m : ℕ) :
+    A →ₗ[A] ((A ⧸ L) ⧸ (I ^ m • ⊤ : Submodule A (A ⧸ L))) :=
+  (I ^ m • (⊤ : Submodule A (A ⧸ L))).mkQ ∘ₗ L.mkQ
+
+lemma rowLinear_ker (I L : Ideal A) (m : ℕ) : (rowLinear I L m).ker = I ^ m ⊔ L := by
+  have h : Submodule.map L.mkQ (I ^ m : Ideal A) = I ^ m • (⊤ : Submodule A (A ⧸ L)) := by
+    conv_lhs => rw [← Ideal.mul_top (I ^ m), ← Ideal.smul_eq_mul]
+    rw [Submodule.map_smul'', Submodule.map_top, Submodule.range_mkQ]
+  rw [rowLinear, LinearMap.ker_comp, Submodule.ker_mkQ, ← h,
+    Submodule.comap_map_eq, Submodule.ker_mkQ]
+
+-- Identify each quotient in the row with a coordinate of completion of the quotient module.
+noncomputable def rowCoord (I L : Ideal A) (m : ℕ) :
+    (A ⧸ (I ^ m ⊔ L)) ≃ₗ[A] ((A ⧸ L) ⧸ (I ^ m • ⊤ : Submodule A (A ⧸ L))) :=
+  (Submodule.quotEquivOfEq _ _ (rowLinear_ker I L m).symm).trans
+    ((rowLinear I L m).quotKerEquivOfSurjective
+      ((Submodule.mkQ_surjective _).comp (Submodule.mkQ_surjective _)))
+
+lemma rowCoord_transition (I L : Ideal A) {m n : ℕ} (h : m ≤ n) (x : A ⧸ (I ^ n ⊔ L)) :
+    transitionMap I (A ⧸ L) h (rowCoord I L n x) =
+      rowCoord I L m (factorₐ A (sup_le_sup (Ideal.pow_le_pow_right h) le_rfl) x) := by
+  obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   rfl
 
-private noncomputable def quotPowEquivCompletion {A : Type*} [CommRing A] [IsNoetherianRing A]
-    (I₁ I₂ : Ideal A) (n : ℕ) :
-    (AdicCompletion I₁ A ⧸ (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) ^ n)
-      ≃ₗ[AdicCompletion I₁ A] AdicCompletion I₁ (A ⧸ I₂ ^ n) := by
-  let B := AdicCompletion I₁ A
-  have h1 : (Ideal.map (algebraMap A B) I₂) ^ n = Ideal.map (algebraMap A B) (I₂ ^ n) :=
-    (Ideal.map_pow (algebraMap A B) I₂ n).symm
-  haveI : Module.Finite A (A ⧸ I₂ ^ n) :=
-    Module.Finite.of_surjective (Ideal.Quotient.mkₐ A (I₂ ^ n)).toLinearMap
-      Ideal.Quotient.mk_surjective
-  let e1 : (B ⧸ (Ideal.map (algebraMap A B) I₂) ^ n) ≃ₗ[B]
-      (B ⧸ Ideal.map (algebraMap A B) (I₂ ^ n)) :=
-    (Ideal.quotientEquivAlgOfEq B h1).toLinearEquiv
-  let e2 : (B ⧸ Ideal.map (algebraMap A B) (I₂ ^ n)) ≃ₗ[B] (B ⊗[A] (A ⧸ I₂ ^ n)) :=
-    (Algebra.TensorProduct.quotIdealMapEquivTensorQuot B (I₂ ^ n)).toLinearEquiv
-  let e3 : (B ⊗[A] (A ⧸ I₂ ^ n)) ≃ₗ[B] AdicCompletion I₁ (A ⧸ I₂ ^ n) :=
-    AdicCompletion.ofTensorProductEquivOfFiniteNoetherian I₁ (A ⧸ I₂ ^ n)
-  exact (e1.trans e2).trans e3
-
-private lemma quotPowEquivCompletion_mk_val {A : Type*} [CommRing A] [IsNoetherianRing A]
-    (I₁ I₂ : Ideal A) (n m : ℕ) (b : AdicCompletion I₁ A) :
-    AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m
-      (quotPowEquivCompletion I₁ I₂ n
-        (Ideal.Quotient.mk ((Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) ^ n) b)) =
-      quotSmulEquiv I₁ I₂ m n
-        (Ideal.Quotient.factor (le_sup_left : I₁ ^ m ≤ I₁ ^ m ⊔ I₂ ^ n)
-          (AdicCompletion.evalₐ I₁ m b)) := by
-  have h1 : quotPowEquivCompletion I₁ I₂ n
-      (Ideal.Quotient.mk ((Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) ^ n) b) =
-      b • AdicCompletion.of I₁ (A ⧸ I₂ ^ n) 1 := by
-    simp [quotPowEquivCompletion, Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk]
-  rw [h1]
-  change (b • AdicCompletion.of I₁ (A ⧸ I₂ ^ n) 1).val m = _
-  rw [AdicCompletion.smul_eval, AdicCompletion.val_smul_eq_evalₐ_smul]
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ I₁ m b)
-  rw [← ha, Ideal.Quotient.factor_mk, quotSmulEquiv_mk]
-  rw [← AdicCompletion.evalₐ_of I₁ m a, ← AdicCompletion.val_smul_eq_evalₐ_smul]
-  change (algebraMap A (AdicCompletion I₁ A) a • AdicCompletion.of I₁ (A ⧸ I₂ ^ n) 1).val m = _
-  rw [algebraMap_smul, AdicCompletion.val_smul_apply]
-  change a • Submodule.Quotient.mk (1 : A ⧸ I₂ ^ n) = _
-  rw [← Submodule.Quotient.mk_smul, Algebra.smul_def, mul_one, Ideal.Quotient.algebraMap_eq]
-
-private lemma evalₐ_transition {A : Type*} [CommRing A] (I : Ideal A) {m n : ℕ} (hle : m ≤ n)
-    (c : AdicCompletion I A) :
-    Ideal.Quotient.factor (Ideal.pow_le_pow_right hle) (AdicCompletion.evalₐ I n c) =
-      AdicCompletion.evalₐ I m c := by
-  induction c using AdicCompletion.induction_on with | h f =>
-  simp only [AdicCompletion.evalₐ_mk, Ideal.Quotient.factor_mk]
-  rw [Ideal.Quotient.eq]
-  have hf := f.property hle
-  rw [SModEq.sub_mem, smul_eq_mul, Ideal.mul_top] at hf
-  exact (I ^ m).neg_mem_iff.mp (by simpa [neg_sub] using hf)
-
-private noncomputable def etaMap {A : Type*} [CommRing A] (I₁ I₂ : Ideal A) (n : ℕ) :
-    AdicCompletion (I₁ + I₂) A →ₗ[A] AdicCompletion I₁ (A ⧸ I₂ ^ n) where
-  toFun c :=
-    { val := fun m =>
-        quotSmulEquiv I₁ I₂ m n
-          (Ideal.Quotient.factor (by rw [Ideal.add_eq_sup]; exact Ideal.sup_pow_add_le_pow_sup_pow)
-            (AdicCompletion.evalₐ (I₁ + I₂) (m + n) c))
-      property := fun {m₁ m₂} hle => by
-        have h1 := evalₐ_transition (I₁ + I₂) (Nat.add_le_add_right hle n) c
-        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ (I₁ + I₂) (m₂ + n) c)
-        dsimp only
-        rw [← h1, ← ha, Ideal.Quotient.factor_mk, Ideal.Quotient.factor_mk,
-          Ideal.Quotient.factor_mk, quotSmulEquiv_mk, quotSmulEquiv_mk]
-        rfl }
-  map_add' c₁ c₂ := by
-    ext m
-    change (quotSmulEquiv I₁ I₂ m n) _ =
-      (quotSmulEquiv I₁ I₂ m n) _ + (quotSmulEquiv I₁ I₂ m n) _
-    rw [map_add, map_add, map_add]
-  map_smul' a c := by
-    ext m
-    change (quotSmulEquiv I₁ I₂ m n) _ = a • (quotSmulEquiv I₁ I₂ m n) _
-    have hs : AdicCompletion.evalₐ (I₁ + I₂) (m + n) (a • c) =
-        a • AdicCompletion.evalₐ (I₁ + I₂) (m + n) c := map_smul _ a c
-    rw [hs, ← Ideal.Quotient.factorₐ_apply A, map_smul, Ideal.Quotient.factorₐ_apply, map_smul]
-
-private lemma etaMap_eval {A : Type*} [CommRing A] (I₁ I₂ : Ideal A) (n m : ℕ)
-    (c : AdicCompletion (I₁ + I₂) A) :
-    AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m (etaMap I₁ I₂ n c) =
-      quotSmulEquiv I₁ I₂ m n
-        (Ideal.Quotient.factor (by rw [Ideal.add_eq_sup]; exact Ideal.sup_pow_add_le_pow_sup_pow)
-          (AdicCompletion.evalₐ (I₁ + I₂) (m + n) c)) :=
+lemma rowCoord_row (I L : Ideal A) (m : ℕ) (x : AdicCompletion I A) :
+    rowCoord I L m (row I L m x) = (AdicCompletion.map I L.mkQ x).val m := by
+  obtain ⟨s, rfl⟩ := AdicCompletion.mk_surjective I A x
   rfl
 
-private noncomputable def phiLevel {A : Type*} [CommRing A] [IsNoetherianRing A]
-    (I₁ I₂ : Ideal A) (n : ℕ) :
-    AdicCompletion (I₁ + I₂) A →ₐ[A]
-      (AdicCompletion I₁ A ⧸ (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) ^ n) :=
-  let B := AdicCompletion I₁ A
-  let J := Ideal.map (algebraMap A B) I₂
-  let f : AdicCompletion (I₁ + I₂) A →ₗ[A] B ⧸ J ^ n :=
-    ((quotPowEquivCompletion I₁ I₂ n).symm.restrictScalars A).toLinearMap.comp (etaMap I₁ I₂ n)
-  have hcompat : ∀ (c : AdicCompletion (I₁ + I₂) A) (b : B) (m : ℕ),
-      f c = Ideal.Quotient.mk (J ^ n) b →
-      Ideal.Quotient.factor (le_sup_left : I₁ ^ m ≤ I₁ ^ m ⊔ I₂ ^ n)
-        (AdicCompletion.evalₐ I₁ m b) =
-      Ideal.Quotient.factor (by rw [Ideal.add_eq_sup]; exact Ideal.sup_pow_add_le_pow_sup_pow)
-        (AdicCompletion.evalₐ (I₁ + I₂) (m + n) c) := by
-    intro c b m hcb
-    apply (quotSmulEquiv I₁ I₂ m n).injective
-    rw [← quotPowEquivCompletion_mk_val, ← hcb]
-    have happly : quotPowEquivCompletion I₁ I₂ n (f c) = etaMap I₁ I₂ n c := by
-      simp [f]
-    rw [happly, etaMap_eval]
-  { toFun := f
-    map_zero' := f.map_zero
-    map_add' := f.map_add
-    map_one' := by
-      apply (quotPowEquivCompletion I₁ I₂ n).injective
-      ext m
-      change AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m (quotPowEquivCompletion I₁ I₂ n (f 1)) =
-        AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m
-          (quotPowEquivCompletion I₁ I₂ n (Ideal.Quotient.mk (J ^ n) 1))
-      rw [quotPowEquivCompletion_mk_val]
-      have happly : quotPowEquivCompletion I₁ I₂ n (f 1) = etaMap I₁ I₂ n 1 := by simp [f]
-      rw [happly, etaMap_eval]
-      simp
-    map_mul' c₁ c₂ := by
-      obtain ⟨b₁, hb₁⟩ := Ideal.Quotient.mk_surjective (f c₁)
-      obtain ⟨b₂, hb₂⟩ := Ideal.Quotient.mk_surjective (f c₂)
-      apply (quotPowEquivCompletion I₁ I₂ n).injective
-      ext m
-      have hmul : f c₁ * f c₂ = Ideal.Quotient.mk (J ^ n) (b₁ * b₂) := by
-        rw [← hb₁, ← hb₂, ← map_mul]
-      change AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m
-          (quotPowEquivCompletion I₁ I₂ n (f (c₁ * c₂))) =
-        AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m (quotPowEquivCompletion I₁ I₂ n (f c₁ * f c₂))
-      rw [hmul, quotPowEquivCompletion_mk_val]
-      have happly : quotPowEquivCompletion I₁ I₂ n (f (c₁ * c₂)) = etaMap I₁ I₂ n (c₁ * c₂) := by
-        simp [f]
-      rw [happly, etaMap_eval]
-      congr 1
-      rw [map_mul, map_mul, map_mul, map_mul,
-        hcompat c₁ b₁ m hb₁.symm, hcompat c₂ b₂ m hb₂.symm]
-    commutes' a := by
-      have ha : algebraMap A (AdicCompletion (I₁ + I₂) A) a =
-          a • (1 : AdicCompletion (I₁ + I₂) A) := Algebra.algebraMap_eq_smul_one a
-      have ha' : algebraMap A (B ⧸ J ^ n) a = a • (1 : B ⧸ J ^ n) :=
-        Algebra.algebraMap_eq_smul_one a
-      change f (algebraMap A _ a) = algebraMap A (B ⧸ J ^ n) a
-      rw [ha, map_smul, ha']
-      congr 1
-      apply (quotPowEquivCompletion I₁ I₂ n).injective
-      ext m
-      change AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m (quotPowEquivCompletion I₁ I₂ n (f 1)) =
-        AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m
-          (quotPowEquivCompletion I₁ I₂ n (Ideal.Quotient.mk (J ^ n) 1))
-      rw [quotPowEquivCompletion_mk_val]
-      have happly : quotPowEquivCompletion I₁ I₂ n (f 1) = etaMap I₁ I₂ n 1 := by simp [f]
-      rw [happly, etaMap_eval]
-      simp }
+lemma row_surj (I L : Ideal A) (f : ∀ m : ℕ, A ⧸ (I ^ m ⊔ L))
+    (hf : ∀ {m n : ℕ} (h : m ≤ n),
+      factorₐ A (sup_le_sup (Ideal.pow_le_pow_right h) le_rfl) (f n) = f m) :
+    ∃ b : AdicCompletion I A, ∀ m, row I L m b = f m := by
+  let x : AdicCompletion I (A ⧸ L) := ⟨fun m ↦ rowCoord I L m (f m), by
+    intro m n h
+    rw [rowCoord_transition, hf h]⟩
+  obtain ⟨b, hb⟩ := AdicCompletion.map_surjective I (Submodule.mkQ_surjective L) x
+  exact ⟨b, fun m ↦ (rowCoord I L m).injective (by rw [rowCoord_row, hb])⟩
 
-private lemma phiLevel_eq_mk_iff {A : Type*} [CommRing A] [IsNoetherianRing A]
-    (I₁ I₂ : Ideal A) (n : ℕ) (c : AdicCompletion (I₁ + I₂) A) (b : AdicCompletion I₁ A) :
-    phiLevel I₁ I₂ n c =
-      Ideal.Quotient.mk ((Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) ^ n) b ↔
-      ∀ m, Ideal.Quotient.factor (le_sup_left : I₁ ^ m ≤ I₁ ^ m ⊔ I₂ ^ n)
-          (AdicCompletion.evalₐ I₁ m b) =
-        Ideal.Quotient.factor (by rw [Ideal.add_eq_sup]; exact Ideal.sup_pow_add_le_pow_sup_pow)
-          (AdicCompletion.evalₐ (I₁ + I₂) (m + n) c) := by
-  constructor
-  · intro h m
-    apply (quotSmulEquiv I₁ I₂ m n).injective
-    rw [← quotPowEquivCompletion_mk_val, ← h]
-    have happly : quotPowEquivCompletion I₁ I₂ n (phiLevel I₁ I₂ n c) = etaMap I₁ I₂ n c := by
-      simp [phiLevel]
-    rw [happly, etaMap_eval]
-  · intro h
-    apply (quotPowEquivCompletion I₁ I₂ n).injective
-    ext m
-    change AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m
-        (quotPowEquivCompletion I₁ I₂ n (phiLevel I₁ I₂ n c)) =
-      AdicCompletion.eval I₁ (A ⧸ I₂ ^ n) m
-        (quotPowEquivCompletion I₁ I₂ n
-          (Ideal.Quotient.mk ((Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) ^ n) b))
-    rw [quotPowEquivCompletion_mk_val]
-    have happly : quotPowEquivCompletion I₁ I₂ n (phiLevel I₁ I₂ n c) = etaMap I₁ I₂ n c := by
-      simp [phiLevel]
-    rw [happly, etaMap_eval, h m]
+-- Exactness and finite generation identify the common kernel with the extended ideal.
+lemma row_ker_le [IsNoetherianRing A] (I L : Ideal A) {x : AdicCompletion I A}
+    (hx : ∀ m, row I L m x = 0) : x ∈ L.map (algebraMap A (AdicCompletion I A)) := by
+  have hz : AdicCompletion.map I L.mkQ x = 0 := by
+    apply AdicCompletion.ext
+    intro m
+    rw [← rowCoord_row, hx, _root_.map_zero, val_zero_apply]
+  obtain ⟨y, rfl⟩ := (AdicCompletion.map_exact (I := I) L.subtype_injective
+    (LinearMap.exact_subtype_mkQ L) (Submodule.mkQ_surjective L) x).mp hz
+  clear hx hz
+  obtain ⟨t, rfl⟩ := AdicCompletion.ofTensorProduct_surjective_of_finite I (M := ↥L) y
+  induction t using TensorProduct.induction_on with
+  | zero => simp
+  | tmul b l =>
+    rw [AdicCompletion.ofTensorProduct_tmul, map_smul, AdicCompletion.map_of]
+    change b * algebraMap A (AdicCompletion I A) (l : A) ∈ _
+    exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ l.property)
+  | add t s ht hs => simpa only [_root_.map_add] using Ideal.add_mem _ ht hs
 
-private lemma phiLevel_compat {A : Type*} [CommRing A] [IsNoetherianRing A]
-    (I₁ I₂ : Ideal A) {m n : ℕ} (hle : m ≤ n) :
-    (Ideal.Quotient.factorₐ A (Ideal.pow_le_pow_right hle)).comp
-        ((phiLevel I₁ I₂ n).restrictScalars A) =
-      (phiLevel I₁ I₂ m).restrictScalars A := by
-  ext c
-  simp only [AlgHom.comp_apply, AlgHom.coe_restrictScalars', Ideal.Quotient.factorₐ_apply]
-  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (phiLevel I₁ I₂ n c)
-  rw [← hb, Ideal.Quotient.factor_mk, eq_comm, phiLevel_eq_mk_iff]
-  have hb' := (phiLevel_eq_mk_iff I₁ I₂ n c b).mp hb.symm
-  intro k
-  have hsub : I₁ ^ k ⊔ I₂ ^ n ≤ I₁ ^ k ⊔ I₂ ^ m :=
-    sup_le le_sup_left (le_trans (Ideal.pow_le_pow_right hle) le_sup_right)
-  have hlhs : Ideal.Quotient.factor (le_sup_left : I₁ ^ k ≤ I₁ ^ k ⊔ I₂ ^ m)
-      (AdicCompletion.evalₐ I₁ k b) =
-      Ideal.Quotient.factor hsub
-        (Ideal.Quotient.factor (le_sup_left : I₁ ^ k ≤ I₁ ^ k ⊔ I₂ ^ n)
-          (AdicCompletion.evalₐ I₁ k b)) := by
-    obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ I₁ k b)
-    rw [← ha]; rfl
-  rw [hlhs, hb' k]
-  have htrans := evalₐ_transition (I₁ + I₂) (Nat.add_le_add_left hle k) c
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ (I₁ + I₂) (k + n) c)
-  rw [← htrans, ← ha]
-  rfl
+lemma row_map_le (I L : Ideal A) (m : ℕ) :
+    L.map (algebraMap A (AdicCompletion I A)) ≤ RingHom.ker (row I L m).toRingHom := by
+  apply Ideal.map_le_iff_le_comap.mpr
+  intro a ha
+  change row I L m (algebraMap A _ a) = 0
+  rw [row_of, Ideal.Quotient.eq_zero_iff_mem]
+  exact (le_sup_right : L ≤ I ^ m ⊔ L) ha
 
-private noncomputable def phiMap {A : Type*} [CommRing A] [IsNoetherianRing A]
-    (I₁ I₂ : Ideal A) :
-    AdicCompletion (I₁ + I₂) A →ₐ[A]
-      AdicCompletion (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) (AdicCompletion I₁ A) :=
-  (AdicCompletion.liftAlgHom (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂)
-    (fun n => (phiLevel I₁ I₂ n).restrictScalars A) (phiLevel_compat I₁ I₂)).restrictScalars A
 
-private noncomputable def psiLevel {A : Type*} [CommRing A] (I₁ I₂ : Ideal A) (k : ℕ) :
-    AdicCompletion (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) (AdicCompletion I₁ A) →ₐ[A]
-      (A ⧸ (I₁ + I₂) ^ k) :=
-  let B := AdicCompletion I₁ A
-  let J := Ideal.map (algebraMap A B) I₂
-  let qk : B →ₐ[A] (A ⧸ (I₁ + I₂) ^ k) :=
-    (Ideal.Quotient.factorₐ A (Ideal.pow_right_mono le_sup_left k)).comp
-      (AdicCompletion.evalₐ I₁ k)
-  have hker : ∀ b ∈ J ^ k, qk b = 0 := by
-    intro b hb
-    rw [← RingHom.mem_ker]
-    change b ∈ RingHom.ker qk.toRingHom
-    have hle : J ^ k ≤ RingHom.ker qk.toRingHom := by
-      rw [show J ^ k = Ideal.map (algebraMap A B) (I₂ ^ k) from (Ideal.map_pow _ _ _).symm,
-        Ideal.map_le_iff_le_comap]
-      intro a ha
-      simp only [Ideal.mem_comap, RingHom.mem_ker, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-        qk, AlgHom.commutes, Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem]
-      exact Ideal.pow_right_mono le_sup_right k ha
-    exact hle hb
-  (Ideal.Quotient.liftₐ (J ^ k) qk hker).comp ((AdicCompletion.evalₐ J k).restrictScalars A)
+variable (I J : Ideal A)
 
-private lemma psiLevel_mk {A : Type*} [CommRing A] (I₁ I₂ : Ideal A) (k : ℕ)
-    (x : AdicCompletion (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) (AdicCompletion I₁ A))
-    (b : AdicCompletion I₁ A)
-    (hb : AdicCompletion.evalₐ (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) k x =
-      Ideal.Quotient.mk ((Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) ^ k) b) :
-    psiLevel I₁ I₂ k x =
-      Ideal.Quotient.factor (Ideal.pow_right_mono le_sup_left k) (AdicCompletion.evalₐ I₁ k b) := by
-  simp only [psiLevel, AlgHom.comp_apply, AlgHom.coe_restrictScalars', hb]
-  rfl
+noncomputable abbrev extended : Ideal (AdicCompletion I A) :=
+  J.map (algebraMap A (AdicCompletion I A))
 
-private lemma psiLevel_compat {A : Type*} [CommRing A] (I₁ I₂ : Ideal A) {m n : ℕ} (hle : m ≤ n) :
-    (Ideal.Quotient.factorₐ A (Ideal.pow_le_pow_right hle)).comp (psiLevel I₁ I₂ n) =
-      psiLevel I₁ I₂ m := by
-  ext x
-  simp only [AlgHom.comp_apply, Ideal.Quotient.factorₐ_apply]
-  have htr := evalₐ_transition (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) hle x
-  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective
-    (AdicCompletion.evalₐ (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) n x)
-  rw [psiLevel_mk I₁ I₂ n x b hb.symm]
-  rw [psiLevel_mk I₁ I₂ m x b (by rw [← htr, ← hb, Ideal.Quotient.factor_mk])]
-  have htr1 := evalₐ_transition I₁ hle b
-  obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ I₁ n b)
-  rw [← htr1, ← ha]
-  rfl
+abbrev twice := AdicCompletion (extended I J) (AdicCompletion I A)
 
-private noncomputable def psiMap {A : Type*} [CommRing A] (I₁ I₂ : Ideal A) :
-    AdicCompletion (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) (AdicCompletion I₁ A) →ₐ[A]
-      AdicCompletion (I₁ + I₂) A :=
-  AdicCompletion.liftAlgHom (I₁ + I₂) (psiLevel I₁ I₂) (psiLevel_compat I₁ I₂)
+noncomputable def rowQuot (m n : ℕ) :
+    (AdicCompletion I A ⧸ (extended I J) ^ n) →ₐ[A] A ⧸ (I ^ m ⊔ J ^ n) :=
+  Ideal.Quotient.liftₐ _ (row I (J ^ n) m) (fun b hb ↦
+    row_map_le I (J ^ n) m (by simpa only [Ideal.map_pow] using hb))
 
-private noncomputable def twoIdealEquiv {A : Type*} [CommRing A] [IsNoetherianRing A]
-    (I₁ I₂ : Ideal A) :
-    AdicCompletion (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) (AdicCompletion I₁ A) ≃ₐ[A]
-      AdicCompletion (I₁ + I₂) A :=
-  AlgEquiv.ofAlgHom (psiMap I₁ I₂) (phiMap I₁ I₂)
-    (AlgHom.ext fun c => AdicCompletion.ext_evalₐ fun k => by
-      simp only [AlgHom.comp_apply, AlgHom.id_apply]
-      rw [psiMap, AdicCompletion.evalₐ_liftAlgHom _ _ (psiLevel_compat I₁ I₂)]
-      have heval : AdicCompletion.evalₐ (Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂) k
-          (phiMap I₁ I₂ c) = phiLevel I₁ I₂ k c := by
-        rw [phiMap, AlgHom.coe_restrictScalars',
-          AdicCompletion.evalₐ_liftAlgHom _ _ (phiLevel_compat I₁ I₂)]
-        rfl
-      obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (phiLevel I₁ I₂ k c)
-      rw [psiLevel_mk I₁ I₂ k (phiMap I₁ I₂ c) b (heval.trans hb.symm)]
-      have hkb := (phiLevel_eq_mk_iff I₁ I₂ k c b).mp hb.symm k
-      have hle : I₁ ^ k ⊔ I₂ ^ k ≤ (I₁ + I₂) ^ k := by
-        rw [Ideal.add_eq_sup]
-        exact sup_le (Ideal.pow_right_mono le_sup_left k) (Ideal.pow_right_mono le_sup_right k)
-      have hlhs : Ideal.Quotient.factor (Ideal.pow_right_mono le_sup_left k)
-          (AdicCompletion.evalₐ I₁ k b) =
-          Ideal.Quotient.factor hle
-            (Ideal.Quotient.factor (le_sup_left : I₁ ^ k ≤ I₁ ^ k ⊔ I₂ ^ k)
-              (AdicCompletion.evalₐ I₁ k b)) := by
-        obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ I₁ k b)
-        rw [← ha]; rfl
-      rw [hlhs, hkb]
-      have htr := evalₐ_transition (I₁ + I₂) (Nat.le_add_right k k) c
-      obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ (I₁ + I₂) (k + k) c)
-      rw [← htr, ← ha]
-      rfl)
-    (AlgHom.ext fun y => AdicCompletion.ext_evalₐ fun n => by
-      simp only [AlgHom.comp_apply, AlgHom.id_apply]
-      rw [phiMap, AlgHom.coe_restrictScalars',
-        AdicCompletion.evalₐ_liftAlgHom _ _ (phiLevel_compat I₁ I₂)]
-      simp only [AlgHom.coe_restrictScalars']
-      let J := Ideal.map (algebraMap A (AdicCompletion I₁ A)) I₂
-      obtain ⟨b0, hb0⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ J n y)
-      rw [← hb0, phiLevel_eq_mk_iff]
-      intro m
-      obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ J (m + n) y)
-      have hbn : Ideal.Quotient.mk (J ^ n) b = Ideal.Quotient.mk (J ^ n) b0 := by
-        rw [hb0, ← evalₐ_transition J (Nat.le_add_left n m) y, ← hb, Ideal.Quotient.factor_mk]
-      have heval_b0 : Ideal.Quotient.factor (le_sup_left : I₁ ^ m ≤ I₁ ^ m ⊔ I₂ ^ n)
-          (AdicCompletion.evalₐ I₁ m b0) =
-          Ideal.Quotient.factor (le_sup_left : I₁ ^ m ≤ I₁ ^ m ⊔ I₂ ^ n)
-            (AdicCompletion.evalₐ I₁ m b) := by
-        apply (quotSmulEquiv I₁ I₂ m n).injective
-        rw [← quotPowEquivCompletion_mk_val, ← quotPowEquivCompletion_mk_val, hbn]
-      rw [heval_b0]
-      rw [psiMap, AdicCompletion.evalₐ_liftAlgHom _ _ (psiLevel_compat I₁ I₂)]
-      rw [psiLevel_mk I₁ I₂ (m + n) y b hb.symm]
-      have htr := evalₐ_transition I₁ (Nat.le_add_right m n) b
-      obtain ⟨a, ha⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ I₁ (m + n) b)
-      rw [← htr, ← ha]
-      rfl)
+lemma rowQuot_mk (m n : ℕ) (b : AdicCompletion I A) :
+    rowQuot I J m n (Ideal.Quotient.mk _ b) = row I (J ^ n) m b := rfl
 
-private lemma map_algebraMap_pow_eq {A R₁ R₂ : Type*} [CommRing A] [CommRing R₁] [CommRing R₂]
-    [Algebra A R₁] [Algebra A R₂] (e : R₁ ≃ₐ[A] R₂) (I : Ideal A) (n : ℕ) :
-    (Ideal.map (algebraMap A R₂) I) ^ n =
-      ((Ideal.map (algebraMap A R₁) I) ^ n).map (e : R₁ →+* R₂) := by
-  rw [← Ideal.map_pow, ← Ideal.map_pow, Ideal.map_map]
-  congr 1
-  ext a
-  exact (e.commutes a).symm
+noncomputable def grid (m n : ℕ) : twice I J →ₐ[A] A ⧸ (I ^ m ⊔ J ^ n) :=
+  (rowQuot I J m n).comp ((evalₐ (extended I J) n).restrictScalars A)
 
-private lemma adicCompletionCongr_compat {A R₁ R₂ : Type*} [CommRing A] [CommRing R₁]
-    [CommRing R₂] [Algebra A R₁] [Algebra A R₂] (e : R₁ ≃ₐ[A] R₂) (I : Ideal A)
-    {m n : ℕ} (hle : m ≤ n) :
-    let J₁ := Ideal.map (algebraMap A R₁) I
-    let J₂ := Ideal.map (algebraMap A R₂) I
-    (Ideal.Quotient.factorPow J₂ hle).comp
-        (((Ideal.quotientEquivAlg (J₁ ^ n) (J₂ ^ n) e
-            (map_algebraMap_pow_eq e I n)).toRingEquiv.toRingHom).comp
-          (AdicCompletion.evalₐ J₁ n).toRingHom) =
-      ((Ideal.quotientEquivAlg (J₁ ^ m) (J₂ ^ m) e
-          (map_algebraMap_pow_eq e I m)).toRingEquiv.toRingHom).comp
-        (AdicCompletion.evalₐ J₁ m).toRingHom := by
-  ext x
-  simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    AlgHom.toRingHom_eq_coe, RingHom.coe_coe]
-  let J₁ := Ideal.map (algebraMap A R₁) I
-  have htr := evalₐ_transition J₁ hle x
-  obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalₐ J₁ n x)
-  rw [← htr, ← hr, Ideal.Quotient.factor_mk]
-  rfl
+lemma grid_apply (m n : ℕ) (x : twice I J) :
+    grid I J m n x = rowQuot I J m n (evalₐ (extended I J) n x) := rfl
 
-private noncomputable def adicCompletionCongrHom {A R₁ R₂ : Type*} [CommRing A] [CommRing R₁]
-    [CommRing R₂] [Algebra A R₁] [Algebra A R₂] (e : R₁ ≃ₐ[A] R₂) (I : Ideal A) :
-    AdicCompletion (Ideal.map (algebraMap A R₁) I) R₁ →ₐ[A]
-      AdicCompletion (Ideal.map (algebraMap A R₂) I) R₂ :=
-  let f : AdicCompletion (Ideal.map (algebraMap A R₁) I) R₁ →+*
-      AdicCompletion (Ideal.map (algebraMap A R₂) I) R₂ :=
-    AdicCompletion.liftRingHom (Ideal.map (algebraMap A R₂) I)
-      (fun n => ((Ideal.quotientEquivAlg ((Ideal.map (algebraMap A R₁) I) ^ n)
-          ((Ideal.map (algebraMap A R₂) I) ^ n) e
-          (map_algebraMap_pow_eq e I n)).toRingEquiv.toRingHom).comp
-        (AdicCompletion.evalₐ (Ideal.map (algebraMap A R₁) I) n).toRingHom)
-      (adicCompletionCongr_compat e I)
-  { __ := f
-    commutes' := fun a => AdicCompletion.ext_evalₐ fun n => by
-      change AdicCompletion.evalₐ (Ideal.map (algebraMap A R₂) I) n
-          (f (algebraMap A _ a)) = _
-      rw [AdicCompletion.evalₐ_liftRingHom]
-      simp [AdicCompletion.algebraMap_apply] }
+lemma grid_mono {m n m' n' : ℕ} (hm : m ≤ m') (hn : n ≤ n') (x : twice I J) :
+    factorₐ A (sup_le_sup (Ideal.pow_le_pow_right hm) (Ideal.pow_le_pow_right hn))
+      (grid I J m' n' x) = grid I J m n x := by
+  simp only [grid_apply, ← eval_factor hn x]
+  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ (extended I J) n' x)
+  rw [← hb, factorₐ_apply_mk, rowQuot_mk, rowQuot_mk]
+  exact row_mono I (Ideal.pow_le_pow_right hn) hm b
 
-private lemma evalₐ_adicCompletionCongrHom {A R₁ R₂ : Type*} [CommRing A] [CommRing R₁]
-    [CommRing R₂] [Algebra A R₁] [Algebra A R₂] (e : R₁ ≃ₐ[A] R₂) (I : Ideal A) (n : ℕ)
-    (x : AdicCompletion (Ideal.map (algebraMap A R₁) I) R₁) :
-    AdicCompletion.evalₐ (Ideal.map (algebraMap A R₂) I) n (adicCompletionCongrHom e I x) =
-      Ideal.quotientEquivAlg ((Ideal.map (algebraMap A R₁) I) ^ n)
-        ((Ideal.map (algebraMap A R₂) I) ^ n) e (map_algebraMap_pow_eq e I n)
-        (AdicCompletion.evalₐ (Ideal.map (algebraMap A R₁) I) n x) :=
-  AdicCompletion.evalₐ_liftRingHom _ _ (adicCompletionCongr_compat e I) n x
+lemma diagonal_le (n : ℕ) : I ^ n ⊔ J ^ n ≤ (I ⊔ J) ^ n :=
+  sup_le (pow_right_mono le_sup_left n) (pow_right_mono le_sup_right n)
 
-private noncomputable def adicCompletionCongr {A R₁ R₂ : Type*} [CommRing A] [CommRing R₁]
-    [CommRing R₂] [Algebra A R₁] [Algebra A R₂] (e : R₁ ≃ₐ[A] R₂) (I : Ideal A) :
-    AdicCompletion (Ideal.map (algebraMap A R₁) I) R₁ ≃ₐ[A]
-      AdicCompletion (Ideal.map (algebraMap A R₂) I) R₂ :=
-  AlgEquiv.ofAlgHom (adicCompletionCongrHom e I) (adicCompletionCongrHom e.symm I)
-    (AlgHom.ext fun x => AdicCompletion.ext_evalₐ fun n => by
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, evalₐ_adicCompletionCongrHom]
-      obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective
-        (AdicCompletion.evalₐ (Ideal.map (algebraMap A R₂) I) n x)
-      rw [← hr]
-      simp)
-    (AlgHom.ext fun x => AdicCompletion.ext_evalₐ fun n => by
-      simp only [AlgHom.comp_apply, AlgHom.id_apply, evalₐ_adicCompletionCongrHom]
-      obtain ⟨r, hr⟩ := Ideal.Quotient.mk_surjective
-        (AdicCompletion.evalₐ (Ideal.map (algebraMap A R₁) I) n x)
-      rw [← hr]
-      simp)
+lemma diagonal_compatible {m n : ℕ} (h : m ≤ n) :
+    (factorₐ A (Ideal.pow_le_pow_right h)).comp
+      ((factorₐ A (diagonal_le I J n)).comp (grid I J n n)) =
+        (factorₐ A (diagonal_le I J m)).comp (grid I J m m) := by
+  apply AlgHom.ext
+  intro x
+  simp only [AlgHom.comp_apply]
+  rw [factor_factor, ← grid_mono I J h h x, factor_factor]
 
-private lemma iterCompletion_equiv_sum {A : Type*} [CommRing A] [IsNoetherianRing A]
-    (l : List (Ideal A)) :
+-- The diagonal of the quotient grid maps to the powers of the sum ideal.
+noncomputable def toJoint : twice I J →ₐ[A] AdicCompletion (I ⊔ J) A :=
+  AdicCompletion.liftAlgHom _
+    (fun n ↦ (factorₐ A (diagonal_le I J n)).comp (grid I J n n))
+    (fun h ↦ diagonal_compatible I J h)
+
+lemma toJoint_eval (n : ℕ) (x : twice I J) :
+    evalₐ (I ⊔ J) n (toJoint I J x) =
+      factorₐ A (diagonal_le I J n) (grid I J n n x) := by
+  unfold toJoint
+  exact AdicCompletion.evalₐ_liftAlgHom _ _ (fun h ↦ diagonal_compatible I J h) n x
+
+noncomputable def jointCoord (m n : ℕ) (x : AdicCompletion (I ⊔ J) A) :
+    A ⧸ (I ^ m ⊔ J ^ n) :=
+  factorₐ A (Ideal.sup_pow_add_le_pow_sup_pow (I := I) (J := J))
+    (evalₐ (I ⊔ J) (m + n) x)
+
+lemma jointCoord_mono {m n m' n' : ℕ} (hm : m ≤ m') (hn : n ≤ n')
+    (x : AdicCompletion (I ⊔ J) A) :
+    factorₐ A (sup_le_sup (Ideal.pow_le_pow_right hm) (Ideal.pow_le_pow_right hn))
+      (jointCoord I J m' n' x) = jointCoord I J m n x := by
+  unfold jointCoord
+  rw [factor_factor, ← eval_factor (Nat.add_le_add hm hn) x, factor_factor]
+
+lemma jointCoord_toJoint (m n : ℕ) (x : twice I J) :
+    jointCoord I J m n (toJoint I J x) = grid I J m n x := by
+  unfold jointCoord
+  rw [toJoint_eval, factor_factor, ← grid_mono I J (Nat.le_add_right m n) (Nat.le_add_left n m) x]
+
+lemma jointCoord_diagonal (n : ℕ) (x : AdicCompletion (I ⊔ J) A) :
+    factorₐ A (diagonal_le I J n) (jointCoord I J n n x) = evalₐ (I ⊔ J) n x := by
+  rw [jointCoord, factor_factor, ← eval_factor (Nat.le_add_right n n) x]
+
+lemma toJoint_inj [IsNoetherianRing A] : Function.Injective (toJoint I J) := by
+  apply (injective_iff_map_eq_zero _).mpr
+  intro x hx
+  apply ext_evalₐ
+  intro n
+  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ (extended I J) n x)
+  rw [← hb, _root_.map_zero, Ideal.Quotient.eq_zero_iff_mem, ← Ideal.map_pow]
+  apply row_ker_le I
+  intro m
+  rw [← rowQuot_mk I J m n, hb, ← grid_apply, ← jointCoord_toJoint, hx]
+  simp [jointCoord]
+
+lemma toJoint_surj [IsNoetherianRing A] : Function.Surjective (toJoint I J) := by
+  intro x
+  have hrow (n : ℕ) : ∃ b : AdicCompletion I A, ∀ m,
+      row I (J ^ n) m b = jointCoord I J m n x :=
+    row_surj I _ _ (fun h ↦ jointCoord_mono I J h le_rfl x)
+  choose b hb using hrow
+  have hc : IsAdicCauchy (extended I J) (AdicCompletion I A) b := by
+    intro n n' hn
+    rw [SModEq.sub_mem, Ideal.smul_eq_mul, Ideal.mul_top, ← Ideal.map_pow]
+    apply row_ker_le I
+    intro m
+    rw [_root_.map_sub, hb n, ← row_mono I (Ideal.pow_le_pow_right hn) le_rfl (b n'),
+      hb n', jointCoord_mono I J le_rfl hn x, sub_self]
+  let s : AdicCauchySequence (extended I J) (AdicCompletion I A) :=
+    ⟨b, fun {_ _} h ↦ hc h⟩
+  refine ⟨AdicCompletion.mk (extended I J) _ s, ext_evalₐ (fun n ↦ ?_)⟩
+  rw [toJoint_eval, grid_apply, evalₐ_mk, rowQuot_mk]
+  change factorₐ A (diagonal_le I J n) (row I (J ^ n) n (b n)) = _
+  exact (congrArg _ (hb n n)).trans (jointCoord_diagonal I J n x)
+
+noncomputable def twoEquiv [IsNoetherianRing A] :
+    twice I J ≃ₐ[A] AdicCompletion (I + J) A := by
+  rw [Ideal.add_eq_sup]
+  exact AlgEquiv.ofBijective (toJoint I J) ⟨toJoint_inj I J, toJoint_surj I J⟩
+
+section Transport
+
+variable {B C : Type*} [CommRing B] [CommRing C] [Algebra A B] [Algebra A C]
+
+abbrev extendTo (B : Type*) [CommRing B] [Algebra A B] (J : Ideal A) :=
+  J.map (algebraMap A B)
+
+lemma map_extended_pow (J : Ideal A) (e : B ≃ₐ[A] C) (n : ℕ) :
+    Ideal.map e.toRingHom (extendTo B J ^ n) = extendTo C J ^ n := by
+  rw [Ideal.map_pow, extendTo, Ideal.map_map]
+  congr 2
+  exact RingHom.ext e.commutes
+
+def quotientTransport (J : Ideal A) (e : B ≃ₐ[A] C) (n : ℕ) :
+    (B ⧸ extendTo B J ^ n) →ₐ[A] C ⧸ extendTo C J ^ n :=
+  Ideal.quotientMapₐ _ e.toAlgHom (Ideal.map_le_iff_le_comap.mp (map_extended_pow J e n).le)
+
+lemma quotientTransport_mk (J : Ideal A) (e : B ≃ₐ[A] C) (n : ℕ) (b : B) :
+    quotientTransport J e n (Ideal.Quotient.mk _ b) = Ideal.Quotient.mk _ (e b) := rfl
+
+lemma quotientTransport_compatible (J : Ideal A) (e : B ≃ₐ[A] C) {m n : ℕ} (h : m ≤ n) :
+    (factorₐ A (Ideal.pow_le_pow_right h)).comp
+      ((quotientTransport J e n).comp ((evalₐ (extendTo B J) n).restrictScalars A)) =
+        (quotientTransport J e m).comp ((evalₐ (extendTo B J) m).restrictScalars A) := by
+  apply AlgHom.ext
+  intro x
+  change factorₐ A (Ideal.pow_le_pow_right h)
+    (quotientTransport J e n (evalₐ (extendTo B J) n x)) =
+      quotientTransport J e m (evalₐ (extendTo B J) m x)
+  rw [← eval_factor h x]
+  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ (extendTo B J) n x)
+  rw [← hb, quotientTransport_mk, factorₐ_apply_mk, factorₐ_apply_mk, quotientTransport_mk]
+
+noncomputable def transport (J : Ideal A) (e : B ≃ₐ[A] C) :
+    AdicCompletion (extendTo B J) B →ₐ[A] AdicCompletion (extendTo C J) C :=
+  AdicCompletion.liftAlgHom _ (fun n ↦ (quotientTransport J e n).comp
+    ((evalₐ (extendTo B J) n).restrictScalars A)) (fun h ↦ quotientTransport_compatible J e h)
+
+lemma transport_eval (J : Ideal A) (e : B ≃ₐ[A] C) (n : ℕ)
+    (x : AdicCompletion (extendTo B J) B) :
+    evalₐ (extendTo C J) n (transport J e x) =
+      quotientTransport J e n (evalₐ (extendTo B J) n x) := by
+  unfold transport
+  exact AdicCompletion.evalₐ_liftAlgHom _ _ (fun h ↦ quotientTransport_compatible J e h) n x
+
+lemma transport_inverse (J : Ideal A) (e : B ≃ₐ[A] C)
+    (x : AdicCompletion (extendTo B J) B) : transport J e.symm (transport J e x) = x := by
+  apply ext_evalₐ
+  intro n
+  rw [transport_eval, transport_eval]
+  obtain ⟨b, hb⟩ := Ideal.Quotient.mk_surjective (evalₐ (extendTo B J) n x)
+  rw [← hb, quotientTransport_mk, quotientTransport_mk, AlgEquiv.symm_apply_apply]
+
+noncomputable def transportEquiv (J : Ideal A) (e : B ≃ₐ[A] C) :
+    AdicCompletion (extendTo B J) B ≃ₐ[A] AdicCompletion (extendTo C J) C :=
+  AlgEquiv.ofBijective (transport J e) ⟨
+    Function.LeftInverse.injective (transport_inverse J e),
+    Function.RightInverse.surjective (transport_inverse J e.symm)⟩
+
+end Transport
+
+open OMA.S_mo_34629
+
+private theorem listEquiv [IsNoetherianRing A] (l : List (Ideal A)) :
     Nonempty ((iterCompletion A l).carrier ≃ₐ[A] AdicCompletion l.sum A) := by
   induction l using List.reverseRecOn with
   | nil =>
-    exact ⟨AdicCompletion.ofAlgEquiv (⊥ : Ideal A)⟩
-  | append_singleton l I ih =>
-    rcases ih with ⟨e⟩
-    have hfold : iterCompletion A (l ++ [I]) = stepCompletion (iterCompletion A l) I := by
-      simp [iterCompletion]
-    have hsum : (l ++ [I]).sum = l.sum + I := by simp
-    rw [hfold, hsum]
-    exact ⟨(adicCompletionCongr e I).trans (twoIdealEquiv l.sum I)⟩
+    exact ⟨ofAlgEquiv (⊥ : Ideal A)⟩
+  | append_singleton l J ih =>
+    obtain ⟨e⟩ := ih
+    have h := (transportEquiv J e).trans (twoEquiv l.sum J)
+    rw [List.sum_append, List.sum_singleton]
+    unfold iterCompletion
+    rw [List.foldl_append]
+    exact ⟨h⟩
 
+end OMA.Mo34629
+
+open OMA.Mo34629 in
 theorem OMA.solution : type_of% @OMA.S_mo_34629.main := by
   intro A _ _
-  refine ⟨fun I₁ I₂ => ?_, fun l => iterCompletion_equiv_sum l, fun {l₁ l₂} hperm => ?_⟩
-  · refine ⟨⟨twoIdealEquiv I₁ I₂⟩, ?_⟩
-    have e12 := twoIdealEquiv I₁ I₂
-    rw [add_comm] at e12
-    exact ⟨e12.trans (twoIdealEquiv I₂ I₁).symm⟩
-  · obtain ⟨e₁⟩ := iterCompletion_equiv_sum l₁
-    obtain ⟨e₂⟩ := iterCompletion_equiv_sum l₂
-    have hsum : l₁.sum = l₂.sum := hperm.sum_eq
-    exact ⟨e₁.trans (by rw [hsum]; exact e₂.symm)⟩
+  refine ⟨?_, listEquiv, ?_⟩
+  · intro I J
+    let e := twoEquiv I J
+    have e' : twice J I ≃ₐ[A] AdicCompletion (I + J) A := by
+      rw [add_comm I J]
+      exact twoEquiv J I
+    exact ⟨⟨e⟩, ⟨e.trans e'.symm⟩⟩
+  · intro l₁ l₂ h
+    obtain ⟨e₁⟩ := listEquiv l₁
+    obtain ⟨e₂⟩ := listEquiv l₂
+    rw [h.sum_eq] at e₁
+    exact ⟨e₁.trans e₂.symm⟩

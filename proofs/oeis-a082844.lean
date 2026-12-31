@@ -49,7 +49,6 @@ private theorem B_mono : Monotone B := by
 private theorem freq_eq (n : ℕ) (hn : 0 < n) : frequency n = B (n + 1) - B n := by
   classical
   have hα : 0 < alpha := by linarith [alpha_eq, beta_bounds.1]
-  have hβ : 0 < beta := by linarith [beta_bounds.1]
   have cast_floor (k : ℕ) :
       ⌊(k : ℝ) * Real.sqrt 2⌋ - (k : ℤ) = (n : ℤ) ↔
         (n : ℝ) ≤ (k : ℝ) * beta ∧ (k : ℝ) * beta < (n : ℝ) + 1 := by
@@ -60,29 +59,19 @@ private theorem freq_eq (n : ℕ) (hn : 0 < n) : frequency n = B (n + 1) - B n :
   have scaled (k : ℕ) :
       ((n : ℝ) ≤ (k : ℝ) * beta ∧ (k : ℝ) * beta < (n : ℝ) + 1) ↔
       ((n : ℝ) * alpha ≤ (k : ℝ) ∧ (k : ℝ) < ((n + 1 : ℕ) : ℝ) * alpha) := by
-    have hb (x : ℝ) : (x * beta) * alpha = x := by rw [mul_assoc, mul_comm beta alpha, alpha_beta, mul_one]
-    have ha (x : ℝ) : (x * alpha) * beta = x := by rw [mul_assoc, alpha_beta, mul_one]
     push_cast
-    constructor
-    · intro h
-      exact ⟨by simpa only [hb] using mul_le_mul_of_nonneg_right h.1 hα.le,
-        by simpa only [hb] using mul_lt_mul_of_pos_right h.2 hα⟩
-    · intro h
-      exact ⟨by simpa only [ha] using mul_le_mul_of_nonneg_right h.1 hβ.le,
-        by simpa only [ha] using mul_lt_mul_of_pos_right h.2 hβ⟩
+    rw [← mul_le_mul_iff_left₀ hα, ← mul_lt_mul_iff_left₀ hα,
+      mul_assoc, mul_comm beta alpha, alpha_beta, mul_one]
   have integer_interval (k : ℕ) :
       ((n : ℝ) * alpha ≤ (k : ℝ) ∧ (k : ℝ) < ((n + 1 : ℕ) : ℝ) * alpha) ↔
         B n < k ∧ k ≤ B (n + 1) := by
     have hne : (n : ℝ) * alpha ≠ (k : ℝ) := by simpa using not_integer n hn (k : ℤ)
     have hne' : ((n + 1 : ℕ) : ℝ) * alpha ≠ (k : ℝ) := by
       simpa using not_integer (n + 1) (by omega) (k : ℤ)
-    constructor
-    · intro h
-      exact ⟨(Nat.floor_lt (base_nonneg n)).mpr (lt_of_le_of_ne h.1 hne),
-        (Nat.le_floor_iff (base_nonneg (n + 1))).mpr h.2.le⟩
-    · intro h
-      exact ⟨((Nat.floor_lt (base_nonneg n)).mp h.1).le,
-        lt_of_le_of_ne ((Nat.le_floor_iff (base_nonneg (n + 1))).mp h.2) hne'.symm⟩
+    unfold B
+    rw [Nat.floor_lt (base_nonneg n), Nat.le_floor_iff (base_nonneg (n + 1))]
+    exact and_congr ⟨fun h => lt_of_le_of_ne h hne, le_of_lt⟩
+      ⟨le_of_lt, fun h => lt_of_le_of_ne h hne'.symm⟩
   let P := fun k : ℕ => ⌊(k : ℝ) * Real.sqrt 2⌋ - (k : ℤ) = (n : ℤ)
   have hset : (Finset.range (3 * (n + 1))).filter P = Finset.Ioc (B n) (B (n + 1)) := by
     ext k
@@ -119,8 +108,7 @@ private theorem alphabet (n : ℕ) : signal n = 2 ∨ signal n = 3 := by
     linarith [h.1, h'.2, alpha_eq, beta_bounds.1]
   have hu : (B (n + 2) : ℝ) < B (n + 1) + 4 := by
     linarith [h.2, h'.1, alpha_eq, beta_bounds.2]
-  have hl' : B (n + 1) + 1 < B (n + 2) := by exact_mod_cast hl
-  have hu' : B (n + 2) < B (n + 1) + 4 := by exact_mod_cast hu
+  norm_cast at hl hu
   omega
 
 private theorem sums (n : ℕ) : sumFirst signal n = B (n + 2) - 4 := by
@@ -213,9 +201,9 @@ private theorem positions (n : ℕ) (hn : 1 ≤ n) :
     norm_num only [Nat.cast_one]
     linear_combination -alpha_eq
   have sig : signal n = b - B (t - 1) := signal_eq n
+  have p := prod_bounds 2
   by_cases hlow : delta < beta
-  · have p := prod_bounds 2
-    have b₂ : B (b - 2) = q - 5 := by
+  · have b₂ : B (b - 2) = q - 5 := by
       simpa using nested 2 1 (by omega) (by omega)
         (by norm_num; nlinarith [p.1, hβ])
         (by norm_num; nlinarith [mul_neg_of_pos_of_neg hβ (sub_neg.mpr hlow), boundary])
@@ -233,13 +221,8 @@ private theorem positions (n : ℕ) (hn : 1 ≤ n) :
       change B (t + 1) - b = 2
       rw [after]
       omega
-    rw [b₂, b₃] at s₀
-    rw [b₁, b₂] at s₁
-    rw [before] at sig
-    refine ⟨by omega, by omega, ?_⟩
-    omega
+    exact ⟨by omega, by omega, fun _ => by omega⟩
   · have hhigh : beta < delta := lt_of_le_of_ne (le_of_not_gt hlow) hne.symm
-    have p := prod_bounds 2
     have b₂ : B (b - 2) = q - 6 := by
       simpa using nested 2 2 (by omega) (by omega)
         (by norm_num; nlinarith [mul_pos hβ (sub_pos.mpr hhigh), boundary])
@@ -247,10 +230,6 @@ private theorem positions (n : ℕ) (hn : 1 ≤ n) :
     have before : B (t - 1) = b - 2 := by
       apply certify <;> rw [prev, Nat.cast_sub (by omega : 2 ≤ b)] <;> norm_num <;>
         linarith [hdelta₁, hβ]
-    rw [b₂, b₃] at s₀
-    rw [b₁, b₂] at s₁
-    rw [b₀, b₁] at s₂
-    rw [before] at sig
     exact ⟨by omega, by omega, fun _ => by omega⟩
 
 theorem result : FollowsRule signal := by

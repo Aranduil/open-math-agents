@@ -10,8 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a337948.main := by
     intro m _
     split
     next e =>
-      have o : Odd m := not_even_iff_odd.mp fun u =>
-        d (e ▸ pow_dvd_pow_of_dvd (even_iff_two_dvd.mp u) 2)
+      have o : Odd m := not_even_iff_odd.1 fun ⟨q,c⟩ => d ⟨q^2, by grind⟩
       have r : (3:ℤ) ∣ 2^m+1 := by simpa using o.add_dvd_pow_add_pow (2:ℤ) 1
       exact (r.mul_left _).mul_right _
     exact dvd_zero _
@@ -24,7 +23,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a337948.main := by
       exact (t _ d).mul_right _
     rw [coeff_mul,sum_antidiagonal_succ',dvd_add_left] at r
     · simpa [a] using r
-    exact dvd_sum fun p hp => by
-      simp at hp
-      exact if g : 4 ∣ p.2+1 then (ih _ (by omega) (by omega)).mul_right _ else (t _ g).mul_left _
+    apply dvd_sum
+    intro p hp
+    simp at hp
+    grind [Dvd.dvd.mul_left, Dvd.dvd.mul_right]
   refine ⟨?_,?_,?_⟩ <;> apply u <;> omega

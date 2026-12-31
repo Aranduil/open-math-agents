@@ -31,9 +31,7 @@ theorem L_fact (p k : ℕ) (hp : p.Prime) (hk : k ≠ 0) :
     L k ≠ 0 ∧ (L k).factorization p ≤ Nat.log p k := by
   unfold L
   apply lcm_fact_le
-  · intro i hi
-    rw [Finset.mem_Icc] at hi
-    omega
+  · grind
   · intro i hi
     rw [Finset.mem_Icc] at hi
     have hi0 : i ≠ 0 := by omega
@@ -68,10 +66,7 @@ theorem A_one : A346418 1 = 1 := by simp [A346418]
 
 theorem P_spec {k : ℕ} (hk : 2 ≤ k) :
     ∃ p, p.Prime ∧ 0 < k.factorization p ∧ P k = p ^ k.factorization p := by
-  have hne : k.primeFactors.Nonempty := by
-    refine ⟨k.minFac, ?_⟩
-    rw [Nat.mem_primeFactors]
-    exact ⟨Nat.minFac_prime (by omega), Nat.minFac_dvd k, by omega⟩
+  have hne : k.primeFactors.Nonempty := by aesop
   obtain ⟨p, hp, he⟩ :=
     Finset.exists_mem_eq_sup k.primeFactors hne (fun p => p ^ k.factorization p)
   rw [Nat.mem_primeFactors] at hp
@@ -92,16 +87,13 @@ theorem P_dvd {k : ℕ} (hk : 2 ≤ k) : P k ∣ k := by
 theorem P_pow_ne {k n : ℕ} (hk : 2 ≤ k) (hn : 1 ≤ n) : P k ^ (n + 1) ≠ k := by
   obtain ⟨p, hp, he, hPk⟩ := P_spec hk
   intro heq
-  have h1 : (p ^ (k.factorization p * (n + 1))).factorization p = k.factorization p * (n + 1) := by
-    rw [hp.factorization_pow, Finsupp.single_eq_same]
+  have h1 : (p ^ (k.factorization p * (n + 1))).factorization p = k.factorization p * (n + 1) := by simp_all
   rw [pow_mul, ← hPk, heq] at h1
   have he1 : 1 ≤ k.factorization p := he
-  nlinarith [Nat.mul_le_mul he1 hn]
+  nlinarith
 
 theorem P_mono {c k : ℕ} (hck : c ∣ k) (hk : k ≠ 0) : P c ≤ P k := by
-  have hc : c ≠ 0 := by
-    rintro rfl
-    exact hk (Nat.eq_zero_of_zero_dvd hck)
+  have hc : c ≠ 0 := by aesop
   rw [P_unfold c]
   apply Finset.sup_le
   intro q hq
@@ -179,8 +171,7 @@ theorem cond_iff (n k : ℕ) (hn : 1 ≤ n) : A110612Cond n k ↔ 2 ≤ k ∧ P 
       rwa [← hc] at this
     rw [hdiv] at hlt
     rw [pow_succ']
-    calc P k * P k ^ n ≤ P k * c := Nat.mul_le_mul (le_refl _) hlt.le
-      _ = k := hc.symm
+    nlinarith
   · rintro ⟨hk2, hle⟩
     refine ⟨by omega, ?_⟩
     have hne := P_pow_ne hk2 hn
@@ -194,7 +185,7 @@ theorem cond_iff (n k : ℕ) (hn : 1 ≤ n) : A110612Cond n k ↔ 2 ≤ k ∧ P 
     have h' : P k * P k ^ n < P k * c := by
       rw [← pow_succ', ← hc]
       exact hlt'
-    exact Nat.lt_of_mul_lt_mul_left h'
+    nlinarith
 
 theorem T_iff (n k : ℕ) (hn : 1 ≤ n) :
     (1 ≤ k ∧ A346418 k = n + 1) ↔
@@ -226,15 +217,13 @@ theorem descent {j k : ℕ} (hj : 1 ≤ j) (hk : 2 ≤ k) (h : P k ^ (j + 1) ≤
     have h' : P k * P k ^ j ≤ P k * c := by
       rw [← pow_succ', ← hc]
       exact h
-    exact Nat.le_of_mul_le_mul_left h' (by omega)
+    nlinarith
   have hPj : P k ≤ P k ^ j := by
     calc P k = P k ^ 1 := (pow_one _).symm
       _ ≤ P k ^ j := Nat.pow_le_pow_right (by omega) hj
   have hc2 : 2 ≤ c := by omega
   refine ⟨c, ?_, hc2, ?_⟩
-  · have h' : c < P k * c := by nlinarith
-    rw [← hc] at h'
-    exact h'
+  · nlinarith
   · have hmono : P c ≤ P k := P_mono (Dvd.intro_left _ hc.symm) hk0
     exact le_trans (Nat.pow_le_pow_left hmono j) hPc
 
@@ -270,10 +259,8 @@ theorem exists_S (j : ℕ) (hj : 1 ≤ j) : ∃ k, 2 ≤ k ∧ P k ^ j ≤ k := 
     rw [Nat.centralBinom_eq_two_mul_choose]
     exact Nat.pow_factorization_choose_le (by omega)
   have hcb : (2 * m) ^ j ≤ Nat.centralBinom m := by
-    have h' : 2 * m * (2 * m) ^ j ≤ 2 * m * Nat.centralBinom m := by
-      rw [← pow_succ']
-      exact le_trans hpow h4
-    exact Nat.le_of_mul_le_mul_left h' (by omega)
+    have h' : 2 * m * (2 * m) ^ j ≤ 2 * m * Nat.centralBinom m := by grind
+    simp_all
   refine ⟨Nat.centralBinom m, ?_, le_trans (Nat.pow_le_pow_left hPk j) hcb⟩
   have h2 : 2 * m ≤ (2 * m) ^ j := by
     calc 2 * m = (2 * m) ^ 1 := (pow_one _).symm

@@ -12,7 +12,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_365064.main := by
     rw [← hx x]
     apply sum_subset (subset_univ N)
     intro y _ hyN
-    exact hz x y fun ha => hyN (mem_filter.2 ⟨mem_univ _, x, hxA, ha⟩)
+    grind
   have hbound (y : Y) : ∑ x ∈ A, w x y ≤ 1 := by
     calc
       _ ≤ ∑ x, w x y := sum_le_sum_of_subset_of_nonneg (subset_univ A) (fun x _ _ => hn x y)

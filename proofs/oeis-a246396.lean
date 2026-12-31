@@ -10,10 +10,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a246396.main := by
   rintro (_ | t) ⟨h0, h1⟩
   · simp at h0; linarith
   push_cast at h0 h1
-  have e (a : ℝ) : cos (t + 3 / 2 + a) + cos (t + 3 / 2 - a) = 2 * cos (t + 3 / 2) * cos a := by
-    rw [cos_add, cos_sub]; ring
-  have k1 := e (1 / 2)
-  have k3 := e (3 / 2)
+  have k1 := add_nonpos h1 h0
+  rw [cos_add_cos] at k1
+  have k3 := cos_add_cos (t + 3) t
   have := pi_gt_three
   have c1 := cos_pos_of_mem_Ioo (x := 1 / 2) ⟨by linarith, by linarith⟩
   have c3 := cos_pos_of_mem_Ioo (x := 3 / 2) ⟨by linarith, by linarith⟩

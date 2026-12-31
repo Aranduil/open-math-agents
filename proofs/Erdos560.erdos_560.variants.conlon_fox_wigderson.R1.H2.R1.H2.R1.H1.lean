@@ -37,19 +37,20 @@ theorem OMA.solution : OMA.R_Erdos560_erdos_560_variants_conlon_fox_wigderson_R1
     obtain ⟨t, ht⟩ := Function.Embedding.exists_of_card_le_finset
       ((Fintype.card_fin n).trans_le hy.le)
     exact ⟨c, t, λ i ↦ (Finset.mem_filter.1 (ht ⟨i, rfl⟩)).2⟩
-  obtain ⟨b, hb⟩ : ∃ b : ℕ, Fintype.card (Prop × (Fin n ↪ Fin (2 * n + 1))) * n < b :=
-    ⟨_, Nat.lt_succ_self _⟩
-  let e := (completeBipartiteGraph (Fin (2 * n + 1)) (Fin b)).overFinIso rfl
-  refine ⟨Fintype.card (Fin (2 * n + 1) ⊕ Fin b),
-    (completeBipartiteGraph (Fin (2 * n + 1)) (Fin b)).overFin rfl, λ R _ ↦ ?_⟩
+  let L := Fin (2 * n + 1)
+  let A := Prop × (Fin n ↪ L)
+  let b := Fintype.card A * n + 1
+  let F := completeBipartiteGraph L (Fin b)
+  let e := F.overFinIso rfl
+  refine ⟨_, F.overFin rfl, λ R _ ↦ ?_⟩
   -- majority: every right vertex has a monochromatic injection of `Fin n` into the left side
-  have key : ∀ v : Fin b, ∃ p : Prop × (Fin n ↪ Fin (2 * n + 1)),
+  have key : ∀ v : Fin b, ∃ p : A,
       ∀ i, R.Adj (e (.inl (p.2 i))) (e (.inr v)) ↔ p.1 := by
     intro v
     obtain ⟨c, g, h⟩ := mono (λ u ↦ R.Adj (e (.inl u)) (e (.inr v))) (by simp)
     exact ⟨(c, g), λ i ↦ iff_of_eq (h i)⟩
   choose p hp using key
-  obtain ⟨⟨c, g⟩, t, ht⟩ := mono p hb
+  obtain ⟨⟨c, g⟩, t, ht⟩ := mono p (Nat.lt_succ_self _)
   have hk : ∀ i j, R.Adj (e (.inl (g i))) (e (.inr (t j))) ↔ c := by
     intro i j
     simpa only [ht j] using hp (t j) i
@@ -57,4 +58,4 @@ theorem OMA.solution : OMA.R_Erdos560_erdos_560_variants_conlon_fox_wigderson_R1
   by_cases hc : c <;> [left; right] <;>
     refine ⟨⟨⟨e ∘ Sum.map g t, ?_⟩, e.injective.comp (g.injective.sumMap t.injective)⟩⟩ <;>
     rintro (i | i) (j | j) <;>
-    simp [hk, hc, e.map_adj_iff, R.adj_comm (e (.inr _)) (e (.inl _))]
+    simp [hk, hc, F, e.map_adj_iff, R.adj_comm (e (.inr _)) (e (.inl _))]

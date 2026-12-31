@@ -30,22 +30,22 @@ theorem greedy (cls : α → β) (S : ι → Finset α) (D : Finset ι)
     intro Y _ hinj
     refine ⟨Y, Finset.Subset.refl Y, ?_, ?_⟩
     · have hY : Y.filter (fun y => cls y ∉ (∅ : Finset β)) = Y :=
-        Finset.filter_true_of_mem (fun y _ => Finset.notMem_empty _)
+        filter_true_of_mem (fun y _ => notMem_empty _)
       rwa [hY] at hinj
     · have h0 : ∀ e ∈ D.filter (fun e => S e ⊆ Y),
           4 ^ (4 - ((S e).filter (fun y => cls y ∈ (∅ : Finset β))).card) = 256 := by
         intro e _
-        rw [Finset.filter_false_of_mem (fun y _ => Finset.notMem_empty _)]
+        rw [filter_false_of_mem (fun y _ => notMem_empty _)]
         simp
-      rw [Finset.sum_congr rfl h0, Finset.sum_const, smul_eq_mul, mul_comm]
+      rw [sum_congr rfl h0, sum_const, smul_eq_mul, mul_comm]
   | insert b B hb ih =>
     intro Y hfib hinj
     by_cases hF : ∃ y ∈ Y, cls y = b
     · obtain ⟨y₀, hy₀Y, hy₀b⟩ := hF
       have hFne : (Y.filter (fun y => cls y = b)).Nonempty :=
-        ⟨y₀, Finset.mem_filter.mpr ⟨hy₀Y, hy₀b⟩⟩
+        ⟨y₀, mem_filter.mpr ⟨hy₀Y, hy₀b⟩⟩
       have hFcard : (Y.filter (fun y => cls y = b)).card ≤ 4 := by
-        have h := hfib y₀ hy₀Y (by rw [hy₀b]; exact Finset.mem_insert_self b B)
+        have h := hfib y₀ hy₀Y (by rw [hy₀b]; exact mem_insert_self b B)
         rwa [hy₀b] at h
       have hstep : ∀ x ∈ Y.filter (fun y => cls y = b),
           ∃ Y' ⊆ Y.filter (fun y => cls y ≠ b ∨ y = x), Set.InjOn cls ↑Y' ∧
@@ -55,16 +55,16 @@ theorem greedy (cls : α → β) (S : ι → Finset α) (D : Finset ι)
         intro x hx
         apply ih
         · intro z hz hzB
-          have hzY : z ∈ Y := (Finset.mem_filter.mp hz).1
-          refine le_trans (Finset.card_le_card ?_) (hfib z hzY (Finset.mem_insert_of_mem hzB))
+          have hzY : z ∈ Y := (mem_filter.mp hz).1
+          refine le_trans (card_le_card ?_) (hfib z hzY (mem_insert_of_mem hzB))
           intro w hw
-          have hw' := Finset.mem_filter.mp hw
-          exact Finset.mem_filter.mpr ⟨(Finset.mem_filter.mp hw'.1).1, hw'.2⟩
+          have hw' := mem_filter.mp hw
+          exact mem_filter.mpr ⟨(mem_filter.mp hw'.1).1, hw'.2⟩
         · intro z₁ hz₁ z₂ hz₂ heq
-          have h₁ := Finset.mem_filter.mp (Finset.mem_coe.mp hz₁)
-          have h₂ := Finset.mem_filter.mp (Finset.mem_coe.mp hz₂)
-          have h₁' := Finset.mem_filter.mp h₁.1
-          have h₂' := Finset.mem_filter.mp h₂.1
+          have h₁ := mem_filter.mp (mem_coe.mp hz₁)
+          have h₂ := mem_filter.mp (mem_coe.mp hz₂)
+          have h₁' := mem_filter.mp h₁.1
+          have h₂' := mem_filter.mp h₂.1
           by_cases hcb : cls z₁ = b
           · have hcb2 : cls z₂ = b := heq.symm.trans hcb
             rcases h₁'.2 with h | h
@@ -73,11 +73,11 @@ theorem greedy (cls : α → β) (S : ι → Finset α) (D : Finset ι)
             · exact absurd hcb2 h'
             exact h.trans h'.symm
           · have hcb2 : cls z₂ ≠ b := fun h => hcb (heq.trans h)
-            refine hinj (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨h₁'.1, ?_⟩))
-              (Finset.mem_coe.mpr (Finset.mem_filter.mpr ⟨h₂'.1, ?_⟩)) heq
-            · rw [Finset.mem_insert, not_or]
+            refine hinj (mem_coe.mpr (mem_filter.mpr ⟨h₁'.1, ?_⟩))
+              (mem_coe.mpr (mem_filter.mpr ⟨h₂'.1, ?_⟩)) heq
+            · rw [mem_insert, not_or]
               exact ⟨hcb, h₁.2⟩
-            · rw [Finset.mem_insert, not_or]
+            · rw [mem_insert, not_or]
               exact ⟨hcb2, h₂.2⟩
       have hterm : ∀ e ∈ D, S e ⊆ Y →
           4 ^ (4 - ((S e).filter (fun y => cls y ∈ insert b B)).card) *
@@ -88,29 +88,29 @@ theorem greedy (cls : α → β) (S : ι → Finset α) (D : Finset ι)
         intro e he hSY
         by_cases hmeet : ∃ y ∈ S e, cls y = b
         · obtain ⟨y, hyS, hyb⟩ := hmeet
-          have hyF : y ∈ Y.filter (fun y => cls y = b) := Finset.mem_filter.mpr ⟨hSY hyS, hyb⟩
+          have hyF : y ∈ Y.filter (fun y => cls y = b) := mem_filter.mpr ⟨hSY hyS, hyb⟩
           have huniq : ∀ z ∈ S e, cls z = b → z = y := fun z hz hzb =>
-            (hD e he).2 (Finset.mem_coe.mpr hz) (Finset.mem_coe.mpr hyS) (hzb.trans hyb.symm)
+            (hD e he).2 (mem_coe.mpr hz) (mem_coe.mpr hyS) (hzb.trans hyb.symm)
           have hzero : ∀ x ∈ Y.filter (fun y => cls y = b), x ≠ y →
               (if S e ⊆ Y.filter (fun y => cls y ≠ b ∨ y = x) then
                 4 ^ (4 - ((S e).filter (fun y => cls y ∈ B)).card) else 0) = 0 := by
             intro x _ hxy
             rw [if_neg]
             intro hsub
-            rcases (Finset.mem_filter.mp (hsub hyS)).2 with h | h
+            rcases (mem_filter.mp (hsub hyS)).2 with h | h
             · exact h hyb
             · exact hxy h.symm
           have hsubY : S e ⊆ Y.filter (fun y' => cls y' ≠ b ∨ y' = y) := by
             intro z hz
-            refine Finset.mem_filter.mpr ⟨hSY hz, ?_⟩
+            refine mem_filter.mpr ⟨hSY hz, ?_⟩
             by_cases hzb : cls z = b
             · exact Or.inr (huniq z hz hzb)
             · exact Or.inl hzb
-          rw [Finset.sum_eq_single_of_mem y hyF hzero, if_pos hsubY]
+          rw [sum_eq_single_of_mem y hyF hzero, if_pos hsubY]
           have hins : (S e).filter (fun z => cls z ∈ insert b B) =
               insert y ((S e).filter (fun z => cls z ∈ B)) := by
             ext z
-            simp only [Finset.mem_filter, Finset.mem_insert]
+            simp only [mem_filter, mem_insert]
             constructor
             · rintro ⟨hz, hzb | hzB⟩
               · exact Or.inl (huniq z hz hzb)
@@ -120,12 +120,12 @@ theorem greedy (cls : α → β) (S : ι → Finset α) (D : Finset ι)
               · exact ⟨hz, Or.inr hzB⟩
           have hynot : y ∉ (S e).filter (fun z => cls z ∈ B) := by
             intro h
-            have h' := (Finset.mem_filter.mp h).2
+            have h' := (mem_filter.mp h).2
             rw [hyb] at h'
             exact hb h'
           have hk4 : ((S e).filter (fun z => cls z ∈ insert b B)).card ≤ 4 :=
-            (Finset.card_filter_le _ _).trans (hD e he).1
-          rw [hins, Finset.card_insert_of_notMem hynot] at hk4 ⊢
+            (card_filter_le _ _).trans (hD e he).1
+          rw [hins, card_insert_of_notMem hynot] at hk4 ⊢
           generalize ((S e).filter (fun z => cls z ∈ B)).card = k at hk4 ⊢
           obtain ⟨j, hj⟩ : ∃ j, 4 - k = j + 1 := ⟨3 - k, by omega⟩
           rw [hj, show 4 - (k + 1) = j by omega, pow_succ]
@@ -133,13 +133,13 @@ theorem greedy (cls : α → β) (S : ι → Finset α) (D : Finset ι)
         · push_neg at hmeet
           have hsubAll : ∀ x ∈ Y.filter (fun y => cls y = b),
               S e ⊆ Y.filter (fun y => cls y ≠ b ∨ y = x) :=
-            fun x _ z hz => Finset.mem_filter.mpr ⟨hSY hz, Or.inl (hmeet z hz)⟩
-          rw [Finset.sum_congr rfl (fun x hx => if_pos (hsubAll x hx)), Finset.sum_const,
+            fun x _ z hz => mem_filter.mpr ⟨hSY hz, Or.inl (hmeet z hz)⟩
+          rw [sum_congr rfl (fun x hx => if_pos (hsubAll x hx)), sum_const,
             smul_eq_mul]
           have hfeq : (S e).filter (fun z => cls z ∈ insert b B) =
               (S e).filter (fun z => cls z ∈ B) := by
-            refine Finset.filter_congr fun z hz => ?_
-            rw [Finset.mem_insert]
+            refine filter_congr fun z hz => ?_
+            rw [mem_insert]
             have := hmeet z hz
             tauto
           rw [hfeq]
@@ -150,14 +150,14 @@ theorem greedy (cls : α → β) (S : ι → Finset α) (D : Finset ι)
           ∑ x ∈ Y.filter (fun y => cls y = b),
             ∑ e ∈ D.filter (fun e => S e ⊆ Y.filter (fun y => cls y ≠ b ∨ y = x)),
               4 ^ (4 - ((S e).filter (fun y => cls y ∈ B)).card) := by
-        rw [Finset.sum_mul, Finset.sum_filter]
+        rw [sum_mul, sum_filter]
         calc ∑ e ∈ D, (if S e ⊆ Y then
                 4 ^ (4 - ((S e).filter (fun y => cls y ∈ insert b B)).card) *
                   (Y.filter (fun y => cls y = b)).card else 0)
             ≤ ∑ e ∈ D, ∑ x ∈ Y.filter (fun y => cls y = b),
                 (if S e ⊆ Y.filter (fun y => cls y ≠ b ∨ y = x) then
                   4 ^ (4 - ((S e).filter (fun y => cls y ∈ B)).card) else 0) := by
-              refine Finset.sum_le_sum fun e he => ?_
+              refine sum_le_sum fun e he => ?_
               by_cases hSY : S e ⊆ Y
               · rw [if_pos hSY]
                 exact hterm e he hSY
@@ -165,33 +165,33 @@ theorem greedy (cls : α → β) (S : ι → Finset α) (D : Finset ι)
                 exact Nat.zero_le _
           _ = ∑ x ∈ Y.filter (fun y => cls y = b), ∑ e ∈ D,
                 (if S e ⊆ Y.filter (fun y => cls y ≠ b ∨ y = x) then
-                  4 ^ (4 - ((S e).filter (fun y => cls y ∈ B)).card) else 0) := Finset.sum_comm
-          _ = _ := Finset.sum_congr rfl (fun x _ => (Finset.sum_filter _ _).symm)
+                  4 ^ (4 - ((S e).filter (fun y => cls y ∈ B)).card) else 0) := sum_comm
+          _ = _ := sum_congr rfl (fun x _ => (sum_filter _ _).symm)
       have hle : ∑ x ∈ Y.filter (fun y => cls y = b), (∑ e ∈ D.filter (fun e => S e ⊆ Y),
             4 ^ (4 - ((S e).filter (fun y => cls y ∈ insert b B)).card)) ≤
           ∑ x ∈ Y.filter (fun y => cls y = b),
             ∑ e ∈ D.filter (fun e => S e ⊆ Y.filter (fun y => cls y ≠ b ∨ y = x)),
               4 ^ (4 - ((S e).filter (fun y => cls y ∈ B)).card) := by
-        rw [Finset.sum_const, smul_eq_mul, mul_comm]
+        rw [sum_const, smul_eq_mul, mul_comm]
         exact havg
-      obtain ⟨x, hxF, hx⟩ := Finset.exists_le_of_sum_le hFne hle
+      obtain ⟨x, hxF, hx⟩ := exists_le_of_sum_le hFne hle
       obtain ⟨Y', hY'sub, hY'inj, hY'bound⟩ := hstep x hxF
-      exact ⟨Y', hY'sub.trans (Finset.filter_subset _ _), hY'inj, hx.trans hY'bound⟩
+      exact ⟨Y', hY'sub.trans (filter_subset _ _), hY'inj, hx.trans hY'bound⟩
     · push_neg at hF
       have hYB : Y.filter (fun y => cls y ∉ B) = Y.filter (fun y => cls y ∉ insert b B) := by
-        refine Finset.filter_congr fun y hy => ?_
-        rw [Finset.mem_insert]
+        refine filter_congr fun y hy => ?_
+        rw [mem_insert]
         have := hF y hy
         tauto
       obtain ⟨Y', hY'sub, hY'inj, hY'bound⟩ := ih Y
-        (fun x hx hxB => hfib x hx (Finset.mem_insert_of_mem hxB)) (by rw [hYB]; exact hinj)
+        (fun x hx hxB => hfib x hx (mem_insert_of_mem hxB)) (by rw [hYB]; exact hinj)
       refine ⟨Y', hY'sub, hY'inj, le_trans (le_of_eq ?_) hY'bound⟩
-      refine Finset.sum_congr rfl fun e he => ?_
-      have hSY := (Finset.mem_filter.mp he).2
+      refine sum_congr rfl fun e he => ?_
+      have hSY := (mem_filter.mp he).2
       have hfeq : (S e).filter (fun z => cls z ∈ insert b B) =
           (S e).filter (fun z => cls z ∈ B) := by
-        refine Finset.filter_congr fun z hz => ?_
-        rw [Finset.mem_insert]
+        refine filter_congr fun z hz => ?_
+        rw [mem_insert]
         have := hF z (hSY hz)
         tauto
       rw [hfeq]
@@ -206,47 +206,47 @@ theorem thin_all {γ : Type*} [DecidableEq γ] (cls : γ → α → β) (S : ι 
   induction R using Finset.induction_on with
   | empty =>
     intro Y D _ hD
-    refine ⟨Y, Finset.Subset.refl _, fun v hv => absurd hv (Finset.notMem_empty v), ?_⟩
-    rw [Finset.card_empty, pow_zero, one_mul]
-    exact Finset.card_le_card (fun e he => Finset.mem_filter.mpr ⟨he, (hD e he).1⟩)
+    refine ⟨Y, Finset.Subset.refl _, fun v hv => absurd hv (notMem_empty v), ?_⟩
+    rw [card_empty, pow_zero, one_mul]
+    exact card_le_card (fun e he => mem_filter.mpr ⟨he, (hD e he).1⟩)
   | insert v R hv ih =>
     intro Y D hfib hD
     obtain ⟨Y₁, hY₁, hinj₁, hbound₁⟩ := greedy (cls v) S D
-      (fun e he => ⟨(hD e he).2.1, (hD e he).2.2 v (Finset.mem_insert_self v R)⟩)
+      (fun e he => ⟨(hD e he).2.1, (hD e he).2.2 v (mem_insert_self v R)⟩)
       (Y.image (cls v)) Y
-      (fun x hx _ => hfib v (Finset.mem_insert_self v R) x hx)
+      (fun x hx _ => hfib v (mem_insert_self v R) x hx)
       (by
         have hempty : Y.filter (fun y => cls v y ∉ Y.image (cls v)) = ∅ :=
-          Finset.filter_false_of_mem (fun y hy h => h (Finset.mem_image_of_mem _ hy))
-        rw [hempty, Finset.coe_empty]
+          filter_false_of_mem (fun y hy h => h (mem_image_of_mem _ hy))
+        rw [hempty, coe_empty]
         exact Set.injOn_empty _)
     have hw : D.card ≤ ∑ e ∈ D.filter (fun e => S e ⊆ Y),
         4 ^ (4 - ((S e).filter (fun y => cls v y ∈ Y.image (cls v))).card) := by
       have hDY : D.filter (fun e => S e ⊆ Y) = D :=
-        Finset.filter_true_of_mem (fun e he => (hD e he).1)
-      rw [hDY, Finset.card_eq_sum_ones]
-      exact Finset.sum_le_sum fun e _ => Nat.one_le_pow _ _ (by norm_num)
+        filter_true_of_mem (fun e he => (hD e he).1)
+      rw [hDY, card_eq_sum_ones]
+      exact sum_le_sum fun e _ => Nat.one_le_pow _ _ (by norm_num)
     obtain ⟨X, hX, hinjX, hboundX⟩ := ih Y₁ (D.filter (fun e => S e ⊆ Y₁))
-      (fun u hu x hx => le_trans (Finset.card_le_card (Finset.filter_subset_filter _ hY₁))
-        (hfib u (Finset.mem_insert_of_mem hu) x (hY₁ hx)))
-      (fun e he => ⟨(Finset.mem_filter.mp he).2, (hD e (Finset.mem_filter.mp he).1).2.1,
-        fun u hu => (hD e (Finset.mem_filter.mp he).1).2.2 u (Finset.mem_insert_of_mem hu)⟩)
+      (fun u hu x hx => le_trans (card_le_card (filter_subset_filter _ hY₁))
+        (hfib u (mem_insert_of_mem hu) x (hY₁ hx)))
+      (fun e he => ⟨(mem_filter.mp he).2, (hD e (mem_filter.mp he).1).2.1,
+        fun u hu => (hD e (mem_filter.mp he).1).2.2 u (mem_insert_of_mem hu)⟩)
     refine ⟨X, hX.trans hY₁, ?_, ?_⟩
     · intro u hu
-      rcases Finset.mem_insert.mp hu with rfl | hu
-      · exact hinj₁.mono (Finset.coe_subset.mpr hX)
+      rcases mem_insert.mp hu with rfl | hu
+      · exact hinj₁.mono (coe_subset.mpr hX)
       · exact hinjX u hu
-    · rw [Finset.card_insert_of_notMem hv, pow_succ]
+    · rw [card_insert_of_notMem hv, pow_succ]
       have hsub : (D.filter (fun e => S e ⊆ Y₁)).filter (fun e => S e ⊆ X) ⊆
           D.filter (fun e => S e ⊆ X) :=
-        Finset.filter_subset_filter _ (Finset.filter_subset _ _)
+        filter_subset_filter _ (filter_subset _ _)
       calc D.card ≤ 256 * (D.filter (fun e => S e ⊆ Y₁)).card := hw.trans hbound₁
         _ ≤ 256 * (256 ^ R.card *
               ((D.filter (fun e => S e ⊆ Y₁)).filter (fun e => S e ⊆ X)).card) :=
           Nat.mul_le_mul_left _ hboundX
         _ ≤ 256 ^ R.card * 256 * (D.filter (fun e => S e ⊆ X)).card := by
           rw [← mul_assoc, mul_comm 256 (256 ^ R.card)]
-          exact Nat.mul_le_mul_left _ (Finset.card_le_card hsub)
+          exact Nat.mul_le_mul_left _ (card_le_card hsub)
 
 end Greedy
 

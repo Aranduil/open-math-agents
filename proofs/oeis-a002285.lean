@@ -12,12 +12,8 @@ lemma pint_add {p : ℕ} (hp : p.Prime) {q r : ℚ} (hq : PInt p q) (hr : PInt p
     PInt p (q + r) := by
   obtain ⟨a, b, hb, rfl⟩ := hq
   obtain ⟨c, d, hd, rfl⟩ := hr
-  have hb0 : (b : ℚ) ≠ 0 := by
-    have : b ≠ 0 := by rintro rfl; exact hb (dvd_zero p)
-    exact_mod_cast this
-  have hd0 : (d : ℚ) ≠ 0 := by
-    have : d ≠ 0 := by rintro rfl; exact hd (dvd_zero p)
-    exact_mod_cast this
+  have hb0 : (b : ℚ) ≠ 0 := by aesop
+  have hd0 : (d : ℚ) ≠ 0 := by aesop
   refine ⟨a * d + c * b, b * d, fun h => ?_, ?_⟩
   · rcases (Nat.Prime.dvd_mul hp).1 h with h | h
     exacts [hb h, hd h]
@@ -39,25 +35,20 @@ lemma filter_dvd_eq {p m : ℕ} (hp : 0 < p) (hpm : p ≤ m) (hm : m < 3 * p) :
   simp only [mem_filter, mem_Icc]
   constructor
   · rintro ⟨⟨h1, h2⟩, j, rfl⟩
-    have hj : j < 3 := by
-      by_contra hj
-      push Not at hj
-      nlinarith
+    have hj : j < 3 := by nlinarith
     have hj1 : 1 ≤ j := by
       rcases j with _ | j
       · simp at h1
       · omega
     interval_cases j
     · split_ifs <;> simp
-    · rw [if_pos (by linarith)]; simp [mul_comm]
+    · grind
   · split_ifs with h
     · simp only [mem_insert, mem_singleton]
       rintro (rfl | rfl)
       · exact ⟨⟨hp, hpm⟩, dvd_refl _⟩
       · exact ⟨⟨by omega, h⟩, dvd_mul_left _ _⟩
-    · simp only [mem_singleton]
-      rintro rfl
-      exact ⟨⟨hp, hpm⟩, dvd_refl _⟩
+    · aesop
 
 /-- For a prime `p > 3` with `p ≤ m < 3p`, `p` divides the denominator of `H(m)`: the terms of
 `H(m)` with `p` in the denominator add up to `1/p` or `3/(2p)`, all other terms are `p`-integral. -/
@@ -74,30 +65,18 @@ lemma dvd_den {p m : ℕ} (hp : p.Prime) (hp3 : 3 < p) (hpm : p ≤ m) (hm : m <
       ∑ i ∈ (Icc 1 m).filter (fun i => p ∣ i), (1 : ℚ) / i = e / (2 * p) := by
     rw [filter_dvd_eq hp0 hpm hm]
     split_ifs with h
-    · refine ⟨3, Or.inr rfl, ?_⟩
-      rw [sum_pair (by omega)]
-      push_cast
-      field_simp
-      ring
-    · refine ⟨2, Or.inl rfl, ?_⟩
-      simp only [sum_singleton]
-      push_cast
-      field_simp
+    · grind
+    · grind
   obtain ⟨a, b, hb, hR⟩ := pint_sum hp ((Icc 1 m).filter (fun i => ¬ p ∣ i)) (fun i => (1 : ℚ) / i)
     (fun i hi => ⟨1, i, (mem_filter.1 hi).2, by simp⟩)
   by_contra hD
   set q := S_oeis_a002285.H m with hq
-  have hb0 : (b : ℚ) ≠ 0 := by
-    have : b ≠ 0 := by rintro rfl; exact hb (dvd_zero p)
-    exact_mod_cast this
-  have hD0 : (q.den : ℚ) ≠ 0 := by exact_mod_cast q.den_nz
+  have hb0 : (b : ℚ) ≠ 0 := by aesop
+  have hD0 : (q.den : ℚ) ≠ 0 := by simp
   have key : (q.num : ℚ) / q.den = e / (2 * p) + a / b := by
     rw [Rat.num_div_den, hsplit, hfirst, hR]
   have key2 : ((e * q.den * b : ℕ) : ℤ) = 2 * p * (q.num * b - a * q.den) := by
-    have : ((e * q.den * b : ℕ) : ℚ) = 2 * p * (q.num * b - a * q.den) := by
-      field_simp at key
-      push_cast
-      linear_combination (-1 : ℚ) * key
+    have : ((e * q.den * b : ℕ) : ℚ) = 2 * p * (q.num * b - a * q.den) := by grind
     exact_mod_cast this
   have hdvd : (p : ℤ) ∣ ((e * q.den * b : ℕ) : ℤ) := by
     rw [key2]; exact ⟨2 * (q.num * b - a * q.den), by ring⟩
@@ -122,7 +101,7 @@ lemma theta_sub_le_log_den (m : ℕ) (hm : 9 ≤ m) :
   have hsub : Nat.primesLE (m / 3) ⊆ Nat.primesLE m := by
     intro p hp
     rw [Nat.mem_primesLE] at hp ⊢
-    exact ⟨hp.1.trans (Nat.div_le_self _ _), hp.2⟩
+    grind
   have hmem : ∀ p ∈ s, p.Prime ∧ 3 < p ∧ p ≤ m ∧ m < 3 * p := by
     intro p hp
     rw [hs, Finset.mem_sdiff, Nat.mem_primesLE, Nat.mem_primesLE] at hp
@@ -130,7 +109,7 @@ lemma theta_sub_le_log_den (m : ℕ) (hm : 9 ≤ m) :
     have h4 : m / 3 < p := by
       by_contra h
       exact h3 ⟨by omega, h2⟩
-    exact ⟨h2, by omega, h1, by omega⟩
+    grind
   have hθ : θ (m : ℝ) - θ ((m / 3 : ℕ) : ℝ) = ∑ p ∈ s, Real.log p := by
     rw [theta_eq_sum_primesLE_log, theta_eq_sum_primesLE_log, hs, ← sum_sdiff hsub]
     ring
@@ -190,10 +169,8 @@ lemma eventually_half : ∀ᶠ n : ℕ in atTop,
   set m : ℕ := 10 ^ n with hm
   have hmR : (m : ℝ) = (10 : ℝ) ^ n := by rw [hm]; push_cast; ring
   rw [← hmR] at hn
-  have hm9 : 9 ≤ m := by
-    have : 10 ^ 1 ≤ 10 ^ n := Nat.pow_le_pow_right (by norm_num) hn1
-    omega
-  have hmpos : (0 : ℝ) < m := by exact_mod_cast (show 0 < m by omega)
+  have hm9 : 9 ≤ m := by grind
+  have hmpos : (0 : ℝ) < m := by simp_all
   have hpow : (10 : ℝ) ^ ((n : ℝ) - 1) = m / 10 := by
     rw [Real.rpow_sub (by norm_num), Real.rpow_natCast, Real.rpow_one, hmR]
   rw [hpow, le_div_iff₀ (by positivity)]

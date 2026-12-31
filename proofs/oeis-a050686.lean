@@ -24,9 +24,7 @@ theorem full_length {n m : ℕ} (hm : n - m ≤ m) (hmn : m ≤ n) (v : Fin m �
 theorem mem_full {n m : ℕ} (v : Fin m → Fin 10) (x : ℕ) : x ∈ full n v ↔ x ∈ half v := by
   simp only [full, List.mem_append, List.mem_reverse]
   constructor
-  · rintro (h | h)
-    · exact h
-    · exact List.mem_of_mem_take h
+  · grind
   · intro h; exact Or.inl h
 
 theorem full_lt {n m : ℕ} (v : Fin m → Fin 10) : ∀ x ∈ full n v, x < 10 := by
@@ -42,7 +40,7 @@ theorem full_pal (n : ℕ) (v : Fin ((n + 1) / 2) → Fin 10) :
   · have h1 : (t + t + 1) / 2 = t := by omega
     have h2 : t + t - (t + t + 1) / 2 = t := by omega
     have hl : (half v).length = (t + t + 1) / 2 := half_length v
-    rw [h2, List.take_of_length_le (by omega)]
+    grind
   · have h2 : 2 * t + 1 - (2 * t + 1 + 1) / 2 = t := by omega
     have hl : (half v).length = t + 1 := by rw [half_length]; omega
     rw [h2]
@@ -53,8 +51,7 @@ theorem full_pal (n : ℕ) (v : Fin ((n + 1) / 2) → Fin 10) :
     have htl : (L.take t).length = t := by simp [hl]
     conv_rhs => rw [hsplit, hx]
     conv_lhs => rw [hsplit, hx]
-    simp only [List.take_left' htl, List.reverse_append, List.reverse_cons, List.reverse_nil,
-      List.nil_append, List.singleton_append, List.append_assoc, List.cons_append]
+    grind
 
 theorem full_head {n m : ℕ} (hm : 0 < m) (v : Fin m → Fin 10) (h : full n v ≠ []) :
     (full n v).head h = (v ⟨0, hm⟩ : ℕ) := by
@@ -106,8 +103,7 @@ theorem surj {n : ℕ} (hn : 1 ≤ n) {k : ℕ} (hk : k ∈ Ico (10 ^ (n - 1)) (
     ∃ v : Fin ((n + 1) / 2) → Fin 10, v ⟨0, by omega⟩ ≠ 0 ∧ F n v = k := by
   set D := Nat.digits 10 k with hD
   rw [mem_Ico] at hk
-  have hk0 : k ≠ 0 := by
-    intro h; rw [h] at hk; have := Nat.one_le_pow (n - 1) 10 (by norm_num); omega
+  have hk0 : k ≠ 0 := by grind
   have hlen : D.length = n := by
     have h1 : D.length ≤ n := (Nat.digits_length_le_iff (by norm_num) k).mpr hk.2
     have h2 : ¬ D.length ≤ n - 1 := fun h =>
@@ -129,17 +125,15 @@ theorem surj {n : ℕ} (hn : 1 ≤ n) {k : ℕ} (hk : k ∈ Ico (10 ^ (n - 1)) (
       have : D.take (n - m) = D.reverse.take (n - m) := by rw [hpal]
       rw [this, List.take_reverse, List.reverse_reverse, hlen,
         show n - (n - m) = m by omega]
-    rw [hrev, List.take_append_drop]
+    simp_all
   refine ⟨v, ?_, ?_⟩
   · intro h0
-    have hne : D ≠ [] := by intro h; rw [h] at hlen; simp at hlen; omega
+    have hne : D ≠ [] := by grind
     have hlast := Nat.getLast_digit_ne_zero 10 hk0
     have hrev : D.reverse ≠ [] := by simpa using hne
     have e1 : D.getLast hne = D.reverse.head hrev := by rw [List.head_reverse]
     have e2 : D.reverse.head hrev = D.head hne := by congr 1
-    have e3 : D.head hne = (v ⟨0, by omega⟩ : ℕ) := by
-      simp only [v, List.get_eq_getElem]
-      exact (List.getElem_zero _).symm
+    have e3 : D.head hne = (v ⟨0, by omega⟩ : ℕ) := by grind
     apply hlast
     rw [show (Nat.digits 10 k).getLast _ = D.getLast hne from rfl, e1, e2, e3, h0]
     rfl
@@ -159,7 +153,7 @@ theorem card_P (j : ℕ) : (P (j + 1)).card = 9 * 10 ^ j := by
 
 theorem card_P' (j : ℕ) : (P' (j + 1)).card = 8 * 9 ^ j := by
   rw [P', Fintype.card_piFinset, Fin.prod_univ_succ]
-  simp [Fin.succ_ne_zero, card_erase_of_mem]
+  simp
 
 theorem P'_sub (m : ℕ) : P' m ⊆ P m := by
   intro v hv
@@ -173,32 +167,21 @@ theorem P'_sub (m : ℕ) : P' m ⊆ P m := by
 theorem mem_P {m : ℕ} (hm : 0 < m) (v : Fin m → Fin 10) : v ∈ P m ↔ v ⟨0, hm⟩ ≠ 0 := by
   simp only [P, Fintype.mem_piFinset]
   constructor
-  · intro h; have := h ⟨0, hm⟩; simp at this; exact this
-  · intro h i
-    split_ifs with hi
-    · have : i = ⟨0, hm⟩ := Fin.ext hi
-      subst this; simpa using h
-    · exact mem_univ _
+  · grind
+  · grind
 
 theorem mem_P' {m : ℕ} (hm : 0 < m) (v : Fin m → Fin 10) :
     v ∈ P' m ↔ v ⟨0, hm⟩ ≠ 0 ∧ ∀ i, v i ≠ 1 := by
   simp only [P', Fintype.mem_piFinset]
   constructor
-  · intro h
-    refine ⟨fun h0 => ?_, fun i h1 => ?_⟩
-    · have := h ⟨0, hm⟩; simp [h0] at this
-    · have := h i; split_ifs at this <;> simp [h1] at this
-  · rintro ⟨h0, h1⟩ i
-    split_ifs with hi
-    · have : i = ⟨0, hm⟩ := Fin.ext hi
-      subst this; simp [h0, h1]
-    · simp [h1 i]
+  · grind
+  · grind
 
 theorem one_mem_iff {n m : ℕ} (v : Fin m → Fin 10) : 1 ∈ full n v ↔ ∃ i, v i = 1 := by
   rw [mem_full, half, List.mem_ofFn]
   constructor
-  · rintro ⟨i, hi⟩; exact ⟨i, Fin.ext (by simpa using hi)⟩
-  · rintro ⟨i, hi⟩; exact ⟨i, by simp [hi]⟩
+  · grind
+  · grind
 
 end OMA_A050686_Proof
 

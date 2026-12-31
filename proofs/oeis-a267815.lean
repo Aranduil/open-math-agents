@@ -33,12 +33,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267815.main := by
   refine ⟨fun n hn => ?_, ?_⟩
   · rw [show n = n - 4 + 4 by omega]
     exact R (n - 4)
-  ext n
-  simp only [show ((1 - X) * (1 - 10 * X) * (1 - 100 * X) : ℤ⟦X⟧) =
-      X ^ 0 * C 1 + X ^ 1 * C (-111) + X ^ 2 * C 1110 + X ^ 3 * C (-1000) by simp; ring,
-    show (1 - 100 * X + 10000 * X ^ 2 - 10000 * X ^ 3 : ℤ⟦X⟧) =
-      X ^ 0 * C 1 + X ^ 1 * C (-100) + X ^ 2 * C 10000 + X ^ 3 * C (-10000) by simp; ring,
-    mul_add, ← mul_assoc, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_mk, coeff_X_pow]
-  match n with
-  | 0 | 1 | 2 | 3 => decide
-  | m + 4 => simp; linarith [R m]
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide +kernel
+  linarith [R m]

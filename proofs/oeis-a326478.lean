@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a326478
-import Mathlib
 
 /-!
 # A326478: `a(2n) = [x^n] x (2 / (x - 1)^2 - 1)` for `n ≥ 1`
@@ -10,8 +9,6 @@ Both sides equal `1` for `n = 1` and `2n` for `n ≥ 2`.
 * Right side. `((x - 1)^2)⁻¹ = (1 - x)^(-2) = ∑ (k + 1) x^k`, so the coefficient of `x^n` in
   `x (2 (x - 1)^(-2) - 1)` is `2n - [n = 1]`.
 -/
-
-namespace OMA.P326478
 
 open OMA.S_oeis_a326478 PowerSeries
 
@@ -31,8 +28,7 @@ lemma rhs (m : ℕ) :
   push_cast
   ring
 
-theorem main' : ∀ n : ℕ, 1 ≤ n →
-    a (2 * n) = coeff n ((X : PowerSeries ℚ) * (2 * ((X - 1) ^ 2)⁻¹ - 1)) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a326478.main := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [rhs]
@@ -45,7 +41,3 @@ theorem main' : ∀ n : ℕ, 1 ≤ n →
     simp only [a, hidx, hb, mul_zero, Rat.den_zero, Nat.cast_one, div_one, if_neg hm.ne']
     push_cast
     ring
-
-end OMA.P326478
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a326478.main := OMA.P326478.main'

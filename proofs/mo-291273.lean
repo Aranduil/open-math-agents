@@ -8,31 +8,30 @@ theorem OMA.solution : type_of% @OMA.S_mo_291273.main := by
     | zero => simp
     | succ k ih =>
       rw [pow_succ', ← mulVec_mulVec]
-      refine le_trans ?_ ih
-      generalize P ^ k *ᵥ f = g
-      calc
-        _ ≤ ∑ i, π i * ∑ j, P i j * g j ^ 2 := sum_le_sum fun i _ => mul_le_mul_of_nonneg_left (by
-          simpa [mulVec, dotProduct] using even_two.convexOn_pow.map_sum_le (fun j _ => hP i j) (hr i) fun j _ => Set.mem_univ (g j)) (hπ i).le
-        _ = _ := by
-          simp_rw [mul_sum]
-          rw [sum_comm]
-          simp [energy, ← mul_assoc, ← sum_mul, hs]
+      generalize P ^ k *ᵥ f = g at *
+      have d i := even_two.convexOn_pow.map_sum_le (λ j _ ↦ hP i j) (hr i) (λ j _ ↦ Set.mem_univ (g j))
+      refine (sum_le_sum (s := univ) λ i _ ↦ mul_le_mul_of_nonneg_left (d i) (hπ i).le).trans (Eq.trans_le ?_ ih)
+      simp only [smul_eq_mul, mul_sum]
+      rw [sum_comm]
+      simp [energy, ← mul_assoc, ← sum_mul, hs]
   have b k : 0 ≤ gapRatio P π k ∧ gapRatio P π k ≤ 1 / (k + 1) := by
-    have : sSup (rayleighValues P π (k + 1)) ≤ 1 := Real.sSup_le (by
+    let s := rayleighValues P π (k + 1)
+    have : sSup s ≤ 1 := Real.sSup_le (by
       rintro a (rfl | ⟨f, -, h, rfl⟩)
       · simp
       · exact h ▸ c _ f) zero_le_one
-    have := Real.sSup_nonneg' (s := rayleighValues P π (k+1)) ⟨0, .inl rfl, le_rfl⟩
+    have := Real.sSup_nonneg' (s := s) ⟨0, .inl rfl, le_rfl⟩
     unfold gapRatio
+    unfold s at *
     constructor <;> bound
   have r : BddAbove (Set.range (gapRatio P π)) :=
-    ⟨_, Set.forall_mem_range.2 fun k => (b k).2.trans (Nat.one_div_le_one_div k.zero_le)⟩
+    ⟨1, by rintro _ ⟨k,rfl⟩; exact (b k).2.trans (by bound)⟩
   have t : 0 ≤ truncatedGap P π K := Real.sSup_nonneg' ⟨0, .inl rfl, le_rfl⟩
-  have l := (b 0).1.trans (le_csSup r ⟨0,rfl⟩)
-  refine ⟨Real.sSup_le ?_ l, ciSup_le fun k => ?_⟩
+  have l := (b 0).1.trans (le_ciSup r 0)
+  refine ⟨Real.sSup_le ?_ l, ciSup_le λ k ↦ ?_⟩
   · rintro a (rfl | ⟨k, -, rfl⟩)
     · exact l
-    · exact le_csSup r ⟨k, rfl⟩
+    · exact le_ciSup r k
   · obtain h | h := lt_or_ge k K
     · exact le_add_of_le_of_nonneg (le_csSup ((r.insert 0).mono (by grind)) (.inr ⟨k,h,rfl⟩)) (by positivity)
     · linarith [b k, Nat.one_div_le_one_div (α := ℝ) h]

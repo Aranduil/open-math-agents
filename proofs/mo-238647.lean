@@ -1,16 +1,5 @@
 import OMAStatements.S_mo_238647
-import Mathlib
-
-/-!
-Greedy construction: having orthonormal `e₀, …, e_{k-1}` with `eᵢ ∈ Vᵢ`, their span `W` has
-dimension at most `k`, so `dim (V_k ⊓ Wᗮ) ≥ (k + 1) + (n - k) - n = 1`; a unit vector there is
-`e_k`. The `n` resulting orthonormal vectors form an orthonormal basis.
--/
-
 open Module
-
-namespace OMA.P_mo_238647
-
 theorem step {n : ℕ} (V : Fin n → Submodule ℝ (EuclideanSpace ℝ (Fin n)))
     (hV : ∀ i, i.val + 1 ≤ finrank ℝ (V i)) :
     ∀ k (hk : k ≤ n), ∃ f : Fin k → EuclideanSpace ℝ (Fin n),
@@ -64,11 +53,7 @@ theorem step {n : ℕ} (V : Fin n → Submodule ℝ (EuclideanSpace ℝ (Fin n))
         exact Vk.smul_mem _ hv1
       · rw [Fin.snoc_castSucc]
         exact hfV i'
-
-theorem final : ∀ n : ℕ, 0 < n →
-    ∀ V : Fin n → Submodule ℝ (EuclideanSpace ℝ (Fin n)),
-      (∀ i, i.val + 1 ≤ Module.finrank ℝ (V i)) →
-      ∃ e : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)), ∀ i, e i ∈ V i := by
+theorem OMA.solution : type_of% @OMA.S_mo_238647.main := by
   intro n _ V hV
   obtain ⟨f, hf, hfV⟩ := step V hV n le_rfl
   have hspan : ⊤ ≤ Submodule.span ℝ (Set.range f) := by
@@ -76,8 +61,3 @@ theorem final : ∀ n : ℕ, 0 < n →
   refine ⟨OrthonormalBasis.mk hf hspan, fun i => ?_⟩
   rw [OrthonormalBasis.coe_mk]
   exact hfV i
-
-end OMA.P_mo_238647
-
-theorem OMA.solution : type_of% @OMA.S_mo_238647.main :=
-  OMA.P_mo_238647.final

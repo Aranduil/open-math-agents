@@ -38,15 +38,14 @@ theorem fiber_card (hP : ∀ (m : ℕ) (e₁ e₂ : Fin m ↪o ℕ) (g : Fin k �
       exact ⟨i, hi⟩
     · intro hg
       rw [image_univ_of_surjective hg]
-      exact image_orderEmbOfFin_univ S rfl
+      aesop
   have pat (g : Fin k → Fin S.card) :
       P (fun i => ((e (g i)) : ℕ)) ↔ P (fun i => (g i : ℕ)) :=
     hP _ (e.trans (Fin.valOrderEmb _)) (Fin.valOrderEmb _) g
   symm
   unfold pc
   refine card_bij (fun g _ => e ∘ g) ?_ ?_ ?_
-  · simpa only [mem_filter, mem_univ, true_and, image_iff, comp_apply, pat] using
-      fun _ h => h.symm
+  · simp_all
   · intro g _ g' _ h
     exact funext fun i => e.injective (congrFun h i)
   · intro x hx
@@ -106,20 +105,14 @@ theorem card_by_head {j : ℕ} (Q : (Fin (k + 1) → Fin j) → Prop) [Decidable
   refine Finset.sum_congr rfl (fun v _ => ?_)
   symm
   apply Finset.card_bij (fun h _ => (Fin.cons v h : Fin (k + 1) → Fin j))
-  · intro h hh
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hh ⊢
-    exact ⟨hh, by simp⟩
-  · intro h₁ _ h₂ _ e
-    simpa using congrArg Fin.tail e
+  · simp
+  · simp
   · intro g hg
     simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hg
     obtain ⟨hq, h0⟩ := hg
     refine ⟨Fin.tail g, ?_, ?_⟩
-    · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      rw [← h0, Fin.cons_self_tail]
-      exact hq
-    · show Fin.cons v (Fin.tail g) = g
-      rw [← h0, Fin.cons_self_tail]
+    · aesop
+    · aesop
 
 /-- The number of surjective patterns g : Fin (k + 1) → Fin j with the property and g 0 = v. -/
 def pcs (j : ℕ) (v : Fin j) : ℕ :=
@@ -265,7 +258,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
     have h := recurrence (q + 7) (by omega)
     simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub] at h ⊢
-    simp (disch := omega) [h] <;> ring
+    omega
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

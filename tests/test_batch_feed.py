@@ -268,12 +268,12 @@ class Feed(unittest.TestCase):
         self.assertEqual(batch_feed.known_paths(self.out),
                          {("1", head(1)): "proofs/A.lean", ("4", head(4)): "statements/Z.lean"})
 
-    def test_prerequisites_match_proof_checkout(self):
-        import proof_checkout
-        for path in ("proofs/A.lean", "reductions/A.R1.lean", "reductions/A.R1.H2.R3.lean", "statements/A.lean",
-                     "proofs/A.R1.H2.lean", "statements/A-c2.lean", "statements/A-c3.lean",
-                     "statements/A-c10.lean", "statements/A-c1.lean", "proofs/A-c2.lean"):
-            self.assertEqual(batch_feed.prerequisites(path), proof_checkout.lint_prerequisites(path), path)
+    def test_base_proposal_landing_refeeds_its_correction_only(self):
+        self.paths(p1="statements/fresh-c2.lean", p2="statements/other-c2.lean")
+        self.main.add("content/proposals/fresh.json")
+        self.seed_seen(NOW - 99999, **{"content/proposals/fresh.json": NOW - 100})
+        self.add("done.tsv", *[(n, head(n), NOW - 30000, "failed") for n in (1, 2)])
+        self.assertEqual(self.run_select([1, 2]), [1])
 
     def test_a_flagged_parent_does_not_hold_back_its_correction(self):
         self.paths(p1="statements/A-c2.lean", p2="statements/A-c3.lean", p3="proofs/A.lean")

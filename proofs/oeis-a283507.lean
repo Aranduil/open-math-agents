@@ -237,17 +237,8 @@ private lemma a_closed (n : ℕ) (hn : 1 ≤ n) :
 private lemma a_rec (n : ℕ) (hn : 4 ≤ n) :
     (a n : ℚ) = a (n - 1) + 4 * a (n - 2) - 4 * a (n - 3) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-  rw [a_closed (m + 4) (by omega), a_closed (m + 4 - 1) (by omega),
-    a_closed (m + 4 - 2) (by omega), a_closed (m + 4 - 3) (by omega)]
-  have e1 : m + 4 - 1 = m + 3 := by omega
-  have e2 : m + 4 - 2 = m + 2 := by omega
-  have e3 : m + 4 - 3 = m + 1 := by omega
-  rw [e1, e2, e3]
-  have h1 : 1 + (m + 4) = m + 5 := by omega
-  have h2 : 1 + (m + 3) = m + 4 := by omega
-  have h3 : 1 + (m + 2) = m + 3 := by omega
-  have h4 : 1 + (m + 1) = m + 2 := by omega
-  rw [h1, h2, h3, h4]
+  simp (disch := omega) only [Nat.reduceSubDiff,a_closed,
+    show ∀ k, 1+(m+k)=m+(1+k) by intro;omega]
   ring
 
 end OMA.P_oeis_a283507
@@ -255,42 +246,9 @@ end OMA.P_oeis_a283507
 open OMA.S_oeis_a283507 OMA.P_oeis_a283507 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a283507.main := by
   refine ⟨?_, a_closed, a_rec⟩
-  have ha0 : a 0 = 1 := by decide
-  have ha1 : a 1 = 0 := by decide
-  have ha2 : a 2 = 5 := by decide
-  have ha3 : a 3 = 3 := by decide
-  let F : PowerSeries ℚ := mk (fun n => (a n : ℚ))
-  change F * ((1 - X) * (1 - 2 * X) * (1 + 2 * X)) = 1 - X + X ^ 2 + 2 * X ^ 3
-  have hlhs : F * ((1 - X) * (1 - 2 * X) * (1 + 2 * X)) =
-      F - F * X ^ 1 - C (4 : ℚ) * (F * X ^ 2) + C (4 : ℚ) * (F * X ^ 3) := by
-    simp only [map_ofNat]
-    ring
-  have hrhs : (1 - X + X ^ 2 + 2 * X ^ 3 : PowerSeries ℚ) =
-      1 - X + X ^ 2 + C (2 : ℚ) * X ^ 3 := by
-    simp only [map_ofNat]
-  ext n
-  rcases Nat.lt_or_ge n 4 with hn | hn
-  · have hpoly : ((1 - X) * (1 - 2 * X) * (1 + 2 * X) : PowerSeries ℚ) =
-        1 - X - C (4 : ℚ) * X ^ 2 + C (4 : ℚ) * X ^ 3 := by
-      simp only [map_ofNat]
-      ring
-    rw [hpoly, hrhs, coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    interval_cases n <;>
-      simp [F, Finset.sum_range_succ, ha0, ha1, ha2, ha3, coeff_one, coeff_X, coeff_X_pow] <;>
-      ring
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
-    rw [hlhs, hrhs]
-    simp only [map_add, map_sub, coeff_C_mul]
-    rw [show m + 4 = (m + 3) + 1 by omega, coeff_mul_X_pow]
-    rw [show m + 3 + 1 = (m + 2) + 2 by omega, coeff_mul_X_pow]
-    rw [show m + 2 + 2 = (m + 1) + 3 by omega, coeff_mul_X_pow]
-    rw [show m + 1 + 3 = m + 4 by omega]
-    simp only [F, coeff_mk, coeff_one, coeff_X, coeff_X_pow,
-      show m + 4 ≠ 0 by omega, show m + 4 ≠ 1 by omega, show m + 4 ≠ 2 by omega,
-      show m + 4 ≠ 3 by omega, ↓reduceIte]
-    have hrec := a_rec (m + 4) (by omega)
-    have e1 : m + 4 - 1 = m + 3 := by omega
-    have e2 : m + 4 - 2 = m + 2 := by omega
-    have e3 : m + 4 - 3 = m + 1 := by omega
-    rw [e1, e2, e3] at hrec
-    linarith
+  ring_nf
+  ext (_|_|_|_|m) <;> simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,Nat.add_assoc] <;>
+    try decide +kernel
+  have e := a_rec (m+4) (by omega)
+  simp only [Nat.reduceSubDiff] at e
+  linear_combination e

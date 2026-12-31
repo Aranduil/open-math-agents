@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a396844
 import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Tactic.LinearCombination
-open OMA.S_oeis_a396844 PowerSeries
+open PowerSeries
 noncomputable section
 
 -- Set A = X(1 + 4 X D). This absorbs both the linear term and
@@ -32,8 +32,8 @@ lemma improve {n : ℕ} {f g : R} (h : X^n ∣ f-g) : X^(n+1) ∣ T f-T g := by
   have a : X^n ∣ subst (B f) f - subst (B g) g := by
     rw [X_pow_dvd_iff]
     intro i hi
-    rw [map_sub,sub_eq_zero,coeff_subst' (HasSubst.of_constantCoeff_zero' (zeroB f)),
-      coeff_subst' (HasSubst.of_constantCoeff_zero' (zeroB g))]
+    rw [map_sub,sub_eq_zero,coeff_subst' (.of_constantCoeff_zero' (zeroB f)),
+      coeff_subst' (.of_constantCoeff_zero' (zeroB g))]
     apply finsum_congr
     intro j
     have p := X_pow_dvd_iff.mp (e.trans (sub_dvd_pow_sub_pow _ _ j)) i hi
@@ -82,31 +82,24 @@ lemma solution : subst (X*(X*U D)-4*X*(X*U D)^2) (X*U D) = X^2 := by
 lemma fifteen : (↑(coeff 15 D) : ZMod 4) = 1 := by
   let φ := Int.castRingHom (ZMod 4)
   let F := PowerSeries.map φ D
-  have four : (4:PowerSeries (ZMod 4))=0 := by
-    rw [show (4:PowerSeries (ZMod 4))=C 4 from rfl,show (4:ZMod 4)=0 by decide,map_zero]
+  have four : (4:PowerSeries (ZMod 4)) = 0 :=
+    (congrArg C (by decide : (4:ZMod 4) = 0)).trans (map_zero C)
   have e : F = 1-X*expand 2 (by decide) F := by
     have a := congrArg (PowerSeries.map φ) fixed
     have m : PowerSeries.map φ (subst (B D) D) = subst (PowerSeries.map φ (B D)) F :=
-      map_subst (h:=φ) (HasSubst.of_constantCoeff_zero' (zeroB D)) D
-    have u : PowerSeries.map φ (U D) = 1 := by simp [U,map_ofNat,four]
-    have v : PowerSeries.map φ (V D) = 1 := by simp [V,map_ofNat,four]
-    rw [T,map_sub,map_pow,u,map_mul,map_X,map_mul,map_pow,v,m,B,map_mul,map_pow,map_X,v] at a
-    simpa only [one_pow,one_mul,mul_one,expand_apply] using a
-  have z : coeff 0 F = 1 := by rw [e]; simp
+      map_subst (h:=φ) (.of_constantCoeff_zero' (zeroB D)) D
+    rw [T,map_sub,map_mul,map_mul,m] at a
+    simpa [U,V,B,F,map_ofNat,four,expand_apply] using a
   have step (n : ℕ) : coeff (2*n+1) F = -coeff n F := by
-    have t := congrArg (coeff (2*n+1)) e
-    rw [map_sub,coeff_one,if_neg (by omega),coeff_succ_X_mul,coeff_expand_mul,zero_sub] at t
-    exact t
+    simpa using congrArg (coeff (2*n+1)) e
   change coeff 15 F = 1
-  rw [step 7,step 3,step 1,step 0,z,neg_neg,neg_neg]
+  rw [step 7,step 3,step 1,step 0,e]
+  simp
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a396844.main) := by
   intro h
   have p : ¬ ∃ k : ℕ, 17=2*4^k+1 := by
-    rintro ⟨_|_|k,e⟩
-    · norm_num at e
-    · norm_num at e
-    have : 16 ≤ 4^(k+2) := Nat.pow_le_pow_right (by decide : 0<4) (by omega : 2 ≤ k+2)
+    rintro ⟨_|_|k,e⟩ <;> norm_num [pow_succ] at e
     omega
   have t := (h (X*U D) (by simp) (by simp [U]) solution 17 (by decide)).2 p
   rw [coeff_succ_X_mul,U,map_add,coeff_one,if_neg (by decide),zero_add,

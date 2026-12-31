@@ -1,5 +1,6 @@
 import OMAReductions.R_oeis_a269363_R2_H2_R1_H2_R1
 import Mathlib
+open Nat (add_mod)
 
 /-!
 # Repeating binary blocks for multiples of Mersenne numbers
@@ -92,7 +93,7 @@ private lemma repeatPart {g r D s e f cap : ℕ} (hg : 0 < g) (hr : 0 < r)
     refine ⟨L+2^g*(2^r)^n*c,?_,?_,?_⟩
     · rw [pow_succ]
       linear_combination hl + 2^g*(2^r)^n * hc
-    · rw [Nat.add_mod,Nat.mod_eq_zero_of_dvd
+    · rw [add_mod,Nat.mod_eq_zero_of_dvd
         (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left eg _) _)]
       simpa using he
     · intro b hb hpar
@@ -102,7 +103,7 @@ private lemma repeatPart {g r D s e f cap : ℕ} (hg : 0 < g) (hr : 0 < r)
         L+2^g*(2^r)^n*(c+2^r*b) by ring]
       apply hfib _ step
       change (c+2^r*b)%2=cap%2 ∨ (2*x<2^g ∧ 2*c<2^r)
-      rw [Nat.add_mod,Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left er _)]
+      rw [add_mod,Nat.mod_eq_zero_of_dvd (dvd_mul_of_dvd_left er _)]
       omega
 
 private abbrev valid (t g r a b y : ℕ) : Prop :=
@@ -160,7 +161,7 @@ private theorem applyRow {t g r a b y : ℕ} (ok : valid t g r a b y) (n : ℕ) 
     obtain ⟨u,eu,pu,fu⟩ := repeatPart hg hr q n
     have f := fx _ (fu _ (OMA.R_oeis_a269363_R2.fib_of_zero_and fh) (.inl rfl)) (.inl (by
       have eg : 2 ∣ 2^g := pow_dvd_pow 2 hg
-      rw [Nat.add_mod, Nat.mod_eq_zero_of_dvd
+      rw [add_mod, Nat.mod_eq_zero_of_dvd
         (dvd_mul_of_dvd_left (dvd_mul_of_dvd_left eg _) _)]
       simpa using pu))
     let s := 3-a%3
@@ -204,9 +205,14 @@ private def row1 : Fin 2 → ℕ × ℕ × ℕ :=
   ![(2,1,3),
     (1,1,3)]
 
+theorem ckd1 (ν0 ν1 ν2 : _) (h : passes ν0 ν1 ν2 := by decide +kernel) :
+    passes ν0 ν1 ν2 := h
+
 set_option maxHeartbeats 2000000 in
+section
 set_option maxRecDepth 8192 in
-private theorem pass1 : passes 1 2 row1 := by decide +kernel
+section
+private def pass1 := ckd1 1 2 row1
 
 private def row5 : Fin 4 → ℕ × ℕ × ℕ :=
   ![(32,13,75),
@@ -214,9 +220,7 @@ private def row5 : Fin 4 → ℕ × ℕ × ℕ :=
     (26,1,75),
     (26,17,75)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass5 : passes 5 4 row5 := by decide +kernel
+private def pass5 := ckd1 5 4 row5
 
 private def row9 : Fin 18 → ℕ × ℕ × ℕ :=
   ![(121,65,243),
@@ -238,9 +242,7 @@ private def row9 : Fin 18 → ℕ × ℕ × ℕ :=
     (32,13,135),
     (128,77,3591)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass9 : passes 9 18 row9 := by decide +kernel
+private def pass9 := ckd1 9 18 row9
 
 private def row13 : Fin 12 → ℕ × ℕ × ℕ :=
   ![(416,13,195),
@@ -256,9 +258,7 @@ private def row13 : Fin 12 → ℕ × ℕ × ℕ :=
     (416,13,195),
     (13,13,195)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass13 : passes 13 12 row13 := by decide +kernel
+private def pass13 := ckd1 13 12 row13
 
 private def row17 : Fin 8 → ℕ × ℕ × ℕ :=
   ![(512,49,1071),
@@ -270,9 +270,7 @@ private def row17 : Fin 8 → ℕ × ℕ × ℕ :=
     (98,1,1071),
     (104,101,663)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass17 : passes 17 8 row17 := by decide +kernel
+private def pass17 := ckd1 17 8 row17
 
 private def row21 : Fin 6 → ℕ × ℕ × ℕ :=
   ![(488,1,567),
@@ -282,9 +280,7 @@ private def row21 : Fin 6 → ℕ × ℕ × ℕ :=
     (128,61,567),
     (409,1,42903)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass21 : passes 21 6 row21 := by decide +kernel
+private def pass21 := ckd1 21 6 row21
 
 private def row25 : Fin 20 → ℕ × ℕ × ℕ :=
   ![(985,65,675),
@@ -308,9 +304,7 @@ private def row25 : Fin 20 → ℕ × ℕ × ℕ :=
     (26,1,375),
     (416,257,375)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass25 : passes 25 20 row25 := by decide +kernel
+private def pass25 := ckd1 25 20 row25
 
 private def row29 : Fin 28 → ℕ × ℕ × ℕ :=
   ![(2048,205,435),
@@ -342,9 +336,7 @@ private def row29 : Fin 28 → ℕ × ℕ × ℕ :=
     (1544,1,7395),
     (416,413,435)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass29 : passes 29 28 row29 := by decide +kernel
+private def pass29 := ckd1 29 28 row29
 
 private def row33 : Fin 30 → ℕ × ℕ × ℕ :=
   ![(1658,1,2079),
@@ -378,9 +370,7 @@ private def row33 : Fin 30 → ℕ × ℕ × ℕ :=
     (968,517,1683),
     (416,257,495)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass33 : passes 33 30 row33 := by decide +kernel
+private def pass33 := ckd1 33 30 row33
 
 private def row37 : Fin 36 → ℕ × ℕ × ℕ :=
   ![(2048,205,555),
@@ -420,9 +410,7 @@ private def row37 : Fin 36 → ℕ × ℕ × ℕ :=
     (877,269,555),
     (1664,1613,2331)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass37 : passes 37 36 row37 := by decide +kernel
+private def pass37 := ckd1 37 36 row37
 
 private def row41 : Fin 20 → ℕ × ℕ × ℕ :=
   ![(877,269,615),
@@ -446,9 +434,7 @@ private def row41 : Fin 20 → ℕ × ℕ × ℕ :=
     (512,61,1107),
     (109,13,615)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass41 : passes 41 20 row41 := by decide +kernel
+private def pass41 := ckd1 41 20 row41
 
 private def row45 : Fin 36 → ℕ × ℕ × ℕ :=
   ![(985,65,1215),
@@ -488,9 +474,7 @@ private def row45 : Fin 36 → ℕ × ℕ × ℕ :=
     (3578,2353,4995),
     (416,257,675)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass45 : passes 45 36 row45 := by decide +kernel
+private def pass45 := ckd1 45 36 row45
 
 private def row49 : Fin 42 → ℕ × ℕ × ℕ :=
   ![(968,517,2499),
@@ -536,9 +520,7 @@ private def row49 : Fin 42 → ℕ × ℕ × ℕ :=
     (6272,49,3087),
     (512,257,147)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass49 : passes 49 42 row49 := by decide +kernel
+private def pass49 := ckd1 49 42 row49
 
 private def row53 : Fin 52 → ℕ × ℕ × ℕ :=
   ![(506,1,5883),
@@ -594,9 +576,7 @@ private def row53 : Fin 52 → ℕ × ℕ × ℕ :=
     (6637,6605,3975),
     (32,17,159)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass53 : passes 53 52 row53 := by decide +kernel
+private def pass53 := ckd1 53 52 row53
 
 private def row57 : Fin 18 → ℕ × ℕ × ℕ :=
   ![(8192,1,171),
@@ -618,9 +598,7 @@ private def row57 : Fin 18 → ℕ × ℕ × ℕ :=
     (3872,2077,1539),
     (512,497,2907)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass57 : passes 57 18 row57 := by decide +kernel
+private def pass57 := ckd1 57 18 row57
 
 private def row61 : Fin 60 → ℕ × ℕ × ℕ :=
   ![(7808,61,1647),
@@ -684,9 +662,7 @@ private def row61 : Fin 60 → ℕ × ℕ × ℕ :=
     (7808,61,1647),
     (61,61,1647)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass61 : passes 61 60 row61 := by decide +kernel
+private def pass61 := ckd1 61 60 row61
 
 private def row65 : Fin 12 → ℕ × ℕ × ℕ :=
   ![(6649,6641,4875),
@@ -702,31 +678,15 @@ private def row65 : Fin 12 → ℕ × ℕ × ℕ :=
     (6176,1,16575),
     (3890,305,3315)]
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8192 in
-private theorem pass65 : passes 65 12 row65 := by decide +kernel
+private def pass65 := ckd1 65 12 row65
+end
+end
 
 theorem solve : OMA.R_oeis_a269363_R2_H2_R1_H2_R1.H1 := by
   intro t m ht lt hm
   have cases : t=1 ∨ t=5 ∨ t=9 ∨ t=13 ∨ t=17 ∨ t=21 ∨ t=25 ∨ t=29 ∨ t=33 ∨ t=37 ∨ t=41 ∨ t=45 ∨ t=49 ∨ t=53 ∨ t=57 ∨ t=61 ∨ t=65 := by omega
   rcases cases with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
-  · exact allPeriods (by decide : 0 < 2) row1 pass1 m hm
-  · exact allPeriods (by decide : 0 < 4) row5 pass5 m hm
-  · exact allPeriods (by decide : 0 < 18) row9 pass9 m hm
-  · exact allPeriods (by decide : 0 < 12) row13 pass13 m hm
-  · exact allPeriods (by decide : 0 < 8) row17 pass17 m hm
-  · exact allPeriods (by decide : 0 < 6) row21 pass21 m hm
-  · exact allPeriods (by decide : 0 < 20) row25 pass25 m hm
-  · exact allPeriods (by decide : 0 < 28) row29 pass29 m hm
-  · exact allPeriods (by decide : 0 < 30) row33 pass33 m hm
-  · exact allPeriods (by decide : 0 < 36) row37 pass37 m hm
-  · exact allPeriods (by decide : 0 < 20) row41 pass41 m hm
-  · exact allPeriods (by decide : 0 < 36) row45 pass45 m hm
-  · exact allPeriods (by decide : 0 < 42) row49 pass49 m hm
-  · exact allPeriods (by decide : 0 < 52) row53 pass53 m hm
-  · exact allPeriods (by decide : 0 < 18) row57 pass57 m hm
-  · exact allPeriods (by decide : 0 < 60) row61 pass61 m hm
-  · exact allPeriods (by decide : 0 < 12) row65 pass65 m hm
+  exacts [allPeriods (by decide : 0 < 2) row1 pass1 m hm, allPeriods (by decide : 0 < 4) row5 pass5 m hm, allPeriods (by decide : 0 < 18) row9 pass9 m hm, allPeriods (by decide : 0 < 12) row13 pass13 m hm, allPeriods (by decide : 0 < 8) row17 pass17 m hm, allPeriods (by decide : 0 < 6) row21 pass21 m hm, allPeriods (by decide : 0 < 20) row25 pass25 m hm, allPeriods (by decide : 0 < 28) row29 pass29 m hm, allPeriods (by decide : 0 < 30) row33 pass33 m hm, allPeriods (by decide : 0 < 36) row37 pass37 m hm, allPeriods (by decide : 0 < 20) row41 pass41 m hm, allPeriods (by decide : 0 < 36) row45 pass45 m hm, allPeriods (by decide : 0 < 42) row49 pass49 m hm, allPeriods (by decide : 0 < 52) row53 pass53 m hm, allPeriods (by decide : 0 < 18) row57 pass57 m hm, allPeriods (by decide : 0 < 60) row61 pass61 m hm, allPeriods (by decide : 0 < 12) row65 pass65 m hm]
 
 end MerAtlas
 

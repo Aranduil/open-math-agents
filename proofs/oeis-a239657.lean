@@ -16,20 +16,11 @@ abbrev r : ℕ → ℕ → Bool := fun d e => decide (e ≤ 2 * d)
 
 lemma le_getLast_of_pw {l : List ℕ} (hl : l.Pairwise (· < ·)) (hne : l ≠ []) {x : ℕ}
     (hx : x ∈ l) : x ≤ l.getLast hne := by
-  have e := List.dropLast_append_getLast hne
-  rw [← e] at hl hx
-  rw [List.pairwise_append] at hl
-  rcases List.mem_append.mp hx with h | h
-  · exact (hl.2.2 x h _ (by simp)).le
-  · simp at h; omega
+  exact (show l.Pairwise (· ≤ ·) from hl.imp (fun h => le_of_lt h)).rel_getLast hx
 
 lemma head_le_of_pw {l : List ℕ} (hl : l.Pairwise (· < ·)) (hne : l ≠ []) {x : ℕ}
     (hx : x ∈ l) : l.head hne ≤ x := by
-  obtain ⟨y, t, rfl⟩ := List.exists_cons_of_ne_nil hne
-  simp only [List.head_cons]
-  rcases List.mem_cons.mp hx with h | h
-  · omega
-  · exact (List.rel_of_pairwise_cons hl h).le
+  exact (show l.Pairwise (· ≤ ·) from hl.imp (fun h => le_of_lt h)).rel_head hx
 
 lemma pred_exists : ∀ {l : List ℕ}, l.Pairwise (· < ·) → l.IsChain (fun x y => r x y = true) →
     ∀ (hne : l ≠ []) {a : ℕ}, a ∈ l → a ≠ l.head hne → ∃ b ∈ l, b < a ∧ a ≤ 2 * b
@@ -41,12 +32,8 @@ lemma pred_exists : ∀ {l : List ℕ}, l.Pairwise (· < ·) → l.IsChain (fun 
       have hxy : x < y := List.rel_of_pairwise_cons hp (by simp)
       by_cases hay : a = y
       · subst hay; exact ⟨x, by simp, hxy, by simpa using hc.1⟩
-      · have ha' : a ∈ y :: t := by
-          rcases List.mem_cons.mp ha with h | h
-          · exact absurd h hah
-          · exact h
-        obtain ⟨b, hb, h1, h2⟩ :=
-          pred_exists (List.Pairwise.of_cons hp) hc.2 (List.cons_ne_nil _ _) ha' (by simpa using hay)
+      · obtain ⟨b,hb,h1,h2⟩ := pred_exists (List.Pairwise.of_cons hp) hc.2 (by simp)
+          ((List.mem_cons.mp ha).resolve_left hah) hay
         exact ⟨b, List.mem_cons_of_mem _ hb, h1, h2⟩
 
 
@@ -91,21 +78,15 @@ lemma gap_before (hP : P ≠ []) {x : ℕ} (hx : x ∈ l) (hlt : x < K.head (K_n
     (by rw [hb]; exact List.mem_append_left _ (List.getLast_mem hP))
   have hch := List.isChain_getLast_head_splitBy r l
   rw [hb, hPe, List.append_assoc, List.singleton_append, List.isChain_append] at hch
-  have hch2 := hch.2.1
-  rw [List.isChain_cons_cons] at hch2
-  obtain ⟨_, _, hrel⟩ := hch2.1
+  obtain ⟨_,_,hrel⟩ := (List.isChain_cons_cons.mp hch.2.1).1
   simp only [r, decide_eq_false_iff_not, not_le] at hrel
   have hpw : (P.dropLast.flatten ++ Q).Pairwise (· < ·) := by
     have h := hl; rw [l_eq hl hb, List.pairwise_append, List.pairwise_append] at h
     have := h.1.1; rw [hPe] at this; simpa using this
-  have hxle : x ≤ Q.getLast hQne := by
-    have hxP' : x ∈ P.dropLast.flatten ++ Q := by rw [hPe] at hxP; simpa using hxP
-    rcases List.mem_append.mp hxP' with h | h
-    · rw [List.pairwise_append] at hpw
-      exact (hpw.2.2 x h _ (List.getLast_mem hQne)).le
-    · exact le_getLast_of_pw (List.pairwise_append.mp hpw).2.1 hQne h
+  have hxQ : x ∈ P.dropLast.flatten ++ Q := by rw [hPe] at hxP; simpa using hxP
+  have le := le_getLast_of_pw hpw (List.ne_nil_of_mem hxQ) hxQ
+  rw [List.getLast_append_of_ne_nil _ hQne] at le
   omega
-
 
 end blocks
 
@@ -133,91 +114,53 @@ lemma card_consecParts (n : ℕ) (hn : 1 ≤ n) :
       k * (2 * a + k - 1) = 2 * n := by
     intro a k
     simp only [consecParts, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-    constructor
-    · rintro ⟨⟨⟨h1, h2⟩, h3, h4⟩, h5⟩
-      exact ⟨h1, h2, h3, h4, by rw [← two_sum a k h3, h5]⟩
-    · rintro ⟨h1, h2, h3, h4, h5⟩
-      refine ⟨⟨⟨h1, h2⟩, h3, h4⟩, ?_⟩
-      have := two_sum a k h3; omega
-  refine Finset.card_bij' (fun p _ => f p) (fun o _ => g o) ?_ ?_ ?_ ?_
-  · rintro ⟨a, k⟩ hp
-    obtain ⟨h1, h2, h3, h4, h5⟩ := (memC a k).mp hp
-    simp only [Finset.mem_filter, Nat.mem_divisors, f]
-    refine ⟨⟨?_, by omega⟩, ?_⟩
-    · split_ifs with hk
-      · have : k ∣ 2 * n := ⟨_, h5.symm⟩
-        exact (Nat.Coprime.dvd_of_dvd_mul_left (Nat.coprime_two_right.mpr hk |>.symm |> fun h => by
-          exact Nat.Coprime.symm (Nat.coprime_comm.mp (Nat.Coprime.symm h))) this)
-      · have hj : Odd (2 * a + k - 1) := by
-          rcases Nat.not_odd_iff_even.mp hk with ⟨t, ht⟩
-          exact ⟨a + t - 1, by omega⟩
-        have : (2 * a + k - 1) ∣ 2 * n := ⟨k, by rw [← h5]; ring⟩
-        exact Nat.Coprime.dvd_of_dvd_mul_left (Nat.coprime_two_right.mpr hj) this
-    · split_ifs with hk
-      · exact hk
-      · rcases Nat.not_odd_iff_even.mp hk with ⟨t, ht⟩
-        exact ⟨a + t - 1, by omega⟩
-  · intro o ho
-    simp only [Finset.mem_filter, Nat.mem_divisors] at ho
-    obtain ⟨⟨⟨t, ht⟩, -⟩, hoo⟩ := ho
-    have hopos : 0 < o := hoo.pos
-    have hdiv : n / o = t := by rw [ht]; exact Nat.mul_div_cancel_left t hopos
-    have htpos : 0 < t := by rcases Nat.eq_zero_or_pos t with h | h <;> [simp [h] at ht; exact h] <;> omega
-    obtain ⟨u, hu⟩ := hoo
-    simp only [g, hdiv]
-    split_ifs with hlt
-    · rw [memC]
-      have e2 : 2 * ((2 * t - o + 1) / 2) = 2 * t - o + 1 := by omega
-      refine ⟨by omega, ?_, by omega, by nlinarith, ?_⟩
-      · have : t ≤ o * t := Nat.le_mul_of_pos_left t hopos
-        omega
-      · rw [e2, show 2 * t - o + 1 + o - 1 = 2 * t by omega, ht]; ring
-    · rw [memC]
-      have e2 : 2 * ((o - 2 * t + 1) / 2) = o - 2 * t + 1 := by omega
-      have hto : t ≤ n := by rw [ht]; nlinarith
-      refine ⟨by omega, ?_, by omega, by nlinarith, ?_⟩
-      · have : o ≤ n := by rw [ht]; nlinarith
-        omega
-      · rw [e2, show o - 2 * t + 1 + 2 * t - 1 = o by omega, ht]; ring
-  · rintro ⟨a, k⟩ hp
-    obtain ⟨h1, h2, h3, h4, h5⟩ := (memC a k).mp hp
-    simp only [f]
-    split_ifs with hk
-    · -- o = k, n / k = (2a+k-1)/2 ... use 2n = k * j
-      have hj : 2 * a + k - 1 = 2 * (n / k) := by
-        obtain ⟨u, hu⟩ := hk
-        have hkn : k ∣ n := Nat.Coprime.dvd_of_dvd_mul_left
-          (Nat.coprime_two_right.mpr ⟨u, hu⟩) ⟨_, h5.symm⟩
-        obtain ⟨t, ht⟩ := hkn
-        rw [ht, Nat.mul_div_cancel_left t (by omega)]
-        have : k * (2 * a + k - 1) = k * (2 * t) := by rw [h5, ht]; ring
-        exact Nat.eq_of_mul_eq_mul_left (by omega) this
-      simp only [g]
-      rw [if_pos (by omega)]
-      ext <;> simp <;> omega
-    · rcases Nat.not_odd_iff_even.mp hk with ⟨t, ht⟩
-      set j := 2 * a + k - 1 with hjdef
-      have hjpos : 0 < j := by omega
-      have hq : n / j = t := by
-        have : n = j * t := by
-          have : 2 * n = 2 * (j * t) := by rw [← h5, ht]; ring
-          omega
-        rw [this]; exact Nat.mul_div_cancel_left t hjpos
-      simp only [g, hq]
-      rw [if_neg (by omega)]
-      ext <;> simp <;> omega
-  · intro o ho
-    simp only [Finset.mem_filter, Nat.mem_divisors] at ho
-    obtain ⟨⟨⟨t, ht⟩, -⟩, hoo⟩ := ho
-    have hopos : 0 < o := hoo.pos
-    have hdiv : n / o = t := by rw [ht]; exact Nat.mul_div_cancel_left t hopos
-    obtain ⟨u, hu⟩ := hoo
-    by_cases hlt : o < 2 * t
-    · have : Odd o := ⟨u, hu⟩
-      simp [g, hdiv, f, hlt, this]
-    · have h2t : ¬ Odd (2 * t) := Nat.not_odd_iff_even.mpr (even_two_mul t)
-      simp only [g, hdiv, f, hlt, if_false, h2t]
+    by_cases h : 1 ≤ k
+    · have := two_sum a k h
       omega
+    · omega
+  have oddFactor (x y : ℕ) (hx : Odd x) (e : x*y=2*n) : x ∣ n ∧ 2*(n/x)=y := by
+    have h : x ∣ n := (Nat.coprime_two_right.mpr hx).dvd_of_dvd_mul_left ⟨_,e.symm⟩
+    refine ⟨h,Nat.eq_of_mul_eq_mul_left hx.pos ?_⟩
+    rw [mul_left_comm, Nat.mul_div_cancel' h, e]
+  have fw (p : ℕ × ℕ) (hp : p ∈ consecParts n) :
+      (f p ∈ n.divisors.filter Odd) ∧ g (f p) = p := by
+    rcases p with ⟨a,k⟩
+    obtain ⟨ha,_,hk,_,e⟩ := (memC a k).mp hp
+    simp only [f, Finset.mem_filter, Nat.mem_divisors]
+    split_ifs with ho
+    · obtain ⟨hd,he⟩ := oddFactor _ _ ho e
+      refine ⟨⟨⟨hd,by omega⟩,ho⟩,?_⟩
+      dsimp only [g]
+      rw [he,if_pos (by omega)]
+      exact Prod.ext (by dsimp;omega) rfl
+    · have h : Odd (2*a+k-1) := by simp only [Nat.odd_iff] at ho ⊢;omega
+      obtain ⟨hd,he⟩ := oddFactor _ k h ((mul_comm _ _).trans e)
+      refine ⟨⟨⟨hd,by omega⟩,h⟩,?_⟩
+      dsimp only [g]
+      rw [he,if_neg (by omega)]
+      exact Prod.ext (by dsimp;omega) rfl
+  apply Finset.card_bij (fun p _ => f p) (fun p hp => (fw p hp).1)
+  · intro p hp q hq e
+    exact (fw p hp).2.symm.trans ((congrArg g e).trans (fw q hq).2)
+  · intro o ho
+    simp only [Finset.mem_filter, Nat.mem_divisors] at ho
+    obtain ⟨⟨⟨t,ht⟩,_⟩,hoo⟩ := ho
+    have hopos := hoo.pos
+    have htpos : 0 < t := Nat.pos_of_mul_pos_left (by omega : 0 < o*t)
+    have hoN : o ≤ o*t := Nat.le_mul_of_pos_right _ htpos
+    have htN : t ≤ o*t := Nat.le_mul_of_pos_left _ hopos
+    have odd := Nat.odd_iff.mp hoo
+    refine ⟨g o,?_⟩
+    simp only [g,show n/o=t by rw [ht,Nat.mul_div_cancel_left _ hopos]]
+    split_ifs with h
+    · rw [memC]
+      simp only [f,if_pos hoo]
+      rw [show 2*((2*t-o+1)/2)+o-1=2*t by omega,ht]
+      refine ⟨⟨by omega,by omega,by omega,by omega,by ring⟩,trivial⟩
+    · rw [memC]
+      simp only [f,if_neg (Nat.not_odd_iff_even.mpr (even_two_mul t))]
+      rw [show 2*((o-2*t+1)/2)+2*t-1=o by omega,ht]
+      refine ⟨⟨by omega,by omega,by omega,by omega,by ring⟩,rfl⟩
 
 theorem key (n : ℕ) (hn : 1 ≤ n) : A239657 n = (consecParts n).card - (blocks n).length := by
   rw [card_consecParts n hn]

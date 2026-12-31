@@ -59,9 +59,6 @@ theorem white_pattern (t : ℕ) (ht : 2 ≤ t) : white t = t + 2 + t % 2 := by
     unfold P
     constructor
     · rintro ⟨hk, h⟩
-      have h2 : ((k : ℤ) - t) % 2 = 0 ∧ -((t : ℤ) - 2 - ((t % 2 : ℕ) : ℤ)) ≤ (k : ℤ) - t ∧
-          (k : ℤ) - t ≤ (t : ℤ) - 2 - ((t % 2 : ℕ) : ℤ) := by omega
-      push_cast at h2
       refine ⟨(k - 2 - t % 2) / 2, ?_, ?_⟩
       · rw [Finset.mem_range]; omega
       · omega
@@ -84,15 +81,16 @@ theorem closed_form (n : ℕ) (hn : 0 < n) :
   | succ n hn ih =>
     have hs : a (n + 1) = a n + white (n + 1) := Finset.sum_range_succ _ _
     rw [hs, white_pattern (n + 1) (by omega)]
-    rcases Nat.even_or_odd n with ⟨k, hk⟩ | ⟨k, hk⟩
-    · have e1 : ((-1 : ℤ)) ^ n = 1 := by rw [hk, ← two_mul, pow_mul]; norm_num
-      have e2 : ((-1 : ℤ)) ^ (n + 1) = -1 := by rw [pow_succ, e1]; norm_num
-      have hm : (n + 1) % 2 = 1 := by omega
-      rw [e1] at ih; rw [e2, hm]; push_cast; linear_combination ih
-    · have e1 : ((-1 : ℤ)) ^ n = -1 := by rw [hk, pow_succ, pow_mul]; norm_num
-      have e2 : ((-1 : ℤ)) ^ (n + 1) = 1 := by rw [pow_succ, e1]; norm_num
-      have hm : (n + 1) % 2 = 0 := by omega
-      rw [e1] at ih; rw [e2, hm]; push_cast; linear_combination ih
+    rw [pow_succ (-1 : ℤ) n]
+    rcases Nat.even_or_odd n with h | h
+    · have e : (-1 : ℤ) ^ n = 1 := h.neg_one_pow
+      rw [e] at ih ⊢
+      rw [show (n + 1) % 2 = 1 by obtain ⟨k, hk⟩ := h; omega]
+      push_cast; linear_combination ih
+    · have e : (-1 : ℤ) ^ n = -1 := h.neg_one_pow
+      rw [e] at ih ⊢
+      rw [show (n + 1) % 2 = 0 by obtain ⟨k, hk⟩ := h; omega]
+      push_cast; linear_combination ih
 
 theorem recurrence (n : ℕ) (hn : 4 < n) :
     (a n : ℤ) = 2 * a (n - 1) - 2 * a (n - 3) + a (n - 4) := by
@@ -103,9 +101,8 @@ theorem recurrence (n : ℕ) (hn : 4 < n) :
   have c2 := closed_form (k + 2) (by omega)
   have c1 := closed_form (k + 1) (by omega)
   push_cast at c5 c4 c2 c1
-  have h4 : 4 * ((a (k + 5) : ℤ) - (2 * a (k + 4) - 2 * a (k + 2) + a (k + 1))) = 0 := by
-    linear_combination c5 - 2 * c4 + 2 * c2 - c1
-  linarith
+  apply mul_left_cancel₀ (by decide : (4 : ℤ) ≠ 0)
+  linear_combination c5 - 2 * c4 + 2 * c2 - c1
 
 theorem gf : mk (fun n => (a n : ℤ)) * ((1 - X) ^ 3 * (1 + X)) =
     (2 * X * (1 + X - X ^ 3) : PowerSeries ℤ) := by

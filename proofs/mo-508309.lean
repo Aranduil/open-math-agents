@@ -67,14 +67,7 @@ theorem series_mul : (↑(denomPoly poly 0) : PowerSeries ℚ) * series = 1 := b
           if_pos (show 3 ≤ n by omega), h₀, h₁, h₂, h₃, term, Int.cast_add, Int.cast_mul,
           Int.cast_ofNat, Int.cast_one]
         ring
-  · by_cases hn : n = 1
-    · subst n
-      norm_num [term]
-    · have h₁ : (n - 1) / 2 = n / 2 := by omega
-      have h₂ : (n - 3) / 2 = (n - 2) / 2 := by omega
-      simp only [if_neg (show n ≠ 0 by omega), if_pos (show 1 ≤ n by omega),
-        if_pos (show 2 ≤ n by omega), if_pos (show 3 ≤ n by omega), h₁, h₂]
-      ring
+  · grind
 
 theorem series_inv : (↑(denomPoly poly 0) : PowerSeries ℚ)⁻¹ = series := by
   symm
@@ -129,10 +122,7 @@ theorem digit_of_remainder (n k : ℕ) (s q r t : ℤ)
     (hlo : divisor n * t ≤ r) (hhi : r < divisor n * (t + 1))
     (hs : 0 ≤ s + t) (hst : s + t < (n : ℤ)) :
     digit poly 0 k n = s + t := by
-  have hd : 0 < divisor n := by
-    unfold divisor
-    apply mul_pos (by omega)
-    nlinarith [sq_nonneg ((n : ℤ) - 3)]
+  have hd : 0 < divisor n := by grind
   have hfloor : ⌊(n : ℚ) ^ k / (divisor n : ℚ)⌋ = s + q * n + t := by
     have hd' : (0 : ℚ) < (divisor n : ℚ) := by exact_mod_cast hd
     apply Int.floor_eq_iff.mpr
@@ -159,9 +149,7 @@ theorem odd_good (j n : ℕ) (hn : term j + 3 ≤ (n : ℤ)) :
   have hx : 3 ≤ (n : ℤ) := by omega
   have hlo : 0 ≤ oddRem (term j) n := by
     calc
-      0 ≤ term j * ((n : ℤ) ^ 2 - 3) + (2 * term j + 1) * n := by
-        apply add_nonneg (mul_nonneg (by omega) (by nlinarith [sq_nonneg ((n : ℤ) - 3)]))
-        exact mul_nonneg (by omega) (by omega)
+      0 ≤ term j * ((n : ℤ) ^ 2 - 3) + (2 * term j + 1) * n := by nlinarith
       _ = oddRem (term j) n := by unfold oddRem; ring
   have hhi : oddRem (term j) n < divisor n := by
     have hdiff : divisor n - oddRem (term j) n =
@@ -180,9 +168,7 @@ theorem even_good (j n : ℕ) (hn : 3 * term j + 3 ≤ (n : ℤ)) :
   have hx : 3 ≤ (n : ℤ) := by omega
   have hlo : 0 ≤ evenRem (term j) n := by
     calc
-      0 ≤ 3 * term j * ((n : ℤ) ^ 2 - 1) + (n : ℤ) ^ 2 := by
-        exact add_nonneg (mul_nonneg (by omega) (by nlinarith [sq_nonneg ((n : ℤ) - 3)]))
-          (sq_nonneg _)
+      0 ≤ 3 * term j * ((n : ℤ) ^ 2 - 1) + (n : ℤ) ^ 2 := by nlinarith
       _ = evenRem (term j) n := by unfold evenRem; ring
   have hhi : evenRem (term j) n < divisor n := by
     have hdiff : divisor n - evenRem (term j) n =
@@ -201,7 +187,7 @@ theorem odd_bad (j n : ℕ) (hn : (n : ℤ) = term j + 2) :
   have hlo : divisor n ≤ oddRem (term j) n := by
     unfold divisor oddRem
     rw [hn]
-    nlinarith [sq_nonneg (term j)]
+    nlinarith
   have hhi : oddRem (term j) n < divisor n * 2 := by
     have hdiff : divisor n * 2 - oddRem (term j) n =
         (term j + 2) * (term j - 1) * (term j + 3) + 6 + 3 * term j := by
@@ -308,4 +294,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_508309.main) := by
   rw [offset_odd, Real.dist_eq] at h₁
   rw [offset_even, Real.dist_eq] at h₂
   norm_num at h₁ h₂
-  linarith [(abs_lt.mp h₁).2, (abs_lt.mp h₂).1]
+  grind

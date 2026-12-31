@@ -212,74 +212,6 @@ lemma card_rh (k m : ℕ) :
     · obtain ⟨t,ht,e⟩ := can_of r p s q (dg_swap2 (dg_swap1 hD)) h1 h2 (ix_ne r s nrs)
       exact ⟨t,ht,by rw [e]; ext; simp; tauto⟩
 
-/-! ## Rhombuses with a vertical diagonal -/
-
-/-- Pairs of positions on a line of length N, the first smaller, with an even sum. -/
-def EvP (N : ℕ) : Finset (Fin N × Fin N) :=
-  univ.filter (fun z => z.1 < z.2 ∧ ((z.1 : ℕ) + z.2) % 2 = 0)
-
-lemma axis_facts {k m : ℕ} {p r q s : Fin k × Fin m} (hc : CanR (p, r, q, s))
-    (hpr : (r.1 : ℕ) = p.1) :
-    (q.2 : ℕ) = s.2 ∧ 2 * (p.1 : ℕ) = q.1 + s.1 ∧ 2 * (q.2 : ℕ) = p.2 + r.2 ∧ (p.2 : ℕ) < r.2 ∧
-      (q.1 : ℕ) < s.1 := by
-  obtain ⟨nr, -, -, -, -, -⟩ := canR_ne hc
-  obtain ⟨⟨d1, d2, d3⟩, h1, h2, h3⟩ := hc
-  dsimp only at d1 d2 d3 h1 h2 h3
-  unfold ix at h1 h3
-  have hpr' : ((r.1 : ℕ) : ℤ) = p.1 := by exact_mod_cast hpr
-  rw [hpr', sub_self, zero_mul, zero_add] at d3
-  have hy : (p.2 : ℤ) - r.2 ≠ 0 := fun h => nr (Prod.ext (Fin.ext hpr.symm) (Fin.ext (by omega)))
-  have hq : (q.2 : ℤ) - s.2 = 0 := (mul_eq_zero.1 d3).resolve_left hy
-  have hq' : (q.2 : ℕ) = s.2 := by omega
-  refine ⟨hq', by omega, by omega, ?_, ?_⟩
-  · rw [hpr] at h1
-    by_contra hc
-    have := Nat.mul_le_mul_right k (not_lt.1 hc)
-    omega
-  · rw [hq'] at h3
-    omega
-
-lemma card_axisR (k m : ℕ) :
-    (univ.filter (fun t : (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m) =>
-      CanR t ∧ (t.2.1.1 : ℕ) = t.1.1)).card = (EvP k).card * (EvP m).card := by
-  rw [← card_product]
-  apply card_bij (fun t _ => ((t.2.2.1.1, t.2.2.2.1), (t.1.2, t.2.1.2)))
-  · rintro ⟨p, r, q, s⟩ ht
-    rw [mem_filter] at ht
-    obtain ⟨-, hc, hpr⟩ := ht
-    obtain ⟨e1, e2, e3, e4, e5⟩ := axis_facts hc hpr
-    simp only [EvP, mem_product, mem_filter, mem_univ, true_and,
-      Fin.lt_def]
-    exact ⟨⟨e5, by omega⟩, e4, by omega⟩
-  · rintro ⟨p, r, q, s⟩ ht ⟨p', r', q', s'⟩ ht' h
-    simp only [Prod.mk.injEq, Fin.ext_iff] at h
-    obtain ⟨⟨h1, h2⟩, h3, h4⟩ := h
-    rw [mem_filter] at ht ht'
-    obtain ⟨-, hc, hpr⟩ := ht
-    obtain ⟨-, hc', hpr'⟩ := ht'
-    obtain ⟨e1, e2, e3, -, -⟩ := axis_facts hc hpr
-    obtain ⟨e1', e2', e3', -, -⟩ := axis_facts hc' hpr'
-    dsimp only at hpr hpr'
-    simp only [Prod.ext_iff,Fin.ext_iff]
-    omega
-  · rintro ⟨⟨x1, x2⟩, ⟨y1, y2⟩⟩ hz
-    simp only [EvP, mem_product, mem_filter, mem_univ, true_and,
-      Fin.lt_def] at hz
-    obtain ⟨⟨hx, ex⟩, hy, ey⟩ := hz
-    have hx2 := x2.2
-    have hy2 := y2.2
-    refine ⟨((⟨((x1 : ℕ) + x2) / 2, by omega⟩, y1), (⟨((x1 : ℕ) + x2) / 2, by omega⟩, y2),
-      (x1, ⟨((y1 : ℕ) + y2) / 2, by omega⟩), (x2, ⟨((y1 : ℕ) + y2) / 2, by omega⟩)), ?_, rfl⟩
-    rw [mem_filter]
-    have h1 : (y1 : ℕ) + 1 ≤ y2 := hy
-    have h2 : (y1 : ℕ) + 1 ≤ ((y1 : ℕ) + y2) / 2 := by omega
-    have m1 := Nat.mul_le_mul_right k h1
-    have m2 := Nat.mul_le_mul_right k h2
-    rw [add_mul, one_mul] at m1 m2
-    refine ⟨mem_univ _, ⟨⟨?_, ?_, ?_⟩, ?_, ?_, ?_⟩, rfl⟩ <;>
-      simp only [ix, sub_self, mul_zero, zero_mul, add_zero] <;> omega
-
-/-- hs m = (EvP m).card, the sum of i / 2 for i < m. -/
 def hs (m : ℕ) : ℕ := ∑ i ∈ range m, i / 2
 
 lemma hs_succ (m : ℕ) : hs (m + 1) = hs m + m / 2 := sum_range_succ _ _
@@ -295,225 +227,114 @@ lemma hs_odd (j : ℕ) : hs (2 * j + 1) = j * j := by
 lemma hs_even (j : ℕ) : hs (2 * j + 1 + 1) = j * j + j := by
   rw [hs_succ, hs_odd, show (2 * j + 1) / 2 = j by omega]
 
-lemma card_evp (N : ℕ) : (EvP N).card = hs N := by
-  unfold hs
-  rw [card_eq_sum_card_fiberwise (f := fun z : Fin N × Fin N => z.2) (t := univ)
-    (fun _ _ => mem_univ _), ← Fin.sum_univ_eq_sum_range (fun i => i / 2) N]
-  apply sum_congr rfl
-  intro y _
-  rw [← card_range ((y : ℕ) / 2)]
-  apply card_bij (fun z _ => (z.1 : ℕ) / 2)
-  · rintro ⟨i,j⟩ h
-    simp only [EvP,mem_filter,mem_univ,true_and,Fin.lt_def,Fin.ext_iff,mem_range] at h ⊢
+-- Let (a,c) and (-b,d) be the diagonals, pointing down in index order.
+-- Equal parity and 0 < d ≤ c leave only square sizes 1 and 2.
+lemma smallDiag (a b c d u v : ℤ) (ha : -2 ≤ a ∧ a ≤ 2) (hb : -2 ≤ b ∧ b ≤ 2)
+    (hc : d ≤ c) (hd : 0 < d) (hu : a + b = 2*u) (hv : c + d = 2*v)
+    (he : a*b = c*d) : (a = b ∧ c = d ∧ (a = c ∨ a = -c)) := by
+  have h : 0 < a * b := he.symm ▸ mul_pos (by omega) hd
+  have := mul_pos_iff.mp h
+  have h' : a = b := by omega
+  have g : (a*b = 1 ∧ (a = 1 ∨ a = -1)) ∨ (a*b = 4 ∧ (a = 2 ∨ a = -2)) := by
+    rw [← h']
+    have : a = 1 ∨ a = -1 ∨ a = 2 ∨ a = -2 := by omega
+    rcases this with h | h | h | h <;> norm_num [h]
+  have h4 : c*d ≤ 4 := by omega
+  have h2 : d < 3 := by nlinarith
+  rcases (show d = 1 ∨ d = 2 by omega) with h | h <;> rw [h] at he <;> omega
+
+abbrev P (n : ℕ) := Fin 3 × Fin (n+1)
+
+def shape {n} (p r q s : P n) : Prop :=
+  (p.1.val = 1 ∧ r.1.val = 1 ∧ q.1.val = 0 ∧ s.1.val = 2 ∧
+    p.2.val < q.2.val ∧ q.2.val = s.2.val ∧ p.2.val + r.2.val = 2*q.2.val) ∨
+  (p.1.val < r.1.val ∧ p.2.val + r.1.val = r.2.val + p.1.val ∧
+    q.1.val = r.1.val ∧ s.1.val = p.1.val ∧ p.2.val = q.2.val ∧ r.2.val = s.2.val)
+
+lemma forms {n} (p r q s : P n) (h : CanR (p,r,q,s)) : shape p r q s := by
+  obtain ⟨h1,h2,h3⟩ := ordered h
+  obtain ⟨⟨e,f,g⟩,-⟩ := h
+  simp only [ix] at h1 h2 h3 e f g
+  let a := (r.1 : ℤ) - p.1
+  let b := (q.1 : ℤ) - s.1
+  let c := (r.2 : ℤ) - p.2
+  let d := (s.2 : ℤ) - q.2
+  have he : a*b = c*d := by unfold a b c d; linear_combination -g
+  unfold shape
+  by_cases hd : 0 < d
+  · have := smallDiag a b c d ((q.1 : ℤ)-p.1) ((s.2 : ℤ)-p.2)
+      (by omega) (by omega) (by omega) hd (by omega) (by omega) he
     omega
-  · rintro ⟨i,j⟩ h ⟨a,b⟩ g e
-    simp only [EvP,mem_filter,mem_univ,true_and,Fin.lt_def,Fin.ext_iff,Prod.mk.injEq] at h g e ⊢
+  · rw [show d = 0 by omega,mul_zero,mul_eq_zero] at he
     omega
-  · intro t ht
-    rw [mem_range] at ht
-    refine ⟨(⟨2*t + y.val%2,by omega⟩,y), ?_, ?_⟩ <;>
-      simp only [EvP,mem_filter,mem_univ,true_and,Fin.lt_def,and_true] <;> omega
 
-/-! ## Rhombuses with no vertical diagonal -/
+-- At bottom row i, the indices below i/2 are diamonds. The following
+-- slots correspond to two possible unit squares and one larger square.
+def caps (n : ℕ) : Finset (Σ _ : ℕ, ℕ) :=
+  (range (n+1)).sigma fun i => range (i/2 + (if 0 < i then 2 else 0) + (if 1 < i then 1 else 0))
 
-/-- The offsets of r and q from p in a tuple (p, r, q, s). -/
-def offR {k m : ℕ}
-    (t : (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m)) :
-    (ℤ × ℤ) × (ℤ × ℤ) :=
-  (((t.2.1.1 : ℤ) - t.1.1, (t.2.1.2 : ℤ) - t.1.2),
-    ((t.2.2.1.1 : ℤ) - t.1.1, (t.2.2.1.2 : ℤ) - t.1.2))
+def key {n} (p r q : P n) : Σ _ : ℕ, ℕ :=
+  ⟨r.2, if p.1.val = r.1.val then q.2.val - p.2.val - 1 else
+    r.2.val/2 + (if r.1.val = p.1.val+1 then p.1.val else 2)⟩
 
-/-- Offsets (E, u) of a tuple with no vertical diagonal, r = p + E, q = p + u, s = p + E - u,
-with r - q and s - q of horizontal size below k. -/
-def OblR (k : ℕ) (o : (ℤ × ℤ) × (ℤ × ℤ)) : Prop :=
-  o.1.1 ≠ 0 ∧ o.1.1 * (o.1.1 - 2 * o.2.1) + o.1.2 * (o.1.2 - 2 * o.2.2) = 0 ∧
-    0 < o.2.2 * k + o.2.1 ∧ 0 < (o.1.2 - 2 * o.2.2) * k + (o.1.1 - 2 * o.2.1) ∧
-    0 ≤ o.2.2 ∧ 2 * o.2.2 < o.1.2 ∧
-    -((k : ℤ) - 1) ≤ o.1.1 - o.2.1 ∧ o.1.1 - o.2.1 ≤ (k : ℤ) - 1 ∧
-    -((k : ℤ) - 1) ≤ o.1.1 - 2 * o.2.1 ∧ o.1.1 - 2 * o.2.1 ≤ (k : ℤ) - 1
+lemma caps_card (n : ℕ) : #(caps n) = hs (n+1) + 2*n + (n-1) := by
+  simp only [caps,card_sigma,card_range,hs]
+  induction n with
+  | zero => decide
+  | succ n ih =>
+    rw [sum_range_succ,sum_range_succ (fun i => i / 2) (n+1)]
+    split_ifs <;> omega
 
-instance (k : ℕ) : DecidablePred (OblR k) := fun o => by unfold OblR; infer_instance
-
-/-- All offset pairs of tuples with no vertical diagonal, for vertical offsets up to Q. -/
-noncomputable def ObR (k Q : ℕ) : Finset ((ℤ × ℤ) × (ℤ × ℤ)) :=
-  ((Icc (-((k : ℤ) - 1)) ((k : ℤ) - 1) ×ˢ Icc 1 (Q : ℤ)) ×ˢ
-    (Icc (-((k : ℤ) - 1)) ((k : ℤ) - 1) ×ˢ Icc 0 ((Q : ℤ) / 2))).filter (OblR k)
-
-/-- The positions x of a line of length N with x + a, x + b and x + c on the line. -/
-def line4 (N : ℕ) (a b c : ℤ) : Finset (Fin N) :=
-  univ.filter (fun x => 0 ≤ (x : ℤ) + a ∧ (x : ℤ) + a < N ∧ 0 ≤ (x : ℤ) + b ∧
-    (x : ℤ) + b < N ∧ 0 ≤ (x : ℤ) + c ∧ (x : ℤ) + c < N)
-
-lemma card_lineY (m e : ℕ) : (univ.filter (fun y : Fin m => (y : ℕ) + e < m)).card = m - e := by
-  rw [← card_range (m - e)]
-  apply card_bij (fun (y : Fin m) _ => (y : ℕ))
-  · intro y hy
-    rw [mem_filter] at hy
-    rw [mem_range]
-    omega
-  · intro y _ y' _ h
-    exact Fin.ext h
-  · intro t ht
-    rw [mem_range] at ht
-    refine ⟨⟨t, by omega⟩, ?_, rfl⟩
-    rw [mem_filter]
-    exact ⟨mem_univ _, show t + e < m by omega⟩
-
-/-- An offset b * k + a in index order with |a| < k has b ≥ 0. -/
-lemma dpos {k a b : ℤ} (ha : -(k - 1) ≤ a ∧ a ≤ k - 1) (h : 0 < b * k + a) : 0 ≤ b := by
-  by_contra hb
-  have hk : 1 ≤ k := by linarith [ha.1, ha.2]
-  have : b * k ≤ -k := by nlinarith
-  linarith [ha.2]
-
-/-- Perpendicular offsets with horizontal parts of size below k and positive vertical parts
-have vertical parts at most (k - 1)^2. -/
-lemma bound_r (k : ℤ) {a1 b1 a2 b2 : ℤ} (h1 : |a1| ≤ k - 1) (h2 : |a2| ≤ k - 1)
-    (hb1 : 1 ≤ b1) (hb2 : 1 ≤ b2) (h : a1 * a2 + b1 * b2 = 0) :
-    b1 ≤ (k - 1) ^ 2 ∧ b2 ≤ (k - 1) ^ 2 := by
-  have e : b1 * b2 = |a1| * |a2| := by
-    rw [← abs_mul, show b1 * b2 = -(a1 * a2) by linarith, abs_of_nonpos (by nlinarith)]
-  have p1 := abs_nonneg a1
-  have p2 := abs_nonneg a2
-  have hk : |a1| * |a2| ≤ (k - 1) ^ 2 := by nlinarith
-  constructor <;> nlinarith
-
-lemma off_memR (k m : ℕ)
-    (t : (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m))
-    (ht : CanR t ∧ ¬ ((t.2.1.1 : ℕ) = t.1.1)) : offR t ∈ ObR k ((k - 1) ^ 2) := by
-  obtain ⟨p, r, q, s⟩ := t
-  obtain ⟨⟨⟨d1, d2, d3⟩, -, h2, h3⟩, hpr⟩ := ht
-  dsimp only at d1 d2 d3 h2 h3 hpr
-  unfold ix at h2 h3
-  have hk : 1 ≤ k := by omega
-  have h2' : ((p.2 : ℕ) * k + p.1 : ℤ) < (q.2 : ℕ) * k + q.1 := by exact_mod_cast h2
-  have h3' : ((q.2 : ℕ) * k + q.1 : ℤ) < (s.2 : ℕ) * k + s.1 := by exact_mod_cast h3
-  have hu : 0 < ((q.2 : ℤ) - p.2) * k + ((q.1 : ℤ) - p.1) := by
-    linarith
-  have hF : 0 < ((s.2 : ℤ) - q.2) * k + ((s.1 : ℤ) - q.1) := by
-    linarith
-  have hperp : ((r.1 : ℤ) - p.1) * ((s.1 : ℤ) - q.1) + ((r.2 : ℤ) - p.2) * ((s.2 : ℤ) - q.2) = 0 := by
-    linear_combination d3
-  have hu0 : 0 ≤ (q.2 : ℤ) - p.2 := dpos ⟨by omega, by omega⟩ hu
-  have hF0 : 0 ≤ (s.2 : ℤ) - q.2 := dpos ⟨by omega, by omega⟩ hF
-  have hEx : (r.1 : ℤ) - p.1 ≠ 0 := by omega
-  have hF1 : 1 ≤ (s.2 : ℤ) - q.2 := by
-    by_contra hc
-    have e0 : (s.2 : ℤ) - q.2 = 0 := by omega
-    rw [e0, mul_zero, add_zero] at hperp
-    rw [e0, zero_mul, zero_add] at hF
-    have := (mul_eq_zero.1 hperp).resolve_left hEx
-    omega
-  have hQ : (((k - 1) ^ 2 : ℕ) : ℤ) = ((k : ℤ) - 1) ^ 2 := by push_cast [Nat.cast_sub hk]; ring
-  obtain ⟨b1, b2⟩ := bound_r (k : ℤ) (a1 := (r.1 : ℤ) - p.1) (a2 := (s.1 : ℤ) - q.1)
-    (b1 := (r.2 : ℤ) - p.2) (b2 := (s.2 : ℤ) - q.2) (by rw [abs_le]; constructor <;> omega)
-    (by rw [abs_le]; constructor <;> omega) (by omega) hF1 hperp
-  simp only [ObR, offR, OblR, mem_filter, mem_product, mem_Icc]
-  rw [hQ]
-  refine ⟨⟨⟨⟨by omega, by omega⟩, ⟨by omega, b1⟩⟩, ⟨⟨by omega, by omega⟩, ⟨hu0, by omega⟩⟩⟩,
-    hEx, ?_, hu, ?_, hu0, by omega, by omega, by omega, by omega, by omega⟩
-  all_goals
-    rw [show (r.1 : ℤ) - p.1 - 2 * ((q.1 : ℤ) - p.1) = (s.1 : ℤ) - q.1 by omega,
-      show (r.2 : ℤ) - p.2 - 2 * ((q.2 : ℤ) - p.2) = (s.2 : ℤ) - q.2 by omega]
-    assumption
-
-lemma card_fiberR (k m : ℕ) (o : (ℤ × ℤ) × (ℤ × ℤ)) (ho : o ∈ ObR k ((k - 1) ^ 2)) :
-    (univ.filter
-      (fun t : (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m) =>
-        (CanR t ∧ ¬ ((t.2.1.1 : ℕ) = t.1.1)) ∧ offR t = o)).card =
-      (line4 k o.1.1 o.2.1 (o.1.1 - o.2.1)).card * (m - o.1.2.toNat) := by
-  obtain ⟨⟨ex, ey⟩, ⟨ux, uy⟩⟩ := o
-  simp only [ObR, OblR, mem_filter, mem_product, mem_Icc] at ho
-  obtain ⟨⟨⟨⟨bx1, bx2⟩, ⟨by1, by2⟩⟩, ⟨⟨bu1, bu2⟩, ⟨bv1, bv2⟩⟩⟩, n1, hperp, hu, hF, hu0, hu2,
-    -, -, -, -⟩ := ho
-  dsimp only
-  rw [← card_lineY m ey.toNat, ← card_product]
-  apply card_bij (fun t _ => (t.1.1, t.1.2))
-  · rintro ⟨p, r, q, s⟩ ht
-    simp only [mem_filter, mem_univ, true_and, offR, Prod.mk.injEq] at ht
-    obtain ⟨⟨⟨⟨d1, d2, -⟩, -⟩, -⟩, ⟨e1, e2⟩, e3, e4⟩ := ht
-    try dsimp only at d1 d2
-    simp only [mem_product, line4, mem_filter, mem_univ, true_and]
-    omega
-  · rintro ⟨p, r, q, s⟩ ht ⟨p', r', q', s'⟩ ht' h
-    simp only [mem_filter, mem_univ, true_and, offR, Prod.mk.injEq] at ht ht' h
-    obtain ⟨⟨⟨⟨d1, d2, -⟩, -⟩, -⟩, ⟨e1, e2⟩, e3, e4⟩ := ht
-    obtain ⟨⟨⟨⟨d1', d2', -⟩, -⟩, -⟩, ⟨e1', e2'⟩, e3', e4'⟩ := ht'
-    try dsimp only at d1 d2 d1' d2'
-    obtain ⟨h1, h2⟩ := h
-    have hp : p = p' := Prod.ext h1 h2
-    subst hp
-    simp only [Prod.ext_iff,Fin.ext_iff,true_and]
-    omega
-  · rintro ⟨x, y⟩ hxy
-    simp only [mem_product, line4, mem_filter, mem_univ, true_and] at hxy
-    obtain ⟨⟨a1, a2, a3, a4, a5, a6⟩, b1⟩ := hxy
-    have point (n : ℕ) (t : ℤ) (h : 0 ≤ t ∧ t < n) : ∃ z : Fin n, (z : ℤ) = t :=
-      ⟨⟨t.toNat,by omega⟩,by simp only; omega⟩
-    obtain ⟨rx, hr1⟩ := point k (x + ex) (by omega)
-    obtain ⟨ry, hr2⟩ := point m (y + ey) (by omega)
-    obtain ⟨qx, hq1⟩ := point k (x + ux) (by omega)
-    obtain ⟨qy, hq2⟩ := point m (y + uy) (by omega)
-    obtain ⟨sx, hs1⟩ := point k (x + (ex-ux)) (by omega)
-    obtain ⟨sy, hs2⟩ := point m (y + (ey-uy)) (by omega)
-    refine ⟨((x, y), (rx, ry), (qx, qy), (sx, sy)), ?_, rfl⟩
-    simp only [mem_filter,mem_univ,true_and,CanR,Dg,ix,offR,Prod.mk.injEq]
-    refine ⟨⟨⟨⟨by omega, by omega, ?_⟩, ?_, ?_, ?_⟩, by omega⟩, by omega⟩
-    · rw [hr1,hq1,hs1,hr2,hq2,hs2]
-      linear_combination hperp
-    all_goals
-      zify
-      simp only [hr1,hr2,hq1,hq2,hs1,hs2]
-      linarith
-
-lemma card_oblR (k m : ℕ) :
-    (univ.filter
-      (fun t : (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m) × (Fin k × Fin m) =>
-        CanR t ∧ ¬ ((t.2.1.1 : ℕ) = t.1.1))).card =
-      ∑ o ∈ ObR k ((k - 1) ^ 2), (line4 k o.1.1 o.2.1 (o.1.1 - o.2.1)).card * (m - o.1.2.toNat) := by
-  rw [card_eq_sum_card_fiberwise (f := offR) (t := ObR k ((k - 1) ^ 2))
-    (fun t ht => off_memR k m t (mem_filter.1 ht).2)]
-  apply sum_congr rfl
-  intro o ho
-  rw [filter_filter]
-  exact card_fiberR k m o ho
-
-/-- Rhombuses on the grid of k columns and m rows. -/
-theorem card_rhombi (k m : ℕ) :
-    Nat.card {T : Finset (Fin k × Fin m) // IsRhombus T} = (EvP k).card * hs m +
-      ∑ o ∈ ObR k ((k - 1) ^ 2), (line4 k o.1.1 o.2.1 (o.1.1 - o.2.1)).card * (m - o.1.2.toNat) := by
-  rw [card_rh, ← card_filter_add_card_filter_not (fun t => (t.2.1.1 : ℕ) = t.1.1),
-    filter_filter, filter_filter, card_axisR, card_oblR, card_evp m]
-
-/-- The offset pairs of the tuples with no vertical diagonal, as the kernel lists them. -/
-def obl : List ((ℤ × ℤ) × (ℤ × ℤ)) :=
-  [((1, 1), (1, 0)),
-   ((2, 2), (2, 0))]
-
-lemma ob_eq : ObR 3 ((3 - 1) ^ 2) = obl.toFinset := by
-  decide +kernel
-
-lemma obl_nodup : obl.Nodup := by
-  decide +kernel
-
-lemma obl_w : obl.map (fun o => ((line4 3 o.1.1 o.2.1 (o.1.1 - o.2.1)).card, o.1.2.toNat)) =
-    [(2, 1), (1, 2)] := by
-  decide +kernel
-
-lemma evp_k : (EvP 3).card = 1 := by
-  decide +kernel
-
-/-- a(n) from the rhombuses with a vertical diagonal and the others. -/
+set_option maxHeartbeats 3500000 in
 theorem a_expand (n : ℕ) : a n = 1 * hs (n + 1) + (2 * (n + 1 - 1) + (1 * (n + 1 - 2) + 0)) := by
-  unfold a
-  rw [card_rhombi, evp_k, ob_eq, List.sum_toFinset _ obl_nodup]
-  have e : obl.map (fun o => (line4 3 o.1.1 o.2.1 (o.1.1 - o.2.1)).card * (n + 1 - o.1.2.toNat)) =
-      (obl.map (fun o => ((line4 3 o.1.1 o.2.1 (o.1.1 - o.2.1)).card, o.1.2.toNat))).map
-        (fun p : ℕ × ℕ => p.1 * (n + 1 - p.2)) := by
-    rw [List.map_map]
-    rfl
-  rw [e, obl_w]
-  simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil]
+  rw [a,card_rh, show 1 * hs (n+1) + (2 * (n+1-1) + (1 * (n+1-2) + 0)) = #(caps n) by
+    rw [caps_card]; omega]
+  refine card_bij (fun z _ => key z.1 z.2.1 z.2.2.1) ?_ ?_ ?_
+  · rintro ⟨p,r,q,s⟩ h
+    have g := forms p r q s (mem_filter.mp h).2
+    unfold shape at g
+    simp only [key,caps,mem_sigma,mem_range]
+    split_ifs <;> omega
+  · rintro ⟨p,r,q,s⟩ h ⟨x,y,z,w⟩ k e
+    have g := forms p r q s (mem_filter.mp h).2
+    have f := forms x y z w (mem_filter.mp k).2
+    have e1 := congrArg Sigma.fst e
+    have e2 := congrArg (fun a : Σ _ : ℕ, ℕ => (a.2 : ℕ)) e
+    simp only [key] at e1 e2
+    simp only [Prod.ext_iff,Fin.ext_iff]
+    unfold shape at g f
+    split_ifs at e2 <;> omega
+  · rintro ⟨i,j⟩ h
+    simp only [caps,mem_sigma,mem_range] at h
+    by_cases g : j < i/2
+    · let p : P n := (1,⟨i-2*(j+1),by omega⟩)
+      let r : P n := (1,⟨i,by omega⟩)
+      let q : P n := (0,⟨i-(j+1),by omega⟩)
+      let s : P n := (2,⟨i-(j+1),by omega⟩)
+      refine ⟨(p,r,q,s),?_,?_⟩
+      · simp [p,r,q,s,CanR,ix,Dg]
+        omega
+      · simp [p,r,q,key]
+        omega
+    · have hj : j ≤ i/2 + 2 := by split_ifs at h <;> omega
+      let a := if j = i/2+1 then 1 else 0
+      let d := if j = i/2+2 then 2 else 1
+      have hd : d ≤ i ∧ a+d < 3 ∧ 0 < d := by
+        unfold d a
+        split_ifs at * <;> omega
+      let p : P n := (⟨a,by omega⟩,⟨i-d,by omega⟩)
+      let r : P n := (⟨a+d,by omega⟩,⟨i,by omega⟩)
+      let q : P n := (r.1,p.2)
+      let s : P n := (p.1,r.2)
+      refine ⟨(p,r,q,s),?_,?_⟩
+      · have ht : ((i-d : ℕ) : ℤ) = i - (d : ℤ) := Int.ofNat_sub hd.1
+        simp [q,s,p,r,CanR,Dg,ix,ht]
+        constructor
+        · ring
+        · omega
+      · simp [p,r,q,key]
+        unfold a d
+        split_ifs at * <;> omega
 
 /-- Barker's closed form for even n > 0. -/
 theorem even_form : (∀ n : ℕ, 0 < n → Even n → (a n : ℚ) = ((n : ℚ) ^ 2 + 12 * (n : ℚ) - 4) / 4) := by

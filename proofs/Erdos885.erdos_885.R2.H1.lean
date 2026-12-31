@@ -5,8 +5,6 @@ import OMAReductions.R_Erdos885_erdos_885_R2
 proved variants `Erdos885.erdos_885.variants.k_eq_2/3/4` of the FormalConjectures library
 (explicit witnesses of Erdős–Rosenfeld, Jiménez-Urroz and Bremner), cited with thanks. -/
 
-namespace OMA.F1Erdos885
-
 open Erdos885
 
 theorem k_eq_1 : ∃ Ns : Finset ℕ, (∀ n ∈ Ns, 1 ≤ n) ∧ Ns.card = 1 ∧
@@ -23,14 +21,10 @@ theorem k_eq_1 : ∃ Ns : Finset ℕ, (∀ n ∈ Ns, 1 ≤ n) ∧ Ns.card = 1 �
   rw [h1] at h2
   exact h2
 
-theorem H1_holds : OMA.R_Erdos885_erdos_885_R2.H1 := by
+theorem OMA.solution : OMA.R_Erdos885_erdos_885_R2.H1 := by
   intro k hk1 hk4
   interval_cases k
   · exact k_eq_1
   · exact erdos_885.variants.k_eq_2
   · exact erdos_885.variants.k_eq_3
   · exact erdos_885.variants.k_eq_4
-
-end OMA.F1Erdos885
-
-theorem OMA.solution : OMA.R_Erdos885_erdos_885_R2.H1 := OMA.F1Erdos885.H1_holds

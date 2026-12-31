@@ -48,8 +48,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267262.main := by
         push_cast at ih this ⊢; simp [pow_succ, pow_mul] at ih ⊢; linarith
   have rc : ∀ n, 8 < n → (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) := fun n hn => by
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-    simp only [show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega,
-      show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega]
+    simp only [Nat.reduceSubDiff]
     have := cf (m + 9) (by omega); have := cf (m + 8) (by omega); have := cf (m + 7) (by omega)
     have := cf (m + 6) (by omega); have := cf (m + 5) (by omega); have := cf (m + 4) (by omega)
     push_cast at *; ring_nf at *; linarith
@@ -58,12 +57,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267262.main := by
   generalize hg : (fun n => (a n : ℤ)) = g
   have hr : ∀ k, g (k + 9) = g (k + 8) + 2 * g (k + 7) - 2 * g (k + 6) - g (k + 5) + g (k + 4) := fun k => by
     subst hg; exact rc (k + 9) (by omega)
-  obtain ⟨h0, h1, h2, h3⟩ : g 0 = 0 ∧ g 1 = 1 ∧ g 2 = 3 ∧ g 3 = 5 := by subst hg; decide +kernel
-  obtain ⟨h4, h5, h6, h7, h8⟩ : g 4 = 9 ∧ g 5 = 13 ∧ g 6 = 20 ∧ g 7 = 24 ∧ g 8 = 35 := by subst hg; simp [hv]
-  have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℤ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
+  have initial : g 0 = 0 ∧ g 1 = 1 ∧ g 2 = 3 ∧ g 3 = 5 := by subst hg; decide +kernel
+  have later : g 4 = 9 ∧ g 5 = 13 ∧ g 6 = 20 ∧ g 7 = 24 ∧ g 8 = 35 := by subst hg; simp [hv]
   ext k
   rw [show ∀ g : ℤ⟦X⟧, g * ((1 - X) ^ 3 * (1 + X) ^ 2) = g - g * X - 2 * (g * X ^ 2) + 2 * (g * X ^ 3) + g * X ^ 4 - g * X ^ 5 by intro; ring,
     show (X * (1 + 2 * X + X ^ 4 + X ^ 5 - 2 * X ^ 6 + X ^ 7) : ℤ⟦X⟧) = X + 2 * X ^ 2 + X ^ 5 + X ^ 6 - 2 * X ^ 7 + X ^ 8 by ring]
-  rcases k with _|_|_|_|_|_|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_zero_mul_X, h0, h1, h2, h3, h4, h5, h6, h7, h8, hr, -coeff_zero_eq_constantCoeff]
+  rcases k with _|_|_|_|_|_|_|_|_|k <;> simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_zero_mul_X, initial, later, hr, -coeff_zero_eq_constantCoeff]
   ring

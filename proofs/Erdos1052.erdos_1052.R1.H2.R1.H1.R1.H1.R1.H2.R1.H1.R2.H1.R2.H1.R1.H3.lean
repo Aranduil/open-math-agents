@@ -1,4 +1,8 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H1_R2_H1_R1
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 4096 in
+section
 
 /-! Finite forest certificate closing the `w = 3` and `9 ∣ a` slice
 (`Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H1.R1.H2.R1.H1.R2.H1.R2.H1.R1.H3`) in the odd sole-`3^11`
@@ -139,8 +143,8 @@ theorem dvd_of_primes {d D : ℕ} (hsq : ∀ c : ℕ, c.Prime → ¬ c * c ∣ d
     (h : ∀ c : ℕ, c.Prime → c ∣ d → c ∣ D) : d ∣ D := by
   refine (Nat.dvd_iff_prime_pow_dvd_dvd D d).mpr fun c k hc hck => ?_
   rcases k with _ | _ | k
-  · rw [pow_zero]; exact one_dvd _
-  · rw [zero_add, pow_one] at hck ⊢; exact h c hc hck
+  · grind
+  · grind
   · exact absurd ((Dvd.intro (c ^ k) (by ring) : c * c ∣ c ^ (k + 1 + 1)).trans hck) (hsq c hc)
 
 theorem mem_opens {X : List ℕ} {c : ℕ} (hc : c ∈ X) (hc19 : c ≠ 19)
@@ -226,11 +230,7 @@ theorem extend {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y F : List ℕ} {N N'
     by_contra hj
     exact C.led (((pow_dvd_pow 3 (by omega : 6 ≤ j)).trans hjdvd).trans
       (Finset.dvd_prod_of_mem (fun q => q + 1) hp))
-  have hi1 : 1 ≤ i := by
-    by_contra hi
-    have hi0 : i = 0 := by omega
-    rw [hi0, pow_zero, one_mul] at hiu
-    exact hu ⟨(p + 1) / 2, by omega⟩
+  have hi1 : 1 ≤ i := by grind
   have hw0 : 0 < 3 ^ j * d := Nat.pos_of_ne_zero (by rw [← hjd]; exact hu0)
   have hpw : p + 1 = 2 ^ i * (3 ^ j * d) := by rw [hiu, hjd]
   have hwN : 3 ^ j * d ≤ N := by
@@ -253,7 +253,7 @@ theorem extend {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y F : List ℕ} {N N'
       (fun q hq => (Finset.mem_singleton.mp hq) ▸ hpX)
     rw [Finset.prod_singleton] at h4
     exact C.led (h2.trans (h3.trans h4))
-  · exact absurd (of_decide_eq_true h1) (not_lt.mpr hwN)
+  · grind
   · have hv : 2 ^ (Nat.log2 (N / (3 ^ j * d)) + 1) * (3 ^ j * d) - 1 = p := by
       rw [pow_window hw0 hwN hpw (by omega) (by omega), Nat.add_sub_cancel]
     rw [hv] at h1
@@ -398,9 +398,7 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
     have hqP := hRP q hq
     obtain ⟨hc, hc2, hcz, hcP, -⟩ := hgp q hqP h1
     have hc19 : g q ≠ 19 := fun h19 => C.no19 q hqP (h19 ▸ (hg q).1)
-    have hcX : g q ∈ X := by
-      by_contra hcX
-      exact hRg q hq (Finset.mem_filter.mpr ⟨hcP, hcX⟩)
+    have hcX : g q ∈ X := by grind
     refine mem_opens hcX hc19 fun x hx hcx => ?_
     exact hQX q (hRQ q hq) ((C.s3 _ hc hc2 hcz q hqP x (hXP x hx) (hg q).1 hcx) ▸ hx)
   have hN2 : (2 : ℚ) ≤ N := by exact_mod_cast (by omega : 2 ≤ N)
@@ -529,8 +527,6 @@ theorem low_kill {m : ℕ} {P : Finset ℕ} (C : Ctx P m) {X Y : List ℕ} {N : 
       _ = _ := by ring
   linarith
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 def factors : List ℕ := [3, 5, 7, 13, 11, 17, 37, 23, 19, 43, 67, 47, 31, 113, 41, 29, 233, 173, 181, 137, 1103, 439, 71, 53, 73, 271, 1447, 83, 97, 151, 797, 59, 229, 761, 79, 521, 367, 211, 157, 149, 61, 197, 101, 131, 419, 421, 1129, 5197, 103, 13619, 2731, 227, 139, 1291, 379, 349]
 
 def advance (X Y : List ℕ) (N : ℕ) : ℕ :=
@@ -584,8 +580,6 @@ theorem chunk_sound {m : ℕ} {P : Finset ℕ} (C : Ctx P m) (holes : List (List
 -- Chunk 0: 333 search states, depth 24.
 private def chunkX0 : List ℕ := [16381, 15607, 8191, 1951, 137, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY0 : List ℕ := [51511, 23563, 5503, 751, 547, 487, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked0 : chunkSearch [] 128 chunkX0 chunkY0 131071 = true := by
   decide +kernel
 private theorem chunkKill0 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -595,8 +589,6 @@ private theorem chunkKill0 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 1: 259 search states, depth 28.
 private def chunkX1 : List ℕ := [1951, 137, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY1 : List ℕ := [751, 547, 487, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked1 : chunkSearch [(chunkX0, chunkY0, 131071)] 128 chunkX1 chunkY1 5503 = true := by
   decide +kernel
 private theorem chunkKill1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -609,8 +601,6 @@ private theorem chunkKill1 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 2: 220 search states, depth 43.
 private def chunkX2 : List ℕ := [733, 367, 257, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY2 : List ℕ := [751, 487, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked2 : chunkSearch [] 128 chunkX2 chunkY2 751 = true := by
   decide +kernel
 private theorem chunkKill2 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -620,8 +610,6 @@ private theorem chunkKill2 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 3: 267 search states, depth 36.
 private def chunkX3 : List ℕ := [367, 257, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY3 : List ℕ := [733, 487, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked3 : chunkSearch [] 128 chunkX3 chunkY3 751 = true := by
   decide +kernel
 private theorem chunkKill3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -631,8 +619,6 @@ private theorem chunkKill3 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 4: 263 search states, depth 26.
 private def chunkX4 : List ℕ := [257, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY4 : List ℕ := [367, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked4 : chunkSearch [] 128 chunkX4 chunkY4 487 = true := by
   decide +kernel
 private theorem chunkKill4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -642,8 +628,6 @@ private theorem chunkKill4 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 5: 220 search states, depth 34.
 private def chunkX5 : List ℕ := [733, 367, 281, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY5 : List ℕ := [487, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked5 : chunkSearch [] 128 chunkX5 chunkY5 1123 = true := by
   decide +kernel
 private theorem chunkKill5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -653,8 +637,6 @@ private theorem chunkKill5 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 6: 287 search states, depth 33.
 private def chunkX6 : List ℕ := [252151, 131071, 8191, 733, 563, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY6 : List ℕ := [16381, 15583, 9007, 5503, 2251, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked6 : chunkSearch [] 128 chunkX6 chunkY6 262111 = true := by
   decide +kernel
 private theorem chunkKill6 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -664,8 +646,6 @@ private theorem chunkKill6 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 7: 344 search states, depth 26.
 private def chunkX7 : List ℕ := [713941, 699007, 524287, 524221, 262111, 131071, 8191, 733, 563, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY7 : List ℕ := [1048573, 252151, 16381, 15583, 9007, 5503, 2251, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked7 : chunkSearch [] 128 chunkX7 chunkY7 4194271 = true := by
   decide +kernel
 private theorem chunkKill7 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -675,8 +655,6 @@ private theorem chunkKill7 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 8: 295 search states, depth 24.
 private def chunkX8 : List ℕ := [524287, 524221, 262111, 131071, 8191, 733, 563, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY8 : List ℕ := [699007, 252151, 16381, 15583, 9007, 5503, 2251, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked8 : chunkSearch [] 128 chunkX8 chunkY8 713941 = true := by
   decide +kernel
 private theorem chunkKill8 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -686,8 +664,6 @@ private theorem chunkKill8 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 9: 302 search states, depth 20.
 private def chunkX9 : List ℕ := [262111, 131071, 8191, 733, 563, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY9 : List ℕ := [252151, 16381, 15583, 9007, 5503, 2251, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked9 : chunkSearch [(chunkX7, chunkY7, 4194271), (chunkX8, chunkY8, 713941)] 128 chunkX9 chunkY9 524221 = true := by
   decide +kernel
 private theorem chunkKill9 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -701,8 +677,6 @@ private theorem chunkKill9 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 10: 259 search states, depth 20.
 private def chunkX10 : List ℕ := [8191, 733, 563, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY10 : List ℕ := [131071, 16381, 15583, 9007, 5503, 2251, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked10 : chunkSearch [] 128 chunkX10 chunkY10 252151 = true := by
   decide +kernel
 private theorem chunkKill10 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -712,8 +686,6 @@ private theorem chunkKill10 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 11: 220 search states, depth 29.
 private def chunkX11 : List ℕ := [8191, 733, 563, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY11 : List ℕ := [15583, 9007, 5503, 2251, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked11 : chunkSearch [(chunkX6, chunkY6, 262111), (chunkX9, chunkY9, 524221), (chunkX10, chunkY10, 252151)] 128 chunkX11 chunkY11 16381 = true := by
   decide +kernel
 private theorem chunkKill11 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -728,8 +700,6 @@ private theorem chunkKill11 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 12: 293 search states, depth 29.
 private def chunkX12 : List ℕ := [5503, 751, 733, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY12 : List ℕ := [5843, 4397, 4127, 2063, 1523, 1031, 761, 563, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked12 : chunkSearch [] 128 chunkX12 chunkY12 6007 = true := by
   decide +kernel
 private theorem chunkKill12 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -739,8 +709,6 @@ private theorem chunkKill12 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 13: 220 search states, depth 22.
 private def chunkX13 : List ℕ := [751, 733, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY13 : List ℕ := [5503, 4397, 4127, 2063, 1523, 1031, 761, 563, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked13 : chunkSearch [] 128 chunkX13 chunkY13 5843 = true := by
   decide +kernel
 private theorem chunkKill13 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -750,8 +718,6 @@ private theorem chunkKill13 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 14: 245 search states, depth 38.
 private def chunkX14 : List ℕ := [733, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY14 : List ℕ := [563, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked14 : chunkSearch [(chunkX12, chunkY12, 6007), (chunkX13, chunkY13, 5843)] 128 chunkX14 chunkY14 751 = true := by
   decide +kernel
 private theorem chunkKill14 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -765,8 +731,6 @@ private theorem chunkKill14 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 15: 288 search states, depth 28.
 private def chunkX15 : List ℕ := [131071, 15583, 11743, 8191, 6007, 5503, 761, 751, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY15 : List ℕ := [16381, 733, 563, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked15 : chunkSearch [] 128 chunkX15 chunkY15 262111 = true := by
   decide +kernel
 private theorem chunkKill15 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -776,8 +740,6 @@ private theorem chunkKill15 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 16: 252 search states, depth 26.
 private def chunkX16 : List ℕ := [5503, 761, 751, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY16 : List ℕ := [733, 563, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked16 : chunkSearch [(chunkX15, chunkY15, 262111)] 128 chunkX16 chunkY16 6007 = true := by
   decide +kernel
 private theorem chunkKill16 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -790,8 +752,6 @@ private theorem chunkKill16 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 17: 257 search states, depth 22.
 private def chunkX17 : List ℕ := [751, 487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY17 : List ℕ := [1031, 761, 733, 563, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked17 : chunkSearch [] 128 chunkX17 chunkY17 1523 = true := by
   decide +kernel
 private theorem chunkKill17 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -801,8 +761,6 @@ private theorem chunkKill17 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 18: 236 search states, depth 25.
 private def chunkX18 : List ℕ := [487, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY18 : List ℕ := [383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked18 : chunkSearch [(chunkX11, chunkY11, 16381), (chunkX14, chunkY14, 751), (chunkX16, chunkY16, 6007), (chunkX17, chunkY17, 1523)] 128 chunkX18 chunkY18 563 = true := by
   decide +kernel
 private theorem chunkKill18 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -818,8 +776,6 @@ private theorem chunkKill18 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 19: 320 search states, depth 26.
 private def chunkX19 : List ℕ := [751, 733, 367, 127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY19 : List ℕ := [563, 487, 383, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked19 : chunkSearch [] 128 chunkX19 chunkY19 761 = true := by
   decide +kernel
 private theorem chunkKill19 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -829,8 +785,6 @@ private theorem chunkKill19 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 20: 267 search states, depth 23.
 private def chunkX20 : List ℕ := [127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY20 : List ℕ := [383, 367, 281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked20 : chunkSearch [] 128 chunkX20 chunkY20 487 = true := by
   decide +kernel
 private theorem chunkKill20 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -840,8 +794,6 @@ private theorem chunkKill20 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 21: 220 search states, depth 28.
 private def chunkX21 : List ℕ := [127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY21 : List ℕ := [281, 257, 191, 137, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked21 : chunkSearch [(chunkX18, chunkY18, 563), (chunkX19, chunkY19, 761), (chunkX20, chunkY20, 487)] 128 chunkX21 chunkY21 367 = true := by
   decide +kernel
 private theorem chunkKill21 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -854,15 +806,12 @@ private theorem chunkKill21 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   · exact chunkKill19 C
   · exact chunkKill20 C
 -- Chunk 22: 278 search states, depth 30.
-private def chunkX22 : List ℕ := [127, 61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY22 : List ℕ := [3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
-private theorem chunkChecked22 : chunkSearch [(chunkX1, chunkY1, 5503), (chunkX2, chunkY2, 751), (chunkX3, chunkY3, 751), (chunkX4, chunkY4, 487), (chunkX5, chunkY5, 1123), (chunkX21, chunkY21, 367)] 128 chunkX22 chunkY22 137 = true := by
+private theorem chunkChecked22 : chunkSearch [(chunkX1, chunkY1, 5503), (chunkX2, chunkY2, 751), (chunkX3, chunkY3, 751), (chunkX4, chunkY4, 487), (chunkX5, chunkY5, 1123), (chunkX21, chunkY21, 367)] 128 chunkX20 chunkY22 137 = true := by
   decide +kernel
 private theorem chunkKill22 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
-    St P chunkX22 chunkY22 137 → False := by
-  apply chunk_sound C [(chunkX1, chunkY1, 5503), (chunkX2, chunkY2, 751), (chunkX3, chunkY3, 751), (chunkX4, chunkY4, 487), (chunkX5, chunkY5, 1123), (chunkX21, chunkY21, 367)] ?_ 128 chunkX22 chunkY22 137 chunkChecked22
+    St P chunkX20 chunkY22 137 → False := by
+  apply chunk_sound C [(chunkX1, chunkY1, 5503), (chunkX2, chunkY2, 751), (chunkX3, chunkY3, 751), (chunkX4, chunkY4, 487), (chunkX5, chunkY5, 1123), (chunkX21, chunkY21, 367)] ?_ 128 chunkX20 chunkY22 137 chunkChecked22
   intro X Y N h
   simp only [List.mem_cons, List.mem_nil_iff, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
@@ -875,8 +824,6 @@ private theorem chunkKill22 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 23: 230 search states, depth 23.
 private def chunkX23 : List ℕ := [61, 47, 43, 31, 23, 11, 19, 5]
 private def chunkY23 : List ℕ := [127, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked23 : chunkSearch [] 128 chunkX23 chunkY23 137 = true := by
   decide +kernel
 private theorem chunkKill23 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -886,8 +833,6 @@ private theorem chunkKill23 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 24: 260 search states, depth 19.
 private def chunkX24 : List ℕ := [61, 43, 31, 23, 11, 19, 5]
 private def chunkY24 : List ℕ := [71, 47, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked24 : chunkSearch [] 128 chunkX24 chunkY24 127 = true := by
   decide +kernel
 private theorem chunkKill24 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -897,8 +842,6 @@ private theorem chunkKill24 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 25: 369 search states, depth 26.
 private def chunkX25 : List ℕ := [31, 23, 11, 19, 5]
 private def chunkY25 : List ℕ := [43, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked25 : chunkSearch [] 128 chunkX25 chunkY25 47 = true := by
   decide +kernel
 private theorem chunkKill25 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -908,13 +851,11 @@ private theorem chunkKill25 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 26: 285 search states, depth 34.
 private def chunkX26 : List ℕ := [23, 11, 19, 5]
 private def chunkY26 : List ℕ := [3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
-private theorem chunkChecked26 : chunkSearch [(chunkX22, chunkY22, 137), (chunkX23, chunkY23, 137), (chunkX24, chunkY24, 127), (chunkX25, chunkY25, 47)] 128 chunkX26 chunkY26 31 = true := by
+private theorem chunkChecked26 : chunkSearch [(chunkX20, chunkY22, 137), (chunkX23, chunkY23, 137), (chunkX24, chunkY24, 127), (chunkX25, chunkY25, 47)] 128 chunkX26 chunkY26 31 = true := by
   decide +kernel
 private theorem chunkKill26 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
     St P chunkX26 chunkY26 31 → False := by
-  apply chunk_sound C [(chunkX22, chunkY22, 137), (chunkX23, chunkY23, 137), (chunkX24, chunkY24, 127), (chunkX25, chunkY25, 47)] ?_ 128 chunkX26 chunkY26 31 chunkChecked26
+  apply chunk_sound C [(chunkX20, chunkY22, 137), (chunkX23, chunkY23, 137), (chunkX24, chunkY24, 127), (chunkX25, chunkY25, 47)] ?_ 128 chunkX26 chunkY26 31 chunkChecked26
   intro X Y N h
   simp only [List.mem_cons, List.mem_nil_iff, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
@@ -925,8 +866,6 @@ private theorem chunkKill26 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
 -- Chunk 27: 222 search states, depth 17.
 private def chunkX27 : List ℕ := [31, 11, 19, 5]
 private def chunkY27 : List ℕ := [23, 3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
 private theorem chunkChecked27 : chunkSearch [] 128 chunkX27 chunkY27 43 = true := by
   decide +kernel
 private theorem chunkKill27 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
@@ -935,14 +874,11 @@ private theorem chunkKill27 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
   exact fun _ _ _ h => (List.not_mem_nil h).elim
 -- Chunk 28: 136 search states, depth 19.
 private def chunkX28 : List ℕ := [19, 5]
-private def chunkY28 : List ℕ := [3, 7, 17, 67, 83, 331, 661]
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 4096 in
-private theorem chunkChecked28 : chunkSearch [(chunkX26, chunkY26, 31), (chunkX27, chunkY27, 43)] 128 chunkX28 chunkY28 3 = true := by
+private theorem chunkChecked28 : chunkSearch [(chunkX26, chunkY26, 31), (chunkX27, chunkY27, 43)] 128 chunkX28 chunkY22 3 = true := by
   decide +kernel
 private theorem chunkKill28 {m : ℕ} {P : Finset ℕ} (C : Ctx P m) :
-    St P chunkX28 chunkY28 3 → False := by
-  apply chunk_sound C [(chunkX26, chunkY26, 31), (chunkX27, chunkY27, 43)] ?_ 128 chunkX28 chunkY28 3 chunkChecked28
+    St P chunkX28 chunkY22 3 → False := by
+  apply chunk_sound C [(chunkX26, chunkY26, 31), (chunkX27, chunkY27, 43)] ?_ 128 chunkX28 chunkY22 3 chunkChecked28
   intro X Y N h
   simp only [List.mem_cons, List.mem_nil_iff, or_false, Prod.mk.injEq] at h
   rcases h with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
@@ -955,11 +891,7 @@ theorem forest_contradiction {m : ℕ} {P : Finset ℕ} (C : Ctx P m)
   apply chunkKill28 C
   change St P [19, 5] [3, 7, 17, 67, 83, 331, 661] 3
   refine ⟨?_, by decide, hExcluded, ?_⟩
-  · intro x hx
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl
-    · exact h19
-    · exact h5
+  · grind
   · intro p hp hp3
     have hpp := (C.hP p hp).1
     have hp2 := (C.hP p hp).2
@@ -998,22 +930,13 @@ theorem reserve_bound {m : ℕ} {P T : Finset ℕ}
     rcases hq with rfl | rfl
     · exact h17T hT
     · exact h83T hT
-  have hCP : ({17, 83} : Finset ℕ) ∪ T ⊆ P := by
-    refine Finset.union_subset ?_ hTP
-    simpa only [Finset.insert_subset_iff, Finset.singleton_subset_iff] using And.intro h17 h83
+  have hCP : ({17, 83} : Finset ℕ) ∪ T ⊆ P := by grind
   have hCseed : ∀ q ∈ ({17, 83} : Finset ℕ) ∪ T, ¬ q ∣ 2 ^ m + 1 := by
     intro q hq
     rcases Finset.mem_union.mp hq with hq | hq
-    · simp only [Finset.mem_insert, Finset.mem_singleton] at hq
-      rcases hq with rfl | rfl
-      · exact h17seed
-      · exact h83seed
+    · grind
     · exact hTseed q hq
-  have hres : 3 ^ 8 ∣ ∏ q ∈ ({17, 83} : Finset ℕ) ∪ T, (q + 1) := by
-    rw [Finset.prod_union hdis]
-    have hf : 3 ^ 3 ∣ ∏ q ∈ ({17, 83} : Finset ℕ), (q + 1) := by norm_num
-    rw [show (3 : ℕ) ^ 8 = 3 ^ 3 * 243 by norm_num]
-    exact Nat.mul_dvd_mul hf hd
+  have hres : 3 ^ 8 ∣ ∏ q ∈ ({17, 83} : Finset ℕ) ∪ T, (q + 1) := by grind
   have not_two : ¬ 2 ∣ 2 ^ m + 1 := by
     have hd2 : 2 ∣ 2 ^ m := dvd_pow_self _ (by omega : m ≠ 0)
     omega
@@ -1060,8 +983,7 @@ theorem fixed_cancel {a : ℕ} {P : Finset ℕ}
 theorem seed513_of_nine {a : ℕ} (ha : a % 2 = 1) (h9 : 9 ∣ a) : 513 ∣ 2 ^ a + 1 := by
   obtain ⟨u, hu⟩ := h9
   have hu2 : u % 2 = 1 := by omega
-  have hrem : a % (2 * 9) = 9 := by
-    rw [hu]; omega
+  have hrem : a % (2 * 9) = 9 := by grind
   have hd := one_add_pow_dvd_of_odd_mul (z := 2) (e0 := 9) hrem
   norm_num at hd
   simpa [add_comm] using hd
@@ -1103,27 +1025,20 @@ theorem residual_facts_nine {a : ℕ} {Q : Finset ℕ}
         (hc.dvd_of_dvd_pow (show c ∣ 3 ^ 5 by simpa using h3'))
       simp [hc3]
   have E0 : (2 ^ 0 + 1) * t * ∏ q ∈ Q, (q + 1) =
-      2 ^ (0 + 1) * (2 ^ d * 243) * ∏ q ∈ Q, q := by
-    norm_num
-    nlinarith only [Et]
+      2 ^ (0 + 1) * (2 ^ d * 243) * ∏ q ∈ Q, q := by grind
   obtain ⟨S1, -, S3, -, -, S6, -, -⟩ := facts hQ hK E0
   refine ⟨?_, ?_, ?_, ?_⟩
-  · intro c hc hc2 hc3 p hp hd
-    exact S1 c hc hc2 (by simp [hc2, hc3]) p hp hd
-  · intro c hc hc2 hc3 p hp p' hp' hd hd'
-    exact S3 c hc hc2 (by simp [hc2, hc3]) p hp p' hp' hd hd'
-  · intro c hc hc2 hc3 p hp
-    exact S6 c hc hc2 (by simp [hc2, hc3]) p hp
+  · grind
+  · grind
+  · grind
   · intro hd
     have hh : 3 ^ 6 ∣ t * ∏ p ∈ Q, (p + 1) := hd.mul_left t
     rw [Et] at hh
     have h3rhs : 3 ∣ 2 ^ d * ∏ p ∈ Q, p := by
-      have hh' : 3 ^ 5 * 3 ∣ 3 ^ 5 * (2 ^ d * ∏ p ∈ Q, p) := by
-        convert hh using 1 <;> ring
+      have hh' : 3 ^ 5 * 3 ∣ 3 ^ 5 * (2 ^ d * ∏ p ∈ Q, p) := by grind
       exact (Nat.mul_dvd_mul_iff_left (by norm_num : 0 < 3 ^ 5)).mp hh'
     rcases (Nat.Prime.dvd_mul (by norm_num : Nat.Prime 3)).mp h3rhs with h32 | h3prod
-    · have := (Nat.Prime.dvd_of_dvd_pow (by norm_num) h32)
-      omega
+    · grind
     · obtain ⟨q, hqQ, h3q⟩ :=
         (Prime.dvd_finsetProd_iff (by norm_num : Nat.Prime 3).prime _).mp h3prod
       have hqeq : 3 = q :=
@@ -1157,8 +1072,7 @@ theorem excluded_branch {a : ℕ} {P : Finset ℕ}
   have h3Q : 3 ∉ Q := fun h => h3 (hQP h)
   have EQ := fixed_cancel hW E'
   have E8192 : (2 ^ a + 1) * 8192 * ∏ q ∈ Q, (q + 1) =
-      2 ^ (a + 1) * 6561 * ∏ q ∈ Q, q := by
-    dsimp [Q]; rw [pow_succ]; nlinarith only [EQ]
+      2 ^ (a + 1) * 6561 * ∏ q ∈ Q, q := by grind
   obtain ⟨s1, s3, s6, led⟩ := residual_facts_nine ha h9 (by omega) hQ h3Q EQ
   have hK : ∀ c : ℕ, c.Prime → c ∣ 3 ^ 11 → c ∈ ({3} : Finset ℕ) :=
     prime_dvd_prime_pow (by norm_num)
@@ -1226,7 +1140,6 @@ theorem main_proof :
 
 end Erdos1052ElevenW3NineCert
 
-set_option maxHeartbeats 0 in
 theorem OMA.solution :
     OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R2_H1_R2_H1_R1.H3 :=
   Erdos1052ElevenW3NineCert.main_proof

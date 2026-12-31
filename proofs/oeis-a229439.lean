@@ -176,10 +176,6 @@ theorem a_closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (1 / 24) * n ^ 4 + (1 
   ring
 
 
-lemma av (k : ℕ) : (a (k + 1) : ℚ) = (1 / 24) * ((k : ℚ) + 1) ^ 4 + (1 / 12) * ((k : ℚ) + 1) ^ 3 -
-    (1 / 24) * ((k : ℚ) + 1) ^ 2 + (23 / 12) * ((k : ℚ) + 1) + 2 := by
-  rw [a_closed (k + 1) (by omega)]; push_cast; ring
-
 open PowerSeries in
 theorem full :
     (∀ n ≥ 1, (a n : ℚ) = (1 / 24) * n ^ 4 + (1 / 12) * n ^ 3 - (1 / 24) * n ^ 2 +
@@ -188,39 +184,17 @@ theorem full :
       4 - 13 * X + 18 * X ^ 2 - 10 * X ^ 3 + 2 * X ^ 4) ∧
     (∀ n > 5, (a n : ℤ) = 5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) +
       a (n - 5)) := by
-  refine ⟨fun n hn => a_closed n hn, ?_, fun n hn => ?_⟩
-  · have hX : (PowerSeries.mk fun n => (a (n + 1) : ℚ)) * (1 - X) ^ 5 =
-        PowerSeries.mk (fun n => (a (n + 1) : ℚ))
-          - C (5 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 1)
-          + C (10 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 2)
-          - C (10 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 3)
-          + C (5 : ℚ) * (PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 4)
-          - PowerSeries.mk (fun n => (a (n + 1) : ℚ)) * X ^ 5 := by
-      simp only [map_ofNat]; ring
-    rw [hX, show (4 - 13 * X + 18 * X ^ 2 - 10 * X ^ 3 + 2 * X ^ 4 : PowerSeries ℚ) =
-      C (4 : ℚ) - C (13 : ℚ) * X ^ 1 + C (18 : ℚ) * X ^ 2 - C (10 : ℚ) * X ^ 3 +
-        C (2 : ℚ) * X ^ 4 by simp only [map_ofNat]; ring]
-    ext k
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_C,
-      coeff_C_mul_X_pow]
-    rcases Nat.lt_or_ge k 5 with h | h
-    · interval_cases k <;> simp [av] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 5 := ⟨k - 5, by omega⟩
-      simp only [show m + 5 - 1 = m + 4 by omega, show m + 5 - 2 = m + 3 by omega,
-        show m + 5 - 3 = m + 2 by omega, show m + 5 - 4 = m + 1 by omega,
-        show m + 5 - 5 = m by omega, show 1 ≤ m + 5 by omega, show 2 ≤ m + 5 by omega,
-        show 3 ≤ m + 5 by omega, show 4 ≤ m + 5 by omega, show 5 ≤ m + 5 by omega, if_true,
-        show m + 5 ≠ 0 by omega, show m + 5 ≠ 1 by omega, show m + 5 ≠ 2 by omega,
-        show m + 5 ≠ 3 by omega, show m + 5 ≠ 4 by omega, if_false, av]
-      push_cast; ring
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    simp only [show m + 6 - 1 = m + 4 + 1 by omega, show m + 6 - 2 = m + 3 + 1 by omega,
-      show m + 6 - 3 = m + 2 + 1 by omega, show m + 6 - 4 = m + 1 + 1 by omega,
-      show m + 6 - 5 = m + 1 by omega, show m + 6 = m + 5 + 1 by omega]
-    have : ((a (m + 5 + 1) : ℤ) : ℚ) = 5 * (a (m + 4 + 1) : ℚ) - 10 * (a (m + 3 + 1) : ℚ) +
-        10 * (a (m + 2 + 1) : ℚ) - 5 * (a (m + 1 + 1) : ℚ) + (a (m + 1) : ℚ) := by
-      push_cast; rw [av, av, av, av, av, av]; push_cast; ring
-    exact_mod_cast this
+  refine ⟨a_closed, ?_, ?_⟩
+  · ring_nf
+    ext (_|_|_|_|_|m) <;>
+      simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X] <;>
+      norm_num [a_closed]
+    ring
+  · rintro (_|_|_|_|_|_|m) hn <;> try omega
+    simp [Nat.add_assoc]
+    qify
+    simp [a_closed]
+    ring
 
 end OMA.P_oeis_a229439
 

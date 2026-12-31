@@ -8,7 +8,9 @@ namespace GreedyDigits
 private def Bridge (b : ℕ) : Prop :=
   admissible b ∧ (∀ m, follows m b) ∧ ∀ m, admissible m → follows b m
 
-private lemma bridges (t : ℕ) : ∃ b, t < b ∧ Bridge b := by
+-- A leading 2 and a trailing block of zeroes allow either boundary.
+private lemma fresh (s : Finset ℕ) : ∃ b, b ∉ s ∧ Bridge b := by
+  let t := s.sup id
   let ds := List.replicate (t+1) 0 ++ [2]
   let b := Nat.ofDigits 10 ds
   have grows (k : ℕ) : k+1 ≤ Nat.ofDigits 10 (List.replicate k 0 ++ [2]) := by
@@ -17,28 +19,20 @@ private lemma bridges (t : ℕ) : ∃ b, t < b ∧ Bridge b := by
     | succ k ih =>
       rw [List.replicate_succ, List.cons_append, Nat.ofDigits_cons]
       omega
-  have hb : t < b := by
-    have h := grows (t+1)
-    change t < Nat.ofDigits 10 (List.replicate (t+1) 0 ++ [2])
+  have hb : b ∉ s := by
+    intro h
+    have u : b ≤ t := Finset.le_sup (f:=id) h
+    have v : t+1+1 ≤ b := grows _
     omega
-  have hd : Nat.digits 10 b = ds :=
-    Nat.digits_ofDigits 10 (by decide) _ (by
-      intro x hx
-      simp [ds] at hx
-      omega) (by intro h; simp [ds])
-  have revDigits : ds.reverse = 2 :: List.replicate (t+1) 0 := by simp [ds]
-  have hfirst : firstDigit b = 2 := by rw [firstDigit, hd, revDigits]; rfl
-  have hlast : lastDigit b = 0 := by
-    rw [lastDigit, hd]; simp [ds, List.replicate_succ]
-  refine ⟨b, hb, ?_, ?_, ?_⟩
-  · rw [admissible, hd, revDigits, List.replicate_succ, List.isChain_cons_cons]
-    refine ⟨by simp [digitStep], ?_⟩
-    simpa only [← List.replicate_succ] using
-      List.isChain_replicate_of_rel (t+1) (by simp [digitStep] : digitStep 0 0)
-  · intro m
-    simp [follows, hfirst, digitStep]
-  · intro m _
-    simp only [follows, hlast, digitStep]
+  have hd : Nat.digits 10 b = ds := Nat.digits_ofDigits 10 (by decide) _
+    (by intro x hx; simp [ds] at hx; omega) (by intro h; simp [ds])
+  refine ⟨b,hb,?_,fun m => ?_,fun m _ => ?_⟩
+  · simp only [admissible,hd,ds,List.reverse_append,List.reverse_singleton,
+      List.reverse_replicate,List.singleton_append]
+    rw [List.replicate_succ,List.isChain_cons_cons,←List.replicate_succ]
+    exact ⟨by simp [digitStep],List.isChain_replicate_of_rel _ (by simp [digitStep])⟩
+  · simp [follows,firstDigit,hd,ds,digitStep]
+  · simp [follows,lastDigit,hd,ds,List.replicate_succ,digitStep]
     omega
 
 private lemma state_step (n : ℕ) : state (n+1) = (insert (a n) (state n).1, a n) := rfl
@@ -50,62 +44,39 @@ private lemma used (n : ℕ) : (state n).1 = (Finset.range n).image a := by
 
 private lemma chosen (n : ℕ) :
     admissible (a n) ∧ a n ∉ (state n).1 ∧ follows (state n).2 (a n) := by
-  obtain ⟨b, hb, hadm, hin, _⟩ := bridges ((state n).1.sup id)
-  have hu : b ∉ (state n).1 := fun H => (not_lt_of_ge (Finset.le_sup (f:=id) H)) hb
-  change sInf {m : ℕ | admissible m ∧ m ∉ (state n).1 ∧ follows (state n).2 m} ∈
-    {m : ℕ | admissible m ∧ m ∉ (state n).1 ∧ follows (state n).2 m}
-  apply Nat.sInf_mem
-  exact ⟨b, hadm, hu, hin _⟩
-
-private lemma least (n m : ℕ) (hm : admissible m) (hu : m ∉ (state n).1)
-    (hf : follows (state n).2 m) : a n ≤ m := Nat.sInf_le ⟨hm, hu, hf⟩
+  obtain ⟨b,hb,ha,hf,_⟩ := fresh (state n).1
+  exact Nat.sInf_mem (s := {m | admissible m ∧ m ∉ (state n).1 ∧ follows (state n).2 m})
+    ⟨b,ha,hb,hf _⟩
 
 private lemma injective : Function.Injective a := by
-  have distinct {i j : ℕ} (hij : i < j) : a i ≠ a j := by
-    intro eq
-    have hi : a j ∈ (state j).1 := by
-      rw [used]
-      exact Finset.mem_image.mpr ⟨i, Finset.mem_range.mpr hij, eq⟩
-    exact (chosen j).2.1 hi
-  intro i j eq
-  rcases lt_trichotomy i j with h | h | h
-  · exact (distinct h eq).elim
-  · exact h
-  · exact (distinct h eq.symm).elim
+  have aux {i j : ℕ} (h : i < j) : a i ≠ a j := by
+    intro e
+    apply (chosen j).2.1
+    rw [used]
+    exact Finset.mem_image.mpr ⟨i,Finset.mem_range.mpr h,e⟩
+  intro i j e
+  exact le_antisymm (le_of_not_gt fun h => aux h e.symm) (le_of_not_gt fun h => aux h e)
 
-private lemma stays_unused (m : ℕ) (hm : ¬ ∃ n, a n=m) (n : ℕ) : m ∉ (state n).1 := by
+private lemma bound {m : ℕ} (hm : admissible m) (h : ¬∃ j, a j=m)
+    (n : ℕ) (f : follows (state n).2 m) : a n ≤ m := by
+  refine Nat.sInf_le (show admissible m ∧ m ∉ (state n).1 ∧ _ from ⟨hm,?_,f⟩)
   rw [used]
-  rintro h
-  obtain ⟨i, _, hi⟩ := Finset.mem_image.mp h
-  exact hm ⟨i, hi⟩
+  intro z
+  obtain ⟨j,_,e⟩ := Finset.mem_image.mp z
+  exact h ⟨j,e⟩
 
--- Any number allowed after every possible boundary digit must eventually be
--- selected. Until that happens every greedy choice is at most that number.
-private lemma bridge_occurs (b : ℕ) (hb : Bridge b) : ∃ n, a n=b := by
-  by_contra h
-  have bound (n : ℕ) := least n b hb.1 (stays_unused b h n) (hb.2.1 _)
-  exact (Set.infinite_range_of_injective injective)
-    ((Set.finite_le_nat b).subset (Set.range_subset_iff.mpr bound))
-
--- A bridge selected after the last small term makes the target eligible next.
 private lemma covers {m : ℕ} (hm : admissible m) : ∃ n, a n=m := by
   by_contra h
-  have finite : (a ⁻¹' Set.Iic m).Finite := (Set.finite_Iic m).preimage injective.injOn
-  obtain ⟨N, hN⟩ := finite.bddAbove
-  obtain ⟨b, hb, hbridge⟩ := bridges ((state (N+1)).1.sup id)
-  obtain ⟨j, hj⟩ := bridge_occurs b hbridge
-  have hlarge : N < j := by
-    by_contra! hjN
-    have hmem : b ∈ (state (N+1)).1 := by
-      rw [used]
-      exact Finset.mem_image.mpr ⟨j, Finset.mem_range.mpr (by omega), hj⟩
-    exact (not_lt_of_ge (Finset.le_sup (f:=id) hmem)) hb
-  have hf : follows (state (j+1)).2 m := by
-    rw [state_step]
-    simpa only [hj] using hbridge.2.2 m hm
-  have small := least (j+1) m hm (stays_unused m h _) hf
-  have := hN (show j+1 ∈ a ⁻¹' Set.Iic m from small)
-  omega
+  obtain ⟨N,hN⟩ := ((Set.finite_Iic m).preimage injective.injOn).bddAbove
+  obtain ⟨b,hb,ha,hf,hg⟩ := fresh (state N).1
+  obtain ⟨j,e⟩ : ∃ j, a j=b := by
+    by_contra r
+    exact Set.infinite_range_of_injective injective ((Set.finite_le_nat b).subset
+      (Set.range_subset_iff.mpr fun n => bound ha r n (hf _)))
+  have z : j+1 ≤ N := hN (show j+1 ∈ a ⁻¹' Set.Iic m from
+    bound hm h (j+1) (by simpa [state_step,e] using hg m hm))
+  rw [used] at hb
+  exact hb (Finset.mem_image.mpr ⟨j,Finset.mem_range.mpr z,e⟩)
 
 end GreedyDigits
 

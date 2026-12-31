@@ -1,28 +1,9 @@
 import OMAReductions.R_opg_acyclic_edge_coloring_R2_H1_R1_H2_R1
 
 -- Credit: @ordinarybob
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cbff6cf57c4077a1532fe3047485462aeb3f54dc/proofs/opg-acyclic-edge-coloring.R2.H1.R1.H2.R1.H1.lean
 
 open SimpleGraph Finset
-
-private lemma walk_reachable_from_edges {V : Type} {G H : SimpleGraph V}
-    (hstep : ∀ {a b : V}, G.Adj a b → s(a, b) ∈ H.edgeSet → H.Adj a b)
-    {x y : V} (q : G.Walk x y) (hq : ∀ e ∈ q.edges, e ∈ H.edgeSet) :
-    ∀ z ∈ q.support, H.Reachable x z := by
-  induction q with
-  | nil =>
-    intro z hz
-    rw [Walk.support_nil, List.mem_singleton] at hz
-    subst hz
-    exact SimpleGraph.Reachable.refl _
-  | cons hab q' ih =>
-    intro z hz
-    have habH : H.Adj _ _ := hstep hab (hq _ (by rw [Walk.edges_cons]; exact List.mem_cons_self))
-    rw [Walk.support_cons, List.mem_cons] at hz
-    rcases hz with rfl | hz'
-    · exact SimpleGraph.Reachable.refl _
-    · have hq' : ∀ e ∈ q'.edges, e ∈ H.edgeSet :=
-        fun e he => hq e (by rw [Walk.edges_cons]; exact List.mem_cons_of_mem _ he)
-      exact habH.reachable.trans (ih hq' z hz')
 
 theorem OMA.solution : OMA.R_opg_acyclic_edge_coloring_R2_H1_R1_H2_R1.H1 := by
   classical
@@ -36,9 +17,7 @@ theorem OMA.solution : OMA.R_opg_acyclic_edge_coloring_R2_H1_R1_H2_R1.H1 := by
   have hG_uv : G.Adj u v := mem_edgeFinset.mp (hS huv)
   have hnot_reach : ¬ H.Reachable u v := by
     intro hreach
-    obtain ⟨q⟩ := hreach.symm
-    let pH : H.Walk v u := q.toPath.1
-    have hpH_path : pH.IsPath := q.toPath.2
+    obtain ⟨pH, hpH_path⟩ := hreach.symm.exists_isPath
     let pG : G.Walk v u := pH.mapLe hHG
     have hpG_path : pG.IsPath := (Walk.isPath_mapLe hHG).mpr hpH_path
     have hpG_sub : ∀ e ∈ pG.edges, e ∈ T := by
@@ -124,15 +103,14 @@ theorem OMA.solution : OMA.R_opg_acyclic_edge_coloring_R2_H1_R1_H2_R1.H1 := by
       | _ a b =>
         rw [SimpleGraph.mem_edgeSet]
         exact hT_to_H heT
-    have hwalk : ∀ z ∈ p.support, H.Reachable x z :=
-      walk_reachable_from_edges (fun _ h => by rwa [SimpleGraph.mem_edgeSet] at h) p hpH
     have heq_inU : ∀ e ∈ p.edges.toFinset, inU e ↔ H.Reachable u x := by
       intro e he
       have heT : e ∈ T := hpT he
       induction e using Sym2.ind with
       | _ a b =>
         have ha : a ∈ p.support := p.fst_mem_support_of_mem_edges (List.mem_toFinset.mp he)
-        have hxa : H.Reachable x a := hwalk a ha
+        have hxa : H.Reachable x a :=
+          ⟨(p.transfer H hpH).takeUntil a (by rwa [Walk.support_transfer])⟩
         rw [hreach_mem heT (Sym2.mem_mk_left a b)]
         exact ⟨fun hua => hua.trans hxa.symm, fun hux => hux.trans hxa⟩
     by_cases hux : H.Reachable u x

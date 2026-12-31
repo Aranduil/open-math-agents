@@ -9,7 +9,6 @@ Changes: added source attribution and normalized line endings.
 import OMAStatements.S_oeis_a172671
 
 namespace Rec172671
-open scoped BigOperators
 open MvPolynomial
 abbrev J := Fin 6
 abbrev Poly := MvPolynomial J ℚ
@@ -20,8 +19,6 @@ def rowFun (p : J × J) (j : J) : Fin 3 :=
 lemma rowSum (p : J × J) : (∑ j, (rowFun p j).val) = 2 := by
   simp [rowFun, Finset.sum_add_distrib]
 def rowOf (p : Pair) : Row := ⟨rowFun p, rowSum p⟩
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma rowBij : Function.Bijective rowOf := by constructor <;> decide
 noncomputable def enc (d : J → ℕ) : J →₀ ℕ := Finsupp.equivFunOnFinite.symm d
 @[simp] lemma enc_apply (d : J → ℕ) (i : J) : enc d i = d i := by simp [enc]
@@ -166,12 +163,8 @@ lemma G_list_perm (G : ℕ → (J → ℕ) → ℚ) (hG : ∀ r (e : Equiv.Perm 
 def shape (h l : ℕ) (j : J) : ℕ := if j.val < h then 2 else if j.val < 6-l then 1 else 0
 def minus (d : J → ℕ) (i : J) (j : J) : ℕ := d j - if j = i then 1 else 0
 def plus (d : J → ℕ) (i : J) (j : J) : ℕ := d j + if j = i then 1 else 0
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 lemma lowInc : ∀ (h l : Fin 7) (j : J), 1 ≤ h.val → h.val+l.val≤6 → 6-l.val ≤ j.val →
     (List.ofFn (plus (minus (shape h.val l.val) 0) j)).Perm (List.ofFn (shape (h.val-1) (l.val-1))) := by decide
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 20000 in
 lemma hiDec : ∀ (h l : Fin 7) (j : J), 1 ≤ h.val → h.val+l.val≤6 → j.val < 6-l.val →
     (List.ofFn (minus (minus (shape h.val l.val) 0) j)).Perm (List.ofFn (if j ≠ 0 ∧ j.val < h.val then shape (h.val-2) l.val else shape (h.val-1) (l.val+1))) := by decide
 lemma scalar_balance (A V : J → ℚ) (L : Finset J) (i : J) (H : ∀ j, A j = (∑ k, V k) + V j) :
@@ -211,7 +204,6 @@ lemma G_balance (t r : ℕ) (d : J → ℕ) (L : Finset J) (i : J) (hd : ∀ j �
   exact hh
 
 def low (l : ℕ) : Finset J := Finset.univ.filter (fun j => 6-l ≤ j.val)
-set_option maxHeartbeats 8000000 in
 lemma shape_step (t r : ℕ) (h l : Fin 7) (hh : 1 ≤ h.val) (hl : h.val+l.val≤6) (hp : (h.val+l.val)%2=0) :
   ((l.val : ℚ)+1) * G t (r+1) (shape h.val l.val) = ((h.val-1 : ℕ):ℚ)*((t:ℚ)+2) * G t r (shape (h.val-2) l.val) +
   ((8-h.val : ℕ):ℚ)*((t:ℚ)+1) * G t r (shape (h.val-1) (l.val+1)) + (l.val:ℚ) * G t (r+1) (shape (h.val-1) (l.val-1)) := by
@@ -242,9 +234,7 @@ lemma shape_step (t r : ℕ) (h l : Fin 7) (hh : 1 ≤ h.val) (hl : h.val+l.val�
   have H := G_balance t r d L 0 h_d h0
   rw [hplus, Finset.sum_congr rfl (fun j hj => congrArg (((t+d j : ℕ):ℚ) * ·) (he j hj)),
     he 0 (by simp [h0]), Finset.sum_congr rfl he', Finset.sum_const, nsmul_eq_mul] at H
-  have hL : L.card = l.val := by
-    have hcard : ∀ l : Fin 7, (low l.val).card = l.val := by decide
-    exact hcard l
+  have hL : L.card = l.val := (by decide : ∀ l : Fin 7, (low l.val).card = l.val) l
   rw [hL] at H
   dsimp [L, d] at H
   have L_f : Finset.univ \ low l.val = Finset.univ.filter (fun j : J => j.val < 6-l.val) := by
@@ -252,20 +242,20 @@ lemma shape_step (t r : ℕ) (h l : Fin 7) (hh : 1 ≤ h.val) (hl : h.val+l.val�
     simp [low]
     omega
   rw [L_f, Finset.sum_filter] at H
-  clear h0 h_d he he' hplus hL L_f hJ d L hsh
   fin_cases h <;> fin_cases l <;> (norm_num at hh) <;> (norm_num at hl) <;> (norm_num at hp) <;>
     (norm_num [Fin.sum_univ_succ, minus, shape] at H ⊢) <;> linear_combination H
 
 def idx (n h l : ℕ) : ℕ := 3*n+(6+h-l)/2
 noncomputable def B (n h l : ℕ) : ℚ := G n (idx n h l) (shape h l)
-set_option maxHeartbeats 4000000 in
-lemma B_step (n : ℕ) (h l : Fin 7) (hh : 1 ≤ h.val) (hl : h.val+l.val ≤ 6) (hp : (h.val+l.val)%2 = 0) :
+lemma B_step (n : ℕ) (h l : Fin 7) (c : 1 ≤ h.val ∧ h.val+l.val ≤ 6 ∧ (h.val+l.val)%2 = 0) :
     ((l.val : ℚ)+1) * B n h.val l.val = ((h.val-1 : ℕ):ℚ)*(((n:ℚ)+1)+1) * B n (h.val-2) l.val +
   ((8-h.val : ℕ):ℚ)*((n:ℚ)+1) * B n (h.val-1) (l.val+1) + (l.val:ℚ) * B n (h.val-1) (l.val-1) := by
+  obtain ⟨hh, hl, hp⟩ := c
   have H := shape_step n (3*n+((6+h.val-l.val)/2-1)) h l hh hl hp
   fin_cases h <;> fin_cases l <;> (norm_num at hh) <;> (norm_num at hl) <;> (norm_num at hp) <;>
     (norm_num [B, idx] at H ⊢) <;> linear_combination H
-lemma B_shift (n l : ℕ) (hl : l ≤ 6) (hp : l%2 = 0) : B (n+1) 0 l = B n (6-l) 0 := by
+lemma B_shift (n l : ℕ) (c : l ≤ 6 ∧ l%2 = 0) : B (n+1) 0 l = B n (6-l) 0 := by
+  obtain ⟨hl, hp⟩ := c
   unfold B G
   have he : idx (n+1) 0 l = idx n (6-l) 0 := by unfold idx; omega
   rw [he]
@@ -290,27 +280,26 @@ noncomputable def T (t : ℚ) (v : State) : State :=
   let b51 := (4*(t+1)*b31+3*t*b42+b40)/2
   let b60 := 5*(t+1)*b40+2*t*b51
   ![b60,b40,b20,v 0]
-lemma transfer (B : ℕ → ℕ → ℚ) (t : ℚ) (H : ∀ (h l : Fin 7), 1 ≤ h.val → h.val+l.val≤6 → (h.val+l.val)%2=0 →
+lemma transfer (B : ℕ → ℕ → ℚ) (t : ℚ) (H : ∀ (h l : Fin 7), 1 ≤ h.val ∧ h.val+l.val≤6 ∧ (h.val+l.val)%2=0 →
   ((l.val : ℚ)+1) * B h.val l.val = ((h.val-1 : ℕ):ℚ)*(t+1) * B (h.val-2) l.val +
   ((8-h.val : ℕ):ℚ)*t * B (h.val-1) (l.val+1) + (l.val:ℚ) * B (h.val-1) (l.val-1)) :
   ![B 6 0, B 4 0, B 2 0, B 0 0] = T t ![B 0 0, B 0 2, B 0 4, B 0 6] := by
-  have h11 := H 1 1 (by decide) (by decide) (by decide)
-  have h13 := H 1 3 (by decide) (by decide) (by decide)
-  have h15 := H 1 5 (by decide) (by decide) (by decide)
-  have h20 := H 2 0 (by decide) (by decide) (by decide)
-  have h22 := H 2 2 (by decide) (by decide) (by decide)
-  have h24 := H 2 4 (by decide) (by decide) (by decide)
-  have h31 := H 3 1 (by decide) (by decide) (by decide)
-  have h33 := H 3 3 (by decide) (by decide) (by decide)
-  have h40 := H 4 0 (by decide) (by decide) (by decide)
-  have h42 := H 4 2 (by decide) (by decide) (by decide)
-  have h51 := H 5 1 (by decide) (by decide) (by decide)
-  have h60 := H 6 0 (by decide) (by decide) (by decide)
+  have h11 := H 1 1 (by decide)
+  have h13 := H 1 3 (by decide)
+  have h15 := H 1 5 (by decide)
+  have h20 := H 2 0 (by decide)
+  have h22 := H 2 2 (by decide)
+  have h24 := H 2 4 (by decide)
+  have h31 := H 3 1 (by decide)
+  have h33 := H 3 3 (by decide)
+  have h40 := H 4 0 (by decide)
+  have h42 := H 4 2 (by decide)
+  have h51 := H 5 1 (by decide)
+  have h60 := H 6 0 (by decide)
   norm_num at h11 h13 h15 h20 h22 h24 h31 h33 h40 h42 h51 h60
   rw [mul_comm, ← eq_div_iff (by norm_num)] at h11 h13 h15 h22 h24 h31 h33 h42 h51
   funext i
-  fin_cases i <;> simp [T] <;>
-    simp only [h60, h51, h42, h40, h33, h31, h24, h22, h20, h15, h13, h11]
+  fin_cases i <;> simp [T, h60, h51, h42, h40, h33, h31, h24, h22, h20, h15, h13, h11]
 def TM (x : ℚ) (v : State) : State := ![
  (117*x+261*x^2+174*x^3+15)*v 0 + (420*x^2+1425*x^3+1140*x^4)*v 1 + (225*x^4+300*x^5)*v 2 + 7*x^6*v 3,
  (19*x+76/3*x^2+3)*v 0 + (241/3*x^2+482/3*x^3)*v 1 + 35*x^4*v 2,
@@ -323,7 +312,7 @@ lemma U_succ (n : ℕ) : U (n+1) = TM ((n:ℚ)+1) (U n) := by
   rw [← expand]
   have hh := transfer (B n) ((n:ℚ)+1) (B_step n)
   unfold U
-  rw [B_shift n 0 (by decide) (by decide), B_shift n 2 (by decide) (by decide), B_shift n 4 (by decide) (by decide), B_shift n 6 (by decide) (by decide)]
+  rw [B_shift n 0 (by decide), B_shift n 2 (by decide), B_shift n 4 (by decide), B_shift n 6 (by decide)]
   exact hh
 
 def q4 (x : ℚ) := 3784*x^4 + 32164*x^3 + 100749*x^2 + 137862*x + 69678
@@ -332,8 +321,6 @@ def q2 (x : ℚ) := 10844944*x^8 + 222321352*x^7 + 1973930222*x^6 + 9916013134*x
 def q1 (x : ℚ) := 29681696*x^7 + 504588832*x^6 + 3602458816*x^5 + 14001842392*x^4 + 32010306742*x^3 + 43078657918*x^2 + 31639900193*x + 9799573455
 def q0 (x : ℚ) := 3784*x^4 + 47300*x^3 + 219945*x^2 + 450988*x + 344237
 def R (x y0 y1 y2 y3 y4 : ℚ) := 3*q4 x*y4 - q3 x*y3 - 3*(x+3)^2*q2 x*y2 + (x+2)^4*(x+3)^2*q1 x*y1 + 15435*(x+1)^6*(x+2)^4*(x+3)^2*q0 x*y0
-set_option maxHeartbeats 3000000 in
-set_option maxRecDepth 4000 in
 lemma algebra_step (x : ℚ) (v : State) :
   let w := TM x v
   let y := TM (x+1) w
@@ -370,7 +357,6 @@ lemma U_diag (n : ℕ) : (OMA.S_oeis_a172671.a (n+1) : ℚ) = scale (n+1) * U n 
   change _ = scale (n+1) * W (idx n 0 0) (enc (fun j => n+shape 0 0 j))
   rw [he, hm, W_diag, scale]
   field_simp [f_ne]
-set_option maxHeartbeats 5000000 in
 lemma scale_rec (x s y0 y1 y2 y3 y4 : ℚ) (hx : 0 ≤ x) :
   Q x (s*y0) ((ratio x*s)*y1) ((ratio (x+1)*(ratio x*s))*y2)
       ((ratio (x+2)*(ratio (x+1)*(ratio x*s)))*y3)
@@ -392,17 +378,14 @@ lemma recA (n : ℕ) : Q ((n:ℚ)+1) (a (n+1)) (a (n+2)) (a (n+3)) (a (n+4)) (a 
   rw [recU, mul_zero] at h
   norm_num [Nat.cast_add, add_assoc] at h ⊢
   exact h
-lemma intzero (v : ℤ) (hv : (v:ℚ)=0) : v=0 := by exact_mod_cast hv
 end Rec172671
 
 open Rec172671 in
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 4000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a172671.main := by
   intro n hn
-  obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
-  apply intzero
-  push_cast [Nat.succ_eq_add_one]
+  obtain ⟨k, rfl⟩ : ∃ k, n = k+1 := ⟨n-1, by omega⟩
+  apply Int.cast_injective (α := ℚ)
+  push_cast
   have h := recA k
   unfold Q q0 q1 q2 q3 q4 at h
   exact h

@@ -24,7 +24,7 @@ lemma tri_mono {k l : ℕ} (h : k ≤ l) : tri k ≤ tri l := by
   | base => rfl
   | succ l hl ih => rw [tri_succ]; omega
 
-lemma lt_count_iff (n k q : ℕ) (hk : 0<k) :
+lemma lt_count_iff (n k q : ℕ) (hk : 0<k := by omega) :
     q<count n k ↔ tri k+k*q ≤ n := by
   by_cases ht : tri k ≤ n
   · simp only [count,if_neg (show k≠0 by omega),if_pos ht,Nat.lt_add_one_iff]
@@ -38,23 +38,12 @@ lemma count_mono (n : ℕ) {k l : ℕ} (hk : 0<k) (hkl : k ≤ l) :
     count n l ≤ count n k := by
   by_contra h
   have h' : count n k<count n l := by omega
-  have hh := (lt_count_iff n l (count n k) (by omega)).mp h'
+  have hh := (lt_count_iff n l (count n k)).mp h'
   have ht := tri_mono hkl
   have hm := Nat.mul_le_mul_right (count n k) hkl
   have hn : tri k+k*count n k ≤ n := by omega
   have hf := (lt_count_iff n k (count n k) hk).mpr hn
   omega
-
-lemma count_strict (n k : ℕ) (hk : 0<k) (hp : 0<count n k) :
-    count n (k+1)<count n k := by
-  by_cases hz : count n (k+1)=0
-  · omega
-  · have hq : 0<count n (k+1) := by omega
-    have hh := (lt_count_iff n (k+1) (count n (k+1)-1) (by omega)).mp (by omega)
-    have he : count n (k+1)-1+1=count n (k+1) := by omega
-    apply (lt_count_iff n k (count n (k+1)) hk).mpr
-    rw [tri_succ] at hh
-    nlinarith
 
 lemma count_one (n : ℕ) : count n 1=n := by
   by_cases hn : n=0
@@ -89,8 +78,8 @@ lemma shape_bound (r : List ℕ) (x y : ℕ) (h : InShape r x y) : x<r.sum ∧ y
   | a::b::r =>
     simp only [InShape] at h
     rcases h with h|h|⟨hx,hy,h⟩
-    · simp only [List.sum_cons]; omega
-    · simp only [List.sum_cons]; omega
+    · grind
+    · grind
     · have ih := shape_bound r (x-a) (y-a) h
       simp only [List.sum_cons]; omega
 termination_by r.length
@@ -115,8 +104,7 @@ lemma sum_filter_pos (l : List ℕ) : (l.filter (0<·)).sum=l.sum := by
   | cons a l ih =>
     by_cases h : 0<a
     · simp [h,ih]
-    · have ha : a=0 := by omega
-      simp [ha,ih]
+    · grind
 
 lemma first_width (n : ℕ) (hn : 0<n) : dropWidth n 1=n/2+1 := by
   rw [dropWidth,count_one,count_two n hn]
@@ -129,8 +117,7 @@ lemma half_sum (n : ℕ) : (halfRuns n).sum=n := by
     simp only [if_neg hn,List.sum_cons,sum_filter_pos]
     have h := widths_telescope n 2 (n-1) (by decide)
     rw [show 2+(n-1)=n+1 by omega,count_end] at h
-    have ht : ((List.range (n-1)).map (fun i => dropWidth n (i+2))).sum=count n 2 := by
-      simpa only [Nat.add_comm,add_zero] using h
+    have ht : ((List.range (n-1)).map (fun i => dropWidth n (i+2))).sum=count n 2 := by grind
     have hm := count_mono n (show 0<1 by decide) (show 1 ≤ 2 by decide)
     rw [count_one] at hm
     rw [dropWidth,count_one]
@@ -169,25 +156,22 @@ lemma shape_left (a b : ℕ) (r : List ℕ) (x y : ℕ) (hx : x<a) :
     InShape (a::b::r) x y ↔ y<a+b+r.sum := by
   simp only [InShape]
   constructor
-  · rintro (h|h|h) <;> omega
-  · intro h; exact Or.inl ⟨hx,h⟩
+  · grind
+  · grind
 
-lemma shape_low (a b : ℕ) (r : List ℕ) (x y : ℕ) (hx : a ≤ x) (hy : y<a) :
+lemma shape_low (a b : ℕ) (r : List ℕ) (x y : ℕ) (hy : y<a) (hx : a ≤ x := by omega) :
     InShape (a::b::r) x y ↔ x<a+b+r.sum := by
   simp only [InShape]
   constructor
-  · rintro (h|h|h) <;> omega
-  · intro h; exact Or.inr (Or.inl ⟨hy,h⟩)
+  · grind
+  · grind
 
-lemma shape_inner (a b : ℕ) (r : List ℕ) (x y : ℕ) (hx : a ≤ x) (hy : a ≤ y) :
+lemma shape_inner (a b : ℕ) (r : List ℕ) (x y : ℕ) (hx : a ≤ x) (hy : a ≤ y := by omega) :
     InShape (a::b::r) x y ↔ InShape r (x-a) (y-a) := by
   simp only [InShape]
   constructor
-  · rintro (h|h|h)
-    · omega
-    · omega
-    · exact h.2.2
-  · intro h; exact Or.inr (Or.inr ⟨hx,hy,h⟩)
+  · grind
+  · grind
 
 lemma shape_zero (r : List ℕ) (x : ℕ) (hp : ∀a∈r,0<a) :
     InShape r x 0 ↔ x<r.sum := by
@@ -201,7 +185,7 @@ lemma shape_zero (r : List ℕ) (x : ℕ) (hp : ∀a∈r,0<a) :
     simp only [List.sum_cons]
     by_cases hx : x<a
     · rw [shape_left a b r x 0 hx]; omega
-    · rw [shape_low a b r x 0 (by omega) ha]; omega
+    · rw [shape_low a b r x 0 ha]; omega
 
 lemma top_left (a b : ℕ) (r : List ℕ) (x y : ℕ) (hx : x<a) :
     TopEdge (a::b::r) x y ↔ y+1=a+b+r.sum := by
@@ -213,16 +197,16 @@ lemma top_low (a b : ℕ) (r : List ℕ) (x y : ℕ)
     TopEdge (a::b::r) x y ↔
       y+1=a ∧ a+r.sum ≤ x ∧ x<a+b+r.sum := by
   by_cases hs : y+1<a
-  · rw [TopEdge,shape_low a b r x y hx hy,shape_low a b r x (y+1) hx hs]
+  · rw [TopEdge,shape_low a b r x y hy hx,shape_low a b r x (y+1) hs hx]
     omega
   · have he : y+1=a := by omega
-    rw [TopEdge,shape_low a b r x y hx hy,shape_inner a b r x (y+1) hx (by omega)]
+    rw [TopEdge,shape_low a b r x y hy hx,shape_inner a b r x (y+1) hx]
     rw [show y+1-a=0 by omega,shape_zero r (x-a) hp]
     omega
 
-lemma top_inner (a b : ℕ) (r : List ℕ) (x y : ℕ) (hx : a ≤ x) (hy : a ≤ y) :
+lemma top_inner (a b : ℕ) (r : List ℕ) (x y : ℕ) (hy : a ≤ y) (hx : a ≤ x := by omega) :
     TopEdge (a::b::r) x y ↔ TopEdge r (x-a) (y-a) := by
-  rw [TopEdge,shape_inner a b r x y hx hy,shape_inner a b r x (y+1) hx (by omega)]
+  rw [TopEdge,shape_inner a b r x y hx hy,shape_inner a b r x (y+1) hx]
   rw [show y+1-a=y-a+1 by omega]
   rfl
 
@@ -234,22 +218,19 @@ lemma top_cases (a b : ℕ) (r : List ℕ) (x y : ℕ) (hp : ∀v∈r,0<v) :
   by_cases hx : x<a
   · rw [top_left a b r x y hx]
     constructor
-    · intro h; exact Or.inl ⟨hx,h⟩
-    · rintro (h|h|h) <;> omega
+    · grind
+    · grind
   · have hx' : a ≤ x := by omega
     by_cases hy : y<a
     · rw [top_low a b r x y hp hx' hy]
       constructor
-      · intro h; exact Or.inr (Or.inl h)
-      · rintro (h|h|h) <;> omega
+      · grind
+      · grind
     · have hy' : a ≤ y := by omega
-      rw [top_inner a b r x y hx' hy']
+      rw [top_inner a b r x y hy' hx']
       constructor
-      · intro h; exact Or.inr (Or.inr ⟨hx',hy',h⟩)
-      · rintro (h|h|h)
-        · omega
-        · omega
-        · exact h.2.2
+      · grind
+      · grind
 
 lemma shape_down (r : List ℕ) (x y u v : ℕ) (h : InShape r x y)
     (hu : u ≤ x) (hv : v ≤ y) : InShape r u v := by
@@ -264,10 +245,10 @@ lemma shape_down (r : List ℕ) (x y u v : ℕ) (h : InShape r x y)
     by_cases h1 : u<a
     · exact (shape_left a b r u v h1).mpr (by omega)
     · by_cases h2 : v<a
-      · exact (shape_low a b r u v (by omega) h2).mpr (by omega)
+      · exact (shape_low a b r u v h2).mpr (by omega)
       · have hx : a ≤ x := by omega
         have hy : a ≤ y := by omega
-        apply (shape_inner a b r u v (by omega) (by omega)).mpr
+        apply (shape_inner a b r u v (by omega)).mpr
         apply shape_down r (x-a) (y-a) (u-a) (v-a)
         · exact (shape_inner a b r x y hx hy).mp h
         · omega
@@ -287,7 +268,7 @@ lemma shape_toprow (a : ℕ) (r : List ℕ) (x : ℕ) (hp : ∀v∈a::r,0<v) :
     by_cases hx : x<a
     · rw [shape_left a b r x (a+(b+r.sum)-1) hx]
       omega
-    · rw [shape_inner a b r x (a+(b+r.sum)-1) (by omega) (by omega)]
+    · rw [shape_inner a b r x (a+(b+r.sum)-1) (by omega)]
       constructor
       · intro h
         have hs := shape_bound r (x-a) (a+(b+r.sum)-1-a) h
@@ -324,7 +305,7 @@ lemma top_segment_bound (r : List ℕ) (M x y k : ℕ)
         omega
       · have hsi : ∀i<k, TopEdge r ((x-a)+i) (y-a) := by
           intro i hi
-          have ht := (top_inner a b r (x+i) y (by omega) h.2.1).mp (hs i hi)
+          have ht := (top_inner a b r (x+i) y h.2.1).mp (hs i hi)
           simpa only [show x+i-a=(x-a)+i by omega] using ht
         exact top_segment_bound r M (x-a) (y-a) k hpr hmr hsi
 termination_by r.length
@@ -355,14 +336,14 @@ lemma top_segment_unique (a : ℕ) (r : List ℕ) (x y : ℕ)
       have hx := (shape_toprow a (b::r) (x+(a-1)) hp).mp (by simpa only [←hy] using hl.1)
       constructor
       · omega
-      · simp only [List.sum_cons];omega
+      · grind
     · have hx := (shape_bound (a::b::r) (x+(a-1)) y hl.1).1
       simp only [List.sum_cons] at hx
       omega
     · have hmr : ∀v∈r,v ≤ a-1 := by intro v hv;have := hm v (by simp [hv]);omega
       have hsi : ∀i<a,TopEdge r ((x-a)+i) (y-a) := by
         intro i hi
-        have ht := (top_inner a b r (x+i) y (by omega) h.2.1).mp (hs i hi)
+        have ht := (top_inner a b r (x+i) y h.2.1).mp (hs i hi)
         simpa only [show x+i-a=(x-a)+i by omega] using ht
       have hh := top_segment_bound r (a-1) (x-a) (y-a) a hpr hmr hsi
       omega
@@ -400,7 +381,7 @@ lemma part_bound (n x y k : ℕ) (hn : 0<n) (h : HorizontalPart (Layer n) x y k)
     intro v hv
     rcases List.mem_cons.mp hv with rfl|hv
     · omega
-    · have := (hless v hv).2; omega
+    · grind
   exact top_segment_bound (halfRuns n) (n/2+1) x y k hp hm (horizontal_top n x y k h)
 
 lemma part_unique (n x y : ℕ) (hn : 0<n)
@@ -478,8 +459,7 @@ lemma no_earlier_horizontal (n k x y : ℕ) (hn : 0<n) (hk : 0<k) (he : n<2*k-1)
   have hlower : Layer n (x+(k-1)) (y-1) := by
     refine ⟨shape_down _ _ _ _ _ hlast.1 (by omega) (by omega),?_⟩
     intro hold
-    have hold' : InShape ((k-1)::r0) (k-1) (((k-1)::r0).sum-1) := by
-      simpa only [hu.1,zero_add,hr0,hs0,show y-1=n-1-1 by omega] using hold
+    have hold' : InShape ((k-1)::r0) (k-1) (((k-1)::r0).sum-1) := by grind
     have hh := (shape_toprow (k-1) r0 (k-1) hp0).mp hold'
     omega
   exact h.2.2.1 ⟨k-1,by omega⟩ (by omega) hlower
@@ -508,16 +488,15 @@ lemma horizontal_closed (P : ℕ → ℕ → Prop) (x y k : ℕ)
   have hDown : 0<y → ¬P u (y-1) := by simpa only [he] using h.2.2.1 ⟨u-x,hi⟩
   rcases ha with ⟨hx,hy⟩|⟨hx,hy⟩|⟨hx,hy⟩|⟨hx,hy⟩
   · by_cases hb : u'<x+k
-    · exact ⟨by omega,hb,hy⟩
+    · grind
     · have heq : u'=x+k := by omega
       exact False.elim (h.2.2.2.2 (by simpa only [heq,hy] using hp))
   · by_cases hb : x ≤ u'
-    · exact ⟨hb,by omega,hy⟩
+    · grind
     · have heq : u'=x-1 := by omega
       exact False.elim (h.2.2.2.1 (by omega) (by simpa only [heq,hy] using hp))
-  · exact False.elim (hUp (by simpa only [hx,hy] using hp))
-  · have heq : v'=y-1 := by omega
-    exact False.elim (hDown (by omega) (by simpa only [hx,heq] using hp))
+  · grind
+  · grind
 
 lemma reach_preserves (P : ℕ → ℕ → Prop) (p q : Cell)
     (hp : P p.1 p.2) (h : Reach P p q) : P q.1 q.2 := by
@@ -559,7 +538,7 @@ lemma horizontal_component_iff (P : ℕ → ℕ → Prop) (x y k : ℕ) (hk : 0<
       intro u v h1 h2 h3
       exact reach_preserves P (x,y) (u,v) hp ((hc u v).mpr ⟨h1,h2,h3⟩)
     refine ⟨?_,?_,?_,?_,?_⟩
-    · intro i;exact within (x+i.val) y (by omega) (by omega) rfl
+    · grind
     · intro i hbad
       have hr := (hc (x+i.val) y).mpr ⟨by omega,by omega,rfl⟩
       have he : Edge P (x+i.val,y) (x+i.val,y+1) :=

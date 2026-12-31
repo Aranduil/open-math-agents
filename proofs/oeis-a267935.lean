@@ -41,13 +41,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267935.main := by
     show (a (m + 5) : ℤ) = 5 * a (m + 4) - 4 * a (m + 3)
     omega
   refine ⟨P, ?_⟩
-  have e : ∀ B : ℤ⟦X⟧, B * ((1 - X) * (1 - 4 * X)) =
-      B - C 5 * B * X ^ 1 + C 4 * B * X ^ 2 := fun B => by simp only [map_ofNat]; ring
-  rw [e, show (1 - 4 * X + 26 * X ^ 2 - 4 * X ^ 3 - 16 * X ^ 4 : ℤ⟦X⟧) =
-    1 - C 4 * X ^ 1 + C 26 * X ^ 2 - C 4 * X ^ 3 - C 16 * X ^ 4 by simp only [map_ofNat]; ring]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_C, coeff_one, coeff_mk]
-  obtain h | h := lt_or_ge n 5
-  · interval_cases n <;> decide +kernel
-  · split_ifs <;> first | omega | linarith [P n (by omega)]
-
+  ring_nf
+  ext (_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide +kernel
+  have h := P (m+5) (by omega)
+  simp at h
+  omega

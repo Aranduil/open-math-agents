@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a246481
-import Mathlib
 
 /-! Colin Barker's conjectures for OEIS A246481. Fix the three middle
 entries of the array. Each endpoint independently avoids their complements.
@@ -353,14 +352,16 @@ private theorem array246481_small
 open OMA.S_oeis_a246481 PowerSeries
 
 set_option maxHeartbeats 3000000 in
-private lemma array246481_conclusion
-    (he : ∀ n : ℕ, 1 ≤ n → Even n → (a n : ℚ) =
-      5*(n:ℚ) - 11*(n:ℚ)^2 + 10*(n:ℚ)^3 - 4*(n:ℚ)^4 + (n:ℚ)^5)
-    (ho : ∀ n : ℕ, 1 ≤ n → Odd n → (a n : ℚ) =
-      9 - 10*(n:ℚ) - 4*(n:ℚ)^2 + 10*(n:ℚ)^3 - 4*(n:ℚ)^4 + (n:ℚ)^5) :
-    (PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 6 * (1 + X) ^ 3 : PowerSeries ℚ) = 2 * X * (1 + 4 * X + 45 * X ^ 2 + 52 * X ^ 3 + 191 * X ^ 4 + 72 * X ^ 5 + 115 * X ^ 6)) ∧
-    (∀ n : ℕ, 1 ≤ n → Even n → (a n : ℚ) = 5 * (n : ℚ) - 11 * (n : ℚ) ^ 2 + 10 * (n : ℚ) ^ 3 - 4 * (n : ℚ) ^ 4 + (n : ℚ) ^ 5) ∧
-    (∀ n : ℕ, 1 ≤ n → Odd n → (a n : ℚ) = 9 - 10 * (n : ℚ) - 4 * (n : ℚ) ^ 2 + 10 * (n : ℚ) ^ 3 - 4 * (n : ℚ) ^ 4 + (n : ℚ) ^ 5) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a246481.main := by
+  obtain ⟨he,ho⟩ := array246481_polys (by
+    intro n hn
+    by_cases hs : n < 5
+    · exact array246481_small array_endpoints n hn hs
+    rw [array_endpoints]
+    have H := array_weight_expansion n (by omega) (@array_mid_ok n)
+    dsimp only at H ⊢
+    rw [array_mid_total,array_mid_xy,array_mid_xz,array_mid_yz,array_mid_xyz] at H
+    exact H.trans (by split_ifs <;> ring))
   refine ⟨?_, he, ho⟩
   let P : ℚ → ℚ := fun x => 5*x - 11*x^2 + 10*x^3 - 4*x^4 + x^5
   let Q : ℚ → ℚ := fun x => 9 - 10*x - 4*x^2 + 10*x^3 - 4*x^4 + x^5
@@ -374,38 +375,10 @@ private lemma array246481_conclusion
         exact he _ (by omega) (Nat.even_iff.mpr h)
       · rw [if_neg h]
         exact ho _ (by omega) (Nat.odd_iff.mpr (by omega))
-  let A := PowerSeries.mk b
-  have lhs : A*((1-X)^6*(1+X)^3) =
-      A - C 3 * (A*X^1) + C 8 * (A*X^3) - C 6 * (A*X^4) -
-      C 6 * (A*X^5) + C 8 * (A*X^6) - C 3 * (A*X^8) + A*X^9 := by
-    norm_num [map_ofNat]
-    ring
-  have rhs : 2*X*(1 + 4*X + 45*X^2 + 52*X^3 + 191*X^4 + 72*X^5 + 115*X^6) =
-      C (2 : ℚ)*X^1 + C 8*X^2 + C 90*X^3 + C 104*X^4 +
-      C 382*X^5 + C 144*X^6 + C 230*X^7 := by
-    norm_num [map_ofNat]
-    ring
-  change A*((1-X)^6*(1+X)^3) = _
-  rw [lhs, rhs]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', A, coeff_mk,
-    coeff_C]
-  by_cases hlarge : 9 ≤ n
-  · simp (disch := omega) only [if_pos, if_neg]
-    simp only [hb]
-    by_cases h : n%2=0 <;> simp (disch := omega) only [if_pos, if_neg] <;>
-      simp (disch := omega) only [Nat.cast_sub, Nat.cast_ofNat] <;>
-      dsimp only [P, Q] <;> ring
-  · interval_cases n <;> norm_num [hb, P, Q]
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a246481.main := by
-  apply And.elim array246481_conclusion
-  apply array246481_polys
-  intro n hn
-  by_cases hs : n < 5
-  · exact array246481_small array_endpoints n hn hs
-  rw [array_endpoints]
-  have H := array_weight_expansion n (by omega) (@array_mid_ok n)
-  dsimp only at H ⊢
-  rw [array_mid_total,array_mid_xy,array_mid_xz,array_mid_yz,array_mid_xyz] at H
-  exact H.trans (by split_ifs <;> ring)
+  change PowerSeries.mk b * _ = _
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|k) <;>
+    simp only [map_add,map_sub,map_neg,←map_ofNat C,coeff_C_mul,coeff_mul_C,
+      coeff_mul_X_pow',coeff_succ_mul_X,coeff_X_pow,coeff_X,coeff_mk,hb] <;>
+    simp [P,Q] <;> try norm_num
+  by_cases h : k%2=0 <;> simp (disch := omega) only [if_pos,if_neg] <;> ring

@@ -36,14 +36,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_248809.main := by
     <;> ring
   refine ⟨law, ?_, ?_⟩
   · constructor
-    · rintro ⟨e,he⟩ t
-      have h := (he t).trans (he 0).symm
-      rw [law t, law 0] at h
-      have hd := add_left_cancel h
-      field_simp [hw] at hd
-      exact hd.symm
-    · intro h
-      exact ⟨_, fun t => by rw [law t,h t]⟩
+    · grind
+    · simp_all
   · rintro ⟨t,ht⟩ tr'
     have h := conserved tr' t
     change avg ω K (q t) (a • p t) = avg ω K (q 0) (a • p 0) at h

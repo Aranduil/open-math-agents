@@ -47,52 +47,29 @@ def bi : BinaryTree Unit → ℕ
   | .node _ l r => ne l + bi l + bi r
 
 theorem toF_nodes (b : BinaryTree Unit) : (toF b).nodes = b.numNodes := by
-  induction b with
-  | nil => simp [toF, OForest.nodes]
-  | node _ l r ihl ihr =>
-    simp only [toF, OForest.nodes, OTree.nodes, BinaryTree.numNodes, ihl, ihr]
-    omega
+  induction b <;> simp_all [toF, OForest.nodes, OTree.nodes, BinaryTree.numNodes] <;> omega
 
 theorem toF_height (b : BinaryTree Unit) : (toF b).height = bh b := by
-  induction b with
-  | nil => simp [toF, OForest.height, bh]
-  | node _ l r ihl ihr =>
-    simp only [toF, OForest.height, OTree.height, bh, ihl, ihr]
+  induction b <;> simp_all [toF, OForest.height, OTree.height, bh]
 
 theorem node_internal (b : BinaryTree Unit) :
     (OTree.node (toF b)).internal = ne b + (toF b).internal := by
-  cases b with
-  | nil => simp [toF, OTree.internal, OForest.internal, ne]
-  | node _ l r => simp only [toF, OTree.internal, OForest.internal, ne]
+  cases b <;> simp [toF, OTree.internal, OForest.internal, ne]
 
 theorem toF_internal (b : BinaryTree Unit) : (toF b).internal = bi b := by
-  induction b with
-  | nil => simp [toF, OForest.internal, bi]
-  | node _ l r ihl ihr =>
-    have h := node_internal l
-    simp only [toF, OForest.internal, bi] at h ⊢
-    rw [h, ihl, ihr]
+  induction b <;> simp_all [toF, OForest.internal, bi, node_internal]
 
-theorem toF_inj : ∀ b c : BinaryTree Unit, toF b = toF c → b = c
-  | .nil, .nil, _ => rfl
-  | .nil, .node _ _ _, h => by simp [toF] at h
-  | .node _ _ _, .nil, h => by simp [toF] at h
-  | .node () l r, .node () l' r', h => by
-    simp only [toF, OForest.cons.injEq, OTree.node.injEq] at h
-    rw [toF_inj l l' h.1, toF_inj r r' h.2]
+theorem toF_inj : Function.Injective toF := by
+  intro b c
+  induction b generalizing c <;> cases c <;> simp_all [toF]
+  grind
 
-mutual
-  theorem surjT : ∀ t : OTree, ∃ b : BinaryTree Unit, OTree.node (toF b) = t
-    | .node cs => by
-      obtain ⟨b, hb⟩ := surjF cs
-      exact ⟨b, by rw [hb]⟩
-  theorem surjF : ∀ f : OForest, ∃ b : BinaryTree Unit, toF b = f
-    | .nil => ⟨.nil, rfl⟩
-    | .cons t r => by
-      obtain ⟨b, hb⟩ := surjT t
-      obtain ⟨c, hc⟩ := surjF r
-      exact ⟨.node () b c, by simp only [toF, hb, hc]⟩
-end
+theorem surjF : ∀ f : OForest, ∃ b : BinaryTree Unit, toF b = f
+  | .nil => ⟨.nil, rfl⟩
+  | .cons (.node l) r => by
+    obtain ⟨b, rfl⟩ := surjF l
+    obtain ⟨c, rfl⟩ := surjF r
+    exact ⟨.node () b c, rfl⟩
 
 /-- The condition "height = number of internal nodes" for the tree whose forest of children is
 the forest of `b`. -/
@@ -100,33 +77,19 @@ def Good (b : BinaryTree Unit) : Prop := 1 + bh b = ne b + bi b
 
 instance : DecidablePred Good := fun b => by unfold Good; infer_instance
 
-theorem phi_inj : Function.Injective (fun b : BinaryTree Unit => OTree.node (toF b)) := by
-  intro b c h
-  simp only [OTree.node.injEq] at h
-  exact toF_inj b c h
+theorem phi_inj : Function.Injective (fun b : BinaryTree Unit => OTree.node (toF b)) :=
+  fun _ _ h => toF_inj (OTree.node.inj h)
 
 theorem set_eq (n : ℕ) :
     {t : OTree | t.nodes = n + 1 ∧ t.height = t.internal} =
       (fun b : BinaryTree Unit => OTree.node (toF b)) ''
         (((BinaryTree.treesOfNumNodesEq n).filter Good : Finset (BinaryTree Unit)) : Set (BinaryTree Unit)) := by
-  ext t
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.coe_filter, BinaryTree.mem_treesOfNumNodesEq]
-  constructor
-  · rintro ⟨h1, h2⟩
-    obtain ⟨b, rfl⟩ := surjT t
-    refine ⟨b, ⟨?_, ?_⟩, rfl⟩
-    · simp only [OTree.nodes, toF_nodes] at h1
-      omega
-    · rw [node_internal, toF_internal] at h2
-      simp only [OTree.height, toF_height] at h2
-      exact h2
-  · rintro ⟨b, ⟨h1, h2⟩, rfl⟩
-    refine ⟨?_, ?_⟩
-    · simp only [OTree.nodes, toF_nodes]
-      omega
-    · rw [node_internal, toF_internal]
-      simp only [OTree.height, toF_height]
-      exact h2
+  ext ⟨f⟩
+  obtain ⟨b, rfl⟩ := surjF f
+  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.coe_filter, BinaryTree.mem_treesOfNumNodesEq,
+    OTree.nodes, toF_nodes, OTree.height, toF_height, node_internal, toF_internal,
+    OTree.node.injEq, toF_inj.eq_iff]
+  simp [Good, Nat.add_comm]
 
 theorem a_succ (n : ℕ) : a (n + 1) = ((BinaryTree.treesOfNumNodesEq n).filter Good).card := by
   unfold a

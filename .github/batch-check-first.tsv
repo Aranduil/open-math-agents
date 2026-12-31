@@ -1,4 +1,6 @@
 # Pull requests with no verdict to check first, in this order. One answered, closed or changed is passed over.
+# 29 Dec: two reductions of the Q7 snake-in-the-box bound, no check since 22 Dec; a finished proof waits for them (#325256).
+335136	26b4f6bc54ca49aa93a9f51111849daac01d9519
 # Ahead of all, 29 Dec: 213 more corrected statements (<id>-c2), same reason as the 37 below.
 398644	d79f278e0817ae47fc94752d43b358b97584caa3
 398645	7ea85c9854aa5163db0749534f9550b348c91a9d

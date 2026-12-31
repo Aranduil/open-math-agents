@@ -51,27 +51,9 @@ lemma key (a : ℚ) : ∀ (s : List Bool) (m k : ℤ), (s.length : ℤ) < m →
     simp only [average]
     rw [h1, h2]
     simp only [P]
-    have hm : (m : ℚ) ≠ 0 := by
-      have : (0 : ℤ) < m := by omega
-      exact_mod_cast this.ne'
-    cases b
-    · have hm' : ((m : ℚ) - 1) ≠ 0 := by
-        have : (1 : ℤ) < m := by omega
-        have : (1 : ℚ) < (m : ℚ) := by exact_mod_cast this
-        linarith
-      have hm2 : ((m : ℚ) + -1) ≠ 0 := by rw [← sub_eq_add_neg]; exact hm'
-      simp only [stepSize, fraction, fac, Bool.false_eq_true, if_false]
-      push_cast
-      field_simp
-      ring
-    · have hm' : ((m : ℚ) + 1) ≠ 0 := by
-        have : (0 : ℤ) < m := by omega
-        have : (0 : ℚ) < (m : ℚ) := by exact_mod_cast this
-        linarith
-      simp only [stepSize, fraction, fac, if_true]
-      push_cast
-      field_simp
-      ring
+    have hm : 1 < (m : ℚ) := by exact_mod_cast (show (1:ℤ) < m by omega)
+    have hn : (m : ℚ) + -1 ≠ 0 := by linarith
+    cases b <;> simp [stepSize,fraction,fac] <;> field_simp <;> ring
 
 def R (r a : ℕ) : List Bool := List.replicate r false ++ List.replicate a true
 
@@ -81,59 +63,33 @@ lemma S : ∀ (r a : ℕ) (m : ℤ), ((r + a + 1 : ℕ) : ℤ) < m →
     simp [R, List.replicate_succ, P, stepSize]
   | r + 1, a, m, h => by
     push_cast at h
-    have hr : (0 : ℤ) ≤ r := Nat.cast_nonneg _
-    have ha : (0 : ℤ) ≤ a := Nat.cast_nonneg _
     have ih := S r a (m - 1) (by push_cast; omega)
-    have e1 : P m (R (r + 1) (a + 1)) = fac (m - 1) * P (m - 1) (R r (a + 1)) := by
-      simp [R, List.replicate_succ, P, stepSize, sub_eq_add_neg]
-    have e2 : P (m + 1) (R (r + 1) a) = fac m * P m (R r a) := by
-      simp [R, List.replicate_succ, P, stepSize]
-    rw [e1, e2]
-    have em : m - 1 + 1 = m := by ring
-    rw [em] at ih
-    have hlen : ((R r a).length : ℤ) < m := by simp [R]; omega
-    have hP := P_nonneg (R r a) m hlen
-    have hf0 : 0 ≤ fac (m - 1) := fac_nonneg _ (by omega)
-    have hf1 : 0 ≤ fac m := fac_nonneg _ (by omega)
-    have hfm : fac (m - 1) ≤ fac (m + 1) := fac_mono _ _ (by omega) (by omega)
-    calc fac (m - 1) * P (m - 1) (R r (a + 1)) ≤ fac (m - 1) * (fac m * P m (R r a)) :=
-          mul_le_mul_of_nonneg_left ih hf0
-      _ ≤ fac (m + 1) * (fac m * P m (R r a)) :=
-          mul_le_mul_of_nonneg_right hfm (mul_nonneg hf1 hP)
+    have hp := P_nonneg (R r a) m (by simp [R]; omega)
+    rw [sub_add_cancel] at ih
+    have h := (mul_le_mul_of_nonneg_left ih (fac_nonneg (m-1) (by omega))).trans
+      (mul_le_mul_of_nonneg_right (fac_mono _ (m+1) (by omega) (by omega))
+        (mul_nonneg (fac_nonneg m (by omega)) hp))
+    simpa [R, List.replicate_succ, P, stepSize, sub_eq_add_neg] using h
+
+lemma counts (t : List Bool) : t.count false + t.count true = t.length := by
+  induction t with
+  | nil => simp
+  | cons x t ih => cases x <;> simp [List.count_cons] <;> omega
 
 lemma Q : ∀ (s : List Bool) (m : ℤ), (s.length : ℤ) < m →
     P m (R (s.count false) (s.count true)) ≤ P m s
   | [], _, _ => by simp [R, P]
   | b :: t, m, h => by
     simp only [List.length_cons, Nat.cast_add, Nat.cast_one] at h
-    have ht0 : (0 : ℤ) ≤ t.length := Nat.cast_nonneg _
-    have hct : t.count false + t.count true = t.length := by
-      have := List.length_eq_countP_add_countP (fun x : Bool => x == false) (l := t)
-      simp only [List.count] at *
-      rw [this]
-      congr 1
-      apply List.countP_congr
-      intro x _
-      cases x <;> simp
+    have := counts t
     cases b
-    · have ih := Q t (m - 1) (by omega)
-      simp only [List.count_cons_self, List.count_cons, P, stepSize]
-      simp only [Bool.false_eq_true, if_false, beq_self_eq_true, if_true]
-      have e : R (t.count false + 1) (t.count true) =
-          false :: R (t.count false) (t.count true) := by
-        simp [R, List.replicate_succ]
-      simp only [Bool.true_eq_false, beq_iff_eq, reduceCtorEq, if_false, add_zero]
-      rw [e]
-      simp only [P, stepSize, Bool.false_eq_true, if_false]
-      have hf : 0 ≤ fac (m + -1) := fac_nonneg _ (by omega)
-      exact mul_le_mul_of_nonneg_left (by simpa [sub_eq_add_neg] using ih) hf
-    · have ih := Q t (m + 1) (by omega)
-      simp only [List.count_cons, P, stepSize, if_true]
-      simp only [Bool.true_eq_false, beq_iff_eq, reduceCtorEq, if_false, add_zero,
-        beq_self_eq_true, if_true]
+    · have ih := Q t (m-1) (by omega)
+      simpa [R,List.count_cons,List.replicate_succ,P,stepSize,sub_eq_add_neg] using
+        mul_le_mul_of_nonneg_left ih (fac_nonneg (m-1) (by omega))
+    · have ih := Q t (m+1) (by omega)
       have hS := S (t.count false) (t.count true) m (by push_cast; omega)
-      have hf : 0 ≤ fac (m + 1) := fac_nonneg _ (by omega)
-      exact hS.trans (mul_le_mul_of_nonneg_left ih hf)
+      simpa [List.count_cons,P,stepSize] using
+        hS.trans (mul_le_mul_of_nonneg_left ih (fac_nonneg (m+1) (by omega)))
 
 end OMA.W255_280322
 
@@ -143,13 +99,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_280322.main := by
   simp only
   have hl : ((s.length : ℕ) : ℤ) < (n : ℤ) := by exact_mod_cast hlen
   have hrf : (removalsFirst s).length = s.length := by
-    have := List.length_eq_countP_add_countP (fun x : Bool => x == false) (l := s)
-    simp only [removalsFirst, List.length_append, List.length_replicate, List.count]
-    rw [this]
-    congr 1
-    apply List.countP_congr
-    intro x _
-    cases x <;> simp
+    simp [removalsFirst,counts]
   rw [key _ s _ _ hl, key _ (removalsFirst s) _ _ (by rw [hrf]; exact hl)]
   have hq := Q s n hl
   have hR : R (s.count false) (s.count true) = removalsFirst s := rfl

@@ -7,6 +7,8 @@ import Mathlib
 -- act on the joint eigenspace. There the Casimir value 15/4 makes S+ and S- injective on every generalized weight
 -- space except at the ends 3/2 and -3/2, which leaves four weight spaces of equal dimension.
 
+section
+
 open OMA.S_heisenberg_odd_ring_first_excited_state Matrix Module
 
 namespace SpinQuartets
@@ -20,116 +22,67 @@ lemma ladder (z p m : End ℂ K) (s a b : ℂ) (h : z * p = p * z + s • p)
     (hq : m * p = -((z - a • 1) * (z - b • 1))) {μ : ℂ} (ha : μ ≠ a) (hb : μ ≠ b) :
     finrank ℂ (z.maxGenEigenspace μ) ≤ finrank ℂ (z.maxGenEigenspace (μ + s)) := by
   have sc : SemiconjBy p (z - μ • 1) (z - (μ + s) • 1) := by
-    change p * (z - μ • 1) = (z - (μ + s) • 1) * p
-    rw [mul_sub, sub_mul, h, mul_smul_comm, smul_mul_assoc, mul_one, one_mul, add_smul]
-    abel
-  have mp : ∀ x ∈ z.maxGenEigenspace μ, p x ∈ z.maxGenEigenspace (μ + s) := by
-    intro x hx
-    obtain ⟨k, hk⟩ := (End.mem_maxGenEigenspace z μ x).mp hx
-    refine (End.mem_maxGenEigenspace z _ _).mpr ⟨k, ?_⟩
-    have e := LinearMap.congr_fun (sc.pow_right k).eq x
-    rw [End.mul_apply, End.mul_apply, hk, map_zero] at e
-    exact e.symm
-  have dj : ∀ c : ℂ, μ ≠ c → ∀ y ∈ z.maxGenEigenspace μ, (z - c • 1) y = 0 → y = 0 := by
-    intro c hc y hy h0
-    have h1 : y ∈ z.maxGenEigenspace c := (End.mem_maxGenEigenspace z c y).mpr ⟨1, by rw [pow_one]; exact h0⟩
-    exact (Submodule.disjoint_def.mp (z.disjoint_genEigenspace hc ⊤ ⊤)) y hy h1
-  refine LinearMap.finrank_le_finrank_of_injective (f := p.restrict mp) ?_
-  rw [injective_iff_map_eq_zero]
-  rintro ⟨x, hx⟩ h0
-  have h1 : p x = 0 := congrArg Subtype.val h0
-  have h2 : (z - a • 1) ((z - b • 1) x) = 0 := by
-    have e := LinearMap.congr_fun hq x
-    rw [End.mul_apply, h1, map_zero, LinearMap.neg_apply, End.mul_apply] at e
-    exact neg_eq_zero.mp e.symm
-  have cm : Commute z (z - b • 1) := (Commute.refl z).sub_right ((Commute.one_right z).smul_right b)
-  have h3 := dj a ha _ (End.mapsTo_maxGenEigenspace_of_comm cm μ hx) h2
-  exact Subtype.ext (dj b hb x hx h3)
+    simp [SemiconjBy, mul_sub, sub_mul, h, add_smul, add_mul]
+  have mp : ∀ x ∈ z.maxGenEigenspace μ, p x ∈ z.maxGenEigenspace (μ + s) := fun x hx => by
+    simp only [End.mem_maxGenEigenspace] at hx ⊢
+    refine hx.imp fun k hk => ?_
+    rw [← End.mul_apply, ← (sc.pow_right k).eq, End.mul_apply, hk, map_zero]
+  have dj : ∀ c, μ ≠ c → ∀ y ∈ z.maxGenEigenspace μ, (z - c • 1) y = 0 → y = 0 := fun c hc y hy h0 =>
+    Submodule.disjoint_def.1 (z.disjoint_genEigenspace hc ⊤ 1) y hy (End.mem_genEigenspace_one.2 (sub_eq_zero.1 h0))
+  refine LinearMap.finrank_le_finrank_of_injective (f := p.restrict mp) ((injective_iff_map_eq_zero _).2 fun x h0 =>
+    Subtype.ext (dj b hb _ x.2 (dj a ha _ (End.mapsTo_maxGenEigenspace_of_comm
+      ((Commute.refl z).sub_right ((Commute.one_right z).smul_right b)) μ x.2) ?_)))
+  rw [← End.mul_apply, ← neg_eq_zero, ← LinearMap.neg_apply, ← hq, End.mul_apply,
+    show p x = 0 from congrArg Subtype.val h0, map_zero]
 
 /-- An `su(2)` module on which the Casimir operator is `15/4` has dimension divisible by four. -/
 theorem four_dvd (z p m : End ℂ K) (h1 : z * p = p * z + (1 : ℂ) • p) (h2 : z * m = m * z + (-1 : ℂ) • m)
-    (h3 : m * p = -((z - (-(5 / 2) : ℂ) • 1) * (z - (3 / 2 : ℂ) • 1)))
-    (h4 : p * m = -((z - (5 / 2 : ℂ) • 1) * (z - (-(3 / 2) : ℂ) • 1))) : 4 ∣ finrank ℂ K := by
+    (hc : z * z + (2 : ℂ)⁻¹ • (p * m + m * p) = (15 / 4 : ℂ) • 1) (hpm : p * m = m * p + (2 : ℂ) • z) :
+    4 ∣ finrank ℂ K := by
   let n : ℂ → ℕ := fun μ => finrank ℂ (z.maxGenEigenspace μ)
-  have step : ∀ μ : ℂ, μ ≠ -(5 / 2) → μ ≠ 3 / 2 → n μ = n (μ + 1) := by
-    intro μ a b
-    refine le_antisymm (ladder z p m 1 _ _ h1 h3 a b) ?_
-    have h := ladder z m p (-1) _ _ h2 h4 (μ := μ + 1) (fun e => b (by linear_combination e))
-      (fun e => a (by linear_combination e))
-    rwa [show μ + 1 + -1 = μ by ring] at h
   have nr : ∀ μ, n μ = z.charpoly.roots.count μ := fun μ => by
     rw [Polynomial.count_roots]; exact LinearMap.finrank_maxGenEigenspace_eq z μ
-  have fin : ∀ f : ℕ → ℂ, Function.Injective f → ∃ k, n (f k) = 0 := by
-    intro f hf
-    by_contra hc
-    push Not at hc
-    refine Set.infinite_of_injective_forall_mem hf (s := (z.charpoly.roots.toFinset : Set ℂ)) (fun k => ?_)
-      (Finset.finite_toSet _)
-    have := hc k
-    rw [nr] at this
-    simpa using Multiset.count_ne_zero.mp this
-  have up : ∀ μ : ℂ, (∀ k : ℕ, μ + k ≠ -(5 / 2) ∧ μ + k ≠ 3 / 2) → n μ = 0 := by
-    intro μ h
-    have hc : ∀ k : ℕ, n (μ + k) = n μ := by
-      intro k
+  have walk : ∀ s a b μ : ℂ, s ≠ 0 → (∀ x, x ≠ a → x ≠ b → n x ≤ n (x + s)) → n μ ≠ 0 →
+      ∃ k : ℕ, μ + k * s = a ∨ μ + k * s = b := by
+    intro s a b μ hs st hμ
+    by_contra! h
+    have hc : ∀ k : ℕ, 0 < n (μ + k * s) := fun k => by
       induction k with
-      | zero => simp
-      | succ k ih => rw [← ih, step _ (h k).1 (h k).2]; push_cast; ring_nf
-    obtain ⟨k, hk⟩ := fin (fun k => μ + k) fun a b e => by exact_mod_cast add_left_cancel e
-    rw [← hc k]; exact hk
-  have down : ∀ μ : ℂ, (∀ k : ℕ, μ - k - 1 ≠ -(5 / 2) ∧ μ - k - 1 ≠ 3 / 2) → n μ = 0 := by
-    intro μ h
-    have hc : ∀ k : ℕ, n (μ - k) = n μ := by
-      intro k
-      induction k with
-      | zero => simp
+      | zero => simpa [Nat.pos_iff_ne_zero]
       | succ k ih =>
-        rw [← ih, show μ - ((k + 1 : ℕ) : ℂ) = μ - k - 1 by push_cast; ring, step _ (h k).1 (h k).2]
-        ring_nf
-    obtain ⟨k, hk⟩ := fin (fun k => μ - k) fun a b e => by exact_mod_cast sub_right_injective e
-    rw [← hc k]; exact hk
-  let S : Finset ℂ := {3 / 2, 1 / 2, -(1 / 2), -(3 / 2)}
-  have supp : ∀ μ ∈ z.charpoly.roots, μ ∈ S := by
-    intro μ hμ
-    by_contra hS
-    have hn : n μ ≠ 0 := by rw [nr]; exact Multiset.count_ne_zero.mpr hμ
-    have h1 : ∃ k : ℕ, μ + k = -(5 / 2) ∨ μ + k = 3 / 2 := by
-      by_contra hc; push Not at hc; exact hn (up μ hc)
-    have h2 : ∃ k : ℕ, μ - k - 1 = -(5 / 2) ∨ μ - k - 1 = 3 / 2 := by
-      by_contra hc; push Not at hc; exact hn (down μ hc)
-    obtain ⟨k, hk⟩ := h1
-    obtain ⟨l, hl⟩ := h2
-    have cast : ∀ {a b : ℕ}, (a : ℂ) = b → a = b := fun e => by exact_mod_cast e
-    rcases hk with hk | hk <;> rcases hl with hl | hl
-    · have := cast (a := k + l + 1) (b := 0) (by push_cast; linear_combination hk - hl)
-      omega
-    · have := cast (a := k + l + 1 + 4) (b := 0) (by push_cast; linear_combination hk - hl)
-      omega
-    · have h5 := cast (a := k + l + 1) (b := 4) (by push_cast; linear_combination hk - hl)
-      have hk4 : k < 4 := by omega
-      apply hS
-      simp only [S, Finset.mem_insert, Finset.mem_singleton]
-      interval_cases k
-      · left; linear_combination hk
-      · right; left; linear_combination hk
-      · right; right; left; linear_combination hk
-      · right; right; right; linear_combination hk
-    · have := cast (a := k + l + 1) (b := 0) (by push_cast; linear_combination hk - hl)
-      omega
-  have card : finrank ℂ K = ∑ μ ∈ S, n μ := by
-    have hs : Polynomial.Splits z.charpoly := IsAlgClosed.splits _
-    rw [← LinearMap.charpoly_natDegree z, hs.natDegree_eq_card_roots, ← Multiset.sum_count_eq_card supp]
-    exact Finset.sum_congr rfl fun μ _ => (nr μ).symm
-  have e1 : n (-(3 / 2)) = n (-(1 / 2)) := by
-    rw [step (-(3 / 2)) (by norm_num) (by norm_num)]; norm_num
-  have e2 : n (-(1 / 2)) = n (1 / 2) := by
-    rw [step (-(1 / 2)) (by norm_num) (by norm_num)]; norm_num
-  have e3 : n (1 / 2) = n (3 / 2) := by
-    rw [step (1 / 2) (by norm_num) (by norm_num)]; norm_num
+        rw [Nat.cast_succ, add_one_mul, ← add_assoc]
+        exact ih.trans_le (st _ (h k).1 (h k).2)
+    refine Set.infinite_of_injective_forall_mem (f := fun k : ℕ => μ + k * s) (s := {x | x ∈ z.charpoly.roots})
+      (fun x y e => by simpa [hs] using e) (fun k => ?_) (Multiset.finite_toSet _)
+    exact Multiset.count_pos.1 (nr _ ▸ hc k)
+  have up : ∀ μ, μ ≠ -(5 / 2) → μ ≠ 3 / 2 → n μ ≤ n (μ + 1) := fun _ => ladder z p m 1 _ _ h1 <| by
+    simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, one_mul, mul_one]
+    linear_combination (norm := module) hc - (1 / 2 : ℂ) • hpm
+  have down : ∀ μ, μ ≠ 5 / 2 → μ ≠ -(3 / 2) → n μ ≤ n (μ + -1) := fun _ => ladder z m p (-1) _ _ h2 <| by
+    simp only [sub_mul, mul_sub, smul_mul_assoc, mul_smul_comm, one_mul, mul_one]
+    linear_combination (norm := module) hc + (1 / 2 : ℂ) • hpm
+  have step : ∀ μ, μ ≠ -(5 / 2) → μ ≠ 3 / 2 → n μ = n (μ + 1) := fun μ a b =>
+    (up μ a b).antisymm <| by
+      simpa using down (μ + 1) (fun e => b (by linear_combination e)) (fun e => a (by linear_combination e))
+  have supp : ∀ μ ∈ z.charpoly.roots, ∃ k < (4 : ℕ), (3 / 2 : ℂ) - k = μ := fun μ hμ => by
+    rw [← Multiset.count_ne_zero, ← nr] at hμ
+    obtain ⟨k, hk⟩ := walk _ _ _ μ one_ne_zero up hμ
+    obtain ⟨l, hl⟩ := walk _ _ _ μ (by norm_num) down hμ
+    have := k.cast_nonneg (α := ℝ)
+    have := l.cast_nonneg (α := ℝ)
+    refine ⟨k, ?_⟩
+    rcases hk with hk | hk <;> rcases hl with hl | hl <;>
+      have h := congrArg₂ (fun x y : ℂ => (x - y).re) hk hl <;> norm_num at h
+    all_goals first
+      | exact ⟨by exact_mod_cast (show (k : ℝ) < 4 by linarith), by linear_combination -hk⟩
+      | (exfalso; linarith)
+  have e : ∀ k < (4 : ℕ), n (3 / 2 - k) = n (3 / 2) := fun k hk => by
+    interval_cases k <;> norm_num [step]
   refine ⟨n (3 / 2), ?_⟩
-  rw [card, Finset.sum_insert (by norm_num), Finset.sum_insert (by norm_num), Finset.sum_insert (by norm_num),
-    Finset.sum_singleton, e1, e2, e3]
-  ring
+  rw [← LinearMap.charpoly_natDegree z, (IsAlgClosed.splits _).natDegree_eq_card_roots,
+    ← Multiset.sum_count_eq_card (s := (Finset.range 4).image fun k : ℕ => (3 / 2 : ℂ) - k) (by simpa using supp),
+    Finset.sum_image (fun a _ b _ h => by simpa using h)]
+  exact (Finset.sum_congr rfl fun k hk => (nr _).symm.trans (e k (Finset.mem_range.1 hk))).trans (by simp)
 
 end Ladder
 
@@ -139,39 +92,24 @@ variable {N d : ℕ}
 
 lemma atSite_mulVec (i : Fin N) (A : Matrix (Fin d) (Fin d) ℂ) (v : (Fin N → Fin d) → ℂ) (σ : Fin N → Fin d) :
     (atSite i A *ᵥ v) σ = ∑ c, A (σ i) c * v (Function.update σ i c) := by
-  symm
-  refine Fintype.sum_of_injective (fun c => Function.update σ i c) (Function.update_injective σ i) _ _ ?_ ?_
-  · intro ρ hρ
-    have : ¬ ∀ k, k ≠ i → σ k = ρ k := fun h => hρ ⟨ρ i, by
-      funext k
-      by_cases hk : k = i
-      · subst hk; simp
-      · simp [hk, h k hk]⟩
+  refine (Fintype.sum_of_injective _ (Function.update_injective σ i) _ _ (fun ρ hρ => ?_) fun c => ?_).symm
+  · have : ¬∀ k, k ≠ i → σ k = ρ k := fun h =>
+      hρ ⟨ρ i, (Function.eq_update_iff.2 ⟨rfl, fun k hk => (h k hk).symm⟩).symm⟩
     simp [atSite, this]
-  · intro c
-    have : ∀ k, k ≠ i → σ k = Function.update σ i c k := fun k hk => by simp [hk]
-    simp only [atSite, of_apply]
-    rw [if_pos this, Function.update_self]
-
-lemma ext_vec {A B : Matrix (Fin N → Fin d) (Fin N → Fin d) ℂ} (h : ∀ v σ, (A *ᵥ v) σ = (B *ᵥ v) σ) : A = B :=
-  Matrix.toLin'.injective (LinearMap.ext fun v => funext (h v))
+  · simp +contextual [atSite, Function.update_of_ne]
 
 lemma atSite_mul (i : Fin N) (A B : Matrix (Fin d) (Fin d) ℂ) : atSite i A * atSite i B = atSite i (A * B) := by
-  refine ext_vec fun v σ => ?_
-  rw [← mulVec_mulVec, atSite_mulVec, atSite_mulVec]
-  simp only [atSite_mulVec, Function.update_self, Function.update_idem, Matrix.mul_apply, Finset.sum_mul, Finset.mul_sum]
-  rw [Finset.sum_comm]
-  simp only [mul_assoc]
+  refine ext_iff_mulVec.2 fun v => funext fun σ => ?_
+  simp only [← mulVec_mulVec, atSite_mulVec, Function.update_self, Function.update_idem, mul_apply, Finset.sum_mul,
+    Finset.mul_sum, mul_assoc]
+  exact Finset.sum_comm
 
 lemma atSite_comm {i j : Fin N} (h : i ≠ j) (A B : Matrix (Fin d) (Fin d) ℂ) :
     atSite i A * atSite j B = atSite j B * atSite i A := by
-  refine ext_vec fun v σ => ?_
-  rw [← mulVec_mulVec, ← mulVec_mulVec, atSite_mulVec, atSite_mulVec]
-  simp only [atSite_mulVec, Function.update_of_ne h, Function.update_of_ne h.symm, Finset.mul_sum]
+  refine ext_iff_mulVec.2 fun v => funext fun σ => ?_
+  simp only [← mulVec_mulVec, atSite_mulVec, Function.update_of_ne h, Function.update_of_ne h.symm, Finset.mul_sum]
   rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
-  rw [Function.update_comm h]
-  ring
+  simp only [Function.update_comm h, mul_left_comm]
 
 lemma atSite_sub (i : Fin N) (A B : Matrix (Fin d) (Fin d) ℂ) : atSite i (A - B) = atSite i A - atSite i B := by
   ext σ τ
@@ -180,8 +118,7 @@ lemma atSite_sub (i : Fin N) (A B : Matrix (Fin d) (Fin d) ℂ) : atSite i (A - 
 
 lemma atSite_smul (i : Fin N) (c : ℂ) (A : Matrix (Fin d) (Fin d) ℂ) : atSite i (c • A) = c • atSite i A := by
   ext σ τ
-  simp only [atSite, of_apply, Matrix.smul_apply]
-  split_ifs <;> simp
+  simp [atSite]
 
 lemma atSite_zero (i : Fin N) : atSite i (0 : Matrix (Fin d) (Fin d) ℂ) = 0 := by
   ext σ τ
@@ -193,153 +130,67 @@ noncomputable def tot (N : ℕ) {d : ℕ} (A : Matrix (Fin d) (Fin d) ℂ) : Mat
 
 lemma tot_site (i : Fin N) (A B : Matrix (Fin d) (Fin d) ℂ) :
     tot N A * atSite i B = atSite i B * tot N A + atSite i (A * B - B * A) := by
-  rw [← sub_eq_iff_eq_add', tot, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib, Finset.sum_eq_single i]
-  · rw [atSite_mul, atSite_mul, atSite_sub]
-  · intro j _ hj
-    rw [atSite_comm hj, sub_self]
-  · simp
+  rw [← sub_eq_iff_eq_add', tot, Finset.sum_mul, Finset.mul_sum, ← Finset.sum_sub_distrib,
+    Fintype.sum_eq_single i, atSite_mul, atSite_mul, atSite_sub]
+  exact fun j hj => by rw [atSite_comm hj, sub_self]
 
 lemma tot_tot (A B : Matrix (Fin d) (Fin d) ℂ) : tot N A * tot N B = tot N B * tot N A + tot N (A * B - B * A) := by
-  conv_lhs => rw [tot.eq_1 N B]
-  conv_rhs => rw [tot.eq_1 N B, tot.eq_1 N (A * B - B * A)]
-  rw [Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ => tot_site i A B
+  simp only [tot.eq_1 N B, tot.eq_1 N (A * B - B * A), Finset.mul_sum, Finset.sum_mul, ← Finset.sum_add_distrib, tot_site]
 
 lemma tot_smul (c : ℂ) (A : Matrix (Fin d) (Fin d) ℂ) : tot N (c • A) = c • tot N A := by
   simp only [tot, atSite_smul, Finset.smul_sum]
 
-lemma zp : sz d * sp d - sp d * sz d = (1 : ℂ) • sp d := by
-  ext a b
-  simp only [sz, Matrix.sub_apply, diagonal_mul, mul_diagonal, Matrix.smul_apply, sp, of_apply, smul_eq_mul]
-  split_ifs with h
-  · rw [h]; push_cast; ring
-  · simp
-
-lemma zm : sz d * sm d - sm d * sz d = (-1 : ℂ) • sm d := by
-  ext a b
-  simp only [sz, Matrix.sub_apply, diagonal_mul, mul_diagonal, Matrix.smul_apply, sm, conjTranspose_apply, sp, of_apply,
-    smul_eq_mul]
-  split_ifs with h
-  · rw [h]; push_cast; ring
-  · simp
+lemma zpm : sz d * sp d - sp d * sz d = (1 : ℂ) • sp d ∧ sz d * sm d - sm d * sz d = (-1 : ℂ) • sm d := by
+  constructor <;> ext a b <;> simp only [sz, sm, sp, Matrix.sub_apply, diagonal_mul, mul_diagonal,
+    Matrix.smul_apply, conjTranspose_apply, of_apply, smul_eq_mul] <;> split_ifs with h <;> simp [h] <;> ring
 
 lemma pm : sp d * sm d - sm d * sp d = (2 : ℂ) • sz d := by
-  have sq : ∀ b : Fin d, ((Real.sqrt ((b.val : ℝ) * ((d : ℝ) - (b.val : ℝ))) : ℝ) : ℂ) *
-      ((Real.sqrt ((b.val : ℝ) * ((d : ℝ) - (b.val : ℝ))) : ℝ) : ℂ) = (b.val : ℂ) * ((d : ℂ) - (b.val : ℂ)) := by
-    intro b
-    have hb : (b.val : ℝ) ≤ d := by exact_mod_cast b.isLt.le
-    rw [← Complex.ofReal_mul, Real.mul_self_sqrt (mul_nonneg (Nat.cast_nonneg _) (by linarith))]
-    push_cast; ring
+  let f (k : ℕ) : ℂ := k * (d - k)
+  have sq : ∀ c : Fin d, (Real.sqrt (c.val * (d - c.val)) : ℂ) * Real.sqrt (c.val * (d - c.val)) = f c.val := fun c => by
+    rw [← Complex.ofReal_mul, Real.mul_self_sqrt (mul_nonneg c.val.cast_nonneg (sub_nonneg.2 (Nat.cast_le.2 c.isLt.le)))]
+    push_cast [f]; rfl
+  have one : ∀ (g : ℕ → ℂ) (k), (d ≤ k → g k = 0) → ∑ c : Fin d, (if c.val = k then g c else 0) = g k := fun g k h => by
+    rw [Fin.sum_univ_eq_sum_range (fun c => if c = k then g c else 0), Finset.sum_ite_eq', ite_eq_left_iff]
+    exact fun hk => (h (by simpa using hk)).symm
   ext a b
-  rw [Matrix.sub_apply, Matrix.mul_apply, Matrix.mul_apply, Matrix.smul_apply, sz]
-  simp only [sm, conjTranspose_apply, sp, of_apply]
-  by_cases hab : a = b
-  · subst hab
-    rw [diagonal_apply_eq]
-    have e1 : ∑ c : Fin d, (if c.val = a.val + 1 then ((Real.sqrt ((c.val : ℝ) * ((d : ℝ) - (c.val : ℝ))) : ℝ) : ℂ) else 0) *
-        star (if c.val = a.val + 1 then ((Real.sqrt ((c.val : ℝ) * ((d : ℝ) - (c.val : ℝ))) : ℝ) : ℂ) else 0) =
-        ((a.val : ℂ) + 1) * ((d : ℂ) - (a.val : ℂ) - 1) := by
-      by_cases hd : a.val + 1 < d
-      · rw [Finset.sum_eq_single ⟨a.val + 1, hd⟩]
-        · rw [if_pos rfl, Complex.star_def, Complex.conj_ofReal, sq]; push_cast; ring
-        · intro c _ hc
-          rw [if_neg fun h => hc (Fin.ext h)]; simp
-        · simp
-      · rw [Finset.sum_eq_zero]
-        · have : d = a.val + 1 := by have := a.isLt; omega
-          have h : (d : ℂ) = (a.val : ℂ) + 1 := by exact_mod_cast this
-          rw [h]; ring
-        · intro c _
-          have hl := c.isLt
-          rw [if_neg (c := c.val = a.val + 1) (by omega)]; simp
-    have e2 : ∑ c : Fin d, star (if a.val = c.val + 1 then ((Real.sqrt ((a.val : ℝ) * ((d : ℝ) - (a.val : ℝ))) : ℝ) : ℂ) else 0) *
-        (if a.val = c.val + 1 then ((Real.sqrt ((a.val : ℝ) * ((d : ℝ) - (a.val : ℝ))) : ℝ) : ℂ) else 0) =
-        (a.val : ℂ) * ((d : ℂ) - (a.val : ℂ)) := by
-      by_cases ha : a.val = 0
-      · rw [Finset.sum_eq_zero]
-        · rw [ha]; simp
-        · intro c _
-          rw [if_neg (by omega)]; simp
-      · rw [Finset.sum_eq_single ⟨a.val - 1, by have := a.isLt; omega⟩]
-        · rw [if_pos (by simp only; omega), Complex.star_def, Complex.conj_ofReal, sq]
-        · intro c _ hc
-          rw [if_neg fun h => hc (Fin.ext (by simp only; omega))]; simp
-        · simp
-    rw [e1, e2, smul_eq_mul]
+  simp only [Matrix.sub_apply, mul_apply, Matrix.smul_apply, sz, sm, sp, conjTranspose_apply, of_apply,
+    apply_ite star, star_zero, Complex.star_def, Complex.conj_ofReal]
+  obtain rfl | hab := eq_or_ne a b
+  · have e : ∀ c : Fin d, (if a.val = c.val + 1 then f a else 0) = if c.val = a.val - 1 then f a else 0 := fun c => by
+      split_ifs <;> first | rfl | omega | simp [f, show a.val = 0 by omega]
+    have := a.isLt
+    simp only [ite_zero_mul_ite_zero, and_self, sq, e, diagonal_apply_eq]
+    rw [one f _ fun h => by simp [f, show a.val + 1 = d by omega], one (fun _ => f a) _ fun h => by omega]
+    simp [f]
     ring
-  · rw [diagonal_apply_ne _ hab, smul_zero, Finset.sum_eq_zero, Finset.sum_eq_zero, sub_zero]
-    · intro c _
-      by_cases h1 : a.val = c.val + 1
-      · rw [if_neg (c := b.val = c.val + 1) fun h => hab (Fin.ext (by omega))]; simp
-      · rw [if_neg h1]; simp
-    · intro c _
-      by_cases h1 : c.val = a.val + 1
-      · rw [if_neg (c := c.val = b.val + 1) fun h => hab (Fin.ext (by omega))]; simp
-      · rw [if_neg h1]; simp
-
-lemma swap_neg {A B C : Matrix (Fin d) (Fin d) ℂ} {c : ℂ} (h : A * B - B * A = c • C) :
-    B * A - A * B = (-c) • C := by rw [← neg_sub, h, neg_smul]
+  · rw [diagonal_apply_ne _ hab, smul_zero, Finset.sum_eq_zero, Finset.sum_eq_zero, sub_zero] <;>
+      exact fun c _ => by rw [ite_zero_mul_ite_zero, if_neg (by have := Fin.val_ne_iff.2 hab; omega)]
 
 /-- `S_i · S_j` commutes with the three total spin operators. -/
 lemma exchange_comm (i j : Fin N) :
     Commute (exchange d i j) (tot N (sz d)) ∧ Commute (exchange d i j) (tot N (sp d)) ∧
       Commute (exchange d i j) (tot N (sm d)) := by
-  have key : ∀ (A X Y X' Y' : Matrix (Fin d) (Fin d) ℂ), A * X - X * A = X' → A * Y - Y * A = Y' → 
-      tot N A * (atSite i X * atSite j Y) = atSite i X * atSite j Y * tot N A +
-        (atSite i X' * atSite j Y + atSite i X * atSite j Y') := by
-    intro A X Y X' Y' h1 h2
-    rw [← mul_assoc, tot_site, h1, add_mul, mul_assoc, tot_site, h2]
+  have key : ∀ A X Y : Matrix (Fin d) (Fin d) ℂ, tot N A * (atSite i X * atSite j Y) = atSite i X * atSite j Y * tot N A +
+      (atSite i (A * X - X * A) * atSite j Y + atSite i X * atSite j (A * Y - Y * A)) := fun A X Y => by
+    rw [← mul_assoc, tot_site, add_mul, mul_assoc, tot_site]
     noncomm_ring
-  have z0 : sz d * sz d - sz d * sz d = (0 : ℂ) • sz d := by simp
-  have p0 : sp d * sp d - sp d * sp d = (0 : ℂ) • sp d := by simp
-  have m0 : sm d * sm d - sm d * sm d = (0 : ℂ) • sm d := by simp
-  refine ⟨Commute.symm ?_, Commute.symm ?_, Commute.symm ?_⟩
-  · change tot N _ * exchange d i j = exchange d i j * tot N _
-    rw [exchange, mul_add, mul_smul_comm, mul_add, key _ _ _ _ _ z0 z0, key _ _ _ _ _ zp zm, key _ _ _ _ _ zm zp]
-    simp only [atSite_smul, atSite_zero, zero_smul, zero_mul, mul_zero, smul_mul_assoc, mul_smul_comm, add_mul, smul_add]
-    module
-  · change tot N _ * exchange d i j = exchange d i j * tot N _
-    rw [exchange, mul_add, mul_smul_comm, mul_add, key _ _ _ _ _ (swap_neg zp) (swap_neg zp), key _ _ _ _ _ p0 pm,
-      key _ _ _ _ _ pm p0]
-    simp only [atSite_smul, atSite_zero, zero_smul, zero_mul, mul_zero, smul_mul_assoc, mul_smul_comm, add_mul, smul_add]
-    module
-  · change tot N _ * exchange d i j = exchange d i j * tot N _
-    rw [exchange, mul_add, mul_smul_comm, mul_add, key _ _ _ _ _ (swap_neg zm) (swap_neg zm),
-      key _ _ _ _ _ (swap_neg pm) m0, key _ _ _ _ _ m0 (swap_neg pm)]
-    simp only [atSite_smul, atSite_zero, zero_smul, zero_mul, mul_zero, smul_mul_assoc, mul_smul_comm, add_mul, smul_add]
-    module
+  refine ⟨Commute.symm ?_, Commute.symm ?_, Commute.symm ?_⟩ <;>
+    simp only [commute_iff_eq, exchange, mul_add, add_mul, mul_smul_comm, smul_mul_assoc, key, sub_self, zpm.1, zpm.2,
+      pm, ← neg_sub (sz d * sp d), ← neg_sub (sz d * sm d), ← neg_sub (sp d * sm d), ← neg_smul, atSite_zero,
+      atSite_smul, zero_mul, mul_zero] <;> module
 
 lemma shift_mulVec (v : (Fin N → Fin d) → ℂ) (τ : Fin N → Fin d) : (shift N d *ᵥ v) τ = v (τ ∘ finRotate N) := by
-  have e : ∀ σ : Fin N → Fin d, τ = σ ∘ (finRotate N).symm ↔ σ = τ ∘ finRotate N := fun σ => by
-    constructor
-    · rintro rfl
-      funext k
-      exact (congrArg σ ((finRotate N).symm_apply_apply k)).symm
-    · rintro rfl
-      funext k
-      exact (congrArg τ ((finRotate N).apply_symm_apply k)).symm
-  simp only [mulVec, dotProduct, shift, of_apply, e]
-  simp
+  simp [mulVec, dotProduct, shift, Equiv.eq_comp_symm]
 
 lemma shift_comm (A : Matrix (Fin d) (Fin d) ℂ) : Commute (shift N d) (tot N A) := by
-  refine ext_vec fun v σ => ?_
-  rw [← mulVec_mulVec, ← mulVec_mulVec, shift_mulVec, tot, sum_mulVec, sum_mulVec, Finset.sum_apply, Finset.sum_apply]
-  refine Fintype.sum_equiv (finRotate N) _ _ fun i => ?_
-  rw [atSite_mulVec, atSite_mulVec]
-  refine Finset.sum_congr rfl fun c _ => ?_
-  rw [shift_mulVec]
-  congr 2
-  funext k
-  by_cases hk : k = i
-  · subst hk; simp
-  · have : finRotate N k ≠ finRotate N i := fun h => hk ((finRotate N).injective h)
-    simp only [Function.comp_apply, Function.update_of_ne hk, Function.update_of_ne this]
+  refine ext_iff_mulVec.2 fun v => funext fun σ => ?_
+  simp only [← mulVec_mulVec, shift_mulVec, tot, sum_mulVec, Finset.sum_apply, atSite_mulVec,
+    Function.update_comp_equiv]
+  exact Fintype.sum_equiv (finRotate N) _ _ fun i => by simp only [Equiv.symm_apply_apply, Function.comp_apply]
 
 lemma casimir : totalSpinSq N d = tot N (sz d) * tot N (sz d) +
     (2 : ℂ)⁻¹ • (tot N (sp d) * tot N (sm d) + tot N (sm d) * tot N (sp d)) := by
-  have e : ∀ A B : Matrix (Fin d) (Fin d) ℂ, tot N A * tot N B = ∑ i, ∑ j, atSite i A * atSite j B := fun A B => by
-    simp only [tot, Finset.sum_mul_sum]
-  simp only [totalSpinSq, exchange, e, Finset.sum_add_distrib, Finset.smul_sum, smul_add]
+  simp only [totalSpinSq, exchange, tot, Finset.sum_mul_sum, Finset.sum_add_distrib, Finset.smul_sum, smul_add]
 
 end Sites
 
@@ -348,57 +199,31 @@ end SpinQuartets
 open SpinQuartets in
 theorem OMA.solution : OMA.R_heisenberg_odd_ring_first_excited_state_R1.H1 := by
   intro N d _ _ _ _ q G J B e _
-  let L := Matrix.toLin' (R := ℂ) (m := Fin N → Fin d) (n := Fin N → Fin d)
   let V : Submodule ℂ ((Fin N → Fin d) → ℂ) := (G e ⊓ J) ⊓ momentumSpace N d q
   change 4 ∣ finrank ℂ V
-  have inv : ∀ A : Matrix (Fin N → Fin d) (Fin N → Fin d) ℂ, (∀ i j, Commute (exchange d i j) A) →
-      Commute (shift N d) A → ∀ v ∈ V, L A v ∈ V := by
-    intro A h1 h2 v hv
-    have cH : Commute (hamiltonian N d) A := (Commute.sum_left _ _ _ fun i _ => h1 i _).smul_left _
-    have cS : Commute (totalSpinSq N d) A := Commute.sum_left _ _ _ fun i _ => Commute.sum_left _ _ _ fun j _ => h1 i j
-    have es : ∀ (X : Matrix (Fin N → Fin d) (Fin N → Fin d) ℂ) (c : ℂ), Commute X A →
-        v ∈ End.eigenspace (Matrix.toLin' X) c → L A v ∈ End.eigenspace (Matrix.toLin' X) c := by
-      intro X c hc hx
-      rw [End.mem_eigenspace_iff, toLin'_apply] at hx ⊢
-      change X *ᵥ (A *ᵥ v) = c • (A *ᵥ v)
-      rw [mulVec_mulVec, hc.eq, ← mulVec_mulVec, hx, mulVec_smul]
-    exact ⟨⟨es _ _ cH hv.1.1, es _ _ cS hv.1.2⟩, es _ _ h2 hv.2⟩
-  have iz := inv _ (fun i j => (exchange_comm i j).1) (shift_comm (sz d))
-  have ip := inv _ (fun i j => (exchange_comm i j).2.1) (shift_comm (sp d))
-  have im := inv _ (fun i j => (exchange_comm i j).2.2) (shift_comm (sm d))
-  have czp : tot N (sz d) * tot N (sp d) = tot N (sp d) * tot N (sz d) + (1 : ℂ) • tot N (sp d) := by
-    rw [tot_tot, zp, tot_smul]
-  have czm : tot N (sz d) * tot N (sm d) = tot N (sm d) * tot N (sz d) + (-1 : ℂ) • tot N (sm d) := by
-    rw [tot_tot, zm, tot_smul]
-  have cpm : tot N (sp d) * tot N (sm d) = tot N (sm d) * tot N (sp d) + (2 : ℂ) • tot N (sz d) := by
-    rw [tot_tot, pm, tot_smul]
-  have cas : ∀ v ∈ V, (tot N (sz d) * tot N (sz d) +
-      (2 : ℂ)⁻¹ • (tot N (sp d) * tot N (sm d) + tot N (sm d) * tot N (sp d))) *ᵥ v = (15 / 4 : ℂ) • v := by
-    intro v hv
-    have h : v ∈ End.eigenspace (Matrix.toLin' (totalSpinSq N d)) ((15 / 4 : ℝ) : ℂ) := hv.1.2
+  have inv : ∀ A : Matrix (Fin d) (Fin d) ℂ, (∀ i j : Fin N, Commute (exchange d i j) (tot N A)) →
+      ∀ v ∈ V, toLin' (tot N A) v ∈ V := fun A h v hv => by
+    have es : ∀ X c, Commute X (tot N A) → ∀ w ∈ End.eigenspace (toLin' X) c,
+        toLin' (tot N A) w ∈ End.eigenspace (toLin' X) c := fun X c hX w hw =>
+      End.mapsTo_genEigenspace_of_comm (hX.map toLinAlgEquiv') c 1 hw
+    exact ⟨⟨es _ _ ((Commute.sum_left _ _ _ fun i _ => h i _).smul_left _) _ hv.1.1,
+      es _ _ (Commute.sum_left _ _ _ fun i _ => Commute.sum_left _ _ _ fun j _ => h i j) _ hv.1.2⟩,
+      es _ _ (shift_comm A) _ hv.2⟩
+  let R (A) (h : ∀ v ∈ V, toLin' (tot N A) v ∈ V) := (toLin' (tot N A)).restrict h
+  have iz := inv _ fun i j => (exchange_comm i j).1
+  have ip := inv _ fun i j => (exchange_comm i j).2.1
+  have im := inv _ fun i j => (exchange_comm i j).2.2
+  have rel : ∀ (A B C : Matrix (Fin d) (Fin d) ℂ) (c : ℂ) a b h, A * B - B * A = c • C →
+      R A a * R B b = R B b * R A a + c • R C h :=
+    fun A B C c _ _ _ e => LinearMap.ext fun v => Subtype.ext (show tot N A *ᵥ (tot N B *ᵥ v.1) =
+        tot N B *ᵥ (tot N A *ᵥ v.1) + c • (tot N C *ᵥ v.1) by
+      rw [mulVec_mulVec, mulVec_mulVec, tot_tot, e, tot_smul, add_mulVec, smul_mulVec])
+  have cas : R _ iz * R _ iz + (2 : ℂ)⁻¹ • (R _ ip * R _ im + R _ im * R _ ip) = (15 / 4 : ℂ) • 1 := by
+    refine LinearMap.ext fun v => Subtype.ext ?_
+    have h : v.1 ∈ End.eigenspace (toLin' (totalSpinSq N d)) ((15 / 4 : ℝ) : ℂ) := v.2.1.2
     rw [End.mem_eigenspace_iff, toLin'_apply, casimir] at h
-    rw [h]; push_cast; rfl
-  refine four_dvd ((L (tot N (sz d))).restrict iz) ((L (tot N (sp d))).restrict ip) ((L (tot N (sm d))).restrict im)
-    ?_ ?_ ?_ ?_
-  · refine LinearMap.ext fun v => Subtype.ext ?_
-    change tot N (sz d) *ᵥ (tot N (sp d) *ᵥ v.1) = tot N (sp d) *ᵥ (tot N (sz d) *ᵥ v.1) + (1 : ℂ) • (tot N (sp d) *ᵥ v.1)
-    rw [mulVec_mulVec, mulVec_mulVec, czp, add_mulVec, smul_mulVec]
-  · refine LinearMap.ext fun v => Subtype.ext ?_
-    change tot N (sz d) *ᵥ (tot N (sm d) *ᵥ v.1) = tot N (sm d) *ᵥ (tot N (sz d) *ᵥ v.1) + (-1 : ℂ) • (tot N (sm d) *ᵥ v.1)
-    rw [mulVec_mulVec, mulVec_mulVec, czm, add_mulVec, smul_mulVec]
-  · refine LinearMap.ext fun v => Subtype.ext ?_
-    have h := cas v.1 v.2
-    rw [cpm] at h
-    simp only [add_mulVec, smul_mulVec, ← mulVec_mulVec, smul_add] at h
-    change tot N (sm d) *ᵥ (tot N (sp d) *ᵥ v.1) =
-      -((tot N (sz d) *ᵥ (tot N (sz d) *ᵥ v.1 - (3 / 2 : ℂ) • v.1)) - (-(5 / 2) : ℂ) • (tot N (sz d) *ᵥ v.1 - (3 / 2 : ℂ) • v.1))
-    rw [mulVec_sub, mulVec_smul]
-    linear_combination (norm := module) h
-  · refine LinearMap.ext fun v => Subtype.ext ?_
-    have h := cas v.1 v.2
-    have h' := congrArg (fun A => A *ᵥ v.1) cpm
-    simp only [add_mulVec, smul_mulVec, ← mulVec_mulVec, smul_add] at h h'
-    change tot N (sp d) *ᵥ (tot N (sm d) *ᵥ v.1) =
-      -((tot N (sz d) *ᵥ (tot N (sz d) *ᵥ v.1 - (-(3 / 2) : ℂ) • v.1)) - (5 / 2 : ℂ) • (tot N (sz d) *ᵥ v.1 - (-(3 / 2) : ℂ) • v.1))
-    rw [mulVec_sub, mulVec_smul]
-    linear_combination (norm := module) h + (1 / 2 : ℂ) • h'
+    simpa [R, add_mulVec, smul_mulVec, ← mulVec_mulVec] using h
+  exact four_dvd (R _ iz) (R _ ip) (R _ im) (rel _ _ _ _ _ _ _ zpm.1) (rel _ _ _ _ _ _ _ zpm.2) cas
+    (rel _ _ _ _ _ _ _ pm)
+
+end

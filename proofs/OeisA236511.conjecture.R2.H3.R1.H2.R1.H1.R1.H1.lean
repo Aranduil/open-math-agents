@@ -70,11 +70,8 @@ lemma log_fact_lower (n : ℕ) :
   · simp
   have hpos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn
   have hf : (0 : ℝ) < (n.factorial : ℝ) := by exact_mod_cast n.factorial_pos
-  have h := pow_div_factorial_le_exp (x := (n : ℝ)) hpos.le n
-  have h2 : log ((n : ℝ) ^ n / n.factorial) ≤ n := by
-    have := log_le_log (by positivity) h
-    rwa [log_exp] at this
-  rw [log_div (by positivity) (by positivity), log_pow] at h2
+  have h := log_le_log (by positivity) (pow_div_factorial_le_exp n hpos.le n)
+  rw [log_exp, log_div (by positivity) (by positivity), log_pow] at h
   linarith
 
 lemma log_fact_upper (n : ℕ) (hn : 1 ≤ n) :
@@ -85,31 +82,18 @@ lemma log_fact_upper (n : ℕ) (hn : 1 ≤ n) :
     have hk0 : (0 : ℝ) < (k : ℝ) := by exact_mod_cast hk
     have hf : (0 : ℝ) < (k.factorial : ℝ) := by exact_mod_cast k.factorial_pos
     rw [Nat.factorial_succ, Nat.cast_mul, log_mul (by positivity) (by positivity)]
-    have hx : 1 - (((k : ℝ) + 1) / k)⁻¹ ≤ log (((k : ℝ) + 1) / k) :=
-      one_sub_inv_le_log_of_pos (by positivity)
-    rw [log_div (by positivity) (by positivity)] at hx
-    have hinv : (((k : ℝ) + 1) / k)⁻¹ = 1 - 1 / ((k : ℝ) + 1) := by
-      field_simp; ring
-    have h1 : 1 / ((k : ℝ) + 1) ≤ log ((k : ℝ) + 1) - log k := by
-      rw [hinv] at hx; linarith
-    have key : 1 ≤ ((k : ℝ) + 1) * (log ((k : ℝ) + 1) - log k) := by
-      calc (1 : ℝ) = ((k : ℝ) + 1) * (1 / ((k : ℝ) + 1)) := by field_simp
-        _ ≤ _ := mul_le_mul_of_nonneg_left h1 (by positivity)
+    have h := one_sub_inv_le_log_of_pos (show 0 < ((k : ℝ) + 1) / k by positivity)
+    rw [log_div (by positivity) (by positivity), inv_div] at h
+    field_simp at h
     push_cast
-    nlinarith [key, ih]
-
-lemma log_pow_le (a b : ℝ) (i j : ℕ) (ha : 0 < a) (h : a ^ i ≤ b ^ j) :
-    (i : ℝ) * log a ≤ (j : ℝ) * log b := by
-  have := log_le_log (by positivity) h
-  rwa [log_pow, log_pow] at this
+    linarith
 
 lemma log_le_aux (x : ℝ) (hx : 0 < x) : log x ≤ x / 1024 + 6 := by
   have h := log_le_sub_one_of_pos (show (0 : ℝ) < x / 1024 by positivity)
   rw [log_div hx.ne' (by norm_num)] at h
   have h1024 : log 1024 = 10 * log 2 := by
     rw [show (1024 : ℝ) = 2 ^ (10 : ℕ) by norm_num, log_pow]; norm_num
-  have := log_two_lt_d9
-  linarith
+  linarith [log_two_lt_d9]
 
 lemma main_bound (m : ℕ) (hm : 1000 ≤ m) :
     (27 : ℝ) * m + 27 ≤ ∑ n ∈ Icc 1 (30 * m), vonMangoldt n := by
@@ -135,27 +119,11 @@ lemma main_bound (m : ℕ) (hm : 1000 ≤ m) :
   rw [d15] at u15
   rw [d10] at u10
   rw [d6] at u6
-  have b2lo : (0.6931 : ℝ) ≤ log 2 := by
-    have := log_two_gt_d9; linarith
-  have b2hi : log 2 ≤ (0.6932 : ℝ) := by
-    have := log_two_lt_d9; linarith
-  have b3lo : (11 / 7 : ℝ) * log 2 ≤ log 3 := by
-    have := log_pow_le 2 3 11 7 (by norm_num) (by norm_num)
-    push_cast at this; linarith
-  have b5lo : (16 / 7 : ℝ) * log 2 ≤ log 5 := by
-    have := log_pow_le 2 5 16 7 (by norm_num) (by norm_num)
-    push_cast at this; linarith
-  have b3hi : log 3 ≤ 2 * log 2 := by
-    have := log_pow_le 3 2 1 2 (by norm_num) (by norm_num)
-    push_cast at this; linarith
-  have b5hi : log 5 ≤ 3 * log 2 := by
-    have := log_pow_le 5 2 1 3 (by norm_num) (by norm_num)
-    push_cast at this; linarith
-  have bm := log_le_aux (m : ℝ) hm0
-  have p2 := mul_le_mul_of_nonneg_left b2lo hm0.le
-  have p3 := mul_le_mul_of_nonneg_left b3lo hm0.le
-  have p5 := mul_le_mul_of_nonneg_left b5lo hm0.le
-  nlinarith
+  have bm := log_le_aux m hm0
+  linarith [log_two_lt_d9, log_three_lt_d9, log_five_lt_d9,
+    mul_le_mul_of_nonneg_left log_two_gt_d9.le hm0.le,
+    mul_le_mul_of_nonneg_left log_three_gt_d9.le hm0.le,
+    mul_le_mul_of_nonneg_left log_five_gt_d9.le hm0.le]
 
 end OMA.Sol_OeisA236511_cheb
 
@@ -163,13 +131,11 @@ theorem OMA.solution : OMA.R_OeisA236511_conjecture_R2_H3_R1_H2_R1_H1_R1.H1 := b
   intro N hN
   norm_num at hN
   have hdm : 30 * (N / 30) ≤ N := Nat.mul_div_le N 30
-  have hlt : N ≤ 30 * (N / 30) + 30 := by omega
-  have hm : 1000 ≤ N / 30 := by omega
-  have hb := OMA.Sol_OeisA236511_cheb.main_bound (N / 30) hm
+  have hb := OMA.Sol_OeisA236511_cheb.main_bound (N / 30) (by omega)
   have hmono : ∑ n ∈ Icc 1 (30 * (N / 30)), vonMangoldt n ≤
       ∑ n ∈ Icc 1 N, vonMangoldt n := by
     apply sum_le_sum_of_subset_of_nonneg
     · exact Icc_subset_Icc_right hdm
     · intro _ _ _; exact vonMangoldt_nonneg
-  have hNR : (N : ℝ) ≤ 30 * ((N / 30 : ℕ) : ℝ) + 30 := by exact_mod_cast hlt
+  have hNR : (N : ℝ) ≤ 30 * ((N / 30 : ℕ) : ℝ) + 30 := by exact_mod_cast (show N ≤ 30 * (N / 30) + 30 by omega)
   linarith

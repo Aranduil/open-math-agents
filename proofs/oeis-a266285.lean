@@ -68,10 +68,9 @@ theorem cycle (k : ℕ) :
   | succ k ih =>
     have h0 : row (2 * k + 3 + 1) = word0 (k + 1) ∧ background (2 * k + 3 + 1) = false :=
       ⟨by rw [row, ih.2.1, ih.2.2]; exact phase1 k, by rw [background, ih.2.2]; rfl⟩
-    have h1 : row (2 * k + 3 + 1 + 1) = word1 (k + 1) := by
-      rw [row, h0.1, h0.2]; exact phase0 (k + 1)
-    have h2 : background (2 * k + 3 + 1 + 1) = true := by rw [background, h0.2]; rfl
-    exact ⟨h0, h1, h2⟩
+    change row (2 * (k+1) + 2) = _ ∧ background (2 * (k+1) + 2) = false at h0
+    exact ⟨h0,by rw [row, h0.1, h0.2]; exact phase0 _,
+      by rw [background, h0.2]; rfl⟩
 
 theorem c4 : ∀ n : ℕ, a (2 * n) = n + 1
   | 0 => rfl
@@ -85,41 +84,26 @@ theorem c5 : ∀ n : ℕ, a (2 * n + 1) = 3 * n + 1
     show (row (2 * k + 3)).count true = _
     rw [(cycle k).2.1]; simp [word1, count_blocks] <;> ring
 
-theorem c2 (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 2 * (a (n - 2) : ℤ) - (a (n - 4) : ℤ) := by
-  obtain ⟨j, rfl | rfl⟩ : ∃ j, n = 2 * (j + 2) ∨ n = 2 * (j + 1) + 1 := ⟨n / 2 - 2 + n % 2, by omega⟩
-  · rw [show 2 * (j + 2) - 2 = 2 * (j + 1) by omega, show 2 * (j + 2) - 4 = 2 * j by omega,
-      c4, c4, c4]; push_cast; ring
-  · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
-    rw [show 2 * (i + 1 + 1) + 1 - 2 = 2 * (i + 1) + 1 by omega,
-      show 2 * (i + 1 + 1) + 1 - 4 = 2 * i + 1 by omega, c5, c5, c5]; push_cast; ring
-
-open PowerSeries in
-theorem c3 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) ^ 2) = 1 + X + 2 * X ^ 3 := by
-  let s := PowerSeries.mk (fun n => (a n : ℚ))
-  change s * _ = _
-  have hd : s * ((1 - X) ^ 2 * (1 + X) ^ 2) = PowerSeries.C (1 : ℚ) * (s * X ^ 0) +
-      PowerSeries.C (-2 : ℚ) * (s * X ^ 2) + PowerSeries.C (1 : ℚ) * (s * X ^ 4) := by
-    norm_num [map_ofNat] <;> ring
-  have hn : 1 + X + 2 * X ^ 3 = PowerSeries.C (1 : ℚ) * (X ^ 0 : PowerSeries ℚ) +
-      PowerSeries.C (1 : ℚ) * (X ^ 1 : PowerSeries ℚ) + PowerSeries.C (2 : ℚ) * (X ^ 3 : PowerSeries ℚ) := by
-    norm_num [map_ofNat]
-  rw [hd, hn]
-  ext n
-  simp only [map_add, coeff_C_mul]
-  simp only [coeff_X_pow, coeff_mul_X_pow', s, coeff_mk]
-  by_cases h : n ≤ 3
-  · interval_cases n <;> norm_num [show a 0 = 1 from rfl, show a 1 = 1 from rfl,
-      show a 2 = 2 from rfl, show a 3 = 4 from rfl]
-  · have hr : (a n : ℚ) = 2 * a (n - 2) - a (n - 4) := by exact_mod_cast c2 n (by omega)
-    simp only [if_pos (show 4 ≤ n by omega), if_pos (show 2 ≤ n by omega),
-      if_pos (show 0 ≤ n by omega), if_neg (show n ≠ 1 by omega), if_neg (show n ≠ 0 by omega),
-      if_neg (show n ≠ 3 by omega), Nat.sub_zero]
-    linarith
-
 theorem c1 (n : ℕ) : (a n : ℚ) = ((-1) ^ n * (3 - 2 * (n : ℚ)) + 4 * (n : ℚ) + 1) / 4 := by
   obtain ⟨m, rfl | rfl⟩ : ∃ m, n = 2 * m ∨ n = 2 * m + 1 := ⟨n / 2, by omega⟩
   · rw [c4]; simp [pow_mul]; ring
   · rw [c5]; simp [pow_succ, pow_mul]; ring
+
+theorem recQ (n : ℕ) : (a (n+4) : ℚ) = 2*a (n+2) - a n := by
+  simp only [c1,pow_add]
+  push_cast; ring
+
+theorem c2 (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 2 * (a (n - 2) : ℤ) - (a (n - 4) : ℤ) := by
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
+  exact_mod_cast recQ k
+
+open PowerSeries in
+theorem c3 : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) ^ 2 * (1 + X) ^ 2) = 1 + X + 2 * X ^ 3 := by
+  ring_nf
+  ext (_|_|_|_|n) <;>
+    simp only [← map_ofNat C,map_add,map_sub,coeff_mul_C,coeff_C_mul,coeff_X,coeff_X_pow,coeff_mul_X_pow',coeff_mk] <;> simp [
+      show a 0 = 1 from rfl,show a 1 = 1 from rfl,show a 2 = 2 from rfl,show a 3 = 4 from rfl] <;> norm_num
+  linarith only [recQ n]
 
 end OMA.P_oeis_a266285
 

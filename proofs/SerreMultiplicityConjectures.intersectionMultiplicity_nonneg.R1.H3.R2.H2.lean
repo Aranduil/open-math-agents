@@ -11,6 +11,12 @@ import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import Mathlib.CategoryTheory.Abelian.Projective.Resolution
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
+open Ideal.Quotient (eq_zero_iff_mem)
+open Function (Exact)
+open Finset (smul_sum sum_congr)
+open Submodule (coe_subtype eq_bot_of_le_smul_of_le_jacobson_bot ker_mkQ liftQ mem_sup mem_top mkQ mkQ_apply mkQ_surjective range_subtype smul_induction_on smul_le smul_mem smul_mem_smul subtype_injective)
+open LinearMap (baseChange baseChange_tmul codRestrict coe_mk exact_iff inl inr ker ker_eq_bot lTensor lTensor_comp lTensor_surjective mem_ker mk₂ range)
+open Cardinal
 
 /-! Proof of vanishing of Serre intersection multiplicity for regular hypersurface quotients. -/
 
@@ -24,43 +30,43 @@ lemma isRegularLocalRing_quotient_span_singleton
     {R : Type*} [CommRing R] [IsRegularLocalRing R]
     {n : ℕ} (hdim : (maximalIdeal R).spanFinrank = n + 1)
     {x : R} (hx : x ∈ maximalIdeal R) (hx2 : x ∉ maximalIdeal R ^ 2) :
-    let I := Ideal.span ({x} : Set R)
+    let I := span ({x} : Set R)
     let _ : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr
       (fun h => (maximalIdeal.isMaximal R).ne_top
-        (top_unique (h ▸ Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hx))))
+        (top_unique (h ▸ span_le.mpr (Set.singleton_subset_iff.mpr hx))))
     let _ : IsLocalRing (R ⧸ I) :=
       IsLocalRing.of_surjective' (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
     IsRegularLocalRing (R ⧸ I) ∧ (maximalIdeal (R ⧸ I)).spanFinrank = n := by
   classical
   intro I _ _
-  have hI_le : I ≤ maximalIdeal R := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hx)
+  have hI_le : I ≤ maximalIdeal R := span_le.mpr (Set.singleton_subset_iff.mpr hx)
   have hm_map : (maximalIdeal R).map (Ideal.Quotient.mk I) = maximalIdeal (R ⧸ I) :=
     IsLocalRing.map_maximalIdeal_of_surjective (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
   have hkrull_R : ringKrullDim R = (n + 1 : ℕ) := by
     rw [← IsRegularLocalRing.spanFinrank_maximalIdeal (R := R), hdim]
   have hspan_le_n : (maximalIdeal (R ⧸ I)).spanFinrank ≤ n := by
     let k := ResidueField R
-    have hfinrank : Module.finrank k (CotangentSpace R) = n + 1 := by
+    have hfinrank : finrank k (CotangentSpace R) = n + 1 := by
       have h1 := (IsRegularLocalRing.iff_finrank_cotangentSpace R).mp inferInstance
       rw [hkrull_R] at h1
       exact_mod_cast h1
     let v : CotangentSpace R := (maximalIdeal R).toCotangent ⟨x, hx⟩
     have hv : v ≠ 0 := by
       intro h0
-      rw [Ideal.toCotangent_eq_zero] at h0
+      rw [toCotangent_eq_zero] at h0
       exact hx2 (by simpa [pow_two] using h0)
     let L : Submodule k (CotangentSpace R) := Submodule.span k {v}
-    have hL_rank : Module.finrank k L = 1 := finrank_span_singleton hv
+    have hL_rank : finrank k L = 1 := finrank_span_singleton hv
     let Q := CotangentSpace R ⧸ L
-    have hQ_rank : Module.finrank k Q = n := by
+    have hQ_rank : finrank k Q = n := by
       have hadd := Submodule.finrank_quotient_add_finrank L
       dsimp only [Q]
       omega
-    let b := Module.finBasisOfFinrankEq k Q hQ_rank
+    let b := finBasisOfFinrankEq k Q hQ_rank
     have hlift (i : Fin n) : ∃ y : maximalIdeal R,
         L.mkQ ((maximalIdeal R).toCotangent y) = b i := by
-      obtain ⟨w, hw⟩ := Submodule.mkQ_surjective L (b i)
-      obtain ⟨y, hy⟩ := Ideal.toCotangent_surjective (maximalIdeal R) w
+      obtain ⟨w, hw⟩ := mkQ_surjective L (b i)
+      obtain ⟨y, hy⟩ := toCotangent_surjective (maximalIdeal R) w
       exact ⟨y, by rw [hy, hw]⟩
     choose y hy using hlift
     let yf : Fin n → R := fun i => (y i : R)
@@ -69,11 +75,11 @@ lemma isRegularLocalRing_quotient_span_singleton
       rw [eq_top_iff]
       intro w _
       have hbw : L.mkQ w ∈ Submodule.span k (Set.range b) := by
-        rw [b.span_eq]; exact Submodule.mem_top
+        rw [b.span_eq]; exact mem_top
       rw [Submodule.mem_span_range_iff_exists_fun] at hbw
       obtain ⟨c, hc⟩ := hbw
       have hdiff : w - ∑ i : Fin n, c i • (maximalIdeal R).toCotangent (y i) ∈ L := by
-        rw [← Submodule.ker_mkQ L, LinearMap.mem_ker, map_sub, map_sum]
+        rw [← ker_mkQ L, mem_ker, map_sub, map_sum]
         simp_rw [map_smul, hy]
         rw [hc, sub_self]
       rw [Submodule.mem_span_singleton] at hdiff
@@ -82,34 +88,34 @@ lemma isRegularLocalRing_quotient_span_singleton
         rw [ha]; abel
       rw [hw_eq]
       refine Submodule.add_mem _ ?_ ?_
-      · exact Submodule.smul_mem _ a (Submodule.subset_span ⟨⟨x, hx⟩, Set.mem_insert _ _, rfl⟩)
-      · exact Submodule.sum_mem _ fun i _ => Submodule.smul_mem _ (c i)
+      · exact smul_mem _ a (Submodule.subset_span ⟨⟨x, hx⟩, Set.mem_insert _ _, rfl⟩)
+      · exact Submodule.sum_mem _ fun i _ => smul_mem _ (c i)
           (Submodule.subset_span ⟨y i, Set.mem_insert_of_mem _ ⟨i, rfl⟩, rfl⟩)
     have hspan_top : Submodule.span R s = ⊤ :=
       (CotangentSpace.span_image_eq_top_iff).mp hspan_cot
-    have hm_eq : maximalIdeal R = Ideal.span (insert x (Set.range yf)) := by
+    have hm_eq : maximalIdeal R = span (insert x (Set.range yf)) := by
       have hmap := congrArg (Submodule.map (maximalIdeal R).subtype) hspan_top
-      rw [Submodule.map_top, Submodule.range_subtype, Submodule.map_span] at hmap
+      rw [Submodule.map_top, range_subtype, Submodule.map_span] at hmap
       convert hmap.symm using 2
       ext z
       simp [s, yf, eq_comm]
     have hmq_eq : maximalIdeal (R ⧸ I) =
-        Ideal.span (Set.range (fun i : Fin n => Ideal.Quotient.mk I (yf i))) := by
-      rw [← hm_map, hm_eq, Ideal.map_span]
+        span (Set.range (fun i : Fin n => Ideal.Quotient.mk I (yf i))) := by
+      rw [← hm_map, hm_eq, map_span]
       apply le_antisymm
-      · rw [Ideal.span_le]
+      · rw [span_le]
         rintro _ ⟨z, hz, rfl⟩
         rcases hz with rfl | ⟨i, rfl⟩
         · have hx0 : Ideal.Quotient.mk I z = 0 :=
-            Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+            eq_zero_iff_mem.mpr (subset_span rfl)
           rw [hx0]
           exact Submodule.zero_mem _
-        · exact Ideal.subset_span ⟨i, rfl⟩
-      · rw [Ideal.span_le]
+        · exact subset_span ⟨i, rfl⟩
+      · rw [span_le]
         rintro _ ⟨i, rfl⟩
-        exact Ideal.subset_span ⟨yf i, Or.inr ⟨i, rfl⟩, rfl⟩
+        exact subset_span ⟨yf i, Or.inr ⟨i, rfl⟩, rfl⟩
     rw [hmq_eq]
-    calc (Ideal.span (Set.range (fun i : Fin n => Ideal.Quotient.mk I (yf i)))).spanFinrank
+    calc (span (Set.range (fun i : Fin n => Ideal.Quotient.mk I (yf i)))).spanFinrank
         ≤ (Set.range (fun i : Fin n => Ideal.Quotient.mk I (yf i))).ncard :=
           Submodule.spanFinrank_span_le_ncard_of_finite (Set.finite_range _)
       _ ≤ n := by
@@ -126,7 +132,7 @@ lemma isRegularLocalRing_quotient_span_singleton
   have hkd := ringKrullDim_le_ringKrullDim_quotient_add_spanFinrank I hI_jac
   have hkd_ge : (n : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ I) := by
     rw [hkrull_R] at hkd
-    have h1 : (I.spanFinrank : WithBot ℕ∞) ≤ 1 := by exact_mod_cast hI_sf
+    have h1 : (I.spanFinrank : WithBot ℕ∞) ≤ 1 := mod_cast hI_sf
     have h2 : ((n + 1 : ℕ) : WithBot ℕ∞) ≤ ringKrullDim (R ⧸ I) + 1 :=
       hkd.trans (add_le_add le_rfl h1)
     cases hd : ringKrullDim (R ⧸ I) with
@@ -159,7 +165,7 @@ lemma maximalIdeal_not_le_sq {R : Type*} [CommRing R] [IsLocalRing R] [IsNoether
     ¬ (maximalIdeal R ≤ maximalIdeal R ^ 2) := by
   intro hle
   have hm_bot : maximalIdeal R = ⊥ :=
-    Submodule.eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) (maximalIdeal R)
+    eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) (maximalIdeal R)
       (IsNoetherian.noetherian _)
       (by simpa [smul_eq_mul, pow_two] using hle)
       (IsLocalRing.jacobson_eq_maximalIdeal (⊥ : Ideal R) bot_ne_top).ge
@@ -174,12 +180,12 @@ theorem isDomain_of_isRegularLocalRing_aux (d : ℕ) :
   | zero =>
     intro R _ _ h0
     have hm_bot : maximalIdeal R = ⊥ := by
-      have h1 : Module.finrank (ResidueField R) (CotangentSpace R) = 0 := by
+      have h1 : finrank (ResidueField R) (CotangentSpace R) = 0 := by
         have h2 := (IsRegularLocalRing.iff_finrank_cotangentSpace R).mp inferInstance
         rw [← IsRegularLocalRing.spanFinrank_maximalIdeal (R := R), h0] at h2
         exact_mod_cast h2
       have hsub : Subsingleton (CotangentSpace R) :=
-        Module.finrank_zero_iff.mp h1
+        finrank_zero_iff.mp h1
       have hfield : IsField R := subsingleton_cotangentSpace_iff.mp hsub
       exact (IsLocalRing.isField_iff_maximalIdeal_eq).mp hfield
     let _ : Field R := (IsLocalRing.isField_iff_maximalIdeal_eq.mpr hm_bot).toField
@@ -201,7 +207,7 @@ theorem isDomain_of_isRegularLocalRing_aux (d : ℕ) :
         exact maximalIdeal.isMaximal R
       have hle0 : ringKrullDim R ≤ 0 := Ring.krullDimLE_iff.mp hkd0
       rw [← IsRegularLocalRing.spanFinrank_maximalIdeal (R := R), hdim] at hle0
-      have : (n + 1 : ℕ) ≤ 0 := by exact_mod_cast hle0
+      have : (n + 1 : ℕ) ≤ 0 := mod_cast hle0
       omega
     have hfin : (minimalPrimes R).Finite := minimalPrimes.finite_of_isNoetherianRing R
     have hex : ∃ x ∈ maximalIdeal R, x ∉ maximalIdeal R ^ 2 ∧ ∀ p ∈ minimalPrimes R, x ∉ p := by
@@ -213,7 +219,7 @@ theorem isDomain_of_isRegularLocalRing_aux (d : ℕ) :
         · exact Set.mem_biUnion (Set.mem_insert _ _) hx2
         · obtain ⟨p, hp, hxp⟩ := hall x hx hx2
           exact Set.mem_biUnion (Set.mem_insert_of_mem _ hp) hxp
-      have havoid := Ideal.subset_union_prime_finite (I := maximalIdeal R)
+      have havoid := subset_union_prime_finite (I := maximalIdeal R)
         (hfin.insert (maximalIdeal R ^ 2))
         (maximalIdeal R ^ 2) (maximalIdeal R ^ 2)
         (fun I hI hne1 _ => by
@@ -225,8 +231,8 @@ theorem isDomain_of_isRegularLocalRing_aux (d : ℕ) :
       · exact hm_ne_sq hle
       · exact hm_not_min I hmin hle
     obtain ⟨x, hx, hx2, hx_min⟩ := hex
-    let I := Ideal.span ({x} : Set R)
-    have hI_le : I ≤ maximalIdeal R := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hx)
+    let I := span ({x} : Set R)
+    have hI_le : I ≤ maximalIdeal R := span_le.mpr (Set.singleton_subset_iff.mpr hx)
     have hI_ne : I ≠ ⊤ := fun h => (maximalIdeal.isMaximal R).ne_top (top_unique (h ▸ hI_le))
     let _ : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI_ne
     let _ : IsLocalRing (R ⧸ I) :=
@@ -234,17 +240,17 @@ theorem isDomain_of_isRegularLocalRing_aux (d : ℕ) :
     obtain ⟨hreg_q, hdim_q⟩ := isRegularLocalRing_quotient_span_singleton hdim hx hx2
     have hdom_q : IsDomain (R ⧸ I) := ih (R ⧸ I) hdim_q
     have hI_prime : I.IsPrime := (Ideal.Quotient.isDomain_iff_prime I).mp hdom_q
-    obtain ⟨p, hp_min, hp_le⟩ := Ideal.exists_minimalPrimes_le (I := ⊥) (J := I) bot_le
+    obtain ⟨p, hp_min, hp_le⟩ := exists_minimalPrimes_le (I := ⊥) (J := I) bot_le
     have hp_prime : p.IsPrime := hp_min.1.1
     have hp_le_mul : p ≤ maximalIdeal R • p := by
       intro y hy
       have hyI : y ∈ I := hp_le hy
-      rw [Ideal.mem_span_singleton] at hyI
+      rw [mem_span_singleton] at hyI
       obtain ⟨r, rfl⟩ := hyI
       have hr : r ∈ p := (hp_prime.mem_or_mem hy).resolve_left (hx_min p hp_min)
       simpa [smul_eq_mul] using Submodule.smul_mem_smul hx hr
     have hp_bot : p = ⊥ :=
-      Submodule.eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) p
+      eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) p
         (IsNoetherian.noetherian p)
         hp_le_mul
         (IsLocalRing.jacobson_eq_maximalIdeal (⊥ : Ideal R) bot_ne_top).ge
@@ -277,7 +283,7 @@ def HasFiniteProjRes (R : Type) [CommRing R] :
   | n + 1, N, _, _ =>
       ∃ (P : Type) (_ : AddCommGroup P) (_ : Module R P),
         Module.Finite R P ∧ Module.Projective R P ∧
-        ∃ (f : P →ₗ[R] N), Function.Surjective f ∧ HasFiniteProjRes R n (LinearMap.ker f)
+        ∃ (f : P →ₗ[R] N), Function.Surjective f ∧ HasFiniteProjRes R n (ker f)
 
 lemma hasFiniteProjRes_of_equiv {R : Type} [CommRing R] {n : ℕ}
     {M N : Type} [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
@@ -289,8 +295,8 @@ lemma hasFiniteProjRes_of_equiv {R : Type} [CommRing R] {n : ℕ}
   | succ m =>
     obtain ⟨P, _, _, hfin, hproj, f, hf, hK⟩ := hM
     have hf' : Function.Surjective (e.toLinearMap.comp f) := e.surjective.comp hf
-    have hker : LinearMap.ker (e.toLinearMap.comp f) = LinearMap.ker f := by
-      ext x; simp [LinearMap.mem_ker]
+    have hker : ker (e.toLinearMap.comp f) = ker f := by
+      ext x; simp [mem_ker]
     refine ⟨P, inferInstance, inferInstance, hfin, hproj, e.toLinearMap.comp f, hf', ?_⟩
     exact hasFiniteProjRes_of_equiv (LinearEquiv.ofEq _ _ hker.symm) hK
 
@@ -308,17 +314,17 @@ lemma hasFiniteProjRes_prod_right {R : Type} [CommRing R] {n : ℕ}
     have hg : Function.Surjective g := fun ⟨a, b⟩ => by
       obtain ⟨q, hq⟩ := hf a
       exact ⟨(q, b), by simp [g, hq]⟩
-    let ek : LinearMap.ker f ≃ₗ[R] LinearMap.ker g :=
-      { toFun := fun ⟨q, hq⟩ => ⟨(q, 0), by simp [g, LinearMap.mem_ker.mp hq]⟩
+    let ek : ker f ≃ₗ[R] ker g :=
+      { toFun := fun ⟨q, hq⟩ => ⟨(q, 0), by simp [g, mem_ker.mp hq]⟩
         invFun := fun ⟨⟨q, p⟩, hqp⟩ => ⟨q, by
-          have h1 := LinearMap.mem_ker.mp hqp
+          have h1 := mem_ker.mp hqp
           simp [g, Prod.ext_iff] at h1
           exact h1.1⟩
         map_add' := fun _ _ => by ext <;> simp
         map_smul' := fun _ _ => by ext <;> simp
         left_inv := fun ⟨_, _⟩ => rfl
         right_inv := fun ⟨⟨q, p⟩, hqp⟩ => by
-          have h1 := LinearMap.mem_ker.mp hqp
+          have h1 := mem_ker.mp hqp
           simp [g, Prod.ext_iff] at h1
           ext
           · rfl
@@ -333,33 +339,33 @@ lemma schanuel_nonempty {R : Type} [CommRing R]
     [AddCommGroup P₂] [Module R P₂] [Module.Projective R P₂]
     (f₁ : P₁ →ₗ[R] N) (hf₁ : Function.Surjective f₁)
     (f₂ : P₂ →ₗ[R] N) (hf₂ : Function.Surjective f₂) :
-    Nonempty ((LinearMap.ker f₁ × P₂) ≃ₗ[R] (LinearMap.ker f₂ × P₁)) := by
+    Nonempty ((ker f₁ × P₂) ≃ₗ[R] (ker f₂ × P₁)) := by
   let Q : Submodule R (P₁ × P₂) :=
-    LinearMap.ker (f₁.comp (LinearMap.fst R P₁ P₂) - f₂.comp (LinearMap.snd R P₁ P₂))
+    ker (f₁.comp (LinearMap.fst R P₁ P₂) - f₂.comp (LinearMap.snd R P₁ P₂))
   have hmemQ (p : P₁ × P₂) : p ∈ Q ↔ f₁ p.1 = f₂ p.2 := by
-    simp [Q, LinearMap.mem_ker, sub_eq_zero]
-  obtain ⟨s₂, hs₂⟩ := Module.projective_lifting_property f₁ f₂ hf₁
-  obtain ⟨s₁, hs₁⟩ := Module.projective_lifting_property f₂ f₁ hf₂
-  let e₂ : (LinearMap.ker f₁ × P₂) ≃ₗ[R] Q :=
+    simp [Q, mem_ker, sub_eq_zero]
+  obtain ⟨s₂, hs₂⟩ := projective_lifting_property f₁ f₂ hf₁
+  obtain ⟨s₁, hs₁⟩ := projective_lifting_property f₂ f₁ hf₂
+  let e₂ : (ker f₁ × P₂) ≃ₗ[R] Q :=
     { toFun := fun ⟨⟨k, hk⟩, p₂⟩ => ⟨(k + s₂ p₂, p₂), by
         rw [hmemQ]
-        simp [LinearMap.mem_ker.mp hk]
+        simp [mem_ker.mp hk]
         exact LinearMap.congr_fun hs₂ p₂⟩
       invFun := fun ⟨⟨p₁, p₂⟩, hq⟩ => ⟨⟨p₁ - s₂ p₂, by
-        rw [LinearMap.mem_ker, map_sub, (hmemQ _).mp hq]
+        rw [mem_ker, map_sub, (hmemQ _).mp hq]
         have h2 : f₁ (s₂ p₂) = f₂ p₂ := LinearMap.congr_fun hs₂ p₂
         rw [h2, sub_self]⟩, p₂⟩
       map_add' := fun _ _ => by ext <;> simp [add_assoc, add_left_comm]
       map_smul' := fun _ _ => by ext <;> simp [smul_add]
       left_inv := fun ⟨⟨k, hk⟩, p₂⟩ => by ext <;> simp
       right_inv := fun ⟨⟨p₁, p₂⟩, hq⟩ => by ext <;> simp }
-  let e₁ : (LinearMap.ker f₂ × P₁) ≃ₗ[R] Q :=
+  let e₁ : (ker f₂ × P₁) ≃ₗ[R] Q :=
     { toFun := fun ⟨⟨k, hk⟩, p₁⟩ => ⟨(p₁, k + s₁ p₁), by
         rw [hmemQ]
-        simp [LinearMap.mem_ker.mp hk]
+        simp [mem_ker.mp hk]
         exact (LinearMap.congr_fun hs₁ p₁).symm⟩
       invFun := fun ⟨⟨p₁, p₂⟩, hq⟩ => ⟨⟨p₂ - s₁ p₁, by
-        rw [LinearMap.mem_ker, map_sub, ← (hmemQ _).mp hq]
+        rw [mem_ker, map_sub, ← (hmemQ _).mp hq]
         have h1 : f₂ (s₁ p₁) = f₁ p₁ := LinearMap.congr_fun hs₁ p₁
         rw [h1, sub_self]⟩, p₁⟩
       map_add' := fun _ _ => by ext <;> simp [add_assoc, add_left_comm]
@@ -384,7 +390,7 @@ lemma exists_finite_free_surj {R : Type} [CommRing R]
       · rintro ⟨i, rfl⟩; exact (e.symm i).property
       · intro hx; exact ⟨e ⟨x, hx⟩, by simp⟩
     rw [hr, hs]
-    exact Submodule.mem_top
+    exact mem_top
   rw [Submodule.mem_span_range_iff_exists_fun] at hm
   obtain ⟨c, hc⟩ := hm
   exact ⟨c, by simpa [g, Fintype.linearCombination_apply] using hc⟩
@@ -393,22 +399,22 @@ lemma hasFiniteProjRes_ker_of_succ {R : Type} [CommRing R] [IsNoetherianRing R] 
     ∀ (n : ℕ) (N : Type) [AddCommGroup N] [Module R N]
       (P : Type) [AddCommGroup P] [Module R P] [Module.Finite R P] [Module.Projective R P]
       (f : P →ₗ[R] N) (_hf : Function.Surjective f),
-      HasFiniteProjRes R (n + 1) N → HasFiniteProjRes R n (LinearMap.ker f) := by
+      HasFiniteProjRes R (n + 1) N → HasFiniteProjRes R n (ker f) := by
   intro n
   induction n with
   | zero =>
     intro N _ _ P _ _ _ _ f hf hres
     obtain ⟨P', _, _, hfinP', hprojP', f', hf', hfinK', hprojK'⟩ := hres
     obtain ⟨e⟩ := schanuel_nonempty f hf f' hf'
-    let i : LinearMap.ker f →ₗ[R] LinearMap.ker f' × P :=
-      e.toLinearMap.comp (LinearMap.inl R (LinearMap.ker f) P')
-    let p : LinearMap.ker f' × P →ₗ[R] LinearMap.ker f :=
-      (LinearMap.fst R (LinearMap.ker f) P').comp e.symm.toLinearMap
+    let i : ker f →ₗ[R] ker f' × P :=
+      e.toLinearMap.comp (inl R (ker f) P')
+    let p : ker f' × P →ₗ[R] ker f :=
+      (LinearMap.fst R (ker f) P').comp e.symm.toLinearMap
     have hpi : p.comp i = LinearMap.id := by
       ext x; simp [p, i]
-    have hprojK : Module.Projective R (LinearMap.ker f) :=
+    have hprojK : Module.Projective R (ker f) :=
       Module.Projective.of_split i p hpi
-    have hfinK : Module.Finite R (LinearMap.ker f) :=
+    have hfinK : Module.Finite R (ker f) :=
       Module.Finite.of_surjective p (Function.RightInverse.surjective (LinearMap.congr_fun hpi))
     exact ⟨hfinK, hprojK⟩
   | succ m ih =>
@@ -416,30 +422,30 @@ lemma hasFiniteProjRes_ker_of_succ {R : Type} [CommRing R] [IsNoetherianRing R] 
     obtain ⟨P', _, _, hfinP', hprojP', f', hf', hK'⟩ := hres
     obtain ⟨e⟩ := schanuel_nonempty f hf f' hf'
     let _ : IsNoetherian R P := isNoetherian_of_isNoetherianRing_of_finite R P
-    let _ : Module.Finite R (LinearMap.ker f) := Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
-    obtain ⟨r, g, hg⟩ := exists_finite_free_surj (R := R) (LinearMap.ker f)
+    let _ : Module.Finite R (ker f) := Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
+    obtain ⟨r, g, hg⟩ := exists_finite_free_surj (R := R) (ker f)
     let Q := Fin r → R
-    let h : Q × P' →ₗ[R] LinearMap.ker f' × P :=
+    let h : Q × P' →ₗ[R] ker f' × P :=
       e.toLinearMap.comp (g.prodMap LinearMap.id)
     have hh : Function.Surjective h :=
       e.surjective.comp (fun ⟨a, b⟩ => by
         obtain ⟨q, hq⟩ := hg a
         exact ⟨(q, b), by simp [hq]⟩)
-    have hres_prod : HasFiniteProjRes R (m + 1) (LinearMap.ker f' × P) :=
+    have hres_prod : HasFiniteProjRes R (m + 1) (ker f' × P) :=
       hasFiniteProjRes_prod_right hK'
-    have hker_h : HasFiniteProjRes R m (LinearMap.ker h) :=
-      ih (LinearMap.ker f' × P) (Q × P') h hh hres_prod
-    let ek : LinearMap.ker h ≃ₗ[R] LinearMap.ker g :=
+    have hker_h : HasFiniteProjRes R m (ker h) :=
+      ih (ker f' × P) (Q × P') h hh hres_prod
+    let ek : ker h ≃ₗ[R] ker g :=
       { toFun := fun ⟨⟨q, p'⟩, hqp⟩ => ⟨q, by
-          have h1 := LinearMap.mem_ker.mp hqp
+          have h1 := mem_ker.mp hqp
           simp [h] at h1
           exact h1.1⟩
         invFun := fun ⟨q, hq⟩ => ⟨(q, 0), by
-          simp [h, LinearMap.mem_ker.mp hq]⟩
+          simp [h, mem_ker.mp hq]⟩
         map_add' := fun _ _ => rfl
         map_smul' := fun _ _ => rfl
         left_inv := fun ⟨⟨q, p'⟩, hqp⟩ => by
-          have h1 := LinearMap.mem_ker.mp hqp
+          have h1 := mem_ker.mp hqp
           simp [h] at h1
           ext
           · rfl
@@ -467,12 +473,12 @@ noncomputable def baseChangeFinEquiv (R S : Type) [CommRing R] [CommRing S] [Alg
       map_add' := fun u₁ u₂ => by
         simp only [Pi.add_apply, TensorProduct.add_tmul, Finset.sum_add_distrib]
       map_smul' := fun s u => by
-        simp only [Pi.smul_apply, smul_eq_mul, Finset.smul_sum, RingHom.id_apply]
-        refine Finset.sum_congr rfl fun i _ => ?_
+        simp only [Pi.smul_apply, smul_eq_mul, smul_sum, RingHom.id_apply]
+        refine sum_congr rfl fun i _ => ?_
         rw [TensorProduct.smul_tmul', smul_eq_mul] }
   refine LinearEquiv.ofLinearMap toF invF ?_ ?_
   · apply LinearMap.ext; intro u; ext j
-    simp only [LinearMap.comp_apply, LinearMap.id_apply, toF, invF, LinearMap.coe_mk, AddHom.coe_mk,
+    simp only [LinearMap.comp_apply, LinearMap.id_apply, toF, invF, coe_mk, AddHom.coe_mk,
       map_sum, TensorProduct.AlgebraTensorModule.lift_apply, TensorProduct.lift.tmul,
       Finset.sum_apply]
     rw [Finset.sum_eq_single j]
@@ -483,12 +489,12 @@ noncomputable def baseChangeFinEquiv (R S : Type) [CommRing R] [CommRing S] [Alg
     apply TensorProduct.ext'
     intro s v
     change invF (toF (s ⊗ₜ[R] v)) = s ⊗ₜ[R] v
-    simp only [toF, invF, LinearMap.coe_mk, AddHom.coe_mk,
+    simp only [toF, invF, coe_mk, AddHom.coe_mk,
       TensorProduct.AlgebraTensorModule.lift_apply, TensorProduct.lift.tmul]
     have hv : v = ∑ i : Fin r, v i • Pi.single i (1 : R) := by
       ext j; simp [Finset.sum_apply, Pi.single_apply]
     conv_rhs => rw [hv, TensorProduct.tmul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine sum_congr rfl fun i _ => ?_
     change (s * algebraMap R S (v i)) ⊗ₜ[R] Pi.single i (1 : R) = s ⊗ₜ[R] (v i • Pi.single i 1)
     rw [← TensorProduct.smul_tmul, Algebra.smul_def, mul_comm]
 
@@ -504,15 +510,15 @@ lemma mem_ideal_smul_top_of_one_tmul_eq_zero {R : Type} [CommRing R] (I : Ideal 
       map_add' := fun a₁ a₂ => by ext z; simp [add_smul]
       map_smul' := fun s a => by
         ext z
-        simp only [LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply, smul_eq_mul,
+        simp only [coe_mk, AddHom.coe_mk, LinearMap.smul_apply, smul_eq_mul,
           mul_smul, RingHom.id_apply]
         rfl }
   let f : (R ⧸ I) →ₗ[R] M →ₗ[R] (M ⧸ (I • (⊤ : Submodule R M))) :=
-    Submodule.liftQ I f₀ (fun a ha => by
-      rw [LinearMap.mem_ker]
+    liftQ I f₀ (fun a ha => by
+      rw [mem_ker]
       ext z
-      simp only [f₀, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.zero_apply]
-      exact (Submodule.Quotient.mk_eq_zero _).mpr (Submodule.smul_mem_smul ha Submodule.mem_top))
+      simp only [f₀, coe_mk, AddHom.coe_mk, LinearMap.zero_apply]
+      exact (Submodule.Quotient.mk_eq_zero _).mpr (smul_mem_smul ha mem_top))
   have hf0 := congrArg (TensorProduct.lift f) h0
   simp only [TensorProduct.lift.tmul, map_zero] at hf0
   have h1 : f (1 : R ⧸ I) m = Submodule.Quotient.mk m := by
@@ -542,8 +548,8 @@ lemma module_finite_baseChange_of_finite {R S : Type} [CommRing R] [CommRing S] 
     Module.Finite S (S ⊗[R] M) := by
   obtain ⟨m, g, hg⟩ := exists_finite_free_surj (R := R) M
   exact Module.Finite.of_surjective
-    ((LinearMap.baseChange S g).comp (baseChangeFinEquiv R S m).symm.toLinearMap)
-    ((LinearMap.lTensor_surjective S hg).comp (baseChangeFinEquiv R S m).symm.surjective)
+    ((baseChange S g).comp (baseChangeFinEquiv R S m).symm.toLinearMap)
+    ((lTensor_surjective S hg).comp (baseChangeFinEquiv R S m).symm.surjective)
 
 /-- Tensoring with `ResidueField R` detects zero finitely generated modules over a local ring. -/
 lemma eq_bot_of_tensor_residueField_subsingleton
@@ -555,12 +561,12 @@ lemma eq_bot_of_tensor_residueField_subsingleton
     have h0 : (1 : ResidueField R) ⊗ₜ[R] x = 0 := Subsingleton.elim _ _
     exact mem_ideal_smul_top_of_one_tmul_eq_zero (maximalIdeal R) h0
   have hbot : (⊤ : Submodule R L) = ⊥ :=
-    Submodule.eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) (⊤ : Submodule R L)
+    eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) (⊤ : Submodule R L)
       (Module.Finite.fg_top) htop
       (IsLocalRing.jacobson_eq_maximalIdeal (⊥ : Ideal R) bot_ne_top).ge
   exact ⟨fun x y => by
-    have hx : x ∈ (⊥ : Submodule R L) := hbot ▸ Submodule.mem_top
-    have hy : y ∈ (⊥ : Submodule R L) := hbot ▸ Submodule.mem_top
+    have hx : x ∈ (⊥ : Submodule R L) := hbot ▸ mem_top
+    have hy : y ∈ (⊥ : Submodule R L) := hbot ▸ mem_top
     simp only [Submodule.mem_bot] at hx hy
     rw [hx, hy]⟩
 
@@ -570,79 +576,79 @@ lemma exists_fin_equiv_of_projective_local {R : Type} [CommRing R] [IsLocalRing 
     ∃ r : ℕ, Nonempty ((Fin r → R) ≃ₗ[R] Z) := by
   let k := ResidueField R
   let _ : Module.Finite k (k ⊗[R] Z) := module_finite_baseChange_of_finite (R := R) (S := k) Z
-  let r := Module.finrank k (k ⊗[R] Z)
-  let b := Module.finBasisOfFinrankEq k (k ⊗[R] Z) rfl
+  let r := finrank k (k ⊗[R] Z)
+  let b := finBasisOfFinrankEq k (k ⊗[R] Z) rfl
   choose z hz using fun i : Fin r => exists_one_tmul_eq (maximalIdeal R) (b i)
   let φ : (Fin r → R) →ₗ[R] Z := Fintype.linearCombination R z
   have hφ_surj : Function.Surjective φ := by
-    let C := Z ⧸ LinearMap.range φ
+    let C := Z ⧸ range φ
     have hC_sub : Subsingleton (k ⊗[R] C) := by
       refine ⟨fun u v => ?_⟩
       have hzero (w : k ⊗[R] C) : w = 0 := by
         induction w using TensorProduct.induction_on with
         | zero => rfl
         | tmul c q =>
-          obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ q
+          obtain ⟨y, rfl⟩ := mkQ_surjective _ q
           have hby : c ⊗ₜ[R] y ∈ Submodule.span k (Set.range b) := by
-            rw [b.span_eq]; exact Submodule.mem_top
+            rw [b.span_eq]; exact mem_top
           rw [Submodule.mem_span_range_iff_exists_fun] at hby
           obtain ⟨coeff, hcoeff⟩ := hby
           let π : k ⊗[R] Z →ₗ[k] k ⊗[R] C :=
-            LinearMap.baseChange k (LinearMap.range φ).mkQ
-          have hπ : π (c ⊗ₜ[R] y) = c ⊗ₜ[R] (LinearMap.range φ).mkQ y := rfl
+            baseChange k (range φ).mkQ
+          have hπ : π (c ⊗ₜ[R] y) = c ⊗ₜ[R] (range φ).mkQ y := rfl
           rw [← hπ, ← hcoeff, map_sum]
           refine Finset.sum_eq_zero fun i _ => ?_
           rw [map_smul, ← hz i]
-          change coeff i • ((1 : k) ⊗ₜ[R] (LinearMap.range φ).mkQ (z i)) = 0
-          have hmem : z i ∈ LinearMap.range φ :=
+          change coeff i • ((1 : k) ⊗ₜ[R] (range φ).mkQ (z i)) = 0
+          have hmem : z i ∈ range φ :=
             ⟨Pi.single i 1, by simp [φ, Fintype.linearCombination_apply]⟩
-          have hq0 : (LinearMap.range φ).mkQ (z i) = 0 :=
+          have hq0 : (range φ).mkQ (z i) = 0 :=
             (Submodule.Quotient.mk_eq_zero _).mpr hmem
           rw [hq0, TensorProduct.tmul_zero, smul_zero]
         | add w₁ w₂ ih₁ ih₂ => rw [ih₁, ih₂, add_zero]
       rw [hzero u, hzero v]
     have hC_sub' : Subsingleton C := eq_bot_of_tensor_residueField_subsingleton hC_sub
     intro y
-    have h0 : (LinearMap.range φ).mkQ y = 0 := Subsingleton.elim _ _
+    have h0 : (range φ).mkQ y = 0 := Subsingleton.elim _ _
     exact (Submodule.Quotient.mk_eq_zero _).mp h0
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property φ LinearMap.id hφ_surj
+  obtain ⟨s, hs⟩ := projective_lifting_property φ LinearMap.id hφ_surj
   have hφs (y : Z) : φ (s y) = y := LinearMap.congr_fun hs y
-  let e_split : (Fin r → R) ≃ₗ[R] (Z × LinearMap.ker φ) :=
+  let e_split : (Fin r → R) ≃ₗ[R] (Z × ker φ) :=
     { toFun := fun v => (φ v, ⟨v - s (φ v), by
-        rw [LinearMap.mem_ker, map_sub, hφs (φ v), sub_self]⟩)
+        rw [mem_ker, map_sub, hφs (φ v), sub_self]⟩)
       invFun := fun ⟨y, ⟨w, _⟩⟩ => s y + w
       map_add' := fun _ _ => by ext <;> simp; ring
       map_smul' := fun _ _ => by ext <;> simp [smul_sub]
       left_inv := fun v => by simp
       right_inv := fun ⟨y, ⟨w, hw⟩⟩ => by
-        have hfw : φ w = 0 := LinearMap.mem_ker.mp hw
+        have hfw : φ w = 0 := mem_ker.mp hw
         ext
         · simp [hfw, hφs]
         · simp [hfw, hφs] }
-  let _ : Module.Finite R (LinearMap.ker φ) :=
-    Module.Finite.of_surjective ((LinearMap.snd R Z (LinearMap.ker φ)).comp e_split.toLinearMap)
+  let _ : Module.Finite R (ker φ) :=
+    Module.Finite.of_surjective ((LinearMap.snd R Z (ker φ)).comp e_split.toLinearMap)
       (Prod.snd_surjective.comp e_split.surjective)
-  have hker_sub : Subsingleton (k ⊗[R] LinearMap.ker φ) := by
-    let e_base : (k ⊗[R] (Fin r → R)) ≃ₗ[k] (k ⊗[R] Z) × (k ⊗[R] LinearMap.ker φ) :=
+  have hker_sub : Subsingleton (k ⊗[R] ker φ) := by
+    let e_base : (k ⊗[R] (Fin r → R)) ≃ₗ[k] (k ⊗[R] Z) × (k ⊗[R] ker φ) :=
       (LinearEquiv.baseChange R k _ _ e_split).trans
-        (TensorProduct.prodRight R k k Z (LinearMap.ker φ))
-    have hfr1 : Module.finrank k (k ⊗[R] (Fin r → R)) = r := by
-      rw [(baseChangeFinEquiv R k r).finrank_eq, Module.finrank_pi]
+        (TensorProduct.prodRight R k k Z (ker φ))
+    have hfr1 : finrank k (k ⊗[R] (Fin r → R)) = r := by
+      rw [(baseChangeFinEquiv R k r).finrank_eq, finrank_pi]
       simp
-    have hfr2 : Module.finrank k ((k ⊗[R] Z) × (k ⊗[R] LinearMap.ker φ)) =
-        r + Module.finrank k (k ⊗[R] LinearMap.ker φ) := by
-      rw [Module.finrank_prod]
-    have hfr_eq : Module.finrank k (k ⊗[R] LinearMap.ker φ) = 0 := by
+    have hfr2 : finrank k ((k ⊗[R] Z) × (k ⊗[R] ker φ)) =
+        r + finrank k (k ⊗[R] ker φ) := by
+      rw [finrank_prod]
+    have hfr_eq : finrank k (k ⊗[R] ker φ) = 0 := by
       have h3 := e_base.finrank_eq
       rw [hfr1, hfr2] at h3
       omega
-    exact Module.finrank_zero_iff.mp hfr_eq
-  have hker_sub' : Subsingleton (LinearMap.ker φ) :=
+    exact finrank_zero_iff.mp hfr_eq
+  have hker_sub' : Subsingleton (ker φ) :=
     eq_bot_of_tensor_residueField_subsingleton hker_sub
   have hφ_inj : Function.Injective φ := by
-    rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
+    rw [← ker_eq_bot, Submodule.eq_bot_iff]
     intro v hv
-    have h0 : (⟨v, hv⟩ : LinearMap.ker φ) = 0 := Subsingleton.elim _ _
+    have h0 : (⟨v, hv⟩ : ker φ) = 0 := Subsingleton.elim _ _
     exact congrArg Subtype.val h0
   exact ⟨r, ⟨LinearEquiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩⟩⟩
 
@@ -657,20 +663,20 @@ theorem hasFiniteProjRes_of_isRegularLocalRing_aux (d : ℕ) :
   | zero =>
     intro R _ _ h0 N _ _ _
     have hm_bot : maximalIdeal R = ⊥ := by
-      have h1 : Module.finrank (ResidueField R) (CotangentSpace R) = 0 := by
+      have h1 : finrank (ResidueField R) (CotangentSpace R) = 0 := by
         have h2 := (IsRegularLocalRing.iff_finrank_cotangentSpace R).mp inferInstance
         rw [← IsRegularLocalRing.spanFinrank_maximalIdeal (R := R), h0] at h2
         exact_mod_cast h2
       exact (IsLocalRing.isField_iff_maximalIdeal_eq).mp
-        (subsingleton_cotangentSpace_iff.mp (Module.finrank_zero_iff.mp h1))
+        (subsingleton_cotangentSpace_iff.mp (finrank_zero_iff.mp h1))
     let _ : Field R := (IsLocalRing.isField_iff_maximalIdeal_eq.mpr hm_bot).toField
     exact ⟨inferInstance, inferInstance⟩
   | succ n ih =>
     intro R _ _ hdim N _ _ _
     let _ : IsDomain R := isDomain_of_isRegularLocalRing R
     obtain ⟨x, hx, hx2, hx_ne⟩ := exists_param_of_isRegularLocalRing hdim
-    let I := Ideal.span ({x} : Set R)
-    have hI_le : I ≤ maximalIdeal R := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hx)
+    let I := span ({x} : Set R)
+    have hI_le : I ≤ maximalIdeal R := span_le.mpr (Set.singleton_subset_iff.mpr hx)
     have hI_ne : I ≠ ⊤ := fun h => (maximalIdeal.isMaximal R).ne_top (top_unique (h ▸ hI_le))
     let _ : Nontrivial (R ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI_ne
     let _ : IsLocalRing (R ⧸ I) :=
@@ -679,7 +685,7 @@ theorem hasFiniteProjRes_of_isRegularLocalRing_aux (d : ℕ) :
     -- Step 1: Cover N by a finite free R-module F, with kernel K (which is x-regular!)
     obtain ⟨r₀, f₀, hf₀⟩ := exists_finite_free_surj (R := R) N
     let F₀ := Fin r₀ → R
-    let K := LinearMap.ker f₀
+    let K := ker f₀
     let _ : IsNoetherian R F₀ := isNoetherian_of_isNoetherianRing_of_finite R F₀
     let _ : Module.Finite R K := Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
     have hK_reg : ∀ y : K, x • y = 0 → y = 0 := fun y hy => by
@@ -700,14 +706,14 @@ theorem hasFiniteProjRes_of_isRegularLocalRing_aux (d : ℕ) :
         obtain ⟨r, ⟨e_q⟩⟩ := exists_fin_equiv_of_projective_local (R := R ⧸ I) (Z := (R ⧸ I) ⊗[R] M)
         choose z hz using fun i : Fin r => exists_one_tmul_eq I (e_q (Pi.single i 1))
         let φ : (Fin r → R) →ₗ[R] M := Fintype.linearCombination R z
-        have hbase_eq : LinearMap.baseChange (R ⧸ I) φ =
+        have hbase_eq : baseChange (R ⧸ I) φ =
             e_q.toLinearMap.comp (baseChangeFinEquiv R (R ⧸ I) r).toLinearMap := by
           apply LinearMap.restrictScalars_injective R
           apply TensorProduct.ext'
           intro c v
-          change LinearMap.baseChange (R ⧸ I) φ (c ⊗ₜ[R] v) =
+          change baseChange (R ⧸ I) φ (c ⊗ₜ[R] v) =
             e_q (baseChangeFinEquiv R (R ⧸ I) r (c ⊗ₜ[R] v))
-          rw [LinearMap.baseChange_tmul]
+          rw [baseChange_tmul]
           have hv : v = ∑ i : Fin r, v i • Pi.single i (1 : R) := by
             ext j; simp [Finset.sum_apply, Pi.single_apply]
           conv_lhs => rw [hv, map_sum]
@@ -730,14 +736,14 @@ theorem hasFiniteProjRes_of_isRegularLocalRing_aux (d : ℕ) :
           congr 1
           ext j
           simp [baseChangeFinEquiv, Finset.sum_apply, Pi.single_apply]
-        have hbase_bij : Function.Bijective (LinearMap.baseChange (R ⧸ I) φ) := by
+        have hbase_bij : Function.Bijective (baseChange (R ⧸ I) φ) := by
           rw [hbase_eq]
           exact e_q.bijective.comp (baseChangeFinEquiv R (R ⧸ I) r).bijective
         have hφ_surj : Function.Surjective φ := by
-          let C := M ⧸ LinearMap.range φ
+          let C := M ⧸ range φ
           have htop : (⊤ : Submodule R C) ≤ maximalIdeal R • (⊤ : Submodule R C) := by
             intro u _
-            obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ u
+            obtain ⟨y, rfl⟩ := mkQ_surjective _ u
             obtain ⟨t, ht⟩ := hbase_bij.2 ((1 : R ⧸ I) ⊗ₜ[R] y)
             obtain ⟨v, rfl⟩ := exists_one_tmul_eq I t
             have h0 : (1 : R ⧸ I) ⊗ₜ[R] (y - φ v) = 0 := by
@@ -746,81 +752,81 @@ theorem hasFiniteProjRes_of_isRegularLocalRing_aux (d : ℕ) :
               mem_ideal_smul_top_of_one_tmul_eq_zero I h0
             have hmem_m : y - φ v ∈ maximalIdeal R • (⊤ : Submodule R M) :=
               Submodule.smul_mono_left hI_le hmemI
-            have hmk0 : (LinearMap.range φ).mkQ (φ v) = 0 :=
+            have hmk0 : (range φ).mkQ (φ v) = 0 :=
               (Submodule.Quotient.mk_eq_zero _).mpr ⟨v, rfl⟩
-            have hmk : (LinearMap.range φ).mkQ y = (LinearMap.range φ).mkQ (y - φ v) := by
+            have hmk : (range φ).mkQ y = (range φ).mkQ (y - φ v) := by
               rw [map_sub, hmk0, sub_zero]
             rw [hmk]
-            refine Submodule.smul_induction_on hmem_m ?_ ?_
+            refine smul_induction_on hmem_m ?_ ?_
             · intro a ha m _
               rw [map_smul]
-              exact Submodule.smul_mem_smul ha Submodule.mem_top
+              exact smul_mem_smul ha mem_top
             · intro m₁ m₂ hm₁ hm₂
               rw [map_add]
               exact Submodule.add_mem _ hm₁ hm₂
           have hbot : (⊤ : Submodule R C) = ⊥ :=
-            Submodule.eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) (⊤ : Submodule R C)
+            eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) (⊤ : Submodule R C)
               (Module.Finite.fg_top) htop
               (IsLocalRing.jacobson_eq_maximalIdeal (⊥ : Ideal R) bot_ne_top).ge
           intro y
-          have h0 : (LinearMap.range φ).mkQ y = 0 := by
-            have hmem : (LinearMap.range φ).mkQ y ∈ (⊥ : Submodule R C) := hbot ▸ Submodule.mem_top
+          have h0 : (range φ).mkQ y = 0 := by
+            have hmem : (range φ).mkQ y ∈ (⊥ : Submodule R C) := hbot ▸ mem_top
             simpa using hmem
           exact (Submodule.Quotient.mk_eq_zero _).mp h0
-        have hker_le : LinearMap.ker φ ≤ maximalIdeal R • LinearMap.ker φ := by
+        have hker_le : ker φ ≤ maximalIdeal R • ker φ := by
           intro v hv
-          have h0 : LinearMap.baseChange (R ⧸ I) φ ((1 : R ⧸ I) ⊗ₜ[R] v) = 0 := by
-            rw [LinearMap.baseChange_tmul, LinearMap.mem_ker.mp hv, TensorProduct.tmul_zero]
+          have h0 : baseChange (R ⧸ I) φ ((1 : R ⧸ I) ⊗ₜ[R] v) = 0 := by
+            rw [baseChange_tmul, mem_ker.mp hv, TensorProduct.tmul_zero]
           have h1 : (1 : R ⧸ I) ⊗ₜ[R] v = 0 := hbase_bij.1 (h0.trans (map_zero _).symm)
           have hcoord (i : Fin r) : v i ∈ I := by
             have hev := congrFun (congrArg (baseChangeFinEquiv R (R ⧸ I) r) h1) i
             simp only [baseChangeFinEquiv, map_zero, Pi.zero_apply] at hev
             change (1 : R ⧸ I) * Ideal.Quotient.mk I (v i) = 0 at hev
             rw [one_mul] at hev
-            exact Ideal.Quotient.eq_zero_iff_mem.mp hev
-          choose w hw using fun i : Fin r => Ideal.mem_span_singleton.mp (hcoord i)
+            exact eq_zero_iff_mem.mp hev
+          choose w hw using fun i : Fin r => mem_span_singleton.mp (hcoord i)
           have hv_eq : v = x • w := by ext i; exact hw i
-          have hw_ker : w ∈ LinearMap.ker φ := by
-            rw [LinearMap.mem_ker]
+          have hw_ker : w ∈ ker φ := by
+            rw [mem_ker]
             apply hregM (φ w)
             rw [← map_smul, ← hv_eq]
-            exact LinearMap.mem_ker.mp hv
+            exact mem_ker.mp hv
           rw [hv_eq]
-          exact Submodule.smul_mem_smul hx hw_ker
-        have hker_bot : LinearMap.ker φ = ⊥ :=
-          Submodule.eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) (LinearMap.ker φ)
+          exact smul_mem_smul hx hw_ker
+        have hker_bot : ker φ = ⊥ :=
+          eq_bot_of_le_smul_of_le_jacobson_bot (maximalIdeal R) (ker φ)
             (IsNoetherian.noetherian _) hker_le
             (IsLocalRing.jacobson_eq_maximalIdeal (⊥ : Ideal R) bot_ne_top).ge
-        have hφ_inj : Function.Injective φ := LinearMap.ker_eq_bot.mp hker_bot
+        have hφ_inj : Function.Injective φ := ker_eq_bot.mp hker_bot
         exact hasFiniteProjRes_of_equiv (LinearEquiv.ofBijective φ ⟨hφ_inj, hφ_surj⟩)
           ⟨inferInstance, inferInstance⟩
       | succ k ihk =>
         intro M _ _ _ hregM hresM
         obtain ⟨r, g, hg⟩ := exists_finite_free_surj (R := R) M
         let G := Fin r → R
-        let L := LinearMap.ker g
+        let L := ker g
         let _ : IsNoetherian R G := isNoetherian_of_isNoetherianRing_of_finite R G
         let _ : Module.Finite R L := Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
         have hL_reg : ∀ y : L, x • y = 0 → y = 0 := fun y hy => by
           ext i
           have hi : x * y.val i = 0 := congrFun (congrArg Subtype.val hy) i
           exact (mul_eq_zero.mp hi).resolve_left hx_ne
-        let gq : ((R ⧸ I) ⊗[R] G) →ₗ[R ⧸ I] ((R ⧸ I) ⊗[R] M) := LinearMap.baseChange (R ⧸ I) g
-        have hgq_surj : Function.Surjective gq := LinearMap.lTensor_surjective (R ⧸ I) hg
+        let gq : ((R ⧸ I) ⊗[R] G) →ₗ[R ⧸ I] ((R ⧸ I) ⊗[R] M) := baseChange (R ⧸ I) g
+        have hgq_surj : Function.Surjective gq := lTensor_surjective (R ⧸ I) hg
         let _ : Module.Finite (R ⧸ I) ((R ⧸ I) ⊗[R] G) :=
           Module.Finite.equiv (baseChangeFinEquiv R (R ⧸ I) r).symm
         let _ : Module.Projective (R ⧸ I) ((R ⧸ I) ⊗[R] G) :=
           Module.Projective.of_equiv (baseChangeFinEquiv R (R ⧸ I) r).symm
-        have hker_gq : HasFiniteProjRes (R ⧸ I) k (LinearMap.ker gq) :=
+        have hker_gq : HasFiniteProjRes (R ⧸ I) k (ker gq) :=
           hasFiniteProjRes_ker_of_succ k ((R ⧸ I) ⊗[R] M) ((R ⧸ I) ⊗[R] G) gq hgq_surj hresM
-        let ιq : ((R ⧸ I) ⊗[R] L) →ₗ[R ⧸ I] LinearMap.ker gq :=
-          LinearMap.codRestrict (LinearMap.ker gq) (LinearMap.baseChange (R ⧸ I) L.subtype) (fun t => by
-            rw [LinearMap.mem_ker]
+        let ιq : ((R ⧸ I) ⊗[R] L) →ₗ[R ⧸ I] ker gq :=
+          codRestrict (ker gq) (baseChange (R ⧸ I) L.subtype) (fun t => by
+            rw [mem_ker]
             induction t using TensorProduct.induction_on with
             | zero => simp
             | tmul c y =>
-              simp only [LinearMap.baseChange_tmul, Submodule.coe_subtype, gq]
-              rw [LinearMap.mem_ker.mp y.property, TensorProduct.tmul_zero]
+              simp only [baseChange_tmul, coe_subtype, gq]
+              rw [mem_ker.mp y.property, TensorProduct.tmul_zero]
             | add t₁ t₂ ih₁ ih₂ => simp [ih₁, ih₂])
         have hιq_bij : Function.Bijective ιq := by
           constructor
@@ -833,42 +839,42 @@ theorem hasFiniteProjRes_of_isRegularLocalRing_aux (d : ℕ) :
               simp only [baseChangeFinEquiv, map_zero, Pi.zero_apply] at hev
               change (1 : R ⧸ I) * Ideal.Quotient.mk I (y.val i) = 0 at hev
               rw [one_mul] at hev
-              exact Ideal.Quotient.eq_zero_iff_mem.mp hev
-            choose w hw using fun i : Fin r => Ideal.mem_span_singleton.mp (hcoord i)
+              exact eq_zero_iff_mem.mp hev
+            choose w hw using fun i : Fin r => mem_span_singleton.mp (hcoord i)
             have hy_eq : y.val = x • w := by ext i; exact hw i
             have hw_L : w ∈ L := by
-              rw [LinearMap.mem_ker]
+              rw [mem_ker]
               apply hregM (g w)
               rw [← map_smul, ← hy_eq]
-              exact LinearMap.mem_ker.mp y.property
+              exact mem_ker.mp y.property
             have hy' : y = x • ⟨w, hw_L⟩ := Subtype.ext hy_eq
             rw [hy', ← TensorProduct.smul_tmul]
             have hx0 : x • (1 : R ⧸ I) = 0 := by
               rw [Algebra.smul_def, mul_one]
-              exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+              exact eq_zero_iff_mem.mpr (subset_span rfl)
             rw [hx0, TensorProduct.zero_tmul]
           · rintro ⟨u, hu⟩
             obtain ⟨v, rfl⟩ := exists_one_tmul_eq I u
-            have h0 : (1 : R ⧸ I) ⊗ₜ[R] g v = 0 := LinearMap.mem_ker.mp hu
+            have h0 : (1 : R ⧸ I) ⊗ₜ[R] g v = 0 := mem_ker.mp hu
             have hmemI : g v ∈ I • (⊤ : Submodule R M) :=
               mem_ideal_smul_top_of_one_tmul_eq_zero I h0
             have hex_m : ∃ m : M, x • m = g v := by
-              refine Submodule.smul_induction_on hmemI ?_ ?_
+              refine smul_induction_on hmemI ?_ ?_
               · intro a ha m _
-                obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp ha
+                obtain ⟨c, rfl⟩ := mem_span_singleton.mp ha
                 exact ⟨c • m, by rw [smul_smul]⟩
               · rintro _ _ ⟨m₁, rfl⟩ ⟨m₂, rfl⟩
                 exact ⟨m₁ + m₂, by rw [smul_add]⟩
             obtain ⟨m, hm⟩ := hex_m
             obtain ⟨w, rfl⟩ := hg m
             have hv_mem : v - x • w ∈ L := by
-              rw [LinearMap.mem_ker, map_sub, map_smul, hm, sub_self]
+              rw [mem_ker, map_sub, map_smul, hm, sub_self]
             refine ⟨(1 : R ⧸ I) ⊗ₜ[R] ⟨v - x • w, hv_mem⟩, Subtype.ext ?_⟩
             change (1 : R ⧸ I) ⊗ₜ[R] (v - x • w) = (1 : R ⧸ I) ⊗ₜ[R] v
             rw [TensorProduct.tmul_sub, ← TensorProduct.smul_tmul]
             have hx0 : x • (1 : R ⧸ I) = 0 := by
               rw [Algebra.smul_def, mul_one]
-              exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+              exact eq_zero_iff_mem.mpr (subset_span rfl)
             rw [hx0, TensorProduct.zero_tmul, sub_zero]
         have hresL : HasFiniteProjRes (R ⧸ I) k ((R ⧸ I) ⊗[R] L) :=
           hasFiniteProjRes_of_equiv (LinearEquiv.ofBijective ιq hιq_bij).symm hker_gq
@@ -916,7 +922,7 @@ lemma torZeroEquiv_naturality {R : Type} [CommRing R]
     (M : Type) [AddCommGroup M] [Module R M]
     {A B : Type} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
     (f : A →ₗ[R] B) (x : torMod R M A 0) :
-    torZeroEquiv R M B (torMap M f 0 x) = LinearMap.lTensor M f (torZeroEquiv R M A x) := by
+    torZeroEquiv R M B (torMap M f 0 x) = lTensor M f (torZeroEquiv R M A x) := by
   have hnat := (((tensoringLeft (ModuleCat.{0} R)).obj
     (ModuleCat.of R M)).leftDerivedZeroIsoSelf.hom.naturality (ModuleCat.ofHom f))
   exact congrArg (fun φ : torMod R M A 0 ⟶ ModuleCat.of R (M ⊗[R] B) => φ.hom x) hnat
@@ -1050,11 +1056,11 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
     [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
     (i : A →ₗ[R] B) (p : B →ₗ[R] C)
     (hi : Function.Injective i) (hp : Function.Surjective p)
-    (hip : LinearMap.range i = LinearMap.ker p) :
+    (hip : range i = ker p) :
     ∃ δ : ∀ n : ℕ, torMod R M C (n + 1) →ₗ[R] torMod R M A n,
-      (∀ n, Function.Exact (δ n) (torMap M i n)) ∧
-      (∀ n, Function.Exact (torMap M i n) (torMap M p n)) ∧
-      (∀ n, Function.Exact (torMap M p (n + 1)) (δ n)) := by
+      (∀ n, Exact (δ n) (torMap M i n)) ∧
+      (∀ n, Exact (torMap M i n) (torMap M p n)) ∧
+      (∀ n, Exact (torMap M p (n + 1)) (δ n)) := by
   let PA : ProjectiveResolution (ModuleCat.of R A) := projectiveResolution (ModuleCat.of R A)
   let PC : ProjectiveResolution (ModuleCat.of R C) := projectiveResolution (ModuleCat.of R C)
   have hPA_proj (n : ℕ) : Module.Projective R (PA.complex.X n) :=
@@ -1076,8 +1082,8 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
       (hx : (PX.π.f 0).hom x = 0) :
       ∃ y : PX.complex.X 1, (PX.complex.d 1 0).hom y = x := by
     -- Since PX.isColimitCokernelCofork is a colimit, the canonical quotient map factors through π.f 0!
-    let Q := PX.complex.X 0 ⧸ LinearMap.range (PX.complex.d 1 0).hom
-    let q : PX.complex.X 0 ⟶ ModuleCat.of R Q := ModuleCat.ofHom (LinearMap.range (PX.complex.d 1 0).hom).mkQ
+    let Q := PX.complex.X 0 ⧸ range (PX.complex.d 1 0).hom
+    let q : PX.complex.X 0 ⟶ ModuleCat.of R Q := ModuleCat.ofHom (range (PX.complex.d 1 0).hom).mkQ
     have hqw : (PX.complex.d 1 0 ≫ q) = 0 := by
       ext z; exact (Submodule.Quotient.mk_eq_zero _).mpr ⟨z, rfl⟩
     let desc : ModuleCat.of R X ⟶ ModuleCat.of R Q :=
@@ -1109,21 +1115,21 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
       (PC.complex.d_comp_d (n + 2) (n + 1) n)
   -- Lift εC to s0 : PC.X 0 → B with p ∘ s0 = εC
   let _ := hPC_proj 0
-  obtain ⟨s0, hs0⟩ := Module.projective_lifting_property p εC hp
+  obtain ⟨s0, hs0⟩ := projective_lifting_property p εC hp
   let εB : (PA.complex.X 0 × PC.complex.X 0) →ₗ[R] B := (i.comp εA).coprod s0
   -- Base lift h0 : PC.X 1 → PA.X 0
   have h_step0 : ∃ h0 : PC.complex.X 1 →ₗ[R] PA.complex.X 0,
       ∀ c : PC.complex.X 1, i (εA (h0 c)) + s0 ((PC.complex.d 1 0).hom c) = 0 := by
     let _ := hPC_proj 1
-    let neg_s0_dC : PC.complex.X 1 →ₗ[R] LinearMap.ker p :=
-      LinearMap.codRestrict (LinearMap.ker p) (-(s0.comp (PC.complex.d 1 0).hom)) (fun c => by
-        rw [LinearMap.mem_ker, LinearMap.neg_apply, map_neg, LinearMap.comp_apply]
+    let neg_s0_dC : PC.complex.X 1 →ₗ[R] ker p :=
+      codRestrict (ker p) (-(s0.comp (PC.complex.d 1 0).hom)) (fun c => by
+        rw [mem_ker, LinearMap.neg_apply, map_neg, LinearMap.comp_apply]
         have h1 : p (s0 ((PC.complex.d 1 0).hom c)) = εC ((PC.complex.d 1 0).hom c) :=
           LinearMap.congr_fun hs0 _
         rw [h1, hεC_comp, neg_zero])
-    let mapA : PA.complex.X 0 →ₗ[R] LinearMap.ker p :=
-      LinearMap.codRestrict (LinearMap.ker p) (i.comp εA) (fun a => by
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, ← LinearMap.mem_ker, ← hip]
+    let mapA : PA.complex.X 0 →ₗ[R] ker p :=
+      codRestrict (ker p) (i.comp εA) (fun a => by
+        rw [mem_ker, LinearMap.comp_apply, ← mem_ker, ← hip]
         exact ⟨εA a, rfl⟩)
     have hmapA_surj : Function.Surjective mapA := by
       rintro ⟨b, hb⟩
@@ -1131,7 +1137,7 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
       obtain ⟨a, rfl⟩ := hb
       obtain ⟨x, rfl⟩ := hεA_surj a
       exact ⟨x, rfl⟩
-    obtain ⟨h0, hh0⟩ := Module.projective_lifting_property mapA neg_s0_dC hmapA_surj
+    obtain ⟨h0, hh0⟩ := projective_lifting_property mapA neg_s0_dC hmapA_surj
     refine ⟨h0, fun c => ?_⟩
     have hc := congrArg Subtype.val (LinearMap.congr_fun hh0 c)
     change i (εA (h0 c)) = -(s0 ((PC.complex.d 1 0).hom c)) at hc
@@ -1145,9 +1151,9 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
           (PA.complex.d (n + 1) n).hom (hnxt c) + hcur ((PC.complex.d (n + 2) (n + 1)).hom c) = 0 := by
     intro n hcur hpre
     let _ := hPC_proj (n + 2)
-    let targ : PC.complex.X (n + 2) →ₗ[R] LinearMap.range (PA.complex.d (n + 1) n).hom :=
-      LinearMap.codRestrict _ (-(hcur.comp (PC.complex.d (n + 2) (n + 1)).hom)) (fun c => hpre c)
-    obtain ⟨hnxt, hhnxt⟩ := Module.projective_lifting_property
+    let targ : PC.complex.X (n + 2) →ₗ[R] range (PA.complex.d (n + 1) n).hom :=
+      codRestrict _ (-(hcur.comp (PC.complex.d (n + 2) (n + 1)).hom)) (fun c => hpre c)
+    obtain ⟨hnxt, hhnxt⟩ := projective_lifting_property
       (LinearMap.rangeRestrict (PA.complex.d (n + 1) n).hom) targ
       (LinearMap.surjective_rangeRestrict _)
     refine ⟨hnxt, fun c => ?_⟩
@@ -1214,7 +1220,7 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
     ChainComplex.of (fun n => ModuleCat.of R (PA.complex.X n × PC.complex.X n)) dB hdB_sq
   -- Short exact sequence of chain complexes 0 → PA → KB → PC → 0
   let ιK : PA.complex ⟶ KB :=
-    { f := fun n => ModuleCat.ofHom (LinearMap.inl R (PA.complex.X n) (PC.complex.X n))
+    { f := fun n => ModuleCat.ofHom (inl R (PA.complex.X n) (PC.complex.X n))
       comm' := fun n m hnm => by
         cases hnm
         apply ModuleCat.hom_ext
@@ -1247,8 +1253,8 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
   have hps0 (c : PC.complex.X 0) : p (s0 c) = εC c := LinearMap.congr_fun hs0 c
   have hεB_surj : Function.Surjective εB := fun b => by
     obtain ⟨c, hc⟩ := hεC_surj (p b)
-    have hker : b - s0 c ∈ LinearMap.ker p := by
-      rw [LinearMap.mem_ker, map_sub, hps0 c, hc, sub_self]
+    have hker : b - s0 c ∈ ker p := by
+      rw [mem_ker, map_sub, hps0 c, hc, sub_self]
     rw [← hip] at hker
     obtain ⟨a0, ha0⟩ := hker
     obtain ⟨a, rfl⟩ := hεA_surj a0
@@ -1266,7 +1272,7 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
       have hp0 := congrArg p hx
       rw [map_add, map_zero, hps0 c] at hp0
       have hi0 : p (i (εA a)) = 0 := by
-        rw [← LinearMap.mem_ker, ← hip]; exact ⟨εA a, rfl⟩
+        rw [← mem_ker, ← hip]; exact ⟨εA a, rfl⟩
       rw [hi0, zero_add] at hp0
       exact hp0
     obtain ⟨c1, hc1⟩ := hεC_exact c hpc
@@ -1325,7 +1331,7 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
     change εC c = p (εB (a, c))
     simp only [εB, LinearMap.coprod_apply, map_add, LinearMap.comp_apply]
     have hi0 : p (i (εA a)) = 0 := by
-      rw [← LinearMap.mem_ker, ← hip]; exact ⟨εA a, rfl⟩
+      rw [← mem_ker, ← hip]; exact ⟨εA a, rfl⟩
     rw [hi0, zero_add, hps0 c]
   let F := (tensoringLeft (ModuleCat.{0} R)).obj (ModuleCat.of R M)
   let SM : ShortComplex (ChainComplex (ModuleCat.{0} R) ℕ) :=
@@ -1335,7 +1341,7 @@ lemma horseshoe_tor_les {R : Type} [CommRing R]
     intro n
     let split_n : (SK.map (HomologicalComplex.eval _ _ n)).Splitting :=
       { r := ModuleCat.ofHom (LinearMap.fst R (PA.complex.X n) (PC.complex.X n))
-        s := ModuleCat.ofHom (LinearMap.inr R (PA.complex.X n) (PC.complex.X n))
+        s := ModuleCat.ofHom (inr R (PA.complex.X n) (PC.complex.X n))
         f_r := by apply ModuleCat.hom_ext; apply LinearMap.ext; intro a; rfl
         s_g := by apply ModuleCat.hom_ext; apply LinearMap.ext; intro c; rfl
         id := by
@@ -1439,9 +1445,9 @@ lemma tor_subsingleton_of_hasFiniteProjRes {R : Type} [CommRing R]
     intro N _ _ hres i hi
     obtain ⟨P, _, _, _, hprojP, f, hf, hK⟩ := hres
     obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : i ≠ 0)
-    obtain ⟨δ, hδ_ex, _, hp_ex⟩ := horseshoe_tor_les M (LinearMap.ker f).subtype f
-      (LinearMap.ker f).injective_subtype hf (by simp)
-    have hK_sub : Subsingleton (torMod R M (LinearMap.ker f) k) := ih _ hK k (by omega)
+    obtain ⟨δ, hδ_ex, _, hp_ex⟩ := horseshoe_tor_les M (ker f).subtype f
+      (ker f).injective_subtype hf (by simp)
+    have hK_sub : Subsingleton (torMod R M (ker f) k) := ih _ hK k (by omega)
     have hP_sub : Subsingleton (torMod R M P (k + 1)) := tor_succ_subsingleton_of_projective M P k
     refine ⟨fun x y => ?_⟩
     have h0 : δ k (x - y) = 0 := Subsingleton.elim _ _
@@ -1455,31 +1461,31 @@ lemma module_finite_tensor_of_finite {R : Type} [CommRing R]
     [AddCommGroup N] [Module R N] [Module.Finite R N] :
     Module.Finite R (M ⊗[R] N) := by
   obtain ⟨r, g, hg⟩ := exists_finite_free_surj (R := R) N
-  have hsurj : Function.Surjective (LinearMap.lTensor M g) :=
-    LinearMap.lTensor_surjective M hg
+  have hsurj : Function.Surjective (lTensor M g) :=
+    lTensor_surjective M hg
   let φ : (Fin r → M) →ₗ[R] (M ⊗[R] (Fin r → R)) :=
     { toFun := fun u => ∑ j : Fin r, u j ⊗ₜ[R] Pi.single j (1 : R)
       map_add' := fun u v => by simp [TensorProduct.add_tmul, Finset.sum_add_distrib]
       map_smul' := fun c u => by
-        simp only [Pi.smul_apply, Finset.smul_sum, RingHom.id_apply]
-        refine Finset.sum_congr rfl fun j _ => ?_
+        simp only [Pi.smul_apply, smul_sum, RingHom.id_apply]
+        refine sum_congr rfl fun j _ => ?_
         rw [TensorProduct.smul_tmul'] }
   have hφ_surj : Function.Surjective φ := fun t => by
     induction t using TensorProduct.induction_on with
     | zero => exact ⟨0, by simp [φ]⟩
     | tmul m v =>
       refine ⟨fun j => v j • m, ?_⟩
-      simp only [φ, LinearMap.coe_mk, AddHom.coe_mk]
+      simp only [φ, coe_mk, AddHom.coe_mk]
       have hv : v = ∑ j : Fin r, v j • Pi.single j (1 : R) := by
         ext k; simp [Finset.sum_apply, Pi.single_apply]
       conv_rhs => rw [hv, TensorProduct.tmul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
+      refine sum_congr rfl fun j _ => ?_
       rw [TensorProduct.smul_tmul]
     | add t₁ t₂ ih₁ ih₂ =>
       obtain ⟨u₁, hu₁⟩ := ih₁
       obtain ⟨u₂, hu₂⟩ := ih₂
       exact ⟨u₁ + u₂, by rw [map_add, hu₁, hu₂]⟩
-  exact Module.Finite.of_surjective ((LinearMap.lTensor M g).comp φ) (hsurj.comp hφ_surj)
+  exact Module.Finite.of_surjective ((lTensor M g).comp φ) (hsurj.comp hφ_surj)
 
 lemma tor_finite_of_hasFiniteProjRes {R : Type} [CommRing R] [IsNoetherianRing R]
     (M : Type) [AddCommGroup M] [Module R M] [Module.Finite R M] :
@@ -1507,8 +1513,8 @@ lemma tor_finite_of_hasFiniteProjRes {R : Type} [CommRing R] [IsNoetherianRing R
       let _ : Module.Finite R (M ⊗[R] N) := module_finite_tensor_of_finite M N
       exact Module.Finite.equiv (torZeroEquiv R M N).symm
     | succ k =>
-      obtain ⟨δ, _, _, hp_ex⟩ := horseshoe_tor_les M (LinearMap.ker f).subtype f
-        (LinearMap.ker f).injective_subtype hf (by simp)
+      obtain ⟨δ, _, _, hp_ex⟩ := horseshoe_tor_les M (ker f).subtype f
+        (ker f).injective_subtype hf (by simp)
       have _ : Subsingleton (torMod R M P (k + 1)) := tor_succ_subsingleton_of_projective M P k
       have hδ_inj : Function.Injective (δ k) := by
         rw [injective_iff_map_eq_zero]
@@ -1516,12 +1522,12 @@ lemma tor_finite_of_hasFiniteProjRes {R : Type} [CommRing R] [IsNoetherianRing R
         obtain ⟨z, hz⟩ := (hp_ex k x).mp hx
         rw [Subsingleton.elim z 0, map_zero] at hz
         exact hz.symm
-      have _ : Module.Finite R (torMod R M (LinearMap.ker f) k) := ih _ hK k
-      let _ : IsNoetherian R (torMod R M (LinearMap.ker f) k) :=
+      have _ : Module.Finite R (torMod R M (ker f) k) := ih _ hK k
+      let _ : IsNoetherian R (torMod R M (ker f) k) :=
         isNoetherian_of_isNoetherianRing_of_finite R _
-      let e : torMod R M N (k + 1) ≃ₗ[R] LinearMap.range (δ k) :=
+      let e : torMod R M N (k + 1) ≃ₗ[R] range (δ k) :=
         LinearEquiv.ofInjective (δ k) hδ_inj
-      let _ : Module.Finite R (LinearMap.range (δ k)) :=
+      let _ : Module.Finite R (range (δ k)) :=
         Module.Finite.iff_fg.mpr (IsNoetherian.noetherian _)
       exact Module.Finite.equiv e.symm
 
@@ -1634,8 +1640,8 @@ lemma length_ne_top_of_annihilated_radical_eq_maximalIdeal
     {I : Ideal S} (hI : I.radical = maximalIdeal S)
     {X : Type} [AddCommGroup X] [Module S X] [Module.Finite S X]
     (hann : ∀ a ∈ I, ∀ x : X, a • x = 0) :
-    Module.length S X ≠ ⊤ := by
-  have hI_le : I ≤ maximalIdeal S := hI ▸ Ideal.le_radical
+    length S X ≠ ⊤ := by
+  have hI_le : I ≤ maximalIdeal S := hI ▸ le_radical
   have hI_ne : I ≠ ⊤ := fun h => (maximalIdeal.isMaximal S).ne_top (top_unique (h ▸ hI_le))
   let _ : Nontrivial (S ⧸ I) := Ideal.Quotient.nontrivial_iff.mpr hI_ne
   have hkd0 : Ring.KrullDimLE 0 (S ⧸ I) := by
@@ -1646,7 +1652,7 @@ lemma length_ne_top_of_annihilated_radical_eq_maximalIdeal
     have hIq : I ≤ q := by
       intro a ha
       change Ideal.Quotient.mk I a ∈ p
-      rw [Ideal.Quotient.eq_zero_iff_mem.mpr ha]
+      rw [eq_zero_iff_mem.mpr ha]
       exact zero_mem p
     have hm_le_q : maximalIdeal S ≤ q := by
       rw [← hI]
@@ -1655,7 +1661,7 @@ lemma length_ne_top_of_annihilated_radical_eq_maximalIdeal
       le_antisymm (IsLocalRing.le_maximalIdeal hq_prime.ne_top) hm_le_q
     have hq_max : q.IsMaximal := hq_eq ▸ maximalIdeal.isMaximal S
     rw [Ideal.isMaximal_iff]
-    refine ⟨fun h1 => hp.ne_top (Ideal.eq_top_of_isUnit_mem p h1 isUnit_one), fun J x hJp hxp hxJ => ?_⟩
+    refine ⟨fun h1 => hp.ne_top (eq_top_of_isUnit_mem p h1 isUnit_one), fun J x hJp hxp hxJ => ?_⟩
     have hqJ : q ≤ J.comap (Ideal.Quotient.mk I) := fun a ha => hJp ha
     obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective x
     have hyq : y ∉ q := hxp
@@ -1663,11 +1669,11 @@ lemma length_ne_top_of_annihilated_radical_eq_maximalIdeal
     have hJ_top : J.comap (Ideal.Quotient.mk I) = ⊤ := by
       by_contra hne
       exact hyq (hq_max.eq_of_le hne hqJ ▸ hyJ)
-    have h1 : (1 : S) ∈ J.comap (Ideal.Quotient.mk I) := hJ_top ▸ Submodule.mem_top
+    have h1 : (1 : S) ∈ J.comap (Ideal.Quotient.mk I) := hJ_top ▸ mem_top
     exact h1
   let _ : IsArtinianRing (S ⧸ I) := IsNoetherianRing.isArtinianRing_of_krullDimLE_zero
   let _ : Module (S ⧸ I) X :=
-    Module.compHom X (Ideal.Quotient.lift I (Module.toAddMonoidEnd S X)
+    compHom X (Ideal.Quotient.lift I (toAddMonoidEnd S X)
       (fun a ha => AddMonoidHom.ext fun x => hann a ha x))
   have hst : IsScalarTower S (S ⧸ I) X :=
     ⟨fun s c x => by
@@ -1679,8 +1685,8 @@ lemma length_ne_top_of_annihilated_radical_eq_maximalIdeal
   let _ : IsArtinian (S ⧸ I) X := by
     obtain ⟨r, g, hg⟩ := exists_finite_free_surj (R := S ⧸ I) X
     exact isArtinian_of_surjective (Fin r → S ⧸ I) g hg
-  rw [Module.length_eq_of_surjective (S := S) (R := S ⧸ I) (M := X) Ideal.Quotient.mk_surjective]
-  exact Module.length_ne_top
+  rw [length_eq_of_surjective (S := S) (R := S ⧸ I) (M := X) Ideal.Quotient.mk_surjective]
+  exact length_ne_top
 
 end TorLES
 
@@ -1691,11 +1697,11 @@ lemma length_nat_add_of_exact {R : Type} [CommRing R]
     {A B C : Type} [AddCommGroup A] [Module R A]
     [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
     (f : A →ₗ[R] B) (g : B →ₗ[R] C)
-    (hf : Function.Injective f) (hg : Function.Surjective g) (hex : Function.Exact f g)
-    (hA : Module.length R A ≠ ⊤) (hC : Module.length R C ≠ ⊤) :
-    Module.length R B ≠ ⊤ ∧
-      (Module.length R B).toNat = (Module.length R A).toNat + (Module.length R C).toNat := by
-  have heq := Module.length_eq_add_of_exact f g hf hg hex
+    (hf : Function.Injective f) (hg : Function.Surjective g) (hex : Exact f g)
+    (hA : length R A ≠ ⊤) (hC : length R C ≠ ⊤) :
+    length R B ≠ ⊤ ∧
+      (length R B).toNat = (length R A).toNat + (length R C).toNat := by
+  have heq := length_eq_add_of_exact f g hf hg hex
   rw [← ENat.natCast_toNat hA, ← ENat.natCast_toNat hC, ← Nat.cast_add] at heq
   rw [heq]
   exact ⟨ENat.natCast_ne_top _, ENat.toNat_natCast _⟩
@@ -1705,28 +1711,28 @@ length equal to `ℓ(range f) + ℓ(range g)`. -/
 lemma length_nat_of_exact_middle {R : Type} [CommRing R]
     {A B C : Type} [AddCommGroup A] [Module R A]
     [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
-    (f : A →ₗ[R] B) (g : B →ₗ[R] C) (hex : Function.Exact f g)
-    (hA : Module.length R A ≠ ⊤) (hC : Module.length R C ≠ ⊤) :
-    Module.length R B ≠ ⊤ ∧
-      Module.length R (LinearMap.range f) ≠ ⊤ ∧
-      Module.length R (LinearMap.range g) ≠ ⊤ ∧
-      (Module.length R B).toNat =
-        (Module.length R (LinearMap.range f)).toNat +
-          (Module.length R (LinearMap.range g)).toNat := by
-  have hrf_le : Module.length R (LinearMap.range f) ≤ Module.length R A :=
-    Module.length_le_of_surjective f.rangeRestrict f.surjective_rangeRestrict
-  have hrf_fin : Module.length R (LinearMap.range f) ≠ ⊤ :=
+    (f : A →ₗ[R] B) (g : B →ₗ[R] C) (hex : Exact f g)
+    (hA : length R A ≠ ⊤) (hC : length R C ≠ ⊤) :
+    length R B ≠ ⊤ ∧
+      length R (range f) ≠ ⊤ ∧
+      length R (range g) ≠ ⊤ ∧
+      (length R B).toNat =
+        (length R (range f)).toNat +
+          (length R (range g)).toNat := by
+  have hrf_le : length R (range f) ≤ length R A :=
+    length_le_of_surjective f.rangeRestrict f.surjective_rangeRestrict
+  have hrf_fin : length R (range f) ≠ ⊤ :=
     ne_top_of_le_ne_top hA hrf_le
-  have hrg_le : Module.length R (LinearMap.range g) ≤ Module.length R C :=
-    Module.length_le_of_injective (LinearMap.range g).subtype (Submodule.subtype_injective _)
-  have hrg_fin : Module.length R (LinearMap.range g) ≠ ⊤ :=
+  have hrg_le : length R (range g) ≤ length R C :=
+    length_le_of_injective (range g).subtype (subtype_injective _)
+  have hrg_fin : length R (range g) ≠ ⊤ :=
     ne_top_of_le_ne_top hC hrg_le
-  have hker_eq : LinearMap.ker g = LinearMap.range f := LinearMap.exact_iff.mp hex
-  have hkeq : Module.length R (LinearMap.ker g) = Module.length R (LinearMap.range f) :=
+  have hker_eq : ker g = range f := exact_iff.mp hex
+  have hkeq : length R (ker g) = length R (range f) :=
     (LinearEquiv.ofEq _ _ hker_eq).length_eq
-  have hker_fin : Module.length R (LinearMap.ker g) ≠ ⊤ := hkeq ▸ hrf_fin
-  have hB := length_nat_add_of_exact (LinearMap.ker g).subtype g.rangeRestrict
-    (Submodule.subtype_injective _) g.surjective_rangeRestrict
+  have hker_fin : length R (ker g) ≠ ⊤ := hkeq ▸ hrf_fin
+  have hB := length_nat_add_of_exact (ker g).subtype g.rangeRestrict
+    (subtype_injective _) g.surjective_rangeRestrict
     (fun b => by
       constructor
       · intro hb
@@ -1746,48 +1752,48 @@ lemma length_ker_coker_comp {R : Type} [CommRing R]
     {A B C : Type} [AddCommGroup A] [Module R A]
     [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
     (α : A →ₗ[R] B) (β : B →ₗ[R] C)
-    (hka : Module.length R (LinearMap.ker α) ≠ ⊤)
-    (hkb : Module.length R (LinearMap.ker β) ≠ ⊤)
-    (hca : Module.length R (B ⧸ LinearMap.range α) ≠ ⊤) :
-    let J : Submodule R (LinearMap.range β) :=
-      (LinearMap.range (β.comp α)).comap (LinearMap.range β).subtype
-    Module.length R (LinearMap.ker (β.comp α)) ≠ ⊤ ∧
-    Module.length R (LinearMap.range β ⧸ J) ≠ ⊤ ∧
-    (Module.length R (LinearMap.ker (β.comp α))).toNat +
-        (Module.length R (B ⧸ LinearMap.range α)).toNat =
-      (Module.length R (LinearMap.ker α)).toNat +
-        (Module.length R (LinearMap.ker β)).toNat +
-        (Module.length R (LinearMap.range β ⧸ J)).toNat := by
+    (hka : length R (ker α) ≠ ⊤)
+    (hkb : length R (ker β) ≠ ⊤)
+    (hca : length R (B ⧸ range α) ≠ ⊤) :
+    let J : Submodule R (range β) :=
+      (range (β.comp α)).comap (range β).subtype
+    length R (ker (β.comp α)) ≠ ⊤ ∧
+    length R (range β ⧸ J) ≠ ⊤ ∧
+    (length R (ker (β.comp α))).toNat +
+        (length R (B ⧸ range α)).toNat =
+      (length R (ker α)).toNat +
+        (length R (ker β)).toNat +
+        (length R (range β ⧸ J)).toNat := by
   intro J
-  let K : Submodule R B := LinearMap.ker β
-  let I : Submodule R B := LinearMap.range α
+  let K : Submodule R B := ker β
+  let I : Submodule R B := range α
   let IK : Submodule R K := I.comap K.subtype
-  have hIK_fin : Module.length R IK ≠ ⊤ :=
-    ne_top_of_le_ne_top hkb (Module.length_le_of_injective IK.subtype (Submodule.subtype_injective _))
-  have hK_quot_fin : Module.length R (K ⧸ IK) ≠ ⊤ :=
-    ne_top_of_le_ne_top hkb (Module.length_le_of_surjective IK.mkQ (Submodule.mkQ_surjective _))
+  have hIK_fin : length R IK ≠ ⊤ :=
+    ne_top_of_le_ne_top hkb (length_le_of_injective IK.subtype (subtype_injective _))
+  have hK_quot_fin : length R (K ⧸ IK) ≠ ⊤ :=
+    ne_top_of_le_ne_top hkb (length_le_of_surjective IK.mkQ (mkQ_surjective _))
   have hK_split := length_nat_add_of_exact IK.subtype IK.mkQ
-    (Submodule.subtype_injective _) (Submodule.mkQ_surjective _)
+    (subtype_injective _) (mkQ_surjective _)
     (LinearMap.exact_subtype_mkQ IK) hIK_fin hK_quot_fin
   -- SES A: 0 → ker α → ker (β ∘ α) → IK → 0
-  let incl : LinearMap.ker α →ₗ[R] LinearMap.ker (β.comp α) :=
-    LinearMap.codRestrict (LinearMap.ker (β.comp α)) (LinearMap.ker α).subtype (fun x => by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype,
-        LinearMap.mem_ker.mp x.2, map_zero])
-  let proj : LinearMap.ker (β.comp α) →ₗ[R] IK :=
-    LinearMap.codRestrict IK
-      (LinearMap.codRestrict K (α.comp (LinearMap.ker (β.comp α)).subtype) (fun x => x.2))
+  let incl : ker α →ₗ[R] ker (β.comp α) :=
+    codRestrict (ker (β.comp α)) (ker α).subtype (fun x => by
+      rw [mem_ker, LinearMap.comp_apply, coe_subtype,
+        mem_ker.mp x.2, map_zero])
+  let proj : ker (β.comp α) →ₗ[R] IK :=
+    codRestrict IK
+      (codRestrict K (α.comp (ker (β.comp α)).subtype) (fun x => x.2))
       (fun x => ⟨x.1, rfl⟩)
   have hincl_inj : Function.Injective incl := fun x y h =>
-    Subtype.ext (congrArg (fun u : LinearMap.ker (β.comp α) => u.1) h)
+    Subtype.ext (congrArg (fun u : ker (β.comp α) => u.1) h)
   have hproj_surj : Function.Surjective proj := by
     rintro ⟨⟨b, hbK⟩, ⟨a, ha⟩⟩
-    have ha_ker : a ∈ LinearMap.ker (β.comp α) := by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, ha]
+    have ha_ker : a ∈ ker (β.comp α) := by
+      rw [mem_ker, LinearMap.comp_apply, ha]
       exact hbK
     refine ⟨⟨a, ha_ker⟩, ?_⟩
     apply Subtype.ext; apply Subtype.ext; exact ha
-  have hexA : Function.Exact incl proj := fun x => by
+  have hexA : Exact incl proj := fun x => by
     constructor
     · intro hx
       have h0 : α x.1 = 0 := congrArg (fun u => u.1.1) hx
@@ -1796,21 +1802,21 @@ lemma length_ker_coker_comp {R : Type} [CommRing R]
       apply Subtype.ext; apply Subtype.ext; exact ha
   have hA_split := length_nat_add_of_exact incl proj hincl_inj hproj_surj hexA hka hIK_fin
   -- SES B: 0 → K ⧸ IK → B ⧸ I → range β ⧸ J → 0
-  let φ : (B ⧸ I) →ₗ[R] (LinearMap.range β ⧸ J) :=
+  let φ : (B ⧸ I) →ₗ[R] (range β ⧸ J) :=
     I.liftQ (J.mkQ.comp β.rangeRestrict) (by
       rintro b ⟨a, rfl⟩
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+      rw [mem_ker, LinearMap.comp_apply, mkQ_apply,
         Submodule.Quotient.mk_eq_zero]
       exact ⟨a, rfl⟩)
   have hφ_surj : Function.Surjective φ := by
     intro y
     obtain ⟨⟨c, ⟨b, rfl⟩⟩, rfl⟩ := Submodule.Quotient.mk_surjective J y
     exact ⟨Submodule.Quotient.mk b, rfl⟩
-  have hqJ_fin : Module.length R (LinearMap.range β ⧸ J) ≠ ⊤ :=
-    ne_top_of_le_ne_top hca (Module.length_le_of_surjective φ hφ_surj)
+  have hqJ_fin : length R (range β ⧸ J) ≠ ⊤ :=
+    ne_top_of_le_ne_top hca (length_le_of_surjective φ hφ_surj)
   let ψ : (K ⧸ IK) →ₗ[R] (B ⧸ I) :=
     IK.liftQ (I.mkQ.comp K.subtype) (fun k hk => by
-      rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.coe_subtype, Submodule.mkQ_apply,
+      rw [mem_ker, LinearMap.comp_apply, coe_subtype, mkQ_apply,
         Submodule.Quotient.mk_eq_zero]
       exact hk)
   have hψ_inj : Function.Injective ψ := by
@@ -1819,7 +1825,7 @@ lemma length_ker_coker_comp {R : Type} [CommRing R]
     obtain ⟨k, rfl⟩ := Submodule.Quotient.mk_surjective IK u
     rw [Submodule.Quotient.mk_eq_zero]
     exact (Submodule.Quotient.mk_eq_zero I).mp hu
-  have hexB : Function.Exact ψ φ := by
+  have hexB : Exact ψ φ := by
     intro u
     obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective I u
     constructor
@@ -1827,7 +1833,7 @@ lemma length_ker_coker_comp {R : Type} [CommRing R]
       have hmem : β.rangeRestrict b ∈ J := (Submodule.Quotient.mk_eq_zero J).mp hu
       obtain ⟨a, ha⟩ := hmem
       have hk : b - α a ∈ K := by
-        rw [LinearMap.mem_ker, map_sub]
+        rw [mem_ker, map_sub]
         exact sub_eq_zero.mpr ha.symm
       refine ⟨Submodule.Quotient.mk ⟨b - α a, hk⟩, ?_⟩
       change Submodule.Quotient.mk (b - α a) = Submodule.Quotient.mk b
@@ -1867,8 +1873,8 @@ lemma projective_baseChange {S R X : Type} [CommRing S] [CommRing R] [Algebra S 
     [AddCommGroup X] [Module S X] [Module.Projective S X] :
     Module.Projective R (R ⊗[S] X) := by
   refine Module.Projective.of_lifting_property' fun {A B} _ _ _ _ f g hf => ?_
-  let _ : Module S A := Module.compHom A (algebraMap S R)
-  let _ : Module S B := Module.compHom B (algebraMap S R)
+  let _ : Module S A := compHom A (algebraMap S R)
+  let _ : Module S B := compHom B (algebraMap S R)
   have _ : IsScalarTower S R A := ⟨fun s r a => by
     rw [Algebra.smul_def, mul_smul]; rfl⟩
   have _ : IsScalarTower S R B := ⟨fun s r b => by
@@ -1881,7 +1887,7 @@ lemma projective_baseChange {S R X : Type} [CommRing S] [CommRing R] [Algebra S 
         rw [← TensorProduct.smul_tmul, Algebra.smul_def, mul_one,
           ← mul_one (algebraMap S R s), ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul,
           smul_eq_mul, mul_one] }
-  obtain ⟨hS, hhS⟩ := Module.projective_lifting_property (f.restrictScalars S) gS hf
+  obtain ⟨hS, hhS⟩ := projective_lifting_property (f.restrictScalars S) gS hf
   let h : (R ⊗[S] X) →ₗ[R] A := liftBaseChange hS
   refine ⟨h, ?_⟩
   apply TensorProduct.AlgebraTensorModule.ext
@@ -1896,7 +1902,7 @@ lemma smul_injective_of_projective_domain {S X : Type} [CommRing S] [IsDomain S]
     [AddCommGroup X] [Module S X] [Module.Projective S X]
     {g : S} (hg : g ≠ 0) :
     Function.Injective (fun x : X => g • x) := by
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property
+  obtain ⟨s, hs⟩ := projective_lifting_property
     (Finsupp.linearCombination S (id : X → X)) LinearMap.id
     (Finsupp.linearCombination_id_surjective S X)
   intro x y hxy
@@ -1917,13 +1923,13 @@ lemma smul_injective_of_projective_domain {S X : Type} [CommRing S] [IsDomain S]
 /-- Concrete homology at `0` of a chain complex in `ModuleCat R` as `X_0 ⧸ range (d 1 0)`. -/
 lemma homology_zero_equiv_quot_range {R : Type} [CommRing R]
     (K : ChainComplex (ModuleCat.{0} R) ℕ) :
-    Nonempty (K.homology 0 ≃ₗ[R] (K.X 0 ⧸ LinearMap.range (K.d 1 0).hom)) := by
+    Nonempty (K.homology 0 ≃ₗ[R] (K.X 0 ⧸ range (K.d 1 0).hom)) := by
   have hg0 : (K.sc' 1 0 0).g = 0 := K.shape 0 0 (by simp)
   have _ : IsIso (K.sc' 1 0 0).homologyι := ShortComplex.isIso_homologyι (K.sc' 1 0 0) hg0
   let e1 : K.homology 0 ≅ (K.sc' 1 0 0).homology :=
     K.homologyIsoSc' 1 0 0 (ChainComplex.prev ℕ 0) ChainComplex.next_nat_zero
   let e2 : (K.sc' 1 0 0).homology ≅ (K.sc' 1 0 0).opcycles := asIso (K.sc' 1 0 0).homologyι
-  let e3 : (K.sc' 1 0 0).opcycles ≅ ModuleCat.of R (K.X 0 ⧸ LinearMap.range (K.d 1 0).hom) :=
+  let e3 : (K.sc' 1 0 0).opcycles ≅ ModuleCat.of R (K.X 0 ⧸ range (K.d 1 0).hom) :=
     (K.sc' 1 0 0).moduleCatOpcyclesIso
   exact ⟨(e1 ≪≫ e2 ≪≫ e3).toLinearEquiv⟩
 
@@ -1938,15 +1944,15 @@ lemma homology_succ_equiv_of_iso {R : Type} [CommRing R]
     (hf : ∀ x, e₁ (f x) = (K.d (k + 2) (k + 1)).hom (e₂ x))
     (hg : ∀ x, e₀ (g x) = (K.d (k + 1) k).hom (e₁ x)) :
     Nonempty (K.homology (k + 1) ≃ₗ[R]
-      (LinearMap.ker g ⧸ (LinearMap.range f).comap (LinearMap.ker g).subtype)) := by
+      (ker g ⧸ (range f).comap (ker g).subtype)) := by
   let eH : K.homology (k + 1) ≅ (K.sc' (k + 2) (k + 1) k).moduleCatLeftHomologyData.H :=
     K.homologyIsoSc' (k + 2) (k + 1) k (ChainComplex.prev ℕ (k + 1)) (ChainComplex.next_nat_succ k) ≪≫
       (K.sc' (k + 2) (k + 1) k).moduleCatHomologyIso
-  let eKer : LinearMap.ker g ≃ₗ[R] LinearMap.ker (K.d (k + 1) k).hom :=
+  let eKer : ker g ≃ₗ[R] ker (K.d (k + 1) k).hom :=
     { toFun := fun x => ⟨e₁ x.1, by
-        rw [LinearMap.mem_ker, ← hg x.1, x.2, map_zero]⟩
+        rw [mem_ker, ← hg x.1, x.2, map_zero]⟩
       invFun := fun y => ⟨e₁.symm y.1, by
-        rw [LinearMap.mem_ker]
+        rw [mem_ker]
         apply e₀.injective
         rw [map_zero, hg, e₁.apply_symm_apply]
         exact y.2⟩
@@ -1954,8 +1960,8 @@ lemma homology_succ_equiv_of_iso {R : Type} [CommRing R]
       map_smul' := fun r x => Subtype.ext (map_smul e₁ r x.1)
       left_inv := fun x => Subtype.ext (e₁.symm_apply_apply x.1)
       right_inv := fun y => Subtype.ext (e₁.apply_symm_apply y.1) }
-  have hsub : Submodule.map eKer.toLinearMap ((LinearMap.range f).comap (LinearMap.ker g).subtype) =
-      LinearMap.range (K.sc' (k + 2) (k + 1) k).moduleCatToCycles := by
+  have hsub : Submodule.map eKer.toLinearMap ((range f).comap (ker g).subtype) =
+      range (K.sc' (k + 2) (k + 1) k).moduleCatToCycles := by
     ext ⟨y, hy⟩
     constructor
     · rintro ⟨⟨x, hx⟩, ⟨a, ha⟩, heq⟩
@@ -1966,8 +1972,8 @@ lemma homology_succ_equiv_of_iso {R : Type} [CommRing R]
     · rintro ⟨z, hz⟩
       have hz' : (K.d (k + 2) (k + 1)).hom z = y := congrArg Subtype.val hz
       let z' : K.X (k + 2) := z
-      have hker_f : f (e₂.symm z') ∈ LinearMap.ker g := by
-        rw [LinearMap.mem_ker]
+      have hker_f : f (e₂.symm z') ∈ ker g := by
+        rw [mem_ker]
         apply e₀.injective
         rw [map_zero, hg, hf, e₂.apply_symm_apply z']
         change (K.d (k + 1) k).hom ((K.d (k + 2) (k + 1)).hom z) = 0
@@ -1978,7 +1984,7 @@ lemma homology_succ_equiv_of_iso {R : Type} [CommRing R]
       rw [hf, e₂.apply_symm_apply z']
       exact hz'
   let eQ := Submodule.quotEquivOfEq _ _ hsub
-  let eQuot : (LinearMap.ker g ⧸ (LinearMap.range f).comap (LinearMap.ker g).subtype) ≃ₗ[R]
+  let eQuot : (ker g ⧸ (range f).comap (ker g).subtype) ≃ₗ[R]
       (K.sc' (k + 2) (k + 1) k).moduleCatLeftHomologyData.H :=
     (Submodule.Quotient.equiv _ _ eKer rfl).trans eQ
   exact ⟨eH.toLinearEquiv.trans eQuot.symm⟩
@@ -2020,7 +2026,7 @@ noncomputable def baseChangeTensorEquiv
           rw [smul_comm] }
   let bwdS : (M ⊗[S] X) →ₗ[S] (M ⊗[R] (R ⊗[S] X)) :=
     TensorProduct.lift
-      (LinearMap.mk₂ S (fun m x => m ⊗ₜ[R] ((1 : R) ⊗ₜ[S] x))
+      (mk₂ S (fun m x => m ⊗ₜ[R] ((1 : R) ⊗ₜ[S] x))
         (fun m₁ m₂ x => TensorProduct.add_tmul m₁ m₂ _)
         (fun s m x => (TensorProduct.smul_tmul' s m ((1 : R) ⊗ₜ[S] x)).symm)
         (fun m x₁ x₂ => by rw [TensorProduct.tmul_add, TensorProduct.tmul_add])
@@ -2058,8 +2064,8 @@ lemma baseChangeTensorEquiv_comm
     [AddCommGroup X] [Module S X] [AddCommGroup Y] [Module S Y]
     (hsurj : Function.Surjective (algebraMap S R))
     (f : X →ₗ[S] Y) (t : M ⊗[R] (R ⊗[S] X)) :
-    baseChangeTensorEquiv hsurj (LinearMap.lTensor M (LinearMap.baseChange R f) t) =
-      LinearMap.lTensor M f (baseChangeTensorEquiv hsurj t) := by
+    baseChangeTensorEquiv hsurj (lTensor M (baseChange R f) t) =
+      lTensor M f (baseChangeTensorEquiv hsurj t) := by
   induction t using TensorProduct.induction_on with
   | zero => simp
   | tmul m u =>
@@ -2078,11 +2084,11 @@ lemma length_ker_lTensor_eq_range_delta {R : Type} [CommRing R]
     {A B C : Type} [AddCommGroup A] [Module R A]
     [AddCommGroup B] [Module R B] [AddCommGroup C] [Module R C]
     (i : A →ₗ[R] B) (δ : torMod R M C 1 →ₗ[R] torMod R M A 0)
-    (hδ : Function.Exact δ (torMap M i 0)) :
-    Module.length R (LinearMap.ker (LinearMap.lTensor M i)) =
-      Module.length R (LinearMap.range δ) := by
-  have hker_eq : LinearMap.ker (LinearMap.lTensor M i) =
-      Submodule.map (torZeroEquiv R M A).toLinearMap (LinearMap.range δ) := by
+    (hδ : Exact δ (torMap M i 0)) :
+    length R (ker (lTensor M i)) =
+      length R (range δ) := by
+  have hker_eq : ker (lTensor M i) =
+      Submodule.map (torZeroEquiv R M A).toLinearMap (range δ) := by
     ext y
     obtain ⟨x, rfl⟩ := (torZeroEquiv R M A).surjective y
     constructor
@@ -2095,10 +2101,10 @@ lemma length_ker_lTensor_eq_range_delta {R : Type} [CommRing R]
       exact ⟨δ z, ⟨z, rfl⟩, rfl⟩
     · rintro ⟨_, ⟨z, rfl⟩, hz⟩
       have hx : x = δ z := (torZeroEquiv R M A).injective hz.symm
-      rw [hx, LinearMap.mem_ker, ← torZeroEquiv_naturality, (hδ (δ z)).mpr ⟨z, rfl⟩, map_zero]
+      rw [hx, mem_ker, ← torZeroEquiv_naturality, (hδ (δ z)).mpr ⟨z, rfl⟩, map_zero]
   rw [hker_eq]
   exact (Submodule.equivMapOfInjective (torZeroEquiv R M A).toLinearMap
-    (torZeroEquiv R M A).injective (LinearMap.range δ)).symm.length_eq
+    (torZeroEquiv R M A).injective (range δ)).symm.length_eq
 
 /-- Pure linear-algebra helper for `H_2`: if `h = f ∘ p` with `p` surjective and `ker p = range d`,
 then `ℓ(ker h ⧸ range d) = ℓ(ker f)`. -/
@@ -2107,11 +2113,11 @@ lemma length_quot_ker_comp_of_surj {R : Type} [CommRing R]
     [AddCommGroup Y] [Module R Y] [AddCommGroup Z] [Module R Z]
     (d : W →ₗ[R] X) (p : X →ₗ[R] Y) (f : Y →ₗ[R] Z) (h : X →ₗ[R] Z)
     (hp : Function.Surjective p) (hh : h = f.comp p)
-    (hker : LinearMap.ker p = LinearMap.range d) :
-    Module.length R (LinearMap.ker h ⧸ (LinearMap.range d).comap (LinearMap.ker h).subtype) =
-      Module.length R (LinearMap.ker f) := by
-  let φ : LinearMap.ker h →ₗ[R] LinearMap.ker f :=
-    LinearMap.codRestrict (LinearMap.ker f) (p.comp (LinearMap.ker h).subtype) (fun u => by
+    (hker : ker p = range d) :
+    length R (ker h ⧸ (range d).comap (ker h).subtype) =
+      length R (ker f) := by
+  let φ : ker h →ₗ[R] ker f :=
+    codRestrict (ker f) (p.comp (ker h).subtype) (fun u => by
       change f (p u.1) = 0
       have hu : h u.1 = 0 := u.2
       exact (LinearMap.congr_fun hh u.1).symm.trans hu)
@@ -2120,11 +2126,11 @@ lemma length_quot_ker_comp_of_surj {R : Type} [CommRing R]
     obtain ⟨u, rfl⟩ := hp b
     have hu : h u = 0 := (LinearMap.congr_fun hh u).trans hb
     exact ⟨⟨u, hu⟩, rfl⟩
-  have hφ_ker : LinearMap.ker φ = (LinearMap.range d).comap (LinearMap.ker h).subtype := by
+  have hφ_ker : ker φ = (range d).comap (ker h).subtype := by
     ext ⟨u, hu⟩
-    rw [LinearMap.mem_ker, Subtype.ext_iff]
-    change p u = 0 ↔ u ∈ LinearMap.range d
-    rw [← LinearMap.mem_ker, hker]
+    rw [mem_ker, Subtype.ext_iff]
+    change p u = 0 ↔ u ∈ range d
+    rw [← mem_ker, hker]
   exact ((Submodule.quotEquivOfEq _ _ hφ_ker.symm).trans (φ.quotKerEquivOfSurjective hφ_surj)).length_eq
 
 /-- Pure linear-algebra helper for `H_1`: if `h = γ ∘ p` with `p` surjective, `ker p = range β`,
@@ -2135,41 +2141,41 @@ lemma length_quot_ker_split {R : Type} [CommRing R]
     [AddCommGroup Y] [Module R Y] [AddCommGroup Z] [Module R Z]
     (d : W →ₗ[R] X) (α : V →ₗ[R] U) (β : U →ₗ[R] X) (p : X →ₗ[R] Y) (γ : Y →ₗ[R] Z) (h : X →ₗ[R] Z)
     (hp : Function.Surjective p) (hh : h = γ.comp p)
-    (hker_p : LinearMap.ker p = LinearMap.range β)
-    (hrange_d : LinearMap.range d = LinearMap.range (β.comp α)) :
-    Module.length R (LinearMap.ker h ⧸ (LinearMap.range d).comap (LinearMap.ker h).subtype) =
-      Module.length R (LinearMap.range β ⧸
-        (LinearMap.range (β.comp α)).comap (LinearMap.range β).subtype) +
-        Module.length R (LinearMap.ker γ) := by
-  let K0 := LinearMap.ker h
-  let R1 : Submodule R K0 := (LinearMap.range d).comap K0.subtype
-  let J : Submodule R (LinearMap.range β) :=
-    (LinearMap.range (β.comp α)).comap (LinearMap.range β).subtype
-  have hβ_le_K0 : LinearMap.range β ≤ K0 := by
+    (hker_p : ker p = range β)
+    (hrange_d : range d = range (β.comp α)) :
+    length R (ker h ⧸ (range d).comap (ker h).subtype) =
+      length R (range β ⧸
+        (range (β.comp α)).comap (range β).subtype) +
+        length R (ker γ) := by
+  let K0 := ker h
+  let R1 : Submodule R K0 := (range d).comap K0.subtype
+  let J : Submodule R (range β) :=
+    (range (β.comp α)).comap (range β).subtype
+  have hβ_le_K0 : range β ≤ K0 := by
     rw [← hker_p]
     intro u hu
     change h u = 0
-    rw [LinearMap.congr_fun hh u, LinearMap.comp_apply, LinearMap.mem_ker.mp hu, map_zero]
-  let f1 : (LinearMap.range β ⧸ J) →ₗ[R] (K0 ⧸ R1) :=
-    J.liftQ (R1.mkQ.comp (LinearMap.codRestrict K0 (LinearMap.range β).subtype
+    rw [LinearMap.congr_fun hh u, LinearMap.comp_apply, mem_ker.mp hu, map_zero]
+  let f1 : (range β ⧸ J) →ₗ[R] (K0 ⧸ R1) :=
+    J.liftQ (R1.mkQ.comp (codRestrict K0 (range β).subtype
       (fun x => hβ_le_K0 x.2))) (by
         rintro ⟨u, hu⟩ hJ
-        rw [LinearMap.mem_ker, LinearMap.comp_apply, Submodule.mkQ_apply,
+        rw [mem_ker, LinearMap.comp_apply, mkQ_apply,
           Submodule.Quotient.mk_eq_zero]
-        change u ∈ LinearMap.range d
+        change u ∈ range d
         rw [hrange_d]
         exact hJ)
-  let g1 : (K0 ⧸ R1) →ₗ[R] LinearMap.ker γ :=
-    R1.liftQ (LinearMap.codRestrict (LinearMap.ker γ) (p.comp K0.subtype) (fun u => by
+  let g1 : (K0 ⧸ R1) →ₗ[R] ker γ :=
+    R1.liftQ (codRestrict (ker γ) (p.comp K0.subtype) (fun u => by
       change γ (p u.1) = 0
       exact (LinearMap.congr_fun hh u.1).symm.trans u.2)) (by
         rintro ⟨u, hu⟩ huR1
-        rw [LinearMap.mem_ker]
+        rw [mem_ker]
         apply Subtype.ext
         change p u = 0
-        have hmem : u ∈ LinearMap.range (β.comp α) := hrange_d ▸ huR1
+        have hmem : u ∈ range (β.comp α) := hrange_d ▸ huR1
         obtain ⟨a, rfl⟩ := hmem
-        have : β (α a) ∈ LinearMap.range β := ⟨α a, rfl⟩
+        have : β (α a) ∈ range β := ⟨α a, rfl⟩
         rw [← hker_p] at this
         exact this)
   have hf1_inj : Function.Injective f1 := by
@@ -2177,7 +2183,7 @@ lemma length_quot_ker_split {R : Type} [CommRing R]
     intro y hy
     obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective J y
     rw [Submodule.Quotient.mk_eq_zero]
-    have hmem : x.1 ∈ LinearMap.range d := (Submodule.Quotient.mk_eq_zero R1).mp hy
+    have hmem : x.1 ∈ range d := (Submodule.Quotient.mk_eq_zero R1).mp hy
     rw [hrange_d] at hmem
     exact hmem
   have hg1_surj : Function.Surjective g1 := by
@@ -2185,22 +2191,22 @@ lemma length_quot_ker_split {R : Type} [CommRing R]
     obtain ⟨u, rfl⟩ := hp b
     have hu : u ∈ K0 := by change h u = 0; exact (LinearMap.congr_fun hh u).trans hb
     exact ⟨Submodule.Quotient.mk ⟨u, hu⟩, rfl⟩
-  have hex1 : Function.Exact f1 g1 := by
+  have hex1 : Exact f1 g1 := by
     intro y
     obtain ⟨⟨u, hu⟩, rfl⟩ := Submodule.Quotient.mk_surjective R1 y
     constructor
     · intro hy
       have h0 : p u = 0 := congrArg Subtype.val hy
-      have huβ : u ∈ LinearMap.range β := by rw [← hker_p]; exact h0
+      have huβ : u ∈ range β := by rw [← hker_p]; exact h0
       exact ⟨Submodule.Quotient.mk ⟨u, huβ⟩, rfl⟩
     · rintro ⟨z, hz⟩
       obtain ⟨⟨v, hv⟩, rfl⟩ := Submodule.Quotient.mk_surjective J z
       rw [← hz]
       apply Subtype.ext
       change p v = 0
-      rw [← LinearMap.mem_ker, hker_p]
+      rw [← mem_ker, hker_p]
       exact hv
-  exact Module.length_eq_add_of_exact f1 g1 hf1_inj hg1_surj hex1
+  exact length_eq_add_of_exact f1 g1 hf1_inj hg1_surj hex1
 
 set_option maxHeartbeats 800000 in
 /-- Core vanishing proof over abstract regular hypersurface quotient `R` and modules `M`, `N`. -/
@@ -2221,7 +2227,7 @@ lemma serre_h4_aux
     (hM_annP : ∀ a ∈ P, ∀ m : M, a • m = 0)
     (hN_annQ : ∀ a ∈ Q, ∀ n : N, a • n = 0)
     (hgN : ∀ n : N, g • n = 0) :
-    Module.intersectionMultiplicity S M N = 0 := by
+    intersectionMultiplicity S M N = 0 := by
   -- Step 1: Projective resolution PN of N over S and base-changed objects Q_n = R ⊗[S] PN.X n
   let PN : ProjectiveResolution (ModuleCat.of S N) := projectiveResolution (ModuleCat.of S N)
   have hPN_proj (n : ℕ) : Module.Projective S (PN.complex.X n) :=
@@ -2236,9 +2242,9 @@ lemma serre_h4_aux
     congrArg (fun φ : PN.complex.X 1 ⟶ ModuleCat.of S N => φ.hom x) PN.complex_d_comp_π_f_zero
   have hεP_exact (x : PN.complex.X 0) (hx : εP x = 0) :
       ∃ y : PN.complex.X 1, (PN.complex.d 1 0).hom y = x := by
-    let Quot := PN.complex.X 0 ⧸ LinearMap.range (PN.complex.d 1 0).hom
+    let Quot := PN.complex.X 0 ⧸ range (PN.complex.d 1 0).hom
     let q : PN.complex.X 0 ⟶ ModuleCat.of S Quot :=
-      ModuleCat.ofHom (LinearMap.range (PN.complex.d 1 0).hom).mkQ
+      ModuleCat.ofHom (range (PN.complex.d 1 0).hom).mkQ
     have hqw : (PN.complex.d 1 0 ≫ q) = 0 := by
       ext z; exact (Submodule.Quotient.mk_eq_zero _).mpr ⟨z, rfl⟩
     let desc : ModuleCat.of S N ⟶ ModuleCat.of S Quot :=
@@ -2264,7 +2270,7 @@ lemma serre_h4_aux
     let _ := hPN_proj n
     exact projective_baseChange
   let dQ (n : ℕ) : (R ⊗[S] PN.complex.X (n + 1)) →ₗ[R] (R ⊗[S] PN.complex.X n) :=
-    LinearMap.baseChange R (PN.complex.d (n + 1) n).hom
+    baseChange R (PN.complex.d (n + 1) n).hom
   have hdQ_tmul (n : ℕ) (r : R) (x : PN.complex.X (n + 1)) :
       dQ n (r ⊗ₜ[S] x) = r ⊗ₜ[S] ((PN.complex.d (n + 1) n).hom x) := rfl
   have hdQ_sq (n : ℕ) (u : (R ⊗[S] PN.complex.X (n + 2))) : dQ n (dQ (n + 1) u) = 0 := by
@@ -2302,12 +2308,12 @@ lemma serre_h4_aux
     have hgz0 : (1 : R) ⊗ₜ[S] (g • z) = 0 := (hone_tmul_zero_iff _).mpr ⟨z, rfl⟩
     rw [hgz0, sub_zero]
   -- Step 3: Define B0, Z1, B1 and the 3 short exact sequences over R
-  let B0 : Submodule R (R ⊗[S] PN.complex.X 0) := LinearMap.range (dQ 0)
+  let B0 : Submodule R (R ⊗[S] PN.complex.X 0) := range (dQ 0)
   let _ : AddCommGroup B0 := Submodule.addCommGroup B0
-  let Z1 : Submodule R (R ⊗[S] PN.complex.X 1) := LinearMap.ker (dQ 0)
+  let Z1 : Submodule R (R ⊗[S] PN.complex.X 1) := ker (dQ 0)
   let _ : AddCommGroup Z1 := Submodule.addCommGroup Z1
-  let dQ1_to_Z1 : (R ⊗[S] PN.complex.X 2) →ₗ[R] Z1 := LinearMap.codRestrict Z1 (dQ 1) (fun u => hdQ_sq 0 u)
-  let B1 : Submodule R Z1 := LinearMap.range dQ1_to_Z1
+  let dQ1_to_Z1 : (R ⊗[S] PN.complex.X 2) →ₗ[R] Z1 := codRestrict Z1 (dQ 1) (fun u => hdQ_sq 0 u)
+  let B1 : Submodule R Z1 := range dQ1_to_Z1
   let _ : AddCommGroup B1 := Submodule.addCommGroup B1
   -- Construct ψ : Z1 →ₗ[R] N with ker ψ = B1 and ψ surjective
   have hZ1_exists_y (u : Z1) :
@@ -2368,22 +2374,22 @@ lemma serre_h4_aux
     have hgy : εP (g • y) = 0 := by rw [map_smul]; exact hgN (εP y)
     obtain ⟨x, hx⟩ := hεP_exact (g • y) hgy
     have hu_mem : (1 : R) ⊗ₜ[S] x ∈ Z1 := by
-      rw [LinearMap.mem_ker, hdQ_tmul, hx]
+      rw [mem_ker, hdQ_tmul, hx]
       exact (hone_tmul_zero_iff _).mpr ⟨y, rfl⟩
     refine ⟨⟨(1 : R) ⊗ₜ[S] x, hu_mem⟩, ?_⟩
     exact hψ_eq ⟨(1 : R) ⊗ₜ[S] x, hu_mem⟩ x y rfl hx.symm
-  have hB1_eq_ker_ψ : B1 = LinearMap.ker ψ := by
+  have hB1_eq_ker_ψ : B1 = ker ψ := by
     ext u
     constructor
     · rintro ⟨w, rfl⟩
       obtain ⟨z, rfl⟩ := hsurj_tmul w
-      rw [LinearMap.mem_ker]
+      rw [mem_ker]
       have h1 : ψ (dQ1_to_Z1 (1 ⊗ₜ[S] z)) = εP 0 :=
         hψ_eq (dQ1_to_Z1 (1 ⊗ₜ[S] z)) ((PN.complex.d 2 1).hom z) 0 rfl
           (by rw [smul_zero, hPN_dd 0 z])
       rw [h1, map_zero]
     · intro hu
-      rw [LinearMap.mem_ker] at hu
+      rw [mem_ker] at hu
       obtain ⟨y, x, hx, hy⟩ := hZ1_exists_y u
       have hεy : εP y = 0 := (hψ_eq u x y hx hy).symm.trans hu
       obtain ⟨z, hz⟩ := hεP_exact y hεy
@@ -2394,16 +2400,16 @@ lemma serre_h4_aux
       change dQ 1 (1 ⊗ₜ[S] w) = u.1
       rw [hdQ_tmul, hw, TensorProduct.tmul_sub, (hone_tmul_zero_iff _).mpr ⟨z, rfl⟩, sub_zero, hx]
   -- Exactness of SES 1, SES 2, SES 3
-  have hSES1 : LinearMap.range B0.subtype = LinearMap.ker εQ := by
-    rw [Submodule.range_subtype]
+  have hSES1 : range B0.subtype = ker εQ := by
+    rw [range_subtype]
     ext u
     exact ⟨by rintro ⟨v, rfl⟩; exact hεQ_comp v, fun hu => hεQ_exact u hu⟩
-  have hSES2 : LinearMap.range Z1.subtype = LinearMap.ker (dQ 0).rangeRestrict := by
-    rw [Submodule.range_subtype]
+  have hSES2 : range Z1.subtype = ker (dQ 0).rangeRestrict := by
+    rw [range_subtype]
     ext u
-    simp [Z1, LinearMap.mem_ker]
-  have hSES3 : LinearMap.range B1.subtype = LinearMap.ker ψ := by
-    rw [Submodule.range_subtype]
+    simp [Z1, mem_ker]
+  have hSES3 : range B1.subtype = ker ψ := by
+    rw [range_subtype]
     exact hB1_eq_ker_ψ
   -- Step 4: Shifted complex Q_shift is a ProjectiveResolution of B1 over R
   let dQ_shift (n : ℕ) : ModuleCat.of R ((R ⊗[S] PN.complex.X (n + 3))) ⟶ ModuleCat.of R ((R ⊗[S] PN.complex.X (n + 2))) :=
@@ -2440,8 +2446,8 @@ lemma serre_h4_aux
   let eMQ (n : ℕ) : (M ⊗[R] (R ⊗[S] PN.complex.X n)) ≃ₗ[S] (M ⊗[S] PN.complex.X n) :=
     baseChangeTensorEquiv (S := S) (R := R) (M := M) (X := PN.complex.X n) hsurj
   have heMQ_comm (n : ℕ) (t : M ⊗[R] (R ⊗[S] PN.complex.X (n + 1))) :
-      eMQ n (LinearMap.lTensor M (dQ n) t) =
-        LinearMap.lTensor M (PN.complex.d (n + 1) n).hom (eMQ (n + 1) t) :=
+      eMQ n (lTensor M (dQ n) t) =
+        lTensor M (PN.complex.d (n + 1) n).hom (eMQ (n + 1) t) :=
     baseChangeTensorEquiv_comm (S := S) (R := R) (M := M) hsurj
       (PN.complex.d (n + 1) n).hom t
   -- Step 6: Express Tor^S(M, N) via M ⊗_R Q_•
@@ -2449,47 +2455,47 @@ lemma serre_h4_aux
   let KSN : ChainComplex (ModuleCat.{0} S) ℕ := (FS.mapHomologicalComplex _).obj PN.complex
   have hTorS_iso (i : ℕ) : Nonempty (torMod S M N i ≃ₗ[S] KSN.homology i) :=
     ⟨(PN.isoLeftDerivedObj FS i).toLinearEquiv⟩
-  have hTorS_zero : Nonempty (torMod S M N 0 ≃ₗ[S] ((M ⊗[R] (R ⊗[S] PN.complex.X 0)) ⧸ LinearMap.range (LinearMap.lTensor M (dQ 0)))) := by
+  have hTorS_zero : Nonempty (torMod S M N 0 ≃ₗ[S] ((M ⊗[R] (R ⊗[S] PN.complex.X 0)) ⧸ range (lTensor M (dQ 0)))) := by
     obtain ⟨e1⟩ := hTorS_iso 0
     obtain ⟨e2⟩ := homology_zero_equiv_quot_range KSN
-    let q : KSN.X 0 →ₗ[S] ((M ⊗[R] (R ⊗[S] PN.complex.X 0)) ⧸ LinearMap.range (LinearMap.lTensor M (dQ 0))) :=
-      ((Submodule.mkQ (LinearMap.range (LinearMap.lTensor M (dQ 0)))).restrictScalars S).comp
+    let q : KSN.X 0 →ₗ[S] ((M ⊗[R] (R ⊗[S] PN.complex.X 0)) ⧸ range (lTensor M (dQ 0))) :=
+      ((mkQ (range (lTensor M (dQ 0)))).restrictScalars S).comp
         (eMQ 0).symm.toLinearMap
     have hq_surj : Function.Surjective q :=
-      (Submodule.mkQ_surjective _).comp (eMQ 0).symm.surjective
-    have hq_ker : LinearMap.ker q = LinearMap.range (KSN.d 1 0).hom := by
+      (mkQ_surjective _).comp (eMQ 0).symm.surjective
+    have hq_ker : ker q = range (KSN.d 1 0).hom := by
       ext y
-      change Submodule.Quotient.mk ((eMQ 0).symm y) = 0 ↔ y ∈ LinearMap.range (KSN.d 1 0).hom
+      change Submodule.Quotient.mk ((eMQ 0).symm y) = 0 ↔ y ∈ range (KSN.d 1 0).hom
       rw [Submodule.Quotient.mk_eq_zero]
       constructor
       · rintro ⟨t, ht⟩
         let y' : M ⊗[S] PN.complex.X 0 := y
         refine ⟨eMQ 1 t, ?_⟩
-        change LinearMap.lTensor M (PN.complex.d 1 0).hom (eMQ 1 t) = y'
+        change lTensor M (PN.complex.d 1 0).hom (eMQ 1 t) = y'
         rw [← heMQ_comm 0 t, ht, (eMQ 0).apply_symm_apply y']
       · rintro ⟨z, rfl⟩
         let z' : M ⊗[S] PN.complex.X 1 := z
         refine ⟨(eMQ 1).symm z', ?_⟩
         apply (eMQ 0).injective
         rw [heMQ_comm 0, (eMQ 1).apply_symm_apply z']
-        exact ((eMQ 0).apply_symm_apply (LinearMap.lTensor M (PN.complex.d 1 0).hom z')).symm
-    let eQ0 : (KSN.X 0 ⧸ LinearMap.range (KSN.d 1 0).hom) ≃ₗ[S]
-        ((M ⊗[R] (R ⊗[S] PN.complex.X 0)) ⧸ LinearMap.range (LinearMap.lTensor M (dQ 0))) :=
+        exact ((eMQ 0).apply_symm_apply (lTensor M (PN.complex.d 1 0).hom z')).symm
+    let eQ0 : (KSN.X 0 ⧸ range (KSN.d 1 0).hom) ≃ₗ[S]
+        ((M ⊗[R] (R ⊗[S] PN.complex.X 0)) ⧸ range (lTensor M (dQ 0))) :=
       (Submodule.quotEquivOfEq _ _ hq_ker.symm).trans (q.quotKerEquivOfSurjective hq_surj)
     exact ⟨e1.trans (e2.trans eQ0)⟩
   have hTorS_succ_len (k : ℕ) :
-      Module.length S (torMod S M N (k + 1)) =
-        Module.length R (LinearMap.ker (LinearMap.lTensor M (dQ k)) ⧸
-          (LinearMap.range (LinearMap.lTensor M (dQ (k + 1)))).comap
-            (LinearMap.ker (LinearMap.lTensor M (dQ k))).subtype) := by
+      length S (torMod S M N (k + 1)) =
+        length R (ker (lTensor M (dQ k)) ⧸
+          (range (lTensor M (dQ (k + 1)))).comap
+            (ker (lTensor M (dQ k))).subtype) := by
     obtain ⟨e1⟩ := hTorS_iso (k + 1)
-    let fS := (LinearMap.lTensor M (dQ (k + 1))).restrictScalars S
-    let gS := (LinearMap.lTensor M (dQ k)).restrictScalars S
+    let fS := (lTensor M (dQ (k + 1))).restrictScalars S
+    let gS := (lTensor M (dQ k)).restrictScalars S
     obtain ⟨e2⟩ := homology_succ_equiv_of_iso KSN k (eMQ k) (eMQ (k + 1)) (eMQ (k + 2))
       fS gS (fun t => heMQ_comm (k + 1) t) (fun t => heMQ_comm k t)
-    let KR := LinearMap.ker (LinearMap.lTensor M (dQ k))
-    let RR : Submodule R KR := (LinearMap.range (LinearMap.lTensor M (dQ (k + 1)))).comap KR.subtype
-    let q : LinearMap.ker gS →ₗ[S] (KR ⧸ RR) :=
+    let KR := ker (lTensor M (dQ k))
+    let RR : Submodule R KR := (range (lTensor M (dQ (k + 1)))).comap KR.subtype
+    let q : ker gS →ₗ[S] (KR ⧸ RR) :=
       { toFun := fun u => Submodule.Quotient.mk ⟨u.1, u.2⟩
         map_add' := fun u v => rfl
         map_smul' := fun s u => by
@@ -2500,34 +2506,34 @@ lemma serre_h4_aux
       intro w
       obtain ⟨⟨u, hu⟩, rfl⟩ := Submodule.Quotient.mk_surjective RR w
       exact ⟨⟨u, hu⟩, rfl⟩
-    have hq_ker : LinearMap.ker q = (LinearMap.range fS).comap (LinearMap.ker gS).subtype := by
+    have hq_ker : ker q = (range fS).comap (ker gS).subtype := by
       ext ⟨u, hu⟩
-      change Submodule.Quotient.mk (⟨u, hu⟩ : KR) = 0 ↔ u ∈ LinearMap.range fS
+      change Submodule.Quotient.mk (⟨u, hu⟩ : KR) = 0 ↔ u ∈ range fS
       rw [Submodule.Quotient.mk_eq_zero]
       rfl
-    let e3 : (LinearMap.ker gS ⧸ (LinearMap.range fS).comap (LinearMap.ker gS).subtype) ≃ₗ[S]
+    let e3 : (ker gS ⧸ (range fS).comap (ker gS).subtype) ≃ₗ[S]
         (KR ⧸ RR) :=
       (Submodule.quotEquivOfEq _ _ hq_ker.symm).trans (q.quotKerEquivOfSurjective hq_surj)
     rw [e1.length_eq, e2.length_eq, e3.length_eq,
-      Module.length_eq_of_surjective (S := S) (R := R) hsurj]
+      length_eq_of_surjective (S := S) (R := R) hsurj]
   -- Compare Tor_m^R(M, B1) with Tor_{m+2}^S(M, N) for m ≥ 1!
   let FR := (tensoringLeft (ModuleCat.{0} R)).obj (ModuleCat.of R M)
   let KRB1 : ChainComplex (ModuleCat.{0} R) ℕ := (FR.mapHomologicalComplex _).obj PB1.complex
   have hTorS_ge3 (k : ℕ) :
-      Module.length S (torMod S M N (k + 3)) = Module.length R (torMod R M B1 (k + 1)) := by
+      length S (torMod S M N (k + 3)) = length R (torMod R M B1 (k + 1)) := by
     have eR1 : torMod R M B1 (k + 1) ≃ₗ[R] KRB1.homology (k + 1) :=
       (PB1.isoLeftDerivedObj FR (k + 1)).toLinearEquiv
     obtain ⟨eR2⟩ := homology_succ_equiv_of_iso KRB1 k
       (LinearEquiv.refl R (M ⊗[R] (R ⊗[S] PN.complex.X (k + 2))))
       (LinearEquiv.refl R (M ⊗[R] (R ⊗[S] PN.complex.X (k + 3))))
       (LinearEquiv.refl R (M ⊗[R] (R ⊗[S] PN.complex.X (k + 4))))
-      (LinearMap.lTensor M (dQ (k + 3)))
-      (LinearMap.lTensor M (dQ (k + 2)))
+      (lTensor M (dQ (k + 3)))
+      (lTensor M (dQ (k + 2)))
       (fun t => by
-        change LinearMap.lTensor M (dQ (k + 3)) t = LinearMap.lTensor M (Qshift.d (k + 2) (k + 1)).hom t
+        change lTensor M (dQ (k + 3)) t = lTensor M (Qshift.d (k + 2) (k + 1)).hom t
         rw [hQshift_d (k + 1)])
       (fun t => by
-        change LinearMap.lTensor M (dQ (k + 2)) t = LinearMap.lTensor M (Qshift.d (k + 1) k).hom t
+        change lTensor M (dQ (k + 2)) t = lTensor M (Qshift.d (k + 1) k).hom t
         rw [hQshift_d k])
     rw [hTorS_succ_len (k + 2), eR1.length_eq, eR2.length_eq]
   -- Step 7: All Tor_i^R(M, N) have finite length and vanish for i > d
@@ -2537,9 +2543,9 @@ lemma serre_h4_aux
     tor_subsingleton_of_hasFiniteProjRes M d N hN_res i hi
   have hTorR_fin (i : ℕ) : Module.Finite R (torMod R M N i) :=
     tor_finite_of_hasFiniteProjRes M d N hN_res i
-  have hTorR_len_fin (i : ℕ) : Module.length R (torMod R M N i) ≠ ⊤ := by
+  have hTorR_len_fin (i : ℕ) : length R (torMod R M N i) ≠ ⊤ := by
     let _ : Module.Finite R (torMod R M N i) := hTorR_fin i
-    let _ : Module S (torMod R M N i) := Module.compHom _ (algebraMap S R)
+    let _ : Module S (torMod R M N i) := compHom _ (algebraMap S R)
     let _ : IsScalarTower S R (torMod R M N i) :=
       ⟨fun s r x => by
         obtain ⟨a, rfl⟩ := hsurj r
@@ -2556,9 +2562,9 @@ lemma serre_h4_aux
         refine ⟨fun j => Classical.choose (hsurj (w j)), ?_⟩
         ext j; exact Classical.choose_spec (hsurj (w j))
       exact Module.Finite.of_surjective ((g'.restrictScalars S).comp liftS) (hg'.comp hliftS)
-    rw [← Module.length_eq_of_surjective (S := S) (R := R) hsurj]
+    rw [← length_eq_of_surjective (S := S) (R := R) hsurj]
     refine length_ne_top_of_annihilated_radical_eq_maximalIdeal hPQ fun a ha x => ?_
-    rw [Submodule.mem_sup] at ha
+    rw [mem_sup] at ha
     obtain ⟨p, hp, q, hq, rfl⟩ := ha
     change (algebraMap S R (p + q)) • x = 0
     rw [map_add, add_smul]
@@ -2571,12 +2577,12 @@ lemma serre_h4_aux
     rw [hp0, hq0, add_zero]
   -- Step 8: Long exact sequences for SES 1, SES 2, SES 3
   obtain ⟨δ1, hδ1_1, hδ1_2, hδ1_3⟩ := horseshoe_tor_les (R := R) M (A := B0) B0.subtype εQ
-    (Submodule.subtype_injective B0) hεQ_surj hSES1
+    (subtype_injective B0) hεQ_surj hSES1
   obtain ⟨δ2, hδ2_1, hδ2_2, hδ2_3⟩ := horseshoe_tor_les (R := R) M (A := Z1) (C := B0)
     Z1.subtype (dQ 0).rangeRestrict
-    (Submodule.subtype_injective Z1) (dQ 0).surjective_rangeRestrict hSES2
+    (subtype_injective Z1) (dQ 0).surjective_rangeRestrict hSES2
   obtain ⟨δ3, hδ3_1, hδ3_2, hδ3_3⟩ := horseshoe_tor_les (R := R) M (A := B1) (B := Z1) (C := N)
-    B1.subtype ψ (Submodule.subtype_injective B1) hψ_surj hSES3
+    B1.subtype ψ (subtype_injective B1) hψ_surj hSES3
   -- Tor_k^R(M, B0) ≃ Tor_{k+1}^R(M, N) for k ≥ 1
   have hTorB0_equiv (k : ℕ) :
       Nonempty (torMod R M N (k + 2) ≃ₗ[R] torMod R M B0 (k + 1)) := by
@@ -2615,33 +2621,33 @@ lemma serre_h4_aux
     obtain ⟨e1⟩ := hTorB0_equiv (k + 1)
     exact ⟨e1.trans (LinearEquiv.ofBijective (δ2 (k + 1)) hbij)⟩
   -- Step 9: Low-degree identifications (i = 0, 1, 2) via α, β, γ
-  let α : (M ⊗[R] B1) →ₗ[R] (M ⊗[R] Z1) := LinearMap.lTensor M B1.subtype
-  let β : (M ⊗[R] Z1) →ₗ[R] (M ⊗[R] (R ⊗[S] PN.complex.X 1)) := LinearMap.lTensor M Z1.subtype
-  let γ : (M ⊗[R] B0) →ₗ[R] (M ⊗[R] (R ⊗[S] PN.complex.X 0)) := LinearMap.lTensor M B0.subtype
-  let Lp1 : (M ⊗[R] (R ⊗[S] PN.complex.X 1)) →ₗ[R] (M ⊗[R] B0) := LinearMap.lTensor M (dQ 0).rangeRestrict
-  let Lp2 : (M ⊗[R] (R ⊗[S] PN.complex.X 2)) →ₗ[R] (M ⊗[R] B1) := LinearMap.lTensor M p2
+  let α : (M ⊗[R] B1) →ₗ[R] (M ⊗[R] Z1) := lTensor M B1.subtype
+  let β : (M ⊗[R] Z1) →ₗ[R] (M ⊗[R] (R ⊗[S] PN.complex.X 1)) := lTensor M Z1.subtype
+  let γ : (M ⊗[R] B0) →ₗ[R] (M ⊗[R] (R ⊗[S] PN.complex.X 0)) := lTensor M B0.subtype
+  let Lp1 : (M ⊗[R] (R ⊗[S] PN.complex.X 1)) →ₗ[R] (M ⊗[R] B0) := lTensor M (dQ 0).rangeRestrict
+  let Lp2 : (M ⊗[R] (R ⊗[S] PN.complex.X 2)) →ₗ[R] (M ⊗[R] B1) := lTensor M p2
   have hLp1_surj : Function.Surjective Lp1 :=
-    LinearMap.lTensor_surjective M (dQ 0).surjective_rangeRestrict
+    lTensor_surjective M (dQ 0).surjective_rangeRestrict
   have hLp2_surj : Function.Surjective Lp2 :=
-    LinearMap.lTensor_surjective M hp2_surj
-  have hd0_fac : LinearMap.lTensor M (dQ 0) = γ.comp Lp1 := by
-    rw [← LinearMap.lTensor_comp]; rfl
-  have hd1_fac : LinearMap.lTensor M (dQ 1) = (β.comp α).comp Lp2 := by
-    rw [LinearMap.comp_assoc, ← LinearMap.lTensor_comp, ← LinearMap.lTensor_comp]; rfl
-  have hker_Lp1 : LinearMap.ker Lp1 = LinearMap.range β :=
-    LinearMap.exact_iff.mp (lTensor_exact M (LinearMap.exact_iff.mpr hSES2.symm)
+    lTensor_surjective M hp2_surj
+  have hd0_fac : lTensor M (dQ 0) = γ.comp Lp1 := by
+    rw [← lTensor_comp]; rfl
+  have hd1_fac : lTensor M (dQ 1) = (β.comp α).comp Lp2 := by
+    rw [LinearMap.comp_assoc, ← lTensor_comp, ← lTensor_comp]; rfl
+  have hker_Lp1 : ker Lp1 = range β :=
+    exact_iff.mp (lTensor_exact M (exact_iff.mpr hSES2.symm)
       (dQ 0).surjective_rangeRestrict)
-  have hker_Lp2 : LinearMap.ker Lp2 = LinearMap.range (LinearMap.lTensor M (dQ 2)) := by
-    have hex_d2 : Function.Exact (dQ 2) p2 := fun u => by
+  have hker_Lp2 : ker Lp2 = range (lTensor M (dQ 2)) := by
+    have hex_d2 : Exact (dQ 2) p2 := fun u => by
       constructor
       · intro hu
         have h0 : dQ 1 u = 0 := congrArg (fun z : B1 => z.1.1) hu
         exact hQ_exact_ge2 0 u h0
       · rintro ⟨v, rfl⟩
         apply Subtype.ext; apply Subtype.ext; exact hdQ_sq 1 v
-    exact LinearMap.exact_iff.mp (lTensor_exact M hex_d2 hp2_surj)
+    exact exact_iff.mp (lTensor_exact M hex_d2 hp2_surj)
   -- ker γ ≃ Tor_1^R(M, N)
-  have hker_γ_len : Module.length R (LinearMap.ker γ) = Module.length R (torMod R M N 1) := by
+  have hker_γ_len : length R (ker γ) = length R (torMod R M N 1) := by
     let _ := hQ_proj 0
     have hsub : Subsingleton (torMod R M ((R ⊗[S] PN.complex.X 0)) 1) :=
       tor_succ_subsingleton_of_projective M ((R ⊗[S] PN.complex.X 0)) 0
@@ -2654,7 +2660,7 @@ lemma serre_h4_aux
     rw [length_ker_lTensor_eq_range_delta M B0.subtype (δ1 0) (hδ1_1 0),
       (LinearEquiv.ofInjective (δ1 0) hδ1_inj).length_eq.symm]
   -- ker β ≃ Tor_1^R(M, B0) ≃ Tor_2^R(M, N)
-  have hker_β_len : Module.length R (LinearMap.ker β) = Module.length R (torMod R M N 2) := by
+  have hker_β_len : length R (ker β) = length R (torMod R M N 2) := by
     let _ := hQ_proj 1
     have hsub : Subsingleton (torMod R M ((R ⊗[S] PN.complex.X 1)) 1) :=
       tor_succ_subsingleton_of_projective M ((R ⊗[S] PN.complex.X 1)) 0
@@ -2668,44 +2674,44 @@ lemma serre_h4_aux
     rw [length_ker_lTensor_eq_range_delta M Z1.subtype (δ2 0) (hδ2_1 0),
       (LinearEquiv.ofInjective (δ2 0) hδ2_inj).length_eq.symm, eB0.length_eq]
   -- ker α ≃ range (δ3 0)
-  have hker_α_len : Module.length R (LinearMap.ker α) = Module.length R (LinearMap.range (δ3 0)) :=
+  have hker_α_len : length R (ker α) = length R (range (δ3 0)) :=
     length_ker_lTensor_eq_range_delta M B1.subtype (δ3 0) (hδ3_1 0)
   -- coker α ≃ M ⊗_R N ≃ Tor_0^R(M, N)
   have hcoker_α_len :
-      Module.length R ((M ⊗[R] Z1) ⧸ LinearMap.range α) = Module.length R (torMod R M N 0) := by
-    have hsurj : Function.Surjective (LinearMap.lTensor M ψ) :=
-      LinearMap.lTensor_surjective M hψ_surj
-    have hker : LinearMap.ker (LinearMap.lTensor M ψ) = LinearMap.range α :=
-      LinearMap.exact_iff.mp (lTensor_exact M (LinearMap.exact_iff.mpr hSES3.symm) hψ_surj)
+      length R ((M ⊗[R] Z1) ⧸ range α) = length R (torMod R M N 0) := by
+    have hsurj : Function.Surjective (lTensor M ψ) :=
+      lTensor_surjective M hψ_surj
+    have hker : ker (lTensor M ψ) = range α :=
+      exact_iff.mp (lTensor_exact M (exact_iff.mpr hSES3.symm) hψ_surj)
     let e1 := (Submodule.quotEquivOfEq _ _ hker.symm).trans
-      ((LinearMap.lTensor M ψ).quotKerEquivOfSurjective hsurj)
+      ((lTensor M ψ).quotKerEquivOfSurjective hsurj)
     rw [e1.length_eq, (torZeroEquiv R M N).length_eq]
   -- s_0 = t_0
-  have hs0_len : Module.length S (torMod S M N 0) = Module.length R (torMod R M N 0) := by
+  have hs0_len : length S (torMod S M N 0) = length R (torMod R M N 0) := by
     obtain ⟨eS0⟩ := hTorS_zero
     rw [eS0.length_eq,
-      Module.length_eq_of_surjective (S := S) (R := R) hsurj]
-    have hrange_d0 : LinearMap.range (LinearMap.lTensor M (dQ 0)) = LinearMap.range γ := by
+      length_eq_of_surjective (S := S) (R := R) hsurj]
+    have hrange_d0 : range (lTensor M (dQ 0)) = range γ := by
       rw [hd0_fac, LinearMap.range_comp, LinearMap.range_eq_top.mpr hLp1_surj, Submodule.map_top]
-    have hsurj : Function.Surjective (LinearMap.lTensor M εQ) :=
-      LinearMap.lTensor_surjective M hεQ_surj
-    have hker : LinearMap.ker (LinearMap.lTensor M εQ) = LinearMap.range γ :=
-      LinearMap.exact_iff.mp (lTensor_exact M (LinearMap.exact_iff.mpr hSES1.symm) hεQ_surj)
+    have hsurj : Function.Surjective (lTensor M εQ) :=
+      lTensor_surjective M hεQ_surj
+    have hker : ker (lTensor M εQ) = range γ :=
+      exact_iff.mp (lTensor_exact M (exact_iff.mpr hSES1.symm) hεQ_surj)
     let e := (Submodule.quotEquivOfEq _ _ (hrange_d0.trans hker.symm)).trans
-      ((LinearMap.lTensor M εQ).quotKerEquivOfSurjective hsurj)
+      ((lTensor M εQ).quotKerEquivOfSurjective hsurj)
     rw [e.length_eq, (torZeroEquiv R M N).length_eq]
   -- s_2 = ℓ(ker (β ∘ α))
-  have hs2_len : Module.length S (torMod S M N 2) = Module.length R (LinearMap.ker (β.comp α)) := by
+  have hs2_len : length S (torMod S M N 2) = length R (ker (β.comp α)) := by
     rw [hTorS_succ_len 1]
-    exact length_quot_ker_comp_of_surj (LinearMap.lTensor M (dQ 2)) Lp2 (β.comp α)
-      (LinearMap.lTensor M (dQ 1)) hLp2_surj hd1_fac hker_Lp2
+    exact length_quot_ker_comp_of_surj (lTensor M (dQ 2)) Lp2 (β.comp α)
+      (lTensor M (dQ 1)) hLp2_surj hd1_fac hker_Lp2
   -- s_1 = t_1 + ℓ(range β ⧸ J) where J = (range (β ∘ α)).comap (range β).subtype
-  let J : Submodule R (LinearMap.range β) :=
-    (LinearMap.range (β.comp α)).comap (LinearMap.range β).subtype
-  have hs1_split : Module.length S (torMod S M N 1) =
-      Module.length R (LinearMap.range β ⧸ J) + Module.length R (torMod R M N 1) := by
+  let J : Submodule R (range β) :=
+    (range (β.comp α)).comap (range β).subtype
+  have hs1_split : length S (torMod S M N 1) =
+      length R (range β ⧸ J) + length R (torMod R M N 1) := by
     rw [hTorS_succ_len 0, ← hker_γ_len]
-    have hrange_d1 : LinearMap.range (LinearMap.lTensor M (dQ 1)) = LinearMap.range (β.comp α) := by
+    have hrange_d1 : range (lTensor M (dQ 1)) = range (β.comp α) := by
       ext y
       constructor
       · rintro ⟨u, rfl⟩
@@ -2713,41 +2719,41 @@ lemma serre_h4_aux
       · rintro ⟨b, rfl⟩
         obtain ⟨u, rfl⟩ := hLp2_surj b
         exact ⟨u, LinearMap.congr_fun hd1_fac u⟩
-    exact length_quot_ker_split (LinearMap.lTensor M (dQ 1)) α β Lp1 γ
-      (LinearMap.lTensor M (dQ 0)) hLp1_surj hd0_fac hker_Lp1 hrange_d1
+    exact length_quot_ker_split (lTensor M (dQ 1)) α β Lp1 γ
+      (lTensor M (dQ 0)) hLp1_surj hd0_fac hker_Lp1 hrange_d1
   -- Step 10: Assemble integer lengths and telescope!
-  have hka_fin : Module.length R (LinearMap.ker α) ≠ ⊤ := by
+  have hka_fin : length R (ker α) ≠ ⊤ := by
     rw [hker_α_len]
     exact ne_top_of_le_ne_top (hTorR_len_fin 1)
-      (Module.length_le_of_surjective (δ3 0).rangeRestrict (δ3 0).surjective_rangeRestrict)
-  have hkb_fin : Module.length R (LinearMap.ker β) ≠ ⊤ := hker_β_len ▸ hTorR_len_fin 2
-  have hca_fin : Module.length R ((M ⊗[R] Z1) ⧸ LinearMap.range α) ≠ ⊤ :=
+      (length_le_of_surjective (δ3 0).rangeRestrict (δ3 0).surjective_rangeRestrict)
+  have hkb_fin : length R (ker β) ≠ ⊤ := hker_β_len ▸ hTorR_len_fin 2
+  have hca_fin : length R ((M ⊗[R] Z1) ⧸ range α) ≠ ⊤ :=
     hcoker_α_len ▸ hTorR_len_fin 0
   have hKC := length_ker_coker_comp α β hka_fin hkb_fin hca_fin
   -- Define s_i, t_i, r_k as integers
-  let s (i : ℕ) : ℤ := ((Module.length S (torMod S M N i)).toNat : ℤ)
-  let t (i : ℕ) : ℤ := ((Module.length R (torMod R M N i)).toNat : ℤ)
-  let r (k : ℕ) : ℤ := ((Module.length R (LinearMap.range (δ3 k))).toNat : ℤ)
+  let s (i : ℕ) : ℤ := ((length S (torMod S M N i)).toNat : ℤ)
+  let t (i : ℕ) : ℤ := ((length R (torMod R M N i)).toNat : ℤ)
+  let r (k : ℕ) : ℤ := ((length R (range (δ3 k))).toNat : ℤ)
   -- Base identity: s 0 - s 1 + s 2 = r 0 - t 1 + t 2
   have hbase : s 0 - s 1 + s 2 = r 0 - t 1 + t 2 := by
-    have hs0 : (Module.length S (torMod S M N 0)).toNat = (Module.length R (torMod R M N 0)).toNat :=
+    have hs0 : (length S (torMod S M N 0)).toNat = (length R (torMod R M N 0)).toNat :=
       congrArg ENat.toNat hs0_len
-    have hs1 : (Module.length S (torMod S M N 1)).toNat =
-        (Module.length R (LinearMap.range β ⧸ J)).toNat + (Module.length R (torMod R M N 1)).toNat := by
+    have hs1 : (length S (torMod S M N 1)).toNat =
+        (length R (range β ⧸ J)).toNat + (length R (torMod R M N 1)).toNat := by
       have heq := hs1_split
       rw [← ENat.natCast_toNat hKC.2.1, ← ENat.natCast_toNat (hTorR_len_fin 1), ← Nat.cast_add] at heq
       rw [heq, ENat.toNat_natCast]
-    have hs2 : (Module.length S (torMod S M N 2)).toNat =
-        (Module.length R (LinearMap.ker (β.comp α))).toNat :=
+    have hs2 : (length S (torMod S M N 2)).toNat =
+        (length R (ker (β.comp α))).toNat :=
       congrArg ENat.toNat hs2_len
-    have hka : (Module.length R (LinearMap.ker α)).toNat =
-        (Module.length R (LinearMap.range (δ3 0))).toNat :=
+    have hka : (length R (ker α)).toNat =
+        (length R (range (δ3 0))).toNat :=
       congrArg ENat.toNat hker_α_len
-    have hkb : (Module.length R (LinearMap.ker β)).toNat =
-        (Module.length R (torMod R M N 2)).toNat :=
+    have hkb : (length R (ker β)).toNat =
+        (length R (torMod R M N 2)).toNat :=
       congrArg ENat.toNat hker_β_len
-    have hca : (Module.length R ((M ⊗[R] Z1) ⧸ LinearMap.range α)).toNat =
-        (Module.length R (torMod R M N 0)).toNat :=
+    have hca : (length R ((M ⊗[R] Z1) ⧸ range α)).toNat =
+        (length R (torMod R M N 0)).toNat :=
       congrArg ENat.toNat hcoker_α_len
     have hnat := hKC.2.2
     rw [← hs2, hca, hka, hkb] at hnat
@@ -2757,10 +2763,10 @@ lemma serre_h4_aux
   -- Indexed by m : ℕ (with k = m + 1): s (m + 3) = r (m + 1) + r m + t (m + 3) - t (m + 1)
   have hstep (m : ℕ) : s (m + 3) = r (m + 1) + r m + t (m + 3) - t (m + 1) := by
     obtain ⟨eZ⟩ := hTorZ1_equiv m
-    have hZ_fin : Module.length R (torMod R M Z1 (m + 1)) ≠ ⊤ := by
+    have hZ_fin : length R (torMod R M Z1 (m + 1)) ≠ ⊤ := by
       rw [← eZ.length_eq]; exact hTorR_len_fin (m + 3)
-    have hZ_len : (Module.length R (torMod R M Z1 (m + 1))).toNat =
-        (Module.length R (torMod R M N (m + 3))).toNat :=
+    have hZ_len : (length R (torMod R M Z1 (m + 1))).toNat =
+        (length R (torMod R M N (m + 3))).toNat :=
       congrArg ENat.toNat eZ.length_eq.symm
     -- Exactness at Tor_{m+1}^R(M, B1): δ3 (m + 1) → torMap B1.subtype (m + 1)
     have hB1_mid := length_nat_of_exact_middle (δ3 (m + 1)) (torMap M B1.subtype (m + 1))
@@ -2769,27 +2775,27 @@ lemma serre_h4_aux
     have hZ1_mid := length_nat_of_exact_middle (torMap M B1.subtype (m + 1)) (torMap M ψ (m + 1))
       (hδ3_2 (m + 1)) hB1_mid.1 (hTorR_len_fin (m + 1))
     -- Exactness at Tor_{m+1}^R(M, N): torMap ψ (m + 1) → δ3 m
-    have hN_mid : (Module.length R (torMod R M N (m + 1))).toNat =
-        (Module.length R (LinearMap.range (torMap M ψ (m + 1)))).toNat +
-          (Module.length R (LinearMap.range (δ3 m))).toNat := by
-      have hker_eq : LinearMap.ker (δ3 m) = LinearMap.range (torMap M ψ (m + 1)) :=
-        LinearMap.exact_iff.mp (hδ3_3 m)
-      have hrf_fin : Module.length R (LinearMap.ker (δ3 m)) ≠ ⊤ :=
+    have hN_mid : (length R (torMod R M N (m + 1))).toNat =
+        (length R (range (torMap M ψ (m + 1)))).toNat +
+          (length R (range (δ3 m))).toNat := by
+      have hker_eq : ker (δ3 m) = range (torMap M ψ (m + 1)) :=
+        exact_iff.mp (hδ3_3 m)
+      have hrf_fin : length R (ker (δ3 m)) ≠ ⊤ :=
         ne_top_of_le_ne_top (hTorR_len_fin (m + 1))
-          (Module.length_le_of_injective (LinearMap.ker (δ3 m)).subtype (Submodule.subtype_injective _))
-      have hrg_fin : Module.length R (LinearMap.range (δ3 m)) ≠ ⊤ :=
+          (length_le_of_injective (ker (δ3 m)).subtype (subtype_injective _))
+      have hrg_fin : length R (range (δ3 m)) ≠ ⊤ :=
         ne_top_of_le_ne_top (hTorR_len_fin (m + 1))
-          (Module.length_le_of_surjective (δ3 m).rangeRestrict (δ3 m).surjective_rangeRestrict)
-      have hsplit := length_nat_add_of_exact (LinearMap.ker (δ3 m)).subtype (δ3 m).rangeRestrict
-        (Submodule.subtype_injective _) (δ3 m).surjective_rangeRestrict
+          (length_le_of_surjective (δ3 m).rangeRestrict (δ3 m).surjective_rangeRestrict)
+      have hsplit := length_nat_add_of_exact (ker (δ3 m)).subtype (δ3 m).rangeRestrict
+        (subtype_injective _) (δ3 m).surjective_rangeRestrict
         (fun b => by
           constructor
           · intro hb; exact ⟨⟨b, congrArg Subtype.val hb⟩, rfl⟩
           · rintro ⟨⟨b, hb⟩, rfl⟩; exact Subtype.ext hb)
         hrf_fin hrg_fin
       rw [hsplit.2, (LinearEquiv.ofEq _ _ hker_eq).length_eq]
-    have hs_eq : (Module.length S (torMod S M N (m + 3))).toNat =
-        (Module.length R (torMod R M B1 (m + 1))).toNat :=
+    have hs_eq : (length S (torMod S M N (m + 3))).toNat =
+        (length R (torMod R M B1 (m + 1))).toNat :=
       congrArg ENat.toNat (hTorS_ge3 m)
     dsimp only [s, t, r]
     omega
@@ -2799,7 +2805,7 @@ lemma serre_h4_aux
     simp [t]
   have hr_zero (k : ℕ) (hk : d ≤ k) : r k = 0 := by
     have _ : Subsingleton (torMod R M N (k + 1)) := hTorR_sub (k + 1) (by omega)
-    have _ : Subsingleton (LinearMap.range (δ3 k)) :=
+    have _ : Subsingleton (range (δ3 k)) :=
       ⟨fun ⟨_, ⟨a, ha⟩⟩ ⟨_, ⟨b, hb⟩⟩ =>
         Subtype.ext (ha.symm.trans ((congrArg (δ3 k) (Subsingleton.elim a b)).trans hb))⟩
     simp [r]
@@ -2832,13 +2838,13 @@ lemma serre_h4_aux
         simp [Finset.sum_range_succ]; ring
       rw [h3]
       congr 1
-      refine Finset.sum_congr rfl fun m _ => ?_
+      refine sum_congr rfl fun m _ => ?_
       rw [add_comm 3 m]
     rw [hsplit, hbase, hsum_tail d, hr_zero d le_rfl,
       ht_zero (d + 2) (by omega), ht_zero (d + 1) (by omega)]
     ring
   -- Conclude Module.intersectionMultiplicity S M N = 0
-  unfold Module.intersectionMultiplicity
+  unfold intersectionMultiplicity
   rw [finsum_eq_sum_of_support_subset (s := Finset.range (d + 3))]
   · exact hsum_zero
   · intro i hi
@@ -2852,29 +2858,29 @@ lemma serre_h4_aux
 theorem serre_h4_main
     (S : Type) [CommRing S] [IsRegularLocalRing S]
     (g : S) (_hg_mem : g ∈ maximalIdeal S) (hg_ne : g ≠ 0)
-    (hR_reg : IsRegularLocalRing (S ⧸ Ideal.span {g}))
+    (hR_reg : IsRegularLocalRing (S ⧸ span {g}))
     (P Q : Ideal S) [P.IsPrime] [Q.IsPrime]
     (hgP : g ∈ P) (hgQ : g ∈ Q)
     (hPQ : (P ⊔ Q).radical = maximalIdeal S) :
-    Module.intersectionMultiplicity S (S ⧸ P) (S ⧸ Q) = 0 := by
+    intersectionMultiplicity S (S ⧸ P) (S ⧸ Q) = 0 := by
   let _ : IsDomain S := isDomain_of_isRegularLocalRing S
-  let I : Ideal S := Ideal.span {g}
-  have hI_le_P : I ≤ P := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hgP)
-  have hI_le_Q : I ≤ Q := Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hgQ)
+  let I : Ideal S := span {g}
+  have hI_le_P : I ≤ P := span_le.mpr (Set.singleton_subset_iff.mpr hgP)
+  have hI_le_Q : I ≤ Q := span_le.mpr (Set.singleton_subset_iff.mpr hgQ)
   have hM_annP : ∀ a ∈ P, ∀ m : S ⧸ P, a • m = 0 := fun a ha m => by
     obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective m
     change Ideal.Quotient.mk P (a * s) = 0
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (P.mul_mem_right s ha)
+    exact eq_zero_iff_mem.mpr (P.mul_mem_right s ha)
   have hN_annQ : ∀ a ∈ Q, ∀ n : S ⧸ Q, a • n = 0 := fun a ha n => by
     obtain ⟨s, rfl⟩ := Ideal.Quotient.mk_surjective n
     change Ideal.Quotient.mk Q (a * s) = 0
-    exact Ideal.Quotient.eq_zero_iff_mem.mpr (Q.mul_mem_right s ha)
+    exact eq_zero_iff_mem.mpr (Q.mul_mem_right s ha)
   let _ : IsRegularLocalRing (S ⧸ I) := hR_reg
   let _ : Module (S ⧸ I) (S ⧸ P) :=
-    Module.compHom (S ⧸ P) (Ideal.Quotient.lift I (Module.toAddMonoidEnd S (S ⧸ P))
+    compHom (S ⧸ P) (Ideal.Quotient.lift I (toAddMonoidEnd S (S ⧸ P))
       (fun a ha => AddMonoidHom.ext fun m => hM_annP a (hI_le_P ha) m))
   let _ : Module (S ⧸ I) (S ⧸ Q) :=
-    Module.compHom (S ⧸ Q) (Ideal.Quotient.lift I (Module.toAddMonoidEnd S (S ⧸ Q))
+    compHom (S ⧸ Q) (Ideal.Quotient.lift I (toAddMonoidEnd S (S ⧸ Q))
       (fun a ha => AddMonoidHom.ext fun n => hN_annQ a (hI_le_Q ha) n))
   let _ : IsScalarTower S (S ⧸ I) (S ⧸ P) :=
     ⟨fun s r m => by
@@ -2887,9 +2893,9 @@ theorem serre_h4_main
       change (s * a) • n = s • (a • n)
       exact mul_smul s a n⟩
   let _ : Module.Finite S (S ⧸ P) :=
-    Module.Finite.of_surjective (Submodule.mkQ P) (Submodule.mkQ_surjective P)
+    Module.Finite.of_surjective (mkQ P) (mkQ_surjective P)
   let _ : Module.Finite S (S ⧸ Q) :=
-    Module.Finite.of_surjective (Submodule.mkQ Q) (Submodule.mkQ_surjective Q)
+    Module.Finite.of_surjective (mkQ Q) (mkQ_surjective Q)
   let _ : Module.Finite (S ⧸ I) (S ⧸ P) := Module.Finite.of_restrictScalars_finite S (S ⧸ I) (S ⧸ P)
   let _ : Module.Finite (S ⧸ I) (S ⧸ Q) := Module.Finite.of_restrictScalars_finite S (S ⧸ I) (S ⧸ Q)
   refine serre_h4_aux S g hg_ne (S ⧸ I) Ideal.Quotient.mk_surjective
@@ -2899,10 +2905,10 @@ theorem serre_h4_main
   · intro h0
     have hmem : x ∈ I • (⊤ : Submodule S X) :=
       mem_ideal_smul_top_of_one_tmul_eq_zero I h0
-    have hle : I • (⊤ : Submodule S X) ≤ LinearMap.range (g • (LinearMap.id : X →ₗ[S] X)) := by
-      rw [Submodule.smul_le]
+    have hle : I • (⊤ : Submodule S X) ≤ range (g • (LinearMap.id : X →ₗ[S] X)) := by
+      rw [smul_le]
       rintro a ha y -
-      obtain ⟨s, rfl⟩ := Ideal.mem_span_singleton.mp ha
+      obtain ⟨s, rfl⟩ := mem_span_singleton.mp ha
       exact ⟨s • y, by change g • (s • y) = (g * s) • y; rw [mul_smul]⟩
     obtain ⟨y, hy⟩ := hle hmem
     exact ⟨y, hy⟩
@@ -2911,7 +2917,7 @@ theorem serre_h4_main
     have hg0 : g • (1 : S ⧸ I) = 0 := by
       change Ideal.Quotient.mk I (g * 1) = 0
       rw [mul_one]
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span rfl)
+      exact eq_zero_iff_mem.mpr (subset_span rfl)
     rw [hg0, TensorProduct.zero_tmul]
 
 end ChangeOfRings
@@ -2934,16 +2940,16 @@ theorem OMA.solution :
     obtain ⟨s, hs_span⟩ := hfg
     have hle : (IsLocalRing.maximalIdeal S).spanRank ≤ s.card :=
       csInf_le (OrderBot.bddBelow _) ⟨⟨(s : Set S), hs_span⟩, by simp⟩
-    have hlt : (IsLocalRing.maximalIdeal S).spanRank < Cardinal.aleph0 :=
-      lt_of_le_of_lt hle (Cardinal.natCast_lt_aleph0 (n := s.card))
+    have hlt : (IsLocalRing.maximalIdeal S).spanRank < aleph0 :=
+      lt_of_le_of_lt hle (natCast_lt_aleph0 (n := s.card))
     have hrank0 : (IsLocalRing.maximalIdeal S).spanRank = 0 :=
-      (Cardinal.toNat_eq_zero.mp hzero).resolve_right (not_le_of_gt hlt)
+      (toNat_eq_zero.mp hzero).resolve_right (not_le_of_gt hlt)
     have hne : (Set.range (fun t : {t : Set S // Submodule.span S t = IsLocalRing.maximalIdeal S} => Cardinal.mk t.1)).Nonempty :=
       ⟨_, ⟨⟨(s : Set S), hs_span⟩, rfl⟩⟩
     have hmem : (0 : Cardinal) ∈ Set.range (fun t : {t : Set S // Submodule.span S t = IsLocalRing.maximalIdeal S} => Cardinal.mk t.1) :=
       hrank0 ▸ csInf_mem hne
     obtain ⟨⟨t, ht_span⟩, ht_card⟩ := hmem
-    have ht_empty : t = ∅ := Set.isEmpty_coe_sort.mp (Cardinal.mk_eq_zero_iff.mp ht_card)
+    have ht_empty : t = ∅ := Set.isEmpty_coe_sort.mp (mk_eq_zero_iff.mp ht_card)
     have hbot : IsLocalRing.maximalIdeal S = ⊥ := by
       rw [← ht_span, ht_empty, Submodule.span_empty]
     exact hg_ne (by simpa [hbot] using hgm)

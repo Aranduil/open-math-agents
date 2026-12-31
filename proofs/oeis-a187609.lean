@@ -1,470 +1,149 @@
 import OMAStatements.S_oeis_a187609
-import Mathlib
 
-/-! The general translation-counting and power-series lemmas follow Genbox’s proof in
-PR 23762. The final section certifies the enumeration and coefficients for this move set. -/
+/-!
+# Five-square tours on a square board
 
-namespace OMA.TourCount
+The original proof by @roshanasingh4 (PR 23951) followed @Genbox (PR 23762).
+The bounding-box count and coefficient argument here adapt @jleguina's
+proof of A187611 (PR 24240). We enumerate the four moves directly.
+-/
+
+open OMA.S_oeis_a187609 Finset PowerSeries
 
 abbrev Point := ℤ × ℤ
-
-private def coordValues {k : ℕ} (f : Fin (k+1) → ℤ) : Finset ℤ :=
-  Finset.univ.image f
-
-private theorem value_member {k : ℕ} (f : Fin (k+1) → ℤ) (i : Fin (k+1)) :
-    f i ∈ coordValues f := Finset.mem_image.mpr ⟨i, Finset.mem_univ _, rfl⟩
-
-private theorem coord_nonempty {k : ℕ} (f : Fin (k+1) → ℤ) :
-    (coordValues f).Nonempty := ⟨f 0, value_member f 0⟩
-
-def low {k : ℕ} (f : Fin (k+1) → ℤ) : ℤ :=
-  (coordValues f).min' (coord_nonempty f)
-
-def high {k : ℕ} (f : Fin (k+1) → ℤ) : ℤ :=
-  (coordValues f).max' (coord_nonempty f)
-
-def span {k : ℕ} (f : Fin (k+1) → ℤ) : ℕ := (high f - low f).toNat
-
-theorem low_le {k : ℕ} (f : Fin (k+1) → ℤ) (i : Fin (k+1)) :
-    low f ≤ f i := Finset.min'_le _ _ (value_member f i)
-
-theorem le_high {k : ℕ} (f : Fin (k+1) → ℤ) (i : Fin (k+1)) :
-    f i ≤ high f := Finset.le_max' _ _ (value_member f i)
-
-theorem at_low {k : ℕ} (f : Fin (k+1) → ℤ) : ∃ i, f i = low f :=
-  let ⟨i, _, h⟩ := Finset.mem_image.1 (Finset.min'_mem (coordValues f) _); ⟨i, h⟩
-
-theorem at_high {k : ℕ} (f : Fin (k+1) → ℤ) : ∃ i, f i = high f :=
-  let ⟨i, _, h⟩ := Finset.mem_image.1 (Finset.max'_mem (coordValues f) _); ⟨i, h⟩
-
-theorem span_cast {k : ℕ} (f : Fin (k+1) → ℤ) :
-    ((span f : ℕ) : ℤ) = high f - low f :=
-  Int.toNat_of_nonneg (sub_nonneg.mpr ((low_le f 0).trans (le_high f 0)))
-
-def GoodShift {k : ℕ} (n : ℕ) (f : Fin (k+1) → ℤ) :=
-  {x : ℤ // ∀ i, 0 ≤ x + f i ∧ x + f i < n}
-
-private theorem shift_low {k n : ℕ} {f : Fin (k+1) → ℤ}
-    (c : GoodShift n f) : 0 ≤ c.val + low f :=
-  (at_low f).elim fun i eq => eq ▸ (c.property i).1
-
-private theorem shift_high {k n : ℕ} {f : Fin (k+1) → ℤ}
-    (c : GoodShift n f) : c.val + high f < n :=
-  (at_high f).elim fun i eq => eq ▸ (c.property i).2
-
-private def shiftIndex {k : ℕ} (n : ℕ) (f : Fin (k+1) → ℤ) (c : GoodShift n f) :
-    Fin (n - span f) :=
-  ⟨(c.val + low f).toNat, by
-    have := Int.toNat_of_nonneg (shift_low c); have := shift_high c; have := span_cast f; omega⟩
-
-private def indexShift {k : ℕ} (n : ℕ) (f : Fin (k+1) → ℤ) (u : Fin (n - span f)) :
-    GoodShift n f :=
-  ⟨u.val - low f, fun i => by
-    have := span_cast f; have := low_le f i; have := le_high f i; have := u.isLt; omega⟩
-
-def shifts {k : ℕ} (n : ℕ) (f : Fin (k+1) → ℤ) :
-    GoodShift n f ≃ Fin (n - span f) where
-  toFun := shiftIndex n f
-  invFun := indexShift n f
-  left_inv c := Subtype.ext <| show (((c.val + low f).toNat : ℕ) : ℤ) - low f = c.val by
-    rw [Int.toNat_of_nonneg (shift_low c)]; omega
-  right_inv u := Fin.ext <| show ((u.val : ℤ) - low f + low f).toNat = u.val by simp
-
-def Inside (n : ℕ) (p : Point) : Prop :=
-  (0 ≤ p.1 ∧ p.1 < n) ∧ (0 ≤ p.2 ∧ p.2 < n)
-
-def Offsets {k : ℕ} (n : ℕ) (walk : Fin (k+1) → Point) :=
-  {t : Point // ∀ i, Inside n (t + walk i)}
-
-private def separate {k : ℕ} (n : ℕ) (walk : Fin (k+1) → Point) :
-    Offsets n walk ≃
-      GoodShift n (fun i => (walk i).1) × GoodShift n (fun i => (walk i).2) where
-  toFun t := (⟨t.val.1, fun i => (t.property i).1⟩, ⟨t.val.2, fun i => (t.property i).2⟩)
-  invFun t := ⟨(t.1.val, t.2.val), fun i => ⟨t.1.property i, t.2.property i⟩⟩
-  left_inv _ := rfl
-  right_inv _ := rfl
-
-def placements {k : ℕ} (n : ℕ) (walk : Fin (k+1) → Point) :
-    Offsets n walk ≃ (Fin (n - span (fun i => (walk i).1)) ×
-      Fin (n - span (fun i => (walk i).2))) :=
-  (separate n walk).trans (Equiv.prodCongr (shifts n _) (shifts n _))
-
-def walk {k : ℕ} (u : Fin k → Point) (i : Fin (k+1)) : Point :=
-  ∑ j ∈ (Finset.univ : Finset (Fin k)).filter (fun j => j.val < i.val), u j
-
-@[simp] theorem walk_zero {k : ℕ} (u : Fin k → Point) : walk u 0 = 0 := by
-  simp [walk]
-
-theorem walk_succ {k : ℕ} (u : Fin k → Point) (i : Fin k) :
-    walk u i.succ = walk u i.castSucc + u i := by
-  have split :
-      (Finset.univ : Finset (Fin k)).filter (fun j => j.val < i.val+1) =
-      insert i ((Finset.univ : Finset (Fin k)).filter (fun j => j.val < i.val)) := by
-    ext j
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
-    omega
-  change (∑ j ∈ (Finset.univ : Finset (Fin k)).filter (fun j => j.val < i.val+1), u j) =
-    (∑ j ∈ (Finset.univ : Finset (Fin k)).filter (fun j => j.val < i.val), u j) + u i
-  rw [split, Finset.sum_insert (by simp), add_comm]
-
-def coordinates {n : ℕ} (p : Fin n × Fin n) : Point :=
-  ((p.1.val : ℤ), (p.2.val : ℤ))
-
-theorem coordinates_injective {n : ℕ} : Function.Injective (@coordinates n) := fun p q h => by
-  simpa [coordinates, Prod.ext_iff, Fin.ext_iff] using h
-
-theorem coordinates_inside {n : ℕ} (p : Fin n × Fin n) : Inside n (coordinates p) := by
-  simp [coordinates, Inside]
-
-def board {n : ℕ} (p : Point) (h : Inside n p) : Fin n × Fin n :=
-  (⟨p.1.toNat, by have := h.1; omega⟩, ⟨p.2.toNat, by have := h.2; omega⟩)
-
-@[simp] theorem coordinates_board {n : ℕ} (p : Point) (h : Inside n p) :
-    coordinates (board p h) = p :=
-  Prod.ext (Int.toNat_of_nonneg h.1.1) (Int.toNat_of_nonneg h.2.1)
-
-def IsTour (moves : Finset Point) (n k : ℕ) (p : Fin (k+1) → Fin n × Fin n) : Prop :=
-  Function.Injective p ∧ ∀ i j, j.val = i.val+1 →
-    coordinates (p j) - coordinates (p i) ∈ moves
-
-instance (moves : Finset Point) (n k : ℕ) : DecidablePred (IsTour moves n k) := fun p => by
-  unfold IsTour
-  infer_instance
-
-abbrev Tours (moves : Finset Point) (n k : ℕ) :=
-  {p : Fin (k+1) → Fin n × Fin n // IsTour moves n k p}
-
-abbrev MoveWord (moves : Finset Point) (k : ℕ) :=
-  Fin k → {s : Point // s ∈ moves}
-
-def relative {moves : Finset Point} {k : ℕ} (u : MoveWord moves k) : Fin (k+1) → Point :=
-  walk (fun j => (u j).val)
-
-def Simple {moves : Finset Point} {k : ℕ} (u : MoveWord moves k) : Prop :=
-  Function.Injective (relative u)
-
-instance (moves : Finset Point) (k : ℕ) : DecidablePred (@Simple moves k) := fun u => by
-  unfold Simple
-  infer_instance
-
-abbrev SimpleWord (moves : Finset Point) (k : ℕ) :=
-  {u : MoveWord moves k // Simple u}
-
-def steps {moves : Finset Point} {n k : ℕ} (p : Tours moves n k) : MoveWord moves k :=
-  fun j =>
-    ⟨coordinates (p.val j.succ) - coordinates (p.val j.castSucc), p.property.2 _ _ rfl⟩
-
-theorem relative_steps {moves : Finset Point} {n k : ℕ} (p : Tours moves n k)
-    (i : Fin (k+1)) : relative (steps p) i = coordinates (p.val i) - coordinates (p.val 0) := by
-  refine Fin.induction ?_ (fun j ih => ?_) i
-  · simp [relative]
-  · unfold relative at ih ⊢
-    rw [walk_succ, ih]
-    exact sub_add_sub_cancel' _ _ _
-
-private theorem simple_steps {moves : Finset Point} {n k : ℕ} (p : Tours moves n k) :
-    Simple (steps p) := by
-  intro i j eq
-  rw [relative_steps, relative_steps, sub_left_inj] at eq
-  exact p.property.1 (coordinates_injective eq)
-
-abbrev ShiftedWord (moves : Finset Point) (n k : ℕ) :=
-  Σ u : SimpleWord moves k, Offsets n (relative u.val)
-
-def extract {moves : Finset Point} {n k : ℕ} (p : Tours moves n k) :
-    ShiftedWord moves n k := by
-  refine ⟨⟨steps p, simple_steps p⟩, ⟨coordinates (p.val 0), fun i => ?_⟩⟩
-  rw [relative_steps, add_sub_cancel]
-  exact coordinates_inside (p.val i)
-
-def reconstruct {moves : Finset Point} {n k : ℕ} (x : ShiftedWord moves n k) :
-    Tours moves n k := by
-  let p (i : Fin (k+1)) := board (x.2.val + relative x.1.val i) (x.2.property i)
-  have geometry (i : Fin (k+1)) : coordinates (p i) = x.2.val+relative x.1.val i :=
-    coordinates_board _ _
-  refine ⟨p, ?_, ?_⟩
-  · intro i j eq
-    have eqZ := congrArg coordinates eq
-    rw [geometry, geometry, add_right_inj] at eqZ
-    exact x.1.property eqZ
-  · intro i j step
-    let edge : Fin k := ⟨i.val, by have h := j.isLt; omega⟩
-    have earlier : edge.castSucc = i := Fin.ext rfl
-    have later : edge.succ = j := Fin.ext step.symm
-    rw [← earlier, ← later, geometry, geometry]
-    unfold relative
-    rw [walk_succ, add_sub_add_left_eq_sub, add_sub_cancel_left]
-    exact (x.1.val edge).property
-
-@[simp] theorem reconstruct_coord {moves : Finset Point} {n k : ℕ} (x : ShiftedWord moves n k)
-    (i : Fin (k+1)) : coordinates ((reconstruct x).val i) = x.2.val + relative x.1.val i :=
-  coordinates_board _ (x.2.property i)
-
-theorem reconstruct_extract {moves : Finset Point} {n k : ℕ} (p : Tours moves n k) :
-    reconstruct (extract p) = p := by
-  refine Subtype.ext (funext fun i => coordinates_injective ?_)
-  rw [reconstruct_coord]
-  exact (congrArg _ (relative_steps p i)).trans (add_sub_cancel _ _)
-
-private theorem offset_heq {k n : ℕ} {u v : Fin (k+1) → Point} (eq : u = v)
-    {x : Offsets n u} {y : Offsets n v} (same : x.val = y.val) : HEq x y := by
-  cases eq
-  exact heq_of_eq (Subtype.ext same)
-
-theorem extract_reconstruct {moves : Finset Point} {n k : ℕ} (x : ShiftedWord moves n k) :
-    extract (reconstruct x) = x := by
-  have word : (extract (reconstruct x)).1 = x.1 := by
-    refine Subtype.ext (funext fun j => Subtype.ext ?_)
-    change coordinates ((reconstruct x).val j.succ) -
-      coordinates ((reconstruct x).val j.castSucc) = (x.1.val j).val
-    rw [reconstruct_coord, reconstruct_coord]
-    unfold relative
-    rw [walk_succ]
-    abel
-  have shift : (extract (reconstruct x)).2.val = x.2.val := by
-    change coordinates ((reconstruct x).val 0) = x.2.val
-    rw [reconstruct_coord]
-    simp [relative]
-  exact Sigma.ext word (offset_heq (congrArg (fun u : SimpleWord moves k => relative u.val) word) shift)
-
-def shiftedTours (moves : Finset Point) (n k : ℕ) :
-    Tours moves n k ≃ ShiftedWord moves n k :=
-  ⟨extract, reconstruct, reconstruct_extract, extract_reconstruct⟩
-
-def width {moves : Finset Point} {k : ℕ} (u : MoveWord moves k) : ℕ :=
-  span (fun i => (relative u i).1)
-
-def height {moves : Finset Point} {k : ℕ} (u : MoveWord moves k) : ℕ :=
-  span (fun i => (relative u i).2)
-
-abbrev IndexedPlacement {moves : Finset Point} {k : ℕ} (n : ℕ) (u : MoveWord moves k) :=
-  Fin (n - width u) × Fin (n - height u)
-
-def tourEquiv (moves : Finset Point) (n k : ℕ) :
-    Tours moves n k ≃ (Σ u : SimpleWord moves k, IndexedPlacement n u.val) :=
-  (shiftedTours moves n k).trans (Equiv.sigmaCongrRight fun u => placements n (relative u.val))
-
-theorem card_tours (moves : Finset Point) (n k : ℕ) :
-    Fintype.card (Tours moves n k) =
-      ∑ u : SimpleWord moves k, (n - width u.val) * (n - height u.val) := by
-  rw [Fintype.card_congr (tourEquiv moves n k), Fintype.card_sigma]
-  simp only [Fintype.card_prod, Fintype.card_fin]
-
-theorem count (moves : Finset Point) (n k : ℕ) :
-    ((Finset.univ : Finset (Fin (k+1) → Fin n × Fin n)).filter (IsTour moves n k)).card =
-      ∑ u : SimpleWord moves k, (n - width u.val) * (n - height u.val) := by
-  simpa only [Fintype.card_subtype] using card_tours moves n k
-
-theorem countList (moves : List Point) (n k : ℕ) :
-    ((Finset.univ : Finset (Fin (k+1) → Fin n × Fin n)).filter
-      (fun p => Function.Injective p ∧ ∀ i j, j.val = i.val+1 →
-        coordinates (p j) - coordinates (p i) ∈ moves)).card =
-      ∑ u : SimpleWord moves.toFinset k, (n - width u.val) * (n - height u.val) := by
-  rw [← count moves.toFinset n k]
-  congr 1
-  ext p
-  simp [IsTour]
-
-end OMA.TourCount
-
-namespace TourMoments
-
-open scoped BigOperators
-
-def placements {α : Type*} (walks : Finset α) (width height : α → ℕ) (n : ℕ) : ℕ :=
-  ∑ w ∈ walks, (n-width w)*(n-height w)
-
-def sums {α : Type*} (walks : Finset α) (width height : α → ℕ) : ℤ :=
-  ∑ w ∈ walks, ((width w : ℤ) + height w)
-
-def products {α : Type*} (walks : Finset α) (width height : α → ℕ) : ℤ :=
-  ∑ w ∈ walks, ((width w : ℤ) * height w)
-
-theorem quadratic {α : Type*} (walks : Finset α) (width height : α → ℕ) (n : ℕ)
-    (hw : ∀ w ∈ walks, width w ≤ n) (hh : ∀ w ∈ walks, height w ≤ n) :
-    (placements walks width height n : ℤ) =
-      walks.card * (n : ℤ)^2 - sums walks width height * n + products walks width height := by
-  rw [placements, sums, products, Finset.card_eq_sum_ones]
-  push_cast
-  rw [Finset.sum_mul, Finset.sum_mul, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun w hw' => by
-    rw [Nat.cast_sub (hw w hw'), Nat.cast_sub (hh w hw')]; ring
-
-end TourMoments
-
-namespace OMA.TourSeries
-
-open PowerSeries
-
-/-- The coefficient of the series shifted by a power of the variable. -/
-def shift (a : ℕ → ℤ) (k n : ℕ) : ℤ :=
-  if k ≤ n then a (n - k) else 0
-
-/-- The third backward difference, with zero values at negative indices. -/
-def thirdDifference (a : ℕ → ℤ) (n : ℕ) : ℤ :=
-  a n - 3 * shift a 1 n + 3 * shift a 2 n - shift a 3 n
-
-theorem coeff_denominator (a : ℕ → ℤ) (n : ℕ) :
-    coeff n (mk a * (1 - X)^3) = thirdDifference a n := by
-  have expanded :
-      mk a * (1 - X)^3 =
-        mk a - C (3 : ℤ) * (mk a * X ^ 1) + C (3 : ℤ) * (mk a * X ^ 2) -
-          mk a * X ^ 3 := by
-    norm_num
-    ring
-  rw [expanded]
-  simp only [map_sub, map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk,
-    thirdDifference, shift]
-
-/-- A quadratic sequence has zero third backward difference once all four terms are in its quadratic range. -/
-theorem thirdDifference_zero_of_quadratic
-    (a : ℕ → ℤ) (cutoff : ℕ) (A B C : ℤ)
-    (quadratic : ∀ n : ℕ, cutoff ≤ n → a n = A * (n : ℤ)^2 + B * n + C)
-    (n : ℕ) (large : cutoff + 3 ≤ n) : thirdDifference a n = 0 := by
-  simp only [thirdDifference, shift, if_pos (by omega : 1 ≤ n), if_pos (by omega : 2 ≤ n),
-    if_pos (by omega : 3 ≤ n), quadratic _ (by omega : cutoff ≤ n), quadratic (n-1) (by omega),
-    quadratic (n-2) (by omega), quadratic (n-3) (by omega)]
-  push_cast [show 3 ≤ n by omega, show 2 ≤ n by omega, show 1 ≤ n by omega]
-  ring
-
-theorem recurrence_of_thirdDifference_zero (a : ℕ → ℤ) (n : ℕ)
-    (large : 3 ≤ n) (vanishes : thirdDifference a n = 0) :
-    a n = 3 * a (n-1) - 3 * a (n-2) + a (n-3) := by
-  simp only [thirdDifference, shift, if_pos (by omega : 1 ≤ n), if_pos (by omega : 2 ≤ n),
-    if_pos large] at vanishes
+abbrev Path5 := Fin 5 → Point
+
+-- Translate the first square to the origin. Each subsequent square is
+-- reached by one of the four allowed displacements.
+def paths : List Path5 := do
+  let x ← moves
+  let y ← moves.map (· + x)
+  let z ← moves.map (· + y)
+  let w ← moves.map (· + z)
+  return ![0, x, y, z, w]
+
+lemma mem_paths (f : Path5) :
+    f ∈ paths ↔ f 0 = 0 ∧ ∀ i j : Fin 5, j.val = i.val + 1 → f j - f i ∈ moves := by
+  norm_num [paths, List.bind_eq_flatMap, List.pure_def, ← eq_sub_iff_add_eq,
+    Fin.forall_fin_succ, -Prod.exists]
+  constructor
+  · rintro ⟨x, hx, y, hy, z, hz, w, hw, rfl⟩
+    exact ⟨rfl, by simpa using hx, hy, hz, hw⟩
+  · rintro ⟨h, hx, hy, hz, hw⟩
+    exact ⟨_, by simpa [h] using hx, _, hy, _, hz, _, hw,
+      by ext i <;> fin_cases i <;> simp [h]⟩
+
+def shapes := paths.filter fun f => decide (List.ofFn f).Nodup
+
+-- Comparing the four remaining squares suffices to distinguish the paths.
+lemma unique : shapes.Nodup := by
+  apply List.Nodup.of_map (fun f => (f 1, f 2, f 3, f 4))
+  decide +kernel
+
+-- The origin is included when taking extrema. A shift x is legal exactly
+-- when the entire translated coordinate list lies in [0, n).
+def span (l : List ℤ) := (l.foldr max 0 - l.foldr min 0).toNat
+
+noncomputable def band (n : ℕ) (l : List ℤ) :=
+  Ico (-l.foldr min 0) ((n : ℤ) - l.foldr max 0)
+
+lemma sizeBand (n : ℕ) (l : List ℤ) : (band n l).card = n - span l := by
+  have : l.foldr min 0 ≤ l.foldr max 0 := by cases l <;> simp
+  rw [band, Int.card_Ico, span]
   omega
 
-theorem recurrence_of_quadratic
-    (a : ℕ → ℤ) (cutoff : ℕ) (A B C : ℤ)
-    (quadratic : ∀ n : ℕ, cutoff ≤ n → a n = A * (n : ℤ)^2 + B * n + C)
-    (n : ℕ) (large : cutoff + 3 ≤ n) :
-    a n = 3 * a (n-1) - 3 * a (n-2) + a (n-3) :=
-  recurrence_of_thirdDifference_zero a n (by omega)
-    (thirdDifference_zero_of_quadratic a cutoff A B C quadratic n large)
+lemma inBand (n : ℕ) (l : List ℤ) (x : ℤ) :
+    x ∈ band n l ↔ (0 ≤ x ∧ x < n) ∧ ∀ y ∈ l, 0 ≤ y + x ∧ y + x < n := by
+  rw [band, mem_Ico]
+  induction l <;> simp_all
+  grind
 
-/-- A finite coefficient comparison suffices when both series have zero coefficients in the tail. -/
-theorem eq_of_prefix
-    (a : ℕ → ℤ) (cutoff length : ℕ) (A B C : ℤ) (p : PowerSeries ℤ)
-    (quadratic : ∀ n : ℕ, cutoff ≤ n → a n = A * (n : ℤ)^2 + B * n + C)
-    (length_ge : cutoff + 3 ≤ length)
-    (checked : ∀ i : Fin length, thirdDifference a i = coeff i.val p)
-    (tail : ∀ n : ℕ, length ≤ n → coeff n p = 0) :
-    mk a * (1 - X)^3 = p := by
-  refine PowerSeries.ext fun n => ?_
-  rw [coeff_denominator]
-  by_cases inside : n < length
-  · exact checked ⟨n, inside⟩
-  · rw [tail n (by omega)]
-    exact thirdDifference_zero_of_quadratic a cutoff A B C quadratic n (by omega)
+def normed {n : ℕ} (p : Fin 5 → Fin n × Fin n) : Path5 := fun i => toZ (p i) - toZ (p 0)
 
-theorem eq_polynomial_of_prefix
-    (a : ℕ → ℤ) (cutoff length : ℕ) (A B C : ℤ) (p : Polynomial ℤ)
-    (quadratic : ∀ n : ℕ, cutoff ≤ n → a n = A * (n : ℤ)^2 + B * n + C)
-    (length_ge : cutoff + 3 ≤ length) (degree_lt : p.natDegree < length)
-    (checked : ∀ i : Fin length, thirdDifference a i = p.coeff i.val) :
-    mk a * (1 - X)^3 = (p : PowerSeries ℤ) := by
-  refine eq_of_prefix a cutoff length A B C _ quadratic length_ge (fun i => ?_) fun n hn => ?_ <;>
-    rw [Polynomial.coeff_coe]
-  exacts [checked i, Polynomial.coeff_eq_zero_of_natDegree_lt (degree_lt.trans_le hn)]
+lemma inj {n : ℕ} : Function.Injective (@toZ n) := by
+  rintro ⟨x, y⟩ ⟨u, v⟩
+  simp [OMA.S_oeis_a187609.toZ, Fin.ext_iff]
 
-end OMA.TourSeries
+lemma tours {n : ℕ} (p : Fin 5 → Fin n × Fin n) :
+    IsTour n 5 p ↔ normed p ∈ shapes := by
+  simp [shapes, mem_paths, IsTour, Function.Injective, normed, inj.eq_iff, -List.ofFn_succ, List.nodup_ofFn]
+  tauto
 
-namespace OMA.TourExample187609
+def coords (g : Point → ℤ) (f : Path5) := List.ofFn (g ∘ f)
+def width (f : Path5) := span (coords Prod.fst f)
+def height (f : Path5) := span (coords Prod.snd f)
 
-open OMA.TourCount
-open OMA.S_oeis_a187609 (a moves)
-open scoped BigOperators
+-- Partition by translated path. In each fiber the first square determines
+-- the tour uniquely, and every legal first square gives a tour.
+lemma formula (n : ℕ) :
+    a n = ∑ f ∈ shapes.toFinset, (n - width f) * (n - height f) := by
+  rw [a, card_eq_sum_card_fiberwise (f := normed) (t := shapes.toFinset)]
+  swap
+  · simp [Set.MapsTo, tours]
+  refine sum_congr rfl fun f hf => ?_
+  have h := List.mem_toFinset.mp hf
+  have h0 := ((mem_paths _).mp (List.mem_filter.mp h).1).1
+  rw [width, height, ← sizeBand, ← sizeBand, ← card_product]
+  refine card_bij (fun p _ => toZ (p 0)) ?_ ?_ ?_
+  · intro p hp
+    rw [← (mem_filter.mp hp).2]
+    simp [inBand, coords, normed, OMA.S_oeis_a187609.toZ]
+  · intro p hp q hq e
+    have u := (mem_filter.mp hp).2.trans (mem_filter.mp hq).2.symm
+    funext i
+    apply inj
+    simpa [normed, e] using congrFun u i
+  intro z hz
+  simp [inBand, coords, -List.ofFn_succ] at hz
+  have lift (i) : ∃ x : Fin n × Fin n, toZ x = f i + z := by
+    obtain ⟨a, b⟩ := hz.1.2 i
+    obtain ⟨c, d⟩ := hz.2.2 i
+    exact ⟨(⟨_, Int.toNat_lt (by omega) |>.mpr b⟩,
+        ⟨_, Int.toNat_lt (by omega) |>.mpr d⟩),
+      Prod.ext (Int.toNat_of_nonneg a) (Int.toNat_of_nonneg c)⟩
+  choose p e using lift
+  have q : normed p = f := by funext i; simp [normed, e, h0]
+  exact ⟨p, by simp [tours, q, h], by simp [e, h0]⟩
 
-private abbrev Words := SimpleWord moves.toFinset 4
-private def allWords : Finset Words := Finset.univ
-private def wide (w : Words) : ℕ := width w.val
-private def tall (w : Words) : ℕ := height w.val
+def initial (i : ℕ) := ([0, 0, 0, 0, 8, 130, 500, 1274] : List ℕ).getD i 0
 
-private theorem placements_eq (n : ℕ) :
-    a n = TourMoments.placements allWords wide tall n := by
-  unfold OMA.S_oeis_a187609.a OMA.S_oeis_a187609.IsTour
-  exact countList moves n 4
-
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
-private theorem width_bound : ∀ w : Words, wide w ≤ 8 ∧ tall w ≤ 8 := by
+-- Once both spans fit, each shape contributes n² - (w + h)n + wh.
+lemma counts :
+    (∀ i < 8, a i = initial i) ∧
+    (∀ f ∈ shapes, width f ≤ 8 ∧ height f ≤ 8) ∧
+    (∑ _f ∈ shapes.toFinset, (1 : ℤ)) = 193 ∧
+    (∑ f ∈ shapes.toFinset, ((width f : ℤ) + height f)) = 1700 ∧
+    (∑ f ∈ shapes.toFinset, (width f : ℤ) * height f) = 3620 := by
+  simp only [formula, List.sum_toFinset _ unique]
   decide +kernel
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
-private theorem moments : allWords.card = 193 ∧
-    TourMoments.sums allWords wide tall = 1700 ∧
-    TourMoments.products allWords wide tall = 3620 := by
-  decide +kernel
-
-private theorem tail (n : ℕ) (hn : 8 ≤ n) :
-    (a n : ℤ) = 193 * (n : ℤ)^2 + (-1700) * n + 3620 := by
-  rw [placements_eq]
-  have out := TourMoments.quadratic allWords wide tall n
-    (fun w _ => (width_bound w).1.trans hn) (fun w _ => (width_bound w).2.trans hn)
-  rw [moments.1, moments.2.1, moments.2.2] at out
-  exact out.trans (by push_cast; ring)
-
-private def table (i : ℕ) : ℕ := ([0, 0, 0, 0, 8, 130, 500, 1274, 2372, 3953, 5920] : List ℕ)[i]!
-
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 0 in
-private theorem prefix_check : ∀ i : Fin 11,
-    TourMoments.placements allWords wide tall i = table i := by
-  decide +kernel
-
-private theorem values (i : ℕ) (hi : i < 11) : (a i : ℤ) = table i := by
-  have checked := prefix_check ⟨i, hi⟩
-  change TourMoments.placements allWords wide tall i = table i at checked
-  rw [placements_eq, checked]
-
-private noncomputable def polynomial : Polynomial ℤ :=
-  Polynomial.X ^ 4 * (8 + 106 * Polynomial.X + 134 * Polynomial.X ^ 2 + 156 * Polynomial.X ^ 3 - 80 * Polynomial.X ^ 4 + 159 * Polynomial.X ^ 5 - 97 * Polynomial.X ^ 6)
-
-private def targetCoefficient (n : ℕ) : ℤ :=
-  (if n = 4 then 8 else 0) + (if n = 5 then 106 else 0) + (if n = 6 then 134 else 0) + (if n = 7 then 156 else 0) - (if n = 8 then 80 else 0) + (if n = 9 then 159 else 0) - (if n = 10 then 97 else 0)
-
-private theorem polynomial_coefficient (n : ℕ) :
-    polynomial.coeff n = targetCoefficient n := by
-  have expanded : polynomial =
-      Polynomial.C 8 * Polynomial.X^4 + Polynomial.C 106 * Polynomial.X^5 + Polynomial.C 134 * Polynomial.X^6 + Polynomial.C 156 * Polynomial.X^7 - Polynomial.C 80 * Polynomial.X^8 + Polynomial.C 159 * Polynomial.X^9 - Polynomial.C 97 * Polynomial.X^10 := by
-    unfold polynomial
-    norm_num <;> ring
-  rw [expanded]
-  simp only [targetCoefficient, Polynomial.coeff_add, Polynomial.coeff_sub,
-    Polynomial.coeff_C_mul, Polynomial.coeff_X_pow, mul_ite, mul_one, mul_zero]
-
-private theorem table_coefficients : ∀ i : Fin 11,
-    OMA.TourSeries.thirdDifference (fun n => (table n : ℤ)) i = targetCoefficient i.val := by
-  decide +kernel
-
-private theorem coefficients (i : Fin 11) :
-    OMA.TourSeries.thirdDifference (fun n => (a n : ℤ)) i = polynomial.coeff i.val := by
-  rw [polynomial_coefficient, ← table_coefficients i]
-  have bound := i.isLt
-  simp only [OMA.TourSeries.thirdDifference, OMA.TourSeries.shift]
-  rw [values i.val bound, values (i.val-1) (by omega),
-    values (i.val-2) (by omega), values (i.val-3) (by omega)]
-
-
-theorem main : type_of% @OMA.S_oeis_a187609.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro n hn
-    simpa only [sub_eq_add_neg, neg_mul] using tail n (by omega)
-  · have h := OMA.TourSeries.eq_polynomial_of_prefix (fun n => (a n : ℤ)) 8 11 193 (-1700) 3620
-      polynomial tail (by decide) (by unfold polynomial; compute_degree <;> decide) coefficients
-    have numeral (n : ℕ) [n.AtLeastTwo] :
-        ((OfNat.ofNat n : Polynomial ℤ) : PowerSeries ℤ) = (OfNat.ofNat n : PowerSeries ℤ) :=
-      map_ofNat (Polynomial.coeToPowerSeries.ringHom : Polynomial ℤ →+* PowerSeries ℤ) n
-    change _ = PowerSeries.X ^ 4 * (8 + 106 * PowerSeries.X + 134 * PowerSeries.X ^ 2 + 156 * PowerSeries.X ^ 3 - 80 * PowerSeries.X ^ 4 + 159 * PowerSeries.X ^ 5 - 97 * PowerSeries.X ^ 6)
-    exact h.trans (by
-      unfold polynomial
-      simp only [Polynomial.coe_mul, Polynomial.coe_pow, Polynomial.coe_X, Polynomial.coe_sub,
-        Polynomial.coe_add, Polynomial.coe_one, Polynomial.coe_zero, Polynomial.coe_neg, numeral])
-  · intro n hn
-    exact OMA.TourSeries.recurrence_of_quadratic (fun n => (a n : ℤ)) 8 193 (-1700) 3620 tail n (by omega)
-
-end OMA.TourExample187609
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a187609.main :=
-  OMA.TourExample187609.main
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a187609.main := by
+  obtain ⟨small, bound, count, total, area⟩ := counts
+  have q (n : ℕ) (h : 7 < n) : (a n : ℤ) = 193 * n ^ 2 - 1700 * n + 3620 := by
+    rw [formula, Nat.cast_sum, ← count, ← total, ← area, sum_mul, sum_mul,
+      ← sum_sub_distrib, ← sum_add_distrib]
+    refine sum_congr rfl fun f hf => ?_
+    have := bound f (List.mem_toFinset.mp hf)
+    simp (disch := omega) [Nat.cast_sub]
+    ring
+  have recA (n : ℕ) (h : 10 < n) : (a n : ℤ) =
+      3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
+    simp (disch := omega) [q, Nat.cast_sub]
+    ring
+  refine ⟨q, ?_, recA⟩
+  -- Compare the first eleven coefficients directly. Above degree ten
+  -- the third difference vanishes by the recurrence.
+  generalize a = f at q small recA ⊢
+  ring_nf
+  ext n
+  by_cases h : n ≤ 10
+  · interval_cases n <;>
+      simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, small, q, -eq_intCast] <;>
+      norm_num [initial, List.getD]
+  obtain _ | n := n
+  · omega
+  · simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, if_neg, if_pos, -eq_intCast]
+    have r := recA (n + 1) (by omega)
+    simp at r
+    linear_combination r

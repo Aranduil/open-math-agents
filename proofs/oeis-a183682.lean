@@ -200,30 +200,12 @@ open OMA.S_oeis_a183682 OMA.A183682Proof PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a183682.main := by
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-    rw [show k + 3 - 1 = k + 2 by omega, show k + 3 - 2 = k + 1 by omega]
+    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact rec k
-  · ext k
-    have e1 : ∀ A : PowerSeries ℤ, A * (1 - X - 4 * X ^ 2) =
-        A - C (1 : ℤ) * (A * X ^ 1) - C (4 : ℤ) * (A * X ^ 2) := by
-      intro A
-      rw [map_one, show (C (4 : ℤ) : PowerSeries ℤ) = 4 from map_ofNat C 4]
-      ring
-    have e2 : (4 * X * (3 + 5 * X) : PowerSeries ℤ) =
-        C (12 : ℤ) * X ^ 1 + C (20 : ℤ) * X ^ 2 := by
-      rw [show (C (12 : ℤ) : PowerSeries ℤ) = 12 from map_ofNat C 12,
-        show (C (20 : ℤ) : PowerSeries ℤ) = 20 from map_ofNat C 20]
-      ring
-    rw [e1, e2]
-    simp only [map_add, map_sub, coeff_mul_X_pow', coeff_C_mul, coeff_C, coeff_mk]
-    rcases (show k ≤ 2 ∨ 3 ≤ k by omega) with hk | hk
-    · have v0 : a 0 = 0 := rfl
-      interval_cases k <;> simp [v0, a1, a2]
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 3 := ⟨k - 3, by omega⟩
-      simp only [show j + 3 - 1 = j + 2 by omega, show j + 3 - 2 = j + 1 by omega,
-        if_pos (show 1 ≤ j + 3 by omega), if_pos (show 2 ≤ j + 3 by omega),
-        if_neg (show j + 2 ≠ 0 by omega), if_neg (show j + 1 ≠ 0 by omega), rec j]
-      ring
+  · have v0 : a 0 = 0 := rfl
+    ext (_ | _ | _ | k) <;>
+      simp [mul_sub, mul_add, add_mul, ← mul_assoc, pow_succ, coeff_succ_mul_X, coeff_X,
+        coeff_mul_C, ← map_ofNat C, -eq_intCast, v0, a1, a2, rec] <;> ring
   · intro n hn
     obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
     rw [(closed_psi k).1, psi_eq]

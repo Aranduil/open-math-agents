@@ -53,23 +53,19 @@ theorem sum_cls {K : Type*} [CommRing K] (F : Fin 7 → Fin 7 → K) (g : G) :
   rw [← nsmul_eq_mul, ← Finset.sum_const]
   apply Finset.sum_congr
   · ext y; simp [Prod.ext_iff]
-  · intro y hy
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hy
-    rw [hy.1, hy.2]
+  · grind
 
 end OMA.P_mo_361349
 
 open OMA.P_mo_361349 OMA.S_mo_361349 MonoidAlgebra in
 theorem OMA.solution : type_of% @OMA.S_mo_361349.main := by
   intro K _ _ e he hee
-  have h2 : (2 : K) = 0 := by
-    have := CharP.cast_eq_zero K 2
-    exact_mod_cast this
+  have h2 : (2 : K) = 0 := by grind
   have hconj : ∀ g h : G, e.coeff (h * g * h⁻¹) = e.coeff g := by
     intro g h
     have := congrArg (fun x => x.coeff (h * g)) (he h)
     simp only [coeff_single_mul_apply, coeff_mul_single_apply, one_mul, mul_one] at this
-    rw [← this, ← mul_assoc, inv_mul_cancel, one_mul]
+    simp_all
   obtain ⟨f, hf⟩ : ∃ f : Fin 7 → K, f = fun i => e.coeff (rep i) := ⟨_, rfl⟩
   have hcls : ∀ g, e.coeff g = f (cls g) := by
     intro g
@@ -95,26 +91,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_361349.main := by
   have E6 := E 6
   simp only [Fin.sum_univ_seven, M, Matrix.cons_val, Nat.cast_zero, Nat.cast_one, Nat.cast_ofNat,
     zero_mul, one_mul, add_zero, zero_add] at E0 E1 E2 E3 E4 E5 E6
-  have R1 : f 1 = 0 := by
-    linear_combination E1 + (f 0 * f 1 + 4 * f 2 * f 3 + 4 * f 4 * f 5 + 3 * f 6 ^ 2) * h2
-  have R6 : f 6 = 0 := by
-    linear_combination E6 + (f 0 * f 6 + f 1 * f 6 + 2 * f 2 * f 3 + 2 * f 2 * f 4 + 2 * f 3 * f 5 +
-      2 * f 4 * f 5 + 2 * f 6 ^ 2) * h2
-  have R0 : f 0 = f 0 ^ 2 + f 1 ^ 2 := by
-    linear_combination E0 + (4 * f 2 * f 4 + 4 * f 3 * f 5 + 3 * f 6 ^ 2) * h2
-  have R2 : f 2 = f 3 ^ 2 + f 4 ^ 2 := by
-    linear_combination E2 + (f 0 * f 2 + f 1 * f 5 + 3 * f 2 * f 6 + f 3 ^ 2 + f 3 * f 4 + f 4 ^ 2 +
-      3 * f 5 * f 6) * h2
-  have R5 : f 5 = f 3 ^ 2 + f 4 ^ 2 := by
-    linear_combination E5 + (f 0 * f 5 + f 1 * f 2 + 3 * f 2 * f 6 + 3 * f 3 * f 4 + 3 * f 5 * f 6) * h2
-  have R3 : f 3 = f 2 ^ 2 + f 5 ^ 2 := by
-    linear_combination E3 + (f 0 * f 3 + f 1 * f 4 + 3 * f 2 * f 5 + 3 * f 3 * f 6 + 3 * f 4 * f 6) * h2
-  have R4 : f 4 = f 2 ^ 2 + f 5 ^ 2 := by
-    linear_combination E4 + (f 0 * f 4 + f 1 * f 3 + f 2 ^ 2 + f 2 * f 5 + 3 * f 3 * f 6 + 3 * f 4 * f 6 +
-      f 5 ^ 2) * h2
-  have hd : f 2 = f 5 := by linear_combination R2 - R5
-  have z3 : f 3 = 0 := by linear_combination R3 + f 2 ^ 2 * h2 - (f 2 + f 5) * hd
-  have z4 : f 4 = 0 := by linear_combination R4 + f 2 ^ 2 * h2 - (f 2 + f 5) * hd
+  have R1 : f 1 = 0 := by grind
+  have R6 : f 6 = 0 := by grind
+  have R0 : f 0 = f 0 ^ 2 + f 1 ^ 2 := by grind
+  have R2 : f 2 = f 3 ^ 2 + f 4 ^ 2 := by grind
+  have R5 : f 5 = f 3 ^ 2 + f 4 ^ 2 := by grind
+  have R3 : f 3 = f 2 ^ 2 + f 5 ^ 2 := by grind
+  have R4 : f 4 = f 2 ^ 2 + f 5 ^ 2 := by grind
+  have hd : f 2 = f 5 := by grind
+  have z3 : f 3 = 0 := by grind
+  have z4 : f 4 = 0 := by grind
   have z2 : f 2 = 0 := by rw [R2, z3, z4]; ring
   have z5 : f 5 = 0 := by rw [R5, z3, z4]; ring
   have hz : ∀ i : Fin 7, i ≠ 0 → f i = 0 := by
@@ -127,7 +113,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_361349.main := by
     · exact z4
     · exact z5
     · exact R6
-  have h0 : f 0 * (f 0 - 1) = 0 := by linear_combination -R0 - f 1 * R1
+  have h0 : f 0 * (f 0 - 1) = 0 := by grind
   have key : ∀ g, e.coeff g = if g = 1 then f 0 else 0 := by
     intro g
     rw [hcls]

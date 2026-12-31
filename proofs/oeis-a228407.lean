@@ -33,20 +33,15 @@ lemma existence {b : ℕ} {C : ℕ → ℕ → Prop} (many : ∀ x B, ∃ y, B <
       rw [← an]
       rw [Finset.mem_insert,ih]
       constructor
-      · rintro (h|⟨i,hi,h⟩)
-        · exact ⟨_,le_rfl,h.symm⟩
-        · exact ⟨i,by omega,h⟩
-      · rintro ⟨i,hi,h⟩
-        by_cases e : i=n+1
-        · exact Or.inl (e ▸ h.symm)
-        · exact Or.inr ⟨i,by omega,h⟩
+      · grind
+      · grind
   refine ⟨a,rfl,?_⟩
   intro n
   have h := Nat.find_spec (ex (states n))
   change b ≤ Nat.find (ex (states n)) ∧ Nat.find (ex (states n)) ∉ (states n).2 ∧ C (a n) (Nat.find (ex (states n))) at h
   rw [← an] at h
   refine ⟨⟨h.1,?_,h.2.2⟩,?_⟩
-  · intro i hi eqn; exact h.2.1 ((mems _ _).mpr ⟨i,hi,eqn⟩)
+  · grind
   · rintro y ⟨hy,hn,hc⟩
     rw [an]
     apply Nat.find_min' (ex (states n))
@@ -93,7 +88,7 @@ lemma count_bag (f : ℕ → ℕ) (d : ℕ) : (bag f).count d = if d < 10 then f
       have ⟨hn,ht⟩ := List.nodup_cons.mp hl
       by_cases e : d=v
       · subst d; simp [ih ht,hn]
-      · simp [ih ht,e,Ne.symm e,List.count_replicate]
+      · grind
   simpa [bag] using aux (List.range 10) List.nodup_range
 
 lemma small_bag (f : ℕ → ℕ) (d : ℕ) (hd : d ∈ bag f) : d < 10 := by
@@ -121,7 +116,7 @@ lemma palindrome {l u : List ℕ} (small : ∀ d ∈ l++u, d < 10)
   let c (d : ℕ) := (l++u).count d
   let h := bag (fun d => (c d - (if d=1 then 2 else 0))/2)
   let mid := if c j.val % 2 = 1 then [j.val] else []
-  have midrev : mid.reverse = mid := by dsimp [mid]; split <;> simp
+  have midrev : mid.reverse = mid := by grind
   let w := [1] ++ h ++ mid ++ h.reverse ++ [1]
   refine ⟨w,List.perm_iff_count.mpr ?_,by simp [w,midrev,List.append_assoc],1,by simp [w],by decide⟩
   intro d
@@ -130,26 +125,14 @@ lemma palindrome {l u : List ℕ} (small : ∀ d ∈ l++u, d < 10)
   have even (hd : d < 10) (dif : d ≠ j.val) : c d % 2 = 0 := by
     have eqn := hj ⟨d,hd⟩ (by intro he; exact dif (congrArg Fin.val he))
     simp only [mask,Finset.mem_filter,Finset.mem_univ,true_and] at eqn
-    dsimp [c]; rw [List.count_append]; omega
+    grind
   have outside (hd : ¬d < 10) : c d = 0 := List.count_eq_zero.mpr (fun mem => hd (small d mem))
   have hc : h.count d = (c d - (if d=1 then 2 else 0))/2 := by
     rw [show h.count d = _ from count_bag _ d]
     split
     · rfl
     · rename_i hn; simp [outside hn]
-  have mc : mid.count d = c d % 2 := by
-    by_cases e : d = j.val
-    · subst d
-      by_cases odd : c j.val % 2 = 1
-      · simp [mid,odd]
-      · have hzero : c j.val % 2 = 0 := by omega
-        simp [mid,hzero]
-    · have hzero : c d % 2 = 0 := by
-        by_cases hd : d < 10
-        · exact even hd e
-        · simp [outside hd]
-      rw [hzero]
-      dsimp [mid]; split <;> simp [List.count_singleton,e,Ne.symm e]
+  have mc : mid.count d = c d % 2 := by grind
   change w.count d = c d
   simp only [w,List.count_append,List.count_reverse,hc,mc,List.count_singleton]
   by_cases e : d = 1
@@ -173,8 +156,7 @@ lemma representatives (s : Mask) (B : ℕ) :
       rcases List.mem_append.mp hd with hl|hr
       · rcases List.mem_append.mp hl with hb|ho
         · exact small_bag _ _ hb
-        · have := (List.mem_replicate.mp ho).2
-          omega
+        · grind
       · simp at hr; omega
     · intro h; simp [w]
   refine ⟨y,?_,?_,?_⟩
@@ -191,11 +173,11 @@ lemma representatives (s : Mask) (B : ℕ) :
       simp only [w,List.count_append,count_bag,if_pos i.isLt]
       by_cases hi : i.val = 1
       · rw [hi]; simp
-      · simp [List.count_replicate,List.count_cons,List.count_singleton,hi,Ne.symm hi]
+      · grind
     rw [parity]
     dsimp [f]
     rw [dif_pos i.isLt]
-    by_cases hs : i ∈ s <;> simp [hs]
+    grind
   · rw [word]; simp [Rich,w,List.count_append]; omega
 end ParityWords
 
@@ -271,10 +253,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a228407.main := by
   have comp (x y : ℕ) (hn : Near (tag x) (tag y)) (hg : good x ∨ good y) : Compatible x y := by
     apply palindrome _ hn hg
     intro d hd
-    exact (List.mem_append.mp hd).elim (sm x d) (sm y d)
+    grind
   obtain ⟨a,ha,inj,ran⟩ := GreedyPaths.coverage (b:=0) tag good supply comp
   refine ⟨a,⟨ha.1,?_⟩,inj,?_⟩
   · intro n; simpa only [Nat.zero_le,true_and] using ha.2 n
   · intro y
-    have : y ∈ Set.range a := by rw [ran]; exact Nat.zero_le _
+    have : y ∈ Set.range a := by grind
     exact this

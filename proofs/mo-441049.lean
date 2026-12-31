@@ -23,12 +23,12 @@ private theorem no_effective_action :
     have hx := congrFun hp x
     change (if x ∈ s then (1 : ZMod 2) else 0) =
       (if x ∈ t then (1 : ZMod 2) else 0) at hx
-    by_cases hs : x ∈ s <;> by_cases ht : x ∈ t <;> simp_all
+    grind
   let embed : G → U := fun g => ⟨n, ρ g⟩
   have hembed : Function.Injective embed := by
     intro a b he
     apply hρ
-    exact eq_of_heq (Sigma.mk.inj_iff.mp he).2
+    grind
   exact Function.cantor_injective (embed ∘ encode) (hembed.comp hencode)
 
 private theorem full_average (n : ℕ) : fullAverageZero n := by
@@ -90,24 +90,13 @@ private theorem projection_mem {n : ℕ} (P : Mat n) (hP : P * P = P)
       linarith
     apply Ideal.subset_span
     refine ⟨{1}, by simp, ?_, ?_, ?_⟩
-    · intro B hB
-      have : B = 1 := by simpa using hB
-      simp [this]
-    · intro B hB D hD
-      have hB' : B = 1 := by simpa using hB
-      have hD' : D = 1 := by simpa using hD
-      simp [hB', hD']
+    · simp
+    · simp
     · simp [hPI]
   · apply Ideal.subset_span
     refine ⟨{1, A}, by simp, ?_, ?_, ?_⟩
-    · intro B hB
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hB
-      rcases hB with rfl | rfl
-      · simp
-      · rw [hAt, hAA]
-    · intro B hB D hD
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hB hD
-      rcases hB with rfl | rfl <;> rcases hD with rfl | rfl <;> simp [hAA]
+    · simp_all
+    · grind
     · have hnot : (1 : Mat n) ∉ ({A} : Finset (Mat n)) := by
         intro h
         exact hA (Finset.mem_singleton.mp h).symm
@@ -124,11 +113,9 @@ private theorem outer_mem {n : ℕ} (v : Fin n → ℝ) (hv : v ≠ 0) :
   have hout : vecMulVec v v * vecMulVec v v = d • vecMulVec v v := by
     rw [vecMulVec_mul_vecMulVec]
     ext i j
-    simp [d, vecMulVec_apply, mul_left_comm]
-  have hP : P * P = P := by
-    simp only [P, smul_mul_assoc, mul_smul_comm, hout, smul_smul]
-    rw [inv_mul_cancel₀ hd, mul_one]
-  have hPt : Pᵀ = P := by simp [P, transpose_vecMulVec]
+    aesop
+  have hP : P * P = P := by aesop
+  have hPt : Pᵀ = P := by aesop
   have hrestore : d • P = vecMulVec v v := by simp [P, smul_smul, hd]
   rw [← hrestore, quad_smul]
   exact Ideal.mul_mem_left _ _ (projection_mem P hP hPt)
@@ -136,10 +123,7 @@ private theorem outer_mem {n : ℕ} (v : Fin n → ℝ) (hv : v ≠ 0) :
 private theorem coordinate_square_mem {n : ℕ} (i : Fin n) :
     X i ^ 2 ∈ finiteIdeal n := by
   let v : Fin n → ℝ := Pi.single i 1
-  have hv : v ≠ 0 := by
-    intro h
-    have hi := congrFun h i
-    simp [v] at hi
+  have hv : v ≠ 0 := by aesop
   have hm := outer_mem v hv
   rw [quad_outer] at hm
   simpa [v, Pi.single_apply] using hm
@@ -162,14 +146,10 @@ private theorem coordinate_product_mem {n : ℕ} (i j : Fin n) :
   have hd := (finiteIdeal n).sub_mem
     ((finiteIdeal n).sub_mem hm (coordinate_square_mem i)) (coordinate_square_mem j)
   have hscale : (C ((2 : ℝ)⁻¹) : Poly n) * 2 = 1 := by
-    have htwo : C (2 : ℝ) = (2 : Poly n) := by
-      simpa using map_natCast (C : ℝ →+* Poly n) 2
+    have htwo : C (2 : ℝ) = (2 : Poly n) := by rfl
     rw [← htwo, ← map_mul]
     norm_num
-  have heq : C ((2 : ℝ)⁻¹) * ((X i + X j)^2 - X i^2 - X j^2) = X i * X j := by
-    calc
-      _ = (C ((2 : ℝ)⁻¹) * 2) * (X i * X j) := by ring
-      _ = _ := by rw [hscale, one_mul]
+  have heq : C ((2 : ℝ)⁻¹) * ((X i + X j)^2 - X i^2 - X j^2) = X i * X j := by grind
   rw [← heq]
   exact Ideal.mul_mem_left _ _ hd
 

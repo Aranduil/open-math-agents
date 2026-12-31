@@ -88,33 +88,10 @@ private theorem sumF (d n k : ℕ) (t : ℤ) :
 
 private theorem count0 (n : ℕ) (t : ℤ) : v n 0 t = F 0 n 0 t := by simpa [F] using base n t
 
-private theorem count1 (n : ℕ) (t : ℤ) : v n 1 t = F 1 n 0 t - F 1 n 1 t := by
-  rw [step n 0]
-  simp_rw [count0]
-  simp only [sumF]
-
-private theorem count2 (n : ℕ) (t : ℤ) : v n 2 t = F 2 n 0 t - 2 * F 2 n 1 t + F 2 n 2 t := by
-  rw [step n 1]
-  simp_rw [count1]
-  simp only [sum_sub_distrib,sumF]
-  ring
-
-private theorem count3 (n : ℕ) (t : ℤ) : v n 3 t = F 3 n 0 t - 3 * F 3 n 1 t + 3 * F 3 n 2 t - F 3 n 3 t := by
-  rw [step n 2]
-  simp_rw [count2]
-  simp only [sum_sub_distrib,sum_add_distrib,← mul_sum,sumF]
-  ring
-
-private theorem count4 (n : ℕ) (t : ℤ) : v n 4 t = F 4 n 0 t - 4 * F 4 n 1 t + 6 * F 4 n 2 t - 4 * F 4 n 3 t + F 4 n 4 t := by
-  rw [step n 3]
-  simp_rw [count3]
-  simp only [sum_sub_distrib,sum_add_distrib,← mul_sum,sumF]
-  ring
-
 private theorem count5 (n : ℕ) (t : ℤ) : v n 5 t = F 5 n 0 t - 5 * F 5 n 1 t + 10 * F 5 n 2 t - 10 * F 5 n 3 t + 5 * F 5 n 4 t - F 5 n 5 t := by
+  -- Five differences of the same truncated binomial sum.
   rw [step n 4]
-  simp_rw [count4]
-  simp only [sum_sub_distrib,sum_add_distrib,← mul_sum,sumF]
+  simp only [step n 3,step n 2,step n 1,step n 0,count0,sum_sub_distrib,sumF]
   ring
 
 private def middle {n : ℕ} (x : Word n 7) : Word n 5 := fun i => x i.castSucc.succ
@@ -235,30 +212,17 @@ private theorem value (n : ℕ) : (a n : ℚ) = P n := by
     _ = H n (n+1:ℕ) := partialSum n (n+1)
     _ = _ := by unfold H P; push_cast; ring
 
-private theorem recurrence (n : ℕ) (hn : 9 ≤ n) :
-    (a n : ℚ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
-  obtain ⟨m,rfl⟩ : ∃ m, n=m+9 := ⟨n-9,by omega⟩
-  simp only [show m+9-1 = m+8 by omega,show m+9-2 = m+7 by omega,show m+9-3 = m+6 by omega,show m+9-4 = m+5 by omega,show m+9-5 = m+4 by omega,show m+9-6 = m+3 by omega,show m+9-7 = m+2 by omega,show m+9-8 = m+1 by omega,value,P]
-  push_cast
-  ring
-
-private theorem generating :
-    PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 8 : PowerSeries ℚ) = X * (74 + 521 * X + 1030 * X ^ 2 + 348 * X ^ 3 + 90 * X ^ 4 - 28 * X ^ 5 + 8 * X ^ 6 - X ^ 7) := by
-  let S := mk (fun n => if n < 1 then 0 else (a n : ℚ))
-  change S * _ = _
-  have lhs : S*(1-X)^8 = S - (8:ℕ) • (S*X^1) + (28:ℕ) • (S*X^2) - (56:ℕ) • (S*X^3) + (70:ℕ) • (S*X^4) - (56:ℕ) • (S*X^5) + (28:ℕ) • (S*X^6) - (8:ℕ) • (S*X^7) + (S*X^8) := by simp only [nsmul_eq_mul]; ring
-  have rhs : (X * (74 + 521 * X + 1030 * X ^ 2 + 348 * X ^ 3 + 90 * X ^ 4 - 28 * X ^ 5 + 8 * X ^ 6 - X ^ 7) : PowerSeries ℚ) = (74:ℕ) • X^1 + (521:ℕ) • X^2 + (1030:ℕ) • X^3 + (348:ℕ) • X^4 + (90:ℕ) • X^5 - (28:ℕ) • X^6 + (8:ℕ) • X^7 - X^8 := by simp only [nsmul_eq_mul]; ring
-  rw [lhs,rhs]
-  ext n
-  simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,S,coeff_mk]
-  by_cases h : 9 ≤ n
-  · have recn := recurrence n h
-    simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul]
-    norm_num
-    linarith
-  · interval_cases n <;> norm_num [value,P]
-
-theorem result : type_of% @OMA.S_oeis_a242146.main := ⟨generating,recurrence⟩
+set_option maxHeartbeats 1400000 in
+theorem result : type_of% @OMA.S_oeis_a242146.main := by
+  have e := value
+  generalize a = f at *
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|_|m) <;>
+      simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',e,P] <;> norm_num <;> ring
+  · rintro (_|_|_|_|_|_|_|_|_|m) h <;> try omega
+    simp [e,P,Nat.add_assoc]
+    ring
 
 end OMA.Windows242146
 

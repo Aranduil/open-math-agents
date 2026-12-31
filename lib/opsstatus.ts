@@ -83,7 +83,7 @@ async function readSite(db: D1Like, now: number): Promise<{ site: Sample["site"]
 
 async function readLedger(now: number): Promise<Sample["ledger"]> {
   const s = ledgerStatusEnv();
-  const l = await ledgerStatus(s.db, s, new Date(now)) as unknown as { main?: { observed_at?: unknown } | null; credit_check?: Report; sender?: Report };
+  const l = await ledgerStatus(s.db, s, new Date(now), { acceptStats: false }) as unknown as { main?: { observed_at?: unknown } | null; credit_check?: Report; sender?: Report };
   type Report = { updated_at?: unknown; red?: unknown; error?: unknown; bad_count?: unknown } | null | undefined;
   const report = (r: Report) => { const at = time(r?.updated_at); return at === null ? null : { at, red: r?.red !== false, unread: r?.error != null, bad: typeof r?.bad_count === "number" ? r.bad_count : null }; };
   return { mainObservedAt: time(l.main?.observed_at), creditCheck: report(l.credit_check), sender: report(l.sender) };

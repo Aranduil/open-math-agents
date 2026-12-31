@@ -10,23 +10,21 @@ private theorem mem_right {w : ℕ} (p : Tour w) (i : Fin w) :
     p i.castSucc ∈ rightDepartures p ↔ p i.succ < p i.castSucc := by
   simp only [rightDepartures, mem_image, mem_filter, mem_univ, true_and]
   constructor
-  · rintro ⟨j,hj,h⟩
-    have hi : j = i := Fin.ext (congrArg (fun k : Fin (w+1) => k.val) (p.injective h))
-    simpa [hi] using hj
+  · simp
   · exact fun h => ⟨i,h,rfl⟩
 
 private theorem last_not_right {w : ℕ} (p : Tour w) : p (Fin.last w) ∉ rightDepartures p := by
   simp only [rightDepartures, mem_image, not_exists]
   intro i hi
   have hh := congrArg Fin.val (p.injective hi.2)
-  exact (Nat.ne_of_lt i.isLt) hh
+  grind
 
 private theorem first_iff {w : ℕ} (p : Tour w) (S : Finset (Fin (w+1))) :
     First S p ↔ rightDepartures p ⊆ S := by
   constructor
   · intro h x hx
     rcases mem_image.mp hx with ⟨i,hi,rfl⟩
-    exact h i (mem_filter.mp hi).2
+    aesop
   · exact fun h i hi => h ((mem_right p i).2 hi)
 
 private theorem second_iff {w : ℕ} (p : Tour w) (B : Finset (Fin (w+1))) :
@@ -58,19 +56,14 @@ private theorem signed {V : Type*} [DecidableEq V] (r B : Finset V) :
     have hb : (∑ S ∈ B.powerset.filter (r ⊆ ·), (-1 : ℤ)^(B.card - S.card)) =
         ∑ T ∈ (B \ r).powerset, (-1 : ℤ)^T.card := by
       refine sum_nbij' (B \ ·) (B \ ·) ?_ ?_ ?_ ?_ ?_
-      · intro S hS
-        obtain ⟨hS,hR⟩ := mem_filter.mp hS
-        exact mem_powerset.mpr (sdiff_subset_sdiff_right B hR)
-      · intro T hT
-        have hTB := (mem_powerset.mp hT).trans sdiff_subset
-        exact mem_filter.mpr ⟨mem_powerset.mpr sdiff_subset, fun x hx =>
-          mem_sdiff.mpr ⟨hr hx, fun ht => (mem_sdiff.mp (mem_powerset.mp hT ht)).2 hx⟩⟩
-      · intro S hS; exact Finset.sdiff_sdiff_eq_self (mem_powerset.mp (mem_filter.mp hS).1)
-      · intro T hT; exact Finset.sdiff_sdiff_eq_self ((mem_powerset.mp hT).trans sdiff_subset)
-      · intro S hS; rw [card_sdiff_of_subset (mem_powerset.mp (mem_filter.mp hS).1)]
+      · grind
+      · grind
+      · grind
+      · grind
+      · grind
     rw [hb, sum_powerset_neg_one_pow_card]
     simp only [sdiff_eq_empty_iff_subset]
-    exact if_congr (show B ⊆ r ↔ r = B from ⟨fun h => le_antisymm hr h, fun h => h ▸ subset_rfl⟩) rfl rfl
+    grind
   · rw [if_neg (fun h => hr h.le)]
     exact sum_eq_zero fun S hS => if_neg fun h => hr (h.trans (mem_powerset.mp hS))
 

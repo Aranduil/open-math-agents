@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_25668
-import Mathlib
 open OMA.S_mo_25668
 private def positions : Finset Idx := {(true,0,0),(true,1,0),(true,2,0),(false,0,0),(false,0,1),(false,0,2)}
 private theorem invol (c : Chart) (t : Idx) : change c (change c t) = t := by
@@ -19,22 +18,16 @@ private def restrict0 (k : Type*) [Field k] : tangentSections k →ₗ[k] Finsup
 private theorem bij (k : Type*) [Field k] : Function.Bijective (restrict0 k) := by
   constructor
   · intro f g h
-    have h0 : f.val (false,false) = g.val (false,false) := congrArg Subtype.val h
-    apply Subtype.ext
-    funext c
-    ext t
-    exact (f.property.2 c t).trans ((congrArg (fun p : Idx →₀ k => p (change c t)) h0).trans (g.property.2 c t).symm)
+    ext c t
+    rw [f.2.2, g.2.2]
+    exact congrArg (fun p : Finsupp.supported k k (positions : Set Idx) => p.1 (change c t)) h
   · intro p
     let f (c : Chart) := Finsupp.equivMapDomain (chartEquiv c) p.val
     have hf (c : Chart) (t : Idx) : f c t = p.val (change c t) := Finsupp.equivMapDomain_apply _ _ _
-    have h0 (t : Idx) : change (false,false) t = t := by rfl
-    refine ⟨⟨f, ?_⟩, ?_⟩
-    · constructor
-      · intro c t ht
-        rw [hf]; apply (Finsupp.mem_supported' k _).1 p.property
-        intro hm; exact ht (invol c t ▸ (allowed _).1 hm c)
-      · intro c t; simp only [hf, h0]
-    · apply Subtype.ext; ext t; exact (hf _ _).trans (congrArg _ (h0 t))
+    have h0 (t : Idx) : change (false,false) t = t := rfl
+    refine ⟨⟨f, fun c t ht => ?_, fun c t => by simp only [hf, h0]⟩, Subtype.ext (Finsupp.ext fun t => (hf _ _).trans (congrArg _ (h0 t)))⟩
+    rw [hf]
+    exact (Finsupp.mem_supported' k _).1 p.2 _ fun hm => ht (invol c t ▸ (allowed _).1 hm c)
 
 theorem OMA.solution : type_of% @OMA.S_mo_25668.main := by
   intro k _ _

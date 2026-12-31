@@ -9,7 +9,7 @@ filled, since live cells with three or four live neighbors survive.
 
 namespace Axis283604
 
-open OMA.S_oeis_a283604 PowerSeries
+open OMA.S_oeis_a283604 PowerSeries Finset
 
 /-- One step of the rule on a whole grid stored as one number, on every bit at once. -/
 def step (c a b n s : ℕ) : ℕ :=
@@ -20,19 +20,17 @@ def G : ℕ → ℕ
   | 0 => 2 ^ 32896
   | t + 1 => step (G t) (G t >>> 1) (G t <<< 1) (G t >>> 256) (G t <<< 256)
 
-theorem next (t : ℕ) (x y : ℤ) : cell 670 (t + 1) x y = (670 : ℕ).testBit ((cell 670 t x y).toNat +
-    2 * ((cell 670 t (x + 1) y).toNat + (cell 670 t (x - 1) y).toNat + (cell 670 t x (y + 1)).toNat +
-      (cell 670 t x (y - 1)).toNat)) := rfl
+def grid (t : ℕ) (x y : ℤ) := (G t).testBit (x+256*y+32896).toNat
 
 theorem G_eq (t : ℕ) (x y : ℤ) (h : x.natAbs + y.natAbs + t < 100) :
-    cell 670 t x y = (G t).testBit (x + 256 * y + 32896).toNat := by
+    cell 670 t x y = grid t x y := by
   induction t generalizing x y with
   | zero =>
-    simp only [cell, G, Nat.testBit_two_pow, decide_eq_decide]
+    simp only [cell, grid,G, Nat.testBit_two_pow, decide_eq_decide]
     omega
   | succ t ih =>
-    rw [next]
-    simp (disch := omega) only [ih]
+    rw [cell]
+    simp (disch := omega) only [ih,grid]
     set m := (x + 256*y + 32896).toNat
     rw [show (x+1+256*y+32896).toNat=1+m by omega, show (x-1+256*y+32896).toNat=m-1 by omega,
       show (x+256*(y+1)+32896).toNat=256+m by omega, show (x+256*(y-1)+32896).toNat=m-256 by omega]
@@ -48,14 +46,14 @@ theorem outside (t : ℕ) (x y : ℤ) (h : t < x + y.natAbs) : cell 670 t x y = 
   induction t generalizing x y with
   | zero => simp [cell]; omega
   | succ t ih =>
-    simp (disch := omega) only [next,ih]
+    simp (disch := omega) only [cell,ih]
     rfl
 
 theorem sym (t : ℕ) (x y : ℤ) : cell 670 t (-x) y = cell 670 t x y := by
   induction t generalizing x y with
   | zero => simp [cell]
   | succ t ih =>
-    simp only [next,show -x+1=-(x-1) by ring,show -x-1=-(x+1) by ring,ih]
+    simp only [cell,show -x+1=-(x-1) by ring,show -x-1=-(x+1) by ring,ih]
     congr 1
     ring
 
@@ -66,13 +64,13 @@ theorem cone (t : ℕ) (ht : 9 ≤ t) (x y : ℤ) (h : t + y.natAbs ≤ x + 7) :
     by_cases o : (9 : ℤ) < x + y.natAbs
     · rw [outside _ _ _ (by omega), outside _ _ _ (by omega)]
     rw [G_eq _ _ _ (by omega), G_eq _ _ _ (by omega)]
-    have := (by decide +kernel : ∀ x ∈ Finset.Icc (2 : ℤ) 9, ∀ y ∈ Finset.Icc (-3 : ℤ) 3, 9 + y.natAbs ≤ x + 7 →
-      (G 11).testBit (x + 2 + 256 * y + 32896).toNat = (G 9).testBit (x + 256 * y + 32896).toNat)
+    have := (by decide +kernel : ∀ x ∈ Icc (2 : ℤ) 9, ∀ y ∈ Icc (-3 : ℤ) 3, 9 + y.natAbs ≤ x + 7 →
+      grid 11 (x+ 2) y = grid 9 x y)
     exact this x (by simp; omega) y (by simp; omega) (by omega)
   | succ t ht ih =>
     rw [show t + 1 + 2 = t + 2 + 1 by omega]
     generalize t + 2 = u at ih ⊢
-    simp only [next, show x + 2 + 1 = x + 1 + 2 by ring, show x + 2 - 1 = x - 1 + 2 by ring]
+    simp only [cell, show x + 2 + 1 = x + 1 + 2 by ring, show x + 2 - 1 = x - 1 + 2 by ring]
     simp (disch := omega) only [ih]
 
 theorem fill (t : ℕ) (ht : 15 ≤ t) (x y : ℤ) (hy : y.natAbs ≤ 1)
@@ -80,16 +78,16 @@ theorem fill (t : ℕ) (ht : 15 ≤ t) (x y : ℤ) (hy : y.natAbs ≤ 1)
   induction t using Nat.strong_induction_on generalizing x y with | _ t ih
   by_cases l : t < 17
   · rw [G_eq _ _ _ (by omega)]
-    exact (by decide +kernel : ∀ t ∈ Finset.Ico (15 : ℕ) 17, ∀ x ∈ Finset.Icc (-12 : ℤ) 12,
-      ∀ y ∈ Finset.Icc (-1 : ℤ) 1, x.natAbs+5≤t →
-        (G t).testBit (x + 256*y + 32896).toNat = true)
+    exact (by decide +kernel : ∀ t ∈ Ico (15 : ℕ) 17, ∀ x ∈ Icc (-12 : ℤ) 12,
+      ∀ y ∈ Icc (-1 : ℤ) 1, x.natAbs+5≤t →
+        grid t x y = true)
       t (by simp; omega) x (by simp; omega) y (by simp; omega) h
   by_cases k : x.natAbs+7 ≤ t
   · obtain ⟨s,rfl⟩ : ∃ s, t = s+1 := ⟨t-1,by omega⟩
     have q := ih s (by omega) (by omega)
     have : -1 ≤ y := by omega
     have : y ≤ 1 := by omega
-    interval_cases y <;> simp (disch := omega) only [next,q]
+    interval_cases y <;> simp (disch := omega) only [cell,q]
     · cases cell 670 s x (-1 - 1) <;> rfl
     · rfl
     · cases cell 670 s x (1 + 1) <;> rfl
@@ -107,26 +105,26 @@ theorem move (t : ℕ) (ht : 15 ≤ t) (x : ℤ) (hx : 0 ≤ x) :
   · exact cone _ (by omega) _ _ (by omega)
   · simp (disch := omega) only [fill]
 
-theorem rev (n : ℕ) : a n = ∑ k ∈ Finset.range (n + 1), if cell 670 n k 0 then (10 : ℤ) ^ k else 0 :=
-  (Finset.sum_range_reflect _ _).symm.trans <| Finset.sum_congr rfl fun k hk => by
-    have := Finset.mem_range.1 hk
+theorem rev (n : ℕ) : a n = ∑ k ∈ range (n + 1), if cell 670 n k 0 then (10 : ℤ) ^ k else 0 :=
+  (sum_range_reflect _ _).symm.trans <| sum_congr rfl fun k hk => by
+    have := mem_range.1 hk
     rw [show n - (n + 1 - 1 - k) = k by omega, show ((n + 1 - 1 - k : ℕ) : ℤ) - n = -k by omega, sym]
 
 /-- The digit sum computed on the grid. -/
-def d (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), if (G n).testBit (k + 32896) then (10 : ℤ) ^ k else 0
+def d (n : ℕ) : ℤ := ∑ k ∈ range (n + 1), if (G n).testBit (k + 32896) then (10 : ℤ) ^ k else 0
 
 theorem a_eq (n : ℕ) (h : n < 50) : a n = d n := by
   rw [rev, d]
-  refine Finset.sum_congr rfl fun k hk => ?_
-  have := Finset.mem_range.1 hk
+  refine sum_congr rfl fun k hk => ?_
+  have := mem_range.1 hk
   rw [G_eq _ _ _ (by omega)]
   rfl
 
 theorem inc (n : ℕ) (hn : 15 ≤ n) : a (n+2) = 11+100*a n := by
-  rw [rev,rev,show n+2+1=2+(n+1) by omega,Finset.sum_range_add,Finset.mul_sum]
+  rw [rev,rev,show n+2+1=2+(n+1) by omega,sum_range_add,mul_sum]
   congr 1
-  · simp (disch := omega) [Finset.sum_range_succ,fill]
-  · refine Finset.sum_congr rfl fun i _ => ?_
+  · simp (disch := omega) [sum_range_succ,fill]
+  · refine sum_congr rfl fun i _ => ?_
     rw [Nat.cast_add,add_comm ((2:ℕ):ℤ),Nat.cast_ofNat,move n hn _ (by omega),pow_add]
     split <;> ring
 
@@ -154,4 +152,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a283604.main := by
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.1 h)
       have := congrArg (Int.cast : ℤ → ℚ) (rec m)
       push_cast at this
-      simp [this]; ring
+      simp [this] <;> ring

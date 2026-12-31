@@ -4,160 +4,59 @@ import OMAReductions.R_bb25_peculiar_pattern_R1_H2_R1
 -- Credit: @asher-lanzone
 -- H1 := ∀ (n : ℕ) (l : List Symbol), run n ≠ some ⟨B, l, s2, [s1, s1]⟩
 
+section
 open OMA.S_bb25_peculiar_pattern State Symbol
 
-private def LongOk : List Symbol → Prop
-  | [s0, s1, s1] => True
-  | [s1, s0, s1] => True
-  | [s1, s1, s1] => True
-  | [s2, s0, s1] => True
-  | _ :: a :: b :: c :: t => LongOk (a :: b :: c :: t)
+-- Class of the right tape: 0 blank, 1 = [1], 2 = [1,1], 3 = [0,1], 4 long, 5 impossible.
+private def push : Symbol → ℕ → ℕ
+  | s0, 0 => 0
+  | s1, 0 => 1
+  | s1, 1 => 2
+  | s0, 1 => 3
+  | s0, 2 | s1, 2 | s1, 3 | s2, 3 | _, 4 => 4
+  | _, _ => 5
+
+-- The allowed state, left neighbour and head symbol for each class.
+private def Ok (q : State) (lh h : Symbol) : ℕ → Prop
+  | 0 => (h = s0 ∨ h = s1) ∧ (q = A ∧ (lh = s0 ∨ lh = s2) ∨ q = B ∧ (lh = s1 ∨ lh = s3))
+  | 1 => q = A ∧ (h = s0 ∨ h = s1) ∧ (lh = s2 ∨ lh = s3) ∨
+      q = B ∧ (h = s0 ∧ lh ≠ s2 ∨ h = s1 ∨ h = s3)
+  | 2 => q = A ∧ (h = s0 ∨ h = s1) ∧ (lh = s2 ∨ lh = s3) ∨
+      q = B ∧ (h = s0 ∧ lh ≠ s2 ∨ h = s1 ∨ h = s3 ∨ h = s4)
+  | 3 => q = A ∨ q = B ∧ (h = s1 ∨ h = s2)
+  | 4 => True
   | _ => False
 
-private def ShortOk (q : State) (lh h : Symbol) : List Symbol → Prop
-  | [] =>
-      (h = s0 ∨ h = s1) ∧
-      ((q = A ∧ (lh = s0 ∨ lh = s2)) ∨ (q = B ∧ (lh = s1 ∨ lh = s3)))
-  | [s1] =>
-      (q = A ∧ (h = s0 ∨ h = s1) ∧ (lh = s2 ∨ lh = s3)) ∨
-      (q = B ∧ ((h = s0 ∧ lh ≠ s2) ∨ h = s1 ∨ h = s3))
-  | [s1, s1] =>
-      (q = A ∧ (h = s0 ∨ h = s1) ∧ (lh = s2 ∨ lh = s3)) ∨
-      (q = B ∧ ((h = s0 ∧ lh ≠ s2) ∨ h = s1 ∨ h = s3 ∨ h = s4))
-  | [s0, s1] =>
-      q = A ∨ (q = B ∧ (h = s1 ∨ h = s2))
-  | _ => False
+private lemma move_right {q q' : State} {lh h b : Symbol} (x : Symbol) (m : ℕ)
+    (hm : Ok q lh h (push x m)) (ht : table q h = some (b, true, q')) :
+    s0 ≠ b ∧ Ok q' b x m := by
+  revert hm
+  cases q <;> cases h <;> cases ht <;> cases x <;>
+    rcases m with _ | _ | _ | _ | _ | m <;> simp [push, Ok]
 
-private def CfgInv (c : Cfg) : Prop :=
-  s0 ∉ c.l ∧ (ShortOk c.q (c.l.headD s0) c.h c.r ∨ LongOk c.r)
+private lemma move_left {q q' : State} {lh h b x : Symbol} {m : ℕ} (hm : Ok q lh h m)
+    (ht : table q h = some (b, false, q')) (hx : lh = s0 → x = s0) :
+    Ok q' x lh (push b m) := by
+  revert hm
+  cases q <;> cases h <;> cases ht <;> cases lh <;>
+    rcases m with _ | _ | _ | _ | _ | m <;> simp [push, Ok, hx]
 
-private lemma longOk_cons {x : Symbol} {r : List Symbol} (hr : LongOk r) :
-    LongOk (x :: r) := by
-  match r with
-  | [] | [_] | [_, _] => simp [LongOk] at hr
-  | a :: b :: c :: t => simpa [LongOk] using hr
-
-private lemma longOk_right {q : State} {b : Symbol} {r : List Symbol}
-    (hq : (q = A ∧ (b = s2 ∨ b = s3)) ∨ (q = B ∧ (b = s1 ∨ b = s3 ∨ b = s4)))
-    (hlong : LongOk r) :
-    ShortOk q b (r.headD s0) r.tail ∨ LongOk r.tail := by
-  match r with
-  | [] | [_] | [_, _] => simp [LongOk] at hlong
-  | [x, y, z] =>
-    cases x <;> cases y <;> cases z <;> simp [LongOk] at hlong <;>
-      rcases hq with ⟨rfl, rfl | rfl⟩ | ⟨rfl, rfl | rfl | rfl⟩ <;>
-      exact Or.inl (by simp [ShortOk])
-  | _ :: a :: b' :: c :: t =>
-    exact Or.inr (by simpa [LongOk] using hlong)
-
-private lemma inv_step {c c' : Cfg} (hc : CfgInv c) (hs : step c = some c') : CfgInv c' := by
-  obtain ⟨q, l, h, r⟩ := c
-  obtain ⟨hl, hok⟩ := hc
-  dsimp only at hl hok
-  have htl : s0 ∉ l.tail := fun hm => hl (List.mem_of_mem_tail hm)
-  cases hok with
-  | inr hlong =>
-    cases q <;> cases h <;> simp only [step, table, Option.some.injEq] at hs
-    · subst hs; exact ⟨by simp [hl], longOk_right (Or.inr ⟨rfl, Or.inl rfl⟩) hlong⟩
-    · subst hs; exact ⟨by simp [hl], longOk_right (Or.inr ⟨rfl, Or.inr (Or.inl rfl)⟩) hlong⟩
-    · subst hs; exact ⟨htl, Or.inr (longOk_cons hlong)⟩
-    · subst hs; exact ⟨htl, Or.inr (longOk_cons hlong)⟩
-    · subst hs; exact ⟨by simp [hl], longOk_right (Or.inl ⟨rfl, Or.inr rfl⟩) hlong⟩
-    · subst hs; exact ⟨htl, Or.inr (longOk_cons hlong)⟩
-    · subst hs; exact ⟨by simp [hl], longOk_right (Or.inl ⟨rfl, Or.inl rfl⟩) hlong⟩
-    · subst hs; exact ⟨by simp [hl], longOk_right (Or.inr ⟨rfl, Or.inr (Or.inr rfl)⟩) hlong⟩
-    · subst hs; exact ⟨htl, Or.inr (longOk_cons hlong)⟩
-    · simp at hs
-  | inl hshort =>
-    match r with
-    | [] =>
-      cases q <;> cases h <;> simp [ShortOk] at hshort
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        refine ⟨htl, Or.inl ?_⟩
-        cases l with
-        | nil => simp at hshort
-        | cons a t =>
-          simp only [List.headD_cons] at hshort ⊢
-          rcases hshort with rfl | rfl <;> simp [ShortOk]
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-    | [s1] =>
-      cases q <;> cases h <;> simp [ShortOk] at hshort
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        refine ⟨htl, Or.inl ?_⟩
-        cases l with
-        | nil => simp [ShortOk]
-        | cons a t =>
-          simp only [List.headD_cons, List.tail_cons] at hshort ⊢
-          cases a <;> simp [ShortOk] at hshort ⊢
-          exact (hl (by simp)).elim
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨htl, Or.inl (by simp [ShortOk])⟩
-    | [s1, s1] =>
-      cases q <;> cases h <;> simp [ShortOk] at hshort
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨htl, Or.inr (by simp [LongOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨htl, Or.inr (by simp [LongOk])⟩
-      · simp [step, table] at hs
-    | [s0, s1] =>
-      cases q <;> cases h <;> simp [ShortOk] at hshort
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨htl, Or.inr (by simp [LongOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨htl, Or.inr (by simp [LongOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-      · simp only [step, table, Option.some.injEq] at hs; subst hs
-        exact ⟨by simp [hl], Or.inl (by simp [ShortOk])⟩
-    | [s0] | [s2] | [s3] | [s4]
-    | [s0, s0] | [s0, s2] | [s0, s3] | [s0, s4]
-    | [s1, s0] | [s1, s2] | [s1, s3] | [s1, s4]
-    | [s2, _] | [s3, _] | [s4, _]
-    | _ :: _ :: _ :: _ =>
-      simp [ShortOk] at hshort
-
-private lemma inv_run (n : ℕ) : ∀ c : Cfg, run n = some c → CfgInv c := by
+private lemma inv_run (n : ℕ) : ∀ c, run n = some c →
+    s0 ∉ c.l ∧ Ok c.q (c.l.headD s0) c.h (c.r.foldr push 0) := by
   induction n with
-  | zero =>
-    intro c hc
-    simp only [run, Option.some.injEq] at hc
-    subst hc
-    exact ⟨by simp, Or.inl (by simp [ShortOk])⟩
+  | zero => rintro _ ⟨⟩; simp [Ok]
   | succ n ih =>
     intro c hc
-    rw [run] at hc
-    cases hprev : run n with
-    | none => simp [hprev] at hc
-    | some c0 =>
-      rw [hprev] at hc
-      exact inv_step (ih c0 hprev) hc
+    obtain ⟨⟨q, l, h, r⟩, e, hs⟩ := Option.bind_eq_some_iff.1 hc
+    obtain ⟨hl, hok⟩ := ih _ e
+    have he : r.foldr push 0 = push (r.headD s0) (r.tail.foldr push 0) := by cases r <;> rfl
+    cases q <;> cases h <;> cases hs
+    all_goals first
+      | exact (move_right _ _ (he ▸ hok) rfl).imp_left (List.not_mem_cons_of_ne_of_not_mem · hl)
+      | exact ⟨fun m => hl (List.mem_of_mem_tail m), move_left hok rfl fun _ => by cases l <;> simp_all⟩
 
 theorem OMA.solution : OMA.R_bb25_peculiar_pattern_R1_H2_R1.H1 := by
-  intro n l h
-  have hinv := inv_run n ⟨B, l, s2, [s1, s1]⟩ h
-  rcases hinv.2 with hshort | hlong
-  · simp [ShortOk] at hshort
-  · simp [LongOk] at hlong
+  intro n _ h
+  simpa [Ok, push] using (inv_run n _ h).2
+
+end

@@ -7,31 +7,27 @@ private def codes114_3_40 : List (Nat × Nat) := [
 ]
 
 set_option maxRecDepth 18000 in
+section
 set_option maxHeartbeats 18000000 in
+section
 private def checked114_3_40 := E19Case5Ordered.W114.verify 3 40 codes114_3_40 (by decide +kernel)
 
 private def codes114_3_48 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_3_48 := E19Case5Ordered.W114.verify 3 48 codes114_3_48 (by decide +kernel)
 
 private def codes114_5_3 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_5_3 := E19Case5Ordered.W114.verify 5 3 codes114_5_3 (by decide +kernel)
 
 private def codes114_5_9 : List (Nat × Nat) := [
   (6,0x2d4b72d8b52d4b5)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_5_9 := E19Case5Ordered.W114.verify 5 9 codes114_5_9 (by decide +kernel)
 
 private def codes114_5_10 : List (Nat × Nat) := [
@@ -43,72 +39,54 @@ private def codes114_5_10 : List (Nat × Nat) := [
   (15,0x3166eb18c5717c5b16c5715c5312c4f125255c)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_5_10 := E19Case5Ordered.W114.verify 5 10 codes114_5_10 (by decide +kernel)
 
 private def codes114_5_24 : List (Nat × Nat) := [
   (21,0x2d8098260a4cc80e030b1b7534c8320c330cc8320c6098260a028)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_5_24 := E19Case5Ordered.W114.verify 5 24 codes114_5_24 (by decide +kernel)
 
 private def codes114_5_36 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_5_36 := E19Case5Ordered.W114.verify 5 36 codes114_5_36 (by decide +kernel)
 
 private def codes114_5_40 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_5_40 := E19Case5Ordered.W114.verify 5 40 codes114_5_40 (by decide +kernel)
 
 private def codes114_5_48 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_5_48 := E19Case5Ordered.W114.verify 5 48 codes114_5_48 (by decide +kernel)
 
 private def codes114_6_3 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_6_3 := E19Case5Ordered.W114.verify 6 3 codes114_6_3 (by decide +kernel)
 
 private def codes114_6_5 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_6_5 := E19Case5Ordered.W114.verify 6 5 codes114_6_5 (by decide +kernel)
 
 private def codes114_6_24 : List (Nat × Nat) := [
   (52,0x384d810441a584110444a4444380e78283a11a0a0e84010042101c771d80550e1360e1360e2384e1380e2384d8360d836041104390e43e0e8411043a0c4310f831)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_6_24 := E19Case5Ordered.W114.verify 6 24 codes114_6_24 (by decide +kernel)
 
 private def codes114_6_48 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_6_48 := E19Case5Ordered.W114.verify 6 48 codes114_6_48 (by decide +kernel)
 
 private def codes114_17_0 : List (Nat × Nat) := [
@@ -117,48 +95,36 @@ private def codes114_17_0 : List (Nat × Nat) := [
   (29,0x192cbf32c5b0940912448c4310b840912409124085fa842617dde785e49bde46e58962589)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_17_0 := E19Case5Ordered.W114.verify 17 0 codes114_17_0 (by decide +kernel)
 
 private def codes114_33_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_33_0 := E19Case5Ordered.W114.verify 33 0 codes114_33_0 (by decide +kernel)
 
 private def codes114_34_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_34_0 := E19Case5Ordered.W114.verify 34 0 codes114_34_0 (by decide +kernel)
 
 private def codes114_36_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_36_0 := E19Case5Ordered.W114.verify 36 0 codes114_36_0 (by decide +kernel)
 
 private def codes114_40_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_40_0 := E19Case5Ordered.W114.verify 40 0 codes114_40_0 (by decide +kernel)
 
 private def codes114_48_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked114_48_0 := E19Case5Ordered.W114.verify 48 0 codes114_48_0 (by decide +kernel)
 
 private def codes124_3_10 : List (Nat × Nat) := [
@@ -168,64 +134,48 @@ private def codes124_3_10 : List (Nat × Nat) := [
   (9,0x127641285e134691a46921)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_3_10 := E19Case5Ordered.W124.verify 3 10 codes124_3_10 (by decide +kernel)
 
 private def codes124_3_18 : List (Nat × Nat) := [
   (62,0x4691a86218775dc494cb31cc70a81e5b54f54d1a31d184951a4691a31d2431d1e479184951a4691a490c731d1e4782a0741d0b02a0a8200802b0802a0a81d0741d0781e0741d0741f07c1e0781f)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_3_18 := E19Case5Ordered.W124.verify 3 18 codes124_3_18 (by decide +kernel)
 
 private def codes124_3_24 : List (Nat × Nat) := [
   (14,0x468cb5051a4691c468c508020080280a81e)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_3_24 := E19Case5Ordered.W124.verify 3 24 codes124_3_24 (by decide +kernel)
 
 private def codes124_3_33 : List (Nat × Nat) := [
   (12,0x338ce528ce338ce338ce338060180d)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_3_33 := E19Case5Ordered.W124.verify 3 33 codes124_3_33 (by decide +kernel)
 
 private def codes124_3_36 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_3_36 := E19Case5Ordered.W124.verify 3 36 codes124_3_36 (by decide +kernel)
 
 private def codes124_3_40 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_3_40 := E19Case5Ordered.W124.verify 3 40 codes124_3_40 (by decide +kernel)
 
 private def codes124_3_48 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_3_48 := E19Case5Ordered.W124.verify 3 48 codes124_3_48 (by decide +kernel)
 
 private def codes124_5_3 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_3 := E19Case5Ordered.W124.verify 5 3 codes124_5_3 (by decide +kernel)
 
 private def codes124_5_5 : List (Nat × Nat) := [
@@ -234,8 +184,6 @@ private def codes124_5_5 : List (Nat × Nat) := [
   (14,0x342433413126d56550d033cd0344d033cd0)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_5 := E19Case5Ordered.W124.verify 5 5 codes124_5_5 (by decide +kernel)
 
 private def codes124_5_6 : List (Nat × Nat) := [
@@ -249,8 +197,6 @@ private def codes124_5_6 : List (Nat × Nat) := [
   (46,0x92d42868d038a1b34142388d086d424c4e250942340d0509424c4d03422f0c033278350c15a5555a565595653c56a2e8ba2d5653c568d038a1b)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_6 := E19Case5Ordered.W124.verify 5 6 codes124_5_6 (by decide +kernel)
 
 private def codes124_5_9 : List (Nat × Nat) := [
@@ -258,8 +204,6 @@ private def codes124_5_9 : List (Nat × Nat) := [
   (22,0x33ce1350e1344d1354d5358d534cd35595855d5655154354d2348d2)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_9 := E19Case5Ordered.W124.verify 5 9 codes124_5_9 (by decide +kernel)
 
 private def codes124_5_18 : List (Nat × Nat) := [
@@ -267,56 +211,42 @@ private def codes124_5_18 : List (Nat × Nat) := [
   (3,0x21a8703f)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_18 := E19Case5Ordered.W124.verify 5 18 codes124_5_18 (by decide +kernel)
 
 private def codes124_5_20 : List (Nat × Nat) := [
   (24,0xfc3f100407b9ed0c8325ed7b28ca3354d739cdb36cdb0c8321004028ca3)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_20 := E19Case5Ordered.W124.verify 5 20 codes124_5_20 (by decide +kernel)
 
 private def codes124_5_36 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_36 := E19Case5Ordered.W124.verify 5 36 codes124_5_36 (by decide +kernel)
 
 private def codes124_5_40 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_40 := E19Case5Ordered.W124.verify 5 40 codes124_5_40 (by decide +kernel)
 
 private def codes124_5_48 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_5_48 := E19Case5Ordered.W124.verify 5 48 codes124_5_48 (by decide +kernel)
 
 private def codes124_6_3 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_6_3 := E19Case5Ordered.W124.verify 6 3 codes124_6_3 (by decide +kernel)
 
 private def codes124_6_5 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_6_5 := E19Case5Ordered.W124.verify 6 5 codes124_6_5 (by decide +kernel)
 
 private def codes124_6_12 : List (Nat × Nat) := [
@@ -324,32 +254,24 @@ private def codes124_6_12 : List (Nat × Nat) := [
   (55,0x24887a1e3a850140451145013c5013d3f4fceb878eb3a8eb3aceb3adfb140497ec50124501144511445144507e850144507e45013df813c45115f757dcf57d5e6a95e6a9ae)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_6_12 := E19Case5Ordered.W124.verify 6 12 codes124_6_12 (by decide +kernel)
 
 private def codes124_6_36 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_6_36 := E19Case5Ordered.W124.verify 6 36 codes124_6_36 (by decide +kernel)
 
 private def codes124_6_40 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_6_40 := E19Case5Ordered.W124.verify 6 40 codes124_6_40 (by decide +kernel)
 
 private def codes124_6_48 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_6_48 := E19Case5Ordered.W124.verify 6 48 codes124_6_48 (by decide +kernel)
 
 private def codes124_10_0 : List (Nat × Nat) := [
@@ -362,56 +284,42 @@ private def codes124_10_0 : List (Nat × Nat) := [
   (4,0x1688882c88)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_10_0 := E19Case5Ordered.W124.verify 10 0 codes124_10_0 (by decide +kernel)
 
 private def codes124_20_0 : List (Nat × Nat) := [
   (25,0x4024892124401004711ccf33ccf33cdb36c9c2489212447100472489210047)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_20_0 := E19Case5Ordered.W124.verify 20 0 codes124_20_0 (by decide +kernel)
 
 private def codes124_33_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_33_0 := E19Case5Ordered.W124.verify 33 0 codes124_33_0 (by decide +kernel)
 
 private def codes124_34_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_34_0 := E19Case5Ordered.W124.verify 34 0 codes124_34_0 (by decide +kernel)
 
 private def codes124_36_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_36_0 := E19Case5Ordered.W124.verify 36 0 codes124_36_0 (by decide +kernel)
 
 private def codes124_40_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_40_0 := E19Case5Ordered.W124.verify 40 0 codes124_40_0 (by decide +kernel)
 
 private def codes124_48_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked124_48_0 := E19Case5Ordered.W124.verify 48 0 codes124_48_0 (by decide +kernel)
 
 private def codes134_3_0 : List (Nat × Nat) := [
@@ -426,8 +334,6 @@ private def codes134_3_0 : List (Nat × Nat) := [
   (3,0x615e0a)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_3_0 := E19Case5Ordered.W134.verify 3 0 codes134_3_0 (by decide +kernel)
 
 private def codes134_5_0 : List (Nat × Nat) := [
@@ -437,8 +343,6 @@ private def codes134_5_0 : List (Nat × Nat) := [
   (56,0x6e171718266a6e17cb186917181726266a6a692626266a26696e6ec56c171718266e17181718172526c426266a26266a266921171718216e)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_5_0 := E19Case5Ordered.W134.verify 5 0 codes134_5_0 (by decide +kernel)
 
 private def codes134_9_0 : List (Nat × Nat) := [
@@ -446,135 +350,61 @@ private def codes134_9_0 : List (Nat × Nat) := [
   (62,0x3142bd3fbc313137393937373938bbbb313134927a913e903030358f8f363535358e8e3030303f40427a3d7a3f3e30353737353040313b3b3f3b3f3f423e)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_9_0 := E19Case5Ordered.W134.verify 9 0 codes134_9_0 (by decide +kernel)
 
 private def codes134_12_0 : List (Nat × Nat) := [
   (34,0x4dc24d4d4f9d9c9b4f4d50504d4d4d52514f50504e4d4d4f4f4c4e4d4c4e4d4d4c4b)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_12_0 := E19Case5Ordered.W134.verify 12 0 codes134_12_0 (by decide +kernel)
 
 private def codes134_20_0 : List (Nat × Nat) := [
   (5,0x26262c2929)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_20_0 := E19Case5Ordered.W134.verify 20 0 codes134_20_0 (by decide +kernel)
 
 private def codes134_24_0 : List (Nat × Nat) := [
   (2,0x3131)
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_24_0 := E19Case5Ordered.W134.verify 24 0 codes134_24_0 (by decide +kernel)
 
 private def codes134_33_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_33_0 := E19Case5Ordered.W134.verify 33 0 codes134_33_0 (by decide +kernel)
 
 private def codes134_34_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_34_0 := E19Case5Ordered.W134.verify 34 0 codes134_34_0 (by decide +kernel)
 
 private def codes134_36_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_36_0 := E19Case5Ordered.W134.verify 36 0 codes134_36_0 (by decide +kernel)
 
 private def codes134_40_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_40_0 := E19Case5Ordered.W134.verify 40 0 codes134_40_0 (by decide +kernel)
 
 private def codes134_48_0 : List (Nat × Nat) := [
   
 ]
 
-set_option maxRecDepth 18000 in
-set_option maxHeartbeats 18000000 in
 private def checked134_48_0 := E19Case5Ordered.W134.verify 48 0 codes134_48_0 (by decide +kernel)
+end
+end
 
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H1_R1_H2_R1.H4 := by
   intro key hk
   rw [OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H3_R1_H3_R1_H3_R1_H3_R1_H2_R1_H2_R1_H4_R1_H3_R1_H4_R1_H1_R1_H2_R1.group4_eq] at hk
   simp only [List.mem_cons,List.not_mem_nil,or_false] at hk
   rcases hk with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact checked114_3_40
-  · exact checked114_3_48
-  · exact checked114_5_3
-  · exact checked114_5_9
-  · exact checked114_5_10
-  · exact checked114_5_24
-  · exact checked114_5_36
-  · exact checked114_5_40
-  · exact checked114_5_48
-  · exact checked114_6_3
-  · exact checked114_6_5
-  · exact checked114_6_24
-  · exact checked114_6_48
-  · exact checked114_17_0
-  · exact checked114_33_0
-  · exact checked114_34_0
-  · exact checked114_36_0
-  · exact checked114_40_0
-  · exact checked114_48_0
-  · exact checked124_3_10
-  · exact checked124_3_18
-  · exact checked124_3_24
-  · exact checked124_3_33
-  · exact checked124_3_36
-  · exact checked124_3_40
-  · exact checked124_3_48
-  · exact checked124_5_3
-  · exact checked124_5_5
-  · exact checked124_5_6
-  · exact checked124_5_9
-  · exact checked124_5_18
-  · exact checked124_5_20
-  · exact checked124_5_36
-  · exact checked124_5_40
-  · exact checked124_5_48
-  · exact checked124_6_3
-  · exact checked124_6_5
-  · exact checked124_6_12
-  · exact checked124_6_36
-  · exact checked124_6_40
-  · exact checked124_6_48
-  · exact checked124_10_0
-  · exact checked124_20_0
-  · exact checked124_33_0
-  · exact checked124_34_0
-  · exact checked124_36_0
-  · exact checked124_40_0
-  · exact checked124_48_0
-  · exact checked134_3_0
-  · exact checked134_5_0
-  · exact checked134_9_0
-  · exact checked134_12_0
-  · exact checked134_20_0
-  · exact checked134_24_0
-  · exact checked134_33_0
-  · exact checked134_34_0
-  · exact checked134_36_0
-  · exact checked134_40_0
-  · exact checked134_48_0
+  exacts [checked114_3_40, checked114_3_48, checked114_5_3, checked114_5_9, checked114_5_10, checked114_5_24, checked114_5_36, checked114_5_40, checked114_5_48, checked114_6_3, checked114_6_5, checked114_6_24, checked114_6_48, checked114_17_0, checked114_33_0, checked114_34_0, checked114_36_0, checked114_40_0, checked114_48_0, checked124_3_10, checked124_3_18, checked124_3_24, checked124_3_33, checked124_3_36, checked124_3_40, checked124_3_48, checked124_5_3, checked124_5_5, checked124_5_6, checked124_5_9, checked124_5_18, checked124_5_20, checked124_5_36, checked124_5_40, checked124_5_48, checked124_6_3, checked124_6_5, checked124_6_12, checked124_6_36, checked124_6_40, checked124_6_48, checked124_10_0, checked124_20_0, checked124_33_0, checked124_34_0, checked124_36_0, checked124_40_0, checked124_48_0, checked134_3_0, checked134_5_0, checked134_9_0, checked134_12_0, checked134_20_0, checked134_24_0, checked134_33_0, checked134_34_0, checked134_36_0, checked134_40_0, checked134_48_0]

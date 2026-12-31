@@ -19,8 +19,7 @@ theorem W_rec (k : ℕ) : W (k + 1) = W k ++ W k ++ [1] := by
   | succ k ih =>
     calc W (k + 1 + 1) = (W (k + 1)).flatMap mor := rfl
       _ = (W k ++ W k ++ [1]).flatMap mor := by rw [ih]
-      _ = (W k).flatMap mor ++ (W k).flatMap mor ++ [1].flatMap mor := by
-        rw [List.flatMap_append, List.flatMap_append]
+      _ = (W k).flatMap mor ++ (W k).flatMap mor ++ [1].flatMap mor := by simp
       _ = W (k + 1) ++ W (k + 1) ++ [1] := rfl
 
 theorem len_W (k : ℕ) : (W k).length + 1 = 2 ^ (k + 1) := by
@@ -46,7 +45,7 @@ theorem f_zero : A005187 0 = 0 := by
 
 theorem f_half (m : ℕ) : A005187 m = A005187 (m / 2) + m := by
   rcases Nat.eq_zero_or_pos m with h | h
-  · rw [h, Nat.zero_div, Nat.add_zero]
+  · grind
   · rw [f_eqn m, dif_neg (show ¬ m = 0 by omega)]
 
 theorem f_shift (k : ℕ) : ∀ j : ℕ, j < 2 ^ k → A005187 (j + 2 ^ k) + 1 = A005187 j + 2 ^ (k + 1) := by
@@ -88,13 +87,8 @@ theorem f_lt_succ (m : ℕ) : A005187 m < A005187 (m + 1) := by
     have h1 := f_half m
     have h2 := f_half (m + 1)
     rcases Nat.even_or_odd m with ⟨t, ht⟩ | ⟨t, ht⟩
-    · rw [show m / 2 = t by omega] at h1
-      rw [show (m + 1) / 2 = t by omega] at h2
-      omega
-    · rw [show m / 2 = t by omega] at h1
-      rw [show (m + 1) / 2 = t + 1 by omega] at h2
-      have h3 := ih t (by omega)
-      omega
+    · grind
+    · grind
 
 theorem f_mono : StrictMono A005187 := strictMono_nat_of_lt_succ f_lt_succ
 
@@ -144,18 +138,15 @@ theorem W_letters (k : ℕ) : ∀ i : ℕ, i < (W k).length →
     intro i hi
     have hL := len_W k
     have hW := W_rec k
-    have hlen : (W (k + 1)).length = (W k).length + (W k).length + 1 := by
-      rw [hW, List.length_append, List.length_append, List.length_singleton]
+    have hlen : (W (k + 1)).length = (W k).length + (W k).length + 1 := by grind
     rw [hW]
     rcases Nat.lt_or_ge i (W k).length with h1 | h1
-    · rw [getD_left (W k ++ W k) [1] i (by rw [List.length_append]; omega),
-        getD_left (W k) (W k) i h1]
-      exact ih i h1
+    · grind
     · rcases Nat.lt_or_ge i ((W k).length + (W k).length) with h2 | h2
       · rw [getD_left (W k ++ W k) [1] i (by rw [List.length_append]; omega),
           getD_right (W k) (W k) i h1]
         rw [← ex_shift k (W k).length i hL h1 h2]
-        exact ih (i - (W k).length) (by omega)
+        grind
       · have hi2 : i = (W k).length + (W k).length := by omega
         rw [getD_right (W k ++ W k) [1] i (by rw [List.length_append]; omega), List.length_append]
         rw [show i - ((W k).length + (W k).length) = 0 by omega]
@@ -182,20 +173,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a308187.main := by
   obtain ⟨h1, h2⟩ := W_letters n (n - 1) hlt
   unfold a
   constructor
-  · show (W n).getD (n - 1) 0 = 1 ↔ ∀ j, A005187 j ≠ n - 1
-    constructor
-    · intro h j hj
-      have h3 := h1.mpr ⟨j, hj⟩
-      omega
-    · intro h
-      rcases h2 with h3 | h3
-      · exact absurd (h1.mp h3) (fun ⟨j, hj⟩ => h j hj)
-      · exact h3
-  · show (W n).getD (n - 1) 0 = 0 ↔ ¬ ∀ j, A005187 j ≠ n - 1
-    rw [h1]
-    constructor
-    · rintro ⟨j, hj⟩ h
-      exact h j hj
-    · intro h
-      by_contra hne
-      exact h (fun j hj => hne ⟨j, hj⟩)
+  · aesop
+  · aesop

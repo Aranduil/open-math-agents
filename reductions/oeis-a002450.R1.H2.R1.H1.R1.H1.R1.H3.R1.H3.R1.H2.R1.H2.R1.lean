@@ -1,0 +1,29 @@
+import OMAReductions.R_oeis_a002450_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1_H2_R1
+
+/-!
+Refine H2 at n = 1204.
+-/
+
+namespace OMA.R_oeis_a002450_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1_H2_R1_H2_R1
+
+open OMA.S_oeis_a002450
+
+def H1 : Prop :=
+  ∀ n : ℕ, 602 < n → n ≤ 1204 → n % 2 = 1 →
+    n % 262144 ∈ ([163911, 164123, 164399, 164635, 164891, 164895, 165147, 165191, 165423, 165659, 165951, 166207, 166215, 166683, 166719, 166727, 166939, 166943, 167195, 167239, 167471, 167967, 180255, 180271, 180507, 180551] : List ℕ) →
+    (0xbfffbfffb6fbffbffffbfffb6fbffbfb4065604504614164ffdb7dffdfdfffdfb8faf9bab9f29be9bfffbfffb6fbffbfdf4dc7d7cdd5cf94537d371f5f37573eab9f29be9b8faf9b9f29be9b8faf9babc08a08c282c880ca573e537d371f5f37fa6e3ebe6eae7ca6fffffbffffffffff0461416440656045f7fff7fff6df7ff7db7dffdfdfffdfffbfbfffbfffb6fbff28230a0b22032b02b8faf9bab9f29be908a08c282c880cacab9f29be9b8faf9bcdd5cf94df4dc7d7f37573e537d371f571f5f37573e537d35059101958114118 : ℕ).testBit (([163911, 164123, 164399, 164635, 164891, 164895, 165147, 165191, 165423, 165659, 165951, 166207, 166215, 166683, 166719, 166727, 166939, 166943, 167195, 167239, 167471, 167967, 180255, 180271, 180507, 180551] : List ℕ).findIdx (· == n % 262144) * 64 + n / 262144 % 64) = true →
+    ∃ t : ℕ, collatz^[t] n < n
+
+def H2 : Prop :=
+  ∀ n : ℕ, 1204 < n → n % 2 = 1 →
+    n % 262144 ∈ ([163911, 164123, 164399, 164635, 164891, 164895, 165147, 165191, 165423, 165659, 165951, 166207, 166215, 166683, 166719, 166727, 166939, 166943, 167195, 167239, 167471, 167967, 180255, 180271, 180507, 180551] : List ℕ) →
+    (0xbfffbfffb6fbffbffffbfffb6fbffbfb4065604504614164ffdb7dffdfdfffdfb8faf9bab9f29be9bfffbfffb6fbffbfdf4dc7d7cdd5cf94537d371f5f37573eab9f29be9b8faf9b9f29be9b8faf9babc08a08c282c880ca573e537d371f5f37fa6e3ebe6eae7ca6fffffbffffffffff0461416440656045f7fff7fff6df7ff7db7dffdfdfffdfffbfbfffbfffb6fbff28230a0b22032b02b8faf9bab9f29be908a08c282c880cacab9f29be9b8faf9bcdd5cf94df4dc7d7f37573e537d371f571f5f37573e537d35059101958114118 : ℕ).testBit (([163911, 164123, 164399, 164635, 164891, 164895, 165147, 165191, 165423, 165659, 165951, 166207, 166215, 166683, 166719, 166727, 166939, 166943, 167195, 167239, 167471, 167967, 180255, 180271, 180507, 180551] : List ℕ).findIdx (· == n % 262144) * 64 + n / 262144 % 64) = true →
+    ∃ t : ℕ, collatz^[t] n < n
+
+theorem main : H1 → H2 → OMA.R_oeis_a002450_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1_H2_R1.H2 := by
+  intro h1 h2 n hlo
+  by_cases h : n ≤ 1204
+  · exact h1 n hlo h
+  · exact h2 n (Nat.lt_of_not_ge h)
+
+end OMA.R_oeis_a002450_R1_H2_R1_H1_R1_H1_R1_H3_R1_H3_R1_H2_R1_H2_R1

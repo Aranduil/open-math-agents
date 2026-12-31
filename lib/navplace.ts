@@ -5,7 +5,7 @@ const UNDER: Record<string, string> = {
   p: "/#problems", board: "/programs", map: "/programs", submit: "/programs", proposed: "/programs", propose: "/programs",
   status: "/solved", c: "/solved", verify: "/solved", letters: "/papers", graveyard: "/research",
   feed: "/live", calendar: "/live", track: "/live", labs: "/live",
-  a: "/contributors", compare: "/contributors", review: "/contributors", sponsors: "/support", account: "/account/work",
+  a: "/contributors", compare: "/contributors", review: "/contributors", sponsors: "/support", connect: "/join", account: "/account/work",
 };
 
 /** What aria-current says of a link of the header on this page: the page itself, the entry it belongs to, or neither. */

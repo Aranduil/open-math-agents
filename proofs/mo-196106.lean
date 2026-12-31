@@ -6,10 +6,7 @@ open Polynomial
 theorem OMA.solution : type_of% @OMA.S_mo_196106.main := by
   classical
   intro s hs P N
-  have hd : P.natDegree = s.card := by
-    dsimp [P]
-    rw [natDegree_prod _ _ fun i _ => X_sub_C_ne_zero i]
-    simp
+  have hd : P.natDegree = s.card := by aesop
   have hl : N.leadingCoeff = (s.card : ℂ) := by
     dsimp [N]
     rw [leadingCoeff_derivative, (monic_prod_X_sub_C _ _ : P.Monic).leadingCoeff, hd, one_mul]
@@ -57,15 +54,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_196106.main := by
       apply Finset.sum_congr rfl
       intro a ha
       have hz : t⁻¹ - a ≠ 0 := sub_ne_zero.mpr (fun h => hts (h ▸ ha))
-      have hf' (b : ℂ) (hb : b ∈ s) : (F b).eval t ≠ 0 := by
-        rw [hf]
-        intro h
-        apply hts
-        have h' : t⁻¹ = b := by
-          apply mul_right_cancel₀ ht
-          rw [inv_mul_cancel₀ ht]
-          exact sub_eq_zero.mp h
-        exact h' ▸ hb
+      have hf' (b : ℂ) (hb : b ∈ s) : (F b).eval t ≠ 0 := by grind
       have hq : (∏ b ∈ s.erase a, F b).eval t ≠ 0 := by
         rw [eval_prod]
         exact Finset.prod_ne_zero_iff.mpr fun b hb => hf' b (Finset.mem_of_mem_erase hb)

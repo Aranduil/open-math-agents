@@ -21,8 +21,7 @@ lemma L1 (A : ℝ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ σ : ℝ, Real.exp σ * (A - �
   have he := Real.exp_pos σ
   have hP : 0 ≤ Real.exp |A| * |A| := by positivity
   rcases le_or_gt A σ with h1 | h1
-  · have : Real.exp σ * (A - σ) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos he.le (by linarith)
-    linarith
+  · nlinarith
   · rcases le_or_gt 0 σ with h2 | h2
     · have h3 : Real.exp σ ≤ Real.exp |A| := Real.exp_le_exp.mpr (by linarith)
       have : Real.exp σ * (A - σ) ≤ Real.exp |A| * |A| :=
@@ -33,10 +32,7 @@ lemma L1 (A : ℝ) : ∃ C : ℝ, 0 ≤ C ∧ ∀ σ : ℝ, Real.exp σ * (A - �
       have h5 : -σ ≤ Real.exp (-σ) := by have := Real.add_one_le_exp (-σ); linarith
       have h6 : Real.exp σ * (-σ) ≤ Real.exp σ * Real.exp (-σ) :=
         mul_le_mul_of_nonneg_left h5 he.le
-      have h7 : Real.exp σ * A ≤ |A| := by
-        have : Real.exp σ * A ≤ Real.exp σ * |A| := mul_le_mul_of_nonneg_left hA he.le
-        have : Real.exp σ * |A| ≤ 1 * |A| := mul_le_mul_of_nonneg_right h3 hA0
-        linarith
+      have h7 : Real.exp σ * A ≤ |A| := by nlinarith
       have : Real.exp σ * (A - σ) = Real.exp σ * A + Real.exp σ * (-σ) := by ring
       linarith
 
@@ -82,15 +78,15 @@ lemma NB (R φ : ℝ) (hφ0 : 0 ≤ φ) (hφ : φ < Real.pi / 2) : ∃ K : ℝ, 
   have hcx : Real.cos τ * z.re ≤ R := by
     have : |Real.cos τ * z.re| ≤ 1 * R := by
       rw [abs_mul]; exact mul_le_mul (Real.abs_cos_le_one τ) hx (abs_nonneg _) zero_le_one
-    linarith [le_abs_self (Real.cos τ * z.re)]
+    grind
   have hsy : -(Real.sin τ * z.im) ≤ R := by
     have : |Real.sin τ * z.im| ≤ 1 * R := by
       rw [abs_mul]; exact mul_le_mul (Real.abs_sin_le_one τ) hy (abs_nonneg _) zero_le_one
-    linarith [neg_abs_le (Real.sin τ * z.im)]
+    grind
   have hst : Real.sin τ * τ ≤ 2 := by
     have : |Real.sin τ * τ| ≤ 1 * 2 := by
       rw [abs_mul]; exact mul_le_mul (Real.abs_sin_le_one τ) (by linarith) (abs_nonneg _) zero_le_one
-    linarith [le_abs_self (Real.sin τ * τ)]
+    grind
   have he := Real.exp_pos σ
   set B := Real.cos τ * (z.re - σ) - Real.sin τ * (z.im - τ) with hB
   have hB3 : B + 3 ≤ 2 * R + 5 - Real.cos τ * σ := by rw [hB]; nlinarith
@@ -109,9 +105,7 @@ lemma NB (R φ : ℝ) (hφ0 : 0 ≤ φ) (hφ : φ < Real.pi / 2) : ∃ K : ℝ, 
         nlinarith
       have e3 : 0 ≤ Real.cos φ * C1 := by positivity
       linarith [h2 σ]
-  have hex : Real.exp σ * B + σ ≤ (Real.cos φ * C1 + C2) + (σ - 3 * Real.exp σ) := by
-    have : Real.exp σ * (B + 3) = Real.exp σ * B + 3 * Real.exp σ := by ring
-    linarith
+  have hex : Real.exp σ * B + σ ≤ (Real.cos φ * C1 + C2) + (σ - 3 * Real.exp σ) := by grind
   have hσ1 : σ - 3 * Real.exp σ ≤ -|σ| := by
     have := Real.add_one_le_exp σ
     rcases le_or_gt 0 σ with h0 | h0
@@ -162,7 +156,7 @@ lemma shift (z : ℂ) (φ : ℝ) (hφ : |φ| < Real.pi / 2) :
     have := integral_boundary_rect_eq_zero_of_differentiableOn (h z) ⟨-T, 0⟩ ⟨T, φ⟩
       (h_diff z).differentiableOn
     exact this
-  have hpi : |(0:ℝ)| < Real.pi / 2 := by simpa using Real.pi_div_two_pos
+  have hpi : |(0:ℝ)| < Real.pi / 2 := by grind
   have t1 : Tendsto (fun T : ℝ => ∫ x : ℝ in (-T)..T, h z (x + (0:ℝ) * I)) atTop
       (𝓝 (∫ x : ℝ, h z (x + (0:ℝ) * I))) :=
     intervalIntegral_tendsto_integral (h_int z 0 hpi) tendsto_neg_atTop_atBot tendsto_id
@@ -179,8 +173,8 @@ lemma shift (z : ℂ) (φ : ℝ) (hφ : |φ| < Real.pi / 2) :
     intro y hy
     refine (hK z le_rfl S y ?_).1
     rcases Set.mem_uIoc.mp hy with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · rw [abs_of_pos h1]; exact h2.trans (le_abs_self φ)
-    · rw [abs_of_nonpos h2]; linarith [neg_abs_le φ]
+    · grind
+    · grind
   have t3 : Tendsto (fun T : ℝ => ∫ y : ℝ in (0:ℝ)..φ, h z ((T:ℝ) + y * I)) atTop (𝓝 0) :=
     squeeze_zero_norm vb hGT
   have t4 : Tendsto (fun T : ℝ => ∫ y : ℝ in (0:ℝ)..φ, h z ((-T:ℝ) + y * I)) atTop (𝓝 0) := by
@@ -284,11 +278,7 @@ lemma angle (w : ℂ) (hw : ‖w‖ = 1) (hw1 : w ≠ 1) : ∃ φ : ℝ, |φ| < 
       rw [hw, Complex.normSq_apply] at this
       nlinarith
     rw [hy] at h1
-    have h2 : w.re = 1 ∨ w.re = -1 := by
-      have : (w.re - 1) * (w.re + 1) = 0 := by nlinarith
-      rcases mul_eq_zero.mp this with h | h
-      · left; linarith
-      · right; linarith
+    have h2 : w.re = 1 ∨ w.re = -1 := by grind
     rcases h2 with h | h
     · exact absurd (Complex.ext (by simpa using h) (by simpa using hy)) hw1
     · simp [h]
@@ -303,7 +293,7 @@ lemma angle (w : ℂ) (hw : ‖w‖ = 1) (hw1 : w ≠ 1) : ∃ φ : ℝ, |φ| < 
           (w.re - M * w.im) / Real.sqrt (1 + M ^ 2) := by field_simp
       rw [this, hMy]
       apply div_neg_of_neg_of_pos _ hs
-      linarith [le_abs_self w.re]
+      grind
 
 /-- Growth of `F` along the positive real axis. -/
 lemma growth : Tendsto (fun r : ℝ => ‖F (r : ℂ)‖) atTop atTop := by
@@ -311,11 +301,7 @@ lemma growth : Tendsto (fun r : ℝ => ‖F (r : ℂ)‖) atTop atTop := by
   have hlow : ∀ᶠ r : ℝ in atTop, Real.exp (r - 1) ≤ ‖F (r : ℂ)‖ := by
     filter_upwards [eventually_ge_atTop (1:ℝ)] with r hr
     set g : ℝ → ℝ := fun σ => Real.exp (Real.exp σ * (r - σ) + σ) with hg
-    have hgh : ∀ σ : ℝ, h (r : ℂ) (σ : ℂ) = ((g σ : ℝ) : ℂ) := by
-      intro σ
-      simp only [h, hg]
-      push_cast
-      rfl
+    have hgh : ∀ σ : ℝ, h (r : ℂ) (σ : ℂ) = ((g σ : ℝ) : ℂ) := by aesop
     have hgint : Integrable g := by
       have h1 : Integrable (fun σ : ℝ => h (r : ℂ) (σ : ℂ)) := by
         simpa using h_int (r : ℂ) 0 hpi
@@ -340,7 +326,7 @@ lemma growth : Tendsto (fun r : ℝ => ‖F (r : ℂ)‖) atTop atTop := by
       have h2 : 0 ≤ r - σ := by linarith [hσ.2]
       nlinarith [hσ.1, hσ.2]
     have s3 : ∫ σ in (0:ℝ)..1, Real.exp (r - 1) = Real.exp (r - 1) := by simp
-    linarith [le_abs_self (∫ σ : ℝ, g σ)]
+    grind
   refine tendsto_atTop_mono' atTop hlow ?_
   exact Real.tendsto_exp_atTop.comp (tendsto_atTop_add_const_right _ _ tendsto_id)
 

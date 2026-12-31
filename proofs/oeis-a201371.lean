@@ -1,295 +1,148 @@
 import OMAStatements.S_oeis_a201371
 
--- Original proof by @jleguina.
+open OMA.S_oeis_a201371 Finset PowerSeries
 
-namespace OMA.S_oeis_a201371
+-- Remember the last strict comparison between adjacent columns.
+-- Zero means they have agreed so far. The first difference must
+-- be increasing and the last decreasing.
+private abbrev B := Fin 2
+private abbrev R := Fin 4 → B
+private abbrev S := Fin 3 → Fin 3
+private abbrev nxt (t : Fin 3) (a b : B) : Fin 3 :=
+  if a = b then t else if a < b then 1 else 2
+private abbrev P {n : ℕ} (t : Fin 3) (u v : Fin n → B) :=
+  (t = 0 → lexLE u v) ∧
+  (u = v ∧ t ≠ 1 ∨ ∃ i, (∀ j, i < j → u j = v j) ∧ v i < u i)
 
-open PowerSeries Finset
+private lemma start {n : ℕ} (u v : Fin n → B) :
+    P 0 u v ↔ lexLE u v ∧ lexLE (bwd v) (bwd u) := by
+  have e : bwd v = bwd u ↔ u = v := by
+    simp only [funext_iff,bwd]
+    rw [Fin.rev_surjective.forall]
+    simp only [Fin.rev_rev,eq_comm]
+  have z : lexLE (bwd v) (bwd u) ↔ u = v ∨
+      ∃ i, (∀ j, i < j → u j = v j) ∧ v i < u i := by
+    rw [lexLE,e,Fin.rev_surjective.exists]
+    refine or_congr Iff.rfl (exists_congr fun i => ?_)
+    rw [Fin.rev_surjective.forall]
+    simp only [bwd,Fin.rev_rev,Fin.rev_lt_rev,eq_comm]
+  simp [P,z]
 
+private lemma advance {n : ℕ} (t : Fin 3) (a b : B) (u v : Fin n → B) :
+    P t (Fin.cons a u) (Fin.cons b v) ↔
+      (t = 0 → a ≤ b) ∧ P (nxt t a b) u v := by
+  simp [P,nxt,lexLE,Fin.exists_fin_succ,Fin.forall_fin_succ,funext_iff]
+  rcases lt_trichotomy a b with h|h|h
+  · simp [h,h.ne,h.le,h.not_gt]
+  · simp [h]
+  simp [h,h.ne',h.not_gt,h.not_ge]
 
-instance {m q : ℕ} : DecidableRel (@lexLE m q) := fun u v => by unfold lexLE; infer_instance
+private abbrev adj (r s : R) := lexLE r s ∧ lexLE (bwd s) (bwd r)
+private abbrev ok (t : S) (r : R) := ∀ j, t j = 0 → r j.castSucc ≤ r j.succ
+private def upd (t : S) (r : R) : S := fun j => nxt (t j) (r j.castSucc) (r j.succ)
+private abbrev pre {n : ℕ} (r : R) (x : Fin n → R) : Fin (n+1) → R := Fin.cons r x
+private abbrev chain {n : ℕ} (x : Fin n → R) :=
+  ∀ i i' : Fin n,i.val+1=i'.val → adj (x i) (x i')
+private abbrev goodT {n : ℕ} (t : S) (x : Fin n → R) :=
+  chain x ∧
+    ∀ j, P (t j) (fun i => x i j.castSucc) (fun i => x i j.succ)
 
+private lemma spec {n : ℕ} (x : Fin n → R) : good x ↔ goodT 0 x := by
+  simp only [good,goodT,Pi.zero_apply,start,chain,adj]
+  refine and_congr_right fun _ => ⟨fun h j => h _ _ rfl,?_⟩
+  intro h i j e
+  obtain ⟨k,rfl,rfl⟩ : ∃ k : Fin 3,i=k.castSucc ∧ j=k.succ :=
+    ⟨⟨i.val,by omega⟩,rfl,Fin.ext e.symm⟩
+  exact h k
 
+private lemma cols {n : ℕ} (t : S) (r : R) (x : Fin n → R) :
+    (∀ j, P (t j) (fun i => pre r x i j.castSucc) (fun i => pre r x i j.succ)) ↔
+      ok t r ∧ ∀ j, P (upd t r j) (fun i => x i j.castSucc) (fun i => x i j.succ) := by
+  have e (j : Fin 4) : (fun i => pre r x i j) = Fin.cons (r j) (fun i => x i j) := by
+    funext i
+    cases i using Fin.cases <;> simp [pre]
+  simp only [e,advance,forall_and,ok,upd]
 
-instance {n : ℕ} : DecidablePred (@good n) := fun x => by unfold good; infer_instance
-
-
-/-! ## Lexicographic orders on `Fin.cons` -/
-
-/-- Strict lexicographic order. -/
-def lexLT {m q : ℕ} (u v : Fin m → Fin q) : Prop :=
-  ∃ i : Fin m, (∀ j : Fin m, j < i → u j = v j) ∧ u i < v i
-
-/-- Strict lexicographic order comparing from the last entry. -/
-def revLT {m q : ℕ} (u v : Fin m → Fin q) : Prop :=
-  ∃ i : Fin m, (∀ j : Fin m, i < j → u j = v j) ∧ u i < v i
-
-instance {m q : ℕ} : DecidableRel (@revLT m q) := fun u v => by unfold revLT; infer_instance
-
-lemma lexLE_cons {m q : ℕ} (a b : Fin q) (u v : Fin m → Fin q) :
-    lexLE (Fin.cons a u : Fin (m + 1) → Fin q) (Fin.cons b v) ↔ a < b ∨ (a = b ∧ lexLE u v) := by
-  simp [lexLE,funext_iff,Fin.exists_fin_succ,Fin.forall_fin_succ]
+private lemma peel {n : ℕ} (t : S) (r s : R) (x : Fin n → R) :
+    goodT t (pre r (pre s x)) ↔ ok t r ∧ adj r s ∧ goodT (upd t r) (pre s x) := by
+  have h : chain (pre r (pre s x)) ↔ adj r s ∧ chain (pre s x) := by
+    simp [chain,pre,Fin.forall_fin_succ]
+  rw [goodT,cols,goodT,h]
   tauto
 
-lemma revLT_cons {m q : ℕ} (a b : Fin q) (u v : Fin m → Fin q) :
-    revLT (Fin.cons a u : Fin (m + 1) → Fin q) (Fin.cons b v) ↔ revLT u v ∨ (u = v ∧ a < b) := by
-  simp [revLT,funext_iff,Fin.exists_fin_succ,Fin.forall_fin_succ]
-  exact or_comm
-
-lemma bwd_inj {m q : ℕ} (u v : Fin m → Fin q) : bwd u = bwd v ↔ u = v := by
-  constructor
-  · intro h
-    funext i
-    have := congrFun h (Fin.rev i)
-    simpa [bwd] using this
-  · rintro rfl
-    rfl
-
-lemma lexLT_bwd {m q : ℕ} (u v : Fin m → Fin q) : lexLT (bwd u) (bwd v) ↔ revLT u v := by
-  constructor
-  · rintro ⟨i, hi, hlt⟩
-    refine ⟨Fin.rev i, fun j hj => ?_, by simpa [bwd] using hlt⟩
-    have hj' : Fin.rev j < i := by
-      have := (Fin.rev_lt_rev (i := j) (j := Fin.rev i)).2 hj
-      simpa using this
-    have := hi (Fin.rev j) hj'
-    simpa [bwd] using this
-  · rintro ⟨i, hi, hlt⟩
-    refine ⟨Fin.rev i, fun j hj => ?_, by simpa [bwd] using hlt⟩
-    have hj' : i < Fin.rev j := by
-      have := (Fin.rev_lt_rev (i := Fin.rev i) (j := j)).2 hj
-      simpa using this
-    have := hi (Fin.rev j) hj'
-    simpa [bwd] using this
-
-lemma lexLE_bwd {m q : ℕ} (u v : Fin m → Fin q) : lexLE (bwd u) (bwd v) ↔ u = v ∨ revLT u v := by
-  unfold lexLE
-  rw [bwd_inj]
-  exact or_congr Iff.rfl (lexLT_bwd u v)
-
-/-! ## The status of a pair of columns -/
-
-/-- z: no difference yet; l: the last difference had the left column smaller; g: the last
-difference had the left column larger (the first one had it smaller). -/
-inductive T3
-  | z
-  | l
-  | g
-  deriving DecidableEq
-
-instance : Fintype T3 := ⟨{.z, .l, .g}, fun t => by cases t <;> simp⟩
-
-/-- The condition that the rest (u, v) of a pair of columns must satisfy after the status t. -/
-def PT {m q : ℕ} : T3 → (Fin m → Fin q) → (Fin m → Fin q) → Prop
-  | .z, u, v => lexLE u v ∧ lexLE (bwd v) (bwd u)
-  | .l, u, v => revLT v u
-  | .g, u, v => v = u ∨ revLT v u
-
-instance {m q : ℕ} (t : T3) (u v : Fin m → Fin q) : Decidable (PT t u v) := by
-  cases t <;> unfold PT <;> infer_instance
-
-/-- The entries (x, y) of the next row in the two columns are allowed after the status t. -/
-def okT {q : ℕ} (t : T3) (x y : Fin q) : Prop := t = .z → x ≤ y
-
-/-- The status after the entries (x, y). -/
-def stpT {q : ℕ} (t : T3) (x y : Fin q) : T3 := if x = y then t else if x < y then .l else .g
-
-/-- The status t is acceptable at the end of the array. -/
-def accT (t : T3) : Prop := t ≠ .l
-
-lemma PT_cons {m q : ℕ} (t : T3) (x y : Fin q) (u v : Fin m → Fin q) :
-    PT t (Fin.cons x u : Fin (m + 1) → Fin q) (Fin.cons y v) ↔ okT t x y ∧ PT (stpT t x y) u v := by
-  have e : (Fin.cons y v : Fin (m+1) → Fin q) = Fin.cons x u ↔ y = x ∧ v = u := by
-    simp [funext_iff,Fin.forall_fin_succ]
-  cases t <;> simp only [PT,lexLE_bwd,lexLE_cons,revLT_cons,e,okT,stpT]
-  all_goals split_ifs <;> simp <;> grind
-
-instance {q : ℕ} (t : T3) (x y : Fin q) : Decidable (okT t x y) := by
-  unfold okT; infer_instance
-
-instance (t : T3) : Decidable (accT t) := by
-  unfold accT; infer_instance
-
-lemma PT_nil {q : ℕ} (t : T3) (u v : Fin 0 → Fin q) : PT t u v ↔ accT t := by
-  cases t <;> simp [PT,accT,revLT,lexLE,funext_iff]
-
-def chain {m : ℕ} (f : Fin m → Fin 4 → Fin 2) : Prop :=
-  ∀ i i' : Fin m, i.val + 1 = i'.val → PT .z (f i) (f i')
-
-instance {m : ℕ} : DecidablePred (@chain m) := fun f => by unfold chain; infer_instance
-
-lemma chain_cons2 {m : ℕ} (r s : Fin 4 → Fin 2) (g : Fin m → Fin 4 → Fin 2) :
-    chain (Fin.cons r (Fin.cons s g) : Fin (m + 2) → Fin 4 → Fin 2) ↔
-      PT .z r s ∧ chain (Fin.cons s g : Fin (m + 1) → Fin 4 → Fin 2) := by
-  simp [chain,Fin.forall_fin_succ]
-
-lemma chain_one (f : Fin 1 → Fin 4 → Fin 2) : chain f := by
-  simp [chain]
-
-def col {m : ℕ} (f : Fin m → Fin 4 → Fin 2) (j : Fin 4) : Fin m → Fin 2 := fun i => f i j
-
-/-- The rows f continue the row r validly, when the column pairs have statuses τ after r. -/
-def Cont {m : ℕ} (τ : Fin 3 → T3) (r : Fin 4 → Fin 2) (f : Fin m → Fin 4 → Fin 2) : Prop :=
-  chain (Fin.cons r f : Fin (m + 1) → Fin 4 → Fin 2) ∧
-    ∀ j : Fin 3, PT (τ j) (col f j.castSucc) (col f j.succ)
-
-instance {m : ℕ} (τ : Fin 3 → T3) (r : Fin 4 → Fin 2) : DecidablePred (@Cont m τ r) :=
-  fun f => by unfold Cont; infer_instance
-
-/-- The next row s is allowed by the statuses τ. -/
-def okR (τ : Fin 3 → T3) (s : Fin 4 → Fin 2) : Prop :=
-  ∀ j : Fin 3, okT (τ j) (s j.castSucc) (s j.succ)
-
-instance (τ : Fin 3 → T3) : DecidablePred (okR τ) := fun s => by unfold okR; infer_instance
-
-/-- The statuses after the row s. -/
-def stpR (τ : Fin 3 → T3) (s : Fin 4 → Fin 2) : Fin 3 → T3 :=
-  fun j => stpT (τ j) (s j.castSucc) (s j.succ)
-
-lemma col_cons {m : ℕ} (s : Fin 4 → Fin 2) (g : Fin m → Fin 4 → Fin 2) (j : Fin 4) :
-    col (Fin.cons s g : Fin (m + 1) → Fin 4 → Fin 2) j = Fin.cons (s j) (col g j) := by
+-- Evaluate the three trits before recursing so identical states share work.
+private def trit (t : Fin 3) (f : Fin 3 → ℤ) := if t=0 then f 0 else if t=1 then f 1 else f 2
+private lemma trit_eq (t : Fin 3) (f : Fin 3 → ℤ) : trit t f = f t := by fin_cases t <;> rfl
+private def runS (t : S) (f : S → ℤ) :=
+  trit (t 0) fun a => trit (t 1) fun b => trit (t 2) fun c => f ![a,b,c]
+private lemma runS_eq (t : S) (f : S → ℤ) : runS t f = f t := by
+  simp only [runS,trit_eq]
+  congr 1
   funext i
-  induction i using Fin.cases <;> rfl
+  fin_cases i <;> rfl
 
-lemma Cont_cons {m : ℕ} (τ : Fin 3 → T3) (r s : Fin 4 → Fin 2) (g : Fin m → Fin 4 → Fin 2) :
-    Cont τ r (Fin.cons s g) ↔ PT .z r s ∧ okR τ s ∧ Cont (stpR τ s) s g := by
-  unfold Cont okR stpR
-  simp only [chain_cons2, col_cons, PT_cons]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3⟩
-    exact ⟨h1, fun j => (h3 j).1, h2, fun j => (h3 j).2⟩
-  · rintro ⟨h1, h2, h3, h4⟩
-    exact ⟨⟨h1, h3⟩, fun j => ⟨h2 j, h4 j⟩⟩
+private def rows (r : R) := univ.filter (adj r)
+private def Q : ℕ → S → R → ℤ
+  | 0,t,r => if ok t r ∧ ∀ j,upd t r j ≠ 1 then 1 else 0
+  | n+1,t,r => if ok t r then runS (upd t r) fun u => ∑ s ∈ rows r,Q n u s else 0
 
-lemma Cont_nil (τ : Fin 3 → T3) (r : Fin 4 → Fin 2) (f : Fin 0 → Fin 4 → Fin 2) :
-    Cont τ r f ↔ ∀ j, accT (τ j) := by
-  unfold Cont
-  simp only [PT_nil]
-  exact ⟨fun h => h.2, fun h => ⟨chain_one _, h⟩⟩
+private lemma ways (n : ℕ) (t : S) (r : R) :
+    Q n t r = ∑ x : Fin n → R, if goodT t (pre r x) then 1 else 0 := by
+  induction n generalizing t r with
+  | zero =>
+    have h (x : Fin 0 → R) : goodT t (pre r x) ↔ ok t r ∧ ∀ j,upd t r j ≠ 1 := by
+      rw [goodT,cols]
+      simp [chain,P,lexLE,funext_iff]
+    simp [Q,h]
+  | succ n ih =>
+    rw [Q,runS_eq,rows,sum_filter,ite_sum_zero,← (Fin.consEquiv (fun _ => R)).sum_comp,
+      Fintype.sum_prod_type]
+    refine sum_congr rfl fun s _ => ?_
+    change _ = ∑ x : Fin n → R, if goodT t (pre r (pre s x)) then 1 else 0
+    simp only [ih,peel,ite_and,ite_sum_zero]
 
-lemma good_iff {n : ℕ} (x : Fin n → Fin 4 → Fin 2) :
-    good x ↔ chain x ∧ ∀ j : Fin 3, PT .z (col x j.castSucc) (col x j.succ) := by
-  unfold good chain
-  refine and_congr Iff.rfl ⟨fun h j => h j.castSucc j.succ (by simp), fun h j j' hj => ?_⟩
-  have hj3 : j.val < 3 := by have := j'.isLt; omega
-  have e1 : j = (⟨j.val, hj3⟩ : Fin 3).castSucc := Fin.ext rfl
-  have e2 : j' = (⟨j.val, hj3⟩ : Fin 3).succ := Fin.ext (by simp; omega)
-  rw [e1, e2]
-  exact h _
-
-lemma good_cons {m : ℕ} (s : Fin 4 → Fin 2) (g : Fin m → Fin 4 → Fin 2) :
-    good (Fin.cons s g : Fin (m + 1) → Fin 4 → Fin 2) ↔
-      okR (fun _ => .z) s ∧ Cont (stpR (fun _ => .z) s) s g := by
-  rw [good_iff]
-  unfold Cont okR stpR
-  simp only [col_cons, PT_cons]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨fun j => (h2 j).1, h1, fun j => (h2 j).2⟩
-  · rintro ⟨h1, h2, h3⟩
-    exact ⟨h2, fun j => ⟨h1 j, h3 j⟩⟩
-
-/-! ## Counting by the first row -/
-
-lemma card_by_head {α : Type*} [Fintype α] [DecidableEq α] {m : ℕ}
-    (Q : (Fin (m + 1) → α) → Prop) [DecidablePred Q] :
-    (univ.filter Q).card = ∑ v : α, (univ.filter (fun h : Fin m → α => Q (Fin.cons v h))).card := by
-  simp_rw [Finset.card_filter]
-  rw [← (Fin.consEquiv fun _ => α).sum_comp,Fintype.sum_prod_type]
+private def T (n : ℕ) : ℤ := ∑ r,Q n 0 r
+private lemma total (n : ℕ) : (a (n+1) : ℤ) = T n := by
+  rw [a,card_filter,Nat.cast_sum,← (Fin.consEquiv (fun _ => R)).sum_comp,Fintype.sum_prod_type,T]
+  simp only [ways,spec,Nat.cast_ite,Nat.cast_one,Nat.cast_zero]
   rfl
 
-abbrev S := Fin 3 → T3
-abbrev R := Fin 4 → Fin 2
+set_option maxHeartbeats 18000000 in
+private lemma recQ (k : ℕ) (t : S) (r : R) :
+    Q (k+5) t r = 5*Q (k+4) t r - 10*Q (k+3) t r + 10*Q (k+2) t r - 5*Q (k+1) t r + Q k t r := by
+  induction k generalizing t r with
+  | zero => revert t r;decide +kernel
+  | succ k ih =>
+    by_cases h : ok t r
+    · have step (i : ℕ) : Q i.succ t r = ∑ s ∈ rows r,Q i (upd t r) s := by
+        rw [Q,if_pos h,runS_eq]
+      simp only [Nat.succ_add,step,mul_sum,← sum_add_distrib,← sum_sub_distrib]
+      exact sum_congr rfl fun s _ => ih _ _
+    have step (i : ℕ) : Q i.succ t r = 0 := by rw [Q,if_neg h]
+    simp only [Nat.succ_add,step,mul_zero,sub_zero,add_zero]
 
-def mk3 (t : T3) (f : T3 → ℕ) : ℕ :=
-  match t with
-  | .z => f .z
-  | .l => f .l
-  | .g => f .g
+private lemma recT (k : ℕ) : T (k+5) = 5*T (k+4) - 10*T (k+3) + 10*T (k+2) - 5*T (k+1) + T k := by
+  simp only [T,mul_sum,← sum_add_distrib,← sum_sub_distrib]
+  exact sum_congr rfl fun r _ => recQ k _ _
 
-lemma mk3_eq (t : T3) (f : T3 → ℕ) : mk3 t f = f t := by cases t <;> rfl
+set_option maxHeartbeats 18000000 in
+private lemma vals : T 0=2 ∧ T 1=5 ∧ T 2=14 ∧ T 3=36 ∧ T 4=80 := by
+  decide +kernel
 
--- Normalize each updated state before the recursive call.
-def squash (τ : S) (f : S → ℕ) : ℕ :=
-  mk3 (τ 0) fun x0 => mk3 (τ 1) fun x1 => mk3 (τ 2) fun x2 =>
-  f ![x0,x1,x2]
-
-lemma squash_eq (τ : S) (f : S → ℕ) : squash τ f = f τ := by
-  simp only [squash,mk3_eq]
-  congr 1
-  funext j
-  fin_cases j <;> rfl
-
-def W : ℕ → S → R → ℕ
-  | 0,τ,_ => if ∀ j, accT (τ j) then 1 else 0
-  | n+1,τ,r => ∑ s : R, if PT .z r s ∧ okR τ s then squash (stpR τ s) (fun σ => W n σ s) else 0
-
-lemma count (m : ℕ) (τ : S) (r : R) :
-    (univ.filter (fun g : Fin m → R => Cont τ r g)).card = W m τ r := by
-  induction m generalizing τ r with
-  | zero => simp [W,Cont_nil]; split <;> simp
-  | succ m ih =>
-    rw [card_by_head,W]
-    refine sum_congr rfl fun s _ => ?_
-    by_cases h : PT .z r s <;> by_cases k : okR τ s <;>
-      simp [Cont_cons,h,k,squash_eq,← ih]
-
-lemma a_succ (m : ℕ) : a (m+1) = ∑ s : R,
-    if okR (fun _ => .z) s then W m (stpR (fun _ => .z) s) s else 0 := by
-  rw [a,card_by_head]
-  refine sum_congr rfl fun s _ => ?_
-  by_cases h : okR (fun _ => .z) s <;> simp [good_cons,h,← count]
-
-lemma valid (τ : S) (r : R) : stpR (stpR τ r) r = stpR τ r := by
-  funext j
-  simp only [stpR,stpT]
-  split_ifs <;> rfl
-
-lemma base : ∀ (τ : S) (r : R), stpR τ r = τ →
-    W (0+5) τ r + 10 * W (0+3) τ r + 5 * W (0+1) τ r =
-    5 * W (0+4) τ r + 10 * W (0+2) τ r + W 0 τ r := by decide +kernel
-
-lemma step (n : ℕ) (τ : S) (r : R) (h : stpR τ r = τ) :
-    W (n+5) τ r + 10 * W (n+3) τ r + 5 * W (n+1) τ r =
-    5 * W (n+4) τ r + 10 * W (n+2) τ r + W n τ r := by
-  induction n generalizing τ r with
-  | zero => exact base τ r h
-  | succ n ih =>
-    rw [W.eq_2 τ r (n+5),W.eq_2 τ r (n+4),W.eq_2 τ r (n+3),W.eq_2 τ r (n+2),W.eq_2 τ r (n+1),W.eq_2 τ r n]
-    simp only [squash_eq,mul_sum,← sum_add_distrib]
-    refine sum_congr rfl fun s _ => ?_
-    split
-    · exact ih _ _ (valid τ s)
-    · simp
-
-lemma a_rel (n : ℕ) : a (n + 6) + 10 * a (n + 4) + 5 * a (n + 2) =
-    5 * a (n + 5) + 10 * a (n + 3) + a (n + 1) := by
-  rw [a_succ (n+5),a_succ (n+4),a_succ (n+3),a_succ (n+2),a_succ (n+1),a_succ n]
-  simp only [mul_sum,← sum_add_distrib]
-  refine sum_congr rfl fun s _ => ?_
-  split
-  · exact step n _ _ (valid _ s)
-  · simp
-
-lemma a_v1 : a 1 = 2 := by rw [a_succ]; decide +kernel
-lemma a_v2 : a 2 = 5 := by rw [a_succ]; decide +kernel
-lemma a_v3 : a 3 = 14 := by rw [a_succ]; decide +kernel
-lemma a_v4 : a 4 = 36 := by rw [a_succ]; decide +kernel
-lemma a_v5 : a 5 = 80 := by rw [a_succ]; decide +kernel
-
-end OMA.S_oeis_a201371
-
-open PowerSeries OMA.S_oeis_a201371 in
+set_option maxHeartbeats 6000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a201371.main := by
   constructor
-  · ring_nf
-    ext (_|_|_|_|_|_|m) <;>
-      simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,a_v1,a_v2,a_v3,a_v4,a_v5] <;> try norm_num
-    have h := a_rel m
-    qify at h
-    linear_combination h
-  · rintro (_|_|_|_|_|_|m) hn <;> try omega
-    have h := a_rel m
-    zify at h
-    simp [Nat.add_assoc]
-    linear_combination h
+  · have t (n : ℕ) : (a (n+1) : ℚ) = (T n : ℚ) := by rw [← total];simp
+    ring_nf
+    ext n
+    by_cases h : n ≤ 5
+    · interval_cases n <;> simp [t,vals,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow'] <;> norm_num
+    obtain ⟨k,rfl⟩ : ∃ k,n=k+6 := ⟨n-6,by omega⟩
+    simp (disch := omega) [t,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_sub_assoc]
+    have r := congrArg (Int.cast (R:=ℚ)) (recT k)
+    push_cast at r
+    linear_combination r
+  intro n h
+  obtain ⟨k,rfl⟩ : ∃ k,n=k+6 := ⟨n-6,by omega⟩
+  simp (disch := omega) only [total,Nat.add_sub_assoc]
+  exact recT k

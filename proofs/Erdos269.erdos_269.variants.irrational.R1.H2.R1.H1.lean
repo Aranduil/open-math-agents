@@ -1,43 +1,17 @@
 import OMAReductions.R_Erdos269_erdos_269_variants_irrational_R1_H2_R1
-import Mathlib
 
-/-! Erdős problem 269, denominator step of reduction receipt #21291.
-PR #202523 first proved the step with constant 30. The present bound 6
-is optimal already at the prefix of length one. The prime-power argument for enumerating smooth numbers follows the merged
-proof of Erdos269.erdos_269.variants.infinite (PR #1542). The complementary-divisor
-argument below applies to every strictly increasing sequence of positives,
-as in checker DONE note #1519143. -/
+/-!
+Erdős 269, quadratic growth step. The Formal Conjectures Authors supplied the
+definitions, @timlantin and @Alewawa the reductions. We use @ysanatomic's
+enumeration (#1542). @leandromusser proved a bound with constant 30 in
+#202523. We retain the sharp constant and the optimality argument
+of @ANaka (receipt 47409).
+Codex for @seanm27lol replaces the two monotonicity arguments by counting
+the divisors on either side of a cut, adapting Sean's earlier proof.
+-/
 open Erdos269 Finset
 
-private theorem middle_bound {f : ℕ → ℕ} (inc : StrictMono f) (pos : ∀ i, 0 < f i)
-    {L n : ℕ} (hL : 0 < L) (dvdL : ∀ i < n, f i ∣ L) {i : ℕ} (hi : i < n) :
-    (i + 1) * (n - i) ≤ L := by
-  have grow (j : ℕ) : j + 1 ≤ f j := by
-    induction j with
-    | zero => exact pos 0
-    | succ j ih => exact Nat.succ_le_of_lt (lt_of_le_of_lt ih (inc (Nat.lt_succ_self j)))
-  let g (j : ℕ) := L / f j
-  have eqn (j) (hj : j < n) : f j * g j = L := Nat.mul_div_cancel' (dvdL j hj)
-  have gpos (j) (hj : j < n) : 0 < g j :=
-    Nat.div_pos (Nat.le_of_dvd hL (dvdL j hj)) (pos j)
-  have drop (j) (hj : j+1 < n) : g (j+1) < g j := by
-    by_contra! h
-    have hlt := Nat.mul_lt_mul_of_pos_right (inc (show j < j+1 by omega)) (gpos j (by omega))
-    have hle := Nat.mul_le_mul_left (f (j+1)) h
-    have bad := hlt.trans_le hle
-    rw [eqn j (by omega), eqn (j+1) hj] at bad
-    exact (Nat.lt_irrefl L) bad
-  have count (t j) (hj : j+t < n) : t+1 ≤ g j := by
-    induction t generalizing j with
-    | zero => exact gpos j (by omega)
-    | succ t ih =>
-      have := ih (j+1) (by omega)
-      have := drop j (by omega)
-      omega
-  have h := count (n-i-1) i (by omega)
-  exact (Nat.mul_le_mul (grow i) (show n-i ≤ g i by omega)).trans (eqn i hi).le
-
-private theorem optimal_bound (P : Finset ℕ) (primes : ∀ p ∈ P, Nat.Prime p) (card : 3 ≤ P.card) :
+private theorem optimal_bound (P : Finset ℕ) (primes : ∀ p ∈ P, p.Prime) (card : 3 ≤ P.card) :
     IsLeast {C : ℕ | ∀ n : ℕ, (n+1)*(n+2) ≤ C * partialLcm P n} 6 := by
   constructor
   swap
@@ -47,34 +21,47 @@ private theorem optimal_bound (P : Finset ℕ) (primes : ∀ p ∈ P, Nat.Prime 
       exact (hp.not_dvd_one hd).elim
     have first : a P 0 = 1 := by rw [a, Nat.nth_zero, one.csInf_eq]
     simpa [partialLcm, first] using hC 1
-  obtain ⟨p, hp⟩ := Finset.card_pos.mp (by omega : 0 < P.card)
+  obtain ⟨p, hp⟩ := card_pos.mp (show 0 < P.card by omega)
   have prime := primes p hp
   have inf : (Set.ofPred (HasPrimeFactorsIn (P : Set ℕ))).Infinite := by
-    apply (Set.infinite_range_of_injective (pow_right_strictMono₀ prime.one_lt).injective).mono
-    rintro x ⟨k, rfl⟩
+    apply (Set.infinite_range_of_injective (Nat.pow_right_injective prime.two_le)).mono
+    rintro _ ⟨k, rfl⟩
     refine ⟨pow_pos prime.pos _, fun q hq hd ↦ ?_⟩
-    exact (Nat.prime_dvd_prime_iff_eq hq prime).mp (hq.dvd_of_dvd_pow hd) ▸ hp
-  let f := a (P : Set ℕ)
-  have inc : StrictMono f := Nat.nth_strictMono inf
-  have pos (j : ℕ) : 0 < f j := (Nat.nth_mem_of_infinite inf j).1
+    rwa [(Nat.prime_dvd_prime_iff_eq hq prime).mp (hq.dvd_of_dvd_pow hd)]
   intro n
-  change (n+1)*(n+2) ≤ 6 * (range n).lcm f
-  cases n with
-  | zero => simp
-  | succ m =>
-    let L := (range (m+1)).lcm f
-    have hL : 0 < L := Nat.pos_of_ne_zero (Finset.lcm_ne_zero_iff.mpr fun j _ ↦ (pos j).ne')
-    have dvdL (j) (hj : j < m+1) : f j ∣ L := Finset.dvd_lcm (mem_range.mpr hj)
-    change (m+1+1)*(m+1+2) ≤ 6*L
-    obtain ⟨k, hk | hk⟩ : ∃ k, m = 2*k ∨ m = 2*k+1 := ⟨m/2, by omega⟩
-    · have h := middle_bound inc pos hL dvdL (i := k) (by omega)
-      rw [show m+1-k = k+1 by omega] at h
-      rw [hk]
-      nlinarith
-    · have h := middle_bound inc pos hL dvdL (i := k) (by omega)
-      rw [show m+1-k = k+2 by omega] at h
-      rw [hk]
-      nlinarith
+  let D := partialLcm P n
+  have pos (i : ℕ) : 0 < a P i := (Nat.nth_mem_of_infinite inf i).1
+  have hd : D ≠ 0 := lcm_ne_zero_iff.mpr fun i _ ↦ (pos i).ne'
+  change (n+1)*(n+2) ≤ 6*D
+  by_cases hn : n = 0
+  · subst n
+    omega
+  let k := (n-1)/2
+  -- Each term x either fits in [1,k] or has D/x in [1,n-k).
+  have lower : (k+1)*(n-k) ≤ D := by
+    by_contra! h
+    let t := (Ioo 0 (n-k)).image (D / ·)
+    have cover : Set.MapsTo (a P) (range n) (Ioc 0 k ∪ t : Finset ℕ) := by
+      intro i hi
+      have dvd : a P i ∣ D := dvd_lcm hi
+      by_cases small : a P i ≤ k
+      · exact mem_union_left _ (mem_Ioc.mpr ⟨pos i, small⟩)
+      apply mem_union_right
+      refine mem_image.mpr ⟨D / a P i, mem_Ioo.mpr ⟨?_, ?_⟩, Nat.div_div_self dvd hd⟩
+      · exact Nat.div_pos (Nat.le_of_dvd (by omega) dvd) (pos i)
+      · rw [Nat.div_lt_iff_lt_mul (pos i), Nat.mul_comm]
+        exact h.trans_le (Nat.mul_le_mul_right _ (by omega))
+    have hc := (card_le_card_of_injOn _ cover (Nat.nth_injective inf).injOn).trans
+      ((card_union_le _ _).trans (Nat.add_le_add_left card_image_le _))
+    simp at hc
+    omega
+  rcases (show n-k = k+1 ∨ n-k = k+2 by omega) with e | e
+  · rw [e] at lower
+    rw [show n = 2*k+1 by omega]
+    nlinarith
+  · rw [e] at lower
+    rw [show n = 2*k+2 by omega]
+    nlinarith
 
 theorem OMA.solution : OMA.R_Erdos269_erdos_269_variants_irrational_R1_H2_R1.H1 := by
   intro P primes card

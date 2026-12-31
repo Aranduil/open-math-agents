@@ -33,9 +33,8 @@ private theorem concaveIndividual {b : ℝ} (hb : 0 < b) :
     (show f y ∈ Set.Ioi 0 from fy) ha hc hac).trans ?_
   have hmix : 0 < a*f x + c*f y := by
     rcases eq_or_lt_of_le ha with h | h
-    · have hc' : c = 1 := by linarith
-      simp [← h, hc', fy]
-    · exact add_pos_of_pos_of_nonneg (mul_pos h fx) (mul_nonneg hc fy.le)
+    · aesop
+    · positivity
   exact Real.log_le_log hmix mix
 
 theorem OMA.solution : type_of% @OMA.S_mo_371820.main := by
@@ -59,7 +58,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_371820.main := by
           ring
         _ ≤ a*p k + b*p k := add_le_add (mul_le_mul_of_nonneg_left (hx₂ k) ha)
           (mul_le_mul_of_nonneg_left (hy₂ k) hb)
-        _ = p k := by rw [← add_mul, hab, one_mul]
+        _ = p k := by grind
   refine ⟨⟨hconv, ?_⟩, ?_, ?_⟩
   · intro x hx y hy a b ha hb hab
     change a*(∑ i, individual (β i i) (x i)) + b*(∑ i, individual (β i i) (y i)) ≤
@@ -102,7 +101,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_371820.main := by
   · intro h hz hbound i t ht
     let x : Allocation n := Function.update 0 i t
     have xi : x i = t := by simp [x]
-    have xj (j : Fin n) (hj : j ≠ i) : x j = 0 := by simp [x, Function.update_of_ne hj]
+    have xj (j : Fin n) (hj : j ≠ i) : x j = 0 := by aesop
     have axis : rate β x = individual (β i i) t := by
       unfold rate
       rw [sum_eq_single i]
@@ -123,9 +122,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_371820.main := by
       · intro j _ hj
         rw [xj j hj, hz j]
       · simp
-    have hnonneg : ∀ j, 0 ≤ x j := by
-      intro j
-      by_cases hj : j = i
-      · rwa [hj, xi]
-      · rw [xj j hj]
-    simpa only [axis, haxis] using hbound x hnonneg
+    have hnonneg : ∀ j, 0 ≤ x j := by grind
+    grind

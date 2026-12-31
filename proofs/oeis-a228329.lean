@@ -39,36 +39,21 @@ def G (n k : ℕ) : ℚ := Pc n k * (((2 * n + 3).choose (n + 1 - k) : ℕ) : �
 lemma term (n k : ℕ) (hk : k ≤ n) :
     al n * sm (n + 1) k - be n * sm n k = G n (k + 1) - G n k := by
   obtain ⟨j, rfl⟩ : ∃ j, n = k + j := ⟨n - k, by omega⟩
-  simp only [sm, G]
-  rw [show 2 * (k + j + 1) + 2 = 2 * k + 2 * j + 4 by ring,
-    show k + j + 1 - k = j + 1 by omega,
-    show 2 * (k + j) + 2 = 2 * k + 2 * j + 2 by ring,
-    show k + j - k = j by omega,
-    show 2 * (k + j) + 3 = 2 * k + 2 * j + 3 by ring,
-    show k + j + 1 - (k + 1) = j by omega]
-  have h1 := Nat.add_one_mul_choose_eq (2 * k + 2 * j + 2) j
-  have h2 := Nat.choose_mul_succ_eq (2 * k + 2 * j + 2) j
-  have h3 := Nat.add_one_mul_choose_eq (2 * k + 2 * j + 3) j
-  rw [show 2 * k + 2 * j + 2 + 1 - j = 2 * k + j + 3 by omega] at h2
-  have e1 : (((2 * k + 2 * j + 3).choose (j + 1) : ℕ) : ℚ) =
-      (2 * k + 2 * j + 3) * ((2 * k + 2 * j + 2).choose j : ℕ) / ((j : ℚ) + 1) := by
+  have step (m : ℕ) : ((m+1).choose (j+1):ℚ) =
+      ((m:ℚ)+1) * m.choose j / (j+1) := by
     rw [eq_div_iff (by positivity)]
-    have := congrArg (fun x : ℕ => (x : ℚ)) h1
-    push_cast at this
-    linarith
-  have e2 : (((2 * k + 2 * j + 3).choose j : ℕ) : ℚ) =
-      (2 * k + 2 * j + 3) * ((2 * k + 2 * j + 2).choose j : ℕ) / (2 * (k : ℚ) + j + 3) := by
+    exact_mod_cast (Nat.add_one_mul_choose_eq m j).symm
+  let m := 2*(k+j)+2
+  have edge : ((m+1).choose j:ℚ) = (m.choose j:ℚ)*((m:ℚ)+1)/(2*k+j+3) := by
     rw [eq_div_iff (by positivity)]
-    have := congrArg (fun x : ℕ => (x : ℚ)) h2
-    push_cast at this
-    linarith
-  have e3 : (((2 * k + 2 * j + 4).choose (j + 1) : ℕ) : ℚ) =
-      (2 * k + 2 * j + 4) * ((2 * k + 2 * j + 3).choose j : ℕ) / ((j : ℚ) + 1) := by
-    rw [eq_div_iff (by positivity)]
-    have := congrArg (fun x : ℕ => (x : ℚ)) h3
-    push_cast at this
-    linarith
-  rw [e3, e1, e2]
+    have h := Nat.choose_mul_succ_eq m j
+    rw [show m+1-j=2*k+j+3 by dsimp [m];omega] at h
+    exact_mod_cast h.symm
+  unfold sm G
+  rw [show 2*(k+j+1)+2=m+1+1 by dsimp [m]; omega,
+    show k+j+1-k=j+1 by omega, Nat.add_sub_cancel_left,
+    Nat.succ_sub_succ_eq_sub, Nat.add_sub_cancel_left, step (m+1),step m,edge]
+  dsimp only [m]
   simp only [al, be, Pc]
   push_cast
   field_simp

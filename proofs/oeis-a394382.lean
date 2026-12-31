@@ -39,10 +39,7 @@ private theorem certify (n q v : ℕ) (hq : q.Prime)
   obtain ⟨k, hk⟩ := dvd
   have hs : p ≤ n.sqrt := Nat.le_sqrt'.2 (Nat.minFac_sq_le_self (by omega) hc)
   have hp2 := hp.two_le
-  have hkpos : 0 < k := by
-    cases k with
-    | zero => simp at hk; omega
-    | succ => omega
+  have hkpos : 0 < k := by by_contra! t; simp [Nat.eq_zero_of_le_zero t] at hk; omega
   have hkle : k ≤ n.sqrt / q := (Nat.le_div_iff_mul_le hq.pos).2 (by
     rw [Nat.mul_comm, ← hk]; omega)
   have e : q * k + 1 = p := by omega
@@ -69,28 +66,12 @@ private theorem primeQ : q.Prime := by
     · decide +kernel
   · decide +kernel
 
-private def decimal : ℕ → ℕ → List ℕ
-  | 0, _ => []
-  | k+1, n => if n = 0 then [] else n%10 :: decimal k (n/10)
-
-private theorem digits (k n : ℕ) (h : n < 10^k) : Nat.digits 10 n = decimal k n := by
-  induction k generalizing n with
-  | zero => simp at h; simp [h, decimal]
-  | succ k ih =>
-    by_cases hn : n = 0
-    · simp [hn, decimal]
-    · rw [Nat.digits_def' (by decide) (Nat.pos_of_ne_zero hn), decimal, if_neg hn, ih]
-      exact (Nat.div_lt_iff_lt_mul (by decide)).2 (by simpa [pow_succ] using h)
-
-private theorem term : IsTerm p := by
-  refine ⟨primeP, q, primeQ, ?_, by decide, ?_⟩
-  · rw [reverseDecimal, digits 42 (p^2) (by decide)]; decide
-  · rw [reverseDecimal, digits 21 p (by decide)]; decide
+private theorem term : IsTerm p :=
+  ⟨primeP, q, primeQ, by decide +kernel, by decide, by decide +kernel⟩
 
 private theorem failures : ¬ outerDigitsOne p ∧ ¬ allowedDigits p := by
   unfold outerDigitsOne allowedDigits
-  rw [digits 21 p (by decide)]
-  decide
+  decide +kernel
 
 end OMA.S_oeis_a394382
 

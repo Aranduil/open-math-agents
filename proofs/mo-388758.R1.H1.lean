@@ -17,7 +17,7 @@ theorem OMA.solution : OMA.R_mo_388758_R1.H1 := by
     intro h
     unfold probL2Norm
     rw [Real.sq_sqrt]
-    exact div_nonneg (Finset.sum_nonneg fun v _ => by positivity) hn.le
+    positivity
   have hP : ∀ h : V → ℂ, (Fintype.card V : ℝ) * probL2Norm h =
       Real.sqrt (Fintype.card V : ℝ) * Real.sqrt (∑ v, ‖h v‖ ^ 2) := by
     intro h
@@ -30,8 +30,7 @@ theorem OMA.solution : OMA.R_mo_388758_R1.H1 := by
     rw [key]
     field_simp
   refine ⟨?_, ?_, ?_⟩
-  · unfold probL2Norm
-    simp only [Complex.norm_conj]
+  · simpa [probL2Norm]
   · rw [hsq g, mul_div_cancel₀ _ hn.ne']
     push_cast
     exact Finset.sum_congr rfl fun v _ => Complex.conj_mul' (g v)

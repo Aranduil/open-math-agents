@@ -3,8 +3,8 @@ import OMAStatements.S_mo_497189
 -- Cosheaves have enough projectives?  A counterexample on the sequential fan.
 -- Credit: @AgenticEdge-CA
 
-open CategoryTheory TopologicalSpace Opposite OMA.S_mo_497189
 noncomputable section
+open CategoryTheory TopologicalSpace OMA.S_mo_497189 Filter Set Function
 universe u
 namespace FanExample
 
@@ -14,496 +14,228 @@ inductive Fan : Type u
 
 open Fan
 
-instance : TopologicalSpace Fan.{u} where
-  IsOpen s := tip ∈ s → ∀ i : ℕ, ∃ N : ℕ, ∀ n ≥ N, pt i n ∈ s
-  isOpen_univ _ _ := ⟨0, fun _ _ => trivial⟩
-  isOpen_inter s t hs ht h i := by
-    obtain ⟨m, hm⟩ := hs h.1 i
-    obtain ⟨n, hn⟩ := ht h.2 i
-    exact ⟨max m n, fun k hk => ⟨hm k (le_trans (le_max_left _ _) hk),
-      hn k (le_trans (le_max_right _ _) hk)⟩⟩
-  isOpen_sUnion S hS h i := by
-    obtain ⟨s, hs, h⟩ := Set.mem_sUnion.mp h
-    obtain ⟨m, hm⟩ := hS s hs h i
-    exact ⟨m, fun n hn => Set.mem_sUnion.mpr ⟨s, hs, hm n hn⟩⟩
+instance : TopologicalSpace Fan where
+  IsOpen s := tip ∈ s → ∀ i, ∀ᶠ n in atTop, pt i n ∈ s
+  isOpen_univ _ _ := .of_forall fun _ => trivial
+  isOpen_inter _ _ hs ht h i := (hs h.1 i).and (ht h.2 i)
+  isOpen_sUnion _ hS := fun ⟨s, hs, h⟩ i => (hS s hs h i).mono fun _ h => ⟨s, hs, h⟩
 
 abbrev K := ULift.{u} (ZMod 2)
 abbrev O := Opens Fan.{u}
 abbrev C := CosheafCat Fan.{u} K.{u}
 
 -- The parameter none gives just the tip. The parameter some i adds the i-th spoke.
-def allowed (a : Option ℕ) (U : O.{u}) : Option ℕ → Prop
-  | none => tip ∈ U
-  | some n => ∃ j, a = some j ∧ pt j n ∈ U
+def point (a : Option ℕ) : Option ℕ → Option Fan
+  | none => some tip
+  | some n => a.map (pt · n)
 
-lemma allowed_mono {a : Option ℕ} {U V : O.{u}} (h : U ≤ V) :
-    ∀ t, allowed a U t → allowed a V t := by
-  rintro (_ | n) ht
-  · exact h ht
-  · obtain ⟨j, hj, ht⟩ := ht
-    exact ⟨j, hj, h ht⟩
+def allowed (a : Option ℕ) (U : O) : Set (Option ℕ) := {t | ∃ y ∈ point a t, y ∈ U}
 
-lemma allowed_sup {ι : Type*} {a : Option ℕ} {U : ι → O.{u}} {t : Option ℕ}
-    (h : allowed a (iSup U) t) : ∃ i, allowed a (U i) t := by
-  cases t with
-  | none => exact Opens.mem_iSup.mp h
-  | some n =>
-    obtain ⟨j, hj, h⟩ := h
-    obtain ⟨i, hi⟩ := Opens.mem_iSup.mp h
-    exact ⟨i, j, hj, hi⟩
+def sections (a : Option ℕ) (U : O.{u}) : Submodule K.{u} (Option ℕ → K) where
+  carrier := {f | f.support ⊆ allowed a U ∧ ∀ j ∈ a, ∀ᶠ n in atTop, f (some n) = f none}
+  zero_mem' := ⟨by simp, fun _ _ => by simp⟩
+  add_mem' hf hg := ⟨(support_add _ _).trans (union_subset hf.1 hg.1),
+    fun j h => (hf.2 j h).mp ((hg.2 j h).mono fun _ h k => congr($k + $h))⟩
+  smul_mem' c _ hf := ⟨(support_const_smul_subset c _).trans hf.1,
+    fun j h => (hf.2 j h).mono fun _ h => congr(c • $h)⟩
 
-lemma allowed_inf {a : Option ℕ} {U V : O.{u}} {t : Option ℕ}
-    (h : allowed a U t) (k : allowed a V t) : allowed a (U ⊓ V) t := by
-  cases t with
-  | none => exact ⟨h, k⟩
-  | some n =>
-    obtain ⟨j, rfl, h⟩ := h
-    obtain ⟨l, e, k⟩ := k
-    cases e
-    exact ⟨j, rfl, h, k⟩
-
-def sections (a : Option ℕ) (U : O.{u}) : Submodule K.{u} (Option ℕ → K.{u}) where
-  carrier := {f | (∀ t, f t ≠ 0 → allowed a U t) ∧
-    ∃ N : ℕ, ∀ n ≥ N, f (some n) = if a = none then 0 else f none}
-  zero_mem' := ⟨fun _ h => (h rfl).elim, 0, fun _ _ => by simp⟩
-  add_mem' := by
-    rintro f g ⟨hf, m, hm⟩ ⟨hg, n, hn⟩
-    refine ⟨fun t ht => ?_, max m n, fun k hk => ?_⟩
-    · by_cases e : f t = 0
-      · exact hg t (by simpa [e] using ht)
-      · exact hf t e
-    · simp only [Pi.add_apply, hm k ((le_max_left _ _).trans hk),
-        hn k ((le_max_right _ _).trans hk)]
-      split <;> simp
-  smul_mem' := by
-    rintro c f ⟨hf, m, hm⟩
-    refine ⟨fun t ht => hf t (fun e => ht (by simp [e])), m, fun n hn => ?_⟩
-    simp only [Pi.smul_apply, hm n hn]
-    split <;> simp
-
-def inc {a : Option ℕ} {U V : O.{u}} (h : U ≤ V) :
-    sections a U →ₗ[K.{u}] sections a V :=
-  Submodule.inclusion (fun _ hf => ⟨fun t e => allowed_mono h t (hf.1 t e), hf.2⟩)
+def inc {a : Option ℕ} {U V : O} (h : U ≤ V) : sections a U →ₗ[K] sections a V :=
+  Submodule.inclusion fun _ hf => ⟨fun _ e => let ⟨y, k, m⟩ := hf.1 e; ⟨y, k, h m⟩, hf.2⟩
 
 def diagram (a : Option ℕ) : O.{u} ⥤ ModuleCat.{u} K.{u} where
-  obj U := ModuleCat.of K (sections a U)
+  obj U := .of K (sections a U)
   map f := ModuleCat.ofHom (inc f.le)
-  map_id _ := by rfl
-  map_comp _ _ := by rfl
 
-variable {ι : Type u} {a : Option ℕ} {U : ι → O.{u}}
+variable {ι : Type u} (a : Option ℕ) (U : ι → O.{u})
 
 -- Assign each coordinate to a member of the cover, favoring a fixed
 -- neighborhood of the tip on the tail.
-lemma assign (a : Option ℕ) (U : ι → O.{u}) :
+lemma assign :
     ∃ p : Option ℕ → Option ι,
-      (∀ t, allowed a (iSup U) t → ∃ i, p t = some i ∧ allowed a (U i) t) ∧
-      ∀ x : sections a (iSup U), ∃ N : ℕ, ∀ n ≥ N,
-        x.val (some n) ≠ 0 → p (some n) = p none := by
+      (∀ t ∈ allowed a (iSup U), ∃ i, p t = some i ∧ t ∈ allowed a (U i)) ∧
+      ∀ x : sections a (iSup U), ∀ᶠ n in atTop, x.1 (some n) ≠ 0 → p (some n) = p none := by
   classical
-  let q (t : Option ℕ) := if h : ∃ i, allowed a (U i) t then some h.choose else none
-  have hq (t) (h : allowed a (iSup U) t) :
-      ∃ i, q t = some i ∧ allowed a (U i) t := by
-    have e := allowed_sup h
-    exact ⟨e.choose, dif_pos e, e.choose_spec⟩
-  by_cases h : allowed a (iSup U) none
-  · obtain ⟨i, hi⟩ := allowed_sup h
-    let p (t) := if allowed a (U i) t then some i else q t
-    refine ⟨p, fun t ht => ?_, fun x => ?_⟩
-    · by_cases e : allowed a (U i) t
-      · exact ⟨i, if_pos e, e⟩
-      · simpa only [p, if_neg e] using hq t ht
-    · cases a with
-      | none =>
-        refine ⟨0, fun n _ hn => ?_⟩
-        obtain ⟨j, hj, _⟩ := x.property.1 _ hn
-        contradiction
-      | some j =>
-        obtain ⟨m, hm⟩ := (U i).isOpen hi j
-        refine ⟨m, fun n hn _ => ?_⟩
-        exact (if_pos (show allowed (some j) (U i) (some n) from ⟨j, rfl, hm n hn⟩)).trans
-          (if_pos hi).symm
-  · refine ⟨q, hq, fun x => ?_⟩
-    have hx : x.val none = 0 := Classical.byContradiction fun e => h (x.property.1 _ e)
-    obtain ⟨m, hm⟩ := x.property.2
-    exact ⟨m, fun n hn e => (e (by simp [hm n hn, hx])).elim⟩
+  let q t := if h : ∃ i, t ∈ allowed a (U i) then some h.choose else none
+  have hq t (h : t ∈ allowed a (iSup U)) : ∃ i, q t = some i ∧ t ∈ allowed a (U i) := by
+    obtain ⟨y, e, h⟩ := h
+    obtain ⟨i, h⟩ := Opens.mem_iSup.1 h
+    have k : ∃ i, t ∈ allowed a (U i) := ⟨i, y, e, h⟩
+    exact ⟨_, dif_pos k, k.choose_spec⟩
+  let p t := if ∃ i ∈ q none, t ∈ allowed a (U i) then q none else q t
+  refine ⟨p, fun t h => ?_, fun x => ?_⟩
+  · unfold p
+    split
+    · assumption
+    · exact hq t h
+  cases a with
+  | none => exact .of_forall fun n h => let ⟨_, e, _⟩ := x.2.1 h; nomatch e
+  | some j =>
+    by_cases h : x.1 none = 0
+    · exact (x.2.2 j rfl).mono fun _ e k => absurd (e.trans h) k
+    · obtain ⟨i, hi, _, ⟨⟩, k⟩ := hq none (x.2.1 h)
+      refine ((U i).2 k j).mono fun n hn _ => ?_
+      simp only [p, ite_self]
+      exact if_pos ⟨i, hi, _, rfl, hn⟩
 
-lemma partition (a : Option ℕ) (U : ι → O.{u}) :
-    ∃ D : ∀ i, sections a (iSup U) →ₗ[K.{u}] sections a (U i),
-      (∀ x, Set.Finite {i | D i x ≠ 0}) ∧
-      (∀ x, (∑ᶠ i, inc (le_iSup U i) (D i x)) = x) ∧
-      (∀ i x t, (D i x).val t ≠ 0 → x.val t ≠ 0) := by
+lemma partition :
+    ∃ D : ∀ i, sections a (iSup U) →ₗ[K] sections a (U i),
+      (∀ x, {i | D i x ≠ 0}.Finite) ∧ (∀ x t, ∑ᶠ i, (D i x).1 t = x.1 t) ∧
+      ∀ i x, (D i x).1.support ⊆ x.1.support := by
   classical
   obtain ⟨p, hp, htail⟩ := assign a U
-  let cut (i : ι) (x : sections a (iSup U)) (t : Option ℕ) :=
-    if p t = some i then x.val t else 0
-  have hcut (i) (x) : cut i x ∈ sections a (U i) := by
-    constructor
-    · intro t ht
-      by_cases e : p t = some i
-      · obtain ⟨j, hj, hj'⟩ := hp t (x.property.1 t (by simpa [cut, e] using ht))
-        cases e.symm.trans hj
-        exact hj'
-      · simp [cut, e] at ht
-    · obtain ⟨m, hm⟩ := htail x
-      obtain ⟨l, hl⟩ := x.property.2
-      refine ⟨max m l, fun n hn => ?_⟩
-      have e := hl n ((le_max_right _ _).trans hn)
-      by_cases hz : x.val (some n) = 0
-      · unfold cut
-        rw [hz] at e ⊢
-        split_ifs at e ⊢ <;> first | rfl | exact e
-      · simp only [cut, hm n ((le_max_left _ _).trans hn) hz, e]
-        split_ifs <;> rfl
-  let D (i : ι) : sections a (iSup U) →ₗ[K.{u}] sections a (U i) :=
-    { toFun := fun x => ⟨cut i x, hcut i x⟩
-      map_add' := by
-        intro x y
-        apply Subtype.ext
-        funext t
-        change cut i (x + y) t = cut i x t + cut i y t
-        simp only [cut]; split <;> simp
-      map_smul' := by
-        intro c x
-        apply Subtype.ext
-        funext t
-        change cut i (c • x) t = c • cut i x t
-        simp only [cut]; split
-        · rfl
-        · exact (smul_zero _).symm }
-  have fin (x : sections a (iSup U)) : Set.Finite {i | D i x ≠ 0} := by
-    obtain ⟨m, hm⟩ := htail x
-    let s := insert (p none) ((Finset.range m).image fun n => p (some n))
-    apply Set.Finite.of_finite_image (f := some) _ (Option.some_injective _).injOn
-    apply s.finite_toSet.subset
-    rintro _ ⟨i, hi, rfl⟩
-    by_contra e
-    apply hi
-    apply Subtype.ext
-    funext t
-    change cut i x t = 0
-    unfold cut
-    split
-    next h =>
-      by_contra hx
-      apply e
-      rw [← h]
-      cases t with
-      | none => exact Finset.mem_insert_self _ _
-      | some n =>
-        by_cases hn : m ≤ n
-        · rw [hm n hn hx]; exact Finset.mem_insert_self _ _
-        · exact Finset.mem_insert_of_mem (Finset.mem_image.mpr ⟨n, Finset.mem_range.mpr
-            (Nat.lt_of_not_le hn), rfl⟩)
-    next => rfl
-  refine ⟨D, fin, fun x => ?_, fun i x t e h => e (by change cut i x t = 0; simp [cut, h])⟩
-  let v := fun i => inc (le_iSup U i) (D i x)
-  have hv : Function.HasFiniteSupport v :=
-    (fin x).subset (fun i hi h => hi (by simp [v, h]))
-  apply Subtype.ext
-  funext t
-  let ev : sections a (iSup U) →ₗ[K.{u}] K.{u} :=
-    (LinearMap.proj t).comp (sections a (iSup U)).subtype
-  change ev (∑ᶠ i, v i) = x.val t
-  rw [map_finsum ev hv]
-  change (∑ᶠ i, cut i x t) = x.val t
-  by_cases h : x.val t = 0
-  · simp [cut, h]
-  · obtain ⟨i, hi, _⟩ := hp t (x.property.1 t h)
-    rw [finsum_eq_single _ i (fun j hj => by simp [cut, hi, Ne.symm hj])]
-    simp [cut, hi]
+  let χ i t : K := if p t = some i then 1 else 0
+  have hχ i t (v : K) (h : χ i t * v ≠ 0) : p t = some i ∧ v ≠ 0 :=
+    ⟨(ite_ne_right_iff.1 (left_ne_zero_of_mul h)).1, right_ne_zero_of_mul h⟩
+  have hcut i (x : sections a (iSup U)) : χ i * x.1 ∈ sections a (U i) := by
+    refine ⟨fun t ht => ?_, fun j h => ?_⟩
+    · obtain ⟨e, ht⟩ := hχ i t _ ht
+      obtain ⟨k, hk, h⟩ := hp t (x.2.1 ht)
+      cases e.symm.trans hk
+      exact h
+    · filter_upwards [x.2.2 j h, htail x] with n e h
+      by_cases k : x.1 none = 0
+      · simp [e, k]
+      · simp [χ, e, h (e ▸ k)]
+  refine ⟨fun i => (LinearMap.mulLeft K (χ i) ∘ₗ Submodule.subtype _).codRestrict _ (hcut i),
+    fun x => ?_, fun x t => ?_, fun i x t h => (hχ i t _ h).2⟩
+  · obtain ⟨m, hm⟩ := eventually_atTop.1 (htail x)
+    refine ((((finite_Iio m).image (p ∘ some)).insert (p none)).preimage
+      (Option.some_injective _).injOn).subset fun i hi => ?_
+    obtain ⟨t, ht⟩ := ne_iff.1 (Subtype.coe_ne_coe.2 hi)
+    obtain ⟨e, ht⟩ := hχ i t _ ht
+    rw [mem_preimage, ← e]
+    rcases t with _ | n
+    · exact .inl rfl
+    · rcases lt_or_ge n m with h | h
+      · exact .inr ⟨n, h, rfl⟩
+      · exact .inl (hm n h ht)
+  · change ∑ᶠ i, χ i t * x.1 t = x.1 t
+    by_cases h : x.1 t = 0
+    · simp [h]
+    · obtain ⟨i, hi, _⟩ := hp t (x.2.1 h)
+      rw [finsum_eq_single _ i fun j hj => by simp [χ, hi, hj.symm]]
+      simp [χ, hi]
 
-lemma glue (a : Option ℕ) (U : ι → O.{u}) (B : ModuleCat.{u} K.{u})
-    (f : ∀ i, sections a (U i) →ₗ[K.{u}] B)
-    (hf : ∀ i j (z : sections a (U i ⊓ U j)),
-      f i (inc inf_le_left z) = f j (inc inf_le_right z)) :
-    ∃! g : sections a (iSup U) →ₗ[K.{u}] B,
-      ∀ i (x : sections a (U i)), g (inc (le_iSup U i) x) = f i x := by
+lemma glue (B : ModuleCat K)
+    (f : ∀ i, sections a (U i) →ₗ[K] B)
+    (hf : ∀ i j (z : sections a (U i ⊓ U j)), f i (inc inf_le_left z) = f j (inc inf_le_right z)) :
+    ∃! g : sections a (iSup U) →ₗ[K] B, ∀ i x, g (inc (le_iSup U i) x) = f i x := by
   obtain ⟨D, fin, sum, supp⟩ := partition a U
-  have small (x : sections a (iSup U)) :
-      Function.HasFiniteSupport (fun i => f i (D i x)) :=
-    (fin x).subset (fun i hi h => hi (by simp [h]))
-  let g : sections a (iSup U) →ₗ[K.{u}] B :=
+  have small x : (support fun i => f i (D i x)).Finite :=
+    (fin x).subset fun i hi h => hi (by simp [h])
+  have key {W} x (v : ι → sections a W) (h : ∀ i, (v i).1 = (D i x).1) :
+      v.support.Finite ∧ (∑ᶠ i, v i).1 = x.1 := by
+    have hv : v.support.Finite :=
+      (fin x).subset fun i hi k => hi (Subtype.ext ((h i).trans congr(Subtype.val $k)))
+    refine ⟨hv, funext fun t => (map_finsum (.proj t ∘ₗ Submodule.subtype _) hv).trans ?_⟩
+    simp [h, sum]
+  let g : sections a (iSup U) →ₗ[K] B :=
     { toFun := fun x => ∑ᶠ i, f i (D i x)
-      map_add' := by
-        intro x y
+      map_add' := fun x y => by
         simp only [map_add]
         exact finsum_add_distrib (small x) (small y)
-      map_smul' := by
-        intro c x
-        simp only [RingHom.id_apply]
-        have h (i : ι) : f i (D i (c • x)) = c • f i (D i x) :=
-          (congrArg (f i) ((D i).map_smul c x)).trans ((f i).map_smul c _)
-        simp only [h]
-        exact (smul_finsum' c (small x)).symm }
-  refine ⟨g, ?_, ?_⟩
-  · intro i x
-    let y := inc (le_iSup U i) x
-    have hz (j) : (D j y).val ∈ sections a (U i ⊓ U j) :=
-      ⟨fun t ht => allowed_inf (x.property.1 t (supp j y t ht)) ((D j y).property.1 t ht),
-        (D j y).property.2⟩
-    let z (j) : sections a (U i ⊓ U j) := ⟨_, hz j⟩
-    let v (j) : sections a (U i) := inc inf_le_left (z j)
-    have hv : Function.HasFiniteSupport v := by
-      apply (fin y).subset
-      intro j hj h
-      apply hj
-      have e := congrArg Subtype.val h
-      exact Subtype.ext e
-    have vsum : (∑ᶠ j, v j) = x := by
-      apply (show Function.Injective (inc (a := a) (le_iSup U i)) from
-        fun _ _ e => by have k := congrArg Subtype.val e; exact Subtype.ext k)
-      rw [map_finsum _ hv]
-      exact sum y
-    change (∑ᶠ j, f j (D j y)) = f i x
-    calc
-      _ = ∑ᶠ j, f i (v j) := finsum_congr fun j => (hf i j (z j)).symm
-      _ = f i x := by rw [← map_finsum _ hv, vsum]
-  · intro g' hg
-    apply LinearMap.ext
-    intro x
-    have hv : Function.HasFiniteSupport (fun i => inc (le_iSup U i) (D i x)) :=
-      (fin x).subset (fun i hi h => hi (by simp [h]))
-    calc
-      g' x = g' (∑ᶠ i, inc (le_iSup U i) (D i x)) := congrArg g' (sum x).symm
-      _ = g x := by rw [map_finsum _ hv]; exact finsum_congr fun i => hg i _
+      map_smul' := fun c x => (finsum_congr fun i => by
+        erw [(D i).map_smul, (f i).map_smul]).trans (smul_finsum' c (small x)).symm }
+  refine ⟨g, fun i x => ?_, fun g' hg => LinearMap.ext fun x => ?_⟩
+  · have hz j : (D j (inc (le_iSup U i) x)).1 ∈ sections a (U i ⊓ U j) :=
+      ⟨fun t ht => let ⟨y, e, h⟩ := x.2.1 (supp _ _ ht); let ⟨_, e', k⟩ := (D j _).2.1 ht
+        ⟨y, e, h, Option.mem_unique e' e ▸ k⟩, (D j _).2.2⟩
+    obtain ⟨hv, e⟩ := key _ (fun j => inc inf_le_left ⟨_, hz j⟩) fun _ => rfl
+    exact (finsum_congr fun j => (hf i j ⟨_, hz j⟩).symm).trans
+      ((map_finsum (f i) hv).symm.trans (congrArg _ (Subtype.ext e)))
+  · obtain ⟨hv, e⟩ := key x (fun i => inc (le_iSup U i) (D i x)) fun _ => rfl
+    exact (congrArg g' (Subtype.ext e).symm).trans
+      ((map_finsum g' hv).trans (finsum_congr fun i => hg i _))
 
-def homPresheaf (F : O.{u} ⥤ ModuleCat.{u} K.{u}) (B : ModuleCat.{u} K.{u}) :
-    TopCat.Presheaf (Type u) (TopCat.of Fan.{u}) :=
-  F.op ⋙ coyoneda.obj (op (op B))
+lemma isCosheaf (a : Option ℕ) : IsCosheaf (diagram a) := fun B =>
+  (isSheaf_iff_isSheaf_of_type _ _).1 <|
+    (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing_types (X := .of Fan) _).2 fun ι U s h => by
+    obtain ⟨g, hg, uniq⟩ := glue a U B.unop (fun i => (s i).unop.hom)
+      fun i j z => congr(Quiver.Hom.unop $(h i j) z)
+    exact ⟨(ModuleCat.ofHom g).op,
+      fun i => Quiver.Hom.unop_inj (ModuleCat.hom_ext (LinearMap.ext (hg i))),
+      fun t ht => Quiver.Hom.unop_inj (ModuleCat.hom_ext (uniq _ fun i x =>
+        congr(Quiver.Hom.unop $(ht i) x)))⟩
 
-lemma sheafHom (F : O.{u} ⥤ ModuleCat.{u} K.{u}) :
-    IsCosheaf F ↔ ∀ B : ModuleCat.{u} K.{u},
-      (homPresheaf F B).IsSheafUniqueGluing := by
-  constructor
-  · intro h B
-    apply (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing_types _).mp
-    exact (isSheaf_iff_isSheaf_of_type _ _).mpr (h (op B))
-  · intro h E
-    apply (isSheaf_iff_isSheaf_of_type _ _).mp
-    exact (TopCat.Presheaf.isSheaf_iff_isSheafUniqueGluing_types _).mpr (h E.unop)
-
-lemma isCosheaf (a : Option ℕ) : IsCosheaf (diagram.{u} a) := by
-  rw [sheafHom]
-  intro B ι U sf h
-  let F := diagram.{u} a
-  let s (i : ι) : op B ⟶ op (F.obj (U i)) := sf i
-  let f (i : ι) : sections a (U i) →ₗ[K.{u}] B := (s i).unop.hom
-  have hf (i j : ι) (z : sections a (U i ⊓ U j)) :
-      f i (inc inf_le_left z) = f j (inc inf_le_right z) := by
-    have e : s i ≫ (F.map (Opens.infLELeft (U i) (U j))).op =
-        s j ≫ (F.map (Opens.infLERight (U i) (U j))).op := h i j
-    exact congrArg (fun t : op B ⟶ op (F.obj (U i ⊓ U j)) => t.unop z) e
-  obtain ⟨g, hg, uniq⟩ := glue a U B f hf
-  refine ⟨(ModuleCat.ofHom g).op, ?_, ?_⟩
-  · intro i
-    have e : F.map (Opens.leSupr U i) ≫ ModuleCat.ofHom g = (s i).unop :=
-      ModuleCat.hom_ext (LinearMap.ext (hg i))
-    exact congrArg Quiver.Hom.op e
-  · intro t ht
-    let m : op B ⟶ op (F.obj (iSup U)) := t
-    have e : m.unop.hom = g := by
-      apply uniq
-      intro i x
-      have k : m ≫ (F.map (Opens.leSupr U i)).op = s i := ht i
-      exact congrArg (fun r : op B ⟶ op (F.obj (U i)) => r.unop x) k
-    exact congrArg Quiver.Hom.op (show m.unop = ModuleCat.ofHom g from ModuleCat.hom_ext e)
-
-def sheaf (a : Option ℕ) : C.{u} := ⟨diagram a, isCosheaf a⟩
+def sheaf (a : Option ℕ) : C := ⟨diagram a, isCosheaf a⟩
 
 -- Projection onto the value at the tip.
-def project (i : ℕ) (U : O.{u}) :
-    sections (some i) U →ₗ[K.{u}] sections none U where
-  toFun x := ⟨fun t => if t = none then x.val none else 0, by
-    constructor
-    · rintro (_ | n) h
-      · exact x.property.1 none h
-      · simp at h
-    · exact ⟨0, fun n _ => rfl⟩⟩
-  map_add' x y := by
-    apply Subtype.ext
-    funext t
-    cases t <;> simp
-  map_smul' c x := by
-    apply Subtype.ext
-    funext t
-    cases t <;> simp
+def project (i : ℕ) (U : O) : sections (some i) U →ₗ[K] sections none U :=
+  (LinearMap.single K (fun _ => K) none ∘ₗ .proj none ∘ₗ Submodule.subtype _).codRestrict _
+    fun x => ⟨fun t e => by
+      obtain rfl : t = none := by_contra fun k => e (Pi.single_eq_of_ne k _)
+      exact x.2.1 e, fun _ => nofun⟩
 
-lemma tip_ext {U : O.{u}} {x y : sections none U} (h : x.val none = y.val none) :
-    x = y := by
-  apply Subtype.ext
-  funext t
-  cases t with
-  | none => exact h
-  | some n =>
-    have z (w : sections none U) : w.val (some n) = 0 := by
-      by_contra e
-      obtain ⟨_, h', _⟩ := w.property.1 _ e
-      contradiction
-    exact (z x).trans (z y).symm
+lemma tip_ext {U : O} {x y : sections none U} (h : x.1 none = y.1 none) : x = y := by
+  have z (w : sections none U) n : w.1 (some n) = 0 :=
+    by_contra fun e => let ⟨_, k, _⟩ := w.2.1 e; nomatch k
+  exact Subtype.ext (funext fun t => by cases t <;> simp [h, z])
 
-lemma proj_surj (i : ℕ) (U : O.{u}) : Function.Surjective (project i U) := by
-  intro x
-  by_cases h : x.val none = 0
-  · exact ⟨0, tip_ext h.symm⟩
-  have hu : tip ∈ U := x.property.1 none h
-  obtain ⟨m, hm⟩ := U.isOpen hu i
-  let y : Option ℕ → K.{u}
-    | none => x.val none
-    | some n => if m ≤ n then x.val none else 0
-  have hy : y ∈ sections (some i) U := by
-    constructor
-    · rintro (_ | n) hn
-      · exact hu
-      · by_cases e : m ≤ n
-        · exact ⟨i, rfl, hm n e⟩
-        · simp [y, e] at hn
-    · exact ⟨m, fun n hn => by simp [y, hn]⟩
-  exact ⟨⟨y, hy⟩, tip_ext rfl⟩
+lemma proj_surj (i : ℕ) (U : O) : Surjective (project i U) := fun x => by
+  refine ⟨⟨(allowed (some i) U).indicator fun _ => x.1 none, support_indicator_subset,
+    fun _ _ => ?_⟩, tip_ext (indicator_apply_eq_self.2 fun h => by_contra fun e => h (x.2.1 e))⟩
+  by_cases h : x.1 none = 0
+  · simp [h]
+  · obtain ⟨_, ⟨⟩, hu⟩ := x.2.1 h
+    exact (U.2 hu i).mono fun n (hn : _ ∈ U) => by simp [allowed, point, hn, hu]
 
-def onto (i : ℕ) : sheaf.{u} (some i) ⟶ sheaf.{u} none :=
-  ObjectProperty.homMk
-    { app := fun U => ModuleCat.ofHom (project i U)
-      naturality := by intros; rfl }
+def onto (i : ℕ) : sheaf (some i) ⟶ sheaf none :=
+  ObjectProperty.homMk { app := fun U => ModuleCat.ofHom (project i U) }
 
-instance (i : ℕ) : Epi (onto.{u} i) where
-  left_cancellation := by
-    intro Z g h e
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext U
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
+instance (i : ℕ) : Epi (onto i) where
+  left_cancellation g h e := by
+    ext U x
     obtain ⟨y, rfl⟩ := proj_surj i U x
-    exact congrArg (fun t : sheaf (some i) ⟶ Z => t.hom.app U y) e
-
--- Images of the members of any cover generate the global module.
-lemma local_global (P : C.{u}) (V : ι → O.{u}) (hV : ⊤ ≤ iSup V)
-    (S : Submodule K.{u} (P.obj.obj ⊤))
-    (h : ∀ i (x : P.obj.obj (V i)), P.obj.map (homOfLE le_top) x ∈ S)
-    (x : P.obj.obj ⊤) : x ∈ S := by
-  let B := ModuleCat.of K.{u} ((P.obj.obj ⊤) ⧸ S)
-  let T : TopCat.Sheaf (Type u) (TopCat.of Fan.{u}) :=
-    ⟨homPresheaf P.obj B,
-      (isSheaf_iff_isSheaf_of_type _ _).mpr (P.property (op B))⟩
-  let f : P.obj.obj ⊤ ⟶ B := ModuleCat.ofHom S.mkQ
-  let g : P.obj.obj ⊤ ⟶ B := 0
-  have e : f.op = g.op := by
-    apply T.eq_of_locally_eq' V ⊤ (fun i => homOfLE le_top) hV
-    intro i
-    have he : P.obj.map (homOfLE (show V i ≤ ⊤ from le_top)) ≫ f =
-        P.obj.map (homOfLE le_top) ≫ g := by
-      apply ModuleCat.hom_ext
-      apply LinearMap.ext
-      intro y
-      exact (Submodule.Quotient.mk_eq_zero S).mpr (h i y)
-    exact congrArg Quiver.Hom.op he
-  exact (Submodule.Quotient.mk_eq_zero S).mp
-    (congrArg (fun t : op B ⟶ op (P.obj.obj ⊤) => t.unop x) e)
+    exact congr(($e).hom.app U y)
 
 -- Leave out one selected point on every spoke from k onwards.
-def window (n : ℕ → ℕ) (k : ULift.{u} ℕ) : O.{u} where
-  carrier := {t | match t with
-    | tip => True
-    | pt i m => i < k.down ∨ m ≠ n i}
-  is_open' := by
-    intro _ i
-    exact ⟨n i + 1, fun m hm => Or.inr (Nat.ne_of_gt hm)⟩
+def window (n : ℕ → ℕ) (k : ℕ) : O :=
+  ⟨{t | ∀ i ≥ k, t ≠ pt i (n i)}, fun _ i => (eventually_gt_atTop (n i)).mono fun _ h _ _ e => by
+    cases e
+    exact h.false⟩
 
-lemma covers (n : ℕ → ℕ) : ⊤ ≤ iSup (window.{u} n) := by
-  intro t _
-  apply Opens.mem_iSup.mpr
-  cases t with
-  | tip => exact ⟨⟨0⟩, trivial⟩
-  | pt i m => exact ⟨⟨i+1⟩, Or.inl (Nat.lt_succ_self i)⟩
-
-def reading {P : C.{u}} (L : ∀ i, P ⟶ sheaf (some i)) (n : ℕ → ℕ) (i : ℕ) :
-    P.obj.obj ⊤ →ₗ[K.{u}] K.{u} :=
-  (LinearMap.proj (some (n i))).comp
-    ((sections (some i) ⊤).subtype.comp ((L i).hom.app ⊤).hom)
-
-lemma diagonal {P : C.{u}} (L : ∀ i, P ⟶ sheaf (some i)) (n : ℕ → ℕ)
-    (x : P.obj.obj ⊤) : ∃ m : ℕ, ∀ i ≥ m, reading L n i x = 0 := by
-  let S : Submodule K.{u} (P.obj.obj ⊤) :=
-    { carrier := {z | ∃ m : ℕ, ∀ i ≥ m, reading L n i z = 0}
-      zero_mem' := ⟨0, fun _ _ => map_zero _⟩
-      add_mem' := by
-        rintro z w ⟨m, hm⟩ ⟨l, hl⟩
-        refine ⟨max m l, fun i hi => ?_⟩
-        rw [map_add, hm i ((le_max_left _ _).trans hi), hl i ((le_max_right _ _).trans hi),
-          add_zero]
-      smul_mem' := by
-        rintro c z ⟨m, hm⟩
-        exact ⟨m, fun i hi => by rw [map_smul, hm i hi, smul_zero]⟩ }
-  apply local_global P (window n) (covers n) S _ x
-  intro k y
-  refine ⟨k.down, fun i hi => ?_⟩
-  let f : window n k ⟶ ⊤ := homOfLE le_top
-  let z : sections (some i) (window n k) := (L i).hom.app (window n k) y
-  have e : (L i).hom.app ⊤ (P.obj.map f y) = inc le_top z :=
-    congrArg (fun t : P.obj.obj (window n k) ⟶ (sheaf (some i)).obj.obj ⊤ => t y)
-      ((L i).hom.naturality f)
-  change ((L i).hom.app ⊤ (P.obj.map f y)).val (some (n i)) = 0
-  rw [e]
-  change z.val (some (n i)) = 0
-  by_contra hz
-  obtain ⟨j, hj, h⟩ := z.property.1 _ hz
-  cases hj
-  exact h.elim (Nat.not_lt.mpr hi) (fun h' => h' rfl)
+-- Images of the members of the windows generate the global module.
+lemma diag {P : C} (L : ∀ i, P ⟶ sheaf (some i)) (n : ℕ → ℕ) (x : P.obj.obj ⊤) :
+    ∀ᶠ i in atTop, ((L i).hom.app ⊤ x).1 (some (n i)) = 0 := by
+  let g : (ℕ → K) →ₗ[K] Germ atTop K := { Germ.coeAddHom atTop with map_smul' := fun _ _ => rfl }
+  let r := g ∘ₗ LinearMap.pi fun i =>
+    .proj (some (n i)) ∘ₗ Submodule.subtype _ ∘ₗ ((L i).hom.app ⊤).hom
+  have e : ModuleCat.ofHom r = 0 := by
+    refine Quiver.Hom.op_inj <| Presheaf.IsSheaf.hom_ext_ofArrows P.2
+      (fun k => homOfLE le_top : ∀ k, window n k ⟶ ⊤) (fun t _ => ?_) fun k =>
+      Quiver.Hom.unop_inj <| ModuleCat.hom_ext <| LinearMap.ext fun y =>
+      Germ.coe_eq.2 <| (eventually_ge_atTop k).mono fun i h => ?_
+    · match t with
+      | tip => exact ⟨_, _, Sieve.ofArrows_mk _ _ 0, fun _ _ => nofun⟩
+      | pt i m => exact ⟨_, _, Sieve.ofArrows_mk _ _ (i + 1), fun _ _ e => by cases e; omega⟩
+    · refine congr(($(NatTrans.naturality_apply (L i).hom _ y)).1 (some (n i))).trans
+        (by_contra fun hz => ?_)
+      obtain ⟨_, ⟨⟩, m⟩ := ((L i).hom.app _ y).2.1 hz
+      exact m i h rfl
+  exact Germ.coe_eq.1 congr(($e).hom x)
 
 -- Every lift to a spoke eventually has the prescribed value. Selecting
 -- one such coordinate per spoke and applying the cover forces it to be zero.
-lemma vanishes {P : C.{u}} [Projective P] (f : P ⟶ sheaf none)
-    (x : P.obj.obj ⊤) : (f.hom.app ⊤ x).val none = 0 := by
-  let L (i : ℕ) := Projective.factorThru f (onto i)
-  have lift (i : ℕ) : L i ≫ onto i = f := Projective.factorThru_comp f (onto i)
-  have h (i : ℕ) : ∃ n : ℕ, ((L i).hom.app ⊤ x).val (some n) = (f.hom.app ⊤ x).val none := by
-    let y : sections (some i) ⊤ := (L i).hom.app ⊤ x
-    obtain ⟨m, hm⟩ := y.property.2
-    refine ⟨m, ?_⟩
-    have e : y.val none = (f.hom.app ⊤ x).val none :=
-      congrArg (fun t : P ⟶ sheaf none => (t.hom.app ⊤ x).val none) (lift i)
-    exact (show y.val (some m) = y.val none from hm m le_rfl).trans e
-  choose n hn using h
-  obtain ⟨m, hm⟩ := diagonal L n x
-  exact (hn m).symm.trans (hm m le_rfl)
-
-lemma no_presentation : ¬ EnoughProjectives C.{u} := by
+lemma no_presentation : ¬ EnoughProjectives C := by
   intro h
   obtain ⟨p⟩ := h.presentation (sheaf none)
-  let z : sheaf.{u} none ⟶ sheaf none := ObjectProperty.homMk 0
-  have e : 𝟙 (sheaf.{u} none) = z := by
-    apply (cancel_epi p.f).mp
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext U
-    apply ModuleCat.hom_ext
-    apply LinearMap.ext
-    intro x
-    change p.f.hom.app U x = (0 : sections none U)
-    apply tip_ext
+  have e : p.f = 0 := by
+    ext U x
     let j : U ⟶ ⊤ := homOfLE le_top
-    have k : p.f.hom.app ⊤ (p.p.obj.map j x) = inc le_top (p.f.hom.app U x) :=
-      congrArg (fun t : p.p.obj.obj U ⟶ (sheaf none).obj.obj ⊤ => t x)
-        (p.f.hom.naturality j)
-    have v := vanishes p.f (p.p.obj.map j x)
-    rw [k] at v
-    exact v
-  let one : sections none (⊤ : O.{u}) :=
-    ⟨fun t => if t = none then 1 else 0, by
-      constructor
-      · rintro (_ | n) hn
-        · trivial
-        · simp at hn
-      · exact ⟨0, fun n _ => rfl⟩⟩
-  have bad : (1 : K.{u}) = 0 :=
-    congrArg (fun t : sheaf.{u} none ⟶ sheaf none => (t.hom.app ⊤ one).val none) e
-  exact one_ne_zero bad
+    let y := p.p.obj.map j x
+    let L i := Projective.factorThru p.f (onto i)
+    choose n hn using fun i => (((L i).hom.app ⊤ y).2.2 i rfl).exists
+    obtain ⟨i, hi⟩ := (diag L n y).exists
+    refine tip_ext (congr(($(NatTrans.naturality_apply p.f.hom j x)).1 none).symm.trans ?_)
+    exact congr((($(Projective.factorThru_comp p.f (onto i))).hom.app ⊤ y).1 none).symm.trans
+      ((hn i).symm.trans hi)
+  have k : 𝟙 (sheaf none) = 0 := (cancel_epi p.f).1 (by simp [e])
+  exact one_ne_zero (α := K) congr((($k).hom.app ⊤ (project 0 ⊤
+    ⟨1, fun t _ => by cases t <;> exact ⟨_, rfl, trivial⟩, fun _ _ => by simp⟩)).1 none)
 
 end FanExample
+end
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_497189.main) := by
   intro h
   exact FanExample.no_presentation (h FanExample.Fan FanExample.K)
-

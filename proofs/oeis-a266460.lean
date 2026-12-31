@@ -38,11 +38,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266460.main := by
       subst hg; exact rq (k + 6) (by omega)
     obtain ⟨h0, h1, h2, h3, h4, h5⟩ : g 0 = 1 ∧ g 1 = 101 ∧ g 2 = 10 ∧ g 3 = 1111011 ∧ g 4 = 100 ∧ g 5 = 11111110111 := by
       subst hg; norm_num [show a 0 = 1 ∧ a 1 = 101 ∧ a 2 = 10 ∧ a 3 = 1111011 ∧ a 4 = 100 ∧ a 5 = 11111110111 by decide +kernel]
-    have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-      fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
-    ext k
-    rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 10 * X ^ 2)) = g - 10011 * (g * X ^ 2) + 110010 * (g * X ^ 4) - 100000 * (g * X ^ 6) by intro; ring]
-    rcases k with _|_|_|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, h0, h1, h2, h3, h4, h5, hr, -coeff_zero_eq_constantCoeff] <;> norm_num
-    ring
+    ring_nf
+    ext (_|_|_|_|_|_|k) <;>
+      simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,h0,h1,h2,h3,h4,h5,hr] <;>
+      norm_num <;> ring
   · subst hk; rw [(v k).1, show (2 * k + 1) / 2 = k by omega, show (100:ℚ) = 10 ^ 2 by norm_num, ← pow_mul]; ring
   · subst hk; rw [show k + k = 2 * k by ring, show 2 * k / 2 = k by omega]; exact_mod_cast (v k).2

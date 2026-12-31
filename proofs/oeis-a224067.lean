@@ -25,29 +25,29 @@ theorem strip (x u : ℤ) (k : ℕ) (hx : x = 2 ^ k * u) (hu : ¬ 2 ∣ u.natAbs
   exact Int.mul_ediv_cancel_left _ (pow_ne_zero _ (by decide : (2:ℤ) ≠ 0))
 
 theorem edge (x y u v : ℤ) (k l : ℕ)
-    (h : 1-3*y = 2^k*u ∧ ¬ 2 ∣ u.natAbs)
-    (j : 1+3*x = 2^l*v ∧ ¬ 2 ∣ v.natAbs) :
+    (h : 1-3*y = 2^k*u ∧ ¬ 2 ∣ u.natAbs := by decide)
+    (j : 1+3*x = 2^l*v ∧ ¬ 2 ∣ v.natAbs := by decide) :
     step (x,y) = (u,v) :=
   Prod.ext (strip _ _ _ h.1 h.2) (strip _ _ _ j.1 j.2)
 
 theorem first_edge : step (1,41) = (-61,1) :=
-  edge _ _ _ _ 1 2 (by decide) (by decide)
+  edge _ _ _ _ 1 2
 
 theorem closed (z : ℤ × ℤ) (hz : z ∈ orbit) : step z ∈ orbit := by
   simp only [orbit, Finset.mem_insert, Finset.mem_singleton] at hz
   rcases hz with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
   · rw [first_edge]; decide
-  · rw [edge (-61) (1) (-1) (-91) 1 1 (by decide) (by decide)]; decide
-  · rw [edge (-1) (-91) (137) (-1) 1 1 (by decide) (by decide)]; decide
-  · rw [edge (137) (-1) (1) (103) 2 2 (by decide) (by decide)]; decide
-  · rw [edge (1) (103) (-77) (1) 2 2 (by decide) (by decide)]; decide
-  · rw [edge (-77) (1) (-1) (-115) 1 1 (by decide) (by decide)]; decide
-  · rw [edge (-1) (-115) (173) (-1) 1 1 (by decide) (by decide)]; decide
-  · rw [edge (173) (-1) (1) (65) 2 3 (by decide) (by decide)]; decide
-  · rw [edge (1) (65) (-97) (1) 1 2 (by decide) (by decide)]; decide
-  · rw [edge (-97) (1) (-1) (-145) 1 1 (by decide) (by decide)]; decide
-  · rw [edge (-1) (-145) (109) (-1) 2 1 (by decide) (by decide)]; decide
-  · rw [edge (109) (-1) (1) (41) 2 3 (by decide) (by decide)]; decide
+  · rw [edge (-61) (1) (-1) (-91) 1 1]; decide
+  · rw [edge (-1) (-91) (137) (-1) 1 1]; decide
+  · rw [edge (137) (-1) (1) (103) 2 2]; decide
+  · rw [edge (1) (103) (-77) (1) 2 2]; decide
+  · rw [edge (-77) (1) (-1) (-115) 1 1]; decide
+  · rw [edge (-1) (-115) (173) (-1) 1 1]; decide
+  · rw [edge (173) (-1) (1) (65) 2 3]; decide
+  · rw [edge (1) (65) (-97) (1) 1 2]; decide
+  · rw [edge (-97) (1) (-1) (-145) 1 1]; decide
+  · rw [edge (-1) (-145) (109) (-1) 2 1]; decide
+  · rw [edge (109) (-1) (1) (41) 2 3]; decide
 
 theorem misses (k : ℕ) : (step^[k]) (-61,1) ≠ (1,1) := by
   have h : (step^[k]) (-61,1) ∈ orbit := by

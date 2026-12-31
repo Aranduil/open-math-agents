@@ -1,5 +1,9 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H2_R2_H1_R1_H3_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
+set_option maxRecDepth 12000 in
+section
 
 /-! The mixed Fermat case of reduction #68932.
 
@@ -25,8 +29,6 @@ def NoZero (b u : ℕ) : Prop := ∀ (T : Finset ℕ),
 
 namespace EvenTower
 open Finset E11ThreeTowerData
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem two_stages {b r : ℕ} (ob : Even b) (skip : NoZero b r) (orr : Odd r)
     (hb : 51≤b) (hr : 2≤r) :
     ∃ (C d : Fin 2 → ℕ) (F : Fin 2 → ℚ),
@@ -72,7 +74,7 @@ theorem two_stages {b r : ℕ} (ob : Even b) (skip : NoZero b r) (orr : Odd r)
     fin_cases i <;> first | exact haveFirst | exact (corr_bounds (by omega : 5≤b) hr).1
   · intro i hi
     fin_cases i
-    · exact False.elim (hi rfl)
+    · grind
     · exact ⟨(corr_bounds (b:=b) (by omega) hr).2,b,r,ob,skip,by omega,hr,reciprocal b r⟩
   · intro i
     change F i≤bump 51
@@ -86,7 +88,6 @@ theorem two_stages {b r : ℕ} (ob : Even b) (skip : NoZero b r) (orr : Odd r)
     have pp : (0:ℚ)<1/(2:ℚ)^b := by positivity
     linarith
 
-
 end EvenTower
 
 namespace EvenForest
@@ -96,8 +97,6 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
   (facts S_sq prime_dvd_prime_pow prod_primeFactors_pow_self two_mul_le)
 open BinarySourceComponent (component_set component_primes component_factorization)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬q∣6 := by
   intro h
   change q ∣ 2*3 at h
@@ -105,8 +104,6 @@ private theorem away_six {q : ℕ} (hq : q.Prime) (h2 : q≠2) (h3 : q≠3) : ¬
   · exact h2 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_two).mp h)
   · exact h3 ((Nat.prime_dvd_prime_iff_eq hq Nat.prime_three).mp h)
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
     (entries : ∀ q∈T, q.Prime ∧ q≠2 ∧ q≠3)
     (support : ∀ q, q.Prime → q≠2 → q≠3 → (q∣X ↔ q∈T))
@@ -128,8 +125,6 @@ private theorem component_factor_all {X : ℕ} {T : Finset ℕ} (hX : X≠0)
   rw [hv 2 (by decide +kernel), hv 3 (by decide +kernel), pow_succ, pow_succ] at h
   nlinarith only [h]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem unique_root {I : Type*} [Fintype I] [DecidableEq I] {S q : ℕ}
     (C : I → ℕ) (hprod : 1*∏ i,C i =S) (hq : q.Prime) (_hne : q≠3)
     (hS : q∣S) (hsq : ¬q*q∣S) : ∃! i, q∣C i := by
@@ -147,8 +142,6 @@ private theorem unique_root {I : Type*} [Fintype I] [DecidableEq I] {S q : ℕ}
   rw [←hprod]
   exact ((mul_dvd_mul hj hi).trans hd).mul_left 1
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem membership_partition {I : Type*} {Q : Finset ℕ} {S : ℕ} (T : I → Finset ℕ)
     (up : ∀ q∈Q, q∣S ∨ ∃ r∈Q, q∣r+1 ∧ q<r)
     (root : ∀ q∈Q, q∣S → ∃! i, q∈T i)
@@ -172,8 +165,6 @@ private theorem membership_partition {I : Type*} {Q : Finset ℕ} {S : ℕ} (T :
   exact hm ⟨i,(edge i m hmQ r hr hd).mpr hi,
     fun j hj => uniq j ((edge j m hmQ r hr hd).mp hj)⟩
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem grouped {a : ℕ} {Q : Finset ℕ}
     (hQ : ∀ q∈Q, q.Prime ∧ q≠2 ∧ q≠3)
     (E : (2^a+1)*32768*(∏ q∈Q,(q+1))=2^(a+1)*19683*(∏ q∈Q,q))
@@ -243,8 +234,6 @@ namespace EvenForest
 
 open Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem split_product {Q : Finset ℕ} {T : Fin 2 → Finset ℕ}
     (sub : ∀ i,T i ⊆ Q) (part : ∀ q∈Q, ∃! i,q∈T i) (f : ℕ → ℕ) :
     (∏ i, ∏ q∈T i,f q) = ∏ q∈Q,f q := by
@@ -263,8 +252,6 @@ private theorem split_product {Q : Finset ℕ} {T : Fin 2 → Finset ℕ}
   simp_rw [fiber]
   exact Finset.prod_fiberwise_of_maps_to (g:=color) (t:=univ) (fun q _ => mem_univ _) f
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
     (∏ q∈T,(1+1/(q:ℚ))) =
       ((∏ q∈T,(q+1) : ℕ):ℚ)/((∏ q∈T,q : ℕ):ℚ) := by
@@ -275,14 +262,10 @@ private theorem abundance {T : Finset ℕ} (hT : ∀ q∈T, q.Prime) :
   have h : (0:ℚ)<q := by exact_mod_cast (hT q hq).pos
   field_simp
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
-private theorem val_mul {x y : ℕ} (h : 0<x) (k : 0<y) (p : ℕ) :
+private theorem val_mul {x y : ℕ} (k : 0<y) (p : ℕ) (h : 0<x := by positivity) :
     (x*y).factorization p=x.factorization p+y.factorization p := by
   rw [Nat.factorization_mul h.ne' k.ne',Finsupp.add_apply]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem budgets {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
     (X : Fin 2 → ℕ) (hX : ∀i,0<X i)
     (E : 1*(∏i,X i)*32768=2^(a+1)*19683*(∏q∈Q,q)) :
@@ -302,8 +285,8 @@ private theorem budgets {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q�
       simp [Nat.factorization_pow]
     have h := congrArg (fun x : ℕ => x.factorization p) E
     change (1*(∏i,X i)*32768).factorization p=(2^(a+1)*19683*(∏q∈Q,q)).factorization p at h
-    rw [val_mul (by positivity) (by decide) p, val_mul (by decide) hpx p,
-      val_mul (by positivity) hpq p, val_mul (by positivity) (by decide) p, hz,add_zero,pv,
+    rw [val_mul (by decide) p, val_mul hpx p (by decide),
+      val_mul hpq p, val_mul (by decide) p, hz,add_zero,pv,
       Nat.factorization_prod_apply (fun i _ => (hX i).ne')] at h
     exact h
   have htwo := vals 2 Nat.prime_two (fun q hq => (hQ q hq).2.1)
@@ -314,8 +297,6 @@ private theorem budgets {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q�
     show (2:ℕ).factorization 3=0 by decide +kernel, show (19683:ℕ).factorization 3=9 by decide +kernel] at hthree
   omega
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem abundance_lt_three_halves {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime)
     (E : (2^a+1)*32768*(∏ q∈Q,(q+1))=2^(a+1)*19683*(∏q∈Q,q)) :
     (∏q∈Q,(1+1/(q:ℚ)))<3/2 := by
@@ -332,8 +313,6 @@ private theorem abundance_lt_three_halves {a : ℕ} {Q : Finset ℕ} (hQ : ∀q�
   linarith
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (S_sq prime_dvd_prime_pow)
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem data {a : ℕ} {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
 
     (E : (2^a+1)*32768*(∏ q∈Q,(q+1))=2^(a+1)*19683*(∏ q∈Q,q))
@@ -390,14 +369,7 @@ theorem data {a : ℕ} {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ q�
     rw [abundance (fun q hq => (hQ q (sub i hq)).1)]
     field_simp
     nlinarith only [he]
-  have value (i : Fin 2) : A i*F i*(2:ℚ)^(d i)=3^(v i)*2^(t i) := by
-    by_cases h : i=0
-    · subst i
-      rw [mul_one] at head
-      rw [mul_assoc, ←head]
-      exact raw 0
-    · rw [mul_assoc,←subsequent i h]
-      exact raw i
+  have value (i : Fin 2) : A i*F i*(2:ℚ)^(d i)=3^(v i)*2^(t i) := by grind
   have positive (i : Fin 2) : 1≤v i := by
     by_cases hi : i=0
     · subst i
@@ -428,7 +400,7 @@ theorem data {a : ℕ} {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ q�
           (hdiv.trans (dvd_prod_of_mem (fun q : ℕ => q+1) hp)).mul_left (C i)
         have hbad := Nat.prime_three.factorization_pos_of_dvd (xpos i).ne' hd
         omega
-      · exact closed i p hp q pr h2 h3 hdiv
+      · grind
     have obs : A i ≠ 1/F i := by
       rw [he]
       exact hskip (T i) (fun q hq => hQ q (sub i hq)) hclosed
@@ -459,8 +431,8 @@ theorem data {a : ℕ} {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ q�
     rw [Nat.factorization_mul (cpos i).ne' pp,Finsupp.add_apply,
       Nat.factorization_prod_apply (fun q _ => by omega)]
     omega
-  · intro i; rw [←actual]; exact ⟨hA i,hAl i⟩
-  · intro i; rw [←actual]; exact scalar i
+  · grind
+  · grind
   · intro q pr h2 h3 dvd
     have hd : q ∣ X 0 := dvd.trans (dvd_mul_right _ _)
     have f := fac 0
@@ -475,12 +447,9 @@ theorem data {a : ℕ} {Q : Finset ℕ} (hQ : ∀ q∈Q,q.Prime ∧ q≠2 ∧ q�
 
 end EvenForest
 
-
 namespace EvenPair
 open Finset E5RemainderLeaves
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 theorem impossible {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q≠2 ∧ q≠3)
     (eleven : 11∈Q) (no31 : 31∉Q)
     (E : (2^a+1)*32768*(∏q∈Q,(q+1))=2^(a+1)*19683*(∏q∈Q,q))
@@ -527,7 +496,7 @@ theorem impossible {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q≠2 �
       change A i*F i=9/8 at val
       change A i*F i≤A i*1 at mon
       linarith
-    · rw [form]; linarith [win.1]
+    · grind
     · exact form ▸ win.2
   · have win := E11TwoScalar.window (zero_le_one.trans (arange i).1) (arange i).2.le
       (by norm_num : (2187/2048:ℚ)≤2) val (upperF i) (recipF i)
@@ -537,7 +506,6 @@ theorem impossible {a : ℕ} {Q : Finset ℕ} (hQ : ∀q∈Q,q.Prime ∧ q≠2 �
         (fun _ _ => by positivity) (fun q _ _ => le_add_of_nonneg_right (by positivity)))
     rw [form] at bound
     linarith [win.2]
-
 
 end EvenPair
 
@@ -606,10 +574,7 @@ theorem first_successor_gap {b p : ℕ} (ev : Even b) (hb : 3 ≤ b)
     10 * mersenne (b+1) ≤ p+1 := by
   let r := mersenne (b+1)
   have hr : r + 1 = 2 ^ (b+1) := succ_mersenne _
-  have rlarge : 15 ≤ r := by
-    have h := Nat.pow_le_pow_right (by decide : 0 < 2) (show 4 ≤ b+1 by omega)
-    norm_num at h
-    omega
+  have rlarge : 15 ≤ r := by grind
   obtain ⟨s, hs⟩ := ev
   let y := 2^s
   have yy : r+1=2*(y*y) := by
@@ -649,16 +614,11 @@ theorem first_successor_gap {b p : ℕ} (ev : Even b) (hb : 3 ≤ b)
     have hf : p = (4*y-3)*(4*y+3) := by
       have ht : 4*y-3+3=4*y := by omega
       nlinarith only [hk,yy,congrArg (fun n : ℕ => n*(4*y+3)) ht]
-    have hy2 : 2 ≤ y := by
-      by_contra! h
-      have e : y=1 := by omega
-      rw [e] at yy; omega
+    have hy2 : 2 ≤ y := by grind
     have hdvd : 4*y-3 ∣ p := ⟨4*y+3,hf⟩
     rcases (Nat.dvd_prime hp).mp hdvd with h | h
     · omega
-    · have hpos : 0 < 4*y-3 := by omega
-      have hgt := Nat.mul_lt_mul_of_pos_left (show 1 < 4*y+3 by omega) hpos
-      omega
+    · grind
 
 end OMA.Mixed68932
 
@@ -689,7 +649,7 @@ private theorem two_pow_mod_three {m : ℕ} (h : Even m) : 2^m % 3 = 1 := by
   rw [← two_mul, pow_mul, Nat.pow_mod]
   norm_num
 
-private theorem beta_le {q : ℕ} {Y : ℚ} (hY : 2 < Y) (hq : Y ≤ q) :
+private theorem beta_le {q : ℕ} {Y : ℚ} (hq : Y ≤ q) (hY : 2 < Y := by linarith) :
     ((q:ℚ)+1)/((q:ℚ)-1) ≤ (Y+1)/(Y-1) := by
   rw [div_le_div_iff₀ (by linarith) (by linarith)]
   nlinarith
@@ -702,7 +662,6 @@ private theorem prod_le_single {S : Finset ℕ} {f : ℕ → ℚ} {c : ℚ} (one
       Finset.prod_singleton]
     exact le q hq
 
-set_option maxHeartbeats 4000000 in
 private theorem numeric {X : ℚ} (hX : 256 ≤ X) :
     (1+1/(2*X-1)) * (((16*X-9)+1)/((16*X-9)-1) * (((8*X-1)+1)/((8*X-1)-1) *
       (4*(8*X)/(4*(8*X)-3)))) < (1+1/X)/(1+1/X^2) := by
@@ -723,8 +682,6 @@ private theorem numeric {X : ℚ} (hX : 256 ≤ X) :
   nlinarith [pow_nonneg ht 2, pow_nonneg ht 3, pow_nonneg ht 4, pow_nonneg ht 5,
     pow_nonneg ht 6]
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 /-- The zero-charge forest of an even block `b ≥ 8` has no abundance
 `(1+1/2^b)/(1+1/2^(b*u))`, whether or not the leaf `mersenne (b+1)` is present.
 The only arithmetic input is that `11` divides `2*mersenne (b+1)-1`. -/
@@ -808,14 +765,7 @@ theorem no_mixed_forest {b u : ℕ} (ev : Even b) (hb : 8 ≤ b) (hu : 2 ≤ u)
   -- A leaf not supplying `p₀` is a Mersenne prime.
   have classify (q : ℕ) (hq : q ∈ L) (hnd : ¬ p0 ∣ q+1) : ∃ e, q+1 = 2^e := by
     obtain ⟨hQ'q, hgq⟩ := Finset.mem_filter.mp hq
-    have hg1 : g q = 1 := by
-      by_contra hn
-      obtain ⟨hprime, hodd, _⟩ := (hg q).2.2.1 hn
-      have mem := closed q (sub q hQ'q) (g q) hprime hodd (hg q).1
-      have eq : g q = p0 := by
-        by_contra hne
-        exact hgq (Finset.mem_erase.mpr ⟨hne, mem⟩)
-      exact hnd (eq ▸ (hg q).1)
+    have hg1 : g q = 1 := by grind
     apply two_pow_of_no_odd_prime
     intro c hc hc2 hcd
     exact Finset.notMem_empty c ((hg q).2.1 hg1 c hc hc2 hcd)
@@ -833,27 +783,23 @@ theorem no_mixed_forest {b u : ℕ} (ev : Even b) (hb : 8 ≤ b) (hu : 2 ≤ u)
   -- The supplier leaf.
   have hL1 : ∏ q ∈ L1, β q ≤ ((16*X-9)+1)/((16*X-9)-1) := by
     apply prod_le_single (one_le (by linarith))
-    · intro q hq r hr
-      obtain ⟨hqL, hqd⟩ := Finset.mem_filter.mp hq
-      obtain ⟨hrL, hrd⟩ := Finset.mem_filter.mp hr
-      exact unique p0 skip q (leafQ q hqL) r (leafQ r hrL) hqd hrd
+    · grind
     · intro q hq
       obtain ⟨hqL, hqd⟩ := Finset.mem_filter.mp hq
       have h := parent q (leafQ q hqL) hqd
       have h' : (8:ℚ)*p0 ≤ q+1 := by exact_mod_cast h
-      exact beta_le (by linarith) (by rw [p0cast] at h'; linarith)
+      exact beta_le (by rw [p0cast] at h'; linarith)
   -- The Mersenne leaf of exponent `b+3`.
   have hL2a : ∏ q ∈ L2a, β q ≤ ((8*X-1)+1)/((8*X-1)-1) := by
     apply prod_le_single (one_le (by linarith))
-    · intro q hq r hr
-      rw [(Finset.mem_filter.mp hq).2, (Finset.mem_filter.mp hr).2]
+    · grind
     · intro q hq
       have hq1 : q + 1 = 2^(b+3) := by
         have := (Finset.mem_filter.mp hq).2
         have : 0 < 2^(b+3) := by positivity
         omega
       have hc : (q:ℚ) + 1 = 8*X := by rw [← h8]; exact_mod_cast hq1
-      exact beta_le (by linarith) (by linarith)
+      exact beta_le (by linarith)
   -- The remaining Mersenne leaves lie above `2^(b+3)`.
   have hL2b : ∏ q ∈ L2b, β q ≤ 4*(8*X)/(4*(8*X)-3) := by
     have ob3 : Odd (b+3) := ev.add_odd (by decide)
@@ -873,11 +819,7 @@ theorem no_mixed_forest {b u : ℕ} (ev : Even b) (hb : 8 ≤ b) (hu : 2 ≤ u)
         by_contra! h
         have := Nat.pow_le_pow_right (by decide : 0 < 2) h
         omega
-      have e1 : e ≠ b+1 := by
-        rintro rfl
-        apply leafne q hqL
-        have := pow_succ 2 b
-        omega
+      have e1 : e ≠ b+1 := by grind
       have e3 : e ≠ b+3 := by
         rintro rfl
         exact hne (by omega)

@@ -23,14 +23,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a320047.main := by
   refine ⟨fun n hn => ?_, fun n hn => ?_⟩ <;> obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' n
   · simp [Ae, pow_add, pow_mul]; ring
   · simp [Ao, pow_add, pow_mul]; ring
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 4 := ⟨k - 4, by omega⟩
-    rw [← sub _ 1, ← sub _ 2,
-      ← sub _ 3, ← sub _ 4]
-    norm_num [Ae, Nat.add_sub_assoc]
-    ring
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 4 := ⟨k - 4, by omega⟩
-    simp (disch := omega) only [Nat.sub_add_comm]
-    rw [← sub _ 1, ← sub _ 2,
-      ← sub _ 3, ← sub _ 4]
-    norm_num [Ao, Nat.add_sub_assoc]
+  all_goals
+    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' (show 4 ≤ k by omega)
+    try simp (disch := omega) only [Nat.sub_add_comm]
+    rw [← sub _ 1, ← sub _ 2, ← sub _ 3, ← sub _ 4]
+    norm_num [Ae, Ao, Nat.add_sub_assoc]
     ring

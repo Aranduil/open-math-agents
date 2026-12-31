@@ -11,25 +11,6 @@ def P (k : ℕ) : ℕ := 2 * k ^ 2 + k + 1
 
 lemma P_succ (k : ℕ) : P (k + 1) = P k + 4 * k + 3 := by unfold P; ring
 
-lemma P_mono {a c : ℕ} (h : a ≤ c) : P a ≤ P c := by unfold P; gcongr
-
-lemma P_ge (k : ℕ) : k + 1 ≤ P k := by unfold P; omega
-
-lemma P_one : P 1 = 4 := by unfold P; norm_num
-
-lemma P_ge4 {k : ℕ} (hk : 1 ≤ k) : 4 ≤ P k := by
-  have h := P_mono hk
-  rw [P_one] at h
-  exact h
-
-lemma P_lt {a c : ℕ} (h : a < c) : P a + 4 * a + 3 ≤ P c := by
-  have h1 := P_mono (show a + 1 ≤ c by omega)
-  rw [P_succ] at h1
-  exact h1
-
-/-- Block `k` (positions `P k + 1 .. P k + 4k + 3`) reads `A, v0, B, X1, v1, ..., X(2k), v(2k)` with
-`A = 2k+2`, `B = 2k+3`, `vj = 2k+1-j`, `Xj = A` for odd `j`, `B` for even `j`; offset `0` is the `1`
-at `P k`. -/
 def g (k r : ℕ) : ℕ :=
   if r = 0 then 1
   else if r = 1 then 2 * k + 2
@@ -37,309 +18,6 @@ def g (k r : ℕ) : ℕ :=
   else if r = 3 then 2 * k + 3
   else if r % 2 = 0 then (if r % 4 = 0 then 2 * k + 2 else 2 * k + 3)
   else 2 * k + 1 - (r - 3) / 2
-
-lemma g_le (k r : ℕ) : g k r ≤ 2 * k + 3 := by unfold g; split_ifs <;> omega
-
-lemma g_pos (k r : ℕ) (hr : r ≤ 4 * k + 3) : 1 ≤ g k r := by unfold g; split_ifs <;> omega
-
-lemma g_end (k : ℕ) (hk : 1 ≤ k) : g k (4 * k + 3) = 1 := by unfold g; split_ifs <;> omega
-
-lemma gA (k r : ℕ) (h4 : 4 ≤ r) (h : r % 4 = 0) : g k r = 2 * k + 2 := by
-  unfold g; split_ifs <;> omega
-
-lemma gB (k r : ℕ) (h4 : 4 ≤ r) (h : r % 4 = 2) : g k r = 2 * k + 3 := by
-  unfold g; split_ifs <;> omega
-
-lemma gV (k r : ℕ) (h5 : 5 ≤ r) (h : r % 2 = 1) : g k r = 2 * k + 1 - (r - 3) / 2 := by
-  unfold g; split_ifs <;> omega
-
-lemma g_pair (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) :
-    (r = 0 ∧ g k r = 1 ∧ g k (r + 1) = 2 * k + 2) ∨
-    (r = 1 ∧ g k r = 2 * k + 2 ∧ g k (r + 1) = 2 * k + 1) ∨
-    (r = 2 ∧ g k r = 2 * k + 1 ∧ g k (r + 1) = 2 * k + 3) ∨
-    (r = 3 ∧ g k r = 2 * k + 3 ∧ g k (r + 1) = 2 * k + 2) ∨
-    ((4 ≤ r ∧ r % 4 = 0) ∧ g k r = 2 * k + 2 ∧ g k (r + 1) = 2 * k + 1 - (r - 2) / 2) ∨
-    ((4 ≤ r ∧ r % 4 = 2) ∧ g k r = 2 * k + 3 ∧ g k (r + 1) = 2 * k + 1 - (r - 2) / 2) ∨
-    ((5 ≤ r ∧ r % 4 = 1) ∧ g k r = 2 * k + 1 - (r - 3) / 2 ∧ g k (r + 1) = 2 * k + 3) ∨
-    ((5 ≤ r ∧ r % 4 = 3) ∧ g k r = 2 * k + 1 - (r - 3) / 2 ∧ g k (r + 1) = 2 * k + 2) := by
-  rcases (show r = 0 ∨ r = 1 ∨ r = 2 ∨ r = 3 ∨ (4 ≤ r ∧ r % 4 = 0) ∨ (4 ≤ r ∧ r % 4 = 2) ∨
-      (5 ≤ r ∧ r % 4 = 1) ∨ (5 ≤ r ∧ r % 4 = 3) by omega) with h | h | h | h | h | h | h | h
-  · subst r
-    simp [g]
-  · subst r
-    simp [g]
-  · subst r
-    simp [g]
-  · subst r
-    simp [g]
-  · rw [gA k r h.1 h.2, gV k (r + 1) (by omega) (by omega)] <;> omega
-  · rw [gB k r h.1 h.2, gV k (r + 1) (by omega) (by omega)] <;> omega
-  · rw [gV k r h.1 (by omega), gB k (r + 1) (by omega) (by omega)] <;> omega
-  · rw [gV k r h.1 (by omega), gA k (r + 1) (by omega) (by omega)]
-    omega
-
-/-! ## The time `T x y` at which the pair `{x, y}` is used: `{b (T x y), b (T x y + 1)} = {x, y}` -/
-
-/-- Offset in block `k` of the pair `{lo, hi}` with `lo < hi` and `hi ∈ {2k+2, 2k+3}`. -/
-def O (k lo hi : ℕ) : ℕ :=
-  if hi = 2 * k + 2 then
-    (if lo = 1 then 0
-     else if lo = 2 * k + 1 then 1
-     else if (2 * k + 1 - lo) % 2 = 1 then 2 * (2 * k + 1 - lo) + 2
-     else 2 * (2 * k + 1 - lo) + 3)
-  else
-    (if lo = 2 * k + 2 then 3
-     else if lo = 2 * k + 1 then 2
-     else if lo = 1 then 4 * k + 2
-     else if (2 * k + 1 - lo) % 2 = 1 then 2 * (2 * k + 1 - lo) + 3
-     else 2 * (2 * k + 1 - lo) + 2)
-
-def T (x y : ℕ) : ℕ :=
-  if max x y ≤ 3 then (if min x y = 1 ∧ max x y = 2 then 1 else if min x y = 2 then 2 else 3)
-  else P ((max x y - 2) / 2) + O ((max x y - 2) / 2) (min x y) (max x y)
-
-lemma O_le (k lo hi : ℕ) (hk : 1 ≤ k) (hlo : 1 ≤ lo) (hlh : lo < hi)
-    (hhi : hi = 2 * k + 2 ∨ hi = 2 * k + 3) : O k lo hi ≤ 4 * k + 2 := by
-  unfold O; split_ifs <;> omega
-
-lemma T_symm (x y : ℕ) : T x y = T y x := by unfold T; rw [min_comm, max_comm]
-
-lemma T_block (k x y : ℕ) (hk : 1 ≤ k) (hm : max x y = 2 * k + 2 ∨ max x y = 2 * k + 3) :
-    T x y = P k + O k (min x y) (max x y) := by
-  have h3 : ¬ (max x y ≤ 3) := by omega
-  have h : (max x y - 2) / 2 = k := by omega
-  unfold T
-  rw [if_neg h3, h]
-
-lemma T_bound (x y : ℕ) (hxy : x ≠ y) (hx : 1 ≤ x) (hy : 1 ≤ y) :
-    1 ≤ T x y ∧ T x y < P ((max x y - 2) / 2 + 1) := by
-  by_cases h : max x y ≤ 3
-  · have h2 : (max x y - 2) / 2 + 1 = 1 := by omega
-    rw [h2, P_one]
-    unfold T
-    rw [if_pos h]
-    split_ifs <;> omega
-  · set k := (max x y - 2) / 2 with hk
-    have hk1 : 1 ≤ k := by omega
-    have hm : max x y = 2 * k + 2 ∨ max x y = 2 * k + 3 := by omega
-    rw [T_block k x y hk1 hm, P_succ]
-    have h1 := O_le k (min x y) (max x y) hk1 (by omega) (by omega) hm
-    have h2 := P_ge k
-    omega
-
-lemma T12 : T 1 2 = 1 := by decide
-lemma T13 : T 1 3 = 3 := by decide
-lemma T23 : T 2 3 = 2 := by decide
-
-/-! ## The explicit sequence `f` -/
-
-def blk (m : ℕ) : ℕ := Nat.findGreatest (fun k => P k ≤ m) m
-
-def f (m : ℕ) : ℕ := if m ≤ 3 then m else g (blk m) (m - P (blk m))
-
-lemma blk_eq (k r : ℕ) (hr : r ≤ 4 * k + 2) : blk (P k + r) = k := by
-  unfold blk
-  rw [Nat.findGreatest_eq_iff]
-  refine ⟨?_, fun _ => ?_, fun n hn _ => ?_⟩
-  · have := P_ge k
-    omega
-  · omega
-  · have := P_lt hn
-    omega
-
-lemma f_small {m : ℕ} (h : m ≤ 3) : f m = m := by unfold f; rw [if_pos h]
-
-lemma f_blk (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 3) : f (P k + r) = g k r := by
-  rcases Nat.lt_or_ge r (4 * k + 3) with h | h
-  · have h4 := P_ge4 hk
-    have h3 : ¬ (P k + r ≤ 3) := by omega
-    unfold f
-    rw [if_neg h3, blk_eq k r (by omega)]
-    congr 1
-    omega
-  · have hr' : r = 4 * k + 3 := by omega
-    subst hr'
-    have e : P k + (4 * k + 3) = P (k + 1) + 0 := by
-      have := P_succ k
-      omega
-    have h4 := P_ge4 (show 1 ≤ k + 1 by omega)
-    have h3 : ¬ (P (k + 1) + 0 ≤ 3) := by omega
-    rw [e, g_end k hk]
-    unfold f
-    rw [if_neg h3, blk_eq (k + 1) 0 (by omega)]
-    simp [g]
-
-lemma f1 : f 1 = 1 := f_small (by norm_num)
-lemma f2 : f 2 = 2 := f_small (by norm_num)
-lemma f3 : f 3 = 3 := f_small (by norm_num)
-lemma f4 : f 4 = 1 := by
-  have h := f_blk 1 0 le_rfl (by norm_num)
-  rw [P_one] at h
-  simpa [g] using h
-
-lemma L_dec (m : ℕ) (hm : 4 ≤ m) : ∃ k r, 1 ≤ k ∧ r ≤ 4 * k + 2 ∧ m = P k + r := by
-  have hP1 : P 1 ≤ m := by rw [P_one]; exact hm
-  have key := (Nat.findGreatest_eq_iff (P := fun k => P k ≤ m) (k := m) (m := blk m)).1 rfl
-  have hspec : P (blk m) ≤ m :=
-    Nat.findGreatest_spec (P := fun k => P k ≤ m) (by omega : 1 ≤ m) hP1
-  have h1 : 1 ≤ blk m := Nat.le_findGreatest (P := fun k => P k ≤ m) (by omega : 1 ≤ m) hP1
-  have h2 : ¬ P (blk m + 1) ≤ m := by
-    intro h
-    by_cases hb : blk m + 1 ≤ m
-    · exact key.2.2 (show blk m < blk m + 1 by omega) hb h
-    · have := P_ge (blk m + 1)
-      omega
-  rw [P_succ] at h2
-  exact ⟨blk m, m - P (blk m), h1, by omega, by omega⟩
-
-lemma f_blk' (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) : f (P k + r + 1) = g k (r + 1) := by
-  rw [Nat.add_assoc]
-  exact f_blk k (r + 1) hk (by omega)
-
-/-! ## Each step uses a new pair, at time `t`; and every pair is used, at time `T` -/
-
-lemma e_blk (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) :
-    T (g k r) (g k (r + 1)) = P k + r ∧ g k r ≠ g k (r + 1) ∧ 1 ≤ g k r ∧ 1 ≤ g k (r + 1) := by
-  rcases g_pair k r hk hr with ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ |
-      ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ <;>
-    have hm : max (g k r) (g k (r + 1)) = 2 * k + 2 ∨
-        max (g k r) (g k (r + 1)) = 2 * k + 3 := by rw [e1, e2] <;> omega
-  all_goals rw [T_block k _ _ hk hm, e1, e2]
-  all_goals refine ⟨?_, by omega, by omega, by omega⟩
-  all_goals unfold O; split_ifs <;> omega
-
-lemma L_e (m : ℕ) (hm : 1 ≤ m) :
-    T (f m) (f (m + 1)) = m ∧ f m ≠ f (m + 1) ∧ 1 ≤ f m ∧ 1 ≤ f (m + 1) := by
-  by_cases h3 : m ≤ 3
-  · have hf : f m = m := f_small h3
-    rw [hf]
-    rcases Nat.lt_or_ge m 3 with h | h
-    · rw [f_small (show m + 1 ≤ 3 by omega)]
-      interval_cases m <;> decide
-    · obtain rfl : m = 3 := by omega
-      rw [show (3 : ℕ) + 1 = 4 from rfl, f4]
-      decide
-  · obtain ⟨k, r, hk, hr, rfl⟩ := L_dec m (by omega)
-    rw [f_blk k r hk (by omega), f_blk' k r hk hr]
-    exact e_blk k r hk hr
-
-lemma L_inv_lt (x y : ℕ) (hx : 1 ≤ x) (hxy : x < y) :
-    1 ≤ T x y ∧ ((f (T x y) = x ∧ f (T x y + 1) = y) ∨ (f (T x y) = y ∧ f (T x y + 1) = x)) := by
-  by_cases h : y ≤ 3
-  · have hx3 : x ≤ 2 := by omega
-    interval_cases x <;> interval_cases y <;> simp [T12, T13, T23, f1, f2, f3, f4]
-  · set k := (y - 2) / 2 with hk
-    have hk1 : 1 ≤ k := by omega
-    have hhi : y = 2 * k + 2 ∨ y = 2 * k + 3 := by omega
-    have hmax : max x y = y := max_eq_right hxy.le
-    have hmin : min x y = x := min_eq_left hxy.le
-    rw [T_block k x y hk1 (by omega), hmin, hmax]
-    have hO := O_le k x y hk1 hx hxy hhi
-    have hP := P_ge k
-    refine ⟨by omega, ?_⟩
-    rw [f_blk k (O k x y) hk1 (by omega), Nat.add_assoc, f_blk k (O k x y + 1) hk1 (by omega)]
-    rcases g_pair k (O k x y) hk1 hO with ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ |
-        ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ <;>
-    (rw [e1, e2]; simp only [O] at hc ⊢; split_ifs at hc ⊢ <;> omega)
-
-lemma L_inv (x y : ℕ) (hxy : x ≠ y) (hx : 1 ≤ x) (hy : 1 ≤ y) :
-    1 ≤ T x y ∧ ((f (T x y) = x ∧ f (T x y + 1) = y) ∨ (f (T x y) = y ∧ f (T x y + 1) = x)) := by
-  rcases Nat.lt_or_gt_of_ne hxy with h | h
-  · exact L_inv_lt x y hx h
-  · obtain ⟨h1, h2⟩ := L_inv_lt y x hy h
-    rw [T_symm x y]
-    exact ⟨h1, h2.symm⟩
-
-/-! ## The list `L t = [f 1, ..., f t]` and its adjacent pairs -/
-
-def L (t : ℕ) : List ℕ := (List.range t).map (fun i => f (i + 1))
-
-lemma getL (t i x : ℕ) : (L t)[i]? = some x ↔ i < t ∧ f (i + 1) = x := by
-  unfold L
-  rw [List.getElem?_map]
-  by_cases h : i < t
-  · rw [List.getElem?_range h]
-    simp [h]
-  · have h' : (List.range t).length ≤ i := by
-      rw [List.length_range]
-      omega
-    rw [List.getElem?_eq_none h']
-    simp [h]
-
-lemma L_succ (t : ℕ) : L (t + 1) = L t ++ [f (t + 1)] := by
-  unfold L
-  rw [show List.range (t + 1) = List.range t ++ [t] from List.range_succ, List.map_append]
-  rfl
-
-lemma L_last (t : ℕ) : (L (t + 1)).getLastD 0 = f (t + 1) := by
-  rw [L_succ, List.getLastD_concat]
-
-lemma L_used (t x y : ℕ) : IsAdj (L t) x y ↔ (x ≠ y ∧ 1 ≤ x ∧ 1 ≤ y ∧ T x y < t) := by
-  constructor
-  · rintro ⟨i, ⟨h1, h2⟩ | ⟨h1, h2⟩⟩
-    · simp only [getL] at h1 h2
-      obtain ⟨hi1, rfl⟩ := h1
-      obtain ⟨hi2, rfl⟩ := h2
-      obtain ⟨e1, e2, e3, e4⟩ := L_e (i + 1) (by omega)
-      exact ⟨e2, e3, e4, by omega⟩
-    · simp only [getL] at h1 h2
-      obtain ⟨hi1, rfl⟩ := h1
-      obtain ⟨hi2, rfl⟩ := h2
-      obtain ⟨e1, e2, e3, e4⟩ := L_e (i + 1) (by omega)
-      refine ⟨Ne.symm e2, e4, e3, ?_⟩
-      rw [T_symm]
-      omega
-  · rintro ⟨hne, hx, hy, hT⟩
-    obtain ⟨hT1, h⟩ := L_inv x y hne hx hy
-    obtain ⟨m, hm⟩ : ∃ m, T x y = m + 1 := ⟨T x y - 1, by omega⟩
-    rw [hm] at h hT
-    refine ⟨m, ?_⟩
-    simp only [getL]
-    rcases h with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact Or.inl ⟨⟨by omega, h1⟩, ⟨by omega, h2⟩⟩
-    · exact Or.inr ⟨⟨by omega, h1⟩, ⟨by omega, h2⟩⟩
-
-/-! ## Every pair preferred to the next term is already used -/
-
-lemma Cblk (k r y : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 2) (hy : 1 ≤ y) (hne : y ≠ g k r)
-    (hb : (g k (r + 1) < y ∧ y < g k r) ∨ (g k r < g k (r + 1) ∧ y < g k (r + 1))) :
-    T (g k r) y < P k + r := by
-  have hg1 := g_le k r
-  have hg2 := g_le k (r + 1)
-  have hg0 := g_pos k r (by omega)
-  by_cases hm : max (g k r) y ≤ 2 * k + 1
-  · obtain ⟨_, h2⟩ := T_bound (g k r) y (Ne.symm hne) hg0 hy
-    have h3 : P ((max (g k r) y - 2) / 2 + 1) ≤ P k := P_mono (by omega)
-    omega
-  · rw [T_block k (g k r) y hk (by omega)]
-    suffices O k (min (g k r) y) (max (g k r) y) < r by omega
-    rcases g_pair k r hk hr with ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ |
-        ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ | ⟨hc, e1, e2⟩ <;>
-    (rw [e1, e2] at hb; rw [e1] at hne hm ⊢; unfold O; split_ifs <;> omega)
-
-lemma C_all (t : ℕ) (ht : 1 ≤ t) (y : ℕ) (hy : 1 ≤ y) (hne : y ≠ f t)
-    (hb : (f (t + 1) < y ∧ y < f t) ∨ (f t < f (t + 1) ∧ y < f (t + 1))) : T (f t) y < t := by
-  by_cases h3 : t ≤ 3
-  · have hf : f t = t := f_small h3
-    rw [hf] at hne hb ⊢
-    rcases Nat.lt_or_ge t 3 with h | h
-    · rw [f_small (show t + 1 ≤ 3 by omega)] at hb
-      obtain rfl : t = 2 := by omega
-      obtain rfl : y = 1 := by omega
-      decide
-    · have h4 : f (t + 1) = 1 := by
-        rw [show t + 1 = 4 by omega]
-        exact f4
-      rw [h4] at hb
-      obtain rfl : t = 3 := by omega
-      obtain rfl : y = 2 := by omega
-      decide
-  · obtain ⟨k, r, hk, hr, rfl⟩ := L_dec t (by omega)
-    rw [f_blk k r hk (by omega)] at hne hb ⊢
-    rw [f_blk' k r hk hr] at hb
-    exact Cblk k r y hk hr hy hne hb
-
-/-! ## The greedy step, and `pre t = L t` -/
 
 lemma nextTerm_eq (l : List ℕ) (x w : ℕ) (hx : l.getLastD 0 = x) (hw1 : 1 ≤ w) (hwx : w ≠ x)
     (hnew : ¬ IsAdj l x w)
@@ -366,101 +44,169 @@ lemma nextTerm_eq (l : List ℕ) (x w : ℕ) (hx : l.getLastD 0 = x) (hw1 : 1 �
     by_contra hc
     exact hyn (hbet y (by omega) (by omega) (Or.inr ⟨hxw, by omega⟩))
 
-lemma L_step (t : ℕ) (ht : 1 ≤ t) : nextTerm (L t) = f (t + 1) := by
-  obtain ⟨u, rfl⟩ : ∃ u, t = u + 1 := ⟨t - 1, by omega⟩
-  obtain ⟨hT, hne, h1, h2⟩ := L_e (u + 1) (by omega)
-  apply nextTerm_eq (L (u + 1)) (f (u + 1)) (f (u + 1 + 1)) (L_last u) h2 (Ne.symm hne)
-  · rw [L_used]
+lemma len (n) : (pre n).length = n := by
+  induction n <;> simp_all [pre]
+
+lemma get (i n x) : (pre n)[i]? = some x ↔ i < n ∧ b (i+1)=x := by
+  induction n with
+  | zero => simp [pre]
+  | succ n ih =>
+    rw [pre,List.getElem?_append,len]
+    split
+    · rw [ih]; omega
+    by_cases h : i=n
+    · subst i; simp [b,pre]
+    rw [List.getElem?_eq_none (by simp; omega)]
+    simp; omega
+
+-- At a block boundary the edges traversed form a complete graph.
+structure At (n x : ℕ) (E : ℕ → ℕ → Prop) : Prop where
+  pos : 0 < n
+  num : b n=x
+  adj : ∀ i j, 0 < i → 0 < j → i≠j → (IsAdj (pre n) i j ↔ E i j)
+
+lemma move (z) {n x} {E : ℕ → ℕ → Prop} (h : At n x E)
+    (ok : ∀ y, 0 < x ∧ 0 < z ∧ z≠x ∧ ¬ E x z ∧
+      (0 < y → y≠x → (z < y ∧ y < x ∨ x < z ∧ y < z) → E x y)) :
+    At (n+1) z (fun i j => E i j ∨ i=x ∧ j=z ∨ i=z ∧ j=x) := by
+  obtain ⟨hx,hz,ne,fr,_⟩ := ok 0
+  have hn := h.pos
+  have bn := h.num
+  have v : b (n+1) = z := by
+    simp [b,pre,hn.ne']
+    apply nextTerm_eq _ x z bn hz ne
+    · rwa [h.adj _ _ hx hz ne.symm]
+    exact fun y a b c => (h.adj _ _ hx a b.symm).mpr ((ok y).2.2.2.2 a b c)
+  refine ⟨by omega,v,?_⟩
+  intro i j a b c
+  rw [← h.adj i j a b c]
+  simp only [IsAdj,get]
+  constructor
+  · rintro ⟨t,r⟩
+    by_cases p : t+1=n
+    · rw [p,bn,v] at r
+      grind
+    exact .inl ⟨t,by grind⟩
+  rintro (⟨t,r⟩|r|r)
+  · exact ⟨t,by grind⟩
+  all_goals exact ⟨n-1,by rw [show n-1+1=n by omega,bn,v]; grind⟩
+
+def Full (k : ℕ) := At (P k) 1 fun i j => i≤2*k+1 ∧ j≤2*k+1
+
+lemma start : Full 0 := by
+  refine ⟨by decide,by simp [b,P,pre],?_⟩
+  intro i j l h p
+  simp [P,IsAdj,get]
+  <;> omega
+
+-- After returning to 1, the walk introduces the two new vertices
+-- and visits the old vertices in decreasing order, alternating sides.
+def E (k m i j : ℕ) := i≤2*k+3 ∧ j≤2*k+3 ∧
+  (i≤2*k+1 ∧ j≤2*k+1 ∨ m < i ∧ m < j ∨ i=1 ∧ j=2*k+2 ∨ i=2*k+2 ∧ j=1)
+
+def side (k t : ℕ) := 2*k+2+t%2
+
+set_option maxHeartbeats 1500000 in
+lemma block (k) (hk : 1 ≤ k) (h : Full k) :
+    Full (k+1) ∧ ∀ r, r ≤ 4*k+3 → b (P k + r) = g k r := by
+  unfold Full at h
+  have h1 := move (2*k+2) h (by intro; omega)
+  have h2 := move (2*k+1) h1 (by intro; omega)
+  have h3 := move (2*k+3) h2 (by intro; omega)
+  have h4 := move (2*k+2) h3 (by intro; omega)
+  have tail (t) (ht : t < 2*k) :
+      At (P k + 4 + 2*t) (side k t) (E k (2*k-t)) := by
+    induction t with
+    | zero =>
+      refine ⟨h4.pos,h4.num,?_⟩
+      intro i j l r p
+      rw [show P k+4+2*0=P k+4 by omega,h4.adj i j l r p]
+      unfold E; omega
+    | succ t ih =>
+      have a := move (2*k-t) (ih (by omega)) (by intro; unfold E side; omega)
+      have c := move (side k (t+1)) a (by intro; unfold E side; omega)
+      rw [show P k+4+2*(t+1) = P k+4+2*t+1+1 by omega]
+      refine ⟨c.pos,c.num,?_⟩
+      intro i j l r p
+      rw [c.adj i j l r p]
+      unfold E side; omega
+  have down (t) (ht : t < 2*k) := move (2*k-t) (tail t ht) (by intro; unfold E side; omega)
+  constructor
+  · have d := down (2*k-1) (by omega)
+    rw [show P k+4+2*(2*k-1)+1=P (k+1) by rw [P_succ];omega,
+      show 2*k-(2*k-1)=1 by omega] at d
+    refine ⟨d.pos,d.num,?_⟩
+    intro i j l r p
+    rw [d.adj i j l r p]
+    unfold E side; omega
+  intro r hr
+  unfold g
+  split_ifs
+  · subst r; exact h.num
+  · subst r; exact h1.num
+  · subst r; exact h2.num
+  · subst r; exact h3.num
+  · have e := (tail ((r-4)/2) (by omega)).num
+    rw [show P k+4+2*((r-4)/2)=P k+r by omega] at e
+    unfold side at e; omega
+  · have e := (tail ((r-4)/2) (by omega)).num
+    rw [show P k+4+2*((r-4)/2)=P k+r by omega] at e
+    unfold side at e; omega
+  have e := (down ((r-5)/2) (by omega)).num
+  rw [show P k+4+2*((r-5)/2)+1=P k+r by omega] at e
+  omega
+
+lemma first : b 1=1 ∧ b 2=2 ∧ b 3=3 ∧ Full 1 := by
+  have h := start
+  unfold Full at h
+  have u := move 2 h (by intro; omega)
+  have v := move 3 u (by intro; omega)
+  have w := move 1 v (by intro; omega)
+  refine ⟨h.num,u.num,v.num,w.pos,w.num,?_⟩
+  intro i j l r p
+  change IsAdj (pre (P 0+1+1+1)) i j ↔ _
+  rw [w.adj i j l r p]; omega
+
+lemma b_blk (k r) (hk : 1 ≤ k) (hr : r ≤ 4*k+3) : b (P k+r) = g k r := by
+  have H (k) (p : 1 ≤ k) : Full k := by
+    induction k, p using Nat.le_induction with
+    | base => exact first.2.2.2
+    | succ n hn ih => exact (block n hn ih).1
+  exact (block k hk (H k hk)).2 r hr
+
+lemma bound (k m) (hk : 1 ≤ k) (hm : 1 ≤ m) (le : m ≤ P k) : b m ≤ 2*k+1 := by
+  induction k, hk using Nat.le_induction with
+  | base =>
+    obtain ⟨a,b,c,h⟩ := first
+    have d := h.num
+    change m ≤ 4 at le
+    change OMA.S_oeis_a100036.b 4 = 1 at d
+    interval_cases m <;> omega
+  | succ k hk ih =>
+    by_cases h : m ≤ P k
+    · have := ih h; omega
+    rw [P_succ] at le
+    obtain ⟨r,rfl⟩ : ∃ r, m = P k+r := ⟨m-P k,by omega⟩
+    rw [b_blk k r hk (by omega)]
+    unfold g; split_ifs <;> omega
+
+lemma both (k) (hk : 1 ≤ k) :
+    a (2*k+2) = P k + 1 ∧ a (2*k+3) = P k + 3 := by
+  have u := b_blk k 1 hk (by omega)
+  have v := b_blk k 2 hk (by omega)
+  have w := b_blk k 3 hk (by omega)
+  simp [g] at u v w
+  constructor <;> apply IsLeast.csInf_eq
+  · refine ⟨⟨by omega,u⟩,?_⟩
+    rintro m ⟨l,r⟩
+    by_contra! h
+    have := bound k m hk l (by omega)
     omega
-  · intro y hy hyx hb
-    rw [L_used]
-    exact ⟨Ne.symm hyx, h1, hy, C_all (u + 1) (by omega) y hy hyx hb⟩
-
-lemma pre_eq : ∀ t, pre t = L t
-  | 0 => by simp [pre, L]
-  | t + 1 => by
-    have h : (if t = 0 then 1 else nextTerm (L t)) = f (t + 1) := by
-      rcases Nat.eq_zero_or_pos t with h0 | h0
-      · subst h0
-        simp [f1]
-      · have h0' : t ≠ 0 := by omega
-        rw [if_neg h0']
-        exact L_step t h0
-    rw [pre, pre_eq t, h, L_succ]
-
-lemma b_eq (n : ℕ) (hn : 1 ≤ n) : b n = f n := by
-  obtain ⟨u, rfl⟩ : ∃ u, n = u + 1 := ⟨n - 1, by omega⟩
-  unfold b
-  rw [pre_eq, L_last]
-
-lemma b_blk (k r : ℕ) (hk : 1 ≤ k) (hr : r ≤ 4 * k + 3) : b (P k + r) = g k r := by
-  have := P_ge k
-  rw [b_eq (P k + r) (by omega), f_blk k r hk hr]
-
-/-! ## A100036 -/
-
-/-- Up to the start of block `k`, every value is at most `2k+1`. -/
-lemma f_bound (k m : ℕ) (hm1 : 1 ≤ m) (hm : m ≤ P k) : f m ≤ 2 * k + 1 := by
-  by_cases h3 : m ≤ 3
-  · rw [f_small h3]
-    rcases Nat.eq_zero_or_pos k with h0 | h0
-    · subst h0
-      have : P 0 = 1 := rfl
-      omega
-    · omega
-  · obtain ⟨j, r, hj, hr, rfl⟩ := L_dec m (by omega)
-    rw [f_blk j r hj (by omega)]
-    rcases Nat.lt_or_ge j k with h | h
-    · have := g_le j r
-      omega
-    · rcases Nat.lt_or_ge k j with h' | h'
-      · have := P_lt h'
-        omega
-      · obtain rfl : j = k := by omega
-        obtain rfl : r = 0 := by omega
-        simp [g]
-
-lemma a_val (q v : ℕ) (hq1 : 1 ≤ q) (hq : b q = v) (hne : ∀ m, 1 ≤ m → m < q → b m ≠ v) :
-    a v = q := by
-  unfold a
-  apply IsLeast.csInf_eq
-  refine ⟨⟨hq1, hq⟩, ?_⟩
-  rintro m ⟨h1, h2⟩
-  by_contra hc
-  exact hne m h1 (by omega) h2
-
-lemma a_small (n : ℕ) (h1 : 1 ≤ n) (h3 : n ≤ 3) : a n = n := by
-  refine a_val n n h1 ?_ ?_
-  · rw [b_eq n h1, f_small h3]
-  · intro m hm1 hm hbm
-    rw [b_eq m hm1, f_small (show m ≤ 3 by omega)] at hbm
-    omega
-
-lemma a_even (j : ℕ) (hj : 1 ≤ j) : a (2 * j + 2) = P j + 1 := by
-  have hP := P_ge j
-  refine a_val (P j + 1) (2 * j + 2) (by omega) ?_ ?_
-  · rw [b_blk j 1 hj (by omega)]
-    simp [g]
-  · intro m hm1 hm hbm
-    rw [b_eq m hm1] at hbm
-    have := f_bound j m hm1 (by omega)
-    omega
-
-lemma a_odd (j : ℕ) (hj : 1 ≤ j) : a (2 * j + 3) = P j + 3 := by
-  have hP := P_ge j
-  refine a_val (P j + 3) (2 * j + 3) (by omega) ?_ ?_
-  · rw [b_blk j 3 hj (by omega)]
-    simp [g]
-  · intro m hm1 hm hbm
-    rcases Nat.lt_or_ge m (P j + 1) with h | h
-    · rw [b_eq m hm1] at hbm
-      have := f_bound j m hm1 (by omega)
-      omega
-    · rcases (show m = P j + 1 ∨ m = P j + 2 by omega) with rfl | rfl
-      · rw [b_blk j 1 hj (by omega)] at hbm
-        simp [g] at hbm
-      · rw [b_blk j 2 hj (by omega)] at hbm
-        simp [g] at hbm
+  refine ⟨⟨by omega,w⟩,?_⟩
+  rintro m ⟨l,r⟩
+  by_cases p : m ≤ P k
+  · have := bound k m hk l p; omega
+  grind
 
 lemma sum_succ (n : ℕ) :
     ∑ i ∈ Finset.Icc 1 (n + 1), d i = ∑ i ∈ Finset.Icc 1 n, d i + d (n + 1) :=
@@ -486,15 +232,23 @@ lemma sum_main (k : ℕ) :
     have hP := P_succ (k + 1)
     constructor <;> omega
 
+lemma a_small (n : ℕ) (h1 : 1 ≤ n) (h3 : n ≤ 3) : a n = n := by
+  obtain ⟨e,f,g,_⟩ := first
+  have h (m) (m1 : 1 ≤ m) (m3 : m ≤ 3) : b m = m := by interval_cases m <;> omega
+  apply IsLeast.csInf_eq
+  refine ⟨⟨h1,h n h1 h3⟩,?_⟩
+  rintro m ⟨p,q⟩
+  grind
+
 lemma a_formula (n : ℕ) (hn : 1 ≤ n) : a n = ∑ i ∈ Finset.Icc 1 n, d i := by
   rcases (show n ≤ 3 ∨ 4 ≤ n by omega) with h3 | h4
   · rw [a_small n hn h3]
     interval_cases n <;> decide
   · obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 2 * k + 4 ∨ n = 2 * k + 5 := ⟨(n - 4) / 2, by omega⟩
     · rw [(sum_main k).1, show 2 * k + 4 = 2 * (k + 1) + 2 by ring]
-      exact a_even (k + 1) (by omega)
+      exact (both (k+1) (by omega)).1
     · rw [(sum_main k).2, show 2 * k + 5 = 2 * (k + 1) + 3 by ring]
-      exact a_odd (k + 1) (by omega)
+      exact (both (k+1) (by omega)).2
 
 end OMA.A100036Proof
 

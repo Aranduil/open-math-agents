@@ -255,11 +255,13 @@ CONTRACT = 12           # docs/pr-ledger-put.md: every answer carries contract =
 COMPARES = 30           # r10: ancestry reads (REST compare) of merged PRs against the site's main per cycle, rotating
 COMPARE_TRIES = 4       # times one ancestry read is asked while GitHub has no diff for it ("temporarily unavailable due to
                         # heavy server load", on page 2 too). 28 Dec: asked again some seconds later it was answered;
-                        # the run's spacing puts 10, 20 and 40 s between the tries (Spacing.failed)
+                        # the run's spacing puts 10, 20 and 40 s between the tries (Spacing.unanswered)
 REST_FILES = 'REST pulls/{number}/files'      # r10 (P1-6): previous_filename of renames (GraphQL has only the new path)
 REST_HEAD = 'REST pulls/{number}'             # r11/r12 (P2): the head and base those REST pages belong to (GraphQL's)
 REST_COMPARE = 'REST compare/{base}...{head}'  # r10 (P1-8, P1-9): ancestry against the site's usable main
 REST_MAIN_DIFF = 'REST compare/main...{head} files'   # 28 Dec: what an open PR over LIST_FILES changes on today's main
+REST_FOLDERS = 'REST git/trees/{commit}: the ids of FOLDERS'   # 30 Dec: a comparison longer than its list (same_folders)
+FOLDERS = ('proofs', 'reductions', 'statements')
 COMPARE_FILES = 300     # GitHub's cap of a comparison's file list: a full one may be cut short (paths unknown)
 REST_MAIN = 'REST git/ref/heads/main'         # r18c: GitHub's live main head (main_tip: a re-run's stale GITHUB_SHA)
 EPOCH = datetime(2000, 1, 1, tzinfo=timezone.utc)
@@ -282,6 +284,9 @@ BOOTSTRAP_PAGE_EVERY = PAGE_EVERY   # (the sweep-speed r14 name)
 GITHUB_EVERY = 5.0      # seconds between GitHub request STARTS on average (wall clock, a token bucket of GITHUB_BURST):
 GITHUB_BURST = 3        # at most 3600 / 5 + 3 = 723 requests an hour, whatever the responses' speed (r10: 730 at 59k)
 GITHUB_BACKOFF = 300    # the spacing doubles after each failed GitHub read (a 429, a timeout), up to this; halves back
+SITE_EVERY = 0.75       # seconds from one site request's start to the next (site_post). Cloudflare blocks an address for 10 s
+                        # past 20 requests in 10 s to /api/queue (docs/site-submissions.md): 30 Dec 2026, three seeds of
+                        # 65 chunks sent without a pause got HTTP 429, each after a catch-up of 6 to 18 min
 SITE_BACKOFF = (30, 900)   # seconds a non-urgent site exchange waits after a busy one (429, 5xx, no answer): doubles
                            # up to the second; an invalidate (and its probe) never waits
 URGENT_SITE_CAP = 2 * HOURLY_SITE   # an invalidate (and its probe) is reserved against this, not HOURLY_SITE: counted,
@@ -519,13 +524,16 @@ class Spacing:
         self.monotonic, self.sleep, self.base, self.every, self.burst = monotonic, sleep, every, every, burst
         self.due = None     # the bucket's theoretical start time of the next request (GCRA)
         self.hold = None    # after a failure: no start before this
+        self.again = (None, 0, 0.0)   # the read GitHub had no diff for last, how often in a row, its next start
         self.end = end      # r17: the run's deadline (monotonic); None: unbounded
 
-    def wait(self):
+    def wait(self, asked=None):
         now = self.monotonic()
         if self.due is None:
             self.due = now
         start = max(self.due - (self.burst - 1) * self.every, self.hold or now)
+        if asked is not None and asked == self.again[0]:
+            start = max(start, self.again[2])
         if start > now and self.end is not None and start > self.end and self.every > self.base:
             raise ingest.Throttled(f'GitHub back-off ({self.every:.0f} s) outlasts the run: no more requests')
         if self.end is not None and max(start, now) >= self.end:   # r18 (review P2): the deadline bounds requests too
@@ -542,17 +550,29 @@ class Spacing:
     def succeeded(self):
         self.every, self.hold = max(self.base, self.every / 2), None
 
+    def unanswered(self, asked):
+        """GitHub answered that it has no diff for this read: only the same read waits (10, 20, 40 s). 30 Dec 2026: as a
+        failure, four such answers for one old merge slowed every later request to one in 80 s, and a run near its end
+        stopped as if throttled (exit 3: the next one waits up to 30 min, the site unknown meanwhile)."""
+        self.succeeded()
+        tries = self.again[1] + 1 if asked == self.again[0] else 1
+        self.again = (asked, tries, self.monotonic() + min(GITHUB_BACKOFF, self.base * 2 ** tries))
+
 
 def spaced(read, spacing):
     """read, each call started through spacing (Spacing): the run's every GitHub request."""
     def paced(repo, query, variables, root, budget):
-        spacing.wait()
+        asked = repr((query, variables))
+        spacing.wait(asked)
         try:
             got = read(repo, query, variables, root, budget)
         except ingest.OverBudget:   # refused before any request was made
             raise
         except (ingest.NotFound, RestNotFound):   # 27 Dec: GitHub answered (not found): no back-off for it
             spacing.succeeded()
+            raise
+        except DiffUnavailable:   # 30 Dec: so is this one
+            spacing.unanswered(asked)
             raise
         except (ingest.Throttled, RuntimeError, ValueError, OSError, subprocess.SubprocessError):
             spacing.failed()
@@ -643,7 +663,7 @@ class Pager:
 
 def github(repo, query, variables, root, budget):
     """Every GitHub read of the ledger: GraphQL (pr_ingest.graphql), or one of the REST reads (REST_FILES, REST_HEAD,
-    REST_COMPARE, REST_MAIN_DIFF, r18c: REST_MAIN), through the same budget, pauses and throttle marks."""
+    REST_COMPARE, REST_MAIN_DIFF, REST_FOLDERS, r18c: REST_MAIN), through the same budget, pauses and throttle marks."""
     if query == REST_FILES:
         return rest(root, budget, f"repos/{repo}/pulls/{int(variables['number'])}/files"
                                   f"?per_page=100&page={int(variables['page'])}")
@@ -661,7 +681,13 @@ def github(repo, query, variables, root, budget):
         if not (isinstance(variables.get('head'), str) and OID.fullmatch(variables['head'])):
             raise ValueError('compare: no commit id')
         return rest(root, budget, f"repos/{repo}/compare/main...{variables['head']}?per_page=1",   # (1 commit, all files)
-                    jq='{files: [.files[] | {filename, status, previous_filename}]}')
+                    jq='{files: [.files[] | {filename, status, previous_filename}], base: .merge_base_commit.sha}')
+    if query == REST_FOLDERS:
+        if not (isinstance(variables.get('commit'), str) and OID.fullmatch(variables['commit'])):
+            raise ValueError('tree: no commit id')
+        return rest(root, budget, f"repos/{repo}/git/trees/{variables['commit']}",
+                    jq='{truncated, n: (.tree | length), folders: [.tree[] | select(.path | IN(' + ', '.join(
+                        f'"{name}"' for name in FOLDERS) + ')) | {path, sha}]}')
     if query == REST_MAIN:
         return rest(root, budget, f'repos/{repo}/git/ref/heads/main', jq='{sha: .object.sha}')
     return ingest.graphql(repo, query, variables, root, budget)
@@ -826,12 +852,31 @@ def at_file_cap(repo, node, root, budget, read):
     return isinstance(last, list) and len(last) == 100
 
 
+def same_folders(repo, base, head, root, budget, read):
+    """True when FOLDERS, every path the ledger holds, have the same git ids in both commits: whatever else differs, no
+    file in them does. An answer that is not whole raises."""
+    seen = []
+    for commit in (base, head):
+        got = read(repo, REST_FOLDERS, dict(commit=commit), root, budget)
+        folders = got.get('folders') if isinstance(got, dict) else None
+        if got is None or not isinstance(folders, list) or got.get('truncated') is not False or not got.get('n'):
+            raise RuntimeError('tree: not whole')
+        ids = {f.get('path'): f.get('sha') for f in folders if isinstance(f, dict)}
+        if len(ids) != len(folders) or not all(
+                name in FOLDERS and isinstance(sha, str) and OID.fullmatch(sha) for name, sha in ids.items()):
+            raise RuntimeError('tree: a folder without its id')
+        seen.append(ids)
+    return seen[0] == seen[1]
+
+
 def main_diff(repo, node, root, budget, read, sleep):
     """The paths an open PR into main over the file cap changes on today's main (from its merge base with that main to its
     head: what merging it changes), a rename's old path too; None when that list may be incomplete or cannot be read.
     28 Dec 2026: #157303 changes one file, but GitHub counts from the main it was opened on, and its branch had taken in
     a later main since: 7,608 files, and the whole ledger stayed hidden. A main that moves on contains more of the
-    branch, never less, so the list read once holds until the PR changes (its updatedAt moves: it is read again)."""
+    branch, never less, so the list read once holds until the PR changes (its updatedAt moves: it is read again).
+    30 Dec, #334416: 13,592 files, all under research/. A list that may be cut short is [] when the ledger's own folders
+    are the same in the head and in that merge base (same_folders())."""
     if node.get('state', 'OPEN') != 'OPEN' or node.get('baseRefName', 'main') != 'main':
         return None
     for attempt in range(READ_TRIES):
@@ -846,7 +891,12 @@ def main_diff(repo, node, root, budget, read, sleep):
                 if not all(isinstance(name, str) and name for name in names):
                     raise RuntimeError('compare: a file without its path')
                 paths += names
-            return paths if len(files) < COMPARE_FILES else None
+            if len(files) < COMPARE_FILES:
+                return paths
+            base = got.get('base')
+            if not isinstance(base, str):
+                return None
+            return [] if same_folders(repo, base, node['headRefOid'], root, budget, read) else None
         except READ_ERRORS:
             if attempt + 1 < READ_TRIES:
                 sleep(retry_delay())
@@ -1587,9 +1637,21 @@ LIVE_SQL = '''SELECT r.* FROM merger_handoff.pr_ingest_pr r WHERE NOT EXISTS (SE
 # a PR the last complete sweep did not list, whose state and files were not read since (no gone row at observed_at)
 UNREAD_SQL = ('r.sweep < s.complete_sweep AND NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g '
               'WHERE g.pr = r.pr AND g.observed_at = r.observed_at)')
+# an open PR recorded over GitHub's file cap keeps the whole store 'hidden', and the next sweep may be days from it (29
+# Dec: about 10 PRs a cycle): reread_big() reads it again by number, at most once an hour (main_diff() may read it in full).
+# 30 Dec: so does one whose diff GitHub could not work out (#402983: two files, listed again some hours later)
+BIG_OPEN_SQL = ("SELECT coalesce(json_agg(r.pr ORDER BY r.pr), '[]') "
+                'FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
+                "WHERE s.complete_sweep >= 1 AND r.reason IN ('too-many-files', 'diff-unavailable') "
+                "AND r.observed_at < clock_timestamp() - interval '1 hour' "
+                'AND NOT EXISTS (SELECT FROM merger_handoff.pr_ingest_gone g '
+                'WHERE g.pr = r.pr AND g.observed_at = r.observed_at);')
+BIG_PER_CYCLE = 10
+BIG_TRIED = {}   # PR -> when this run last tried it (a failed read leaves observed_at as it was)
 VANISHED_SQL = ("SELECT coalesce(json_agg(x.pr ORDER BY x.pr), '[]') FROM (SELECT r.pr "
                 'FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
-                f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL} ORDER BY r.pr LIMIT {GONE_PER_CYCLE}) x;')
+                f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL} ORDER BY r.pr '
+                f'LIMIT {GONE_PER_CYCLE}) x;')
 VANISHED_LEFT_SQL = ('SELECT count(*) FROM merger_handoff.pr_ingest_pr r CROSS JOIN merger_handoff.pr_ingest_state s '
                      f'WHERE s.complete_sweep >= 1 AND {UNREAD_SQL};')
 
@@ -1613,8 +1675,9 @@ def pr_state(value, number):
 
 
 def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None, owner=None):
-    """Read the PRs the last complete sweep did not list (GONE_PER_CYCLE a cycle) by number, with their files, and
-    record them with their state. Returns their numbers. Any read that fails raises (the step fails: the site is
+    """Read the PRs the last complete sweep did not list, by number, with their files (GONE_PER_CYCLE a cycle), and
+    record them with their state; then the open ones over GitHub's file cap (reread_big()). Returns their numbers. Any
+    read of a vanished PR that fails raises (the step fails: the site is
     invalidated); until every vanished PR is read the store is not publishable (store_view: vanished-unread).
     28 Dec: read NODE_BATCH at a time with the catch-up's blob batch (blob_batch_on), and written every GONE_CHUNK:
     before, 200 of them took up to 17 min, and a run that reached its end lost those it had read. A write proves
@@ -1624,7 +1687,7 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
         return []
     numbers = json.loads(db(VANISHED_SQL))
     if not numbers:
-        return []
+        return reread_big(root, repo, budget, read, db, main, clock, sleep, owner)
     rows, done, states = [], [], {}
 
     def save():
@@ -1653,6 +1716,27 @@ def read_vanished(root, repo, budget, read, db, main, clock=utc_now, sleep=None,
     except READ_ERRORS:
         left = '?'
     print(f'PR ledger: vanished PRs read: {len(done)} ({states}), {left} left', flush=True)
+    return done + reread_big(root, repo, budget, read, db, main, clock, sleep, owner)
+
+
+def reread_big(root, repo, budget, read, db, main, clock, sleep, owner=None):
+    """Read the open PRs recorded over GitHub's file cap, or without a diff, again (BIG_OPEN_SQL), each at most once an
+    hour. Returns the numbers recorded. A read that fails fails no step: the PR keeps its record, which hides the store as before, and is
+    tried again an hour later. (A stop of the run, or a write that fails, stays one.)"""
+    done, now = [], clock()
+    due = [n for n in json.loads(db(BIG_OPEN_SQL)) if n not in BIG_TRIED or now - BIG_TRIED[n] >= timedelta(hours=1)]
+    for number in due[:BIG_PER_CYCLE]:
+        BIG_TRIED[number] = now
+        listed_at = certified_now(db, clock)
+        try:
+            node = read_nodes(repo, [number], root, budget, read, sleep).get(number)
+            row = record_of(repo, number, node, root, budget, read, listed_at, sleep)
+        except READ_ERRORS as error:
+            print(f"PR ledger: #{number}: over GitHub's file cap or without a diff, not read again ({type(error).__name__}): "
+                  'its record stays, next try in an hour', flush=True)
+            continue
+        record(db, main, [row], owner=owner)
+        done.append(number)
     return done
 
 
@@ -1804,7 +1888,9 @@ MAIN_STATE_SQL = ("SELECT json_build_object('verified', l.verified_main, "
                   "(SELECT g.pr, g.merge_oid AS oid FROM merger_handoff.pr_ingest_gone g "
                   'JOIN merger_handoff.pr_ingest_pr r ON r.pr = g.pr AND r.observed_at = g.observed_at '
                   "WHERE g.state = 'MERGED' AND g.retired_at IS NULL AND g.released_at IS NULL "
-                  f'ORDER BY g.retire_checked_at NULLS FIRST, g.pr LIMIT {COMPARES}) x), \'[]\')) '
+                  # 29 Dec: a merged PR whose paths are not all known keeps the whole store 'hidden' until it retires:
+                  # these first (12 waited behind thousands of others, and 0 to 4 retired a cycle)
+                  f'ORDER BY (r.reason IS NULL), g.retire_checked_at NULLS FIRST, g.pr LIMIT {COMPARES}) x), \'[]\')) '
                   'FROM merger_handoff.pr_ingest_ledger l WHERE l.singleton;')
 BIND_SQL = '''DO $bind$
 DECLARE
@@ -1828,7 +1914,8 @@ END $bind$;'''
 
 def main_state(db):
     """dict(verified: the last site main verified (None: none since 040), history: the store's bootstrap catch-up
-    committed, merged: [dict(pr, oid)] up to COMPARES unretired merged PRs, least recently checked first)."""
+    committed, merged: [dict(pr, oid)] up to COMPARES unretired merged PRs, those that keep the store hidden first,
+    then least recently checked first)."""
     return json.loads(db(MAIN_STATE_SQL))
 
 
@@ -1862,6 +1949,17 @@ def site_url(site=None):
     return f'{site}/api/queue'
 
 
+SITE_NEXT = [0.0]   # no site request starts before this (monotonic): one process, one address
+
+
+def site_turn(monotonic=time.monotonic, sleep=time.sleep):
+    """Wait until SITE_EVERY after the last site request's start: chunks, probes and invalidates alike."""
+    rest = SITE_NEXT[0] - monotonic()
+    if rest > 0:
+        sleep(rest)
+    SITE_NEXT[0] = monotonic() + SITE_EVERY
+
+
 def site_post(body, site=None, token=oidc_token):
     """POST {action: pr_ledger_put, oidc, ...body} to /api/queue; the answer's JSON, or SiteOff / SiteRefused /
     SiteConflict / SiteBusy (docs/pr-ledger-put.md section 5)."""
@@ -1871,6 +1969,7 @@ def site_post(body, site=None, token=oidc_token):
     except (OSError, ValueError, KeyError) as error:
         raise SiteBusy(f'OIDC token: {type(error).__name__}') from None
     req = urllib.request.Request(url, data=data, method='POST', headers={'Content-Type': 'application/json'})
+    site_turn()
     try:
         with urllib.request.urlopen(req, timeout=60) as answer:
             got = json.load(answer)
@@ -2369,7 +2468,7 @@ class Sender:
                 view, rows = snapshot(db, None if seed else dirty)
                 why = unpublishable(view)
                 if why == 'hidden':
-                    shown = ', '.join(f"#{h['pr']} ({h['reason']})" for h in view['hidden'][:5])
+                    shown = ', '.join(f"#{h['pr']} ({h['reason']})" for h in view['hidden'][:20])
                     print(f"PR ledger: {len(view['hidden'])} live PR(s) whose paths are not all known: {shown}",
                           flush=True)
                 if why:

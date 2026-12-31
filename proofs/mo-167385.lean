@@ -1,282 +1,531 @@
 import OMAStatements.S_mo_167385
-import Mathlib
 
 -- Credit: @evstki
-/-!
-# Cohen–Macaulayness of monoid algebras
 
-https://mathoverflow.net/questions/167385
--/
+open OMA.S_mo_167385
 
-namespace Mo167385
+namespace OMA.P_mo_167385
 
-open OMA.S_mo_167385 IsLocalRing RingTheory.Sequence
+open CategoryTheory Abelian Limits RingTheory.Sequence IsLocalRing Module Pointwise
 
-variable {R S : Type*} [CommRing R] [CommRing S]
+theorem dep_def_note : True := trivial
 
-private theorem cm_dim_one [IsNoetherianRing R] [IsDomain R] [Ring.KrullDimLE 1 R] :
-    IsCohenMacaulay R := by
-  refine ⟨inferInstance, ?_⟩
-  intro p hp
-  let A := Localization.AtPrime p
-  have hd := IsLocalization.AtPrime.ringKrullDim_eq_height p A
-  by_cases h : p = ⊥
-  · refine ⟨[], by simp, IsRegular.nil _ _, ?_⟩
-    rw [hd, Ideal.height_eq_zero_iff_eq_bot.mpr h]
-    simp
-  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot h
-  let y := algebraMap R A x
-  have hy : y ∈ maximalIdeal A := (IsLocalization.AtPrime.to_map_mem_maximal_iff A p x).2 hx
-  have hy0 : y ≠ 0 :=
-    (map_ne_zero_iff _ (IsLocalization.injective A p.primeCompl_le_nonZeroDivisors)).2 hx0
-  have hm : ∀ z ∈ [y], z ∈ maximalIdeal A := by simpa using hy
-  refine ⟨[y], hm, IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal A hm
-    ((isWeaklyRegular_singleton_iff A y).2 (.of_ne_zero hy0)), ?_⟩
-  have hu := (Ideal.height_le_ringKrullDim_of_ne_top hp.ne_top).trans
-    (Ring.krullDimLE_iff.mp (inferInstance : Ring.KrullDimLE 1 R))
-  have hl := Ideal.height_add_one_le_of_lt_of_isPrime (bot_lt_iff_ne_bot.mpr h)
-  rw [hd]
-  apply le_antisymm
-  · simpa using hu
-  · simpa [Ideal.height_eq_zero_iff_eq_bot.mpr (rfl : (⊥ : Ideal R) = ⊥)] using hl
+section depth
+universe u
+variable (L : Type u) [CommRing L] [IsLocalRing L]
 
-private def Witness (A : Type*) [CommRing A] : Prop :=
-  ∃ rs : List A, (∀ x ∈ rs, ¬IsUnit x) ∧ RingTheory.Sequence.IsRegular A rs ∧
-    ringKrullDim A = (rs.length : WithBot ℕ∞)
+abbrev kap : ModuleCat.{u} L := ModuleCat.of L (L ⧸ maximalIdeal L)
 
-private theorem flat_witness [Algebra R S] [Module.Flat R S] [IsNoetherianRing S]
-    (h : IsCohenMacaulay R)
-    (Q : Ideal S) [Q.IsPrime] (he : Q.height = (Q.under R).height) :
-    Witness (Localization.AtPrime Q) := by
-  let p := Q.under R
-  let A := Localization.AtPrime p
-  let B := Localization.AtPrime Q
-  let := Localization.AtPrime.algebraOfLiesOver p Q
-  have : IsLocalHom (algebraMap A B) := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact Localization.isLocalHom_localRingHom p Q (algebraMap R S) Ideal.LiesOver.over
-  obtain ⟨rs, hm, hr, hd⟩ := h.2 p
-  have hm' : ∀ y ∈ rs.map (algebraMap A B), y ∈ maximalIdeal B := by
-    intro y hy
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-    rw [← Ideal.mem_comap, maximalIdeal_comap]
-    exact hm x hx
-  refine ⟨_, hm', IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal B hm' ?_, ?_⟩
-  · apply (isWeaklyRegular_map_algebraMap_iff B B rs).2
-    exact ((TensorProduct.rid A B).isWeaklyRegular_congr rs).mp
-      hr.toIsWeaklyRegular.isWeaklyRegular_lTensor
-  rw [List.length_map, ← hd, IsLocalization.AtPrime.ringKrullDim_eq_height Q,
-    IsLocalization.AtPrime.ringKrullDim_eq_height p]
-  apply congrArg (fun n : ℕ∞ => (n : WithBot ℕ∞))
-  exact he
+def Dep (n : ℕ) (N : Type u) [AddCommGroup N] [Module L N] : Prop :=
+  ∀ i < n, Subsingleton (Ext (kap L) (ModuleCat.of L N) i)
 
-private theorem cm_flat [Algebra R S] [Module.Flat R S] [IsNoetherianRing S]
-    (h : IsCohenMacaulay R)
-    (he : ∀ Q : Ideal S, Q.IsPrime → Q.height = (Q.under R).height) :
-    IsCohenMacaulay S := by
-  refine ⟨inferInstance, ?_⟩
-  intro Q hQ
-  exact flat_witness h Q (he Q hQ)
+variable {L}
 
-private theorem cm_localization (M : Submonoid R) [Algebra R S] [IsLocalization M S]
-    (h : IsCohenMacaulay R) : IsCohenMacaulay S := by
-  have := IsLocalization.isNoetherianRing M S h.1
-  have := IsLocalization.flat S M
-  exact cm_flat h fun Q _ => (IsLocalization.height_under M Q).symm
+theorem dep_zero_mod {n : ℕ} {N : Type u} [AddCommGroup N] [Module L N] [Subsingleton N] :
+    Dep L n N := by
+  intro i _
+  refine (subsingleton_iff_forall_eq 0).mpr fun x => ?_
+  have h : (𝟙 (ModuleCat.of L N)) = 0 := by
+    ext y; exact Subsingleton.elim _ _
+  rw [← Ext.comp_mk₀_id x, h, Ext.mk₀_zero, Ext.comp_zero]
 
-private theorem cm_finite_flat [Algebra R S] [Module.Finite R S] [Module.Flat R S]
-    (h : IsCohenMacaulay R) : IsCohenMacaulay S := by
-  have := h.1
-  have := Algebra.FiniteType.isNoetherianRing R S
-  apply cm_flat h
-  intro Q hQ
-  let p := Q.under R
-  apply le_antisymm
-  · let f := PrimeSpectrum.comap (algebraMap R S)
-    have hf : StrictMono f := by
-      intro a b hab
-      exact Ideal.IsIntegral.comap_lt_comap (R := R) (I := a.asIdeal) (J := b.asIdeal) hab
-    let q : PrimeSpectrum S := ⟨Q, hQ⟩
-    exact (PrimeSpectrum.height_eq_orderHeight q).le.trans
-      ((Order.height_le_height_apply_of_strictMono f hf q).trans
-        (PrimeSpectrum.height_eq_orderHeight (f q)).ge)
-  · rw [Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown p Q]
-    exact le_self_add
+theorem dep_ses {n : ℕ} {A B C : Type u} [AddCommGroup A] [Module L A] [AddCommGroup B] [Module L B]
+    [AddCommGroup C] [Module L C] (f : A →ₗ[L] B) (g : B →ₗ[L] C) (hf : Function.Injective f)
+    (hg : Function.Surjective g) (h : Function.Exact f g) (hA : Dep L n A) (hC : Dep L n C) :
+    Dep L n B := by
+  intro i hi
+  let S : ShortComplex (ModuleCat.{u} L) :=
+    ModuleCat.shortComplexOfCompEqZero f g h.linearMap_comp_eq_zero
+  have hS : S.ShortExact :=
+    { exact := ModuleCat.shortComplex_exact _ h
+      mono_f := (ModuleCat.mono_iff_injective _).mpr hf
+      epi_g := (ModuleCat.epi_iff_surjective _).mpr hg }
+  have z1 := AddCommGrpCat.isZero_of_iff_subsingleton.mpr (hA i hi)
+  have z2 := AddCommGrpCat.isZero_of_iff_subsingleton.mpr (hC i hi)
+  exact AddCommGrpCat.subsingleton_of_isZero <| ShortComplex.Exact.isZero_of_both_zeros
+    (Ext.covariant_sequence_exact₂' (kap L) hS i) (z1.eq_zero_of_src _) (z2.eq_zero_of_tgt _)
 
-private theorem cm_finite_monoid (k M : Type*) [CommRing k] [IsDedekindDomain k]
-    [CommMonoid M] [Finite M] : IsCohenMacaulay (MonoidAlgebra k M) :=
-  cm_finite_flat (R := k) cm_dim_one
+theorem dep_equiv {n : ℕ} {A B : Type u} [AddCommGroup A] [Module L A] [AddCommGroup B] [Module L B]
+    (e : A ≃ₗ[L] B) (h : Dep L n A) : Dep L n B :=
+  dep_ses (C := PUnit.{u+1}) e.toLinearMap 0 e.injective (fun _ => ⟨0, Subsingleton.elim _ _⟩)
+    (fun y => ⟨fun _ => ⟨e.symm y, by simp⟩, fun _ => rfl⟩) h dep_zero_mod
 
-private theorem noetherian (k : Type*) [CommRing k] [IsNoetherianRing k]
-    {G : Type*} [CommGroup G] (M : Submonoid G)
-    (h : ∃ s : Finset G, Submonoid.closure (s : Set G) = M) :
-    IsNoetherianRing (MonoidAlgebra k M) := by
-  have := (Monoid.fg_iff_submonoid_fg M).2 h
-  exact Algebra.FiniteType.isNoetherianRing k _
+theorem dep_smul {n : ℕ} {N : Type u} [AddCommGroup N] [Module L N] {x : L}
+    (hx : x ∈ maximalIdeal L) (reg : IsSMulRegular N x) (h : Dep L n (QuotSMulTop x N)) :
+    Dep L (n + 1) N := by
+  have hk : x ∈ Module.annihilator L (kap L) := by
+    change x ∈ Module.annihilator L (L ⧸ maximalIdeal L)
+    rwa [Ideal.annihilator_quotient]
+  intro i hi
+  match i with
+  | 0 =>
+    have : Subsingleton ((kap L) →ₗ[L] N) := by
+      refine (subsingleton_iff_forall_eq 0).mpr fun f => ?_
+      ext y
+      apply reg
+      change x • f _ = x • 0
+      rw [← map_smul, Module.mem_annihilator.mp hk, map_zero, smul_zero]
+    exact (Ext.addEquiv₀.trans ModuleCat.homAddEquiv).subsingleton
+  | i + 1 =>
+    let g := (AddCommGrpCat.ofHom ((Ext.mk₀ (ModuleCat.smulShortComplex (ModuleCat.of L N) x).f).postcomp
+      (kap L) (add_zero (i + 1))))
+    have mono_g : Mono g := by
+      apply (Ext.covariant_sequence_exact₁' (kap L)
+        (IsSMulRegular.smulShortComplex_shortExact (M := ModuleCat.of L N) reg) i (i + 1)
+        rfl).mono_g ((AddCommGrpCat.isZero_of_iff_subsingleton.mpr ?_).eq_zero_of_src _)
+      exact h i (by omega)
+    have zero_g : g = 0 := Ext.postcomp_smul_id_eq_zero_of_mem_annihilator hk (i + 1)
+    exact AddCommGrpCat.subsingleton_of_isZero (IsZero.of_mono_eq_zero _ zero_g)
 
-private theorem cm_equiv (e : R ≃+* S) (h : IsCohenMacaulay R) : IsCohenMacaulay S := by
-  let := e.toRingHom.toAlgebra
-  let f := (AlgEquiv.ofBijective (Algebra.ofId R S) e.bijective).toLinearEquiv
-  have := Module.Free.of_equiv f
-  have := Module.Finite.equiv f
-  exact cm_finite_flat h
+theorem dep_of_reg (rs : List L) : ∀ {N : Type u} [AddCommGroup N] [Module L N],
+    (∀ x ∈ rs, x ∈ maximalIdeal L) → IsWeaklyRegular N rs → Dep L rs.length N := by
+  induction rs with
+  | nil => intro N _ _ _ _ i hi; simp at hi
+  | cons x rs ih =>
+    intro N _ _ hm hr
+    rw [isWeaklyRegular_cons_iff] at hr
+    exact dep_smul (hm x (by simp)) hr.1 (ih (fun y hy => hm y (by simp [hy])) hr.2)
 
-variable {G L T : Type*} [CommGroup G] [CommGroup L] [CommGroup T]
+theorem reg_of_dep [IsNoetherianRing L] {n : ℕ} {N : Type u} [AddCommGroup N] [Module L N]
+    [Module.Finite L N] [Nontrivial N] (h : Dep L n N) :
+    ∃ rs : List L, rs.length = n ∧ (∀ x ∈ rs, x ∈ maximalIdeal L) ∧ IsRegular N rs := by
+  have lt : maximalIdeal L • (⊤ : Submodule L N) < ⊤ :=
+    (Submodule.top_ne_ideal_smul_of_le_jacobson_annihilator
+      (maximalIdeal_le_jacobson _)).symm.lt_top
+  have hs : Module.support L (kap L) = PrimeSpectrum.zeroLocus (maximalIdeal L) := by
+    change Module.support L (L ⧸ maximalIdeal L) = _
+    rw [Module.support_eq_zeroLocus, Ideal.annihilator_quotient]
+  haveI : Module.Finite L (ModuleCat.of L N) := inferInstanceAs (Module.Finite L N)
+  haveI : Module.Finite L (kap L) := inferInstanceAs (Module.Finite L (L ⧸ maximalIdeal L))
+  exact ModuleCat.exists_isRegular_of_exists_subsingleton_ext (maximalIdeal L) n
+    (ModuleCat.of L N) lt (kap L) hs h
 
-private def Saturated (M : Submonoid G) : Prop :=
-  ∀ (x : G) (n : ℕ), 0 < n → x ^ n ∈ M → x ∈ M
+theorem supportDim_ses {n : WithBot ℕ∞} {A B C : Type u} [AddCommGroup A] [Module L A]
+    [AddCommGroup B] [Module L B]
+    [AddCommGroup C] [Module L C] (f : A →ₗ[L] B) (g : B →ₗ[L] C) (hf : Function.Injective f)
+    (hg : Function.Surjective g) (h : Function.Exact f g) (hA : supportDim L A ≤ n)
+    (hC : supportDim L C ≤ n) : supportDim L B ≤ n := by
+  have hs := Module.support_of_exact h hf hg
+  refine iSup_le fun p => ?_
+  have key : ∀ (D : Type u) [AddCommGroup D] [Module L D], p.head.1 ∈ Module.support L D →
+      ((p.length : ℕ∞) : WithBot ℕ∞) ≤ supportDim L D := by
+    intro D _ _ hD
+    let q : LTSeries (Module.support L D) := LTSeries.mk p.length
+      (fun i => ⟨(p i).1, Module.mem_support_mono (LTSeries.head_le p i) hD⟩)
+      (fun i j hij => p.strictMono hij)
+    exact Order.LTSeries.length_le_krullDim q
+  have h0 : p.head.1 ∈ Module.support L A ∪ Module.support L C := hs ▸ p.head.2
+  rcases h0 with h0 | h0
+  · exact (key A h0).trans hA
+  · exact (key C h0).trans hC
 
-private theorem cm_split (k : Type*) [CommRing k] [Finite T]
-    (e : G ≃* L × T) (M : Submonoid G) (hf : M.FG) (hg : Subgroup.closure (M : Set G) = ⊤)
-    (hs : Saturated M)
-    (h : ∀ N : Submonoid L, N.FG → Subgroup.closure (N : Set L) = ⊤ → Saturated N →
-      IsCohenMacaulay (MonoidAlgebra k N)) :
-    IsCohenMacaulay (MonoidAlgebra k M) := by
-  let f := (MonoidHom.fst L T).comp e.toMonoidHom
-  let N := M.map f
-  have surj : Function.Surjective f := fun x => ⟨e.symm (x, 1), by simp [f]⟩
-  have ker : ∀ x, f x = 1 → x ∈ M := by
-    intro x hx
-    apply hs x (orderOf (e x).2) (orderOf_pos _)
-    suffices x ^ orderOf (e x).2 = 1 by rw [this]; exact M.one_mem
-    apply e.injective
-    rw [map_pow, map_one]
-    change (e x).1 = 1 at hx
-    exact Prod.ext (by simp [hx]) (pow_orderOf_eq_one _)
-  have mem : ∀ x, f x ∈ N ↔ x ∈ M := by
-    intro x
-    refine ⟨?_, fun hx => ⟨x, hx, rfl⟩⟩
-    rintro ⟨y, hy, he⟩
-    simpa using M.mul_mem (ker (x / y) (by simp [he])) hy
-  have sat : Saturated N := by
-    intro x n hn hx
-    obtain ⟨y, rfl⟩ := surj x
-    rw [← map_pow, mem] at hx
-    exact (mem y).2 (hs y n hn hx)
-  have gen : Subgroup.closure (N : Set L) = ⊤ := by
-    change Subgroup.closure (f '' (M : Set G)) = ⊤
-    rw [← MonoidHom.map_closure, hg]
-    exact Subgroup.map_top_of_surjective f surj
-  have hn := h N (hf.map f) gen sat
-  let g : M →* T × N :=
-    { toFun := fun x => ((e x).2, ⟨f x, (mem x).2 x.property⟩)
-      map_one' := Prod.ext (by simp) (Subtype.ext (map_one f))
-      map_mul' := fun x y => Prod.ext (by simp) (Subtype.ext (map_mul f x.val y.val)) }
-  have bij : Function.Bijective g := by
+end depth
+
+section cm
+universe u
+variable {R : Type u} [CommRing R] (P : Ideal R) [P.IsPrime]
+
+def CMn (n : ℕ) (N : Type u) [AddCommGroup N] [Module R N] : Prop :=
+  Dep (Localization.AtPrime P) n (LocalizedModule P.primeCompl N) ∧
+    supportDim (Localization.AtPrime P) (LocalizedModule P.primeCompl N) ≤ (n : ℕ∞)
+
+variable {P}
+
+noncomputable abbrev lm {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (P : Ideal R) [P.IsPrime] (f : A →ₗ[R] B) :
+    LocalizedModule P.primeCompl A →ₗ[Localization.AtPrime P] LocalizedModule P.primeCompl B :=
+  LocalizedModule.map P.primeCompl f
+
+theorem lm_mk {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (f : A →ₗ[R] B) (a : A) (s : P.primeCompl) :
+    lm P f (LocalizedModule.mk a s) = LocalizedModule.mk (f a) s := by
+  simp [lm, LocalizedModule.map_mk]
+
+theorem lm_inj {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (f : A →ₗ[R] B) (hf : Function.Injective f) : Function.Injective (lm P f) :=
+  LocalizedModule.map_injective P.primeCompl f hf
+
+theorem lm_surj {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (f : A →ₗ[R] B) (hf : Function.Surjective f) : Function.Surjective (lm P f) :=
+  LocalizedModule.map_surjective P.primeCompl f hf
+
+theorem lm_exact {A B C : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    [AddCommGroup C] [Module R C]
+    (f : A →ₗ[R] B) (g : B →ₗ[R] C) (h : Function.Exact f g) :
+    Function.Exact (lm P f) (lm P g) :=
+  LocalizedModule.map_exact P.primeCompl f g h
+
+theorem CMn_ses {n : ℕ} {A B C : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    [AddCommGroup C] [Module R C] (f : A →ₗ[R] B) (g : B →ₗ[R] C) (hf : Function.Injective f)
+    (hg : Function.Surjective g) (h : Function.Exact f g) (hA : CMn P n A) (hC : CMn P n C) :
+    CMn P n B :=
+  ⟨dep_ses (lm P f) (lm P g) (lm_inj f hf) (lm_surj g hg) (lm_exact f g h) hA.1 hC.1,
+   supportDim_ses (lm P f) (lm P g) (lm_inj f hf) (lm_surj g hg) (lm_exact f g h) hA.2 hC.2⟩
+
+theorem CMn_zero {n : ℕ} {N : Type u} [AddCommGroup N] [Module R N]
+    (h : ∀ y : N, ∃ s ∈ P.primeCompl, s • y = 0) : CMn P n N := by
+  haveI : Subsingleton (LocalizedModule P.primeCompl N) :=
+    LocalizedModule.subsingleton_iff.mpr h
+  exact ⟨dep_zero_mod, by rw [supportDim_eq_bot_of_subsingleton]; exact bot_le⟩
+
+theorem CMn_congr {n : ℕ} {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (e : LocalizedModule P.primeCompl A ≃ₗ[Localization.AtPrime P] LocalizedModule P.primeCompl B)
+    (h : CMn P n A) : CMn P n B :=
+  ⟨dep_equiv e h.1, by rw [← supportDim_eq_of_equiv e]; exact h.2⟩
+
+noncomputable def lmEquiv {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (f : A →ₗ[R] B) (hf : Function.Injective f)
+    (h : ∀ b : B, ∃ s ∈ P.primeCompl, ∃ a, f a = s • b) :
+    LocalizedModule P.primeCompl A ≃ₗ[Localization.AtPrime P] LocalizedModule P.primeCompl B :=
+  LinearEquiv.ofBijective (lm P f) ⟨lm_inj f hf, by
+    intro y
+    induction y using LocalizedModule.induction_on with
+    | _ b t =>
+      obtain ⟨s, hs, a, ha⟩ := h b
+      refine ⟨LocalizedModule.mk a (⟨s, hs⟩ * t), ?_⟩
+      rw [lm_mk, ha]
+      exact LocalizedModule.mk_cancel_common_left ⟨s, hs⟩ t b⟩
+
+theorem CMn_equiv {n : ℕ} {A B : Type u} [AddCommGroup A] [Module R A] [AddCommGroup B] [Module R B]
+    (e : A ≃ₗ[R] B) (h : CMn P n A) : CMn P n B :=
+  CMn_congr (lmEquiv e.toLinearMap e.injective
+    (fun b => ⟨1, P.primeCompl.one_mem, e.symm b, by simp⟩)) h
+
+theorem CMn_smul {n : ℕ} {N Q : Type u} [AddCommGroup N] [Module R N] [AddCommGroup Q] [Module R Q]
+    [Module.Finite R N] [IsNoetherianRing R]
+    {x : R} (hx : x ∈ P) (hreg : ∀ y : N, x • y = 0 → y = 0) (g : N →ₗ[R] Q)
+    (hg : Function.Surjective g) (hker : ∀ y, g y = 0 ↔ ∃ z, x • z = y) (h : CMn P n Q) :
+    CMn P (n + 1) N := by
+  set x' := algebraMap R (Localization.AtPrime P) x with hx'
+  have hxm : x' ∈ maximalIdeal (Localization.AtPrime P) :=
+    (IsLocalization.AtPrime.to_map_mem_maximal_iff (Localization.AtPrime P) P x).mpr hx
+  let m : N →ₗ[R] N := LinearMap.lsmul R N x
+  have hmap : ∀ y, lm P m y = x' • y := by
+    intro y
+    induction y using LocalizedModule.induction_on with
+    | _ b t =>
+      rw [lm_mk, hx', algebraMap_smul, LocalizedModule.smul'_mk]; rfl
+  have hinj : Function.Injective (lm P m) := lm_inj m (by
+    rw [injective_iff_map_eq_zero]; exact hreg)
+  have hreg' : IsSMulRegular (LocalizedModule P.primeCompl N) x' := by
+    intro a b hab
+    apply hinj
+    rw [hmap, hmap]; exact hab
+  have hex : Function.Exact (lm P m) (lm P g) := lm_exact m g (fun y => by
+    rw [hker]; rfl)
+  have hk : x' • (⊤ : Submodule (Localization.AtPrime P) (LocalizedModule P.primeCompl N))
+      = LinearMap.ker (lm P g) := by
+    ext y
+    rw [Submodule.mem_smul_pointwise_iff_exists, LinearMap.mem_ker, hex y]
     constructor
-    · intro x y he
-      exact Subtype.ext (e.injective (Prod.ext (congrArg (fun z : T × N => z.2.val) he)
-        (congrArg Prod.fst he)))
-    · rintro ⟨t, x⟩
-      let y := e.symm (x.val, t)
-      have hy : e y = (x.val, t) := e.apply_symm_apply _
-      have fy : f y = x.val := congrArg Prod.fst hy
-      exact ⟨⟨y, (mem y).1 (fy.symm ▸ x.property)⟩,
-        Prod.ext (congrArg Prod.snd hy) (Subtype.ext fy)⟩
-  let a := (MonoidAlgebra.mapDomainRingEquiv k (MulEquiv.ofBijective g bij)).trans
-    MonoidAlgebra.curryRingEquiv
-  exact cm_equiv a.symm (cm_finite_flat hn)
+    · rintro ⟨z, -, hz⟩; exact ⟨z, by rw [hmap, hz]⟩
+    · rintro ⟨z, hz⟩; exact ⟨z, trivial, by rw [← hmap, hz]⟩
+  let e : QuotSMulTop x' (LocalizedModule P.primeCompl N) ≃ₗ[Localization.AtPrime P]
+      LocalizedModule P.primeCompl Q :=
+    (Submodule.quotEquivOfEq _ _ hk).trans
+      (LinearMap.quotKerEquivOfSurjective (lm P g) (lm_surj g hg))
+  haveI : Module.Finite (Localization.AtPrime P) (LocalizedModule P.primeCompl N) :=
+    Module.Finite.of_isLocalizedModule P.primeCompl (LocalizedModule.mkLinearMap P.primeCompl N)
+  refine ⟨dep_smul hxm hreg' (dep_equiv e.symm h.1), ?_⟩
+  refine (supportDim_le_supportDim_quotSMulTop_succ hxm).trans ?_
+  rw [supportDim_eq_of_equiv e]
+  have := add_le_add_left h.2 (1 : WithBot ℕ∞)
+  push_cast
+  first
+  | exact this
+  | exact add_le_add h.2 le_rfl
 
-private theorem reduce_to_lattice (k : Type*) [CommRing k]
-    (h : ∀ (ι : Type) [Fintype ι] (N : Submonoid (ι → Multiplicative ℤ)), N.FG →
-      Subgroup.closure (N : Set (ι → Multiplicative ℤ)) = ⊤ → Saturated N → IsCohenMacaulay (MonoidAlgebra k N))
-    (M : Submonoid G) (hf : M.FG) (hg : Subgroup.closure (M : Set G) = ⊤)
-    (hs : Saturated M) : IsCohenMacaulay (MonoidAlgebra k M) := by
-  have : Group.FG G := by
-    obtain ⟨s, he⟩ := hf
-    refine Group.fg_iff.mpr ⟨s, top_unique ?_, s.finite_toSet⟩
-    rw [← hg, Subgroup.closure_le]
-    change M ≤ (Subgroup.closure (s : Set G)).toSubmonoid
-    rw [← he, Submonoid.closure_le]
-    exact Subgroup.subset_closure
-  obtain ⟨ι, j, _, _, p, hp, n, ⟨e⟩⟩ := CommGroup.equiv_free_prod_prod_multiplicative_zmod G
-  have : ∀ i, NeZero (p i ^ n i) := fun i => ⟨pow_ne_zero _ (hp i).ne_zero⟩
-  exact cm_split k e M hf hg hs (h j)
+/-- final extraction -/
+theorem cm_of_CMn [IsNoetherianRing R] {n : ℕ} (h : CMn P n R) :
+    ∃ rs : List (Localization.AtPrime P),
+        (∀ x ∈ rs, x ∈ IsLocalRing.maximalIdeal (Localization.AtPrime P)) ∧
+          RingTheory.Sequence.IsRegular (Localization.AtPrime P) rs ∧
+          ringKrullDim (Localization.AtPrime P) = (rs.length : WithBot ℕ∞) := by
+  let e : LocalizedModule P.primeCompl R ≃ₗ[Localization.AtPrime P] Localization.AtPrime P :=
+    (IsLocalizedModule.iso P.primeCompl
+      (Algebra.linearMap R (Localization.AtPrime P))).extendScalarsOfIsLocalization P.primeCompl _
+  have h1 := dep_equiv e h.1
+  have h2 := h.2
+  rw [supportDim_eq_of_equiv e, supportDim_self_eq_ringKrullDim] at h2
+  obtain ⟨rs, hl, hm, hr⟩ := reg_of_dep h1
+  refine ⟨rs, hm, hr, le_antisymm (hl ▸ h2) ?_⟩
+  have := ringKrullDim_add_length_eq_ringKrullDim_of_isRegular rs hr
+  rw [← this]
+  haveI : Nontrivial (Localization.AtPrime P ⧸ Ideal.ofList rs) := by
+    apply Ideal.Quotient.nontrivial_iff.mpr
+    intro htop
+    apply hr.top_ne_smul
+    rw [htop]; simp
+  have h0 : (0 : WithBot ℕ∞) ≤ ringKrullDim (Localization.AtPrime P ⧸ Ideal.ofList rs) :=
+    ringKrullDim_nonneg_of_nontrivial
+  calc (rs.length : WithBot ℕ∞) = 0 + rs.length := (zero_add _).symm
+    _ ≤ _ := by gcongr
 
-private theorem transport (e : R ≃+* S) (h : Witness R) : Witness S := by
-  obtain ⟨rs, hm, hr, hd⟩ := h
-  refine ⟨rs.map e, ?_, ?_, by rw [← ringKrullDim_eq_of_ringEquiv e, hd, List.length_map]⟩
-  · intro y hy hu
-    obtain ⟨x, hx, rfl⟩ := List.mem_map.mp hy
-    exact hm x hx (by simpa using hu.map e.symm)
-  · apply (AddEquiv.isRegular_congr (e := e.toAddEquiv) (as := rs) ?_).mp hr
-    exact List.forall₂_map_right_iff.mpr (List.forall₂_same.mpr fun x _ y => map_mul e x y)
+end cm
+section base
+universe u v w
 
-open scoped Pointwise
-private theorem lift_regular [IsNoetherianRing R] [IsLocalRing R] {x : R}
-    (hx : x ∈ maximalIdeal R) (reg : IsSMulRegular R x)
-    (h : Witness (R ⧸ Ideal.span {x})) : Witness R := by
-  let I := Ideal.span {x}
-  let f := Ideal.Quotient.mk I
-  obtain ⟨rs, hm, hr, hd⟩ := h
-  obtain ⟨l, rfl⟩ := (List.map_surjective_iff.mpr (show Function.Surjective f from
-    Ideal.Quotient.mk_surjective)) rs
-  refine ⟨x :: l, ?_, ?_, ?_⟩
-  · intro y hy
-    rcases List.mem_cons.mp hy with rfl | hy
-    · exact hx
-    · exact fun hu => hm _ (List.mem_map_of_mem hy) (hu.map f)
-  · have eq : x • (⊤ : Ideal R) = I := by simp [I, ← Submodule.ideal_span_singleton_smul]
-    refine (isRegular_cons_iff R x l).2 ⟨reg, ?_⟩
-    let e := Submodule.quotEquivOfEq _ _ eq
-    apply (e.isRegular_congr l).mpr
-    apply (AddEquiv.isRegular_congr (e := AddEquiv.refl (R ⧸ I)) (bs := l.map f) ?_).mpr hr
-    exact List.forall₂_map_right_iff.mpr (List.forall₂_same.mpr fun a _ b =>
-      (algebraMap_smul (R ⧸ I) a b).symm)
-  · rw [← ringKrullDim_quotient_span_singleton_succ_eq_ringKrullDim reg hx, hd]
-    simp
-
-private theorem local_witness [IsLocalRing R] (h : IsCohenMacaulay R) : Witness R := by
-  let m := maximalIdeal R
-  have hu : m.primeCompl ≤ IsUnit.submonoid R := fun _ hx =>
-    Classical.byContradiction fun hn => hx hn
-  exact transport (IsLocalization.atUnits R m.primeCompl
-    (S := Localization.AtPrime m) hu).symm.toRingEquiv (h.2 m)
-
-open Polynomial Ideal in
-private theorem polynomial_witness [IsLocalRing R] (h : IsCohenMacaulay R)
-    (p : Ideal R[X]) [p.IsPrime] (max : p.comap C = maximalIdeal R) :
-    Witness (Localization.AtPrime p) := by
+theorem isCM_equiv {A : Type u} {B : Type v} [CommRing A] [CommRing B] (e : A ≃+* B)
+    (h : IsCohenMacaulay A) : IsCohenMacaulay B := by
   have := h.1
-  by_cases eq : p = (maximalIdeal R).map C
-  · apply flat_witness h
-    change p.height = (p.comap C).height
-    rw [max, eq, height_map_C]
-  have hm : (p.comap C).IsMaximal := max.symm ▸ maximalIdeal.isMaximal R
-  obtain ⟨f, hf, he⟩ := Polynomial.exists_monic_span_sup_map_eq R p hm (by simpa [max])
-  have hp : f ∈ p := by
-    rw [he]
-    exact Ideal.mem_sup_right (Ideal.subset_span (Set.mem_singleton f))
-  let B := Localization.AtPrime p
-  have := hf.free_quotient
-  have := hf.finite_quotient
-  have hc : IsCohenMacaulay (R[X] ⧸ Ideal.span {f}) := cm_finite_flat h
-  apply lift_regular ((IsLocalization.AtPrime.to_map_mem_maximal_iff B p f).2 hp)
-    (IsSMulRegular.of_flat (S := B) hf.isRegular.left)
-  have hw := cm_localization (S := B ⧸ (Ideal.span {f}).map (algebraMap R[X] B))
-    (Algebra.algebraMapSubmonoid (R[X] ⧸ Ideal.span {f}) p.primeCompl) hc
-  rw [Ideal.map_span, Set.image_singleton] at hw
-  have hn : Ideal.span {algebraMap R[X] B f} ≠ ⊤ := by
-    apply Ideal.span_singleton_eq_top.not.mpr
-    exact (IsLocalization.AtPrime.to_map_mem_maximal_iff B p f).2 hp
-  have := Ideal.Quotient.nontrivial_iff.mpr hn
-  have := IsLocalRing.of_surjective' (Ideal.Quotient.mk (Ideal.span {algebraMap R[X] B f}))
-    Ideal.Quotient.mk_surjective
-  exact local_witness hw
+  refine ⟨isNoetherianRing_of_ringEquiv A e, fun p hp => ?_⟩
+  obtain ⟨rs, hm, hr, hd⟩ := h.2 (p.comap e)
+  let f : Localization.AtPrime (p.comap e) ≃+* Localization.AtPrime p :=
+    IsLocalization.ringEquivOfRingEquiv
+      (Localization.AtPrime (p.comap e)) (Localization.AtPrime p) e (e.map_primeCompl_comap_eq p)
+  refine ⟨rs.map f, ?_, ?_, ?_⟩
+  · intro x hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    have := hm y hy
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at this ⊢
+    rwa [MulEquiv.isUnit_map]
+  · refine (AddEquiv.isRegular_congr (e := f.toAddEquiv) (as := rs) (bs := rs.map f) ?_).mp hr
+    rw [List.forall₂_map_right_iff, List.forall₂_same]
+    intro r _ x
+    exact map_mul f r x
+  · rw [← ringKrullDim_eq_of_ringEquiv f, hd, List.length_map]
 
-open Polynomial Ideal in
-private theorem cm_polynomial (h : IsCohenMacaulay R) : IsCohenMacaulay R[X] := by
+/-- change of presentation of the local ring -/
+theorem cm_local_equiv {A : Type u} {B : Type v} [CommRing A] [CommRing B] [IsLocalRing A]
+    [IsLocalRing B] (f : A ≃+* B)
+    (h : ∃ rs : List A, (∀ x ∈ rs, x ∈ maximalIdeal A) ∧ IsRegular A rs ∧
+      ringKrullDim A = (rs.length : WithBot ℕ∞)) :
+    ∃ rs : List B, (∀ x ∈ rs, x ∈ maximalIdeal B) ∧ IsRegular B rs ∧
+      ringKrullDim B = (rs.length : WithBot ℕ∞) := by
+  obtain ⟨rs, hm, hr, hd⟩ := h
+  refine ⟨rs.map f, ?_, ?_, ?_⟩
+  · intro x hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    have := hm y hy
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at this ⊢
+    rwa [MulEquiv.isUnit_map]
+  · refine (AddEquiv.isRegular_congr (e := f.toAddEquiv) (as := rs) (bs := rs.map f) ?_).mp hr
+    rw [List.forall₂_map_right_iff, List.forall₂_same]
+    intro r _ x
+    exact map_mul f r x
+  · rw [← ringKrullDim_eq_of_ringEquiv f, hd, List.length_map]
+
+theorem isCM_localization {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
+    (S : Submonoid A) [IsLocalization S B] (h : IsCohenMacaulay A) : IsCohenMacaulay B := by
   have := h.1
-  refine ⟨inferInstance, ?_⟩
-  intro p hp
-  change Witness (Localization.AtPrime p)
+  refine ⟨IsLocalization.isNoetherianRing S B inferInstance, fun p hp => ?_⟩
+  have h1 := h.2 (p.under A)
+  have : IsLocalization.AtPrime (Localization.AtPrime p) (p.under A) :=
+    IsLocalization.isLocalization_isLocalization_atPrime_isLocalization S
+      (Localization.AtPrime p) p
+  exact cm_local_equiv (IsLocalization.algEquiv (p.under A).primeCompl
+    (Localization.AtPrime (p.under A)) (Localization.AtPrime p)).toRingEquiv h1
+
+theorem isCM_dedekind (k : Type u) [CommRing k] [IsDedekindDomain k] : IsCohenMacaulay k := by
+  refine ⟨inferInstance, fun p hp => ?_⟩
+  by_cases hb : p = ⊥
+  · have hf : IsField (Localization.AtPrime p) := by
+      simp [isField_iff_maximalIdeal_eq, ← Localization.AtPrime.map_eq_maximalIdeal, hb]
+    refine ⟨[], by simp, IsRegular.nil _ _, ?_⟩
+    rw [ringKrullDim_eq_zero_of_isField hf]; simp
+  · have := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain
+      k hb (Localization.AtPrime p)
+    obtain ⟨w, hw⟩ := IsDiscreteValuationRing.exists_irreducible (Localization.AtPrime p)
+    have hwm : w ∈ maximalIdeal (Localization.AtPrime p) := hw.not_isUnit
+    refine ⟨[w], by simpa using hwm, ?_, ?_⟩
+    · apply IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal _ (by simpa using hwm)
+      rw [isWeaklyRegular_singleton_iff]
+      intro a b hab
+      exact mul_left_cancel₀ hw.ne_zero hab
+    · rw [IsPrincipalIdealRing.ringKrullDim_eq_one _
+        (IsDiscreteValuationRing.not_isField _)]
+      simp
+
+theorem height_le_of_integral {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
+    [Algebra.IsIntegral A B] (Q : Ideal B) [Q.IsPrime] : Q.height ≤ (Q.under A).height := by
+  let f : PrimeSpectrum B → PrimeSpectrum A := fun x => ⟨x.asIdeal.under A, inferInstance⟩
+  have hf : StrictMono f := by
+    intro x y hxy
+    exact Ideal.IsIntegral.comap_lt_comap (R := A) hxy
+  have h1 := Order.height_le_height_apply_of_strictMono f hf ⟨Q, inferInstance⟩
+  rw [← PrimeSpectrum.height_eq_orderHeight, ← PrimeSpectrum.height_eq_orderHeight] at h1
+  exact h1
+
+theorem flat_lift {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
+    [Module.Flat A B] [IsNoetherianRing B] (h : IsCohenMacaulay A) (Q : Ideal B) [Q.IsPrime] :
+    ∃ rs : List (Localization.AtPrime Q), (∀ x ∈ rs, x ∈ maximalIdeal (Localization.AtPrime Q)) ∧
+      IsRegular (Localization.AtPrime Q) rs ∧ (Q.under A).height = (rs.length : ℕ∞) := by
+  obtain ⟨rs, hm, hr, hd⟩ := h.2 (Q.under A)
+  let f := Localization.localRingHom (Q.under A) Q (algebraMap A B) rfl
+  have hf : f.Flat := RingHom.Flat.localRingHom
+    ((RingHom.flat_algebraMap_iff).mpr inferInstance) Q (Q.under A) rfl
+  let _ : Algebra (Localization.AtPrime (Q.under A)) (Localization.AtPrime Q) := f.toAlgebra
+  have : Module.Flat (Localization.AtPrime (Q.under A)) (Localization.AtPrime Q) := hf
+  have hmm : ∀ x ∈ rs.map (algebraMap (Localization.AtPrime (Q.under A)) (Localization.AtPrime Q)),
+      x ∈ maximalIdeal (Localization.AtPrime Q) := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    have := hm y hy
+    rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at this ⊢
+    intro hu
+    exact this ((Localization.isLocalHom_localRingHom (Q.under A) Q (algebraMap A B) rfl).map_nonunit
+      y hu)
+  refine ⟨rs.map (algebraMap _ (Localization.AtPrime Q)), hmm,
+    IsRegular.of_isWeaklyRegular_of_mem_maximalIdeal _ hmm
+      (IsWeaklyRegular.of_flat hr.toIsWeaklyRegular), ?_⟩
+  rw [IsLocalization.AtPrime.ringKrullDim_eq_height (Q.under A)] at hd
+  rw [List.length_map]
+  exact_mod_cast hd
+
+theorem isCM_finite_flat {A : Type u} {B : Type v} [CommRing A] [CommRing B] [Algebra A B]
+    [Module.Flat A B] [Module.Finite A B] (h : IsCohenMacaulay A) : IsCohenMacaulay B := by
+  have := h.1
+  have hN : IsNoetherianRing B := IsNoetherianRing.of_finite A B
+  refine ⟨hN, fun Q hQ => ?_⟩
+  obtain ⟨rs, hm, hr, hd⟩ := flat_lift h Q
+  refine ⟨rs, hm, hr, le_antisymm ?_ ?_⟩
+  · rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q]
+    have := height_le_of_integral (A := A) Q
+    rw [hd] at this
+    exact_mod_cast this
+  · have := ringKrullDim_add_length_eq_ringKrullDim_of_isRegular rs hr
+    rw [← this]
+    have : Nontrivial (Localization.AtPrime Q ⧸ Ideal.ofList rs) := by
+      apply Ideal.Quotient.nontrivial_iff.mpr
+      intro htop
+      apply hr.top_ne_smul
+      rw [htop]; simp
+    have h0 : (0 : WithBot ℕ∞) ≤ ringKrullDim (Localization.AtPrime Q ⧸ Ideal.ofList rs) :=
+      ringKrullDim_nonneg_of_nontrivial
+    calc (rs.length : WithBot ℕ∞) = 0 + rs.length := (zero_add _).symm
+      _ ≤ _ := by gcongr
+
+open Polynomial in
+/-- local version for polynomial rings: a prime over the maximal ideal -/
+theorem poly_local {A : Type u} [CommRing A] [IsLocalRing A] [IsNoetherianRing A]
+    (h : ∃ rs : List A, (∀ x ∈ rs, x ∈ maximalIdeal A) ∧ IsRegular A rs ∧
+      ringKrullDim A = (rs.length : WithBot ℕ∞)) (Q : Ideal A[X]) [Q.IsPrime]
+    (hQ : Q.comap C = maximalIdeal A) :
+    ∃ rs : List (Localization.AtPrime Q), (∀ x ∈ rs, x ∈ maximalIdeal (Localization.AtPrime Q)) ∧
+      IsRegular (Localization.AtPrime Q) rs ∧
+      ringKrullDim (Localization.AtPrime Q) = (rs.length : WithBot ℕ∞) := by
+  obtain ⟨rs, hm, hr, hd⟩ := h
+  have hlo : Q.LiesOver (maximalIdeal A) := ⟨hQ.symm⟩
+  have hform := Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown (maximalIdeal A) Q
+  rw [← IsLocalRing.maximalIdeal_height_eq_ringKrullDim] at hd
+  have hd' : (maximalIdeal A).height = (rs.length : ℕ∞) := by exact_mod_cast hd
+  have hwr : IsWeaklyRegular A[X] (rs.map (algebraMap A A[X])) :=
+    IsWeaklyRegular.of_flat hr.toIsWeaklyRegular
+  have hmem : ∀ x ∈ rs.map (algebraMap A A[X]), x ∈ Q := by
+    intro x hx
+    obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+    have := hm y hy
+    rw [← hQ] at this
+    exact this
+  have hle : (maximalIdeal A).map (algebraMap A A[X]) ≤ Q := by
+    rw [Ideal.map_le_iff_le_comap]; exact hQ.ge
+  have fin : ∀ rs' : List A[X], (∀ x ∈ rs', x ∈ Q) → IsWeaklyRegular A[X] rs' →
+      Q.height ≤ (rs'.length : ℕ∞) →
+      ∃ rs : List (Localization.AtPrime Q),
+      (∀ x ∈ rs, x ∈ maximalIdeal (Localization.AtPrime Q)) ∧
+      IsRegular (Localization.AtPrime Q) rs ∧
+      ringKrullDim (Localization.AtPrime Q) = (rs.length : WithBot ℕ∞) := by
+    intro rs' h1 h2 h3
+    have hreg := h2.isRegular_of_isLocalization_of_mem (Localization.AtPrime Q) Q h1
+    refine ⟨rs'.map (algebraMap A[X] (Localization.AtPrime Q)), ?_, hreg, le_antisymm ?_ ?_⟩
+    · intro x hx
+      obtain ⟨y, hy, rfl⟩ := List.mem_map.mp hx
+      exact (IsLocalization.AtPrime.to_map_mem_maximal_iff _ Q y).mpr (h1 y hy)
+    · rw [IsLocalization.AtPrime.ringKrullDim_eq_height Q, List.length_map]
+      exact_mod_cast h3
+    · have := ringKrullDim_add_length_eq_ringKrullDim_of_isRegular _ hreg
+      rw [← this]
+      have : Nontrivial (Localization.AtPrime Q ⧸
+          Ideal.ofList (rs'.map (algebraMap A[X] (Localization.AtPrime Q)))) := by
+        apply Ideal.Quotient.nontrivial_iff.mpr
+        intro htop
+        apply hreg.top_ne_smul
+        rw [htop]; simp
+      have h0 := ringKrullDim_nonneg_of_nontrivial (R := (Localization.AtPrime Q ⧸
+          Ideal.ofList (rs'.map (algebraMap A[X] (Localization.AtPrime Q)))))
+      calc ((rs'.map (algebraMap A[X] (Localization.AtPrime Q))).length : WithBot ℕ∞)
+          = 0 + (rs'.map (algebraMap A[X] (Localization.AtPrime Q))).length := (zero_add _).symm
+        _ ≤ _ := by gcongr
+  by_cases heq : Q ≤ (maximalIdeal A).map (algebraMap A A[X])
+  · have hQe : Q = (maximalIdeal A).map (algebraMap A A[X]) := le_antisymm heq hle
+    refine fin _ hmem hwr ?_
+    have h0 : (Q.map (Ideal.Quotient.mk <| (maximalIdeal A).map (algebraMap A A[X]))).height = 0 := by
+      have hb : Q.map (Ideal.Quotient.mk <| (maximalIdeal A).map (algebraMap A A[X])) = ⊥ := by
+        rw [Ideal.map_eq_bot_iff_le_ker, Ideal.mk_ker]; exact heq
+      have hp : ((maximalIdeal A).map (algebraMap A A[X])).IsPrime := hQe ▸ inferInstance
+      rw [hb]
+      exact Ideal.height_bot
+    rw [hform, h0, add_zero, hd', List.length_map]
+  · obtain ⟨f, hfQ, hf⟩ := SetLike.not_le_iff_exists.mp heq
+    refine fin (rs.map (algebraMap A A[X]) ++ [f]) ?_ ?_ ?_
+    · intro x hx
+      rcases List.mem_append.mp hx with hx | hx
+      · exact hmem x hx
+      · rw [List.mem_singleton.mp hx]; exact hfQ
+    · rw [isWeaklyRegular_append_iff]
+      refine ⟨hwr, ?_⟩
+      rw [isWeaklyRegular_singleton_iff]
+      -- a coefficient of `f` is a unit
+      have hc : ∃ n, IsUnit (f.coeff n) := by
+        by_contra hno
+        push Not at hno
+        apply hf
+        rw [Polynomial.algebraMap_eq, Ideal.mem_map_C_iff]
+        intro n
+        exact hno n
+      obtain ⟨n, hn⟩ := hc
+      set I := Ideal.ofList rs with hI
+      have hIe : Ideal.ofList (rs.map (algebraMap A A[X])) • (⊤ : Submodule A[X] A[X])
+          = I.map C := by
+        rw [← Ideal.map_ofList]; simp [hI, Polynomial.algebraMap_eq]
+      have hnz : (f.map (Ideal.Quotient.mk I)) ∈ nonZeroDivisors (A ⧸ I)[X] := by
+        rw [Polynomial.mem_nonZeroDivisors_iff]
+        intro a ha
+        have h1 : (a • (f.map (Ideal.Quotient.mk I))).coeff n = 0 := by rw [ha]; simp
+        rw [Polynomial.coeff_smul, Polynomial.coeff_map, smul_eq_mul] at h1
+        exact (hn.map (Ideal.Quotient.mk I)).mul_left_eq_zero.mp h1
+      have key : ∀ g : A[X], f * g ∈ I.map C → g ∈ I.map C := by
+        intro g hg
+        have h2 : ∀ q : A[X], q ∈ I.map C ↔ q.map (Ideal.Quotient.mk I) = 0 := by
+          intro q
+          rw [Ideal.mem_map_C_iff, Polynomial.ext_iff]
+          simp [Polynomial.coeff_map, Ideal.Quotient.eq_zero_iff_mem]
+        rw [h2, Polynomial.map_mul] at hg
+        rw [h2]
+        exact (mul_left_mem_nonZeroDivisors_eq_zero_iff hnz).mp hg
+      rw [isSMulRegular_iff_right_eq_zero_of_smul]
+      intro y hy
+      obtain ⟨g, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+      rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero, hIe] at hy
+      rw [Submodule.Quotient.mk_eq_zero, hIe]
+      exact key g hy
+    · rw [hform, hd', List.length_append, List.length_map, List.length_singleton]
+      push_cast
+      gcongr
+      let e : (A[X] ⧸ ((maximalIdeal A).map (algebraMap A A[X]))) ≃+* (A ⧸ maximalIdeal A)[X] :=
+        (Ideal.polynomialQuotientEquivQuotientPolynomial (maximalIdeal A)).symm
+      let _ : Field (A ⧸ maximalIdeal A) := Ideal.Quotient.field _
+      have hne : Q.map (Ideal.Quotient.mk <| (maximalIdeal A).map (algebraMap A A[X])) ≠ ⊤ := by
+        have := Ideal.map_isPrime_of_surjective (f := Ideal.Quotient.mk <|
+          (maximalIdeal A).map (algebraMap A A[X])) Ideal.Quotient.mk_surjective (I := Q)
+          (by rw [Ideal.mk_ker]; exact hle)
+        exact this.ne_top
+      have h4 := Ideal.height_le_ringKrullDim_of_ne_top hne
+      rw [ringKrullDim_eq_of_ringEquiv e, Polynomial.ringKrullDim_of_isNoetherianRing,
+        ringKrullDim_eq_zero_of_field, zero_add] at h4
+      exact_mod_cast h4
+
+open Polynomial in
+theorem isCM_poly {A : Type u} [CommRing A] (h : IsCohenMacaulay A) : IsCohenMacaulay A[X] := by
+  have := h.1
+  refine ⟨inferInstance, fun p hp => ?_⟩
   let q := p.comap C
   let S := (Localization.AtPrime q)[X]
   let pc := Submonoid.map Polynomial.C.toMonoidHom q.primeCompl
-  let : Algebra R[X] S := algebra R (Localization.AtPrime q)
+  let : Algebra A[X] S := algebra A (Localization.AtPrime q)
   have : IsLocalization pc S := Polynomial.isLocalization _ _
-  let pS := p.map (algebraMap R[X] S)
-  have disj : Disjoint (pc : Set R[X]) (p : Set R[X]) := by
+  let pS := p.map (algebraMap A[X] S)
+  have disj : Disjoint (pc : Set A[X]) (p : Set A[X]) := by
     simpa [pc, q] using! Set.disjoint_image_left.mpr
       (Set.disjoint_compl_left_iff_subset.mpr (fun _ a ↦ a))
   have : pS.IsPrime := IsLocalization.isPrime_of_isPrime_disjoint pc _ _ ‹_› disj
@@ -284,2572 +533,1881 @@ private theorem cm_polynomial (h : IsCohenMacaulay R) : IsCohenMacaulay R[X] := 
     convert IsLocalization.isLocalization_isLocalization_atPrime_isLocalization pc
       (Localization.AtPrime pS) pS
     exact (IsLocalization.under_map_of_isPrime_disjoint pc _ ‹_› disj).symm
-  have eq : comap C pS = maximalIdeal (Localization.AtPrime q) := by
-    rw [← IsLocalization.map_under q.primeCompl _ (comap C pS),
+  have eq : Ideal.comap C pS = maximalIdeal (Localization.AtPrime q) := by
+    rw [← IsLocalization.map_under q.primeCompl _ (Ideal.comap C pS),
       ← IsLocalization.map_under q.primeCompl _ (maximalIdeal (Localization.AtPrime q))]
-    simp only [comap_comap, S, pS]
+    simp only [Ideal.comap_comap, S, pS]
     rw [← Polynomial.algebraMap_eq (R := Localization.AtPrime q),
-      ← IsScalarTower.algebraMap_eq R (Localization.AtPrime q) (Localization.AtPrime q)[X],
-      IsScalarTower.algebraMap_eq R R[X] (Localization.AtPrime q)[X], ← comap_comap,
-      ← Ideal.under_def R[X], IsLocalization.under_map_of_isPrime_disjoint pc _ ‹_› disj]
+      ← IsScalarTower.algebraMap_eq A (Localization.AtPrime q) (Localization.AtPrime q)[X],
+      IsScalarTower.algebraMap_eq A A[X] (Localization.AtPrime q)[X], ← Ideal.comap_comap,
+      ← Ideal.under_def A[X], IsLocalization.under_map_of_isPrime_disjoint pc _ ‹_› disj]
     simp [q, IsLocalization.AtPrime.under_maximalIdeal (Localization.AtPrime q) q]
-  exact transport (IsLocalization.algEquiv p.primeCompl
-    (Localization.AtPrime pS) (Localization.AtPrime p)).toRingEquiv
-    (polynomial_witness (cm_localization q.primeCompl h) pS eq)
+  have h1 := poly_local (h.2 q) pS eq
+  exact cm_local_equiv (IsLocalization.algEquiv p.primeCompl
+    (Localization.AtPrime pS) (Localization.AtPrime p)).toRingEquiv h1
 
-private theorem cm_mvPolynomial (h : IsCohenMacaulay R) (ι : Type*) [Finite ι] :
-    IsCohenMacaulay (MvPolynomial ι R) := by
-  induction ι using Finite.induction_empty_option with
-  | of_equiv e H => exact cm_equiv (MvPolynomial.renameEquiv R e).toRingEquiv H
-  | h_empty => exact cm_equiv (MvPolynomial.isEmptyRingEquiv R _).symm h
-  | h_option IH =>
-    exact cm_equiv (MvPolynomial.optionEquivLeft _ _).toRingEquiv.symm (cm_polynomial IH)
+/-- groups whose group rings preserve CM -/
+def GG (E : Type) [AddCommGroup E] : Prop :=
+  ∀ (A : Type u) [CommRing A], IsCohenMacaulay A → IsCohenMacaulay (AddMonoidAlgebra A E)
 
-private theorem fiber_witness [Algebra R S] (p : Ideal R) [p.IsPrime]
-    (h : IsCohenMacaulay (p.Fiber S)) (Q : Ideal S) [Q.IsPrime] [Q.LiesOver p] :
-    Witness (Localization.AtPrime Q ⧸
-      (p.map (algebraMap R S)).map (algebraMap S (Localization.AtPrime Q))) := by
-  obtain ⟨q, hq⟩ := (PrimeSpectrum.primesOverOrderIsoFiber R S p).symm.surjective
-    ⟨Q, inferInstance, inferInstance⟩
-  have eq := congrArg Subtype.val hq
-  change _ = Q at eq
-  subst Q
-  exact transport (Ideal.Fiber.algEquivAux₂ p q.asIdeal).toRingEquiv (h.2 q.asIdeal)
+theorem GG_int : GG.{u} ℤ := by
+  intro A _ h
+  exact isCM_localization (B := LaurentPolynomial A)
+    (Submonoid.powers (Polynomial.X : Polynomial A)) (isCM_poly h)
 
-private theorem cm_dedekind_flat [IsDedekindDomain R] [Algebra R S]
-    [IsNoetherianRing S] [Module.Flat R S]
-    (h : ∀ p : Ideal R, [p.IsPrime] → IsCohenMacaulay (p.Fiber S)) :
-    IsCohenMacaulay S := by
-  refine ⟨inferInstance, ?_⟩
-  intro Q hQ
-  let p := Q.under R
-  let A := Localization.AtPrime p
-  let B := Localization.AtPrime Q
-  change Witness B
-  have hw := fiber_witness p (h p) Q
-  by_cases hp : p = ⊥
-  · have eq : (p.map (algebraMap R S)).map (algebraMap S B) = ⊥ := by simp [hp]
-    exact transport ((Ideal.quotEquivOfEq eq).trans (RingEquiv.quotientBot B)) hw
-  have := IsLocalization.AtPrime.isDiscreteValuationRing_of_dedekind_domain R hp A
-  let := Localization.AtPrime.algebraOfLiesOver p Q
-  have : IsLocalHom (algebraMap A B) := by
-    rw [RingHom.algebraMap_toAlgebra]
-    exact Localization.isLocalHom_localRingHom p Q (algebraMap R S) Ideal.LiesOver.over
-  obtain ⟨x, hx⟩ := Submodule.IsPrincipal.principal (maximalIdeal A)
-  rw [Ideal.submodule_span_eq] at hx
-  have hx0 : x ≠ 0 := by
-    intro he
-    apply IsDiscreteValuationRing.not_isField A
-    rw [isField_iff_maximalIdeal_eq, hx, he, Ideal.span_singleton_eq_bot]
-  have hm : algebraMap A B x ∈ maximalIdeal B := by
-    rw [← Ideal.mem_comap, maximalIdeal_comap, hx]
-    exact Ideal.subset_span (Set.mem_singleton x)
-  have eq : (p.map (algebraMap R S)).map (algebraMap S B) =
-      Ideal.span {algebraMap A B x} := by
-    rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, IsScalarTower.algebraMap_eq R A B,
-      ← Ideal.map_map, IsLocalization.AtPrime.map_eq_maximalIdeal p A, hx, Ideal.map_span,
-      Set.image_singleton]
-  exact lift_regular hm (IsSMulRegular.of_flat (S := B) (IsSMulRegular.of_ne_zero hx0))
-    (transport (Ideal.quotEquivOfEq eq) hw)
+theorem GG_finite (E : Type) [AddCommGroup E] [Finite E] : GG.{u} E := by
+  intro A _ h
+  have : Module.Finite A (AddMonoidAlgebra A E) :=
+    Module.Finite.equiv (AddMonoidAlgebra.coeffLinearEquiv A).symm
+  have : Module.Free A (AddMonoidAlgebra A E) :=
+    Module.Free.of_equiv (AddMonoidAlgebra.coeffLinearEquiv A).symm
+  exact isCM_finite_flat h
 
-universe u
+theorem GG_equiv {E F : Type} [AddCommGroup E] [AddCommGroup F] (e : E ≃+ F) (h : GG.{u} E) :
+    GG.{u} F := by
+  intro A _ hA
+  exact isCM_equiv (AddMonoidAlgebra.domCongr A A e).toRingEquiv (h A hA)
 
-private theorem cm_dedekind_monoid (k : Type u) [CommRing k] [IsDedekindDomain k]
-    (M : Type*) [CommMonoid M] [Monoid.FG M]
-    (h : ∀ K : Type u, [Field K] → IsCohenMacaulay (MonoidAlgebra K M)) :
-    IsCohenMacaulay (MonoidAlgebra k M) := by
-  have := Algebra.FiniteType.isNoetherianRing k (MonoidAlgebra k M)
-  apply cm_dedekind_flat (R := k)
-  intro p hp
-  exact cm_equiv (MonoidAlgebra.scalarTensorEquiv k (M := M) p.ResidueField).symm.toRingEquiv
-    (h p.ResidueField)
+theorem GG_prod {E F : Type} [AddCommGroup E] [AddCommGroup F] (h : GG.{u} E) (h' : GG.{u} F) :
+    GG.{u} (E × F) := by
+  intro A _ hA
+  exact isCM_equiv (AddMonoidAlgebra.curryAlgEquiv A).symm.toRingEquiv (h _ (h' A hA))
 
-universe v
+theorem GG_pow : ∀ n : ℕ, GG.{u} (Fin n → ℤ)
+  | 0 => GG_finite _
+  | n + 1 => GG_equiv
+      ({ (Fin.consEquiv (fun _ : Fin (n + 1) => ℤ)) with
+          map_add' := by
+            intro x y
+            funext i
+            refine Fin.cases ?_ (fun j => ?_) i <;> simp [Fin.consEquiv] } :
+        ℤ × (Fin n → ℤ) ≃+ (Fin (n + 1) → ℤ))
+      (GG_prod GG_int (GG_pow n))
 
-private theorem reduce_to_field_lattice
-    (h : ∀ (K : Type u) [Field K] (ι : Type) [Fintype ι]
-      (N : Submonoid (ι → Multiplicative ℤ)), N.FG →
-      Subgroup.closure (N : Set (ι → Multiplicative ℤ)) = ⊤ → Saturated N →
-      IsCohenMacaulay (MonoidAlgebra K N)) :
-    type_of% @OMA.S_mo_167385.main.{u, v} := by
-  intro k _ _ G _ M hf hg hs
-  apply reduce_to_lattice k _ M hf hg hs
-  intro ι _ N hN hgen hsat
-  have := (Monoid.fg_iff_submonoid_fg N).2 hN
-  exact cm_dedekind_monoid k N fun K _ => h K ι N hN hgen hsat
-
-private theorem cm_laurent {R : Type*} [CommRing R] (h : IsCohenMacaulay R)
-    (ι : Type) [Finite ι] : IsCohenMacaulay (MonoidAlgebra R (ι → Multiplicative ℤ)) := by
-  induction ι using Finite.induction_empty_option with
-  | of_equiv e H =>
-    exact cm_equiv (MonoidAlgebra.mapDomainRingEquiv R
-      ((MulEquiv.refl (Multiplicative ℤ)).arrowCongr e)) H
-  | h_empty => exact cm_equiv (MonoidAlgebra.uniqueRingEquiv _).symm h
-  | @h_option ι _ IH =>
-    let e : (Option ι → Multiplicative ℤ) ≃* Multiplicative ℤ × (ι → Multiplicative ℤ) :=
-      { Equiv.piOptionEquivProd (β := fun _ => Multiplicative ℤ) with map_mul' := fun _ _ => rfl }
-    let A := MonoidAlgebra R (ι → Multiplicative ℤ)
-    have hc : IsCohenMacaulay (LaurentPolynomial A) :=
-      cm_localization (Submonoid.powers (Polynomial.X : Polynomial A)) (cm_polynomial IH)
-    exact cm_equiv ((MonoidAlgebra.mapDomainRingEquiv R e).trans
-      MonoidAlgebra.curryRingEquiv).symm (cm_equiv (AddMonoidAlgebra.toMultiplicative A ℤ) hc)
-
-private theorem cm_group {R : Type*} [CommRing R] (h : IsCohenMacaulay R)
-    (G : Type*) [CommGroup G] [Group.FG G] : IsCohenMacaulay (MonoidAlgebra R G) := by
-  obtain ⟨ι, j, _, _, p, hp, n, ⟨e⟩⟩ := CommGroup.equiv_free_prod_prod_multiplicative_zmod G
-  have : ∀ i, NeZero (p i ^ n i) := fun i => ⟨pow_ne_zero _ (hp i).ne_zero⟩
-  exact cm_equiv ((MonoidAlgebra.mapDomainRingEquiv R e).trans
-    MonoidAlgebra.curryRingEquiv).symm (cm_laurent (cm_finite_flat h) j)
-
-variable {ι : Type} [Fintype ι]
-
-private theorem section_exists (f : G →* (ι → Multiplicative ℤ)) (hf : Function.Surjective f) :
-    ∃ s : (ι → Multiplicative ℤ) →* G, ∀ x, f (s x) = x := by
+theorem isCM_group (k : Type u) [CommRing k] (hk : IsCohenMacaulay k) (E : Type v)
+    [AddCommGroup E] [AddGroup.FG E] : IsCohenMacaulay (AddMonoidAlgebra k E) := by
+  obtain ⟨n, ι, _, p, hp, e, ⟨f⟩⟩ := AddCommGroup.equiv_free_prod_directSum_zmod E
+  have : ∀ i, NeZero (p i ^ e i) := fun i => ⟨pow_ne_zero _ (hp i).ne_zero⟩
   classical
-  choose g hg using fun i : ι => hf (Pi.mulSingle i (Multiplicative.ofAdd (1 : ℤ)))
-  let s : (ι → Multiplicative ℤ) →* G :=
-    { toFun := fun x => ∏ i, g i ^ (x i).toAdd
-      map_one' := by simp
-      map_mul' := by intros; simp [zpow_add, Finset.prod_mul_distrib] }
-  refine ⟨s, fun x => ?_⟩
-  change f (∏ i, g i ^ (x i).toAdd) = x
-  rw [map_prod]
-  ext i
-  simp only [Finset.prod_apply, map_zpow, hg, Pi.pow_apply]
-  rw [Finset.prod_eq_single i]
-  · simp
-  · intro j _ hji
-    simp [Pi.mulSingle_eq_of_ne hji.symm]
-  · simp
+  have hfin : Finite (DirectSum ι fun i => ZMod (p i ^ e i)) :=
+    Finite.of_equiv _ (DirectSum.addEquivProd (fun i => ZMod (p i ^ e i))).symm.toEquiv
+  have h1 : GG.{u} ((Fin n →₀ ℤ) × (DirectSum ι fun i => ZMod (p i ^ e i))) :=
+    GG_prod (GG_equiv (Finsupp.linearEquivFunOnFinite ℤ ℤ (Fin n)).symm.toAddEquiv (GG_pow n))
+      (GG_finite _)
+  exact isCM_equiv (AddMonoidAlgebra.domCongr k k f.symm).toRingEquiv (h1 k hk)
 
-private theorem split_kernel (f : G →* (ι → Multiplicative ℤ)) (hf : Function.Surjective f) :
-    ∃ e : G ≃* (ι → Multiplicative ℤ) × f.ker, ∀ x, (e x).1 = f x := by
-  obtain ⟨s, hs⟩ := section_exists f hf
-  let e : G ≃* (ι → Multiplicative ℤ) × f.ker :=
-    { toFun := fun x => (f x, ⟨x / s (f x), by simp [MonoidHom.mem_ker, hs]⟩)
-      invFun := fun x => x.2.val * s x.1
-      left_inv := fun x => div_mul_cancel _ _
-      right_inv := by
-        rintro ⟨x, y⟩
-        have hy : f y = 1 := y.property
-        exact Prod.ext (by simp [hy, hs]) (Subtype.ext (by simp [hy, hs]))
-      map_mul' := fun x y => Prod.ext (map_mul f x y)
-        (Subtype.ext (by simp [map_mul, div_mul_div_comm])) }
-  exact ⟨e, fun _ => rfl⟩
+end base
+section comb
+universe w
+variable {G : Type w} [AddCommGroup G]
 
-private def Sharp (M : Submonoid G) : Prop :=
-  ∀ x ∈ M, x⁻¹ ∈ M → x = 1
+def Cset (M : AddSubmonoid G) (H : AddSubgroup G) (u : G) (N : ℕ) : Set G :=
+  {m | m ∈ H ∧ N • m - u ∈ M}
 
-private theorem reduce_sharp (k : Type*) [CommRing k] [Group.FG G]
-    (M : Submonoid G) (hf : M.FG) (hg : Subgroup.closure (M : Set G) = ⊤)
-    (hs : Saturated M)
-    (h : ∀ (j : Type) [Fintype j] (N : Submonoid (j → Multiplicative ℤ)), N.FG →
-      Subgroup.closure (N : Set (j → Multiplicative ℤ)) = ⊤ → Saturated N → Sharp N →
-      IsCohenMacaulay (MonoidAlgebra k N)) :
-    IsCohenMacaulay (MonoidAlgebra k M) := by
-  let U : Subgroup G :=
-    { carrier := {x | x ∈ M ∧ x⁻¹ ∈ M}
-      one_mem' := ⟨M.one_mem, by simp⟩
-      mul_mem' := fun hx hy => ⟨M.mul_mem hx.1 hy.1, by
-        rw [mul_inv_rev]; exact M.mul_mem hy.2 hx.2⟩
-      inv_mem' := fun hx => ⟨hx.2, by rw [inv_inv]; exact hx.1⟩ }
-  let q := QuotientGroup.mk' U
-  obtain ⟨a, j, _, _, p, hp, n, ⟨b⟩⟩ :=
-    CommGroup.equiv_free_prod_prod_multiplicative_zmod (G ⧸ U)
-  have : ∀ i, NeZero (p i ^ n i) := fun i => ⟨pow_ne_zero _ (hp i).ne_zero⟩
-  let L := j → Multiplicative ℤ
-  let T := (i : a) → Multiplicative (ZMod (p i ^ n i))
-  let f := (MonoidHom.fst L T).comp (b.toMonoidHom.comp q)
-  let N := M.map f
-  have surj : Function.Surjective f := by
-    intro x
-    obtain ⟨y, hy⟩ := QuotientGroup.mk'_surjective U (b.symm (x, 1))
-    exact ⟨y, congrArg Prod.fst ((congrArg b hy).trans (b.apply_symm_apply _))⟩
-  have ker : ∀ x, f x = 1 → x ∈ M := by
-    intro x hx
-    apply hs x (orderOf (b (q x)).2) (orderOf_pos _)
-    have hu : q (x ^ orderOf (b (q x)).2) = 1 := by
-      apply b.injective
-      rw [map_pow, map_pow, map_one]
-      change (b (q x)).1 = 1 at hx
-      exact Prod.ext (by simp [hx]) (pow_orderOf_eq_one _)
-    exact (show x ^ orderOf (b (q x)).2 ∈ U from (QuotientGroup.eq_one_iff _).mp hu).1
-  have mem : ∀ x, f x ∈ N ↔ x ∈ M := by
-    intro x
-    refine ⟨?_, fun hx => ⟨x, hx, rfl⟩⟩
-    rintro ⟨y, hy, he⟩
-    simpa using M.mul_mem (ker (x / y) (by simp [he])) hy
-  have sat : Saturated N := by
-    intro x n hn hx
-    obtain ⟨y, rfl⟩ := surj x
-    rw [← map_pow, mem] at hx
-    exact (mem y).2 (hs y n hn hx)
-  have gen : Subgroup.closure (N : Set L) = ⊤ := by
-    change Subgroup.closure (f '' (M : Set G)) = ⊤
-    rw [← MonoidHom.map_closure, hg]
-    exact Subgroup.map_top_of_surjective f surj
-  have sharp : Sharp N := by
-    intro x hx hi
-    obtain ⟨y, rfl⟩ := surj x
-    rw [← map_inv, mem] at hi
-    have hu : y ∈ U := ⟨(mem y).1 hx, hi⟩
-    have he : q y = 1 := (QuotientGroup.eq_one_iff _).mpr hu
-    simp [f, he]
-  have hn := h j N (hf.map f) gen sat sharp
-  obtain ⟨e, hfst⟩ := split_kernel f surj
-  have : Group.FG f.ker := Group.fg_of_surjective
-    (f := (MonoidHom.snd L f.ker).comp e.toMonoidHom)
-    (fun x => ⟨e.symm (1, x), by simp⟩)
-  let g : M →* f.ker × N :=
-    { toFun := fun x => ((e x).2, ⟨f x, (mem x).2 x.property⟩)
-      map_one' := Prod.ext (by simp) (Subtype.ext (map_one f))
-      map_mul' := fun x y => Prod.ext (by simp) (Subtype.ext (map_mul f x.val y.val)) }
-  have bij : Function.Bijective g := by
+structure FD (M : AddSubmonoid G) (H : AddSubgroup G) (J : Finset (G →+ ℤ)) (v : G) : Prop where
+  cut : ∀ m ∈ H, (m ∈ M ↔ ∀ σ ∈ J, 0 ≤ σ m)
+  vH : v ∈ H
+  vpos : ∀ σ ∈ J, 0 < σ v
+  face : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H
+
+def Irr (H : AddSubgroup G) (J : Finset (G →+ ℤ)) : Prop :=
+  ∀ σ ∈ J, ∃ w ∈ H, σ w < 0 ∧ ∀ τ ∈ J, τ ≠ σ → 0 ≤ τ w
+
+variable {M : AddSubmonoid G}
+
+theorem exists_irr {H : AddSubgroup G} {v : G} : ∀ {J : Finset (G →+ ℤ)}, FD M H J v →
+    ∃ J', FD M H J' v ∧ Irr H J' := by
+  classical
+  intro J
+  induction J using Finset.strongInduction with
+  | H J ih =>
+    intro h
+    by_cases hi : Irr H J
+    · exact ⟨J, h, hi⟩
+    · unfold Irr at hi
+      push Not at hi
+      obtain ⟨σ, hσ, hw⟩ := hi
+      refine ih (J.erase σ) (Finset.erase_ssubset hσ) ⟨?_, h.vH, ?_, h.face⟩
+      · intro m hm
+        rw [h.cut m hm]
+        constructor
+        · intro h1 τ hτ; exact h1 τ (Finset.mem_of_mem_erase hτ)
+        · intro h1 τ hτ
+          by_cases hts : τ = σ
+          · subst hts
+            by_contra hneg
+            obtain ⟨ρ, hρ, hρn, hρ'⟩ := hw m hm (not_le.mp hneg)
+            exact absurd (h1 ρ (Finset.mem_erase.mpr ⟨hρn, hρ⟩)) (not_le.mpr hρ')
+          · exact h1 τ (Finset.mem_erase.mpr ⟨hts, hτ⟩)
+      · intro τ hτ; exact h.vpos τ (Finset.mem_of_mem_erase hτ)
+
+theorem facet_point {H : AddSubgroup G} {v : G} {J : Finset (G →+ ℤ)} (h : FD M H J v)
+    (hi : Irr H J) {σ : G →+ ℤ} (hσ : σ ∈ J) :
+    ∃ p ∈ H, σ p = 0 ∧ ∀ τ ∈ J, τ ≠ σ → 0 < τ p := by
+  obtain ⟨w, hw, hneg, hpos⟩ := hi σ hσ
+  refine ⟨(-σ w) • v + (σ v) • w, H.add_mem (H.zsmul_mem h.vH _) (H.zsmul_mem hw _), ?_, ?_⟩
+  · simp only [map_add, map_zsmul, smul_eq_mul]; ring
+  · intro τ hτ hne
+    simp only [map_add, map_zsmul, smul_eq_mul]
+    have h1 := h.vpos τ hτ
+    have h2 := h.vpos σ hσ
+    have h3 := hpos τ hτ hne
+    have : 0 < (-σ w) * τ v := mul_pos (by omega) h1
+    have : 0 ≤ σ v * τ w := mul_nonneg h2.le h3
+    omega
+
+theorem facet_FD [DecidableEq (G →+ ℤ)] {H : AddSubgroup G} {v : G} {J : Finset (G →+ ℤ)} (h : FD M H J v)
+    (hi : Irr H J) {σ : G →+ ℤ} (hσ : σ ∈ J) :
+    ∃ p, FD M (H ⊓ σ.ker) (J.erase σ) p := by
+  obtain ⟨p, hp, h0, hpos⟩ := facet_point h hi hσ
+  refine ⟨p, ?_, ⟨hp, h0⟩, ?_, ?_⟩
+  · rintro m ⟨hm, hm0⟩
+    have hm0' : σ m = 0 := hm0
+    rw [h.cut m hm]
     constructor
-    · intro x y he
-      apply Subtype.ext
-      apply e.injective
-      refine Prod.ext ?_ (congrArg Prod.fst he)
-      rw [hfst, hfst]
-      exact congrArg (fun z : f.ker × N => z.2.val) he
-    · rintro ⟨t, x⟩
-      let y := e.symm (x.val, t)
-      have hy : e y = (x.val, t) := e.apply_symm_apply _
-      have fy : f y = x.val := (hfst y).symm.trans (congrArg Prod.fst hy)
-      exact ⟨⟨y, (mem y).1 (fy.symm ▸ x.property)⟩,
-        Prod.ext (congrArg Prod.snd hy) (Subtype.ext fy)⟩
-  let a := (MonoidAlgebra.mapDomainRingEquiv k (MulEquiv.ofBijective g bij)).trans
-    MonoidAlgebra.curryRingEquiv
-  exact cm_equiv a.symm (cm_group hn _)
+    · intro h1 τ hτ; exact h1 τ (Finset.mem_of_mem_erase hτ)
+    · intro h1 τ hτ
+      by_cases hts : τ = σ
+      · rw [hts, hm0']
+      · exact h1 τ (Finset.mem_erase.mpr ⟨hts, hτ⟩)
+  · intro τ hτ
+    exact hpos τ (Finset.mem_of_mem_erase hτ) (Finset.ne_of_mem_erase hτ)
+  · intro m hm m' hm' hmm
+    have h1 := h.face m hm m' hm' hmm.1
+    have h2 := h.face m' hm' m hm (by rw [add_comm]; exact hmm.1)
+    have h3 : σ (m + m') = 0 := hmm.2
+    rw [map_add] at h3
+    have h4 := (h.cut m h1).mp hm σ hσ
+    have h5 := (h.cut m' h2).mp hm' σ hσ
+    exact ⟨h1, show σ m = 0 by omega⟩
 
-private theorem cm_ray (K : Type*) [Field K] (M : Submonoid G)
-    (hs : Saturated M) (hu : Sharp M) (e : G ≃* Multiplicative ℤ)
-    (hpos : ∃ x ∈ M, 0 < (e x).toAdd) : IsCohenMacaulay (MonoidAlgebra K M) := by
-  let t := e.symm (Multiplicative.ofAdd 1)
-  have ht (n : ℕ) : (e (t ^ n)).toAdd = n := by simp [t]
-  have hinj : Function.Injective (fun y => (e y).toAdd) :=
-    Multiplicative.toAdd.injective.comp e.injective
-  obtain ⟨x, hx, hp⟩ := hpos
-  have htM : t ∈ M := by
-    apply hs t (e x).toAdd.toNat (by omega)
-    have he : t ^ (e x).toAdd.toNat = x :=
-      hinj ((ht _).trans (Int.toNat_of_nonneg hp.le))
-    rwa [he]
-  let f : Multiplicative ℕ →* M :=
-    { toFun := fun n => ⟨t ^ n.toAdd, M.pow_mem htM _⟩
-      map_one' := Subtype.ext (pow_zero t)
-      map_mul' := fun a b => Subtype.ext (pow_add t a.toAdd b.toAdd) }
-  have bij : Function.Bijective f := by
-    constructor
-    · intro a b hab
-      have h := congrArg (fun y : M => (e y.val).toAdd) hab
-      change (e (t ^ a.toAdd)).toAdd = (e (t ^ b.toAdd)).toAdd at h
-      rw [ht, ht] at h
-      exact Multiplicative.toAdd.injective (Int.ofNat_inj.mp h)
-    · intro y
-      have hy : 0 ≤ (e y.val).toAdd := by
-        by_contra! h
-        have he : t ^ (-(e y.val).toAdd).toNat = y.val⁻¹ := by
-          apply hinj
-          simp only [ht, map_inv, toAdd_inv]
-          omega
-        have hi : y.val⁻¹ ∈ M := he ▸ M.pow_mem htM _
-        simp [hu _ y.property hi] at h
-      exact ⟨Multiplicative.ofAdd (e y.val).toAdd.toNat,
-        Subtype.ext (hinj ((ht _).trans (Int.toNat_of_nonneg hy)))⟩
-  exact cm_equiv (((Polynomial.toFinsuppIso K).trans
-    (AddMonoidAlgebra.toMultiplicative K ℕ)).trans
-    (MonoidAlgebra.mapDomainRingEquiv K (MulEquiv.ofBijective f bij)))
-    (cm_polynomial cm_dim_one)
+theorem finrank_facet [AddGroup.FG G] {H : AddSubgroup G} {σ : G →+ ℤ} {w : G} (hw : w ∈ H)
+    (hσ : σ w ≠ 0) : finrank ℤ ↥(H ⊓ σ.ker) + 1 = finrank ℤ H := by
+  have : Module.Finite ℤ G := Module.Finite.iff_addGroup_fg.mpr inferInstance
+  have : Module.Finite ℤ H := inferInstanceAs (Module.Finite ℤ (AddSubgroup.toIntSubmodule H))
+  let f : H →ₗ[ℤ] ℤ := (σ.comp H.subtype).toIntLinearMap
+  have h1 := Submodule.finrank_quotient_add_finrank (LinearMap.ker f)
+  have h2 : finrank ℤ (H ⧸ LinearMap.ker f) = finrank ℤ (LinearMap.range f) :=
+    f.quotKerEquivRange.finrank_eq
+  have h3 : finrank ℤ (LinearMap.range f) = 1 := by
+    apply le_antisymm
+    · exact (Submodule.finrank_le _).trans (by simp)
+    · rw [Submodule.one_le_finrank_iff]
+      intro hb
+      apply hσ
+      have : f ⟨w, hw⟩ ∈ LinearMap.range f := ⟨_, rfl⟩
+      rw [hb] at this
+      exact this
+  let e : ↥(H ⊓ σ.ker) ≃+ LinearMap.ker f :=
+    { toFun := fun x => ⟨⟨x.1, x.2.1⟩, x.2.2⟩
+      invFun := fun x => ⟨x.1.1, x.1.2, x.2⟩
+      left_inv := fun x => rfl
+      right_inv := fun x => rfl
+      map_add' := fun x y => rfl }
+  rw [e.toIntLinearEquiv.finrank_eq, ← h1, h2, h3, add_comm]
 
-private theorem cm_rank_one (K : Type*) [Field K] (M : Submonoid G)
-    (hs : Saturated M) (hu : Sharp M) (e : G ≃* Multiplicative ℤ) :
-    IsCohenMacaulay (MonoidAlgebra K M) := by
-  by_cases h : ∀ x ∈ M, x = 1
-  · have : Subsingleton M := ⟨fun x y => Subtype.ext
-      ((h _ x.property).trans (h _ y.property).symm)⟩
-    exact cm_equiv (MonoidAlgebra.uniqueRingEquiv M).symm cm_dim_one
-  push Not at h
-  obtain ⟨x, hx, hn⟩ := h
-  have hne : (e x).toAdd ≠ 0 := fun he => hn (e.injective
-    (by rw [map_one]; exact Multiplicative.toAdd.injective he))
-  rcases lt_or_gt_of_ne hne with hl | hl
-  · apply cm_ray K M hs hu (e.trans (MulEquiv.inv _))
-    exact ⟨x, hx, by simpa using hl⟩
-  · exact cm_ray K M hs hu e ⟨x, hx, hl⟩
+theorem bd {ι : Type*} (s : Finset ι) (f : ι → ℤ) : ∃ W : ℤ, 0 ≤ W ∧ ∀ x ∈ s, |f x| ≤ W :=
+  ⟨∑ x ∈ s, |f x|, Finset.sum_nonneg fun _ _ => abs_nonneg _,
+    fun _ hx => Finset.single_le_sum (f := fun x => |f x|) (fun _ _ => abs_nonneg _) hx⟩
 
-private theorem reduce_to_sharp_field
-    (h : ∀ (K : Type u) [Field K] (ι : Type) [Fintype ι] [Nontrivial ι]
-      (N : Submonoid (ι → Multiplicative ℤ)), N.FG →
-      Subgroup.closure (N : Set (ι → Multiplicative ℤ)) = ⊤ → Saturated N → Sharp N →
-      IsCohenMacaulay (MonoidAlgebra K N)) :
-    type_of% @OMA.S_mo_167385.main.{u, v} := by
-  apply reduce_to_field_lattice
-  intro K _ ι _ M hf hg hs
-  have : Group.FG (ι → Multiplicative ℤ) := by
-    obtain ⟨s, he⟩ := hf
-    refine Group.fg_iff.mpr ⟨s, top_unique ?_, s.finite_toSet⟩
-    rw [← hg, Subgroup.closure_le]
-    change M ≤ (Subgroup.closure (s : Set (ι → Multiplicative ℤ))).toSubmonoid
-    rw [← he, Submonoid.closure_le]
-    exact Subgroup.subset_closure
-  apply reduce_sharp K M hf hg hs
-  intro j _ N hN hgen hsat hsharp
-  cases isEmpty_or_nonempty j with
-  | inl he => exact cm_equiv (MonoidAlgebra.uniqueRingEquiv N).symm cm_dim_one
-  | inr hn =>
-    cases subsingleton_or_nontrivial j with
-    | inl he =>
-      let : Unique j := uniqueOfSubsingleton (Classical.choice hn)
-      exact cm_rank_one K N hsat hsharp (MulEquiv.piUnique _)
-    | inr ht => exact h K j N hN hgen hsat hsharp
-
-end Mo167385
-
-/-! Rational polyhedral cones, lattice points and line shellings. -/
-
-namespace ConeFarkas
-
-open Finset
-variable {d : ℕ}
-
-abbrev V (d : ℕ) := Fin d → ℚ
-abbrev Dual (E : Type) [AddCommGroup E] [Module ℚ E] := E →ₗ[ℚ] ℚ
-
-section
-variable {E : Type} [AddCommGroup E] [Module ℚ E]
-
-def cone (G : Finset E) : Set E :=
-  {x | ∃ c : G → ℚ, (∀ g, 0 ≤ c g) ∧ x = ∑ g, c g • g.val}
-
-private lemma coeff (G : Finset E) (x : E) :
-    x ∈ cone G ↔ ∃ c : E → ℚ, (∀ g ∈ G, 0 ≤ c g) ∧ x = ∑ g ∈ G, c g • g := by
+theorem exists_avoid {H : AddSubgroup G} {ι : Type*} (s : Finset ι) (f : ι → (G →+ ℤ))
+    (h : ∀ i ∈ s, ∃ z ∈ H, f i z ≠ 0) : ∃ w ∈ H, ∀ i ∈ s, f i w ≠ 0 := by
   classical
-  constructor
-  · rintro ⟨c,h,rfl⟩
-    let f := fun g => if hg : g ∈ G then c ⟨g,hg⟩ else 0
-    refine ⟨f, fun g hg => by simpa [f,hg] using h ⟨g,hg⟩, ?_⟩
-    rw [← sum_finset_coe (fun g => f g • g)]
-    simp [f]
-  · rintro ⟨c,h,rfl⟩
-    exact ⟨fun g => c g, fun g => h g g.property,
-      (sum_finset_coe (fun g => c g • g) G).symm⟩
-
-private lemma eliminate (F : Finset (Dual E)) (v : E) :
-    ∃ H : Finset (Dual E), ∀ x : E,
-      (∃ t : ℚ, 0 ≤ t ∧ ∀ f ∈ F, 0 ≤ f (x - t • v)) ↔ ∀ f ∈ H, 0 ≤ f x := by
-  classical
-  let P := F.filter fun f => 0 < f v
-  let N := F.filter fun f => f v < 0
-  let A := F.filter fun f => 0 ≤ f v
-  let b := fun f : Dual E => (f v)⁻¹ • f
-  refine ⟨A ∪ (P ×ˢ N).image (fun z => b z.1 - b z.2), fun x => ?_⟩
-  have B (f : Dual E) : b f x = f x / f v := by simp [b,div_eq_inv_mul]
-  simp only [map_sub,map_smul,smul_eq_mul,mem_union,or_imp,forall_and,
-    forall_mem_image, Prod.forall,mem_product,and_imp,LinearMap.sub_apply,B]
-  constructor
-  · rintro ⟨t,ht,h⟩
-    constructor
-    · intro f hf
-      obtain ⟨hf,hv⟩ := mem_filter.mp hf
-      exact (sub_nonneg.mp (h f hf)).trans' (mul_nonneg ht hv)
-    · intro f g hf hg
-      obtain ⟨hf,hv⟩ := mem_filter.mp hf
-      obtain ⟨hg,hw⟩ := mem_filter.mp hg
-      exact sub_nonneg.mpr (((div_le_iff_of_neg hw).mpr (sub_nonneg.mp (h g hg))).trans
-        ((le_div_iff₀ hv).mpr (sub_nonneg.mp (h f hf))))
-  · rintro ⟨h,l⟩
-    obtain ⟨t,ht,hm⟩ := exists_max_image (insert 0 (N.image fun g => g x / g v)) id
-      (insert_nonempty _ _)
-    have ht0 : 0 ≤ t := hm 0 (mem_insert_self ..)
-    refine ⟨t,ht0,fun f hf => sub_nonneg.mpr ?_⟩
-    rcases lt_trichotomy (f v) 0 with hn|hz|hp
-    · exact (div_le_iff_of_neg hn).mp (hm _ (mem_insert_of_mem
-        (mem_image_of_mem _ (mem_filter.mpr ⟨hf,hn⟩))))
-    · rw [hz,mul_zero]
-      exact h f (mem_filter.mpr ⟨hf,hz.ge⟩)
-    · apply (le_div_iff₀ hp).mp
-      rcases mem_insert.mp ht with rfl|ht
-      · exact div_nonneg (h f (mem_filter.mpr ⟨hf,hp.le⟩)) hp.le
-      obtain ⟨g,hg,rfl⟩ := mem_image.mp ht
-      exact sub_nonneg.mp (l f g (mem_filter.mpr ⟨hf,hp⟩) hg)
-
-theorem cone_eq_halfspaces [FiniteDimensional ℚ E] (G : Finset E) :
-    ∃ F : Finset (Dual E), cone G = {x | ∀ f ∈ F, 0 ≤ f x} := by
-  classical
-  induction G using Finset.induction_on with
-  | empty =>
-    let e := Module.finBasis ℚ E
-    let f := fun i => e.coord i
-    refine ⟨univ.image f ∪ univ.image (fun i => -f i), ?_⟩
-    ext x
-    simp only [coeff, notMem_empty, false_implies, implies_true, true_and, sum_empty, exists_const, Set.mem_ofPred_eq]
-    constructor
-    · rintro rfl
-      simp
-    · intro h
-      apply e.repr.injective
-      ext i
-      exact le_antisymm (by simpa [f] using h (-f i) (mem_union_right _ (mem_image_of_mem _ (mem_univ i)))) (by simpa [f] using h (f i) (mem_union_left _ (mem_image_of_mem _ (mem_univ i))))
-  | @insert v G hv ih =>
-    obtain ⟨F,hF⟩ := ih
-    obtain ⟨H,hH⟩ := eliminate F v
-    refine ⟨H,Set.ext fun x => ?_⟩
-    have mem (y : E) : (∀ f ∈ F, 0 ≤ f y) ↔ y ∈ cone G := by rw [hF]; rfl
-    simp only [Set.mem_ofPred_eq,← hH,mem,coeff,sum_insert hv]
-    constructor
-    · rintro ⟨c,h,rfl⟩
-      exact ⟨c v,h _ (mem_insert_self ..),c,fun a ha => h a (mem_insert_of_mem ha),
-        add_sub_cancel_left ..⟩
-    · rintro ⟨t,ht,c,h,hx⟩
-      refine ⟨Function.update c v t,?_,?_⟩
-      · intro a ha
-        rcases mem_insert.mp ha with rfl|ha
-        · simpa using ht
-        rw [Function.update_of_ne (ne_of_mem_of_not_mem ha hv)]
-        exact h a ha
-      rw [Function.update_self,← sub_eq_iff_eq_add',hx]
-      exact sum_congr rfl fun a ha => by rw [Function.update_of_ne (ne_of_mem_of_not_mem ha hv)]
-
-theorem farkas_iff [FiniteDimensional ℚ E] (G : Finset E) (x : E) :
-    x ∉ cone G ↔ ∃ f : Dual E, (∀ g ∈ G, 0 ≤ f g) ∧ f x < 0 := by
-  classical
-  constructor
-  · obtain ⟨F,h⟩ := cone_eq_halfspaces G
-    rw [h,Set.mem_ofPred_eq]
-    push Not
-    rintro ⟨f,hf,hn⟩
-    refine ⟨f,fun g hg => ?_,hn⟩
-    have hg' : g ∈ cone G := by
-      rw [coeff]
-      exact ⟨fun a => if a = g then 1 else 0, fun a _ => by dsimp only; split <;> norm_num,
-        by simp [ite_smul,hg]⟩
-    rw [h] at hg'
-    exact hg' f hf
-  · rintro ⟨f,h,hn⟩ ⟨c,hc,rfl⟩
-    rw [map_sum] at hn
-    exact hn.not_ge (sum_nonneg fun a _ => by
-      rw [map_smul,smul_eq_mul]; exact mul_nonneg (hc a) (h a a.property))
-
-theorem halfspaces_eq_cone [FiniteDimensional ℚ E] (F : Finset (Dual E)) :
-    ∃ G : Finset E, {x | ∀ f ∈ F, 0 ≤ f x} = cone G := by
-  classical
-  let e := Module.evalEquiv ℚ E
-  obtain ⟨H,hH⟩ := cone_eq_halfspaces F
-  refine ⟨H.image e.symm,Set.ext fun x => ?_⟩
-  have he (f : Dual E) (l : Dual (Dual E)) : f (e.symm l) = l f :=
-    DFunLike.congr_fun (e.apply_symm_apply l) f
-  have hh (f : Dual E) : (∀ g ∈ H.image e.symm, 0 ≤ f g) ↔ f ∈ cone F := by
-    simp [hH,he]
-  rw [← not_iff_not,farkas_iff]
-  simp only [hh,Set.mem_ofPred_eq]
-  push Not
-  constructor
-  · rintro ⟨f,hf,hn⟩
-    refine ⟨f,?_,hn⟩
-    rw [coeff]
-    exact ⟨fun g => if g = f then 1 else 0, fun g _ => by dsimp only; split <;> norm_num,
-      by simp [ite_smul,hf]⟩
-  · rintro ⟨_,⟨c,hc,rfl⟩,hn⟩
-    by_contra! h
-    rw [LinearMap.sum_apply] at hn
-    exact hn.not_ge (sum_nonneg fun a _ => mul_nonneg (hc a) (h a a.property))
-end
-
-structure PointedCone (d : ℕ) where
-  s : ℕ
-  t : ℕ
-  σ : Fin s → Dual (V d)
-  r : Fin t → V d
-  r_mem : ∀ a j, 0 ≤ σ j (r a)
-  r_ne_zero : ∀ a, r a ≠ 0
-  cone_eq : ∀ x, (∀ j, 0 ≤ σ j x) ↔
-    ∃ c : Fin t → ℚ, (∀ a, 0 ≤ c a) ∧ x = ∑ a, c a • r a
-  pointed : ∀ x, (∀ j, σ j x = 0) → x = 0
-  has_interior : ∃ x, ∀ j, 0 < σ j x
-  irredundant : ∀ j, ∃ x, σ j x = 0 ∧ ∀ i, i ≠ j → 0 < σ i x
-
-private lemma prune (S : Finset (Dual (V d))) (y : V d) (hy : ∀ f ∈ S, 0 < f y) :
-    ∃ T : Finset (Dual (V d)), T ⊆ S ∧
-      (∀ x, (∀ f ∈ T, 0 ≤ f x) ↔ ∀ f ∈ S, 0 ≤ f x) ∧
-      ∀ f ∈ T, ∃ x, f x = 0 ∧ ∀ g ∈ T, g ≠ f → 0 < g x := by
-  classical
-  let P := fun T : Finset (Dual (V d)) => ∀ x, (∀ f ∈ T, 0 ≤ f x) → ∀ f ∈ S, 0 ≤ f x
-  have hn : (S.powerset.filter P).Nonempty :=
-    ⟨S,mem_filter.mpr ⟨mem_powerset.mpr (Subset.refl _),fun _ h => h⟩⟩
-  obtain ⟨T,ht,hm⟩ := exists_min_image _ card hn
-  obtain ⟨hs,hp⟩ := mem_filter.mp ht
-  have sub := mem_powerset.mp hs
-  refine ⟨T,sub,fun x => ⟨hp x,fun h f hf => h f (sub hf)⟩,fun f hf => ?_⟩
-  have hn' : ¬ P (T.erase f) := fun h =>
-    (card_erase_lt_of_mem hf).not_ge (hm _ (mem_filter.mpr
-      ⟨mem_powerset.mpr ((erase_subset ..).trans sub),h⟩))
-  unfold P at hn'
-  push Not at hn'
-  obtain ⟨x,hx,g,hg,hneg⟩ := hn'
-  have hfx : f x < 0 := by
-    by_contra! h
-    apply hneg.not_ge
-    apply hp x _ g hg
+  induction s using Finset.induction_on with
+  | empty => exact ⟨0, H.zero_mem, by simp⟩
+  | insert a s ha ih =>
+    obtain ⟨w, hw, hw'⟩ := ih fun i hi => h i (Finset.mem_insert_of_mem hi)
+    obtain ⟨z, hz, hz'⟩ := h a (Finset.mem_insert_self _ _)
+    obtain ⟨W, hW0, hW⟩ := bd (insert a s) (fun i => f i z)
+    have key : ∀ i ∈ insert a s, f i w ≠ 0 → (W + 1) * f i w + f i z ≠ 0 := by
+      intro i hi hne h0
+      have h1 := hW i hi
+      have h2 : |(W + 1) * f i w| = |f i z| := by
+        rw [eq_neg_of_add_eq_zero_left h0, abs_neg]
+      rw [abs_mul, abs_of_pos (by omega : 0 < W + 1)] at h2
+      have h3 : 1 ≤ |f i w| := Int.one_le_abs hne
+      nlinarith
+    refine ⟨(W + 1) • w + z, H.add_mem (H.zsmul_mem hw _) hz, ?_⟩
     intro i hi
-    by_cases e : i = f
-    · exact e.symm ▸ h
-    exact hx i (mem_erase.mpr ⟨e,hi⟩)
-  refine ⟨f y • x + (-f x) • y,by simp [mul_comm],fun i hi e => ?_⟩
-  simp only [map_add,map_smul,smul_eq_mul]
-  exact add_pos_of_nonneg_of_pos
-    (mul_nonneg (hy f (sub hf)).le (hx i (mem_erase.mpr ⟨e,hi⟩)))
-    (mul_pos (neg_pos.mpr hfx) (hy i (sub hi)))
+    rw [map_add, map_zsmul, smul_eq_mul]
+    rcases Finset.mem_insert.mp hi with rfl | hi'
+    · by_cases h0 : f i w = 0
+      · rw [h0]; simpa using hz'
+      · exact key i hi h0
+    · exact key i hi (hw' i hi')
 
-def negFacets (C : PointedCone d) (u : V d) := univ.filter fun j => C.σ j u < 0
-def facetRays (C : PointedCone d) (j : Fin C.s) := univ.filter fun a => C.σ j (C.r a) = 0
-def negComplex (C : PointedCone d) (u : V d) (I : Finset (Fin C.t)) : Prop :=
-  I = ∅ ∨ ∃ j ∈ negFacets C u, I ⊆ facetRays C j
-
-
-private lemma assemble {t : ℕ} (r : Fin t → V d) (hr : ∀ a, r a ≠ 0)
-    (S : Finset (Dual (V d))) (y : V d) (hy : ∀ f ∈ S, 0 < f y)
-    (hp : ∀ x, (∀ f ∈ S, f x = 0) → x = 0)
-    (he : ∀ x, (∀ f ∈ S, 0 ≤ f x) ↔
-      ∃ c : Fin t → ℚ, (∀ a, 0 ≤ c a) ∧ x = ∑ a, c a • r a) :
-    ∃ C : PointedCone d, ∃ e : Fin C.t ≃ Fin t, (∀ a, C.r a = r (e a)) ∧
-      (∀ j, C.σ j ∈ S) ∧ ∀ x, (∀ j, 0 ≤ C.σ j x) ↔ ∀ f ∈ S, 0 ≤ f x := by
+theorem exists_generic {H : AddSubgroup G} {v : G} {J : Finset (G →+ ℤ)} (h : FD M H J v)
+    (hi : Irr H J) {u0 : G} (hu0 : u0 ∈ H) {N0 : ℕ} (hN0 : 0 < N0) :
+    ∃ u ∈ H, ∃ N : ℕ, 0 < N ∧ Cset M H u N = Cset M H u0 N0 ∧ (∀ σ ∈ J, σ v ≤ N) ∧
+      ∀ σ ∈ J, ∀ τ ∈ J, σ ≠ τ → ∀ z : ℤ, σ v * τ v ≤ |τ v * σ u - σ v * τ u - N * z| := by
   classical
-  obtain ⟨T,sub,eq,hi⟩ := prune S y hy
-  let e := T.equivFin.symm
-  let σ := fun j => (e j).val
-  have H (x) : (∀ j, 0 ≤ σ j x) ↔ ∀ f ∈ S, 0 ≤ f x := by
-    rw [← eq]
-    exact ⟨fun h f hf => by simpa [σ] using h (e.symm ⟨f,hf⟩),
-      fun h j => h _ (e j).property⟩
-  have mem (j) : σ j ∈ S := sub (e j).property
-  refine ⟨⟨T.card,t,σ,r,?_,hr,fun x => (H x).trans (he x),?_,
-    ⟨y,fun j => hy _ (mem j)⟩,?_⟩,Equiv.refl _,fun _ => rfl,mem,H⟩
-  · intro a
-    apply (H _).mpr
-    apply (he _).mpr
-    exact ⟨fun i => if i = a then 1 else 0, fun i => by dsimp only; split <;> norm_num,
-      by simp [ite_smul]⟩
-  · intro x hx
-    apply hp
-    intro f hf
-    have h := (H (-x)).mp (fun j => by simp [hx]) f hf
-    exact le_antisymm (by simpa using h) ((H x).mp (fun j => (hx j).ge) f hf)
-  · intro j
-    obtain ⟨x,hx,h⟩ := hi _ (e j).property
-    exact ⟨x,hx,fun i hn => h _ (e i).property fun heq => hn (e.injective (Subtype.ext heq))⟩
-
-private lemma rankKer (C : PointedCone d) (j : Fin C.s) :
-    Module.finrank ℚ (LinearMap.ker (C.σ j)) + 1 = d := by
-  obtain ⟨x,h⟩ := C.has_interior
-  have hn : C.σ j ≠ 0 := fun e => (h j).ne' (by rw [e]; rfl)
-  simpa [V] using Module.Dual.finrank_ker_add_one_of_ne_zero hn
-
-theorem d_eq_one_facets (C : PointedCone 1) :
-    C.s = 1 ∧ ∀ j, facetRays C j = ∅ := by
-  have zero (j) (x) (hx : C.σ j x = 0) : x = 0 := by
-    have h := rankKer C j
-    have : Subsingleton (LinearMap.ker (C.σ j)) :=
-      Module.finrank_zero_iff.mp (by omega : Module.finrank ℚ (LinearMap.ker (C.σ j)) = 0)
-    exact congrArg Subtype.val (Subsingleton.elim (⟨x,hx⟩ : LinearMap.ker (C.σ j)) 0)
-  constructor
-  · have : Nonempty (Fin C.s) := by
-      by_contra! h
-      exact one_ne_zero (C.pointed 1 fun j => isEmptyElim j)
-    have : Subsingleton (Fin C.s) := by
-      constructor
-      intro i j
-      obtain ⟨x,hx,h⟩ := C.irredundant j
-      by_contra hn
-      exact (h i hn).ne' (by rw [zero j x hx,map_zero])
-    let u : Unique (Fin C.s) := ⟨⟨Classical.arbitrary _⟩,fun _ => Subsingleton.elim ..⟩
-    simpa only [Fintype.card_fin] using Fintype.card_unique (α := Fin C.s)
-  · intro j
-    exact eq_empty_iff_forall_notMem.mpr fun a ha =>
-      C.r_ne_zero a (zero j _ (mem_filter.mp ha).2)
-
-
-private lemma facet (C : PointedCone d) (j : Fin C.s) :
-    ∃ (F : PointedCone (d-1)) (φ : Fin F.t ↪ Fin C.t) (L : V (d-1) →ₗ[ℚ] V d),
-      univ.map φ = facetRays C j ∧ (∀ a, L (F.r a) = C.r (φ a)) ∧
-      (∀ x, C.σ j x = 0 → ∃ p, L p = x) ∧
-      (∀ x, (∀ l, 0 ≤ F.σ l x) ↔ ∀ i, 0 ≤ C.σ i (L x)) ∧
-      ∀ l, ∃ i, i ≠ j ∧ F.σ l = (C.σ i).comp L := by
-  classical
-  let K := LinearMap.ker (C.σ j)
-  let e : V (d-1) ≃ₗ[ℚ] K := LinearEquiv.ofFinrankEq _ _ (by
-    simp only [V,Module.finrank_pi,Fintype.card_fin]
-    have h : Module.finrank ℚ K + 1 = d := rankKer C j
-    exact (congrArg (fun n => n - 1) h).symm.trans (Nat.add_sub_cancel _ _))
-  let L := K.subtype.comp e.toLinearMap
-  have inj : Function.Injective L := K.subtype_injective.comp e.injective
-  have sur (x) (hx : C.σ j x = 0) : ∃ p, L p = x :=
-    ⟨e.symm ⟨x,hx⟩,congrArg Subtype.val (e.apply_symm_apply _)⟩
-  let A := facetRays C j
-  let b := A.equivFin.symm
-  let φ := b.toEmbedding.trans (Function.Embedding.subtype (· ∈ A))
-  have ma : univ.map φ = A := by
-    ext a
-    simp only [mem_map,mem_univ,true_and]
-    exact ⟨by rintro ⟨i,rfl⟩; exact (b i).property,
-      fun h => ⟨b.symm ⟨a,h⟩,congrArg Subtype.val (b.apply_symm_apply _)⟩⟩
-  choose r hr using fun i => sur (C.r (φ i)) (mem_filter.mp (b i).property).2
-  let S := (univ.erase j).image fun i => (C.σ i).comp L
-  have H (x) : (∀ f ∈ S, 0 ≤ f x) ↔ ∀ i, 0 ≤ C.σ i (L x) := by
+  let I := (J ×ˢ J).filter (fun q => q.1 ≠ q.2)
+  let lam : (G →+ ℤ) × (G →+ ℤ) → (G →+ ℤ) := fun q => (q.2 v) • q.1 - (q.1 v) • q.2
+  have hlam : ∀ q x, lam q x = q.2 v * q.1 x - q.1 v * q.2 x := by
+    intro q x; simp [lam]
+  obtain ⟨w0, hw0, hw0'⟩ := exists_avoid (H := H) I lam (by
+    rintro ⟨σ, τ⟩ hq
+    simp only [I, Finset.mem_filter, Finset.mem_product] at hq
+    obtain ⟨p, hp, h0, hpos⟩ := facet_point h hi hq.1.1
+    refine ⟨p, hp, ?_⟩
+    rw [hlam]
+    simp only [h0]
+    have h1 := hpos τ hq.1.2 (Ne.symm hq.2)
+    have h2 := h.vpos σ hq.1.1
+    have : 0 < σ v * τ p := mul_pos h2 h1
+    omega)
+  obtain ⟨B, hB0, hB⟩ := bd (J ×ˢ J) (fun q => q.1 v * q.2 v)
+  let w := B • w0
+  have hwH : w ∈ H := H.zsmul_mem hw0 _
+  obtain ⟨W1, hW10, hW1⟩ := bd J (fun σ => σ w)
+  obtain ⟨W2, hW20, hW2⟩ := bd I (fun q => lam q w)
+  obtain ⟨V, hV0, hV⟩ := bd J (fun σ => σ v)
+  obtain ⟨L, hL⟩ : ∃ L : ℤ, L = B + W2 + W1 * V + W1 + V + 1 := ⟨_, rfl⟩
+  have hWV : 0 ≤ W1 * V := mul_nonneg hW10 hV0
+  have hLpos : 0 < L := by omega
+  obtain ⟨l, rfl⟩ := Int.eq_ofNat_of_zero_le hLpos.le
+  have hl : 0 < l := by exact_mod_cast hLpos
+  let u := (l : ℤ) • u0 - W1 • v + w
+  have hu : ∀ σ : G →+ ℤ, σ u = l * σ u0 - W1 * σ v + σ w := by
+    intro σ; simp [u]
+  have hN1 : (1 : ℤ) ≤ N0 := by exact_mod_cast hN0
+  refine ⟨u, H.add_mem (H.sub_mem (H.zsmul_mem hu0 _) (H.zsmul_mem h.vH _)) hwH, l * N0,
+    Nat.mul_pos hl hN0, ?_, ?_, ?_⟩
+  · ext m
+    simp only [Cset, Set.mem_setOf_eq]
+    refine and_congr_right fun hm => ?_
+    have huH : u ∈ H := H.add_mem (H.sub_mem (H.zsmul_mem hu0 _) (H.zsmul_mem h.vH _)) hwH
+    rw [h.cut _ (H.sub_mem (H.nsmul_mem hm _) huH), h.cut _ (H.sub_mem (H.nsmul_mem hm _) hu0)]
+    refine forall₂_congr fun σ hσ => ?_
+    rw [map_sub, map_sub, map_nsmul, map_nsmul, hu]
+    have h1 := h.vpos σ hσ
+    have h2 := abs_le.mp (hW1 σ hσ)
+    have h3 := (abs_le.mp (hV σ hσ)).2
+    simp only [nsmul_eq_mul, Nat.cast_mul]
+    have e1 : (l : ℤ) * N0 * σ m - (l * σ u0 - W1 * σ v + σ w)
+        = l * (N0 * σ m - σ u0) + (W1 * σ v - σ w) := by ring
+    rw [e1]
+    have c1 : 0 ≤ W1 * σ v - σ w := by nlinarith
+    have c2 : W1 * σ v - σ w < l := by
+      have : W1 * σ v ≤ W1 * V := mul_le_mul_of_nonneg_left h3 hW10
+      omega
     constructor
-    · intro h i
-      by_cases hi : i = j
-      · subst i; exact le_of_eq (Eq.symm (show C.σ j (L x) = 0 from (e x).property))
-      exact h _ (mem_image_of_mem _ (mem_erase.mpr ⟨hi,mem_univ _⟩))
-    · intro h f hf
-      obtain ⟨i,_,rfl⟩ := mem_image.mp hf
-      exact h i
-  obtain ⟨y,hj,hy⟩ := C.irredundant j
-  obtain ⟨z,hz⟩ := sur y hj
-  have pos : ∀ f ∈ S, 0 < f z := by
-    intro f hf
-    obtain ⟨i,hi,rfl⟩ := mem_image.mp hf
-    rw [LinearMap.comp_apply,hz]
-    exact hy i (mem_erase.mp hi).1
-  have pt (x) (hx : ∀ f ∈ S, f x = 0) : x = 0 := by
-    apply inj
-    rw [map_zero]
-    apply C.pointed
-    intro i
-    by_cases hi : i = j
-    · subst i; exact (e x).property
-    exact hx _ (mem_image_of_mem _ (mem_erase.mpr ⟨hi,mem_univ _⟩))
-  have gen (x) : (∀ f ∈ S, 0 ≤ f x) ↔
-      ∃ c : Fin A.card → ℚ, (∀ a, 0 ≤ c a) ∧ x = ∑ a, c a • r a := by
-    rw [H]
+    · intro h4
+      by_contra h5
+      have : N0 * σ m - σ u0 ≤ -1 := by omega
+      nlinarith
+    · intro h4
+      have : 0 ≤ (l : ℤ) * (N0 * σ m - σ u0) := mul_nonneg (by omega) h4
+      omega
+  · intro σ hσ
+    have h3 := (abs_le.mp (hV σ hσ)).2
+    push_cast
+    nlinarith
+  · intro σ hσ τ hτ hne z
+    have hq : (σ, τ) ∈ I := by simp [I, hσ, hτ, hne]
+    have b1 : σ v * τ v ≤ B := (abs_le.mp (hB (σ, τ) (by simp [hσ, hτ]))).2
+    have b2 := hW2 _ hq
+    have b3 : B ≤ |lam (σ, τ) w| := by
+      have : lam (σ, τ) w = B * lam (σ, τ) w0 := by simp only [w, map_zsmul, smul_eq_mul]
+      rw [this, abs_mul, abs_of_nonneg hB0]
+      have := Int.one_le_abs (hw0' _ hq)
+      nlinarith
+    have e : τ v * σ u - σ v * τ u - ((l * N0 : ℕ) : ℤ) * z
+        = l * (τ v * σ u0 - σ v * τ u0 - N0 * z) + lam (σ, τ) w := by
+      rw [hu, hu, hlam]; push_cast; ring
+    rw [e]
+    generalize lam (σ, τ) w = t at b2 b3 ⊢
+    generalize τ v * σ u0 - σ v * τ u0 - N0 * z = y
+    refine b1.trans ?_
+    by_cases hy : y = 0
+    · simpa [hy] using b3
+    · have h5 : 1 ≤ |y| := Int.one_le_abs hy
+      have h6 : |(l : ℤ) * y| = l * |y| := by rw [abs_mul, abs_of_pos hLpos]
+      have h7 : |(l : ℤ) * y| - |t| ≤ |l * y + t| := by
+        have := abs_sub_abs_le_abs_sub ((l : ℤ) * y) (-t)
+        rwa [abs_neg, sub_neg_eq_add] at this
+      have h8 : (l : ℤ) ≤ l * |y| := by nlinarith
+      omega
+
+theorem layer {H : AddSubgroup G} {v : G} {J : Finset (G →+ ℤ)} (h : FD M H J v)
+    {u : G} (hu : u ∈ H) {N : ℕ} (hN : 0 < N) (hNv : ∀ σ ∈ J, σ v ≤ N)
+    (hgen : ∀ σ ∈ J, ∀ τ ∈ J, σ ≠ τ → ∀ z : ℤ, σ v * τ v ≤ |τ v * σ u - σ v * τ u - N * z|)
+    (s : ℕ) :
+    (Cset M H (u + s • v) N \ Cset M H (u + (s + 1) • v) N = ∅) ∨
+    ∃ σ ∈ J, ∃ g ∈ H, ∃ u' ∈ H ⊓ σ.ker, ∃ N' : ℕ, 0 < N' ∧
+      ∀ m, m ∈ Cset M H (u + s • v) N \ Cset M H (u + (s + 1) • v) N ↔
+        m - g ∈ Cset M (H ⊓ σ.ker) u' N' := by
+  rcases Set.eq_empty_or_nonempty (Cset M H (u + s • v) N \ Cset M H (u + (s + 1) • v) N)
+    with he | ⟨m0, hm0⟩
+  · exact Or.inl he
+  right
+  let y : G → G := fun m => N • m - (u + s • v)
+  have hyH : ∀ m ∈ H, y m ∈ H := fun m hm =>
+    H.sub_mem (H.nsmul_mem hm _) (H.add_mem hu (H.nsmul_mem h.vH _))
+  have hys : ∀ (σ : G →+ ℤ) m, σ (y m) = N * σ m - σ u - s * σ v := by
+    intro σ m; simp only [y, map_sub, map_add, map_nsmul, nsmul_eq_mul]; ring
+  have hy2 : ∀ m, N • m - (u + (s + 1) • v) = y m - v := by
+    intro m; simp only [y, add_smul, one_smul]; abel
+  have hL : ∀ m, m ∈ Cset M H (u + s • v) N \ Cset M H (u + (s + 1) • v) N ↔
+      m ∈ H ∧ y m ∈ M ∧ y m - v ∉ M := by
+    intro m
+    simp only [Cset, Set.mem_diff, Set.mem_setOf_eq, hy2]
+    constructor
+    · rintro ⟨⟨a, b⟩, c⟩; exact ⟨a, b, fun d => c ⟨a, d⟩⟩
+    · rintro ⟨a, b, c⟩; exact ⟨⟨a, b⟩, fun d => c d.2⟩
+  have hex : ∀ m ∈ H, y m ∈ M → y m - v ∉ M → ∃ σ ∈ J, σ (y m) < σ v := by
+    intro m hm h1 h2
+    rw [h.cut _ (H.sub_mem (hyH m hm) h.vH)] at h2
+    push Not at h2
+    obtain ⟨σ, hσ, h3⟩ := h2
+    rw [map_sub] at h3
+    exact ⟨σ, hσ, by omega⟩
+  obtain ⟨m0H, m01, m02⟩ := (hL m0).mp hm0
+  obtain ⟨σ, hσ, hσ0⟩ := hex m0 m0H m01 m02
+  have hcv := h.vpos σ hσ
+  have hr0 := (h.cut _ (hyH m0 m0H)).mp m01 σ hσ
+  -- no other facet
+  have huniq : ∀ m ∈ H, y m ∈ M → ∀ τ ∈ J, τ ≠ σ → τ v ≤ τ (y m) := by
+    intro m hm h1 τ hτ hne
+    by_contra hlt
+    push Not at hlt
+    have a1 := (h.cut _ (hyH m hm)).mp h1 τ hτ
+    have a2 := h.vpos τ hτ
+    have a3 := hgen σ hσ τ hτ (Ne.symm hne) (τ v * σ m0 - σ v * τ m)
+    have e : τ v * σ u - σ v * τ u - N * (τ v * σ m0 - σ v * τ m)
+        = σ v * τ (y m) - τ v * σ (y m0) := by
+      rw [hys, hys]; ring
+    rw [e] at a3
+    have b1 : 0 ≤ σ v * τ (y m) := mul_nonneg hcv.le a1
+    have b2 : 0 ≤ τ v * σ (y m0) := mul_nonneg a2.le hr0
+    have b3 : σ v * τ (y m) < σ v * τ v := mul_lt_mul_of_pos_left hlt hcv
+    have b4 : τ v * σ (y m0) < σ v * τ v := by
+      rw [mul_comm (σ v)]; exact mul_lt_mul_of_pos_left hσ0 a2
+    have : |σ v * τ (y m) - τ v * σ (y m0)| < σ v * τ v := by
+      rw [abs_lt]; constructor <;> omega
+    omega
+  obtain ⟨c, hc⟩ := Int.eq_ofNat_of_zero_le hcv.le
+  have hc0 : 0 < c := by
+    have : (0 : ℤ) < c := by rw [← hc]; exact hcv
+    exact_mod_cast this
+  set r := σ (y m0) with hr
+  have hu'H : r • v - c • y m0 ∈ H := H.sub_mem (H.zsmul_mem h.vH _) (H.nsmul_mem (hyH m0 m0H) _)
+  refine ⟨σ, hσ, m0, m0H, r • v - c • y m0, ⟨hu'H, ?_⟩, c * N, Nat.mul_pos hc0 hN, ?_⟩
+  · change σ (r • v - c • y m0) = 0
+    rw [map_sub, map_zsmul, map_nsmul, ← hr, hc]; simp [mul_comm]
+  intro m
+  have hkey : (c * N) • (m - m0) - (r • v - c • y m0) = c • y m - r • v := by
+    simp only [y, mul_smul, smul_sub]; abel
+  rw [hL]
+  simp only [Cset, Set.mem_setOf_eq, hkey]
+  have hval : ∀ τ : G →+ ℤ, τ (c • y m - r • v) = c * τ (y m) - r * τ v := by
+    intro τ; simp
+  constructor
+  · rintro ⟨hm, h1, h2⟩
+    obtain ⟨τ, hτ, hlt⟩ := hex m hm h1 h2
+    have hts : τ = σ := by
+      by_contra hne
+      exact absurd (huniq m hm h1 τ hτ hne) (not_le.mpr hlt)
+    subst hts
+    have a1 := (h.cut _ (hyH m hm)).mp h1 τ hτ
+    have e1 := hys τ m
+    have e2 := hys τ m0
+    have a4 := hNv τ hτ
+    have hmm : τ m = τ m0 := by
+      have b : |(N : ℤ) * (τ m - τ m0)| < N := by
+        have : (N : ℤ) * (τ m - τ m0) = τ (y m) - τ (y m0) := by rw [e1, e2]; ring
+        rw [this, abs_lt]; constructor <;> omega
+      rw [abs_mul, Nat.abs_cast] at b
+      have hNp : (0 : ℤ) < N := by exact_mod_cast hN
+      have b2 : |τ m - τ m0| < 1 := by nlinarith
+      have := Int.abs_lt_one_iff.mp b2
+      omega
+    have hrm : τ (y m) = r := by rw [hr, e1, e2, hmm]
+    refine ⟨⟨H.sub_mem hm m0H, ?_⟩, ?_⟩
+    · change τ (m - m0) = 0
+      rw [map_sub, hmm, sub_self]
+    · rw [h.cut _ (H.sub_mem (H.nsmul_mem (hyH m hm) _) (H.zsmul_mem h.vH _))]
+      intro ρ hρ
+      rw [hval]
+      by_cases hne : ρ = τ
+      · subst hne
+        rw [hrm, hc]; exact le_of_eq (by ring)
+      · have a5 := huniq m hm h1 ρ hρ hne
+        have a6 := h.vpos ρ hρ
+        have a7 : r < c := by rw [← hc]; exact hσ0
+        have a8 : (0 : ℤ) < c := by exact_mod_cast hc0
+        nlinarith
+  · rintro ⟨⟨hmH, hker⟩, h1⟩
+    have hker' : σ (m - m0) = 0 := hker
+    have hm : m ∈ H := by have := H.add_mem hmH m0H; simpa using this
+    rw [map_sub] at hker'
+    have e1 := hys σ m
+    have e2 := hys σ m0
+    have hrm : σ (y m) = r := by rw [hr, e1, e2, show σ m = σ m0 by omega]
+    rw [h.cut _ (H.sub_mem (H.nsmul_mem (hyH m hm) _) (H.zsmul_mem h.vH _))] at h1
+    refine ⟨hm, ?_, ?_⟩
+    · rw [h.cut _ (hyH m hm)]
+      intro ρ hρ
+      by_cases hne : ρ = σ
+      · rw [hne, hrm]; exact hr0
+      · have a5 := h1 ρ hρ
+        rw [hval] at a5
+        have a6 := h.vpos ρ hρ
+        have a8 : (0 : ℤ) < c := by exact_mod_cast hc0
+        by_contra hlt
+        push Not at hlt
+        have : (c : ℤ) * ρ (y m) < 0 := mul_neg_of_pos_of_neg a8 hlt
+        have : 0 ≤ r * ρ v := mul_nonneg hr0 a6.le
+        omega
+    · intro hM
+      have := (h.cut _ (H.sub_mem (hyH m hm) h.vH)).mp hM σ hσ
+      rw [map_sub, hrm] at this
+      omega
+
+/-- Weyl's theorem over the integers -/
+theorem weyl [AddGroup.FG G] (S : Finset G) : ∃ J : Finset (G →+ ℤ), ∀ x : G,
+    (∀ σ ∈ J, 0 ≤ σ x) ↔ ∃ N : ℕ, 0 < N ∧ N • x ∈ AddSubmonoid.closure (S : Set G) := by
+  classical
+  induction S using Finset.induction_on with
+  | empty =>
+    obtain ⟨n, ι, _, p, hp, e, ⟨f⟩⟩ := AddCommGroup.equiv_free_prod_directSum_zmod G
+    have : ∀ i, NeZero (p i ^ e i) := fun i => ⟨pow_ne_zero _ (hp i).ne_zero⟩
+    have hfin : Finite (DirectSum ι fun i => ZMod (p i ^ e i)) :=
+      Finite.of_equiv _ (DirectSum.addEquivProd (fun i => ZMod (p i ^ e i))).symm.toEquiv
+    let co : Fin n → (G →+ ℤ) := fun i =>
+      ((Finsupp.applyAddHom i).comp (AddMonoidHom.fst _ _)).comp f.toAddMonoidHom
+    have hco : ∀ i x, co i x = (f x).1 i := fun i x => rfl
+    refine ⟨Finset.univ.image co ∪ Finset.univ.image (fun i => -co i), fun x => ?_⟩
     constructor
     · intro h
-      obtain ⟨c,hc,he⟩ := (C.cone_eq _).mp h
-      have h0 : C.σ j (L x) = 0 := (e x).property
-      rw [he,map_sum] at h0
-      have van := (sum_eq_zero_iff_of_nonneg (fun a _ => show
-          0 ≤ C.σ j (c a • C.r a) by
-            rw [map_smul,smul_eq_mul]; exact mul_nonneg (hc a) (C.r_mem a j))).mp h0
-      refine ⟨fun i => c (φ i),fun i => hc _,inj ?_⟩
-      simp only [he,map_sum,map_smul,hr]
-      rw [← sum_map (f := fun a => c a • C.r a) univ φ,ma]
-      symm
-      apply sum_subset (subset_univ _)
-      intro a ha hn
-      have hv := van a ha
-      rw [map_smul,smul_eq_mul] at hv
-      rw [ (mul_eq_zero.mp hv).resolve_right (fun h => hn (mem_filter.mpr ⟨ha,h⟩)),zero_smul]
-    · rintro ⟨c,hc,rfl⟩ i
-      simp only [map_sum,map_smul,hr,smul_eq_mul]
-      exact sum_nonneg fun a _ => mul_nonneg (hc a) (C.r_mem _ _)
-  obtain ⟨F,q,hq,hs,hh⟩ := assemble r (fun a h => C.r_ne_zero (φ a)
-    (by rw [← hr,h,map_zero])) S z pos pt gen
-  refine ⟨F,q.toEmbedding.trans φ,L,?_,fun a => by rw [hq,hr]; rfl,sur,
-    fun x => (hh x).trans (H x),fun l => ?_⟩
-  · have hu : univ.map q.toEmbedding = univ := by
-      ext i
-      simp
-    rw [← map_map,hu,ma]
-  obtain ⟨i,hi,he⟩ := mem_image.mp (hs l)
-  exact ⟨i,(mem_erase.mp hi).1,he.symm⟩
-
-
-theorem facetRays_nonempty (C : PointedCone d) (hd : 2 ≤ d) (j : Fin C.s) :
-    (facetRays C j).Nonempty := by
-  obtain ⟨F,φ,_,he,_⟩ := facet C j
-  rw [← he]
-  have : Nonempty (Fin (d-1)) := ⟨⟨0,by omega⟩⟩
-  have hn : Nonempty (Fin F.s) := by
-    by_contra! h
-    exact one_ne_zero (F.pointed 1 fun i => isEmptyElim i)
-  obtain ⟨i⟩ := hn
-  obtain ⟨x,hx⟩ := F.has_interior
-  obtain ⟨c,_,he'⟩ := (F.cone_eq x).mp fun l => (hx l).le
-  by_contra h
-  have hz : (univ : Finset (Fin F.t)) = ∅ :=
-    not_nonempty_iff_eq_empty.mp fun ha => h ha.map
-  rw [hz,sum_empty] at he'
-  exact (hx i).ne' (by rw [he',map_zero])
-
-private lemma shift {ι : Type} [Fintype ι] (a b : ι → ℚ) (hb : ∀ i, 0 ≤ b i) :
-    ∃ n : ℕ, ∀ i, 0 < b i → 0 < a i + n * b i := by
-  choose m hm using fun i => exists_nat_gt (-a i / b i)
-  refine ⟨univ.sup m,fun i hi => ?_⟩
-  have h : (m i : ℚ) ≤ ↑(univ.sup m) := by exact_mod_cast le_sup (mem_univ i)
-  have := (div_lt_iff₀ hi).mp (hm i)
-  linarith [mul_le_mul_of_nonneg_right h (hb i)]
-
-private lemma avoid (S : Finset (Dual (V d))) (hn : ∀ f ∈ S, f ≠ 0)
-    (C : PointedCone d) : ∃ x, (∀ j, 0 < C.σ j x) ∧ ∀ f ∈ S, f x ≠ 0 := by
-  classical
-  have h := Submodule.iUnion_ssubset_of_forall_ne_top_of_card_lt
-    (univ : Finset S) (fun f => LinearMap.ker f.val)
-    (fun f => fun e => hn _ f.property (LinearMap.ker_eq_top.mp e)) (by simp)
-  obtain ⟨z,_,hz⟩ := Set.exists_of_ssubset h
-  have hz' (f : S) : f.val z ≠ 0 := fun e => hz
-    (Set.mem_iUnion.mpr ⟨f,Set.mem_iUnion.mpr ⟨mem_univ _,e⟩⟩)
-  obtain ⟨y,hy⟩ := C.has_interior
-  obtain ⟨n,h1⟩ := shift (fun i => C.σ i z) (fun i => C.σ i y) (fun i => (hy i).le)
-  obtain ⟨m,h2⟩ := shift (fun f : S => -|f.val z|) (fun f => |f.val y|)
-    (fun _ => abs_nonneg _)
-  refine ⟨z + ((n : ℚ) + m) • y,fun i => ?_,fun f hf he => ?_⟩
-  · rw [map_add,map_smul,smul_eq_mul,add_mul]
-    linarith [h1 i (hy i),mul_nonneg (Nat.cast_nonneg (α := ℚ) m) (hy i).le]
-  rw [map_add,map_smul,smul_eq_mul] at he
-  by_cases e : f y = 0
-  · exact hz' ⟨f,hf⟩ (by simpa [e] using he)
-  have h3 : 0 < -|f z| + m * |f y| := h2 ⟨f,hf⟩ (abs_pos.mpr e)
-  rw [eq_neg_of_add_eq_zero_left he,abs_neg,abs_mul,abs_of_nonneg (by positivity :
-    (0 : ℚ) ≤ n + (m : ℚ)),add_mul] at h3
-  linarith [mul_nonneg (Nat.cast_nonneg (α := ℚ) n) (abs_nonneg (f y))]
-
-
-private lemma ordered {ι : Type} [Fintype ι] {n : ℕ} (hn : Fintype.card ι = n)
-    (t : ι → ℚ) (ht : Function.Injective t) :
-    ∃ e : Fin n ≃ ι, ∀ i j, t (e i) < t (e j) ↔ i.val < j.val := by
-  let _ := LinearOrder.lift' t ht
-  let e := Fintype.orderIsoFinOfCardEq ι hn
-  exact ⟨e.toEquiv,fun i j => e.lt_iff_lt⟩
-
-private lemma crossings (C : PointedCone d) (u : V d) :
-    ∃ ord : Fin (negFacets C u).card ≃ negFacets C u,
-      ∀ k, ∃ x, C.σ (ord k).val x = 0 ∧ ∀ i, C.σ i x < 0 ↔
-        ∃ m : Fin (negFacets C u).card, m.val < k.val ∧ (ord m).val = i := by
-  classical
-  let A := negFacets C u
-  have neg (i : A) : C.σ i.val u < 0 := (mem_filter.mp i.property).2
-  let D := fun z : A × A =>
-    C.σ z.1.val u • C.σ z.2.val - C.σ z.2.val u • C.σ z.1.val
-  let S := (univ.filter fun z : A × A => z.1 ≠ z.2).image D
-  have hn : ∀ f ∈ S, f ≠ 0 := by
-    intro f hf
-    obtain ⟨⟨i,j⟩,h,rfl⟩ := mem_image.mp hf
-    obtain ⟨y,hy,hp⟩ := C.irredundant i.val
-    have hj := hp j.val (fun he => (mem_filter.mp h).2 (Subtype.ext he.symm))
-    intro he
-    have h0 := DFunLike.congr_fun he y
-    simp [D,hy,(neg i).ne,hj.ne'] at h0
-  obtain ⟨y,hy,h⟩ := avoid S hn C
-  let t := fun i : A => C.σ i.val u / C.σ i.val y
-  have ht : Function.Injective t := by
-    intro i j he
-    by_contra hij
-    apply h _ (mem_image_of_mem D (mem_filter.mpr ⟨mem_univ (i,j),hij⟩))
-    exact sub_eq_zero.mpr ((div_eq_div_iff (hy _).ne' (hy _).ne').mp he)
-  obtain ⟨o,ho⟩ := ordered (Fintype.card_coe A) t ht
-  refine ⟨o,fun k => ⟨u - t (o k) • y,?_,fun i => ?_⟩⟩
-  · rw [map_sub,map_smul,smul_eq_mul,sub_eq_zero]
-    exact (div_mul_cancel₀ _ (hy _).ne').symm
-  rw [map_sub,map_smul,smul_eq_mul,sub_neg]
-  constructor
-  · intro hi
-    have hneg := hi.trans (mul_neg_of_neg_of_pos (div_neg_of_neg_of_pos (neg (o k))
-      (hy _)) (hy i))
-    obtain ⟨m,hm⟩ := o.surjective ⟨i,mem_filter.mpr ⟨mem_univ _,hneg⟩⟩
-    refine ⟨m,(ho m k).mp ?_,congrArg Subtype.val hm⟩
-    rw [hm]
-    exact (div_lt_iff₀ (hy i)).mpr hi
-  · rintro ⟨m,hm,rfl⟩
-    exact (div_lt_iff₀ (hy _)).mp ((ho m k).mpr hm)
-
-
-private lemma transfer (F : PointedCone d) (p : V d) (τ : Dual (V d))
-    (ht : ∀ x, (∀ l, 0 ≤ F.σ l x) → 0 ≤ τ x) (hn : τ p < 0)
-    (J : Finset (Fin F.t)) (hj : ∀ a ∈ J, τ (F.r a) = 0) :
-    ∃ l ∈ negFacets F p, J ⊆ facetRays F l := by
-  let y := ∑ a ∈ J, F.r a
-  have hy (l) : 0 ≤ F.σ l y := by
-    unfold y
-    rw [map_sum]
-    exact sum_nonneg fun a _ => F.r_mem _ _
-  obtain ⟨n,h⟩ := shift (fun l => F.σ l p) (fun l => F.σ l y) hy
-  by_contra! bad
-  have ht' := ht (p + (n : ℚ) • y) (by
-    intro l
-    rw [map_add,map_smul,smul_eq_mul]
-    rcases (hy l).eq_or_lt with he|hp
-    · rw [← he,mul_zero,add_zero]
-      by_contra! hl
-      apply bad l (mem_filter.mpr ⟨mem_univ _,hl⟩)
-      have hz := he.symm
-      unfold y at hz
-      rw [map_sum] at hz
-      exact fun a ha => mem_filter.mpr ⟨mem_univ _,
-        (sum_eq_zero_iff_of_nonneg (fun b _ => F.r_mem b l)).mp hz a ha⟩
-    exact (h l hp).le)
-  unfold y at ht'
-  rw [map_add,map_smul,map_sum,sum_eq_zero hj,smul_zero,add_zero] at ht'
-  exact hn.not_ge ht'
-
-private lemma allNeg (C : PointedCone d) (j : Fin C.s) (F : PointedCone (d-1))
-    (L : V (d-1) →ₗ[ℚ] V d) (p : V (d-1))
-    (sur : ∀ x, C.σ j x = 0 → ∃ q, L q = x)
-    (H : ∀ x, (∀ l, 0 ≤ F.σ l x) ↔ ∀ i, 0 ≤ C.σ i (L x))
-    (sub : ∀ l, ∃ i, i ≠ j ∧ F.σ l = (C.σ i).comp L) :
-    negFacets F p = univ ↔ ∀ i, i ≠ j → C.σ i (L p) < 0 := by
-  constructor
-  · intro h i hi
-    obtain ⟨y,hj,hy⟩ := C.irredundant j
-    obtain ⟨q,hq⟩ := sur y hj
-    have hn (l) : 0 < F.σ l (-p) := by
-      rw [map_neg,neg_pos]
-      exact (mem_filter.mp (show l ∈ negFacets F p by rw [h]; simp)).2
-    obtain ⟨n,hm⟩ := shift (fun l => F.σ l (-q)) (fun l => F.σ l (-p))
-      (fun l => (hn l).le)
-    have h0 := (H (-q + (n : ℚ) • (-p))).mp (fun l => by
-      rw [map_add,map_smul,smul_eq_mul]; exact (hm l (hn l)).le) i
-    simp only [map_add,map_neg,map_smul,hq,smul_eq_mul] at h0
-    by_contra! hle
-    linarith [hy i hi,mul_nonneg (Nat.cast_nonneg (α := ℚ) n) hle]
-  · intro h
-    apply eq_univ_of_forall
-    intro l
-    obtain ⟨i,hi,he⟩ := sub l
-    exact mem_filter.mpr ⟨mem_univ _,by rw [he]; exact h i hi⟩
-
-
-theorem line_shelling_step (C : PointedCone d) (_hd : 2 ≤ d) (u : V d)
-    (_hn : (negFacets C u).Nonempty) :
-    ∃ ord : Fin (negFacets C u).card ≃ negFacets C u,
-      ∀ k : Fin (negFacets C u).card, 0 < k.val →
-      ∃ (F : PointedCone (d-1)) (p : V (d-1)) (φ : Fin F.t ↪ Fin C.t),
-        univ.map φ = facetRays C (ord k).val ∧
-        (negFacets F p).Nonempty ∧
-        (negFacets F p = univ ↔ negFacets C u = univ ∧ k.val + 1 = (negFacets C u).card) ∧
-        ∀ I : Finset (Fin C.t), I.Nonempty →
-          ((I ⊆ facetRays C (ord k).val ∧
-            ∃ m : Fin (negFacets C u).card, m.val < k.val ∧ I ⊆ facetRays C (ord m).val) ↔
-          ∃ J : Finset (Fin F.t), J.Nonempty ∧ J.map φ = I ∧ negComplex F p J) := by
-  obtain ⟨o,ho⟩ := crossings C u
-  refine ⟨o,fun k hk => ?_⟩
-  obtain ⟨x,hx,h⟩ := ho k
-  obtain ⟨F,φ,L,he,hr,sur,H,sub⟩ := facet C (o k).val
-  obtain ⟨p,rfl⟩ := sur x hx
-  have tr (i) (hi : C.σ i (L p) < 0) := transfer F p ((C.σ i).comp L)
-    (fun z hz => (H z).mp hz i) hi
-  refine ⟨F,p,φ,he,?_,?_,?_⟩
-  · let m : Fin (negFacets C u).card := ⟨0,hk.trans k.isLt⟩
-    obtain ⟨l,hl,_⟩ := tr _ ((h _).mpr ⟨m,hk,rfl⟩) ∅ (by simp)
-    exact ⟨l,hl⟩
-  · rw [allNeg C _ F L p sur H sub]
-    simp only [h]
-    constructor
-    · intro hall
-      constructor
-      · apply eq_univ_of_forall
-        intro i
-        by_cases e : i = (o k).val
-        · exact e.symm ▸ (o k).property
-        obtain ⟨m,_,rfl⟩ := hall i e
-        exact (o m).property
-      · by_contra hn
-        let a : Fin (negFacets C u).card := ⟨k.val+1,by omega⟩
-        obtain ⟨m,hm,eq⟩ := hall (o a).val (fun e => by
-          have := congrArg Fin.val (o.injective (Subtype.ext e))
-          simp [a] at this)
-        have := congrArg Fin.val (o.injective (Subtype.ext eq))
-        simp only [a] at this
+      have h0 : (f x).1 = 0 := by
+        ext i
+        have h1 := h (co i) (by simp)
+        have h2 := h (-co i) (by simp)
+        rw [AddMonoidHom.neg_apply] at h2
+        rw [hco] at h1 h2
+        simp only [Finsupp.coe_zero, Pi.zero_apply]
         omega
-    · rintro ⟨ha,hk'⟩ i hi
-      obtain ⟨m,hm⟩ := o.surjective ⟨i,by rw [ha]; simp⟩
-      have eq : (o m).val = i := congrArg Subtype.val hm
-      have : m ≠ k := fun e => hi (by rw [← e,eq])
-      exact ⟨m,by omega,eq⟩
-  intro I hI
-  constructor
-  · rintro ⟨hs,m,hm,hs'⟩
-    rw [← he] at hs
-    let J := univ.filter fun a => φ a ∈ I
-    have eq : J.map φ = I := by
-      ext a
-      constructor
-      · intro ha
-        obtain ⟨b,hb,rfl⟩ := mem_map.mp ha
-        exact (mem_filter.mp hb).2
-      · intro ha
-        obtain ⟨b,hb,rfl⟩ := mem_map.mp (hs ha)
-        exact mem_map.mpr ⟨b,mem_filter.mpr ⟨hb,ha⟩,rfl⟩
-    refine ⟨J,by by_contra! h0; simp [h0] at eq; exact hI.ne_empty eq.symm,eq,Or.inr ?_⟩
-    apply tr _ ((h _).mpr ⟨m,hm,rfl⟩)
-    intro a ha
-    rw [LinearMap.comp_apply,hr]
-    exact (mem_filter.mp (hs' (mem_filter.mp ha).2)).2
-  · rintro ⟨J,hJ,rfl,hc⟩
-    obtain ⟨l,hl,hs⟩ := hc.resolve_left hJ.ne_empty
-    obtain ⟨i,_,hi⟩ := sub l
-    have hn := (mem_filter.mp hl).2
-    rw [hi,LinearMap.comp_apply] at hn
-    obtain ⟨m,hm,rfl⟩ := (h i).mp hn
-    refine ⟨by rw [← he]; exact map_subset_map.mpr (subset_univ _),m,hm,?_⟩
-    intro a ha
-    obtain ⟨b,hb,rfl⟩ := mem_map.mp ha
-    have hz := (mem_filter.mp (hs hb)).2
-    rw [hi,LinearMap.comp_apply,hr] at hz
-    exact mem_filter.mpr ⟨mem_univ _,hz⟩
-
-
-abbrev Z (d : ℕ) := Fin d → ℤ
-
-def cast : Z d →+ V d where
-  toFun x i := x i
-  map_zero' := by ext; simp
-  map_add' := by intros; ext; simp
-
-def Saturated (M : AddSubmonoid (Z d)) : Prop :=
-  ∀ x : Z d, ∀ n : ℕ, 0 < n → n • x ∈ M → x ∈ M
-
-def Sharp (M : AddSubmonoid (Z d)) : Prop :=
-  ∀ x ∈ M, -x ∈ M → x = 0
-
-private lemma cast_inj : Function.Injective (cast (d := d)) := by
-  intro x y h
-  ext i
-  exact_mod_cast (show (x i : ℚ) = y i from congrFun h i)
-
-private lemma clearDen {ι : Type} [Fintype ι] (f : ι → ℚ) :
-    ∃ (n : ℕ) (g : ι → ℤ), 0 < n ∧ ∀ i, (g i : ℚ) = n * f i := by
-  let n := ∏ i, (f i).den
-  have hn : 0 < n := prod_pos fun i _ => Rat.den_pos _
-  have div (i) : (f i).den ∣ n := dvd_prod_of_mem _ (mem_univ i)
-  choose m hm using div
-  refine ⟨n,fun i => (m i : ℤ) * (f i).num,hn,fun i => ?_⟩
-  rw [hm i]
-  push_cast
-  rw [← Rat.den_mul_eq_num]
-  ring
-
-private lemma lattice (M : AddSubmonoid (Z d)) (hs : Saturated M)
-    (G : Finset (V d)) (hg : ∀ g ∈ G, ∃ z ∈ M, cast z = g)
-    (u : Z d) (hu : cast u ∈ cone G) : u ∈ M := by
-  obtain ⟨c,hc,he⟩ := hu
-  choose z hz he' using fun g : G => hg _ g.property
-  obtain ⟨n,m,hn,hm⟩ := clearDen c
-  have pos (i) : 0 ≤ m i := by
-    have h : (0 : ℚ) ≤ m i := (hm i).symm ▸ mul_nonneg (Nat.cast_nonneg n) (hc i)
-    exact_mod_cast h
-  have h : n • u = ∑ i, (m i).toNat • z i := by
-    apply cast_inj
-    rw [map_nsmul,he,← Nat.cast_smul_eq_nsmul ℚ,smul_sum,map_sum]
-    apply sum_congr rfl
-    intro i _
-    rw [map_nsmul,he',← Nat.cast_smul_eq_nsmul ℚ,smul_smul,← hm,
-      ← Int.cast_natCast,Int.toNat_of_nonneg (pos i)]
-  apply hs u n hn
-  rw [h]
-  exact M.sum_mem fun i _ => M.nsmul_mem (hz i) _
-
-private lemma generators (M : AddSubmonoid (Z d)) (fg : M.FG) (hs : Saturated M) :
-    ∃ G : Finset (V d), (∀ g ∈ G, (∃ z ∈ M, cast z = g) ∧ g ≠ 0) ∧
-      ∀ u, u ∈ M ↔ cast u ∈ cone G := by
-  classical
-  obtain ⟨A,hA⟩ := fg
-  let G := (A.image cast).erase 0
-  have hg (g) (h : g ∈ G) : (∃ z ∈ M, cast z = g) ∧ g ≠ 0 := by
-    obtain ⟨hn,ha⟩ := mem_erase.mp h
-    obtain ⟨z,hz,rfl⟩ := mem_image.mp ha
-    exact ⟨⟨z,hA ▸ AddSubmonoid.subset_closure hz,rfl⟩,hn⟩
-  refine ⟨G,hg,fun u => ⟨?_,lattice M hs G (fun g h => (hg g h).1) u⟩⟩
-  intro hu
-  by_contra hn
-  obtain ⟨f,hf,hneg⟩ := (farkas_iff G _).mp hn
-  apply hneg.not_ge
-  clear hn hneg
-  rw [← hA] at hu
-  induction hu using AddSubmonoid.closure_induction with
-  | mem x hx =>
-    by_cases h : cast x = 0
-    · simp [h]
-    exact hf _ (mem_erase.mpr ⟨h,mem_image_of_mem _ hx⟩)
-  | zero => simp
-  | add x y _ _ hx hy => rw [map_add,map_add]; exact add_nonneg hx hy
-
-
-structure Presentation (M : AddSubmonoid (Z d)) where
-  C : PointedCone d
-  rInt : Fin C.t → Z d
-  rInt_mem : ∀ a, rInt a ∈ M
-  rInt_ne_zero : ∀ a, rInt a ≠ 0
-  rInt_cast : ∀ a k, (rInt a k : ℚ) = C.r a k
-  mem : ∀ u, u ∈ M ↔ ∀ j, 0 ≤ C.σ j (cast u)
-
-theorem mem_iff_cone {M : AddSubmonoid (Z d)} (P : Presentation M) (u : Z d) :
-    u ∈ M ↔ ∀ j, 0 ≤ P.C.σ j (fun k => (u k : ℚ)) := P.mem u
-
-private lemma basisSum (x : V d) :
-    ∑ i, x i • (Pi.single i (1 : ℚ) : V d) = x := by
-  ext j
-  simp [Finset.sum_apply,Pi.single_apply]
-
-private lemma full (M : AddSubmonoid (Z d)) (h : AddSubgroup.closure (M : Set (Z d)) = ⊤)
-    (f : Dual (V d)) (hf : ∀ u ∈ M, f (cast u) = 0) : f = 0 := by
-  have H (u : Z d) : f (cast u) = 0 := by
-    have hu : u ∈ AddSubgroup.closure (M : Set (Z d)) := by rw [h]; trivial
-    induction hu using AddSubgroup.closure_induction with
-    | mem x hx => exact hf x hx
-    | zero => simp
-    | add x y _ _ hx hy => simp [hx,hy]
-    | neg x _ hx => simp [hx]
-  apply LinearMap.ext
-  intro x
-  conv_lhs => rw [← basisSum x,map_sum]
-  apply sum_eq_zero
-  intro i _
-  have he : (Pi.single i (1 : ℚ) : V d) = cast (Pi.single i (1 : ℤ)) := by
-    ext j
-    simp [cast,Pi.single_apply,apply_ite]
-  rw [map_smul,he,H,smul_zero]
-
-
-theorem pointedCone_of_monoid (_hd : 1 ≤ d) (M : AddSubmonoid (Z d)) (fg : M.FG)
-    (hfull : AddSubgroup.closure (M : Set (Z d)) = ⊤)
-    (hs : Saturated M) (sharp : Sharp M) : Nonempty (Presentation M) := by
-  classical
-  obtain ⟨G,hg,hm⟩ := generators M fg hs
-  obtain ⟨T,ht⟩ := cone_eq_halfspaces G
-  let S := T.erase 0
-  have H (x) : (∀ f ∈ S, 0 ≤ f x) ↔ x ∈ cone G := by
-    rw [ht]
-    constructor
-    · intro h f hf
-      by_cases e : f = 0
-      · simp [e]
-      exact h f (mem_erase.mpr ⟨e,hf⟩)
-    exact fun h f hf => h f (mem_erase.mp hf).2
-  have mem (g : G) : g.val ∈ cone G := by
-    obtain ⟨z,hz,he⟩ := (hg _ g.property).1
-    rw [← he]
-    exact (hm z).mp hz
-  have nonneg (g : G) (f) (hf : f ∈ S) := (H g.val).mpr (mem g) f hf
-  have pos (f) (hf : f ∈ S) : 0 < f (∑ g : G, g.val) := by
-    rw [map_sum]
-    apply sum_pos' (fun g _ => nonneg g f hf)
-    by_contra! h
-    apply (mem_erase.mp hf).1
-    apply full M hfull
-    intro u hu
-    obtain ⟨c,_,he⟩ := (hm u).mp hu
-    rw [he,map_sum]
-    exact sum_eq_zero fun g ha => by
-      rw [map_smul,le_antisymm (h g ha) (nonneg g f hf),smul_zero]
-  have sep (g : G) : ∃ f ∈ S, 0 < f g.val := by
-    by_contra! h
-    obtain ⟨z,hz,he⟩ := (hg _ g.property).1
-    have hn : -z ∈ M := by
-      rw [hm,map_neg,he,← H]
-      exact fun f hf => by rw [map_neg]; exact neg_nonneg.mpr (h f hf)
-    exact (hg _ g.property).2 (by rw [← he,sharp z hz hn,map_zero])
-  have pt (x) (hx : ∀ f ∈ S, f x = 0) : x = 0 := by
-    obtain ⟨c,hc,he⟩ := (H x).mp fun f hf => (hx f hf).ge
-    rw [he]
-    apply sum_eq_zero
-    intro g ha
-    obtain ⟨f,hf,hp⟩ := sep g
-    have hz := hx f hf
-    rw [he,map_sum] at hz
-    have h0 := (sum_eq_zero_iff_of_nonneg (fun a _ => show 0 ≤ f (c a • a.val) by
-      rw [map_smul,smul_eq_mul]; exact mul_nonneg (hc a) (nonneg a f hf))).mp hz g ha
-    rw [map_smul,smul_eq_mul] at h0
-    rw [(mul_eq_zero.mp h0).resolve_right hp.ne',zero_smul]
-  let e := G.equivFin.symm
-  let r := fun i => (e i).val
-  have gen (x) : (∀ f ∈ S, 0 ≤ f x) ↔
-      ∃ c : Fin G.card → ℚ, (∀ a, 0 ≤ c a) ∧ x = ∑ a, c a • r a := by
-    rw [H]
-    constructor
-    · rintro ⟨c,hc,rfl⟩
-      exact ⟨fun i => c (e i),fun _ => hc _,(e.sum_comp (fun g => c g • g.val)).symm⟩
-    · rintro ⟨c,hc,rfl⟩
-      refine ⟨fun g => c (e.symm g),fun _ => hc _,?_⟩
-      simpa [r] using (e.symm.sum_comp (fun i => c i • r i)).symm
-  obtain ⟨C,b,hb,_,hc⟩ := assemble r (fun i => (hg _ (e i).property).2) S _ pos pt gen
-  choose z hz he using fun a => (hg _ (e (b a)).property).1
-  have eq (a) : cast (z a) = C.r a := (he a).trans (hb a).symm
-  exact ⟨⟨C,z,hz,fun a h => C.r_ne_zero a (by rw [← eq,h,map_zero]),
-    fun a => congrFun (eq a),fun u => (hm u).trans ((hc _).trans (H _)).symm⟩⟩
-
-
-theorem mem_loc_iff {M : AddSubmonoid (Z d)} (P : Presentation M)
-    (I : Finset (Fin P.C.t)) (u : Z d) :
-    (∃ n : ℕ, u + n • (∑ a ∈ I, P.rInt a) ∈ M) ↔
-      ∀ j, (∀ a ∈ I, P.C.σ j (P.C.r a) = 0) →
-        0 ≤ P.C.σ j (fun k => (u k : ℚ)) := by
-  let b := fun j => ∑ a ∈ I, P.C.σ j (P.C.r a)
-  have hb (j) : 0 ≤ b j := sum_nonneg fun a _ => P.C.r_mem _ _
-  have hz (j) : b j = 0 ↔ ∀ a ∈ I, P.C.σ j (P.C.r a) = 0 :=
-    sum_eq_zero_iff_of_nonneg fun a _ => P.C.r_mem _ _
-  have he (a) : cast (P.rInt a) = P.C.r a := funext (P.rInt_cast a)
-  simp only [P.mem,map_add,map_nsmul,map_sum,he,← hz]
-  simp only [nsmul_eq_mul]
-  constructor
-  · rintro ⟨n,h⟩ j hj
-    have H : 0 ≤ P.C.σ j (cast u) + n * b j := h j
-    rw [hj,mul_zero,add_zero] at H
-    exact H
-  · intro h
-    obtain ⟨n,hn⟩ := shift (fun j => P.C.σ j (cast u)) b hb
-    refine ⟨n,fun j => ?_⟩
-    change 0 ≤ P.C.σ j (cast u) + n * b j
-    rcases (hb j).eq_or_lt with e|hp
-    · rw [← e,mul_zero,add_zero]
-      exact h j e.symm
-    exact (hn j hp).le
-
-theorem exists_pos_grading {M : AddSubmonoid (Z d)} (P : Presentation M) :
-    ∃ deg : Z d →+ ℤ, ∀ m ∈ M, m ≠ 0 → 0 < deg m := by
-  let f := ∑ j, P.C.σ j
-  obtain ⟨n,g,hn,hg⟩ := clearDen (fun i : Fin d => f (Pi.single i 1))
-  let deg : Z d →+ ℤ := {
-    toFun := fun m => ∑ i, m i * g i
-    map_zero' := by simp
-    map_add' := by intros; simp [add_mul,sum_add_distrib] }
-  refine ⟨deg,fun m hm hne => ?_⟩
-  have pos : 0 < f (cast m) := by
-    unfold f
-    rw [LinearMap.sum_apply]
-    apply sum_pos' (fun j _ => (P.mem m).mp hm j)
-    by_contra! h
-    apply hne
-    apply cast_inj
-    rw [map_zero]
-    exact P.C.pointed _ fun j => le_antisymm (h j (mem_univ _)) ((P.mem m).mp hm j)
-  have he : (deg m : ℚ) = n * f (cast m) := by
-    change ((∑ i, m i * g i : ℤ) : ℚ) = _
-    conv_rhs => rw [← basisSum (cast m),map_sum,mul_sum]
-    rw [Int.cast_sum]
-    apply sum_congr rfl
-    intro i _
-    rw [Int.cast_mul,hg,map_smul,smul_eq_mul]
-    change (m i : ℚ) * _ = _ * ((m i : ℚ) * _)
-    ring
-  have h : (0 : ℚ) < deg m := he.symm ▸ mul_pos (by exact_mod_cast hn) pos
-  exact_mod_cast h
-
-end ConeFarkas
-
-/-! Augmented cochains, line shelling and the graded Čech complex of a saturated monoid. -/
-
-namespace CechShelling
-noncomputable section
-open Finset ConeFarkas
-universe u
-variable (K : Type u) [Field K] {t : ℕ}
-
-abbrev Faces (t : ℕ) := Finset (Fin t)
-abbrev Simplex (Δ : Faces t → Prop) (n : ℕ) := {I : Faces t // I.card = n ∧ Δ I}
-abbrev Cochain (Δ : Faces t → Prop) (n : ℕ) := Simplex Δ n → K
-def fullSimplex (S : Faces t) (I : Faces t) := I ⊆ S
-def Closed (Δ : Faces t → Prop) := ∀ ⦃I J⦄, J ⊆ I → Δ I → Δ J
-
-private def sign (I : Faces t) (a : Fin t) : K := (-1 : K) ^ (I.filter (· < a)).card
-
-variable {K} {A B : Faces t → Prop} {n : ℕ}
-private def δ (f : Faces t → K) (I : Faces t) := ∑ a ∈ I, sign K I a * f (I.erase a)
-
-private lemma swap_lt (I : Faces t) {a b : Fin t} (ha : a ∈ I) (h : a < b) :
-    sign K I a * sign K (I.erase a) b = -(sign K I b * sign K (I.erase b) a) := by
-  have e : (I.erase b).filter (· < a) = I.filter (· < a) := by
-    ext x
-    simp only [mem_filter, mem_erase]
-    exact ⟨fun z => ⟨z.1.2,z.2⟩,fun z => ⟨⟨(z.2.trans h).ne,z.1⟩,z.2⟩⟩
-  have l := card_erase_add_one (mem_filter.mpr ⟨ha,h⟩ : a ∈ I.filter (· < b))
-  unfold sign
-  rw [e, filter_erase, ← l, pow_succ]
-  ring
-
-private lemma swap (I : Faces t) {a b : Fin t} (ha : a ∈ I) (hb : b ∈ I) (h : a ≠ b) :
-    sign K I a * sign K (I.erase a) b = -(sign K I b * sign K (I.erase b) a) := by
-  rcases h.lt_or_gt with l|l
-  · exact swap_lt I ha l
-  rw [swap_lt I hb l, neg_neg]
-
-private lemma square (f : Faces t → K) (I : Faces t) : δ (δ f) I = 0 := by
-  let T := fun a b => if b = a then 0 else
-    sign K I a * sign K (I.erase a) b * f ((I.erase a).erase b)
-  have e : δ (δ f) I = ∑ a ∈ I, ∑ b ∈ I, T a b := by
-    apply sum_congr rfl
-    intro a ha
-    unfold δ
-    rw [mul_sum, ← add_sum_erase I (T a) ha, show T a a = 0 by simp [T], zero_add]
-    exact sum_congr rfl fun b hb => by simp [T,(mem_erase.mp hb).1,mul_assoc]
-  -- Pair terms by the smaller vertex, also in characteristic two.
-  rw [e]
-  have splitT (a b) : T a b = (if a < b then T a b else 0) +
-      (if b < a then T a b else 0) := by
-    rcases lt_trichotomy a b with l|l|l
-    · simp [l,l.not_gt]
-    · simp [T,l]
-    · simp [l,l.not_gt]
-  conv_lhs => enter [2,a,2,b]; rw [splitT]
-  simp only [sum_add_distrib]
-  apply eq_neg_iff_add_eq_zero.mp
-  conv_rhs => rw [sum_comm]
-  rw [← sum_neg_distrib]
-  refine sum_congr rfl fun a ha => ?_
-  rw [← sum_neg_distrib]
-  refine sum_congr rfl fun b hb => ?_
-  split
-  next h => simp only [T, if_neg h.ne, if_neg h.ne', swap I ha hb h.ne, neg_mul,
-    erase_right_comm]
-  simp
-
-private lemma sign_map {s : ℕ} (ψ : Fin t ↪o Fin s) (I : Faces t) (a : Fin t) :
-    sign K (I.map ψ.toEmbedding) (ψ a) = sign K I a := by
-  simp [sign,filter_map]
-
-private lemma sorted (f : Faces t → K) (I : Faces t) (h : I.card = n) :
-    δ f I = ∑ p : Fin n, (-1 : K)^p.val * f (I.erase (I.orderEmbOfFin h p)) := by
-  let ψ := I.orderEmbOfFin h
-  have e : univ.map ψ.toEmbedding = I := map_orderEmbOfFin_univ I h
-  unfold δ
-  conv_lhs => arg 1; rw [← e]
-  rw [sum_map]
-  refine sum_congr rfl fun p _ => ?_
-  have s := sign_map (K := K) ψ univ p
-  rw [e] at s
-  change sign K I (ψ p) * _ = _
-  rw [s]
-  simp [ψ,sign,show univ.filter (· < p) = Iio p by ext; simp]
-
-private def liftC (f : Cochain K A n) (I : Faces t) : K := by
-  classical
-  exact if h : I.card = n ∧ A I then f ⟨I,h⟩ else 0
-
-def dCoboundary : Cochain K A n →ₗ[K] Cochain K A (n+1) where
-  toFun f I := ∑ p : Fin (n+1), (-1 : K)^p.val *
-    liftC f (I.val.erase (I.val.orderEmbOfFin I.property.1 p))
-  map_add' f g := by
-    classical
-    funext I
-    simp only [Pi.add_apply, ← sum_add_distrib]
-    apply sum_congr rfl
-    intro p _
-    unfold liftC
-    split <;> simp only [Pi.add_apply,mul_add,mul_zero,add_zero]
-  map_smul' c f := by
-    classical
-    funext I
-    simp only [RingHom.id_apply,Pi.smul_apply,smul_eq_mul,mul_sum]
-    apply sum_congr rfl
-    intro p _
-    unfold liftC
-    split <;> simp [mul_left_comm]
-
-private lemma calcD (f : Cochain K A n) (I : Simplex A (n+1)) :
-    dCoboundary f I = δ (liftC f) I.val := by
-  exact (sorted _ _ I.property.1).symm
-
-theorem dCoboundary_sorted (hA : Closed A) (f : Cochain K A n) (I : Simplex A (n+1)) :
-    dCoboundary f I = ∑ p : Fin (n+1), (-1 : K)^p.val *
-      f ⟨I.val.erase (I.val.orderEmbOfFin I.property.1 p), by
-        rw [card_erase_of_mem (orderEmbOfFin_mem ..),I.property.1,Nat.add_sub_cancel],
-        hA (erase_subset ..) I.property.2⟩ := by
-  rw [calcD, sorted _ _ I.property.1]
-  refine sum_congr rfl fun p _ => ?_
-  have h : (I.val.erase (I.val.orderEmbOfFin I.property.1 p)).card = n := by
-    rw [card_erase_of_mem (orderEmbOfFin_mem ..),I.property.1,Nat.add_sub_cancel]
-  rw [liftC,dif_pos ⟨h,hA (erase_subset ..) I.property.2⟩]
-
-private lemma congrD (hA : Closed A) {f g : Faces t → K}
-    (h : ∀ I, I.card = n → A I → f I = g I)
-    (I : Faces t) (hi : I.card = n+1) (ha : A I) : δ f I = δ g I := by
-  refine sum_congr rfl fun a hmem => congrArg (_ * ·) (h _ ?_ (hA (erase_subset ..) ha))
-  rw [card_erase_of_mem hmem, hi, Nat.add_sub_cancel]
-
-theorem dCoboundary_comp (hA : Closed A) (f : Cochain K A n) :
-    dCoboundary (dCoboundary f) = 0 := by
-  funext I
-  rw [calcD]
-  refine (congrD hA (g := δ (liftC f)) ?_ _ I.property.1 I.property.2).trans (square ..)
-  intro J hj ha
-  simpa [liftC,hj,ha] using calcD f ⟨J,hj,ha⟩
-
-variable (K)
-def AcyclicAt (Δ : Faces t → Prop) : ℕ → Prop
-  | 0 => ∀ f : Cochain K Δ 0, dCoboundary f = 0 → f = 0
-  | n+1 => ∀ f : Cochain K Δ (n+1), dCoboundary f = 0 →
-      ∃ g : Cochain K Δ n, dCoboundary g = f
-variable {K}
-
-
-private def ExactOn (K : Type u) [Field K] (A : Faces t → Prop) (n : ℕ) :=
-  ∀ f : Faces t → K, (∀ I, I.card = n+1 → A I → δ f I = 0) →
-    ∃ g : Faces t → K, ∀ I, I.card = n → A I → δ g I = f I
-
-private lemma restrictD (hA : Closed A) (f : Faces t → K) (I : Simplex A (n+1)) :
-    dCoboundary (fun J : Simplex A n => f J.val) I = δ f I.val := by
-  rw [calcD]
-  exact congrD hA (fun J hj ha => by simp [liftC,hj,ha]) _ I.property.1 I.property.2
-
-private lemma exact_iff (hA : Closed A) : AcyclicAt K A n ↔ ExactOn K A n := by
-  constructor
-  · intro h f hf
-    have z : dCoboundary (fun J : Simplex A n => f J.val) = 0 := by
-      funext I
-      exact (restrictD hA f I).trans (hf _ I.property.1 I.property.2)
-    cases n with
-    | zero =>
-      refine ⟨0,fun I hi ha => ?_⟩
-      have e := congrFun (h _ z) ⟨I,hi,ha⟩
-      simpa [δ] using e.symm
-    | succ n =>
-      obtain ⟨g,hg⟩ := h _ z
-      exact ⟨liftC g,fun I hi ha => (calcD g ⟨I,hi,ha⟩).symm.trans (congrFun hg _)⟩
-  intro h
-  have aux (f : Cochain K A n) (hf : dCoboundary f = 0) :
-      ∃ g : Faces t → K, ∀ I : Simplex A n, δ g I.val = f I := by
-    obtain ⟨g,hg⟩ := h (liftC f) fun I hi ha =>
-      (calcD f ⟨I,hi,ha⟩).symm.trans (congrFun hf _)
-    exact ⟨g,fun I => by simpa [liftC,I.property] using hg _ I.property.1 I.property.2⟩
-  cases n with
-  | zero =>
-    intro f hf
-    obtain ⟨g,hg⟩ := aux f hf
-    funext I
-    rw [← hg,card_eq_zero.mp I.property.1]
-    simp [δ]
-  | succ n =>
-    intro f hf
-    obtain ⟨g,hg⟩ := aux f hf
-    exact ⟨fun I => g I.val, funext fun I => (restrictD hA g I).trans (hg I)⟩
-
-private lemma fullClosed (S : Faces t) : Closed (fullSimplex S) :=
-  fun _ _ h e => h.trans e
-
-variable (K)
-theorem simplex_acyclic {S : Faces t} (hs : S.Nonempty) (n : ℕ) :
-    AcyclicAt K (fullSimplex S) n := by
-  obtain ⟨v,hv⟩ := hs
-  rw [exact_iff (fullClosed S)]
-  intro f hf
-  let g := fun J : Faces t => if v ∈ J then 0 else sign K (insert v J) v * f (insert v J)
-  have sq (I : Faces t) : sign K I v * sign K I v = 1 := by
-    simp [sign,← mul_pow]
-  refine ⟨g,fun I hi ha => ?_⟩
-  by_cases h : v ∈ I
-  · unfold δ
-    rw [sum_eq_single_of_mem v h]
-    · simp [g,insert_erase h,← mul_assoc,sq]
-    intro a _ ne
-    simp [g,ne.symm,h]
-  let J := insert v I
-  have jv : v ∈ J := mem_insert_self ..
-  have je : J.erase v = I := erase_insert h
-  have z := hf J (by simp [J,h,hi]) (insert_subset hv ha)
-  unfold δ at z
-  rw [← add_sum_erase J _ jv,je] at z
-  have e : δ g I = -(sign K J v * ∑ a ∈ I, sign K J a * f (J.erase a)) := by
-    rw [mul_sum,← sum_neg_distrib]
-    refine sum_congr rfl fun a ham => ?_
-    have ne : v ≠ a := by rintro rfl; contradiction
-    have s := swap (K := K) J jv (mem_insert_of_mem ham) ne
-    have ea : J.erase a = insert v (I.erase a) := erase_insert_of_ne ne
-    rw [je,ea] at s
-    simp only [g,if_neg (show v ∉ I.erase a from fun l => h (mem_of_mem_erase l)),
-      ← mul_assoc,ea]
-    have w := congrArg (fun x => sign K J v * x * sign K (insert v (I.erase a)) v) s
-    change sign K J v * _ * _ = sign K J v * _ * _ at w
-    rw [← mul_assoc,sq,one_mul,mul_neg,neg_mul,mul_assoc (sign K J v) _ (sign K _ v),mul_assoc (sign K J a),sq,mul_one] at w
-    rw [w,neg_mul]
-  rw [e,eq_neg_of_add_eq_zero_left (add_comm _ _ |>.trans z),mul_neg,neg_neg,← mul_assoc,sq,one_mul]
-
-
-private lemma pull {s : ℕ} (ψ : Fin t ↪o Fin s) (f : Faces s → K) (I : Faces t) :
-    δ (f ∘ Finset.map ψ.toEmbedding) I = δ f (I.map ψ.toEmbedding) := by
-  simp [δ,sum_map,map_erase,sign_map]
-
-theorem acyclic_of_orderEmb {s : ℕ} {D : Faces s → Prop}
-    (hA : Closed A) (hD : Closed D) (ψ : Fin t ↪o Fin s)
-    (e : ∀ I, D I ↔ ∃ J, A J ∧ J.map ψ.toEmbedding = I) (n : ℕ) :
-    AcyclicAt K A n ↔ AcyclicAt K D n := by
-  classical
-  rw [exact_iff hA,exact_iff hD]
-  let m := Finset.map ψ.toEmbedding
-  let r := Function.invFun m
-  have inv : Function.LeftInverse r m := Function.leftInverse_invFun (map_injective _)
-  have pd (f : Faces t → K) (I) : δ (f ∘ r) (m I) = δ f I := by
-    rw [← show δ ((f ∘ r) ∘ m) I = δ (f ∘ r) (m I) from pull K ψ _ _]
-    simp [Function.comp_def,inv _]
-  constructor
-  · intro h f hf
-    obtain ⟨g,hg⟩ := h (f ∘ m) fun J hj ha =>
-      (pull K ψ f J).trans (hf _ (by simpa) ((e _).mpr ⟨J,ha,rfl⟩))
-    refine ⟨g ∘ r,fun I hi hd => ?_⟩
-    obtain ⟨J,ha,rfl⟩ := (e I).mp hd
-    exact (pd g J).trans (hg J (by simpa using hi) ha)
-  intro h f hf
-  obtain ⟨g,hg⟩ := h (f ∘ r) (by
-    intro I hi hd
-    obtain ⟨J,ha,rfl⟩ := (e I).mp hd
-    exact (pd f J).trans (hf J (by simpa using hi) ha))
-  refine ⟨g ∘ m,fun I hi ha => (pull K ψ g I).trans ?_⟩
-  exact (hg _ (by simpa) ((e _).mpr ⟨I,ha,rfl⟩)).trans (congrArg f (inv I))
-
-private lemma subD (f g : Faces t → K) (I) : δ (f - g) I = δ f I - δ g I := by
-  simp [δ,mul_sub,sum_sub_distrib]
-
-theorem mayer_vietoris_zero (hA : Closed A) (hB : Closed B) (ha : A ∅)
-    (h : AcyclicAt K A 0) : AcyclicAt K (fun I => A I ∨ B I) 0 := by
-  rw [exact_iff (show Closed (fun I => A I ∨ B I) from
-    fun _ _ s => Or.imp (hA s) (hB s))]
-  intro f hf
-  obtain ⟨g,hg⟩ := (exact_iff hA).mp h f fun I hi a => hf I hi (.inl a)
-  exact ⟨g,fun I hi _ => hg I hi (by rwa [card_eq_zero.mp hi])⟩
-
-theorem mayer_vietoris (hA : Closed A) (hB : Closed B)
-    (a : AcyclicAt K A (n+1)) (b : AcyclicAt K B (n+1))
-    (c : AcyclicAt K (fun I => A I ∧ B I) n) :
-    AcyclicAt K (fun I => A I ∨ B I) (n+1) := by
-  classical
-  rw [exact_iff (show Closed (fun I => A I ∨ B I) from
-    fun _ _ s => Or.imp (hA s) (hB s))]
-  intro f hf
-  obtain ⟨g,hg⟩ := (exact_iff hA).mp a f fun I hi l => hf I hi (.inl l)
-  obtain ⟨k,hk⟩ := (exact_iff hB).mp b f fun I hi l => hf I hi (.inr l)
-  have hc : Closed (fun I => A I ∧ B I) := fun _ _ s h => ⟨hA s h.1,hB s h.2⟩
-  obtain ⟨z,hz⟩ := (exact_iff hc).mp c (g-k) fun I hi l => by
-    rw [subD,hg I hi l.1,hk I hi l.2,sub_self]
-  refine ⟨fun I => if A I then (g - δ z) I else k I,fun I hi l => ?_⟩
-  rcases l with l|l
-  · rw [congrD hA (g := g - δ z) (fun J _ hj => if_pos hj) I hi l,subD,square,sub_zero,hg I hi l]
-  refine (congrD hB (g := k) ?_ I hi l).trans (hk I hi l)
-  intro J hj hb
-  split
-  next ha => simp [hz J hj ⟨ha,hb⟩]
-  rfl
-
-
-variable {d : ℕ}
-
-private lemma negClosed (C : ConeFarkas.PointedCone d) (x : V d) :
-    Closed (negComplex C x) := by
-  rintro I J h (rfl|⟨j,hj,s⟩)
-  · exact .inl (subset_empty.mp h)
-  exact .inr ⟨j,hj,h.trans s⟩
-
-private def reorder (C : ConeFarkas.PointedCone d) (e : Equiv.Perm (Fin C.t)) :
-    ConeFarkas.PointedCone d where
-  s := C.s
-  t := C.t
-  σ := C.σ
-  r := C.r ∘ e
-  r_mem a := C.r_mem (e a)
-  r_ne_zero a := C.r_ne_zero (e a)
-  pointed := C.pointed
-  has_interior := C.has_interior
-  irredundant := C.irredundant
-  cone_eq x := by
-    rw [C.cone_eq]
-    constructor
-    · rintro ⟨c,h,rfl⟩
-      exact ⟨c ∘ e,fun a => h _, (Equiv.sum_comp e (fun a => c a • C.r a)).symm⟩
-    rintro ⟨c,h,rfl⟩
-    refine ⟨c ∘ e.symm,fun a => h _,?_⟩
-    simpa using Equiv.sum_comp e (fun a => c (e.symm a) • C.r a)
-
-private lemma ordered {s : ℕ} (φ : Fin t ↪ Fin s) :
-    ∃ (e : Equiv.Perm (Fin t)) (ψ : Fin t ↪o Fin s), ∀ i, ψ i = φ (e i) := by
-  let S := univ.map φ
-  have h : S.card = t := by simp [S]
-  let f : Fin t → S := fun i => ⟨φ i,mem_map.mpr ⟨i,mem_univ _,rfl⟩⟩
-  have b : Function.Bijective f := by
-    refine ⟨fun i j he => φ.injective (congrArg Subtype.val he),fun i => ?_⟩
-    obtain ⟨j,_,hj⟩ := mem_map.mp i.property
-    exact ⟨j,Subtype.ext hj⟩
-  let l := Equiv.ofBijective f b
-  refine ⟨(S.orderIsoOfFin h).toEquiv.trans l.symm,S.orderEmbOfFin h,fun i => ?_⟩
-  exact congrArg Subtype.val (l.apply_symm_apply (S.orderIsoOfFin h i)).symm
-
-private lemma reorder_image (F : ConeFarkas.PointedCone d) (p : V d)
-    {s : ℕ} (φ : Fin F.t ↪ Fin s) (e : Equiv.Perm (Fin F.t)) (ψ : Fin F.t ↪o Fin s)
-    (he : ∀ i, ψ i = φ (e i)) (I : Faces s) :
-    (∃ J, negComplex F p J ∧ J.map φ = I) ↔
-    ∃ J, negComplex (reorder F e) p J ∧ J.map ψ.toEmbedding = I := by
-  have eq (J : Faces F.t) : negComplex F p (J.map e.toEmbedding) ↔
-      negComplex (reorder F e) p J := by
-    unfold negComplex
-    rw [map_eq_empty]
-    refine or_congr Iff.rfl (exists_congr fun j => and_congr Iff.rfl ?_)
-    constructor
-    · intro h a ha
-      exact mem_filter.mpr ⟨mem_univ _,(mem_filter.mp (h (mem_map.mpr ⟨a,ha,rfl⟩))).2⟩
-    intro h a ha
-    obtain ⟨b,hb,rfl⟩ := mem_map.mp ha
-    exact mem_filter.mpr ⟨mem_univ _,(mem_filter.mp (h hb)).2⟩
-  have m (J : Faces F.t) : (J.map e.toEmbedding).map φ = J.map ψ.toEmbedding := by
-    rw [map_map]
-    exact congrArg (fun l => J.map l) (Function.Embedding.ext fun i => (he i).symm)
-  constructor
-  · rintro ⟨J,h,rfl⟩
-    let L := J.map e.symm.toEmbedding
-    have hl : L.map e.toEmbedding = J := by ext; simp [L]
-    exact ⟨L,(eq L).mp (hl.symm ▸ h : negComplex F p (L.map e.toEmbedding)),
-      (m L).symm.trans (by rw [hl])⟩
-  rintro ⟨J,h,rfl⟩
-  exact ⟨_,(eq J).mpr h,m J⟩
-
-
-private lemma shell (d : ℕ) (hd : 1 ≤ d) (C : ConeFarkas.PointedCone d) (u : V d)
-    (hn : (negFacets C u).Nonempty) (n : ℕ)
-    (bound : negFacets C u = univ → n+1 < d) :
-    AcyclicAt K (negComplex C u) n := by
-  induction d using Nat.strong_induction_on generalizing n with
-  | h d ih =>
-  have hd2 : 2 ≤ d := by
-    by_contra! h
-    obtain rfl : d = 1 := by omega
-    have eq : negFacets C u = univ := eq_of_subset_of_card_le (subset_univ _) (by
-      rw [card_univ,Fintype.card_fin]
-      exact (d_eq_one_facets C).1.le.trans (card_pos.mpr hn))
-    specialize bound eq
-    omega
-  obtain ⟨ord,step⟩ := line_shelling_step C hd2 u hn
-  let N := (negFacets C u).card
-  have pos : 0 < N := card_pos.mpr hn
-  let S := fun k : Fin N => facetRays C (ord k).val
-  let D := fun k : ℕ => fun I : Faces C.t => ∃ m : Fin N, m.val ≤ k ∧ I ⊆ S m
-  have cl (k) : Closed (D k) := by
-    rintro I J h ⟨m,hm,s⟩
-    exact ⟨m,hm,h.trans s⟩
-  have aux (k : ℕ) (hk : k < N) : AcyclicAt K (D k) n := by
-    induction k with
-    | zero =>
-      have e : D 0 = fullSimplex (S ⟨0,pos⟩) := by
-        funext I
-        apply propext
-        constructor
-        · rintro ⟨m,hm,s⟩
-          obtain rfl : m = ⟨0,pos⟩ := Fin.ext (Nat.eq_zero_of_le_zero hm)
-          exact s
-        exact fun h => ⟨_,le_rfl,h⟩
-      rw [e]
-      exact simplex_acyclic K (facetRays_nonempty C hd2 _) _
-    | succ k prev =>
-      let i : Fin N := ⟨k+1,hk⟩
-      let B := fullSimplex (S i)
-      have e : D (k+1) = fun I => D k I ∨ B I := by
-        funext I
-        apply propext
-        constructor
-        · rintro ⟨m,hm,s⟩
-          rcases hm.eq_or_lt with l|l
-          · rw [show m = i from Fin.ext l] at s
-            exact .inr s
-          exact .inl ⟨m,Nat.le_of_lt_succ l,s⟩
-        rintro (⟨m,l,s⟩|s)
-        · exact ⟨m,l.trans (Nat.le_succ _),s⟩
-        exact ⟨i,le_rfl,s⟩
-      rw [e]
-      have a := prev (by omega)
-      have b : Closed B := fullClosed _
-      cases n with
-      | zero => exact mayer_vietoris_zero K (cl k) b ⟨⟨0,pos⟩,Nat.zero_le _,empty_subset _⟩ a
-      | succ q =>
-        refine mayer_vietoris K (cl k) b a (simplex_acyclic K (facetRays_nonempty C hd2 _) _) ?_
-        obtain ⟨F,p,φ,_,nf,fe,meet⟩ := step i (Nat.succ_pos _)
-        obtain ⟨r,ψ,hr⟩ := ordered φ
-        have hc : Closed (fun I => D k I ∧ B I) :=
-          fun _ _ s l => ⟨cl k s l.1,b s l.2⟩
-        refine (acyclic_of_orderEmb K (negClosed (reorder F r) p) hc ψ ?_ q).mp
-          (ih (d-1) (by omega) (by omega) (reorder F r) p nf q ?_)
-        · intro I
-          refine Iff.trans ?_ (reorder_image F p φ r ψ hr I)
-          rcases eq_empty_or_nonempty I with rfl|hi
-          · exact iff_of_true ⟨⟨⟨0,pos⟩,Nat.zero_le _,empty_subset _⟩,empty_subset _⟩
-              ⟨∅,.inl rfl,by simp⟩
-          rw [and_comm]
-          change (I ⊆ S i ∧ ∃ m : Fin N, m.val ≤ k ∧ I ⊆ S m) ↔ _
-          have mt := meet I hi
-          simp only [i,Nat.lt_succ_iff] at mt
-          refine Iff.trans mt ?_
-          constructor
-          · rintro ⟨J,_,l,h⟩
-            exact ⟨J,h,l⟩
-          rintro ⟨J,h,rfl⟩
-          exact ⟨J,by simpa using hi,rfl,h⟩
-        intro h
-        have l := bound (fe.mp h).1
-        omega
-  have eq : negComplex C u = D (N-1) := by
-    funext I
-    apply propext
-    constructor
-    · rintro (rfl|⟨j,hj,s⟩)
-      · exact ⟨⟨0,pos⟩,Nat.zero_le _,empty_subset _⟩
-      refine ⟨ord.symm ⟨j,hj⟩,Nat.le_sub_one_of_lt (Fin.isLt _),?_⟩
-      simpa [S] using s
-    rintro ⟨m,_,s⟩
-    exact .inr ⟨_,(ord m).property,s⟩
-  rw [eq]
-  exact aux _ (by omega)
-
-theorem negComplex_acyclic_proper (d : ℕ) (hd : 1 ≤ d) (C : ConeFarkas.PointedCone d)
-    (u : V d) (hn : (negFacets C u).Nonempty) (hp : negFacets C u ≠ univ) (n : ℕ) :
-    AcyclicAt K (negComplex C u) n :=
-  shell K d hd C u hn n (fun h => (hp h).elim)
-
-private lemma facetsExist (C : ConeFarkas.PointedCone d) (hd : 1 ≤ d) : Nonempty (Fin C.s) := by
-  by_contra h
-  have e := C.pointed 1 (fun j => (h ⟨j⟩).elim)
-  exact one_ne_zero (congrFun e ⟨0,hd⟩ : (1 : ℚ) = 0)
-
-theorem negComplex_acyclic_full (d : ℕ) (hd : 1 ≤ d) (C : ConeFarkas.PointedCone d)
-    (u : V d) (h : negFacets C u = univ) (n : ℕ) (hn : n+1 < d) :
-    AcyclicAt K (negComplex C u) n :=
-  shell K d hd C u (by rw [h]; have := facetsExist C hd; exact univ_nonempty) n (fun _ => hn)
-
-
-variable {M : AddSubmonoid (Z d)} (P : Presentation M)
-
-def locSubmonoid (I : Faces P.C.t) : AddSubmonoid (Z d) where
-  carrier := {u | ∃ n : ℕ, u + n • (∑ a ∈ I, P.rInt a) ∈ M}
-  zero_mem' := ⟨0,by simp⟩
-  add_mem' := by
-    rintro x y ⟨n,h⟩ ⟨m,l⟩
-    exact ⟨n+m,by rw [add_smul,add_add_add_comm]; exact M.add_mem h l⟩
-
-theorem le_locSubmonoid (I : Faces P.C.t) : M ≤ locSubmonoid P I :=
-  fun _ h => ⟨0,by simpa⟩
-
-theorem locSubmonoid_mono {I J : Faces P.C.t} (s : I ⊆ J) :
-    locSubmonoid P I ≤ locSubmonoid P J :=
-  fun x h => (mem_loc_iff P J x).mpr fun j l =>
-    (mem_loc_iff P I x).mp h j fun a ha => l a (s ha)
-
-theorem locSubmonoid_empty : locSubmonoid P ∅ = M := by
-  ext x
-  simp [locSubmonoid]
-
-open AddMonoidAlgebra
-
-instance locAlgebra (I : Faces P.C.t) :
-    Algebra (AddMonoidAlgebra K M) (AddMonoidAlgebra K (locSubmonoid P I)) :=
-  (mapDomainRingHom K (AddSubmonoid.inclusion (le_locSubmonoid P I))).toAlgebra
-
-abbrev Index (t p : ℕ) := {I : Faces t // I.card = p}
-abbrev CechMod (p : ℕ) := ∀ I : Index P.C.t p, AddMonoidAlgebra K (locSubmonoid P I.val)
-
-
-private def inc {L N : AddSubmonoid (Z d)} (h : L ≤ N) :
-    AddMonoidAlgebra K L →+* AddMonoidAlgebra K N :=
-  mapDomainRingHom K (AddSubmonoid.inclusion h)
-
-private lemma tower {L N T : AddSubmonoid (Z d)} (h : L ≤ N) (g : N ≤ T)
-    (x : AddMonoidAlgebra K L) : inc K g (inc K h x) = inc K (h.trans g) x := by
-  exact DFunLike.congr_fun (mapDomainRingHom_comp (R := K)
-    (AddSubmonoid.inclusion g) (AddSubmonoid.inclusion h)).symm x
-
-private lemma scalar (I : Faces P.C.t) (a : AddMonoidAlgebra K M)
-    (x : AddMonoidAlgebra K (locSubmonoid P I)) :
-    a • x = inc K (le_locSubmonoid P I) a * x := rfl
-
-private def face {p : ℕ} (I : Index t (p+1)) (i : Fin (p+1)) : Index t p :=
-  ⟨I.val.erase (I.val.orderEmbOfFin I.property i),by
-    rw [card_erase_of_mem (orderEmbOfFin_mem ..),I.property,Nat.add_sub_cancel]⟩
-
-private def term {p : ℕ} (I : Index P.C.t (p+1)) (i : Fin (p+1)) :
-    CechMod K P p →ₗ[AddMonoidAlgebra K M] AddMonoidAlgebra K (locSubmonoid P I.val) where
-  toFun x := inc K (locSubmonoid_mono P (I := (face I i).val) (erase_subset ..)) (x (face I i))
-  map_add' x y := map_add _ _ _
-  map_smul' a x := by
-    change inc K _ (a • x (face I i)) = a • _
-    rw [scalar,scalar,map_mul,tower]
-
-def cechDiff (p : ℕ) : CechMod K P p →ₗ[AddMonoidAlgebra K M] CechMod K P (p+1) :=
-  LinearMap.pi fun I => ∑ i : Fin (p+1), ((-1 : ℤ)^i.val) • term K P I i
-
-def cechModZeroEquiv : CechMod K P 0 ≃ₗ[AddMonoidAlgebra K M] AddMonoidAlgebra K M := by
-  let f : AddMonoidAlgebra K M →ₗ[AddMonoidAlgebra K M] CechMod K P 0 :=
-    { toFun := fun x I => inc K (le_locSubmonoid P I.val) x
-      map_add' := fun x y => funext fun _ => map_add _ _ _
-      map_smul' := fun a x => funext fun I => (map_mul _ a x).trans (scalar K P I.val a _).symm }
-  have bij (I : Index P.C.t 0) : Function.Bijective (inc K (le_locSubmonoid P I.val)) := by
-    have e : M = locSubmonoid P I.val := by rw [card_eq_zero.mp I.property,locSubmonoid_empty]
-    suffices ∀ (N : AddSubmonoid (Z d)) (h : M ≤ N), M = N → Function.Bijective (inc K h) from
-      this _ _ e
-    rintro _ h rfl
-    have id : ⇑(inc K h) = _root_.id := by
-      funext x
-      change mapDomain _root_.id x = x
-      apply coeff_injective
-      ext a
-      exact Finsupp.mapDomain_apply Function.injective_id x.coeff a
-    rw [id]
-    exact Function.bijective_id
-  let O : Index P.C.t 0 := ⟨∅,rfl⟩
-  refine (LinearEquiv.ofBijective f ⟨fun _ _ h => (bij O).1 (congrFun h O),fun y => ?_⟩).symm
-  obtain ⟨x,hx⟩ := (bij O).2 (y O)
-  refine ⟨x,funext fun I => ?_⟩
-  obtain rfl : I = O := Subtype.ext (card_eq_zero.mp I.property)
-  exact hx
-
-private def ambient (L : AddSubmonoid (Z d)) :
-    AddMonoidAlgebra K L →+* AddMonoidAlgebra K (Z d) :=
-  mapDomainRingHom K L.subtype
-
-private lemma ambient_inc {L N : AddSubmonoid (Z d)} (h : L ≤ N) (x : AddMonoidAlgebra K L) :
-    ambient K N (inc K h x) = ambient K L x :=
-  DFunLike.congr_fun (mapDomainRingHom_comp (R := K) N.subtype (AddSubmonoid.inclusion h)).symm x
-
-variable {K P} {p : ℕ}
-private def grade (x : CechMod K P p) (u : Z d) (I : Faces P.C.t) : K :=
-  if h : I.card = p then (ambient K _ (x ⟨I,h⟩)).coeff u else 0
-
-private lemma grade_at (x : CechMod K P p) (u : Z d) (I : Index P.C.t p) :
-    grade x u I.val = (ambient K _ (x I)).coeff u := by simp [grade,I.property]
-
-private lemma grade_ext {x y : CechMod K P p}
-    (h : ∀ u I, I.card = p → grade x u I = grade y u I) : x = y := by
-  funext I
-  apply mapDomain_injective (f := (locSubmonoid P I.val).subtype) Subtype.val_injective
-  apply coeff_injective
-  ext u
-  exact (grade_at x u I).symm.trans ((h u _ I.property).trans (grade_at y u I))
-
-private lemma grade_zero (u : Z d) (I : Faces P.C.t) :
-    grade (0 : CechMod K P p) u I = 0 := by
-  simp [grade]
-
-
-private lemma grade_diff (x : CechMod K P p) (u : Z d) (I : Faces P.C.t)
-    (hi : I.card = p+1) : grade (cechDiff K P p x) u I = δ (grade x u) I := by
-  let J : Index P.C.t (p+1) := ⟨I,hi⟩
-  rw [sorted _ _ hi,show grade (cechDiff K P p x) u I = _ from grade_at _ u J]
-  change (ambient K _ ((∑ i : Fin (p+1), ((-1 : ℤ)^i.val) • term K P J i) x)).coeff u = _
-  rw [LinearMap.sum_apply,map_sum,coeff_sum,Finsupp.finsetSum_apply]
-  refine sum_congr rfl fun i _ => ?_
-  rw [LinearMap.smul_apply,map_zsmul]
-  change (((-1 : ℤ)^i.val) • ambient K _ (inc K _ (x (face J i)))).coeff u =
-    _ * grade x u (face J i).val
-  rw [ambient_inc,grade_at]
-  rw [coeff_smul_apply,zsmul_eq_mul]
-  simp
-
-private lemma grade_out (x : CechMod K P p) (u : Z d) (I : Faces P.C.t)
-    (h : u ∉ locSubmonoid P I) : grade x u I = 0 := by
-  unfold grade
-  split
-  next hi =>
-    exact Finsupp.mapDomain_of_notMem_range (f := (locSubmonoid P I).subtype)
-      (x ⟨I,hi⟩).coeff u (by rintro ⟨a,rfl⟩; exact h a.property)
-  rfl
-
-variable (K P)
-theorem cechDiff_comp (p : ℕ) (x : CechMod K P p) :
-    cechDiff K P (p+1) (cechDiff K P p x) = 0 := by
-  apply grade_ext
-  intro u I hi
-  rw [grade_zero,grade_diff _ _ _ hi]
-  exact (congrD (fullClosed univ) (fun J hj _ => grade_diff x u J hj)
-    I hi (subset_univ _)).trans (square ..)
-
-private lemma rays (C : ConeFarkas.PointedCone d) (hd : 1 ≤ d) :
-    (univ : Faces C.t).Nonempty := by
-  obtain ⟨j⟩ := facetsExist C hd
-  obtain ⟨x,hx⟩ := C.has_interior
-  obtain ⟨c,_,e⟩ := (C.cone_eq x).mp fun i => (hx i).le
-  by_contra h
-  rw [not_nonempty_iff_eq_empty.mp h,sum_empty] at e
-  simpa [e] using hx j
-
-theorem cech_exact_zero (hd : 1 ≤ d) : Function.Injective (cechDiff K P 0) := by
-  apply (injective_iff_map_eq_zero _).mpr
-  intro x hx
-  apply grade_ext
-  intro u I hi
-  obtain ⟨g,hg⟩ := (exact_iff (fullClosed _)).mp (simplex_acyclic K (rays P.C hd) 0)
-    (grade x u) fun J hj _ => by rw [← grade_diff x u J hj,hx,grade_zero]
-  rw [grade_zero,← hg I hi (subset_univ _),card_eq_zero.mp hi]
-  simp [δ]
-
-
-private lemma allowed (u : Z d) (I : Faces P.C.t) :
-    u ∉ locSubmonoid P I ↔ ∃ j ∈ negFacets P.C (fun k => (u k : ℚ)), I ⊆ facetRays P.C j := by
-  change ¬ (∃ n : ℕ, u + n • (∑ a ∈ I, P.rInt a) ∈ M) ↔ _
-  rw [mem_loc_iff]
-  push Not
-  simp [negFacets,facetRays,subset_iff,and_comm]
-
-variable {K P}
-private lemma primitive (hp : p+1 < d) (x : CechMod K P (p+1))
-    (hx : cechDiff K P (p+1) x = 0) (u : Z d) :
-    ∃ g : Faces P.C.t → K, (∀ I, I.card = p+1 → δ g I = grade x u I) ∧
-      ∀ I, I.card = p → u ∉ locSubmonoid P I → g I = 0 := by
-  have hd : 1 ≤ d := by omega
-  obtain ⟨g,hg⟩ := (exact_iff (fullClosed _)).mp (simplex_acyclic K (rays P.C hd) (p+1))
-    (grade x u) fun J hj _ => by rw [← grade_diff x u J hj,hx,grade_zero]
-  let v : V d := fun k => (u k : ℚ)
-  by_cases hn : (negFacets P.C v).Nonempty
-  · have ac : AcyclicAt K (negComplex P.C v) p := by
-      by_cases h : negFacets P.C v = univ
-      · exact negComplex_acyclic_full K d hd P.C v h p hp
-      exact negComplex_acyclic_proper K d hd P.C v hn h p
-    obtain ⟨z,hz⟩ := (exact_iff (negClosed ..)).mp ac g (by
-      intro I hi l
-      rw [hg I hi (subset_univ _)]
-      apply grade_out
-      apply (allowed P u I).mpr
-      exact l.resolve_left (by rintro rfl; simp at hi))
-    refine ⟨g - δ z,fun I hi => ?_,fun I hi h => ?_⟩
-    · rw [subD,square,sub_zero,hg I hi (subset_univ _)]
-    rw [Pi.sub_apply,hz I hi (.inr ((allowed P u I).mp h)),sub_self]
-  refine ⟨g,fun I hi => hg I hi (subset_univ _),fun I _ h => ?_⟩
-  obtain ⟨j,hj,_⟩ := (allowed P u I).mp h
-  exact (hn ⟨j,hj⟩).elim
-
-private lemma realize (u : Z d) (g : Faces P.C.t → K)
-    (h : ∀ I, I.card = p → u ∉ locSubmonoid P I → g I = 0) :
-    ∃ y : CechMod K P p, ∀ I : Index P.C.t p,
-      ambient K _ (y I) = single u (g I.val) := by
-  classical
-  refine ⟨fun I => if l : u ∈ locSubmonoid P I.val then single ⟨u,l⟩ (g I.val) else 0,?_⟩
-  intro I
-  dsimp only
-  split
-  next l => exact mapDomain_single
-  next l => simp [h _ I.property l]
-
-variable (K P)
-theorem cech_exact_pos (p : ℕ) (hp : p+1 < d) (x : CechMod K P (p+1))
-    (hx : cechDiff K P (p+1) x = 0) :
-    ∃ y : CechMod K P p, cechDiff K P p y = x := by
-  classical
-  choose g hg hs using primitive hp x hx
-  choose y hy using fun u => realize (P := P) u (g u) (hs u)
-  let S := univ.biUnion fun I : Index P.C.t (p+1) => (ambient K _ (x I)).coeff.support
-  let z := ∑ u ∈ S, y u
-  have gz (u : Z d) (J : Faces P.C.t) (hj : J.card = p) :
-      grade z u J = if u ∈ S then g u J else 0 := by
-    let L : Index P.C.t p := ⟨J,hj⟩
-    rw [show grade z u J = _ from grade_at z u L]
-    simp only [z,Finset.sum_apply,map_sum,hy,coeff_sum,Finsupp.finsetSum_apply,coeff_single]
-    simp [Finsupp.single_apply,L]
-  refine ⟨z,grade_ext fun u I hi => ?_⟩
-  rw [grade_diff _ _ _ hi]
-  by_cases hu : u ∈ S
-  · exact (congrD (fullClosed univ) (g := g u)
-      (fun J hj _ => (gz u J hj).trans (if_pos hu)) I hi (subset_univ _)).trans (hg u I hi)
-  have he : grade x u I = 0 := by
-    rw [show grade x u I = _ from grade_at x u ⟨I,hi⟩]
-    by_contra h
-    exact hu (mem_biUnion.mpr ⟨⟨I,hi⟩,mem_univ _,Finsupp.mem_support_iff.mpr h⟩)
-  rw [he]
-  refine (congrD (fullClosed univ) (g := 0)
-    (fun J hj _ => (gz u J hj).trans (if_neg hu)) I hi (subset_univ _)).trans ?_
-  simp [δ]
-
-
-private lemma local_unit (I : Faces P.C.t) (hi : I.Nonempty)
-    (θ : Fin d → AddMonoidAlgebra K M)
-    (h : ∀ a : Fin P.C.t, ∃ N : ℕ, 0 < N ∧
-      (single (⟨P.rInt a,P.rInt_mem a⟩ : M) (1 : K)) ^ N ∈ Ideal.span (Set.range θ)) :
-    ∃ b : Fin d → AddMonoidAlgebra K (locSubmonoid P I), ∑ i, θ i • b i = 1 := by
-  obtain ⟨a,ha⟩ := hi
-  obtain ⟨N,_,hN⟩ := h a
-  obtain ⟨c,hc⟩ := Ideal.mem_span_range_iff_exists_fun.mp hN
-  have neg : -P.rInt a ∈ locSubmonoid P I := by
-    refine ⟨1,?_⟩
-    rw [one_smul,← add_sum_erase I P.rInt ha,neg_add_cancel_left]
-    exact M.sum_mem fun b _ => P.rInt_mem b
-  let v : M := ⟨P.rInt a,P.rInt_mem a⟩
-  let w : locSubmonoid P I := ⟨-P.rInt a,neg⟩
-  let f := inc K (le_locSubmonoid P I)
-  let W := single w (1 : K)
-  have inv : f (single v 1) * W = 1 := by
-    have e : f (single v 1) = single (AddSubmonoid.inclusion (le_locSubmonoid P I) v) 1 :=
-      mapDomain_single
-    have l : AddSubmonoid.inclusion (le_locSubmonoid P I) v + w = 0 :=
-      Subtype.ext (add_neg_cancel _)
-    rw [e,show W = single w (1 : K) from rfl,single_mul_single,l,one_mul]
-    rfl
-  refine ⟨fun i => f (c i) * W^N,?_⟩
-  calc
-    _ = f (∑ i, c i * θ i) * W^N := by
-      rw [map_sum,sum_mul]
-      refine sum_congr rfl fun i _ => ?_
-      rw [scalar,map_mul]
-      change f (θ i) * (f (c i) * W^N) = _
-      rw [← mul_assoc,mul_comm (f (θ i))]
-    _ = 1 := by
-      rw [hc,map_pow,← mul_pow,inv,one_pow]
-
-theorem cech_unit_span (p : ℕ) (hp : 1 ≤ p) (θ : Fin d → AddMonoidAlgebra K M)
-    (h : ∀ a : Fin P.C.t, ∃ N : ℕ, 0 < N ∧
-      (single (⟨P.rInt a,P.rInt_mem a⟩ : M) (1 : K)) ^ N ∈ Ideal.span (Set.range θ)) :
-    ∃ c : Fin d → (CechMod K P p →ₗ[AddMonoidAlgebra K M] CechMod K P p),
-      ∀ x : CechMod K P p, ∑ i, θ i • c i x = x := by
-  choose b hb using fun I : Index P.C.t p => local_unit K P I.val
-    (card_pos.mp (by rw [I.property]; exact hp)) θ h
-  let c : Fin d → (CechMod K P p →ₗ[AddMonoidAlgebra K M] CechMod K P p) := fun i =>
-    { toFun := fun x I => b I i * x I
-      map_add' := fun x y => funext fun _ => mul_add _ _ _
-      map_smul' := by
-        intro a x
-        funext I
-        change b I i * (a • x I) = a • (b I i * x I)
-        rw [scalar,scalar,mul_left_comm] }
-  refine ⟨c,fun x => funext fun I => ?_⟩
-  rw [Finset.sum_apply]
-  change ∑ i, θ i • (b I i * x I) = x I
-  simp_rw [← smul_mul_assoc]
-  rw [← sum_mul,hb,one_mul]
-
-end
-end CechShelling
-
-/-! A homogeneous polynomial subring over which the sharp monoid algebra is finite free. -/
-namespace FieldCase
-noncomputable section
-open Finset CechShelling ConeFarkas
-universe u
-variable {d : ℕ} {R : Type*} [CommRing R] {N L : Type*} [AddCommGroup N] [Module R N]
-  [AddCommGroup L] [Module R L]
-
-private def sg (R : Type*) [CommRing R] (I : Faces d) (a : Fin d) : R :=
-  (-1 : R) ^ (I.filter (· < a)).card
-
-private lemma ins (I : Faces d) {a b : Fin d} (ha : a ∉ I) :
-    sg R (insert a I) b = if a < b then -sg R I b else sg R I b := by
-  unfold sg
-  rw [filter_insert]
-  split
-  · rw [card_insert_of_notMem (fun h => ha (mem_filter.mp h).1), pow_succ, mul_neg_one]
-  rfl
-
--- Only the values on sets of the prescribed cardinality enter each boundary.
-private def bd (t : Fin d → R) (f : Faces d → N) (I : Faces d) : N :=
-  ∑ a, if a ∈ I then 0 else (sg R I a * t a) • f (insert a I)
-
-private lemma natural (t : Fin d → R) (g : N →ₗ[R] L) (f : Faces d → N) (I : Faces d) :
-    g (bd t f I) = bd t (g ∘ f) I := by simp [bd,apply_ite g]
-
-private lemma square (t : Fin d → R) (f : Faces d → N) (I : Faces d) :
-    bd t (bd t f) I = 0 := by
-  let T := fun a b => if a ∈ I then (0 : N) else if b ∈ insert a I then 0 else
-    (sg R I a * t a * (sg R (insert a I) b * t b)) • f (insert b (insert a I))
-  have e : bd t (bd t f) I = ∑ a, ∑ b, T a b := by
-    refine sum_congr rfl fun a _ => ?_
-    by_cases h : a ∈ I <;> simp [h,T,bd,smul_sum,smul_ite,mul_smul]
-  have flip (a b) (h : a < b) : T a b = -T b a := by
-    by_cases ha : a ∈ I
-    · simp [T,ha]
-    by_cases hb : b ∈ I
-    · simp [T,hb]
-    simp only [T,ha,hb,mem_insert,h.ne,h.ne',or_self,if_false,ins _ ha,ins _ hb,
-      if_pos h,if_neg h.not_gt,← neg_smul]
-    rw [insert_comm]
-    congr 1
-    ring
-  have splitT (a b) : T a b = (if a < b then T a b else 0) +
-      (if b < a then T a b else 0) := by
-    rcases lt_trichotomy a b with l|l|l
-    · simp [l,l.not_gt]
-    · simp [T,l]
-    · simp [l,l.not_gt]
-  rw [e]
-  conv_lhs => enter [2,a,2,b]; rw [splitT]
-  simp only [sum_add_distrib]
-  apply eq_neg_iff_add_eq_zero.mp
-  conv_rhs => rw [sum_comm]
-  rw [← sum_neg_distrib]
-  refine sum_congr rfl fun a _ => ?_
-  rw [← sum_neg_distrib]
-  refine sum_congr rfl fun b _ => ?_
-  split
-  next h => exact flip a b h
-  simp
-
-private def up (R : Type*) [CommRing R] [Module R N] (b : Fin d) (f : Faces d → N)
-    (I : Faces d) : N := if b ∈ I then sg R (I.erase b) b • f (I.erase b) else 0
-
-private lemma contract (t : Fin d → R) (b : Fin d) (f : Faces d → N) (I : Faces d) :
-    bd t (up R b f) I + up R b (bd t f) I = t b • f I := by
-  have sq (J : Faces d) : sg R J b * sg R J b = 1 := by
-    unfold sg
-    rw [← mul_pow, neg_one_mul,neg_neg,one_pow]
-  by_cases hb : b ∈ I
-  · obtain ⟨J,hJ,rfl⟩ : ∃ J : Faces d, b ∉ J ∧ I = insert b J :=
-      ⟨I.erase b,notMem_erase _ _,(insert_erase hb).symm⟩
-    simp only [up,mem_insert_self,if_true,erase_insert hJ,bd,smul_sum,← sum_add_distrib]
-    rw [sum_eq_single b]
-    · simp [hJ,← mul_smul,← mul_assoc,sq]
-    · intro a _ hab
-      by_cases ha : a ∈ J
-      · simp [ha]
-      simp only [mem_insert,hab,ha,or_self,if_false,true_or,or_true,if_true,
-        erase_insert_of_ne hab,erase_insert hJ,← mul_smul,ins _ ha,ins _ hJ]
-      rcases hab.lt_or_gt with h|h <;> simp only [if_pos h,if_neg h.not_gt] <;>
-        rw [← add_smul] <;> ring_nf <;> simp
-    · simp
-  simp only [up,hb,if_false,add_zero,bd]
-  rw [sum_eq_single b]
-  · simp [hb,← mul_smul,mul_right_comm (sg R I b) (t b),sq]
-  · intro a _ h
-    simp [hb,Ne.symm h]
-  simp
-
-private lemma bd_eq (t : Fin d → R) {p : ℕ} {f g : Faces d → N}
-    (h : ∀ I, I.card = p + 1 → f I = g I) (I : Faces d) (hi : I.card = p) :
-    bd t f I = bd t g I := by
-  refine sum_congr rfl fun a _ => ?_
-  split
-  · rfl
-  next ha => rw [h _ ((card_insert_of_notMem ha).trans (congrArg Nat.succ hi))]
-
-private lemma solve (t : Fin d → R) (c : Fin d → (N →ₗ[R] N))
-    (hc : ∀ x, ∑ i, t i • c i x = x) (p : ℕ) (f : Faces d → N)
-    (hf : ∀ I : Faces d, I.card + 1 = p → bd t f I = 0) :
-    ∃ g : Faces d → N, ∀ I : Faces d, I.card = p → bd t g I = f I := by
-  refine ⟨fun I => ∑ i, up R i (c i ∘ f) I,fun I hi => ?_⟩
-  have E : bd t (fun J => ∑ i, up R i (c i ∘ f) J) I =
-      ∑ i, bd t (up R i (c i ∘ f)) I := by
-    unfold bd
-    rw [sum_comm (f := fun i a => if a ∈ I then (0 : N) else
-      (sg R I a * t a) • up R i (c i ∘ f) (insert a I))]
-    exact sum_congr rfl fun a _ => by split <;> simp [*,smul_sum]
-  rw [E,← hc (f I)]
-  refine sum_congr rfl fun i _ => ?_
-  have h := contract t i (c i ∘ f) I
-  have z : up R i (bd t (c i ∘ f)) I = 0 := by
-    unfold up
-    split
-    next H => rw [← natural,hf _ ((card_erase_add_one H).trans hi),map_zero,smul_zero]
-    rfl
-  rwa [z,add_zero] at h
-
-variable (K : Type u) [Field K] {M : AddSubmonoid (Z d)} (P : Presentation M)
-open AddMonoidAlgebra
-
--- Increase both degrees together. At the last step there are no larger Koszul faces.
-private lemma chase (t : Fin d → AddMonoidAlgebra K M)
-    (h : ∀ a : Fin P.C.t, ∃ n : ℕ, 0 < n ∧
-      (single (⟨P.rInt a,P.rInt_mem a⟩ : M) (1 : K)) ^ n ∈ Ideal.span (Set.range t))
-    (p : ℕ) (hp : 1 ≤ p) (f : Faces d → CechMod K P p)
-    (hf : ∀ I : Faces d, I.card + 1 = p → bd t f I = 0)
-    (hz : ∀ I, cechDiff K P p (f I) = 0) :
-    ∃ g : Faces d → CechMod K P p, (∀ I : Faces d, I.card = p → bd t g I = f I) ∧
-      ∀ I, cechDiff K P p (g I) = 0 := by
-  by_cases hd : d < p
-  · refine ⟨0,fun I hi => ?_,fun I => map_zero _⟩
-    have := card_le_univ I
-    simp at this
-    omega
-  obtain ⟨c,hc⟩ := cech_unit_span K P p hp t h
-  obtain ⟨g,hg⟩ := solve t c hc p f hf
-  by_cases he : d = p
-  · refine ⟨0,fun I hi => ?_,fun I => map_zero _⟩
-    rw [← hg I hi]
-    apply bd_eq t _ I hi
-    intro J hj
-    have := card_le_univ J
-    simp at this
-    omega
-  obtain ⟨k,hk,hz'⟩ := chase t h (p+1) (by omega) (cechDiff K P p ∘ g)
-    (fun I hi => by rw [← natural,hg I (Nat.succ.inj hi),hz])
-    (fun I => cechDiff_comp K P p _)
-  have lift (I : Faces d) : ∃ x, cechDiff K P p x = if I.card = p+2 then k I else 0 := by
-    split
-    next hi =>
-      have := card_le_univ I
-      simp at this
-      exact cech_exact_pos K P p (by omega) _ (hz' I)
-    exact ⟨0,map_zero _⟩
-  choose l hl using lift
-  let w := fun I : Faces d => if I.card = p+1 then g I - bd t l I else 0
-  refine ⟨w,fun I hi => ?_,fun I => ?_⟩
-  · have ew : bd t w I = bd t (fun J => g J - bd t l J) I :=
-      bd_eq t (fun J hj => if_pos hj) I hi
-    rw [ew,← hg I hi]
-    conv_rhs => rw [← sub_zero (bd t g I),← square t l I]
-    unfold bd
-    rw [← sum_sub_distrib]
-    exact sum_congr rfl fun a _ => by split <;> simp [*,smul_sub]
-  · unfold w
-    split
-    next hi =>
-      rw [map_sub,natural,bd_eq t (f := cechDiff K P p ∘ l) (g := k) (fun J hj => (hl J).trans (if_pos hj)) I hi,
-        hk I hi,Function.comp_apply,sub_self]
-    exact map_zero _
-termination_by d + 1 - p
-
--- Every relation on the parameters is a Koszul boundary.
-private theorem syzygy (hd : 2 ≤ d) (t : Fin d → AddMonoidAlgebra K M)
-    (h : ∀ a : Fin P.C.t, ∃ n : ℕ, 0 < n ∧
-      (single (⟨P.rInt a,P.rInt_mem a⟩ : M) (1 : K)) ^ n ∈ Ideal.span (Set.range t))
-    (v : Fin d → AddMonoidAlgebra K M) (hv : ∑ i, t i * v i = 0) :
-    ∃ g : Faces d → AddMonoidAlgebra K M, ∀ i, bd t g {i} = v i := by
-  let e := (cechModZeroEquiv K P).symm
-  let a := (cechDiff K P 0).comp e.toLinearMap
-  have inj := (cech_exact_zero K P (by omega)).comp e.injective
-  let f : Faces d → AddMonoidAlgebra K M := fun I => ∑ i ∈ I, v i
-  have z : bd t f ∅ = 0 := by simpa [bd,f,sg] using hv
-  obtain ⟨g,hg,hz⟩ := chase K P t h 1 le_rfl (a ∘ f)
-    (by
-      intro I hi
-      have he : I = ∅ := card_eq_zero.mp (by omega)
-      rw [he,← natural,z,map_zero])
-    (fun I => cechDiff_comp K P 0 _)
-  choose l hl using fun I => cech_exact_pos K P 0 hd (g I) (hz I)
-  let w := e.symm ∘ l
-  have ew : a ∘ w = g := funext fun I => by
-    change cechDiff K P 0 (e (e.symm (l I))) = _
-    rw [LinearEquiv.apply_symm_apply,hl]
-  refine ⟨w,fun i => ?_⟩
-  apply (show Function.Injective a from inj)
-  rw [natural,ew,hg _ (card_singleton _)]
-  simp [f]
-
-section
-open MvPolynomial
-variable {B : Type u} [CommRing B] [Algebra K B] {ι : Type} [Fintype ι]
-
-private lemma splitPoly (p : MvPolynomial (Fin d) K) :
-    p - C (constantCoeff p) ∈ Ideal.span (Set.range X : Set (MvPolynomial (Fin d) K)) := by
-  induction p using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq =>
-    rw [map_add,map_add,add_sub_add_comm]
-    exact Ideal.add_mem _ hp hq
-  | mul_X p i _ =>
-    rw [map_mul,constantCoeff_X,mul_zero,map_zero,sub_zero]
-    exact Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_range_self i))
-
-omit [Algebra K B] [Fintype ι] in
--- Repeated divisibility by the variable ideal forces each coefficient to vanish.
-private lemma separated (E : (ι → MvPolynomial (Fin d) K) → B)
-    (div : ∀ f, E f = 0 → ∃ g : Fin d → ι → MvPolynomial (Fin d) K,
-      (∀ i, E (g i) = 0) ∧ ∀ j, f j = ∑ i, X i * g i j) :
-    ∀ f, E f = 0 → ∀ j, f j = 0 := by
-  suffices ∀ m : Fin d →₀ ℕ, ∀ f, E f = 0 → ∀ j, coeff m (f j) = 0 by
-    intro f hf j
-    ext m
-    rw [this m f hf,MvPolynomial.coeff_zero]
-  intro m
-  induction m using WellFounded.induction (measure (fun a : Fin d →₀ ℕ => a.degree)).wf with
-  | h m ih =>
-    intro f hf j
-    obtain ⟨g,hg,e⟩ := div f hf
-    rw [e,MvPolynomial.coeff_sum]
-    refine sum_eq_zero fun i _ => ?_
-    rw [coeff_X_mul']
-    split
-    next hi =>
-      apply ih _ _ _ (hg i)
-      change (m - Finsupp.single i 1).degree < m.degree
-      have l : Finsupp.single i 1 ≤ m := Finsupp.single_le_iff.mpr
-        (Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp hi))
-      have z := congrArg Finsupp.degree (tsub_add_cancel_of_le l)
-      rw [map_add,Finsupp.degree_single] at z
-      omega
-    rfl
-
--- Lift a Koszul boundary to the polynomial module to divide a relation by the variables.
-private theorem independence (t : Fin d → B)
-    (sy : ∀ v : Fin d → B, ∑ i, t i * v i = 0 →
-      ∃ g : Faces d → B, ∀ i, bd t g {i} = v i)
-    (e : ι → B) (li : LinearIndependent K (Ideal.Quotient.mkₐ K (Ideal.span (Set.range t)) ∘ e))
-    (sp : ∀ y : B, ∃ f : ι → MvPolynomial (Fin d) K, ∑ j, aeval t (f j) * e j = y) :
-    ∀ f : ι → MvPolynomial (Fin d) K, ∑ j, aeval t (f j) * e j = 0 → ∀ j, f j = 0 := by
-  classical
-  let A := MvPolynomial (Fin d) K
-  let E := fun f : ι → A => ∑ j, aeval t (f j) * e j
-  let I := Ideal.span (Set.range t)
-  let q := Ideal.Quotient.mkₐ K I
-  have qt (i) : q (t i) = 0 := Ideal.Quotient.eq_zero_iff_mem.mpr
-    (Ideal.subset_span (Set.mem_range_self _))
-  have qc (p : MvPolynomial (Fin d) K) : q (aeval t p) = algebraMap K _ (constantCoeff p) := by
-    induction p using MvPolynomial.induction_on with
-    | C a => simp [q]
-    | add p r hp hr => rw [map_add,map_add,hp,hr,map_add,map_add]
-    | mul_X p i _ => simp [qt]
-  apply separated K E
-  intro f hf
-  have z : ∀ j, constantCoeff (f j) = 0 := by
-    apply (Fintype.linearIndependent_iff.mp li)
-    have h := congrArg q hf
-    unfold E at h
-    simpa only [map_sum,map_mul,qc,map_zero,Function.comp_apply,Algebra.smul_def] using h
-  choose a ha using fun j => Ideal.mem_span_range_iff_exists_fun.mp (splitPoly K (f j))
-  have fa (j) : f j = ∑ i, X i * a j i := by
-    simpa only [z,map_zero,sub_zero,mul_comm] using (ha j).symm
-  let b := fun i j => a j i
-  have hE (l : Fin d → ι → A) : E (fun j => ∑ i, X i * l i j) =
-      ∑ i, t i * E (l i) := by
-    unfold E
-    simp only [map_sum,map_mul,aeval_X,sum_mul,mul_sum,mul_assoc]
-    rw [sum_comm]
-  have hb : ∑ i, t i * E (b i) = 0 := by
-    rw [← hE,← show f = fun j => ∑ i, X i * b i j from funext fa,hf]
-  obtain ⟨g,hg⟩ := sy _ hb
-  choose w hw using fun J => sp (g J)
-  let x : Fin d → A := X
-  have eval (J : Faces d) : E (bd x w J) = bd t g J := by
-    unfold E bd
-    simp only [Finset.sum_apply,ite_apply,Pi.zero_apply,Pi.smul_apply,smul_eq_mul,
-      map_sum,apply_ite (aeval t),map_zero,map_mul,sum_mul,ite_mul,zero_mul]
-    rw [sum_comm]
-    refine sum_congr rfl fun i _ => ?_
-    by_cases hi : i ∈ J
-    · simp [hi]
-    simp only [hi,if_false,← hw (insert i J),mul_sum,x,aeval_X,sg,map_pow,map_neg,map_one,
-      mul_assoc]
-  refine ⟨fun i => b i - bd x w {i},fun i => ?_,fun j => ?_⟩
-  · change E (b i - bd x w {i}) = 0
-    have sub (a c : ι → A) : E (a-c) = E a - E c := by
-      simp only [E,Pi.sub_apply,map_sub,sub_mul,sum_sub_distrib]
-    rw [sub,eval,hg,sub_self]
-  · have hh := congrFun (square x w ∅) j
-    change (∑ i, if i ∈ (∅ : Faces d) then 0 else
-      (sg A ∅ i * x i) • bd x w (insert i ∅)) j = _ at hh
-    simp only [Finset.sum_apply,notMem_empty,if_false,sg,filter_empty,card_empty,pow_zero,one_mul,
-      Pi.smul_apply,smul_eq_mul,Pi.zero_apply,x] at hh
-    change ∑ i, X i * bd x w {i} j = 0 at hh
-    simp only [Pi.sub_apply,mul_sub,sum_sub_distrib,hh,sub_zero]
-    exact fa j
-
-end
-
-
-private def space (s : Set (Fin P.C.s)) : Submodule ℚ (V d) :=
-  ⨅ j ∈ s, LinearMap.ker (P.C.σ j)
-
--- The linear span of the smallest face containing the lattice point.
-private def face (x : M) := space P {j | P.C.σ j (ConeFarkas.cast x.val) = 0}
-
-private lemma face_mem (x : M) (y : V d) :
-    y ∈ face P x ↔ ∀ j, P.C.σ j (ConeFarkas.cast x.val) = 0 → P.C.σ j y = 0 := by
-  simp [face,space,Submodule.mem_iInf]
-
-private lemma face_add (x y : M) : face P x ≤ face P (x+y) := by
-  intro z hz
-  rw [face_mem] at hz ⊢
-  intro j hj
-  change P.C.σ j (ConeFarkas.cast (x.val + y.val)) = 0 at hj
-  rw [map_add,map_add] at hj
-  exact hz j (by linarith [(P.mem _).mp x.property j,(P.mem _).mp y.property j])
-
-private lemma divides (x y : M) (h : face P x ≤ face P y) :
-    ∃ n : ℕ, single x (1 : K) ∣ single y (1 : K) ^ n := by
-  let a := fun j => P.C.σ j (ConeFarkas.cast x.val)
-  let b := fun j => P.C.σ j (ConeFarkas.cast y.val)
-  choose m hm using fun j => exists_nat_gt (a j / b j)
-  let n := univ.sup m
-  have hn : n • y.val - x.val ∈ M := by
-    rw [P.mem]
-    intro j
-    rw [map_sub,map_nsmul,map_sub,map_nsmul,nsmul_eq_mul,sub_nonneg]
-    change a j ≤ (n : ℚ) * b j
-    rcases ((P.mem _).mp y.property j).eq_or_lt with e|e
-    · have z : a j = 0 := (face_mem P y _).mp
-        (h ((face_mem P x _).mpr fun _ H => H)) j e.symm
-      rw [z,show b j = 0 from e.symm,mul_zero]
-    have l : (m j : ℚ) ≤ n := by exact_mod_cast (le_sup (f := m) (mem_univ j))
-    exact ((div_lt_iff₀ e).mp (hm j)).le.trans (mul_le_mul_of_nonneg_right l e.le)
-  refine ⟨n,single (⟨_,hn⟩ : M) 1,?_⟩
-  rw [single_pow,one_pow,single_mul_single,one_mul]
-  congr 1
-  exact Subtype.ext (by change n • y.val = x.val + (n • y.val - x.val); abel)
-
-private def wt (w : M →+ ℕ) : AddMonoidAlgebra K M →ₐ[K] Polynomial (AddMonoidAlgebra K M) :=
-  lift K _ M {
-    toFun := fun x => Polynomial.C (single x.toAdd 1) * Polynomial.X ^ w x.toAdd
-    map_one' := by simp [show single (0 : M) (1 : K) = 1 from rfl]
-    map_mul' := by
-      intro x y
-      simp only [toAdd_mul,map_add,pow_add]
-      rw [mul_mul_mul_comm (Polynomial.C _) (Polynomial.X ^ _) (Polynomial.C _),
-        ← map_mul,single_mul_single,one_mul] }
-
-private lemma wt_single (w : M →+ ℕ) (x : M) :
-    wt K w (single x 1) = Polynomial.C (single x 1) * Polynomial.X ^ w x := by
-  rw [wt,lift_single,one_smul]
-  rfl
-
--- Pick one monomial per nonzero face, equalize their weights, and sum by dimension.
--- Outside a prime, a face of maximal dimension is unique since faces grow under addition.
-private theorem parameters (P : Presentation M) :
-    ∃ (w : M →+ ℕ) (D : ℕ) (t : Fin d → AddMonoidAlgebra K M), 0 < D ∧
-      (∀ i, wt K w (t i) = Polynomial.C (t i) * Polynomial.X ^ D) ∧
-      ∀ x : M, x ≠ 0 → ∃ n : ℕ, 0 < n ∧ single x (1 : K) ^ n ∈ Ideal.span (Set.range t) := by
-  classical
-  obtain ⟨deg,hdeg⟩ := exists_pos_grading P
-  have nn (x : M) : 0 ≤ deg x.val := by
-    by_cases h : x.val = 0
-    · simp [h]
-    exact (hdeg _ x.property h).le
-  let w : M →+ ℕ := {
-    toFun := fun x => (deg x.val).toNat
-    map_zero' := by simp
-    map_add' := by
-      intro x y
-      change (deg (x.val+y.val)).toNat = _
-      rw [map_add,Int.toNat_add (nn x) (nn y)] }
-  let S := Set.range (fun x : {x : M // x ≠ 0} => face P x.val)
-  have fs : S.Finite := (Set.finite_range (space P)).subset (by
-    rintro _ ⟨x,rfl⟩; exact ⟨_,rfl⟩)
-  let := fs.fintype
-  choose r hr using fun s : S => s.property
-  have er (s : S) : face P (r s).val = s.val := hr s
-  have pos (s : S) : 0 < w (r s).val :=
-    by change 0 < (deg (r s).val.val).toNat; have := hdeg _ (r s).val.property (fun e => (r s).property (Subtype.ext e)); omega
-  let D := ∏ s : S, w (r s).val
-  have dp : 0 < D := prod_pos fun s _ => pos s
-  choose n hn using fun s : S => dvd_prod_of_mem (fun j => w (r j).val) (mem_univ s)
-  have np (s : S) : 0 < n s := Nat.pos_of_ne_zero fun e => by
-    have := hn s
-    rw [e,mul_zero] at this
-    exact dp.ne' this
-  let X := fun s : S => single (r s).val (1 : K) ^ n s
-  let rk := fun s : S => Module.finrank ℚ s.val
-  let T := fun i : Fin d => univ.filter fun s => rk s = i.val + 1
-  let t := fun i => ∑ s ∈ T i, X s
-  refine ⟨w,D,t,dp,fun i => ?_,fun x hx => ?_⟩
-  · unfold t
-    rw [map_sum,map_sum,sum_mul]
-    refine sum_congr rfl fun s _ => ?_
-    unfold X
-    rw [map_pow,wt_single,mul_pow,← pow_mul,map_pow,show D = _ from hn s]
-  suffices single x (1 : K) ∈ (Ideal.span (Set.range t)).radical by
-    obtain ⟨m,hm⟩ := Ideal.mem_radical_iff.mp this
-    exact ⟨m+1,Nat.succ_pos _,by rw [pow_succ]; exact Ideal.mul_mem_right _ _ hm⟩
-  rw [Ideal.radical_eq_sInf,Ideal.mem_sInf]
-  rintro Q ⟨hle,hQ⟩
-  by_contra h
-  have outside (a b : M) (hab : face P a ≤ face P b) (hb : single b (1 : K) ∉ Q) :
-      single a (1 : K) ∉ Q := by
-    obtain ⟨m,c,hc⟩ := divides K P a b hab
-    intro ha
-    exact hb (hQ.mem_of_pow_mem m (by rw [hc]; exact Ideal.mul_mem_right _ _ ha))
-  let U := univ.filter fun s : S => single (r s).val (1 : K) ∉ Q
-  have u : U.Nonempty := by
-    let s : S := ⟨face P x,⟨⟨x,hx⟩,rfl⟩⟩
-    exact ⟨s,mem_filter.mpr ⟨mem_univ _,outside _ x (er s).le h⟩⟩
-  obtain ⟨s,hs,hm⟩ := exists_max_image U rk u
-  have rp : 0 < rk s := by
-    have nz : ConeFarkas.cast (r s).val.val ≠ 0 := by
-      intro e
-      apply (r s).property
-      ext i
-      exact Int.cast_injective (α := ℚ) (by change _ = ((0 : ℤ) : ℚ); rw [Int.cast_zero]; exact congrFun e i)
-    rw [show rk s = Module.finrank ℚ (face P (r s).val) by rw [er]]
-    exact Module.finrank_pos_iff.mpr ⟨⟨_,(face_mem P _ _).mpr fun _ H => H⟩,0,
-      fun e => nz (congrArg Subtype.val e)⟩
-  have ru : rk s ≤ d := by simpa [V,rk] using s.val.finrank_le
-  let i : Fin d := ⟨rk s - 1,by omega⟩
-  have hi : rk s = i.val + 1 := by simp [i,Nat.sub_add_cancel rp]
-  have hs' := (mem_filter.mp hs).2
-  apply hs'
-  apply hQ.mem_of_pow_mem (n s)
-  change X s ∈ Q
-  have ht := hle (Ideal.subset_span (Set.mem_range_self i))
-  rw [show t i = _ from (add_sum_erase (T i) X (mem_filter.mpr ⟨mem_univ _,hi⟩)).symm] at ht
-  refine (Q.add_mem_iff_left ?_).mp ht
-  apply Q.sum_mem
-  intro b hb
-  obtain ⟨hne,hb⟩ := mem_erase.mp hb
-  by_contra hnot
-  have out : single (r b).val (1 : K) ∉ Q := fun e => hnot (Q.pow_mem_of_mem e (n b) (np b))
-  let y := (r s).val + (r b).val
-  have yo : single y (1 : K) ∉ Q := by
-    rw [show single y (1 : K) = single (r s).val 1 * single (r b).val 1 by
-      rw [single_mul_single,one_mul]]
-    exact hQ.mul_notMem hs' out
-  have yn : y ≠ 0 := fun e => by
-    have z := congrArg w e
-    unfold y at z
-    rw [map_add,map_zero] at z
-    have := pos s
-    omega
-  let a : S := ⟨face P y,⟨⟨y,yn⟩,rfl⟩⟩
-  have le := hm a (mem_filter.mpr ⟨mem_univ _,outside _ y (er a).le yo⟩)
-  have sa : s.val ≤ a.val := (er s).ge.trans (face_add P _ _)
-  have ba : b.val ≤ a.val := (er b).ge.trans (by
-    change _ ≤ face P ((r s).val + (r b).val)
-    rw [add_comm]; exact face_add P _ _)
-  exact hne (Subtype.ext ((Submodule.eq_of_le_of_finrank_le ba
-    (le.trans (hi.trans (mem_filter.mp hb).2.symm).le)).trans
-      (Submodule.eq_of_le_of_finrank_le sa le).symm))
-
-private lemma finiteQuot (fg : M.FG) (I : Ideal (AddMonoidAlgebra K M))
-    (h : ∀ x : M, x ≠ 0 → ∃ n : ℕ, 0 < n ∧ single x (1 : K) ^ n ∈ I) :
-    Module.Finite K (AddMonoidAlgebra K M ⧸ I) := by
-  have := (AddMonoid.fg_iff_addSubmonoid_fg M).mpr fg
-  have : Algebra.IsIntegral K (AddMonoidAlgebra K M ⧸ I) := by
-    constructor
-    intro y
-    obtain ⟨f,rfl⟩ := Ideal.Quotient.mk_surjective y
-    change IsIntegral K (Ideal.Quotient.mkₐ K I f)
-    induction f using AddMonoidAlgebra.induction_on with
-    | of m =>
-      change IsIntegral K (Ideal.Quotient.mk I (single m 1))
-      by_cases hm : m = 0
-      · rw [hm,show single (0 : M) (1 : K) = 1 from rfl,map_one]
-        exact isIntegral_one
-      obtain ⟨n,hn,he⟩ := h m hm
-      apply IsIntegral.of_pow hn
-      rw [← map_pow,Ideal.Quotient.eq_zero_iff_mem.mpr he]
-      exact isIntegral_zero
-    | add x y hx hy => rw [map_add]; exact hx.add hy
-    | smul r x hx => rw [map_smul]; exact hx.smul r
-  exact Algebra.IsIntegral.finite
-
--- Extract coefficients of the weight polynomial to reduce the degree by D.
-private lemma spanning (w : M →+ ℕ) (D : ℕ) (dp : 0 < D)
-    (t : Fin d → AddMonoidAlgebra K M)
-    (ht : ∀ i, wt K w (t i) = Polynomial.C (t i) * Polynomial.X ^ D)
-    {ι : Type} [Fintype ι] (a : ι → M)
-    (hs : ∀ x : M, ∃ c : ι → K, single x (1 : K) - ∑ j, c j • single (a j) 1 ∈
-      Ideal.span (Set.range t))
-    (U : Submodule K (AddMonoidAlgebra K M)) (hu : ∀ j, single (a j) 1 ∈ U)
-    (hm : ∀ i y, y ∈ U → y * t i ∈ U) : ∀ y, y ∈ U := by
-  have all (n : ℕ) (y : AddMonoidAlgebra K M) : (wt K w y).coeff n ∈ U := by
-    induction n using Nat.strong_induction_on generalizing y with
-    | h n ih =>
-      induction y using AddMonoidAlgebra.induction_on with
-      | add x y hx hy => rw [map_add,Polynomial.coeff_add]; exact U.add_mem hx hy
-      | smul r x hx => rw [map_smul,Polynomial.coeff_smul]; exact U.smul_mem r hx
-      | of m =>
-        change (wt K w (single m 1)).coeff n ∈ U
-        obtain ⟨c,hc⟩ := hs m
-        obtain ⟨f,hf⟩ := Ideal.mem_span_range_iff_exists_fun.mp hc
-        rw [← sub_add_cancel (single m (1 : K)) (∑ j, c j • single (a j) 1),← hf,
-          map_add,Polynomial.coeff_add,map_sum,map_sum,Polynomial.finsetSum_coeff,
-          Polynomial.finsetSum_coeff]
-        apply U.add_mem
-        · apply U.sum_mem
-          intro i _
-          rw [map_mul,ht,← mul_assoc,Polynomial.coeff_mul_X_pow',Polynomial.coeff_mul_C]
-          split
-          next l => exact hm i _ (ih _ (by omega) _)
-          exact U.zero_mem
-        apply U.sum_mem
-        intro j _
-        rw [map_smul,Polynomial.coeff_smul,wt_single,Polynomial.coeff_C_mul_X_pow]
-        apply U.smul_mem
-        split
-        · exact hu j
-        exact U.zero_mem
-  intro y
-  induction y using AddMonoidAlgebra.induction_on with
-  | of m => simpa [wt_single,Polynomial.coeff_C_mul_X_pow] using all (w m) (single m 1)
-  | add x y hx hy => exact U.add_mem hx hy
-  | smul r x hx => exact U.smul_mem r hx
-
-theorem lattice {ι : Type} [Fintype ι] [Nontrivial ι]
-    (N : Submonoid (ι → Multiplicative ℤ)) (fg : N.FG)
-    (gen : Subgroup.closure (N : Set (ι → Multiplicative ℤ)) = ⊤)
-    (sat : ∀ x n, 0 < n → x ^ (n : ℕ) ∈ N → x ∈ N)
-    (sharp : ∀ x ∈ N, x⁻¹ ∈ N → x = 1) :
-    ∃ (d : ℕ) (M : AddSubmonoid (Z d)), 2 ≤ d ∧ M.FG ∧ Nonempty (Presentation M) ∧
-      Nonempty (Multiplicative M ≃* N) := by
-  let d := Fintype.card ι
-  have hd : 2 ≤ d := Fintype.one_lt_card
-  let b := Fintype.equivFin ι
-  let e : Additive (ι → Multiplicative ℤ) ≃+ Z d := {
-    toFun := fun x j => (x.toMul (b.symm j)).toAdd
-    invFun := fun y => Additive.ofMul fun i => Multiplicative.ofAdd (y (b i))
-    left_inv := by
+      refine ⟨Nat.card (DirectSum ι fun i => ZMod (p i ^ e i)), Nat.card_pos, ?_⟩
+      have : Nat.card (DirectSum ι fun i => ZMod (p i ^ e i)) • x = 0 := by
+        apply f.injective
+        rw [map_nsmul, map_zero]
+        ext1
+        · simp [h0]
+        · simp only [Prod.smul_snd, Prod.snd_zero]
+          exact card_nsmul_eq_zero'
+      rw [this]; exact zero_mem _
+    · rintro ⟨N, hN, h⟩ σ hσ
+      have h0 : N • x = 0 := by simpa using h
+      have h1 : ∀ τ : G →+ ℤ, τ x = 0 := by
+        intro τ
+        have := congrArg τ h0
+        rw [map_nsmul, map_zero, nsmul_eq_mul] at this
+        rcases mul_eq_zero.mp this with h | h
+        · have : N = 0 := by exact_mod_cast h
+          omega
+        · exact h
+      rw [h1]
+  | insert g S hg ih =>
+    obtain ⟨J, hJ⟩ := ih
+    have hmem : ∀ x, x ∈ AddSubmonoid.closure ((insert g S : Finset G) : Set G) ↔
+        ∃ n : ℕ, ∃ c ∈ AddSubmonoid.closure (S : Set G), n • g + c = x := by
       intro x
-      apply Additive.toMul.injective
-      funext i
-      simp
-    right_inv := by intro x; funext j; simp
-    map_add' := by intros; rfl }
-  let T := N.toAddSubmonoid
-  let M := T.map e.toAddMonoidHom
-  have mf : M.FG := (N.fg_iff_add_fg.mp fg).map _
-  have mg : AddSubgroup.closure (M : Set (Z d)) = ⊤ := by
-    have g : AddSubgroup.closure (T : Set (Additive (ι → Multiplicative ℤ))) = ⊤ := by
-      change AddSubgroup.closure (Additive.toMul ⁻¹' (N : Set (ι → Multiplicative ℤ))) = _
-      rw [← Subgroup.toAddSubgroup_closure,gen,map_top]
-    unfold M
-    rw [AddSubmonoid.coe_map,← AddMonoidHom.map_closure,g,
-      AddSubgroup.map_top_of_surjective _ e.surjective]
-  have mem (x) : e x ∈ M ↔ x.toMul ∈ N := by
-    change e x ∈ T.map e.toAddMonoidHom ↔ x ∈ T
-    exact ⟨fun ⟨y,hy,h⟩ => e.injective h ▸ hy,fun h => ⟨x,h,rfl⟩⟩
-  have ms : Saturated M := by
-    intro x n hn
-    obtain ⟨y,rfl⟩ := e.surjective x
-    rw [← map_nsmul,mem,mem,toMul_nsmul]
-    exact sat _ _ hn
-  have mu : Sharp M := by
-    intro x
-    obtain ⟨y,rfl⟩ := e.surjective x
-    rw [← map_neg,mem,mem]
-    intro h k
-    have hy : y = 0 := Additive.toMul.injective (sharp _ h k)
-    rw [hy,map_zero]
-  let a : Multiplicative T ≃* N := {
-    toFun := fun x => ⟨x.toAdd.val.toMul,x.toAdd.property⟩
-    invFun := fun x => Multiplicative.ofAdd ⟨Additive.ofMul x.val,x.property⟩
-    left_inv := fun _ => rfl
-    right_inv := fun _ => rfl
-    map_mul' := fun _ _ => rfl }
-  exact ⟨d,M,hd,mf,pointedCone_of_monoid (by omega) M mf mg ms mu,
-    ⟨(AddEquiv.toMultiplicative (e.addSubmonoidMap T).symm).trans a⟩⟩
+      rw [Finset.coe_insert, Set.insert_eq, AddSubmonoid.closure_union, AddSubmonoid.mem_sup]
+      constructor
+      · rintro ⟨a, ha, c, hc, rfl⟩
+        obtain ⟨n, rfl⟩ := AddSubmonoid.mem_closure_singleton.mp ha
+        exact ⟨n, c, hc, rfl⟩
+      · rintro ⟨n, c, hc, rfl⟩
+        exact ⟨n • g, AddSubmonoid.mem_closure_singleton.mpr ⟨n, rfl⟩, c, hc, rfl⟩
+    let J1 := J.filter (fun σ => 0 ≤ σ g)
+    let J2 := ((J ×ˢ J).filter (fun q => 0 < q.1 g ∧ q.2 g < 0)).image
+      (fun q => (q.1 g) • q.2 - (q.2 g) • q.1)
+    refine ⟨J1 ∪ J2, fun x => ?_⟩
+    constructor
+    · intro h
+      have h1 : ∀ σ ∈ J, 0 ≤ σ g → 0 ≤ σ x := fun σ hσ hs =>
+        h σ (Finset.mem_union_left _ (Finset.mem_filter.mpr ⟨hσ, hs⟩))
+      have h2 : ∀ σ ∈ J, ∀ τ ∈ J, 0 < σ g → τ g < 0 → 0 ≤ σ g * τ x - τ g * σ x := by
+        intro σ hσ τ hτ a b
+        have := h ((σ g) • τ - (τ g) • σ) (Finset.mem_union_right _
+          (Finset.mem_image.mpr ⟨(σ, τ), by simp [hσ, hτ, a, b], rfl⟩))
+        simpa using this
+      have key : ∃ a t : ℕ, 0 < a ∧ ∀ ρ ∈ J, 0 ≤ a * ρ x - t * ρ g := by
+        by_cases hall : ∀ τ ∈ J, 0 ≤ τ x
+        · exact ⟨1, 0, one_pos, fun ρ hρ => by simpa using hall ρ hρ⟩
+        · push Not at hall
+          obtain ⟨τ0, hτ0, hneg⟩ := hall
+          have hT : (J.filter (fun τ => τ x < 0)).Nonempty :=
+            ⟨τ0, Finset.mem_filter.mpr ⟨hτ0, hneg⟩⟩
+          obtain ⟨τ, hτ, hmax⟩ := Finset.exists_max_image _
+            (fun τ : G →+ ℤ => (τ x : ℚ) / (τ g)) hT
+          rw [Finset.mem_filter] at hτ
+          have hgneg : ∀ ρ ∈ J, ρ x < 0 → ρ g < 0 := by
+            intro ρ hρ hx
+            by_contra hh
+            exact absurd (h1 ρ hρ (not_lt.mp hh)) (not_le.mpr hx)
+          have htg := hgneg τ hτ.1 hτ.2
+          refine ⟨(-τ g).toNat, (-τ x).toNat, by omega, fun ρ hρ => ?_⟩
+          rw [Int.toNat_of_nonneg (by omega), Int.toNat_of_nonneg (by have := hτ.2; omega)]
+          have hτx := hτ.2
+          rcases lt_trichotomy (ρ g) 0 with hg0 | hg0 | hg0
+          · by_cases hx : ρ x < 0
+            · have h3 := hmax ρ (Finset.mem_filter.mpr ⟨hρ, hx⟩)
+              have q1 : (ρ g : ℚ) < 0 := by exact_mod_cast hg0
+              have q2 : (τ g : ℚ) < 0 := by exact_mod_cast htg
+              have h4 : (ρ x : ℚ) * τ g ≤ τ x * ρ g := by
+                rw [← neg_div_neg_eq, ← neg_div_neg_eq (τ x : ℚ),
+                  div_le_div_iff₀ (by linarith) (by linarith)] at h3
+                linarith
+              have h5 : ρ x * τ g ≤ τ x * ρ g := by exact_mod_cast h4
+              linarith
+            · push Not at hx
+              have : 0 ≤ (-τ g) * ρ x := mul_nonneg (by omega) hx
+              have : 0 < (-τ x) * (-ρ g) := mul_pos (by omega) (by omega)
+              linarith
+          · rw [hg0]
+            have := h1 ρ hρ hg0.ge
+            have : 0 ≤ (-τ g) * ρ x := mul_nonneg (by omega) this
+            linarith
+          · have := h2 ρ hρ τ hτ.1 hg0 htg
+            linarith
+      obtain ⟨a, t, ha, hat⟩ := key
+      obtain ⟨N, hN, hNm⟩ := (hJ (a • x - t • g)).mp (by
+        intro σ hσ
+        have := hat σ hσ
+        simpa using this)
+      refine ⟨N * a, Nat.mul_pos hN ha, (hmem _).mpr ⟨N * t, _, hNm, ?_⟩⟩
+      simp only [mul_smul, smul_sub]; abel
+    · rintro ⟨N, hN, h⟩
+      obtain ⟨n, c, hc, hx⟩ := (hmem _).mp h
+      have hcJ : ∀ σ ∈ J, 0 ≤ σ c := (hJ c).mpr ⟨1, one_pos, by simpa using hc⟩
+      have hxs : ∀ σ : G →+ ℤ, (N : ℤ) * σ x = n * σ g + σ c := by
+        intro σ
+        have := congrArg σ hx
+        simpa using this.symm
+      have hNp : (0 : ℤ) < N := by exact_mod_cast hN
+      intro ρ hρ
+      rcases Finset.mem_union.mp hρ with hρ | hρ
+      · obtain ⟨h1, h2⟩ := Finset.mem_filter.mp hρ
+        have : 0 ≤ (N : ℤ) * ρ x := by
+          rw [hxs]; exact add_nonneg (mul_nonneg (by omega) h2) (hcJ ρ h1)
+        exact nonneg_of_mul_nonneg_right this hNp
+      · obtain ⟨⟨σ, τ⟩, hq, rfl⟩ := Finset.mem_image.mp hρ
+        simp only [Finset.mem_filter, Finset.mem_product] at hq
+        obtain ⟨⟨hσ, hτ⟩, hs, ht⟩ := hq
+        have e : (N : ℤ) * ((σ g) • τ - (τ g) • σ) x = σ g * τ c - τ g * σ c := by
+          have a1 := hxs σ
+          have a2 := hxs τ
+          simp only [AddMonoidHom.sub_apply, AddMonoidHom.smul_apply, smul_eq_mul]
+          linear_combination σ g * a2 - τ g * a1
+        have : 0 ≤ (N : ℤ) * ((σ g) • τ - (τ g) • σ) x := by
+          rw [e]
+          have := mul_nonneg hs.le (hcJ τ hτ)
+          have := mul_nonneg (by omega : 0 ≤ - τ g) (hcJ σ hσ)
+          linarith
+        exact nonneg_of_mul_nonneg_right this hNp
 
-/-- Lift a monomial basis modulo the parameters to a free polynomial basis. -/
-theorem normalization (P : Presentation M) (fg : M.FG) (hd : 2 ≤ d) :
-    ∃ _ : Algebra (MvPolynomial (Fin d) K) (AddMonoidAlgebra K M),
-      Module.Finite (MvPolynomial (Fin d) K) (AddMonoidAlgebra K M) ∧
-      Module.Free (MvPolynomial (Fin d) K) (AddMonoidAlgebra K M) := by
+theorem exists_top_FD [AddGroup.FG G] (S : Finset G) (hS : AddSubmonoid.closure (S : Set G) = M)
+    (hgp : AddSubgroup.closure (M : Set G) = ⊤)
+    (hsat : ∀ (x : G) (n : ℕ), 0 < n → n • x ∈ M → x ∈ M) : ∃ J v, FD M ⊤ J v := by
   classical
-  obtain ⟨w,D,t,dp,ht,h⟩ := parameters K P
-  let I := Ideal.span (Set.range t)
-  let q := Ideal.Quotient.mkₐ K I
-  have := finiteQuot K fg I h
-  let v : M → AddMonoidAlgebra K M ⧸ I := fun m => q (single m 1)
-  obtain ⟨ι,a,_,hs,li⟩ := exists_linearIndependent' K v
-  have := li.finite
-  let := Fintype.ofFinite ι
-  let e := fun j => single (a j) (1 : K)
-  have gen (x : M) : ∃ c : ι → K, single x (1 : K) - ∑ j, c j • e j ∈ I := by
-    have mem : v x ∈ Submodule.span K (Set.range (v ∘ a)) := by
-      rw [hs]
-      exact Submodule.subset_span (Set.mem_range_self _)
-    obtain ⟨c,hc⟩ := (Submodule.mem_span_range_iff_exists_fun K).mp mem
-    refine ⟨c,Ideal.Quotient.eq_zero_iff_mem.mp ?_⟩
-    change q _ = 0
-    rw [map_sub,map_sum,sub_eq_zero]
-    simp_rw [map_smul]
-    exact hc.symm
-  let A := MvPolynomial (Fin d) K
-  let B := AddMonoidAlgebra K M
-  let F : A →ₐ[K] B := MvPolynomial.aeval t
-  let : Algebra A B := F.toAlgebra
-  have : IsScalarTower K A B := IsScalarTower.of_algebraMap_eq fun r => (F.commutes r).symm
-  let U := Submodule.span A (Set.range e)
-  have span : ∀ y, y ∈ U := by
-    apply spanning K w D dp t ht a gen (U.restrictScalars K)
-    · exact fun j => Submodule.subset_span (Set.mem_range_self j)
-    intro i y hy
-    rw [mul_comm]
-    have eq : t i = algebraMap A B (MvPolynomial.X i) := (MvPolynomial.aeval_X t i).symm
-    rw [eq,← Algebra.smul_def]
-    exact U.smul_mem _ hy
-  have sp (y : B) : ∃ f : ι → A, ∑ j, F (f j) * e j = y := by
-    obtain ⟨f,hf⟩ := (Submodule.mem_span_range_iff_exists_fun A).mp (span y)
-    simp_rw [Algebra.smul_def] at hf
-    exact ⟨f,hf⟩
-  have sy := syzygy K P hd t (fun i => h _ (fun he => P.rInt_ne_zero i
-    (congrArg Subtype.val he)))
-  have ind : LinearIndependent A e := by
-    apply Fintype.linearIndependent_iff.mpr
-    intro f hf
-    simp_rw [Algebra.smul_def] at hf
-    exact independence K t sy e li sp f hf
-  let b := Module.Basis.mk ind (fun y _ => span y)
-  exact ⟨inferInstance,Module.Finite.of_basis b,Module.Free.of_basis b⟩
+  obtain ⟨J, hJ⟩ := weyl S
+  have hcut : ∀ x, x ∈ M ↔ ∀ σ ∈ J, 0 ≤ σ x := by
+    intro x
+    rw [hJ, hS]
+    exact ⟨fun h => ⟨1, one_pos, by simpa using h⟩, fun ⟨N, hN, h⟩ => hsat x N hN h⟩
+  have hSM : ∀ g ∈ S, g ∈ M := fun g hg => hS ▸ AddSubmonoid.subset_closure hg
+  refine ⟨J.erase 0, ∑ g ∈ S, g, ?_, trivial, ?_, fun _ _ _ _ _ => trivial⟩
+  · intro m _
+    rw [hcut]
+    constructor
+    · intro h σ hσ; exact h σ (Finset.mem_of_mem_erase hσ)
+    · intro h σ hσ
+      by_cases h0 : σ = 0
+      · simp [h0]
+      · exact h σ (Finset.mem_erase.mpr ⟨h0, hσ⟩)
+  · intro σ hσ
+    obtain ⟨hne, hσ⟩ := Finset.mem_erase.mp hσ
+    rw [map_sum]
+    have hnn : ∀ g ∈ S, 0 ≤ σ g := fun g hg => (hcut g).mp (hSM g hg) σ hσ
+    refine lt_of_le_of_ne (Finset.sum_nonneg hnn) fun h0 => hne ?_
+    have h1 := (Finset.sum_eq_zero_iff_of_nonneg hnn).mp h0.symm
+    have h2 : (M : Set G) ⊆ σ.ker := by
+      rw [← hS]
+      have : AddSubmonoid.closure (S : Set G) ≤ σ.ker.toAddSubmonoid :=
+        AddSubmonoid.closure_le.mpr fun g hg => h1 g hg
+      exact this
+    have h3 : (⊤ : AddSubgroup G) ≤ σ.ker := hgp ▸ (AddSubgroup.closure_le _).mpr h2
+    ext x
+    exact h3 (AddSubgroup.mem_top x)
 
-end
-end FieldCase
+end comb
+section baseabs
+universe u
+
+theorem base_abs {R B : Type u} [CommRing R] [IsNoetherianRing R] [CommRing B] [Algebra R B]
+    (P : Ideal R) [P.IsPrime] (e : R) (he : e ∉ P) (heu : IsUnit (algebraMap R B e))
+    (K1 : ∀ y : B, ∃ (r : R) (j : ℕ), algebraMap R B r = (algebraMap R B e) ^ j * y)
+    (K2 : ∀ r : R, algebraMap R B r = 0 → r ∈ P)
+    (hCM : IsCohenMacaulay B) : ∃ b, CMn P b B := by
+  have hej : ∀ j : ℕ, e ^ j ∉ P := fun j h => he (Ideal.IsPrime.mem_of_pow_mem inferInstance j h)
+  have hK2 : ∀ r s : R, algebraMap R B r = algebraMap R B s → s ∈ P → r ∈ P := by
+    intro r s h hs
+    have := K2 (r - s) (by rw [map_sub, h, sub_self])
+    have := P.add_mem this hs
+    simpa using this
+  let P' : Ideal B :=
+    { carrier := {y | ∃ r ∈ P, ∃ j : ℕ, algebraMap R B r = (algebraMap R B e) ^ j * y}
+      zero_mem' := ⟨0, P.zero_mem, 0, by simp⟩
+      add_mem' := by
+        rintro y z ⟨r, hr, j, h⟩ ⟨r', hr', j', h'⟩
+        refine ⟨e ^ j' * r + e ^ j * r', P.add_mem (P.mul_mem_left _ hr) (P.mul_mem_left _ hr'),
+          j + j', ?_⟩
+        rw [map_add, map_mul, map_mul, h, h', map_pow, map_pow]; ring
+      smul_mem' := by
+        rintro z y ⟨r, hr, j, h⟩
+        obtain ⟨t, i, ht⟩ := K1 z
+        refine ⟨t * r, P.mul_mem_left _ hr, i + j, ?_⟩
+        rw [map_mul, h, ht, smul_eq_mul]; ring }
+  have hP' : ∀ y, y ∈ P' ↔ ∃ r ∈ P, ∃ j : ℕ, algebraMap R B r = (algebraMap R B e) ^ j * y :=
+    fun y => Iff.rfl
+  have hcom : ∀ r : R, algebraMap R B r ∈ P' ↔ r ∈ P := by
+    intro r
+    constructor
+    · rintro ⟨s, hs, j, h⟩
+      rw [← map_pow, ← map_mul] at h
+      have := hK2 _ _ h.symm hs
+      exact (Ideal.IsPrime.mem_or_mem inferInstance this).resolve_left (hej j)
+    · intro h; exact ⟨r, h, 0, by simp⟩
+  have hun : ∀ (j : ℕ) y, (algebraMap R B e) ^ j * y ∈ P' → y ∈ P' := by
+    rintro j y ⟨r, hr, i, h⟩
+    exact ⟨r, hr, i + j, by rw [h]; ring⟩
+  have hprime : P'.IsPrime := by
+    refine ⟨fun h => ?_, ?_⟩
+    · have : algebraMap R B 1 ∈ P' := by rw [h]; trivial
+      exact (Ideal.IsPrime.ne_top (I := P) inferInstance) ((Ideal.eq_top_iff_one _).mpr ((hcom 1).mp this))
+    · intro y z hyz
+      obtain ⟨r, i, hr⟩ := K1 y
+      obtain ⟨t, j, ht⟩ := K1 z
+      have : algebraMap R B (r * t) ∈ P' := by
+        rw [map_mul, hr, ht]
+        have : algebraMap R B e ^ i * y * (algebraMap R B e ^ j * z)
+          = (algebraMap R B e ^ i * algebraMap R B e ^ j) * (y * z) := by ring
+        rw [this]; exact P'.mul_mem_left _ hyz
+      rcases Ideal.IsPrime.mem_or_mem inferInstance ((hcom _).mp this) with h | h
+      · left; exact hun i y (hr ▸ (hcom r).mpr h)
+      · right; exact hun j z (ht ▸ (hcom t).mpr h)
+  let B' := Localization.AtPrime P'
+  have hcomap : P = P'.comap (algebraMap R B) := by ext r; exact (hcom r).symm
+  -- denominators from R
+  have hden : ∀ t : B, t ∉ P' → ∃ s ∉ P, ∃ j, algebraMap R B s = (algebraMap R B e) ^ j * t := by
+    intro t ht
+    obtain ⟨s, j, hs⟩ := K1 t
+    exact ⟨s, fun h => ht (hun j t (hs ▸ (hcom s).mpr h)), j, hs⟩
+  have hunit : ∀ s ∉ P, IsUnit (algebraMap B B' (algebraMap R B s)) := fun s hs =>
+    IsLocalization.map_units B' (⟨algebraMap R B s, fun h => hs ((hcom s).mp h)⟩ : P'.primeCompl)
+  have hloc : IsLocalization (Algebra.algebraMapSubmonoid B P.primeCompl) B' := by
+    refine ⟨?_, ?_, ?_⟩
+    · rintro ⟨_, s, hs, rfl⟩
+      exact hunit s hs
+    · intro z
+      obtain ⟨⟨a, t⟩, ht⟩ := IsLocalization.surj P'.primeCompl z
+      obtain ⟨s, hs, j, hsj⟩ := hden t t.2
+      refine ⟨⟨(algebraMap R B e) ^ j * a, ⟨_, s, hs, rfl⟩⟩, ?_⟩
+      simp only at ht ⊢
+      rw [hsj, map_mul, map_mul, ← ht]; ring
+    · intro x y hxy
+      obtain ⟨⟨t, ht⟩, h⟩ := IsLocalization.exists_of_eq (M := P'.primeCompl) hxy
+      obtain ⟨s, hs, j, hsj⟩ := hden t ht
+      refine ⟨⟨_, s, hs, rfl⟩, ?_⟩
+      simp only at h ⊢
+      rw [hsj, mul_assoc, h, mul_assoc]
+  have hlm : IsLocalizedModule P.primeCompl (IsScalarTower.toAlgHom R B B').toLinearMap :=
+    isLocalizedModule_iff_isLocalization.mpr hloc
+  let L := Localization.AtPrime P
+  let f : L →+* B' := Localization.localRingHom P P' (algebraMap R B) hcomap
+  have hfR : ∀ r : R, f (algebraMap R L r) = algebraMap B B' (algebraMap R B r) :=
+    fun r => Localization.localRingHom_to_map _ _ _ _ r
+  let _ : Algebra L B' := f.toAlgebra
+  have hst : IsScalarTower R L B' := IsScalarTower.of_algebraMap_eq fun r => by
+    change _ = f (algebraMap R L r)
+    rw [hfR, IsScalarTower.algebraMap_apply R B B']
+  have hsurj : Function.Surjective (algebraMap L B') := by
+    intro z
+    obtain ⟨⟨a, _, s, hs, rfl⟩, ht⟩ := IsLocalization.surj (Algebra.algebraMapSubmonoid B P.primeCompl) z
+    obtain ⟨r, j, hr⟩ := K1 a
+    have hse : e ^ j * s ∉ P := fun h =>
+      (Ideal.IsPrime.mem_or_mem inferInstance h).elim (hej j) hs
+    refine ⟨IsLocalization.mk' L r (⟨e ^ j * s, hse⟩ : P.primeCompl), ?_⟩
+    apply (hunit _ hse).mul_right_cancel
+    change f _ * _ = _
+    rw [← hfR (e ^ j * s), ← map_mul,
+      show IsLocalization.mk' L r (⟨e ^ j * s, hse⟩ : P.primeCompl) * algebraMap R L (e ^ j * s)
+        = algebraMap R L r from IsLocalization.mk'_spec L r (⟨e ^ j * s, hse⟩ : P.primeCompl),
+      hfR, hfR, hr, map_mul, map_mul, map_mul, map_pow]
+    simp only at ht
+    rw [← ht]; simp only [map_pow]; ring
+  let E : LocalizedModule P.primeCompl B ≃ₗ[L] B' :=
+    (IsLocalizedModule.iso P.primeCompl
+      (IsScalarTower.toAlgHom R B B').toLinearMap).extendScalarsOfIsLocalization P.primeCompl L
+  obtain ⟨rs', hm, hr, hd⟩ := hCM.2 P'
+  obtain ⟨rs, rfl⟩ := (List.map_surjective_iff.mpr hsurj) rs'
+  refine ⟨rs.length, ?_, ?_⟩
+  · apply dep_equiv E.symm
+    apply dep_of_reg
+    · intro x hx
+      have := hm _ (List.mem_map.mpr ⟨x, hx, rfl⟩)
+      rw [IsLocalRing.mem_maximalIdeal, mem_nonunits_iff] at this ⊢
+      exact fun hu => this (hu.map (algebraMap L B'))
+    · exact (isWeaklyRegular_map_algebraMap_iff B' B' rs).mp hr.toIsWeaklyRegular
+  · rw [supportDim_eq_of_equiv E]
+    let q := (Algebra.linearMap L B').quotKerEquivOfSurjective hsurj
+    rw [← supportDim_eq_of_equiv q]
+    change supportDim L (L ⧸ RingHom.ker (algebraMap L B')) ≤ _
+    rw [supportDim_quotient_eq_ringKrullDim,
+      ringKrullDim_eq_of_ringEquiv (RingHom.quotientKerEquivOfSurjective hsurj), hd, List.length_map]
+    exact le_refl _
+
+end baseabs
+
+section subq
+universe u
+variable {R : Type u} [CommRing R] {X : Type u} [AddCommGroup X] [Module R X]
+  {P : Ideal R} [P.IsPrime]
+
+abbrev Q (A B : Submodule R X) : Type u := ↥B ⧸ A.submoduleOf B
+
+theorem Q_mk_eq_zero {A B : Submodule R X} (x : B) :
+    (Submodule.Quotient.mk x : Q A B) = 0 ↔ x.1 ∈ A := by
+  rw [Submodule.Quotient.mk_eq_zero]; rfl
+
+theorem Q_ses {n : ℕ} {A B C : Submodule R X} (hAB : A ≤ B) (hBC : B ≤ C)
+    (h1 : CMn P n (Q A B)) (h2 : CMn P n (Q B C)) : CMn P n (Q A C) := by
+  let f : Q A B →ₗ[R] Q A C := Submodule.mapQ (A.submoduleOf B) (A.submoduleOf C)
+    (Submodule.inclusion hBC) (fun x hx => hx)
+  let g : Q A C →ₗ[R] Q B C := Submodule.mapQ (A.submoduleOf C) (B.submoduleOf C)
+    LinearMap.id (fun x hx => hAB hx)
+  have hf : ∀ x : B, f (Submodule.Quotient.mk x) = Submodule.Quotient.mk (Submodule.inclusion hBC x) :=
+    fun x => rfl
+  have hg : ∀ x : C, g (Submodule.Quotient.mk x) = Submodule.Quotient.mk x := fun x => rfl
+  refine CMn_ses f g ?_ ?_ ?_ h1 h2
+  · rw [injective_iff_map_eq_zero]
+    intro y hy
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    rw [hf, Q_mk_eq_zero] at hy
+    rw [Q_mk_eq_zero]; exact hy
+  · intro y
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    exact ⟨Submodule.Quotient.mk x, hg x⟩
+  · intro y
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    rw [hg, Q_mk_eq_zero]
+    constructor
+    · intro h; exact ⟨Submodule.Quotient.mk ⟨x.1, h⟩, rfl⟩
+    · rintro ⟨z, hz⟩
+      obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+      rw [hf, ← sub_eq_zero, ← Submodule.Quotient.mk_sub, Q_mk_eq_zero] at hz
+      have h3 : w.1 - x.1 ∈ B := hAB hz
+      have := B.sub_mem w.2 h3
+      simpa using this
+
+/-- a map of subquotients, injective, with torsion cokernel -/
+noncomputable def Qmap {A B A' B' : Submodule R X} (f : X →ₗ[R] X) (hA : ∀ x ∈ A, f x ∈ A')
+    (hB : ∀ x ∈ B, f x ∈ B') : Q A B →ₗ[R] Q A' B' :=
+  Submodule.mapQ (A.submoduleOf B) (A'.submoduleOf B') (f.restrict hB) (fun x hx => hA _ hx)
+
+theorem Qmap_mk {A B A' B' : Submodule R X} (f : X →ₗ[R] X) (hA : ∀ x ∈ A, f x ∈ A')
+    (hB : ∀ x ∈ B, f x ∈ B') (x : B) : Qmap f hA hB (Submodule.Quotient.mk x)
+      = Submodule.Quotient.mk ⟨f x.1, hB _ x.2⟩ := rfl
+
+theorem Qmap_inj {A B A' B' : Submodule R X} (f : X →ₗ[R] X) (hA : ∀ x ∈ A, f x ∈ A')
+    (hB : ∀ x ∈ B, f x ∈ B') (h : ∀ x ∈ B, f x ∈ A' → x ∈ A) :
+    Function.Injective (Qmap f hA hB) := by
+  rw [injective_iff_map_eq_zero]
+  intro y hy
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  rw [Qmap_mk, Q_mk_eq_zero] at hy
+  rw [Q_mk_eq_zero]; exact h _ x.2 hy
+
+theorem Q_iso {n : ℕ} {A B A' B' : Submodule R X} (f : X →ₗ[R] X) (hA : ∀ x ∈ A, f x ∈ A')
+    (hB : ∀ x ∈ B, f x ∈ B') (h : ∀ x ∈ B, f x ∈ A' → x ∈ A)
+    (hs : ∀ y ∈ B', ∃ x ∈ B, y - f x ∈ A') : CMn P n (Q A B) ↔ CMn P n (Q A' B') := by
+  let e : Q A B ≃ₗ[R] Q A' B' := LinearEquiv.ofBijective (Qmap f hA hB) ⟨Qmap_inj f hA hB h, by
+    intro y
+    obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    obtain ⟨x, hx, hxy⟩ := hs y.1 y.2
+    refine ⟨Submodule.Quotient.mk ⟨x, hx⟩, ?_⟩
+    rw [Qmap_mk, eq_comm, ← sub_eq_zero, ← Submodule.Quotient.mk_sub, Q_mk_eq_zero]
+    exact hxy⟩
+  exact ⟨CMn_equiv e, CMn_equiv e.symm⟩
+
+theorem Q_tors {n : ℕ} {A B B' : Submodule R X} (hBB : B ≤ B')
+    (hs : ∀ y ∈ B', ∃ s ∈ P.primeCompl, s • y ∈ B) (h : CMn P n (Q A B')) :
+    CMn P n (Q A B) := by
+  refine CMn_congr (lmEquiv (Qmap (A := A) (B := B) (A' := A) (B' := B') LinearMap.id
+    (fun x hx => hx) (fun x hx => hBB hx))
+    (Qmap_inj _ _ _ (fun x _ hx => hx)) ?_).symm h
+  intro y
+  obtain ⟨y, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  obtain ⟨s, hs, hsy⟩ := hs y.1 y.2
+  exact ⟨s, hs, Submodule.Quotient.mk ⟨_, hsy⟩, rfl⟩
+
+end subq
+
+section mon
+universe u w
+variable {k : Type u} [CommRing k] {G : Type w} [AddCommGroup G] {M : AddSubmonoid G}
+
+noncomputable instance algX : Algebra (AddMonoidAlgebra k M) (AddMonoidAlgebra k G) :=
+  (AddMonoidAlgebra.mapDomainRingHom k M.subtype).toAlgebra
+
+theorem algX_single (m : M) (a : k) : algebraMap (AddMonoidAlgebra k M) (AddMonoidAlgebra k G)
+    (AddMonoidAlgebra.single m a) = AddMonoidAlgebra.single (m : G) a := by
+  change AddMonoidAlgebra.mapDomain _ _ = _
+  rw [AddMonoidAlgebra.mapDomain_single]; rfl
+
+theorem sm_coeff (m : M) (a : k) (x : AddMonoidAlgebra k G) (g : G) :
+    ((AddMonoidAlgebra.single m a : AddMonoidAlgebra k M) • x).coeff g = a * x.coeff (-m + g) := by
+  rw [Algebra.smul_def, algX_single, AddMonoidAlgebra.coeff_single_mul_apply]
+
+variable (k M) in
+/-- span of the monomials in the largest stable subset of D -/
+noncomputable def K (D : Set G) : Submodule (AddMonoidAlgebra k M) (AddMonoidAlgebra k G) where
+  carrier := {x | ∀ g, x.coeff g ≠ 0 → ∀ m ∈ M, m + g ∈ D}
+  zero_mem' := by intro g hg; simp at hg
+  add_mem' := by
+    intro x y hx hy g hg
+    by_cases h : x.coeff g = 0
+    · refine hy g ?_
+      intro h'; apply hg; simp [h, h']
+    · exact hx g h
+  smul_mem' := by
+    intro r x hx
+    induction r using AddMonoidAlgebra.induction_linear with
+    | zero => intro g hg; simp at hg
+    | add r s hr hs =>
+      intro g hg
+      rw [add_smul] at hg
+      by_cases h : (r • x).coeff g = 0
+      · refine hs g ?_
+        intro h'; apply hg; simp [h, h']
+      · exact hr g h
+    | single m a =>
+      intro g hg m' hm'
+      rw [sm_coeff] at hg
+      have := hx (-m + g) (right_ne_zero_of_mul hg) (m' + m) (M.add_mem hm' m.2)
+      have e : m' + (m : G) + (-m + g) = m' + g := by abel
+      rwa [e] at this
+
+def Stab (M : AddSubmonoid G) (D : Set G) : Prop := ∀ m ∈ M, ∀ d ∈ D, m + d ∈ D
+
+theorem mem_K {D : Set G} (hD : Stab M D) (x : AddMonoidAlgebra k G) :
+    x ∈ K k M D ↔ ∀ g, x.coeff g ≠ 0 → g ∈ D := by
+  constructor
+  · intro h g hg
+    simpa using h g hg 0 M.zero_mem
+  · intro h g hg m hm
+    exact hD m hm g (h g hg)
+
+theorem K_mono {D E : Set G} (h : D ⊆ E) : K k M D ≤ K k M E :=
+  fun _ hx g hg m hm => h (hx g hg m hm)
+
+theorem K_split {D E F : Set G} (hD : Stab M D) (hE : Stab M E) (hF : Stab M F) (h : F ⊆ D ∪ E)
+    {x : AddMonoidAlgebra k G} (hx : x ∈ K k M F) :
+    ∃ y ∈ K k M D, ∃ z ∈ K k M E, x = y + z := by
+  classical
+  rw [mem_K hF] at hx
+  refine ⟨.ofCoeff (x.coeff.filter (· ∈ D)), ?_, .ofCoeff (x.coeff.filter (¬ · ∈ D)), ?_, ?_⟩
+  · rw [mem_K hD]
+    intro g hg
+    by_contra h'
+    exact hg (Finsupp.filter_apply_neg _ _ h')
+  · rw [mem_K hE]
+    intro g hg
+    by_cases h' : g ∈ D
+    · exact absurd (Finsupp.filter_apply_neg (fun g => ¬ g ∈ D) _ (not_not.mpr h')) hg
+    · have : x.coeff g ≠ 0 := by
+        intro h0
+        apply hg
+        change (Finsupp.filter (fun g => ¬ g ∈ D) x.coeff) g = 0
+        rw [Finsupp.filter_apply_pos (fun g => ¬ g ∈ D) _ h', h0]
+      exact (h (hx g this)).resolve_left h'
+  · rw [← AddMonoidAlgebra.ofCoeff_add, Finsupp.filter_pos_add_filter_neg]
+
+variable (P : Ideal (AddMonoidAlgebra k M)) [P.IsPrime]
+
+/-- torsion criterion -/
+theorem tors {D E : Set G} (hD : Stab M D) (hE : Stab M E)
+    (h : ∀ g ∈ D, ∃ f : M, (AddMonoidAlgebra.single f (1 : k)) ∉ P ∧ (f : G) + g ∈ E)
+    {x : AddMonoidAlgebra k G} (hx : x ∈ K k M D) :
+    ∃ s ∈ P.primeCompl, s • x ∈ K k M E := by
+  classical
+  rw [mem_K hD] at hx
+  have key : ∀ t : Finset G, (∀ g ∈ t, g ∈ D) → ∃ f : M,
+      (AddMonoidAlgebra.single f (1 : k)) ∉ P ∧ ∀ g ∈ t, (f : G) + g ∈ E := by
+    intro t
+    induction t using Finset.induction_on with
+    | empty => intro _; exact ⟨0, fun h => (Ideal.IsPrime.ne_top (I := P) inferInstance)
+        ((Ideal.eq_top_iff_one _).mpr h), by simp⟩
+    | insert a t ha ih =>
+      intro ht
+      obtain ⟨f, hf, hf'⟩ := ih fun g hg => ht g (Finset.mem_insert_of_mem hg)
+      obtain ⟨f2, h2, h2'⟩ := h a (ht a (Finset.mem_insert_self _ _))
+      refine ⟨f + f2, ?_, ?_⟩
+      · intro hh
+        have : (AddMonoidAlgebra.single (f + f2) (1 : k))
+          = AddMonoidAlgebra.single f (1 : k) * AddMonoidAlgebra.single f2 (1 : k) := by
+            rw [AddMonoidAlgebra.single_mul_single, one_mul]
+        rw [this] at hh
+        exact (Ideal.IsPrime.mem_or_mem inferInstance hh).elim hf h2
+      · intro g hg
+        rcases Finset.mem_insert.mp hg with rfl | hg
+        · have := hE f f.2 _ h2'
+          simpa [add_assoc] using this
+        · have := hE f2 f2.2 _ (hf' g hg)
+          rw [AddSubmonoid.coe_add]
+          convert this using 1; abel
+  obtain ⟨f, hf, hf'⟩ := key x.coeff.support (fun g hg => hx g (Finsupp.mem_support_iff.mp hg))
+  refine ⟨_, hf, ?_⟩
+  rw [mem_K hE]
+  intro g hg
+  rw [sm_coeff, one_mul] at hg
+  have := hf' _ (Finsupp.mem_support_iff.mpr hg)
+  simpa using this
+
+def Good (n : ℕ) (C : Set G) : Prop :=
+  ∀ D D' : Set G, Stab M D → Stab M D' → D' ⊆ D → D \ D' = C → CMn P n (Q (K k M D') (K k M D))
+
+variable {P}
+
+def hull (M : AddSubmonoid G) (C : Set G) : Set G := {g | ∃ m ∈ M, ∃ c ∈ C, g = m + c}
+
+theorem hull_stab (C : Set G) : Stab M (hull M C) := by
+  rintro m hm _ ⟨m', hm', c, hc, rfl⟩
+  exact ⟨m + m', M.add_mem hm hm', c, hc, by abel⟩
+
+theorem inter_stab {D E : Set G} (h : Stab M D) (h' : Stab M E) : Stab M (D ∩ E) :=
+  fun m hm d hd => ⟨h m hm d hd.1, h' m hm d hd.2⟩
+
+theorem union_stab {D E : Set G} (h : Stab M D) (h' : Stab M E) : Stab M (D ∪ E) :=
+  fun m hm d hd => hd.elim (fun hd => Or.inl (h m hm d hd)) (fun hd => Or.inr (h' m hm d hd))
+
+theorem to_hull {n : ℕ} {D D' C : Set G} (hD : Stab M D) (hD' : Stab M D') (hs : D' ⊆ D)
+    (hC : D \ D' = C) : CMn P n (Q (K k M (hull M C ∩ D')) (K k M (hull M C))) ↔
+      CMn P n (Q (K k M D') (K k M D)) := by
+  have hCD : hull M C ⊆ D := by
+    rintro _ ⟨m, hm, c, hc, rfl⟩
+    rw [← hC] at hc
+    exact hD m hm c hc.1
+  refine Q_iso LinearMap.id (fun x hx => K_mono Set.inter_subset_right hx)
+    (fun x hx => K_mono hCD hx) ?_ ?_
+  · intro x hx hx'
+    rw [LinearMap.id_apply, mem_K hD'] at hx'
+    rw [mem_K (hull_stab C)] at hx
+    rw [mem_K (inter_stab (hull_stab C) hD')]
+    exact fun g hg => ⟨hx g hg, hx' g hg⟩
+  · intro y hy
+    obtain ⟨a, ha, b, hb, rfl⟩ := K_split (hull_stab C) hD' hD (by
+      intro g hg
+      by_cases h : g ∈ D'
+      · exact Or.inr h
+      · exact Or.inl ⟨0, M.zero_mem, g, hC ▸ ⟨hg, h⟩, by simp⟩) hy
+    exact ⟨a, ha, by simpa using hb⟩
+
+theorem good_of_one {n : ℕ} {D D' : Set G} (hD : Stab M D) (hD' : Stab M D') (hs : D' ⊆ D)
+    (h : CMn P n (Q (K k M D') (K k M D))) : Good P n (D \ D') := by
+  intro E E' hE hE' hsE hC
+  rw [← to_hull hE hE' hsE hC]
+  rw [← to_hull hD hD' hs rfl] at h
+  have : hull M (D \ D') ∩ D' = hull M (D \ D') ∩ E' := by
+    ext g
+    simp only [Set.mem_inter_iff]
+    refine and_congr_right ?_
+    rintro ⟨m, hm, c, hc, rfl⟩
+    have h1 : m + c ∈ D := hD m hm c hc.1
+    have h2 : m + c ∈ E := by rw [← hC] at hc; exact hE m hm c hc.1
+    have h3 : m + c ∈ E \ E' ↔ m + c ∈ D \ D' := by rw [hC]
+    constructor
+    · intro h4; by_contra h5; exact (h3.mp ⟨h2, h5⟩).2 h4
+    · intro h4; by_contra h5; exact (h3.mpr ⟨h1, h5⟩).2 h4
+  rwa [this] at h
+
+theorem good_split {n : ℕ} {D E D' : Set G} (hD : Stab M D) (hE : Stab M E) (hD' : Stab M D')
+    (h1 : D' ⊆ E) (h2 : E ⊆ D) (g1 : Good P n (D \ E)) (g2 : Good P n (E \ D')) :
+    Good P n (D \ D') :=
+  good_of_one hD hD' (h1.trans h2) (Q_ses (K_mono h1) (K_mono h2) (g2 E D' hE hD' h1 rfl)
+    (g1 D E hD hE h2 rfl))
+
+theorem good_zero {n : ℕ} {C : Set G}
+    (h : ∀ c ∈ C, ∃ f : M, (AddMonoidAlgebra.single f (1 : k)) ∉ P ∧ (f : G) + c ∉ C) :
+    Good P n C := by
+  intro D D' hD hD' hs hC
+  apply CMn_zero
+  intro y
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+  obtain ⟨s, hs, hsx⟩ := tors P hD hD' (by
+    intro g hg
+    by_cases h' : g ∈ D'
+    · exact ⟨0, fun h => (Ideal.IsPrime.ne_top (I := P) inferInstance)
+        ((Ideal.eq_top_iff_one _).mpr h), by simpa using h'⟩
+    · obtain ⟨f, hf, hf'⟩ := h g (hC ▸ ⟨hg, h'⟩)
+      refine ⟨f, hf, ?_⟩
+      by_contra h5
+      exact hf' (hC ▸ ⟨hD f f.2 g hg, h5⟩)) x.2
+  exact ⟨s, hs, (Q_mk_eq_zero (s • x)).mpr hsx⟩
+
+theorem trans_stab {D : Set G} (hD : Stab M D) (g : G) : Stab M {d | d + g ∈ D} := by
+  intro m hm d hd
+  have := hD m hm _ hd
+  simpa [add_assoc] using this
+
+/-- multiplication by a monomial of the group -/
+noncomputable def shift (g : G) : AddMonoidAlgebra k G →ₗ[AddMonoidAlgebra k M] AddMonoidAlgebra k G where
+  toFun x := AddMonoidAlgebra.single g 1 * x
+  map_add' x y := mul_add _ _ _
+  map_smul' r x := by simp only [Algebra.smul_def, RingHom.id_apply]; ring
+
+theorem shift_coeff (g : G) (x : AddMonoidAlgebra k G) (h : G) :
+    (shift (k := k) (M := M) g x).coeff h = x.coeff (-g + h) := by
+  change (AddMonoidAlgebra.single g (1 : k) * x).coeff h = _
+  rw [AddMonoidAlgebra.coeff_single_mul_apply, one_mul]
+
+theorem shift_shift (g : G) (x : AddMonoidAlgebra k G) :
+    shift (k := k) (M := M) g (shift (k := k) (M := M) (-g) x) = x := by
+  ext h
+  rw [shift_coeff, shift_coeff]; congr 1; abel
+
+theorem good_trans {n : ℕ} {C C' : Set G} (g : G) (h : Good P n C)
+    (hC : ∀ m, m ∈ C' ↔ m - g ∈ C) : Good P n C' := by
+  intro D D' hD hD' hs hDC
+  have h1 := h {d | d + g ∈ D} {d | d + g ∈ D'} (trans_stab hD g) (trans_stab hD' g)
+    (fun d hd => hs hd) (by
+      ext d
+      have := hC (d + g)
+      rw [← hDC] at this
+      simpa using this)
+  refine (Q_iso (shift g) ?_ ?_ ?_ ?_).mp h1
+  · intro x hx
+    rw [mem_K (trans_stab hD' g)] at hx
+    rw [mem_K hD']
+    intro a ha
+    rw [shift_coeff] at ha
+    have : -g + a + g ∈ D' := hx _ ha
+    rwa [show -g + a + g = a by abel] at this
+  · intro x hx
+    rw [mem_K (trans_stab hD g)] at hx
+    rw [mem_K hD]
+    intro a ha
+    rw [shift_coeff] at ha
+    have : -g + a + g ∈ D := hx _ ha
+    rwa [show -g + a + g = a by abel] at this
+  · intro x _ hx
+    rw [mem_K hD'] at hx
+    rw [mem_K (trans_stab hD' g)]
+    intro a ha
+    exact hx (a + g) (by rw [shift_coeff]; rwa [show -g + (a + g) = a by abel])
+  · intro y hy
+    refine ⟨shift (k := k) (M := M) (-g) y, ?_, ?_⟩
+    · rw [mem_K hD] at hy
+      rw [mem_K (trans_stab hD g)]
+      intro a ha
+      rw [shift_coeff] at ha
+      have := hy _ ha
+      rwa [neg_neg, add_comm] at this
+    · rw [shift_shift, sub_self]; exact zero_mem _
+
+theorem M_stab : Stab M (M : Set G) := fun _ hm _ hd => M.add_mem hm hd
+
+theorem K_M_le : K k M (M : Set G) ≤ LinearMap.range
+    (Algebra.linearMap (AddMonoidAlgebra k M) (AddMonoidAlgebra k G)) := by
+  intro x hx
+  rw [mem_K M_stab] at hx
+  have : x = ∑ g ∈ x.coeff.support, AddMonoidAlgebra.single g (x.coeff g) := by
+    ext a
+    rw [AddMonoidAlgebra.coeff_sum]
+    simp only [AddMonoidAlgebra.coeff_single]
+    exact DFunLike.congr_fun (Finsupp.sum_single x.coeff).symm a
+  rw [this]
+  refine Submodule.sum_mem _ fun g hg => ?_
+  exact ⟨AddMonoidAlgebra.single ⟨g, hx g (Finsupp.mem_support_iff.mp hg)⟩ (x.coeff g),
+    algX_single _ _⟩
+
+theorem finite_K [IsNoetherianRing (AddMonoidAlgebra k M)] {D : Set G} (hD : Stab M D) (w : G)
+    (hw : ∀ d ∈ D, w + d ∈ M) : IsNoetherian (AddMonoidAlgebra k M) (K k M D) := by
+  have h1 : IsNoetherian (AddMonoidAlgebra k M) (K k M (M : Set G)) :=
+    isNoetherian_of_le K_M_le
+  let f : K k M D →ₗ[AddMonoidAlgebra k M] K k M (M : Set G) :=
+    (shift w).restrict (fun x hx => by
+      rw [mem_K hD] at hx
+      rw [mem_K M_stab]
+      intro a ha
+      rw [shift_coeff] at ha
+      have := hw _ (hx _ ha)
+      simpa using this)
+  refine isNoetherian_of_injective f ?_
+  intro x y hxy
+  have h2 : shift (k := k) (M := M) w x.1 = shift (k := k) (M := M) w y.1 := congrArg Subtype.val hxy
+  have h3 := congrArg (shift (k := k) (M := M) (-w)) h2
+  have h4 : ∀ z, shift (k := k) (M := M) (-w) (shift (k := k) (M := M) w z) = z := by
+    intro z
+    have := shift_shift (k := k) (M := M) (-w) z
+    rwa [neg_neg] at this
+  rw [h4, h4] at h3
+  exact Subtype.ext h3
+
+theorem single_smul (v : M) (x : AddMonoidAlgebra k G) :
+    (AddMonoidAlgebra.single v (1 : k) : AddMonoidAlgebra k M) • x
+      = shift (k := k) (M := M) (v : G) x := by
+  rw [Algebra.smul_def, algX_single]; rfl
+
+theorem good_smul_core [IsNoetherianRing (AddMonoidAlgebra k M)] {n : ℕ} {E E' : Set G}
+    (hE : Stab M E) (hE' : Stab M E') (hs : E' ⊆ E)
+    (hfin : IsNoetherian (AddMonoidAlgebra k M) (K k M E))
+    (v : M) (hv : AddMonoidAlgebra.single v (1 : k) ∈ P)
+    (hvC : ∀ c ∈ E \ E', (v : G) + c ∈ E \ E')
+    (h : Good P n ((E \ E') \ {m | m - v ∈ E \ E'})) : Good P (n + 1) (E \ E') := by
+  refine good_of_one hE hE' hs ?_
+  have hT := trans_stab hE (-(v : G))
+  have hE2 := union_stab hE' hT
+  have hs2 : E' ∪ {d | d + -(v : G) ∈ E} ⊆ E := by
+    rintro d (hd | hd)
+    · exact hs hd
+    · have := hE v v.2 _ hd
+      simpa using this
+  have hd : E \ (E' ∪ {d | d + -(v : G) ∈ E}) = (E \ E') \ {m | m - v ∈ E \ E'} := by
+    ext m
+    simp only [Set.mem_diff, Set.mem_union, Set.mem_setOf_eq, not_or, ← sub_eq_add_neg]
+    constructor
+    · rintro ⟨h1, h2, h3⟩; exact ⟨⟨h1, h2⟩, fun h4 => h3 h4.1⟩
+    · rintro ⟨⟨h1, h2⟩, h3⟩
+      refine ⟨h1, h2, fun h4 => h3 ⟨h4, fun h5 => h2 ?_⟩⟩
+      have := hE' v v.2 _ h5
+      simpa using this
+  have h' := h _ _ hE hE2 hs2 hd
+  have : Module.Finite (AddMonoidAlgebra k M) (Q (K k M E') (K k M E)) := inferInstance
+  let g : Q (K k M E') (K k M E) →ₗ[AddMonoidAlgebra k M]
+      Q (K k M (E' ∪ {d | d + -(v : G) ∈ E})) (K k M E) :=
+    Qmap LinearMap.id (fun x hx => K_mono Set.subset_union_left hx) (fun x hx => hx)
+  refine CMn_smul hv ?_ g ?_ ?_ h'
+  · intro y hy
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    rw [← Submodule.Quotient.mk_smul, Q_mk_eq_zero] at hy
+    rw [Q_mk_eq_zero, mem_K hE']
+    rw [Submodule.coe_smul, single_smul, mem_K hE'] at hy
+    intro a ha
+    have h1 : a ∈ E := (mem_K hE _).mp x.2 a ha
+    by_contra h2
+    refine (hvC a ⟨h1, h2⟩).2 (hy _ ?_)
+    rw [shift_coeff]; simpa using ha
+  · intro y
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    exact ⟨Submodule.Quotient.mk x, rfl⟩
+  · intro y
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    have hgx : g (Submodule.Quotient.mk x) = Submodule.Quotient.mk x := rfl
+    rw [hgx, Q_mk_eq_zero]
+    constructor
+    · intro hx
+      obtain ⟨a, ha, b, hb, hab⟩ := K_split hE' hT hE2 le_rfl hx
+      have hb' : shift (k := k) (M := M) (-(v : G)) b ∈ K k M E := by
+        rw [mem_K hT] at hb
+        rw [mem_K hE]
+        intro c hc
+        rw [shift_coeff] at hc
+        have := hb _ hc
+        simp only [Set.mem_setOf_eq] at this
+        rwa [show - -(v : G) + c + -(v : G) = c by abel] at this
+      refine ⟨Submodule.Quotient.mk ⟨_, hb'⟩, ?_⟩
+      rw [← Submodule.Quotient.mk_smul, ← sub_eq_zero, ← Submodule.Quotient.mk_sub, Q_mk_eq_zero,
+        Submodule.coe_sub, Submodule.coe_smul, single_smul, shift_shift, hab]
+      have := (K k M E').neg_mem ha
+      simpa using this
+    · rintro ⟨z, hz⟩
+      obtain ⟨b, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+      rw [← Submodule.Quotient.mk_smul, ← sub_eq_zero, ← Submodule.Quotient.mk_sub, Q_mk_eq_zero,
+        Submodule.coe_sub, Submodule.coe_smul, single_smul] at hz
+      have h1 : shift (k := k) (M := M) (v : G) b.1 ∈ K k M (E' ∪ {d | d + -(v : G) ∈ E}) := by
+        rw [mem_K hE2]
+        intro c hc
+        rw [shift_coeff] at hc
+        right
+        have := (mem_K hE _).mp b.2 _ hc
+        rwa [add_comm] at this
+      have := Submodule.sub_mem _ h1 (K_mono Set.subset_union_left hz)
+      simpa using this
+
+theorem good_smul [IsNoetherianRing (AddMonoidAlgebra k M)] {n : ℕ} {D D' : Set G}
+    (hD : Stab M D) (hD' : Stab M D')
+    (v : M) (hv : AddMonoidAlgebra.single v (1 : k) ∈ P)
+    (hvC : ∀ c ∈ D \ D', (v : G) + c ∈ D \ D') (w : G) (hw : ∀ c ∈ D \ D', w + c ∈ M)
+    (h : Good P n ((D \ D') \ {m | m - v ∈ D \ D'})) : Good P (n + 1) (D \ D') := by
+  have hE := hull_stab (M := M) (D \ D')
+  have hE' := inter_stab hE hD'
+  have hCE : hull M (D \ D') \ (hull M (D \ D') ∩ D') = D \ D' := by
+    ext g
+    constructor
+    · rintro ⟨h1, h2⟩
+      refine ⟨?_, fun h3 => h2 ⟨h1, h3⟩⟩
+      obtain ⟨m, hm, c, hc, rfl⟩ := h1
+      exact hD m hm c hc.1
+    · intro hg; exact ⟨⟨0, M.zero_mem, g, hg, by simp⟩, fun h3 => hg.2 h3.2⟩
+  have hfin : IsNoetherian (AddMonoidAlgebra k M) (K k M (hull M (D \ D'))) := finite_K hE w (by
+    rintro _ ⟨m, hm, c, hc, rfl⟩
+    have := M.add_mem hm (hw c hc)
+    rwa [show m + (w + c) = w + (m + c) by abel] at this)
+  have key := good_smul_core (n := n) hE hE' Set.inter_subset_left hfin v hv
+  rw [hCE] at key
+  exact key hvC h
+
+end mon
+section grp
+universe u w
+variable {k : Type u} [CommRing k] {G : Type w} [AddCommGroup G] {M : AddSubmonoid G}
+  {P : Ideal (AddMonoidAlgebra k M)} [P.IsPrime]
+
+theorem one_notMem : (AddMonoidAlgebra.single (0 : M) (1 : k)) ∉ P := fun h =>
+  (Ideal.IsPrime.ne_top (I := P) inferInstance) ((Ideal.eq_top_iff_one _).mpr h)
+
+theorem single_add_mem_iff (m m' : M) : AddMonoidAlgebra.single (m + m') (1 : k) ∈ P ↔
+    AddMonoidAlgebra.single m (1 : k) ∈ P ∨ AddMonoidAlgebra.single m' (1 : k) ∈ P := by
+  rw [show AddMonoidAlgebra.single (m + m') (1 : k)
+    = AddMonoidAlgebra.single m 1 * AddMonoidAlgebra.single m' 1 by
+      rw [AddMonoidAlgebra.single_mul_single, one_mul]]
+  exact Ideal.IsPrime.mul_mem_iff_mem_or_mem inferInstance
+
+theorem single_nsmul_notMem {m : M} (h : AddMonoidAlgebra.single m (1 : k) ∉ P) (j : ℕ) :
+    AddMonoidAlgebra.single (j • m) (1 : k) ∉ P := by
+  induction j with
+  | zero => rw [zero_smul]; exact one_notMem
+  | succ j ih => rw [succ_nsmul, single_add_mem_iff]; tauto
+
+theorem Z_stab {H : AddSubgroup G} (hface : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H) :
+    Stab M (hull M (H : Set G) \ H) := by
+  rintro m hm d ⟨hd, hdH⟩
+  refine ⟨hull_stab _ m hm d hd, fun h => hdH ?_⟩
+  obtain ⟨m', hm', h', hh', rfl⟩ := hd
+  have h1 : m + m' ∈ H := by
+    have := H.sub_mem h hh'
+    rwa [show m + (m' + h') - h' = m + m' by abel] at this
+  exact H.add_mem (hface m' hm' m hm (by rwa [add_comm])) hh'
+
+open Classical in
+/-- projection of the monoid ring to the group ring of a face -/
+noncomputable def rho (H : AddSubgroup G) (hface : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H) :
+    AddMonoidAlgebra k M →ₐ[k] AddMonoidAlgebra k H :=
+  AddMonoidAlgebra.lift k (AddMonoidAlgebra k H) M
+    { toFun := fun m => if h : ((Multiplicative.toAdd m : M) : G) ∈ H then
+        AddMonoidAlgebra.single (⟨_, h⟩ : H) 1 else 0
+      map_one' := by
+        rw [dif_pos (show ((Multiplicative.toAdd (1 : Multiplicative M) : M) : G) ∈ H from H.zero_mem)]
+        rfl
+      map_mul' := by
+        intro x y
+        have hx : ((Multiplicative.toAdd (x * y) : M) : G)
+          = ((Multiplicative.toAdd x : M) : G) + ((Multiplicative.toAdd y : M) : G) := rfl
+        by_cases h1 : ((Multiplicative.toAdd x : M) : G) ∈ H
+        · by_cases h2 : ((Multiplicative.toAdd y : M) : G) ∈ H
+          · rw [dif_pos h1, dif_pos h2, dif_pos (by rw [hx]; exact H.add_mem h1 h2),
+              AddMonoidAlgebra.single_mul_single, one_mul]
+            rfl
+          · rw [dif_neg h2, mul_zero, dif_neg]
+            rw [hx]; intro h; exact h2 (hface _ (Multiplicative.toAdd y).2 _
+              (Multiplicative.toAdd x).2 (by rwa [add_comm]))
+        · rw [dif_neg h1, zero_mul, dif_neg]
+          rw [hx]; intro h; exact h1 (hface _ (Multiplicative.toAdd x).2 _
+              (Multiplicative.toAdd y).2 h) }
+
+theorem rho_pos (H : AddSubgroup G) (hface : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H) (m : M) (a : k)
+    (h : (m : G) ∈ H) : rho H hface (AddMonoidAlgebra.single m a)
+      = AddMonoidAlgebra.single (⟨m, h⟩ : H) a := by
+  classical
+  rw [rho, AddMonoidAlgebra.lift_single]
+  change a • (if h : (m : G) ∈ H then AddMonoidAlgebra.single (⟨_, h⟩ : H) (1 : k) else 0) = _
+  rw [dif_pos h, AddMonoidAlgebra.smul_single, smul_eq_mul, mul_one]
+
+theorem rho_neg (H : AddSubgroup G) (hface : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H) (m : M) (a : k)
+    (h : (m : G) ∉ H) : rho H hface (AddMonoidAlgebra.single m a) = 0 := by
+  classical
+  rw [rho, AddMonoidAlgebra.lift_single]
+  change a • (if h : (m : G) ∈ H then AddMonoidAlgebra.single (⟨_, h⟩ : H) (1 : k) else 0) = _
+  rw [dif_neg h, smul_zero]
+
+theorem rho_coeff (H : AddSubgroup G) (hface : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H)
+    (r : AddMonoidAlgebra k M) (m : M) (h : (m : G) ∈ H) :
+    (rho H hface r).coeff ⟨m, h⟩ = r.coeff m := by
+  classical
+  induction r using AddMonoidAlgebra.induction_linear with
+  | zero => simp
+  | add r s hr hs => rw [map_add, AddMonoidAlgebra.coeff_add, AddMonoidAlgebra.coeff_add,
+      Finsupp.add_apply, Finsupp.add_apply, hr, hs]
+  | single m' a =>
+    by_cases h' : (m' : G) ∈ H
+    · rw [rho_pos H hface m' a h', AddMonoidAlgebra.coeff_single, AddMonoidAlgebra.coeff_single,
+        Finsupp.single_apply, Finsupp.single_apply]
+      simp only [Subtype.ext_iff]
+    · rw [rho_neg H hface m' a h', AddMonoidAlgebra.coeff_single, Finsupp.single_apply, if_neg]
+      · simp
+      · rintro rfl; exact h' h
+
+noncomputable def iot (H : AddSubgroup G) : AddMonoidAlgebra k H →+* AddMonoidAlgebra k G :=
+  AddMonoidAlgebra.mapDomainRingHom k H.subtype
+
+theorem iot_single (H : AddSubgroup G) (h : H) (a : k) :
+    iot H (AddMonoidAlgebra.single h a) = AddMonoidAlgebra.single (h : G) a := by
+  change AddMonoidAlgebra.mapDomain _ _ = _
+  rw [AddMonoidAlgebra.mapDomain_single]; rfl
+
+theorem iot_coeff (H : AddSubgroup G) (y : AddMonoidAlgebra k H) (h : H) :
+    (iot H y).coeff h = y.coeff h :=
+  Finsupp.mapDomain_apply (f := H.subtype) H.subtype_injective y.coeff h
+
+theorem iot_coeff_notMem (H : AddSubgroup G) (y : AddMonoidAlgebra k H) (g : G) (hg : g ∉ H) :
+    (iot H y).coeff g = 0 :=
+  Finsupp.mapDomain_notin_range (f := H.subtype) y.coeff g (by
+    rintro ⟨h, rfl⟩; exact hg h.2)
+
+theorem good_base [IsNoetherianRing (AddMonoidAlgebra k M)] {H : AddSubgroup G}
+    (hface : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H) (v : M) (hvH : (v : G) ∈ H)
+    (hinf : ∀ h ∈ H, ∃ j : ℕ, j • (v : G) + h ∈ M)
+    (hv : AddMonoidAlgebra.single v (1 : k) ∉ P)
+    (hF : ∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H)
+    (hCM : IsCohenMacaulay (AddMonoidAlgebra k H)) : ∃ b, Good P b (H : Set G) := by
+  classical
+  let _ : Algebra (AddMonoidAlgebra k M) (AddMonoidAlgebra k H) := (rho H hface).toRingHom.toAlgebra
+  have hal : ∀ r, algebraMap (AddMonoidAlgebra k M) (AddMonoidAlgebra k H) r = rho H hface r :=
+    fun r => rfl
+  have hev : algebraMap (AddMonoidAlgebra k M) (AddMonoidAlgebra k H) (AddMonoidAlgebra.single v 1)
+      = AddMonoidAlgebra.single (⟨v, hvH⟩ : H) 1 := by rw [hal, rho_pos]
+  obtain ⟨b, hb⟩ := base_abs (B := AddMonoidAlgebra k H) P (AddMonoidAlgebra.single v 1) hv (by
+      rw [hev]
+      refine IsUnit.of_mul_eq_one (AddMonoidAlgebra.single (-⟨v, hvH⟩ : H) 1) ?_
+      rw [AddMonoidAlgebra.single_mul_single, add_neg_cancel, one_mul]; rfl)
+    (by
+      intro y
+      rw [hev]
+      induction y using AddMonoidAlgebra.induction_linear with
+      | zero => exact ⟨0, 0, by simp⟩
+      | add y z hy hz =>
+        obtain ⟨r, j, hr⟩ := hy
+        obtain ⟨r', j', hr'⟩ := hz
+        refine ⟨(AddMonoidAlgebra.single v 1) ^ j' * r + (AddMonoidAlgebra.single v 1) ^ j * r',
+          j + j', ?_⟩
+        rw [map_add, map_mul, map_mul, map_pow, map_pow, hev, hr, hr']; ring
+      | single h a =>
+        obtain ⟨j, hj⟩ := hinf h h.2
+        have hjH : j • (v : G) + h ∈ H := H.add_mem (H.nsmul_mem hvH _) h.2
+        refine ⟨AddMonoidAlgebra.single ⟨_, hj⟩ a, j, ?_⟩
+        rw [hal, rho_pos H hface _ _ hjH, AddMonoidAlgebra.single_pow, one_pow,
+          AddMonoidAlgebra.single_mul_single, one_mul]
+        rfl)
+    (by
+      intro r hr
+      rw [hal] at hr
+      have h1 : r = ∑ m ∈ r.coeff.support, AddMonoidAlgebra.single m (r.coeff m) := by
+        ext a
+        rw [AddMonoidAlgebra.coeff_sum]
+        simp only [AddMonoidAlgebra.coeff_single]
+        exact DFunLike.congr_fun (Finsupp.sum_single r.coeff).symm a
+      rw [h1]
+      refine P.sum_mem fun m hm => ?_
+      have h2 : (m : G) ∉ H := by
+        intro h
+        have := rho_coeff H hface r m h
+        rw [hr] at this
+        exact (Finsupp.mem_support_iff.mp hm) this.symm
+      have h3 : AddMonoidAlgebra.single m (1 : k) ∈ P := by
+        by_contra h; exact h2 (hF m h)
+      have : AddMonoidAlgebra.single m (r.coeff m)
+          = AddMonoidAlgebra.single 0 (r.coeff m) * AddMonoidAlgebra.single m 1 := by
+        rw [AddMonoidAlgebra.single_mul_single, zero_add, mul_one]
+      rw [this]; exact P.mul_mem_left _ h3) hCM
+  refine ⟨b, ?_⟩
+  have hD := hull_stab (M := M) (H : Set G)
+  have hZ := Z_stab hface
+  have hHD : (H : Set G) ⊆ hull M (H : Set G) := fun h hh => ⟨0, M.zero_mem, h, hh, by simp⟩
+  have hdd : hull M (H : Set G) \ (hull M (H : Set G) \ H) = H := by
+    rw [Set.diff_diff_right_self, Set.inter_eq_right.mpr hHD]
+  rw [← hdd]
+  refine good_of_one hD hZ Set.diff_subset ?_
+  have hi : ∀ y : AddMonoidAlgebra k H, iot H y ∈ K k M (hull M (H : Set G)) := by
+    intro y
+    rw [mem_K hD]
+    intro g hg
+    by_contra h
+    exact hg (iot_coeff_notMem H y g (fun h' => h (hHD h')))
+  have hsm : ∀ (r : AddMonoidAlgebra k M) (y : AddMonoidAlgebra k H),
+      iot H (rho H hface r * y) - r • iot H y ∈ K k M (hull M (H : Set G) \ H) := by
+    intro r y
+    induction r using AddMonoidAlgebra.induction_linear with
+    | zero => simp
+    | add r s hr hs =>
+      have := Submodule.add_mem _ hr hs
+      rw [map_add, add_mul, map_add, add_smul]
+      convert this using 1; abel
+    | single m a =>
+      induction y using AddMonoidAlgebra.induction_linear with
+      | zero => simp
+      | add y z hy hz =>
+        have := Submodule.add_mem _ hy hz
+        rw [mul_add, map_add, map_add, smul_add]
+        convert this using 1; abel
+      | single h c =>
+        rw [iot_single, Algebra.smul_def (AddMonoidAlgebra.single m a), algX_single,
+          AddMonoidAlgebra.single_mul_single]
+        by_cases hm : (m : G) ∈ H
+        · rw [rho_pos H hface m a hm, AddMonoidAlgebra.single_mul_single, iot_single]
+          simp
+        · rw [rho_neg H hface m a hm, zero_mul, map_zero, zero_sub]
+          refine Submodule.neg_mem _ ?_
+          rw [mem_K hZ]
+          intro g hg
+          have : g = m + h := by
+            by_contra hne
+            exact hg (by rw [AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hne])
+          subst this
+          refine ⟨⟨m, m.2, h, h.2, rfl⟩, fun h' => hm ?_⟩
+          have := H.sub_mem h' h.2
+          simpa using this
+  let θ : AddMonoidAlgebra k H →ₗ[AddMonoidAlgebra k M]
+      Q (K k M (hull M (H : Set G) \ H)) (K k M (hull M (H : Set G))) :=
+    { toFun := fun y => Submodule.Quotient.mk ⟨iot H y, hi y⟩
+      map_add' := fun x y => by
+        rw [← Submodule.Quotient.mk_add]; congr 1; ext1; exact map_add _ _ _
+      map_smul' := fun r y => by
+        rw [RingHom.id_apply, ← Submodule.Quotient.mk_smul, ← sub_eq_zero,
+          ← Submodule.Quotient.mk_sub, Q_mk_eq_zero]
+        exact hsm r y }
+  refine CMn_equiv (LinearEquiv.ofBijective θ ⟨?_, ?_⟩) hb
+  · rw [injective_iff_map_eq_zero]
+    intro y hy
+    have h1 : iot H y ∈ K k M (hull M (H : Set G) \ H) := (Q_mk_eq_zero _).mp hy
+    rw [mem_K hZ] at h1
+    ext h
+    by_contra h2
+    exact (h1 h (by rw [iot_coeff]; exact h2)).2 h.2
+  · intro z
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ z
+    refine ⟨.ofCoeff (x.1.coeff.comapDomain H.subtype H.subtype_injective.injOn), ?_⟩
+    change Submodule.Quotient.mk _ = _
+    rw [← sub_eq_zero, ← Submodule.Quotient.mk_sub, Q_mk_eq_zero, mem_K hZ]
+    intro g hg
+    have hg' : (iot H (.ofCoeff (x.1.coeff.comapDomain H.subtype H.subtype_injective.injOn))).coeff g
+      - x.1.coeff g ≠ 0 := hg
+    by_cases hgH : g ∈ H
+    · exfalso
+      apply hg'
+      rw [iot_coeff H _ ⟨g, hgH⟩]
+      exact sub_self _
+    · rw [iot_coeff_notMem H _ g hgH, zero_sub, neg_ne_zero] at hg'
+      exact ⟨(mem_K hD _).mp x.2 g hg', hgH⟩
+
+theorem Cset_add {H : AddSubgroup G} {u : G} {N : ℕ} {m c : G} (hm : m ∈ M) (hmH : m ∈ H)
+    (hc : c ∈ Cset M H u N) : m + c ∈ Cset M H u N := by
+  refine ⟨H.add_mem hmH hc.1, ?_⟩
+  have := M.add_mem (M.nsmul_mem hm N) hc.2
+  rwa [show N • m + (N • c - u) = N • (m + c) - u by rw [smul_add]; abel] at this
+
+theorem ZC_stab {H : AddSubgroup G} (hface : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H) (u : G) (N : ℕ) :
+    Stab M ((hull M (H : Set G) \ H) ∪ Cset M H u N) := by
+  rintro m hm d (hd | hd)
+  · exact Or.inl (Z_stab hface m hm d hd)
+  · by_cases h : m ∈ H
+    · exact Or.inr (Cset_add hm h hd)
+    · refine Or.inl ⟨⟨m, hm, d, hd.1, rfl⟩, fun h' => h ?_⟩
+      have := H.sub_mem h' hd.1
+      simpa using this
+
+theorem good_base_shift {H : AddSubgroup G}
+    (hface : ∀ m ∈ M, ∀ m' ∈ M, m + m' ∈ H → m ∈ H) (v : M) (hvH : (v : G) ∈ H)
+    (hinf : ∀ h ∈ H, ∃ j : ℕ, j • (v : G) + h ∈ M)
+    (hv : AddMonoidAlgebra.single v (1 : k) ∉ P) {b : ℕ} (hb : Good P b (H : Set G))
+    {u : G} (hu : u ∈ H) {N : ℕ} (hN : 0 < N) : Good P b (Cset M H u N) := by
+  have hD := hull_stab (M := M) (H : Set G)
+  have hZ := Z_stab hface
+  have hHD : (H : Set G) ⊆ hull M (H : Set G) := fun h hh => ⟨0, M.zero_mem, h, hh, by simp⟩
+  have hdd : hull M (H : Set G) \ (hull M (H : Set G) \ H) = H := by
+    rw [Set.diff_diff_right_self, Set.inter_eq_right.mpr hHD]
+  have hE := ZC_stab hface u N
+  have hED : ((hull M (H : Set G) \ H) ∪ Cset M H u N) ⊆ hull M (H : Set G) := by
+    rintro d (hd | hd)
+    · exact hd.1
+    · exact hHD hd.1
+  have hC : ((hull M (H : Set G) \ H) ∪ Cset M H u N) \ (hull M (H : Set G) \ H) = Cset M H u N := by
+    ext d
+    constructor
+    · rintro ⟨h1 | h1, h2⟩
+      · exact absurd h1 h2
+      · exact h1
+    · intro h1; exact ⟨Or.inr h1, fun h2 => h2.2 h1.1⟩
+  rw [← hC]
+  refine good_of_one hE hZ Set.subset_union_left ?_
+  refine Q_tors (K_mono hED) (fun y hy => tors P hD hE ?_ hy) (hb _ _ hD hZ Set.diff_subset hdd)
+  intro g hg
+  by_cases hgH : g ∈ H
+  · obtain ⟨j, hj⟩ := hinf (N • g - u) (H.sub_mem (H.nsmul_mem hgH _) hu)
+    refine ⟨j • v, single_nsmul_notMem hv j, Or.inr ⟨H.add_mem (H.nsmul_mem hvH _) hgH, ?_⟩⟩
+    obtain ⟨N', rfl⟩ : ∃ N', N = N' + 1 := ⟨N - 1, by omega⟩
+    have := M.add_mem (M.nsmul_mem (M.nsmul_mem v.2 j) N') hj
+    convert this using 1
+    rw [AddSubmonoidClass.coe_nsmul]
+    simp only [add_smul, one_smul, smul_add]; abel
+  · exact ⟨0, one_notMem, Or.inl (by simpa using ⟨hg, hgH⟩)⟩
+
+theorem FD_inf {H : AddSubgroup G} {J : Finset (G →+ ℤ)} {v : G} (h : FD M H J v) :
+    ∀ x ∈ H, ∃ j : ℕ, j • v + x ∈ M := by
+  intro x hx
+  obtain ⟨W, hW0, hW⟩ := bd J (fun σ => σ x)
+  refine ⟨W.toNat, ?_⟩
+  rw [h.cut _ (H.add_mem (H.nsmul_mem h.vH _) hx)]
+  intro σ hσ
+  have h1 := (abs_le.mp (hW σ hσ)).1
+  have h2 := h.vpos σ hσ
+  rw [map_add, map_nsmul, nsmul_eq_mul, Int.toNat_of_nonneg hW0]
+  nlinarith
+
+theorem FD_vM {H : AddSubgroup G} {J : Finset (G →+ ℤ)} {v : G} (h : FD M H J v) : v ∈ M :=
+  (h.cut v h.vH).mpr fun σ hσ => (h.vpos σ hσ).le
+
+variable (P) in
+def FG' : AddSubgroup G :=
+  AddSubgroup.closure {g | ∃ m : M, (m : G) = g ∧ AddMonoidAlgebra.single m (1 : k) ∉ P}
+
+theorem FG'_le {H : AddSubgroup G}
+    (hF : ∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H) : FG' P ≤ H := by
+  rw [FG', AddSubgroup.closure_le]
+  rintro _ ⟨m, rfl, hm⟩
+  exact hF m hm
+
+theorem FG'_eq {H : AddSubgroup G} {J : Finset (G →+ ℤ)} {v : G} (h : FD M H J v)
+    (hF : ∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H)
+    (hv : AddMonoidAlgebra.single (⟨v, FD_vM h⟩ : M) (1 : k) ∉ P) : H = FG' P := by
+  refine le_antisymm (fun x hx => ?_) (FG'_le hF)
+  obtain ⟨j, hj⟩ := FD_inf h x hx
+  have hjH : j • v + x ∈ H := H.add_mem (H.nsmul_mem h.vH _) hx
+  obtain ⟨i, hi⟩ := FD_inf h _ (H.neg_mem hjH)
+  have h1 := single_nsmul_notMem hv i
+  have h2 : i • (⟨v, FD_vM h⟩ : M) = ⟨_, hj⟩ + ⟨_, hi⟩ := by
+    ext1
+    change i • v = (j • v + x) + (i • v + -(j • v + x)); abel
+  rw [h2, single_add_mem_iff, not_or] at h1
+  have m1 : j • v + x ∈ FG' P := AddSubgroup.subset_closure ⟨_, rfl, h1.1⟩
+  have m2 : j • v ∈ FG' P := AddSubgroup.subset_closure ⟨_, rfl, single_nsmul_notMem hv j⟩
+  have := (FG' P).sub_mem m1 m2
+  simpa using this
+
+theorem exists_facet {H : AddSubgroup G} {J : Finset (G →+ ℤ)} {v : G} (h : FD M H J v)
+    (hF : ∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H)
+    (hv : AddMonoidAlgebra.single (⟨v, FD_vM h⟩ : M) (1 : k) ∈ P) :
+    ∃ σ ∈ J, ∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → σ m = 0 := by
+  classical
+  by_contra hno
+  push Not at hno
+  choose! f hf hf' using hno
+  have hnn : ∀ σ ∈ J, ∀ τ ∈ J, 0 ≤ τ (f σ) := fun σ hσ τ hτ =>
+    (h.cut _ (hF _ (hf σ hσ))).mp (f σ).2 τ hτ
+  have hsum : ∀ T ⊆ J, AddMonoidAlgebra.single (∑ σ ∈ T, f σ) (1 : k) ∉ P := by
+    intro T
+    induction T using Finset.induction_on with
+    | empty => intro _; rw [Finset.sum_empty]; exact one_notMem
+    | insert a T ha ih =>
+      intro hT
+      rw [Finset.sum_insert ha, single_add_mem_iff, not_or]
+      exact ⟨hf a (hT (Finset.mem_insert_self _ _)),
+        ih fun x hx => hT (Finset.mem_insert_of_mem hx)⟩
+  set F := ∑ σ ∈ J, f σ with hFdef
+  have hFP := hsum J (Finset.Subset.refl J)
+  have hpos : ∀ τ ∈ J, 1 ≤ τ F := by
+    intro τ hτ
+    have e : τ F = ∑ σ ∈ J, τ (f σ) := by
+      rw [hFdef, AddSubmonoid.coe_finset_sum, map_sum]
+    have h1 : τ (f τ) ≤ ∑ σ ∈ J, τ (f σ) :=
+      Finset.single_le_sum (f := fun σ => τ (f σ)) (fun σ hσ => hnn σ hσ τ hτ) hτ
+    have h2 := hnn τ hτ τ hτ
+    have h3 := hf' τ hτ
+    omega
+  obtain ⟨V, hV0, hV⟩ := bd J (fun σ => σ v)
+  have hmem : V.toNat • (F : G) - v ∈ M := by
+    rw [h.cut _ (H.sub_mem (H.nsmul_mem (hF _ hFP) _) h.vH)]
+    intro σ hσ
+    have h1 := (abs_le.mp (hV σ hσ)).2
+    have h2 := hpos σ hσ
+    rw [map_sub, map_nsmul, nsmul_eq_mul, Int.toNat_of_nonneg hV0]
+    nlinarith
+  have h1 := single_nsmul_notMem hFP V.toNat
+  have h2 : V.toNat • F = (⟨v, FD_vM h⟩ : M) + ⟨_, hmem⟩ := by
+    ext1
+    rw [AddSubmonoidClass.coe_nsmul]
+    change _ = v + (V.toNat • (F : G) - v); abel
+  rw [h2, single_add_mem_iff, not_or] at h1
+  exact h1.1 hv
+
+theorem finrank_mono' [AddGroup.FG G] {A B : AddSubgroup G} (h : A ≤ B) :
+    finrank ℤ A ≤ finrank ℤ B := by
+  have : Module.Finite ℤ G := Module.Finite.iff_addGroup_fg.mpr inferInstance
+  exact Submodule.finrank_mono (R := ℤ) (s := AddSubgroup.toIntSubmodule A)
+    (t := AddSubgroup.toIntSubmodule B) h
+
+theorem main_ind [AddGroup.FG G] [IsNoetherianRing (AddMonoidAlgebra k M)] (b : ℕ)
+    (hb : ∀ (H : AddSubgroup G) (J : Finset (G →+ ℤ)) (v : G) (h : FD M H J v),
+      (∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H) →
+      AddMonoidAlgebra.single (⟨v, FD_vM h⟩ : M) (1 : k) ∉ P →
+      ∀ u ∈ H, ∀ N : ℕ, 0 < N → Good P b (Cset M H u N)) :
+    ∀ (r : ℕ) (H : AddSubgroup G) (J : Finset (G →+ ℤ)) (v : G), FD M H J v →
+      (∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H) → finrank ℤ H = r →
+      ∀ n : ℕ, n + finrank ℤ (FG' P) = b + r →
+      ∀ u ∈ H, ∀ N : ℕ, 0 < N → Good P n (Cset M H u N) := by
+  classical
+  intro r
+  induction r with
+  | zero =>
+    intro H J v h hF hr n hn u hu N hN
+    by_cases hv : AddMonoidAlgebra.single (⟨v, FD_vM h⟩ : M) (1 : k) ∈ P
+    · exfalso
+      obtain ⟨σ, hσ, _⟩ := exists_facet h hF hv
+      have := finrank_facet (σ := σ) h.vH (h.vpos σ hσ).ne'
+      omega
+    · have e := FG'_eq h hF hv
+      rw [← e, hr] at hn
+      have : n = b := by omega
+      rw [this]; exact hb H J v h hF hv u hu N hN
+  | succ r ih =>
+    intro H J0 v h0 hF hr n hn u0 hu0 N0 hN0
+    by_cases hv0 : AddMonoidAlgebra.single (⟨v, FD_vM h0⟩ : M) (1 : k) ∈ P
+    swap
+    · have e := FG'_eq h0 hF hv0
+      rw [← e, hr] at hn
+      have : n = b := by omega
+      rw [this]; exact hb H J0 v h0 hF hv0 u0 hu0 N0 hN0
+    obtain ⟨J, h, hi⟩ := exists_irr h0
+    have hv : AddMonoidAlgebra.single (⟨v, FD_vM h⟩ : M) (1 : k) ∈ P := hv0
+    have hrk : ∀ σ ∈ J, finrank ℤ ↥(H ⊓ σ.ker) = r := by
+      intro σ hσ
+      have := finrank_facet (σ := σ) h.vH (h.vpos σ hσ).ne'
+      omega
+    -- `n` is positive
+    obtain ⟨n', rfl⟩ : ∃ n', n = n' + 1 := by
+      obtain ⟨σ, hσ, hs⟩ := exists_facet h hF hv
+      have h1 : FG' P ≤ H ⊓ σ.ker := FG'_le fun m hm => ⟨hF m hm, hs m hm⟩
+      have h2 := finrank_mono' h1
+      rw [hrk σ hσ] at h2
+      exact ⟨n - 1, by omega⟩
+    obtain ⟨u, hu, N, hN, hset, hNv, hgen⟩ := exists_generic h hi hu0 hN0
+    rw [← hset]
+    let Z := hull M (H : Set G) \ H
+    let C : ℕ → Set G := fun s => Cset M H (u + s • v) N
+    have hvM := FD_vM h
+    have hCZ : ∀ s t, (Z ∪ C s) \ (Z ∪ C t) = C s \ C t := by
+      intro s t
+      ext d
+      constructor
+      · rintro ⟨h1 | h1, h2⟩
+        · exact absurd (Or.inl h1) h2
+        · exact ⟨h1, fun h3 => h2 (Or.inr h3)⟩
+      · rintro ⟨h1, h2⟩
+        exact ⟨Or.inr h1, fun h3 => h3.elim (fun h4 => h4.2 h1.1) h2⟩
+    have hdec : ∀ s, C (s + 1) ⊆ C s := by
+      rintro s m ⟨hm, hm'⟩
+      refine ⟨hm, ?_⟩
+      have := M.add_mem hvM hm'
+      convert this using 1
+      simp only [add_smul, one_smul]; abel
+    have hanti : ∀ s, C s ⊆ C 0 := by
+      intro s
+      induction s with
+      | zero => exact Set.Subset.refl _
+      | succ s ihs => exact (hdec s).trans ihs
+    have hlayer : ∀ s, Good P n' (C s \ C (s + 1)) := by
+      intro s
+      rcases layer h hu hN hNv hgen s with he | ⟨σ, hσ, g, hg, u', hu', N', hN', hL⟩
+      · change Good P n' (Cset M H (u + s • v) N \ Cset M H (u + (s + 1) • v) N)
+        rw [he]
+        exact good_zero (by simp)
+      · refine good_trans (C := Cset M (H ⊓ σ.ker) u' N') g ?_ hL
+        by_cases hFs : ∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H ⊓ σ.ker
+        · obtain ⟨p, hp⟩ := facet_FD h hi hσ
+          exact ih _ _ p hp hFs (hrk σ hσ) n' (by omega) u' hu' N' hN'
+        · push Not at hFs
+          obtain ⟨m, hm, hm'⟩ := hFs
+          refine good_zero fun c hc => ⟨m, hm, fun h' => hm' ?_⟩
+          have := (H ⊓ σ.ker).sub_mem h'.1 hc.1
+          simpa using this
+    have hall : ∀ s, Good P n' (C 0 \ C s) := by
+      intro s
+      induction s with
+      | zero => rw [Set.diff_self]; exact good_zero (by simp)
+      | succ s ihs =>
+        rw [← hCZ] at ihs ⊢
+        refine good_split (ZC_stab h.face _ _) (ZC_stab h.face _ _) (ZC_stab h.face _ _)
+          (Set.union_subset_union_right _ (hdec s)) (Set.union_subset_union_right _ (hanti s)) ihs ?_
+        have := hlayer s
+        rw [← hCZ] at this
+        exact this
+    have hC0 : Cset M H u N = C 0 := by simp only [C, zero_smul, add_zero]
+    have hZ0 : (Z ∪ C 0) \ Z = C 0 := by
+      ext d
+      constructor
+      · rintro ⟨h1 | h1, h2⟩
+        · exact absurd h1 h2
+        · exact h1
+      · intro h1; exact ⟨Or.inr h1, fun h2 => h2.2 h1.1⟩
+    have hCN : C 0 \ {m | m - v ∈ C 0} = C 0 \ C N := by
+      have : {m | m - v ∈ C 0} = C N := by
+        ext m
+        simp only [C, Cset, Set.mem_setOf_eq, zero_smul, add_zero]
+        have e : N • (m - v) - u = N • m - (u + N • v) := by rw [smul_sub]; abel
+        rw [e]
+        refine and_congr_left fun _ => ⟨fun h1 => ?_, fun h1 => H.sub_mem h1 h.vH⟩
+        have := H.add_mem h1 h.vH
+        simpa using this
+      rw [this]
+    obtain ⟨W, hW0, hW⟩ := bd J (fun σ => σ u)
+    have key := good_smul (P := P) (n := n') (D := Z ∪ C 0) (D' := Z) (ZC_stab h.face _ _)
+      (Z_stab h.face) ⟨v, hvM⟩ hv
+    rw [hZ0] at key
+    rw [hC0]
+    refine key (fun c hc => Cset_add hvM h.vH hc) (W.toNat • v) ?_ (hCN ▸ hall N)
+    intro c hc
+    rw [← hC0] at hc
+    rw [h.cut _ (H.add_mem (H.nsmul_mem h.vH _) hc.1)]
+    intro σ hσ
+    have h1 := (abs_le.mp (hW σ hσ)).1
+    have h2 := h.vpos σ hσ
+    have h3 := (h.cut _ (H.sub_mem (H.nsmul_mem hc.1 _) hu)).mp hc.2 σ hσ
+    rw [map_sub, map_nsmul, nsmul_eq_mul] at h3
+    rw [map_add, map_nsmul, nsmul_eq_mul, Int.toNat_of_nonneg hW0]
+    have hN1 : (1 : ℤ) ≤ N := by exact_mod_cast hN
+    have h4 : -W ≤ σ c := by
+      by_contra h5
+      push Not at h5
+      nlinarith
+    nlinarith
+
+end grp
+
+section final
+universe u w
+
+theorem add_main (k : Type u) [CommRing k] [IsDedekindDomain k] (G : Type w) [AddCommGroup G]
+    (M : AddSubmonoid G) (S : Finset G) (hS : AddSubmonoid.closure (S : Set G) = M)
+    (hgp : AddSubgroup.closure (M : Set G) = ⊤)
+    (hsat : ∀ (x : G) (n : ℕ), 0 < n → n • x ∈ M → x ∈ M) :
+    IsCohenMacaulay (AddMonoidAlgebra k M) := by
+  classical
+  have hGfg : AddGroup.FG G := by
+    refine ⟨⟨S, ?_⟩⟩
+    rw [eq_top_iff, ← hgp, AddSubgroup.closure_le]
+    have : M ≤ (AddSubgroup.closure (S : Set G)).toAddSubmonoid := by
+      rw [← hS, AddSubmonoid.closure_le]
+      exact AddSubgroup.subset_closure
+    exact this
+  have hMfg : AddMonoid.FG M := (AddMonoid.fg_iff_addSubmonoid_fg M).mpr ⟨S, hS⟩
+  have hN : IsNoetherianRing (AddMonoidAlgebra k M) := Algebra.FiniteType.isNoetherianRing k _
+  refine ⟨hN, fun P hP => ?_⟩
+  obtain ⟨J, v, h⟩ := exists_top_FD S hS hgp hsat
+  have hFin : Module.Finite ℤ G := Module.Finite.iff_addGroup_fg.mpr inferInstance
+  obtain ⟨b, hb⟩ : ∃ b : ℕ, ∀ (H : AddSubgroup G) (J : Finset (G →+ ℤ)) (v : G) (h : FD M H J v),
+      (∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H) →
+      AddMonoidAlgebra.single (⟨v, FD_vM h⟩ : M) (1 : k) ∉ P →
+      ∀ u ∈ H, ∀ N : ℕ, 0 < N → Good P b (Cset M H u N) := by
+    by_cases hex : ∃ (H : AddSubgroup G) (J : Finset (G →+ ℤ)) (v : G) (h : FD M H J v),
+      (∀ m : M, AddMonoidAlgebra.single m (1 : k) ∉ P → (m : G) ∈ H) ∧
+      AddMonoidAlgebra.single (⟨v, FD_vM h⟩ : M) (1 : k) ∉ P
+    · obtain ⟨H, J, v, h, hF, hv⟩ := hex
+      have hHf : Module.Finite ℤ H :=
+        inferInstanceAs (Module.Finite ℤ (AddSubgroup.toIntSubmodule H))
+      have hHfg : AddGroup.FG H := Module.Finite.iff_addGroup_fg.mp hHf
+      obtain ⟨b, hb⟩ := good_base (P := P) h.face ⟨v, FD_vM h⟩ h.vH (FD_inf h) hv hF
+        (isCM_group k (isCM_dedekind k) H)
+      refine ⟨b, ?_⟩
+      intro H' J' v' h' hF' hv' u hu N hN
+      have e : H' = H := (FG'_eq h' hF' hv').trans (FG'_eq h hF hv).symm
+      subst e
+      exact good_base_shift h.face ⟨v, FD_vM h⟩ h.vH (FD_inf h) hv hb hu hN
+    · refine ⟨0, fun H J v h hF hv => ?_⟩
+      exact absurd ⟨H, J, v, h, hF, hv⟩ hex
+  have hle : finrank ℤ (FG' P) ≤ finrank ℤ (⊤ : AddSubgroup G) := finrank_mono' le_top
+  have g := main_ind b hb _ ⊤ J v h (fun _ _ => trivial) rfl
+    (b + finrank ℤ (⊤ : AddSubgroup G) - finrank ℤ (FG' P)) (by omega) 0 trivial 1 one_pos
+  generalize b + finrank ℤ (⊤ : AddSubgroup G) - finrank ℤ (FG' P) = n at g
+  have hset : Cset M ⊤ 0 1 = (M : Set G) \ ∅ := by
+    ext m; simp [Cset]
+  have hE : Stab M (∅ : Set G) := fun _ _ _ hd => hd.elim
+  have h1 := g (M : Set G) ∅ M_stab hE (Set.empty_subset _) hset.symm
+  have hmem : ∀ r : AddMonoidAlgebra k M,
+      algebraMap (AddMonoidAlgebra k M) (AddMonoidAlgebra k G) r ∈ K k M (M : Set G) := by
+    intro r
+    rw [Algebra.algebraMap_eq_smul_one]
+    refine Submodule.smul_mem _ _ ?_
+    rw [mem_K M_stab]
+    intro g hg
+    have : g = 0 := by
+      by_contra hne
+      apply hg
+      rw [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single, Finsupp.single_eq_of_ne hne]
+    rw [this]; exact M.zero_mem
+  let f : AddMonoidAlgebra k M →ₗ[AddMonoidAlgebra k M] Q (K k M (∅ : Set G)) (K k M (M : Set G)) :=
+    (Submodule.mkQ _).comp ((Algebra.linearMap (AddMonoidAlgebra k M)
+      (AddMonoidAlgebra k G)).codRestrict _ hmem)
+  apply cm_of_CMn (n := n)
+  refine CMn_equiv (LinearEquiv.ofBijective f ⟨?_, ?_⟩).symm h1
+  · rw [injective_iff_map_eq_zero]
+    intro r hr
+    have h2 : algebraMap (AddMonoidAlgebra k M) (AddMonoidAlgebra k G) r ∈ K k M (∅ : Set G) :=
+      (Q_mk_eq_zero _).mp hr
+    rw [mem_K hE] at h2
+    have h3 : algebraMap (AddMonoidAlgebra k M) (AddMonoidAlgebra k G) r = 0 := by
+      ext g
+      by_contra h4
+      exact h2 g h4
+    exact AddMonoidAlgebra.mapDomain_injective (f := M.subtype) Subtype.val_injective
+      (h3.trans (map_zero (algebraMap (AddMonoidAlgebra k M) (AddMonoidAlgebra k G))).symm)
+  · intro y
+    obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective _ y
+    obtain ⟨r, hr⟩ := K_M_le x.2
+    refine ⟨r, ?_⟩
+    change Submodule.Quotient.mk _ = _
+    congr 1
+    ext1
+    exact hr
+
+theorem mul_main (k : Type u) [CommRing k] [IsDedekindDomain k] (G : Type w) [CommGroup G]
+    (M : Submonoid G) (hfg : ∃ generators : Finset G, Submonoid.closure (generators : Set G) = M)
+    (hgp : Subgroup.closure (M : Set G) = ⊤)
+    (hsat : ∀ (x : G) (n : ℕ), 0 < n → x ^ n ∈ M → x ∈ M) :
+    IsCohenMacaulay (MonoidAlgebra k M) := by
+  classical
+  obtain ⟨S, hS⟩ := hfg
+  let M' : AddSubmonoid (Additive G) := Submonoid.toAddSubmonoid M
+  have h1 : AddSubmonoid.closure ((S.map Additive.ofMul.toEmbedding : Finset (Additive G)) :
+      Set (Additive G)) = M' := by
+    have := congrArg Submonoid.toAddSubmonoid hS
+    rw [Submonoid.toAddSubmonoid_closure] at this
+    refine Eq.trans ?_ this
+    congr 1
+    ext x
+    simp only [Finset.coe_map, Set.mem_image, Finset.mem_coe, Set.mem_preimage]
+    constructor
+    · rintro ⟨y, hy, rfl⟩; exact hy
+    · intro hx; exact ⟨_, hx, rfl⟩
+  have h2 : AddSubgroup.closure (M' : Set (Additive G)) = ⊤ := by
+    have := congrArg Subgroup.toAddSubgroup hgp
+    rw [Subgroup.toAddSubgroup_closure] at this
+    exact this.trans (map_top _)
+  have h3 := add_main k (Additive G) M' _ h1 h2 (fun x n hn hx => hsat (Additive.toMul x) n hn hx)
+  let e : Additive M ≃+ M' :=
+    { toFun := fun x => ⟨Additive.ofMul ((Additive.toMul x : M) : G), (Additive.toMul x).2⟩
+      invFun := fun x => Additive.ofMul ⟨Additive.toMul x.1, x.2⟩
+      left_inv := fun x => rfl
+      right_inv := fun x => rfl
+      map_add' := fun x y => rfl }
+  exact isCM_equiv (((MonoidAlgebra.toAdditive k M).trans
+    (AddMonoidAlgebra.domCongr k k e).toRingEquiv).symm) h3
+
+end final
+
+end OMA.P_mo_167385
 
 theorem OMA.solution : type_of% @OMA.S_mo_167385.main := by
-  apply Mo167385.reduce_to_sharp_field
-  intro K _ ι _ _ N fg gen sat sharp
-  obtain ⟨d,M,hd,mf,⟨P⟩,⟨e⟩⟩ := FieldCase.lattice N fg gen sat sharp
-  obtain ⟨alg,fin,free⟩ := FieldCase.normalization K P mf hd
-  apply Mo167385.cm_equiv ((AddMonoidAlgebra.toMultiplicative K M).trans
-    (MonoidAlgebra.mapDomainRingEquiv K e))
-  exact Mo167385.cm_finite_flat (Mo167385.cm_mvPolynomial
-    (Mo167385.cm_dim_one (R := K)) (Fin d))
+  intro k _ _ G _ M hfg hgp hsat
+  exact OMA.P_mo_167385.mul_main k G M hfg hgp hsat

@@ -1,30 +1,28 @@
 import OMAStatements.S_mse_2986503
-import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import Mathlib.LinearAlgebra.Matrix.ToLin
-import Mathlib.Data.Finset.Lattice.Fold
-import Mathlib.Algebra.Order.Archimedean.Real.Basic
-import Mathlib.Analysis.Convex.PathConnected
-import Mathlib.Topology.Instances.Matrix
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
-import Mathlib.Algebra.Polynomial.Roots
-import Mathlib.Analysis.Normed.Module.Basic
-import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-import Mathlib.Order.Interval.Set.Infinite
-import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.Neighborhoods
-import Mathlib.LinearAlgebra.BilinearMap
-import Mathlib.Tactic
+
+open Matrix Module
+
+namespace OMA.Basis2986503
+
+abbrev Vec (n : ℕ) := Fin n → ℝ
+
+abbrev Mat (n : ℕ) := Matrix (Fin n) (Fin n) ℝ
+
+abbrev Fam (n : ℕ) := Fin n → Submodule ℝ (Fin n → ℝ)
+
+
+end OMA.Basis2986503
+
+open OMA.Basis2986503
 
 namespace OMA.Basis2986503.Hall
 
 open scoped Matrix
 
 private theorem finrank_finset_sup_le {n m : ℕ}
-    (V : Fin n → Submodule ℝ (Fin n → ℝ))
-    (hV : ∀ j, Module.finrank ℝ (V j) = m) (S : Finset (Fin n)) :
-    Module.finrank ℝ ↥(S.sup V) ≤ S.card * m := by
+    (V : Fam n)
+    (hV : ∀ j, finrank ℝ (V j) = m) (S : Finset (Fin n)) :
+    finrank ℝ ↥(S.sup V) ≤ S.card * m := by
   classical
   induction S using Finset.induction_on with
   | empty => simp
@@ -35,15 +33,15 @@ private theorem finrank_finset_sup_le {n m : ℕ}
       exact Nat.add_le_add_right ih _)
 
 theorem strictHall (n m : ℕ) (hm : 2 ≤ m) (_hmn : m < n)
-    (V : Fin n → Submodule ℝ (Fin n → ℝ))
-    (hV : ∀ j, Module.finrank ℝ (V j) = m)
+    (V : Fam n)
+    (hV : ∀ j, finrank ℝ (V j) = m)
     (hspan : ∀ S : Finset (Fin n), S.card = (n + m - 1) / m →
       (⨆ j ∈ S, V j) = ⊤)
     (S : Finset (Fin n)) (hne : S.Nonempty) (hproper : S ≠ Finset.univ) :
-    S.card < Module.finrank ℝ ↥(⨆ j ∈ S, V j) := by
+    S.card < finrank ℝ ↥(⨆ j ∈ S, V j) := by
   classical
   set r := (n + m - 1) / m
-  let d := Module.finrank ℝ ↥(S.sup V)
+  let d := finrank ℝ ↥(S.sup V)
   have hpos : 0 < m := by omega
   have hsm : S.card < n := by
     simpa using Finset.card_lt_card (Finset.ssubset_univ_iff.mpr hproper)
@@ -54,8 +52,8 @@ theorem strictHall (n m : ℕ) (hm : 2 ≤ m) (_hmn : m < n)
       rw [Nat.add_mul, one_mul]
       omega
     omega
-  have htop : Module.finrank ℝ (⊤ : Submodule ℝ (Fin n → ℝ)) = n := by
-    rw [finrank_top, Module.finrank_pi, Fintype.card_fin]
+  have htop : finrank ℝ (⊤ : Submodule ℝ (Fin n → ℝ)) = n := by
+    rw [finrank_top, finrank_pi, Fintype.card_fin]
   rw [← Finset.sup_eq_iSup]
   change S.card < d
   by_cases hcard : r ≤ S.card
@@ -130,9 +128,9 @@ private theorem edgeDistance {ι : Type*} (edge : ι → ι → Prop) (i : ι)
     have hge := hmin b (d a + 1) ⟨a, hd a, hab⟩
     exact ⟨a, by omega, hab⟩
 
-private theorem accessible {n : ℕ} (V : Fin n → Submodule ℝ (Fin n → ℝ))
+private theorem accessible {n : ℕ} (V : Fam n)
     (hHall : ∀ S : Finset (Fin n), S.Nonempty → S ≠ Finset.univ →
-      S.card < Module.finrank ℝ ↥(⨆ a ∈ S, V a))
+      S.card < finrank ℝ ↥(⨆ a ∈ S, V a))
     (coord : (Fin n → ℝ) →ₗ[ℝ] (Fin n → ℝ)) (hcoord : Function.Injective coord)
     (i : Fin n) :
     ∀ j, ∃ k, Walk (fun a b => ∃ v ∈ V a, coord v b ≠ 0) i k j := by
@@ -169,17 +167,17 @@ private theorem accessible {n : ℕ} (V : Fin n → Submodule ℝ (Fin n → ℝ
     · exact congrFun h (⟨a, ha⟩ : S)
     · rw [hzero a ha v, hzero a ha w]
   have hdim := LinearMap.finrank_le_finrank_of_injective hinj
-  rw [Module.finrank_pi, Fintype.card_coe] at hdim
+  rw [finrank_pi, Fintype.card_coe] at hdim
   have hstrict := hHall S ⟨i, hi⟩ hproper
   rw [← Finset.sup_eq_iSup] at hstrict
   exact (Nat.not_lt_of_ge hdim) hstrict
 
-theorem room {n : ℕ} (V : Fin n → Submodule ℝ (Fin n → ℝ))
+theorem room {n : ℕ} (V : Fam n)
     (hHall : ∀ S : Finset (Fin n), S.Nonempty → S ≠ Finset.univ →
-      S.card < Module.finrank ℝ ↥(⨆ a ∈ S, V a))
-    (U : Matrix (Fin n) (Fin n) ℝ) (hU : ∀ a, U a ∈ V a) (hdet : U.det ≠ 0)
+      S.card < finrank ℝ ↥(⨆ a ∈ S, V a))
+    (U : Mat n) (hU : ∀ a, U a ∈ V a) (hdet : U.det ≠ 0)
     (i j : Fin n) (hij : i ≠ j) :
-    ∃ M : Matrix (Fin n) (Fin n) ℝ, M.det ≠ 0 ∧
+    ∃ M : Mat n, M.det ≠ 0 ∧
       (∀ a, a ≠ j → M a ∈ V a) ∧ M j ∈ V i := by
   classical
   have hunit : IsUnit U.det := isUnit_iff_ne_zero.mpr hdet
@@ -187,7 +185,7 @@ theorem room {n : ℕ} (V : Fin n → Submodule ℝ (Fin n → ℝ))
   have hcoord : Function.Injective coord := by
     intro v w h
     have hv := congrArg (fun x : Fin n → ℝ => x ᵥ* U) h
-    simpa [coord, Matrix.vecMul_vecMul, U.nonsing_inv_mul hunit] using hv
+    simpa [coord, vecMul_vecMul, U.nonsing_inv_mul hunit] using hv
   let edge : Fin n → Fin n → Prop := fun a b => ∃ v ∈ V a, coord v b ≠ 0
   obtain ⟨d, hd0, hdist, hp⟩ := edgeDistance edge i (accessible V hHall coord hcoord i)
   have hwitness (b : Fin n) : ∃ a v, d b ≠ 0 →
@@ -224,7 +222,7 @@ theorem room {n : ℕ} (V : Fin n → Submodule ℝ (Fin n → ℝ))
     rw [hps]
     exact (hpick (path k) hpos).2
   let Mid (a : Fin n) : Prop := ∃ l, 0 < l ∧ l < D ∧ path l = a
-  let M : Matrix (Fin n) (Fin n) ℝ := fun (a : Fin n) =>
+  let M : Mat n := fun (a : Fin n) =>
     if a = j then pick (path (D - 1))
     else @dite _ (Mid a) (Classical.propDecidable _) (fun h => pick (path (h.choose - 1)))
       (fun _ => U a)
@@ -253,16 +251,16 @@ theorem room {n : ℕ} (V : Fin n → Submodule ℝ (Fin n → ℝ))
     rwa [Nat.sub_add_cancel hD] at h
   let C := M * U⁻¹
   have hrow (a) : C a = coord (M a) := rfl
-  have hid (a) : coord (U a) = (1 : Matrix (Fin n) (Fin n) ℝ) a :=
+  have hid (a) : coord (U a) = (1 : Mat n) a :=
     congrFun (U.mul_nonsing_inv hunit) a
   have hkernel (x : Fin n → ℝ) (hx : C *ᵥ x = 0) : x = 0 := by
     have hfixed (a) (haj : a ≠ j) (hm : ¬ Mid a) : x a = 0 := by
-      have hr : C a = (1 : Matrix (Fin n) (Fin n) ℝ) a := by
+      have hr : C a = (1 : Mat n) a := by
         rw [hrow, hMfixed a haj hm, hid]
       have ha := congrFun hx a
       change (C a) ⬝ᵥ x = 0 at ha
       rw [hr] at ha
-      change ((1 : Matrix (Fin n) (Fin n) ℝ) *ᵥ x) a = 0 at ha
+      change ((1 : Mat n) *ᵥ x) a = 0 at ha
       simpa using ha
     have hout (a) (ha : ¬ ∃ l ≤ D, path l = a) : x a = 0 := by
       apply hfixed a
@@ -325,20 +323,17 @@ theorem room {n : ℕ} (V : Fin n → Submodule ℝ (Fin n → ℝ))
     intro x y h
     apply sub_eq_zero.mp
     apply hkernel
-    rw [Matrix.mulVec_sub, h, sub_self]
+    rw [mulVec_sub, h, sub_self]
   refine ⟨M, ?_, hMperm, hMlast⟩
   have hCdet : C.det ≠ 0 := isUnit_iff_ne_zero.mp
-    ((Matrix.isUnit_iff_isUnit_det C).mp (Matrix.mulVec_injective_iff_isUnit.mp hCinj))
+    ((isUnit_iff_isUnit_det C).mp (mulVec_injective_iff_isUnit.mp hCinj))
   intro hm
   apply hCdet
-  simp [C, Matrix.det_mul, hm]
+  simp [C, det_mul, hm]
 
 end OMA.Basis2986503.Hall
 
 namespace OMA.Basis2986503.Rows
-
-abbrev Vec (n : ℕ) := Fin n → ℝ
-abbrev Mat (n : ℕ) := Matrix (Fin n) (Fin n) ℝ
 
 variable {n : ℕ}
 
@@ -347,42 +342,38 @@ def frame (M : Mat n) (p q : Fin n) (a b : Vec n) : Mat n :=
 
 theorem frame_left (M : Mat n) {p q : Fin n} (h : p ≠ q) (a b : Vec n) :
     frame M p q a b p = a := by
-  simp only [frame, Matrix.updateRow_ne h, Matrix.updateRow_self]
+  simp only [frame, updateRow_ne h, updateRow_self]
 
 @[simp] theorem frame_right (M : Mat n) (p q : Fin n) (a b : Vec n) :
     frame M p q a b q = b := by
-  simp only [frame, Matrix.updateRow_self]
+  simp only [frame, updateRow_self]
 
 theorem frame_other (M : Mat n) {p q k : Fin n}
     (hp : k ≠ p) (hq : k ≠ q) (a b : Vec n) : frame M p q a b k = M k := by
-  simp only [frame, Matrix.updateRow_ne hq, Matrix.updateRow_ne hp]
-
-theorem frame_eq (M : Mat n) (p q : Fin n) :
-    frame M p q (M p) (M q) = M := by
-  simp only [frame, Matrix.updateRow_eq_self]
+  simp only [frame, updateRow_ne hq, updateRow_ne hp]
 
 noncomputable def pairing (M : Mat n) {p q : Fin n} (hpq : p ≠ q) :
     Vec n →ₗ[ℝ] Vec n →ₗ[ℝ] ℝ where
   toFun a :=
     { toFun b := (frame M p q a b).det
-      map_add' b c := Matrix.det_updateRow_add _ _ b c
-      map_smul' r b := Matrix.det_updateRow_smul _ _ r b }
+      map_add' b c := det_updateRow_add _ _ b c
+      map_smul' r b := det_updateRow_smul _ _ r b }
   map_add' a b := by
     apply LinearMap.ext
     intro c
     change (frame M p q (a + b) c).det =
       (frame M p q a c).det + (frame M p q b c).det
-    simp only [frame, Matrix.updateRow_comm M hpq, Matrix.det_updateRow_add]
+    simp only [frame, updateRow_comm M hpq, det_updateRow_add]
   map_smul' r a := by
     apply LinearMap.ext
     intro c
     change (frame M p q (r • a) c).det = r * (frame M p q a c).det
-    simp only [frame, Matrix.updateRow_comm M hpq, Matrix.det_updateRow_smul]
+    simp only [frame, updateRow_comm M hpq, det_updateRow_smul]
 
 theorem pairing_self (M : Mat n) {p q : Fin n} (h : p ≠ q) (a : Vec n) :
     pairing M h a a = 0 := by
   change (frame M p q a a).det = 0
-  exact Matrix.det_zero_of_row_eq h (by rw [frame_left M h, frame_right])
+  exact det_zero_of_row_eq h (by rw [frame_left M h, frame_right])
 
 theorem pairing_reverse (M : Mat n) {p q : Fin n} (h : p ≠ q) (a b : Vec n) :
     pairing M h b a = -pairing M h a b := by
@@ -400,7 +391,7 @@ theorem pairing_frozen (M : Mat n) {p q : Fin n} (hpq : p ≠ q)
     apply Submodule.span_le.mpr
     rintro _ ⟨i, rfl⟩
     change (frame M p q a (M i)).det = 0
-    exact Matrix.det_zero_of_row_eq i.property.2 (by
+    exact det_zero_of_row_eq i.property.2 (by
       rw [frame_other M i.property.1 i.property.2, frame_right])
   exact hspan hb
 
@@ -408,7 +399,7 @@ theorem sup_frozen (M : Mat n) {p q : Fin n} (hpq : p ≠ q)
     (F : Submodule ℝ (Vec n)) (b b' : F) (hdet : (frame M p q b b').det ≠ 0) :
     F ⊔ frozenSpan M p q = ⊤ := by
   letI : Nonempty (Fin n) := ⟨p⟩
-  have h := Matrix.linearIndependent_rows_of_det_ne_zero hdet
+  have h := linearIndependent_rows_of_det_ne_zero hdet
   have hsp : Submodule.span ℝ (Set.range (frame M p q b b')) = ⊤ :=
     h.span_eq_top_of_card_eq_finrank (by simp)
   have hle : Submodule.span ℝ (Set.range (frame M p q b b')) ≤ F ⊔ frozenSpan M p q := by
@@ -535,7 +526,7 @@ theorem eval_det (M : Matrix n n (Polynomial ℝ)) (t : ℝ) :
   (Polynomial.evalRingHom t).map_det M
 
 noncomputable def lineMatrix (A B : Matrix n n ℝ) : Matrix n n (Polynomial ℝ) :=
-  Matrix.of fun i j =>
+  of fun i j =>
     (1 - Polynomial.X) * Polynomial.C (A i j) + Polynomial.X * Polynomial.C (B i j)
 
 theorem eval_lineMatrix_det (A B : Matrix n n ℝ) (t : ℝ) :
@@ -549,6 +540,7 @@ theorem eval_lineMatrix_det (A B : Matrix n n ℝ) (t : ℝ) :
 end OMA.Basis2986503.Dense
 
 namespace OMA.Basis2986503.Bridge
+
 
 variable {E F : Type*} [AddCommGroup E] [Module ℝ E] [AddCommGroup F] [Module ℝ F]
 
@@ -656,29 +648,29 @@ variable {N : ℕ}
 
 private abbrev last : Fin (N + 1) := Fin.last N
 
-abbrev Family (V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))) := ∀ i, V i
+abbrev Family (V : Fam (N + 1)) := ∀ i, V i
 
-abbrev Pair (V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))) := Family V × Family V
+abbrev Pair (V : Fam (N + 1)) := Family V × Family V
 
-def matrix {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+def matrix {V : Fam (N + 1)}
     (x : Family V) : Mat (N + 1) := fun i => x i
 
-theorem continuous_matrix {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))} :
+theorem continuous_matrix {V : Fam (N + 1)} :
     Continuous (matrix (V := V)) := by
   apply continuous_pi
   intro i
   exact continuous_subtype_val.comp (continuous_apply i)
 
-def mix {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+def mix {V : Fam (N + 1)}
     (k : ℕ) (x : Pair V) : Family V :=
   fun i => if i.val < k ∨ (k = N ∧ i = last) then x.2 i else x.1 i
 
-theorem mix_zero {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem mix_zero {V : Fam (N + 1)}
     (hN : N ≠ 0) (x : Pair V) : mix 0 x = x.1 := by
   funext i
   simp [mix, Ne.symm hN]
 
-theorem mix_last {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem mix_last {V : Fam (N + 1)}
     (x : Pair V) : mix N x = x.2 := by
   funext i
   by_cases h : i = last
@@ -692,12 +684,12 @@ theorem mix_last {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
     omega
   simp [mix, hi]
 
-theorem mix_diag {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem mix_diag {V : Fam (N + 1)}
     (k : ℕ) (x : Family V) : mix k (x, x) = x := by
   funext i
   simp [mix]
 
-theorem mix_next {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem mix_next {V : Fam (N + 1)}
     (k : Fin N) (x : Pair V) (i : Fin (N + 1))
     (hi : i ≠ k.castSucc) (hl : i ≠ last) :
     mix (k.val + 1) x i = mix k.val x i := by
@@ -705,7 +697,7 @@ theorem mix_next {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
   simp only [mix, hl, and_false, or_false]
   simp only [show (i.val < k.val + 1) ↔ i.val < k.val by omega]
 
-def sample {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+def sample {V : Fam (N + 1)}
     (k : ℕ) (D : Fin (N + 1) → Option (Vec (N + 1))) (x : Pair V) : Mat (N + 1) :=
   fun i => (D i).getD (mix k x i)
 
@@ -713,10 +705,10 @@ def fixedRows (p q : Fin (N + 1)) (a b : Vec (N + 1)) :
     Fin (N + 1) → Option (Vec (N + 1)) :=
   fun i => if i = q then some b else if i = p then some a else none
 
-theorem sample_empty {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem sample_empty {V : Fam (N + 1)}
     (k : ℕ) (x : Pair V) : sample k (fun _ => none) x = matrix (mix k x) := rfl
 
-theorem sample_fixed {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem sample_fixed {V : Fam (N + 1)}
     (k : ℕ) (x : Pair V) (p q : Fin (N + 1)) (a b : Vec (N + 1)) :
     sample k (fixedRows p q a b) x = frame (matrix (mix k x)) p q a b := by
   ext i j
@@ -728,7 +720,7 @@ theorem sample_fixed {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
     simp [sample, fixedRows, frame, Matrix.updateRow_apply, hq]
   simp [sample, fixedRows, frame, Matrix.updateRow_apply, hq, hp, matrix]
 
-theorem continuous_sample {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem continuous_sample {V : Fam (N + 1)}
     (k : ℕ) (D : Fin (N + 1) → Option (Vec (N + 1))) :
     Continuous (sample (V := V) k D) := by
   apply continuous_pi
@@ -744,7 +736,7 @@ theorem continuous_sample {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
         (continuous_subtype_val.comp ((continuous_apply i).comp continuous_fst) :
           Continuous fun x : Pair V => ((x.1 i : V i) : Vec (N + 1)))
 
-theorem sample_line {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem sample_line {V : Fam (N + 1)}
     (k : ℕ) (D : Fin (N + 1) → Option (Vec (N + 1)))
     (x y : Pair V) (t : ℝ) :
     sample k D ((1 - t) • x + t • y) =
@@ -758,14 +750,14 @@ theorem sample_line {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
     simp [sample, hd, Matrix.add_apply, Matrix.smul_apply]
     ring
 
-theorem sample_poly {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem sample_poly {V : Fam (N + 1)}
     (k : ℕ) (D : Fin (N + 1) → Option (Vec (N + 1))) (x y : Pair V) :
     ∃ p : Polynomial ℝ, ∀ t : ℝ,
       p.eval t = (sample k D ((1 - t) • x + t • y)).det := by
   refine ⟨(Dense.lineMatrix (sample k D x) (sample k D y)).det, fun t => ?_⟩
   rw [Dense.eval_lineMatrix_det, sample_line]
 
-def good (V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))) (s : ℝ) : Set (Mat (N + 1)) :=
+def good (V : Fam (N + 1)) (s : ℝ) : Set (Mat (N + 1)) :=
   {M | (∀ i, M i ∈ V i) ∧ 0 < s * M.det}
 
 noncomputable def normalize (s : ℝ) (M : Mat (N + 1)) : Mat (N + 1) :=
@@ -773,9 +765,9 @@ noncomputable def normalize (s : ℝ) (M : Mat (N + 1)) : Mat (N + 1) :=
 
 theorem normalize_other (s : ℝ) (M : Mat (N + 1)) (i : Fin (N + 1))
     (hi : i ≠ last) : normalize s M i = M i := by
-  by_cases h : 0 < s * M.det <;> simp [normalize, h, Matrix.updateRow_ne hi]
+  by_cases h : 0 < s * M.det <;> simp [normalize, h, updateRow_ne hi]
 
-theorem normalize_good {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem normalize_good {V : Fam (N + 1)}
     {s : ℝ} (hs : s ≠ 0) (M : Mat (N + 1)) (hm : ∀ i, M i ∈ V i)
     (hdet : M.det ≠ 0) : normalize s M ∈ good V s := by
   by_cases h : 0 < s * M.det
@@ -785,10 +777,10 @@ theorem normalize_good {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
   · intro i
     by_cases hi : i = last
     · subst i
-      simpa only [Matrix.updateRow_self] using (V last).neg_mem (hm last)
-    · simpa only [Matrix.updateRow_ne hi] using hm i
+      simpa only [updateRow_self] using (V last).neg_mem (hm last)
+    · simpa only [updateRow_ne hi] using hm i
   · have heq : (M.updateRow last (-M last)).det = -M.det := by
-      rw [← neg_one_smul ℝ (M last), Matrix.det_updateRow_smul, Matrix.updateRow_eq_self]
+      rw [← neg_one_smul ℝ (M last), det_updateRow_smul, updateRow_eq_self]
       ring
     rw [heq, mul_neg]
     exact neg_pos.mpr (lt_of_le_of_ne (le_of_not_gt h) (mul_ne_zero hs hdet))
@@ -805,7 +797,7 @@ theorem frame_eq_of_frozen (M Z : Mat (N + 1)) {p q : Fin (N + 1)} (hpq : p ≠ 
     rw [frame_left M hpq]
   rw [frame_other M hip hiq, hz i hip hiq]
 
-theorem joined_two {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem joined_two {V : Fam (N + 1)}
     {s : ℝ} (hs : s ≠ 0) (M X Y : Mat (N + 1))
     {p q : Fin (N + 1)} (hpq : p ≠ q)
     (hX : X ∈ good V s) (hY : Y ∈ good V s)
@@ -862,13 +854,13 @@ variable {N : ℕ}
 private theorem last_ne_cast (i : Fin N) : i.castSucc ≠ Fin.last N :=
   fun h => (Nat.ne_of_lt i.isLt) (congrArg Fin.val h)
 
-private def keepFrozen {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+private def keepFrozen {V : Fam (N + 1)}
     (M : Mat (N + 1)) (p q : Fin (N + 1))
     (h : ∀ j, j ≠ p → j ≠ q → M j ∈ V j) : Family V :=
   fun j => if e : j = p ∨ j = q then 0 else
     ⟨M j, h j (fun he => e (Or.inl he)) (fun he => e (Or.inr he))⟩
 
-private theorem frozenWitness {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+private theorem frozenWitness {V : Fam (N + 1)}
     (i : Fin N) (M : Mat (N + 1))
     (h : ∀ j, j ≠ i.castSucc → j ≠ Fin.last N → M j ∈ V j) :
     ∃ x : Pair V, sample i.val
@@ -880,7 +872,7 @@ private theorem frozenWitness {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
   intro j hj hk
   simp [matrix, y, keepFrozen, hj, hk]
 
-private theorem joined_ball {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+private theorem joined_ball {V : Fam (N + 1)}
     {s : ℝ} {x y : Family V} {r : ℝ} (hr : 0 < r) (hy : y ∈ Metric.ball x r)
     (h : Metric.ball x r ⊆ {z | 0 < s * (matrix z).det}) :
     JoinedIn (good V s) (matrix x) (matrix y) := by
@@ -890,9 +882,9 @@ private theorem joined_ball {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
   obtain ⟨γ, hγ⟩ := hj
   exact ⟨γ.map continuous_matrix, fun t => ⟨fun i => (γ t i).property, h (hγ t)⟩⟩
 
-theorem connect {V : Fin (N + 1) → Submodule ℝ (Vec (N + 1))}
+theorem connect {V : Fam (N + 1)}
     (hN : N ≠ 0) (hHall : ∀ S : Finset (Fin (N + 1)), S.Nonempty → S ≠ Finset.univ →
-      S.card < Module.finrank ℝ ↥(⨆ j ∈ S, V j))
+      S.card < finrank ℝ ↥(⨆ j ∈ S, V j))
     (U W : Mat (N + 1)) (hU : ∀ j, U j ∈ V j) (hW : ∀ j, W j ∈ V j)
     (horient : 0 < U.det * W.det) :
     ∃ s : ℝ, JoinedIn (good V s) U W := by

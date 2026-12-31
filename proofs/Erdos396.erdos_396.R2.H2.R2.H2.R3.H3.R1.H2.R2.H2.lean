@@ -26,11 +26,7 @@ theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R2_H2_R3_H3_R1_H2_R2.H2 :=
     have hb' : b ∈ (range T).filter (fun t => p ∣ M * (t + 1) - 1 - i) := hb
     rw [Finset.mem_filter] at ha' hb'
     have hab' : a / p = b / p := hab
-    have h1 := key a ha'.2
-    have h2 := key b hb'.2
-    have h3 : M * (a + 1) ≡ M * (b + 1) [MOD p] := h1.trans h2.symm
-    have h4 : a + 1 ≡ b + 1 [MOD p] := Nat.ModEq.cancel_left_of_coprime hpM h3
-    have h5 : a ≡ b [MOD p] := Nat.ModEq.add_right_cancel' 1 h4
+    have h5 : a ≡ b [MOD p] := Nat.ModEq.add_right_cancel' 1 (Nat.ModEq.cancel_left_of_coprime hpM ((key a ha'.2).trans (key b hb'.2).symm))
     have h6 : a % p = b % p := h5
     calc a = p * (a / p) + a % p := (Nat.div_add_mod a p).symm
       _ = p * (b / p) + b % p := by rw [hab', h6]

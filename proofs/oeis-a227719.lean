@@ -1,21 +1,16 @@
 import OMAStatements.S_oeis_a227719
-import Mathlib
 
 open OMA.S_oeis_a227719 PowerSeries Real Int Finset
 theorem k n : a (n+1) = (12*n^2+33*n+20)/4 := by
   have h : 1/(2*n+3:ℝ) < 1 := by
     field_simp
-    linarith
+    grind
   have ⟨h,g⟩ : 4/(12*n^2+33*n+21) < s (n+1) ∧ s (n+1) < 4/(12*n^2+33*n+20) := by
-    rw [show s (n+1) = 2*(n+1)*(1/2*log ((1+1/(2*n+3))/(1-1/(2*n+3))))-(2*n+1)/(2*(n+1)) by
-      rw [s]
-      push_cast
-      rw [show (1+1/(2*n+3:ℝ))/(1-1/(2*n+3)) = 1+1/(n+1) by
-        field_simp
-        ring_nf
-        field_simp
-        ring]
-      ring]
+    rw [s]
+    push_cast
+    rw [show 1+1/(n+1:ℝ) = (1+1/(2*n+3))/(1-1/(2*n+3)) by
+      field_simp; ring_nf; field_simp; ring,
+      ← mul_inv_cancel_left₀ two_ne_zero (log _), ← one_div]
     constructor
     grw [← sum_range_le_log_div (by positivity) h 3]
     swap
@@ -28,7 +23,7 @@ theorem k n : a (n+1) = (12*n^2+33*n+20)/4 := by
       field_simp
       ring_nf
       positivity
-  have : 0 < s (n+1) := h.trans' (by positivity)
+  have := lt_trans (by positivity) h
   rw [a,← natCast_mul_floor_div_cancel four_ne_zero]
   congr
   simp [floor_eq_iff]

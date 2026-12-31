@@ -39,12 +39,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_191230.main := by
           · exact ⟨r, Finset.mem_univ _, by simpa using mul_lt_mul_of_pos_left ((ih _ _ _).1 hh) hr⟩
         · intro hh
           by_contra! hn
-          have eq : ∀ i, P q i * A a n (d g (θ q)) i = P q i := by
-            intro i
-            by_cases hi : 0 < P q i
-            · have he := mt (ih a (d g (θ q)) i).2 (hn i hi)
-              rw [le_antisymm (bounds _ _ _ _).2 (le_of_not_gt he),mul_one]
-            · rw [le_antisymm (le_of_not_gt hi) (hp q i),zero_mul]
+          have eq : ∀ i, P q i * A a n (d g (θ q)) i = P q i := by grind
           change ∑ i, P q i * A a n (d g (θ q)) i < 1 at hh
           simp_rw [eq,hsum] at hh
           exact lt_irrefl _ hh
@@ -55,7 +50,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_191230.main := by
       intro a g q
       exact (h a g q).eventually_lt_const (by norm_num)
     obtain ⟨N,hN⟩ := ev.exists
-    exact ⟨N,fun a g q => (crit _ _ _ _).2 (hN _ _ _)⟩
+    aesop
   · rintro ⟨L,H⟩
     have hL : 0 < L := by
       cases L with

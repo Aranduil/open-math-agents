@@ -59,10 +59,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267055.main := by
     subst hg; exact rq (k + 6) (by omega)
   obtain ⟨h0, h1, h2, h3, h4, h5⟩ : g 0 = 1 ∧ g 1 = 3 ∧ g 2 = 20 ∧ g 3 = 47 ∧ g 4 = 336 ∧ g 5 = 703 := by
     subst hg; have := v 0; have := v 1; have := v 2; norm_num at *; simp_all
-  have e : ∀ (c:ℕ) [c.AtLeastTwo] k (p : ℚ⟦X⟧), coeff k (OfNat.ofNat c * p) = OfNat.ofNat c * coeff k p :=
-    fun c _ k p => by rw [← map_ofNat C, coeff_C_mul]
-  ext k
-  rw [show ∀ g : ℚ⟦X⟧, g * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) =
-    g - 21 * (g * X ^ 2) + 84 * (g * X ^ 4) - 64 * (g * X ^ 6) by intro; ring]
-  rcases k with _|_|_|_|_|_|k <;> simp [e, coeff_mul_X_pow', coeff_X_pow, coeff_X, h0, h1, h2, h3, h4, h5, hr, -coeff_zero_eq_constantCoeff] <;> norm_num
-  ring
+  ring_nf
+  ext (_|_|_|_|_|_|k) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,h0,h1,h2,h3,h4,h5,hr] <;>
+    norm_num <;> ring

@@ -241,89 +241,64 @@ theorem count_arrays (n : ℕ) :
   exact (placements n).trans (Equiv.sigmaCongrRight fun d =>
     (axisEquiv n d.val true).prodCongr (axisEquiv n d.val false))
 
-private abbrev SpanPair := ℕ × ℕ
+-- Group walks by their first step. Sorting the side lengths gives
+-- the same list of rectangles in each of the four directions.
+private def sides (d : Dir) :=
+  let x := width d true
+  let y := width d false
+  if x ≤ y then (x,y) else (y,x)
 
-private def spans : Multiset SpanPair :=
-  ((Finset.univ.filter valid).val.map (fun d => (width d true, width d false)))
+private def tab := [(0,6)] ++ List.replicate 20 (1,3) ++
+  List.replicate 24 (1,4) ++ List.replicate 12 (1,5) ++
+  List.replicate 28 (2,2) ++ List.replicate 60 (2,3) ++
+  List.replicate 30 (2,4) ++ List.replicate 20 (3,3)
 
-/-- Width and height of the bounding rectangle of each six-move self-avoiding walk. -/
-private def spanTable : List SpanPair :=
-  List.replicate 2 ((0, 6)) ++
-  List.replicate 40 ((1, 3)) ++
-  List.replicate 48 ((1, 4)) ++
-  List.replicate 24 ((1, 5)) ++
-  List.replicate 112 ((2, 2)) ++
-  List.replicate 120 ((2, 3)) ++
-  List.replicate 60 ((2, 4)) ++
-  List.replicate 40 ((3, 1)) ++
-  List.replicate 120 ((3, 2)) ++
-  List.replicate 80 ((3, 3)) ++
-  List.replicate 48 ((4, 1)) ++
-  List.replicate 60 ((4, 2)) ++
-  List.replicate 24 ((5, 1)) ++
-  List.replicate 2 ((6, 0))
+private def cons (i : Fin 4) (v : Fin 5 → Fin 4) : Dir := Fin.cons i v
 
 set_option maxHeartbeats 6000000 in
-private theorem span_counts : spans = (spanTable : Multiset SpanPair) := by
-  decide +kernel
+private theorem spans (i : Fin 4) :
+    (univ.filter fun v => valid (cons i v)).val.map (fun v => sides (cons i v)) =
+      (tab : Multiset (ℕ × ℕ)) := by
+  fin_cases i <;> decide +kernel
 
-private def placementCount (n : ℕ) (s : SpanPair) : ℕ :=
-  (n - s.1) * (n - s.2)
+private def wt (n : ℕ) (s : ℕ × ℕ) := (n-s.1)*(n-s.2)
 
-private theorem walk_counts
-    (count : ∀ n, a n = ∑ d : Dir,
-      if valid d then (n - width d true) * (n - width d false) else 0) :
-    (a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 112 ∧ a 4 = 1248 ∧ a 5 = 4152) ∧
-    ∀ n : ℕ, 6 ≤ n → (a n : ℤ) = 780*(n:ℤ)^2 - 3960*n + 4432 := by
-  have hc (n : ℕ) : a n = (spanTable.map (placementCount n)).sum := by
-    rw [count, ← Finset.sum_filter, Finset.sum_eq_multiset_sum]
-    change ((Finset.univ.filter valid).val.map
-      ((placementCount n) ∘ fun d => (width d true, width d false))).sum = _
-    rw [← Multiset.map_map]
-    change (spans.map (placementCount n)).sum = _
-    rw [span_counts, Multiset.map_coe, Multiset.sum_coe]
-  constructor
-  · simp only [hc]
-    decide +kernel
-  intro n hn
-  rw [hc]
-  simp only [spanTable, List.map_append, List.sum_append, List.map_replicate,
-    List.sum_replicate, nsmul_eq_mul, placementCount]
-  push_cast [Nat.cast_sub (show 0 ≤ n by omega), Nat.cast_sub (show 1 ≤ n by omega),
-    Nat.cast_sub (show 2 ≤ n by omega), Nat.cast_sub (show 3 ≤ n by omega),
-    Nat.cast_sub (show 4 ≤ n by omega), Nat.cast_sub (show 5 ≤ n by omega), Nat.cast_sub hn]
-  ring
-
-open PowerSeries
-
-private theorem finish (a : ℕ → ℕ)
-    (small : a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 112 ∧ a 4 = 1248 ∧ a 5 = 4152)
-    (large : ∀ n : ℕ, 6 ≤ n → (a n : ℤ) = 780*(n : ℤ)^2 - 3960*(n : ℤ) + 4432) :
-    (mk (fun n => (a n : ℤ)) * (1-X)^3 =
-      4*X^3*(28+228*X+186*X^2-18*X^3-29*X^4-5*X^5)) ∧
-    ∀ n : ℕ, 8 < n → (a n : ℤ) = 3*a (n-1) - 3*a (n-2) + a (n-3) := by
-  have recurrence (n : ℕ) (hn : 8 < n) :
-      (a n : ℤ) = 3*a (n-1) - 3*a (n-2) + a (n-3) := by
-    simp (disch := omega) only [large, Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
-    ring
-  refine ⟨?_, recurrence⟩
-  let S := mk (fun n => (a n : ℤ))
-  change S*(1-X)^3 = _
-  rw [show S*(1-X)^3 = S - C 3*(S*X^1) + C 3*(S*X^2) - S*X^3 by
-        simp only [map_ofNat]; ring,
-      show (4*X^3*(28+228*X+186*X^2-18*X^3-29*X^4-5*X^5) : ℤ⟦X⟧) =
-        C 112*X^3 + C 912*X^4 + C 744*X^5 - C 72*X^6 - C 116*X^7 - C 20*X^8 by
-        simp only [map_ofNat]; ring]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_C, S, coeff_mk]
-  by_cases hn : n ≤ 8
-  · obtain ⟨h0,h1,h2,h3,h4,h5⟩ := small
-    interval_cases n <;> norm_num [h0,h1,h2,h3,h4,h5,large]
-  · simp (disch := omega) only [if_pos, if_neg, add_zero, sub_zero]
-    linarith [recurrence n (by omega)]
+private lemma count (n : ℕ) : a n = 4*(tab.map (wt n)).sum := by
+  have e (d : Dir) : (n-width d true)*(n-width d false) = wt n (sides d) := by
+    dsimp only [wt,sides]
+    split <;> simp [mul_comm]
+  rw [count_arrays,← (Fin.consEquiv (fun _ => Fin 4)).sum_comp,Fintype.sum_prod_type]
+  simp_rw [e]
+  trans ∑ _ : Fin 4, (tab.map (wt n)).sum
+  · refine sum_congr rfl fun i _ => ?_
+    rw [← sum_filter,sum_eq_multiset_sum]
+    change ((univ.filter fun v => valid (cons i v)).val.map ((wt n) ∘ fun v => sides (cons i v))).sum = _
+    rw [← Multiset.map_map,spans,Multiset.map_coe,Multiset.sum_coe]
+  · simp
 
 end A188152Proof
 
+open A188152Proof PowerSeries OMA.S_oeis_a188152 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a188152.main := by
-  obtain ⟨hs, hp⟩ := A188152Proof.walk_counts A188152Proof.count_arrays
-  exact A188152Proof.finish _ hs hp
+  have large (n : ℕ) (hn : 6 ≤ n) : (a n:ℤ) = 780*(n:ℤ)^2 - 3960*n + 4432 := by
+    rw [count]
+    simp only [tab,List.map_append,List.sum_append,List.map_replicate,List.map_cons,
+      List.map_nil,List.sum_cons,List.sum_nil,List.sum_replicate,nsmul_eq_mul,wt]
+    simp (disch := omega) only [Nat.cast_add,Nat.cast_mul,Nat.cast_sub,Nat.cast_ofNat,Nat.cast_zero,Nat.cast_one]
+    ring
+  have recu (n : ℕ) (h : 8<n) : (a n:ℤ)=3*a (n-1)-3*a (n-2)+a (n-3) := by
+    simp (disch := omega) only [large,Nat.cast_sub,Nat.cast_ofNat,Nat.cast_one]
+    ring
+  refine ⟨?_,recu⟩
+  ring_nf
+  ext n
+  simp only [map_add,map_sub,map_neg,←map_ofNat C,coeff_X_pow,coeff_mul_X_pow',coeff_mul_C,
+    coeff_C_mul,coeff_mk]
+  by_cases hn : 8<n
+  · obtain ⟨k,rfl⟩ : ∃ k,n=k+9 := ⟨n-9,by omega⟩
+    have e := recu _ hn
+    simp only [Nat.reduceSubDiff] at e
+    simp only [coeff_succ_mul_X,coeff_mk]
+    simp (disch := omega) only [if_pos,if_neg,mul_zero,add_zero,sub_zero,Nat.reduceSubDiff]
+    linear_combination e
+  · interval_cases n <;> simp only [coeff_succ_mul_X,coeff_mk,coeff_zero_mul_X,count] <;> decide +kernel

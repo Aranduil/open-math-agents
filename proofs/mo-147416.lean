@@ -2,6 +2,7 @@ import OMAStatements.S_mo_147416
 
 open Polynomial Matrix OMA.S_mo_147416
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/cba4988e2d02ef84c53a0880f53a85db91f22d53/proofs/mo-147416.lean
 namespace Spec147416
 
 theorem charpoly_neg_eq {n : Type} [Fintype n] [DecidableEq n] (M : Matrix n n ℤ) :
@@ -78,30 +79,17 @@ theorem orig_charpoly : (original first).charpoly = (original second).charpoly :
   rw [hU, Matrix.charpoly_map, Matrix.charpoly_map] at h
   exact Polynomial.map_injective _ (Int.castRingHom ℚ).injective_int h.symm
 
-theorem reach_first (v : V) : (graph first).Reachable 0 v := by
-  fin_cases v
-  · rfl
-  all_goals exact SimpleGraph.Adj.reachable (by change edge first _ _ = true; decide)
-
-theorem reach_second (v : V) : (graph second).Reachable 0 v := by
-  have a02 : (graph second).Adj 0 2 := by change edge second 0 2 = true; decide
-  have a03 : (graph second).Adj 0 3 := by change edge second 0 3 = true; decide
-  have a05 : (graph second).Adj 0 5 := by change edge second 0 5 = true; decide
-  have a21 : (graph second).Adj 2 1 := by change edge second 2 1 = true; decide
-  have a14 : (graph second).Adj 1 4 := by change edge second 1 4 = true; decide
-  fin_cases v
-  · rfl
-  · exact a02.reachable.trans a21.reachable
-  · exact a02.reachable
-  · exact a03.reachable
-  · exact (a02.reachable.trans a21.reachable).trans a14.reachable
-  · exact a05.reachable
-
-theorem conn_first : (graph first).Connected :=
-  SimpleGraph.Connected.mk (fun u v => (reach_first u).symm.trans (reach_first v))
-
-theorem conn_second : (graph second).Connected :=
-  SimpleGraph.Connected.mk (fun u v => (reach_second u).symm.trans (reach_second v))
+/-- Two steps from a center suffice, allowing either step to stay put. -/
+theorem connected_of_center (es : Edges) (c : V)
+    (h : ∀ v : V, ∃ u : V, (u = c ∨ edge es c u = true) ∧ (v = u ∨ edge es u v = true)) :
+    (graph es).Connected := by
+  have reach {x y : V} (hxy : y = x ∨ edge es x y = true) : (graph es).Reachable x y := by
+    rcases hxy with rfl | hxy
+    · rfl
+    · exact SimpleGraph.Adj.reachable hxy
+  refine (SimpleGraph.connected_iff_exists_forall_reachable _).mpr ⟨c, fun v => ?_⟩
+  obtain ⟨u, hcu, huv⟩ := h v
+  exact (reach hcu).trans (reach huv)
 
 theorem tr1 : (firstConstruction first * firstConstruction first).trace ≠
     (firstConstruction second * firstConstruction second).trace := by decide +kernel
@@ -114,5 +102,6 @@ end Spec147416
 open Spec147416
 
 theorem OMA.solution : type_of% @OMA.S_mo_147416.main :=
-  ⟨conn_first, conn_second, by decide, orig_charpoly,
+  ⟨connected_of_center first 0 (by decide), connected_of_center second 2 (by decide),
+    by decide, orig_charpoly,
     fun h => tr1 (trace_sq_eq h), fun h => tr2 (trace_sq_eq h)⟩

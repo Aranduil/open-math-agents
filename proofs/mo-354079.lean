@@ -1,200 +1,140 @@
 import OMAStatements.S_mo_354079
+import Mathlib
+-- Credit: @pankajarm
 
-open OMA.S_mo_354079
-open Polynomial
-open scoped IntermediateField
+open Polynomial IntermediateField
 
-lemma nonsq_2190153 : ¬ IsSquare (2190153 : ℕ) := by
-  rintro ⟨r, hr⟩
-  have h1 : r ≤ 1479 ∨ 1480 ≤ r := by omega
-  rcases h1 with h | h
-  · nlinarith
-  · nlinarith
+namespace OMA.X354079
 
-lemma no_galois_cubic {K : Type*} [Field K] [CharZero K] [Algebra ℚ K] [FiniteDimensional ℚ K]
-    [IsGalois ℚ K] (hdeg : Module.finrank ℚ K = 3) (a b c : K) (hab : a ≠ b) (hbc : b ≠ c)
-    (hca : c ≠ a)
-    (hall : ∀ x : K, x ^ 3 + 7 * x ^ 2 - 66 * x - 219 = 0 → x = a ∨ x = b ∨ x = c)
-    (h1 : a + b + c = -7) (h2 : a * b + b * c + c * a = -66) (h3 : a * b * c = 219) :
-    False := by
-  obtain ⟨δ, hδ⟩ : ∃ δ : K, δ = (a - b) * (b - c) * (c - a) := ⟨_, rfl⟩
-  have hδ0 : δ ≠ 0 := by
-    rw [hδ]
-    exact mul_ne_zero (mul_ne_zero (sub_ne_zero.mpr hab) (sub_ne_zero.mpr hbc))
-      (sub_ne_zero.mpr hca)
-  have hδ2 : δ ^ 2 = 2190153 := by
-    have : δ ^ 2 = (a + b + c) ^ 2 * (a * b + b * c + c * a) ^ 2
-        - 4 * (a * b + b * c + c * a) ^ 3 - 4 * (a + b + c) ^ 3 * (a * b * c)
-        + 18 * (a + b + c) * (a * b + b * c + c * a) * (a * b * c) - 27 * (a * b * c) ^ 2 := by
-      rw [hδ]; ring
-    rw [this, h1, h2, h3]; norm_num
-  have hcard : Nat.card (K ≃ₐ[ℚ] K) = 3 := by
-    rw [IsGalois.card_aut_eq_finrank]; exact hdeg
-  have hfin : Finite (K ≃ₐ[ℚ] K) := Nat.finite_of_card_ne_zero (by omega)
-  have hra : a ^ 3 + 7 * a ^ 2 - 66 * a - 219 = 0 := by linear_combination a ^ 2 * h1 - a * h2 + h3
-  have hrb : b ^ 3 + 7 * b ^ 2 - 66 * b - 219 = 0 := by linear_combination b ^ 2 * h1 - b * h2 + h3
-  have hrc : c ^ 3 + 7 * c ^ 2 - 66 * c - 219 = 0 := by linear_combination c ^ 2 * h1 - c * h2 + h3
-  have hfix : ∀ σ : K ≃ₐ[ℚ] K, σ δ = δ := by
-    intro σ
-    have hσ : ∀ x : K, x ^ 3 + 7 * x ^ 2 - 66 * x - 219 = 0 →
-        (σ x = a ∨ σ x = b ∨ σ x = c) := by
-      intro x hx
-      apply hall
-      have h7 : σ (7 : K) = 7 := map_ofNat σ 7
-      have h66 : σ (66 : K) = 66 := map_ofNat σ 66
-      have h219 : σ (219 : K) = 219 := map_ofNat σ 219
-      have := congrArg σ hx
-      simpa [h7, h66, h219] using this
-    have ha := hσ a hra
-    have hb := hσ b hrb
-    have hc := hσ c hrc
-    have hσδ : σ δ = (σ a - σ b) * (σ b - σ c) * (σ c - σ a) := by
-      rw [hδ]; simp
-    have hsign : σ δ = δ ∨ σ δ = -δ := by
-      rcases ha with ha | ha | ha <;> rcases hb with hb | hb | hb <;>
-        rcases hc with hc | hc | hc <;>
-      first
-        | (exfalso; apply hab; apply σ.injective; rw [ha, hb]; done)
-        | (exfalso; apply hbc; apply σ.injective; rw [hb, hc]; done)
-        | (exfalso; apply hca; apply σ.injective; rw [hc, ha]; done)
-        | (left; rw [hσδ, ha, hb, hc, hδ]; done)
-        | (left; rw [hσδ, ha, hb, hc, hδ]; ring1)
-        | (right; rw [hσδ, ha, hb, hc, hδ]; ring1)
-    have hpow : σ ^ 3 = 1 := by
-      have := pow_card_eq_one' (G := K ≃ₐ[ℚ] K) (x := σ)
-      rwa [hcard] at this
-    rcases hsign with h | h
-    · exact h
-    · exfalso
-      have h3' : (σ ^ 3) δ = δ := by rw [hpow]; rfl
-      have h4 : (σ ^ 3) δ = -δ := by
-        simp [pow_succ, AlgEquiv.mul_apply, h]
-      rw [h4] at h3'
-      have h2δ : (2 : K) * δ = 0 := by linear_combination (-1 : K) * h3'
-      rcases mul_eq_zero.mp h2δ with h | h
-      · exact two_ne_zero h
-      · exact hδ0 h
-  have hbot : δ ∈ (⊥ : IntermediateField ℚ K) := (IsGalois.mem_bot_iff_fixed δ).mpr hfix
-  rw [IntermediateField.mem_bot] at hbot
-  obtain ⟨q, hq⟩ := hbot
-  have hq2 : q ^ 2 = (2190153 : ℚ) := by
-    apply (algebraMap ℚ K).injective
-    simp [map_pow, hq, hδ2]
-  have : IsSquare (2190153 : ℚ) := ⟨q, by rw [← hq2]; ring⟩
-  exact nonsq_2190153 (Rat.isSquare_ofNat_iff.mp this)
-
-lemma g_no_rat_root (q : ℚ) : q ^ 3 + 7 * q ^ 2 - 66 * q - 219 ≠ 0 := by
-  intro hq
-  have hint : IsIntegral ℤ q := by
-    refine ⟨X ^ 3 + 7 * X ^ 2 - 66 * X - 219, ?_, ?_⟩
-    · monicity!
-    · simp [hq]
-  obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  have hz' : (z : ℚ) ^ 3 + 7 * (z : ℚ) ^ 2 - 66 * z - 219 = 0 := by
-    have : algebraMap ℤ ℚ z = z := rfl
-    rw [this] at hz
-    rw [hz]; exact hq
-  have hzi : z ^ 3 + 7 * z ^ 2 - 66 * z - 219 = 0 := by exact_mod_cast hz'
-  obtain ⟨k, hk⟩ := Int.even_mul_succ_self z
-  have : z ^ 3 + 7 * z ^ 2 - 66 * z - 219 = 2 * (z * k + 3 * z ^ 2 - 33 * z) - 219 := by
-    linear_combination z * hk
-  rw [this] at hzi
-  omega
-
-lemma not_in_cyclo (α : ℂ) (hα : α ^ 3 + 7 * α ^ 2 - 66 * α - 219 = 0) (n : ℕ) [NeZero n]
-    (L : IntermediateField ℚ ℂ) [IsCyclotomicExtension {n} ℚ L] : α ∉ L := by
-  intro hαL
-  set g : ℚ[X] := X ^ 3 + 7 * X ^ 2 - 66 * X - 219 with hg
-  have hgm : g.Monic := by rw [hg]; monicity!
-  have hgd : g.natDegree = 3 := by rw [hg]; compute_degree!
-  have hgirr : Irreducible g := by
-    rw [hgm.irreducible_iff_roots_eq_zero_of_degree_le_three (by omega) (by omega)]
-    rw [Multiset.eq_zero_iff_forall_notMem]
-    intro q hq
-    rw [mem_roots hgm.ne_zero] at hq
-    apply g_no_rat_root q
-    simpa [hg, IsRoot] using hq
-  have hgα : aeval α g = 0 := by
-    simp only [hg, map_sub, map_add, map_mul, map_pow, aeval_X, map_ofNat]
-    linear_combination hα
-  have hmin : minpoly ℚ α = g := (minpoly.eq_of_irreducible_of_monic hgirr hgα hgm).symm
-  have hint : IsIntegral ℚ α := ⟨g, hgm, by rwa [← aeval_def]⟩
-  have hLab : IsAbelianGalois ℚ L := IsCyclotomicExtension.isAbelianGalois {n} ℚ L
-  have hKL : ℚ⟮α⟯ ≤ L := IntermediateField.adjoin_simple_le_iff.mpr hαL
-  have : IsAbelianGalois ℚ ℚ⟮α⟯ := by
-    have := hLab
-    exact IsAbelianGalois.of_algHom (K := ℚ) (L := ℚ⟮α⟯) (M := ↥L) (IntermediateField.inclusion hKL)
-  have : FiniteDimensional ℚ ℚ⟮α⟯ := IntermediateField.adjoin.finiteDimensional hint
-  have hfr : Module.finrank ℚ ℚ⟮α⟯ = 3 := by
-    rw [IntermediateField.adjoin.finrank hint, hmin, hgd]
-  set α' : ℚ⟮α⟯ := IntermediateField.AdjoinSimple.gen ℚ α with hα'def
-  have hα' : α' ^ 3 + 7 * α' ^ 2 - 66 * α' - 219 = 0 := by
-    apply (algebraMap ℚ⟮α⟯ ℂ).injective
-    simp only [map_sub, map_add, map_mul, map_pow, hα'def,
-      IntermediateField.AdjoinSimple.algebraMap_gen, map_ofNat, map_zero]
-    exact hα
-  have hminK : minpoly ℚ α' = g := (IntermediateField.minpoly_gen ℚ α).trans hmin
-  have hsplit : Splits (g.map (algebraMap ℚ ℚ⟮α⟯)) := by
-    rw [← hminK]; exact Normal.splits inferInstance α'
-  have hgK : g.map (algebraMap ℚ ℚ⟮α⟯) = X ^ 3 + 7 * X ^ 2 - 66 * X - 219 := by simp [hg]
-  have hgKm : (g.map (algebraMap ℚ ℚ⟮α⟯)).Monic := hgm.map _
-  have hcardr : (g.map (algebraMap ℚ ℚ⟮α⟯)).roots.card = 3 := by
-    rw [← hsplit.natDegree_eq_card_roots, natDegree_map, hgd]
-  have hsep0 : (minpoly ℚ α').Separable := Algebra.IsSeparable.isSeparable ℚ α'
-  rw [hminK] at hsep0
-  have hnodup := nodup_roots (hsep0.map (f := algebraMap ℚ ℚ⟮α⟯))
-  have hroots := hsplit.eq_prod_roots_of_monic hgKm
-  obtain ⟨a, b, c, habc⟩ := Multiset.card_eq_three.mp hcardr
-  rw [habc] at hnodup hroots
-  rw [hgK] at hroots
-  have hab : a ≠ b := by intro h; rw [h] at hnodup; simp at hnodup
-  have hbc : b ≠ c := by intro h; rw [h] at hnodup; simp at hnodup
-  have hca : c ≠ a := by intro h; rw [h] at hnodup; simp at hnodup
-  have hev : ∀ x : ℚ⟮α⟯, x ^ 3 + 7 * x ^ 2 - 66 * x - 219 = (x - a) * ((x - b) * (x - c)) := by
-    intro x
-    have := congrArg (eval x) hroots
-    simp [Multiset.insert_eq_cons] at this
-    linear_combination this
-  have e0 := hev 0
-  have e1 := hev 1
-  have em := hev (-1)
-  have h3 : a * b * c = 219 := by linear_combination e0
-  have h1 : a + b + c = -7 := by linear_combination (1 / 2 : ℚ⟮α⟯) * e1 + (1 / 2 : ℚ⟮α⟯) * em - h3
-  have h2 : a * b + b * c + c * a = -66 := by
-    linear_combination (-1 / 2 : ℚ⟮α⟯) * e1 + (1 / 2 : ℚ⟮α⟯) * em
-  have hall : ∀ x : ℚ⟮α⟯, x ^ 3 + 7 * x ^ 2 - 66 * x - 219 = 0 → x = a ∨ x = b ∨ x = c := by
-    intro x hx
-    rw [hev x] at hx
-    rcases mul_eq_zero.mp hx with h | h
-    · exact Or.inl (sub_eq_zero.mp h)
-    · rcases mul_eq_zero.mp h with h | h
-      · exact Or.inr (Or.inl (sub_eq_zero.mp h))
-      · exact Or.inr (Or.inr (sub_eq_zero.mp h))
-  exact no_galois_cubic hfr a b c hab hbc hca hall h1 h2 h3
-
-theorem OMA.solution : type_of% @OMA.S_mo_354079.main := by
-  have hd : (X ^ 3 + 7 * X ^ 2 - 66 * X - 219 : ℂ[X]).degree = 3 := by compute_degree!
-  obtain ⟨α, hα⟩ := IsAlgClosed.exists_root (X ^ 3 + 7 * X ^ 2 - 66 * X - 219 : ℂ[X])
-    (by rw [hd]; norm_num)
-  have hα' : α ^ 3 + 7 * α ^ 2 - 66 * α - 219 = 0 := by simpa [IsRoot] using hα
-  refine ⟨α, ⟨![α ^ 2 - 9 * α - 73, 3 * (α ^ 2 - 9 * α - 73), 3 * (α ^ 2 - 9 * α - 73),
-    4 * (α ^ 2 - 9 * α - 73), 5 * (α ^ 2 - 9 * α - 73), α * (α ^ 2 - 9 * α - 73),
-    α * (3 * α + 87), α * (10 * α - 53)], ?_, ?_⟩, ?_⟩
-  · intro h
-    have h6 : α * (3 * α + 87) = 0 := by simpa using congrFun h 6
-    have h7 : α * (10 * α - 53) = 0 := by simpa using congrFun h 7
-    have hne : α ≠ 0 := by
-      intro h0
-      rw [h0] at hα'
-      norm_num at hα'
-    have h6' := (mul_eq_zero.mp h6).resolve_left hne
-    have h7' := (mul_eq_zero.mp h7).resolve_left hne
-    have : (1029 : ℂ) = 0 := by linear_combination 10 * h6' - 3 * h7'
+lemma cubic_no_rat_root (q : ℚ) : q^3 + 7*q^2 - 66*q - 219 ≠ 0 := by
+  intro h
+  have hd : (q.den : ℚ) ≠ 0 := by positivity
+  have hq : q = q.num / q.den := (Rat.num_div_den q).symm
+  have key : (q.num : ℚ)^3 + 7*q.num^2*q.den - 66*q.num*q.den^2 - 219*q.den^3 = 0 := by
+    rw [hq] at h; field_simp at h; linear_combination h
+  have key' : (q.num)^3 + 7*q.num^2*(q.den:ℤ) - 66*q.num*(q.den:ℤ)^2 - 219*(q.den:ℤ)^3 = 0 := by
+    exact_mod_cast key
+  have hcop := q.reduced
+  have h2 := congrArg (Int.cast : ℤ → ZMod 2) key'
+  push_cast at h2
+  have hnot : ¬ ((q.num : ZMod 2) = 0 ∧ ((q.den : ℤ) : ZMod 2) = 0) := by
+    rintro ⟨h1, h3⟩
+    rw [ZMod.intCast_zmod_eq_zero_iff_dvd] at h1 h3
+    have h1' : 2 ∣ q.num.natAbs := Int.natCast_dvd.mp h1
+    have h3' : 2 ∣ q.den := by exact_mod_cast h3
+    have := Nat.dvd_gcd h1' h3'
+    rw [hcop] at this
     norm_num at this
+  push_cast at hnot
+  generalize (q.num : ZMod 2) = x at h2 hnot
+  generalize (q.den : ZMod 2) = y at h2 hnot
+  revert x y; decide
+
+lemma no_rat_sqrt (q : ℚ) : q^2 ≠ 2190153 := by
+  intro h
+  have : IsSquare ((2190153 : ℕ) : ℚ) := ⟨q, by push_cast; rw [← h]; ring⟩
+  rw [Rat.isSquare_natCast_iff] at this
+  obtain ⟨r, hr⟩ := this
+  rcases le_or_gt r 1479 with h1 | h1
+  · have : r * r ≤ 1479 * 1479 := Nat.mul_le_mul h1 h1
+    omega
+  · have : 1480 * 1480 ≤ r * r := Nat.mul_le_mul h1 h1
+    omega
+
+theorem mainThm : type_of% @OMA.S_mo_354079.main := by
+  obtain ⟨α, hα⟩ : ∃ α : ℂ, α^3 + 7*α^2 - 66*α - 219 = 0 := by
+    have hdeg : (X^3 + 7 * X^2 - 66 * X - 219 : ℂ[X]).degree = 3 := by compute_degree!
+    obtain ⟨z, hz⟩ := Complex.exists_root (f := (X^3 + 7 * X^2 - 66 * X - 219 : ℂ[X]))
+      (by rw [hdeg]; norm_num)
+    exact ⟨z, by simpa [IsRoot] using hz⟩
+  refine ⟨α, ⟨![α^2 - 9*α - 73, 3*(α^2 - 9*α - 73), 3*(α^2 - 9*α - 73), 4*(α^2 - 9*α - 73),
+      5*(α^2 - 9*α - 73), α*(α^2 - 9*α - 73), 3*α^2 + 87*α, 10*α^2 - 53*α], ?_, ?_⟩, ?_⟩
+  · intro hv
+    have h0 := congrFun hv 0
+    have h6 := congrFun hv 6
+    simp at h0 h6
+    have : α * (3 * α + 87) = 0 := by linear_combination h6
+    rcases mul_eq_zero.mp this with h | h
+    · rw [h] at h0; norm_num at h0
+    · have : α = -29 := by linear_combination h / 3
+      rw [this] at h0; norm_num at h0
   · ext i
-    fin_cases i
-    all_goals simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ]
-    all_goals first | ring1 | linear_combination (-(α - 20)) * hα'
-  · intro n _ L hL
-    have := hL
-    exact not_in_cyclo α hα' n L
+    fin_cases i <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_eight] <;>
+      first | ring1 | linear_combination (20 - α) * hα
+  · intro n _ L hL hαL
+    have hAL : IsAbelianGalois ℚ L := IsCyclotomicExtension.isAbelianGalois {n} ℚ L
+    have hKL : ℚ⟮α⟯ ≤ L := IntermediateField.adjoin_simple_le_iff.mpr hαL
+    have : IsAbelianGalois ℚ ℚ⟮α⟯ := by
+      have := @IsAbelianGalois.of_algHom ℚ ℚ⟮α⟯ L _ _ _ _ _ (IntermediateField.inclusion hKL)
+      exact this
+    have : Normal ℚ ℚ⟮α⟯ := inferInstance
+    set p : ℚ[X] := X^3 + 7 * X^2 - 66 * X - 219 with hpdef
+    have hpdeg : p.natDegree = 3 := by rw [hpdef]; compute_degree!
+    have hp_irr : Irreducible p := by
+      apply irreducible_of_degree_le_three_of_not_isRoot
+      · rw [hpdeg]; decide
+      · intro x hx
+        exact cubic_no_rat_root x (by simpa [hpdef, IsRoot] using hx)
+    have hp_monic : p.Monic := by rw [hpdef]; monicity!
+    have hpα : aeval α p = 0 := by
+      rw [hpdef]
+      simp only [map_sub, map_add, map_mul, map_pow, aeval_X, map_ofNat]
+      linear_combination hα
+    have hαint : IsIntegral ℚ α := ⟨p, hp_monic, by rw [← aeval_def]; exact hpα⟩
+    have hmin : minpoly ℚ α = p := (minpoly.eq_of_irreducible_of_monic hp_irr hpα hp_monic).symm
+    have : FiniteDimensional ℚ ℚ⟮α⟯ := adjoin.finiteDimensional hαint
+    have hfin : Module.finrank ℚ ℚ⟮α⟯ = 3 := by
+      rw [IntermediateField.adjoin.finrank hαint, hmin, hpdeg]
+    obtain ⟨a, ha_def⟩ : ∃ a : ℚ⟮α⟯, a = IntermediateField.AdjoinSimple.gen ℚ α := ⟨_, rfl⟩
+    have hmina : minpoly ℚ a = p := by rw [← minpoly.algebraMap_eq (algebraMap ℚ⟮α⟯ ℂ).injective, ha_def,
+      AdjoinSimple.algebraMap_gen, hmin]
+    have ha : a^3 + 7*a^2 - 66*a - 219 = 0 := by
+      have h := minpoly.aeval ℚ a
+      rw [hmina, hpdef] at h
+      simp only [map_sub, map_add, map_mul, map_pow, aeval_X, map_ofNat] at h
+      exact h
+    have hsplit := Normal.splits (inferInstance : Normal ℚ ℚ⟮α⟯) a
+    rw [hmina] at hsplit
+    set q : (ℚ⟮α⟯)[X] := X^2 + (7 + C a) * X + (C a^2 + 7 * C a - 66) with hqdef
+    have hC : (C a)^3 + 7 * (C a)^2 - 66 * C a - 219 = (0 : (ℚ⟮α⟯)[X]) := by
+      have := congrArg (C : ℚ⟮α⟯ → (ℚ⟮α⟯)[X]) ha
+      simp only [map_sub, map_add, map_mul, map_pow, map_ofNat, C_0] at this
+      exact this
+    have hmap : p.map (algebraMap ℚ ℚ⟮α⟯) = q * (X - C a) := by
+      rw [hpdef, hqdef]; simp
+      linear_combination hC
+    have hq0 : p.map (algebraMap ℚ ℚ⟮α⟯) ≠ 0 := by
+      rw [Polynomial.map_ne_zero_iff (algebraMap ℚ ℚ⟮α⟯).injective]
+      exact hp_monic.ne_zero
+    have hqs : Splits q := hsplit.of_dvd hq0 ⟨X - C a, hmap⟩
+    have hqdeg : q.degree = 2 := by rw [hqdef]; compute_degree!
+    obtain ⟨r, hr⟩ := hqs.exists_eval_eq_zero (by rw [hqdeg]; norm_num)
+    have hr' : r^2 + (7 + a) * r + (a^2 + 7*a - 66) = 0 := by
+      rw [hqdef] at hr; simpa using hr
+    set γ : ℚ⟮α⟯ := (2*r + 7 + a) * (3*a^2 + 14*a - 66) with hγdef
+    have hγ : γ^2 = 2190153 := by
+      rw [hγdef]
+      linear_combination (36*a^4 + 336*a^3 - 800*a^2 - 7392*a + 17424) * hr' +
+        (-27*a^3 - 189*a^2 + 1782*a + 3775) * ha
+    have hγint : IsIntegral ℚ γ := .of_finite ℚ γ
+    have hdvd3 : (minpoly ℚ γ).natDegree ∣ 3 := hfin ▸ minpoly.degree_dvd hγint
+    have hdvd2 : minpoly ℚ γ ∣ (X^2 - 2190153 : ℚ[X]) :=
+      minpoly.dvd ℚ γ (by simp only [map_sub, map_pow, aeval_X, map_ofNat, hγ, sub_self])
+    have hle : (minpoly ℚ γ).natDegree ≤ 2 := by
+      have h1 := Polynomial.natDegree_le_of_dvd hdvd2 (by
+        intro h0; have := congrArg (Polynomial.eval 0) h0; simp at this)
+      have h2 : (X^2 - 2190153 : ℚ[X]).natDegree = 2 := by compute_degree!
+      omega
+    have h1 : (minpoly ℚ γ).natDegree = 1 := by
+      have hpos := minpoly.natDegree_pos hγint
+      have := Nat.le_of_dvd (by norm_num) hdvd3
+      interval_cases h : (minpoly ℚ γ).natDegree <;> simp_all
+    obtain ⟨q0, hq0⟩ := minpoly.natDegree_eq_one_iff.mp h1
+    apply no_rat_sqrt q0
+    apply (algebraMap ℚ ℚ⟮α⟯).injective
+    rw [map_pow, hq0, hγ, map_ofNat]
+
+end OMA.X354079
+
+theorem OMA.solution : type_of% @OMA.S_mo_354079.main := OMA.X354079.mainThm

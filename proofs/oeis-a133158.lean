@@ -10,12 +10,8 @@ Proof. Write BT for the binomial transform and f(k) = C(2k,k).
    alpha U(n+1) + (beta-alpha) U(n) = gamma V(n+1) + (delta-gamma) V(n), because
    BT g (n+1) = BT g n + BT (g(.+1)) n. Applied twice: 4 a(n+1) - 6 a(n) = 3 c(n+1) - 6 c(n),
    where c is the second binomial transform of f.
-3. Also BT (k g(k)) (n+1) = (n+1) BT (g(.+1)) n. From (k+1) f(k+1) = (4k+2) f(k) this gives
-   (n+2) f1(n+2) = (6n+9) f1(n+1) - 5(n+1) f1(n) for f1 = BT f, and one more transform gives a
-   third-order relation for c whose difference form proves, by induction from c(0..2) = 1, 4, 18,
-   (n+2) c(n+2) = (8n+12) c(n+1) - 12(n+1) c(n).
-4. Twice the target recurrence is an explicit combination of step 2 at n, n+1, n+2 and step 3 at
-   n, n+1.
+3. BT preserves a three-term recurrence with linear coefficients.
+   Transform its parameters twice, then eliminate the auxiliary sequence.
 -/
 namespace A133158Aux
 open OMA.S_oeis_a133158 Finset
@@ -33,11 +29,9 @@ theorem bt_mul (g : ℕ → ℤ) (n : ℕ) :
   rw [sum_range_succ', mul_sum]
   simp only [Nat.cast_zero, zero_mul, mul_zero, add_zero]
   refine sum_congr rfl fun k _ => ?_
-  have h := Nat.add_one_mul_choose_eq n k
-  have h' : ((n + 1 : ℕ) : ℤ) * (n.choose k : ℤ) = ((n + 1).choose (k + 1) : ℤ) * ((k + 1 : ℕ) : ℤ) := by
-    exact_mod_cast h
-  push_cast at h' ⊢
-  linear_combination (g (k + 1)) * h'.symm
+  have h := congrArg (Nat.cast : ℕ → ℤ) (Nat.add_one_mul_choose_eq n k)
+  push_cast at h ⊢
+  linear_combination g (k+1)*h.symm
 
 theorem bt_lin (g h : ℕ → ℤ) (x y : ℤ) (n : ℕ) :
     binomialTransform (fun k => x * g k + y * h k) n =
@@ -56,16 +50,6 @@ theorem lift1 (u v : ℕ → ℤ) (α β γ δ : ℤ)
   linear_combination e
 
 def f (k : ℕ) : ℤ := ((2 * k).choose k : ℤ)
-
-theorem f_rel (k : ℕ) : ((k : ℤ) + 1) * f (k + 1) = 4 * ((k : ℤ) * f k) + 2 * f k := by
-  have h := Nat.succ_mul_centralBinom_succ k
-  simp only [Nat.centralBinom_eq_two_mul_choose] at h
-  unfold f
-  have h' : ((k + 1 : ℕ) : ℤ) * ((2 * (k + 1)).choose (k + 1) : ℤ) =
-      2 * (2 * (k : ℤ) + 1) * ((2 * k).choose k : ℤ) := by exact_mod_cast h
-  push_cast at h'
-  linear_combination h'
-
 
 def F (n : ℕ) : ℤ := ∑ k ∈ Finset.range (n + 1), (-1) ^ k * ((n + k).choose k : ℤ)
 
@@ -124,59 +108,45 @@ theorem bt_shift (g : ℕ → ℤ) (m : ℕ) :
     binomialTransform (fun k => g (k + 1)) m = binomialTransform g (m + 1) - binomialTransform g m := by
   rw [bt_succ g m]; ring
 
-theorem bt_k (g : ℕ → ℤ) (m : ℕ) :
-    binomialTransform (fun k => (k : ℤ) * g k) (m + 1) =
-      ((m : ℤ) + 1) * (binomialTransform g (m + 1) - binomialTransform g m) := by
-  rw [bt_mul, bt_shift]
-
-theorem bt_add (g h : ℕ → ℤ) (n : ℕ) :
-    binomialTransform (fun k => g k + h k) n = binomialTransform g n + binomialTransform h n := by
-  simpa using bt_lin g h 1 1 n
-
-theorem bt_smul (x : ℤ) (g : ℕ → ℤ) (n : ℕ) :
-    binomialTransform (fun k => x * g k) n = x * binomialTransform g n := by
-  simpa using bt_lin g g x 0 n
-
 def f1 (n : ℕ) : ℤ := binomialTransform f n
 def b1 (n : ℕ) : ℤ := binomialTransform b n
 def c (n : ℕ) : ℤ := binomialTransform f1 n
 
-theorem f1_rel (n : ℕ) :
-    ((n : ℤ) + 2) * f1 (n + 2) = (6 * (n : ℤ) + 9) * f1 (n + 1) - 5 * ((n : ℤ) + 1) * f1 n := by
-  have e := congrArg (fun G => binomialTransform G (n + 1)) (funext f_rel)
-  have hl : (fun k : ℕ => ((k : ℤ) + 1) * f (k + 1)) = fun k => (fun j : ℕ => (j : ℤ) * f j) (k + 1) := by
-    funext k; push_cast; ring
-  rw [hl, bt_shift (fun j : ℕ => (j : ℤ) * f j),
-    bt_add (fun x => 4 * ((x : ℤ) * f x)) (fun x => 2 * f x),
-    bt_smul 4 (fun x => (x : ℤ) * f x), bt_smul 2 f, bt_k f (n + 1), bt_k f n] at e
-  unfold f1
-  push_cast at e
-  linear_combination e
+def law (u : ℕ → ℤ) (A B D : ℤ) := ∀ j : ℕ,
+  ((j+1:ℕ):ℤ)*u (j+1) = A*((j:ℤ)*u j)+B*u j+D*((j:ℤ)*u (j-1))
 
-theorem c_rel3 (n : ℕ) :
-    binomialTransform (fun k => (fun j : ℕ => (j : ℤ) * f1 j) (k + 2)) (n + 1) =
-      binomialTransform (fun k => 6 * (fun j : ℕ => (j : ℤ) * f1 j) (k + 1) + 3 * f1 (k + 1) +
-        (-5) * (fun j : ℕ => (j : ℤ) * f1 j) k + (-5) * f1 k) (n + 1) := by
-  congr 1; funext k
-  have := f1_rel k
-  push_cast; linear_combination this
+theorem liftLaw {u : ℕ → ℤ} {A B D : ℤ} (h : law u A B D) :
+    law (binomialTransform u) (A+2) (B+1) (D-A-1) := by
+  rintro (_|n)
+  · have e := h 0
+    simp [binomialTransform,sum_range_succ] at e ⊢
+    linear_combination e
+  · have e := congrArg (fun v => binomialTransform v (n+1)) (funext h)
+    let g (k : ℕ) := (k:ℤ)*u k
+    let r (k : ℕ) := (k:ℤ)*u (k-1)
+    have b := bt_lin (fun k => A*g k+B*u k) r 1 D (n+1)
+    simp only [one_mul] at b
+    rw [bt_shift g,b,bt_lin g u] at e
+    dsimp only [g,r] at e
+    rw [bt_mul u,bt_mul u,bt_mul (fun k => u (k-1)),bt_shift u,bt_shift u] at e
+    simp only [Nat.add_sub_cancel] at e ⊢
+    push_cast at e ⊢
+    linear_combination e
 
 theorem c_rel (n : ℕ) :
     ((n : ℤ) + 2) * c (n + 2) - (8 * (n : ℤ) + 12) * c (n + 1) + 12 * ((n : ℤ) + 1) * c n = 0 := by
-  induction n with
-  | zero => decide
-  | succ m ih =>
-    have e := c_rel3 m
-    set H := fun j : ℕ => (j : ℤ) * f1 j
-    rw [bt_shift (fun k => H (k + 1)), bt_shift H, bt_shift H] at e
-    simp only [bt_add, bt_smul] at e
-    rw [bt_shift H, bt_shift f1] at e
-    simp only [H] at e
-    rw [bt_k f1 (m + 1 + 1), bt_k f1 (m + 1), bt_k f1 m] at e
-    unfold c at ih ⊢
-    push_cast at e ih ⊢
-    linear_combination e + ih
-
+  have h : law f 4 2 0 := by
+    intro j
+    have e := congrArg (Nat.cast : ℕ → ℤ) (Nat.succ_mul_centralBinom_succ j)
+    simp only [Nat.centralBinom_eq_two_mul_choose] at e
+    unfold f
+    push_cast at e ⊢
+    linear_combination e
+  have d := liftLaw (liftLaw h) (n+1)
+  simp only [Nat.add_sub_cancel] at d
+  push_cast at d
+  unfold c f1
+  linear_combination d
 
 theorem a_rel (n : ℕ) : 4 * a (n + 1) - 6 * a n = 3 * c (n + 1) - 6 * c n := by
   have h1 := lift1 b f 4 2 3 0 (fun k => by linear_combination b_rel k)
@@ -191,17 +161,14 @@ end A133158Aux
 open A133158Aux OMA.S_oeis_a133158 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a133158.main := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  simp only [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega,
-    show m + 3 - 3 = m by omega]
+  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+  simp only [Nat.reduceSubDiff]
   have e0 := a_rel m
   have e1 := a_rel (m + 1)
   have e2 := a_rel (m + 2)
   have g0 := c_rel m
   have g1 := c_rel (m + 1)
   push_cast at e0 e1 e2 g0 g1 ⊢
-  have : 2 * (2 * ((m : ℤ) + 3) * a (m + 3) + (-19 * ((m : ℤ) + 3) + 12) * a (m + 2) +
-      6 * (8 * ((m : ℤ) + 3) - 11) * a (m + 1) + 36 * (-((m : ℤ) + 3) + 2) * a m) = 0 := by
-    linear_combination (12 * (m : ℤ) + 12) * e0 + (-8 * (m : ℤ) - 18) * e1 + ((m : ℤ) + 3) * e2
-      - 6 * g0 + 3 * g1
-  linarith
+  apply mul_left_cancel₀ (a := (2:ℤ)) (by decide)
+  linear_combination (12 * (m : ℤ) + 12) * e0 + (-8 * (m : ℤ) - 18) * e1 + ((m : ℤ) + 3) * e2
+    - 6 * g0 + 3 * g1

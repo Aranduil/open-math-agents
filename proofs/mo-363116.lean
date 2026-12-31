@@ -103,15 +103,9 @@ lemma bound (p : ENNReal) [Fact (1 ≤ p)] (hp0 : p ≠ 0) (hptop : p ≠ ⊤) (
     ∃ B : ℝ, ∀ (f : Lp ℝ p μ) (c : ℕ → ℝ), ‖f‖ ≤ 1 → (∀ᵐ x ∂μ, f x = c (φ x)) →
       (μ (φ ⁻¹' {n}) = 0 → c n = 0) → |c n| ≤ B := by
   by_cases hw : μ (φ ⁻¹' {n}) = 0
-  · exact ⟨0, fun f c _ _ h0 => by simp [h0 hw]⟩
+  · aesop
   · set w := μ (φ ⁻¹' {n}) ^ (1 / p.toReal) with hwdef
-    have hw0 : w ≠ 0 := by
-      rw [hwdef]
-      intro h
-      rw [ENNReal.rpow_eq_zero_iff] at h
-      rcases h with h | h
-      · exact hw h.1
-      · exact measure_ne_top μ _ h.1
+    have hw0 : w ≠ 0 := by simp_all
     refine ⟨(w⁻¹).toReal, fun f c hf hc _ => ?_⟩
     have h1 : ‖c n‖ₑ * w ≤ 1 := by
       calc ‖c n‖ₑ * w = eLpNorm ((φ ⁻¹' {n}).indicator fun _ => c n) p μ :=
@@ -120,15 +114,14 @@ lemma bound (p : ENNReal) [Fact (1 ≤ p)] (hp0 : p ≠ 0) (hptop : p ≠ ⊤) (
             congr 1
             funext x
             by_cases hx : x ∈ φ ⁻¹' {n}
-            · have hx' : φ x = n := hx
-              simp [Set.indicator_of_mem hx, hx']
-            · simp [Set.indicator_of_notMem hx]
+            · simp_all
+            · simp_all
         _ ≤ eLpNorm (fun x => c (φ x)) p μ := eLpNorm_indicator_le _
         _ = eLpNorm f p μ := eLpNorm_congr_ae (hc.mono fun x hx => hx.symm)
         _ ≤ 1 := eLp_le_one p f hf
     have h2 : ‖c n‖ₑ ≤ w⁻¹ := ENNReal.le_inv_iff_mul_le.2 h1
     have h3 := ENNReal.toReal_mono (ENNReal.inv_ne_top.2 hw0) h2
-    rwa [toReal_enorm, Real.norm_eq_abs] at h3
+    tauto
 
 end OMA.P_mo_363116
 
@@ -166,12 +159,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_363116.main := by
           · exact fiber_pos i h
           · exact measure_ne_top μ _ h
       · intro j _ hji
-        have : φ ⁻¹' {j + 1} ∩ φ ⁻¹' {i + 1} = ∅ := by
-          ext x
-          simp only [Set.mem_inter_iff, Set.mem_preimage, Set.mem_singleton_iff,
-            Set.mem_empty_iff_false, iff_false, not_and]
-          intro h1 h2
-          exact hji (by omega)
+        have : φ ⁻¹' {j + 1} ∩ φ ⁻¹' {i + 1} = ∅ := by grind
         rw [this]
         simp
       · intro hi'
