@@ -12,11 +12,6 @@ theorem OMA.solution : OMA.R_Erdos100_erdos_100_R1.H1 := by
   rw [Filter.eventually_atTop]
   refine ⟨N, fun n hn A hA hsep => ?_⟩
   obtain ⟨p, hp, q, hq, hlt⟩ := h n hn A hA hsep
-  have hb : Bornology.IsBounded (A : Set (EuclideanSpace ℝ (Fin 2))) := A.finite_toSet.isBounded
-  have hd : dist p q ≤ Metric.diam (A : Set (EuclideanSpace ℝ (Fin 2))) :=
-    Metric.dist_le_diam_of_mem hb (Finset.mem_coe.mpr hp) (Finset.mem_coe.mpr hq)
-  have h1 : (n : ℝ) / K < dist p q := by
-    rw [div_lt_iff₀ hKpos]
-    linarith
   rw [gt_iff_lt, one_div_mul_eq_div]
-  linarith
+  refine lt_of_lt_of_le ?_ (Metric.dist_le_diam_of_mem A.finite_toSet.isBounded hp hq)
+  rwa [div_lt_iff₀ hKpos, mul_comm]

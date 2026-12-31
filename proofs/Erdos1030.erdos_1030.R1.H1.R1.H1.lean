@@ -13,24 +13,19 @@ theorem cauchy_of_almost_noninc (u : ℕ → ℝ) (hu : ∀ k, 0 ≤ u k)
     ∀ ε : ℝ, 0 < ε → ∃ K : ℕ, ∀ k m : ℕ, K ≤ k → K ≤ m → |u k - u m| < ε := by
   intro ε hε
   obtain ⟨K₁, hK₁⟩ := h (ε / 3) (by positivity)
-  obtain ⟨s, hs⟩ : ∃ s, s = sInf (Set.range fun i : ℕ => u (K₁ + i)) := ⟨_, rfl⟩
-  have hne : (Set.range fun i : ℕ => u (K₁ + i)).Nonempty := ⟨u K₁, 0, rfl⟩
-  have hbdd : BddBelow (Set.range fun i : ℕ => u (K₁ + i)) :=
-    ⟨0, fun _ hi => by obtain ⟨i, rfl⟩ := hi; exact hu _⟩
-  have hlow : ∀ m ≥ K₁, s ≤ u m := fun m hm => by
-    rw [hs]
-    exact csInf_le hbdd ⟨m - K₁, congrArg u (by omega)⟩
-  obtain ⟨_, ⟨N₀, rfl⟩, hN⟩ :=
-    exists_lt_of_csInf_lt hne (show sInf (Set.range fun i : ℕ => u (K₁ + i)) < s + ε / 3 by
-      rw [← hs]
-      linarith)
-  refine ⟨K₁ + N₀, fun k m hk hm => ?_⟩
-  have hk' := hK₁ (K₁ + N₀) k (by omega) hk
-  have hm' := hK₁ (K₁ + N₀) m (by omega) hm
-  have hk'' := hlow k (by omega)
-  have hm'' := hlow m (by omega)
+  have hne : (u '' Set.Ici K₁).Nonempty := ⟨u K₁, K₁, Set.mem_Ici.mpr le_rfl, rfl⟩
+  have hbdd : BddBelow (u '' Set.Ici K₁) := by
+    refine ⟨0, ?_⟩
+    rintro _ ⟨i, _, rfl⟩
+    exact hu i
+  obtain ⟨_, ⟨N, hN, rfl⟩, hnear⟩ := exists_lt_of_csInf_lt hne
+    (lt_add_of_pos_right _ (by positivity : 0 < ε / 3))
+  replace hN := Set.mem_Ici.mp hN
+  refine ⟨N, fun k m hk hm => ?_⟩
+  have hlow (j : ℕ) (hj : N ≤ j) : sInf (u '' Set.Ici K₁) ≤ u j :=
+    csInf_le hbdd ⟨j, Set.mem_Ici.mpr (hN.trans hj), rfl⟩
   rw [abs_lt]
-  constructor <;> linarith
+  constructor <;> linarith [hlow k hk, hlow m hm, hK₁ N k hN hk, hK₁ N m hN hm]
 
 end OMAStepE1030AlmostMonotone
 
