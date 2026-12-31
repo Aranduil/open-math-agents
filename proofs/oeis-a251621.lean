@@ -1,152 +1,77 @@
 import OMAStatements.S_oeis_a251621
-
-/-!
-Formal counterexample for the registered statement of A251621, by @thehalvo.
-Its boundary recurrence yields 41 and 43 at indices 12 and 13. Their difference
-is 2. The thirteenth run in the OEIS table has length 4, equal to the gap from
-19 to 23. Project review #158551 documents this discrepancy.
--/
-
-namespace YellowstoneCertificate
+import Mathlib
+-- ID: oeis-a251621
+-- UTC: 2026-12-21T12:05:30Z
+-- SHA: 93e1f9e9ad62a204223b2d696c83ba05ac16918c
+-- Model: GPT-6
 
 open OMA.S_oeis_a251621
-
-/-- A finite prefix in chronological order. The three extra entries let
-the definition of `y 88` read its value from `terms 88`. -/
-private def values : List ℕ :=
-  [1, 2, 3, 4, 9, 8, 15, 14, 5, 6, 25, 12, 35, 16, 7, 10, 21, 20,
-    27, 22, 39, 11, 13, 33, 26, 45, 28, 51, 32, 17, 18, 85, 24, 55,
-    34, 65, 36, 91, 30, 49, 38, 63, 19, 42, 95, 44, 57, 40, 69, 50,
-    23, 48, 115, 52, 75, 46, 81, 56, 87, 62, 29, 31, 58, 93, 64, 99,
-    68, 77, 54, 119, 60, 133, 66, 161, 72, 175, 74, 105, 37, 70, 111,
-    76, 117, 80, 123, 86, 41, 43, 82, 129, 88]
-
-private def entry (i : ℕ) := values.getD (i - 1) 0
-
-private def prefixAt (k : ℕ) := (values.take (k + 3)).reverse
-
-private abbrev admissible (l : List ℕ) (m : ℕ) : Prop :=
-  m ∉ l ∧ 1 < Nat.gcd m (l.getD 1 0) ∧ Nat.gcd m (l.headD 0) = 1
-
-private theorem least_eq {s : Set ℕ} {x : ℕ} (hx : x ∈ s)
-    (h : ∀ t < x, t ∉ s) : sInf s = x := by
-  apply Nat.le_antisymm (Nat.sInf_le hx)
-  by_contra! ht
-  exact h _ ht (Nat.sInf_mem ⟨x, hx⟩)
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 4000000 in
-/-- Each new entry satisfies both gcd conditions, and every smaller
-candidate fails at least one of the three requirements. -/
-private theorem steps : ∀ k : Fin 88,
-    let l := prefixAt k.val
-    let x := entry (k.val + 4)
-    prefixAt (k.val + 1) = x :: l ∧
-      admissible l x ∧ ∀ t : Fin x, ¬ admissible l t.val := by
-  decide +kernel
-
-private theorem terms_eq (k : ℕ) (hk : k ≤ 88) : terms k = prefixAt k := by
-  induction k with
-  | zero => rfl
-  | succ k ih =>
-    obtain ⟨hlist, hx, hmin⟩ := steps ⟨k, by omega⟩
-    have hn : OMA.S_oeis_a251621.next (prefixAt k) = entry (k + 4) :=
-      least_eq hx (fun t ht => hmin ⟨t, ht⟩)
-    simpa only [terms, ih (by omega), hn] using hlist.symm
-
-private theorem lookup : ∀ i : Fin 89,
-    (prefixAt i.val).reverse.getD (i.val - 1) 0 = entry i.val := by
-  decide +kernel
-
-private theorem y_eq (i : ℕ) (hi : 0 < i) (hmax : i ≤ 88) : y i = entry i := by
-  simpa only [y, if_neg (Nat.ne_of_gt hi), terms_eq i hmax] using lookup ⟨i, by omega⟩
-
-private def arrival (m : ℕ) := values.idxOf m + 1
-
-private theorem arrivals : ∀ m : Fin 44, 0 < m.val →
-    arrival m.val ≤ 88 ∧ entry (arrival m.val) = m.val := by decide +kernel
-
-private theorem positions : ∀ i : Fin 89, 0 < i.val →
-    arrival (entry i.val) = i.val := by decide +kernel
-
-/-- The first time all values through `n` have appeared. -/
-private def coverTime : ℕ → ℕ
-  | 0 => 0
-  | n + 1 => max (coverTime n) (arrival (n + 1))
-
-private theorem coverTime_le (n k : ℕ) :
-    coverTime n ≤ k ↔ ∀ m, 1 ≤ m → m ≤ n → arrival m ≤ k := by
-  induction n with
-  | zero =>
-    exact ⟨fun _ m hm hmn => by omega, fun _ => Nat.zero_le k⟩
-  | succ n ih =>
-    rw [coverTime, max_le_iff, ih]
-    constructor
-    · rintro ⟨h, hlast⟩ m hm hmn
-      rcases Nat.eq_or_lt_of_le hmn with rfl | hlt
-      · exact hlast
-      · exact h m hm (by omega)
-    · intro h
-      exact ⟨fun m hm hmn => h m hm (by omega), h _ (by omega) le_rfl⟩
-
-private theorem S_eq (n : ℕ) (hn : n ≤ 43) : S n = coverTime n := by
-  have bound : coverTime n ≤ 88 :=
-    (coverTime_le n 88).2 fun m hm hmn => (arrivals ⟨m, by omega⟩ hm).1
-  apply least_eq
-  · intro m hm hmn
-    obtain ⟨hpos, hent⟩ := arrivals ⟨m, by omega⟩ hm
-    have hfirst : 0 < arrival m := Nat.succ_pos _
-    exact ⟨arrival m, hfirst, (coverTime_le n _).1 le_rfl m hm hmn,
-      (y_eq _ hfirst hpos).trans hent⟩
-  · intro k hk hseen
-    apply Nat.not_le_of_gt hk
-    apply (coverTime_le n k).2
-    intro m hm hmn
-    obtain ⟨i, hi, hik, hym⟩ := hseen m hm hmn
-    have hmax : i ≤ 88 := by omega
-    have he : entry i = m := (y_eq i hi hmax).symm.trans hym
-    simpa only [← he, positions ⟨i, by omega⟩ hi] using hik
-
-/-- The registered recurrence takes the first index whose value differs
-from that at the previous boundary plus one. -/
-private def boundary (i : ℕ) : ℕ :=
-  [0, 2, 4, 6, 10, 13, 17, 19, 23, 29, 31, 37, 41, 43].getD i 0
-
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1000000 in
-private theorem changes : ∀ i : Fin 13,
-    let b := boundary i.val
-    let c := boundary (i.val + 1)
-    b + 1 ≤ 43 ∧ c ≤ 43 ∧ b < c ∧ coverTime c ≠ coverTime (b + 1) ∧
-      ∀ t : Fin c, b < t.val → coverTime t.val = coverTime (b + 1) := by
-  decide +kernel
-
-private theorem bnd_eq (i : ℕ) (hi : i ≤ 13) : bnd i = boundary i := by
-  induction i with
-  | zero => rfl
-  | succ i ih =>
-    obtain ⟨hb, hc, hlt, hdiff, hmin⟩ := changes ⟨i, by omega⟩
-    rw [bnd, ih (by omega)]
-    apply least_eq
-    · exact ⟨hlt, by simpa only [S_eq _ hc, S_eq _ hb] using hdiff⟩
-    · rintro t ht ⟨hbt, hne⟩
-      apply hne
-      rw [S_eq t (Nat.le_trans (Nat.le_of_lt ht) hc), S_eq _ hb]
-      exact hmin ⟨t, ht⟩ hbt
-
-theorem registeredLength : a 13 = 2 := by
-  rw [a, bnd_eq 13 (by decide), bnd_eq (13 - 1) (by decide)]
-  rfl
-
-end YellowstoneCertificate
-
+set_option maxHeartbeats 8000000 in
+set_option synthInstance.maxSize 4096 in
+set_option maxRecDepth 10000 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a251621.main) := by
+  let L : List ℕ := [88,129,82,43,41,86,123,80,117,76,111,70,37,105,74,175,72,161,66,133,60,119,54,77,68,99,64,93,58,31,29,62,87,56,81,46,75,52,115,48,23,50,69,40,57,44,95,42,19,63,38,49,30,91,36,65,34,55,24,85,18,17,32,51,28,45,26,33,13,11,39,22,27,20,21,10,7,16,35,12,25,6,5,14,15,8,9,4,3,2,1]
+  let Y : ℕ → ℕ := fun i => [0,1,2,3,4,9,8,15,14,5,6,25,12,35,16,7,10,21,20,27,22,39,11,13,33,26,45,28,51,32,17,18,85,24,55,34,65,36,91,30,49,38,63,19,42,95,44,57,40,69,50,23,48,115,52,75,46,81,56,87,62,29,31,58,93,64,99,68,77,54,119,60,133,66,161,72,175,74,105,37,70,111,76,117,80,123,86,41,43,82,129,88].getD i 0
+  let P : ℕ → ℕ := fun i => [0,1,2,3,4,9,10,15,6,5,16,22,12,23,8,7,14,30,31,43,18,17,20,51,33,11,25,19,27,61,39,62,29,24,35,13,37,79,41,21,48,87,44,88].getD i 0
+  let T : ℕ → ℕ := fun i => [0,1,2,3,4,9,10,15,15,15,16,22,22,23,23,23,23,30,31,43,43,43,43,51,51,51,51,51,51,61,61,62,62,62,62,62,62,79,79,79,79,87,87,88].getD i 0
+  let B : ℕ → ℕ := fun i => [0,2,4,6,10,13,17,19,23,29,31,37,41,43].getD i 0
+  have least (s : Set ℕ) (v : ℕ) (hv : v ∈ s) (hm : ∀ i < v, i ∉ s) : sInf s = v :=
+    le_antisymm (Nat.sInf_le hv) (le_csInf ⟨v,hv⟩ (fun i hi => le_of_not_gt fun h => hm i h hi))
+  let D := fun k => L.drop (88 - k)
+  let A := fun (l : List ℕ) (m : ℕ) => m ∉ l ∧ 1 < Nat.gcd m (l.getD 1 0) ∧ Nat.gcd m (l.headD 0) = 1
+  have cert : ∀ k < 88, D (k+1) = Y (k+4) :: D k ∧ A (D k) (Y (k+4)) ∧
+      ∀ m < Y (k+4), ¬ A (D k) m := by
+    unfold A D Y L
+    decide +kernel
+  have ht (k : ℕ) (hk : k ≤ 88) : terms k = D k := by
+    induction k with
+    | zero => rfl
+    | succ k ih =>
+      obtain ⟨e,hm,hl⟩ := cert k hk
+      rw [terms, ih (by omega), e]
+      exact congrArg (fun x => x :: D k) (least {m | A (D k) m} _ hm hl)
+  have cy : ∀ i < 89, 0 < i → (D i).reverse.getD (i-1) 0 = Y i := by
+    unfold D L Y
+    decide +kernel
+  have hy (i : ℕ) (hi : 1 ≤ i) (hu : i ≤ 88) : y i = Y i := by
+    rw [y, if_neg (by omega), ht i hu]
+    exact cy i (by omega) hi
+  have cs : ∀ j < 44, 1 ≤ j → T j ≤ 88 ∧
+      (∀ m < j+1, 1 ≤ m → 1 ≤ P m ∧ P m ≤ T j ∧ Y (P m) = m) ∧
+      1 ≤ Y (T j) ∧ Y (T j) ≤ j ∧ ∀ i < T j, 1 ≤ i → Y i ≠ Y (T j) := by
+    unfold T P Y
+    decide +kernel
+  have hs (j : ℕ) (hj : 1 ≤ j) (hu : j ≤ 43) : S j = T j := by
+    obtain ⟨htj,hp,h1,h2,hn⟩ := cs j (by omega) hj
+    unfold S
+    apply least
+    · intro m hm hm'
+      obtain ⟨h3,h4,h5⟩ := hp m (by omega) hm
+      exact ⟨P m,h3,h4,(hy _ h3 (h4.trans htj)).trans h5⟩
+    · intro k hk hk'
+      obtain ⟨i,hi,hi',he⟩ := hk' _ h1 h2
+      exact hn i (by omega) hi ((hy i hi (by omega)).symm.trans he)
+  have cb : ∀ r < 13, B r < B (r+1) ∧ B (r+1) ≤ 43 ∧ T (B (r+1)) ≠ T (B r + 1) ∧
+      ∀ j < B (r+1), B r < j → T j = T (B r + 1) := by
+    unfold B T
+    decide +kernel
+  have hb (r : ℕ) (hr : r ≤ 13) : bnd r = B r := by
+    induction r with
+    | zero => rfl
+    | succ r ih =>
+      obtain ⟨hlt,hu,hn,he⟩ := cb r hr
+      rw [bnd, ih (by omega)]
+      apply least
+      · refine ⟨hlt, ?_⟩
+        rw [hs _ (by omega) hu, hs (B r + 1) (by omega) (by omega)]
+        exact hn
+      · rintro j hj ⟨hl,hn'⟩
+        apply hn'
+        rw [hs j (by omega) (by omega), hs (B r + 1) (by omega) (by omega)]
+        exact he j hj hl
   intro h
-  have h19 : Nat.nth Nat.Prime 7 = 19 :=
-    Nat.nth_count (show Nat.Prime 19 by decide)
-  have h23 : Nat.nth Nat.Prime 8 = 23 :=
-    Nat.nth_count (show Nat.Prime 23 by decide)
-  have bad := h 13 le_rfl
-  change OMA.S_oeis_a251621.a 13 = Nat.nth Nat.Prime 8 - Nat.nth Nat.Prime 7 at bad
-  rw [YellowstoneCertificate.registeredLength, h19, h23] at bad
-  omega
+  have hh : bnd 13 - bnd 12 = Nat.nth Nat.Prime 8 - Nat.nth Nat.Prime 7 := h 13 (by decide)
+  have hp : Nat.nth Nat.Prime 8 = 23 := Nat.nth_count (p := Nat.Prime) (by decide : Nat.Prime 23)
+  have hq : Nat.nth Nat.Prime 7 = 19 := Nat.nth_count (p := Nat.Prime) (by decide : Nat.Prime 19)
+  rw [hb 13 (by decide), hb 12 (by decide), hp, hq] at hh
+  exact (by decide : (43 : ℕ) - 41 ≠ 23 - 19) hh
