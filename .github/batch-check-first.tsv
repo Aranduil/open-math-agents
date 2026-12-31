@@ -1,3 +1,10 @@
+# Ahead of all, 31 Dec: five open single pull requests of 29 Nov that no checker ever listed (GitHub advertises a merge
+# commit for them and no head), to try the round's new road for such ones (.github/batch_round.py read_round); five tries.
+97425	dce966f210980a9e27a27f06e2366184b5e2dc7a	5
+98557	641ebad504c8e1592e9d3b8cf8854d9b5732c3c4	5
+100393	f2bc4840d2d857d6237300482861b4ed618b4587	5
+100749	56b0459cb2b6d7424910b0e88ca09ff3f62715ba	5
+100968	c7346f8d30c67a08d45f5f229d414b9c9dae997f	5
 # Pull requests with no verdict to check first, in this order. One answered, closed or changed is passed over.
 # 29 Dec: two reductions of the Q7 snake-in-the-box bound, no check since 22 Dec; a finished proof waits for them (#325256).
 335136	26b4f6bc54ca49aa93a9f51111849daac01d9519

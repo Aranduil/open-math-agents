@@ -827,6 +827,49 @@ fi
         self.assertEqual(len((self.t / "queries").read_text().splitlines()), 5)
         self.assertEqual(self.rows()[0][1:4], ["1", head, merge])
 
+    def test_a_verified_merge_only_pull_request_listed_first_enters_the_round(self):
+        head = self.pull(1, "proofs/P1.lean")
+        merge = git(self.hub, "rev-parse", "refs/pull/1/merge")
+        git(self.hub, "update-ref", "-d", "refs/pull/1/head")
+        self.pull(2, "proofs/P2.lean")
+        git(self.hub, "update-ref", "-d", "refs/pull/2/head")      # (not listed: stays out, as before)
+        self.pull(3, "proofs/P3.lean")
+        answer = {"nameWithOwner": "o/r",
+                  "p1": dict(number=1, state="OPEN", isDraft=False, baseRefName="main",
+                             headRefOid=head, headRefName="branch", headRepository={"nameWithOwner": "u/r"},
+                             headRef=dict(name="branch", repository={"nameWithOwner": "u/r"}, target={"oid": head})),
+                  "m1": dict(oid=merge, parents=dict(totalCount=2, nodes=[{}, {"oid": head}]))}
+        reply = json.dumps({"data": {"repository": answer}})
+        # listed with another head than the live one: not taken
+        self.change_main(first=f"1\t{'0' * 40}\n")
+        self.census()
+        code, out, log = self.run_round(GITHUB_REPOSITORY="o/r", GRAPH="ok", ANSWER=reply)
+        self.assertEqual((code, self.numbers()), (0, [3]), log)
+        # listed with its live head: verified, taken first, and listed for a recheck (the verdict's road for such a pull)
+        self.change_main(first=f"1\t{head}\n")
+        (self.out / "round-at").write_text("0\n")
+        (self.out / "tried.tsv").write_text("")
+        code, out, log = self.run_round(GITHUB_REPOSITORY="o/r", GRAPH="ok", ANSWER=reply)
+        self.assertEqual((code, self.numbers()), (0, [1, 3]), log)
+        self.assertEqual(self.rows()[0][1:4], ["1", head, merge])
+        self.assertIn(f"1\t{head}\t", (self.out / "recheck.tsv").read_text())
+        # the verification refused (the merge commit is of another head): left out, the others are checked
+        bad = json.loads(reply)
+        bad["data"]["repository"]["m1"]["parents"]["nodes"][1]["oid"] = "0" * 40
+        (self.out / "round-at").write_text("0\n")
+        (self.out / "tried.tsv").write_text("")
+        (self.out / "recheck.tsv").write_text("")
+        code, out, log = self.run_round(GITHUB_REPOSITORY="o/r", GRAPH="ok", ANSWER=json.dumps(bad))
+        self.assertEqual((code, self.numbers()), (0, [3]), log)
+        # one already answered by a checker is not asked about again through the list (the census's recheck does that)
+        (self.out / "round-at").write_text("0\n")
+        (self.out / "tried.tsv").write_text("")
+        (self.out / "done.tsv").write_text(f"1\t{head}\t1\n")
+        before = len((self.t / "queries").read_text().splitlines())
+        code, out, log = self.run_round(GITHUB_REPOSITORY="o/r", GRAPH="ok", ANSWER=reply)
+        self.assertEqual((code, self.numbers()), (0, [3]), log)
+        self.assertEqual(len((self.t / "queries").read_text().splitlines()), before)
+
     def test_head_without_merge_ref_gets_a_deferred_record(self):
         head = self.pull(1, "proofs/P1.lean", merge=False)
         self.census()
