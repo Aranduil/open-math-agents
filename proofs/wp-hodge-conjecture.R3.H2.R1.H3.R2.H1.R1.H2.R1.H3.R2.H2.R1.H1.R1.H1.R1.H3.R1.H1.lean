@@ -201,16 +201,16 @@ def side (i : Fin (j+1)) (l : Fin j) : Fin (j+2) := i.castSucc.succAbove (i.succ
 lemma succ_val (p : Fin (j+1)) (i : Fin j) :
     (p.succAbove i).val = if i.val < p.val then i.val else i.val+1 := by
   by_cases h : i.val < p.val
-  · rw [Fin.succAbove_of_castSucc_lt p i h,ite_eq_left h,Fin.val_castSucc]
+  · rw [Fin.succAbove_of_castSucc_lt p i h,if_pos h,Fin.val_castSucc]
   · have nh : ¬ i.castSucc < p := h
-    rw [Fin.succAbove,ite_eq_right nh,ite_eq_right h,Fin.val_succ]
+    rw [Fin.succAbove,if_neg nh,if_neg h,Fin.val_succ]
 
 lemma pred_val (p : Fin j) (i : Fin (j+1)) :
     (p.predAbove i).val = if p.val < i.val then i.val-1 else i.val := by
   by_cases h : p.val < i.val
-  · rw [Fin.predAbove_of_castSucc_lt p i h,ite_eq_left h,Fin.val_pred]
+  · rw [Fin.predAbove_of_castSucc_lt p i h,if_pos h,Fin.val_pred]
   · have le : i ≤ p.castSucc := le_of_not_gt h
-    rw [Fin.predAbove_of_le_castSucc p i le,ite_eq_right h]
+    rw [Fin.predAbove_of_le_castSucc p i le,if_neg h]
     rfl
 
 lemma mid_left (i : Fin (j+1)) : i.predAbove ∘ i.castSucc.succAbove = id :=
@@ -399,10 +399,10 @@ lemma first : middle H s hs 0 = target H s hs := by
 lemma last : middle H s hs (Fin.last (j+1)) = s := by
   have eq : cutTime (Fin.last (j+1)) = fun _ => 0 := by
     funext i
-    simp only [cutTime,Fin.val_last,ite_eq_left i.isLt]
+    simp only [cutTime,Fin.val_last,if_pos i.isLt]
   apply ContinuousMap.ext
   intro t
-  simp only [middle,walk,ContinuousMap.coe_mk,eq,mass,ite_eq_right (by decide : (0:Fin 2) ≠ 1),
+  simp only [middle,walk,ContinuousMap.coe_mk,eq,mass,if_neg (by decide : (0:Fin 2) ≠ 1),
     _root_.stdSimplex.map_id_apply,H.start _ (hs t)]
 
 lemma target_face (s : Simplex (j+1) E) (hs : ∀ u, s u ∈ H.domain) (i : Fin (j+2)) :
@@ -433,11 +433,11 @@ def prism (H : Motion E) (j : ℕ) : Chain j E →ₗ[ℚ] Chain (j+1) E :=
 
 lemma send_point {s : Simplex j E} (hs : ∀ x, s x ∈ H.domain) :
     send H j (point s) = point (target H s hs) := by
-  rw [send,point,Finsupp.linearCombination_single,one_smul,dite_eq_left hs]
+  rw [send,point,Finsupp.linearCombination_single,one_smul,dif_pos hs]
 
 lemma prism_point {s : Simplex j E} (hs : ∀ x, s x ∈ H.domain) :
     prism H j (point s) = ∑ i, (-1:ℚ)^i.val • point (piece H s hs i) := by
-  rw [prism,point,Finsupp.linearCombination_single,one_smul,dite_eq_left hs]
+  rw [prism,point,Finsupp.linearCombination_single,one_smul,dif_pos hs]
 
 lemma boundary_point (s : Simplex (j+1) E) :
     boundary j (point s) = ∑ i, (-1:ℚ)^i.val • point (simplexFace s i) := by
@@ -706,7 +706,7 @@ def move (f : E → F) (m : ℕ) : Chain m E →ₗ[ℚ] Chain m F :=
     cell (⟨f ∘ s,h⟩ : Simplex m F) else 0)
 lemma cell_map (f : E → F) (s : Simplex m E) (v : Continuous (f ∘ s)) :
     move f m (cell s) = cell (⟨f ∘ s,v⟩ : Simplex m F) := by
-  simp only [move,cell,Prism.point,Finsupp.linearCombination_single,one_smul,dite_eq_left v]
+  simp only [move,cell,Prism.point,Finsupp.linearCombination_single,one_smul,dif_pos v]
 lemma move_eq (h : Continuous f) : move f m = Prism.act m ⟨f,h⟩ := by
   apply on_cells
   intro s
@@ -1084,7 +1084,7 @@ def higher (w : Stage p) : Stage (p+1) where
         exact w.rstep
       | succ j =>
         change del (p+1) (middle w i j) = _
-        rw [middle,dite_eq_left h]
+        rw [middle,dif_pos h]
         exact (fill_inner w i j h).choose_spec
 
 def initial (m n : ℕ) : Chain 0 (BarySimplex m × BarySimplex n) :=
@@ -1861,7 +1861,7 @@ lemma convolution {k : ℕ} (x y : Fin (k+1) → ℂ) (hx : ∃ i, x i ≠ 0) (h
   · rw [Finset.sum_eq_single b]
     · simpa using mul_ne_zero ha hb
     · intro j _ hj
-      exact ite_eq_right (by omega)
+      exact if_neg (by omega)
     · simp
   · intro i _ hi
     apply Finset.sum_eq_zero
