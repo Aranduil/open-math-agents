@@ -1,684 +1,329 @@
 import OMAStatements.S_mo_49878_c2
 
-namespace OMA.P_mo_49878_c2
+open OMA.S_mo_49878_c2
+open Finset Polynomial
+open scoped BigOperators
 
-open Finset PowerSeries
+namespace OMA49878
 
-private def hSeq (m : ℕ) : ℚ :=
-  ((m + 1 : ℕ) : ℚ) * (-1 : ℚ) ^ m * bernoulli m
+noncomputable def L (p : ℚ[X]) : ℚ :=
+  p.sum fun i a => a * _root_.bernoulli i
 
-private def alphaSeq (n : ℕ) : ℚ :=
-  (-1 : ℚ) ^ n * OMA.S_mo_49878_c2.cSeq n
+theorem L_add (p q : ℚ[X]) : L (p + q) = L p + L q := by
+  unfold L
+  apply Polynomial.sum_add_index <;> intros <;> ring
 
-private def basisSeq (n m : ℕ) : ℚ :=
-  if 2 * n ≤ m then (Nat.choose (m - n) n : ℚ) else 0
+theorem L_smul (a : ℚ) (p : ℚ[X]) : L (a • p) = a * L p := by
+  unfold L
+  rw [Polynomial.sum_smul_index, Polynomial.sum_def, Polynomial.sum_def, Finset.mul_sum]
+  · apply Finset.sum_congr rfl
+    intros
+    simp [smul_eq_mul, mul_assoc]
+  · intro
+    simp
 
-private def invOp (f : ℕ → ℚ) (M : ℕ) : ℚ :=
-  ∑ m ∈ range (M + 1), (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) * f m
+theorem L_monomial (i : ℕ) (a : ℚ) :
+    L (monomial i a) = a * _root_.bernoulli i := by
+  simp [L, Polynomial.sum_monomial_index]
 
-private noncomputable def negBinom (n : ℕ) : PowerSeries ℚ :=
-  PowerSeries.mk fun k => (Nat.choose (k + n) n : ℚ)
+theorem L_sum {ι : Type*} (s : Finset ι) (f : ι → ℚ[X]) :
+    L (∑ i ∈ s, f i) = ∑ i ∈ s, L (f i) := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [L]
+  | insert a s ha ih => simp [ha, L_add, ih]
 
-private lemma coeff_negBinom (n k : ℕ) :
-    coeff k (negBinom n) = (Nat.choose (k + n) n : ℚ) := by
-  simp [negBinom]
+theorem L_shift_pow (m : ℕ) : L ((X + 1 : ℚ[X]) ^ m) = (-1 : ℚ)^m * _root_.bernoulli m := by
+  rw [add_pow, L_sum]
+  simp only [one_pow, mul_one, ← Nat.cast_smul_eq_nsmul]
+  have h : ∀ i ∈ range (m + 1), L (X ^ i * (m.choose i : ℚ[X])) =
+      (m.choose i : ℚ) * _root_.bernoulli i := by
+    intro i hi
+    rw [← C_eq_natCast, mul_comm, ← smul_eq_C_mul, L_smul, ← monomial_one_right_eq_X_pow, L_monomial]
+    ring
+  rw [Finset.sum_congr rfl h]
+  rw [Finset.sum_range_succ, _root_.sum_bernoulli, Nat.choose_self]
+  push_cast
+  by_cases hm : m = 1
+  · subst m
+    norm_num [_root_.bernoulli_one]
+  · rw [if_neg hm, zero_add, one_mul]
+    rcases m.even_or_odd with he | ho
+    · rw [he.neg_one_pow, one_mul]
+    · rw [bernoulli_eq_zero_of_odd ho (by obtain ⟨k, hk⟩ := ho; omega), mul_zero]
 
-private lemma one_sub_X_mul_negBinom_succ (n : ℕ) :
-    (1 - X : PowerSeries ℚ) * negBinom (n + 1) = negBinom n := by
-  ext k
-  rw [sub_mul, one_mul, map_sub, coeff_negBinom, coeff_negBinom]
-  cases k with
-  | zero =>
-    simp [coeff_zero_X_mul]
-  | succ k =>
-    rw [coeff_succ_X_mul, coeff_negBinom]
-    have hch : Nat.choose (k + 1 + (n + 1)) (n + 1) =
-        Nat.choose (k + (n + 1)) n + Nat.choose (k + (n + 1)) (n + 1) := by
-      have : k + 1 + (n + 1) = (k + (n + 1)) + 1 := by omega
-      rw [this, Nat.choose_succ_succ]
-    have hchq : (Nat.choose (k + 1 + (n + 1)) (n + 1) : ℚ) =
-        (Nat.choose (k + 1 + n) n : ℚ) + (Nat.choose (k + (n + 1)) (n + 1) : ℚ) := by
-      have heq : k + (n + 1) = k + 1 + n := by omega
-      rw [hch, heq]
-      push_cast
+noncomputable def reflect (p : ℚ[X]) : ℚ[X] := p.comp (-1 - X)
+
+theorem L_reflect (p : ℚ[X]) : L (reflect p) = L p := by
+  induction p using Polynomial.induction_on' with
+  | add p q hp hq => simp [reflect, add_comp, L_add, ← hp, ← hq]
+  | monomial i a =>
+    rw [reflect, monomial_comp, L_monomial, ← smul_eq_C_mul, L_smul]
+    have h : (-1 - X : ℚ[X]) = (-1 : ℚ) • (X + 1) := by
+      rw [smul_eq_C_mul]
+      simp
       ring
-    linarith
+    rw [h, _root_.smul_pow, L_smul, L_shift_pow, ← mul_assoc _ _ (_root_.bernoulli i), ← mul_pow]
+    norm_num
 
-private lemma one_sub_X_pow_mul_negBinom (n : ℕ) :
-    (1 - X : PowerSeries ℚ) ^ (n + 1) * negBinom n = 1 := by
-  induction n with
-  | zero =>
-    ext k
-    rw [pow_one, sub_mul, one_mul, map_sub, coeff_negBinom]
-    cases k with
-    | zero => simp [coeff_zero_X_mul]
-    | succ k => simp [coeff_succ_X_mul, coeff_negBinom, coeff_one]
-  | succ n ih =>
-    rw [pow_succ, mul_assoc, one_sub_X_mul_negBinom_succ, ih]
+noncomputable def t : ℚ[X] := X + X ^ 2
 
-private lemma coeff_one_sub_X_pow (a j : ℕ) :
-    coeff j ((1 - X : PowerSeries ℚ) ^ a) = (-1 : ℚ) ^ j * (Nat.choose a j : ℚ) := by
-  have hp : (1 - X : PowerSeries ℚ) ^ a = ((1 - Polynomial.X : Polynomial ℚ) ^ a : Polynomial ℚ) := by
-    simp [Polynomial.coe_pow]
-  rw [hp, Polynomial.coeff_coe]
-  rw [show (1 - Polynomial.X : Polynomial ℚ) = Polynomial.C 1 + Polynomial.C (-1) * Polynomial.X by
-    simp [sub_eq_add_neg]]
-  rw [add_pow, Polynomial.finsetSum_coeff]
-  have hterm : ∀ i ∈ range (a + 1),
-      ((Polynomial.C 1 : Polynomial ℚ) ^ i *
-        (Polynomial.C (-1) * Polynomial.X) ^ (a - i) * (a.choose i : Polynomial ℚ)).coeff j =
-      if a - i = j then (-1 : ℚ) ^ j * (Nat.choose a j : ℚ) else 0 := by
-    intro i hi
-    rw [Finset.mem_range] at hi
-    have hle : i ≤ a := by omega
-    rw [map_one, one_pow, one_mul, mul_pow, ← Polynomial.C_pow]
-    have hnat : ((a.choose i : ℕ) : Polynomial ℚ) = Polynomial.C (a.choose i : ℚ) := by simp
-    rw [hnat, mul_assoc, mul_comm (Polynomial.X ^ (a - i)), ← mul_assoc, ← map_mul,
-      Polynomial.coeff_C_mul, Polynomial.coeff_X_pow]
-    by_cases h : j = a - i
-    · subst h
-      rw [if_pos rfl, if_pos rfl, mul_one, Nat.choose_symm hle]
-    · rw [if_neg h, if_neg (Ne.symm h), mul_zero]
-  by_cases hj : j ≤ a
-  · rw [Finset.sum_eq_single (a - j)]
-    · rw [hterm _ (by simp), if_pos (by omega)]
-    · intro i hi hne
-      rw [hterm i hi, if_neg (by rw [Finset.mem_range] at hi; omega)]
-    · intro hnot
-      rw [Finset.mem_range] at hnot
-      omega
-  · have hgt : a < j := by omega
-    rw [Nat.choose_eq_zero_of_lt hgt, Nat.cast_zero, mul_zero]
-    apply Finset.sum_eq_zero
-    intro i hi
-    rw [hterm i hi, if_neg (by rw [Finset.mem_range] at hi; omega)]
+noncomputable def P (m : ℕ) : ℚ[X] :=
+  ∑ n ∈ range (m + 1), (m - n).choose n • t ^ n
 
-private lemma bernoulli_mul_neg_one_pow (m : ℕ) :
-    (-1 : ℚ) ^ m * bernoulli m = bernoulli m + if m = 1 then 1 else 0 := by
-  cases m with
-  | zero => simp
-  | succ m =>
-    cases m with
-    | zero =>
-      norm_num [bernoulli_one]
-    | succ m =>
-      have hne : m + 2 ≠ 1 := by omega
-      simp only [hne, ↓reduceIte, add_zero]
-      rcases Nat.even_or_odd (m + 2) with hev | hodd
-      · simp [hev.neg_one_pow]
-      · rw [bernoulli_eq_zero_of_odd hodd (by omega)]
-        ring
+theorem P_succ (m : ℕ) : P (m+2) = P (m+1) + t * P m := by
+  unfold P
+  rw [Finset.sum_range_succ' (fun n => (m + 2 - n).choose n • t ^ n) (m+2),
+    Finset.sum_range_succ' (fun n => (m + 1 - n).choose n • t ^ n) (m+1),
+    Finset.mul_sum]
+  simp only [Nat.sub_zero, Nat.choose_zero_right, one_nsmul, pow_zero]
+  rw [add_right_comm _ 1, add_left_inj, ← Finset.sum_add_distrib,
+    Finset.sum_range_succ (fun j => (m + 2 - (j + 1)).choose (j + 1) • t ^ (j + 1))]
+  have hz : (m + 2 - (m + 1 + 1)).choose (m + 1 + 1) = 0 := by
+    apply Nat.choose_eq_zero_of_lt
+    omega
+  simp only [hz, zero_nsmul, add_zero]
+  apply Finset.sum_congr rfl
+  intro n hn
+  have hn' : n ≤ m := Nat.le_of_lt_succ (Finset.mem_range.mp hn)
+  have he : m + 2 - (n + 1) = (m - n) + 1 := by omega
+  have he' : m + 1 - (n + 1) = m - n := by omega
+  rw [he, he', Nat.choose_succ_succ', add_nsmul, pow_succ', mul_smul_comm, add_comm]
 
-private lemma invOp_hSeq (M : ℕ) : invOp hSeq M = hSeq M := by
-  unfold invOp hSeq
-  have hstep : ∀ m ∈ range (M + 1),
-      (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) *
-        (((m + 1 : ℕ) : ℚ) * (-1 : ℚ) ^ m * bernoulli m) =
-      ((M + 1 : ℕ) : ℚ) * ((Nat.choose M m : ℚ) * bernoulli m) := by
-    intro m _
-    have hsq : (-1 : ℚ) ^ m * (-1 : ℚ) ^ m = 1 := by
-      rw [← mul_pow]; norm_num
-    have habs : (Nat.choose (M + 1) (m + 1) : ℚ) * ((m + 1 : ℕ) : ℚ) =
-        ((M + 1 : ℕ) : ℚ) * (Nat.choose M m : ℚ) := by
-      have := Nat.add_one_mul_choose_eq M m
-      have hcast : ((M + 1 : ℕ) : ℚ) * (Nat.choose M m : ℚ) =
-          (Nat.choose (M + 1) (m + 1) : ℚ) * ((m + 1 : ℕ) : ℚ) := by
-        exact_mod_cast this
-      linarith
-    calc (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) *
-          (((m + 1 : ℕ) : ℚ) * (-1 : ℚ) ^ m * bernoulli m)
-        = ((-1 : ℚ) ^ m * (-1 : ℚ) ^ m) *
-          ((Nat.choose (M + 1) (m + 1) : ℚ) * ((m + 1 : ℕ) : ℚ)) * bernoulli m := by ring
-      _ = 1 * (((M + 1 : ℕ) : ℚ) * (Nat.choose M m : ℚ)) * bernoulli m := by rw [hsq, habs]
-      _ = ((M + 1 : ℕ) : ℚ) * ((Nat.choose M m : ℚ) * bernoulli m) := by ring
-  rw [Finset.sum_congr rfl hstep, ← Finset.mul_sum]
-  have hsum : ∑ m ∈ range (M + 1), (Nat.choose M m : ℚ) * bernoulli m =
-      (-1 : ℚ) ^ M * bernoulli M := by
-    cases M with
-    | zero => simp [bernoulli_zero]
-    | succ M =>
-      have hM : ∑ m ∈ range (M + 2), (Nat.choose (M + 1) m : ℚ) * bernoulli m =
-          (∑ m ∈ range (M + 1), (Nat.choose (M + 1) m : ℚ) * bernoulli m) + bernoulli (M + 1) := by
-        rw [Finset.sum_range_succ, Nat.choose_self, Nat.cast_one, one_mul]
-      rw [hM]
-      cases M with
-      | zero =>
-        norm_num [bernoulli_zero, bernoulli_one]
-      | succ M =>
-        have hsb := sum_bernoulli (M + 2)
-        have hne : M + 2 ≠ 1 := by omega
-        simp only [hne, ↓reduceIte] at hsb
-        have hzero : ∑ m ∈ range (M + 2), (Nat.choose (M + 2) m : ℚ) * bernoulli m = 0 := hsb
-        rw [hzero, zero_add]
-        have := bernoulli_mul_neg_one_pow (M + 2)
-        simp only [hne, ↓reduceIte, add_zero] at this
-        exact this.symm
-  rw [hsum]
-  ring
+theorem P_closed (m : ℕ) :
+    (1 + 2 * X) * P m = (X + 1) ^ (m + 1) - (-X) ^ (m + 1) := by
+  induction m using Nat.twoStepInduction with
+  | zero => simp [P]; ring
+  | one => norm_num [P, Finset.sum_range_succ]; ring
+  | more m h₀ h₁ =>
+    rw [P_succ, mul_add, show (1 + 2 * X) * (t * P m) = t * ((1 + 2 * X) * P m) by ring,
+      h₀, h₁]
+    simp only [pow_succ _ (m + 1), pow_succ _ (m + 2)]
+    unfold t
+    ring
 
-private lemma invOp_basisSeq (n M : ℕ) : invOp (basisSeq n) M = basisSeq n M := by
-  unfold invOp basisSeq
-  by_cases hM : 2 * n ≤ M
-  · simp only [hM, ↓reduceIte]
-    set L := M - 2 * n with hLdef
-    have hsum_eq :
-        ∑ m ∈ range (M + 1),
-          (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) *
-            (if 2 * n ≤ m then (Nat.choose (m - n) n : ℚ) else 0) =
-        (-1 : ℚ) ^ M * ∑ j ∈ range (L + 1),
-          (-1 : ℚ) ^ j * (Nat.choose (M + 1) j : ℚ) * (Nat.choose (L - j + n) n : ℚ) := by
-      have h1 :
-          ∑ m ∈ range (M + 1),
-            (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) *
-              (if 2 * n ≤ m then (Nat.choose (m - n) n : ℚ) else 0) =
-          ∑ m ∈ Ico (2 * n) (M + 1),
-            (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) * (Nat.choose (m - n) n : ℚ) := by
-        trans (∑ m ∈ range (M + 1),
-            if 2 * n ≤ m then (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) * (Nat.choose (m - n) n : ℚ)
-            else 0)
-        · refine Finset.sum_congr rfl fun m _ => by split_ifs <;> ring
-        · rw [← Finset.sum_filter]
-          congr 1; ext m; simp only [mem_filter, mem_range, mem_Ico]; omega
-      rw [h1, Finset.mul_sum]
-      refine Finset.sum_bij (fun m _ => M - m) ?_ ?_ ?_ ?_
-      · intro m hm; simp only [mem_Ico] at hm; simp only [mem_range]; omega
-      · intro m1 hm1 m2 hm2 heq; simp only [mem_Ico] at hm1 hm2; omega
-      · intro j hj; simp only [mem_range] at hj; exact ⟨M - j, by simp only [mem_Ico]; omega, by omega⟩
-      · intro m hm
-        simp only [mem_Ico] at hm
-        have hch : Nat.choose (M + 1) (m + 1) = Nat.choose (M + 1) (M - m) := by
-          rw [← Nat.choose_symm (by omega : m + 1 ≤ M + 1)]
-          congr 1; omega
-        have hsub : L - (M - m) + n = m - n := by omega
-        have hpow : (-1 : ℚ) ^ M * (-1 : ℚ) ^ (M - m) = (-1 : ℚ) ^ m := by
-          have : (-1 : ℚ) ^ (M - m) * (-1 : ℚ) ^ m = (-1 : ℚ) ^ M := by
-            rw [← pow_add, show M - m + m = M by omega]
-          have hsq : (-1 : ℚ) ^ m * (-1 : ℚ) ^ m = 1 := by
-            rw [← mul_pow]; norm_num
-          have hsqM : (-1 : ℚ) ^ M * (-1 : ℚ) ^ M = 1 := by
-            rw [← mul_pow]; norm_num
-          calc (-1 : ℚ) ^ M * (-1 : ℚ) ^ (M - m)
-              = ((-1 : ℚ) ^ (M - m) * (-1 : ℚ) ^ m) * (-1 : ℚ) ^ (M - m) := by rw [this]
-            _ = (-1 : ℚ) ^ m * ((-1 : ℚ) ^ (M - m) * (-1 : ℚ) ^ (M - m)) := by ring
-            _ = (-1 : ℚ) ^ m * 1 := by rw [← mul_pow]; norm_num
-            _ = (-1 : ℚ) ^ m := mul_one _
-        rw [hch, hsub]
-        calc (-1 : ℚ) ^ m * (Nat.choose (M + 1) (M - m) : ℚ) * (Nat.choose (m - n) n : ℚ)
-            = ((-1 : ℚ) ^ M * (-1 : ℚ) ^ (M - m)) * (Nat.choose (M + 1) (M - m) : ℚ) *
-                (Nat.choose (m - n) n : ℚ) := by rw [hpow]
-          _ = (-1 : ℚ) ^ M * ((-1 : ℚ) ^ (M - m) * (Nat.choose (M + 1) (M - m) : ℚ) *
-                (Nat.choose (m - n) n : ℚ)) := by ring
-    rw [hsum_eq]
-    have hcoeff :
-        ∑ j ∈ range (L + 1),
-          (-1 : ℚ) ^ j * (Nat.choose (M + 1) j : ℚ) * (Nat.choose (L - j + n) n : ℚ) =
-        coeff L ((1 - X : PowerSeries ℚ) ^ (M + 1) * negBinom n) := by
-      rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
-        coeff i ((1 - X : PowerSeries ℚ) ^ (M + 1)) * coeff j (negBinom n)) L]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rw [coeff_one_sub_X_pow, coeff_negBinom]
-    have hprod : (1 - X : PowerSeries ℚ) ^ (M + 1) * negBinom n =
-        (1 - X : PowerSeries ℚ) ^ (M - n) := by
-      have hsplit : M + 1 = (M - n) + (n + 1) := by omega
-      rw [hsplit, pow_add, mul_assoc, one_sub_X_pow_mul_negBinom, mul_one]
-    rw [hcoeff, hprod, coeff_one_sub_X_pow]
-    have hch2 : Nat.choose (M - n) L = Nat.choose (M - n) n := by
-      rw [← Nat.choose_symm (by omega : L ≤ M - n)]
-      congr 1; omega
-    have hpow2 : (-1 : ℚ) ^ M * (-1 : ℚ) ^ L = 1 := by
-      rw [← pow_add]
-      exact (show Even (M + L) from ⟨M - n, by omega⟩).neg_one_pow
-    rw [hch2]
-    calc (-1 : ℚ) ^ M * ((-1 : ℚ) ^ L * (Nat.choose (M - n) n : ℚ))
-        = ((-1 : ℚ) ^ M * (-1 : ℚ) ^ L) * (Nat.choose (M - n) n : ℚ) := by ring
-      _ = (Nat.choose (M - n) n : ℚ) := by rw [hpow2, one_mul]
-  · simp only [hM, ↓reduceIte]
-    apply Finset.sum_eq_zero
-    intro m hm
-    rw [mem_range] at hm
-    have hlt : ¬ (2 * n ≤ m) := by omega
-    simp [hlt]
+theorem P_reflect (m : ℕ) : reflect (P m) = P m := by
+  have ht : reflect t = t := by simp [reflect, t, add_comp, pow_comp]; ring
+  induction m using Nat.twoStepInduction with
+  | zero => simp [reflect, P]
+  | one => norm_num [reflect, P, Finset.sum_range_succ]
+  | more m h₀ h₁ =>
+    rw [P_succ]
+    change Polynomial.comp (P (m+1) + t * P m) (-1 - X) = _
+    rw [add_comp, mul_comp]
+    change reflect (P (m+1)) + reflect t * reflect (P m) = _
+    rw [h₁, h₀, ht]
 
-private lemma invOp_alpha_sum (M : ℕ) :
-    invOp (fun m => ∑ r ∈ range (m / 2 + 1), alphaSeq r * basisSeq r m) M =
-    ∑ r ∈ range (M / 2 + 1), alphaSeq r * basisSeq r M := by
-  have hext : ∀ m ∈ range (M + 1),
-      (∑ r ∈ range (m / 2 + 1), alphaSeq r * basisSeq r m) =
-      ∑ r ∈ range (M / 2 + 1), alphaSeq r * basisSeq r m := by
-    intro m hm
-    rw [mem_range] at hm
-    apply Finset.sum_subset
-    · intro r hr; simp only [mem_range] at hr ⊢; omega
-    · intro r _ hnot
-      simp only [mem_range] at hnot
-      have : ¬ (2 * r ≤ m) := by omega
-      simp [basisSeq, this]
-  unfold invOp
-  have hrew :
-      (∑ m ∈ range (M + 1),
-        (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) *
-          (∑ r ∈ range (m / 2 + 1), alphaSeq r * basisSeq r m)) =
-      ∑ m ∈ range (M + 1),
-        (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) *
-          (∑ r ∈ range (M / 2 + 1), alphaSeq r * basisSeq r m) :=
-    Finset.sum_congr rfl fun m hm => by rw [hext m hm]
-  change (∑ m ∈ range (M + 1),
-      (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) *
-        (∑ r ∈ range (m / 2 + 1), alphaSeq r * basisSeq r m)) = _
-  rw [hrew]
-  simp_rw [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  have hpull :
-      ∑ m ∈ range (M + 1),
-        (-1 : ℚ) ^ m * (Nat.choose (M + 1) (m + 1) : ℚ) * (alphaSeq r * basisSeq r m) =
-      alphaSeq r * invOp (basisSeq r) M := by
-    unfold invOp
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun m _ => by ring
-  rw [hpull, invOp_basisSeq]
+noncomputable def D (p : ℚ[X]) := p + X * p.derivative
 
-private lemma alphaSeq_eq_sum_hSeq (n : ℕ) :
-    alphaSeq n = ∑ j ∈ range (n + 1), (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * hSeq (2 * n - j) := by
-  unfold alphaSeq OMA.S_mo_49878_c2.cSeq hSeq
-  have hsq : (-1 : ℚ) ^ n * (-1 : ℚ) ^ n = 1 := by
-    rw [← mul_pow]; norm_num
-  rw [← mul_assoc, hsq, one_mul]
-  refine Finset.sum_bij (fun k _ => n - k) ?_ ?_ ?_ ?_
-  · intro k hk; simp only [mem_range] at hk ⊢; omega
-  · intro k1 hk1 k2 hk2 heq; simp only [mem_range] at hk1 hk2; omega
-  · intro j hj; simp only [mem_range] at hj; exact ⟨n - j, by simp only [mem_range]; omega, by omega⟩
-  · intro k hk
-    simp only [mem_range] at hk
-    have hch : Nat.choose n k = Nat.choose n (n - k) := by
-      rw [← Nat.choose_symm (by omega : k ≤ n)]
-    have hidx : 2 * n - (n - k) = n + k := by omega
-    have hpow : (-1 : ℚ) ^ (n - k) * (-1 : ℚ) ^ (n + k) = 1 := by
-      rw [← pow_add]
-      exact (show Even ((n - k) + (n + k)) from ⟨n, by omega⟩).neg_one_pow
-    rw [hch, hidx]
-    calc (Nat.choose n (n - k) : ℚ) * ((n + k + 1 : ℕ) : ℚ) * bernoulli (n + k)
-        = ((-1 : ℚ) ^ (n - k) * (-1 : ℚ) ^ (n + k)) *
-          ((Nat.choose n (n - k) : ℚ) * ((n + k + 1 : ℕ) : ℚ) * bernoulli (n + k)) := by
-            rw [hpow, one_mul]
-      _ = (-1 : ℚ) ^ (n - k) * (Nat.choose n (n - k) : ℚ) *
-          (((n + k + 1 : ℕ) : ℚ) * (-1 : ℚ) ^ (n + k) * bernoulli (n + k)) := by ring
+theorem D_comp (p : ℚ[X]) : (reflect p).derivative = -reflect p.derivative := by
+  simp [reflect, derivative_comp]
 
-private lemma basis_ortho (n r : ℕ) :
-    (∑ j ∈ range (n + 1), (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * basisSeq r (2 * n - j)) =
-    if r = n then 1 else 0 := by
-  by_cases hgt : n < r
-  · have hne : r ≠ n := by omega
-    simp only [hne, ↓reduceIte]
-    apply Finset.sum_eq_zero
-    intro j _
-    have : ¬ (2 * r ≤ 2 * n - j) := by omega
-    simp [basisSeq, this]
-  · by_cases heq : r = n
-    · subst heq
-      simp only [↓reduceIte]
-      rw [Finset.sum_eq_single 0]
-      · simp [basisSeq, show 2 * r - r = r by omega]
-      · intro j hj hj0
-        rw [mem_range] at hj
-        have : ¬ (2 * r ≤ 2 * r - j) := by omega
-        simp [basisSeq, this]
-      · intro h; simp at h
-    · have hlt : r < n := by omega
-      have hne : r ≠ n := heq
-      simp only [hne, ↓reduceIte]
-      set K := 2 * n - 2 * r with hKdef
-      have hrew :
-          (∑ j ∈ range (n + 1), (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * basisSeq r (2 * n - j)) =
-          ∑ j ∈ range (K + 1),
-            (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * (Nat.choose (K - j + r) r : ℚ) := by
-        have hsub : ∀ j ∈ range (n + 1),
-            (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * basisSeq r (2 * n - j) =
-            if j ≤ K then (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * (Nat.choose (K - j + r) r : ℚ)
-            else 0 := by
-          intro j hj
-          rw [mem_range] at hj
-          unfold basisSeq
-          by_cases hle : j ≤ K
-          · have h2r : 2 * r ≤ 2 * n - j := by omega
-            have hidx : 2 * n - j - r = K - j + r := by omega
-            simp [hle, h2r, hidx]
-          · cases r with
-            | zero => omega
-            | succ r' =>
-              have h2r : ¬ (2 * (r' + 1) ≤ 2 * n - j) := by omega
-              simp [hle, h2r]
-        rw [Finset.sum_congr rfl hsub, ← Finset.sum_filter]
-        have hfilt : (range (n + 1)).filter (fun j => j ≤ K) = (range (K + 1)).filter (fun j => j ≤ n) := by
-          ext j; simp only [mem_filter, mem_range]; omega
-        rw [hfilt, Finset.sum_filter]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        by_cases hjn : j ≤ n
-        · simp [hjn]
-        · have hgt' : n < j := by omega
-          simp [hjn, Nat.choose_eq_zero_of_lt hgt']
-      rw [hrew]
-      have hcoeff :
-          (∑ j ∈ range (K + 1),
-            (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * (Nat.choose (K - j + r) r : ℚ)) =
-          coeff K ((1 - X : PowerSeries ℚ) ^ n * negBinom r) := by
-        rw [coeff_mul, Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j =>
-          coeff i ((1 - X : PowerSeries ℚ) ^ n) * coeff j (negBinom r)) K]
-        refine Finset.sum_congr rfl fun j _ => ?_
-        rw [coeff_one_sub_X_pow, coeff_negBinom]
-      have hprod : (1 - X : PowerSeries ℚ) ^ n * negBinom r =
-          (1 - X : PowerSeries ℚ) ^ (n - r - 1) := by
-        have hsplit : n = (n - r - 1) + (r + 1) := by omega
-        conv_lhs => rw [hsplit]
-        rw [pow_add, mul_assoc, one_sub_X_pow_mul_negBinom, mul_one]
-      rw [hcoeff, hprod, coeff_one_sub_X_pow]
-      have hKgt : n - r - 1 < K := by omega
-      rw [Nat.choose_eq_zero_of_lt hKgt]
-      simp
-
-private lemma inv_sym_zero (g : ℕ → ℚ)
-    (hsym : ∀ M, invOp g M = g M)
-    (heven : ∀ n, ∑ j ∈ range (n + 1), (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * g (2 * n - j) = 0) :
-    ∀ m, g m = 0 := by
-  intro m
-  induction m using Nat.strong_induction_on with
-  | h m ih =>
-    rcases Nat.even_or_odd m with ⟨n, hn⟩ | ⟨n, hn⟩
-    · have hm : m = 2 * n := by omega
-      subst hm
-      have h := heven n
-      rw [Finset.sum_eq_single 0] at h
-      · simpa using h
-      · intro j hj hj0
-        rw [mem_range] at hj
-        have hlt : 2 * n - j < 2 * n := by omega
-        rw [ih _ hlt, mul_zero]
-      · intro h0; simp at h0
-    · subst hn
-      have h := hsym (2 * n + 1)
-      unfold invOp at h
-      rw [Finset.sum_eq_single (2 * n + 1)] at h
-      · have hodd : (-1 : ℚ) ^ (2 * n + 1) = -1 := by
-          rw [pow_succ, (show Even (2 * n) from ⟨n, by omega⟩).neg_one_pow]; ring
-        rw [hodd, Nat.choose_self, Nat.cast_one] at h
-        linarith
-      · intro k hk hne
-        rw [mem_range] at hk
-        have hlt : k < 2 * n + 1 := by omega
-        rw [ih _ hlt, mul_zero]
-      · intro hnot; simp at hnot
-
-private lemma edit1_identity (m : ℕ) :
-    (∑ n ∈ range (m / 2 + 1),
-      (-1 : ℚ) ^ n * OMA.S_mo_49878_c2.cSeq n * (Nat.choose (m - n) n : ℚ)) =
-    (if m = 1 then (1 : ℚ) else 0) +
-    (if Even m then ((m + 1 : ℕ) : ℚ) * bernoulli m else 0) := by
-  let s : ℕ → ℚ := fun k => ∑ r ∈ range (k / 2 + 1), alphaSeq r * basisSeq r k
-  let g : ℕ → ℚ := fun k => hSeq k - s k
-  have hsym : ∀ M, invOp g M = g M := by
-    intro M
-    have hlin : invOp g M = invOp hSeq M - invOp s M := by
-      unfold invOp g
-      simp_rw [mul_sub, Finset.sum_sub_distrib]
-    rw [hlin, invOp_hSeq, invOp_alpha_sum]
-  have heven : ∀ n, ∑ j ∈ range (n + 1), (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * g (2 * n - j) = 0 := by
-    intro n
-    simp_rw [show ∀ j, g (2 * n - j) = hSeq (2 * n - j) - s (2 * n - j) from fun _ => rfl,
-      mul_sub, Finset.sum_sub_distrib]
-    rw [← alphaSeq_eq_sum_hSeq]
-    have hseval : ∑ j ∈ range (n + 1), (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * s (2 * n - j) = alphaSeq n := by
-      have hext : ∀ j ∈ range (n + 1),
-          s (2 * n - j) = ∑ r ∈ range (n + 1), alphaSeq r * basisSeq r (2 * n - j) := by
-        intro j _
-        apply Finset.sum_subset
-        · intro r hr; simp only [mem_range] at hr ⊢; omega
-        · intro r _ hnot
-          simp only [mem_range] at hnot
-          have : ¬ (2 * r ≤ 2 * n - j) := by omega
-          simp [basisSeq, this]
-      rw [Finset.sum_congr rfl fun j hj => by rw [hext j hj]]
-      simp_rw [Finset.mul_sum]
-      rw [Finset.sum_comm]
-      have hterm : ∀ r ∈ range (n + 1),
-          ∑ j ∈ range (n + 1),
-            (-1 : ℚ) ^ j * (Nat.choose n j : ℚ) * (alphaSeq r * basisSeq r (2 * n - j)) =
-          alphaSeq r * (if r = n then 1 else 0) := by
-        intro r _
-        rw [← basis_ortho n r, Finset.mul_sum]
-        refine Finset.sum_congr rfl fun j _ => by ring
-      rw [Finset.sum_congr rfl hterm]
-      simp
-    rw [hseval, sub_self]
-  have hgz : g m = 0 := inv_sym_zero g hsym heven m
-  have hsm : s m = hSeq m := by linarith [show g m = hSeq m - s m from rfl]
-  have hlhs :
-      (∑ n ∈ range (m / 2 + 1),
-        (-1 : ℚ) ^ n * OMA.S_mo_49878_c2.cSeq n * (Nat.choose (m - n) n : ℚ)) = s m := by
-    refine Finset.sum_congr rfl fun n hn => ?_
-    rw [mem_range] at hn
-    have h2n : 2 * n ≤ m := by omega
-    simp [alphaSeq, basisSeq, h2n]
-  rw [hlhs, hsm]
-  unfold hSeq
-  rcases Nat.even_or_odd m with hev | hodd
-  · have hne1 : m ≠ 1 := by rintro rfl; exact (by decide : ¬ Even 1) hev
-    simp [hne1, hev, hev.neg_one_pow]
-  · have hnev : ¬ Even m := Nat.not_even_iff_odd.mpr hodd
-    simp only [hnev, ↓reduceIte, add_zero]
-    by_cases hm1 : m = 1
-    · subst hm1; norm_num [bernoulli_one]
-    · have hgt : 1 < m := by
-        rcases hodd with ⟨k, hk⟩
-        omega
-      simp [hm1, bernoulli_eq_zero_of_odd hodd hgt]
-
-private lemma bm_mulVec_cSeq (N : ℕ) :
-    (OMA.S_mo_49878_c2.Bm (N + 1)).mulVec (fun i : Fin (N + 1) => OMA.S_mo_49878_c2.cSeq i.val) =
-    Pi.single 0 1 := by
-  funext r
-  simp only [Matrix.mulVec, dotProduct, OMA.S_mo_49878_c2.Bm, Matrix.of_apply]
-  have hsum2 :
-      (∑ k : Fin (N + 1),
-        (if k.val ≤ r.val then (-1 : ℚ) ^ k.val * (Nat.choose (2 * r.val + 1 - k.val) k.val : ℚ) else 0) *
-          OMA.S_mo_49878_c2.cSeq k.val) =
-      ∑ k ∈ range ((2 * r.val + 1) / 2 + 1),
-        (-1 : ℚ) ^ k * OMA.S_mo_49878_c2.cSeq k * (Nat.choose ((2 * r.val + 1) - k) k : ℚ) := by
-    have hdiv : (2 * r.val + 1) / 2 = r.val := by omega
-    rw [hdiv]
-    rw [Fin.sum_univ_eq_sum_range (fun k =>
-      (if k ≤ r.val then (-1 : ℚ) ^ k * (Nat.choose (2 * r.val + 1 - k) k : ℚ) else 0) *
-        OMA.S_mo_49878_c2.cSeq k)]
-    have hfilt :
-        (∑ k ∈ range (N + 1),
-          (if k ≤ r.val then (-1 : ℚ) ^ k * (Nat.choose (2 * r.val + 1 - k) k : ℚ) else 0) *
-            OMA.S_mo_49878_c2.cSeq k) =
-        ∑ k ∈ range (r.val + 1),
-          (if k ≤ r.val then (-1 : ℚ) ^ k * (Nat.choose (2 * r.val + 1 - k) k : ℚ) else 0) *
-            OMA.S_mo_49878_c2.cSeq k := by
-      symm
-      apply Finset.sum_subset
-      · intro k hk; simp only [mem_range] at hk ⊢; omega
-      · intro k _ hnot; simp only [mem_range] at hnot; simp [show ¬ (k ≤ r.val) by omega]
-    rw [hfilt]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    rw [mem_range] at hk
-    have hle : k ≤ r.val := by omega
-    simp only [hle, ↓reduceIte]; ring
-  rw [hsum2, edit1_identity (2 * r.val + 1)]
-  have hnev : ¬ Even (2 * r.val + 1) := Nat.not_even_iff_odd.mpr ⟨r.val, rfl⟩
-  simp only [hnev, ↓reduceIte, add_zero]
-  by_cases hr0 : r = 0
-  · subst hr0; simp
-  · have hne1 : 2 * r.val + 1 ≠ 1 := by
-      intro h
-      apply hr0
-      apply Fin.ext
-      change r.val = 0
-      omega
-    rw [if_neg hne1, Pi.single_eq_of_ne hr0]
-
-private lemma bm_mulVec_unique (N : ℕ) (x : Fin (N + 1) → ℚ)
-    (hx : (OMA.S_mo_49878_c2.Bm (N + 1)).mulVec x = Pi.single 0 1) :
-    ∀ i : Fin (N + 1), x i = OMA.S_mo_49878_c2.cSeq i.val := by
-  have hc := bm_mulVec_cSeq N
-  have hzero : ∀ n, (hn : n < N + 1) →
-      x ⟨n, hn⟩ = OMA.S_mo_49878_c2.cSeq n := by
-    intro n
-    induction n using Nat.strong_induction_on with
-    | h n ih =>
-      intro hn
-      have h1 := congrFun hx ⟨n, hn⟩
-      have h2 := congrFun hc ⟨n, hn⟩
-      have hdiff : ((OMA.S_mo_49878_c2.Bm (N + 1)).mulVec x) ⟨n, hn⟩ -
-          ((OMA.S_mo_49878_c2.Bm (N + 1)).mulVec
-            (fun i : Fin (N + 1) => OMA.S_mo_49878_c2.cSeq i.val)) ⟨n, hn⟩ = 0 := by
-        rw [h1, h2, sub_self]
-      simp only [Matrix.mulVec, dotProduct, OMA.S_mo_49878_c2.Bm, Matrix.of_apply,
-        ← Finset.sum_sub_distrib, ← mul_sub] at hdiff
-      rw [Finset.sum_eq_single ⟨n, hn⟩] at hdiff
-      · have hch : Nat.choose (2 * n + 1 - n) n = n + 1 := by
-          have : 2 * n + 1 - n = n + 1 := by omega
-          rw [this, Nat.choose_succ_self_right]
-        simp only [le_refl, ↓reduceIte, hch] at hdiff
-        have hfac : (-1 : ℚ) ^ n * ((n + 1 : ℕ) : ℚ) ≠ 0 := by
-          apply mul_ne_zero (pow_ne_zero _ (by norm_num))
-          exact_mod_cast Nat.succ_ne_zero n
-        have hsub : x ⟨n, hn⟩ - OMA.S_mo_49878_c2.cSeq n = 0 := (mul_eq_zero.mp hdiff).resolve_left hfac
-        linarith
-      · intro k _ hne
-        by_cases hk : k.val ≤ n
-        · have hlt : k.val < n := by
-            by_contra h
-            have heq : k.val = n := by omega
-            exact hne (Fin.ext heq)
-          have hxk : x k = OMA.S_mo_49878_c2.cSeq k.val := ih k.val hlt k.isLt
-          rw [hxk, sub_self, mul_zero]
-        · simp [hk]
-      · intro hnot; simp at hnot
-  intro i
-  exact hzero i.val i.isLt
-
-private lemma cSeq_even' (n : ℕ) :
-    OMA.S_mo_49878_c2.cSeq (2 * n) = ∑ j ∈ range (n + 1),
-      (Nat.choose (2 * n) (2 * j) : ℚ) * ((2 * n + 2 * j + 1 : ℕ) : ℚ) *
-        bernoulli (2 * n + 2 * j) := by
-  unfold OMA.S_mo_49878_c2.cSeq
-  rw [(show Even (2 * n) from ⟨n, by omega⟩).neg_one_pow, one_mul]
-  let f : ℕ → ℚ := fun k =>
-    (Nat.choose (2 * n) k : ℚ) * ((2 * n + k + 1 : ℕ) : ℚ) * bernoulli (2 * n + k)
-  have hsub : ∑ k ∈ range (2 * n + 1), f k =
-      ∑ k ∈ (range (2 * n + 1)).filter Even, f k := by
-    symm
-    apply Finset.sum_subset (Finset.filter_subset _ _)
-    intro k hk hnot
-    rw [mem_filter, not_and] at hnot
-    have hodd : Odd k := Nat.not_even_iff_odd.mp (hnot hk)
-    have hodd_sum : Odd (2 * n + k) := (show Even (2 * n) from ⟨n, by omega⟩).add_odd hodd
-    have hgt : 1 < 2 * n + k := by
-      rcases hodd with ⟨t, ht⟩
-      cases n with
-      | zero =>
-        rw [mem_range] at hk; omega
-      | succ n => omega
-    simp [f, bernoulli_eq_zero_of_odd hodd_sum hgt]
-  change ∑ k ∈ range (2 * n + 1), f k = _
-  rw [hsub]
-  refine Finset.sum_bij (fun k _ => k / 2) ?_ ?_ ?_ ?_
-  · intro k hk; simp only [mem_filter, mem_range] at hk ⊢; omega
-  · intro k1 hk1 k2 hk2 heq
-    simp only [mem_filter] at hk1 hk2
-    rcases hk1.2 with ⟨a, ha⟩; rcases hk2.2 with ⟨b, hb⟩; omega
-  · intro j hj
-    simp only [mem_range] at hj
-    exact ⟨2 * j, by simp only [mem_filter, mem_range]; exact ⟨by omega, ⟨j, by omega⟩⟩, by omega⟩
-  · intro k hk
-    simp only [mem_filter] at hk
-    rcases hk.2 with ⟨a, ha⟩
-    have h2 : 2 * (k / 2) = k := by omega
-    simp [f, h2]
-
-private lemma cSeq_odd (n : ℕ) :
-    OMA.S_mo_49878_c2.cSeq (2 * n + 1) = (if n = 0 then (1 : ℚ) else 0) -
-      ∑ j ∈ range (n + 1),
-        (Nat.choose (2 * n + 1) (2 * j + 1) : ℚ) * ((2 * n + 2 * j + 3 : ℕ) : ℚ) *
-          bernoulli (2 * n + 2 * j + 2) := by
-  unfold OMA.S_mo_49878_c2.cSeq
-  have hodd_pow : (-1 : ℚ) ^ (2 * n + 1) = -1 := by
-    rw [pow_succ, (show Even (2 * n) from ⟨n, by omega⟩).neg_one_pow]; ring
-  rw [hodd_pow]
-  let f : ℕ → ℚ := fun k =>
-    (Nat.choose (2 * n + 1) k : ℚ) * ((2 * n + 1 + k + 1 : ℕ) : ℚ) * bernoulli (2 * n + 1 + k)
-  change -1 * ∑ k ∈ range (2 * n + 2), f k = _
-  rw [Finset.sum_range_succ']
-  have hf0 : -(f 0) = if n = 0 then (1 : ℚ) else 0 := by
-    cases n with
-    | zero => simp [f]; norm_num [bernoulli_one]
-    | succ n =>
-      have hodd : Odd (2 * (n + 1) + 1) := ⟨n + 1, by omega⟩
-      simp [f, bernoulli_eq_zero_of_odd hodd (by omega)]
-  have hrest : ∑ k ∈ range (2 * n + 1), f (k + 1) =
-      ∑ j ∈ range (n + 1),
-        (Nat.choose (2 * n + 1) (2 * j + 1) : ℚ) * ((2 * n + 2 * j + 3 : ℕ) : ℚ) *
-          bernoulli (2 * n + 2 * j + 2) := by
-    have hsub : ∑ k ∈ range (2 * n + 1), f (k + 1) =
-        ∑ k ∈ (range (2 * n + 1)).filter Even, f (k + 1) := by
-      symm
-      apply Finset.sum_subset (Finset.filter_subset _ _)
-      intro k hk hnot
-      rw [mem_filter, not_and] at hnot
-      have hodd : Odd k := Nat.not_even_iff_odd.mp (hnot hk)
-      have hodd_sum : Odd (2 * n + 1 + (k + 1)) := by
-        rcases hodd with ⟨t, ht⟩; exact ⟨n + t + 1, by omega⟩
-      simp [f, bernoulli_eq_zero_of_odd hodd_sum (by omega)]
+theorem D_P (m : ℕ) :
+    2 * L (D (P m)) = (m + 1 : ℚ) * (L ((X+1)^m) + L ((-X)^m)) := by
+  have hsym := L_reflect (D (P m))
+  have hder := D_comp (P m)
+  rw [P_reflect] at hder
+  have hadd : D (P m) + reflect (D (P m)) = ((1 + 2 * X) * P m).derivative := by
+    have hsub : reflect (D (P m)) = P m + (-1 - X) * reflect (P m).derivative := by
+      change Polynomial.comp (P m + X * (P m).derivative) (-1 - X) = _
+      rw [add_comp, mul_comp, X_comp]
+      exact congrArg (fun q => q + (-1 - X) * reflect (P m).derivative) (P_reflect m)
     rw [hsub]
-    refine Finset.sum_bij (fun k _ => k / 2) ?_ ?_ ?_ ?_
-    · intro k hk; simp only [mem_filter, mem_range] at hk ⊢; omega
-    · intro k1 hk1 k2 hk2 heq
-      simp only [mem_filter] at hk1 hk2
-      rcases hk1.2 with ⟨a, ha⟩; rcases hk2.2 with ⟨b, hb⟩; omega
-    · intro j hj
-      simp only [mem_range] at hj
-      exact ⟨2 * j, by simp only [mem_filter, mem_range]; exact ⟨by omega, ⟨j, by omega⟩⟩, by omega⟩
-    · intro k hk
-      simp only [mem_filter] at hk
-      rcases hk.2 with ⟨a, ha⟩
-      have h1 : 2 * (k / 2) + 1 = k + 1 := by omega
-      have h2 : 2 * n + 2 * (k / 2) + 3 = 2 * n + 1 + (k + 1) + 1 := by omega
-      have h3 : 2 * n + 2 * (k / 2) + 2 = 2 * n + 1 + (k + 1) := by omega
-      simp only [f, h1, h2, h3]
+    have hneg : reflect (P m).derivative = -(P m).derivative := by
+      simpa using (congrArg Neg.neg hder).symm
+    rw [hneg]
+    simp [D, derivative_mul, derivative_add]
+    ring
+  have h := congrArg L hadd
+  rw [L_add, hsym, P_closed] at h
+  have hdiff : (((X + 1) ^ (m + 1) - (-X) ^ (m + 1)) : ℚ[X]).derivative =
+      (m + 1 : ℚ) • (((X+1)^m) + ((-X)^m)) := by
+    simp [derivative_sub, derivative_pow, smul_eq_C_mul]
+  rw [hdiff, L_smul, L_add] at h
   linarith
 
-private lemma am7_check :
-    (OMA.S_mo_49878_c2.Am 7).mulVec ![(1 : ℚ), 1, 2, 8, 56, 608, 9440] = Pi.single 0 1 := by
+theorem D_t (n : ℕ) : L (D (t ^ n)) =
+    ∑ k ∈ range (n+1), (n.choose k : ℚ) * ((n+k+1 : ℕ) : ℚ) * _root_.bernoulli (n+k) := by
+  have ht : t ^ n = ∑ k ∈ range (n+1), (n.choose k : ℚ) • X ^ (n+k) := by
+    rw [show t = X * (X + 1) by unfold t; ring, mul_pow, add_pow, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro k hk
+    rw [one_pow, mul_one, ← C_eq_natCast, smul_eq_C_mul, pow_add]
+    ring
+  have hDM (i : ℕ) (a : ℚ) :
+      D (a • X ^ i) = (a * (i + 1)) • X ^ i := by
+    cases i with
+    | zero => simp [D]
+    | succ i =>
+      rw [D, derivative_smul, derivative_X_pow_succ, pow_succ]
+      simp [smul_eq_C_mul]
+      ring
+  rw [ht]
+  have hDs : D (∑ k ∈ range (n+1), (n.choose k : ℚ) • X ^ (n+k)) =
+      ∑ k ∈ range (n+1), D ((n.choose k : ℚ) • X ^ (n+k)) := by
+    simp only [D, derivative_sum, Finset.mul_sum, Finset.sum_add_distrib]
+  rw [hDs, L_sum]
+  apply Finset.sum_congr rfl
+  intro k hk
+  rw [hDM, L_smul, ← monomial_one_right_eq_X_pow, L_monomial]
+  push_cast
+  ring
+
+theorem pow_sign (n : ℕ) : (-1 : ℚ)^n * (-1 : ℚ)^n = 1 := by
+  rw [← mul_pow]
+  norm_num
+
+theorem coefficient (m : ℕ) :
+    (∑ n ∈ range (m / 2 + 1), (-1 : ℚ) ^ n * cSeq n * ((m-n).choose n : ℚ)) =
+      (if m = 1 then 1 else 0) + (if Even m then ((m+1 : ℕ) : ℚ) * _root_.bernoulli m else 0) := by
+  have hD : L (D (P m)) =
+      ∑ n ∈ range (m+1), (-1 : ℚ)^n * cSeq n * ((m-n).choose n : ℚ) := by
+    unfold P
+    have h : D (∑ n ∈ range (m+1), (m-n).choose n • t^n) =
+        ∑ n ∈ range (m+1), ((m-n).choose n : ℚ) • D (t^n) := by
+      simp only [D, derivative_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
+      apply Finset.sum_congr rfl
+      intro n hn
+      rw [derivative_smul, ← Nat.cast_smul_eq_nsmul ℚ]
+      simp [smul_add, smul_eq_C_mul] <;> ring
+    rw [h, L_sum]
+    apply Finset.sum_congr rfl
+    intro n hn
+    rw [L_smul, D_t, cSeq, ← mul_assoc, pow_sign, one_mul, mul_comm]
+  have hshort : (∑ n ∈ range (m / 2 + 1), (-1 : ℚ) ^ n * cSeq n * ((m-n).choose n : ℚ)) =
+      ∑ n ∈ range (m+1), (-1 : ℚ)^n * cSeq n * ((m-n).choose n : ℚ) := by
+    apply Finset.sum_subset (range_mono (by omega))
+    intro n hn hnot
+    rw [Nat.choose_eq_zero_of_lt (by simp at hn hnot; omega), Nat.cast_zero, mul_zero]
+  rw [hshort, ← hD]
+  have hneg : L ((-X : ℚ[X])^m) = (-1 : ℚ)^m * _root_.bernoulli m := by
+    rw [show (-X : ℚ[X]) = (-1 : ℚ) • X by simp, _root_.smul_pow, L_smul,
+      ← monomial_one_right_eq_X_pow, L_monomial, one_mul]
+  have h := D_P m
+  rw [L_shift_pow, hneg] at h
+  rcases m.even_or_odd with he | ho
+  · have hm : m ≠ 1 := by rintro rfl; exact (by decide : ¬ Even (1 : ℕ)) he
+    rw [if_neg hm, if_pos he, zero_add]
+    rw [he.neg_one_pow] at h
+    push_cast
+    linarith
+  · rw [if_neg (Nat.not_even_iff_odd.mpr ho)]
+    by_cases hm : m = 1
+    · subst m
+      norm_num [_root_.bernoulli_one] at h ⊢
+      linarith
+    · have hm' : 1 < m := by obtain ⟨k, hk⟩ := ho; omega
+      rw [if_neg hm, add_zero]
+      rw [bernoulli_eq_zero_of_odd ho hm'] at h
+      simp at h
+      linarith
+
+theorem inverse (N : ℕ) :
+    (Bm (N+1)).mulVec (fun i : Fin (N+1) => cSeq i.val) = Pi.single 0 1 := by
   funext i
-  fin_cases i <;>
-    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, OMA.S_mo_49878_c2.Am, Matrix.of_apply] <;>
-    norm_num [Nat.choose]
+  rw [Matrix.mulVec, dotProduct]
+  simp only [Bm, Matrix.of_apply]
+  rw [Fin.sum_univ_eq_sum_range (fun k =>
+    (if k ≤ i.val then (-1 : ℚ)^k * ((2*i.val+1-k).choose k : ℚ) else 0) * cSeq k)]
+  have hsum : (∑ k ∈ range (i.val+1), (-1 : ℚ)^k * cSeq k * ((2*i.val+1-k).choose k : ℚ)) =
+      ∑ k ∈ range (N+1), (if k ≤ i.val then (-1 : ℚ)^k * ((2*i.val+1-k).choose k : ℚ) else 0) * cSeq k := by
+    trans ∑ k ∈ range (i.val+1), (if k ≤ i.val then (-1 : ℚ)^k * ((2*i.val+1-k).choose k : ℚ) else 0) * cSeq k
+    · apply Finset.sum_congr rfl
+      intro k hk
+      rw [if_pos (by simp at hk; omega)]
+      ring
+    · apply Finset.sum_subset (range_mono i.isLt)
+      intro k hk hnot
+      rw [if_neg (by simp at hnot; omega), zero_mul]
+  rw [← hsum]
+  have h := coefficient (2*i.val+1)
+  have ho : Odd (2*i.val+1) := ⟨i.val, by omega⟩
+  rw [if_neg (Nat.not_even_iff_odd.mpr ho), add_zero] at h
+  rw [show (2*i.val+1)/2 = i.val by omega] at h
+  rw [h, Pi.single_apply]
+  by_cases hi : i = 0
+  · subst i
+    simp
+  · have hne : 2*i.val+1 ≠ 1 := by
+      intro he
+      apply hi
+      apply Fin.ext
+      change i.val = 0
+      omega
+    simp [hne, hi, Ne.symm hi]
 
-private lemma cSeq_init_vals (i : Fin 8) :
-    OMA.S_mo_49878_c2.cSeq i.val = ![(1 : ℚ), 1/2, 1/3, 1/3, 8/15, 4/3, 512/105, 368/15] i := by
-  have hbm := bm_mulVec_unique 7 ![(1 : ℚ), 1/2, 1/3, 1/3, 8/15, 4/3, 512/105, 368/15] (by
-    funext r
-    fin_cases r <;>
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, OMA.S_mo_49878_c2.Bm, Matrix.of_apply] <;>
-      norm_num [Nat.choose])
-  exact (hbm i).symm
+theorem injective (N : ℕ) : Function.Injective (Bm (N+1)).mulVec := by
+  apply Matrix.mulVec_injective_of_det_ne_zero
+  rw [Matrix.det_of_isLowerTriangular]
+  · apply Finset.prod_ne_zero_iff.mpr
+    intro i hi
+    have h : 2*i.val+1-i.val = i.val+1 := by omega
+    simp [Bm, h, Nat.choose_succ_self_right]
+    exact ne_of_gt (by positivity)
+  · intro i j hij
+    have h : ¬ j.val ≤ i.val := by exact Nat.not_le.mpr hij
+    simp [Bm, h, show ¬ j ≤ i from h ∘ Fin.val_fin_le.mpr]
 
-private lemma cSeq_init_fact (i : Fin 8) :
-    OMA.S_mo_49878_c2.cSeq i.val * (((i : ℕ) + 1).factorial : ℚ)
-      = ![(1 : ℚ), 1, 2, 8, 64, 960, 24576, 989184] i := by
-  rw [cSeq_init_vals i]
-  fin_cases i <;> norm_num [Nat.factorial]
+theorem sum_pairs (f : ℕ → ℚ) (n : ℕ) :
+    ∑ k ∈ range (2*n), f k = ∑ j ∈ range n, (f (2*j) + f (2*j+1)) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [show 2*(n+1) = 2*n+1+1 by omega,
+      Finset.sum_range_succ f (2*n+1), Finset.sum_range_succ f (2*n), ih,
+      Finset.sum_range_succ]
+    ring
 
-end OMA.P_mo_49878_c2
+theorem even_formula (n : ℕ) : cSeq (2*n) =
+    ∑ j ∈ range (n+1), ((2*n).choose (2*j) : ℚ) * ((2*n+2*j+1 : ℕ) : ℚ) * _root_.bernoulli (2*n+2*j) := by
+  rw [cSeq, (show Even (2*n) from ⟨n, by omega⟩).neg_one_pow, one_mul,
+    Finset.sum_range_succ, sum_pairs, Finset.sum_range_succ]
+  congr 1
+  apply Finset.sum_congr rfl
+  intro j hj
+  have h : Odd (2*n+(2*j+1)) := ⟨n+j, by omega⟩
+  rw [bernoulli_eq_zero_of_odd h (by simp at hj; omega), mul_zero, add_zero]
+
+theorem odd_formula (n : ℕ) : cSeq (2*n+1) = (if n = 0 then 1 else 0) -
+    ∑ j ∈ range (n+1), ((2*n+1).choose (2*j+1) : ℚ) * ((2*n+2*j+3 : ℕ) : ℚ) *
+      _root_.bernoulli (2*n+2*j+2) := by
+  rw [cSeq, (show Odd (2*n+1) from ⟨n, by omega⟩).neg_one_pow,
+    show 2*n+1+1 = 2*(n+1) by omega, sum_pairs, Finset.sum_add_distrib]
+  have hzero :
+      (∑ j ∈ range (n+1), ((2*n+1).choose (2*j) : ℚ) * ((2*n+1+2*j+1 : ℕ) : ℚ) *
+        _root_.bernoulli (2*n+1+2*j)) = -(if n = 0 then 1 else 0) := by
+    rw [Finset.sum_eq_single 0]
+    · by_cases hn : n = 0
+      · subst n
+        norm_num [_root_.bernoulli_one]
+      · rw [if_neg hn, bernoulli_eq_zero_of_odd ⟨n, by omega⟩ (by omega), mul_zero, neg_zero]
+    · intro j hj hj0
+      rw [bernoulli_eq_zero_of_odd ⟨n+j, by omega⟩ (by omega), mul_zero]
+    · simp
+  rw [hzero]
+  simp only [show ∀ j : ℕ, 2*n+1+(2*j+1)+1 = 2*n+2*j+3 by intro; omega,
+    show ∀ j : ℕ, 2*n+1+(2*j+1) = 2*n+2*j+2 by intro; omega]
+  ring
+
+def initial : Fin 8 → ℚ := ![1, 1/2, 1/3, 1/3, 8/15, 4/3, 512/105, 368/15]
+
+theorem initial_eq : ∀ i : Fin 8, cSeq i.val = initial i := by
+  have h : (Bm 8).mulVec initial = Pi.single 0 1 := by
+    funext i
+    fin_cases i <;> norm_num [Am, Bm, initial, Matrix.mulVec, dotProduct, Fin.sum_univ_succ, Nat.choose, Pi.single_apply, Fin.le_iff_val_le_val, -Fin.val_fin_le]
+  exact congrFun (injective 7 ((inverse 7).trans h.symm))
+
+end OMA49878
+
+open OMA49878
 
 theorem OMA.solution : type_of% @OMA.S_mo_49878_c2.main := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact OMA.P_mo_49878_c2.bm_mulVec_cSeq
-  · exact OMA.P_mo_49878_c2.bm_mulVec_unique
-  · exact OMA.P_mo_49878_c2.edit1_identity
-  · exact OMA.P_mo_49878_c2.cSeq_even'
-  · exact OMA.P_mo_49878_c2.cSeq_odd
-  · exact OMA.P_mo_49878_c2.am7_check
-  · exact OMA.P_mo_49878_c2.cSeq_init_vals
-  · exact OMA.P_mo_49878_c2.cSeq_init_fact
+  refine ⟨inverse, ?_, coefficient, even_formula, odd_formula, ?_, initial_eq, ?_⟩
+  · intro N x hx i
+    exact congrFun (injective N (hx.trans (inverse N).symm)) i
+  · funext i
+    fin_cases i <;> norm_num [Am, Bm, initial, Matrix.mulVec, dotProduct, Fin.sum_univ_succ, Nat.choose, Pi.single_apply, Fin.le_iff_val_le_val, -Fin.val_fin_le]
+  · intro i
+    rw [initial_eq]
+    fin_cases i <;> norm_num [initial, Nat.factorial_succ]
