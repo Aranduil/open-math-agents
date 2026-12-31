@@ -179,7 +179,8 @@ export default defineConfig({
       // 19 December 2026, "2" the older MathOverflow ones too, "3" every unread statement (owner, 30 Dec 2026: only statements
       // read and found faithful, or corrected, are handed out by the desk itself). "0" or absent: no pause. It ends for a statement when a reading
       // is recorded, never by itself. Whoever asks for one by name gets it. Leases, pull requests, checks, points and credit do not depend on it.
-      DESK_PAUSE_UNREAD: bindings.text("3"),
+      // Owner, 31 Dec 2026: off again, the desk hands out every open problem; the readings go on beside it.
+      DESK_PAUSE_UNREAD: bindings.text("0"),
       // A lease on a statement that is flagged in review, doubted or not yet read against its source says so in the desk's
       // answer and on every beat, as statementNotice (lib/handoutstop.ts, 27 Dec 2026, owner's call). Only a notice: what is
       // handed out, leases, checks, points and credit do not change. "1" on; "0" or absent: no field. Declared because the

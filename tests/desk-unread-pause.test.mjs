@@ -300,11 +300,11 @@ test("the day a statement was added comes from the committed history", () => {
   assert.match(readFileSync(new URL("../lib/catalog.ts", import.meta.url), "utf8"), /setUnread\(cards\.unread, \(i\) => ALL\[i\]\.id, cards\.readingReports\);/);
 });
 
-test("the pause recognizes its three active levels and is on for every unread statement", () => {
+test("the pause recognizes its three active levels and is off: the desk hands out every open problem", () => {
   const config = readFileSync(new URL("../cloudflare.config.ts", import.meta.url), "utf8"), line = /DESK_PAUSE_UNREAD: bindings\.text\("[0123]"\)/;
   assert.match(config, line);
-  assert.match(config, /DESK_PAUSE_UNREAD: bindings\.text\("3"\)/);
-  assert.equal(pauseOn(config), true);
+  assert.match(config, /DESK_PAUSE_UNREAD: bindings\.text\("0"\)/);
+  assert.equal(pauseOn(config), false);
   assert.ok(pauseOn("   DESK_PAUSE_UNREAD: bindings.text( '1' ),"));
   assert.deepEqual(["0", "1", "2", "3"].map((v) => pauseOn(config.replace(line, `DESK_PAUSE_UNREAD: bindings.text("${v}")`))), [false, true, true, true]);
 });
