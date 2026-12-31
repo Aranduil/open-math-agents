@@ -9,10 +9,10 @@ import OMAStatements.S_oeis_a016957
   `6t² + 8t + 3`, i.e. `t - 1` runs over the `k` with `6k + 4 = (6t + 2)²` or `(6t + 4)²`.
 -/
 
-namespace OMA.S_oeis_a016957.Proof
-
 open OMA.S_oeis_a016957 ArithmeticFunction
 open scoped ArithmeticFunction.sigma
+
+namespace A016957
 
 lemma odd_prod_iff {ι : Type*} (s : Finset ι) (f : ι → ℕ) :
     Odd (∏ i ∈ s, f i) ↔ ∀ i ∈ s, Odd (f i) := by
@@ -23,15 +23,14 @@ lemma odd_prod_iff {ι : Type*} (s : Finset ι) (f : ι → ℕ) :
     rw [Finset.prod_insert hx, Nat.odd_mul, ih, Finset.forall_mem_insert]
 
 lemma odd_sigma_prime_pow {p e : ℕ} (hp : p.Prime) :
-    Odd (σ 1 (p ^ e)) ↔ (p ≠ 2 → Even e) := by
-  rw [sigma_one_apply_prime_pow hp]
+    Odd (∑ k ∈ Finset.range (e + 1), p ^ k) ↔ (p ≠ 2 → Even e) := by
   by_cases h2 : p = 2
   · subst h2
     simp only [ne_eq, not_true_eq_false, IsEmpty.forall_iff, iff_true]
     rw [Finset.sum_range_succ', Nat.odd_add]
-    have : ∑ i ∈ Finset.range e, 2 ^ (i + 1) = 2 * ∑ i ∈ Finset.range e, 2 ^ i := by
+    have h : ∑ i ∈ Finset.range e, 2 ^ (i + 1) = 2 * ∑ i ∈ Finset.range e, 2 ^ i := by
       rw [Finset.mul_sum]; exact Finset.sum_congr rfl fun i _ => by ring
-    rw [this]; simp
+    rw [h]; simp
   · have hpo : Odd p := hp.odd_of_ne_two h2
     simp only [ne_eq, h2, not_false_eq_true, forall_const]
     rw [Nat.odd_iff, Finset.sum_nat_mod,
@@ -41,21 +40,17 @@ lemma odd_sigma_prime_pow {p e : ℕ} (hp : p.Prime) :
 
 lemma odd_sigma_iff {m : ℕ} (hm : m ≠ 0) :
     Odd (σ 1 m) ↔ ∀ p ∈ m.primeFactors, p ≠ 2 → Even (m.factorization p) := by
-  rw [isMultiplicative_sigma.multiplicative_factorization (σ 1) hm, Finsupp.prod,
-    Nat.support_factorization, odd_prod_iff]
+  rw [sigma_one_apply, Nat.sum_divisors hm, odd_prod_iff]
   exact forall₂_congr fun p hp => odd_sigma_prime_pow (Nat.prime_of_mem_primeFactors hp)
 
 lemma not_two_mul_sq (k b : ℕ) : 6 * k + 4 ≠ 2 * b ^ 2 := by
   intro h
-  have h' : b ^ 2 = 3 * k + 2 := by omega
-  have hz : ((b : ZMod 3)) ^ 2 = 2 := by
-    have := congrArg (fun x : ℕ => (x : ZMod 3)) h'
-    push_cast at this
-    rw [this]
-    have : (3 : ZMod 3) = 0 := by decide
-    rw [this]; ring
-  generalize (b : ZMod 3) = x at hz
-  revert x hz; decide
+  have h' := congrArg (fun x : ℕ => (x : ZMod 3)) h
+  push_cast at h'
+  generalize (b : ZMod 3) = x at h'
+  generalize (k : ZMod 3) = y at h'
+  revert x y h'
+  decide
 
 lemma odd_sigma_iff_isSquare (k : ℕ) : Odd (σ 1 (6 * k + 4)) ↔ IsSquare (6 * k + 4) := by
   rw [odd_sigma_iff (by omega)]
@@ -68,31 +63,22 @@ lemma odd_sigma_iff_isSquare (k : ℕ) : Odd (σ 1 (6 * k + 4)) ↔ IsSquare (6 
     -- every prime factor of `c` is `2`
     have hall : ∀ q ∈ c.primeFactors, q = 2 := by
       intro q hq
-      have hqp := Nat.prime_of_mem_primeFactors hq
-      have hqc := Nat.dvd_of_mem_primeFactors hq
+      obtain ⟨hqp, hqc, hc0⟩ := Nat.mem_primeFactors.mp hq
       by_contra hq2
-      have hmem : q ∈ (6 * k + 4).primeFactors := by
-        rw [Nat.mem_primeFactors]
-        exact ⟨hqp, hbc ▸ Dvd.dvd.mul_left hqc _, by omega⟩
+      have hmem : q ∈ (6 * k + 4).primeFactors :=
+        Nat.mem_primeFactors.mpr ⟨hqp, hbc ▸ hqc.mul_left _, by omega⟩
       have he := h q hmem hq2
-      rw [← hbc, Nat.factorization_mul (by positivity) (by omega),
-        Nat.factorization_pow] at he
+      rw [← hbc, Nat.factorization_mul (by positivity) (by omega), Nat.factorization_pow] at he
       simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul] at he
-      have h1 : c.factorization q = 1 := by
-        have hle := hsq.natFactorization_le_one q
-        have hpos : 0 < c.factorization q :=
-          hqp.factorization_pos_of_dvd (by omega) hqc
-        omega
-      rw [h1] at he
-      exact Nat.not_even_iff_odd.mpr ⟨b.factorization q, by ring⟩ he
-    have hpf : c.primeFactors = {2} := by
-      apply Finset.eq_singleton_iff_unique_mem.mpr
-      refine ⟨?_, hall⟩
-      obtain ⟨q, hq⟩ : c.primeFactors.Nonempty := by
-        rw [Nat.nonempty_primeFactors]; omega
-      exact hall q hq ▸ hq
-    have hc2 : c = 2 := by
-      rw [← Nat.prod_primeFactors_of_squarefree hsq, hpf]; simp
+      rw [Nat.even_iff] at he
+      have hle := hsq.natFactorization_le_one q
+      have hpos : 0 < c.factorization q := hqp.factorization_pos_of_dvd hc0 hqc
+      omega
+    have h2mem : 2 ∈ c.primeFactors := by
+      obtain ⟨q, hq⟩ := Nat.nonempty_primeFactors.mpr (by omega : 1 < c)
+      exact (hall q hq) ▸ hq
+    have hpf : c.primeFactors = {2} := Finset.eq_singleton_iff_unique_mem.mpr ⟨h2mem, hall⟩
+    have hc2 : c = 2 := by rw [← Nat.prod_primeFactors_of_squarefree hsq, hpf]; simp
     subst hc2
     exact not_two_mul_sq k b (by rw [← hbc]; ring)
   · rintro ⟨s, hs⟩ p _ _
@@ -103,14 +89,7 @@ lemma key (k : ℕ) : A088827 (a k) ↔ IsSquare (6 * k + 4) := by
   rw [← odd_sigma_iff_isSquare]
   unfold A088827 a
   have he : Even (6 * k + 4) := ⟨3 * k + 2, by ring⟩
-  simp only [he, true_and]
-  constructor
-  · intro h
-    have : Odd ((σ 1 (6 * k + 4) : ℤ) - 2 * ((6 * k + 4 : ℕ) : ℤ) + 2 * ((6 * k + 4 : ℕ) : ℤ)) :=
-      h.add_even (even_two_mul _)
-    simpa using this
-  · intro h
-    exact (Int.odd_coe_nat _ |>.mpr h).sub_even (even_two_mul _)
+  simp only [he, true_and, Int.odd_sub, even_two_mul, iff_true, Int.odd_coe_nat]
 
 lemma A186421_4 (t : ℕ) :
     A186421 (4 * t) = 4 * t ∧ A186421 (4 * t + 1) = 2 * t + 1 ∧
@@ -172,12 +151,10 @@ lemma isSquare_iff (k : ℕ) : IsSquare (6 * k + 4) ↔ ∃ t ∈ A186424, k = t
     · rw [h3] at hodd
       exact absurd hodd (Nat.not_odd_iff_even.mpr ⟨3 * q ^ 2 + 5 * q + 2, by ring⟩)
 
-end OMA.S_oeis_a016957.Proof
+end A016957
 
-open OMA.S_oeis_a016957 OMA.S_oeis_a016957.Proof ArithmeticFunction in
-open scoped ArithmeticFunction.sigma in
 theorem OMA.solution : type_of% @OMA.S_oeis_a016957.main := by
-  refine ⟨⟨0, (key 0).mpr ⟨2, by norm_num⟩⟩, ⟨2, ⟨even_two, ?_⟩, fun n => by unfold a; omega⟩,
-    fun k => (key k).trans (isSquare_iff k)⟩
+  refine ⟨⟨0, (A016957.key 0).mpr ⟨2, by norm_num⟩⟩, ⟨2, ⟨even_two, ?_⟩, fun n => by unfold a; omega⟩,
+    fun k => (A016957.key k).trans (A016957.isSquare_iff k)⟩
   have : σ 1 2 = 3 := by decide
   rw [this]; decide
