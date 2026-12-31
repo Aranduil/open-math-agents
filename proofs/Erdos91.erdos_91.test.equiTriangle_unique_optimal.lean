@@ -30,8 +30,7 @@ theorem OMA.solution : type_of% @Erdos91.erdos_91.test.equiTriangle_unique_optim
   classical
   intro A hA
   obtain ⟨a, b, c, hab, hac, hbc, rfl⟩ := Finset.card_eq_three.mp hA.1
-  have hcard : (distanceSet {a, b, c}).card ≤ 1 :=
-    hA.2.trans_le (erdos_91.test.equiTriangle_optimal.2.symm.trans_le (by
+  have hcard := hA.2.trans_le (erdos_91.test.equiTriangle_optimal.2.symm.trans_le (show _ ≤ 1 by
       norm_num [distinctDistances, distanceSet, equiTriangle, Finset.offDiag_insert,
         EuclideanSpace.dist_eq, Fin.sum_univ_two, Real.dist_eq, sq_abs, div_pow, mul_pow]))
   have hm (x y) (hx : x ∈ ({a, b, c} : Finset ℝ²)) (hy : y ∈ ({a, b, c} : Finset ℝ²)) (h : x ≠ y) :
@@ -40,7 +39,7 @@ theorem OMA.solution : type_of% @Erdos91.erdos_91.test.equiTriangle_unique_optim
     (Finset.mem_image.mpr ⟨(b, a), Finset.mem_offDiag.mpr ⟨by simp, by simp, hab.symm⟩, rfl⟩)
   let e := Complex.orthonormalBasisOneI.repr.symm.toIsometryEquiv
   have n (x y) : ‖e x - e y‖ = dist x y := (dist_eq_norm _ _).symm.trans (e.dist_eq x y)
-  have hv : e b - e a ≠ 0 := sub_ne_zero.mpr (e.injective.ne hab.symm)
+  have hv := sub_ne_zero.mpr (e.injective.ne hab.symm)
   have hn : dist b a ≠ 0 := dist_ne_zero.mpr hab.symm
   have h0 : ‖(e c - e a) / (e b - e a)‖ = 1 := by
     rw [norm_div, n, n, hm c a (by simp) (by simp) hac.symm, div_self hn]
@@ -63,6 +62,5 @@ theorem OMA.solution : type_of% @Erdos91.erdos_91.test.equiTriangle_unique_optim
   refine ⟨g.trans e.symm.toDilationEquiv, ?_⟩
   have coords (z) : e.symm z = !₂[z.re, z.im] := by
     apply e.injective
-    simp only [IsometryEquiv.apply_symm_apply]
-    apply Complex.ext <;> norm_num [e, Complex.mul_re, Complex.mul_im]
+    simp [e]
   simp [equiTriangle, Set.image_insert_eq, ga, gb, gc, coords]
