@@ -3,291 +3,101 @@ import Mathlib
 
 namespace OMA.P_oeis_a380317_R1_H1
 
-open OMA.S_oeis_a380317
+open OMA.S_oeis_a380317 Finset
 
-private def nextBlock (len v r : ℕ) : List ℕ :=
-  (List.range len).map (fun k => if r % 2 = 0 then v + k + 1 else v)
+def b0 : ℕ → ℕ
+  | 0 => 1
+  | n + 1 => b0 n +
+      if Even ((range n).filter fun i => ∑ j ∈ range (i + 1), b0 (min j n) ≤ n).card then 1 else 0
 
-private def L : ℕ → List ℕ
-  | 0 => [1, 2]
-  | t + 1 => L t ++ nextBlock ((L t).getD (t + 1) 1) ((L t).getD ((L t).length - 1) 1) (t + 1)
+lemma b0_succ (n : ℕ) : b0 (n + 1) =
+    b0 n + if Even ((range n).filter fun i => runStart b0 (i + 1) ≤ n).card then 1 else 0 := by
+  rw [b0, filter_congr fun i (hi : i ∈ range n) => show
+    ∑ j ∈ range (i + 1), b0 (min j n) ≤ n ↔ runStart b0 (i + 1) ≤ n by
+      rw [mem_range] at hi
+      rw [runStart, sum_congr rfl fun j hj => by
+        rw [min_eq_left (by rw [mem_range] at hj; omega)]]]
 
-private lemma nextBlock_length (len v r : ℕ) : (nextBlock len v r).length = len := by
-  simp [nextBlock]
+lemma b0_pos (n : ℕ) : 0 < b0 n := by
+  induction n with
+  | zero => simp [b0]
+  | succ n ih => rw [b0_succ]; omega
 
-private lemma nextBlock_pos {len v r : ℕ} (hv : 1 ≤ v) :
-    ∀ x ∈ nextBlock len v r, 1 ≤ x := by
-  intro x hx
-  simp only [nextBlock, List.mem_map, List.mem_range] at hx
-  rcases hx with ⟨k, _, rfl⟩
-  split_ifs <;> omega
+lemma mono : StrictMono (runStart b0) :=
+  strictMono_nat_of_lt_succ fun n => by simp [runStart, sum_range_succ, b0_pos]
 
-private lemma L_pos (t : ℕ) : ∀ x ∈ L t, 1 ≤ x := by
-  induction t with
-  | zero =>
-    intro x hx
-    simp only [L, List.mem_cons, List.not_mem_nil, or_false] at hx
-    rcases hx with rfl | rfl <;> omega
-  | succ t ih =>
-    intro x hx
-    simp only [L, List.mem_append] at hx
-    rcases hx with hx | hx
-    · exact ih x hx
-    · apply nextBlock_pos _ x hx
-      by_cases h : (L t).length - 1 < (L t).length
-      · rw [List.getD_eq_getElem _ _ h]
-        exact ih _ (List.getElem_mem h)
-      · rw [List.getD_eq_default _ _ (Nat.le_of_not_lt h)]
-
-private lemma L_getD_pos (t n : ℕ) : 1 ≤ (L t).getD n 1 := by
-  by_cases h : n < (L t).length
-  · rw [List.getD_eq_getElem _ _ h]
-    exact L_pos t _ (List.getElem_mem h)
-  · rw [List.getD_eq_default _ _ (Nat.le_of_not_lt h)]
-
-private lemma L_length_ge (t : ℕ) : t + 2 ≤ (L t).length := by
-  induction t with
-  | zero => simp [L]
-  | succ t ih =>
-    simp only [L, List.length_append, nextBlock_length]
-    have hpos := L_getD_pos t (t + 1)
-    omega
-
-private lemma L_prefix_succ (t : ℕ) : L t <+: L (t + 1) :=
-  List.prefix_append (L t) _
-
-private lemma L_prefix_le {t t' : ℕ} (h : t ≤ t') : L t <+: L t' := by
-  induction h with
-  | refl => exact List.prefix_refl _
-  | step _ ih => exact ih.trans (L_prefix_succ _)
-
-private lemma L_getD_of_prefix {l₁ l₂ : List ℕ} (hp : l₁ <+: l₂) {n : ℕ}
-    (hn : n < l₁.length) : l₂.getD n 1 = l₁.getD n 1 := by
-  rcases hp with ⟨s, rfl⟩
-  have hn2 : n < (l₁ ++ s).length := by simp; omega
-  rw [List.getD_eq_getElem _ _ hn, List.getD_eq_getElem _ _ hn2, List.getElem_append_left hn]
-
-private def b0 (n : ℕ) : ℕ := (L n).getD n 1
-
-private lemma b0_eq_L_getD {t n : ℕ} (hn : n < (L t).length) :
-    (L t).getD n 1 = b0 n := by
-  unfold b0
-  have hn' : n < (L n).length := by have := L_length_ge n; omega
-  have h1 := L_getD_of_prefix (L_prefix_le (le_max_left t n)) hn
-  have h2 := L_getD_of_prefix (L_prefix_le (le_max_right t n)) hn'
-  exact h1.symm.trans h2
-
-private lemma b0_pos (n : ℕ) : 0 < b0 n := by
-  have := L_getD_pos n n
-  unfold b0
-  omega
-
-private lemma b0_zero : b0 0 = 1 := rfl
-
-private lemma b0_one : b0 1 = 2 := by
-  have h : 1 < (L 0).length := by simp [L]
-  rw [← b0_eq_L_getD h]
-  rfl
-
-private lemma L_length_eq (t : ℕ) : (L t).length = runStart b0 (t + 1) + 1 := by
-  induction t with
-  | zero =>
-    simp [L, runStart, b0_zero]
-  | succ t ih =>
-    simp only [L, List.length_append, nextBlock_length]
-    have hlt : t + 1 < (L t).length := by have := L_length_ge t; omega
-    have hstep : runStart b0 (t + 1 + 1) = runStart b0 (t + 1) + b0 (t + 1) := by
-      simp [runStart, Finset.sum_range_succ]
-    rw [b0_eq_L_getD hlt, ih, hstep]
-    omega
-
-private lemma L_last_eq (t : ℕ) :
-    (L t).getD ((L t).length - 1) 1 = b0 (runStart b0 (t + 1)) := by
-  have hlen := L_length_eq t
-  have hsub : (L t).length - 1 = runStart b0 (t + 1) := by omega
-  have hidx : runStart b0 (t + 1) < (L t).length := by omega
-  rw [hsub]
-  exact b0_eq_L_getD hidx
-
-private lemma b0_block_elem (t k : ℕ) (hk : k < b0 (t + 1)) :
-    b0 (runStart b0 (t + 1) + 1 + k) =
-      if (t + 1) % 2 = 0 then b0 (runStart b0 (t + 1)) + k + 1 else b0 (runStart b0 (t + 1)) := by
-  have hlen : (L t).length = runStart b0 (t + 1) + 1 := L_length_eq t
-  have hlt_t : t + 1 < (L t).length := by have := L_length_ge t; omega
-  have hget : (L t).getD (t + 1) 1 = b0 (t + 1) := b0_eq_L_getD hlt_t
-  have hlast : (L t).getD ((L t).length - 1) 1 = b0 (runStart b0 (t + 1)) := L_last_eq t
-  have hlt : runStart b0 (t + 1) + 1 + k < (L (t + 1)).length := by
-    simp only [L, List.length_append, nextBlock_length, hlen, hget]
-    omega
-  rw [← b0_eq_L_getD hlt, List.getD_eq_getElem _ _ hlt]
-  simp only [L, hget, hlast]
-  rw [List.getElem_append_right (by omega)]
-  have hsub : runStart b0 (t + 1) + 1 + k - (L t).length = k := by omega
-  simp only [hsub, nextBlock, List.getElem_map, List.getElem_range]
-
-private lemma firstDifference_b0 (i j : ℕ) (hj : j < b0 i) :
-    firstDifference b0 (runStart b0 i + j) = if i % 2 = 0 then (1 : ℤ) else 0 := by
-  cases i with
-  | zero =>
-    have hj0 : j = 0 := by rw [b0_zero] at hj; omega
-    subst hj0
-    simp [firstDifference, runStart, b0_zero, b0_one]
-  | succ t =>
-    cases j with
-    | zero =>
-      simp only [Nat.add_zero, firstDifference]
-      have h0 := b0_block_elem t 0 hj
-      simp only [Nat.add_zero] at h0
-      rw [h0]
-      split_ifs <;> omega
-    | succ m =>
-      unfold firstDifference
-      have hm : m < b0 (t + 1) := by omega
-      have h1 := b0_block_elem t (m + 1) hj
-      have h0 := b0_block_elem t m hm
-      have heq1 : runStart b0 (t + 1) + (m + 1) + 1 = runStart b0 (t + 1) + 1 + (m + 1) := by omega
-      have heq0 : runStart b0 (t + 1) + (m + 1) = runStart b0 (t + 1) + 1 + m := by omega
-      rw [heq1, heq0, h1, h0]
-      split_ifs <;> omega
-
-private lemma hasOwnRunLengths_b0 : HasOwnRunLengths b0 := by
-  refine ⟨b0_pos, fun i => ⟨fun j hj => ?_, ?_⟩⟩
-  · have h1 := firstDifference_b0 i j hj
-    have h0 := firstDifference_b0 i 0 (b0_pos i)
-    simp only [Nat.add_zero] at h0
-    rw [h1, h0]
-  · have h1 := firstDifference_b0 (i + 1) 0 (b0_pos (i + 1))
-    have h0 := firstDifference_b0 i 0 (b0_pos i)
-    simp only [Nat.add_zero] at h1 h0
-    rw [h1, h0]
+lemma block (t k : ℕ) (hk : k ≤ b0 t) :
+    b0 (runStart b0 t + k) = b0 (runStart b0 t) + if Even t then k else 0 := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hr : ((range (runStart b0 t + k)).filter
+        fun i => runStart b0 (i + 1) ≤ runStart b0 t + k) = range t := by
+      have h1 : runStart b0 (t + 1) = runStart b0 t + b0 t := sum_range_succ _ _
+      have h2 := mono.le_apply (x := t)
+      ext i
+      rw [mem_filter, mem_range, mem_range]
+      refine ⟨fun h => ?_, fun h => ?_⟩
+      · have := mono.lt_iff_lt.1 (show runStart b0 (i + 1) < runStart b0 (t + 1) by omega)
+        omega
+      · have := mono.monotone (show i + 1 ≤ t by omega)
+        omega
+    rw [← add_assoc, b0_succ, ih (by omega), hr, card_range]
     split_ifs <;> omega
 
-section Greedy
+lemma hasOwnRunLengths_b0 : HasOwnRunLengths b0 := by
+  have h : ∀ i j, j < b0 i →
+      firstDifference b0 (runStart b0 i + j) = if Even i then 1 else 0 := by
+    intro i j hj
+    rw [firstDifference, add_assoc, block i (j + 1) hj, block i j hj.le]
+    split_ifs <;> push_cast <;> omega
+  have h0 := fun i => h i 0 (b0_pos i)
+  simp only [add_zero] at h0
+  refine ⟨b0_pos, fun i => ⟨fun j hj => (h i j hj).trans (h0 i).symm, ?_⟩⟩
+  rw [h0, h0]
+  by_cases hi : Even i <;> simp [hi, Nat.even_add_one]
 
-open Classical
+noncomputable def a (n : ℕ) : ℕ :=
+  sInf {x | ∃ b, HasOwnRunLengths b ∧ (∀ k < n, b k = a k) ∧ b n = x}
 
-private def Ext (p : List ℕ) : Prop :=
-  ∃ b : ℕ → ℕ, HasOwnRunLengths b ∧ ∀ k (hk : k < p.length), b k = p[k]
+lemma exists_agree : ∀ n, ∃ b, HasOwnRunLengths b ∧ ∀ k < n, b k = a k
+  | 0 => ⟨b0, hasOwnRunLengths_b0, by simp⟩
+  | n + 1 => by
+    obtain ⟨b, hb, h⟩ := exists_agree n
+    have hne : {x | ∃ b, HasOwnRunLengths b ∧ (∀ k < n, b k = a k) ∧ b n = x}.Nonempty :=
+      ⟨_, b, hb, h, rfl⟩
+    have hm := Nat.sInf_mem hne
+    rw [← a] at hm
+    obtain ⟨c, hc, h', hn⟩ := hm
+    refine ⟨c, hc, fun k hk => ?_⟩
+    rcases Nat.lt_succ_iff_lt_or_eq.1 hk with hk | rfl
+    exacts [h' k hk, hn]
 
-private lemma ext_nil : Ext [] :=
-  ⟨b0, hasOwnRunLengths_b0, fun _ hk => by simp at hk⟩
-
-private lemma exists_next {p : List ℕ} (hp : Ext p) : ∃ x : ℕ, Ext (p ++ [x]) := by
-  obtain ⟨b, hb, hbp⟩ := hp
-  refine ⟨b p.length, b, hb, fun k hk => ?_⟩
-  simp only [List.length_append, List.length_singleton] at hk
-  by_cases h : k < p.length
-  · rw [List.getElem_append_left h]
-    exact hbp k h
-  · have hk' : k = p.length := by omega
-    subst hk'
-    simp
-
-private noncomputable def nextVal (p : List ℕ) (hp : Ext p) : ℕ :=
-  Nat.find (exists_next hp)
-
-private noncomputable def pref : (n : ℕ) → {p : List ℕ // p.length = n ∧ Ext p}
-  | 0 => ⟨[], rfl, ext_nil⟩
-  | n + 1 =>
-    ⟨(pref n).1 ++ [nextVal (pref n).1 (pref n).2.2],
-      by simp [(pref n).2.1],
-      Nat.find_spec (exists_next (pref n).2.2)⟩
-
-private lemma pref_getElem_eq {k n : ℕ} (hkn : k < n) :
-    (pref n).1[k]'(by rw [(pref n).2.1]; exact hkn) =
-      (pref (k + 1)).1[k]'(by rw [(pref (k + 1)).2.1]; omega) := by
-  induction n with
-  | zero => omega
-  | succ m ih =>
-    by_cases hkm : k = m
-    · subst hkm
-      rfl
-    · have hlt : k < m := by omega
-      have hlen : k < (pref m).1.length := by rw [(pref m).2.1]; exact hlt
-      simp only [pref]
-      rw [List.getElem_append_left hlen]
-      exact ih hlt
-
-private noncomputable def a (k : ℕ) : ℕ :=
-  (pref (k + 1)).1[k]'(by rw [(pref (k + 1)).2.1]; omega)
-
-private lemma a_eq_nextVal (k : ℕ) : a k = nextVal (pref k).1 (pref k).2.2 := by
-  unfold a
-  simp only [pref]
-  have hlen : (pref k).1.length = k := (pref k).2.1
-  rw [List.getElem_append_right (by omega)]
-  simp [hlen]
-
-private lemma exists_agree (N : ℕ) :
-    ∃ b : ℕ → ℕ, HasOwnRunLengths b ∧ ∀ k < N, b k = a k := by
-  obtain ⟨b, hb, hbp⟩ := (pref N).2.2
-  refine ⟨b, hb, fun k hk => ?_⟩
-  have hk' : k < (pref N).1.length := by rw [(pref N).2.1]; exact hk
-  rw [hbp k hk']
-  exact pref_getElem_eq hk
-
-private lemma hasOwnRunLengths_a : HasOwnRunLengths a := by
+lemma hasOwnRunLengths_a : HasOwnRunLengths a := by
   refine ⟨fun i => ?_, fun i => ?_⟩
-  · obtain ⟨b, hb, hba⟩ := exists_agree (i + 1)
-    rw [← hba i (by omega)]
-    exact hb.1 i
-  · let N := max (i + 2) (runStart a (i + 1) + 2)
-    obtain ⟨b, hb, hba⟩ := exists_agree N
-    have hbi : b i = a i := hba i (by omega)
-    have hrs : runStart b i = runStart a i := by
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [Finset.mem_range] at hj
-      exact hba j (by omega)
-    have hrs1 : runStart b (i + 1) = runStart a (i + 1) := by
-      apply Finset.sum_congr rfl
-      intro j hj
-      rw [Finset.mem_range] at hj
-      exact hba j (by omega)
-    have hfd : ∀ m ≤ runStart a (i + 1), firstDifference a m = firstDifference b m := by
-      intro m hm
+  · obtain ⟨b, hb, h⟩ := exists_agree (i + 1)
+    exact h i (by omega) ▸ hb.1 i
+  · obtain ⟨b, hb, h⟩ := exists_agree (i + runStart a (i + 1) + 2)
+    have hrs : ∀ m ≤ i + 1, runStart b m = runStart a m := fun m hm =>
+      sum_congr rfl fun j hj => h j (by rw [mem_range] at hj; omega)
+    have hfd : ∀ m ≤ runStart a (i + 1), firstDifference b m = firstDifference a m := fun m hm => by
       unfold firstDifference
-      rw [hba (m + 1) (by omega), hba m (by omega)]
-    have hstep : runStart a (i + 1) = runStart a i + a i := by
-      simp [runStart, Finset.sum_range_succ]
-    refine ⟨fun j hj => ?_, ?_⟩
-    · rw [hfd (runStart a i + j) (by omega), hfd (runStart a i) (by omega), ← hrs]
-      exact (hb.2 i).1 j (by omega)
-    · rw [hfd (runStart a (i + 1)) (le_refl _), hfd (runStart a i) (by omega), ← hrs1, ← hrs]
-      exact (hb.2 i).2
+      rw [h (m + 1) (by omega), h m (by omega)]
+    have hstep : runStart a (i + 1) = runStart a i + a i := sum_range_succ _ _
+    have this := hb.2 i
+    rw [hrs i (by omega), hrs (i + 1) le_rfl, h i (by omega), hfd (runStart a i) (by omega),
+      hfd _ le_rfl] at this
+    exact ⟨fun j hj => (hfd _ (by omega)).symm.trans (this.1 j hj), this.2⟩
 
-private lemma isA380317_a : IsA380317 a := by
-  refine ⟨hasOwnRunLengths_a, fun b hb => ?_⟩
-  by_cases hab : a = b
-  · exact Or.inl hab
-  · right
-    have hex : ∃ k, a k ≠ b k := Function.ne_iff.mp hab
-    let i := Nat.find hex
-    have hlt_eq : ∀ j < i, a j = b j := by
-      intro j hj
-      by_contra hne
-      exact Nat.find_min hex hj hne
-    have hne : a i ≠ b i := Nat.find_spec hex
-    have hext : Ext ((pref i).1 ++ [b i]) := by
-      refine ⟨b, hb, fun k hk => ?_⟩
-      have hlen : (pref i).1.length = i := (pref i).2.1
-      simp only [List.length_append, List.length_singleton, hlen] at hk
-      by_cases hki : k < i
-      · rw [List.getElem_append_left (by omega)]
-        rw [← hlt_eq k hki]
-        exact (pref_getElem_eq hki).symm
-      · have hkeq : k = i := by omega
-        subst hkeq
-        rw [List.getElem_append_right (by omega)]
-        simp [hlen]
-    have hle : a i ≤ b i := by
-      rw [a_eq_nextVal i]
-      exact Nat.find_min' (exists_next (pref i).2.2) hext
-    exact ⟨i, hlt_eq, by omega⟩
-
-end Greedy
+lemma isA380317_a : IsA380317 a := by
+  refine ⟨hasOwnRunLengths_a, fun b hb => or_iff_not_imp_left.2 fun hab => ?_⟩
+  have hex := Function.ne_iff.1 hab
+  have heq : ∀ j < Nat.find hex, a j = b j := fun j hj => not_not.1 (Nat.find_min hex hj)
+  refine ⟨_, heq, (?_ : a _ ≤ b _).lt_of_ne (Nat.find_spec hex)⟩
+  rw [a]
+  exact Nat.sInf_le ⟨b, hb, fun k hk => (heq k hk).symm, rfl⟩
 
 end OMA.P_oeis_a380317_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a380317_R1.H1 := by
-  exact ⟨OMA.P_oeis_a380317_R1_H1.a, OMA.P_oeis_a380317_R1_H1.isA380317_a⟩
+  exact ⟨_, OMA.P_oeis_a380317_R1_H1.isA380317_a⟩
