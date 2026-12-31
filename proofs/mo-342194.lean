@@ -1,24 +1,11 @@
 import OMAStatements.S_mo_342194
-import Mathlib.Analysis.InnerProductSpace.Adjoint
-import Mathlib.Analysis.InnerProductSpace.l2Space
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Positivity
-import Mathlib.Analysis.Complex.Basic
-import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
-import Mathlib.Data.Fintype.BigOperators
 import Mathlib.Data.Fintype.Option
-import Mathlib.Data.Fintype.Pi
-import Mathlib.Data.Fintype.Card
-import Mathlib.Data.Finset.Card
-import Mathlib.Data.Set.Finite.Basic
-import Mathlib.Data.Set.Finite.Lemmas
-
 
 noncomputable section
-
 open scoped BigOperators ENNReal
+open Function Finset Real
 
 namespace GoFiniteFiberL2
 
@@ -37,32 +24,32 @@ lemma finiteFiberBound_of_finite (T : A → A) (K : ℕ)
     (hf : ∀ b, {a | T a = b}.Finite)
     (hcard : ∀ b, (hf b).toFinset.card ≤ K) : FiniteFiberBound T K := by
   intro s b
-  apply (Finset.card_le_card ?_).trans (hcard b)
+  apply (card_le_card ?_).trans (hcard b)
   intro a ha
-  simpa only [Set.Finite.mem_toFinset, Set.mem_setOf_eq] using
-    (Finset.mem_filter.mp ha).2
+  simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] using
+    (mem_filter.mp ha).2
 
 lemma sum_comp_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
     (s : Finset A) (w : A → ℝ) (hw : ∀ a, 0 ≤ w a) :
     (∑ a ∈ s, w (T a)) ≤ (K : ℝ) * ∑ b ∈ s.image T, w b := by
-  have hf : ∀ a ∈ s, T a ∈ s.image T := fun a ha => Finset.mem_image_of_mem T ha
-  rw [← Finset.sum_fiberwise_of_maps_to' hf w]
+  have hf : ∀ a ∈ s, T a ∈ s.image T := fun a ha => mem_image_of_mem T ha
+  rw [← sum_fiberwise_of_maps_to' hf w]
   calc
     (∑ b ∈ s.image T, ∑ a ∈ s with T a = b, w b) =
         ∑ b ∈ s.image T, ((s.filter (fun a => T a = b)).card : ℝ) * w b := by
-      simp only [Finset.sum_const, nsmul_eq_mul]
+      simp only [sum_const, nsmul_eq_mul]
     _ ≤ ∑ b ∈ s.image T, (K : ℝ) * w b := by
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro b hb
       apply mul_le_mul_of_nonneg_right _ (hw b)
       exact_mod_cast hT s b
-    _ = (K : ℝ) * ∑ b ∈ s.image T, w b := by rw [Finset.mul_sum]
+    _ = (K : ℝ) * ∑ b ∈ s.image T, w b := by rw [mul_sum]
 
 lemma pullback_square_sum_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
     (v : L2 A) (s : Finset A) :
     (∑ a ∈ s, ‖v (T a)‖ ^ 2) ≤ (K : ℝ) * ‖v‖ ^ 2 := by
   have hs : (∑ b ∈ s.image T, ‖v b‖ ^ 2) ≤ ‖v‖ ^ 2 := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
+    simpa only [ENNReal.toReal_ofNat, rpow_two] using
       lp.sum_rpow_le_norm_rpow (p := 2) (by norm_num) v (s.image T)
   exact (sum_comp_le T K hT s (fun a => ‖v a‖ ^ 2) (fun a => sq_nonneg _)).trans
     (mul_le_mul_of_nonneg_left hs (Nat.cast_nonneg K))
@@ -71,7 +58,7 @@ lemma mem_pullback (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) (v : L2 A
     Memℓp (fun a => v (T a)) 2 := by
   apply memℓp_gen' (C := (K : ℝ) * ‖v‖ ^ 2)
   intro s
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using
+  simpa only [ENNReal.toReal_ofNat, rpow_two] using
     pullback_square_sum_le T K hT v s
 
 def pullbackLinear (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) :
@@ -81,24 +68,24 @@ def pullbackLinear (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) :
   map_smul' c v := by ext a; rfl
 
 lemma pullbackLinear_norm_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
-    (v : L2 A) : ‖pullbackLinear T K hT v‖ ≤ Real.sqrt K * ‖v‖ := by
+    (v : L2 A) : ‖pullbackLinear T K hT v‖ ≤ sqrt K * ‖v‖ := by
   apply lp.norm_le_of_forall_sum_le (p := 2) (by norm_num)
-    (mul_nonneg (Real.sqrt_nonneg _) (norm_nonneg _))
+    (mul_nonneg (sqrt_nonneg _) (norm_nonneg _))
   intro s
   change (∑ a ∈ s, ‖v (T a)‖ ^ (2 : ℝ≥0∞).toReal) ≤
-    (Real.sqrt (K : ℝ) * ‖v‖) ^ (2 : ℝ≥0∞).toReal
-  simpa only [ENNReal.toReal_ofNat, Real.rpow_two, mul_pow,
-    Real.sq_sqrt (Nat.cast_nonneg K)] using pullback_square_sum_le T K hT v s
+    (sqrt (K : ℝ) * ‖v‖) ^ (2 : ℝ≥0∞).toReal
+  simpa only [ENNReal.toReal_ofNat, rpow_two, mul_pow,
+    sq_sqrt (Nat.cast_nonneg K)] using pullback_square_sum_le T K hT v s
 
 def pullback (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) : L2 A →L[ℂ] L2 A :=
-  (pullbackLinear T K hT).mkContinuous (Real.sqrt K) (pullbackLinear_norm_le T K hT)
+  (pullbackLinear T K hT).mkContinuous (sqrt K) (pullbackLinear_norm_le T K hT)
 
 @[simp] lemma pullback_apply (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
     (v : L2 A) (a : A) : pullback T K hT v a = v (T a) := rfl
 
 lemma norm_pullback_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) :
-    ‖pullback T K hT‖ ≤ Real.sqrt K :=
-  (pullbackLinear T K hT).mkContinuous_norm_le (Real.sqrt_nonneg _)
+    ‖pullback T K hT‖ ≤ sqrt K :=
+  (pullbackLinear T K hT).mkContinuous_norm_le (sqrt_nonneg _)
     (pullbackLinear_norm_le T K hT)
 
 def basisMap (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) : L2 A →L[ℂ] L2 A :=
@@ -113,7 +100,7 @@ lemma basisMap_delta (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) (a : A)
     RCLike.inner_apply, pullback_apply, lp.single_apply, Pi.single_apply, eq_comm] using h
 
 lemma norm_basisMap_le (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) :
-    ‖basisMap T K hT‖ ≤ Real.sqrt K := by
+    ‖basisMap T K hT‖ ≤ sqrt K := by
   unfold basisMap
   rw [ContinuousLinearMap.adjoint.norm_map]
   exact norm_pullback_le T K hT
@@ -133,12 +120,10 @@ lemma basisMap_adjoint_apply (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K)
 
 theorem exists_basisMap (T : A → A) (K : ℕ) (hT : FiniteFiberBound T K) :
     ∃ U : L2 A →L[ℂ] L2 A,
-      (∀ a, U (delta a) = delta (T a)) ∧ ‖U‖ ≤ Real.sqrt K :=
+      (∀ a, U (delta a) = delta (T a)) ∧ ‖U‖ ≤ sqrt K :=
   ⟨basisMap T K hT, basisMap_delta T K hT, norm_basisMap_le T K hT⟩
 
 end GoFiniteFiberL2
-
-
 
 namespace GoVacuumCommutant
 
@@ -157,6 +142,7 @@ lemma clm_ext_delta (X Y : L2 A →L[ℂ] L2 A)
   change X (lp.single 2 a z) = Y (lp.single 2 a z)
   rw [hz, map_smul, map_smul, h a]
 
+omit [DecidableEq A] in
 lemma commute_apply (X Y : L2 A →L[ℂ] L2 A) (h : Commute X Y) (v : L2 A) :
     X (Y v) = Y (X v) := by
   have hv := congrArg (fun T : L2 A →L[ℂ] L2 A => T v) h.eq
@@ -168,7 +154,7 @@ lemma vacuum_in_joint_kernel (f : I → A → A) (e : A)
   apply lp.ext
   funext a
   rw [adjoint_apply_of_delta (U i) (f i) (hU i)]
-  simp [delta, lp.single_apply, Pi.single_apply, hno i a, (hno i a).symm]
+  simp [delta, lp.single_apply, hno i a]
 
 lemma joint_kernel_eq_vacuum (f : I → A → A) (e : A)
     (U : I → L2 A →L[ℂ] L2 A) (hU : ∀ i a, U i (delta a) = delta (f i a))
@@ -178,12 +164,12 @@ lemma joint_kernel_eq_vacuum (f : I → A → A) (e : A)
   funext a
   by_cases he : a = e
   · subst a
-    simp [delta, lp.single_apply, Pi.single_apply, smul_eq_mul]
+    simp [delta, lp.single_apply, smul_eq_mul]
   · obtain ⟨i, hi⟩ := hfixed a he
     have hc := adjoint_apply_of_delta (U i) (f i) (hU i) v a
     rw [hv i, hi] at hc
     have hva : v a = 0 := by simpa using hc.symm
-    simp [delta, lp.single_apply, Pi.single_apply, he, hva]
+    simp [delta, lp.single_apply, he, hva]
 
 lemma scalar_on_word (f : I → A → A) (e : A)
     (U : I → L2 A →L[ℂ] L2 A) (hU : ∀ i a, U i (delta a) = delta (f i a))
@@ -247,6 +233,8 @@ end GoVacuumCommutant
 
 namespace OMA.S_mo_342194
 
+abbrev Board := AdmissiblePosition
+
 /-- Stones may be removed, but retained stones keep their colors. -/
 def IsSubposition (small large : Position) : Prop :=
   ∀ p, small p = none ∨ small p = large p
@@ -256,8 +244,8 @@ lemma neighbors_symm {p q : Point} (h : neighbors p q) : neighbors q p := by
   rw [← neg_sub p.1 q.1, ← neg_sub p.2 q.2, Int.natAbs_neg, Int.natAbs_neg]
   exact h
 
-lemma sameColorGraph_adj_iff (position : Position) (p q : Point) :
-    (sameColorGraph position).Adj p q ↔ neighbors p q ∧ position p = position q := by
+lemma sameColorGraph_adj_iff (pos : Position) (p q : Point) :
+    (sameColorGraph pos).Adj p q ↔ neighbors p q ∧ pos p = pos q := by
   constructor
   · rintro ⟨_, h | h⟩
     · exact h
@@ -268,22 +256,22 @@ lemma sameColorGraph_adj_iff (position : Position) (p q : Point) :
     subst q
     simp [neighbors] at hnear
 
-lemma reachable_color_eq {position : Position} {p q : Point}
-    (h : (sameColorGraph position).Reachable p q) : position p = position q := by
+lemma reachable_color_eq {pos : Position} {p q : Point}
+    (h : (sameColorGraph pos).Reachable p q) : pos p = pos q := by
   rcases h with ⟨walk⟩
   induction walk with
   | nil => rfl
   | cons hadj _ ih => exact ((sameColorGraph_adj_iff _ _ _).mp hadj).2.trans ih
 
-lemma hasLiberty_of_reachable {position : Position} {p q : Point}
-    (hpq : (sameColorGraph position).Reachable p q) (hq : hasLiberty position q) :
-    hasLiberty position p := by
+lemma hasLiberty_of_reachable {pos : Position} {p q : Point}
+    (hpq : (sameColorGraph pos).Reachable p q) (hq : hasLiberty pos q) :
+    hasLiberty pos p := by
   rcases hq with ⟨s, t, hqs, hst, ht⟩
   exact ⟨s, t, hpq.trans hqs, hst, ht⟩
 
-lemma hasLiberty_iff_of_reachable {position : Position} {p q : Point}
-    (hpq : (sameColorGraph position).Reachable p q) :
-    hasLiberty position p ↔ hasLiberty position q :=
+lemma hasLiberty_iff_of_reachable {pos : Position} {p q : Point}
+    (hpq : (sameColorGraph pos).Reachable p q) :
+    hasLiberty pos p ↔ hasLiberty pos q :=
   ⟨hasLiberty_of_reachable hpq.symm, hasLiberty_of_reachable hpq⟩
 
 lemma reachable_of_color_retained {source target : Position} {p q : Point}
@@ -304,7 +292,7 @@ lemma reachable_of_color_retained {source target : Position} {p q : Point}
         exact ⟨hcol.1, (hkeep u rfl).trans (hcol.2.trans (hkeepv v rfl).symm)⟩
       exact htarget.reachable.trans (ih hkeepv)
 
-lemma IsSubposition.refl (position : Position) : IsSubposition position position :=
+lemma IsSubposition.refl (pos : Position) : IsSubposition pos pos :=
   fun _ => Or.inr rfl
 
 lemma IsSubposition.trans {small middle large : Position}
@@ -372,9 +360,9 @@ lemma admissible_of_subposition {small large : Position}
   intro hnone
   exact hp (hsub.empty hnone)
 
-lemma removeCaptured_eq_self {position : Position}
-    (hadm : ∀ p, position p ≠ none → hasLiberty position p) (color : Bool) :
-    removeCaptured position color = position := by
+lemma removeCaptured_eq_self {pos : Position}
+    (hadm : ∀ p, pos p ≠ none → hasLiberty pos p) (color : Bool) :
+    removeCaptured pos color = pos := by
   classical
   funext p
   apply if_neg
@@ -383,15 +371,15 @@ lemma removeCaptured_eq_self {position : Position}
   rw [hcolor]
   exact Option.some_ne_none color
 
-lemma play_eq_update_of_admissible (position : Position) (color : Bool) (p : Point)
-    (hp : position p = none)
-    (hadm : ∀ q, Function.update position p (some color) q ≠ none →
-      hasLiberty (Function.update position p (some color)) q) :
-    play color p position = Function.update position p (some color) := by
+lemma play_eq_update_of_admissible (pos : Position) (color : Bool) (p : Point)
+    (hp : pos p = none)
+    (hadm : ∀ q, update pos p (some color) q ≠ none →
+      hasLiberty (update pos p (some color)) q) :
+    play color p pos = update pos p (some color) := by
   classical
   simp only [play, hp, if_pos, removeCaptured_eq_self hadm]
 
-noncomputable def restrictPosition (target : Position) (s : Finset Point) : Position :=
+def restrictPosition (target : Position) (s : Finset Point) : Position :=
   fun p => if p ∈ s then target p else none
 
 lemma restrictPosition_subposition (target : Position) (s : Finset Point) :
@@ -402,8 +390,8 @@ lemma restrictPosition_subposition (target : Position) (s : Finset Point) :
   · exact Or.inr (if_pos hp)
   · exact Or.inl (if_neg hp)
 
-noncomputable def restrictAdmissible (target : AdmissiblePosition) (s : Finset Point) :
-    AdmissiblePosition :=
+def restrictAdmissible (target : Board) (s : Finset Point) :
+    Board :=
   ⟨restrictPosition target.val s,
     finite_of_subposition (restrictPosition_subposition _ _) target.property.1,
     admissible_of_subposition (restrictPosition_subposition _ _) target.property.2⟩
@@ -415,7 +403,7 @@ lemma restrictPosition_empty (target : Position) :
   simp [restrictPosition]
 
 lemma restrictPosition_insert (target : Position) (s : Finset Point) (p : Point) :
-    restrictPosition target (insert p s) = Function.update (restrictPosition target s) p
+    restrictPosition target (insert p s) = update (restrictPosition target s) p
       (target p) := by
   classical
   funext q
@@ -424,7 +412,7 @@ lemma restrictPosition_insert (target : Position) (s : Finset Point) (p : Point)
     simp [restrictPosition]
   · simp [restrictPosition, hqp]
 
-lemma restriction_support_eq (target : AdmissiblePosition) :
+lemma restriction_support_eq (target : Board) :
     restrictAdmissible target target.property.1.toFinset = target := by
   classical
   apply Subtype.ext
@@ -432,11 +420,6 @@ lemma restriction_support_eq (target : AdmissiblePosition) :
   by_cases hp : target.val p = none
   · simp [restrictAdmissible, restrictPosition, hp]
   · simp [restrictAdmissible, restrictPosition, hp]
-
-end OMA.S_mo_342194
-
-namespace OMA.S_mo_342194
-noncomputable section
 
 lemma removeCaptured_eq_self_of_ne {s : Position} {c : Bool} {p : Point}
     (h : s p ≠ some c) : removeCaptured s c p = s p := by
@@ -491,7 +474,7 @@ lemma play_eq_self_of_occupied {s : Position} {c : Bool} {p : Point}
 lemma play_eq_removals_of_empty {s : Position} {c : Bool} {g : Point}
     (h : s g = none) :
     play c g s =
-      removeCaptured (removeCaptured (Function.update s g (some c)) (!c)) c := by
+      removeCaptured (removeCaptured (update s g (some c)) (!c)) c := by
   simp [play, h]
 
 lemma removeCaptured_eq_none_iff (s : Position) (c : Bool) (p : Point) :
@@ -512,14 +495,14 @@ lemma removeCaptured_finite {s : Position} (hs : {p : Point | s p ≠ none}.Fini
 
 lemma update_stone_finite {s : Position} (hs : {p : Point | s p ≠ none}.Finite)
     (c : Bool) (g : Point) :
-    {p : Point | Function.update s g (some c) p ≠ none}.Finite := by
+    {p : Point | update s g (some c) p ≠ none}.Finite := by
   classical
   apply (hs.insert g).subset
   intro p hp
   by_cases h : p = g
   · exact Or.inl h
   · apply Or.inr
-    simpa [Function.update_of_ne h] using hp
+    simpa [update_of_ne h] using hp
 
 lemma play_finite {s : Position} (hs : {p : Point | s p ≠ none}.Finite)
     (c : Bool) (g : Point) : {p : Point | play c g s p ≠ none}.Finite := by
@@ -605,7 +588,7 @@ lemma two_removals_nonempty {s : Position}
   rw [removeCaptured_eq_self_of_liberty hl', hfirst]
   exact hp
 
-lemma play_nonempty (s : AdmissiblePosition) (c : Bool) (g : Point) :
+lemma play_nonempty (s : Board) (c : Bool) (g : Point) :
     ∃ p, play c g s.val p ≠ none := by
   classical
   by_cases h : s.val g = none
@@ -615,32 +598,27 @@ lemma play_nonempty (s : AdmissiblePosition) (c : Bool) (g : Point) :
   · rw [play_eq_self_of_occupied h]
     exact ⟨g, h⟩
 
-lemma play_ne_empty (s : AdmissiblePosition) (c : Bool) (g : Point) :
+lemma play_ne_empty (s : Board) (c : Bool) (g : Point) :
     play c g s.val ≠ fun _ => none := by
   intro h
   obtain ⟨p, hp⟩ := play_nonempty s c g
   exact hp (congrFun h p)
 
-end
-end OMA.S_mo_342194
-
-namespace OMA.S_mo_342194
-
-noncomputable def emptyAdmissible : AdmissiblePosition :=
+def emptyAdmissible : Board :=
   ⟨fun _ => none, by simp, by intro p hp; exact (hp rfl).elim⟩
 
 /-- Every finite admissible target is obtained by placing only its own stones.
 Every intermediate restriction is admissible, so no capture occurs in this construction. -/
 theorem every_position_reachable
-    (move : Bool → Point → AdmissiblePosition → AdmissiblePosition)
-    (hmove : ∀ color p position, (move color p position).val = play color p position.val)
-    (target : AdmissiblePosition) :
+    (move : Bool → Point → Board → Board)
+    (hmove : ∀ color p pos, (move color p pos).val = play color p pos.val)
+    (target : Board) :
     ∃ steps : List (Bool × Point),
-      steps.foldl (fun position step => move step.1 step.2 position) emptyAdmissible = target := by
+      steps.foldl (fun pos step => move step.1 step.2 pos) emptyAdmissible = target := by
   classical
   have horbit (s : Finset Point) :
       ∃ steps : List (Bool × Point),
-        steps.foldl (fun position step => move step.1 step.2 position) emptyAdmissible =
+        steps.foldl (fun pos step => move step.1 step.2 pos) emptyAdmissible =
           restrictAdmissible target s := by
     induction s using Finset.induction_on with
     | empty =>
@@ -663,13 +641,13 @@ theorem every_position_reachable
             let current := restrictAdmissible target s
             have hempty : current.val p = none := by
               simp [current, restrictAdmissible, restrictPosition, hnot]
-            have hupdate : Function.update current.val p (some color) =
+            have hupdate : update current.val p (some color) =
                 (restrictAdmissible target (insert p s)).val := by
-              change Function.update (restrictPosition target.val s) p (some color) =
+              change update (restrictPosition target.val s) p (some color) =
                 restrictPosition target.val (insert p s)
               rw [restrictPosition_insert, htp]
-            have hadm : ∀ q, Function.update current.val p (some color) q ≠ none →
-                hasLiberty (Function.update current.val p (some color)) q := by
+            have hadm : ∀ q, update current.val p (some color) q ≠ none →
+                hasLiberty (update current.val p (some color)) q := by
               rw [hupdate]
               exact (restrictAdmissible target (insert p s)).property.2
             have hstep : move color p current = restrictAdmissible target (insert p s) := by
@@ -677,17 +655,12 @@ theorem every_position_reachable
               rw [hmove, play_eq_update_of_admissible current.val color p hempty hadm, hupdate]
             refine ⟨steps ++ [(color, p)], ?_⟩
             rw [List.foldl_append]
-            change move color p (steps.foldl (fun position step => move step.1 step.2 position)
+            change move color p (steps.foldl (fun pos step => move step.1 step.2 pos)
               emptyAdmissible) = _
             rw [hsteps]
             exact hstep
   rcases horbit target.property.1.toFinset with ⟨steps, hsteps⟩
   exact ⟨steps, hsteps.trans (restriction_support_eq target)⟩
-
-end OMA.S_mo_342194
-
-namespace OMA.S_mo_342194
-noncomputable section
 
 lemma reachable_of_component_constant {source target : Position} {p q : Point}
     (h : (sameColorGraph source).Reachable p q)
@@ -744,25 +717,25 @@ lemma removeCaptured_removed_reachable {s : Position} {c : Bool} {p q : Point}
   simp [removeCaptured, hp, hl, hrc, hrl]
 
 lemma update_retains_occupied {s : Position} {g p : Point} {v : Option Bool}
-    (hg : s g = none) (hp : s p ≠ none) : Function.update s g v p = s p := by
+    (hg : s g = none) (hp : s p ≠ none) : update s g v p = s p := by
   classical
-  apply Function.update_of_ne
+  apply update_of_ne
   intro h
   subst p
   exact hp hg
 
 lemma update_other_color_input {s : Position} {c : Bool} {g p : Point}
-    (h : Function.update s g (some c) p = some (!c)) : s p = some (!c) := by
+    (h : update s g (some c) p = some (!c)) : s p = some (!c) := by
   classical
   by_cases hp : p = g
   · subst p
     cases c <;> simp at h
-  · simpa [Function.update_of_ne hp] using h
+  · simpa [update_of_ne hp] using h
 
 lemma placed_opponent_reachable {s : Position} {c : Bool} {g p q : Point}
     (hg : s g = none) (hp : s p = some (!c))
     (h : (sameColorGraph s).Reachable p q) :
-    (sameColorGraph (Function.update s g (some c))).Reachable p q := by
+    (sameColorGraph (update s g (some c))).Reachable p q := by
   apply reachable_of_color_retained h
   intro r hr
   apply update_retains_occupied hg
@@ -771,10 +744,10 @@ lemma placed_opponent_reachable {s : Position} {c : Bool} {g p q : Point}
 
 lemma opponent_deleted_hits_neighbor {s : Position} {c : Bool} {g p : Point}
     (hg : s g = none) (hs : ∀ r, s r ≠ none → hasLiberty s r)
-    (hp : Function.update s g (some c) p = some (!c))
-    (hl : ¬ hasLiberty (Function.update s g (some c)) p) :
+    (hp : update s g (some c) p = some (!c))
+    (hl : ¬ hasLiberty (update s g (some c)) p) :
     ∃ q, neighbors g q ∧ s q = some (!c) ∧
-      (sameColorGraph (removeCaptured (Function.update s g (some c)) (!c))).Reachable p q := by
+      (sameColorGraph (removeCaptured (update s g (some c)) (!c))).Reachable p q := by
   classical
   have hsp : s p = some (!c) := update_other_color_input hp
   have hspne : s p ≠ none := by rw [hsp]; simp
@@ -784,7 +757,7 @@ lemma opponent_deleted_hits_neighbor {s : Position} {c : Bool} {g p : Point}
     by_contra hne
     apply hl
     refine ⟨q, r, hpq', hqr, ?_⟩
-    simpa [Function.update_of_ne hne] using hr
+    simpa [update_of_ne hne] using hr
   subst r
   have hsq : s q = some (!c) := (reachable_color_eq hpq).symm.trans hsp
   exact ⟨q, neighbors_symm hqr, hsq,
@@ -792,28 +765,28 @@ lemma opponent_deleted_hits_neighbor {s : Position} {c : Bool} {g p : Point}
 
 lemma placed_then_opponent_keeps_own {s : Position} {c : Bool} {g p : Point}
     (hg : s g = none) (hp : s p = some c) :
-    removeCaptured (Function.update s g (some c)) (!c) p = some c := by
-  have ha : Function.update s g (some c) p = some c :=
+    removeCaptured (update s g (some c)) (!c) p = some c := by
+  have ha : update s g (some c) p = some c :=
     (update_retains_occupied hg (by rw [hp]; simp)).trans hp
   simpa using (removeCaptured_other (c := !c) (by simpa using ha))
 
 lemma placed_then_opponent_at (s : Position) (c : Bool) (g : Point) :
-    removeCaptured (Function.update s g (some c)) (!c) g = some c := by
+    removeCaptured (update s g (some c)) (!c) g = some c := by
   apply (removeCaptured_eq_self_of_ne ?_).trans (by simp)
   cases c <;> simp
 
 lemma own_liberty_or_connected {s : Position} {c : Bool} {g p : Point}
     (hg : s g = none) (hs : ∀ r, s r ≠ none → hasLiberty s r)
-    (hp : removeCaptured (Function.update s g (some c)) (!c) p = some c) :
-    hasLiberty (removeCaptured (Function.update s g (some c)) (!c)) p ∨
-      (sameColorGraph (removeCaptured (Function.update s g (some c)) (!c))).Reachable p g := by
+    (hp : removeCaptured (update s g (some c)) (!c) p = some c) :
+    hasLiberty (removeCaptured (update s g (some c)) (!c)) p ∨
+      (sameColorGraph (removeCaptured (update s g (some c)) (!c))).Reachable p g := by
   classical
-  let middle := removeCaptured (Function.update s g (some c)) (!c)
+  let middle := removeCaptured (update s g (some c)) (!c)
   by_cases hpg : p = g
   · subst p
     exact Or.inr (.refl _)
-  have ha : Function.update s g (some c) p = some c := removeCaptured_input_of_some hp
-  have hsp : s p = some c := by simpa [Function.update_of_ne hpg] using ha
+  have ha : update s g (some c) p = some c := removeCaptured_input_of_some hp
+  have hsp : s p = some c := by simpa [update_of_ne hpg] using ha
   have hspne : s p ≠ none := by rw [hsp]; simp
   obtain ⟨q, r, hpq, hqr, hr⟩ := hs p hspne
   have hpq' : (sameColorGraph middle).Reachable p q := by
@@ -832,21 +805,15 @@ lemma own_liberty_or_connected {s : Position} {c : Bool} {g p : Point}
     exact (placed_then_opponent_keeps_own hg hq).trans (placed_then_opponent_at s c g).symm
   · apply Or.inl
     refine ⟨q, r, hpq', hqr, ?_⟩
-    apply (removeCaptured_isSubposition (Function.update s g (some c)) (!c)).empty
-    simpa [Function.update_of_ne hrg] using hr
-
-end
-end OMA.S_mo_342194
-
-namespace OMA.S_mo_342194
-noncomputable section
+    apply (removeCaptured_isSubposition (update s g (some c)) (!c)).empty
+    simpa [update_of_ne hrg] using hr
 
 lemma own_stage_eq_self_of_survive {s : Position} {c : Bool} {g : Point}
     (hg : s g = none) (hs : ∀ p, s p ≠ none → hasLiberty s p)
-    (h : removeCaptured (removeCaptured (Function.update s g (some c)) (!c)) c g = some c) :
-    removeCaptured (removeCaptured (Function.update s g (some c)) (!c)) c =
-      removeCaptured (Function.update s g (some c)) (!c) := by
-  have hlg : hasLiberty (removeCaptured (Function.update s g (some c)) (!c)) g :=
+    (h : removeCaptured (removeCaptured (update s g (some c)) (!c)) c g = some c) :
+    removeCaptured (removeCaptured (update s g (some c)) (!c)) c =
+      removeCaptured (update s g (some c)) (!c) := by
+  have hlg : hasLiberty (removeCaptured (update s g (some c)) (!c)) g :=
     removeCaptured_liberty_of_same h
   funext p
   by_contra hp
@@ -857,9 +824,9 @@ lemma own_stage_eq_self_of_survive {s : Position} {c : Bool} {g : Point}
 
 lemma opponent_stage_eq_self_of_suicide {s : Position} {c : Bool} {g : Point}
     (hg : s g = none) (hs : ∀ p, s p ≠ none → hasLiberty s p)
-    (h : removeCaptured (removeCaptured (Function.update s g (some c)) (!c)) c g = none) :
-    removeCaptured (Function.update s g (some c)) (!c) = Function.update s g (some c) := by
-  let middle := removeCaptured (Function.update s g (some c)) (!c)
+    (h : removeCaptured (removeCaptured (update s g (some c)) (!c)) c g = none) :
+    removeCaptured (update s g (some c)) (!c) = update s g (some c) := by
+  let middle := removeCaptured (update s g (some c)) (!c)
   have hno : ¬ hasLiberty middle g := by
     intro hl
     have he : removeCaptured middle c g = some c :=
@@ -876,9 +843,9 @@ lemma opponent_stage_eq_self_of_suicide {s : Position} {c : Bool} {g : Point}
 
 lemma own_deleted_connected {s : Position} {c : Bool} {g p : Point}
     (hg : s g = none) (hs : ∀ r, s r ≠ none → hasLiberty s r)
-    (hp : removeCaptured (Function.update s g (some c)) (!c) p = some c)
-    (hl : ¬ hasLiberty (removeCaptured (Function.update s g (some c)) (!c)) p) :
-    (sameColorGraph (removeCaptured (Function.update s g (some c)) (!c))).Reachable p g :=
+    (hp : removeCaptured (update s g (some c)) (!c) p = some c)
+    (hl : ¬ hasLiberty (removeCaptured (update s g (some c)) (!c)) p) :
+    (sameColorGraph (removeCaptured (update s g (some c)) (!c))).Reachable p g :=
   (own_liberty_or_connected hg hs hp).resolve_left hl
 
 lemma removeCaptured_injective_of_hits {a b : Position} {c : Bool} {Q : Point → Prop}
@@ -937,11 +904,11 @@ lemma play_local_injective {s t : Position} {c : Bool} {g : Point}
   by_cases hsg : s g = none
   · have htg : t g = none := hg.symm.trans hsg
     have hout' :
-        removeCaptured (removeCaptured (Function.update s g (some c)) (!c)) c =
-          removeCaptured (removeCaptured (Function.update t g (some c)) (!c)) c := by
+        removeCaptured (removeCaptured (update s g (some c)) (!c)) c =
+          removeCaptured (removeCaptured (update t g (some c)) (!c)) c := by
       simpa only [play_eq_removals_of_empty hsg, play_eq_removals_of_empty htg] using hout
-    let a := Function.update s g (some c)
-    let b := Function.update t g (some c)
+    let a := update s g (some c)
+    let b := update t g (some c)
     have hag : a g = some c := by simp [a]
     have hbg : b g = some c := by simp [b]
     by_cases hsurv : removeCaptured (removeCaptured a (!c)) c g = some c
@@ -956,7 +923,7 @@ lemma play_local_injective {s t : Position} {c : Bool} {g : Point}
         · intro q hq
           by_cases hqg : q = g
           · subst q; exact hag.trans hbg.symm
-          · simpa [a, b, Function.update_of_ne hqg] using hnear q hq
+          · simpa [a, b, update_of_ne hqg] using hnear q hq
         · intro p hpc hpl
           obtain ⟨q, hq, hsq, hpath⟩ := opponent_deleted_hits_neighbor hsg hs hpc hpl
           exact ⟨q, hq, (update_retains_occupied hsg (by rw [hsq]; simp)).trans hsq, hpath⟩
@@ -967,7 +934,7 @@ lemma play_local_injective {s t : Position} {c : Bool} {g : Point}
       by_cases hpg : p = g
       · subst p; exact hg
       · have heq := congrFun hab p
-        simpa [a, b, Function.update_of_ne hpg] using heq
+        simpa [a, b, update_of_ne hpg] using heq
     · have houtg : removeCaptured (removeCaptured a (!c)) c g = none := by
         rcases removeCaptured_subposition (removeCaptured a (!c)) c g with h | h
         · exact h
@@ -998,14 +965,9 @@ lemma play_local_injective {s t : Position} {c : Bool} {g : Point}
       by_cases hpg : p = g
       · subst p; exact hg
       · have heq := congrFun hab p
-        simpa [a, b, Function.update_of_ne hpg] using heq
+        simpa [a, b, update_of_ne hpg] using heq
   · have htg : t g ≠ none := by rw [← hg]; exact hsg
     simpa only [play_eq_self_of_occupied hsg, play_eq_self_of_occupied htg] using hout
-
-end
-end OMA.S_mo_342194
-
-namespace OMA.S_mo_342194
 
 lemma neighbors_four_cases {g q : Point} (h : neighbors g q) :
     q = (g.1 + 1, g.2) ∨ q = (g.1 - 1, g.2) ∨
@@ -1037,14 +999,14 @@ def localPoint (g : Point) (i : Fin 5) : Point :=
   | 3 => (g.1, g.2 + 1)
   | _ => (g.1, g.2 - 1)
 
-def localCode (g : Point) (position : AdmissiblePosition) : Fin 5 → Option Bool :=
-  fun i => position.val (localPoint g i)
+def localCode (g : Point) (pos : Board) : Fin 5 → Option Bool :=
+  fun i => pos.val (localPoint g i)
 
-lemma localCode_eq_center {g : Point} {s t : AdmissiblePosition}
+lemma localCode_eq_center {g : Point} {s t : Board}
     (h : localCode g s = localCode g t) : s.val g = t.val g := by
   exact congrFun h 0
 
-lemma localCode_eq_neighbors {g q : Point} {s t : AdmissiblePosition}
+lemma localCode_eq_neighbors {g q : Point} {s t : Board}
     (h : localCode g s = localCode g t) (hq : neighbors g q) : s.val q = t.val q := by
   rcases neighbors_four_cases hq with hq | hq | hq | hq
   · subst q
@@ -1057,37 +1019,33 @@ lemma localCode_eq_neighbors {g q : Point} {s t : AdmissiblePosition}
     exact congrFun h 4
 
 /-- A local-code injection on each fiber gives a uniform finite-fragment bound.
-The codomain has3^5=243 elements, independently of the position support size. -/
-lemma localCode_fiber_card_le [DecidableEq AdmissiblePosition] (g : Point)
-    (move : AdmissiblePosition → AdmissiblePosition)
+The codomain has3^5=243 elements, independently of the pos support size. -/
+lemma localCode_fiber_card_le [DecidableEq Board] (g : Point)
+    (move : Board → Board)
     (hinj : ∀ s t, move s = move t → localCode g s = localCode g t → s = t)
-    (s : Finset AdmissiblePosition) (b : AdmissiblePosition) :
+    (s : Finset Board) (b : Board) :
     (s.filter (fun a => move a = b)).card ≤ 243 := by
   classical
   have hbound : (s.filter (fun a => move a = b)).card ≤
-      (Finset.univ : Finset (Fin 5 → Option Bool)).card := by
-    apply Finset.card_le_card_of_injOn (localCode g)
+      (univ : Finset (Fin 5 → Option Bool)).card := by
+    apply card_le_card_of_injOn (localCode g)
     · intro a _
-      exact Finset.mem_univ _
+      exact mem_univ _
     · intro a ha a' ha' hcode
       apply hinj a a' _ hcode
-      exact (Finset.mem_filter.mp ha).2.trans (Finset.mem_filter.mp ha').2.symm
-  have hcard : (Finset.univ : Finset (Fin 5 → Option Bool)).card = 243 := by
-    rw [Finset.card_univ, Fintype.card_fun, Fintype.card_option,
+      exact (mem_filter.mp ha).2.trans (mem_filter.mp ha').2.symm
+  have hcard : (univ : Finset (Fin 5 → Option Bool)).card = 243 := by
+    rw [card_univ, Fintype.card_fun, Fintype.card_option,
       Fintype.card_bool, Fintype.card_fin]
     decide
   exact hcard ▸ hbound
 
-end OMA.S_mo_342194
+def goMove (color : Bool) (p : Point) (pos : Board) :
+    Board :=
+  ⟨play color p pos.val, play_finite pos.property.1 color p,
+    play_admissible pos.property.2 color p⟩
 
-namespace OMA.S_mo_342194
-
-noncomputable def goMove (color : Bool) (p : Point) (position : AdmissiblePosition) :
-    AdmissiblePosition :=
-  ⟨play color p position.val, play_finite position.property.1 color p,
-    play_admissible position.property.2 color p⟩
-
-lemma goMove_local_injective {color : Bool} {p : Point} {s t : AdmissiblePosition}
+lemma goMove_local_injective {color : Bool} {p : Point} {s t : Board}
     (hout : goMove color p s = goMove color p t)
     (hcode : localCode p s = localCode p t) : s = t := by
   apply Subtype.ext
@@ -1096,23 +1054,23 @@ lemma goMove_local_injective {color : Bool} {p : Point} {s t : AdmissiblePositio
   intro q hq
   exact localCode_eq_neighbors hcode hq
 
-lemma goMove_finiteFiberBound [DecidableEq AdmissiblePosition] (color : Bool) (p : Point) :
+lemma goMove_finiteFiberBound [DecidableEq Board] (color : Bool) (p : Point) :
     GoFiniteFiberL2.FiniteFiberBound (goMove color p) 243 := by
   classical
   intro s b
   exact localCode_fiber_card_le p (goMove color p)
     (fun _ _ hout hcode => goMove_local_injective hout hcode) s b
 
-lemma goMove_ne_empty (color : Bool) (p : Point) (position : AdmissiblePosition) :
-    goMove color p position ≠ emptyAdmissible := by
+lemma goMove_ne_empty (color : Bool) (p : Point) (pos : Board) :
+    goMove color p pos ≠ emptyAdmissible := by
   intro h
-  exact play_ne_empty position color p (congrArg Subtype.val h)
+  exact play_ne_empty pos color p (congrArg Subtype.val h)
 
-lemma goMove_fixed_nonempty (position : AdmissiblePosition)
-    (hne : position ≠ emptyAdmissible) :
-    ∃ i : Bool × Point, goMove i.1 i.2 position = position := by
+lemma goMove_fixed_nonempty (pos : Board)
+    (hne : pos ≠ emptyAdmissible) :
+    ∃ i : Bool × Point, goMove i.1 i.2 pos = pos := by
   classical
-  have hex : ∃ p, position.val p ≠ none := by
+  have hex : ∃ p, pos.val p ≠ none := by
     by_contra h
     apply hne
     apply Subtype.ext
@@ -1124,38 +1082,38 @@ lemma goMove_fixed_nonempty (position : AdmissiblePosition)
   apply Subtype.ext
   exact play_eq_self_of_occupied hp
 
-lemma goMove_build (position : AdmissiblePosition) :
+lemma goMove_build (pos : Board) :
     ∃ steps : List (Bool × Point),
       steps.foldr (fun step current => goMove step.1 step.2 current)
-        emptyAdmissible = position := by
-  obtain ⟨steps, hsteps⟩ := every_position_reachable goMove (fun _ _ _ => rfl) position
+        emptyAdmissible = pos := by
+  obtain ⟨steps, hsteps⟩ := every_position_reachable goMove (fun _ _ _ => rfl) pos
   refine ⟨steps.reverse, ?_⟩
   simpa only [List.foldr_reverse] using hsteps
 
 /-- Exact original scalar-commutant statement, once the preceding concrete
 Go fiber proof and generic Hilbert package have passed their separate audits. -/
 theorem proof_main :
-    ∃ (move : Bool → Point → AdmissiblePosition → AdmissiblePosition)
+    ∃ (move : Bool → Point → Board → Board)
       (operators : Bool → Point → (PositionHilbert →L[ℂ] PositionHilbert)),
-      (∀ color p position, (move color p position).val = play color p position.val) ∧
-      (∀ color p position,
-        operators color p (basisVector position) = basisVector (move color p position)) ∧
+      (∀ color p pos, (move color p pos).val = play color p pos.val) ∧
+      (∀ color p pos,
+        operators color p (basisVector pos) = basisVector (move color p pos)) ∧
       ∀ candidate : PositionHilbert →L[ℂ] PositionHilbert,
         (∀ color p, Commute candidate (operators color p) ∧
           Commute candidate (operators color p).adjoint) →
         ∃ scalar : ℂ, candidate = scalar • ContinuousLinearMap.id ℂ PositionHilbert := by
   classical
-  let f : (Bool × Point) → AdmissiblePosition → AdmissiblePosition :=
-    fun i position => goMove i.1 i.2 position
+  let f : (Bool × Point) → Board → Board :=
+    fun i pos => goMove i.1 i.2 pos
   obtain ⟨U, hU, hscalar⟩ := GoVacuumCommutant.exists_operators_scalar_commutant
     f emptyAdmissible 243
     (fun i => goMove_finiteFiberBound i.1 i.2)
-    (fun i position => goMove_ne_empty i.1 i.2 position)
+    (fun i pos => goMove_ne_empty i.1 i.2 pos)
     goMove_fixed_nonempty goMove_build
   refine ⟨goMove, (fun color p => U (color, p)), ?_, ?_, ?_⟩
   · exact fun _ _ _ => rfl
-  · intro color p position
-    exact hU (color, p) position
+  · intro color p pos
+    exact hU (color, p) pos
   · intro candidate hcomm
     exact hscalar candidate (fun i => hcomm i.1 i.2)
 

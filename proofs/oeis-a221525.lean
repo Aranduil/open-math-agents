@@ -38,11 +38,13 @@ theorem good_iff (x : Fin 5 → ℕ) : good x ↔
   · rintro ⟨h12, h01, h43⟩ i
     unfold bad at *
     fin_cases i
-    · grind
-    · grind
-    · grind
-    · grind
-    · grind
+    · exact ⟨1, by decide, show (x 0 + 2 ≤ x 1 ∨ x 1 + 2 ≤ x 0) by omega⟩
+    · exact ⟨0, by decide, show (x 1 + 2 ≤ x 0 ∨ x 0 + 2 ≤ x 1) by omega⟩
+    · by_cases hc : x 1 ≤ x 2 + 1 ∧ x 2 ≤ x 1 + 1
+      · exact ⟨3, by decide, show (x 2 + 2 ≤ x 3 ∨ x 3 + 2 ≤ x 2) by omega⟩
+      · exact ⟨1, by decide, show (x 2 + 2 ≤ x 1 ∨ x 1 + 2 ≤ x 2) by omega⟩
+    · exact ⟨4, by decide, show (x 3 + 2 ≤ x 4 ∨ x 4 + 2 ≤ x 3) by omega⟩
+    · exact ⟨3, by decide, show (x 4 + 2 ≤ x 3 ∨ x 3 + 2 ≤ x 4) by omega⟩
 
 /-- The tuples of a good array with values in 0..n: the middle values and the two arms. -/
 def T (n : ℕ) : Finset ((ℕ × ℕ × ℕ) × ℕ × ℕ) :=
@@ -66,7 +68,7 @@ theorem ψ_inj : Function.Injective ψ := by
 
 theorem set_eq (n : ℕ) : {x : Fin 5 → ℕ | (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
+  simp only [Set.mem_ofPred_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
     Finset.mem_product, Finset.mem_range]
   constructor
   · rintro ⟨hb, hg⟩
@@ -109,7 +111,7 @@ theorem card_T (n : ℕ) : (T n).card = ∑ m ∈ range (n + 1) ×ˢ range (n + 
     unfold f
     rw [card_filter, card_filter, sum_mul_sum, sum_product]
     refine sum_congr rfl (fun l _ => sum_congr rfl (fun r _ => ?_))
-    simp only [hP, true_and]
+    simp only [hP]
     split_ifs <;> simp_all
   · rw [if_neg hP]
     simp [hP]
@@ -141,16 +143,16 @@ theorem bsum (n : ℕ) (g : ℕ → ℤ) (z : ℕ) (hz : z ≤ n) :
     · have hb : ¬ (y = z - 1 ∧ 0 < z) := by omega
       have hb' : ¬ y = z := by omega
       have hc : bad y z := by unfold bad; omega
-      grind
+      rw [if_pos hc, if_neg hb, if_neg hb', if_pos ha, zero_add, zero_add]
     · by_cases hb : y = z - 1 ∧ 0 < z
       · have hb' : ¬ y = z := by omega
         have hc : bad y z := by unfold bad; omega
-        grind
+        rw [if_pos hc, if_pos hb, if_neg hb', if_neg ha, add_zero, add_zero]
       · by_cases hb' : y = z
         · have hc : bad y z := by unfold bad; omega
-          grind
+          rw [if_pos hc, if_neg hb, if_pos hb', if_neg ha, zero_add, add_zero]
         · have hc : ¬ bad y z := by unfold bad; omega
-          grind
+          rw [if_neg hc, if_neg hb, if_neg hb', if_neg ha, add_zero, add_zero]
   rw [sum_congr rfl (fun y _ => h1 y), sum_add_distrib, sum_add_distrib]
   congr 1
   congr 1
@@ -160,16 +162,23 @@ theorem bsum (n : ℕ) (g : ℕ → ℤ) (z : ℕ) (hz : z ≤ n) :
         intro y
         simp only [hz0, and_true]
       rw [sum_congr rfl (fun y _ => this y), sum_ite_eq', if_pos (mem_range.2 (by omega))]
-    · simp_all
-  · simp_all
-  · simp
+    · rw [if_neg hz0]
+      refine sum_eq_zero (fun y _ => ?_)
+      rw [if_neg (by omega)]
+  · rw [sum_ite_eq', if_pos (mem_range.2 (by omega))]
+  · rw [sum_ite_eq']
+    by_cases h : z < n
+    · rw [if_pos (mem_range.2 (by omega)), if_pos h]
+    · rw [if_neg (by rw [mem_range]; omega), if_neg h]
 
 theorem f_val (n y : ℕ) (hy : y ≤ n) : (f n y : ℤ) = n - (if 0 < y then 1 else 0) - (if y < n then 1 else 0) := by
   have h := bsum n (fun _ => 1) y hy
   unfold f
   rw [card_filter]
   push_cast
-  have : ∀ w, (if ¬ bad w y then (1 : ℤ) else 0) = 1 - (if bad w y then 1 else 0) := by grind
+  have : ∀ w, (if ¬ bad w y then (1 : ℤ) else 0) = 1 - (if bad w y then 1 else 0) := by
+    intro w
+    by_cases hw : bad w y <;> simp [hw]
   rw [sum_congr rfl (fun w _ => this w), sum_sub_distrib, h, sum_const, card_range, nsmul_eq_mul,
     mul_one]
   push_cast
@@ -185,7 +194,7 @@ theorem F_val (n : ℕ) : F n = n ^ 2 - n := by
     rw [sum_range_succ, if_neg (lt_irrefl n), add_zero,
       sum_congr rfl (fun y hy => if_pos (mem_range.1 hy))]
     simp
-  simp only [sum_add_distrib, sum_sub_distrib, h1, h2, sum_const, card_range, nsmul_eq_mul]
+  simp only [sum_sub_distrib, h1, h2, sum_const, card_range, nsmul_eq_mul]
   push_cast
   ring
 
@@ -196,7 +205,7 @@ theorem D_val (n y : ℕ) (hy : y ≤ n) :
 
 theorem mid (m zz : ℕ) (h1 : 2 ≤ zz) (h2 : zz ≤ m + 2) :
     F (m + 4) * F (m + 4) - D (m + 4) zz * D (m + 4) zz = (m : ℤ) ^ 4 + 14 * (m : ℤ) ^ 3 + 64 * (m : ℤ) ^ 2 + 132 * (m : ℤ) + 108 := by
-  simp (disch := omega) only [D_val, f_val, F_val, if_pos, if_neg]
+  simp (disch := omega) only [D_val, f_val, F_val, if_pos]
   push_cast
   ring
 
@@ -238,28 +247,15 @@ theorem a_poly (n : ℕ) (hn : 3 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 5 - (n : ℤ
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
     exact a_big m
 
-/-- Barker's recurrence, for n > 8. -/
-theorem recurrence (n : ℕ) (hn : 8 < n) :
+end OMA.S_oeis_a221525
+
+open PowerSeries OMA.S_oeis_a221525 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a221525.main := by
+  have recn (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) + 6 * a (n - 5) - a (n - 6) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-  simp only [ show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega,
-    show q + 9 - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega,
-    show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 = q + 3 by omega]
-  rw [ a_poly (q + 9) (by omega), a_poly (q + 8) (by omega), a_poly (q + 7) (by omega),
-    a_poly (q + 6) (by omega), a_poly (q + 5) (by omega), a_poly (q + 4) (by omega),
-    a_poly (q + 3) (by omega)]
-  push_cast
-  ring
-
-theorem val (n v : ℕ) (hn : 3 ≤ n) (h : (n : ℤ) ^ 5 - (n : ℤ) ^ 4 - 10 * (n : ℤ) ^ 3 + 38 * (n : ℤ) ^ 2 - 60 * (n : ℤ) + 40 = v) : a n = v := by
-  have := a_poly n hn
-  rw [h] at this
-  exact_mod_cast this
-
-/-- Barker's g.f., as A(x) (1 - x)^6 = 2 * X ^ 2 * (3 + 29 * X + 31 * X ^ 2 + 7 * X ^ 3 - 11 * X ^ 4 + 2 * X ^ 5 - X ^ 6) in Z[[x]], with
-A(x) = Sum_{n >= 1} a(n) x^n. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-    2 * X ^ 2 * (3 + 29 * X + 31 * X ^ 2 + 7 * X ^ 3 - 11 * X ^ 4 + 2 * X ^ 5 - X ^ 6) := by
+    simp (disch := omega) only [a_poly,Nat.cast_sub,Nat.cast_ofNat]
+    ring
+  refine ⟨?_, recn⟩
   set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
   have e1 : A * (1 - X) ^ 6 = A - C 6 * (A * X ^ 1) + C 15 * (A * X ^ 2) - C 20 * (A * X ^ 3)
       + C 15 * (A * X ^ 4) - C 6 * (A * X ^ 5) + A * X ^ 6 := by
@@ -273,41 +269,8 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v1 : a 1 = 0 := by exact_mod_cast small1
-  have v2 : a 2 = 6 := by exact_mod_cast small2
-  have v3 : a 3 = 94 := by exact_mod_cast small3
-  have v4 : a 4 = 536 := val 4 _ (by norm_num) (by norm_num)
-  have v5 : a 5 = 1940 := val 5 _ (by norm_num) (by norm_num)
-  have v6 : a 6 = 5368 := val 6 _ (by norm_num) (by norm_num)
-  have v7 : a 7 = 12458 := val 7 _ (by norm_num) (by norm_num)
-  have v8 : a 8 = 25544 := val 8 _ (by norm_num) (by norm_num)
   rcases Nat.lt_or_ge n 9 with hn | hn
-  · interval_cases n <;> simp [ v1, v2, v3, v4, v5, v6, v7, v8]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-    have h := recurrence (q + 9) (by omega)
-    simp only [ show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega,
-      show q + 9 - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega,
-      show q + 9 - 5 = q + 4 by omega, show q + 9 - 6 = q + 3 by omega] at h ⊢
-    simp only [ show ¬ q + 9 = 0 by omega, show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega,
-      show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega,
-      show ¬ q + 3 = 0 by omega, show 1 ≤ q + 9 by omega, show 2 ≤ q + 9 by omega,
-      show 3 ≤ q + 9 by omega, show 4 ≤ q + 9 by omega, show 5 ≤ q + 9 by omega,
-      show 6 ≤ q + 9 by omega, show ¬ q + 9 = 1 by omega, show ¬ q + 9 = 2 by omega,
-      show ¬ q + 9 = 3 by omega, show ¬ q + 9 = 4 by omega, show ¬ q + 9 = 5 by omega,
-      show ¬ q + 9 = 6 by omega, show ¬ q + 9 = 7 by omega, show ¬ q + 9 = 8 by omega, if_true,
-      if_false]
-    rw [h]
+  · interval_cases n <;> simp (disch := decide) only [Nat.reduceSub,Nat.reduceLeDiff,Nat.reduceEqDiff,if_true,if_false,small1,small2,a_poly] <;> norm_num
+  · simp (disch := omega) only [if_pos,if_neg]
+    rw [recn n (by omega)]
     ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 6 =
-      2 * X ^ 2 * (3 + 29 * X + 31 * X ^ 2 + 7 * X ^ 3 - 11 * X ^ 4 + 2 * X ^ 5 - X ^ 6) ∧
-    ∀ n : ℕ, 8 < n → (a n : ℤ) = 6 * a (n - 1) - 15 * a (n - 2) + 20 * a (n - 3) - 15 * a (n - 4) +
-      6 * a (n - 5) - a (n - 6) :=
-  ⟨gf, recurrence⟩
-
-end OMA.S_oeis_a221525
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a221525.main :=
-  OMA.S_oeis_a221525.conjecture
