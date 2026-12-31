@@ -1,66 +1,28 @@
 import OMAStatements.S_oeis_a155105
+import Mathlib
 
-namespace OMA.P_oeis_a155105
-
+open Finset
 open OMA.S_oeis_a155105
 
-def P (j : ℕ) : ℤ := ∏ k ∈ Finset.Icc 1 j, (1 + 3 * 2 ^ (k - 1))
+theorem L (n : ℕ) : B n 3 = (if n = 3 then 1 else 0) - if 3 ≤ n / 2 then T n (n / 2) * B (n / 2) 3 else 0 := by
+  rw [B, sum_fin_eq_sum_range, sum_eq_single (n / 2)] <;> grind [T]
 
-lemma P_pos (j : ℕ) : 0 < P j := Finset.prod_pos fun i _ => by positivity
-
-lemma B_three_of_not (n : ℕ) (h : ¬ (2 ∣ n ∧ 6 ≤ n)) : B n 3 = if n = 3 then 1 else 0 := by
-  rw [B, Finset.sum_eq_zero, sub_zero]
-  intro k _
-  have := k.isLt
-  simp only [T]
-  split_ifs <;> simp_all <;> omega
-
-lemma B_three_double (m : ℕ) (hm : 3 ≤ m) : B (2 * m) 3 = ((m : ℤ) + 1) * B m 3 := by
-  rw [B, Finset.sum_eq_single (⟨m, by omega⟩ : Fin (2 * m)), if_neg (by omega)]
-  · simp [T, hm]; rw [if_neg (by omega)]; ring
-  · intro k _ hk
-    have := k.isLt
-    have : (k : ℕ) ≠ m := fun h => hk (Fin.ext h)
-    simp only [T]
-    split_ifs <;> simp_all <;> omega
-  · simp
-
-lemma B_three_pow (j : ℕ) : B (3 * 2 ^ j) 3 = P j := by
-  induction j with
-  | zero => simp [B_three_of_not, P]
-  | succ j ih =>
-    rw [pow_succ, ← mul_assoc, mul_comm, B_three_double _ (by have := Nat.one_le_two_pow (n := j); omega),
-      ih, P, P, Finset.prod_Icc_succ_top (by omega)]
-    push_cast
-    ring
-
-lemma pos_iff (r : ℕ) : 0 < B r 3 ↔ r ∈ Set.range (fun j : ℕ => 3 * 2 ^ j) := by
-  refine ⟨fun hr => ?_, by rintro ⟨j, rfl⟩; rw [B_three_pow]; exact P_pos j⟩
-  induction r using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases hc : 2 ∣ n ∧ 6 ≤ n
-    · obtain ⟨⟨m, rfl⟩, h6⟩ := hc
-      rw [B_three_double m (by omega)] at hr
-      obtain ⟨j, hj⟩ := ih m (by omega) (pos_of_mul_pos_right hr (by positivity))
-      exact ⟨j + 1, by simp only at hj ⊢; rw [pow_succ]; omega⟩
-    · rw [B_three_of_not n hc] at hr
-      split_ifs at hr with h3
-      · exact ⟨0, h3.symm⟩
-      · omega
-
-lemma nth_eq (n : ℕ) : Nat.nth (fun r => 0 < B r 3) n = 3 * 2 ^ n := by
-  have hf : StrictMono (fun j : ℕ => 3 * 2 ^ j) := fun x y h => by
-    have := Nat.pow_lt_pow_right (by norm_num : 1 < 2) h; simp only; omega
-  rw [← Nat.nth_comp_of_strictMono hf (fun k hk => (pos_iff k).1 hk) fun hfi => absurd hfi (by
-    rw [show Set.ofPred (fun r => 0 < B r 3) = Set.range _ from Set.ext pos_iff]
-    exact Set.infinite_range_of_injective hf.injective)]
-  simp [B_three_pow, P_pos]
-
-end OMA.P_oeis_a155105
+theorem N (n) (p : B n 3 ≠ 0) : ∃ j, 3 * 2 ^ j = n := by
+  by_contra! q
+  obtain ⟨j, e⟩ := N (n / 2) (by grind [L, q 0])
+  grind [L, T, q (j + 1)]
+decreasing_by grind [L]
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a155105.main := by
-  open OMA.S_oeis_a155105 OMA.P_oeis_a155105 in
-  have a_eq (n : ℕ) : a n = P (n - 1) := by rw [a, nth_eq, B_three_pow]
-  refine ⟨⟨by simp [a_eq, P], fun n hn => ?_⟩, fun n _ => a_eq n⟩
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp [a_eq, P, Finset.prod_Icc_succ_top]
+  have M j : B (3 * 2 ^ j) 3 = ∏ k ∈ Icc 1 j, (1 + 3 * 2 ^ (k - 1)) := by
+    induction j with
+    | zero => simp [L]
+    | succ j h =>
+      rw [L, show 3 * 2 ^ (j + 1) / 2 = 3 * 2 ^ j by grind, prod_Icc_succ_top (by simp), ← h]
+      grind [T, Nat.two_pow_pos j]
+  have h n : a n = ∏ k ∈ Icc 1 (n - 1), (1 + 3 * 2 ^ (k - 1)) := by
+    have f : StrictMono fun j => 3 * 2 ^ j := fun _ _ _ => by simp_all [Nat.pow_lt_pow_iff_right]
+    have p j : 0 < B (3 * 2 ^ j) 3 := by rw [M]; positivity
+    rw [a, ← Nat.nth_comp_of_strictMono f (fun n h => N n h.ne') fun h => (Set.infinite_of_injective_forall_mem f.injective p h).elim, M]
+    simp [p]
+  refine ⟨⟨by simp [h], by rintro (_ | _ | m) <;> simp [h, prod_Icc_succ_top]⟩, by simp [h]⟩
