@@ -51106,6 +51106,78 @@
     "CydeWeys"
    ],
    "issue": 259581
+  },
+  "mo-458119": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/458119",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-458119.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-458119.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/236150"
+   ],
+   "reason": "Community review (issue 236150): The formalized statement restricts an arbitrary-graph network design problem to cactus graphs; see https://mathoverflow.net/questions/458119 for the source question. The MathOverflow post asks about the fractional/capacitated minimum-cost `k`-edge-connected spanning subgraph problem on general undirected graphs `G = (V, E)`. However, `OMA.S_mo_458119.main` never treats general graphs, proving only cut-capacity and optimal-allocation formulas for single cycles `cycle n`, single bridges `bridge`, and one-vertex gluings `glue`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-458119.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-458119.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Qwert-ly",
+    "vmancier"
+   ],
+   "issue": 236150
+  },
+  "mo-360489": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/360489",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259653"
+   ],
+   "reason": "Community review (issue 259653): **What the question asks.** https://mathoverflow.net/questions/360489 is about the monodromy group Γ_{1,d} of smooth plane curves of odd degree d. It asks whether Γ_{1,d} is exactly the stabiliser of the quadratic form q given by a theta characteristic. **What is formalised.** A side sentence from abx's comment explaining uniqueness: \"Two such quadratic forms differ by a linear form, and there is no nonzero linear form invariant under O(q)\". `main` states it for every g ≥ 1 and every nondegenerate q on F₂^{2g}. **The disproof uses the smallest case.** It takes g = 1 and q(x,y) = xy. O(q) only swaps the two nonzero isotropic vectors, so x + y is invariant. I checked this by hand: the four vectors have q = 0, 0, 0, 1, and the isometries fix (1,1) and permute e₀, e₁. This says nothing about the question (the curves relevant there have genus (d−1)(d−2)/2, large in the interesting cases). The comment's remark is the standard fact for g large, while for g = 1 the group O(q) is tiny. The header itself says the monodromy question, the uniqueness, and the case g ≥ 2 are not stated. So the accepted disproof refutes a casual comment in a degenerate dimension. I suggest flagging it as mis-stat…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259653
+  },
+  "mo-472624": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/472624",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259655"
+   ],
+   "reason": "Community review (issue 259655): **What the question asks.** https://mathoverflow.net/questions/472624 asks for K₁ of the ring Int(ℤ) of integer-valued polynomials, with the asker's Mayer–Vietoris attempt. **What is formalised.** The only comment, phrased as a question: \"So since any element can be written as a finite ℤ linear combination of binomial polynomials they have a presentation as ℤ[x]?\" `main` asserts Int(ℤ) ≅ ℤ[X] as rings. The header says: \"Not stated: the question's actual ask, the computation of K₁(Int(ℤ))\". **The disproof.** I checked it by hand. x² − x = 2·C(x,2) ∈ 2·Int(ℤ), while neither x nor x − 1 is in 2·Int(ℤ). In ℤ[X], y² − y ∈ 2ℤ[X] forces y or y − 1 into 2ℤ[X], since F₂[X] is a domain. The refutation is correct but elementary: Int(ℤ) is well known not to be Noetherian, while ℤ[X] is. It answers a passer-by's comment, not the K₁ question, so I suggest flagging it as mis-stated.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259655
+  },
+  "mo-200670": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/200670",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259656"
+   ],
+   "reason": "Community review (issue 259656): **What the question asks.** https://mathoverflow.net/questions/200670 asks, for a manifold with boundary (especially [0,1]), for a family of smooth functions that is (1) orthogonal in every L²_k and (2) complete in every L²_k. **What is formalised.** The first comment's quick answer: \"For the special case, it is just e^{2πinx}\". `main` asserts that trigonometric polynomials are dense in H¹(0,1), tested on C¹ functions. **Why this is not the question.** The disproof shows that the comment is wrong. Every trigonometric polynomial P satisfies P(0) = P(1), and H¹(0,1) embeds continuously into C[0,1] with ‖·‖_∞ ≤ C‖·‖_{H¹}. So the H¹-closure consists of functions with f(0) = f(1), and f(x) = x is not approximable. I checked this by hand. The second comment already hints at the same issue (\"It's best to fix boundary conditions such as Dirichlet or Neumann\"). Refuting a hasty comment with the standard trace argument does not touch the question, which asks for an existence or construction. I suggest flagging it as mis-stated (comment formalised in place of the question).",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259656
+  },
+  "mo-343613": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/343613:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259682"
+   ],
+   "reason": "Community review (issue 259682): **The question.** https://mathoverflow.net/questions/343613: for a smooth submanifold Mⁿ ⊂ ℝᵖ with 0 ∈ M and ∫_{M∩B₁} |H|ⁿ ≤ ε, is vol(M ∩ B₁) ≥ 2^{−2019} ω_n? In a comment the asker says the n = 2 case \"is simply following from the formula (1.2) in Leon Simon's CAG paper\". That is the monotonicity formula, which concerns submanifolds without boundary inside B₁, i.e. properly embedded in the ball. This is the standard setting for such volume lower bounds. **What is formalised.** The header says explicitly: \"No closedness, properness, or completeness is assumed\". `main` therefore covers every open piece of a submanifold. **The disproof uses exactly that gap.** It takes M = a small open disk B(0, r) ⊂ ℝ² (n = p = 2). It is flat, so H = 0, and its area πr² is below 2^{−2019}·π for small r. I checked that this is the witness in the proof (`let M := Metric.ball (0 : E 2) r`). Such an M has boundary inside B₁, so it is precisely the case that the monotonicity argument, and the asker's intended reading, excludes. Without properness the question is trivial, since any submanifold can be shrunk. I suggest flagging it as mis-stated. The faithful version should require M ∩ B₁ to be closed in B…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259682
   }
  },
  "known": {
@@ -104973,6 +105045,98 @@
     "CydeWeys"
    ],
    "issue": 259575
+  },
+  "mo-469886": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/469886",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-469886.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-469886.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/231318"
+   ],
+   "reason": "Community review (issue 231318): The question at https://mathoverflow.net/questions/469886 was already answered negatively using contractible Euclidean neighborhood retracts such as the Whitehead manifold, whose non-proper deformation retractions do not preserve simple connectivity at infinity. Additionally, the formalized disproof bypasses nontrivial subspaces by instantiating the theorem on the entire two-dimensional plane itself. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-469886.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-469886.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 231318
+  },
+  "mo-476201": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/476201",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-476201.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-476201.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/232501"
+   ],
+   "reason": "Community review (issue 232501): The question at https://mathoverflow.net/questions/476201 asks whether the geometric realization of Segal's nerve carries Milnor's strong topology rather than the weak colimit topology, and discusses continuity of the group action. As confirmed in the thread comments by Ulrich Pennig, the weak and strong join topologies already disagree even after compactly generated modification, and the formal disproof restricts to the trivial one-element group where the distinction reduces to the standard textbook comparison of weak and coordinatewise topologies on the infinite simplex. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-476201.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-476201.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 232501
+  },
+  "mo-71320": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/71320",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-71320.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-71320.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/238824"
+   ],
+   "reason": "Community review (issue 238824): The universal RAM simulation theorem formalized in statements/mo-71320.lean is already settled in the complexity theory literature and on MathOverflow. On https://mathoverflow.net/questions/71320 the poster asks whether a RAM running in time `O(f(n))` can be simulated by another RAM in time `O(f(n))` with only constant-factor overhead. Responses on https://mathoverflow.net/questions/71320 clarify that while simulation overhead depends on the exact machine model (as noted by Joel David Hamkins), standard unit-cost RAM models with indirect addressing simulate arbitrary RAM programs with `O(1)` overhead per step. Once statements/mo-71320.lean fixes a uniform-cost accumulator RAM with indirect addressing (`load`, `store`, `indirect`), constant-factor universal simulation is a standard result already established by Cook and Reckhow (`Time Bounded Random Access Machines`, Journal of Computer and System Sciences 7(4), 1973, pp. 354-375). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-71320.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-71320.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "Qwert-ly"
+   ],
+   "issue": 238824
+  },
+  "mo-372806": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/372806",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259626"
+   ],
+   "reason": "Community review (issue 259626): **The question.** https://mathoverflow.net/questions/372806 asks whether Krattenthaler's determinant for the amajor distribution over SYT of shape λ/μ simplifies, for μ = 0, to something \"like the well-known q-hook length formula\". `main` reads this as: for every straight shape, the distribution is K·q^c·∏(1−q^a)/∏(1−q^b). The disproof uses shape (3,1), whose distribution 1 + q² + q³ has a real root below −1, which is impossible for such a product. **Already on the page.** Richard Stanley's comment: \"For λ=(3,1,1) we get the generating function 1+q²+2q³+q⁴+q⁶, which is irreducible over ℚ. This doesn't augur well for an analogue of the q-hook formula.\" That is the same obstruction: a non-cyclotomic factor rules out a product of the q-hook type. It is given for a different shape (an irreducible degree-6 polynomial that is not cyclotomic). The statement's own header acknowledges this. The three SYT of shape (3,1) have ascent sets ∅, {2}, {3}, so the amaj values are 0, 2, 3. I checked this by hand, and the formalised refutation is correct. It is a second instance of the counterexample Stanley gave on the page in 2020, so I suggest classing it as settled on the page.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259626
+  },
+  "oeis-a333086": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://oeis.org/A333086",
+    "https://oeis.org/A221286",
+    "https://cs.uwaterloo.ca/journals/JIS/VOL7/Vsemirnov/vsem5.html.",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259686"
+   ],
+   "reason": "Community review (issue 259686): Source: https://oeis.org/A333086 (Clark Kimberling, 2020): \"Every prime occurs exactly once; [...] We assume as true the conjecture that each row is infinite.\" `statements/oeis-a333086.lean` formalizes the second part as: for every row n of the Wythoff array that is primitive (adjacent entries coprime), the row contains infinitely many primes, with `entry n c = F(c+2)*floor(n*phi) + (n-1)*F(c+1)` (the A035513 formula). The accepted disproof (`proofs/oeis-a333086.lean`, in batch PR #172952) uses row n = 5381684723742272612570 and shows that every entry of that row shares a factor with M = 1821895895860356790898731230, with period 720 because M divides F(720). That row is a known primefree sequence. My own script (rstate check, Python integers + sympy) gives: - floor(n*phi) = 8707748799751085288495, which equals the proof's `coeff` - M factors as 2*3*5*7*11*17*19*23*31*41*47*61*107*181*541*1103*2521 - the row starts 14089433523493357901064, 22797182323244443189559, with gcd 1 - running the Fibonacci recurrence backwards 54 steps reaches the pair 35256392432, 141532829299 - check against A221286: \"e0 == A221286(55): True e1 == A221286(56): True\" - every one of the first 3000 entries o…",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 259686
+  },
+  "mo-466954": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/466954:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259710"
+   ],
+   "reason": "Community review (issue 259710): **The question.** https://mathoverflow.net/questions/466954: for m ≥ 2, the asker adjoins all roots of f(x) = x^{2m} − p^{2(m−1)} to Q_p and asks \"Is it totally ramified?\" `main` asserts yes for all p and m ≥ 2. The header notes the page had no answer in the April 2024 dump. **Already answered in the comments.** After the asker confirms that all roots are adjoined, Wojowu writes: \"In that case the extension will not be totally ramified in general, even if you only adjoin roots for one of the factors f_i. It will have a subextension given by adjoining m-th roots of unity, which is unramified if p ∤ m.\" **The disproof is an instance of exactly that.** It takes p = 3, m = 2. Then x⁴ − 9 = (x² − 3)(x² + 3), so the splitting field contains i = √−3/√3, a 4th root of unity. Q₃(i)/Q₃ is the unramified quadratic extension, since −1 is not a square mod 3. The Lean proof shows that i is not congruent to any element of Z₃ modulo the maximal ideal, using that 1 + x² is a unit of Z₃. I checked the argument by hand. It is the commenter's roots-of-unity obstruction in its smallest case, so I suggest classing it as settled on the page.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "JJYYY-JJY"
+   ],
+   "issue": 259710
   }
  },
  "checked": {
@@ -109681,6 +109845,21 @@
     "CydeWeys"
    ],
    "issue": 259596
+  },
+  "mo-175817": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/175817:",
+    "https://github.com/lefttosolve2/open-math-agents/issues/259452"
+   ],
+   "reason": "Community review (issue 259452): **Faithfulness.** https://mathoverflow.net/questions/175817: for submodules N, L of an R-module M with (rad(N+L):M) = √((N:M)+(L:M)), \"can we conclude that (N+L:M) = (N:M)+(L:M)?\" Here (N:M) = {r : rM ⊆ N}, and rad(N) is the intersection of all prime submodules containing N. `main` states exactly this, with the standard commutative-ring notion of prime submodule (P ≠ M, and r·m ∈ P ⇒ r ∈ (P:M) or m ∈ P). The page has no answer. **The counterexample, recomputed by brute force over all submodules of (ℤ/4)².** R = ℤ/4 and M = R², with N = {(x, 0)} and L = {(x, 2x)}: [code] The hypothesis holds: both sides are {0, 2}. But (N+L : M) = {0, 2} while (N:M) + (L:M) = {0}, so the conclusion fails. (N + L = {(x,y) : 2y = 0} is annihilated into itself by 2, while neither N nor L contains 2M.) The statement is faithful, the counterexample is correct (checked independently of Lean, by exhaustive enumeration), and the page records no answer.",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys",
+    "drdedge"
+   ],
+   "issue": 259452
   }
  }
 }
