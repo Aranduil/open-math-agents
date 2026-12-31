@@ -2,20 +2,15 @@ import OMAStatements.S_oeis_a141117
 import Mathlib.RingTheory.PowerSeries.Inverse
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Data.ZMod.Basic
-open OMA.S_oeis_a141117 PowerSeries
+open PowerSeries
 
--- A zero constant term lets us truncate substitution to a finite sum.
-lemma comp {R : Type*} [CommRing R] {g : PowerSeries R}
-    (h : constantCoeff g = 0) (f : PowerSeries R) (n : ℕ) :
-    coeff n (subst g f) = ∑ k ∈ Finset.range (n+1), coeff k f * coeff n (g^k) := by
-  rw [coeff_subst' (HasSubst.of_constantCoeff_zero' h)]
-  simp only [smul_eq_mul]
-  apply finsum_eq_sum_of_support_subset
-  intro k hk
-  rw [Function.mem_support] at hk
-  rw [Finset.coe_range,Set.mem_Iio]
-  by_contra p
-  exact hk (by rw [X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd (X_dvd_iff.mpr h) k) n (by omega),mul_zero])
+-- Source: https://oeis.org/A141117 (Paul D. Hanna)
+-- Source: https://doi.org/10.5281/zenodo.22026845 (Yuan Chi)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/24407 (@Volkopat)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/150415 (@matteson)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a141117.lean
+-- We retain the rational candidate. The comparison now uses the
+-- individual summands of the power series substitution directly.
 
 lemma van {R : Type*} [CommRing R] {f g : PowerSeries R}
     (hf : constantCoeff f = 0) (hg : constantCoeff g = 0) :
@@ -23,15 +18,21 @@ lemma van {R : Type*} [CommRing R] {f g : PowerSeries R}
 
 abbrev R := PowerSeries (ZMod 4)
 def Near (n : ℕ) (a b : R) := ∀ i<n, coeff i a = coeff i b
+
 lemma congrSub {f g a b : R} {n} (ha : constantCoeff a = 0) (hb : constantCoeff b = 0)
     (p : Near n a b) (q : Near n f g) : Near n (subst a f) (subst b g) := by
   intro i hi
-  rw [comp ha,comp hb]
-  refine Finset.sum_congr rfl fun j hj => ?_
+  rw [coeff_subst' (.of_constantCoeff_zero' ha),coeff_subst' (.of_constantCoeff_zero' hb)]
+  apply finsum_congr
+  intro j
   have e : X^n ∣ a-b := X_pow_dvd_iff.mpr fun k hk => by rw [map_sub,p k hk,sub_self]
   have h := X_pow_dvd_iff.mp (e.trans (sub_dvd_pow_sub_pow a b j)) i hi
   rw [map_sub,sub_eq_zero] at h
-  rw [h,q j ((Finset.mem_range.mp hj).trans_le hi)]
+  rw [h]
+  by_cases u : j<n
+  · rw [q j u]
+  · rw [X_pow_dvd_iff.mp (pow_dvd_pow_of_dvd (X_dvd_iff.mpr hb) j) i (by omega)]
+    simp
 
 noncomputable def H : R := (X+X^2-X^3) * Ring.inverse (1+X^3)
 lemma unit {u : R} (e : constantCoeff u = 1) : IsUnit u :=
@@ -96,27 +97,28 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a141117.main := by
   · have g : coeff 1 G = 1 := by
       rw [e,map_add,coeff_X,coeff_succ_X_mul,coeff_zero_eq_constantCoeff,van z t]
       simp
-    rw [comp z]
-    simp [Finset.sum_range_succ,g,z]
+    have s := HasSubst.of_constantCoeff_zero' z
+    have b := congrArg (subst G) e
+    rw [subst_add s,subst_mul s,subst_X s] at b
+    rw [b,map_add,g,coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
+    simp [Finset.sum_range_succ,z,van (van z t) z]
   let φ := Int.castRingHom (ZMod 4)
-  let F := PowerSeries.map φ G
-  have u : F = H := by
-    apply unique
-    · rw [← coeff_zero_eq_constantCoeff_apply]; simp [F,coeff_map,z]
+  have v : PowerSeries.map φ (subst G G) = mk pattern := by
     have a := congrArg (PowerSeries.map φ) e
     simp only [map_add,map_mul,map_X] at a
-    simp only [PowerSeries.map] at a
-    rw [map_subst (HasSubst.of_constantCoeff_zero' t),map_subst (HasSubst.of_constantCoeff_zero' z)] at a
-    exact a
-  have v : PowerSeries.map φ (subst G G) = mk pattern := by
-    have w : PowerSeries.map φ (subst G G) = subst F F :=
-      map_subst (h:=φ) (HasSubst.of_constantCoeff_zero' z) G
-    rw [w,u,second]
+    simp only [PowerSeries.map] at a ⊢
+    have s := HasSubst.of_constantCoeff_zero' z
+    rw [map_subst (.of_constantCoeff_zero' t),map_subst s] at a
+    have u := unique (PowerSeries.map φ G) (by rw [←coeff_zero_eq_constantCoeff_apply]; simp [z]) a
+    rw [map_subst s,←second,←u]
+    rfl
   intro n hn
-  have p : (↑(coeff n (subst G G)):ZMod 4) = pattern n := by
-    rw [← coeff_mk (f:=pattern),← v]; rfl
+  have h := congrArg (coeff n) v
+  rw [coeff_map,coeff_mk] at h
   have q := ZMod.val_intCast (n:=4) (coeff n (subst G G))
-  rw [p] at q
+  change ((φ (coeff n (subst G G))).val:ℤ) = _ at q
+  rw [h] at q
   change _ = coeff n (subst G G) % 4 at q
-  rw [← q]
-  constructor <;> intro h <;> simp [pattern,h,show n ≠ 1 by omega] <;> decide
+  rw [←q]
+  constructor <;> intro d <;> simp [pattern,d,show n ≠ 1 by omega]
+  all_goals decide
