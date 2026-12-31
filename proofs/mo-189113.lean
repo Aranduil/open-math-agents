@@ -1,71 +1,56 @@
 import OMAStatements.S_mo_189113
+import Mathlib
+-- Credit: @pankajarm
 
-open Set Filter
-open scoped Topology
-
-namespace OMA.Mo189113
-
-private theorem secondDeriv_eq_zero {f : ℝ → ℝ} {s : Set ℝ}
-    (hs : IsOpen s) (hf : ∀ y ∈ s, f y = 0) {x : ℝ} (hx : x ∈ s) :
-    deriv (deriv f) x = 0 := by
-  have hd : ∀ y ∈ s, deriv f y = 0 := by
-    intro y hy
-    have he : f =ᶠ[𝓝 y] (fun _ : ℝ => (0 : ℝ)) :=
-      by
-        filter_upwards [hs.mem_nhds hy] with z hz
-        exact hf z hz
-    simpa using he.deriv_eq
-  have he : deriv f =ᶠ[𝓝 x] (fun _ : ℝ => (0 : ℝ)) :=
-    by
-      filter_upwards [hs.mem_nhds hx] with y hy
-      exact hd y hy
-  simpa using he.deriv_eq
-
-end OMA.Mo189113
+lemma OMA.mo189113_deriv_zero (g : ℝ → ℝ) (U : Set ℝ) (hU : IsOpen U)
+    (hg : ∀ r ∈ U, g r = 0) (s : ℝ) (hs : s ∈ U) : deriv (deriv g) s = 0 := by
+  have h1 : deriv g =ᶠ[nhds s] fun _ => (0 : ℝ) := by
+    filter_upwards [hU.mem_nhds hs] with t ht
+    have h2 : g =ᶠ[nhds t] fun _ => (0 : ℝ) := by
+      filter_upwards [hU.mem_nhds ht] with r hr
+      exact hg r hr
+    rw [h2.deriv_eq]
+    simp
+  rw [h1.deriv_eq]
+  simp
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_189113.main) := by
+  rintro ⟨F, hFpos, hF⟩
   classical
-  rintro ⟨F, hpos, hbound⟩
-  let Ω : Set (EuclideanSpace ℝ (Fin 3)) := {0}ᶜ
-  let u : EuclideanSpace ℝ (Fin 3) → ℝ := fun x => if x = 0 then 1 else 0
-  have hopen : IsOpen Ω := isClosed_singleton.isOpen_compl
-  have hfront : frontier Ω = {0} := by
-    change frontier ({0} : Set (EuclideanSpace ℝ (Fin 3)))ᶜ = {0}
-    rw [frontier_compl, frontier, closure_singleton, interior_singleton, sdiff_empty]
-  have hzero : ∀ x ∈ Ω, u x = 0 := by
-    intro x hx
-    have hx' : x ≠ 0 := hx
-    simp [u, hx']
-  have hb : ∀ x ∈ frontier Ω, u x = 1 := by
-    rw [hfront]
-    intro x hx
-    have hx' : x = 0 := hx
-    simp [u, hx']
-  have hr : ∀ x ∈ Ω, 0 ≤ u x ∧ u x ≤ 1 := by
-    intro x hx
-    simp [hzero x hx]
-  have hl : ∀ x ∈ Ω, ∑ i : Fin 3,
-      deriv (fun s => deriv (fun r => u (WithLp.toLp 2 (Function.update x.ofLp i r))) s)
-        (x.ofLp i) = 0 := by
-    intro x hx
-    apply Finset.sum_eq_zero
-    intro i _
-    let g : ℝ → EuclideanSpace ℝ (Fin 3) := fun r =>
-      WithLp.toLp 2 (Function.update x.ofLp i r)
-    have hg : Continuous g :=
-      (PiLp.continuous_toLp 2 _).comp (continuous_const.update i continuous_id)
-    apply OMA.Mo189113.secondDeriv_eq_zero (s := g ⁻¹' Ω) (hopen.preimage hg)
-    · exact fun y hy => hzero (g y) hy
-    · change g (x.ofLp i) ∈ Ω
-      simpa [g] using hx
-  let x : EuclideanSpace ℝ (Fin 3) := PiLp.single 2 0 1
-  have hnorm : ‖x‖ = 1 := by simp [x, PiLp.norm_single]
-  have hx : x ∈ Ω := by
-    change x ≠ 0
-    intro he
-    simp [he] at hnorm
-  have hd : Metric.infDist x (frontier Ω) = 1 := by
-    rw [hfront, Metric.infDist_singleton, dist_zero_right, hnorm]
-  have h := hbound Ω u hopen hb hr hl 1 zero_lt_one x hx
-  rw [hd, hzero x hx] at h
-  exact (not_le_of_gt (hpos 1 1 zero_lt_one zero_lt_one)) h
+  let Ω : Set (EuclideanSpace ℝ (Fin 3)) := Metric.ball 0 2
+  let u : EuclideanSpace ℝ (Fin 3) → ℝ := fun x => if x ∈ Ω then 0 else 1
+  have hfr : frontier Ω = Metric.sphere 0 2 := frontier_ball 0 (by norm_num)
+  have h0 : (0 : EuclideanSpace ℝ (Fin 3)) ∈ Ω := Metric.mem_ball_self (by norm_num)
+  have key := hF Ω u Metric.isOpen_ball
+    (by
+      intro x hx
+      rw [hfr] at hx
+      have : x ∉ Ω := by
+        intro h
+        have h1 := Metric.mem_ball.1 h
+        have h2 := Metric.mem_sphere.1 hx
+        linarith
+      simp [u, this])
+    (by intro x hx; simp [u, hx])
+    (by
+      intro x hx
+      apply Finset.sum_eq_zero
+      intro i _
+      apply OMA.mo189113_deriv_zero _
+        ((fun r : ℝ => WithLp.toLp 2 (Function.update x.ofLp i r)) ⁻¹' Ω)
+      · apply Metric.isOpen_ball.preimage
+        exact (PiLp.continuous_toLp 2 _).comp (continuous_const.update i continuous_id)
+      · intro r hr
+        simp only [Set.mem_preimage] at hr
+        simp [u, hr]
+      · simp only [Set.mem_preimage, Function.update_eq_self]
+        exact hx)
+    1 one_pos 0 h0
+  have hpos : 0 < Metric.infDist (0 : EuclideanSpace ℝ (Fin 3)) (frontier Ω) := by
+    rw [hfr]
+    rw [← Metric.isClosed_sphere.notMem_iff_infDist_pos]
+    · simp
+    · exact NormedSpace.sphere_nonempty.2 (by norm_num)
+  have := hFpos 1 _ one_pos hpos
+  have hu0 : u 0 = 0 := by simp [u, h0]
+  linarith
