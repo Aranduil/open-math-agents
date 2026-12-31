@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a199705
-import Mathlib
 
 open OMA.S_oeis_a199705 Finset PowerSeries
 
@@ -30,10 +29,12 @@ theorem B (n) : (a n : ℤ) = 3 * n ^ 2 + 3 * n - 4 * (n / 2 : ℕ) := by
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a199705.main := by
   have h := B
-  have g (n) : (a n : ℚ) = 3 * n ^ 2 + 3 * n - 4 * (n / 2 : ℕ) := by exact_mod_cast h n
-  have k (n) : (n + 4) / 2 = n / 2 + 2 ∧ (n + 3) / 2 = (n + 1) / 2 + 1 := by lia
+  have g := B
+  qify at g
   generalize a = f at h g ⊢
   refine ⟨(eq_mul_inv_iff_mul_eq ?_).2 ?_, by grind, by grind⟩
   · simp
   · ring_nf
-    ext (_ | _ | _ | _ | n) <;> simp [coeff_X, coeff_X_pow, coeff_mul_X_pow', -eq_ratCast, ← map_ofNat C, g, k] <;> ring
+    ext (_ | _ | _ | _ | n) <;> simp [coeff_X, coeff_X_pow, coeff_mul_X_pow', -eq_ratCast, ← map_ofNat C, g] <;> ring
+    norm_cast
+    omega

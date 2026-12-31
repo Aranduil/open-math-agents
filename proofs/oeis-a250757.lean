@@ -1,312 +1,163 @@
 import OMAStatements.S_oeis_a250757
-import Mathlib
-
--- Proof of the formulas of OEIS A250757 (statement by @ivillar).
--- Idea: the conditions only involve consecutive lines, so the count is a walk count on lines (transfer matrix).
--- The lines are grouped into 9 classes such that the number of successors in each class depends only on the class
--- (checked by decide); the class counts V n c then satisfy an explicit linear system, from which the recurrence
--- follows by linear algebra, and the g.f. and the closed form follow from the recurrence and initial values.
 
 namespace OMAA250757Helpers
-
-open OMA.S_oeis_a250757
-
-/-- The lines of the array (the states of the transfer matrix). -/
+open OMA.S_oeis_a250757 Finset
 abbrev R := Fin 3 → Fin 3
+abbrev cell (a b c e : Fin 3) : Prop := (b : ℤ) - a ≤ (e : ℤ) - c ∧ (c : ℕ) + a ≤ (e : ℕ) + b
 
-instance (u v : R) : Decidable (BlockOK u v) := by unfold BlockOK; infer_instance
+instance (a b c e : Fin 3) : Decidable (cell a b c e) := by unfold cell; infer_instance
+abbrev Edge (u v : R) : Prop := BlockOK u v
+instance (u v : R) : Decidable (Edge u v) := by unfold Edge BlockOK; infer_instance
+abbrev Walk {n : ℕ} (x : Fin (n+1) → R) : Prop := ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
-abbrev ok (_r : R) : Prop := True
+lemma adjacent {n : ℕ} (P : Fin (n+1) → Fin (n+1) → Prop) :
+    (∀ i j, j.val = i.val + 1 → P i j) ↔ ∀ i : Fin n, P i.castSucc i.succ := by
+  refine ⟨fun h i => h _ _ rfl, ?_⟩
+  intro h i j e
+  have a : i.val < n := by omega
+  have := h ⟨i.val,a⟩
+  rwa [show (⟨i.val,a⟩ : Fin n).castSucc = i from Fin.ext rfl,
+    show (⟨i.val,a⟩ : Fin n).succ = j from Fin.ext e.symm] at this
 
-abbrev ini (_r : R) : Prop := True
+-- Count walks with a weight at the first column.
+def count (n : ℕ) (f : R → ℕ) :=
+  ∑ x : Fin (n+1) → R, if Walk x then f (x 0) else 0
 
-abbrev compat (r s : R) : Prop := BlockOK r s
+def push (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
 
-abbrev Walk {n : ℕ} (x : Fin (n + 1) → R) : Prop :=
-  (∀ i, ok (x i)) ∧ ∀ i : Fin n, compat (x i.castSucc) (x i.succ)
+lemma count_succ (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (push f) := by
+  unfold count
+  rw [← (Fin.consEquiv (fun _ : Fin (n+2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
+  refine sum_congr rfl (fun x _ => ?_)
+  unfold push
+  change (∑ r : R, if Walk (Fin.cons r x : Fin (n+2) → R) then f r else 0) = _
+  have e (r : R) : Walk (Fin.cons r x : Fin (n+2) → R) ↔ Edge r (x 0) ∧ Walk x := by
+    simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
+      ← Fin.succ_castSucc, Fin.cons_succ]
+  by_cases h : Walk x
+  · simp only [e, iff_true_intro h, and_true, if_true]
+  · simp only [e, h, and_false, if_false, sum_const_zero]
 
-theorem walk_cons (n : ℕ) (r : R) (y : Fin (n + 1) → R) :
-    Walk (Fin.cons r y : Fin (n + 2) → R) ↔ ok r ∧ compat r (y 0) ∧ Walk y := by
-  simp only [Walk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero,
-    ← Fin.succ_castSucc]
-  constructor
-  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
-    refine ⟨h1, ?_, h2, h4⟩
-    simpa using h3
-  · rintro ⟨h1, h3, h2, h4⟩
-    refine ⟨⟨h1, h2⟩, ?_, h4⟩
-    simpa using h3
-
-def F (n : ℕ) (s : R) : ℕ := ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = s then 1 else 0
-
-theorem F_zero (s : R) : F 0 s = if ok s then 1 else 0 := by
-  unfold F
-  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  have h : ∀ r : R, (if Walk ((Equiv.funUnique (Fin 1) R).symm r) ∧
-      (Equiv.funUnique (Fin 1) R).symm r 0 = s then 1 else 0) = if r = s then (if ok s then 1 else 0) else 0 := by
-    intro r
-    simp only [Equiv.funUnique_symm_apply, Walk, IsEmpty.forall_iff, and_true]
-    by_cases hr : r = s
-    · subst hr; simp
-    · simp [hr]
-  rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq']
+lemma start (n : ℕ) : a n = count n (fun _ => 1) := by
+  have same : {f : Fin (n+1) → R // Good f} ≃ {f : Fin (n+1) → R // Walk f} :=
+    (Equiv.refl _).subtypeEquiv (fun f => by
+      change (∀ i j, j.val = i.val + 1 → BlockOK (f i) (f j)) ↔ _
+      exact adjacent (fun i j => BlockOK (f i) (f j)))
+  unfold a count
+  rw [Nat.card_congr same, Nat.card_eq_fintype_card, Fintype.card_subtype]
   simp
 
-theorem F_succ (n : ℕ) (s : R) :
-    F (n + 1) s = ∑ t : R, if ok s ∧ compat s t then F n t else 0 := by
-  have lhs : F (n + 1) s = ∑ y : Fin (n + 1) → R, if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0 := by
-    unfold F
-    rw [← (Fin.consEquiv (fun _ : Fin (n + 2) => R)).sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    have h : ∀ r : R, (if Walk ((Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y)) ∧
-        (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) 0 = s then 1 else 0) =
-        if r = s then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-      intro r
-      rw [show (Fin.consEquiv (fun _ : Fin (n + 2) => R)) (r, y) = (Fin.cons r y : Fin (n + 2) → R)
-        from rfl]
-      simp only [walk_cons, Fin.cons_zero]
-      by_cases hr : r = s
-      · subst hr
-        rw [if_pos rfl]
-        exact if_congr ⟨fun h => h.1, fun h => ⟨h, rfl⟩⟩ rfl rfl
-      · rw [if_neg hr, if_neg (show ¬((ok r ∧ compat r (y 0) ∧ Walk y) ∧ r = s) from fun h => hr h.2)]
-    rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq', if_pos (Finset.mem_univ _)]
-  rw [lhs]
-  unfold F
-  have h2 : ∀ t : R, (if ok s ∧ compat s t then
-      ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = t then 1 else 0) else 0) =
-      ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
-    intro t
-    split_ifs with ht
-    · apply Finset.sum_congr rfl
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy
-        rw [if_pos (rfl : y 0 = y 0)]
-        exact if_congr ⟨fun h => ⟨ht.1, ht.2, h.1⟩, fun h => ⟨h.2.2, rfl⟩⟩ rfl rfl
-      · rw [if_neg hy, if_neg (show ¬(Walk y ∧ y 0 = t) from fun h => hy h.2)]
-    · symm
-      apply Finset.sum_eq_zero
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
-      · rw [if_neg hy]
-  rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro y _
-  rw [Finset.sum_ite_eq, if_pos (Finset.mem_univ _)]
+lemma sumCons {m : ℕ} (f : (Fin (m+1) → Fin 3) → ℕ) :
+    ∑ v, f v = ∑ x : Fin 3, ∑ w : Fin m → Fin 3, f (Fin.cons x w) := by
+  rw [← Fintype.sum_prod_type']
+  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 3) _ _ (fun p => rfl)).symm
 
-theorem good_iff (n : ℕ) (x : Fin (n + 1) → R) : Good x ↔ Walk x ∧ ini (x 0) := by
-  unfold Good
-  constructor
-  · intro h2
-    exact ⟨⟨fun _ => trivial, fun i => h2 i.castSucc i.succ (by simp)⟩, trivial⟩
-  · rintro ⟨⟨-, h2⟩, -⟩
-    intro i j hij
-    have hi : (i : ℕ) < n := by have := j.isLt; omega
-    have e1 : (⟨i, hi⟩ : Fin n).castSucc = i := Fin.ext rfl
-    have e2 : (⟨i, hi⟩ : Fin n).succ = j := Fin.ext (by simp [hij])
-    have := h2 ⟨i, hi⟩
-    rw [e1, e2] at this
-    exact this
+lemma allRows (f : R → ℕ) : ∑ r, f r = ∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, f ![x0, x1, x2] := by
+  have last (g : (Fin 0 → Fin 3) → ℕ) : ∑ x, g x = g ![] := by
+    rw [Fintype.sum_unique]
+    exact congrArg g (Subsingleton.elim _ _)
+  simp only [sumCons, last]
+  rfl
 
-/-- Index of a line in the class table. -/
-def code (r : R) : ℕ := (r 0 : ℕ) + 3 * ((r 1 : ℕ) + 3 * ((r 2 : ℕ)))
+lemma eta (r : R) : r = ![r 0, r 1, r 2] := by
+  funext i
+  fin_cases i <;> rfl
 
-/-- The class of a line: lines of the same class have the same number of successors in each class. -/
-def cls (r : R) : ℕ := ([0, 6, 0, 3, 8, 3, 4, 4, 4, 1, 7, 1, 1, 7, 1, 5, 5, 5, 2, 2, 2, 2, 2, 2, 2, 2, 2] : List ℕ).getD (code r) 0
+-- Sum over valid prefixes only. Consecutive positions are tested as soon as possible.
+def transfer (f : R → ℕ) (r : R) := ∑ x0 : Fin 3,
+  ∑ x1 : Fin 3, if cell x0 (r 0) x1 (r 1) then
+  ∑ x2 : Fin 3, if cell x1 (r 1) x2 (r 2) then
+  f ![x0, x1, x2] else 0 else 0
 
-/-- Mt i j: the number of successors in class j of a line of class i. -/
-def Mt (i j : ℕ) : ℕ :=
-  (([[1, 2, 6, 0, 0, 0, 0, 1, 0],
-    [0, 1, 3, 0, 0, 0, 0, 0, 0],
-    [0, 0, 1, 0, 0, 0, 0, 0, 0],
-    [0, 1, 3, 1, 0, 2, 0, 0, 0],
-    [0, 0, 1, 0, 1, 1, 0, 0, 0],
-    [0, 0, 1, 0, 0, 1, 0, 0, 0],
-    [0, 2, 7, 0, 0, 0, 1, 2, 0],
-    [0, 0, 4, 0, 0, 0, 0, 1, 0],
-    [0, 0, 4, 0, 0, 3, 0, 1, 1]] : List (List ℕ)).getD i []).getD j 0
+lemma eval_push (f : R → ℕ) (r : R) : push f r = transfer f r := by
+  unfold push transfer
+  rw [allRows]
+  have eq (u v : R) : Edge u v ↔
+      ∀ i : Fin 2, cell (u i.castSucc) (v i.castSucc) (u i.succ) (v i.succ) :=
+    adjacent (fun i j => cell (u i) (v i) (u j) (v j))
+  simp only [eq, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true]
+  change (∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, if cell x0 (r 0) x1 (r 1) ∧ cell x1 (r 1) x2 (r 2) then f ![x0, x1, x2] else 0) = _
+  simp only [ite_and, sum_ite_irrel, sum_const_zero]
 
-/-- V n c: the number of walks of n + 1 lines starting at a given line of class c. -/
-def V : ℕ → ℕ → ℕ
-  | 0, c => ([1, 1, 1, 1, 1, 1, 1, 1, 1] : List ℕ).getD c 0
-  | n + 1, 0 => V n 0 + 2 * V n 1 + 6 * V n 2 + V n 7
-  | n + 1, 1 => V n 1 + 3 * V n 2
-  | n + 1, 2 => V n 2
-  | n + 1, 3 => V n 1 + 3 * V n 2 + V n 3 + 2 * V n 5
-  | n + 1, 4 => V n 2 + V n 4 + V n 5
-  | n + 1, 5 => V n 2 + V n 5
-  | n + 1, 6 => 2 * V n 1 + 7 * V n 2 + V n 6 + 2 * V n 7
-  | n + 1, 7 => 4 * V n 2 + V n 7
-  | n + 1, 8 => 4 * V n 2 + 3 * V n 5 + V n 7 + V n 8
-  | _ + 1, _ => 0
+-- Each field gives one vector of counts, with equal vectors sharing an index.
+def field (p b : ℕ) (r : R) :=
+  let i := (0x730530210840640210730530210 >>> (4 * (((r 0).val*3+(r 1).val)*3+(r 2).val))) % 16
+  (p >>> (b*i)) % 2^b
 
-theorem cls_lt : ∀ t : R, cls t < 9 := by decide +kernel
+def tab (i : ℕ) : R → ℕ :=
+  [(fun _ => 1), field 0xca9754321 4, field 0x257584891c60c1 6, field 0x4c74b910d1428201 7].getD i (fun _ => 0)
 
-theorem sum_cls (g : ℕ → ℕ) (P : R → Prop) [DecidablePred P] :
-    (∑ t : R, if P t then g (cls t) else 0) =
-      ∑ c ∈ Finset.range 9, (Finset.univ.filter (fun t : R => cls t = c ∧ P t)).card * g c := by
-  have h1 : ∀ t : R, (if P t then g (cls t) else 0) =
-      ∑ c ∈ Finset.range 9, if cls t = c ∧ P t then g c else 0 := by
-    intro t
-    rw [Finset.sum_eq_single (cls t)]
-    · by_cases hp : P t <;> simp [hp]
-    · intro c _ hc
-      rw [if_neg]
-      exact fun h => hc h.1.symm
-    · intro h
-      exact absurd (Finset.mem_range.mpr (cls_lt t)) h
-  rw [Finset.sum_congr rfl (fun t _ => h1 t), Finset.sum_comm]
-  apply Finset.sum_congr rfl
-  intro c _
-  rw [← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
+set_option maxHeartbeats 2000000 in
+lemma steps : ∀ i < 3, ∀ x0 x1 x2 : Fin 3,
+    transfer (tab i) ![x0, x1, x2] = tab (i+1) ![x0, x1, x2] := by decide +kernel
 
-theorem cnt : ∀ s : R, ∀ c < 9,
-    (Finset.univ.filter (fun t : R => cls t = c ∧ (ok s ∧ compat s t))).card = Mt (cls s) c := by
-  decide +kernel
+lemma step (i : ℕ) (hi : i < 3) : push (tab i) = tab (i+1) := by
+  funext r
+  rw [eval_push, eta r]
+  exact steps i hi (r 0) (r 1) (r 2)
 
-theorem cnt0 : ∀ s : R, (if ok s then 1 else 0) = V 0 (cls s) := by decide +kernel
+lemma tally (i : ℕ) (hi : i ≤ 3) (n : ℕ) : a (n+i) = count n (tab i) := by
+  induction i generalizing n with
+  | zero => exact start n
+  | succ i ih =>
+    rw [show n+i.succ = n+1+i by omega, ih (by omega), count_succ, step i hi]
 
-theorem tcnt : ∀ c < 9, (Finset.univ.filter (fun t : R => cls t = c ∧ ini t)).card =
-    ([2, 4, 9, 2, 3, 3, 1, 2, 1] : List ℕ).getD c 0 := by decide +kernel
+lemma small (i : ℕ) (hi : i ≤ 3) : a i = ∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, tab i ![x0, x1, x2] := by
+  have h := tally i hi 0
+  rw [Nat.zero_add] at h
+  rw [h, count, ← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp only [Walk, IsEmpty.forall_iff, if_true, Equiv.funUnique_symm_apply, allRows]
+  rfl
 
-theorem step (n : ℕ) : ∀ i < 9, (∑ c ∈ Finset.range 9, Mt i c * V n c) = V (n + 1) i := by
-  intro i hi
-  interval_cases i <;> simp [Finset.sum_range_succ, Mt, V]
+lemma rel (r : R) : tab 3 r + 3 * tab 1 r = 3 * tab 2 r + tab 0 r := by
+  have h : ∀ x0 x1 x2 : Fin 3,
+      let r : R := ![x0, x1, x2]
+      tab 3 r + 3 * tab 1 r = 3 * tab 2 r + tab 0 r := by decide +kernel
+  rw [eta r]
+  exact h (r 0) (r 1) (r 2)
 
-theorem F_eq (n : ℕ) : ∀ s : R, F n s = V n (cls s) := by
-  induction n with
-  | zero => intro s; rw [F_zero]; exact cnt0 s
-  | succ n ih =>
-    intro s
-    rw [F_succ]
-    simp only [ih]
-    rw [sum_cls (V n) (fun t => ok s ∧ compat s t), ← step n (cls s) (cls_lt s)]
-    apply Finset.sum_congr rfl
-    intro c hc
-    rw [cnt s c (Finset.mem_range.mp hc)]
+lemma recN (n : ℕ) : a (n + 3) + 3 * a (n + 1) = 3 * a (n + 2) + a n := by
+  rw [tally 3 (by decide), tally 2 (by decide), tally 1 (by decide), start n]
+  simp only [count, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl (fun x _ => ?_)
+  split_ifs
+  · exact rel _
+  · simp
 
-/-- U n: the number of arrays with n + 1 lines. -/
-def U (n : ℕ) : ℕ := 2 * V n 0 + 4 * V n 1 + 9 * V n 2 + 2 * V n 3 + 3 * V n 4 + 3 * V n 5 + V n 6 + 2 * V n 7 + V n 8
-
-theorem usum (n : ℕ) : (∑ c ∈ Finset.range 9, ([2, 4, 9, 2, 3, 3, 1, 2, 1] : List ℕ).getD c 0 * V n c) = U n := by
-  simp [Finset.sum_range_succ, U]
-
-theorem a_eq (n : ℕ) : a n = U n := by
-  unfold a
-  rw [Nat.card_congr (Equiv.subtypeEquivRight (good_iff n)), Nat.card_eq_fintype_card,
-    Fintype.card_subtype, Finset.card_filter]
-  have h1 : (∑ x : Fin (n + 1) → R, if Walk x ∧ ini (x 0) then 1 else 0) =
-      ∑ s : R, if ini s then F n s else 0 := by
-    unfold F
-    have h2 : ∀ s : R, (if ini s then ∑ y : Fin (n + 1) → R, (if Walk y ∧ y 0 = s then 1 else 0)
-        else 0) = ∑ y : Fin (n + 1) → R, if y 0 = s then (if Walk y ∧ ini (y 0) then 1 else 0)
-          else 0 := by
-      intro s
-      split_ifs with hs
-      · apply Finset.sum_congr rfl
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; simp [hs]
-        · simp [hy]
-      · symm
-        apply Finset.sum_eq_zero
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; rw [if_pos rfl, if_neg (fun h => hs h.2)]
-        · rw [if_neg hy]
-    rw [Finset.sum_congr rfl (fun s _ => h2 s), Finset.sum_comm]
-    apply Finset.sum_congr rfl
-    intro y _
-    rw [Finset.sum_ite_eq]
-    simp
-  rw [h1]
-  simp only [F_eq]
-  rw [sum_cls (V n) (fun t => ini t), ← usum n]
-  apply Finset.sum_congr rfl
-  intro c hc
-  rw [tcnt c (Finset.mem_range.mp hc)]
-
-theorem up0 (n : ℕ) : U n = 2 * V n 0 + 4 * V n 1 + 9 * V n 2 + 2 * V n 3 + 3 * V n 4 + 3 * V n 5 + V n 6 + 2 * V n 7 + V n 8 := rfl
-
-theorem up1 (n : ℕ) : U (n + 1) = 2 * V n 0 + 12 * V n 1 + 64 * V n 2 + 2 * V n 3 + 3 * V n 4 + 13 * V n 5 + V n 6 + 7 * V n 7 + V n 8 := by
-  rw [up0 (n + 1)]
-  simp only [V]
-  ring
-
-theorem up2 (n : ℕ) : U (n + 2) = 2 * V n 0 + 20 * V n 1 + 173 * V n 2 + 2 * V n 3 + 3 * V n 4 + 23 * V n 5 + V n 6 + 12 * V n 7 + V n 8 := by
-  rw [show n + 2 = (n + 1) + 1 from rfl, up1 (n + 1)]
-  simp only [V]
-  ring
-
-theorem up3 (n : ℕ) : U (n + 3) = 2 * V n 0 + 28 * V n 1 + 336 * V n 2 + 2 * V n 3 + 3 * V n 4 + 33 * V n 5 + V n 6 + 17 * V n 7 + V n 8 := by
-  rw [show n + 3 = (n + 1) + 2 from rfl, up2 (n + 1)]
-  simp only [V]
-  ring
-
-theorem up4 (n : ℕ) : U (n + 4) = 2 * V n 0 + 36 * V n 1 + 553 * V n 2 + 2 * V n 3 + 3 * V n 4 + 43 * V n 5 + V n 6 + 22 * V n 7 + V n 8 := by
-  rw [show n + 4 = (n + 1) + 3 from rfl, up3 (n + 1)]
-  simp only [V]
-  ring
+lemma a_v1 : a 1 = 105 := (small 1 (by decide)).trans (by decide +kernel)
+lemma a_v2 : a 2 = 237 := (small 2 (by decide)).trans (by decide +kernel)
+lemma a_v3 : a 3 = 423 := (small 3 (by decide)).trans (by decide +kernel)
 
 theorem a_rec : ∀ m : ℕ, 4 ≤ m → (a m : ℤ) = 3 * (a (m - 1) : ℤ) - 3 * (a (m - 2) : ℤ) + (a (m - 3) : ℤ) := by
-  intro m hm
-  obtain ⟨k, rfl⟩ : ∃ k, m = k + 4 := ⟨m - 4, by omega⟩
-  rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega, show k + 4 - 3 = k + 1 by omega]
-  rw [a_eq (k + 4), a_eq (k + 3), a_eq (k + 2), a_eq (k + 1)]
-  rw [up4 k, up3 k, up2 k, up1 k]
-  push_cast
-  ring
-
-theorem a_v1 : a 1 = 105 := by
-  rw [a_eq]; decide +kernel
-
-theorem a_v2 : a 2 = 237 := by
-  rw [a_eq]; decide +kernel
-
-theorem a_v3 : a 3 = 423 := by
-  rw [a_eq]; decide +kernel
-
-theorem gf_eq : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
-  rw [G, PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-  set F' := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ))
-  have e1 : F' * ((1 - PowerSeries.X) ^ 3) = F' - PowerSeries.C (3 : ℚ) * (PowerSeries.X ^ 1 * F') + PowerSeries.C (3 : ℚ) * (PowerSeries.X ^ 2 * F') - PowerSeries.X ^ 3 * F' := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (3 * PowerSeries.X * (35 - 26 * PowerSeries.X + 9 * PowerSeries.X ^ 2) : PowerSeries ℚ) = PowerSeries.C (105 : ℚ) * PowerSeries.X ^ 1 - PowerSeries.C (78 : ℚ) * PowerSeries.X ^ 2 + PowerSeries.C (27 : ℚ) * PowerSeries.X ^ 3 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [F', map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow]
-  by_cases hn : n ≤ 3
-  · interval_cases n <;> norm_num [a_v1, a_v2, a_v3]
-  · obtain ⟨j, rfl⟩ : ∃ j, n = j + 4 := ⟨n - 4, by omega⟩
-    have h := a_rec (j + 4) (by omega)
-    rw [show j + 4 - 1 = j + 3 by omega, show j + 4 - 2 = j + 2 by omega, show j + 4 - 3 = j + 1 by omega] at h
-    have q : (a (j + 4) : ℚ) = 3 * (a (j + 3) : ℚ) - 3 * (a (j + 2) : ℚ) + (a (j + 1) : ℚ) := by exact_mod_cast h
-    simp
-    linear_combination q
+  rintro (_|_|_|_|k) h <;> try omega
+  have h := recN (k+1)
+  simp [Nat.add_assoc] at h ⊢
+  omega
 
 theorem closed0 : ∀ n : ℕ, 1 ≤ n → (a n : ℤ) = 27 * (n : ℤ) ^ 2 + 51 * (n : ℤ) + 27 := by
-  intro n
+  intro n hn
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    intro hn
-    by_cases hlt : n < 4
+    by_cases hs : n < 4
     · interval_cases n <;> norm_num [a_v1, a_v2, a_v3]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-      have h1 := ih (k + 3) (by omega) (by omega)
-      have h2 := ih (k + 2) (by omega) (by omega)
-      have h3 := ih (k + 1) (by omega) (by omega)
-      have hr := a_rec (k + 4) (by omega)
-      rw [show k + 4 - 1 = k + 3 by omega, show k + 4 - 2 = k + 2 by omega, show k + 4 - 3 = k + 1 by omega] at hr
-      have q : (a (k + 4) : ℤ) = 3 * (a (k + 3) : ℤ) - 3 * (a (k + 2) : ℤ) + (a (k + 1) : ℤ) := by exact_mod_cast hr
-      rw [q, h1, h2, h3]
+    · obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp hs)
+      have h := a_rec (k+4) (by omega)
+      simp at h
+      rw [h, ih (k+3) (by omega) (by omega), ih (k+2) (by omega) (by omega), ih (k+1) (by omega) (by omega)]
       push_cast
       ring
+
+set_option maxHeartbeats 1500000 in
+open PowerSeries in
+theorem gf_eq : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
+  rw [G, eq_mul_inv_iff_mul_eq (by simp)]
+  ext (_|_|_|_|k) <;>
+    simp [a_v1, a_v2, a_v3, pow_succ,mul_add,mul_sub,sub_mul,
+        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
+  have h := a_rec (k+4) (by omega)
+  simp at h
+  qify at h
+  linear_combination h
 
 end OMAA250757Helpers
 

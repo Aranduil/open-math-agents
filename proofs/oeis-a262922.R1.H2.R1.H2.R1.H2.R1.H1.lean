@@ -1,9 +1,11 @@
 import OMAReductions.R_oeis_a262922_R1_H2_R1_H2_R1_H2_R1
+open Bool (and_eq_true)
+open Nat (add_sub_of_le gcd_pos_of_pos_left le_of_dvd succ_mul)
+open Finset (range)
 
 -- Credit: @GTXFerrari
 -- Credit: @0thomas
 -- Starting estimate for the first-crossing reduction.
--- Adapted from @0thomas, the single-reset proof, including its credits.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/oeis-a262922.R1.H2.R1.H2.R1.H1.lean (via LTS Wiki)
 open OMA.R_oeis_a262922_R1_H2_R1
 
@@ -43,7 +45,7 @@ theorem move_of_lane {x y m s t T R : ℕ} (hm : 0 < m) (hy : 0 < y)
     have hgT : g ∣ T := by
       have hh : g ∣ m + T := by simpa using
         (show g ∣ m+1*T from (hg 1 ▸ Nat.gcd_dvd_right _ _))
-      exact (Nat.dvd_add_iff_right hgm).mpr hh
+      exact (Nat.dvd_add_iff_right hgm).2 hh
     have mul (k : ℕ) : (y+k*t)*g=x+k*s := by
       rw [h k, if_neg (fun e => hgo ((hg k).symm.trans e)), ← hg k, Nat.div_mul_cancel]
       exact Nat.gcd_dvd_left _ _
@@ -96,8 +98,8 @@ structure Block (L T : ℕ) where
   law : ∀ i < L, ∀ k : ℕ, (x i+k*s i).gcd (start+i+k*T) = factors i
   aligned : ∀ i ≤ L, T*x i = s i*(start+L)
   last_pos : 0 < s L
-  scaled : s L*(∏ i ∈ Finset.range L, factors i) ≤ 6*T
-  cost : (∏ i ∈ Finset.range L, factors i) ≤ 6*T
+  scaled : s L*(∏ i ∈ range L, factors i) ≤ 6*T
+  cost : (∏ i ∈ range L, factors i) ≤ 6*T
 
 theorem block_of_reset {T R M L : ℕ} {x s : ℕ → ℕ} (hT : 0 < T)
     (hs : ∀ i, s i ≤ 6*T)
@@ -119,7 +121,7 @@ theorem block_of_reset {T R M L : ℕ} {x s : ℕ → ℕ} (hT : 0 < T)
       exact ⟨g,fun _ => hg⟩
     · exact ⟨1,fun hi => (h hi).elim⟩
   choose g hg using hdv
-  have prod (i : ℕ) (hi : i ≤ L) : s i*(∏ k ∈ Finset.range i, g k) = s 0 := by
+  have prod (i : ℕ) (hi : i ≤ L) : s i*(∏ k ∈ range i, g k) = s 0 := by
     induction i with
     | zero => simp
     | succ i ih =>
@@ -151,7 +153,7 @@ theorem reset_return {T R m d x s y : ℕ} (hT : 0 < T) (hm : 0 < m) (hd : 0 < d
   have hdiv : T ∣ s*d := by
     have h := dvd_mul_of_dvd_right hb s
     rw [Nat.mul_add,← he] at h
-    exact (Nat.dvd_add_iff_right (dvd_mul_right _ _)).mpr h
+    exact (Nat.dvd_add_iff_right (dvd_mul_right _ _)).2 h
   obtain ⟨v,hv⟩ := hdiv
   have hvp : 0 < v := Nat.pos_of_ne_zero (by
     intro hz
@@ -190,7 +192,7 @@ theorem reset_return {T R m d x s y : ℕ} (hT : 0 < T) (hm : 0 < m) (hd : 0 < d
     rw [← hh]
     exact dvd_mul_left _ _
   rw [hy]
-  exact (Nat.le_of_dvd hvp (hc.dvd_of_dvd_mul_right hz)).trans hv6
+  exact (le_of_dvd hvp (hc.dvd_of_dvd_mul_right hz)).trans hv6
 
 def Upper (T R B m x s : ℕ) : Prop :=
   T*x ≤ (B+R+6)*s + 6*T*(B-m+1)
@@ -307,12 +309,12 @@ theorem off_center {j d : ℕ} (hT : 0 < T) (hR : 16 ≤ R) (hj : R-6 ≤ j)
     rcases hdiv with hb | ⟨hb,hle⟩
     · have h' := dvd_mul_of_dvd_right hb (b.s j)
       rw [Nat.mul_add] at h'
-      exact (Nat.dvd_add_iff_right hv).mpr h'
+      exact (Nat.dvd_add_iff_right hv).2 h'
     · have h' := dvd_mul_of_dvd_right hb (b.s j)
-      apply (Nat.dvd_add_iff_right h').mpr
+      apply (Nat.dvd_add_iff_right h').2
       rw [← Nat.mul_add,Nat.sub_add_cancel hle]
       exact hv
-  have h1 := Nat.le_of_dvd (Nat.mul_pos hs hd) hx
+  have h1 := le_of_dvd (Nat.mul_pos hs hd) hx
   have h2 := b.aligned_cost hT hj (by omega) hs he
   have h3 := Nat.mul_lt_mul_of_pos_left (exp_radius hR) hs
   have h4 := Nat.mul_le_mul_left (b.s j) hsmall
@@ -331,7 +333,7 @@ theorem before {j : ℕ} (hT : 0 < T) (hR : 16 ≤ R) (hj : R-6 ≤ j)
     b.x (j+1) = b.x j + (b.M+j) + R ∧ b.s (j+1) = b.s j + T := by
   rcases b.step j with hh | ⟨g,hg,hm,ht,_⟩ | ⟨hs,hz,_⟩
   · exact hh
-  · have := Nat.eq_one_of_dvd_one ((Nat.dvd_add_iff_right hm).mpr (ht.trans hb))
+  · have := Nat.eq_one_of_dvd_one ((Nat.dvd_add_iff_right hm).2 (ht.trans hb))
     omega
   · have hp := b.off_center hT hR hj (d:=1) (by decide) (by unfold radius; omega) (Or.inl hb) hs
     omega
@@ -383,7 +385,7 @@ theorem center {c : ℕ} (hT : 0 < T) (hR : 16 ≤ R) (hc : R+b.x 0 ≤ c)
     nlinarith only [hup,h']
   have hk : ∃ k, z ∣ (w+k) := by
     refine ⟨(w+1)*z-w,?_⟩
-    rw [Nat.add_sub_of_le (by have := Nat.le_mul_of_pos_right (w+1) (by omega : 0 < z); omega)]
+    rw [add_sub_of_le (by have := Nat.le_mul_of_pos_right (w+1) (by omega : 0 < z); omega)]
     exact dvd_mul_left _ _
   obtain ⟨k,hk⟩ := hk
   let m := b.M+c
@@ -411,7 +413,7 @@ theorem center {c : ℕ} (hT : 0 < T) (hR : 16 ≤ R) (hc : R+b.x 0 ≤ c)
       have hgd : g ∣ b.x c := ⟨b.x (c+1),by rw [Nat.mul_comm]; exact hx'.symm⟩
       have hgs : g ∣ b.s c := ⟨b.s (c+1),by rw [Nat.mul_comm]; exact hs.symm⟩
       rw [hz] at hgd
-      exact (Nat.dvd_add_iff_right (dvd_mul_of_dvd_right hgs w)).mpr hgd
+      exact (Nat.dvd_add_iff_right (dvd_mul_of_dvd_right hgs w)).2 hgd
     have hgz := Nat.dvd_antisymm hz' hd
     subst g
     refine ⟨z,h2,hrad,hs,?_,?_,?_,?_⟩
@@ -485,7 +487,7 @@ theorem price_many {m l : ℕ} (f : ℕ → ℕ) (g : ℕ → ℕ)
         apply le_trans (Nat.mul_le_mul_left _ (upd _ (by decide)))
       rw [Nat.mul_comm]
       exact hp a (by omega)
-    rw [Nat.succ_mul, pow_succ',← Nat.mul_assoc]
+    rw [succ_mul, pow_succ',← Nat.mul_assoc]
     exact (Nat.mul_le_mul_right _ hc).trans (ih (fun i hi => h i (by omega)))
 
 theorem price_terminal {j : ℕ} (ht : 0 < T) (hr : 126 ≤ R) (hj : R ≤ j)
@@ -506,7 +508,7 @@ theorem price_terminal {j : ℕ} (ht : 0 < T) (hr : 126 ≤ R) (hj : R ≤ j)
     exact ⟨blk.next_s i hi,price_le (blk.nontrivial i hi) (blk.idx i hi)⟩)
   have hb : blk.s 0 ≤ 6*T := by
     have hh (i : ℕ) (hi : i ≤ 120) :
-        blk.s i*(∏ k ∈ Finset.range i, blk.factors k)=blk.s 0 := by
+        blk.s i*(∏ k ∈ range i, blk.factors k)=blk.s 0 := by
       induction i with
       | zero => simp
       | succ i ih =>
@@ -535,15 +537,15 @@ theorem project_gcd {T w i v s d : ℕ} (hpos : 0 < v.gcd i)
   have hd1 : d ∣ w*s+v+s := h1 ▸ Nat.gcd_dvd_left _ _
   have ht0 : d ∣ T*w+i := h0 ▸ Nat.gcd_dvd_right _ _
   have ht1 : d ∣ T*w+i+T := h1 ▸ Nat.gcd_dvd_right _ _
-  have hds := (Nat.dvd_add_iff_right hd0).mpr hd1
-  have hdt := (Nat.dvd_add_iff_right ht0).mpr ht1
+  have hds := (Nat.dvd_add_iff_right hd0).2 hd1
+  have hdt := (Nat.dvd_add_iff_right ht0).2 ht1
   apply Nat.dvd_antisymm
-  · exact Nat.dvd_gcd ((Nat.dvd_add_iff_right (dvd_mul_of_dvd_right hds _)).mpr hd0)
-      ((Nat.dvd_add_iff_right (dvd_mul_of_dvd_left hdt _)).mpr ht0)
+  · exact Nat.dvd_gcd ((Nat.dvd_add_iff_right (dvd_mul_of_dvd_right hds _)).2 hd0)
+      ((Nat.dvd_add_iff_right (dvd_mul_of_dvd_left hdt _)).2 ht0)
   · let k := w*(v.gcd i)-w
     have hc : v.gcd i ∣ w+k := by
       unfold k
-      rw [Nat.add_sub_of_le (Nat.le_mul_of_pos_right w hpos)]
+      rw [add_sub_of_le (Nat.le_mul_of_pos_right w hpos)]
       exact dvd_mul_left _ _
     rw [← h k]
     apply Nat.dvd_gcd
@@ -616,15 +618,9 @@ def back (R : ℕ) : ℕ → ℕ → ℕ → Bool
 def backwardTest (R : ℕ) :=
   anyTo (fun z => decide (z < limit R 0) && back R 24 0 z) (limit R 0)
 
-end A262922.Lower.Finite
-
-namespace A262922.Lower.Finite
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 8000 in
 theorem no_back : anyTo (fun r => backwardTest (r+4)) 11 = false := by decide +kernel
-end A262922.Lower.Finite
-
-namespace A262922.Lower.Finite
 
 /-- At offset -d, the gcd at a suitable lift contains gcd(z,d). -/
 theorem minus {T w m d x s z a : ℕ} (hd : 0 < d)
@@ -633,14 +629,14 @@ theorem minus {T w m d x s z a : ℕ} (hd : 0 < d)
   let k := w*(z.gcd d)-w
   have hc : z.gcd d ∣ w+k := by
     unfold k
-    rw [Nat.add_sub_of_le (Nat.le_mul_of_pos_right w (Nat.gcd_pos_of_pos_right z hd))]
+    rw [add_sub_of_le (Nat.le_mul_of_pos_right w (Nat.gcd_pos_of_pos_right z hd))]
     exact dvd_mul_left _ _
   rw [← hg k]
   apply Nat.dvd_gcd
-  · apply (Nat.dvd_add_iff_left (Nat.gcd_dvd_left z d)).mpr
+  · apply (Nat.dvd_add_iff_left (Nat.gcd_dvd_left z d)).2
     rw [show x+k*s+z=(w+k)*s by rw [Nat.add_mul,← hz]; ring]
     exact dvd_mul_of_dvd_left hc _
-  · apply (Nat.dvd_add_iff_left (Nat.gcd_dvd_right z d)).mpr
+  · apply (Nat.dvd_add_iff_left (Nat.gcd_dvd_right z d)).2
     rw [show m+k*T+d=T*(w+k) by rw [Nat.mul_add,← hm]; ring]
     exact dvd_mul_of_dvd_right hc _
 
@@ -667,7 +663,7 @@ theorem backward {T R w : ℕ} (b : Lanes R T) (hT : 0 < T)
     obtain ⟨j,rfl⟩ : ∃ j, i=j+1 := ⟨i-1,by omega⟩
     have hd : b.M+j+(d+1)=T*w := by omega
     rw [back]
-    simp only [Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+    simp only [Bool.or_eq_true, and_eq_true, decide_eq_true_eq, beq_iff_eq]
     rcases b.step j with ⟨hx,hs⟩|⟨g,hg,hmg,hgt,hx,hs,law⟩|⟨_,hs,_⟩
     · left
       have law (k : ℕ) : (b.x j+k*b.s j).gcd (b.M+j+k*T) = 1 := by
@@ -695,28 +691,25 @@ theorem backward {T R w : ℕ} (b : Lanes R T) (hT : 0 < T)
       exact ⟨⟨bounded hT (b.cap j) (b.lower hT j) hd he,
         Nat.eq_one_of_dvd_one (minus (by omega) hd he law)⟩,ih (by omega) hd he⟩
     · right
-      have hgd : g ∣ d+1 := (Nat.dvd_add_iff_right hmg).mpr
+      have hgd : g ∣ d+1 := (Nat.dvd_add_iff_right hmg).2
         (hd ▸ (show g ∣ T*w from dvd_mul_of_dvd_left hgt _))
       have he : b.x j+z*g=w*b.s j := by
         rw [← hx,← hs,← Nat.add_mul,hz,Nat.mul_assoc]
       have hge : (z*g).gcd (d+1)=g := Nat.dvd_antisymm (minus (by omega) hd he law)
         (Nat.dvd_gcd (dvd_mul_left _ _) hgd)
-      apply anyTo_of (Nat.le_of_dvd (by omega) hgd)
-      simp only [Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq]
+      apply anyTo_of (le_of_dvd (by omega) hgd)
+      simp only [and_eq_true, decide_eq_true_eq, beq_iff_eq]
       exact ⟨hg,⟨bounded hT (b.cap j) (b.lower hT j) hd he,hge⟩,ih (by omega) hd he⟩
     · rw [hs,mul_zero] at hz
       have := b.xpos (j+1)
       omega
 
-end A262922.Lower.Finite
-
-namespace A262922.Lower.Finite
 
 theorem aligned_quot {i v x m : ℕ} (hi : 0 < i) (hv : 0 < v) (hm : i < m)
     (he : i*x=m*v) : x.gcd m ≠ 1 ∧ x / (x.gcd m)=v / (v.gcd i) := by
   have hh : i*(x.gcd m)=m*(v.gcd i) := by
     rw [← Nat.gcd_mul_left, he, Nat.mul_comm i m,Nat.gcd_mul_left]
-  have hg := Nat.gcd_pos_of_pos_left i hv
+  have hg := gcd_pos_of_pos_left i hv
   constructor
   · intro hn
     rw [hn,mul_one] at hh
@@ -752,9 +745,6 @@ theorem nonaligned {T R w i v s x t : ℕ} (hm : 0 < T*w+i)
   · exact h
   · exact (hn (by nlinarith only [he])).elim
 
-end A262922.Lower.Finite
-
-namespace A262922.Lower.Finite
 theorem center_positive {R T c w : ℕ} (b : Lanes R T) (hT : 0 < T)
     (hR : 4 ≤ R) (hR' : R ≤ 15) (hc : 24 ≤ c) (hb : b.M+c=T*w) :
     w*b.s c < b.x c := by
@@ -764,7 +754,7 @@ theorem center_positive {R T c w : ℕ} (b : Lanes R T) (hT : 0 < T)
   have hlim := bounded hT (b.cap c) (b.lower hT c) hh hz.symm
   have hback : backwardTest R = true := by
     apply anyTo_of hlim.le
-    rw [Bool.and_eq_true]
+    rw [and_eq_true]
     exact ⟨decide_eq_true hlim,backward b hT hc hh hz.symm⟩
   have h' : anyTo (fun r => backwardTest (r+4)) 11=true := by
     apply anyTo_of (by omega : R-4 ≤ 11)
@@ -781,7 +771,7 @@ def num (T s : ℕ) := s/(T.gcd s)
 def den (T s : ℕ) := T/(T.gcd s)
 
 theorem den_pos {T : ℕ} (ht : 0 < T) (s : ℕ) : 0 < den T s :=
-  Nat.div_pos (Nat.gcd_le_left s ht) (Nat.gcd_pos_of_pos_left s ht)
+  Nat.div_pos (Nat.gcd_le_left s ht) (gcd_pos_of_pos_left s ht)
 
 theorem den_dvd {T s : ℕ} : den T s ∣ T :=
   Nat.div_dvd_of_dvd (Nat.gcd_dvd_left _ _)
@@ -789,7 +779,7 @@ theorem den_dvd {T s : ℕ} : den T s ∣ T :=
 theorem eqn (T s : ℕ) : den T s * s = num T s * T := by
   by_cases h : T=0
   · subst T; simp [den]
-  have hg := Nat.gcd_pos_of_pos_left s (Nat.pos_of_ne_zero h)
+  have hg := gcd_pos_of_pos_left s (Nat.pos_of_ne_zero h)
   apply Nat.eq_of_mul_eq_mul_left hg
   unfold den num
   rw [← Nat.mul_assoc,Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _),
@@ -801,9 +791,6 @@ def Good (K T R m x s : ℕ) :=
   0 < s ∧ K ≤ den T s ∧ T*x ≤ (m+R-1)*s+T
 
 end Blocks
-end A262922.Lower
-
-namespace A262922.Lower
 namespace Lanes
 open Blocks
 variable {R T : ℕ} (b : Lanes R T)
@@ -822,7 +809,7 @@ theorem signed_first {c w : ℕ} (hT : 0 < T) (hR : 4 ≤ R)
   have hl : Law T R (T*w+0) (w*b.s c+z) (b.s c) (b.x (c+1)) (b.s (c+1)) := by
     simpa only [add_zero,hb,hz] using b.law c
   have hna : T*z ≠ b.s c*0 := by rw [mul_zero]; exact (Nat.mul_pos hT hpos).ne'
-  have he := Origin.fixed_step (Nat.gcd_pos_of_pos_left 0 hpos)
+  have he := Origin.fixed_step (gcd_pos_of_pos_left 0 hpos)
       (Finite.nonaligned (by omega) (b.xpos _) hna hl) hl
   simp only [Nat.gcd_zero_right,add_zero] at he
   rcases he with ⟨hg,hx,_⟩|⟨_,hx,_⟩
@@ -898,7 +885,7 @@ theorem batch_each {k n : ℕ} (ht : batch k n = true) (R : ℕ) (hl : k ≤ R) 
   induction n with
   | zero => rwa [show R=k by omega]
   | succ n ih =>
-    rw [batch,Bool.and_eq_true] at ht
+    rw [batch,and_eq_true] at ht
     by_cases h : R=k+(n+1)
     · rw [h];exact ht.1
     exact ih ht.2 (by omega)
@@ -911,7 +898,7 @@ theorem travel_correct {R T c w K : ℕ} (b : Lanes R T) (ht : 0 < T) (hc : b.M+
     Good K T R (b.M+(c+(i+f))) (b.x (c+(i+f))) (b.s (c+(i+f))) := by
   induction f generalizing i y l h Q with
   | zero =>
-    simp only [travel,Bool.and_eq_true,decide_eq_true_eq] at hv
+    simp only [travel,and_eq_true,decide_eq_true_eq] at hv
     have hs : 0 < b.s (c+i) := Nat.pos_of_ne_zero (by
       intro he;rw [he,mul_zero] at hl;have := Nat.mul_pos hv.1.1 ht;omega)
     refine ⟨hs,?_,?_⟩
@@ -937,7 +924,7 @@ theorem travel_correct {R T c w K : ℕ} (b : Lanes R T) (ht : 0 < T) (hc : b.M+
       have hu := hl.trans (Nat.mul_le_mul_left Q (b.cap _))
       nlinarith only [he',hu]
     rw [if_neg hn] at hv
-    simp only [Bool.and_eq_true] at hv
+    simp only [and_eq_true] at hv
     have law := b.law (c+i)
     rw [← Nat.add_assoc b.M, hc, hx, Nat.add_assoc c i] at law
     rw [show i+(f+1)=i+1+f by omega]
@@ -966,14 +953,14 @@ theorem travel_correct {R T c w K : ℕ} (b : Lanes R T) (ht : 0 < T) (hc : b.M+
         nlinarith only [congrArg (T * ·) h3,congrArg (· * i) h4]
       have hv' := hv.2
       rw [if_neg hr] at hv'
-      rcases Origin.fixed_step (Nat.gcd_pos_of_pos_left i hy)
+      rcases Origin.fixed_step (gcd_pos_of_pos_left i hy)
         (nonaligned (by omega) (b.xpos _) ha law) law with ⟨hg,he,hs⟩|⟨hg,he,hs⟩
       · rw [if_pos hg] at hv'
         apply ih (by omega) hq (by omega) he _ _ hv'
         · rw [hs,Nat.add_mul,Nat.mul_add];omega
         · rw [hs,Nat.add_mul,Nat.mul_add];omega
       · rw [if_neg (by omega : y.gcd i ≠ 1)] at hv'
-        have hgp := Nat.gcd_pos_of_pos_left i hy
+        have hgp := gcd_pos_of_pos_left i hy
         apply ih (by omega) (Nat.mul_pos hq hgp)
           (Nat.div_pos (Nat.gcd_le_left i hy) hgp) he _ _ hv'
         · rw [Nat.mul_assoc,Nat.mul_comm (y.gcd i),hs];exact hl
@@ -987,26 +974,26 @@ theorem huge_of_check {R T : ℕ} (b : Lanes R T) (ht : 0 < T) (hr : 4 ≤ R)
   have hbig : 24+R+b.x 0 ≤ c := by unfold c; unfold w at *;omega
   have hb : b.M+c=T*w := by unfold c;unfold w at *;omega
   obtain ⟨v,hv,hx⟩ := b.signed_first ht hr hbig hb
-  rw [check,Bool.and_eq_true] at hc
+  rw [check,and_eq_true] at hc
   have hh : travel (2^180) R 503 1 v 0 6 1=true := by
     rcases hv with rfl|⟨hs,rfl⟩
     · exact hc.1
     · simpa only [if_pos hs] using hc.2
   have hp : 0 < v := by rcases hv with h|⟨_,h⟩ <;> omega
   have hg := travel_correct b ht hb one_pos one_pos hp hx (by simp) (by simpa using b.cap (c+1)) hh
-  exact hg.2.1.trans (Nat.le_of_dvd ht den_dvd)
+  exact hg.2.1.trans (le_of_dvd ht den_dvd)
 
 end A262922.Lower.Large
 
 namespace A262922.Lower.Large
 
 set_option maxHeartbeats 0 in
+section
 set_option maxRecDepth 6000 in
+section
 theorem cert4_5 (R : ℕ) (hl : 4 ≤ R) (hu : R ≤ 5) : check R = true := by
   exact batch_each (by decide +kernel : batch 4 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert6_7 (R : ℕ) (hl : 6 ≤ R) (hu : R ≤ 7) : check R = true := by
   exact batch_each (by decide +kernel : batch 6 1 = true) R hl hu
 
@@ -1015,13 +1002,9 @@ theorem cert4_7 (R : ℕ) (hl : 4 ≤ R) (hu : R ≤ 7) : check R = true := by
   · exact cert4_5 R hl hx
   · exact cert6_7 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert8_9 (R : ℕ) (hl : 8 ≤ R) (hu : R ≤ 9) : check R = true := by
   exact batch_each (by decide +kernel : batch 8 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert10_11 (R : ℕ) (hl : 10 ≤ R) (hu : R ≤ 11) : check R = true := by
   exact batch_each (by decide +kernel : batch 10 1 = true) R hl hu
 
@@ -1035,13 +1018,9 @@ theorem cert4_11 (R : ℕ) (hl : 4 ≤ R) (hu : R ≤ 11) : check R = true := by
   · exact cert4_7 R hl hx
   · exact cert8_11 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert12_13 (R : ℕ) (hl : 12 ≤ R) (hu : R ≤ 13) : check R = true := by
   exact batch_each (by decide +kernel : batch 12 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert14_15 (R : ℕ) (hl : 14 ≤ R) (hu : R ≤ 15) : check R = true := by
   exact batch_each (by decide +kernel : batch 14 1 = true) R hl hu
 
@@ -1050,13 +1029,9 @@ theorem cert12_15 (R : ℕ) (hl : 12 ≤ R) (hu : R ≤ 15) : check R = true := 
   · exact cert12_13 R hl hx
   · exact cert14_15 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert16_17 (R : ℕ) (hl : 16 ≤ R) (hu : R ≤ 17) : check R = true := by
   exact batch_each (by decide +kernel : batch 16 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert18_19 (R : ℕ) (hl : 18 ≤ R) (hu : R ≤ 19) : check R = true := by
   exact batch_each (by decide +kernel : batch 18 1 = true) R hl hu
 
@@ -1075,13 +1050,9 @@ theorem cert4_19 (R : ℕ) (hl : 4 ≤ R) (hu : R ≤ 19) : check R = true := by
   · exact cert4_11 R hl hx
   · exact cert12_19 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert20_21 (R : ℕ) (hl : 20 ≤ R) (hu : R ≤ 21) : check R = true := by
   exact batch_each (by decide +kernel : batch 20 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert22_23 (R : ℕ) (hl : 22 ≤ R) (hu : R ≤ 23) : check R = true := by
   exact batch_each (by decide +kernel : batch 22 1 = true) R hl hu
 
@@ -1090,13 +1061,9 @@ theorem cert20_23 (R : ℕ) (hl : 20 ≤ R) (hu : R ≤ 23) : check R = true := 
   · exact cert20_21 R hl hx
   · exact cert22_23 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert24_25 (R : ℕ) (hl : 24 ≤ R) (hu : R ≤ 25) : check R = true := by
   exact batch_each (by decide +kernel : batch 24 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert26_27 (R : ℕ) (hl : 26 ≤ R) (hu : R ≤ 27) : check R = true := by
   exact batch_each (by decide +kernel : batch 26 1 = true) R hl hu
 
@@ -1110,13 +1077,9 @@ theorem cert20_27 (R : ℕ) (hl : 20 ≤ R) (hu : R ≤ 27) : check R = true := 
   · exact cert20_23 R hl hx
   · exact cert24_27 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert28_29 (R : ℕ) (hl : 28 ≤ R) (hu : R ≤ 29) : check R = true := by
   exact batch_each (by decide +kernel : batch 28 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert30_31 (R : ℕ) (hl : 30 ≤ R) (hu : R ≤ 31) : check R = true := by
   exact batch_each (by decide +kernel : batch 30 1 = true) R hl hu
 
@@ -1125,8 +1088,6 @@ theorem cert28_31 (R : ℕ) (hl : 28 ≤ R) (hu : R ≤ 31) : check R = true := 
   · exact cert28_29 R hl hx
   · exact cert30_31 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert32_34 (R : ℕ) (hl : 32 ≤ R) (hu : R ≤ 34) : check R = true := by
   exact batch_each (by decide +kernel : batch 32 2 = true) R hl hu
 
@@ -1145,13 +1106,9 @@ theorem cert4_34 (R : ℕ) (hl : 4 ≤ R) (hu : R ≤ 34) : check R = true := by
   · exact cert4_19 R hl hx
   · exact cert20_34 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert35_36 (R : ℕ) (hl : 35 ≤ R) (hu : R ≤ 36) : check R = true := by
   exact batch_each (by decide +kernel : batch 35 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert37_38 (R : ℕ) (hl : 37 ≤ R) (hu : R ≤ 38) : check R = true := by
   exact batch_each (by decide +kernel : batch 37 1 = true) R hl hu
 
@@ -1160,13 +1117,9 @@ theorem cert35_38 (R : ℕ) (hl : 35 ≤ R) (hu : R ≤ 38) : check R = true := 
   · exact cert35_36 R hl hx
   · exact cert37_38 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert39_40 (R : ℕ) (hl : 39 ≤ R) (hu : R ≤ 40) : check R = true := by
   exact batch_each (by decide +kernel : batch 39 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert41_42 (R : ℕ) (hl : 41 ≤ R) (hu : R ≤ 42) : check R = true := by
   exact batch_each (by decide +kernel : batch 41 1 = true) R hl hu
 
@@ -1180,13 +1133,9 @@ theorem cert35_42 (R : ℕ) (hl : 35 ≤ R) (hu : R ≤ 42) : check R = true := 
   · exact cert35_38 R hl hx
   · exact cert39_42 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert43_44 (R : ℕ) (hl : 43 ≤ R) (hu : R ≤ 44) : check R = true := by
   exact batch_each (by decide +kernel : batch 43 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert45_46 (R : ℕ) (hl : 45 ≤ R) (hu : R ≤ 46) : check R = true := by
   exact batch_each (by decide +kernel : batch 45 1 = true) R hl hu
 
@@ -1195,8 +1144,6 @@ theorem cert43_46 (R : ℕ) (hl : 43 ≤ R) (hu : R ≤ 46) : check R = true := 
   · exact cert43_44 R hl hx
   · exact cert45_46 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert47_49 (R : ℕ) (hl : 47 ≤ R) (hu : R ≤ 49) : check R = true := by
   exact batch_each (by decide +kernel : batch 47 2 = true) R hl hu
 
@@ -1210,13 +1157,9 @@ theorem cert35_49 (R : ℕ) (hl : 35 ≤ R) (hu : R ≤ 49) : check R = true := 
   · exact cert35_42 R hl hx
   · exact cert43_49 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert50_51 (R : ℕ) (hl : 50 ≤ R) (hu : R ≤ 51) : check R = true := by
   exact batch_each (by decide +kernel : batch 50 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert52_53 (R : ℕ) (hl : 52 ≤ R) (hu : R ≤ 53) : check R = true := by
   exact batch_each (by decide +kernel : batch 52 1 = true) R hl hu
 
@@ -1225,13 +1168,9 @@ theorem cert50_53 (R : ℕ) (hl : 50 ≤ R) (hu : R ≤ 53) : check R = true := 
   · exact cert50_51 R hl hx
   · exact cert52_53 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert54_55 (R : ℕ) (hl : 54 ≤ R) (hu : R ≤ 55) : check R = true := by
   exact batch_each (by decide +kernel : batch 54 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert56_57 (R : ℕ) (hl : 56 ≤ R) (hu : R ≤ 57) : check R = true := by
   exact batch_each (by decide +kernel : batch 56 1 = true) R hl hu
 
@@ -1245,13 +1184,9 @@ theorem cert50_57 (R : ℕ) (hl : 50 ≤ R) (hu : R ≤ 57) : check R = true := 
   · exact cert50_53 R hl hx
   · exact cert54_57 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert58_59 (R : ℕ) (hl : 58 ≤ R) (hu : R ≤ 59) : check R = true := by
   exact batch_each (by decide +kernel : batch 58 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert60_61 (R : ℕ) (hl : 60 ≤ R) (hu : R ≤ 61) : check R = true := by
   exact batch_each (by decide +kernel : batch 60 1 = true) R hl hu
 
@@ -1260,8 +1195,6 @@ theorem cert58_61 (R : ℕ) (hl : 58 ≤ R) (hu : R ≤ 61) : check R = true := 
   · exact cert58_59 R hl hx
   · exact cert60_61 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert62_64 (R : ℕ) (hl : 62 ≤ R) (hu : R ≤ 64) : check R = true := by
   exact batch_each (by decide +kernel : batch 62 2 = true) R hl hu
 
@@ -1285,13 +1218,9 @@ theorem cert4_64 (R : ℕ) (hl : 4 ≤ R) (hu : R ≤ 64) : check R = true := by
   · exact cert4_34 R hl hx
   · exact cert35_64 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert65_66 (R : ℕ) (hl : 65 ≤ R) (hu : R ≤ 66) : check R = true := by
   exact batch_each (by decide +kernel : batch 65 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert67_68 (R : ℕ) (hl : 67 ≤ R) (hu : R ≤ 68) : check R = true := by
   exact batch_each (by decide +kernel : batch 67 1 = true) R hl hu
 
@@ -1300,13 +1229,9 @@ theorem cert65_68 (R : ℕ) (hl : 65 ≤ R) (hu : R ≤ 68) : check R = true := 
   · exact cert65_66 R hl hx
   · exact cert67_68 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert69_70 (R : ℕ) (hl : 69 ≤ R) (hu : R ≤ 70) : check R = true := by
   exact batch_each (by decide +kernel : batch 69 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert71_72 (R : ℕ) (hl : 71 ≤ R) (hu : R ≤ 72) : check R = true := by
   exact batch_each (by decide +kernel : batch 71 1 = true) R hl hu
 
@@ -1320,13 +1245,9 @@ theorem cert65_72 (R : ℕ) (hl : 65 ≤ R) (hu : R ≤ 72) : check R = true := 
   · exact cert65_68 R hl hx
   · exact cert69_72 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert73_74 (R : ℕ) (hl : 73 ≤ R) (hu : R ≤ 74) : check R = true := by
   exact batch_each (by decide +kernel : batch 73 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert75_76 (R : ℕ) (hl : 75 ≤ R) (hu : R ≤ 76) : check R = true := by
   exact batch_each (by decide +kernel : batch 75 1 = true) R hl hu
 
@@ -1335,13 +1256,9 @@ theorem cert73_76 (R : ℕ) (hl : 73 ≤ R) (hu : R ≤ 76) : check R = true := 
   · exact cert73_74 R hl hx
   · exact cert75_76 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert77_78 (R : ℕ) (hl : 77 ≤ R) (hu : R ≤ 78) : check R = true := by
   exact batch_each (by decide +kernel : batch 77 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert79_80 (R : ℕ) (hl : 79 ≤ R) (hu : R ≤ 80) : check R = true := by
   exact batch_each (by decide +kernel : batch 79 1 = true) R hl hu
 
@@ -1360,13 +1277,9 @@ theorem cert65_80 (R : ℕ) (hl : 65 ≤ R) (hu : R ≤ 80) : check R = true := 
   · exact cert65_72 R hl hx
   · exact cert73_80 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert81_82 (R : ℕ) (hl : 81 ≤ R) (hu : R ≤ 82) : check R = true := by
   exact batch_each (by decide +kernel : batch 81 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert83_84 (R : ℕ) (hl : 83 ≤ R) (hu : R ≤ 84) : check R = true := by
   exact batch_each (by decide +kernel : batch 83 1 = true) R hl hu
 
@@ -1375,13 +1288,9 @@ theorem cert81_84 (R : ℕ) (hl : 81 ≤ R) (hu : R ≤ 84) : check R = true := 
   · exact cert81_82 R hl hx
   · exact cert83_84 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert85_86 (R : ℕ) (hl : 85 ≤ R) (hu : R ≤ 86) : check R = true := by
   exact batch_each (by decide +kernel : batch 85 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert87_88 (R : ℕ) (hl : 87 ≤ R) (hu : R ≤ 88) : check R = true := by
   exact batch_each (by decide +kernel : batch 87 1 = true) R hl hu
 
@@ -1395,13 +1304,9 @@ theorem cert81_88 (R : ℕ) (hl : 81 ≤ R) (hu : R ≤ 88) : check R = true := 
   · exact cert81_84 R hl hx
   · exact cert85_88 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert89_90 (R : ℕ) (hl : 89 ≤ R) (hu : R ≤ 90) : check R = true := by
   exact batch_each (by decide +kernel : batch 89 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert91_92 (R : ℕ) (hl : 91 ≤ R) (hu : R ≤ 92) : check R = true := by
   exact batch_each (by decide +kernel : batch 91 1 = true) R hl hu
 
@@ -1410,8 +1315,6 @@ theorem cert89_92 (R : ℕ) (hl : 89 ≤ R) (hu : R ≤ 92) : check R = true := 
   · exact cert89_90 R hl hx
   · exact cert91_92 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert93_95 (R : ℕ) (hl : 93 ≤ R) (hu : R ≤ 95) : check R = true := by
   exact batch_each (by decide +kernel : batch 93 2 = true) R hl hu
 
@@ -1430,13 +1333,9 @@ theorem cert65_95 (R : ℕ) (hl : 65 ≤ R) (hu : R ≤ 95) : check R = true := 
   · exact cert65_80 R hl hx
   · exact cert81_95 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert96_97 (R : ℕ) (hl : 96 ≤ R) (hu : R ≤ 97) : check R = true := by
   exact batch_each (by decide +kernel : batch 96 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert98_99 (R : ℕ) (hl : 98 ≤ R) (hu : R ≤ 99) : check R = true := by
   exact batch_each (by decide +kernel : batch 98 1 = true) R hl hu
 
@@ -1445,13 +1344,9 @@ theorem cert96_99 (R : ℕ) (hl : 96 ≤ R) (hu : R ≤ 99) : check R = true := 
   · exact cert96_97 R hl hx
   · exact cert98_99 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert100_101 (R : ℕ) (hl : 100 ≤ R) (hu : R ≤ 101) : check R = true := by
   exact batch_each (by decide +kernel : batch 100 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert102_103 (R : ℕ) (hl : 102 ≤ R) (hu : R ≤ 103) : check R = true := by
   exact batch_each (by decide +kernel : batch 102 1 = true) R hl hu
 
@@ -1465,13 +1360,9 @@ theorem cert96_103 (R : ℕ) (hl : 96 ≤ R) (hu : R ≤ 103) : check R = true :
   · exact cert96_99 R hl hx
   · exact cert100_103 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert104_105 (R : ℕ) (hl : 104 ≤ R) (hu : R ≤ 105) : check R = true := by
   exact batch_each (by decide +kernel : batch 104 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert106_107 (R : ℕ) (hl : 106 ≤ R) (hu : R ≤ 107) : check R = true := by
   exact batch_each (by decide +kernel : batch 106 1 = true) R hl hu
 
@@ -1480,8 +1371,6 @@ theorem cert104_107 (R : ℕ) (hl : 104 ≤ R) (hu : R ≤ 107) : check R = true
   · exact cert104_105 R hl hx
   · exact cert106_107 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert108_110 (R : ℕ) (hl : 108 ≤ R) (hu : R ≤ 110) : check R = true := by
   exact batch_each (by decide +kernel : batch 108 2 = true) R hl hu
 
@@ -1495,13 +1384,9 @@ theorem cert96_110 (R : ℕ) (hl : 96 ≤ R) (hu : R ≤ 110) : check R = true :
   · exact cert96_103 R hl hx
   · exact cert104_110 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert111_112 (R : ℕ) (hl : 111 ≤ R) (hu : R ≤ 112) : check R = true := by
   exact batch_each (by decide +kernel : batch 111 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert113_114 (R : ℕ) (hl : 113 ≤ R) (hu : R ≤ 114) : check R = true := by
   exact batch_each (by decide +kernel : batch 113 1 = true) R hl hu
 
@@ -1510,13 +1395,9 @@ theorem cert111_114 (R : ℕ) (hl : 111 ≤ R) (hu : R ≤ 114) : check R = true
   · exact cert111_112 R hl hx
   · exact cert113_114 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert115_116 (R : ℕ) (hl : 115 ≤ R) (hu : R ≤ 116) : check R = true := by
   exact batch_each (by decide +kernel : batch 115 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert117_118 (R : ℕ) (hl : 117 ≤ R) (hu : R ≤ 118) : check R = true := by
   exact batch_each (by decide +kernel : batch 117 1 = true) R hl hu
 
@@ -1530,13 +1411,9 @@ theorem cert111_118 (R : ℕ) (hl : 111 ≤ R) (hu : R ≤ 118) : check R = true
   · exact cert111_114 R hl hx
   · exact cert115_118 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert119_120 (R : ℕ) (hl : 119 ≤ R) (hu : R ≤ 120) : check R = true := by
   exact batch_each (by decide +kernel : batch 119 1 = true) R hl hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert121_122 (R : ℕ) (hl : 121 ≤ R) (hu : R ≤ 122) : check R = true := by
   exact batch_each (by decide +kernel : batch 121 1 = true) R hl hu
 
@@ -1545,10 +1422,10 @@ theorem cert119_122 (R : ℕ) (hl : 119 ≤ R) (hu : R ≤ 122) : check R = true
   · exact cert119_120 R hl hx
   · exact cert121_122 R (by omega) hu
 
-set_option maxHeartbeats 0 in
-set_option maxRecDepth 6000 in
 theorem cert123_125 (R : ℕ) (hl : 123 ≤ R) (hu : R ≤ 125) : check R = true := by
   exact batch_each (by decide +kernel : batch 123 2 = true) R hl hu
+end
+end
 
 theorem cert119_125 (R : ℕ) (hl : 119 ≤ R) (hu : R ≤ 125) : check R = true := by
   by_cases hx : R ≤ 122
@@ -1589,18 +1466,18 @@ theorem projected_pos {R T c w : ℕ} (b : Lanes R T) (ht : 0 < T) (hc : b.M+c=T
   | base => exact h
   | succ i hi ih =>
     obtain ⟨v,hv,hx⟩ : ∃ v, 0 < v ∧ b.x (c+i)=w*b.s (c+i)+v :=
-      ⟨_,Nat.sub_pos_of_lt ih,(Nat.add_sub_of_le ih.le).symm⟩
+      ⟨_,Nat.sub_pos_of_lt ih,(add_sub_of_le ih.le).symm⟩
     have law := b.law (c+i)
     rw [← Nat.add_assoc b.M,hc,hx,Nat.add_assoc c i] at law
     by_cases he : T*v=b.s (c+i)*i
     · rw [(Finite.aligned_step ht hv he law).2,mul_zero]
       exact b.xpos _
-    rcases Origin.fixed_step (Nat.gcd_pos_of_pos_left i hv)
+    rcases Origin.fixed_step (gcd_pos_of_pos_left i hv)
         (Finite.nonaligned (by omega) (b.xpos _) he law) law with ⟨_,eq,_⟩ | ⟨_,eq,_⟩
     · rw [eq]; omega
     · rw [eq]
       exact Nat.lt_add_of_pos_right (Nat.div_pos (Nat.gcd_le_left i hv)
-        (Nat.gcd_pos_of_pos_left i hv))
+        (gcd_pos_of_pos_left i hv))
 
 theorem start_block {R T : ℕ} (b : Lanes R T) (hr : 4 ≤ R) (ht : 0 < T) :
     ∃ c w L y : ℕ, b.M+c = T*w ∧ 0 < L ∧ 0 < y ∧
@@ -1634,7 +1511,7 @@ theorem start_block {R T : ℕ} (b : Lanes R T) (hr : 4 ≤ R) (ht : 0 < T) :
     simp
   obtain ⟨v,hv,hx⟩ := b.signed_first ht hr hbig hb
   have hc := Large.cert4_125 R hr (by omega)
-  rw [Large.check,Bool.and_eq_true] at hc
+  rw [Large.check,and_eq_true] at hc
   have hh : Large.travel (2^180) R 503 1 v 0 6 1=true := by
     rcases hv with rfl|⟨hs,rfl⟩
     · exact hc.1
@@ -1644,7 +1521,7 @@ theorem start_block {R T : ℕ} (b : Lanes R T) (hr : 4 ≤ R) (ht : 0 < T) :
     (by simpa using b.cap (c+1)) hh
   have hit := projected_pos b ht hb (by omega) 504 (by decide)
   let y := b.x (c+504)-w*b.s (c+504)
-  have hy : b.x (c+504) = w*b.s (c+504)+y := (Nat.add_sub_of_le hit.le).symm
+  have hy : b.x (c+504) = w*b.s (c+504)+y := (add_sub_of_le hit.le).symm
   have hd : 2^180 ≤ T / T.gcd (b.s (c+504)) := hg.2.1
   have hu : T*b.x (c+504) ≤ (b.M+(c+504)+R-1)*b.s (c+504)+T := hg.2.2
   refine ⟨c,w,504,y,hb,by decide,Nat.sub_pos_of_lt hit,hy,by omega,by omega,by omega,?_,
@@ -1662,13 +1539,13 @@ theorem OMA.solution : OMA.R_oeis_a262922_R1_H2_R1_H2_R1_H2_R1.H1 := by
   have hd (i k : ℕ) : d (i+k*T)=d i := by
     induction k with
     | zero => simp
-    | succ k ih => rw [Nat.succ_mul k T,← Nat.add_assoc,hper,ih]
+    | succ k ih => rw [succ_mul k T,← Nat.add_assoc,hper,ih]
   have ha (i k : ℕ) :
       sequence R u (N+i+k*T)=sequence R u (N+i)+k*(d i).val := by
     induction k with
     | zero => simp
     | succ k ih =>
-      rw [Nat.succ_mul,← Nat.add_assoc, Nat.add_assoc N i,haff,hd,← Nat.add_assoc,ih]
+      rw [succ_mul,← Nat.add_assoc, Nat.add_assoc N i,haff,hd,← Nat.add_assoc,ih]
       ring
   have law (i : ℕ) : Law T R (N+i+2) (sequence R u (N+i)) (d i).val
       (sequence R u (N+(i+1))) (d (i+1)).val := by

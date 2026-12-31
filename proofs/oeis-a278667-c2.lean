@@ -1,963 +1,223 @@
 import OMAStatements.S_oeis_a278667_c2
 import Mathlib
 
-namespace OMA.OEISA278667C2
+-- Problem: A278667 (corrected edition): x-axis of Rule 62 from the origin to the right edge
+-- Upstream: open-math-agents statements/oeis-a278667-c2.lean (declaration OMA.S_oeis_a278667_c2.main)
+-- Credit: @raghad-dev1 (shorter proof; the first proof on main keeps its credit)
 
-open OMA.S_oeis_a278667_c2
+/-!
+For `n ≥ 9` the region `n ≤ x - |y| + 8` contains its own past, so one finite comparison of stages
+9 and 13 shows that the front moves 4 cells every 4 stages. Behind it the rows next to the axis are
+a frozen checkerboard, OFF at the origin. Hence `a (n + 4) = a n + 5 * 2 ^ n`.
+-/
 
-open OMA.S_oeis_a278667_c2
+namespace OMA.A278667
+open OMA.S_oeis_a278667_c2 PowerSeries
 
-open PowerSeries
+def L : List ℕ := [1, 32771, 1073840134, 35187593510924, 1153027064166023192, 37782390838590100570162, 1238053382998990786375024742, 40568533254108624139368038465732, 1329349697670706955968556741655069060, 43560130893271249615313246770968061608740, 1427378369110793439509143620649453950395025012, 46772334399019820848142162651957301249945927748692, 1532635853587168604496512975309985573056504963842512980, 50221411650341486293192206475101648221673466306734987752020]
 
-def tb (c : Bool) (N : ℕ) : Bool := Nat.testBit 62 (c.toNat + 2 * N)
+def b (n : ℕ) (x y : ℤ) : Bool := (L.getD n 0).testBit (x.natAbs + 15 * y.natAbs)
 
-def stp (s : ℤ → ℤ → Bool) (x y : ℤ) : Bool :=
-  tb (s x y) ((s (x - 1) y).toNat + (s (x + 1) y).toNat + (s x (y - 1)).toNat + (s x (y + 1)).toNat)
+def step (s : ℤ → ℤ → Bool) (x y : ℤ) : Bool :=
+  Nat.testBit 62 ((s x y).toNat + 2 * ((s (x - 1) y).toNat + (s (x + 1) y).toNat +
+    (s x (y - 1)).toNat + (s x (y + 1)).toNat))
 
-theorem tb_cong (f g : ℕ → ℕ → Bool)
-    {c1 c2 l1 l2 r1 r2 d1 d2 u1 u2 o1 o2 c1' c2' l1' l2' r1' r2' d1' d2' u1' u2' o1' o2' : ℕ}
-    (e : tb (f c1' c2') ((f l1' l2').toNat + (f r1' r2').toNat + (f d1' d2').toNat +
-      (f u1' u2').toNat) = g o1' o2')
-    (h1 : c1 = c1') (h2 : c2 = c2') (h3 : l1 = l1') (h4 : l2 = l2') (h5 : r1 = r1')
-    (h6 : r2 = r2') (h7 : d1 = d1') (h8 : d2 = d2') (h9 : u1 = u1') (h10 : u2 = u2')
-    (h11 : o1 = o1') (h12 : o2 = o2') :
-    tb (f c1 c2) ((f l1 l2).toNat + (f r1 r2).toNat + (f d1 d2).toNat + (f u1 u2).toNat) =
-      g o1 o2 := by
-  subst h1 h2 h3 h4 h5 h6 h7 h8 h9 h10 h11 h12
-  exact e
+theorem cone (n : ℕ) : ∀ x y : ℤ, (n : ℤ) < |x| + |y| → state n x y = false := by
+  induction n with
+  | zero => intro x y h; simp only [state, decide_eq_false_iff_not]; rintro ⟨rfl, rfl⟩; simp at h
+  | succ n ih =>
+    intro x y h
+    simp only [state]
+    rw [ih, ih, ih, ih, ih] <;> first | rfl | (push_cast at h; grind)
 
-theorem tb_perm (c o : Bool) (a b p q : ℕ) (h : tb c (a + b + p + q) = o) :
-    tb c (p + q + a + b) = o := by
-  rwa [show p + q + a + b = a + b + p + q by omega]
+theorem chk : ∀ n < 13, ∀ x ∈ Finset.Icc (-14 : ℤ) 14, ∀ y ∈ Finset.Icc (-14 : ℤ) 14,
+    b (n + 1) x y = if |x| < 14 ∧ |y| < 14 then step (b n) x y else false := by
+  decide +kernel
 
-theorem tb_swap12 (c o : Bool) (a b p q : ℕ) (h : tb c (a + b + p + q) = o) :
-    tb c (b + a + p + q) = o := by
-  rwa [show b + a + p + q = a + b + p + q by omega]
-
-theorem tb_swap34 (c o : Bool) (a b p q : ℕ) (h : tb c (a + b + p + q) = o) :
-    tb c (a + b + q + p) = o := by
-  rwa [show a + b + q + p = a + b + p + q by omega]
-
-theorem core (f g : ℕ → ℕ → Bool)
-    (h0 : tb (f 0 0) ((f 1 0).toNat + (f 1 0).toNat + (f 1 0).toNat + (f 1 0).toNat) = g 0 0)
-    (hax : ∀ d : ℕ, tb (f (d + 1) 0) ((f d 0).toNat + (f (d + 2) 0).toNat + (f (d + 2) 1).toNat + (f (d + 2) 1).toNat) = g (d + 1) 0)
-    (hdiag : ∀ m : ℕ, tb (f (2 * m + 2) (m + 1)) ((f (2 * m + 1) m).toNat + (f (2 * m + 3) (m + 1)).toNat + (f (2 * m + 1) m).toNat + (f (2 * m + 3) (m + 1)).toNat) = g (2 * m + 2) (m + 1))
-    (hoff : ∀ m k : ℕ, tb (f (2 * m + 3 + k) (m + 1)) ((f (2 * m + 2 + k) (m + 1)).toNat + (f (2 * m + 4 + k) (m + 1)).toNat + (f (2 * m + 2 + k) m).toNat + (f (2 * m + 4 + k) (m + 2)).toNat) = g (2 * m + 3 + k) (m + 1))
-    (X Y X' Y' : ℕ) (hX : (X = 0 ∧ X' = 1) ∨ (1 ≤ X ∧ X' + 1 = X))
-    (hY : (Y = 0 ∧ Y' = 1) ∨ (1 ≤ Y ∧ Y' + 1 = Y)) :
-    tb (f (X + Y) (min X Y)) ((f (X' + Y) (min X' Y)).toNat + (f (X + 1 + Y) (min (X + 1) Y)).toNat +
-      (f (X + Y') (min X Y')).toNat + (f (X + (Y + 1)) (min X (Y + 1))).toNat) =
-      g (X + Y) (min X Y) := by
-  rcases (by omega : (X = 0 ∧ Y = 0) ∨ (Y = 0 ∧ 1 ≤ X) ∨ (X = 0 ∧ 1 ≤ Y) ∨ (X = Y ∧ 1 ≤ X) ∨
-    (1 ≤ Y ∧ Y < X) ∨ (1 ≤ X ∧ X < Y)) with h | h | h | h | h | h
-  · exact tb_cong f g h0 (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · exact tb_cong f g (hax (X - 1)) (by omega) (by omega) (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · refine tb_perm _ _ _ _ _ _ ?_
-    exact tb_cong f g (hax (Y - 1)) (by omega) (by omega) (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · exact tb_cong f g (hdiag (X - 1)) (by omega) (by omega) (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · exact tb_cong f g (hoff (Y - 1) (X - Y - 1)) (by omega) (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-  · refine tb_perm _ _ _ _ _ _ ?_
-    exact tb_cong f g (hoff (X - 1) (Y - X - 1)) (by omega) (by omega) (by omega) (by omega)
-      (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega) (by omega)
-
-theorem radial2 (f g : ℕ → ℕ → Bool)
-    (h0 : tb (f 0 0) ((f 1 0).toNat + (f 1 0).toNat + (f 1 0).toNat + (f 1 0).toNat) = g 0 0)
-    (hax : ∀ d : ℕ, tb (f (d + 1) 0) ((f d 0).toNat + (f (d + 2) 0).toNat + (f (d + 2) 1).toNat + (f (d + 2) 1).toNat) = g (d + 1) 0)
-    (hdiag : ∀ m : ℕ, tb (f (2 * m + 2) (m + 1)) ((f (2 * m + 1) m).toNat + (f (2 * m + 3) (m + 1)).toNat + (f (2 * m + 1) m).toNat + (f (2 * m + 3) (m + 1)).toNat) = g (2 * m + 2) (m + 1))
-    (hoff : ∀ m k : ℕ, tb (f (2 * m + 3 + k) (m + 1)) ((f (2 * m + 2 + k) (m + 1)).toNat + (f (2 * m + 4 + k) (m + 1)).toNat + (f (2 * m + 2 + k) m).toNat + (f (2 * m + 4 + k) (m + 2)).toNat) = g (2 * m + 3 + k) (m + 1)) :
-    stp (fun x y => f (x.natAbs + y.natAbs) (min x.natAbs y.natAbs)) =
-      fun x y => g (x.natAbs + y.natAbs) (min x.natAbs y.natAbs) := by
-  funext x y
-  show tb (f (x.natAbs + y.natAbs) (min x.natAbs y.natAbs))
-    ((f ((x - 1).natAbs + y.natAbs) (min (x - 1).natAbs y.natAbs)).toNat +
-      (f ((x + 1).natAbs + y.natAbs) (min (x + 1).natAbs y.natAbs)).toNat +
-      (f (x.natAbs + (y - 1).natAbs) (min x.natAbs (y - 1).natAbs)).toNat +
-      (f (x.natAbs + (y + 1).natAbs) (min x.natAbs (y + 1).natAbs)).toNat) =
-    g (x.natAbs + y.natAbs) (min x.natAbs y.natAbs)
-  rcases le_or_gt 0 x with hx | hx <;> rcases le_or_gt 0 y with hy | hy
-  · rw [show (x + 1).natAbs = x.natAbs + 1 by omega, show (y + 1).natAbs = y.natAbs + 1 by omega]
-    exact core f g h0 hax hdiag hoff x.natAbs y.natAbs (x - 1).natAbs (y - 1).natAbs
-      (by omega) (by omega)
-  · rw [show (x + 1).natAbs = x.natAbs + 1 by omega, show (y - 1).natAbs = y.natAbs + 1 by omega]
-    exact tb_swap34 _ _ _ _ _ _ (core f g h0 hax hdiag hoff x.natAbs y.natAbs (x - 1).natAbs
-      (y + 1).natAbs (by omega) (by omega))
-  · rw [show (x - 1).natAbs = x.natAbs + 1 by omega, show (y + 1).natAbs = y.natAbs + 1 by omega]
-    exact tb_swap12 _ _ _ _ _ _ (core f g h0 hax hdiag hoff x.natAbs y.natAbs (x + 1).natAbs
-      (y - 1).natAbs (by omega) (by omega))
-  · rw [show (x - 1).natAbs = x.natAbs + 1 by omega, show (y - 1).natAbs = y.natAbs + 1 by omega]
-    exact tb_swap12 _ _ _ _ _ _ (tb_swap34 _ _ _ _ _ _ (core f g h0 hax hdiag hoff x.natAbs
-      y.natAbs (x + 1).natAbs (y + 1).natAbs (by omega) (by omega)))
-
-/-- A pattern with one value on the axes (m = 0) and another off them. -/
-def pat (A O : ℕ → Prop) [DecidablePred A] [DecidablePred O] : ℕ → ℕ → Bool
-  | d, 0 => decide (A d)
-  | d, _ + 1 => decide (O d)
-
-theorem pat_eq (A O : ℕ → Prop) [DecidablePred A] [DecidablePred O] (d m : ℕ) :
-    pat A O d m = if m = 0 then decide (A d) else decide (O d) := by
-  cases m <;> rfl
-
-
-def P0 (j : ℕ) : ℤ → ℤ → Bool :=
-  fun x y => pat (fun d => d = (4 * j) ∨ d + 1 = (4 * j) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j)))
-    (fun d => d ≤ (4 * j) ∧ (d % 2 = 0 ∨ (4 * j) < d + 2)) (x.natAbs + y.natAbs) (min x.natAbs y.natAbs)
-
-def P1 (j : ℕ) : ℤ → ℤ → Bool :=
-  fun x y => pat (fun d => d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1)))
-    (fun d => d ≤ (4 * j + 1) ∧ (d % 2 = 0 ∨ (4 * j + 1) < d + 2)) (x.natAbs + y.natAbs) (min x.natAbs y.natAbs)
-
-def P2 (j : ℕ) : ℤ → ℤ → Bool :=
-  fun x y => pat (fun d => d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2)))
-    (fun d => d ≤ (4 * j + 2) ∧ (d % 2 = 0 ∨ (4 * j + 2) < d + 2)) (x.natAbs + y.natAbs) (min x.natAbs y.natAbs)
-
-def P3 (j : ℕ) : ℤ → ℤ → Bool :=
-  fun x y => pat (fun d => d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3)))
-    (fun d => d ≤ (4 * j + 3) ∧ (d % 2 = 0 ∨ (4 * j + 3) < d + 2)) (x.natAbs + y.natAbs) (min x.natAbs y.natAbs)
-
-theorem H0_0 (j : ℕ) :
-    tb (decide (0 = (4 * j) ∨ 0 + 1 = (4 * j) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * j)))) ((decide (1 = (4 * j) ∨ 1 + 1 = (4 * j) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j)))).toNat +
-      (decide (1 = (4 * j) ∨ 1 + 1 = (4 * j) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j)))).toNat +
-      (decide (1 = (4 * j) ∨ 1 + 1 = (4 * j) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j)))).toNat +
-      (decide (1 = (4 * j) ∨ 1 + 1 = (4 * j) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j)))).toNat) =
-      decide (0 = (4 * j + 1) ∨ 0 + 1 = (4 * j + 1) ∨ 0 + 4 = (4 * j + 1) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 7 ≤ (4 * j + 1))) := by
-  by_cases h0 : 0 = (4 * j) ∨ 0 + 1 = (4 * j) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * j)) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : 1 = (4 * j) ∨ 1 + 1 = (4 * j) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : 0 = (4 * j + 1) ∨ 0 + 1 = (4 * j + 1) ∨ 0 + 4 = (4 * j + 1) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HAX_0 (j d : ℕ) :
-    tb (decide ((d + 1) = (4 * j) ∨ (d + 1) + 1 = (4 * j) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 6 ≤ (4 * j)))) ((decide (d = (4 * j) ∨ d + 1 = (4 * j) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j)))).toNat +
-      (decide ((d + 2) = (4 * j) ∨ (d + 2) + 1 = (4 * j) ∨ ((d + 2) % 2 = 0 ∧ 2 ≤ (d + 2) ∧ (d + 2) + 6 ≤ (4 * j)))).toNat +
-      (decide ((d + 2) ≤ (4 * j) ∧ ((d + 2) % 2 = 0 ∨ (4 * j) < (d + 2) + 2))).toNat +
-      (decide ((d + 2) ≤ (4 * j) ∧ ((d + 2) % 2 = 0 ∨ (4 * j) < (d + 2) + 2))).toNat) =
-      decide ((d + 1) = (4 * j + 1) ∨ (d + 1) + 1 = (4 * j + 1) ∨ (d + 1) + 4 = (4 * j + 1) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 7 ≤ (4 * j + 1))) := by
-  by_cases h0 : (d + 1) = (4 * j) ∨ (d + 1) + 1 = (4 * j) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 6 ≤ (4 * j)) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : d = (4 * j) ∨ d + 1 = (4 * j) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (d + 2) = (4 * j) ∨ (d + 2) + 1 = (4 * j) ∨ ((d + 2) % 2 = 0 ∧ 2 ≤ (d + 2) ∧ (d + 2) + 6 ≤ (4 * j)) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (d + 2) ≤ (4 * j) ∧ ((d + 2) % 2 = 0 ∨ (4 * j) < (d + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : (d + 1) = (4 * j + 1) ∨ (d + 1) + 1 = (4 * j + 1) ∨ (d + 1) + 4 = (4 * j + 1) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HD0_0 (j : ℕ) :
-    tb (decide ((2 * 0 + 2) ≤ (4 * j) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j) < (2 * 0 + 2) + 2))) ((decide ((2 * 0 + 1) = (4 * j) ∨ (2 * 0 + 1) + 1 = (4 * j) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 6 ≤ (4 * j)))).toNat +
-      (decide ((2 * 0 + 3) ≤ (4 * j) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j) < (2 * 0 + 3) + 2))).toNat +
-      (decide ((2 * 0 + 1) = (4 * j) ∨ (2 * 0 + 1) + 1 = (4 * j) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 6 ≤ (4 * j)))).toNat +
-      (decide ((2 * 0 + 3) ≤ (4 * j) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j) < (2 * 0 + 3) + 2))).toNat) =
-      decide ((2 * 0 + 2) ≤ (4 * j + 1) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 2) + 2)) := by
-  by_cases h0 : (2 * 0 + 2) ≤ (4 * j) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j) < (2 * 0 + 2) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * 0 + 1) = (4 * j) ∨ (2 * 0 + 1) + 1 = (4 * j) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 6 ≤ (4 * j)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * 0 + 3) ≤ (4 * j) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j) < (2 * 0 + 3) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * 0 + 2) ≤ (4 * j + 1) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HD1_0 (j m : ℕ) :
-    tb (decide ((2 * (m + 1) + 2) ≤ (4 * j) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 2) + 2))) ((decide ((2 * (m + 1) + 1) ≤ (4 * j) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 1) + 2))).toNat +
-      (decide ((2 * (m + 1) + 3) ≤ (4 * j) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 3) + 2))).toNat +
-      (decide ((2 * (m + 1) + 1) ≤ (4 * j) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 1) + 2))).toNat +
-      (decide ((2 * (m + 1) + 3) ≤ (4 * j) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 3) + 2))).toNat) =
-      decide ((2 * (m + 1) + 2) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 2) + 2)) := by
-  by_cases h0 : (2 * (m + 1) + 2) ≤ (4 * j) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 2) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * (m + 1) + 1) ≤ (4 * j) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 1) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * (m + 1) + 3) ≤ (4 * j) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 3) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * (m + 1) + 2) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HO0_0 (j k : ℕ) :
-    tb (decide ((2 * 0 + 3 + k) ≤ (4 * j) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j) < (2 * 0 + 3 + k) + 2))) ((decide ((2 * 0 + 2 + k) ≤ (4 * j) ∧ ((2 * 0 + 2 + k) % 2 = 0 ∨ (4 * j) < (2 * 0 + 2 + k) + 2))).toNat +
-      (decide ((2 * 0 + 4 + k) ≤ (4 * j) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j) < (2 * 0 + 4 + k) + 2))).toNat +
-      (decide ((2 * 0 + 2 + k) = (4 * j) ∨ (2 * 0 + 2 + k) + 1 = (4 * j) ∨ ((2 * 0 + 2 + k) % 2 = 0 ∧ 2 ≤ (2 * 0 + 2 + k) ∧ (2 * 0 + 2 + k) + 6 ≤ (4 * j)))).toNat +
-      (decide ((2 * 0 + 4 + k) ≤ (4 * j) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j) < (2 * 0 + 4 + k) + 2))).toNat) =
-      decide ((2 * 0 + 3 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 3 + k) + 2)) := by
-  by_cases h0 : (2 * 0 + 3 + k) ≤ (4 * j) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j) < (2 * 0 + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * 0 + 2 + k) ≤ (4 * j) ∧ ((2 * 0 + 2 + k) % 2 = 0 ∨ (4 * j) < (2 * 0 + 2 + k) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * 0 + 4 + k) ≤ (4 * j) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j) < (2 * 0 + 4 + k) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * 0 + 2 + k) = (4 * j) ∨ (2 * 0 + 2 + k) + 1 = (4 * j) ∨ ((2 * 0 + 2 + k) % 2 = 0 ∧ 2 ≤ (2 * 0 + 2 + k) ∧ (2 * 0 + 2 + k) + 6 ≤ (4 * j)) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : (2 * 0 + 3 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HO1_0 (j m k : ℕ) :
-    tb (decide ((2 * (m + 1) + 3 + k) ≤ (4 * j) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 3 + k) + 2))) ((decide ((2 * (m + 1) + 2 + k) ≤ (4 * j) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 2 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 4 + k) ≤ (4 * j) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 4 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 2 + k) ≤ (4 * j) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 2 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 4 + k) ≤ (4 * j) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 4 + k) + 2))).toNat) =
-      decide ((2 * (m + 1) + 3 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 3 + k) + 2)) := by
-  by_cases h0 : (2 * (m + 1) + 3 + k) ≤ (4 * j) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * (m + 1) + 2 + k) ≤ (4 * j) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 2 + k) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * (m + 1) + 4 + k) ≤ (4 * j) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j) < (2 * (m + 1) + 4 + k) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * (m + 1) + 3 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem T_0 (j : ℕ) : stp (P0 j) = P1 j :=
-  radial2 (pat (fun d => d = (4 * j) ∨ d + 1 = (4 * j) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j)))
-      (fun d => d ≤ (4 * j) ∧ (d % 2 = 0 ∨ (4 * j) < d + 2)))
-    (pat (fun d => d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1)))
-      (fun d => d ≤ (4 * j + 1) ∧ (d % 2 = 0 ∨ (4 * j + 1) < d + 2)))  (H0_0 j) (HAX_0 j)
-    (fun m => by
-      cases m with
-      | zero => exact HD0_0 j
-      | succ m => exact HD1_0 j m)
-    (fun m k => by
-      cases m with
-      | zero => exact HO0_0 j k
-      | succ m => exact HO1_0 j m k)
-
-theorem H0_1 (j : ℕ) :
-    tb (decide (0 = (4 * j + 1) ∨ 0 + 1 = (4 * j + 1) ∨ 0 + 4 = (4 * j + 1) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 7 ≤ (4 * j + 1)))) ((decide (1 = (4 * j + 1) ∨ 1 + 1 = (4 * j + 1) ∨ 1 + 4 = (4 * j + 1) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 7 ≤ (4 * j + 1)))).toNat +
-      (decide (1 = (4 * j + 1) ∨ 1 + 1 = (4 * j + 1) ∨ 1 + 4 = (4 * j + 1) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 7 ≤ (4 * j + 1)))).toNat +
-      (decide (1 = (4 * j + 1) ∨ 1 + 1 = (4 * j + 1) ∨ 1 + 4 = (4 * j + 1) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 7 ≤ (4 * j + 1)))).toNat +
-      (decide (1 = (4 * j + 1) ∨ 1 + 1 = (4 * j + 1) ∨ 1 + 4 = (4 * j + 1) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 7 ≤ (4 * j + 1)))).toNat) =
-      decide (0 = (4 * j + 2) ∨ 0 + 1 = (4 * j + 2) ∨ 0 + 4 = (4 * j + 2) ∨ 0 + 5 = (4 * j + 2) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * j + 2))) := by
-  by_cases h0 : 0 = (4 * j + 1) ∨ 0 + 1 = (4 * j + 1) ∨ 0 + 4 = (4 * j + 1) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : 1 = (4 * j + 1) ∨ 1 + 1 = (4 * j + 1) ∨ 1 + 4 = (4 * j + 1) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : 0 = (4 * j + 2) ∨ 0 + 1 = (4 * j + 2) ∨ 0 + 4 = (4 * j + 2) ∨ 0 + 5 = (4 * j + 2) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HAX_1 (j d : ℕ) :
-    tb (decide ((d + 1) = (4 * j + 1) ∨ (d + 1) + 1 = (4 * j + 1) ∨ (d + 1) + 4 = (4 * j + 1) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 7 ≤ (4 * j + 1)))) ((decide (d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1)))).toNat +
-      (decide ((d + 2) = (4 * j + 1) ∨ (d + 2) + 1 = (4 * j + 1) ∨ (d + 2) + 4 = (4 * j + 1) ∨ ((d + 2) % 2 = 0 ∧ 2 ≤ (d + 2) ∧ (d + 2) + 7 ≤ (4 * j + 1)))).toNat +
-      (decide ((d + 2) ≤ (4 * j + 1) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 1) < (d + 2) + 2))).toNat +
-      (decide ((d + 2) ≤ (4 * j + 1) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 1) < (d + 2) + 2))).toNat) =
-      decide ((d + 1) = (4 * j + 2) ∨ (d + 1) + 1 = (4 * j + 2) ∨ (d + 1) + 4 = (4 * j + 2) ∨ (d + 1) + 5 = (4 * j + 2) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 6 ≤ (4 * j + 2))) := by
-  by_cases h0 : (d + 1) = (4 * j + 1) ∨ (d + 1) + 1 = (4 * j + 1) ∨ (d + 1) + 4 = (4 * j + 1) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (d + 2) = (4 * j + 1) ∨ (d + 2) + 1 = (4 * j + 1) ∨ (d + 2) + 4 = (4 * j + 1) ∨ ((d + 2) % 2 = 0 ∧ 2 ≤ (d + 2) ∧ (d + 2) + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (d + 2) ≤ (4 * j + 1) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 1) < (d + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : (d + 1) = (4 * j + 2) ∨ (d + 1) + 1 = (4 * j + 2) ∨ (d + 1) + 4 = (4 * j + 2) ∨ (d + 1) + 5 = (4 * j + 2) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HD0_1 (j : ℕ) :
-    tb (decide ((2 * 0 + 2) ≤ (4 * j + 1) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 2) + 2))) ((decide ((2 * 0 + 1) = (4 * j + 1) ∨ (2 * 0 + 1) + 1 = (4 * j + 1) ∨ (2 * 0 + 1) + 4 = (4 * j + 1) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 7 ≤ (4 * j + 1)))).toNat +
-      (decide ((2 * 0 + 3) ≤ (4 * j + 1) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 3) + 2))).toNat +
-      (decide ((2 * 0 + 1) = (4 * j + 1) ∨ (2 * 0 + 1) + 1 = (4 * j + 1) ∨ (2 * 0 + 1) + 4 = (4 * j + 1) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 7 ≤ (4 * j + 1)))).toNat +
-      (decide ((2 * 0 + 3) ≤ (4 * j + 1) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 3) + 2))).toNat) =
-      decide ((2 * 0 + 2) ≤ (4 * j + 2) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 2) + 2)) := by
-  by_cases h0 : (2 * 0 + 2) ≤ (4 * j + 1) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 2) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * 0 + 1) = (4 * j + 1) ∨ (2 * 0 + 1) + 1 = (4 * j + 1) ∨ (2 * 0 + 1) + 4 = (4 * j + 1) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * 0 + 3) ≤ (4 * j + 1) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 3) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * 0 + 2) ≤ (4 * j + 2) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HD1_1 (j m : ℕ) :
-    tb (decide ((2 * (m + 1) + 2) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 2) + 2))) ((decide ((2 * (m + 1) + 1) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 1) + 2))).toNat +
-      (decide ((2 * (m + 1) + 3) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 3) + 2))).toNat +
-      (decide ((2 * (m + 1) + 1) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 1) + 2))).toNat +
-      (decide ((2 * (m + 1) + 3) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 3) + 2))).toNat) =
-      decide ((2 * (m + 1) + 2) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 2) + 2)) := by
-  by_cases h0 : (2 * (m + 1) + 2) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 2) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * (m + 1) + 1) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 1) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * (m + 1) + 3) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 3) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * (m + 1) + 2) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HO0_1 (j k : ℕ) :
-    tb (decide ((2 * 0 + 3 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 3 + k) + 2))) ((decide ((2 * 0 + 2 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 2 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 2 + k) + 2))).toNat +
-      (decide ((2 * 0 + 4 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 4 + k) + 2))).toNat +
-      (decide ((2 * 0 + 2 + k) = (4 * j + 1) ∨ (2 * 0 + 2 + k) + 1 = (4 * j + 1) ∨ (2 * 0 + 2 + k) + 4 = (4 * j + 1) ∨ ((2 * 0 + 2 + k) % 2 = 0 ∧ 2 ≤ (2 * 0 + 2 + k) ∧ (2 * 0 + 2 + k) + 7 ≤ (4 * j + 1)))).toNat +
-      (decide ((2 * 0 + 4 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 4 + k) + 2))).toNat) =
-      decide ((2 * 0 + 3 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 3 + k) + 2)) := by
-  by_cases h0 : (2 * 0 + 3 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * 0 + 2 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 2 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 2 + k) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * 0 + 4 + k) ≤ (4 * j + 1) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * 0 + 4 + k) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * 0 + 2 + k) = (4 * j + 1) ∨ (2 * 0 + 2 + k) + 1 = (4 * j + 1) ∨ (2 * 0 + 2 + k) + 4 = (4 * j + 1) ∨ ((2 * 0 + 2 + k) % 2 = 0 ∧ 2 ≤ (2 * 0 + 2 + k) ∧ (2 * 0 + 2 + k) + 7 ≤ (4 * j + 1)) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : (2 * 0 + 3 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HO1_1 (j m k : ℕ) :
-    tb (decide ((2 * (m + 1) + 3 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 3 + k) + 2))) ((decide ((2 * (m + 1) + 2 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 2 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 4 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 4 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 2 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 2 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 4 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 4 + k) + 2))).toNat) =
-      decide ((2 * (m + 1) + 3 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 3 + k) + 2)) := by
-  by_cases h0 : (2 * (m + 1) + 3 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * (m + 1) + 2 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 2 + k) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * (m + 1) + 4 + k) ≤ (4 * j + 1) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 1) < (2 * (m + 1) + 4 + k) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * (m + 1) + 3 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem T_1 (j : ℕ) : stp (P1 j) = P2 j :=
-  radial2 (pat (fun d => d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1)))
-      (fun d => d ≤ (4 * j + 1) ∧ (d % 2 = 0 ∨ (4 * j + 1) < d + 2)))
-    (pat (fun d => d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2)))
-      (fun d => d ≤ (4 * j + 2) ∧ (d % 2 = 0 ∨ (4 * j + 2) < d + 2)))  (H0_1 j) (HAX_1 j)
-    (fun m => by
-      cases m with
-      | zero => exact HD0_1 j
-      | succ m => exact HD1_1 j m)
-    (fun m k => by
-      cases m with
-      | zero => exact HO0_1 j k
-      | succ m => exact HO1_1 j m k)
-
-theorem H0_2 (j : ℕ) :
-    tb (decide (0 = (4 * j + 2) ∨ 0 + 1 = (4 * j + 2) ∨ 0 + 4 = (4 * j + 2) ∨ 0 + 5 = (4 * j + 2) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * j + 2)))) ((decide (1 = (4 * j + 2) ∨ 1 + 1 = (4 * j + 2) ∨ 1 + 4 = (4 * j + 2) ∨ 1 + 5 = (4 * j + 2) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j + 2)))).toNat +
-      (decide (1 = (4 * j + 2) ∨ 1 + 1 = (4 * j + 2) ∨ 1 + 4 = (4 * j + 2) ∨ 1 + 5 = (4 * j + 2) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j + 2)))).toNat +
-      (decide (1 = (4 * j + 2) ∨ 1 + 1 = (4 * j + 2) ∨ 1 + 4 = (4 * j + 2) ∨ 1 + 5 = (4 * j + 2) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j + 2)))).toNat +
-      (decide (1 = (4 * j + 2) ∨ 1 + 1 = (4 * j + 2) ∨ 1 + 4 = (4 * j + 2) ∨ 1 + 5 = (4 * j + 2) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j + 2)))).toNat) =
-      decide (0 = (4 * j + 3) ∨ 0 + 1 = (4 * j + 3) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 5 ≤ (4 * j + 3))) := by
-  by_cases h0 : 0 = (4 * j + 2) ∨ 0 + 1 = (4 * j + 2) ∨ 0 + 4 = (4 * j + 2) ∨ 0 + 5 = (4 * j + 2) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : 1 = (4 * j + 2) ∨ 1 + 1 = (4 * j + 2) ∨ 1 + 4 = (4 * j + 2) ∨ 1 + 5 = (4 * j + 2) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : 0 = (4 * j + 3) ∨ 0 + 1 = (4 * j + 3) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HAX_2 (j d : ℕ) :
-    tb (decide ((d + 1) = (4 * j + 2) ∨ (d + 1) + 1 = (4 * j + 2) ∨ (d + 1) + 4 = (4 * j + 2) ∨ (d + 1) + 5 = (4 * j + 2) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 6 ≤ (4 * j + 2)))) ((decide (d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2)))).toNat +
-      (decide ((d + 2) = (4 * j + 2) ∨ (d + 2) + 1 = (4 * j + 2) ∨ (d + 2) + 4 = (4 * j + 2) ∨ (d + 2) + 5 = (4 * j + 2) ∨ ((d + 2) % 2 = 0 ∧ 2 ≤ (d + 2) ∧ (d + 2) + 6 ≤ (4 * j + 2)))).toNat +
-      (decide ((d + 2) ≤ (4 * j + 2) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 2) < (d + 2) + 2))).toNat +
-      (decide ((d + 2) ≤ (4 * j + 2) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 2) < (d + 2) + 2))).toNat) =
-      decide ((d + 1) = (4 * j + 3) ∨ (d + 1) + 1 = (4 * j + 3) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 5 ≤ (4 * j + 3))) := by
-  by_cases h0 : (d + 1) = (4 * j + 2) ∨ (d + 1) + 1 = (4 * j + 2) ∨ (d + 1) + 4 = (4 * j + 2) ∨ (d + 1) + 5 = (4 * j + 2) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (d + 2) = (4 * j + 2) ∨ (d + 2) + 1 = (4 * j + 2) ∨ (d + 2) + 4 = (4 * j + 2) ∨ (d + 2) + 5 = (4 * j + 2) ∨ ((d + 2) % 2 = 0 ∧ 2 ≤ (d + 2) ∧ (d + 2) + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (d + 2) ≤ (4 * j + 2) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 2) < (d + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : (d + 1) = (4 * j + 3) ∨ (d + 1) + 1 = (4 * j + 3) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HD0_2 (j : ℕ) :
-    tb (decide ((2 * 0 + 2) ≤ (4 * j + 2) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 2) + 2))) ((decide ((2 * 0 + 1) = (4 * j + 2) ∨ (2 * 0 + 1) + 1 = (4 * j + 2) ∨ (2 * 0 + 1) + 4 = (4 * j + 2) ∨ (2 * 0 + 1) + 5 = (4 * j + 2) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 6 ≤ (4 * j + 2)))).toNat +
-      (decide ((2 * 0 + 3) ≤ (4 * j + 2) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 3) + 2))).toNat +
-      (decide ((2 * 0 + 1) = (4 * j + 2) ∨ (2 * 0 + 1) + 1 = (4 * j + 2) ∨ (2 * 0 + 1) + 4 = (4 * j + 2) ∨ (2 * 0 + 1) + 5 = (4 * j + 2) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 6 ≤ (4 * j + 2)))).toNat +
-      (decide ((2 * 0 + 3) ≤ (4 * j + 2) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 3) + 2))).toNat) =
-      decide ((2 * 0 + 2) ≤ (4 * j + 3) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 2) + 2)) := by
-  by_cases h0 : (2 * 0 + 2) ≤ (4 * j + 2) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 2) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * 0 + 1) = (4 * j + 2) ∨ (2 * 0 + 1) + 1 = (4 * j + 2) ∨ (2 * 0 + 1) + 4 = (4 * j + 2) ∨ (2 * 0 + 1) + 5 = (4 * j + 2) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * 0 + 3) ≤ (4 * j + 2) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 3) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * 0 + 2) ≤ (4 * j + 3) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HD1_2 (j m : ℕ) :
-    tb (decide ((2 * (m + 1) + 2) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 2) + 2))) ((decide ((2 * (m + 1) + 1) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 1) + 2))).toNat +
-      (decide ((2 * (m + 1) + 3) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 3) + 2))).toNat +
-      (decide ((2 * (m + 1) + 1) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 1) + 2))).toNat +
-      (decide ((2 * (m + 1) + 3) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 3) + 2))).toNat) =
-      decide ((2 * (m + 1) + 2) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 2) + 2)) := by
-  by_cases h0 : (2 * (m + 1) + 2) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 2) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * (m + 1) + 1) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 1) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * (m + 1) + 3) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 3) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * (m + 1) + 2) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HO0_2 (j k : ℕ) :
-    tb (decide ((2 * 0 + 3 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 3 + k) + 2))) ((decide ((2 * 0 + 2 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 2 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 2 + k) + 2))).toNat +
-      (decide ((2 * 0 + 4 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 4 + k) + 2))).toNat +
-      (decide ((2 * 0 + 2 + k) = (4 * j + 2) ∨ (2 * 0 + 2 + k) + 1 = (4 * j + 2) ∨ (2 * 0 + 2 + k) + 4 = (4 * j + 2) ∨ (2 * 0 + 2 + k) + 5 = (4 * j + 2) ∨ ((2 * 0 + 2 + k) % 2 = 0 ∧ 2 ≤ (2 * 0 + 2 + k) ∧ (2 * 0 + 2 + k) + 6 ≤ (4 * j + 2)))).toNat +
-      (decide ((2 * 0 + 4 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 4 + k) + 2))).toNat) =
-      decide ((2 * 0 + 3 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 3 + k) + 2)) := by
-  by_cases h0 : (2 * 0 + 3 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * 0 + 2 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 2 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 2 + k) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * 0 + 4 + k) ≤ (4 * j + 2) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * 0 + 4 + k) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * 0 + 2 + k) = (4 * j + 2) ∨ (2 * 0 + 2 + k) + 1 = (4 * j + 2) ∨ (2 * 0 + 2 + k) + 4 = (4 * j + 2) ∨ (2 * 0 + 2 + k) + 5 = (4 * j + 2) ∨ ((2 * 0 + 2 + k) % 2 = 0 ∧ 2 ≤ (2 * 0 + 2 + k) ∧ (2 * 0 + 2 + k) + 6 ≤ (4 * j + 2)) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : (2 * 0 + 3 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HO1_2 (j m k : ℕ) :
-    tb (decide ((2 * (m + 1) + 3 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 3 + k) + 2))) ((decide ((2 * (m + 1) + 2 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 2 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 4 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 4 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 2 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 2 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 4 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 4 + k) + 2))).toNat) =
-      decide ((2 * (m + 1) + 3 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 3 + k) + 2)) := by
-  by_cases h0 : (2 * (m + 1) + 3 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * (m + 1) + 2 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 2 + k) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * (m + 1) + 4 + k) ≤ (4 * j + 2) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 2) < (2 * (m + 1) + 4 + k) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * (m + 1) + 3 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem T_2 (j : ℕ) : stp (P2 j) = P3 j :=
-  radial2 (pat (fun d => d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2)))
-      (fun d => d ≤ (4 * j + 2) ∧ (d % 2 = 0 ∨ (4 * j + 2) < d + 2)))
-    (pat (fun d => d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3)))
-      (fun d => d ≤ (4 * j + 3) ∧ (d % 2 = 0 ∨ (4 * j + 3) < d + 2)))  (H0_2 j) (HAX_2 j)
-    (fun m => by
-      cases m with
-      | zero => exact HD0_2 j
-      | succ m => exact HD1_2 j m)
-    (fun m k => by
-      cases m with
-      | zero => exact HO0_2 j k
-      | succ m => exact HO1_2 j m k)
-
-theorem H0_3 (j : ℕ) :
-    tb (decide (0 = (4 * j + 3) ∨ 0 + 1 = (4 * j + 3) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 5 ≤ (4 * j + 3)))) ((decide (1 = (4 * j + 3) ∨ 1 + 1 = (4 * j + 3) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 5 ≤ (4 * j + 3)))).toNat +
-      (decide (1 = (4 * j + 3) ∨ 1 + 1 = (4 * j + 3) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 5 ≤ (4 * j + 3)))).toNat +
-      (decide (1 = (4 * j + 3) ∨ 1 + 1 = (4 * j + 3) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 5 ≤ (4 * j + 3)))).toNat +
-      (decide (1 = (4 * j + 3) ∨ 1 + 1 = (4 * j + 3) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 5 ≤ (4 * j + 3)))).toNat) =
-      decide (0 = (4 * (j + 1)) ∨ 0 + 1 = (4 * (j + 1)) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * (j + 1)))) := by
-  by_cases h0 : 0 = (4 * j + 3) ∨ 0 + 1 = (4 * j + 3) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : 1 = (4 * j + 3) ∨ 1 + 1 = (4 * j + 3) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : 0 = (4 * (j + 1)) ∨ 0 + 1 = (4 * (j + 1)) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * (j + 1))) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HAX_3 (j d : ℕ) :
-    tb (decide ((d + 1) = (4 * j + 3) ∨ (d + 1) + 1 = (4 * j + 3) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 5 ≤ (4 * j + 3)))) ((decide (d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3)))).toNat +
-      (decide ((d + 2) = (4 * j + 3) ∨ (d + 2) + 1 = (4 * j + 3) ∨ ((d + 2) % 2 = 0 ∧ 2 ≤ (d + 2) ∧ (d + 2) + 5 ≤ (4 * j + 3)))).toNat +
-      (decide ((d + 2) ≤ (4 * j + 3) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 3) < (d + 2) + 2))).toNat +
-      (decide ((d + 2) ≤ (4 * j + 3) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 3) < (d + 2) + 2))).toNat) =
-      decide ((d + 1) = (4 * (j + 1)) ∨ (d + 1) + 1 = (4 * (j + 1)) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 6 ≤ (4 * (j + 1)))) := by
-  by_cases h0 : (d + 1) = (4 * j + 3) ∨ (d + 1) + 1 = (4 * j + 3) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (d + 2) = (4 * j + 3) ∨ (d + 2) + 1 = (4 * j + 3) ∨ ((d + 2) % 2 = 0 ∧ 2 ≤ (d + 2) ∧ (d + 2) + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (d + 2) ≤ (4 * j + 3) ∧ ((d + 2) % 2 = 0 ∨ (4 * j + 3) < (d + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : (d + 1) = (4 * (j + 1)) ∨ (d + 1) + 1 = (4 * (j + 1)) ∨ ((d + 1) % 2 = 0 ∧ 2 ≤ (d + 1) ∧ (d + 1) + 6 ≤ (4 * (j + 1))) <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HD0_3 (j : ℕ) :
-    tb (decide ((2 * 0 + 2) ≤ (4 * j + 3) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 2) + 2))) ((decide ((2 * 0 + 1) = (4 * j + 3) ∨ (2 * 0 + 1) + 1 = (4 * j + 3) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 5 ≤ (4 * j + 3)))).toNat +
-      (decide ((2 * 0 + 3) ≤ (4 * j + 3) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 3) + 2))).toNat +
-      (decide ((2 * 0 + 1) = (4 * j + 3) ∨ (2 * 0 + 1) + 1 = (4 * j + 3) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 5 ≤ (4 * j + 3)))).toNat +
-      (decide ((2 * 0 + 3) ≤ (4 * j + 3) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 3) + 2))).toNat) =
-      decide ((2 * 0 + 2) ≤ (4 * (j + 1)) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * (j + 1)) < (2 * 0 + 2) + 2)) := by
-  by_cases h0 : (2 * 0 + 2) ≤ (4 * j + 3) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 2) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * 0 + 1) = (4 * j + 3) ∨ (2 * 0 + 1) + 1 = (4 * j + 3) ∨ ((2 * 0 + 1) % 2 = 0 ∧ 2 ≤ (2 * 0 + 1) ∧ (2 * 0 + 1) + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * 0 + 3) ≤ (4 * j + 3) ∧ ((2 * 0 + 3) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 3) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * 0 + 2) ≤ (4 * (j + 1)) ∧ ((2 * 0 + 2) % 2 = 0 ∨ (4 * (j + 1)) < (2 * 0 + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HD1_3 (j m : ℕ) :
-    tb (decide ((2 * (m + 1) + 2) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 2) + 2))) ((decide ((2 * (m + 1) + 1) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 1) + 2))).toNat +
-      (decide ((2 * (m + 1) + 3) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 3) + 2))).toNat +
-      (decide ((2 * (m + 1) + 1) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 1) + 2))).toNat +
-      (decide ((2 * (m + 1) + 3) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 3) + 2))).toNat) =
-      decide ((2 * (m + 1) + 2) ≤ (4 * (j + 1)) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * (j + 1)) < (2 * (m + 1) + 2) + 2)) := by
-  by_cases h0 : (2 * (m + 1) + 2) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 2) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * (m + 1) + 1) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 1) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 1) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * (m + 1) + 3) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 3) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 3) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * (m + 1) + 2) ≤ (4 * (j + 1)) ∧ ((2 * (m + 1) + 2) % 2 = 0 ∨ (4 * (j + 1)) < (2 * (m + 1) + 2) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HO0_3 (j k : ℕ) :
-    tb (decide ((2 * 0 + 3 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 3 + k) + 2))) ((decide ((2 * 0 + 2 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 2 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 2 + k) + 2))).toNat +
-      (decide ((2 * 0 + 4 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 4 + k) + 2))).toNat +
-      (decide ((2 * 0 + 2 + k) = (4 * j + 3) ∨ (2 * 0 + 2 + k) + 1 = (4 * j + 3) ∨ ((2 * 0 + 2 + k) % 2 = 0 ∧ 2 ≤ (2 * 0 + 2 + k) ∧ (2 * 0 + 2 + k) + 5 ≤ (4 * j + 3)))).toNat +
-      (decide ((2 * 0 + 4 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 4 + k) + 2))).toNat) =
-      decide ((2 * 0 + 3 + k) ≤ (4 * (j + 1)) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * (j + 1)) < (2 * 0 + 3 + k) + 2)) := by
-  by_cases h0 : (2 * 0 + 3 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * 0 + 2 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 2 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 2 + k) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * 0 + 4 + k) ≤ (4 * j + 3) ∧ ((2 * 0 + 4 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * 0 + 4 + k) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * 0 + 2 + k) = (4 * j + 3) ∨ (2 * 0 + 2 + k) + 1 = (4 * j + 3) ∨ ((2 * 0 + 2 + k) % 2 = 0 ∧ 2 ≤ (2 * 0 + 2 + k) ∧ (2 * 0 + 2 + k) + 5 ≤ (4 * j + 3)) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  by_cases h4 : (2 * 0 + 3 + k) ≤ (4 * (j + 1)) ∧ ((2 * 0 + 3 + k) % 2 = 0 ∨ (4 * (j + 1)) < (2 * 0 + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h4] | rw [decide_eq_false h4]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem HO1_3 (j m k : ℕ) :
-    tb (decide ((2 * (m + 1) + 3 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 3 + k) + 2))) ((decide ((2 * (m + 1) + 2 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 2 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 4 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 4 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 2 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 2 + k) + 2))).toNat +
-      (decide ((2 * (m + 1) + 4 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 4 + k) + 2))).toNat) =
-      decide ((2 * (m + 1) + 3 + k) ≤ (4 * (j + 1)) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * (j + 1)) < (2 * (m + 1) + 3 + k) + 2)) := by
-  by_cases h0 : (2 * (m + 1) + 3 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h0] | rw [decide_eq_false h0]) <;>
-  by_cases h1 : (2 * (m + 1) + 2 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 2 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 2 + k) + 2) <;>
-    (first | rw [decide_eq_true h1] | rw [decide_eq_false h1]) <;>
-  by_cases h2 : (2 * (m + 1) + 4 + k) ≤ (4 * j + 3) ∧ ((2 * (m + 1) + 4 + k) % 2 = 0 ∨ (4 * j + 3) < (2 * (m + 1) + 4 + k) + 2) <;>
-    (first | rw [decide_eq_true h2] | rw [decide_eq_false h2]) <;>
-  by_cases h3 : (2 * (m + 1) + 3 + k) ≤ (4 * (j + 1)) ∧ ((2 * (m + 1) + 3 + k) % 2 = 0 ∨ (4 * (j + 1)) < (2 * (m + 1) + 3 + k) + 2) <;>
-    (first | rw [decide_eq_true h3] | rw [decide_eq_false h3]) <;>
-  first | rfl | (exfalso; omega)
-
-theorem T_3 (j : ℕ) : stp (P3 j) = P0 (j + 1) :=
-  radial2 (pat (fun d => d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3)))
-      (fun d => d ≤ (4 * j + 3) ∧ (d % 2 = 0 ∨ (4 * j + 3) < d + 2)))
-    (pat (fun d => d = (4 * (j + 1)) ∨ d + 1 = (4 * (j + 1)) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * (j + 1))))
-      (fun d => d ≤ (4 * (j + 1)) ∧ (d % 2 = 0 ∨ (4 * (j + 1)) < d + 2)))  (H0_3 j) (HAX_3 j)
-    (fun m => by
-      cases m with
-      | zero => exact HD0_3 j
-      | succ m => exact HD1_3 j m)
-    (fun m k => by
-      cases m with
-      | zero => exact HO0_3 j k
-      | succ m => exact HO1_3 j m k)
-
-theorem state_succ (n : ℕ) : state (n + 1) = stp (state n) := by
-  funext x y
-  rfl
-
-theorem s0 : state (4 * 0) = P0 0 := by
-  funext x y
-  show decide (x = 0 ∧ y = 0) = pat _ _ (x.natAbs + y.natAbs) (min x.natAbs y.natAbs)
-  rw [pat_eq]
-  by_cases hxy : x = 0 ∧ y = 0
-  · obtain ⟨rfl, rfl⟩ := hxy
-    rfl
-  · rw [decide_eq_false hxy]
+theorem tab (n : ℕ) (hn : n ≤ 13) : ∀ x y : ℤ, |x| ≤ 14 → |y| ≤ 14 → state n x y = b n x y := by
+  induction n with
+  | zero =>
+    have : ∀ x ∈ Finset.Icc (-14 : ℤ) 14, ∀ y ∈ Finset.Icc (-14 : ℤ) 14,
+      state 0 x y = b 0 x y := by decide +kernel
+    intro x y hx hy
+    exact this x (Finset.mem_Icc.2 (abs_le.1 hx)) y (Finset.mem_Icc.2 (abs_le.1 hy))
+  | succ n ih =>
+    intro x y hx hy
+    rw [chk n (by omega) x (Finset.mem_Icc.2 (abs_le.1 hx)) y (Finset.mem_Icc.2 (abs_le.1 hy))]
     split_ifs with h
-    · exact (decide_eq_false (fun hh => by
-        rcases hh with h1 | h1 | ⟨_, h1, _⟩ <;> omega)).symm
-    · exact (decide_eq_false (fun hh => by
-        obtain ⟨h1, _⟩ := hh
-        omega)).symm
+    · have ih := ih (by omega)
+      simp only [state, step]
+      rw [ih, ih, ih, ih, ih] <;> grind
+    · exact cone _ _ _ (by push_cast; grind)
 
-theorem st_four (j : ℕ) (h : state (4 * j) = P0 j) :
-    state (4 * j + 1) = P1 j ∧ state (4 * j + 2) = P2 j ∧ state (4 * j + 3) = P3 j ∧
-      state (4 * (j + 1)) = P0 (j + 1) := by
-  have h1 : state (4 * j + 1) = P1 j := by
-    rw [state_succ, h, T_0]
-  have e2 : state (4 * j + 2) = stp (state (4 * j + 1)) := state_succ (4 * j + 1)
-  have h2 : state (4 * j + 2) = P2 j := by
-    rw [e2, h1, T_1]
-  have e3 : state (4 * j + 3) = stp (state (4 * j + 2)) := state_succ (4 * j + 2)
-  have h3 : state (4 * j + 3) = P3 j := by
-    rw [e3, h2, T_2]
-  have e4 : state (4 * (j + 1)) = stp (state (4 * j + 3)) := state_succ (4 * j + 3)
-  have h4 : state (4 * (j + 1)) = P0 (j + 1) := by
-    rw [e4, h3, T_3]
-  exact ⟨h1, h2, h3, h4⟩
+/-- The front moves right by 4 cells in 4 stages. -/
+theorem front (n : ℕ) (hn : 9 ≤ n) : ∀ x y : ℤ, (n : ℤ) ≤ x - |y| + 8 →
+    state (n + 4) (x + 4) y = state n x y := by
+  induction n, hn using Nat.le_induction with
+  | base =>
+    have : ∀ x ∈ Finset.Icc (1 : ℤ) 9, ∀ y ∈ Finset.Icc (-8 : ℤ) 8, (9 : ℤ) ≤ x - |y| + 8 →
+      b 13 (x + 4) y = b 9 x y := by decide +kernel
+    intro x y h
+    by_cases hx : x ≤ 9
+    · rw [tab 13 le_rfl _ _ (by grind) (by grind), tab 9 (by simp) _ _ (by grind) (by grind)]
+      exact this x (by grind) y (by grind) h
+    · rw [cone, cone] <;> grind
+  | succ n _ ih =>
+    intro x y h
+    push_cast at h
+    show step (state (n + 4)) _ _ = step (state n) _ _
+    simp only [step]
+    rw [show x + 4 - 1 = x - 1 + 4 by ring, show x + 4 + 1 = x + 1 + 4 by ring,
+      ih, ih, ih, ih, ih] <;> grind
 
-theorem st0 (j : ℕ) : state (4 * j) = P0 j := by
-  induction j with
-  | zero => exact s0
-  | succ j ih => exact (st_four j ih).2.2.2
+/-- The cells next to the origin are frozen. -/
+theorem core (n : ℕ) (hn : 9 ≤ n) : ∀ x ∈ Finset.Icc (-2 : ℤ) 2, ∀ y ∈ Finset.Icc (-2 : ℤ) 2,
+    state n x y = decide ((x + y) % 2 = 0 ∧ (x ≠ 0 ∨ y ≠ 0)) := by
+  induction n, hn using Nat.le_induction with
+  | base =>
+    have : ∀ x ∈ Finset.Icc (-2 : ℤ) 2, ∀ y ∈ Finset.Icc (-2 : ℤ) 2,
+      b 9 x y = decide ((x + y) % 2 = 0 ∧ (x ≠ 0 ∨ y ≠ 0)) := by decide +kernel
+    intro x hx y hy
+    rw [tab 9 (by simp) _ _ (by grind) (by grind)]
+    exact this x hx y hy
+  | succ n _ ih =>
+    intro x hx y hy
+    have on : ∀ c l r d u : Bool, c = true → 2 ≤ (!l).toNat + (!r).toNat + (!d).toNat + (!u).toNat →
+        Nat.testBit 62 (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat)) = true := by decide
+    have off : ∀ c l r d u : Bool, c = false → 3 ≤ l.toNat + r.toNat + d.toNat + u.toNat →
+        Nat.testBit 62 (c.toNat + 2 * (l.toNat + r.toNat + d.toNat + u.toNat)) = false := by decide
+    rw [Finset.mem_Icc] at hx hy
+    obtain ⟨hx1, hx2⟩ := hx
+    obtain ⟨hy1, hy2⟩ := hy
+    interval_cases x <;> interval_cases y <;> simp only [state] <;> first
+      | (repeat rw [ih _ (by decide) _ (by decide)]
+         decide)
+      | (refine (on _ _ _ _ _ (by rw [ih _ (by decide) _ (by decide)]; decide) ?_).trans (by decide)
+         simp [ih] <;> omega)
+      | (refine (off _ _ _ _ _ (by rw [ih _ (by decide) _ (by decide)]; decide) ?_).trans (by decide)
+         simp [ih])
 
-theorem st1 (j : ℕ) : state (4 * j + 1) = P1 j := (st_four j (st0 j)).1
+/-- Behind the front, the rows next to the axis are a frozen checkerboard. -/
+theorem inner (n : ℕ) (hn : 9 ≤ n) : ∀ x y : ℤ, 2 ≤ x → x + 6 ≤ n → |y| ≤ 1 →
+    state n x y = decide ((x + y) % 2 = 0) := by
+  have edge : ∀ n : ℕ, 9 ≤ n → ∀ i ∈ Finset.Icc (6 : ℤ) 7, ∀ y ∈ Finset.Icc (-1 : ℤ) 1,
+      state n (n - i) y = decide ((n - i + y) % 2 = 0) := by
+    intro n
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      intro hn i hi y hy
+      by_cases h : n ≤ 12
+      · rw [tab n (by omega) _ _ (by grind) (by grind)]
+        revert i y
+        interval_cases n <;> decide +kernel
+      · obtain ⟨m, rfl⟩ : ∃ m, n = m + 4 := ⟨n - 4, by omega⟩
+        have := ih m (by omega) (by omega) i hi y hy
+        rw [← front m (by omega) _ _ (by grind)] at this
+        rw [show ((m + 4 : ℕ) : ℤ) - i = m - i + 4 by push_cast; ring, this]
+        congr 1
+        rw [eq_iff_iff]
+        omega
+  induction n, hn using Nat.le_induction with
+  | base =>
+    intro x y h1 h2 h3
+    have := edge 9 le_rfl (9 - x) (by grind) y (by grind)
+    simpa using this
+  | succ n hn ih =>
+    intro x y h1 h2 h3
+    push_cast at h2
+    by_cases h4 : x = 2
+    · subst h4
+      rw [core _ (by omega) _ (by simp) _ (by grind)]
+      simp
+    by_cases h5 : x + 7 ≤ n
+    · have q : ∀ u w : ℤ, 2 ≤ u → u + 6 ≤ n → |w| ≤ 1 → (u + w = x + y + 1 ∨ u + w = x + y - 1) →
+          state n u w = !decide ((x + y) % 2 = 0) := by
+        intro u w hu hu' hw huw
+        rw [ih u w hu hu' hw, ← decide_not]
+        congr 1
+        rw [eq_iff_iff]
+        omega
+      have key : ∀ e p : Bool, Nat.testBit 62 (e.toNat + 2 * ((!e).toNat + (!e).toNat + (!e).toNat +
+          p.toNat)) = e ∧ Nat.testBit 62 (e.toNat + 2 * ((!e).toNat + (!e).toNat + p.toNat +
+          (!e).toNat)) = e := by decide
+      simp only [state]
+      rw [ih x y h1 (by omega) h3, q (x - 1) y (by omega) (by omega) h3 (by omega),
+        q (x + 1) y (by omega) (by omega) h3 (by omega)]
+      by_cases h6 : 0 ≤ y
+      · rw [q x (y - 1) h1 (by omega) (by grind) (by omega)]
+        exact (key _ _).1
+      · rw [q x (y + 1) h1 (by omega) (by grind) (by omega)]
+        exact (key _ _).2
+    · have := edge (n + 1) (by omega) (n + 1 - x) (by grind) y (by grind)
+      simpa using this
 
-theorem st2 (j : ℕ) : state (4 * j + 2) = P2 j := (st_four j (st0 j)).2.1
-
-theorem st3 (j : ℕ) : state (4 * j + 3) = P3 j := (st_four j (st0 j)).2.2.1
-
-theorem toNat_decide_mul (p : Prop) [Decidable p] (c : ℤ) :
-    ((decide p).toNat : ℤ) * c = if p then c else 0 := by
-  by_cases h : p <;> simp [h]
-
-theorem a_of (n : ℕ) (A O : ℕ → Prop) [DecidablePred A] [DecidablePred O]
-    (h : state n = fun x y => pat A O (x.natAbs + y.natAbs) (min x.natAbs y.natAbs)) :
-    a n = ∑ d ∈ Finset.range (n + 1), (if A d then (2 : ℤ) ^ (n - d) else 0) := by
+theorem rec4 (n : ℕ) (hn : 9 ≤ n) : a (n + 4) = a n + 5 * 2 ^ n := by
+  have c : ∀ m : ℕ, 9 ≤ m → state m 0 0 = false ∧ state m 1 0 = false ∧ state m 2 0 = true ∧
+      state m 3 0 = false := fun m hm =>
+    ⟨core m hm 0 (by simp) 0 (by simp), core m hm 1 (by simp) 0 (by simp),
+      core m hm 2 (by simp) 0 (by simp), inner m hm 3 0 (by simp) (by omega) (by simp)⟩
+  have h : ∀ i ∈ Finset.range (n + 1),
+      ((state (n + 4) ((i + 4 : ℕ) : ℤ) 0).toNat : ℤ) * 2 ^ (n + 4 - (i + 4))
+      = ((state n i 0).toNat : ℤ) * 2 ^ (n - i) + if i = 0 then 2 ^ n else 0 := by
+    intro i hi
+    rw [Finset.mem_range] at hi
+    rw [Nat.add_sub_add_right]
+    by_cases h1 : n ≤ i + 8
+    · push_cast
+      rw [front n hn _ _ (by simp; omega), if_neg (by omega), add_zero]
+    · rw [inner (n + 4) (by omega) _ _ (by push_cast; omega) (by push_cast; omega) (by simp)]
+      obtain rfl | rfl | h2 : i = 0 ∨ i = 1 ∨ 2 ≤ i := by omega
+      · simp [(c n hn).1]
+      · simp [(c n hn).2.1]
+      · rw [inner n hn _ _ (by omega) (by omega) (by simp), if_neg (by omega)]
+        simp only [add_zero]
+        congr 4
+        rw [eq_iff_iff]
+        omega
+  obtain ⟨c0, c1, c2, c3⟩ := c (n + 4) (by omega)
   unfold a
-  rw [h]
-  apply Finset.sum_congr rfl
-  intro i hi
-  show ((pat A O ((i : ℤ).natAbs + (0 : ℤ).natAbs)
-    (min (i : ℤ).natAbs (0 : ℤ).natAbs)).toNat : ℤ) * 2 ^ (n - i) = _
-  rw [show (i : ℤ).natAbs = i by omega, show (0 : ℤ).natAbs = 0 from rfl,
-    Nat.min_zero, Nat.add_zero]
-  exact toNat_decide_mul _ _
-
-theorem sum_shift4 (F : ℕ → ℤ) (N : ℕ) :
-    ∑ d ∈ Finset.range (N + 4), F d = F 0 + F 1 + F 2 + F 3 + ∑ d ∈ Finset.range N, F (d + 4) := by
-  induction N with
-  | zero => simp [Finset.sum_range_succ]
-  | succ N ih =>
-    rw [show N + 1 + 4 = (N + 4) + 1 by omega, Finset.sum_range_succ, ih, Finset.sum_range_succ]
-    ring
-
-theorem aS_0 (j : ℕ) : a (4 * j) =
-    ∑ d ∈ Finset.range ((4 * j) + 1), (if d = (4 * j) ∨ d + 1 = (4 * j) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j)) then (2 : ℤ) ^ ((4 * j) - d) else 0) :=
-  a_of (4 * j) (fun d => d = (4 * j) ∨ d + 1 = (4 * j) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j)))
-    (fun d => d ≤ (4 * j) ∧ (d % 2 = 0 ∨ (4 * j) < d + 2)) (st0 j)
-
-theorem sh_0 (j : ℕ) (hj : 6 ≤ 4 * j + 0) : a (4 * (j + 1)) = a (4 * j) + 5 * 2 ^ (4 * j) := by
-  rw [aS_0 (j + 1), aS_0 j, show (4 * (j + 1)) + 1 = ((4 * j) + 1) + 4 by omega, sum_shift4]
-  have f0 : (if 0 = (4 * (j + 1)) ∨ 0 + 1 = (4 * (j + 1)) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * (j + 1))) then (2 : ℤ) ^ ((4 * (j + 1)) - 0) else 0) = 0 := if_neg (by omega)
-  have f1 : (if 1 = (4 * (j + 1)) ∨ 1 + 1 = (4 * (j + 1)) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * (j + 1))) then (2 : ℤ) ^ ((4 * (j + 1)) - 1) else 0) = 0 := if_neg (by omega)
-  have f2 : (if 2 = (4 * (j + 1)) ∨ 2 + 1 = (4 * (j + 1)) ∨ (2 % 2 = 0 ∧ 2 ≤ 2 ∧ 2 + 6 ≤ (4 * (j + 1))) then (2 : ℤ) ^ ((4 * (j + 1)) - 2) else 0) = 4 * 2 ^ (4 * j) := by
-    rw [if_pos (by omega), show (4 * (j + 1)) - 2 = (4 * j) + 2 by omega, pow_add]
-    ring
-  have f3 : (if 3 = (4 * (j + 1)) ∨ 3 + 1 = (4 * (j + 1)) ∨ (3 % 2 = 0 ∧ 2 ≤ 3 ∧ 3 + 6 ≤ (4 * (j + 1))) then (2 : ℤ) ^ ((4 * (j + 1)) - 3) else 0) = 0 := if_neg (by omega)
-  have fs : ∀ d ∈ Finset.range ((4 * j) + 1),
-      (if (d + 4) = (4 * (j + 1)) ∨ (d + 4) + 1 = (4 * (j + 1)) ∨ ((d + 4) % 2 = 0 ∧ 2 ≤ (d + 4) ∧ (d + 4) + 6 ≤ (4 * (j + 1))) then (2 : ℤ) ^ ((4 * (j + 1)) - (d + 4)) else 0) =
-      (if d = (4 * j) ∨ d + 1 = (4 * j) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j)) then (2 : ℤ) ^ ((4 * j) - d) else 0) + (if d = 0 then 2 ^ (4 * j) else 0) := by
-    intro d hd
-    have hd' := Finset.mem_range.mp hd
-    rw [show (4 * (j + 1)) - (d + 4) = (4 * j) - d by omega]
-    rcases Nat.eq_zero_or_pos d with h0 | h0
-    · subst h0
-      rw [if_pos (by omega), if_neg (by omega), if_pos rfl]
-      simp
-    · by_cases hA : d = (4 * j) ∨ d + 1 = (4 * j) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j))
-      · rw [if_pos (by omega), if_pos hA, if_neg (by omega)]
-        ring
-      · rw [if_neg (by omega), if_neg hA, if_neg (by omega)]
-        ring
-  rw [f0, f1, f2, f3, Finset.sum_congr rfl fs, Finset.sum_add_distrib,
-    Finset.sum_ite_eq' (Finset.range ((4 * j) + 1)) 0 (fun _ => (2 : ℤ) ^ (4 * j)),
-    if_pos (Finset.mem_range.mpr (by omega))]
+  rw [show n + 4 + 1 = n + 1 + 1 + 1 + 1 + 1 by ring, Finset.sum_range_succ', Finset.sum_range_succ',
+    Finset.sum_range_succ', Finset.sum_range_succ', Finset.sum_congr rfl h, Finset.sum_add_distrib,
+    Finset.sum_ite_eq' (Finset.range (n + 1)), if_pos (by simp)]
+  simp only [Nat.cast_ofNat, Nat.reduceAdd, Nat.cast_zero, Nat.cast_one, zero_add, c0, c1, c2, c3]
+  rw [show n + 4 - 2 = n + 2 by omega]
+  simp [pow_succ]
   ring
 
-theorem aS_1 (j : ℕ) : a (4 * j + 1) =
-    ∑ d ∈ Finset.range ((4 * j + 1) + 1), (if d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1)) then (2 : ℤ) ^ ((4 * j + 1) - d) else 0) :=
-  a_of (4 * j + 1) (fun d => d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1)))
-    (fun d => d ≤ (4 * j + 1) ∧ (d % 2 = 0 ∨ (4 * j + 1) < d + 2)) (st1 j)
+theorem vals (n : ℕ) (hn : n ≤ 13) : a n = ([1, 3, 3, 3, 3, 19, 51, 35, 67, 147, 371, 675, 1347, 2707] : List ℤ).getD n 0 := by
+  have : a n = ∑ i ∈ Finset.range (n + 1), ((b n i 0).toNat : ℤ) * 2 ^ (n - i) :=
+    Finset.sum_congr rfl fun i hi => by
+      rw [tab n hn _ _ (by grind) (by simp)]
+  rw [this]
+  interval_cases n <;> decide +kernel
 
-theorem sh_1 (j : ℕ) (hj : 6 ≤ 4 * j + 1) : a (4 * (j + 1) + 1) = a (4 * j + 1) + 5 * 2 ^ (4 * j + 1) := by
-  rw [aS_1 (j + 1), aS_1 j, show (4 * (j + 1) + 1) + 1 = ((4 * j + 1) + 1) + 4 by omega, sum_shift4]
-  have f0 : (if 0 = (4 * (j + 1) + 1) ∨ 0 + 1 = (4 * (j + 1) + 1) ∨ 0 + 4 = (4 * (j + 1) + 1) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 7 ≤ (4 * (j + 1) + 1)) then (2 : ℤ) ^ ((4 * (j + 1) + 1) - 0) else 0) = 0 := if_neg (by omega)
-  have f1 : (if 1 = (4 * (j + 1) + 1) ∨ 1 + 1 = (4 * (j + 1) + 1) ∨ 1 + 4 = (4 * (j + 1) + 1) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 7 ≤ (4 * (j + 1) + 1)) then (2 : ℤ) ^ ((4 * (j + 1) + 1) - 1) else 0) = 0 := if_neg (by omega)
-  have f2 : (if 2 = (4 * (j + 1) + 1) ∨ 2 + 1 = (4 * (j + 1) + 1) ∨ 2 + 4 = (4 * (j + 1) + 1) ∨ (2 % 2 = 0 ∧ 2 ≤ 2 ∧ 2 + 7 ≤ (4 * (j + 1) + 1)) then (2 : ℤ) ^ ((4 * (j + 1) + 1) - 2) else 0) = 4 * 2 ^ (4 * j + 1) := by
-    rw [if_pos (by omega), show (4 * (j + 1) + 1) - 2 = (4 * j + 1) + 2 by omega, pow_add]
+theorem rec5 (n : ℕ) (hn : 10 < n) : a n = 2 * a (n - 1) + a (n - 4) - 2 * a (n - 5) := by
+  by_cases h : n ≤ 13
+  · interval_cases n <;> simp [vals]
+  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
+    have h1 := rec4 m (by omega)
+    have h2 := rec4 (m + 1) (by omega)
+    rw [show m + 5 - 1 = m + 4 by omega, show m + 5 - 4 = m + 1 by omega,
+      show m + 5 - 5 = m by omega, show m + 5 = m + 1 + 4 by omega, h1, h2]
     ring
-  have f3 : (if 3 = (4 * (j + 1) + 1) ∨ 3 + 1 = (4 * (j + 1) + 1) ∨ 3 + 4 = (4 * (j + 1) + 1) ∨ (3 % 2 = 0 ∧ 2 ≤ 3 ∧ 3 + 7 ≤ (4 * (j + 1) + 1)) then (2 : ℤ) ^ ((4 * (j + 1) + 1) - 3) else 0) = 0 := if_neg (by omega)
-  have fs : ∀ d ∈ Finset.range ((4 * j + 1) + 1),
-      (if (d + 4) = (4 * (j + 1) + 1) ∨ (d + 4) + 1 = (4 * (j + 1) + 1) ∨ (d + 4) + 4 = (4 * (j + 1) + 1) ∨ ((d + 4) % 2 = 0 ∧ 2 ≤ (d + 4) ∧ (d + 4) + 7 ≤ (4 * (j + 1) + 1)) then (2 : ℤ) ^ ((4 * (j + 1) + 1) - (d + 4)) else 0) =
-      (if d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1)) then (2 : ℤ) ^ ((4 * j + 1) - d) else 0) + (if d = 0 then 2 ^ (4 * j + 1) else 0) := by
-    intro d hd
-    have hd' := Finset.mem_range.mp hd
-    rw [show (4 * (j + 1) + 1) - (d + 4) = (4 * j + 1) - d by omega]
-    rcases Nat.eq_zero_or_pos d with h0 | h0
-    · subst h0
-      rw [if_pos (by omega), if_neg (by omega), if_pos rfl]
-      simp
-    · by_cases hA : d = (4 * j + 1) ∨ d + 1 = (4 * j + 1) ∨ d + 4 = (4 * j + 1) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 7 ≤ (4 * j + 1))
-      · rw [if_pos (by omega), if_pos hA, if_neg (by omega)]
-        ring
-      · rw [if_neg (by omega), if_neg hA, if_neg (by omega)]
-        ring
-  rw [f0, f1, f2, f3, Finset.sum_congr rfl fs, Finset.sum_add_distrib,
-    Finset.sum_ite_eq' (Finset.range ((4 * j + 1) + 1)) 0 (fun _ => (2 : ℤ) ^ (4 * j + 1)),
-    if_pos (Finset.mem_range.mpr (by omega))]
-  ring
 
-theorem aS_2 (j : ℕ) : a (4 * j + 2) =
-    ∑ d ∈ Finset.range ((4 * j + 2) + 1), (if d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2)) then (2 : ℤ) ^ ((4 * j + 2) - d) else 0) :=
-  a_of (4 * j + 2) (fun d => d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2)))
-    (fun d => d ≤ (4 * j + 2) ∧ (d % 2 = 0 ∨ (4 * j + 2) < d + 2)) (st2 j)
-
-theorem sh_2 (j : ℕ) (hj : 6 ≤ 4 * j + 2) : a (4 * (j + 1) + 2) = a (4 * j + 2) + 5 * 2 ^ (4 * j + 2) := by
-  rw [aS_2 (j + 1), aS_2 j, show (4 * (j + 1) + 2) + 1 = ((4 * j + 2) + 1) + 4 by omega, sum_shift4]
-  have f0 : (if 0 = (4 * (j + 1) + 2) ∨ 0 + 1 = (4 * (j + 1) + 2) ∨ 0 + 4 = (4 * (j + 1) + 2) ∨ 0 + 5 = (4 * (j + 1) + 2) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 6 ≤ (4 * (j + 1) + 2)) then (2 : ℤ) ^ ((4 * (j + 1) + 2) - 0) else 0) = 0 := if_neg (by omega)
-  have f1 : (if 1 = (4 * (j + 1) + 2) ∨ 1 + 1 = (4 * (j + 1) + 2) ∨ 1 + 4 = (4 * (j + 1) + 2) ∨ 1 + 5 = (4 * (j + 1) + 2) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 6 ≤ (4 * (j + 1) + 2)) then (2 : ℤ) ^ ((4 * (j + 1) + 2) - 1) else 0) = 0 := if_neg (by omega)
-  have f2 : (if 2 = (4 * (j + 1) + 2) ∨ 2 + 1 = (4 * (j + 1) + 2) ∨ 2 + 4 = (4 * (j + 1) + 2) ∨ 2 + 5 = (4 * (j + 1) + 2) ∨ (2 % 2 = 0 ∧ 2 ≤ 2 ∧ 2 + 6 ≤ (4 * (j + 1) + 2)) then (2 : ℤ) ^ ((4 * (j + 1) + 2) - 2) else 0) = 4 * 2 ^ (4 * j + 2) := by
-    rw [if_pos (by omega), show (4 * (j + 1) + 2) - 2 = (4 * j + 2) + 2 by omega, pow_add]
-    ring
-  have f3 : (if 3 = (4 * (j + 1) + 2) ∨ 3 + 1 = (4 * (j + 1) + 2) ∨ 3 + 4 = (4 * (j + 1) + 2) ∨ 3 + 5 = (4 * (j + 1) + 2) ∨ (3 % 2 = 0 ∧ 2 ≤ 3 ∧ 3 + 6 ≤ (4 * (j + 1) + 2)) then (2 : ℤ) ^ ((4 * (j + 1) + 2) - 3) else 0) = 0 := if_neg (by omega)
-  have fs : ∀ d ∈ Finset.range ((4 * j + 2) + 1),
-      (if (d + 4) = (4 * (j + 1) + 2) ∨ (d + 4) + 1 = (4 * (j + 1) + 2) ∨ (d + 4) + 4 = (4 * (j + 1) + 2) ∨ (d + 4) + 5 = (4 * (j + 1) + 2) ∨ ((d + 4) % 2 = 0 ∧ 2 ≤ (d + 4) ∧ (d + 4) + 6 ≤ (4 * (j + 1) + 2)) then (2 : ℤ) ^ ((4 * (j + 1) + 2) - (d + 4)) else 0) =
-      (if d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2)) then (2 : ℤ) ^ ((4 * j + 2) - d) else 0) + (if d = 0 then 2 ^ (4 * j + 2) else 0) := by
-    intro d hd
-    have hd' := Finset.mem_range.mp hd
-    rw [show (4 * (j + 1) + 2) - (d + 4) = (4 * j + 2) - d by omega]
-    rcases Nat.eq_zero_or_pos d with h0 | h0
-    · subst h0
-      rw [if_pos (by omega), if_neg (by omega), if_pos rfl]
-      simp
-    · by_cases hA : d = (4 * j + 2) ∨ d + 1 = (4 * j + 2) ∨ d + 4 = (4 * j + 2) ∨ d + 5 = (4 * j + 2) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 6 ≤ (4 * j + 2))
-      · rw [if_pos (by omega), if_pos hA, if_neg (by omega)]
-        ring
-      · rw [if_neg (by omega), if_neg hA, if_neg (by omega)]
-        ring
-  rw [f0, f1, f2, f3, Finset.sum_congr rfl fs, Finset.sum_add_distrib,
-    Finset.sum_ite_eq' (Finset.range ((4 * j + 2) + 1)) 0 (fun _ => (2 : ℤ) ^ (4 * j + 2)),
-    if_pos (Finset.mem_range.mpr (by omega))]
-  ring
-
-theorem aS_3 (j : ℕ) : a (4 * j + 3) =
-    ∑ d ∈ Finset.range ((4 * j + 3) + 1), (if d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3)) then (2 : ℤ) ^ ((4 * j + 3) - d) else 0) :=
-  a_of (4 * j + 3) (fun d => d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3)))
-    (fun d => d ≤ (4 * j + 3) ∧ (d % 2 = 0 ∨ (4 * j + 3) < d + 2)) (st3 j)
-
-theorem sh_3 (j : ℕ) (hj : 6 ≤ 4 * j + 3) : a (4 * (j + 1) + 3) = a (4 * j + 3) + 5 * 2 ^ (4 * j + 3) := by
-  rw [aS_3 (j + 1), aS_3 j, show (4 * (j + 1) + 3) + 1 = ((4 * j + 3) + 1) + 4 by omega, sum_shift4]
-  have f0 : (if 0 = (4 * (j + 1) + 3) ∨ 0 + 1 = (4 * (j + 1) + 3) ∨ (0 % 2 = 0 ∧ 2 ≤ 0 ∧ 0 + 5 ≤ (4 * (j + 1) + 3)) then (2 : ℤ) ^ ((4 * (j + 1) + 3) - 0) else 0) = 0 := if_neg (by omega)
-  have f1 : (if 1 = (4 * (j + 1) + 3) ∨ 1 + 1 = (4 * (j + 1) + 3) ∨ (1 % 2 = 0 ∧ 2 ≤ 1 ∧ 1 + 5 ≤ (4 * (j + 1) + 3)) then (2 : ℤ) ^ ((4 * (j + 1) + 3) - 1) else 0) = 0 := if_neg (by omega)
-  have f2 : (if 2 = (4 * (j + 1) + 3) ∨ 2 + 1 = (4 * (j + 1) + 3) ∨ (2 % 2 = 0 ∧ 2 ≤ 2 ∧ 2 + 5 ≤ (4 * (j + 1) + 3)) then (2 : ℤ) ^ ((4 * (j + 1) + 3) - 2) else 0) = 4 * 2 ^ (4 * j + 3) := by
-    rw [if_pos (by omega), show (4 * (j + 1) + 3) - 2 = (4 * j + 3) + 2 by omega, pow_add]
-    ring
-  have f3 : (if 3 = (4 * (j + 1) + 3) ∨ 3 + 1 = (4 * (j + 1) + 3) ∨ (3 % 2 = 0 ∧ 2 ≤ 3 ∧ 3 + 5 ≤ (4 * (j + 1) + 3)) then (2 : ℤ) ^ ((4 * (j + 1) + 3) - 3) else 0) = 0 := if_neg (by omega)
-  have fs : ∀ d ∈ Finset.range ((4 * j + 3) + 1),
-      (if (d + 4) = (4 * (j + 1) + 3) ∨ (d + 4) + 1 = (4 * (j + 1) + 3) ∨ ((d + 4) % 2 = 0 ∧ 2 ≤ (d + 4) ∧ (d + 4) + 5 ≤ (4 * (j + 1) + 3)) then (2 : ℤ) ^ ((4 * (j + 1) + 3) - (d + 4)) else 0) =
-      (if d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3)) then (2 : ℤ) ^ ((4 * j + 3) - d) else 0) + (if d = 0 then 2 ^ (4 * j + 3) else 0) := by
-    intro d hd
-    have hd' := Finset.mem_range.mp hd
-    rw [show (4 * (j + 1) + 3) - (d + 4) = (4 * j + 3) - d by omega]
-    rcases Nat.eq_zero_or_pos d with h0 | h0
-    · subst h0
-      rw [if_pos (by omega), if_neg (by omega), if_pos rfl]
-      simp
-    · by_cases hA : d = (4 * j + 3) ∨ d + 1 = (4 * j + 3) ∨ (d % 2 = 0 ∧ 2 ≤ d ∧ d + 5 ≤ (4 * j + 3))
-      · rw [if_pos (by omega), if_pos hA, if_neg (by omega)]
-        ring
-      · rw [if_neg (by omega), if_neg hA, if_neg (by omega)]
-        ring
-  rw [f0, f1, f2, f3, Finset.sum_congr rfl fs, Finset.sum_add_distrib,
-    Finset.sum_ite_eq' (Finset.range ((4 * j + 3) + 1)) 0 (fun _ => (2 : ℤ) ^ (4 * j + 3)),
-    if_pos (Finset.mem_range.mpr (by omega))]
-  ring
-
-theorem a0 : a 0 = 1 := by
-  rw [show (0 : ℕ) = 4 * 0 by norm_num, aS_0]
-  norm_num [Finset.sum_range_succ]
-
-theorem a1 : a 1 = 3 := by
-  rw [show (1 : ℕ) = 4 * 0 + 1 by norm_num, aS_1]
-  norm_num [Finset.sum_range_succ]
-
-theorem a2 : a 2 = 3 := by
-  rw [show (2 : ℕ) = 4 * 0 + 2 by norm_num, aS_2]
-  norm_num [Finset.sum_range_succ]
-
-theorem a3 : a 3 = 3 := by
-  rw [show (3 : ℕ) = 4 * 0 + 3 by norm_num, aS_3]
-  norm_num [Finset.sum_range_succ]
-
-theorem a4 : a 4 = 3 := by
-  rw [show (4 : ℕ) = 4 * 1 by norm_num, aS_0]
-  norm_num [Finset.sum_range_succ]
-
-theorem a5 : a 5 = 19 := by
-  rw [show (5 : ℕ) = 4 * 1 + 1 by norm_num, aS_1]
-  norm_num [Finset.sum_range_succ]
-
-theorem a6 : a 6 = 51 := by
-  rw [show (6 : ℕ) = 4 * 1 + 2 by norm_num, aS_2]
-  norm_num [Finset.sum_range_succ]
-
-theorem a7 : a 7 = 35 := by
-  rw [show (7 : ℕ) = 4 * 1 + 3 by norm_num, aS_3]
-  norm_num [Finset.sum_range_succ]
-
-theorem a8 : a 8 = 67 := by
-  rw [show (8 : ℕ) = 4 * 2 by norm_num, aS_0]
-  norm_num [Finset.sum_range_succ]
-
-theorem a9 : a 9 = 147 := by
-  rw [show (9 : ℕ) = 4 * 2 + 1 by norm_num, aS_1]
-  norm_num [Finset.sum_range_succ]
-
-theorem a10 : a 10 = 371 := by
-  rw [show (10 : ℕ) = 4 * 2 + 2 by norm_num, aS_2]
-  norm_num [Finset.sum_range_succ]
-
-theorem shift (n : ℕ) (hn : 6 ≤ n) : a (n + 4) = a n + 5 * 2 ^ n := by
-  obtain ⟨j, hj⟩ : ∃ j, n = 4 * j ∨ n = 4 * j + 1 ∨ n = 4 * j + 2 ∨ n = 4 * j + 3 :=
-    ⟨n / 4, by omega⟩
-  rcases hj with rfl | rfl | rfl | rfl
-  · rw [show 4 * j + 4 = 4 * (j + 1) by ring]
-    exact sh_0 j (by omega)
-  · rw [show 4 * j + 1 + 4 = 4 * (j + 1) + 1 by ring]
-    exact sh_1 j (by omega)
-  · rw [show 4 * j + 2 + 4 = 4 * (j + 1) + 2 by ring]
-    exact sh_2 j (by omega)
-  · rw [show 4 * j + 3 + 4 = 4 * (j + 1) + 3 by ring]
-    exact sh_3 j (by omega)
-
-theorem rec11 (n : ℕ) (hn : 10 < n) : a n = 2 * a (n - 1) + a (n - 4) - 2 * a (n - 5) := by
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 11 := ⟨n - 11, by omega⟩
-  have h1 := shift (k + 7) (by omega)
-  have h2 := shift (k + 6) (by omega)
-  rw [show k + 11 - 1 = k + 6 + 4 by omega, show k + 11 - 4 = k + 7 by omega,
-    show k + 11 - 5 = k + 6 by omega, show k + 11 = k + 7 + 4 by omega, h1, h2]
-  ring
-
-def CF (n : ℕ) : Prop :=
-    a n - 2 * (if 1 ≤ n then a (n - 1) else 0) - (if 4 ≤ n then a (n - 4) else 0)
-        + 2 * (if 5 ≤ n then a (n - 5) else 0)
-      = (if n = 0 then 1 else 0) + (if n = 1 then 1 else 0) - 3 * (if n = 2 then 1 else 0) - 3 * (if n = 3 then 1 else 0) - 4 * (if n = 4 then 1 else 0) + 12 * (if n = 5 then 1 else 0) + 16 * (if n = 6 then 1 else 0) - 64 * (if n = 7 then 1 else 0) + 64 * (if n = 10 then 1 else 0)
-
-theorem gf_lemma (h : ∀ n : ℕ, CF n) :
-    PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + X ^ 2)) =
-      (1 + X - 3 * X ^ 2 - 3 * X ^ 3 - 4 * X ^ 4 + 12 * X ^ 5 + 16 * X ^ 6 - 64 * X ^ 7
-       + 64 * X ^ 10 : PowerSeries ℤ) := by
-  have e1 : PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + X ^ 2))
-      = PowerSeries.mk a - (2 : ℕ) • (PowerSeries.mk a * X ^ 1)
-        - PowerSeries.mk a * X ^ 4
-        + (2 : ℕ) • (PowerSeries.mk a * X ^ 5) := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
-    ring
-  have e2 : (1 + X - 3 * X ^ 2 - 3 * X ^ 3 - 4 * X ^ 4 + 12 * X ^ 5 + 16 * X ^ 6 - 64 * X ^ 7
-       + 64 * X ^ 10 : PowerSeries ℤ)
-      = 1 + X - (3 : ℕ) • X ^ 2 - (3 : ℕ) • X ^ 3 - (4 : ℕ) • X ^ 4 + (12 : ℕ) • X ^ 5
-        + (16 : ℕ) • X ^ 6 - (64 : ℕ) • X ^ 7 + (64 : ℕ) • X ^ 10 := by
-    simp only [nsmul_eq_mul, Nat.cast_ofNat]
-  rw [e1, e2]
-  ext n
-  have hn := h n
-  unfold CF at hn
-  simp only [map_add, map_sub, map_nsmul]
-  simp only [coeff_mul_X_pow', coeff_mk, coeff_one, coeff_X, coeff_X_pow, nsmul_eq_mul,
-    Nat.cast_ofNat]
-  linarith [hn]
-
-theorem cf0 : CF 0 := by
-  unfold CF
-  norm_num [a0]
-
-theorem cf1 : CF 1 := by
-  unfold CF
-  norm_num [a0, a1]
-
-theorem cf2 : CF 2 := by
-  unfold CF
-  norm_num [a1, a2]
-
-theorem cf3 : CF 3 := by
-  unfold CF
-  norm_num [a2, a3]
-
-theorem cf4 : CF 4 := by
-  unfold CF
-  norm_num [a0, a3, a4]
-
-theorem cf5 : CF 5 := by
-  unfold CF
-  norm_num [a0, a1, a4, a5]
-
-theorem cf6 : CF 6 := by
-  unfold CF
-  norm_num [a1, a2, a5, a6]
-
-theorem cf7 : CF 7 := by
-  unfold CF
-  norm_num [a2, a3, a6, a7]
-
-theorem cf8 : CF 8 := by
-  unfold CF
-  norm_num [a3, a4, a7, a8]
-
-theorem cf9 : CF 9 := by
-  unfold CF
-  norm_num [a4, a5, a8, a9]
-
-theorem cf10 : CF 10 := by
-  unfold CF
-  norm_num [a5, a6, a9, a10]
-
-theorem cf_ge (n : ℕ) (hn : 11 ≤ n) : CF n := by
-  unfold CF
-  have h := rec11 n (by omega)
-  rw [if_pos (show 1 ≤ n by omega), if_pos (show 4 ≤ n by omega), if_pos (show 5 ≤ n by omega),
-    if_neg (show ¬ n = 0 by omega), if_neg (show ¬ n = 1 by omega),
-    if_neg (show ¬ n = 2 by omega), if_neg (show ¬ n = 3 by omega),
-    if_neg (show ¬ n = 4 by omega), if_neg (show ¬ n = 5 by omega),
-    if_neg (show ¬ n = 6 by omega), if_neg (show ¬ n = 7 by omega),
-    if_neg (show ¬ n = 10 by omega)]
-  linarith
-
-theorem cf_all (n : ℕ) : CF n := by
-  rcases (by omega : n = 0 ∨ n = 1 ∨ n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ n = 7 ∨ n = 8 ∨
-    n = 9 ∨ n = 10 ∨ 11 ≤ n) with h | h | h | h | h | h | h | h | h | h | h | h
-  · subst h
-    exact cf0
-  · subst h
-    exact cf1
-  · subst h
-    exact cf2
-  · subst h
-    exact cf3
-  · subst h
-    exact cf4
-  · subst h
-    exact cf5
-  · subst h
-    exact cf6
-  · subst h
-    exact cf7
-  · subst h
-    exact cf8
-  · subst h
-    exact cf9
-  · subst h
-    exact cf10
-  · exact cf_ge n h
-
-theorem main' : 
-    (∀ n : ℕ, 10 < n → a n = 2 * a (n - 1) + a (n - 4) - 2 * a (n - 5)) ∧
-    (PowerSeries.mk a * ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + X ^ 2)) =
-      (1 + X - 3 * X ^ 2 - 3 * X ^ 3 - 4 * X ^ 4 + 12 * X ^ 5 + 16 * X ^ 6 - 64 * X ^ 7
-       + 64 * X ^ 10 : PowerSeries ℤ))
-    := by
-  refine ⟨?_, ?_⟩
-  · intro n hn
-    exact rec11 n hn
-  · exact gf_lemma cf_all
-
-end OMA.OEISA278667C2
+end OMA.A278667
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a278667_c2.main := by
-  exact OMA.OEISA278667C2.main'
+  refine ⟨OMA.A278667.rec5, ?_⟩
+  open PowerSeries OMA.S_oeis_a278667_c2 in
+  rw [show ((1 - X) * (1 + X) * (1 - 2 * X) * (1 + X ^ 2) : ℤ⟦X⟧) =
+      1 - C 2 * X ^ 1 - X ^ 4 + C 2 * X ^ 5 by simp only [map_ofNat]; ring,
+    show (1 + X - 3 * X ^ 2 - 3 * X ^ 3 - 4 * X ^ 4 + 12 * X ^ 5 + 16 * X ^ 6 - 64 * X ^ 7
+      + 64 * X ^ 10 : ℤ⟦X⟧) = 1 + X ^ 1 - X ^ 2 * C 3 - X ^ 3 * C 3 - X ^ 4 * C 4 + X ^ 5 * C 12
+      + X ^ 6 * C 16 - X ^ 7 * C 64 + X ^ 10 * C 64 by simp only [map_ofNat]; ring]
+  ext n
+  simp only [mul_add, mul_sub, mul_one, mul_left_comm _ (PowerSeries.C _), map_add, map_sub,
+    PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow',
+    PowerSeries.coeff_X_pow, PowerSeries.coeff_mk, PowerSeries.coeff_one]
+  by_cases h : 10 < n
+  · have := OMA.A278667.rec5 n h
+    simp only [show 1 ≤ n by omega, show 4 ≤ n by omega, show 5 ≤ n by omega, if_true, this]
+    repeat rw [if_neg (by omega)]
+    ring
+  · interval_cases n <;> simp [OMA.A278667.vals]

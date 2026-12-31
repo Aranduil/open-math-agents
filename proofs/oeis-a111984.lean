@@ -1,9 +1,5 @@
 import OMAStatements.S_oeis_a111984
-import Mathlib.RingTheory.PowerSeries.Expand
-import Mathlib.RingTheory.PowerSeries.Inverse
-import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic
+import Mathlib
 
 open PowerSeries
 

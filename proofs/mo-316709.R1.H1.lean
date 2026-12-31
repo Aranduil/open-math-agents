@@ -1,11 +1,8 @@
 import OMAReductions.R_mo_316709_R1
-import Mathlib
 
 /-! Step mo-316709.R1.H1: two disjoint left cosets of finite-index subgroups have non-coprime
 indices. Coprime indices give [G : H ∩ K] = [G : H][G : K], hence [H : H ∩ K] = [G : K], so the
 embedding H ⧸ (H ∩ K) into G ⧸ K is onto, G = HK, and the cosets aH, bK meet. -/
-
-namespace OMA.P316
 
 open scoped Pointwise
 
@@ -39,10 +36,7 @@ theorem exists_mem_of_coprime {G : Type} [Group G] (H K : Subgroup G) (hH : H.in
     have := Subgroup.mem_subgroupOf.mp hx
     simpa using this
 
-theorem solution_aux : ∀ (G : Type) [Group G] (H : Fin 2 → Subgroup G) (a : Fin 2 → G),
-    (∀ i, (H i).index ≠ 0) →
-    Pairwise (fun i j => Disjoint (a i • (H i : Set G)) (a j • (H j : Set G))) →
-    ∃ i j : Fin 2, i < j ∧ 2 ≤ Nat.gcd (H i).index (H j).index := by
+theorem OMA.solution : OMA.R_mo_316709_R1.H1 := by
   intro G _ H a hfin hdisj
   refine ⟨0, 1, by decide, ?_⟩
   have hg0 : Nat.gcd (H 0).index (H 1).index ≠ 0 := by
@@ -60,7 +54,3 @@ theorem solution_aux : ∀ (G : Type) [Group G] (H : Fin 2 → Subgroup G) (a : 
       simpa [mul_assoc] using this
     exact Set.disjoint_left.mp (hdisj (by decide : (0 : Fin 2) ≠ 1)) hx0 hx1
   omega
-
-end OMA.P316
-
-theorem OMA.solution : OMA.R_mo_316709_R1.H1 := OMA.P316.solution_aux

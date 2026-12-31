@@ -1,5 +1,6 @@
 import OMAStatements.S_oeis_a269413
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/dfc91c14495a3b0eb3560ca247df43c827244542/proofs/oeis-a269413.lean
 -- Adapted from the upstream proof of A269413.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/0c91e7185931c16e49abacae3dcb5d9a59479efd/proofs/oeis-a269413.lean
 open PowerSeries Finset
@@ -14,12 +15,13 @@ lemma V (N : ℕ) : (∑ x ∈ range N, ∑ y ∈ range N, if x > y then 1 else 
   have s (m : ℕ) : ∑ x ∈ range m, (x : ℚ) = m * (m - 1) / 2 := by
     induction m <;> simp_all [sum_range_succ]
     ring
-  have u (m : ℕ) : ∑ x ∈ range m, (x : ℚ) * (x - 1) / 2 = m * (m - 1) * (m - 2) / 6 := by
-    induction m <;> simp_all [sum_range_succ]
-    ring
-  rw [sum_congr rfl g, s, ← u]
-  refine ⟨rfl, sum_congr rfl fun x p => ?_⟩
-  rw [h _ x p, sum_congr rfl fun y q => g y (by grind), s]
+  rw [sum_congr rfl g, s]
+  refine ⟨rfl, ?_⟩
+  rw [sum_congr (rfl : range N = _) (fun x p =>
+    (h _ x p).trans ((sum_congr rfl (fun y q => g y (by grind))).trans (s x)))]
+  clear h g
+  induction N <;> simp_all [sum_range_succ]
+  ring
 
 lemma D (n) : (a n : ℚ) = n * (n + 1) * (6 * n ^ 5 + 36 * n ^ 4 + 30 * n ^ 3 - 14 * n ^ 2 + 3 * n - 1)/6 := by
   let B {m} (x : Fin m → Fin (n+1)) := repsL (List.ofFn fun i => (x i : ℕ))
@@ -52,17 +54,14 @@ lemma D (n) : (a n : ℚ) = n * (n + 1) * (6 * n ^ 5 + 36 * n ^ 4 + 30 * n ^ 3 -
   simp [this, ↓T, fun m r v => P m v [r], L, Z, V, mul_assoc, mul_comm _ (n : ℚ), mul_left_comm _ (n : ℚ), add_mul, mul_add, mul_sub, mul_two, sum_add_distrib, ← mul_sum, -sum_boole, -mul_ite, -ite_mul]
   ring
 
-lemma G : type_of% main.2 := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a269413.main := by
   have D := D
   generalize a = f at *
-  rw [sub_eq_neg_add, add_pow]
-  simp [sum_range_succ, Nat.choose, neg_pow X, pow_succ (-1 : ℤ⟦X⟧), mul_add, mul_sub, ← mul_assoc, ← map_ofNat C, -eq_intCast]
-  ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | n) <;>
-    simp [coeff_X,coeff_mul_X_pow',-eq_intCast] <;> qify <;> simp [D] <;> ring
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a269413.main := by
-  refine ⟨fun n h => ?_, G⟩
-  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h
-  qify
-  simp [D]
-  ring
+  constructor
+  · intro n h
+    obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' h
+    qify; simp [D]; ring
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|n) <;>
+    simp [-eq_intCast,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',coeff_X_pow_mul'] <;>
+    try qify; simp [D]; ring

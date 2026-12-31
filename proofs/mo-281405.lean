@@ -4,18 +4,15 @@ open OMA.S_mo_281405
 
 -- Credit: @Oceanswave
 
-theorem OMA.solution : type_of% @OMA.S_mo_281405.main := by
-  intro n v
+theorem OMA.solution : type_of% @OMA.S_mo_281405.main := λ n v ↦ by
   have hinc (u : type_of% v) (i : Fin n) (h : u⁻¹ i.castSucc < u⁻¹ i.succ) :
       length (s i * u) = length u + 1 := by
     unfold length
     rw [← Finset.card_insert_of_notMem (a := (u⁻¹ i.castSucc, u⁻¹ i.succ)) (by simp [Fin.le_def])]
     congr 1
     ext ⟨x, y⟩
-    obtain ⟨x, rfl⟩ := u⁻¹.surjective x
-    obtain ⟨y, rfl⟩ := u⁻¹.surjective y
     simp [s, Equiv.swap_apply_def] at *
-    grind
+    grind [u.injective.eq_iff]
   have hiff i : length (s i * v) = length v + 1 ↔ v⁻¹ i.castSucc < v⁻¹ i.succ := by
     refine ⟨λ h ↦ ?_, hinc v i⟩
     have := hinc (s i * v) i

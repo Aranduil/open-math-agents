@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_461726
 
+-- Source: Jeja, https://mathoverflow.net/questions/461726
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/99f2098de859a48bd80744b7a36c1f4b812ffba1/proofs/mo-461726.lean
+
 /-!
 Proof of the existence claim: an explicit witness.
 
@@ -26,24 +29,14 @@ theorem q1 (A B C : ℝ × ℝ) (h : q0 A B C ≠ 0) :
   obtain ⟨r, hr⟩ := hv B (by simp)
   obtain ⟨s, hs⟩ := hv C (by simp)
   apply h
-  have e1 : B.1 - A.1 = r * v.1 := by
-    have := congrArg Prod.fst hr
-    simp at this
-    linarith
-  have e2 : B.2 - A.2 = r * v.2 := by
-    have := congrArg Prod.snd hr
-    simp at this
-    linarith
-  have e3 : C.1 - A.1 = s * v.1 := by
-    have := congrArg Prod.fst hs
-    simp at this
-    linarith
-  have e4 : C.2 - A.2 = s * v.2 := by
-    have := congrArg Prod.snd hs
-    simp at this
-    linarith
+  have br := congrArg Prod.fst hr
+  have bi := congrArg Prod.snd hr
+  have cr := congrArg Prod.fst hs
+  have ci := congrArg Prod.snd hs
+  simp at br bi cr ci
   unfold q0
-  rw [e1, e2, e3, e4]
+  rw [show B.1 - A.1 = r * v.1 by linarith, show B.2 - A.2 = r * v.2 by linarith,
+    show C.1 - A.1 = s * v.1 by linarith, show C.2 - A.2 = s * v.2 by linarith]
   ring
 
 theorem q2 (A B C D : ℝ × ℝ) (s t : ℝ) (hst : s + t = 1) :
@@ -55,18 +48,14 @@ theorem q2 (A B C D : ℝ × ℝ) (s t : ℝ) (hst : s + t = 1) :
 
 theorem q3 (s t u v : ℝ) (hs : 0 ≤ s) (ht : 0 ≤ t) (hst : s + t = 1) (h : 0 < u * v) :
     s * u + t * v ≠ 0 := by
-  intro h0
-  have hpos : 0 < s ∨ 0 < t := by
-    by_contra hh
-    rw [not_or, not_lt, not_lt] at hh
-    linarith [hh.1, hh.2]
-  rcases mul_pos_iff.mp h with ⟨hu, hv⟩ | ⟨hu, hv⟩
-  · rcases hpos with hs' | ht'
-    · nlinarith [mul_pos hs' hu, mul_nonneg ht hv.le]
-    · nlinarith [mul_pos ht' hv, mul_nonneg hs hu.le]
-  · rcases hpos with hs' | ht'
-    · nlinarith [mul_pos hs' (neg_pos.2 hu), mul_nonneg ht (neg_nonneg.2 hv.le)]
-    · nlinarith [mul_pos ht' (neg_pos.2 hv), mul_nonneg hs (neg_nonneg.2 hu.le)]
+  rcases lt_or_eq_of_le hs with hp | h0
+  · intro hz
+    have hpos := add_pos_of_pos_of_nonneg (mul_pos hp h) (mul_nonneg ht (mul_self_nonneg v))
+    rw [← mul_assoc, ← mul_assoc, ← add_mul, hz, zero_mul] at hpos
+    exact lt_irrefl _ hpos
+  · have ht1 : t = 1 := by linarith
+    have hv : v ≠ 0 := by intro hv; simp [hv] at h
+    simpa [← h0, ht1] using hv
 
 /-- If `C` and `D` lie strictly on the same side of the line `A B`, the segments `A B` and
 `C D` are disjoint. -/
@@ -137,8 +126,6 @@ theorem q17 : ∀ a b c d : Fin 8, a ≠ b → c ≠ d → a ≠ c → a ≠ d �
     0 < q6 (q9 a) (q9 b) (q9 c) * q6 (q9 a) (q9 b) (q9 d) ∨
     0 < q6 (q9 c) (q9 d) (q9 a) * q6 (q9 c) (q9 d) (q9 b) := by decide +kernel
 
-/-! ### Controls -/
-
 /-! ### The graphs of the five classes -/
 
 def q18 (k : Fin 5) : SimpleGraph (Fin 8) := SimpleGraph.fromRel (fun i j => q13 i j = k)
@@ -146,12 +133,7 @@ def q18 (k : Fin 5) : SimpleGraph (Fin 8) := SimpleGraph.fromRel (fun i j => q13
 theorem q19 (k : Fin 5) (i j : Fin 8) : (q18 k).Adj i j ↔ i ≠ j ∧ q13 i j = k := by
   unfold q18
   rw [SimpleGraph.fromRel_adj]
-  constructor
-  · rintro ⟨h, h1 | h2⟩
-    · exact ⟨h, h1⟩
-    · exact ⟨h, by rw [q14]; exact h2⟩
-  · rintro ⟨h, h1⟩
-    exact ⟨h, Or.inl h1⟩
+  simp only [q14 j i, or_self]
 
 theorem q20 (i j : Fin 8) (h : i ≠ j) : ∃! k, (q18 k).Adj i j :=
   ⟨q13 i j, (q19 _ _ _).2 ⟨h, rfl⟩, fun _ hk => ((q19 _ _ _).1 hk).2.symm⟩
@@ -159,27 +141,26 @@ theorem q20 (i j : Fin 8) (h : i ≠ j) : ∃! k, (q18 k).Adj i j :=
 theorem q21 : GeneralPosition q10 := by
   intro i j k hij hik hjk
   apply q1
-  have h1 : q0 (q10 i) (q10 j) (q10 k) = (q6 (q9 i) (q9 j) (q9 k) : ℝ) :=
-    q7 _ _ _
-  rw [h1]
+  unfold q10
+  rw [q7]
   exact Int.cast_ne_zero.mpr (q15 i j k hij hik hjk)
+
+/-- One transfer lemma covers either choice of the separating line. -/
+private theorem separated (a b c d : Fin 8)
+    (h : 0 < q6 (q9 a) (q9 b) (q9 c) * q6 (q9 a) (q9 b) (q9 d)) :
+    Disjoint (segment ℝ (q10 a) (q10 b)) (segment ℝ (q10 c) (q10 d)) := by
+  apply q4
+  unfold q10
+  rw [q7, q7, ← Int.cast_mul]
+  exact_mod_cast h
 
 theorem q22 (k : Fin 5) : IsPlane q10 (q18 k) := by
   intro a b c d hab hcd hac had hbc hbd
   rw [q19] at hab hcd
   have hk : q13 a b = q13 c d := hab.2.trans hcd.2.symm
   rcases q17 a b c d hab.1 hcd.1 hac had hbc hbd hk with h | h
-  · apply q4
-    show 0 < q0 (q5 (q9 a)) (q5 (q9 b)) (q5 (q9 c)) *
-      q0 (q5 (q9 a)) (q5 (q9 b)) (q5 (q9 d))
-    rw [q7, q7, ← Int.cast_mul]
-    exact_mod_cast h
-  · apply Disjoint.symm
-    apply q4
-    show 0 < q0 (q5 (q9 c)) (q5 (q9 d)) (q5 (q9 a)) *
-      q0 (q5 (q9 c)) (q5 (q9 d)) (q5 (q9 b))
-    rw [q7, q7, ← Int.cast_mul]
-    exact_mod_cast h
+  · exact separated a b c d h
+  · exact (separated c d a b h).symm
 
 /-! ### Star forests: every edge has an endpoint whose only neighbour is the other endpoint -/
 
@@ -194,6 +175,14 @@ theorem q23 (H : SimpleGraph (Fin 8)) (S : Fin 8 → Prop)
 theorem q24 (H : SimpleGraph (Fin 8))
     (hleaf : ∀ u w, H.Adj u w → (∀ x, H.Adj u x → x = w) ∨ (∀ x, H.Adj w x → x = u)) :
     IsStarForest H := by
+  -- Every neighbour of a vertex with a leaf neighbour must itself be a leaf.
+  have centre {c y : Fin 8} (hy : H.Adj c y) (leaf : ∀ t, H.Adj y t → t = c) :
+      ∀ z, H.Adj c z → ∀ t, H.Adj z t → t = c := by
+    intro z hz t hzt
+    rcases hleaf c z hz with hc | h
+    · rw [← hc y hy] at hzt
+      exact leaf t hzt
+    · exact h t hzt
   intro C
   refine SimpleGraph.ConnectedComponent.ind (fun x => ?_) C
   have key : ∃ c, H.Reachable x c ∧ (x = c ∨ H.Adj c x) ∧
@@ -201,22 +190,8 @@ theorem q24 (H : SimpleGraph (Fin 8))
     by_cases hx : ∃ y, H.Adj x y
     · obtain ⟨y, hy⟩ := hx
       rcases hleaf x y hy with h1 | h2
-      · refine ⟨y, hy.reachable, Or.inr hy.symm, ?_⟩
-        intro z hz t hzt
-        by_cases hzx : z = x
-        · rw [hzx] at hzt
-          exact h1 t hzt
-        · rcases hleaf y z hz with h3 | h4
-          · exact absurd (h3 x hy.symm).symm hzx
-          · exact h4 t hzt
-      · refine ⟨x, SimpleGraph.Reachable.refl x, Or.inl rfl, ?_⟩
-        intro z hz t hzt
-        by_cases hzy : z = y
-        · rw [hzy] at hzt
-          exact h2 t hzt
-        · rcases hleaf x z hz with h3 | h4
-          · exact absurd (h3 y hy).symm hzy
-          · exact h4 t hzt
+      · exact ⟨y, hy.reachable, Or.inr hy.symm, centre hy.symm h1⟩
+      · exact ⟨x, SimpleGraph.Reachable.refl x, Or.inl rfl, centre hy h2⟩
     · rw [not_exists] at hx
       exact ⟨x, SimpleGraph.Reachable.refl x, Or.inl rfl, fun z hz => absurd hz (hx z)⟩
   obtain ⟨c, hxc, hxc2, hc⟩ := key
@@ -242,17 +217,12 @@ theorem q25 (k : Fin 5) : IsStarForest (q18 k) := by
   apply q24
   intro u w huw
   rw [q19] at huw
-  rcases q16 u w huw.1 with h | h
-  · left
+  have leaf (a b : Fin 8) (h : ∀ x, x ≠ a → q13 a x = q13 u w → x = b) :
+      ∀ x, (q18 k).Adj a x → x = b := by
     intro x hx
     rw [q19] at hx
     exact h x hx.1.symm (hx.2.trans huw.2.symm)
-  · right
-    intro x hx
-    rw [q19] at hx
-    exact h x hx.1.symm (hx.2.trans huw.2.symm)
-
-/-! ### Controls on the definitions of the statement -/
+  exact (q16 u w huw.1).imp (leaf u w) (leaf w u)
 
 end OMA.P_mo_461726
 

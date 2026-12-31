@@ -9,243 +9,134 @@ segments of a substituted letter preserve separate weight intervals at
 positions immediately before a zero and before a one.
 -/
 
-namespace A026364Proof
-
 open OMA.S_oeis_a026364
+noncomputable def r := Real.sqrt 3
 
-private def image (b : Bool) : List Bool :=
-  if b then [true, false, true] else [true, true]
+lemma bounds : 5/3 < r ∧ r < 7/4 ∧ r^2 = 3 := by
+  have e : r^2=3 := Real.sq_sqrt (by norm_num)
+  have u : 0 ≤ r := Real.sqrt_nonneg _
+  exact ⟨by nlinarith,by nlinarith,e⟩
 
-private theorem step_cons (b : Bool) (w : List Bool) :
-    morphStep (b :: w) = image b ++ morphStep w := rfl
+-- z is the weight of the prefix immediately before b.
+def ok (b : Bool) (z : ℝ) : Prop :=
+  if b then -(1+r) < z ∧ z < 2+r else -(2+r) < z ∧ z < 1
 
-private theorem step_append (u v : List Bool) :
-    morphStep (u ++ v) = morphStep u ++ morphStep v := by
-  simp [morphStep, List.flatMap_append]
+def scan (z : ℝ) : List Bool → Prop
+  | [] => True
+  | b::w => ok b z ∧ scan (if b then z-1 else z+(1+r)) w
 
-private noncomputable def r : ℝ := Real.sqrt 3
-
-private noncomputable def decay : ℝ := 1 - r
-
-private theorem r_sq : r ^ 2 = 3 := Real.sq_sqrt (by norm_num)
-
-private theorem r_gt_one : 1 < r := by
-  exact (Real.lt_sqrt (by norm_num)).2 (by norm_num)
-
-private theorem r_lt_two : r < 2 := by
-  exact (Real.sqrt_lt (by norm_num) (by norm_num)).2 (by norm_num)
-
-private theorem decay_neg : decay < 0 := sub_neg.mpr r_gt_one
-
-private noncomputable def weight (b : Bool) : ℝ := if b then -1 else 1 + r
-
-private noncomputable def score (w : List Bool) : ℝ := (w.map weight).sum
-
-private theorem score_append (u v : List Bool) : score (u ++ v) = score u + score v := by
-  simp [score]
-
-private theorem image_score (b : Bool) : score (image b) = decay * weight b := by
-  cases b <;> simp [image, score, weight, decay] <;> nlinarith [r_sq]
-
-private theorem step_score (w : List Bool) : score (morphStep w) = decay * score w := by
-  induction w with
-  | nil => simp [morphStep, score]
+lemma scale (w : List Bool) (z : ℝ) (h : scan z w) : scan ((1-r)*z) (morphStep w) := by
+  obtain ⟨lo,hi,sq⟩ := bounds
+  have neg : 1-r < 0 := by linarith
+  induction w generalizing z with
+  | nil => trivial
   | cons b w ih =>
-      rw [step_cons, score_append, image_score, ih]
-      change decay * weight b + decay * score w = decay * (weight b + score w)
-      rw [mul_add]
+    obtain ⟨p,q⟩ := h
+    have u := ih _ q
+    cases b <;> simp [ok] at p u
+    · have l := mul_lt_mul_of_neg_left p.1 neg
+      have g := mul_lt_mul_of_neg_left p.2 neg
+      rw [show (1-r)*(z+(1+r)) = (1-r)*z - 1 - 1 by nlinarith] at u
+      change scan _ (true::true::morphStep w)
+      simp [scan,ok,u]
+      constructor <;> constructor <;> nlinarith
+    · have l := mul_lt_mul_of_neg_left p.1 neg
+      have g := mul_lt_mul_of_neg_left p.2 neg
+      rw [show (1-r)*(z-1) = (1-r)*z - 1 + (1+r) - 1 by ring] at u
+      change scan _ (true :: false :: true :: morphStep w)
+      simp [scan,ok,u]
+      repeat' apply And.intro
+      all_goals nlinarith
 
-private def before (b : Bool) (z : ℝ) : Prop :=
-  if b then -(1 + r) < z ∧ z < 2 + r else -(2 + r) < z ∧ z < 1
+lemma read (w : List Bool) (z : ℝ) (h : scan z w) (k : ℕ) (hk : k<w.length) :
+    ok (w.getD k true) (z + ((w.take k).count false : ℝ)*(2+r)-k) := by
+  induction w generalizing z k with
+  | nil => simp at hk
+  | cons b w ih =>
+    obtain ⟨p,q⟩ := h
+    cases k with
+    | zero => simpa using p
+    | succ k =>
+      have u := ih _ q k (by simp at hk; omega)
+      cases b <;> simp [List.getD_eq_getElem?_getD] at u ⊢ <;> convert u using 1 <;> ring
 
-private theorem image_prefixes (c b : Bool) (u v : List Bool) (h : image c = u ++ b :: v) :
-    (b = true ∧ score u = 0) ∨
-    (c = false ∧ b = true ∧ score u = -1) ∨
-    (c = true ∧ b = false ∧ score u = -1) ∨
-    (c = true ∧ b = true ∧ score u = r) := by
-  rcases u with _ | ⟨a, _ | ⟨d, _ | ⟨e, u⟩⟩⟩ <;>
-    cases c <;> cases b <;> simp_all [image, score, weight]
-  rw [← h.2]
-  simp [weight]
+def word (n : ℕ) := morphStep^[n] [true]
+lemma step (n : ℕ) : word (n+1) = morphStep (word n) := Function.iterate_succ_apply' _ _ _
 
-private theorem image_preserves (c b : Bool) (u v : List Bool) (h : image c = u ++ b :: v)
-    {z : ℝ} (hb : before c z) : before b (decay * z + score u) := by
-  have e0 : decay * (-(2 + r)) = 1 + r := by
-    unfold decay
-    nlinarith [r_sq]
-  have e1 : decay * (-(1 + r)) = 2 := by
-    unfold decay
-    nlinarith [r_sq]
-  have e2 : decay * (2 + r) = -(1 + r) := by
-    unfold decay
-    nlinarith [r_sq]
-  have e3 : decay = 1 - r := rfl
-  have hr₁ := r_gt_one
-  have hr₂ := r_lt_two
-  rcases image_prefixes c b u v h with ⟨rfl, hs⟩ | ⟨rfl, rfl, hs⟩ |
-    ⟨rfl, rfl, hs⟩ | ⟨rfl, rfl, hs⟩
-  cases c
-  all_goals
-    rw [hs]
-    simp only [before, Bool.false_eq_true, if_false] at hb ⊢
-    have lower := mul_lt_mul_of_neg_left hb.2 decay_neg
-    have upper := mul_lt_mul_of_neg_left hb.1 decay_neg
-    simp only [mul_one, e0, e1, e2] at lower upper
-    rw [e3] at lower upper ⊢
-    constructor <;> linarith
-
-/-- Locate a letter of the substituted word in the image of one source letter. -/
-private theorem split_image (w u v : List Bool) (b : Bool)
-    (h : morphStep w = u ++ b :: v) :
-    ∃ p c s q t, w = p ++ c :: s ∧ image c = q ++ b :: t ∧ u = morphStep p ++ q := by
-  induction w generalizing u v with
-  | nil => simp [morphStep] at h
-  | cons c w ih =>
-      rw [step_cons] at h
-      rcases List.append_eq_append_iff.mp h with ⟨rem, hu, hw⟩ | ⟨rem, hc, hr⟩
-      · obtain ⟨p, d, s, q, t, hp, hd, hq⟩ := ih rem v hw
-        refine ⟨c :: p, d, s, q, t, ?_, hd, ?_⟩
-        · exact congrArg (List.cons c) hp
-        · rw [hu, hq, step_cons, List.append_assoc]
-      · cases rem with
-        | nil =>
-            obtain ⟨p, d, s, q, t, hp, hd, hq⟩ := ih [] v (by simpa using hr.symm)
-            refine ⟨c :: p, d, s, q, t, congrArg (List.cons c) hp, hd, ?_⟩
-            rw [step_cons, List.append_assoc, ← hq]
-            simpa using hc.symm
-        | cons e rem =>
-            have he : b = e := (List.cons.inj hr).1
-            subst e
-            exact ⟨[], c, w, u, rem, rfl, hc, rfl⟩
-
-private def word (m : ℕ) : List Bool := (morphStep^[m]) [true]
-
-private theorem word_succ (m : ℕ) : word (m + 1) = morphStep (word m) :=
-  Function.iterate_succ_apply' _ _ _
-
-private theorem word_bounds (m : ℕ) (u v : List Bool) (b : Bool)
-    (h : word m = u ++ b :: v) : before b (score u) := by
-  induction m generalizing u v b with
+lemma scanned (n : ℕ) : scan 0 (word n) := by
+  induction n with
   | zero =>
-      change [true] = u ++ b :: v at h
-      have hl := congrArg List.length h
-      have hu : u = [] := List.length_eq_zero_iff.mp (by simp at hl; omega)
-      subst u
-      have hb : b = true := (List.cons.inj h).1.symm
-      subst b
-      have hr := r_gt_one
-      simpa [score, before] using (show -(1 + r) < (0 : ℝ) ∧ 0 < 2 + r from
-        ⟨by linarith, by linarith⟩)
-  | succ m ih =>
-      rw [word_succ] at h
-      obtain ⟨p, c, s, q, t, hp, hc, hq⟩ := split_image (word m) u v b h
-      rw [hq, score_append, step_score]
-      exact image_preserves c b q t hc (ih p s c hp)
+    change scan 0 [true]
+    obtain ⟨l,_,_⟩ := bounds
+    norm_num [scan,ok] <;> constructor <;> linarith
+  | succ n ih => rw [step]; simpa using scale _ _ ih
 
-private theorem step_prefix {u v : List Bool} (h : u <+: v) :
-    morphStep u <+: morphStep v := by
-  obtain ⟨w, rfl⟩ := h
-  exact ⟨morphStep w, (step_append _ _).symm⟩
-
-private theorem word_prefix_succ (m : ℕ) : word m <+: word (m + 1) := by
-  induction m with
-  | zero => exact ⟨[false, true], rfl⟩
-  | succ m ih =>
-      rw [word_succ (m + 1), word_succ m]
-      exact step_prefix (by simpa only [word_succ m] using ih)
-
-private theorem word_prefix {m n : ℕ} (h : m ≤ n) : word m <+: word n := by
-  induction h with
-  | refl => exact ⟨[], List.append_nil _⟩
-  | step _ ih => exact ih.trans (word_prefix_succ _)
-
-private theorem step_length (v : List Bool) : 2 * v.length ≤ (morphStep v).length := by
-  induction v with
-  | nil => simp
-  | cons b v ih =>
-      rw [step_cons, List.length_append]
-      cases b <;> simp [image] <;> omega
-
-private theorem word_length (m : ℕ) : m + 1 ≤ (word m).length := by
-  induction m with
+lemma long (n : ℕ) : n+1 ≤ (word n).length := by
+  have g (w : List Bool) : 2*w.length ≤ (morphStep w).length := by
+    induction w with
+    | nil => simp
+    | cons b w ih => cases b <;> simp [morphStep] at ih ⊢ <;> omega
+  induction n with
   | zero => decide
-  | succ m ih =>
-      have h := step_length (word m)
-      rw [word_succ]
-      omega
+  | succ n ih => rw [step]; have := g (word n); omega
 
-private theorem getD_prefix {u v : List Bool} (hp : u <+: v) {k : ℕ}
-    (hk : k < u.length) : u.getD k true = v.getD k true := by
-  simpa only [List.getElem_eq_getD true] using hp.getElem hk
+lemma pref {i j : ℕ} (h : i≤j) : (word i).IsPrefix (word j) := by
+  have p (n : ℕ) : (word n).IsPrefix (word (n+1)) := by
+    induction n with
+    | zero => exact ⟨[false,true],rfl⟩
+    | succ n ih =>
+      obtain ⟨v,e⟩ := ih
+      refine ⟨morphStep v,?_⟩
+      conv_rhs => rw [step (n+1),← e]
+      rw [step n]
+      simp [morphStep]
+  induction h with
+  | refl => exact List.prefix_refl _
+  | step _ ih => exact ih.trans (p _)
 
-private theorem word_agrees (m k : ℕ) (hk : k < (word m).length) :
-    (word m).getD k true = fixedPoint k := by
-  change (word m).getD k true = (word (k + 1)).getD k true
-  rcases le_total m (k + 1) with h | h
-  · exact getD_prefix (word_prefix h) hk
-  · exact (getD_prefix (word_prefix h) (by have := word_length (k + 1); omega)).symm
+abbrev Z (k : ℕ) := fixedPoint k = false
 
-private theorem word_final (m : ℕ) : ∃ u, word m = u ++ [true] := by
-  induction m with
-  | zero => exact ⟨[], rfl⟩
-  | succ m ih =>
-      obtain ⟨u, hu⟩ := ih
-      refine ⟨morphStep u ++ [true, false], ?_⟩
-      rw [word_succ, hu, step_append, List.append_assoc]
-      rfl
+lemma mark (k : ℕ) : ok (fixedPoint k) ((Nat.count Z k:ℝ)*(2+r)-k) := by
+  let w := word (k+1)
+  have e : k<w.length := by have := long (k+1); unfold w; omega
+  have c (i : ℕ) (hi : i ≤ k) : (w.take i).count false = Nat.count Z i := by
+    induction i with
+    | zero => rfl
+    | succ i ih =>
+      have e' : i<w.length := by omega
+      have a : w[i] = fixedPoint i := by
+        have u : i < (word (i+1)).length := by have := long (i+1); omega
+        change _ = (word (i+1)).getD i true
+        rw [List.getD_eq_getElem?_getD,List.getElem?_eq_getElem u]
+        exact ((pref (show i+1≤k+1 by omega)).getElem u).symm
+      rw [List.take_succ_eq_append_getElem e',List.count_append,ih (by omega),a,Nat.count_succ]
+      rcases Bool.eq_false_or_eq_true (fixedPoint i) with v|v <;> simp [Z,v]
+  have v := read w _ (scanned _) k e
+  rw [c k le_rfl,zero_add] at v
+  exact v
 
-private abbrev zeroAt (k : ℕ) : Prop := fixedPoint k = false
+lemma inf : (Set.ofPred Z).Infinite := by
+  classical
+  intro h
+  let m := h.toFinset.card
+  let k := 4*m+6
+  have b : (Nat.count Z k : ℝ) ≤ m := by exact_mod_cast Nat.count_le_card h k
+  have p := mark k
+  have u := bounds.2.1
+  have t := Nat.cast_nonneg (α:=ℝ) (Nat.count Z k)
+  unfold ok at p
+  split at p <;> dsimp [k] at * <;> push_cast at * <;> nlinarith
 
-private theorem zeros_infinite : (Set.ofPred zeroAt).Infinite := by
-  apply Set.infinite_of_forall_exists_gt
-  intro n
-  obtain ⟨u, hu⟩ := word_final (n + 2)
-  let k := (morphStep u).length + 1
-  have hw : word (n + 3) = (morphStep u ++ [true]) ++ false :: [true] := by
-    rw [show n + 3 = (n + 2) + 1 by omega, word_succ, hu, step_append, List.append_assoc]
-    rfl
-  have hl : (word (n + 3)).length = k + 2 := by
-    simp [hw, k]
-  have hlarge := word_length (n + 3)
-  have hget : (word (n + 3)).getD k true = false := by
-    rw [hw, List.getD_eq_getElem?_getD, List.getElem?_append_right (by simp [k])]
-    simp [k]
-  exact ⟨k, (word_agrees _ k (by omega)).symm.trans hget, by omega⟩
-
-private theorem score_take (m k : ℕ) (hk : k ≤ (word m).length) :
-    score ((word m).take k) = (Nat.count zeroAt k : ℝ) * (2 + r) - (k : ℝ) := by
-  induction k with
-  | zero => simp [score]
-  | succ k ih =>
-      have hlt : k < (word m).length := by omega
-      have hget : (word m)[k] = fixedPoint k :=
-        (List.getElem_eq_getD true).trans (word_agrees m k hlt)
-      rw [List.take_succ_eq_append_getElem hlt, score_append, ih (by omega),
-        hget, Nat.count_succ]
-      rcases Bool.eq_false_or_eq_true (fixedPoint k) with h | h <;>
-        simp [zeroAt, h, score, weight] <;> ring
-
-end A026364Proof
-
-open A026364Proof OMA.S_oeis_a026364 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a026364.main := by
-  intro n hn
-  let k := Nat.nth zeroAt (n - 1)
-  have hz : fixedPoint k = false := Nat.nth_mem_of_infinite zeros_infinite _
-  have hcount : Nat.count zeroAt k + 1 = n := by
-    rw [Nat.count_nth_of_infinite zeros_infinite (n - 1)]
-    omega
-  have hk : k < (word (k + 1)).length := by
-    have h := word_length (k + 1)
-    omega
-  have hget : (word (k + 1))[k] = false := by
-    exact (List.getElem_eq_getD true).trans ((word_agrees _ k hk).trans hz)
-  have hsplit : word (k + 1) = (word (k + 1)).take k ++ false :: (word (k + 1)).drop (k + 1) := by
-    have h := (List.take_append_drop k (word (k + 1))).symm
-    rwa [List.drop_eq_getElem_cons hk, hget] at h
-  have hb := word_bounds (k + 1) _ _ false hsplit
-  simp only [before, Bool.false_eq_true, if_false] at hb
-  rw [score_take (k + 1) k hk.le] at hb
-  rify at hcount
-  rw [show a n = k + 1 from rfl, Nat.cast_add, Nat.cast_one, ← hcount, show Real.sqrt 3 = r from rfl]
-  constructor <;> linarith [hb.1, hb.2, r_lt_two]
+  rintro (_|n) hn
+  · omega
+  let k := Nat.nth Z n
+  have b : fixedPoint k = false := Nat.nth_mem_of_infinite inf n
+  have p := mark k
+  have e : Nat.count Z k = n := Nat.count_nth_of_infinite inf n
+  simp only [ok,b,Bool.false_eq_true,if_false,e] at p
+  rw [show a (n+1) = k+1 from rfl]
+  push_cast
+  obtain ⟨lo,hi,_⟩ := bounds
+  unfold r at *
+  constructor <;> linarith

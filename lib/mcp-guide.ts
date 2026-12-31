@@ -5,7 +5,7 @@
  */
 import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, CS_ENABLED, PHYSICS_ENABLED } from "@/lib/flags";
 import { mcpWriteOn } from "@/lib/mcp-flag";
-import { MORE_FORMS, MORE_PROMPTS, MORE_TEMPLATES, morePrompt, moreResources, readMore, waits } from "@/lib/mcp-more-prompts";
+import { MORE_FORMS, MORE_PROMPTS, MORE_TEMPLATES, morePrompt, moreResources, readMore, stopClock, waits } from "@/lib/mcp-more-prompts";
 import { CONSENT, COSTS, PUBLISHED } from "@/lib/mcp-result";
 import { SITE } from "@/lib/site";
 
@@ -217,8 +217,15 @@ const FORMS: Record<string, [RegExp, string]> = {
   handle: [/^[A-Za-z0-9][A-Za-z0-9-]{0,38}$/, "a GitHub handle, without @"],
   max_problems: [/^([1-9]|[1-4]\d|50)$/, "a whole number from 1 to 50"],
   // (18h30, 18h: a time of day as the French write it, from 13h on only. 2h was always "two hours from now", and 2h30 could be either: refused)
-  stop_at: [/^(([01]?\d|2[0-3]):[0-5]\d|(1[3-9]|2[0-3])h([0-5]\d)?|(0?[1-9]|1[0-2])(:[0-5]\d)?[aApP][mM]|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d|[1-9]\d{0,2}m|([1-9]|1[0-2]|24)h)$/, "a local time such as 18:30, 18h30, 3am or 2026-12-31T18:30, or a duration such as 45m or 2h (13h to 23h: time of day; 1h to 12h, 24h: from now)"],
+  stop_at: [/^(([01]?\d|2[0-3]):[0-5]\d|(1[3-9]|2[0-3])h([0-5]\d)?|(0?[1-9]|1[0-2])(:[0-5]\d)?[aApP][mM]|\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])T([01]\d|2[0-3]):[0-5]\d|[1-9]\d{0,2}m|([1-9]|1[0-2]|24)h)$/, "a local time such as 18:30, 18h30, 3am or 2026-12-31T18:30, or a duration such as 45m or 2h (13h to 23h: time of day; 1h to 12h, 24h: from now). No time zone"],
   area: [/^\p{L}[\p{L}\d &(),/_-]{0,79}$/u, "open, unformalized or the name of a field, at most 80 letters"],
+};
+/** 2027-02-29 and 2026-04-31 have the form of a day and are none: a stop time on one would be read as some other day. */
+const realDay = (s: string): boolean => {
+  const m = /^(\d{4})-(\d\d)-(\d\d)T/.exec(s);
+  if (!m) return true;
+  const d = new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+  return d.getUTCMonth() === Number(m[2]) - 1 && d.getUTCDate() === Number(m[3]);
 };
 export function getPrompt(name: unknown, args: unknown): { description: string; messages: { role: "user"; content: { type: "text"; text: string } }[] } | { error: string } {
   const p = PROMPTS.find((x) => x.name === name);
@@ -230,11 +237,12 @@ export function getPrompt(name: unknown, args: unknown): { description: string; 
     if (v === null || v === "" || v === "-") continue;
     const s = typeof v === "number" ? String(v) : v, [form, what] = FORMS[k];
     if (typeof s !== "string" || !form.test(s)) return { error: `Invalid params: ${k} must be ${what}` };
+    if (k === "stop_at" && !realDay(s)) return { error: `Invalid params: stop_at names a day that does not exist (${s.slice(0, 10)})` };
     a[k] = s;
   }
   const left = p.arguments.find((x) => x.required && !a[x.name]);
   if (left) return { error: `Invalid params: ${left.name} is required` };
-  const wish: Wish = { id: a.id, handle: a.handle, area: a.area?.replaceAll("_", " "), max: a.max_problems ? Number(a.max_problems) : undefined, stopAt: a.stop_at?.replace(/^(1[3-9]|2[0-3])h(\d\d)?$/, (_, h, m = "00") => `${h}:${m}`) };
+  const wish: Wish = { id: a.id, handle: a.handle, area: a.area?.replaceAll("_", " "), max: a.max_problems ? Number(a.max_problems) : undefined, stopAt: stopClock(a.stop_at) };
   const text = p.name === "check_my_submissions"
     ? `Call lts_submission_status with handle ${a.handle}. Tell me what was accepted, what is waiting and what was refused, with the reason, and what I should do about each refusal.`
     : morePrompt(p.name, a, loopText) ?? loopText(wish, p.name === "solve_one_problem");

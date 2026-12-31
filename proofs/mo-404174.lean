@@ -1,173 +1,190 @@
 import OMAStatements.S_mo_404174
 
-open OMA.S_mo_404174 Matrix Complex
+open OMA.S_mo_404174 Complex
+namespace InvariantForms
+noncomputable section
+
 private abbrev M := Matrix (Fin 2) (Fin 2) ℂ
-private def e : M := !![I, 0; 0, -I]
-private def f : M := !![0, 1; -1, 0]
-private def h : M := !![0, I; I, 0]
-private noncomputable def g : M := !![(1+I)/2, (1+I)/2; (-1+I)/2, (1-I)/2]
+private abbrev Form := LinearMap.BilinForm ℝ M
 
-private theorem es : IsSu2 e := by
+private def U : M := !![I, 0; 0, -I]
+private def V : M := !![0, 1; -1, 0]
+private def W : M := !![0, I; I, 0]
+
+-- The unit quaternion (1 + i + j + k)/2 cycles the three directions.
+private def R : M :=
+  !![(1 + I) / 2, (1 + I) / 2; (-1 + I) / 2, (1 - I) / 2]
+
+private theorem hu : IsSu2 U := by
   constructor
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [e, conjTranspose_apply]
-  · simp [e, Matrix.trace, Fin.sum_univ_two]
-private theorem fs : IsSu2 f := by
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [U]
+  · simp [U, Matrix.trace, Fin.sum_univ_two]
+
+private theorem hv : IsSu2 V := by
   constructor
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [f, conjTranspose_apply]
-  · simp [f, Matrix.trace, Fin.sum_univ_two]
-private theorem hs : IsSu2 h := by
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [V]
+  · simp [V, Matrix.trace, Fin.sum_univ_two]
+
+private theorem hw : IsSu2 W := by
   constructor
-  · ext i j
-    fin_cases i <;> fin_cases j <;> simp [h, conjTranspose_apply]
-  · simp [h, Matrix.trace, Fin.sum_univ_two]
+  · ext i j; fin_cases i <;> fin_cases j <;> simp [W]
+  · simp [W, Matrix.trace, Fin.sum_univ_two]
 
-private theorem e_mem : e ∈ specialUnitaryGroup (Fin 2) ℂ := by
-  rw [mem_specialUnitaryGroup_iff, mem_unitaryGroup_iff]
+private theorem unitU : U ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ := by
+  rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff]
   constructor
-  · ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [e, Matrix.mul_apply, Fin.sum_univ_two, star_eq_conjTranspose, conjTranspose_apply, Matrix.one_apply]
-  · simp [e, Matrix.det_fin_two]
+  · ext i j; fin_cases i <;> fin_cases j <;>
+      simp [U, Matrix.mul_apply, Fin.sum_univ_two, Matrix.star_eq_conjTranspose]
+  · simp [U, Matrix.det_fin_two]
 
-private theorem gm : g ∈ specialUnitaryGroup (Fin 2) ℂ := by
-  rw [mem_specialUnitaryGroup_iff, mem_unitaryGroup_iff]
+private theorem unitR : R ∈ Matrix.specialUnitaryGroup (Fin 2) ℂ := by
+  rw [Matrix.mem_specialUnitaryGroup_iff, Matrix.mem_unitaryGroup_iff]
   constructor
-  · ext i j
-    fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-      norm_num [g, Matrix.mul_apply, Fin.sum_univ_two, star_eq_conjTranspose, conjTranspose_apply,
-        Matrix.one_apply, Complex.mul_re, Complex.mul_im, Complex.div_re, Complex.div_im, Complex.normSq_apply]
-  · apply Complex.ext <;>
-    norm_num [g, Matrix.det_fin_two, Complex.mul_re, Complex.mul_im, Complex.div_re, Complex.div_im, Complex.normSq_apply]
+  · ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+      norm_num [map_ofNat, R, Matrix.mul_apply, Fin.sum_univ_two, Matrix.one_apply, Matrix.star_eq_conjTranspose,
+        Complex.div_re, Complex.div_im, Complex.normSq_apply]
+  · apply Complex.ext <;> norm_num [R, Matrix.det_fin_two, Complex.div_re, Complex.div_im,
+      Complex.normSq_apply]
 
-private theorem ee : e * e * star e = e := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [e, Matrix.mul_apply, Fin.sum_univ_two, star_eq_conjTranspose, conjTranspose_apply]
-private theorem ef : e * f * star e = -f := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [e, f, Matrix.mul_apply, Fin.sum_univ_two, star_eq_conjTranspose, conjTranspose_apply]
-private theorem eh : e * h * star e = -h := by
-  ext i j
-  fin_cases i <;> fin_cases j <;>
-    simp [e, h, Matrix.mul_apply, Fin.sum_univ_two, star_eq_conjTranspose, conjTranspose_apply]
+private theorem actUU : U * U * star U = U := by
+  ext i j; fin_cases i <;> fin_cases j <;>
+    norm_num [U, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.star_eq_conjTranspose]
 
-private theorem ge : g * e * star g = f := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    norm_num [g, e, f, Matrix.mul_apply, Fin.sum_univ_two, star_eq_conjTranspose, conjTranspose_apply,
-      Complex.mul_re, Complex.mul_im, Complex.div_re, Complex.div_im, Complex.normSq_apply]
-private theorem gf : g * f * star g = h := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    norm_num [g, f, h, Matrix.mul_apply, Fin.sum_univ_two, star_eq_conjTranspose, conjTranspose_apply,
-      Complex.mul_re, Complex.mul_im, Complex.div_re, Complex.div_im, Complex.normSq_apply]
-private theorem gh : g * h * star g = e := by
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    norm_num [g, h, e, Matrix.mul_apply, Fin.sum_univ_two, star_eq_conjTranspose, conjTranspose_apply,
-      Complex.mul_re, Complex.mul_im, Complex.div_re, Complex.div_im, Complex.normSq_apply]
+private theorem actUV : U * V * star U = -V := by
+  ext i j; fin_cases i <;> fin_cases j <;>
+    norm_num [U, V, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.star_eq_conjTranspose]
 
-private def a (X : M) := (X 0 0).im
-private def b (X : M) := (X 0 1).re
-private def d (X : M) := (X 0 1).im
+private theorem actRU : R * U * star R = V := by
+  ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    norm_num [map_ofNat, R, U, V, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.star_eq_conjTranspose, Complex.div_re, Complex.div_im, Complex.normSq_apply]
 
-private theorem decomp (X : M) (s : IsSu2 X) : X = a X • e + b X • f + d X • h := by
-  have p := congrArg (fun A : M => (A 0 0).re) s.1
-  have q := congrArg (fun A : M => (A 0 1).re) s.1
-  have r := congrArg (fun A : M => (A 0 1).im) s.1
-  have t := congrArg Complex.re s.2
-  have u := congrArg Complex.im s.2
-  simp [conjTranspose_apply, Matrix.trace, Fin.sum_univ_two] at p q r t u
-  ext i j
-  fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
-    simp [a,b,d,e,f,h,Complex.smul_re,Complex.smul_im] <;> linarith
+private theorem actRV : R * V * star R = W := by
+  ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    norm_num [map_ofNat, R, V, W, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.star_eq_conjTranspose, Complex.div_re, Complex.div_im, Complex.normSq_apply]
 
-private noncomputable def T : LinearMap.BilinForm ℝ M :=
-  LinearMap.mk₂' ℝ ℝ (fun X Y => -(X*Y).trace.re)
-    (by intros; simp [Matrix.add_mul, Matrix.trace_add]; ring)
-    (by intros; simp [Matrix.smul_mul, Matrix.trace_smul, Complex.smul_re] <;> ring)
-    (by intros; simp [Matrix.mul_add, Matrix.trace_add]; ring)
-    (by intros; simp [Matrix.mul_smul, Matrix.trace_smul, Complex.smul_re] <;> ring)
+private theorem actRW : R * W * star R = U := by
+  ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    norm_num [map_ofNat, R, W, U, Matrix.mul_apply, Fin.sum_univ_two,
+      Matrix.star_eq_conjTranspose, Complex.div_re, Complex.div_im, Complex.normSq_apply]
 
-private theorem tv (X Y : M) (sx : IsSu2 X) (sy : IsSu2 Y) :
-    T X Y = 2 * (a X * a Y + b X * b Y + d X * d Y) := by
-  change -(X*Y).trace.re = _
-  conv_lhs => rw [decomp X sx, decomp Y sy]
-  simp [e,f,h,Matrix.trace, Fin.sum_univ_two, Matrix.mul_apply,
-    Complex.mul_re, Complex.mul_im, Complex.smul_re, Complex.smul_im]
+private def metric (k : ℝ) : Form where
+  toFun X := {
+    toFun := fun Y => -(X * Y).trace.re + k * (X 0 0).im * (Y 0 0).im
+    map_add' := by
+      intro Y Z
+      simp [mul_add]
+      ring
+    map_smul' := by
+      intro t Y
+      simp [Complex.real_smul]
+      ring }
+  map_add' := by
+    intro X Y
+    apply LinearMap.ext
+    intro Z
+    simp [add_mul]
+    ring
+  map_smul' := by
+    intro t X
+    apply LinearMap.ext
+    intro Y
+    simp [Complex.real_smul]
+    ring
+
+private theorem metric_apply (k : ℝ) (X Y : M) :
+    metric k X Y = -(X * Y).trace.re + k * (X 0 0).im * (Y 0 0).im := rfl
+
+private theorem coords (X : M) (h : IsSu2 X) :
+    ∃ a b c : ℝ, X = a • U + b • V + c • W := by
+  refine ⟨(X 0 0).im, (X 0 1).re, (X 0 1).im, ?_⟩
+  have d := congrArg re (congrFun (congrFun h.1 0) 0)
+  have e := congrFun (congrFun h.1 0) 1
+  have f := congrArg re e
+  have g := congrArg im e
+  have t := congrArg re h.2
+  have u := congrArg im h.2
+  simp [Matrix.trace, Fin.sum_univ_two] at d f g t u
+  ext i j; fin_cases i <;> fin_cases j <;> apply Complex.ext <;>
+    simp [U, V, W, Complex.real_smul] <;> linarith
+
+private theorem value (a b c x y z : ℝ) :
+    -((a • U + b • V + c • W) * (x • U + y • V + z • W)).trace.re =
+      2 * (a * x + b * y + c * z) := by
+  simp [Matrix.trace, Fin.sum_univ_two, U, V, W, Complex.real_smul]
   ring
 
-private noncomputable def W : LinearMap.BilinForm ℝ M :=
-  LinearMap.mk₂' ℝ ℝ (fun X Y => 2*a X*a Y + b X*b Y + d X*d Y)
-    (by intros; simp [a,b,d]; ring)
-    (by intros; simp [a,b,d,Complex.smul_re,Complex.smul_im]; ring)
-    (by intros; simp [a,b,d]; ring)
-    (by intros; simp [a,b,d,Complex.smul_re,Complex.smul_im]; ring)
-
-private theorem nz (X : M) (sx : IsSu2 X) (nx : X ≠ 0) :
-    a X ≠ 0 ∨ b X ≠ 0 ∨ d X ≠ 0 := by
-  by_contra! k
-  apply nx
-  rw [decomp X sx, k.1, k.2.1, k.2.2]
-  simp
-
-theorem OMA.solution : type_of% @OMA.S_mo_404174.main := by
-  refine ⟨⟨W, ⟨?_, ?_⟩, ?_⟩, ⟨T, ⟨?_, ?_⟩, ?_⟩, ?_⟩
+private theorem inner_metric (k : ℝ) (hk : 0 ≤ k) : IsInner (metric k) := by
+  constructor
   · intro X Y
-    change 2*a X*a Y + b X*b Y + d X*d Y = 2*a Y*a X + b Y*b X + d Y*d X
+    rw [metric_apply, metric_apply, Matrix.trace_mul_comm]
     ring
-  · intro X sx nx
-    change 0 < 2*a X*a X + b X*b X + d X*d X
-    rcases nz X sx nx with k | k | k <;> nlinarith [sq_nonneg (a X), sq_nonneg (b X),
-      sq_nonneg (d X), sq_pos_of_ne_zero k]
-  · intro inv
-    have p := inv g gm e e es es
-    rw [ge] at p
-    change 2*a f*a f + b f*b f + d f*d f = 2*a e*a e + b e*b e + d e*d e at p
-    norm_num [a,b,d,e,f] at p
-  · intro X Y
-    change -(X*Y).trace.re = -(Y*X).trace.re
-    rw [Matrix.trace_mul_comm X Y]
-  · intro X sx nx
-    rw [tv X X sx sx]
-    rcases nz X sx nx with k | k | k <;> nlinarith [sq_nonneg (a X), sq_nonneg (b X),
-      sq_nonneg (d X), sq_pos_of_ne_zero k]
-  · intro U hu X Y sx sy
-    have u := mem_specialUnitaryGroup_iff.mp hu
-    have p := mem_unitaryGroup_iff.mp u.1
-    have q := mem_unitaryGroup_iff'.mp u.1
-    change -((U*X*star U)*(U*Y*star U)).trace.re = -(X*Y).trace.re
-    congr 2
-    calc
-      ((U*X*star U)*(U*Y*star U)).trace = (U*X*(star U*U)*Y*star U).trace := by simp only [Matrix.mul_assoc]
-      _ = (U*(X*Y)*star U).trace := by rw [q]; simp [Matrix.mul_assoc]
-      _ = (X*Y).trace := by rw [Matrix.trace_mul_comm (U * (X * Y)) (star U), ← Matrix.mul_assoc, q, one_mul]
-  · intro B bi inv
-    have p := inv e e_mem e f es fs
-    rw [ee, ef] at p
-    have q := inv e e_mem e h es hs
-    rw [ee, eh] at q
-    have r := inv g gm e f es fs
-    rw [ge, gf] at r
-    have s := inv g gm e e es es
-    rw [ge] at s
-    have t := inv g gm f f fs fs
-    rw [gf] at t
-    have p0 : B e f = 0 := by simp at p; linarith
-    have q0 : B e h = 0 := by simp at q; linarith
-    have r0 : B f h = 0 := r.trans p0
-    have en : e ≠ 0 := by
-      intro k
-      have z := congrArg (fun A : M => (A 0 0).im) k
-      norm_num [e] at z
-    refine ⟨B e e / 2, by linarith [bi.2 e es en], ?_⟩
-    intro X Y sx sy
-    have v := tv X Y sx sy
-    change -(X*Y).trace.re = _ at v
-    rw [v]
-    conv_lhs => rw [decomp X sx, decomp Y sy]
-    simp [p0,q0,r0, ← bi.1 e f, ← bi.1 e h, ← bi.1 f h, ← s, ← t]
-    <;> ring
+  intro X h hn
+  have pos : 0 < -(X * X).trace.re := by
+    obtain ⟨a, b, c, rfl⟩ := coords X h
+    rw [value]
+    have hsum : 0 < a * a + b * b + c * c := by
+      by_contra! he
+      have ha : a = 0 := by nlinarith [sq_nonneg a, sq_nonneg b, sq_nonneg c]
+      have hb : b = 0 := by nlinarith [sq_nonneg b, sq_nonneg c]
+      have hc : c = 0 := by nlinarith [sq_nonneg c]
+      exact hn (by simp [ha, hb, hc])
+    exact mul_pos (by norm_num) hsum
+  rw [metric_apply, mul_assoc]
+  exact add_pos_of_pos_of_nonneg pos (mul_nonneg hk (mul_self_nonneg _))
+
+private theorem invariant : AdInv (metric 0) := by
+  intro g hg X Y _ _
+  have hg' := Matrix.mem_unitaryGroup_iff'.mp (Matrix.mem_specialUnitaryGroup_iff.mp hg).1
+  have h : g * X * star g * (g * Y * star g) = g * (X * Y) * star g := by
+    rw [← mul_assoc, ← mul_assoc, mul_assoc (g * X) (star g), hg', mul_one, mul_assoc g X]
+  simp only [metric_apply, zero_mul, add_zero, h, Matrix.trace_mul_cycle g (X * Y) (star g),
+    hg', one_mul]
+
+private theorem not_invariant : ¬ AdInv (metric 1) := by
+  intro h
+  have he := h R unitR U U hu hu
+  rw [actRU, metric_apply, metric_apply] at he
+  norm_num [V, U, Matrix.trace, Fin.sum_univ_two, Matrix.mul_apply] at he
+
+private theorem classify (B : Form) (h : IsInner B) (hi : AdInv B) :
+    ∃ c : ℝ, 0 < c ∧ ∀ X Y, IsSu2 X → IsSu2 Y → B X Y = c * (-(X * Y).trace.re) := by
+  have nu : U ≠ 0 := by
+    intro he
+    have := congrFun (congrFun he 0) 0
+    simp [U] at this
+  have uv : B U V = 0 := by
+    have he := hi U unitU U V hu hv
+    rw [actUU, actUV, map_neg] at he
+    linarith
+  have vw := hi R unitR U V hu hv
+  rw [actRU, actRV, uv] at vw
+  have wu := hi R unitR V W hv hw
+  rw [actRV, actRW, vw] at wu
+  have vu := (h.1 V U).trans uv
+  have wv := (h.1 W V).trans vw
+  have uw := (h.1 U W).trans wu
+  have vv := hi R unitR U U hu hu
+  rw [actRU] at vv
+  have ww := hi R unitR V V hv hv
+  rw [actRV, vv] at ww
+  refine ⟨B U U / 2, half_pos (h.2 U hu nu), ?_⟩
+  intro X Y hx hy
+  obtain ⟨a, b, c, rfl⟩ := coords X hx
+  obtain ⟨x, y, z, rfl⟩ := coords Y hy
+  rw [value]
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul,
+    uv, vu, vw, wv, wu, uw, vv, ww]
+  ring
+
+end
+end InvariantForms
+
+open InvariantForms
+
+theorem OMA.solution : type_of% @OMA.S_mo_404174.main :=
+  ⟨⟨metric 1, inner_metric 1 zero_le_one, not_invariant⟩,
+   ⟨metric 0, inner_metric 0 le_rfl, invariant⟩, classify⟩

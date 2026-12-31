@@ -4,7 +4,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { desk, route, rpc, switches, tool } from "./mcp_stub.mjs";
+import { desk, door, route, rpc, switches, tool } from "./mcp_stub.mjs";
+import { clearDesk } from "./mcp_more_stub.mjs";
+door.store = clearDesk();
 
 switches("1", "0");
 console.error = () => {};

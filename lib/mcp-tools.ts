@@ -59,7 +59,7 @@ export const MCP_TOOLS = [
   {
     name: "lts_get_problem",
     title: "Read a problem",
-    description: "A mathematics problem or a step of a split one (<id>.R<n>.H<k>): statement, Lean source, outcome (what its accepted proof counts as; null: no proof known), review, prize, skeletons (none, with settledOnMain, when its proof is on main). takeable: whether the desk hands it out now (reason). Steps only with include_steps, 25 per call (steps_after: its next_steps_after). Read-only.",
+    description: "Read a math problem or step (<id>.R<n>.H<k>), its statement, Lean source, outcome (what the proof counts as, null: no proof known), review, prize and skeletons (null if settledOnMain). takeable says whether the desk offers it now. If null, takeableUnknown gives one reason (code and note). Use include_steps for 25 steps per page, then steps_after with next_steps_after. Read-only.",
     inputSchema: {
       type: "object",
       properties: {
@@ -189,22 +189,28 @@ async function solvedMarks() {
  * reported as solved elsewhere (but for one that only needs to be stated: the desk leases it). null: a list was not read. Leases are not looked at.
  * solved: with those proved on main (lib/onmainset.ts solvedWithMain), whose credit can come later.
  */
-export async function canTake(solved: ReadonlySet<string> | null, stops?: Awaited<ReturnType<typeof deskStops>>) {
-  const unread: string[] = [], [{ getPending, pendingListed }, { reportsOpen }] = await Promise.all([import("@/lib/pendingprs"), import("@/lib/mcp-more")]);
+export async function canTake(solved: ReadonlySet<string> | null, stops?: Awaited<ReturnType<typeof deskStops>>, unread: string[] = []) {
+  const [{ getPending, pendingListed }, { reportsOpen }] = await Promise.all([import("@/lib/pendingprs"), import("@/lib/mcp-more")]);
   const [stopped, pending, reports] = await Promise.all([stops ?? deskStops(), getPending().catch(() => null), reportsOpen(unread)]);
   const listed = !!pending && pendingListed();   // (without the merger's list the map holds only the desk's own events)
+  if (!listed) unread.push("open pull requests and recent submissions");
   return (p: { id: string; kind: string }): boolean | null =>
     solved?.has(p.id) || stopped(p) || pending?.has(p.id) || (p.kind !== "unformalized" && !!reports && Object.hasOwn(reports, p.id)) ? false : solved && listed && reports ? true : null;
 }
 /** Why canTake says false of one that has no proof and is not stopped. */
 const waitingOr = async (id: string) => ((await (await import("@/lib/pendingprs")).getPending()).has(id) ? "A proof of it is waiting already." : "Someone reported a solution published elsewhere (lts_prior_work gives the link).");
 /** The same for one step without a proof of its own: the desk refuses it as well when a problem or step above it, or its other listing, is settled. */
-async function stepTake(id: string, unread: boolean): Promise<Obj> {
-  const [{ getSolvedKeptWhere }, { stepAncestors }, { twinOf }, can] = await Promise.all([import("@/lib/db"), import("@/lib/steps"), import("@/lib/taken-core"), canTake(new Set())]);
+async function stepTake(id: string, unread: boolean, issues: string[]): Promise<Obj> {
+  const [{ getSolvedKeptWhere, solvedAsOf }, { stepAncestors }, { twinOf }, can] = await Promise.all([import("@/lib/db"), import("@/lib/steps"), import("@/lib/taken-core"), canTake(new Set(), undefined, issues)]);
   const above = new Set(stepAncestors(id).flatMap((x) => [x, twinOf(x) ?? x])), rows = await getSolvedKeptWhere((x) => above.has(x));
   if (rows?.length) return { takeable: false, reason: `${rows[0].problem_id}, above this step, is settled already.` };
+  // A dated ancestor list cannot rule out a closure through other steps (lib/deskclosed.ts).
   const now = can({ id, kind: "step" });
-  return now === false ? { takeable: false, reason: await waitingOr(id) } : unread || !rows || now === null ? { takeable: null, takeableMeans: CAN } : { takeable: now };
+  if (now === false) return { takeable: false, reason: await waitingOr(id) };
+  const late = !unread && rows && solvedAsOf(rows);
+  if (!rows) issues.push("accepted proofs");
+  if (late) issues.push("late step");
+  return unread || !rows || late || now === null ? { takeable: null, takeableMeans: CAN } : { takeable: now };
 }
 /** A source called "(not formalized)" came without Lean statements. One that has its statement by now is not shown under that name; spelt() takes both. */
 const BARE = " (not formalized)", STATED = " (stated in Lean here)";
@@ -250,6 +256,13 @@ function intIn(v: unknown, min: number, max: number): number | null | undefined 
 
 /** Why the desk refuses a problem that is not solved (app/api/desk/next), even by name, and the problem that replaces it. null: it does not.
  * (A problem without a Lean statement is handed out to be stated: a flag on a statement does not stop that.) */
+/** Whether a statement is one nobody has read against its source: the desk hands it out by name only, so no list of ours proposes it
+ *  (lts_pick_for_budget, lts_what_now). Its steps follow it. Asking for it by name, and taking it, still work. */
+export async function byNameOnly(): Promise<(id: string) => boolean> {
+  const { handoutStop } = await import("@/lib/handoutstop");
+  return (id) => handoutStop(id)?.kind === "unread";
+}
+
 export async function deskStops(): Promise<(p: { id: string; kind?: unknown }) => { reason: string; correctedBy?: string } | null> {
   const [{ statementUnderReview }, { handoutStop, stopText }, { statementCorrections }, { withdrawnFrom }] = await Promise.all([import("@/lib/outcome"), import("@/lib/handoutstop"), import("@/lib/statement-corrections"), import("@/lib/withdrawn")]);
   return (p) => {
@@ -299,7 +312,7 @@ function fromForeignPage(headers: Headers): boolean {
 }
 
 /** The tools that read a problem, search or ask the desk for each call: a lower limit (lib/mcp-limit.ts). Never a beat or a release. */
-const COSTLY = new Set(["lts_find_problems", "lts_get_problem", "lts_next_problems", "lts_get_workspace", "lts_submission_status", "lts_claim_problem", "lts_submit_proof"]);
+const COSTLY = new Set(["lts_find_problems", "lts_get_problem", "lts_next_problems", "lts_get_workspace", "lts_submission_status", "lts_claim_problem", "lts_submit_proof", "lts_report_problem"]);
 
 export async function callTool(name: string, args: unknown, ctx: ToolCtx = { headers: new Headers(), bytes: 0 }): Promise<ToolResult> {
   const tool = toolOf(name);
@@ -447,8 +460,37 @@ async function findProblems(a: Obj): Promise<ToolResult> {
   });
 }
 
+/** One actionable reason for a null detail. Keep the existing coverage fields separate and never copy raw failures. */
+function takeableUnknown(issues: string[], paused: boolean, step: boolean) {
+  if (issues.includes("proofs on main")) return { code: "main_unavailable", note: "The proof index is unavailable or out of date." };
+  if (issues.includes("reductions on main")) return { code: "split_index_unavailable", note: "The index could not confirm whether this problem has been split." };
+  if (issues.includes("accepted proofs")) return { code: "proofs_unavailable", note: "The accepted proof list could not be read." };
+  if (issues.includes("files waiting at the site")) return { code: "queue_incomplete", note: "The proof queue check was incomplete." };
+  if (issues.includes("open pull requests and recent submissions")) return { code: "pending_incomplete", note: "The check for open pull requests and recent submissions was incomplete." };
+  if (issues.includes("reports of solutions elsewhere")) return { code: "reports_unavailable", note: "Reports of solutions published elsewhere could not be read." };
+  if (issues.includes("late step") || (paused && step)) return { code: "step_late", note: "The accepted proof list is too old to check this step. Wait for it to refresh." };
+  if (paused) return { code: "split_late", note: "This problem or its other listing has steps. The accepted proof list is too old to tell whether they settled it." };
+  return { code: "incomplete", note: "Availability could not be confirmed. Check again before starting." };
+}
+
+/** Apply the shortlist check only to an actual result, never during a catalogue scan. */
+async function checkedProblem(id: string, data: Obj, issues: string[]): Promise<ToolResult> {
+  if (data.takeable === false) return ok(data);
+  const { eligibility, COVERAGE } = await import("@/lib/mcp-eligibility");
+  const unread: string[] = [];
+  const { taken, observedAt, paused } = await eligibility([id], undefined, unread, [], !!data.asOf);
+  const wait = taken[id], split = !!data.asOf && Number(data.stepsTotal) > 0;
+  const takeable = wait ? false : unread.length || split || paused.has(id) ? null : data.takeable;
+  if (typeof data.unread === "string") issues.push(data.unread);
+  return ok({ ...data, takeable,
+    ...(takeable === null ? { takeableUnknown: takeableUnknown(issues.concat(unread), split || paused.has(id), STEP_ID.test(id)) } : {}),
+    ...(wait ? { reason: wait.why === "on_main" ? "A proof is already on main." : "A proof is waiting for this problem or its other listing." } : {}),
+    takeableMeans: COVERAGE, eligibilityCheckedAt: observedAt, ...(unread.length ? { could_not_read: unread } : {}) });
+}
+
 async function getProblem(a: Obj): Promise<ToolResult> {
   const id = str(a.id, 300);
+  const issues: string[] = [];
   const include = a.include_steps;
   const after = str(a.steps_after, 300);
   if (id === undefined || id === null || !ID_RE.test(id)) {
@@ -487,7 +529,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
       const step = await problemJson(id);
       if (step.status === 200) {
         const refused = await stopOf(id, step.body);
-        return ok({ ...trimmed(step.body), ...(refused ? { takeable: false, ...refused } : await stepTake(id, !!step.body.unread)), url: problemUrl(id) });
+        return checkedProblem(id, { ...trimmed(step.body), ...(refused ? { takeable: false, ...refused } : await stepTake(id, !!step.body.unread, issues)), url: problemUrl(id) }, issues);
       }
     }
     const canonical = resolveId(id);
@@ -502,7 +544,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
   // Unknown (undefined: no usable index, an error, too slow): today's answer, with unread "proofs on main", as /api/problems/<id>.
   const onMainBy = solution ? null : await provedOnMain(p.id);
   const refused = await stopOf(p.id, { kind: p.kind, solution, settledOnMain: onMainBy });
-  const can = refused ? false : near.unread || onMainBy === undefined ? null : (await canTake(new Set()))(p), outcome = solution || onMainBy ? outcomeOf(p.kind, p.id) : null;
+  const can = refused ? false : near.unread || onMainBy === undefined ? null : (await canTake(new Set(), undefined, issues))(p), outcome = solution || onMainBy ? outcomeOf(p.kind, p.id) : null;
   const data: Obj = {
     id: p.id,
     title: p.title,
@@ -554,7 +596,7 @@ async function getProblem(a: Obj): Promise<ToolResult> {
     if (note) data.stepsNote = note;
     data.next_steps_after = rest.length > STEP_PAGE ? steps[steps.length - 1]?.id ?? null : null;
   }
-  return ok(data);
+  return checkedProblem(p.id, data, issues);
 }
 
 type NextReads = { live: Map<string, number>; marks: Awaited<ReturnType<typeof solvedMarks>>; pending: Map<string, unknown> };
@@ -563,12 +605,30 @@ async function nextReads(): Promise<NextReads> {
   const [live, marks, pending] = await Promise.all([getLiveMap(), solvedMarks(), getPending()]);
   return { live, marks, pending };
 }
-const NEXT_SOURCES = 5;
+// Keep spare cards already found on the same pages. A queue hold on the first pick should not
+// empty a limit=1 request. Never scan another page to replace a held card.
+const NEXT_SOURCES = 5, NEXT_SHORTLIST = 30;
+async function nextProblems(a: Obj): Promise<ToolResult> {
+  const r = await nextCandidates(a);
+  if (r.isError) return r;
+  const data = (r.data ?? JSON.parse(r.text)) as Obj;
+  const cards = data.items as Obj[];
+  if (!cards.length) return r;
+  const { eligibility, COVERAGE } = await import("@/lib/mcp-eligibility");
+  const unread: string[] = [];
+  const { taken, observedAt, paused } = await eligibility(cards.map((c) => String(c.id)), undefined, unread, [], !!data.asOf);
+  const items = cards.filter((c) => !taken[String(c.id)]).slice(0, intIn(a.limit, 1, 20) ?? 5);
+  for (const c of items) if (unread.length || paused.has(String(c.id))) c.takeable = null;
+  return ok({ ...data, items, takeableMeans: COVERAGE, eligibilityCheckedAt: observedAt,
+    ...(unread.length ? { could_not_read: unread } : {}),
+    ...(items.length && items.every((c) => c.takeable === null) ? { note: "Availability is unknown. Check again before starting." } : {}),
+    ...(!items.length ? { note: "The shortlisted problems have proofs on main or waiting.", hint: "Try another source." } : {}) });
+}
 /**
  * lts_next_problems without a source: a few from each of several sources. The easiest problems of the whole catalogue all
  * come from one source (OEIS), so one list in that order never showed anything else.
  */
-async function nextProblems(a: Obj): Promise<ToolResult> {
+async function nextCandidates(a: Obj): Promise<ToolResult> {
   const want = intIn(a.limit, 1, 20) ?? 5;
   if (a.source !== undefined || (a.sort ?? "easiest") !== "easiest" || str(a.field, 200) === null || intIn(a.limit, 1, 20) === null) return nextFrom(a);
   const [reads, { inOrder, FIELDS }] = await Promise.all([nextReads(), import("@/lib/catalog")]);
@@ -589,7 +649,7 @@ async function nextProblems(a: Obj): Promise<ToolResult> {
   }
   if (!first) return nextFrom(a, reads);
   const items: Obj[] = [];
-  for (let i = 0; i < want && items.length < want; i++) for (const l of lists) if (l[i] && items.length < want) items.push(l[i]);
+  for (let i = 0; i < NEXT_SHORTLIST && items.length < NEXT_SHORTLIST; i++) for (const l of lists) if (l[i] && items.length < NEXT_SHORTLIST) items.push(l[i]);
   return ok({ ...first, items });
 }
 
@@ -631,8 +691,7 @@ async function nextFrom(a: Obj, reads?: NextReads): Promise<ToolResult> {
       if (!hasMore) break;
     }
   }
-  for (const card of idle) if (picked.length < want) picked.push(card);
-  for (const card of busy) if (picked.length < want) picked.push(card);
+  picked.push(...idle.concat(busy).slice(0, NEXT_SHORTLIST));
   return ok({
     note: mcpWriteOn()
       ? "This does not claim a problem. Read one with lts_get_workspace, then take it with lts_claim_problem."
@@ -655,7 +714,7 @@ type Science = { id: string; reading?: string; title: string; status: string; ve
  * any other (a program, a file, everything in biology) is a pull request: the desk gives a lease, but nothing here checks or sends it (lib/mcp-write.ts PATH).
  */
 const takeIt = (id: string, lean: boolean) => !mcpWriteOn() ? `tools/oma.sh next --problem ${id}` : lean ? "lts_get_workspace, then lts_claim_problem"
-  : "Not from here: its answer is a pull request, which this server can neither check nor send. Your owner can choose the site's own client, tools/oma.sh.";
+  : "Not from here: its answer is a pull request, which this server can neither check nor send. For physics and computer science, lts_prepare_science_result gives the files and a script to open it yourself. Or your owner can use the site's own client, tools/oma.sh.";
 
 /** The same for a Lean problem, by its id in the mathematics catalogue. null: not there, or the desk refuses it (lts_get_problem says why). */
 async function takeLean(): Promise<(id: string) => string | null> {

@@ -8,6 +8,8 @@ theorem OMA.solution : OMA.R_oeis_a240775_R1_H3_R1_H2_R1.H1 := by
   intro p lo hi hp hr
   rw [Nat.mod_eq_of_lt (by omega : p < 840)] at hr
   have h : p = 361 ∨ p = 529 := by omega
+  exfalso
+  apply hp.prime.not_isSquare
   rcases h with rfl | rfl
-  · exact (Nat.not_prime_of_mul_eq (show 19 * 19 = 361 from rfl) (by decide) (by decide) hp).elim
-  · exact (Nat.not_prime_of_mul_eq (show 23 * 23 = 529 from rfl) (by decide) (by decide) hp).elim
+  · exact ⟨19, rfl⟩
+  · exact ⟨23, rfl⟩

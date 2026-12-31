@@ -8,7 +8,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_422347.main := by
   obtain ⟨t, ht, he⟩ := extend_partialOrder (α := Q) (· ≤ ·)
   letI := ht
   refine ⟨fun x y => t (q x) (q y), ?_, ?_, ?_, ?_, ⟨isClosed_discrete _, isOpen_discrete _⟩⟩
-  · exact { refl := fun x => refl_of t (q x), trans := fun _ _ _ => trans_of t }
+  · tauto
   · intro x y
     exact total_of t _ _
   · intro x y h

@@ -1,5 +1,4 @@
 import OMAReductions.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R3_H4_R1_H2_R1
-import Mathlib
 
 /-!
 # Quadratic twists over Q away from the two exceptional j-invariants
@@ -47,10 +46,8 @@ private theorem c_six_ne_zero (W : WeierstrassCurve ℚ) [W.IsElliptic] (hj : W.
   rw [hz] at e
   linear_combination -e
 
-private theorem classify (A E : WeierstrassCurve ℚ) [A.IsElliptic] [E.IsElliptic]
-    (hj : A.j=E.j) (h0 : E.j ≠ 0) (h1728 : E.j ≠ 1728) :
-    ∃ (d : ℚ) (C : VariableChange ℚ), d ≠ 0 ∧
-      C • E = (⟨0,d*A.b₂/4,0,d^2*A.b₄/2,d^3*A.b₆/4⟩ : WeierstrassCurve ℚ) := by
+theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R3_H4_R1_H2_R1.H2 := by
+  intro A E _i0 _i1 hj h0 h1728
   have ha4 : A.c₄ ≠ 0 := fun h => h0 (hj ▸ A.j_eq_zero h)
   have he4 : E.c₄ ≠ 0 := fun h => h0 (E.j_eq_zero h)
   have ha6 := c_six_ne_zero A (hj ▸ h1728)
@@ -85,6 +82,3 @@ private theorem classify (A E : WeierstrassCurve ℚ) [A.IsElliptic] [E.IsEllipt
   refine ⟨d,T.toShortNF⁻¹*E.toShortNF,hd,?_⟩
   change (T.toShortNF⁻¹*E.toShortNF) • E = T
   rw [mul_smul, forms, inv_smul_smul]
-
-theorem OMA.solution : OMA.R_WeierstrassCurve_Affine_Rat_weakBSD_R1_H3_R1_H2_R3_H4_R1_H2_R1.H2 := by
-  exact classify

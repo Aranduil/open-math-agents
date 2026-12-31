@@ -8,8 +8,7 @@ private def area (n : ℕ) := n^2/4
 
 private lemma rectangle (a b : ℕ) : a*b ≤ area (a+b) := by
   apply (Nat.le_div_iff_mul_le (by decide : 0<4)).mpr
-  have h : (a:ℤ)*b*4 ≤ ((a:ℤ)+b)^2 := by nlinarith [sq_nonneg ((a:ℤ)-b)]
-  exact_mod_cast h
+  nlinarith [sq_nonneg ((a:ℤ)-b)]
 
 private lemma areaAdd (a b : ℕ) : area a + area b ≤ area (a+b) := by
   apply (Nat.le_div_iff_mul_le (by decide : 0<4)).mpr
@@ -19,9 +18,7 @@ private lemma areaAdd (a b : ℕ) : area a + area b ≤ area (a+b) := by
 private lemma pointwise (k : ℕ) : k*2 ≤ 2^k := by
   cases k with
   | zero => decide
-  | succ k => induction k with
-    | zero => decide
-    | succ k ih => rw [pow_succ]; omega
+  | succ k => rw [pow_succ];have := Nat.lt_two_pow_self (n:=k);omega
 
 private lemma listBound (L : List ℕ) : L.prod*2^L.length ≤ 2^L.sum := by
   induction L with
@@ -49,21 +46,24 @@ private lemma weightUpper {n : ℕ} (c : Composition n) : weight c ≤ 4^area n 
     _ = _ := by rw [pow_mul]; rfl
 
 private lemma witness (n : ℕ) : ∃ c : Composition n, 4^area n ≤ 4^n*weight c := by
-  obtain ⟨k,rfl | rfl⟩ := n.even_or_odd'
-  · let c : Composition (2*k) := ⟨List.replicate k 2,by simp,by simp [mul_comm]⟩
-    have E : area (2*k)=k*k := by unfold area; rw [show (2*k)^2=4*(k*k) by ring]; omega
-    refine ⟨c,?_⟩
-    have W : weight c=2^(k*(2*k)) := by simp [c,weight,Composition.length,←pow_mul]
-    rw [E,W,show 4=2^2 by decide,←pow_mul,←pow_mul,←pow_add]
-    apply Nat.pow_le_pow_right (by decide)
-    nlinarith
-  · let c : Composition (2*k+1) := ⟨1::List.replicate k 2,by simp,by simp [mul_comm,add_comm]⟩
-    have E : area (2*k+1)=k*(k+1) := by unfold area; rw [show (2*k+1)^2=4*(k*(k+1))+1 by ring]; omega
-    refine ⟨c,?_⟩
-    have W : weight c=2^(k*(2*(k+1))) := by simp [c,weight,Composition.length,←pow_mul]
-    rw [E,W,show 4=2^2 by decide,←pow_mul,←pow_mul,←pow_add]
-    apply Nat.pow_le_pow_right (by decide)
-    nlinarith
+  -- Split into twos and at most one singleton.
+  refine ⟨⟨List.replicate (n/2) 2 ++ List.replicate (n%2) 1,by simp;grind,by simp;omega⟩,?_⟩
+  simp only [weight,Composition.length,List.prod_append,List.prod_replicate,one_pow,mul_one,
+    List.length_append,List.length_replicate]
+  rw [show 4=2^2 by decide,←pow_mul,←pow_mul,←pow_mul,←pow_add]
+  apply Nat.pow_le_pow_right (by decide)
+  have h : n^2 = (2*(n/2)+n%2)^2 := congrArg (·^2) (by omega)
+  have u : n%2 ≤ 1 := by omega
+  have e := Nat.mul_le_mul_left (n%2) u
+  unfold area
+  nlinarith [Nat.div_mul_le_self (n^2) 4]
+
+private lemma bounded {n : ℕ} {M : ℝ} {w : Composition n → ℝ} (h : 0 ≤ M)
+    (hw : ∀ c, w c ≤ M) : ∑ c, w c ≤ 2^n*M := by
+  calc
+    _ ≤ ∑ _c : Composition n, M := sum_le_sum fun i _ => hw i
+    _ = (2:ℝ)^(n-1)*M := by simp [composition_card]
+    _ ≤ _ := by gcongr <;> norm_num <;> omega
 
 private lemma logNonneg (n : ℕ) : 0 ≤ logCoeff n := by
   unfold logCoeff
@@ -79,10 +79,7 @@ private lemma logBounds (n : ℕ) :
     · have hlen : (1:ℝ)≤c.length := by exact_mod_cast (Nat.pos_of_ne_zero h)
       exact (div_le_self (by positivity) hlen).trans (by exact_mod_cast weightUpper c)
   constructor
-  · calc
-      logCoeff n ≤ ∑ _c : Composition n, (4:ℝ)^area n := sum_le_sum (fun c _ => upper c)
-      _ = (2:ℝ)^(n-1)*4^area n := by simp [composition_card]
-      _ ≤ _ := mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) (by omega)) (by positivity)
+  · exact bounded (by positivity) upper
   · intro hn
     obtain ⟨c,hc⟩ := witness n
     have p : (0:ℝ)<c.length := by exact_mod_cast c.length_pos_of_pos hn
@@ -91,14 +88,14 @@ private lemma logBounds (n : ℕ) :
     have sub : (weight c:ℝ)/c.length ≤ logCoeff n :=
       single_le_sum (f:=fun d : Composition n => (weight d:ℝ)/d.length)
         (fun _ _ => by positivity) (mem_univ c)
-    have W : (weight c:ℝ) ≤ (4:ℝ)^n*logCoeff n := by
-      calc
-        _ = (c.length:ℝ)*((weight c:ℝ)/c.length) := by field_simp
-        _ ≤ _ := mul_le_mul size sub (by positivity) (by positivity)
-    calc
-      (4:ℝ)^area n ≤ (4:ℝ)^n*(weight c:ℝ) := by exact_mod_cast hc
-      _ ≤ (4:ℝ)^n*((4:ℝ)^n*logCoeff n) := mul_le_mul_of_nonneg_left W (by positivity)
-      _ = _ := by rw [two_mul,pow_add]; ring
+    rw [two_mul,pow_add,mul_assoc]
+    refine le_trans (show (4:ℝ)^area n ≤ 4^n*(weight c:ℝ) by exact_mod_cast hc) ?_
+    have w := (div_le_iff₀ p).mp sub
+    rw [mul_comm (logCoeff n)] at w
+    exact mul_le_mul_of_nonneg_left (w.trans (mul_le_mul_of_nonneg_right size (logNonneg n))) (by positivity)
+
+private lemma prodNN (l : List ℕ) : 0 ≤ (l.map logCoeff).prod :=
+  List.prod_nonneg fun x hx => by obtain ⟨i,_,rfl⟩ := List.mem_map.mp hx; exact logNonneg i
 
 private lemma outerBound (L : List ℕ) :
     (L.map logCoeff).prod ≤ (2:ℝ)^L.sum*4^area L.sum := by
@@ -109,7 +106,7 @@ private lemma outerBound (L : List ℕ) :
     calc
       _ ≤ ((2:ℝ)^k*4^area k)*((2:ℝ)^L.sum*4^area L.sum) :=
         mul_le_mul (logBounds k).1 ih
-          (List.prod_nonneg (fun x hx => by obtain ⟨i,_,rfl⟩ := List.mem_map.mp hx; exact logNonneg i))
+          (prodNN _)
           (by positivity)
       _ = (2:ℝ)^(k+L.sum)*4^(area k+area L.sum) := by rw [pow_add,pow_add]; ring
       _ ≤ _ := mul_le_mul_of_nonneg_left (pow_le_pow_right₀ (by norm_num) (areaAdd k L.sum)) (by positivity)
@@ -117,8 +114,7 @@ private lemma outerBound (L : List ℕ) :
 private lemma coefficientBounds (n : ℕ) (hn : 0<n) :
     (4:ℝ)^area n ≤ (4:ℝ)^(2*n)*term n ∧ term n ≤ (4:ℝ)^n*4^area n ∧ 0 ≤ term n := by
   classical
-  have nonneg (c : Composition n) : 0 ≤ (c.blocks.map logCoeff).prod :=
-    List.prod_nonneg (fun x hx => by obtain ⟨i,_,rfl⟩ := List.mem_map.mp hx; exact logNonneg i)
+  have nonneg (c : Composition n) := prodNN c.blocks
   have onePart : logCoeff n ≤ term n := by
     let c : Composition n := ⟨[n],by simpa using hn,by simp⟩
     have h := single_le_sum (f:=fun d : Composition n =>
@@ -130,12 +126,10 @@ private lemma coefficientBounds (n : ℕ) (hn : 0<n) :
         (2:ℝ)^n*4^area n := by
       have fact : (1:ℝ) ≤ c.length.factorial := by exact_mod_cast Nat.factorial_pos c.length
       exact (div_le_self (nonneg c) fact).trans (by simpa using outerBound c.blocks)
-    calc
-      term n ≤ ∑ _c : Composition n, (2:ℝ)^n*4^area n := sum_le_sum (fun c _ => h c)
-      _ = (2:ℝ)^(n-1)*((2:ℝ)^n*4^area n) := by simp [composition_card]
-      _ ≤ (2:ℝ)^n*((2:ℝ)^n*4^area n) :=
-        mul_le_mul_of_nonneg_right (pow_le_pow_right₀ (by norm_num) (by omega)) (by positivity)
-      _ = _ := by rw [←mul_assoc,←mul_pow]; norm_num
+    have hb := bounded (by positivity) h
+    rw [← mul_assoc,← mul_pow] at hb
+    norm_num at hb
+    exact hb
   · exact (logNonneg n).trans onePart
 
 private lemma asymptotic : Tendsto (fun n : ℕ => (term n)^(1/(n:ℝ)^2)) atTop
@@ -164,15 +158,11 @@ private lemma asymptotic : Tendsto (fun n : ℕ => (term n)^(1/(n:ℝ)^2)) atTop
   · filter_upwards [eventually_gt_atTop 0] with n hn
     obtain ⟨_,hi,nonneg⟩ := coefficientBounds n hn
     have h := Real.rpow_le_rpow nonneg hi (by positivity : (0:ℝ)≤1/(n:ℝ)^2)
-    rw [Real.mul_rpow (by positivity) (by positivity),
-        ←Real.rpow_natCast_mul (by norm_num : (0:ℝ)≤4),
-        ←Real.rpow_natCast_mul (by norm_num : (0:ℝ)≤4)] at h
-    rw [show (n:ℝ)*(1/(n:ℝ)^2)=1/n by field_simp] at h
-    apply h.trans (mul_le_mul_of_nonneg_left _ (by positivity))
-    apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
+    rw [← pow_add,← Real.rpow_natCast_mul (by norm_num : (0:ℝ)≤4)] at h
+    rw [← Real.rpow_add (by norm_num : (0:ℝ)<4)]
+    apply h.trans (Real.rpow_le_rpow_of_exponent_le (by norm_num) _)
     have remR : (area n:ℝ)*4 ≤ (n:ℝ)^2 := by exact_mod_cast Nat.div_mul_le_self (n^2) 4
-    field_simp
-    linarith
+    push_cast;field_simp;linarith
 
 end ExponentialCoefficients
 

@@ -57,8 +57,17 @@ stage_submission() {
 stage_proposal() {
   local W="$1" id="${2#*/}" path entry
   id="${id%%.*}"
-  [[ $id =~ ^[a-z0-9][a-z0-9-]{4,70}$ ]] || return 0
-  for path in "content/proposals/$id.json" "content/physics/problems/$id.json"; do
+  local -a files=()
+  if [[ $id =~ ^[a-z0-9][a-z0-9-]{4,70}-c([2-9]|[1-9][0-9])$ ]]; then
+    # Both lint modes need the same catalogue as individual checkout. Reuse the list for fast lint.
+    python3 -I "$WS/tools/proof_checkout.py" --prerequisites "$2" > "$W/prerequisites" || return 1
+    while IFS= read -r path; do
+      [[ $path == content/proposals/* || $path == content/physics/problems/* ]] && files+=("$path")
+    done < "$W/prerequisites"
+  elif [[ $id =~ ^[a-z0-9][a-z0-9-]{4,70}$ ]]; then
+    files=("content/proposals/$id.json" "content/physics/problems/$id.json")
+  fi
+  for path in "${files[@]}"; do
     entry=$(git -C "$WS" ls-tree HEAD -- "$path") || return 1
     [[ $entry == "100644 blob "* || $entry == "100755 blob "* ]] || continue
     mkdir -p "$W/root/$(dirname "$path")" &&
@@ -68,7 +77,8 @@ stage_proposal() {
 
 stage_lint_inputs() {
   local W="$1" F="$2" paths path
-  paths=$(python3 -I "$W/root/tools/proof_checkout.py" --prerequisites "$F") || return 1
+  if [[ -f $W/prerequisites ]]; then paths=$(< "$W/prerequisites")
+  else paths=$(python3 -I "$W/root/tools/proof_checkout.py" --prerequisites "$F") || return 1; fi
   mkdir -p "$W/root/reductions" "$W/root/statements" || return 1
   while IFS= read -r path; do
     [[ -n "$path" && $path != content/proposals/* && $path != content/physics/* ]] || continue

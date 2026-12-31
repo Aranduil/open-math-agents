@@ -275,45 +275,13 @@ private lemma a_base : a 1 = 3 ∧ a 2 = 5 ∧ a 3 = 15 := by
 private lemma gf_eq :
     (1 - C 3 * X) * (1 - C 3 * X ^ 2) * generatingSeries =
       X * (C 3 - C 4 * X - C 9 * X ^ 2) := by
-  have hlhs_exp : (1 - C 3 * X) * (1 - C 3 * X ^ 2) * generatingSeries =
-      generatingSeries - (3 : ℤ) • (X * generatingSeries) -
-        (3 : ℤ) • (X ^ 2 * generatingSeries) + (9 : ℤ) • (X ^ 3 * generatingSeries) := by
-    have hC3 : (C (3 : ℤ) : PowerSeries ℤ) = 3 := map_ofNat C 3
-    rw [hC3]
-    simp only [zsmul_eq_mul, Int.cast_ofNat]
-    ring
-  have hrhs_exp : (X * (C 3 - C 4 * X - C 9 * X ^ 2) : PowerSeries ℤ) =
-      (3 : ℤ) • X - (4 : ℤ) • X ^ 2 - (9 : ℤ) • X ^ 3 := by
-    have hC3 : (C (3 : ℤ) : PowerSeries ℤ) = 3 := map_ofNat C 3
-    have hC4 : (C (4 : ℤ) : PowerSeries ℤ) = 4 := map_ofNat C 4
-    have hC9 : (C (9 : ℤ) : PowerSeries ℤ) = 9 := map_ofNat C 9
-    rw [hC3, hC4, hC9]
-    simp only [zsmul_eq_mul, Int.cast_ofNat]
-    ring
-  rw [hlhs_exp, hrhs_exp]
-  ext n
-  have hX1 : (PowerSeries.coeff n) (X * generatingSeries) =
-      if 1 ≤ n then (PowerSeries.coeff (n - 1)) generatingSeries else 0 := by
-    have h1 : X * generatingSeries = X ^ 1 * generatingSeries := by simp
-    rw [h1, PowerSeries.coeff_X_pow_mul']
-  have hXk : ∀ k : ℕ, (PowerSeries.coeff n) (X ^ k * generatingSeries) =
-      if k ≤ n then (PowerSeries.coeff (n - k)) generatingSeries else 0 := by
-    intro k; simp [PowerSeries.coeff_X_pow_mul']
-  have hX1' : (PowerSeries.coeff n) (X : PowerSeries ℤ) = if n = 1 then 1 else 0 := by
-    simp [PowerSeries.coeff_X]
-  have hXk' : ∀ k : ℕ, (PowerSeries.coeff n) (X ^ k : PowerSeries ℤ) = if n = k then 1 else 0 := by
-    intro k; simp [PowerSeries.coeff_X_pow]
-  simp only [map_sub, map_add, map_zsmul]
-  rw [hX1, hXk 2, hXk 3]
-  simp only [zsmul_eq_mul, Int.cast_id, hX1', hXk', generatingSeries, PowerSeries.coeff_mk]
-  rcases a_base with ⟨h1, h2, h3⟩
-  by_cases hn : 4 ≤ n
-  · have hrec := a_rec n hn
-    have hne : n ≠ 0 ∧ n ≠ 1 ∧ n ≠ 2 ∧ n ≠ 3 ∧ n - 1 ≠ 0 ∧ n - 2 ≠ 0 ∧ n - 3 ≠ 0 := by omega
-    have hge : 1 ≤ n ∧ 2 ≤ n ∧ 3 ≤ n := by omega
-    simp only [hne, hge, ↓reduceIte]
-    omega
-  · interval_cases n <;> simp [h1, h2, h3]
+  obtain ⟨h1,h2,h3⟩ := a_base
+  ext (_|_|_|_|m) <;>
+    simp [generatingSeries,h1,h2,h3,pow_succ,sub_mul,mul_sub,mul_assoc,
+      coeff_succ_X_mul,coeff_C_mul,coeff_X,-eq_intCast]
+  have h := a_rec (m+4) (by omega)
+  simp at h
+  linarith
 
 end ProofA262326
 

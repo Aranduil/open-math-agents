@@ -3312,7 +3312,17 @@ catalogue_files() {  # $1 a statement, reduction or proof path: its root problem
   # (<id>.R1, <id>.R1.H2, nested) maps to its root problem, as the lint reads it
   local id
   id=$(root_of "$(basename "$1" .lean)")
-  printf 'content/proposals/%s.json\ncontent/physics/problems/%s.json\n' "$id" "$id"
+  # Mirror catalogue_paths in proof_checkout.py, including literal predecessor ids.
+  local -a ids=("$id")
+  if [[ $id =~ ^([a-z0-9][a-z0-9-]{4,70})-c([2-9]|[1-9][0-9])$ ]]; then
+    ids+=("${BASH_REMATCH[1]}")
+    if [[ $1 == statements/* ]] && (( BASH_REMATCH[2] > 2 )); then
+      ids+=("${BASH_REMATCH[1]}-c$((BASH_REMATCH[2]-1))")
+    fi
+  fi
+  for id in "${ids[@]}"; do
+    printf 'content/proposals/%s.json\ncontent/physics/problems/%s.json\n' "$id" "$id"
+  done
 }
 catalogue_changed() {  # $1 a statement, reduction or proof path, $2 the paths changed on main (one per line): 0 when its
   # root problem's catalogue file is among them, so the lint that accepted it may not accept it now

@@ -4,6 +4,7 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 import Mathlib.Data.Nat.Choose.Basic
 import Mathlib.Algebra.Group.Nat.Even
 import Mathlib.Tactic.Linarith
+open Finset
 
 -- Problem: Fisher-type bound for set systems with pairwise intersections ≤ 1 (MathOverflow 312380)
 -- Upstream: formal-conjectures statements/mo-312380.lean (declaration OMA.S_mo_312380.main)
@@ -23,22 +24,22 @@ theorem bound (n k : ℕ) (S : Finset (Finset (Fin n))) (hn : 0 < n) (hS : S.car
   classical
   have hdisj : (S : Set (Finset (Fin n))).PairwiseDisjoint (fun A => A.powersetCard 2) := by
     intro A hA B hB hAB
-    rw [Function.onFun, Finset.disjoint_left]
+    rw [Function.onFun, disjoint_left]
     intro T hTA hTB
-    rw [Finset.mem_powersetCard] at hTA hTB
-    have hsub : T ⊆ A ∩ B := Finset.subset_inter hTA.1 hTB.1
-    have := Finset.card_le_card hsub
+    rw [mem_powersetCard] at hTA hTB
+    have hsub : T ⊆ A ∩ B := subset_inter hTA.1 hTB.1
+    have := card_le_card hsub
     have := h1 A hA B hB hAB
     omega
   have hcard : (S.biUnion (fun A => A.powersetCard 2)).card = n * k.choose 2 := by
-    rw [Finset.card_biUnion hdisj]
-    rw [Finset.sum_congr rfl (fun A hA => by rw [Finset.card_powersetCard, hk A hA])]
-    rw [Finset.sum_const, hS]
+    rw [card_biUnion hdisj]
+    rw [sum_congr rfl (fun A hA => by rw [card_powersetCard, hk A hA])]
+    rw [sum_const, hS]
     simp
-  have hsub : S.biUnion (fun A => A.powersetCard 2) ⊆ (Finset.univ : Finset (Fin n)).powersetCard 2 :=
-    Finset.biUnion_subset.2 (fun A _ => Finset.powersetCard_mono (Finset.subset_univ A))
-  have hle := Finset.card_le_card hsub
-  rw [hcard, Finset.card_powersetCard, Finset.card_univ, Fintype.card_fin] at hle
+  have hsub : S.biUnion (fun A => A.powersetCard 2) ⊆ (univ : Finset (Fin n)).powersetCard 2 :=
+    biUnion_subset.2 (fun A _ => powersetCard_mono (subset_univ A))
+  have hle := card_le_card hsub
+  rw [hcard, card_powersetCard, card_univ, Fintype.card_fin] at hle
   have h2 : n * (k * (k - 1)) ≤ n * (n - 1) := by
     rw [← two_choose, ← two_choose]
     nlinarith

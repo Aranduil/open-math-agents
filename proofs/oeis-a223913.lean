@@ -396,135 +396,47 @@ end A223913
 namespace A223913
 open OMA.S_oeis_a223913
 
-theorem ch1 (n : ℕ) : ((n.choose 1 : ℕ) : ℚ) = n := by simp
+private def binomialPolynomial (x : ℚ) : ℕ → ℚ
+  | 0 => 1
+  | k+1 => binomialPolynomial x k * (x-k)/(k+1)
 
-theorem ch2 (n : ℕ) : ((n.choose 2 : ℕ) : ℚ) = n * (n - 1) / 2 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have e : (n + 1).choose 2 = n.choose 1 + n.choose 2 := Nat.choose_succ_succ' n 1
-    rw [e]
-    push_cast
-    rw [ih, ch1]
-    ring
-
-theorem ch3 (n : ℕ) : ((n.choose 3 : ℕ) : ℚ) = n * (n - 1) * (n - 2) / 6 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have e : (n + 1).choose 3 = n.choose 2 + n.choose 3 := Nat.choose_succ_succ' n 2
-    rw [e]
-    push_cast
-    rw [ih, ch2]
-    ring
-
-theorem ch4 (n : ℕ) : ((n.choose 4 : ℕ) : ℚ) = n * (n - 1) * (n - 2) * (n - 3) / 24 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have e : (n + 1).choose 4 = n.choose 3 + n.choose 4 := Nat.choose_succ_succ' n 3
-    rw [e]
-    push_cast
-    rw [ih, ch3]
-    ring
-
-theorem ch5 (n : ℕ) :
-    ((n.choose 5 : ℕ) : ℚ) = n * (n - 1) * (n - 2) * (n - 3) * (n - 4) / 120 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have e : (n + 1).choose 5 = n.choose 4 + n.choose 5 := Nat.choose_succ_succ' n 4
-    rw [e]
-    push_cast
-    rw [ih, ch4]
-    ring
-
-theorem ch6 (n : ℕ) :
-    ((n.choose 6 : ℕ) : ℚ) = n * (n - 1) * (n - 2) * (n - 3) * (n - 4) * (n - 5) / 720 := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have e : (n + 1).choose 6 = n.choose 5 + n.choose 6 := Nat.choose_succ_succ' n 5
-    rw [e]
-    push_cast
-    rw [ih, ch5]
-    ring
-
-theorem a_poly (n : ℕ) : (a (n + 1) : ℚ) = (23 / 360) * ((n : ℚ) + 1) ^ 6
-    + (23 / 40) * ((n : ℚ) + 1) ^ 5 + (205 / 72) * ((n : ℚ) + 1) ^ 4
-    + (143 / 24) * ((n : ℚ) + 1) ^ 3 + (364 / 45) * ((n : ℚ) + 1) ^ 2
-    + (82 / 15) * ((n : ℚ) + 1) - 1 := by
-  rw [a_succ]
-  push_cast
-  rw [ch1, ch2, ch3, ch4, ch5, ch6]
-  ring
-
-open PowerSeries in
-theorem gf_aux (f : ℕ → ℚ) (h0 : f 0 = 0) (h1 : f 1 = 22) (h2 : f 2 = 158) (h3 : f 3 = 666)
-    (h4 : f 4 = 2111) (h5 : f 5 = 5548) (h6 : f 6 = 12752) (h7 : f 7 = 26494)
-    (hr : ∀ n, f (n + 8) = 7 * f (n + 7) - 21 * f (n + 6) + 35 * f (n + 5) - 35 * f (n + 4)
-      + 21 * f (n + 3) - 7 * f (n + 2) + f (n + 1)) :
-    PowerSeries.mk f * (1 - PowerSeries.X) ^ 7 =
-      PowerSeries.X * (22 + 4 * PowerSeries.X + 22 * PowerSeries.X ^ 2 - 3 * PowerSeries.X ^ 3
-        - 3 * PowerSeries.X ^ 4 + 5 * PowerSeries.X ^ 5 - PowerSeries.X ^ 6) := by
-  ring_nf
-  ext (_ | _ | _ | _ | _ | _ | _ | _ | n) <;>
-      simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul,
-        coeff_X_pow, coeff_mul_X_pow'] <;>
-      simp [coeff_X, coeff_succ_mul_X, h0, h1, h2, h3, h4, h5, h6, h7, hr] <;> ring
+private theorem choose_as_polynomial (n k : ℕ) :
+    (n.choose k : ℚ) = binomialPolynomial n k := by
+  induction k with
+  | zero => simp [binomialPolynomial]
+  | succ k ih =>
+    rw [binomialPolynomial, ← ih]
+    apply (eq_div_iff (by positivity)).mpr
+    by_cases h : k ≤ n
+    · have eq := congrArg (fun z : ℕ => (z : ℚ)) (Nat.choose_succ_right_eq n k)
+      simpa only [Nat.cast_mul, Nat.cast_add, Nat.cast_one, Nat.cast_sub h] using eq
+    · simp [Nat.choose_eq_zero_of_lt (show n < k by omega),
+        Nat.choose_eq_zero_of_lt (show n < k+1 by omega)]
 
 end A223913
 
-open OMA.S_oeis_a223913 A223913 in
+open OMA.S_oeis_a223913 A223913 PowerSeries in
+set_option maxHeartbeats 1200000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a223913.main := by
   have hp : ∀ n : ℕ, 1 ≤ n → (a n : ℚ) = (23 / 360) * (n : ℚ) ^ 6 + (23 / 40) * (n : ℚ) ^ 5
       + (205 / 72) * (n : ℚ) ^ 4 + (143 / 24) * (n : ℚ) ^ 3 + (364 / 45) * (n : ℚ) ^ 2
       + (82 / 15) * (n : ℚ) - 1 := by
     intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-    rw [a_poly m]
+    rw [a_succ]
     push_cast
+    simp only [choose_as_polynomial]
+    norm_num [binomialPolynomial]
     ring
-  have hrecQ : ∀ m : ℕ, (a (m + 8) : ℚ) = 7 * (a (m + 7) : ℚ) - 21 * (a (m + 6) : ℚ)
-      + 35 * (a (m + 5) : ℚ) - 35 * (a (m + 4) : ℚ) + 21 * (a (m + 3) : ℚ)
-      - 7 * (a (m + 2) : ℚ) + (a (m + 1) : ℚ) := by
-    intro m
-    rw [hp (m + 8) (by omega), hp (m + 7) (by omega), hp (m + 6) (by omega),
-      hp (m + 5) (by omega), hp (m + 4) (by omega), hp (m + 3) (by omega),
-      hp (m + 2) (by omega), hp (m + 1) (by omega)]
-    push_cast
-    ring
-  have ha1 : a 1 = 22 := (a_succ 0).trans (by decide)
-  have ha2 : a 2 = 158 := (a_succ 1).trans (by decide)
-  have ha3 : a 3 = 666 := (a_succ 2).trans (by decide)
-  have ha4 : a 4 = 2111 := (a_succ 3).trans (by decide)
-  have ha5 : a 5 = 5548 := (a_succ 4).trans (by decide)
-  have ha6 : a 6 = 12752 := (a_succ 5).trans (by decide)
-  have ha7 : a 7 = 26494 := (a_succ 6).trans (by decide)
-  refine ⟨?_, ?_, hp⟩
+  refine ⟨?_,?_,hp⟩
   · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-    have h := hrecQ m
-    have e1 : m + 8 - 1 = m + 7 := by omega
-    have e2 : m + 8 - 2 = m + 6 := by omega
-    have e3 : m + 8 - 3 = m + 5 := by omega
-    have e4 : m + 8 - 4 = m + 4 := by omega
-    have e5 : m + 8 - 5 = m + 3 := by omega
-    have e6 : m + 8 - 6 = m + 2 := by omega
-    have e7 : m + 8 - 7 = m + 1 := by omega
-    rw [e1, e2, e3, e4, e5, e6, e7]
-    exact_mod_cast h
+    obtain ⟨m,rfl⟩ : ∃ m, n=m+8 := ⟨n-8,by omega⟩
+    qify
+    simp (disch := omega) [hp]
+    ring
   · unfold G
-    rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-    apply gf_aux
-    · simp
-    · simp [ha1]
-    · simp [ha2]
-    · simp [ha3]
-    · simp [ha4]
-    · simp [ha5]
-    · simp [ha6]
-    · simp [ha7]
-    · intro n
-      simp only [Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, and_false, if_false, one_ne_zero]
-      exact hrecQ n
+    rw [eq_mul_inv_iff_mul_eq (by simp)]
+    ring_nf
+    ext (_|_|_|_|_|_|_|_|k) <;>
+      simp (disch := omega) [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,hp] <;>
+      norm_num <;> ring

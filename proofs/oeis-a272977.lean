@@ -76,18 +76,10 @@ lemma notSq_sound (k m : ℕ) (h : notSqB k m = true) : ¬ IsSquare ((m : ℕ) :
   rintro ⟨r, hr⟩
   obtain ⟨u, hu | hu⟩ := Int.eq_nat_or_neg r
   all_goals
-    have hm : m = u * u := by
-      have : ((m : ℕ) : ℤ) = ((u * u : ℕ) : ℤ) := by rw [hr, hu]; push_cast; ring
-      exact_mod_cast this
+    have hm : m = u * u := by grind
     rw [hm] at h1 h2
-    have a1 : k < u := by
-      by_contra hh
-      have := Nat.mul_le_mul (not_lt.1 hh) (not_lt.1 hh)
-      omega
-    have a2 : u < k + 1 := by
-      by_contra hh
-      have := Nat.mul_le_mul (not_lt.1 hh) (not_lt.1 hh)
-      omega
+    have a1 : k < u := by nlinarith
+    have a2 : u < k + 1 := by nlinarith
     omega
 
 lemma sqmod (a : ℕ) : ∃ t, a * a = 4 * t + a % 2 := by
@@ -114,14 +106,8 @@ lemma core (x y z v : ℕ) (hv : 1 ≤ v) (hzx : z ≤ x)
     ¬ IsSquare (((3 * x * x * y + z * z * v : ℕ)) : ℤ) ∧
       ((3 * x * x * y < z * z * v ∨ ¬ IsSquare (((3 * x * x * y - z * z * v : ℕ)) : ℤ)) ∨
         ((x = 41 ∧ y = 51) ∧ z = 41) ∧ v = 89) := by
-  have hx : x < 118 := by
-    by_contra hh
-    have := Nat.mul_le_mul (not_lt.1 hh) (not_lt.1 hh)
-    omega
-  have hy : y < 118 := by
-    by_contra hh
-    have := Nat.mul_le_mul (not_lt.1 hh) (not_lt.1 hh)
-    omega
+  have hx : x < 118 := by nlinarith
+  have hy : y < 118 := by nlinarith
   have hvv : 1 * 1 ≤ v * v := Nat.mul_le_mul hv hv
   have hs : x * x + y * y + z * z < 13884 := by omega
   have hr : 13884 - (x * x + y * y + z * z) = v * v := by omega
@@ -155,10 +141,7 @@ lemma core (x y z v : ℕ) (hv : 1 ≤ v) (hzx : z ≤ x)
     rcases hg2 with (h1 | h1) | h1
     · exact Or.inl (Or.inl (blt_lt h1))
     · exact Or.inl (Or.inr (notSq_sound _ _ h1))
-    · rw [Bool.and_eq_true, Bool.and_eq_true, Bool.and_eq_true] at h1
-      obtain ⟨⟨⟨e1, e2⟩, e3⟩, e4⟩ := h1
-      exact Or.inr ⟨⟨⟨Nat.eq_of_beq_eq_true e1, Nat.eq_of_beq_eq_true e2⟩,
-        Nat.eq_of_beq_eq_true e3⟩, Nat.eq_of_beq_eq_true e4⟩
+    · simp_all
 
 lemma only (x y z : ℕ) (w : ℤ) (h : P 13884 x y z w) :
     x = 41 ∧ y = 51 ∧ z = 41 ∧ w = -89 := by
@@ -167,44 +150,27 @@ lemma only (x y z : ℕ) (w : ℤ) (h : P 13884 x y z w) :
   obtain ⟨v, hwv | hwv⟩ := Int.eq_nat_or_neg w
   · subst hwv
     exfalso
-    have hv : 1 ≤ v := by
-      rcases Nat.eq_zero_or_pos v with h0 | h0
-      · subst h0; exact absurd rfl hw
-      · exact h0
-    have hsumN : x * x + y * y + z * z + v * v = 13884 := by
-      have : ((x * x + y * y + z * z + v * v : ℕ) : ℤ) = ((13884 : ℕ) : ℤ) := by
-        push_cast; linear_combination h'
-      exact_mod_cast this
+    have hv : 1 ≤ v := by omega
+    have hsumN : x * x + y * y + z * z + v * v = 13884 := by grind
     obtain ⟨hf1, -⟩ := core x y z v hv hzx hsumN
     apply hf1
     have e : (((3 * x * x * y + z * z * v : ℕ)) : ℤ) =
         3 * (x : ℤ) ^ 2 * (y : ℤ) + (z : ℤ) ^ 2 * (v : ℤ) := by push_cast; ring
     rw [e]; exact hsq
   · subst hwv
-    have hv : 1 ≤ v := by
-      rcases Nat.eq_zero_or_pos v with h0 | h0
-      · subst h0; exact absurd (by simp) hw
-      · exact h0
-    have hsumN : x * x + y * y + z * z + v * v = 13884 := by
-      have : ((x * x + y * y + z * z + v * v : ℕ) : ℤ) = ((13884 : ℕ) : ℤ) := by
-        push_cast; linear_combination h'
-      exact_mod_cast this
+    have hv : 1 ≤ v := by omega
+    have hsumN : x * x + y * y + z * z + v * v = 13884 := by grind
     obtain ⟨-, hf2⟩ := core x y z v hv hzx hsumN
     have hval : 3 * (x : ℤ) ^ 2 * (y : ℤ) + (z : ℤ) ^ 2 * (-(v : ℤ)) =
         ((3 * x * x * y : ℕ) : ℤ) - ((z * z * v : ℕ) : ℤ) := by push_cast; ring
     have hnn : (0 : ℤ) ≤ ((3 * x * x * y : ℕ) : ℤ) - ((z * z * v : ℕ) : ℤ) := by
       rw [← hval]; exact hsq.nonneg
-    have hle : z * z * v ≤ 3 * x * x * y := by
-      have : ((z * z * v : ℕ) : ℤ) ≤ ((3 * x * x * y : ℕ) : ℤ) := by linarith
-      exact_mod_cast this
-    have hsq' : IsSquare (((3 * x * x * y - z * z * v : ℕ)) : ℤ) := by
-      rw [Nat.cast_sub hle, ← hval]; exact hsq
+    have hle : z * z * v ≤ 3 * x * x * y := by omega
+    have hsq' : IsSquare (((3 * x * x * y - z * z * v : ℕ)) : ℤ) := by grind
     rcases hf2 with (h1 | h1) | h1
     · omega
     · exact absurd hsq' h1
-    · obtain ⟨⟨⟨e1, e2⟩, e3⟩, e4⟩ := h1
-      refine ⟨e1, e2, e3, ?_⟩
-      rw [e4]; rfl
+    · omega
 
 lemma a_eq : a 13884 = 1 := by
   have hset : {t : ℕ × ℕ × ℕ × ℤ | P 13884 t.1 t.2.1 t.2.2.1 t.2.2.2} =
@@ -221,7 +187,7 @@ lemma a_eq : a 13884 = 1 := by
       subst e1; subst e2; subst e3; subst e4
       exact ⟨by norm_num, le_rfl, ⟨328, by norm_num⟩, by norm_num⟩
   unfold a
-  rw [hset, Set.ncard_singleton]
+  simp_all
 
 end A272977
 
@@ -233,10 +199,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a272977.main) := by
   · have hk4 : k < 4 := by
       by_contra hge
       have h16 : 16 ^ 4 ≤ 16 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-      have hm1 : 1 ≤ m := by
-        rcases Nat.eq_zero_or_pos m with h0 | h0
-        · subst h0; simp at hm
-        · exact h0
+      have hm1 : 1 ≤ m := by grind
       nlinarith
     simp only [Finset.mem_insert, Finset.mem_singleton] at hm
     interval_cases k <;> rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> omega

@@ -4,11 +4,14 @@ import Mathlib.Data.Fintype.Powerset
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Tactic.FinCases
+open Bool (and_eq_true or_eq_true)
+open List (all_eq_true mem_toFinset)
+open Nat (testBit_and testBit_or)
+open Finset (card_erase_of_mem card_map card_powerset mem_filter mem_image mem_map mem_map' mem_powerset mem_union mem_univ subset_erase subset_univ univ)
 
 /-!
 # Six states, with a five-set through the target in the first layer
 
-Credit: @yizhizhangxiu. This proves the first test of #355176 using
 the simultaneous witness method from #354613.
 
 Relabel the target as 5 and the point outside the five-set as 4.
@@ -97,7 +100,7 @@ private lemma read_pack (w : ℕ) (h : ℕ → ℕ) (j r : ℕ) (hj : j < 6) (hr
   have diag : (v j).testBit (r+w*j) = (h j).testBit r := by
     simp [v, hr]
   have other (i : ℕ) (hi : i ≠ j) : (v i).testBit (r+w*j) = false := by
-    simp only [v, Nat.testBit_shiftLeft, Nat.testBit_and, Nat.testBit_two_pow_sub_one]
+    simp only [v, Nat.testBit_shiftLeft, testBit_and, Nat.testBit_two_pow_sub_one]
     rcases lt_or_gt_of_ne hi with lt | gt
     · have hw := Nat.mul_le_mul_left w (show i+1 ≤ j from lt)
       rw [Nat.mul_succ] at hw
@@ -110,7 +113,7 @@ private lemma read_pack (w : ℕ) (h : ℕ → ℕ) (j r : ℕ) (hj : j < 6) (hr
   change (v 0 ||| v 1 ||| v 2 ||| v 3 ||| v 4 ||| v 5).testBit _ = _
   have hcases : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 ∨ j = 5 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl <;>
-    simp (disch := decide) only [Nat.testBit_or, diag, other, Bool.false_or, Bool.or_false]
+    simp (disch := decide) only [testBit_or, diag, other, Bool.false_or, Bool.or_false]
 
 def code (g : ℕ → ℕ) : ℕ → ℕ
   | 0 => 0
@@ -137,7 +140,7 @@ private lemma read_coord (g : ℕ → ℕ) (hg : ∀ i, g i < 6) (x t n : ℕ) (
     · simp only [beq_iff_eq, eq, if_false]
       exact ih (by omega)
 
-def wordSet (t : ℕ) : Finset (Fin 6) := Finset.univ.filter fun p => t.testBit p.val
+def wordSet (t : ℕ) : Finset (Fin 6) := univ.filter fun p => t.testBit p.val
 
 def base (s : ℕ) : Finset (Fin 6) := insert 5 (insert 4 (wordSet s))
 
@@ -152,18 +155,13 @@ private lemma read_fits (g : ℕ → ℕ) (hg : ∀ i, g i < 6) (s t : ℕ) :
       (if s.testBit i then coord i t 6 else full).testBit (code g 6) = true ↔
       (s.testBit i = true → t.testBit (g i) = true) := by
     cases e : s.testBit i <;> simp [hf, read_coord g hg i t 6 hi]
-  simp only [fits, Nat.testBit_and, Bool.and_eq_true, pick 0 (by decide), pick 1 (by decide),
+  simp only [fits, testBit_and, and_eq_true, pick 0 (by decide), pick 1 (by decide),
     pick 2 (by decide), pick 3 (by decide), read_coord g hg 4 t 6 (by decide),
     read_coord g hg 5 t 6 (by decide)]
   constructor
   · rintro ⟨⟨⟨⟨⟨h0,h1⟩,h2⟩,h3⟩,h4⟩,h5⟩ i hi
     fin_cases i <;> simp [base, wordSet] at hi ⊢
-    · exact h0 (by simpa using hi)
-    · exact h1 hi
-    · exact h2 hi
-    · exact h3 hi
-    · exact h4
-    · exact h5
+    exacts [h0 (by simpa using hi), h1 hi, h2 hi, h3 hi, h4, h5]
   · intro h
     exact ⟨⟨⟨⟨⟨fun h0 => h 0 (by simp [base, wordSet, h0]),
       fun h1 => h 1 (by simp [base, wordSet, h1])⟩,
@@ -176,17 +174,17 @@ abbrev Family := Finset (Finset State)
 def cell (e : Equiv.Perm State) (s : ℕ) : Finset State := (base s).map e.toEmbedding
 
 private lemma cell_mem4 (e : Equiv.Perm State) (s : ℕ) : e 4 ∈ cell e s :=
-  Finset.mem_map.mpr ⟨4, by simp [base], rfl⟩
+  mem_map.2 ⟨4, by simp [base], rfl⟩
 
 private lemma cell_mem5 (e : Equiv.Perm State) (s : ℕ) : e 5 ∈ cell e s :=
-  Finset.mem_map.mpr ⟨5, by simp [base], rfl⟩
+  mem_map.2 ⟨5, by simp [base], rfl⟩
 
 private lemma cell_all (e : Equiv.Perm State) (T : Finset State) (ht : e 4 ∈ T) (ht5 : e 5 ∈ T) :
     ∃ s < 16, cell e s = T := by
   have enum : ∀ U : Finset State, (4 : State) ∈ U → (5 : State) ∈ U → ∃ s : Fin 16, base s.val = U := by
     decide +kernel
-  obtain ⟨s,hs⟩ := enum (T.map e.symm.toEmbedding) (Finset.mem_map.mpr
-    ⟨e 4, ht, e.symm_apply_apply _⟩) (Finset.mem_map.mpr ⟨e 5,ht5,e.symm_apply_apply _⟩)
+  obtain ⟨s,hs⟩ := enum (T.map e.symm.toEmbedding) (mem_map.2
+    ⟨e 4, ht, e.symm_apply_apply _⟩) (mem_map.2 ⟨e 5,ht5,e.symm_apply_apply _⟩)
   refine ⟨s.val,s.isLt,?_⟩
   rw [cell, hs]
   ext x
@@ -215,16 +213,16 @@ private lemma fits_iff (e : Equiv.Perm State) (f : State → State) (s t : ℕ) 
   rw [key, read_fits _ (trans_lt e f)]
   have mem (i : State) : f (e i) ∈ (wordSet t).map e.toEmbedding ↔
       t.testBit (translated e f i.val) = true := by
-    rw [← Finset.mem_map' e.symm.toEmbedding]
+    rw [← mem_map' e.symm.toEmbedding]
     simp [wordSet, translated]
   constructor
   · intro h y hy
-    obtain ⟨x,hx,rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨i,hi,rfl⟩ := Finset.mem_map.mp hx
+    obtain ⟨x,hx,rfl⟩ := mem_image.1 hy
+    obtain ⟨i,hi,rfl⟩ := mem_map.1 hx
     exact (mem i).2 (h i hi)
   · intro h i hi
-    exact (mem i).1 (h (Finset.mem_image.mpr
-      ⟨e i, Finset.mem_map.mpr ⟨i,hi,rfl⟩,rfl⟩))
+    exact (mem i).1 (h (mem_image.2
+      ⟨e i, mem_map.2 ⟨i,hi,rfl⟩,rfl⟩))
 
 private lemma absent4 (e : Equiv.Perm State) (T : Finset State) :
     T ⊆ (wordSet 47).map e.toEmbedding ↔ e 4 ∉ T := by
@@ -232,9 +230,9 @@ private lemma absent4 (e : Equiv.Perm State) (T : Finset State) :
   constructor
   · intro h hx
     have ht : e.toEmbedding 4 ∈ (wordSet 47).map e.toEmbedding := h hx
-    exact (hh _).1 ((Finset.mem_map' _).1 ht) rfl
+    exact (hh _).1 ((mem_map' _).1 ht) rfl
   · intro h x hx
-    refine Finset.mem_map.mpr ⟨e.symm x,(hh _).2 ?_,e.apply_symm_apply _⟩
+    refine mem_map.2 ⟨e.symm x,(hh _).2 ?_,e.apply_symm_apply _⟩
     intro he
     exact h (by rw [← he, e.apply_symm_apply]; exact hx)
 
@@ -244,9 +242,9 @@ private lemma absent5 (e : Equiv.Perm State) (T : Finset State) :
   constructor
   · intro h hx
     have ht : e.toEmbedding 5 ∈ (wordSet 31).map e.toEmbedding := h hx
-    exact (hh _).1 ((Finset.mem_map' _).1 ht) rfl
+    exact (hh _).1 ((mem_map' _).1 ht) rfl
   · intro h x hx
-    refine Finset.mem_map.mpr ⟨e.symm x,(hh _).2 ?_,e.apply_symm_apply _⟩
+    refine mem_map.2 ⟨e.symm x,(hh _).2 ?_,e.apply_symm_apply _⟩
     intro he
     exact h (by rw [← he, e.apply_symm_apply]; exact hx)
 
@@ -256,7 +254,7 @@ private lemma union_bit (a j : ℕ) (f : ℕ → ℕ) (L : List ℕ) :
   induction L with
   | nil => simp
   | cons x xs ih =>
-    rw [List.foldr_cons, Nat.testBit_or, Bool.or_eq_true, ih]
+    rw [List.foldr_cons, testBit_or, or_eq_true, ih]
     simp only [List.mem_cons]
     grind
 
@@ -280,7 +278,7 @@ private lemma read_cover {e : Equiv.Perm State} {D : Family} {k u : ℕ} (h : La
   · rw [if_pos (beq_iff_eq.mpr hk),fits_iff,absent5]
     exact ⟨h.free5 _,h.zero hk _⟩
   rw [if_neg (by simpa using hk), union_bit _ _ (fun t => fits s (t+48)),
-    Nat.testBit_or, Bool.or_eq_true, fits_iff, fits_iff, absent5, absent4]
+    testBit_or, or_eq_true, fits_iff, fits_iff, absent5, absent4]
   constructor
   · rintro ((hn | hn) | ⟨t,ht,hm⟩)
     · exact h.free5 _ hn
@@ -301,45 +299,45 @@ private lemma read_cover {e : Equiv.Perm State} {D : Family} {k u : ℕ} (h : La
 private lemma layer_count {e : Equiv.Perm State} {D : Family} {k u : ℕ}
     (h : Layer e k D u) (hk : k ≠ 0) : (parts u).length + 48 ≤ D.card := by
   let X := (parts u).toFinset
-  let Y := (Finset.univ.erase (e 4)).powerset ∪ (Finset.univ.erase (e 5)).powerset
+  let Y := (univ.erase (e 4)).powerset ∪ (univ.erase (e 5)).powerset
   have cy : Y.card = 48 := by
-    let A := Finset.univ.erase (e 4)
-    let B := Finset.univ.erase (e 5)
+    let A := univ.erase (e 4)
+    let B := univ.erase (e 5)
     have he : A.powerset ∩ B.powerset = (A.erase (e 5)).powerset := by
       ext S
-      simp only [Finset.mem_inter,Finset.mem_powerset, B, Finset.subset_erase,
-        Finset.subset_univ, true_and]
+      simp only [Finset.mem_inter,mem_powerset, B, subset_erase,
+        subset_univ, true_and]
     have ct := Finset.card_union_add_card_inter A.powerset B.powerset
-    have a : A.card = 5 := by simp [A,Finset.card_erase_of_mem,State]
-    have b : B.card = 5 := by simp [B,Finset.card_erase_of_mem,State]
-    have m : e 5 ∈ A := Finset.mem_erase.mpr ⟨e.injective.ne (by decide),Finset.mem_univ _⟩
-    rw [he,Finset.card_powerset,Finset.card_erase_of_mem m,Finset.card_powerset,Finset.card_powerset,
+    have a : A.card = 5 := by simp [A,card_erase_of_mem,State]
+    have b : B.card = 5 := by simp [B,card_erase_of_mem,State]
+    have m : e 5 ∈ A := Finset.mem_erase.2 ⟨e.injective.ne (by decide),mem_univ _⟩
+    rw [he,card_powerset,card_erase_of_mem m,card_powerset,card_powerset,
       a,b] at ct
     change (A.powerset ∪ B.powerset).card = 48
     omega
   have cx : (X.image (cell e)).card = (parts u).length := by
-    rw [Finset.card_image_iff.mpr, List.toFinset_card_of_nodup]
+    rw [Finset.card_image_iff.2, List.toFinset_card_of_nodup]
     · unfold parts
       rw [cells_range]
       exact (List.nodup_range.filter _)
     · intro s hs t ht he
-      exact cell_inj e ((mem_parts s u).1 (List.mem_toFinset.mp hs)).1
-        ((mem_parts t u).1 (List.mem_toFinset.mp ht)).1 he
+      exact cell_inj e ((mem_parts s u).1 (mem_toFinset.1 hs)).1
+        ((mem_parts t u).1 (mem_toFinset.1 ht)).1 he
   have dis : Disjoint (X.image (cell e)) Y := by
     rw [Finset.disjoint_left]
     intro T ht hy
-    obtain ⟨s,_,rfl⟩ := Finset.mem_image.mp ht
-    rcases Finset.mem_union.mp hy with h4 | h5
-    · exact (Finset.subset_erase.mp (Finset.mem_powerset.mp h4)).2 (cell_mem4 e s)
-    · exact (Finset.subset_erase.mp (Finset.mem_powerset.mp h5)).2 (cell_mem5 e s)
+    obtain ⟨s,_,rfl⟩ := mem_image.1 ht
+    rcases mem_union.1 hy with h4 | h5
+    · exact (subset_erase.1 (mem_powerset.1 h4)).2 (cell_mem4 e s)
+    · exact (subset_erase.1 (mem_powerset.1 h5)).2 (cell_mem5 e s)
   have sub : X.image (cell e) ∪ Y ⊆ D := by
     intro T ht
-    rcases Finset.mem_union.mp ht with hx | hy
-    · obtain ⟨s,hs,rfl⟩ := Finset.mem_image.mp hx
-      exact ((h.spec _).1 ((mem_parts s u).1 (List.mem_toFinset.mp hs)).2).2
-    · rcases Finset.mem_union.mp hy with h4 | h5
-      · exact h.free4 hk _ (Finset.subset_erase.mp (Finset.mem_powerset.mp h4)).2
-      · exact h.free5 _ (Finset.subset_erase.mp (Finset.mem_powerset.mp h5)).2
+    rcases mem_union.1 ht with hx | hy
+    · obtain ⟨s,hs,rfl⟩ := mem_image.1 hx
+      exact ((h.spec _).1 ((mem_parts s u).1 (mem_toFinset.1 hs)).2).2
+    · rcases mem_union.1 hy with h4 | h5
+      · exact h.free4 hk _ (subset_erase.1 (mem_powerset.1 h4)).2
+      · exact h.free5 _ (subset_erase.1 (mem_powerset.1 h5)).2
   have hh := Finset.card_le_card sub
   rwa [Finset.card_union_of_disjoint dis, cx, cy] at hh
 
@@ -350,7 +348,7 @@ private lemma grows_ok {e : Equiv.Perm State} {D E : Family} {k u v : ℕ}
   have inc : u &&& v = u := by
     apply Nat.eq_of_testBit_eq
     intro s
-    rw [Nat.testBit_and]
+    rw [testBit_and]
     cases eq : u.testBit s with
     | false => rfl
     | true =>
@@ -365,12 +363,12 @@ private lemma grows_ok {e : Equiv.Perm State} {D E : Family} {k u v : ℕ}
       (by by_contra h; exact hn (hu.free5 T h))
     exact hn ((hu.spec s).1 ((hv.spec s).2 ⟨hs,ht⟩)).2
   have ct := layer_count hv (by omega)
-  simp only [grows, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne, decide_eq_true_eq]
+  simp only [grows, and_eq_true, or_eq_true, beq_iff_eq, bne_iff_ne, decide_eq_true_eq]
   refine ⟨⟨⟨inc,?_⟩,by omega⟩,?_⟩
   · by_cases h : k = 0
     · exact .inl (by omega)
     · exact .inr (ne h)
-  · exact or_iff_not_imp_left.mpr (fun h => (hv.spec 8).2 ⟨by decide,late (by omega)⟩)
+  · exact or_iff_not_imp_left.2 (fun h => (hv.spec 8).2 ⟨by decide,late (by omega)⟩)
 
 -- Generate all down-sets one position at a time. A new bit may be set
 -- only if all its proper subsets are already present.
@@ -394,11 +392,11 @@ private lemma base_sub (s t : ℕ) (h : s &&& t = s) : base s ⊆ base t := by
   apply Finset.insert_subset_insert
   apply Finset.insert_subset_insert
   intro i hi
-  have hi' := (Finset.mem_filter.mp hi).2
+  have hi' := (mem_filter.1 hi).2
   have he := congrArg (fun m : ℕ => m.testBit i.val) h
   change (s &&& t).testBit i.val = s.testBit i.val at he
-  rw [Nat.testBit_and,hi', Bool.true_and] at he
-  exact Finset.mem_filter.mpr ⟨Finset.mem_univ _,he⟩
+  rw [testBit_and,hi', Bool.true_and] at he
+  exact mem_filter.2 ⟨mem_univ _,he⟩
 
 private lemma build_ok (e : Equiv.Perm State) (D : Family)
     (down : ∀ S ∈ D, ∀ T, T ⊆ S → T ∈ D) (n : ℕ) :
@@ -409,18 +407,18 @@ private lemma build_ok (e : Equiv.Perm State) (D : Family)
     obtain ⟨u,hu,spec⟩ := ih
     by_cases h : cell e n ∈ D
     · have pass : (List.range n).all (fun j => !(j &&& n == j) || u.testBit j) = true := by
-        rw [List.all_eq_true]
+        rw [all_eq_true]
         intro j hj
         by_cases he : j &&& n = j
-        · rw [Bool.or_eq_true]
-          exact .inr ((spec _).2 ⟨List.mem_range.mp hj,
-            down _ h _ (Finset.map_subset_map.mpr (base_sub _ _ he))⟩)
+        · rw [or_eq_true]
+          exact .inr ((spec _).2 ⟨List.mem_range.1 hj,
+            down _ h _ (Finset.map_subset_map.2 (base_sub _ _ he))⟩)
         · simp [he]
       refine ⟨u ||| 2^n, ?_, ?_⟩
       · rw [build, List.mem_flatMap]
         exact ⟨u,hu,by simp [pass]⟩
       · intro s
-        rw [Nat.testBit_or, Bool.or_eq_true, spec, Nat.testBit_two_pow, decide_eq_true_eq]
+        rw [testBit_or, or_eq_true, spec, Nat.testBit_two_pow, decide_eq_true_eq]
         by_cases hs : n = s
         · subst s; simp [h]
         · have ht : s < n+1 ↔ s < n := by omega
@@ -445,15 +443,15 @@ private lemma make_layer (e : Equiv.Perm State) (D : Family) (k : ℕ)
   obtain ⟨u,hu,spec⟩ := build_ok e D down 16
   have bit (i j : Fin 4) (h : i ≤ j) (hi : 2^i.val < 16) :
       (!u.testBit (2^j.val) || u.testBit (2^i.val)) = true := by
-    rw [Bool.or_eq_true]
+    rw [or_eq_true]
     by_cases b : u.testBit (2^j.val) = true
     · exact .inr ((spec _).2 ⟨hi,ord i j h ((spec _).1 b).2⟩)
     · exact .inl (by simpa using b)
   have ho : ordered u = true := by
-    rw [ordered,Bool.and_eq_true,Bool.and_eq_true]
+    rw [ordered,and_eq_true,and_eq_true]
     exact ⟨⟨bit 0 1 (by decide) (by decide), bit 1 2 (by decide) (by decide)⟩,
       bit 2 3 (by decide) (by decide)⟩
-  have he := List.all_eq_true.mp enum_ok u hu
+  have he := all_eq_true.mp enum_ok u hu
   exact ⟨u,by simpa [ho] using he,⟨free5,free4,zero,down,spec⟩⟩
 
 -- An admissible map survives every filter. Each obligation has some
@@ -479,13 +477,13 @@ def Good {k : ℕ} (c : Chain k) (K : ℕ) (L : List ℕ) : Prop :=
 
 private lemma good_live {k : ℕ} (c : Chain k) (K : ℕ) (L : List ℕ) (h : Good c K L) :
     live K L = true := by
-  rw [live, List.all_eq_true]
+  rw [live, all_eq_true]
   intro m hm
   obtain ⟨f,hf,he⟩ := h.2 m hm
   rw [bne_iff_ne]
   intro eq
   have hb : (K &&& m).testBit (key c.e f) = true := by
-    rw [Nat.testBit_and, h.1 f hf, he]; rfl
+    rw [testBit_and, h.1 f hf, he]; rfl
   simp [eq] at hb
 
 private lemma full_ok (e : Equiv.Perm State) (f : State → State) :
@@ -507,22 +505,22 @@ private lemma advance {k : ℕ} (c : Chain k) (i : Fin k) (K : ℕ) (L : List �
     let bad := (cells.filter fun s => !(v.testBit s)).foldr
       (fun s m => cover i.val u s ||| m) 0
     have off : bad.testBit (key c.e f) = false := by
-      apply Bool.eq_false_iff.mpr
+      apply Bool.eq_false_iff.2
       intro hit
       rcases (union_bit 0 _ (cover i.val u) _).1 hit with h0 | ⟨s,hs,hm⟩
       · simp at h0
-      · obtain ⟨hc,nn⟩ := List.mem_filter.mp hs
+      · obtain ⟨hc,nn⟩ := List.mem_filter.1 hs
         rw [cells_range,List.mem_range] at hc
         have hh := hf i _ ((read_cover hu s f).1 hm)
         rw [(hv.spec _).2 ⟨hc,hh⟩] at nn
         contradiction
     change (K &&& (full ^^^ bad)).testBit (key c.e f) = true
-    rw [Nat.testBit_and, Nat.testBit_xor, full_ok, off, h.1 f hf]
+    rw [testBit_and, Nat.testBit_xor, full_ok, off, h.1 f hf]
     rfl
   · intro m hm
-    rcases List.mem_append.mp hm with hx | hx
-    · obtain ⟨s,hs,rfl⟩ := List.mem_map.mp hx
-      obtain ⟨hp,hn⟩ := List.mem_filter.mp hs
+    rcases List.mem_append.1 hm with hx | hx
+    · obtain ⟨s,hs,rfl⟩ := List.mem_map.1 hx
+      obtain ⟨hp,hn⟩ := List.mem_filter.1 hs
       obtain ⟨lt,hv'⟩ := (hv.spec s).1 ((mem_parts s v).1 hp).2
       have nh : cell c.e s ∉ c.D i.castSucc := by
         intro hin
@@ -545,7 +543,7 @@ private lemma completeness {k : ℕ} (c : Chain k) (n i : ℕ) (eq : i+n = k)
     have next := advance c j K L h
     obtain ⟨t,lt,ht⟩ := ih (i+1) (by omega) _ _ next
     let v := c.U j.succ
-    have lv : v < 65536 := of_decide_eq_true (List.all_eq_true.mp mask_size _ (c.mem j.succ))
+    have lv : v < 65536 := of_decide_eq_true (all_eq_true.mp mask_size _ (c.mem j.succ))
     refine ⟨v*65536^n + t, ?_, ?_⟩
     · rw [pow_succ']
       have hh := Nat.mul_le_mul_right (65536^n) (show v+1 ≤ 65536 from lv)
@@ -553,11 +551,11 @@ private lemma completeness {k : ℕ} (c : Chain k) (n i : ℕ) (eq : i+n = k)
       omega
     intro lo hi hl hh
     rw [search,List.any_eq_true]
-    refine ⟨v,List.mem_filter.mpr ⟨c.mem _,?_⟩,?_⟩
+    refine ⟨v,List.mem_filter.2 ⟨c.mem _,?_⟩,?_⟩
     · exact grows_ok (c.layer j.castSucc) (c.layer j.succ) (c.step j) (c.cap j.succ)
         (c.late j.succ)
     · dsimp only
-      rw [if_pos (by constructor <;> omega),Bool.and_eq_true]
+      rw [if_pos (by constructor <;> omega),and_eq_true]
       exact ⟨good_live c _ _ next,ht _ _ (by omega) (by omega)⟩
 
 private lemma witness (c : Chain 9) (hz : c.U 0 = 0) :
@@ -593,12 +591,12 @@ private lemma relabel (D : Fin 10 → Family) (mon : Monotone D)
   have b5 : b 5 = q := by
     change Equiv.swap (a 4) r (a 5) = q
     rw [Equiv.swap_apply_of_ne_of_ne (a.injective.ne (by decide)) (by rw [aq]; exact ne),aq]
-  let V := fun j : Fin 4 => (Finset.univ : Finset (Fin 10)).filter
+  let V := fun j : Fin 4 => (univ : Finset (Fin 10)).filter
     (fun t => cell b (2^j.val) ∈ D t)
   have hv (j : Fin 4) : (V j).Nonempty := by
-    refine ⟨7,Finset.mem_filter.mpr ⟨Finset.mem_univ _,tr _ ?_⟩⟩
+    refine ⟨7,mem_filter.2 ⟨mem_univ _,tr _ ?_⟩⟩
     have h : ∀ i : Fin 4, (base (2^i.val)).card = 3 := by decide +kernel
-    rw [cell,Finset.card_map,h]
+    rw [cell,card_map,h]
   let d : Fin 4 → Fin 10 := fun i => (V i).min' (hv i)
   let σ := Tuple.sort d
   let ρ := σ.viaFintypeEmbedding emb
@@ -619,9 +617,9 @@ private lemma relabel (D : Fin 10 → Family) (mon : Monotone D)
   rw [move,move]
   intro hj
   have dij : d (σ i) ≤ d (σ j) := Tuple.monotone_sort d h
-  have djt : d (σ j) ≤ t := Finset.min'_le (V (σ j)) t (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hj⟩)
+  have djt : d (σ j) ≤ t := Finset.min'_le (V (σ j)) t (mem_filter.2 ⟨mem_univ _,hj⟩)
   have hm : d (σ i) ∈ V (σ i) := Finset.min'_mem (V (σ i)) (hv (σ i))
-  exact mon (dij.trans djt) (Finset.mem_filter.mp hm).2
+  exact mon (dij.trans djt) (mem_filter.1 hm).2
 
 private lemma build_chain (q : State) (D : Fin 10 → Family)
     (zero : ∀ S, S ∈ D 0 ↔ q ∉ S)
@@ -635,11 +633,11 @@ private lemma build_chain (q : State) (D : Fin 10 → Family)
   classical
   obtain ⟨A,ha,qa,ca⟩ := anchor
   obtain ⟨r,_,nr⟩ := Finset.exists_mem_notMem_of_card_lt_card
-    (show A.card < (Finset.univ : Finset State).card by simp [ca,State])
-  have ra : A = Finset.univ.erase r := by
-    apply Finset.eq_of_subset_of_card_le (Finset.subset_erase.mpr ⟨Finset.subset_univ _,nr⟩)
-    simp [State,ca,Finset.card_erase_of_mem]
-  have mon : Monotone D := Fin.monotone_iff_le_succ.mpr (fun i => (step i).1)
+    (show A.card < (univ : Finset State).card by simp [ca,State])
+  have ra : A = univ.erase r := by
+    apply Finset.eq_of_subset_of_card_le (subset_erase.2 ⟨subset_univ _,nr⟩)
+    simp [State,ca,card_erase_of_mem]
+  have mon : Monotone D := Fin.monotone_iff_le_succ.2 (fun i => (step i).1)
   obtain ⟨e,h5,h4,ord⟩ := relabel D mon tr q r (by rintro rfl; exact nr qa)
   have free5 (i : Fin 10) (T : Finset State) (h : e 5 ∉ T) : T ∈ D i := by
     rw [h5] at h
@@ -647,7 +645,7 @@ private lemma build_chain (q : State) (D : Fin 10 → Family)
   have free4 (i : Fin 10) (hi : i.val ≠ 0) (T : Finset State) (h : e 4 ∉ T) : T ∈ D i := by
     rw [h4] at h
     apply mon (show (1 : Fin 10) ≤ i by omega)
-    exact down 1 A ha T (by rw [ra]; exact Finset.subset_erase.mpr ⟨Finset.subset_univ _,h⟩)
+    exact down 1 A ha T (by rw [ra]; exact subset_erase.2 ⟨subset_univ _,h⟩)
   have start (i : Fin 10) (hi : i.val = 0) : ∀ T ∈ D i, e 5 ∉ T := by
     rw [show i = 0 from Fin.ext hi, h5]
     exact fun T => (zero T).1
@@ -656,243 +654,138 @@ private lemma build_chain (q : State) (D : Fin 10 → Family)
   have late (i : Fin 10) (hi : 7 ≤ i.val) : cell e 8 ∈ D i := by
     apply mon (show (7 : Fin 10) ≤ i from hi)
     apply tr
-    rw [cell,Finset.card_map]
+    rw [cell,card_map]
     decide +kernel
   refine ⟨⟨e,D,U,hm,hl,cap,late,step,maps⟩,?_⟩
   change U 0 = 0
   apply Nat.eq_of_testBit_eq
   intro s
   rw [Nat.zero_testBit]
-  exact Bool.eq_false_iff.mpr (fun h =>
+  exact Bool.eq_false_iff.2 (fun h =>
     start 0 rfl _ (((hl 0).spec s).1 h).2 (cell_mem5 e s))
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe0 : run 0 5192534551485275830011706870857727 = false := by decide +kernel
+theorem ckd1 (ν0 ν1 : _) (h : run ν0 ν1 = false := by decide +kernel) :
+    run ν0 ν1 = false := h
 
 set_option maxHeartbeats 12000000 in
+section
 set_option maxRecDepth 8192 in
-private lemma probe1 : run 5192534551485275830011706870857728 5192534551485423250841909216673791 = false := by decide +kernel
+section
+private def probe0 := ckd1 0 5192534551485275830011706870857727
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe2 : run 5192534551485423250841909216673792 5192534551485867402575521800781823 = false := by decide +kernel
+private def probe1 := ckd1 5192534551485275830011706870857728 5192534551485423250841909216673791
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe3 : run 5192534551485867402575521800781824 5192534551486462319183959815094271 = false := by decide +kernel
+private def probe2 := ckd1 5192534551485423250841909216673792 5192534551485867402575521800781823
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe4 : run 5192534551486462319183959815094272 5192534551499446241840803602235391 = false := by decide +kernel
+private def probe3 := ckd1 5192534551485867402575521800781824 5192534551486462319183959815094271
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe5 : run 5192534551499446241840803602235392 5192534561156829807750146521300991 = false := by decide +kernel
+private def probe4 := ckd1 5192534551486462319183959815094272 5192534551499446241840803602235391
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe6 : run 5192534561156829807750146521300992 5192534561158600848303609968852991 = false := by decide +kernel
+private def probe5 := ckd1 5192534551499446241840803602235392 5192534561156829807750146521300991
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe7 : run 5192534561158600848303609968852992 5192534570829863143657337578848255 = false := by decide +kernel
+private def probe6 := ckd1 5192534561156829807750146521300992 5192534561158600848303609968852991
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe8 : run 5192534570829863143657337578848256 5192534570929176705317371641855999 = false := by decide +kernel
+private def probe7 := ckd1 5192534561158600848303609968852992 5192534570829863143657337578848255
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe9 : run 5192534570929176705317371641856000 5192534609595913467054026651598847 = false := by decide +kernel
+private def probe8 := ckd1 5192534570829863143657337578848256 5192534570929176705317371641855999
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe10 : run 5192534609595913467054026651598848 5192534686891609319390800196403199 = false := by decide +kernel
+private def probe9 := ckd1 5192534570929176705317371641856000 5192534609595913467054026651598847
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe11 : run 5192534686891609319390800196403200 5192851483478297159997002770022399 = false := by decide +kernel
+private def probe10 := ckd1 5192534609595913467054026651598848 5192534686891609319390800196403199
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe12 : run 5192851483478297159997002770022400 5192851483506037082183266316845055 = false := by decide +kernel
+private def probe11 := ckd1 5192534686891609319390800196403200 5192851483478297159997002770022399
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe13 : run 5192851483506037082183266316845056 5192851522164509738378842043580415 = false := by decide +kernel
+private def probe12 := ckd1 5192851483478297159997002770022400 5192851483506037082183266316845055
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe14 : run 5192851522164509738378842043580416 5192851560874929470889331286605823 = false := by decide +kernel
+private def probe13 := ckd1 5192851483506037082183266316845056 5192851522164509738378842043580415
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe15 : run 5192851560874929470889331286605824 5192853649981828783665300388184063 = false := by decide +kernel
+private def probe14 := ckd1 5192851522164509738378842043580416 5192851560874929470889331286605823
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe16 : run 5192853649981828783665300388184064 5193485395829921319385113993150463 = false := by decide +kernel
+private def probe15 := ckd1 5192851560874929470889331286605824 5192853649981828783665300388184063
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe17 : run 5193485395829921319385113993150464 5194119250163143994589163791843327 = false := by decide +kernel
+private def probe16 := ckd1 5192853649981828783665300388184064 5193485395829921319385113993150463
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe18 : run 5194119250163143994589163791843328 5194758926746276161734977806925823 = false := by decide +kernel
+private def probe17 := ckd1 5193485395829921319385113993150464 5194119250163143994589163791843327
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe19 : run 5194758926746276161734977806925824 5215041336239560962365920810893311 = false := by decide +kernel
+private def probe18 := ckd1 5194119250163143994589163791843328 5194758926746276161734977806925823
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe20 : run 5215041336239560962365920810893312 15577445200552672063366690141896703 = false := by decide +kernel
+private def probe19 := ckd1 5194758926746276161734977806925824 5215041336239560962365920810893311
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe21 : run 15577445200552672063366690141896704 15577445200646976707728888880431103 = false := by decide +kernel
+private def probe20 := ckd1 5215041336239560962365920810893312 15577445200552672063366690141896703
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe22 : run 15577445200646976707728888880431104 15577445239257629218097650655559679 = false := by decide +kernel
+private def probe21 := ckd1 15577445200552672063366690141896704 15577445200646976707728888880431103
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe23 : run 15577445239257629218097650655559680 15577445278321641355956518656147455 = false := by decide +kernel
+private def probe22 := ckd1 15577445200646976707728888880431104 15577445239257629218097650655559679
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe24 : run 15577445278321641355956518656147456 15577450500881772251856923271364607 = false := by decide +kernel
+private def probe23 := ckd1 15577445239257629218097650655559680 15577445278321641355956518656147455
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe25 : run 15577450500881772251856923271364608 15578079112916104859136150409838591 = false := by decide +kernel
+private def probe24 := ckd1 15577445278321641355956518656147456 15577450500881772251856923271364607
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe26 : run 15578079112916104859136150409838592 15578713131646710719239724210323455 = false := by decide +kernel
+private def probe25 := ckd1 15577450500881772251856923271364608 15578079112916104859136150409838591
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe27 : run 15578713131646710719239724210323456 15579348272339577396486516022181887 = false := by decide +kernel
+private def probe26 := ckd1 15578079112916104859136150409838592 15578713131646710719239724210323455
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe28 : run 15579348272339577396486516022181888 15586319180307372533197031281262591 = false := by decide +kernel
+private def probe27 := ckd1 15578713131646710719239724210323456 15579348272339577396486516022181887
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe29 : run 15586319180307372533197031281262592 36347900362749645189812389681299455 = false := by decide +kernel
+private def probe28 := ckd1 15579348272339577396486516022181888 15586319180307372533197031281262591
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe30 : run 36347900362749645189812389681299456 36348535667755482751077410586755071 = false := by decide +kernel
+private def probe29 := ckd1 15586319180307372533197031281262592 36347900362749645189812389681299455
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe31 : run 36348535667755482751077410586755072 36356140449420564902178233170001919 = false := by decide +kernel
+private def probe30 := ckd1 36347900362749645189812389681299456 36348535667755482751077410586755071
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe32 : run 36356140449420564902178233170001920 77886914288552834370958231032823807 = false := by decide +kernel
+private def probe31 := ckd1 36348535667755482751077410586755072 36356140449420564902178233170001919
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe33 : run 77886914288552834370958231032823808 119427819274098967769439423367741439 = false := by decide +kernel
+private def probe32 := ckd1 36356140449420564902178233170001920 77886914288552834370958231032823807
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe34 : run 119427819274098967769439423367741440 451739889286930409076103068998696959 = false := by decide +kernel
+private def probe33 := ckd1 77886914288552834370958231032823808 119427819274098967769439423367741439
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe35 : run 451739889286930409076103068998696960 340297944366139016134555268594945490943 = false := by decide +kernel
+private def probe34 := ckd1 119427819274098967769439423367741440 451739889286930409076103068998696959
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe36 : run 340297944366139016134555268594945490944 340297944366148683409780103456292339711 = false := by decide +kernel
+private def probe35 := ckd1 451739889286930409076103068998696960 340297944366139016134555268594945490943
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe37 : run 340297944366148683409780103456292339712 340297944366187370216743507495370096639 = false := by decide +kernel
+private def probe36 := ckd1 340297944366139016134555268594945490944 340297944366148683409780103456292339711
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe38 : run 340297944366187370216743507495370096640 340297944366255471321260797842161663999 = false := by decide +kernel
+private def probe37 := ckd1 340297944366148683409780103456292339712 340297944366187370216743507495370096639
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe39 : run 340297944366255471321260797842161664000 340297944999973997690453820858295123967 = false := by decide +kernel
+private def probe38 := ckd1 340297944366187370216743507495370096640 340297944366255471321260797842161663999
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe40 : run 340297944999973997690453820858295123968 340297945633799284821195199055772254207 = false := by decide +kernel
+private def probe39 := ckd1 340297944366255471321260797842161664000 340297944999973997690453820858295123967
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe41 : run 340297945633799284821195199055772254208 340297945639051268685904710283470831615 = false := by decide +kernel
+private def probe40 := ckd1 340297944999973997690453820858295123968 340297945633799284821195199055772254207
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe42 : run 340297945639051268685904710283470831616 340297950704517740266348627464267235327 = false := by decide +kernel
+private def probe41 := ckd1 340297945633799284821195199055772254208 340297945639051268685904710283470831615
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe43 : run 340297950704517740266348627464267235328 340318714821262437167509830895145058303 = false := by decide +kernel
+private def probe42 := ckd1 340297945639051268685904710283470831616 340297950704517740266348627464267235327
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe44 : run 340318714821262437167509830895145058304 340318714827113747338737488372017659903 = false := by decide +kernel
+private def probe43 := ckd1 340297950704517740266348627464267235328 340318714821262437167509830895145058303
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe45 : run 340318714827113747338737488372017659904 340318719892416135407346920196833017855 = false := by decide +kernel
+private def probe44 := ckd1 340318714821262437167509830895145058304 340318714827113747338737488372017659903
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe46 : run 340318719892416135407346920196833017856 340360253835807362672220675330753429503 = false := by decide +kernel
+private def probe45 := ckd1 340318714827113747338737488372017659904 340318719892416135407346920196833017855
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe47 : run 340360253835807362672220675330753429504 340401892985223077980647830354187517951 = false := by decide +kernel
+private def probe46 := ckd1 340318719892416135407346920196833017856 340360253835807362672220675330753429503
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe48 : run 340401892985223077980647830354187517952 1020883448663110350464523821440756088831 = false := by decide +kernel
+private def probe47 := ckd1 340360253835807362672220675330753429504 340401892985223077980647830354187517951
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe49 : run 1020883448663110350464523821440756088832 1020883448665267182741073645377459060735 = false := by decide +kernel
+private def probe48 := ckd1 340401892985223077980647830354187517952 1020883448663110350464523821440756088831
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe50 : run 1020883448665267182741073645377459060736 1020883451837536872143475063853577928703 = false := by decide +kernel
+private def probe49 := ckd1 1020883448663110350464523821440756088832 1020883448665267182741073645377459060735
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe51 : run 1020883451837536872143475063853577928704 1020924987671881301043931117866673242111 = false := by decide +kernel
+private def probe50 := ckd1 1020883448665267182741073645377459060736 1020883451837536872143475063853577928703
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe52 : run 1020924987671881301043931117866673242112 1020966533018866568906046994043730132991 = false := by decide +kernel
+private def probe51 := ckd1 1020883451837536872143475063853577928704 1020924987671881301043931117866673242111
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe53 : run 1020966533018866568906046994043730132992 1021465054365443173638941489943327801343 = false := by decide +kernel
+private def probe52 := ckd1 1020924987671881301043931117866673242112 1020966533018866568906046994043730132991
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe54 : run 1021465054365443173638941489943327801344 2382096459591984167095577968876239978495 = false := by decide +kernel
+private def probe53 := ckd1 1020966533018866568906046994043730132992 1021465054365443173638941489943327801343
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe55 : run 2382096459591984167095577968876239978496 5104396609451874352506376127012430413823 = false := by decide +kernel
+private def probe54 := ckd1 1021465054365443173638941489943327801344 2382096459591984167095577968876239978495
 
-set_option maxHeartbeats 12000000 in
-set_option maxRecDepth 8192 in
-private lemma probe56 : run 5104396609451874352506376127012430413824 22300745198530623141535718272648361505980415 = false := by decide +kernel
+private def probe55 := ckd1 2382096459591984167095577968876239978496 5104396609451874352506376127012430413823
+
+private def probe56 := ckd1 5104396609451874352506376127012430413824 22300745198530623141535718272648361505980415
+end
+end
 
 
 private lemma bump {lo hi z : ℕ} (test : run lo hi = false)

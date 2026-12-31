@@ -57,13 +57,8 @@ theorem t_rec (n : ℕ) : eval (-1) (F (n + 2)) = 2 * eval (-1) (F (n + 1)) + ev
 open Polynomial in
 theorem A_rec (n : ℕ) : A (n + 4) = 4 * A (n + 3) + A (n + 2) - 10 * A (n + 1) - 4 * A n := by
   unfold A
-  have U2 := u_rec (n + 2)
-  have U1 := u_rec (n + 1)
-  have U0 := u_rec n
-  have T2 := t_rec (n + 2)
-  have T1 := t_rec (n + 1)
-  have T0 := t_rec n
-  linear_combination (U2 - 2 * U1 - U0) + 2 * (T2 - 2 * T1 - 4 * T0)
+  linear_combination u_rec (n + 2) - 2 * u_rec (n + 1) - u_rec n +
+    2 * (t_rec (n + 2) - 2 * t_rec (n + 1) - 4 * t_rec n)
 
 open Polynomial in
 theorem a_eq (n : ℕ) : 3 * a (n + 1) = A n := by
@@ -108,13 +103,8 @@ open OMA.S_oeis_a192338 H PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a192338.main := by
   refine ⟨fun n hn => ?_, ?_⟩
   · obtain ⟨j, rfl⟩ : ∃ j, n = j + 5 := ⟨n - 5, by omega⟩
-    have h4 := a_eq (j + 4)
-    have h3 := a_eq (j + 3)
-    have h2 := a_eq (j + 2)
-    have h1 := a_eq (j + 1)
-    have h0 := a_eq j
     have hr := A_rec j
-    simp only [Nat.reduceSubDiff, Nat.reduceAdd, add_assoc] at *
+    simp only [← a_eq, Nat.reduceSubDiff, Nat.reduceAdd, add_assoc] at hr ⊢
     linarith
   · have hX : mk (fun n => if n = 0 then (0 : ℚ) else a n) =
         X * mk (fun n => ((A n : ℚ) / 3)) := by
@@ -124,7 +114,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a192338.main := by
       · rw [coeff_succ_X_mul]
         simp only [coeff_mk, Nat.succ_ne_zero, if_false]
         have h := a_eq n
-        have h' : ((3 * a (n + 1) : ℤ) : ℚ) = ((A n : ℤ) : ℚ) := by rw [h]
-        push_cast at h'
+        qify at h
         linarith
     rw [hX, G, eq_mul_inv_iff_mul_eq (by simp), mul_assoc, key]

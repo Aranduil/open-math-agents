@@ -50,12 +50,11 @@ lemma R (n : ℕ) (hn : 3 < n) : (a n : ℤ) = 4 * a (n - 1) + a (n - 2) - 4 * a
 theorem OMA.solution : type_of% @OMA.S_oeis_a267780.main := by
   refine ⟨R, ?_⟩
   set F := mk fun n => (a n : ℤ)
-  rw [show F * ((1 - X) * (1 + X) * (1 - 4 * X)) = F - (4 : ℤ) • (F * X ^ 1) - F * X ^ 2 +
-      (4 : ℤ) • (F * X ^ 3) by simp only [zsmul_eq_mul]; push_cast; ring,
-    show (1 + X + 4 * X ^ 2 + 24 * X ^ 3 : ℤ⟦X⟧) = X ^ 0 + X ^ 1 + (4 : ℤ) • X ^ 2 + (24 : ℤ) • X ^ 3 by
-      simp only [zsmul_eq_mul]; push_cast; ring]
+  rw [show F * ((1 - X) * (1 + X) * (1 - 4 * X)) = F - 4 * (F * X ^ 1) - F * X ^ 2 +
+      4 * (F * X ^ 3) by ring]
   ext n
-  simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
+  simp only [map_add, map_sub, ← map_ofNat (C (R := ℤ)), coeff_C_mul, coeff_mul_X_pow',
+    F, coeff_mk, coeff_one, coeff_X, coeff_C]
   rcases Nat.lt_or_ge n 4 with h | h
   · interval_cases n <;> decide
   · have := R n (by omega)

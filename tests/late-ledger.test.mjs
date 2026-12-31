@@ -21,7 +21,7 @@ const STUBS = {
     export const search = async ({ solved, solvedFilter, kind = "open", offset = 0 }) => { const items = IDS.filter((id) => (solvedFilter === "only" ? solved.has(id) : solvedFilter === "hide" ? !solved.has(id) : true)).map(make); return { total: items.length, items: offset || kind !== "open" ? [] : items }; };`,
   "@/lib/outcome": "export const outcomeOf = () => 'open', reviewOf = () => null, communityCheckOf = () => null, statementUnderReview = () => false, shownSolved = (solved, _k, id) => solved.has(id);",
   "@/lib/withdrawn": "export const withdrawnFrom = () => null;",
-  "@/lib/pendingprs": "export const getPending = async () => new Map(), pendingListed = () => true;",
+  "@/lib/pendingprs": "export const getPending = async () => new Map(), pendingListed = () => true, pendingComplete = () => true, pendingCapped = () => new Set();",
 };
 const query = (u) => { try { return new URL(u).search; } catch { return ""; } };
 registerHooks({

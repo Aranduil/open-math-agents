@@ -63,19 +63,17 @@ private theorem z_eq (c : ℕ → ℕ → Prop) [∀ j e, Decidable (c j e)] (f 
     refine Finset.sum_congr rfl fun e he => ?_
     have he := Finset.mem_range.1 he
     have p : 0 < 4 ^ k := by positivity
-    have h3 (s) (hs : s ∈ Finset.range (4 ^ k)) : (if ∀ j < k + 1, c j (g (4 ^ k * e + s) j) then f (4 ^ k * 4 * u + (4 ^ k * e + s)) else 0) =
-        if c k e then if ∀ j < k, c j (g s j) then f (4 ^ k * (4 * u + e) + s) else 0 else 0 := by
-      have hs := Finset.mem_range.1 hs
-      have g1 : g (4 ^ k * e + s) k = e := by rw [g, Nat.mul_add_div p, Nat.div_eq_of_lt hs, add_zero, Nat.mod_eq_of_lt he]
-      have g2 (j) (hj : j < k) : g (4 ^ k * e + s) j = g s j := by
-        obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt hj
-        rw [g, g, show 4 ^ (j + i + 1) * e + s = 4 ^ j * (4 * (4 ^ i * e)) + s by ring, Nat.mul_add_div (by positivity), Nat.mul_add_mod]
-      have : (∀ j < k, c j (g (4 ^ k * e + s) j)) ↔ ∀ j < k, c j (g s j) := forall₂_congr fun j hj => by rw [g2 j hj]
-      rw [show 4 ^ k * 4 * u + (4 ^ k * e + s) = 4 ^ k * (4 * u + e) + s by ring]
-      simp only [Nat.forall_lt_succ_right, g1, this]
-      by_cases o : c k e <;> simp [o]
-    rw [Finset.sum_congr rfl h3, ih]
-    split_ifs <;> simp
+    rw [ih, Finset.ite_sum_zero]
+    refine Finset.sum_congr rfl fun s hs => ?_
+    have hs := Finset.mem_range.1 hs
+    have g1 : g (4 ^ k * e + s) k = e := by rw [g, Nat.mul_add_div p, Nat.div_eq_of_lt hs, add_zero, Nat.mod_eq_of_lt he]
+    have g2 (j) (hj : j < k) : g (4 ^ k * e + s) j = g s j := by
+      obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt hj
+      rw [g, g, show 4 ^ (j + i + 1) * e + s = 4 ^ j * (4 * (4 ^ i * e)) + s by ring, Nat.mul_add_div (by positivity), Nat.mul_add_mod]
+    have : (∀ j < k, c j (g (4 ^ k * e + s) j)) ↔ ∀ j < k, c j (g s j) := forall₂_congr fun j hj => by rw [g2 j hj]
+    rw [show 4 ^ k * 4 * u + (4 ^ k * e + s) = 4 ^ k * (4 * u + e) + s by ring]
+    simp only [Nat.forall_lt_succ_right, g1, this]
+    by_cases o : c k e <;> simp [o]
 
 /-- The number of arrays with rows 0, ..., n that end in the row with the code t. -/
 private noncomputable def F (n : ℕ) : ℕ → ℕ :=
@@ -309,7 +307,7 @@ private theorem rec (n : ℕ) : ∀ t < 4 ^ 4, (F (n + 4 + 6) t - 4 * F (n + 3 +
   | zero => decide +kernel
   | succ n ih =>
     intro t ht
-    simp only [show n + 1 + 4 + 6 = n + 4 + 6 + 1 by omega, show n + 1 + 3 + 6 = n + 3 + 6 + 1 by omega, show n + 1 + 2 + 6 = n + 2 + 6 + 1 by omega, show n + 1 + 1 + 6 = n + 1 + 6 + 1 by omega, show n + 1 + 0 + 6 = n + 0 + 6 + 1 by omega, F_st _ t ht]
+    rw [F_st (n + 4) t ht, F_st (n + 3) t ht, F_st (n + 2) t ht, F_st (n + 1) t ht, F_st (n + 0) t ht]
     by_cases h : K 6 t
     · simp only [h, if_true, Nat.cast_sum, Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
       refine Finset.sum_eq_zero fun s hs => ?_
@@ -317,15 +315,6 @@ private theorem rec (n : ℕ) : ∀ t < 4 ^ 4, (F (n + 4 + 6) t - 4 * F (n + 3 +
       · exact ih s (Finset.mem_range.1 hs)
       · simp
     · simp [h]
-
-private def v : List ℤ := [0, 1, 1, 1, 1, 69, 1132, 7235, 25233, 63135, 129133]
-
-private theorem v_eq : ∀ n < 11, 0 < n → (a n : ℤ) = v[n]! := by
-  have : ∀ n < 10, (b n : ℤ) = v[n + 1]! := by decide +kernel
-  rintro (_ | n) h g
-  · omega
-  · rw [a_eq]
-    exact this n (by omega)
 
 private theorem a_rec (m : ℕ) : (a (m + 11) : ℤ) = 4 * a (m + 10) - 6 * a (m + 9) + 4 * a (m + 8) - a (m + 7) := by
   have : (b (m + 4 + 6) - 4 * b (m + 3 + 6) + 6 * b (m + 2 + 6) - 4 * b (m + 1 + 6) + b (m + 0 + 6) : ℤ) = 0 := by
@@ -340,21 +329,15 @@ private theorem a_rec (m : ℕ) : (a (m + 11) : ℤ) = 4 * a (m + 10) - 6 * a (m
 set_option maxRecDepth 8000 in
 set_option maxHeartbeats 2000000 in
 private theorem gf : mk (fun n => if n < 1 then 0 else (a n : ℤ)) * (X ^ 4 - 4 * X ^ 3 + 6 * X ^ 2 - 4 * X + 1) = 183 * X ^ 10 + 1154 * X ^ 9 + 2810 * X ^ 8 + 3118 * X ^ 7 + 859 * X ^ 6 + 68 * X ^ 5 - X ^ 4 + 3 * X ^ 3 - 3 * X ^ 2 + X := by
-  have e (k n : ℕ) [k.AtLeastTwo] (φ : PowerSeries ℤ) :
-      coeff n ((OfNat.ofNat k : PowerSeries ℤ) * φ) = OfNat.ofNat k * coeff n φ := by
-    rw [← map_ofNat C, coeff_C_mul]
   have x (n : ℕ) (φ : PowerSeries ℤ) : coeff n (X * φ) = if 1 ≤ n then coeff (n - 1) φ else 0 := by
     simpa using coeff_X_pow_mul' φ 1 n
   ext n
-  simp only [mul_comm (mk _), sub_mul, add_mul, one_mul, mul_assoc, map_sub, map_add, map_neg, neg_mul, e, x, coeff_X_pow_mul', coeff_mk,
+  simp only [mul_comm (mk _), sub_mul, add_mul, one_mul, mul_assoc, map_sub, map_add, map_neg, neg_mul, ← map_ofNat C, coeff_C_mul, x, coeff_X_pow_mul', coeff_mk,
     coeff_X_pow, coeff_X, coeff_one]
   by_cases h : n < 11
-  · have w (k) (hk : k < 11) : (if k < 1 then 0 else (a k : ℤ)) = v[k]! := by
-      split_ifs with g
-      · rw [show k = 0 by omega]; rfl
-      · exact v_eq k hk (by omega)
-    simp only [w _ h, w _ ((Nat.sub_le n _).trans_lt h)]
-    clear w
+  · have w (k : ℕ) : (if k < 1 then 0 else (a k : ℤ)) = if k = 0 then 0 else (b (k - 1) : ℤ) := by
+      cases k <;> simp [a_eq]
+    simp only [w]
     norm_cast
     revert n
     decide +kernel

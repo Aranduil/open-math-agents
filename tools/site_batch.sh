@@ -510,7 +510,7 @@ accept_admit() {  # <index> <the env_commit it was checked at> <the index's comm
   # not accept it now; unreadable is no "unchanged")
   local cf=()
   mapfile -t cf < <(catalogue_files "${PATHS[$i]}")
-  (( ${#cf[@]} == 2 )) || { printf 'rules_unknown'; return 0; }
+  (( ${#cf[@]} == 2 || ${#cf[@]} == 4 || ${#cf[@]} == 6 )) || { printf 'rules_unknown'; return 0; }
   GIT_NO_LAZY_FETCH=1 "${G[@]}" diff-tree -r --no-renames --quiet "$c" "$at" -- "${cf[@]}" 2>/dev/null < /dev/null; case $? in
     0) ;; 1) printf 'catalogue_changed'; return 0 ;; *) printf 'rules_unknown'; return 0 ;; esac
   printf 'ok'

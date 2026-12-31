@@ -10,8 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a128057.main := by
   simp [Derivation.leibniz, Derivation.leibniz_pow, z] at h1 h2
   have h : d⁄dX ℚ G * (1 + X + 4*X^2 + 4*X^3) + G * (-1 + 4*X) = 0 := by
     apply mul_left_cancel₀ (show (2 : ℚ⟦X⟧) ≠ 0 from ne_of_apply_ne constantCoeff (by simp [← map_ofNat C]))
-    linear_combination 2*(1+X)*S*h2 - (1+X)*G*h1 +
-      2*(G-(1+X)*d⁄dX ℚ G)*hS - 2*S*hG
+    grind only
   have d1 := congr(d⁄dX ℚ $h)
   simp [Derivation.leibniz, Derivation.leibniz_pow, z] at d1
   -- Combine the equation with its derivative to get a three-term recurrence.
@@ -19,4 +18,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a128057.main := by
   rcases m with _|_|m <;>
   simp [pow_succ, mul_add, ← mul_assoc, coeff_succ_mul_X, coeff_derivative, ← map_ofNat (C : ℚ →+* _)] at h ⊢ <;>
   linarith
-

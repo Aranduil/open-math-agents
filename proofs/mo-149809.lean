@@ -29,12 +29,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_149809.main := by
         have hzmem : z ∈ P i ⊔ otherIntersection P i := h i ▸ Submodule.mem_top
         obtain ⟨u, hu, x, hx, rfl⟩ := Submodule.mem_sup.1 hzmem
         refine ⟨x, hx, ?_⟩
-        simpa only [map_add, (zero_iff i u).2 hu, zero_add] using hz
+        grind
       choose x hx hqa using reps
       refine ⟨N.mkQ (∑ j, x j), funext fun i => ?_⟩
       rw [hf, map_sum, Finset.sum_eq_single i]
       · exact hqa i
-      · exact fun j _ hji => (zero_iff i (x j)).mpr ((Submodule.mem_iInf _).mp (hx j) ⟨i, hji.symm⟩)
+      · aesop
       · simp
     exact ⟨LinearEquiv.ofBijective f ⟨injective, surjective⟩, fun x => funext (hf x)⟩
   · rintro ⟨e, he⟩ i
@@ -44,8 +44,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_149809.main := by
     obtain ⟨x, rfl⟩ := N.mkQ_surjective w
     have values (j : ι) : (P j).mkQ x = a j :=
       congrFun ((he x).symm.trans hw) j
-    have hxi : (P i).mkQ x = (P i).mkQ z := by
-      simpa only [a, Pi.single_eq_same] using values i
+    have hxi : (P i).mkQ x = (P i).mkQ z := by aesop
     refine Submodule.mem_sup.mpr ⟨z - x, ?_, x, ?_, sub_add_cancel z x⟩
-    · exact (zero_iff i (z - x)).1 (by rw [map_sub, hxi, sub_self])
+    · grind
     · exact (Submodule.mem_iInf _).2 fun j => (zero_iff j.val x).1 (by simpa only [a, Pi.single_eq_of_ne j.property] using values j.val)

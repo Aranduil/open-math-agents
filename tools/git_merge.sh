@@ -616,11 +616,12 @@ catalogue_pin_ok() {  # $1 the main the commit is built on, then the push's git 
     [[ $o == "$b" ]] || return 1
   done
 }
-# A file of a physics problem (its catalogue file on the lint's main) lands only where that check sees the main it lands
+# Physics files and proposal corrections (identified by their pins) land only where that check sees the main they land
 # on: alone (merge_alone), or under the paced writer in a group whose leader makes it (pin_requests). Never by the writer
 # hand-off or a journaled group. 24 Dec: alone, each met the writer cooldown or one refused head read, and none landed.
 catalogue_pin_physics() {
-  [[ ${OMA_CATALOGUE_PIN:-} == unknown || " ${OMA_CATALOGUE_PIN:-} " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]
+  [[ ${OMA_CATALOGUE_PIN:-} == unknown || " ${OMA_CATALOGUE_PIN:-} " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ||
+       ( " ${OMA_CATALOGUE_PIN:-} " =~ \ content/proposals/[^=\ ]+=[0-9a-f]{40}\  && ${FPATH:-} =~ -c([2-9]|[1-9][0-9])(\.R|\.lean$) ) ]]
 }
 
 # The blob of a file on a main ("" when that main does not list it). Its tree is asked, never the blob: a slot without

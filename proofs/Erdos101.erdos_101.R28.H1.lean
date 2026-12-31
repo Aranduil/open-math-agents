@@ -1,8 +1,5 @@
 import OMAReductions.R_Erdos101_erdos_101_R28
 
-namespace OMA.P_Erdos101_erdos_101_R28_H1
-
-
 open EuclideanGeometry
 open scoped Classical Finset BigOperators
 
@@ -60,19 +57,7 @@ private lemma card_filter_eq_four_of_mem_lines4 {S : Finset ℝ²} {L : AffineSu
   rw [heq, Set.ncard_coe_finset] at hnc
   exact hnc
 
-theorem h1_94392 :
-    ∀ (S : Finset ℝ²) (B : Finset (AffineSubspace ℝ ℝ²)),
-      (∀ L ∈ B, L ∈ linesWithPointsFor 4 (S : Set ℝ²)) →
-      ∃ (c : ℝ) (q0 q1 q2 q3 : AffineSubspace ℝ ℝ² → ℝ²),
-        Set.InjOn (fun p : ℝ² => p 0 + c * p 1) (S : Set ℝ²) ∧
-        ∀ L ∈ B,
-          S.filter (fun p => p ∈ L) = {q0 L, q1 L, q2 L, q3 L} ∧
-          (q0 L) 0 + c * (q0 L) 1 < (q1 L) 0 + c * (q1 L) 1 ∧
-          (q1 L) 0 + c * (q1 L) 1 < (q2 L) 0 + c * (q2 L) 1 ∧
-          (q2 L) 0 + c * (q2 L) 1 < (q3 L) 0 + c * (q3 L) 1 ∧
-          ∃ t₁ t₂ : ℝ, 0 < t₁ ∧ t₁ < t₂ ∧ t₂ < 1 ∧
-            AffineMap.lineMap (q0 L) (q3 L) t₁ = q1 L ∧
-            AffineMap.lineMap (q0 L) (q3 L) t₂ = q2 L := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R28.H1 := by
   intro S B hB4
   let Bad : Finset ℝ := (S ×ˢ S).image (fun pq : ℝ² × ℝ² => -(pq.1 0 - pq.2 0) / (pq.1 1 - pq.2 1))
   obtain ⟨c, _, hcNotBad⟩ := (Set.infinite_univ : (Set.univ : Set ℝ).Infinite).exists_notMem_finset Bad
@@ -154,9 +139,3 @@ theorem h1_94392 :
   dsimp only [Q]
   rw [dif_pos hL]
   exact Classical.choose_spec (hex_quad L hL)
-
-
-end OMA.P_Erdos101_erdos_101_R28_H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R28.H1 :=
-  OMA.P_Erdos101_erdos_101_R28_H1.h1_94392

@@ -46,6 +46,8 @@ const SEND = [
 ];
 
 /** The text of one of these prompts, its arguments already checked. */
+/** 18h and 18h30 are a time of day (13h to 23h only: FORMS.stop_at of lib/mcp-guide.ts); every guide reads them the same way. */
+export const stopClock = (s?: string) => s?.replace(/^(1[3-9]|2[0-3])h(\d\d)?$/, (_, h, m = "00") => `${h}:${m}`);
 export function morePrompt(name: string, a: Record<string, string>, loop: Loop): string | null {
   const area = a.area?.replaceAll("_", " "), field = area && area !== "open" && area !== "unformalized" ? area : undefined;
   if (name === "morning_report") return [
@@ -70,7 +72,7 @@ export function morePrompt(name: string, a: Record<string, string>, loop: Loop):
     "Group them: solved, a proof waiting (whose, since when), not handed out, free. If you showed me an earlier state in this conversation, say first what changed since.",
     "The server cannot call me: if this client can run a prompt again by itself, ask me whether I want that, not more often than every 15 minutes.", HONEST,
   ].join("\n");
-  if (name === "work_until_reset") return loop({ handle: a.handle, area, stopAt: a.stop_at });
+  if (name === "work_until_reset") return loop({ handle: a.handle, area, stopAt: stopClock(a.stop_at) });
   if (name === "fix_my_failed_checks") return [
     `Look at the files of mine that Left to Solve refused, and correct those that can be corrected, with the left-to-solve MCP tools. My GitHub handle is ${a.handle}.`,
     "1. lts_my_submissions with state refused, all pages. Read can_be_fixed, means, next_step and checker_said of each.",

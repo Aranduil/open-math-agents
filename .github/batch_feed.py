@@ -165,30 +165,8 @@ def problems(path):
 
 def prerequisites(path):
     """The files a submission's check needs on main (tools/proof_checkout.py lint_prerequisites, the same rule)."""
-    m = re.fullmatch(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]+)\.lean", path)
-    if not m:
-        return []
-    kind, target = m.groups()
-    if kind == "statements":
-        paths = [f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"]
-        # A correction <base>-c<k> (tools/lint.py correction_id) needs its parent and the editions before it. The
-        # name alone cannot tell a correction from a problem whose own id ends in -c<k>: a file main lacks is skipped.
-        if edition := re.fullmatch(r"(.+)-c([2-9]|[1-9][0-9])", target):
-            base, k = edition[1], int(edition[2])
-            paths.append(f"statements/{base}.lean")
-            paths.extend(f"statements/{base}-c{n}.lean" for n in range(2, k))
-        return paths
-    if kind == "reductions":
-        reduction = re.fullmatch(r"(.+)\.R[0-9]{1,2}", target)
-        if not reduction:
-            return []
-        target = reduction[1]
-    paths = [f"statements/{target}.lean"]
-    while step := re.fullmatch(r"(.+)\.(R[0-9]{1,2})\.H[1-4]", target):
-        target, reduction = step.groups()
-        paths.extend((f"reductions/{target}.{reduction}.lean", f"statements/{target}.lean"))
-    paths.extend((f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"))
-    return paths
+    from proof_checkout import lint_prerequisites
+    return lint_prerequisites(path) if FILE.fullmatch(path) else []
 
 
 PREREQ_DIRS = ("statements/", "reductions/", "content/proposals/", "content/physics/problems/")

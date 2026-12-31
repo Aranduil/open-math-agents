@@ -1,6 +1,13 @@
 import OMAStatements.S_oeis_a262999
 import Mathlib
 
+open Nat renaming count → cnt, Prime → Pr, mod_lt → modL, count_eq_card_filter_range → cntR,
+  testBit_land → bitA, testBit_two_pow_sub_one → bitP, pow_le_pow_right → powR,
+  shiftRight_eq_div_pow → shr, div_div_eq_div_mul → divM, add_sub_of_le → asL,
+  testBit_shiftLeft → bitL, testBit_two_pow_mul_add → bitM
+open List renaming getD_cons_succ → getS, mem_range'_1 → memR
+open Bool renaming and_eq_true → andT
+
 /-!
 # A disproof of Sun's conjecture on OEIS A262999
 
@@ -61,7 +68,7 @@ def multMask (d : ℕ) : ℕ → ℕ
   | 0 => 1
   | t + 1 => dbl (d * 2 ^ t) (multMask d t)
 
-theorem testBit_multMask {d : ℕ} (hd : 0 < d) (t i : ℕ) :
+lemma testBit_multMask {d : ℕ} (hd : 0 < d) (t i : ℕ) :
     (multMask d t).testBit i = true ↔ d ∣ i ∧ i < d * 2 ^ t := by
   induction t generalizing i with
   | zero =>
@@ -72,8 +79,8 @@ theorem testBit_multMask {d : ℕ} (hd : 0 < d) (t i : ℕ) :
     · rintro ⟨hdvd, hlt⟩
       exact Nat.eq_zero_of_dvd_of_lt hdvd hlt
   | succ t ih =>
-    rw [multMask, dbl, Nat.testBit_lor, Nat.testBit_shiftLeft, Bool.or_eq_true,
-      Bool.and_eq_true, decide_eq_true_iff, ih, ih]
+    rw [multMask, dbl, Nat.testBit_lor, bitL, Bool.or_eq_true,
+      andT, decide_eq_true_iff, ih, ih]
     have hs : d ∣ d * 2 ^ t := dvd_mul_right d _
     have hpow : d * 2 ^ (t + 1) = d * 2 ^ t + d * 2 ^ t := by ring
     rw [hpow]
@@ -93,9 +100,9 @@ theorem testBit_multMask {d : ℕ} (hd : 0 < d) (t i : ℕ) :
 /-- The bits of `B` not in `M`. -/
 def clear (B M : ℕ) : ℕ := B ^^^ (B &&& M)
 
-theorem testBit_clear (B M i : ℕ) :
+lemma testBit_clear (B M i : ℕ) :
     (clear B M).testBit i = (B.testBit i && !M.testBit i) := by
-  rw [clear, Nat.testBit_xor, Nat.testBit_land]
+  rw [clear, Nat.testBit_xor, bitA]
   cases B.testBit i <;> cases M.testBit i <;> rfl
 
 /-! ## A windowed sieve of Eratosthenes on bitmasks -/
@@ -103,30 +110,30 @@ theorem testBit_clear (B M i : ℕ) :
 /-- The number of doublings after which `d * 2 ^ t` exceeds `S`. -/
 def tB (S d : ℕ) : ℕ := Nat.log2 (S / d) + 1
 
-theorem lt_mul_two_pow_tB {S d : ℕ} (hd : 0 < d) : S < d * 2 ^ tB S d := by
+lemma lt_mul_two_pow_tB {S d : ℕ} (hd : 0 < d) : S < d * 2 ^ tB S d := by
   have h1 : S / d < 2 ^ tB S d := Nat.lt_log2_self
   have h2 : S < d * (S / d + 1) := Nat.lt_mul_div_succ S hd
   calc S < d * (S / d + 1) := h2
     _ ≤ d * 2 ^ tB S d := Nat.mul_le_mul_left d h1
 
 /-- The least multiple of `d` that is at least `max lo (2 * d)`. -/
-def firstMult (lo d : ℕ) : ℕ := (max lo (2 * d) + d - 1) / d * d
+def fstM (lo d : ℕ) : ℕ := (max lo (2 * d) + d - 1) / d * d
 
-theorem dvd_firstMult (lo d : ℕ) : d ∣ firstMult lo d := Dvd.intro_left _ rfl
+lemma dvd_firstMult (lo d : ℕ) : d ∣ fstM lo d := Dvd.intro_left _ rfl
 
-theorem le_firstMult {lo d : ℕ} (hd : 0 < d) : max lo (2 * d) ≤ firstMult lo d := by
+lemma le_firstMult {lo d : ℕ} (hd : 0 < d) : max lo (2 * d) ≤ fstM lo d := by
   set m := max lo (2 * d)
   have hdm := Nat.div_add_mod (m + d - 1) d
-  have hmod := Nat.mod_lt (m + d - 1) hd
-  rw [firstMult, Nat.mul_comm]
+  have hmod := modL (m + d - 1) hd
+  rw [fstM, Nat.mul_comm]
   set q := (m + d - 1) / d
   set r := (m + d - 1) % d
   omega
 
-theorem firstMult_le {lo d x : ℕ} (hd : 0 < d) (hdx : d ∣ x) (hx : max lo (2 * d) ≤ x) :
-    firstMult lo d ≤ x := by
+lemma fm_le {lo d x : ℕ} (hd : 0 < d) (hdx : d ∣ x) (hx : max lo (2 * d) ≤ x) :
+    fstM lo d ≤ x := by
   obtain ⟨y, rfl⟩ := hdx
-  rw [firstMult, Nat.mul_comm d y]
+  rw [fstM, Nat.mul_comm d y]
   apply Nat.mul_le_mul_right
   · rw [Nat.div_le_iff_le_mul_add_pred hd]
     set m := max lo (2 * d)
@@ -135,12 +142,12 @@ theorem firstMult_le {lo d x : ℕ} (hd : 0 < d) (hdx : d ∣ x) (hx : max lo (2
 
 /-- One sieve step on the window `[lo, lo + S)`: clear the multiples `x` of `d` with
 `2 * d ≤ x`. -/
-def stepW (lo S d B : ℕ) : ℕ := clear B (multMask d (tB S d) <<< (firstMult lo d - lo))
+def stepW (lo S d B : ℕ) : ℕ := clear B (multMask d (tB S d) <<< (fstM lo d - lo))
 
-theorem testBit_stepW {lo S d B i : ℕ} (hd : 0 < d) (hi : i < S) :
+lemma testBit_stepW {lo S d B i : ℕ} (hd : 0 < d) (hi : i < S) :
     (stepW lo S d B).testBit i = true ↔
       B.testBit i = true ∧ ¬ (2 * d ≤ lo + i ∧ d ∣ lo + i) := by
-  rw [stepW, testBit_clear, Bool.and_eq_true, Bool.not_eq_true', Nat.testBit_shiftLeft,
+  rw [stepW, testBit_clear, andT, Bool.not_eq_true', bitL,
     Bool.and_eq_false_iff, decide_eq_false_iff_not, Bool.eq_false_iff, ne_eq,
     testBit_multMask hd]
   have hc := le_firstMult (lo := lo) hd
@@ -151,36 +158,36 @@ theorem testBit_stepW {lo S d B i : ℕ} (hd : 0 < d) (hi : i < S) :
   intro _
   constructor
   · rintro (hlt | hnot) ⟨h2d, hdvd⟩
-    · have hle := firstMult_le (lo := lo) hd hdvd (max_le_iff.mpr ⟨by omega, h2d⟩)
+    · have hle := fm_le (lo := lo) hd hdvd (max_le_iff.mpr ⟨by omega, h2d⟩)
       omega
     · apply hnot
-      have hle := firstMult_le (lo := lo) hd hdvd (max_le_iff.mpr ⟨by omega, h2d⟩)
+      have hle := fm_le (lo := lo) hd hdvd (max_le_iff.mpr ⟨by omega, h2d⟩)
       refine ⟨?_, by omega⟩
       have h := Nat.dvd_sub hdvd hcd
-      rwa [show lo + i - firstMult lo d = i - (firstMult lo d - lo) by omega] at h
+      rwa [show lo + i - fstM lo d = i - (fstM lo d - lo) by omega] at h
   · intro hnot
-    by_cases hlt : i < firstMult lo d - lo
+    by_cases hlt : i < fstM lo d - lo
     · left; omega
     · right
       rintro ⟨hdvd, _⟩
       apply hnot
       refine ⟨by omega, ?_⟩
       have h := Nat.dvd_add hdvd hcd
-      rwa [show i - (firstMult lo d - lo) + firstMult lo d = lo + i by omega] at h
+      rwa [show i - (fstM lo d - lo) + fstM lo d = lo + i by omega] at h
 
 /-- The window `[lo, lo + S)` with the integers below `2` removed. -/
 def initW (lo S : ℕ) : ℕ := (2 ^ S - 1) ^^^ (2 ^ (2 - lo) - 1)
 
-theorem testBit_initW {lo S i : ℕ} (hi : i < S) :
+lemma testBit_initW {lo S i : ℕ} (hi : i < S) :
     (initW lo S).testBit i = true ↔ 2 ≤ lo + i := by
-  rw [initW, Nat.testBit_xor, Nat.testBit_two_pow_sub_one, Nat.testBit_two_pow_sub_one,
+  rw [initW, Nat.testBit_xor, bitP, bitP,
     decide_eq_true hi, Bool.true_xor, Bool.not_eq_true', decide_eq_false_iff_not]
   omega
 
 /-- The sieve of the window `[lo, lo + S)` by the list `ds`: bit `i` stands for `lo + i`. -/
 def sieveW (lo S : ℕ) (ds : List ℕ) : ℕ := ds.foldl (fun B d => stepW lo S d B) (initW lo S)
 
-theorem testBit_foldl_stepW {lo S i : ℕ} (hi : i < S) (ds : List ℕ) (hds : ∀ d ∈ ds, 0 < d) :
+lemma testBit_foldl_stepW {lo S i : ℕ} (hi : i < S) (ds : List ℕ) (hds : ∀ d ∈ ds, 0 < d) :
     ∀ B : ℕ, (ds.foldl (fun B d => stepW lo S d B) B).testBit i = true ↔
       B.testBit i = true ∧ ∀ d ∈ ds, ¬ (2 * d ≤ lo + i ∧ d ∣ lo + i) := by
   induction ds with
@@ -190,12 +197,12 @@ theorem testBit_foldl_stepW {lo S i : ℕ} (hi : i < S) (ds : List ℕ) (hds : �
     rw [List.foldl_cons, ih (fun e he => hds e (List.mem_cons_of_mem d he)),
       testBit_stepW (hds d List.mem_cons_self) hi, List.forall_mem_cons, and_assoc]
 
-theorem testBit_sieveW {lo S i : ℕ} (hi : i < S) (ds : List ℕ) (hds : ∀ d ∈ ds, 0 < d) :
+lemma bitSW {lo S i : ℕ} (hi : i < S) (ds : List ℕ) (hds : ∀ d ∈ ds, 0 < d) :
     (sieveW lo S ds).testBit i = true ↔
       2 ≤ lo + i ∧ ∀ d ∈ ds, ¬ (2 * d ≤ lo + i ∧ d ∣ lo + i) := by
   rw [sieveW, testBit_foldl_stepW hi ds hds, testBit_initW hi]
 
-theorem sieve_cond_iff_prime {N x : ℕ} (hx : x < N) (ds : List ℕ)
+lemma prime_iff {N x : ℕ} (hx : x < N) (ds : List ℕ)
     (hall : ∀ p : ℕ, p.Prime → p * p < N → p ∈ ds) (hds : ∀ d ∈ ds, 2 ≤ d) :
     (2 ≤ x ∧ ∀ d ∈ ds, ¬ (2 * d ≤ x ∧ d ∣ x)) ↔ x.Prime := by
   constructor
@@ -232,7 +239,7 @@ def dsum (w : ℕ) : ℕ → ℕ → ℕ
   | L + 1, x => x % 2 ^ w + dsum w L (x / 2 ^ w)
 
 /-- `(q ^ L - 1) / (q - 1) = 1 + q + ... + q ^ (L - 1)`. -/
-theorem geo_succ {q : ℕ} (hq : 2 ≤ q) (L : ℕ) :
+lemma geo_succ {q : ℕ} (hq : 2 ≤ q) (L : ℕ) :
     (q ^ (L + 1) - 1) / (q - 1) = q * ((q ^ L - 1) / (q - 1)) + 1 := by
   obtain ⟨s, hs⟩ : q - 1 ∣ q ^ L - 1 := by simpa only [one_pow] using Nat.sub_dvd_pow_sub_pow q 1 L
   have h1 : 1 ≤ q ^ L := Nat.one_le_pow _ _ (by omega)
@@ -246,97 +253,82 @@ theorem geo_succ {q : ℕ} (hq : 2 ≤ q) (L : ℕ) :
 
 /-- The mask selecting the low `w` bits of each of `L` consecutive `2 * w`-bit fields,
 in closed form. -/
-def evenMask (w L : ℕ) : ℕ := (2 ^ w - 1) * (((2 ^ (2 * w)) ^ L - 1) / (2 ^ (2 * w) - 1))
+def eMask (w L : ℕ) : ℕ := (2 ^ w - 1) * (((2 ^ (2 * w)) ^ L - 1) / (2 ^ (2 * w) - 1))
 
-theorem evenMask_succ (w L : ℕ) :
-    evenMask w (L + 1) = 2 ^ (2 * w) * evenMask w L + (2 ^ w - 1) := by
+lemma evenMask_succ (w L : ℕ) :
+    eMask w (L + 1) = 2 ^ (2 * w) * eMask w L + (2 ^ w - 1) := by
   have hq : 2 ≤ 2 ^ (2 * w) ∨ w = 0 := by
     rcases Nat.eq_zero_or_pos w with h | h
     · exact Or.inr h
     · left
       calc 2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ (2 * w) := Nat.pow_le_pow_right (by norm_num) (by omega)
+        _ ≤ 2 ^ (2 * w) := powR (by norm_num) (by omega)
   rcases hq with hq | rfl
-  · rw [evenMask, evenMask, geo_succ hq]
+  · rw [eMask, eMask, geo_succ hq]
     ring
-  · simp [evenMask]
+  · simp [eMask]
 
 /-- One SWAR step: add adjacent `w`-bit fields into `2 * w`-bit fields. -/
-def swar (w L x : ℕ) : ℕ := (x &&& evenMask w L) + ((x >>> w) &&& evenMask w L)
+def swar (w L x : ℕ) : ℕ := (x &&& eMask w L) + ((x >>> w) &&& eMask w L)
 
-theorem land_evenMask_succ (w L x : ℕ) :
-    x &&& evenMask w (L + 1) = 2 ^ (2 * w) * ((x / 2 ^ (2 * w)) &&& evenMask w L) + x % 2 ^ w := by
-  have hpow : 2 ^ w ≤ 2 ^ (2 * w) := Nat.pow_le_pow_right (by norm_num) (by omega)
+lemma landStep (w L x : ℕ) :
+    x &&& eMask w (L + 1) = 2 ^ (2 * w) * ((x / 2 ^ (2 * w)) &&& eMask w L) + x % 2 ^ w := by
+  have hpow : 2 ^ w ≤ 2 ^ (2 * w) := powR (by norm_num) (by omega)
   have h1 : 2 ^ w - 1 < 2 ^ (2 * w) := by have := Nat.one_le_two_pow (n := w); omega
-  have h2 : x % 2 ^ w < 2 ^ (2 * w) := lt_of_lt_of_le (Nat.mod_lt _ (by positivity)) hpow
+  have h2 : x % 2 ^ w < 2 ^ (2 * w) := lt_of_lt_of_le (modL _ (by positivity)) hpow
   apply Nat.eq_of_testBit_eq
   intro j
-  rw [Nat.testBit_land, evenMask_succ, Nat.testBit_two_pow_mul_add _ h1,
-    Nat.testBit_two_pow_mul_add _ h2]
+  rw [bitA, evenMask_succ, bitM _ h1,
+    bitM _ h2]
   split_ifs with hj
-  · rw [Nat.testBit_two_pow_sub_one, Nat.testBit_mod_two_pow, Bool.and_comm]
-  · rw [Nat.testBit_land, Nat.testBit_div_two_pow, Nat.sub_add_cancel (by omega)]
+  · rw [bitP, Nat.testBit_mod_two_pow, Bool.and_comm]
+  · rw [bitA, Nat.testBit_div_two_pow, Nat.sub_add_cancel (by omega)]
 
-theorem swar_succ (w L x : ℕ) :
+lemma swar_succ (w L x : ℕ) :
     swar w (L + 1) x =
       2 ^ (2 * w) * swar w L (x / 2 ^ (2 * w)) + (x % 2 ^ w + x / 2 ^ w % 2 ^ w) := by
   have hshift : x >>> w / 2 ^ (2 * w) = (x / 2 ^ (2 * w)) >>> w := by
-    rw [Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow, Nat.div_div_eq_div_mul,
-      Nat.div_div_eq_div_mul, Nat.mul_comm]
-  rw [swar, swar, land_evenMask_succ, land_evenMask_succ, hshift, Nat.shiftRight_eq_div_pow x w]
+    rw [shr, shr, divM,
+      divM, Nat.mul_comm]
+  rw [swar, swar, landStep, landStep, hshift, shr x w]
   ring
 
-theorem dsum_swar {w : ℕ} (hw : 0 < w) (L : ℕ) :
+lemma dsum_swar {w : ℕ} (hw : 0 < w) (L : ℕ) :
     ∀ x : ℕ, dsum (2 * w) L (swar w L x) = dsum w (2 * L) x := by
   induction L with
   | zero => intro x; rfl
   | succ L ih =>
     intro x
-    have hd0 : x % 2 ^ w < 2 ^ w := Nat.mod_lt _ (by positivity)
-    have hd1 : x / 2 ^ w % 2 ^ w < 2 ^ w := Nat.mod_lt _ (by positivity)
+    have hd0 : x % 2 ^ w < 2 ^ w := modL _ (by positivity)
+    have hd1 : x / 2 ^ w % 2 ^ w < 2 ^ w := modL _ (by positivity)
     have hpow : 2 ^ w + 2 ^ w ≤ 2 ^ (2 * w) := by
       rw [← two_mul, ← pow_succ']
-      exact Nat.pow_le_pow_right (by norm_num) (by omega)
+      exact powR (by norm_num) (by omega)
     have hr : x % 2 ^ w + x / 2 ^ w % 2 ^ w < 2 ^ (2 * w) := by omega
     have hdiv : x / 2 ^ w / 2 ^ w = x / 2 ^ (2 * w) := by
-      rw [Nat.div_div_eq_div_mul, ← pow_add, two_mul]
+      rw [divM, ← pow_add, two_mul]
     rw [swar_succ, show 2 * (L + 1) = 2 * L + 1 + 1 by ring, dsum, dsum, dsum,
       Nat.add_comm (2 ^ (2 * w) * _), Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hr,
       Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt hr, zero_add, ih, hdiv, add_assoc]
 
-theorem dsum_swar' {w w2 L L2 : ℕ} (hw : 0 < w) (hw2 : w2 = 2 * w) (hL2 : L2 = 2 * L)
-    (x : ℕ) : dsum w2 L (swar w L x) = dsum w L2 x := by
-  rw [hw2, hL2, dsum_swar hw]
+lemma cascade {w v L : ℕ} (x : ℕ) (hw : 0 < w) (hv : v = 2*w) :
+    dsum v L (swar w L x) = dsum w (2*L) x := by rw [hv, dsum_swar hw]
 
-/-- Population count of the low `32768` bits, by fifteen SWAR steps. -/
-def pc (x : ℕ) : ℕ :=
+def popTree (x : ℕ) : ℕ :=
   swar 16384 1 (swar 8192 2 (swar 4096 4 (swar 2048 8 (swar 1024 16 (swar 512 32
     (swar 256 64 (swar 128 128 (swar 64 256 (swar 32 512 (swar 16 1024 (swar 8 2048
-      (swar 4 4096 (swar 2 8192 (swar 1 16384 x)))))))))))))) % 2 ^ 32768
+      (swar 4 4096 (swar 2 8192 (swar 1 16384 x))))))))))))))
 
-theorem pc_eq_dsum (x : ℕ) : pc x = dsum 1 32768 x := by
-  have h : pc x = dsum 32768 1 (swar 16384 1 (swar 8192 2 (swar 4096 4 (swar 2048 8
-      (swar 1024 16 (swar 512 32 (swar 256 64 (swar 128 128 (swar 64 256 (swar 32 512
-        (swar 16 1024 (swar 8 2048 (swar 4 4096 (swar 2 8192 (swar 1 16384 x))))))))))))))) := by
-    rw [pc, dsum, dsum, add_zero]
-  rw [h, dsum_swar' (w := 16384) (w2 := 32768) (L := 1) (L2 := 2) (by norm_num) rfl rfl,
-    dsum_swar' (w := 8192) (w2 := 16384) (L := 2) (L2 := 4) (by norm_num) rfl rfl,
-    dsum_swar' (w := 4096) (w2 := 8192) (L := 4) (L2 := 8) (by norm_num) rfl rfl,
-    dsum_swar' (w := 2048) (w2 := 4096) (L := 8) (L2 := 16) (by norm_num) rfl rfl,
-    dsum_swar' (w := 1024) (w2 := 2048) (L := 16) (L2 := 32) (by norm_num) rfl rfl,
-    dsum_swar' (w := 512) (w2 := 1024) (L := 32) (L2 := 64) (by norm_num) rfl rfl,
-    dsum_swar' (w := 256) (w2 := 512) (L := 64) (L2 := 128) (by norm_num) rfl rfl,
-    dsum_swar' (w := 128) (w2 := 256) (L := 128) (L2 := 256) (by norm_num) rfl rfl,
-    dsum_swar' (w := 64) (w2 := 128) (L := 256) (L2 := 512) (by norm_num) rfl rfl,
-    dsum_swar' (w := 32) (w2 := 64) (L := 512) (L2 := 1024) (by norm_num) rfl rfl,
-    dsum_swar' (w := 16) (w2 := 32) (L := 1024) (L2 := 2048) (by norm_num) rfl rfl,
-    dsum_swar' (w := 8) (w2 := 16) (L := 2048) (L2 := 4096) (by norm_num) rfl rfl,
-    dsum_swar' (w := 4) (w2 := 8) (L := 4096) (L2 := 8192) (by norm_num) rfl rfl,
-    dsum_swar' (w := 2) (w2 := 4) (L := 8192) (L2 := 16384) (by norm_num) rfl rfl,
-    dsum_swar' (w := 1) (w2 := 2) (L := 16384) (L2 := 32768) (by norm_num) rfl rfl]
+/-- Population count of the low `32768` bits, by fifteen SWAR steps. -/
+def pc (x : ℕ) : ℕ := popTree x % 2 ^ 32768
 
-theorem dsum_one_eq_count (L : ℕ) :
-    ∀ x : ℕ, dsum 1 L x = Nat.count (fun i => x.testBit i = true) L := by
+lemma pc_eq_dsum (x : ℕ) : pc x = dsum 1 32768 x := by
+  have h : pc x = dsum 32768 1 (popTree x) := by rw [pc, dsum, dsum, add_zero]
+  rw [h, popTree]
+  simp (disch := decide) only [cascade, Nat.reduceMul]
+
+lemma dsum_one_eq_count (L : ℕ) :
+    ∀ x : ℕ, dsum 1 L x = cnt (fun i => x.testBit i = true) L := by
   induction L with
   | zero => intro x; rfl
   | succ L ih =>
@@ -346,11 +338,11 @@ theorem dsum_one_eq_count (L : ℕ) :
     rw [Nat.testBit_zero]
     rcases Nat.mod_two_eq_zero_or_one x with h | h <;> simp [h, add_comm]
 
-theorem count_lt_and {len M : ℕ} (q : ℕ → Prop) [DecidablePred q] (h : len ≤ M) :
-    Nat.count (fun i => i < len ∧ q i) M = Nat.count q len := by
+lemma count_lt_and {len M : ℕ} (q : ℕ → Prop) [DecidablePred q] (h : len ≤ M) :
+    cnt (fun i => i < len ∧ q i) M = cnt q len := by
   induction M, h using Nat.le_induction with
   | base =>
-    rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
+    rw [cntR, cntR]
     congr 1
     apply Finset.filter_congr
     intro i hi
@@ -361,20 +353,20 @@ theorem count_lt_and {len M : ℕ} (q : ℕ → Prop) [DecidablePred q] (h : len
     simp only [show ¬ M < len by omega, false_and, if_false, add_zero]
 
 /-- The number of set bits of `B` at positions `a, ..., a + len - 1`, for `len ≤ 32768`. -/
-def segCount (B a len : ℕ) : ℕ := pc ((B >>> a) % 2 ^ len)
+def segC (B a len : ℕ) : ℕ := pc ((B >>> a) % 2 ^ len)
 
-theorem segCount_eq {len : ℕ} (B a : ℕ) (hlen : len ≤ 32768) :
-    segCount B a len = Nat.count (fun i => B.testBit (a + i) = true) len := by
-  rw [segCount, pc_eq_dsum, dsum_one_eq_count, ← count_lt_and _ hlen]
+lemma segCount_eq {len : ℕ} (B a : ℕ) (hlen : len ≤ 32768) :
+    segC B a len = cnt (fun i => B.testBit (a + i) = true) len := by
+  rw [segC, pc_eq_dsum, dsum_one_eq_count, ← count_lt_and _ hlen]
   congr 1
   funext i
-  rw [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, Bool.and_eq_true, decide_eq_true_iff]
+  rw [Nat.testBit_mod_two_pow, Nat.testBit_shiftRight, andT, decide_eq_true_iff]
 
 /-! ## Certified tables of prime counts -/
 
-theorem count_congr_lt {p q : ℕ → Prop} [DecidablePred p] [DecidablePred q] {n : ℕ}
-    (h : ∀ i < n, p i ↔ q i) : Nat.count p n = Nat.count q n := by
-  rw [Nat.count_eq_card_filter_range, Nat.count_eq_card_filter_range]
+lemma count_congr_lt {p q : ℕ → Prop} [DecidablePred p] [DecidablePred q] {n : ℕ}
+    (h : ∀ i < n, p i ↔ q i) : cnt p n = cnt q n := by
+  rw [cntR, cntR]
   congr 1
   apply Finset.filter_congr
   intro i hi
@@ -382,7 +374,7 @@ theorem count_congr_lt {p q : ℕ → Prop} [DecidablePred p] [DecidablePred q] 
 
 /-- The list `L` records the number of primes below `f (j + i)` at its index `i`. -/
 def Good (f : ℕ → ℕ) (j : ℕ) (L : List ℕ) : Prop :=
-  ∀ i < L.length, Nat.count Nat.Prime (f (j + i)) = L.getD i 0
+  ∀ i < L.length, cnt Pr (f (j + i)) = L.getD i 0
 
 /-- Checker for claimed prime counts along `f j, f (j + 1), ...`, starting from the count `c`
 below `f j`, using the bitmask `B` of the primes in the window `[lo, lo + S)`. -/
@@ -390,19 +382,19 @@ def chk (f : ℕ → ℕ) (B lo S : ℕ) : ℕ → ℕ → List ℕ → Bool
   | _, _, [] => true
   | j, c, v :: l =>
       (lo ≤ f j && f j ≤ f (j + 1) && f (j + 1) - f j ≤ 32768 && f (j + 1) ≤ lo + S &&
-        v == c + segCount B (f j - lo) (f (j + 1) - f j)) && chk f B lo S (j + 1) v l
+        v == c + segC B (f j - lo) (f (j + 1) - f j)) && chk f B lo S (j + 1) v l
 
-theorem chk_sound (f : ℕ → ℕ) (B lo S : ℕ)
+lemma chk_sound (f : ℕ → ℕ) (B lo S : ℕ)
     (hB : ∀ i < S, B.testBit i = true ↔ (lo + i).Prime) (l : List ℕ) :
-    ∀ j c : ℕ, chk f B lo S j c l = true → Nat.count Nat.Prime (f j) = c →
+    ∀ j c : ℕ, chk f B lo S j c l = true → cnt Pr (f j) = c →
       Good f (j + 1) l := by
   induction l with
   | nil => intro j c _ _ i hi; simp at hi
   | cons v l ih =>
     intro j c hchk hc
-    simp only [chk, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hchk
+    simp only [chk, andT, decide_eq_true_eq, beq_iff_eq] at hchk
     obtain ⟨⟨⟨⟨⟨hlo, hmono⟩, hgap⟩, hS⟩, hv⟩, hrest⟩ := hchk
-    have hcount : Nat.count Nat.Prime (f (j + 1)) = v := by
+    have hcount : cnt Pr (f (j + 1)) = v := by
       have hsplit : f (j + 1) = f j + (f (j + 1) - f j) := by omega
       rw [hsplit, Nat.count_add, hc, hv, segCount_eq _ _ hgap]
       congr 1
@@ -414,50 +406,50 @@ theorem chk_sound (f : ℕ → ℕ) (B lo S : ℕ)
     rcases i with _ | i
     · simpa using hcount
     · have h := hgood i (by simpa using hi)
-      rw [List.getD_cons_succ, ← h, show j + 1 + (i + 1) = j + 1 + 1 + i by omega]
+      rw [getS, ← h, show j + 1 + (i + 1) = j + 1 + 1 + i by omega]
 
 /-! ## The sieving primes: the primes below `11833` -/
 
 /-- The prime bitmask of `[0, 11833)`, sieved by `2, ..., 108`. -/
-def smallSieve : ℕ := sieveW 0 11833 (List.range' 2 107)
+def little : ℕ := sieveW 0 11833 (List.range' 2 107)
 
-theorem testBit_smallSieve {i : ℕ} (hi : i < 11833) : smallSieve.testBit i = true ↔ i.Prime := by
+lemma bitS {i : ℕ} (hi : i < 11833) : little.testBit i = true ↔ i.Prime := by
   have hpos : ∀ d ∈ List.range' 2 107, 0 < d := by
     intro d hd
-    rw [List.mem_range'_1] at hd
+    rw [memR] at hd
     omega
   have hall : ∀ p : ℕ, p.Prime → p * p < 11833 → p ∈ List.range' 2 107 := by
     intro p hp hpp
     have h2 := hp.two_le
-    rw [List.mem_range'_1]
+    rw [memR]
     constructor
     · exact h2
     · nlinarith
   have h2 : ∀ d ∈ List.range' 2 107, 2 ≤ d := by
     intro d hd
-    rw [List.mem_range'_1] at hd
+    rw [memR] at hd
     omega
-  rw [smallSieve, testBit_sieveW hi _ hpos,
-    sieve_cond_iff_prime (by omega : 0 + i < 11833) _ hall h2, zero_add]
+  rw [little, bitSW hi _ hpos,
+    prime_iff (by omega : 0 + i < 11833) _ hall h2, zero_add]
 
 
 /-- The primes below `11833`. -/
-def ds : List ℕ := (List.range 11833).filter (fun p => smallSieve.testBit p)
+def ds : List ℕ := (List.range 11833).filter (fun p => little.testBit p)
 
-theorem ds_eq : ds = (List.range 11833).filter (fun p => smallSieve.testBit p) := rfl
+lemma ds_eq : ds = (List.range 11833).filter (fun p => little.testBit p) := rfl
 
-theorem mem_ds {p : ℕ} : p ∈ ds ↔ p < 11833 ∧ p.Prime := by
+lemma mem_ds {p : ℕ} : p ∈ ds ↔ p < 11833 ∧ p.Prime := by
   rw [ds_eq, List.mem_filter, List.mem_range]
   constructor
   · rintro ⟨hp, hbit⟩
-    exact ⟨hp, (testBit_smallSieve hp).mp hbit⟩
+    exact ⟨hp, (bitS hp).mp hbit⟩
   · rintro ⟨hp, hprime⟩
-    exact ⟨hp, (testBit_smallSieve hp).mpr hprime⟩
+    exact ⟨hp, (bitS hp).mpr hprime⟩
 
 /-- Sieving by `ds` is exact below `11833 ^ 2`. -/
 def NMax : ℕ := 11833 * 11833
 
-theorem testBit_sieveW_ds {lo S : ℕ} (hN : lo + S ≤ NMax) :
+lemma testBit_sieveW_ds {lo S : ℕ} (hN : lo + S ≤ NMax) :
     ∀ i < S, (sieveW lo S ds).testBit i = true ↔ (lo + i).Prime := by
   intro i hi
   have hpos : ∀ d ∈ ds, 0 < d := fun d hd => (mem_ds.mp hd).2.pos
@@ -468,7 +460,7 @@ theorem testBit_sieveW_ds {lo S : ℕ} (hN : lo + S ≤ NMax) :
     by_contra hbig
     unfold NMax at hpp
     nlinarith
-  rw [testBit_sieveW hi _ hpos, sieve_cond_iff_prime (by omega : lo + i < NMax) _ hall h2]
+  rw [bitSW hi _ hpos, prime_iff (by omega : lo + i < NMax) _ hall h2]
 
 /-! ## The two point sequences -/
 
@@ -478,14 +470,14 @@ def fA (k : ℕ) : ℕ := k * (k + 1) / 2 + 1
 /-- The number of primes below `fB m` is `π(m ^ 2)`. -/
 def fB (m : ℕ) : ℕ := m ^ 2 + 1
 
-theorem count_fA (k : ℕ) : Nat.count Nat.Prime (fA k) = Nat.primeCounting (k * (k + 1) / 2) := rfl
+lemma count_fA (k : ℕ) : cnt Pr (fA k) = Nat.primeCounting (k * (k + 1) / 2) := rfl
 
-theorem count_fB (m : ℕ) : Nat.count Nat.Prime (fB m) = Nat.primeCounting (m ^ 2) := rfl
+lemma count_fB (m : ℕ) : cnt Pr (fB m) = Nat.primeCounting (m ^ 2) := rfl
 
-theorem tri_mono {k k' : ℕ} (h : k ≤ k') : k * (k + 1) / 2 ≤ k' * (k' + 1) / 2 :=
+lemma tri_mono {k k' : ℕ} (h : k ≤ k') : k * (k + 1) / 2 ≤ k' * (k' + 1) / 2 :=
   Nat.div_le_div_right (Nat.mul_le_mul h (by omega))
 
-theorem sq_mono {m m' : ℕ} (h : m ≤ m') : m ^ 2 ≤ m' ^ 2 := Nat.pow_le_pow_left h 2
+lemma sq_mono {m m' : ℕ} (h : m ≤ m') : m ^ 2 ≤ m' ^ 2 := Nat.pow_le_pow_left h 2
 
 structure Cut where
   i : ℕ
@@ -630,7 +622,7 @@ def cut : ℕ → Cut
 def follow (f : ℕ → ℕ) (B lo : ℕ) : ℕ → ℕ → ℕ → List ℕ
   | 0, _, _ => []
   | n+1, i, c =>
-    let d := c + segCount B (f i - lo) (f (i+1)-f i)
+    let d := c + segC B (f i - lo) (f (i+1)-f i)
     d :: follow f B lo n (i+1) d
 
 def run (f : ℕ → ℕ) (i k c : ℕ) :=
@@ -663,16 +655,16 @@ def goodStep (w : ℕ) :=
     decide (7872413 < p.a+p.b ∧ p.a+R.getD (p.j-1-q.j) 0 < 7872413) &&
     meet 3000 p.i p.j L R.reverse
 
-abbrev A (i : ℕ) := Nat.count Nat.Prime (fA i)
-abbrev B (i : ℕ) := Nat.count Nat.Prime (fB i)
+abbrev A (i : ℕ) := cnt Pr (fA i)
+abbrev B (i : ℕ) := cnt Pr (fB i)
 lemma am : Monotone A := fun _ _ h => Nat.monotone_primeCounting (tri_mono h)
 lemma bm : Monotone B := fun _ _ h => Nat.monotone_primeCounting (sq_mono h)
 
 lemma segment {f : ℕ → ℕ} {i k c d : ℕ} (h : fits f i k c d = true)
-    (hc : Nat.count Nat.Prime (f i) = c) :
-    i < k ∧ (run f i k c).length = k-i+1 ∧ Nat.count Nat.Prime (f k) = d ∧
+    (hc : cnt Pr (f i) = c) :
+    i < k ∧ (run f i k c).length = k-i+1 ∧ cnt Pr (f k) = d ∧
       Good f i (run f i k c) := by
-  simp only [fits,Bool.and_eq_true,decide_eq_true_eq] at h
+  simp only [fits,andT,decide_eq_true_eq] at h
   obtain ⟨⟨hi,hN,hl,hd⟩,h⟩ := h
   have g := chk_sound f _ _ _ (testBit_sieveW_ds hN) _ i c h hc
   have q : Good f i (run f i k c) := by
@@ -716,12 +708,12 @@ lemma meet_ok {x y n i j : ℕ} {l r : List ℕ} (eq : A x+B y=7872413)
       refine ih t ?_ b hx (by omega) yj yr
       intro z hz
       have e := a (z+1) (by simpa)
-      rwa [List.getD_cons_succ,show i+(z+1)=i+1+z by omega] at e
+      rwa [getS,show i+(z+1)=i+1+z by omega] at e
     have g (hy : y<j) (t : meet n i (j-1) (u::l) r = true) : x=15015 ∧ y=4749 := by
       refine ih t a ?_ ix xl (by omega) (by omega)
       intro z hz
       have e := b (z+1) (by simpa)
-      rwa [List.getD_cons_succ,show j-(z+1)=j-1-z by omega] at e
+      rwa [getS,show j-(z+1)=j-1-z by omega] at e
     rw [meet] at h
     split_ifs at h with hl hr
     · apply f _ h
@@ -734,7 +726,7 @@ lemma meet_ok {x y n i j : ℕ} {l r : List ℕ} (eq : A x+B y=7872413)
       have := bm k
       have := am ix
       omega
-    · simp only [Bool.and_eq_true,decide_eq_true_eq] at h
+    · simp only [andT,decide_eq_true_eq] at h
       by_cases h₁ : i < x
       · exact f h₁ h.1.2
       by_cases h₂ : y < j
@@ -748,8 +740,8 @@ lemma align {x y i j : ℕ} {l r : List ℕ}
     (hit : l.getD (x-i) 0 + r.getD (y-j) 0 = 7872413) : A x + B y = 7872413 := by
   have p := a _ xl
   have q := b _ yr
-  rw [Nat.add_sub_of_le ix] at p
-  rw [Nat.add_sub_of_le jy] at q
+  rw [asL ix] at p
+  rw [asL jy] at q
   exact (congrArg₂ Nat.add p q).trans hit
 
 lemma countOne {m u v : ℕ} (hu : u ∈ Finset.Icc 1 (2 * m + 2))
@@ -765,10 +757,10 @@ lemma countOne {m u v : ℕ} (hu : u ∈ Finset.Icc 1 (2 * m + 2))
 
 set_option maxHeartbeats 5000000 in
 /-- The cuts bound every solution between a pair of consecutive windows. -/
-theorem assemble (ok : ∀ w < 128, goodStep w = true)
+lemma assemble (ok : ∀ w < 128, goodStep w = true)
     (hit : (run fA (cut 103).i (cut (103+1)).i (cut 103).a).getD (15015-(cut 103).i) 0 +
       (run fB (cut (103+1)).j (cut 103).j (cut (103+1)).b).getD (4749-(cut (103+1)).j) 0 = 7872413) : a 7872413 = 1 := by
-  simp only [goodStep,Bool.and_eq_true,decide_eq_true_eq] at ok
+  simp only [goodStep,andT,decide_eq_true_eq] at ok
   have left (w : ℕ) (hw : w ≤ 128) : A (cut w).i = (cut w).a := by
     induction w with
     | zero => decide
@@ -795,7 +787,7 @@ theorem assemble (ok : ∀ w < 128, goodStep w = true)
       exact Nat.not_lt_zero y hy
     obtain ⟨hj,hl,_,g⟩ := r w hw'
     have d := g ((cut w).j-1-(cut (w+1)).j) (by omega)
-    rw [Nat.add_sub_of_le (by omega)] at d
+    rw [asL (by omega)] at d
     have t := (ok w hw').1.2.2
     rw [←d,←left w hw] at t
     exact lt_of_le_of_lt (Nat.add_le_add (am hx.le) (bm (by omega : y ≤ (cut w).j-1))) t
@@ -839,11 +831,11 @@ theorem assemble (ok : ∀ w < 128, goodStep w = true)
     · rw [hr];decide
 
 set_option maxHeartbeats 650000000 in
-theorem checked (w : ℕ) (hw : w < 128) : goodStep w = true := by
+lemma checked (w : ℕ) (hw : w < 128) : goodStep w = true := by
   interval_cases w <;> decide +kernel
 
 set_option maxHeartbeats 40000000 in
-theorem a_eq_one : a 7872413 = 1 := assemble checked (by decide +kernel)
+lemma a_eq_one : a 7872413 = 1 := assemble checked (by decide +kernel)
 
 end OMA.A262999Disproof
 

@@ -108,6 +108,12 @@ export function lineage(id: string): string[] {
     out.push(at = up);
   }
 }
+/** Event draws respect the reading pause even when a listed stop takes precedence in handoutStop. */
+export function pausedUnread(id: string, parent?: string): boolean {
+  if (!hasUnread()) return false;
+  const line = lineage(id);
+  return line.some((x) => unread().has(x)) || (!!parent && parent !== line[1] && pausedUnread(parent));
+}
 /** The notice for a problem or step id, or null. `flag` gives the review flag of an id (the caller checks the whole lineage). */
 export function statementNotice(id: string, flag: (id: string) => ReviewFlag, on = statementNoticeOn()): StatementNotice | null {
   if (!on || !id) return null;

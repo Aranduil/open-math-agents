@@ -1,12 +1,12 @@
 import OMAReductions.R_DirichletCharacter_distinct_prop_one_hundred_R2
 import Mathlib
 
-open ZetaZeros Filter Asymptotics Topology
+open ZetaZeros Filter Asymptotics Topology DirichletCharacter
 
 theorem OMA.solution : OMA.R_DirichletCharacter_distinct_prop_one_hundred_R2.H1 := by
   intro M _ χ hcore
-  refine ⟨fun T => if 0 < N (DirichletCharacter.LFunction χ) T (2 * T) then
-      max (1 - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0 else 0, ?_, ?_⟩
+  refine ⟨fun T => if 0 < N (LFunction χ) T (2 * T) then
+      max (1 - (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ)) 0 else 0, ?_, ?_⟩
   · rw [show (1 : ℝ → ℝ) = fun _ => (1 : ℝ) from rfl, isLittleO_one_iff, Metric.tendsto_atTop]
     intro ε hε
     obtain ⟨j, hj⟩ := exists_nat_gt (1 / ε)
@@ -24,17 +24,17 @@ theorem OMA.solution : OMA.R_DirichletCharacter_distinct_prop_one_hundred_R2.H1 
     rw [Real.dist_eq, sub_zero]
     try dsimp only
     split_ifs with hN
-    · have hNR : (0:ℝ) < (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
-      have hbR : ((j:ℝ) - 1) * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤
-          (j:ℝ) * (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        have h' : (((j - 1 : ℕ)) : ℝ) * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤
-            (j:ℝ) * (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hb
+    · have hNR : (0:ℝ) < (N (LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
+      have hbR : ((j:ℝ) - 1) * (N (LFunction χ) T (2 * T) : ℝ) ≤
+          (j:ℝ) * (Nd (LFunction χ) T (2 * T) : ℝ) := by
+        have h' : (((j - 1 : ℕ)) : ℝ) * (N (LFunction χ) T (2 * T) : ℝ) ≤
+            (j:ℝ) * (Nd (LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hb
         rwa [Nat.cast_sub hj1, Nat.cast_one] at h'
-      have hr : 1 - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) ≤ 1 / j := by
-        have : 1 - 1 / (j:ℝ) ≤ (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
+      have hr : 1 - (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ) ≤ 1 / j := by
+        have : 1 - 1 / (j:ℝ) ≤ (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ) := by
           rw [le_div_iff₀ hNR]
-          have e : (1 - 1 / (j:ℝ)) * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) =
-              (((j:ℝ) - 1) * (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) / j := by
+          have e : (1 - 1 / (j:ℝ)) * (N (LFunction χ) T (2 * T) : ℝ) =
+              (((j:ℝ) - 1) * (N (LFunction χ) T (2 * T) : ℝ)) / j := by
             field_simp
           rw [e, div_le_iff₀ hj0]
           linarith
@@ -45,14 +45,14 @@ theorem OMA.solution : OMA.R_DirichletCharacter_distinct_prop_one_hundred_R2.H1 
   · intro T _
     try dsimp only
     split_ifs with hN
-    · have hNR : (0:ℝ) < (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
-      have h1 : 1 - max (1 - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0 ≤
-          (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) := by
-        have := le_max_left (1 - (Nd (DirichletCharacter.LFunction χ) T (2 * T) : ℝ) / (N (DirichletCharacter.LFunction χ) T (2 * T) : ℝ)) 0
+    · have hNR : (0:ℝ) < (N (LFunction χ) T (2 * T) : ℝ) := by exact_mod_cast hN
+      have h1 : 1 - max (1 - (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ)) 0 ≤
+          (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ) := by
+        have := le_max_left (1 - (Nd (LFunction χ) T (2 * T) : ℝ) / (N (LFunction χ) T (2 * T) : ℝ)) 0
         linarith
       have h2 := mul_le_mul_of_nonneg_right h1 hNR.le
       rwa [div_mul_cancel₀ _ hNR.ne'] at h2
     · push_neg at hN
-      have : N (DirichletCharacter.LFunction χ) T (2 * T) = 0 := by omega
+      have : N (LFunction χ) T (2 * T) = 0 := by omega
       rw [this]
       simp

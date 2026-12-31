@@ -22,22 +22,16 @@ private theorem square_fails {A : Type*} [CommRing A] [IsDomain A] [Algebra ℂ 
     obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp ((Ideal.Quotient.eq_zero_iff_mem).mp hz)
     apply hnt
     refine isUnit_iff_exists_inv.mpr ⟨a, mul_left_cancel₀ ht ?_⟩
-    calc
-      t * (t * a) = a * t ^ 2 := by ring
-      _ = t := ha
-      _ = t * 1 := (mul_one t).symm
+    grind
   have hq2 : q t * q t = 0 := by
     rw [← map_mul, ← pow_two]
-    exact (Ideal.Quotient.eq_zero_iff_mem).mpr (Ideal.mem_span_singleton_self _)
+    aesop
   let d := KaehlerDifferential.D ℂ A
   let L : (Fin 1 → B) →ₗ[B] B ⊗[A] KaehlerDifferential ℂ A :=
     (Pi.basisFun B (Fin 1)).constr B (fun _ => (1 : B) ⊗ₜ[A] d (t ^ 2))
   let e := Pi.basisFun B (Fin 1) (0 : Fin 1)
-  have he : L e = (1 : B) ⊗ₜ[A] d (t ^ 2) := by
-    exact Module.Basis.constr_basis _ _ _ _
-  have htensor : (1 : B) ⊗ₜ[A] (t • d t) = q t • ((1 : B) ⊗ₜ[A] d t) := by
-    rw [TensorProduct.tmul_smul, ← IsScalarTower.algebraMap_smul B t]
-    rfl
+  have he : L e = (1 : B) ⊗ₜ[A] d (t ^ 2) := by aesop
+  have htensor : (1 : B) ⊗ₜ[A] (t • d t) = q t • ((1 : B) ⊗ₜ[A] d t) := by aesop
   have hz : L (q t • e) = 0 := by
     rw [map_smul, he, pow_two, Derivation.leibniz, TensorProduct.tmul_add, htensor,
       smul_add, smul_smul, hq2, zero_smul, add_zero]

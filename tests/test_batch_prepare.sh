@@ -112,5 +112,11 @@ end OMA.S_proposal_fixture'
   jq -e '.verdict == "rejected" and (.reason | contains("not a problem waiting for a statement"))' \
     "$T/fast-lint/verdict.json" >/dev/null
   echo 'PASS sparse community proposal and unknown statement'
+
+  printf '%s\n' "$statement" > "$WS/statements/proposal-fixture.lean"
+  g add statements; g commit -qm 'original statement'; MAIN=$(g rev-parse HEAD)
+  compare_lint statements/proposal-fixture-c2.lean $'-- corrects: proposal-fixture\n'"${statement//proposal_fixture/proposal_fixture_c2}"
+  jq -e '.ok == true' "$T/fast-lint/lint.json" >/dev/null
+  echo 'PASS sparse proposal correction with both lint paths'
 )
 exit $fail

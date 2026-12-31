@@ -34,32 +34,17 @@ lemma lap_ident (c : ℝ) (p : ℝ × ℝ) :
   rw [h]
   ring
 
-lemma density (c : ℝ) (p : ℝ × ℝ) :
-    gaussCurv (fun q : ℝ × ℝ => c * Real.log (1+q.1^2+q.2^2)) p *
-      Real.exp (2*(c * Real.log (1+p.1^2+p.2^2))) =
-        (-4*c) * (1/(1+p.1^2+p.2^2)^2) := by
-  unfold gaussCurv
-  dsimp
-  rw [lap_ident]
-  rw [show -2 * (c * Real.log (1+p.1^2+p.2^2)) =
-    -(2 * (c * Real.log (1+p.1^2+p.2^2))) by ring]
-  rw [Real.exp_neg]
-  have he := (Real.exp_pos (2*(c * Real.log (1+p.1^2+p.2^2)))).ne'
-  field_simp
-  <;> ring
-
 lemma fint : Integrable (fun p : ℝ × ℝ => 1/(1+p.1^2+p.2^2)^2) := by
   have hg : Integrable (fun p : ℝ × ℝ => (1+p.1^2)⁻¹ * (1+p.2^2)⁻¹) :=
     integrable_inv_one_add_sq.mul_prod integrable_inv_one_add_sq
   have hc : Continuous (fun p : ℝ × ℝ => 1/(1+p.1^2+p.2^2)^2) := by
-    apply continuous_const.div (by fun_prop)
-    intro p
-    positivity
+    exact continuous_const.div (by fun_prop) (fun p => by positivity)
   refine hg.mono' hc.aestronglyMeasurable (Filter.Eventually.of_forall fun p => ?_)
   rw [Real.norm_eq_abs, abs_of_nonneg (by positivity), ← mul_inv, ← one_div]
   apply div_le_div_of_nonneg_left (by norm_num) (by positivity)
-  nlinarith [sq_nonneg (p.1^2), sq_nonneg (p.2^2), sq_nonneg p.1, sq_nonneg p.2,
-    mul_nonneg (sq_nonneg p.1) (sq_nonneg p.2)]
+  rw [sq (1+p.1^2+p.2^2)]
+  exact mul_le_mul (by linarith [sq_nonneg p.2]) (by linarith [sq_nonneg p.1])
+    (by positivity) (by positivity)
 
 end OMA.P_mo_402738
 
@@ -80,20 +65,18 @@ theorem OMA.solution : type_of% @OMA.S_mo_402738.main := by
     exact hU.measure_pos volume hne
   let c : ℝ := - (lam / (∫ p in U, f p)) / 4
   let u : ℝ × ℝ → ℝ := fun p => c * Real.log (1+p.1^2+p.2^2)
-  have ha : AnalyticOnNhd ℝ u U := by
-    intro p _
-    have hx : AnalyticAt ℝ (fun q : ℝ × ℝ => q.1) p := analyticAt_fst
-    have hy : AnalyticAt ℝ (fun q : ℝ × ℝ => q.2) p := analyticAt_snd
-    have h : AnalyticAt ℝ (fun q : ℝ × ℝ => 1+q.1^2+q.2^2) p :=
-      (analyticAt_const.add (hx.pow 2)).add (hy.pow 2)
-    have hl : AnalyticAt ℝ Real.log (1+p.1^2+p.2^2) := analyticAt_log (by positivity)
-    have hh : AnalyticAt ℝ (fun q : ℝ × ℝ => Real.log (1+q.1^2+q.2^2)) p :=
-      hl.comp (f := fun q : ℝ × ℝ => 1+q.1^2+q.2^2) h
-    exact analyticAt_const.mul hh
   have he : (fun p => gaussCurv u p * Real.exp (2*u p)) = fun p => (-4*c)*f p := by
     funext p
-    exact density c p
-  refine ⟨u, ha, ?_, ?_⟩
+    dsimp [gaussCurv,u,f]
+    rw [lap_ident,neg_mul (2 : ℝ),Real.exp_neg]
+    field_simp
+    <;> ring
+  refine ⟨u, ?_, ?_, ?_⟩
+  · intro p _
+    dsimp [u]
+    have hl : AnalyticAt ℝ Real.log (1+p.1^2+p.2^2) := analyticAt_log (by positivity)
+    refine analyticAt_const.mul (hl.comp (f := fun q : ℝ × ℝ => 1+q.1^2+q.2^2) ?_)
+    exact (analyticAt_const.add (analyticAt_fst.pow 2)).add (analyticAt_snd.pow 2)
   · rw [he]
     exact hf.const_mul _
   · rw [he, integral_const_mul]

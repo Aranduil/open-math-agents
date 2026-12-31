@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a356378_R1_H2_R1_H1_R1
+open Nat
 
 -- Step oeis-a356378.R1.H2.R1.H1.R1.H2: hypothesis H2 of reduction oeis-a356378.R1.H2.R1.H1.R1
 -- Credit: @amp2600
@@ -14,665 +15,360 @@ identifies the computed endpoint with the recurrence at the new index. -/
 namespace Return251
 
 private def runBlock (r z steps : Nat) : Nat :=
-  let block := fun (a b : Nat) => Nat.rec (motive := fun _ => Nat) b
+  let block := fun (a b : Nat) => rec (motive := fun _ => Nat) b
     (fun i v => (2 * v + 1) % (2 * (a + i) + 3)) 256
-  let y := Nat.rec (motive := fun _ => Nat) z
+  let y := rec (motive := fun _ => Nat) z
     (fun i v => block (251 + (r + 256 * i)) v) (steps / 256)
-  Nat.rec (motive := fun _ => Nat) y
+  rec (motive := fun _ => Nat) y
     (fun i v => (2 * v + 1) % (2 * (251 + (r + 256 * (steps / 256)) + i) + 3)) (steps % 256)
 
 private theorem advance (x : ℕ → ℕ)
     (hs : ∀ j, x (j + 1) = (2 * x j + 1) % (2 * (251 + j) + 3))
     (k t u v : ℕ) (hk : x k = u) (ok : runBlock k u t = v) : x (k + t) = v := by
   have slice (r m : ℕ) :
-      Nat.rec (motive := fun _ => ℕ) (x r)
+      rec (motive := fun _ => ℕ) (x r)
         (fun i a => (2 * a + 1) % (2 * (251 + r + i) + 3)) m = x (r + m) := by
     induction m with
     | zero => rfl
     | succ m ih =>
-      simp only [ih, Nat.add_succ, hs, Nat.add_assoc 251 r m]
+      simp only [ih, add_succ, hs, Nat.add_assoc 251 r m]
   have blocks (q : ℕ) :
-      Nat.rec (motive := fun _ => ℕ) (x k)
-        (fun i z => Nat.rec (motive := fun _ => ℕ) z
+      rec (motive := fun _ => ℕ) (x k)
+        (fun i z => rec (motive := fun _ => ℕ) z
           (fun j a => (2 * a + 1) % (2 * (251 + (k + 256 * i) + j) + 3)) 256) q =
         x (k + 256 * q) := by
     induction q with
     | zero => rfl
     | succ q ih =>
-      simp only [ih, slice, Nat.mul_succ, Nat.add_assoc k]
+      simp only [ih, slice, mul_succ, Nat.add_assoc k]
   rw [← hk] at ok
   unfold runBlock at ok
   dsimp only at ok
-  rw [blocks, slice, Nat.add_assoc k, Nat.div_add_mod] at ok
+  rw [blocks, slice, Nat.add_assoc k, div_add_mod] at ok
   exact ok
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_0 : runBlock 0 251 32768 = 42056 := by decide +kernel
+theorem ckd1 (ν0 ν1 ν2 ν3 : _) (h : runBlock ν0 ν1 ν2 = ν3 := by decide +kernel) :
+    runBlock ν0 ν1 ν2 = ν3 := h
 
 set_option maxHeartbeats 4000000 in
+section
 set_option maxRecDepth 8192 in
-private theorem block_1 : runBlock 32768 42056 32768 = 111686 := by decide +kernel
+section
+private def block_0 := ckd1 0 251 32768 42056
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_2 : runBlock 65536 111686 32768 = 5801 := by decide +kernel
+private def block_1 := ckd1 32768 42056 32768 111686
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_3 : runBlock 98304 5801 32768 = 162868 := by decide +kernel
+private def block_2 := ckd1 65536 111686 32768 5801
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_4 : runBlock 131072 162868 32768 = 41952 := by decide +kernel
+private def block_3 := ckd1 98304 5801 32768 162868
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_5 : runBlock 163840 41952 32768 = 306306 := by decide +kernel
+private def block_4 := ckd1 131072 162868 32768 41952
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_6 : runBlock 196608 306306 32768 = 341469 := by decide +kernel
+private def block_5 := ckd1 163840 41952 32768 306306
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_7 : runBlock 229376 341469 32768 = 173197 := by decide +kernel
+private def block_6 := ckd1 196608 306306 32768 341469
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_8 : runBlock 262144 173197 32768 = 152678 := by decide +kernel
+private def block_7 := ckd1 229376 341469 32768 173197
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_9 : runBlock 294912 152678 32768 = 256240 := by decide +kernel
+private def block_8 := ckd1 262144 173197 32768 152678
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_10 : runBlock 327680 256240 32768 = 462898 := by decide +kernel
+private def block_9 := ckd1 294912 152678 32768 256240
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_11 : runBlock 360448 462898 32768 = 184372 := by decide +kernel
+private def block_10 := ckd1 327680 256240 32768 462898
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_12 : runBlock 393216 184372 32768 = 555783 := by decide +kernel
+private def block_11 := ckd1 360448 462898 32768 184372
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_13 : runBlock 425984 555783 32768 = 420705 := by decide +kernel
+private def block_12 := ckd1 393216 184372 32768 555783
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_14 : runBlock 458752 420705 32768 = 592661 := by decide +kernel
+private def block_13 := ckd1 425984 555783 32768 420705
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_15 : runBlock 491520 592661 32768 = 448651 := by decide +kernel
+private def block_14 := ckd1 458752 420705 32768 592661
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_16 : runBlock 524288 448651 32768 = 874541 := by decide +kernel
+private def block_15 := ckd1 491520 592661 32768 448651
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_17 : runBlock 557056 874541 32768 = 939564 := by decide +kernel
+private def block_16 := ckd1 524288 448651 32768 874541
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_18 : runBlock 589824 939564 32768 = 313945 := by decide +kernel
+private def block_17 := ckd1 557056 874541 32768 939564
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_19 : runBlock 622592 313945 32768 = 670435 := by decide +kernel
+private def block_18 := ckd1 589824 939564 32768 313945
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_20 : runBlock 655360 670435 32768 = 711442 := by decide +kernel
+private def block_19 := ckd1 622592 313945 32768 670435
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_21 : runBlock 688128 711442 32768 = 865073 := by decide +kernel
+private def block_20 := ckd1 655360 670435 32768 711442
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_22 : runBlock 720896 865073 32768 = 1137683 := by decide +kernel
+private def block_21 := ckd1 688128 711442 32768 865073
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_23 : runBlock 753664 1137683 32768 = 1394674 := by decide +kernel
+private def block_22 := ckd1 720896 865073 32768 1137683
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_24 : runBlock 786432 1394674 32768 = 674832 := by decide +kernel
+private def block_23 := ckd1 753664 1137683 32768 1394674
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_25 : runBlock 819200 674832 32768 = 1482990 := by decide +kernel
+private def block_24 := ckd1 786432 1394674 32768 674832
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_26 : runBlock 851968 1482990 32768 = 393401 := by decide +kernel
+private def block_25 := ckd1 819200 674832 32768 1482990
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_27 : runBlock 884736 393401 32768 = 1743298 := by decide +kernel
+private def block_26 := ckd1 851968 1482990 32768 393401
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_28 : runBlock 917504 1743298 32768 = 1472699 := by decide +kernel
+private def block_27 := ckd1 884736 393401 32768 1743298
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_29 : runBlock 950272 1472699 32768 = 686281 := by decide +kernel
+private def block_28 := ckd1 917504 1743298 32768 1472699
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_30 : runBlock 983040 686281 32768 = 721165 := by decide +kernel
+private def block_29 := ckd1 950272 1472699 32768 686281
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_31 : runBlock 1015808 721165 32768 = 1733840 := by decide +kernel
+private def block_30 := ckd1 983040 686281 32768 721165
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_32 : runBlock 1048576 1733840 32768 = 1026388 := by decide +kernel
+private def block_31 := ckd1 1015808 721165 32768 1733840
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_33 : runBlock 1081344 1026388 32768 = 106103 := by decide +kernel
+private def block_32 := ckd1 1048576 1733840 32768 1026388
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_34 : runBlock 1114112 106103 32768 = 395892 := by decide +kernel
+private def block_33 := ckd1 1081344 1026388 32768 106103
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_35 : runBlock 1146880 395892 32768 = 2287702 := by decide +kernel
+private def block_34 := ckd1 1114112 106103 32768 395892
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_36 : runBlock 1179648 2287702 32768 = 844358 := by decide +kernel
+private def block_35 := ckd1 1146880 395892 32768 2287702
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_37 : runBlock 1212416 844358 32768 = 2373457 := by decide +kernel
+private def block_36 := ckd1 1179648 2287702 32768 844358
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_38 : runBlock 1245184 2373457 32768 = 2224158 := by decide +kernel
+private def block_37 := ckd1 1212416 844358 32768 2373457
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_39 : runBlock 1277952 2224158 32768 = 1692536 := by decide +kernel
+private def block_38 := ckd1 1245184 2373457 32768 2224158
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_40 : runBlock 1310720 1692536 32768 = 149472 := by decide +kernel
+private def block_39 := ckd1 1277952 2224158 32768 1692536
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_41 : runBlock 1343488 149472 32768 = 2381109 := by decide +kernel
+private def block_40 := ckd1 1310720 1692536 32768 149472
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_42 : runBlock 1376256 2381109 32768 = 281736 := by decide +kernel
+private def block_41 := ckd1 1343488 149472 32768 2381109
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_43 : runBlock 1409024 281736 32768 = 1333823 := by decide +kernel
+private def block_42 := ckd1 1376256 2381109 32768 281736
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_44 : runBlock 1441792 1333823 32768 = 1406584 := by decide +kernel
+private def block_43 := ckd1 1409024 281736 32768 1333823
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_45 : runBlock 1474560 1406584 32768 = 1924070 := by decide +kernel
+private def block_44 := ckd1 1441792 1333823 32768 1406584
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_46 : runBlock 1507328 1924070 32768 = 728579 := by decide +kernel
+private def block_45 := ckd1 1474560 1406584 32768 1924070
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_47 : runBlock 1540096 728579 32768 = 3095859 := by decide +kernel
+private def block_46 := ckd1 1507328 1924070 32768 728579
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_48 : runBlock 1572864 3095859 32768 = 367752 := by decide +kernel
+private def block_47 := ckd1 1540096 728579 32768 3095859
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_49 : runBlock 1605632 367752 32768 = 811931 := by decide +kernel
+private def block_48 := ckd1 1572864 3095859 32768 367752
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_50 : runBlock 1638400 811931 32768 = 1690693 := by decide +kernel
+private def block_49 := ckd1 1605632 367752 32768 811931
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_51 : runBlock 1671168 1690693 32768 = 2465864 := by decide +kernel
+private def block_50 := ckd1 1638400 811931 32768 1690693
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_52 : runBlock 1703936 2465864 32768 = 1334808 := by decide +kernel
+private def block_51 := ckd1 1671168 1690693 32768 2465864
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_53 : runBlock 1736704 1334808 32768 = 3369125 := by decide +kernel
+private def block_52 := ckd1 1703936 2465864 32768 1334808
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_54 : runBlock 1769472 3369125 32768 = 648878 := by decide +kernel
+private def block_53 := ckd1 1736704 1334808 32768 3369125
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_55 : runBlock 1802240 648878 32768 = 2706854 := by decide +kernel
+private def block_54 := ckd1 1769472 3369125 32768 648878
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_56 : runBlock 1835008 2706854 32768 = 3531841 := by decide +kernel
+private def block_55 := ckd1 1802240 648878 32768 2706854
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_57 : runBlock 1867776 3531841 32768 = 2444609 := by decide +kernel
+private def block_56 := ckd1 1835008 2706854 32768 3531841
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_58 : runBlock 1900544 2444609 32768 = 1455092 := by decide +kernel
+private def block_57 := ckd1 1867776 3531841 32768 2444609
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_59 : runBlock 1933312 1455092 32768 = 760463 := by decide +kernel
+private def block_58 := ckd1 1900544 2444609 32768 1455092
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_60 : runBlock 1966080 760463 32768 = 3246929 := by decide +kernel
+private def block_59 := ckd1 1933312 1455092 32768 760463
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_61 : runBlock 1998848 3246929 32768 = 1860102 := by decide +kernel
+private def block_60 := ckd1 1966080 760463 32768 3246929
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_62 : runBlock 2031616 1860102 32768 = 2007224 := by decide +kernel
+private def block_61 := ckd1 1998848 3246929 32768 1860102
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_63 : runBlock 2064384 2007224 32768 = 3457896 := by decide +kernel
+private def block_62 := ckd1 2031616 1860102 32768 2007224
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_64 : runBlock 2097152 3457896 32768 = 2572465 := by decide +kernel
+private def block_63 := ckd1 2064384 2007224 32768 3457896
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_65 : runBlock 2129920 2572465 32768 = 2724684 := by decide +kernel
+private def block_64 := ckd1 2097152 3457896 32768 2572465
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_66 : runBlock 2162688 2724684 32768 = 2824792 := by decide +kernel
+private def block_65 := ckd1 2129920 2572465 32768 2724684
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_67 : runBlock 2195456 2824792 32768 = 3430797 := by decide +kernel
+private def block_66 := ckd1 2162688 2724684 32768 2824792
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_68 : runBlock 2228224 3430797 32768 = 2102843 := by decide +kernel
+private def block_67 := ckd1 2195456 2824792 32768 3430797
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_69 : runBlock 2260992 2102843 32768 = 2303785 := by decide +kernel
+private def block_68 := ckd1 2228224 3430797 32768 2102843
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_70 : runBlock 2293760 2303785 32768 = 4466414 := by decide +kernel
+private def block_69 := ckd1 2260992 2102843 32768 2303785
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_71 : runBlock 2326528 4466414 32768 = 3776271 := by decide +kernel
+private def block_70 := ckd1 2293760 2303785 32768 4466414
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_72 : runBlock 2359296 3776271 32768 = 1763976 := by decide +kernel
+private def block_71 := ckd1 2326528 4466414 32768 3776271
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_73 : runBlock 2392064 1763976 32768 = 354895 := by decide +kernel
+private def block_72 := ckd1 2359296 3776271 32768 1763976
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_74 : runBlock 2424832 354895 32768 = 763520 := by decide +kernel
+private def block_73 := ckd1 2392064 1763976 32768 354895
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_75 : runBlock 2457600 763520 32768 = 4506903 := by decide +kernel
+private def block_74 := ckd1 2424832 354895 32768 763520
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_76 : runBlock 2490368 4506903 32768 = 1480702 := by decide +kernel
+private def block_75 := ckd1 2457600 763520 32768 4506903
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_77 : runBlock 2523136 1480702 32768 = 2969045 := by decide +kernel
+private def block_76 := ckd1 2490368 4506903 32768 1480702
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_78 : runBlock 2555904 2969045 32768 = 2606816 := by decide +kernel
+private def block_77 := ckd1 2523136 1480702 32768 2969045
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_79 : runBlock 2588672 2606816 32768 = 2999823 := by decide +kernel
+private def block_78 := ckd1 2555904 2969045 32768 2606816
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_80 : runBlock 2621440 2999823 32768 = 1238232 := by decide +kernel
+private def block_79 := ckd1 2588672 2606816 32768 2999823
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_81 : runBlock 2654208 1238232 32768 = 2401376 := by decide +kernel
+private def block_80 := ckd1 2621440 2999823 32768 1238232
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_82 : runBlock 2686976 2401376 32768 = 610035 := by decide +kernel
+private def block_81 := ckd1 2654208 1238232 32768 2401376
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_83 : runBlock 2719744 610035 32768 = 274334 := by decide +kernel
+private def block_82 := ckd1 2686976 2401376 32768 610035
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_84 : runBlock 2752512 274334 32768 = 820914 := by decide +kernel
+private def block_83 := ckd1 2719744 610035 32768 274334
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_85 : runBlock 2785280 820914 32768 = 4043034 := by decide +kernel
+private def block_84 := ckd1 2752512 274334 32768 820914
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_86 : runBlock 2818048 4043034 32768 = 3063634 := by decide +kernel
+private def block_85 := ckd1 2785280 820914 32768 4043034
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_87 : runBlock 2850816 3063634 32768 = 630210 := by decide +kernel
+private def block_86 := ckd1 2818048 4043034 32768 3063634
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_88 : runBlock 2883584 630210 32768 = 2058264 := by decide +kernel
+private def block_87 := ckd1 2850816 3063634 32768 630210
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_89 : runBlock 2916352 2058264 32768 = 2768289 := by decide +kernel
+private def block_88 := ckd1 2883584 630210 32768 2058264
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_90 : runBlock 2949120 2768289 32768 = 1300530 := by decide +kernel
+private def block_89 := ckd1 2916352 2058264 32768 2768289
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_91 : runBlock 2981888 1300530 32768 = 739248 := by decide +kernel
+private def block_90 := ckd1 2949120 2768289 32768 1300530
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_92 : runBlock 3014656 739248 32768 = 4556857 := by decide +kernel
+private def block_91 := ckd1 2981888 1300530 32768 739248
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_93 : runBlock 3047424 4556857 32768 = 1670858 := by decide +kernel
+private def block_92 := ckd1 3014656 739248 32768 4556857
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_94 : runBlock 3080192 1670858 32768 = 339261 := by decide +kernel
+private def block_93 := ckd1 3047424 4556857 32768 1670858
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_95 : runBlock 3112960 339261 32768 = 4417253 := by decide +kernel
+private def block_94 := ckd1 3080192 1670858 32768 339261
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_96 : runBlock 3145728 4417253 32768 = 4957538 := by decide +kernel
+private def block_95 := ckd1 3112960 339261 32768 4417253
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_97 : runBlock 3178496 4957538 32768 = 3661349 := by decide +kernel
+private def block_96 := ckd1 3145728 4417253 32768 4957538
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_98 : runBlock 3211264 3661349 32768 = 6046009 := by decide +kernel
+private def block_97 := ckd1 3178496 4957538 32768 3661349
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_99 : runBlock 3244032 6046009 32768 = 4415999 := by decide +kernel
+private def block_98 := ckd1 3211264 3661349 32768 6046009
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_100 : runBlock 3276800 4415999 32768 = 4105788 := by decide +kernel
+private def block_99 := ckd1 3244032 6046009 32768 4415999
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_101 : runBlock 3309568 4105788 32768 = 674947 := by decide +kernel
+private def block_100 := ckd1 3276800 4415999 32768 4105788
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_102 : runBlock 3342336 674947 32768 = 6347233 := by decide +kernel
+private def block_101 := ckd1 3309568 4105788 32768 674947
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_103 : runBlock 3375104 6347233 32768 = 3615539 := by decide +kernel
+private def block_102 := ckd1 3342336 674947 32768 6347233
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_104 : runBlock 3407872 3615539 32768 = 3157738 := by decide +kernel
+private def block_103 := ckd1 3375104 6347233 32768 3615539
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_105 : runBlock 3440640 3157738 32768 = 3982835 := by decide +kernel
+private def block_104 := ckd1 3407872 3615539 32768 3157738
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_106 : runBlock 3473408 3982835 32768 = 789185 := by decide +kernel
+private def block_105 := ckd1 3440640 3157738 32768 3982835
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_107 : runBlock 3506176 789185 32768 = 2887377 := by decide +kernel
+private def block_106 := ckd1 3473408 3982835 32768 789185
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_108 : runBlock 3538944 2887377 32768 = 5913488 := by decide +kernel
+private def block_107 := ckd1 3506176 789185 32768 2887377
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_109 : runBlock 3571712 5913488 32768 = 1181983 := by decide +kernel
+private def block_108 := ckd1 3538944 2887377 32768 5913488
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_110 : runBlock 3604480 1181983 32768 = 2179410 := by decide +kernel
+private def block_109 := ckd1 3571712 5913488 32768 1181983
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_111 : runBlock 3637248 2179410 32768 = 7132654 := by decide +kernel
+private def block_110 := ckd1 3604480 1181983 32768 2179410
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_112 : runBlock 3670016 7132654 32768 = 5236361 := by decide +kernel
+private def block_111 := ckd1 3637248 2179410 32768 7132654
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_113 : runBlock 3702784 5236361 32768 = 6048061 := by decide +kernel
+private def block_112 := ckd1 3670016 7132654 32768 5236361
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_114 : runBlock 3735552 6048061 32768 = 6343354 := by decide +kernel
+private def block_113 := ckd1 3702784 5236361 32768 6048061
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_115 : runBlock 3768320 6343354 32768 = 6509435 := by decide +kernel
+private def block_114 := ckd1 3735552 6048061 32768 6343354
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_116 : runBlock 3801088 6509435 32768 = 6809327 := by decide +kernel
+private def block_115 := ckd1 3768320 6343354 32768 6509435
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_117 : runBlock 3833856 6809327 32768 = 7721286 := by decide +kernel
+private def block_116 := ckd1 3801088 6509435 32768 6809327
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_118 : runBlock 3866624 7721286 32768 = 3814925 := by decide +kernel
+private def block_117 := ckd1 3833856 6809327 32768 7721286
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_119 : runBlock 3899392 3814925 32768 = 5736337 := by decide +kernel
+private def block_118 := ckd1 3866624 7721286 32768 3814925
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_120 : runBlock 3932160 5736337 32768 = 6222213 := by decide +kernel
+private def block_119 := ckd1 3899392 3814925 32768 5736337
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_121 : runBlock 3964928 6222213 32768 = 4718467 := by decide +kernel
+private def block_120 := ckd1 3932160 5736337 32768 6222213
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_122 : runBlock 3997696 4718467 32768 = 1120291 := by decide +kernel
+private def block_121 := ckd1 3964928 6222213 32768 4718467
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_123 : runBlock 4030464 1120291 32768 = 2966819 := by decide +kernel
+private def block_122 := ckd1 3997696 4718467 32768 1120291
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_124 : runBlock 4063232 2966819 32768 = 244201 := by decide +kernel
+private def block_123 := ckd1 4030464 1120291 32768 2966819
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_125 : runBlock 4096000 244201 32768 = 4121204 := by decide +kernel
+private def block_124 := ckd1 4063232 2966819 32768 244201
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_126 : runBlock 4128768 4121204 32768 = 7305407 := by decide +kernel
+private def block_125 := ckd1 4096000 244201 32768 4121204
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_127 : runBlock 4161536 7305407 32768 = 3812802 := by decide +kernel
+private def block_126 := ckd1 4128768 4121204 32768 7305407
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_128 : runBlock 4194304 3812802 32768 = 7701003 := by decide +kernel
+private def block_127 := ckd1 4161536 7305407 32768 3812802
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_129 : runBlock 4227072 7701003 32768 = 3781752 := by decide +kernel
+private def block_128 := ckd1 4194304 3812802 32768 7701003
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_130 : runBlock 4259840 3781752 32768 = 1035665 := by decide +kernel
+private def block_129 := ckd1 4227072 7701003 32768 3781752
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_131 : runBlock 4292608 1035665 32768 = 6078446 := by decide +kernel
+private def block_130 := ckd1 4259840 3781752 32768 1035665
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_132 : runBlock 4325376 6078446 32768 = 480473 := by decide +kernel
+private def block_131 := ckd1 4292608 1035665 32768 6078446
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_133 : runBlock 4358144 480473 32768 = 3713200 := by decide +kernel
+private def block_132 := ckd1 4325376 6078446 32768 480473
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_134 : runBlock 4390912 3713200 32768 = 5396952 := by decide +kernel
+private def block_133 := ckd1 4358144 480473 32768 3713200
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_135 : runBlock 4423680 5396952 32768 = 4859817 := by decide +kernel
+private def block_134 := ckd1 4390912 3713200 32768 5396952
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_136 : runBlock 4456448 4859817 32768 = 3813208 := by decide +kernel
+private def block_135 := ckd1 4423680 5396952 32768 4859817
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_137 : runBlock 4489216 3813208 32768 = 184479 := by decide +kernel
+private def block_136 := ckd1 4456448 4859817 32768 3813208
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_138 : runBlock 4521984 184479 32768 = 1726401 := by decide +kernel
+private def block_137 := ckd1 4489216 3813208 32768 184479
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_139 : runBlock 4554752 1726401 32768 = 5313083 := by decide +kernel
+private def block_138 := ckd1 4521984 184479 32768 1726401
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_140 : runBlock 4587520 5313083 32768 = 8031703 := by decide +kernel
+private def block_139 := ckd1 4554752 1726401 32768 5313083
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_141 : runBlock 4620288 8031703 32768 = 6671832 := by decide +kernel
+private def block_140 := ckd1 4587520 5313083 32768 8031703
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_142 : runBlock 4653056 6671832 32768 = 3314607 := by decide +kernel
+private def block_141 := ckd1 4620288 8031703 32768 6671832
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_143 : runBlock 4685824 3314607 32768 = 7673219 := by decide +kernel
+private def block_142 := ckd1 4653056 6671832 32768 3314607
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_144 : runBlock 4718592 7673219 32768 = 8410057 := by decide +kernel
+private def block_143 := ckd1 4685824 3314607 32768 7673219
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_145 : runBlock 4751360 8410057 32768 = 3175418 := by decide +kernel
+private def block_144 := ckd1 4718592 7673219 32768 8410057
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_146 : runBlock 4784128 3175418 32768 = 3320807 := by decide +kernel
+private def block_145 := ckd1 4751360 8410057 32768 3175418
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_147 : runBlock 4816896 3320807 32768 = 6355126 := by decide +kernel
+private def block_146 := ckd1 4784128 3175418 32768 3320807
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_148 : runBlock 4849664 6355126 32768 = 6435134 := by decide +kernel
+private def block_147 := ckd1 4816896 3320807 32768 6355126
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_149 : runBlock 4882432 6435134 32768 = 475821 := by decide +kernel
+private def block_148 := ckd1 4849664 6355126 32768 6435134
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_150 : runBlock 4915200 475821 32768 = 4433843 := by decide +kernel
+private def block_149 := ckd1 4882432 6435134 32768 475821
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_151 : runBlock 4947968 4433843 32768 = 9936453 := by decide +kernel
+private def block_150 := ckd1 4915200 475821 32768 4433843
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_152 : runBlock 4980736 9936453 32768 = 3285457 := by decide +kernel
+private def block_151 := ckd1 4947968 4433843 32768 9936453
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_153 : runBlock 5013504 3285457 32768 = 6550056 := by decide +kernel
+private def block_152 := ckd1 4980736 9936453 32768 3285457
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_154 : runBlock 5046272 6550056 32768 = 7861945 := by decide +kernel
+private def block_153 := ckd1 5013504 3285457 32768 6550056
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_155 : runBlock 5079040 7861945 32768 = 2208289 := by decide +kernel
+private def block_154 := ckd1 5046272 6550056 32768 7861945
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8192 in
-private theorem block_156 : runBlock 5111808 2208289 24212 = 5136271 := by decide +kernel
+private def block_155 := ckd1 5079040 7861945 32768 2208289
+
+private def block_156 := ckd1 5111808 2208289 24212 5136271
+end
+end
 
 end Return251
 

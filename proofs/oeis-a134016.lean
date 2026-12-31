@@ -9,9 +9,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a134016.main := by
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
     simpa only [Nat.reduceSubDiff] using hrec k
   · ring_nf
-    ext (_ | _ | _ | _ | _ | k) <;>
-      simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
-        coeff_X, Nat.reduceSubDiff] <;> try decide +kernel
-    have h := hrec k
-    qify at h
-    linarith
+    ext (_|_|_|_|_|m) <;>
+      simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,hrec] <;>
+        first | decide +kernel | ring

@@ -397,67 +397,30 @@ private theorem value (n : ℕ) : (a n : ℚ)=modeled n := by
 
 private theorem recurrence {n : ℕ} (hn : 7<n) :
     a n=7*a (n-1)-21*a (n-2)+35*a (n-3)-35*a (n-4)+21*a (n-5)-7*a (n-6)+a (n-7) := by
-  obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le (by omega : 8≤n)
-  apply Int.cast_injective (α:=ℚ)
-  push_cast
-  simp only [value,modeled,if_neg (by omega : 8+m≠0),if_neg (by omega : 8+m-1≠0),
-    if_neg (by omega : 8+m-2≠0),if_neg (by omega : 8+m-3≠0),if_neg (by omega : 8+m-4≠0),
-    if_neg (by omega : 8+m-5≠0),if_neg (by omega : 8+m-6≠0),if_neg (by omega : 8+m-7≠0)]
-  simp only [Nat.cast_sub (by omega : 1≤8+m),Nat.cast_sub (by omega : 2≤8+m),
-    Nat.cast_sub (by omega : 3≤8+m),Nat.cast_sub (by omega : 4≤8+m),Nat.cast_sub (by omega : 5≤8+m),
-    Nat.cast_sub (by omega : 6≤8+m),Nat.cast_sub (by omega : 7≤8+m),Nat.cast_add,Nat.cast_ofNat,P]
+  qify
+  simp (disch := omega) only [value,modeled,if_neg,Nat.cast_sub,Nat.cast_ofNat,Nat.cast_one,P]
   ring
-
-open PowerSeries
-private def numValue : ℕ → ℤ
-  | 1 => 199 | 2 => 2360 | 3 => 5175 | 4 => 2346 | 5 => 213 | 6 => -6 | 7 => 1 | _ => 0
-
-private theorem all_coeff (n : ℕ) :
-    a n-7*a (n-1)+21*a (n-2)-35*a (n-3)+35*a (n-4)-21*a (n-5)+7*a (n-6)-a (n-7)=numValue n := by
-  by_cases hn : 7<n
-  · have nn : numValue n=0 := by unfold numValue; split <;> omega
-    rw [nn]; linarith [recurrence hn]
-  · apply Int.cast_injective (α:=ℚ)
-    push_cast
-    simp only [value]
-    interval_cases n <;> norm_num [modeled,P,numValue]
-
-private noncomputable def numer : PowerSeries ℤ :=
-  X*(199+2360*X+5175*X^2+2346*X^3+213*X^4-6*X^5+X^6)
-
-private theorem numer_coeff (n : ℕ) : coeff n numer = numValue n := by
-  have hr : numer = C 199*X^1+C 2360*X^2+C 5175*X^3+C 2346*X^4+
-      C 213*X^5-C 6*X^6+X^7 := by unfold numer; simp; ring
-  rw [hr]
-  simp only [map_add,map_sub,coeff_C_mul,coeff_X_pow]
-  by_cases h : n≤7
-  · interval_cases n <;> norm_num [numValue]
-  · have nn : numValue n=0 := by unfold numValue; split <;> omega
-    rw [nn]; split_ifs <;> omega
-
-private theorem shift (k n : ℕ) : coeff n (X^k*PowerSeries.mk a)=a (n-k) := by
-  rw [coeff_X_pow_mul']
-  split_ifs with h
-  · simp
-  · have he : n-k=0 := by omega
-    simp [he,a]
-
-private theorem gf : (1-X)^7*PowerSeries.mk a=numer := by
-  ext n
-  have hd : (1-X)^7 =
-      (1-C 7*X^1+C 21*X^2-C 35*X^3+C 35*X^4-C 21*X^5+C 7*X^6-X^7 : PowerSeries ℤ) := by
-    simp; ring
-  rw [hd,numer_coeff]
-  simp only [sub_mul,add_mul,one_mul,mul_assoc,map_add,map_sub,coeff_C_mul,shift,coeff_mk]
-  exact all_coeff n
 
 end TriangularArrays
 
+open TriangularArrays PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a195523.main := by
-  refine ⟨?_,TriangularArrays.gf,fun _ hn => TriangularArrays.recurrence hn⟩
-  intro n
-  apply Int.cast_injective (α:=ℚ)
-  push_cast
-  rw [TriangularArrays.eval_count]
-  unfold TriangularArrays.P
-  ring
+  refine ⟨?_,?_,fun _ hn => recurrence hn⟩
+  · intro n
+    qify
+    rw [eval_count]
+    unfold P
+    ring
+  · ring_nf
+    ext n
+    simp only [map_add,map_sub,map_neg,←map_ofNat C,coeff_C_mul,coeff_mul_C,
+      coeff_X_pow_mul',coeff_X,coeff_X_pow,coeff_mk]
+    by_cases hn : 7<n
+    · obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
+      simp only [coeff_succ_X_mul,coeff_mk]
+      simp (disch := omega) only [if_neg,if_pos,mul_zero,add_zero,sub_zero]
+      have e := recurrence hn
+      rw [show k+Nat.succ 7-1=k+7 by omega] at e
+      linear_combination e
+    · interval_cases n <;> simp only [coeff_succ_X_mul,coeff_mk,coeff_zero_X_mul] <;>
+        qify <;> simp only [value] <;> decide +kernel

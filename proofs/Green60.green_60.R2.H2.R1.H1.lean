@@ -19,22 +19,16 @@ theorem OMA.solution : OMA.R_Green60_green_60_R2_H2_R1.H1 := by
         _ ≤ n * m^6 := Nat.mul_le_mul_right _ large
     rw [show 6+C^4+1 = 7+C^4 by omega, pow_add, pow_add m]
     exact Nat.mul_le_mul key (nm _)
-  · have step (i : ℕ) : i*n^i ≤ n*m^i := by
-      induction i with
-      | zero => simp
-      | succ i ih =>
-        calc
-          _ = i*n^i*n + n*n^i := by ring
-          _ ≤ n*m^i*n + n*m^i :=
-            Nat.add_le_add (Nat.mul_le_mul_right _ ih) (Nat.mul_le_mul_left _ (nm _))
-          _ = n*m^i*(n+1) := by ring
-          _ ≤ n*m^i*m := Nat.mul_le_mul_left _ hm
-          _ = _ := by ring
-    have small : n*n ≤ 6+C^4 := by
-      have hh := Nat.pow_le_pow_left (le_of_not_ge large) 2
-      rw [← pow_mul, sq n] at hh
-      norm_num at hh
-      omega
-    apply Nat.le_of_mul_le_mul_left _ (show 0 < n by omega)
-    rw [pow_succ,← mul_assoc, mul_comm n (n ^ _), mul_assoc, mul_comm]
-    exact (Nat.mul_le_mul_right _ small).trans (step _)
+  · let k := 6 + C^4
+    have small : n^2 ≤ k := by
+      have h := Nat.pow_le_pow_left (le_of_not_ge large) 2
+      rw [← pow_mul] at h
+      exact h.trans (Nat.le_add_left _ _)
+    have h := pow_add_mul_le_add_pow (b := 1) (Nat.zero_le n) (Nat.zero_le _) k
+    simp only [Nat.cast_id, mul_one] at h
+    calc
+      n^(k+1) = n^2 * n^(k-1) := by
+        rw [← pow_add, show 2 + (k-1) = k+1 by unfold k; omega]
+      _ ≤ k * n^(k-1) := Nat.mul_le_mul_right _ small
+      _ ≤ (n+1)^k := (Nat.le_add_left _ _).trans h
+      _ ≤ m^k := Nat.pow_le_pow_left hm k

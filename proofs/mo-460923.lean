@@ -8,6 +8,7 @@ right side is 0, while A Aᵀ = diag(16, 1/16) has roots 16, 1/16 and the left s
 positive since log 16 ≠ 0.
 -/
 
+open Matrix OMA.S_mo_460923 in
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_460923.main) := by
   intro h
   have key : ∀ a b : ℝ,
@@ -20,41 +21,24 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_460923.main) := by
       Polynomial.roots_X_sub_C, Polynomial.roots_X_sub_C, Multiset.map_add,
       Multiset.map_singleton, Multiset.map_singleton, Multiset.sum_add,
       Multiset.sum_singleton, Multiset.sum_singleton]
-  have hAt : (!![(0 : ℝ), -4; 1 / 4, 0]).transpose = !![0, 1 / 4; -4, 0] := by
+  let A : Mat 2 := !![0,-4;1/4,0]
+  let M : Mat 2 := diagonal ![4,1/4]
+  have hd : M.det = 1 := by norm_num [M,det_diagonal,Fin.prod_univ_two]
+  have hp : M.PosDef := PosDef.diagonal (Fin.forall_fin_two.2 ⟨by norm_num,by norm_num⟩)
+  have H := h 2 A M (by norm_num [A,det_fin_two_of]) ⟨hp,hd⟩
+  have hN : A * M * A.transpose = M := by
     ext i j
-    fin_cases i <;> fin_cases j <;> rfl
-  have hdetA : Matrix.det !![(0 : ℝ), -4; 1 / 4, 0] = 1 := by
-    rw [Matrix.det_fin_two_of]
-    norm_num
-  have hMpd : (Matrix.diagonal ![(4 : ℝ), 1 / 4]).PosDef :=
-    Matrix.PosDef.diagonal (Fin.forall_fin_two.2 ⟨by norm_num, by norm_num⟩)
-  have hdetM : (Matrix.diagonal ![(4 : ℝ), 1 / 4]).det = 1 := by
-    rw [Matrix.det_diagonal, Fin.prod_univ_two]
-    norm_num
-  have hu : IsUnit (Matrix.diagonal ![(4 : ℝ), 1 / 4]).det := by
-    rw [hdetM]
-    exact isUnit_one
-  have hN : !![(0 : ℝ), -4; 1 / 4, 0] * Matrix.diagonal ![4, 1 / 4] *
-      (!![(0 : ℝ), -4; 1 / 4, 0]).transpose = Matrix.diagonal ![4, 1 / 4] := by
-    rw [hAt, Matrix.diagonal_fin_two, Matrix.mul_fin_two, Matrix.mul_fin_two]
-    norm_num
-  have hD : !![(0 : ℝ), -4; 1 / 4, 0] * !![(0 : ℝ), 1 / 4; -4, 0] =
-      Matrix.diagonal ![16, 1 / 16] := by
-    rw [Matrix.mul_fin_two, Matrix.diagonal_fin_two]
-    norm_num
-  have h1 : (1 : Matrix (Fin 2) (Fin 2) ℝ) = Matrix.diagonal ![1, 1] := by
+    fin_cases i <;> fin_cases j <;>
+      norm_num [A,M,mul_apply,Fin.sum_univ_two,diagonal_apply,vecMul,dotProduct]
+  have hD : A * A.transpose = diagonal ![16,1/16] := by
     ext i j
-    fin_cases i <;> fin_cases j <;> rfl
-  have hR : OMA.S_mo_460923.distance (Matrix.diagonal ![(4 : ℝ), 1 / 4])
-      (!![(0 : ℝ), -4; 1 / 4, 0] * Matrix.diagonal ![4, 1 / 4] *
-        (!![(0 : ℝ), -4; 1 / 4, 0]).transpose) = 0 := by
-    rw [OMA.S_mo_460923.distance, hN, Matrix.nonsing_inv_mul _ hu, h1, key]
-    simp
-  have hL : 0 < OMA.S_mo_460923.distance 1
-      (!![(0 : ℝ), -4; 1 / 4, 0] * 1 * (!![(0 : ℝ), -4; 1 / 4, 0]).transpose) := by
-    rw [OMA.S_mo_460923.distance, inv_one, one_mul, mul_one, hAt, hD, key]
-    apply div_pos (Real.sqrt_pos.2 ?_) two_pos
-    exact add_pos_of_pos_of_nonneg
-      (pow_pos (Real.log_pos (by norm_num : (1 : ℝ) < 16)) 2) (sq_nonneg _)
-  have hspec := h 2 !![(0 : ℝ), -4; 1 / 4, 0] (Matrix.diagonal ![4, 1 / 4]) hdetA ⟨hMpd, hdetM⟩
-  exact absurd (hspec.trans_eq hR) (not_le.2 hL)
+    fin_cases i <;> fin_cases j <;>
+      norm_num [A,mul_apply,Fin.sum_univ_two,diagonal_apply]
+  have h1 : (1 : Mat 2) = diagonal ![1,1] := by
+    ext i j; fin_cases i <;> fin_cases j <;> rfl
+  rw [hN,mul_one,hD,distance,distance,inv_one,one_mul,
+    nonsing_inv_mul _ (by rw [hd]; exact isUnit_one),h1,key,key] at H
+  have hl := Real.log_pos (by norm_num : (1:ℝ) < 16)
+  apply not_le.mpr (div_pos (Real.sqrt_pos.2
+    (add_pos_of_pos_of_nonneg (pow_pos hl 2) (sq_nonneg (Real.log (![16,1/16] 1))))) two_pos) _
+  simpa using H

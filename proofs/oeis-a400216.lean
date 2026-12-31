@@ -3,13 +3,7 @@ import Mathlib
 
 open OMA.S_oeis_a400216 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a400216.main := by
-  rw [show mk a * ((3*X-1)^2*(9*X^2+4*X+1)) = 81*(X^4*mk a) - 18*(X^3*mk a) - 6*(X^2*mk a) - 2*(X^1*mk a) + mk a by ring]
-  ext n
-  obtain h | ⟨m, rfl⟩ : n < 8 ∨ ∃ m, n = m+8 := by
-    by_cases h : n < 8
-    · exact .inl h
-    · exact .inr ⟨n-8, by omega⟩
-  · interval_cases n <;> simp only [← map_ofNat C] <;> simp [coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, coeff_X, a, V] <;> norm_num
-  · simp only [← map_ofNat C]
-    simp [coeff_C_mul, coeff_X_pow_mul', coeff_X_pow, coeff_X, a, V]
-    ring
+  ext (_ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+    simp [mul_sub, mul_add, ← mul_assoc, pow_succ, coeff_X, a, V,
+      ← map_ofNat (C : ℚ →+* _)] <;>
+    (try split_ifs) <;> first | omega | ring

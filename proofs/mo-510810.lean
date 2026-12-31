@@ -5,7 +5,7 @@ namespace OMA.Mo510810
 -- and cs casts the coordinates to ZMod. R denotes reachability.
 -- e0, ev1, o0 and o1 classify the increment by parity.
 -- E and O are the even and odd return maps. L and M are the corresponding low maps.
--- S iterates one stride and ld finishes at the destination.
+-- runE and runO certify whole strides, and endE and endO finish the return.
 
 open S_mo_510810
 
@@ -83,7 +83,7 @@ lemma o0 {h b c : ℕ} (hb : b < 2 * h + 1 := by omega) (hc : c < 2 * h + 1 := b
   split <;> rename_i H
   · simp [H]
   · split <;> rename_i G
-    · simp_all <;> omega
+    · simp_all
     · split <;> rename_i J <;> simp_all <;> omega
 
 lemma g1 (m b c : ℕ) : g m b c = 1 ↔ ¬ g m b c = 0 := by
@@ -145,7 +145,7 @@ lemma bc {m : ℕ} [NeZero m] {s : ℕ × ℕ × ℕ} (hs : Bd m s) :
     br (cs m s) = s := by
   obtain ⟨a, b, c⟩ := s
   obtain ⟨ha, hb, hc⟩ := hs
-  simpa [br, cs, ZMod.val_natCast, Nat.mod_eq_of_lt ha,
+  simp [br, cs, ZMod.val_natCast, Nat.mod_eq_of_lt ha,
     Nat.mod_eq_of_lt hb, Nat.mod_eq_of_lt hc]
 
 lemma brB {m : ℕ} [NeZero m] (s : ZMod m × ZMod m × ZMod m) :
@@ -155,7 +155,7 @@ lemma brB {m : ℕ} [NeZero m] (s : ZMod m × ZMod m × ZMod m) :
 lemma cb {m : ℕ} [NeZero m] (s : ZMod m × ZMod m × ZMod m) :
     cs m (br s) = s := by
   obtain ⟨a, b, c⟩ := s
-  simp [cs, br, ZMod.natCast_zmod_val]
+  simp [cs, br]
 
 lemma R.symm {m : ℕ} [NeZero m] {s t : ℕ × ℕ × ℕ}
     (hs : Bd m s) (ht : Bd m t) (hst : R m s t) :
@@ -243,7 +243,7 @@ lemma rp {m : ℕ} (hm : NT m) {s : ℕ × ℕ × ℕ}
     · have hak : a + 1 < m := by omega
       have bh : Bd m (b,c,a+1) := ⟨hb,hc,hak⟩
       have small : 3 * m - hM (b,c,a+1) < d := by
-        simp only [hM, Prod.fst, Prod.snd]
+        simp only [hM]
         omega
       obtain ⟨p,q,hp,hq,hu',hr'⟩ := ih _ small _ bh rfl
       exact ⟨p,q,hp,hq,hu',hr.trans ((rS hu hak).trans hr')⟩
@@ -317,19 +317,75 @@ def M (h p q : ℕ) : ℕ × ℕ :=
 
 /- Even-modulus paths. Each block repeats three prescribed feedback bits and thus translates the three entries by the corresponding bits. The final step wraps to zero. -/
 
-lemma S (u v w k : ℕ) {m a b c : ℕ} {t : ℕ × ℕ × ℕ}
-    (cert : ∀ i < k,
+-- A stride records the three increments over a block of k complete rotations.
+def strideOK (m a b c u v w k : ℕ) : Prop :=
+  ∀ i < k,
       let A := a + i * u
       let B := b + i * v
       let C := c + i * w
       g m B C = u ∧ A + u < m ∧
       g m C (A + u) = v ∧ B + v < m ∧
-      g m (A + u) (B + v) = w ∧ C + w < m)
-    (tail : R m (a + k * u, b + k * v, c + k * w) t) : R m (a, b, c) t :=
+      g m (A + u) (B + v) = w ∧ C + w < m
+
+lemma runE (u v w k : ℕ) {m a b c : ℕ} {t : ℕ × ℕ × ℕ}
+    (tail : R m (a + k * u, b + k * v, c + k * w) t)
+    (cert : strideOK m a b c u v w k := by
+      unfold strideOK
+      intro i hi
+      simp (disch := omega) only [ev1, e0]
+      omega) : R m (a, b, c) t :=
   (rb cert).trans tail
 
-lemma ld {m a b c p q : ℕ} (hd : g m b c = 1) (h : a + 1 = m) (hb : b = p) (hc : c = q) :
+lemma runE3 (u v w k : ℕ) {m a b c : ℕ} {t : ℕ × ℕ × ℕ}
+    (tail : R m (a + k * u, b + k * v, c + k * w) t)
+    (cert : strideOK m a b c u v w k := by
+      unfold strideOK
+      intro i hi
+      simp (disch := omega) only [ev1]
+      omega) : R m (a, b, c) t :=
+  (rb cert).trans tail
+
+lemma endE {m a b c p q : ℕ}
+    (hd : g m b c = 1 := by exact (ev1).2 (by omega))
+    (h : a + 1 = m := by omega) (hb : b = p := by omega) (hc : c = q := by omega) :
     R m (a,b,c) (p,q,0) := hb ▸ hc ▸ rd hd h
+
+lemma goalE (a b : ℕ) {h p q : ℕ} (path : R (2 * h) (p,q,0) (a,b,0))
+    (dest : E h p q = (a,b) := by
+      unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)) :
+    R (2 * h) (p,q,0) ((E h p q).1, (E h p q).2, 0) := by
+  rw [dest]
+  exact path
+
+lemma runO (u v w k : ℕ) {m a b c : ℕ} {t : ℕ × ℕ × ℕ}
+    (tail : R m (a + k * u, b + k * v, c + k * w) t)
+    (cert : strideOK m a b c u v w k := by
+      unfold strideOK
+      intro i hi
+      simp (disch := omega) only [o1, o0]
+      omega) : R m (a, b, c) t :=
+  (rb cert).trans tail
+
+lemma runO3 (u v w k : ℕ) {m a b c : ℕ} {t : ℕ × ℕ × ℕ}
+    (tail : R m (a + k * u, b + k * v, c + k * w) t)
+    (cert : strideOK m a b c u v w k := by
+      unfold strideOK
+      intro i hi
+      simp (disch := omega) only [o1]
+      omega) : R m (a, b, c) t :=
+  (rb cert).trans tail
+
+lemma endO {m a b c p q : ℕ}
+    (hd : g m b c = 1 := by exact (o1).2 (by omega))
+    (h : a + 1 = m := by omega) (hb : b = p := by omega) (hc : c = q := by omega) :
+    R m (a,b,c) (p,q,0) := hb ▸ hc ▸ rd hd h
+
+lemma goalO (a b : ℕ) {h p q : ℕ} (path : R (2 * h + 1) (p,q,0) (a,b,0))
+    (dest : O h p q = (a,b) := by
+      unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)) :
+    R (2 * h + 1) (p,q,0) ((O h p q).1, (O h p q).2, 0) := by
+  rw [dest]
+  exact path
 
 section
 variable {h p q : ℕ} (hh : 4 ≤ h) (hp : p < 2 * h)
@@ -338,184 +394,86 @@ include hh hp hq hu
 
 lemma er_LLLL
     (h1 : p + q + 1 < 2 * h)
-    (h2 : p + 1 < h)
+    (_h2 : p + 1 < h)
     (h3 : q < p)
     (h4 : p + 2 < h)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (2 * h - (p + 2), 2 * h - (q + 1)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  refine S 1 0 1 (p - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 0 1 1 (p + 1 - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 1 1 (h - (p + 2)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (2 * h - (p + 2)) (2 * h - (q + 1)) ?_
+  refine runE3 1 1 1 (h - (p + 1)) ?_
+  refine runE 1 0 1 (p - (q)) ?_
+  refine runE 1 0 0 (1) ?_
+  refine runE 1 0 1 (q + 1) ?_
+  refine runE 0 1 1 (p + 1 - (q)) ?_
+  refine runE3 1 1 1 (h - (p + 2)) ?_
+  exact endE
 
 lemma er_LLLR
-    (h1 : p + q + 1 < 2 * h)
+    (_h1 : p + q + 1 < 2 * h)
     (h2 : p + 1 < h)
     (h3 : q < p)
     (h4 : ¬ (p + 2 < h))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (h, h + p + 1 - (q)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  refine S 1 0 1 (p - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 0 1 1 (p + 1 - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (h) (h + p + 1 - (q)) ?_
+  refine runE3 1 1 1 (1) ?_
+  refine runE 1 0 1 (p - (q)) ?_
+  refine runE 1 0 0 (1) ?_
+  refine runE 1 0 1 (q + 1) ?_
+  refine runE 0 1 1 (p + 1 - (q)) ?_
+  exact endE
 
 lemma er_LLRLL
     (h1 : p + q + 1 < 2 * h)
     (h2 : p + 1 < h)
-    (h3 : ¬ (q < p))
+    (_h3 : ¬ (q < p))
     (h4 : p + 1 < q)
     (h5 : q + 1 < h)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (2 * h - (p + 1), 2 * h - (q)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  refine S 1 1 0 (q - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (p + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 1 1 (h - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (2 * h - (p + 1)) (2 * h - (q)) ?_
+  refine runE3 1 1 1 (h - (q + 1)) ?_
+  refine runE 1 1 0 (q - (p)) ?_
+  refine runE 1 0 1 (p + 1) ?_
+  refine runE 0 0 1 (1) ?_
+  refine runE 1 0 1 (q - (p + 1)) ?_
+  refine runE3 1 1 1 (h - (q)) ?_
+  exact endE
 
 lemma er_LLRLR
     (h1 : p + q + 1 < 2 * h)
     (h2 : p + 1 < h)
-    (h3 : ¬ (q < p))
+    (_h3 : ¬ (q < p))
     (h4 : p + 1 < q)
     (h5 : ¬ (q + 1 < h))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (h + q - (p), h + 1) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 0 (q - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (p + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (h + q - (p)) (h + 1) ?_
+  refine runE 1 1 0 (q - (p)) ?_
+  refine runE 1 0 1 (p + 1) ?_
+  refine runE 0 0 1 (1) ?_
+  refine runE 1 0 1 (q - (p + 1)) ?_
+  refine runE3 1 1 1 (1) ?_
+  exact endE
 
 lemma er_LLRRLL
-    (h1 : p + q + 1 < 2 * h)
-    (h2 : p + 1 < h)
+    (_h1 : p + q + 1 < 2 * h)
+    (_h2 : p + 1 < h)
     (h3 : ¬ (q < p))
     (h4 : ¬ (p + 1 < q))
     (h5 : p < q)
     (h6 : q + 1 < h)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (2 * h - (q + 1), 2 * h - (q + 1)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  refine S 1 1 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 1 1 (h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (2 * h - (q + 1)) (2 * h - (q + 1)) ?_
+  refine runE3 1 1 1 (h - (q + 1)) ?_
+  refine runE 1 1 0 (1) ?_
+  refine runE 1 0 1 (q + 1) ?_
+  refine runE3 1 1 1 (h - (q + 1)) ?_
+  exact endE
 
 lemma er_LLRRLR
-    (h1 : p + q + 1 < 2 * h)
+    (_h1 : p + q + 1 < 2 * h)
     (h2 : p + 1 < h)
     (h3 : ¬ (q < p))
     (h4 : ¬ (p + 1 < q))
@@ -523,23 +481,13 @@ lemma er_LLRRLR
     (h6 : ¬ (q + 1 < h))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (h, h) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (h) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (h) (h) ?_
+  refine runE 1 1 0 (1) ?_
+  refine runE 1 0 1 (h) ?_
+  exact endE
 
 lemma er_LLRRRL
-    (h1 : p + q + 1 < 2 * h)
+    (_h1 : p + q + 1 < 2 * h)
     (h2 : p + 1 < h)
     (h3 : ¬ (q < p))
     (h4 : ¬ (p + 1 < q))
@@ -547,31 +495,15 @@ lemma er_LLRRRL
     (h6 : 0 < q)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (2 * h - (q + 1), 2 * h - (q)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  refine S 1 0 1 (q + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 0 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 1 1 (h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (2 * h - (q + 1)) (2 * h - (q)) ?_
+  refine runE3 1 1 1 (h - (q + 1)) ?_
+  refine runE 1 0 1 (q + 1) ?_
+  refine runE 0 1 1 (1) ?_
+  refine runE3 1 1 1 (h - (q + 1)) ?_
+  exact endE
 
 lemma er_LLRRRR
-    (h1 : p + q + 1 < 2 * h)
+    (_h1 : p + q + 1 < 2 * h)
     (h2 : p + 1 < h)
     (h3 : ¬ (q < p))
     (h4 : ¬ (p + 1 < q))
@@ -579,140 +511,53 @@ lemma er_LLRRRR
     (h6 : ¬ (0 < q))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (2 * h - (1), 2 * h - (1)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  let a1 := p + (h - (1)) * 1
-  let b1 := q + (h - (1)) * 1
-  let c1 := 0 + (h - (1)) * 1
-  have walk0 : R (2 * h) (p, q, 0) (a1, b1, c1) := by
-    apply rb (u := 1) (v := 1) (w := 1) (k := (h - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (ev1).2 (by omega)
-    · exact (ev1).2 (by omega)
-    · exact (ev1).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 1
-  have walk1 : R (2 * h) (a1, b1, c1) (a2, b2, c2) := by
-    apply rb (u := 1) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (ev1).2 (by omega)
-    · exact (e0).2 (by omega)
-    · exact (ev1).2 (by omega)
-  let a3 := a2 + (1) * 0
-  let b3 := b2 + (1) * 1
-  let c3 := c2 + (1) * 1
-  have walk2 : R (2 * h) (a2, b2, c2) (a3, b3, c3) := by
-    apply rb (u := 0) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (e0).2 (by omega)
-    · exact (ev1).2 (by omega)
-    · exact (ev1).2 (by omega)
-  let a4 := a3 + (h - (2)) * 1
-  let b4 := b3 + (h - (2)) * 1
-  let c4 := c3 + (h - (2)) * 1
-  have walk3 : R (2 * h) (a3, b3, c3) (a4, b4, c4) := by
-    apply rb (u := 1) (v := 1) (w := 1) (k := (h - (2)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (ev1).2 (by omega)
-    · exact (ev1).2 (by omega)
-    · exact (ev1).2 (by omega)
-  have walk4 : R (2 * h) (a4, b4, c4) (b4, c4, a4 + 1) := by
-    apply rS
-    · exact (ev1).2 (by omega)
-    · omega
-  have walk5 : R (2 * h) (b4, c4, a4 + 1) (c4, a4 + 1, b4 + 1) := by
-    apply rS
-    · exact (ev1).2 (by omega)
-    · omega
-  have walk6 : R (2 * h) (c4, a4 + 1, b4 + 1) (a4 + 1, b4 + 1, 0) := by
-    apply rd
-    · exact (ev1).2 (by omega)
-    · omega
-  have ea : a4 + 1 = 2 * h - (1) := by omega
-  have eb : b4 + 1 = 2 * h - (1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine goalE (2 * h - (1)) (2 * h - (1)) ?_
+  refine runE3 1 1 1 (h - (1)) ?_
+  refine runE 1 0 1 (1) ?_
+  refine runE 0 1 1 (1) ?_
+  refine runE3 1 1 1 (h - (2)) ?_
+  refine (rS ((ev1).2 (by omega)) (by omega)).trans ?_
+  refine (rS ((ev1).2 (by omega)) (by omega)).trans ?_
+  exact endE
 
 lemma er_LRLL
-    (h1 : p + q + 1 < 2 * h)
+    (_h1 : p + q + 1 < 2 * h)
     (h2 : ¬ (p + 1 < h))
     (h3 : 0 < q)
     (h4 : p + q + 2 < 2 * h)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, 2 * h - (p + 2)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (p + q + 2)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (q) (2 * h - (p + 2)) ?_
+  refine runE 1 0 1 (2 * h - (p + q + 2)) ?_
+  refine runE 1 0 0 (1) ?_
+  refine runE 1 0 1 (q) ?_
+  exact endE
 
 lemma er_LRLRL
     (h1 : p + q + 1 < 2 * h)
-    (h2 : ¬ (p + 1 < h))
+    (_h2 : ¬ (p + 1 < h))
     (h3 : 0 < q)
     (h4 : ¬ (p + q + 2 < 2 * h))
     (h5 : q < p)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, q) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (q) (q) ?_
+  refine runE 1 0 0 (1) ?_
+  refine runE 1 0 1 (q) ?_
+  exact endE
 
 lemma er_LRLRR
     (h1 : p + q + 1 < 2 * h)
     (h2 : ¬ (p + 1 < h))
-    (h3 : 0 < q)
+    (_h3 : 0 < q)
     (h4 : ¬ (p + q + 2 < 2 * h))
     (h5 : ¬ (q < p))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (h, h + 1) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (h) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 0 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (h) (h + 1) ?_
+  refine runE 1 0 1 (h) ?_
+  refine runE 0 1 1 (1) ?_
+  exact endE
 
 lemma er_LRRL
     (h1 : p + q + 1 < 2 * h)
@@ -721,20 +566,10 @@ lemma er_LRRL
     (h4 : p + 2 < 2 * h)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (0, 2 * h - (p + 2)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (p + 2)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (0) (2 * h - (p + 2)) ?_
+  refine runE 1 0 1 (2 * h - (p + 2)) ?_
+  refine runE 1 0 0 (1) ?_
+  exact endE
 
 lemma er_LRRR
     (h1 : p + q + 1 < 2 * h)
@@ -743,16 +578,9 @@ lemma er_LRRR
     (h4 : ¬ (p + 2 < 2 * h))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (0, 0) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (0) (0) ?_
+  refine runE 1 0 0 (1) ?_
+  exact endE
 
 lemma er_RLL
     (h1 : ¬ (p + q + 1 < 2 * h))
@@ -760,24 +588,11 @@ lemma er_RLL
     (h3 : q + 1 < 2 * h)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, 2 * h - (p)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (q) (2 * h - (p)) ?_
+  refine runE 1 0 1 (2 * h - (q + 1)) ?_
+  refine runE 0 0 1 (1) ?_
+  refine runE 1 0 1 (q - (p)) ?_
+  exact endE
 
 lemma er_RLR
     (h1 : ¬ (p + q + 1 < 2 * h))
@@ -785,20 +600,10 @@ lemma er_RLR
     (h3 : ¬ (q + 1 < 2 * h))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, q + 1 - (p)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 1 0 1 (q - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (q) (q + 1 - (p)) ?_
+  refine runE 0 0 1 (1) ?_
+  refine runE 1 0 1 (q - (p)) ?_
+  exact endE
 
 lemma er_RRLL
     (h1 : ¬ (p + q + 1 < 2 * h))
@@ -807,94 +612,55 @@ lemma er_RRLL
     (h4 : q < p)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, 2 * h - (p + 1)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (q) (2 * h - (p + 1)) ?_
+  refine runE 1 0 1 (2 * h - (p + 1)) ?_
+  exact endE
 
 lemma er_RRLRL
-    (h1 : ¬ (p + q + 1 < 2 * h))
+    (_h1 : ¬ (p + q + 1 < 2 * h))
     (h2 : ¬ (p < q))
     (h3 : p + 1 < 2 * h)
     (h4 : ¬ (q < p))
     (h5 : h < q)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, 2 * h - (q)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (q) (2 * h - (q)) ?_
+  refine runE 1 0 1 (2 * h - (q + 1)) ?_
+  refine runE 0 0 1 (1) ?_
+  exact endE
 
 lemma er_RRLRR
     (h1 : ¬ (p + q + 1 < 2 * h))
     (h2 : ¬ (p < q))
-    (h3 : p + 1 < 2 * h)
+    (_h3 : p + 1 < 2 * h)
     (h4 : ¬ (q < p))
     (h5 : ¬ (h < q))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, q - (1)) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (q - (1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (q) (q - (1)) ?_
+  refine runE 1 0 1 (q - (1)) ?_
+  exact endE
 
 lemma er_RRRL
-    (h1 : ¬ (p + q + 1 < 2 * h))
+    (_h1 : ¬ (p + q + 1 < 2 * h))
     (h2 : ¬ (p < q))
     (h3 : ¬ (p + 1 < 2 * h))
     (h4 : q < p)
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, 0) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  have walk0 : R (2 * h) (p, q, 0) (q, 0, 0) := by
-    apply rd
-    · exact (ev1).2 (by omega)
-    · omega
-  have ea : q = q := by omega
-  have eb : 0 = 0 := by omega
-  simpa only [ea, eb] using walk0
+  refine goalE (q) (0) ?_
+  exact endE
 
 lemma er_RRRR
-    (h1 : ¬ (p + q + 1 < 2 * h))
+    (_h1 : ¬ (p + q + 1 < 2 * h))
     (h2 : ¬ (p < q))
     (h3 : ¬ (p + 1 < 2 * h))
     (h4 : ¬ (q < p))
     : R (2 * h) (p, q, 0) ((E h p q).1, (E h p q).2, 0) := by
   have hu' := (ev1 hp hq).mp hu
-  have dest : E h p q = (q, 1) := by
-    unfold E; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [ev1, e0]
-    omega
-  apply ld
-  · exact (ev1).2 (by omega)
-  all_goals omega
+  refine goalE (q) (1) ?_
+  refine runE 0 0 1 (1) ?_
+  exact endE
 
 end
 
@@ -956,16 +722,9 @@ lemma or_LLLLL
     (h5 : q < h)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 2 * h - (p)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (2 * h - (p)) ?_
+  refine runO 1 0 1 (2 * h - (p)) ?_
+  exact endO
 
 lemma or_LLLLRL
     (h1 : 2 * h < p + q)
@@ -976,62 +735,38 @@ lemma or_LLLLRL
     (h6 : h < q)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 2 * h - (p)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (2 * h - (p)) ?_
+  refine runO 1 0 1 (2 * h - (p)) ?_
+  exact endO
 
 lemma or_LLLLRRL
-    (h1 : 2 * h < p + q)
-    (h2 : q < p)
-    (h3 : p < 2 * h)
+    (_h1 : 2 * h < p + q)
+    (_h2 : q < p)
+    (_h3 : p < 2 * h)
     (h4 : h + 1 < p)
     (h5 : ¬ (q < h))
     (h6 : ¬ (h < q))
     (h7 : p + 1 < h + q)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 2 * q - (p + 1)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * q - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (2 * q - (p + 1)) ?_
+  refine runO 1 0 1 (2 * q - (p + 1)) ?_
+  refine runO 1 0 0 (1) ?_
+  exact endO
 
 lemma or_LLLLRRR
-    (h1 : 2 * h < p + q)
-    (h2 : q < p)
+    (_h1 : 2 * h < p + q)
+    (_h2 : q < p)
     (h3 : p < 2 * h)
-    (h4 : h + 1 < p)
+    (_h4 : h + 1 < p)
     (h5 : ¬ (q < h))
     (h6 : ¬ (h < q))
     (h7 : ¬ (p + 1 < h + q))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 0) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (0) ?_
+  refine runO 1 0 0 (1) ?_
+  exact endO
 
 lemma or_LLLR
     (h1 : 2 * h < p + q)
@@ -1040,217 +775,105 @@ lemma or_LLLR
     (h4 : ¬ (h + 1 < p))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, q - (2)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (q - (2)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (q - (2)) ?_
+  refine runO 1 0 1 (q - (2)) ?_
+  refine runO 1 0 0 (1) ?_
+  exact endO
 
 lemma or_LLR
-    (h1 : 2 * h < p + q)
+    (_h1 : 2 * h < p + q)
     (h2 : q < p)
     (h3 : ¬ (p < 2 * h))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 0) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  have walk0 : R (2 * h + 1) (p, q, 0) (q, 0, 0) := by
-    apply rd
-    · exact (o1).2 (by omega)
-    · omega
-  have ea : q = q := by omega
-  have eb : 0 = 0 := by omega
-  simpa only [ea, eb] using walk0
+  refine goalO (q) (0) ?_
+  exact endO
 
 lemma or_LRLLL
     (h1 : 2 * h < p + q)
-    (h2 : ¬ (q < p))
+    (_h2 : ¬ (q < p))
     (h3 : p < q)
     (h4 : h < p)
     (h5 : q < 2 * h)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 2 * h + 1 - (p)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (2 * h + 1 - (p)) ?_
+  refine runO 1 0 1 (2 * h - (q)) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO 1 0 1 (q - (p)) ?_
+  exact endO
 
 lemma or_LRLLRL
     (h1 : 2 * h < p + q)
-    (h2 : ¬ (q < p))
+    (_h2 : ¬ (q < p))
     (h3 : p < q)
-    (h4 : h < p)
+    (_h4 : h < p)
     (h5 : ¬ (q < 2 * h))
     (h6 : h + 1 < p)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, q + 1 - (p)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (q + 1 - (p)) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO 1 0 1 (q - (p)) ?_
+  exact endO
 
 lemma or_LRLLRR
-    (h1 : 2 * h < p + q)
-    (h2 : ¬ (q < p))
+    (_h1 : 2 * h < p + q)
+    (_h2 : ¬ (q < p))
     (h3 : p < q)
     (h4 : h < p)
     (h5 : ¬ (q < 2 * h))
     (h6 : ¬ (h + 1 < p))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (h, q) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  let a1 := p + (1) * 0
-  let b1 := q + (1) * 0
-  let c1 := 0 + (1) * 1
-  have walk0 : R (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply rb (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o0).2 (by omega)
-    · exact (o0).2 (by omega)
-    · exact (o1).2 (by omega)
-  let a2 := a1 + (h - (1)) * 1
-  let b2 := b1 + (h - (1)) * 0
-  let c2 := c1 + (h - (1)) * 1
-  have walk1 : R (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply rb (u := 1) (v := 0) (w := 1) (k := (h - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o0).2 (by omega)
-    · exact (o1).2 (by omega)
-  have walk2 : R (2 * h + 1) (a2, b2, c2) (b2, c2, a2 + 0) := by
-    apply rS
-    · exact (o0).2 (by omega)
-    · omega
-  have walk3 : R (2 * h + 1) (b2, c2, a2 + 0) (c2, a2 + 0, 0) := by
-    apply rd
-    · exact (o1).2 (by omega)
-    · omega
-  have ea : c2 = h := by omega
-  have eb : a2 + 0 = q := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3)))
+  refine goalO (h) (q) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO 1 0 1 (h - (1)) ?_
+  refine (rS ((o0).2 (by omega)) (by omega)).trans ?_
+  exact endO
 
 lemma or_LRLRLL
     (h1 : 2 * h < p + q)
-    (h2 : ¬ (q < p))
+    (_h2 : ¬ (q < p))
     (h3 : p < q)
     (h4 : ¬ (h < p))
     (h5 : p + 1 < q)
     (h6 : q < h + p)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q + 1, p + 1) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * p - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q + 1) (p + 1) ?_
+  refine runO 1 0 1 (2 * p - (q)) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO 1 0 1 (q - (p + 1)) ?_
+  refine runO3 1 1 1 (1) ?_
+  exact endO
 
 lemma or_LRLRLR
     (h1 : 2 * h < p + q)
-    (h2 : ¬ (q < p))
+    (_h2 : ¬ (q < p))
     (h3 : p < q)
     (h4 : ¬ (h < p))
     (h5 : p + 1 < q)
     (h6 : ¬ (q < h + p))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (0, p) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  have walk0 : R (2 * h + 1) (p, q, 0) (q, 0, p + 0) := by
-    apply rS
-    · exact (o0).2 (by omega)
-    · omega
-  have walk1 : R (2 * h + 1) (q, 0, p + 0) (0, p + 0, 0) := by
-    apply rd
-    · exact (o1).2 (by omega)
-    · omega
-  have ea : 0 = 0 := by omega
-  have eb : p + 0 = p := by omega
-  simpa only [ea, eb] using walk0.trans (walk1)
+  refine goalO (0) (p) ?_
+  refine (rS ((o0).2 (by omega)) (by omega)).trans ?_
+  exact endO
 
 lemma or_LRLRR
     (h1 : 2 * h < p + q)
-    (h2 : ¬ (q < p))
+    (_h2 : ¬ (q < p))
     (h3 : p < q)
     (h4 : ¬ (h < p))
     (h5 : ¬ (p + 1 < q))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q + 1, q) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (p - (1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q + 1) (q) ?_
+  refine runO 1 0 1 (p - (1)) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO3 1 1 1 (1) ?_
+  exact endO
 
 lemma or_LRRL
     (h1 : 2 * h < p + q)
@@ -1259,20 +882,10 @@ lemma or_LRRL
     (h4 : q < 2 * h)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 2 * h + 1 - (q)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (2 * h + 1 - (q)) ?_
+  refine runO 1 0 1 (2 * h - (q)) ?_
+  refine runO 0 0 1 (1) ?_
+  exact endO
 
 lemma or_LRRR
     (h1 : 2 * h < p + q)
@@ -1281,16 +894,9 @@ lemma or_LRRR
     (h4 : ¬ (q < 2 * h))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 1) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (1) ?_
+  refine runO 0 0 1 (1) ?_
+  exact endO
 
 lemma or_RLLL
     (h1 : ¬ (2 * h < p + q))
@@ -1299,36 +905,14 @@ lemma or_RLLL
     (h4 : q + 1 < h)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (2 * h - (p), 2 * h + 1 - (q)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 1 0 (q - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (p + 2) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q - (p + 2)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (h + 1 - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (2 * h - (p)) (2 * h + 1 - (q)) ?_
+  refine runO3 1 1 1 (h - (q + 1)) ?_
+  refine runO 1 1 0 (q - (p)) ?_
+  refine runO 1 0 1 (p + 2) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO 1 0 1 (q - (p + 2)) ?_
+  refine runO3 1 1 1 (h + 1 - (q)) ?_
+  exact endO
 
 lemma or_RLLRL
     (h1 : ¬ (2 * h < p + q))
@@ -1338,175 +922,51 @@ lemma or_RLLRL
     (h5 : 0 < p)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (2 * h + 1 - (p), h + 2) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 0 (q - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 0 1 (p) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (2) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (2 * h + 1 - (p)) (h + 2) ?_
+  refine runO 1 1 0 (q - (p)) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine runO 1 0 1 (p) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO 1 0 1 (q - (p + 1)) ?_
+  refine runO3 1 1 1 (2) ?_
+  exact endO
 
 lemma or_RLLRRL
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
-    (h3 : p + 2 < q)
+    (_h3 : p + 2 < q)
     (h4 : ¬ (q + 1 < h))
     (h5 : ¬ (0 < p))
     (h6 : q < h)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (h + 1, 2 * h) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  let a1 := p + (q) * 1
-  let b1 := q + (q) * 1
-  let c1 := 0 + (q) * 0
-  have walk0 : R (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply rb (u := 1) (v := 1) (w := 0) (k := (q))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-    · exact (o0).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 1
-  let c2 := c1 + (1) * 1
-  have walk1 : R (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply rb (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-  let a3 := a2 + (1) * 0
-  let b3 := b2 + (1) * 0
-  let c3 := c2 + (1) * 1
-  have walk2 : R (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply rb (u := 0) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o0).2 (by omega)
-    · exact (o0).2 (by omega)
-    · exact (o1).2 (by omega)
-  let a4 := a3 + (q - (1)) * 1
-  let b4 := b3 + (q - (1)) * 0
-  let c4 := c3 + (q - (1)) * 1
-  have walk3 : R (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply rb (u := 1) (v := 0) (w := 1) (k := (q - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o0).2 (by omega)
-    · exact (o1).2 (by omega)
-  let a5 := a4 + (1) * 1
-  let b5 := b4 + (1) * 1
-  let c5 := c4 + (1) * 1
-  have walk4 : R (2 * h + 1) (a4, b4, c4) (a5, b5, c5) := by
-    apply rb (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-  have walk5 : R (2 * h + 1) (a5, b5, c5) (b5, c5, a5 + 1) := by
-    apply rS
-    · exact (o1).2 (by omega)
-    · omega
-  have walk6 : R (2 * h + 1) (b5, c5, a5 + 1) (c5, a5 + 1, 0) := by
-    apply rd
-    · exact (o1).2 (by omega)
-    · omega
-  have ea : c5 = h + 1 := by omega
-  have eb : a5 + 1 = 2 * h := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine goalO (h + 1) (2 * h) ?_
+  refine runO 1 1 0 (q) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO 1 0 1 (q - (1)) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine (rS ((o1).2 (by omega)) (by omega)).trans ?_
+  exact endO
 
 lemma or_RLLRRR
     (h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
     (h3 : p + 2 < q)
-    (h4 : ¬ (q + 1 < h))
+    (_h4 : ¬ (q + 1 < h))
     (h5 : ¬ (0 < p))
     (h6 : ¬ (q < h))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 2 * q - (1)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  let a1 := p + (q - (1)) * 1
-  let b1 := q + (q - (1)) * 1
-  let c1 := 0 + (q - (1)) * 0
-  have walk0 : R (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply rb (u := 1) (v := 1) (w := 0) (k := (q - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-    · exact (o0).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 1
-  let c2 := c1 + (1) * 1
-  have walk1 : R (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply rb (u := 1) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-  let a3 := a2 + (q - (1)) * 1
-  let b3 := b2 + (q - (1)) * 0
-  let c3 := c2 + (q - (1)) * 1
-  have walk2 : R (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply rb (u := 1) (v := 0) (w := 1) (k := (q - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o0).2 (by omega)
-    · exact (o1).2 (by omega)
-  have walk3 : R (2 * h + 1) (a3, b3, c3) (b3, c3, a3 + 0) := by
-    apply rS
-    · exact (o0).2 (by omega)
-    · omega
-  have walk4 : R (2 * h + 1) (b3, c3, a3 + 0) (c3, a3 + 0, 0) := by
-    apply rd
-    · exact (o1).2 (by omega)
-    · omega
-  have ea : c3 = q := by omega
-  have eb : a3 + 0 = 2 * q - (1) := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4))))
+  refine goalO (q) (2 * q - (1)) ?_
+  refine runO 1 1 0 (q - (1)) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine runO 1 0 1 (q - (1)) ?_
+  refine (rS ((o0).2 (by omega)) (by omega)).trans ?_
+  exact endO
 
 lemma or_RLRLLL
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
     (h3 : ¬ (p + 2 < q))
     (h4 : p < q)
@@ -1514,35 +974,16 @@ lemma or_RLRLLL
     (h6 : q + 1 < h)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (2 * h - (p), 2 * h + 1 - (q)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 1 0 (2) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (h + 1 - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (2 * h - (p)) (2 * h + 1 - (q)) ?_
+  refine runO3 1 1 1 (h - (q + 1)) ?_
+  refine runO 1 1 0 (2) ?_
+  refine runO 1 0 1 (q) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO3 1 1 1 (h + 1 - (q)) ?_
+  exact endO
 
 lemma or_RLRLLR
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
     (h3 : ¬ (p + 2 < q))
     (h4 : p < q)
@@ -1550,39 +991,17 @@ lemma or_RLRLLR
     (h6 : ¬ (q + 1 < h))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (h + 4, h + 2) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 0 (2) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 0 1 (p) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (2) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (h + 4) (h + 2) ?_
+  refine runO 1 1 0 (2) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine runO 1 0 1 (p) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO 1 0 1 (1) ?_
+  refine runO3 1 1 1 (2) ?_
+  exact endO
 
 lemma or_RLRLRL
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
     (h3 : ¬ (p + 2 < q))
     (h4 : p < q)
@@ -1590,31 +1009,15 @@ lemma or_RLRLRL
     (h6 : q + 1 < h)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (2 * h - (q), 2 * h - (q)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 1 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (h - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (2 * h - (q)) (2 * h - (q)) ?_
+  refine runO3 1 1 1 (h - (q + 1)) ?_
+  refine runO 1 1 0 (1) ?_
+  refine runO 1 0 1 (q + 1) ?_
+  refine runO3 1 1 1 (h - (q)) ?_
+  exact endO
 
 lemma or_RLRLRR
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
     (h3 : ¬ (p + 2 < q))
     (h4 : p < q)
@@ -1622,332 +1025,144 @@ lemma or_RLRLRR
     (h6 : ¬ (q + 1 < h))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (h + 3, h + 2) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 0 1 (p) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 0 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (2) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (h + 3) (h + 2) ?_
+  refine runO 1 1 0 (1) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine runO 1 0 1 (p) ?_
+  refine runO 0 0 1 (1) ?_
+  refine runO3 1 1 1 (2) ?_
+  exact endO
 
 lemma or_RLRRLL
     (h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
-    (h3 : ¬ (p + 2 < q))
+    (_h3 : ¬ (p + 2 < q))
     (h4 : ¬ (p < q))
     (h5 : p + 1 < h)
     (h6 : 0 < q)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (2 * h - (p + 1), 2 * h - (q)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 0 1 (p + 1 - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 1 1 (p + 1 - (q)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (h - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (2 * h - (p + 1)) (2 * h - (q)) ?_
+  refine runO3 1 1 1 (h - (p + 1)) ?_
+  refine runO 1 0 1 (p + 1 - (q)) ?_
+  refine runO 1 0 0 (1) ?_
+  refine runO 1 0 1 (q) ?_
+  refine runO 0 1 1 (p + 1 - (q)) ?_
+  refine runO3 1 1 1 (h - (p + 1)) ?_
+  exact endO
 
 lemma or_RLRRLRL
     (h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
-    (h3 : ¬ (p + 2 < q))
+    (_h3 : ¬ (p + 2 < q))
     (h4 : ¬ (p < q))
     (h5 : p + 1 < h)
     (h6 : ¬ (0 < q))
     (h7 : 0 < p)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (2 * h - (p), 2 * h) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (h - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 0 1 (p + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 1 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 1 1 (p) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (h - (p)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (2 * h - (p)) (2 * h) ?_
+  refine runO3 1 1 1 (h - (p + 1)) ?_
+  refine runO 1 0 1 (p + 1) ?_
+  refine runO 0 1 0 (1) ?_
+  refine runO 0 1 1 (p) ?_
+  refine runO3 1 1 1 (h - (p)) ?_
+  exact endO
 
 lemma or_RLRRLRR
     (h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
-    (h3 : ¬ (p + 2 < q))
+    (_h3 : ¬ (p + 2 < q))
     (h4 : ¬ (p < q))
     (h5 : p + 1 < h)
     (h6 : ¬ (0 < q))
     (h7 : ¬ (0 < p))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (2 * h, 2 * h) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  let a1 := p + (h - (1)) * 1
-  let b1 := q + (h - (1)) * 1
-  let c1 := 0 + (h - (1)) * 1
-  have walk0 : R (2 * h + 1) (p, q, 0) (a1, b1, c1) := by
-    apply rb (u := 1) (v := 1) (w := 1) (k := (h - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-  let a2 := a1 + (1) * 1
-  let b2 := b1 + (1) * 0
-  let c2 := c1 + (1) * 1
-  have walk1 : R (2 * h + 1) (a1, b1, c1) (a2, b2, c2) := by
-    apply rb (u := 1) (v := 0) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o0).2 (by omega)
-    · exact (o1).2 (by omega)
-  let a3 := a2 + (1) * 0
-  let b3 := b2 + (1) * 1
-  let c3 := c2 + (1) * 1
-  have walk2 : R (2 * h + 1) (a2, b2, c2) (a3, b3, c3) := by
-    apply rb (u := 0) (v := 1) (w := 1) (k := (1))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o0).2 (by omega)
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-  let a4 := a3 + (h - (1)) * 1
-  let b4 := b3 + (h - (1)) * 1
-  let c4 := c3 + (h - (1)) * 1
-  have walk3 : R (2 * h + 1) (a3, b3, c3) (a4, b4, c4) := by
-    apply rb (u := 1) (v := 1) (w := 1) (k := (h - (1)))
-    intro i hi
-    dsimp only
-    refine ⟨?_, by omega, ?_, by omega, ?_, by omega⟩
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-    · exact (o1).2 (by omega)
-  have walk4 : R (2 * h + 1) (a4, b4, c4) (b4, c4, a4 + 1) := by
-    apply rS
-    · exact (o1).2 (by omega)
-    · omega
-  have walk5 : R (2 * h + 1) (b4, c4, a4 + 1) (c4, a4 + 1, b4 + 1) := by
-    apply rS
-    · exact (o1).2 (by omega)
-    · omega
-  have walk6 : R (2 * h + 1) (c4, a4 + 1, b4 + 1) (a4 + 1, b4 + 1, 0) := by
-    apply rd
-    · exact (o1).2 (by omega)
-    · omega
-  have ea : a4 + 1 = 2 * h := by omega
-  have eb : b4 + 1 = 2 * h := by omega
-  simpa only [ea, eb] using walk0.trans (walk1.trans (walk2.trans (walk3.trans (walk4.trans (walk5.trans (walk6))))))
+  refine goalO (2 * h) (2 * h) ?_
+  refine runO3 1 1 1 (h - (1)) ?_
+  refine runO 1 0 1 (1) ?_
+  refine runO 0 1 1 (1) ?_
+  refine runO3 1 1 1 (h - (1)) ?_
+  refine (rS ((o1).2 (by omega)) (by omega)).trans ?_
+  refine (rS ((o1).2 (by omega)) (by omega)).trans ?_
+  exact endO
 
 lemma or_RLRRRL
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
-    (h3 : ¬ (p + 2 < q))
+    (_h3 : ¬ (p + 2 < q))
     (h4 : ¬ (p < q))
     (h5 : ¬ (p + 1 < h))
     (h6 : q + 1 < p)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (h, 2 * p - (q)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 0 1 (p - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q + 1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 1 1 (p - (q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 1 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (h) (2 * p - (q)) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine runO 1 0 1 (p - (q + 1)) ?_
+  refine runO 1 0 0 (1) ?_
+  refine runO 1 0 1 (q + 1) ?_
+  refine runO 0 1 1 (p - (q + 1)) ?_
+  refine runO 0 1 0 (1) ?_
+  exact endO
 
 lemma or_RLRRRRL
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
-    (h3 : ¬ (p + 2 < q))
+    (_h3 : ¬ (p + 2 < q))
     (h4 : ¬ (p < q))
     (h5 : ¬ (p + 1 < h))
     (h6 : ¬ (q + 1 < p))
     (h7 : q < p)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (h, h) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (p) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 0 1 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (h) (h) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine runO 1 0 0 (1) ?_
+  refine runO 1 0 1 (p) ?_
+  refine runO 0 1 0 (1) ?_
+  exact endO
 
 lemma or_RLRRRRR
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : p < h)
-    (h3 : ¬ (p + 2 < q))
+    (_h3 : ¬ (p + 2 < q))
     (h4 : ¬ (p < q))
     (h5 : ¬ (p + 1 < h))
     (h6 : ¬ (q + 1 < p))
     (h7 : ¬ (q < p))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (h + 1, h + 1) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  refine S 1 0 1 (q) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 1 1 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (h + 1) (h + 1) ?_
+  refine runO3 1 1 1 (1) ?_
+  refine runO 1 0 1 (q) ?_
+  refine runO3 1 1 1 (1) ?_
+  exact endO
 
 lemma or_RRLL
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : ¬ (p < h))
     (h3 : p + q + 1 < 2 * h)
     (h4 : 0 < q)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, 2 * h - (p + 1)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (p + q + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (2 * h - (p + 1)) ?_
+  refine runO 1 0 1 (2 * h - (p + q + 1)) ?_
+  refine runO 1 0 0 (1) ?_
+  refine runO 1 0 1 (q) ?_
+  exact endO
 
 lemma or_RRLR
-    (h1 : ¬ (2 * h < p + q))
+    (_h1 : ¬ (2 * h < p + q))
     (h2 : ¬ (p < h))
     (h3 : p + q + 1 < 2 * h)
     (h4 : ¬ (0 < q))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (0, 2 * h - (p + 1)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (2 * h - (p + 1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (0) (2 * h - (p + 1)) ?_
+  refine runO 1 0 1 (2 * h - (p + 1)) ?_
+  refine runO 1 0 0 (1) ?_
+  exact endO
 
 lemma or_RRRLL
     (h1 : ¬ (2 * h < p + q))
@@ -1957,20 +1172,10 @@ lemma or_RRRLL
     (h5 : q < p)
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, q) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 1 (q) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (q) ?_
+  refine runO 1 0 0 (1) ?_
+  refine runO 1 0 1 (q) ?_
+  exact endO
 
 lemma or_RRRLR
     (h1 : ¬ (2 * h < p + q))
@@ -1980,20 +1185,10 @@ lemma or_RRRLR
     (h5 : ¬ (q < p))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (q, q - (1)) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 1 (q - (1)) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (q) (q - (1)) ?_
+  refine runO 1 0 1 (q - (1)) ?_
+  refine runO 1 0 0 (1) ?_
+  exact endO
 
 lemma or_RRRR
     (h1 : ¬ (2 * h < p + q))
@@ -2002,16 +1197,9 @@ lemma or_RRRR
     (h4 : ¬ (0 < q))
     : R (2 * h + 1) (p, q, 0) ((O h p q).1, (O h p q).2, 0) := by
   have hu' := (o1 hp hq).mp hu
-  have dest : O h p q = (0, 0) := by
-    unfold O; dsimp only; split_ifs <;> simp only [pE, tA, aT] <;> first | omega | (constructor <;> omega)
-  rw [dest]
-  refine S 1 0 0 (1) ?_ ?_
-  · intro i hi
-    simp (disch := omega) only [o1, o0]
-    omega
-  apply ld
-  · exact (o1).2 (by omega)
-  all_goals omega
+  refine goalO (0) (0) ?_
+  refine runO 1 0 0 (1) ?_
+  exact endO
 
 end
 
@@ -2243,7 +1431,7 @@ lemma oEx {h : ℕ} (hh : 4 ≤ h) (hs : IS (2*h+1) 0 h) :
     unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
   obtain ⟨good',second⟩ := oT hh good e'
   exact (ofR hh good').prepend (first.trans second)
 
@@ -2362,8 +1550,8 @@ lemma reach_evenLowCaseLL
   all_goals
     first | unfold L | unfold E
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseLR
@@ -2379,11 +1567,11 @@ lemma reach_evenLowCaseLR
     first | unfold L | unfold E
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRLLL
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : q < p)
     (h3 : p + 2 < h)
     (h4 : 0 < q)
@@ -2396,12 +1584,12 @@ lemma reach_evenLowCaseRLLL
   all_goals
     first | unfold L | unfold E
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRLLR
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : q < p)
     (h3 : p + 2 < h)
     (h4 : ¬ (0 < q))
@@ -2415,11 +1603,11 @@ lemma reach_evenLowCaseRLLR
     first | unfold L | unfold E
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRLRLL
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : q < p)
     (h3 : ¬ (p + 2 < h))
     (h4 : p + 1 < h)
@@ -2434,12 +1622,12 @@ lemma reach_evenLowCaseRLRLL
   all_goals
     first | unfold L | unfold E
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRLRLR
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : q < p)
     (h3 : ¬ (p + 2 < h))
     (h4 : p + 1 < h)
@@ -2454,12 +1642,12 @@ lemma reach_evenLowCaseRLRLR
   all_goals
     first | unfold L | unfold E
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRLRR
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : q < p)
     (h3 : ¬ (p + 2 < h))
     (h4 : ¬ (p + 1 < h))
@@ -2470,8 +1658,8 @@ lemma reach_evenLowCaseRLRR
   all_goals
     first | unfold L | unfold E
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRRLL
@@ -2489,7 +1677,7 @@ lemma reach_evenLowCaseRRLL
     first | unfold L | unfold E
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRRLRL
@@ -2508,7 +1696,7 @@ lemma reach_evenLowCaseRRLRL
     first | unfold L | unfold E
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRRLRRL
@@ -2528,14 +1716,14 @@ lemma reach_evenLowCaseRRLRRL
     first | unfold L | unfold E
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRRLRRR
     (h1 : ¬ (p + 1 < q))
     (h2 : ¬ (q < p))
     (h3 : p < q)
-    (h4 : ¬ (p + q < h))
+    (_h4 : ¬ (p + q < h))
     (h5 : ¬ (q + 3 < h))
     (h6 : ¬ (q + 1 < h))
     : R (2 * h) (p,q,0) ((L h p q).1, (L h p q).2,0) := by
@@ -2548,7 +1736,7 @@ lemma reach_evenLowCaseRRLRRR
     first | unfold L | unfold E
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRRRLL
@@ -2566,15 +1754,15 @@ lemma reach_evenLowCaseRRRLL
   all_goals
     first | unfold L | unfold E
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRRRLR
     (h1 : ¬ (p + 1 < q))
     (h2 : ¬ (q < p))
     (h3 : ¬ (p < q))
-    (h4 : 1 < q)
+    (_h4 : 1 < q)
     (h5 : ¬ (q + 1 < h))
     : R (2 * h) (p,q,0) ((L h p q).1, (L h p q).2,0) := by
   have hu := (ev1 hs.1 hs.2.1).mp hs.2.2
@@ -2586,8 +1774,8 @@ lemma reach_evenLowCaseRRRLR
   all_goals
     first | unfold L | unfold E
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRRRRL
@@ -2606,7 +1794,7 @@ lemma reach_evenLowCaseRRRRL
     first | unfold L | unfold E
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_evenLowCaseRRRRR
@@ -2624,8 +1812,8 @@ lemma reach_evenLowCaseRRRRR
   all_goals
     first | unfold L | unfold E
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 end
 
@@ -2684,13 +1872,13 @@ lemma reach_oddLowCaseLLL
   all_goals
     first | unfold M | unfold O
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseLLRL
     (h1 : p + 1 < q)
-    (h2 : 0 < p)
+    (_h2 : 0 < p)
     (h3 : ¬ (q + 1 < h))
     (h4 : 1 < p)
     : R (2 * h + 1) (p,q,0) ((M h p q).1, (M h p q).2,0) := by
@@ -2703,7 +1891,7 @@ lemma reach_oddLowCaseLLRL
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseLLRR
@@ -2721,7 +1909,7 @@ lemma reach_oddLowCaseLLRR
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseLRL
@@ -2738,11 +1926,11 @@ lemma reach_oddLowCaseLRL
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseLRR
-    (h1 : p + 1 < q)
+    (_h1 : p + 1 < q)
     (h2 : ¬ (0 < p))
     (h3 : ¬ (q + 1 < h))
     : R (2 * h + 1) (p,q,0) ((M h p q).1, (M h p q).2,0) := by
@@ -2759,7 +1947,7 @@ lemma reach_oddLowCaseLRR
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRLL
@@ -2776,11 +1964,11 @@ lemma reach_oddLowCaseRLL
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRLRL
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : p + 2 < h)
     (h3 : ¬ (p < q))
     (h4 : 0 < q)
@@ -2794,11 +1982,11 @@ lemma reach_oddLowCaseRLRL
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRLRRL
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : p + 2 < h)
     (h3 : ¬ (p < q))
     (h4 : ¬ (0 < q))
@@ -2813,11 +2001,11 @@ lemma reach_oddLowCaseRLRRL
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRLRRR
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : p + 2 < h)
     (h3 : ¬ (p < q))
     (h4 : ¬ (0 < q))
@@ -2832,14 +2020,14 @@ lemma reach_oddLowCaseRLRRR
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRRLLL
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : ¬ (p + 2 < h))
     (h3 : p + 1 < h)
-    (h4 : 0 < q)
+    (_h4 : 0 < q)
     (h5 : p < q)
     : R (2 * h + 1) (p,q,0) ((M h p q).1, (M h p q).2,0) := by
   have hu := (o1 hs.1 hs.2.1).mp hs.2.2
@@ -2851,11 +2039,11 @@ lemma reach_oddLowCaseRRLLL
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRRLLR
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : ¬ (p + 2 < h))
     (h3 : p + 1 < h)
     (h4 : 0 < q)
@@ -2871,11 +2059,11 @@ lemma reach_oddLowCaseRRLLR
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRRLR
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : ¬ (p + 2 < h))
     (h3 : p + 1 < h)
     (h4 : ¬ (0 < q))
@@ -2889,11 +2077,11 @@ lemma reach_oddLowCaseRRLR
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRRRL
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : ¬ (p + 2 < h))
     (h3 : ¬ (p + 1 < h))
     (h4 : q + 1 < p)
@@ -2908,11 +2096,11 @@ lemma reach_oddLowCaseRRRL
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRRRRL
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : ¬ (p + 2 < h))
     (h3 : ¬ (p + 1 < h))
     (h4 : ¬ (q + 1 < p))
@@ -2926,12 +2114,12 @@ lemma reach_oddLowCaseRRRRL
   all_goals
     first | unfold M | unfold O
     dsimp only
-    split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+    split_ifs <;> simp only [pE, tA] <;>
+      omega
 
 set_option maxHeartbeats 1100000 in
 lemma reach_oddLowCaseRRRRR
-    (h1 : ¬ (p + 1 < q))
+    (_h1 : ¬ (p + 1 < q))
     (h2 : ¬ (p + 2 < h))
     (h3 : ¬ (p + 1 < h))
     (h4 : ¬ (q + 1 < p))
@@ -2947,7 +2135,7 @@ lemma reach_oddLowCaseRRRRR
     first | unfold M | unfold O
     dsimp only
     split_ifs <;> simp only [pE, tA, aT] <;>
-      first | omega | (constructor <;> omega)
+      omega
 
 end
 
@@ -3012,8 +2200,8 @@ lemma even_square_connected {h : ℕ} (hh : 4 ≤ h) (P : ℕ → ℕ → Prop)
       · apply route hp (by omega)
         unfold L
         dsimp only
-        split_ifs <;> simp only [pE, tA, aT] <;>
-          first | omega | (constructor <;> omega)
+        split_ifs <;> simp only [pE, tA] <;>
+          omega
       · have firstStep : P p q ↔ P (p+2) q := by
           apply route hp (by omega)
           unfold L
@@ -3035,13 +2223,13 @@ lemma even_square_connected {h : ℕ} (hh : 4 ≤ h) (P : ℕ → ℕ → Prop)
           apply route hi hi
           unfold L
           dsimp only
-          split_ifs <;> simp only [pE, tA, aT] <;>
-            first | omega | (constructor <;> omega)
+          split_ifs <;> simp only [pE] <;>
+            omega
         exact move.mpr known
       · have move : P (i+1) (i+1) ↔ P (i+2) i := by
           apply route hi hi
           have ne : i+1 ≠ h-1 := top
-          simp [L, ne, Nat.succ_eq_add_one, Nat.add_assoc]
+          simp [L, ne, Nat.add_assoc]
         have finish := upper (p:=i) (q:=i+2) (by omega) (by omega)
         rw [Nat.add_sub_cancel] at finish
         exact move.mpr ((swap (by omega) (by omega)).mpr (finish.mpr known))
@@ -3057,8 +2245,8 @@ lemma even_square_connected {h : ℕ} (hh : 4 ≤ h) (P : ℕ → ℕ → Prop)
           apply route (by omega) hi
           unfold L
           dsimp only
-          split_ifs <;> simp only [pE, tA, aT] <;>
-            first | omega | (constructor <;> omega)
+          split_ifs <;> simp only [pE] <;>
+            omega
         exact move.mpr (diag n le_rfl)
       · have move : P i (i+1) ↔ P (i+2) (i+1) := by
           apply route (by omega) hi
@@ -3503,7 +2691,7 @@ def Fu (m : ℕ) : Prop :=
   ∀ x : ZMod m × ZMod m × ZMod m, ∃ k : ℕ, (step m)^[k] (0,0,0) = x
 
 lemma small_full {m : ℕ} (hm : 1 ≤ m) (hb : m < 8) : Fu m := by
-  letI : NeZero m := ⟨by omega⟩
+  let _ : NeZero m := ⟨by omega⟩
   apply full_of_prime_checks
   · interval_cases m
     · exact advance_1_1
@@ -3558,7 +2746,7 @@ lemma full_from_square {m h : ℕ} [NeZero m] {next : ℕ → ℕ → ℕ × ℕ
   simpa only [cs, Nat.cast_zero] using H.symm
 
 lemma full_even {h : ℕ} (hh : 4 ≤ h) : Fu (2*h) := by
-  letI : NeZero (2*h) := ⟨by omega⟩
+  let _ : NeZero (2*h) := ⟨by omega⟩
   refine full_from_square (h:=h) (next:=L h) (by omega) (ntE h)
     (λ _ _ hs ↦ reL hh hs) ?_ (even_square_connected hh)
   intro p q hp hq
@@ -3567,7 +2755,7 @@ lemma full_even {h : ℕ} (hh : 4 ≤ h) : Fu (2*h) := by
   exact reach_evenLow hh hs hp hq
 
 lemma full_odd {h : ℕ} (hh : 4 ≤ h) : Fu (2*h+1) := by
-  letI : NeZero (2*h+1) := ⟨by omega⟩
+  let _ : NeZero (2*h+1) := ⟨by omega⟩
   refine full_from_square (h:=h) (next:=M h) (by omega) (ntO h (by omega))
     (λ _ _ hs ↦ roL hh hs) ?_ (odd_square_connected hh)
   intro p q hp hq

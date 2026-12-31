@@ -23,13 +23,24 @@ def restore(paths, revision):
         ], check=True)
 
 
+def catalogue_paths(target, *, statement=False):
+    # A literal -cN listing takes precedence. Otherwise lint needs the one-suffix base too.
+    ids = [target]
+    if edition := re.fullmatch(r"([a-z0-9][a-z0-9-]{4,70})-c([2-9]|[1-9][0-9])", target):
+        ids.append(edition[1])
+        # A literal previous id cannot count as the highest correction in correction_issues.
+        if statement and int(edition[2]) > 2:
+            ids.append(f"{edition[1]}-c{int(edition[2]) - 1}")
+    return [f"{folder}/{pid}.json" for pid in ids for folder in ("content/proposals", "content/physics/problems")]
+
+
 def lint_prerequisites(submission):
     match = re.fullmatch(r"(proofs|reductions|statements)/([A-Za-z0-9_.'-]+)\.lean", submission)
     if not match:
         raise ValueError(f"invalid submission path: {submission}")
     kind, target = match.groups()
     if kind == "statements":
-        paths = [f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"]
+        paths = catalogue_paths(target, statement=True)
         # A correction <base>-c<k> (tools/lint.py correction_id) needs its parent and the editions before it. The
         # name alone cannot tell a correction from a problem whose own id ends in -c<k>: a file main lacks is skipped.
         if edition := re.fullmatch(r"(.+)-c([2-9]|[1-9][0-9])", target):
@@ -47,7 +58,7 @@ def lint_prerequisites(submission):
         target, reduction = step.groups()
         paths.extend((f"reductions/{target}.{reduction}.lean", f"statements/{target}.lean"))
     # what makes the root an extra problem for lint: an accepted proposal, or a physics problem with the Lean contract
-    paths.extend((f"content/proposals/{target}.json", f"content/physics/problems/{target}.json"))
+    paths.extend(catalogue_paths(target))
     return paths
 
 

@@ -20,15 +20,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_325462.main := by
   refine ⟨g.toContinuousMap, fun i => ?_⟩
   have hle : μ i ≤ ν := by
     rw [hν]; exact Finset.single_le_sum (f := μ) (fun _ _ => bot_le) (Finset.mem_univ i)
-  have hfi' : Integrable f (μ i) := hfi.mono_measure hle
-  have hgi' : Integrable (fun x => g x) (μ i) := hgi.mono_measure hle
-  have hdi : Integrable (fun x => ‖f x - g x‖) ν := (hfi.sub hgi).norm
   calc |∫ x, g.toContinuousMap x ∂(μ i) - ∫ x, f x ∂(μ i)|
       = |∫ x, (f x - g x) ∂(μ i)| := by
-        rw [integral_sub hfi' hgi', abs_sub_comm]; rfl
+        rw [integral_sub (hfi.mono_measure hle) (hgi.mono_measure hle), abs_sub_comm]; rfl
     _ ≤ ∫ x, ‖f x - g x‖ ∂(μ i) := by
         rw [← Real.norm_eq_abs]; exact norm_integral_le_integral_norm _
     _ ≤ ∫ x, ‖f x - g x‖ ∂ν :=
-        integral_mono_measure hle (Filter.Eventually.of_forall fun x => norm_nonneg _) hdi
+        integral_mono_measure hle (Filter.Eventually.of_forall fun x => norm_nonneg _)
+          (hfi.sub hgi).norm
     _ ≤ ε / 2 := hg
     _ < ε := half_lt_self hε

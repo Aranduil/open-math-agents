@@ -21,7 +21,7 @@ theorem refl_mem (x y : E) (r : ℝ) : (2 • x - y) ∈ closedBall x r ↔ y �
   rw [mem_closedBall, mem_closedBall, dist_E, dist_E]
   have : (2 • x - y) 0 = 2 * x 0 - y 0 := by simp
   rw [this, abs_sub_comm (y 0)]
-  constructor <;> intro h <;> convert h using 2 <;> ring
+  rw [show 2*x 0-y 0-x 0=x 0-y 0 by ring]
 
 theorem vol_pos (x : E) {r : ℝ} (hr : 0 < r) : 0 < volume.real (closedBall x r) := by
   rw [measureReal_def]
@@ -80,57 +80,35 @@ theorem hv : SubharmonicOn (fun y : E => 0 - |y 0|) (ball 0 1 \ {0}) := by
   refine ⟨hc.upperSemicontinuous.upperSemicontinuousOn _, fun x r hr hsub => ⟨?_, ?_⟩⟩
   · exact hc.continuousOn.integrableOn_compact (isCompact_closedBall x r)
   · have h0 : (0 : E) ∉ closedBall x r := fun h => (hsub h).2 rfl
-    have hx0 : x 0 ≠ 0 := by
-      intro e
-      apply h0
-      rw [mem_closedBall, dist_E]
-      simp [e, hr.le]
-    have hV := vol_pos x hr
-    rcases lt_or_gt_of_ne hx0 with hneg | hpos
-    · have hy : ∀ y ∈ closedBall x r, y 0 < 0 := by
-        intro y hy
-        by_contra hc
-        push Not at hc
-        apply h0
-        rw [mem_closedBall, dist_E] at hy ⊢
-        simp only [PiLp.zero_apply, zero_sub, abs_neg]
-        rw [abs_le] at hy ⊢
-        constructor <;> linarith
-      rw [setAverage_eq, smul_eq_mul, setIntegral_congr_fun measurableSet_closedBall
-        (g := fun y : E => y 0) (fun y hy' => by simp [abs_of_neg (hy y hy')]), int_coord,
-        ← mul_assoc, inv_mul_cancel₀ hV.ne', one_mul]
-      simp [abs_of_neg hneg]
-    · have hy : ∀ y ∈ closedBall x r, 0 < y 0 := by
-        intro y hy
-        by_contra hc
-        push Not at hc
-        apply h0
-        rw [mem_closedBall, dist_E] at hy ⊢
-        simp only [PiLp.zero_apply, zero_sub, abs_neg]
-        rw [abs_le] at hy ⊢
-        constructor <;> linarith
-      rw [setAverage_eq, smul_eq_mul, setIntegral_congr_fun measurableSet_closedBall
-        (g := fun y : E => -(y 0)) (fun y hy' => by simp [abs_of_pos (hy y hy')]), integral_neg,
-        int_coord, mul_neg, ← mul_assoc, inv_mul_cancel₀ hV.ne', one_mul]
-      simp [abs_of_pos hpos]
+    rw [mem_closedBall,dist_E] at h0
+    simp only [PiLp.zero_apply,zero_sub,abs_neg,not_le] at h0
+    let c : ℝ := if x 0 ≤ 0 then 1 else -1
+    have aff (y : E) (hy : y ∈ closedBall x r) : 0 - |y 0| = c * y 0 := by
+      rw [mem_closedBall,dist_E,abs_le] at hy
+      dsimp [c]
+      split
+      · rw [abs_of_nonpos (by assumption)] at h0
+        rw [abs_of_nonpos (by linarith)]
+        ring
+      · rw [abs_of_nonneg (by linarith)] at h0
+        rw [abs_of_nonneg (by linarith)]
+        ring
+    dsimp only
+    rw [aff x (mem_closedBall_self hr.le), setAverage_eq, smul_eq_mul,
+      setIntegral_congr_fun measurableSet_closedBall aff, integral_const_mul,int_coord,
+      mul_left_comm,inv_mul_cancel_left₀ (vol_pos x hr).ne']
 
 theorem int_pos : 0 < ∫ y in closedBall (0 : E) (1 / 2), |y 0| := by
   rw [setIntegral_pos_iff_support_of_nonneg_ae (Filter.Eventually.of_forall fun y => abs_nonneg _)
     (abs_cont.continuousOn.integrableOn_compact (isCompact_closedBall _ _))]
-  have hsub : closedBall (0 : E) (1 / 2) ⊆
-      (Function.support (fun y : E => |y 0|) ∩ closedBall 0 (1 / 2)) ∪ {0} := by
-    intro y hy
-    by_cases h : y 0 = 0
-    · right
-      have : dist y 0 = 0 := by rw [dist_E]; simp [h]
-      exact dist_eq_zero.1 this
-    · left
-      exact ⟨by simpa using h, hy⟩
-  have h1 := measure_mono (μ := (volume : Measure E)) hsub
-  have h2 := measure_union_le (μ := (volume : Measure E))
-    (Function.support (fun y : E => |y 0|) ∩ closedBall 0 (1 / 2)) {0}
-  rw [measure_singleton, add_zero] at h2
-  exact lt_of_lt_of_le (measure_closedBall_pos volume 0 (by norm_num)) (h1.trans h2)
+  apply lt_of_lt_of_le (measure_closedBall_pos volume (0:E) (by norm_num : (0:ℝ)<1/2))
+  apply measure_mono_ae
+  filter_upwards [volume.ae_ne (0:E)] with y hy
+  intro h
+  refine ⟨?_,h⟩
+  have hn := dist_ne_zero.mpr hy
+  rw [dist_E] at hn
+  simpa using hn
 
 end OMA.P335590
 

@@ -23,10 +23,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_322463.main := by
         field_simp
         <;> ring
       rw [hr]
-      calc
-        _ = (2 * π * I * (n : ℂ) * (1 / 2) + π * I * (n : ℂ)^2 * (-1 / τ)) -
-            π * I * ((n : ℂ) * ((n : ℂ) + 1)) := by ring
-        _ = _ := by rw [hk']; push_cast; ring
+      push_cast
+      linear_combination -(π:ℂ)*I*hk'
     rw [he, Complex.exp_add, exp_int_mul_two_pi_mul_I, mul_one]
   have hfe := jacobiTheta₂_functional_equation (τ / 2) τ
   have hz : τ / 2 / τ = (1 / 2 : ℂ) := by field_simp
@@ -38,24 +36,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_322463.main := by
   have hs' := hs.mul_left (cexp (π * I * τ / 4))
   have hval : cexp (π * I * τ / 4) * jacobiTheta₂ (τ / 2) τ =
       jacobiTheta (-(τ + 1) / τ) / (-I * τ) ^ (1 / 2 : ℂ) := by
-    rw [hfe]
-    calc
-      _ = (cexp (π * I * τ / 4) * cexp (-(π * I * τ / 4))) *
-          (1 / (-I * τ) ^ (1 / 2 : ℂ) * jacobiTheta (-(τ + 1) / τ)) := by ring
-      _ = _ := by
-        rw [← Complex.exp_add, add_neg_cancel, Complex.exp_zero, one_mul]
-        ring
+    rw [hfe, ← mul_assoc, mul_left_comm (cexp _), ← Complex.exp_add, add_neg_cancel, Complex.exp_zero]
+    ring
   rw [hval] at hs'
   refine hs'.congr_fun fun n => ?_
   simp only [jacobiTheta₂_term, Int.cast_natCast, Int.cast_neg, Int.cast_add, Int.cast_one]
   rw [mul_add, ← Complex.exp_add, ← Complex.exp_add]
   push_cast
-  have h₁ : (π : ℂ) * I * τ / 4 +
-      (2 * π * I * (n : ℂ) * (τ / 2) + π * I * (n : ℂ)^2 * τ) =
-      2 * π * I * τ * ((2 * (n : ℂ) + 1)^2 / 8) := by ring
-  rw [h₁]
-  have h₂ : (π : ℂ) * I * τ / 4 +
-      (2 * π * I * (-((n : ℂ) + 1)) * (τ / 2) + π * I * (-((n : ℂ) + 1))^2 * τ) =
-      2 * π * I * τ * ((2 * (n : ℂ) + 1)^2 / 8) := by ring
-  rw [h₂]
-  ring
+  rw [two_mul (cexp _)]
+  congr 2 <;> ring

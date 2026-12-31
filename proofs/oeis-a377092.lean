@@ -64,10 +64,11 @@ private theorem sweep {z : ℕ → ℤ} (g : Greedy z) (l y : ℤ) (t : ℕ)
       by_cases h1 : Seen z t (z t+1)
       · have far : z t+1 < y := by
           by_contra! h
-          apply done; intro x hxl hxy
+          apply done
+          intro x hxl hxy
           by_cases hx : x ≤ z t
           · exact filled _ hxl hx
-          · convert h1 using 1; omega
+          · grind
         exact ⟨z t+2, by omega,by omega,fun h => sep _ (by omega) far ⟨h1,by convert h using 1; omega⟩,
           by rw [abs_le]; omega,fun j hj hj' => by convert h1 using 1; omega⟩
       · have hlt : z t < y := by
@@ -78,24 +79,17 @@ private theorem sweep {z : ℕ → ℤ} (g : Greedy z) (l y : ℤ) (t : ℕ)
     have bound := g.best t x missing (nearby (by rw [abs_of_nonpos (by omega : z t-x ≤ 0)] at *; omega))
     rw [abs_of_nonneg (by omega : 0 ≤ x),abs_le] at bound
     have fresh := g.fresh t
-    have eq : z (t+1) = x := by
-      by_contra! ne
-      by_cases h : z (t+1) ≤ z t
-      · exact fresh (filled _ (by omega) h)
-      · exact fresh (nearer _ (by omega) (by omega))
+    have eq : z (t+1) = x := by grind
     apply sweep g l y (t+1) (by omega) (by omega) hyb (seen_succ.mpr (.inl top))
-    · intro j hj; rcases seen_succ.mp hj with hj | hj
-      · exact inside _ hj
-      · omega
-    · intro j hj hje; apply seen_succ.mpr
-      by_cases h : j ≤ z t
-      · exact .inl (filled _ hj h)
-      · by_cases e : j = x
-        · exact .inr (by omega)
-        · exact .inl (nearer j (by omega) (by omega))
-    · intro j hj hjy hboth
-      exact sep j (by omega) hjy ⟨(seen_succ.mp hboth.1).resolve_right (by omega),
-        (seen_succ.mp hboth.2).resolve_right (by omega)⟩
+    · intro j hj
+      rw [seen_succ] at hj
+      grind
+    · intro j hj hje
+      rw [seen_succ]
+      grind
+    · intro j hj hjy
+      rw [seen_succ, seen_succ]
+      grind
 termination_by (y-z t).toNat
 
 /- On entry into the gap the walk descends to its bottom. While its distance to the
@@ -122,29 +116,28 @@ private theorem descend {z : ℕ → ℤ} (g : Greedy z) (l r y : ℤ) (t : ℕ)
     have hi : z (t+1) < z t := by omega
     have top' := seen_succ.mpr (Or.inl top : Seen z t y ∨ y = z (t+1))
     have inside' : ∀ j, Seen z (t+1) j → -l ≤ j ∧ j ≤ y := by
-      intro j hj; rcases seen_succ.mp hj with hj | hj
-      · exact inside _ hj
-      · omega
+      intro j hj
+      rw [seen_succ] at hj
+      grind
     have fill' : ∀ j, -l ≤ j → j ≤ r → Seen z (t+1) j := fun j hl hr' => seen_succ.mpr (.inl (filled j hl hr'))
     have upper : ∀ j, z (t+1) < j → j < y → ¬ (Seen z (t+1) j ∧ Seen z (t+1) (j+1)) := by
-      intro j hj hjy hboth
-      have h1 := (seen_succ.mp hboth.1).resolve_right (by omega)
-      have h2 := (seen_succ.mp hboth.2).resolve_right (by omega)
-      by_cases h : j < z t
-      · exact gap j (by omega) h h1
-      · exact sep j (by omega) hjy ⟨h1,h2⟩
+      intro j hj hjy
+      rw [seen_succ, seen_succ]
+      grind
     by_cases bot : z (t+1) = r+1
     · apply sweep g l y (t+1) (by omega) (by omega) hb top' inside' _ upper
-      intro j hl hj; by_cases e : j = z (t+1)
-      · exact seen_succ.mpr (.inr e)
-      · exact fill' j hl (by omega)
+      intro j hl hj
+      rw [seen_succ]
+      grind
     · apply descend g l r y (t+1) hr lo (by omega) hb top' inside' fill'
-      · intro j hj hj' h; exact gap j hj (by omega) ((seen_succ.mp h).resolve_right (by omega))
-      · intro j hj hjy; by_cases e : j = z (t+1)
-        · subst j
-          rintro ⟨_,h⟩
-          have skip : z (t+1)+1 < z t := by dsimp [b] at bound; omega
-          exact gap _ (by omega) skip ((seen_succ.mp h).resolve_right (by omega))
+      · intro j hj hj'
+        rw [seen_succ]
+        grind
+      · have skip : z (t+1)+1 < z t := by dsimp [b] at bound; omega
+        intro j hj hjy
+        by_cases e : j = z (t+1)
+        · rw [seen_succ, seen_succ]
+          grind
         · exact upper j (by omega) hjy
 termination_by (z t-r).toNat
 

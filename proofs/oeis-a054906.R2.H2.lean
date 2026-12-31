@@ -1,9 +1,11 @@
 import OMAReductions.R_oeis_a054906_R2
+open Bool (and_eq_true)
+open List (not_mem_nil)
+open Finset (mem_filter range sum_filter)
 
 /-!
 # A uniform comparison up to a first prime of 3307
 
-Credit: @rongou
 
 Every positive divisor of x is small or complementary to a small divisor.
 For x below 3307 the smaller of a divisor pair is at most 57. Summing both
@@ -34,19 +36,19 @@ theorem envelope_criterion {p n : ℕ} (hn : 0 < n) (hp : p.Prime) (hq : (p + 2*
     · exact ⟨p, lt_of_le_of_ne (by omega) (fun he => hxp (he ▸ hp)), hp, hq⟩
 
 def smallDivisors (x : ℕ) : Finset ℕ :=
-  (Finset.range 58).filter fun d => d*d ≤ x ∧ x % d = 0
+  (range 58).filter fun d => d*d ≤ x ∧ x % d = 0
 
 def pairSum (x : ℕ) : ℕ → ℕ
   | 0 => 0
   | d + 1 => pairSum x d + if d*d ≤ x ∧ x % d = 0 then d + x/d else 0
 
 theorem pairSum_eq (x k : ℕ) : pairSum x k =
-    ∑ d ∈ (Finset.range k).filter (fun d => d*d ≤ x ∧ x % d = 0), (d + x/d) := by
+    ∑ d ∈ (range k).filter (fun d => d*d ≤ x ∧ x % d = 0), (d + x/d) := by
   induction k with
   | zero => simp [pairSum]
   | succ k ih =>
-    rw [pairSum, Finset.sum_filter, Finset.sum_range_succ]
-    rw [Finset.sum_filter] at ih
+    rw [pairSum, sum_filter, Finset.sum_range_succ]
+    rw [sum_filter] at ih
     rw [ih]
 
 theorem pairSum_upper {x : ℕ} (hx : 0 < x) (hlim : x < 3307) :
@@ -54,7 +56,7 @@ theorem pairSum_upper {x : ℕ} (hx : 0 < x) (hlim : x < 3307) :
   let t := smallDivisors x
   have hmem {d : ℕ} (hd : d ∣ x) (hle : d*d ≤ x) : d ∈ t := by
     have hh : d < 58 := by nlinarith
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr hh, hle, Nat.mod_eq_zero_of_dvd hd⟩
+    exact mem_filter.2 ⟨Finset.mem_range.2 hh, hle, Nat.mod_eq_zero_of_dvd hd⟩
   have hsub : x.divisors ⊆ t ∪ t.image (fun d => x / d) := by
     intro d hd
     have hdx := Nat.dvd_of_mem_divisors hd
@@ -66,7 +68,7 @@ theorem pairSum_upper {x : ℕ} (hx : 0 < x) (hlim : x < 3307) :
     · have hmx : m ∣ x := heq ▸ dvd_mul_left _ _
       have hmpos : 0 < m := Nat.div_pos (Nat.le_of_dvd hx hdx) hpos
       apply Finset.mem_union_right
-      apply Finset.mem_image.mpr
+      apply Finset.mem_image.2
       refine ⟨m, hmem hmx (by nlinarith), ?_⟩
       calc x / m = (d * m) / m := by rw [heq]
            _ = d := Nat.mul_div_cancel d hmpos
@@ -75,9 +77,9 @@ theorem pairSum_upper {x : ℕ} (hx : 0 < x) (hlim : x < 3307) :
   have hi : (∑ q ∈ t.image (fun d => x/d), q) = ∑ d ∈ t, x/d := by
     apply Finset.sum_image
     intro d hd e he h
-    have hd' := (Finset.mem_filter.mp (show d ∈ smallDivisors x from hd)).2.2
-    have he' := (Finset.mem_filter.mp (show e ∈ smallDivisors x from he)).2.2
-    exact (Nat.div_eq_iff_eq_of_dvd_dvd hx.ne' (Nat.dvd_of_mod_eq_zero hd') (Nat.dvd_of_mod_eq_zero he')).mp h
+    have hd' := (mem_filter.1 (show d ∈ smallDivisors x from hd)).2.2
+    have he' := (mem_filter.1 (show e ∈ smallDivisors x from he)).2.2
+    exact (Nat.div_eq_iff_eq_of_dvd_dvd hx.ne' (Nat.dvd_of_mod_eq_zero hd') (Nat.dvd_of_mod_eq_zero he')).1 h
   rw [pairSum_eq, Finset.sum_add_distrib]
   change _ ≤ (∑ d ∈ t, d) + ∑ d ∈ t, x/d
   rw [hi] at hsplit
@@ -94,93 +96,71 @@ theorem envelopeSweep_sound {bound len lo : ℕ} (h : envelopeSweep bound lo len
   induction len generalizing lo with
   | zero => omega
   | succ len ih =>
-    rw [envelopeSweep, Bool.and_eq_true, decide_eq_true_eq] at h
+    rw [envelopeSweep, and_eq_true, decide_eq_true_eq] at h
     by_cases hh : x = lo
     · simpa only [hh] using h.1
     · exact ih h.2 (by omega) (by omega)
 
-theorem envelope_0 : envelopeSweep 58503961 0 128 = true := by decide +kernel
+theorem ckd1 (ν1 ν2 : _) (h : envelopeSweep 58503961 ν1 ν2 = true := by decide +kernel) :
+    envelopeSweep 58503961 ν1 ν2 = true := h
 
-theorem envelope_128 : envelopeSweep 58503961 128 128 = true := by decide +kernel
+def envelope_0 := ckd1 0 128
 
-theorem envelope_256 : envelopeSweep 58503961 256 128 = true := by decide +kernel
+def envelope_128 := ckd1 128 128
 
-theorem envelope_384 : envelopeSweep 58503961 384 128 = true := by decide +kernel
+def envelope_256 := ckd1 256 128
 
-theorem envelope_512 : envelopeSweep 58503961 512 128 = true := by decide +kernel
+def envelope_384 := ckd1 384 128
 
-theorem envelope_640 : envelopeSweep 58503961 640 128 = true := by decide +kernel
+def envelope_512 := ckd1 512 128
 
-theorem envelope_768 : envelopeSweep 58503961 768 128 = true := by decide +kernel
+def envelope_640 := ckd1 640 128
 
-theorem envelope_896 : envelopeSweep 58503961 896 128 = true := by decide +kernel
+def envelope_768 := ckd1 768 128
 
-theorem envelope_1024 : envelopeSweep 58503961 1024 128 = true := by decide +kernel
+def envelope_896 := ckd1 896 128
 
-theorem envelope_1152 : envelopeSweep 58503961 1152 128 = true := by decide +kernel
+def envelope_1024 := ckd1 1024 128
 
-theorem envelope_1280 : envelopeSweep 58503961 1280 128 = true := by decide +kernel
+def envelope_1152 := ckd1 1152 128
 
-theorem envelope_1408 : envelopeSweep 58503961 1408 128 = true := by decide +kernel
+def envelope_1280 := ckd1 1280 128
 
-theorem envelope_1536 : envelopeSweep 58503961 1536 128 = true := by decide +kernel
+def envelope_1408 := ckd1 1408 128
 
-theorem envelope_1664 : envelopeSweep 58503961 1664 128 = true := by decide +kernel
+def envelope_1536 := ckd1 1536 128
 
-theorem envelope_1792 : envelopeSweep 58503961 1792 128 = true := by decide +kernel
+def envelope_1664 := ckd1 1664 128
 
-theorem envelope_1920 : envelopeSweep 58503961 1920 128 = true := by decide +kernel
+def envelope_1792 := ckd1 1792 128
 
-theorem envelope_2048 : envelopeSweep 58503961 2048 128 = true := by decide +kernel
+def envelope_1920 := ckd1 1920 128
 
-theorem envelope_2176 : envelopeSweep 58503961 2176 128 = true := by decide +kernel
+def envelope_2048 := ckd1 2048 128
 
-theorem envelope_2304 : envelopeSweep 58503961 2304 128 = true := by decide +kernel
+def envelope_2176 := ckd1 2176 128
 
-theorem envelope_2432 : envelopeSweep 58503961 2432 128 = true := by decide +kernel
+def envelope_2304 := ckd1 2304 128
 
-theorem envelope_2560 : envelopeSweep 58503961 2560 128 = true := by decide +kernel
+def envelope_2432 := ckd1 2432 128
 
-theorem envelope_2688 : envelopeSweep 58503961 2688 128 = true := by decide +kernel
+def envelope_2560 := ckd1 2560 128
 
-theorem envelope_2816 : envelopeSweep 58503961 2816 128 = true := by decide +kernel
+def envelope_2688 := ckd1 2688 128
 
-theorem envelope_2944 : envelopeSweep 58503961 2944 128 = true := by decide +kernel
+def envelope_2816 := ckd1 2816 128
 
-theorem envelope_3072 : envelopeSweep 58503961 3072 128 = true := by decide +kernel
+def envelope_2944 := ckd1 2944 128
 
-theorem envelope_3200 : envelopeSweep 58503961 3200 107 = true := by decide +kernel
+def envelope_3072 := ckd1 3072 128
+
+def envelope_3200 := ckd1 3200 107
 
 theorem arithmetic_bound {x : ℕ} (hx : 0 < x) (hlim : x < 3307) :
     ((∑ d ∈ x.properDivisors, d) - 1)^2 ≤ 58503961 + x := by
   have check (b : ℕ) (hb : b < 26) : envelopeSweep 58503961 (128*b) (min 128 (3307-128*b)) = true := by
     interval_cases b
-    · exact envelope_0
-    · exact envelope_128
-    · exact envelope_256
-    · exact envelope_384
-    · exact envelope_512
-    · exact envelope_640
-    · exact envelope_768
-    · exact envelope_896
-    · exact envelope_1024
-    · exact envelope_1152
-    · exact envelope_1280
-    · exact envelope_1408
-    · exact envelope_1536
-    · exact envelope_1664
-    · exact envelope_1792
-    · exact envelope_1920
-    · exact envelope_2048
-    · exact envelope_2176
-    · exact envelope_2304
-    · exact envelope_2432
-    · exact envelope_2560
-    · exact envelope_2688
-    · exact envelope_2816
-    · exact envelope_2944
-    · exact envelope_3072
-    · exact envelope_3200
+    exacts [envelope_0, envelope_128, envelope_256, envelope_384, envelope_512, envelope_640, envelope_768, envelope_896, envelope_1024, envelope_1152, envelope_1280, envelope_1408, envelope_1536, envelope_1664, envelope_1792, envelope_1920, envelope_2048, envelope_2176, envelope_2304, envelope_2432, envelope_2560, envelope_2688, envelope_2816, envelope_2944, envelope_3072, envelope_3200]
   let b := x / 128
   have hb : b < 26 := by dsimp [b]; omega
   have hlo : 128*b ≤ x := by dsimp [b]; omega
@@ -226,8 +206,8 @@ private theorem lucas_certificate {p : ℕ} (g : ℕ) (fs : List ℕ) (hp : p-1 
   apply lucas_primality p (g : ZMod p) (by rwa [← binaryPower_eq _ 48 _ hp])
   intro q hq hqd
   have hmem : q ∈ fs := by
-    apply mem_list_primes_of_dvd_prod (Nat.prime_iff.mp hq)
-    · exact fun b hb => Nat.prime_iff.mp (hfs b hb)
+    apply mem_list_primes_of_dvd_prod (Nat.prime_iff.1 hq)
+    · exact fun b hb => Nat.prime_iff.1 (hfs b hb)
     · rwa [hprod]
   have h := of_decide_eq_true (List.all_eq_true.mp hshort q hmem)
   rwa [binaryPower_eq _ 48 _ ((Nat.div_le_self _ _).trans_lt hp)] at h
@@ -241,11 +221,11 @@ def blocked (n divisorProduct x : ℕ) : Bool :=
 theorem blocked_no_pair {n D x : ℕ} (h : blocked n D x = true)
     (hp : x.Prime) : ¬(x+2*n).Prime := by
   intro hq
-  simp only [blocked, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [blocked, Bool.or_eq_true, and_eq_true, decide_eq_true_eq] at h
   rcases h with (⟨_, hn⟩ | ⟨hh, hn⟩) | ⟨h1, h2⟩
   · exact hn hp
   · exact hn (hp.coprime_factorial_of_lt hh)
-  · have he := (Nat.dvd_prime hq).mp (Nat.gcd_dvd_left (x+2*n) D)
+  · have he := (Nat.dvd_prime hq).1 (Nat.gcd_dvd_left (x+2*n) D)
     omega
 
 def screen (n D : ℕ) : ℕ → ℕ → Bool
@@ -257,7 +237,7 @@ theorem screen_sound {n D x lo len : ℕ} (h : screen n D lo len = true)
   induction len generalizing lo with
   | zero => omega
   | succ k ih =>
-    rw [screen, Bool.and_eq_true] at h
+    rw [screen, and_eq_true] at h
     by_cases he : x = lo
     · simpa only [he] using h.1
     · exact ih h.2 (by omega) (by omega)
@@ -267,37 +247,37 @@ theorem screen_sound {n D x lo len : ℕ} (h : screen n D lo len = true)
 private theorem cert_304266191 : Nat.Prime 304266191 := by
   apply lucas_certificate 13 [2, 5, 19, 73, 21937] (by decide) (by decide) _ (by decide +kernel) (by decide +kernel)
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | norm_num1
 
 private theorem cert_3651194293 : Nat.Prime 3651194293 := by
   apply lucas_certificate 2 [2, 2, 3, 304266191] (by decide) (by decide) _ (by decide +kernel) (by decide +kernel)
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl <;> first | exact cert_304266191 | norm_num1
 
 private theorem cert_496562423849 : Nat.Prime 496562423849 := by
   apply lucas_certificate 3 [2, 2, 2, 17, 3651194293] (by decide) (by decide) _ (by decide +kernel) (by decide +kernel)
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact cert_3651194293 | norm_num1
 
 private theorem cert_230203 : Nat.Prime 230203 := by
   apply lucas_certificate 2 [2, 3, 3, 3, 3, 7, 7, 29] (by decide) (by decide) _ (by decide +kernel) (by decide +kernel)
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num1
 
 private theorem cert_16114211 : Nat.Prime 16114211 := by
   apply lucas_certificate 2 [2, 5, 7, 230203] (by decide) (by decide) _ (by decide +kernel) (by decide +kernel)
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl <;> first | exact cert_230203 | norm_num1
 
 private theorem cert_1009523090729 : Nat.Prime 1009523090729 := by
   apply lucas_certificate 3 [2, 2, 2, 41, 191, 16114211] (by decide) (by decide) _ (by decide +kernel) (by decide +kernel)
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact cert_16114211 | norm_num1
 
 /-- A product of proper factors blocks every smaller prime pair at this index. -/

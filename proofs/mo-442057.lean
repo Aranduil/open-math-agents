@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_442057
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/286f7cc5c19c2280a8482ed846adfb94192e91c6/proofs/mo-442057.lean
+-- Source: Peter O., https://mathoverflow.net/questions/442057 and https://mathoverflow.net/a/443912
+-- The error bounds here concern real coefficients, with no probability constraint.
+
 namespace MO442057Proof
 
 open OMA.S_mo_442057
@@ -64,20 +68,30 @@ private lemma grid_mem_Icc {n k : ℕ} (hn : 1 ≤ n) (hk : k ∈ rg (n + 1)) :
   rw [div_le_one hn_pos]
   exact Nat.cast_le.mpr hkn
 
+-- A pointwise estimate on the grid survives averaging with nonnegative weights.
+private lemma bernstein_majorant {n : ℕ} {x : ℝ} {a b : ℕ → ℝ}
+    (hx : x ∈ ic (0 : ℝ) 1) (h : ∀ k ∈ rg (n + 1), |a k| ≤ b k) :
+    |∑ k ∈ rg (n + 1), a k * bs n k x| ≤ ∑ k ∈ rg (n + 1), b k * bs n k x := by
+  apply le_trans (Finset.abs_sum_le_sum_abs _ _)
+  refine Finset.sum_le_sum fun k hk => ?_
+  rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
+  exact mul_le_mul_of_nonneg_right (h k hk) (bernsteinBasis_nonneg hx)
+
+private lemma bernstein_error (f : ℝ → ℝ) (n : ℕ) (x : ℝ) :
+    bernsteinOp n f x - f x =
+      ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
+  change _ = bernsteinOp n (fun t => f t - f x) x
+  rw [bernsteinOp_sub, bernsteinOp_const]
+
 private lemma bernsteinOp_contraction {n : ℕ} {x M : ℝ} {h : ℝ → ℝ}
     (hn : 1 ≤ n) (hx : x ∈ ic (0 : ℝ) 1) (_hM : 0 ≤ M)
     (hh : ∀ y ∈ ic (0 : ℝ) 1, |h y| ≤ M) :
     |bernsteinOp n h x| ≤ M := by
   unfold bernsteinOp bernsteinPoly
   calc |∑ k ∈ rg (n + 1), h ((k : ℝ) / n) * bs n k x|
-      ≤ ∑ k ∈ rg (n + 1), |h ((k : ℝ) / n) * bs n k x| :=
-          Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ rg (n + 1), |h ((k : ℝ) / n)| * bs n k x := by
-          refine Finset.sum_congr rfl fun k _ => ?_
-          rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
-    _ ≤ ∑ k ∈ rg (n + 1), M * bs n k x := by
-          refine Finset.sum_le_sum fun k hk => ?_
-          exact mul_le_mul_of_nonneg_right (hh _ (grid_mem_Icc hn hk)) (bernsteinBasis_nonneg hx)
+      ≤ ∑ k ∈ rg (n + 1), M * bs n k x := by
+          apply bernstein_majorant hx
+          exact fun k hk => hh _ (grid_mem_Icc hn hk)
     _ = M * ∑ k ∈ rg (n + 1), bs n k x := (Finset.mul_sum _ _ _).symm
     _ = M := by rw [sum_bernsteinBasis, mul_one]
 
@@ -474,31 +488,14 @@ theorem popoviciu_bound (f : ℝ → ℝ) (n : ℕ) (x : ℝ)
   have hδ_pos : 0 < 1 / Real.sqrt n := div_pos one_pos (Real.sqrt_pos.mpr hn_pos)
   have hδ_sq : (1 / Real.sqrt n) ^ 2 = 1 / (n : ℝ) := by
     rw [div_pow, one_pow, Real.sq_sqrt hn_pos.le]
-  have hdiff : bernsteinOp n f x - f x =
-      ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
-    unfold bernsteinOp bernsteinPoly
-    calc (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) - f x
-        = (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) -
-            f x * ∑ k ∈ rg (n + 1), bs n k x := by
-            rw [sum_bernsteinBasis, mul_one]
-      _ = ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
-            rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-            refine Finset.sum_congr rfl fun k _ => by ring
-  rw [hdiff]
+  rw [bernstein_error]
   have hω_nn : 0 ≤ modCont f (1 / Real.sqrt n) := modCont_nonneg hf hδ_pos.le
   calc |∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x|
-      ≤ ∑ k ∈ rg (n + 1), |(f ((k : ℝ) / n) - f x) * bs n k x| :=
-          Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ rg (n + 1), |f ((k : ℝ) / n) - f x| * bs n k x := by
-          refine Finset.sum_congr rfl fun k _ => ?_
-          rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
-    _ ≤ ∑ k ∈ rg (n + 1),
+      ≤ ∑ k ∈ rg (n + 1),
           (modCont f (1 / Real.sqrt n) *
             (1 + ((k : ℝ) / n - x) ^ 2 / (1 / Real.sqrt n) ^ 2)) * bs n k x := by
-          refine Finset.sum_le_sum fun k hk => ?_
-          exact mul_le_mul_of_nonneg_right
-            (abs_sub_le_modCont_quad hf hδ_pos hx (grid_mem_Icc hn hk))
-            (bernsteinBasis_nonneg hx)
+          apply bernstein_majorant hx
+          exact fun k hk => abs_sub_le_modCont_quad hf hδ_pos hx (grid_mem_Icc hn hk)
     _ = modCont f (1 / Real.sqrt n) *
           ((∑ k ∈ rg (n + 1), bs n k x) +
             (n : ℝ) * ∑ k ∈ rg (n + 1),
@@ -742,16 +739,6 @@ theorem lipschitz_bound (f : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ)
     (hn : 1 ≤ n) (hx : x ∈ ic (0 : ℝ) 1) :
     |bernsteinOp n f x - f x| ≤ L / (2 * Real.sqrt n) := by
   have hn_pos : (0 : ℝ) < (n : ℝ) := Nat.cast_pos.mpr (Nat.lt_of_lt_of_le Nat.zero_lt_one hn)
-  have hdiff : bernsteinOp n f x - f x =
-      ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
-    unfold bernsteinOp bernsteinPoly
-    calc (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) - f x
-        = (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) -
-            f x * ∑ k ∈ rg (n + 1), bs n k x := by
-            rw [sum_bernsteinBasis, mul_one]
-      _ = ∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x := by
-            rw [Finset.mul_sum, ← Finset.sum_sub_distrib]
-            refine Finset.sum_congr rfl fun k _ => by ring
   have hcs_sq : (∑ k ∈ rg (n + 1), |(k : ℝ) / n - x| * bs n k x) ^ 2 ≤
       1 / (4 * (n : ℝ)) := by
     have hcs := Finset.sum_mul_sq_le_sq_mul_sq (rg (n + 1))
@@ -790,17 +777,11 @@ theorem lipschitz_bound (f : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ)
         ring
       nlinarith
     linarith
-  rw [hdiff]
+  rw [bernstein_error]
   calc |∑ k ∈ rg (n + 1), (f ((k : ℝ) / n) - f x) * bs n k x|
-      ≤ ∑ k ∈ rg (n + 1), |(f ((k : ℝ) / n) - f x) * bs n k x| :=
-          Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ rg (n + 1), |f ((k : ℝ) / n) - f x| * bs n k x := by
-          refine Finset.sum_congr rfl fun k _ => ?_
-          rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
-    _ ≤ ∑ k ∈ rg (n + 1), (L * |(k : ℝ) / n - x|) * bs n k x := by
-          refine Finset.sum_le_sum fun k hk => ?_
-          exact mul_le_mul_of_nonneg_right (hlip x hx _ (grid_mem_Icc hn hk))
-            (bernsteinBasis_nonneg hx)
+      ≤ ∑ k ∈ rg (n + 1), (L * |(k : ℝ) / n - x|) * bs n k x := by
+          apply bernstein_majorant hx
+          exact fun k hk => hlip x hx _ (grid_mem_Icc hn hk)
     _ = L * ∑ k ∈ rg (n + 1), |(k : ℝ) / n - x| * bs n k x := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ => by ring
@@ -816,39 +797,16 @@ theorem c11_bound (f f' : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ)
   have hdiff : bernsteinOp n f x - f x =
       ∑ k ∈ rg (n + 1),
         (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bs n k x := by
-    unfold bernsteinOp bernsteinPoly
-    have hlin : ∑ k ∈ rg (n + 1),
-        (f' x * ((k : ℝ) / n - x)) * bs n k x = 0 := by
-      have heq : ∑ k ∈ rg (n + 1),
-          (f' x * ((k : ℝ) / n - x)) * bs n k x =
-          f' x * ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) * bs n k x := by
-        rw [Finset.mul_sum]
-        refine Finset.sum_congr rfl fun k _ => by ring
-      rw [heq, central_moment_1 hn, mul_zero]
-    calc (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) - f x
-        = (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k x) -
-            f x * ∑ k ∈ rg (n + 1), bs n k x -
-            ∑ k ∈ rg (n + 1), (f' x * ((k : ℝ) / n - x)) * bs n k x := by
-            rw [sum_bernsteinBasis, mul_one, hlin, sub_zero]
-      _ = ∑ k ∈ rg (n + 1),
-            (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bs n k x := by
-            rw [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-            refine Finset.sum_congr rfl fun k _ => by ring
+    change _ = bernsteinOp n (fun y => f y - f x - f' x * (y - x)) x
+    have hz : bernsteinOp n (fun y => y - x) x = 0 := central_moment_1 hn x
+    rw [bernsteinOp_sub, bernsteinOp_smul, hz, mul_zero, sub_zero,
+      bernsteinOp_sub, bernsteinOp_const]
   rw [hdiff]
   calc |∑ k ∈ rg (n + 1),
           (f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bs n k x|
-      ≤ ∑ k ∈ rg (n + 1),
-          |(f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)) * bs n k x| :=
-          Finset.abs_sum_le_sum_abs _ _
-    _ = ∑ k ∈ rg (n + 1),
-          |f ((k : ℝ) / n) - f x - f' x * ((k : ℝ) / n - x)| * bs n k x := by
-          refine Finset.sum_congr rfl fun k _ => ?_
-          rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg hx)]
-    _ ≤ ∑ k ∈ rg (n + 1),
-          (L / 2 * ((k : ℝ) / n - x) ^ 2) * bs n k x := by
-          refine Finset.sum_le_sum fun k hk => ?_
-          exact mul_le_mul_of_nonneg_right (taylor1_rem hL hd hlip hx (grid_mem_Icc hn hk))
-            (bernsteinBasis_nonneg hx)
+      ≤ ∑ k ∈ rg (n + 1), (L / 2 * ((k : ℝ) / n - x) ^ 2) * bs n k x := by
+          apply bernstein_majorant hx
+          exact fun k hk => taylor1_rem hL hd hlip hx (grid_mem_Icc hn hk)
     _ = L / 2 * ∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x := by
           rw [Finset.mul_sum]
           refine Finset.sum_congr rfl fun k _ => by ring
@@ -958,40 +916,18 @@ theorem booleanSum2_c31_bound (f f' f'' f''' : ℝ → ℝ) (M₂ M₃ L₃ : �
           (f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
             f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)) *
           bs n k t := by
-      dsimp [R, g]
-      unfold bernsteinOp bernsteinPoly
-      have h0 : f t = ∑ k ∈ rg (n + 1), f t * bs n k t := by
-        rw [← Finset.mul_sum, sum_bernsteinBasis, mul_one]
-      have h1 : (0 : ℝ) = ∑ k ∈ rg (n + 1),
-          (f' t * ((k : ℝ) / n - t)) * bs n k t := by
-        have : ∑ k ∈ rg (n + 1), (f' t * ((k : ℝ) / n - t)) * bs n k t =
-            f' t * ∑ k ∈ rg (n + 1), ((k : ℝ) / n - t) * bs n k t := by
-          rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
-        rw [this, central_moment_1 hn, mul_zero]
-      have h2 : t * (1 - t) / 2 * f'' t / (n : ℝ) =
-          ∑ k ∈ rg (n + 1),
-            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bs n k t := by
-        have : ∑ k ∈ rg (n + 1),
-            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bs n k t =
-            f'' t / 2 * ∑ k ∈ rg (n + 1),
-              ((k : ℝ) / n - t) ^ 2 * bs n k t := by
-          rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
-        rw [this, central_moment_2 hn]
-        ring
-      rw [Finset.mul_sum, ← Finset.sum_add_distrib]
-      conv_lhs => rw [h0, h2]
-      have hcomb : (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k t) -
-          (∑ k ∈ rg (n + 1), f t * bs n k t) -
-          (∑ k ∈ rg (n + 1),
-            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bs n k t) =
-          (∑ k ∈ rg (n + 1), f ((k : ℝ) / n) * bs n k t) -
-          (∑ k ∈ rg (n + 1), f t * bs n k t) -
-          (∑ k ∈ rg (n + 1), (f' t * ((k : ℝ) / n - t)) * bs n k t) -
-          (∑ k ∈ rg (n + 1),
-            (f'' t / 2 * ((k : ℝ) / n - t) ^ 2) * bs n k t) := by
-        rw [← h1]; ring
-      rw [hcomb, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun k _ => by ring
+      -- The constant and quadratic terms cancel in R, and the first moment is zero.
+      have h1 : bernsteinOp n (fun y => y - t) t = 0 := central_moment_1 hn t
+      have h2 : bernsteinOp n (fun y => (y - t)^2) t = t * (1 - t) / n :=
+        central_moment_2 hn t
+      change R t = f''' t / 6 * bernsteinOp n (fun y => (y - t)^3) t +
+        bernsteinOp n (fun y => f y - (f t + f' t * (y - t) +
+          f'' t / 2 * (y - t)^2 + f''' t / 6 * (y - t)^3)) t
+      rw [bernsteinOp_sub n f, bernsteinOp_add, bernsteinOp_add, bernsteinOp_add,
+        bernsteinOp_const, bernsteinOp_smul n (f' t), bernsteinOp_smul n (f'' t / 2),
+        bernsteinOp_smul n (f''' t / 6), h1, h2]
+      dsimp only [R, g]
+      ring
     rw [hR_eq]
     have hterm1 : |(f''' t / 6) *
         ∑ k ∈ rg (n + 1), ((k : ℝ) / n - t) ^ 3 * bs n k t| ≤
@@ -1011,22 +947,9 @@ theorem booleanSum2_c31_bound (f f' f'' f''' : ℝ → ℝ) (M₂ M₃ L₃ : �
             (f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
               f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)) *
             bs n k t|
-          ≤ ∑ k ∈ rg (n + 1),
-              |(f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
-                f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)) *
-              bs n k t| := Finset.abs_sum_le_sum_abs _ _
-        _ = ∑ k ∈ rg (n + 1),
-              |f ((k : ℝ) / n) - (f t + f' t * ((k : ℝ) / n - t) +
-                f'' t / 2 * ((k : ℝ) / n - t) ^ 2 + f''' t / 6 * ((k : ℝ) / n - t) ^ 3)| *
-              bs n k t := by
-              refine Finset.sum_congr rfl fun k _ => ?_
-              rw [abs_mul, abs_of_nonneg (bernsteinBasis_nonneg ht)]
-        _ ≤ ∑ k ∈ rg (n + 1),
-              (L₃ / 24 * ((k : ℝ) / n - t) ^ 4) * bs n k t := by
-              refine Finset.sum_le_sum fun k hk => ?_
-              exact mul_le_mul_of_nonneg_right
-                (taylor3_rem hL₃ hd1 hd2 hd3 hlip3 ht (grid_mem_Icc hn hk))
-                (bernsteinBasis_nonneg ht)
+          ≤ ∑ k ∈ rg (n + 1), (L₃ / 24 * ((k : ℝ) / n - t) ^ 4) * bs n k t := by
+              apply bernstein_majorant ht
+              exact fun k hk => taylor3_rem hL₃ hd1 hd2 hd3 hlip3 ht (grid_mem_Icc hn hk)
         _ = L₃ / 24 * ∑ k ∈ rg (n + 1),
               ((k : ℝ) / n - t) ^ 4 * bs n k t := by
               rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun k _ => by ring
@@ -1122,66 +1045,9 @@ theorem quadratic_comparison (n : ℕ) (x : ℝ) (hn : 1 ≤ n) :
 
 end BooleanSumAndQuadratic
 
-theorem main :
-    (∀ (n : ℕ) (x : ℝ), 1 ≤ n → x ∈ ic (0 : ℝ) 1 →
-      bernsteinOp n (fun _ => 1) x = 1 ∧
-      (∀ k : ℕ, 0 ≤ bs n k x) ∧
-      (∀ (h : ℝ → ℝ) (M : ℝ), 0 ≤ M → (∀ y ∈ ic (0 : ℝ) 1, |h y| ≤ M) →
-        |bernsteinOp n h x| ≤ M) ∧
-      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) * bs n k x = 0) ∧
-      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x =
-        x * (1 - x) / n) ∧
-      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 2 * bs n k x ≤
-        1 / (4 * (n : ℝ))) ∧
-      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x =
-        x * (1 - x) * (1 - 2 * x) / (n : ℝ) ^ 2) ∧
-      (|∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 3 * bs n k x| ≤
-        1 / (8 * (n : ℝ) ^ 2)) ∧
-      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x =
-        3 * x ^ 2 * (1 - x) ^ 2 / (n : ℝ) ^ 2 +
-          x * (1 - x) * (1 - 6 * x * (1 - x)) / (n : ℝ) ^ 3) ∧
-      (∑ k ∈ rg (n + 1), ((k : ℝ) / n - x) ^ 4 * bs n k x ≤
-        3 / (16 * (n : ℝ) ^ 2))) ∧
-    (∀ (f : ℝ → ℝ) (n : ℕ) (x : ℝ),
-      ContinuousOn f (ic (0 : ℝ) 1) → 1 ≤ n → x ∈ ic (0 : ℝ) 1 →
-      |bernsteinOp n f x - f x| ≤ (5 / 4 : ℝ) * modCont f (1 / Real.sqrt n)) ∧
-    (∀ (f : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ),
-      0 ≤ L → (∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f v - f u| ≤ L * |v - u|) →
-      1 ≤ n → x ∈ ic (0 : ℝ) 1 →
-      |bernsteinOp n f x - f x| ≤ L / (2 * Real.sqrt n)) ∧
-    (∀ (f f' : ℝ → ℝ) (L : ℝ) (n : ℕ) (x : ℝ),
-      0 ≤ L →
-      (∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t) →
-      (∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f' v - f' u| ≤ L * |v - u|) →
-      1 ≤ n → x ∈ ic (0 : ℝ) 1 →
-      |bernsteinOp n f x - f x| ≤ L / (8 * (n : ℝ))) ∧
-    (∀ (f : ℝ → ℝ) (n : ℕ) (x : ℝ),
-      booleanSum2 n f x =
-        bernsteinPoly n (fun k => 2 * f ((k : ℝ) / n) - bernsteinOp n f ((k : ℝ) / n)) x) ∧
-    (∀ (f f' f'' f''' : ℝ → ℝ) (M₂ M₃ L₃ : ℝ) (n : ℕ) (x : ℝ),
-      0 ≤ M₂ → 0 ≤ M₃ → 0 ≤ L₃ →
-      (∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f (f' t) (ic (0 : ℝ) 1) t) →
-      (∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f' (f'' t) (ic (0 : ℝ) 1) t) →
-      (∀ t ∈ ic (0 : ℝ) 1, HasDerivWithinAt f'' (f''' t) (ic (0 : ℝ) 1) t) →
-      (∀ t ∈ ic (0 : ℝ) 1, |f'' t| ≤ M₂) →
-      (∀ t ∈ ic (0 : ℝ) 1, |f''' t| ≤ M₃) →
-      (∀ u ∈ ic (0 : ℝ) 1, ∀ v ∈ ic (0 : ℝ) 1, |f''' v - f''' u| ≤ L₃ * |v - u|) →
-      1 ≤ n → x ∈ ic (0 : ℝ) 1 →
-      |booleanSum2 n f x - f x| ≤
-        M₂ / (8 * (n : ℝ) ^ 2) + M₃ / (6 * (n : ℝ) ^ 2) + L₃ / (32 * (n : ℝ) ^ 2)) ∧
-    (∀ (n : ℕ) (x : ℝ), 1 ≤ n →
-      bernsteinOp n (fun t => t ^ 2) x - x ^ 2 = x * (1 - x) / (n : ℝ) ∧
-      booleanSum2 n (fun t => t ^ 2) x - x ^ 2 = x * (1 - x) / (n : ℝ) ^ 2 ∧
-      |bernsteinOp n (fun t => t ^ 2) (1 / 2) - (1 / 2 : ℝ) ^ 2| = 1 / (4 * (n : ℝ)) ∧
-      |booleanSum2 n (fun t => t ^ 2) (1 / 2) - (1 / 2 : ℝ) ^ 2| = 1 / (4 * (n : ℝ) ^ 2)) :=
-  ⟨part1_moments,
-   popoviciu_bound,
-   lipschitz_bound,
-   c11_bound,
-   booleanSum2_bernsteinPoly,
-   booleanSum2_c31_bound,
-   quadratic_comparison⟩
-
 end MO442057Proof
 
-theorem OMA.solution : type_of% @OMA.S_mo_442057.main := @MO442057Proof.main
+open MO442057Proof in
+theorem OMA.solution : type_of% @OMA.S_mo_442057.main :=
+  ⟨part1_moments, popoviciu_bound, lipschitz_bound, c11_bound,
+   booleanSum2_bernsteinPoly, booleanSum2_c31_bound, quadratic_comparison⟩

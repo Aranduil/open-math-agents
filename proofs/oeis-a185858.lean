@@ -1,200 +1,123 @@
 import OMAStatements.S_oeis_a185858
 
-open OMA.S_oeis_a185858 PowerSeries
+-- Adapted from the existing transfer-matrix proof.
+open OMA.S_oeis_a185858 Finset PowerSeries
+private abbrev R := Fin 3 → Fin 2
+private def wt (r : R) := (r 0).val + (r 1).val + (r 2).val
+private abbrev Edge (r s : R) := wt r ≠ wt s
 
-private abbrev Row := Fin 3 → Fin 2
+private abbrev Walk {n : ℕ} (x : Fin (n+1) → R) :=
+  ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
--- Only vertical neighbours exist (one subblock per band of three rows).
-private def VV (n : ℕ) (A : Fin (n + 2) → Row) : Prop :=
-  ∀ i, i + 1 < n → trace A i 0 ≠ trace A (i + 1) 0
+private def count (n : ℕ) (f : R → ℕ) :=
+  ∑ x : Fin (n+1) → R, if Walk x then f (x 0) else 0
 
-private noncomputable instance (n : ℕ) : DecidablePred (VV n) := Classical.decPred _
+private def P (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
 
-private theorem valid_iff (n : ℕ) (A : Fin (n + 2) → Row) : valid n A ↔ VV n A := by
-  constructor
-  · intro h i hi
-    exact h ⟨i, by omega⟩ 0 ⟨i + 1, hi⟩ 0 (Or.inr ⟨rfl, Or.inl rfl⟩)
-  · intro h i j i' j' hn
-    have := i.isLt; have := i'.isLt; have := j.isLt; have := j'.isLt
-    have hj : (j : ℕ) = 0 := by omega
-    have hj' : (j' : ℕ) = 0 := by omega
-    rw [hj, hj']
-    rcases hn with ⟨_, h1 | h1⟩ | ⟨_, h1 | h1⟩
+-- Removing the first row transfers its weight to the next.
+private lemma step (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (P f) := by
+  unfold count
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  change (∑ r : R, if Walk (Fin.cons r x : Fin (n+2) → R) then f r else 0) = _
+  have e (r : R) : Walk (Fin.cons r x : Fin (n+2) → R) ↔ Edge r (x 0) ∧ Walk x := by
+    simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
+      ← Fin.succ_castSucc, Fin.cons_succ]
+  by_cases h : Walk x
+  · simp only [e,iff_true_intro h,and_true,if_true,P]
+  · simp only [e,h,and_false,if_false,sum_const_zero]
+
+private lemma single (f : R → ℕ) : count 0 f = ∑ s, f s := by
+  unfold count
+  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp [Walk]
+
+
+-- Shift each column cyclically by its index. The diagonals become rows
+-- and the two unused bits of each column become two arbitrary rows.
+private lemma total (n : ℕ) : a (n+1) = count n 1 / 2 := by
+  let d (j : Fin 3) : Fin (n+3) := ⟨j,by omega⟩
+  let E : (Fin (n+3) → R) ≃ (Fin (n+3) → R) :=
+    ⟨fun x i j => x (i - d j) j, fun x i j => x (i + d j) j,
+     fun _ => by simp,fun _ => by simp⟩
+  let F : R × R × (Fin (n+1) → R) ≃ (Fin (n+3) → R) :=
+    (Equiv.prodCongr (Equiv.refl R) (Fin.snocEquiv _)) |>.trans ((Fin.snocEquiv _).trans E)
+  have h (p : R × R × (Fin (n+1) → R)) (i : Fin (n+1)) :
+      trace (F p) i 0 = wt (p.2.2 i) := by
+    have g (j : Fin 3) : entry (F p) (i.val+j.val) j = (p.2.2 i j).val := by
+      rw [entry,dif_pos (by omega)]
+      have hd : (⟨i.val+j.val,by omega⟩ : Fin (n+3)) = i.castSucc.castSucc + d j :=
+        Fin.ext (Fin.val_add_eq_of_add_lt (a:=i.castSucc.castSucc) (b:=d j) (by change i.val+j.val<n+3; omega)).symm
+      simp [F,E,hd]
+    exact congrArg₂ Nat.add (congrArg₂ Nat.add (g 0) (g 1)) (g 2)
+  have v (p : R × R × (Fin (n+1) → R)) : valid (n+1) (F p) ↔ Walk p.2.2 := by
+    refine ⟨fun g i => ?_,fun g i j k l hne => ?_⟩
+    · have t := g i.castSucc 0 i.succ 0 (Or.inr ⟨rfl,Or.inl rfl⟩)
+      simpa only [Fin.val_zero,h] using t
+    rw [show j.val=0 by omega,show l.val=0 by omega,h,h]
+    have w (b c : Fin (n+1)) (e : b.val+1=c.val) : Edge (p.2.2 b) (p.2.2 c) := by
+      let r : Fin n := ⟨b,by omega⟩
+      rw [show c=r.succ from Fin.ext e.symm]
+      exact g r
+    rcases hne with hne|⟨_,e|e⟩
     · omega
-    · omega
-    · rw [← h1]; exact h i (by omega)
-    · rw [← h1]; exact (h i' (by omega)).symm
-
-
--- Rotate each column so that each original diagonal becomes one row.
-private def offset (n : ℕ) (j : Fin 3) : Fin (n+2) := ⟨j.val%(n+2), Nat.mod_lt _ (by omega)⟩
-
-private def rot (n : ℕ) : (Fin (n+2) → Row) ≃ (Fin (n+2) → Row) where
-  toFun A i j := A (i+offset n j) j
-  invFun A i j := A (i-offset n j) j
-  left_inv A := by funext i j; simp
-  right_inv A := by funext i j; simp
-
-private def weight (x : Row) : Fin 4 :=
-  ⟨(x 0).val+(x 1).val+(x 2).val, by omega⟩
-
-private theorem diag {n : ℕ} (A : Fin (n+2) → Row) (i : ℕ) (hi : i < n) :
-    trace A i 0 = (weight (rot n A ⟨i, by omega⟩)).val := by
-  have shift (j : Fin 3) : rot n A ⟨i, by omega⟩ j =
-      A ⟨i+j.val, by omega⟩ j := by
-    change A (⟨i, by omega⟩ + offset n j) j = _
-    congr 1
-    apply Fin.ext
-    simp [Fin.val_add, offset, Nat.mod_eq_of_lt (by omega : j.val < n+2),
-      Nat.mod_eq_of_lt (by omega : i+j.val < n+2)]
-  simp only [weight, trace, entry]
-  rw [shift, shift, shift, dif_pos (by omega), dif_pos (by omega), dif_pos (by omega)]
-  rfl
-
--- The two unused rows account for the 64 empty continuations.
-private def ok (n p : ℕ) (A : Fin (n+2) → Row) : Prop :=
-  (0 < n → p ≠ (weight (A 0)).val) ∧
-  ∀ i : ℕ, ∀ h : i+1 < n, (weight (A ⟨i,by omega⟩)).val ≠
-    (weight (A ⟨i+1,by omega⟩)).val
-
-private noncomputable instance (n p : ℕ) : DecidablePred (ok n p) := Classical.decPred _
-private noncomputable def G (n p : ℕ) := (Finset.univ.filter (ok n p)).card
-
-private theorem card_eq (n : ℕ) : a n = G n 4 / 128 := by
-  have h (A) : valid n A ↔ ok n 4 (rot n A) := by
-    rw [valid_iff]
-    unfold VV ok
-    have low : 4 ≠ (weight (rot n A 0)).val := by omega
-    rw [and_iff_right (fun _ => low)]
-    apply forall_congr'
-    intro i
-    apply forall_congr'
-    intro hi
-    rw [diag _ _ (by omega), diag _ _ hi]
-  unfold a G
-  congr 1
-  exact Finset.card_equiv (rot n) (by intro A; simp [h])
-
-private theorem ok_cons (m p : ℕ) (r : Row) (A : Fin (m+2) → Row) :
-    ok (m+1) p (Fin.cons r A) ↔ p ≠ (weight r).val ∧ ok m (weight r).val A := by
-  unfold ok
-  simp only [Nat.succ_pos, true_implies, Fin.cons_zero]
-  apply and_congr_right
-  intro _
-  constructor
-  · intro h
-    exact ⟨fun hm => by simpa using h 0 (by omega), fun i hi => h (i+1) (by omega)⟩
-  · rintro ⟨h0,h⟩ (_|i) hi
-    · simpa using h0 (by omega)
-    · exact h i (by omega)
-
-private theorem card_cons {α : Type} [Fintype α] [DecidableEq α] (n : ℕ)
-    (P : (Fin (n + 1) → α) → Prop) [DecidablePred P] :
-    (Finset.univ.filter P).card =
-      ∑ c : α, (Finset.univ.filter fun y : Fin n → α => P (Fin.cons c y)).card := by
-  simp only [Finset.card_filter]
-  rw [← (Fin.consEquiv fun _ => α).sum_comp, Fintype.sum_prod_type]
-  simp [Fin.consEquiv]
-  simp only [Finset.card_filter]
-  congr! 3
-
-
--- A binary triple has weights 0,1,2,3 with multiplicities 1,3,3,1.
-private theorem weighted (f : ℕ → ℕ) :
-    (∑ r : Row, f (weight r).val) = f 0+3*f 1+3*f 2+f 3 := by
-  have mult : ∀ i : Fin 4,
-      (Finset.univ.filter (fun r => weight r = i)).card = ![1,3,3,1] i := by decide +kernel
-  rw [← Finset.sum_fiberwise Finset.univ weight]
-  have fiber (i) : (∑ r ∈ Finset.univ.filter (fun r => weight r = i), f (weight r).val) =
-      ![1,3,3,1] i * f i.val := by
-    rw [Finset.sum_congr rfl (g := fun _ => f i.val)
-      (fun r hr => by rw [(Finset.mem_filter.mp hr).2]), Finset.sum_const, mult, smul_eq_mul]
-  simp_rw [fiber]
-  simp [Fin.sum_univ_succ]
-  ring
-
-private theorem start (p : ℕ) : G 0 p = 64 := by
-  have e : ok 0 p = fun _ => True := by ext; simp [ok]
-  norm_num [G, e, Row, Fintype.card_fun]
-
-private theorem step (n p : ℕ) : G (n+1) p =
-    (if p = 0 then 0 else G n 0) + 3*(if p = 1 then 0 else G n 1) +
-    3*(if p = 2 then 0 else G n 2) + (if p = 3 then 0 else G n 3) := by
-  rw [← weighted (fun j => if p = j then 0 else G n j)]
-  unfold G
-  rw [card_cons (n+2)]
-  refine Finset.sum_congr rfl fun r _ => ?_
-  split_ifs with h
-  · rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
-    exact fun A _ ha => ((ok_cons n p r A).mp ha).1 h
-  · congr 1
-    ext A
-    simp [ok_cons, h]
-
-private theorem recG (m : ℕ) : G (m+3) 4 = 4*G (m+2) 4 + 9*G (m+1) 4 := by
-  simp [step]
-  ring
-
-private theorem a1 : a 1 = 4 := by norm_num [card_eq, step, start]
-private theorem a2 : a 2 = 22 := by norm_num [card_eq, step, start]
-
-private theorem a_rec (m : ℕ) : a (m+3) = 4*a (m+2)+9*a (m+1) := by
-  have dvd : 128 ∣ G (m+1) 4 ∧ 128 ∣ G (m+2) 4 := by
-    induction m with
-    | zero => norm_num [step, start]
-    | succ m ih =>
-      refine ⟨ih.2,?_⟩
-      rw [recG]
-      exact Nat.dvd_add (ih.2.mul_left _) (ih.1.mul_left _)
-  rw [card_eq, card_eq, card_eq, recG]
+    · exact w i k e
+    · exact (w k i e).symm
+  rw [a,card_filter,← F.sum_comp]
+  simp only [v,Fintype.sum_prod_type]
+  change (∑ _ : R, ∑ _ : R, count n 1) / 128 = _
+  simp only [sum_const,card_univ,smul_eq_mul,Fintype.card_fun,Fintype.card_fin]
   omega
 
-private theorem gf :
-    (1 - 4 * X - 9 * X ^ 2) * mk (fun n => if n = 0 then 0 else (a n : ℤ)) =
-      (2 * X * (2 + 3 * X) : PowerSeries ℤ) := by
+private lemma recN (n : ℕ) : count (n+2) 1 = 4*count (n+1) 1 + 9*count n 1 := by
+  have h : ∀ r ∈ (univ : Finset R), P (P 1) r = 4 * P 1 r + 9 := by decide +kernel
+  simp only [step]
+  simp only [count,mul_sum,←sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · simpa using h (x 0) (mem_univ _)
+  · simp
 
-  ext n
-  rcases n with _|_|_|n <;>
-    simp [← map_ofNat C, -eq_intCast, sub_mul, mul_add, mul_assoc, pow_succ,
-      coeff_X, a1, a2, a_rec]
-
-private noncomputable def R (n : ℕ) : ℝ :=
-  ((2 - Real.sqrt 13) ^ n * (-4 + Real.sqrt 13) + (2 + Real.sqrt 13) ^ n * (4 + Real.sqrt 13)) /
-    (3 * Real.sqrt 13)
-
-private theorem R_rec (j : ℕ) : R (j + 2) = 4 * R (j + 1) + 9 * R j := by
-  have hs : Real.sqrt 13 ^ 2 = 13 := Real.sq_sqrt (by norm_num)
-  have step : ∀ x : ℝ, x ^ 2 = 4 * x + 9 → x ^ (j + 2) = 4 * x ^ (j + 1) + 9 * x ^ j :=
-    fun x h => by linear_combination x ^ j * h
-  have h1 := step (2 - Real.sqrt 13) (by linear_combination hs)
-  have h2 := step (2 + Real.sqrt 13) (by linear_combination hs)
-  unfold R
-  rw [h1, h2]
-  ring
-
-private theorem R_base (k : ℕ) (c : ℝ) (hc : (2 - Real.sqrt 13) ^ k * (-4 + Real.sqrt 13) +
-    (2 + Real.sqrt 13) ^ k * (4 + Real.sqrt 13) = c * Real.sqrt 13) : R k = c / 3 := by
-  have h5 : Real.sqrt 13 ≠ 0 := by positivity
-  rw [R, hc]
-  field_simp
-
-private theorem closed (m : ℕ) : (a (m + 1) : ℝ) = R (m + 1) ∧ (a (m + 2) : ℝ) = R (m + 2) := by
-  have hs : Real.sqrt 13 ^ 2 = 13 := Real.sq_sqrt (by norm_num)
-  induction m with
-  | zero =>
-    refine ⟨?_, ?_⟩
-    · rw [a1, R_base 1 12 (by linear_combination 0 * hs)]; norm_num
-    · rw [a2, R_base 2 66 (by linear_combination (2 * Real.sqrt 13) * hs)]; norm_num
-  | succ m ih =>
-    obtain ⟨h1, h2⟩ := ih
-    refine ⟨h2, ?_⟩
-    have hr : (a (m + 3) : ℝ) = 4 * (a (m + 2) : ℝ) + 9 * (a (m + 1) : ℝ) := by
-      exact_mod_cast a_rec m
-    rw [show m + 1 + 2 = m + 1 + 2 from rfl, R_rec (m + 1), show m + 1 + 1 = m + 2 by ring,
-      show m + 1 + 2 = m + 3 by ring, hr, h1, h2]
+private lemma scale (f y : ℕ → ℕ) (t : ∀ n, f (n+1) = y n / 2)
+    (b : ∀ n, y (n+2) = 4*y (n+1)+9*y n) (u : y 0=8) (v : y 1=44) :
+    f 1=4 ∧ f 2=22 ∧ ∀ n, f (n+3)=4*f (n+2)+9*f (n+1) := by
+  have v1 : f 1=4 := by rw [t 0,u]
+  have v2 : f 2=22 := by rw [t 1,v]
+  have h (n : ℕ) : y n = 2*f (n+1) := by
+    induction n using Nat.twoStepInduction with
+    | zero => rw [v1,u]
+    | one => rw [v2,v]
+    | more n h g => rw [t]; have := b n; omega
+  have r (n) : f (n+3) = 4*f (n+2)+9*f (n+1) := by
+    have e := b n
+    simp only [h,Nat.add_assoc,Nat.reduceAdd] at e
+    omega
+  exact ⟨v1,v2,r⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a185858.main := by
-  refine ⟨gf, fun n hn => ?_⟩
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  rw [(closed m).1, R]
-
+  have u : count 0 1 = 8 := by rw [single]; decide +kernel
+  have v : count 1 1 = 44 := by rw [step,single]; decide +kernel
+  obtain ⟨v1,v2,r⟩ := scale a (fun n => count n 1) total recN u v
+  clear u v
+  generalize a = f at *
+  constructor
+  · ring_nf
+    ext (_|_|_|n) <;>
+      simp [-eq_intCast,←map_ofNat C,coeff_X_pow,coeff_X,coeff_X_pow_mul',v1,v2] <;> try norm_num
+    have := r n
+    simp only [Nat.add_assoc,Nat.reduceAdd] at *
+    omega
+  rintro (_|n) hn
+  · omega
+  clear hn
+  rw [eq_div_iff (by positivity)]
+  have hs : Real.sqrt 13 ^ 2 = 13 := Real.sq_sqrt (by norm_num)
+  induction n using Nat.twoStepInduction with
+  | zero => rw [v1]; push_cast; ring
+  | one => rw [v2]; push_cast; linear_combination (-2*√13)*hs
+  | more n h k =>
+    have e := congrArg (Nat.cast : ℕ → ℝ) (r n)
+    push_cast at e
+    simp only [Nat.add_assoc,Nat.reduceAdd] at h k ⊢
+    linear_combination 3*√13*e + 4*k + 9*h -
+      ((2-√13)^(n+1)*(-4+√13)+(2+√13)^(n+1)*(4+√13))*hs

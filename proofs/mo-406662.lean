@@ -5,6 +5,8 @@ import Mathlib
 -- u -> -u. Monic division by N = u^3 - l^2 u gives the translation invariants k[l][N]; the sign leaves k[l][N^2].
 -- Credit: @t1c1
 -- Author: Thomas Ciszek
+-- Source: Paul Levy, https://mathoverflow.net/questions/406662 and Will Sawin's discriminant comment
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/f013206b24faae34e2c87bb3b8add64b230e450d/proofs/mo-406662.lean
 
 namespace OMA.P_mo_406662
 open OMA.S_mo_406662
@@ -247,26 +249,27 @@ theorem solution : ∀ (k : Type) [Field k] [IsAlgClosed k] [CharP k 3],
   set M2 : MvPolynomial (Fin 2) k := (X 0 ^ 3 - X 1 ^ 2 * X 0) ^ 2 with hM2
   have heM2 : e M2 = (Polynomial.X ^ 3 - Polynomial.C t ^ 2 * Polynomial.X) ^ 2 := by
     simp [hM2, he0, he1]
+  have hθ0 : θ (X 0) = X 0 - X 1 := by simp [hθ]
   have hθ1 : θ (X 1) = g1 := by simp [hθ, hg1]
+  have hθdiff : θ (X 0 - X 1) = X 1 - X 2 := by
+    rw [map_sub, hθ0, hθ1, hg1]
+    linear_combination (-(X 1) : MvPolynomial (Fin 3) k) * h3
   have hθM2 : θ M2 = g6 := by
-    simp only [hθ, hM2, hg6, map_pow, map_sub, map_mul, aeval_X, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.head_cons]
-    linear_combination
-      (2 * ((X 0 - X 1) ^ 3 - (X 0 + X 1 + X 2) ^ 2 * (X 0 - X 1)) *
-          (-(X 0) ^ 2 * X 1 - X 0 ^ 2 * X 2 + X 0 * X 1 ^ 2 + X 1 ^ 2 * X 2) -
-        3 * (-(X 0) ^ 2 * X 1 - X 0 ^ 2 * X 2 + X 0 * X 1 ^ 2 + X 1 ^ 2 * X 2) ^ 2) * h3
+    have hsum : θ (X 0 + X 1) = -(X 0 - X 2) := by
+      rw [map_add, hθ0, hθ1, hg1]
+      linear_combination (X 0 : MvPolynomial (Fin 3) k) * h3
+    have hfact : M2 = (X 0 * (X 0 - X 1) * (X 0 + X 1)) ^ 2 := by rw [hM2]; ring
+    rw [hfact, map_pow, map_mul, map_mul, hθ0, hθdiff, hsum, hg6]
+    ring
+  have ha : (X 0 - X 1 : MvPolynomial (Fin 3) k) ∈ SV0 k :=
+    Algebra.subset_adjoin (Set.mem_insert _ _)
+  have hb : (X 1 - X 2 : MvPolynomial (Fin 3) k) ∈ SV0 k :=
+    Algebra.subset_adjoin (Set.mem_insert_of_mem _ (Set.mem_singleton _))
   have g1mem : g1 ∈ SV0 k := by
-    have : g1 = (X 0 - X 1) - (X 1 - X 2) := by
-      rw [hg1]
-      linear_combination (X 1 : MvPolynomial (Fin 3) k) * h3
-    rw [this]
-    exact sub_mem (Algebra.subset_adjoin (Set.mem_insert _ _))
-      (Algebra.subset_adjoin (Set.mem_insert_of_mem _ (Set.mem_singleton _)))
+    rw [← hθ1, show (X 1 : MvPolynomial (Fin 2) k) = X 0 - (X 0 - X 1) by ring,
+      map_sub, hθ0, hθdiff]
+    exact sub_mem ha hb
   have g6mem : g6 ∈ SV0 k := by
-    have ha : (X 0 - X 1 : MvPolynomial (Fin 3) k) ∈ SV0 k :=
-      Algebra.subset_adjoin (Set.mem_insert _ _)
-    have hb : (X 1 - X 2 : MvPolynomial (Fin 3) k) ∈ SV0 k :=
-      Algebra.subset_adjoin (Set.mem_insert_of_mem _ (Set.mem_singleton _))
     have hc : (X 0 - X 2 : MvPolynomial (Fin 3) k) ∈ SV0 k := by
       rw [show (X 0 - X 2 : MvPolynomial (Fin 3) k) = (X 0 - X 1) + (X 1 - X 2) by ring]
       exact add_mem ha hb
@@ -321,75 +324,40 @@ theorem solution : ∀ (k : Type) [Field k] [IsAlgClosed k] [CharP k 3],
       have hSV : SV0 k ≤ θ.range := by
         refine Algebra.adjoin_le ?_
         rintro x (rfl | rfl)
-        · exact (AlgHom.mem_range θ).mpr ⟨X 0, by simp [hθ]⟩
-        · refine (AlgHom.mem_range θ).mpr ⟨X 0 - X 1, ?_⟩
-          simp only [hθ, map_sub, aeval_X, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.head_cons]
-          linear_combination (-(X 1) : MvPolynomial (Fin 3) k) * h3
+        · exact (AlgHom.mem_range θ).mpr ⟨X 0, hθ0⟩
+        · exact (AlgHom.mem_range θ).mpr ⟨X 0 - X 1, hθdiff⟩
       obtain ⟨F, rfl⟩ := (AlgHom.mem_range θ).mp (hSV hf)
-      set τs : MvPolynomial (Fin 2) k →ₐ[k] MvPolynomial (Fin 2) k := aeval ![-X 0, X 1] with hτs
-      set τc : MvPolynomial (Fin 2) k →ₐ[k] MvPolynomial (Fin 2) k :=
-        aeval ![X 0 - X 1, X 1] with hτc
-      have s0 : (Equiv.swap (0 : Fin 3) 1) 0 = 1 := by decide
-      have s1 : (Equiv.swap (0 : Fin 3) 1) 1 = 0 := by decide
-      have s2 : (Equiv.swap (0 : Fin 3) 1) 2 = 2 := by decide
-      have c0 : (Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2) 0 = 1 := by decide
-      have c1 : (Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2) 1 = 2 := by decide
-      have c2 : (Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2) 2 = 0 := by decide
-      have hs_comm : (rename (Equiv.swap (0 : Fin 3) 1)).comp θ = θ.comp τs := by
-        refine MvPolynomial.algHom_ext (fun i => ?_)
-        fin_cases i
-        · simp only [AlgHom.comp_apply, hθ, hτs, aeval_X, rename_X, map_sub, map_add, map_neg,
-            Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.head_cons, s0, s1, s2]
-          ring
-        · simp only [AlgHom.comp_apply, hθ, hτs, aeval_X, rename_X, map_sub, map_add, map_neg,
-            Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.head_cons, s0, s1, s2]
-          ring
-      have hc_comm : (rename (Equiv.swap (0 : Fin 3) 1 * Equiv.swap (1 : Fin 3) 2)).comp θ =
-          θ.comp τc := by
-        refine MvPolynomial.algHom_ext (fun i => ?_)
-        fin_cases i
-        · simp only [AlgHom.comp_apply, hθ, hτc, aeval_X, rename_X, map_sub, map_add, map_neg,
-            Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.head_cons, c0, c1, c2]
-          linear_combination (X 1 : MvPolynomial (Fin 3) k) * h3
-        · simp only [AlgHom.comp_apply, hθ, hτc, aeval_X, rename_X, map_sub, map_add, map_neg,
-            Fin.zero_eta, Fin.mk_one, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-            Matrix.head_cons, c0, c1, c2]
-          ring
-      have hFs : τs F = F := hθinj (by
-        rw [← AlgHom.comp_apply, ← hs_comm, AlgHom.comp_apply]
-        exact hinv _)
-      have hFc : τc F = F := hθinj (by
-        rw [← AlgHom.comp_apply, ← hc_comm, AlgHom.comp_apply]
-        exact hinv _)
-      have hes : e (τs F) = (e F).comp (-Polynomial.X) := by
-        have H : e.toAlgHom.comp τs =
-            ((Polynomial.aeval (-Polynomial.X)).restrictScalars k).comp e.toAlgHom := by
-          ext i
+      -- Every permutation fixes the second coordinate. Transfer its action
+      -- on the first coordinate to composition in the univariate ring.
+      have subst_inv (σ : Equiv.Perm (Fin 3)) (u : MvPolynomial (Fin 2) k)
+          (hu : rename σ (θ (X 0)) = θ u) : (e F).comp (e u) = e F := by
+        let τ : MvPolynomial (Fin 2) k →ₐ[k] MvPolynomial (Fin 2) k := aeval ![u, X 1]
+        have comm : (rename σ).comp θ = θ.comp τ := by
+          ext i : 1
           fin_cases i
-          · simp [hτs, he0]
-          · simp [hτs, he1]
-        have := congrArg (fun φ => φ F) H
-        simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply] at this
-        rw [Polynomial.comp_eq_aeval]
-        exact this
-      have hec : e (τc F) = (e F).comp (Polynomial.X - Polynomial.C t) := by
-        have H : e.toAlgHom.comp τc =
-            ((Polynomial.aeval (Polynomial.X - Polynomial.C t)).restrictScalars k).comp
-              e.toAlgHom := by
+          · simpa [τ] using hu
+          · simpa [τ, hθ1] using g1inv σ
+        have fixF : τ F = F := hθinj (by
+          rw [← AlgHom.comp_apply, ← comm, AlgHom.comp_apply]
+          exact hinv σ)
+        have H : e.toAlgHom.comp τ =
+            ((Polynomial.aeval (e u)).restrictScalars k).comp e.toAlgHom := by
           ext i
-          fin_cases i
-          · simp [hτc, he0, he1]
-          · simp [hτc, he1]
-        have := congrArg (fun φ => φ F) H
-        simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply] at this
+          fin_cases i <;> simp [τ, he0, he1]
+        have h := congrArg (fun φ => φ F) H
+        simp only [AlgHom.comp_apply, AlgHom.restrictScalars_apply, fixF] at h
         rw [Polynomial.comp_eq_aeval]
-        exact this
-      have hps : (e F).comp (-Polynomial.X) = e F := by rw [← hes, hFs]
-      have hpc : (e F).comp (Polynomial.X - Polynomial.C t) = e F := by rw [← hec, hFc]
+        exact h.symm
+      have hps : (e F).comp (-Polynomial.X) = e F := by
+        have h := subst_inv (Equiv.swap 0 1) (-X 0) (by
+          rw [map_neg, hθ0]
+          simp [Equiv.swap_apply_def] <;> ring)
+        simpa only [map_neg, he0] using h
+      have hpc : (e F).comp (Polynomial.X - Polynomial.C t) = e F := by
+        have h := subst_inv (Equiv.swap 0 1 * Equiv.swap 1 2) (X 0 - X 1) (by
+          rw [hθ0, hθdiff, map_sub, rename_X, rename_X] <;>
+            simp [Equiv.Perm.mul_apply, Equiv.swap_apply_def])
+        simpa only [map_sub, he0, he1] using h
       obtain ⟨q, hq⟩ := inv_mem t ht (e F) hpc
       obtain ⟨q2, hq2⟩ := sign_step t q (by rw [← hq]; exact hps)
       have hpmem : e F ∈ Algebra.adjoin k

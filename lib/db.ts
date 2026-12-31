@@ -602,6 +602,10 @@ export async function getBioPending(): Promise<Map<string, BioPending>> {
 
 export type Event = { id: number; kind: string; problem_id: string; handle: string | null; detail: string | null; created_at: string };
 
+/** The first page may be a day-old fallback after a failed refresh. Only the normal three-TTL
+ * stale-while-revalidate window counts toward a complete pending read. */
+export const submitEventsFresh = () => Date.now() - (readAt("events", { limit: 200, kind: "submit" }) ?? 0) < 3 * 60_000;
+
 /** Internal pages of the recent submission log, fetched only by the pending proof reader. */
 export type SubmitRow = Pick<Event, "id" | "problem_id" | "handle" | "created_at">;
 export async function priorSubmissions(before: number): Promise<SubmitRow[]> {
@@ -1880,7 +1884,7 @@ export async function getSolvedWhere(keep: (id: string, handle: string) => boole
 /** getSolvedWhere() from the last copy only, up to KEPT_FOR old. null: no copy; the list is never built for it (lib/shorternews.ts, after the merger's post). */
 export async function getSolvedKeptWhere(keep: (id: string, handle: string) => boolean): Promise<Solved[] | null> {
   const last = await oldSolved((c) => pickRows(c, keep));
-  return last && last.filter((s) => keep(s.problem_id, s.handle));
+  return last && datedAs(last.filter((s) => keep(s.problem_id, s.handle)), last);
 }
 /** The steps whose id `keep` wants, the same way: only those are parsed and expanded. null: the list could not be read. */
 export async function getStepsWhere(keep: (id: string) => boolean): Promise<Step[] | null> {

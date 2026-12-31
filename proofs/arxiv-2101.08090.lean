@@ -6,9 +6,7 @@ open Matrix
 theorem OMA.solution : type_of% @OMA.S_arxiv_2101_08090.main := by
   intro n N hsymm _ _ _ hdiv K hK i
   obtain ⟨w, hw⟩ := hdiv (Pi.single i (1 : ℤ))
-  have hN_symm : ∀ j k, N k j = N j k := fun j k => by
-    have h := congr_fun (congr_fun hsymm k) j
-    simpa [Matrix.transpose_apply] using h.symm
+  have hN_symm (j k : Fin n) : N k j = N j k := congr_fun (congr_fun hsymm j) k
   have hw_dot : w ⬝ᵥ (N *ᵥ w) = 2 * w i := by
     rw [hw]
     simp [dotProduct, Pi.single_apply, mul_comm]
@@ -28,25 +26,19 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2101_08090.main := by
   have hsum_f : (∑ j : Fin n, ∑ k : Fin n, f j k) =
       (∑ j : Fin n, f j j) + 2 * (∑ j : Fin n, ∑ k : Fin n, if j < k then f j k else 0) := by
     have h1 : (∑ j : Fin n, ∑ k : Fin n, f j k) =
-        (∑ j : Fin n, ∑ k : Fin n, if j = k then f j j else 0) +
-        (∑ j : Fin n, ∑ k : Fin n, if j < k then f j k else 0) +
-        (∑ j : Fin n, ∑ k : Fin n, if k < j then f j k else 0) := by
-      have h0 : (∑ j : Fin n, ∑ k : Fin n, f j k) =
-          ∑ j : Fin n, ∑ k : Fin n,
-            ((if j = k then f j j else 0) + (if j < k then f j k else 0) +
-              (if k < j then f j k else 0)) :=
+        (∑ j : Fin n, f j j) + (∑ j : Fin n, ∑ k : Fin n, if j < k then f j k else 0) +
+        (∑ j : Fin n, ∑ k : Fin n, if k < j then f j k else 0) := calc
+      _ = ∑ j : Fin n, ∑ k : Fin n,
+        ((if j = k then f j j else 0) + (if j < k then f j k else 0) +
+          (if k < j then f j k else 0)) :=
         Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun k _ => hf_split j k
-      rw [h0]
-      simp only [Finset.sum_add_distrib]
-    have hdiag : (∑ j : Fin n, ∑ k : Fin n, if j = k then f j j else 0) = ∑ j : Fin n, f j j := by
-      refine Finset.sum_congr rfl fun j _ => ?_
-      simp
+      _ = _ := by simp [Finset.sum_add_distrib]
     have hoff : (∑ j : Fin n, ∑ k : Fin n, if k < j then f j k else 0) =
         ∑ j : Fin n, ∑ k : Fin n, if j < k then f j k else 0 := by
       rw [Finset.sum_comm]
       refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => ?_
       rw [hf_symm j k]
-    rw [h1, hdiag, hoff]
+    rw [h1, hoff]
     ring
   have hdot_eq : w ⬝ᵥ (N *ᵥ w) = ∑ j : Fin n, ∑ k : Fin n, f j k := by
     simp [dotProduct, Matrix.mulVec, f, Finset.mul_sum, mul_assoc]
@@ -54,20 +46,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2101_08090.main := by
     have heven_diff : Even (∑ j : Fin n, (f j j - N j j * w j)) := by
       refine Finset.sum_induction _ (fun x => Even x) (fun _ _ ha hb => ha.add hb) ⟨0, rfl⟩ ?_
       intro j _
-      have hsq : Even (w j * w j - w j) := by
-        rcases Int.even_or_odd (w j) with ⟨m, hm⟩ | ⟨m, hm⟩
-        · refine ⟨m * (2 * m - 1), ?_⟩
-          rw [hm]
-          ring
-        · refine ⟨(2 * m + 1) * m, ?_⟩
-          rw [hm]
-          ring
-      rcases hsq with ⟨m, hm⟩
-      refine ⟨N j j * m, ?_⟩
-      have hdiff : f j j - N j j * w j = N j j * (w j * w j - w j) := by
-        dsimp [f]
-        ring
-      rw [hdiff, hm]
+      convert (Int.even_mul_pred_self (w j)).mul_left (N j j) using 1
+      dsimp [f]
       ring
     have heven_f : Even (∑ j : Fin n, f j j) := by
       have hsum_even : Even (w ⬝ᵥ (N *ᵥ w)) := ⟨w i, by rw [hw_dot]; ring⟩
@@ -119,10 +99,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2101_08090.main := by
       refine Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun j _ => ?_
       rw [hN_symm j k]
       ring
-    have h3 : ∀ k : Fin n, (∑ j : Fin n, (N k j : ℚ) * K j) = ((-N k k - 2 : ℤ) : ℚ) := by
-      intro k
-      have hk := congr_fun hK k
-      simpa [Matrix.mulVec, dotProduct] using hk
+    have h3 (k : Fin n) : (∑ j : Fin n, (N k j : ℚ) * K j) = ((-N k k - 2 : ℤ) : ℚ) :=
+      congr_fun hK k
     rw [h1, h2]
     simp_rw [h3]
     push_cast

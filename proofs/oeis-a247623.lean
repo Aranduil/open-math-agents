@@ -19,13 +19,12 @@ private lemma ground (n : ℕ) : count (n+1) 0=count n 1 := by
 
 private lemma above0 (h : ℕ) : count 1 (h+1)=count 0 h+count 0 (h+2) := by
   change ((paths (0+1) (h+1)).card:ℚ)=_
-  rw [paths]; simp only [union_empty,card_union_of_disjoint (distinct_tags .up .down (by decide) (paths 0 h) (paths 0 (h+2))),
-    card_map,count,Nat.cast_add]
+  rw [paths,union_empty,card_union_of_disjoint (distinct_tags _ _ (by decide) _ _)]
+  simp [count]
 
 private lemma above (n h : ℕ) : count (n+2) (h+1)=count (n+1) h+count (n+1) (h+2)+count n (h+1) := by
-  change ((paths ((n+1)+1) (h+1)).card:ℚ)=_
-  rw [paths]
-  rw [card_union_of_disjoint (disjoint_union_left.mpr ⟨distinct_tags _ _ (by decide) _ _,distinct_tags _ _ (by decide) _ _⟩),
+  unfold count
+  rw [paths, card_union_of_disjoint (disjoint_union_left.mpr ⟨distinct_tags _ _ (by decide) _ _,distinct_tags _ _ (by decide) _ _⟩),
     card_union_of_disjoint (distinct_tags _ _ (by decide) _ _)]
   simp [count]
 
@@ -44,14 +43,10 @@ private noncomputable def W (h : ℕ) : S := K*Z^h
 
 private lemma square_eq : E=1+(E+E*E)*X^2 := by
   ext n; rw [map_add,coeff_mul_X_pow']
-  cases n with
-  | zero => norm_num [E,ce,coeff_one]
-  | succ n =>
-    cases n with
-    | zero => norm_num [E,ce,coeff_one]
-    | succ n =>
-      simp only [coeff_one,if_neg (by omega : n+2≠0),if_pos (by omega : 2≤n+2),
-        show n+2-2=n by omega,zero_add,map_add,coeff_mul,E,coeff_mk]
+  match n with
+  | 0 | 1 => norm_num [E,ce,coeff_one]
+  | n+2 =>
+      simp [coeff_one,coeff_mul,E]
       rw [ce,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
         Fin.sum_univ_eq_sum_range (fun i ↦ ce i*ce (n-i)) (n+1)]
 
@@ -63,21 +58,14 @@ private lemma K_eq : K*(1-X*Z)=1 :=
 private lemma F_eq : F*(1-Z)=K := by
   rw [F,mul_assoc,PowerSeries.inv_mul_cancel _ (by simp [Z]),mul_one]
 private lemma full : (1-X*Z)*(1-Z)*F=1 := by
-  calc
-    _ = (F*(1-Z))*(1-X*Z) := by ring
-    _ = 1 := by rw [F_eq,K_eq]
+  rw [mul_assoc, mul_comm (1-Z), F_eq, mul_comm, K_eq]
 
 private lemma wzero : W 0=1+W 1*X := by
-  dsimp [W]; simp only [pow_zero,pow_one,mul_one]
+  simp [W]
   linear_combination K_eq
 
 private lemma wpos (h : ℕ) : W (h+1)=(W h+W (h+2))*X+W (h+1)*X^2 := by
   dsimp only [W]; linear_combination K*Z^h*Z_eq
-
-private lemma shift1 (f : S) (n : ℕ) :
-    coeff (n+1) (f*X)=coeff n f := by simp
-private lemma shift2 (f : S) (n : ℕ) :
-    coeff (n+2) (f*X^2)=coeff n f := by simp
 
 private theorem row (n : ℕ) (h : ℕ) : coeff n (W h)=count n h := by
   induction n using Nat.strong_induction_on generalizing h with
@@ -85,15 +73,11 @@ private theorem row (n : ℕ) (h : ℕ) : coeff n (W h)=count n h := by
     match n,h with
     | 0,0 => rw [wzero,count0]; simp
     | 0,h+1 => rw [wpos,count0]; simp
-    | n+1,0 =>
-      rw [wzero,map_add,shift1,ground,ih n (by omega) 1]
-      simp [coeff_one]
-    | 1,h+1 =>
-      rw [wpos,map_add,shift1,map_add,coeff_mul_X_pow',if_neg (by decide),above0,
-        ih 0 (by decide) h,ih 0 (by decide) (h+2),add_zero]
+    | n+1,0 => rw [wzero,ground]; simp [coeff_one,ih n (by omega)]
+    | 1,h+1 => rw [wpos,above0]; simp only [map_add,coeff_succ_mul_X,coeff_mul_X_pow',if_neg (by decide : ¬ 2 ≤ 1),ih 0 (by omega),add_zero]
     | n+2,h+1 =>
-      rw [wpos,map_add,shift1,shift2,map_add,above,ih (n+1) (by omega) h,
-        ih (n+1) (by omega) (h+2),ih n (by omega) (h+1)]
+      rw [wpos,above]
+      simp [ih (n+1) (by omega),ih n (by omega)]
 
 private lemma geometric (k : ℕ) : F=(∑ h ∈ range k, W h)+F*Z^k := by
   induction k with
@@ -105,7 +89,7 @@ private lemma geometric (k : ℕ) : F=(∑ h ∈ range k, W h)+F*Z^k := by
 private theorem F_coeff (n : ℕ) : coeff n F=(a n:ℚ) := by
   have H := congrArg (coeff n) (geometric (n+1))
   have T : coeff n (F*Z^(n+1))=0 := by
-    rw [Z,mul_pow,show F*(X^(n+1)*E^(n+1))=(F*E^(n+1))*X^(n+1) by ring,coeff_mul_X_pow',if_neg (by omega)]
+    rw [Z,mul_pow,mul_left_comm,coeff_X_pow_mul',if_neg (by omega)]
   simpa only [map_add,map_sum,T,add_zero,row,count,a,Nat.cast_sum] using H
 
 

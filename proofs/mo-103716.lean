@@ -1,164 +1,151 @@
 import OMAStatements.S_mo_103716
+import Mathlib
 
 open Filter Topology
 
-private lemma aux_pow_bound (k : ℕ) (hk : 6 ≤ k) : 4 * k + 5 ≤ 2 ^ k := by
-  induction k, hk using Nat.le_induction with
-  | base => norm_num
-  | succ k hk ih =>
-    have h16 : 4 ≤ 2 ^ k := le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num) hk)
-    calc 4 * (k + 1) + 5 = (4 * k + 5) + 4 := by ring
-      _ ≤ 2 ^ k + 2 ^ k := Nat.add_le_add ih h16
-      _ = 2 ^ (k + 1) := by ring
+namespace OMA.S_mo_103716.Aux
 
-private lemma nat_necklace_bound (p : ℕ) (hp : 12 ≤ p) :
-    4 * (∑ d ∈ p.divisors, Nat.totient d * 2 ^ (p / d)) ≤ 6 * (2 ^ p - 1) := by
+lemma poly_le (m : ℕ) (hm : 11 ≤ m) : 5 * (2 * m + 1) ^ 2 ≤ 2 ^ (m + 1) := by
+  induction m, hm using Nat.le_induction with
+  | base => norm_num
+  | succ m hm ih =>
+    rw [pow_succ 2 (m + 1)]; nlinarith
+
+lemma poly_p (p : ℕ) (hp : 22 ≤ p) : 5 * p ^ 2 ≤ 2 * 2 ^ (p / 2) := by
+  have h := poly_le (p / 2) (by omega)
+  have h2 : p ≤ 2 * (p / 2) + 1 := by omega
+  calc 5 * p ^ 2 ≤ 5 * (2 * (p / 2) + 1) ^ 2 := by gcongr
+    _ ≤ 2 ^ (p / 2 + 1) := h
+    _ = 2 * 2 ^ (p / 2) := by ring
+
+lemma sum_bound (p : ℕ) (hp : 22 ≤ p) :
+    (∑ d ∈ p.divisors, (Nat.totient d : ℝ) * (2 : ℝ) ^ (p / d)) * 5 ≤ 7 * 2 ^ p := by
   have hp0 : 0 < p := by omega
-  have h1mem : 1 ∈ p.divisors := Nat.one_mem_divisors.mpr hp0.ne'
-  have hsplit : ∑ d ∈ p.divisors, Nat.totient d * 2 ^ (p / d) =
-      2 ^ p + ∑ d ∈ p.divisors.erase 1, Nat.totient d * 2 ^ (p / d) := by
-    rw [← Finset.add_sum_erase _ _ h1mem]
-    simp
-  have hsum_le : ∑ d ∈ p.divisors.erase 1, Nat.totient d * 2 ^ (p / d) ≤ p * 2 ^ (p / 2) := by
-    calc ∑ d ∈ p.divisors.erase 1, Nat.totient d * 2 ^ (p / d)
-        ≤ ∑ d ∈ p.divisors.erase 1, Nat.totient d * 2 ^ (p / 2) := by
+  have h1 : (1 : ℕ) ∈ p.divisors := by simp [hp0.ne']
+  rw [← Finset.add_sum_erase _ _ h1]
+  have hrest : ∑ d ∈ p.divisors.erase 1, (Nat.totient d : ℝ) * (2 : ℝ) ^ (p / d)
+      ≤ (p * p : ℕ) * (2 : ℝ) ^ (p / 2) := by
+    calc _ ≤ ∑ d ∈ p.divisors.erase 1, ((p : ℕ) : ℝ) * (2 : ℝ) ^ (p / 2) := by
           apply Finset.sum_le_sum
           intro d hd
-          apply Nat.mul_le_mul_left
-          apply Nat.pow_le_pow_right (by norm_num)
-          have hd_mem := Finset.mem_erase.mp hd
-          have hd_pos : 0 < d := Nat.pos_of_mem_divisors hd_mem.2
+          have hd1 := Finset.ne_of_mem_erase hd
+          have hdd := Nat.dvd_of_mem_divisors (Finset.mem_of_mem_erase hd)
+          have hd0 : 0 < d := Nat.pos_of_dvd_of_pos hdd hp0
           have hd2 : 2 ≤ d := by omega
-          exact Nat.div_le_div_left hd2 (by norm_num)
-      _ = (∑ d ∈ p.divisors.erase 1, Nat.totient d) * 2 ^ (p / 2) := by
-          rw [← Finset.sum_mul]
-      _ ≤ (∑ d ∈ p.divisors, Nat.totient d) * 2 ^ (p / 2) := by
-          apply Nat.mul_le_mul_right
-          exact Finset.sum_le_sum_of_subset (Finset.erase_subset 1 p.divisors)
-      _ = p * 2 ^ (p / 2) := by rw [Nat.sum_totient]
-  have hhk : 6 ≤ p / 2 := by omega
-  have haux := aux_pow_bound (p / 2) hhk
-  have hp_le : 2 * p + 3 ≤ 2 ^ (p / 2) := by omega
-  have hpow2 : 2 * p * 2 ^ (p / 2) + 3 ≤ 2 ^ p := by
-    have h1 : 2 * p * 2 ^ (p / 2) + 3 ≤ (2 * p + 3) * 2 ^ (p / 2) := by
-      have hpos : 1 ≤ 2 ^ (p / 2) := Nat.one_le_pow _ _ (by norm_num)
-      nlinarith
-    have h2 : (2 * p + 3) * 2 ^ (p / 2) ≤ 2 ^ (p / 2) * 2 ^ (p / 2) :=
-      Nat.mul_le_mul_right _ hp_le
-    have h3 : 2 ^ (p / 2) * 2 ^ (p / 2) ≤ 2 ^ p := by
-      rw [← pow_add]
-      exact Nat.pow_le_pow_right (by norm_num) (by omega)
-    omega
-  have h2p1 : 1 ≤ 2 ^ p := Nat.one_le_pow _ _ (by norm_num)
-  have h2c : 2 * (p * 2 ^ (p / 2)) = 2 * p * 2 ^ (p / 2) := by ring
-  omega
+          have ht : (Nat.totient d : ℝ) ≤ p := by
+            exact_mod_cast (Nat.totient_le d).trans (Nat.le_of_dvd hp0 hdd)
+          have hpw : (2 : ℝ) ^ (p / d) ≤ 2 ^ (p / 2) :=
+            pow_le_pow_right₀ (by norm_num) (Nat.div_le_div_left hd2 (by norm_num))
+          exact mul_le_mul ht hpw (by positivity) (by positivity)
+      _ = ((p.divisors.erase 1).card : ℝ) * (p * 2 ^ (p / 2)) := by
+          rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ (p : ℝ) * (p * 2 ^ (p / 2)) := by
+          gcongr
+          exact_mod_cast (Finset.card_erase_le).trans (Nat.card_divisors_le_self p)
+      _ = _ := by push_cast; ring
+  have hq : (5 : ℝ) * p ^ 2 ≤ 2 * 2 ^ (p / 2) := by exact_mod_cast poly_p p hp
+  have hpow : (2 : ℝ) ^ (p / 2) * 2 ^ (p / 2) ≤ 2 ^ p := by
+    rw [← pow_add]; exact pow_le_pow_right₀ (by norm_num) (by omega)
+  simp only [Nat.totient_one, Nat.div_one, Nat.cast_one, one_mul]
+  have hpos : (0 : ℝ) < 2 ^ (p / 2) := by positivity
+  push_cast at hrest
+  nlinarith [mul_le_mul_of_nonneg_left hq hpos.le]
 
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_103716.main) := by
-  intro hmain
-  have h2 := hmain 2 (by norm_num)
-  let f : ℕ → ℝ := fun n =>
-    (∏ p ∈ Finset.Icc 1 n, OMA.S_mo_103716.N p 2) /
-      ((2 : ℝ) ^ n / (n.factorial : ℝ) *
-        ∏ p ∈ Finset.Icc 1 n, (1 - (2 : ℝ) ^ p) / (1 - (2 : ℝ)))
-  have hfactor_pos : ∀ p : ℕ, 1 ≤ p → 0 < (1 - (2 : ℝ) ^ p) / (1 - (2 : ℝ)) := by
-    intro p hp
-    have hp1 : (1 : ℝ) < (2 : ℝ) ^ p := by
-      exact_mod_cast (show 1 < 2 ^ p from Nat.one_lt_pow (by omega) (by norm_num))
-    have : (1 - (2 : ℝ) ^ p) / (1 - (2 : ℝ)) = (2 : ℝ) ^ p - 1 := by ring
-    linarith
-  have hN_nonneg : ∀ p : ℕ, 0 ≤ OMA.S_mo_103716.N p 2 := by
-    intro p
-    unfold OMA.S_mo_103716.N
+end OMA.S_mo_103716.Aux
+
+namespace OMA.S_mo_103716.Aux
+
+lemma N_pos (p : ℕ) (hp : 0 < p) : 0 < OMA.S_mo_103716.N p 2 := by
+  unfold OMA.S_mo_103716.N
+  apply mul_pos (by positivity)
+  apply Finset.sum_pos
+  · intro d hd
+    have : 0 < d := Nat.pos_of_mem_divisors hd
+    have := Nat.totient_pos.2 this
     positivity
-  have hf_nonneg : ∀ n : ℕ, 0 ≤ f n := by
+  · exact ⟨1, by simp [hp.ne']⟩
+
+lemma ratio_step (n : ℕ) (hn : 21 ≤ n) :
+    OMA.S_mo_103716.N (n + 1) 2 * (n + 1) ≤ 7 / 5 * 2 ^ (n + 1) := by
+  have h := sum_bound (n + 1) (by omega)
+  unfold OMA.S_mo_103716.N
+  have : (0:ℝ) < n + 1 := by positivity
+  push_cast at h ⊢
+  rw [one_div, inv_mul_eq_div, div_mul_cancel₀ _ this.ne']
+  linarith
+
+end OMA.S_mo_103716.Aux
+
+open OMA.S_mo_103716 OMA.S_mo_103716.Aux in
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_103716.main) := by
+  intro H
+  have H2 := H 2 le_rfl
+  set r : ℕ → ℝ := fun n => (∏ p ∈ Finset.Icc 1 n, N p 2) /
+        (((2:ℕ) : ℝ) ^ n / (n.factorial : ℝ) *
+          ∏ p ∈ Finset.Icc 1 n, (1 - ((2:ℕ) : ℝ) ^ p) / (1 - ((2:ℕ) : ℝ))) with hr
+  have rpos : ∀ n, 0 < r n := by
     intro n
-    dsimp [f]
-    apply div_nonneg
-    · exact Finset.prod_nonneg fun p _ => hN_nonneg p
-    · apply mul_nonneg
-      · positivity
-      · exact Finset.prod_nonneg fun p hp => (hfactor_pos p (Finset.mem_Icc.mp hp).1).le
-  have hf_succ : ∀ n : ℕ,
-      f (n + 1) = f n * (((n + 1 : ℝ) * OMA.S_mo_103716.N (n + 1) 2) /
-        (2 * ((2 : ℝ) ^ (n + 1) - 1))) := by
-    intro n
-    dsimp [f]
-    have hprod1 : ∏ p ∈ Finset.Icc 1 (n + 1), OMA.S_mo_103716.N p 2 =
-        (∏ p ∈ Finset.Icc 1 n, OMA.S_mo_103716.N p 2) * OMA.S_mo_103716.N (n + 1) 2 :=
-      Finset.prod_Icc_succ_top (by omega) _
-    have hprod2 : ∏ p ∈ Finset.Icc 1 (n + 1), (1 - (2 : ℝ) ^ p) / (1 - (2 : ℝ)) =
-        (∏ p ∈ Finset.Icc 1 n, (1 - (2 : ℝ) ^ p) / (1 - (2 : ℝ))) *
-          ((1 - (2 : ℝ) ^ (n + 1)) / (1 - (2 : ℝ))) :=
-      Finset.prod_Icc_succ_top (by omega) _
-    have hden_ne : (∏ p ∈ Finset.Icc 1 n, (1 - (2 : ℝ) ^ p) / (1 - (2 : ℝ))) ≠ 0 := by
-      apply Finset.prod_ne_zero_iff.mpr
+    simp only [hr]
+    apply div_pos
+    · exact Finset.prod_pos fun p hp => N_pos p (Finset.mem_Icc.1 hp).1
+    · apply mul_pos (by positivity)
+      apply Finset.prod_pos
       intro p hp
-      exact (hfactor_pos p (Finset.mem_Icc.mp hp).1).ne'
-    have hfac_ne : (n.factorial : ℝ) ≠ 0 := by positivity
-    have h2n_ne : (2 : ℝ) ^ n ≠ 0 := by positivity
-    have hn1_ne : (n + 1 : ℝ) ≠ 0 := by positivity
-    have h2n1_pos : 0 < (2 : ℝ) ^ (n + 1) - 1 := by
-      have : (1 : ℝ) < (2 : ℝ) ^ (n + 1) := by
-        exact_mod_cast (show 1 < 2 ^ (n + 1) from Nat.one_lt_pow (by omega) (by norm_num))
+      have : (1:ℝ) < 2 ^ p := one_lt_pow₀ (by norm_num) (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hp).1)
+      push_cast
+      apply div_pos_of_neg_of_neg <;> linarith
+  have rstep : ∀ n, r (n + 1) = r n * (N (n + 1) 2 * (n + 1) / (2 * (2 ^ (n + 1) - 1))) := by
+    intro n
+    simp only [hr]
+    rw [Finset.prod_Icc_succ_top (by omega), Finset.prod_Icc_succ_top (by omega), Nat.factorial_succ]
+    have h1 : (0:ℝ) < 2 ^ (n + 1) - 1 := by
+      have : (1:ℝ) < 2 ^ (n + 1) := one_lt_pow₀ (by norm_num) (by omega)
       linarith
-    have h2n1_ne : (2 : ℝ) ^ (n + 1) - 1 ≠ 0 := h2n1_pos.ne'
-    have hrew : (1 - (2 : ℝ) ^ (n + 1)) / (1 - (2 : ℝ)) = (2 : ℝ) ^ (n + 1) - 1 := by ring
-    rw [hprod1, hprod2, hrew]
-    have hpow_succ : (2 : ℝ) ^ (n + 1) = 2 * (2 : ℝ) ^ n := by ring
-    have hfact_succ : ((n + 1).factorial : ℝ) = (n + 1 : ℝ) * (n.factorial : ℝ) := by
-      exact_mod_cast Nat.factorial_succ n
-    rw [hpow_succ, hfact_succ]
+    have h2 : (0:ℝ) < (n:ℝ) + 1 := by positivity
+    have hf : (0:ℝ) < (n.factorial : ℝ) := by exact_mod_cast n.factorial_pos
+    have hP : (0:ℝ) < ∏ p ∈ Finset.Icc 1 n, ((1:ℝ) - ((2:ℕ):ℝ) ^ p) / (1 - ((2:ℕ):ℝ)) := by
+      apply Finset.prod_pos
+      intro p hp
+      have : (1:ℝ) < 2 ^ p := one_lt_pow₀ (by norm_num) (Nat.one_le_iff_ne_zero.1 (Finset.mem_Icc.1 hp).1)
+      push_cast
+      apply div_pos_of_neg_of_neg <;> linarith
+    have hd : (1 - ((2:ℕ):ℝ) ^ (n + 1)) / (1 - ((2:ℕ):ℝ)) = 2 ^ (n + 1) - 1 := by
+      push_cast; rw [div_eq_iff (by norm_num)]; ring
+    rw [hd]
+    push_cast
+    have hP' : (0:ℝ) < ∏ p ∈ Finset.Icc 1 n, ((1:ℝ) - 2 ^ p) / (1 - 2) := by
+      simpa using hP
     field_simp
-  have hratio : ∀ p : ℕ, 12 ≤ p →
-      ((p : ℝ) * OMA.S_mo_103716.N p 2) / (2 * ((2 : ℝ) ^ p - 1)) ≤ 3 / 4 := by
-    intro p hp
-    have hp0 : (p : ℝ) ≠ 0 := by positivity
-    have hN : (p : ℝ) * OMA.S_mo_103716.N p 2 =
-        ∑ d ∈ p.divisors, (Nat.totient d : ℝ) * (2 : ℝ) ^ (p / d) := by
-      unfold OMA.S_mo_103716.N
-      field_simp
-      norm_num
-    have hbound : 4 * ((p : ℝ) * OMA.S_mo_103716.N p 2) ≤ 6 * ((2 : ℝ) ^ p - 1) := by
-      rw [hN]
-      have h1 : (1 : ℕ) ≤ 2 ^ p := Nat.one_le_pow _ _ (by norm_num)
-      have hnat := nat_necklace_bound p hp
-      have hreal : (4 : ℝ) * (∑ d ∈ p.divisors, (Nat.totient d : ℝ) * (2 : ℝ) ^ (p / d)) ≤
-          6 * ((2 : ℝ) ^ p - 1) := by
-        have hcast : ((4 * (∑ d ∈ p.divisors, Nat.totient d * 2 ^ (p / d)) : ℕ) : ℝ) ≤
-            ((6 * (2 ^ p - 1) : ℕ) : ℝ) := by exact_mod_cast hnat
-        push_cast [h1] at hcast
-        exact hcast
-      exact hreal
-    have hpos : 0 < 2 * ((2 : ℝ) ^ p - 1) := by
-      have : (1 : ℝ) < (2 : ℝ) ^ p := by
-        exact_mod_cast (show 1 < 2 ^ p from Nat.one_lt_pow (by omega) (by norm_num))
+    ring
+  have rle : ∀ n, 21 ≤ n → r (n + 1) ≤ 4 / 5 * r n := by
+    intro n hn
+    rw [rstep]
+    have h1 : (0:ℝ) < 2 ^ (n + 1) - 1 := by
+      have : (1:ℝ) < 2 ^ (n + 1) := one_lt_pow₀ (by norm_num) (by omega)
       linarith
-    rw [div_le_iff₀ hpos]
-    linarith
-  have hf_step : ∀ k : ℕ, f (11 + k) ≤ (3 / 4 : ℝ) ^ k * f 11 := by
+    have hs := ratio_step n hn
+    have h32 : (32:ℝ) ≤ 2 ^ (n + 1) := by
+      calc (32:ℝ) = 2 ^ 5 := by norm_num
+        _ ≤ 2 ^ (n + 1) := pow_le_pow_right₀ (by norm_num) (by omega)
+    have : N (n + 1) 2 * (n + 1) / (2 * (2 ^ (n + 1) - 1)) ≤ 4 / 5 := by
+      rw [div_le_iff₀ (by positivity)]
+      nlinarith
+    nlinarith [rpos n]
+  have hbound : ∀ k, r (21 + k) ≤ r 21 * (4 / 5) ^ k := by
     intro k
     induction k with
     | zero => simp
     | succ k ih =>
-      have h12 : 12 ≤ 11 + k + 1 := by omega
-      have hr : ((↑(11 + k) + 1) * OMA.S_mo_103716.N (11 + k + 1) 2) /
-          (2 * ((2 : ℝ) ^ (11 + k + 1) - 1)) ≤ 3 / 4 := by
-        simpa [Nat.cast_add] using hratio (11 + k + 1) h12
-      have hle : f (11 + k + 1) ≤ (3 / 4 : ℝ) * f (11 + k) := by
-        rw [hf_succ (11 + k)]
-        have := mul_le_mul_of_nonneg_left hr (hf_nonneg (11 + k))
-        exact this.trans_eq (mul_comm _ _)
-      calc f (11 + (k + 1)) = f (11 + k + 1) := by rw [Nat.add_assoc]
-        _ ≤ (3 / 4 : ℝ) * f (11 + k) := hle
-        _ ≤ (3 / 4 : ℝ) * ((3 / 4 : ℝ) ^ k * f 11) := by
-            apply mul_le_mul_of_nonneg_left ih (by norm_num)
-        _ = (3 / 4 : ℝ) ^ (k + 1) * f 11 := by ring
-  have ht1 : Tendsto (fun k : ℕ => f (11 + k)) atTop (𝓝 1) := by
-    convert h2.comp (tendsto_add_atTop_nat 11) using 1
-    ext k
-    simp [f, Nat.add_comm]
-  have ht0 : Tendsto (fun k : ℕ => (3 / 4 : ℝ) ^ k * f 11) atTop (𝓝 (0 * f 11)) :=
-    (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)).mul_const (f 11)
-  have hle0 : (1 : ℝ) ≤ 0 * f 11 :=
-    le_of_tendsto_of_tendsto' ht1 ht0 hf_step
-  linarith
+      calc r (21 + (k + 1)) = r (21 + k + 1) := by ring_nf
+        _ ≤ 4 / 5 * r (21 + k) := rle _ (by omega)
+        _ ≤ 4 / 5 * (r 21 * (4 / 5) ^ k) := by gcongr
+        _ = _ := by ring
+  have hlim : Tendsto (fun k : ℕ => r (21 + k)) atTop (𝓝 0) := by
+    have h0 : Tendsto (fun k : ℕ => r 21 * (4 / 5 : ℝ) ^ k) atTop (𝓝 0) := by
+      simpa using (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0:ℝ) ≤ 4 / 5)
+        (by norm_num)).const_mul (r 21)
+    exact squeeze_zero (fun k => (rpos _).le) hbound h0
+  have hlim2 : Tendsto (fun k : ℕ => r (21 + k)) atTop (𝓝 1) :=
+    H2.comp (tendsto_atTop_mono (fun k => by simp only [id]; omega) tendsto_id)
+  have := tendsto_nhds_unique hlim hlim2
+  norm_num at this

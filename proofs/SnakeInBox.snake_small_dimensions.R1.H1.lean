@@ -1,9 +1,10 @@
 import OMAReductions.R_SnakeInBox_snake_small_dimensions_R1
 import Mathlib
+open Equiv (swap)
 
 /-! Decode induced paths by introducing new axes in order of first use. A coordinate
 permutation fixing the previously used axes leaves the whole path history unchanged.
-The induced-path tail and endpoint arguments adapt @dk8827. -/
+The induced-path tail and endpoint arguments adapt . -/
 namespace SixSnake
 open SimpleGraph Finset symmDiff SnakeInBox
 
@@ -11,9 +12,9 @@ variable {V : Type} {G : SimpleGraph V}
 
 private theorem no_neighbors_of_not_mem {a b x : V} (p : G.Walk a b)
     (hx : x ∉ p.support) : p.toSubgraph.neighborSet x = ∅ := by
-  apply Set.eq_empty_iff_forall_notMem.mpr
+  apply Set.eq_empty_iff_forall_notMem.2
   intro y hy
-  exact hx (p.mem_verts_toSubgraph.mp (p.toSubgraph.edge_vert hy))
+  exact hx (p.mem_verts_toSubgraph.1 (p.toSubgraph.edge_vert hy))
 
 private theorem start_neighbors {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
     p.toSubgraph.neighborSet a = if p.Nil then ∅ else {p.snd} := by
@@ -26,20 +27,20 @@ private theorem start_neighbors {a b : V} (p : G.Walk a b) (hp : p.IsPath) :
 private theorem tail_induced {a b c : V} (h : G.Adj a b) (p : G.Walk b c)
     (hp : (Walk.cons h p).IsPath) (hi : (Walk.cons h p).toSubgraph.IsInduced) :
     p.toSubgraph.IsInduced := by
-  have ha := ((Walk.cons_isPath_iff h p).mp hp).2
+  have ha := ((Walk.cons_isPath_iff h p).1 hp).2
   intro x hx y hy hxy
   have hfull : (Walk.cons h p).toSubgraph.Adj x y :=
-    hi ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [p.mem_verts_toSubgraph.mp hx]))
-      ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [p.mem_verts_toSubgraph.mp hy])) hxy
+    hi ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [p.mem_verts_toSubgraph.1 hx]))
+      ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [p.mem_verts_toSubgraph.1 hy])) hxy
   rw [Walk.toSubgraph, Subgraph.sup_adj] at hfull
   refine hfull.resolve_left ?_
-  have hxa : x ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.mp hx)
-  have hya : y ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.mp hy)
+  have hxa : x ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.1 hx)
+  have hya : y ≠ a := fun e => ha (e ▸ p.mem_verts_toSubgraph.1 hy)
   simp [subgraphOfAdj_adj, Sym2.eq, hxa.symm, hya.symm]
 
 private theorem cube_adj {n : ℕ} (a b : Finset (Fin n)) :
     (SnakeInBox.Hypercube n).Adj a b ↔ (a ∆ b).card = 1 := by
-  rw [SnakeInBox.Hypercube, SimpleGraph.fromRel_adj, symmDiff_comm b a, or_self]
+  rw [SnakeInBox.Hypercube, fromRel_adj, symmDiff_comm b a, or_self]
   refine ⟨And.right, fun h => ⟨?_, h⟩⟩
   rintro rfl
   simp at h
@@ -53,7 +54,7 @@ private theorem flipCode : ∀ (v : Vtx) (i : Fin 6),
     code (v ∆ {i}) = code v ^^^ (2^i.val) := by decide +kernel
 
 private theorem codeInj : Function.Injective code := by
-  have decode : ∀ x : Vtx, Finset.univ.filter (fun i : Fin 6 => (code x).testBit i.val) = x := by
+  have decode : ∀ x : Vtx, univ.filter (fun i : Fin 6 => (code x).testBit i.val) = x := by
     decide +kernel
   intro x y h
   rw [← decode x, ← decode y, h]
@@ -73,7 +74,7 @@ private theorem blocks (x y : Vtx) : (star (code x)).testBit (code y) = true ↔
       simp
   · rintro (rfl | h)
     · exact Or.inl rfl
-    · obtain ⟨i,hi⟩ := Finset.card_eq_one.mp h
+    · obtain ⟨i,hi⟩ := card_eq_one.1 h
       refine Or.inr ⟨i,?_⟩
       rw [← flipCode,← hi,symmDiff_symmDiff_cancel_left]
 
@@ -85,23 +86,23 @@ private structure Frame where
 
 private theorem mapDiff (e : Equiv.Perm (Fin 6)) (x y : Vtx) :
     (x ∆ y).map e.toEmbedding = x.map e.toEmbedding ∆ y.map e.toEmbedding := by
-  simp only [Finset.symmDiff_def, Finset.map_union, Finset.map_sdiff]
+  simp only [Finset.symmDiff_def, map_union, Finset.map_sdiff]
 
 private def changeFrame (e : Equiv.Perm (Fin 6)) (f : Frame) : Frame where
   f := f.f.trans ⟨Finset.map e.toEmbedding, Finset.map_injective _⟩
   dist x y := by
     change ((f.f x).map _ ∆ (f.f y).map _).card = _
-    rw [← mapDiff, Finset.card_map, f.dist]
+    rw [← mapDiff, card_map, f.dist]
 
 private theorem normalize (f : Frame) {u : ℕ} {a b : Vtx} (h : (Hypercube 6).Adj a b) :
     ∃ (g : Frame) (i : Fin 6), i.val ≤ u ∧
     (∀ z, Small u (f.f z) → g.f z = f.f z) ∧ g.f b = g.f a ∆ {i} := by
-  obtain ⟨j,hj⟩ := card_eq_one.mp ((f.dist a b).trans ((cube_adj _ _).mp h))
+  obtain ⟨j,hj⟩ := card_eq_one.1 ((f.dist a b).trans ((cube_adj _ _).1 h))
   have hb : f.f b = f.f a ∆ {j} := by rw [← hj, symmDiff_symmDiff_cancel_left]
   by_cases hjlt : j.val ≤ u
   · exact ⟨f,j,hjlt,fun _ _ => rfl,hb⟩
   let i : Fin 6 := ⟨u, by omega⟩
-  let e := Equiv.swap j i
+  let e := swap j i
   refine ⟨changeFrame e f,i,le_rfl,?_,?_⟩
   · intro z hz
     change (f.f z).map e.toEmbedding = f.f z
@@ -113,13 +114,13 @@ private theorem normalize (f : Frame) {u : ℕ} {a b : Vtx} (h : (Hypercube 6).A
         (by intro eq; subst t; change u < u at this; omega)
     constructor
     · intro ht
-      obtain ⟨t,ht,he⟩ := Finset.mem_map.mp ht
+      obtain ⟨t,ht,he⟩ := mem_map.1 ht
       change e t = c at he
       rwa [← he, fixed t ht]
     · intro ht
-      exact Finset.mem_map.mpr ⟨c,ht,fixed c ht⟩
+      exact mem_map.2 ⟨c,ht,fixed c ht⟩
   · change (f.f b).map e.toEmbedding = (f.f a).map e.toEmbedding ∆ {i}
-    rw [hb,mapDiff,Finset.map_singleton]
+    rw [hb,mapDiff,map_singleton]
     simp [e]
 
 private def history (f : Frame) : List Vtx → ℕ
@@ -140,12 +141,12 @@ private theorem clear (f : Frame) {hs : List Vtx} {x : Vtx}
   | nil => simp [history]
   | cons z hs ih =>
     rw [history,Nat.testBit_or,ih (fun y hy => hc y (by simp [hy])),Bool.false_or]
-    apply Bool.eq_false_iff.mpr
+    apply Bool.eq_false_iff.2
     intro ht
-    rcases (blocks _ _).mp ht with he | ha
+    rcases (blocks _ _).1 ht with he | ha
     · exact (hc z (by simp)).1 (f.f.injective he)
     · rw [f.dist] at ha
-      exact (hc z (by simp)).2 ((cube_adj _ _).mpr ha)
+      exact (hc z (by simp)).2 ((cube_adj _ _).2 ha)
 
 -- Number of introduced coordinate axes, current vertex, and closed neighborhoods of past vertices.
 private abbrev State := ℕ × ℕ × ℕ
@@ -160,23 +161,23 @@ private def freeBytes : ℕ → ℕ → ℕ
   | k+1,b => freeByte b + freeBytes k (b >>> 8)
 
 private theorem byteCount (b : ℕ) :
-    freeByte b = ∑ i ∈ Finset.range 8, if b.testBit i then 0 else 1 := by
-  have tab : ∀ v : Fin 256, freeByte v.val = ∑ i ∈ Finset.range 8,
+    freeByte b = ∑ i ∈ range 8, if b.testBit i then 0 else 1 := by
+  have tab : ∀ v : Fin 256, freeByte v.val = ∑ i ∈ range 8,
       if v.val.testBit i then 0 else 1 := by decide +kernel
   let v : Fin 256 := ⟨b%256,Nat.mod_lt _ (by decide)⟩
   calc
     freeByte b = freeByte v.val := by simp [freeByte,v]
-    _ = _ := (tab v).trans (Finset.sum_congr rfl (by
+    _ = _ := (tab v).trans (sum_congr rfl (by
       intro i hi
       change (if (b % 2^8).testBit i then _ else _) = _
-      rw [Nat.testBit_mod_two_pow b 8 i]; simp [Finset.mem_range.mp hi]))
+      rw [Nat.testBit_mod_two_pow b 8 i]; simp [mem_range.1 hi]))
 
 private theorem freeCount (k b : ℕ) : freeBytes k b =
-    ∑ i ∈ Finset.range (8*k), if b.testBit i then 0 else 1 := by
+    ∑ i ∈ range (8*k), if b.testBit i then 0 else 1 := by
   induction k generalizing b with
   | zero => simp [freeBytes]
   | succ k ih =>
-    rw [Nat.mul_succ, Nat.add_comm (8*k), Finset.sum_range_add, freeBytes, byteCount, ih]
+    rw [Nat.mul_succ, Nat.add_comm (8*k), sum_range_add, freeBytes, byteCount, ih]
     simp only [Nat.testBit_shiftRight]
 
 private theorem fits {a b : Vtx} (p : (Hypercube 6).Walk a b) (hp : p.IsPath)
@@ -186,19 +187,19 @@ private theorem fits {a b : Vtx} (p : (Hypercube 6).Walk a b) (hp : p.IsPath)
   have limit : ∀ x : Vtx, code x < 64 := by decide +kernel
   let E := p.support.toFinset.erase a
   have hcard : E.card = p.length := by
-    simp [E,Finset.card_erase_of_mem, List.toFinset_card_of_nodup hp.support_nodup]
-  let A := (Finset.range 64).filter (fun i => (history f hs).testBit i = false)
+    simp [E,card_erase_of_mem, List.toFinset_card_of_nodup hp.support_nodup]
+  let A := (range 64).filter (fun i => (history f hs).testBit i = false)
   have sub : E.image (fun v => code (f.f v)) ⊆ A := by
     intro y hy
-    obtain ⟨v,hv,rfl⟩ := Finset.mem_image.mp hy
-    obtain ⟨hne,hm⟩ := Finset.mem_erase.mp hv
-    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (limit _), clear f (hc v (List.mem_toFinset.mp hm) hne)⟩
-  have hh := Finset.card_le_card sub
-  rw [Finset.card_image_of_injective _ (fun _ _ he => f.f.injective (codeInj he)),hcard] at hh
+    obtain ⟨v,hv,rfl⟩ := mem_image.1 hy
+    obtain ⟨hne,hm⟩ := mem_erase.1 hv
+    exact mem_filter.2 ⟨mem_range.2 (limit _), clear f (hc v (List.mem_toFinset.1 hm) hne)⟩
+  have hh := card_le_card sub
+  rw [card_image_of_injective _ (fun _ _ he => f.f.injective (codeInj he)),hcard] at hh
   convert hh using 1
   rw [freeCount]
-  simp only [A, Finset.card_filter]
-  apply Finset.sum_congr rfl
+  simp only [A, card_filter]
+  apply sum_congr rfl
   intro i _
   cases (history f hs).testBit i <;> decide
 
@@ -217,7 +218,7 @@ private theorem complete {k : ℕ} {a b : Vtx} (p : (Hypercube 6).Walk a b)
     cases p with
     | nil => simp at hk
     | @cons a b c h p =>
-      obtain ⟨hpath, ha⟩ := (Walk.cons_isPath_iff h p).mp hp
+      obtain ⟨hpath, ha⟩ := (Walk.cons_isPath_iff h p).1 hp
       obtain ⟨g,i,hidx,hfix,hflip⟩ := normalize f (u := u) h
       have he (z) (hz : z ∈ a::hs) := hfix z (hu z hz)
       have hstart := he a (by simp)
@@ -227,35 +228,35 @@ private theorem complete {k : ℕ} {a b : Vtx} (p : (Hypercube 6).Walk a b)
       have htail : ∀ x ∈ p.support, x ≠ b → ∀ z ∈ a::hs, z ≠ x ∧ ¬(Hypercube 6).Adj z x := by
         intro x hx hxb z hz
         have hxa : x ≠ a := fun e => ha (e ▸ hx)
-        rcases List.mem_cons.mp hz with hz | hz
+        rcases List.mem_cons.1 hz with hz | hz
         · subst z
           refine ⟨hxa.symm,?_⟩
           intro hax
           have hf := hi (Walk.start_mem_verts_toSubgraph (Walk.cons h p))
-            ((Walk.cons h p).mem_verts_toSubgraph.mpr (by simp [hx])) hax
+            ((Walk.cons h p).mem_verts_toSubgraph.2 (by simp [hx])) hax
           change x ∈ (Walk.cons h p).toSubgraph.neighborSet a at hf
           rw [start_neighbors _ hp] at hf
           exact hxb (by simpa using hf)
         · exact hc x (by simp [hx]) hxa z hz
-      apply Bool.and_eq_true_iff.mpr
+      apply Bool.and_eq_true_iff.2
       refine ⟨decide_eq_true ?_, ?_⟩
       · have bound := fits p hpath g (a::hs) htail
         simp only [history,hhist,hstart] at bound
         exact (show k ≤ p.length by simpa using hk).trans bound
-      apply List.any_eq_true.mpr
+      apply List.any_eq_true.2
       refine ⟨(max u (i.val+1), code (g.f b), history g (a::hs)),?_,?_⟩
-      · apply List.mem_filterMap.mpr
-        refine ⟨i.val, List.mem_range.mpr (lt_min i.isLt (by omega)),?_⟩
+      · apply List.mem_filterMap.2
+        refine ⟨i.val, List.mem_range.2 (lt_min i.isLt (by omega)),?_⟩
         simp only [←hcode, ←hhist, safe, Bool.false_eq_true, if_false, history, hstart]
       apply ih p hpath (tail_induced h p hp hi) (by simpa using hk)
       · intro z hz t ht
-        rcases List.mem_cons.mp hz with hz | hz
+        rcases List.mem_cons.1 hz with hz | hz
         · subst z
           rw [hflip] at ht
-          rcases Finset.mem_union.mp (Finset.symmDiff_subset_union ht) with ht | ht
+          rcases mem_union.1 (symmDiff_subset_union ht) with ht | ht
           · rw [hstart] at ht
             exact (hu a (by simp) t ht).trans_le (le_max_left ..)
-          · have := Finset.mem_singleton.mp ht
+          · have := mem_singleton.1 ht
             subst t
             exact (Nat.lt_succ_self _).trans_le (le_max_right ..)
         · rw [he z hz] at ht
@@ -271,9 +272,9 @@ private theorem cut (h d : ℕ) (s : State) (hp : dfs (d+h) s = true) :
   induction h generalizing s with
   | zero => exact ⟨s,by simp [fringe],hp⟩
   | succ h ih =>
-    obtain ⟨v,hv,hh⟩ := List.any_eq_true.mp (Bool.and_eq_true_iff.mp hp).2
+    obtain ⟨v,hv,hh⟩ := List.any_eq_true.1 (Bool.and_eq_true_iff.1 hp).2
     obtain ⟨t,ht,hd⟩ := ih v hh
-    exact ⟨t,List.mem_flatMap.mpr ⟨v,hv,ht⟩,hd⟩
+    exact ⟨t,List.mem_flatMap.2 ⟨v,hv,ht⟩,hd⟩
 
 -- Partition the eight-edge frontier into groups of four. The coverage equality
 -- and all depth-19 searches are computed by the kernel.
@@ -281,48 +282,51 @@ private def rootState : State := (0,0,0)
 private def group (i : ℕ) := (((fringe 8 rootState).drop (4*i)).take 4)
 private def passed (i : ℕ) := (group i).all fun t => !(dfs 19 t)
 
-private theorem group0 : passed 0 = true := by decide +kernel
-private theorem group1 : passed 1 = true := by decide +kernel
-private theorem group2 : passed 2 = true := by decide +kernel
-private theorem group3 : passed 3 = true := by decide +kernel
-private theorem group4 : passed 4 = true := by decide +kernel
-private theorem group5 : passed 5 = true := by decide +kernel
-private theorem group6 : passed 6 = true := by decide +kernel
-private theorem group7 : passed 7 = true := by decide +kernel
-private theorem group8 : passed 8 = true := by decide +kernel
-private theorem group9 : passed 9 = true := by decide +kernel
-private theorem group10 : passed 10 = true := by decide +kernel
-private theorem group11 : passed 11 = true := by decide +kernel
-private theorem group12 : passed 12 = true := by decide +kernel
-private theorem group13 : passed 13 = true := by decide +kernel
-private theorem group14 : passed 14 = true := by decide +kernel
-private theorem group15 : passed 15 = true := by decide +kernel
-private theorem group16 : passed 16 = true := by decide +kernel
-private theorem group17 : passed 17 = true := by decide +kernel
-private theorem group18 : passed 18 = true := by decide +kernel
-private theorem group19 : passed 19 = true := by decide +kernel
-private theorem group20 : passed 20 = true := by decide +kernel
-private theorem group21 : passed 21 = true := by decide +kernel
-private theorem group22 : passed 22 = true := by decide +kernel
-private theorem group23 : passed 23 = true := by decide +kernel
-private theorem group24 : passed 24 = true := by decide +kernel
-private theorem group25 : passed 25 = true := by decide +kernel
-private theorem group26 : passed 26 = true := by decide +kernel
-private theorem group27 : passed 27 = true := by decide +kernel
-private theorem group28 : passed 28 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : passed ν0 = true := by decide +kernel) :
+    passed ν0 = true := h
+
+private def group0 := ckd1 0
+private def group1 := ckd1 1
+private def group2 := ckd1 2
+private def group3 := ckd1 3
+private def group4 := ckd1 4
+private def group5 := ckd1 5
+private def group6 := ckd1 6
+private def group7 := ckd1 7
+private def group8 := ckd1 8
+private def group9 := ckd1 9
+private def group10 := ckd1 10
+private def group11 := ckd1 11
+private def group12 := ckd1 12
+private def group13 := ckd1 13
+private def group14 := ckd1 14
+private def group15 := ckd1 15
+private def group16 := ckd1 16
+private def group17 := ckd1 17
+private def group18 := ckd1 18
+private def group19 := ckd1 19
+private def group20 := ckd1 20
+private def group21 := ckd1 21
+private def group22 := ckd1 22
+private def group23 := ckd1 23
+private def group24 := ckd1 24
+private def group25 := ckd1 25
+private def group26 := ckd1 26
+private def group27 := ckd1 27
+private def group28 := ckd1 28
 private theorem checked : dfs 27 (0,0,0) = false := by
   have cover : fringe 8 rootState = (List.range 29).flatMap group := by decide +kernel
   have all : (List.range 29).all passed = true := by
     have hr : List.range 29 = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28] := by decide
     rw [hr]
     simp only [List.all_cons,List.all_nil,group0,group1,group2,group3,group4,group5,group6,group7,group8,group9,group10,group11,group12,group13,group14,group15,group16,group17,group18,group19,group20,group21,group22,group23,group24,group25,group26,group27,group28,Bool.true_and]
-  apply Bool.eq_false_iff.mpr
+  apply Bool.eq_false_iff.2
   intro hh
   obtain ⟨t,ht,hd⟩ := cut 8 19 rootState hh
   rw [cover] at ht
-  obtain ⟨i,hi,hit⟩ := List.mem_flatMap.mp ht
-  have ok := List.all_eq_true.mp all i hi
-  simpa [hd] using List.all_eq_true.mp ok t hit
+  obtain ⟨i,hi,hit⟩ := List.mem_flatMap.1 ht
+  have ok := List.all_eq_true.1 all i hi
+  simpa [hd] using List.all_eq_true.1 ok t hit
 
 end SixSnake
 
@@ -332,7 +336,7 @@ theorem OMA.solution : OMA.R_SnakeInBox_snake_small_dimensions_R1.H1 := by
   apply csSup_le'
   rintro k ⟨S,hi,a,b,p,hp,rfl,rfl⟩
   by_contra! h
-  let f : Frame := ⟨⟨fun x => x ∆ a, fun _ _ => symmDiff_left_inj.mp⟩,fun x y => by
+  let f : Frame := ⟨⟨fun x => x ∆ a, fun _ _ => symmDiff_left_inj.1⟩,fun x y => by
     change ((x ∆ a) ∆ (y ∆ a)).card = _
     rw [← symmDiff_assoc, symmDiff_right_comm x a y, symmDiff_symmDiff_cancel_right]⟩
   have hf := complete p hp hi (show 27 ≤ p.length by omega) f 0 [] (by

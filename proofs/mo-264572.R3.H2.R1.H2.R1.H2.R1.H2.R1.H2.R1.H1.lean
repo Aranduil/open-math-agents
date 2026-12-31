@@ -1,163 +1,106 @@
 import OMAReductions.R_mo_264572_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1
+import Mathlib
 
-/-
-按 Apache-2.0 改编。固定底数估计来自 Yin-Kai Yu,
-The base-b irrationality exponent of π is one (arXiv 2612.06532),
-https://github.com/YinkaiYu/pi-base-b-irrationality-exponent at d8a209a.
-插值理论来自 OpenAI, The irrationality exponent of pi is 2,
-https://github.com/openai/math at 3344da59991ed94f9ba711217b29c1d760badfa6.
-Lean 4.33.1 的几何引理沿用 lefttosolve2/open-math-agents 中
-wp-convergence-of-the-flint-hills-series.R1.H1.R2 的公开实现。
-本归约重新组织了依赖，将几何部分推广到逐坐标互异的中心，
-用共同底数带来的行列式整除性处理 10 的幂，并比较反正切与取整间距。
--/
+-- Credit: @bigdegenenergy
 
--- OAI.NumberTheory.PiExponent.Approximation.AdmissibleMatrixInterpolation
-section
-variable {restrictedBase : ℕ}
-
-
-namespace OAI
-
-noncomputable section
-namespace PiExponent.AdmissibleMatrixInterpolation
-open Filter
-open PiNormality.RestrictedComparison AdmissibleBlowupGeometry
-variable {ν : ℝ} (d : FixedData restrictedBase ν)
-
-theorem degreeWeights_eq_matrix (i : Fin (d.m+1)) :
-    (d.interpolationDatum.curveDegreeWeights i : ℝ) =
-      InterpolationMatrix.columnWeights d.w0
-        (MatrixArithmetic.logWeights (finiteDenominators d)) i := by
-  refine Fin.cases ?_ (fun j => ?_) i
-  · rfl
-  · simp only [InterpolationDatum.curveDegreeWeights_succ,
-      PiNormality.RestrictedParameters.Data.interpolationDatum, d.cast_rationalWeight,
-      InterpolationMatrix.columnWeights, Fin.cases_succ,
-      logWeights_eq]
-
-theorem jetWeights_eq_matrix (i : Fin (d.m+1)) :
-    (d.interpolationDatum.curveJetWeights i : ℝ) =
-      InterpolationMatrix.rowWeights d.v0 d.base.theta
-        (MatrixArithmetic.logWeights (finiteDenominators d)) i := by
-  refine Fin.cases ?_ (fun j => ?_) i
-  · rfl
-  · simp only [InterpolationDatum.curveJetWeights_succ, Rat.cast_div,
-      PiNormality.RestrictedParameters.Data.interpolationDatum, d.cast_rationalWeight,
-      InterpolationMatrix.rowWeights, Fin.cases_succ,
-      logWeights_eq]
-
-theorem actual_truncation_weight_bound (i : Fin d.m) :
-    d.interpolationDatum.curveJetWeights i.succ ≤
-      (MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0 i : ℚ) *
-        d.interpolationDatum.curveJetWeights 0 := by
-  have hw : 0 < MatrixArithmetic.logWeights (finiteDenominators d) i := by
-    rw [logWeights_eq]
-    exact zero_lt_one.trans_le (d.x_one_le _)
-  have hF : 1 / (d.base.theta : ℝ) < d.F0 :=
-    (div_lt_div_of_pos_right (by norm_num : (1 : ℝ) < 2) d.base.theta_pos).trans d.F0_large
-  have hceil := Nat.le_ceil
-    (d.F0 * MatrixArithmetic.logWeights (finiteDenominators d) i / (d.v0 : ℝ))
-  have hbound : MatrixArithmetic.logWeights (finiteDenominators d) i / (d.base.theta : ℝ) ≤
-      (MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0 i : ℝ) *
-        (d.v0 : ℝ) := by
-    calc
-      _ = (1 / (d.base.theta : ℝ)) *
-          MatrixArithmetic.logWeights (finiteDenominators d) i := by ring
-      _ ≤ d.F0 * MatrixArithmetic.logWeights (finiteDenominators d) i :=
-        mul_le_mul_of_nonneg_right hF.le hw.le
-      _ ≤ _ := (div_le_iff₀ d.v0_pos).mp hceil
-  have hcast : (d.interpolationDatum.curveJetWeights i.succ : ℝ) ≤
-      (MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0 i : ℝ) *
-        (d.interpolationDatum.curveJetWeights 0 : ℝ) := by
-    change ((d.rationalWeight (i.val + 1) / d.base.theta : ℚ) : ℝ) ≤
-      (MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0 i : ℝ) * (d.v0 : ℝ)
-    simpa only [Rat.cast_div, d.cast_rationalWeight, logWeights_eq] using hbound
-  exact_mod_cast hcast
-
-theorem matrix_degree_of_supportBound (H : ℝ) (P : PiExponentApprox.FramePolynomial d.m)
-    (hP : WeightedSliceDegree.SupportBound (fun i => (d.interpolationDatum.curveDegreeWeights i : ℝ)) H P) :
-    PiExponentApprox.HasWeightedDegreeLE
-      (InterpolationMatrix.columnWeights d.w0
-        (MatrixArithmetic.logWeights (finiteDenominators d))) H P := by
-  intro a ha
-  have h := hP a ha
-  have hw : (fun i => (d.interpolationDatum.curveDegreeWeights i : ℝ)) =
-      InterpolationMatrix.columnWeights d.w0
-        (MatrixArithmetic.logWeights (finiteDenominators d)) :=
-    funext (degreeWeights_eq_matrix d)
-  rw [hw] at h
-  change Finsupp.weight (σ := Fin (d.m+1))
-    (InterpolationMatrix.columnWeights d.w0 (MatrixArithmetic.logWeights (finiteDenominators d))) a ≤ H at h
-  rw [Finsupp.weight_eq_sum] at h
-  simpa only [PiExponentApprox.monomialWeight, nsmul_eq_mul] using h
-
-theorem actualMatrix_surjective_of_formalPackets {α : Type*} (H : ℚ)
-    (P : α → PiExponentApprox.FramePolynomial d.m)
-    (hdegree : ∀ a, WeightedSliceDegree.SupportBound
-      (fun i => (d.interpolationDatum.curveDegreeWeights i : ℝ)) (H : ℝ) (P a))
-    (hpacket : Function.Surjective (fun a => fun j : Fin d.K =>
-      JetGeometry.rationalCoefficientPacket d.interpolationDatum.curveJetWeights H
-        (FormalLogJet.formalJet (d.curveCenters j) (P a)))) :
-    Function.Surjective (actualMatrix d (H : ℝ)).mulVecLin := by
-  apply FormalMatrixBridge.truncatedLogMatrix_surjective_of_formalLog_packets
-    d.K d.w0 d.v0 d.base.theta
-    (MatrixArithmetic.logWeights (finiteDenominators d)) H
-    d.w0_pos (fun i => ?_) d.interpolationDatum.curveJetWeights d.interpolationDatum.curveJetWeights_pos
-    (jetWeights_eq_matrix d)
-    (MatrixArithmetic.rationalCenters (finiteNumerators d) (finiteDenominators d))
-    (MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0)
-    (actual_truncation_weight_bound d) P
-    (fun a => matrix_degree_of_supportBound d _ _ (hdegree a)) hpacket
-  rw [logWeights_eq]
-  exact zero_lt_one.trans_le (d.x_one_le _)
-
-
-
-theorem actualMatrix_surjective_of_packetMap (n : ℕ)
-    (hpacket : Function.Surjective (packetMap d.interpolationDatum n)) :
-    Function.Surjective (actualMatrix d ((n : ℝ) * (scale d.interpolationDatum).radius)).mulVecLin := by
-  have h := actualMatrix_surjective_of_formalPackets d
-    ((n : ℚ) * (scale d.interpolationDatum).radius) (fun P : WeightedPolynomials d.interpolationDatum n => P.val)
-    (fun P => by simpa only [Rat.cast_mul, Rat.cast_natCast] using P.property) hpacket
-  have hc : (((n : ℚ) * (scale d.interpolationDatum).radius : ℚ) : ℝ) =
-      (n : ℝ) * (scale d.interpolationDatum).radius := by push_cast; rfl
-  exact hc ▸ h
-
-theorem cofinal_actualMatrix_of_eventual_packets
-    (hpacket : ∀ᶠ n : ℕ in atTop, Function.Surjective (packetMap d.interpolationDatum n))
-    (L : ℝ) : ∃ H : ℝ, L ≤ H ∧ Function.Surjective (actualMatrix d H).mulVecLin := by
-  obtain ⟨N,hN⟩ := eventually_atTop.mp hpacket
-  let n := max N (Nat.ceil (L / ((scale d.interpolationDatum).radius : ℝ)))
-  have hR : (0 : ℝ) < (scale d.interpolationDatum).radius := by exact_mod_cast (scale d.interpolationDatum).radius_pos
-  have hL : L ≤ (n : ℝ) * (scale d.interpolationDatum).radius := by
-    apply (div_le_iff₀ hR).mp
-    exact (Nat.le_ceil _).trans (by exact_mod_cast (le_max_right N
-      (Nat.ceil (L / ((scale d.interpolationDatum).radius : ℝ)))))
-  exact ⟨(n : ℝ) * (scale d.interpolationDatum).radius, hL,
-    actualMatrix_surjective_of_packetMap d n (hN n (le_max_left _ _))⟩
-
-theorem globalInterpolation_of_eventual_packets
-    (hpacket : ∀ ν : ℝ, 1 < ν → ∀ d : FixedData restrictedBase ν,
-      ∀ᶠ n : ℕ in atTop, Function.Surjective (packetMap d.interpolationDatum n)) :
-    GlobalInterpolationStatement restrictedBase := by
-  intro ν hν d L
-  exact cofinal_actualMatrix_of_eventual_packets d (hpacket ν hν d) L
-
-end PiExponent.AdmissibleMatrixInterpolation
-
-end
-
-end OAI
-end
-
+namespace OMA.P_mo_264572_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1
 
 open Filter OAI OAI.PiExponent
 open PiNormality.RestrictedComparison
 open OAI.PiExponent.AdmissibleMatrixInterpolation OAI.PiExponent.AdmissibleBlowupGeometry
 
-theorem OMA.solution : OMA.R_mo_264572_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
-  intro h
-  apply globalInterpolation_of_eventual_packets
-  intro ν _ d
-  exact h d.interpolationDatum
+theorem weight_eq_monomialWeight {m : ℕ} (w : Fin (m + 1) → ℝ) (e : Fin (m + 1) →₀ ℕ) :
+    Finsupp.weight w e = PiExponentApprox.monomialWeight w e := by
+  rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp)]
+  simp [PiExponentApprox.monomialWeight, nsmul_eq_mul]
+
+theorem glue (hpack : ∀ D : InterpolationDatum, ∀ᶠ n : ℕ in atTop,
+    Function.Surjective (packetMap D n)) : GlobalInterpolationStatement 10 := by
+  classical
+  intro nu hnu d L
+  let D : InterpolationDatum := PiNormality.RestrictedParameters.Data.interpolationDatum d
+  obtain ⟨n, hn, hnL⟩ := ((hpack D).and (eventually_ge_atTop ⌈L⌉₊)).exists
+  have hrad : (1 : ℝ) ≤ ((scale D).radius : ℝ) := by exact_mod_cast (scale D).radius_pos
+  have hw : ∀ i, 0 < MatrixArithmetic.logWeights (finiteDenominators d) i := by
+    intro i
+    rw [logWeights_eq]
+    linarith [d.x_one_le (i.val + 1)]
+  have hrow : ∀ i, ((D.curveJetWeights i : ℚ) : ℝ) =
+      InterpolationMatrix.rowWeights (d.v0 : ℝ) (d.base.theta : ℝ)
+        (MatrixArithmetic.logWeights (finiteDenominators d)) i := by
+    intro i
+    induction i using Fin.cases with
+    | zero => rfl
+    | succ i =>
+      change ((d.rationalWeight (i.val + 1) / d.base.theta : ℚ) : ℝ) =
+        MatrixArithmetic.logWeights (finiteDenominators d) i / (d.base.theta : ℝ)
+      push_cast
+      rw [d.cast_rationalWeight]
+      exact (congrArg (· / (d.base.theta : ℝ)) (logWeights_eq d i)).symm
+  have hT : ∀ i : Fin d.m, D.curveJetWeights i.succ ≤
+      ((MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0 i : ℕ) : ℚ) *
+        D.curveJetWeights 0 := by
+    intro i
+    have hθ : (0 : ℝ) < d.base.theta := d.base.theta_pos
+    have hv : (0 : ℝ) < d.v0 := d.v0_pos
+    have hx : (1 : ℝ) ≤ d.x (i.val + 1) := d.x_one_le _
+    have hceil : d.F0 * MatrixArithmetic.logWeights (finiteDenominators d) i / d.v0 ≤
+        ((MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0 i : ℕ) : ℝ) :=
+      Nat.le_ceil _
+    rw [logWeights_eq, div_le_iff₀ hv] at hceil
+    have hF : 2 / (d.base.theta : ℝ) < d.F0 := d.F0_large
+    have hF2 : 2 < d.F0 * d.base.theta := by rwa [div_lt_iff₀ hθ] at hF
+    have key : ((D.curveJetWeights i.succ : ℚ) : ℝ) ≤
+        ((((MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0 i : ℕ) : ℚ) *
+          D.curveJetWeights 0 : ℚ) : ℝ) := by
+      change ((d.rationalWeight (i.val + 1) / d.base.theta : ℚ) : ℝ) ≤
+        ((((MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0 i : ℕ) : ℚ) *
+          d.v0 : ℚ) : ℝ)
+      push_cast
+      rw [d.cast_rationalWeight]
+      have h1 : d.x (i.val + 1) / d.base.theta ≤ d.F0 * d.x (i.val + 1) := by
+        rw [div_le_iff₀ hθ]
+        nlinarith
+      linarith
+    exact_mod_cast key
+  have hcw : (fun i => ((D.curveDegreeWeights i : ℚ) : ℝ)) =
+      InterpolationMatrix.columnWeights (d.w0 : ℝ)
+        (MatrixArithmetic.logWeights (finiteDenominators d)) := by
+    funext i
+    induction i using Fin.cases with
+    | zero => rfl
+    | succ i =>
+      change ((d.rationalWeight (i.val + 1) : ℚ) : ℝ) =
+        MatrixArithmetic.logWeights (finiteDenominators d) i
+      rw [d.cast_rationalWeight]
+      exact (logWeights_eq d i).symm
+  have hdeg : ∀ a : WeightedPolynomials D n,
+      PiExponentApprox.HasWeightedDegreeLE
+        (InterpolationMatrix.columnWeights (d.w0 : ℝ)
+          (MatrixArithmetic.logWeights (finiteDenominators d)))
+        ((((n : ℚ) * (scale D).radius : ℚ)) : ℝ) a.val := by
+    intro a e he
+    have hb := a.property e he
+    rw [hcw] at hb
+    have h2 := weight_eq_monomialWeight (m := d.m)
+      (InterpolationMatrix.columnWeights (d.w0 : ℝ)
+        (MatrixArithmetic.logWeights (finiteDenominators d))) e
+    rw [← h2]
+    push_cast
+    exact hb
+  refine ⟨((((n : ℚ) * (scale D).radius : ℚ)) : ℝ), ?_, ?_⟩
+  · push_cast
+    have h1 : L ≤ (n : ℝ) := (Nat.le_ceil L).trans (by exact_mod_cast hnL)
+    have h0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+    nlinarith
+  · exact FormalMatrixBridge.truncatedLogMatrix_surjective_of_formalLog_packets
+      d.K d.w0 d.v0 d.base.theta (MatrixArithmetic.logWeights (finiteDenominators d))
+      ((n : ℚ) * (scale D).radius) d.w0_pos hw D.curveJetWeights D.curveJetWeights_pos hrow
+      (MatrixArithmetic.rationalCenters (finiteNumerators d) (finiteDenominators d))
+      (MatrixArithmetic.truncationOrders (finiteDenominators d) d.F0 d.v0) hT
+      (fun a : WeightedPolynomials D n => a.val) hdeg hn
+
+end OMA.P_mo_264572_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1
+
+theorem OMA.solution : OMA.R_mo_264572_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 :=
+  OMA.P_mo_264572_R3_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1.glue

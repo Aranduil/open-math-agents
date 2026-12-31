@@ -9,15 +9,10 @@ private lemma graphCount (V : Type) [Fintype V] [DecidableEq V] :
   let e : SimpleGraph V ≃ Set {p : Sym2 V // ¬ p.IsDiag} :=
     { toFun := fun G => Subtype.val ⁻¹' G.edgeSet
       invFun := fun S => fromEdgeSet (Subtype.val '' S)
-      left_inv := fun G => edgeSet_injective (by
-        ext p
-        simp only [edgeSet_fromEdgeSet, Set.mem_sdiff, Set.mem_image, Set.mem_preimage,
-          Sym2.mem_diagSet]
-        constructor
-        · rintro ⟨⟨q, hq, rfl⟩, _⟩
-          exact hq
-        · exact fun hp => ⟨⟨⟨p, G.not_isDiag_of_mem_edgeSet hp⟩, hp, rfl⟩,
-            G.not_isDiag_of_mem_edgeSet hp⟩)
+      left_inv := fun G => by
+        beta_reduce
+        rw [Set.image_preimage_eq_of_subset, fromEdgeSet_edgeSet]
+        exact fun p hp => ⟨⟨p, G.not_isDiag_of_mem_edgeSet hp⟩, rfl⟩
       right_inv := fun S => by
         ext p
         rw [Set.mem_preimage, edgeSet_fromEdgeSet]
@@ -54,10 +49,9 @@ private lemma countAt {n : ℕ} (v : Fin n) :
   symm
   refine card_bij (fun p _ => attach p) ?_ ?_ ?_
   · intro p _
-    have degreeOne (G : SimpleGraph (Fin n)) (h : ∃! w, G.Adj v w) : G.degree v = 1 :=
-      degree_eq_one_iff_existsUnique_adj.mpr h
-    exact mem_filter.mpr ⟨mem_univ _, degreeOne (attach p)
-      ⟨p.1.val, (root p _).mpr rfl, fun w hw => (root p w).mp hw⟩⟩
+    generalize h : attach p = G
+    rw [mem_filter, degree_eq_one_iff_existsUnique_adj, ← h]
+    exact ⟨mem_univ _, p.1.val, (root p _).mpr rfl, fun w hw => (root p w).mp hw⟩
   · intro p _ q _ h
     refine Prod.ext (Subtype.ext ((root q p.1.val).mp (h ▸ (root p _).mpr rfl))) ?_
     ext a b

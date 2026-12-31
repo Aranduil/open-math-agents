@@ -46,32 +46,19 @@ theorem R (n : ℕ) (hn : 6 < n) : (a n : ℤ) = 10011 * a (n - 2) - 110010 * a 
   obtain ⟨p, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 7 ≤ n)
   have h : (a (p + 7) : ℚ) = 10011 * a (p + 5) - 110010 * a (p + 3) + 100000 * a (p + 1) := by
     rcases Nat.even_or_odd p with ⟨q, hq⟩ | ⟨q, hq⟩ <;> subst hq
-    · simp (disch := omega) only [O,
-        show (q + q + 7) - ((q + q + 7) - 1) / 2 = q + 4 by omega,
-        show (q + q + 5) - ((q + q + 5) - 1) / 2 = q + 3 by omega,
-        show (q + q + 3) - ((q + q + 3) - 1) / 2 = q + 2 by omega,
-        show (q + q + 1) - ((q + q + 1) - 1) / 2 = q + 1 by omega]
+    · rw [O _ (by omega), O _ (by omega), O _ (by omega), O _ (by omega), show (q + q + 7) - ((q + q + 7) - 1) / 2 = 1 * q + 4 by omega, show (q + q + 5) - ((q + q + 5) - 1) / 2 = 1 * q + 3 by omega, show (q + q + 3) - ((q + q + 3) - 1) / 2 = 1 * q + 2 by omega, show (q + q + 1) - ((q + q + 1) - 1) / 2 = 1 * q + 1 by omega]
       ring
-    · simp (disch := omega) only [E,
-        show (2 * q + 1 + 7) - (2 * q + 1 + 7) / 2 = q + 4 by omega,
-        show (2 * q + 1 + 5) - (2 * q + 1 + 5) / 2 = q + 3 by omega,
-        show (2 * q + 1 + 3) - (2 * q + 1 + 3) / 2 = q + 2 by omega,
-        show (2 * q + 1 + 1) - (2 * q + 1 + 1) / 2 = q + 1 by omega]
+    · rw [E _ (by omega) (by omega), E _ (by omega) (by omega), E _ (by omega) (by omega), E _ (by omega) (by omega), show (2 * q + 1 + 7) - (2 * q + 1 + 7) / 2 + 1 = 1 * q + 5 by omega, show (2 * q + 1 + 7) - (2 * q + 1 + 7) / 2 = 1 * q + 4 by omega, show (2 * q + 1 + 5) - (2 * q + 1 + 5) / 2 + 1 = 1 * q + 4 by omega, show (2 * q + 1 + 5) - (2 * q + 1 + 5) / 2 = 1 * q + 3 by omega, show (2 * q + 1 + 3) - (2 * q + 1 + 3) / 2 + 1 = 1 * q + 3 by omega, show (2 * q + 1 + 3) - (2 * q + 1 + 3) / 2 = 1 * q + 2 by omega, show (2 * q + 1 + 1) - (2 * q + 1 + 1) / 2 + 1 = 1 * q + 2 by omega, show (2 * q + 1 + 1) - (2 * q + 1 + 1) / 2 = 1 * q + 1 by omega]
       ring
-  simp only [Nat.reduceSubDiff]
   exact_mod_cast h
+
 theorem G : (mk (fun n => (a n : ℤ))) * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 10 * X ^ 2)) = 1 + 101 * X - 9901 * X ^ 2 + 99900 * X ^ 3 - 990100 * X ^ 4 - 110000 * X ^ 5 + 1000000 * X ^ 6 := by
-  rw [show (mk (fun n => (a n : ℤ))) * ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) * (1 - 10 * X ^ 2)) = C (1 : ℤ) * (mk (fun n => (a n : ℤ))) + C (-10011 : ℤ) * ((mk (fun n => (a n : ℤ))) * X ^ 2) + C (110010 : ℤ) * ((mk (fun n => (a n : ℤ))) * X ^ 4) + C (-100000 : ℤ) * ((mk (fun n => (a n : ℤ))) * X ^ 6) by simp only [map_neg, map_ofNat, map_one]; ring,
-    show (1 + 101 * X - 9901 * X ^ 2 + 99900 * X ^ 3 - 990100 * X ^ 4 - 110000 * X ^ 5 + 1000000 * X ^ 6 : ℤ⟦X⟧) = C (1 : ℤ) + C (101 : ℤ) * X ^ 1 + C (-9901 : ℤ) * X ^ 2 + C (99900 : ℤ) * X ^ 3 + C (-990100 : ℤ) * X ^ 4 + C (-110000 : ℤ) * X ^ 5 + C (1000000 : ℤ) * X ^ 6 by simp only [map_neg, map_ofNat, map_one]; ring]
-  ext n
-  simp only [map_add, coeff_C_mul, coeff_mul_X_pow', coeff_mk, coeff_C]
-  rcases Nat.lt_or_ge n 7 with hn | hn
-  · interval_cases n <;> decide
-  · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 7 ≤ n)
-    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg]
-    have h := R (m + 7) (by omega)
-    simp only [Nat.reduceSubDiff] at h
-    linear_combination h
+  ring_nf
+  ext (_|_|_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide
+  have h := R (m+7) (by omega)
+  simp at h
+  omega
 
 end OMA.A266717Proof
 

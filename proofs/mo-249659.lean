@@ -5,6 +5,8 @@ import OMAStatements.S_mo_249659
 
 Source: https://mathoverflow.net/questions/249659
 Credit: @thomasharvey94
+Source: Qiaochu Yuan's triangulation suggestion at https://mathoverflow.net/questions/249659
+Source: https://github.com/lefttosolve2/open-math-agents/blob/99f2098de859a48bd80744b7a36c1f4b812ffba1/proofs/mo-249659.lean
 
 This constructs the nodal interpolant on the diagonally divided square mesh.
 After subtracting a linear function whose derivative agrees with that of the
@@ -15,6 +17,30 @@ whole square. Uniform continuity of the derivative supplies convergence.
 -/
 
 open Set Filter Topology
+
+namespace TriangularInterpolation
+
+/-- Values of a linear interpolant with ordered local coordinates. -/
+def patch3 (a b c u v : ℝ) : ℝ := (1-u)*a + (u-v)*b + v*c
+
+noncomputable def blend (a b c d u v : ℝ) : ℝ :=
+  if v ≤ u then patch3 a b c u v else patch3 a d c v u
+
+theorem blend_lower {a b c d u v : ℝ} (h : v ≤ u) :
+    blend a b c d u v = patch3 a b c u v := if_pos h
+
+theorem blend_upper {a b c d u v : ℝ} (h : u ≤ v) :
+    blend a b c d u v = patch3 a d c v u := by
+  unfold blend; split_ifs with H
+  · have : u = v := h.antisymm H; subst u; unfold patch3; ring
+  · rfl
+
+theorem blend_swap (a b c d u v : ℝ) : blend a b c d u v = blend a d c b v u := by
+  rcases le_total u v with H|H
+  · rw [blend_upper H,blend_lower H]
+  · rw [blend_lower H,blend_upper H]
+
+end TriangularInterpolation
 
 namespace OMA.S_mo_249659
 
@@ -70,17 +96,6 @@ theorem patch1x (f : Plane → ℝ) (x y h v : ℝ) (hv : v ∈ Icc (0:ℝ) 1) :
     linearPatch f x y h 1 v = (1-v)*f (x+h,y)+v*f (x+h,y+h) := by
   rw [linearPatch,if_pos hv.2]; ring
 
-theorem patch0y (f : Plane → ℝ) (x y h u : ℝ) (hu : u ∈ Icc (0:ℝ) 1) :
-    linearPatch f x y h u 0 = (1-u)*f (x,y)+u*f (x+h,y) := by
-  rw [linearPatch,if_pos hu.1]; ring
-
-theorem patch1y (f : Plane → ℝ) (x y h u : ℝ) (hu : u ∈ Icc (0:ℝ) 1) :
-    linearPatch f x y h u 1 = (1-u)*f (x,y+h)+u*f (x+h,y+h) := by
-  unfold linearPatch; split_ifs with H
-  · have : u = 1 := by linarith [hu.2]
-    subst u; ring
-  · ring
-
 theorem raw_continuous (f : Plane → ℝ) (x y h : ℝ) : Continuous (raw f x y h) := by
   let u := fun p : Plane => (p.1-x)/h
   let v := fun p : Plane => (p.2-y)/h
@@ -107,15 +122,11 @@ theorem raw_match_x {a h : ℝ} (hh : 0 < h) (f : Plane → ℝ) (p : Plane) {i 
 theorem raw_match_y {a h : ℝ} (hh : 0 < h) (f : Plane → ℝ) (p : Plane) {i j k : ℕ}
     (hi : p.1 ∈ interval a h i) (hj : p.2 ∈ interval a h j) (hk : p.2 ∈ interval a h k) :
     raw f (node a h i) (node a h j) h p = raw f (node a h i) (node a h k) h p := by
-  wlog hjk : j ≤ k generalizing j k
-  · exact (this hk hj (le_of_not_ge hjk)).symm
-  rcases eq_or_lt_of_le hjk with rfl|hjk
-  · rfl
-  obtain ⟨eq,ht⟩ := interval_meet hh hj hk hjk
-  have h1 : (p.2-node a h j)/h = 1 := (div_eq_iff hh.ne').mpr (by linarith)
-  have h0 : (p.2-node a h k)/h = 0 := by rw [ht]; simp
-  unfold raw
-  rw [h1,h0,patch1y _ _ _ _ _ (coord_unit hh hi),patch0y _ _ _ _ _ (coord_unit hh hi),eq]
+  have swap (x y : ℝ) : raw f x y h p = raw (f ∘ Prod.swap) y x h p.swap :=
+    TriangularInterpolation.blend_swap (f (x,y)) (f (x+h,y)) (f (x+h,y+h)) (f (x,y+h))
+      ((p.1-x)/h) ((p.2-y)/h)
+  rw [swap,swap]
+  exact raw_match_x hh (f ∘ Prod.swap) p.swap hj hk hi
 
 end OMA.S_mo_249659
 
@@ -183,9 +194,6 @@ namespace TriangularInterpolation
 
 open Set
 
-/-- Values of a linear interpolant with ordered local coordinates. -/
-def patch3 (a b c u v : ℝ) : ℝ := (1-u)*a + (u-v)*b + v*c
-
 theorem patch3_error {a b c z u v ε : ℝ} (hv : 0 ≤ v) (hvu : v ≤ u) (hu : u ≤ 1)
     (ha : |a-z| ≤ ε) (hb : |b-z| ≤ ε) (hc : |c-z| ≤ ε) :
     |patch3 a b c u v-z| ≤ ε := by
@@ -199,43 +207,6 @@ theorem patch3_error {a b c z u v ε : ℝ} (hv : 0 ≤ v) (hvu : v ≤ u) (hu :
         abs_of_nonneg (sub_nonneg.mpr hu)]
       gcongr
     _ = ε := by ring
-
-theorem patch3_lipschitz {a b c u v u' v' L : ℝ}
-    (hab : |b-a| ≤ L) (hbc : |c-b| ≤ L) :
-    |patch3 a b c u v - patch3 a b c u' v'| ≤ L*(|u-u'|+|v-v'|) := by
-  have eq : patch3 a b c u v - patch3 a b c u' v' =
-    (b-a)*(u-u')+(c-b)*(v-v') := by unfold patch3; ring
-  rw [eq, mul_add]
-  refine (abs_add_le _ _).trans ?_
-  simp only [abs_mul]; gcongr
-
-theorem patch3_affine (a b c u v : ℝ) :
-    patch3 a (a+b) (a+b+c) u v = a+b*u+c*v := by unfold patch3; ring
-
-theorem patch3_sub (a b c a' b' c' u v : ℝ) :
-    patch3 (a-a') (b-b') (c-c') u v = patch3 a b c u v - patch3 a' b' c' u v := by
-  unfold patch3; ring
-
-end TriangularInterpolation
-
-namespace TriangularInterpolation
-
-noncomputable def blend (a b c d u v : ℝ) : ℝ :=
-  if v ≤ u then patch3 a b c u v else patch3 a d c v u
-
-theorem blend_lower {a b c d u v : ℝ} (h : v ≤ u) :
-    blend a b c d u v = patch3 a b c u v := if_pos h
-
-theorem blend_upper {a b c d u v : ℝ} (h : u ≤ v) :
-    blend a b c d u v = patch3 a d c v u := by
-  unfold blend; split_ifs with H
-  · have : u = v := h.antisymm H; subst u; unfold patch3; ring
-  · rfl
-
-theorem blend_swap (a b c d u v : ℝ) : blend a b c d u v = blend a d c b v u := by
-  rcases le_total u v with H|H
-  · rw [blend_upper H,blend_lower H]
-  · rw [blend_lower H,blend_upper H]
 
 theorem blend_horizontal {a b c d u u' v L : ℝ} (hb : |b-a| ≤ L) (hc : |c-d| ≤ L) :
     |blend a b c d u v - blend a b c d u' v| ≤ L*|u-u'| := by
@@ -349,13 +320,12 @@ theorem width_limit (a b : ℝ) : Tendsto (width a b) atTop (𝓝 0) :=
 
 theorem cell_diameter {a h : ℝ} {i j : ℕ} {p q : Plane} (hp : p ∈ cell a h i j)
     (hq : q ∈ cell a h i j) : dist p q ≤ h := by
-  rw [Prod.dist_eq, max_le_iff, Real.dist_eq, Real.dist_eq, abs_le, abs_le]
-  have hp1 := hp.1; have hp2 := hp.2; have hq1 := hq.1; have hq2 := hq.2
-  change node a h i ≤ p.1 ∧ p.1 ≤ node a h i+h at hp1
-  change node a h j ≤ p.2 ∧ p.2 ≤ node a h j+h at hp2
-  change node a h i ≤ q.1 ∧ q.1 ≤ node a h i+h at hq1
-  change node a h j ≤ q.2 ∧ q.2 ≤ node a h j+h at hq2
-  constructor <;> constructor <;> linarith
+  have side (z s t : ℝ) (hs : s ∈ Icc z (z+h)) (ht : t ∈ Icc z (z+h)) :
+      dist s t ≤ h := by
+    rw [Real.dist_eq,abs_le]
+    constructor <;> linarith [hs.1,hs.2,ht.1,ht.2]
+  rw [Prod.dist_eq]
+  exact max_le (side (node a h i) _ _ hp.1 hq.1) (side (node a h j) _ _ hp.2 hq.2)
 
 theorem cell_subset {a b : ℝ} (hab : a < b) (n : ℕ) (i j : Fin (n+1)) :
     cell a (width a b n) i j ⊆ square a b := by
@@ -373,6 +343,11 @@ theorem cell_subset {a b : ℝ} (hab : a < b) (n : ℕ) (i j : Fin (n+1)) :
   have H₂ := coord j p.2 hp.2
   exact ⟨⟨H₁.1,H₂.1⟩,⟨H₁.2,H₂.2⟩⟩
 
+private theorem local_point {h : ℝ} (hh : 0 < h) (x y : ℝ) (p : Plane) :
+    (x+h*((p.1-x)/h),y+h*((p.2-y)/h)) = p := by
+  have cancel (t : ℝ) : h*(t/h) = t := by field_simp
+  rw [cancel,cancel,add_sub_cancel,add_sub_cancel,Prod.mk.eta]
+
 theorem interpolates_raw {a b : ℝ} (hab : a < b) (n : ℕ) {f g : Plane → ℝ}
     (hg : interpolates a b n f g) (i j : Fin (n+1)) (p : Plane)
     (hp : p ∈ cell a (width a b n) i j) :
@@ -383,10 +358,11 @@ theorem interpolates_raw {a b : ℝ} (hab : a < b) (n : ℕ) {f g : Plane → �
   let y := node a h j
   have H := hg i j _ (coord_unit hh hp.1) _ (coord_unit hh hp.2)
   change g (x+h*((p.1-x)/h),y+h*((p.2-y)/h)) = _ at H
-  have hx : h*((p.1-x)/h)=p.1-x := by field_simp
-  have hy : h*((p.2-y)/h)=p.2-y := by field_simp
-  rw [hx,hy,add_sub_cancel,add_sub_cancel,Prod.mk.eta] at H
+  rw [local_point hh x y p] at H
   exact H
+
+private theorem lo {h : ℝ} (hh : 0 < h) (z : ℝ) : z ∈ Icc z (z+h) := ⟨le_rfl,by linarith⟩
+private theorem hi {h : ℝ} (hh : 0 < h) (z : ℝ) : z+h ∈ Icc z (z+h) := ⟨by linarith,le_rfl⟩
 
 theorem corner_error {a h ε : ℝ} (hh : 0 < h) (i j : ℕ) (f : Plane → ℝ)
     (p : Plane) (hp : p ∈ cell a h i j)
@@ -394,12 +370,10 @@ theorem corner_error {a h ε : ℝ} (hh : 0 < h) (i j : ℕ) (f : Plane → ℝ)
     |raw f (node a h i) (node a h j) h p - f p| ≤ ε := by
   let x := node a h i
   let y := node a h j
-  have lo (z : ℝ) : z ∈ Icc z (z+h) := ⟨le_rfl,by linarith⟩
-  have hi (z : ℝ) : z+h ∈ Icc z (z+h) := ⟨by linarith,le_rfl⟩
-  have ha := H (x,y) ⟨lo x,lo y⟩
-  have hb := H (x+h,y) ⟨hi x,lo y⟩
-  have hc := H (x+h,y+h) ⟨hi x,hi y⟩
-  have hd := H (x,y+h) ⟨lo x,hi y⟩
+  have ha := H (x,y) ⟨lo hh x,lo hh y⟩
+  have hb := H (x+h,y) ⟨hi hh x,lo hh y⟩
+  have hc := H (x+h,y+h) ⟨hi hh x,hi hh y⟩
+  have hd := H (x,y+h) ⟨lo hh x,hi hh y⟩
   have hu := coord_unit hh hp.1; have hv := coord_unit hh hp.2
   unfold raw linearPatch; split_ifs with huv
   · exact patch3_error hv.1 huv hu.2 ha hb hc
@@ -429,45 +403,33 @@ theorem subtract_linear (f : Plane → ℝ) (A : Plane →L[ℝ] ℝ) (x y h u v
 
 theorem raw_linear (f : Plane → ℝ) (A : Plane →L[ℝ] ℝ) (x y h : ℝ) (hh : 0 < h) (p : Plane) :
     raw (fun q => f q-A q) x y h p = raw f x y h p - A p := by
-  unfold raw; rw [subtract_linear]
-  congr 1
-  have hu : h*((p.1-x)/h)=p.1-x := by field_simp
-  have hv : h*((p.2-y)/h)=p.2-y := by field_simp
-  rw [hu,hv]; simp
+  unfold raw
+  rw [subtract_linear, local_point hh]
 
-theorem bound_raw {x y h L : ℝ} (hh : 0 < h) (hL : 0 ≤ L) (r : Plane → ℝ)
-    (hr : ∀ p ∈ (Icc x (x+h) ×ˢ Icc y (y+h)), ∀ q ∈ (Icc x (x+h) ×ˢ Icc y (y+h)),
-      |r p-r q| ≤ L*dist p q) (p q : Plane) :
-    |raw r x y h p - raw r x y h q| ≤ 2*L*dist p q := by
-  let a : Plane := (x,y)
-  let b : Plane := (x+h,y)
-  let c : Plane := (x+h,y+h)
-  let d : Plane := (x,y+h)
-  have ha : a ∈ (Icc x (x+h) ×ˢ Icc y (y+h)) := by
-    exact ⟨⟨le_rfl,by linarith⟩,⟨le_rfl,by linarith⟩⟩
-  have hb : b ∈ (Icc x (x+h) ×ˢ Icc y (y+h)) := by
-    exact ⟨⟨by linarith,le_rfl⟩,⟨le_rfl,by linarith⟩⟩
-  have hc : c ∈ (Icc x (x+h) ×ˢ Icc y (y+h)) := by
-    exact ⟨⟨by linarith,le_rfl⟩,⟨by linarith,le_rfl⟩⟩
-  have hd : d ∈ (Icc x (x+h) ×ˢ Icc y (y+h)) := by
-    exact ⟨⟨le_rfl,by linarith⟩,⟨by linarith,le_rfl⟩⟩
-  have H₁ := hr b hb a ha
-  have H₂ := hr c hc d hd
-  have H₃ := hr d hd a ha
-  have H₄ := hr c hc b hb
-  simp [a,b,c,d,Prod.dist_eq,Real.dist_eq,abs_of_pos hh,hh.le] at H₁ H₂ H₃ H₄
-  let u := fun p : Plane => (p.1-x)/h
-  let v := fun p : Plane => (p.2-y)/h
-  have H := blend_lipschitz (u:=u p) (u':=u q) (v:=v p) (v':=v q) H₁ H₂ H₃ H₄
-  change |raw r x y h p-raw r x y h q| ≤ L*h*(|u p-u q|+|v p-v q|) at H
-  have hu : |u p-u q| = |p.1-q.1|/h := by dsimp [u]; rw [← sub_div,sub_sub_sub_cancel_right,abs_div,abs_of_pos hh]
-  have hv : |v p-v q| = |p.2-q.2|/h := by dsimp [v]; rw [← sub_div,sub_sub_sub_cancel_right,abs_div,abs_of_pos hh]
-  rw [hu,hv,← add_div] at H
+theorem bound_raw {a h L : ℝ} (hh : 0 < h) (hL : 0 ≤ L) (i j : ℕ) (r : Plane → ℝ)
+    (hr : ∀ p ∈ cell a h i j, ∀ q ∈ cell a h i j, |r p-r q| ≤ L*dist p q)
+    (p q : Plane) :
+    |raw r (node a h i) (node a h j) h p - raw r (node a h i) (node a h j) h q| ≤ 2*L*dist p q := by
+  let x := node a h i
+  let y := node a h j
+  -- The same cell-diameter bound applies to all four edge increments.
+  have inc {p q : Plane} (hp : p ∈ cell a h i j) (hq : q ∈ cell a h i j) :
+      |r p-r q| ≤ L*h :=
+    (hr p hp q hq).trans (mul_le_mul_of_nonneg_left (cell_diameter hp hq) hL)
+  have ha : (x,y) ∈ cell a h i j := ⟨lo hh x,lo hh y⟩
+  have hb : (x+h,y) ∈ cell a h i j := ⟨hi hh x,lo hh y⟩
+  have hc : (x+h,y+h) ∈ cell a h i j := ⟨hi hh x,hi hh y⟩
+  have hd : (x,y+h) ∈ cell a h i j := ⟨lo hh x,hi hh y⟩
+  have H := blend_lipschitz (u:=(p.1-x)/h) (u':=(q.1-x)/h) (v:=(p.2-y)/h) (v':=(q.2-y)/h)
+    (inc hb ha) (inc hc hd) (inc hd ha) (inc hc hb)
+  have diff (s t z : ℝ) : |(s-z)/h-(t-z)/h| = |s-t|/h := by
+    rw [← sub_div, sub_sub_sub_cancel_right, abs_div, abs_of_pos hh]
+  rw [diff,diff,← add_div] at H
   have hxy : L*h*((|p.1-q.1|+|p.2-q.2|)/h) = L*(|p.1-q.1|+|p.2-q.2|) := by field_simp
   rw [hxy] at H
   have hx : |p.1-q.1| ≤ dist p q := le_max_left _ _
   have hy : |p.2-q.2| ≤ dist p q := le_max_right _ _
-  nlinarith [mul_le_mul_of_nonneg_left hx hL,mul_le_mul_of_nonneg_left hy hL]
+  exact H.trans (by nlinarith [mul_le_mul_of_nonneg_left hx hL,mul_le_mul_of_nonneg_left hy hL])
 
 theorem local_error {a h L : ℝ} (hh : 0 < h) (hL : 0 ≤ L) (i j : ℕ) (f : Plane → ℝ)
     (A : Plane →L[ℝ] ℝ) (D : Plane → Plane →L[ℝ] ℝ)
@@ -483,15 +445,14 @@ theorem local_error {a h L : ℝ} (hh : 0 < h) (hL : 0 ≤ L) (i j : ℕ) (f : P
     have H := hc.norm_image_sub_le_of_norm_hasFDerivWithin_le
       (fun z hz => (hf z hz).sub A.hasFDerivWithinAt) hd hq hp
     simpa only [Real.norm_eq_abs,Pi.sub_apply,←dist_eq_norm,Real.dist_eq] using H
-  have H₁ := bound_raw hh hL r hr p q
+  have H₁ := bound_raw hh hL i j r hr p q
   have H₂ := hr p hp q hq
-  simp only [r,raw_linear f A _ _ h hh] at H₁ H₂
-  have H₃ := abs_sub (raw f (node a h i) (node a h j) h p-A p-
-      (raw f (node a h i) (node a h j) h q-A q)) (f p-A p-(f q-A q))
-  rw [show (raw f (node a h i) (node a h j) h p-A p-
-      (raw f (node a h i) (node a h j) h q-A q))-(f p-A p-(f q-A q)) =
-        (raw f _ _ h p-f p)-(raw f _ _ h q-f q) by ring] at H₃
-  linarith
+  have err (z : Plane) : raw f (node a h i) (node a h j) h z - f z =
+      raw r (node a h i) (node a h j) h z - r z := by
+    simp only [r,raw_linear f A _ _ h hh]
+    ring
+  rw [err p, err q, sub_sub_sub_comm]
+  exact (abs_sub _ _).trans ((add_le_add H₁ H₂).trans_eq (by ring))
 
 end OMA.S_mo_249659
 
@@ -505,20 +466,30 @@ theorem covers {a b : ℝ} (hab : a < b) (n : ℕ) :
   apply contains_cell a _ n (width_pos hab n) p
   simpa only [width,hmesh] using hp
 
+/-- Continuous data have uniformly small oscillation on the cells of fine meshes. -/
+private theorem mesh_variation {E : Type*} [PseudoMetricSpace E] {a b ε : ℝ} (hab : a < b)
+    {f : Plane → E} (hf : ContinuousOn f (square a b)) (hε : 0 < ε) :
+    ∀ᶠ n : ℕ in atTop, ∀ i j : Fin (n+1), ∀ p ∈ cell a (width a b n) i j,
+      ∀ q ∈ cell a (width a b n) i j, dist (f p) (f q) ≤ ε := by
+  have hcompact : IsCompact (square a b) := isCompact_Icc
+  obtain ⟨δ,hδ,H⟩ := Metric.uniformContinuousOn_iff.mp (hcompact.uniformContinuousOn_of_continuous hf) ε hε
+  filter_upwards [(width_limit a b).eventually (gt_mem_nhds hδ)] with n hn
+  intro i j p hp q hq
+  exact (H p (cell_subset hab n i j hp) q (cell_subset hab n i j hq)
+    ((cell_diameter hp hq).trans_lt hn)).le
+
 theorem uniform_approximation {a b : ℝ} (hab : a < b) (f : Plane → ℝ)
     (hf : ContinuousOn f (square a b)) (g : ℕ → Plane → ℝ)
     (hg : ∀ n, interpolates a b n f (g n)) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ p ∈ square a b, |g n p-f p| ≤ ε := by
-  have hcompact : IsCompact (square a b) := isCompact_Icc
   intro ε hε
-  obtain ⟨δ,hδ,H⟩ := Metric.uniformContinuousOn_iff.mp (hcompact.uniformContinuousOn_of_continuous hf) ε hε
-  filter_upwards [(width_limit a b).eventually (gt_mem_nhds hδ)] with n hn
+  filter_upwards [mesh_variation hab hf hε] with n H
   intro p hp
   obtain ⟨⟨i,j⟩,hij⟩ := covers hab n p hp
   rw [interpolates_raw hab n (hg n) i j p hij]
   apply corner_error (width_pos hab n) i j f p hij
   intro q hq
-  exact (H q (cell_subset hab n i j hq) p hp ((cell_diameter hq hij).trans_lt hn)).le
+  exact H i j q hq p hij
 
 theorem lipschitz_approximation {a b : ℝ} (hab : a < b) (f : Plane → ℝ)
     (hf : ContDiffOn ℝ 1 f (square a b)) (g : ℕ → Plane → ℝ)
@@ -531,11 +502,9 @@ theorem lipschitz_approximation {a b : ℝ} (hab : a < b) (f : Plane → ℝ)
     exact (uniqueDiffOn_Icc hab).prod (uniqueDiffOn_Icc hab)
   have hc : ContinuousOn D (square a b) := hf.continuousOn_fderivWithin hs (by norm_num)
   have hf' : DifferentiableOn ℝ f (square a b) := hf.differentiableOn (by norm_num)
-  have hcompact : IsCompact (square a b) := isCompact_Icc
   intro ε hε
   have he : 0 < ε/3 := by positivity
-  obtain ⟨δ,hδ,H⟩ := Metric.uniformContinuousOn_iff.mp (hcompact.uniformContinuousOn_of_continuous hc) (ε/3) he
-  filter_upwards [(width_limit a b).eventually (gt_mem_nhds hδ)] with n hn
+  filter_upwards [mesh_variation hab hc he] with n H
   let h := width a b n
   have hh : 0 < h := width_pos hab n
   let C := fun ij : MeshIndex n => cell a h ij.1 ij.2
@@ -544,11 +513,10 @@ theorem lipschitz_approximation {a b : ℝ} (hab : a < b) (f : Plane → ℝ)
   have Hlocal (ij : MeshIndex n) (p : Plane) (hp : p ∈ C ij) (q : Plane) (hq : q ∈ C ij) :
       dist (g n p-f p) (g n q-f q) ≤ ε*dist p q := by
     let o : Plane := (node a h ij.1,node a h ij.2)
-    have ho : o ∈ C ij := ⟨⟨le_rfl,by change _ ≤ _+h; linarith⟩,⟨le_rfl,by change _ ≤ _+h; linarith⟩⟩
+    have ho : o ∈ C ij := ⟨lo hh _,lo hh _⟩
     have HD (z : Plane) (hz : z ∈ C ij) : ‖D z-D o‖ ≤ ε/3 := by
-      have HD' := H z (cell_subset hab n ij.1 ij.2 hz) o (cell_subset hab n ij.1 ij.2 ho)
-        ((cell_diameter hz ho).trans_lt hn)
-      exact (dist_eq_norm (D z) (D o)) ▸ HD'.le
+      rw [← dist_eq_norm]
+      exact H ij.1 ij.2 z hz o ho
     have HDf (z : Plane) (hz : z ∈ C ij) := ((hf' z (cell_subset hab n ij.1 ij.2 hz)).hasFDerivWithinAt).mono
       (cell_subset hab n ij.1 ij.2)
     have A := local_error hh he.le ij.1 ij.2 f (D o) D HDf HD p hp q hq
@@ -558,19 +526,12 @@ theorem lipschitz_approximation {a b : ℝ} (hab : a < b) (f : Plane → ℝ)
   exact finite_glue cs C (fun _ => isClosed_Icc.prod isClosed_Icc) (covers hab n)
     (fun p => g n p-f p) ((hg n).2.sub hf.continuousOn) ε Hlocal
 
-theorem interpolation_solution (a b : ℝ) (hab : a < b) (f : Plane → ℝ)
-    (hf : ContinuousOn f (square a b)) :
-    ∃ g : ℕ → Plane → ℝ,
-      (∀ n, interpolates a b n f (g n) ∧ ContinuousOn (g n) (square a b)) ∧
-      (∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x ∈ square a b, |g n x - f x| ≤ ε) ∧
-      (ContDiffOn ℝ 1 f (square a b) →
-        ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ x ∈ square a b, ∀ y ∈ square a b,
-          |(g n x - f x) - (g n y - f y)| ≤ ε * dist x y) := by
+end OMA.S_mo_249659
+
+open OMA.S_mo_249659
+
+theorem OMA.solution : type_of% @OMA.S_mo_249659.main := by
+  intro a b hab f hf
   choose g hg using fun n => exists_interpolant a b hab n f
   exact ⟨g,hg,uniform_approximation hab f hf g (fun n => (hg n).1),
     fun h => lipschitz_approximation hab f h g hg⟩
-
-end OMA.S_mo_249659
-
-theorem OMA.solution : type_of% @OMA.S_mo_249659.main := by
-  exact OMA.S_mo_249659.interpolation_solution

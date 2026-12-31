@@ -28,8 +28,10 @@ private theorem P (n : ℕ) (hn : 8 < n) : a n = a (n - 8) := by
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a291584.main := by
   refine ⟨P, ?_⟩
-  rw [show (X * (6 * X ^ 7 - X ^ 6 - X ^ 4 + 2 * X ^ 3 - X ^ 2 - 1) : ℤ⟦X⟧) = X ^ 8 * 6 - X ^ 7 - X ^ 5 + X ^ 4 * 2 - X ^ 3 - X ^ 1 by ring]
-  simp only [← map_ofNat (C (R := ℤ))]
-  ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | m) <;>
-    simp only [mul_sub, mul_one, map_add, map_sub, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
-  all_goals first | (rw [show m + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 = m + 9 from rfl, P (m + 9) (by omega)]; simp) | norm_num [K, Nat.gcd]
+  ring_nf
+  ext n
+  simp [← map_ofNat (C : ℤ →+* _), -eq_intCast, coeff_mul_X_pow', coeff_X]
+  by_cases h : 8 < n
+  · rw [P n h]
+    simp (disch := omega) [if_neg, if_pos]
+  · interval_cases n <;> decide +kernel

@@ -7,9 +7,8 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a134635.main := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   have r (j : ℕ) : ((j:ℤ)+2) * catalan (j+1) = 2*(2*j+1) * catalan j := by
     have h := j.succ_mul_centralBinom_succ
-    rw [← succ_mul_catalan_eq_centralBinom, ← succ_mul_catalan_eq_centralBinom] at h
-    zify at h
-    exact mul_left_cancel₀ j.cast_add_one_ne_zero (by linear_combination h)
+    simp [← succ_mul_catalan_eq_centralBinom] at h
+    nlinarith
   have d (n : ℕ) : (a (n+1) + 2 * catalan n : ℤ) = 2 * a n + 2 * catalan (n+1) := by
     have h1 : a n = ∑ k ∈ range n, T n (k+1) + T n 0 := sum_range_succ' _ _
     have h2 : a n = ∑ k ∈ range n, T n k + T n n := sum_range_succ _ _

@@ -91,8 +91,7 @@ lemma transfer (p : ℕ) [Fact p.Prime] (g : ℤ⟦X⟧) (y : ℚ⟦X⟧)
   rw [mul_one] at he
   rw [← constantCoeff_iterate_derivative,← he,← map_one (map (Int.castRingHom ℚ)),← op_map,hb]
   refine ⟨constantCoeff b,?_⟩
-  have hc : constantCoeff (map (Int.castRingHom ℚ) b)=((constantCoeff b : ℤ):ℚ) := by
-    rw [← coeff_zero_eq_constantCoeff_apply,coeff_map,coeff_zero_eq_constantCoeff_apply]; rfl
+  have hc : constantCoeff (map (Int.castRingHom ℚ) b)=((constantCoeff b : ℤ):ℚ) := by rfl
   simp [yc,hc]
 
 
@@ -133,14 +132,14 @@ lemma admits_geom {p : ℕ} [Fact p.Prime] (a c : ZMod p) (ha : a≠0) :
     admits (C c * geometric a) := by
   let b : (ZMod p)⟦X⟧ := 1-C a*X
   let e := (-c/a).val + p
-  have ep : 0 < e := by dsimp [e]; have hp := (Fact.out : p.Prime).pos; omega
+  have ep : 0 < e := by grind
   have ec : (e:ZMod p)*(-a)=c := by simp [e,ha]
   have bh : b ≠ 0 := fun h => by
     have h' := geometric_mul a
     change b * geometric a = 1 at h'
     simp [h] at h'
   refine ⟨b^e,pow_ne_zero _ bh,?_⟩
-  have db : derivative (ZMod p) b = -C a := by simp [b,Derivation.leibniz,smul_eq_mul]
+  have db : derivative (ZMod p) b = -C a := by aesop
   have bp : b^(e-1)*b=b^e := by rw [← pow_succ,show e-1+1=e by omega]
   have cpp : (C (e:ZMod p) : (ZMod p)⟦X⟧)=(e:ℕ) := by simp
   apply mul_left_cancel₀ bh
@@ -151,7 +150,7 @@ lemma admits_geom {p : ℕ} [Fact p.Prime] (a c : ZMod p) (ha : a≠0) :
     _ = b*(b^e*(C c*geometric a)) := by
       rw [ec]
       have h : b*geometric a=1 := geometric_mul a
-      linear_combination -(b^e*C c)*h
+      grind
 
 lemma primitive {p d : ℕ} [Fact p.Prime] (hd : d ∣ p-1) : ∃ z : ZMod p, IsPrimitiveRoot z d := by
   obtain ⟨u,hu⟩ := isCyclic_iff_exists_orderOf_eq_natCard.mp (inferInstance : IsCyclic (ZMod p)ˣ)
@@ -176,7 +175,7 @@ lemma periodic_gauge {p d : ℕ} [Fact p.Prime] (hd : 0 < d) (hdp : d ∣ p-1) :
   ext n
   simp only [coeff_map,indicator,coeff_mk,map_sum,g,coeff_C_mul,geometric]
   rw [← mul_sum]
-  have powers (i : ℕ) : (z^i)^n = (z^n)^i := by rw [← pow_mul,← pow_mul,Nat.mul_comm]
+  have powers (i : ℕ) : (z^i)^n = (z^n)^i := by ring
   simp_rw [powers]
   by_cases h : d ∣ n
   · rw [if_pos h,(hz.pow_eq_one_iff_dvd n).mpr h]; simp [dn]
@@ -185,7 +184,7 @@ lemma periodic_gauge {p d : ℕ} [Fact p.Prime] (hd : 0 < d) (hdp : d ∣ p-1) :
     have hp : (z^n)^d=1 := by rw [← pow_mul,Nat.mul_comm,pow_mul,hz.pow_eq_one,one_pow]
     have hs := geom_sum_mul (z^n) d
     rw [hp,sub_self] at hs
-    rw [(mul_eq_zero.mp hs).resolve_right (sub_ne_zero.mpr ne)]; simp
+    grind
 
 
 
@@ -195,7 +194,7 @@ open scoped PowerSeries
 noncomputable def cycleLog (d : ℕ) : ℚ⟦X⟧ := mk fun n => if n%d=1 then 1/(n:ℚ) else 0
 noncomputable def cycleExp (d : ℕ) : ℚ⟦X⟧ := (exp ℚ).subst (cycleLog d)
 
-lemma log_zero (d : ℕ) : constantCoeff (cycleLog d)=0 := by simp [cycleLog,constantCoeff_mk]
+lemma log_zero (d : ℕ) : constantCoeff (cycleLog d)=0 := by rfl
 
 lemma exp_zero (d : ℕ) : constantCoeff (cycleExp d)=1 := by
   let f := cycleLog d
@@ -203,9 +202,7 @@ lemma exp_zero (d : ℕ) : constantCoeff (cycleExp d)=1 := by
   change constantCoeff (cycleExp d) = _ at h
   rw [h,finsum_eq_single _ 0]
   · simp
-  · intro b hb
-    change coeff b (exp ℚ) • constantCoeff (cycleLog d ^ b) = 0
-    rw [map_pow,log_zero,zero_pow hb,smul_zero]
+  · aesop
 
 lemma exp_differential (d : ℕ) (hd : 1 < d) :
     derivative ℚ (cycleExp d) = cycleExp d * map (Int.castRingHom ℚ)
@@ -215,7 +212,7 @@ lemma exp_differential (d : ℕ) (hd : 1 < d) :
   ext n
   simp only [coeff_derivative,cycleLog,coeff_mk,coeff_map]
   have iff' : (n+1)%d=1 ↔ d∣n := by
-    have hm : 1 ≡ n+1 [MOD d] ↔ d∣n := by rw [Nat.modEq_iff_dvd' (by omega)]; simp
+    have hm : 1 ≡ n+1 [MOD d] ↔ d∣n := by simp
     simpa only [Nat.ModEq,Nat.mod_eq_of_lt hd,eq_comm] using hm
   rw [if_congr iff' rfl rfl]
   split_ifs <;> simp [show (n:ℚ)+1≠0 by positivity]

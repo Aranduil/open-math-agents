@@ -23,13 +23,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_486033.main := by
      split_ifs at h ⊢ <;> nlinarith
  · let f : L d →+ (Fin d → ℤ) := AddMonoidHom.mk' (fun p i => if s i then a i * p.1 - p.2 i else p.2 i) fun p q => by ext; simp; split_ifs <;> ring
    let lift (t : ℤ) (y : Fin d → ℤ) : L d := (t, fun i => if s i then a i*t-y i else y i)
-   have inv (t y) : f (lift t y) = y := by ext i; cases h : s i <;> simp [f,lift,h]
+   have inv (t y) : f (lift t y) = y := by aesop
    refine ⟨f, fun p => ?_, fun y => ⟨_, inv 0 y⟩, fun y => ⟨?_, fun hy => ?_⟩⟩
    · simp [f, vertex, Prod.ext_iff, funext_iff, mul_comm]
-     exact forall_congr' fun i => by split_ifs <;> omega
+     grind
    · rintro ⟨p, hp, rfl⟩ i
      have := hp.2 i
-     cases h : s i <;> simp [f, h] <;> omega
+     aesop
    · have ht : 0 ≤ ∑ j, y j := Finset.sum_nonneg fun j _ => hy j
      refine ⟨lift (∑ j, y j) y, ⟨ht, fun i => ?_⟩, inv _ y⟩
      have := Finset.single_le_sum (fun j _ => hy j) (Finset.mem_univ i)

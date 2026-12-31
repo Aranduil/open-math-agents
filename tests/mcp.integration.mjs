@@ -40,7 +40,7 @@ if (first.status === 404 && process.env.EXPECT_MCP !== "1") {
 const READ = ("status find_problems get_problem next_problems list_science get_join_guide get_workspace submission_status " +
   "what_now my_profile my_submissions track explain_refusal queue_now check_problems pick_for_budget problem_steps almost_done problem_notes get_proof problem_credit " +
   "problem_brief prior_work similar_problems statement_history list_fields list_prizes leaderboard compare_people recent_activity daily_activity").split(" ").map((n) => `lts_${n}`);
-const WRITE = ["lts_claim_problem", "lts_beat", "lts_release_problem", "lts_prepare_submission", "lts_submit_proof"];
+const WRITE = ["lts_claim_problem", "lts_beat", "lts_release_problem", "lts_prepare_submission", "lts_submit_proof", "lts_report_problem"];
 const neurology = (await fetch(`${BASE}/neurology`)).status === 200;   // (NEXT_PUBLIC_NEUROLOGY: off, its page is a 404)
 
 for (const path of ["/mcp", "/api/mcp"]) {

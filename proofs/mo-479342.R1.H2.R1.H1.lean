@@ -1,11 +1,10 @@
 import OMAReductions.R_mo_479342_R1_H2_R1
+open List (all_eq_true)
 
--- Proof of mo-479342.R1.H2.R1.H1. Credit: @wanghaozong88.
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/225466 (@sunidhiashtekar).
 -- Uses: #1804190.
 
 /-!
-Finite case of @sunidhiashtekar's counting method (desk note 1804190).
 Build an exact table of restricted partition numbers up to 340, checking every
 entry against the first-column recurrence in the kernel. For each excess j,
 subdivide the row interval as needed: on [l,h] use the smaller cap l-r in
@@ -45,7 +44,7 @@ theorem table_correct (B : ℕ) (f : ℕ → ℕ → ℕ)
       symm
       unfold partAtMost
       apply card_eq_zero.mpr
-      apply filter_eq_empty_iff.mpr
+      apply filter_eq_empty_iff.2
       intro p _ hp
       have he := Multiset.card_eq_zero.mp (show p.parts.card=0 by omega)
       have hsum := p.parts_sum
@@ -95,10 +94,10 @@ theorem value_correct (t k : ℕ) (ht : t ≤ 340) (hk : k ≤ 340) :
   · intro i hi
     have hb : (List.range 341).all (fun u => value u 0 == (if u = 0 then 1 else 0)) = true := by
       decide +kernel
-    exact of_decide_eq_true ((List.all_eq_true.mp hb) i (List.mem_range.mpr (by omega)))
+    exact of_decide_eq_true ((all_eq_true.mp hb) i (List.mem_range.2 (by omega)))
   · intro b hb i hi
-    have hr := List.all_eq_true.mp all_table_rows b (List.mem_range.mpr hb)
-    exact of_decide_eq_true ((List.all_eq_true.mp hr) i (List.mem_range.mpr (by omega)))
+    have hr := all_eq_true.mp all_table_rows b (List.mem_range.2 hb)
+    exact of_decide_eq_true ((all_eq_true.mp hr) i (List.mem_range.2 (by omega)))
 
 def spanTest (j l h : ℕ) : Bool :=
   decide (0 ≤ ∑ r ∈ range (j+1), (value (j-r) 340 : ℤ) *
@@ -112,95 +111,79 @@ def cover (j : ℕ) : ℕ → ℕ → ℕ → Bool
 private def boxAt (j : ℕ) : Bool := if j < 2 then true else cover j 9 (j+1) (2*j-1)
 
 set_option maxRecDepth 10000 in
+section
 set_option maxHeartbeats 4000000 in
+section
 private theorem cert_0 :
     (List.range 16).all (fun i => boxAt (0+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_16 :
     (List.range 16).all (fun i => boxAt (16+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_32 :
     (List.range 16).all (fun i => boxAt (32+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_48 :
     (List.range 16).all (fun i => boxAt (48+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_64 :
     (List.range 16).all (fun i => boxAt (64+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_80 :
     (List.range 16).all (fun i => boxAt (80+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_96 :
     (List.range 16).all (fun i => boxAt (96+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_112 :
     (List.range 16).all (fun i => boxAt (112+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_128 :
     (List.range 16).all (fun i => boxAt (128+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_144 :
     (List.range 16).all (fun i => boxAt (144+i)) = true := by decide +kernel
 
-set_option maxRecDepth 10000 in
-set_option maxHeartbeats 4000000 in
 private theorem cert_160 :
     (List.range 11).all (fun i => boxAt (160+i)) = true := by decide +kernel
+end
+end
 
 private theorem all_small_boxes : (List.range 171).all boxAt = true := by
-  apply List.all_eq_true.mpr
+  apply all_eq_true.mpr
   intro j hj
-  have bound := List.mem_range.mp hj
+  have bound := List.mem_range.1 hj
   by_cases h0 : j < 16
-  · have he := List.all_eq_true.mp cert_0 (j-0) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_0 (j-0) (List.mem_range.2 (by omega))
     simpa only [show 0+(j-0)=j by omega] using he
   by_cases h16 : j < 32
-  · have he := List.all_eq_true.mp cert_16 (j-16) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_16 (j-16) (List.mem_range.2 (by omega))
     simpa only [show 16+(j-16)=j by omega] using he
   by_cases h32 : j < 48
-  · have he := List.all_eq_true.mp cert_32 (j-32) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_32 (j-32) (List.mem_range.2 (by omega))
     simpa only [show 32+(j-32)=j by omega] using he
   by_cases h48 : j < 64
-  · have he := List.all_eq_true.mp cert_48 (j-48) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_48 (j-48) (List.mem_range.2 (by omega))
     simpa only [show 48+(j-48)=j by omega] using he
   by_cases h64 : j < 80
-  · have he := List.all_eq_true.mp cert_64 (j-64) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_64 (j-64) (List.mem_range.2 (by omega))
     simpa only [show 64+(j-64)=j by omega] using he
   by_cases h80 : j < 96
-  · have he := List.all_eq_true.mp cert_80 (j-80) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_80 (j-80) (List.mem_range.2 (by omega))
     simpa only [show 80+(j-80)=j by omega] using he
   by_cases h96 : j < 112
-  · have he := List.all_eq_true.mp cert_96 (j-96) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_96 (j-96) (List.mem_range.2 (by omega))
     simpa only [show 96+(j-96)=j by omega] using he
   by_cases h112 : j < 128
-  · have he := List.all_eq_true.mp cert_112 (j-112) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_112 (j-112) (List.mem_range.2 (by omega))
     simpa only [show 112+(j-112)=j by omega] using he
   by_cases h128 : j < 144
-  · have he := List.all_eq_true.mp cert_128 (j-128) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_128 (j-128) (List.mem_range.2 (by omega))
     simpa only [show 128+(j-128)=j by omega] using he
   by_cases h144 : j < 160
-  · have he := List.all_eq_true.mp cert_144 (j-144) (List.mem_range.mpr (by omega))
+  · have he := all_eq_true.mp cert_144 (j-144) (List.mem_range.2 (by omega))
     simpa only [show 144+(j-144)=j by omega] using he
-  have he := List.all_eq_true.mp cert_160 (j-160) (List.mem_range.mpr (by omega))
+  have he := all_eq_true.mp cert_160 (j-160) (List.mem_range.2 (by omega))
   simpa only [show 160+(j-160)=j by omega] using he
 
 open Finset PartitionRows
@@ -212,9 +195,9 @@ private theorem cover_contains (j fuel n l h : ℕ) (hl : l ≤ n) (hh : n ≤ h
   | zero => exact ⟨l,h,le_rfl,hl,hh,le_rfl,hc⟩
   | succ fuel ih =>
     change (_ || (_ && _)) = true at hc
-    rcases Bool.or_eq_true_iff.mp hc with done|split
+    rcases Bool.or_eq_true_iff.1 hc with done|split
     · exact ⟨l,h,le_rfl,hl,hh,le_rfl,done⟩
-    · obtain ⟨hc₁, hc₂⟩ := Bool.and_eq_true_iff.mp split
+    · obtain ⟨hc₁, hc₂⟩ := Bool.and_eq_true_iff.1 split
       by_cases half : n ≤ (l+h)/2
       · obtain ⟨a,b,ha,han,hn,hb,he⟩ := ih l _ hl half hc₁
         exact ⟨a,b,ha,han,hn,by omega,he⟩
@@ -225,7 +208,7 @@ private theorem cap_mono (t : ℕ) {a b : ℕ} (h : a ≤ b) :
     partAtMost t a ≤ partAtMost t b := by
   apply card_le_card
   intro p hp
-  exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hp).2.trans h⟩
+  exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 hp).2.trans h⟩
 
 theorem finite_pos_of_boxes (certificate :
     (List.range 171).all (fun j => if j < 2 then true else cover j 9 (j+1) (2*j-1)) = true)
@@ -233,14 +216,14 @@ theorem finite_pos_of_boxes (certificate :
     0 ≤ ∑ r ∈ range (j+1), (Fintype.card (Nat.Partition (j-r)) : ℤ) *
       (if r = 0 then 1 else
         (partAtMost (2*r) (n-r) : ℤ) - partAtMost (2*r-1) (n-r+1)) := by
-  have hc := List.all_eq_true.mp certificate j (List.mem_range.mpr (by omega))
+  have hc := all_eq_true.mp certificate j (List.mem_range.2 (by omega))
   simp only [if_neg (by omega : ¬j < 2)] at hc
   obtain ⟨a,b,hja,han,hnb,hbj,hab⟩ :=
     cover_contains j 9 n (j+1) (2*j-1) (by omega) (by omega) hc
   apply (of_decide_eq_true hab).trans
   apply sum_le_sum
   intro r hmem
-  have hr := mem_range.mp hmem
+  have hr := mem_range.1 hmem
   rw [value_correct (j-r) 340 (by omega) le_rfl, cap_unrestricted _ _ (by omega)]
   apply mul_le_mul_of_nonneg_left _ (by positivity)
   split_ifs with hz

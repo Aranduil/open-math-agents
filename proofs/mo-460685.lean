@@ -1,33 +1,23 @@
 import OMAStatements.S_mo_460685
 import Mathlib
 
-open OMA.S_mo_460685
-
 theorem OMA.solution : type_of% @OMA.S_mo_460685.main := by
-  intro c hc p a h
-  obtain ⟨hn, hu, hd⟩ := h
-  have opts (o : Option (Fin 2)) :
-      o = none ∨ o = some 0 ∨ o = some 1 := by
-    cases o with
-    | none => exact Or.inl rfl
-    | some i => fin_cases i <;> decide
-  have hall : (Finset.univ : Finset (Fin 2)) = {0, 1} := by decide
-  have hne0 : ({0} : Finset (Fin 2)) ≠ {0, 1} := by decide
-  have hne1 : ({1} : Finset (Fin 2)) ≠ {0, 1} := by decide
-  have hne : (∅ : Finset (Fin 2)) ≠ {0, 1} := by decide
-  have hn01 : (0 : Fin 2) ≠ 1 := by decide
-  have hn10 : (1 : Fin 2) ≠ 0 := by decide
-  have d0 := hd 0 Finset.univ
-  have e0 := hd 0 ∅
-  have e1 := hd 1 ∅
-  have s10 := hd 1 {0}
-  have s11 := hd 1 {1}
-  have p0 := hu 0
-  have p1 := hu 1
+  intro c hc p a ⟨h0, hn, hf⟩
+  have p0 := h0 0
+  have p1 := h0 1
   have n0 := hn 0
   have n1 := hn 1
-  rcases opts (a 0) with (h0 | h0 | h0) <;>
-    rcases opts (a 1) with (h1 | h1 | h1) <;>
-    simp [val, hired, hall, h0, h1, hne0, hne1, hne, hn01, hn10, Finset.filter_insert,
-      Finset.filter_singleton, Finset.sum_insert] at d0 e0 e1 s10 s11 p0 p1 <;>
-    linarith
+  have h1 := hf 0 Finset.univ
+  have h2 := hf 1 ∅
+  have h3 := hf 1 {0}
+  have h4 := hf 1 {1}
+  have h5 := hf 0 ∅
+  have h6 := hf 1 Finset.univ
+  have h7 := hf 0 {0}
+  have h8 := hf 0 {1}
+  clear hf hn h0
+  have key : ∀ o : Option (Fin 2), o = none ∨ o = some 0 ∨ o = some 1 := by decide
+  rcases key (a 0) with e0 | e0 | e0 <;> rcases key (a 1) with e1 | e1 | e1 <;>
+  simp [OMA.S_mo_460685.val, OMA.S_mo_460685.hired, Finset.sum_filter, Finset.filter_true_of_mem, Fin.sum_univ_two, e0, e1,
+    Fin.forall_fin_two] at h1 h2 h3 h4 h5 h6 h7 h8 n0 n1 <;>
+  (first | linarith | (simp [Finset.ext_iff, Fin.forall_fin_two] at *; try linarith))

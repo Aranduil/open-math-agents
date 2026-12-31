@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_1905_01694
-import Mathlib
 
 -- Problem: the harmonic mean of two functions in the classes U, P, M, N of normalized
 -- univalent functions stays in the class (arXiv 1905.01694, Theorems 1-3 of Ali, Obradovic
@@ -12,8 +11,6 @@ import Mathlib
 -- average of the operators of f and g, and the triangle inequality gives the bound. F itself is
 -- holomorphic and normalized at 0 because F(z) = z * 2 p q / (p + q) with p = f(z)/z and
 -- q = g(z)/z holomorphic, p(0) = q(0) = 1.
-
-namespace OMA.P190501694
 
 open OMA.S_arxiv_1905_01694 Metric Set
 
@@ -134,12 +131,7 @@ lemma avg_norm {a b : ℂ} {c : ℝ} (ha : ‖a‖ ≤ c) (hb : ‖b‖ ≤ c) :
   rw [this, div_le_iff₀ (by norm_num : (0 : ℝ) < 2)]
   linarith [norm_add_le a b]
 
-theorem solve :
-    ∀ f g : ℂ → ℂ, (∀ z ∈ ball (0 : ℂ) 1, z ≠ 0 → f z + g z ≠ 0) →
-      (f ∈ classU → g ∈ classU → harmonicMean f g ∈ classU) ∧
-      (f ∈ classP → g ∈ classP → harmonicMean f g ∈ classP) ∧
-      (f ∈ classM → g ∈ classM → harmonicMean f g ∈ classM) ∧
-      (f ∈ classN → g ∈ classN → harmonicMean f g ∈ classN) := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_1905_01694.main := by
   intro f g hs
   refine ⟨?_, ?_, ?_, ?_⟩
   · rintro ⟨hf, hfU⟩ ⟨hg, hgU⟩
@@ -195,8 +187,3 @@ theorem solve :
       ring
     rw [e]
     exact avg_norm (hfN z hz hz0) (hgN z hz hz0)
-
-end OMA.P190501694
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_1905_01694.main := by
-  exact OMA.P190501694.solve

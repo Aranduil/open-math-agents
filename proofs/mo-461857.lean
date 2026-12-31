@@ -1,7 +1,6 @@
 import OMAStatements.S_mo_461857
 open OMA.S_mo_461857
 open Polynomial
-open Polynomial
 noncomputable def H4 : Polynomial ℝ := X ^ 4 - C 6 * X ^ 2 + C 3
 noncomputable def H2 : Polynomial ℝ := X ^ 2 - C 1
 noncomputable def F (t : ℝ) : Polynomial ℝ :=
@@ -9,10 +8,6 @@ noncomputable def F (t : ℝ) : Polynomial ℝ :=
 theorem evalF (s x : ℝ) : (F s).eval x =
     Real.exp (-16 * s) * (x ^ 4 - 6 * x ^ 2 + 3) + 6 * Real.exp (-4 * s) * (x ^ 2 - 1) + 3 := by
   simp [F, H4, H2]
-theorem evalLL (t x : ℝ) : (operator (operator (F t))).eval x =
-    16 * Real.exp (-16 * t) * (x ^ 4 - 6 * x ^ 2 + 3) + 24 * Real.exp (-4 * t) * (x ^ 2 - 1) := by
-  simp [operator, F, H4, H2]
-  ring
 theorem OMA.solution : type_of% @OMA.S_mo_461857.main := by
   refine ⟨F, ?_, ?_, ?_, ?_⟩
   · intro t
@@ -23,27 +18,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_461857.main := by
     simp only [mul_zero, Real.exp_zero]
     nlinarith [sq_nonneg (x ^ 2), sq_nonneg x]
   · intro t x
-    have hf : (fun s => (F s).eval x) = fun s =>
-        Real.exp (-16 * s) * (x ^ 4 - 6 * x ^ 2 + 3) + 6 * Real.exp (-4 * s) * (x ^ 2 - 1) + 3 := by
-      funext s; exact evalF s x
-    rw [hf, evalLL]
-    have h1 : HasDerivAt (fun s : ℝ => Real.exp (-16 * s)) (Real.exp (-16 * t) * (-16)) t := by
-      have := ((hasDerivAt_id t).const_mul (-16)).exp
-      simpa using this
-    have h2 : HasDerivAt (fun s : ℝ => Real.exp (-4 * s)) (Real.exp (-4 * t) * (-4)) t := by
-      have := ((hasDerivAt_id t).const_mul (-4)).exp
-      simpa using this
-    have := ((h1.mul_const (x ^ 4 - 6 * x ^ 2 + 3)).add ((h2.const_mul 6).mul_const (x ^ 2 - 1))).add_const 3
-    refine this.congr_deriv ?_
+    simp_rw [evalF]
+    have h (a : ℝ) : HasDerivAt (fun s : ℝ => Real.exp (a*s)) (Real.exp (a*t)*a) t := by
+      simpa using ((hasDerivAt_id t).const_mul a).exp
+    refine ((((h (-16)).mul_const (x^4-6*x^2+3)).add
+      (((h (-4)).const_mul 6).mul_const (x^2-1))).add_const 3).congr_deriv ?_
+    simp [operator,F,H4,H2]
     ring
-  · set t := Real.log (10 / 9) / 4 with ht
-    have htpos : 0 < t := by
-      have : 0 < Real.log (10 / 9) := Real.log_pos (by norm_num)
-      positivity
+  · let t := -Real.log (9/10)/4
+    have htpos : 0 < t := div_pos (neg_pos.mpr (Real.log_neg (by norm_num) (by norm_num))) (by norm_num)
     have e4 : Real.exp (-4 * t) = 9 / 10 := by
-      rw [ht, show -4 * (Real.log (10 / 9) / 4) = -Real.log (10 / 9) by ring, Real.exp_neg,
-        Real.exp_log (by norm_num)]
-      norm_num
+      rw [show -4*t = Real.log (9/10) by unfold t; ring, Real.exp_log (by norm_num)]
     have e16 : Real.exp (-16 * t) = (9 / 10) ^ 4 := by
       rw [← e4, ← Real.exp_nat_mul]; congr 1; push_cast; ring
     refine ⟨t, 0, htpos, ?_⟩

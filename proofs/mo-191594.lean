@@ -49,12 +49,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_191594.main := by
     exact hmO
   · intro y hy
     by_cases h : y ∈ π '' ((Subtype.val : ↥(U ∩ A) → X) '' C)
-    · left
-      obtain ⟨m, ⟨m', hm'C, rfl⟩, rfl⟩ := h
-      have hm'O : m' ∈ (Subtype.val : ↥(U ∩ A) → X) ⁻¹' O := by
-        rw [hOC]
-        exact hm'C
-      exact ⟨m', ⟨hm'O, m'.2.1⟩, rfl⟩
+    · grind
     · right
       exact h
   · have hxO : x' ∈ (Subtype.val : ↥(U ∩ A) → X) ⁻¹' O := by

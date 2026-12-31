@@ -1,5 +1,4 @@
 import OMAStatements.S_arxiv_2610_40531
-import Mathlib
 
 open OMA.S_arxiv_2610_40531
 
@@ -40,24 +39,7 @@ theorem OMA.bc_eq {n K : ℕ} (A : Matrix (Fin n) (Fin n) ℝ) (z : Fin n → Fi
   intro j hj
   simp [Finset.ne_of_mem_erase hj]
 
-theorem OMA.main_aux : ∀ (n K : ℕ), 2 ≤ n → ∀ (Ahat : Matrix (Fin n) (Fin n) ℝ) (D : Fin n → ℝ)
-    (z : Fin n → Fin K),
-    (∀ i, corr Ahat D i i = 0) ∧
-    (∀ i, ∑ j, corr Ahat D i j = D i) ∧
-    (∀ i l, blockCount (corr Ahat D) z i l - blockCount Ahat z i l =
-      (((Finset.univ.filter (fun j => z j = l)).card : ℝ) - (if z i = l then 1 else 0)) /
-        ((n : ℝ) - 1) * (D i - ∑ j ∈ Finset.univ.erase i, Ahat i j)) ∧
-    (∀ i, ∑ l, blockCount (corr Ahat D) z i l = D i) ∧
-    (∀ (w : Fin n → ℝ) (i : Fin n),
-      (corr Ahat D).mulVec w i =
-        Ahat.mulVec (fun j => w j - (∑ j' ∈ Finset.univ.erase i, w j') / ((n : ℝ) - 1)) i
-        + D i * ((∑ j' ∈ Finset.univ.erase i, w j') / ((n : ℝ) - 1))
-        - Ahat i i * (w i - (∑ j' ∈ Finset.univ.erase i, w j') / ((n : ℝ) - 1))) ∧
-    (∀ i j, corr Ahat D i j =
-      (Ahat i j + (D i - Ahat.mulVec (fun _ => 1) i) / n)
-      + (Ahat i i + (D i - Ahat.mulVec (fun _ => 1) i) / n) / ((n : ℝ) - 1)
-      - (n : ℝ) / ((n : ℝ) - 1) * (if i = j then Ahat i i + (D i - Ahat.mulVec (fun _ => 1) i) / n
-          else 0)) := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2610_40531.main := by
   intro n K hn Ahat D z
   have hn1 : (n:ℝ) - 1 ≠ 0 := by
     have : (2:ℝ) ≤ n := by exact_mod_cast hn
@@ -108,5 +90,3 @@ theorem OMA.main_aux : ∀ (n K : ℕ), 2 ≤ n → ∀ (Ahat : Matrix (Fin n) (
     by_cases h : i = j
     · subst h; simp only [corr, if_true]; field_simp; ring
     · simp only [corr, h, if_false]; field_simp; ring
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2610_40531.main := OMA.main_aux

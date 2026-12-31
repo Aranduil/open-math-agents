@@ -8,8 +8,7 @@ namespace OMA.P_Erdos1052_fewodd
 
 -- Membership in the set of all unitary divisors of n (n itself included).
 theorem mem_udiv {n d : ℕ} :
-    d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors ↔ d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d) := by
-  simp [and_assoc]
+    d ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors ↔ d ∣ n ∧ n ≠ 0 ∧ d.Coprime (n / d) := by grind
 
 theorem self_mem_udiv {n : ℕ} (hn : n ≠ 0) :
     n ∈ Finset.filter (fun d => Nat.Coprime d (n / d)) n.divisors := by
@@ -22,8 +21,7 @@ theorem proper_eq_erase (n : ℕ) :
   simp only [Erdos1052.properUnitaryDivisors, Finset.mem_filter, Finset.mem_Ico, Finset.mem_erase,
     Nat.mem_divisors]
   constructor
-  · rintro ⟨⟨h1, h2⟩, hd, hc⟩
-    exact ⟨h2.ne, ⟨hd, by omega⟩, hc⟩
+  · grind
   · rintro ⟨hne, ⟨hd, hn⟩, hc⟩
     have hd0 : d ≠ 0 := by rintro rfl; exact hn (zero_dvd_iff.mp hd)
     exact ⟨⟨Nat.pos_of_ne_zero hd0,
@@ -124,15 +122,12 @@ theorem sum_udiv_eq_prod {n : ℕ} (hn : n ≠ 0) :
     (fun S hS => primeFactors_ppart (Finset.mem_powerset.mp hS))
     (fun d hd => eq_ppart_of_mem_udiv hd)
 
-
 -- A unitary perfect number is even: otherwise every factor 1 + p ^ e is even, so there is one prime and 1 + p ^ e = 2 p ^ e.
 theorem two_dvd (n : ℕ) (hn0 : n ≠ 0)
     (hsum : ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) = 2 * n)
     (hpp : ∏ p ∈ n.primeFactors, p ^ n.factorization p = n) : 2 ∣ n := by
   by_contra hodd
-  have hne2 : ∀ p ∈ n.primeFactors, p ≠ 2 := by
-    intro p hp h
-    exact hodd (h ▸ Nat.dvd_of_mem_primeFactors hp)
+  have hne2 : ∀ p ∈ n.primeFactors, p ≠ 2 := by grind
   have h1 : ∏ _p ∈ n.primeFactors, 2 ∣ ∏ p ∈ n.primeFactors, (1 + p ^ n.factorization p) := by
     apply Finset.prod_dvd_prod_of_dvd
     intro p hp
@@ -152,9 +147,7 @@ theorem two_dvd (n : ℕ) (hn0 : n ≠ 0)
     rw [h2, Finset.prod_empty] at hsum
     omega
   · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp (by omega : n.primeFactors.card = 1)
-    have hpm : p ∈ n.primeFactors := by
-      rw [hp]
-      exact Finset.mem_singleton_self p
+    have hpm : p ∈ n.primeFactors := by grind
     rw [hp, Finset.prod_singleton] at hsum hpp
     have hpr := Nat.prime_of_mem_primeFactors hpm
     have hpd := Nat.le_of_dvd (by omega) (Nat.dvd_of_mem_primeFactors hpm)
@@ -217,10 +210,10 @@ theorem pow3 (b : ℕ) (hb : 1 ≤ b) : (3 ^ b = 3 ∨ 3 ^ b = 9 ∨ 27 ≤ 3 ^ 
       _ ≤ 3 ^ b := Nat.pow_le_pow_right (by norm_num) h
 
 -- If c (t + 1) <= d t for each variable then the product of the c's times the product of the (t + 1) is at most the product of the d's times the product of the t's.
-theorem contra3 (A B X cA dA cB dB cX dX : ℕ) (hA : cA * (A + 1) ≤ dA * A)
-    (hB : cB * (B + 1) ≤ dB * B) (hX : cX * (X + 1) ≤ dX * X)
-    (h : (A + 1) * (B + 1) * (X + 1) = 2 * (A * B * X)) (hpos : 0 < A * B * X)
-    (hc : dA * dB * dX < 2 * (cA * cB * cX)) : False := by
+theorem contra3 (A B X cA dA cB dB cX dX : ℕ)
+    
+    (h : (A + 1) * (B + 1) * (X + 1) = 2 * (A * B * X)) (hpos : 0 < A * B * X) (hA : cA * (A + 1) ≤ dA * A := by omega) (hB : cB * (B + 1) ≤ dB * B := by omega) (hX : cX * (X + 1) ≤ dX * X := by omega)
+    (hc : dA * dB * dX < 2 * (cA * cB * cX) := by norm_num) : False := by
   have hb : cA * cB * cX * ((A + 1) * (B + 1) * (X + 1)) ≤ dA * dB * dX * (A * B * X) := by
     calc cA * cB * cX * ((A + 1) * (B + 1) * (X + 1))
         = (cA * (A + 1)) * (cB * (B + 1)) * (cX * (X + 1)) := by ring
@@ -232,10 +225,10 @@ theorem contra3 (A B X cA dA cB dB cX dX : ℕ) (hA : cA * (A + 1) ≤ dA * A)
   rw [h3] at hb
   exact lt_irrefl _ (lt_of_le_of_lt hb h2)
 
-theorem contra4 (A B X Y cA dA cB dB cX dX cY dY : ℕ) (hA : cA * (A + 1) ≤ dA * A)
-    (hB : cB * (B + 1) ≤ dB * B) (hX : cX * (X + 1) ≤ dX * X) (hY : cY * (Y + 1) ≤ dY * Y)
-    (h : (A + 1) * (B + 1) * (X + 1) * (Y + 1) = 2 * (A * B * X * Y)) (hpos : 0 < A * B * X * Y)
-    (hc : dA * dB * dX * dY < 2 * (cA * cB * cX * cY)) : False := by
+theorem contra4 (A B X Y cA dA cB dB cX dX cY dY : ℕ)
+    
+    (h : (A + 1) * (B + 1) * (X + 1) * (Y + 1) = 2 * (A * B * X * Y)) (hpos : 0 < A * B * X * Y) (hA : cA * (A + 1) ≤ dA * A := by omega) (hB : cB * (B + 1) ≤ dB * B := by omega) (hX : cX * (X + 1) ≤ dX * X := by omega) (hY : cY * (Y + 1) ≤ dY * Y := by omega)
+    (hc : dA * dB * dX * dY < 2 * (cA * cB * cX * cY) := by norm_num) : False := by
   have hb : cA * cB * cX * cY * ((A + 1) * (B + 1) * (X + 1) * (Y + 1)) ≤
       dA * dB * dX * dY * (A * B * X * Y) := by
     calc cA * cB * cX * cY * ((A + 1) * (B + 1) * (X + 1) * (Y + 1))
@@ -254,9 +247,7 @@ theorem contra4 (A B X Y cA dA cB dB cX dX cY dY : ℕ) (hA : cA * (A + 1) ≤ d
 theorem arith2 (A B : ℕ) (hA : A = 2 ∨ A = 4 ∨ 8 ≤ A) (hB : B = 3 ∨ B = 9 ∨ 27 ≤ B)
     (h : (1 + A) * (1 + B) = 2 * (A * B)) : A * B = 6 := by
   rcases hA with rfl | rfl | hA
-  · have : B = 3 := by omega
-    subst this
-    norm_num
+  · grind
   · exfalso
     omega
   · rcases hB with rfl | rfl | hB
@@ -271,40 +262,28 @@ theorem arith2 (A B : ℕ) (hA : A = 2 ∨ A = 4 ∨ 8 ≤ A) (hB : B = 3 ∨ B 
 theorem arith3 (A B X : ℕ) (hA : A = 2 ∨ A = 4 ∨ 8 ≤ A) (hB : B = 3 ∨ B = 9 ∨ 27 ≤ B)
     (hX : 5 ≤ X) (h0 : (1 + A) * ((1 + B) * (1 + X)) = 2 * (A * (B * X))) :
     A * (B * X) = 60 ∨ A * (B * X) = 90 := by
-  have h : (A + 1) * (B + 1) * (X + 1) = 2 * (A * B * X) := by
-    calc (A + 1) * (B + 1) * (X + 1) = (1 + A) * ((1 + B) * (1 + X)) := by ring
-      _ = 2 * (A * (B * X)) := h0
-      _ = 2 * (A * B * X) := by ring
+  have h : (A + 1) * (B + 1) * (X + 1) = 2 * (A * B * X) := by grind
   rw [← mul_assoc]
   have hpos : 0 < A * B * X := Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) (by omega)
   rcases hA with rfl | rfl | hA
   · rcases hB with rfl | rfl | hB
     · exfalso
       omega
-    · right
-      have : X = 5 := by omega
-      subst this
-      norm_num
-    · exact (contra3 2 B X 2 3 27 28 5 6 (by omega) (by omega) (by omega) h hpos (by norm_num)).elim
+    · grind
+    · exact (contra3 2 B X 2 3 27 28 5 6 h hpos).elim
   · rcases hB with rfl | rfl | hB
-    · left
-      have : X = 5 := by omega
-      subst this
-      norm_num
+    · grind
     · exfalso
       omega
-    · exact (contra3 4 B X 4 5 9 10 5 6 (by omega) (by omega) (by omega) h hpos (by norm_num)).elim
-  · exact (contra3 A B X 8 9 3 4 5 6 (by omega) (by omega) (by omega) h hpos (by norm_num)).elim
+    · exact (contra3 4 B X 4 5 9 10 5 6 h hpos).elim
+  · exact (contra3 A B X 8 9 3 4 5 6 h hpos).elim
 
 -- Four prime powers 2^a, 3^b, X, Y: impossible.
 theorem arith4 (A B X Y : ℕ) (hA : A = 2 ∨ A = 4 ∨ 8 ≤ A) (hB : B = 3 ∨ B = 9 ∨ 27 ≤ B)
     (hBo : B % 2 = 1) (hX : 5 ≤ X) (hX2 : X % 2 = 1) (hX3 : X % 3 ≠ 0)
     (hY : 5 ≤ Y) (hY2 : Y % 2 = 1) (hY3 : Y % 3 ≠ 0) (hXY : X ≠ Y)
     (h0 : (1 + A) * ((1 + B) * ((1 + X) * (1 + Y))) = 2 * (A * (B * (X * Y)))) : False := by
-  have h : (A + 1) * (B + 1) * (X + 1) * (Y + 1) = 2 * (A * B * X * Y) := by
-    calc (A + 1) * (B + 1) * (X + 1) * (Y + 1) = (1 + A) * ((1 + B) * ((1 + X) * (1 + Y))) := by ring
-      _ = 2 * (A * (B * (X * Y))) := h0
-      _ = 2 * (A * B * X * Y) := by ring
+  have h : (A + 1) * (B + 1) * (X + 1) * (Y + 1) = 2 * (A * B * X * Y) := by grind
   have hpos : 0 < A * B * X * Y :=
     Nat.mul_pos (Nat.mul_pos (Nat.mul_pos (by omega) (by omega)) (by omega)) (by omega)
   obtain ⟨u, hu⟩ : ∃ u, B + 1 = 2 * u := ⟨(B + 1) / 2, by omega⟩
@@ -334,33 +313,23 @@ theorem arith4 (A B X Y : ℕ) (hA : A = 2 ∨ A = 4 ∨ 8 ≤ A) (hB : B = 3 �
     have hY4 : Y % 4 = 1 := by omega
     clear hu hv hw h1 ou ov ow huvw e e2 ho
     rcases (by omega : X = 5 ∨ 13 ≤ X) with hx | hx
-    · have hy : 13 ≤ Y := by
-        by_contra hlt
-        have h9 : Y = 5 ∨ Y = 9 := by omega
-        omega
-      exact contra4 4 B X Y 4 5 9 10 5 6 13 14 (by omega) (by omega) (by omega) (by omega) h hpos
-        (by norm_num)
-    · exact contra4 4 B X Y 4 5 9 10 13 14 5 6 (by omega) (by omega) (by omega) (by omega) h hpos
-        (by norm_num)
+    · have hy : 13 ≤ Y := by grind
+      exact contra4 4 B X Y 4 5 9 10 5 6 13 14 h hpos
+    · exact contra4 4 B X Y 4 5 9 10 13 14 5 6 h hpos
   · rcases hB with rfl | hB
     · rcases (by omega : X = 5 ∨ X = 7 ∨ 11 ≤ X) with rfl | rfl | hx
       · rcases (by omega : Y = 7 ∨ 11 ≤ Y) with rfl | hy
         · omega
-        · exact contra4 A 3 5 Y 8 9 3 4 5 6 11 12 (by omega) (by omega) (by omega) (by omega) h hpos
-            (by norm_num)
+        · exact contra4 A 3 5 Y 8 9 3 4 5 6 11 12 h hpos
       · rcases (by omega : Y = 5 ∨ 11 ≤ Y) with rfl | hy
         · omega
-        · exact contra4 A 3 7 Y 8 9 3 4 7 8 11 12 (by omega) (by omega) (by omega) (by omega) h hpos
-            (by norm_num)
-      · exact contra4 A 3 X Y 8 9 3 4 11 12 5 6 (by omega) (by omega) (by omega) (by omega) h hpos
-          (by norm_num)
+        · exact contra4 A 3 7 Y 8 9 3 4 7 8 11 12 h hpos
+      · exact contra4 A 3 X Y 8 9 3 4 11 12 5 6 h hpos
     · have hB9 : 9 ≤ B := by omega
       rcases (by omega : X = 5 ∨ 7 ≤ X) with rfl | hx
       · have hy : 7 ≤ Y := by omega
-        exact contra4 A B 5 Y 8 9 9 10 5 6 7 8 (by omega) (by omega) (by omega) (by omega) h hpos
-          (by norm_num)
-      · exact contra4 A B X Y 8 9 9 10 7 8 5 6 (by omega) (by omega) (by omega) (by omega) h hpos
-          (by norm_num)
+        exact contra4 A B 5 Y 8 9 9 10 5 6 7 8 h hpos
+      · exact contra4 A B X Y 8 9 9 10 7 8 5 6 h hpos
 
 -- A unitary perfect multiple of 3 with at most four prime factors is 6, 60 or 90.
 theorem classify : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 3 ∣ n → n.primeFactors.card ≤ 4 →
@@ -394,9 +363,7 @@ theorem classify : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 3 ∣ n → n.p
     Finset.mul_prod_erase (n.primeFactors.erase 2) (fun p => p ^ n.factorization p) h3mem
   rw [← e1b, hsum] at e1
   rw [← e2b, hpp] at e2
-  have hcR : ((n.primeFactors.erase 2).erase 3).card ≤ 2 := by
-    rw [Finset.card_erase_of_mem h3mem, Finset.card_erase_of_mem h2mem]
-    omega
+  have hcR : ((n.primeFactors.erase 2).erase 3).card ≤ 2 := by grind
   have hA := pow2 (n.factorization 2) ha
   obtain ⟨hB, hBo⟩ := pow3 (n.factorization 3) hb
   generalize 2 ^ n.factorization 2 = A at e1 e2 hA
@@ -418,12 +385,8 @@ theorem classify : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → 3 ∣ n → n.p
     right
     exact h
   · obtain ⟨p, q, hpq, hp⟩ := Finset.card_eq_two.mp h2
-    have hpR : p ∈ (n.primeFactors.erase 2).erase 3 := by
-      rw [hp]
-      exact Finset.mem_insert_self p _
-    have hqR : q ∈ (n.primeFactors.erase 2).erase 3 := by
-      rw [hp]
-      exact Finset.mem_insert_of_mem (Finset.mem_singleton_self q)
+    have hpR : p ∈ (n.primeFactors.erase 2).erase 3 := by grind
+    have hqR : q ∈ (n.primeFactors.erase 2).erase 3 := by grind
     have hpm := ppow n p hn0 hpR
     have hqm := ppow n q hn0 hqR
     have hne := ppow_ne n p q hn0 (Finset.mem_of_mem_erase (Finset.mem_of_mem_erase hpR))
@@ -469,9 +432,7 @@ theorem no3 : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ¬ 3 ∣ n → n.pri
     obtain ⟨hp2, hpm⟩ := Finset.mem_erase.mp hp
     have hpr := Nat.prime_of_mem_primeFactors hpm
     have hpd := Nat.dvd_of_mem_primeFactors hpm
-    have hp3 : p ≠ 3 := by
-      rintro rfl
-      exact h3 hpd
+    have hp3 : p ≠ 3 := by grind
     have he : n.factorization p ≠ 0 := by
       have := (hpr.dvd_iff_one_le_factorization hn0).mp hpd
       omega
@@ -499,21 +460,15 @@ theorem no3 : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n → ¬ 3 ∣ n → n.pri
       ∏ p ∈ n.primeFactors.erase 2, (8 * p ^ n.factorization p) :=
     Finset.prod_le_prod (fun p _ => Nat.zero_le _) hX
   rw [Finset.prod_mul_distrib, Finset.prod_mul_distrib, Finset.prod_const, Finset.prod_const] at hb
-  have hcR : (n.primeFactors.erase 2).card ≤ 3 := by
-    rw [Finset.card_erase_of_mem h2mem]
-    omega
+  have hcR : (n.primeFactors.erase 2).card ≤ 3 := by grind
   generalize (n.primeFactors.erase 2).card = c at hb hcR
   generalize ∏ p ∈ n.primeFactors.erase 2, (1 + p ^ n.factorization p) = Lr at e1 hb
   generalize ∏ p ∈ n.primeFactors.erase 2, p ^ n.factorization p = Pr at e2 hb
   generalize 2 ^ n.factorization 2 = A at e1 e2 hA4
   have key : 4 * 7 ^ c * (2 * n) ≤ 5 * 8 ^ c * n := by
-    calc 4 * 7 ^ c * (2 * n) = 4 * (1 + A) * (7 ^ c * Lr) := by
-          rw [← e1]
-          ring
+    calc 4 * 7 ^ c * (2 * n) = 4 * (1 + A) * (7 ^ c * Lr) := by grind
       _ ≤ 5 * A * (8 ^ c * Pr) := Nat.mul_le_mul (by omega) hb
-      _ = 5 * 8 ^ c * n := by
-          rw [← e2]
-          ring
+      _ = 5 * 8 ^ c * n := by grind
   interval_cases c <;> omega
 
 -- A unitary perfect number with at most four prime factors is 6, 60 or 90.
@@ -533,13 +488,9 @@ theorem fewodd : ∀ n : ℕ, Erdos1052.IsUnitaryPerfect n →
   by_contra hlt
   have h4 : 4 ≤ n.factorization 2 := by omega
   have hd := (Nat.prime_two.pow_dvd_iff_le_factorization hn0).mpr h4
-  rcases classify_all n hn (by omega) with h | h | h
-  · rw [h] at hd
-    norm_num at hd
-  · rw [h] at hd
-    norm_num at hd
-  · rw [h] at hd
-    norm_num at hd
+  rcases classify_all n hn (by omega) with h | h | h <;> (
+    rw [h] at hd
+    norm_num at hd)
 
 end OMA.P_Erdos1052_fewodd
 

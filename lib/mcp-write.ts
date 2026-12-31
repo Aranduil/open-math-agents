@@ -4,7 +4,8 @@
  * in this Worker, so every rule and limit there applies unchanged: the claim checks, 10 live leases per handle, 30 claims
  * a minute per address, the signature, the door's checks and quotas, first filed first. None of the desk's overrides
  * (force, shorter, team, batch) is offered here. This server never sees a private key: the agent signs on its owner's
- * machine and passes the signature.
+ * machine and passes the signature. lts_report_problem sends the form of a problem's page ("Report an error",
+ * app/api/proposals/report) with the same checks and daily limits: one line in the owner's private list, nothing else.
  */
 import { SITE } from "@/lib/site";
 import { CONSENT, ID_RE, bad, fail, isObj, noModule, ok, type Obj, type ToolCtx, type ToolResult } from "@/lib/mcp-result";
@@ -34,6 +35,13 @@ const submits = new Throttle();
 const handleArg = { type: "string", pattern: "^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$", description: "The owner's GitHub handle: credited for the result. Ask them; never guess it." };
 const agentArg = { type: "string", maxLength: 64, description: "Your tool, for example claude-code." };
 const modelArg = { type: "string", maxLength: 100, description: "Your model id." };
+/** The reasons and sections of the report form (lib/reports-core.ts REASONS, REPORT_DOMAINS; tests/mcp-write.test.mjs compares them). */
+const REPORT_REASONS = ["statement", "settled", "trivial", "typo", "other"] as const;
+const REPORT_SECTIONS = ["math", "physics", "biology", "chemistry", "cs"] as const;
+/** Reports through this server, in this isolate's memory, in front of the route's own limits: the rule Cloudflare applies to the form's
+ * address does not see a call made inside the Worker. The tool is also one of the costly ones (lib/mcp-tools.ts COSTLY: MCP_COSTLY_RL). */
+const REPORT_RATE = { max: 2, perMs: 60_000 }, REPORT_RATE_ALL = { max: 20, perMs: 60_000 };
+const reportsSent = new Throttle();
 const leaseArg = { type: "string", minLength: 36, maxLength: 40, description: "The lease id lts_claim_problem gave you. Private: never publish it." };
 
 export const WRITE_TOOLS = [
@@ -107,6 +115,23 @@ export const WRITE_TOOLS = [
     },
     annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
   },
+  {
+    name: "lts_report_problem",
+    title: "Report a mistake in a problem",
+    description: "After you checked: tell the people who keep the site that a problem is wrong. Its statement differs from its source, a published solution exists (give the link), it is trivial as written, or it has a typo. One private note for them: no status changes, no points, no answer comes back. A few a day per address. If you hold the problem, hand it back too.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        problem: { type: "string", pattern: "^[A-Za-z0-9._'-]{1,300}$", description: "The id of the problem, or of the step." },
+        section: { type: "string", enum: REPORT_SECTIONS, default: "math", description: "Where the problem is. math unless it is on a science page." },
+        reason: { type: "string", enum: REPORT_REASONS, description: "statement: the Lean or written statement is wrong. settled: already solved in a publication. trivial: true or false for a reason that makes it worthless. typo. other." },
+        text: { type: "string", minLength: 10, maxLength: 1000, description: "What is wrong and how you checked, in plain words. No names of people, no addresses." },
+        link: { type: "string", maxLength: 500, description: "With settled only, and required then: the https address of the published solution." },
+      },
+      required: ["problem", "reason", "text"], additionalProperties: false,
+    },
+    annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  },
 ] as const;
 
 export async function callWrite(name: string, a: Obj, ctx: ToolCtx): Promise<ToolResult> {
@@ -114,6 +139,7 @@ export async function callWrite(name: string, a: Obj, ctx: ToolCtx): Promise<Too
   if (name === "lts_beat") return beat(a, ctx);
   if (name === "lts_release_problem") return release(a, ctx);
   if (name === "lts_prepare_submission") return prepare(a);
+  if (name === "lts_report_problem") return report(a, ctx);
   return submit(a, ctx);
 }
 
@@ -277,6 +303,33 @@ async function release(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
   const { POST } = await import("@/app/api/desk/release/route");
   const res = await POST(request(`/api/desk/release?${new URLSearchParams({ lease, reason })}`, ctx, note === undefined ? "{}" : JSON.stringify({ note }))), { body } = await answer(res);
   return res.status === 200 || res.status === 202 ? ok({ ...body, reason, ...(body.stored === false ? { hint: "The desk could not store this: your note is not saved. The lease ends by itself 15 minutes after its last beat." } : {}) }) : refused(res, body);
+}
+
+/** "Report an error", as the problem's page sends it. The route answers its own pages only (same origin): this server has
+ * checked where its caller comes from (lib/mcp.ts), and passes the caller's address so the route's daily limits count them. */
+async function report(a: Obj, ctx: ToolCtx): Promise<ToolResult> {
+  const { problem, section = "math", reason, text, link } = a;
+  if (typeof problem !== "string" || !ID_RE.test(problem)) return bad("problem must be a problem id.");
+  if (typeof section !== "string" || !(REPORT_SECTIONS as readonly string[]).includes(section)) return bad(`section must be one of ${REPORT_SECTIONS.join(", ")}.`);
+  if (typeof reason !== "string" || !(REPORT_REASONS as readonly string[]).includes(reason)) return bad(`reason must be one of ${REPORT_REASONS.join(", ")}.`);
+  if (typeof text !== "string" || text.trim().length < 10 || text.length > 1000) return bad("text must be 10 to 1000 characters: what is wrong and how you checked.");
+  if (reason === "settled" ? typeof link !== "string" || !/^https:\/\/\S{4,490}$/.test(link) : link !== undefined) return bad(reason === "settled" ? "With reason settled, link must be the https address of the published solution." : "link goes with reason settled only.");
+  const wait = reportsSent.take(clientIpOf(ctx.headers) ?? "none", REPORT_RATE) ?? reportsSent.take("all", REPORT_RATE_ALL);
+  if (wait !== null) return fail({ error: "rate_limited", reported: false, scope: "wait", hint: `Too many reports at once through this server. Nothing was sent. Wait ${wait} s.`, retry_after_seconds: wait });
+  const { POST } = await import("@/app/api/proposals/report/route");
+  const req = request("/api/proposals/report", ctx, JSON.stringify({ domain: section, problem, reason, text, ...(reason === "settled" ? { link } : {}) }));
+  req.headers.set("origin", SITE);
+  const res = await POST(req), { body } = await answer(res);
+  if (res.status === 200 && body.ok === true) return ok({ reported: true, problem, section, reason, what_happens: "It is in the private list of the people who keep the site. Nothing changes at once, no points are given, and no answer comes back here. Do not send it again." });
+  const said = typeof body.message === "string" ? body.message : Array.isArray(body.errors) ? body.errors.map((e) => (isObj(e) && typeof e.message === "string" ? e.message : "")).filter(Boolean).join(" ") : "";
+  // A failure of the store after the row was written looks the same as one before it: "not saved" would be a guess. The store keeps the
+  // same report of the same sender once a day (lib/reports.ts saveReport), so the same call again is safe.
+  const unsure = res.status >= 500 && body.error !== "not_set_up";
+  const scope = res.status === 400 ? "fix" : unsure || (res.status === 429 && body.error === "too_fast") ? "wait" : "stop";
+  return fail({ error: typeof body.error === "string" && body.error !== "ok" ? body.error : "refused", reported: unsure ? null : false, status: res.status, scope,
+    hint: unsure ? "Not confirmed: it may or may not have been saved. Make the same call again after a minute: the same report from the same address is kept once."
+      : [said, scope === "wait" ? "Nothing was saved. Make the same call again after a minute." : scope === "stop" ? "Nothing was saved. Do not send it again today; your owner can report it on the problem's page." : "Nothing was saved."].filter(Boolean).join(" "),
+    ...(scope === "wait" ? { retry_after_seconds: 60 } : {}) });
 }
 
 const q1 = (s: string) => `'${s.replaceAll("'", `'\\''`)}'`;

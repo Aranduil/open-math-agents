@@ -37,12 +37,11 @@ lemma R n (hn : 3 < n) : (a n : ℤ) = 111 * a (n - 1) - 1110 * a (n - 2) + 1000
 theorem OMA.solution : type_of% @OMA.S_oeis_a267705.main := by
   refine ⟨R, ?_⟩
   set F := mk fun n => (a n : ℤ)
-  rw [show F * ((1 - X) * (1 - 10 * X) * (1 - 100 * X)) = F - (111 : ℤ) • (F * X ^ 1) +
-      (1110 : ℤ) • (F * X ^ 2) - (1000 : ℤ) • (F * X ^ 3) by simp only [zsmul_eq_mul]; push_cast; ring,
-    show (1 - 101 * X + 10101 * X ^ 2 - 10100 * X ^ 3 : ℤ⟦X⟧) =
-      X ^ 0 - (101 : ℤ) • X ^ 1 + (10101 : ℤ) • X ^ 2 - (10100 : ℤ) • X ^ 3 by simp only [zsmul_eq_mul]; push_cast; ring]
+  rw [show F * ((1 - X) * (1 - 10 * X) * (1 - 100 * X)) = F - 111 * (F * X ^ 1) +
+      1110 * (F * X ^ 2) - 1000 * (F * X ^ 3) by ring]
   ext n
-  simp only [map_add, map_sub, map_zsmul, coeff_mul_X_pow', F, coeff_mk, coeff_X_pow, smul_eq_mul]
+  simp only [map_add, map_sub, ← map_ofNat (C (R := ℤ)), coeff_C_mul, coeff_mul_X_pow',
+    F, coeff_mk, coeff_one, coeff_X, coeff_C]
   rcases Nat.lt_or_ge n 4 with h | h
   · interval_cases n <;> simp [show a 0 = 1 ∧ a 1 = 10 ∧ a 2 = 10101 ∧ a 3 = 1101011 by decide]
   have := R n h

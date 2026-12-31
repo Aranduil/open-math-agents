@@ -3,6 +3,8 @@ import Mathlib.Combinatorics.SimpleGraph.Star
 
 open OMA.S_mo_89863 SimpleGraph
 
+-- Source: Falk Hüffner, https://mathoverflow.net/questions/89863
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/2b238f967f79d5f322751b4a1f806ff8193641d8/proofs/mo-89863.lean
 private lemma nodup_idxOf_getElem {α : Type*} [DecidableEq α] {L : List α} (hL : L.Nodup)
     (i : ℕ) (hi : i < L.length) : L.idxOf L[i] = i := by
   have hmem : L[i] ∈ L := List.getElem_mem hi
@@ -10,6 +12,16 @@ private lemma nodup_idxOf_getElem {α : Type*} [DecidableEq α] {L : List α} (h
   have hget : L[L.idxOf L[i]] = L[i] := List.getElem_idxOf hlt
   have hinj := List.nodup_iff_injective_getElem.1 hL
   exact Fin.val_eq_of_eq (@hinj ⟨L.idxOf L[i], hlt⟩ ⟨i, hi⟩ hget)
+
+-- Consecutive vertices of a simple path have consecutive indices.
+private lemma idxOf_step {α : Type*} [DecidableEq α] {L : List α} {a b : α}
+    (hL : L.Nodup) (h : [a, b] <:+: L) : L.idxOf b = L.idxOf a + 1 := by
+  obtain ⟨s, t, hst⟩ := h
+  have hi : s.length < L.length := by rw [← hst]; simp
+  have hj : s.length + 1 < L.length := by rw [← hst]; simp
+  have ha : L[s.length]'hi = a := by simp [← hst]
+  have hb : L[s.length + 1]'hj = b := by simp [← hst]
+  rw [← ha, ← hb, nodup_idxOf_getElem hL _ hi, nodup_idxOf_getElem hL _ hj]
 
 private lemma exists_path_of_mem_support {V : Type*} [DecidableEq V] {T : SimpleGraph V}
     {u v x y : V} {p : T.Walk u v} (hp : p.IsPath)
@@ -146,32 +158,10 @@ private lemma no_common_dart_opposite_from_start {V : Type*} [DecidableEq V] {T 
   have hs2 : d.snd ∈ r₂.support := h2_inf.subset (by simp)
   have hlen1 : (r₁.takeUntil d.snd hs1).length = (r₁.takeUntil d.fst hf1).length + 1 := by
     rw [Walk.length_takeUntil, Walk.length_takeUntil]
-    obtain ⟨s, t, hst⟩ := h1_inf
-    have hlt1 : s.length < r₁.support.length := by rw [← hst]; simp
-    have hlt2 : s.length + 1 < r₁.support.length := by rw [← hst]; simp
-    have hidx1 : r₁.support.idxOf d.fst = s.length := by
-      have : r₁.support[s.length]'hlt1 = d.fst := by simp [← hst]
-      rw [← this]
-      exact nodup_idxOf_getElem hr₁.support_nodup s.length hlt1
-    have hidx2 : r₁.support.idxOf d.snd = s.length + 1 := by
-      have : r₁.support[s.length + 1]'hlt2 = d.snd := by simp [← hst]
-      rw [← this]
-      exact nodup_idxOf_getElem hr₁.support_nodup (s.length + 1) hlt2
-    omega
+    exact idxOf_step hr₁.support_nodup h1_inf
   have hlen2 : (r₂.takeUntil d.fst hf2).length = (r₂.takeUntil d.snd hs2).length + 1 := by
     rw [Walk.length_takeUntil, Walk.length_takeUntil]
-    obtain ⟨s, t, hst⟩ := h2_inf
-    have hlt1 : s.length < r₂.support.length := by rw [← hst]; simp
-    have hlt2 : s.length + 1 < r₂.support.length := by rw [← hst]; simp
-    have hidx1 : r₂.support.idxOf d.snd = s.length := by
-      have : r₂.support[s.length]'hlt1 = d.snd := by simp [← hst]
-      rw [← this]
-      exact nodup_idxOf_getElem hr₂.support_nodup s.length hlt1
-    have hidx2 : r₂.support.idxOf d.fst = s.length + 1 := by
-      have : r₂.support[s.length + 1]'hlt2 = d.fst := by simp [← hst]
-      rw [← this]
-      exact nodup_idxOf_getElem hr₂.support_nodup (s.length + 1) hlt2
-    omega
+    exact idxOf_step hr₂.support_nodup h2_inf
   have heq_f : r₁.takeUntil d.fst hf1 = r₂.takeUntil d.fst hf2 :=
     Subtype.mk.inj <| (hT.subsingleton_path v d.fst).elim
       ⟨_, hr₁.takeUntil hf1⟩ ⟨_, hr₂.takeUntil hf2⟩
@@ -199,15 +189,11 @@ private lemma same_dart_same_firstNbr {V : Type*} [DecidableEq V] {T : SimpleGra
   have hs2 : e.snd ∈ r₂.support := (Walk.mem_darts_iff_infix_support e.adj).1 he2 |>.subset (by simp)
   have hne_v : e.snd ≠ v := by
     intro h
-    obtain ⟨s, t, hst⟩ := (Walk.mem_darts_iff_infix_support e.adj).1 he1
-    have hnodup := hr₁.support_nodup
-    have hlt0 : 0 < r₁.support.length := by simp
-    have hlt1 : s.length + 1 < r₁.support.length := by rw [← hst]; simp
-    have hv0 : r₁.support[0]'hlt0 = v := Walk.support_getElem_zero r₁
-    have hidx : r₁.support[s.length + 1]'hlt1 = e.snd := by simp [← hst]
-    have hinj := List.nodup_iff_injective_getElem.1 hnodup
-    have heq_idx := @hinj ⟨0, hlt0⟩ ⟨s.length + 1, hlt1⟩ (by simpa [hv0, hidx] using h.symm)
-    simp at heq_idx
+    have hstep := idxOf_step hr₁.support_nodup ((Walk.mem_darts_iff_infix_support e.adj).1 he1)
+    have hzero := nodup_idxOf_getElem hr₁.support_nodup 0 (by simp)
+    rw [Walk.support_getElem_zero] at hzero
+    rw [h, hzero] at hstep
+    omega
   have heq : r₁.takeUntil e.snd hs1 = r₂.takeUntil e.snd hs2 :=
     Subtype.mk.inj <| (hT.subsingleton_path v e.snd).elim
       ⟨_, hr₁.takeUntil hs1⟩ ⟨_, hr₂.takeUntil hs2⟩
@@ -233,18 +219,24 @@ private lemma inNbr_ne_outNbr {V : Type*} [DecidableEq V] {T : SimpleGraph V}
   have hnodup := hp.support_nodup
   rw [hsp] at hnodup
   have hz_in : z ∈ (p.takeUntil v hv).support.dropLast := by
-    have hz1 : z ∈ (p.takeUntil v hv).reverse.support.tail := by
-      rw [← hin]
-      exact Walk.snd_mem_tail_support h1
-    have hrev_tail : (p.takeUntil v hv).reverse.support.tail =
-        (p.takeUntil v hv).support.dropLast.reverse := by
-      rw [Walk.support_reverse, List.tail_reverse]
-    rw [hrev_tail, List.mem_reverse] at hz1
-    exact hz1
+    have hz := Walk.snd_mem_tail_support h1
+    rw [hin, Walk.support_reverse, List.tail_reverse, List.mem_reverse] at hz
+    exact hz
   have hz_out : z ∈ (p.dropUntil v hv).support := by
     rw [← hout]
     exact List.mem_of_mem_tail (Walk.snd_mem_tail_support h2)
   exact (List.nodup_append.1 hnodup).2.2 z hz_in z hz_out rfl
+
+-- Orient both pieces away from the shared vertex.
+private lemma split_dart {V : Type*} [DecidableEq V] {T : SimpleGraph V}
+    {v u w : V} {p : T.Walk u w} (hv : v ∈ p.support) {d : T.Dart} (hd : d ∈ p.darts) :
+    d.symm ∈ (p.takeUntil v hv).reverse.darts ∨ d ∈ (p.dropUntil v hv).darts := by
+  have h := congrArg Walk.darts (p.take_spec hv)
+  rw [Walk.darts_append] at h
+  rw [← h, List.mem_append] at hd
+  refine hd.imp_left fun hd' => ?_
+  rw [Walk.darts_reverse, List.mem_reverse, List.mem_map]
+  exact ⟨d, hd', rfl⟩
 
 private lemma conflict_at_vertex {V : Type*} [DecidableEq V] {T : SimpleGraph V}
     (hT : T.IsAcyclic) {v u₁ w₁ u₂ w₂ : V}
@@ -255,38 +247,14 @@ private lemma conflict_at_vertex {V : Type*} [DecidableEq V] {T : SimpleGraph V}
           firstNbr (q.dropUntil v hvq) = some z) ∨
     (∃ z, firstNbr (p.dropUntil v hvp) = some z ∧
           firstNbr (q.takeUntil v hvq).reverse = some z) := by
-  have hp_darts : d ∈ (p.takeUntil v hvp).darts ∨ d ∈ (p.dropUntil v hvp).darts := by
-    have := congrArg Walk.darts (p.take_spec hvp)
-    rw [Walk.darts_append] at this
-    rw [← this, List.mem_append] at hd1
-    exact hd1
-  have hq_darts : d.symm ∈ (q.takeUntil v hvq).darts ∨ d.symm ∈ (q.dropUntil v hvq).darts := by
-    have := congrArg Walk.darts (q.take_spec hvq)
-    rw [Walk.darts_append] at this
-    rw [← this, List.mem_append] at hd2
-    exact hd2
-  rcases hp_darts with hpL | hpR <;> rcases hq_darts with hqL | hqR
-  · exfalso
-    have h1 : d.symm ∈ (p.takeUntil v hvp).reverse.darts := by
-      rw [Walk.darts_reverse, List.mem_reverse, List.mem_map]
-      exact ⟨d, hpL, rfl⟩
-    have h2 : d ∈ (q.takeUntil v hvq).reverse.darts := by
-      rw [Walk.darts_reverse, List.mem_reverse, List.mem_map]
-      exact ⟨d.symm, hqL, Dart.symm_symm d⟩
-    exact no_common_dart_opposite_from_start hT
-      (hp.takeUntil hvp).reverse (hq.takeUntil hvq).reverse h1 (by simpa using h2)
-  · left
-    have h1 : d.symm ∈ (p.takeUntil v hvp).reverse.darts := by
-      rw [Walk.darts_reverse, List.mem_reverse, List.mem_map]
-      exact ⟨d, hpL, rfl⟩
-    exact same_dart_same_firstNbr hT (hp.takeUntil hvp).reverse (hq.dropUntil hvq) h1 hqR
-  · right
-    have h2 : d ∈ (q.takeUntil v hvq).reverse.darts := by
-      rw [Walk.darts_reverse, List.mem_reverse, List.mem_map]
-      exact ⟨d.symm, hqL, Dart.symm_symm d⟩
-    exact same_dart_same_firstNbr hT (hp.dropUntil hvp) (hq.takeUntil hvq).reverse hpR h2
-  · exfalso
-    exact no_common_dart_opposite_from_start hT (hp.dropUntil hvp) (hq.dropUntil hvq) hpR hqR
+  have hq' := split_dart hvq hd2
+  rw [Dart.symm_symm] at hq'
+  rcases split_dart hvp hd1 with hpL | hpR <;> rcases hq' with hqL | hqR
+  · exact (no_common_dart_opposite_from_start hT
+      (hp.takeUntil hvp).reverse (hq.takeUntil hvq).reverse hpL (by simpa using hqL)).elim
+  · exact Or.inl (same_dart_same_firstNbr hT (hp.takeUntil hvp).reverse (hq.dropUntil hvq) hpL hqR)
+  · exact Or.inr (same_dart_same_firstNbr hT (hp.dropUntil hvp) (hq.takeUntil hvq).reverse hpR hqL)
+  · exact (no_common_dart_opposite_from_start hT (hp.dropUntil hvp) (hq.dropUntil hvq) hpR hqR).elim
 
 private theorem conflictGraph_cliqueFree_four (V : Type) (T : SimpleGraph V) (hT : T.IsTree)
     (P : Set (DirPath T)) : (conflictGraph T P).CliqueFree 4 := by
@@ -317,39 +285,23 @@ private theorem conflictGraph_cliqueFree_four (V : Type) (T : SimpleGraph V) (hT
     exact conflict_at_vertex hT.isAcyclic (p i).isPath (hv i) (p j).isPath (hv j) hd1 hd2
   have hne_io : ∀ i : Fin 4, ∀ z, inN i = some z → outN i = some z → False :=
     fun i z hin hout => inNbr_ne_outNbr (p i).isPath (hv i) hin hout
-  have h_same_out : ∀ {j k : Fin 4} {z : V}, j ≠ k → outN j = some z → outN k = some z → False := by
-    intro j k z hjk hj hk
-    rcases hconf j k hjk with ⟨w, h1, h2⟩ | ⟨w, h1, h2⟩
-    · obtain rfl : w = z := Option.some.inj (h2.symm.trans hk)
-      exact hne_io j w h1 hj
-    · obtain rfl : w = z := Option.some.inj (h1.symm.trans hj)
-      exact hne_io k w h2 hk
-  have h_same_in : ∀ {j k : Fin 4} {z : V}, j ≠ k → inN j = some z → inN k = some z → False := by
-    intro j k z hjk hj hk
-    rcases hconf j k hjk with ⟨w, h1, h2⟩ | ⟨w, h1, h2⟩
-    · obtain rfl : w = z := Option.some.inj (h1.symm.trans hj)
-      exact hne_io k w hk h2
-    · obtain rfl : w = z := Option.some.inj (h2.symm.trans hk)
-      exact hne_io j w hj h1
-  rcases hconf 0 1 (by decide) with ⟨z1, h01_a, h01_b⟩ | ⟨z1, h01_a, h01_b⟩ <;>
-  rcases hconf 0 2 (by decide) with ⟨z2, h02_a, h02_b⟩ | ⟨z2, h02_a, h02_b⟩ <;>
-  rcases hconf 0 3 (by decide) with ⟨z3, h03_a, h03_b⟩ | ⟨z3, h03_a, h03_b⟩
-  · exact h_same_out (by decide : (1 : Fin 4) ≠ 2) h01_b
-      (by rw [h01_a] at h02_a; obtain rfl := Option.some.inj h02_a; exact h02_b)
-  · exact h_same_out (by decide : (1 : Fin 4) ≠ 2) h01_b
-      (by rw [h01_a] at h02_a; obtain rfl := Option.some.inj h02_a; exact h02_b)
-  · exact h_same_out (by decide : (1 : Fin 4) ≠ 3) h01_b
-      (by rw [h01_a] at h03_a; obtain rfl := Option.some.inj h03_a; exact h03_b)
-  · exact h_same_in (by decide : (2 : Fin 4) ≠ 3) h02_b
-      (by rw [h02_a] at h03_a; obtain rfl := Option.some.inj h03_a; exact h03_b)
-  · exact h_same_out (by decide : (2 : Fin 4) ≠ 3) h02_b
-      (by rw [h02_a] at h03_a; obtain rfl := Option.some.inj h03_a; exact h03_b)
-  · exact h_same_in (by decide : (1 : Fin 4) ≠ 3) h01_b
-      (by rw [h01_a] at h03_a; obtain rfl := Option.some.inj h03_a; exact h03_b)
-  · exact h_same_in (by decide : (1 : Fin 4) ≠ 2) h01_b
-      (by rw [h01_a] at h02_a; obtain rfl := Option.some.inj h02_a; exact h02_b)
-  · exact h_same_in (by decide : (1 : Fin 4) ≠ 2) h01_b
-      (by rw [h01_a] at h02_a; obtain rfl := Option.some.inj h02_a; exact h02_b)
+  -- Conflicting paths cannot agree on their incoming or outgoing neighbor.
+  have distinct (i j : Fin 4) (hij : i ≠ j) : inN i ≠ inN j ∧ outN i ≠ outN j := by
+    rcases hconf i j hij with ⟨z, hi, hj⟩ | ⟨z, hi, hj⟩
+    · exact ⟨fun h => hne_io j z (h.symm.trans hi) hj, fun h => hne_io i z hi (h.trans hj)⟩
+    · exact ⟨fun h => hne_io i z (h.trans hj) hi, fun h => hne_io j z hj (h.symm.trans hi)⟩
+  -- Path 0 has only two sides, so two of its three conflicts would agree.
+  have side (j : Fin 4) (hj : 0 ≠ j) : inN 0 = outN j ∨ outN 0 = inN j := by
+    rcases hconf 0 j hj with ⟨z, h, h'⟩ | ⟨z, h, h'⟩
+    · exact Or.inl (h.trans h'.symm)
+    · exact Or.inr (h.trans h'.symm)
+  have h01 := side 1 (by decide)
+  have h02 := side 2 (by decide)
+  have h03 := side 3 (by decide)
+  have h12 := distinct 1 2 (by decide)
+  have h13 := distinct 1 3 (by decide)
+  have h23 := distinct 2 3 (by decide)
+  grind only
 
 private def starTwoPath {N : ℕ} (a b : Fin (N + 1)) (ha : a ≠ 0) (hb : b ≠ 0) (hab : a ≠ b) :
     (starGraph (0 : Fin (N + 1))).Path a b :=
@@ -388,29 +340,23 @@ private theorem conflictGraph_unbounded_chromatic (k : ℕ) :
       simp [elem, mkP] at h1
       omega
     · let d : T.Dart := ⟨(0, ⟨b.1 + 1, by omega⟩), starGraph_center_adj (Fin.ne_of_val_ne (by simp))⟩
-      refine ⟨d, ?_, ?_⟩
-      · simp [elem, mkP, starTwoPath, d]
-      · simp [elem, mkP, starTwoPath, d]
+      exact ⟨d, by simp [elem, mkP, starTwoPath, d], by simp [elem, mkP, starTwoPath, d]⟩
+  -- The color of a → b belongs to S b and cannot belong to S a.
   let S : Fin M → Finset (Fin k) := fun j =>
-    (Finset.univ.filter (fun i : Fin M => i < j)).attach.image
-      (fun (i : { x : Fin M // x ∈ Finset.univ.filter (fun i : Fin M => i < j) }) =>
-        C (elem i.1 j (Finset.mem_filter.1 i.2).2))
+    Finset.univ.image fun i : { i : Fin M // i < j } => C (elem i.1 j i.2)
+  have sep {a b : Fin M} (hlt : a < b) : S a ≠ S b := by
+    intro heq
+    have hmem : C (elem a b hlt) ∈ S b :=
+      Finset.mem_image.mpr ⟨⟨a, hlt⟩, Finset.mem_univ _, rfl⟩
+    rw [← heq] at hmem
+    obtain ⟨m, _, hm⟩ := Finset.mem_image.mp hmem
+    exact C.valid (hadj m.2 hlt) hm
   have hS_inj : Function.Injective S := by
-    intro a b hab
-    by_contra hne
-    rcases lt_or_gt_of_ne hne with hlt | hgt
-    · have hmem_b : C (elem a b hlt) ∈ S b :=
-        Finset.mem_image.2
-          ⟨⟨a, Finset.mem_filter.2 ⟨Finset.mem_univ _, hlt⟩⟩, Finset.mem_attach _ _, rfl⟩
-      rw [← hab] at hmem_b
-      obtain ⟨⟨m, hm⟩, _, hcm⟩ := Finset.mem_image.1 hmem_b
-      exact C.valid (hadj (Finset.mem_filter.1 hm).2 hlt) hcm
-    · have hmem_a : C (elem b a hgt) ∈ S a :=
-        Finset.mem_image.2
-          ⟨⟨b, Finset.mem_filter.2 ⟨Finset.mem_univ _, hgt⟩⟩, Finset.mem_attach _ _, rfl⟩
-      rw [hab] at hmem_a
-      obtain ⟨⟨m, hm⟩, _, hcm⟩ := Finset.mem_image.1 hmem_a
-      exact C.valid (hadj (Finset.mem_filter.1 hm).2 hgt) hcm
+    intro a b heq
+    rcases lt_trichotomy a b with h | h | h
+    · exact (sep h heq).elim
+    · exact h
+    · exact (sep h heq.symm).elim
   have hcard := Fintype.card_le_of_injective S hS_inj
   simp [M] at hcard
 

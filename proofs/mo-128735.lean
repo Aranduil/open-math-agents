@@ -1,5 +1,4 @@
 import OMAStatements.S_mo_128735
-import Mathlib
 
 /-!
 # Proof for MathOverflow 128735: Centrality of `g` in the 3-variable Sklyanin algebra
@@ -14,8 +13,6 @@ commutes with the algebra generators `x, y, z` and hence with every element by `
 -/
 
 universe u
-
-namespace OMA.P_mo_128735
 
 open OMA.S_mo_128735
 
@@ -77,8 +74,7 @@ private lemma comm_z_ideal {k : Type u} [CommRing k] (a b c : k) :
     smul_add, smul_mul_assoc, mul_smul_comm, smul_smul, mul_assoc]
   module
 
-private lemma main_body : ∀ (k : Type u) [CommRing k] (a b c : k),
-    RingQuot.mkAlgHom k (Rel k a b c) (g k a b c) ∈ Subalgebra.center k (SklyaninAlgebra k a b c) := by
+theorem OMA.solution : type_of% @OMA.S_mo_128735.main := by
   intro k _ a b c
   let π := RingQuot.mkAlgHom k (Rel k a b c)
   have hr1 : π (r1 k a b c) = 0 := by
@@ -116,8 +112,3 @@ private lemma main_body : ∀ (k : Type u) [CommRing k] (a b c : k),
   | mul u₁ u₂ ih₁ ih₂ =>
       simp only [map_mul, mul_assoc]
       rw [ih₂, ← mul_assoc, ih₁, mul_assoc]
-
-end OMA.P_mo_128735
-
-theorem OMA.solution : type_of% @OMA.S_mo_128735.main :=
-  OMA.P_mo_128735.main_body

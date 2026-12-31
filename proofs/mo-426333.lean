@@ -1,8 +1,14 @@
 import OMAStatements.S_mo_426333
 import Mathlib
+
+-- Source: https://mathoverflow.net/questions/426333
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/767afb02de7714a93b1f35be8d0a614004646331/proofs/mo-426333.lean
+-- Airy equation and initial values: https://dlmf.nist.gov/9.2
+
 open OMA.S_mo_426333
 theorem OMA.solution : type_of% @OMA.S_mo_426333.main := by
   intro f c hc hs ode h0 h1
+  -- Differentiate the Airy equation successively, retaining just two lower orders.
   let D := fun n => iteratedDeriv n f
   have hd (n : ℕ) (x : ℝ) : HasDerivAt (D n) (D (n+1) x) x := by
     simpa only [D, iteratedDeriv_succ] using ((hs.differentiable_iteratedDeriv n (by exact_mod_cast ENat.natCast_lt_top n)) x).hasDerivAt
@@ -37,11 +43,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_426333.main := by
         have eq := Real.rpow_add ha (1/4) (1/4)
         norm_num at eq
         simp only [D, iteratedDeriv_one, Nat.cast_one, one_mul, envelope]
-        rw [← mul_div_assoc, le_div_iff₀ (Real.rpow_pos_of_pos ha _)]
-        calc
-          _ ≤ ((1 + max (-x) 0) ^ (1/4:ℝ) * decay c x) * _ := mul_le_mul_of_nonneg_right (h1 x) (by positivity)
-          _ = (1 + max (-x) 0) ^ (1/2:ℝ) * decay c x := by rw [eq]; ring
-          _ ≤ _ := mul_le_mul_of_nonneg_right hh (Real.exp_pos _).le
+        refine (h1 x).trans ?_
+        rw [← mul_div_assoc, le_div_iff₀ (Real.rpow_pos_of_pos ha _), mul_right_comm, ← eq]
+        exact mul_le_mul_of_nonneg_right hh (Real.exp_pos _).le
       | 2 =>
         refine ⟨1, by norm_num, ?_⟩
         intro x
@@ -57,14 +61,16 @@ theorem OMA.solution : type_of% @OMA.S_mo_426333.main := by
         have e : t ^ (((n:ℝ)+3)/2) = t * t ^ (((n:ℝ)+1)/2) := by
           rw [show ((n:ℝ)+3)/2 = 1 + ((n:ℝ)+1)/2 by ring, Real.rpow_add (by linarith) , Real.rpow_one]
         have m := Real.rpow_le_rpow_of_exponent_le ht (show (n:ℝ)/2 ≤ (n+3)/2 by linarith)
+        -- Raise the two lower-order estimates to the same weight before adding.
+        have ha := mul_le_mul (show |x| ≤ t by dsimp [t]; linarith) (bA x)
+          (abs_nonneg _) (by linarith)
+        have hb := (bB x).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left m hB.le) (env x))
         rw [recu]
-        calc
-          _ ≤ _ := abs_add_le _ _
-          _ = |x| * |D (n+1) x| + ((n+1 : ℕ):ℝ) * |D n x| := by simp only [abs_mul, abs_of_nonneg (Nat.cast_nonneg (n+1) : (0:ℝ) ≤ ↑(n+1 : ℕ))]
-          _ ≤ t * (A * t ^ (((n+1:ℕ):ℝ)/2) * envelope c x) + ((n+1:ℕ):ℝ) * (B * t ^ (((n:ℝ)+3)/2) * envelope c x) := by
-            apply add_le_add
-            · exact mul_le_mul (by dsimp [t]; linarith) (bA x) (abs_nonneg _) (by linarith)
-            · apply mul_le_mul_of_nonneg_left _ (Nat.cast_nonneg _)
-              exact (bB x).trans (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left m hB.le) (env x))
-          _ = _ := by change _ = (A + _ * B) * t ^ _ * _; push_cast; rw [e]; ring
+        refine (abs_add_le _ _).trans ?_
+        rw [abs_mul, abs_mul, Nat.abs_cast]
+        refine (add_le_add ha (mul_le_mul_of_nonneg_left hb (Nat.cast_nonneg _))).trans_eq ?_
+        change _ = (A + _ * B) * t ^ _ * _
+        push_cast
+        rw [e]
+        ring
   exact fun k _ => allk k

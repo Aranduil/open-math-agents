@@ -1735,10 +1735,20 @@ catalogue_pin() {
   local id f o out=""
   id=$(basename "$FPATH" .lean)
   while [[ $id =~ ^(.+)\.R[0-9]+(\.H[0-9]+)?$ ]]; do id=${BASH_REMATCH[1]}; done
-  for f in "content/proposals/$id.json" "content/physics/problems/$id.json"; do
-    if [[ -e base/$f ]]; then o=$(git hash-object -- "base/$f" 2>/dev/null) && [[ $o =~ ^[0-9a-f]{40}$ ]] || return 1
-    else o=-; fi
-    out+="$f=$o "
+  # Same ids as batch_lib.sh catalogue_files, without loading the batch worker.
+  local -a ids=("$id")
+  if [[ $id =~ ^([a-z0-9][a-z0-9-]{4,70})-c([2-9]|[1-9][0-9])$ ]]; then
+    ids+=("${BASH_REMATCH[1]}")
+    if [[ $FPATH == statements/* ]] && (( BASH_REMATCH[2] > 2 )); then
+      ids+=("${BASH_REMATCH[1]}-c$((BASH_REMATCH[2]-1))")
+    fi
+  fi
+  for id in "${ids[@]}"; do
+    for f in "content/proposals/$id.json" "content/physics/problems/$id.json"; do
+      if [[ -e base/$f ]]; then o=$(git hash-object -- "base/$f" 2>/dev/null) && [[ $o =~ ^[0-9a-f]{40}$ ]] || return 1
+      else o=-; fi
+      out+="$f=$o "
+    done
   done
   printf '%s' "${out% }"
 }
@@ -2638,11 +2648,11 @@ case "$VERDICT" in
         exit 1
       fi
       if [ "$GMRC" = 4 ]; then land_audit_hold "on the main it was to be pushed on"; fi
-      # (the merge API cannot pin the main it merges on: a physics problem's file, whose catalogue entry must be the
-      # one the lint read, never goes through it; it is reviewed again)
+      # The merge API cannot pin main. Recheck physics files and proposal corrections instead.
       if [ "$MERGED" = 0 ] && [ "$GMRC" != 2 ] &&
-         [[ $OMA_CATALOGUE_PIN == unknown || " $OMA_CATALOGUE_PIN " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ]]; then
-        echo "not merged by git: a physics problem's file never goes through the merge API (it cannot pin main): reviewed again"
+         [[ $OMA_CATALOGUE_PIN == unknown || " $OMA_CATALOGUE_PIN " =~ \ content/physics/problems/[^=\ ]+=[0-9a-f]{40}\  ||
+              ( " ${OMA_CATALOGUE_PIN:-} " =~ \ content/proposals/[^=\ ]+=[0-9a-f]{40}\  && ${FPATH:-} =~ -c([2-9]|[1-9][0-9])(\.R|\.lean$) ) ]]; then
+        echo "not merged by git: a pinned catalogue contract never goes through the merge API (it cannot pin main): reviewed again"
         exit 1
       fi
       # (nor does a one-file "[batch]" pull request: the API's commit would carry its title, the batch job's mark on main)

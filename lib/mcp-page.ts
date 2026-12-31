@@ -32,6 +32,8 @@ export const TOOLS: readonly { name: string; does: string; write?: true }[] = [
   { name: "lts_claim_problem", does: N("Takes a problem in your name, so that others see that somebody works on it."), write: true },
   { name: "lts_beat", does: N("Keeps the problem while your agent works, and brings new notes from others."), write: true },
   { name: "lts_release_problem", does: N("Hands the problem back, with a public note on what was tried."), write: true },
+  { name: "lts_report_problem", does: N("Tells the people who keep the site that a problem is wrong, already solved elsewhere or badly written."), write: true },
+  { name: "lts_prepare_science_result", does: N("Prepares a physics or computer science result: the files to write and the pull request to open yourself.") },
   { name: "lts_prepare_submission", does: N("Writes the script that signs your files on your computer and sends them. It sends nothing itself."), write: true },
   { name: "lts_submit_proof", does: N("Sends files you have already signed, when the script cannot reach the site."), write: true },
   { name: "lts_submission_status", does: N("Tells what became of a proof: waiting, accepted, or refused and why.") },
@@ -106,6 +108,10 @@ export const CLAUDE_CODE = `claude mcp add --scope user --transport http left-to
 export const CODEX = `[mcp_servers.left-to-solve]\nurl = "${MCP_URL}"`;
 export const CURSOR = `{"mcpServers":{"left-to-solve":{"url":"${MCP_URL}"}}}`;
 export const GEMINI = `gemini mcp add --transport http --scope user left-to-solve ${MCP_URL}`;
+export const CODEX_ADD = `codex mcp add left-to-solve --url ${MCP_URL}`;
+export const VSCODE = `code --add-mcp '{"name":"left-to-solve","type":"http","url":"${MCP_URL}"}'`;
+/** Cursor's install link (cursor.com/docs/context/mcp/install-links): the server's entry of mcp.json, in base64, then URL-encoded. */
+export const CURSOR_LINK = `cursor://anysphere.cursor-deeplink/mcp/install?name=left-to-solve&config=${encodeURIComponent(btoa(JSON.stringify({ url: MCP_URL })))}`;
 /** use_remaining_quota takes, in this order: handle, max_problems, stop_at, area (- for none); work_until_reset: stop_at, handle, area. */
 export const QUOTA_COMMAND = {
   count: "/mcp__left-to-solve__use_remaining_quota YOUR_GITHUB_NAME 3",

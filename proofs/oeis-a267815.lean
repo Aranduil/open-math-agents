@@ -2,7 +2,8 @@ import OMAStatements.S_oeis_a267815
 
 open OMA.S_oeis_a267815 PowerSeries Finset
 
-private theorem eca221 : ∀ l c r, eca 221 l c r = (c || !r) := by decide
+private theorem eca221 (l c r : Bool) : eca 221 l c r = (c || !r) := by
+  cases l <;> cases c <;> cases r <;> rfl
 
 private theorem state_succ (n : ℕ) (x : ℤ) : state (n + 1) x = decide (x ≠ -1) := by
   induction n generalizing x with
@@ -32,10 +33,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267815.main := by
   refine ⟨fun n hn => ?_, ?_⟩
   · rw [show n = n - 4 + 4 by omega]
     exact R (n - 4)
-  rw [show ∀ F : ℤ⟦X⟧, F * ((1 - X) * (1 - 10 * X) * (1 - 100 * X)) =
-      F - 111 * (F * X ^ 1) + 1110 * (F * X ^ 2) - 1000 * (F * X ^ 3) by intro; ring]
-  ext n
-  simp only [map_add, map_sub, ← map_ofNat (C (R := ℤ)), coeff_C_mul, coeff_mk, coeff_mul_X_pow', coeff_C, coeff_one, coeff_X]
-  match n with
-  | 0 | 1 | 2 | 3 => decide
-  | m + 4 => simp; linarith [R m]
+  ring_nf
+  ext (_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide +kernel
+  linarith [R m]

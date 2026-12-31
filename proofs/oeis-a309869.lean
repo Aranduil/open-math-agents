@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a309869
 import Mathlib
+set_option maxHeartbeats 8000000 in
+section
+set_option maxRecDepth 100000 in
+section
 
 /-!
 Proof of A309869 (Israel's formula and conjecture: `a(n) = 5` iff `n = 14`, `n = 32`, or
@@ -24,23 +28,23 @@ theorem b_three (n : ℕ) : b n 3 = n * (n + 1) * (n + 2) % (n + (n + 1) + (n + 
 theorem b_four (n : ℕ) : b n 4 = (n + 1) * (n + 2) * b n 3 % (n + 1 + (n + 2) + b n 3) := rfl
 theorem b_five (n : ℕ) : b n 5 = (n + 2) * b n 3 * b n 4 % (n + 2 + b n 3 + b n 4) := rfl
 
-theorem mod_of_eq {x m q r : ℕ} (h : x = m * q + r) (hr : r < m) : x % m = r := by
+theorem mod_of_eq {x m q r : ℕ} (h : x = m * q + r) (hr : r < m := by omega) : x % m = r := by
   rw [h, Nat.mul_add_mod, Nat.mod_eq_of_lt hr]
 
 theorem b3_zero (n : ℕ) (h : n % 3 ≠ 2) : b n 3 = 0 := by
   rw [b_three]
   rcases (by omega : n % 3 = 0 ∨ n % 3 = 1) with h0 | h1
   · obtain ⟨j, rfl⟩ : ∃ j, n = 3 * j := ⟨n / 3, by omega⟩
-    refine mod_of_eq (q := j * (3 * j + 2)) ?_ (by omega)
+    refine mod_of_eq (q := j * (3 * j + 2)) ?_
     ring
   · obtain ⟨j, rfl⟩ : ∃ j, n = 3 * j + 1 := ⟨n / 3, by omega⟩
-    refine mod_of_eq (q := (j + 1) * (3 * j + 1)) ?_ (by omega)
+    refine mod_of_eq (q := (j + 1) * (3 * j + 1)) ?_
     ring
 
 theorem b3_two (n : ℕ) (h : n % 3 = 2) : b n 3 = 2 * (n + 1) := by
   rw [b_three]
   obtain ⟨j, rfl⟩ : ∃ j, n = 3 * j + 2 := ⟨n / 3, by omega⟩
-  refine mod_of_eq (q := 3 * j ^ 2 + 6 * j + 2) ?_ (by omega)
+  refine mod_of_eq (q := 3 * j ^ 2 + 6 * j + 2) ?_
   ring
 
 theorem a_of_least (n m : ℕ) (hm : Stop n m) (hmin : ∀ k < m, ¬ Stop n k) :
@@ -56,9 +60,7 @@ theorem a_of_least (n m : ℕ) (hm : Stop n m) (hmin : ∀ k < m, ¬ Stop n k) :
 theorem a_five_imp (n : ℕ) (h : a n = 5) : b n 5 = 0 := by
   unfold a at h
   split_ifs at h with h1 h2
-  · have h5 : stopIdx n = 5 := by exact_mod_cast h
-    rw [h5] at h2
-    exact h2
+  · grind
   · omega
   · norm_num at h
 
@@ -105,15 +107,10 @@ theorem exists_t (n : ℕ) (hn : 1 ≤ n) (r : ℕ)
     rw [hr]
     exact Nat.mod_lt _ (by omega)
   generalize (n + 1) * (n + 2) * (2 * (n + 1)) / (n + 1 + (n + 2) + 2 * (n + 1)) = q at hdm
-  have hdmZ : ((n : ℤ) + 1 + (n + 2) + 2 * (n + 1)) * q + r = (n + 1) * (n + 2) * (2 * (n + 1)) := by
-    exact_mod_cast hdm
+  have hdmZ : ((n : ℤ) + 1 + (n + 2) + 2 * (n + 1)) * q + r = (n + 1) * (n + 2) * (2 * (n + 1)) := by grind
   obtain ⟨t, ht⟩ : ∃ t : ℤ, t = 2 * (4 * (n : ℤ) + 5) ^ 2 + 2 * (4 * n + 5) - 10 - 64 * q := ⟨_, rfl⟩
-  have h64 : 64 * (r : ℤ) = 6 + t * (4 * n + 5) := by
-    rw [ht]
-    linear_combination 64 * hdmZ
-  have hrM : (r : ℤ) < 4 * n + 5 := by
-    have : r < 4 * n + 5 := by omega
-    exact_mod_cast this
+  have h64 : 64 * (r : ℤ) = 6 + t * (4 * n + 5) := by grind
+  have hrM : (r : ℤ) < 4 * n + 5 := by grind
   have hr0 : (0 : ℤ) ≤ r := by positivity
   have hn' : (1 : ℤ) ≤ n := by exact_mod_cast hn
   refine ⟨t, ?_, ?_, h64⟩
@@ -124,10 +121,9 @@ theorem exists_t (n : ℕ) (hn : 1 ≤ n) (r : ℕ)
     have hm := mul_le_mul_of_nonneg_right (show (64 : ℤ) ≤ t by omega) (show (0 : ℤ) ≤ 4 * n + 5 by omega)
     nlinarith
 
-set_option maxHeartbeats 4000000 in
 /-- The key identity: `S ∣ P` forces `S ∣ 2 (70+t) (122+3t) (18-t)`. -/
-theorem dvdD (n r : ℕ) (t : ℤ) (h64 : 64 * (r : ℤ) = 6 + t * (4 * n + 5))
-    (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) :
+theorem dvdD (n r : ℕ) (t : ℤ)
+    (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) (h64 : 64 * (r : ℤ) = 6 + t * (4 * n + 5) := by omega) :
     ((n + 2 + 2 * (n + 1) + r : ℕ) : ℤ) ∣ 2 * (70 + t) * (122 + 3 * t) * (18 - t) := by
   have hP' : ((n : ℤ) + 2 + 2 * (n + 1) + r) ∣ ((n : ℤ) + 2) * (2 * (n + 1)) * r := by
     exact_mod_cast hP
@@ -136,17 +132,13 @@ theorem dvdD (n r : ℕ) (t : ℤ) (h64 : 64 * (r : ℤ) = 6 + t * (4 * n + 5))
       ((n : ℤ) + 2 + 2 * (n + 1) + r) * ((192 + 4 * t) ^ 3 * 2 * (n + 1) * (n + 2) -
         64 * (6 * ((192 + 4 * t) * n) ^ 2 + (26 * (192 + 4 * t) - 6 * (262 + 5 * t)) * ((192 + 4 * t) * n) +
           36 * (192 + 4 * t) ^ 2 - 26 * (192 + 4 * t) * (262 + 5 * t) + 6 * (262 + 5 * t) ^ 2)) -
-      (192 + 4 * t) ^ 3 * (((n : ℤ) + 2) * (2 * (n + 1)) * r) := by
-    linear_combination (6 * ((192 + 4 * t) * n) ^ 2 + (26 * (192 + 4 * t) - 6 * (262 + 5 * t)) * ((192 + 4 * t) * n) +
-          36 * (192 + 4 * t) ^ 2 - 26 * (192 + 4 * t) * (262 + 5 * t) + 6 * (262 + 5 * t) ^ 2) * h64
+      (192 + 4 * t) ^ 3 * (((n : ℤ) + 2) * (2 * (n + 1)) * r) := by grind
   rw [key]
   exact dvd_sub (dvd_mul_right _ _) (dvd_mul_of_dvd_right hP' _)
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 theorem c2 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 2 * (4 * n + 5))
     (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) : n = 14 := by
-  have hZ := dvdD n r 2 (by omega) hP
+  have hZ := dvdD n r 2 hP
   have hN : n + 2 + 2 * (n + 1) + r ∣ 294912 := by
     have e : (2 * (70 + 2) * (122 + 3 * 2) * (18 - 2) : ℤ) = ((294912 : ℕ) : ℤ) := by norm_num
     rw [e, Int.natCast_dvd_natCast] at hZ
@@ -163,11 +155,9 @@ theorem c2 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 2 * (4 * n + 5))
       interval_cases e <;> omega
   omega
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 theorem c10 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 10 * (4 * n + 5))
     (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) : False := by
-  have hZ := dvdD n r 10 (by omega) hP
+  have hZ := dvdD n r 10 hP
   have hN : n + 2 + 2 * (n + 1) + r ∣ 194560 := by
     have e : (2 * (70 + 10) * (122 + 3 * 10) * (18 - 10) : ℤ) = ((194560 : ℕ) : ℤ) := by norm_num
     rw [e, Int.natCast_dvd_natCast] at hZ
@@ -186,11 +176,9 @@ theorem c10 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 10 * (4 * n + 5))
   revert hP
   decide
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 theorem c26 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 26 * (4 * n + 5))
     (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) : False := by
-  have hZ := dvdD n r 26 (by omega) hP
+  have hZ := dvdD n r 26 hP
   have hN : n + 2 + 2 * (n + 1) + r ∣ 307200 := by
     have e : (2 * (70 + 26) * (122 + 3 * 26) * (18 - 26) : ℤ) = -((307200 : ℕ) : ℤ) := by norm_num
     rw [e, dvd_neg, Int.natCast_dvd_natCast] at hZ
@@ -209,11 +197,9 @@ theorem c26 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 26 * (4 * n + 5))
   revert hP
   decide
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 theorem c34 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 34 * (4 * n + 5))
     (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) : False := by
-  have hZ := dvdD n r 34 (by omega) hP
+  have hZ := dvdD n r 34 hP
   have hN : n + 2 + 2 * (n + 1) + r ∣ 745472 := by
     have e : (2 * (70 + 34) * (122 + 3 * 34) * (18 - 34) : ℤ) = -((745472 : ℕ) : ℤ) := by norm_num
     rw [e, dvd_neg, Int.natCast_dvd_natCast] at hZ
@@ -232,11 +218,9 @@ theorem c34 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 34 * (4 * n + 5))
   revert hP
   decide
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 theorem c42 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 42 * (4 * n + 5))
     (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) : False := by
-  have hZ := dvdD n r 42 (by omega) hP
+  have hZ := dvdD n r 42 hP
   have hN : n + 2 + 2 * (n + 1) + r ∣ 1333248 := by
     have e : (2 * (70 + 42) * (122 + 3 * 42) * (18 - 42) : ℤ) = -((1333248 : ℕ) : ℤ) := by norm_num
     rw [e, dvd_neg, Int.natCast_dvd_natCast] at hZ
@@ -251,11 +235,9 @@ theorem c42 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 42 * (4 * n + 5))
     have he' : e ≤ 98 := by nlinarith
     interval_cases e <;> omega
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 theorem c50 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 50 * (4 * n + 5))
     (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) : n = 32 := by
-  have hZ := dvdD n r 50 (by omega) hP
+  have hZ := dvdD n r 50 hP
   have hN : n + 2 + 2 * (n + 1) + r ∣ 2088960 := by
     have e : (2 * (70 + 50) * (122 + 3 * 50) * (18 - 50) : ℤ) = -((2088960 : ℕ) : ℤ) := by norm_num
     rw [e, dvd_neg, Int.natCast_dvd_natCast] at hZ
@@ -272,11 +254,9 @@ theorem c50 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 50 * (4 * n + 5))
       interval_cases e <;> omega
   omega
 
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 100000 in
 theorem c58 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 58 * (4 * n + 5))
     (hP : n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) : False := by
-  have hZ := dvdD n r 58 (by omega) hP
+  have hZ := dvdD n r 58 hP
   have hN : n + 2 + 2 * (n + 1) + r ∣ 3031040 := by
     have e : (2 * (70 + 58) * (122 + 3 * 58) * (18 - 58) : ℤ) = -((3031040 : ℕ) : ℤ) := by norm_num
     rw [e, dvd_neg, Int.natCast_dvd_natCast] at hZ
@@ -306,13 +286,10 @@ theorem c18 (n r : ℕ) (hn : n % 3 = 2) (h : 64 * r = 6 + 18 * (4 * n + 5)) :
   rw [hS, hPe, Nat.mul_dvd_mul_iff_right (by omega : 0 < 9 * v + 8)]
   have p11 : Nat.Prime 11 := by norm_num
   rw [Nat.Prime.dvd_mul p11, Nat.Prime.dvd_mul p11]
-  constructor
-  · intro hd
-    omega
-  · intro hd
-    omega
+  constructor <;> (
+    intro hd
+    omega)
 
-set_option maxHeartbeats 4000000 in
 theorem core (n r : ℕ) (t : ℤ) (hn : n % 3 = 2) (ht0 : 0 ≤ t) (ht1 : t < 64)
     (h64 : 64 * (r : ℤ) = 6 + t * (4 * n + 5)) :
     (n + 2 + 2 * (n + 1) + r ∣ (n + 2) * (2 * (n + 1)) * r) ↔
@@ -332,23 +309,23 @@ theorem core (n r : ℕ) (t : ℤ) (hn : n % 3 = 2) (ht0 : 0 ≤ t) (ht1 : t < 6
     constructor
     · intro hP
       exact (c10 n r hn h hP).elim
-    · rintro (rfl | rfl | h' | h') <;> omega
+    · grind
   · exact c18 n r hn (by omega)
   · have h : 64 * r = 6 + 26 * (4 * n + 5) := by omega
     constructor
     · intro hP
       exact (c26 n r hn h hP).elim
-    · rintro (rfl | rfl | h' | h') <;> omega
+    · grind
   · have h : 64 * r = 6 + 34 * (4 * n + 5) := by omega
     constructor
     · intro hP
       exact (c34 n r hn h hP).elim
-    · rintro (rfl | rfl | h' | h') <;> omega
+    · grind
   · have h : 64 * r = 6 + 42 * (4 * n + 5) := by omega
     constructor
     · intro hP
       exact (c42 n r hn h hP).elim
-    · rintro (rfl | rfl | h' | h') <;> omega
+    · grind
   · have h : 64 * r = 6 + 50 * (4 * n + 5) := by omega
     constructor
     · intro hP
@@ -362,7 +339,7 @@ theorem core (n r : ℕ) (t : ℤ) (hn : n % 3 = 2) (ht0 : 0 ≤ t) (ht1 : t < 6
     constructor
     · intro hP
       exact (c58 n r hn h hP).elim
-    · rintro (rfl | rfl | h' | h') <;> omega
+    · grind
 
 theorem rhs_iff (n : ℕ) :
     (∃ k : ℕ, (n : ℤ) = 26 - 6 * (-1) ^ k + 132 * k) ↔ (n % 264 = 20 ∨ n % 264 = 164) := by

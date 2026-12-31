@@ -10,8 +10,6 @@ most one monochromatic edge; the same edge filter certifies the deletion. -/
 
 open SimpleGraph Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem cut : ∀ E ∈ (⊤ : SimpleGraph (Fin 5)).edgeFinset.powerset,
     (∀ i j k : Fin 5, i < j → j < k → ¬ (s(i,j) ∈ E ∧ s(i,k) ∈ E ∧ s(j,k) ∈ E)) →
     ∃ c : Fin 5 → Fin 2,

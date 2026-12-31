@@ -4,8 +4,6 @@ import OMAStatements.S_mo_210316
 -- image in the circle ℝ/ℤ is invariant under a dense set of rotations, hence null or conull
 -- (ergodicity of rotations). It is not null since it contains A.
 
-namespace OMA.P210316
-
 open MeasureTheory Set
 
 def B (A : Set ℝ) : Set ℝ := {t | ∃ q : ℚ, t + q ∈ A}
@@ -41,9 +39,7 @@ theorem pre_S (A : Set ℝ) : ((↑) : ℝ → AddCircle (1 : ℝ)) ⁻¹' S A =
 theorem mem_S (A : Set ℝ) (x : ℝ) : ((x : AddCircle (1 : ℝ))) ∈ S A ↔ x ∈ B A := by
   rw [← pre_S A]; rfl
 
-theorem main_true : ∀ A : Set ℝ, A ⊆ Set.Icc 0 1 → MeasurableSet A → 0 < volume A →
-      ∃ G : AddSubgroup ℝ, (G : Set ℝ).Countable ∧
-        volume {t ∈ Set.Icc (0 : ℝ) 1 | ∃ g ∈ G, t + g ∈ A} = 1 := by
+theorem OMA.solution : type_of% @OMA.S_mo_210316.main := by
   intro A hA hAm hApos
   let G : AddSubgroup ℝ := (Rat.castHom ℝ).toAddMonoidHom.range
   refine ⟨G, ?_, ?_⟩
@@ -81,7 +77,3 @@ theorem main_true : ∀ A : Set ℝ, A ⊆ Set.Icc 0 1 → MeasurableSet A → 0
     rw [hvol, measure_congr h, measure_empty] at hpos
     exact (lt_irrefl _ hpos).elim
   · rw [measure_congr h, AddCircle.measure_univ, ENNReal.ofReal_one]
-
-end OMA.P210316
-
-theorem OMA.solution : type_of% @OMA.S_mo_210316.main := OMA.P210316.main_true

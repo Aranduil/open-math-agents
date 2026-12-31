@@ -55,10 +55,8 @@ private lemma omega6_decompose {m : ℕ} (hm0 : m ≠ 0) (hcard : m.primeFactors
   exact ⟨p1, p2, p3, p4, p5, p6, h12, h23, h34, h45, h56,
     h1.1, h2.1, h3.1, h4.1, h5.1, h6.1, h1.2, h2.2, h3.2, h4.2, h5.2, h6.2, hpf_eq⟩
 
-
 private lemma g_113_127 {q : ℕ} (hq : q.Prime) : q ≤ 113 ∨ 127 ≤ q := by
   by_contra h; rcases not_or.mp h with ⟨h1, h2⟩; interval_cases q <;> exact absurd hq (by norm_num)
-
 
 /-- Subcase `p1 = 107, p2 = 109, 113 ≤ p3 ≤ 113` in `ω(m) = 6`. -/
 def H1 : Prop :=
@@ -96,7 +94,6 @@ def H2 : Prop :=
     ¬ 53 ∣ sigma 1 (m ^ 2) → ¬ 67 ∣ sigma 1 (m ^ 2) →
     13 ∣ m ^ 2 - 1 → 4 ∣ sigma 1 (m ^ 2) - m ^ 2 →
     26 * (sigma 1 (m ^ 2) - m ^ 2) = m ^ 2 - 1 → False
-
 
 theorem main : H1 → H2 → OMA.R_mo_235576_R3_H2_R1_H1_R1_H2_R1_H1_R1_H2_R1_H3_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1.H1 := by
   intro sub1 sub2 m hodd hc6 hge hp1d hp2d hgt2 hle_old hm3 hm7 h841 h6889 hs_e
@@ -1210,6 +1207,7 @@ theorem result :
 end Child0
 
 namespace Child1
+export Child0 (le_sigma_self zmod_mul_mod sigma_geom sigma_eval sigma_ub_strict sigma_ub_le sigma_ub_at sigma_ratio_mono sigma_ub_eq1 quad_mono mulLo mulHi elim_lb_target elim_ub_target ub_ratio_strict hasDiv not_prime_of_hasDiv forcedSq oddTree oddTree_sound decompose6 split_sigma6)
 -- Credit: @longvvy
 
 /-!
@@ -1232,19 +1230,6 @@ rules out all 25 primes for `p₄` and every pair `(p₅, p₆)`.
 open ArithmeticFunction
 
 private abbrev Scale : ℕ := 1000000000000000
-
-private lemma le_sigma_self {n : ℕ} (hn : n ≠ 0) : n ≤ sigma 1 n := by
-  rw [ArithmeticFunction.sigma_apply]
-  simp only [pow_one]
-  exact Finset.single_le_sum (f := fun d : ℕ => d) (fun _ _ => Nat.zero_le _)
-    (Nat.mem_divisors.mpr ⟨dvd_rfl, hn⟩)
-
-private lemma zmod_mul_mod {q a b c : ℕ} (h : (a * b) % q = c) :
-    (a : ZMod q) * (b : ZMod q) = (c : ZMod q) := by
-  calc (a : ZMod q) * (b : ZMod q)
-      = ((a * b : ℕ) : ZMod q) := by push_cast; rfl
-    _ = (((a * b) % q : ℕ) : ZMod q) := (ZMod.natCast_mod (a * b) q).symm
-    _ = (c : ZMod q) := by rw [h]
 
 private lemma euler_bad_211 : (3 : ZMod 211) ^ ((211 - 1) / 2) ≠ 1 := by
   have : NeZero 211 := ⟨by norm_num⟩
@@ -1516,61 +1501,6 @@ private lemma euler_bad_262209281 : (3 : ZMod 262209281) ^ ((262209281 - 1) / 2)
 
 /-! ### Prime-power sigma inequalities -/
 
-private lemma sigma_geom (p k : ℕ) (hp : p.Prime) :
-    (p - 1) * sigma 1 (p ^ k) = p ^ (k + 1) - 1 := by
-  rw [ArithmeticFunction.sigma_one_apply_prime_pow hp]
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [Finset.sum_range_succ, mul_add, ih]
-    have hp1 : 1 ≤ p := hp.one_le
-    have hk1 : 1 ≤ p ^ (k + 1) := Nat.one_le_pow _ _ hp.pos
-    have hk2 : 1 ≤ p ^ (k + 2) := Nat.one_le_pow _ _ hp.pos
-    zify [hp1, hk1, hk2]
-    ring
-
-private lemma sigma_eval (p k v : ℕ) (hp : p.Prime)
-    (hv : (p - 1) * v = p ^ (k + 1) - 1) : sigma 1 (p ^ k) = v := by
-  have hpos : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
-  exact Nat.eq_of_mul_eq_mul_left hpos ((sigma_geom p k hp).trans hv.symm)
-
-private lemma sigma_ub_strict (p k : ℕ) (hp : p.Prime) :
-    (p - 1) * sigma 1 (p ^ k) < p * p ^ k := by
-  rw [sigma_geom p k hp, pow_succ']
-  have : 0 < p * p ^ k := Nat.mul_pos hp.pos (pow_pos hp.pos k)
-  omega
-
-private lemma sigma_ub_le (p k : ℕ) (hp : p.Prime) :
-    (p - 1) * sigma 1 (p ^ k) ≤ p * p ^ k :=
-  (sigma_ub_strict p k hp).le
-
-private lemma sigma_ub_at {p e M : ℕ} (hp : p.Prime) (hM1 : 1 < M) (hMp : M ≤ p) :
-    (M - 1) * sigma 1 (p ^ (2 * e)) ≤ M * p ^ (2 * e) := by
-  have hsub : (M - 1) * p ≤ M * (p - 1) := by
-    zify [hM1.le, (lt_of_lt_of_le hM1 hMp).le]; linarith
-  have hsig := sigma_ub_le p (2 * e) hp
-  have hpos : 0 < p - 1 := Nat.sub_pos_of_lt (lt_of_lt_of_le hM1 hMp)
-  have hmul : (M - 1) * sigma 1 (p ^ (2 * e)) * (p - 1) ≤ M * p ^ (2 * e) * (p - 1) := by
-    calc (M - 1) * sigma 1 (p ^ (2 * e)) * (p - 1)
-        = (M - 1) * ((p - 1) * sigma 1 (p ^ (2 * e))) := by ring
-      _ ≤ (M - 1) * (p * p ^ (2 * e)) := Nat.mul_le_mul_left _ hsig
-      _ = ((M - 1) * p) * p ^ (2 * e) := by ring
-      _ ≤ (M * (p - 1)) * p ^ (2 * e) := Nat.mul_le_mul_right _ hsub
-      _ = M * p ^ (2 * e) * (p - 1) := by ring
-  exact Nat.le_of_mul_le_mul_right hmul hpos
-
-private lemma sigma_ratio_mono (p a b : ℕ) (hp : p.Prime) (hab : a ≤ b) :
-    sigma 1 (p ^ a) * p ^ b ≤ sigma 1 (p ^ b) * p ^ a := by
-  have hpos : 0 < p - 1 := Nat.sub_pos_of_lt hp.one_lt
-  apply Nat.le_of_mul_le_mul_left _ hpos
-  rw [← mul_assoc, sigma_geom p a hp, ← mul_assoc, sigma_geom p b hp]
-  have hpa : 1 ≤ p ^ (a + 1) := Nat.one_le_pow _ _ hp.pos
-  have hpb : 1 ≤ p ^ (b + 1) := Nat.one_le_pow _ _ hp.pos
-  have hle : (p : ℤ) ^ a ≤ (p : ℤ) ^ b := by exact_mod_cast Nat.pow_le_pow_right hp.pos hab
-  zify [hpa, hpb]
-  have hr : (p : ℤ) ^ (a + 1) * (p : ℤ) ^ b = (p : ℤ) ^ (b + 1) * (p : ℤ) ^ a := by ring
-  nlinarith
-
 private lemma sigma_lb_ge1 {p e : ℕ} (hp : p.Prime) (he : 1 ≤ e) :
     (p ^ 2 + p + 1) * p ^ (2 * e) ≤ p ^ 2 * sigma 1 (p ^ (2 * e)) := by
   have hm := sigma_ratio_mono p 2 (2 * e) hp (by omega)
@@ -1615,29 +1545,7 @@ private lemma sigma_lb_ge4 {p e : ℕ} (hp : p.Prime) (he : 4 ≤ e) :
   rw [hv] at hm
   linarith only [hm]
 
-private lemma sigma_ub_eq1 {p e : ℕ} (hp : p.Prime) (he : e = 1) :
-    p ^ 2 * sigma 1 (p ^ (2 * e)) ≤ (p ^ 2 + p + 1) * p ^ (2 * e) := by
-  subst he
-  have hv : sigma 1 (p ^ (2 * 1)) = p ^ 2 + p + 1 := by
-    refine sigma_eval p 2 _ hp ?_
-    have h1 : 1 ≤ p := hp.one_le
-    have h3 : 1 ≤ p ^ 3 := Nat.one_le_pow 3 p hp.pos
-    zify [h1, h3]; ring
-  rw [hv, mul_comm]
-
-private lemma quad_mono {p u : ℕ} (hpu : p ≤ u) :
-    (u ^ 2 + u + 1) * p ^ 2 ≤ u ^ 2 * (p ^ 2 + p + 1) := by
-  have h1 : u * p ^ 2 ≤ u ^ 2 * p := by
-    calc u * p ^ 2 = (u * p) * p := by ring
-      _ ≤ (u * p) * u := Nat.mul_le_mul_left _ hpu
-      _ = u ^ 2 * p := by ring
-  have h2 : p ^ 2 ≤ u ^ 2 := Nat.pow_le_pow_left hpu 2
-  linarith only [h1, h2]
-
 /-! ### Fixed-point arithmetic steps -/
-
-private def mulLo (L num den : ℕ) : ℕ := (L * num) / den
-private def mulHi (U num den : ℕ) : ℕ := (U * num + den - 1) / den
 
 private lemma mulLo_sound {L A SA num den X SX : ℕ}
     (hL : L * A ≤ Scale * SA) (hX : num * X ≤ den * SX) (hd : 0 < den) :
@@ -1672,66 +1580,7 @@ private lemma mulHi_sound {U A SA num den X SX : ℕ}
 
 /-! ### Target contradiction lemmas -/
 
-private lemma elim_lb_target {m N D : ℕ} (hm0 : m ≠ 0) (hD : 0 < D)
-    (heq : 26 * sigma 1 (m ^ 2) = 27 * m ^ 2 - 1)
-    (hL : N * m ^ 2 ≤ D * sigma 1 (m ^ 2)) (hND : 27 * D ≤ 26 * N) : False := by
-  have hm2 : 1 ≤ 27 * m ^ 2 := by
-    have := Nat.one_le_pow 2 m (Nat.pos_of_ne_zero hm0); omega
-  have hlt : 26 * sigma 1 (m ^ 2) < 27 * m ^ 2 := by omega
-  have h1 : 26 * N * m ^ 2 ≤ D * (26 * sigma 1 (m ^ 2)) := by linarith only [hL]
-  have h2 : D * (26 * sigma 1 (m ^ 2)) < D * (27 * m ^ 2) := Nat.mul_lt_mul_of_pos_left hlt hD
-  have h3 : 27 * D * m ^ 2 ≤ 26 * N * m ^ 2 := Nat.mul_le_mul_right (m ^ 2) hND
-  linarith only [h1, h2, h3]
-
-private lemma elim_ub_target {m N D : ℕ} (hm0 : m ≠ 0)
-    (heq : 26 * sigma 1 (m ^ 2) = 27 * m ^ 2 - 1)
-    (hDm : D < m ^ 2)
-    (hU : D * sigma 1 (m ^ 2) ≤ N * m ^ 2) (hND : 26 * N < 27 * D) : False := by
-  have hm2 : 1 ≤ 27 * m ^ 2 := by
-    have := Nat.one_le_pow 2 m (Nat.pos_of_ne_zero hm0); omega
-  have h1 : D * (26 * sigma 1 (m ^ 2)) ≤ 26 * N * m ^ 2 := by linarith only [hU]
-  have h2 : 26 * N * m ^ 2 + m ^ 2 ≤ 27 * D * m ^ 2 := by
-    calc 26 * N * m ^ 2 + m ^ 2 = (26 * N + 1) * m ^ 2 := by ring
-      _ ≤ 27 * D * m ^ 2 := Nat.mul_le_mul_right (m ^ 2) hND
-  have h3 : D * (26 * sigma 1 (m ^ 2)) + D = 27 * D * m ^ 2 := by
-    rw [heq]; zify [hm2]; ring
-  linarith only [h1, h2, h3, hDm]
-
-private lemma ub_ratio_strict {m M N : ℕ} (hm0 : m ≠ 0)
-    (heq : 26 * sigma 1 (m ^ 2) = 27 * m ^ 2 - 1)
-    (hM_lt : M < m ^ 2) (hbound : M * sigma 1 (m ^ 2) < N * m ^ 2) :
-    27 * M ≤ 26 * N := by
-  have hm2 : 1 ≤ 27 * m ^ 2 := by
-    have := Nat.one_le_pow 2 m (Nat.pos_of_ne_zero hm0); omega
-  have h1 : M * (27 * m ^ 2 - 1) < 26 * N * m ^ 2 := by
-    calc M * (27 * m ^ 2 - 1) = M * (26 * sigma 1 (m ^ 2)) := by rw [heq]
-      _ = 26 * (M * sigma 1 (m ^ 2)) := by ring
-      _ < 26 * (N * m ^ 2) := Nat.mul_lt_mul_of_pos_left hbound (by decide)
-      _ = 26 * N * m ^ 2 := by ring
-  by_contra hbad
-  have hge : 26 * N + 1 ≤ 27 * M := by omega
-  have hgem : 26 * N * m ^ 2 + m ^ 2 ≤ 27 * M * m ^ 2 := by
-    have := Nat.mul_le_mul_right (m ^ 2) hge; linarith only [this]
-  have hdiff : M * (27 * m ^ 2 - 1) + M = 27 * M * m ^ 2 := by zify [hm2]; ring
-  linarith only [h1, hgem, hdiff, hM_lt]
-
 /-! ### Verified composite & congruence filters -/
-
-private def hasDiv (n : ℕ) : List ℕ → Bool
-  | [] => false
-  | d :: ds => (d < n && n % d == 0) || hasDiv n ds
-
-private lemma not_prime_of_hasDiv {n : ℕ} {ds : List ℕ}
-    (h : hasDiv n ds = true) (hds : ∀ d ∈ ds, 2 ≤ d) : ¬ n.Prime := by
-  induction ds with
-  | nil => simp [hasDiv] at h
-  | cons d ds ih =>
-    simp only [hasDiv, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at h
-    rcases h with ⟨hlt, hmod⟩ | hrest
-    · intro hp
-      have hd2 : 2 ≤ d := hds d (by simp)
-      rcases hp.eq_one_or_self_of_dvd d (Nat.dvd_of_mod_eq_zero hmod) with h1 | hs <;> omega
-    · exact ih hrest (fun x hx => hds x (by simp [hx]))
 
 private def checkDivs : List ℕ := [3, 5, 7, 11, 13, 17, 19, 23, 41]
 
@@ -1746,41 +1595,6 @@ private lemma not_prime_of_isComp {n : ℕ} (h : isComp n = true) : ¬ n.Prime :
   · intro hp
     have hd : 971 ∣ 3018839 := by decide
     rcases hp.eq_one_or_self_of_dvd 971 hd with h1 | hs <;> omega
-
-private def forcedSq (p : ℕ) : Bool :=
-  (p % 3 == 1) || (p % 7 == 2) || (p % 7 == 4)
-
-private def oddTree (f : ℕ → Bool) (hi : ℕ) : ℕ → ℕ → Bool
-  | 0, lo => if lo < hi then f lo else true
-  | d + 1, lo =>
-    if hi ≤ lo then true
-    else oddTree f hi d lo && oddTree f hi d (lo + 2 ^ (d + 1))
-
-private lemma oddTree_sound {f : ℕ → Bool} {hi : ℕ} :
-    ∀ (d lo p : ℕ), oddTree f hi d lo = true →
-      lo ≤ p → p < lo + 2 ^ (d + 1) → lo % 2 = p % 2 → p < hi →
-      f p = true := by
-  intro d
-  induction d with
-  | zero =>
-    intro lo p h hlo hpow hpar hhi
-    have heq : p = lo := by omega
-    subst heq
-    simp only [oddTree, hhi, ↓reduceIte] at h
-    exact h
-  | succ d ih =>
-    intro lo p h hlo hpow hpar hhi
-    have hnot : ¬ hi ≤ lo := by omega
-    simp only [oddTree, hnot, ↓reduceIte, Bool.and_eq_true] at h
-    by_cases hlt : p < lo + 2 ^ (d + 1)
-    · exact ih lo p h.1 hlo hlt hpar hhi
-    · have hpow' : p < (lo + 2 ^ (d + 1)) + 2 ^ (d + 1) := by
-        have : 2 ^ (d + 1 + 1) = 2 ^ (d + 1) + 2 ^ (d + 1) := by ring
-        omega
-      have hpar' : (lo + 2 ^ (d + 1)) % 2 = p % 2 := by
-        have : 2 ^ (d + 1) = 2 * 2 ^ d := by ring
-        omega
-      exact ih (lo + 2 ^ (d + 1)) p h.2 (by omega) hpow' hpar' hhi
 
 /-! ### Branch-and-bound checker over `(p₄, p₅, p₆)` -/
 
@@ -2116,106 +1930,6 @@ private lemma false_of_checkP4 {m A SA p4 p5 p6 e4 e5 e6 U0 L0 : ℕ}
         hSA4 hU4 hL4_2 hm2 hsig heq hchk.2
 
 /-! ### Six-prime factorization helpers -/
-
-private lemma decompose6 {m : ℕ} (hcard : m.primeFactors.card = 6) :
-    ∃ p1 p2 p3 p4 p5 p6 : ℕ,
-      p1 < p2 ∧ p2 < p3 ∧ p3 < p4 ∧ p4 < p5 ∧ p5 < p6 ∧
-      p1.Prime ∧ p2.Prime ∧ p3.Prime ∧ p4.Prime ∧ p5.Prime ∧ p6.Prime ∧
-      p1 ∣ m ∧ p2 ∣ m ∧ p3 ∣ m ∧ p4 ∣ m ∧ p5 ∣ m ∧ p6 ∣ m ∧
-      m.primeFactors = ({p1, p2, p3, p4, p5, p6} : Finset ℕ) := by
-  set L := m.primeFactors.sort (· ≤ ·)
-  have hlen : L.length = 6 := by rw [Finset.length_sort, hcard]
-  have hnd : L.Nodup := m.primeFactors.sort_nodup (· ≤ ·)
-  have hst : L.Pairwise (· ≤ ·) := m.primeFactors.pairwise_sort (· ≤ ·)
-  rcases hL : L with _ | ⟨p1, _ | ⟨p2, _ | ⟨p3, _ | ⟨p4, _ | ⟨p5, _ | ⟨p6, t⟩⟩⟩⟩⟩⟩ <;>
-    rw [hL] at hlen hnd hst <;> simp only [List.length_nil, List.length_cons] at hlen <;>
-    try (exfalso; linarith only [hlen])
-  have ht : t = [] := List.length_eq_zero_iff.mp (by omega)
-  subst ht
-  have h12 : p1 < p2 := lt_of_le_of_ne ((List.pairwise_cons.mp hst).1 p2 (by simp))
-    (fun h => (List.nodup_cons.mp hnd).1 (by simp [h]))
-  have h23 : p2 < p3 := lt_of_le_of_ne
-    ((List.pairwise_cons.mp (List.pairwise_cons.mp hst).2).1 p3 (by simp))
-    (fun h => (List.nodup_cons.mp (List.nodup_cons.mp hnd).2).1 (by simp [h]))
-  have h34 : p3 < p4 := lt_of_le_of_ne
-    ((List.pairwise_cons.mp (List.pairwise_cons.mp (List.pairwise_cons.mp hst).2).2).1 p4 (by simp))
-    (fun h => (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp hnd).2).2).1 (by simp [h]))
-  have h45 : p4 < p5 := lt_of_le_of_ne
-    ((List.pairwise_cons.mp (List.pairwise_cons.mp (List.pairwise_cons.mp (List.pairwise_cons.mp hst).2).2).2).1 p5 (by simp))
-    (fun h => (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp hnd).2).2).2).1 (by simp [h]))
-  have h56 : p5 < p6 := lt_of_le_of_ne
-    ((List.pairwise_cons.mp (List.pairwise_cons.mp (List.pairwise_cons.mp (List.pairwise_cons.mp (List.pairwise_cons.mp hst).2).2).2).2).1 p6 (by simp))
-    (fun h => (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp (List.nodup_cons.mp hnd).2).2).2).2).1 (by simp [h]))
-  have hmem : ∀ q, q ∈ ({p1, p2, p3, p4, p5, p6} : Finset ℕ) ↔ q ∈ m.primeFactors := by
-    intro q
-    have hs : q ∈ m.primeFactors ↔ q ∈ [p1, p2, p3, p4, p5, p6] := by
-      rw [← hL]; exact (Finset.mem_sort (r := (· ≤ ·))).symm
-    simp only [Finset.mem_insert, Finset.mem_singleton, List.mem_cons, List.not_mem_nil, or_false] at hs ⊢
-    exact hs.symm
-  have hpf : m.primeFactors = ({p1, p2, p3, p4, p5, p6} : Finset ℕ) :=
-    Finset.ext fun q => (hmem q).symm
-  have hpr : ∀ q ∈ ({p1, p2, p3, p4, p5, p6} : Finset ℕ), q.Prime ∧ q ∣ m := fun q hq =>
-    ⟨Nat.prime_of_mem_primeFactors ((hmem q).mp hq), Nat.dvd_of_mem_primeFactors ((hmem q).mp hq)⟩
-  have h1 := hpr p1 (by simp); have h2 := hpr p2 (by simp); have h3 := hpr p3 (by simp)
-  have h4 := hpr p4 (by simp); have h5 := hpr p5 (by simp); have h6 := hpr p6 (by simp)
-  exact ⟨p1, p2, p3, p4, p5, p6, h12, h23, h34, h45, h56,
-    h1.1, h2.1, h3.1, h4.1, h5.1, h6.1, h1.2, h2.2, h3.2, h4.2, h5.2, h6.2, hpf⟩
-
-private lemma split_sigma6 {m p1 p2 p3 p4 p5 p6 : ℕ} (hm0 : m ≠ 0)
-    (hp1 : p1.Prime) (hp2 : p2.Prime) (hp3 : p3.Prime) (hp4 : p4.Prime)
-    (hp5 : p5.Prime) (hp6 : p6.Prime)
-    (h12 : p1 < p2) (h23 : p2 < p3) (h34 : p3 < p4)
-    (h45 : p4 < p5) (h56 : p5 < p6)
-    (hpf : m.primeFactors = {p1, p2, p3, p4, p5, p6}) :
-    m ^ 2 = ((((p1 ^ (2 * m.factorization p1) * p2 ^ (2 * m.factorization p2)) *
-      p3 ^ (2 * m.factorization p3)) * p4 ^ (2 * m.factorization p4)) *
-      p5 ^ (2 * m.factorization p5)) * p6 ^ (2 * m.factorization p6) ∧
-    sigma 1 (m ^ 2) = ((((sigma 1 (p1 ^ (2 * m.factorization p1)) *
-      sigma 1 (p2 ^ (2 * m.factorization p2))) * sigma 1 (p3 ^ (2 * m.factorization p3))) *
-      sigma 1 (p4 ^ (2 * m.factorization p4))) * sigma 1 (p5 ^ (2 * m.factorization p5))) *
-      sigma 1 (p6 ^ (2 * m.factorization p6)) := by
-  have hm_eq : m = p1 ^ m.factorization p1 * p2 ^ m.factorization p2 *
-      p3 ^ m.factorization p3 * p4 ^ m.factorization p4 *
-      p5 ^ m.factorization p5 * p6 ^ m.factorization p6 := by
-    have hfac : m = ∏ p ∈ m.primeFactors, p ^ m.factorization p :=
-      (Nat.prod_factorization_pow_eq_self hm0).symm
-    have hn1 : p1 ∉ ({p2, p3, p4, p5, p6} : Finset ℕ) := by simp; omega
-    have hn2 : p2 ∉ ({p3, p4, p5, p6} : Finset ℕ) := by simp; omega
-    have hn3 : p3 ∉ ({p4, p5, p6} : Finset ℕ) := by simp; omega
-    have hn4 : p4 ∉ ({p5, p6} : Finset ℕ) := by simp; omega
-    have hn5 : p5 ∉ ({p6} : Finset ℕ) := by simp; omega
-    rw [hpf, Finset.prod_insert hn1, Finset.prod_insert hn2, Finset.prod_insert hn3,
-      Finset.prod_insert hn4, Finset.prod_insert hn5, Finset.prod_singleton] at hfac
-    simpa [mul_assoc] using hfac
-  have hmsq : m ^ 2 = ((((p1 ^ (2 * m.factorization p1) * p2 ^ (2 * m.factorization p2)) *
-      p3 ^ (2 * m.factorization p3)) * p4 ^ (2 * m.factorization p4)) *
-      p5 ^ (2 * m.factorization p5)) * p6 ^ (2 * m.factorization p6) := by
-    conv_lhs => rw [hm_eq]
-    simp only [mul_pow, ← pow_mul, mul_comm _ 2]
-  have hcop : ∀ {a b : ℕ}, a.Prime → b.Prime → a < b →
-      Nat.Coprime (a ^ (2 * m.factorization a)) (b ^ (2 * m.factorization b)) :=
-    fun ha hb hlt => (ha.coprime_iff_not_dvd.mpr
-      (fun hd => by have := (Nat.prime_dvd_prime_iff_eq ha hb).mp hd; omega)).pow _ _
-  have h13 := h12.trans h23; have h14 := h13.trans h34; have h15 := h14.trans h45; have h16 := h15.trans h56
-  have h24 := h23.trans h34; have h25 := h24.trans h45; have h26 := h25.trans h56
-  have h35 := h34.trans h45; have h36 := h35.trans h56
-  have h46 := h45.trans h56
-  have c1 := Nat.Coprime.mul_right (Nat.Coprime.mul_right (Nat.Coprime.mul_right (Nat.Coprime.mul_right
-      (hcop hp1 hp2 h12) (hcop hp1 hp3 h13)) (hcop hp1 hp4 h14)) (hcop hp1 hp5 h15)) (hcop hp1 hp6 h16)
-  have c2 := Nat.Coprime.mul_right (Nat.Coprime.mul_right (Nat.Coprime.mul_right
-      (hcop hp2 hp3 h23) (hcop hp2 hp4 h24)) (hcop hp2 hp5 h25)) (hcop hp2 hp6 h26)
-  have c3 := Nat.Coprime.mul_right (Nat.Coprime.mul_right
-      (hcop hp3 hp4 h34) (hcop hp3 hp5 h35)) (hcop hp3 hp6 h36)
-  have c4 := Nat.Coprime.mul_right (hcop hp4 hp5 h45) (hcop hp4 hp6 h46)
-  have c5 := hcop hp5 hp6 h56
-  refine ⟨hmsq, ?_⟩
-  rw [hmsq]
-  simp only [mul_assoc]
-  rw [isMultiplicative_sigma.map_mul_of_coprime (by simpa [mul_assoc] using c1),
-    isMultiplicative_sigma.map_mul_of_coprime (by simpa [mul_assoc] using c2),
-    isMultiplicative_sigma.map_mul_of_coprime (by simpa [mul_assoc] using c3),
-    isMultiplicative_sigma.map_mul_of_coprime (by simpa [mul_assoc] using c4),
-    isMultiplicative_sigma.map_mul_of_coprime c5]
 
 /-! ### Verified `p₄ ∈ [131, 263]` certificate -/
 

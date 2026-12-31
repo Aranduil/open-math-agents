@@ -116,38 +116,24 @@ lemma a_ge (m : ℕ) : a (m + 3) = 3 * m ^ 2 + 12 * m + 20 := by
 theorem recurrence (n : ℕ) (hn : 5 < n) :
     (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-  simp only [Nat.reduceSubDiff, a_ge]
+  rw [show m + 6 - 1 = (m + 2) + 3 by omega, show m + 6 - 2 = (m + 1) + 3 by omega,
+    show m + 6 - 3 = m + 3 by omega, show m + 6 = (m + 3) + 3 by omega,
+    a_ge, a_ge, a_ge, a_ge]
   push_cast
   ring
 
 theorem gf_eq : gf = X * (4 - 2 * X + 2 * X ^ 2 + X ^ 3 + X ^ 4) * ((1 - X) ^ 3)⁻¹ := by
   rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-  have e1 : gf * (1 - X) ^ 3 =
-      gf - gf * X ^ 1 - gf * X ^ 1 - gf * X ^ 1 + gf * X ^ 2 + gf * X ^ 2 + gf * X ^ 2 -
-        gf * X ^ 3 := by ring
-  have e2 : (X : ℚ⟦X⟧) * (4 - 2 * X + 2 * X ^ 2 + X ^ 3 + X ^ 4) =
-      C 4 * X ^ 1 - C 2 * X ^ 2 + C 2 * X ^ 3 + X ^ 4 + X ^ 5 := by
-    rw [map_ofNat, map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow', gf, coeff_mk, coeff_C]
-  rcases Nat.lt_or_ge n 6 with hn | hn
-  · have h3 : a 3 = 20 := a_ge 0
-    have h4 : a 4 = 35 := a_ge 1
-    have h5 : a 5 = 56 := a_ge 2
-    interval_cases n <;> simp [a_one, a_two, h3, h4, h5] <;> norm_num
-  · have h := recurrence n hn
-    qify at h
-    simp (disch := omega) only [if_pos, if_neg]
-    linarith
-
-theorem conjecture :
-    gf = X * (4 - 2 * X + 2 * X ^ 2 + X ^ 3 + X ^ 4) * ((1 - X) ^ 3)⁻¹ ∧
-    ∀ n : ℕ, 5 < n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) :=
-  ⟨gf_eq, recurrence⟩
+  unfold gf
+  ring_nf
+  ext (_|_|_|_|_|_|k) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,a_one,a_two] <;>
+    try norm_num [a_ge]
+  have h := congrArg (Int.cast : ℤ → ℚ) (recurrence (k+6) (by omega))
+  push_cast at h
+  linarith
 
 end OMA.S_oeis_a201722
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a201722.main :=
-  OMA.S_oeis_a201722.conjecture
+open OMA.S_oeis_a201722 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a201722.main := ⟨gf_eq,recurrence⟩

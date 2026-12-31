@@ -5,8 +5,6 @@ import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R3_H3_R3_H2_R3
 -- H2 := ∀ (P : Finset ℕ) (e : ℕ → ℕ), (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ≤ (∏ p ∈ P, (1 + p ^ e p)).factorization 3
 -- Elementary residue arithmetic modulo 4 and modulo 3.
 
-namespace OMA.E1052X
-
 lemma sq_mod4 {p : ℕ} (h : p % 4 = 1 ∨ p % 4 = 3) (k : ℕ) : (p ^ 2) ^ k % 4 = 1 := by
   have h2 : p ^ 2 % 4 = 1 := by
     rw [Nat.pow_mod]
@@ -80,8 +78,7 @@ theorem t4 : ∀ p e : ℕ, (p % 3 = 2 ∧ Odd e → 3 ∣ 1 + p ^ e) ∧
     have := pow_mod3_one h
     omega
 
-theorem t6 : ∀ (P : Finset ℕ) (e : ℕ → ℕ),
-    (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card ≤ (∏ p ∈ P, (1 + p ^ e p)).factorization 3 := by
+theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R3_H3_R3_H2_R3.H2 := by
   intro P e
   rw [Nat.factorization_prod (fun _ _ => by positivity), Finsupp.finsetSum_apply]
   calc (P.filter (fun p => p % 3 = 2 ∧ Odd (e p))).card
@@ -95,8 +92,3 @@ theorem t6 : ∀ (P : Finset ℕ) (e : ℕ → ℕ),
         exact (Nat.prime_three.dvd_iff_one_le_factorization (by positivity)).mp h3
     _ ≤ ∑ p ∈ P, (1 + p ^ e p).factorization 3 :=
         Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-
-end OMA.E1052X
-
-theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R2_H1_R3_H3_R3_H2_R3.H2 :=
-  OMA.E1052X.t6

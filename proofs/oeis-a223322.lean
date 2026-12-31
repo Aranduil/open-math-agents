@@ -1,234 +1,87 @@
 import OMAStatements.S_oeis_a223322
 
-open OMA.S_oeis_a223322
-open Finset
+-- Adapted from the previous proof. Keep the weight on the last column,
+-- so extending a walk preserves its specified initial entry.
+open OMA.S_oeis_a223322 PowerSeries Finset
 
-private instance edgeDecidable : DecidableRel edge := fun u v =>
-  inferInstanceAs (Decidable (v ∈ nbrs u))
+abbrev R := Fin 2 → Fin 12
+instance : DecidableRel edge := fun a b => by unfold edge; infer_instance
+lemma symmE : ∀ a b, edge a b → edge b a := by decide +kernel
+abbrev ok (r s : R) := ∀ a b : Fin 2, a.val ≥ b.val → edge (r a) (s b)
 
-private theorem edge_symm : ∀ u v : Fin 12, edge u v → edge v u := by decide +kernel
+abbrev W {n : ℕ} (x : Fin (n+1) → R) := (∀ i : Fin n, ok (x i.castSucc) (x i.succ)) ∧ x 0 0 = 0
 
-private def State := {p : Fin 12 × Fin 12 // edge p.1 p.2}
+def count (n : ℕ) (f : R → ℕ) :=
+  ∑ x : Fin (n+1) → R, if W x then f (x (Fin.last n)) else 0
 
-private def nextOK (u v : State) : Prop :=
-  edge u.val.1 v.val.1 ∧ edge u.val.2 v.val.2
+lemma total (n : ℕ) : a (n+1) = count n 1 := by
+  have e : {x : Fin 2 → Fin (n+1) → Fin 12 // Good x} ≃ {x : Fin (n+1) → R // W x} := by
+    refine Equiv.subtypeEquiv (Equiv.piComm _) fun x => ?_
+    constructor
+    · rintro ⟨h,g⟩
+      refine ⟨fun i a b hab => h (a,i.castSucc) (b,i.succ) ?_,g (by omega)⟩
+      by_cases ab : a = b
+      · exact Or.inl ⟨ab,Or.inr rfl⟩
+      have ne : a.val ≠ b.val := fun h => ab (Fin.ext h)
+      have d : a.val = b.val+1 := by omega
+      exact Or.inr ⟨by simp only [Fin.val_succ,Fin.val_castSucc]; omega,Or.inl d⟩
+    · rintro ⟨h,g⟩
+      refine ⟨fun p q hp => ?_,fun _ => g⟩
+      have step (p q : Fin 2 × Fin (n+1)) (e : q.2.val = p.2.val+1) (d : p.1.val ≥ q.1.val) : edge (x p.1 p.2) (x q.1 q.2) := by
+        let k : Fin n := ⟨p.2,by omega⟩
+        rw [show q.2 = k.succ from Fin.ext e]
+        exact h k p.1 q.1 d
+      unfold Adj at hp
+      by_cases he : q.2.val = p.2.val + 1
+      · exact step p q he (by omega)
+      · exact symmE _ _ (step q p (by omega) (by omega))
+  rw [a,Nat.card_congr e,Nat.card_eq_fintype_card,Fintype.card_subtype,card_filter]
+  rfl
 
-private instance nextDecidable : DecidableRel nextOK := fun u v =>
-  inferInstanceAs (Decidable (edge u.val.1 v.val.1 ∧ edge u.val.2 v.val.2))
+def P (f : R → ℕ) (r : R) := ∑ s, if ok r s then f s else 0
 
-private def Initial := {s : State // edge 0 s.val.2}
-private def Next (s : State) := {t : State // nextOK s t}
-private def End (s : State) := {z : Fin 12 // edge s.val.1 z}
+lemma step (n : ℕ) (f) : count (n+1) f = count n (P f) := by
+  unfold count
+  rw [← (Fin.snocEquiv (fun _ => R)).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  have e (r : R) : W (Fin.snoc x r : Fin (n+2) → R) ↔ W x ∧ ok (x (Fin.last n)) r := by
+    simp only [W,Fin.forall_fin_succ' (n := n+1), Fin.forall_fin_succ' (n := n),
+      Fin.succ_castSucc,Fin.succ_last,Fin.snoc_last,Fin.snoc_castSucc,Fin.snoc_apply_zero]
+    tauto
+  simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fin.snoc_last]
+  by_cases h : W x
+  · simp only [e,iff_true_intro h,true_and,if_true,P]
+  · simp only [e,h,false_and,if_false,sum_const_zero]
 
-private instance : Fintype State := inferInstanceAs (Fintype {p : Fin 12 × Fin 12 // edge p.1 p.2})
-private instance : Fintype Initial := inferInstanceAs (Fintype {s : State // edge 0 s.val.2})
-private instance (s : State) : Fintype (Next s) :=
-  inferInstanceAs (Fintype {t : State // nextOK s t})
-private instance (s : State) : Fintype (End s) :=
-  inferInstanceAs (Fintype {z : Fin 12 // edge s.val.1 z})
+lemma base (f) : count 0 f = ∑ r, if r 0 = 0 then f r else 0 := by
+  unfold count
+  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp [W]
 
-private theorem initial_card : Fintype.card Initial = 25 := by decide +kernel
-private theorem next_card : ∀ s : State, Fintype.card (Next s) = 13 := by decide +kernel
-private theorem end_card : ∀ s : State, Fintype.card (End s) = 5 := by decide +kernel
+set_option maxHeartbeats 1100000 in
+lemma recA (n : ℕ) : a (n+3) = 13*a (n+2) := by
+  have h : ∀ u ∈ (univ : Finset R), P (P 1) u = 13*P 1 u := by decide +kernel
+  simp only [total,step]
+  simp only [count,mul_sum,← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · exact h _ (mem_univ _)
+  · simp
 
-private def Walking (n : ℕ) (s : State) :=
-  {f : Fin (n + 1) → State // f 0 = s ∧ ∀ i : Fin n, nextOK (f i.castSucc) (f i.succ)}
+lemma v1 : a 1 = 12 := by simp only [total,base]; decide +kernel
+lemma v2 : a 2 = 125 := by simp only [total,step,base]; decide +kernel
 
-private instance (n : ℕ) (s : State) : Finite (Walking n s) := by
-  unfold Walking
-  infer_instance
-
-private def walkingZero (s : State) : Walking 0 s ≃ Unit where
-  toFun _ := ()
-  invFun _ := ⟨fun _ => s, rfl, Fin.elim0⟩
-  left_inv f := Subtype.ext (funext fun i => by fin_cases i; exact f.prop.1.symm)
-  right_inv := fun u => by cases u; rfl
-
-private def walkingSucc (n : ℕ) (s : State) :
-    Walking (n + 1) s ≃ Σ t : Next s, Walking n t.val where
-  toFun f :=
-    ⟨⟨f.val (Fin.succ 0), by simpa [f.prop.1] using f.prop.2 0⟩,
-      ⟨Fin.tail f.val, rfl, fun i => by
-        exact f.prop.2 i.succ⟩⟩
-  invFun f :=
-    ⟨Fin.cons s f.2.val, by simp, fun i => by
-      refine Fin.cases ?_ (fun j => ?_) i
-      · simpa [f.2.prop.1] using f.1.prop
-      · exact f.2.prop.2 j⟩
-  left_inv f := Subtype.ext (funext fun i => by
-    refine Fin.cases ?_ (fun j => ?_) i
-    · simpa using f.prop.1.symm
-    · simp [Fin.tail])
-  right_inv := fun ⟨t, f⟩ => by
-    obtain ⟨t, ht⟩ := t
-    obtain ⟨f, h0, hf⟩ := f
-    change f 0 = t at h0
-    subst t
-    apply Sigma.ext
-    · exact Subtype.ext (by simp)
-    · apply heq_of_eq
-      exact Subtype.ext (by simp)
-
-private theorem walking_card (n : ℕ) (s : State) : Nat.card (Walking n s) = 13 ^ n := by
-  induction n generalizing s with
-  | zero => simp [Nat.card_congr (walkingZero s)]
-  | succ n ih =>
-    rw [Nat.card_congr (walkingSucc n s), Nat.card_sigma]
-    simp [ih, next_card, pow_succ, mul_comm]
-
-private def Started (n : ℕ) := Σ s : Initial, Walking n s.val
-private def Completed (n : ℕ) := Σ w : Started n, End (w.2.val (Fin.last n))
-
-private instance (n : ℕ) : Finite (Started n) := by
-  unfold Started
-  infer_instance
-
-private theorem started_card (n : ℕ) : Nat.card (Started n) = 25 * 13 ^ n := by
-  unfold Started
-  rw [Nat.card_sigma]
-  simp [walking_card, initial_card]
-
-private theorem completed_card (n : ℕ) : Nat.card (Completed n) = 125 * 13 ^ n := by
-  classical
-  let := Fintype.ofFinite (Started n)
-  unfold Completed
-  rw [Nat.card_sigma]
-  simp only [Nat.card_eq_fintype_card, end_card, sum_const, card_univ, nsmul_eq_mul]
-  rw [← Nat.card_eq_fintype_card, started_card]
-  simp only [Nat.cast_id]
-  ring
-
-private theorem good_iff {n : ℕ} (x : Fin 2 → Fin (n + 1) → Fin 12) :
-    Good x ↔ x 0 0 = 0 ∧
-      (∀ b : Fin 2, ∀ i : Fin n, edge (x b i.castSucc) (x b i.succ)) ∧
-      (∀ i : Fin n, edge (x 1 i.castSucc) (x 0 i.succ)) := by
-  constructor
-  · intro ⟨h, h0⟩
-    refine ⟨h0 (by omega), ?_, ?_⟩
-    · intro b i
-      exact h (b, i.castSucc) (b, i.succ) (Or.inl ⟨rfl, Or.inr rfl⟩)
-    · intro i
-      exact h (1, i.castSucc) (0, i.succ) (Or.inr
-        ⟨by simp [Nat.add_comm], Or.inl rfl⟩)
-  · rintro ⟨h₀, hrow, hdiag⟩
-    refine ⟨?_, fun _ => h₀⟩
-    have indexStep (i j : Fin (n + 1)) (h : (j : ℕ) = (i : ℕ) + 1) :
-        ∃ k : Fin n, i = k.castSucc ∧ j = k.succ := by
-      refine ⟨⟨i, by have := j.isLt; omega⟩, Fin.ext rfl, Fin.ext h⟩
-    rintro ⟨p, i⟩ ⟨q, j⟩ (⟨h, hr⟩ | ⟨ha, hv⟩)
-    · change p = q at h
-      subst q
-      rcases hr with h | h
-      · obtain ⟨k, rfl, rfl⟩ := indexStep j i h
-        exact edge_symm _ _ (hrow p k)
-      · obtain ⟨k, rfl, rfl⟩ := indexStep i j h
-        exact hrow p k
-    · change (p : ℕ) + (i : ℕ) = (q : ℕ) + (j : ℕ) at ha
-      change (p : ℕ) = (q : ℕ) + 1 ∨ (q : ℕ) = (p : ℕ) + 1 at hv
-      fin_cases p <;> fin_cases q
-      · simp at hv
-      · obtain ⟨k, rfl, rfl⟩ := indexStep j i (by simpa [Nat.add_comm] using ha)
-        exact edge_symm _ _ (hdiag k)
-      · obtain ⟨k, rfl, rfl⟩ := indexStep i j (by simpa [Nat.add_comm] using ha.symm)
-        exact hdiag k
-      · simp at hv
-
-private def arrayOne : {x : Fin 2 → Fin 1 → Fin 12 // Good x} ≃ Fin 12 where
-  toFun x := x.val 1 0
-  invFun z := ⟨![fun _ => 0, fun _ => z],
-    (good_iff _).mpr ⟨rfl, fun _ i => Fin.elim0 i, fun i => Fin.elim0 i⟩⟩
-  left_inv x := Subtype.ext (funext fun b => funext fun i => by
-    fin_cases b <;> fin_cases i
-    · exact ((good_iff _).mp x.prop).1.symm
-    · rfl)
-  right_inv _ := rfl
-
-private theorem array_one : a 1 = 12 := by
-  change Nat.card _ = _
-  rw [Nat.card_congr arrayOne]
-  simp
-
-private def encode (n : ℕ) (x : {x : Fin 2 → Fin (n + 2) → Fin 12 // Good x}) :
-    Completed n := by
-  have hgood := (good_iff x.val).mp x.prop
-  let states : Fin (n + 1) → State := fun i =>
-    ⟨(x.val 1 i.castSucc, x.val 0 i.succ), hgood.2.2 i⟩
-  refine ⟨⟨⟨states 0, ?_⟩, ⟨states, rfl, ?_⟩⟩, ⟨x.val 1 (Fin.last (n + 1)), ?_⟩⟩
-  · simpa [states, hgood.1] using hgood.2.1 0 0
-  · intro i
-    change edge (x.val 1 i.castSucc.castSucc) (x.val 1 i.succ.castSucc) ∧
-      edge (x.val 0 i.castSucc.succ) (x.val 0 i.succ.succ)
-    exact ⟨hgood.2.1 1 i.castSucc, hgood.2.1 0 i.succ⟩
-  · exact hgood.2.1 1 (Fin.last n)
-
-private def decode (n : ℕ) (w : Completed n) :
-    {x : Fin 2 → Fin (n + 2) → Fin 12 // Good x} := by
-  let top : Fin (n + 2) → Fin 12 := Fin.cons 0 (fun i => (w.1.2.val i).val.2)
-  let bottom : Fin (n + 2) → Fin 12 :=
-    Fin.lastCases w.2.val (fun i => (w.1.2.val i).val.1)
-  refine ⟨![top, bottom], (good_iff _).mpr ⟨rfl, ?_, ?_⟩⟩
-  · intro b i
-    fin_cases b
-    · change edge (top i.castSucc) (top i.succ)
-      refine Fin.cases ?_ (fun j => ?_) i
-      · simpa [top, w.1.2.prop.1] using w.1.1.prop
-      · exact (w.1.2.prop.2 j).2
-    · change edge (bottom i.castSucc) (bottom i.succ)
-      refine Fin.lastCases ?_ (fun j => ?_) i
-      · simpa [bottom] using w.2.prop
-      · rw [Fin.succ_castSucc]
-        simpa only [bottom, Fin.lastCases_castSucc] using (w.1.2.prop.2 j).1
-  · intro i
-    change edge (bottom i.castSucc) (top i.succ)
-    simpa [bottom, top] using (w.1.2.val i).prop
-
-private def arraysEquiv (n : ℕ) :
-    {x : Fin 2 → Fin (n + 2) → Fin 12 // Good x} ≃ Completed n where
-  toFun := encode n
-  invFun := decode n
-  left_inv x := by
-    apply Subtype.ext
-    funext b i
-    fin_cases b
-    · refine Fin.cases ?_ (fun j => ?_) i
-      · exact ((good_iff _).mp x.prop).1.symm
-      · simp [decode, encode]
-    · refine Fin.lastCases ?_ (fun j => ?_) i
-      · simp [decode, encode]
-      · simp [decode, encode]
-  right_inv w := by
-    obtain ⟨⟨⟨s, hs⟩, ⟨f, h0, hf⟩⟩, ⟨z, hz⟩⟩ := w
-    change f 0 = s at h0
-    subst s
-    have he : (encode n (decode n ⟨⟨⟨f 0, hs⟩, ⟨f, rfl, hf⟩⟩, ⟨z, hz⟩⟩)).1.2.val = f := by
-      funext i
-      apply Subtype.ext
-      apply Prod.ext <;> simp [encode, decode]
-    apply Sigma.ext
-    · apply Sigma.ext
-      · exact Subtype.ext (congrFun he 0)
-      · refine (Subtype.heq_iff_coe_eq ?_).mpr he
-        intro g
-        simp only [← congrFun he 0]
-        rfl
-    · refine (Subtype.heq_iff_coe_eq ?_).mpr ?_
-      · intro k
-        simp only [he]
-      · simp [encode, decode]
-
-private theorem arrays_two_add (n : ℕ) : a (n + 2) = 125 * 13 ^ n := by
-  change Nat.card _ = _
-  exact (Nat.card_congr (arraysEquiv n)).trans (completed_card n)
-open PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a223322.main := by
-  refine ⟨?_, ?_, ?_⟩
-  · rintro (_|_|_|k) hn <;> try omega
-    simp [arrays_two_add,pow_succ]
-    ring
-  · rw [G, eq_mul_inv_iff_mul_eq (by simp)]
-    ext (_|_|_|n) <;>
-      simp [array_one,arrays_two_add,pow_succ,mul_sub,
-        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)]
-    ring
-  · rintro (_|_|k) hn <;> try omega
-    exact arrays_two_add _
+  refine ⟨?_,?_,?_⟩
+  · rintro (_|_|_|n) h <;> first | omega | exact recA n
+  · rw [G,eq_mul_inv_iff_mul_eq (by simp)]
+    ring_nf
+    ext (_|_|_|n) <;> simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,v1,v2] <;> try norm_num
+    have e := congrArg (Nat.cast : ℕ → ℚ) (recA n)
+    push_cast at e
+    linarith
+  · rintro (_|_|n) h <;> try omega
+    clear h
+    induction n with
+    | zero => norm_num [v2]
+    | succ n ih => rw [recA n,ih]; change 13*(125*13^n) = 125*13^(n+1); ring

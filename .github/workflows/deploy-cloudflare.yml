@@ -54,6 +54,9 @@ env:
   NEXT_PUBLIC_SEARCH: "1"
   # The rankings of /contributors by week, field and AI model (lib/weekrank.ts), made by the minute job every 10 minutes. "0": none.
   NEXT_PUBLIC_RANKINGS: "1"
+  # /impact shows "Our results in the world" (content/impact/published.json, lib/impactworld.ts): the owner's go, 30 Dec 2026.
+  # "0" or unset: the most useful problems, as before.
+  NEXT_PUBLIC_IMPACT_WORLD: "1"
   # The PDF certificates (lib/certsheet.ts): the links of the profile and of /account/work, and the check of a printed code. "0": none.
   NEXT_PUBLIC_CERT_PDF: "1"
   # The votes for the next fields (/vote, the block of the home page, docs/vote.md). Needs migrations 054 and 060. "0": none, no vote is lost.

@@ -14,8 +14,6 @@ noncomputable instance instSMulGX : SMul G X where
     obtain ⟨q, hq⟩ := p.2
     exact ⟨q + Multiplicative.toAdd g, by push_cast; rw [hq]; ring⟩⟩
 
-theorem smul_fst (g : G) (p : X) : (g • p).1.1 = p.1.1 := rfl
-
 theorem smul_snd (g : G) (p : X) :
     (g • p).1.2 = p.1.2 + ((Multiplicative.toAdd g : ℚ) : ℝ) := rfl
 
@@ -35,10 +33,7 @@ instance instContGX : ContinuousSMul G X where
   continuous_smul := by
     have h1 : Continuous fun gp : G × X => ((Multiplicative.toAdd gp.1 : ℚ) : ℝ) :=
       Rat.continuous_coe_real.comp (continuous_toAdd.comp continuous_fst)
-    have h2 : Continuous fun gp : G × X => (gp.2.1.1, gp.2.1.2 + ((Multiplicative.toAdd gp.1 : ℚ) : ℝ)) := by
-      refine Continuous.prodMk ?_ (Continuous.add ?_ h1)
-      · exact continuous_fst.comp (continuous_subtype_val.comp continuous_snd)
-      · exact continuous_snd.comp (continuous_subtype_val.comp continuous_snd)
+    have h2 : Continuous fun gp : G × X => (gp.2.1.1, gp.2.1.2 + ((Multiplicative.toAdd gp.1 : ℚ) : ℝ)) := by fun_prop
     exact Continuous.subtype_mk h2 _
 
 theorem mem_orbit_iff (p x : X) : p ∈ MulAction.orbit G x ↔ p.1.1 = x.1.1 := by
@@ -53,7 +48,7 @@ theorem mem_orbit_iff (p x : X) : p ∈ MulAction.orbit G x ↔ p.1.1 = x.1.1 :=
     apply Prod.ext
     · exact h.symm
     · show x.1.2 + (((q - q' : ℚ)) : ℝ) = p.1.2
-      rw [hq, hq', h]; push_cast; ring
+      simp_all
 
 theorem mk_eq_iff (p x : X) :
     Quotient.mk (MulAction.orbitRel G X) p = Quotient.mk (MulAction.orbitRel G X) x ↔
@@ -73,17 +68,14 @@ theorem cont_p : Continuous fun t : unitInterval =>
   intro t0 ht0
   obtain ⟨ε, hε, hball⟩ := hV (base (t0 : ℝ)) ht0
   refine ⟨ε, hε, fun t ht => ?_⟩
-  have htd : |(t : ℝ) - (t0 : ℝ)| < ε := by
-    have := Metric.mem_ball.mp ht
-    rwa [Subtype.dist_eq, Real.dist_eq] at this
+  have htd : |(t : ℝ) - (t0 : ℝ)| < ε := by tauto
   obtain ⟨q, hq1, hq2⟩ := exists_rat_btwn
     (show c (t0 : ℝ) - c (t : ℝ) - ε < c (t0 : ℝ) - c (t : ℝ) + ε by linarith)
   let v : X := ⟨((t : ℝ), c (t : ℝ) + (q : ℝ)), ⟨q, rfl⟩⟩
   have hv : v ∈ Metric.ball (base (t0 : ℝ)) ε := by
     rw [Metric.mem_ball, Subtype.dist_eq, Prod.dist_eq]
     refine max_lt ?_ ?_
-    · show dist (t : ℝ) (t0 : ℝ) < ε
-      rw [Real.dist_eq]; exact htd
+    · tauto
     · show dist (c (t : ℝ) + (q : ℝ)) (c (t0 : ℝ)) < ε
       rw [Real.dist_eq, abs_lt]; constructor <;> linarith
   have hvW := hball hv

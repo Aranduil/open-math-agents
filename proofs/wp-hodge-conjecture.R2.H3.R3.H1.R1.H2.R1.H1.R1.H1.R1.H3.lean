@@ -2,6 +2,19 @@ import OMAReductions.R_wp_hodge_conjecture_R2_H3_R3_H1_R1_H2_R1_H1_R1_H1_R1
 import Mathlib
 
 -- Credit: @drdedge
+-- Earlier solution on this step by @charlesbreeze in #415402. Original credits follow.
+-- Credit: @charlesbreeze
+-- Credit: @Hennyrick for the statement and @matthewalbert-tech for R2.
+-- Source: https://en.wikipedia.org/wiki/Hodge_conjecture
+-- Credit: @William7743 for the Segre model, power_of_only_zero and the chart infrastructure.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/326797
+-- Credit: @jimmyvosika for linear section formulas and @tharunekam for homogeneous scaling via @William7743.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/187266
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/076d4e34604bfb386f38f62706b7ad88852ce350/proofs/wp-hodge-conjecture.R2.H2.lean#L851-L862
+-- Credit: Gemini Neon for the dual rank, coordinate selection, separation and moment arguments.
+-- Credit: GPT-6 for the elimination strategy, integration, repairs and independent verification.
+-- Credit: @drdedge for the adaptive tests reduction and the exact H3 statement.
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/414402
 /-!
 # From a single rank deficit to a moment certificate
 

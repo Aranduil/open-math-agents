@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a233654_R1_H2_R1_H2_R1
 import Mathlib
+open ArithmeticFunction (sigma_apply)
+open Finset
 
 /-!
 Finite case proof for `oeis-a233654.R1.H2.R1.H2.R1.H1`.
@@ -29,7 +31,7 @@ private lemma not_dvd_of_check {m q : ℕ} (hq : q * q ≤ m)
     (h : (m < q * q || m % q != 0) = true) : ¬ q ∣ m := by
   intro hd
   have hmod : m % q = 0 := Nat.mod_eq_zero_of_dvd hd
-  simp [hmod, Nat.not_lt.mpr hq] at h
+  simp [hmod, Nat.not_lt.2 hq] at h
 
 private lemma prime_of_isPrimeSmall {m : ℕ} (h : isPrimeSmall m = true) : m.Prime := by
   unfold isPrimeSmall noDivBySmall at h
@@ -46,43 +48,11 @@ private lemma prime_of_isPrimeSmall {m : ℕ} (h : isPrimeSmall m = true) : m.Pr
   have hqge : 2 ≤ m.minFac := hqprime.two_le
   set q := m.minFac
   interval_cases q
-  · exact not_dvd_of_check hqsq h2 hqdvd
-  · exact not_dvd_of_check hqsq h3 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h5 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h7 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h11 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h13 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h17 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h19 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h23 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h29 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact not_dvd_of_check hqsq h31 hqdvd
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
-  · exact absurd hqprime (by norm_num)
+  exacts [not_dvd_of_check hqsq h2 hqdvd, not_dvd_of_check hqsq h3 hqdvd, absurd hqprime (by norm_num), not_dvd_of_check hqsq h5 hqdvd, absurd hqprime (by norm_num), not_dvd_of_check hqsq h7 hqdvd, absurd hqprime (by norm_num), absurd hqprime (by norm_num), absurd hqprime (by norm_num), not_dvd_of_check hqsq h11 hqdvd, absurd hqprime (by norm_num), not_dvd_of_check hqsq h13 hqdvd, absurd hqprime (by norm_num), absurd hqprime (by norm_num), absurd hqprime (by norm_num), not_dvd_of_check hqsq h17 hqdvd, absurd hqprime (by norm_num), not_dvd_of_check hqsq h19 hqdvd, absurd hqprime (by norm_num), absurd hqprime (by norm_num), absurd hqprime (by norm_num), not_dvd_of_check hqsq h23 hqdvd, absurd hqprime (by norm_num), absurd hqprime (by norm_num), absurd hqprime (by norm_num), absurd hqprime (by norm_num), absurd hqprime (by norm_num), not_dvd_of_check hqsq h29 hqdvd, absurd hqprime (by norm_num), not_dvd_of_check hqsq h31 hqdvd, absurd hqprime (by norm_num), absurd hqprime (by norm_num), absurd hqprime (by norm_num)]
 
-private lemma sum_divisors_prime_pow (p e : ℕ) (hp : p.Prime) :
-    ∑ d ∈ (p ^ e).divisors, d = ∑ i ∈ Finset.range (e + 1), p ^ i := by
-  rw [Nat.divisors_prime_pow hp, Finset.sum_map]
+private lemma sum_divisors_prime_pow (p e : ℕ) (hp : p.Prime := by norm_num) :
+    ∑ d ∈ (p ^ e).divisors, d = ∑ i ∈ range (e + 1), p ^ i := by
+  rw [Nat.divisors_prime_pow hp, sum_map]
   rfl
 
 private lemma sum_divisors_mul_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
@@ -90,59 +60,59 @@ private lemma sum_divisors_mul_coprime {a b : ℕ} (hab : Nat.Coprime a b) :
   have h1 : ArithmeticFunction.sigma 1 (a * b) =
       ArithmeticFunction.sigma 1 a * ArithmeticFunction.sigma 1 b :=
     ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hab
-  simpa [ArithmeticFunction.sigma_apply] using h1
+  simpa [sigma_apply] using h1
 
 private lemma sigma_8 : ∑ d ∈ (8 : ℕ).divisors, d = 15 := by
-  rw [show (8 : ℕ) = 2 ^ 3 by norm_num, sum_divisors_prime_pow 2 3 (by norm_num)]
+  rw [show (8 : ℕ) = 2 ^ 3 by norm_num, sum_divisors_prime_pow 2 3]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_16 : ∑ d ∈ (16 : ℕ).divisors, d = 31 := by
-  rw [show (16 : ℕ) = 2 ^ 4 by norm_num, sum_divisors_prime_pow 2 4 (by norm_num)]
+  rw [show (16 : ℕ) = 2 ^ 4 by norm_num, sum_divisors_prime_pow 2 4]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_32 : ∑ d ∈ (32 : ℕ).divisors, d = 63 := by
-  rw [show (32 : ℕ) = 2 ^ 5 by norm_num, sum_divisors_prime_pow 2 5 (by norm_num)]
+  rw [show (32 : ℕ) = 2 ^ 5 by norm_num, sum_divisors_prime_pow 2 5]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_64 : ∑ d ∈ (64 : ℕ).divisors, d = 127 := by
-  rw [show (64 : ℕ) = 2 ^ 6 by norm_num, sum_divisors_prime_pow 2 6 (by norm_num)]
+  rw [show (64 : ℕ) = 2 ^ 6 by norm_num, sum_divisors_prime_pow 2 6]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_128 : ∑ d ∈ (128 : ℕ).divisors, d = 255 := by
-  rw [show (128 : ℕ) = 2 ^ 7 by norm_num, sum_divisors_prime_pow 2 7 (by norm_num)]
+  rw [show (128 : ℕ) = 2 ^ 7 by norm_num, sum_divisors_prime_pow 2 7]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_49 : ∑ d ∈ (49 : ℕ).divisors, d = 57 := by
-  rw [show (49 : ℕ) = 7 ^ 2 by norm_num, sum_divisors_prime_pow 7 2 (by norm_num)]
+  rw [show (49 : ℕ) = 7 ^ 2 by norm_num, sum_divisors_prime_pow 7 2]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_121 : ∑ d ∈ (121 : ℕ).divisors, d = 133 := by
-  rw [show (121 : ℕ) = 11 ^ 2 by norm_num, sum_divisors_prime_pow 11 2 (by norm_num)]
+  rw [show (121 : ℕ) = 11 ^ 2 by norm_num, sum_divisors_prime_pow 11 2]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_18 : ∑ d ∈ (18 : ℕ).divisors, d = 39 := by
   rw [show (18 : ℕ) = 2 ^ 1 * 3 ^ 2 by norm_num, sum_divisors_mul_coprime (by norm_num),
-      sum_divisors_prime_pow 2 1 (by norm_num), sum_divisors_prime_pow 3 2 (by norm_num)]
+      sum_divisors_prime_pow 2 1, sum_divisors_prime_pow 3 2]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_36 : ∑ d ∈ (36 : ℕ).divisors, d = 91 := by
   rw [show (36 : ℕ) = 2 ^ 2 * 3 ^ 2 by norm_num, sum_divisors_mul_coprime (by norm_num),
-      sum_divisors_prime_pow 2 2 (by norm_num), sum_divisors_prime_pow 3 2 (by norm_num)]
+      sum_divisors_prime_pow 2 2, sum_divisors_prime_pow 3 2]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_50 : ∑ d ∈ (50 : ℕ).divisors, d = 93 := by
   rw [show (50 : ℕ) = 2 ^ 1 * 5 ^ 2 by norm_num, sum_divisors_mul_coprime (by norm_num),
-      sum_divisors_prime_pow 2 1 (by norm_num), sum_divisors_prime_pow 5 2 (by norm_num)]
+      sum_divisors_prime_pow 2 1, sum_divisors_prime_pow 5 2]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_72 : ∑ d ∈ (72 : ℕ).divisors, d = 195 := by
   rw [show (72 : ℕ) = 2 ^ 3 * 3 ^ 2 by norm_num, sum_divisors_mul_coprime (by norm_num),
-      sum_divisors_prime_pow 2 3 (by norm_num), sum_divisors_prime_pow 3 2 (by norm_num)]
+      sum_divisors_prime_pow 2 3, sum_divisors_prime_pow 3 2]
   norm_num [Finset.sum_range_succ]
 
 private lemma sigma_200 : ∑ d ∈ (200 : ℕ).divisors, d = 465 := by
   rw [show (200 : ℕ) = 2 ^ 3 * 5 ^ 2 by norm_num, sum_divisors_mul_coprime (by norm_num),
-      sum_divisors_prime_pow 2 3 (by norm_num), sum_divisors_prime_pow 5 2 (by norm_num)]
+      sum_divisors_prime_pow 2 3, sum_divisors_prime_pow 5 2]
   norm_num [Finset.sum_range_succ]
 
 private def okN (n : ℕ) : Bool :=
@@ -165,12 +135,15 @@ private lemma okN_of_allOk {start : ℕ} :
     · subst heq; exact h.1
     · exact okN_of_allOk k h.2 n hlo (by omega)
 
-private lemma allOk_313 : allOk 313 50 = true := by decide
-private lemma allOk_363 : allOk 363 50 = true := by decide
-private lemma allOk_413 : allOk 413 50 = true := by decide
-private lemma allOk_463 : allOk 463 50 = true := by decide
-private lemma allOk_513 : allOk 513 50 = true := by decide
-private lemma allOk_563 : allOk 563 50 = true := by decide
+theorem ckd1 (ν0 : _) (h : allOk ν0 50 = true := by decide) :
+    allOk ν0 50 = true := h
+
+private def allOk_313 := ckd1 313
+private def allOk_363 := ckd1 363
+private def allOk_413 := ckd1 413
+private def allOk_463 := ckd1 463
+private def allOk_513 := ckd1 513
+private def allOk_563 := ckd1 563
 
 private lemma okN_all {n : ℕ} (hlo : 312 < n) (hhi : n ≤ 612) : okN n = true := by
   by_cases h1 : n < 363

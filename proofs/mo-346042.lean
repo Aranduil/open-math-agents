@@ -1,5 +1,13 @@
 import OMAStatements.S_mo_346042
 import Mathlib
+open Function (iterate_add_apply iterate_succ_apply iterate_succ_apply')
+open Fin (addCases addCases_left addCases_right mk_one reduceEq sum_univ_add zero_eta)
+open Nat (cast_mul descFactorial)
+open Finset (mem_filter sum_add_distrib sum_eq_zero sum_insert sum_neg_distrib sum_subset)
+open Finsupp (coe_tsub tsub_apply weight)
+open Module (finrank)
+open Submodule (mem_bot mem_map mem_sup mem_sup_left mem_sup_right)
+open LinearMap (coe_mk ker mem_ker range)
 
 namespace OMA.P_mo_346042
 
@@ -19,7 +27,7 @@ private abbrev varZ (K : Type*) [Field K] : Ternary K := MvPolynomial.X 2
 
 /-- The homogeneous degree-`i` subspace of `Ternary K`. -/
 private abbrev HSub (K : Type*) [Field K] (i : ℕ) : Submodule K (Ternary K) :=
-  MvPolynomial.homogeneousSubmodule (Fin 3) K i
+  homogeneousSubmodule (Fin 3) K i
 
 private abbrev Triple (K : Type*) [Field K] (i : ℕ) :=
   HSub K i × HSub K i × HSub K i
@@ -29,19 +37,19 @@ private lemma mem_HSub {i : ℕ} {p : Ternary K} : p ∈ HSub K i ↔ p.IsHomoge
 
 private lemma isHomogeneous_X_pow (i : Fin 3) (k : ℕ) :
     ((MvPolynomial.X i : Ternary K) ^ k).IsHomogeneous k := by
-  simpa [one_mul] using (MvPolynomial.isHomogeneous_X K i).pow k
+  simpa [one_mul] using (isHomogeneous_X K i).pow k
 
 lemma pderiv_iterate_monomial (i : Fin 3) (k : ℕ) (e : Fin 3 →₀ ℕ) (c : K) :
-    ((MvPolynomial.pderiv i)^[k] (MvPolynomial.monomial e c)) =
+    ((pderiv i)^[k] (MvPolynomial.monomial e c)) =
       if k ≤ e i then
-        MvPolynomial.monomial (e - Finsupp.single i k) ((Nat.descFactorial (e i) k : K) * c)
+        MvPolynomial.monomial (e - Finsupp.single i k) ((descFactorial (e i) k : K) * c)
       else 0 := by
   induction k generalizing e c with
   | zero =>
     simp [Nat.descFactorial_zero]
   | succ k ih =>
-    rw [Function.iterate_succ_apply]
-    rw [MvPolynomial.pderiv_monomial]
+    rw [iterate_succ_apply]
+    rw [pderiv_monomial]
     by_cases h0 : e i = 0
     · simp [h0]
     · have h1 : 1 ≤ e i := Nat.pos_of_ne_zero h0
@@ -49,32 +57,32 @@ lemma pderiv_iterate_monomial (i : Fin 3) (k : ℕ) (e : Fin 3 →₀ ℕ) (c : 
       have hsub_i : (e - Finsupp.single i (1 : ℕ)) i = e i - 1 := by simp
       have hsub_sub : e - Finsupp.single i (1 : ℕ) - Finsupp.single i k = e - Finsupp.single i (k + 1) := by
         ext j
-        simp only [Finsupp.tsub_apply, Finsupp.single_apply]
+        simp only [tsub_apply, Finsupp.single_apply]
         split_ifs <;> omega
       rw [hsub_i, hsub_sub]
       by_cases hle : k + 1 ≤ e i
       · have hlek : k ≤ e i - 1 := by omega
         simp only [hle, hlek, ↓reduceIte]
         congr 1
-        have hdesc : Nat.descFactorial (e i) (k + 1) = e i * Nat.descFactorial (e i - 1) k := by
+        have hdesc : descFactorial (e i) (k + 1) = e i * descFactorial (e i - 1) k := by
           cases hm : e i with
           | zero => omega
           | succ m =>
             rw [Nat.succ_descFactorial_succ]
             simp
-        rw [hdesc, Nat.cast_mul]
+        rw [hdesc, cast_mul]
         ring
       · have hnot : ¬ (k ≤ e i - 1) := by omega
         simp [hle, hnot]
 
 lemma pderiv_comm_local (i j : Fin 3) (f : Ternary K) :
-    MvPolynomial.pderiv i (MvPolynomial.pderiv j f) =
-      MvPolynomial.pderiv j (MvPolynomial.pderiv i f) := by
+    pderiv i (pderiv j f) =
+      pderiv j (pderiv i f) := by
   induction f using MvPolynomial.induction_on' with
   | monomial e c =>
     by_cases hij : i = j
     · subst hij; rfl
-    · simp only [MvPolynomial.pderiv_monomial]
+    · simp only [pderiv_monomial]
       have hji : j ≠ i := Ne.symm hij
       have hsub1 : (e - Finsupp.single j (1 : ℕ)) i = e i := by
         simp [Finsupp.single_apply, hij, hji]
@@ -83,7 +91,7 @@ lemma pderiv_comm_local (i j : Fin 3) (f : Ternary K) :
       have hsub_eq : e - Finsupp.single j (1 : ℕ) - Finsupp.single i 1 =
           e - Finsupp.single i 1 - Finsupp.single j 1 := by
         ext t
-        simp only [Finsupp.tsub_apply]
+        simp only [tsub_apply]
         omega
       rw [hsub1, hsub2, hsub_eq]
       congr 1
@@ -92,60 +100,60 @@ lemma pderiv_comm_local (i j : Fin 3) (f : Ternary K) :
     simp [map_add, hp, hq]
 
 lemma pderiv_iterate_comm (i j : Fin 3) (a b : ℕ) (f : Ternary K) :
-    (MvPolynomial.pderiv i)^[a] ((MvPolynomial.pderiv j)^[b] f) =
-      (MvPolynomial.pderiv j)^[b] ((MvPolynomial.pderiv i)^[a] f) := by
-  have h1 : ∀ g : Ternary K, (MvPolynomial.pderiv i)^[a] (MvPolynomial.pderiv j g) =
-      MvPolynomial.pderiv j ((MvPolynomial.pderiv i)^[a] g) := by
+    (pderiv i)^[a] ((pderiv j)^[b] f) =
+      (pderiv j)^[b] ((pderiv i)^[a] f) := by
+  have h1 : ∀ g : Ternary K, (pderiv i)^[a] (pderiv j g) =
+      pderiv j ((pderiv i)^[a] g) := by
     induction a with
     | zero => intro g; rfl
     | succ a iha =>
       intro g
-      rw [Function.iterate_succ_apply', Function.iterate_succ_apply', iha, pderiv_comm_local]
+      rw [iterate_succ_apply', iterate_succ_apply', iha, pderiv_comm_local]
   induction b generalizing f with
   | zero => rfl
   | succ b ihb =>
-    rw [Function.iterate_succ_apply', Function.iterate_succ_apply', h1, ihb]
+    rw [iterate_succ_apply', iterate_succ_apply', h1, ihb]
 
 lemma pderiv_iterate_add (i : Fin 3) (k : ℕ) (f g : Ternary K) :
-    (MvPolynomial.pderiv i)^[k] (f + g) =
-      (MvPolynomial.pderiv i)^[k] f + (MvPolynomial.pderiv i)^[k] g := by
+    (pderiv i)^[k] (f + g) =
+      (pderiv i)^[k] f + (pderiv i)^[k] g := by
   induction k generalizing f g with
   | zero => rfl
   | succ k ih =>
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, Function.iterate_succ_apply,
+    rw [iterate_succ_apply, iterate_succ_apply, iterate_succ_apply,
       map_add, ih]
 
 lemma pderiv_iterate_smul (i : Fin 3) (k : ℕ) (c : K) (f : Ternary K) :
-    (MvPolynomial.pderiv i)^[k] (c • f) = c • (MvPolynomial.pderiv i)^[k] f := by
+    (pderiv i)^[k] (c • f) = c • (pderiv i)^[k] f := by
   induction k generalizing f with
   | zero => rfl
   | succ k ih =>
-    rw [Function.iterate_succ_apply, Function.iterate_succ_apply,
-      MvPolynomial.smul_eq_C_mul, MvPolynomial.pderiv_C_mul, ← MvPolynomial.smul_eq_C_mul, ih]
+    rw [iterate_succ_apply, iterate_succ_apply,
+      smul_eq_C_mul, pderiv_C_mul, ← smul_eq_C_mul, ih]
 
 lemma pderiv_iterate_zero (i : Fin 3) (k : ℕ) :
-    ((MvPolynomial.pderiv i)^[k] (0 : Ternary K)) = 0 := by
+    ((pderiv i)^[k] (0 : Ternary K)) = 0 := by
   induction k with
   | zero => rfl
-  | succ k ih => rw [Function.iterate_succ_apply, map_zero, ih]
+  | succ k ih => rw [iterate_succ_apply, map_zero, ih]
 
 lemma pderiv_iterate_sum {ι : Type*} (i : Fin 3) (k : ℕ) (s : Finset ι) (g : ι → Ternary K) :
-    (MvPolynomial.pderiv i)^[k] (∑ x ∈ s, g x) = ∑ x ∈ s, (MvPolynomial.pderiv i)^[k] (g x) := by
+    (pderiv i)^[k] (∑ x ∈ s, g x) = ∑ x ∈ s, (pderiv i)^[k] (g x) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp [pderiv_iterate_zero]
   | insert x s hx ih =>
-    rw [Finset.sum_insert hx, pderiv_iterate_add, ih, Finset.sum_insert hx]
+    rw [sum_insert hx, pderiv_iterate_add, ih, sum_insert hx]
 
 lemma applyOperator_eq_sum_of_subset (G f : Ternary K) (s : Finset (Fin 3 →₀ ℕ))
     (hs : G.support ⊆ s) :
     applyOperator G f =
       ∑ a ∈ s, G.coeff a •
-        ((MvPolynomial.pderiv 0)^[a 0] ((MvPolynomial.pderiv 1)^[a 1] ((MvPolynomial.pderiv 2)^[a 2] f))) := by
+        ((pderiv 0)^[a 0] ((pderiv 1)^[a 1] ((pderiv 2)^[a 2] f))) := by
   unfold applyOperator
-  apply Finset.sum_subset hs
+  apply sum_subset hs
   intro a _ ha
-  rw [MvPolynomial.notMem_support_iff.mp ha, zero_smul]
+  rw [notMem_support_iff.mp ha, zero_smul]
 
 lemma applyOperator_zero_left (f : Ternary K) : applyOperator 0 f = 0 := by
   unfold applyOperator
@@ -155,11 +163,11 @@ lemma applyOperator_add_left (G₁ G₂ f : Ternary K) :
     applyOperator (G₁ + G₂) f = applyOperator G₁ f + applyOperator G₂ f := by
   classical
   let s := G₁.support ∪ G₂.support
-  have h12 : (G₁ + G₂).support ⊆ s := MvPolynomial.support_add
+  have h12 : (G₁ + G₂).support ⊆ s := support_add
   rw [applyOperator_eq_sum_of_subset (G₁ + G₂) f s h12,
     applyOperator_eq_sum_of_subset G₁ f s Finset.subset_union_left,
     applyOperator_eq_sum_of_subset G₂ f s Finset.subset_union_right,
-    ← Finset.sum_add_distrib]
+    ← sum_add_distrib]
   apply Finset.sum_congr rfl
   intro a _
   rw [MvPolynomial.coeff_add, add_smul]
@@ -167,33 +175,33 @@ lemma applyOperator_add_left (G₁ G₂ f : Ternary K) :
 lemma applyOperator_smul_left (c : K) (G f : Ternary K) :
     applyOperator (c • G) f = c • applyOperator G f := by
   classical
-  have hsub : (c • G).support ⊆ G.support := MvPolynomial.support_smul
+  have hsub : (c • G).support ⊆ G.support := support_smul
   rw [applyOperator_eq_sum_of_subset (c • G) f G.support hsub]
   unfold applyOperator
   rw [Finset.smul_sum]
   apply Finset.sum_congr rfl
   intro a _
-  rw [MvPolynomial.coeff_smul, smul_eq_mul, mul_smul]
+  rw [coeff_smul, smul_eq_mul, mul_smul]
 
 lemma applyOperator_monomial_left (a : Fin 3 →₀ ℕ) (c : K) (f : Ternary K) :
     applyOperator (MvPolynomial.monomial a c) f =
-      c • (MvPolynomial.pderiv 0)^[a 0] ((MvPolynomial.pderiv 1)^[a 1] ((MvPolynomial.pderiv 2)^[a 2] f)) := by
+      c • (pderiv 0)^[a 0] ((pderiv 1)^[a 1] ((pderiv 2)^[a 2] f)) := by
   classical
   by_cases hc : c = 0
   · subst hc; simp [applyOperator_zero_left]
   · unfold applyOperator
-    rw [MvPolynomial.support_monomial, if_neg hc, Finset.sum_singleton, MvPolynomial.coeff_monomial, if_pos rfl]
+    rw [support_monomial, if_neg hc, Finset.sum_singleton, coeff_monomial, if_pos rfl]
 
 lemma applyOperator_zero_right (G : Ternary K) : applyOperator G 0 = 0 := by
   unfold applyOperator
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro a _
   simp [pderiv_iterate_zero]
 
 lemma applyOperator_add_right (G f₁ f₂ : Ternary K) :
     applyOperator G (f₁ + f₂) = applyOperator G f₁ + applyOperator G f₂ := by
   unfold applyOperator
-  rw [← Finset.sum_add_distrib]
+  rw [← sum_add_distrib]
   apply Finset.sum_congr rfl
   intro a _
   simp [pderiv_iterate_add, smul_add]
@@ -212,14 +220,14 @@ lemma applyOperator_mul_eq (H G f : Ternary K) :
   | monomial a c =>
     induction G using MvPolynomial.induction_on' with
     | monomial b d =>
-      rw [MvPolynomial.monomial_mul, applyOperator_monomial_left, applyOperator_monomial_left,
+      rw [monomial_mul, applyOperator_monomial_left, applyOperator_monomial_left,
         applyOperator_monomial_left, pderiv_iterate_smul, pderiv_iterate_smul, pderiv_iterate_smul,
         smul_smul]
       congr 1
       simp only [Finsupp.add_apply]
-      rw [Function.iterate_add_apply (MvPolynomial.pderiv 0) (a 0) (b 0),
-        Function.iterate_add_apply (MvPolynomial.pderiv 1) (a 1) (b 1),
-        Function.iterate_add_apply (MvPolynomial.pderiv 2) (a 2) (b 2)]
+      rw [iterate_add_apply (pderiv 0) (a 0) (b 0),
+        iterate_add_apply (pderiv 1) (a 1) (b 1),
+        iterate_add_apply (pderiv 2) (a 2) (b 2)]
       congr 1
       rw [pderiv_iterate_comm 0 1 (b 0) (a 1)]
       congr 1
@@ -258,31 +266,31 @@ lemma mem_apolarIdeal_iff (f G : Ternary K) :
 
 lemma fin3_degree (e : Fin 3 →₀ ℕ) :
     e.degree = e 0 + e 1 + e 2 := by
-  rw [Finsupp.degree_apply, Finset.sum_subset (Finset.subset_univ e.support)
+  rw [Finsupp.degree_apply, sum_subset (Finset.subset_univ e.support)
     (fun i _ hi => Finsupp.notMem_support_iff.mp hi)]
   simp [Fin.sum_univ_three, add_assoc]
 
 lemma isHomogeneous_iff_fin3 (p : Ternary K) (n : ℕ) :
     p.IsHomogeneous n ↔ ∀ e ∈ p.support, e 0 + e 1 + e 2 = n := by
-  have hdw : ∀ e : Fin 3 →₀ ℕ, Finsupp.weight (1 : Fin 3 → ℕ) e = e 0 + e 1 + e 2 := by
+  have hdw : ∀ e : Fin 3 →₀ ℕ, weight (1 : Fin 3 → ℕ) e = e 0 + e 1 + e 2 := by
     intro e
-    simp [Finsupp.weight, Finsupp.linearCombination_apply, Finsupp.sum_fintype,
+    simp [weight, Finsupp.linearCombination_apply, Finsupp.sum_fintype,
       Fin.sum_univ_three, add_assoc]
   constructor
   · intro hp e he
-    have h1 : Finsupp.weight (1 : Fin 3 → ℕ) e = n := hp (MvPolynomial.mem_support_iff.mp he)
+    have h1 : weight (1 : Fin 3 → ℕ) e = n := hp (mem_support_iff.mp he)
     rwa [hdw] at h1
   · intro h e he
-    have h1 := h e (MvPolynomial.mem_support_iff.mpr he)
-    change Finsupp.weight (1 : Fin 3 → ℕ) e = n
+    have h1 := h e (mem_support_iff.mpr he)
+    change weight (1 : Fin 3 → ℕ) e = n
     rwa [hdw]
 
 lemma pderiv_iterate_isHomogeneous (i : Fin 3) (k n : ℕ) {f : Ternary K}
     (hf : f.IsHomogeneous n) :
-    (k ≤ n → ((MvPolynomial.pderiv i)^[k] f).IsHomogeneous (n - k)) ∧
-    (n < k → (MvPolynomial.pderiv i)^[k] f = 0) := by
+    (k ≤ n → ((pderiv i)^[k] f).IsHomogeneous (n - k)) ∧
+    (n < k → (pderiv i)^[k] f = 0) := by
   have hsum : f = ∑ e ∈ f.support, MvPolynomial.monomial e (f.coeff e) :=
-    (MvPolynomial.as_sum f)
+    (as_sum f)
   constructor
   · intro hkn
     rw [hsum, pderiv_iterate_sum]
@@ -290,14 +298,14 @@ lemma pderiv_iterate_isHomogeneous (i : Fin 3) (k n : ℕ) {f : Ternary K}
     intro e he
     rw [pderiv_iterate_monomial]
     split_ifs with hle
-    · apply MvPolynomial.isHomogeneous_monomial
+    · apply isHomogeneous_monomial
       have hdeg : e 0 + e 1 + e 2 = n := (isHomogeneous_iff_fin3 f n).mp hf e he
       rw [fin3_degree]
       fin_cases i <;> simp at hle ⊢ <;> omega
-    · exact MvPolynomial.isHomogeneous_zero _ _ _
+    · exact isHomogeneous_zero _ _ _
   · intro hnk
     rw [hsum, pderiv_iterate_sum]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro e he
     rw [pderiv_iterate_monomial]
     have hdeg : e 0 + e 1 + e 2 = n := (isHomogeneous_iff_fin3 f n).mp hf e he
@@ -315,27 +323,27 @@ lemma applyOperator_isHomogeneous {G f : Ternary K} {k n : ℕ}
     apply MvPolynomial.IsHomogeneous.sum
     intro a ha
     have ha_deg : a 0 + a 1 + a 2 = k := (isHomogeneous_iff_fin3 G k).mp hG a ha
-    have h2 : ((MvPolynomial.pderiv 2)^[a 2] f).IsHomogeneous (n - a 2) :=
+    have h2 : ((pderiv 2)^[a 2] f).IsHomogeneous (n - a 2) :=
       (pderiv_iterate_isHomogeneous 2 (a 2) n hf).1 (by omega)
-    have h1 : ((MvPolynomial.pderiv 1)^[a 1] ((MvPolynomial.pderiv 2)^[a 2] f)).IsHomogeneous (n - a 2 - a 1) :=
+    have h1 : ((pderiv 1)^[a 1] ((pderiv 2)^[a 2] f)).IsHomogeneous (n - a 2 - a 1) :=
       (pderiv_iterate_isHomogeneous 1 (a 1) (n - a 2) h2).1 (by omega)
-    have h0 : ((MvPolynomial.pderiv 0)^[a 0] ((MvPolynomial.pderiv 1)^[a 1] ((MvPolynomial.pderiv 2)^[a 2] f))).IsHomogeneous (n - a 2 - a 1 - a 0) :=
+    have h0 : ((pderiv 0)^[a 0] ((pderiv 1)^[a 1] ((pderiv 2)^[a 2] f))).IsHomogeneous (n - a 2 - a 1 - a 0) :=
       (pderiv_iterate_isHomogeneous 0 (a 0) (n - a 2 - a 1) h1).1 (by omega)
     have hsub : n - a 2 - a 1 - a 0 = n - k := by omega
     rw [hsub] at h0
     exact (HSub K (n - k)).smul_mem _ h0
   · intro hnk
     unfold applyOperator
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro a ha
     have ha_deg : a 0 + a 1 + a 2 = k := (isHomogeneous_iff_fin3 G k).mp hG a ha
     by_cases h2 : n < a 2
     · rw [(pderiv_iterate_isHomogeneous 2 (a 2) n hf).2 h2, pderiv_iterate_zero, pderiv_iterate_zero, smul_zero]
-    · have hf2 : ((MvPolynomial.pderiv 2)^[a 2] f).IsHomogeneous (n - a 2) :=
+    · have hf2 : ((pderiv 2)^[a 2] f).IsHomogeneous (n - a 2) :=
         (pderiv_iterate_isHomogeneous 2 (a 2) n hf).1 (by omega)
       by_cases h1 : n - a 2 < a 1
       · rw [(pderiv_iterate_isHomogeneous 1 (a 1) (n - a 2) hf2).2 h1, pderiv_iterate_zero, smul_zero]
-      · have hf1 : ((MvPolynomial.pderiv 1)^[a 1] ((MvPolynomial.pderiv 2)^[a 2] f)).IsHomogeneous (n - a 2 - a 1) :=
+      · have hf1 : ((pderiv 1)^[a 1] ((pderiv 2)^[a 2] f)).IsHomogeneous (n - a 2 - a 1) :=
           (pderiv_iterate_isHomogeneous 1 (a 1) (n - a 2) hf2).1 (by omega)
         have h0 : n - a 2 - a 1 < a 0 := by omega
         rw [(pderiv_iterate_isHomogeneous 0 (a 0) (n - a 2 - a 1) hf1).2 h0, smul_zero]
@@ -344,8 +352,8 @@ lemma coeff_zero_applyOperator_monomial (e : Fin 3 →₀ ℕ) (h : Ternary K) :
     (applyOperator (MvPolynomial.monomial e (1 : K)) h).coeff 0 =
       ((e 0).factorial * (e 1).factorial * (e 2).factorial : K) * h.coeff e := by
   rw [applyOperator_monomial_left, one_smul]
-  conv_lhs => rw [MvPolynomial.as_sum h]
-  rw [pderiv_iterate_sum, pderiv_iterate_sum, pderiv_iterate_sum, MvPolynomial.coeff_sum]
+  conv_lhs => rw [as_sum h]
+  rw [pderiv_iterate_sum, pderiv_iterate_sum, pderiv_iterate_sum, coeff_sum]
   by_cases he : e ∈ h.support
   · rw [Finset.sum_eq_single e]
     · rw [pderiv_iterate_monomial, if_pos le_rfl]
@@ -355,8 +363,8 @@ lemma coeff_zero_applyOperator_monomial (e : Fin 3 →₀ ℕ) (h : Ternary K) :
       rw [pderiv_iterate_monomial, h0, if_pos le_rfl]
       have hzero : e - Finsupp.single (2 : Fin 3) (e 2) - Finsupp.single (1 : Fin 3) (e 1) - Finsupp.single (0 : Fin 3) (e 0) = 0 := by
         ext j; fin_cases j <;> simp
-      rw [hzero, MvPolynomial.coeff_monomial, if_pos rfl]
-      simp only [Nat.descFactorial_self, Nat.cast_mul]
+      rw [hzero, coeff_monomial, if_pos rfl]
+      simp only [Nat.descFactorial_self, cast_mul]
       ring
     · intro b hb hbe
       rw [pderiv_iterate_monomial]
@@ -365,23 +373,23 @@ lemma coeff_zero_applyOperator_monomial (e : Fin 3 →₀ ℕ) (h : Ternary K) :
         split_ifs with h1
         · rw [pderiv_iterate_monomial]
           split_ifs with h0
-          · rw [MvPolynomial.coeff_monomial]
+          · rw [coeff_monomial]
             split_ifs with hzero
             · exfalso
               apply hbe
               ext j
               have hj := congrArg (fun f => f j) hzero
               fin_cases j <;>
-                (simp only [Finsupp.tsub_apply, Finsupp.single_apply, Finsupp.zero_apply,
-                  Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-                  Fin.reduceEq, ↓reduceIte, tsub_zero] at h0 h1 h2 hj ⊢; omega)
+                (simp only [tsub_apply, Finsupp.single_apply, Finsupp.zero_apply,
+                  Fin.isValue, zero_eta, mk_one, Fin.reduceFinMk,
+                  reduceEq, ↓reduceIte, tsub_zero] at h0 h1 h2 hj ⊢; omega)
             · rfl
           · simp
         · simp [pderiv_iterate_zero]
       · simp [pderiv_iterate_zero]
     · intro hne; exact absurd he hne
-  · rw [MvPolynomial.notMem_support_iff.mp he, mul_zero]
-    apply Finset.sum_eq_zero
+  · rw [notMem_support_iff.mp he, mul_zero]
+    apply sum_eq_zero
     intro b hb
     have hbe : b ≠ e := fun h => he (h ▸ hb)
     rw [pderiv_iterate_monomial]
@@ -390,16 +398,16 @@ lemma coeff_zero_applyOperator_monomial (e : Fin 3 →₀ ℕ) (h : Ternary K) :
       split_ifs with h1
       · rw [pderiv_iterate_monomial]
         split_ifs with h0
-        · rw [MvPolynomial.coeff_monomial]
+        · rw [coeff_monomial]
           split_ifs with hzero
           · exfalso
             apply hbe
             ext j
             have hj := congrArg (fun f => f j) hzero
             fin_cases j <;>
-              (simp only [Finsupp.tsub_apply, Finsupp.single_apply, Finsupp.zero_apply,
-                Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-                Fin.reduceEq, ↓reduceIte, tsub_zero] at h0 h1 h2 hj ⊢; omega)
+              (simp only [tsub_apply, Finsupp.single_apply, Finsupp.zero_apply,
+                Fin.isValue, zero_eta, mk_one, Fin.reduceFinMk,
+                reduceEq, ↓reduceIte, tsub_zero] at h0 h1 h2 hj ⊢; omega)
           · rfl
         · simp
       · simp [pderiv_iterate_zero]
@@ -413,10 +421,10 @@ variable {K : Type*} [Field K]
 
 lemma finiteDimensional_HSub (K : Type*) [Field K] (i : ℕ) :
     FiniteDimensional K (HSub K i) :=
-  Module.Finite.iff_fg.mpr (MvPolynomial.homogeneousSubmodule_fg (Fin 3) K i)
+  Module.Finite.iff_fg.mpr (homogeneousSubmodule_fg (Fin 3) K i)
 
 lemma finrank_HSub_mono (K : Type*) [Field K] {i j : ℕ} (hij : i ≤ j) :
-    Module.finrank K (HSub K i) ≤ Module.finrank K (HSub K j) := by
+    finrank K (HSub K i) ≤ finrank K (HSub K j) := by
   haveI := finiteDimensional_HSub K i
   haveI := finiteDimensional_HSub K j
   let φ : HSub K i →ₗ[K] HSub K j :=
@@ -461,15 +469,15 @@ private def idealPiece (I : Ideal (Ternary K)) (i : ℕ) : Submodule K (HSub K i
   I.restrictScalars K |>.comap (HSub K i).subtype
 
 private lemma finrank_quotientPiece_add_idealPiece (I : Ideal (Ternary K)) (i : ℕ) :
-    Module.finrank K (quotientPiece I i) + Module.finrank K (idealPiece I i) =
-      Module.finrank K (HSub K i) := by
+    finrank K (quotientPiece I i) + finrank K (idealPiece I i) =
+      finrank K (HSub K i) := by
   haveI := finiteDimensional_HSub K i
   let π : HSub K i →ₗ[K] (Ternary K ⧸ I) :=
     (Ideal.Quotient.mkₐ K I).toLinearMap.comp (HSub K i).subtype
-  have hrange : LinearMap.range π = quotientPiece I i := by
+  have hrange : range π = quotientPiece I i := by
     ext x
-    simp [π, quotientPiece, Submodule.mem_map]
-  have hker : LinearMap.ker π = idealPiece I i := by
+    simp [π, quotientPiece, mem_map]
+  have hker : ker π = idealPiece I i := by
     ext ⟨p, hp⟩
     simp [π, idealPiece, Ideal.Quotient.eq_zero_iff_mem]
   have hrk := LinearMap.finrank_range_add_finrank_ker π
@@ -478,29 +486,29 @@ private lemma finrank_quotientPiece_add_idealPiece (I : Ideal (Ternary K)) (i : 
 
 /-- Compressed Hilbert function implies `I ∩ S_i = ⊥` for `i ≤ d`. -/
 lemma ideal_eq_zero_of_le_d {d : ℕ} {f : Ternary K}
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))))
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))))
     {i : ℕ} (hi : i ≤ d) {G : Ternary K} (hGh : G.IsHomogeneous i) (hGI : G ∈ apolarIdeal f) :
     G = 0 := by
   haveI := finiteDimensional_HSub K i
-  have hmin : min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))) =
-      Module.finrank K (HSub K i) :=
+  have hmin : min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))) =
+      finrank K (HSub K i) :=
     min_eq_left (finrank_HSub_mono K (by omega))
   have hq := hcomp i (by omega)
   rw [hmin] at hq
   have hadd := finrank_quotientPiece_add_idealPiece (apolarIdeal f) i
   rw [hq] at hadd
-  have hker0 : Module.finrank K (idealPiece (apolarIdeal f) i) = 0 := by omega
+  have hker0 : finrank K (idealPiece (apolarIdeal f) i) = 0 := by omega
   have hbot : idealPiece (apolarIdeal f) i = ⊥ := Submodule.finrank_eq_zero.mp hker0
   have hmem : (⟨G, mem_HSub.mpr hGh⟩ : HSub K i) ∈
       idealPiece (apolarIdeal f) i := hGI
-  rw [hbot, Submodule.mem_bot] at hmem
+  rw [hbot, mem_bot] at hmem
   exact congrArg Subtype.val hmem
 
 /-- Compressedness forces `(m! : K) ≠ 0` for all `m ≤ d` (in any characteristic). -/
 lemma factorial_ne_zero_of_le_d {d : ℕ} {f : Ternary K}
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))))
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))))
     {m : ℕ} (hm : m ≤ d) : ((m.factorial : ℕ) : K) ≠ 0 := by
   by_cases hchar : ringChar K = 0
   · haveI : CharP K 0 := hchar ▸ ringChar.charP K
@@ -515,7 +523,7 @@ lemma factorial_ne_zero_of_le_d {d : ℕ} {f : Ternary K}
       have hp_fac_zero : ((p.factorial : ℕ) : K) = 0 := by
         have hdvd : p ∣ p.factorial := Nat.dvd_factorial hp_pos le_rfl
         rcases hdvd with ⟨q, hq⟩
-        rw [hq, Nat.cast_mul, hp_zero, zero_mul]
+        rw [hq, cast_mul, hp_zero, zero_mul]
       have hXp_mem : (varX K) ^ p ∈ apolarIdeal f := by
         rw [mem_apolarIdeal_iff]
         have hmon : (varX K) ^ p = MvPolynomial.monomial (Finsupp.single 0 p) (1 : K) := by
@@ -523,17 +531,17 @@ lemma factorial_ne_zero_of_le_d {d : ℕ} {f : Ternary K}
         rw [hmon, applyOperator_monomial_left, one_smul]
         simp only [Finsupp.single_eq_same, Finsupp.single_eq_of_ne (by decide : (1 : Fin 3) ≠ 0),
           Finsupp.single_eq_of_ne (by decide : (2 : Fin 3) ≠ 0), Function.iterate_zero_apply]
-        rw [MvPolynomial.as_sum f, pderiv_iterate_sum]
-        apply Finset.sum_eq_zero
+        rw [as_sum f, pderiv_iterate_sum]
+        apply sum_eq_zero
         intro e _
         rw [pderiv_iterate_monomial]
         split_ifs with hple
-        · have hdvd : p.factorial ∣ Nat.descFactorial (e 0) p := by
+        · have hdvd : p.factorial ∣ descFactorial (e 0) p := by
             rw [Nat.descFactorial_eq_factorial_mul_choose]
             exact dvd_mul_right _ _
           rcases hdvd with ⟨q, hq⟩
-          have hcz : ((Nat.descFactorial (e 0) p : ℕ) : K) = 0 := by
-            rw [hq, Nat.cast_mul, hp_fac_zero, zero_mul]
+          have hcz : ((descFactorial (e 0) p : ℕ) : K) = 0 := by
+            rw [hq, cast_mul, hp_fac_zero, zero_mul]
           simp [hcz]
         · rfl
       have hXd_mem : (varX K) ^ d ∈ apolarIdeal f := by
@@ -564,8 +572,8 @@ lemma lam_eq_zero_of_mem_ideal {f G : Ternary K} (hG : G ∈ apolarIdeal f) :
 
 lemma mem_apolarIdeal_iff_lam_pairing {d : ℕ} {f : Ternary K}
     (hf : f.IsHomogeneous (2 * d))
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))))
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))))
     {i : ℕ} (hi : i ≤ 2 * d) {G : Ternary K} (hGh : G.IsHomogeneous i) :
     G ∈ apolarIdeal f ↔ ∀ u : Ternary K, u.IsHomogeneous (2 * d - i) → lam f (u * G) = 0 := by
   constructor
@@ -581,7 +589,7 @@ lemma mem_apolarIdeal_iff_lam_pairing {d : ℕ} {f : Ternary K}
       by_cases he : e ∈ h.support
       · have hdeg : e 0 + e 1 + e 2 = 2 * d - i := (isHomogeneous_iff_fin3 h (2 * d - i)).mp hh e he
         have hmon_hom : (MvPolynomial.monomial e (1 : K)).IsHomogeneous (2 * d - i) := by
-          apply MvPolynomial.isHomogeneous_monomial
+          apply isHomogeneous_monomial
           rwa [fin3_degree]
         have h0 := hpair (MvPolynomial.monomial e (1 : K)) hmon_hom
         change (applyOperator (MvPolynomial.monomial e (1 : K) * G) f).coeff 0 = 0 at h0
@@ -592,7 +600,7 @@ lemma mem_apolarIdeal_iff_lam_pairing {d : ℕ} {f : Ternary K}
         have hprod_ne : (((e 0).factorial : K) * ((e 1).factorial : K) * ((e 2).factorial : K)) ≠ 0 :=
           mul_ne_zero (mul_ne_zero hf0 hf1) hf2
         exact (mul_eq_zero.mp h0).resolve_left hprod_ne
-      · exact MvPolynomial.notMem_support_iff.mp he
+      · exact notMem_support_iff.mp he
     · -- `i < d`: multiply `G` by `X 0 ^ (d - i)` to reach degree `d`
       have hG'_hom : ((varX K) ^ (d - i) * G).IsHomogeneous d := by
         have h1 : ((varX K) ^ (d - i)).IsHomogeneous (d - i) := isHomogeneous_X_pow 0 (d - i)
@@ -616,7 +624,7 @@ lemma mem_apolarIdeal_iff_lam_pairing {d : ℕ} {f : Ternary K}
         by_cases he : e ∈ h.support
         · have hdeg : e 0 + e 1 + e 2 = 2 * d - d := (isHomogeneous_iff_fin3 h (2 * d - d)).mp hh e he
           have hmon_hom : (MvPolynomial.monomial e (1 : K)).IsHomogeneous (2 * d - d) := by
-            apply MvPolynomial.isHomogeneous_monomial
+            apply isHomogeneous_monomial
             rwa [fin3_degree]
           have h0 := hG'_pair (MvPolynomial.monomial e (1 : K)) hmon_hom
           change (applyOperator (MvPolynomial.monomial e (1 : K) * ((varX K) ^ (d - i) * G)) f).coeff 0 = 0 at h0
@@ -627,7 +635,7 @@ lemma mem_apolarIdeal_iff_lam_pairing {d : ℕ} {f : Ternary K}
           have hprod_ne : (((e 0).factorial : K) * ((e 1).factorial : K) * ((e 2).factorial : K)) ≠ 0 :=
             mul_ne_zero (mul_ne_zero hf0 hf1) hf2
           exact (mul_eq_zero.mp h0).resolve_left hprod_ne
-        · exact MvPolynomial.notMem_support_iff.mp he
+        · exact notMem_support_iff.mp he
       have hG'_zero : (varX K) ^ (d - i) * G = 0 :=
         ideal_eq_zero_of_le_d hcomp le_rfl hG'_hom hG'_mem
       have hG_zero : G = 0 := by
@@ -640,8 +648,8 @@ lemma mem_apolarIdeal_iff_lam_pairing {d : ℕ} {f : Ternary K}
 represented by multiplication with some `u ∈ S_{2d - i}` composed with `lam f`. -/
 lemma dual_rep_of_vanishes_on_ideal {d : ℕ} {f : Ternary K}
     (hf : f.IsHomogeneous (2 * d))
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))))
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))))
     {i : ℕ} (hi : i ≤ 2 * d)
     (ψ : HSub K i →ₗ[K] K)
     (hψ : ∀ G : HSub K i, G.1 ∈ apolarIdeal f → ψ G = 0) :
@@ -661,12 +669,12 @@ lemma dual_rep_of_vanishes_on_ideal {d : ℕ} {f : Ternary K}
       zero_mem' := fun _ _ => rfl
       add_mem' := fun {a b} ha hb G hG => by simp [ha G hG, hb G hG]
       smul_mem' := fun c {a} ha G hG => by simp [ha G hG] }
-  have hle : LinearMap.range pairMap ≤ annSub := by
+  have hle : range pairMap ≤ annSub := by
     rintro _ ⟨u, rfl⟩ G hG
     exact lam_eq_zero_of_mem_ideal ((apolarIdeal f).mul_mem_left u.1 hG)
-  have hker_eq : LinearMap.ker pairMap = idealPiece (apolarIdeal f) (2 * d - i) := by
+  have hker_eq : ker pairMap = idealPiece (apolarIdeal f) (2 * d - i) := by
     ext ⟨u, hu⟩
-    simp only [LinearMap.mem_ker, idealPiece, Submodule.mem_comap, Submodule.coe_subtype,
+    simp only [mem_ker, idealPiece, Submodule.mem_comap, Submodule.coe_subtype,
       Submodule.restrictScalars_mem]
     have huh : u.IsHomogeneous (2 * d - i) := mem_HSub.mp hu
     rw [mem_apolarIdeal_iff_lam_pairing hf hcomp (by omega : 2 * d - i ≤ 2 * d) huh]
@@ -680,8 +688,8 @@ lemma dual_rep_of_vanishes_on_ideal {d : ℕ} {f : Ternary K}
       ext ⟨v, hv⟩
       have hvh : v.IsHomogeneous i := mem_HSub.mp hv
       simpa [pairMap, mul_comm] using h0 v hvh
-  have hrk_range : Module.finrank K (LinearMap.range pairMap) =
-      Module.finrank K (quotientPiece (apolarIdeal f) (2 * d - i)) := by
+  have hrk_range : finrank K (range pairMap) =
+      finrank K (quotientPiece (apolarIdeal f) (2 * d - i)) := by
     have h1 := LinearMap.finrank_range_add_finrank_ker pairMap
     have h2 := finrank_quotientPiece_add_idealPiece (apolarIdeal f) (2 * d - i)
     rw [hker_eq] at h1
@@ -695,18 +703,18 @@ lemma dual_rep_of_vanishes_on_ideal {d : ℕ} {f : Ternary K}
       right_inv := fun φ => by apply Subtype.ext; ext G; rfl
       map_add' := fun a b => by apply Subtype.ext; ext G; rfl
       map_smul' := fun c a => by apply Subtype.ext; ext G; rfl }
-  have hrk_ann : Module.finrank K annSub = Module.finrank K (quotientPiece (apolarIdeal f) i) := by
+  have hrk_ann : finrank K annSub = finrank K (quotientPiece (apolarIdeal f) i) := by
     rw [← qEquiv.finrank_eq, Subspace.dual_finrank_eq]
     have hq := Submodule.finrank_quotient_add_finrank (idealPiece (apolarIdeal f) i)
     have h2 := finrank_quotientPiece_add_idealPiece (apolarIdeal f) i
     omega
-  have hrk_eq : Module.finrank K (LinearMap.range pairMap) = Module.finrank K annSub := by
+  have hrk_eq : finrank K (range pairMap) = finrank K annSub := by
     rw [hrk_range, hrk_ann, hcomp (2 * d - i) (by omega), hcomp i hi]
     have hsub_eq : 2 * d - (2 * d - i) = i := by omega
     rw [hsub_eq, min_comm]
-  have heq : LinearMap.range pairMap = annSub :=
+  have heq : range pairMap = annSub :=
     Submodule.eq_of_le_of_finrank_eq hle hrk_eq
-  have hmem : ψ ∈ LinearMap.range pairMap := by
+  have hmem : ψ ∈ range pairMap := by
     rw [heq]
     exact fun G hG => hψ G hG
   rcases hmem with ⟨⟨u, hu⟩, hpu⟩
@@ -738,11 +746,11 @@ lemma eq_remVar_add_X_mul_divVar (idx : Fin 3) (p : Ternary K) :
       MvPolynomial.X idx * MvPolynomial.monomial (e - Finsupp.single idx 1) (p.coeff e) =
         MvPolynomial.monomial e (p.coeff e) := by
     intro e he
-    have h1 : 1 ≤ e idx := (Finset.mem_filter.mp he).2
-    rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul]
+    have h1 : 1 ≤ e idx := (mem_filter.mp he).2
+    rw [MvPolynomial.X, monomial_mul, one_mul]
     apply congrArg (fun s => MvPolynomial.monomial s (p.coeff e))
     ext j
-    simp only [Finsupp.coe_add, Finsupp.coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
+    simp only [Finsupp.coe_add, coe_tsub, Pi.add_apply, Pi.sub_apply, Finsupp.single_apply]
     split_ifs with hj
     · subst hj; omega
     · omega
@@ -750,7 +758,7 @@ lemma eq_remVar_add_X_mul_divVar (idx : Fin 3) (p : Ternary K) :
   have hpart : p.support =
       p.support.filter (fun e => e idx = 0) ∪ p.support.filter (fun e => 1 ≤ e idx) := by
     ext e
-    simp only [Finset.mem_union, Finset.mem_filter]
+    simp only [Finset.mem_union, mem_filter]
     constructor
     · intro he; exact if h : e idx = 0 then Or.inl ⟨he, h⟩ else Or.inr ⟨he, by omega⟩
     · rintro (⟨he, _⟩ | ⟨he, _⟩) <;> exact he
@@ -758,38 +766,38 @@ lemma eq_remVar_add_X_mul_divVar (idx : Fin 3) (p : Ternary K) :
       (p.support.filter (fun e => 1 ≤ e idx)) := by
     rw [Finset.disjoint_left]
     intro e h1 h2
-    simp only [Finset.mem_filter] at h1 h2
+    simp only [mem_filter] at h1 h2
     omega
   rw [← Finset.sum_union hdisj, ← hpart]
-  exact MvPolynomial.as_sum p
+  exact as_sum p
 
 lemma coeff_remVar (idx : Fin 3) (p : Ternary K) (e : Fin 3 →₀ ℕ) :
     (remVar idx p).coeff e = if e idx = 0 then p.coeff e else 0 := by
   classical
   unfold remVar
-  rw [MvPolynomial.coeff_sum]
+  rw [coeff_sum]
   by_cases hmem : e ∈ p.support.filter (fun e => e idx = 0)
-  · have he0 : e idx = 0 := (Finset.mem_filter.mp hmem).2
+  · have he0 : e idx = 0 := (mem_filter.mp hmem).2
     rw [Finset.sum_eq_single e]
     · simp [he0]
-    · intro b _ hbe; simp [MvPolynomial.coeff_monomial, hbe]
+    · intro b _ hbe; simp [coeff_monomial, hbe]
     · intro hne; exact absurd hmem hne
-  · rw [Finset.sum_eq_zero]
+  · rw [sum_eq_zero]
     · split_ifs with he0
-      · have hns : e ∉ p.support := fun hs => hmem (Finset.mem_filter.mpr ⟨hs, he0⟩)
-        exact (MvPolynomial.notMem_support_iff.mp hns).symm
+      · have hns : e ∉ p.support := fun hs => hmem (mem_filter.mpr ⟨hs, he0⟩)
+        exact (notMem_support_iff.mp hns).symm
       · rfl
     · intro b hb
       have hbe : b ≠ e := fun h => hmem (h ▸ hb)
-      simp [MvPolynomial.coeff_monomial, hbe]
+      simp [coeff_monomial, hbe]
 
 lemma coeff_X_mul_eq_zero_of_zero (idx : Fin 3) (p : Ternary K) (e : Fin 3 →₀ ℕ)
     (he : e idx = 0) : (MvPolynomial.X idx * p).coeff e = 0 := by
-  conv_lhs => rw [MvPolynomial.as_sum p]
-  rw [Finset.mul_sum, MvPolynomial.coeff_sum]
-  apply Finset.sum_eq_zero
+  conv_lhs => rw [as_sum p]
+  rw [Finset.mul_sum, coeff_sum]
+  apply sum_eq_zero
   intro b _
-  rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul, MvPolynomial.coeff_monomial]
+  rw [MvPolynomial.X, monomial_mul, one_mul, coeff_monomial]
   split_ifs with h
   · exfalso
     have hidx := congrArg (fun f => f idx) h
@@ -798,11 +806,11 @@ lemma coeff_X_mul_eq_zero_of_zero (idx : Fin 3) (p : Ternary K) (e : Fin 3 →�
 
 lemma coeff_X_pow_mul_eq_zero_of_lt (idx : Fin 3) (k : ℕ) (p : Ternary K) (e : Fin 3 →₀ ℕ)
     (he : e idx < k) : (MvPolynomial.X idx ^ k * p).coeff e = 0 := by
-  conv_lhs => rw [MvPolynomial.as_sum p]
-  rw [Finset.mul_sum, MvPolynomial.coeff_sum]
-  apply Finset.sum_eq_zero
+  conv_lhs => rw [as_sum p]
+  rw [Finset.mul_sum, coeff_sum]
+  apply sum_eq_zero
   intro b _
-  rw [MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul, one_mul, MvPolynomial.coeff_monomial]
+  rw [MvPolynomial.X_pow_eq_monomial, monomial_mul, one_mul, coeff_monomial]
   split_ifs with h
   · exfalso
     have hidx := congrArg (fun f => f idx) h
@@ -812,14 +820,14 @@ lemma coeff_X_pow_mul_eq_zero_of_lt (idx : Fin 3) (k : ℕ) (p : Ternary K) (e :
 
 lemma coeff_X_mul_add_single (idx : Fin 3) (p : Ternary K) (e : Fin 3 →₀ ℕ) :
     (MvPolynomial.X idx * p).coeff (e + Finsupp.single idx 1) = p.coeff e := by
-  conv_lhs => rw [MvPolynomial.as_sum p]
-  rw [Finset.mul_sum, MvPolynomial.coeff_sum]
+  conv_lhs => rw [as_sum p]
+  rw [Finset.mul_sum, coeff_sum]
   by_cases he : e ∈ p.support
   · rw [Finset.sum_eq_single e]
-    · rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul, MvPolynomial.coeff_monomial,
+    · rw [MvPolynomial.X, monomial_mul, one_mul, coeff_monomial,
         add_comm (Finsupp.single idx 1) e, if_pos rfl]
     · intro b _ hbe
-      rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul, MvPolynomial.coeff_monomial]
+      rw [MvPolynomial.X, monomial_mul, one_mul, coeff_monomial]
       split_ifs with h
       · exfalso
         apply hbe
@@ -828,10 +836,10 @@ lemma coeff_X_mul_add_single (idx : Fin 3) (p : Ternary K) (e : Fin 3 →₀ ℕ
         exact add_right_cancel h'
       · rfl
     · intro hne; exact absurd he hne
-  · rw [MvPolynomial.notMem_support_iff.mp he]
-    apply Finset.sum_eq_zero
+  · rw [notMem_support_iff.mp he]
+    apply sum_eq_zero
     intro b hb
-    rw [MvPolynomial.X, MvPolynomial.monomial_mul, one_mul, MvPolynomial.coeff_monomial]
+    rw [MvPolynomial.X, monomial_mul, one_mul, coeff_monomial]
     split_ifs with h
     · exfalso
       have h' : b + Finsupp.single idx 1 = e + Finsupp.single idx 1 := by
@@ -844,8 +852,8 @@ lemma remVar_isHomogeneous (idx : Fin 3) {p : Ternary K} {n : ℕ} (hp : p.IsHom
   unfold remVar
   apply MvPolynomial.IsHomogeneous.sum
   intro e he
-  have hes : e ∈ p.support := (Finset.mem_filter.mp he).1
-  apply MvPolynomial.isHomogeneous_monomial
+  have hes : e ∈ p.support := (mem_filter.mp he).1
+  apply isHomogeneous_monomial
   rw [fin3_degree]
   exact (isHomogeneous_iff_fin3 p n).mp hp e hes
 
@@ -854,13 +862,13 @@ lemma divVar_isHomogeneous (idx : Fin 3) {p : Ternary K} {n : ℕ} (hp : p.IsHom
   unfold divVar
   apply MvPolynomial.IsHomogeneous.sum
   intro e he
-  have hes : e ∈ p.support := (Finset.mem_filter.mp he).1
-  have h1 : 1 ≤ e idx := (Finset.mem_filter.mp he).2
+  have hes : e ∈ p.support := (mem_filter.mp he).1
+  have h1 : 1 ≤ e idx := (mem_filter.mp he).2
   have hdeg : e 0 + e 1 + e 2 = n + 1 := (isHomogeneous_iff_fin3 p (n + 1)).mp hp e hes
-  apply MvPolynomial.isHomogeneous_monomial
+  apply isHomogeneous_monomial
   rw [fin3_degree]
-  fin_cases idx <;> (simp only [Finsupp.coe_tsub, Pi.sub_apply, Finsupp.single_apply,
-    Fin.isValue, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.reduceEq, ↓reduceIte,
+  fin_cases idx <;> (simp only [coe_tsub, Pi.sub_apply, Finsupp.single_apply,
+    Fin.isValue, zero_eta, mk_one, Fin.reduceFinMk, reduceEq, ↓reduceIte,
     tsub_zero] at h1 ⊢; omega)
 
 lemma decomp_homog_succ {p : Ternary K} {n : ℕ} (hp : p.IsHomogeneous (n + 1)) :
@@ -878,7 +886,7 @@ lemma decomp_homog_succ {p : Ternary K} {n : ℕ} (hp : p.IsHomogeneous (n + 1))
     by_cases he : e ∈ p2.support
     · exfalso
       have hdeg : e 0 + e 1 + e 2 = n + 1 := (isHomogeneous_iff_fin3 p2 (n + 1)).mp hp2 e he
-      have hc : p2.coeff e ≠ 0 := MvPolynomial.mem_support_iff.mp he
+      have hc : p2.coeff e ≠ 0 := mem_support_iff.mp he
       have h2 : e 2 = 0 := by
         by_contra hne
         apply hc
@@ -892,7 +900,7 @@ lemma decomp_homog_succ {p : Ternary K} {n : ℕ} (hp : p.IsHomogeneous (n + 1))
         apply hc
         simp [p2, p1, p0, coeff_remVar, h2, h1, hne]
       omega
-    · exact MvPolynomial.notMem_support_iff.mp he
+    · exact notMem_support_iff.mp he
   refine ⟨divVar 0 p, divVar 1 p0, divVar 2 p1,
     divVar_isHomogeneous 0 hp, divVar_isHomogeneous 1 hp0, divVar_isHomogeneous 2 hp1, ?_⟩
   have h0 := eq_remVar_add_X_mul_divVar 0 p
@@ -913,11 +921,11 @@ lemma koszul_S_exact1_zero {a b c : Ternary K}
     (h0 : varX K * a + varY K * b + varZ K * c = 0) :
     a = 0 ∧ b = 0 ∧ c = 0 := by
   have ha0 : a = MvPolynomial.C (a.coeff 0) :=
-    MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp ((MvPolynomial.totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr ha)
+    totalDegree_eq_zero_iff_eq_C.mp ((totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr ha)
   have hb0 : b = MvPolynomial.C (b.coeff 0) :=
-    MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp ((MvPolynomial.totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hb)
+    totalDegree_eq_zero_iff_eq_C.mp ((totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hb)
   have hc0 : c = MvPolynomial.C (c.coeff 0) :=
-    MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp ((MvPolynomial.totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hc)
+    totalDegree_eq_zero_iff_eq_C.mp ((totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hc)
   have hca : a.coeff 0 = 0 := by
     have h := congrArg (fun p => p.coeff (Finsupp.single 0 1)) h0
     simp only [MvPolynomial.coeff_add, MvPolynomial.coeff_zero] at h
@@ -982,33 +990,33 @@ lemma koszul_S_exact1_succ {m : ℕ} {a b c : Ternary K}
         MvPolynomial.coeff_zero] at h
       exact h
     · have h1 : (varY K * b₀).coeff e = 0 := by
-        conv_lhs => rw [MvPolynomial.as_sum b₀]
-        rw [Finset.mul_sum, MvPolynomial.coeff_sum]
-        apply Finset.sum_eq_zero
+        conv_lhs => rw [as_sum b₀]
+        rw [Finset.mul_sum, coeff_sum]
+        apply sum_eq_zero
         intro d hd
-        rw [varY, MvPolynomial.X, MvPolynomial.monomial_mul, one_mul, MvPolynomial.coeff_monomial]
+        rw [varY, MvPolynomial.X, monomial_mul, one_mul, coeff_monomial]
         split_ifs with h
         · exfalso
           have hd0 : d 0 = 0 := by
             by_contra hdne
             have : b₀.coeff d = 0 := by simp [b₀, coeff_remVar, hdne]
-            exact MvPolynomial.mem_support_iff.mp hd this
+            exact mem_support_iff.mp hd this
           have h0' := congrArg (fun f => f 0) h
           simp [hd0] at h0'
           exact he0 h0'.symm
         · rfl
       have h2 : (varZ K * c₀).coeff e = 0 := by
-        conv_lhs => rw [MvPolynomial.as_sum c₀]
-        rw [Finset.mul_sum, MvPolynomial.coeff_sum]
-        apply Finset.sum_eq_zero
+        conv_lhs => rw [as_sum c₀]
+        rw [Finset.mul_sum, coeff_sum]
+        apply sum_eq_zero
         intro d hd
-        rw [varZ, MvPolynomial.X, MvPolynomial.monomial_mul, one_mul, MvPolynomial.coeff_monomial]
+        rw [varZ, MvPolynomial.X, monomial_mul, one_mul, coeff_monomial]
         split_ifs with h
         · exfalso
           have hd0 : d 0 = 0 := by
             by_contra hdne
             have : c₀.coeff d = 0 := by simp [c₀, coeff_remVar, hdne]
-            exact MvPolynomial.mem_support_iff.mp hd this
+            exact mem_support_iff.mp hd this
           have h0' := congrArg (fun f => f 0) h
           simp [hd0] at h0'
           exact he0 h0'.symm
@@ -1050,12 +1058,12 @@ lemma koszul_S_exact2_zero {u v w : Ternary K}
     (hu : u.IsHomogeneous 0) (hv : v.IsHomogeneous 0) (hw : w.IsHomogeneous 0)
     (h1 : varY K * w - varZ K * v = 0) (h2 : varZ K * u - varX K * w = 0)
     (h3 : varX K * v - varY K * u = 0) : u = 0 ∧ v = 0 ∧ w = 0 := by
-  have hu0 := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp ((MvPolynomial.totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hu)
-  have hv0 := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp ((MvPolynomial.totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hv)
-  have hw0 := MvPolynomial.totalDegree_eq_zero_iff_eq_C.mp ((MvPolynomial.totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hw)
+  have hu0 := totalDegree_eq_zero_iff_eq_C.mp ((totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hu)
+  have hv0 := totalDegree_eq_zero_iff_eq_C.mp ((totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hv)
+  have hw0 := totalDegree_eq_zero_iff_eq_C.mp ((totalDegree_zero_iff_isHomogeneous (Fin 3)).mpr hw)
   have hcu : u.coeff 0 = 0 := by
     have h := congrArg (fun p => p.coeff (Finsupp.single 1 1)) h3
-    rw [MvPolynomial.coeff_sub, coeff_X_mul_eq_zero_of_zero 0 v _ (by simp),
+    rw [coeff_sub, coeff_X_mul_eq_zero_of_zero 0 v _ (by simp),
       MvPolynomial.coeff_zero] at h
     have hy := coeff_X_mul_add_single 1 u 0
     rw [zero_add] at hy
@@ -1063,7 +1071,7 @@ lemma koszul_S_exact2_zero {u v w : Ternary K}
     simpa using h
   have hcv : v.coeff 0 = 0 := by
     have h := congrArg (fun p => p.coeff (Finsupp.single 0 1)) h3
-    rw [MvPolynomial.coeff_sub, coeff_X_mul_eq_zero_of_zero 1 u _ (by simp),
+    rw [coeff_sub, coeff_X_mul_eq_zero_of_zero 1 u _ (by simp),
       MvPolynomial.coeff_zero] at h
     have hx := coeff_X_mul_add_single 0 v 0
     rw [zero_add] at hx
@@ -1071,7 +1079,7 @@ lemma koszul_S_exact2_zero {u v w : Ternary K}
     simpa using h
   have hcw : w.coeff 0 = 0 := by
     have h := congrArg (fun p => p.coeff (Finsupp.single 1 1)) h1
-    rw [MvPolynomial.coeff_sub, coeff_X_mul_eq_zero_of_zero 2 v _ (by simp),
+    rw [coeff_sub, coeff_X_mul_eq_zero_of_zero 2 v _ (by simp),
       MvPolynomial.coeff_zero] at h
     have hy := coeff_X_mul_add_single 1 w 0
     rw [zero_add] at hy
@@ -1090,7 +1098,7 @@ lemma koszul_S_exact2_succ {m : ℕ} {u v w : Ternary K}
     rw [coeff_remVar, MvPolynomial.coeff_zero]
     split_ifs with he0
     · have h := congrArg (fun p => p.coeff (e + Finsupp.single 1 1)) h3
-      rw [MvPolynomial.coeff_sub, coeff_X_mul_eq_zero_of_zero 0 v _ (by simp [he0]),
+      rw [coeff_sub, coeff_X_mul_eq_zero_of_zero 0 v _ (by simp [he0]),
         coeff_X_mul_add_single 1 u e, MvPolynomial.coeff_zero] at h
       simpa using h
     · rfl
@@ -1114,8 +1122,8 @@ lemma koszul_S_exact2_succ {m : ℕ} {u v w : Ternary K}
 /-- Vanishing of `H₁(K(x,y,z); S/I)_j` for all `j ≥ d + 2`. -/
 lemma koszul_modI_exact1 {d j : ℕ} {f : Ternary K}
     (hf : f.IsHomogeneous (2 * d))
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))))
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))))
     (hj : d + 2 ≤ j) {a b c : Ternary K}
     (ha : a.IsHomogeneous (j - 1)) (hb : b.IsHomogeneous (j - 1)) (hc : c.IsHomogeneous (j - 1))
     (hmem : varX K * a + varY K * b + varZ K * c ∈ apolarIdeal f) :
@@ -1124,8 +1132,8 @@ lemma koszul_modI_exact1 {d j : ℕ} {f : Ternary K}
       b - (varZ K * u - varX K * w) ∈ apolarIdeal f ∧
       c - (varX K * v - varY K * u) ∈ apolarIdeal f := by
   by_cases hbig : 2 * d < j - 1
-  · refine ⟨0, 0, 0, MvPolynomial.isHomogeneous_zero _ _ _, MvPolynomial.isHomogeneous_zero _ _ _,
-      MvPolynomial.isHomogeneous_zero _ _ _, ?_, ?_, ?_⟩
+  · refine ⟨0, 0, 0, isHomogeneous_zero _ _ _, isHomogeneous_zero _ _ _,
+      isHomogeneous_zero _ _ _, ?_, ?_, ?_⟩
     · simp only [mul_zero, sub_zero]
       rw [mem_apolarIdeal_iff]; exact (applyOperator_isHomogeneous ha hf).2 hbig
     · simp only [mul_zero, sub_zero]
@@ -1138,25 +1146,25 @@ lemma koszul_modI_exact1 {d j : ℕ} {f : Ternary K}
       { toFun := fun ⟨u, v, w⟩ =>
           (⟨varY K * w.1 - varZ K * v.1, by
               rw [mem_HSub, ← hdeg_eq]
-              have h1 := ((MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul
+              have h1 := ((isHomogeneous_X K (1 : Fin 3)).mul
                 (mem_HSub.mp w.2))
-              have h2 := ((MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul
+              have h2 := ((isHomogeneous_X K (2 : Fin 3)).mul
                 (mem_HSub.mp v.2))
               rw [add_comm] at h1 h2
               exact h1.sub h2⟩,
            ⟨varZ K * u.1 - varX K * w.1, by
               rw [mem_HSub, ← hdeg_eq]
-              have h1 := ((MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul
+              have h1 := ((isHomogeneous_X K (2 : Fin 3)).mul
                 (mem_HSub.mp u.2))
-              have h2 := ((MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul
+              have h2 := ((isHomogeneous_X K (0 : Fin 3)).mul
                 (mem_HSub.mp w.2))
               rw [add_comm] at h1 h2
               exact h1.sub h2⟩,
            ⟨varX K * v.1 - varY K * u.1, by
               rw [mem_HSub, ← hdeg_eq]
-              have h1 := ((MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul
+              have h1 := ((isHomogeneous_X K (0 : Fin 3)).mul
                 (mem_HSub.mp v.2))
-              have h2 := ((MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul
+              have h2 := ((isHomogeneous_X K (1 : Fin 3)).mul
                 (mem_HSub.mp u.2))
               rw [add_comm] at h1 h2
               exact h1.sub h2⟩)
@@ -1177,17 +1185,17 @@ lemma koszul_modI_exact1 {d j : ℕ} {f : Ternary K}
         smul_mem' := fun r _ hx =>
           ⟨by
               show (r • _ : Ternary K) ∈ apolarIdeal f
-              rw [MvPolynomial.smul_eq_C_mul]
+              rw [smul_eq_C_mul]
               exact (apolarIdeal f).mul_mem_left (MvPolynomial.C r) hx.1,
            by
               show (r • _ : Ternary K) ∈ apolarIdeal f
-              rw [MvPolynomial.smul_eq_C_mul]
+              rw [smul_eq_C_mul]
               exact (apolarIdeal f).mul_mem_left (MvPolynomial.C r) hx.2.1,
            by
               show (r • _ : Ternary K) ∈ apolarIdeal f
-              rw [MvPolynomial.smul_eq_C_mul]
+              rw [smul_eq_C_mul]
               exact (apolarIdeal f).mul_mem_left (MvPolynomial.C r) hx.2.2⟩ }
-    let W : Submodule K (Triple K (j - 1)) := LinearMap.range d2 ⊔ I3
+    let W : Submodule K (Triple K (j - 1)) := range d2 ⊔ I3
     let target : Triple K (j - 1) := (⟨a, mem_HSub.mpr ha⟩,
       ⟨b, mem_HSub.mpr hb⟩,
       ⟨c, mem_HSub.mpr hc⟩)
@@ -1207,11 +1215,11 @@ lemma koszul_modI_exact1 {d j : ℕ} {f : Ternary K}
           map_add' := fun x y => by rw [← map_add]; congr 1; exact Prod.ext (by simp) (Prod.ext (by simp) (by simp))
           map_smul' := fun r x => by rw [← map_smul]; congr 1; exact Prod.ext (by simp) (Prod.ext (by simp) (by simp)) }
       have hψ1 : ∀ G : HSub K (j - 1), G.1 ∈ apolarIdeal f → ψ1 G = 0 := fun G hG =>
-        hψW (G, 0, 0) (Submodule.mem_sup_right ⟨hG, (apolarIdeal f).zero_mem, (apolarIdeal f).zero_mem⟩)
+        hψW (G, 0, 0) (mem_sup_right ⟨hG, (apolarIdeal f).zero_mem, (apolarIdeal f).zero_mem⟩)
       have hψ2 : ∀ G : HSub K (j - 1), G.1 ∈ apolarIdeal f → ψ2 G = 0 := fun G hG =>
-        hψW (0, G, 0) (Submodule.mem_sup_right ⟨(apolarIdeal f).zero_mem, hG, (apolarIdeal f).zero_mem⟩)
+        hψW (0, G, 0) (mem_sup_right ⟨(apolarIdeal f).zero_mem, hG, (apolarIdeal f).zero_mem⟩)
       have hψ3 : ∀ G : HSub K (j - 1), G.1 ∈ apolarIdeal f → ψ3 G = 0 := fun G hG =>
-        hψW (0, 0, G) (Submodule.mem_sup_right ⟨(apolarIdeal f).zero_mem, (apolarIdeal f).zero_mem, hG⟩)
+        hψW (0, 0, G) (mem_sup_right ⟨(apolarIdeal f).zero_mem, (apolarIdeal f).zero_mem, hG⟩)
       obtain ⟨p, hp_hom, hp_eq⟩ := dual_rep_of_vanishes_on_ideal hf hcomp hjle ψ1 hψ1
       obtain ⟨q, hq_hom, hq_eq⟩ := dual_rep_of_vanishes_on_ideal hf hcomp hjle ψ2 hψ2
       obtain ⟨r, hr_hom, hr_eq⟩ := dual_rep_of_vanishes_on_ideal hf hcomp hjle ψ3 hψ3
@@ -1226,46 +1234,46 @@ lemma koszul_modI_exact1 {d j : ℕ} {f : Ternary K}
         rw [hp_eq, hq_eq, hr_eq, map_add, map_add]
       have hvan_u : ∀ u : HSub K (j - 2), lam f ((varZ K * q - varY K * r) * u.1) = 0 := by
         intro u
-        have h0 := hψW (d2 (u, 0, 0)) (Submodule.mem_sup_left ⟨(u, 0, 0), rfl⟩)
+        have h0 := hψW (d2 (u, 0, 0)) (mem_sup_left ⟨(u, 0, 0), rfl⟩)
         rw [hψ_split] at h0
         have heq : p * (varY K * 0 - varZ K * 0) + q * (varZ K * u.1 - varX K * 0) +
             r * (varX K * 0 - varY K * u.1) = (varZ K * q - varY K * r) * u.1 := by ring
-        simp only [d2, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_zero] at h0
+        simp only [d2, coe_mk, AddHom.coe_mk, Submodule.coe_zero] at h0
         rwa [heq] at h0
       have hvan_v : ∀ v : HSub K (j - 2), lam f ((varX K * r - varZ K * p) * v.1) = 0 := by
         intro v
-        have h0 := hψW (d2 (0, v, 0)) (Submodule.mem_sup_left ⟨(0, v, 0), rfl⟩)
+        have h0 := hψW (d2 (0, v, 0)) (mem_sup_left ⟨(0, v, 0), rfl⟩)
         rw [hψ_split] at h0
         have heq : p * (varY K * 0 - varZ K * v.1) + q * (varZ K * 0 - varX K * 0) +
             r * (varX K * v.1 - varY K * 0) = (varX K * r - varZ K * p) * v.1 := by ring
-        simp only [d2, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_zero] at h0
+        simp only [d2, coe_mk, AddHom.coe_mk, Submodule.coe_zero] at h0
         rwa [heq] at h0
       have hvan_w : ∀ w : HSub K (j - 2), lam f ((varY K * p - varX K * q) * w.1) = 0 := by
         intro w
-        have h0 := hψW (d2 (0, 0, w)) (Submodule.mem_sup_left ⟨(0, 0, w), rfl⟩)
+        have h0 := hψW (d2 (0, 0, w)) (mem_sup_left ⟨(0, 0, w), rfl⟩)
         rw [hψ_split] at h0
         have heq : p * (varY K * w.1 - varZ K * 0) + q * (varZ K * 0 - varX K * w.1) +
             r * (varX K * 0 - varY K * 0) = (varY K * p - varX K * q) * w.1 := by ring
-        simp only [d2, LinearMap.coe_mk, AddHom.coe_mk, Submodule.coe_zero] at h0
+        simp only [d2, coe_mk, AddHom.coe_mk, Submodule.coe_zero] at h0
         rwa [heq] at h0
       have hdeg1 : (2 * d - (j - 1)) + 1 = 2 * d + 2 - j := by omega
       have hdeg2 : 2 * d - (2 * d + 2 - j) = j - 2 := by omega
       have h1_hom : (varZ K * q - varY K * r).IsHomogeneous (2 * d + 2 - j) := by
         rw [← hdeg1]
-        have ha1 := (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul hq_hom
-        have ha2 := (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul hr_hom
+        have ha1 := (isHomogeneous_X K (2 : Fin 3)).mul hq_hom
+        have ha2 := (isHomogeneous_X K (1 : Fin 3)).mul hr_hom
         rw [add_comm] at ha1 ha2
         exact ha1.sub ha2
       have h2_hom : (varX K * r - varZ K * p).IsHomogeneous (2 * d + 2 - j) := by
         rw [← hdeg1]
-        have ha1 := (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul hr_hom
-        have ha2 := (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul hp_hom
+        have ha1 := (isHomogeneous_X K (0 : Fin 3)).mul hr_hom
+        have ha2 := (isHomogeneous_X K (2 : Fin 3)).mul hp_hom
         rw [add_comm] at ha1 ha2
         exact ha1.sub ha2
       have h3_hom : (varY K * p - varX K * q).IsHomogeneous (2 * d + 2 - j) := by
         rw [← hdeg1]
-        have ha1 := (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul hp_hom
-        have ha2 := (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul hq_hom
+        have ha1 := (isHomogeneous_X K (1 : Fin 3)).mul hp_hom
+        have ha2 := (isHomogeneous_X K (0 : Fin 3)).mul hq_hom
         rw [add_comm] at ha1 ha2
         exact ha1.sub ha2
       have h1_I : varZ K * q - varY K * r ∈ apolarIdeal f := by
@@ -1307,19 +1315,19 @@ lemma koszul_modI_exact1 {d j : ℕ} {f : Ternary K}
             s * (varX K * a + varY K * b + varZ K * c) := by ring
         rw [heq]
         exact lam_eq_zero_of_mem_ideal ((apolarIdeal f).mul_mem_left s hmem)
-    rw [Submodule.mem_sup] at htarget
+    rw [mem_sup] at htarget
     rcases htarget with ⟨_, ⟨⟨u, v, w⟩, rfl⟩, z, hzI, hsum⟩
     have h1 : a - (varY K * w.1 - varZ K * v.1) = z.1.1 := by
       have := congrArg (fun x : Triple K (j - 1) => x.1.1) hsum
-      simp only [d2, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, LinearMap.coe_mk, AddHom.coe_mk] at this
+      simp only [d2, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, coe_mk, AddHom.coe_mk] at this
       linear_combination -this
     have h2 : b - (varZ K * u.1 - varX K * w.1) = z.2.1.1 := by
       have := congrArg (fun x : Triple K (j - 1) => x.2.1.1) hsum
-      simp only [d2, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, LinearMap.coe_mk, AddHom.coe_mk] at this
+      simp only [d2, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, coe_mk, AddHom.coe_mk] at this
       linear_combination -this
     have h3 : c - (varX K * v.1 - varY K * u.1) = z.2.2.1 := by
       have := congrArg (fun x : Triple K (j - 1) => x.2.2.1) hsum
-      simp only [d2, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, LinearMap.coe_mk, AddHom.coe_mk] at this
+      simp only [d2, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, coe_mk, AddHom.coe_mk] at this
       linear_combination -this
     exact ⟨u.1, v.1, w.1, mem_HSub.mp u.2,
       mem_HSub.mp v.2, mem_HSub.mp w.2,
@@ -1328,8 +1336,8 @@ lemma koszul_modI_exact1 {d j : ℕ} {f : Ternary K}
 /-- Vanishing of `H₂(K(x,y,z); S/I)_j` for all `j ≥ d + 3`. -/
 lemma koszul_modI_exact2 {d j : ℕ} {f : Ternary K}
     (hf : f.IsHomogeneous (2 * d))
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))))
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))))
     (hj : d + 3 ≤ j) {u v w : Ternary K}
     (hu : u.IsHomogeneous (j - 2)) (hv : v.IsHomogeneous (j - 2)) (hw : w.IsHomogeneous (j - 2))
     (h1 : varY K * w - varZ K * v ∈ apolarIdeal f)
@@ -1340,7 +1348,7 @@ lemma koszul_modI_exact2 {d j : ℕ} {f : Ternary K}
       v - varY K * q ∈ apolarIdeal f ∧
       w - varZ K * q ∈ apolarIdeal f := by
   by_cases hbig : 2 * d < j - 2
-  · refine ⟨0, MvPolynomial.isHomogeneous_zero _ _ _, ?_, ?_, ?_⟩
+  · refine ⟨0, isHomogeneous_zero _ _ _, ?_, ?_, ?_⟩
     · simp only [mul_zero, sub_zero]
       rw [mem_apolarIdeal_iff]; exact (applyOperator_isHomogeneous hu hf).2 hbig
     · simp only [mul_zero, sub_zero]
@@ -1353,15 +1361,15 @@ lemma koszul_modI_exact2 {d j : ℕ} {f : Ternary K}
       { toFun := fun q =>
           (⟨varX K * q.1, by
               rw [mem_HSub, ← hdeg_eq, add_comm]
-              exact (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul
+              exact (isHomogeneous_X K (0 : Fin 3)).mul
                 (mem_HSub.mp q.2)⟩,
            ⟨varY K * q.1, by
               rw [mem_HSub, ← hdeg_eq, add_comm]
-              exact (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul
+              exact (isHomogeneous_X K (1 : Fin 3)).mul
                 (mem_HSub.mp q.2)⟩,
            ⟨varZ K * q.1, by
               rw [mem_HSub, ← hdeg_eq, add_comm]
-              exact (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul
+              exact (isHomogeneous_X K (2 : Fin 3)).mul
                 (mem_HSub.mp q.2)⟩)
         map_add' := fun x y => by
           apply Prod.ext
@@ -1380,17 +1388,17 @@ lemma koszul_modI_exact2 {d j : ℕ} {f : Ternary K}
         smul_mem' := fun r _ hx =>
           ⟨by
               show (r • _ : Ternary K) ∈ apolarIdeal f
-              rw [MvPolynomial.smul_eq_C_mul]
+              rw [smul_eq_C_mul]
               exact (apolarIdeal f).mul_mem_left (MvPolynomial.C r) hx.1,
            by
               show (r • _ : Ternary K) ∈ apolarIdeal f
-              rw [MvPolynomial.smul_eq_C_mul]
+              rw [smul_eq_C_mul]
               exact (apolarIdeal f).mul_mem_left (MvPolynomial.C r) hx.2.1,
            by
               show (r • _ : Ternary K) ∈ apolarIdeal f
-              rw [MvPolynomial.smul_eq_C_mul]
+              rw [smul_eq_C_mul]
               exact (apolarIdeal f).mul_mem_left (MvPolynomial.C r) hx.2.2⟩ }
-    let W : Submodule K (Triple K (j - 2)) := LinearMap.range d3 ⊔ I3
+    let W : Submodule K (Triple K (j - 2)) := range d3 ⊔ I3
     let target : Triple K (j - 2) := (⟨u, mem_HSub.mpr hu⟩,
       ⟨v, mem_HSub.mpr hv⟩,
       ⟨w, mem_HSub.mpr hw⟩)
@@ -1410,11 +1418,11 @@ lemma koszul_modI_exact2 {d j : ℕ} {f : Ternary K}
           map_add' := fun x y => by rw [← map_add]; congr 1; exact Prod.ext (by simp) (Prod.ext (by simp) (by simp))
           map_smul' := fun r x => by rw [← map_smul]; congr 1; exact Prod.ext (by simp) (Prod.ext (by simp) (by simp)) }
       have hψ1 : ∀ G : HSub K (j - 2), G.1 ∈ apolarIdeal f → ψ1 G = 0 := fun G hG =>
-        hψW (G, 0, 0) (Submodule.mem_sup_right ⟨hG, (apolarIdeal f).zero_mem, (apolarIdeal f).zero_mem⟩)
+        hψW (G, 0, 0) (mem_sup_right ⟨hG, (apolarIdeal f).zero_mem, (apolarIdeal f).zero_mem⟩)
       have hψ2 : ∀ G : HSub K (j - 2), G.1 ∈ apolarIdeal f → ψ2 G = 0 := fun G hG =>
-        hψW (0, G, 0) (Submodule.mem_sup_right ⟨(apolarIdeal f).zero_mem, hG, (apolarIdeal f).zero_mem⟩)
+        hψW (0, G, 0) (mem_sup_right ⟨(apolarIdeal f).zero_mem, hG, (apolarIdeal f).zero_mem⟩)
       have hψ3 : ∀ G : HSub K (j - 2), G.1 ∈ apolarIdeal f → ψ3 G = 0 := fun G hG =>
-        hψW (0, 0, G) (Submodule.mem_sup_right ⟨(apolarIdeal f).zero_mem, (apolarIdeal f).zero_mem, hG⟩)
+        hψW (0, 0, G) (mem_sup_right ⟨(apolarIdeal f).zero_mem, (apolarIdeal f).zero_mem, hG⟩)
       obtain ⟨a, ha_hom, ha_eq⟩ := dual_rep_of_vanishes_on_ideal hf hcomp hjle ψ1 hψ1
       obtain ⟨b, hb_hom, hb_eq⟩ := dual_rep_of_vanishes_on_ideal hf hcomp hjle ψ2 hψ2
       obtain ⟨c, hc_hom, hc_eq⟩ := dual_rep_of_vanishes_on_ideal hf hcomp hjle ψ3 hψ3
@@ -1429,7 +1437,7 @@ lemma koszul_modI_exact2 {d j : ℕ} {f : Ternary K}
         rw [ha_eq, hb_eq, hc_eq, map_add, map_add]
       have hvan_q : ∀ q : HSub K (j - 3), lam f ((varX K * a + varY K * b + varZ K * c) * q.1) = 0 := by
         intro q
-        have h0 := hψW (d3 q) (Submodule.mem_sup_left ⟨q, rfl⟩)
+        have h0 := hψW (d3 q) (mem_sup_left ⟨q, rfl⟩)
         rw [hψ_split] at h0
         have heq : a * (varX K * q.1) + b * (varY K * q.1) + c * (varZ K * q.1) =
             (varX K * a + varY K * b + varZ K * c) * q.1 := by ring
@@ -1438,9 +1446,9 @@ lemma koszul_modI_exact2 {d j : ℕ} {f : Ternary K}
       have hdeg2 : 2 * d - (2 * d + 3 - j) = j - 3 := by omega
       have hsum_hom : (varX K * a + varY K * b + varZ K * c).IsHomogeneous (2 * d + 3 - j) := by
         rw [← hdeg1]
-        have hx := (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul ha_hom
-        have hy := (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul hb_hom
-        have hz := (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul hc_hom
+        have hx := (isHomogeneous_X K (0 : Fin 3)).mul ha_hom
+        have hy := (isHomogeneous_X K (1 : Fin 3)).mul hb_hom
+        have hz := (isHomogeneous_X K (2 : Fin 3)).mul hc_hom
         rw [add_comm] at hx hy hz
         exact (hx.add hy).add hz
       have hsum_I : varX K * a + varY K * b + varZ K * c ∈ apolarIdeal f := by
@@ -1475,19 +1483,19 @@ lemma koszul_modI_exact2 {d j : ℕ} {f : Ternary K}
             ((apolarIdeal f).add_mem ((apolarIdeal f).mul_mem_left _ h1) ((apolarIdeal f).mul_mem_left _ h2))
             ((apolarIdeal f).mul_mem_left _ h3)
         exact lam_eq_zero_of_mem_ideal hmem_I
-    rw [Submodule.mem_sup] at htarget
+    rw [mem_sup] at htarget
     rcases htarget with ⟨_, ⟨q, rfl⟩, z, hzI, hsum⟩
     have hu_eq : u - varX K * q.1 = z.1.1 := by
       have := congrArg (fun x : Triple K (j - 2) => x.1.1) hsum
-      simp only [d3, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, LinearMap.coe_mk, AddHom.coe_mk] at this
+      simp only [d3, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, coe_mk, AddHom.coe_mk] at this
       linear_combination -this
     have hv_eq : v - varY K * q.1 = z.2.1.1 := by
       have := congrArg (fun x : Triple K (j - 2) => x.2.1.1) hsum
-      simp only [d3, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, LinearMap.coe_mk, AddHom.coe_mk] at this
+      simp only [d3, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, coe_mk, AddHom.coe_mk] at this
       linear_combination -this
     have hw_eq : w - varZ K * q.1 = z.2.2.1 := by
       have := congrArg (fun x : Triple K (j - 2) => x.2.2.1) hsum
-      simp only [d3, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, LinearMap.coe_mk, AddHom.coe_mk] at this
+      simp only [d3, target, Prod.fst_add, Prod.snd_add, Submodule.coe_add, coe_mk, AddHom.coe_mk] at this
       linear_combination -this
     exact ⟨q.1, mem_HSub.mp q.2,
       hu_eq ▸ hzI.1, hv_eq ▸ hzI.2.1, hw_eq ▸ hzI.2.2⟩
@@ -1502,8 +1510,8 @@ variable {K : Type*} [Field K]
 with `P_t ∈ S_k` and `G_t ∈ I ∩ S_{d + 1}`. -/
 lemma ideal_generated_in_deg_dp1 {d : ℕ} {f : Ternary K}
     (hf : f.IsHomogeneous (2 * d))
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i)))) :
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i)))) :
     ∀ (k : ℕ) (g : Ternary K), g.IsHomogeneous (d + 1 + k) → g ∈ apolarIdeal f →
       ∃ (n : ℕ) (P G : Fin n → Ternary K),
         (∀ t, (P t).IsHomogeneous k) ∧
@@ -1513,7 +1521,7 @@ lemma ideal_generated_in_deg_dp1 {d : ℕ} {f : Ternary K}
   induction k with
   | zero =>
     intro g hg hgm
-    refine ⟨1, fun _ => 1, fun _ => g, fun _ => MvPolynomial.isHomogeneous_one (Fin 3) K,
+    refine ⟨1, fun _ => 1, fun _ => g, fun _ => isHomogeneous_one (Fin 3) K,
       fun _ => ⟨by simpa using hg, hgm⟩, by simp⟩
   | succ k ih =>
     intro g hg hgm
@@ -1531,24 +1539,24 @@ lemma ideal_generated_in_deg_dp1 {d : ℕ} {f : Ternary K}
     let b' := b - (varZ K * u - varX K * w)
     let c' := c - (varX K * v - varY K * u)
     have ha'_hom : a'.IsHomogeneous (d + 1 + k) := by
-      have h1 := (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul hw
-      have h2 := (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul hv
+      have h1 := (isHomogeneous_X K (1 : Fin 3)).mul hw
+      have h2 := (isHomogeneous_X K (2 : Fin 3)).mul hv
       have h1' : (varY K * w).IsHomogeneous (d + 1 + k) := by
         simpa [show 1 + (d + k) = d + 1 + k by omega] using h1
       have h2' : (varZ K * v).IsHomogeneous (d + 1 + k) := by
         simpa [show 1 + (d + k) = d + 1 + k by omega] using h2
       exact ha.sub (h1'.sub h2')
     have hb'_hom : b'.IsHomogeneous (d + 1 + k) := by
-      have h1 := (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul hu
-      have h2 := (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul hw
+      have h1 := (isHomogeneous_X K (2 : Fin 3)).mul hu
+      have h2 := (isHomogeneous_X K (0 : Fin 3)).mul hw
       have h1' : (varZ K * u).IsHomogeneous (d + 1 + k) := by
         simpa [show 1 + (d + k) = d + 1 + k by omega] using h1
       have h2' : (varX K * w).IsHomogeneous (d + 1 + k) := by
         simpa [show 1 + (d + k) = d + 1 + k by omega] using h2
       exact hb.sub (h1'.sub h2')
     have hc'_hom : c'.IsHomogeneous (d + 1 + k) := by
-      have h1 := (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul hv
-      have h2 := (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul hu
+      have h1 := (isHomogeneous_X K (0 : Fin 3)).mul hv
+      have h2 := (isHomogeneous_X K (1 : Fin 3)).mul hu
       have h1' : (varX K * v).IsHomogeneous (d + 1 + k) := by
         simpa [show 1 + (d + k) = d + 1 + k by omega] using h1
       have h2' : (varY K * u).IsHomogeneous (d + 1 + k) := by
@@ -1559,44 +1567,44 @@ lemma ideal_generated_in_deg_dp1 {d : ℕ} {f : Ternary K}
     obtain ⟨n3, P3, G3, hP3, hG3, hsum3⟩ := ih c' hc'_hom hcI
     -- Combine the three finite sums into `Fin (n1 + n2 + n3)` via `Fin.addCases`
     let P : Fin ((n1 + n2) + n3) → Ternary K :=
-      Fin.addCases
-        (Fin.addCases (fun t => varX K * P1 t) (fun t => varY K * P2 t))
+      addCases
+        (addCases (fun t => varX K * P1 t) (fun t => varY K * P2 t))
         (fun t => varZ K * P3 t)
     let G : Fin ((n1 + n2) + n3) → Ternary K :=
-      Fin.addCases (Fin.addCases G1 G2) G3
+      addCases (addCases G1 G2) G3
     refine ⟨(n1 + n2) + n3, P, G, ?_, ?_, ?_⟩
     · intro t
-      refine Fin.addCases ?_ ?_ t
+      refine addCases ?_ ?_ t
       · intro t12
-        refine Fin.addCases ?_ ?_ t12
+        refine addCases ?_ ?_ t12
         · intro i
-          simp only [P, Fin.addCases_left]
-          simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul (hP1 i)
+          simp only [P, addCases_left]
+          simpa [add_comm] using (isHomogeneous_X K (0 : Fin 3)).mul (hP1 i)
         · intro i
-          simp only [P, Fin.addCases_left, Fin.addCases_right]
-          simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul (hP2 i)
+          simp only [P, addCases_left, addCases_right]
+          simpa [add_comm] using (isHomogeneous_X K (1 : Fin 3)).mul (hP2 i)
       · intro i
-        simp only [P, Fin.addCases_right]
-        simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul (hP3 i)
+        simp only [P, addCases_right]
+        simpa [add_comm] using (isHomogeneous_X K (2 : Fin 3)).mul (hP3 i)
     · intro t
-      refine Fin.addCases ?_ ?_ t
+      refine addCases ?_ ?_ t
       · intro t12
-        refine Fin.addCases ?_ ?_ t12
+        refine addCases ?_ ?_ t12
         · intro i; simpa [G] using hG1 i
         · intro i; simpa [G] using hG2 i
       · intro i; simpa [G] using hG3 i
     · have hg' : g = varX K * a' + varY K * b' + varZ K * c' := by
         rw [hgab]; dsimp [a', b', c']; ring
       rw [hg', hsum1, hsum2, hsum3, Finset.mul_sum, Finset.mul_sum, Finset.mul_sum]
-      rw [Fin.sum_univ_add, Fin.sum_univ_add]
-      simp only [P, G, Fin.addCases_left, Fin.addCases_right, mul_assoc]
+      rw [sum_univ_add, sum_univ_add]
+      simp only [P, G, addCases_left, addCases_right, mul_assoc]
 
 /-- Any map `Φ` on `I ∩ S_{d + 1}` killing all linear syzygies kills every homogeneous syzygy
 of degree `k ≥ 1`. -/
 lemma syz_vanish_of_linear_syz {d : ℕ} {f : Ternary K}
     (hf : f.IsHomogeneous (2 * d))
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))))
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))))
     (Φ : Ternary K → Ternary K)
     (hlin : ∀ (n : ℕ) (L G : Fin n → Ternary K),
       (∀ t, (L t).IsHomogeneous 1) →
@@ -1648,8 +1656,8 @@ lemma syz_vanish_of_linear_syz {d : ℕ} {f : Ternary K}
         (apolarIdeal f).sum_mem fun t _ => (apolarIdeal f).mul_mem_left _ (hG t).2
       have hABC0 : varX K * A + varY K * B + varZ K * C = 0 := by
         dsimp [A, B, C]
-        rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
-          ← Finset.sum_add_distrib]
+        rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← sum_add_distrib,
+          ← sum_add_distrib]
         have hterm : ∀ t : Fin n,
             varX K * (a t * G t) + varY K * (b t * G t) + varZ K * (c t * G t) = P t * G t := by
           intro t; rw [hPeq t]; ring
@@ -1669,17 +1677,17 @@ lemma syz_vanish_of_linear_syz {d : ℕ} {f : Ternary K}
       let V' := V - varY K * Q
       let W' := W - varZ K * Q
       have hU'_hom : U'.IsHomogeneous (d + 1 + k') := by
-        have h1 := (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul hQ
+        have h1 := (isHomogeneous_X K (0 : Fin 3)).mul hQ
         have h1' : (varX K * Q).IsHomogeneous (d + 1 + k') := by
           simpa [show 1 + (d + k') = d + 1 + k' by omega] using h1
         exact hU.sub h1'
       have hV'_hom : V'.IsHomogeneous (d + 1 + k') := by
-        have h1 := (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul hQ
+        have h1 := (isHomogeneous_X K (1 : Fin 3)).mul hQ
         have h1' : (varY K * Q).IsHomogeneous (d + 1 + k') := by
           simpa [show 1 + (d + k') = d + 1 + k' by omega] using h1
         exact hV.sub h1'
       have hW'_hom : W'.IsHomogeneous (d + 1 + k') := by
-        have h1 := (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul hQ
+        have h1 := (isHomogeneous_X K (2 : Fin 3)).mul hQ
         have h1' : (varZ K * Q).IsHomogeneous (d + 1 + k') := by
           simpa [show 1 + (d + k') = d + 1 + k' by omega] using h1
         exact hW.sub h1'
@@ -1690,99 +1698,99 @@ lemma syz_vanish_of_linear_syz {d : ℕ} {f : Ternary K}
       have hEqA : ∑ t : Fin n, a t * Φ (G t) =
           varY K * (∑ t : Fin nw, Pw t * Φ (Gw t)) - varZ K * (∑ t : Fin nv, Pv t * Φ (Gv t)) := by
         let Ptot : Fin ((n + nw) + nv) → Ternary K :=
-          Fin.addCases (Fin.addCases a (fun t => -(varY K * Pw t))) (fun t => varZ K * Pv t)
+          addCases (addCases a (fun t => -(varY K * Pw t))) (fun t => varZ K * Pv t)
         let Gtot : Fin ((n + nw) + nv) → Ternary K :=
-          Fin.addCases (Fin.addCases G Gw) Gv
+          addCases (addCases G Gw) Gv
         have h0 := ih' ((n + nw) + nv) Ptot Gtot
-          (fun t => Fin.addCases (fun t12 => Fin.addCases
+          (fun t => addCases (fun t12 => addCases
             (fun i => by simpa [Ptot] using ha i)
             (fun i => by
-              simp only [Ptot, Fin.addCases_left, Fin.addCases_right]
-              exact MvPolynomial.IsHomogeneous.neg (by simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul (hPw i))) t12)
+              simp only [Ptot, addCases_left, addCases_right]
+              exact MvPolynomial.IsHomogeneous.neg (by simpa [add_comm] using (isHomogeneous_X K (1 : Fin 3)).mul (hPw i))) t12)
             (fun i => by
-              simp only [Ptot, Fin.addCases_right]
-              simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul (hPv i)) t)
-          (fun t => Fin.addCases (fun t12 => Fin.addCases
+              simp only [Ptot, addCases_right]
+              simpa [add_comm] using (isHomogeneous_X K (2 : Fin 3)).mul (hPv i)) t)
+          (fun t => addCases (fun t12 => addCases
             (fun i => by simpa [Gtot] using hG i)
             (fun i => by simpa [Gtot] using hGw i) t12)
             (fun i => by simpa [Gtot] using hGv i) t)
           (by
-            rw [Fin.sum_univ_add, Fin.sum_univ_add]
-            simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, neg_mul, Finset.sum_neg_distrib,
+            rw [sum_univ_add, sum_univ_add]
+            simp only [Ptot, Gtot, addCases_left, addCases_right, neg_mul, sum_neg_distrib,
               mul_assoc, ← Finset.mul_sum]
             rw [← hW'_eq, ← hV'_eq]
             change A + -(varY K * W') + varZ K * V' = 0
             rw [hAU]; dsimp [W', V']; ring)
-        rw [Fin.sum_univ_add, Fin.sum_univ_add] at h0
-        simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, neg_mul, Finset.sum_neg_distrib,
+        rw [sum_univ_add, sum_univ_add] at h0
+        simp only [Ptot, Gtot, addCases_left, addCases_right, neg_mul, sum_neg_distrib,
           mul_assoc, ← Finset.mul_sum] at h0
         linear_combination h0
       have hEqB : ∑ t : Fin n, b t * Φ (G t) =
           varZ K * (∑ t : Fin nu, Pu t * Φ (Gu t)) - varX K * (∑ t : Fin nw, Pw t * Φ (Gw t)) := by
         let Ptot : Fin ((n + nu) + nw) → Ternary K :=
-          Fin.addCases (Fin.addCases b (fun t => -(varZ K * Pu t))) (fun t => varX K * Pw t)
+          addCases (addCases b (fun t => -(varZ K * Pu t))) (fun t => varX K * Pw t)
         let Gtot : Fin ((n + nu) + nw) → Ternary K :=
-          Fin.addCases (Fin.addCases G Gu) Gw
+          addCases (addCases G Gu) Gw
         have h0 := ih' ((n + nu) + nw) Ptot Gtot
-          (fun t => Fin.addCases (fun t12 => Fin.addCases
+          (fun t => addCases (fun t12 => addCases
             (fun i => by simpa [Ptot] using hb i)
             (fun i => by
-              simp only [Ptot, Fin.addCases_left, Fin.addCases_right]
-              exact MvPolynomial.IsHomogeneous.neg (by simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (2 : Fin 3)).mul (hPu i))) t12)
+              simp only [Ptot, addCases_left, addCases_right]
+              exact MvPolynomial.IsHomogeneous.neg (by simpa [add_comm] using (isHomogeneous_X K (2 : Fin 3)).mul (hPu i))) t12)
             (fun i => by
-              simp only [Ptot, Fin.addCases_right]
-              simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul (hPw i)) t)
-          (fun t => Fin.addCases (fun t12 => Fin.addCases
+              simp only [Ptot, addCases_right]
+              simpa [add_comm] using (isHomogeneous_X K (0 : Fin 3)).mul (hPw i)) t)
+          (fun t => addCases (fun t12 => addCases
             (fun i => by simpa [Gtot] using hG i)
             (fun i => by simpa [Gtot] using hGu i) t12)
             (fun i => by simpa [Gtot] using hGw i) t)
           (by
-            rw [Fin.sum_univ_add, Fin.sum_univ_add]
-            simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, neg_mul, Finset.sum_neg_distrib,
+            rw [sum_univ_add, sum_univ_add]
+            simp only [Ptot, Gtot, addCases_left, addCases_right, neg_mul, sum_neg_distrib,
               mul_assoc, ← Finset.mul_sum]
             rw [← hU'_eq, ← hW'_eq]
             change B + -(varZ K * U') + varX K * W' = 0
             rw [hBU]; dsimp [U', W']; ring)
-        rw [Fin.sum_univ_add, Fin.sum_univ_add] at h0
-        simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, neg_mul, Finset.sum_neg_distrib,
+        rw [sum_univ_add, sum_univ_add] at h0
+        simp only [Ptot, Gtot, addCases_left, addCases_right, neg_mul, sum_neg_distrib,
           mul_assoc, ← Finset.mul_sum] at h0
         linear_combination h0
       have hEqC : ∑ t : Fin n, c t * Φ (G t) =
           varX K * (∑ t : Fin nv, Pv t * Φ (Gv t)) - varY K * (∑ t : Fin nu, Pu t * Φ (Gu t)) := by
         let Ptot : Fin ((n + nv) + nu) → Ternary K :=
-          Fin.addCases (Fin.addCases c (fun t => -(varX K * Pv t))) (fun t => varY K * Pu t)
+          addCases (addCases c (fun t => -(varX K * Pv t))) (fun t => varY K * Pu t)
         let Gtot : Fin ((n + nv) + nu) → Ternary K :=
-          Fin.addCases (Fin.addCases G Gv) Gu
+          addCases (addCases G Gv) Gu
         have h0 := ih' ((n + nv) + nu) Ptot Gtot
-          (fun t => Fin.addCases (fun t12 => Fin.addCases
+          (fun t => addCases (fun t12 => addCases
             (fun i => by simpa [Ptot] using hc i)
             (fun i => by
-              simp only [Ptot, Fin.addCases_left, Fin.addCases_right]
-              exact MvPolynomial.IsHomogeneous.neg (by simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (0 : Fin 3)).mul (hPv i))) t12)
+              simp only [Ptot, addCases_left, addCases_right]
+              exact MvPolynomial.IsHomogeneous.neg (by simpa [add_comm] using (isHomogeneous_X K (0 : Fin 3)).mul (hPv i))) t12)
             (fun i => by
-              simp only [Ptot, Fin.addCases_right]
-              simpa [add_comm] using (MvPolynomial.isHomogeneous_X K (1 : Fin 3)).mul (hPu i)) t)
-          (fun t => Fin.addCases (fun t12 => Fin.addCases
+              simp only [Ptot, addCases_right]
+              simpa [add_comm] using (isHomogeneous_X K (1 : Fin 3)).mul (hPu i)) t)
+          (fun t => addCases (fun t12 => addCases
             (fun i => by simpa [Gtot] using hG i)
             (fun i => by simpa [Gtot] using hGv i) t12)
             (fun i => by simpa [Gtot] using hGu i) t)
           (by
-            rw [Fin.sum_univ_add, Fin.sum_univ_add]
-            simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, neg_mul, Finset.sum_neg_distrib,
+            rw [sum_univ_add, sum_univ_add]
+            simp only [Ptot, Gtot, addCases_left, addCases_right, neg_mul, sum_neg_distrib,
               mul_assoc, ← Finset.mul_sum]
             rw [← hV'_eq, ← hU'_eq]
             change C + -(varX K * V') + varY K * U' = 0
             rw [hCU]; dsimp [V', U']; ring)
-        rw [Fin.sum_univ_add, Fin.sum_univ_add] at h0
-        simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, neg_mul, Finset.sum_neg_distrib,
+        rw [sum_univ_add, sum_univ_add] at h0
+        simp only [Ptot, Gtot, addCases_left, addCases_right, neg_mul, sum_neg_distrib,
           mul_assoc, ← Finset.mul_sum] at h0
         linear_combination h0
       have hcomb : ∑ t : Fin n, P t * Φ (G t) =
           varX K * (∑ t : Fin n, a t * Φ (G t)) +
           varY K * (∑ t : Fin n, b t * Φ (G t)) +
           varZ K * (∑ t : Fin n, c t * Φ (G t)) := by
-        rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib,
-          ← Finset.sum_add_distrib]
+        rw [Finset.mul_sum, Finset.mul_sum, Finset.mul_sum, ← sum_add_distrib,
+          ← sum_add_distrib]
         apply Finset.sum_congr rfl
         intro t _
         rw [hPeq t]; ring
@@ -1792,8 +1800,8 @@ lemma syz_vanish_of_linear_syz {d : ℕ} {f : Ternary K}
 /-- Main theorem of MathOverflow 346042. -/
 theorem main_proof (K : Type*) [Field K] (d : ℕ) (f : Ternary K)
     (hd : 0 < d) (hf : f.IsHomogeneous (2 * d))
-    (hcomp : ∀ i ≤ 2 * d, Module.finrank K (quotientPiece (apolarIdeal f) i) =
-      min (Module.finrank K (HSub K i)) (Module.finrank K (HSub K (2 * d - i))))
+    (hcomp : ∀ i ≤ 2 * d, finrank K (quotientPiece (apolarIdeal f) i) =
+      min (finrank K (HSub K i)) (finrank K (HSub K (2 * d - i))))
     (g : Ternary K) (hg : g.IsHomogeneous (2 * d + 2)) :
     g ∈ apolarIdeal f ^ 2 := by
   let W : Submodule K (HSub K (2 * d + 2)) :=
@@ -1894,27 +1902,27 @@ theorem main_proof (K : Type*) [Field K] (d : ℕ) (f : Ternary K)
   -- Apply `hsyz` to `Y^(2d+1) * X^(2d+1) - X^(2d+1) * Y^(2d+1) = 0`
   have hUV : (varY K) ^ (2 * d + 1) * U = (varX K) ^ (2 * d + 1) * V := by
     let Ptot : Fin (nA + nB) → Ternary K :=
-      Fin.addCases (fun t => (varY K) ^ (2 * d + 1) * A t) (fun t => -((varX K) ^ (2 * d + 1) * B t))
-    let Gtot : Fin (nA + nB) → Ternary K := Fin.addCases GA GB
+      addCases (fun t => (varY K) ^ (2 * d + 1) * A t) (fun t => -((varX K) ^ (2 * d + 1) * B t))
+    let Gtot : Fin (nA + nB) → Ternary K := addCases GA GB
     have h0 := hsyz (3 * d + 1) (by omega) (nA + nB) Ptot Gtot
-      (fun t => Fin.addCases
+      (fun t => addCases
         (fun i => by
-          simp only [Ptot, Fin.addCases_left]
+          simp only [Ptot, addCases_left]
           simpa [show 2 * d + 1 + d = 3 * d + 1 by omega] using
             (isHomogeneous_X_pow 1 (2 * d + 1)).mul (hA i))
         (fun i => by
-          simp only [Ptot, Fin.addCases_right]
+          simp only [Ptot, addCases_right]
           exact MvPolynomial.IsHomogeneous.neg (by simpa [show 2 * d + 1 + d = 3 * d + 1 by omega] using
             (isHomogeneous_X_pow 0 (2 * d + 1)).mul (hB i))) t)
-      (fun t => Fin.addCases (fun i => by simpa [Gtot] using hGA i) (fun i => by simpa [Gtot] using hGB i) t)
+      (fun t => addCases (fun i => by simpa [Gtot] using hGA i) (fun i => by simpa [Gtot] using hGB i) t)
       (by
-        rw [Fin.sum_univ_add]
-        simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, neg_mul, Finset.sum_neg_distrib,
+        rw [sum_univ_add]
+        simp only [Ptot, Gtot, addCases_left, addCases_right, neg_mul, sum_neg_distrib,
           mul_assoc, ← Finset.mul_sum]
         rw [← hX0_eq, ← hX1_eq]
         ring)
-    rw [Fin.sum_univ_add] at h0
-    simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, neg_mul, Finset.sum_neg_distrib,
+    rw [sum_univ_add] at h0
+    simp only [Ptot, Gtot, addCases_left, addCases_right, neg_mul, sum_neg_distrib,
       mul_assoc, ← Finset.mul_sum] at h0
     dsimp [U, V]
     linear_combination h0
@@ -1926,12 +1934,12 @@ theorem main_proof (K : Type*) [Field K] (d : ℕ) (f : Ternary K)
       by_cases hlt : e 0 < 2 * d + 1
       · rw [hUV]
         exact coeff_X_pow_mul_eq_zero_of_lt 0 (2 * d + 1) V e hlt
-      · conv_lhs => rw [MvPolynomial.as_sum U]
-        rw [Finset.mul_sum, MvPolynomial.coeff_sum]
-        apply Finset.sum_eq_zero
+      · conv_lhs => rw [as_sum U]
+        rw [Finset.mul_sum, coeff_sum]
+        apply sum_eq_zero
         intro b hb
-        rw [varY, MvPolynomial.X_pow_eq_monomial, MvPolynomial.monomial_mul, one_mul,
-          MvPolynomial.coeff_monomial]
+        rw [varY, MvPolynomial.X_pow_eq_monomial, monomial_mul, one_mul,
+          coeff_monomial]
         split_ifs with heq
         · exfalso
           have hb_deg : b 0 + b 1 + b 2 = 2 * d - 1 := (isHomogeneous_iff_fin3 U (2 * d - 1)).mp hU_hom b hb
@@ -1944,28 +1952,28 @@ theorem main_proof (K : Type*) [Field K] (d : ℕ) (f : Ternary K)
   have hPhi_zero : ∀ G : Ternary K, G.IsHomogeneous (d + 1) → G ∈ apolarIdeal f → Φ G = 0 := by
     intro G hGh hGI
     let Ptot : Fin (1 + nA) → Ternary K :=
-      Fin.addCases (fun _ => (varX K) ^ (2 * d + 1)) (fun t => -(G * A t))
-    let Gtot : Fin (1 + nA) → Ternary K := Fin.addCases (fun _ => G) GA
+      addCases (fun _ => (varX K) ^ (2 * d + 1)) (fun t => -(G * A t))
+    let Gtot : Fin (1 + nA) → Ternary K := addCases (fun _ => G) GA
     have h0 := hsyz (2 * d + 1) (by omega) (1 + nA) Ptot Gtot
-      (fun t => Fin.addCases
+      (fun t => addCases
         (fun _ => by
-          simp only [Ptot, Fin.addCases_left]
+          simp only [Ptot, addCases_left]
           exact isHomogeneous_X_pow 0 (2 * d + 1))
         (fun i => by
-          simp only [Ptot, Fin.addCases_right]
+          simp only [Ptot, addCases_right]
           exact MvPolynomial.IsHomogeneous.neg (by simpa [show d + 1 + d = 2 * d + 1 by omega] using hGh.mul (hA i))) t)
-      (fun t => Fin.addCases
+      (fun t => addCases
         (fun _ => by simpa [Gtot] using ⟨hGh, hGI⟩)
         (fun i => by simpa [Gtot] using hGA i) t)
       (by
-        rw [Fin.sum_univ_add]
-        simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, Fin.sum_univ_one,
-          neg_mul, Finset.sum_neg_distrib, mul_assoc, ← Finset.mul_sum]
+        rw [sum_univ_add]
+        simp only [Ptot, Gtot, addCases_left, addCases_right, Fin.sum_univ_one,
+          neg_mul, sum_neg_distrib, mul_assoc, ← Finset.mul_sum]
         rw [← hX0_eq]
         ring)
-    rw [Fin.sum_univ_add] at h0
-    simp only [Ptot, Gtot, Fin.addCases_left, Fin.addCases_right, Fin.sum_univ_one,
-      neg_mul, Finset.sum_neg_distrib, mul_assoc, ← Finset.mul_sum] at h0
+    rw [sum_univ_add] at h0
+    simp only [Ptot, Gtot, addCases_left, addCases_right, Fin.sum_univ_one,
+      neg_mul, sum_neg_distrib, mul_assoc, ← Finset.mul_sum] at h0
     change (varX K) ^ (2 * d + 1) * Φ G + -(G * U) = 0 at h0
     rw [hU_zero, mul_zero, neg_zero, add_zero] at h0
     exact (mul_eq_zero.mp h0).resolve_left (pow_ne_zero _ (MvPolynomial.X_ne_zero 0))
@@ -1985,7 +1993,7 @@ theorem main_proof (K : Type*) [Field K] (d : ℕ) (f : Ternary K)
     apply Finset.sum_congr rfl
     intro t _; ring
   rw [hg_sub, map_sum]
-  apply Finset.sum_eq_zero
+  apply sum_eq_zero
   intro t _
   rw [(hΦ (Gg t) (hGg t)).2 (Pg t) (hPg t), hPhi_zero (Gg t) (hGg t).1 (hGg t).2, zero_mul, map_zero]
 

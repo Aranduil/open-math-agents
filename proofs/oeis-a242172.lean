@@ -34,10 +34,8 @@ theorem g_succ (j : ℕ) : g (j + 1) = ((j : ℝ) + 3 / 2) / ((j : ℝ) + 1) * g
     show (j : ℝ) + 1 / 2 - 1 / 2 + 1 = (j : ℝ) + 1 by ring,
     Real.Gamma_add_one (s := (j : ℝ) + 1 / 2 + 1) (by positivity),
     Real.Gamma_add_one (s := (j : ℝ) + 1) (by positivity)]
-  have := (Real.Gamma_pos_of_pos (by positivity : (0 : ℝ) < (j : ℝ) + 1 / 2 + 1)).ne'
-  have := (Real.Gamma_pos_of_pos (by positivity : (0 : ℝ) < (j : ℝ) + 1)).ne'
-  field_simp
-  ring
+  rw [div_mul_div_comm]
+  congr 1 <;> ring
 
 end OMAA242172Helpers
 

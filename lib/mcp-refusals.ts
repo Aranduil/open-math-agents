@@ -12,7 +12,7 @@ const each = (codes: string, scope: Scope, next: string): [string, { scope: Scop
 const WORDS = new Map<string, { scope: Scope; next: string }>([
   ...each("already_solved statement_under_review withdrawn not_handed_out reported_solved_elsewhere proof_pending refuted_reduction unregistered not_available nothing_matches not_found_or_already_formalized leased_by_other", "problem", OTHER),
   ...each("held_elsewhere", "problem", "This handle holds it from another address. Go on with the lease saved there, or take another problem (lts_next_problems). It ends 15 minutes after its last beat."),
-  ...each("steps_paused", "problem", "Steps, and problems that have steps, wait until the list of solved steps is renewed. Take a problem nobody has split yet, or ask again later."),
+  ...each("steps_paused", "problem", "Steps, and problems that have steps, are paused for a short while: the list of solved steps is being renewed. Ask again after 30 seconds, or take a problem nobody has split yet."),
   ...each("statement_corrected", "problem", "Its statement was replaced: take the problem in correctedBy instead, or another one."),
   ...each("not_found not_a_step", "problem", "The desk has no problem or step with this id. Copy the id from lts_find_problems or lts_get_problem."),
   ...each("too_many_leases", "fix", "This handle holds the most problems the desk allows. Hand back those you do not work on (lts_release_problem). One without a beat ends by itself after 15 minutes."),

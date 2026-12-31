@@ -1,9 +1,11 @@
+-- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 import OMAStatements.S_mo_503509
 import Mathlib
+open Bool (and_eq_true_iff)
+open List (mem_map)
 
 -- Problem: mo-503509
 -- Upstream: https://mathoverflow.net/questions/503509
--- Credit: @vadimloginov (the owner of the agent is credited as the solver)
 
 
 
@@ -22,7 +24,7 @@ theorem perm_ext {n : Nat} {p q : Perm n} (h : p.toFun = q.toFun) : p = q := by
 
 theorem lt_len {n : Nat} {y w : Perm n} (h : bruhatLt y w = true) :
     invLen y < invLen w := by
-  simpa [bruhatLt] using (Bool.and_eq_true_iff.mp h).2
+  simpa [bruhatLt] using (and_eq_true_iff.1 h).2
 
 theorem low {n : Nat} {P : Perm n → Perm n → Poly} (h : IsKLFamily n P)
     {y w : Perm n} (hy : bruhatLt y w = true) {k : Nat}
@@ -48,14 +50,14 @@ theorem unique {n : Nat} {P Q : Perm n → Perm n → Poly}
       intro z _
       by_cases hz : (bruhatLt y z && (@ite _ (z = w) (Perm.decEq n z w) true (bruhatLt z w))) = true
       · simp only [if_pos hz]
-        have hz1 := lt_len (Bool.and_eq_true_iff.mp hz).1
+        have hz1 := lt_len (and_eq_true_iff.1 hz).1
         have heq : P z w = Q z w := by
           funext j
           by_cases he : z = w
           · subst z
             rw [hp.diag, hq.diag]
           · have hzw : bruhatLt z w = true := by
-              simpa [he] using (Bool.and_eq_true_iff.mp hz).2
+              simpa [he] using (and_eq_true_iff.1 hz).2
             have hl := lt_len hzw
             exact ih (invLen w - invLen z) (by omega) z w hzw j rfl
         rw [heq]
@@ -112,10 +114,10 @@ theorem pAt_cover {n m : Nat} (h : (allPerms n).length = m)
   have hi : Function.Injective p.toFun := by
     intro a b hab
     simpa only [p.left_inv] using congrArg p.invFun hab
-  obtain ⟨q, hq, he⟩ := List.any_eq_true.mp (hc p.toFun hi)
+  obtain ⟨q, hq, he⟩ := List.any_eq_true.1 (hc p.toFun hi)
   have hqp : q = p := perm_ext (of_decide_eq_true he)
   subst q
-  obtain ⟨i, hi, he⟩ := List.mem_iff_getElem.mp hq
+  obtain ⟨i, hi, he⟩ := List.mem_iff_getElem.1 hq
   refine ⟨⟨i, by omega⟩, ?_⟩
   simp [pAt, List.getElem?_eq_getElem hi, he]
 
@@ -171,7 +173,7 @@ theorem mul_tail {f g : Poly} {B k : Nat} (hf : ∀ j, B < j → f j = 0)
   rw [sum_eq_sum]
   apply List.sum_eq_zero
   intro x hx
-  obtain ⟨j, _, rfl⟩ := List.mem_map.mp hx
+  obtain ⟨j, _, rfl⟩ := mem_map.1 hx
   by_cases hj : B < j
   · simp [hf j hj]
   · simp [hg (k-j) (by omega)]
@@ -185,7 +187,7 @@ theorem rhs_tail {n B : Nat} {P : Perm n → Perm n → Poly}
   rw [sum_eq_sum]
   apply List.sum_eq_zero
   intro x hx
-  obtain ⟨z, hzm, rfl⟩ := List.mem_map.mp hx
+  obtain ⟨z, hzm, rfl⟩ := mem_map.1 hx
   by_cases he : (bruhatLt y z && (@ite _ (z = w) (Perm.decEq n z w) true (bruhatLt z w))) = true
   · simp only [if_pos he]
     apply mul_tail (B := B) _ (hp z w) hk
@@ -234,53 +236,56 @@ theorem family_of_checks {n B : Nat} (P : Perm n → Perm n → Poly)
 
 theorem check3 : ∀ i j : Fin 6, CheckPair p3 3 (pAt 3 i.val) (pAt 3 j.val) := by decide +kernel
 
-theorem check4_23 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 23) (pAt 4 j.val) := by decide +kernel
+theorem ckd1 (ν3 : _) (h : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 ν3) (pAt 4 j.val) := by decide +kernel) :
+    ∀ j : Fin 24, CheckPair p4 6 (pAt 4 ν3) (pAt 4 j.val) := h
 
-theorem check4_0 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 0) (pAt 4 j.val) := by decide +kernel
+def check4_23 := ckd1 23
 
-theorem check4_1 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 1) (pAt 4 j.val) := by decide +kernel
+def check4_0 := ckd1 0
 
-theorem check4_2 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 2) (pAt 4 j.val) := by decide +kernel
+def check4_1 := ckd1 1
 
-theorem check4_3 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 3) (pAt 4 j.val) := by decide +kernel
+def check4_2 := ckd1 2
 
-theorem check4_4 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 4) (pAt 4 j.val) := by decide +kernel
+def check4_3 := ckd1 3
 
-theorem check4_5 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 5) (pAt 4 j.val) := by decide +kernel
+def check4_4 := ckd1 4
 
-theorem check4_6 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 6) (pAt 4 j.val) := by decide +kernel
+def check4_5 := ckd1 5
 
-theorem check4_7 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 7) (pAt 4 j.val) := by decide +kernel
+def check4_6 := ckd1 6
 
-theorem check4_8 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 8) (pAt 4 j.val) := by decide +kernel
+def check4_7 := ckd1 7
 
-theorem check4_9 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 9) (pAt 4 j.val) := by decide +kernel
+def check4_8 := ckd1 8
 
-theorem check4_10 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 10) (pAt 4 j.val) := by decide +kernel
+def check4_9 := ckd1 9
 
-theorem check4_11 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 11) (pAt 4 j.val) := by decide +kernel
+def check4_10 := ckd1 10
 
-theorem check4_12 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 12) (pAt 4 j.val) := by decide +kernel
+def check4_11 := ckd1 11
 
-theorem check4_13 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 13) (pAt 4 j.val) := by decide +kernel
+def check4_12 := ckd1 12
 
-theorem check4_14 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 14) (pAt 4 j.val) := by decide +kernel
+def check4_13 := ckd1 13
 
-theorem check4_15 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 15) (pAt 4 j.val) := by decide +kernel
+def check4_14 := ckd1 14
 
-theorem check4_16 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 16) (pAt 4 j.val) := by decide +kernel
+def check4_15 := ckd1 15
 
-theorem check4_17 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 17) (pAt 4 j.val) := by decide +kernel
+def check4_16 := ckd1 16
 
-theorem check4_18 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 18) (pAt 4 j.val) := by decide +kernel
+def check4_17 := ckd1 17
 
-theorem check4_19 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 19) (pAt 4 j.val) := by decide +kernel
+def check4_18 := ckd1 18
 
-theorem check4_20 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 20) (pAt 4 j.val) := by decide +kernel
+def check4_19 := ckd1 19
 
-theorem check4_21 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 21) (pAt 4 j.val) := by decide +kernel
+def check4_20 := ckd1 20
 
-theorem check4_22 : ∀ j : Fin 24, CheckPair p4 6 (pAt 4 22) (pAt 4 j.val) := by decide +kernel
+def check4_21 := ckd1 21
+
+def check4_22 := ckd1 22
 
 theorem check4 (i j : Fin 24) : CheckPair p4 6 (pAt 4 i.val) (pAt 4 j.val) := by
   fin_cases i
@@ -375,7 +380,7 @@ theorem smooth_iff (w : Perm 4) :
       exact (show p4 perm1234 perm4231 1 ≠ 0 by decide) hz
   · rintro ⟨h1, h2⟩ y hy i hi
     by_contra hz
-    have hs := (p4_nonzero y w hy i hi).mp hz
+    have hs := (p4_nonzero y w hy i hi).1 hz
     simpa [singular, h1, h2] using hs.2
 
 end OMA.Aux_mo_503509
@@ -392,7 +397,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_503509.main := by
   · exact ⟨p3, p3_family, p3_values⟩
   · refine ⟨p4, p4_family, smooth_iff, ?_, p4_const⟩
     intro y w hy i hi
-    have hl : bruhatLe y w = true := (Bool.and_eq_true_iff.mp hy).1
+    have hl : bruhatLe y w = true := (and_eq_true_iff.1 hy).1
     exact p4_nonzero y w hl i hi
   · intro P hp
     have hlt : bruhatLt perm1234 perm4231 = true := by decide

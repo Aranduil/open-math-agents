@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a186891_R1
 import Mathlib
+set_option maxHeartbeats 50000000 in
+section
+set_option maxRecDepth 20000 in
+section
 
 namespace OMA.Aux186891
 open Polynomial OMA.S_oeis_a186891
@@ -349,7 +353,7 @@ lemma hor_nn {α : Type} (f : α → ℤ) {t : ℤ} (ht : 0≤t) (hf : ∀ a, 0�
   induction l with
   | nil => exact le_rfl
   | cons a l ih => exact add_nonneg (hf a) (mul_nonneg ht ih)
-lemma mag_nn {t : ℤ} (ht : 0≤t) (l : Grid) : 0 ≤ mag t l :=
+lemma mag_nn {t : ℤ} (l : Grid) (ht : 0≤t := by decide) : 0 ≤ mag t l :=
   hor_nn _ (by decide) (hor_nn _ ht abs_nonneg) l
 
 lemma term_le_hor {α : Type} (f : α → ℤ) (hf : ∀ a, 0≤f a) (l : List α) :
@@ -395,9 +399,9 @@ def pa (x y : P) : P := ⟨x.code+y.code,x.mass+y.mass,x.weighted+y.weighted,
   by rw [x.origin_ok,y.origin_ok,enc_add]⟩
 def pm (x y : P) : P := ⟨x.code*y.code,x.mass*y.mass,x.weighted*y.weighted,
   x.origin*y.origin,rawMul x.raw y.raw,by rw [x.code_ok,y.code_ok,enc_mul],
-  (mag_mul (by decide) ..).trans (mul_le_mul x.mass_ok y.mass_ok (mag_nn (by decide) _) ((mag_nn (by decide) _).trans x.mass_ok)),
+  (mag_mul (by decide) ..).trans (mul_le_mul x.mass_ok y.mass_ok (mag_nn _) ((mag_nn _).trans x.mass_ok)),
   (mag_mul radix_pos.le ..).trans (mul_le_mul x.weighted_ok y.weighted_ok
-    (mag_nn radix_pos.le _) ((mag_nn radix_pos.le _).trans x.weighted_ok)),
+    (mag_nn _ radix_pos.le) ((mag_nn _ radix_pos.le).trans x.weighted_ok)),
   by rw [x.origin_ok,y.origin_ok,enc_mul]⟩
 def ps (k : ℤ) (x : P) : P := ⟨k*x.code,|k| * x.mass,|k| * x.weighted,k*x.origin,
   rawSc k x.raw,by rw [x.code_ok,enc_sc],
@@ -675,9 +679,9 @@ def tile (a b c d q : ℤ) (v : Option W) : Bool :=
   match v with
   | none => positiveP (outsideP (numP a b c d) (denP q))
   | some w => insideP (numP a b c d) (denP q) w
-lemma tile_ok (a b c d q : ℤ) (hq : 0<q) (v : Option W) (h : tile a b c d q v)
-    (z : ℂ) (h1 : a ≤ q*z.re) (h2 : q*z.re < b) (h3 : c ≤ q*z.im) (h4 : q*z.im < d)
-    (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
+lemma tile_ok (a b c d q : ℤ) (v : Option W) (h : tile a b c d q v)
+    (z : ℂ)
+    (hz : ‖2-z‖^2 ≤ ‖1-z‖) (hq : 0<q := by decide) (h1 : a ≤ q*z.re := by exact_mod_cast h1) (h2 : q*z.re < b := by exact_mod_cast h2) (h3 : c ≤ q*z.im := by exact_mod_cast h3) (h4 : q*z.im < d := by exact_mod_cast h4) : ∀ w, good (orbit z w) := by
   let x := (q*z.re-a)/(b-q*z.re)
   let y := (q*z.im-c)/(d-q*z.im)
   have hx : 0≤x := div_nonneg (by linarith) (by linarith)
@@ -824,125 +828,124 @@ def finiteCertificate : Prop :=
   tile 0 4 6 8 4 none = true ∧
   tile 4 8 6 8 4 none = true ∧
   tile 4 8 2 4 2 (some (.fork (.fork (.fork (.fork .leaf .leaf) (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf)) .leaf) .leaf)) = true
-set_option maxHeartbeats 3000000 in
 lemma finite_region (h : finiteCertificate) : RegionCert := by
   obtain ⟨cell0,cell1,cell2,cell3,cell4,cell5,cell6,cell7,cell8,cell9,cell10,cell11,cell12,cell13,cell14,cell15,cell16,cell17,cell18,cell19,cell20,cell21,cell22,cell23,cell24,cell25,cell26,cell27,cell28,cell29,cell30,cell31,cell32,cell33,cell34,cell35,cell36,cell37,cell38,cell39,cell40,cell41,cell42,cell43,cell44,cell45,cell46,cell47,cell48,cell49,cell50,cell51,cell52,cell53,cell54,cell55,cell56,cell57⟩ := h
   have tile00 (z : ℂ) (h1 : 0 ≤ 4*z.re) (h2 : 4*z.re < 4) (h3 : 0 ≤ 4*z.im) (h4 : 4*z.im < 2) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 0 4 0 2 4 (by decide) none cell0 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 0 4 0 2 4 none cell0 z hz
   have tile0100 (z : ℂ) (h1 : 16 ≤ 16*z.re) (h2 : 16*z.re < 20) (h3 : 0 ≤ 16*z.im) (h4 : 16*z.im < 2) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 16 20 0 2 16 (by decide) none cell1 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 16 20 0 2 16 none cell1 z hz
   have tile0101 (z : ℂ) (h1 : 20 ≤ 16*z.re) (h2 : 16*z.re < 24) (h3 : 0 ≤ 16*z.im) (h4 : 16*z.im < 2) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 20 24 0 2 16 (by decide) (some .leaf) cell2 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 20 24 0 2 16 (some .leaf) cell2 z hz
   have tile0102 (z : ℂ) (h1 : 16 ≤ 16*z.re) (h2 : 16*z.re < 20) (h3 : 2 ≤ 16*z.im) (h4 : 16*z.im < 4) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 16 20 2 4 16 (by decide) none cell3 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 16 20 2 4 16 none cell3 z hz
   have tile0103 (z : ℂ) (h1 : 20 ≤ 16*z.re) (h2 : 16*z.re < 24) (h3 : 2 ≤ 16*z.im) (h4 : 16*z.im < 4) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 20 24 2 4 16 (by decide) (some .leaf) cell4 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 20 24 2 4 16 (some .leaf) cell4 z hz
   have tile011 (z : ℂ) (h1 : 12 ≤ 8*z.re) (h2 : 8*z.re < 16) (h3 : 0 ≤ 8*z.im) (h4 : 8*z.im < 2) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 12 16 0 2 8 (by decide) (some .leaf) cell5 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 12 16 0 2 8 (some .leaf) cell5 z hz
   have tile0120 (z : ℂ) (h1 : 16 ≤ 16*z.re) (h2 : 16*z.re < 20) (h3 : 4 ≤ 16*z.im) (h4 : 16*z.im < 6) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 16 20 4 6 16 (by decide) none cell6 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 16 20 4 6 16 none cell6 z hz
   have tile01210 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 8 ≤ 32*z.im) (h4 : 32*z.im < 10) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 8 10 32 (by decide) none cell7 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 8 10 32 none cell7 z hz
   have tile01211 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 8 ≤ 32*z.im) (h4 : 32*z.im < 10) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 8 10 32 (by decide) (some .leaf) cell8 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 8 10 32 (some .leaf) cell8 z hz
   have tile012120 (z : ℂ) (h1 : 80 ≤ 64*z.re) (h2 : 64*z.re < 84) (h3 : 20 ≤ 64*z.im) (h4 : 64*z.im < 22) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 80 84 20 22 64 (by decide) none cell9 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 80 84 20 22 64 none cell9 z hz
   have tile012121 (z : ℂ) (h1 : 84 ≤ 64*z.re) (h2 : 64*z.re < 88) (h3 : 20 ≤ 64*z.im) (h4 : 64*z.im < 22) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 84 88 20 22 64 (by decide) (some (.fork (.fork .leaf .leaf) .leaf)) cell10 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 84 88 20 22 64 (some (.fork (.fork .leaf .leaf) .leaf)) cell10 z hz
   have tile012122 (z : ℂ) (h1 : 80 ≤ 64*z.re) (h2 : 64*z.re < 84) (h3 : 22 ≤ 64*z.im) (h4 : 64*z.im < 24) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 80 84 22 24 64 (by decide) none cell11 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 80 84 22 24 64 none cell11 z hz
   have tile012123 (z : ℂ) (h1 : 84 ≤ 64*z.re) (h2 : 64*z.re < 88) (h3 : 22 ≤ 64*z.im) (h4 : 64*z.im < 24) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 84 88 22 24 64 (by decide) none cell12 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 84 88 22 24 64 none cell12 z hz
   have tile01213 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 10 ≤ 32*z.im) (h4 : 32*z.im < 12) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 10 12 32 (by decide) (some .leaf) cell13 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 10 12 32 (some .leaf) cell13 z hz
   have tile0122 (z : ℂ) (h1 : 16 ≤ 16*z.re) (h2 : 16*z.re < 20) (h3 : 6 ≤ 16*z.im) (h4 : 16*z.im < 8) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 16 20 6 8 16 (by decide) none cell14 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 16 20 6 8 16 none cell14 z hz
   have tile01230 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 12 ≤ 32*z.im) (h4 : 32*z.im < 14) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 12 14 32 (by decide) none cell15 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 12 14 32 none cell15 z hz
   have tile01231 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 12 ≤ 32*z.im) (h4 : 32*z.im < 14) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 12 14 32 (by decide) (some (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf)) cell16 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 12 14 32 (some (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf)) cell16 z hz
   have tile01232 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 14 ≤ 32*z.im) (h4 : 32*z.im < 16) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 14 16 32 (by decide) none cell17 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 14 16 32 none cell17 z hz
   have tile01233 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 14 ≤ 32*z.im) (h4 : 32*z.im < 16) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 14 16 32 (by decide) (some (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) cell18 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 14 16 32 (some (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) cell18 z hz
   have tile013 (z : ℂ) (h1 : 12 ≤ 8*z.re) (h2 : 8*z.re < 16) (h3 : 2 ≤ 8*z.im) (h4 : 8*z.im < 4) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 12 16 2 4 8 (by decide) (some .leaf) cell19 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 12 16 2 4 8 (some .leaf) cell19 z hz
   have tile02 (z : ℂ) (h1 : 0 ≤ 4*z.re) (h2 : 4*z.re < 4) (h3 : 2 ≤ 4*z.im) (h4 : 4*z.im < 4) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 0 4 2 4 4 (by decide) none cell20 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 0 4 2 4 4 none cell20 z hz
   have tile0300 (z : ℂ) (h1 : 16 ≤ 16*z.re) (h2 : 16*z.re < 20) (h3 : 8 ≤ 16*z.im) (h4 : 16*z.im < 10) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 16 20 8 10 16 (by decide) none cell21 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 16 20 8 10 16 none cell21 z hz
   have tile03010 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 16 ≤ 32*z.im) (h4 : 32*z.im < 18) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 16 18 32 (by decide) none cell22 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 16 18 32 none cell22 z hz
   have tile03011 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 16 ≤ 32*z.im) (h4 : 32*z.im < 18) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 16 18 32 (by decide) (some (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell23 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 16 18 32 (some (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell23 z hz
   have tile03012 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 18 ≤ 32*z.im) (h4 : 32*z.im < 20) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 18 20 32 (by decide) none cell24 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 18 20 32 none cell24 z hz
   have tile03013 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 18 ≤ 32*z.im) (h4 : 32*z.im < 20) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 18 20 32 (by decide) (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell25 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 18 20 32 (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell25 z hz
   have tile0302 (z : ℂ) (h1 : 16 ≤ 16*z.re) (h2 : 16*z.re < 20) (h3 : 10 ≤ 16*z.im) (h4 : 16*z.im < 12) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 16 20 10 12 16 (by decide) none cell26 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 16 20 10 12 16 none cell26 z hz
   have tile03030 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 20 ≤ 32*z.im) (h4 : 32*z.im < 22) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 20 22 32 (by decide) none cell27 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 20 22 32 none cell27 z hz
   have tile03031 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 20 ≤ 32*z.im) (h4 : 32*z.im < 22) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 20 22 32 (by decide) (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell28 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 20 22 32 (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell28 z hz
   have tile03032 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 22 ≤ 32*z.im) (h4 : 32*z.im < 24) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 22 24 32 (by decide) none cell29 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 22 24 32 none cell29 z hz
   have tile03033 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 22 ≤ 32*z.im) (h4 : 32*z.im < 24) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 22 24 32 (by decide) (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell30 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 22 24 32 (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell30 z hz
   have tile031 (z : ℂ) (h1 : 12 ≤ 8*z.re) (h2 : 8*z.re < 16) (h3 : 4 ≤ 8*z.im) (h4 : 8*z.im < 6) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 12 16 4 6 8 (by decide) (some (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) cell31 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 12 16 4 6 8 (some (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) cell31 z hz
   have tile0320 (z : ℂ) (h1 : 16 ≤ 16*z.re) (h2 : 16*z.re < 20) (h3 : 12 ≤ 16*z.im) (h4 : 16*z.im < 14) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 16 20 12 14 16 (by decide) none cell32 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 16 20 12 14 16 none cell32 z hz
   have tile03210 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 24 ≤ 32*z.im) (h4 : 32*z.im < 26) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 24 26 32 (by decide) none cell33 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 24 26 32 none cell33 z hz
   have tile03211 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 24 ≤ 32*z.im) (h4 : 32*z.im < 26) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 24 26 32 (by decide) (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell34 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 24 26 32 (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell34 z hz
   have tile03212 (z : ℂ) (h1 : 40 ≤ 32*z.re) (h2 : 32*z.re < 44) (h3 : 26 ≤ 32*z.im) (h4 : 32*z.im < 28) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 40 44 26 28 32 (by decide) none cell35 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 40 44 26 28 32 none cell35 z hz
   have tile03213 (z : ℂ) (h1 : 44 ≤ 32*z.re) (h2 : 32*z.re < 48) (h3 : 26 ≤ 32*z.im) (h4 : 32*z.im < 28) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 44 48 26 28 32 (by decide) (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell36 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 44 48 26 28 32 (some (.fork (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell36 z hz
   have tile0322 (z : ℂ) (h1 : 16 ≤ 16*z.re) (h2 : 16*z.re < 20) (h3 : 14 ≤ 16*z.im) (h4 : 16*z.im < 16) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 16 20 14 16 16 (by decide) none cell37 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 16 20 14 16 16 none cell37 z hz
   have tile0323 (z : ℂ) (h1 : 20 ≤ 16*z.re) (h2 : 16*z.re < 24) (h3 : 14 ≤ 16*z.im) (h4 : 16*z.im < 16) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 20 24 14 16 16 (by decide) none cell38 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 20 24 14 16 16 none cell38 z hz
   have tile033 (z : ℂ) (h1 : 12 ≤ 8*z.re) (h2 : 8*z.re < 16) (h3 : 6 ≤ 8*z.im) (h4 : 8*z.im < 8) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 12 16 6 8 8 (by decide) (some (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell39 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 12 16 6 8 8 (some (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell39 z hz
   have tile1 (z : ℂ) (h1 : 4 ≤ 2*z.re) (h2 : 2*z.re < 8) (h3 : 0 ≤ 2*z.im) (h4 : 2*z.im < 2) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 4 8 0 2 2 (by decide) (some (.fork (.fork .leaf .leaf) .leaf)) cell40 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 4 8 0 2 2 (some (.fork (.fork .leaf .leaf) .leaf)) cell40 z hz
   have tile20 (z : ℂ) (h1 : 0 ≤ 4*z.re) (h2 : 4*z.re < 4) (h3 : 4 ≤ 4*z.im) (h4 : 4*z.im < 6) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 0 4 4 6 4 (by decide) none cell41 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 0 4 4 6 4 none cell41 z hz
   have tile210 (z : ℂ) (h1 : 8 ≤ 8*z.re) (h2 : 8*z.re < 12) (h3 : 8 ≤ 8*z.im) (h4 : 8*z.im < 10) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 8 12 8 10 8 (by decide) none cell42 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 8 12 8 10 8 none cell42 z hz
   have tile2110 (z : ℂ) (h1 : 24 ≤ 16*z.re) (h2 : 16*z.re < 28) (h3 : 16 ≤ 16*z.im) (h4 : 16*z.im < 18) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 24 28 16 18 16 (by decide) (some (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell43 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 24 28 16 18 16 (some (.fork (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf) .leaf)) cell43 z hz
   have tile2111 (z : ℂ) (h1 : 28 ≤ 16*z.re) (h2 : 16*z.re < 32) (h3 : 16 ≤ 16*z.im) (h4 : 16*z.im < 18) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 28 32 16 18 16 (by decide) (some (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf)) cell44 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 28 32 16 18 16 (some (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf)) cell44 z hz
   have tile21120 (z : ℂ) (h1 : 48 ≤ 32*z.re) (h2 : 32*z.re < 52) (h3 : 36 ≤ 32*z.im) (h4 : 32*z.im < 38) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 48 52 36 38 32 (by decide) none cell45 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 48 52 36 38 32 none cell45 z hz
   have tile21121 (z : ℂ) (h1 : 52 ≤ 32*z.re) (h2 : 32*z.re < 56) (h3 : 36 ≤ 32*z.im) (h4 : 32*z.im < 38) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 52 56 36 38 32 (by decide) (some (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) cell46 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 52 56 36 38 32 (some (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) cell46 z hz
   have tile21122 (z : ℂ) (h1 : 48 ≤ 32*z.re) (h2 : 32*z.re < 52) (h3 : 38 ≤ 32*z.im) (h4 : 32*z.im < 40) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 48 52 38 40 32 (by decide) none cell47 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 48 52 38 40 32 none cell47 z hz
   have tile21123 (z : ℂ) (h1 : 52 ≤ 32*z.re) (h2 : 32*z.re < 56) (h3 : 38 ≤ 32*z.im) (h4 : 32*z.im < 40) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 52 56 38 40 32 (by decide) none cell48 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 52 56 38 40 32 none cell48 z hz
   have tile2113 (z : ℂ) (h1 : 28 ≤ 16*z.re) (h2 : 16*z.re < 32) (h3 : 18 ≤ 16*z.im) (h4 : 16*z.im < 20) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 28 32 18 20 16 (by decide) (some (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf)) cell49 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 28 32 18 20 16 (some (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf)) cell49 z hz
   have tile212 (z : ℂ) (h1 : 8 ≤ 8*z.re) (h2 : 8*z.re < 12) (h3 : 10 ≤ 8*z.im) (h4 : 8*z.im < 12) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 8 12 10 12 8 (by decide) none cell50 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 8 12 10 12 8 none cell50 z hz
   have tile2130 (z : ℂ) (h1 : 24 ≤ 16*z.re) (h2 : 16*z.re < 28) (h3 : 20 ≤ 16*z.im) (h4 : 16*z.im < 22) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 24 28 20 22 16 (by decide) none cell51 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 24 28 20 22 16 none cell51 z hz
   have tile2131 (z : ℂ) (h1 : 28 ≤ 16*z.re) (h2 : 16*z.re < 32) (h3 : 20 ≤ 16*z.im) (h4 : 16*z.im < 22) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 28 32 20 22 16 (by decide) (some (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) cell52 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 28 32 20 22 16 (some (.fork (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf) .leaf)) cell52 z hz
   have tile2132 (z : ℂ) (h1 : 24 ≤ 16*z.re) (h2 : 16*z.re < 28) (h3 : 22 ≤ 16*z.im) (h4 : 16*z.im < 24) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 24 28 22 24 16 (by decide) none cell53 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 24 28 22 24 16 none cell53 z hz
   have tile2133 (z : ℂ) (h1 : 28 ≤ 16*z.re) (h2 : 16*z.re < 32) (h3 : 22 ≤ 16*z.im) (h4 : 16*z.im < 24) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 28 32 22 24 16 (by decide) none cell54 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 28 32 22 24 16 none cell54 z hz
   have tile22 (z : ℂ) (h1 : 0 ≤ 4*z.re) (h2 : 4*z.re < 4) (h3 : 6 ≤ 4*z.im) (h4 : 4*z.im < 8) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 0 4 6 8 4 (by decide) none cell55 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 0 4 6 8 4 none cell55 z hz
   have tile23 (z : ℂ) (h1 : 4 ≤ 4*z.re) (h2 : 4*z.re < 8) (h3 : 6 ≤ 4*z.im) (h4 : 4*z.im < 8) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 4 8 6 8 4 (by decide) none cell56 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 4 8 6 8 4 none cell56 z hz
   have tile3 (z : ℂ) (h1 : 4 ≤ 2*z.re) (h2 : 2*z.re < 8) (h3 : 2 ≤ 2*z.im) (h4 : 2*z.im < 4) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
-    apply tile_ok 4 8 2 4 2 (by decide) (some (.fork (.fork (.fork (.fork .leaf .leaf) (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf)) .leaf) .leaf)) cell57 z (by exact_mod_cast h1) (by exact_mod_cast h2) (by exact_mod_cast h3) (by exact_mod_cast h4) hz
+    apply tile_ok 4 8 2 4 2 (some (.fork (.fork (.fork (.fork .leaf .leaf) (.fork (.fork (.fork (.fork .leaf .leaf) .leaf) .leaf) .leaf)) .leaf) .leaf)) cell57 z hz
   have region010 (z : ℂ) (h1 : 8 ≤ 8*z.re) (h2 : 8*z.re < 12) (h3 : 0 ≤ 8*z.im) (h4 : 8*z.im < 2) (hz : ‖2-z‖^2 ≤ ‖1-z‖) : ∀ w, good (orbit z w) := by
     by_cases hx : 16*z.re < 20 <;> by_cases hy : 16*z.im < 2
     · apply tile0100 z (by linarith only [h1,h2,hx]) (by linarith only [h1,h2,hx]) (by linarith only [h3,h4,hy]) (by linarith only [h3,h4,hy]) hz
@@ -1063,8 +1066,6 @@ lemma finite_region (h : finiteCertificate) : RegionCert := by
 lemma irreducibility_of_finite_certificate (h : finiteCertificate) : ∀ p : ℕ, p.Prime → Irreducible (stern p) :=
   finish_from_region (finite_region h)
 
-set_option maxRecDepth 20000 in
-set_option maxHeartbeats 50000000 in
 lemma certificate_ok : finiteCertificate := by
   unfold finiteCertificate
   repeat' apply And.intro
@@ -1090,6 +1091,4 @@ theorem OMA.solution : OMA.R_oeis_a186891_R1.H2 := by
     rintro rfl; rw [mul_zero] at hg; exact hq0 hg
   have hdeg : (OMA.S_oeis_a186891.stern p).natDegree = f.natDegree + g.natDegree := by
     rw [hg, Polynomial.natDegree_mul hf0 hg0]
-  rcases hirr.isUnit_or_isUnit hg with hu | hu
-  · have := Polynomial.natDegree_eq_zero_of_isUnit hu; omega
-  · have := Polynomial.natDegree_eq_zero_of_isUnit hu; omega
+  rcases hirr.isUnit_or_isUnit hg with hu | hu <;> (have := Polynomial.natDegree_eq_zero_of_isUnit hu; omega)

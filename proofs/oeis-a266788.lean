@@ -13,66 +13,59 @@ def O : List ℤ := [(-1 : ℤ), 1, 2, 3]
 
 lemma s1 (i : ℤ) : state 1 i = decide (i ∉ [(-1 : ℤ)]) := by
   show rule (decide (i - 1 = 0)) (decide (i = 0)) (decide (i + 1 = 0)) = _
-  rcases (by omega : i ≤ -2 ∨ (-1 ≤ i ∧ i ≤ 1) ∨ 2 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by omega : ¬ i - 1 = 0), decide_eq_false (by omega : ¬ i = 0),
-      decide_eq_false (by omega : ¬ i + 1 = 0), decide_eq_true (by simp <;> omega)]; decide
-  · interval_cases i <;> decide
+  by_cases h : -1 ≤ i ∧ i ≤ 1
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases i <;> decide
   · rw [decide_eq_false (by omega : ¬ i - 1 = 0), decide_eq_false (by omega : ¬ i = 0),
       decide_eq_false (by omega : ¬ i + 1 = 0), decide_eq_true (by simp <;> omega)]; decide
 
 lemma s2 (i : ℤ) : state 2 i = decide (i ∈ [(-1 : ℤ), 0]) := by
   rw [state_succ, s1, s1, s1]
-  rcases (by omega : i ≤ -3 ∨ (-2 ≤ i ∧ i ≤ 2) ∨ 3 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_true (by simp <;> omega), decide_eq_true (by simp <;> omega),
-      decide_eq_true (by simp <;> omega), decide_eq_false (by simp <;> omega)]; decide
-  · interval_cases i <;> decide
+  by_cases h : -2 ≤ i ∧ i ≤ 2
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases i <;> decide
   · rw [decide_eq_true (by simp <;> omega), decide_eq_true (by simp <;> omega),
       decide_eq_true (by simp <;> omega), decide_eq_false (by simp <;> omega)]; decide
 
 lemma s3 (i : ℤ) : state 3 i = decide (i ∉ [(-2 : ℤ), 0]) := by
   rw [state_succ, s2, s2, s2]
-  rcases (by omega : i ≤ -4 ∨ (-3 ≤ i ∧ i ≤ 3) ∨ 4 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by simp <;> omega), decide_eq_false (by simp <;> omega),
-      decide_eq_false (by simp <;> omega), decide_eq_true (by simp <;> omega)]; decide
-  · interval_cases i <;> decide
+  by_cases h : -3 ≤ i ∧ i ≤ 3
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases i <;> decide
   · rw [decide_eq_false (by simp <;> omega), decide_eq_false (by simp <;> omega),
       decide_eq_false (by simp <;> omega), decide_eq_true (by simp <;> omega)]; decide
 
 lemma s4 (i : ℤ) : state 4 i = decide (i ∈ [(-2 : ℤ), -1, 0, 1]) := by
   rw [state_succ, s3, s3, s3]
-  rcases (by omega : i ≤ -5 ∨ (-4 ≤ i ∧ i ≤ 4) ∨ 5 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_true (by simp <;> omega), decide_eq_true (by simp <;> omega),
-      decide_eq_true (by simp <;> omega), decide_eq_false (by simp <;> omega)]; decide
-  · interval_cases i <;> decide
+  by_cases h : -4 ≤ i ∧ i ≤ 4
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases i <;> decide
   · rw [decide_eq_true (by simp <;> omega), decide_eq_true (by simp <;> omega),
       decide_eq_true (by simp <;> omega), decide_eq_false (by simp <;> omega)]; decide
 
 lemma s5 (i : ℤ) : state 5 i = decide (i + 2 ∉ O) := by
   rw [state_succ, s4, s4, s4]
-  rcases (by omega : i ≤ -6 ∨ (-5 ≤ i ∧ i ≤ 5) ∨ 6 ≤ i) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by simp <;> omega), decide_eq_false (by simp <;> omega),
-      decide_eq_false (by simp <;> omega), decide_eq_true (by simp [E, O] <;> omega)]; decide
-  · interval_cases i <;> decide
+  by_cases h : -5 ≤ i ∧ i ≤ 5
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases i <;> decide
   · rw [decide_eq_false (by simp <;> omega), decide_eq_false (by simp <;> omega),
       decide_eq_false (by simp <;> omega), decide_eq_true (by simp [E, O] <;> omega)]; decide
 
 /-- Even stage to the next odd stage, relative position e. -/
 lemma stepEO (e : ℤ) :
     rule (decide (e - 1 ∈ E)) (decide (e ∈ E)) (decide (e + 1 ∈ E)) = decide (e ∉ O) := by
-  rcases (by omega : e ≤ -5 ∨ (-4 ≤ e ∧ e ≤ 8) ∨ 9 ≤ e) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_false (by simp [E]; omega), decide_eq_false (by simp [E]; omega),
-      decide_eq_false (by simp [E]; omega), decide_eq_true (by simp [O]; omega)]; decide
-  · interval_cases e <;> decide
+  by_cases h : -4 ≤ e ∧ e ≤ 8
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases e <;> decide
   · rw [decide_eq_false (by simp [E]; omega), decide_eq_false (by simp [E]; omega),
       decide_eq_false (by simp [E]; omega), decide_eq_true (by simp [O]; omega)]; decide
 
 /-- Odd stage to the next even stage, relative position e (the frame moves by one). -/
 lemma stepOE (e : ℤ) :
     rule (decide (e - 1 ∉ O)) (decide (e ∉ O)) (decide (e + 1 ∉ O)) = decide (e + 1 ∈ E) := by
-  rcases (by omega : e ≤ -5 ∨ (-4 ≤ e ∧ e ≤ 8) ∨ 9 ≤ e) with h | ⟨h1, h2⟩ | h
-  · rw [decide_eq_true (by simp [O]; omega), decide_eq_true (by simp [O]; omega),
-      decide_eq_true (by simp [O]; omega), decide_eq_false (by simp [E]; omega)]; decide
-  · interval_cases e <;> decide
+  by_cases h : -4 ≤ e ∧ e ≤ 8
+  · obtain ⟨h1, h2⟩ := h
+    interval_cases e <;> decide
   · rw [decide_eq_true (by simp [O]; omega), decide_eq_true (by simp [O]; omega),
       decide_eq_true (by simp [O]; omega), decide_eq_false (by simp [E]; omega)]; decide
 

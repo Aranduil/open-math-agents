@@ -1,9 +1,6 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1
-import Mathlib
 
 open Finset
-
-namespace A9E142R
 
 /-- Three points in the lower halves of cells of width `2W`, in progression with a difference
 larger than `W`, have cell indices in a nonconstant progression. -/
@@ -57,7 +54,7 @@ theorem cells (W y0 y1 y2 d : ℕ) (hdW : W < d) (h1 : y1 = y0 + d) (h2 : y2 = y
       linarith
   refine ⟨k1 - k0, by omega, by omega, by omega⟩
 
-theorem solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H1 := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H1 := by
   dsimp only [OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H1]
   intro N A m hS
   obtain ⟨w, h, Z, C, hCA, hwN, hZ, hC, h12⟩ := hS
@@ -96,7 +93,3 @@ theorem solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_
   rw [e1] at m1
   rw [e2] at m2
   exact hZ r _ D hD m0 m1 m2
-
-end A9E142R
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R2_H1_R1_H2_R2_H1_R2_H1_R1_H2_R1_H1_R1_H2_R1_H2_R1.H1 := A9E142R.solution

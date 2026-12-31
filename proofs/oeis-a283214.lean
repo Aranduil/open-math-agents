@@ -2,7 +2,7 @@ import OMAStatements.S_oeis_a283214
 
 namespace OMA.S_oeis_a283214
 
-open PowerSeries
+open PowerSeries Finset
 
 def g (t d : ℕ) : Prop := 0 < t ∧ t < d ∨ d ≤ t ∧ ((d + t % 2) % 4 = t % 4 ↔ t % 2 = 0)
 
@@ -21,11 +21,14 @@ theorem P (t : ℕ) : ∀ x y, state t x y = true ↔ g t (x.natAbs + y.natAbs) 
     simp
 
 theorem S (n : ℕ) : a (n + 4) = a n + 10 ^ (n + 1) * if n % 2 = 0 then 1000 else 1011 := by
-  have e : ∑ k ∈ Finset.range (n + 1), (if state (n + 4) (-(k : ℤ)) 0 then 10 ^ k else 0) = a n :=
-    Finset.sum_congr rfl fun k h => by
-      have := Finset.mem_range.1 h
-      rw [show state (n + 4) (-(k : ℤ)) 0 = state n (-(k : ℤ)) 0 by rw [Bool.eq_iff_iff]; simp only [P, g]; omega]
-  rw [a, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ, e]
+  have e : ∑ k ∈ range (n + 1), (if state (n + 4) (-(k : ℤ)) 0 then 10 ^ k else 0) = a n :=
+    sum_congr rfl fun k h => by
+      have := mem_range.1 h
+      simp only [P, g]
+      split_ifs <;> first | rfl | omega
+  rw [a]
+  iterate 4 rw [sum_range_succ]
+  rw [e]
   simp only [P, g, Int.natAbs_neg, Int.natAbs_natCast, Int.natAbs_zero, add_zero]
   split_ifs <;> first | ring1 | omega
 
@@ -37,7 +40,7 @@ end OMA.S_oeis_a283214
 
 open OMA.S_oeis_a283214 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a283214.main := by
-  refine ⟨?_, fun n h => by obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩; exact R m⟩
+  refine ⟨?_, fun n h => by obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h; exact R m⟩
   have v : a 0 = 1 ∧ a 1 = 10 ∧ a 2 = 100 ∧ a 3 = 1011 ∧ a 4 = 10001 ∧ a 5 = 101110 := by decide +kernel
   rw [show ((1 - X) * (1 + X) * (1 - 10 * X) * (1 + 10 * X) * (1 + X ^ 2) : ℤ⟦X⟧) = 1 - 100 * X ^ 2 - X ^ 4 + 100 * X ^ 6 by ring]
   ext n

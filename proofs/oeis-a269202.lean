@@ -78,15 +78,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269202.main := by
   refine ⟨fun n h => ?_, ?_, fun n h => ?_⟩
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
     exact_mod_cast R m
-  · set s := PowerSeries.mk fun n => (a n : ℚ)
-    suffices h : s - 10 • (s*X^1) + 13 • (s*X^2) + 60 • (s*X^3) + 36 • (s*X^4) = 16 • X^1 + 20 • X^2 - 308 • X^3 + 72 • X^4 by linear_combination h
-    ext n
-    simp only [map_add, map_sub, map_nsmul, coeff_mul_X_pow', coeff_X_pow, s, coeff_mk]
-    by_cases h : n ≤ 4
-    · interval_cases n <;> norm_num [Z, a.eq_1]
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (not_le.1 h)
-    simp +arith
-    linarith only [R m]
+  · ring_nf
+    ext (_ | _ | _ | _ | _ | m) <;>
+      simp [← map_ofNat (C : ℚ →+* _), coeff_mul_X_pow', coeff_X, Z, a.eq_1]
+    all_goals first | (norm_num; done) | linarith only [R m]
   · induction n using Nat.strong_induction_on with | _ n ih
     by_cases s : n ≤ 4
     · interval_cases n <;> norm_num [Z]

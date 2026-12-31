@@ -1,5 +1,9 @@
 import OMAReductions.R_oeis_a070548_R1
 import Mathlib
+open Filter (Tendsto atTop eventually_ge_atTop)
+open ArithmeticFunction (moebius)
+open Complex
+open Real
 
 /-! The density of the squarefree numbers is 6 / pi^2.
 
@@ -17,26 +21,26 @@ namespace SqfreeDensity
 
 /-- The Dirichlet series of the Möbius function at 2. -/
 lemma tsum_moebius_div_sq :
-    ∑' d : ℕ, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2 = 6 / Real.pi ^ 2 := by
+    ∑' d : ℕ, ((moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2 = 6 / Real.pi ^ 2 := by
   have hs : (1 : ℝ) < (2 : ℂ).re := by norm_num
   have h1 := ArithmeticFunction.LSeries_zeta_mul_Lseries_moebius hs
   rw [ArithmeticFunction.LSeries_zeta_eq_riemannZeta hs, riemannZeta_two] at h1
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
-  have h2 : LSeries (fun n : ℕ => ((ArithmeticFunction.moebius n : ℤ) : ℂ)) 2 =
+  have hpi : (Real.pi : ℂ) ≠ 0 := mod_cast pi_ne_zero
+  have h2 : LSeries (fun n : ℕ => ((moebius n : ℤ) : ℂ)) 2 =
       6 / (Real.pi : ℂ) ^ 2 := by
     field_simp
     field_simp at h1
     linear_combination h1
-  have h3 : LSeries (fun n : ℕ => ((ArithmeticFunction.moebius n : ℤ) : ℂ)) 2 =
-      ((∑' d : ℕ, ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2 : ℝ) : ℂ) := by
-    rw [Complex.ofReal_tsum]
+  have h3 : LSeries (fun n : ℕ => ((moebius n : ℤ) : ℂ)) 2 =
+      ((∑' d : ℕ, ((moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2 : ℝ) : ℂ) := by
+    rw [ofReal_tsum]
     unfold LSeries
     congr 1
     funext n
     rw [LSeries.term_def]
     split_ifs with hn
     · simp [hn]
-    · rw [Complex.cpow_ofNat]
+    · rw [cpow_ofNat]
       push_cast
       rfl
   rw [h3] at h2
@@ -70,7 +74,7 @@ lemma sq_dvd_iff {a b d : ℕ} (ha : Squarefree a) (hd : 0 < d) :
 
 /-- The indicator of the squarefree numbers as a Möbius sum over square divisors. -/
 lemma sum_moebius_sq_dvd {k N : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) :
-    ∑ d ∈ (Finset.Icc 1 N).filter (fun d => d * d ∣ k), ArithmeticFunction.moebius d =
+    ∑ d ∈ (Finset.Icc 1 N).filter (fun d => d * d ∣ k), moebius d =
       if Squarefree k then 1 else 0 := by
   obtain ⟨a, b, hab, ha⟩ := Nat.sq_mul_squarefree k
   have hk' : k = b * b * a := by
@@ -94,7 +98,7 @@ lemma sum_moebius_sq_dvd {k N : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) :
       _ = k := hk'.symm
   have hset : (Finset.Icc 1 N).filter (fun d => d * d ∣ k) = b.divisors := by
     ext d
-    rw [Finset.mem_filter, Finset.mem_Icc, Nat.mem_divisors]
+    rw [mem_filter, mem_Icc, Nat.mem_divisors]
     constructor
     · rintro ⟨⟨hd1, -⟩, hdk⟩
       rw [hk'] at hdk
@@ -106,7 +110,7 @@ lemma sum_moebius_sq_dvd {k N : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) :
       rw [hk']
       exact (sq_dvd_iff ha (by omega)).mpr hdb
   rw [hset]
-  have hsum : ∑ d ∈ b.divisors, ArithmeticFunction.moebius d = if b = 1 then 1 else 0 := by
+  have hsum : ∑ d ∈ b.divisors, moebius d = if b = 1 then 1 else 0 := by
     have h := congrArg (fun f : ArithmeticFunction ℤ => f b)
       ArithmeticFunction.moebius_mul_coe_zeta
     simp only [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.one_apply] at h
@@ -124,23 +128,23 @@ lemma sum_moebius_sq_dvd {k N : ℕ} (hk : 1 ≤ k) (hkN : k ≤ N) :
 /-- The number of squarefree integers up to `n` as a Möbius sum. -/
 lemma card_squarefree (n : ℕ) :
     (((Finset.Icc 1 n).filter (fun k => Squarefree k)).card : ℤ) =
-      ∑ d ∈ Finset.Icc 1 n, ArithmeticFunction.moebius d * ((n / (d * d) : ℕ) : ℤ) := by
+      ∑ d ∈ Finset.Icc 1 n, moebius d * ((n / (d * d) : ℕ) : ℤ) := by
   classical
-  rw [Finset.card_filter]
+  rw [card_filter]
   push_cast
   have h1 : ∀ k ∈ Finset.Icc 1 n, (if Squarefree k then (1 : ℤ) else 0) =
-      ∑ d ∈ Finset.Icc 1 n, if d * d ∣ k then ArithmeticFunction.moebius d else 0 := by
+      ∑ d ∈ Finset.Icc 1 n, if d * d ∣ k then moebius d else 0 := by
     intro k hk
-    obtain ⟨hk1, hkn⟩ := Finset.mem_Icc.mp hk
-    rw [← sum_moebius_sq_dvd hk1 hkn, Finset.sum_filter]
-  rw [Finset.sum_congr rfl h1, Finset.sum_comm]
-  apply Finset.sum_congr rfl
+    obtain ⟨hk1, hkn⟩ := mem_Icc.mp hk
+    rw [← sum_moebius_sq_dvd hk1 hkn, sum_filter]
+  rw [sum_congr rfl h1, sum_comm]
+  apply sum_congr rfl
   intro d _
-  rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
+  rw [← sum_filter, sum_const, nsmul_eq_mul, mul_comm]
   congr 1
   have hIcc : Finset.Icc 1 n = Finset.Ioc 0 n := by
     ext x
-    simp only [Finset.mem_Icc, Finset.mem_Ioc]
+    simp only [mem_Icc, mem_Ioc]
     omega
   have h := Nat.Ioc_filter_dvd_card_eq_div n (d * d)
   rw [hIcc]
@@ -148,18 +152,18 @@ lemma card_squarefree (n : ℕ) :
 
 /-- The two sign classes of the Möbius function together are the squarefree numbers. -/
 lemma card_sign_add (n : ℕ) :
-    ((Finset.Icc 1 n).filter (fun k => ArithmeticFunction.moebius k = 1)).card +
-      ((Finset.Icc 1 n).filter (fun k => ArithmeticFunction.moebius k = -1)).card =
+    ((Finset.Icc 1 n).filter (fun k => moebius k = 1)).card +
+      ((Finset.Icc 1 n).filter (fun k => moebius k = -1)).card =
       ((Finset.Icc 1 n).filter (fun k => Squarefree k)).card := by
   classical
-  rw [← Finset.card_union_of_disjoint]
+  rw [← card_union_of_disjoint]
   · congr 1
     ext k
-    simp only [Finset.mem_union, Finset.mem_filter]
+    simp only [mem_union, mem_filter]
     rw [← ArithmeticFunction.moebius_ne_zero_iff_squarefree,
       ArithmeticFunction.moebius_ne_zero_iff_eq_or]
     tauto
-  · rw [Finset.disjoint_filter]
+  · rw [disjoint_filter]
     intro k _ h1 h2
     rw [h1] at h2
     norm_num at h2
@@ -167,23 +171,23 @@ lemma card_sign_add (n : ℕ) :
 
 /-- Each summand of the Möbius formula converges. -/
 lemma term_tendsto (d : ℕ) :
-    Filter.Tendsto (fun n : ℕ =>
-        ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ))
-      Filter.atTop (nhds (((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2)) := by
+    Tendsto (fun n : ℕ =>
+        ((moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ))
+      atTop (nhds (((moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2)) := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · simp
   · have hm : 0 < d * d := Nat.mul_pos hd hd
-    have hmR : (0 : ℝ) < ((d * d : ℕ) : ℝ) := by exact_mod_cast hm
-    have hratio : Filter.Tendsto (fun n : ℕ => ((n / (d * d) : ℕ) : ℝ) / (n : ℝ)) Filter.atTop
+    have hmR : (0 : ℝ) < ((d * d : ℕ) : ℝ) := mod_cast hm
+    have hratio : Tendsto (fun n : ℕ => ((n / (d * d) : ℕ) : ℝ) / (n : ℝ)) atTop
         (nhds (1 / ((d * d : ℕ) : ℝ))) := by
-      have hlow : Filter.Tendsto (fun n : ℕ => 1 / ((d * d : ℕ) : ℝ) - 1 / (n : ℝ)) Filter.atTop
+      have hlow : Tendsto (fun n : ℕ => 1 / ((d * d : ℕ) : ℝ) - 1 / (n : ℝ)) atTop
           (nhds (1 / ((d * d : ℕ) : ℝ))) := by
         have h := (tendsto_const_nhds (x := 1 / ((d * d : ℕ) : ℝ))
-          (f := (Filter.atTop : Filter ℕ))).sub tendsto_one_div_atTop_nhds_zero_nat
+          (f := (atTop : Filter ℕ))).sub tendsto_one_div_atTop_nhds_zero_nat
         simpa using h
       refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow tendsto_const_nhds ?_ ?_
-      · filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-        have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+      · filter_upwards [eventually_ge_atTop 1] with n hn
+        have hnR : (0 : ℝ) < n := mod_cast hn
         have hdm : (d * d) * (n / (d * d)) + n % (d * d) = n := Nat.div_add_mod n (d * d)
         have hmod : n % (d * d) < d * d := Nat.mod_lt n hm
         have hreal : (n : ℝ) < ((d * d : ℕ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) + ((d * d : ℕ) : ℝ) := by
@@ -193,15 +197,15 @@ lemma term_tendsto (d : ℕ) :
         have h1 : (n : ℝ) - ((d * d : ℕ) : ℝ) ≤ ((d * d : ℕ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) := by
           linarith
         nlinarith [mul_le_mul_of_nonneg_right h1 hnR.le]
-      · filter_upwards [Filter.eventually_ge_atTop 1] with n hn
-        have hnR : (0 : ℝ) < n := by exact_mod_cast hn
+      · filter_upwards [eventually_ge_atTop 1] with n hn
+        have hnR : (0 : ℝ) < n := mod_cast hn
         have hle : ((n / (d * d) : ℕ) : ℝ) ≤ (n : ℝ) / ((d * d : ℕ) : ℝ) := Nat.cast_div_le
         rw [div_le_div_iff₀ hnR hmR]
         have h1 := (le_div_iff₀ hmR).mp hle
         linarith
-    have h := hratio.const_mul ((ArithmeticFunction.moebius d : ℤ) : ℝ)
-    have hval : ((ArithmeticFunction.moebius d : ℤ) : ℝ) * (1 / ((d * d : ℕ) : ℝ)) =
-        ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2 := by
+    have h := hratio.const_mul ((moebius d : ℤ) : ℝ)
+    have hval : ((moebius d : ℤ) : ℝ) * (1 / ((d * d : ℕ) : ℝ)) =
+        ((moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2 := by
       push_cast
       ring
     rw [← hval]
@@ -209,19 +213,19 @@ lemma term_tendsto (d : ℕ) :
 
 /-- The summands are dominated by `1 / d ^ 2`. -/
 lemma term_bound {n : ℕ} (hn : 1 ≤ n) (d : ℕ) :
-    ‖((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ)‖ ≤
+    ‖((moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ)‖ ≤
       1 / (d : ℝ) ^ 2 := by
   rcases Nat.eq_zero_or_pos d with rfl | hd
   · simp
-  · have hnR : (0 : ℝ) < n := by exact_mod_cast hn
-    have hdR : (0 : ℝ) < d := by exact_mod_cast hd
-    have hmu : |((ArithmeticFunction.moebius d : ℤ) : ℝ)| ≤ 1 := by
+  · have hnR : (0 : ℝ) < n := mod_cast hn
+    have hdR : (0 : ℝ) < d := mod_cast hd
+    have hmu : |((moebius d : ℤ) : ℝ)| ≤ 1 := by
       have h := ArithmeticFunction.abs_moebius_le_one (n := d)
       exact_mod_cast h
     have hle : ((n / (d * d) : ℕ) : ℝ) ≤ (n : ℝ) / ((d * d : ℕ) : ℝ) := Nat.cast_div_le
     have hfl0 : (0 : ℝ) ≤ ((n / (d * d) : ℕ) : ℝ) := Nat.cast_nonneg _
     have hd2 : (0 : ℝ) < (d : ℝ) ^ 2 := by positivity
-    rw [Real.norm_eq_abs, abs_div, abs_mul, abs_of_nonneg hfl0, abs_of_pos hnR,
+    rw [norm_eq_abs, abs_div, abs_mul, abs_of_nonneg hfl0, abs_of_pos hnR,
       div_le_div_iff₀ hnR hd2]
     push_cast at hle
     have h1 : ((n / (d * d) : ℕ) : ℝ) * (d : ℝ) ^ 2 ≤ n := by
@@ -232,28 +236,28 @@ lemma term_bound {n : ℕ} (hn : 1 ≤ n) (d : ℕ) :
 
 /-- The density of the squarefree numbers is `6 / π ^ 2`. -/
 theorem squarefree_density :
-    Filter.Tendsto (fun n : ℕ =>
-        ((((Finset.Icc 1 n).filter (fun k => ArithmeticFunction.moebius k = 1)).card : ℝ) +
-          (((Finset.Icc 1 n).filter (fun k => ArithmeticFunction.moebius k = -1)).card : ℝ)) / n)
-      Filter.atTop (nhds (6 / Real.pi ^ 2)) := by
+    Tendsto (fun n : ℕ =>
+        ((((Finset.Icc 1 n).filter (fun k => moebius k = 1)).card : ℝ) +
+          (((Finset.Icc 1 n).filter (fun k => moebius k = -1)).card : ℝ)) / n)
+      atTop (nhds (6 / Real.pi ^ 2)) := by
   have hT := tendsto_tsum_of_dominated_convergence
     (f := fun (n : ℕ) (d : ℕ) =>
-      ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ))
-    (g := fun d : ℕ => ((ArithmeticFunction.moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2)
-    (bound := fun d : ℕ => 1 / (d : ℝ) ^ 2) (𝓕 := Filter.atTop)
-    (Real.summable_one_div_nat_pow.mpr (by norm_num)) term_tendsto
+      ((moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ))
+    (g := fun d : ℕ => ((moebius d : ℤ) : ℝ) / (d : ℝ) ^ 2)
+    (bound := fun d : ℕ => 1 / (d : ℝ) ^ 2) (𝓕 := atTop)
+    (summable_one_div_nat_pow.mpr (by norm_num)) term_tendsto
     (by
-      filter_upwards [Filter.eventually_ge_atTop 1] with n hn
+      filter_upwards [eventually_ge_atTop 1] with n hn
       exact term_bound hn)
   rw [tsum_moebius_div_sq] at hT
   refine hT.congr (fun n => ?_)
   have hfin : ∑' d : ℕ,
-      ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ) =
+      ((moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ) =
       ∑ d ∈ Finset.Icc 1 n,
-        ((ArithmeticFunction.moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ) := by
+        ((moebius d : ℤ) : ℝ) * ((n / (d * d) : ℕ) : ℝ) / (n : ℝ) := by
     apply tsum_eq_sum
     intro d hd
-    rw [Finset.mem_Icc] at hd
+    rw [mem_Icc] at hd
     rcases Nat.eq_zero_or_pos d with rfl | hdpos
     · simp
     · have hlt : n < d * d := by
@@ -261,17 +265,17 @@ theorem squarefree_density :
         exact lt_of_lt_of_le h1 (Nat.le_mul_self d)
       rw [Nat.div_eq_of_lt hlt]
       simp
-  rw [hfin, ← Finset.sum_div]
+  rw [hfin, ← sum_div]
   congr 1
   have h1 := card_squarefree n
   have h2 := card_sign_add n
-  have h3 : ((((Finset.Icc 1 n).filter (fun k => ArithmeticFunction.moebius k = 1)).card : ℝ) +
-      (((Finset.Icc 1 n).filter (fun k => ArithmeticFunction.moebius k = -1)).card : ℝ)) =
-      ((((Finset.Icc 1 n).filter (fun k => Squarefree k)).card : ℕ) : ℝ) := by
-    exact_mod_cast h2
+  have h3 : ((((Finset.Icc 1 n).filter (fun k => moebius k = 1)).card : ℝ) +
+      (((Finset.Icc 1 n).filter (fun k => moebius k = -1)).card : ℝ)) =
+      ((((Finset.Icc 1 n).filter (fun k => Squarefree k)).card : ℕ) : ℝ) :=
+    mod_cast h2
   rw [h3]
   have h4 : ((((Finset.Icc 1 n).filter (fun k => Squarefree k)).card : ℤ) : ℝ) =
-      ((∑ d ∈ Finset.Icc 1 n, ArithmeticFunction.moebius d * ((n / (d * d) : ℕ) : ℤ) : ℤ) : ℝ) := by
+      ((∑ d ∈ Finset.Icc 1 n, moebius d * ((n / (d * d) : ℕ) : ℤ) : ℤ) : ℝ) := by
     rw [h1]
   push_cast at h4
   exact h4.symm

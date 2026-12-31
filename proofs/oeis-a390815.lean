@@ -58,8 +58,7 @@ theorem sigma_pp_odd {n : ℕ} (h : IsPrimePow n) (hodd : ¬ 2 ∣ n) :
   rw [sigma_one_apply_prime_pow hp]
   have h3 : 3 ≤ p := by
     rcases hp.eq_two_or_odd' with h2 | h2
-    · subst h2
-      exact absurd (dvd_pow_self 2 (by omega)) hodd
+    · simp_all
     · have := hp.two_le
       rcases h2 with ⟨r, hr⟩
       omega
@@ -83,10 +82,7 @@ theorem pair_bound {q m : ℕ} (hq : IsPrimePow q) (hm : IsPrimePow m) (hc : Nat
   have hm2 : 2 ≤ m := hm.two_le
   have sq := sigma_pp_lt hq
   have sm := sigma_pp_lt hm
-  have hne : q ≠ m := by
-    rintro rfl
-    rw [Nat.coprime_self] at hc
-    omega
+  have hne : q ≠ m := by grind
   by_cases hq' : q = 2
   · subst hq'
     have hodd : ¬ 2 ∣ m := by
@@ -94,7 +90,7 @@ theorem pair_bound {q m : ℕ} (hq : IsPrimePow q) (hm : IsPrimePow m) (hc : Nat
       have := Nat.Coprime.coprime_dvd_right h2 hc
       norm_num at this
     have so := sigma_pp_odd hm hodd
-    have : m ≠ 4 := by rintro rfl; exact hodd (by norm_num)
+    have : m ≠ 4 := by omega
     have : m ≠ 3 := fun h => h23 ⟨rfl, h⟩
     omega
   by_cases hm' : m = 2
@@ -104,16 +100,13 @@ theorem pair_bound {q m : ℕ} (hq : IsPrimePow q) (hm : IsPrimePow m) (hc : Nat
       have := Nat.Coprime.coprime_dvd_left h2 hc
       norm_num at this
     have so := sigma_pp_odd hq hodd
-    have : q ≠ 4 := by rintro rfl; exact hodd (by norm_num)
+    have : q ≠ 4 := by omega
     have : q ≠ 3 := fun h => h32 ⟨h, rfl⟩
     omega
   have hq3 : 3 ≤ q := by omega
   have hm3 : 3 ≤ m := by omega
   rcases Nat.lt_or_ge q 4 with h4 | h4
-  · have : q = 3 := by omega
-    subst this
-    have : 4 ≤ m := by omega
-    nlinarith
+  · grind
   · nlinarith
 
 theorem sigma_dvd_of_not_pp : ∀ n : ℕ, 2 ≤ n → ¬ IsPrimePow n → sigma 1 n ∣ n.factorial := by
@@ -134,14 +127,8 @@ theorem sigma_dvd_of_not_pp : ∀ n : ℕ, 2 ≤ n → ¬ IsPrimePow n → sigma
   have hqpp : IsPrimePow (p ^ k) := (isPrimePow_nat_iff _).2 ⟨p, k, hp, hk, rfl⟩
   generalize p ^ k = q at hnqm hcop hqpp
   have hq2 : 2 ≤ q := hqpp.two_le
-  have hm0 : m ≠ 0 := by
-    rintro rfl
-    rw [mul_zero] at hnqm
-    omega
-  have hm1 : m ≠ 1 := by
-    rintro rfl
-    rw [mul_one] at hnqm
-    exact hnp (hnqm ▸ hqpp)
+  have hm0 : m ≠ 0 := by grind
+  have hm1 : m ≠ 1 := by grind
   have hm2 : 2 ≤ m := by omega
   have hmn : m < n := by nlinarith
   have hsig : sigma 1 n = sigma 1 q * sigma 1 m := by
@@ -195,11 +182,7 @@ theorem lemX (n s : ℕ) (hn : 8 ≤ n) (hs : 0 < s) (hs2 : s < 2 * n) :
         exact Nat.mul_dvd_mul_right h1 b
       exact this.trans (Nat.factorial_dvd_factorial (by omega))
     · have hab' : a = b := le_antisymm hab h
-      have h2a : 2 * a ≤ n := by
-        by_contra hc
-        push Not at hc
-        have : (n + 1) * (n + 1) ≤ (2 * a) * (2 * a) := Nat.mul_le_mul hc hc
-        nlinarith
+      have h2a : 2 * a ≤ n := by nlinarith
       have h1 : a ∣ (2 * a - 1).factorial := Nat.dvd_factorial (by omega) (by omega)
       have h2 : (2 * a).factorial = (2 * a) * (2 * a - 1).factorial :=
         (Nat.mul_factorial_pred (by omega)).symm
@@ -232,9 +215,7 @@ theorem sigma_pp_prime_even {p k : ℕ} (hp : p.Prime) (hk : 0 < k) (h8 : 8 ≤ 
       omega
     rcases (Nat.Prime.eq_one_or_self_of_dvd hs (1 + p) (dvd_mul_right _ _)) with h | h
     · omega
-    · have : (1 + p) * 1 < (1 + p) * ∑ i ∈ Finset.range (j + 1), p ^ (2 * i) :=
-        Nat.mul_lt_mul_of_pos_left (by omega) (by omega)
-      omega
+    · nlinarith
 
 theorem small_a (n : ℕ) (h1 : 0 < n) (h8 : n < 8) :
     1 < OMA.S_oeis_a390815.reducedDen n → (OMA.S_oeis_a390815.reducedDen n).Prime := by

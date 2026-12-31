@@ -1,183 +1,82 @@
 import OMAStatements.S_oeis_a223211
-open Finset
 
-namespace OMA.S_oeis_a223211
+-- Adapted from the existing graph walk proof. Extend at the bottom
+-- and transfer the weight of that row to the preceding row.
+open OMA.S_oeis_a223211 Finset PowerSeries
 
-open PowerSeries
+abbrev R := Fin 6
+abbrev hrow (_ : R) := True
+abbrev ok := adj
 
+abbrev W {n : ℕ} (x : Fin (n+1) → R) :=
+  (∀ j, hrow (x j)) ∧ (∀ i : Fin n, ok (x i.castSucc) (x i.succ))
 
+def count (n : ℕ) (f : R → ℕ) :=
+  ∑ x : Fin (n+1) → R, if W x then f (x (Fin.last n)) else 0
 
+lemma total (n : ℕ) : a (n+1) = count n 1 := by
+  rw [a,card_filter]
+  refine sum_congr rfl fun x _ => if_congr ?_ rfl rfl
+  have e : (∀ i j : Fin (n+1), j.val = i.val+1 → ok (x i) (x j)) ↔
+      ∀ i : Fin n, ok (x i.castSucc) (x i.succ) := by
+    refine ⟨fun h i => h _ _ rfl,fun h i j d => ?_⟩
+    let k : Fin n := ⟨i,by omega⟩
+    rw [show j = k.succ from Fin.ext d]
+    exact h k
+  exact e.trans ⟨fun h => ⟨fun _ => trivial,h⟩,And.right⟩
 
+def P (f : R → ℕ) (r : R) := ∑ s ∈ univ.filter hrow, if ok r s then f s else 0
 
-/-- The condition on an array used in `a`. -/
-def Valid {n : ℕ} (f : Fin n → Fin 6) : Prop :=
-  ∀ i j : Fin n, j.val = i.val + 1 → adj (f i) (f j)
+lemma step (n : ℕ) (f) : count (n+1) f = count n (P f) := by
+  unfold count
+  rw [← (Fin.snocEquiv (fun _ => R)).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  have e (r : R) : W (Fin.snoc x r : Fin (n+2) → R) ↔ W x ∧ hrow r ∧ ok (x (Fin.last n)) r := by
+    simp only [W,Fin.forall_fin_succ' (n := n+1), Fin.forall_fin_succ' (n := n),
+      Fin.succ_castSucc,Fin.succ_last,Fin.snoc_last,Fin.snoc_castSucc,Fin.snoc_apply_zero]
+    tauto
+  simp only [Fin.snocEquiv, Equiv.coe_fn_mk, Fin.snoc_last]
+  by_cases h : W x
+  · simp only [e,iff_true_intro h,true_and,if_true,P,sum_filter,ite_and]
+  · simp only [e,h,false_and,if_false,sum_const_zero]
 
-instance {n : ℕ} : DecidablePred (@Valid n) := fun f => by unfold Valid; infer_instance
+lemma base (f) : count 0 f = ∑ r, if hrow r then f r else 0 := by
+  unfold count
+  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp [W]
 
-lemma a_eq (n : ℕ) : a n = ((univ : Finset (Fin n → Fin 6)).filter Valid).card := by
-  unfold a Valid
-  rfl
-
-/-- W(n, x): valid arrays of length n + 1 whose first entry is x. -/
-def W (n : ℕ) (x : Fin 6) : ℕ :=
-  ((univ : Finset (Fin (n + 1) → Fin 6)).filter (fun f => Valid f ∧ f 0 = x)).card
-
-lemma valid_cons {n : ℕ} (x : Fin 6) (g : Fin (n + 1) → Fin 6) :
-    Valid (Fin.cons x g : Fin (n + 2) → Fin 6) ↔ adj x (g 0) ∧ Valid g := by
-  constructor
-  · intro h
-    refine ⟨?_, ?_⟩
-    · have := h 0 1 (by simp)
-      simpa using this
-    · intro i j hij
-      have := h i.succ j.succ (by simp [hij])
-      simpa using this
-  · rintro ⟨h0, hg⟩ i j hij
-    cases i using Fin.cases with
-    | zero =>
-      have hj : j = 1 := Fin.ext (by simpa using hij)
-      simpa [hj] using h0
-    | succ i =>
-      cases j using Fin.cases with
-      | zero => simp at hij
-      | succ j => exact hg i j (by simpa using hij)
-
-lemma a_succ (n : ℕ) : a (n + 1) = ∑ x : Fin 6, W n x := by
-  rw [a_eq]
-  unfold W
-  rw [card_eq_sum_card_fiberwise (f := fun f => f 0) (t := univ) (by simp)]
-  refine sum_congr rfl (fun x _ => ?_)
-  congr 1
-  ext f
-  simp
-
-lemma W_zero (x : Fin 6) : W 0 x = 1 := by
-  unfold W
-  rw [card_eq_one]
-  refine ⟨fun _ => x, ?_⟩
-  ext f
-  simp only [mem_filter, mem_univ, true_and, mem_singleton]
-  constructor
-  · rintro ⟨_, hf⟩
-    funext i
-    rw [Fin.fin_one_eq_zero i, hf]
-  · rintro rfl
-    refine ⟨?_, rfl⟩
-    intro i j hij
-    omega
-
-/-- Prepending x to an array of length n + 1. -/
-def consEmb (n : ℕ) (x : Fin 6) : (Fin (n + 1) → Fin 6) ↪ (Fin (n + 2) → Fin 6) where
-  toFun g := Fin.cons x g
-  inj' g g' h := by simp_all
-
-lemma consEmb_apply (n : ℕ) (x : Fin 6) (g : Fin (n + 1) → Fin 6) :
-    consEmb n x g = Fin.cons x g := rfl
-
-lemma W_succ (n : ℕ) (x : Fin 6) :
-    W (n + 1) x = ∑ y : Fin 6, if adj x y then W n y else 0 := by
-  have e : ((univ : Finset (Fin (n + 2) → Fin 6)).filter (fun f => Valid f ∧ f 0 = x)) =
-      (((univ : Finset (Fin (n + 1) → Fin 6)).filter (fun g => adj x (g 0) ∧ Valid g)).map
-        (consEmb n x)) := by
-    ext f
-    simp only [mem_filter, mem_univ, true_and, mem_map, consEmb_apply]
-    constructor
-    · rintro ⟨hv, h0⟩
-      refine ⟨Fin.tail f, ?_, ?_⟩
-      · rwa [← valid_cons, ← h0, Fin.cons_self_tail]
-      · rw [← h0, Fin.cons_self_tail]
-    · rintro ⟨g, hg, rfl⟩
-      exact ⟨(valid_cons x g).2 hg, by simp⟩
-  unfold W
-  rw [e, card_map]
-  rw [card_eq_sum_card_fiberwise (f := fun g => g 0) (t := univ) (by simp)]
-  refine sum_congr rfl (fun y _ => ?_)
-  split_ifs with hxy
-  · congr 1
-    ext g
-    simp only [mem_filter, mem_univ, true_and]
-    grind
-  · aesop
-
-lemma W_rec (n : ℕ) (x : Fin 6) : W (n + 2) x = 2 * W (n + 1) x + 4 * W n x := by
-  induction n generalizing x with
-  | zero =>
-    rw [W_succ, W_succ]
-    simp only [W_succ, W_zero]
-    revert x
-    decide
-  | succ n ih =>
-    rw [W_succ (n + 2), W_succ (n + 1), W_succ n]
-    rw [mul_sum, mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl (fun y _ => ?_)
-    split_ifs
-    · exact ih y
-    · simp
-
-lemma a_rec (n : ℕ) : a (n + 3) = 2 * a (n + 2) + 4 * a (n + 1) := by
-  rw [a_succ, a_succ, a_succ, mul_sum, mul_sum, ← sum_add_distrib]
-  exact sum_congr rfl (fun x _ => W_rec n x)
-
-lemma a_one : a 1 = 6 := by
-  rw [a_succ]
-  simp [W_zero]
-
-lemma a_two : a 2 = 18 := by rfl
-
-/-- Barker's g.f.: Sum_{n >= 1} a(n) x^n = 6x(1 + x)/(1 - 2x - 4x^2). -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - 2 * X - 4 * X ^ 2) =
-    6 * X * (1 + X) := by
-  set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
-  have e1 : A * (1 - 2 * X - 4 * X ^ 2) = A - A * X ^ 1 * C 2 - A * X ^ 2 * C 4 := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (6 : ℚ⟦X⟧) * X * (1 + X) = X ^ 1 * C 6 + X ^ 2 * C 6 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk]
-  rcases n with _ | _ | _ | n
+lemma recA (k : ℕ) : a (k+3) = 2*a (k+2)+4*a (k+1) := by
+  have h : ∀ r ∈ (univ : Finset R), hrow r → (P (P 1)) r = 2*(P 1) r+4*1 := by decide +kernel
+  simp only [total,step]
+  simp only [count,mul_sum,← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · rename_i hx
+    exact h _ (mem_univ _) (hx.1 _)
   · simp
-  · simp [a_one]
-  · simp [a_one, a_two]
-    norm_num
-  · have h := a_rec n
-    simp only [show ¬ (n + 3 = 0) by omega, 
-      if_false, show 1 ≤ n + 3 by omega,
-      show 2 ≤ n + 3 by omega, if_true, show ¬ (n + 3 = 1) by omega,
-      show ¬ (n + 3 = 2) by omega, show n + 3 - 1 = n + 2 by omega,
-      show n + 3 - 2 = n + 1 by omega]
-    rw [h]
-    push_cast
-    ring
 
-/-- Barker's closed form, for n >= 1. -/
-theorem closed_form : ∀ n : ℕ, 1 ≤ n → (a n : ℝ) =
-    3 * ((1 - Real.sqrt 5) ^ n * (-3 + Real.sqrt 5) + (1 + Real.sqrt 5) ^ n * (3 + Real.sqrt 5)) /
-      (4 * Real.sqrt 5) := by
-  set F : ℕ → ℝ := fun n =>
-    3 * ((1 - Real.sqrt 5) ^ n * (-3 + Real.sqrt 5) + (1 + Real.sqrt 5) ^ n * (3 + Real.sqrt 5)) /
-      (4 * Real.sqrt 5) with hF
-  have F1 : F 1 = 6 := by grind
-  have F2 : F 2 = 18 := by grind
-  have Frec : ∀ n, F (n + 3) = 2 * F (n + 2) + 4 * F (n + 1) := by grind
-  have key : ∀ n, (a (n + 1) : ℝ) = F (n + 1) ∧ (a (n + 2) : ℝ) = F (n + 2) := by
-    intro n
-    induction n with
-    | zero => exact ⟨by rw [a_one, F1]; norm_num, by rw [a_two, F2]; norm_num⟩
-    | succ n ih =>
-      refine ⟨ih.2, ?_⟩
-      rw [show n + 1 + 2 = n + 3 by omega, a_rec, Frec]
-      push_cast
-      rw [ih.1, ih.2]
-  intro n hn
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-  exact (key k).1
+lemma v1 : a 1 = 6 := by simp only [total,base]; decide +kernel
+lemma v2 : a 2 = 18 := by simp only [total,step,base]; decide +kernel
 
-end OMA.S_oeis_a223211
-
-open OMA.S_oeis_a223211 PowerSeries in
-theorem OMA.solution : type_of% @OMA.S_oeis_a223211.main :=
-  ⟨gf, closed_form⟩
+set_option maxHeartbeats 800000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a223211.main := by
+  constructor
+  · ring_nf
+    ext (_|_|_|n) <;>
+      simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,v1,v2] <;> try norm_num
+    have e := congrArg (Nat.cast : ℕ → ℚ) (recA n)
+    push_cast at e
+    linarith
+  · rintro (_|n) h
+    · omega
+    clear h
+    have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    rw [eq_div_iff (by positivity)]
+    induction n using Nat.twoStepInduction with
+    | zero => rw [v1]; push_cast; grind
+    | one => rw [v2]; push_cast; grind
+    | more n h j =>
+      have e := congrArg (Nat.cast : ℕ → ℝ) (recA n)
+      push_cast at e
+      simp only [Nat.add_assoc,Nat.reduceAdd,pow_add] at h j ⊢
+      grind

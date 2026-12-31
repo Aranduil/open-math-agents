@@ -7,6 +7,8 @@ import OMAStatements.S_oeis_a250374
 -- Source: https://github.com/JasonZhu314/open-math-agents/blob/ac8fdf061e23f790efd09545f64c29385f5e3cd0/proofs/oeis-a250082.lean
 -- Source: https://oeis.org/A250374
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/dfc91c14495a3b0eb3560ca247df43c827244542/proofs/oeis-a250374.lean
+
 /-
 A strict gap between the third and fourth order statistics determines a unique
 set of three low positions and their maximum v. This gives (3v²+3v+1)(n-v)^4
@@ -25,25 +27,11 @@ private def block (S : Finset (Fin 7)) (v : Fin (n+1)) :=
 
 private theorem mem_block : x ∈ block S v ↔
     (∀ i ∈ S, x i ≤ v) ∧ (∃ i ∈ S, x i = v) ∧ ∀ i ∉ S, v < x i := by
-  have box (A : Finset (Fin (n+1))) :
-      x ∈ Fintype.piFinset (fun i => if i ∈ S then A else Ioi v) ↔
-      (∀ i ∈ S, x i ∈ A) ∧ ∀ i ∉ S, v < x i := by
-    rw [Fintype.mem_piFinset]
-    constructor
-    · intro h
-      exact ⟨fun i hi => by simpa [hi] using h i, fun i hi => by simpa [hi] using h i⟩
-    · rintro ⟨l, r⟩ i
-      by_cases hi : i ∈ S
-      · simpa [hi] using l i hi
-      · simpa [hi] using r i hi
-  simp only [block, mem_sdiff, box, mem_Iic, mem_Iio]
-  constructor
-  · rintro ⟨⟨l, r⟩, g⟩
-    refine ⟨l, ?_, r⟩
-    by_contra! ne
-    exact g ⟨fun i hi => lt_of_le_of_ne (l i hi) (ne i hi), r⟩
-  · rintro ⟨l, ⟨i, hi, e⟩, r⟩
-    exact ⟨⟨l, r⟩, fun g => (ne_of_lt (g.1 i hi)) e⟩
+  have e (i) (A B : Finset (Fin (n+1))) :
+      x i ∈ (if i ∈ S then A else B) ↔ (i ∈ S → x i ∈ A) ∧ (i ∉ S → x i ∈ B) := by
+    by_cases h : i ∈ S <;> simp [h]
+  simp only [block, mem_sdiff, Fintype.mem_piFinset, e, mem_Iic, mem_Iio, mem_Ioi, forall_and]
+  grind
 
 private theorem unique_gap (hs : S.card = 3) (ht : T.card = 3) (h : x ∈ block S v)
     (l : ∀ i ∈ T, x i ≤ w) (e : ∃ i ∈ T, x i = w) (r : ∀ i ∉ T, w ≤ x i) :
@@ -51,10 +39,8 @@ private theorem unique_gap (hs : S.card = 3) (ht : T.card = 3) (h : x ∈ block 
   obtain ⟨a, ⟨i, hi, ei⟩, b⟩ := mem_block.mp h
   have st : S = T := by
     rcases lt_or_ge v w with d|d
-    · refine eq_of_subset_of_card_le (fun j hj => Classical.byContradiction fun hj' => ?_) (by omega)
-      exact (not_lt_of_ge (r j hj')) ((a j hj).trans_lt d)
-    · refine (eq_of_subset_of_card_le (fun j hj => Classical.byContradiction fun hj' => ?_) (by omega)).symm
-      exact (not_lt_of_ge ((l j hj).trans d)) (b j hj')
+    · exact eq_of_subset_of_card_le (by intro j; grind) (by omega)
+    · exact (eq_of_subset_of_card_le (show T ⊆ S by intro j; grind) (by omega)).symm
   subst T
   obtain ⟨j, hj, ej⟩ := e
   exact ⟨rfl, le_antisymm (ei ▸ l i hi) (ej ▸ a j hj)⟩
@@ -65,27 +51,21 @@ private theorem bad : ¬ good x = true ↔ ∃ S : Finset (Fin 7), S.card = 3 �
     OMA.S_oeis_a250374.get, dif_pos (Fin.isLt _), Fin.eta, mem_powersetCard, subset_univ, true_and]
   constructor
   · intro h
-    obtain ⟨i, _, hi⟩ := (univ : Finset (Fin 7)).exists_min_image x univ_nonempty
-    obtain ⟨j, hj, hj'⟩ := (univ.erase i).exists_min_image x
-      (card_pos.mp (by simp))
-    have ji := (mem_erase.mp hj).1
-    obtain ⟨u, hu, hu'⟩ := ((univ.erase i).erase j).exists_min_image x
-      (card_pos.mp (by simp [ji]))
-    have uj := (mem_erase.mp hu).1
-    have ui := (mem_erase.mp (mem_erase.mp hu).2).1
-    have size : ({i,j,u} : Finset (Fin 7)).card = 3 := by simp [ji.symm, ui.symm, uj.symm]
-    have low (k) (hk : k ∈ ({i,j,u} : Finset (Fin 7))) : x k ≤ x u := by
-      simp at hk
-      rcases hk with rfl|rfl|rfl
-      · exact hi _ (mem_univ _)
-      · exact hj' _ (mem_erase.mp hu).2
-      · exact le_rfl
-    have high (k) (hk : k ∉ ({i,j,u} : Finset (Fin 7))) : x u ≤ x k :=
-      hu' k (mem_erase.mpr ⟨fun e => hk (by simp [e]),
-        mem_erase.mpr ⟨fun e => hk (by simp [e]), mem_univ _⟩⟩)
-    refine ⟨_, size, x u, mem_block.mpr ⟨low, ⟨u, by simp, rfl⟩, fun k hk => ?_⟩⟩
-    exact lt_of_le_of_ne (high k hk) fun e => h ⟨_, size, x u, (x u).isLt,
-      fun t ht => low t ht, ⟨u, by simp, rfl⟩, fun t ht => high t ht, k, hk, congrArg Fin.val e.symm⟩
+    let a : Fin 7 := 2
+    let p := Tuple.sort x
+    let S := (Iic a).map p.toEmbedding
+    have size : S.card = 3 := by simp only [S, card_map, Fin.card_Iic]; rfl
+    have mem (k) (hk : k ≤ a) : p k ∈ S := mem_map.mpr ⟨k, mem_Iic.mpr hk, rfl⟩
+    have low (k) (hk : k ∈ S) : x k ≤ x (p a) := by
+      obtain ⟨l, hl, rfl⟩ := mem_map.mp hk
+      exact Tuple.monotone_sort x (mem_Iic.mp hl)
+    have high (k) (hk : k ∉ S) : x (p a) ≤ x k := by
+      obtain ⟨l, rfl⟩ := p.surjective k
+      exact Tuple.monotone_sort x (le_of_not_ge fun h => hk (mem l h))
+    have ha := mem a le_rfl
+    refine ⟨S, size, _, mem_block.mpr ⟨low, ⟨_, ha, rfl⟩, fun k hk => ?_⟩⟩
+    exact lt_of_le_of_ne (high k hk) fun e => h ⟨_, size, _, (x (p a)).isLt,
+      fun t ht => low t ht, ⟨_, ha, rfl⟩, fun t ht => high t ht, k, hk, congrArg Fin.val e.symm⟩
   · rintro ⟨S, hs, v, hv⟩ ⟨T, ht, u, hu, l, ⟨i, hi, ei⟩, r, j, hj, ej⟩
     obtain ⟨rfl, e⟩ := unique_gap hs ht hv (w := ⟨u,hu⟩) (fun t h => l t h)
       ⟨i, hi, Fin.ext ei⟩ (fun t h => r t h)
@@ -99,16 +79,12 @@ private theorem count_block (hs : S.card = 3) (v : Fin (n+1)) :
     intro x hx
     simp only [box, Fintype.mem_piFinset] at hx ⊢
     intro i
-    by_cases hi : i ∈ S
-    · simpa [hi] using (show x i < v by simpa [hi] using hx i).le
-    · simpa [hi] using hx i
+    specialize hx i; split_ifs at hx ⊢ <;> simp_all only [mem_Iio, mem_Iic] <;> omega
   have size (A) : (box A).card = A.card ^ 3 * (n - v.val)^4 := by
-    dsimp only [box]
-    rw [Fintype.card_piFinset, ← prod_mul_prod_compl S]
-    rw [prod_congr (rfl : S = S) (g := fun _ => A.card) (fun i hi => by simp [hi]),
-      prod_congr (rfl : Sᶜ = Sᶜ) (g := fun _ => n - v.val) (fun i hi => by
-        simp [mem_compl.mp hi, Fin.card_Ioi])]
-    simp [card_compl, hs]
+    simp only [box, Fintype.card_piFinset, apply_ite card, Fin.card_Ioi, prod_ite, prod_const,
+      filter_mem_eq_inter, univ_inter, ← sdiff_eq_filter, ← compl_eq_univ_sdiff, card_compl,
+      hs, card_univ, Fintype.card_fin]
+    rfl
   change (((box (Iic v) \ box (Iio v)).card : ℕ) : ℚ) = _
   rw [card_sdiff_of_subset sub, Nat.cast_sub (card_le_card sub), size, size,
     Fin.card_Iic, Fin.card_Iio]
@@ -138,19 +114,13 @@ private theorem count (n : ℕ) :
   rw [eq, card_biUnion dis, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin] at h
   have q := congrArg (Nat.cast : ℕ → ℚ) h
   rw [Nat.cast_add, Nat.cast_sum, sum_product] at q
-  have e : ∀ S ∈ P, ∀ v : Fin (n+1), ((block S v).card : ℚ) =
-      (3 * (v.val : ℚ)^2 + 3 * (v.val : ℚ) + 1) * ((n : ℚ) - v.val)^4 :=
-    fun S hS => count_block (mem_powersetCard.mp hS).2
   have cp : P.card = 35 := by
     simp only [P, card_powersetCard, card_univ, Fintype.card_fin]
     decide
-  have z : (∑ S ∈ P, ∑ v : Fin (n+1), ((block S v).card : ℚ)) =
-      35 * ∑ v : Fin (n+1), (3 * (v.val : ℚ)^2 + 3 * (v.val : ℚ) + 1) * ((n : ℚ) - v.val)^4 := by
-    rw [sum_congr rfl (fun S hS => sum_congr rfl (fun v _ => e S hS v))]
-    simp [cp]
   dsimp only [B] at q
-  rw [z] at q
-  simpa [a] using q
+  rw [sum_congr (rfl : P = P) (fun S hS => sum_congr rfl
+    (fun v _ => count_block (mem_powersetCard.mp hS).2 v))] at q
+  simpa [a, cp] using q
 
 end
 

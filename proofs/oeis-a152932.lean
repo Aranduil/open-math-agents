@@ -16,26 +16,18 @@ namespace FS1A152932
 
 open OMA.S_oeis_a152932
 
-theorem fibM_nat (k : ℕ) : fibM (k : ℤ) = (Nat.fib k : ℝ) := by
-  rw [fibM, if_neg (show ¬ ((k : ℤ) = -1) by omega), show ((k : ℤ)).toNat = k by omega]
+theorem fibM_nat (k : ℕ) : fibM (k : ℤ) = (Nat.fib k : ℝ) := by rfl
 
 theorem fibM_eq (t : ℤ) (k : ℕ) (h : t = k) : fibM t = (Nat.fib k : ℝ) := by
   rw [h, fibM_nat]
-
-theorem fibM_neg1 : fibM (-1) = 1 := by
-  rw [fibM, if_pos rfl]
 
 theorem hL6 : lucM (2 * 3) = 18 := by
   rw [lucM, fibM_eq (2 * 3 - 1) 5 (by norm_num), fibM_eq (2 * 3 + 1) 7 (by norm_num)]
   norm_num
 
-theorem hF8 : fibM (2 * 3 + 2) = 21 := by
-  rw [fibM_eq (2 * 3 + 2) 8 (by norm_num)]
-  norm_num
+theorem hF8 : fibM (2 * 3 + 2) = 21 := by rfl
 
-theorem hF5 : fibM (3 + 2) = 5 := by
-  rw [fibM_eq (3 + 2) 5 (by norm_num)]
-  norm_num
+theorem hF5 : fibM (3 + 2) = 5 := by rfl
 
 theorem fibC (k : ℕ) : (Nat.fib (k + 2) : ℝ) = (Nat.fib k : ℝ) + (Nat.fib (k + 1) : ℝ) := by
   rw [Nat.fib_add_two, Nat.cast_add]
@@ -46,9 +38,7 @@ theorem fm1 (j : ℕ) : fibM (((j + 1 : ℕ) : ℤ) - 1) = (Nat.fib j : ℝ) :=
 theorem fm2 (j : ℕ) :
     fibM (((j + 1 : ℕ) : ℤ) - 2) = (Nat.fib (j + 1) : ℝ) - (Nat.fib j : ℝ) := by
   rcases Nat.eq_zero_or_pos j with h | h
-  · subst h
-    rw [show (((0 + 1 : ℕ) : ℤ) - 2) = -1 by norm_num, fibM_neg1]
-    norm_num
+  · aesop
   · obtain ⟨i, rfl⟩ : ∃ i, j = i + 1 := ⟨j - 1, by omega⟩
     rw [fibM_eq (((i + 1 + 1 : ℕ) : ℤ) - 2) i (by omega), show i + 1 + 1 = i + 2 by omega, fibC i]
     ring
@@ -93,7 +83,7 @@ theorem key3 (m n : ℤ) (hD : 0 < (dd m n - aa m n) ^ 2 + 4 * bb m n * cc m n) 
 theorem disc_pos (j : ℕ) : 0 < (dd 3 ((j + 1 : ℕ) : ℤ) - aa 3 ((j + 1 : ℕ) : ℤ)) ^ 2 +
     4 * bb 3 ((j + 1 : ℕ) : ℤ) * cc 3 ((j + 1 : ℕ) : ℤ) := by
   rw [hdd, haa, hbb, hcc]
-  have hQ : (0 : ℝ) < (Nat.fib (j + 1) : ℝ) := by exact_mod_cast Nat.fib_pos.mpr (by omega)
+  have hQ : (0 : ℝ) < (Nat.fib (j + 1) : ℝ) := by simp
   have hP : (0 : ℝ) ≤ (Nat.fib j : ℝ) := Nat.cast_nonneg _
   have hb : (0 : ℝ) < 21 * (Nat.fib (j + 1) : ℝ) + 18 * (Nat.fib j : ℝ) := by linarith
   have hc : (0 : ℝ) < 4 * (Nat.fib j : ℝ) + 21 * (Nat.fib (j + 1) : ℝ) := by linarith

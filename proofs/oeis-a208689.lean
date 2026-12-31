@@ -1,251 +1,96 @@
 import OMAStatements.S_oeis_a208689
 
-namespace OMA.A208689Proof
+-- Adapted from the transfer-matrix proof. Prefixing a row moves the
+-- weight on the first two rows forward by one place.
+open OMA.S_oeis_a208689 PowerSeries Finset
 
-open OMA.S_oeis_a208689 Finset PowerSeries
+abbrev R := Fin 3 → Bool
+abbrev good (r : R) := (r 0,r 1,r 2) ∉ [(false, true, true), (true, false, true)]
+abbrev tri (r s t : R) := ∀ j, (r j,s j,t j) ∉ [(false, false, false), (false, false, true)]
 
-private def valid (x : Fin 3 → Bool) : Prop :=
-  Avoids [(false, true, true), (true, false, true)] (x 0) (x 1) (x 2)
+abbrev valid {n : ℕ} (x : Fin n → R) :=
+  (∀ i, good (x i)) ∧ ∀ i : Fin (n-2),
+    tri (x ⟨i,by omega⟩) (x ⟨i+1,by omega⟩) (x ⟨i+2,by omega⟩)
 
-private instance (x : Fin 3 → Bool) : Decidable (valid x) := by
-  unfold valid Avoids
-  infer_instance
+lemma total (n) : a n = ∑ x : Fin n → R, if valid x then 1 else 0 := by
+  have e : {x : Fin 3 → Fin n → Bool // IsCounted n x} ≃ {x : Fin n → R // valid x} := by
+    refine Equiv.subtypeEquiv (Equiv.piComm _) fun x => ?_
+    constructor
+    · exact fun h => ⟨h.2 0 (by decide),fun j i => h.1 i j (by omega)⟩
+    · rintro ⟨u,v⟩
+      refine ⟨fun i j hj => v ⟨j,by omega⟩ i,?_⟩
+      intro i hi
+      obtain rfl : i = 0 := by omega
+      exact u
+  rw [a,Nat.card_congr e,Nat.card_eq_fintype_card,Fintype.card_subtype,card_filter]
 
-private abbrev Col := {x : Fin 3 → Bool // valid x}
+abbrev W {n : ℕ} (x : Fin (n+2) → R) := (∀ i, good (x i)) ∧
+  ∀ i : Fin n, tri (x i.castSucc.castSucc) (x i.succ.castSucc) (x i.succ.succ)
 
-private def edge (x y : Col) : Prop := ∀ i, x.val i = true ∨ y.val i = true
+def count (n : ℕ) (f : R → R → ℕ) :=
+  ∑ x : Fin (n+2) → R, if W x then f (x 0) (x 1) else 0
 
-private instance (x y : Col) : Decidable (edge x y) := by
-  unfold edge
-  infer_instance
+lemma start (n : ℕ) : a (n+2) = count n 1 := by rw [total]; rfl
 
-private theorem avoids_first (x y z : Bool) :
-    Avoids [(false, false, false), (false, false, true)] x y z ↔ x = true ∨ y = true := by
-  unfold Avoids
-  cases x <;> cases y <;> cases z <;> decide
+def P (f : R → R → ℕ) (s t : R) := ∑ r, if good r ∧ tri r s t then f r s else 0
 
-private theorem counted_iff (n : ℕ) (A : Fin 3 → Fin n → Bool) :
-    IsCounted n A ↔ (∀ j : Fin n, valid (fun i => A i j)) ∧
-      ∀ (j : ℕ) (h : j + 2 < n) (i : Fin 3),
-        A i ⟨j, by omega⟩ = true ∨ A i ⟨j + 1, by omega⟩ = true := by
+lemma step (n : ℕ) (f) : count (n+1) f = count n (P f) := by
+  unfold count
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  have e (r : R) : W (Fin.cons r x : Fin (n+3) → R) ↔ (good r ∧ tri r (x 0) (x 1)) ∧ W x := by
+    simp only [W, Fin.forall_fin_succ (n:=n+2), Fin.forall_fin_succ (n:=n),
+      Fin.cons_zero,Fin.castSucc_zero,← Fin.succ_castSucc,Fin.cons_succ,Fin.succ_zero_eq_one]
+    exact and_and_and_comm
+  change (∑ r, if W (Fin.cons r x : Fin (n+3) → R) then f r (x 0) else 0) = _
+  by_cases h : W x
+  · simp only [e,iff_true_intro h,and_true,if_true,P]
+  · simp only [e,h,and_false,if_false,sum_const_zero]
+
+lemma v1 : a 1 = 6 := by rw [total]; decide +kernel
+lemma v2 : a 2 = 36 := by simp only [start]; decide +kernel
+lemma v3 : a 3 = 78 := by simp only [start,step]; decide +kernel
+lemma v4 : a 4 = 282 := by simp only [start,step]; decide +kernel
+
+lemma recA (k : ℕ) : a (k+5)+3*a (k+2) = 2*a (k+4)+4*a (k+3) := by
+  have h : ∀ u ∈ (univ : Finset R), ∀ v ∈ (univ : Finset R), good u → good v → (P (P (P (1 : R → R → ℕ)))) u v+3*(1 : R → R → ℕ) u v = 2*(P (P (1 : R → R → ℕ))) u v+4*(P (1 : R → R → ℕ)) u v := by decide +kernel
+  simp only [start,step]
+  simp only [count,mul_sum,← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · rename_i hx
+    exact h _ (mem_univ _) _ (mem_univ _) (hx.1 0) (hx.1 1)
+  · simp
+
+lemma rel (k : ℕ) : a (k+4)+3*a (k+1) = 2*a (k+3)+4*a (k+2) := by
+  cases k with
+  | zero => norm_num [v1,v2,v3,v4]
+  | succ k => exact recA k
+
+set_option maxHeartbeats 1000000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a208689.main := by
   constructor
-  · rintro ⟨hh, hv⟩
-    exact ⟨fun j => hv 0 (by decide) j, fun j hj i => (avoids_first ..).1 (hh i j hj)⟩
-  · rintro ⟨hv, hh⟩
-    refine ⟨fun i j hj => (avoids_first ..).2 (hh j hj i), ?_⟩
-    intro i hi j
-    have hz : i = 0 := by omega
-    subst i
-    exact hv j
-
-private abbrev Arr (n : ℕ) := {A : Fin 3 → Fin n → Bool // IsCounted n A}
-
-private def column {n : ℕ} (A : Arr n) (j : Fin n) : Col :=
-  ⟨fun i => A.val i j, (counted_iff n A.val).1 A.2 |>.1 j⟩
-
-private def path {n : ℕ} (w : Fin (n + 1) → Col) : Prop :=
-  ∀ i : Fin n, edge (w i.castSucc) (w i.succ)
-
-private instance {n : ℕ} (w : Fin (n + 1) → Col) : Decidable (path w) := by
-  unfold path
-  infer_instance
-
-private abbrev Word (n : ℕ) := {w : Fin (n + 1) → Col // path w}
-
-/-- The final column is unrestricted by the horizontal condition. -/
-private def extract (n : ℕ) : Arr (n + 2) ≃ Word n × Col where
-  toFun A := (⟨fun j => column A j.castSucc, fun j =>
-    (counted_iff _ _).1 A.2 |>.2 j.val (by have := j.isLt; omega)⟩, column A (Fin.last _))
-  invFun p := by
-    let w : Fin (n + 2) → Col := Fin.snoc p.1.val p.2
-    refine ⟨fun i j => (w j).val i, (counted_iff _ _).2 ⟨fun j => (w j).2, ?_⟩⟩
-    intro j hj i
-    let t : Fin n := ⟨j, by omega⟩
-    change (w t.castSucc.castSucc).val i = true ∨ (w t.succ.castSucc).val i = true
-    simpa only [w, Fin.snoc_castSucc] using p.1.2 t i
-  left_inv A := by
-    apply Subtype.ext
-    funext i j
-    refine Fin.lastCases ?_ (fun k => ?_) j
-    · simp [column]
-    · simp [column]
-  right_inv p := by
-    apply Prod.ext
-    · apply Subtype.ext
-      funext j
-      apply Subtype.ext
-      simp [column]
-    · apply Subtype.ext
-      simp [column]
-
-private theorem col_card : Fintype.card Col = 6 := by decide +kernel
-
-private theorem one_column : a 1 = 6 := by
-  let e : Arr 1 ≃ Col := {
-    toFun := fun A => column A 0
-    invFun := fun x => ⟨fun i _ => x.val i, (counted_iff _ _).2
-      ⟨fun _ => x.2, fun j hj => by omega⟩⟩
-    left_inv := fun A => Subtype.ext (funext fun i => funext fun j => by
-      have hj : j = 0 := Subsingleton.elim _ _
-      subst j
-      rfl)
-    right_inv := fun _ => rfl }
-  rw [a, Nat.card_congr e, Nat.card_eq_fintype_card, col_card]
-
-private abbrev cons {n : ℕ} (u : Col) (w : Fin n → Col) : Fin (n + 1) → Col :=
-  @Fin.cons n (fun _ ↦ Col) u w
-
-private theorem path_cons {n : ℕ} (x y : Col) (w : Fin n → Col) :
-    path (cons x (cons y w)) ↔ edge x y ∧ path (cons y w) := by
-  unfold path
-  rw [Fin.forall_fin_succ]
-  have hcast (i : Fin n) : i.succ.castSucc = i.castSucc.succ := Fin.ext rfl
-  simp [cons, hcast]
-
-private def step (f : Col → ℤ) (u : Col) : ℤ := ∑ v, if edge u v then f v else 0
-
-private def weight : ℕ → Col → ℤ
-  | 0, _ => 1
-  | n + 1, u => step (weight n) u
-
-private theorem weight_count (n : ℕ) (u : Col) :
-    (∑ w : Fin n → Col, (if path (cons u w) then 1 else 0 : ℤ)) = weight n u := by
-  induction n generalizing u with
-  | zero => simp [path, weight]
-  | succ n ih =>
-    let e := Fin.consEquiv (fun _ : Fin (n + 1) ↦ Col)
-    have hs :
-        (∑ w : Fin (n + 1) → Col, (if path (cons u w) then 1 else 0 : ℤ)) =
-          ∑ p : Col × (Fin n → Col), (if path (cons u (cons p.1 p.2)) then 1 else 0 : ℤ) :=
-      (Fintype.sum_equiv e _ _ fun p ↦ rfl).symm
-    rw [hs, Fintype.sum_prod_type, weight, step]
-    apply sum_congr rfl
-    intro v _
-    simp only [path_cons]
-    by_cases h : edge u v
-    · simpa only [h, true_and, if_true] using ih v
-    · simp only [h, false_and, if_false, sum_const_zero]
-
-private theorem count_formula (n : ℕ) : (a (n + 2) : ℤ) = 6 * ∑ u : Col, weight n u := by
-  have h := Nat.card_congr (extract n)
-  change a (n + 2) = _ at h
-  rw [Nat.card_prod, Nat.card_eq_fintype_card, Nat.card_eq_fintype_card, col_card, Fintype.card_subtype] at h
-  have ht : (a (n + 2) : ℤ) = (((univ : Finset (Fin (n + 1) → Col)).filter path).card : ℤ) * 6 := by
-    exact_mod_cast h
-  rw [ht, ← Finset.sum_boole path univ, mul_comm]
-  congr 1
-  let e := Fin.consEquiv (fun _ : Fin (n + 1) ↦ Col)
-  rw [← Fintype.sum_equiv e (fun p => if path (cons p.1 p.2) then (1 : ℤ) else 0) _ (fun _ => rfl),
-    Fintype.sum_prod_type]
-  exact sum_congr rfl (fun u _ => weight_count n u)
-
-private theorem weight_relation (n : ℕ) (u : Col) :
-    weight (n+3) u = 2 * weight (n+2) u + 4 * weight (n+1) u - 3 * weight n u := by
-  induction n generalizing u with
-  | zero =>
-    have h : ∀ v : Col, weight 3 v = 2 * weight 2 v + 4 * weight 1 v - 3 * weight 0 v := by
-      decide +kernel
-    exact h u
-  | succ n ih =>
-    change step (weight (n+3)) u = 2 * step (weight (n+2)) u +
-      4 * step (weight (n+1)) u - 3 * step (weight n) u
-    simp only [step, mul_sum, ← sum_add_distrib, ← sum_sub_distrib]
-    apply sum_congr rfl
-    intro v _
-    split_ifs
-    · exact ih v
-    · ring
-
-private lemma initial :
-    a 1 = 6 ∧ (a 2 : ℤ) = 36 ∧ (a 3 : ℤ) = 78 ∧ (a 4 : ℤ) = 282 := by
-  rw [one_column, count_formula 0, count_formula 1, count_formula 2]
-  decide +kernel
-
-private theorem recZ (n : ℕ) (hn : 4 ≤ n) :
-    (a n : ℤ) = 2*a (n-1) + 4*a (n-2) - 3*a (n-3) := by
-  by_cases h : n = 4
-  · subst n
-    norm_num [initial.1, initial.2.1, initial.2.2.1, initial.2.2.2]
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n-5, by omega⟩
-  rw [show k + 5 - 1 = (k+2)+2 by omega, show k+5-2=(k+1)+2 by omega,
-    show k+5-3=k+2 by omega, count_formula (k+3), count_formula (k+2),
-    count_formula (k+1), count_formula k]
-  have hs := sum_congr rfl (fun u (_ : u ∈ (univ : Finset Col)) => weight_relation k u)
-  simp only [sum_add_distrib, sum_sub_distrib, ← mul_sum] at hs
-  linarith
-
-private lemma gf :
-    (PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) *
-        ((1 - 3 * X) * (1 + X - X ^ 2)) =
-      6 * X * (1 + 4 * X - 3 * X ^ 2)) := by
-  have v2 : a 2 = 36 := by exact_mod_cast initial.2.1
-  have v3 : a 3 = 78 := by exact_mod_cast initial.2.2.1
-  ring_nf
-  ext (_ | _ | _ | _ | j) <;>
-    simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
-      coeff_X, one_column, v2, v3] <;> try norm_num
-  have h := recZ (j + 4) (by omega)
-  qify at h
-  simp only [Nat.reduceSubDiff] at h
-  linarith
-
-private noncomputable def alpha : ℝ := (-1 + Real.sqrt 5) / 2
-private noncomputable def beta : ℝ := (-1 - Real.sqrt 5) / 2
-
-private noncomputable def closed (n : ℕ) : ℝ :=
-  (180 * 3 ^ n + (75 - 27 * Real.sqrt 5) * alpha ^ n +
-    3 * (25 + 9 * Real.sqrt 5) * beta ^ n) / 55
-
-private theorem expr_eq (n : ℕ) :
-    (2 : ℝ) ^ (-(n : ℤ)) * (5 * 6 ^ (2 + n) +
-      (75 - 27 * Real.sqrt 5) * (-1 + Real.sqrt 5) ^ n +
-      3 * (-1 - Real.sqrt 5) ^ n * (25 + 9 * Real.sqrt 5)) / 55 = closed n := by
-  rw [zpow_neg, zpow_natCast]
-  unfold closed alpha beta
-  rw [div_pow, div_pow, pow_add, show (6 : ℝ) = 2 * 3 by norm_num, mul_pow]
-  field_simp
-  simp only [mul_pow]
-  ring
-
-private theorem power_rec (x : ℝ) (hx : x^3-2*x^2-4*x+3=0) (k : ℕ) :
-    x ^ (k + 3) = 2*x^(k+2) + 4*x^(k+1) - 3*x^k := by
-  simp only [pow_add, pow_one]
-  linear_combination x^k * hx
-
-private theorem closed_rec (n : ℕ) (hn : 4 ≤ n) :
-    closed n = 2*closed (n-1) + 4*closed (n-2) - 3*closed (n-3) := by
-  have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)
-  have ha : alpha^2 + alpha - 1 = 0 := by unfold alpha; nlinarith [hs]
-  have hb : beta^2 + beta - 1 = 0 := by unfold beta; nlinarith [hs]
-  have har : alpha^3-2*alpha^2-4*alpha+3=0 := by linear_combination (alpha-3)*ha
-  have hbr : beta^3-2*beta^2-4*beta+3=0 := by linear_combination (beta-3)*hb
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n-3, by omega⟩
-  rw [show k+3-1=k+2 by omega, show k+3-2=k+1 by omega, show k+3-3=k by omega]
-  unfold closed
-  rw [power_rec 3 (by norm_num) k, power_rec alpha har k, power_rec beta hbr k]
-  ring
-
-private theorem closed_count (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = closed n := by
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    by_cases h : 4 ≤ n
-    · have hr : (a n : ℝ) = 2*a (n-1) + 4*a (n-2) - 3*a (n-3) := by
-        exact_mod_cast recZ n h
-      rw [hr, closed_rec n h, ih (n-1) (by omega) (by omega),
-        ih (n-2) (by omega) (by omega), ih (n-3) (by omega) (by omega)]
-    · have hs := Real.sq_sqrt (by norm_num : (0 : ℝ) ≤ 5)
-      have hfour : Real.sqrt 5 ^ 4 = 25 := by
-        calc Real.sqrt 5 ^ 4 = (Real.sqrt 5 ^ 2) ^ 2 := by ring
-          _ = 25 := by rw [hs]; norm_num
-      have v2 : a 2 = 36 := by exact_mod_cast initial.2.1
-      have v3 : a 3 = 78 := by exact_mod_cast initial.2.2.1
-      interval_cases n <;> norm_num [one_column, v2, v3, closed, alpha, beta] <;> nlinarith [hs, hfour]
-
-theorem result : type_of% @OMA.S_oeis_a208689.main := by
-  refine ⟨gf, fun n hn => ?_⟩
-  rw [expr_eq]
-  exact closed_count n hn
-
-end OMA.A208689Proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a208689.main := OMA.A208689Proof.result
+  · ring_nf
+    ext (_|_|_|_|k) <;> simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,v1,v2,v3] <;> try norm_num
+    have e := congrArg (Nat.cast : ℕ → ℚ) (rel k)
+    push_cast at e
+    linarith
+  · rintro (_|n) h
+    · omega
+    clear h
+    rw [zpow_neg,zpow_natCast]
+    field_simp
+    have hs : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      rcases n with _|_|_|k
+      · rw [v1]; push_cast; grind
+      · rw [v2]; push_cast; grind
+      · rw [v3]; push_cast; grind
+      have e := congrArg (Nat.cast : ℕ → ℝ) (rel k)
+      push_cast at e
+      have j := ih k (by omega)
+      have h := ih (k+1) (by omega)
+      have t := ih (k+2) (by omega)
+      simp only [Nat.add_assoc,Nat.reduceAdd,pow_add] at j h t ⊢
+      grind

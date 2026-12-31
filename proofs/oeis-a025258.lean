@@ -1,21 +1,23 @@
 import OMAStatements.S_oeis_a025258
-import Mathlib
 
 open PowerSeries Finset
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a025258.main := by
-  rintro a b c d h (_|_|_|_|_|_|m) _
-  repeat omega
-  let B := mk (a <| · + 1)
-  have H : ∀ n, a (n + 4) = ∑ x ∈ range (n + 1), a (x + 1) * a (n + 2 - x + 1) := fun n => by
-    rw [h _ le_add_self]
-    apply sum_nbij' (· - 1) (· + 1) <;> grind
-  have w : X * (X * (B * B)) = X * (B + X * (B - X * B)) - (X + X * (X * X - X)) := by
-    ext n
-    match n with
-    | 0 | 1 | 2 | 3 | n + 4 => simp [B, H, b, c, d, coeff_mul _ B B, Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ, coeff_X] <;> ring
-  have g := congrArg (d⁄dX ℚ) w
-  simp at g
-  set D := d⁄dX ℚ B
-  have E := congrArg (coeff (m + 5)) (by linear_combination (2 * X * B + X ^ 2 - 1 - X) * g - (4 * B + 4 * X * D + 4 * X - 2) * w : B + X * (D + X * (X * (3 • B + 3 • D + X * (X * D - B - 6 • D)) - 2 • D) - B) = 1 + 6 • X ^ 2 + X ^ 4 - 3 • X - X ^ 3)
-  simp [B, D, coeff_derivative, coeff_X, coeff_X_pow, -nsmul_eq_mul] at E ⊢
-  linear_combination -E
+  rintro a _ _ _ _ (_ | _ | _ | _ | _ | _ | m) _
+  repeat lia
+  -- Remove the unconstrained constant term before taking the convolution.
+  let A := mk a - C (a 0)
+  have e n : range (n + 5) = {0, n + 2, n + 3, n + 4} ∪ Icc 1 (n + 1) := by grind
+  have W : A * A = A + X * (A - X * A) - (X + X * (X * X - X)) := by
+    ext (_ | _ | _ | _ | n) <;>
+      simp [A, sub_mul, mul_sub, coeff_mul _ (mk a) (mk a),
+        Nat.sum_antidiagonal_eq_sum_range_succ_mk, sum_range_succ, coeff_X, -nsmul_eq_mul, *] <;> ring
+  -- Eliminate the quadratic term from the differentiated series equation.
+  have H := congrArg (d⁄dX ℚ) W
+  simp [-nsmul_eq_mul] at H
+  set D := d⁄dX ℚ A
+  have E : D + A + X * (X * (3 • D + 9 • A + X * (X * D - 2 • A - 6 • D)) - 2 • D - 3 • A) =
+      1 + 6 • X ^ 2 + X ^ 4 - 3 • X - X ^ 3 := by grind
+  apply_fun coeff (m + 5) at E
+  simp [D, A, coeff_derivative, coeff_X, -nsmul_eq_mul] at E
+  grind

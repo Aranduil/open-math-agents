@@ -12,10 +12,6 @@ lemma c (L : ℕ) : corner L = ((L + 1) ^ 2 / 4, if L % 4 % 3 = 0 then -((L + 1)
     · push_cast
       split_ifs <;> simp <;> omega
 
-lemma g (r j c : ℕ) : ((4 * r + j) * (4 * r + j + c)).gcd 4 = (j * (j + c)).gcd 4 := by
-  rw [show (4 * r + j) * (4 * r + j + c) = 4 * (r * (4 * r + 2 * j + c)) + j * (j + c) by ring]
-  simp
-
 theorem OMA.solution : type_of% @OMA.S_oeis_a182868.main := λ f j r ↦ by
   let k := 4 * r + j + ![0, 1, 0, 2] f
   refine ⟨⟨k - 1, (k + 1) / 4, ?_⟩, k - 1, ![r + 1 + j / 3, r + 1, r + j / 3, r + j / 3] f, ?_⟩ <;>
@@ -23,5 +19,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a182868.main := λ f j r ↦ by
   all_goals
     first
     | decide +revert
-    | simp only [k, row, g, c, legLength, dir]
+    | simp only [k, row, c, legLength, dir]
+      rw [Nat.gcd_comm, Nat.gcd_rec, Nat.mul_mod]
+      simp only [Nat.add_assoc, Nat.mul_add_mod]
       fin_cases f <;> fin_cases j <;> simp [site, axis, center, fixedSite, stride] <;> ring_nf <;> grind

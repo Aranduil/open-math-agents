@@ -251,111 +251,14 @@ def PP (A : ℕ) : Prop :=
 -- Short divisors of the common factor 3 * 5^min(i,2) * x * k.
 def choices : List ℕ := [2145,2805,3135,3795,4785,5115,6105,3315,3705,4485,5655,6045,4845,5865,7395,6555,10725,14025,15675,18975,23925,25575,30525,33825,35475,38775,43725,48675,16575,18525,22425,28275,30225,36075,39975,41925,45825,24225,29325,36975,39525,47175,52275,32775,41325,44175,52725,50025,53475,67425]
 
+def below210 := (List.range 209).map Nat.succ
+def short (w : ℕ) := below210.filter (λ d ↦ w % d == 0)
+
+-- Bit b records whether the divisors processed so far can sum to b.
+-- The kernel checks the small_table certificate using the resulting list.
 def O (w : ℕ) : List ℕ :=
-  if w = 2145 then [2,7,10] else
-  if w = 2805 then [2,7,10,13] else
-  if w = 3135 then [2,7,10,13] else
-  if w = 3795 then [2,7,10,13,22,25] else
-  if w = 4785 then [2,7,10,13,22,25,28] else
-  if w = 5115 then [2,7,10,13,22,25,28,77] else
-  if w = 6105 then [2,7,10,13,22,25,28,77,80,83] else
-  if w = 3315 then [2,7,10,11,12,27] else
-  if w = 3705 then [2,7,10,11,12,26,30,46,49] else
-  if w = 4485 then [2,7,10,11,12,25,30,35,49,50,64] else
-  if w = 5655 then [2,7,10,11,12,25,26,27,41,64] else
-  if w = 6045 then [2,7,10,11,12,25,26,27,30,38,41,77,95,131,134] else
-  if w = 4845 then [2,7,10,11,12,13,14,29,30,31,46,47,48,49,50,53,64] else
-  if w = 5865 then [2,7,10,11,12,13,14,30,34,50,53,62,65,81] else
-  if w = 7395 then [2,7,10,11,12,13,14,27,28,31,39,42,43,58,63,78,79,82] else
-  if w = 6555 then [2,7,10,11,12,13,14,17,30,33,36,49,52,53,54,55,56,59,64,67,68,71,125,128] else
-  if w = 10725 then [2,7,10] else
-  if w = 14025 then [2,7,10,13] else
-  if w = 15675 then [2,7,10,13] else
-  if w = 18975 then [2,7,10,13,22] else
-  if w = 23925 then [2,7,10,13,22] else
-  if w = 25575 then [2,7,10,13,22] else
-  if w = 30525 then [2,7,10,13,22] else
-  if w = 33825 then [2,7,10,13,22] else
-  if w = 35475 then [2,7,10,13,22] else
-  if w = 38775 then [2,7,10,13,22] else
-  if w = 43725 then [2,7,10,13,22] else
-  if w = 48675 then [2,7,10,13,22] else
-  if w = 16575 then [2,7,10,11,12,27] else
-  if w = 18525 then [2,7,10,11,12] else
-  if w = 22425 then [2,7,10,11,12,35,50] else
-  if w = 28275 then [2,7,10,11,12,27] else
-  if w = 30225 then [2,7,10,11,12,27] else
-  if w = 36075 then [2,7,10,11,12,27,35] else
-  if w = 39975 then [2,7,10,11,12,27,35,51] else
-  if w = 41925 then [2,7,10,11,12,27,35,50] else
-  if w = 45825 then [2,7,10,11,12,27,35] else
-  if w = 24225 then [2,7,10,11,12,13,14] else
-  if w = 29325 then [2,7,10,11,12,13,14] else
-  if w = 36975 then [2,7,10,11,12,13,14,27,39] else
-  if w = 39525 then [2,7,10,11,12,13,14,27] else
-  if w = 47175 then [2,7,10,11,12,13,14,27,39,64] else
-  if w = 52275 then [2,7,10,11,12,13,14,27,39,53] else
-  if w = 32775 then [2,7,10,11,12,13,14,17,36,55] else
-  if w = 41325 then [2,7,10,11,12,13,14,17,36] else
-  if w = 44175 then [2,7,10,11,12,13,14,17] else
-  if w = 52725 then [2,7,10,11,12,13,14,17,32,36,51,54,69] else
-  if w = 50025 then [2,7,10,11,12,13,14,17,22,36,65] else
-  if w = 53475 then [2,7,10,11,12,13,14,17,22,86] else
-  [2,7,10,11,12,13,14,17,22,27,42,67,82]
-
-def short (w : ℕ) : List ℕ :=
-  if w = 2145 then [1,3,5,11,13,15,33,39,55,65,143,165,195] else
-  if w = 2805 then [1,3,5,11,15,17,33,51,55,85,165,187] else
-  if w = 3135 then [1,3,5,11,15,19,33,55,57,95,165,209] else
-  if w = 3795 then [1,3,5,11,15,23,33,55,69,115,165] else
-  if w = 4785 then [1,3,5,11,15,29,33,55,87,145,165] else
-  if w = 5115 then [1,3,5,11,15,31,33,55,93,155,165] else
-  if w = 6105 then [1,3,5,11,15,33,37,55,111,165,185] else
-  if w = 3315 then [1,3,5,13,15,17,39,51,65,85,195] else
-  if w = 3705 then [1,3,5,13,15,19,39,57,65,95,195] else
-  if w = 4485 then [1,3,5,13,15,23,39,65,69,115,195] else
-  if w = 5655 then [1,3,5,13,15,29,39,65,87,145,195] else
-  if w = 6045 then [1,3,5,13,15,31,39,65,93,155,195] else
-  if w = 4845 then [1,3,5,15,17,19,51,57,85,95] else
-  if w = 5865 then [1,3,5,15,17,23,51,69,85,115] else
-  if w = 7395 then [1,3,5,15,17,29,51,85,87,145] else
-  if w = 6555 then [1,3,5,15,19,23,57,69,95,115] else
-  if w = 10725 then [1,3,5,11,13,15,25,33,39,55,65,75,143,165,195] else
-  if w = 14025 then [1,3,5,11,15,17,25,33,51,55,75,85,165,187] else
-  if w = 15675 then [1,3,5,11,15,19,25,33,55,57,75,95,165,209] else
-  if w = 18975 then [1,3,5,11,15,23,25,33,55,69,75,115,165] else
-  if w = 23925 then [1,3,5,11,15,25,29,33,55,75,87,145,165] else
-  if w = 25575 then [1,3,5,11,15,25,31,33,55,75,93,155,165] else
-  if w = 30525 then [1,3,5,11,15,25,33,37,55,75,111,165,185] else
-  if w = 33825 then [1,3,5,11,15,25,33,41,55,75,123,165,205] else
-  if w = 35475 then [1,3,5,11,15,25,33,43,55,75,129,165] else
-  if w = 38775 then [1,3,5,11,15,25,33,47,55,75,141,165] else
-  if w = 43725 then [1,3,5,11,15,25,33,53,55,75,159,165] else
-  if w = 48675 then [1,3,5,11,15,25,33,55,59,75,165,177] else
-  if w = 16575 then [1,3,5,13,15,17,25,39,51,65,75,85,195] else
-  if w = 18525 then [1,3,5,13,15,19,25,39,57,65,75,95,195] else
-  if w = 22425 then [1,3,5,13,15,23,25,39,65,69,75,115,195] else
-  if w = 28275 then [1,3,5,13,15,25,29,39,65,75,87,145,195] else
-  if w = 30225 then [1,3,5,13,15,25,31,39,65,75,93,155,195] else
-  if w = 36075 then [1,3,5,13,15,25,37,39,65,75,111,185,195] else
-  if w = 39975 then [1,3,5,13,15,25,39,41,65,75,123,195,205] else
-  if w = 41925 then [1,3,5,13,15,25,39,43,65,75,129,195] else
-  if w = 45825 then [1,3,5,13,15,25,39,47,65,75,141,195] else
-  if w = 24225 then [1,3,5,15,17,19,25,51,57,75,85,95] else
-  if w = 29325 then [1,3,5,15,17,23,25,51,69,75,85,115] else
-  if w = 36975 then [1,3,5,15,17,25,29,51,75,85,87,145] else
-  if w = 39525 then [1,3,5,15,17,25,31,51,75,85,93,155] else
-  if w = 47175 then [1,3,5,15,17,25,37,51,75,85,111,185] else
-  if w = 52275 then [1,3,5,15,17,25,41,51,75,85,123,205] else
-  if w = 32775 then [1,3,5,15,19,23,25,57,69,75,95,115] else
-  if w = 41325 then [1,3,5,15,19,25,29,57,75,87,95,145] else
-  if w = 44175 then [1,3,5,15,19,25,31,57,75,93,95,155] else
-  if w = 52725 then [1,3,5,15,19,25,37,57,75,95,111,185] else
-  if w = 50025 then [1,3,5,15,23,25,29,69,75,87,115,145] else
-  if w = 53475 then [1,3,5,15,23,25,31,69,75,93,115,155] else
-  [1,3,5,15,25,29,31,75,87,93,145,155]
-
-def anchor (w : ℕ) : ℕ := w
+  let bits := (short w).foldl (λ z d ↦ z ||| (z <<< d)) (1 : ℕ)
+  below210.filter (λ b ↦ (bits >>> b) % 2 == 0)
 
 def bad (w b : ℕ) : Bool := (O w).contains b
 
@@ -364,7 +267,7 @@ def shf (w b : ℕ) : ℕ :=
 
 def smallOK (w : ℕ) : Bool :=
   decide (short w).Nodup &&
-    (short w).all (λ d ↦ decide (anchor w % d = 0 ∧ d < 1287)) &&
+    (short w).all (λ d ↦ decide (w % d = 0 ∧ d < 1287)) &&
     (List.range 210).all (λ b ↦ if bad w b then
       decide (bad w (b-shf w b) = false ∧ shf w b ≤ b ∧ shf w b ≤ 5)
     else ctB [(b,b)] (ssI (short w)))
@@ -378,7 +281,7 @@ lemma small_table : choices.all smallOK = true := by
   rcases hw with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide +kernel
 
 lemma small_row (hw : w ∈ choices) :
-    ((short w).Nodup ∧ ∀ d ∈ short w, anchor w % d = 0 ∧ d < 1287) ∧
+    ((short w).Nodup ∧ ∀ d ∈ short w, w % d = 0 ∧ d < 1287) ∧
     ∀ b < 210, (if bad w b then
       decide (bad w (b-shf w b) = false ∧ shf w b ≤ b ∧ shf w b ≤ 5)
     else ctB [(b,b)] (ssI (short w))) = true := by
@@ -390,7 +293,7 @@ lemma shift_ok (hw : w ∈ choices) (b : ℕ) (hb : b < 210) (hh : bad w b = tru
     bad w (b - shf w b) = false ∧ shf w b ≤ b ∧ shf w b ≤ 5 := by
   simpa only [hh, if_true, dT] using (small_row hw).2 b hb
 
-lemma small_rep {w B b : ℕ} (hw : w ∈ choices) (hP0 : anchor w ∣ B) (hB : 1287 ≤ B)
+lemma small_rep {w B b : ℕ} (hw : w ∈ choices) (hP0 : w ∣ B) (hB : 1287 ≤ B)
     (hb : b < 210) (hbad : bad w b = false) :
     ∃ V ⊆ (pD B), ∑ d ∈ V, d = b := by
   obtain ⟨⟨hnd,hd⟩,ht⟩ := small_row hw
@@ -403,7 +306,7 @@ lemma small_rep {w B b : ℕ} (hw : w ∈ choices) (hP0 : anchor w ∣ B) (hB : 
   exact vct (validIvs_sub hsub (vss _ hnd))
     h0 _ (List.mem_singleton_self _) b le_rfl le_rfl
 
-lemma half_core (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : anchor w ∣ A) (hq : pN q) (hqA : ¬ q ∣ A)
+lemma half_core (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : w ∣ A) (hq : pN q) (hqA : ¬ q ∣ A)
     (hAB : A ∣ B) (hAleB : A ≤ B) (hPA : PP A) (hPB : PP B)
     (h1 : 6 * q + 419 + A ≤ σ A)
     (h2 : σ A + 420 * q + q * A ≤ q * σ A)
@@ -437,7 +340,7 @@ lemma half_core (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : anchor w ∣ A) (h
     (hU.trans Nat.properDivisors_subset_divisors) hVs
   exact ⟨W, hW, by rw [hWs,hUs,hVsum]; omega⟩
 
-lemma step (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : anchor w ∣ A) (hq : pN q) (hqA : ¬ q ∣ A) (hP : PP A)
+lemma step (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : w ∣ A) (hq : pN q) (hqA : ¬ q ∣ A) (hP : PP A)
     (h1 : 6 * q + 419 + A ≤ σ A)
     (h2 : σ A + 420 * q + q * A ≤ q * σ A) :
     ∀ j, PP (A * q ^ j) := by
@@ -482,7 +385,7 @@ lemma step (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : anchor w ∣ A) (hq : p
 
 /- ### Growing the base: the condition h2 comes from the ratio sigma(A)/A >= 1620/1000 -/
 
-lemma grow' (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : anchor w ∣ A) (hP : PP A)
+lemma grow' (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : w ∣ A) (hP : PP A)
     (hr : 1620 * A ≤ 1000 * σ A)
     (hq : pN q) (hqA : ¬ q ∣ A) (hlo : 13 ≤ q)
     (h1 : 6 * q + 419 + A ≤ σ A) (e : ℕ) :
@@ -502,7 +405,7 @@ lemma grow' (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : anchor w ∣ A) (hP : 
     _ ≤ (1000 * σ A) * ψ q e := mL _ (ψlb q e)
     _ = 1000 * (σ A * ψ q e) := by ring
 
-lemma grow (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : anchor w ∣ A) (hP : PP A)
+lemma grow (hw : w ∈ choices) (hA : 1287 ≤ A) (hP0 : w ∣ A) (hP : PP A)
     (hr : 1620 * A ≤ 1000 * σ A)
     (hq : pN q) (hqA : ¬ q ∣ A) (hlo : 13 ≤ q) (hs : 10 * q + 720 ≤ A) (e : ℕ) :
     PP (A * q ^ e) ∧ 1620 * (A * q ^ e) ≤ 1000 * σ (A * q ^ e) :=
@@ -616,7 +519,7 @@ lemma ndP {q p e : ℕ} (hq : pN q) (hp : pN p) (hne : q ≠ p := by omega) : ¬
 structure Covered (w A S : ℕ) : Prop where
   lower : 1287 ≤ A
   member : w ∈ choices
-  factor : anchor w ∣ A
+  factor : w ∣ A
   total : σ A = S
   interval : PP A
   ratio : 1620 * A ≤ 1000 * σ A
@@ -629,7 +532,7 @@ lemma extend (h : Covered w A S) (hp : pN p)
     ?_, hs.1, hs.2⟩
   rw [sMP hp hnd e, h.total]
 
-lemma small_gap (hc : w ∈ choices) (hn : 1287 ≤ n) (hd : anchor w ∣ n) (hw : n.Weird)
+lemma small_gap (hc : w ∈ choices) (hn : 1287 ≤ n) (hd : w ∣ n) (hw : n.Weird)
     (hPP : PP n)  :
     ∃ t ∈ O w, σ n = 2 * n + t := by
   have ha : n < ∑ d ∈ (pD n), d := hw.1
@@ -1839,9 +1742,9 @@ lemma single_ratio (hx0 : 11 ≤ x) (hk0 : x+2 ≤ k)
       _ ≤ _ := by convert mR P ht using 1 <;> ring
   exact ltM hh
 
-lemma holes_pos (hw : w ∈ choices) (ht : t ∈ O w) : 0 < t := by
-  have h : choices.all (λ x ↦ (O x).all (λ d ↦ decide (0 < d))) = true := by decide +kernel
-  exact ofT (lT.mp (lT.mp h w hw) t ht)
+lemma holes_pos (ht : t ∈ O w) : 0 < t := by
+  obtain ⟨x, _, rfl⟩ := List.mem_map.mp (List.mem_filter.mp ht).1
+  exact Nat.succ_pos x
 
 set_option maxHeartbeats 2200000 in
 lemma choose (p q : ℕ)
@@ -2382,7 +2285,7 @@ lemma ruled_out
     rw [pow_one] at hbig htot ⊢
     exact last_gap h4 (by omega) huFree (by omega) heven hsumLast
       (by simpa only [A,mulA,pow_one] using hw) hbig htot
-  have htpos := holes_pos h1.member ht
+  have htpos := holes_pos ht
   have clean4 := (clP hu (by omega) h)
   have clean3 := clean_mul (clP hs (by omega) g) clean4
   have clean2 := clean_mul (clP hr (by omega) f) clean3
@@ -2397,7 +2300,9 @@ lemma ruled_out
     (cut_false h3.lower h3.total htpos ((pL hsMin 2).trans L₂) ?_ clean3 ?_ ?_
       (extra_two_false (lo := max 29 (r+2)) hs hu (by omega) hsMin
         (by omega) hg (by omega) hh))
-  all_goals simp only [A,mulA] at heq ⊢ <;> assumption
+  all_goals
+    simp only [A,mulA] at heq ⊢
+    assumption
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/f46fed9db745b9f864875e3b2d62891df00ba66d/proofs/Erdos470.erdos_470.variants.odd_weird_10_pow_21.R1.H1.R2.H3.R1.H4.R2.H4.R1.H2.R1.H4.R1.H1.lean (via LTS Wiki)
 def PC (n : ℕ) : List (ℕ × ℕ) :=

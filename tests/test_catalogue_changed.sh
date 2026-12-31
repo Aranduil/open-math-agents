@@ -15,6 +15,9 @@ catalogue_changed statements/two-qubit-x.lean "$ch" && ok "physics problem file 
 catalogue_changed proofs/two-qubit-x.lean "$ch" && ok "physics problem file changed: proof re-checked" || bad "physics proof"
 catalogue_changed statements/my-prob.lean "$ch" && ok "proposal changed: statement re-checked" || bad "proposal"
 ! catalogue_changed statements/two-qubit.lean "$ch" && ok "another id: not matched (whole name)" || bad "prefix matched"
+catalogue_changed statements/my-prob-c2.lean "$ch" && catalogue_changed proofs/two-qubit-x-c2.R1.H2.lean "$ch" &&
+  catalogue_changed statements/my-prob-c3.lean content/proposals/my-prob-c2.json &&
+  ! catalogue_changed statements/my-prob-c02.lean "$ch" && ok "correction roots and literal predecessor" || bad "correction roots"
 ! catalogue_changed proofs/Erdos1.lean "" && ok "nothing changed: lands" || bad "empty"
 ! catalogue_changed proofs/two-qubit-x.lean "content/physics/problems/two-qubit-x.json.bak" && ok "whole line only" || bad "partial line"
 catalogue_changed reductions/two-qubit-x.R1.lean "$ch" && ok "root reduction: re-checked (root_of)" || bad "root reduction"
@@ -46,6 +49,8 @@ ENVC[0]=$c1; r_ctx_same 0 "$c1"; [[ $? == 3 ]] && ok "r_ctx_same: server saw a c
 ENVC[0]=$c1; START=$c1; r_ctx_same 0 "$c2"; [[ $? == 1 ]] && ok "r_ctx_same: catalogue file renamed away: 1" || bad "r_ctx_same rename"
 [[ $(accept_admit 0 "$c0" "$c0") == ok ]] && ok "accept_admit: same catalogue: ok" || bad "admit ok: $(accept_admit 0 "$c0" "$c0")"
 [[ $(accept_admit 0 "$c0" "$c1") == catalogue_changed && $(accept_admit 0 "$c1" "$c2") == catalogue_changed ]] && ok "accept_admit: changed or removed contract: catalogue_changed" || bad "admit changed"
+PATHS=(statements/my-prob-c3.lean); KIND=(statements)
+[[ $(accept_admit 0 "$c0" "$c0") == ok ]] && ok "accept_admit: stable third edition" || bad "admit correction"
 # verdict_one.sh catalogue_reset: a reused slot drops a catalogue file main deleted (checkout <c> -- <dir> is overlay)
 w=$(mktemp -d); mkdir -p "$w/base/content/physics/problems" "$w/base/content/proposals"
 git init -q -b main "$w/base"; echo '{}' > "$w/base/content/physics/problems/foo.json"; echo '{}' > "$w/base/content/proposals/bar.json"
@@ -66,6 +71,12 @@ w=$(mktemp -d); mkdir -p "$w/base/content/physics/problems"; echo '{"verify":"le
 pin=$(cd "$w" && FPATH=reductions/foo.R1.H2.R1.lean catalogue_pin)
 fb=$(git hash-object "$w/base/content/physics/problems/foo.json")
 [[ $pin == "content/proposals/foo.json=- content/physics/problems/foo.json=$fb" ]] && ok "catalogue_pin: both files of the root, from the slot" || bad "catalogue_pin: $pin"
+FPATH=statements/my-prob-c3.lean
+mkdir -p "$w/base/content/proposals"; echo '{}' > "$w/base/content/proposals/my-prob.json"
+OMA_CATALOGUE_PIN=$(cd "$w" && catalogue_pin)
+[[ $(printf '%s\n' $OMA_CATALOGUE_PIN | cut -d= -f1) == "$(catalogue_files "$FPATH")" ]] &&
+  catalogue_pin_physics && ok "proposal correction pins all catalogue inputs" || bad "correction pins"
+unset FPATH
 G="git -C $t"
 OMA_CATALOGUE_PIN="content/proposals/foo.json=- content/physics/problems/foo.json=$(git -C "$t" rev-parse "$c0:content/physics/problems/foo.json")"
 catalogue_pin_ok "$c0" && ! catalogue_pin_ok "$c1" && ! catalogue_pin_ok "$c2" && ok "catalogue_pin_ok: same main lands; a changed or removed contract does not" || bad "catalogue_pin_ok"

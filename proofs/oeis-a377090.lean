@@ -9,10 +9,7 @@ private theorem next_good (l : List ℤ) :
   let t := l.getD 0 0
   obtain ⟨p, hp, hp'⟩ := Nat.exists_infinite_primes (M + t.natAbs + 1)
   let z : ℤ := t + (p : ℤ)
-  have hz : (M : ℤ) < z := by
-    dsimp [z]
-    have ht : -t ≤ (t.natAbs : ℤ) := by simpa using (Int.le_natAbs (a := -t))
-    omega
+  have hz : (M : ℤ) < z := by omega
   have hzpos : 0 < z := by omega
   have hu : u (2 * z.natAbs - 1) = z := by
     have hza := Int.natAbs_of_nonneg (le_of_lt hzpos)
@@ -119,14 +116,7 @@ private theorem gap (n : ℕ) (h₁ : 25056082088 ≤ n) (h₂ : n ≤ 250560824
   rw [he] at hc
   exact Nat.not_prime_of_dvd_of_lt (Nat.dvd_of_mod_eq_zero hc.2.2) hc.1 hc.2.1
 
-private theorem abs_nat_cast (x : ℤ) : (x.natAbs : ℝ) = |(x : ℝ)| := by
-  by_cases hx : 0 ≤ x
-  · rw [abs_of_nonneg (by exact_mod_cast hx)]
-    simpa only [Int.cast_natCast] using
-      congrArg (fun i : ℤ => (i : ℝ)) (Int.natAbs_of_nonneg hx)
-  · rw [abs_of_nonpos (by exact_mod_cast le_of_not_ge hx)]
-    simpa only [Int.cast_natCast, Int.cast_neg] using
-      congrArg (fun i : ℤ => (i : ℝ)) (Int.ofNat_natAbs_of_nonpos (le_of_not_ge hx))
+private theorem abs_nat_cast (x : ℤ) : (x.natAbs : ℝ) = |(x : ℝ)| := by simp
 
 private theorem narrow
     (hb : ∀ n : ℕ, |(|(a n : ℝ)| - (n : ℝ) / 2)| < 2 * Real.log (n + 2))
@@ -216,12 +206,8 @@ private theorem contradiction
     have sj := sign j.val (by omega)
     have hsame : a (s+i.val) = a (s+j.val) := by
       by_cases hs : 0 ≤ a s
-      · have e₁ := Int.natAbs_of_nonneg (si.mpr hs)
-        have e₂ := Int.natAbs_of_nonneg (sj.mpr hs)
-        omega
-      · have e₁ := Int.ofNat_natAbs_of_nonpos (le_of_not_ge (hs ∘ si.mp))
-        have e₂ := Int.ofNat_natAbs_of_nonpos (le_of_not_ge (hs ∘ sj.mp))
-        omega
+      · omega
+      · omega
     have hh := a_inj hsame
     exact Fin.ext (by omega)
   have hcard := Fintype.card_le_of_injective f hf

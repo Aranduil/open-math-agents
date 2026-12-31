@@ -1,11 +1,13 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6_H4_R1_H1_R1_H2_R1_H2_R1_H1_R1
+set_option maxHeartbeats 65000000 in
+section
+set_option maxRecDepth 24000 in
+section
 
 /-! Check the listed normalized inside-star prefixes. -/
 
 namespace E19InsideThirteenThreeCheckedPart3080
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 640, 4364, 7184] []
     [
     ] (by decide +kernel)
@@ -14,8 +16,6 @@ end E19InsideThirteenThreeCheckedPart3080
 
 namespace E19InsideThirteenThreeCheckedPart3345
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 640, 5378, 6224] [(32451089779464, [(5,0x20c208003020400b002002280004888)])]
     [
     .inr [.inr [], .inr [], .inr [(1,0x0)], .inr []],
@@ -33,8 +33,6 @@ end E19InsideThirteenThreeCheckedPart3345
 
 namespace E19InsideThirteenThreeCheckedPart6601
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 160, 576, 4418, 5156] []
     [
     .inl 17,
@@ -70,8 +68,6 @@ end E19InsideThirteenThreeCheckedPart6601
 
 namespace E19InsideThirteenThreeCheckedPart6606
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 160, 576, 4418, 5256] []
     [
     .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
@@ -100,8 +96,6 @@ end E19InsideThirteenThreeCheckedPart6606
 
 namespace E19InsideThirteenThreeCheckedPart6740
 
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
 def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 160, 576, 4872, 5408] []
     [
     .inl 383,
@@ -123,7 +117,6 @@ def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_
 
 end E19InsideThirteenThreeCheckedPart6740
 
-set_option maxHeartbeats 4000000 in
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6_H4_R1_H1_R1_H2_R1_H2_R1_H1_R1.H4 := by
   unfold OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6_H4_R1_H1_R1_H2_R1_H2_R1_H1_R1.H4
   rw [Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.range_spec]

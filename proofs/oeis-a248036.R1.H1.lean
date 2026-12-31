@@ -1,4 +1,7 @@
 import OMAReductions.R_oeis_a248036_R1
+open ArithmeticFunction (sigma_apply)
+open Nat
+open Finset
 set_option maxHeartbeats 0 in
 section
 set_option maxRecDepth 8192 in
@@ -50,43 +53,43 @@ private theorem fastSigma_eq (n : ℕ) : fastSigma n = ArithmeticFunction.sigma 
     simp [fastSigma]
   let w (d : ℕ) := (if d ≤ n / d then d else 0) + (if d < n / d then n / d else 0)
   have hsmall {d : ℕ} (hd : 0 < d) : d ≤ n.sqrt ↔ d ≤ n / d := by
-    rw [Nat.le_sqrt, Nat.le_div_iff_mul_le hd]
+    rw [le_sqrt, Nat.le_div_iff_mul_le hd]
   have hdiv {d : ℕ} (hd : d ∈ n.divisors) : n / (n / d) = d := by
-    exact Nat.div_div_self (Nat.mem_divisors.mp hd).1 hn
+    exact Nat.div_div_self (mem_divisors.1 hd).1 hn
   calc
     fastSigma n = ∑ d ∈ (Finset.Icc 1 n.sqrt).filter (· ∣ n), w d := by
-      rw [fastSigma, Finset.sum_filter]
-      apply Finset.sum_congr rfl
+      rw [fastSigma, sum_filter]
+      apply sum_congr rfl
       intro d hd
-      have hh := Finset.mem_Icc.mp hd
-      simp [w, (hsmall hh.1).mp hh.2]
+      have hh := mem_Icc.1 hd
+      simp [w, (hsmall hh.1).1 hh.2]
     _ = ∑ d ∈ n.divisors, w d := by
-      apply Finset.sum_subset
+      apply sum_subset
       · intro d hd
-        obtain ⟨hl, hmod⟩ := Finset.mem_filter.mp hd
-        exact Nat.mem_divisors.mpr ⟨hmod, hn⟩
+        obtain ⟨hl, hmod⟩ := mem_filter.1 hd
+        exact mem_divisors.2 ⟨hmod, hn⟩
       · intro d hd hmiss
-        have hpos := Nat.pos_of_mem_divisors hd
+        have hpos := pos_of_mem_divisors hd
         have hnotsmall : ¬ d ≤ n / d := by
           intro h
-          exact hmiss (Finset.mem_filter.mpr
-            ⟨Finset.mem_Icc.mpr ⟨hpos, (hsmall hpos).mpr h⟩, (Nat.mem_divisors.mp hd).1⟩)
+          exact hmiss (mem_filter.2
+            ⟨mem_Icc.2 ⟨hpos, (hsmall hpos).2 h⟩, (mem_divisors.1 hd).1⟩)
         simp only [w, if_neg hnotsmall, if_neg (show ¬ d < n / d by omega), Nat.add_zero]
     _ = ArithmeticFunction.sigma 1 n := by
       unfold w
-      rw [Finset.sum_add_distrib, ArithmeticFunction.sigma_apply]
+      rw [sum_add_distrib, sigma_apply]
       have hlarge :
           (∑ d ∈ n.divisors, if d < n / d then n / d else 0) =
             ∑ d ∈ n.divisors, if n / d < d then d else 0 := by
-        rw [← Nat.sum_div_divisors n (fun d => if n / d < d then d else 0)]
-        apply Finset.sum_congr rfl
+        rw [← sum_div_divisors n (fun d => if n / d < d then d else 0)]
+        apply sum_congr rfl
         intro d hd
         rw [hdiv hd]
-      rw [hlarge, ← Finset.sum_add_distrib]
-      apply Finset.sum_congr rfl
+      rw [hlarge, ← sum_add_distrib]
+      apply sum_congr rfl
       intro d _
       by_cases hh : d ≤ n / d
-      · simp [hh, Nat.not_lt.mpr hh]
+      · simp [hh, Nat.not_lt.2 hh]
       · simp [hh, Nat.lt_of_not_ge hh]
 
 private def valid (n m : ℕ) : Bool :=
@@ -95,65 +98,68 @@ private def valid (n m : ℕ) : Bool :=
 private def checkedBlock (k : ℕ) : Bool :=
   (List.range 30).all fun i => valid (30 * k + 1 + i) ((witnesses k).getD i 0)
 
-private theorem chunk_0 : checkedBlock 0 = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : checkedBlock ν0 = true := by decide +kernel) :
+    checkedBlock ν0 = true := h
 
-private theorem chunk_1 : checkedBlock 1 = true := by decide +kernel
+private def chunk_0 := ckd1 0
 
-private theorem chunk_2 : checkedBlock 2 = true := by decide +kernel
+private def chunk_1 := ckd1 1
 
-private theorem chunk_3 : checkedBlock 3 = true := by decide +kernel
+private def chunk_2 := ckd1 2
 
-private theorem chunk_4 : checkedBlock 4 = true := by decide +kernel
+private def chunk_3 := ckd1 3
 
-private theorem chunk_5 : checkedBlock 5 = true := by decide +kernel
+private def chunk_4 := ckd1 4
 
-private theorem chunk_6 : checkedBlock 6 = true := by decide +kernel
+private def chunk_5 := ckd1 5
 
-private theorem chunk_7 : checkedBlock 7 = true := by decide +kernel
+private def chunk_6 := ckd1 6
 
-private theorem chunk_8 : checkedBlock 8 = true := by decide +kernel
+private def chunk_7 := ckd1 7
 
-private theorem chunk_9 : checkedBlock 9 = true := by decide +kernel
+private def chunk_8 := ckd1 8
 
-private theorem chunk_10 : checkedBlock 10 = true := by decide +kernel
+private def chunk_9 := ckd1 9
 
-private theorem chunk_11 : checkedBlock 11 = true := by decide +kernel
+private def chunk_10 := ckd1 10
 
-private theorem chunk_12 : checkedBlock 12 = true := by decide +kernel
+private def chunk_11 := ckd1 11
 
-private theorem chunk_13 : checkedBlock 13 = true := by decide +kernel
+private def chunk_12 := ckd1 12
 
-private theorem chunk_14 : checkedBlock 14 = true := by decide +kernel
+private def chunk_13 := ckd1 13
 
-private theorem chunk_15 : checkedBlock 15 = true := by decide +kernel
+private def chunk_14 := ckd1 14
 
-private theorem chunk_16 : checkedBlock 16 = true := by decide +kernel
+private def chunk_15 := ckd1 15
 
-private theorem chunk_17 : checkedBlock 17 = true := by decide +kernel
+private def chunk_16 := ckd1 16
 
-private theorem chunk_18 : checkedBlock 18 = true := by decide +kernel
+private def chunk_17 := ckd1 17
 
-private theorem chunk_19 : checkedBlock 19 = true := by decide +kernel
+private def chunk_18 := ckd1 18
 
-private theorem chunk_20 : checkedBlock 20 = true := by decide +kernel
+private def chunk_19 := ckd1 19
 
-private theorem chunk_21 : checkedBlock 21 = true := by decide +kernel
+private def chunk_20 := ckd1 20
 
-private theorem chunk_22 : checkedBlock 22 = true := by decide +kernel
+private def chunk_21 := ckd1 21
 
-private theorem chunk_23 : checkedBlock 23 = true := by decide +kernel
+private def chunk_22 := ckd1 22
 
-private theorem chunk_24 : checkedBlock 24 = true := by decide +kernel
+private def chunk_23 := ckd1 23
 
-private theorem chunk_25 : checkedBlock 25 = true := by decide +kernel
+private def chunk_24 := ckd1 24
 
-private theorem chunk_26 : checkedBlock 26 = true := by decide +kernel
+private def chunk_25 := ckd1 25
 
-private theorem chunk_27 : checkedBlock 27 = true := by decide +kernel
+private def chunk_26 := ckd1 26
 
-private theorem chunk_28 : checkedBlock 28 = true := by decide +kernel
+private def chunk_27 := ckd1 27
 
-private theorem chunk_29 : checkedBlock 29 = true := by decide +kernel
+private def chunk_28 := ckd1 28
+
+private def chunk_29 := ckd1 29
 
 private theorem blocks (k : ℕ) (hk : k < 30) : checkedBlock k = true := by
   interval_cases k
@@ -193,9 +199,9 @@ theorem OMA.solution : OMA.R_oeis_a248036_R1.H1 := by
   let k := (n - 1) / 30
   let i := (n - 1) % 30
   have hk : k < 30 := by dsimp [k]; omega
-  have hi : i ∈ List.range 30 := List.mem_range.mpr (Nat.mod_lt _ (by decide))
+  have hi : i ∈ List.range 30 := List.mem_range.2 (mod_lt _ (by decide))
   have he : 30 * k + 1 + i = n := by dsimp [k, i]; omega
-  have hv := List.all_eq_true.mp (blocks k hk) i hi
+  have hv := List.all_eq_true.1 (blocks k hk) i hi
   change valid (30 * k + 1 + i) ((witnesses k).getD i 0) = true at hv
   rw [he] at hv
   let m := (witnesses k).getD i 0

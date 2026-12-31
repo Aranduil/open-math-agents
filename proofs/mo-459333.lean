@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_459333
 
+-- Source: https://mathoverflow.net/questions/459333
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/fc7aa0533b1e9349cd7b43dab72d6ac7872f9999/proofs/mo-459333.lean
+-- Background: R. K. Kaul on SU(2) conformal blocks and braids, https://arxiv.org/abs/hep-th/9305032
+
 section
 
 open OMA.S_mo_459333 Complex Matrix
@@ -49,9 +53,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_459333.main := by
     congr 1
     push_cast
     field
-  have hd : 2 * cos (x : ℂ) = (t ^ 4 + 1) / t ^ 2 := by
-    rw [two_cos, neg_mul, Complex.exp_neg, ← t2]
-    field
   have hprim : IsPrimitiveRoot (t ^ 4) (k + 2) := by
     convert isPrimitiveRoot_exp (k + 2) (by omega) using 1
     rw [ht, ← exp_nat_mul]
@@ -82,28 +83,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_459333.main := by
     congr 1
     push_cast
     field
-  have hq : ∀ (n : ℕ) (c : ℝ), Real.sin (n * x) = c * Real.sin x → qd k n = c := fun n c e => by
-    rw [qd, mul_div_assoc, ← hx, e, mul_div_assoc, div_self hs, mul_one]
-  have q1 : qd k 1 = 1 := by simpa using hq 1 1 (by simp)
-  have q2 : qd k 2 = (t ^ 4 + 1) / t ^ 2 := by
-    rw [hq 2 (2 * Real.cos x) (by push_cast; rw [Real.sin_two_mul]; ring)]
-    push_cast [hd]
-    rfl
-  have q3 : qd k 3 = (t ^ 8 + t ^ 4 + 1) / t ^ 4 := by
-    rw [hq 3 ((2 * Real.cos x) ^ 2 - 1) (by
-      push_cast
-      rw [Real.sin_three_mul]
-      linear_combination (-4 * Real.sin x) * Real.sin_sq_add_cos_sq x)]
-    push_cast [hd]
-    field
-  have q4 : qd k 4 = (t ^ 12 + t ^ 8 + t ^ 4 + 1) / t ^ 6 := by
-    rw [hq 4 ((2 * Real.cos x) ^ 3 - 2 * (2 * Real.cos x)) (by
-      push_cast
-      rw [show (4 : ℝ) * x = 2 * (2 * x) by ring, Real.sin_two_mul, Real.sin_two_mul,
-        Real.cos_two_mul]
-      ring)]
-    push_cast [hd]
-    field
+  -- Evaluate all four quantum dimensions using the same sine quotient.
+  obtain ⟨q1, q2, q3, q4⟩ : qd k 1 = 1 ∧ qd k 2 = (t ^ 4 + 1) / t ^ 2 ∧
+      qd k 3 = (t ^ 8 + t ^ 4 + 1) / t ^ 4 ∧
+      qd k 4 = (t ^ 12 + t ^ 8 + t ^ 4 + 1) / t ^ 6 := by
+    refine ⟨?_, ?_, ?_, ?_⟩ <;>
+      rw [qd, mul_div_assoc, ← hx, ofReal_div, div_eq_iff (ofReal_ne_zero.mpr hs)] <;>
+      simp only [ofReal_sin, ofReal_mul, ofReal_natCast, Complex.sin, neg_mul, Complex.exp_neg,
+        mul_assoc _ (x : ℂ) I, exp_nat_mul, ← t2] <;> field
   have M : (∀ i, B k (i, true) = t⁻¹ ^ 2 • B k (i, false) + (t - t⁻¹ ^ 3) • (1 : Matrix _ _ ℂ)) ∧
       fus k * fus k = 1 ∧
       B k (0, true) * B k (1, true) * B k (0, true) = B k (1, true) * B k (0, true) * B k (1, true) ∧

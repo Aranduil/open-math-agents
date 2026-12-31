@@ -25,24 +25,20 @@ lemma key (k : ℕ) : a (k+1) = g (k+1) ∧ a (k+2) = g (k+2) := by
   | zero =>
     have : V 1 = {[1]} ∧ V 2 = {[1, 1]} := by
       constructor <;> ext (_ | ⟨x, _ | ⟨y, _ | ⟨z, t⟩⟩⟩) <;> simp [mem_V, Nat.odd_iff] <;> omega
-    simp [g, this]
-    decide
+    norm_num [g, this, a]
   | succ k ih =>
     refine ⟨ih.2, ?_⟩
-    rw [show a (k+1+2) = 2 * a (k+2) + a (k+1) from rfl, ih.1, ih.2]
+    rw [a, ih.1, ih.2]
     unfold g
     rw [mul_sum, ← sum_filter_add_sum_filter_not (V (k+3)) (fun l => l.head? = some 1)]
     symm
-    congr 1
-    · apply sum_nbij' List.tail (List.cons 1) <;> rintro (_ | ⟨x, t⟩) <;>
-        simp_all [mem_V, Nat.odd_iff, pow_succ] <;> omega
-    · apply sum_nbij' (List.modifyHead (· - 2)) (List.modifyHead (· + 2)) <;>
-        rintro (_ | ⟨x, t⟩) <;> simp_all [mem_V, Nat.odd_iff] <;> omega
+    refine congrArg₂ (· + ·) (sum_nbij' List.tail (List.cons 1) ?_ ?_ ?_ ?_ ?_)
+      (sum_nbij' (List.modifyHead (· - 2)) (List.modifyHead (· + 2)) ?_ ?_ ?_ ?_ ?_)
+    all_goals rintro (_ | ⟨x, t⟩) <;> simp_all [mem_V, Nat.odd_iff, pow_succ] <;> omega
 
 end P052542
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a052542.main := by
-  intro n hn
-  cases n with
-  | zero => omega
-  | succ k => exact (P052542.key k).1.trans (Finset.sum_image fun x _ y _ => Composition.ext)
+  rintro (_ | k) hn
+  · omega
+  exact (P052542.key k).1.trans (Finset.sum_image fun x _ y _ => Composition.ext)

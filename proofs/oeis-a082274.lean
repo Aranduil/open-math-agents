@@ -23,7 +23,8 @@ theorem d1 (k : ℕ) : digits 10 (10 ^ k - 1) = replicate k 9 := by
 
 theorem d2 (k : ℕ) (hk : 0 < k) :
     digits 10 (10 ^ k + 1) = 1 :: (replicate (k - 1) 0 ++ [1]) := by
-  obtain ⟨j, rfl⟩ : ∃ j, k = j + 1 := ⟨k - 1, by omega⟩
+  obtain _ | j := k
+  · omega
   rw [show 10 ^ (j + 1) + 1 = 1 + 10 * 10 ^ j by rw [pow_succ]; ring,
     digits_add 10 (by decide) 1 _ (by decide) (Or.inl (by decide)),
     show (10 : ℕ) ^ j = 10 ^ j * 1 by ring, digits_base_pow_mul (by decide) (by decide)]
@@ -31,10 +32,8 @@ theorem d2 (k : ℕ) (hk : 0 < k) :
 
 theorem pg (L : List ℕ) (a : ℕ) (h : (a :: L).reverse = a :: L) (hL : L ≠ []) :
     L.getLast hL = a := by
-  have := congrArg (fun l => l.head?) h
-  simp only [head?_reverse, head?_cons] at this
-  rw [getLast?_cons, getLast?_eq_some_getLast hL] at this
-  simpa using this
+  simpa [head?_reverse, getLast?_cons, getLast?_eq_some_getLast hL]
+    using congrArg List.head? h
 
 theorem lb (x : ℕ) (hx : x ≠ 0) :
     (digits 10 x).getLast (Nat.digits_ne_nil_iff_ne_zero.mpr hx) *
@@ -56,12 +55,8 @@ theorem lb (x : ℕ) (hx : x ≠ 0) :
     intro y hy
     exact digits_lt_base (by decide) (mem_of_mem_dropLast hy)
   show t * 10 ^ (D.length - 1) ≤ x ∧ x < (t + 1) * 10 ^ (D.length - 1)
-  rw [hval]
-  constructor
-  · rw [mul_comm t]
-    exact le_add_left _ _
-  · rw [add_mul, one_mul, mul_comm t]
-    linarith
+  rw [hval, mul_comm t]
+  exact ⟨le_add_left _ _, by linarith⟩
 
 theorem main' : ∀ n : ℕ, 0 < n →
     (Pal n ∧ Pal (n + 2) ↔ n ≤ 7 ∨ ∃ k : ℕ, 0 < k ∧ n = 10^k - 1) := by
@@ -74,31 +69,24 @@ theorem main' : ∀ n : ℕ, 0 < n →
     unfold Pal at h1 h2
     obtain ⟨d, m, hd, rfl⟩ : ∃ d m, d < 10 ∧ n = d + 10 * m :=
       ⟨n % 10, n / 10, mod_lt _ (by decide), (mod_add_div n 10).symm⟩
-    rcases Nat.eq_zero_or_pos m with hm | hm
-    · subst hm
-      have : d = 8 ∨ d = 9 := by omega
-      rcases this with rfl | rfl
-      · exact absurd h2 (by decide)
-      · exact ⟨1, by norm_num, by norm_num⟩
-    have hm0 : m ≠ 0 := by omega
+    by_cases hm0 : m = 0
+    · subst m
+      interval_cases d <;> first | omega | exact absurd h2 (by decide) | exact ⟨1, by decide, by decide⟩
     have hDm : digits 10 m ≠ [] := Nat.digits_ne_nil_iff_ne_zero.mpr hm0
     rw [digits_add 10 (by decide) d m hd (Or.inr hm0)] at h1
     have hlast := pg _ _ h1 hDm
-    have hnz := getLast_digit_ne_zero 10 hm0
-    have hd9 : d ≤ 7 ∨ d = 8 ∨ d = 9 := by omega
-    rcases hd9 with hd7 | rfl | rfl
+    have hm1 : m + 1 ≠ 0 := by omega
+    rcases (show d ≤ 7 ∨ d = 8 ∨ d = 9 by omega) with hd7 | rfl | rfl
     · rw [show d + 10 * m + 2 = (d + 2) + 10 * m by ring,
         digits_add 10 (by decide) (d + 2) m (by omega) (Or.inr hm0)] at h2
       have := pg _ _ h2 hDm
       omega
     · rw [show 8 + 10 * m + 2 = 0 + 10 * (m + 1) by ring,
-        digits_add 10 (by decide) 0 (m + 1) (by decide) (Or.inr (by omega))] at h2
-      have hm1 : m + 1 ≠ 0 := by omega
+        digits_add 10 (by decide) 0 (m + 1) (by decide) (Or.inr hm1)] at h2
       have := pg _ _ h2 (Nat.digits_ne_nil_iff_ne_zero.mpr hm1)
       exact absurd this (getLast_digit_ne_zero 10 hm1)
     · rw [show 9 + 10 * m + 2 = 1 + 10 * (m + 1) by ring,
-        digits_add 10 (by decide) 1 (m + 1) (by decide) (Or.inr (by omega))] at h2
-      have hm1 : m + 1 ≠ 0 := by omega
+        digits_add 10 (by decide) 1 (m + 1) (by decide) (Or.inr hm1)] at h2
       have hl1 := pg _ _ h2 (Nat.digits_ne_nil_iff_ne_zero.mpr hm1)
       obtain ⟨b1, b2⟩ := lb m hm0
       obtain ⟨c1, c2⟩ := lb (m + 1) hm1
@@ -112,9 +100,8 @@ theorem main' : ∀ n : ℕ, 0 < n →
         omega
       have hll' : 10 ^ (l + 1) ≤ 10 ^ l' := Nat.pow_le_pow_right (by decide) hll
       rw [pow_succ] at hll'
-      have hm' : m + 1 = 10 ^ l * 10 := by omega
       refine ⟨l + 2, by omega, ?_⟩
-      rw [show 10 ^ (l + 2) = 10 ^ l * 10 * 10 by ring]
+      rw [pow_succ, pow_succ]
       omega
   · rintro (h | ⟨k, hk, rfl⟩)
     · unfold Pal

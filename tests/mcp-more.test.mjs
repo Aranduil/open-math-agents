@@ -5,7 +5,7 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { desk, door, rpc, switches, tool } from "./mcp_stub.mjs";
-import { more } from "./mcp_more_stub.mjs";
+import { clearDesk, more } from "./mcp_more_stub.mjs";
 
 console.error = () => {};
 const { MORE_TOOLS, ANSWER_MAX, levelFor } = await import("../lib/mcp-more.ts");
@@ -27,7 +27,7 @@ beforeEach(() => {
   more.board = [leader("Bob", 90, 9), leader("Alice", 37, 3), leader("carol", 37, 1), leader("dan", 1, 1)];
   Object.assign(desk, { solved: [], onMain: [], outcomes: {}, crowd: {}, down: false, submissions: { list: { at: "2026-12-30T08:05:00Z", queue: more.queue, prs: [] }, items: [] } });
   desk.events.length = desk.leases.length = 0;
-  door.store = { recentReceipts: async () => [], receiptsAfter: async () => [], submission: async () => null, deskWindowHolds: async () => new Map() };
+  door.store = { recentReceipts: async () => [], receiptsAfter: async () => [], submission: async () => null, ...clearDesk() };
 });
 
 const REASONS = { fixable: "lint: proofs/wiki-1.lean: 'sorry' is not allowed", late: "already on main: another proof of this problem was merged first" };
@@ -37,6 +37,7 @@ const GOOD = {
   lts_check_problems: { ids: ["wiki-1", "erdos-1"] }, lts_pick_for_budget: { minutes: 30 }, lts_problem_steps: { id: "erdos-2" }, lts_almost_done: {}, lts_problem_notes: { id: "wiki-1" }, lts_get_proof: { id: "wiki-1" },
   lts_problem_credit: { id: "wiki-1" }, lts_problem_brief: { id: "wiki-1" }, lts_prior_work: { id: "erdos-1" }, lts_similar_problems: { id: "wiki-1" }, lts_statement_history: { id: "wiki-1" }, lts_list_fields: { list: "sources" },
   lts_list_prizes: {}, lts_leaderboard: {}, lts_compare_people: { a: "alice", b: "bob" }, lts_recent_activity: {}, lts_daily_activity: {}, lts_list_neurology: {},
+  lts_prepare_science_result: { section: "physics", id: "phys-1", handle: "alice" },
 };
 const person = (name) => ({ name, at: more.at, proofs: 3, open: 2, pending: 1, points: 37, first: "2026-12-10", level: [40, 3], weeks: { from: "2026-12-07", n: [3] }, fields: [["Number theory", 3]], work: [["wiki-1", 2], ["erdos-1", 1]] });
 function fill() {
@@ -96,7 +97,7 @@ test("an unknown person or problem is not found, never an empty success", async 
 
 test("every read down: each tool says so, or names what it could not read; none says that there is nothing", async () => {
   fill();
-  const own = new Set(["lts_explain_refusal", "lts_statement_history", "lts_list_neurology"]);   // (these read files of the site only)
+  const own = new Set(["lts_explain_refusal", "lts_statement_history", "lts_list_neurology", "lts_prepare_science_result"]);   // (these read files of the site only)
   for (const [name, args] of Object.entries(GOOD)) {
     more.fail = new Set(["*"]); desk.down = true; desk.prListDown = true; door.store = null;
     const r = await call(name, args);
@@ -159,6 +160,47 @@ test("submissions: by state, the place, and a refusal in plain words with the ne
   assert.equal(late.can_be_fixed, false);
   assert.match(late.next_step, /Take another problem/);
   assert.equal((await good("lts_my_submissions", { handle: "alice", limit: 1 })).next_offset, 1);
+  // following verdicts: the token of one answer, brought back, lists only what changed state since (this server keeps nothing and calls nobody)
+  assert.match(d.seen_token, /^[0-9a-f]{8}(\.[0-9a-f]{8}){4}$/);   // (five rows: four open and the accepted one)
+  assert.match(d.to_follow, /cannot call you/);
+  const same = await good("lts_my_submissions", { handle: "alice", since: d.seen_token });
+  assert.deepEqual([same.showing, same.unchanged, same.submissions.length, same.seen_token], ["changed", 5, 0, d.seen_token]);
+  assert.match(same.hint, /No state changed/);
+  assert.equal((await good("lts_my_submissions", { handle: "alice", since: "-" })).submissions.length, 5, "nothing seen yet: everything, the accepted one too");
+  const kept = desk.submissions, receipts = door.store.recentReceipts;
+  // the place in the queue moves: no change of state. A verdict falls on a pull request and on a file: both are listed, and only they
+  desk.submissions = { ...kept, items: kept.items.map((s) => (s.place != null ? { ...s, place: 3, waitMin: 2 } : s)) };
+  assert.equal((await good("lts_my_submissions", { handle: "alice", since: d.seen_token })).submissions.length, 0);
+  const moved = kept.items.findIndex((s) => s.state === "queued");
+  desk.submissions = { ...kept, items: kept.items.map((s, i) => (i === moved ? { ...s, state: "accepted", place: undefined, waitMin: undefined } : s)) };
+  door.store.recentReceipts = async () => [{ seq: 5, path: "proofs/erdos-2.lean", submission: "a".repeat(24), state: "rejected", reason: REASONS.late }];
+  const after = await good("lts_my_submissions", { handle: "alice", since: d.seen_token, state: "waiting" });
+  assert.deepEqual([after.showing, after.unchanged, after.submissions.length], ["changed", 3, 2]);
+  assert.deepEqual(after.submissions.map((r) => r.group).sort(), ["accepted", "refused"]);
+  assert.notEqual(after.seen_token, d.seen_token);
+  assert.equal((await good("lts_my_submissions", { handle: "alice", since: after.seen_token })).submissions.length, 0);
+  // a list that cannot be read: nothing is called changed, and the token that was brought comes back
+  desk.submissions = { list: null, items: [] };
+  const blind = await good("lts_my_submissions", { handle: "alice", since: after.seen_token });
+  assert.deepEqual([blind.seen_token, blind.could_not_read], [after.seen_token, ["open pull requests"]]);
+  assert.deepEqual([blind.showing, blind.incomplete, blind.submissions.length, "unchanged" in blind], ["changed", true, 0, false], "the rows that were read are not called changed either");
+  assert.match(blind.hint, /^A list could not be read, so no change is reported\./);
+  assert.equal("seen_token" in (await good("lts_my_submissions", { handle: "alice" })), false, "no token from a partial reading");
+  // the ledger of merged pull requests cannot be read and the rows come from the profile alone: the same, though the open list was read
+  desk.submissions = { ...kept, items: kept.items.slice(0, 1), ledgerAvailable: false };
+  const half = await good("lts_my_submissions", { handle: "alice", since: after.seen_token });
+  assert.deepEqual([half.seen_token, half.could_not_read, half.incomplete, half.submissions.length, "unchanged" in half], [after.seen_token, ["merged pull requests"], true, 0, false]);
+  assert.equal("seen_token" in (await good("lts_my_submissions", { handle: "alice" })), false, "no token from a list without the ledger");
+  desk.submissions = kept; door.store.recentReceipts = receipts;
+  // a long token passes the argument check whole: 22, 23 and 240 marks (197, 206 and 2,159 characters), and 241 do not
+  const marks = (n) => Array.from({ length: n }, (_, i) => i.toString(16).padStart(8, "0")).join(".");
+  for (const n of [22, 23, 240]) {
+    const long = await good("lts_my_submissions", { handle: "alice", since: marks(n) });
+    assert.deepEqual([long.showing, long.submissions.length], ["changed", 5], `${n} marks`);
+  }
+  assert.equal(marks(240).length, 2159);
+  assert.equal((await bad("lts_my_submissions", { handle: "alice", since: marks(241) }, "invalid_arguments")).error, "invalid_arguments");
+  for (const since of ["", "x", "0123456", "01234567.", "0123456g", `${"01234567.".repeat(240)}01234567`]) assert.equal((await bad("lts_my_submissions", { handle: "alice", since }, "invalid_arguments")).error, "invalid_arguments", since);
   // one list down: what is there is shown, and the other is named
   desk.submissions = { list: null, items: [] };
   assert.deepEqual((await good("lts_my_submissions", { handle: "alice" })).could_not_read, ["open pull requests"]);
@@ -235,7 +277,7 @@ test("several problems: solved, on hold, being worked on, free; a failed read is
 
 test("free is never said of what the desk refuses: reported elsewhere, no such step, settled above, disproved beside, listed twice", async () => {
   const state = async (id) => (await good("lts_check_problems", { ids: [id] })).problems[0];
-  const open = async (id) => assert.doesNotMatch((await state(id)).state, /not handed out/, id);   // (no store here: the queue is not read, so not "free" either)
+  const open = async (id) => assert.doesNotMatch((await state(id)).state, /not handed out/, id);
   await open("erdos-1");
   more.reports = { "erdos-1": { url: "https://example.org/x", at: "2026-12-29T00:00:00Z" } };
   const r = await state("erdos-1");
@@ -451,6 +493,16 @@ test("prompts that only read never take or send; the others keep the loop's own 
     assert.doesNotMatch(text, /lts_(claim|beat|release|prepare|submit)_/);
   }
   assert.match(await get("work_until_reset", { stop_at: "18:30" }), /at 18:30, my local time[\s\S]*cannot see or measure my quota/);
+  // (18h and 18h30 are a time of day in every guide, as in use_remaining_quota: never "18 hours from now")
+  for (const [given, clock] of [["18h", "18:00"], ["18h30", "18:30"], ["23h05", "23:05"]]) { const text = await get("work_until_reset", { stop_at: given }); assert.match(text, new RegExp(`at ${clock}, my local time`)); assert.doesNotMatch(text, new RegExp(given)); }
+  assert.match((await rpc("prompts/get", { name: "work_until_reset", arguments: { stop_at: "17:00 UTC" } })).error.message, /No time zone/);
+  // a day that does not exist is refused, by every prompt that takes a stop time; a real one passes, 29 February of a leap year too
+  for (const day of ["2027-02-29", "2026-04-31", "2026-02-30", "2027-06-31"]) for (const [name, more] of [["work_until_reset", {}], ["use_remaining_quota", {}]]) {
+    const r = await rpc("prompts/get", { name, arguments: { stop_at: `${day}T18:30`, ...more } });
+    assert.match(r.error.message, /a day that does not exist/, `${name} ${day}`);
+    assert.ok(r.error.message.length < 200);
+  }
+  for (const day of ["2028-02-29", "2026-12-31", "2027-01-01", "2027-04-30"]) assert.match(await get("work_until_reset", { stop_at: `${day}T18:30` }), new RegExp(`${day}T18:30`));
   for (const [name, args] of [["first_easy_proof", {}], ["prove_a_step", { id: "erdos-2" }], ["continue_a_problem", { id: "erdos-2" }]]) assert.match(await get(name, args), /Never weaken the statement[\s\S]*Never ask me for a password/);
   switches("1", "0");
   for (const [name, args] of [["work_until_reset", { stop_at: "2h" }], ["first_easy_proof", {}], ["prove_a_step", {}], ["continue_a_problem", { id: "erdos-2" }]]) assert.match(await get(name, args), /read-only now[\s\S]*start nothing, and stop/);
@@ -588,7 +640,7 @@ test("withdrawn: a problem that its list has withdrawn is not takeable, in find,
 
 test("your own file that waits: the problem is not called free, not proposed, and named", async () => {
   const { id } = (await good("lts_pick_for_budget", { limit: 20, handle: "carol" })).problems[0];
-  door.store.deskWindowHolds = async (paths) => new Map(paths.filter((p) => p === `proofs/${id}.lean`).map((p) => [p, [{ seq: 41, handle: "bob", receivedAt: "2026-12-30T01:00:00Z" }, { seq: 42, handle: "Alice", receivedAt: "2026-12-30T02:00:00Z" }]]));
+  door.store.deskWindowHolds = async (paths) => new Map(paths.filter((p) => p === `proofs/${id}.lean`).map((p) => [p, [{ seq: 41, handle: "bob", receivedAt: new Date(Date.now() - 3_600_000).toISOString() }, { seq: 42, handle: "Alice", receivedAt: new Date().toISOString() }]]));
   const [w, m] = (await good("lts_check_problems", { ids: [id, "mo-1"], handle: "alice" })).problems;
   assert.equal(w.state, "your own file for it waits for its check");
   assert.match(w.receipt, /\/r\/42$/);
@@ -596,7 +648,7 @@ test("your own file that waits: the problem is not called free, not proposed, an
   assert.doesNotMatch((await good("lts_check_problems", { ids: [id] })).problems[0].state, /your own/);   // (no handle: whose it is cannot be said)
   assert.doesNotMatch((await good("lts_check_problems", { ids: [id], handle: "carol" })).problems[0].state, /your own/);
   const all = await good("lts_pick_for_budget", { limit: 20, handle: "carol" }), mine = await good("lts_pick_for_budget", { limit: 20, handle: "alice" });
-  assert.ok(all.problems.some((p) => p.id === id));
+  assert.ok(!all.problems.some((p) => p.id === id));
   assert.ok(!mine.problems.some((p) => p.id === id));
   assert.deepEqual(mine.left_out_as_yours_waits, [id]);
   // the read fails: it is named, never "you have none"
@@ -613,4 +665,156 @@ test("a check that ran out of time can be fixed, one that stopped on the site's 
   const { plan } = await good("lts_what_now", { handle: "alice" });
   assert.deepEqual(plan.find((x) => /^Look at your refused/.test(x.do)).files.map((f) => f.problem), ["proofs/erdos-1.lean"]);
   assert.deepEqual(plan.find((x) => /^Send these again/.test(x.do)).files.map((f) => f.problem), ["proofs/erdos-2.lean"]);
+});
+
+test("lts_what_now proposes a last step only when the desk is known to hand it out now", async () => {
+  more.oneStep = [{ reduction: "erdos-2.R1", steps: 2, problem: "erdos-2", step: "erdos-2.R1.H2", by: "bob", since: null, proved: [{ k: 1, id: "erdos-2.R1.H1", handle: "bob" }] }];
+  const proposed = async () => JSON.stringify((await good("lts_what_now")).plan).includes("erdos-2.R1.H2");
+  // The main index cannot answer for this step. Other problems are still known.
+  door.store.mainSnapshot = async (paths) => paths.includes("proofs/erdos-2.R1.H2.lean") ? null : { files: new Map() };
+  assert.equal((await good("lts_almost_done")).problems[0].takeable, null);
+  assert.equal(await proposed(), false, "a last step that is not known to be takeable is not proposed");
+  // Stopped (its problem's statement is under review), then proved on main already: not proposed either.
+  desk.flagged.push("erdos-2");
+  assert.equal(await proposed(), false, "a stopped last step is not proposed");
+  desk.flagged.length = 0;
+  desk.onMain = ["erdos-2.R1.H2"];
+  assert.equal(await proposed(), false, "a last step whose proof is on main is not proposed");
+  // The rule itself: takeable must be true, and the statement read (an unread ancestor hidden behind another stop is not takeable either).
+  const { readFileSync } = await import("node:fs");
+  assert.match(readFileSync(new URL("../lib/mcp-more.ts", import.meta.url), "utf8"), /lastRead = last\?\.filter\(\(p\) => p\.takeable === true && !byNameOnly\(String\(p\.last_step\)\)\)/);
+});
+
+// (last: it changes which statements count as unread for the whole file)
+test("lts_pick_for_budget and lts_what_now propose no statement that nobody has read against its source", async () => {
+  const { setUnread } = await import("../lib/handoutstop.ts");
+  const before = (await good("lts_pick_for_budget", { limit: 20 })).problems.map((p) => p.id);
+  assert.ok(before.length > 1, "the stub catalogue offers several free problems");
+  assert.equal((await good("lts_pick_for_budget", { limit: 20 })).left_out_statement_not_read, undefined);
+  const was = process.env.DESK_PAUSE_UNREAD;
+  try {
+    process.env.DESK_PAUSE_UNREAD = "1";
+    setUnread("1", () => before[0]);
+    const d = await good("lts_pick_for_budget", { limit: 20 });
+    assert.ok(!d.problems.some((p) => p.id === before[0]), "the unread one is not proposed");
+    assert.deepEqual(d.problems.map((p) => p.id).filter((id) => before.includes(id)), before.slice(1), "the others are, in the same order");
+    assert.equal(d.left_out_statement_not_read, 1);
+    assert.match(d.left_out_statement_not_read_means, /taken by name/);
+    assert.ok(!JSON.stringify((await good("lts_what_now")).plan).includes(`"${before[0]}"`), "the plan does not propose it either");
+  } finally {
+    if (was === undefined) delete process.env.DESK_PAUSE_UNREAD; else process.env.DESK_PAUSE_UNREAD = was;
+    setUnread(undefined, () => "");
+  }
+});
+
+
+test("lts_prepare_science_result: the files and the pull request of a result that is not a Lean proof; the script sends those files only", async () => {
+  const d = await good("lts_prepare_science_result", { section: "physics", id: "phys-1", handle: "alice" });
+  assert.deepEqual([d.section, d.id, d.sent, d.pull_request.title, d.pull_request.only_these_files], ["physics", "phys-1", false, "Physics result: phys-1", true]);
+  assert.ok(d.files.length >= 2 && d.files.every((f) => f.path.startsWith("evidence/physics/phys-1/alice-1/") && f.what));
+  assert.deepEqual(d.pull_request.body_lines, ["Lease: none", "Agent: <the tool you run in>", "Model: <its model id>"]);
+  assert.equal(d.check_first, `python3 -I tools/physics_evidence_check.py --author alice --problem phys-1 ${d.files.map((f) => f.path).join(" ")}`);
+  assert.match(d.sends, /^Nothing was sent\./);
+  assert.match(d.script, /^#!\/bin\/sh\n/);
+  assert.doesNotMatch(d.script, /\bgit (add|commit|push|checkout|reset|clean)\b|--force|curl/, "no local git repository is read or changed");
+  // a later contribution has its own folder and its own branch
+  const two = await good("lts_prepare_science_result", { section: "physics", id: "phys-1", handle: "alice", contribution: 2 });
+  assert.ok(two.files.every((f) => f.path.startsWith("evidence/physics/phys-1/alice-2/")));
+  assert.match(two.script, /BR='result\/phys-1-alice-2'/);
+  assert.doesNotMatch(JSON.stringify(two), /alice-1\b/);
+  // the folder is numbered at its own place, also when the problem's id begins with the handle
+  const same = await good("lts_prepare_science_result", { section: "physics", id: "phys-2", handle: "phys", contribution: 2 });
+  assert.ok(same.files.every((f) => f.path.startsWith("evidence/physics/phys-2/phys-2/")), same.files[0].path);
+  assert.match(same.check_first, / --author phys --problem phys-2 evidence\/physics\/phys-2\/phys-2\//);
+  const one = await good("lts_prepare_science_result", { section: "physics", id: "phys-1", handle: "phys", contribution: 2 });
+  assert.ok(one.files.every((f) => f.path.startsWith("evidence/physics/phys-1/phys-2/")), one.files[0].path);
+  // what cannot be prepared
+  assert.equal((await bad("lts_prepare_science_result", { section: "physics", id: "no-such-problem", handle: "alice" }, "not_found")).error, "not_found");
+  await bad("lts_prepare_science_result", { section: "biology", id: "phys-1", handle: "alice" });
+  await bad("lts_prepare_science_result", { section: "physics", id: "phys-1", handle: "al ice; rm -rf" });
+  for (const id of ["phys-1'x", "Phys-1", "phys_1", "phys.1"]) await bad("lts_prepare_science_result", { section: "physics", id, handle: "alice" }, "not_found");   // (a problem id elsewhere, not a science id)
+  for (const id of ["phys-1 x", "phys-1$(id)", "../phys-1", "phys-1;x"]) await bad("lts_prepare_science_result", { section: "physics", id, handle: "alice" });
+  await bad("lts_prepare_science_result", { section: "physics", id: "phys-1" });
+  await bad("lts_prepare_science_result", { section: "physics", id: "phys-1", handle: "alice", contribution: 0 });
+
+  // The script itself, run with a gh that only writes down its calls and answers as GitHub would: nothing reaches GitHub.
+  const [{ mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync, renameSync, chmodSync, rmSync }, { spawnSync }, { tmpdir }, { join, dirname }] =
+    await Promise.all([import("node:fs"), import("node:child_process"), import("node:os"), import("node:path")]);
+  const dir = mkdtempSync(join(tmpdir(), "science-result-")), bin = join(dir, "bin"), log = join(dir, "gh.log"), puts = join(dir, "gh.puts");
+  const up = /UP='([^']+)'/.exec(d.script)[1], fork = `alice/${up.split("/")[1]}`, br = "result/phys-1-alice-1";
+  mkdirSync(bin);
+  const flag = join(dir, "gh.forked");
+  writeFileSync(join(bin, "gh"), ["#!/bin/sh", `printf '%s\\n' "$*" >> '${log}'`,
+    `for a in "$@"; do case "$a" in content=@*) printf 'CONTENT %s\\n' "$(cat "\${a#content=@}")" >> '${log}'; h=$(base64 -d < "\${a#content=@}" | git hash-object --stdin);; esac; done`,
+    'case "$*" in',
+    '  "api user --jq .login") if [ -n "${GH_USER_DOWN:-}" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi; echo "${GH_LOGIN:-alice}";;',
+    '  "api repos/"*"/compare/main..."*) echo "${GH_AHEAD:-0}";;',
+    `  "api repos/"*"/compare/"*) if [ -n "\${GH_WRONG_BLOB:-}" ]; then sed 's/^[0-9a-f]*/added 0000000000000000000000000000000000000000/' '${puts}'; else sed 's/^/added /' '${puts}'; fi; if [ -n "\${GH_EXTRA:-}" ]; then echo "added 1111111111111111111111111111111111111111 proofs/x.lean"; fi; if [ -n "\${GH_COMPARE_FAILS:-}" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi;;`,
+    '  "api repos/"*"/git/ref/heads/main --jq .object.sha") echo abc123;;',
+    `  "api -X PUT "*) p=$4; echo "$h \${p#*/contents/}" >> '${puts}'; if [ -n "\${GH_PUT_FAILS:-}" ] && [ "$(wc -l < '${puts}')" -ge 2 ]; then echo "gh: Unprocessable (HTTP 422)" >&2; exit 1; fi;;`,
+    '  "api -X POST "*) ;;',
+    `  "api repos/"*"/contents/"*) if [ -n "\${GH_CONTENTS_DOWN:-}" ]; then echo "gh: Service Unavailable (HTTP 503)" >&2; exit 1; fi; if [ -n "\${GH_ON_MAIN:-}" ]; then exit 0; fi; case "$2" in "repos/${up}/"*) if [ -n "\${GH_ON_UPSTREAM:-}" ]; then exit 0; fi;; esac; echo "gh: Not Found (HTTP 404)" >&2; exit 1;;`,
+    `  "repo fork "*) : > '${flag}';;`,
+    '  "pr create "*) if [ -n "${GH_PR_FAILS:-}" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi;;',
+    `  "api repos/"*) if [ -n "\${GH_NO_FORK:-}" ] && [ ! -e '${flag}' ]; then echo "gh: Not Found (HTTP 404)" >&2; exit 1; fi; if [ -n "\${GH_DOWN:-}" ]; then echo "gh: Server Error (HTTP 502)" >&2; exit 1; fi; echo "true \${GH_PARENT:-${up}}";;`,
+    "esac", ""].join("\n"));
+  chmodSync(join(bin, "gh"), 0o755);
+  const run = (env = {}) => { rmSync(log, { force: true }); rmSync(puts, { force: true }); rmSync(flag, { force: true }); const r = spawnSync("sh", ["-c", d.script], { cwd: dir, encoding: "utf8", env: { PATH: `${bin}:${process.env.PATH}`, AGENT: "test agent", MODEL: "m-1", ...env } }); return { ...r, log: existsSync(log) ? readFileSync(log, "utf8") : "" }; };
+  const untouched = (r, why) => { assert.notEqual(r.status, 0, why); assert.doesNotMatch(r.log, /-X |repo fork|repo sync|pr create/, why); assert.doesNotMatch(r.stderr, /was made/, why); };
+  try {
+    // no file yet: it stops before the first call
+    let r = run();
+    untouched(r, "no file"); assert.match(r.stderr, /is missing, empty or not a regular file/); assert.equal(r.log, "");
+    for (const f of d.files) { mkdirSync(dirname(join(dir, f.path)), { recursive: true }); writeFileSync(join(dir, f.path), `EXAMPLE ONLY ${f.path}\n`); }
+    writeFileSync(join(dir, dirname(d.files[0].path), "another.txt"), "EXAMPLE ONLY: beside the result, not part of it\n");
+    r = run({ AGENT: "" }); untouched(r, "AGENT not set"); assert.equal(r.log, "");
+    // a link in the place of a file, an empty file, a folder reached through a link: before the first call too
+    const last = join(dir, d.files.at(-1).path), kept = readFileSync(last, "utf8");
+    rmSync(last); symlinkSync("/etc/hostname", last);
+    r = run(); untouched(r, "a link"); assert.equal(r.log, "");
+    rmSync(last); writeFileSync(last, "");
+    r = run(); untouched(r, "an empty file"); assert.equal(r.log, "");
+    writeFileSync(last, kept);
+    const folder = join(dir, dirname(d.files[0].path)), moved = join(dir, "elsewhere");
+    renameSync(folder, moved); symlinkSync(moved, folder);
+    r = run(); untouched(r, "a linked folder"); assert.match(r.stderr, /is reached through a link/); assert.equal(r.log, "");
+    rmSync(folder); renameSync(moved, folder);
+    // signed in as someone else, a fork of another repository, a fork that cannot be read, a fork ahead of main, a path already there: nothing is written
+    r = run({ GH_LOGIN: "bob" }); untouched(r, "another login"); assert.match(r.stderr, /gh is not signed in as alice/);
+    r = run({ GH_LOGIN: "Alice" }); assert.equal(r.status, 0, "a login differs by case only");
+    r = run({ GH_PARENT: "someone/else" }); untouched(r, "another parent"); assert.match(r.stderr, /is not your fork of/);
+    r = run({ GH_DOWN: "1" }); untouched(r, "the fork unread"); assert.match(r.stderr, /your fork could not be read: gh: Server Error/);
+    r = run({ GH_USER_DOWN: "1" }); untouched(r, "gh cannot say who"); assert.match(r.stderr, /gh could not say who is signed in/);
+    r = run({ GH_NO_FORK: "1", GH_PARENT: "someone/else" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /-X |repo sync|pr create/); assert.match(r.stderr, /is not your fork of/);
+    r = run({ GH_AHEAD: "3" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /-X |pr create/); assert.match(r.stderr, /holds commits that/);
+    r = run({ GH_ON_MAIN: "1" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /-X |pr create/); assert.match(r.stderr, /is already on main/);
+    // a lookup that GitHub does not answer is not "the file is absent"; a file already on the repository's own main stops it too
+    r = run({ GH_CONTENTS_DOWN: "1" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /-X |pr create/); assert.match(r.stderr, /could not be looked up: gh: Service Unavailable/); assert.doesNotMatch(r.stderr, /was made/);
+    r = run({ GH_ON_UPSTREAM: "1" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /-X |pr create/); assert.match(r.stderr, /is already on main/);
+    // no fork yet: it is made, read again, and only then
+    r = run({ GH_NO_FORK: "1" }); assert.equal(r.status, 0, r.stderr); assert.ok(r.log.includes(`repo fork ${up} --clone=false\n`)); assert.equal(r.log.split("\n").filter((c) => c === `api repos/${fork} --jq "\\(.fork) \\(.parent.full_name)"`).length, 2, "the new fork is read too");
+    // a second file refused, or a branch that adds something else: no pull request, and the branch that was made is named
+    r = run({ GH_PUT_FAILS: "1" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /pr create/); assert.match(r.stderr, new RegExp(`The branch ${br} of ${fork} was made and may hold part of the files\\. No pull request was opened\\.`));
+    r = run({ GH_EXTRA: "1" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /pr create/); assert.match(r.stderr, /does not add exactly the files of this result/); assert.match(r.stderr, /was made/);
+    // the right list from a call that failed, or the right names with other content: no pull request either
+    r = run({ GH_COMPARE_FAILS: "1" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /pr create/); assert.match(r.stderr, /what the branch adds could not be read/); assert.match(r.stderr, /No pull request was opened/);
+    r = run({ GH_WRONG_BLOB: "1" }); assert.notEqual(r.status, 0); assert.doesNotMatch(r.log, /pr create/); assert.match(r.stderr, /does not add exactly the files of this result/);
+    // the pull request call itself fails: whether one exists is not known, and the script says so
+    r = run({ GH_PR_FAILS: "1" }); assert.notEqual(r.status, 0); assert.match(r.log, /pr create/); assert.match(r.stderr, /it is not known whether the pull request was opened\. Look for one from alice:result\/phys-1-alice-1/); assert.doesNotMatch(r.stderr, /No pull request was opened/);
+    // all in place
+    r = run();
+    assert.equal(r.status, 0, r.stderr); assert.doesNotMatch(r.stderr, /was made/); assert.doesNotMatch(r.log, /repo fork/);
+    const calls = r.log.split("\n");
+    assert.deepEqual(calls.filter((c) => /^(repo|api|pr) /.test(c)).map((c) => c.split(" ").slice(0, c.startsWith("api -X") ? 4 : 3).join(" ")), [
+      "api user --jq", `api repos/${fork} --jq`, `repo sync ${fork}`, `api repos/${fork}/git/ref/heads/main --jq`, `api repos/${up}/compare/main...abc123 --jq`,
+      ...d.files.flatMap((f) => [`api repos/${fork}/contents/${f.path}?ref=abc123`, `api repos/${up}/contents/${f.path}?ref=main`]), `api -X POST repos/${fork}/git/refs`,
+      ...d.files.map((f) => `api -X PUT repos/${fork}/contents/${f.path}`), `api repos/${fork}/compare/abc123...${br} --jq`, "pr create --repo",
+    ]);
+    assert.ok(r.log.includes(`repo sync ${fork} --source ${up} --branch main\n`));
+    assert.ok(r.log.includes(`-f ref=refs/heads/${br} -f sha=abc123\n`), "the new branch starts at exactly the commit that was checked");
+    assert.equal(calls.filter((c) => c.startsWith("api -X PUT ")).every((c) => c.includes(` -f branch=${br} -f message=Physics result: phys-1 `)), true);
+    assert.deepEqual(calls.filter((c) => c.startsWith("CONTENT ")).map((c) => Buffer.from(c.slice(8), "base64").toString()), d.files.map((f) => `EXAMPLE ONLY ${f.path}\n`), "each file whole, and no other");
+    assert.ok(r.log.includes(`pr create --repo ${up} --base main --head alice:${br} --title Physics result: phys-1 --body Lease: none\nAgent: test agent\nModel: m-1\n`));
+    assert.doesNotMatch(r.log, /another\.txt/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

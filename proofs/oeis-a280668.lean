@@ -638,103 +638,49 @@ set_option maxRecDepth 100000 in
 theorem c0_ok : c0 = true := by
   decide +kernel
 
-def c1 : Bool := (List.range 810).all fun s =>
-  !(reach s) || (tab1 s ==
-    (if guardB s 0 = true then tab0 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab0 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab0 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab0 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab0 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab0 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab0 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab0 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab0 (succS s 8) else 0) +
-    (if guardB s 9 = true then tab0 (succS s 9) else 0) +
-    (if guardB s 10 = true then tab0 (succS s 10) else 0) +
-    (if guardB s 11 = true then tab0 (succS s 11) else 0) +
-    (if guardB s 12 = true then tab0 (succS s 12) else 0) +
-    (if guardB s 13 = true then tab0 (succS s 13) else 0) +
-    (if guardB s 14 = true then tab0 (succS s 14) else 0) +
-    (if guardB s 15 = true then tab0 (succS s 15) else 0) +
-    (if guardB s 16 = true then tab0 (succS s 16) else 0) +
-    (if guardB s 17 = true then tab0 (succS s 17) else 0) +
-    (if guardB s 18 = true then tab0 (succS s 18) else 0) +
-    (if guardB s 19 = true then tab0 (succS s 19) else 0) +
-    (if guardB s 20 = true then tab0 (succS s 20) else 0) +
-    (if guardB s 21 = true then tab0 (succS s 21) else 0) +
-    (if guardB s 22 = true then tab0 (succS s 22) else 0) +
-    (if guardB s 23 = true then tab0 (succS s 23) else 0) +
-    (if guardB s 24 = true then tab0 (succS s 24) else 0) +
-    (if guardB s 25 = true then tab0 (succS s 25) else 0) +
-    (if guardB s 26 = true then tab0 (succS s 26) else 0))
+def follows (prev following : ℕ → ℕ) : Bool := (List.range 810).all fun s =>
+  !(reach s) || (following s ==
+    (if guardB s 0 = true then prev (succS s 0) else 0) +
+    (if guardB s 1 = true then prev (succS s 1) else 0) +
+    (if guardB s 2 = true then prev (succS s 2) else 0) +
+    (if guardB s 3 = true then prev (succS s 3) else 0) +
+    (if guardB s 4 = true then prev (succS s 4) else 0) +
+    (if guardB s 5 = true then prev (succS s 5) else 0) +
+    (if guardB s 6 = true then prev (succS s 6) else 0) +
+    (if guardB s 7 = true then prev (succS s 7) else 0) +
+    (if guardB s 8 = true then prev (succS s 8) else 0) +
+    (if guardB s 9 = true then prev (succS s 9) else 0) +
+    (if guardB s 10 = true then prev (succS s 10) else 0) +
+    (if guardB s 11 = true then prev (succS s 11) else 0) +
+    (if guardB s 12 = true then prev (succS s 12) else 0) +
+    (if guardB s 13 = true then prev (succS s 13) else 0) +
+    (if guardB s 14 = true then prev (succS s 14) else 0) +
+    (if guardB s 15 = true then prev (succS s 15) else 0) +
+    (if guardB s 16 = true then prev (succS s 16) else 0) +
+    (if guardB s 17 = true then prev (succS s 17) else 0) +
+    (if guardB s 18 = true then prev (succS s 18) else 0) +
+    (if guardB s 19 = true then prev (succS s 19) else 0) +
+    (if guardB s 20 = true then prev (succS s 20) else 0) +
+    (if guardB s 21 = true then prev (succS s 21) else 0) +
+    (if guardB s 22 = true then prev (succS s 22) else 0) +
+    (if guardB s 23 = true then prev (succS s 23) else 0) +
+    (if guardB s 24 = true then prev (succS s 24) else 0) +
+    (if guardB s 25 = true then prev (succS s 25) else 0) +
+    (if guardB s 26 = true then prev (succS s 26) else 0))
+
+def c1 : Bool := follows tab0 tab1
 
 set_option maxRecDepth 100000 in
 theorem c1_ok : c1 = true := by
   decide +kernel
 
-def c2 : Bool := (List.range 810).all fun s =>
-  !(reach s) || (tab2 s ==
-    (if guardB s 0 = true then tab1 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab1 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab1 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab1 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab1 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab1 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab1 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab1 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab1 (succS s 8) else 0) +
-    (if guardB s 9 = true then tab1 (succS s 9) else 0) +
-    (if guardB s 10 = true then tab1 (succS s 10) else 0) +
-    (if guardB s 11 = true then tab1 (succS s 11) else 0) +
-    (if guardB s 12 = true then tab1 (succS s 12) else 0) +
-    (if guardB s 13 = true then tab1 (succS s 13) else 0) +
-    (if guardB s 14 = true then tab1 (succS s 14) else 0) +
-    (if guardB s 15 = true then tab1 (succS s 15) else 0) +
-    (if guardB s 16 = true then tab1 (succS s 16) else 0) +
-    (if guardB s 17 = true then tab1 (succS s 17) else 0) +
-    (if guardB s 18 = true then tab1 (succS s 18) else 0) +
-    (if guardB s 19 = true then tab1 (succS s 19) else 0) +
-    (if guardB s 20 = true then tab1 (succS s 20) else 0) +
-    (if guardB s 21 = true then tab1 (succS s 21) else 0) +
-    (if guardB s 22 = true then tab1 (succS s 22) else 0) +
-    (if guardB s 23 = true then tab1 (succS s 23) else 0) +
-    (if guardB s 24 = true then tab1 (succS s 24) else 0) +
-    (if guardB s 25 = true then tab1 (succS s 25) else 0) +
-    (if guardB s 26 = true then tab1 (succS s 26) else 0))
+def c2 : Bool := follows tab1 tab2
 
 set_option maxRecDepth 100000 in
 theorem c2_ok : c2 = true := by
   decide +kernel
 
-def c3 : Bool := (List.range 810).all fun s =>
-  !(reach s) || (tab3 s ==
-    (if guardB s 0 = true then tab2 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab2 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab2 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab2 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab2 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab2 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab2 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab2 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab2 (succS s 8) else 0) +
-    (if guardB s 9 = true then tab2 (succS s 9) else 0) +
-    (if guardB s 10 = true then tab2 (succS s 10) else 0) +
-    (if guardB s 11 = true then tab2 (succS s 11) else 0) +
-    (if guardB s 12 = true then tab2 (succS s 12) else 0) +
-    (if guardB s 13 = true then tab2 (succS s 13) else 0) +
-    (if guardB s 14 = true then tab2 (succS s 14) else 0) +
-    (if guardB s 15 = true then tab2 (succS s 15) else 0) +
-    (if guardB s 16 = true then tab2 (succS s 16) else 0) +
-    (if guardB s 17 = true then tab2 (succS s 17) else 0) +
-    (if guardB s 18 = true then tab2 (succS s 18) else 0) +
-    (if guardB s 19 = true then tab2 (succS s 19) else 0) +
-    (if guardB s 20 = true then tab2 (succS s 20) else 0) +
-    (if guardB s 21 = true then tab2 (succS s 21) else 0) +
-    (if guardB s 22 = true then tab2 (succS s 22) else 0) +
-    (if guardB s 23 = true then tab2 (succS s 23) else 0) +
-    (if guardB s 24 = true then tab2 (succS s 24) else 0) +
-    (if guardB s 25 = true then tab2 (succS s 25) else 0) +
-    (if guardB s 26 = true then tab2 (succS s 26) else 0))
+def c3 : Bool := follows tab2 tab3
 
 set_option maxRecDepth 100000 in
 theorem c3_ok : c3 = true := by
@@ -875,59 +821,33 @@ theorem tab_eq0 (s : ℕ) (hs : s < 810) (hr : reach s = true) : Ncode s 0 = tab
   rw [hc]
   rfl
 
-theorem tab_eq1 (s : ℕ) (hs : s < 810) (hr : reach s = true) :
-    Ncode s 1 = tab1 s := by
-  have h := c1_ok
-  unfold c1 at h
+theorem next_table (n : ℕ) (prev following : ℕ → ℕ)
+    (ih : ∀ s, s < 810 → reach s = true → Ncode s n = prev s)
+    (h : follows prev following = true) (s : ℕ) (hs : s < 810) (hr : reach s = true) :
+    Ncode s (n + 1) = following s := by
+  unfold follows at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 27, (if guardB s rc = true then Ncode (succS s rc) 0 else 0) =
-      (if guardB s rc = true then tab0 (succS s rc) else 0) := by
+  have e : ∀ rc ∈ range 27, (if guardB s rc = true then Ncode (succS s rc) n else 0) =
+      (if guardB s rc = true then prev (succS s rc) else 0) := by
     intro rc hrc
     split_ifs with hg
-    · exact tab_eq0 _ (succ_ok s rc hs (mem_range.mp hrc) hg hr).1
+    · exact ih _ (succ_ok s rc hs (mem_range.mp hrc) hg hr).1
         (succ_ok s rc hs (mem_range.mp hrc) hg hr).2
     · rfl
   rw [sum_congr rfl e]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
 
-theorem tab_eq2 (s : ℕ) (hs : s < 810) (hr : reach s = true) :
-    Ncode s 2 = tab2 s := by
-  have h := c2_ok
-  unfold c2 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 27, (if guardB s rc = true then Ncode (succS s rc) 1 else 0) =
-      (if guardB s rc = true then tab1 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq1 _ (succ_ok s rc hs (mem_range.mp hrc) hg hr).1
-        (succ_ok s rc hs (mem_range.mp hrc) hg hr).2
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+theorem tab_eq1 : ∀ s, s < 810 → reach s = true → Ncode s 1 = tab1 s :=
+  next_table 0 tab0 tab1 tab_eq0 c1_ok
 
-theorem tab_eq3 (s : ℕ) (hs : s < 810) (hr : reach s = true) :
-    Ncode s 3 = tab3 s := by
-  have h := c3_ok
-  unfold c3 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 27, (if guardB s rc = true then Ncode (succS s rc) 2 else 0) =
-      (if guardB s rc = true then tab2 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq2 _ (succ_ok s rc hs (mem_range.mp hrc) hg hr).1
-        (succ_ok s rc hs (mem_range.mp hrc) hg hr).2
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+theorem tab_eq2 : ∀ s, s < 810 → reach s = true → Ncode s 2 = tab2 s :=
+  next_table 1 tab1 tab2 tab_eq1 c2_ok
+
+theorem tab_eq3 : ∀ s, s < 810 → reach s = true → Ncode s 3 = tab3 s :=
+  next_table 2 tab2 tab3 tab_eq2 c3_ok
 
 /-- The recurrence of order 2 of the continuation counts, on every reachable state, from
 m = 1. -/
@@ -1027,31 +947,10 @@ theorem v3 : a 3 = 858 := by
 
 /-- Barker's g.f., as A(x) (1 - 14 * X - 8 * X ^ 2) = X * (4 + 3 * X) in Z[[x]], with A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - 14 * X - 8 * X ^ 2) = X * (4 + 3 * X) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - 14 * X - 8 * X ^ 2) = A - C 14 * (A * X ^ 1) - C 8 * (A * X ^ 2) := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (4 + 3 * X) : ℤ⟦X⟧) = X ^ 1 * C 4 + X ^ 2 * C 3 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 4 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 4 := ⟨n - 4, by omega⟩
-    have h := a_rec q
-    simp only [show q + 4 - 1 = q + 3 by omega, 
-      show 1 ≤ q + 4 by omega, 
-      show ¬ q + 3 = 0 by omega, 
-      show q + 4 - 2 = q + 2 by omega, 
-      show 2 ≤ q + 4 by omega, 
-      show ¬ q + 2 = 0 by omega, 
-      show ¬ q + 4 = 0 by omega, 
-      show ¬ q + 4 = 1 by omega, 
-      show ¬ q + 4 = 2 by omega,
-      if_true, if_false]
-    rw [h]
-    ring
+  ring_nf
+  ext (_ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, v1, v2, v3, a_rec] <;> ring
 
 lemma dv (z : ℝ) : z / (16 * Real.sqrt 57) = z * Real.sqrt 57 / 912 := by
   have hs : Real.sqrt 57 ^ 2 = 57 := Real.sq_sqrt (by norm_num)
@@ -1066,21 +965,14 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℝ) = ((7 - Real.sqrt 57) ^ n 
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases Nat.lt_or_ge n 4 with hlt | hge
-    · interval_cases n
-      · rw [v1]
-        push_cast
-        linear_combination ((-4 / 57 : ℝ)) * hs
-      · rw [v2]
-        push_cast
-        linear_combination ((-1 / 152 : ℝ) * Real.sqrt 57 ^ 2 + (-59 / 57 : ℝ)) * hs
-      · rw [v3]
-        push_cast
-        linear_combination ((-37 / 228 : ℝ) * Real.sqrt 57 ^ 2 + (-286 / 19 : ℝ)) * hs
+    · interval_cases n <;> norm_num [v1, v2, v3] <;> grind
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-      have hR : (a (k + 4) : ℝ) = (14 : ℝ) * (a (k + 3) : ℝ) + (8 : ℝ) * (a (k + 2) : ℝ) := by exact_mod_cast a_rec k
+      have hR := a_rec k
+      rify at hR
       rw [hR, ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega)]
       push_cast
-      linear_combination ((-1 / 304 : ℝ) * Real.sqrt 57 ^ 4 * (7 - Real.sqrt 57) ^ k + (-1 / 304 : ℝ) * Real.sqrt 57 ^ 4 * (7 + Real.sqrt 57) ^ k + (53 / 912 : ℝ) * Real.sqrt 57 ^ 3 * (7 - Real.sqrt 57) ^ k + (-53 / 912 : ℝ) * Real.sqrt 57 ^ 3 * (7 + Real.sqrt 57) ^ k + (-301 / 912 : ℝ) * Real.sqrt 57 ^ 2 * (7 - Real.sqrt 57) ^ k + (-301 / 912 : ℝ) * Real.sqrt 57 ^ 2 * (7 + Real.sqrt 57) ^ k + (539 / 912 : ℝ) * Real.sqrt 57 * (7 - Real.sqrt 57) ^ k + (-539 / 912 : ℝ) * Real.sqrt 57 * (7 + Real.sqrt 57) ^ k) * hs
+      simp only [pow_add]
+      grind
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

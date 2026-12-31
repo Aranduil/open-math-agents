@@ -38,7 +38,7 @@ private lemma egf_mul (f g : ℕ → ℤ) : egf f * egf g = egf (hmul f g) := by
   have hnk0 : ((n - k).factorial : ℚ) ≠ 0 := by positivity
   have hn0 : (n.factorial : ℚ) ≠ 0 := by positivity
   field_simp [hk0, hnk0, hn0]
-  linear_combination (f k : ℚ) * (g (n - k) : ℚ) * hch.symm
+  grind
 
 private lemma hmul_map {R S : Type*} [CommRing R] [CommRing S] (φ : R →+* S) (f g : ℕ → R) (n : ℕ) :
     φ (hmul f g n) = hmul (φ ∘ f) (φ ∘ g) n := by
@@ -61,18 +61,15 @@ private lemma hmul_self_zmod2 (f : ℕ → ZMod 2) (n : ℕ) :
         (∑ k ∈ S1, (n.choose k : ZMod 2) * f k * f (n - k)) +
         (∑ k ∈ S2, (n.choose k : ZMod 2) * f k * f (n - k)) +
         (∑ k ∈ S0, (n.choose k : ZMod 2) * f k * f (n - k)) := by
-      have hu : range (n + 1) = S1 ∪ S2 ∪ S0 := by
-        ext k; simp only [S1, S2, S0, mem_union, mem_filter, mem_range]; omega
-      have hd12 : Disjoint S1 S2 := disjoint_left.mpr fun k h1 h2 => by
-        simp only [S1, S2, mem_filter] at h1 h2; omega
-      have hd120 : Disjoint (S1 ∪ S2) S0 := disjoint_left.mpr fun k h1 h2 => by
-        simp only [S1, S2, S0, mem_union, mem_filter] at h1 h2; omega
+      have hu : range (n + 1) = S1 ∪ S2 ∪ S0 := by grind
+      have hd12 : Disjoint S1 S2 := disjoint_left.mpr fun k h1 h2 => by grind
+      have hd120 : Disjoint (S1 ∪ S2) S0 := disjoint_left.mpr fun k h1 h2 => by grind
       rw [hu, sum_union hd120, sum_union hd12]
     have h12 : ∑ k ∈ S1, (n.choose k : ZMod 2) * f k * f (n - k) =
         ∑ k ∈ S2, (n.choose k : ZMod 2) * f k * f (n - k) := by
       refine sum_bij (fun k _ => n - k) ?_ ?_ ?_ ?_
-      · intro k hk; simp only [S1, S2, mem_filter, mem_range] at hk ⊢; omega
-      · intro a ha b hb hab; simp only [S1, mem_filter, mem_range] at ha hb; omega
+      · grind
+      · grind
       · intro k hk
         simp only [S2, mem_filter, mem_range] at hk
         exact ⟨n - k, by simp only [S1, mem_filter, mem_range]; omega, by omega⟩
@@ -89,9 +86,8 @@ private lemma hmul_self_zmod2 (f : ℕ → ZMod 2) (n : ℕ) :
           show (2 * m + 1).choose (m + 1) = (2 * m + 1).choose m by
             rw [← Nat.choose_symm (by omega)]; congr 1; omega]
         ring
-      have hev : (n.choose (m + 1) : ZMod 2) = 0 := by
-        rw [h2k, hch, Nat.cast_mul, show ((2 : ℕ) : ZMod 2) = 0 by decide, zero_mul]
-      rw [hev, zero_mul, zero_mul]
+      have hev : (n.choose (m + 1) : ZMod 2) = 0 := by aesop
+      grind
     rw [hpart, h12, h0, add_zero]
     have : ∀ x : ZMod 2, x + x = 0 := by decide
     exact this _
@@ -102,7 +98,7 @@ private lemma hmul_delta_left {R : Type*} [CommRing R] (f : ℕ → R) (n : ℕ)
   rw [sum_eq_single 0]
   · simp
   · intro k _ hk; simp [hk]
-  · intro h; exact absurd (mem_range.mpr (Nat.succ_pos n)) h
+  · simp
 
 private def target (n : ℕ) : ZMod 2 := if n % 3 = 0 then 0 else 1
 
@@ -123,7 +119,7 @@ private lemma target_recurrence (n : ℕ) :
     intro htop
     rw [Ideal.eq_top_iff_one, Ideal.mem_span_singleton] at htop
     rcases htop with ⟨q, hq⟩
-    have hne : poly ≠ 0 := by intro h0; rw [h0] at hpoly_deg; simp at hpoly_deg
+    have hne : poly ≠ 0 := by grind
     have hq0 : q ≠ 0 := by rintro rfl; simp at hq
     have hdeg := congr_arg Polynomial.natDegree hq
     rw [Polynomial.natDegree_one, Polynomial.natDegree_mul hne hq0, hpoly_deg] at hdeg
@@ -212,9 +208,7 @@ private lemma prove_a392208 : type_of% @OMA.S_oeis_a392208.main := by
       change constantCoeff (subst B (exp ℚ)) = _ at h
       rw [h, finsum_eq_single _ 0]
       · simp
-      · intro d hd
-        have hb0 : MvPowerSeries.constantCoeff B = 0 := hB0
-        rw [map_pow, hb0, zero_pow hd, smul_zero]
+      · simp_all
     rw [hcs, hAegf, egf_deriv] at h0
     simp only [egf, constantCoeff_mk, Nat.factorial_zero, Nat.cast_one, div_one] at h0
     exact_mod_cast h0
@@ -291,7 +285,7 @@ private lemma prove_a392208 : type_of% @OMA.S_oeis_a392208.main := by
           congr 2
           refine sum_congr rfl fun j hj => ?_
           have hjk : j ≤ k := Nat.lt_succ_iff.mp (mem_range.mp hj)
-          rw [ih j (by omega), ih (k - j + 1) (by omega)]
+          grind
   intro n _
   have hbn := hmatch n
   have hev : Even (a n) ↔ b n = 0 := by
@@ -300,13 +294,8 @@ private lemma prove_a392208 : type_of% @OMA.S_oeis_a392208.main := by
   rw [hev, hbn]
   unfold target
   constructor
-  · intro h
-    by_contra hnd
-    have hmod : n % 3 ≠ 0 := by omega
-    rw [if_neg hmod] at h
-    exact one_ne_zero h
-  · intro hd
-    rw [if_pos (Nat.mod_eq_zero_of_dvd hd)]
+  · grind
+  · grind
 
 end OMA.P_oeis_a392208
 

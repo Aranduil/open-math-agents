@@ -7,10 +7,10 @@ import Mathlib
 Proof of R. J. Mathar's recurrence for A026013 (walks from 2 to 4 of length 2n), as for A026017.
 
 1. Splitting a walk at its last step gives a Pascal-like recursion for the number `c L y` of walks.
-2. By induction on the length, the reflection principle in closed form:
-   `c L y = B L (m-1) - B L (m+2)` when `L + y = 2m`, so `a (j+4) = C(2j+8, j+3) - C(2j+8, j)`.
-3. All six binomials in the recurrence are rational multiples of `C(2q+8, q)`; the identity
-   is a rational-function identity (`field_simp`, `ring`). The cases `n = 3, 4, 5` are numeric.
+2. By induction on the length, the reflection principle gives
+   a(j+1) = C(2j+2,j+2) - C(2j+2,j+5).
+3. Shift the lower index three times using the same binomial identity, valid also
+   outside the support. The resulting factorial formula covers every j ≥ 0.
 -/
 
 namespace OMA.A026013Proof
@@ -205,18 +205,7 @@ theorem c_closed (L : ℕ) : ∀ (y : ℕ) (m : ℤ), (L : ℤ) + y = 2 * m →
         B_succ, B_succ, show m - 1 + 2 = m + 2 - 1 by ring]
       ring
 
-/-- `a (j + 4) = C(2j+8, j+3) - C(2j+8, j)`. -/
-theorem a_closed (j : ℕ) :
-    a (j + 4) = ((2 * j + 8).choose (j + 3) : ℤ) - ((2 * j + 8).choose j : ℤ) := by
-  have h := c_closed (2 * j + 8) 4 (j + 6) (by push_cast; ring)
-  unfold a
-  rw [walks_eq, show 2 * (j + 4) + 1 = (2 * j + 8) + 1 by ring]
-  change ((c (2 * j + 8) 4 : ℕ) : ℤ) = _
-  rw [h, B_symm (2 * j + 8) (j + 6 - 1) (j + 3) (by push_cast; ring),
-    B_symm (2 * j + 8) (j + 6 + 2) j (by push_cast; ring),
-    show (j : ℤ) + 3 = ((j + 3 : ℕ) : ℤ) by push_cast; ring, B_nat, B_nat]
-
-/-- `a (j + 1) = C(2j+2, j+2) - C(2j+2, j+5)`, for the small cases. -/
+/-- `a (j + 1) = C(2j+2, j+2) - C(2j+2, j+5)`. -/
 theorem a_closed2 (j : ℕ) :
     a (j + 1) = ((2 * j + 2).choose (j + 2) : ℤ) - ((2 * j + 2).choose (j + 5) : ℤ) := by
   have h := c_closed (2 * j + 2) 4 (j + 3) (by push_cast; ring)
@@ -226,70 +215,34 @@ theorem a_closed2 (j : ℕ) :
   rw [h, show (j : ℤ) + 3 - 1 = ((j + 2 : ℕ) : ℤ) by push_cast; ring,
     show (j : ℤ) + 3 + 2 = ((j + 5 : ℕ) : ℤ) by push_cast; ring, B_nat, B_nat]
 
-/-- `C(i+d+2, i+1) = C(i+d, i) (i+d+2)(i+d+1) / ((i+1)(d+1))`. -/
-theorem choose_step (i d : ℕ) :
-    ((i + d + 2).choose (i + 1) : ℚ) =
-      ((i + d).choose i : ℚ) * (((i : ℚ) + d + 2) * ((i : ℚ) + d + 1)) / (((i : ℚ) + 1) * ((d : ℚ) + 1)) := by
-  rw [show i + d + 2 = (i + 1) + (d + 1) by ring, Nat.cast_add_choose, Nat.cast_add_choose,
-    show (i + 1) + (d + 1) = (i + d) + 1 + 1 by ring]
-  simp only [Nat.factorial_succ]
-  push_cast
-  field_simp
-  ring
 
-/-- `C(2q+8, q+3) = C(2q+8, q) (q+8)(q+7)(q+6) / ((q+1)(q+2)(q+3))`. -/
-theorem choose_shift3 (q : ℕ) :
-    ((2 * q + 8).choose (q + 3) : ℚ) =
-      ((2 * q + 8).choose q : ℚ) * (((q : ℚ) + 8) * ((q : ℚ) + 7) * ((q : ℚ) + 6)) /
-        (((q : ℚ) + 1) * ((q : ℚ) + 2) * ((q : ℚ) + 3)) := by
-  rw [show 2 * q + 8 = (q + 3) + (q + 5) by ring, Nat.cast_add_choose,
-    show (q + 3) + (q + 5) = q + (q + 8) by ring, Nat.cast_add_choose]
-  rw [show q + 8 = q + 5 + 1 + 1 + 1 by ring, show q + 3 = q + 1 + 1 + 1 by ring]
-  simp only [Nat.factorial_succ]
+theorem shift (n k : ℕ) :
+    (n.choose (k+1) : ℚ) = n.choose k * ((n:ℚ)-k)/(k+1) := by
+  rw [eq_div_iff (by positivity)]
+  rcases Nat.lt_or_ge n k with h | h
+  · simp [Nat.choose_eq_zero_of_lt h, Nat.choose_eq_zero_of_lt (by omega : n < k+1)]
+  · have e := Nat.choose_succ_right_eq n k
+    qify [h] at e
+    exact e
+
+theorem formula (j : ℕ) : (a (j+1) : ℚ) =
+    ((2*j+2).factorial : ℚ) / ((j+2).factorial * (j.factorial : ℚ)) *
+      (1 - j*(j-1:ℚ)*(j-2)/((j+3)*(j+4)*(j+5))) := by
+  rw [a_closed2, Int.cast_sub, Int.cast_natCast, Int.cast_natCast,
+    shift _ (j+4), shift _ (j+3), shift _ (j+2),
+    show 2*j+2 = j+2+j by omega, Nat.cast_add_choose]
   push_cast
   field_simp
   ring
 
 end OMA.A026013Proof
 
-open OMA.S_oeis_a026013 OMA.A026013Proof
-
+open OMA.A026013Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a026013.main := by
   intro n hn
-  have e1 : a 1 = 1 := by rw [a_closed2 0]; decide
-  have e2 : a 2 = 4 := by rw [a_closed2 1]; decide
-  have e3 : a 3 = 15 := by rw [a_closed2 2]; decide
-  have e4 : a 4 = 55 := by rw [a_closed2 3]; decide
-  have e5 : a 5 = 200 := by rw [a_closed2 4]; decide
-  obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
-  rcases (show k = 0 ∨ k = 1 ∨ k = 2 ∨ 3 ≤ k by omega) with rfl | rfl | rfl | hk
-  · norm_num [e1, e2, e3]
-  · norm_num [e2, e3, e4]
-  · norm_num [e3, e4, e5]
-  · obtain ⟨q, rfl⟩ : ∃ q, k = q + 3 := ⟨k - 3, by omega⟩
-    rw [show q + 3 + 3 = q + 6 by ring, show q + 6 - 1 = q + 5 by omega,
-      show q + 6 - 2 = q + 4 by omega]
-    have h6 := a_closed (q + 2)
-    have h5 := a_closed (q + 1)
-    have h4 := a_closed q
-    simp only [show q + 2 + 4 = q + 6 by ring, show q + 1 + 4 = q + 5 by ring,
-      show 2 * (q + 2) + 8 = 2 * q + 12 by ring, show 2 * (q + 1) + 8 = 2 * q + 10 by ring,
-      show q + 1 + 3 = q + 4 by ring] at h6 h5 h4
-    rw [h6, h5, h4]
-    have s0 := choose_shift3 q
-    have p1 := choose_step (q + 3) (q + 5)
-    have p2 := choose_step (q + 4) (q + 6)
-    have n1 := choose_step q (q + 8)
-    have n2 := choose_step (q + 1) (q + 9)
-    simp only [show q + 3 + (q + 5) = 2 * q + 8 by ring,
-      show q + 4 + (q + 6) = 2 * q + 10 by ring,
-      show q + (q + 8) = 2 * q + 8 by ring,
-      show q + 1 + (q + 9) = 2 * q + 10 by ring,
-      show q + 3 + 1 = q + 4 by ring, show q + 4 + 1 = q + 5 by ring,
-      show q + 1 + 1 = q + 2 by ring] at p1 p2 n1 n2
-    push_cast at p1 p2 n1 n2 ⊢
-    qify
-    rw [p2, p1, s0, n2, n1]
-    field_simp
-    ring
-
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' hn
+  qify
+  simp only [Nat.reduceSubDiff, formula, Nat.mul_add, Nat.reduceMul, Nat.factorial_succ]
+  push_cast
+  field_simp
+  ring

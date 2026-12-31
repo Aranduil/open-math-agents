@@ -32,19 +32,19 @@ private lemma candidate {p q : ℤ} (hq : 0<q) (hp : 3*q≤p)
   have he : mid q=p := by
     unfold mid
     by_contra hc
-    have hh : 2*f+1 < p ∨ p < 2*f+1 := by dsimp [f]; omega
-    rcases hh with h|h
-    · have e : 2*(f+1) ≤ p-1 := by omega
-      have := mul_self_le_mul_self (by dsimp [f]; omega : 0 ≤ 2*(f+1)) e
+    have hh : 2*(f+1) ≤ p-1 ∨ p+1 ≤ 2*f := by dsimp [f]; omega
+    rcases hh with e|e
+    · have := mul_self_le_mul_self (by dsimp [f]; omega : 0 ≤ 2*(f+1)) e
       dsimp [f] at *
       rcases hn with H|H <;> nlinarith
-    · have e : p+1 ≤ 2*f := by omega
-      have := mul_self_le_mul_self (by omega : 0 ≤ p+1) e
+    · have := mul_self_le_mul_self (by omega : 0 ≤ p+1) e
       dsimp [f] at *
       rcases hn with H|H <;> nlinarith
   have idn := identity q
   rw [he] at idn
   rcases hn with h|h <;> rw [h] at idn <;> norm_num at idn <;> exact ⟨he,by omega⟩
+
+private lemma parts (i : ℕ) : ∃ q p, denPair i = (q,p) := ⟨_,_,rfl⟩
 
 private lemma invariants (i : ℕ) : let (q,r) := denPair i
     0<q ∧ 2*q≤r ∧ 6*r≤13*q ∧ q^2+6*q*r-3*r^2=1 ∧
@@ -52,7 +52,7 @@ private lemma invariants (i : ℕ) : let (q,r) := denPair i
   induction i with
   | zero => decide
   | succ i ih =>
-    obtain ⟨q,r,h⟩ : ∃ q r, denPair i=(q,r) := ⟨_,_,rfl⟩
+    obtain ⟨q,r,h⟩ := parts i
     rw [h] at ih
     simp only [denPair,h, Nat.cast_succ]
     obtain ⟨h1,h2,h3,h4,h5,h6,h7⟩ := ih
@@ -99,30 +99,28 @@ private lemma coordinates {n q R p P S e : ℤ} (hd : q*S-P*R=e)
   · dsimp [a,b]; linear_combination -e*p*hd-p*ee
   · dsimp [a,b]; linear_combination -e*n*hd-n*ee
 
+private lemma bounds {q R n a b : ℤ} (hq : 0<q) (lo : 2*q≤R) (hi : 2*R≤13*q)
+    (hn : q≤n) (hu : n<R) (hb : -1≤b ∧ b≤1) (e : n=a*q+b*R) :
+    -7≤a ∧ a≤13 := by
+  have h := mul_le_mul_of_nonneg_right hb.1 (by omega : 0 ≤ R)
+  have g := mul_le_mul_of_nonneg_right hb.2 (by omega : 0 ≤ R)
+  constructor <;> apply (mul_le_mul_iff_right₀ hq).mp <;> linarith
+
+set_option maxHeartbeats 900000 in
 private lemma local_even {q R n a b : ℤ}
     (qpos : 0<q) (ratio : 2*q≤R) (ratio' : 6*R≤13*q)
     (hn : q≤n) (hn' : n<R) (hb : -1≤b ∧ b≤1) (rep : n=a*q+b*R)
     (hw : q*|(-3)*a^2-6*a*b+b^2+1| < 2*(b+n)) : False := by
-  have ar : -3≤a ∧ a≤5 := by
-    have B : -R ≤ b*R ∧ b*R ≤ R := by
-      constructor <;> nlinarith [mul_nonneg (by omega : 0≤b+1) (by omega : 0≤R),mul_nonneg (by omega : 0≤1-b) (by omega : 0≤R)]
-    have A : q*(-3) ≤ q*a ∧ q*a ≤ q*5 := by constructor <;> linarith
-    exact ⟨(mul_le_mul_iff_right₀ qpos).mp A.1,(mul_le_mul_iff_right₀ qpos).mp A.2⟩
+  obtain ⟨v,w⟩ := bounds qpos ratio (by omega) hn hn' hb rep
   obtain ⟨l,u⟩ := hb
-  obtain ⟨v,w⟩ := ar
   interval_cases b <;> interval_cases a <;> norm_num at rep hw <;> omega
 
 private lemma local_odd {q R n a b : ℤ}
     (qpos : 0<q) (ratio : 6*q≤R) (ratio' : 2*R≤13*q)
     (hn : q≤n) (hn' : n<R) (hb : -1≤b ∧ b≤1) (rep : n=a*q+b*R)
     (par : (a+b)%2=1) (hw : q*|a^2+6*a*b-3*b^2+1| < 2*(-b+n)) : False := by
-  have ar : -7≤a ∧ a≤13 := by
-    have B : -R ≤ b*R ∧ b*R ≤ R := by
-      constructor <;> nlinarith [mul_nonneg (by omega : 0≤b+1) (by omega : 0≤R),mul_nonneg (by omega : 0≤1-b) (by omega : 0≤R)]
-    have A : q*(-7) ≤ q*a ∧ q*a ≤ q*13 := by constructor <;> linarith
-    exact ⟨(mul_le_mul_iff_right₀ qpos).mp A.1,(mul_le_mul_iff_right₀ qpos).mp A.2⟩
+  obtain ⟨v,w⟩ := bounds qpos (by omega) ratio' hn hn' hb rep
   obtain ⟨l,u⟩ := hb
-  obtain ⟨v,w⟩ := ar
   interval_cases b <;> interval_cases a <;> norm_num at rep hw par <;> omega
 
 private lemma interval {q R P S D E F e : ℤ}
@@ -166,7 +164,7 @@ private lemma block_facts (i : ℕ) : let (q,r) := denPair i; let u:=q+6*r
     (∀ n : ℤ, q≤n → n<r → gap n*q≤gap q*n) ∧
     (∀ n : ℤ, r≤n → n<u → gap n*r≤gap r*n) ∧
     gap q*r<gap r*q ∧ gap r*u<gap u*r ∧ 2*gap q=3*r-3*q-1 := by
-  obtain ⟨q,r,hd⟩ : ∃ q r, denPair i=(q,r) := ⟨_,_,rfl⟩
+  obtain ⟨q,r,hd⟩ := parts i
   have inv := invariants i
   rw [hd] at inv
   obtain ⟨qpos,ratio,ratio',pell,ao,bo,_⟩ := inv
@@ -214,15 +212,14 @@ private lemma lift_record {q r : ℤ} (recq : record q) (qr : q<r)
     by_cases hh : j<q
     · exact (recq j hj hh).le
     · exact front j (by omega) h
-  have F := mul_le_mul_of_nonneg_right f (by omega : 0≤r)
-  have G := mul_lt_mul_of_pos_right raise hj
   apply (mul_lt_mul_iff_left₀ qp).mp
-  linarith only [F,G]
+  have : 0 < r := by omega
+  linear_combination r*f+j*raise
 
 private lemma endpoints (i : ℕ) : record (denPair i).1 ∧ record (denPair i).2 := by
   have gen : ∀ j : ℕ, record (denPair j).1 → record (denPair j).2 ∧ record (denPair (j+1)).1 := by
     intro j recq
-    obtain ⟨q,r,hd⟩ : ∃ q r, denPair j=(q,r) := ⟨_,_,rfl⟩
+    obtain ⟨q,r,hd⟩ := parts j
     have inv := invariants j
     have F := block_facts j
     rw [hd] at inv F recq
@@ -247,35 +244,26 @@ private lemma classify (n : ℤ) : record n ↔ ∃ i : ℕ, n=(denPair i).1 ∨
       | zero =>
         intro L; change n<1 at L; have := H.1; omega
       | succ i ih =>
-        obtain ⟨q,r,hd⟩ : ∃ q r, denPair i=(q,r) := ⟨_,_,rfl⟩
-        rw [hd] at ih
+        obtain ⟨q,r,hd⟩ := parts i
+        have F := block_facts i
+        have inv := invariants i
+        rw [hd] at inv F ih
+        obtain ⟨qp,rp,_⟩ := inv
+        obtain ⟨f,g,_⟩ := F
         simp only [denPair,hd]
         intro hn
         by_cases hq : n<q
         · exact ih hq
-        have F := block_facts i
-        have inv := invariants i
-        rw [hd] at inv F
-        obtain ⟨qp,rp,_⟩ := inv
-        obtain ⟨f,g,_⟩ := F
+        refine ⟨i,?_⟩
+        rw [hd]; dsimp
+        by_contra! ne
         by_cases hr : n<r
-        · refine ⟨i,Or.inl ?_⟩
-          rw [hd]
-          by_contra! ne
-          have := H.2 q qp (by dsimp at ne; omega)
-          have := f n (by omega) hr
-          omega
-        · refine ⟨i,Or.inr ?_⟩
-          rw [hd]
-          by_contra! ne
-          have := H.2 r (by omega) (by dsimp at ne; omega)
-          have := g n (by omega) hn
-          omega
-    have inv := invariants n.toNat
-    obtain ⟨q,r,hd⟩ : ∃ q r, denPair n.toNat=(q,r) := ⟨_,_,rfl⟩
-    rw [hd] at inv
+        · exact (H.2 q qp (by omega)).not_ge (f n (by omega) hr)
+        · exact (H.2 r (by omega) (by omega)).not_ge (g n (by omega) hn)
     apply step n.toNat
-    rw [hd]
+    have inv := invariants n.toNat
+    obtain ⟨q,r,hd⟩ := parts n.toNat
+    rw [hd] at inv ⊢
     have := inv.2.2.2.2.2.2
     dsimp; omega
   · rintro ⟨i,h|h⟩ <;> rw [h]
@@ -289,14 +277,11 @@ private lemma upperBound (n : ℤ) (hn : 0<n) : (gap n:ℝ)/n ≤ Real.sqrt 3 :=
   have g : gap n≤f := by
     change min (3*n^2-f^2) ((f+1)^2-3*n^2)≤f
     omega
-  have gf : (gap n:ℝ)≤f := by exact_mod_cast g
-  have hsq : (f:ℝ)^2≤3*(n:ℝ)^2 := by exact_mod_cast sq.2.1
-  have npos : (0:ℝ)<n := by exact_mod_cast hn
-  apply (div_le_iff₀ npos).2
-  apply gf.trans
+  rw [div_le_iff₀ (by exact_mod_cast hn : (0:ℝ)<n)]
+  refine le_trans (show (gap n:ℝ) ≤ f by exact_mod_cast g) ?_
   apply (sq_le_sq₀ (by exact_mod_cast sq.1) (by positivity)).mp
   rw [mul_pow,Real.sq_sqrt (by norm_num : (0:ℝ)≤3)]
-  exact hsq
+  exact_mod_cast sq.2.1
 
 private lemma limit : IsLUB {x : ℝ | ∃ n : ℤ, 0<n ∧ x=(gap n:ℝ)/n} (Real.sqrt 3) := by
   constructor
@@ -306,7 +291,7 @@ private lemma limit : IsLUB {x : ℝ | ∃ n : ℤ, 0<n ∧ x=(gap n:ℝ)/n} (Re
     by_contra! h
     have pos : 0<Real.sqrt 3-b := by linarith
     obtain ⟨i,hi⟩ := exists_nat_gt (1/(Real.sqrt 3-b))
-    obtain ⟨q,r,hd⟩ : ∃ q r, denPair i=(q,r) := ⟨_,_,rfl⟩
+    obtain ⟨q,r,hd⟩ := parts i
     have inv := invariants i
     have F := block_facts i
     rw [hd] at inv F
@@ -352,19 +337,14 @@ private lemma partials : ∀ i : ℕ, ⌊complete (2*i+1)⌋=2 ∧ ⌊complete (
   have step3 : 1/Int.fract (x+3)=(x+3)/3 := by
     rw [Int.fract,f2,show x+3-(6:ℤ)=x-3 by push_cast; ring]
     simpa [Int.fract,f0] using step1
-  have period : ∀ i : ℕ, complete (2*i+1)=(x+3)/3 ∧ complete (2*i+2)=x+3 := by
-    intro i
+  have period (i : ℕ) : complete (2*i+1)=(x+3)/3 := by
     induction i with
-    | zero =>
-      have h : complete 1=(x+3)/3 := step1
-      exact ⟨h,by change 1/Int.fract (complete 1)=_; rw [h,step2]⟩
+    | zero => exact step1
     | succ i ih =>
-      have h : complete (2*(i+1)+1)=(x+3)/3 := by
-        rw [show 2*(i+1)+1=(2*i+2)+1 by omega,complete,ih.2,step3]
-      exact ⟨h,by change 1/Int.fract (complete (2*(i+1)+1))=_; rw [h,step2]⟩
+      rw [show 2*(i+1)+1=(2*i+1+1)+1 by omega, complete, complete.eq_2 (2*i+1), ih, step2, step3]
   intro i
-  rw [(period i).1,(period i).2]
-  exact ⟨f1,f2⟩
+  rw [show 2*i+2=2*i+1+1 from rfl, complete.eq_2 (2*i+1), period, step2, f1, f2]
+  exact ⟨rfl,rfl⟩
 
 private lemma continued (i : ℕ) : (cfDen (2*i),cfDen (2*i+1))=denPair i := by
   induction i with

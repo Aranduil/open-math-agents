@@ -1,7 +1,8 @@
 import OMAReductions.R_oeis_a194435_R1
 import Mathlib
 
-
+-- Source: Omar E. Pol, https://oeis.org/A194435, https://oeis.org/A194434 and https://oeis.org/A194270
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/ee471ae126b5221141f4c6d20f9aa18295ad776c/proofs/oeis-a194435.R1.H1.lean
 -- Credit: @JohannesDav
 namespace ToothpickPascal
 open scoped symmDiff
@@ -75,17 +76,14 @@ def UnitDelta (v : Point) : Prop := Inside 1 v
 def UnitEdge (e : Edge) : Prop :=
   UnitDelta (e.2.1-e.1.1,e.2.2-e.1.2)
 
-/-- Extract the source, predecessor, and forward turn of any accepted proposal. -/
-theorem raw_witness {S : Finset Edge} {e : Edge} (hr : e ∈ rawCandidates S) :
+/-- A raw proposal is determined by an exposed vertex, its neighbor and a forward turn. -/
+theorem raw_iff (S : Finset Edge) (e : Edge) : e ∈ rawCandidates S ↔
     ∃ v ∈ vertices S, (neighbors S v).card = 1 ∧
-    ∃ u ∈ neighbors S v, ∃ d ∈ branchDirs (v.1-u.1,v.2-u.2),
-      e = mkEdge v (v.1+d.1,v.2+d.2) := by
-  obtain ⟨v,hv,hp⟩ := Finset.mem_biUnion.mp hr
-  by_cases hn : (neighbors S v).card = 1
-  · simp only [hn,if_true,Finset.mem_biUnion,Finset.mem_image,List.mem_toFinset] at hp
-    obtain ⟨u,hu,d,hd,hde⟩ := hp
-    exact ⟨v,hv,hn,u,hu,d,hd,hde.symm⟩
-  · simp [hn] at hp
+      ∃ u ∈ neighbors S v, ∃ d ∈ branchDirs (v.1-u.1,v.2-u.2),
+      mkEdge v (v.1+d.1,v.2+d.2) = e := by
+  simp only [rawCandidates, Finset.mem_biUnion]
+  congr! 3 with v hv
+  split <;> simp_all
 
 theorem added_raw {S : Finset Edge} {e : Edge} (he : e ∈ addedEdges S) :
     e ∈ rawCandidates S := (Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1
@@ -95,18 +93,37 @@ private theorem delta_reverse {u v : Point} (h : UnitDelta (u.1-v.1,u.2-v.2)) :
   simp only [UnitDelta,Inside] at *
   omega
 
+theorem neighbor_mem_iff {S : Finset Edge} {u v : Point} :
+    u ∈ neighbors S v ↔ (v,u) ∈ S ∨ (u,v) ∈ S := by
+  constructor
+  · intro hu
+    obtain ⟨⟨a,b⟩,he,hh⟩ := Finset.mem_image.mp hu
+    obtain ⟨he,hab⟩ := Finset.mem_filter.mp he
+    change a = v ∨ b = v at hab
+    change (if a = v then b else a) = u at hh
+    by_cases ha : a = v
+    · simp only [ha, if_true] at hh
+      simpa [ha,hh] using Or.inl (b := (u,v) ∈ S) he
+    · simp only [ha, if_false] at hh
+      exact Or.inr (by simpa [hh, hab.resolve_left ha] using he)
+  · rintro (h|h)
+    · apply Finset.mem_image.mpr
+      exact ⟨(v,u), Finset.mem_filter.mpr ⟨h, Or.inl rfl⟩, by simp⟩
+    · apply Finset.mem_image.mpr
+      exact ⟨(u,v), Finset.mem_filter.mpr ⟨h, Or.inr rfl⟩, by dsimp; split <;> simp_all⟩
+
+theorem vertex_of_neighbor {S : Finset Edge} {v u : Point}
+    (hu : u ∈ neighbors S v) : v ∈ vertices S := by
+  obtain ⟨e,he,_⟩ := Finset.mem_image.mp hu
+  obtain ⟨he,hv⟩ := Finset.mem_filter.mp he
+  apply Finset.mem_biUnion.mpr
+  exact ⟨e,he,by rcases hv with h|h <;> simp [← h]⟩
+
 theorem neighbor_unit {S : Finset Edge} (hS : ∀ e ∈ S, UnitEdge e)
     {v u : Point} (hu : u ∈ neighbors S v) : UnitDelta (v.1-u.1,v.2-u.2) := by
-  obtain ⟨e,he,heu⟩ := Finset.mem_image.mp hu
-  obtain ⟨he,hv⟩ := Finset.mem_filter.mp he
-  have h := hS e he
-  split at heu
-  · rename_i hv'
-    rw [← heu, ← hv']
-    exact delta_reverse h
-  · rename_i hv'
-    rw [← heu, ← hv.resolve_left hv']
-    exact h
+  rcases neighbor_mem_iff.mp hu with h|h
+  · exact delta_reverse (u := u) (v := v) (hS _ h)
+  · exact hS _ h
 
 theorem branch_unit {w d : Point} (hw : UnitDelta w) (hd : d ∈ branchDirs w) :
     UnitDelta d := by
@@ -133,15 +150,20 @@ theorem vertex_inside {t : ℤ} {S : Finset Edge} (hs : Good t S)
   · exact (hs e he).1
   · exact (hs e he).2.1
 
+/-- Every accepted edge is a unit move from a vertex in the old square. -/
+private theorem added_witness {t : ℤ} {S : Finset Edge} (hs : Good t S)
+    {e : Edge} (he : e ∈ addedEdges S) :
+    ∃ v d : Point, Inside t v ∧ UnitDelta d ∧ e = mkEdge v (v.1+d.1,v.2+d.2) := by
+  obtain ⟨v,hv,_,u,hu,d,hd,rfl⟩ := (raw_iff S _).mp (added_raw he)
+  exact ⟨v,d,vertex_inside hs hv,branch_unit (neighbor_unit (fun f hf => (hs f hf).2.2) hu) hd,rfl⟩
+
 theorem step_good {t : ℤ} {S : Finset Edge} (hs : Good t S) : Good (t+1) (step S) := by
   intro e he
   have widen {v : Point} (h : Inside t v) : Inside (t+1) v := by
     unfold Inside at *; omega
   rcases Finset.mem_union.mp he with old | new
   · exact ⟨widen (hs e old).1, widen (hs e old).2.1, (hs e old).2.2⟩
-  · obtain ⟨v,hv,_,u,hu,d,hd,rfl⟩ := raw_witness (added_raw new)
-    have hi := vertex_inside hs hv
-    have h := branch_unit (neighbor_unit (fun f hf => (hs f hf).2.2) hu) hd
+  · obtain ⟨v,d,hi,h,rfl⟩ := added_witness hs new
     have hj : Inside (t+1) (v.1+d.1,v.2+d.2) := by
       simp only [Inside, UnitDelta] at *; omega
     refine ⟨?_, ?_, unit_mk _ _ h⟩ <;> unfold mkEdge <;> split <;> first | exact hj | exact widen hi
@@ -154,51 +176,16 @@ theorem structure_good (t : ℕ) : Good (t:ℤ) (structureAt t) := by
     | zero => unfold Good UnitEdge UnitDelta Inside; decide
     | succ n ih => exact_mod_cast step_good ih
 
-theorem speed (t : ℕ) {v : Point} (hv : v ∈ vertices (structureAt t)) :
-    Inside (t:ℤ) v := vertex_inside (structure_good t) hv
-
-theorem rightmost_source {t : ℕ} {e : Edge} (he : e ∈ rawCandidates (structureAt t))
+theorem added_rightmost_source {t : ℕ} {e : Edge} (he : e ∈ addedEdges (structureAt t))
     (hx : e.1.1 = (t:ℤ)+1 ∨ e.2.1 = (t:ℤ)+1) :
-    ∃ v ∈ vertices (structureAt t), v.1 = (t:ℤ) ∧ (neighbors (structureAt t) v).card = 1 ∧
-      ∃ u ∈ neighbors (structureAt t) v, ∃ d ∈ branchDirs (v.1-u.1,v.2-u.2),
-        d.1 = 1 ∧ e = mkEdge v (v.1+d.1,v.2+d.2) := by
-  obtain ⟨v,hv,hn,u,hu,d,hd,heq⟩ := raw_witness he
-  have hi := speed t hv
-  have h := branch_unit (neighbor_unit (fun f hf => (structure_good t f hf).2.2) hu) hd
-  have hh : v.1+d.1 = (t:ℤ)+1 := by
-    rw [heq] at hx
+    ∃ z y : ℤ, e = (((t:ℤ),z),((t:ℤ)+1,y)) := by
+  obtain ⟨⟨x,z⟩,⟨a,b⟩,hi,hd,rfl⟩ := added_witness (structure_good t) he
+  have h : x = (t:ℤ) ∧ a = 1 := by
+    simp only [Inside,UnitDelta] at hi hd
     unfold mkEdge at hx
-    split at hx <;> simp only at hx <;> unfold Inside at hi <;> omega
-  refine ⟨v,hv,?_,hn,u,hu,d,hd,?_,heq⟩ <;> simp only [Inside, UnitDelta] at * <;> omega
-
-theorem raw_rightmost_source {t : ℕ} {e : Edge} (he : e ∈ rawCandidates (structureAt t))
-    (hx : e.1.1 = (t:ℤ)+1 ∨ e.2.1 = (t:ℤ)+1) :
-    ∃ z y : ℤ, e = (((t:ℤ),z),((t:ℤ)+1,y)) ∧ ((t:ℤ),z) ∈ vertices (structureAt t) ∧
-      (neighbors (structureAt t) ((t:ℤ),z)).card = 1 ∧
-      ∃ u ∈ neighbors (structureAt t) ((t:ℤ),z), (1,y-z) ∈ branchDirs ((t:ℤ)-u.1,z-u.2) := by
-  obtain ⟨⟨vx,z⟩,hv,rfl,hn,u,hu,⟨dx,dy⟩,hd,hdx,heq⟩ := rightmost_source he hx
-  change dx = 1 at hdx
-  subst dx
-  exact ⟨z,z+dy, by simpa [mkEdge,ptLe] using heq, hv, hn, u, hu, by simpa using hd⟩
-
-theorem neighbor_mem_iff {S : Finset Edge} {u v : Point} :
-    u ∈ neighbors S v ↔ (v,u) ∈ S ∨ (u,v) ∈ S := by
-  constructor
-  · intro hu
-    obtain ⟨⟨a,b⟩,he,hh⟩ := Finset.mem_image.mp hu
-    obtain ⟨he,hab⟩ := Finset.mem_filter.mp he
-    change a = v ∨ b = v at hab
-    change (if a = v then b else a) = u at hh
-    by_cases ha : a = v
-    · simp only [ha, if_true] at hh
-      simpa [ha,hh] using Or.inl (b := (u,v) ∈ S) he
-    · simp only [ha, if_false] at hh
-      exact Or.inr (by simpa [hh, hab.resolve_left ha] using he)
-  · rintro (h|h)
-    · apply Finset.mem_image.mpr
-      exact ⟨(v,u), Finset.mem_filter.mpr ⟨h, Or.inl rfl⟩, by simp⟩
-    · apply Finset.mem_image.mpr
-      exact ⟨(u,v), Finset.mem_filter.mpr ⟨h, Or.inr rfl⟩, by dsimp; split <;> simp_all⟩
+    split at hx <;> simp only at hx <;> omega
+  rcases h with ⟨rfl,rfl⟩
+  exact ⟨z,z+b,by simp [mkEdge,ptLe]⟩
 
 /-- There are no pre-existing incident edges at the new right boundary. Every neighbor
 is one column to its left and corresponds to one accepted oriented proposal. -/
@@ -211,13 +198,13 @@ theorem right_neighbor_step {t : ℕ} {u : Point} {y : ℤ} :
     · obtain ho|hn := Finset.mem_union.mp h
       · have hi := (structure_good t _ ho).1.2.1
         simp at hi
-      · obtain ⟨z,w,he,_⟩ := raw_rightmost_source (added_raw hn) (Or.inl rfl)
+      · obtain ⟨z,w,he⟩ := added_rightmost_source hn (Or.inl rfl)
         have hbad := congrArg (fun e : Edge => e.1.1) he
         simp at hbad
     · obtain ho|hn := Finset.mem_union.mp h
       · have hi := (structure_good t _ ho).2.1.2.1
         simp at hi
-      · obtain ⟨z,w,he,_⟩ := raw_rightmost_source (added_raw hn) (Or.inr rfl)
+      · obtain ⟨z,w,he⟩ := added_rightmost_source hn (Or.inr rfl)
         exact ⟨congrArg (fun e : Edge => e.1.1) he,hn⟩
   · exact fun h => Or.inr (Finset.mem_union_right _ h.2)
 
@@ -231,16 +218,9 @@ end ToothpickFrontier
 
 
 namespace ToothpickBoundary
-open OMA.S_oeis_a194435
+open OMA.S_oeis_a194435 ToothpickFrontier
 
 def edgeR (t z y : ℤ) : Edge := ((t,z),(t+1,y))
-
-private theorem vertex_of_neighbor {S : Finset Edge} {v u : Point}
-    (hu : u ∈ neighbors S v) : v ∈ vertices S := by
-  obtain ⟨e,he,_⟩ := Finset.mem_image.mp hu
-  obtain ⟨he,hv⟩ := Finset.mem_filter.mp he
-  apply Finset.mem_biUnion.mpr
-  exact ⟨e,he,by rcases hv with h|h <;> simp [← h]⟩
 
 private theorem no_edge {S : Finset Edge} {t : ℤ} (bound : ∀ v ∈ vertices S, v.1 ≤ t)
     (z y : ℤ) : edgeR t z y ∉ S := by
@@ -257,40 +237,23 @@ private theorem raw_at {S : Finset Edge} {t : ℤ} (bound : ∀ v ∈ vertices S
         ((1:ℤ),y-z) ∈ branchDirs (t-u.1,z-u.2) := by
   constructor
   · intro h
-    obtain ⟨v,hv,he⟩ := Finset.mem_biUnion.mp h
-    change edgeR t z y ∈ (if (neighbors S v).card = 1 then _ else ∅) at he
-    split at he
-    next hh =>
-      obtain ⟨u,hu,he⟩ := Finset.mem_biUnion.mp he
-      obtain ⟨d,hd,eq⟩ := Finset.mem_image.mp he
-      have bx := bound v hv
-      unfold mkEdge at eq
-      split at eq
-      next _ =>
-        have e1 := congrArg Prod.fst eq
-        have e2 := congrArg Prod.snd eq
-        change v = (t,z) at e1
-        subst v
-        change (t+d.1,z+d.2) = (t+1,y) at e2
-        have h1 := congrArg Prod.fst e2
-        have h2 := congrArg Prod.snd e2
-        dsimp at h1 h2
-        have de : d = ((1:ℤ),y-z) := Prod.ext (by omega) (by omega)
-        exact ⟨hh,u,hu,by simpa [de] using hd⟩
-      next _ =>
-        have e2 := congrArg Prod.snd eq
-        change v = (t+1,y) at e2
-        rw [e2] at bx
-        dsimp at bx
-        omega
-    next => simp at he
+    obtain ⟨v,hv,hh,u,hu,d,hd,eq⟩ := (raw_iff _ _).mp h
+    have bx := bound v hv
+    unfold mkEdge at eq
+    split at eq
+    · have e1 : v = (t,z) := congrArg Prod.fst eq
+      subst v
+      have e2 : (t+d.1,z+d.2) = (t+1,y) := congrArg Prod.snd eq
+      simp only [Prod.mk.injEq] at e2
+      have de : d = ((1:ℤ),y-z) := Prod.ext (by omega) (by omega)
+      exact ⟨hh,u,hu,by simpa [de] using hd⟩
+    · have e2 : v = (t+1,y) := congrArg Prod.snd eq
+      rw [e2] at bx
+      dsimp at bx
+      omega
   · rintro ⟨hh,u,hu,hd⟩
-    apply Finset.mem_biUnion.mpr
-    refine ⟨(t,z),vertex_of_neighbor hu,?_⟩
-    simp only [hh,if_true]
-    apply Finset.mem_biUnion.mpr
-    refine ⟨u,hu,Finset.mem_image.mpr ⟨(1,y-z),by simpa using hd,?_⟩⟩
-    simp [mkEdge,ptLe,edgeR]
+    exact (raw_iff _ _).mpr ⟨(t,z),vertex_of_neighbor hu,hh,u,hu,(1,y-z),hd,
+      by simp [mkEdge,ptLe,edgeR]⟩
 
 private theorem added_at {S : Finset Edge} {t : ℤ} (bound : ∀ v ∈ vertices S, v.1 ≤ t)
     (z y : ℤ) :
@@ -432,7 +395,7 @@ end ToothpickBoundary
 
 
 namespace ToothpickRot
-open OMA.S_oeis_a194435
+open OMA.S_oeis_a194435 ToothpickFrontier
 
 def rot (p : Point) : Point := (-p.2,p.1)
 def rotE (e : Edge) := mkEdge (rot e.1) (rot e.2)
@@ -470,25 +433,17 @@ private theorem mem_rotate {S : Finset Edge} (hs : Closed S) (e : Edge) (he : Ca
 
 private theorem neighbors_iff {S : Finset Edge} (hs : ∀ e ∈ S, Can e) (u v : Point) :
     u ∈ neighbors S v ↔ mkEdge u v ∈ S := by
+  rw [neighbor_mem_iff]
   constructor
+  · rintro (h|h)
+    · rw [mk_swap, show mkEdge v u = (v,u) from hs _ h]
+      exact h
+    · rw [show mkEdge u v = (u,v) from hs _ h]
+      exact h
   · intro h
-    obtain ⟨e,he,hu⟩ := Finset.mem_image.mp h
-    obtain ⟨he,hv⟩ := Finset.mem_filter.mp he
-    have hc := hs e he
-    unfold Can at hc
-    split at hu
-    · rename_i h₁
-      rw [← hu,← h₁,mk_swap,hc]
-      exact he
-    · rename_i h₁
-      rw [← hu,← hv.resolve_left h₁,hc]
-      exact he
-  · intro h
-    apply Finset.mem_image.mpr
-    refine ⟨mkEdge u v, Finset.mem_filter.mpr ⟨h,?_⟩,?_⟩
-    · rcases mk_options u v with he|he <;> simp [he]
-    · rcases mk_options u v with he|he <;> simp [he]
-      aesop
+    rcases mk_options u v with he|he
+    · exact Or.inr (he ▸ h)
+    · exact Or.inl (he ▸ h)
 
 private theorem rot_neighbors {S : Finset Edge} (can : ∀ e ∈ S, Can e) (hs : Closed S) (v : Point) :
     (neighbors S v).image rot = neighbors S (rot v) := by
@@ -512,20 +467,6 @@ private theorem dirs_ne (d w : Point) (hw : w ∈ branchDirs d) : w ≠ (0,0) :=
   by_cases ha : a=0 <;> by_cases hb : b=0 <;>
     simp_all [branchDirs] <;> rcases hw with rfl | rfl <;> simp_all
 
-private theorem raw_iff (S : Finset Edge) (e : Edge) : e ∈ rawCandidates S ↔
-    ∃ v ∈ vertices S, (neighbors S v).card = 1 ∧
-      ∃ u ∈ neighbors S v, ∃ d ∈ branchDirs (v.1-u.1,v.2-u.2),
-      mkEdge v (v.1+d.1,v.2+d.2) = e := by
-  simp only [rawCandidates, Finset.mem_biUnion]
-  congr! 3 with v hv
-  split <;> simp_all
-
-private theorem vertex_neighbor {S : Finset Edge} {u v : Point} (hu : u ∈ neighbors S v) :
-    v ∈ vertices S := by
-  obtain ⟨e,he,_⟩ := Finset.mem_image.mp hu
-  obtain ⟨he,hv⟩ := Finset.mem_filter.mp he
-  exact Finset.mem_biUnion.mpr ⟨e,he,by simpa [eq_comm] using hv⟩
-
 private theorem raw_closed {S : Finset Edge} (can : ∀ e ∈ S, Can e)
     (simple : ∀ e ∈ S, e.1 ≠ e.2) (hs : Closed S) : Closed (rawCandidates S) := by
   intro e he
@@ -539,7 +480,7 @@ private theorem raw_closed {S : Finset Edge} (can : ∀ e ∈ S, Can e)
     rw [← rot_neighbors can hs]
     exact Finset.mem_image_of_mem _ hu
   apply (raw_iff S _).mpr
-  refine ⟨rot v,vertex_neighbor hrot,?_,rot u,hrot,rot d,?_,?_⟩
+  refine ⟨rot v,vertex_of_neighbor hrot,?_,rot u,hrot,rot d,?_,?_⟩
   · rwa [← rot_neighbors can hs,Finset.card_image_of_injective _ inj_rot]
   · convert dirs_rot (v.1-u.1,v.2-u.2) d (by
         intro h; apply huv; simp only [Prod.mk.injEq] at h; apply Prod.ext <;> omega) hd using 2
@@ -569,25 +510,26 @@ private theorem raw_legal (S : Finset Edge) (e : Edge) (he : e ∈ rawCandidates
   apply dirs_ne _ _ hd
   apply Prod.ext <;> simp [Prod.ext_iff] at h ⊢ <;> omega
 
+private theorem no_cross_rot {S : Finset Edge} (hs : Closed S) (e : Edge)
+    (ho : ¬ (isDiag e = true ∧ oppDiag e ∈ S)) :
+    ¬ (isDiag (rotE e) = true ∧ oppDiag (rotE e) ∈ S) := by
+  rintro ⟨hd,hh⟩
+  exact ho ⟨(rot_diag e) ▸ hd,(mem_rotate hs _ (mk_can ..)).mp (opp_rot e ▸ hh)⟩
+
 private theorem free_closed {S : Finset Edge} (can : ∀ e ∈ S, Can e)
     (simple : ∀ e ∈ S, e.1 ≠ e.2) (hs : Closed S) : Closed (freeCandidates S) := by
   intro e he
   obtain ⟨hr,he,ho⟩ := Finset.mem_filter.mp he
   apply Finset.mem_filter.mpr
-  refine ⟨raw_closed can simple hs _ hr, fun hh => he ((mem_rotate hs _ (raw_legal S e hr).1).mp hh),?_⟩
-  rintro ⟨hd,hh⟩
-  apply ho
-  exact ⟨(rot_diag e) ▸ hd, (mem_rotate hs _ (mk_can ..)).mp (opp_rot e ▸ hh)⟩
+  exact ⟨raw_closed can simple hs _ hr,
+    fun hh => he ((mem_rotate hs _ (raw_legal S e hr).1).mp hh),no_cross_rot hs e ho⟩
 
 private theorem added_closed {S : Finset Edge} (can : ∀ e ∈ S, Can e)
     (simple : ∀ e ∈ S, e.1 ≠ e.2) (hs : Closed S) : Closed (addedEdges S) := by
   intro e he
   obtain ⟨hf,ho⟩ := Finset.mem_filter.mp he
-  apply Finset.mem_filter.mpr
-  refine ⟨free_closed can simple hs _ hf,?_⟩
-  rintro ⟨hd,hh⟩
-  apply ho
-  exact ⟨(rot_diag e) ▸ hd, (mem_rotate (free_closed can simple hs) _ (mk_can ..)).mp (opp_rot e ▸ hh)⟩
+  have hc := free_closed can simple hs
+  exact Finset.mem_filter.mpr ⟨hc _ hf,no_cross_rot hc e ho⟩
 
 private theorem invariant (n : ℕ) : (∀ e ∈ structureAt n, Can e ∧ e.1 ≠ e.2) ∧ Closed (structureAt n) := by
   match n with
@@ -606,30 +548,19 @@ private theorem invariant (n : ℕ) : (∀ e ∈ structureAt n, Can e ∧ e.1 �
     · intro e he
       rcases Finset.mem_union.mp he with h|h
       · exact legal e h
-      · exact raw_legal _ _ (Finset.mem_filter.mp (Finset.mem_filter.mp h).1).1
+      · exact raw_legal _ _ (added_raw h)
     · intro e he
       rcases Finset.mem_union.mp he with h|h
       · exact Finset.mem_union_left _ (closed e h)
       · exact Finset.mem_union_right _ (added_closed (fun e h => (legal e h).1)
           (fun e h => (legal e h).2) closed e h)
 
-private theorem image_eq {S : Finset Edge} (can : ∀ e ∈ S, Can e) (h : Closed S) : S.image rotE = S := by
-  ext e
-  constructor
-  · rintro he
-    obtain ⟨a,ha,rfl⟩ := Finset.mem_image.mp he
-    exact h a ha
-  · intro he
-    exact Finset.mem_image.mpr ⟨_,h _ (h _ (h _ he)), rotE4 e (can e he)⟩
-
-
 theorem added_canonical {S : Finset Edge} {e : Edge} (he : e ∈ addedEdges S) :
     mkEdge e.1 e.2 = e :=
-  (raw_legal S e (Finset.mem_filter.mp (Finset.mem_filter.mp he).1).1).1
+  (raw_legal S e (added_raw he)).1
 
-theorem rot_added (n : ℕ) : (addedEdges (structureAt n)).image rotE = addedEdges (structureAt n) :=
-  image_eq (fun _ h => added_canonical h)
-    (added_closed (fun e h => ((invariant n).1 e h).1) (fun e h => ((invariant n).1 e h).2) (invariant n).2)
+theorem rot_added (n : ℕ) : ∀ e ∈ addedEdges (structureAt n), rotE e ∈ addedEdges (structureAt n) :=
+  added_closed (fun e h => ((invariant n).1 e h).1) (fun e h => ((invariant n).1 e h).2) (invariant n).2
 
 end ToothpickRot
 
@@ -698,13 +629,6 @@ theorem fourSides_eq_of_exterior {A E : Finset Edge} {t : ℤ}
   · exact Or.inl (Or.inr ⟨_,(heast _).mpr ⟨hr _ (hr _ he),west⟩,h4⟩)
   · exact Or.inl (Or.inl (Or.inr ⟨_,(heast _).mpr ⟨hr _ (hr _ (hr _ he)),north⟩,h4⟩))
 
-theorem card_of_exterior {A : Finset Edge} {t s : ℤ} (hs : 0<s) (hst : s<t)
-    (hr : ∀ e ∈ A, rotE e ∈ A) (hcan : ∀ e ∈ A, mkEdge e.1 e.2 = e)
-    (hbound : ∀ e ∈ A, Inside (t+1) e.1 ∧ Inside (t+1) e.2)
-    (hout : ∀ e ∈ A, ¬ (Inside t e.1 ∧ Inside t e.2))
-    (heast : ∀ e, e ∈ eastSet t s ↔ e ∈ A ∧ TouchEast t e) : A.card = 16 := by
-  rw [fourSides_eq_of_exterior hr hcan hbound hout heast, fourSides_card t s hs hst]
-
 end ToothpickBoundary
 
 namespace ToothpickBoundary
@@ -738,15 +662,14 @@ theorem outside_card (k : ℕ) :
     simp only [eastSet,Finset.mem_insert,Finset.mem_singleton]
     simp [mkEdge,ptLe,edgeR]
     grind
-  apply card_of_exterior (s := s) (t := (t:ℤ)) (by dsimp [s]; positivity)
-    (by rw [ht]; exact pow_lt_pow_right₀ (by norm_num) (by omega))
+  suffices h : A = fourSides (eastSet (t:ℤ) s) by
+    rw [h]
+    exact fourSides_card _ _ (by dsimp [s]; positivity)
+      (by rw [ht]; exact pow_lt_pow_right₀ (by norm_num) (by omega))
+  apply fourSides_eq_of_exterior (t := (t:ℤ))
   · intro e he
     obtain ⟨hc,ho⟩ := Finset.mem_filter.mp he
-    apply Finset.mem_filter.mpr
-    refine ⟨?_,fun H => ho ((rotated_inside _ _).mp H)⟩
-    change rotE e ∈ addedEdges (structureAt t)
-    rw [← rot_added t]
-    exact Finset.mem_image_of_mem _ hc
+    exact Finset.mem_filter.mpr ⟨rot_added t e hc,fun H => ho ((rotated_inside _ _).mp H)⟩
   · exact fun _ he => added_canonical (Finset.mem_filter.mp he).1
   · intro e he
     have g := step_good (structure_good t) e (Finset.mem_union_right _ (Finset.mem_filter.mp he).1)
@@ -763,7 +686,7 @@ theorem outside_card (k : ℕ) :
       omega
     · rintro ⟨he,hx⟩
       have hc := (Finset.mem_filter.mp he).1
-      obtain ⟨z,y,eq,_⟩ := raw_rightmost_source (added_raw hc) hx
+      obtain ⟨z,y,eq⟩ := added_rightmost_source hc hx
       change e = edgeR (t:ℤ) z y at eq
       exact ⟨z,y,eq,(es z y).mp (eq ▸ hc)⟩
 end ToothpickBoundary

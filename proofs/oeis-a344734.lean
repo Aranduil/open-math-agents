@@ -27,9 +27,7 @@ private lemma table : ∀ r : Fin 4,
 private lemma affine (q : ℕ) (r : Fin 4) (hn : 0 < 4 * q + r.val) :
     a (4 * q + r.val + 1) = inverse r * q + offset r := by
   obtain ⟨hc, hr, hd, hk, hk10, hb⟩ := table r
-  have hcop : P (10 * q + digit r) := by
-    change (10 * q + digit r).Coprime 10
-    rwa [add_comm, Nat.coprime_add_mul_left_left]
+  have hcop : P (10 * q + digit r) := by aesop
   have hcval := Nat.nth_count hcop
   rw [block_count, hr] at hcval
   unfold a c
@@ -41,7 +39,7 @@ private lemma affine (q : ℕ) (r : Fin 4) (hn : 0 < 4 * q + r.val) :
   rintro x ⟨_, j, hj⟩
   have hm : (10 * q + digit r) * inverse r ≡ (10 * q + digit r) * j [MOD 10] := by
     rw [← he, ← hj]
-    simp [Nat.ModEq, Nat.add_mod]
+    simp
   have hmod := Nat.ModEq.cancel_left_of_coprime hcop.symm hm
   change inverse r % 10 = j % 10 at hmod
   rw [Nat.mod_eq_of_lt hk10] at hmod

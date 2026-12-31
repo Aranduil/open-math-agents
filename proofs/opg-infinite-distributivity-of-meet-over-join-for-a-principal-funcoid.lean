@@ -39,29 +39,6 @@ private theorem inf_le_join : infiniteIntersection.le (sup offDiagonalPoints) :=
   obtain ⟨x, hx, y, hy, hxy⟩ := (show (X ∩ Y).Infinite from h).nontrivial
   exact ⟨point x y, ⟨x,y,hxy,rfl⟩, point_rel.mpr ⟨hx.1, hy.2⟩⟩
 
-private theorem split_singleton {a : ℕ} {X : Set ℕ} (ha : a ∈ X) :
-    ({a} : Set ℕ) ∪ (X \ {a}) = X := by
-  simpa only [Set.singleton_union] using Set.insert_sdiff_self_of_mem ha
-
-private theorem no_lower_rectangle {a b : ℕ} (hab : a ≠ b) {g : Funcoid ℕ ℕ}
-    (hd : g.le (principal diagonal)) (hp : g.le (point a b)) :
-    ∀ X Y, ¬ g.rel X Y := by
-  intro X Y hg
-  obtain ⟨ha, hb⟩ := point_rel.mp (hp X Y hg)
-  have h₁ : g.rel {a} Y := by
-    have hu : g.rel ({a} ∪ (X \ {a})) Y := (split_singleton ha).symm ▸ hg
-    rcases (g.union_left {a} (X \ {a}) Y).mp hu with hs | hs
-    · exact hs
-    · have hm := (point_rel.mp (hp _ _ hs)).1
-      exact (hm.2 (Set.mem_singleton a)).elim
-  have h₂ : g.rel {a} {b} := by
-    have hu : g.rel {a} ({b} ∪ (Y \ {b})) := (split_singleton hb).symm ▸ h₁
-    rcases (g.union_right {a} {b} (Y \ {b})).mp hu with hs | hs
-    · exact hs
-    · have hm := (point_rel.mp (hp _ _ hs)).2
-      exact (hm.2 (Set.mem_singleton b)).elim
-  exact hab (by simpa [principal, diagonal] using hd {a} {b} h₂)
-
 theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_infinite_distributivity_of_meet_over_join_for_a_principal_funcoid.main) := by
   intro h
   have hm : (meet (principal diagonal) (sup offDiagonalPoints)).rel Set.univ Set.univ :=
@@ -72,5 +49,14 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_opg_infinite_distributivity_of_meet_o
   obtain ⟨_, ⟨p, hp, rfl⟩, hm⟩ := hm
   obtain ⟨a, b, hab, rfl⟩ := hp
   obtain ⟨g, ⟨hgD, hgP⟩, hg⟩ := hm
-  exact no_lower_rectangle hab hgD hgP _ _ hg
+  -- Each complementary half excludes the prescribed coordinate of the point.
+  have hx : g.rel {a} Set.univ := by
+    have hh := g.union_left {a} {a}ᶜ Set.univ
+    rw [Set.union_compl_self] at hh
+    rw [hh] at hg
+    exact hg.resolve_right fun hs => (point_rel.mp (hgP _ _ hs)).1 rfl
+  have hy : g.rel {a} {b} := by
+    rw [← Set.union_compl_self ({b} : Set ℕ), g.union_right] at hx
+    exact hx.resolve_right fun hs => (point_rel.mp (hgP _ _ hs)).2 rfl
+  exact hab (by simpa [principal, diagonal] using hgD {a} {b} hy)
 

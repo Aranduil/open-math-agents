@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_155602
 
+-- Source: Christoph Wockel, https://mathoverflow.net/questions/155602
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/99f2098de859a48bd80744b7a36c1f4b812ffba1/proofs/mo-155602.lean
+
 namespace OMA.P_mo_155602
 
 open Matrix
@@ -14,15 +17,12 @@ theorem exp_eig {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℂ) (l : ℂ) (w : Fin n 
     (h : Z *ᵥ w = l • w) : NormedSpace.exp Z *ᵥ w = Complex.exp l • w := by
   let _ : NormedRing (Matrix (Fin n) (Fin n) ℂ) := Matrix.linftyOpNormedRing
   let _ : NormedAlgebra ℂ (Matrix (Fin n) (Fin n) ℂ) := Matrix.linftyOpNormedAlgebra
-  have h1 : HasSum (fun k : ℕ => ((k.factorial : ℂ)⁻¹) • Z ^ k) (NormedSpace.exp Z) :=
-    NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) Z
+  have h1 := NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) Z
   have h2 := h1.map (Matrix.mulVec.addMonoidHomLeft w)
     (by
       show Continuous fun A : Matrix (Fin n) (Fin n) ℂ => A *ᵥ w
       exact continuous_id.matrix_mulVec continuous_const)
-  have h3 : HasSum (fun k : ℕ => ((k.factorial : ℂ)⁻¹) • l ^ k) (NormedSpace.exp l) :=
-    NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) l
-  have h4 := h3.smul_const w
+  have h4 := (NormedSpace.exp_series_hasSum_exp' (𝕂 := ℂ) l).smul_const w
   rw [← Complex.exp_eq_exp_ℂ] at h4
   refine h2.unique ?_
   convert h4 using 2 with k
@@ -41,11 +41,10 @@ theorem eq_of_halves {n : ℕ} (X Y : Matrix (Fin n) (Fin n) ℂ)
   have hc : Filter.Tendsto (fun k : ℕ => ((2 : ℂ) ^ k)⁻¹) Filter.atTop (nhds 0) := by
     have := tendsto_pow_atTop_nhds_zero_of_norm_lt_one (x := (2 : ℂ)⁻¹) (by norm_num)
     simpa [inv_pow] using this
-  have hX : Filter.Tendsto (fun k : ℕ => (((2 : ℂ) ^ k)⁻¹) • X) Filter.atTop (nhds 0) := by
-    simpa using hc.smul_const X
-  have hY : Filter.Tendsto (fun k : ℕ => (((2 : ℂ) ^ k)⁻¹) • Y) Filter.atTop (nhds 0) := by
-    simpa using hc.smul_const Y
-  obtain ⟨k, hk1, hk2⟩ := ((hX.eventually hl).and (hY.eventually hl)).exists
+  have shrink (Z : Matrix (Fin n) (Fin n) ℂ) :
+      Filter.Tendsto (fun k : ℕ => (((2 : ℂ) ^ k)⁻¹) • Z) Filter.atTop (nhds 0) := by
+    simpa using hc.smul_const Z
+  obtain ⟨k, hk1, hk2⟩ := (((shrink X).eventually hl).and ((shrink Y).eventually hl)).exists
   have e : (((2 : ℂ) ^ k)⁻¹) • X = (((2 : ℂ) ^ k)⁻¹) • Y := by
     rw [← hk1, ← hk2, h k]
   exact smul_right_injective _ (inv_ne_zero (pow_ne_zero _ two_ne_zero)) e
@@ -70,14 +69,9 @@ theorem eig_of_exp {n : ℕ} (Z : Matrix (Fin n) (Fin n) ℂ) (μ : ℂ) (v : Fi
     simpa using this
   have hw0 : (w : Fin n → ℂ) ≠ 0 := fun e => hw.2 (Subtype.ext e)
   refine ⟨l, w, hw0, hw1, ?_⟩
-  have h1 := exp_eig Z l w hw1
-  have h2 := (hmem w).1 w.2
-  rw [h2] at h1
-  by_contra hne
-  have h3 : (μ - Complex.exp l) • (w : Fin n → ℂ) = 0 := by rw [sub_smul, h1, sub_self]
-  rcases smul_eq_zero.1 h3 with h4 | h4
-  · exact hne (sub_eq_zero.1 h4).symm
-  · exact hw0 h4
+  have hzero : (Complex.exp l - μ) • (w : Fin n → ℂ) = 0 := by
+    rw [sub_smul, ← exp_eig Z l w hw1, (hmem w).1 w.2, sub_self]
+  exact sub_eq_zero.mp ((smul_eq_zero.mp hzero).resolve_right hw0)
 
 theorem semiconj_aeval {n : ℕ} (B C D : Matrix (Fin n) (Fin n) ℂ) (h : B * D = D * C)
     (p : Polynomial ℂ) : Polynomial.aeval B p * D = D * Polynomial.aeval C p := by
@@ -128,16 +122,8 @@ theorem sqrt_unique {n : ℕ} (B C : Matrix (Fin n) (Fin n) ℂ)
     obtain ⟨r, hr, hr0⟩ := h0
     obtain ⟨v, hv, hv2⟩ := eig_of_spec B r hr
     have hr1 := hB r v hv hv2
-    have hr2 : (Matrix.scalar (Fin n) (-r) - C).det = 0 := by
-      have e : Matrix.scalar (Fin n) (-r) - C = -(Matrix.scalar (Fin n) r - (-C)) := by
-        rw [map_neg]
-        abel
-      have hr3 : (Matrix.scalar (Fin n) r - (-C)).det = 0 := by
-        rw [← Matrix.eval_charpoly]
-        exact hr0
-      rw [e, Matrix.det_neg, hr3, mul_zero]
-    obtain ⟨w, hw, hw2⟩ := eig_of_det C (-r) hr2
-    have hr4 := hC (-r) w hw hw2
+    obtain ⟨w, hw, hw2⟩ := eig_of_det (-C) r (by rw [← Matrix.eval_charpoly]; exact hr0)
+    have hr4 := hC (-r) w hw (by rw [neg_smul, ← hw2, neg_mulVec, neg_neg])
     rw [Complex.neg_re] at hr4
     linarith
   exact sub_eq_zero.1 (hu.mul_right_eq_zero.1 hp)
@@ -194,12 +180,14 @@ theorem im_bound {n : ℕ} (K P : Matrix (Fin n) (Fin n) ℝ) (hP : Pᵀ = P) (c
     intro i
     have := congrArg Complex.im (congrFun h i)
     simpa [Matrix.mulVec, dotProduct, Complex.mul_im] using this
-  have hP0 : ∑ i, ∑ j, P i j * ((v i).re * (v j).im - (v i).im * (v j).re) = 0 := by
-    have e : ∑ i, ∑ j, P i j * ((v i).re * (v j).im - (v i).im * (v j).re)
-        = -∑ i, ∑ j, P i j * ((v i).re * (v j).im - (v i).im * (v j).re) := by
-      calc ∑ i, ∑ j, P i j * ((v i).re * (v j).im - (v i).im * (v j).re)
-          = ∑ j, ∑ i, P i j * ((v i).re * (v j).im - (v i).im * (v j).re) := Finset.sum_comm
-        _ = -∑ i, ∑ j, P i j * ((v i).re * (v j).im - (v i).im * (v j).re) := by
+  let q (i : Fin n) := (v i).re ^ 2 + (v i).im ^ 2
+  let area (i j : Fin n) := (v i).re * (v j).im - (v i).im * (v j).re
+  -- Switching the indices negates the area and leaves the symmetric coefficient unchanged.
+  have hP0 : ∑ i, ∑ j, P i j * area i j = 0 := by
+    have e : ∑ i, ∑ j, P i j * area i j = -∑ i, ∑ j, P i j * area i j := by
+      calc ∑ i, ∑ j, P i j * area i j
+          = ∑ j, ∑ i, P i j * area i j := Finset.sum_comm
+        _ = -∑ i, ∑ j, P i j * area i j := by
           rw [← Finset.sum_neg_distrib]
           refine Finset.sum_congr rfl fun i _ => ?_
           rw [← Finset.sum_neg_distrib]
@@ -207,63 +195,56 @@ theorem im_bound {n : ℕ} (K P : Matrix (Fin n) (Fin n) ℝ) (hP : Pᵀ = P) (c
           have := congrFun (congrFun hP i) j
           rw [Matrix.transpose_apply] at this
           rw [this]
+          dsimp [area]
           ring
     linarith
-  have hid : l.im * ∑ i, ((v i).re ^ 2 + (v i).im ^ 2)
-      = ∑ i, ∑ j, K i j * ((v i).re * (v j).im - (v i).im * (v j).re) := by
-    have e1 : l.im * ∑ i, ((v i).re ^ 2 + (v i).im ^ 2)
-        = ∑ i, ∑ j, (K i j + P i j) * ((v i).re * (v j).im - (v i).im * (v j).re) := by
+  have hid : l.im * ∑ i, q i = ∑ i, ∑ j, K i j * area i j := by
+    have e1 : l.im * ∑ i, q i = ∑ i, ∑ j, (K i j + P i j) * area i j := by
       rw [Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ => ?_
-      have e2 : ∑ j, (K i j + P i j) * ((v i).re * (v j).im - (v i).im * (v j).re)
+      have e2 : ∑ j, (K i j + P i j) * area i j
           = (v i).re * ∑ j, (K i j + P i j) * (v j).im
             - (v i).im * ∑ j, (K i j + P i j) * (v j).re := by
         rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_sub_distrib]
         refine Finset.sum_congr rfl fun j _ => ?_
+        dsimp [area]
         ring
       rw [e2, hre, him]
+      dsimp [q]
       ring
-    rw [e1, ← add_zero (∑ i, ∑ j, K i j * ((v i).re * (v j).im - (v i).im * (v j).re)), ← hP0,
-      ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
-    ring
-  have hbd : |∑ i, ∑ j, K i j * ((v i).re * (v j).im - (v i).im * (v j).re)|
-      ≤ c * n * ∑ i, ((v i).re ^ 2 + (v i).im ^ 2) := by
-    have hterm : ∀ i j, |K i j * ((v i).re * (v j).im - (v i).im * (v j).re)|
-        ≤ c / 2 * ((v i).re ^ 2 + (v i).im ^ 2) + c / 2 * ((v j).re ^ 2 + (v j).im ^ 2) := by
-      intro i j
-      have h1 : |(v i).re * (v j).im - (v i).im * (v j).re|
-          ≤ ((v i).re ^ 2 + (v i).im ^ 2 + ((v j).re ^ 2 + (v j).im ^ 2)) / 2 := by
+    simp only [add_mul, Finset.sum_add_distrib, hP0, add_zero] at e1
+    exact e1
+  have hbd : |∑ i, ∑ j, K i j * area i j| ≤ c * n * ∑ i, q i := by
+    have hterm (i j : Fin n) : |K i j * area i j| ≤ c / 2 * q i + c / 2 * q j := by
+      have h1 : |area i j| ≤ (q i + q j) / 2 := by
+        dsimp [area,q]
         rw [abs_le]
         constructor <;> nlinarith [sq_nonneg ((v i).re - (v j).im), sq_nonneg ((v i).re + (v j).im),
           sq_nonneg ((v i).im - (v j).re), sq_nonneg ((v i).im + (v j).re)]
       rw [abs_mul]
-      calc |K i j| * |(v i).re * (v j).im - (v i).im * (v j).re|
-          ≤ c * (((v i).re ^ 2 + (v i).im ^ 2 + ((v j).re ^ 2 + (v j).im ^ 2)) / 2) :=
+      calc |K i j| * |area i j|
+          ≤ c * ((q i + q j) / 2) :=
             mul_le_mul (hc i j) h1 (abs_nonneg _) ((abs_nonneg _).trans (hc i j))
         _ = _ := by ring
-    calc |∑ i, ∑ j, K i j * ((v i).re * (v j).im - (v i).im * (v j).re)|
-        ≤ ∑ i, |∑ j, K i j * ((v i).re * (v j).im - (v i).im * (v j).re)| :=
-          Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i, ∑ j, |K i j * ((v i).re * (v j).im - (v i).im * (v j).re)| :=
+    calc |∑ i, ∑ j, K i j * area i j|
+        ≤ ∑ i, |∑ j, K i j * area i j| := Finset.abs_sum_le_sum_abs _ _
+      _ ≤ ∑ i, ∑ j, |K i j * area i j| :=
           Finset.sum_le_sum fun i _ => Finset.abs_sum_le_sum_abs _ _
-      _ ≤ ∑ i, ∑ j, (c / 2 * ((v i).re ^ 2 + (v i).im ^ 2)
-            + c / 2 * ((v j).re ^ 2 + (v j).im ^ 2)) :=
+      _ ≤ ∑ i, ∑ j, (c / 2 * q i + c / 2 * q j) :=
           Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hterm i j
-      _ = c * n * ∑ i, ((v i).re ^ 2 + (v i).im ^ 2) := by
+      _ = c * n * ∑ i, q i := by
           simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
             ← Finset.mul_sum, nsmul_eq_mul]
           ring
-  have hN : 0 < ∑ i, ((v i).re ^ 2 + (v i).im ^ 2) := by
+  have hN : 0 < ∑ i, q i := by
     obtain ⟨i, hi⟩ := Function.ne_iff.1 hv
-    have hi' : 0 < (v i).re ^ 2 + (v i).im ^ 2 := by
+    have hi' : 0 < q i := by
+      dsimp [q]
       have := Complex.normSq_pos.2 hi
       rw [Complex.normSq_apply] at this
       nlinarith
-    exact lt_of_lt_of_le hi' (Finset.single_le_sum (f := fun i => (v i).re ^ 2 + (v i).im ^ 2)
-      (fun j _ => by positivity) (Finset.mem_univ i))
+    exact lt_of_lt_of_le hi' (Finset.single_le_sum (f := q)
+      (fun j _ => by dsimp [q]; positivity) (Finset.mem_univ i))
   rw [← hid, abs_mul, abs_of_pos hN] at hbd
   exact le_of_mul_le_mul_right hbd hN
 

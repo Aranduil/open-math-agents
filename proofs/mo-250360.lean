@@ -14,14 +14,8 @@ private lemma estimate {p q : Pt} {t : ℝ} (H : Travel p q t) : 0 ≤ t ∧ |q.
     · rw [hy]; simpa using ib ht (fun b _ => V b)
     · intro a R hR; rw [hz]; apply ib ht; intro s hs
       let X := p.x + ∫ b in (0:ℝ)..s, u b
-      have hX : |X-a| ≤ R := by
-        calc |X-a| = |(p.x-a)+(∫ b in (0:ℝ)..s, u b)| := by congr 1; dsimp [X]; ring
-             _ ≤ _ := abs_add_le _ _
-             _ ≤ R := by linarith [I s hs.1.le,hs.2]
-      have hA : |X+a| ≤ 2*|a|+R := by
-        calc |X+a| = |(X-a)+(a+a)| := by ring_nf
-             _ ≤ _ := abs_add_le _ _
-             _ ≤ _ := by linarith [abs_add_le a a]
+      have hX : |X-a| ≤ R := by grind
+      have hA : |X+a| ≤ 2*|a|+R := by grind
       have h0 : 0 ≤ R := (abs_nonneg _).trans hX
       change |(X^2-a^2)*v s| ≤ _
       rw [sq_sub_sq,abs_mul,abs_mul]; calc
@@ -50,12 +44,12 @@ private lemma goY (p : Pt) (d : ℝ) : Travel p (Y p d) |d| := by
     exact ⟨hx,hy,by simpa [mul_assoc,mul_left_comm,mul_comm,pow_two] using hz p.x r (by simp)⟩
   · rintro ⟨hx,hy,hz⟩
     let d := if 0 ≤ p.x then r else -r
-    have hd : |d| = r := by dsimp [d]; split <;> simp [hr.le]
+    have hd : |d| = r := by grind
     have hD : (p.x+d)^2-p.x^2 = r*(2*|p.x|+r) := by dsimp [d]; split_ifs with h <;> simp [abs_of_nonneg,abs_of_neg,h,lt_of_not_ge] <;> ring
     have hP : 0 < r*(2*|p.x|+r) := by positivity
     let b := (q.z-p.z-p.x^2*(q.y-p.y))/(r*(2*|p.x|+r))
     have hb : |b| ≤ r := by dsimp [b]; rw [abs_div,abs_of_pos hP,div_le_iff₀ hP]; nlinarith only [hz]
-    have eqb : b*((p.x+d)^2-p.x^2) = q.z-p.z-p.x^2*(q.y-p.y) := by rw [hD]; exact div_mul_cancel₀ _ hP.ne'
+    have eqb : b*((p.x+d)^2-p.x^2) = q.z-p.z-p.x^2*(q.y-p.y) := by grind
     let A := X p d
     let B := Y A b
     let C := X B (-d)
@@ -67,4 +61,4 @@ private lemma goY (p : Pt) (d : ℝ) : Travel p (Y p d) |d| := by
     have path := ((((goX p d).join (goY A b)).join (goX B (-d))).join (goY C (q.y-p.y-b))).join (goX D (q.x-p.x))
     rw [eq] at path
     refine ⟨_,?_,path⟩
-    rw [abs_neg,hd]; linarith [abs_sub (q.y-p.y) b]
+    grind

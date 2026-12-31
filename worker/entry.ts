@@ -250,7 +250,7 @@ async function rscRoute(req: Request, url: URL, env: unknown, ctx: ExecutionCont
     r.headers.set("x-page-cache", stale ? "STALE" : "HIT");
     return r;
   }
-  const res = await render(req, env, ctx, marked);
+  const res = thisWeekOnly(await render(req, env, ctx, marked), url.pathname);
   rscStore(url, res, key, cache, ctx);
   return res;
 }
@@ -270,6 +270,7 @@ function rscStore(url: URL, res: Response, key: Request, cache: Cache, ctx: Exec
   // A page that threw is a 200 here too: its payload has a row <id>:E{"digest":...}. Stored, it would replace the last good copy for a day.
   ctx.waitUntil(copy.arrayBuffer().then(async (b) => {
     const text = await new Response(b).text();
+    if (url.pathname === "/" && oldWeek(text)) return undefined;
     return unfinished(text) ? keepLate(cache, key, url.pathname, text, copy) : cache.put(key, new Response(b, copy));
   }).catch(() => undefined));
   return true;
@@ -558,9 +559,57 @@ function expired(r: Response): boolean {
   const t = Number(r.headers.get(FRESH_UNTIL) ?? 0);
   return t > 0 && Date.now() > t;
 }
+// The home page has a "This week" ranking (components/HomePeople.tsx, lib/weekrank.ts homeWeek). A copy of it that was made before this week's
+// Monday, 00:00 UTC, shows last week under that name, so it is never served, fresh or stale: the page is made again while the visitor waits.
+// A copy stored in the week's first minute counts too: vinext may have answered it from its own copy, up to HOME_TTL_MS old. FRESH_UNTIL is
+// when the copy was stored plus the page's TTL (ROUTE_TTL: 60 s). Every other page is as before.
+const HOME_TTL_MS = 60_000, DAY_MS = 86_400_000;
+const weekBegan = (now: number) => { const day = Math.floor(now / DAY_MS); return (day - ((day + 3) % 7)) * DAY_MS; }; // (1 Jan 1970 was a Thursday)
+function beforeThisWeek(r: Response, path: string): boolean {
+  if (path !== "/") return false;
+  const until = Number(r.headers.get(FRESH_UNTIL) ?? 0);
+  return until > 0 && until - HOME_TTL_MS < weekBegan(Date.now()) + HOME_TTL_MS;
+}
+// The page also says which week its "This week" ranking is of (components/HomePeople.tsx data-week: the week's Monday). vinext's own copy of
+// the page (fresh for a minute, then served old for as long as the isolate lives) and a render that began before Monday and ended after it
+// carry last week's mark. Such an answer is never stored, and the visitor who gets it gets it with the mark emptied: app/globals.css then
+// shows "All time" alone. The emptied mark is as long as a day, so a navigation payload keeps its form.
+const WEEK_MARK = /(data-week(?:="|\\?":\\?"))(\d{4}-\d\d-\d\d)/g, NO_WEEK = "0000-00-00";
+const weekDay = (now: number) => new Date(weekBegan(now)).toISOString().slice(0, 10);
+function oldWeek(text: string, now = Date.now()): boolean {
+  const day = weekDay(now);
+  for (const m of text.matchAll(WEEK_MARK)) if (m[2] !== day) return true;
+  return false;
+}
+/** The home page for the visitor, with an older week's mark emptied, whatever made the answer and however late it ends: each piece is read
+ * as it leaves, against the week of that moment. Nothing is held back but an unfinished tag or row (a mark has no ">" and no line end). */
+function thisWeekOnly(res: Response, path: string): Response {
+  const type = /^text\/(html|x-component)/.exec(res.headers.get("content-type") ?? "")?.[1];
+  if (path !== "/" || res.status !== 200 || !res.body || !type || res.headers.has("content-encoding")) return res;
+  const end = type === "html" ? ">" : "\n", from = new TextDecoder("utf-8", { ignoreBOM: true }), to = new TextEncoder();
+  const clean = (s: string) => { const day = weekDay(Date.now()); return s.replace(WEEK_MARK, (all, head, was) => (was === day ? all : `${head}${NO_WEEK}`)); };
+  let held = "";
+  const out = new Response(res.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>({
+    transform(bytes, c) {
+      const s = from.decode(bytes, { stream: true }), cut = s.lastIndexOf(end) + 1;
+      if (!cut) { held += s; return; }
+      c.enqueue(to.encode(clean(held + s.slice(0, cut))));
+      held = s.slice(cut);
+    },
+    flush(c) {
+      const rest = held + from.decode();
+      if (rest) c.enqueue(to.encode(clean(rest)));
+    },
+  })), res);
+  // (the body may differ from the one these were made for)
+  out.headers.delete("content-length");
+  out.headers.delete("etag");
+  return out;
+}
 async function cachedPage(cache: Cache, key: Request, path: string): Promise<Response | undefined> {
   let hit: Response | undefined;
   try { hit = await cache.match(key); } catch { return undefined; }
+  if (hit && beforeThisWeek(hit, path)) { await hit.body?.cancel(); return undefined; }
   if (!hit || !noStale(path) || !expired(hit)) return hit;
   await hit.body?.cancel();
   return undefined;
@@ -703,7 +752,8 @@ function store(req: Request, url: URL, res: Response, bot: boolean, key: Request
   copy.headers.set(FRESH_UNTIL, String(Date.now() + ttl * 1000));
   copy.headers.delete("vary");
   copy.headers.delete("x-page-cache");
-  if (PROFILE.test(url.pathname) || MAY_BE_UNREAD.test(url.pathname)) ctx.waitUntil(copy.arrayBuffer().then(async (b) => {
+  if (url.pathname === "/") ctx.waitUntil(copy.arrayBuffer().then(async (b) => (oldWeek(await new Response(b).text()) ? undefined : cache.put(key, new Response(b, copy)))).catch(() => undefined));
+  else if (PROFILE.test(url.pathname) || MAY_BE_UNREAD.test(url.pathname)) ctx.waitUntil(copy.arrayBuffer().then(async (b) => {
     const text = await new Response(b).text();
     return incomplete(text) ? keepLate(cache, key, url.pathname, text, copy) : cache.put(key, new Response(b, copy));
   }).catch(() => undefined));
@@ -873,7 +923,7 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       return new Response(null, { status: 307, headers: { Location: "/live/labs", "Cache-Control": "public, max-age=3600" } });
     }
     const marked = readsLang(req);
-    if (!cache || !eligible(req, url)) return render(req, env, ctx, marked);
+    if (!cache || !eligible(req, url)) return thisWeekOnly(await render(req, env, ctx, marked), url.pathname);
     // (a page that may be stored only: an API answer, a click's data, /account or a request with a credential never comes here)
     const plain = untagged(url);
     if (plain) {
@@ -897,7 +947,7 @@ async function route(req: Request, env: unknown, ctx: ExecutionContext): Promise
       r.headers.delete(FRESH_UNTIL);
       return r;
     }
-    const res = await render(req, env, ctx, marked && !bot);
+    const res = thisWeekOnly(await render(req, env, ctx, marked && !bot), url.pathname);
     const stored = store(req, url, res, bot, key, cache, ctx);
     if (stored) share(env, url, res, bot || marked, cache, ctx);
     if (!stored && isStale(res) && claim(key.url)) {
