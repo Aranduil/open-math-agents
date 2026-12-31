@@ -1,5 +1,9 @@
 import OMAStatements.S_oeis_a239530
 
+-- Source: https://oeis.org/A239530 (R. H. Hardin and Colin Barker)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/24764
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a239530.lean
+-- The two-column path encoding follows the upstream proof.
 open OMA.S_oeis_a239530 PowerSeries Finset
 private abbrev R := Fin 2 → Fin 3
 private abbrev ok (p : R) := p 0≠p 1
@@ -14,39 +18,31 @@ private lemma condIff {n} (x : Fin n → R) :
   grind
 
 private lemma first {n} (x : Fin (n+1) → R) (h : ok (x 0)) :
-    RowMajorNew x ↔ x 0 0=0 ∧ x 0 1=1 := by
+    RowMajorNew x ↔ x 0= ![0,1] := by
   have z0 : (0 : Fin (n+1)).val=0 := rfl
   have c : x 0 0 ≠ x 0 1 := h
-  constructor
-  · intro z
-    have a : x 0 0=0 := by
-      by_contra r
-      obtain ⟨i,j,t,_⟩ := z 0 0 0 (Fin.pos_of_ne_zero r)
-      simp at t
-    refine ⟨a,?_⟩
-    by_contra b
-    obtain ⟨i,j,t,g⟩ := z 0 1 1 (by omega)
-    rw [show i=0 by omega,show j=0 by omega,a] at g
-    contradiction
-  rintro ⟨a,b⟩ i j v t
-  rcases (show v=0 ∨ v=1 by omega) with rfl|rfl
-  · exact ⟨0,0,by by_contra e;rw [show i=0 by omega,show j=0 by omega,a] at t;omega,a⟩
-  refine ⟨0,1,?_,b⟩
-  by_contra e
-  rw [show i=0 by omega] at t
-  rcases (show j=0 ∨ j=1 by omega) with rfl|rfl <;> omega
-
--- The first row is 01, so a fictitious preceding row 10 supplies no match.
-private lemma init {n} (x : Fin (n+1) → R) :
-    Cond x ∧ RowMajorNew x ↔ x 0= ![0,1] ∧ path ![1,0] x := by
   have e : x 0= ![0,1] ↔ x 0 0=0 ∧ x 0 1=1 := by
     simp [funext_iff,Fin.forall_fin_succ]
+  rw [e]
+  constructor
+  · intro z
+    have a := z 0 0 0
+    have b := z 0 1 1
+    grind
+  rintro ⟨a,b⟩ i j v t
+  by_cases h0 : v=0
+  · exact ⟨0,0,by grind,by grind⟩
+  exact ⟨0,1,by grind,by grind⟩
+
+-- The dummy row has neither position in common with the initial row.
+private lemma init {n} (x : Fin (n+1) → R) :
+    Cond x ∧ RowMajorNew x ↔ x 0= ![0,1] ∧ path ![1,0] x := by
   rw [condIff]
   constructor
   · rintro ⟨⟨a,b⟩,c⟩
-    exact ⟨e.mpr ((first x (a 0)).mp c),a,fun i j => Or.inr (b i j)⟩
+    exact ⟨(first x (a 0)).mp c,a,fun i j => Or.inr (b i j)⟩
   rintro ⟨u,a,b⟩
-  refine ⟨⟨a,?_⟩,(first x (a 0)).mpr (e.mp u)⟩
+  refine ⟨⟨a,?_⟩,(first x (a 0)).mpr u⟩
   intro i j
   rcases b i j with ⟨h,d⟩|g
   · rw [show i=0 from Fin.ext h,u] at d
@@ -105,39 +101,38 @@ private lemma recA (n : ℕ) : a (n+3)+3*a n = 2*a (n+2)+4*a (n+1) := by
   simp only [total]
   exact recQ n _ _ (mem_univ _) (mem_univ _)
 
-set_option maxHeartbeats 2500000 in
+/-- The factor (1−3X) in the generating function makes the inhomogeneous
+second-order recurrence geometric. It also works from n = 0. -/
+private lemma pair (n : ℕ) : a (n+2) + a (n+1) = a n + 2 * 3^n := by
+  induction n with
+  | zero => simp [vals]
+  | succ n ih =>
+    change a (n+3) + a (n+2) = a (n+1) + 2 * 3^(n+1)
+    have := recA n
+    rw [pow_succ]
+    omega
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a239530.main := by
   constructor
-  · ring_nf
-    ext n
-    by_cases s : n ≤ 2
-    · interval_cases n <;> simp [vals,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow']; norm_num
-    obtain ⟨k,rfl⟩ : ∃ k,n=k+3 := ⟨n-3,by omega⟩
-    simp (disch:=omega) [← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_sub_assoc]
-    have e := congrArg (Nat.cast (R:=ℚ)) (recA k)
+  · have h₃ : a 3 = 6 := by rw [total]; decide +kernel
+    ring_nf
+    ext (_|_|_|_|k) <;>
+      simp [vals,h₃,← map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow'] <;> try norm_num
+    have e := congrArg (Nat.cast (R:=ℚ)) (recA (k+1))
     push_cast at e
-    split
-    next t =>
-      have z : (a k:ℚ)=0 := by rw [t,vals.1];rfl
-      linarith only [e,z]
     linear_combination e
   intro n hn
+  clear hn
   rw [zpow_neg,zpow_natCast]
   have s := Real.sq_sqrt (by norm_num : (0:ℝ) ≤ 5)
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n ≤ 3
-    · interval_cases n <;> norm_num [vals,show a 3=6 by rw [total]; decide +kernel] <;>
-        ring_nf <;> simp only [s,show Real.sqrt 5^4=25 by linear_combination (Real.sqrt 5^2+5)*s] <;> ring
-    obtain ⟨k,rfl⟩ : ∃ k,n=k+4 := ⟨n-4,by omega⟩
-    have e := congrArg (Nat.cast (R:=ℝ)) (recA (k+1))
+  induction n using Nat.twoStepInduction with
+  | zero | one => norm_num [vals] <;> ring_nf <;> rw [s] <;> ring
+  | more k a₀ a₁ =>
+    have e := congrArg (Nat.cast (R:=ℝ)) (pair k)
     push_cast at e
-    rw [ih (k+1) (by omega) (by omega),ih (k+2) (by omega) (by omega),
-      ih (k+3) (by omega) (by omega)] at e
-    have r (x : ℝ) (u : x^2=4-2*x) :
-        x^(k+4)=4*x^(k+3)+16*x^(k+2)-24*x^(k+1) := by
-      simp only [pow_add]
-      linear_combination x^k*x*(x-6)*u
+    rw [a₀,a₁] at e
+    have r (x : ℝ) (u : x^2=4-2*x) : x^(k+2)=4*x^k-2*x^(k+1) := by
+      rw [pow_add, u, pow_succ]; ring
     rw [r (-1+Real.sqrt 5) (by linear_combination s),r (-1-Real.sqrt 5) (by linear_combination s)]
     simp only [pow_add] at e ⊢
     linear_combination e
