@@ -1,5 +1,12 @@
 import OMAStatements.S_oeis_a320949
 
+-- Credit: @Volkopat (original proof and finite-difference reflection)
+-- Source: https://oeis.org/A320949 (Paul D. Hanna)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/29784
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a320949.lean
+-- Changes by @StarrySky123123: carry out the polynomial step over
+-- the integers, using the falling factorial as a single polynomial.
+
 open Finset PowerSeries fwdDiff Function
 
 -- The truncated sum of differences solves J(x+1) = 2J(x) - f(x).
@@ -10,11 +17,10 @@ private lemma Jrec (d : ℕ) (f : ℤ → ℤ) (x : ℤ) :
   simp [J, sum_range_succ', iterate_succ_apply, add_comm]
 
 private lemma Jneg (d : ℕ) (f : ℤ → ℤ) (x : ℤ) : J d (-f) x = -J d f x := by
-  induction d generalizing f with
-  | zero => simp [J]
-  | succ d ih =>
-    have e : Δ_[1] (-f) = -Δ_[1] f := by funext y; simp [fwdDiff]; abel
-    rw [Jrec,Jrec,e,ih,Pi.neg_apply,neg_add]
+  have t : -f = (-1:ℤ) • f := by simp
+  rw [t]
+  simp only [J,fwdDiff_iter_const_smul,Pi.smul_apply]
+  simp
 
 private lemma Jstep {d : ℕ} {f : ℤ → ℤ} (h : Δ_[1] ^[d] f = 0) (x : ℤ) :
     J d f (x+1) = 2*J d f x - f x := by
@@ -52,56 +58,30 @@ private lemma mirror (d : ℕ) (f g : ℤ → ℤ) (x y : ℤ) (h : Δ_[1] ^[d] 
     simp only [add_zero,sub_zero] at v
     rw [Jrec,Jrec]
     omega
-private noncomputable def binomPoly (m : ℕ) : Polynomial ℚ :=
-  Polynomial.C ((m.factorial : ℚ)⁻¹) * ∏ j ∈ range m, (Polynomial.X - Polynomial.C (j : ℚ))
-
-private lemma natDegree_binomPoly_le (m : ℕ) : (binomPoly m).natDegree ≤ m :=
-  (Polynomial.natDegree_C_mul_le _ _).trans <|
-    (Polynomial.natDegree_prod_le _ _).trans (by
-      simp only [Polynomial.natDegree_X_sub_C, sum_const, card_range, smul_eq_mul, mul_one, le_refl])
-
-private lemma eval_binomPoly (m n : ℕ) : (binomPoly m).eval (n : ℚ) = (n.choose m : ℚ) := by
-  unfold binomPoly
-  rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod]
-  simp only [Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
-  by_cases h : n < m
-  · rw [Nat.choose_eq_zero_of_lt h, Nat.cast_zero,
-      prod_eq_zero (mem_range.mpr h) (sub_self _), mul_zero]
-  · have hle : m ≤ n := not_lt.mp h
-    have hprod : ∏ j ∈ range m, ((n : ℚ) - (j : ℚ)) = (n.descFactorial m : ℚ) := by
-      rw [Nat.descFactorial_eq_prod_range, Nat.cast_prod]
-      refine prod_congr rfl fun j hj => ?_
-      rw [Nat.cast_sub (le_trans (le_of_lt (mem_range.mp hj)) hle)]
-    rw [hprod, Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul,
-      inv_mul_cancel_left₀ (by positivity : (m.factorial : ℚ) ≠ 0)]
-
 private def g (k : ℕ) (x : ℤ) : ℤ := (x^2).toNat.choose k
 
+-- Multiplication by k! is injective in the integers. It turns
+-- the binomial coefficient into a polynomial of degree at most 2k.
 private lemma vanishes {k d : ℕ} (hd : 2*k < d) : Δ_[1] ^[d] (g k) = 0 := by
-  let P := (binomPoly k).comp (Polynomial.X^2)
-  have he (x : ℤ) : P.eval (x : ℚ) = (g k x : ℚ) := by
-    have w : ((x^2).toNat : ℚ) = (x : ℚ)^2 := by
-      exact_mod_cast Int.toNat_of_nonneg (sq_nonneg x)
-    simp only [P,Polynomial.eval_comp,Polynomial.eval_pow,Polynomial.eval_X,← w,
-      eval_binomPoly,g,Int.cast_natCast]
+  let P := (descPochhammer ℤ k).comp (Polynomial.X^2)
+  have he : P.eval = (k.factorial:ℤ) • g k := by
+    funext x
+    have w := Int.toNat_of_nonneg (sq_nonneg x)
+    unfold P
+    rw [Polynomial.eval_comp,Polynomial.eval_pow,Polynomial.eval_X,
+        ← w,descPochhammer_eval_eq_descFactorial,Nat.descFactorial_eq_factorial_mul_choose,
+        Nat.cast_mul]
+    rfl
   have h : P.natDegree < d := by
-    refine Polynomial.natDegree_comp_le.trans_lt ?_
-    rw [Polynomial.natDegree_X_pow]
-    have := natDegree_binomPoly_le k
+    apply Polynomial.natDegree_comp_le.trans_lt
+    rw [Polynomial.natDegree_X_pow,descPochhammer_natDegree]
     omega
-  have e (i : ℕ) (x : ℤ) : Δ_[1] ^[i] P.eval (x : ℚ) = ((Δ_[1] ^[i] (g k) x : ℤ) : ℚ) := by
-    induction i generalizing x with
-    | zero => exact he x
-    | succ i ih =>
-      rw [iterate_succ_apply',iterate_succ_apply']
-      simp only [fwdDiff, Int.cast_sub]
-      rw [← ih,← ih]
-      push_cast
-      rfl
+  have z := Polynomial.fwdDiff_iter_eq_zero_of_degree_lt h
+  rw [he,fwdDiff_iter_const_smul] at z
   funext x
-  have t := e d x
-  rw [Polynomial.fwdDiff_iter_eq_zero_of_degree_lt h,Pi.zero_apply] at t
-  exact_mod_cast t.symm
+  have t := congrFun z x
+  rw [Pi.smul_apply,smul_eq_mul,Pi.zero_apply] at t
+  exact (mul_eq_zero.mp t).resolve_left (by positivity)
 
 private noncomputable def F (n : ℕ) := (1+X : PowerSeries ℤ)^(n^2)
 
