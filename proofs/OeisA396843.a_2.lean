@@ -1,5 +1,7 @@
 import FormalConjectures.OEIS.«396843»
 
+-- The series construction follows the accepted OeisA396843.a_2 proof (original solve by @zhenzhis).
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/OeisA396843.a_2.lean
 open PowerSeries
 
 namespace G396843
@@ -88,28 +90,17 @@ lemma seo : o se = X ^ 2 := by
     linear_combination hW + hq + X * hp
   simpa [sub_eq_zero, coeff_X_pow_mul'] using congrArg (coeff n) this
 
-lemma U {f g : ℤ⟦X⟧} (hf : constantCoeff f = 0) (hf1 : coeff 1 f = 1) (hg : constantCoeff g = 0)
-    (hg1 : coeff 1 g = 1) (k : ℕ) (h : X ^ (k + 3) ∣ o f - o g) : X ^ (k + 2) ∣ f - g := by
-  induction k with
-  | zero => exact X_pow_dvd_iff.2 fun n hn => by interval_cases n <;> simp [*]
-  | succ k ih =>
-    obtain ⟨W, hW⟩ := L hg hg1 (ih ((pow_dvd_pow X (by omega)).trans h))
-    have : X * X ^ (k + 3) ∣ X * (f - g) := by
-      rw [← pow_succ', show X * (f - g) = o f - o g - X ^ (k + 4) * W by linear_combination -hW]
-      exact dvd_sub h (dvd_mul_right _ _)
-    exact (mul_dvd_mul_iff_left X_ne_zero).1 this
-
 lemma hS : OeisA396843.SourceEquation OeisA396843.series :=
   Classical.epsilon_spec ⟨se, by simp [se, st], by simpa [se] using (st0 1).2, seo⟩
 
 end
 end G396843
 
-open PowerSeries G396843 in
+open PowerSeries G396843 OeisA396843 in
 theorem OMA.solution : type_of% @OeisA396843.a_2 := by
-  have h := U hS.1 hS.2.1 (g := X + 3 * X ^ 2) (by simp) (by simp [coeff_mul_X_pow']) 1 ?_
-  · simpa [OeisA396843.a, coeff_X, coeff_mul_X_pow', sub_eq_zero, map_ofNat] using
-      X_pow_dvd_iff.1 h 2 (by norm_num)
-  rw [show o OeisA396843.series = X ^ 2 from hS.2.2, o, ← coe_substAlgHom (hs _)]
-  simp only [map_add, map_mul, map_pow, map_ofNat, coe_substAlgHom, subst_X (hs _)]
-  exact ⟨18 + 27 * X - 3 * (1 - 18 * X ^ 2 - 27 * X ^ 3) ^ 2, by unfold u; ring⟩
+  have low : X ^ 2 ∣ series - X := X_pow_dvd_iff.2 fun n hn => by
+    interval_cases n <;> simp [coeff_zero_eq_constantCoeff, hS.1, hS.2.1]
+  have h := X_pow_dvd_iff.1 (L (k := 0) (by simp) (by simp) low) 3 (by decide)
+  rw [show o series = X ^ 2 from hS.2.2, o, subst_X (hs _)] at h
+  simp [u, mul_assoc, ← pow_succ', coeff_X_pow, coeff_succ_X_mul, coeff_mul_X_pow', map_ofNat] at h
+  exact (sub_eq_zero.mp h).symm
