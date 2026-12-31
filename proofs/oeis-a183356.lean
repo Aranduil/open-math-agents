@@ -1,374 +1,172 @@
 import OMAStatements.S_oeis_a183356
 
-namespace OMA.S_oeis_a183356
+-- Source: https://oeis.org/A183356 (R. H. Hardin, Colin Barker and Ehren Metcalfe)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/26237 (@jleguina)
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/66167 (@wezn)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/e7e54daa468e9a06d8d26b3627efd4d5af979854/proofs/oeis-a183356.lean
+-- The checkerboard factorization follows the existing proof.
+-- Read the odd columns backwards so both factors use a single transfer.
 
-open PowerSeries
+namespace Hardin183356
+open OMA.S_oeis_a183356 PowerSeries Finset
 
-/-- The ways to add m rows below c (with p above c) and finish the scan. -/
-def N (p : Option (Fin 4 → Fin 4)) (c : Fin 4 → Fin 4) (m : ℕ) : ℕ :=
-  ∑ y : Fin m → Fin 4 → Fin 4, if okRows p c (List.ofFn y) = true then 1 else 0
+abbrev Row := Fin 4 → Fin 4
+abbrev Pair := Fin 4 × Fin 4
+abbrev E (r : Row) : Pair := (r 0,r 2)
+abbrev O (r : Row) : Pair := (r 3,r 1)
 
-theorem sum_cons (m : ℕ) (f : List (Fin 4 → Fin 4) → ℕ) :
-    ∑ x : Fin (m + 1) → Fin 4 → Fin 4, f (List.ofFn x) =
-      ∑ c : Fin 4 → Fin 4, ∑ y : Fin m → Fin 4 → Fin 4, f (c :: List.ofFn y) := by
-  rw [← (Fin.consEquiv fun _ => Fin 4 → Fin 4).sum_comp]
-  rw [Fintype.sum_prod_type (f := fun q : (Fin 4 → Fin 4) × (Fin m → Fin 4 → Fin 4) =>
-    f (List.ofFn ((Fin.consEquiv fun _ => Fin 4 → Fin 4) q)))]
-  simp [List.ofFn_succ]
+private lemma splitRow (f g : Pair → ℕ) :
+    ∑ r : Row, f (E r) * g (O r) = (∑ u, f u) * (∑ v, g v) := by
+  let e : Pair × Pair ≃ Row :=
+    ⟨fun p => ![p.1.1,p.2.2,p.1.2,p.2.1],fun r => (E r,O r),
+      fun _ => rfl,fun r => by funext j; fin_cases j <;> rfl⟩
+  rw [← e.sum_comp, Fintype.sum_prod_type, sum_mul_sum]
+  rfl
 
-theorem N_zero (p : Option (Fin 4 → Fin 4)) (c : Fin 4 → Fin 4) :
-    N p c 0 = if rowOK p c none = true then 1 else 0 := by
-  simp [N, okRows]
+private def gate (b : Bool) (v : ℕ) := if b then v else 0
 
-theorem N_succ (p : Option (Fin 4 → Fin 4)) (c : Fin 4 → Fin 4) (m : ℕ) :
-    N p c (m + 1) = ∑ r : Fin 4 → Fin 4, if rowOK p c (some r) = true then N (some c) r m else 0 := by
-  have h := sum_cons m (fun l => if okRows p c l = true then 1 else 0)
-  unfold N
-  rw [h]
-  apply Finset.sum_congr rfl
-  intro r _
-  by_cases hr : rowOK p c (some r) = true
-  · rw [if_pos hr]
-    apply Finset.sum_congr rfl
-    intro y _
-    simp only [okRows, hr, Bool.true_and]
-  · rw [if_neg hr]
-    apply Finset.sum_eq_zero
-    intro y _
-    have hr' := Bool.eq_false_iff.mpr hr
-    have hk : okRows p c (r :: List.ofFn y) = false := by
-      simp only [okRows, hr', Bool.false_and]
-    simp [hk]
+private lemma both (x y : Bool) (p q : ℕ) :
+    gate (x && y) (q*p) = gate x p * gate y q := by
+  cases x <;> cases y <;> simp [gate,mul_comm]
 
-/-- x and y differ, compared as natural numbers (cheap for the kernel). -/
-def nd2 (x y : Fin 4) : Bool := !Nat.beq x.val y.val
+private def endOK (u v : Pair) : Bool :=
+  decide ([u.1,v.2].Nodup ∧ [u.2,v.1,v.2].Nodup)
 
-/-- x, y, z are pairwise different. -/
-def nd3 (x y z : Fin 4) : Bool := nd2 x y && nd2 x z && nd2 y z
+private def step (u v w : Pair) : Bool :=
+  decide ([u.1,w.1,v.2].Nodup ∧ [u.2,w.2,v.1,v.2].Nodup)
 
-/-- x, y, z, t are pairwise different. -/
-def nd4 (x y z t : Fin 4) : Bool := nd2 x y && nd2 x z && nd2 x t && nd2 y z && nd2 y t && nd2 z t
-
-theorem nodup2 (x y : Fin 4) : decide ([x, y].Nodup) = nd2 x y := by
-  revert x y
-  decide +kernel
-
-theorem nodup3 (x y z : Fin 4) : decide ([x, y, z].Nodup) = nd3 x y z := by
+private lemma rev3 (x y z : Fin 4) : [x,y,z].Nodup ↔ [x,z,y].Nodup := by
   revert x y z
   decide +kernel
 
-theorem nodup4 (x y z t : Fin 4) : decide ([x, y, z, t].Nodup) = nd4 x y z t := by
-  revert x y z t
+private lemma rev4 (x y z w : Fin 4) : [x,y,z,w].Nodup ↔ [x,y,w,z].Nodup := by
+  revert x y z w
   decide +kernel
 
-/-- The condition of the last row, for the class with u = (p0, p2) above and v = (c1, c3). -/
-def baseX (u v : Fin 4 × Fin 4) : Bool := nd2 u.1 v.1 && nd3 u.2 v.1 v.2
-
-/-- The condition of the last row, for the class with u = (p1, p3) above and v = (c0, c2). -/
-def baseY (u v : Fin 4 × Fin 4) : Bool := nd3 u.1 v.1 v.2 && nd2 u.2 v.2
-
-/-- The condition of a row with a row below it, for the class with u = (p0, p2) above,
-v = (c1, c3) and w = (t0, t2) below. -/
-def stepX (u v w : Fin 4 × Fin 4) : Bool := nd3 u.1 w.1 v.1 && nd4 u.2 w.2 v.1 v.2
-
-/-- The condition of a row with a row below it, for the class with u = (p1, p3) above,
-v = (c0, c2) and w = (t1, t3) below. -/
-def stepY (u v w : Fin 4 × Fin 4) : Bool := nd4 u.1 w.1 v.1 v.2 && nd3 u.2 w.2 v.2
-
-theorem rowOK_ss (p c t : Fin 4 → Fin 4) : rowOK (some p) c (some t) =
-    (stepX (p 0, p 2) (c 1, c 3) (t 0, t 2) && stepY (p 1, p 3) (c 0, c 2) (t 1, t 3)) := by
+private lemma inside (p c t : Row) : rowOK (some p) c (some t) =
+    (step (E p) (O c) (E t) && step (O p) (E c) (O t)) := by
   rw [Bool.eq_iff_iff]
-  simp only [rowOK, stepX, stepY, ← nodup3, ← nodup4, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [rowOK,step,Bool.and_eq_true,decide_eq_true_eq]
   constructor
   · intro h
-    exact ⟨⟨h 0, h 2⟩, h 1, h 3⟩
-  · rintro ⟨⟨h0, h2⟩, h1, h3⟩ j
+    exact ⟨⟨h 0,(rev4 _ _ _ _).mp (h 2)⟩, h 3,h 1⟩
+  · rintro ⟨⟨h0,h2⟩,h3,h1⟩ j
     fin_cases j
-    exacts [h0, h1, h2, h3]
+    exacts [h0,h1,(rev4 _ _ _ _).mpr h2,h3]
 
-theorem rowOK_sn (p c : Fin 4 → Fin 4) : rowOK (some p) c none =
-    (baseX (p 0, p 2) (c 1, c 3) && baseY (p 1, p 3) (c 0, c 2)) := by
+private lemma edge (p c : Row) : rowOK (some p) c none =
+    (endOK (E p) (O c) && endOK (O p) (E c)) := by
   rw [Bool.eq_iff_iff]
-  simp only [rowOK, baseX, baseY, ← nodup2, ← nodup3, Bool.and_eq_true, decide_eq_true_eq]
+  simp only [rowOK,endOK,Bool.and_eq_true,decide_eq_true_eq]
   constructor
   · intro h
-    exact ⟨⟨h 0, h 2⟩, h 1, h 3⟩
-  · rintro ⟨⟨h0, h2⟩, h1, h3⟩ j
+    exact ⟨⟨h 0,(rev3 _ _ _).mp (h 2)⟩,h 3,h 1⟩
+  · rintro ⟨⟨h0,h2⟩,h3,h1⟩ j
     fin_cases j
-    exacts [h0, h1, h2, h3]
+    exacts [h0,h1,(rev3 _ _ _).mpr h2,h3]
 
-theorem rowOK_ns (c s : Fin 4 → Fin 4) : rowOK none c (some s) =
-    (baseX (s 0, s 2) (c 1, c 3) && baseY (s 1, s 3) (c 0, c 2)) := by
-  rw [Bool.eq_iff_iff]
-  simp only [rowOK, baseX, baseY, ← nodup2, ← nodup3, Bool.and_eq_true, decide_eq_true_eq]
-  constructor
-  · intro h
-    exact ⟨⟨h 0, h 2⟩, h 1, h 3⟩
-  · rintro ⟨⟨h0, h2⟩, h1, h3⟩ j
-    fin_cases j
-    exacts [h0, h1, h2, h3]
+private lemma top (p c : Row) : rowOK none c (some p) =
+    (endOK (E p) (O c) && endOK (O p) (E c)) := edge p c
 
-theorem rowOK_nn (c : Fin 4 → Fin 4) : rowOK none c none = (nd2 (c 0) (c 2) && nd2 (c 1) (c 3)) := by
-  rw [Bool.eq_iff_iff]
-  simp only [rowOK, ← nodup2, Bool.and_eq_true, decide_eq_true_eq]
-  constructor
-  · intro h
-    exact ⟨h 1, h 2⟩
-  · rintro ⟨h1, h2⟩ j
-    fin_cases j
-    exacts [List.nodup_singleton _, h1, h2, List.nodup_singleton _]
+/-- Complete the current row by m additional whole rows. -/
+def N (p : Option Row) (c : Row) (m : ℕ) : ℕ :=
+  ∑ y : Fin m → Row, gate (okRows p c (List.ofFn y)) 1
 
-/-- The row with (x0, x2) = w and (x1, x3) = w'. -/
-def mkRow (w w' : Fin 4 × Fin 4) : Fin 4 → Fin 4 := ![w.1, w'.1, w.2, w'.2]
+private lemma splitList (m : ℕ) (f : List Row → ℕ) :
+    ∑ x : Fin (m+1) → Row, f (List.ofFn x) =
+      ∑ c : Row, ∑ y : Fin m → Row, f (c :: List.ofFn y) := by
+  rw [← (Fin.consEquiv fun _ => Row).sum_comp,Fintype.sum_prod_type]
+  simp [List.ofFn_succ]
 
-theorem mkRow_eta (t : Fin 4 → Fin 4) : mkRow (t 0, t 2) (t 1, t 3) = t := by
-  funext j
-  fin_cases j <;> rfl
+private lemma Nstep (p : Option Row) (c : Row) (m : ℕ) :
+    N p c (m+1) = ∑ r : Row, gate (rowOK p c (some r)) (N (some c) r m) := by
+  unfold N
+  rw [splitList m (fun l => gate (okRows p c l) 1)]
+  refine sum_congr rfl fun r _ => ?_
+  cases h : rowOK p c (some r) <;> simp [gate,okRows,h]
 
-theorem mkRow_0 (w w' : Fin 4 × Fin 4) : mkRow w w' 0 = w.1 := rfl
+/-- Both checkerboard classes use the same pair count. In consecutive
+rows their two entries alternate between E and O. -/
+def K : ℕ → Pair → Pair → ℕ
+  | 0,u,v => gate (endOK u v) 1
+  | m+1,u,v => ∑ w, gate (step u v w) (K m v w)
 
-theorem mkRow_1 (w w' : Fin 4 × Fin 4) : mkRow w w' 1 = w'.1 := rfl
+private lemma Kstep (m : ℕ) (u v : Pair) :
+    K (m+1) u v = ∑ w, gate (step u v w) (K m v w) := rfl
 
-theorem mkRow_2 (w w' : Fin 4 × Fin 4) : mkRow w w' 2 = w.2 := rfl
-
-theorem mkRow_3 (w w' : Fin 4 × Fin 4) : mkRow w w' 3 = w'.2 := rfl
-
-theorem mkRow_02 (w w' : Fin 4 × Fin 4) : (mkRow w w' 0, mkRow w w' 2) = w := rfl
-
-theorem mkRow_13 (w w' : Fin 4 × Fin 4) : (mkRow w w' 1, mkRow w w' 3) = w' := rfl
-
-/-- A row as its two column pairs, columns 0 and 2 and columns 1 and 3. -/
-def rowEquiv : (Fin 4 → Fin 4) ≃ (Fin 4 × Fin 4) × (Fin 4 × Fin 4) where
-  toFun t := ((t 0, t 2), (t 1, t 3))
-  invFun q := mkRow q.1 q.2
-  left_inv t := mkRow_eta t
-  right_inv _ := rfl
-
-theorem sum_row (g : (Fin 4 → Fin 4) → ℕ) :
-    ∑ t : Fin 4 → Fin 4, g t = ∑ w : Fin 4 × Fin 4, ∑ w' : Fin 4 × Fin 4, g (mkRow w w') :=
-  (Fintype.sum_equiv rowEquiv g (fun q => g (mkRow q.1 q.2)) (fun t => congrArg g (mkRow_eta t).symm)).trans
-    (Fintype.sum_prod_type' (fun w w' => g (mkRow w w')))
-
-theorem ite_and_one (x y : Bool) :
-    (if (x && y) = true then 1 else 0) = (if x = true then 1 else 0) * (if y = true then (1 : ℕ) else 0) := by
-  cases x <;> cases y <;> rfl
-
-theorem ite_and_mul (x y : Bool) (f g : ℕ) :
-    (if (x && y) = true then g * f else 0) = (if x = true then f else 0) * (if y = true then g else 0) := by
-  cases x <;> cases y <;> simp [mul_comm]
-
-theorem sum_row_split (P Q : Fin 4 × Fin 4 → Bool) (F G : Fin 4 × Fin 4 → ℕ) :
-    ∑ t : Fin 4 → Fin 4, (if (P (t 0, t 2) && Q (t 1, t 3)) = true then G (t 1, t 3) * F (t 0, t 2) else 0) =
-      (∑ w : Fin 4 × Fin 4, if P w = true then F w else 0) *
-        ∑ w' : Fin 4 × Fin 4, if Q w' = true then G w' else 0 := by
-  rw [sum_row, Finset.sum_mul_sum]
-  refine Finset.sum_congr rfl (fun w _ => Finset.sum_congr rfl (fun w' _ => ?_))
-  exact ite_and_mul (P w) (Q w') (F w) (G w')
-
-/-- The ways to finish one color class with m more rows, from the pair u of the row above and the
-pair v of the current row; u holds columns 0 and 2 when b is true and columns 1 and 3 otherwise. -/
-def K : ℕ → Bool → Fin 4 × Fin 4 → Fin 4 × Fin 4 → ℕ
-  | 0, true, u, v => if baseX u v = true then 1 else 0
-  | 0, false, u, v => if baseY u v = true then 1 else 0
-  | m + 1, true, u, v => ∑ w : Fin 4 × Fin 4, if stepX u v w = true then K m false v w else 0
-  | m + 1, false, u, v => ∑ w : Fin 4 × Fin 4, if stepY u v w = true then K m true v w else 0
-
-theorem KX (m : ℕ) (u v : Fin 4 × Fin 4) :
-    K (m + 1) true u v = ∑ w : Fin 4 × Fin 4, if stepX u v w = true then K m false v w else 0 := rfl
-
-theorem KY (m : ℕ) (u v : Fin 4 × Fin 4) :
-    K (m + 1) false u v = ∑ w : Fin 4 × Fin 4, if stepY u v w = true then K m true v w else 0 := rfl
-
-/-- The scan count is the product of the two class counts. -/
-theorem N_eq (m : ℕ) : ∀ p c : Fin 4 → Fin 4,
-    N (some p) c m = K m true (p 0, p 2) (c 1, c 3) * K m false (p 1, p 3) (c 0, c 2) := by
-  induction m with
+lemma separate (m : ℕ) (p c : Row) :
+    N (some p) c m = K m (E p) (O c) * K m (O p) (E c) := by
+  induction m generalizing p c with
   | zero =>
-    intro p c
-    rw [N_zero, rowOK_sn]
-    exact ite_and_one _ _
+    simp only [N, Fintype.sum_unique, List.ofFn_zero, okRows, edge, K]
+    exact both _ _ 1 1
   | succ m ih =>
-    intro p c
-    rw [N_succ, KX, KY]
-    simp only [rowOK_ss, ih]
-    exact sum_row_split (stepX (p 0, p 2) (c 1, c 3)) (stepY (p 1, p 3) (c 0, c 2))
-      (K m false (c 1, c 3)) (K m true (c 0, c 2))
+    rw [Nstep]
+    simp only [ih,inside,both]
+    exact splitRow (fun w => gate (step (E p) (O c) w) (K m (O c) w))
+      (fun w => gate (step (O p) (E c) w) (K m (E c) w))
 
--- Only the equalities of the four colors matter. In a legal state
--- the two possible repeated-color pairs give different continuations.
-def counts (b : Bool) (u v : Fin 4 × Fin 4) : ℕ × ℕ :=
-  if (if b then baseX u v else baseY u v) then
-    if u.1 = u.2 then (1,1)
-    else if (if b then u.1 = v.2 else u.2 = v.1) then (1,2)
-    else (2,3)
-  else (0,0)
+def W (m : ℕ) (u : Pair) : ℕ := ∑ v, gate (endOK v u) (K m u v)
+def S (m : ℕ) : ℕ := ∑ u, W m u
+def cnt (n : ℕ) := (univ.filter fun x : Fin n → Row => valid (List.ofFn x) = true).card
 
-def t1 b u v := (counts b u v).1
-def t2 b u v := (counts b u v).2
-
-lemma K1 (b : Bool) (u v : Fin 4 × Fin 4) : K 1 b u v = t1 b u v := by
-  cases b
-  · rw [KY]
-    simp only [K]
-    revert u v
-    decide +kernel
-  · rw [KX]
-    simp only [K]
-    revert u v
-    decide +kernel
-
-lemma K2 (b : Bool) (u v : Fin 4 × Fin 4) : K 2 b u v = t2 b u v := by
-  cases b
-  · rw [KY]
-    simp only [K1]
-    revert u v
-    decide +kernel
-  · rw [KX]
-    simp only [K1]
-    revert u v
-    decide +kernel
-
-lemma K3 (b : Bool) (u v : Fin 4 × Fin 4) : K 3 b u v = t2 b u v + t1 b u v := by
-  cases b
-  · rw [KY]
-    simp only [K2]
-    revert u v
-    decide +kernel
-  · rw [KX]
-    simp only [K2]
-    revert u v
-    decide +kernel
-
-/-- The Fibonacci recurrence of the class counts, on every class state, from one row on. -/
-theorem K_rec (m : ℕ) : ∀ b u v, K (m + 3) b u v = K (m + 2) b u v + K (m + 1) b u v := by
-  induction m with
-  | zero =>
-    intro b u v
-    rw [K3,K2,K1]
-  | succ m ih =>
-    intro b u v
-    cases b
-    · rw [KY (m + 3), KY (m + 2), KY (m + 1), ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun w _ => ?_)
-      split_ifs
-      · exact ih _ _ _
-      · rfl
-    · rw [KX (m + 3), KX (m + 2), KX (m + 1), ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun w _ => ?_)
-      split_ifs
-      · exact ih _ _ _
-      · rfl
-
-/-- The number of valid n X 4 arrays. -/
-def cnt (n : ℕ) : ℕ :=
-  (Finset.univ.filter fun x : Fin n → Fin 4 → Fin 4 => valid (List.ofFn x) = true).card
-
-theorem a_eq (n : ℕ) : a n = cnt n / 4 := rfl
-
-theorem cnt_succ (n : ℕ) : cnt (n + 1) = ∑ c : Fin 4 → Fin 4, N none c n := by
-  have h := sum_cons n (fun l => if valid l = true then 1 else 0)
-  unfold cnt
-  rw [Finset.card_filter, h]
+private lemma count_next (n : ℕ) : cnt (n+1) = ∑ c : Row, N none c n := by
+  rw [cnt,card_filter,splitList n (fun l => if valid l then 1 else 0)]
   rfl
 
-theorem cnt_one : cnt 1 = 144 := by
-  rw [cnt_succ]
-  simp only [N_zero, rowOK_nn]
-  rw [sum_row]
-  simp only [mkRow_0, mkRow_1, mkRow_2, mkRow_3]
+lemma square (m : ℕ) : cnt (m+2) = S m ^ 2 := by
+  rw [count_next, sq, S, ← splitRow]
+  refine sum_congr rfl fun r _ => ?_
+  rw [Nstep,mul_comm]
+  simp only [top,separate,both]
+  exact splitRow (fun w => gate (endOK w (O r)) (K m (O r) w))
+    (fun w => gate (endOK w (E r)) (K m (E r) w))
+
+private lemma cnt_one : cnt 1 = 144 := by
+  rw [count_next]
+  simp only [N,Fintype.sum_unique,List.ofFn_zero,okRows]
   decide +kernel
 
-/-- The first color class, summed over its first two rows. -/
-def SX (n : ℕ) : ℕ :=
-  ∑ v : Fin 4 × Fin 4, ∑ w : Fin 4 × Fin 4, if baseX w v = true then K n false v w else 0
+set_option maxHeartbeats 2500000 in
+private lemma class_base : ∀ u v : Pair, K 3 u v = K 2 u v + K 1 u v := by
+  decide +kernel
 
-/-- The second color class, summed over its first two rows. -/
-def SY (n : ℕ) : ℕ :=
-  ∑ v : Fin 4 × Fin 4, ∑ w : Fin 4 × Fin 4, if baseY w v = true then K n true v w else 0
+lemma class_rec (m : ℕ) (u v : Pair) : K (m+3) u v = K (m+2) u v + K (m+1) u v := by
+  induction m generalizing u v with
+  | zero => exact class_base _ _
+  | succ m ih =>
+    rw [Kstep (m+3), Kstep (m+2), Kstep (m+1), ← sum_add_distrib]
+    refine sum_congr rfl fun w _ => ?_
+    cases h : step u v w <;> simp [gate,ih]
 
-theorem cnt_add_two (n : ℕ) : cnt (n + 2) = SX n * SY n := by
-  have h : ∀ c : Fin 4 → Fin 4, N none c (n + 1) =
-      (∑ w : Fin 4 × Fin 4, if baseX w (c 1, c 3) = true then K n false (c 1, c 3) w else 0) *
-        ∑ w' : Fin 4 × Fin 4, if baseY w' (c 0, c 2) = true then K n true (c 0, c 2) w' else 0 := by
-    intro c
-    rw [N_succ]
-    simp only [rowOK_ns, N_eq]
-    exact sum_row_split (fun w => baseX w (c 1, c 3)) (fun w' => baseY w' (c 0, c 2))
-      (K n false (c 1, c 3)) (K n true (c 0, c 2))
-  rw [cnt_succ]
-  simp only [h]
-  rw [sum_row]
-  simp only [mkRow_02, mkRow_13]
-  rw [SX, SY, Finset.sum_mul_sum]
-  exact Finset.sum_comm
+private lemma Sstep (n : ℕ) : S (n+2) = S n + S (n+1) := by
+  cases n with
+  | zero => decide +kernel
+  | succ n =>
+    unfold S W
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun u _ => ?_
+    rw [← sum_add_distrib]
+    refine sum_congr rfl fun v _ => ?_
+    rw [class_rec n]
+    cases h : endOK v u
+    · simp [gate]
+    · exact Nat.add_comm _ _
 
-theorem SX_rec (n : ℕ) : SX (n + 3) = SX (n + 2) + SX (n + 1) := by
-  unfold SX
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun w _ => ?_)
-  rw [K_rec]
-  split_ifs <;> simp
+theorem cardinal (m : ℕ) : S m = 24 * Nat.fib (m+3) := by
+  induction m using Nat.twoStepInduction with
+  | zero | one => decide +kernel
+  | more m a b =>
+    rw [Sstep,a,b,show m+2+3=m+3+2 by omega,Nat.fib_add_two (n:=m+3),
+      mul_add,show m+1+3=m+3+1 by omega]
 
-theorem SY_rec (n : ℕ) : SY (n + 3) = SY (n + 2) + SY (n + 1) := by
-  unfold SY
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun v _ => ?_)
-  rw [← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun w _ => ?_)
-  rw [K_rec]
-  split_ifs <;> simp
+lemma as_count (n : ℕ) : a n = cnt n / 4 := rfl
 
-lemma SX_vals : SX 0 = 48 ∧ SX 1 = 72 ∧ SX 2 = 120 := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [SX]
-    simp only [K]
-    decide +kernel
-  · rw [SX]
-    simp only [K1]
-    decide +kernel
-  · rw [SX]
-    simp only [K2]
-    decide +kernel
+lemma a_one : a 1 = 36 := by
+  rw [as_count,cnt_one]
 
-lemma SY_vals : SY 0 = 48 ∧ SY 1 = 72 ∧ SY 2 = 120 := by
-  refine ⟨?_, ?_, ?_⟩
-  · rw [SY]
-    simp only [K]
-    decide +kernel
-  · rw [SY]
-    simp only [K1]
-    decide +kernel
-  · rw [SY]
-    simp only [K2]
-    decide +kernel
-
-theorem SX_fib : ∀ n, SX n = 24 * Nat.fib (n + 3)
-  | 0 => by rw [SX_vals.1]; rfl
-  | 1 => by rw [SX_vals.2.1]; rfl
-  | 2 => by rw [SX_vals.2.2]; rfl
-  | n + 3 => by
-    have h : Nat.fib (n + 3 + 3) = Nat.fib (n + 1 + 3) + Nat.fib (n + 2 + 3) := Nat.fib_add_two
-    rw [SX_rec, SX_fib (n + 2), SX_fib (n + 1), h]
-    ring
-
-theorem SY_fib : ∀ n, SY n = 24 * Nat.fib (n + 3)
-  | 0 => by rw [SY_vals.1]; rfl
-  | 1 => by rw [SY_vals.2.1]; rfl
-  | 2 => by rw [SY_vals.2.2]; rfl
-  | n + 3 => by
-    have h : Nat.fib (n + 3 + 3) = Nat.fib (n + 1 + 3) + Nat.fib (n + 2 + 3) := Nat.fib_add_two
-    rw [SY_rec, SY_fib (n + 2), SY_fib (n + 1), h]
-    ring
-
-theorem a_one : a 1 = 36 := by
-  rw [a_eq, cnt_one]
-
-/-- Metcalfe's form, a(n) = (12 Fibonacci(n+1))^2 for n >= 2. -/
-theorem a_fib (n : ℕ) : a (n + 2) = (12 * Nat.fib (n + 3)) ^ 2 := by
-  rw [a_eq, cnt_add_two, SX_fib, SY_fib,
-    show 24 * Nat.fib (n + 3) * (24 * Nat.fib (n + 3)) = 4 * (12 * Nat.fib (n + 3)) ^ 2 by ring]
+theorem a_fib (n : ℕ) : a (n+2) = (12 * Nat.fib (n+3))^2 := by
+  rw [as_count,square,cardinal,show (24 * Nat.fib (n+3))^2 = 4 * (12 * Nat.fib (n+3))^2 by ring]
   exact Nat.mul_div_cancel_left _ (by norm_num)
 
 /-- a(n) = 2 a(n-1) + 2 a(n-2) - a(n-3), for n >= 5. -/
@@ -392,7 +190,7 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 + 
   have v4 : a 4 = 3600 := (a_fib 2).trans (by norm_num)
   ring_nf
   ext (_|_|_|_|_|m) <;>
-    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,v1,v2,v3,v4] <;> try norm_num
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,v1,v2,v3,v4]
   have h := a_rec m
   omega
 
@@ -429,9 +227,9 @@ theorem closed (n : ℕ) (hn : 1 < n) : (a n : ℝ) = 9 / 5 * 2 ^ ((3 : ℤ) - n
   linear_combination (-9 / 5 * ((Real.goldenRatio ^ (n + 1)) ^ 2 + (Real.goldenConj ^ (n + 1)) ^ 2)) * hZ1 +
     (-9 / 5 * (-1) ^ n) * hZ2 + (-288 / 5) * hpq
 
-end OMA.S_oeis_a183356
+end Hardin183356
 
-open OMA.S_oeis_a183356 in
+open Hardin183356 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a183356.main :=
   ⟨gf,closed,fun n hn => by
     obtain ⟨k,rfl⟩ : ∃ k, n = k+2 := ⟨n-2,by omega⟩
