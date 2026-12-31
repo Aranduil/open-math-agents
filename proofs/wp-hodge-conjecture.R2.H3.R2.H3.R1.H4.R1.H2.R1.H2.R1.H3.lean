@@ -4420,7 +4420,7 @@ theorem singular_stokes {a : AmbientForm (HSpace n) q} (da : ContDiff ℝ ∞ a)
     apply integral_congr_ae
     filter_upwards with z
     unfold back
-    rw [extDeriv_pullback (da.differentiable (by simp) _) d.contDiffAt (by simp)]
+    rw [extDeriv_pullback (da.differentiable (by simp) _) d.contDiffAt (by simp <;> decide)]
     rfl
   rw [Fin.sum_univ_succ,main,std_stokes ds,top_period a d e]
   simp_rw [low_period a d e]
@@ -4648,7 +4648,7 @@ theorem radial_primitive {U : Set E} (cv : Convex ℝ U) {z : E} (iz : z ∈ U)
   have c (t : ℝ) (ht : t ∈ Icc (0:ℝ) 1) : extDeriv b (t,x) = 0 := by
     have im : H (t,x) ∈ U := cv iz ix (sub_nonneg.mpr ht.2) ht.1 (sub_add_cancel _ _)
     unfold b pulled
-    rw [extDeriv_pullback (da.differentiable (by simp) _) dh.contDiffAt (by simp),
+    rw [extDeriv_pullback (da.differentiable (by simp) _) dh.contDiffAt (by simp <;> decide),
       cl _ im]
     rfl
   rw [cylinder b db x c]
@@ -5677,7 +5677,7 @@ lemma twist_sq {z : ℂ} (hz : z ≠ 0) (h : ContDiffAt ℝ ∞ a x) :
   rw [act_cancel (mul_inv_cancel₀ hz)]
   apply ContinuousAlternatingMap.ext
   intro v
-  rw [act_val,extDeriv_extDeriv_apply (act_smooth _ h) (by simp)]
+  rw [act_val,extDeriv_extDeriv_apply (act_smooth _ h) (by simp <;> exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top))]
   rfl
 end Review06.Kahler
 end
@@ -5738,7 +5738,7 @@ lemma anticommute (hz : z ≠ 0) (h1 : 1+z ≠ 0) (h : ContDiffAt ℝ ∞ a x)
   have da := (der_smooth h).differentiableAt (by simp)
   have dd : extDeriv (extDeriv a) x = 0 := by
     apply extDeriv_extDeriv_apply h
-    simp
+    simp <;> exact WithTop.coe_le_coe.mpr (show (2 : ℕ∞) ≤ ⊤ from le_top)
   have e := twist_sq h1 h
   rw [twist_congr _ hz',twist_plus hz h1 (da.add dt),extDeriv_add da dt,
       twist_add z da dt,dd,twist_sq hz h,zero_add,add_zero] at e
@@ -5781,7 +5781,7 @@ lemma observe_d (hg : HolLiftInto X U g) (hx : x ∈ U) (ha : Smooth a) :
     observe g (extDeriv a) x = extDeriv (observe g a) x := by
   have df := (FiniteCycleTemplates.W863HolomorphicCharts.projected hg x hx).contDiffAt
     (hg.1.mem_nhds hx)
-  exact (extDeriv_pullback (ha.differentiable (by simp) _) df (by simp)).symm
+  exact (extDeriv_pullback (ha.differentiable (by simp) _) df (by simp <;> decide)).symm
 lemma observe_J (hg : HolLiftInto X U g) (hx : x ∈ U) :
     observe g (J a) x = act Complex.I (observe g a) x := by
   apply ContinuousAlternatingMap.ext
@@ -6043,7 +6043,7 @@ lemma k_sign (u : Ω A q) : k u = (-1:ℝ)^q • j u := invRot_scale u
 lemma describe (u : Ω A q) : c u = j (e (k u)) := rfl
 lemma ee (u : Ω A q) : e (e u) = 0 := by
   obtain ⟨a,ha,rfl⟩ := exists_mark u
-  rw [e_mark,e_mark,mark_zero,extDeriv_extDeriv ha (by simp)]
+  rw [e_mark,e_mark,mark_zero,extDeriv_extDeriv ha (by simp <;> decide)]
   intro U g hg x hx v
   rfl
 lemma ec (u : Ω A q) : e (c u) = -c (e u) := by
@@ -35386,8 +35386,8 @@ def piece (S B : Set (HSpace n)) (p : ℕ) : Chain p (HSpace n) →ₗ[ℚ] Chai
 lemma piece_single (S B : Set (HSpace n)) (σ : Simplex p (HSpace n)) (z : ℚ) :
     piece S B p (Finsupp.single σ z) = if tag S σ = B then Finsupp.single σ z else 0 := by
   by_cases h : tag S σ = B
-  · rw [ite_eq_left h]; exact Finsupp.filter_single_of_pos _ h
-  rw [ite_eq_right h]; exact Finsupp.filter_single_of_neg _ h
+  · rw [if_pos h]; exact Finsupp.filter_single_of_pos _ h
+  rw [if_neg h]; exact Finsupp.filter_single_of_neg _ h
 lemma piece_cyc (B : Set (HSpace n)) {c : Chain p (HSpace n)} (ic : ChainIn S c)
     (zc : IsCycle c) : IsCycle (piece S B p c) := by
   cases p with
@@ -36048,7 +36048,7 @@ lemma avoidStep {y : Chain 2 (HSpace n)} (sy : IsSmoothChain y)
       (LinearMap.toContinuousLinearMap Q).differentiable.restrictScalars ℝ
     have db : DifferentiableOn ℝ (bad s i) (D s i) :=
       ((dl.comp dv).differentiableOn.inv fun _ ht => ht).smul (dq.comp dv).neg.differentiableOn
-    refine db.dimH_image_le.trans ((dimH_mono (subset_univ _)).trans ?_)
+    refine (SupportDimension.diff_dim_le db).trans ((dimH_mono (subset_univ _)).trans ?_)
     rw [Real.dimH_univ_eq_finrank]
     simp [Param]
   let S := ⋃ (s : ↥y.support) (i : Fin (n+1)), bad s i '' D s i
