@@ -25,12 +25,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a080239.main := by
       intros
       congr 1
       omega
-    have e : p n+1+(p n-q n)+1 = n+4 := by
-      unfold p q
-      split <;> omega
+    have e : p n+1+(p n-q n)+1 = n+4 ∧ q n ≤ p n := by
+      have h : n%4=0 ∨ n%4=1 ∨ n%4=2 ∨ n%4=3 := by omega
+      rcases h with h|h|h|h <;> simp [q,h,p] <;> omega
     have r : (n+4)%4 = n%4 := by omega
     rw [s, add_right_comm, r, ih n (by omega),
-      show p (n+4) - q (n+4) = p n - q n + 2 by unfold p q; rw [r]; split <;> omega,
-      show p (n+4) = p n + 2 by unfold p; omega, ← e, fib_add]
+      show p (n+4) = p n + 2 by unfold p; omega,
+      show q (n+4) = q n by unfold q; rw [r],
+      show p n+2-q n = p n-q n+2 by omega, ← e.1, fib_add]
     simp only [add_assoc, reduceAdd, fib_add_two]
     ring
