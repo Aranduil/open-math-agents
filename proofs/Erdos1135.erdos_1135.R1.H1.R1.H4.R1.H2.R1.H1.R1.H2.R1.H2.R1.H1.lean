@@ -5,6 +5,7 @@ import OMAReductions.R_Erdos1135_erdos_1135_R1_H1_R1_H4_R1_H2_R1_H1_R1_H2_R1_H2_
 -- Vacuous band: 602 < n ≤ 1204 < 262144, so n % 262144 = n ≤ 1204,
 -- but every listed residue exceeds 1204 (checked by `decide`).
 
+set_option maxRecDepth 10000 in
 theorem OMA.solution : OMA.R_Erdos1135_erdos_1135_R1_H1_R1_H4_R1_H2_R1_H1_R1_H2_R1_H2_R1.H1 := by
   intro n hlo hhi h0 h1
   have hmod : n % 262144 = n := Nat.mod_eq_of_lt (by omega)
