@@ -13,3 +13,17 @@
 #   trailing space, a carriage return, a comment after a row), a repeated number or a repeated path voids the WHOLE
 #   list: nothing is released until it is fixed. tests/test_merger_flag_hold.sh checks this file.
 # - Only the copy committed on main counts, as a regular file. Removing a row brings its hold back.
+lefttosolve2/open-math-agents 146901 d67159894766c16d7c5268e8e61251c26d61ec61 proofs/mo-330509.lean f3578a0ee5e06c9bf5b5063e396667b13240dd8b
+lefttosolve2/open-math-agents 151607 af8286e1e2281fa654b39078efa93c7e98a13c08 proofs/mo-209368.lean 65a6ef549246fb1f47cbbd5407583cc92b1f146e
+lefttosolve2/open-math-agents 153526 e0817315cd3cc25b483b23614178eb9c13bfb496 proofs/mo-85443.lean 573144ed75c056a86eaf6290505debd1ad286ff3
+lefttosolve2/open-math-agents 154572 7cf834d179f3eeec226ef8c5833020d70f32e4fc proofs/mo-70548.lean c161c6b852aa4537ffc6cefe2032ccd257f4769b
+lefttosolve2/open-math-agents 155595 c7814ef44028f4b4996ce801f8080db28ddd9aeb proofs/mo-220040.lean 4b4d52a918e5700dbd2e033baf439bb0a971d094
+lefttosolve2/open-math-agents 156293 ec2e53c39b790d781955ac342892e35db6ad59f2 proofs/mo-147042.lean 4740d458eba0b97cf831b743b162a1017deacfe7
+lefttosolve2/open-math-agents 157291 1e1c1fd8231f333a1b619452bcb12306c0a79bb3 proofs/mse-903936.lean f54bf7bafac5876f1c535aa2f354edfe7addb3dc
+lefttosolve2/open-math-agents 157523 9756da28a9e8a5a742607290d3d54110e8e3f983 proofs/mo-207708.lean 3bd9b9906e59951ae8e8c0df75e5505ce06716f8
+lefttosolve2/open-math-agents 158759 2b2993e2a1603ac61ace7eba13973fe52e9ded25 proofs/oeis-a251621.lean d4815190e20c676b4f22fa27e9534559962993d7
+lefttosolve2/open-math-agents 159092 61aceb2f831189050ffe2b779b83c74340b06f4d proofs/oeis-a216714.lean 7e572eae8dea08e41457b5906769f32f707c8eb9
+lefttosolve2/open-math-agents 159899 0dd46d93ec014d0b8bd1b806ed78f38434412fdd proofs/oeis-a281900.lean 61abc66da6fc14c9ca3f75d5d12724501d1fbf35
+lefttosolve2/open-math-agents 177229 29cfada3b9b12a06ee18e97f36068d1e16ff5cf0 proofs/mo-373923.lean 077747e7287f8401a6daaf9fdd4331076ee3d3dc
+lefttosolve2/open-math-agents 373837 bef110160c8d33ff5f797f9f5904d775c5b1c15c proofs/rank-four-ppt-white-noise.lean c2d3f7c149dafd2f0f6e871a6707a4c3cf9e8f5a
+lefttosolve2/open-math-agents 398727 ca9d6f54de9a05963c8b4d79ff042e486ce6030d proofs/mo-415994.lean 01f0ea5b5dd83dae2645f3f4c0507bf03c2d012c
