@@ -12,48 +12,48 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1 (two_pow_add_one_dvd_of_odd
 
 namespace OMA.Helpers
 
-theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ) (h : p - 1 = L.prod) (h1 : a ^ (p - 1) = 1)
-    (hL : ∀ q ∈ L, q.Prime) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1) : p.Prime := by
+theorem lcert {p : ℕ} (a : ZMod p) (L : List ℕ)
+    (hL : ∀ q ∈ L, q.Prime := by norm_num) (h : p - 1 = L.prod := by norm_num) (h1 : a ^ (p - 1) = 1 := by reduce_mod_char) (h2 : ∀ q ∈ L, a ^ ((p - 1) / q) ≠ 1 := by simp; reduce_mod_char; decide) : p.Prime := by
   refine lucas_primality p a h1 fun q hq hd => ?_
   obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp (h ▸ hd)
   rw [(Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx]
   exact h2 x hx
 
 theorem prime_41088989 : Nat.Prime 41088989 :=
-  lcert 2 [2, 2, 10272247] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 2 [2, 2, 10272247]
 
 theorem prime_23913791599 : Nat.Prime 23913791599 :=
-  lcert 3 [2, 3, 97, 41088989] (by norm_num) (by reduce_mod_char) (by simp [prime_41088989] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 3 [2, 3, 97, 41088989] (by simp [prime_41088989] <;> norm_num)
 
 theorem prime_30003977429 : Nat.Prime 30003977429 :=
-  lcert 2 [2, 2, 107, 1051, 66701] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 2 [2, 2, 107, 1051, 66701]
 
 theorem prime_39654649898881 : Nat.Prime 39654649898881 :=
-  lcert 11 [2, 2, 2, 2, 2, 2, 2, 3, 5, 17, 103, 11795239] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 11 [2, 2, 2, 2, 2, 2, 2, 3, 5, 17, 103, 11795239]
 
 theorem prime_406910649418155548474076559 : Nat.Prime 406910649418155548474076559 :=
-  lcert 3 [2, 3, 3, 19, 30003977429, 39654649898881] (by norm_num) (by reduce_mod_char) (by simp [prime_30003977429, prime_39654649898881] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 3 [2, 3, 3, 19, 30003977429, 39654649898881] (by simp [prime_30003977429, prime_39654649898881] <;> norm_num)
 
 theorem prime_1035817877926014488587133818491976759389034764353 : Nat.Prime 1035817877926014488587133818491976759389034764353 :=
-  lcert 3 [2, 2, 2, 2, 2, 2, 23, 29, 61, 40879, 23913791599, 406910649418155548474076559] (by norm_num) (by reduce_mod_char) (by simp [prime_23913791599, prime_406910649418155548474076559] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 3 [2, 2, 2, 2, 2, 2, 23, 29, 61, 40879, 23913791599, 406910649418155548474076559] (by simp [prime_23913791599, prime_406910649418155548474076559] <;> norm_num)
 
 theorem prime_29039512946627 : Nat.Prime 29039512946627 :=
-  lcert 2 [2, 7, 13, 13, 7043, 1742677] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 2 [2, 7, 13, 13, 7043, 1742677]
 
 theorem prime_132025508897 : Nat.Prime 132025508897 :=
-  lcert 3 [2, 2, 2, 2, 2, 43, 1187, 80833] (by norm_num) (by reduce_mod_char) (by norm_num) (by simp; reduce_mod_char; decide)
+  lcert 3 [2, 2, 2, 2, 2, 43, 1187, 80833]
 
 theorem prime_34905874893880942231853 : Nat.Prime 34905874893880942231853 :=
-  lcert 2 [2, 2, 11, 13, 20327, 22739, 132025508897] (by norm_num) (by reduce_mod_char) (by simp [prime_132025508897] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 2 [2, 2, 11, 13, 20327, 22739, 132025508897] (by simp [prime_132025508897] <;> norm_num)
 
 theorem prime_981624360245576690649742817048370330199387 : Nat.Prime 981624360245576690649742817048370330199387 :=
-  lcert 2 [2, 3, 103, 1567, 29039512946627, 34905874893880942231853] (by norm_num) (by reduce_mod_char) (by simp [prime_29039512946627, prime_34905874893880942231853] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 2 [2, 3, 103, 1567, 29039512946627, 34905874893880942231853] (by simp [prime_29039512946627, prime_34905874893880942231853] <;> norm_num)
 
 theorem prime_151170151477818810360060393825449030850705599 : Nat.Prime 151170151477818810360060393825449030850705599 :=
-  lcert 11 [2, 7, 11, 981624360245576690649742817048370330199387] (by norm_num) (by reduce_mod_char) (by simp [prime_981624360245576690649742817048370330199387] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 11 [2, 7, 11, 981624360245576690649742817048370330199387] (by simp [prime_981624360245576690649742817048370330199387] <;> norm_num)
 
 theorem prime_172636312987669081431188969748662793231505794059 : Nat.Prime 172636312987669081431188969748662793231505794059 :=
-  lcert 2 [2, 571, 151170151477818810360060393825449030850705599] (by norm_num) (by reduce_mod_char) (by simp [prime_151170151477818810360060393825449030850705599] <;> norm_num) (by simp; reduce_mod_char; decide)
+  lcert 2 [2, 571, 151170151477818810360060393825449030850705599] (by simp [prime_151170151477818810360060393825449030850705599] <;> norm_num)
 
 /-- `a` is not an odd multiple of `488` when a power of `3` is the only repeated odd prime power. -/
 theorem k_d488 {m e : ℕ} {P : Finset ℕ} (hP : ∀ p ∈ P, p.Prime ∧ p ≠ 2)

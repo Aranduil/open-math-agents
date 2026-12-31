@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a271093
 import Mathlib
+set_option maxHeartbeats 1600000 in
+section
 
 namespace A271093Aux
 
@@ -31,24 +33,24 @@ lemma inBox_mono (r t : ℤ) (h : r ≤ t) (L : List (ℤ × ℤ)) (hL : inBox r
   omega
 
 lemma st_far (b : Bool) (r : ℤ) (L : List (ℤ × ℤ)) (hL : inBox r L) (u v : ℤ)
-    (h : ¬(-r ≤ u ∧ u ≤ r ∧ -r ≤ v ∧ v ≤ r)) : st b L u v = b := by
+    (h : ¬(-r ≤ u ∧ u ≤ r ∧ -r ≤ v ∧ v ≤ r) := by omega) : st b L u v = b := by
   unfold st
   have hm : (u, v) ∉ L := fun hm => h (hL _ hm)
   simp [hm]
 
 lemma step_st (code : ℕ) (r : ℕ) (b b' : Bool) (L L' : List (ℤ × ℤ))
-    (hL : inBox r L) (hL' : inBox r L')
-    (hr : code.testBit (b.toNat + 2 * (b.toNat + b.toNat + b.toNat + b.toNat)) = b')
-    (hbox : ∀ x ∈ rng r, ∀ y ∈ rng r, stp code (st b L) x y = st b' L' x y) :
+    (hL : inBox r L := by unfold inBox; decide) (hL' : inBox r L' := by unfold inBox; decide)
+    (hr : code.testBit (b.toNat + 2 * (b.toNat + b.toNat + b.toNat + b.toNat)) = b' := by decide)
+    (hbox : ∀ x ∈ rng r, ∀ y ∈ rng r, stp code (st b L) x y = st b' L' x y := by decide) :
     stp code (st b L) = st b' L' := by
   funext x y
   by_cases h : (-(r : ℤ) - 1 ≤ x ∧ x ≤ r + 1) ∧ (-(r : ℤ) - 1 ≤ y ∧ y ≤ r + 1)
   · exact hbox x (mem_rng r x h.1.1 h.1.2) y (mem_rng r y h.2.1 h.2.2)
-  · rw [st_far b' r L' hL' x y (by omega)]
+  · rw [st_far b' r L' hL' x y]
     unfold stp
-    rw [st_far b r L hL x y (by omega), st_far b r L hL (x + 1) y (by omega),
-      st_far b r L hL (x - 1) y (by omega), st_far b r L hL x (y + 1) (by omega),
-      st_far b r L hL x (y - 1) (by omega)]
+    rw [st_far b r L hL x y, st_far b r L hL (x + 1) y,
+      st_far b r L hL (x - 1) y, st_far b r L hL x (y + 1),
+      st_far b r L hL x (y - 1)]
     exact hr
 
 lemma count_one (t : ℕ) (p : ℤ × ℤ)
@@ -161,18 +163,17 @@ lemma on_of_state (code t : ℕ) (b : Bool) (L : List (ℤ × ℤ)) (hs : cell c
   rw [hs]
   exact count_st t b L hnd hbox
 
-
 lemma step0 : stp 275 (st false [(0, 0)]) = st true [(-1, 0), (0, -1), (0, 1), (1, 0)] :=
-  step_st 275 2 false true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  step_st 275 2 false true _ _
 
 lemma step1 : stp 275 (st true [(-1, 0), (0, -1), (0, 1), (1, 0)]) = st false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] :=
-  step_st 275 2 true false _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  step_st 275 2 true false _ _
 
 lemma stepAB : stp 275 (st false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)]) = st true [(-2, 0), (-1, 0), (0, -2), (0, -1), (0, 0), (0, 1), (0, 2), (1, 0), (2, 0)] :=
-  step_st 275 2 false true _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  step_st 275 2 false true _ _
 
 lemma stepBA : stp 275 (st true [(-2, 0), (-1, 0), (0, -2), (0, -1), (0, 0), (0, 1), (0, 2), (1, 0), (2, 0)]) = st false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] :=
-  step_st 275 2 true false _ _ (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  step_st 275 2 true false _ _
 
 lemma s0 : cell 275 0 = st false [(0, 0)] := cell_zero 275
 
@@ -200,13 +201,13 @@ lemma per (m : ℕ) : cell 275 (2 + 2 * m) = st false [(-1, 0), (0, -1), (0, 0),
     rw [cell_succ, h1]
     exact stepAB
 
-lemma onE (t : ℕ) (h : 2 ≤ t ∧ t % 2 = 0) : (onCount 275 t : ℤ) = 5 := by
+lemma onE (t : ℕ) (h : 2 ≤ t ∧ t % 2 = 0 := by norm_num) : (onCount 275 t : ℤ) = 5 := by
   obtain ⟨m, rfl⟩ : ∃ m, t = 2 + 2 * m := ⟨(t - 2) / 2, by omega⟩
   rw [on_of_state 275 (2 + 2 * m) false [(-1, 0), (0, -1), (0, 0), (0, 1), (1, 0)] (per m).1 (by decide)
     (inBox_mono 1 _ (by omega) _ (by unfold inBox; decide))]
   simp
 
-lemma onO (t : ℕ) (h : 3 ≤ t ∧ t % 2 = 1) : (onCount 275 t : ℤ) = (2 * (t : ℤ) + 1) ^ 2 - 9 := by
+lemma onO (t : ℕ) (h : 3 ≤ t ∧ t % 2 = 1 := by norm_num) : (onCount 275 t : ℤ) = (2 * (t : ℤ) + 1) ^ 2 - 9 := by
   obtain ⟨m, rfl⟩ : ∃ m, t = 2 + 2 * m + 1 := ⟨(t - 3) / 2, by omega⟩
   rw [on_of_state 275 (2 + 2 * m + 1) true [(-2, 0), (-1, 0), (0, -2), (0, -1), (0, 0), (0, 1), (0, 2), (1, 0), (2, 0)] (per m).2 (by decide)
     (inBox_mono 2 _ (by omega) _ (by unfold inBox; decide))]
@@ -221,31 +222,25 @@ lemma ov1 : (onCount 275 1 : ℤ) = 5 := by
   simp
 
 lemma ov2 : (onCount 275 2 : ℤ) = 5 :=
-  (onE 2 (by norm_num)).trans (by norm_num)
+  (onE 2).trans (by norm_num)
 
 lemma ov3 : (onCount 275 3 : ℤ) = 40 :=
-  (onO 3 (by norm_num)).trans (by norm_num)
+  (onO 3).trans (by norm_num)
 
 lemma ov4 : (onCount 275 4 : ℤ) = 5 :=
-  (onE 4 (by norm_num)).trans (by norm_num)
+  (onE 4).trans (by norm_num)
 
 lemma ov5 : (onCount 275 5 : ℤ) = 112 :=
-  (onO 5 (by norm_num)).trans (by norm_num)
+  (onO 5).trans (by norm_num)
 
 lemma ov6 : (onCount 275 6 : ℤ) = 5 :=
-  (onE 6 (by norm_num)).trans (by norm_num)
+  (onE 6).trans (by norm_num)
 
 lemma ov7 : (onCount 275 7 : ℤ) = 216 :=
-  (onO 7 (by norm_num)).trans (by norm_num)
+  (onO 7).trans (by norm_num)
 
 lemma ov8 : (onCount 275 8 : ℤ) = 5 :=
-  (onE 8 (by norm_num)).trans (by norm_num)
-
-lemma ov9 : (onCount 275 9 : ℤ) = 352 :=
-  (onO 9 (by norm_num)).trans (by norm_num)
-
-lemma ov10 : (onCount 275 10 : ℤ) = 5 :=
-  (onE 10 (by norm_num)).trans (by norm_num)
+  (onE 8).trans (by norm_num)
 
 lemma a_succ (n : ℕ) : a (n + 1) = a n + (onCount 275 (n + 1) : ℤ) := by
   unfold a
@@ -304,32 +299,32 @@ lemma a_closed (n : ℕ) (hn : 2 ≤ n) : (a n : ℚ) = if n % 2 = 0 then (2 / 3
       push_cast
       ring
 
-lemma aE (n : ℕ) (h : 2 ≤ n ∧ n % 2 = 0) : (a n : ℚ) = (2 / 3 : ℚ) * (n : ℚ) ^ 3 + (1 : ℚ) * (n : ℚ) ^ 2 + (-13 / 6 : ℚ) * (n : ℚ) + (6 : ℚ) := by
+lemma aE (n : ℕ) (h : 2 ≤ n ∧ n % 2 = 0 := by omega) : (a n : ℚ) = (2 / 3 : ℚ) * (n : ℚ) ^ 3 + (1 : ℚ) * (n : ℚ) ^ 2 + (-13 / 6 : ℚ) * (n : ℚ) + (6 : ℚ) := by
   rw [a_closed n h.1, if_pos h.2]
 
-lemma aO (n : ℕ) (h : 2 ≤ n ∧ n % 2 = 1) : (a n : ℚ) = (2 / 3 : ℚ) * (n : ℚ) ^ 3 + (3 : ℚ) * (n : ℚ) ^ 2 + (11 / 6 : ℚ) * (n : ℚ) + (1 / 2 : ℚ) := by
+lemma aO (n : ℕ) (h : 2 ≤ n ∧ n % 2 = 1 := by omega) : (a n : ℚ) = (2 / 3 : ℚ) * (n : ℚ) ^ 3 + (3 : ℚ) * (n : ℚ) ^ 2 + (11 / 6 : ℚ) * (n : ℚ) + (1 / 2 : ℚ) := by
   rw [a_closed n h.1, if_neg (show ¬ n % 2 = 0 by omega)]
 
 lemma rec_gen (m : ℕ) : (1 : ℚ) * (a (m + 9) : ℚ) + (-1 : ℚ) * (a (m + 8) : ℚ) + (-3 : ℚ) * (a (m + 7) : ℚ) + (3 : ℚ) * (a (m + 6) : ℚ) + (3 : ℚ) * (a (m + 5) : ℚ) + (-3 : ℚ) * (a (m + 4) : ℚ) + (-1 : ℚ) * (a (m + 3) : ℚ) + (1 : ℚ) * (a (m + 2) : ℚ) = 0 := by
   rcases Nat.mod_two_eq_zero_or_one m with h | h
-  · rw [aO (m + 9) (by omega),
-      aE (m + 8) (by omega),
-      aO (m + 7) (by omega),
-      aE (m + 6) (by omega),
-      aO (m + 5) (by omega),
-      aE (m + 4) (by omega),
-      aO (m + 3) (by omega),
-      aE (m + 2) (by omega)]
+  · rw [aO (m + 9),
+      aE (m + 8),
+      aO (m + 7),
+      aE (m + 6),
+      aO (m + 5),
+      aE (m + 4),
+      aO (m + 3),
+      aE (m + 2)]
     push_cast
     ring
-  · rw [aE (m + 9) (by omega),
-      aO (m + 8) (by omega),
-      aE (m + 7) (by omega),
-      aO (m + 6) (by omega),
-      aE (m + 5) (by omega),
-      aO (m + 4) (by omega),
-      aE (m + 3) (by omega),
-      aO (m + 2) (by omega)]
+  · rw [aE (m + 9),
+      aO (m + 8),
+      aE (m + 7),
+      aO (m + 6),
+      aE (m + 5),
+      aO (m + 4),
+      aE (m + 3),
+      aO (m + 2)]
     push_cast
     ring
 
@@ -341,7 +336,6 @@ lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
 
 end A271093Aux
 
-set_option maxHeartbeats 1600000 in
 open OMA.S_oeis_a271093 A271093Aux PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a271093.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -350,11 +344,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a271093.main := by
     · interval_cases n <;> norm_num [av0, av1, av2, av3, av4, av5, av6, av7, av8]
     · rcases Nat.mod_two_eq_zero_or_one n with h | h
       · have h1 : (-1 : ℚ) ^ n = 1 := Even.neg_one_pow (Nat.even_iff.mpr h)
-        rw [aE n (by omega)]
+        rw [aE n]
         rw [h1]
         ring
       · have h1 : (-1 : ℚ) ^ n = -1 := Odd.neg_one_pow (Nat.odd_iff.mpr h)
-        rw [aO n (by omega)]
+        rw [aO n]
         rw [h1]
         ring
   · intro n hn hpar
@@ -362,7 +356,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a271093.main := by
     · interval_cases n <;> first | (exfalso; revert hpar; decide) | norm_num [av0, av1, av2, av3, av4, av5, av6, av7, av8]
     · rcases Nat.mod_two_eq_zero_or_one n with h | h
       · have h1 : (-1 : ℚ) ^ n = 1 := Even.neg_one_pow (Nat.even_iff.mpr h)
-        rw [aE n (by omega)]
+        rw [aE n]
         ring
       · exfalso
         obtain ⟨k, hk⟩ := hpar
@@ -375,7 +369,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a271093.main := by
         obtain ⟨k, hk⟩ := hpar
         omega
       · have h1 : (-1 : ℚ) ^ n = -1 := Odd.neg_one_pow (Nat.odd_iff.mpr h)
-        rw [aO n (by omega)]
+        rw [aO n]
         ring
   · intro n hn
     rcases Nat.lt_or_ge n 9 with hs | hs
@@ -383,24 +377,24 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a271093.main := by
     · obtain ⟨j, rfl⟩ : ∃ j, n = j + 7 := ⟨n - 7, by omega⟩
       rw [show j + 7 - 1 = j + 6 from by omega, show j + 7 - 2 = j + 5 from by omega, show j + 7 - 3 = j + 4 from by omega, show j + 7 - 4 = j + 3 from by omega, show j + 7 - 5 = j + 2 from by omega, show j + 7 - 6 = j + 1 from by omega, show j + 7 - 7 = j from by omega]
       rcases Nat.mod_two_eq_zero_or_one j with h | h
-      · rw [aO (j + 7) (by omega),
-          aE (j + 6) (by omega),
-          aO (j + 5) (by omega),
-          aE (j + 4) (by omega),
-          aO (j + 3) (by omega),
-          aE (j + 2) (by omega),
-          aO (j + 1) (by omega),
-          aE (j) (by omega)]
+      · rw [aO (j + 7),
+          aE (j + 6),
+          aO (j + 5),
+          aE (j + 4),
+          aO (j + 3),
+          aE (j + 2),
+          aO (j + 1),
+          aE (j)]
         push_cast
         ring
-      · rw [aE (j + 7) (by omega),
-          aO (j + 6) (by omega),
-          aE (j + 5) (by omega),
-          aO (j + 4) (by omega),
-          aE (j + 3) (by omega),
-          aO (j + 2) (by omega),
-          aE (j + 1) (by omega),
-          aO (j) (by omega)]
+      · rw [aE (j + 7),
+          aO (j + 6),
+          aE (j + 5),
+          aO (j + 4),
+          aE (j + 3),
+          aO (j + 2),
+          aE (j + 1),
+          aO (j)]
         push_cast
         ring
   · have hD : (((1 - X) ^ 4 * (1 + X) ^ 3 : PowerSeries ℚ)) = C (1 : ℚ) * X ^ 0 + C (-1 : ℚ) * X ^ 1 + C (-3 : ℚ) * X ^ 2 + C (3 : ℚ) * X ^ 3 + C (3 : ℚ) * X ^ 4 + C (-3 : ℚ) * X ^ 5 + C (-1 : ℚ) * X ^ 6 + C (1 : ℚ) * X ^ 7 := by

@@ -86,7 +86,7 @@ theorem dvd_num_iff (p : ℕ) [Fact p.Prime] (q : ℚ) :
 
 /-- A value `A / B` with `p` not dividing `A` has norm at least one. -/
 theorem not_small (p : ℕ) [Fact p.Prime] (n A B : ℕ) (h : harmonic n = (A : ℚ) / (B : ℚ))
-    (hB : B ≠ 0) (hA : ¬ p ∣ A) : ¬ padicNorm p (harmonic n) < 1 := by
+    (hB : B ≠ 0 := by norm_num) (hA : ¬ p ∣ A := by norm_num) : ¬ padicNorm p (harmonic n) < 1 := by
   rw [h, padicNorm.div, (padicNorm.nat_eq_one_iff A).mpr hA]
   have hden0 : padicNorm p (B : ℚ) ≠ 0 := padicNorm.nonzero (by exact_mod_cast hB)
   have hpos : 0 < padicNorm p (B : ℚ) := lt_of_le_of_ne (padicNorm.nonneg _) (Ne.symm hden0)
@@ -140,21 +140,21 @@ instance fact3 : Fact (Nat.Prime 3) := ⟨Nat.prime_three⟩
 instance fact5 : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
 
 theorem n3_1 : ¬ padicNorm 3 (harmonic 1) < 1 :=
-  not_small 3 1 _ _ v1 (by norm_num) (by norm_num)
+  not_small 3 1 _ _ v1
 theorem n3_6 : ¬ padicNorm 3 (harmonic 6) < 1 :=
-  not_small 3 6 _ _ v6 (by norm_num) (by norm_num)
+  not_small 3 6 _ _ v6
 theorem n3_8 : ¬ padicNorm 3 (harmonic 8) < 1 :=
-  not_small 3 8 _ _ v8 (by norm_num) (by norm_num)
+  not_small 3 8 _ _ v8
 theorem n3_21 : ¬ padicNorm 3 (harmonic 21) < 1 :=
-  not_small 3 21 _ _ v21 (by norm_num) (by norm_num)
+  not_small 3 21 _ _ v21
 theorem n3_23 : ¬ padicNorm 3 (harmonic 23) < 1 :=
-  not_small 3 23 _ _ v23 (by norm_num) (by norm_num)
+  not_small 3 23 _ _ v23
 theorem n3_66 : ¬ padicNorm 3 (harmonic 66) < 1 :=
-  not_small 3 66 _ _ v66 (by norm_num) (by norm_num)
+  not_small 3 66 _ _ v66
 theorem n3_67 : ¬ padicNorm 3 (harmonic 67) < 1 :=
-  not_small 3 67 _ _ v67 (by norm_num) (by norm_num)
+  not_small 3 67 _ _ v67
 theorem n3_68 : ¬ padicNorm 3 (harmonic 68) < 1 :=
-  not_small 3 68 _ _ v68 (by norm_num) (by norm_num)
+  not_small 3 68 _ _ v68
 
 theorem tree3 (n : ℕ) (hn : 1 ≤ n) (h : padicNorm 3 (harmonic n) < 1) : n = 2 ∨ n = 7 ∨ n = 22 := by
   induction n using Nat.strong_induction_on with
@@ -180,37 +180,37 @@ theorem tree3 (n : ℕ) (hn : 1 ≤ n) (h : padicNorm 3 (harmonic n) < 1) : n = 
       · exact absurd h n3_68
 
 theorem n5_1 : ¬ padicNorm 5 (harmonic 1) < 1 :=
-  not_small 5 1 _ _ v1 (by norm_num) (by norm_num)
+  not_small 5 1 _ _ v1
 theorem n5_2 : ¬ padicNorm 5 (harmonic 2) < 1 :=
-  not_small 5 2 _ _ v2 (by norm_num) (by norm_num)
+  not_small 5 2 _ _ v2
 theorem n5_3 : ¬ padicNorm 5 (harmonic 3) < 1 :=
-  not_small 5 3 _ _ v3 (by norm_num) (by norm_num)
+  not_small 5 3 _ _ v3
 theorem n5_21 : ¬ padicNorm 5 (harmonic 21) < 1 :=
-  not_small 5 21 _ _ v21 (by norm_num) (by norm_num)
+  not_small 5 21 _ _ v21
 theorem n5_22 : ¬ padicNorm 5 (harmonic 22) < 1 :=
-  not_small 5 22 _ _ v22 (by norm_num) (by norm_num)
+  not_small 5 22 _ _ v22
 theorem n5_23 : ¬ padicNorm 5 (harmonic 23) < 1 :=
-  not_small 5 23 _ _ v23 (by norm_num) (by norm_num)
+  not_small 5 23 _ _ v23
 theorem n5_100 : ¬ padicNorm 5 (harmonic 100) < 1 :=
-  not_small 5 100 _ _ v100 (by norm_num) (by norm_num)
+  not_small 5 100 _ _ v100
 theorem n5_101 : ¬ padicNorm 5 (harmonic 101) < 1 :=
-  not_small 5 101 _ _ v101 (by norm_num) (by norm_num)
+  not_small 5 101 _ _ v101
 theorem n5_102 : ¬ padicNorm 5 (harmonic 102) < 1 :=
-  not_small 5 102 _ _ v102 (by norm_num) (by norm_num)
+  not_small 5 102 _ _ v102
 theorem n5_103 : ¬ padicNorm 5 (harmonic 103) < 1 :=
-  not_small 5 103 _ _ v103 (by norm_num) (by norm_num)
+  not_small 5 103 _ _ v103
 theorem n5_104 : ¬ padicNorm 5 (harmonic 104) < 1 :=
-  not_small 5 104 _ _ v104 (by norm_num) (by norm_num)
+  not_small 5 104 _ _ v104
 theorem n5_120 : ¬ padicNorm 5 (harmonic 120) < 1 :=
-  not_small 5 120 _ _ v120 (by norm_num) (by norm_num)
+  not_small 5 120 _ _ v120
 theorem n5_121 : ¬ padicNorm 5 (harmonic 121) < 1 :=
-  not_small 5 121 _ _ v121 (by norm_num) (by norm_num)
+  not_small 5 121 _ _ v121
 theorem n5_122 : ¬ padicNorm 5 (harmonic 122) < 1 :=
-  not_small 5 122 _ _ v122 (by norm_num) (by norm_num)
+  not_small 5 122 _ _ v122
 theorem n5_123 : ¬ padicNorm 5 (harmonic 123) < 1 :=
-  not_small 5 123 _ _ v123 (by norm_num) (by norm_num)
+  not_small 5 123 _ _ v123
 theorem n5_124 : ¬ padicNorm 5 (harmonic 124) < 1 :=
-  not_small 5 124 _ _ v124 (by norm_num) (by norm_num)
+  not_small 5 124 _ _ v124
 
 theorem tree5 (n : ℕ) (hn : 1 ≤ n) (h : padicNorm 5 (harmonic n) < 1) : n = 4 ∨ n = 20 ∨ n = 24 := by
   induction n using Nat.strong_induction_on with

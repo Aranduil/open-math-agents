@@ -4,7 +4,6 @@ import Mathlib
 /-!
 MathOverflow 373497: a counterexample
 
-Credit: @minilozio
 
 The claim fails for
 
@@ -64,11 +63,11 @@ theorem M373497_pm_spec : ∀ (f a e p : ℕ), e < 2 ^ f → M373497_pm f a e p 
         rw [pow_two, mul_comm]
 
 /-- Lucas primality test packaged with a list of the prime factors of `p - 1`. -/
-theorem M373497_lucas (p g : ℕ) (l : List ℕ) (hp : 1 < p)
-    (hl : ∀ q ∈ l, Nat.Prime q) (hprod : l.prod = p - 1)
-    (h1 : M373497_pm 80 g (p - 1) p = 1)
-    (h2 : ∀ q ∈ l, M373497_pm 80 g ((p - 1) / q) p ≠ 1)
-    (hsize : p < 1208925819614629174706176) : Nat.Prime p := by
+theorem M373497_lucas (p g : ℕ) (l : List ℕ)
+    (hl : ∀ q ∈ l, Nat.Prime q) (hp : 1 < p := by norm_num) (hprod : l.prod = p - 1 := by decide +kernel)
+    (h1 : M373497_pm 80 g (p - 1) p = 1 := by decide +kernel)
+    (h2 : ∀ q ∈ l, M373497_pm 80 g ((p - 1) / q) p ≠ 1 := by decide +kernel)
+    (hsize : p < 1208925819614629174706176 := by norm_num) : Nat.Prime p := by
   have h80 : (2 : ℕ) ^ 80 = 1208925819614629174706176 := by norm_num
   apply lucas_primality p (g : ZMod p)
   · have hpow : g ^ (p - 1) % p = 1 := by
@@ -92,88 +91,74 @@ theorem M373497_lucas (p g : ℕ) (l : List ℕ) (hp : 1 < p)
     rw [hc, Nat.mod_eq_of_lt hp]
 
 theorem M373497_pr_306893 : Nat.Prime 306893 :=
-  M373497_lucas 306893 2 [2, 2, 73, 1051] (by norm_num)
+  M373497_lucas 306893 2 [2, 2, 73, 1051]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl <;> first | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_1068499 : Nat.Prime 1068499 :=
-  M373497_lucas 1068499 10 [2, 3, 3, 3, 47, 421] (by norm_num)
+  M373497_lucas 1068499 10 [2, 3, 3, 3, 47, 421]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_21215686372601481749 : Nat.Prime 21215686372601481749 :=
-  M373497_lucas 21215686372601481749 2 [2, 2, 13, 251, 4957, 306893, 1068499] (by norm_num)
+  M373497_lucas 21215686372601481749 2 [2, 2, 13, 251, 4957, 306893, 1068499]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact M373497_pr_306893 | exact M373497_pr_1068499 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_442207 : Nat.Prime 442207 :=
-  M373497_lucas 442207 3 [2, 3, 3, 3, 19, 431] (by norm_num)
+  M373497_lucas 442207 3 [2, 3, 3, 3, 19, 431]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_297509 : Nat.Prime 297509 :=
-  M373497_lucas 297509 2 [2, 2, 74377] (by norm_num)
+  M373497_lucas 297509 2 [2, 2, 74377]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl <;> first | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_21143475556171711811 : Nat.Prime 21143475556171711811 :=
-  M373497_lucas 21143475556171711811 2 [2, 5, 109, 283, 521, 297509, 442207] (by norm_num)
+  M373497_lucas 21143475556171711811 2 [2, 5, 109, 283, 521, 297509, 442207]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact M373497_pr_297509 | exact M373497_pr_442207 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_1033841 : Nat.Prime 1033841 :=
-  M373497_lucas 1033841 3 [2, 2, 2, 2, 5, 12923] (by norm_num)
+  M373497_lucas 1033841 3 [2, 2, 2, 2, 5, 12923]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_6203047 : Nat.Prime 6203047 :=
-  M373497_lucas 6203047 3 [2, 3, 1033841] (by norm_num)
+  M373497_lucas 6203047 3 [2, 3, 1033841]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl <;> first | exact M373497_pr_1033841 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_111654847 : Nat.Prime 111654847 :=
-  M373497_lucas 111654847 17 [2, 3, 3, 6203047] (by norm_num)
+  M373497_lucas 111654847 17 [2, 3, 3, 6203047]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl <;> first | exact M373497_pr_6203047 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_3745020136040269 : Nat.Prime 3745020136040269 :=
-  M373497_lucas 3745020136040269 6 [2, 2, 3, 109, 25643, 111654847] (by norm_num)
+  M373497_lucas 3745020136040269 6 [2, 2, 3, 109, 25643, 111654847]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl | rfl | rfl <;> first | exact M373497_pr_111654847 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_307204001759383266071 : Nat.Prime 307204001759383266071 :=
-  M373497_lucas 307204001759383266071 7 [2, 5, 13, 631, 3745020136040269] (by norm_num)
+  M373497_lucas 307204001759383266071 7 [2, 5, 13, 631, 3745020136040269]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl | rfl <;> first | exact M373497_pr_3745020136040269 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_42431372745202963499 : Nat.Prime 42431372745202963499 :=
-  M373497_lucas 42431372745202963499 2 [2, 21215686372601481749] (by norm_num)
+  M373497_lucas 42431372745202963499 2 [2, 21215686372601481749]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl <;> first | exact M373497_pr_21215686372601481749 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_42286951112343423623 : Nat.Prime 42286951112343423623 :=
-  M373497_lucas 42286951112343423623 5 [2, 21143475556171711811] (by norm_num)
+  M373497_lucas 42286951112343423623 5 [2, 21143475556171711811]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl <;> first | exact M373497_pr_21143475556171711811 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem M373497_pr_5529672031668898789279 : Nat.Prime 5529672031668898789279 :=
-  M373497_lucas 5529672031668898789279 3 [2, 3, 3, 307204001759383266071] (by norm_num)
+  M373497_lucas 5529672031668898789279 3 [2, 3, 3, 307204001759383266071]
     (by intro q hq; simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
         rcases hq with rfl | rfl | rfl | rfl <;> first | exact M373497_pr_307204001759383266071 | norm_num)
-    (by decide +kernel) (by decide +kernel) (by decide +kernel) (by norm_num)
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_373497.main) := by
   intro h
