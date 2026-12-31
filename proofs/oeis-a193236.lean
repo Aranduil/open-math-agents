@@ -1,66 +1,81 @@
 import OMAStatements.S_oeis_a193236
 import Mathlib.RingTheory.PowerSeries.Expand
 import Mathlib.FieldTheory.Finite.Basic
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Tactic
+import Mathlib.Tactic.LinearCombination
+open OMA.S_oeis_a193236 PowerSeries Finset
 
-open PowerSeries
+variable {p : ℕ} {a b : PowerSeries (ZMod p)} {m : ℕ}
 
-private lemma cmul {p : ℕ} [Fact p.Prime] {f h : (ZMod p)⟦X⟧} {r : ℕ}
-    (hh : ∀ n, n % p = r → coeff n h = 0) {n : ℕ} (hnr : n % p = r) : coeff n (f ^ p * h) = 0 := by
-  have hp : p ≠ 0 := (Fact.out : p.Prime).ne_zero
-  rw [show f ^ p = f.expand p hp by simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f := f) p hp).symm, coeff_mul]
-  refine Finset.sum_eq_zero fun q hq => ?_
-  rw [Finset.mem_antidiagonal] at hq
-  by_cases hd : p ∣ q.1
-  · obtain ⟨t, ht⟩ := hd
-    rw [hh q.2 (by rw [show n = p * t + q.2 by omega, Nat.mul_add_mod] at hnr; exact hnr), mul_zero]
-  · rw [coeff_expand_of_not_dvd (h := hd), zero_mul]
+lemma factors (h : coeff m (a*b) ≠ 0) :
+    ∃ i j : ℕ, (i:ZMod p) + j = m ∧ coeff i a ≠ 0 ∧ coeff j b ≠ 0 := by
+  rw [coeff_mul] at h
+  obtain ⟨⟨i,j⟩,q,t⟩ := exists_ne_zero_of_sum_ne_zero h
+  exact ⟨i,j,by rw [← Nat.cast_add,show i+j=m from mem_antidiagonal.mp q],
+    left_ne_zero_of_mul t,right_ne_zero_of_mul t⟩
+
+lemma strip [Fact p.Prime] (h : coeff m (a^p*b) ≠ 0) :
+    ∃ j : ℕ, (j:ZMod p) = m ∧ coeff j b ≠ 0 := by
+  obtain ⟨i,j,q,t,v⟩ := factors h
+  have hp := (Fact.out : p.Prime).ne_zero
+  have e : a^p = a.expand p hp := by
+    simpa [PowerSeries.expand] using (MvPowerSeries.map_frobenius_expand (f:=a) p hp).symm
+  rw [e] at t
+  have d : p ∣ i := by
+    by_contra hn
+    exact t (coeff_expand_of_not_dvd p hp _ hn)
+  rw [(ZMod.natCast_eq_zero_iff i p).mpr d,zero_add] at q
+  exact ⟨j,q,v⟩
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a193236.main := by
-  intro A S _ hS hA3S n
-  have h2t (k : ℕ) : 2 * (k * (k + 1) / 2) = k * (k + 1) := Nat.mul_div_cancel' (Nat.even_mul_succ_self k).two_dvd
-  have hzero (p : ℕ) [Fact p.Prime] (m : ℕ)
-      (hchk : ∀ k, (2 * m) % p = (k % p * (k % p + 1)) % p → (2 * k + 1) % p = 0) :
-      coeff m (map (Int.castRingHom (ZMod p)) S) = 0 := by
-    change (Int.castRingHom (ZMod p)) (coeff m S) = 0
-    rw [hS m, map_sum]; refine Finset.sum_eq_zero fun k _ => ?_
-    split_ifs with ht
-    · have h2k := hchk k (by rw [← ht, h2t]; exact (Nat.mod_modEq k p).symm.mul ((Nat.mod_modEq k p).symm.add_right 1))
-      rw [map_mul, map_natCast, ← ZMod.natCast_mod, h2k, Nat.cast_zero, zero_mul]
-    · exact map_zero _
+  intro A S _ h g n
+  let φ (p : ℕ) := map (Int.castRingHom (ZMod p))
+  have inv (p) : φ p A ^ 3 * φ p S = 1 := by rw [← map_pow,← map_mul,g,map_one]
+  -- At a nonzero term of S the shifted index 8m+1 is a nonzero square.
+  have sqr {p m} (t : coeff m (φ p S) ≠ 0) :
+      ∃ x : ZMod p, x ≠ 0 ∧ x^2 = 8*m+1 := by
+    change (Int.castRingHom (ZMod p)) (coeff m S) ≠ 0 at t
+    rw [h,map_sum] at t
+    obtain ⟨k,_,e⟩ := exists_ne_zero_of_sum_ne_zero t
+    split at e
+    next q =>
+      rw [map_mul,map_natCast] at e
+      refine ⟨_,left_ne_zero_of_mul e,?_⟩
+      have u : 2*m = k*(k+1) := q ▸ Nat.mul_div_cancel' (Nat.even_mul_succ_self k).two_dvd
+      have y := congrArg (Nat.cast : ℕ → ZMod p) u
+      push_cast at y ⊢
+      linear_combination -4*y
+    simp at e
   constructor
-  · have : Fact (Nat.Prime 5) := ⟨by decide⟩
-    let φ := map (Int.castRingHom (ZMod 5))
-    let a5 := φ A; let s5 := φ S
-    have ha5s5 : a5 ^ 3 * s5 = 1 := by dsimp [a5, s5]; rw [← map_pow, ← map_mul, hA3S, map_one]
-    have hs5 (m : ℕ) (h0 : m % 5 ≠ 0) (h1 : m % 5 ≠ 1) : coeff m s5 = 0 :=
-      hzero 5 m fun k h2 => by have := Nat.mod_lt k (by decide : 0 < 5); interval_cases h : k % 5 <;> omega
-    have hs5_3 (m : ℕ) (hm4 : m % 5 = 4) : coeff m (s5 ^ 3) = 0 := by
-      rw [show s5 ^ 3 = s5 * (s5 * s5) by ring, coeff_mul]; refine Finset.sum_eq_zero fun p hp => ?_
-      rw [Finset.mem_antidiagonal] at hp
-      by_cases h1 : p.1 % 5 = 0 ∨ p.1 % 5 = 1
-      · rw [coeff_mul, Finset.sum_eq_zero fun q hq => ?_, mul_zero]
-        rw [Finset.mem_antidiagonal] at hq
-        by_cases hq1 : q.1 % 5 = 0 ∨ q.1 % 5 = 1
-        · rw [hs5 q.2 (by omega) (by omega), mul_zero]
-        · rw [hs5 q.1 (by omega) (by omega), zero_mul]
-      · rw [hs5 p.1 (by omega) (by omega), zero_mul]
+  · have e : ∀ x y z : ZMod 5, x≠0 → y≠0 → z≠0 → x^2+y^2+z^2≠0 := by decide
+    have : Fact (Nat.Prime 5) := ⟨by decide⟩
     refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ 5).mp ?_
-    change coeff (5 * n + 4) a5 = 0
-    rw [show a5 = (a5 ^ 2) ^ 5 * s5 ^ 3 by grind]; exact cmul hs5_3 (by omega)
-  · have : Fact (Nat.Prime 7) := ⟨by decide⟩
-    let φ := map (Int.castRingHom (ZMod 7))
-    let a7 := φ A; let s7 := φ S
-    have ha7s7 : a7 ^ 3 * s7 = 1 := by dsimp [a7, s7]; rw [← map_pow, ← map_mul, hA3S, map_one]
-    have hs7 (m : ℕ) (h0 : m % 7 ≠ 0) (h1 : m % 7 ≠ 1) (h3 : m % 7 ≠ 3) : coeff m s7 = 0 :=
-      hzero 7 m fun k h2 => by have := Nat.mod_lt k (by decide : 0 < 7); interval_cases h : k % 7 <;> omega
-    have hs7_2 (m : ℕ) (hm5 : m % 7 = 5) : coeff m (s7 ^ 2) = 0 := by
-      rw [sq, coeff_mul]; refine Finset.sum_eq_zero fun p hp => ?_
-      rw [Finset.mem_antidiagonal] at hp
-      by_cases h1 : p.1 % 7 = 0 ∨ p.1 % 7 = 1 ∨ p.1 % 7 = 3
-      · rw [hs7 p.2 (by omega) (by omega) (by omega), mul_zero]
-      · rw [hs7 p.1 (by omega) (by omega) (by omega), zero_mul]
+    change coeff (5*n+4) (φ 5 A) = 0
+    by_contra d
+    have h5 := inv 5
+    rw [show φ 5 A = (φ 5 A ^ 2)^5 * (φ 5 S * (φ 5 S * φ 5 S)) by grind] at d
+    obtain ⟨m,u,r⟩ := strip d
+    obtain ⟨i,j,v,t,w⟩ := factors r
+    obtain ⟨k,l,f,b,c⟩ := factors w
+    obtain ⟨x,hx,X⟩ := sqr t
+    obtain ⟨y,hy,Y⟩ := sqr b
+    obtain ⟨z,hz,Z⟩ := sqr c
+    apply e _ _ _ hx hy hz
+    rw [X,Y,Z]
+    push_cast at u
+    rw [u] at v
+    grind
+  · have e : ∀ x y : ZMod 7, x≠0 → y≠0 → x^2+y^2≠0 := by decide
+    have : Fact (Nat.Prime 7) := ⟨by decide⟩
     refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ 7).mp ?_
-    change coeff (7 * n + 5) a7 = 0
-    rw [show a7 = a7 ^ 7 * s7 ^ 2 by grind]; exact cmul hs7_2 (by omega)
+    change coeff (7*n+5) (φ 7 A) = 0
+    by_contra d
+    have h7 := inv 7
+    rw [show φ 7 A = (φ 7 A)^7 * (φ 7 S * φ 7 S) by grind] at d
+    obtain ⟨m,u,r⟩ := strip d
+    obtain ⟨i,j,v,t,w⟩ := factors r
+    obtain ⟨x,hx,X⟩ := sqr t
+    obtain ⟨y,hy,Y⟩ := sqr w
+    apply e _ _ hx hy
+    rw [X,Y]
+    push_cast at u
+    grind
