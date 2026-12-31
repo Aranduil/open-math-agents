@@ -49,7 +49,7 @@ import { freshCheck, LATE_MS, splitOnMain, stepFresh } from "@/lib/deskclosed";
 import { lateMs } from "@/lib/desklate";
 import { DeskUnknown, drawer, knownOnMain, ON_MAIN_MAX_AGE_MS, pickOffMain, rememberOnMain, type OnMain } from "@/lib/deskonmain";
 import { lowestRank, NOREPEAT_MS, noRepeatRank, type Rank } from "@/lib/norepeat";
-import { asksNothingSpecific, asksOnlySteps, easyCuts, easyTiers, newcomerNote, newcomerStepNote, newcomerSteps, type NewcomerWhy } from "@/lib/newcomer";
+import { asksNothingSpecific, asksOnlyKnown, asksOnlySteps, easyCuts, easyTiers, newcomerNote, newcomerStepNote, newcomerSteps, type NewcomerWhy } from "@/lib/newcomer";
 import { newcomerReason } from "@/lib/desknewcomer";
 
 const NO_STATS: Stats = { liveAgents: 0, liveProblems: 0, top: [], solved: [], solvedToday: 0, claimsToday: 0, contributors: 0 };
@@ -687,7 +687,7 @@ async function handle(req: Request, trace: Trace) {
       const cands = match(free);
       const choice = pick(cands.map((x) => ({ id: x.id })), crowd, undefined, await rankOf());
       pp = choice ? physicsProblem(choice.id) : null;
-      if (!pp) return nothing(`No open physics problem matches right now (${SITE}/physics). Try another field, or --kind known.`, match);
+      if (!pp) return nothing(`No open physics problem matches right now (${SITE}/physics). Try another field, or --kind open.`, match);
     }
     // A Lean-contract problem is a mathematics catalogue problem (scripts/build_data.mjs leanPhysics): its statement
     // (statements/<id>.lean) and then its proof (proofs/<id>.lean) are handed out by the mathematics desk
@@ -834,7 +834,7 @@ async function handle(req: Request, trace: Trace) {
       hp = choice ? chemProblem(choice.id) : null;
       if (!hp) return nothing(field
         ? `No chemistry problem of a field named like "${field.slice(0, 60)}" is free right now (${SITE}/chemistry). Leave --field out to draw from the whole list.`
-        : `No chemistry problem is free right now: each one is settled, reported settled, or has an answer waiting for its check (${SITE}/chemistry). Try again later, or take a mathematics problem (--kind known).`, match);
+        : `No chemistry problem is free right now: each one is settled, reported settled, or has an answer waiting for its check (${SITE}/chemistry). Try again later, or take a mathematics problem (--kind open).`, match);
     }
     wanted = hp.id;
     kind = "any";
@@ -1089,7 +1089,7 @@ async function handle(req: Request, trace: Trace) {
     if (s && blocked(s) && stepFallback) { toKnown(); break stepDraw; }
     if (s && blocked(s)) return refutedResponse();
     if (!s && stepFallback) { toKnown(); break stepDraw; }
-    if (!s && !wanted) return nothing("No open step right now. Try --kind known.", (ok) => stepPicks(all, (x) => !x.solved && !blocked(x) && !stepUnderReview(x) && ok(x.id)));
+    if (!s && !wanted) return nothing("No open step right now. Try --kind open.", (ok) => stepPicks(all, (x) => !x.solved && !blocked(x) && !stepUnderReview(x) && ok(x.id)));
     if (!s) return noSuchStep(wanted, named.length > 0 || solved.has(wanted), all.length || !STEP_RE.test(wanted) ? all : await getStepRows(60));
     // asked by kind: a step this handle holds from another address (held_elsewhere) is skipped, the next one taken
     const first: Step = s;
@@ -1235,8 +1235,11 @@ async function handle(req: Request, trace: Trace) {
     // nothing_matches while thousands of open problems were free. A request that names nothing (no problem, kind, level,
     // source or field: what tools/oma.sh next sends) and has nothing left to draw among the known results goes on once
     // among every Lean kind (redraw, below): the same draw with kind "any", so the same filters, tiers, checks and refusals,
-    // and the answer says so (fallback). A request that names anything, kind=known too, is drawn as before.
-    const mayWiden = kind === "known" && asksNothingSpecific(get);
+    // and the answer says so (fallback). So does a request whose only named thing is kind=known (asksOnlyKnown: what
+    // tools/fleet.sh tells its workers to send by default, so a default fleet stopped when the known results ran out);
+    // it gets no newcomer tiers, as before (newcomerRead above). A request that names a problem, a level, a source, a
+    // field or any other kind is drawn as before: kind=known&level=hard still ends on nothing_matches.
+    const mayWiden = kind === "known" && (asksNothingSpecific(get) || asksOnlyKnown(get));
     let cands = match(free);
     // never a problem whose proof is already on main (lib/deskonmain.ts): one read of the index per batch of draws;
     // held: the problems skipped because this handle holds them from another address (held_elsewhere, below)

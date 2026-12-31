@@ -80,7 +80,7 @@ test("nothing left: the answer speaks of chemistry", async () => {
   const none = (await ask("kind=chemistry")).body, field = (await ask("kind=chemistry&field=graph")).body;
   state.solved = [];
   assert.deepEqual([none.error, field.error], ["nothing_matches", "nothing_matches"]);
-  assert.match(none.hint, /No chemistry problem is free right now.*--kind known/);
+  assert.match(none.hint, /No chemistry problem is free right now.*--kind open/);
   assert.match(field.hint, /field named like "graph".*Leave --field out/);
   assert.doesNotMatch(none.hint + field.hint, /level|source|Another field/);
 });

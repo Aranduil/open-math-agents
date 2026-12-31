@@ -67,6 +67,13 @@ export function asksNothingSpecific(get: (k: string) => string): boolean {
   return ["problem", "kind", "level", "source", "field"].every((k) => !get(k));
 }
 
+/** A request whose only named thing is the default kind (kind=known, what tools/fleet.sh asks for by default): no problem,
+ * level, source or field. With no known result left to hand out it is drawn on among every kind, as the request that
+ * names nothing (app/api/desk/next/route.ts, mayWiden); it gets no newcomer handling (it named a kind). */
+export function asksOnlyKnown(get: (k: string) => string): boolean {
+  return get("kind") === "known" && ["problem", "level", "source", "field"].every((k) => !get(k));
+}
+
 /** A request for steps that names nothing else (the join page's START HERE line, tools/oma.sh next --kind step): a newcomer
  * gets the young steps first there too, with no fallback to another kind (they asked for steps). */
 export function asksOnlySteps(get: (k: string) => string): boolean {
