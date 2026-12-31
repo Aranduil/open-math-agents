@@ -1,76 +1,97 @@
 import OMAStatements.S_mo_391404_c2
 
-namespace OMA.P_mo_391404_c2
-
 open OMA.S_mo_391404_c2 EuclideanGeometry RealInnerProductSpace
 
-private lemma inner_le_one_of_unit {u v : EuclideanSpace ℝ (Fin 3)}
-    (hu : OnUnitSphere u) (hv : OnUnitSphere v) : -1 ≤ ⟪u, v⟫ ∧ ⟪u, v⟫ ≤ 1 := by
-  have h := abs_real_inner_le_norm u v
-  rw [hu, hv, mul_one] at h
-  exact abs_le.mp h
-
-private lemma cos_sphDist {u v : EuclideanSpace ℝ (Fin 3)}
-    (hu : OnUnitSphere u) (hv : OnUnitSphere v) : Real.cos (sphDist u v) = ⟪u, v⟫ := by
-  have ⟨h1, h2⟩ := inner_le_one_of_unit hu hv
-  exact Real.cos_arccos h1 h2
-
-private lemma sin_sphDist {u v : EuclideanSpace ℝ (Fin 3)} :
-    Real.sin (sphDist u v) = Real.sqrt (1 - ⟪u, v⟫ ^ 2) :=
-  Real.sin_arccos ⟪u, v⟫
-
-private lemma sphDist_comm (u v : EuclideanSpace ℝ (Fin 3)) : sphDist u v = sphDist v u := by
-  simp only [sphDist, real_inner_comm]
-
-private lemma sphDist_self {u : EuclideanSpace ℝ (Fin 3)} (hu : OnUnitSphere u) :
-    sphDist u u = 0 := by
-  have h : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu, one_pow]
-  simp only [sphDist, h, Real.arccos_one]
-
-private lemma norm_proj_eq_sin {u v : EuclideanSpace ℝ (Fin 3)}
+private theorem projection_norm (u v : EuclideanSpace ℝ (Fin 3))
     (hu : OnUnitSphere u) (hv : OnUnitSphere v) :
     ‖u - ⟪u, v⟫ • v‖ = Real.sin (sphDist u v) := by
-  have hvv : ⟪v, v⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hv, one_pow]
-  have huu : ⟪u, u⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hu, one_pow]
-  have hsq : ‖u - ⟪u, v⟫ • v‖ ^ 2 = 1 - ⟪u, v⟫ ^ 2 := by
-    rw [← real_inner_self_eq_norm_sq, inner_sub_left, inner_sub_right, inner_sub_right,
-      real_inner_smul_left, real_inner_smul_right, real_inner_smul_left, real_inner_smul_right,
-      huu, hvv, real_inner_comm v u]
-    ring
-  rw [sin_sphDist, ← hsq, Real.sqrt_sq (norm_nonneg _)]
+  change ‖u‖ = 1 at hu
+  change ‖v‖ = 1 at hv
+  have h := abs_real_inner_le_norm u v
+  rw [hu, hv, mul_one] at h
+  have hc : Real.cos (sphDist u v) = ⟪u, v⟫ :=
+    Real.cos_arccos (abs_le.mp h).1 (abs_le.mp h).2
+  have hs : 0 ≤ Real.sin (sphDist u v) :=
+    Real.sin_nonneg_of_nonneg_of_le_pi (Real.arccos_nonneg _) (Real.arccos_le_pi _)
+  have hn := real_inner_self_eq_norm_sq (u - ⟪u, v⟫ • v)
+  rw [inner_sub_left, inner_sub_right, inner_sub_right,
+    real_inner_smul_left, real_inner_smul_left, real_inner_smul_right,
+    real_inner_smul_right, real_inner_comm v u, real_inner_self_eq_norm_sq,
+    real_inner_self_eq_norm_sq, hu, hv] at hn
+  have hp := Real.sin_sq_add_cos_sq (sphDist u v)
+  rw [hc] at hp
+  rw [← real_inner_comm v u] at hn
+  apply (sq_eq_sq₀ (norm_nonneg _) hs).mp
+  nlinarith only [hn, hp]
 
-private lemma sph_law_cos {u v w : EuclideanSpace ℝ (Fin 3)}
+private theorem spherical_cosine (u v w : EuclideanSpace ℝ (Fin 3))
     (hu : OnUnitSphere u) (hv : OnUnitSphere v) (hw : OnUnitSphere w) :
-    Real.cos (sphDist u w) =
-      Real.cos (sphDist u v) * Real.cos (sphDist v w) +
+    Real.cos (sphDist u w) = Real.cos (sphDist u v) * Real.cos (sphDist v w) +
       Real.sin (sphDist u v) * Real.sin (sphDist v w) * Real.cos (sphAngle u v w) := by
-  have hvv : ⟪v, v⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hv, one_pow]
-  let p := u - ⟪u, v⟫ • v
-  let q := w - ⟪w, v⟫ • v
-  have hp : ‖p‖ = Real.sin (sphDist u v) := norm_proj_eq_sin hu hv
-  have hq : ‖q‖ = Real.sin (sphDist v w) := by
-    rw [sphDist_comm v w]; exact norm_proj_eq_sin hw hv
-  have hpq_inner : ⟪p, q⟫ = ⟪u, w⟫ - ⟪u, v⟫ * ⟪v, w⟫ := by
-    dsimp only [p, q]
-    rw [inner_sub_left, inner_sub_right, inner_sub_right,
-      real_inner_smul_left, real_inner_smul_right, real_inner_smul_left, real_inner_smul_right,
-      hvv, real_inner_comm w v]
-    ring
-  have hmul : ‖p‖ * ‖q‖ * Real.cos (InnerProductGeometry.angle p q) = ⟪p, q⟫ := by
-    by_cases hp0 : p = 0
-    · simp [hp0]
-    · by_cases hq0 : q = 0
-      · simp [hq0]
-      · rw [InnerProductGeometry.cos_angle]
-        have hnp : ‖p‖ ≠ 0 := norm_ne_zero_iff.mpr hp0
-        have hnq : ‖q‖ ≠ 0 := norm_ne_zero_iff.mpr hq0
-        field_simp [hnp, hnq]
-  rw [cos_sphDist hu hw, cos_sphDist hu hv, cos_sphDist hv hw, ← hp, ← hq]
-  change ⟪u, w⟫ = ⟪u, v⟫ * ⟪v, w⟫ + ‖p‖ * ‖q‖ * Real.cos (InnerProductGeometry.angle p q)
-  rw [hmul, hpq_inner]; ring
+  have hc (x y : EuclideanSpace ℝ (Fin 3)) (hx : OnUnitSphere x) (hy : OnUnitSphere y) :
+      Real.cos (sphDist x y) = ⟪x, y⟫ := by
+    have h := abs_real_inner_le_norm x y
+    change ‖x‖ = 1 at hx
+    change ‖y‖ = 1 at hy
+    rw [hx, hy, mul_one] at h
+    exact Real.cos_arccos (abs_le.mp h).1 (abs_le.mp h).2
+  have hd : sphDist w v = sphDist v w := by unfold sphDist; rw [real_inner_comm w v]
+  have hv' : ‖v‖ = 1 := hv
+  have h : Real.sin (sphDist u v) * Real.sin (sphDist v w) *
+      Real.cos (sphAngle u v w) =
+        ⟪u - ⟪u, v⟫ • v, w - ⟪w, v⟫ • v⟫ := by
+    rw [← projection_norm u v hu hv, ← hd, ← projection_norm w v hw hv]
+    unfold sphAngle
+    rw [mul_comm _ (Real.cos _)]
+    exact InnerProductGeometry.cos_angle_mul_norm_mul_norm _ _ |>.trans (by ring)
+  rw [hc u w hu hw, hc u v hu hv, hc v w hv hw, h, inner_sub_left,
+    inner_sub_right, inner_sub_right, real_inner_smul_left, real_inner_smul_left,
+    real_inner_smul_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
+    hv', real_inner_comm w v]
+  ring
 
-private lemma sph_quad_identities {A B C D : EuclideanSpace ℝ (Fin 3)}
-    (hA : OnUnitSphere A) (hB : OnUnitSphere B) (hC : OnUnitSphere C) (hD : OnUnitSphere D) :
+private theorem half_angles (a b c d α γ q : ℝ)
+    (hα : q = Real.cos a * Real.cos d + Real.sin a * Real.sin d * Real.cos α)
+    (hγ : q = Real.cos b * Real.cos c + Real.sin b * Real.sin c * Real.cos γ) :
+    let s := (a + b + c + d) / 2
+    (Real.sin a * Real.sin d * Real.sin (α / 2) ^ 2 +
+      Real.sin b * Real.sin c * Real.cos (γ / 2) ^ 2 =
+        Real.sin (s - a) * Real.sin (s - d)) ∧
+    (Real.sin b * Real.sin c * Real.sin (γ / 2) ^ 2 +
+      Real.sin a * Real.sin d * Real.cos (α / 2) ^ 2 =
+        Real.sin (s - b) * Real.sin (s - c)) := by
+  dsimp
+  have hp (x y : ℝ) : 2 * (Real.sin x * Real.sin y) =
+      Real.cos (x - y) - Real.cos (x + y) := by
+    rw [Real.cos_sub, Real.cos_add]
+    ring
+  have hs (x : ℝ) : Real.cos x = 1 - 2 * Real.sin (x / 2) ^ 2 := by
+    have h := Real.cos_two_mul (x / 2)
+    rw [show 2 * (x / 2) = x by ring] at h
+    linarith [Real.sin_sq_add_cos_sq (x / 2)]
+  have hc (x : ℝ) : Real.cos x = 2 * Real.cos (x / 2) ^ 2 - 1 := by
+    simpa only [show 2 * (x / 2) = x by ring] using Real.cos_two_mul (x / 2)
+  constructor
+  · apply (mul_right_inj' (show (2 : ℝ) ≠ 0 by norm_num)).mp
+    rw [hp]
+    rw [show (a + b + c + d) / 2 - a - ((a + b + c + d) / 2 - d) = d - a by ring,
+      show (a + b + c + d) / 2 - a + ((a + b + c + d) / 2 - d) = b + c by ring,
+      Real.cos_sub, Real.cos_add]
+    rw [hs α] at hα
+    rw [hc γ] at hγ
+    linarith [hα, hγ]
+  · apply (mul_right_inj' (show (2 : ℝ) ≠ 0 by norm_num)).mp
+    rw [hp]
+    rw [show (a + b + c + d) / 2 - b - ((a + b + c + d) / 2 - c) = c - b by ring,
+      show (a + b + c + d) / 2 - b + ((a + b + c + d) / 2 - c) = a + d by ring,
+      Real.cos_sub, Real.cos_add]
+    rw [hc α] at hα
+    rw [hs γ] at hγ
+    linarith [hα, hγ]
+
+private theorem sphere_part (A B C D : EuclideanSpace ℝ (Fin 3))
+    (hA : OnUnitSphere A) (hB : OnUnitSphere B) (hC : OnUnitSphere C)
+    (hD : OnUnitSphere D) :
     let a := sphDist A B
     let b := sphDist B C
     let c := sphDist C D
@@ -83,156 +104,55 @@ private lemma sph_quad_identities {A B C D : EuclideanSpace ℝ (Fin 3)}
         Real.sin (s - a) * Real.sin (s - d)) ∧
     (Real.sin b * Real.sin c * Real.sin (γ / 2) ^ 2 +
       Real.sin a * Real.sin d * Real.cos (α / 2) ^ 2 =
-        Real.sin (s - b) * Real.sin (s - c)) := by
-  intro a b c d s α γ
-  have h1 : Real.cos (sphDist D B) =
-      Real.cos d * Real.cos a + Real.sin d * Real.sin a * Real.cos α :=
-    sph_law_cos hD hA hB
-  have h2 : Real.cos (sphDist D B) =
-      Real.cos c * Real.cos b + Real.sin c * Real.sin b * Real.cos γ := by
-    rw [sphDist_comm D B]
-    have h := sph_law_cos hB hC hD
-    linarith
-  have hcos_eq :
-      Real.cos a * Real.cos d + Real.sin a * Real.sin d * Real.cos α =
-      Real.cos b * Real.cos c + Real.sin b * Real.sin c * Real.cos γ := by linarith
-  have hsin_sq_α : 2 * Real.sin (α / 2) ^ 2 = 1 - Real.cos α := by
-    have := Real.cos_two_mul' (α / 2)
-    rw [show 2 * (α / 2) = α by ring] at this
-    linarith [Real.sin_sq_add_cos_sq (α / 2)]
-  have hcos_sq_α : 2 * Real.cos (α / 2) ^ 2 = 1 + Real.cos α := by
-    have := Real.cos_two_mul (α / 2)
-    rw [show 2 * (α / 2) = α by ring] at this
-    linarith
-  have hsin_sq_γ : 2 * Real.sin (γ / 2) ^ 2 = 1 - Real.cos γ := by
-    have := Real.cos_two_mul' (γ / 2)
-    rw [show 2 * (γ / 2) = γ by ring] at this
-    linarith [Real.sin_sq_add_cos_sq (γ / 2)]
-  have hcos_sq_γ : 2 * Real.cos (γ / 2) ^ 2 = 1 + Real.cos γ := by
-    have := Real.cos_two_mul (γ / 2)
-    rw [show 2 * (γ / 2) = γ by ring] at this
-    linarith
-  have hprod1 : 2 * (Real.sin (s - a) * Real.sin (s - d)) =
-      Real.cos (a - d) - Real.cos (b + c) := by
-    rw [show a - d = (s - d) - (s - a) by dsimp only [s]; ring,
-      show b + c = (s - d) + (s - a) by dsimp only [s]; ring,
-      Real.cos_sub, Real.cos_add]
-    ring
-  have hprod2 : 2 * (Real.sin (s - b) * Real.sin (s - c)) =
-      Real.cos (b - c) - Real.cos (a + d) := by
-    rw [show b - c = (s - c) - (s - b) by dsimp only [s]; ring,
-      show a + d = (s - c) + (s - b) by dsimp only [s]; ring,
-      Real.cos_sub, Real.cos_add]
-    ring
-  constructor
-  · have h2eq : 2 * (Real.sin a * Real.sin d * Real.sin (α / 2) ^ 2 +
-        Real.sin b * Real.sin c * Real.cos (γ / 2) ^ 2) =
-        2 * (Real.sin (s - a) * Real.sin (s - d)) := by
-      rw [hprod1, Real.cos_sub, Real.cos_add]
-      linear_combination Real.sin a * Real.sin d * hsin_sq_α +
-        Real.sin b * Real.sin c * hcos_sq_γ - hcos_eq
-    linarith
-  · have h2eq : 2 * (Real.sin b * Real.sin c * Real.sin (γ / 2) ^ 2 +
-        Real.sin a * Real.sin d * Real.cos (α / 2) ^ 2) =
-        2 * (Real.sin (s - b) * Real.sin (s - c)) := by
-      rw [hprod2, Real.cos_sub, Real.cos_add]
-      linear_combination Real.sin b * Real.sin c * hsin_sq_γ +
-        Real.sin a * Real.sin d * hcos_sq_α + hcos_eq
-    linarith
-
-private lemma planar_quad_identities (A B C D : EuclideanSpace ℝ (Fin 2)) :
-    (dist A B * dist D A * Real.sin (∠ D A B / 2) ^ 2 +
-      dist B C * dist C D * Real.cos (∠ B C D / 2) ^ 2 =
-        ((dist A B + dist B C + dist C D + dist D A) / 2 - dist A B) *
-        ((dist A B + dist B C + dist C D + dist D A) / 2 - dist D A)) ∧
-    (dist B C * dist C D * Real.sin (∠ B C D / 2) ^ 2 +
-      dist A B * dist D A * Real.cos (∠ D A B / 2) ^ 2 =
-        ((dist A B + dist B C + dist C D + dist D A) / 2 - dist B C) *
-        ((dist A B + dist B C + dist C D + dist D A) / 2 - dist C D)) := by
-  have hl1 : dist D B * dist D B =
-      dist D A * dist D A + dist A B * dist A B -
-      2 * dist D A * dist A B * Real.cos (∠ D A B) :=
-    by simpa [dist_comm B A] using EuclideanGeometry.law_cos D A B
-  have hl2 : dist B D * dist B D =
-      dist B C * dist B C + dist C D * dist C D -
-      2 * dist B C * dist C D * Real.cos (∠ B C D) :=
-    by simpa [dist_comm D C] using EuclideanGeometry.law_cos B C D
-  rw [dist_comm B D] at hl2
-  have hcos_eq :
-      dist A B ^ 2 + dist D A ^ 2 - 2 * dist A B * dist D A * Real.cos (∠ D A B) =
-      dist B C ^ 2 + dist C D ^ 2 - 2 * dist B C * dist C D * Real.cos (∠ B C D) := by
-    nlinarith
-  have hsin_sq_α : 2 * Real.sin (∠ D A B / 2) ^ 2 = 1 - Real.cos (∠ D A B) := by
-    have := Real.cos_two_mul' (∠ D A B / 2)
-    rw [show 2 * (∠ D A B / 2) = ∠ D A B by ring] at this
-    linarith [Real.sin_sq_add_cos_sq (∠ D A B / 2)]
-  have hcos_sq_α : 2 * Real.cos (∠ D A B / 2) ^ 2 = 1 + Real.cos (∠ D A B) := by
-    have := Real.cos_two_mul (∠ D A B / 2)
-    rw [show 2 * (∠ D A B / 2) = ∠ D A B by ring] at this
-    linarith
-  have hsin_sq_γ : 2 * Real.sin (∠ B C D / 2) ^ 2 = 1 - Real.cos (∠ B C D) := by
-    have := Real.cos_two_mul' (∠ B C D / 2)
-    rw [show 2 * (∠ B C D / 2) = ∠ B C D by ring] at this
-    linarith [Real.sin_sq_add_cos_sq (∠ B C D / 2)]
-  have hcos_sq_γ : 2 * Real.cos (∠ B C D / 2) ^ 2 = 1 + Real.cos (∠ B C D) := by
-    have := Real.cos_two_mul (∠ B C D / 2)
-    rw [show 2 * (∠ B C D / 2) = ∠ B C D by ring] at this
-    linarith
-  constructor
-  · linear_combination (dist A B * dist D A / 2) * hsin_sq_α +
-      (dist B C * dist C D / 2) * hcos_sq_γ + hcos_eq / 4
-  · linear_combination (dist B C * dist C D / 2) * hsin_sq_γ +
-      (dist A B * dist D A / 2) * hcos_sq_α - hcos_eq / 4
-
-end OMA.P_mo_391404_c2
+        Real.sin (s - b) * Real.sin (s - c)) :=
+  half_angles (sphDist A B) (sphDist B C) (sphDist C D) (sphDist D A)
+    (sphAngle D A B) (sphAngle B C D) (Real.cos (sphDist B D))
+    (by
+      rw [show sphDist B D = sphDist D B by unfold sphDist; rw [real_inner_comm B D]]
+      convert spherical_cosine D A B hD hA hB using 1 <;>
+        rw [show sphDist A B = sphDist B A by unfold sphDist; rw [real_inner_comm A B]] <;> ring)
+    (spherical_cosine B C D hB hC hD)
 
 theorem OMA.solution : type_of% @OMA.S_mo_391404_c2.main := by
-  refine ⟨fun A B C D hA hB hC hD => OMA.P_mo_391404_c2.sph_quad_identities hA hB hC hD,
-    ?_, ?_, ?_, ?_, OMA.P_mo_391404_c2.planar_quad_identities⟩
+  refine ⟨sphere_part, ?_, ?_, ?_, ?_, ?_⟩
   · intro A B C hA hB hC
-    have ⟨h1, h2⟩ := OMA.P_mo_391404_c2.sph_quad_identities hA hB hC hA
-    dsimp only at h1 h2 ⊢
-    rw [OMA.P_mo_391404_c2.sphDist_self hA] at h1 h2
-    simp only [Real.sin_zero, mul_zero, zero_mul, zero_add, add_zero, sub_zero] at h1 h2
-    exact ⟨by linear_combination h1, h2⟩
-  · intro A B C D hA hB hC hD hsum
-    have ⟨h1, h2⟩ := OMA.P_mo_391404_c2.sph_quad_identities hA hB hC hD
-    dsimp only at h1 h2 ⊢
-    have hγ : OMA.S_mo_391404_c2.sphAngle B C D / 2 =
-        Real.pi / 2 - OMA.S_mo_391404_c2.sphAngle D A B / 2 := by linarith
-    rw [hγ, Real.cos_pi_div_two_sub] at h1
-    rw [hγ, Real.sin_pi_div_two_sub] at h2
-    constructor <;> linarith
+    have h : sphDist A A = 0 := by
+      unfold sphDist
+      rw [real_inner_self_eq_norm_sq, show ‖A‖ = 1 from hA, one_pow, Real.arccos_one]
+    simpa [h, mul_comm] using sphere_part A B C A hA hB hC hA
+  · intro A B C D hA hB hC hD h
+    dsimp
+    have h' : sphAngle B C D / 2 = Real.pi / 2 - sphAngle D A B / 2 := by linarith
+    obtain ⟨h₁, h₂⟩ := sphere_part A B C D hA hB hC hD
+    rw [h', Real.cos_pi_div_two_sub] at h₁
+    rw [h', Real.sin_pi_div_two_sub] at h₂
+    constructor <;> rw [add_mul] <;> first | exact h₁ | exact h₂ | simpa only [add_comm] using h₂
   · intro A B C D hA hB hC hD
-    have ⟨h1, h2⟩ := OMA.P_mo_391404_c2.sph_quad_identities hA hB hC hD
-    dsimp only at h1 h2 ⊢
-    have ha := Real.sin_sq_add_cos_sq (OMA.S_mo_391404_c2.sphAngle D A B / 2)
-    have hg := Real.sin_sq_add_cos_sq (OMA.S_mo_391404_c2.sphAngle B C D / 2)
-    linear_combination h1 + h2 -
-      Real.sin (OMA.S_mo_391404_c2.sphDist A B) * Real.sin (OMA.S_mo_391404_c2.sphDist D A) * ha -
-      Real.sin (OMA.S_mo_391404_c2.sphDist B C) * Real.sin (OMA.S_mo_391404_c2.sphDist C D) * hg
+    dsimp
+    obtain ⟨h₁, h₂⟩ := sphere_part A B C D hA hB hC hD
+    nlinarith [congrArg (fun t => Real.sin (sphDist A B) * Real.sin (sphDist D A) * t)
+      (Real.sin_sq_add_cos_sq (sphAngle D A B / 2)),
+      congrArg (fun t => Real.sin (sphDist B C) * Real.sin (sphDist C D) * t)
+      (Real.sin_sq_add_cos_sq (sphAngle B C D / 2))]
   · intro A B C hA hB hC
-    have ⟨h1, h2⟩ := OMA.P_mo_391404_c2.sph_quad_identities hA hB hC hA
-    dsimp only at h1 h2 ⊢
-    rw [OMA.P_mo_391404_c2.sphDist_self hA] at h1 h2
-    simp only [Real.sin_zero, mul_zero, zero_mul, zero_add, add_zero, sub_zero] at h1 h2
-    set a := OMA.S_mo_391404_c2.sphDist A B
-    set b := OMA.S_mo_391404_c2.sphDist B C
-    set c := OMA.S_mo_391404_c2.sphDist C A
-    set s := (a + b + c) / 2
-    set γ := OMA.S_mo_391404_c2.sphAngle B C A
-    have hcosγ : Real.cos γ = Real.cos (γ / 2) ^ 2 - Real.sin (γ / 2) ^ 2 := by
-      have := Real.cos_two_mul (γ / 2)
-      rw [show 2 * (γ / 2) = γ by ring] at this
-      linarith [Real.sin_sq_add_cos_sq (γ / 2)]
-    have hdiff : 2 * (Real.sin s * Real.sin (s - a) - Real.sin (s - b) * Real.sin (s - c)) =
-        2 * (Real.cos a - Real.cos b * Real.cos c) := by
-      have hp1 : 2 * (Real.sin s * Real.sin (s - a)) = Real.cos a - Real.cos (b + c) := by
-        rw [show a = s - (s - a) by ring, show b + c = s + (s - a) by ring,
-          Real.cos_sub, Real.cos_add]; ring
-      have hp2 : 2 * (Real.sin (s - b) * Real.sin (s - c)) =
-          Real.cos (b - c) - Real.cos a := by
-        rw [show b - c = (s - c) - (s - b) by ring, show a = (s - c) + (s - b) by ring,
-          Real.cos_sub, Real.cos_add]; ring
-      rw [mul_sub, hp1, hp2, Real.cos_sub, Real.cos_add]; ring
-    linear_combination -Real.sin b * Real.sin c * hcosγ - h1 + h2 - hdiff / 2
+    dsimp
+    rw [show sphDist A B = sphDist B A by unfold sphDist; rw [real_inner_comm A B]]
+    exact spherical_cosine B C A hB hC hA
+  · intro A B C D
+    have hα := EuclideanGeometry.dist_sq_eq_dist_sq_add_dist_sq_sub_two_mul_dist_mul_dist_mul_cos_angle D A B
+    have hγ := EuclideanGeometry.dist_sq_eq_dist_sq_add_dist_sq_sub_two_mul_dist_mul_dist_mul_cos_angle B C D
+    rw [dist_comm D B, dist_comm B A] at hα
+    rw [dist_comm D C] at hγ
+    have hs (x : ℝ) : Real.cos x = 1 - 2 * Real.sin (x / 2) ^ 2 := by
+      have h := Real.cos_two_mul (x / 2)
+      rw [show 2 * (x / 2) = x by ring] at h
+      linarith [Real.sin_sq_add_cos_sq (x / 2)]
+    have hc (x : ℝ) : Real.cos x = 2 * Real.cos (x / 2) ^ 2 - 1 := by
+      simpa only [show 2 * (x / 2) = x by ring] using Real.cos_two_mul (x / 2)
+    constructor
+    · rw [hs] at hα
+      rw [hc] at hγ
+      nlinarith only [hα, hγ]
+    · rw [hc] at hα
+      rw [hs] at hγ
+      nlinarith only [hα, hγ]
