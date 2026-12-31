@@ -331,131 +331,60 @@ end zmod
 
 section negative
 
-lemma card_le {R W : Type} [CommRing R] [Finite R] [Finite W] (a c : W → R)
-    (h : ∃ w, a w = 0 ∧ c w ≠ 0) :
-    Nat.card {v : W × R // a v.1 * v.2 + c v.1 = 0} < Nat.card {v : W × R // a v.1 * v.2 = 0} := by
-  classical
-  have := Fintype.ofFinite R
-  have := Fintype.ofFinite W
-  have e : ∀ f : W → R, Nat.card {v : W × R // a v.1 * v.2 + f v.1 = 0} =
-      ∑ w, (Finset.univ.filter (fun y : R => a w * y + f w = 0)).card := by
-    intro f
-    rw [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter, Fintype.sum_prod_type]
-    simp only [Finset.card_filter]
-  have e0 := e (fun _ => 0)
-  simp only [add_zero] at e0
-  rw [e c, e0]
-  apply Finset.sum_lt_sum
-  · intro w _
-    by_cases hw : ∃ y, a w * y + c w = 0
-    · obtain ⟨y, hy⟩ := hw
-      refine Finset.card_le_card_of_injOn (fun t => t - y) ?_ (fun s _ t _ hst => sub_left_injective hst)
-      intro t ht
-      simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_ofPred_eq] at ht ⊢
-      linear_combination ht - hy
-    · push Not at hw
-      rw [Finset.filter_false_of_mem (fun y _ => hw y)]
-      simp
-  · obtain ⟨w, h0, h1⟩ := h
-    refine ⟨w, Finset.mem_univ _, ?_⟩
-    simp only [h0, zero_mul, zero_add, h1, Finset.filter_false, Finset.card_empty, Finset.filter_true]
-    exact Finset.card_pos.mpr ⟨0, Finset.mem_univ _⟩
+variable {R : Type} [CommRing R] [Finite R] [Nontrivial R]
 
-variable {R : Type} [CommRing R]
-
-/-- The model space: coordinates `x`, `z`, `u`, `v` and `y`. -/
-abbrev Mod (R : Type) (m : ℕ) : Type := (R × R × (Fin m → R) × (Fin m → R)) × R
-
-/-- `x y' + y x' + z z' + u ⬝ u' + v ⬝ v'`. -/
-noncomputable def F (R : Type) [CommRing R] (m : ℕ) : LinearMap.BilinForm R (Mod R m) :=
-  LinearMap.mk₂ R (fun a b => a.1.1 * b.2 + a.2 * b.1.1 + a.1.2.1 * b.1.2.1 +
-      a.1.2.2.1 ⬝ᵥ b.1.2.2.1 + a.1.2.2.2 ⬝ᵥ b.1.2.2.2)
-    (fun a a' b => by simp only [Prod.fst_add, Prod.snd_add, add_dotProduct]; ring)
-    (fun c a b => by simp only [Prod.smul_fst, Prod.smul_snd, smul_dotProduct, smul_eq_mul]; ring)
-    (fun a b b' => by simp only [Prod.fst_add, Prod.snd_add, dotProduct_add]; ring)
-    (fun c a b => by simp only [Prod.smul_fst, Prod.smul_snd, dotProduct_smul, smul_eq_mul]; ring)
-
-/-- `x y' + y x' + (x z' - z x') + (y z' - z y') + u ⬝ v' - v ⬝ u'`. -/
-noncomputable def G (R : Type) [CommRing R] (m : ℕ) : LinearMap.BilinForm R (Mod R m) :=
-  LinearMap.mk₂ R (fun a b => a.1.1 * b.2 + a.2 * b.1.1 + (a.1.1 * b.1.2.1 - a.1.2.1 * b.1.1) +
-      (a.2 * b.1.2.1 - a.1.2.1 * b.2) + a.1.2.2.1 ⬝ᵥ b.1.2.2.2 - a.1.2.2.2 ⬝ᵥ b.1.2.2.1)
-    (fun a a' b => by simp only [Prod.fst_add, Prod.snd_add, add_dotProduct]; ring)
-    (fun c a b => by simp only [Prod.smul_fst, Prod.smul_snd, smul_dotProduct, smul_eq_mul]; ring)
-    (fun a b b' => by simp only [Prod.fst_add, Prod.snd_add, dotProduct_add]; ring)
-    (fun c a b => by simp only [Prod.smul_fst, Prod.smul_snd, dotProduct_smul, smul_eq_mul]; ring)
-
-lemma bij_of_inj [Finite R] {V : Type} [AddCommGroup V] [Module R V] [Module.Finite R V]
-    [Module.Free R V] (B : LinearMap.BilinForm R V) (h : ∀ v, (∀ w, B v w = 0) → v = 0) :
-    Function.Bijective B := by
-  classical
-  have hi : Function.Injective B := by
-    rw [injective_iff_map_eq_zero]
-    intro v hv
-    exact h v (fun w => by rw [hv]; rfl)
-  have : Finite V := Module.finite_of_finite R
-  let e := (Module.Free.chooseBasis R V).toDualEquiv
-  have h1 : Function.Injective (fun v => e.symm (B v)) := e.symm.injective.comp hi
-  have h2 := Finite.injective_iff_surjective.mp h1
-  refine ⟨hi, fun f => ?_⟩
-  obtain ⟨v, hv⟩ := h2 (e.symm f)
-  exact ⟨v, e.symm.injective hv⟩
-
-lemma F_bij [Finite R] (m : ℕ) : Function.Bijective (F R m) := by
-  apply bij_of_inj
-  rintro ⟨⟨x, z, u, v⟩, y⟩ h
-  have h1 := h ((0, 0, 0, 0), 1)
-  have h2 := h ((1, 0, 0, 0), 0)
-  have h3 := h ((0, 1, 0, 0), 0)
-  have h4 := fun i => h ((0, 0, Pi.single i 1, 0), 0)
-  have h5 := fun i => h ((0, 0, 0, Pi.single i 1), 0)
-  simp [F] at h1 h2 h3 h4 h5
-  have h4' : u = 0 := funext h4
-  have h5' : v = 0 := funext h5
-  simp [h1, h2, h3, h4', h5']
-
-lemma G_bij [Finite R] (h2 : IsUnit (2 : R)) (m : ℕ) : Function.Bijective (G R m) := by
-  apply bij_of_inj
-  rintro ⟨⟨x, z, u, v⟩, y⟩ h
-  have h1 := h ((0, 0, 0, 0), 1)
-  have h2' := h ((1, 0, 0, 0), 0)
-  have h3 := h ((0, 1, 0, 0), 0)
-  have h4 := fun i => h ((0, 0, Pi.single i 1, 0), 0)
-  have h5 := fun i => h ((0, 0, 0, Pi.single i 1), 0)
-  simp [G] at h1 h2' h3 h4 h5
-  have h4' : v = 0 := funext h4
-  have h5' : u = 0 := funext h5
-  have hx : x = 0 := h2.mul_right_eq_zero.mp (by linear_combination h1 - h2' + h3)
-  have hz : z = 0 := by linear_combination hx - h1
-  have hy : y = 0 := by linear_combination h3 - hx
-  simp [hx, hy, hz, h4', h5']
-
-lemma FG [Finite R] [Nontrivial R] (m : ℕ) : zeroCount (F R m) < zeroCount (G R m) := by
-  have := card_le (R := R) (W := R × R × (Fin m → R) × (Fin m → R)) (fun w => 2 * w.1)
-    (fun w => w.2.1 * w.2.1 + w.2.2.1 ⬝ᵥ w.2.2.1 + w.2.2.2 ⬝ᵥ w.2.2.2) ⟨(0, 1, 0, 0), by simp, by simp⟩
-  unfold zeroCount
-  convert this using 4 with v v
-  · simp only [F, LinearMap.mk₂_apply]; ring_nf
-  · simp only [G, LinearMap.mk₂_apply, dotProduct_comm v.1.2.2.2]; ring_nf
-
-lemma transport {V W : Type} [AddCommGroup V] [Module R V] [AddCommGroup W] [Module R W]
-    (e : V ≃ₗ[R] W) (B : LinearMap.BilinForm R W) (hb : Function.Bijective B) :
-    ∃ B' : LinearMap.BilinForm R V, Function.Bijective B' ∧ zeroCount B' = zeroCount B := by
-  refine ⟨B.compl₁₂ e.toLinearMap e.toLinearMap, ?_, ?_⟩
-  · exact (e.dualMap.bijective.comp hb).comp e.bijective
-  · exact Nat.card_congr (e.toEquiv.subtypeEquiv (fun v => Iff.rfl))
-
-lemma negative [Finite R] [Nontrivial R] (h2 : IsUnit (2 : R)) (k : ℕ) (hk : 1 ≤ k) :
+open Matrix in
+lemma negative (h2 : IsUnit (2 : R)) (k : ℕ) (hk : 1 ≤ k) :
     ¬ ∀ B₁ B₂ : LinearMap.BilinForm R (Fin (2 * k + 1) → R),
       Function.Bijective B₁ → Function.Bijective B₂ → zeroCount B₁ = zeroCount B₂ := by
   intro h
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  let e : (Fin (2 * (m + 1) + 1) → R) ≃ₗ[R] Mod R m := LinearEquiv.ofFinrankEq _ _ (by
-    simp [Module.finrank_prod]; ring)
-  obtain ⟨B₁, b₁, h₁⟩ := transport e _ (F_bij m)
-  obtain ⟨B₂, b₂, h₂⟩ := transport e _ (G_bij h2 m)
+  let e : Fin 3 ⊕ Fin m ⊕ Fin m ≃ Fin (2 * (m + 1) + 1) := Fintype.equivFinOfCardEq (by simp; ring)
+  have key : ∀ A : Matrix (Fin 3) (Fin 3) R, IsUnit A.det →
+      ∃ B : LinearMap.BilinForm R (Fin (2 * (m + 1) + 1) → R), Function.Bijective B ∧
+        zeroCount B = Nat.card {x : Fin 3 → R // x ⬝ᵥ A *ᵥ x = 0} * Nat.card (Fin m ⊕ Fin m → R) := by
+    intro A hA
+    have hN (y : Fin 3 ⊕ Fin m ⊕ Fin m → R) : y ⬝ᵥ fromBlocks A 0 0 (J (Fin m) R) *ᵥ y =
+        (y ∘ Sum.inl) ⬝ᵥ A *ᵥ (y ∘ Sum.inl) := by
+      simp [J, fromBlocks_mulVec, dotProduct, Fintype.sum_sum_type, neg_mulVec, mul_comm]
+    let M := (Matrix.fromBlocks A 0 0 (Matrix.J (Fin m) R)).submatrix e.symm e.symm
+    have hM : IsUnit M := by
+      rw [Matrix.isUnit_submatrix_equiv, Matrix.isUnit_fromBlocks_zero₁₂]
+      simp only [Matrix.isUnit_iff_isUnit_det]
+      exact ⟨hA, Matrix.isUnit_det_J _ _⟩
+    refine ⟨(dotProductEquiv R _).toLinearMap ∘ₗ M.vecMulLinear,
+      (dotProductEquiv R _).bijective.comp ⟨Matrix.vecMul_injective_of_isUnit hM,
+        Matrix.vecMul_surjective_iff_isUnit.mpr hM⟩, ?_⟩
+    rw [← Nat.card_prod]
+    refine Nat.card_congr (((e.symm.arrowCongr (Equiv.refl R)).trans (Equiv.sumArrowEquivProdArrow _ _ _)).subtypeEquiv
+      (fun x => ?_) |>.trans Equiv.prodSubtypeFstEquivSubtypeProd)
+    simp [M, ← dotProduct_mulVec, submatrix_mulVec_equiv, dotProduct_comp_equiv_symm, hN]
+    rfl
+  obtain ⟨B₁, b₁, h₁⟩ := key !![0, 1, 0; 1, 0, 0; 0, 0, 1] (by simp [Matrix.det_fin_three])
+  obtain ⟨B₂, b₂, h₂⟩ := key !![0, 1, 1; 1, 0, 1; -1, -1, 0] (by simp [Matrix.det_fin_three, ← two_mul, h2])
   have := h B₁ B₂ b₁ b₂
   rw [h₁, h₂] at this
-  exact (FG (R := R) m).ne this
+  have := Nat.eq_of_mul_eq_mul_right Nat.card_pos this
+  simp [mulVec, dotProduct, Fin.sum_univ_three] at this
+  refine this.not_lt ?_
+  classical
+  have := Fintype.ofFinite R
+  let t (x : Fin 3 → R) := Function.invFun (fun y => x 0 * y + y * x 0 + x 2 * x 2) 0
+  let f (x : Fin 3 → R) := Function.update x 1 (x 1 - t x)
+  have hf : Function.Injective f := Function.LeftInverse.injective (g := fun y => Function.update y 1 (y 1 + t y))
+    fun x => by ext i; fin_cases i <;> simp [f, t, Function.update]
+  simp only [Nat.card_eq_fintype_card]
+  refine Fintype.card_lt_of_injective_of_notMem
+    (Subtype.map f fun x hx => by
+      have := Function.invFun_eq (f := fun y => x 0 * y + y * x 0 + x 2 * x 2) (b := 0) ⟨_, hx⟩
+      simp [f, t]
+      linear_combination hx - this)
+    (Subtype.map_injective _ hf) (b := ⟨![0, 0, 1], by simp⟩) ?_
+  rintro ⟨⟨x, hx⟩, h⟩
+  have h0 := congrFun (congrArg Subtype.val h) 0
+  have h2 := congrFun (congrArg Subtype.val h) 2
+  simp [f, Function.update] at h0 h2
+  simp [h0, h2] at hx
 
 end negative
 
@@ -464,8 +393,8 @@ end OMA.P_mo_396309_c2
 open OMA.P_mo_396309_c2 OMA.S_mo_396309_c2 in
 theorem OMA.solution : type_of% @OMA.S_mo_396309_c2.main := by
   intro p hp h2 n hn k
-  have : Fact (1 < p ^ n) := ⟨Nat.one_lt_pow (by omega) hp.one_lt⟩
   have : NeZero (p ^ n) := ⟨pow_ne_zero _ hp.ne_zero⟩
+  have := isLocal hp hn
   refine ⟨fun hk => negative (two_unit hp h2 n) k hk, fun B₁ B₂ h₁ h₂ b₁ b₂ => symm_case hp h2 hn k B₁ B₂ h₁.eq h₂.eq b₁ b₂, ?_⟩
   intro B₁ B₂ b₁ b₂
   have e : ∀ B : LinearMap.BilinForm (ZMod (p ^ n)) (Fin (2 * k + 1) → ZMod (p ^ n)),
