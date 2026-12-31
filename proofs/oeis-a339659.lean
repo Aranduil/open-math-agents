@@ -1,168 +1,60 @@
 import OMAStatements.S_oeis_a339659
-import Mathlib
 
-namespace OMA.A339659Proof
+open OMA.S_oeis_a339659 Polynomial Finset
 
-open OMA.S_oeis_a339659 Polynomial
+private def c (j : ℕ) := (2*j).choose j / (j+1)
 
-/-! ### `A304787 5 = 67` -/
+-- Compute only the coefficients up to the requested degree.
+private def B : ℕ → ℕ → ℕ
+  | 0,k => if k=0 then 1 else 0
+  | n+1,k => ∑ i ∈ range (k+1), B n i *
+    (if n+1 ∣ k-i then (c (n+1)).choose ((k-i)/(n+1)) else 0)
 
-/-- `(1 + Y)^c = 1 + c Y + Y^2 S` for some polynomial `S`. -/
-theorem split (Y : ℕ[X]) (c : ℕ) : ∃ S : ℕ[X], (1 + Y) ^ c = 1 + C c * Y + Y ^ 2 * S := by
-  induction c with
-  | zero => exact ⟨0, by simp⟩
-  | succ c ih =>
-    obtain ⟨S, hS⟩ := ih
-    refine ⟨C c + S + Y * S, ?_⟩
-    rw [pow_succ, hS, map_add, map_one]
-    ring
+private lemma viaB (n k : ℕ) :
+    (∏ j ∈ Icc 1 n, (1+X^j : ℕ[X])^c j).coeff k = B n k := by
+  induction n generalizing k with
+  | zero => simp [B,coeff_one]
+  | succ n ih =>
+    rw [prod_Icc_succ_top (by omega),coeff_mul,Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,B]
+    refine sum_congr rfl fun i _ => ?_
+    have z := coeff_expand (R:=ℕ) (by omega : 0 < n+1) ((1+X)^c (n+1)) (k-i)
+    rw [map_pow,map_add,map_one,expand_X,coeff_one_add_X_pow,Nat.cast_id] at z
+    rw [ih,z]
 
-/-- Multiplying by `(1 + X^j)^c` does not change the coefficients below degree `j`. -/
-theorem coeff_lt (p : ℕ[X]) (j c m : ℕ) (hm : m < j) : (p * (1 + X ^ j) ^ c).coeff m = p.coeff m := by
-  obtain ⟨S, hS⟩ := split (X ^ j) c
-  rw [hS, show p * (1 + C c * X ^ j + (X ^ j) ^ 2 * S) = p + X ^ j * (C c * p + X ^ j * (p * S)) by ring,
-    coeff_add, coeff_X_pow_mul', if_neg (show ¬ (j ≤ m) by omega), add_zero]
+-- The 15 possible edges of a graph on six vertices are numbered
+-- by columns in the strict upper triangle of its adjacency matrix.
+private abbrev G (m : ℕ) := SimpleGraph.fromRel fun i j : Fin 6 =>
+  i < j ∧ m.testBit (j.val*(j.val-1)/2 + i.val) = true
 
-/-- For `j ≤ m < 2j`, multiplying by `(1 + X^j)^c` adds `c` times the coefficient of degree `m - j`. -/
-theorem coeff_ge (p : ℕ[X]) (j c m k : ℕ) (hk : k + j = m) (hm : m < 2 * j) :
-    (p * (1 + X ^ j) ^ c).coeff m = p.coeff m + c * p.coeff k := by
-  obtain ⟨S, hS⟩ := split (X ^ j) c
-  rw [hS, show p * (1 + C c * X ^ j + (X ^ j) ^ 2 * S) = p + C c * (p * X ^ j) + X ^ j * X ^ j * (p * S) by ring,
-    coeff_add, coeff_add, coeff_C_mul, coeff_mul_X_pow', if_pos (show j ≤ m by omega), ← pow_add,
-    coeff_X_pow_mul', if_neg (show ¬ (j + j ≤ m) by omega), add_zero, show m - j = k by omega]
+private def degrees (m : ℕ) := univ.val.map fun i => (G m).degree i
 
-theorem prod5 (f : ℕ → ℕ[X]) : ∏ j ∈ Finset.Icc 1 5, f j = f 1 * f 2 * f 3 * f 4 * f 5 := by
-  rw [Finset.prod_Icc_succ_top (show 1 ≤ 4 + 1 by norm_num), Finset.prod_Icc_succ_top (show 1 ≤ 3 + 1 by norm_num),
-    Finset.prod_Icc_succ_top (show 1 ≤ 2 + 1 by norm_num), Finset.prod_Icc_succ_top (show 1 ≤ 1 + 1 by norm_num),
-    Finset.Icc_self, Finset.prod_singleton]
+private def masks : List ℕ :=
+  [1099, 1100, 1101, 1103, 1108, 1109, 1110, 1111, 1118, 1119, 1140, 1143, 1151, 1182, 1183, 1184,
+    1191, 1214, 1215, 1246, 1247, 1259, 1260, 1263, 1270, 1271, 1278, 1279, 1471, 1531, 1532,
+    1533, 1535, 1983, 2047, 3294, 3295, 3306, 3307, 3308, 3310, 3311, 3326, 3327, 3440, 3447,
+    3451, 3452, 3455, 3578, 3579, 3582, 3583, 3903, 3967, 4094, 4095, 7672, 7673, 7675, 7679,
+    7903, 7915, 7934, 7935, 8187, 8191, 16350, 16351, 16383, 32767]
 
-/-- The product defining `A304787 5`, with the Catalan exponents 1, 2, 5, 14, 42. -/
-theorem prod5' : (∏ j ∈ Finset.Icc 1 5, (1 + X ^ j : ℕ[X]) ^ (Nat.choose (2 * j) j / (j + 1))) =
-    (1 + X ^ 1) ^ 1 * (1 + X ^ 2) ^ 2 * (1 + X ^ 3) ^ 5 * (1 + X ^ 4) ^ 14 * (1 + X ^ 5) ^ 42 := by
-  rw [prod5]
-  rfl
+private def W := (masks.map degrees).toFinset
 
-theorem q0 : ((1 + X ^ 1 : ℕ[X]) ^ 1 * (1 + X ^ 2) ^ 2) =
-    1 + X + X ^ 2 + X ^ 2 + X ^ 3 + X ^ 3 + X ^ 4 + X ^ 5 := by ring
+set_option maxHeartbeats 3000000 in
+private lemma count : W.card = 71 := by decide +kernel
 
-/-- `A304787 5 = 42 + 14 + 10 + 1 = 67`. -/
-theorem A304787_five : A304787 5 = 67 := by
-  unfold A304787
-  rw [prod5', coeff_ge _ 5 42 5 0 (by norm_num) (by norm_num), coeff_ge _ 4 14 5 1 (by norm_num) (by norm_num),
-    coeff_lt _ 4 14 0 (by norm_num), coeff_ge _ 3 5 5 2 (by norm_num) (by norm_num), coeff_lt _ 3 5 1 (by norm_num),
-    coeff_lt _ 3 5 0 (by norm_num), q0]
-  simp only [coeff_add, coeff_one, coeff_X, coeff_X_pow]
-  decide
+set_option maxHeartbeats 3000000 in
+private lemma shape : ∀ m ∈ masks, (∀ d ∈ degrees m, 1 ≤ d) ∧ Even (degrees m).sum := by
+  decide +kernel
 
-/-! ### 71 graphical partitions with 6 parts -/
-
-abbrev gr (E : List ℕ) : SimpleGraph (Fin 6) := SimpleGraph.fromRel fun a b => a.val * 6 + b.val ∈ E
-abbrev deg (E : List ℕ) : Multiset ℕ := Finset.univ.val.map fun v => (gr E).degree v
--- Edge lists for the 71 graphs: an undirected edge {a, b} with a < b is encoded as 6*a + b.
--- The degree multiset of each entry is computed by deg, so it is not listed separately.
-def W : List (List ℕ) := [
-  [1,2,3,4,5],
-  [3,4,5,8],
-  [1,3,4,5,8],
-  [1,2,3,4,5,8],
-  [4,5,8,9],
-  [1,4,5,8,9],
-  [2,4,5,8,9],
-  [1,2,4,5,8,9],
-  [2,3,4,5,8,9],
-  [1,2,3,4,5,8,9],
-  [2,3,5,8,9,10],
-  [1,2,3,5,8,9,10],
-  [2,3,4,5,8,9,10],
-  [1,2,3,4,5,8,9,10],
-  [2,3,4,5,8,9,10,11],
-  [1,2,3,4,5,8,9,10,11],
-  [4,5,8,9,15],
-  [1,2,4,5,8,9,15],
-  [1,2,3,4,5,8,9,15],
-  [5,10,15],
-  [1,2,3,4,5,10,15],
-  [1,2,5,8,10,15],
-  [3,4,5,8,10,15],
-  [1,2,3,4,5,8,10,15],
-  [2,3,5,8,9,10,15],
-  [1,2,3,5,8,9,10,15],
-  [2,4,5,8,9,10,15],
-  [1,2,4,5,8,9,10,15],
-  [2,3,4,5,8,9,10,15],
-  [1,2,3,4,5,8,9,10,15],
-  [2,3,4,5,10,11,15],
-  [1,2,3,4,5,10,11,15],
-  [3,4,5,8,10,11,15],
-  [2,3,4,5,8,10,11,15],
-  [1,2,3,4,5,8,10,11,15],
-  [2,3,4,5,8,9,10,11,15],
-  [1,2,3,4,5,8,9,10,11,15],
-  [1,2,3,4,5,9,10,15,16],
-  [1,2,3,5,8,9,10,15,16],
-  [3,4,5,8,9,10,15,16],
-  [1,3,4,5,8,9,10,15,16],
-  [1,2,3,4,5,8,9,10,15,16],
-  [4,5,9,11,15,16],
-  [1,2,3,4,5,9,11,15,16],
-  [1,2,4,5,8,9,11,15,16],
-  [3,4,5,8,9,11,15,16],
-  [1,2,3,4,5,8,9,11,15,16],
-  [2,3,4,5,9,10,11,15,16],
-  [1,2,3,4,5,9,10,11,15,16],
-  [2,3,4,5,8,9,10,11,15,16],
-  [1,2,3,4,5,8,9,10,11,15,16],
-  [3,4,5,9,10,11,15,16,17],
-  [1,3,4,5,9,10,11,15,16,17],
-  [1,2,3,4,5,9,10,11,15,16,17],
-  [1,2,3,4,5,8,9,10,11,15,16,17],
-  [1,2,3,5,8,9,10,15,16,22],
-  [1,2,3,4,5,8,9,10,15,16,22],
-  [1,2,3,5,8,9,11,15,16,22],
-  [1,2,3,4,5,8,9,11,15,16,22],
-  [2,3,4,5,8,9,10,11,15,16,22],
-  [1,2,3,4,5,8,9,10,11,15,16,22],
-  [1,2,3,4,5,8,9,10,11,17,22],
-  [1,2,3,4,5,10,11,15,17,22],
-  [2,3,4,5,8,9,10,11,15,17,22],
-  [1,2,3,4,5,8,9,10,11,15,17,22],
-  [1,2,3,4,5,9,10,11,15,16,17,22],
-  [1,2,3,4,5,8,9,10,11,15,16,17,22],
-  [2,3,4,5,8,9,10,11,16,17,22,23],
-  [1,2,3,4,5,8,9,10,11,16,17,22,23],
-  [1,2,3,4,5,8,9,10,11,15,16,17,22,23],
-  [1,2,3,4,5,8,9,10,11,15,16,17,22,23,29]]
-theorem W_shape : ∀ E ∈ W, (deg E).card = 6 ∧ (∀ x ∈ deg E, 1 ≤ x) ∧ Even (deg E).sum := by decide +kernel
-def T : Finset (Multiset ℕ) := (W.map deg).toFinset
-theorem T_card : T.card = 71 := by decide +kernel
-theorem sub : (T : Set (Multiset ℕ)) ⊆
-    {m : Multiset ℕ | Multiset.card m = 6 ∧ (∀ x ∈ m, 1 ≤ x) ∧ Even m.sum ∧ IsGraphical 6 m} := by
-  intro m hm
-  rw [Finset.mem_coe, T, List.mem_toFinset, List.mem_map] at hm
-  obtain ⟨E, hE, rfl⟩ := hm
-  obtain ⟨h1, h2, h3⟩ := W_shape E hE
-  rw [Set.mem_ofPred_eq]
-  exact ⟨h1, h2, h3, gr E, inferInstance, rfl⟩
-
-/-- The set counted by `colSum 6` is finite: every degree is at most 5. -/
-theorem fin6 : {m : Multiset ℕ | Multiset.card m = 6 ∧ (∀ x ∈ m, 1 ≤ x) ∧ Even m.sum ∧ IsGraphical 6 m}.Finite := by
-  apply (Set.finite_range fun f : Fin 6 → Fin 6 => Finset.univ.val.map fun v => (f v : ℕ)).subset
-  rintro m ⟨-, -, -, G, inst, hG⟩
-  exact ⟨fun v => ⟨G.degree v, by simpa using G.degree_lt_card_verts v⟩, by simpa using hG⟩
-
-/-- Column 6 of A339659 sums to at least 71. -/
-theorem col6 : 71 ≤ colSum 6 := by
-  unfold colSum
-  calc 71 = T.card := T_card.symm
-    _ = (T : Set (Multiset ℕ)).ncard := (Set.ncard_coe_finset T).symm
-    _ ≤ _ := Set.ncard_le_ncard sub fin6
-
-end OMA.A339659Proof
-
-/-- The conjecture fails at column 6: its sum is at least 71 (it is 71), while `A304787(5) = 67`. -/
 theorem OMA.disproof : ¬ (type_of% @OMA.S_oeis_a339659.main) := by
   intro h
-  have h6 := h 6 (by norm_num)
-  rw [show (6 : ℕ) - 1 = 5 from rfl, OMA.A339659Proof.A304787_five] at h6
-  have h71 := OMA.A339659Proof.col6
+  have b : A304787 5 = 67 := (viaB 5 5).trans (by decide +kernel)
+  have s : 71 ≤ colSum 6 := by
+    rw [← count,← Set.ncard_coe_finset]
+    refine Set.ncard_le_ncard ?_ ?_
+    · intro t ht
+      obtain ⟨m,hm,rfl⟩ := List.mem_map.mp (List.mem_toFinset.mp ht)
+      exact ⟨by simp [degrees],(shape m hm).1,(shape m hm).2,G m,inferInstance,rfl⟩
+    apply (Set.finite_range fun f : Fin 6 → Fin 6 => univ.val.map fun i => (f i : ℕ)).subset
+    rintro t ⟨_,_,_,g,inst,e⟩
+    exact ⟨fun i => ⟨g.degree i,by simpa using g.degree_lt_card_verts i⟩,by simpa using e⟩
+  rw [h 6 (by decide),show 6 - 1 = 5 by decide,b] at s
   omega
