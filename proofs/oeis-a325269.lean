@@ -20,10 +20,7 @@ abbrev Good {n : ℕ} (p : n.Partition) : Prop :=
 /-- The partition {m, m} of 2 m. -/
 def pairP (m : ℕ) (hm : 0 < m) : (2 * m).Partition where
   parts := {m, m}
-  parts_pos := by
-    intro i hi
-    simp only [Multiset.insert_eq_cons, Multiset.mem_cons, Multiset.mem_singleton, or_self] at hi
-    omega
+  parts_pos := by simp_all
   parts_sum := by
     simp only [Multiset.insert_eq_cons, Multiset.sum_cons, Multiset.sum_singleton]
     ring
@@ -32,23 +29,9 @@ theorem classify {n : ℕ} (hn : 0 < n) (p : n.Partition) (hp : ¬ Good p) :
     p.parts = {n} ∨ ∃ m, n = 2 * m ∧ p.parts = {m, m} := by
   unfold Good at hp
   have hsum := p.parts_sum
-  have hc : p.parts.card = 0 ∨ p.parts.card = 1 ∨ (p.parts.card = 2 ∧ ¬ p.parts.Nodup) := by
-    by_contra h
-    apply hp
-    by_cases h2 : p.parts.card = 2
-    · left
-      refine ⟨h2, ?_⟩
-      by_contra hnd
-      exact h (Or.inr (Or.inr ⟨h2, hnd⟩))
-    · right
-      by_contra h3
-      apply h
-      omega
+  have hc : p.parts.card = 0 ∨ p.parts.card = 1 ∨ (p.parts.card = 2 ∧ ¬ p.parts.Nodup) := by grind
   rcases hc with h0 | h1 | ⟨h2, hnd⟩
-  · rw [Multiset.card_eq_zero] at h0
-    rw [h0] at hsum
-    simp at hsum
-    omega
+  · simp_all
   · obtain ⟨x, hx⟩ := Multiset.card_eq_one.mp h1
     rw [hx] at hsum
     simp at hsum
@@ -83,12 +66,9 @@ theorem count_odd (m : ℕ) :
     constructor
     · intro hp
       rcases classify (by omega) p hp with h | ⟨k, hk, _⟩
-      · apply Nat.Partition.ext
-        rw [h, Nat.Partition.indiscrete_parts (by omega)]
+      · aesop
       · omega
-    · intro hp
-      rw [hp]
-      exact not_good_indiscrete (by omega)
+    · simp_all
   rw [h, Finset.card_singleton]
 
 theorem count_even (m : ℕ) (hm : 0 < m) :
@@ -109,12 +89,7 @@ theorem count_even (m : ℕ) (hm : 0 < m) :
       · left
         apply Nat.Partition.ext
         rw [h, Nat.Partition.indiscrete_parts (by omega)]
-      · right
-        have hkm : k = m := by omega
-        subst hkm
-        apply Nat.Partition.ext
-        rw [hk']
-        rfl
+      · aesop
     · intro hp
       rcases hp with hp | hp
       · rw [hp]
