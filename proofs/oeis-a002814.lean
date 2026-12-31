@@ -25,8 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a002814.main := by
     | zero => decide
     | succ k ih =>
       rw [a]
-      nlinarith only [pow_le_pow_left₀ (by decide : (0 : ℤ) ≤ 2) ih 2,
-        pow_le_pow_left₀ (by decide : (0 : ℤ) ≤ 2) ih 3]
+      nlinarith only [ih, sq_nonneg (a (k+1)-2)]
   rw [← Int.natAbs_of_nonneg (sub_nonneg.mpr (lower (n.gcd m))), Int.gcd_eq_natAbs_gcd_natAbs]
   exact congrArg (fun w : ℕ => (w : ℤ)) (Nat.dvd_left_iff_eq.mp fun d => by
     simp [Nat.dvd_gcd_iff, returns])
