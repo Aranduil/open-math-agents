@@ -1,270 +1,238 @@
 import OMAStatements.S_mo_395961_c2
 
-open Polynomial Function
-open OMA.S_mo_395961_c2
 
-private theorem parentIds {R : Type} [CommRing R] (p : R[X]) :
-    L (L p) = X ^ 2 * derivative (derivative (derivative (derivative p))) ∧
-      derivative (B p) - B (derivative p) = -derivative (derivative p) := by
-  constructor <;> simp [L, B, derivative_mul] <;> ring
+open Polynomial OMA.S_mo_395961_c2
 
-private theorem scaledIter {K : Type} [CommRing K] [Algebra ℚ K]
-    (t : K) (T : K[X] → K[X]) (H : ∀ (c : K) p, T (c • p) = c • T p)
-    (k : ℕ) (p : K[X]) :
-    (fun q => t • T q)^[k] p = t^k • T^[k] p := by
+theorem aux_alg {A : Type*} [Ring A] (D S : A) (h : D * S = S * D - D * D) (k : ℕ) :
+    (S - D) ^ (k + 1) = S ^ (k + 1) - ((k + 1 : ℕ) : A) * (D * S ^ k) := by
   induction k with
   | zero => simp
-  | succ k ih => rw [iterate_succ_apply', iterate_succ_apply', ih, H, smul_smul, pow_succ']
+  | succ k ih =>
+    have hc : ∀ a : A, a * ((k + 1 : ℕ) : A) = ((k + 1 : ℕ) : A) * a := fun a => (Nat.cast_commute _ a).symm
+    have h' : S * D = D * S + D * D := by rw [h]; abel
+    rw [pow_succ', ih, sub_mul, mul_sub, mul_sub, ← mul_assoc S _ (D * S ^ k), hc S,
+      ← mul_assoc D _ (D * S ^ k), hc D, mul_assoc _ S, ← mul_assoc S D, h', mul_assoc _ D (D * S ^ k),
+      add_mul, mul_assoc D S, ← pow_succ', ← pow_succ', mul_assoc D D, Nat.cast_succ (k + 1)]
+    noncomm_ring
 
-private theorem expRelation {K : Type} [CommRing K] [Algebra ℚ K]
-    (A C : K[X] → K[X])
-    (hA : ∀ p q, A (p - q) = A p - A q)
-    (hAn : ∀ (k : ℕ) p, A (k • p) = k • A p)
-    (hDiff : ∀ p, A p = C p - derivative p)
-    (hComm : ∀ p, A (derivative p) = derivative (C p))
-    (t : K) (p : K[X]) (N : ℕ)
-    (hTop : derivative (C^[N] p) = 0)
-    (hAs : ∀ (c : K) p, A (c • p) = c • A p)
-    (hCs : ∀ (c : K) p, C (c • p) = c • C p) :
-    (∑ k ∈ Finset.range (N+1), ((k.factorial : ℚ)⁻¹) • (fun q => t • A q)^[k] p) =
-      (∑ k ∈ Finset.range (N+1), ((k.factorial : ℚ)⁻¹) • (fun q => t • C q)^[k] p) -
-        t • derivative
-          (∑ k ∈ Finset.range (N+1), ((k.factorial : ℚ)⁻¹) • (fun q => t • C q)^[k] p) := by
-  have hp (k : ℕ) : A^[k+1] p = C^[k+1] p - (k+1) • derivative (C^[k] p) := by
-    induction k with
-    | zero => simpa using hDiff p
-    | succ k ih =>
-      rw [iterate_succ_apply' A, ih, hA, hAn, hComm, hDiff,
-        ← iterate_succ_apply' C k p, ← iterate_succ_apply' C (k+1) p]
-      simp only [Nat.succ_eq_add_one, add_nsmul, one_nsmul]
-      abel
-  have hs (k : ℕ) :
-      ((Nat.factorial (k+1) : ℚ)⁻¹) • (fun q => t • A q)^[k+1] p =
-      ((Nat.factorial (k+1) : ℚ)⁻¹) • (fun q => t • C q)^[k+1] p -
-        t • derivative (((k.factorial : ℚ)⁻¹) • (fun q => t • C q)^[k] p) := by
-    rw [scaledIter t A hAs, scaledIter t C hCs, scaledIter t C hCs, hp,
-      smul_sub, smul_sub, derivative_smul, derivative_smul, pow_succ']
-    have hfac : (↑(Nat.factorial (k+1)) : ℚ)⁻¹ * (↑(k+1) : ℚ) =
-        (↑k.factorial : ℚ)⁻¹ := by
-      rw [Nat.factorial_succ, Nat.cast_mul]
-      have h : (↑(k+1) : ℚ) ≠ 0 := by positivity
-      field_simp
+section
+variable {K : Type} [CommRing K]
+
+noncomputable def Dl : Module.End K K[X] := derivative
+noncomputable def Bl : Module.End K K[X] where
+  toFun := B
+  map_add' a b := by simp only [B, map_add]; ring
+  map_smul' a b := by simp [B]
+noncomputable def Ll : Module.End K K[X] where
+  toFun := L
+  map_add' a b := by simp only [L, map_add]; ring
+  map_smul' a b := by simp [L, smul_add]
+noncomputable def Ml : Module.End K K[X] where
+  toFun := M
+  map_add' a b := by simp only [M, map_add]; ring
+  map_smul' a b := by simp [M, smul_sub]
+
+theorem DB : (Dl : Module.End K K[X]) * Bl = Bl * Dl - Dl * Dl := by
+  ext1 n
+  refine LinearMap.ext fun a => ?_
+  show derivative (B _) = B (derivative _) - derivative (derivative _)
+  simp only [B, map_neg, derivative_mul, derivative_X]; ring
+
+theorem ML : (Ml : Module.End K K[X]) = Bl - Dl := rfl
+theorem BL : (Bl : Module.End K K[X]) = Ll - Dl := by
+  refine LinearMap.ext fun a => ?_
+  show B a = L a - derivative a
+  simp only [B, L]; ring
+theorem LB : (Ll : Module.End K K[X]) = Bl + Dl := rfl
+theorem DL : (Dl : Module.End K K[X]) * Ll = Ll * Dl - Dl * Dl := by
+  rw [LB, mul_add, add_mul, DB]; abel
+
+def V (d : ℕ) (q : K[X]) : Prop := ∀ m, d ≤ m → q.coeff m = 0
+
+theorem V_D (d : ℕ) (q : K[X]) (h : V (d + 1) q) : V d (Dl q) := by
+  intro m hm
+  show (derivative q).coeff m = 0
+  rw [coeff_derivative, h _ (by omega), zero_mul]
+
+theorem V_B (d : ℕ) (q : K[X]) (h : V (d + 1) q) : V d (Bl q) := by
+  intro m hm
+  show (-(X * derivative (derivative q))).coeff m = 0
+  rw [coeff_neg]
+  cases m with
+  | zero => simp
+  | succ m => rw [coeff_X_mul, coeff_derivative, coeff_derivative, h _ (by omega)]; simp
+
+theorem V_L (d : ℕ) (q : K[X]) (h : V (d + 1) q) : V d (Ll q) := by
+  intro m hm
+  have := V_B d q h m hm
+  have h2 := V_D d q h m hm
+  rw [LB, LinearMap.add_apply, coeff_add, this, h2, add_zero]
+
+theorem V_pow (S : Module.End K K[X]) (hS : ∀ d q, V (d + 1) q → V d (S q)) (k d : ℕ) (q : K[X])
+    (h : V (d + k) q) : V d ((S ^ k) q) := by
+  induction k generalizing d with
+  | zero => simpa using h
+  | succ k ih =>
+    rw [pow_succ', Module.End.mul_apply]
+    exact hS _ _ (ih _ (by rwa [show d + 1 + k = d + (k + 1) by ring]))
+
+theorem V_zero (q : K[X]) (h : V 0 q) : q = 0 := by
+  ext m; simpa using h m (Nat.zero_le _)
+
+theorem V_nat (p : K[X]) : V (p.natDegree + 1) p := fun m hm =>
+  coeff_eq_zero_of_natDegree_lt (by omega)
+
+noncomputable def f (K : Type) [CommRing K] [Algebra ℚ K] (k : ℕ) : K :=
+  algebraMap ℚ K ((k.factorial : ℚ)⁻¹)
+
+theorem f_fac [Algebra ℚ K] (k : ℕ) : f K k * (k.factorial : K) = 1 := by
+  have h : ((k.factorial : ℚ)) ≠ 0 := by positivity
+  rw [f, ← map_natCast (algebraMap ℚ K), ← map_mul, inv_mul_cancel₀ h, map_one]
+
+theorem f_succ [Algebra ℚ K] (k : ℕ) : f K (k + 1) * ((k + 1 : ℕ) : K) = f K k := by
+  have h : ((k.factorial : ℚ)) ≠ 0 := by positivity
+  rw [f, f, ← map_natCast (algebraMap ℚ K), ← map_mul]
+  congr 1
+  rw [Nat.factorial_succ]; push_cast; field_simp
+
+theorem iter (S : Module.End K K[X]) (t : K) (k : ℕ) (p : K[X]) :
+    (fun q => t • S q)^[k] p = t ^ k • (S ^ k) p := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Function.iterate_succ_apply', ih, pow_succ', pow_succ' S, Module.End.mul_apply, map_smul,
+      smul_smul]
+
+theorem exp_eq [Algebra ℚ K] (S : Module.End K K[X]) (t : K) (p : K[X]) :
+    expOp (fun q => t • S q) p =
+      ∑ k ∈ Finset.range (p.natDegree + 1), (f K k * t ^ k) • (S ^ k) p := by
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [iter, mul_smul, f, algebraMap_smul]
+
+theorem exp_sub [Algebra ℚ K] (S : Module.End K K[X]) (hS : ∀ d q, V (d + 1) q → V d (S q))
+    (h : Dl * S = S * Dl - Dl * Dl) (t : K) (p : K[X]) :
+    expOp (fun q => t • (S - Dl : Module.End K K[X]) q) p =
+      expOp (fun q => t • S q) p - t • derivative (expOp (fun q => t • S q) p) := by
+  rw [exp_eq, exp_eq]
+  have e1 : ∀ q : K[X], derivative q = Dl q := fun _ => rfl
+  have e2 : Dl ((S ^ p.natDegree) p) = 0 := by
+    apply V_zero
+    apply V_D
+    apply V_pow S hS
+    rw [add_comm, add_comm 0]
+    exact V_nat p
+  rw [e1, map_sum, Finset.sum_range_succ (fun k => Dl ((f K k * t ^ k) • (S ^ k) p)), map_smul, e2,
+    smul_zero, add_zero, Finset.sum_range_succ' _ p.natDegree, Finset.sum_range_succ' _ p.natDegree,
+    Finset.smul_sum]
+  have : ∀ k, (f K (k + 1) * t ^ (k + 1)) • ((S - Dl : Module.End K K[X]) ^ (k + 1)) p =
+      (f K (k + 1) * t ^ (k + 1)) • (S ^ (k + 1)) p - t • Dl ((f K k * t ^ k) • (S ^ k) p) := by
+    intro k
+    rw [aux_alg _ _ h, LinearMap.sub_apply, smul_sub, map_smul, smul_smul]
     congr 1
-    rw [← Nat.cast_smul_eq_nsmul ℚ, smul_comm (t * t^k) (↑(k+1) : ℚ),
-      ← mul_smul (↑(Nat.factorial (k+1)) : ℚ)⁻¹ (↑(k+1) : ℚ), hfac,
-      smul_comm t (↑k.factorial : ℚ)⁻¹, smul_smul]
-  have ht : t • derivative
-      (∑ k ∈ Finset.range (N+1), ((k.factorial : ℚ)⁻¹) • (fun q => t • C q)^[k] p) =
-      ∑ k ∈ Finset.range N, t • derivative
-        (((k.factorial : ℚ)⁻¹) • (fun q => t • C q)^[k] p) := by
-    rw [Finset.sum_range_succ, map_add, smul_add, scaledIter t C hCs,
-      derivative_smul, derivative_smul, hTop]
-    simp [map_sum, Finset.smul_sum]
-  rw [ht, Finset.sum_range_succ', Finset.sum_range_succ']
-  simp only [hs, Finset.sum_sub_distrib, iterate_zero, id_eq, Nat.factorial_zero,
-    Nat.cast_one, inv_one, one_smul]
+    rw [Module.End.mul_apply, Module.End.natCast_apply, Module.End.mul_apply,
+      ← Nat.cast_smul_eq_nsmul K, smul_smul, ← f_succ k]
+    congr 1; ring
+  rw [Finset.sum_congr rfl fun k _ => this k, Finset.sum_sub_distrib]
+  simp only [pow_zero]
   abel
 
-private theorem degreeB {K : Type} [CommRing K] (p : K[X]) (n : ℕ)
-    (h : p.natDegree ≤ n+1) : (B p).natDegree ≤ n := by
-  unfold B
-  rw [natDegree_neg]
-  have hd := natDegree_derivative_le p
-  have hdd := natDegree_derivative_le (derivative p)
-  by_cases hz : derivative (derivative p) = 0
-  · simp [hz]
-  have hp : (derivative (derivative p)).natDegree + 1 ≤ n := by
-    have hh : (derivative p).natDegree ≠ 0 := by
-      intro hh
-      apply hz
-      rw [eq_C_of_natDegree_eq_zero hh, derivative_C]
-    omega
-  have hb := natDegree_mul_le (p := (X : K[X])) (q := derivative (derivative p))
-  have hx : (X : K[X]).natDegree ≤ 1 := natDegree_X_le
-  omega
-
-private theorem degreeL {K : Type} [CommRing K] (p : K[X]) (n : ℕ)
-    (h : p.natDegree ≤ n+1) : (L p).natDegree ≤ n := by
-  change (B p + derivative p).natDegree ≤ n
-  exact (natDegree_add_le _ _).trans (max_le (degreeB p n h) (by
-    have := natDegree_derivative_le p
-    omega))
-
-private theorem topDeriv {K : Type} [CommRing K] (C : K[X] → K[X])
-    (hc : ∀ p n, p.natDegree ≤ n+1 → (C p).natDegree ≤ n)
-    (p : K[X]) (n : ℕ) (hn : p.natDegree ≤ n) :
-    derivative (C^[n] p) = 0 := by
-  induction n generalizing p with
-  | zero =>
-    have hz : p.natDegree = 0 := by omega
-    simp only [iterate_zero, id_eq]
-    rw [eq_C_of_natDegree_eq_zero hz, derivative_C]
-  | succ n ih => rw [iterate_succ_apply]; exact ih _ (hc _ _ hn)
-
-private theorem geom {K : Type} [CommRing K] (t : K) (q : K[X]) (N : ℕ)
-    (h : derivative^[N+1] q = 0) :
-    (∑ k ∈ Finset.range (N+1), t^k • derivative^[k] (q - t • derivative q)) = q := by
-  have hd (k : ℕ) (a b : K[X]) :
-      derivative^[k] (a - t • b) = derivative^[k] a - t • derivative^[k] b := by
-    induction k with
-    | zero => rfl
-    | succ k ih => simp only [iterate_succ_apply', ih, map_sub, derivative_smul]
-  simp only [hd, smul_sub, smul_smul, ← pow_succ, ← iterate_succ_apply,
-    Finset.sum_sub_distrib]
-  rw [Finset.sum_range_succ', Finset.sum_range_succ]
-  simp [h]
-
-private theorem linearFacts {K : Type} [CommRing K] [Algebra ℚ K]
-    (t : K) (p : K[X]) :
-    expOp (fun q => t • M q) p =
-      expOp (fun q => t • B q) p - t • derivative (expOp (fun q => t • B q) p) ∧
-    expOp (fun q => t • L q) p =
-      ∑ j ∈ Finset.range (p.natDegree + 1),
-        t ^ j • derivative^[j] (expOp (fun q => t • B q) p) := by
-  constructor
-  · exact expRelation M B
-      (by intros; simp [M, derivative_sub, mul_sub]; abel)
-      (by intros; simp [M, derivative_smul, mul_nsmul, nsmul_sub]; ring)
-      (by intros; rfl)
-      (by intro q; simp [M, B, derivative_mul]; ring)
-      t p _ (topDeriv B degreeB p _ le_rfl)
-      (by intros; simp [M, smul_sub, smul_neg])
-      (by intros; simp [B, smul_neg])
-  · have hr : expOp (fun q => t • B q) p =
-        expOp (fun q => t • L q) p - t • derivative (expOp (fun q => t • L q) p) :=
-      expRelation B L
-        (by intros; simp [B, derivative_sub, mul_sub]; ring)
-        (by intros; simp [B, derivative_smul, mul_nsmul]; ring)
-        (by intros; simp [L, B])
-        (by intro q; simp [L, B, derivative_mul])
-        t p _ (topDeriv L degreeL p _ le_rfl)
-        (by intros; simp [B, smul_neg])
-        (by intros; simp [L, smul_add, smul_neg])
-    have hi (q : K[X]) (hq : q.natDegree ≤ p.natDegree) :
-        derivative^[p.natDegree+1] q = 0 := by
-      rw [iterate_succ_apply']
-      exact topDeriv derivative (by intro r n hn; have := natDegree_derivative_le r; omega)
-          q _ hq
-    have hq : (expOp (fun q => t • L q) p).natDegree ≤ p.natDegree := by
-      unfold expOp
-      apply natDegree_sum_le_of_forall_le
-      intro k hk
-      rw [scaledIter t L (by intros; simp [L, smul_add, smul_neg])]
-      refine (natDegree_smul_le _ _).trans ((natDegree_smul_le _ _).trans ?_)
-      clear hk
-      induction k with
-      | zero => exact le_rfl
-      | succ k ih =>
-        rw [iterate_succ_apply']
-        exact degreeL _ _ (by omega)
-    rw [hr, geom t _ _ (hi _ hq)]
-
-private theorem monoIter {K : Type} [CommRing K] [Algebra ℚ K]
-    (T : K[X] → K[X]) (f : ℤ → ℤ) (t : K)
-    (hs : ∀ (c : K) p, T (c • p) = c • T p)
-    (hm : ∀ m : ℕ, T (X^(m+1)) = (f (m+1) : K) • X^m)
-    (n k : ℕ) (hk : k ≤ n) :
-    (fun q => t • T q)^[k] (X^n) =
-      (t^k * ∏ j ∈ Finset.range k, (f ((n : ℤ)-j) : K)) • X^(n-k) := by
+theorem pow_X (S : Module.End K K[X]) (c : ℕ → K) (h : ∀ m, S (X ^ m) = c m • X ^ (m - 1))
+    (n k : ℕ) : (S ^ k) (X ^ n) = (∏ j ∈ Finset.range k, c (n - j)) • X ^ (n - k) := by
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [iterate_succ_apply', ih (by omega), hs]
-    have he : n-k = (n-(k+1))+1 := by omega
-    rw [show (X : K[X])^(n-k) = X^((n-(k+1))+1) by rw [← he], hm,
-      Finset.prod_range_succ, pow_succ', smul_smul, smul_smul]
-    have hz : ((↑(n-(k+1)) : ℤ)+1) = (n : ℤ)-k := by omega
-    rw [hz]
-    congr 1
-    ring
+    rw [pow_succ', Module.End.mul_apply, ih, map_smul, h, smul_smul, Finset.prod_range_succ,
+      Nat.sub_sub]
 
-private theorem signedProd {K : Type} [CommRing K] (t : K) (f : ℕ → K) (k : ℕ) :
-    t^k * (∏ j ∈ Finset.range k, -(f j)) = (-t)^k * ∏ j ∈ Finset.range k, f j := by
-  induction k with
+theorem exp_X [Algebra ℚ K] (S : Module.End K K[X]) (c : ℕ → K) (h : ∀ m, S (X ^ m) = c m • X ^ (m - 1))
+    (t : K) (n : ℕ) : expOp (fun q => t • S q) (X ^ n) =
+      ∑ k ∈ Finset.range (n + 1),
+        (f K k * t ^ k * ∏ j ∈ Finset.range k, c (n - j)) • X ^ (n - k) := by
+  nontriviality K
+  rw [exp_eq, natDegree_X_pow]
+  refine Finset.sum_congr rfl fun k _ => ?_
+  rw [pow_X S c h, smul_smul]
+
+theorem M_X (m : ℕ) : Ml (X ^ m : K[X]) = (-((m:K)) ^ 2) • X ^ (m - 1) := by
+  show M _ = _
+  rcases m with _ | _ | m
+  · simp [M]
+  · simp [M]
+  · simp only [M, derivative_X_pow, derivative_C_mul, smul_eq_C_mul, Nat.add_sub_cancel,
+      show m + 1 + 1 - 1 = m + 1 by omega]
+    simp only [map_neg, map_pow, map_natCast]
+    push_cast; ring
+
+theorem L_X (m : ℕ) : Ll (X ^ m : K[X]) = (-((m:K) * (m - 2))) • X ^ (m - 1) := by
+  show L _ = _
+  rcases m with _ | _ | m
+  · simp [L]
+  · simp [L]; norm_num
+  · simp only [L, derivative_X_pow, derivative_C_mul, smul_eq_C_mul, Nat.add_sub_cancel,
+      show m + 1 + 1 - 1 = m + 1 by omega]
+    simp only [map_neg, map_mul, map_sub, map_natCast, map_ofNat]
+    push_cast; ring
+
+end
+
+theorem tele {K : Type} [CommRing K] (t : K) (q : K[X]) (n : ℕ) :
+    ∑ j ∈ Finset.range n, t ^ j • derivative^[j] (q - t • derivative q) =
+      q - t ^ n • derivative^[n] q := by
+  induction n with
   | zero => simp
-  | succ k ih =>
-    simp only [pow_succ, Finset.prod_range_succ]
-    calc
-      _ = (t^k * ∏ j ∈ Finset.range k, -(f j)) * ((-t) * f k) := by ring
-      _ = _ := by rw [ih]; ring
-
-private theorem monoFacts {K : Type} [CommRing K] [Algebra ℚ K] (t : K) (n : ℕ) :
-    (expOp (fun q => t • M q) (X ^ n : K[X]) =
-        ∑ k ∈ Finset.range (n + 1),
-          ((-t) ^ k * ((n.choose k) ^ 2 * k.factorial : K)) • (X ^ (n - k) : K[X])) ∧
-    (expOp (fun q => t • L q) (X ^ n : K[X]) =
-        ∑ k ∈ Finset.range (n + 1),
-          ((k.factorial : ℚ)⁻¹ •
-            ((-t) ^ k * ∏ j ∈ Finset.range k, ((n - j : ℤ) * ((n - j : ℤ) - 2) : K))) •
-            X ^ (n - k)) := by
-  cases subsingleton_or_nontrivial K with
-  | inl h => exact ⟨Subsingleton.elim _ _, Subsingleton.elim _ _⟩
-  | inr h =>
-    simp only [expOp, natDegree_X_pow]
-    constructor
-    · apply Finset.sum_congr rfl
-      intro k hk
-      have hkn : k ≤ n := by have := Finset.mem_range.mp hk; omega
-      rw [monoIter M (fun z => -(z*z)) t
-        (by intros; simp [M, smul_sub, smul_neg])
-        (by
-          intro m
-          cases m with
-          | zero => simp [M]
-          | succ m =>
-            simp only [M, derivative_X_pow_succ, derivative_C_mul, Int.cast_neg,
-              Int.cast_mul, Int.cast_add, Int.cast_natCast, Int.cast_one, smul_eq_C_mul]
-            rw [pow_succ (X : K[X]) m, map_neg, map_mul]
-            push_cast
-            simp only [map_add, map_one]
-            ring) n k hkn]
-      simp only [Int.cast_neg, Int.cast_mul]
-      rw [signedProd, Finset.prod_mul_distrib]
-      have hprod : (∏ j ∈ Finset.range k, (((n : ℤ)-j : ℤ) : K)) =
-          (n.choose k : K) * (k.factorial : K) := by
-        calc
-          _ = ∏ j ∈ Finset.range k, ((n-j : ℕ) : K) := by
-            apply Finset.prod_congr rfl
-            intro j hj
-            have hjn : j ≤ n := by have := Finset.mem_range.mp hj; omega
-            rw [← Int.ofNat_sub hjn, Int.cast_natCast]
-          _ = (n.descFactorial k : K) := by rw [Nat.descFactorial_eq_prod_range, Nat.cast_prod]
-          _ = _ := by rw [Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul, mul_comm]
-      rw [hprod]
-      have hf : (↑k.factorial : ℚ) ≠ 0 := by positivity
-      have hc : algebraMap ℚ K ((↑k.factorial : ℚ)⁻¹) * (k.factorial : K) = 1 := by
-        rw [← map_natCast (algebraMap ℚ K), ← map_mul, inv_mul_cancel₀ hf, map_one]
-      rw [← smul_assoc]
-      apply congrArg (fun a : K => a • (X : K[X])^(n-k))
-      rw [Algebra.smul_def]
-      rw [show algebraMap ℚ K ((↑k.factorial : ℚ)⁻¹) *
-          ((-t)^k * ((n.choose k : K) * k.factorial *
-            ((n.choose k : K) * k.factorial))) =
-          (algebraMap ℚ K ((↑k.factorial : ℚ)⁻¹) * k.factorial) *
-            ((-t)^k * ((n.choose k : K)^2 * k.factorial)) by ring, hc, one_mul]
-    · apply Finset.sum_congr rfl
-      intro k hk
-      have hkn : k ≤ n := by have := Finset.mem_range.mp hk; omega
-      rw [monoIter L (fun z => -(z*(z-2))) t
-        (by intros; simp [L, smul_add, smul_neg])
-        (by
-          intro m
-          cases m with
-          | zero => simp [L]
-          | succ m =>
-            simp only [L, derivative_X_pow_succ, derivative_C_mul, Int.cast_neg,
-              Int.cast_mul, Int.cast_add, Int.cast_sub, Int.cast_natCast, Int.cast_one,
-              Int.cast_ofNat, smul_eq_C_mul]
-            rw [pow_succ (X : K[X]) m, map_neg, map_mul]
-            push_cast
-            simp only [map_add, map_sub, map_one, map_ofNat]
-            ring) n k hkn]
-      simp only [Int.cast_neg]
-      rw [signedProd, smul_assoc]
-      push_cast
-      rfl
+  | succ n ih =>
+    rw [Finset.sum_range_succ, ih, iterate_derivative_sub, iterate_derivative_smul,
+      ← Function.iterate_succ_apply, smul_sub, smul_smul, pow_succ]
+    abel
 
 theorem OMA.solution : type_of% @OMA.S_mo_395961_c2.main := by
-  exact ⟨fun _ _ p => parentIds p, fun _ _ _ t p => (linearFacts t p).1,
-    fun _ _ _ t n => (monoFacts t n).1, fun _ _ _ t p => (linearFacts t p).2,
-    fun _ _ _ t n => (monoFacts t n).2⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · intro R _ p
+    constructor
+    · simp only [L, map_neg, map_add, derivative_mul, derivative_X, derivative_one]
+      ring
+    · simp only [B, map_neg, derivative_mul, derivative_X]
+      ring
+  · intro K _ _ t p
+    exact exp_sub Bl V_B DB t p
+  · intro K _ _ t n
+    refine (exp_X Ml _ M_X t n).trans (Finset.sum_congr rfl fun k _ => ?_)
+    congr 1
+    have h : ∏ j ∈ Finset.range k, (-((n - j : ℕ) : K) ^ 2) =
+        (-1) ^ k * ((k.factorial : K) * (n.choose k : K)) ^ 2 := by
+      rw [Finset.prod_neg, Finset.card_range, Finset.prod_pow, ← Nat.cast_prod,
+        ← Nat.descFactorial_eq_prod_range, Nat.descFactorial_eq_factorial_mul_choose, Nat.cast_mul]
+    rw [h, neg_pow t]
+    linear_combination ((-1) ^ k * t ^ k * (n.choose k : K) ^ 2 * (k.factorial : K)) * f_fac (K := K) k
+  · intro K _ _ t p
+    have h := exp_sub (K := K) Ll V_L DL t p
+    rw [← BL] at h
+    have h1 : expOp (fun q => t • B q) p = _ := h
+    rw [h1, tele]
+    have h2 : (Dl ^ (p.natDegree + 1)) (expOp (fun q => t • Ll q) p) = 0 := by
+      apply V_zero
+      apply V_pow Dl V_D
+      rw [exp_eq]
+      intro m hm
+      rw [finsetSum_coeff]
+      refine Finset.sum_eq_zero fun k _ => ?_
+      rw [coeff_smul, V_pow Ll V_L k (p.natDegree + 1) p
+        (fun i hi => V_nat p i (by omega)) m (by omega), smul_zero]
+    rw [Module.End.pow_apply] at h2
+    have h3 : derivative^[p.natDegree + 1] (expOp (fun q => t • L q) p) = 0 := h2
+    show _ = expOp (fun q => t • L q) p - t ^ (p.natDegree + 1) •
+      derivative^[p.natDegree + 1] (expOp (fun q => t • L q) p)
+    rw [h3, smul_zero, sub_zero]
+  · intro K _ _ t n
+    refine (exp_X Ll _ L_X t n).trans (Finset.sum_congr rfl fun k hk => ?_)
+    congr 1
+    have hk' : k ≤ n := by have := Finset.mem_range.1 hk; omega
+    have h : ∏ j ∈ Finset.range k, (-(((n - j : ℕ) : K) * (((n - j : ℕ) : K) - 2))) =
+        (-1) ^ k * ∏ j ∈ Finset.range k, (((n - j : ℤ) : K) * (((n - j : ℤ) : K) - 2)) := by
+      rw [Finset.prod_neg, Finset.card_range]
+      congr 1
+      refine Finset.prod_congr rfl fun j hj => ?_
+      have := Finset.mem_range.1 hj
+      rw [Nat.cast_sub (by omega)]; push_cast; rfl
+    rw [h, neg_pow t, Algebra.smul_def, f]
+    ring
