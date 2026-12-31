@@ -1,52 +1,50 @@
 import OMAStatements.S_mo_36576
 
+open CategoryTheory Simplicial Opposite
 open OMA.S_mo_36576
-open CategoryTheory Simplicial Opposite
 
-namespace OMA.P_mo_36576
-open CategoryTheory Simplicial Opposite
+namespace CoveringProof
+
 universe u
 
-lemma key {X Y : SSet.{u}} (p : X ⟶ Y)
-    (H : ∀ (b : SimplexCategory) (y : Y.obj (op b)) (i : Fin (b.len+1)),
-      Function.Bijective (restrict p (SimplexCategory.const ⦋0⦌ b i) (y := y)))
-    (b : SimplexCategory) (h : ⦋0⦌ ⟶ b) (y : Y.obj (op b)) :
-    Function.Bijective (restrict p h (y := y)) := by
-  obtain ⟨i, rfl⟩ := SimplexCategory.exists_eq_const_of_zero h
-  exact H b y i
+private theorem mapComp (Z : SSet.{u}) {a b c : SimplexCategory}
+    (g : a ⟶ b) (f : b ⟶ c) (z : Z.obj (op c)) :
+    Z.map (g ≫ f).op z = Z.map g.op (Z.map f.op z) := by
+  rw [op_comp, Functor.map_comp]
+  rfl
 
-end OMA.P_mo_36576
+private theorem restrictBijective {X Y : SSet.{u}} (p : X ⟶ Y)
+    {a b c : SimplexCategory} (g : a ⟶ b) (f : b ⟶ c) (y : Y.obj (op c))
+    (hg : Function.Injective (restrict p g (y := Y.map f.op y)))
+    (hgf : Function.Bijective (restrict p (g ≫ f) (y := y))) :
+    Function.Bijective (restrict p f (y := y)) := by
+  constructor
+  · intro x x' h
+    apply hgf.injective
+    apply Subtype.ext
+    change X.map (g ≫ f).op x.val = X.map (g ≫ f).op x'.val
+    rw [mapComp, mapComp]
+    exact congrArg (X.map g.op) (congrArg Subtype.val h)
+  · intro z
+    let zg := restrict p g z
+    let w : Fiber p (Y.map (g ≫ f).op y) :=
+      ⟨zg.val, zg.property.trans (mapComp Y g f y).symm⟩
+    obtain ⟨x, hx⟩ := hgf.surjective w
+    refine ⟨x, hg (Subtype.ext ?_)⟩
+    change X.map g.op (X.map f.op x.val) = zg.val
+    rw [← mapComp]
+    exact congrArg Subtype.val hx
+
+end CoveringProof
 
 theorem OMA.solution : type_of% @OMA.S_mo_36576.main := by
   intro X Y p
   constructor
   · intro h b y i
-    exact h _ y
-  · intro H a b f y
-    have K := OMA.P_mo_36576.key p H
-    let g : SimplexCategory.mk 0 ⟶ a := SimplexCategory.const (SimplexCategory.mk 0) a 0
-    have hY : ∀ y' : Y.obj (Opposite.op b),
-        Y.map (g ≫ f).op y' = Y.map g.op (Y.map f.op y') := by
-      intro y'
-      rw [CategoryTheory.op_comp, CategoryTheory.FunctorToTypes.map_comp_apply]
-    have hX : ∀ x' : X.obj (Opposite.op b),
-        X.map (g ≫ f).op x' = X.map g.op (X.map f.op x') := by
-      intro x'
-      rw [CategoryTheory.op_comp, CategoryTheory.FunctorToTypes.map_comp_apply]
-    constructor
-    · intro x1 x2 hx
-      have h1 := congrArg Subtype.val hx
-      simp only [restrict] at h1
-      apply (K b (g ≫ f) y).1
-      apply Subtype.ext
-      simp only [restrict]
-      rw [hX, hX, h1]
-    · intro z
-      obtain ⟨x, hx⟩ := (K b (g ≫ f) y).2 ⟨X.map g.op z.val, by
-        rw [hY, p.naturality_apply, z.property]⟩
-      refine ⟨x, ?_⟩
-      apply (K a g (Y.map f.op y)).1
-      apply Subtype.ext
-      have h1 := congrArg Subtype.val hx
-      simp only [restrict] at h1 ⊢
-      rw [← hX, h1]
+    exact h (SimplexCategory.const ⦋0⦌ b i) y
+  · intro h a b f y
+    let i : Fin (a.len + 1) := 0
+    apply CoveringProof.restrictBijective p (SimplexCategory.const ⦋0⦌ a i) f y
+    · exact (h a (Y.map f.op y) i).injective
+    · rw [SimplexCategory.const_comp]
+      exact h b y (f.toOrderHom i)

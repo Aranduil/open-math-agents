@@ -1,205 +1,152 @@
 import OMAStatements.S_mo_376110
 
--- Crux: For every universe u there exist C : Cat.{u, u} and A, E : Over C such
--- that Nonempty (Retract A E), E.hom.toFunctor.IsFibered, and
--- ¬ A.hom.toFunctor.IsFibered. Take C to be the walking arrow, let E have Boolean
--- labels on lower endomorphisms and upward arrows, and let A have the same
--- lower endomorphisms and only the false upward arrow.
+open OMA.S_mo_376110
+open CategoryTheory HomotopicalAlgebra CategoryTheory.Limits
 
-open CategoryTheory HomotopicalAlgebra
+namespace OMA.P_mo_376110
 
 universe u
 
-namespace FiberedRetract
+abbrev B := ULift.{u} (Fin 2)
 
-private inductive Shape
-  | base | small | large
+lemma idem (a : B) : a * a = a := by
+  rcases a with ⟨a⟩
+  fin_cases a <;> rfl
 
-private structure Point (_ : Shape) : Type u where
-  upper : Bool
+def S : Submonoid (B.{u} × B.{u}) where
+  carrier := {x | x.1 * x.2 = x.2}
+  one_mem' := by simp
+  mul_mem' := by
+    rintro a b ha hb
+    change a.1 * a.2 = a.2 at ha
+    change b.1 * b.2 = b.2 at hb
+    change (a.1 * b.1) * (a.2 * b.2) = a.2 * b.2
+    calc
+      _ = (a.1 * a.2) * (b.1 * b.2) := by ac_rfl
+      _ = _ := by rw [ha, hb]
 
-private def allowed (shape : Shape) : Bool → Bool → Bool → Prop
-  | false, false, tag => match shape with
-    | .base => tag = true
-    | _ => True
-  | false, true, tag => match shape with
-    | .base => tag = true
-    | .small => tag = false
-    | .large => True
-  | true, false, _ => False
-  | true, true, tag => tag = true
+def collapse : (B.{u} × B.{u}) →* S.{u} where
+  toFun x := ⟨(x.1, x.1 * x.2), by
+    change x.1 * (x.1 * x.2) = x.1 * x.2
+    rw [← mul_assoc, idem]⟩
+  map_one' := by apply Subtype.ext; simp
+  map_mul' x y := by
+    apply Subtype.ext
+    change (x.1 * y.1, (x.1 * y.1) * (x.2 * y.2)) =
+      (x.1 * y.1, (x.1 * x.2) * (y.1 * y.2))
+    congr 1
+    ac_rfl
 
-private structure Edge {shape : Shape} (a b : Point.{u} shape) : Type u where
-  tag : Bool
-  valid : allowed shape a.upper b.upper tag
+inductive Ob (M : Type u) : Type u
+  | star
 
-private theorem edge_ext {shape : Shape} {a b : Point.{u} shape} {f g : Edge a b}
-    (h : f.tag = g.tag) : f = g := by
-  cases f
-  cases g
-  cases h
-  rfl
+instance (M : Type u) [Monoid M] : Category (Ob M) where
+  Hom _ _ := M
+  id _ := 1
+  comp f g := g * f
+  id_comp := mul_one
+  comp_id := one_mul
+  assoc x y z := (mul_assoc z y x).symm
 
-private instance (shape : Shape) : Category.{u} (Point.{u} shape) where
-  Hom := Edge
-  id a := ⟨true, by
-    rcases a with ⟨_ | _⟩ <;> cases shape <;> simp [allowed]⟩
-  comp {a b c} f g := ⟨f.tag && g.tag, by
-    have hf := f.valid
-    have hg := g.valid
-    rcases a with ⟨_ | _⟩ <;> rcases b with ⟨_ | _⟩ <;> rcases c with ⟨_ | _⟩ <;>
-      cases shape <;> simp_all [allowed]⟩
-  id_comp _ := by apply edge_ext; rfl
-  comp_id _ := by apply edge_ext; exact Bool.and_true _
-  assoc _ _ _ := by apply edge_ext; exact Bool.and_assoc _ _ _
+def F {M N : Type u} [Monoid M] [Monoid N] (f : M →* N) : Ob M ⥤ Ob N where
+  obj _ := .star
+  map := f
+  map_id _ := f.map_one
+  map_comp x y := f.map_mul y x
 
-private instance (a b : Point.{u} .base) : Subsingleton (a ⟶ b) := by
-  constructor
-  intro f g
-  apply edge_ext
-  have hf := f.valid
-  have hg := g.valid
-  rcases a with ⟨_ | _⟩ <;> rcases b with ⟨_ | _⟩ <;> simp_all [allowed]
+abbrev p := F (MonoidHom.fst B.{u} B.{u})
+abbrev q := F ((MonoidHom.fst B.{u} B.{u}).comp S.{u}.subtype)
 
-private def projection (shape : Shape) : Point.{u} shape ⥤ Point.{u} .base where
-  obj a := ⟨a.upper⟩
-  map {a b} f := ⟨true, by
-    have hf := f.valid
-    rcases a with ⟨_ | _⟩ <;> rcases b with ⟨_ | _⟩ <;> simp_all [allowed]⟩
-  map_id _ := Subsingleton.elim _ _
-  map_comp _ _ := Subsingleton.elim _ _
-
-private def inclusion : Point.{u} .small ⥤ Point.{u} .large where
-  obj a := ⟨a.upper⟩
-  map {a b} f := ⟨f.tag, by
-    have hf := f.valid
-    rcases a with ⟨_ | _⟩ <;> rcases b with ⟨_ | _⟩ <;> simp_all [allowed]⟩
-  map_id _ := by apply edge_ext; rfl
-  map_comp _ _ := by apply edge_ext; rfl
-
-private def collapseTag (a b t : Bool) : Bool := if !a && b then false else t
-
-private def collapse : Point.{u} .large ⥤ Point.{u} .small where
-  obj a := ⟨a.upper⟩
-  map {a b} f := ⟨collapseTag a.upper b.upper f.tag, by
-    have hf := f.valid
-    rcases a with ⟨_ | _⟩ <;> rcases b with ⟨_ | _⟩ <;> simp_all [allowed, collapseTag]⟩
-  map_id a := by
-    apply edge_ext
-    rcases a with ⟨_ | _⟩ <;> rfl
-  map_comp {a b c} f g := by
-    have hf := f.valid
-    have hg := g.valid
-    apply edge_ext
-    change collapseTag a.upper c.upper (f.tag && g.tag) =
-      (collapseTag a.upper b.upper f.tag && collapseTag b.upper c.upper g.tag)
-    rcases a with ⟨_ | _⟩ <;> rcases b with ⟨_ | _⟩ <;> rcases c with ⟨_ | _⟩ <;>
-      simp_all [allowed, collapseTag]
-
-private def baseArrow : (⟨false⟩ : Point.{u} .base) ⟶ ⟨true⟩ := ⟨true, rfl⟩
-
-private def largeArrow : (⟨false⟩ : Point.{u} .large) ⟶ ⟨true⟩ := ⟨true, trivial⟩
-
-private theorem lift_of_thin {shape : Shape} {a b : Point.{u} shape}
-    (f : (projection shape).obj a ⟶ (projection shape).obj b) (g : a ⟶ b) :
-    (projection shape).IsHomLift f g := by
-  obtain rfl : f = (projection shape).map g := Subsingleton.elim _ _
-  infer_instance
-
-private theorem largeArrow_cartesian :
-    (projection .large).IsStronglyCartesian baseArrow.{u} largeArrow.{u} where
-  toIsHomLift := lift_of_thin _ _
-  universal_property' := by
-    intro a g f _
-    rcases a with ⟨_ | _⟩
-    · let lift : (⟨false⟩ : Point.{u} .large) ⟶ ⟨false⟩ := ⟨f.tag, trivial⟩
-      refine ⟨lift, ⟨lift_of_thin _ _, ?_⟩, ?_⟩
-      · apply edge_ext
-        exact Bool.and_true _
-      · intro other h
-        apply edge_ext
-        have htag := congrArg Edge.tag h.2
-        change (other.tag && true) = f.tag at htag
-        exact (Bool.and_true _).symm.trans htag
-    · exact False.elim g.valid
-
-private theorem identity_cartesian (a : Point.{u} .large) :
-    (projection .large).IsStronglyCartesian (𝟙 ((projection .large).obj a)) (𝟙 a) := by
-  infer_instance
-
-private theorem large_fibered : (projection.{u} .large).IsFibered := by
+lemma p_fibered : p.{u}.IsFibered := by
   apply Functor.IsFibered.of_exists_isStronglyCartesian
   intro a R f
-  rcases a with ⟨_ | _⟩ <;> rcases R with ⟨_ | _⟩
-  · obtain rfl : f = 𝟙 _ := Subsingleton.elim _ _
-    exact ⟨_, 𝟙 _, identity_cartesian _⟩
-  · exact False.elim f.valid
-  · obtain rfl : f = baseArrow := Subsingleton.elim _ _
-    exact ⟨_, largeArrow, largeArrow_cartesian⟩
-  · obtain rfl : f = 𝟙 _ := Subsingleton.elim _ _
-    exact ⟨_, 𝟙 _, identity_cartesian _⟩
+  cases a
+  cases R
+  change B at f
+  refine ⟨Ob.star, (f, 1), ?_⟩
+  refine { toIsHomLift := ?_, universal_property' := ?_ }
+  · exact Functor.IsHomLift.map (p := p) (a := Ob.star) (b := Ob.star) ((f, 1) : B × B)
+  intro a' g ψ hψ
+  cases a'
+  change B at g
+  have h : ψ.1 = f * g := (@IsHomLift.eq_of_isHomLift _ _ _ _ p Ob.star Ob.star (f * g : B) ψ hψ).symm
+  refine ⟨(g, ψ.2), ⟨?_, ?_⟩, ?_⟩
+  · exact Functor.IsHomLift.map (p := p) (a := Ob.star) (b := Ob.star) ((g, ψ.2) : B × B)
+  · change (f * g, 1 * ψ.2) = ψ
+    rw [one_mul, ← h]
+    exact Prod.ext rfl rfl
+  · intro y hy
+    haveI := hy.1
+    have hy1 : y.1 = g := (@IsHomLift.eq_of_isHomLift _ _ _ _ p Ob.star Ob.star g y hy.1).symm
+    have hy2 := congrArg Prod.snd hy.2
+    change 1 * y.2 = ψ.2 at hy2
+    simp only [one_mul] at hy2
+    exact Prod.ext hy1 hy2
 
-private theorem small_not_fibered : ¬ (projection.{u} .small).IsFibered := by
+lemma q_not_fibered : ¬ q.{u}.IsFibered := by
   intro h
-  obtain ⟨a, f, hf⟩ := Functor.IsPreFibered.exists_isCartesian'
-    (p := projection .small) (a := ⟨true⟩) baseArrow
-  rcases a with ⟨_ | _⟩
-  · let zero : (⟨false⟩ : Point.{u} .small) ⟶ ⟨false⟩ := ⟨false, trivial⟩
-    have equal : zero ≫ f = 𝟙 _ ≫ f := by
-      apply edge_ext
-      have ht : f.tag = false := f.valid
-      change (false && f.tag) = (true && f.tag)
-      simp [ht]
-    have hz := @Functor.IsCartesian.ext _ _ _ _ (projection .small) _ _ _ _
-      baseArrow f hf _ zero (𝟙 _) (lift_of_thin _ _) (lift_of_thin _ _) equal
-    exact Bool.false_ne_true (congrArg Edge.tag hz)
-  · have hLift := @Functor.IsCartesian.toIsHomLift _ _ _ _ (projection .small)
-      _ _ _ _ baseArrow f hf
-    have hdom := @IsHomLift.domain_eq _ _ _ _ (projection .small) _ _ _ _ baseArrow f hLift
-    exact Bool.false_ne_true (congrArg Point.upper hdom).symm
+  obtain ⟨b, φ, hc⟩ := Functor.IsPreFibered.exists_isCartesian' (p := q)
+    (a := Ob.star) (R := Ob.star) (0 : B)
+  cases b
+  have hf : (φ : S).val.1 = 0 :=
+    (IsHomLift.eq_of_isHomLift q (0 : B) φ).symm
+  have hs : (φ : S).val.2 = 0 := by
+    have hp := (φ : S).property
+    change (φ : S).val.1 * (φ : S).val.2 = (φ : S).val.2 at hp
+    rw [hf, zero_mul] at hp
+    exact hp.symm
+  let z : S := ⟨(1, 0), by change (1 : B) * 0 = 0; simp⟩
+  have hz : q.IsHomLift (𝟙 (Ob.star : Ob B)) z := Functor.IsHomLift.map (p := q) (a := Ob.star) (b := Ob.star) z
+  have hi : q.IsHomLift (𝟙 (Ob.star : Ob B)) (𝟙 (Ob.star : Ob S)) :=
+    Functor.IsHomLift.map (p := q) (a := Ob.star) (b := Ob.star) (1 : S)
+  have he : (z : (Ob.star : Ob S) ⟶ Ob.star) ≫ φ = 𝟙 _ ≫ φ := by
+    apply Subtype.ext
+    change ((φ : S).val.1 * 1, (φ : S).val.2 * 0) =
+      ((φ : S).val.1 * 1, (φ : S).val.2 * 1)
+    simp [hs]
+  have e := Functor.IsCartesian.ext q (R := Ob.star) (S := Ob.star) (a := Ob.star) (b := Ob.star) (a' := Ob.star) (0 : B) φ z (𝟙 (Ob.star : Ob S)) he
+  have en := congrArg (fun x : S => x.val.2) e
+  change (0 : B) = 1 at en
+  have e0 : (0 : Fin 2) = 1 := congrArg ULift.down en
+  exact (by decide : (0 : Fin 2) ≠ 1) e0
 
-private def base : Cat.{u, u} := Cat.of (Point.{u} .base)
+abbrev C := Cat.of (Ob B.{u})
+def X : Over C.{u} := Over.mk p.toCatHom
+def Y : Over C.{u} := Over.mk q.toCatHom
 
-private def small : Over base.{u} := Over.mk (projection .small).toCatHom
+def i : Y.{u} ⟶ X.{u} := Over.homMk (F S.subtype).toCatHom (by rfl)
+def r : X.{u} ⟶ Y.{u} := Over.homMk (F collapse).toCatHom (by rfl)
 
-private def large : Over base.{u} := Over.mk (projection .large).toCatHom
+lemma ir : i.{u} ≫ r.{u} = 𝟙 Y.{u} := by
+  apply Over.OverMorphism.ext
+  apply Cat.ext
+  change F S.subtype ⋙ F collapse = 𝟭 (Ob S)
+  refine CategoryTheory.Functor.ext (fun x => ?_) ?_
+  · cases x
+    rfl
+  · intro x y f
+    cases x
+    cases y
+    simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+    apply Subtype.ext
+    exact Prod.ext rfl (f : S).property
 
-private def small_retract : Retract small.{u} large.{u} where
-  i := Over.homMk inclusion.toCatHom (by rfl)
-  r := Over.homMk collapse.toCatHom (by rfl)
-  retract := by
-    apply Over.OverMorphism.ext
-    apply Cat.ext
-    change inclusion ⋙ collapse = 𝟭 _
-    refine CategoryTheory.Functor.hext (fun _ => rfl) ?_
-    intro a b f
-    change HEq (collapse.map (inclusion.map f)) f
-    apply heq_of_eq
-    apply edge_ext
-    change collapseTag a.upper b.upper f.tag = f.tag
-    have hf := f.valid
-    rcases a with ⟨_ | _⟩ <;> rcases b with ⟨_ | _⟩ <;> simp_all [allowed, collapseTag]
-
-private theorem fibrant_of_retract {D : Type u} [Category D] [ModelCategory D]
-    {X Y : D} (r : Retract X Y) (hY : IsFibrant Y) : IsFibrant X := by
-  change Fibration (Limits.terminal.from X)
-  rw [fibration_iff]
-  have hr : RetractArrow (Limits.terminal.from X) (Limits.terminal.from Y) :=
-    { i := Arrow.homMk r.i (𝟙 _) (Limits.terminalIsTerminal.hom_ext _ _)
-      r := Arrow.homMk r.r (𝟙 _) (Limits.terminalIsTerminal.hom_ext _ _)
-      retract := by
-        apply Arrow.hom_ext
-        · exact r.retract
-        · exact Category.comp_id _ }
-  exact (fibrations D).of_retract hr ((fibration_iff _).1 hY)
-
-end FiberedRetract
-
-open FiberedRetract in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_376110.main) := by
+lemma noModel : ¬ (∀ C : Cat.{u,u}, ∃ M : ModelCategory (Over C),
+      letI := M
+      ∀ X : Over C, X.hom.toFunctor.IsFibered ↔ IsFibrant X) := by
   intro h
-  obtain ⟨M, hM⟩ := h base
+  obtain ⟨M, hM⟩ := h C.{u}
   letI := M
-  have hLarge : IsFibrant large := (hM large).1 large_fibered
-  have hSmall : IsFibrant small := fibrant_of_retract small_retract hLarge
-  exact small_not_fibered ((hM small).2 hSmall)
+  have hX : IsFibrant X.{u} := (hM X).mp p_fibered
+  have hr : RetractArrow (terminal.from Y.{u}) (terminal.from X.{u}) :=
+    { i := Arrow.homMk' i (𝟙 _) (terminal.hom_ext _ _)
+      r := Arrow.homMk' r (𝟙 _) (terminal.hom_ext _ _)
+      retract := by ext <;> simp [ir] }
+  have hY : IsFibrant Y.{u} := ⟨MorphismProperty.of_retract hr hX.mem⟩
+  exact q_not_fibered ((hM Y).mpr hY)
+
+end OMA.P_mo_376110
+
+open OMA.P_mo_376110
+
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_376110.main) := noModel
