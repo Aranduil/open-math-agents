@@ -9,9 +9,7 @@ private theorem split (n : ℕ) : S (n+2) = (S (n+1)).image (3*·) ∪ (range (n
   | zero => decide
   | succ n ih =>
     have h : range (n+3) = range (n+2) ∪ (range (n+2)).image Nat.succ := by
-      ext x
-      cases x <;> simp
-      omega
+      ext (_ | x) <;> simp; omega
     rw [S, h, image_union, image_image]
     conv_lhs => lhs; rw [ih]
     simp only [S, image_union, image_image, Function.comp_def, mul_left_comm 2 3, pow_succ' (2:ℕ)]
@@ -31,10 +29,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a000392.main := by
   induction n with
   | zero => decide
   | succ n ih =>
-    have d : Disjoint ((S (n+1)).image (3*·)) ((range (n+2)).image (fun i => (2:ℕ)^i)) := by
-      simp only [disjoint_left, mem_image]
+    rw [split, sum_union, sum_image (fun _ _ _ _ h => by omega),
+      sum_image (Nat.pow_right_injective (by decide : 2 ≤ 2)).injOn, ← mul_sum]
+    · rw [Nat.stirlingSecond_succ_succ, row2, ih (by omega)]
+    · simp only [disjoint_left, mem_image]
       rintro _ ⟨a,_,rfl⟩ ⟨i,_,e⟩
       exact (by decide : ¬ 3 ∣ 2) (Nat.prime_three.dvd_of_dvd_pow (e.symm ▸ dvd_mul_right 3 a))
-    rw [split, sum_union d, sum_image (fun a _ b _ h => by omega),
-      sum_image (fun a _ b _ h => Nat.pow_right_injective (by decide) h), ← mul_sum]
-    rw [Nat.stirlingSecond_succ_succ, row2, ih (by omega)]

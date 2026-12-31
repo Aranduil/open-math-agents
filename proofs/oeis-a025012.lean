@@ -17,6 +17,9 @@ theorem ws (n : ℕ) (z : ℤ) : w n (-z) = w n z := by
     simp only [w, hp, hm, ih z]
     ac_rfl
 
+theorem w_abs (n : ℕ) (z : ℤ) : w n |z| = w n z := by
+  rcases abs_choice z with h | h <;> simp [h, ws]
+
 theorem wa (n : ℕ) : Antitone (fun d : ℕ => w n d) := by
   induction n with
   | zero =>
@@ -25,19 +28,11 @@ theorem wa (n : ℕ) : Antitone (fun d : ℕ => w n d) := by
     split_ifs <;> omega
   | succ n ih =>
     refine antitone_nat_of_succ_le fun d => ?_
-    have h : w n (d + 4) ≤ w n (d - 3) := by
-      by_cases hd : 3 ≤ d
-      · simpa [Nat.cast_sub hd] using ih (a := d - 3) (b := d + 4) (by omega)
-      · simpa only [Nat.cast_add, Nat.cast_ofNat, show ((3 - d : ℕ) : ℤ) = -(d - 3) by omega, ws] using
-          ih (a := 3 - d) (b := d + 4) (by omega)
+    have h := ih (a := ((d : ℤ) - 3).natAbs) (b := d+4) (by omega)
+    simp [w_abs] at h
     simp only [w, Nat.cast_succ, sub_eq_add_neg, add_assoc] at *
     norm_num at h ⊢
     omega
-
-theorem wm (n : ℕ) (z : ℤ) : w n z ≤ w n 0 := by
-  by_cases hz : 0 ≤ z
-  · simpa only [Nat.cast_zero, Int.toNat_of_nonneg hz] using wa n (Nat.zero_le z.toNat)
-  · simpa only [Nat.cast_zero, Int.toNat_of_nonneg (by omega : 0 ≤ -z), ws] using wa n (Nat.zero_le (-z).toNat)
 
 noncomputable def zc (p : ℕ[X]) (z : ℤ) : ℕ := if 0 ≤ z then p.coeff z.toNat else 0
 
@@ -70,7 +65,7 @@ theorem ae (n : ℕ) : (OMA.S_oeis_a025012.a n : ℤ) = (p ^ n).coeff (3 * n) :=
   congr 1
   refine le_antisymm (Finset.sup_le fun k _ => ?_) (Finset.le_sup (Finset.mem_range.2 (by omega)))
   rw [h, h]
-  simpa using wm n _
+  simpa [w_abs] using wa n (Nat.zero_le ((k : ℤ)-3*n).natAbs)
 
 noncomputable def q (n : ℤ) : ℤ[X] :=
     C (-9*n^2+9*n-2) * (1 - X^36) +
