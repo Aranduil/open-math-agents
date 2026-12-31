@@ -21,7 +21,7 @@ private theorem mirror {n d : ℕ} (hn : 0 < n) (hd : d ∣ n) :
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a001227.main := by
   intro n hn
-  have hn0 : 0<n := by omega
+  have hn0 : 0<n := hn
   let L := n.divisors.filter fun d=>d^2<2*n
   let S := n.divisors.filter fun d=>2*d^2<n
   let D := S.filter fun d=>2*d ∣ n
@@ -29,7 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a001227.main := by
   have a : A082647 n+(L.filter Even).card=L.card := by
     have h := card_filter_add_card_filter_not (s:=L) Even
     have e : L.filter (fun d=>¬ Even d) = (n.divisors.filter fun d=>Odd d ∧ d^2<2*n) := by
-      ext d; simp [L, Nat.not_even_iff_odd, and_left_comm, and_assoc, and_comm]
+      ext d; simp [L, Nat.not_even_iff_odd] <;> tauto
     rw [e] at h
     unfold A082647
     omega
@@ -37,13 +37,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a001227.main := by
     have h := card_filter_add_card_filter_not (s:=L) (fun d=>2*d^2<n)
     have e : L.filter (fun d=>2*d^2<n)=S := by
       ext d
-      by_cases hd : d ∈ n.divisors
-      · simp [L, S, hd]
-        omega
-      · simp [L, S, hd]
+      simp [L, S] <;> omega
     have f : L.filter (fun d=>¬ 2*d^2<n)=n.divisors.filter (fun d=>n≤2*d^2 ∧ d^2<2*n) := by
       ext d
-      simp [L, and_left_comm, and_assoc, and_comm]
+      simp [L] <;> tauto
     rw [e,f] at h
     exact h
   have c : D.card+C.card=S.card := card_filter_add_card_filter_not _
@@ -84,15 +81,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a001227.main := by
   have g : A082647 n+A131576 n=A001227 n := by
     unfold A001227 A082647 A131576
     have h := card_filter_add_card_filter_not (s:=n.divisors.filter Odd) (fun d=>d^2<2*n)
-    rw [filter_filter,filter_filter] at h
+    simp only [filter_filter] at h
     have eq : n.divisors.filter (fun d=>Odd d ∧ ¬ d^2<2*n) =
         n.divisors.filter (fun d=>Odd d ∧ 2*n<d^2) := by
       ext d
       by_cases ho : Odd d
-      · have hp : Odd (d ^ 2) := ho.pow
-        have hne : d ^ 2 ≠ 2 * n := fun h =>
-          (Nat.not_even_iff_odd.mpr (h ▸ hp)) ⟨n, by ring⟩
-        have hlt : ¬ d ^ 2 < 2 * n ↔ 2 * n < d ^ 2 := by omega
+      · have hlt : ¬ d ^ 2 < 2 * n ↔ 2 * n < d ^ 2 := by
+          have := Nat.odd_iff.mp (ho.pow (n := 2))
+          omega
         simp only [mem_filter, ho, true_and, hlt]
       · simp [ho]
     rw [eq] at h
