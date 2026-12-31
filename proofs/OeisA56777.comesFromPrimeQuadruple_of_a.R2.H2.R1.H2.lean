@@ -1,234 +1,157 @@
 import OMAReductions.R_OeisA56777_comesFromPrimeQuadruple_of_a_R2_H2_R1
-import Mathlib.Tactic
+import Mathlib
 
-/-! An odd squarefree product of three primes cannot have a fourth-power
-partner satisfying the prescribed gap, totient, and divisor-sum equations. -/
+/-!
+Write a ≤ c and b ≤ c for the other two factors of the squarefree endpoint.
+The first two symmetric sums force P = p²+p+1 to divide
+(a+b)² - (a+b) - ab + p+q-1. The quotient is even by parity.
+Bounding a+b by 7p/5 puts the numerator strictly between 0 and 2P.
+-/
 
-open Nat ArithmeticFunction
-open scoped ArithmeticFunction.sigma
+namespace Moments56777H
 
-namespace A056777FourthPower
-private theorem odd_prime_ge_three {p : ℕ} (hp : p.Prime) (ho : Odd p) : 3 ≤ p := by
-  have := hp.two_le
-  have := Nat.odd_iff.mp ho
-  omega
+private theorem size_bound (p q a b c : ℤ)
+    (hp : 23 ≤ p) (hqp : 2*q < p) (hq : 11 ≤ q)
+    (ha : 1 ≤ a) (hb : 1 ≤ b) (hac : a ≤ c) (hbc : b ≤ c)
+    (hL : 2*(a+b+c)=(p^2+p+1)*(q+1)+2*p^3)
+    (hM : a*b+a*c+b*c+1=p^3*(p+q-1)+(a+b+c)) :
+    5*(a+b) ≤ 7*p := by
+  have hp₀ : 0 < p := by omega
+  have hq₀ : 0 < q := by omega
+  have hc₀ : 0 < c := by omega
+  have hL' : 2*p^3+p^2*q ≤ 2*(a+b+c) := by
+    nlinarith only [hL, show 0 ≤ p*q+p+q+1+p^2 by positivity]
+  have hM' : 4*(a+b)*c ≤ 5*p*(a+b+c) := by
+    have cmp : 8*p^3*(p+q-1) ≤ (5*p-4)*(2*p^3+p^2*q) := by
+      have key : 0 ≤ 2*p^2-3*p*q-4*q := by
+        nlinarith only [mul_nonneg hp₀.le (show 0 ≤ p-2*q by omega),
+          mul_nonneg (show 0 ≤ p-4 by omega) hq₀.le]
+      nlinarith only [mul_nonneg (sq_nonneg p) key]
+    nlinarith only [cmp, mul_le_mul_of_nonneg_left hL' (show 0 ≤ 5*p-4 by omega),
+      hM, show 0 ≤ a*b by positivity]
+  have rough : a+b ≤ 4*p := by
+    by_contra! hn
+    nlinarith only [hM',mul_le_mul_of_nonneg_left (show a+b+c ≤ 3*c by omega) hp₀.le,
+      mul_lt_mul_of_pos_right hn hc₀, mul_pos hp₀ hc₀]
+  have wide : 100*p ≤ 3*c := by
+    have h := pow_le_pow_left₀ (by decide : (0:ℤ) ≤ 23) hp 2
+    nlinarith only [mul_le_mul_of_nonneg_right h hp₀.le, hL',
+      show 0 ≤ p^2*q by positivity, hac, hbc, hp₀]
+  by_contra! hn
+  nlinarith only [hM',mul_lt_mul_of_pos_right hn hc₀, mul_le_mul_of_nonneg_left rough hp₀.le,
+    mul_le_mul_of_nonneg_left wide hp₀.le]
 
-private theorem triple_formulas {a b c : ℕ} (ha : a.Prime) (hb : b.Prime) (hc : c.Prime)
-    (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
-    ((a*b*c).totient : ℚ) = ((a:ℚ)-1)*(b-1)*(c-1) ∧
-    (σ 1 (a*b*c) : ℚ) = ((a:ℚ)+1)*(b+1)*(c+1) := by
-  have h₁ := (Nat.coprime_primes ha hb).mpr hab
-  have h₂ := ((Nat.coprime_primes ha hc).mpr hac).mul_left ((Nat.coprime_primes hb hc).mpr hbc)
-  have sigma_prime {p : ℕ} (hp : p.Prime) : σ 1 p = p+1 := by
-    simpa using sigma_one_apply_prime_pow (i:=1) hp
-  rw [Nat.totient_mul h₂, Nat.totient_mul h₁, Nat.totient_prime ha, Nat.totient_prime hb,
-    Nat.totient_prime hc, isMultiplicative_sigma.map_mul_of_coprime h₂,
-    isMultiplicative_sigma.map_mul_of_coprime h₁, sigma_prime ha, sigma_prime hb, sigma_prime hc]
-  push_cast [ha.one_lt.le, hb.one_lt.le, hc.one_lt.le]
-  exact ⟨rfl, rfl⟩
-
-
-private theorem fourth_power_cubic_core (r s a b c δ : ℤ)
-    (hr : 23≤r) (hs : 11 ≤ s) (hrs : 2*s<r) (hso : s%2=1)
-    (ha : 3≤a) (hab : a+2≤b) (hbc : b≤c) (hao : a%2=1) (hbo : b%2=1)
-    (hgap₁ : -12≤δ) (hgap₂ : δ≤12)
-    (hprod : a*b*c=r^4*s+δ)
-    (hsum : 2*(a+b+c)=(r^2+r+1)*(s+1)+2*r^3)
-    (hpair : a*b+a*c+b*c+1=r^3*(r+s-1)+(a+b+c)) : False := by
-  let L := a+b+c
-  let z := a+b
-  let w := a*b
-  have hL : 0<L := by dsimp [L]; omega
-  have hz : 8≤z := by dsimp [z]; omega
-  have hz0 : 0≤z := by omega
-  have hw0 : 0≤w := mul_nonneg (by omega : 0≤a) (by omega : 0≤b)
-  have hzEven : z%2=0 := by dsimp [z]; omega
-  have hwOdd : w%2=1 := by dsimp [w]; rw [Int.mul_emod,hao,hbo]; decide
-  have hr2 : 529≤r^2 := by
-    have hh := pow_le_pow_left₀ (by decide : (0:ℤ)≤23) hr 2
-    norm_num at hh
-    exact hh
-  change 2*L=(r^2+r+1)*(s+1)+2*r^3 at hsum
-  have hLlow : r^3≤L := by
-    have h := mul_nonneg (show 0≤r^2+r+1 by nlinarith only [sq_nonneg r,hr]) (show 0 ≤ s+1 by omega)
-    nlinarith only [hsum,h]
-  have hLhigh : 3*L≤4*r^3 := by
-    have h := mul_le_mul_of_nonneg_right (show 2*(s+1)≤r+1 by omega)
-      (show 0≤r^2+r+1 by nlinarith only [sq_nonneg r,hr])
-    have h₁ := mul_nonneg (show 0≤r-23 by omega) (show 0≤r^2 by positivity)
-    have h₂ := mul_nonneg (show 0≤r-23 by omega) (show 0≤r by omega)
-    nlinarith only [h,h₁,h₂,hr,hsum]
-  have hsl : 4*(s+1)≤L := by
-    have h := mul_nonneg (show 0≤r^2+r+1-8 by nlinarith only [sq_nonneg r,hr]) (show 0 ≤ s+1 by omega)
-    nlinarith only [hsum,h,show 0≤r^3 by positivity]
-  have hVL : r^3*(r+s-1)=(2*r-2)*L-r^4+s+1 := by
-    linear_combination -(r-1)*hsum
-  have hbound : 4*(r^3*(r+s-1))≤(8*r-7)*L := by
-    nlinarith only [hVL,hsl,show 0≤r^4 by positivity]
-  have hT : 4*(a*b+a*c+b*c)<(8*r-3)*L := by nlinarith only [hbound,hpair]
-  have hzc : L*z≤3*(a*b+a*c+b*c) := by
-    have hh := mul_nonneg (show 0≤3*c-L by dsimp [L]; omega) hz0
-    dsimp [L,z,w] at hh hw0 ⊢
-    nlinarith only [hh,hw0]
-  have hzpre : z≤6*r := by
-    have h₁ := mul_lt_mul_of_pos_left hT (by decide : (0:ℤ)<3)
-    have h₂ := mul_le_mul_of_nonneg_left hzc (by decide : (0:ℤ)≤4)
-    have hm : (4*z)*L < (24*r)*L := by nlinarith only [h₁,h₂,hL]
-    have hh := lt_of_mul_lt_mul_right hm hL.le
+private theorem obstruction (p q a b c : ℤ)
+    (hp : 23 ≤ p) (hqp : 2*q < p) (hq : 11 ≤ q)
+    (ha : 1 ≤ a) (hb : 1 ≤ b) (hac : a ≤ c) (hbc : b ≤ c)
+    (hoa : Odd a) (hob : Odd b) (hop : Odd p) (hoq : Odd q)
+    (hL : 2*(a+b+c)=(p^2+p+1)*(q+1)+2*p^3)
+    (hM : a*b+a*c+b*c+1=p^3*(p+q-1)+(a+b+c)) : False := by
+  have bound := size_bound p q a b c hp hqp hq ha hb hac hbc hL hM
+  obtain ⟨t,ht⟩ := hoq
+  let x := p+t
+  let y := (p-1)*(p+q-1)+x
+  let P := p^2+p+1
+  let u := (a+b)*x-y
+  have hP : 0 < P := by unfold P; nlinarith
+  have hx : a+b+c = P*x+1 := by
+    unfold P x
+    rw [ht] at hL
+    linarith only [hL]
+  have h : P*u = (a+b)^2-(a+b)-a*b+p+q-1 := by
+    unfold u y
+    have hpe : P*(p-1) = p^3-1 := by unfold P; ring
+    linear_combination hM - (a+b-1)*hx - (p+q-1)*hpe
+  have lo : 0 < P*u := by
+    rw [h]
+    nlinarith only [show 0 ≤ (a-1)*a by exact mul_nonneg (by omega) (by omega),
+      show 0 ≤ (b-1)*b by exact mul_nonneg (by omega) (by omega),
+      show 0 ≤ a*b by positivity, hp, hq]
+  have hi : P*u < P*2 := by
+    rw [h]
+    unfold P
+    nlinarith only [pow_le_pow_left₀ (by omega : 0 ≤ 5*(a+b)) bound 2, sq_nonneg p,
+      show 0 ≤ a*b by positivity, ha, hb, hqp, hp]
+  have hu : u = 1 := by
+    have h₁ := pos_of_mul_pos_right lo hP.le
+    have h₂ := lt_of_mul_lt_mul_left hi hP.le
     omega
-  have heq : L*(z-1)=r^3*(r+s-1)+z^2-w-1 := by
-    dsimp [L,z,w] at hpair ⊢
-    linear_combination hpair
-  have hzsmall : 3*z≤4*r := by
-    have hSq := pow_le_pow_left₀ hz0 hzpre 2
-    have h₁ := mul_le_mul_of_nonneg_left hLhigh (show 0≤r by omega)
-    have h₂ := mul_le_mul_of_nonneg_left hLlow (show 0≤r by omega)
-    have h₃ := mul_le_mul_of_nonneg_right hr2 (sq_nonneg r)
-    have hs' : 12*s≤6*r^2 := by nlinarith only [hrs,mul_nonneg (show 0≤r-1 by omega) (show 0≤r by omega)]
-    have hErr : 12*(s+z^2)≤r*L := by nlinarith only [hSq,h₂,h₃,hs']
-    have hh : L*(3*z)≤L*(4*r) := by nlinarith only [hL,heq,hVL,h₁,hErr,hw0]
-    exact le_of_mul_le_mul_left hh hL
-  have hzlarge : r+1≤z := by
-    have hrvl : (r-1)*L<r^3*(r+s-1) := by
-      have hh := mul_pos (show 0<r^3 by positivity) (show 0 < s-1 by omega)
-      nlinarith only [hVL,(mul_nonneg (show 0≤r^2+r+1 by positivity) (show 0 ≤ s+1 by omega)),
-        hsum, hh,show 0 ≤ s+1 by omega]
-    have hw : 4*w≤z^2 := by dsimp [w,z]; nlinarith only [sq_nonneg (a-b)]
-    have hzsq := pow_le_pow_left₀ (by decide : (0:ℤ)≤8) hz 2
-    have hmul : L*r<L*z := by nlinarith only [heq,hrvl,hw,hzsq,hw0]
-    have hh := lt_of_mul_lt_mul_left hmul hL.le
-    omega
-  let E := w-(2*r-1)*z+2*r^2-2*r+1
-  have hLW : L*w=r^4*s+δ+z*w := by dsimp [L,z,w]; linear_combination hprod
-  have hE : L*E=(z+2*r-1)*w-(2*r-1)*z^2+(2*r-1)+δ-(r-1)*(s+1) := by
-    dsimp [E]
-    linear_combination hLW-(2*r-1)*heq-(r-1)*hVL
-  have hElo : -4*L<L*E := by
-    have hSq := pow_le_pow_left₀ (by positivity : 0≤3*z) hzsmall 2
-    have hh := mul_le_mul_of_nonneg_left hSq (show 0≤2*r-1 by omega)
-    have h₁ := mul_le_mul_of_nonneg_left (show s+1≤r by omega) (show 0≤r-1 by omega)
-    have h₂ := mul_nonneg (show 0≤z+2*r-1 by omega) hw0
-    have h₃ := mul_nonneg (show 0≤r-23 by omega) (sq_nonneg r)
-    nlinarith only [hh,hE,hLlow,h₁,h₂,h₃,hgap₁,hr2,hr]
-  have hEhi : L*E<0 := by
-    have hw : 4*w≤z^2 := by dsimp [w,z]; nlinarith only [sq_nonneg (a-b)]
-    have hh : z+2*r-1≤2*(2*r-1) := by omega
-    have hp := mul_le_mul_of_nonneg_right hh hw0
-    have hq := mul_le_mul_of_nonneg_left hw (show 0≤2*r-1 by omega)
-    have hSq := pow_le_pow_left₀ (by decide : (0:ℤ)≤8) hz 2
-    have hm := mul_le_mul_of_nonneg_left hSq (show 0≤2*r-1 by omega)
-    have hn := mul_nonneg (show 0≤r-1 by omega) (show 0 ≤ s+1 by omega)
-    nlinarith only [hE,hp,hq,hm,hn,hgap₂,hr]
-  have hEpar : E%2=0 := by
-    have hm : ((2*r-1)*z)%2=0 := by rw [Int.mul_emod,hzEven]; simp
-    dsimp [E]
-    omega
-  have hEeq : E = -2 := by
-    have h₁ : -4 < E := lt_of_mul_lt_mul_left (by linarith : L*(-4)<L*E) hL.le
-    have h₂ : E < 0 := lt_of_mul_lt_mul_left (by simpa using hEhi : L*E<L*0) hL.le
-    omega
-  let H := 2*r-s-2*z-7
-  let R := (2*r+2)*z+6*r-2*s-4-δ
-  have hfinal : r^2*H+R=0 := by
-    have hh : L*E=-2*L := by rw [hEeq]; ring
-    dsimp [E] at hEeq
-    dsimp [H,R]
-    linear_combination hE-hh+hsum+(z+2*r-1)*hEeq
-  have hH : H%2=0 := by dsimp [H]; omega
-  have hRlo : 2*r^2<R := by
-    have hh := mul_le_mul_of_nonneg_left hzlarge (show 0≤2*r+2 by omega)
-    dsimp [R]
-    nlinarith only [hh,hrs,hgap₂,hr]
-  have hRhi : R<4*r^2 := by
-    have hh := mul_le_mul_of_nonneg_left hzsmall (show 0≤2*r+2 by omega)
-    have hp := mul_nonneg (show 0≤r-23 by omega) (show 0≤r by omega)
-    dsimp [R]
-    nlinarith only [hh,hp,hs,hgap₁,hr]
-  have h₁ : -4<H := by
-    apply lt_of_mul_lt_mul_left (a:=r^2) _ (sq_nonneg r)
-    nlinarith only [hfinal,hRhi]
-  have h₂ : H < -2 := by
-    apply lt_of_mul_lt_mul_left (a:=r^2) _ (sq_nonneg r)
-    nlinarith only [hfinal,hRlo]
-  omega
-
-private theorem no_three_distinct_vs_fourth_power {a b c r s : ℕ}
-    (ha : a.Prime) (hb : b.Prime) (hc : c.Prime) (hr : r.Prime) (hs : s.Prime)
-    (hoa : Odd a) (hob : Odd b) (hos : Odd s)
-    (hab : a<b) (hbc : b<c) (hrs : r ≠ s) (hs11 : 11 ≤ s) (hrlarge : 2*s<r)
-    (hg : a*b*c+12=r^4*s ∨ r^4*s+12=a*b*c)
-    (hphi : (a*b*c).totient+r^4*s=(r^4*s).totient+a*b*c)
-    (hsigma : σ 1 (a*b*c)+r^4*s=σ 1 (r^4*s)+a*b*c) : False := by
-  have hcop := ((Nat.coprime_primes hr hs).mpr hrs).pow_left 4
-  have hsm : σ 1 (r^4*s)=(r^4+r^3+r^2+r+1)*(s+1) := by
-    have hs' : σ 1 s=s+1 := by simpa using sigma_one_apply_prime_pow (i:=1) hs
-    rw [isMultiplicative_sigma.map_mul_of_coprime hcop,hs',sigma_one_apply_prime_pow hr]
-    simp only [Finset.sum_range_succ,Finset.sum_range_zero,pow_zero,pow_one,zero_add]
+  have hodd : Odd P := by
+    obtain ⟨v,hv⟩ := hop
+    refine ⟨2*v^2+3*v+1, ?_⟩
+    unfold P
+    rw [hv]
     ring
-  have htm : (r^4*s).totient=r^3*(r-1)*(s-1) := by
-    rw [Nat.totient_mul hcop,Nat.totient_prime_pow_succ hr 3,Nat.totient_prime hs]
-  obtain ⟨ht,hs'⟩ := triple_formulas ha hb hc hab.ne (hab.trans hbc).ne hbc.ne
-  have hphi' : ((a*b*c).totient:ℚ)+(r:ℚ)^4*s=((r^4*s).totient:ℚ)+(a:ℚ)*b*c := by exact_mod_cast hphi
-  have hsig' : (σ 1 (a*b*c):ℚ)+(r:ℚ)^4*s=(σ 1 (r^4*s):ℚ)+(a:ℚ)*b*c := by exact_mod_cast hsigma
-  rw [ht,htm] at hphi'
-  rw [hs',hsm] at hsig'
-  push_cast [hr.one_lt.le,hs.one_lt.le] at hphi' hsig'
-  have hsumQ : 2*((a:ℚ)+b+c)=((r:ℚ)^2+r+1)*((s:ℚ)+1)+2*(r:ℚ)^3 := by linear_combination hphi'+hsig'
-  have hpairQ : (a:ℚ)*b+(a:ℚ)*c+(b:ℚ)*c+1=(r:ℚ)^3*((r:ℚ)+s-1)+((a:ℚ)+b+c) := by
-    linear_combination -hphi'
-  have hsumZ : 2*((a:ℤ)+b+c)=((r:ℤ)^2+r+1)*((s:ℤ)+1)+2*(r:ℤ)^3 := by exact_mod_cast hsumQ
-  have hpairZ : (a:ℤ)*b+(a:ℤ)*c+(b:ℤ)*c+1=(r:ℤ)^3*((r:ℤ)+s-1)+((a:ℤ)+b+c) := by exact_mod_cast hpairQ
-  have hab' : (a:ℤ)+2 ≤ b := by have := Nat.odd_iff.mp hoa; have := Nat.odd_iff.mp hob; omega
-  have hh (δ : ℤ) (hl : -12≤δ) (hu : δ≤12) (hh : (a:ℤ)*b*c=(r:ℤ)^4*s+δ) : False :=
-    fourth_power_cubic_core r s a b c δ (by omega) (by exact_mod_cast hs11) (by exact_mod_cast hrlarge)
-      (by have := Nat.odd_iff.mp hos; omega) (by exact_mod_cast odd_prime_ge_three ha hoa)
-      hab' (by exact_mod_cast hbc.le) (by have := Nat.odd_iff.mp hoa; omega)
-      (by have := Nat.odd_iff.mp hob; omega) hl hu hh hsumZ hpairZ
-  rcases hg with h | h
-  · have htZ : (a:ℤ)*b*c+12=(r:ℤ)^4*s := by exact_mod_cast h
-    exact hh (-12) (by decide) (by decide) (by linear_combination htZ)
-  · have htZ : (r:ℤ)^4*s+12=(a:ℤ)*b*c := by exact_mod_cast h
-    exact hh 12 (by decide) (by decide) htZ.symm
+  rw [hu,mul_one] at h
+  obtain ⟨i,hi'⟩ := hoa
+  obtain ⟨j,hj⟩ := hob
+  obtain ⟨l,hl⟩ := hop
+  obtain ⟨w,hw⟩ := hodd
+  rw [hi',hj,hl,ht,hw] at h
+  ring_nf at h
+  omega
 
-/-- The squarefree triple branch with the remaining fourth-power partner. -/
-theorem no_squarefree_three_vs_fourth_power {n r s : ℕ} (hn : n.primeFactorsList.length=3)
-    (hns : Squarefree n) (hno : Odd n) (hr : r.Prime) (hs : s.Prime) (hrs : r ≠ s)
-    (hso : Odd s) (hs11 : 11 ≤ s) (hrlarge : 2*s<r)
-    (hg : n+12=r^4*s ∨ r^4*s+12=n)
-    (hphi : n.totient+r^4*s=(r^4*s).totient+n)
-    (hsigma : σ 1 n+r^4*s=σ 1 (r^4*s)+n) : False := by
-  have hn0 := hns.ne_zero
-  obtain ⟨a,b,c,hlist⟩ := List.length_eq_three.mp hn
-  have hsize : n=a*b*c := by simpa [hlist,mul_assoc] using (Nat.prod_primeFactorsList hn0).symm
-  have ha := Nat.prime_of_mem_primeFactorsList (n:=n) (p:=a) (by simp [hlist])
-  have hb := Nat.prime_of_mem_primeFactorsList (n:=n) (p:=b) (by simp [hlist])
-  have hc := Nat.prime_of_mem_primeFactorsList (n:=n) (p:=c) (by simp [hlist])
-  have hnodup := hns.nodup_primeFactorsList
-  rw [hlist] at hnodup
-  have hab : a ≠ b := by have := (List.nodup_cons.mp hnodup).1; simp at this; tauto
-  have hbc : b ≠ c := by have := (List.nodup_cons.mp (List.nodup_cons.mp hnodup).2).1; simpa using this
-  have hsrt := (Nat.primeFactorsList_sorted n).pairwise
-  rw [hlist] at hsrt
-  have hab' : a < b := lt_of_le_of_ne ((List.pairwise_cons.mp hsrt).1 _ (by simp)) hab
-  have hbc' : b < c := lt_of_le_of_ne ((List.pairwise_cons.mp (List.pairwise_cons.mp hsrt).2).1 _ (by simp)) hbc
-  have ⟨⟨hoa,hob⟩,_⟩ := Nat.odd_mul.mp (hsize ▸ hno) |>.imp Nat.odd_mul.mp id
-  rw [hsize] at hg hphi hsigma
-  exact no_three_distinct_vs_fourth_power ha hb hc hr hs hoa hob hso hab' hbc' hrs hs11 hrlarge hg hphi hsigma
+open scoped ArithmeticFunction.sigma
+open ArithmeticFunction
 
-/-- Exact statement of the H2.R1.H2 desk problem, with the inherited definition unfolded. -/
-theorem fourth_power_desk_solution :
-    ∀ n m : ℕ, n.primeFactorsList.length = 3 → m.primeFactorsList.length = 5 →
-    Odd n → Squarefree n → m + 12 = n →
-    n.totient + m = m.totient + n → σ 1 n + m = σ 1 m + n →
-    (∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p ≠ q ∧
-      p % 4 = 3 ∧ q % 8 = 3 ∧ 11 ≤ q ∧ 2*q < p ∧ p % 3 ≠ q % 3 ∧ p^2 < q^3 ∧
-      (p % 5 = 2 ∨ p % 5 = 3) ∧ q % 5 = 2 ∧ m = p^4*q) → False := by
-  intro n m hn _ ho hsq hg hphi hsig hshape
-  obtain ⟨p,q,hp,hq,hpq,_,hoq,hq11,hpq2,_,_,_,_,rfl⟩ := hshape
-  exact no_squarefree_three_vs_fourth_power hn hsq ho hp hq hpq
-    (Nat.odd_iff.mpr (by omega)) hq11 hpq2 (.inr hg) hphi hsig
+private theorem exclude_pair {n m : ℕ} (hl : n.primeFactorsList.length = 3)
+    (ho : Odd n) (hs : Squarefree n)
+    (hφ : n.totient + m = m.totient + n) (hσ : σ 1 n + m = σ 1 m + n)
+    (p q : ℕ) (hp : p.Prime) (hq : q.Prime) (hd : p ≠ q)
+    (hq11 : 11 ≤ q) (hsep : 2*q < p) (hm : m = p^4*q) : False := by
+  obtain ⟨a,b,c,hlist⟩ : ∃ a b c, n.primeFactorsList = [a,b,c] := by
+    generalize n.primeFactorsList = L at hl ⊢
+    match L with
+    | [a,b,c] => exact ⟨a,b,c,rfl⟩
+    | [] | [_] | [_,_] | _::_::_::_::_ => simp at hl
+  have hsort := (Nat.primeFactorsList_sorted n).pairwise
+  have hnodup := hs.nodup_primeFactorsList
+  rw [hlist] at hsort hnodup
+  simp at hsort
+  simp only [List.nodup_cons, List.mem_cons, not_or, List.not_mem_nil,
+    not_false_eq_true, List.nodup_nil, and_true] at hnodup
+  have hpri : ∀ x ∈ [a,b,c], Nat.Prime x := by
+    rw [← hlist]
+    exact fun _ hx => Nat.prime_of_mem_primeFactorsList hx
+  have ha := hpri a (by simp)
+  have hb := hpri b (by simp)
+  have hc := hpri c (by simp)
+  have hprod : a*b*c=n := by
+    simpa [hlist,mul_assoc] using Nat.prod_primeFactorsList hs.ne_zero
+  rw [← hprod] at ho hφ hσ
+  rw [hm] at hφ hσ
+  have hab := (Nat.coprime_primes ha hb).mpr hnodup.1.1
+  have habc := ((Nat.coprime_primes ha hc).mpr hnodup.1.2).mul_left
+    ((Nat.coprime_primes hb hc).mpr hnodup.2)
+  have hpq := ((Nat.coprime_primes hp hq).mpr hd).pow_left 4
+  rw [Nat.totient_mul habc, Nat.totient_mul hab, Nat.totient_mul hpq, Nat.totient_prime ha,
+    Nat.totient_prime hb, Nat.totient_prime hc, Nat.totient_prime_pow_succ hp 3,
+    Nat.totient_prime hq] at hφ
+  have sig (r : ℕ) (hr : r.Prime) : σ 1 r = r+1 := by
+    simpa using sigma_one_apply_prime_pow (i:=1) hr
+  rw [isMultiplicative_sigma.map_mul_of_coprime habc,
+    isMultiplicative_sigma.map_mul_of_coprime hab, sig a ha, sig b hb, sig c hc,
+    isMultiplicative_sigma.map_mul_of_coprime hpq, sig q hq, sigma_one_apply_prime_pow hp] at hσ
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, pow_one, pow_zero, zero_add] at hσ
+  have ha1 := ha.pos
+  have hb1 := hb.pos
+  have hc1 := hc.pos
+  have hp1 := hp.pos
+  have hq1 := hq.pos
+  zify [ha1,hb1,hc1,hp1,hq1] at hφ hσ
+  have oddZ (r : ℕ) (hr : Odd r) : Odd (r:ℤ) := by
+    obtain ⟨i,hi⟩ := hr
+    exact ⟨i,by exact_mod_cast hi⟩
+  have hod := Nat.odd_mul.mp (Nat.odd_mul.mp ho).1
+  refine obstruction p q a b c (by omega) (by omega) (by omega) (by omega) (by omega)
+    (by exact_mod_cast hsort.1.2) (by exact_mod_cast hsort.2)
+    (oddZ a hod.1) (oddZ b hod.2) (oddZ p (hp.odd_of_ne_two (by omega)))
+    (oddZ q (hq.odd_of_ne_two (by omega))) ?_ ?_
+  · linarith only [hφ,hσ]
+  · linarith only [hφ]
 
-end A056777FourthPower
+end Moments56777H
 
-theorem OMA.solution : OMA.R_OeisA56777_comesFromPrimeQuadruple_of_a_R2_H2_R1.H2 :=
-  A056777FourthPower.fourth_power_desk_solution
+theorem OMA.solution : OMA.R_OeisA56777_comesFromPrimeQuadruple_of_a_R2_H2_R1.H2 := by
+  rintro n m hl _ ho hs _ hφ hσ ⟨p,q,hp,hq,hd,_,_,hq11,hsep,_,_,_,_,hm⟩
+  exact Moments56777H.exclude_pair hl ho hs hφ hσ p q hp hq hd hq11 hsep hm
