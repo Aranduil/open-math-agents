@@ -1,18 +1,13 @@
 import OMAReductions.R_Erdos810_erdos_810_R2
-import Mathlib
 
 open Filter
 
 theorem OMA.solution : OMA.R_Erdos810_erdos_810_R2.H1 := by
   rintro ⟨m, hm⟩
-  have hm1_pos : (0 : ℝ) < (m : ℝ) + 1 := by positivity
   refine ⟨1 / ((m : ℝ) + 1), by positivity, ?_⟩
-  filter_upwards [hm] with n ⟨G, color, hbound, hcol⟩
+  filter_upwards [hm] with n ⟨G, color, hcard, hcol⟩
   refine ⟨G, color, ?_, hcol⟩
-  have hreal : (n : ℝ) ^ 2 ≤ ((m : ℝ) + 1) * (G.edgeSet.ncard : ℝ) := by
-    have h1 : ((n ^ 2 : ℕ) : ℝ) ≤ (((m + 1) * G.edgeSet.ncard : ℕ) : ℝ) := by
-      exact_mod_cast hbound
-    push_cast at h1
-    exact h1
-  rw [one_div_mul_eq_div, div_le_iff₀ hm1_pos]
+  have hcast : (n : ℝ) ^ 2 ≤ ((m : ℝ) + 1) * (G.edgeSet.ncard : ℝ) := by
+    exact_mod_cast hcard
+  rw [one_div, inv_mul_le_iff₀ (by positivity)]
   linarith
