@@ -1,397 +1,342 @@
 import OMAReductions.R_mo_406469_R1
-import Mathlib
 
+/-!
+# Total walk weight identity for `mo-406469` (`R1.H2`)
 
-namespace MO406469Aux
+Proves by structural induction on remaining steps `r` that `(totals N kinetic r t p visited marbles).1`
+equals the sum of `sufWeight` over all self-avoiding continuations of length `r` from `(p, visited)`.
+Specializing to `t = 0`, `p = (0, 0)`, `visited = {(0, 0)}`, `marbles = ∅` yields `H2`.
+-/
 
+-- Step mo-406469.R1.H2: hypothesis H2 of reduction mo-406469.R1
+-- Credit: @Matrikzin
+
+open scoped BigOperators
 open OMA.S_mo_406469
 
-theorem displacement_injective : Function.Injective displacement := by decide
+private lemma displacement_injective : Function.Injective displacement := by
+  intro a b h
+  fin_cases a <;> fin_cases b <;> simp [displacement] at h ⊢
 
-theorem sum_options (p : Point) (vis : Finset Point) (h : Point → ℚ) :
-    ∑ v ∈ options p vis, h v =
-      ∑ j : Fin 4, if p + displacement j ∈ vis then 0 else h (p + displacement j) := by
-  unfold options
-  rw [Finset.sdiff_eq_filter, Finset.filter_image, Finset.sum_image, Finset.sum_filter]
-  · refine Finset.sum_congr rfl fun j _ => ?_
-    by_cases hj : p + displacement j ∈ vis <;> simp [hj]
-  · intro a _ b _ hab
-    exact displacement_injective (add_left_cancel hab)
+private lemma position_zero {n : ℕ} (w : Fin n → Fin 4) : position w 0 = (0, 0) := by
+  simp [position]; rfl
 
-def sn {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) : Fin (m + 1) → Fin 4 :=
-  fun i => if h : i.val < m then w ⟨i.val, h⟩ else j
-
-theorem sn_castSucc {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) (i : Fin m) :
-    sn w j i.castSucc = w i := by
-  simp [sn]
-
-theorem sn_last {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) : sn w j (Fin.last m) = j := by
-  simp [sn]
-
-def snEquiv (m : ℕ) : (Fin m → Fin 4) × Fin 4 ≃ (Fin (m + 1) → Fin 4) where
-  toFun x := sn x.1 x.2
-  invFun f := (fun i => f i.castSucc, f (Fin.last m))
-  left_inv x := by
-    rcases x with ⟨w, j⟩
-    simp [sn_castSucc, sn_last]
-  right_inv f := by
-    funext i
-    refine Fin.lastCases ?_ (fun i => ?_) i
-    · simp [sn_last]
-    · simp [sn_castSucc]
-
-theorem sum_sn {m : ℕ} (F : (Fin (m + 1) → Fin 4) → ℚ) :
-    ∑ w' : Fin (m + 1) → Fin 4, F w' = ∑ w : Fin m → Fin 4, ∑ j : Fin 4, F (sn w j) := by
-  rw [← Fintype.sum_prod_type' (fun w j => F (sn w j))]
-  exact (Fintype.sum_equiv (snEquiv m) _ _ (fun x => rfl)).symm
-
-theorem position_sn {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) (t : ℕ) :
-    position (sn w j) t = position w t + if m < t then displacement j else 0 := by
+private lemma position_succ {n : ℕ} (w : Fin n → Fin 4) {t : ℕ} (ht : t < n) :
+    position w (t + 1) = position w t + displacement (w ⟨t, ht⟩) := by
   unfold position
-  rw [Finset.sum_filter, Finset.sum_filter, Fin.sum_univ_castSucc]
-  simp [sn_castSucc, sn_last]
-
-theorem position_sn_le {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) {t : ℕ} (h : t ≤ m) :
-    position (sn w j) t = position w t := by
-  rw [position_sn, if_neg (Nat.not_lt.mpr h), add_zero]
-
-theorem position_ge {m : ℕ} (w : Fin m → Fin 4) {t : ℕ} (h : m ≤ t) :
-    position w t = position w m := by
-  have hf : (Finset.univ.filter fun j : Fin m => j.val < t)
-      = Finset.univ.filter fun j : Fin m => j.val < m := by
-    ext i
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    have := i.isLt
+  have hfilt : Finset.univ.filter (fun j : Fin n => j.val < t + 1) =
+      insert ⟨t, ht⟩ (Finset.univ.filter (fun j : Fin n => j.val < t)) := by
+    ext j
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Fin.ext_iff]
     omega
+  rw [hfilt, Finset.sum_insert]
+  · rw [add_comm]
+  · simp
+
+private lemma position_cons_succ {r : ℕ} (j : Fin 4) (u : Fin r → Fin 4) (s : ℕ) :
+    position (Fin.cons j u) (s + 1) = displacement j + position u s := by
   unfold position
-  rw [hf]
-
-theorem position_sn_succ {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) :
-    position (sn w j) (m + 1) = position w m + displacement j := by
-  rw [position_sn, if_pos (Nat.lt_succ_self m), position_ge w (Nat.le_succ m)]
-
-theorem mem_seen {n : ℕ} (w : Fin n → Fin 4) {s t : ℕ} (h : s ≤ t) :
-    position w s ∈ seen w t := by
-  unfold seen
-  exact Finset.mem_image.mpr ⟨s, Finset.mem_range.mpr (Nat.lt_succ_of_le h), rfl⟩
-
-theorem seen_sn_le {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) {t : ℕ} (h : t ≤ m) :
-    seen (sn w j) t = seen w t := by
-  unfold seen
-  apply Finset.image_congr
-  intro s hs
-  have hs' : s < t + 1 := Finset.mem_range.mp (Finset.mem_coe.mp hs)
-  exact position_sn_le w j (by omega)
-
-theorem seen_sn_succ {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) :
-    seen (sn w j) (m + 1) = insert (position w m + displacement j) (seen w m) := by
-  have hr : Finset.range (m + 1 + 1) = insert (m + 1) (Finset.range (m + 1)) :=
-    Finset.range_add_one
-  have hc : (Finset.range (m + 1)).image (position (sn w j))
-      = (Finset.range (m + 1)).image (position w) := by
-    apply Finset.image_congr
-    intro s hs
-    have hs' : s < m + 1 := Finset.mem_range.mp (Finset.mem_coe.mp hs)
-    exact position_sn_le w j (by omega)
-  unfold seen
-  rw [hr, Finset.image_insert, position_sn_succ, hc]
-
-theorem walkWeight_sn {m : ℕ} (kin : Bool) (w : Fin m → Fin 4) (j : Fin 4) :
-    walkWeight kin (sn w j)
-      = walkWeight kin w * stepWeight kin (options (position w m) (seen w m)) := by
-  unfold walkWeight
-  rw [Finset.prod_range_succ, position_sn_le w j (le_refl m), seen_sn_le w j (le_refl m)]
-  congr 1
-  apply Finset.prod_congr rfl
-  intro t ht
-  have ht' : t < m := Finset.mem_range.mp ht
-  rw [position_sn_le w j (le_of_lt ht'), seen_sn_le w j (le_of_lt ht')]
-
-theorem mem_cw {n : ℕ} (w : Fin n → Fin 4) :
-    w ∈ completedWalks n ↔
-      ∀ s t, s ≤ n → t ≤ n → position w s = position w t → s = t := by
-  unfold completedWalks
-  rw [Finset.mem_filter]
-  constructor
-  · rintro ⟨-, h⟩ s t hs ht e
-    have := @h ⟨s, Nat.lt_succ_of_le hs⟩ ⟨t, Nat.lt_succ_of_le ht⟩ e
-    exact congrArg Fin.val this
-  · intro h
-    exact ⟨Finset.mem_univ _, fun a b e =>
-      Fin.ext (h a.val b.val (Nat.le_of_lt_succ a.isLt) (Nat.le_of_lt_succ b.isLt) e)⟩
-
-theorem mem_cw_sn {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) :
-    sn w j ∈ completedWalks (m + 1) ↔
-      w ∈ completedWalks m ∧ position w m + displacement j ∉ seen w m := by
-  rw [mem_cw, mem_cw]
-  constructor
-  · intro h
-    refine ⟨fun s t hs ht e => h s t (by omega) (by omega) ?_, ?_⟩
-    · rw [position_sn_le w j hs, position_sn_le w j ht]
-      exact e
-    · intro hmem
-      unfold seen at hmem
-      obtain ⟨s, hs, e⟩ := Finset.mem_image.mp hmem
-      have hs' : s < m + 1 := Finset.mem_range.mp hs
-      have hs'' : s ≤ m := Nat.le_of_lt_succ hs'
-      have he : position (sn w j) s = position (sn w j) (m + 1) := by
-        rw [position_sn_le w j hs'', position_sn_succ]
-        exact e
-      have := h s (m + 1) (by omega) (le_refl _) he
-      omega
-  · rintro ⟨h1, h2⟩ s t hs ht e
-    by_cases hs' : s ≤ m <;> by_cases ht' : t ≤ m
-    · rw [position_sn_le w j hs', position_sn_le w j ht'] at e
-      exact h1 s t hs' ht' e
-    · have ht2 : t = m + 1 := by omega
-      subst ht2
-      rw [position_sn_le w j hs', position_sn_succ] at e
-      exact absurd (by rw [← e]; exact mem_seen w hs') h2
-    · have hs2 : s = m + 1 := by omega
-      subst hs2
-      rw [position_sn_le w j ht', position_sn_succ] at e
-      exact absurd (by rw [e]; exact mem_seen w ht') h2
-    · omega
-
-def mar (N : ℕ) {n : ℕ} (w : Fin n → Fin 4) (m : ℕ) : Finset Point :=
-  ((Finset.range (m + 1)).filter fun s => 0 < s ∧ N ∣ s).image (position w)
-
-theorem mar_sn (N : ℕ) {m : ℕ} (w : Fin m → Fin 4) (j : Fin 4) :
-    mar N (sn w j) (m + 1) =
-      if N ∣ m + 1 then insert (position w m + displacement j) (mar N w m) else mar N w m := by
-  have hr : Finset.range (m + 1 + 1) = insert (m + 1) (Finset.range (m + 1)) :=
-    Finset.range_add_one
-  have hc : ((Finset.range (m + 1)).filter fun s => 0 < s ∧ N ∣ s).image (position (sn w j))
-      = ((Finset.range (m + 1)).filter fun s => 0 < s ∧ N ∣ s).image (position w) := by
-    apply Finset.image_congr
-    intro s hs
-    have hs1 := (Finset.mem_filter.mp (Finset.mem_coe.mp hs)).1
-    have hs2 : s < m + 1 := Finset.mem_range.mp hs1
-    exact position_sn_le w j (Nat.le_of_lt_succ hs2)
-  unfold mar
-  rw [hr, Finset.filter_insert]
-  by_cases hN : N ∣ m + 1
-  · have h1 : 0 < m + 1 ∧ N ∣ m + 1 := ⟨Nat.succ_pos m, hN⟩
-    rw [if_pos h1, if_pos hN, Finset.image_insert, position_sn_succ, hc]
-  · have h1 : ¬ (0 < m + 1 ∧ N ∣ m + 1) := fun h => hN h.2
-    rw [if_neg h1, if_neg hN, hc]
-
-theorem mar_final {n : ℕ} (w : Fin n → Fin 4) (N K : ℕ) (hN : 0 < N) :
-    mar N w (N * K) = marbleSet w N K := by
-  have hset : ((Finset.range (N * K + 1)).filter fun s => 0 < s ∧ N ∣ s)
-      = (Finset.range K).image (fun j => (j + 1) * N) := by
-    ext s
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image]
+  have hfilt : Finset.univ.filter (fun i : Fin (r + 1) => i.val < s + 1) =
+      insert (0 : Fin (r + 1))
+        ((Finset.univ.filter (fun i : Fin r => i.val < s)).image Fin.succ) := by
+    ext i
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert, Finset.mem_image]
     constructor
-    · rintro ⟨hs, hpos, c, rfl⟩
-      have hc : 0 < c := Nat.pos_of_ne_zero (by rintro rfl; simp at hpos)
-      have hcK : c ≤ K := Nat.le_of_mul_le_mul_left (Nat.le_of_lt_succ hs) hN
-      exact ⟨c - 1, by omega, by rw [Nat.sub_add_cancel hc, Nat.mul_comm]⟩
-    · rintro ⟨j, hj, rfl⟩
-      refine ⟨?_, Nat.mul_pos (Nat.succ_pos j) hN, dvd_mul_left N (j + 1)⟩
-      have h2 : (j + 1) * N ≤ K * N := Nat.mul_le_mul_right N (Nat.succ_le_of_lt hj)
-      rw [Nat.mul_comm N K]
-      exact Nat.lt_succ_of_le h2
-  unfold mar marbleSet
-  rw [hset, Finset.image_image]
-  rfl
+    · intro hi
+      cases i using Fin.cases with
+      | zero => exact Or.inl rfl
+      | succ k =>
+        refine Or.inr ⟨k, ?_, rfl⟩
+        simpa using hi
+    · rintro (rfl | ⟨k, hk, rfl⟩)
+      · simp
+      · simpa using hk
+  rw [hfilt, Finset.sum_insert]
+  · rw [Finset.sum_image (fun _ _ _ _ h => Fin.succ_injective _ h)]
+    simp [Fin.cons_zero, Fin.cons_succ]
+  · simp
 
-theorem sum_cw {n : ℕ} (f : (Fin n → Fin 4) → ℚ) :
-    ∑ w ∈ completedWalks n, f w
-      = ∑ w : Fin n → Fin 4, if w ∈ completedWalks n then f w else 0 := by
-  rw [← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter]
+private def sufPos {r : ℕ} (p : Point) (u : Fin r → Fin 4) (s : ℕ) : Point :=
+  p + position u s
 
-theorem step (N : ℕ) (kin : Bool)
-    (g : ℕ → ℕ → Point → Finset Point → Finset Point → ℚ)
-    (hg : ∀ r t p vis mb, g (r + 1) t p vis mb =
-      ∑ v ∈ options p vis, stepWeight kin (options p vis) *
-        g r (t + 1) v (insert v vis) (if N ∣ t + 1 then insert v mb else mb))
-    (r m : ℕ) :
-    ∑ w ∈ completedWalks m,
-        walkWeight kin w * g (r + 1) m (position w m) (seen w m) (mar N w m)
-    = ∑ w ∈ completedWalks (m + 1),
-        walkWeight kin w *
-          g r (m + 1) (position w (m + 1)) (seen w (m + 1)) (mar N w (m + 1)) := by
-  rw [sum_cw, sum_cw, sum_sn]
+private lemma sufPos_zero {r : ℕ} (p : Point) (u : Fin r → Fin 4) : sufPos p u 0 = p := by
+  simp [sufPos, position_zero]
+
+private lemma sufPos_cons_succ {r : ℕ} (p : Point) (j : Fin 4) (u : Fin r → Fin 4) (s : ℕ) :
+    sufPos p (Fin.cons j u) (s + 1) = sufPos (p + displacement j) u s := by
+  simp only [sufPos, position_cons_succ, add_assoc]
+
+private def sufSeen {r : ℕ} (p : Point) (visited : Finset Point) (u : Fin r → Fin 4) (s : ℕ) :
+    Finset Point :=
+  visited ∪ (Finset.range (s + 1)).image (sufPos p u)
+
+private lemma sufSeen_zero {r : ℕ} (p : Point) (visited : Finset Point) (hp : p ∈ visited)
+    (u : Fin r → Fin 4) : sufSeen p visited u 0 = visited := by
+  ext x
+  simp only [sufSeen, Finset.mem_union, Finset.mem_image, Finset.mem_range]
+  constructor
+  · rintro (hx | ⟨k, hk, rfl⟩)
+    · exact hx
+    · have hk0 : k = 0 := by omega
+      subst hk0
+      rwa [sufPos_zero]
+  · exact Or.inl
+
+private lemma sufSeen_cons_succ {r : ℕ} (p : Point) (visited : Finset Point) (hp : p ∈ visited)
+    (j : Fin 4) (u : Fin r → Fin 4) (s : ℕ) :
+    sufSeen p visited (Fin.cons j u) (s + 1) =
+      sufSeen (p + displacement j) (insert (p + displacement j) visited) u s := by
+  ext x
+  simp only [sufSeen, Finset.mem_union, Finset.mem_image, Finset.mem_range, Finset.mem_insert]
+  constructor
+  · rintro (hx | ⟨k, hk, rfl⟩)
+    · exact Or.inl (Or.inr hx)
+    · cases k with
+      | zero =>
+        rw [sufPos_zero]
+        exact Or.inl (Or.inr hp)
+      | succ k' =>
+        rw [sufPos_cons_succ]
+        exact Or.inr ⟨k', by omega, rfl⟩
+  · rintro ((rfl | hx) | ⟨k, hk, rfl⟩)
+    · refine Or.inr ⟨1, by omega, ?_⟩
+      rw [sufPos_cons_succ, sufPos_zero]
+    · exact Or.inl hx
+    · refine Or.inr ⟨k + 1, by omega, ?_⟩
+      rw [sufPos_cons_succ]
+
+private noncomputable def validSuffixes (r : ℕ) (p : Point) (visited : Finset Point) :
+    Finset (Fin r → Fin 4) := by
+  classical
+  exact Finset.univ.filter fun u =>
+    (∀ s : Fin r, sufPos p u (s.val + 1) ∉ visited) ∧
+    Function.Injective fun s : Fin r => sufPos p u (s.val + 1)
+
+private def sufWeight {r : ℕ} (kinetic : Bool) (p : Point) (visited : Finset Point)
+    (u : Fin r → Fin 4) : ℚ :=
+  ∏ s ∈ Finset.range r, stepWeight kinetic (options (sufPos p u s) (sufSeen p visited u s))
+
+private lemma sufWeight_cons {r : ℕ} (kinetic : Bool) (p : Point) (visited : Finset Point)
+    (hp : p ∈ visited) (j : Fin 4) (u : Fin r → Fin 4) :
+    sufWeight kinetic p visited (Fin.cons j u) =
+      stepWeight kinetic (options p visited) *
+        sufWeight kinetic (p + displacement j) (insert (p + displacement j) visited) u := by
+  unfold sufWeight
+  rw [Finset.prod_range_succ']
+  rw [mul_comm]
+  congr 1
+  · rw [sufPos_zero, sufSeen_zero p visited hp]
+  · apply Finset.prod_congr rfl
+    intro s _
+    rw [sufPos_cons_succ, sufSeen_cons_succ p visited hp]
+
+private lemma mem_options_iff (p : Point) (visited : Finset Point) (v : Point) :
+    v ∈ options p visited ↔ ∃ j : Fin 4, p + displacement j = v ∧ v ∉ visited := by
+  simp only [options, Finset.mem_sdiff, Finset.mem_image, Finset.mem_univ, true_and]
+  constructor
+  · rintro ⟨⟨j, rfl⟩, hv⟩
+    exact ⟨j, rfl, hv⟩
+  · rintro ⟨j, rfl, hv⟩
+    exact ⟨⟨j, rfl⟩, hv⟩
+
+private lemma validSuffixes_succ_mem {r : ℕ} (p : Point) (visited : Finset Point)
+    (j : Fin 4) (u : Fin r → Fin 4) :
+    Fin.cons j u ∈ validSuffixes (r + 1) p visited ↔
+      p + displacement j ∈ options p visited ∧
+      u ∈ validSuffixes r (p + displacement j) (insert (p + displacement j) visited) := by
+  classical
+  simp only [validSuffixes, Finset.mem_filter, Finset.mem_univ, true_and, mem_options_iff]
+  constructor
+  · rintro ⟨havoid, hinj⟩
+    have h0 : p + displacement j ∉ visited := by
+      have := havoid 0
+      simpa [sufPos_cons_succ, sufPos_zero] using this
+    refine ⟨⟨j, rfl, h0⟩, ?_, ?_⟩
+    · intro s hmem
+      rcases Finset.mem_insert.mp hmem with heq | hvis
+      · have hEq : sufPos p (Fin.cons j u) (s.succ.val + 1) = sufPos p (Fin.cons j u) (0 + 1) := by
+          simpa [sufPos_cons_succ, sufPos_zero] using heq
+        exact Fin.succ_ne_zero s (hinj hEq)
+      · have := havoid s.succ
+        rw [show s.succ.val + 1 = (s.val + 1) + 1 from rfl, sufPos_cons_succ] at this
+        exact this hvis
+    · intro s₁ s₂ heq
+      have hEq : sufPos p (Fin.cons j u) (s₁.succ.val + 1) =
+          sufPos p (Fin.cons j u) (s₂.succ.val + 1) := by
+        simpa [sufPos_cons_succ] using heq
+      exact Fin.succ_injective _ (hinj hEq)
+  · rintro ⟨⟨j', hj', hnot⟩, havoid, hinj⟩
+    have h0 : p + displacement j ∉ visited := hnot
+    refine ⟨?_, ?_⟩
+    · intro s
+      cases s using Fin.cases with
+      | zero => simpa [sufPos_cons_succ, sufPos_zero] using h0
+      | succ k =>
+        have hk := havoid k
+        rw [Finset.mem_insert, not_or] at hk
+        simpa [sufPos_cons_succ] using hk.2
+    · intro s₁ s₂ heq
+      cases s₁ using Fin.cases with
+      | zero =>
+        cases s₂ using Fin.cases with
+        | zero => rfl
+        | succ k₂ =>
+          exfalso
+          have hk := havoid k₂
+          rw [Finset.mem_insert, not_or] at hk
+          have heq' : p + displacement j = sufPos (p + displacement j) u (k₂.val + 1) := by
+            simpa [sufPos_cons_succ, sufPos_zero] using heq
+          exact hk.1 heq'.symm
+      | succ k₁ =>
+        cases s₂ using Fin.cases with
+        | zero =>
+          exfalso
+          have hk := havoid k₁
+          rw [Finset.mem_insert, not_or] at hk
+          have heq' : sufPos (p + displacement j) u (k₁.val + 1) = p + displacement j := by
+            simpa [sufPos_cons_succ, sufPos_zero] using heq
+          exact hk.1 heq'
+        | succ k₂ =>
+          congr 1
+          apply hinj
+          simpa [sufPos_cons_succ] using heq
+
+private lemma totals_fst_eq (N : ℕ) (kinetic : Bool) :
+    ∀ (r t : ℕ) (p : Point) (visited marbles : Finset Point), p ∈ visited →
+      (totals N kinetic r t p visited marbles).1 =
+        ∑ u ∈ validSuffixes r p visited, sufWeight kinetic p visited u
+  | 0, t, p, visited, marbles, _ => by
+    classical
+    have hval : validSuffixes 0 p visited = {Fin.elim0} := by
+      ext u
+      simp only [validSuffixes, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_singleton]
+      constructor
+      · intro _; ext i; exact Fin.elim0 i
+      · intro _; exact ⟨fun i => Fin.elim0 i, fun i => Fin.elim0 i⟩
+    simp [totals, hval, sufWeight]
+  | r + 1, t, p, visited, marbles, hp => by
+    classical
+    rw [totals, Prod.fst_sum]
+    have hstep : ∀ v ∈ options p visited,
+        (stepWeight kinetic (options p visited) *
+          (totals N kinetic r (t + 1) v (insert v visited)
+            (if N ∣ t + 1 then insert v marbles else marbles)).1) =
+        ∑ u ∈ validSuffixes r v (insert v visited),
+          stepWeight kinetic (options p visited) * sufWeight kinetic v (insert v visited) u := by
+      intro v _
+      rw [totals_fst_eq N kinetic r (t + 1) v (insert v visited) _ (Finset.mem_insert_self v visited),
+        Finset.mul_sum]
+    rw [Finset.sum_congr rfl hstep]
+    let optDirs : Finset (Fin 4) := Finset.univ.filter fun j => p + displacement j ∉ visited
+    have hopt_img : options p visited = optDirs.image (fun j => p + displacement j) := by
+      ext v
+      simp only [mem_options_iff, Finset.mem_image, optDirs, Finset.mem_filter, Finset.mem_univ,
+        true_and]
+      constructor
+      · rintro ⟨j, rfl, hv⟩; exact ⟨j, hv, rfl⟩
+      · rintro ⟨j, hv, rfl⟩; exact ⟨j, rfl, hv⟩
+    have hinj_disp : Function.Injective (fun j : Fin 4 => p + displacement j) := by
+      intro a b h
+      exact displacement_injective (add_left_cancel h)
+    rw [hopt_img, Finset.sum_image (fun _ _ _ _ h => hinj_disp h)]
+    have hbi : validSuffixes (r + 1) p visited =
+        optDirs.biUnion (fun j =>
+          (validSuffixes r (p + displacement j) (insert (p + displacement j) visited)).image
+            (Fin.cons j)) := by
+      ext u
+      simp only [Finset.mem_biUnion, Finset.mem_image, optDirs, Finset.mem_filter, Finset.mem_univ,
+        true_and]
+      constructor
+      · intro hu
+        have hu' : Fin.cons (u 0) (Fin.tail u) = u := Fin.cons_self_tail u
+        rw [← hu'] at hu
+        have ⟨hopt, htail⟩ := (validSuffixes_succ_mem p visited (u 0) (Fin.tail u)).mp hu
+        have hnot : p + displacement (u 0) ∉ visited :=
+          (Finset.mem_sdiff.mp hopt).2
+        exact ⟨u 0, hnot, Fin.tail u, htail, hu'⟩
+      · rintro ⟨j, hj, u', hu', rfl⟩
+        apply (validSuffixes_succ_mem p visited j u').mpr
+        refine ⟨(mem_options_iff p visited _).mpr ⟨j, rfl, hj⟩, hu'⟩
+    rw [hbi, Finset.sum_biUnion]
+    · apply Finset.sum_congr rfl
+      intro j _
+      rw [Finset.sum_image (fun u₁ _ u₂ _ h => by
+        have := congrArg Fin.tail h
+        simpa using this)]
+      apply Finset.sum_congr rfl
+      intro u _
+      rw [← hopt_img]
+      exact (sufWeight_cons kinetic p visited hp j u).symm
+    · intro j₁ _ j₂ _ hne
+      change Disjoint _ _
+      rw [Finset.disjoint_left]
+      intro u hu₁ hu₂
+      rcases Finset.mem_image.mp hu₁ with ⟨u₁, _, rfl⟩
+      rcases Finset.mem_image.mp hu₂ with ⟨u₂, _, heq⟩
+      have h0 := congrArg (fun f : Fin (r + 1) → Fin 4 => f 0) heq
+      simp only [Fin.cons_zero] at h0
+      exact hne h0.symm
+
+private lemma origin_add (p : Point) : (0, 0) + p = p := by
+  ext <;> simp
+
+private lemma validSuffixes_eq_completedWalks (n : ℕ) :
+    validSuffixes n (0, 0) {(0, 0)} = completedWalks n := by
+  classical
+  ext w
+  simp only [validSuffixes, completedWalks, Finset.mem_filter, Finset.mem_univ, true_and,
+    Finset.mem_singleton, sufPos, origin_add]
+  constructor
+  · rintro ⟨h0, hinj⟩ t₁ t₂ heq
+    cases t₁ using Fin.cases with
+    | zero =>
+      cases t₂ using Fin.cases with
+      | zero => rfl
+      | succ k₂ =>
+        exfalso
+        exact h0 k₂ (by simpa [position_zero] using heq.symm)
+    | succ k₁ =>
+      cases t₂ using Fin.cases with
+      | zero =>
+        exfalso
+        exact h0 k₁ (by simpa [position_zero] using heq)
+      | succ k₂ =>
+        congr 1
+        exact hinj (by simpa using heq)
+  · intro hinj
+    refine ⟨?_, ?_⟩
+    · intro s hs
+      have hEq : position w s.succ.val = position w (0 : Fin (n + 1)).val := by
+        simpa [position_zero] using hs
+      exact Fin.succ_ne_zero s (hinj hEq)
+    · intro s₁ s₂ heq
+      exact Fin.succ_injective _ (hinj (by simpa using heq))
+
+private lemma sufSeen_origin {n : ℕ} (w : Fin n → Fin 4) (s : ℕ) :
+    sufSeen (0, 0) {(0, 0)} w s = seen w s := by
+  ext x
+  simp only [sufSeen, seen, Finset.mem_union, Finset.mem_singleton, Finset.mem_image,
+    Finset.mem_range, sufPos, origin_add]
+  constructor
+  · rintro (rfl | ⟨k, hk, rfl⟩)
+    · exact ⟨0, Nat.succ_pos s, position_zero w⟩
+    · exact ⟨k, hk, rfl⟩
+  · rintro ⟨k, hk, rfl⟩
+    exact Or.inr ⟨k, hk, rfl⟩
+
+private lemma sufWeight_origin {n : ℕ} (kinetic : Bool) (w : Fin n → Fin 4) :
+    sufWeight kinetic (0, 0) {(0, 0)} w = walkWeight kinetic w := by
+  unfold sufWeight walkWeight
+  apply Finset.prod_congr rfl
+  intro s _
+  rw [sufSeen_origin]
+  simp [sufPos, origin_add]
+
+theorem OMA.solution : OMA.R_mo_406469_R1.H2 := by
+  intro N K _ _ kinetic
+  dsimp only
+  rw [totals_fst_eq N kinetic (N * K) 0 (0, 0) {(0, 0)} ∅ (Finset.mem_singleton_self _),
+    validSuffixes_eq_completedWalks]
   apply Finset.sum_congr rfl
   intro w _
-  by_cases hP : w ∈ completedWalks m
-  · rw [if_pos hP, hg, sum_options, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    by_cases hj : position w m + displacement j ∈ seen w m
-    · have hn : ¬ (sn w j ∈ completedWalks (m + 1)) := fun h => ((mem_cw_sn w j).mp h).2 hj
-      rw [if_pos hj, if_neg hn, mul_zero]
-    · have hy : sn w j ∈ completedWalks (m + 1) := (mem_cw_sn w j).mpr ⟨hP, hj⟩
-      rw [if_neg hj, if_pos hy, walkWeight_sn, position_sn_succ, seen_sn_succ, mar_sn]
-      ring
-  · rw [if_neg hP]
-    symm
-    apply Finset.sum_eq_zero
-    intro j _
-    have hn : ¬ (sn w j ∈ completedWalks (m + 1)) := fun h => hP ((mem_cw_sn w j).mp h).1
-    rw [if_neg hn]
-
-theorem key (N : ℕ) (kin : Bool)
-    (g : ℕ → ℕ → Point → Finset Point → Finset Point → ℚ)
-    (hg : ∀ r t p vis mb, g (r + 1) t p vis mb =
-      ∑ v ∈ options p vis, stepWeight kin (options p vis) *
-        g r (t + 1) v (insert v vis) (if N ∣ t + 1 then insert v mb else mb)) :
-    ∀ r m n : ℕ, m + r = n →
-      ∑ w ∈ completedWalks m,
-          walkWeight kin w * g r m (position w m) (seen w m) (mar N w m)
-      = ∑ w ∈ completedWalks n,
-          walkWeight kin w * g 0 n (position w n) (seen w n) (mar N w n) := by
-  intro r
-  induction r with
-  | zero =>
-    intro m n h
-    have hmn : m = n := by omega
-    subst hmn
-    rfl
-  | succ r ih =>
-    intro m n h
-    rw [step N kin g hg r m]
-    exact ih (m + 1) n (by omega)
-
-theorem key0 (N : ℕ) (kin : Bool)
-    (g : ℕ → ℕ → Point → Finset Point → Finset Point → ℚ)
-    (hg : ∀ r t p vis mb, g (r + 1) t p vis mb =
-      ∑ v ∈ options p vis, stepWeight kin (options p vis) *
-        g r (t + 1) v (insert v vis) (if N ∣ t + 1 then insert v mb else mb))
-    (n : ℕ) :
-    g n 0 (0, 0) {(0, 0)} ∅
-      = ∑ w ∈ completedWalks n,
-          walkWeight kin w * g 0 n (position w n) (seen w n) (mar N w n) := by
-  refine Eq.trans ?_ (key N kin g hg n 0 n (Nat.zero_add n))
-  have hpos : ∀ w : Fin 0 → Fin 4, position w 0 = (0, 0) := by
-    intro w
-    unfold position
-    exact Finset.sum_eq_zero (fun j _ => j.elim0)
-  have hseen : ∀ w : Fin 0 → Fin 4, seen w 0 = {(0, 0)} := by
-    intro w
-    simp [seen, hpos]
-  have hmar : ∀ w : Fin 0 → Fin 4, mar N w 0 = ∅ := by
-    intro w
-    simp [mar]
-  have hww : ∀ w : Fin 0 → Fin 4, walkWeight kin w = 1 := by
-    intro w
-    simp [walkWeight]
-  have hcw : completedWalks 0 = Finset.univ := by
-    ext w
-    simp only [Finset.mem_univ, iff_true]
-    rw [mem_cw]
-    intro s t hs ht _
-    omega
-  rw [hcw, Finset.univ_unique, Finset.sum_singleton, hpos, hseen, hmar, hww, one_mul]
-
-theorem totals_zero_fst (N : ℕ) (kin : Bool) (t : ℕ) (p : Point) (vis mb : Finset Point) :
-    (totals N kin 0 t p vis mb).1 = 1 := by
-  simp [totals]
-
-theorem totals_zero_snd (N : ℕ) (kin : Bool) (t : ℕ) (p : Point) (vis mb : Finset Point) :
-    (totals N kin 0 t p vis mb).2 = (longestLine mb : ℚ) := by
-  simp [totals]
-
-theorem totals_succ_fst (N : ℕ) (kin : Bool) (r t : ℕ) (p : Point) (vis mb : Finset Point) :
-    (totals N kin (r + 1) t p vis mb).1 =
-      ∑ v ∈ options p vis, stepWeight kin (options p vis) *
-        (totals N kin r (t + 1) v (insert v vis) (if N ∣ t + 1 then insert v mb else mb)).1 := by
-  simp only [totals, Prod.fst_sum]
-
-theorem totals_succ_snd (N : ℕ) (kin : Bool) (r t : ℕ) (p : Point) (vis mb : Finset Point) :
-    (totals N kin (r + 1) t p vis mb).2 =
-      ∑ v ∈ options p vis, stepWeight kin (options p vis) *
-        (totals N kin r (t + 1) v (insert v vis) (if N ∣ t + 1 then insert v mb else mb)).2 := by
-  simp only [totals, Prod.snd_sum]
-
-theorem stepWeight_nonneg (kin : Bool) (s : Finset Point) : 0 ≤ stepWeight kin s := by
-  unfold stepWeight
-  split_ifs
-  · exact inv_nonneg.mpr (Nat.cast_nonneg _)
-  · exact zero_le_one
-
-theorem stepWeight_pos (kin : Bool) {s : Finset Point} (h : s.Nonempty) :
-    0 < stepWeight kin s := by
-  unfold stepWeight
-  split_ifs
-  · exact inv_pos.mpr (Nat.cast_pos.mpr (Finset.card_pos.mpr h))
-  · exact zero_lt_one
-
-theorem totals_fst_nonneg (N : ℕ) (kin : Bool) :
-    ∀ (r t : ℕ) (p : Point) (vis mb : Finset Point), 0 ≤ (totals N kin r t p vis mb).1 := by
-  intro r
-  induction r with
-  | zero =>
-    intro t p vis mb
-    rw [totals_zero_fst]
-    exact zero_le_one
-  | succ r ih =>
-    intro t p vis mb
-    rw [totals_succ_fst]
-    exact Finset.sum_nonneg fun v _ => mul_nonneg (stepWeight_nonneg _ _) (ih _ _ _ _)
-
-theorem totals_fst_pos (N : ℕ) (kin : Bool) :
-    ∀ (r t : ℕ) (p : Point) (vis mb : Finset Point),
-      (∀ q ∈ vis, q.1 ≤ p.1) → 0 < (totals N kin r t p vis mb).1 := by
-  intro r
-  induction r with
-  | zero =>
-    intro t p vis mb _
-    rw [totals_zero_fst]
-    exact zero_lt_one
-  | succ r ih =>
-    intro t p vis mb h
-    rw [totals_succ_fst]
-    have h1 : (p + displacement 0).1 = p.1 + 1 := by simp [displacement]
-    have hv : p + displacement 0 ∈ options p vis := by
-      unfold options
-      refine Finset.mem_sdiff.mpr
-        ⟨Finset.mem_image.mpr ⟨0, Finset.mem_univ _, rfl⟩, fun hmem => ?_⟩
-      have h2 := h _ hmem
-      rw [h1] at h2
-      omega
-    have hinv : ∀ q ∈ insert (p + displacement 0) vis, q.1 ≤ (p + displacement 0).1 := by
-      intro q hq
-      rcases Finset.mem_insert.mp hq with hq | hq
-      · rw [hq]
-      · have h2 := h q hq
-        rw [h1]
-        omega
-    exact Finset.sum_pos'
-      (fun v _ => mul_nonneg (stepWeight_nonneg _ _) (totals_fst_nonneg N kin _ _ _ _ _))
-      ⟨p + displacement 0, hv, mul_pos (stepWeight_pos kin ⟨_, hv⟩) (ih _ _ _ _ hinv)⟩
-
-theorem main_aux (N K : ℕ) (hN : 0 < N) (kin : Bool) :
-    0 < (totals N kin (N * K) 0 (0, 0) {(0, 0)} ∅).1 ∧
-    (totals N kin (N * K) 0 (0, 0) {(0, 0)} ∅).1
-      = ∑ w ∈ completedWalks (N * K), walkWeight kin w ∧
-    (totals N kin (N * K) 0 (0, 0) {(0, 0)} ∅).2
-      = ∑ w ∈ completedWalks (N * K),
-          walkWeight kin w * (longestLine (marbleSet w N K) : ℚ) := by
-  refine ⟨?_, ?_, ?_⟩
-  · apply totals_fst_pos
-    intro q hq
-    rw [Finset.mem_singleton.mp hq]
-  · have h := key0 N kin (fun r t p vis mb => (totals N kin r t p vis mb).1)
-      (fun r t p vis mb => totals_succ_fst N kin r t p vis mb) (N * K)
-    refine h.trans ?_
-    apply Finset.sum_congr rfl
-    intro w _
-    show walkWeight kin w * (totals N kin 0 (N * K) (position w (N * K)) (seen w (N * K))
-      (mar N w (N * K))).1 = walkWeight kin w
-    rw [totals_zero_fst, mul_one]
-  · have h := key0 N kin (fun r t p vis mb => (totals N kin r t p vis mb).2)
-      (fun r t p vis mb => totals_succ_snd N kin r t p vis mb) (N * K)
-    refine h.trans ?_
-    apply Finset.sum_congr rfl
-    intro w _
-    show walkWeight kin w * (totals N kin 0 (N * K) (position w (N * K)) (seen w (N * K))
-      (mar N w (N * K))).2 = walkWeight kin w * (longestLine (marbleSet w N K) : ℚ)
-    rw [totals_zero_snd, mar_final w N K hN]
-
-end MO406469Aux
-
-
-theorem OMA.solution : OMA.R_mo_406469_R1.H2 :=
-  fun N K hN _ kin => (MO406469Aux.main_aux N K hN kin).2.1
+  exact sufWeight_origin kinetic w
