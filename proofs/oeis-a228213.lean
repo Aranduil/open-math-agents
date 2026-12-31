@@ -1,4 +1,6 @@
 import OMAStatements.S_oeis_a228213
+open Set (InjOn)
+open Nat (cast_sub)
 
 namespace OMA.S_oeis_a228213
 
@@ -76,16 +78,16 @@ lemma slope_zero {n : ℕ} (hn : 6 ≤ n) (x y : Fin (n + 2) → Fin 4) (h : d2 
   rw [hl i hi, hb0, mul_zero, add_zero]
 
 /-- Arrays with some entry 0. -/
-def Z (n : ℕ) : Finset (Fin (n + 2) → Fin 4) := Finset.univ.filter (fun x => ∃ k, x k = 0)
+def Z (n : ℕ) : Finset (Fin (n + 2) → Fin 4) := univ.filter (fun x => ∃ k, x k = 0)
 
 /-- Shift an array down by its minimum. -/
 def shift {n : ℕ} (x : Fin (n + 2) → Fin 4) : Fin (n + 2) → Fin 4 :=
-  fun i => ⟨(x i : ℕ) - (Finset.univ.image (fun j => (x j : ℕ))).min' (by simp), by omega⟩
+  fun i => ⟨(x i : ℕ) - (univ.image (fun j => (x j : ℕ))).min' (by simp), by omega⟩
 
 lemma shift_mem {n : ℕ} (x : Fin (n + 2) → Fin 4) : shift x ∈ Z n := by
-  simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and]
-  obtain ⟨k, -, hk⟩ := Finset.mem_image.mp
-    (Finset.min'_mem (Finset.univ.image (fun j => (x j : ℕ))) (by simp))
+  simp only [Z, mem_filter, mem_univ, true_and]
+  obtain ⟨k, -, hk⟩ := mem_image.1
+    (min'_mem (univ.image (fun j => (x j : ℕ))) (by simp))
   refine ⟨k, Fin.ext ?_⟩
   simp only [shift, Fin.val_zero]
   omega
@@ -93,26 +95,26 @@ lemma shift_mem {n : ℕ} (x : Fin (n + 2) → Fin 4) : shift x ∈ Z n := by
 lemma d2_shift {n : ℕ} (x : Fin (n + 2) → Fin 4) : d2 n (shift x) = d2 n x := by
   funext i
   simp only [d2, shift]
-  have hle : ∀ j, (Finset.univ.image (fun j => (x j : ℕ))).min' (by simp) ≤ (x j : ℕ) :=
-    fun j => Finset.min'_le _ _ (Finset.mem_image.mpr ⟨j, Finset.mem_univ _, rfl⟩)
+  have hle : ∀ j, (univ.image (fun j => (x j : ℕ))).min' (by simp) ≤ (x j : ℕ) :=
+    fun j => min'_le _ _ (mem_image.2 ⟨j, mem_univ _, rfl⟩)
   have h1 := hle ⟨i.1 + 2, by omega⟩
   have h2 := hle ⟨i.1 + 1, by omega⟩
   have h3 := hle ⟨i.1, by omega⟩
-  push_cast [Nat.cast_sub h1, Nat.cast_sub h2, Nat.cast_sub h3]
+  push_cast [cast_sub h1, cast_sub h2, cast_sub h3]
   ring
 
-lemma image_eq (n : ℕ) : Finset.univ.image (d2 n) = (Z n).image (d2 n) := by
+lemma image_eq (n : ℕ) : univ.image (d2 n) = (Z n).image (d2 n) := by
   ext d
-  simp only [Finset.mem_image, Finset.mem_univ, true_and]
+  simp only [mem_image, mem_univ, true_and]
   constructor
   · rintro ⟨x, rfl⟩
     exact ⟨shift x, shift_mem x, d2_shift x⟩
   · rintro ⟨x, -, rfl⟩
     exact ⟨x, rfl⟩
 
-lemma inj_on (n : ℕ) (hn : 6 ≤ n) : Set.InjOn (d2 n) (Z n : Set (Fin (n + 2) → Fin 4)) := by
+lemma inj_on (n : ℕ) (hn : 6 ≤ n) : InjOn (d2 n) (Z n : Set (Fin (n + 2) → Fin 4)) := by
   intro x hx y hy h
-  simp only [Z, Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq] at hx hy
+  simp only [Z, coe_filter, mem_univ, true_and, Set.mem_setOf_eq] at hx hy
   have hc := slope_zero hn x y h
   -- the constant difference c = v y 0 - v x 0 vanishes since both minima are 0
   obtain ⟨kx, hkx⟩ := hx
@@ -134,25 +136,25 @@ lemma inj_on (n : ℕ) (hn : 6 ≤ n) : Set.InjOn (d2 n) (Z n : Set (Fin (n + 2)
   linarith
 
 lemma card_Z (n : ℕ) : (Z n).card = 4 ^ (n + 2) - 3 ^ (n + 2) := by
-  have hcompl : (Finset.univ.filter (fun x : Fin (n + 2) → Fin 4 => ¬ ∃ k, x k = 0)).card =
+  have hcompl : (univ.filter (fun x : Fin (n + 2) → Fin 4 => ¬ ∃ k, x k = 0)).card =
       3 ^ (n + 2) := by
-    have : (Finset.univ.filter (fun x : Fin (n + 2) → Fin 4 => ¬ ∃ k, x k = 0)) =
-        Fintype.piFinset (fun _ => (Finset.univ.filter (fun c : Fin 4 => c ≠ 0))) := by
+    have : (univ.filter (fun x : Fin (n + 2) → Fin 4 => ¬ ∃ k, x k = 0)) =
+        Fintype.piFinset (fun _ => (univ.filter (fun c : Fin 4 => c ≠ 0))) := by
       ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Fintype.mem_piFinset, not_exists]
+      simp only [mem_filter, mem_univ, true_and, Fintype.mem_piFinset, not_exists]
     rw [this, Fintype.card_piFinset]
-    simp [Finset.prod_const]
+    simp [prod_const]
     rfl
-  have htot := Finset.card_filter_add_card_filter_not
-    (s := (Finset.univ : Finset (Fin (n + 2) → Fin 4))) (fun x => ∃ k, x k = 0)
-  rw [hcompl, Finset.card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin] at htot
+  have htot := card_filter_add_card_filter_not
+    (s := (univ : Finset (Fin (n + 2) → Fin 4))) (fun x => ∃ k, x k = 0)
+  rw [hcompl, card_univ, Fintype.card_fun, Fintype.card_fin, Fintype.card_fin] at htot
   unfold Z
   omega
 
 /-- Barker's closed form. -/
 theorem closed_form (n : ℕ) (hn : 5 < n) : a n = 4 ^ (2 + n) - 3 ^ (2 + n) := by
   unfold a
-  rw [image_eq, Finset.card_image_of_injOn (inj_on n (by omega)), card_Z, Nat.add_comm 2 n]
+  rw [image_eq, card_image_of_injOn (inj_on n (by omega)), card_Z, Nat.add_comm 2 n]
 
 /-! ### Small n: canonical representatives when slopes 0 and +-1 are possible (n >= 3) -/
 
@@ -212,9 +214,9 @@ lemma slope_small {n : ℕ} (hn : 3 ≤ n) (x y : Fin (n + 2) → Fin 4) (h : d2
   · nlinarith
 
 lemma canon_inj (n : ℕ) (hn : 3 ≤ n) :
-    Set.InjOn (d2 n) (Finset.univ.filter (canon n) : Set (Fin (n + 2) → Fin 4)) := by
+    InjOn (d2 n) (univ.filter (canon n) : Set (Fin (n + 2) → Fin 4)) := by
   intro x hx y hy h
-  simp only [Finset.coe_filter, Finset.mem_univ, true_and, Set.mem_setOf_eq, canon] at hx hy
+  simp only [coe_filter, mem_univ, true_and, Set.mem_setOf_eq, canon] at hx hy
   obtain ⟨⟨kx, hkx⟩, hpx⟩ := hx
   obtain ⟨⟨ky, hky⟩, hpy⟩ := hy
   have hl := linear_of_d2 x y h
@@ -275,13 +277,13 @@ lemma canon_inj (n : ℕ) (hn : 3 ≤ n) :
       omega
 
 lemma canon_surj (n : ℕ) (hn : 3 ≤ n) :
-    Finset.univ.image (d2 n) = (Finset.univ.filter (canon n)).image (d2 n) := by
+    univ.image (d2 n) = (univ.filter (canon n)).image (d2 n) := by
   ext d
-  simp only [Finset.mem_image, Finset.mem_univ, true_and, Finset.mem_filter]
+  simp only [mem_image, mem_univ, true_and, mem_filter]
   constructor
   · rintro ⟨x, rfl⟩
     have hz := shift_mem x
-    simp only [Z, Finset.mem_filter, Finset.mem_univ, true_and] at hz
+    simp only [Z, mem_filter, mem_univ, true_and] at hz
     by_cases hp : partner n (shift x)
     · obtain ⟨a, hrange, k, hk⟩ := hp
       refine ⟨addLin (shift x) (((a : ℕ) : ℤ) - 3) hrange, ⟨⟨k, Fin.ext ?_⟩, ?_⟩,
@@ -305,9 +307,9 @@ lemma canon_surj (n : ℕ) (hn : 3 ≤ n) :
   · rintro ⟨x, -, rfl⟩
     exact ⟨x, rfl⟩
 
-lemma a_eq_canon (n : ℕ) (hn : 3 ≤ n) : a n = (Finset.univ.filter (canon n)).card := by
+lemma a_eq_canon (n : ℕ) (hn : 3 ≤ n) : a n = (univ.filter (canon n)).card := by
   unfold a
-  rw [canon_surj n hn, Finset.card_image_of_injOn (canon_inj n hn)]
+  rw [canon_surj n hn, card_image_of_injOn (canon_inj n hn)]
 
 theorem a_one : a 1 = 13 := by decide +kernel
 
@@ -315,17 +317,17 @@ theorem a_two : a 2 = 103 := by decide +kernel
 
 /-- Counting arrays through their base-4 codes, which the kernel enumerates cheaply. -/
 lemma card_nat (L : ℕ) (P : (Fin L → Fin 4) → Prop) [DecidablePred P] :
-    (Finset.univ.filter P).card =
-      ((Finset.univ : Finset (Fin (4 ^ L))).filter (fun m => P (finFunctionFinEquiv.symm m))).card := by
-  refine Finset.card_bij (fun x _ => finFunctionFinEquiv x) ?_ ?_ ?_
+    (univ.filter P).card =
+      ((univ : Finset (Fin (4 ^ L))).filter (fun m => P (finFunctionFinEquiv.symm m))).card := by
+  refine card_bij (fun x _ => finFunctionFinEquiv x) ?_ ?_ ?_
   · intro x hx
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hx ⊢
+    simp only [mem_filter, mem_univ, true_and] at hx ⊢
     simpa using hx
   · intro x _ y _ h
     exact finFunctionFinEquiv.injective h
   · intro m hm
     refine ⟨finFunctionFinEquiv.symm m, ?_, by simp⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hm ⊢
+    simp only [mem_filter, mem_univ, true_and] at hm ⊢
     exact hm
 
 /-- The base-4 digit i of m. -/
@@ -374,27 +376,27 @@ lemma canon_iff_okNat (n m : ℕ) (hm : m < 4 ^ (n + 2)) :
         omega
 
 lemma card_canon_okNat (n : ℕ) :
-    (Finset.univ.filter (canon n)).card =
-      ((Finset.range (4 ^ (n + 2))).filter (fun m => okNat (n + 2) m = true)).card := by
+    (univ.filter (canon n)).card =
+      ((range (4 ^ (n + 2))).filter (fun m => okNat (n + 2) m = true)).card := by
   rw [card_nat]
-  refine Finset.card_bij (fun m _ => m.1) ?_ ?_ ?_
+  refine card_bij (fun m _ => m.1) ?_ ?_ ?_
   · intro m hm
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_range] at hm ⊢
-    exact ⟨m.2, (canon_iff_okNat n m.1 m.2).mp hm⟩
+    simp only [mem_filter, mem_univ, true_and, mem_range] at hm ⊢
+    exact ⟨m.2, (canon_iff_okNat n m.1 m.2).1 hm⟩
   · intro x _ y _ h
     exact Fin.ext h
   · intro m hm
-    simp only [Finset.mem_filter, Finset.mem_range] at hm
+    simp only [mem_filter, mem_range] at hm
     refine ⟨⟨m, hm.1⟩, ?_, rfl⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-    exact (canon_iff_okNat n m hm.1).mpr hm.2
+    simp only [mem_filter, mem_univ, true_and]
+    exact (canon_iff_okNat n m hm.1).2 hm.2
 
 /-- Splitting a count over an interval. -/
 lemma card_split (p : ℕ → Prop) [DecidablePred p] (a b c : ℕ) (hab : a ≤ b) (hbc : b ≤ c) :
     ((Finset.Ico a c).filter p).card =
       ((Finset.Ico a b).filter p).card + ((Finset.Ico b c).filter p).card := by
-  rw [← Finset.Ico_union_Ico_eq_Ico hab hbc, Finset.filter_union, Finset.card_union_of_disjoint
-    (Finset.disjoint_filter_filter (Finset.Ico_disjoint_Ico_consecutive a b c))]
+  rw [← Finset.Ico_union_Ico_eq_Ico hab hbc, filter_union, card_union_of_disjoint
+    (disjoint_filter_filter (Finset.Ico_disjoint_Ico_consecutive a b c))]
 
 /-- One more block of length 1024 (each block is a separate small kernel computation). -/
 lemma step_sum (p : ℕ → Prop) [DecidablePred p] (j v c : ℕ)
@@ -404,52 +406,35 @@ lemma step_sum (p : ℕ → Prop) [DecidablePred p] (j v c : ℕ)
   rw [card_split p 0 (j * 1024) (j * 1024 + 1024) (Nat.zero_le _) (Nat.le_add_right _ _),
     hprev, hchunk]
 
-lemma c3 : ((Finset.Ico (0 * 1024) (0 * 1024 + 1024)).filter (fun m => okNat (3 + 2) m = true)).card = 625 := by
-  decide +kernel
-lemma c4_0 : ((Finset.Ico (0 * 1024) (0 * 1024 + 1024)).filter (fun m => okNat (4 + 2) m = true)).card = 844 := by
-  decide +kernel
-lemma c4_1 : ((Finset.Ico (1 * 1024) (1 * 1024 + 1024)).filter (fun m => okNat (4 + 2) m = true)).card = 745 := by
-  decide +kernel
-lemma c4_2 : ((Finset.Ico (2 * 1024) (2 * 1024 + 1024)).filter (fun m => okNat (4 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c4_3 : ((Finset.Ico (3 * 1024) (3 * 1024 + 1024)).filter (fun m => okNat (4 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_0 : ((Finset.Ico (0 * 1024) (0 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 952 := by
-  decide +kernel
-lemma c5_1 : ((Finset.Ico (1 * 1024) (1 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 952 := by
-  decide +kernel
-lemma c5_2 : ((Finset.Ico (2 * 1024) (2 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 1024 := by
-  decide +kernel
-lemma c5_3 : ((Finset.Ico (3 * 1024) (3 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 1024 := by
-  decide +kernel
-lemma c5_4 : ((Finset.Ico (4 * 1024) (4 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 1024 := by
-  decide +kernel
-lemma c5_5 : ((Finset.Ico (5 * 1024) (5 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_6 : ((Finset.Ico (6 * 1024) (6 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_7 : ((Finset.Ico (7 * 1024) (7 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_8 : ((Finset.Ico (8 * 1024) (8 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 1024 := by
-  decide +kernel
-lemma c5_9 : ((Finset.Ico (9 * 1024) (9 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_10 : ((Finset.Ico (10 * 1024) (10 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_11 : ((Finset.Ico (11 * 1024) (11 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_12 : ((Finset.Ico (12 * 1024) (12 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 1024 := by
-  decide +kernel
-lemma c5_13 : ((Finset.Ico (13 * 1024) (13 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_14 : ((Finset.Ico (14 * 1024) (14 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
-lemma c5_15 : ((Finset.Ico (15 * 1024) (15 * 1024 + 1024)).filter (fun m => okNat (5 + 2) m = true)).card = 781 := by
-  decide +kernel
+theorem ckm1 (ν0 : _) (ν2 : _) (ν5 : _) (ν7 : _) (h : ((Finset.Ico (ν0 * 1024) (ν2 * 1024 + 1024)).filter (fun m => okNat (ν5 + 2) m = true)).card = ν7 := by
+    decide +kernel) :
+    ((Finset.Ico (ν0 * 1024) (ν2 * 1024 + 1024)).filter (fun m => okNat (ν5 + 2) m = true)).card = ν7 := h
+
+def c3 := ckm1 0 0 3 625
+def c4_0 := ckm1 0 0 4 844
+def c4_1 := ckm1 1 1 4 745
+def c4_2 := ckm1 2 2 4 781
+def c4_3 := ckm1 3 3 4 781
+def c5_0 := ckm1 0 0 5 952
+def c5_1 := ckm1 1 1 5 952
+def c5_2 := ckm1 2 2 5 1024
+def c5_3 := ckm1 3 3 5 1024
+def c5_4 := ckm1 4 4 5 1024
+def c5_5 := ckm1 5 5 5 781
+def c5_6 := ckm1 6 6 5 781
+def c5_7 := ckm1 7 7 5 781
+def c5_8 := ckm1 8 8 5 1024
+def c5_9 := ckm1 9 9 5 781
+def c5_10 := ckm1 10 10 5 781
+def c5_11 := ckm1 11 11 5 781
+def c5_12 := ckm1 12 12 5 1024
+def c5_13 := ckm1 13 13 5 781
+def c5_14 := ckm1 14 14 5 781
+def c5_15 := ckm1 15 15 5 781
 
 lemma range_Ico (p : ℕ → Prop) [DecidablePred p] (N M : ℕ) (h : N = M) :
-    ((Finset.range N).filter p).card = ((Finset.Ico 0 M).filter p).card := by
-  rw [Finset.range_eq_Ico, h]
+    ((range N).filter p).card = ((Finset.Ico 0 M).filter p).card := by
+  rw [range_eq_Ico, h]
 
 theorem a_three : a 3 = 625 := by
   have t := range_Ico (fun m => okNat (3 + 2) m = true) (4 ^ (3 + 2)) (0 * 1024 + 1024) (by norm_num)
@@ -503,7 +488,7 @@ lemma num_eq : num = C (13 : ℚ) * X ^ 1 + C (12 : ℚ) * X ^ 2 + C (60 : ℚ) 
   ring
 
 lemma a_cast (n : ℕ) (hn : 5 < n) : (a n : ℚ) = 4 ^ (n + 2) - 3 ^ (n + 2) := by
-  rw [closed_form n hn, Nat.add_comm 2 n, Nat.cast_sub (Nat.pow_le_pow_left (by norm_num) _)]
+  rw [closed_form n hn, Nat.add_comm 2 n, cast_sub (Nat.pow_le_pow_left (by norm_num) _)]
   push_cast; ring
 
 lemma coeffA (n : ℕ) : coeff n A = if n = 0 then 0 else (a n : ℚ) := by

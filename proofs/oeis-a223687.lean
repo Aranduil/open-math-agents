@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a223687
 import Mathlib
+open Fintype (sum_prod_type)
+open Fin (cases)
+open Real
 
 namespace OMA.Proof_oeis_a223687
 open OMA.S_oeis_a223687
@@ -64,15 +67,15 @@ private theorem rows_cons {n : ℕ} (r : Row) (w : Fin n → Row) :
   · rintro ⟨hr, ⟨hv, he⟩, hfirst⟩
     refine ⟨?_, ?_⟩
     · intro i
-      exact Fin.cases hr hv i
+      exact cases hr hv i
     · intro i j
-      refine Fin.cases ?_ ?_ i
-      · refine Fin.cases ?_ ?_ j
+      refine cases ?_ ?_ i
+      · refine cases ?_ ?_ j
         · simp
         · intro k hk
           exact hfirst k (by simpa using hk)
       · intro k
-        refine Fin.cases ?_ ?_ j
+        refine cases ?_ ?_ j
         · simp
         · intro l hl
           exact he k l (by simpa using hl)
@@ -84,7 +87,7 @@ private theorem follows_cons {n : ℕ} (r s : Row) (w : Fin n → Row) :
     · intro h
       exact h 0 rfl
     · intro h i
-      refine Fin.cases (fun _ => h) ?_ i
+      refine cases (fun _ => h) ?_ i
       intro j
       simp
   unfold Followers at *
@@ -98,7 +101,7 @@ private theorem split_words {n : ℕ} (f : (Fin (n + 1) → Row) → ℕ) :
     _ = ∑ p : Row × (Fin n → Row), f (Fin.cons p.1 p.2) :=
       (Fintype.sum_equiv (Fin.consEquiv (fun _ => Row))
         (fun p => f (Fin.cons p.1 p.2)) f (fun _ => rfl)).symm
-    _ = _ := Fintype.sum_prod_type (fun p : Row × (Fin n → Row) => f (Fin.cons p.1 p.2))
+    _ = _ := sum_prod_type (fun p : Row × (Fin n → Row) => f (Fin.cons p.1 p.2))
 
 private noncomputable def followersCount (n : ℕ) (r : Row) : ℕ := by
   classical
@@ -109,7 +112,7 @@ private theorem count_next (n : ℕ) (r : Row) :
   classical
   unfold followersCount
   rw [split_words]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro s _
   by_cases h : hrow s ∧ ok r s <;> simp [follows_cons, h]
 
@@ -124,14 +127,14 @@ private theorem count_rows (n : ℕ) :
       ext w
       constructor
       · intro hw
-        exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hw).2⟩
+        exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 hw).2⟩
       · intro hw
-        exact mem_filter.mpr ⟨mem_univ _, (mem_filter.mp hw).2⟩
+        exact mem_filter.2 ⟨mem_univ _, (mem_filter.1 hw).2⟩
     rw [hfilter]
-    exact (Finset.sum_boole (R := ℕ) (fun w => RowsGood w) Finset.univ).symm
+    exact (sum_boole (R := ℕ) (fun w => RowsGood w) Finset.univ).symm
   rw [he, split_words]
   unfold followersCount
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro r _
   by_cases h : hrow r <;> simp [rows_cons, h]
 
@@ -151,50 +154,53 @@ private def count' (b c : Fin 16) (k : Fin 4) : ℕ :=
 private theorem classCount_eq (r : Row) (k : Fin 4) :
     classCount (fun s => hrow s ∧ ok r s) k = count' r.2.1 r.2.2 k := by
   unfold classCount count'
-  apply congrArg Finset.card
+  apply congrArg card
   ext ⟨u, v, w⟩
   simp [choices, rowClass, hrow, ok, neighbors_correct, and_assoc, and_left_comm, and_comm]
 
-private theorem countprime_0 : ∀ b c : Fin 16, b.val = 0 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+theorem ckd1 (ν1 : _) (h : ∀ b c : Fin 16, b.val = ν1 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel) :
+    ∀ b c : Fin 16, b.val = ν1 → adj b c → ∀ k, count' b c k = mat (cls b c) k := h
 
-private theorem countprime_1 : ∀ b c : Fin 16, b.val = 1 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_0 := ckd1 0
 
-private theorem countprime_2 : ∀ b c : Fin 16, b.val = 2 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_1 := ckd1 1
 
-private theorem countprime_3 : ∀ b c : Fin 16, b.val = 3 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_2 := ckd1 2
 
-private theorem countprime_4 : ∀ b c : Fin 16, b.val = 4 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_3 := ckd1 3
 
-private theorem countprime_5 : ∀ b c : Fin 16, b.val = 5 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_4 := ckd1 4
 
-private theorem countprime_6 : ∀ b c : Fin 16, b.val = 6 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_5 := ckd1 5
 
-private theorem countprime_7 : ∀ b c : Fin 16, b.val = 7 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_6 := ckd1 6
 
-private theorem countprime_8 : ∀ b c : Fin 16, b.val = 8 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_7 := ckd1 7
 
-private theorem countprime_9 : ∀ b c : Fin 16, b.val = 9 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_8 := ckd1 8
 
-private theorem countprime_10 : ∀ b c : Fin 16, b.val = 10 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_9 := ckd1 9
 
-private theorem countprime_11 : ∀ b c : Fin 16, b.val = 11 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_10 := ckd1 10
 
-private theorem countprime_12 : ∀ b c : Fin 16, b.val = 12 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_11 := ckd1 11
 
-private theorem countprime_13 : ∀ b c : Fin 16, b.val = 13 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_12 := ckd1 12
 
-private theorem countprime_14 : ∀ b c : Fin 16, b.val = 14 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_13 := ckd1 13
 
-private theorem countprime_15 : ∀ b c : Fin 16, b.val = 15 → adj b c → ∀ k, count' b c k = mat (cls b c) k := by decide +kernel
+private def countprime_14 := ckd1 14
+
+private def countprime_15 := ckd1 15
 
 
 private theorem class_sum (P : Row → Prop) [DecidablePred P] (f : Fin 4 → ℕ) :
     (∑ r : Row, if P r then f (rowClass r) else 0) = ∑ c : Fin 4, classCount P c * f c := by
-  rw [← Finset.sum_filter]
+  rw [← sum_filter]
   have h : ∀ r ∈ (Finset.univ : Finset Row).filter P, rowClass r ∈ (Finset.univ : Finset (Fin 4)) :=
-    fun _ _ => Finset.mem_univ _
-  simpa only [classCount, Finset.sum_const, Nat.nsmul_eq_mul] using
-    (Finset.sum_fiberwise_of_maps_to' h f).symm
+    fun _ _ => mem_univ _
+  simpa only [classCount, sum_const, Nat.nsmul_eq_mul] using
+    (sum_fiberwise_of_maps_to' h f).symm
 
 private theorem transition_table (r : Row) (hr : hrow r) (k : Fin 4) :
     classCount (fun s => hrow s ∧ ok r s) k = mat (rowClass r) k := by
@@ -223,13 +229,13 @@ private theorem initial_expand (k : Fin 4) :
     classCount hrow k = ∑ a : Fin 16, ∑ b : Fin 16, ∑ c : Fin 16,
       if adj a b ∧ adj b c ∧ cls b c = k then 1 else 0 := by
   unfold classCount
-  rw [Finset.filter_filter]
+  rw [filter_filter]
   calc
     _ = ∑ r : Row, if hrow r ∧ rowClass r = k then (1 : ℕ) else 0 :=
-      (Finset.sum_boole (R := ℕ) (fun r : Row => hrow r ∧ rowClass r = k) Finset.univ).symm
+      (sum_boole (R := ℕ) (fun r : Row => hrow r ∧ rowClass r = k) Finset.univ).symm
     _ = _ := by
-      rw [Fintype.sum_prod_type]
-      simp only [Fintype.sum_prod_type, hrow, rowClass, and_assoc]
+      rw [sum_prod_type]
+      simp only [sum_prod_type, hrow, rowClass, and_assoc]
 
 
 private theorem degree_three (b : Fin 16) : (∑ a : Fin 16, if adj a b then 1 else 0) = 3 := by
@@ -244,13 +250,13 @@ private theorem initial_compact (k : Fin 4) : classCount hrow k =
       ∑ b : Fin 16, ∑ c : Fin 16, if adj b c ∧ cls b c = k then 1 else 0 := by
     calc
       _ = ∑ bc : Fin 16 × Fin 16, if adj bc.1 bc.2 ∧ cls bc.1 bc.2 = k then (1 : ℕ) else 0 :=
-        (Finset.sum_boole (R := ℕ) (fun bc : Fin 16 × Fin 16 => adj bc.1 bc.2 ∧ cls bc.1 bc.2 = k) Finset.univ).symm
-      _ = _ := by rw [Fintype.sum_prod_type]
-  rw [initial_expand, he, Finset.sum_comm, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+        (sum_boole (R := ℕ) (fun bc : Fin 16 × Fin 16 => adj bc.1 bc.2 ∧ cls bc.1 bc.2 = k) Finset.univ).symm
+      _ = _ := by rw [sum_prod_type]
+  rw [initial_expand, he, sum_comm, mul_sum]
+  apply sum_congr rfl
   intro b _
-  rw [Finset.sum_comm, Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  rw [sum_comm, mul_sum]
+  apply sum_congr rfl
   intro c _
   by_cases h : adj b c ∧ cls b c = k
   · have hd : ((Finset.univ : Finset (Fin 16)).filter (fun a => adj a b)).card = 3 := by
@@ -272,7 +278,7 @@ private theorem followers_vector (n : ℕ) (r : Row) (hr : hrow r) :
     rw [count_next]
     have hf : (∑ s : Row, if hrow s ∧ ok r s then followersCount n s else 0) =
         ∑ s : Row, if hrow s ∧ ok r s then vectors n (rowClass s) else 0 := by
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro s _
       by_cases h : hrow s ∧ ok r s
       · simp [h, ih s h.1]
@@ -296,7 +302,7 @@ private theorem row_vector (n : ℕ) :
   rw [count_rows]
   have hf : (∑ r : Row, if hrow r then followersCount n r else 0) =
       ∑ r : Row, if hrow r then vectors n (rowClass r) else 0 := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro r _
     by_cases h : hrow r <;> simp [h, followers_vector]
   rw [hf, class_sum]
@@ -340,33 +346,33 @@ private theorem series_identity :
 
 
 noncomputable def radical (n : ℕ) : ℝ :=
-  (72 * ((12 - Real.sqrt 17) ^ n * (-31 + 8 * Real.sqrt 17) +
-    (12 + Real.sqrt 17) ^ n * (31 + 8 * Real.sqrt 17))) / (127 * Real.sqrt 17)
+  (72 * ((12 - sqrt 17) ^ n * (-31 + 8 * sqrt 17) +
+    (12 + sqrt 17) ^ n * (31 + 8 * sqrt 17))) / (127 * sqrt 17)
 
 theorem radical_rec (n : ℕ) : radical (n+3) + 127 * radical (n+1) = 24 * radical (n+2) := by
-  have hs : (Real.sqrt 17) ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have hleft : (12 - Real.sqrt 17) * (12 - Real.sqrt 17) + 127 = 24 * (12 - Real.sqrt 17) := by nlinarith
-  have hright : (12 + Real.sqrt 17) * (12 + Real.sqrt 17) + 127 = 24 * (12 + Real.sqrt 17) := by nlinarith
+  have hs : (sqrt 17) ^ 2 = 17 := sq_sqrt (by norm_num)
+  have hleft : (12 - sqrt 17) * (12 - sqrt 17) + 127 = 24 * (12 - sqrt 17) := by nlinarith
+  have hright : (12 + sqrt 17) * (12 + sqrt 17) + 127 = 24 * (12 + sqrt 17) := by nlinarith
   have hpoly (x p : ℝ) (hx : x*x+127=24*x) :
       p*x^(n+3)+127*p*x^(n+1)=24*p*x^(n+2) := by
     calc
       _ = p*x^(n+1)*(x*x+127) := by simp only [pow_succ]; ring
       _ = _ := by rw [hx]; simp only [pow_succ]; ring
-  have ha := hpoly (12 - Real.sqrt 17) (-31 + 8 * Real.sqrt 17) hleft
-  have hb := hpoly (12 + Real.sqrt 17) (31 + 8 * Real.sqrt 17) hright
+  have ha := hpoly (12 - sqrt 17) (-31 + 8 * sqrt 17) hleft
+  have hb := hpoly (12 + sqrt 17) (31 + 8 * sqrt 17) hright
   unfold radical
-  linear_combination (72 / (127 * Real.sqrt 17)) * (ha + hb)
+  linear_combination (72 / (127 * sqrt 17)) * (ha + hb)
 
 theorem radical_one : radical 1 = 144 := by
-  have hs : (Real.sqrt 17) ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have hp : 0 < Real.sqrt 17 := Real.sqrt_pos.2 (by norm_num)
+  have hs : (sqrt 17) ^ 2 = 17 := sq_sqrt (by norm_num)
+  have hp : 0 < sqrt 17 := sqrt_pos.2 (by norm_num)
   unfold radical
   field_simp
   nlinarith
 
 theorem radical_two : radical 2 = 2304 := by
-  have hs : (Real.sqrt 17) ^ 2 = 17 := Real.sq_sqrt (by norm_num)
-  have hp : 0 < Real.sqrt 17 := Real.sqrt_pos.2 (by norm_num)
+  have hs : (sqrt 17) ^ 2 = 17 := sq_sqrt (by norm_num)
+  have hp : 0 < sqrt 17 := sqrt_pos.2 (by norm_num)
   unfold radical
   field_simp
   nlinarith
