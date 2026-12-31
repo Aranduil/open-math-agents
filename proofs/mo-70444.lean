@@ -1,66 +1,60 @@
 import OMAStatements.S_mo_70444
-
-open Filter Topology BigOperators
-
-theorem OMA.solution : type_of% @OMA.S_mo_70444.main := by
-  intro lam α hlam hα hα_not_nat n c hc heq
-  have hα_ne : α ≠ (n : ℝ) := fun h => hα_not_nat ⟨n, h⟩
-  have hrhs_lim : Tendsto (fun s : ℝ => s ^ n * ∏ i : Fin n, c i / (c i + s)) atTop
-      (𝓝 (∏ i : Fin n, c i)) := by
-    have hprod_eq : (fun s : ℝ => s ^ n * ∏ i : Fin n, c i / (c i + s)) =ᶠ[atTop]
-        (fun s : ℝ => ∏ i : Fin n, (c i / (c i / s + 1))) := by
-      filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
-      have hs_pow : s ^ n = ∏ _i : Fin n, s := by simp
-      rw [hs_pow, ← Finset.prod_mul_distrib]
-      refine Finset.prod_congr rfl fun i _ => ?_
-      have hci := hc i
-      field_simp
-    rw [tendsto_congr' hprod_eq]
-    refine tendsto_finsetProd Finset.univ fun i _ => ?_
-    have h1 : Tendsto (fun s : ℝ => c i / s + 1) atTop (𝓝 (0 + 1)) :=
-      (tendsto_const_nhds.div_atTop tendsto_id).add tendsto_const_nhds
-    have h2 : Tendsto (fun s : ℝ => c i / (c i / s + 1)) atTop (𝓝 (c i / (0 + 1))) :=
-      tendsto_const_nhds.div h1 (by norm_num)
-    simpa using h2
-  have hlhs_base : Tendsto (fun s : ℝ => (lam / (lam / s + 1)) ^ α) atTop (𝓝 (lam ^ α)) := by
-    have h1 : Tendsto (fun s : ℝ => lam / s + 1) atTop (𝓝 (0 + 1)) :=
-      (tendsto_const_nhds.div_atTop tendsto_id).add tendsto_const_nhds
-    have h2 : Tendsto (fun s : ℝ => lam / (lam / s + 1)) atTop (𝓝 (lam / (0 + 1))) :=
-      tendsto_const_nhds.div h1 (by norm_num)
-    have h3 : Tendsto (fun s : ℝ => lam / (lam / s + 1)) atTop (𝓝 lam) := by simpa using h2
-    exact h3.rpow_const (Or.inl hlam.ne')
-  have hlhs_eq : (fun s : ℝ => s ^ n * (lam / (lam + s)) ^ α) =ᶠ[atTop]
-      (fun s : ℝ => (lam / (lam / s + 1)) ^ α * s ^ ((n : ℝ) - α)) := by
+import Mathlib
+open Filter Topology
+namespace Aux
+lemma identity (lam α : ℝ) (hl : 0 < lam) (n : ℕ) (c : Fin n → ℝ)
+    (hc : ∀ i, 0 < c i)
+    (he : ∀ s : ℝ, 0 < s → (lam / (lam+s)) ^ α = ∏ i, c i / (c i+s))
+    (s : ℝ) (hs : 0 < s) :
+    α * (Real.log lam - Real.log (lam+s)) =
+      ∑ i, (Real.log (c i) - Real.log (c i+s)) := by
+  have h := congrArg Real.log (he s hs)
+  rw [Real.log_rpow (div_pos hl (by linarith))] at h
+  rw [Real.log_div (ne_of_gt hl) (ne_of_gt (by linarith : 0 < lam+s))] at h
+  rw [Real.log_prod] at h
+  · simpa only [Real.log_div (ne_of_gt (hc _)) (ne_of_gt (add_pos (hc _) hs))] using h
+  · intro i hi
+    exact ne_of_gt (div_pos (hc i) (add_pos (hc i) hs))
+lemma derivative (lam α : ℝ) (hl : 0 < lam) (n : ℕ) (c : Fin n → ℝ)
+    (hc : ∀ i, 0 < c i)
+    (he : ∀ s : ℝ, 0 < s → (lam / (lam+s)) ^ α = ∏ i, c i / (c i+s))
+    (s : ℝ) (hs : 0 < s) : α / (lam+s) = ∑ i, 1 / (c i+s) := by
+  have dl : HasDerivAt (fun s : ℝ => α * (Real.log lam - Real.log (lam+s)))
+      (α * (0 - 1 / (lam+s))) s := by
+    exact ((hasDerivAt_const s (Real.log lam)).sub
+      (((hasDerivAt_id s).const_add lam).log (ne_of_gt (add_pos hl hs)))).const_mul α
+  have dr : HasDerivAt (fun s : ℝ => ∑ i, (Real.log (c i) - Real.log (c i+s)))
+      (∑ i, (0 - 1 / (c i+s))) s := by
+    apply HasDerivAt.fun_sum
+    intro i hi
+    exact (hasDerivAt_const s (Real.log (c i))).sub
+      (((hasDerivAt_id s).const_add (c i)).log (ne_of_gt (add_pos (hc i) hs)))
+  have de := dl.congr_of_eventuallyEq (show
+      (fun t : ℝ => ∑ i, (Real.log (c i) - Real.log (c i+t))) =ᶠ[𝓝 s]
+      (fun t : ℝ => α * (Real.log lam - Real.log (lam+t))) from
+      (eventually_gt_nhds hs).mono (fun t ht => (identity lam α hl n c hc he t ht).symm))
+  have hh := de.unique dr
+  simpa [Finset.sum_neg_distrib, div_eq_mul_inv] using congrArg Neg.neg hh
+lemma ratio_limit (a : ℝ) :
+    Tendsto (fun s : ℝ => s / (a+s)) atTop (𝓝 1) := by
+  have h : Tendsto (fun s : ℝ => (1 + a * s⁻¹)⁻¹) atTop (𝓝 1) := by
+    simpa using (tendsto_const_nhds.add
+      (tendsto_const_nhds.mul tendsto_inv_atTop_zero)).inv₀ (by norm_num : (1 : ℝ) + a * 0 ≠ 0)
+  apply h.congr'
+  filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
+  field_simp
+  <;> ring
+end Aux
+ theorem OMA.solution : type_of% @OMA.S_mo_70444.main := by
+  intro lam α hl ha hn n c hc he
+  have hd := Aux.derivative lam α hl n c hc he
+  have hlm : Tendsto (fun s : ℝ => α * (s / (lam+s))) atTop (𝓝 α) := by
+    simpa using (Aux.ratio_limit lam).const_mul α
+  have hrm : Tendsto (fun s : ℝ => ∑ i, s / (c i+s)) atTop (𝓝 (n : ℝ)) := by
+    simpa using tendsto_finset_sum Finset.univ (fun i hi => Aux.ratio_limit (c i))
+  have heq : (fun s : ℝ => α * (s / (lam+s))) =ᶠ[atTop]
+      (fun s : ℝ => ∑ i, s / (c i+s)) := by
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with s hs
-    have hdiv : lam / (lam + s) = (lam / (lam / s + 1)) * s⁻¹ := by
-      field_simp
-    rw [hdiv, Real.mul_rpow (by positivity) (by positivity), ← Real.rpow_natCast s n,
-      Real.inv_rpow hs.le, ← Real.rpow_neg hs.le]
-    rw [show s ^ (n : ℝ) * ((lam / (lam / s + 1)) ^ α * s ^ (-α)) =
-        (lam / (lam / s + 1)) ^ α * (s ^ (n : ℝ) * s ^ (-α)) by ring]
-    rw [← Real.rpow_add hs, sub_eq_add_neg]
-  have hEq_ev : (fun s : ℝ => (lam / (lam / s + 1)) ^ α * s ^ ((n : ℝ) - α)) =ᶠ[atTop]
-      (fun s : ℝ => s ^ n * ∏ i : Fin n, c i / (c i + s)) := by
-    filter_upwards [eventually_gt_atTop (0 : ℝ), hlhs_eq] with s hs h1
-    rw [← h1, heq s hs]
-  have hlim_lhs : Tendsto (fun s : ℝ => (lam / (lam / s + 1)) ^ α * s ^ ((n : ℝ) - α))
-      atTop (𝓝 (∏ i : Fin n, c i)) := hrhs_lim.congr' hEq_ev.symm
-  rcases lt_or_gt_of_ne hα_ne with hlt | hgt
-  · have hpow_top : Tendsto (fun s : ℝ => s ^ ((n : ℝ) - α)) atTop atTop :=
-      tendsto_rpow_atTop (by linarith)
-    have hmul_top : Tendsto (fun s : ℝ => (lam / (lam / s + 1)) ^ α * s ^ ((n : ℝ) - α))
-        atTop atTop :=
-      Filter.Tendsto.pos_mul_atTop (Real.rpow_pos_of_pos hlam α) hlhs_base hpow_top
-    exact not_tendsto_nhds_of_tendsto_atTop hmul_top _ hlim_lhs
-  · have hpow_zero : Tendsto (fun s : ℝ => s ^ ((n : ℝ) - α)) atTop (𝓝 0) := by
-      have h0 : Tendsto (fun s : ℝ => s ^ (-(α - (n : ℝ)))) atTop (𝓝 0) :=
-        tendsto_rpow_neg_atTop (by linarith)
-      simpa [neg_sub] using h0
-    have hmul_zero : Tendsto (fun s : ℝ => (lam / (lam / s + 1)) ^ α * s ^ ((n : ℝ) - α))
-        atTop (𝓝 0) := by
-      have h : Tendsto (fun s : ℝ => (lam / (lam / s + 1)) ^ α * s ^ ((n : ℝ) - α))
-          atTop (𝓝 (lam ^ α * 0)) := Filter.Tendsto.mul hlhs_base hpow_zero
-      rwa [mul_zero] at h
-    have hzero : ∏ i : Fin n, c i = 0 := tendsto_nhds_unique hlim_lhs hmul_zero
-    have hpos : 0 < ∏ i : Fin n, c i := Finset.prod_pos fun i _ => hc i
-    linarith
+    have h := congrArg (fun x : ℝ => s*x) (hd s hs)
+    simpa [Finset.mul_sum, div_eq_mul_inv, mul_comm, mul_left_comm, mul_assoc] using h
+  exact hn ⟨n, tendsto_nhds_unique (hlm.congr' heq) hrm⟩
