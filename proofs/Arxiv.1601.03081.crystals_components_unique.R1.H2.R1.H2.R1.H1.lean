@@ -488,681 +488,456 @@ private theorem no_y_through31 {g y z : ℕ}
       ∃ fs : List (ℕ × ℕ), factoredProduct fs = secondConstant y d ∧
         (∀ p ∈ fs, p.1.Prime) ∧ excludesRow y d fs = true := by
     interval_cases y <;> interval_cases d <;> first | omega | skip
-    · refine ⟨[(2, 8), (3, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (5, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (29, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (5, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (31, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 18)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (5, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 2), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (5, 2), (47, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2), (5, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (5, 2), (7, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 4), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (67, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 4), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (5, 2), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (71, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (73, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (37, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (7, 4), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (7, 2), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (7, 2), (31, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 2), (47, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (5, 2), (7, 2), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (3, 2), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (7, 2), (97, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (7, 2), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (5, 4), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (7, 2), (101, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 16), (3, 2), (5, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (11, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (61, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (41, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (31, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (5, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 4), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (127, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 24)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (43, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (5, 2), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (131, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (3, 2), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 8), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 4), (7, 2), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (5, 2), (31, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 6), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (157, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 4), (79, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 6), (53, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (3, 4), (5, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (7, 2), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 12)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (163, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 4), (41, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 6), (5, 2), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 4), (83, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (167, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (5, 4), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 2), (191, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 18), (3, 2), (5, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 2), (193, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (5, 2), (97, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (5, 4), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (5, 2), (7, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 2), (197, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 4), (5, 2), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 2), (199, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (5, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (5, 2), (67, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (5, 2), (101, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 2), (7, 2), (29, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (5, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 4), (41, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (5, 2), (103, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (7, 2), (11, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (11, 2), (29, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (11, 2), (233, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 4), (11, 2), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (5, 2), (11, 2), (47, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (11, 2), (59, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (11, 2), (79, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 2), (11, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (11, 2), (239, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2), (5, 2), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (11, 2), (241, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (11, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 10), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (11, 2), (61, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (5, 2), (7, 4), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (11, 2), (41, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (11, 2), (13, 2), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (11, 2), (31, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (11, 2), (83, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 4), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (277, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (139, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 6), (31, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (3, 2), (5, 2), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (281, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 4), (47, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (283, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2), (71, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 4), (5, 2), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (11, 2), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (7, 2), (41, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 18), (3, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (17, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (5, 2), (29, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 4), (97, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2), (73, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (293, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 4), (7, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (5, 2), (59, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (3, 2), (37, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (5, 4), (13, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (13, 2), (163, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (13, 2), (109, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (13, 2), (41, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (7, 2), (13, 2), (47, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (5, 2), (11, 2), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (13, 2), (331, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (13, 2), (83, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (13, 2), (37, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (13, 2), (167, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (5, 2), (13, 2), (67, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2), (7, 2), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (13, 2), (337, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (13, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (13, 2), (113, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (5, 2), (13, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (11, 2), (13, 2), (31, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 4), (13, 2), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (7, 6), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (13, 2), (43, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (13, 2), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (13, 2), (173, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (13, 2), (347, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 6), (7, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 2), (379, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (5, 2), (7, 2), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (7, 2), (127, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (7, 2), (191, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 2), (383, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 20), (3, 2), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 2), (7, 4), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (7, 2), (193, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 4), (7, 2), (43, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (7, 2), (97, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 2), (389, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (5, 2), (7, 2), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 2), (17, 2), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (7, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (7, 2), (131, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (7, 2), (197, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (5, 2), (7, 2), (79, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 4), (7, 2), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 2), (397, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (7, 2), (199, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (7, 4), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (5, 4), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (7, 2), (401, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (7, 2), (67, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (5, 4), (29, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (5, 2), (109, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (19, 2), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 4), (5, 2), (73, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (439, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 2), (5, 4), (11, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 6), (5, 2), (7, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (5, 2), (13, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (443, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 4), (5, 2), (37, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 4), (89, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (5, 2), (223, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (5, 2), (149, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 16), (3, 2), (5, 2), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (449, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 6), (5, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (11, 2), (41, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (5, 2), (113, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 4), (5, 2), (151, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (5, 2), (227, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 4), (7, 2), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 10), (3, 4), (5, 2), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (457, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 6), (3, 2), (5, 2), (229, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 8), (5, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 8), (3, 2), (5, 4), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 4), (3, 2), (5, 2), (461, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 20), (31, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (7, 2), (71, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (3, 2), (83, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (499, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 16), (5, 6)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2), (167, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (251, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (503, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 18), (3, 4), (7, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (5, 2), (101, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (11, 2), (23, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2), (13, 4)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 16), (127, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (509, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (3, 2), (5, 2), (17, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (7, 2), (73, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 30)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 6), (19, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (257, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (5, 2), (103, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 16), (3, 2), (43, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (11, 2), (47, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (7, 2), (37, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (3, 2), (173, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 18), (5, 2), (13, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (521, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 14), (3, 4), (29, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 12), (523, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
-    · refine ⟨[(2, 16), (131, 2)], by decide, ?_, by decide +kernel⟩
-      simp [List.mem_cons]
-      try norm_num
+    · refine ⟨[(2, 8), (3, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (5, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (29, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (5, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (31, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 18)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (5, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 2), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (5, 2), (47, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2), (5, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (5, 2), (7, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 4), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (67, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 4), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (5, 2), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (71, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (73, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (37, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (7, 4), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (7, 2), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (7, 2), (31, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 2), (47, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (5, 2), (7, 2), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (3, 2), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (7, 2), (97, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (7, 2), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (5, 4), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (7, 2), (101, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 16), (3, 2), (5, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (11, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (61, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (41, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (31, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (5, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 4), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (127, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 24)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (43, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (5, 2), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (131, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (3, 2), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 8), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 4), (7, 2), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (5, 2), (31, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 6), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (157, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 4), (79, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 6), (53, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (3, 4), (5, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (7, 2), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 12)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (163, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 4), (41, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 6), (5, 2), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 4), (83, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (167, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (5, 4), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 2), (191, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 18), (3, 2), (5, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 2), (193, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (5, 2), (97, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (5, 4), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (5, 2), (7, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 2), (197, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 4), (5, 2), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 2), (199, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (5, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (5, 2), (67, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (5, 2), (101, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 2), (7, 2), (29, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (5, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 4), (41, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (5, 2), (103, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (7, 2), (11, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (11, 2), (29, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (11, 2), (233, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 4), (11, 2), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (5, 2), (11, 2), (47, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (11, 2), (59, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (11, 2), (79, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 2), (11, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (11, 2), (239, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2), (5, 2), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (11, 2), (241, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (11, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 10), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (11, 2), (61, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (5, 2), (7, 4), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (11, 2), (41, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (11, 2), (13, 2), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (11, 2), (31, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (11, 2), (83, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 4), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (277, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (139, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 6), (31, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (3, 2), (5, 2), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (281, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 4), (47, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (283, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2), (71, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 4), (5, 2), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (11, 2), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (7, 2), (41, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 18), (3, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (17, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (5, 2), (29, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 4), (97, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2), (73, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (293, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 4), (7, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (5, 2), (59, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (3, 2), (37, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (5, 4), (13, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (13, 2), (163, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (13, 2), (109, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (13, 2), (41, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (7, 2), (13, 2), (47, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (5, 2), (11, 2), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (13, 2), (331, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (13, 2), (83, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (13, 2), (37, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (13, 2), (167, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (5, 2), (13, 2), (67, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2), (7, 2), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (13, 2), (337, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (13, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (13, 2), (113, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (5, 2), (13, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (11, 2), (13, 2), (31, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 4), (13, 2), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (7, 6), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (13, 2), (43, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (13, 2), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (13, 2), (173, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (13, 2), (347, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 6), (7, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 2), (379, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (5, 2), (7, 2), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (7, 2), (127, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (7, 2), (191, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 2), (383, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 20), (3, 2), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 2), (7, 4), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (7, 2), (193, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 4), (7, 2), (43, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (7, 2), (97, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 2), (389, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (5, 2), (7, 2), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 2), (17, 2), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (7, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (7, 2), (131, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (7, 2), (197, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (5, 2), (7, 2), (79, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 4), (7, 2), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 2), (397, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (7, 2), (199, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (7, 4), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (5, 4), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (7, 2), (401, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (7, 2), (67, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (5, 4), (29, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (5, 2), (109, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (19, 2), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 4), (5, 2), (73, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (439, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 2), (5, 4), (11, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 6), (5, 2), (7, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (5, 2), (13, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (443, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 4), (5, 2), (37, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 4), (89, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (5, 2), (223, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (5, 2), (149, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 16), (3, 2), (5, 2), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (449, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 6), (5, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (11, 2), (41, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (5, 2), (113, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 4), (5, 2), (151, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (5, 2), (227, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 4), (7, 2), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 10), (3, 4), (5, 2), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (457, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 6), (3, 2), (5, 2), (229, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 8), (5, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 8), (3, 2), (5, 4), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 4), (3, 2), (5, 2), (461, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 20), (31, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (7, 2), (71, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (3, 2), (83, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (499, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 16), (5, 6)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2), (167, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (251, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (503, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 18), (3, 4), (7, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (5, 2), (101, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (11, 2), (23, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2), (13, 4)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 16), (127, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (509, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (3, 2), (5, 2), (17, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (7, 2), (73, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 30)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 6), (19, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (257, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (5, 2), (103, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 16), (3, 2), (43, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (11, 2), (47, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (7, 2), (37, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (3, 2), (173, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 18), (5, 2), (13, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (521, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 14), (3, 4), (29, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 12), (523, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
+    · refine ⟨[(2, 16), (131, 2)], rfl, ?_, by decide +kernel⟩
+      norm_num
   obtain ⟨_, hybound⟩ := one_component_bounds hg ho hf
   obtain ⟨r, hr'⟩ := largeComponent_dvd g (y*z) hf
   obtain ⟨s, hs'⟩ := largeComponent_dvd (g*y) z hh
@@ -1308,8 +1083,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           (∀ row ∈ table, ∀ p ∈ row.2, p.1.Prime) ∧ checkedRows d fs table = true := by
     interval_cases d <;> first | omega | skip
     · refine ⟨[(41,1)], [(41, [(2,4), (3,2), (5,2), (7,2), (173,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1317,8 +1091,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(73,1)], [(73, [(2,6), (3,2), (11,2), (37,2), (41,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1326,8 +1099,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(113,1)], [(113, [(2,4), (3,4), (7,2), (19,2), (307,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1335,8 +1107,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(7,1), (23,1)], [(161, [(2,10), (3,8), (7,2), (233,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1344,8 +1115,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(7,1), (31,1)], [(217, [(2,4), (3,4), (11,2), (109,2), (239,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1353,8 +1123,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(281,1)], [(281, [(2,6), (3,4), (5,2), (47,2), (1321,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1362,8 +1131,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(353,1)], [(353, [(2,4), (3,2), (11,2), (13,2), (19,2), (23,2), (59,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1371,8 +1139,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(433,1)], [(433, [(2,8), (3,2), (7,2), (31,2), (41,2), (191,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1380,8 +1147,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(521,1)], [(521, [(2,4), (3,6), (11,2), (13,2), (29,2), (317,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1389,8 +1155,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(617,1)], [(617, [(2,6), (3,2), (7,2), (103,2), (13619,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1398,8 +1163,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(7,1), (103,1)], [(103, [(2,10), (3,2), (5,2), (13,2), (179,2)]), (721, [(2,4), (3,2), (5,2), (7,2), (19,4), (37,2), (67,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1410,8 +1174,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(7,2), (17,1)], [(49, [(2,10), (5,6), (31,2)]), (119, [(2,8), (3,8), (5,4), (53,2)]), (833, [(2,12), (3,4), (139,2), (7237,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl | rfl
@@ -1425,8 +1188,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(953,1)], [(953, [(2,4), (3,4), (11,4), (13,2), (17,4), (53,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1434,8 +1196,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(23,1), (47,1)], [(47, [(2,10), (3,2), (5,2), (229,2)]), (1081, [(2,6), (3,4), (541,2), (32491,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1446,8 +1207,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(1217,1)], [(1217, [(2,4), (3,4), (7,2), (19,2), (29,2), (13003,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1455,8 +1215,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(1361,1)], [(1361, [(2,8), (3,2), (5,2), (11,4), (227,2), (383,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1464,8 +1223,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(17,1), (89,1)], [(89, [(2,4), (3,4), (5,6), (7,2), (23,2)]), (1513, [(2,4), (3,2), (7,2), (757,2), (54541,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1476,8 +1234,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(7,1), (239,1)], [(239, [(2,10), (3,8), (5,2), (1063,2)]), (1673, [(2,6), (3,8), (7,4), (11,2), (31,2), (433,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1488,8 +1245,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(7,1), (263,1)], [(263, [(2,10), (3,2), (11,4), (1579,2)]), (1841, [(2,4), (3,2), (23,2), (307,2), (73721,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1500,8 +1256,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(2017,1)], [(2017, [(2,10), (3,2), (11,2), (13,2), (593,2), (1009,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1509,8 +1264,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(31,1), (71,1)], [(71, [(2,12), (3,6), (5,2), (43,2)]), (2201, [(2,4), (3,4), (5,4), (79,2), (367,2), (409,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1521,8 +1275,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(2393,1)], [(2393, [(2,6), (3,4), (7,2), (13,2), (19,2), (29,4), (131,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1530,8 +1283,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(2593,1)], [(2593, [(2,4), (3,6), (1297,2), (124561,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1539,8 +1291,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(2801,1)], [(2801, [(2,8), (3,4), (7,2), (11,2), (31,2), (137,2), (467,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl
@@ -1548,8 +1299,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(7,1), (431,1)], [(431, [(2,14), (3,6), (31,2), (751,2)]), (3017, [(2,4), (3,2), (7,2), (29,2), (41,2), (503,2), (547,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1560,8 +1310,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(7,1), (463,1)], [(463, [(2,10), (3,2), (5,2), (13,2), (19,2), (29,4)]), (3241, [(2,6), (3,2), (5,2), (13,2), (19,2), (709,2), (1621,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1572,8 +1321,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(23,1), (151,1)], [(151, [(2,10), (11,2), (19,2), (523,2)]), (3473, [(2,4), (3,6), (11,2), (31,2), (193,2), (5897,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl
@@ -1584,8 +1332,7 @@ private theorem no_delta_through64 {g y d : ℕ}
           simp only [List.mem_cons, List.not_mem_nil, or_false] at hp
           rcases hp with rfl | rfl | rfl | rfl | rfl | rfl <;> norm_num
     · refine ⟨[(47,1), (79,1)], [(47, [(2,10), (3,2), (19,2), (61,2)]), (79, [(2,10), (5,2), (3191,2)]), (3713, [(2,14), (3,2), (619,2), (215471,2)])], by decide, ?_, ?_, by decide +kernel⟩
-      · simp [List.mem_cons]
-        try norm_num
+      · norm_num
       · intro row hrow
         simp only [List.mem_cons, List.not_mem_nil, or_false] at hrow
         rcases hrow with rfl | rfl | rfl
