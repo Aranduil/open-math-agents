@@ -396,6 +396,9 @@ private theorem aStep {n p r q d : ℕ}
     rw [count_eq_facCount hz, count_eq_facCount (by omega : 0 < p * k)] at hh
     exact (Nat.not_lt_of_ge hcount) hh
 
+private lemma T {n d : ℕ} (hn : 0 < n) (h : facCount n = d) : tau n = d := by
+  rw [count_eq_facCount hn]; exact h
+
 lemma first_seq : tau (a 20) = 7680 := by
   have h1 : a 1 = 1 := rfl
   have h2 : a 2 = 2 :=
@@ -516,99 +519,99 @@ private theorem next_b_count {i x d : ℕ} (prev : b (i + 1) = x) (hx : 0 < x)
 lemma second_seq : tau (b 47) = 6912 ∧ tau (b 48) = 8064 := by
   have b1 : b 1 = 1 := rfl
   have b2 : b 2 = 2 :=
-    next_b_value (i := 0) (d := 2) b1 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_2
+    next_b_value (i := 0) (d := 2) b1 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_2
   have b3 : b 3 = 4 :=
-    next_b_value (i := 1) (d := 3) b2 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_4
+    next_b_value (i := 1) (d := 3) b2 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_4
   have b4 : b 4 = 6 :=
-    next_b_value (i := 2) (d := 4) b3 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_6
+    next_b_value (i := 2) (d := 4) b3 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_6
   have b5 : b 5 = 12 :=
-    next_b_value (i := 3) (d := 6) b4 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_12
+    next_b_value (i := 3) (d := 6) b4 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_12
   have b6 : b 6 = 24 :=
-    next_b_value (i := 4) (d := 8) b5 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_24
+    next_b_value (i := 4) (d := 8) b5 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_24
   have b7 : b 7 = 48 :=
-    next_b_value (i := 5) (d := 10) b6 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_48
+    next_b_value (i := 5) (d := 10) b6 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_48
   have b8 : b 8 = 60 :=
-    next_b_value (i := 6) (d := 12) b7 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_60
+    next_b_value (i := 6) (d := 12) b7 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_60
   have b9 : b 9 = 120 :=
-    next_b_value (i := 7) (d := 16) b8 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_120
+    next_b_value (i := 7) (d := 16) b8 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_120
   have b10 : b 10 = 240 :=
-    next_b_value (i := 8) (d := 20) b9 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_240
+    next_b_value (i := 8) (d := 20) b9 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_240
   have b11 : b 11 = 360 :=
-    next_b_value (i := 9) (d := 24) b10 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_360
+    next_b_value (i := 9) (d := 24) b10 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_360
   have b12 : b 12 = 720 :=
-    next_b_value (i := 10) (d := 30) b11 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_720
+    next_b_value (i := 10) (d := 30) b11 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_720
   have b13 : b 13 = 1260 :=
-    next_b_value (i := 11) (d := 36) b12 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_1260
+    next_b_value (i := 11) (d := 36) b12 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_1260
   have b14 : b 14 = 2520 :=
-    next_b_value (i := 12) (d := 48) b13 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_2520
+    next_b_value (i := 12) (d := 48) b13 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_2520
   have b15 : b 15 = 5040 :=
-    next_b_value (i := 13) (d := 60) b14 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_5040
+    next_b_value (i := 13) (d := 60) b14 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_5040
   have b16 : b 16 = 10080 :=
-    next_b_value (i := 14) (d := 72) b15 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_10080
+    next_b_value (i := 14) (d := 72) b15 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_10080
   have b17 : b 17 = 20160 :=
-    next_b_value (i := 15) (d := 84) b16 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_20160
+    next_b_value (i := 15) (d := 84) b16 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_20160
   have b18 : b 18 = 27720 :=
-    next_b_value (i := 16) (d := 96) b17 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_27720
+    next_b_value (i := 16) (d := 96) b17 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_27720
   have b19 : b 19 = 55440 :=
-    next_b_value (i := 17) (d := 120) b18 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_55440
+    next_b_value (i := 17) (d := 120) b18 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_55440
   have b20 : b 20 = 110880 :=
-    next_b_value (i := 18) (d := 144) b19 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_110880
+    next_b_value (i := 18) (d := 144) b19 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_110880
   have b21 : b 21 = 221760 :=
-    next_b_value (i := 19) (d := 168) b20 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_221760
+    next_b_value (i := 19) (d := 168) b20 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_221760
   have b22 : b 22 = 332640 :=
-    next_b_value (i := 20) (d := 192) b21 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_332640
+    next_b_value (i := 20) (d := 192) b21 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_332640
   have b23 : b 23 = 665280 :=
-    next_b_value (i := 21) (d := 224) b22 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_665280
+    next_b_value (i := 21) (d := 224) b22 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_665280
   have b24 : b 24 = 1081080 :=
-    next_b_value (i := 22) (d := 256) b23 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_1081080
+    next_b_value (i := 22) (d := 256) b23 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_1081080
   have b25 : b 25 = 2162160 :=
-    next_b_value (i := 23) (d := 320) b24 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_2162160
+    next_b_value (i := 23) (d := 320) b24 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_2162160
   have b26 : b 26 = 4324320 :=
-    next_b_value (i := 24) (d := 384) b25 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_4324320
+    next_b_value (i := 24) (d := 384) b25 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_4324320
   have b27 : b 27 = 8648640 :=
-    next_b_value (i := 25) (d := 448) b26 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_8648640
+    next_b_value (i := 25) (d := 448) b26 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_8648640
   have b28 : b 28 = 17297280 :=
-    next_b_value (i := 26) (d := 512) b27 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_17297280
+    next_b_value (i := 26) (d := 512) b27 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_17297280
   have b29 : b 29 = 21621600 :=
-    next_b_value (i := 27) (d := 576) b28 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_21621600
+    next_b_value (i := 27) (d := 576) b28 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_21621600
   have b30 : b 30 = 43243200 :=
-    next_b_value (i := 28) (d := 672) b29 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_43243200
+    next_b_value (i := 28) (d := 672) b29 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_43243200
   have b31 : b 31 = 73513440 :=
-    next_b_value (i := 29) (d := 768) b30 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_73513440
+    next_b_value (i := 29) (d := 768) b30 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_73513440
   have b32 : b 32 = 147026880 :=
-    next_b_value (i := 30) (d := 896) b31 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_147026880
+    next_b_value (i := 30) (d := 896) b31 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_147026880
   have b33 : b 33 = 294053760 :=
-    next_b_value (i := 31) (d := 1024) b32 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_294053760
+    next_b_value (i := 31) (d := 1024) b32 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_294053760
   have b34 : b 34 = 367567200 :=
-    next_b_value (i := 32) (d := 1152) b33 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_367567200
+    next_b_value (i := 32) (d := 1152) b33 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_367567200
   have b35 : b 35 = 735134400 :=
-    next_b_value (i := 33) (d := 1344) b34 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_735134400
+    next_b_value (i := 33) (d := 1344) b34 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_735134400
   have b36 : b 36 = 1396755360 :=
-    next_b_value (i := 34) (d := 1536) b35 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_1396755360
+    next_b_value (i := 34) (d := 1536) b35 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_1396755360
   have b37 : b 37 = 2793510720 :=
-    next_b_value (i := 35) (d := 1792) b36 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_2793510720
+    next_b_value (i := 35) (d := 1792) b36 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_2793510720
   have b38 : b 38 = 5587021440 :=
-    next_b_value (i := 36) (d := 2048) b37 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_5587021440
+    next_b_value (i := 36) (d := 2048) b37 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_5587021440
   have b39 : b 39 = 6983776800 :=
-    next_b_value (i := 37) (d := 2304) b38 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_6983776800
+    next_b_value (i := 37) (d := 2304) b38 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_6983776800
   have b40 : b 40 = 13967553600 :=
-    next_b_value (i := 38) (d := 2688) b39 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_13967553600
+    next_b_value (i := 38) (d := 2688) b39 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_13967553600
   have b41 : b 41 = 27935107200 :=
-    next_b_value (i := 39) (d := 3072) b40 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_27935107200
+    next_b_value (i := 39) (d := 3072) b40 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_27935107200
   have b42 : b 42 = 48886437600 :=
-    next_b_value (i := 40) (d := 3456) b41 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_48886437600
+    next_b_value (i := 40) (d := 3456) b41 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_48886437600
   have b43 : b 43 = 97772875200 :=
-    next_b_value (i := 41) (d := 4032) b42 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_97772875200
+    next_b_value (i := 41) (d := 4032) b42 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_97772875200
   have b44 : b 44 = 160626866400 :=
-    next_b_value (i := 42) (d := 4608) b43 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_160626866400
+    next_b_value (i := 42) (d := 4608) b43 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_160626866400
   have b45 : b 45 = 321253732800 :=
-    next_b_value (i := 43) (d := 5376) b44 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_321253732800
+    next_b_value (i := 43) (d := 5376) b44 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_321253732800
   have b46 : b 46 = 642507465600 :=
-    next_b_value (i := 44) (d := 6144) b45 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_642507465600
+    next_b_value (i := 44) (d := 6144) b45 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_642507465600
   have b47 : b 47 = 1124388064800 :=
-    next_b_value (i := 45) (d := 6912) b46 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel) record_1124388064800
+    next_b_value (i := 45) (d := 6912) b46 (by decide) (T (by decide) (by decide +kernel)) (T (by decide) (by decide +kernel)) record_1124388064800
   exact ⟨by rw [b47, tau, Nat.card_divisors (by decide)]; decide +kernel,
-    next_b_count (i := 46) b47 (by decide) (by rw [tau, Nat.card_divisors (by decide)]; decide +kernel)⟩
+    next_b_count (i := 46) b47 (by decide) (T (by decide) (by decide +kernel))⟩
 
 private lemma b_step {i : ℕ} (h : 0 < b (i+1)) :
     0 < b (i+2) ∧ tau (b (i+2)) = tau (2 * b (i+1)) := by
