@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_143909
+open Subgroup
 
 open OMA.S_mo_143909
 
@@ -12,7 +13,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_143909.main := by
   constructor
   · intro h H hH
     obtain ⟨s, rfl⟩ := hH
-    have aux : ∀ t : Finset G, ∃ c : G, ∀ x ∈ t, x ∈ Subgroup.zpowers c := by
+    have aux : ∀ t : Finset G, ∃ c : G, ∀ x ∈ t, x ∈ zpowers c := by
       intro t
       induction t using Finset.induction_on with
       | empty =>
@@ -23,12 +24,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_143909.main := by
         refine ⟨d, ?_⟩
         intro x hx
         rcases Finset.mem_insert.mp hx with rfl | hx
-        · exact Subgroup.mem_zpowers_iff.mpr ⟨n, ha.symm⟩
-        · exact Subgroup.zpowers_le_of_mem
-            (Subgroup.mem_zpowers_iff.mpr ⟨m, hd.symm⟩) (hc x hx)
+        · exact mem_zpowers_iff.mpr ⟨n, ha.symm⟩
+        · exact zpowers_le_of_mem
+            (mem_zpowers_iff.mpr ⟨m, hd.symm⟩) (hc x hx)
     obtain ⟨c, hc⟩ := aux s
-    apply Subgroup.isCyclic_of_le (H' := Subgroup.zpowers c)
-    exact (Subgroup.closure_le _).mpr (fun x hx => hc x hx)
+    apply isCyclic_of_le (H' := zpowers c)
+    exact (closure_le _).mpr (fun x hx => hc x hx)
   · intro h a b
     let s : Finset G := {a, b}
     let H := Subgroup.closure (↑s : Set G)
@@ -37,6 +38,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_143909.main := by
     have ha : a ∈ H := Subgroup.subset_closure (by simp [s])
     have hb : b ∈ H := Subgroup.subset_closure (by simp [s])
     rw [← hc] at ha hb
-    obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.mp ha
-    obtain ⟨m, hm⟩ := Subgroup.mem_zpowers_iff.mp hb
+    obtain ⟨n, hn⟩ := mem_zpowers_iff.mp ha
+    obtain ⟨m, hm⟩ := mem_zpowers_iff.mp hb
     exact ⟨c, n, m, hn.symm, hm.symm⟩

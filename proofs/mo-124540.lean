@@ -9,21 +9,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_124540.main := by
     constructor
     · intro ha
       let u : W →ₗ[K] (constraints s t f).ker :=
-        LinearMap.codRestrict (constraints s t f).ker (LinearMap.pi a) (by
+        codRestrict (constraints s t f).ker (pi a) (by
           intro x
           rw [mem_ker]
           funext e
           change f e (a (s e) x) - a (t e) x = 0
           exact sub_eq_zero.mpr (DFunLike.congr_fun (ha e) x))
-      refine ⟨u, fun _ => LinearMap.ext fun _ => rfl, ?_⟩
+      refine ⟨u, fun _ => ext fun _ => rfl, ?_⟩
       intro u' hu'
-      apply LinearMap.ext
+      apply ext
       intro x
       apply Subtype.ext
       funext v
       exact DFunLike.congr_fun (hu' v) x
     · rintro ⟨u, hu, _⟩ e
-      apply LinearMap.ext
+      apply ext
       intro x
       have hzero := congr_fun (mem_ker.mp (u x).property) e
       change f e ((u x : ∀ v, V v) (s e)) - (u x : ∀ v, V v) (t e) = 0 at hzero
@@ -35,9 +35,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_124540.main := by
       exact sub_eq_zero.mp hzero
   · intro b
     let Q := (relations s t f).range
-    let g := LinearMap.lsum K V K b
+    let g := lsum K V K b
     have hg (v : P) (x : V v) : g (single K V v x) = b v x :=
-      LinearMap.lsum_piSingle K V K b v x
+      lsum_piSingle K V K b v x
     constructor
     · intro hb
       have hQ : Q ≤ g.ker := by
@@ -52,26 +52,26 @@ theorem OMA.solution : type_of% @OMA.S_mo_124540.main := by
       · intro v
         change (u.comp Q.mkQ).comp (single K V v) = b v
         rw [Submodule.liftQ_mkQ]
-        exact LinearMap.ext (hg v)
+        exact ext (hg v)
       · intro u' hu'
-        apply LinearMap.ext
+        apply ext
         intro y
         obtain ⟨x, rfl⟩ := Q.mkQ_surjective y
         have heq : u'.comp Q.mkQ = u.comp Q.mkQ := by
-          apply (LinearMap.lsum K V K).symm.injective
+          apply (lsum K V K).symm.injective
           funext v
           change (u'.comp Q.mkQ).comp (single K V v) =
             (u.comp Q.mkQ).comp (single K V v)
           rw [Submodule.liftQ_mkQ]
-          exact (hu' v).trans (LinearMap.ext (hg v)).symm
+          exact (hu' v).trans (ext (hg v)).symm
         exact DFunLike.congr_fun heq x
     · rintro ⟨u, hu, _⟩ e
       classical
-      apply LinearMap.ext
+      apply ext
       intro x
       have hrel : relations s t f (Pi.single e x) =
           single K V (s e) x - single K V (t e) (f e x) :=
-        LinearMap.lsum_piSingle K (fun i => V (s i)) K
+        lsum_piSingle K (fun i => V (s i)) K
           (fun i => single K V (s i) - (single K V (t i)).comp (f i)) e x
       have hmem : single K V (s e) x - single K V (t e) (f e x) ∈ Q :=
         ⟨Pi.single e x, hrel⟩

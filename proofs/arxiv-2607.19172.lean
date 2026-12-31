@@ -1,4 +1,5 @@
 import OMAStatements.S_arxiv_2607_19172
+open LinearMap
 
 open OMA.S_arxiv_2607_19172 in
 theorem OMA.solution : type_of% @OMA.S_arxiv_2607_19172.main := by
@@ -11,20 +12,20 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2607_19172.main := by
       have hAc : ∀ c, A c = a * c := by
         intro c
         have := LinearMap.congr_fun ha c
-        simp only [hL, LinearMap.comp_apply, one_mul] at this
+        simp only [hL, comp_apply, one_mul] at this
         exact this.symm
-      refine ⟨a, LinearMap.ext hAc, fun b c => ?_⟩
+      refine ⟨a, ext hAc, fun b c => ?_⟩
       obtain ⟨d, hd⟩ := hl b
       have hdx : ∀ x, d * x = a * (b * x) := by
         intro x
         have := LinearMap.congr_fun hd x
-        simp only [hL, LinearMap.comp_apply] at this
+        simp only [hL, comp_apply] at this
         rw [this, hAc]
       have hd1 : d = a * b := by simpa using hdx 1
       rw [← hdx, hd1]
     · rintro ⟨a, hA, ha⟩ b
-      refine ⟨a * b, LinearMap.ext fun c => ?_⟩
-      simp only [hL, LinearMap.comp_apply, hA]
+      refine ⟨a * b, ext fun c => ?_⟩
+      simp only [hL, comp_apply, hA]
       rw [ha]
   have p2 : middle ↔ ∃ a, A = L a ∧ ∀ b c, b * (a * c) = (b * a) * c := by
     constructor
@@ -33,20 +34,20 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2607_19172.main := by
       have hAc : ∀ c, A c = a * c := by
         intro c
         have := LinearMap.congr_fun ha c
-        simp only [hL, LinearMap.comp_apply, one_mul] at this
+        simp only [hL, comp_apply, one_mul] at this
         exact this.symm
-      refine ⟨a, LinearMap.ext hAc, fun b c => ?_⟩
+      refine ⟨a, ext hAc, fun b c => ?_⟩
       obtain ⟨d, hd⟩ := hm b
       have hdx : ∀ x, d * x = b * (a * x) := by
         intro x
         have := LinearMap.congr_fun hd x
-        simp only [hL, LinearMap.comp_apply] at this
+        simp only [hL, comp_apply] at this
         rw [this, hAc]
       have hd1 : d = b * a := by simpa using hdx 1
       rw [← hdx, hd1]
     · rintro ⟨a, hA, ha⟩ b
-      refine ⟨b * a, LinearMap.ext fun c => ?_⟩
-      simp only [hL, LinearMap.comp_apply, hA]
+      refine ⟨b * a, ext fun c => ?_⟩
+      simp only [hL, comp_apply, hA]
       rw [ha]
   have p3 : right ↔ ∃ a, (∀ b, A b = b * a) ∧ ∀ b c, b * (c * a) = (b * c) * a := by
     constructor
@@ -57,11 +58,11 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2607_19172.main := by
         simpa [hL] using this
       refine ⟨A 1, hAb, fun b c => ?_⟩
       have := LinearMap.congr_fun (hr b) c
-      simp only [hL, LinearMap.comp_apply] at this
+      simp only [hL, comp_apply] at this
       rw [← hAb, ← this, hAb]
     · rintro ⟨a, ha, hn⟩ b
-      refine LinearMap.ext fun c => ?_
-      simp only [hL, LinearMap.comp_apply]
+      refine ext fun c => ?_
+      simp only [hL, comp_apply]
       rw [ha, ha, hn]
   refine ⟨p1, p2, p3, ?_⟩
   constructor
