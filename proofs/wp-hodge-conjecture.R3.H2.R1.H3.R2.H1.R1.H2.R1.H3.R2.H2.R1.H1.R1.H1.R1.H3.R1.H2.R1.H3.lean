@@ -1,4 +1,11 @@
 import OMAReductions.R_wp_hodge_conjecture_R3_H2_R1_H3_R2_H1_R1_H2_R1_H3_R2_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1
+-- Prior solution by @Zihanbubu in #420698. Retaining its credits and sources.
+-- Credit: @Zihanbubu
+-- Credit: @Zihanbubu
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/8b7ad01cd916f45c92b82c5b85df8c84def7fb6d/proofs/wp-hodge-conjecture.R1.H1.R1.H1.lean
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/076d4e34604bfb386f38f62706b7ad88852ce350/proofs/wp-hodge-conjecture.R2.H2.lean
+-- Credit: @vavo
+-- End of prior credits.
 -- Step wp-hodge-conjecture.R3.H2.R1.H3.R2.H1.R1.H2.R1.H3.R2.H2.R1.H1.R1.H1.R1.H3.R1.H2.R1.H3
 -- Credit: @Zihanbubu for the step, #420022 and the cap localization argument.
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/0c9684a485de11f5eaa666c31751cb2f7b77380f/proofs/wp-hodge-conjecture.R3.H2.R1.H3.R2.H1.R1.H2.R1.H3.R2.H2.R1.H1.R1.H3.lean
@@ -1237,7 +1244,9 @@ variable {k R : Type} [Field k] [CharZero k] [CommRing R] [Algebra k R]
 lemma principal_of_height [IsLocalRing R] [IsDomain R] [IsNoetherianRing R]
     [IsIntegrallyClosed R] (h : (maximalIdeal R).height ≤ 1) :
     (maximalIdeal R).IsPrincipal := by
-  apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 4 5).mp
+  first
+  | apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 3 4).mp
+  | apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 4 5).mp
   refine ⟨inferInstance, ?_⟩
   intro P hp hprime
   have := hprime
