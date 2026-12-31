@@ -1,50 +1,44 @@
 import OMAReductions.R_OeisA229969_conjecture_3b_R1_H2_R1_H2_R1
+-- Prime decider and witness-table machinery reused from the merged proof
+-- proofs/OeisA229969.conjecture_3b.R1.H2.R1.H1.lean; witnesses recomputed for this range.
 
-/-! Kernel search for the witness `y` (with `z = n - 2 - y`); `C q` certifies `q` prime. -/
+def t (F B : ℕ) : ℕ → Bool
+  | 0 => false
+  | k + 1 => Nat.blt 0 k && Nat.blt k.succ ((B + 1) ^ 2) &&
+    Nat.beq (Nat.gcd k.succ (bif Nat.blt k B then k.factorial else F)) 1
 
-namespace A229969s
+theorem tp (B m : ℕ) (h : t B.factorial B m = true) : m.Prime := by
+  cases m with
+  | zero => exact absurd h (by simp [t])
+  | succ k =>
+    simp only [t, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq, Nat.succ_eq_add_one] at h
+    obtain ⟨⟨h1, h2⟩, g⟩ := h
+    have := Nat.sqrt_lt'.2 h2
+    have := Nat.sqrt_lt_self (show 1 < k + 1 by omega)
+    refine Nat.prime_def_le_sqrt.2 ⟨by omega, fun d d2 hd hdv => ?_⟩
+    have e : ∃ j, d ≤ j ∧ Nat.gcd (k + 1) j.factorial = 1 := by
+      cases q : Nat.blt k B <;> rw [q] at g
+      · exact ⟨B, by omega, g⟩
+      · exact ⟨k, by omega, g⟩
+    obtain ⟨j, hj, g⟩ := e
+    have := Nat.dvd_gcd hdv (Nat.dvd_factorial (by omega) hj)
+    rw [g, Nat.dvd_one] at this
+    omega
 
-/-- `9000!`, as nine products of a thousand factors. -/
-def F : ℕ := ((List.range 9).map fun b => (List.range' (1000 * b + 1) 1000).prod).prod
+def fo (f : ℕ → Bool) : ℕ → Bool
+  | 0 => f 0
+  | k + 1 => f k.succ
 
-theorem dvdF {d : ℕ} (h1 : 1 ≤ d) (h2 : d ≤ 9000) : d ∣ F :=
-  (List.dvd_prod (List.mem_range'_1.2 ⟨by omega, by omega⟩ :
-    d ∈ List.range' (1000 * ((d - 1) / 1000) + 1) 1000)).trans
-    (List.dvd_prod (List.mem_map.2 ⟨_, List.mem_range.2 (by omega), rfl⟩))
+theorem fo_t (f : ℕ → Bool) (x : ℕ) : fo f x = f x := by cases x <;> rfl
 
-/-- No prime factor up to `9000` (or `100`, or below itself), so prime below `9001 ^ 2`. -/
-def C (q : ℕ) : Bool := decide (2 ≤ q) && ((Nat.gcd q F == 1 || decide (q ≤ 9000) && Nat.gcd q (Nat.factorial 100) == 1) ||
-  decide (q ≤ 100) && Nat.gcd q (q - 1).factorial == 1)
-
-theorem C_prime {q : ℕ} (h : C q = true) (hq : q < 81018001) : q.Prime := by
-  simp only [C, Bool.and_eq_true, decide_eq_true_eq, Bool.or_eq_true, beq_iff_eq] at h
-  by_contra hn
-  have h2 := Nat.minFac_sq_le_self (by omega) hn
-  have hd := Nat.minFac_prime (show q ≠ 1 by omega)
-  have h3 := hd.two_le
-  have hlt : q.minFac < q := by nlinarith
-  have key : ∀ m, q.minFac ∣ m → Nat.gcd q m = 1 → False := fun m hm hg => by
-    have := Nat.dvd_gcd (Nat.minFac_dvd q) hm
-    rw [hg, Nat.dvd_one] at this
-    exact hd.one_lt.ne' this
-  rcases h.2 with (h | ⟨h1, h⟩) | ⟨-, h⟩
-  · exact key F (dvdF (by omega) (by nlinarith)) h
-  · exact key _ (Nat.dvd_factorial hd.pos (by nlinarith)) h
-  · exact key _ (Nat.dvd_factorial hd.pos (by omega)) h
-
-set_option maxRecDepth 100000 in
-theorem hc : (List.range' 3001 5192).all (fun n => (List.range' 1 (n - 3)).any fun y =>
-    C (2 * y + 1) && C (2 * (n - 2 - y) + 1) && decide (4 * y * (n - 2 - y) + 1 < 81018001) &&
-      C (4 * y * (n - 2 - y) + 1)) = true := by
-  decide +kernel
-
-end A229969s
-
-open A229969s in
-theorem OMA.solution : OMA.R_OeisA229969_conjecture_3b_R1_H2_R1_H2_R1.H1 := by
-  intro n h1 h2
-  obtain ⟨y, hy, h⟩ := List.any_eq_true.1 (List.all_eq_true.1 hc n (List.mem_range'_1.2 ⟨by omega, by omega⟩))
-  rw [List.mem_range'_1] at hy
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h
-  obtain ⟨⟨⟨h3, h4⟩, h5⟩, h6⟩ := h
-  exact ⟨y, n - 2 - y, by omega, by omega, by omega, C_prime h3 (by omega), C_prime h4 (by omega), C_prime h6 h5⟩
+set_option maxHeartbeats 4000000 in
+theorem OMA.solution : OMA.R_OeisA229969_conjecture_3b_R1_H2_R1_H2_R1.H1 := fun n g1 g2 => by
+  have T : ∀ b < 11, fo (fun F => (List.range' (3001 + 500 * b) 500).all (fo fun n =>
+      (List.range 1194).any fun i => Nat.ble (2 + (0 + 1 + i)) n && Nat.blt 0 (n - (2 + (0 + 1 + i))) && t F 5388 (2 * (0 + 1 + i) + 1) && t F 5388 (2 * (n - (2 + (0 + 1 + i))) + 1) && t F 5388 (4 * (0 + 1 + i) * (n - (2 + (0 + 1 + i))) + 1))) (Nat.factorial 5388) = true := by
+    intro b hb
+    interval_cases b <;> decide +kernel
+  have T := List.all_eq_true.1 ((fo_t _ _).symm.trans (T ((n - 3001) / 500) (by omega))) n
+    (List.mem_range'_1.2 ⟨by omega, by omega⟩)
+  simp only [fo_t, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.ble_eq, List.mem_range] at T
+  obtain ⟨i, -, ⟨⟨⟨⟨s1, c2⟩, c4⟩, c5⟩, c6⟩⟩ := T
+  exact ⟨0 + 1 + i, n - (2 + (0 + 1 + i)), by omega, c2, by omega, tp _ _ c4, tp _ _ c5, tp _ _ c6⟩
