@@ -27,8 +27,11 @@ lemma card_cnt (N : ℕ) : ∀ (L : ℕ) (P : List ℕ → Bool),
   | 0, P => by
     rw [cnt]
     by_cases h : P [] = true
-    · simp_all
-    · simp_all
+    · rw [if_pos h]
+      rw [Finset.filter_true_of_mem (fun v _ => by simpa [List.ofFn_zero] using h)]
+      simp
+    · rw [if_neg h, Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      intro v _; simpa [List.ofFn_zero] using h
   | L + 1, P => by
     rw [cnt, Finset.card_filter]
     have e := Finset.filter_piFinset_eq_map_consEquiv
@@ -41,7 +44,7 @@ lemma card_cnt (N : ℕ) : ∀ (L : ℕ) (P : List ℕ → Bool),
     rw [← card_cnt N L (fun t => P (a :: t)), Finset.card_filter]
     apply Finset.sum_congr rfl
     intro t _
-    simp
+    simp [List.ofFn_succ, Fin.consEquiv]
 
 lemma good_indicator (a b c d : ℕ) :
     (if (repVals [a,b,c,d]).IsChain (· ≠ ·) then (1 : ℚ) else 0) =
@@ -72,31 +75,8 @@ lemma count_eq (n : ℕ) :
 
 end A269468InclusionExclusion
 
-namespace A269468GF
-
-open PowerSeries
-
-theorem gf {terms : ℕ → ℚ}
-    (h : ∀ n, terms n = ((n : ℚ) + 1) ^ 4 - 2 * ((n : ℚ) + 1) ^ 2 + (n + 1)) :
-    PowerSeries.mk terms * (1 - X) ^ 5 =
-      (2 * X * (5 + 8 * X - X ^ 2) : PowerSeries ℚ) := by
-  have e1 : ∀ F : PowerSeries ℚ, F * (1 - X) ^ 5 =
-      F - C 5 * (F * X ^ 1) + C 10 * (F * X ^ 2) - C 10 * (F * X ^ 3) +
-        C 5 * (F * X ^ 4) - F * X ^ 5 := by
-    intro F; simp only [map_ofNat]; ring
-  have e2 : (2 * X * (5 + 8 * X - X ^ 2) : PowerSeries ℚ) =
-      C 10 * X ^ 1 + C 16 * X ^ 2 - C 2 * X ^ 3 := by
-    simp only [map_ofNat, pow_one]; ring
-  rw [e1, e2]
-  ext n
-  simp only [map_add, map_sub, coeff_mul_X_pow', coeff_C_mul, coeff_mk]
-  rcases Nat.lt_or_ge n 5 with hn | hn
-  · interval_cases n <;> norm_num [h]
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 5 := ⟨n - 5, by omega⟩
-    simp (disch := omega) [h, Nat.add_sub_assoc]
-    ring
-
-end A269468GF
-
+open PowerSeries OMA.S_oeis_a269468 A269468InclusionExclusion in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269468.main := by
-  exact A269468GF.gf A269468InclusionExclusion.count_eq
+  ring_nf
+  ext (_|_|_|_|_|m) <;>
+    simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',count_eq] <;> norm_num <;> ring

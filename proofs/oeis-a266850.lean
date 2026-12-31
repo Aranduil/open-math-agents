@@ -39,17 +39,16 @@ lemma K (n : ℕ) : 4 * (a n : ℤ) = (1 + (-1) ^ n) * 2 * 2 ^ n + (1 - (-1) ^ n
 
 lemma R (n : ℕ) (hn : 5 < n) : (a n : ℤ) = 21 * a (n - 2) - 84 * a (n - 4) + 64 * a (n - 6) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-  simp only [Nat.reduceSubDiff]
-  apply mul_left_cancel₀ (by decide : (4 : ℤ) ≠ 0)
-  linear_combination K (m + 6) - 21 * K (m + 4) + 84 * K (m + 2) - 64 * K m
+  have e : 4 * (a (m + 6) : ℤ) = 4 * (21 * a (m + 4) - 84 * a (m + 2) + 64 * a m) := by
+    linear_combination K (m + 6) - 21 * K (m + 4) + 84 * K (m + 2) - 64 * K m
+  simp only [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega, show m + 6 - 6 = m by omega]
+  linarith
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a266850.main := by
   refine ⟨R, ?_⟩
-  have v : a 0 = 1 ∧ a 1 = 6 ∧ a 2 = 4 ∧ a 3 = 123 ∧ a 4 = 16 ∧ a 5 = 2031 := by decide
-  rw [show (((1 - X) * (1 + X) * (1 - 2 * X) * (1 + 2 * X) * (1 - 4 * X) * (1 + 4 * X)) : ℤ⟦X⟧) = 1 - 21 * X ^ 2 + 84 * X ^ 4 - 64 * X ^ 6 by ring]
-  ext n
-  simp [mul_add, mul_sub, ← mul_assoc, coeff_mul_X_pow', coeff_X, coeff_C, ← map_ofNat (C : ℤ →+* _), -eq_intCast]
-  rcases Nat.lt_or_ge n 6 with h | h
-  · interval_cases n <;> simp [v]
-  · have := R n (by omega)
-    split_ifs <;> first | omega | linarith
+  ring_nf
+  ext (_|_|_|_|_|_|m) <;>
+    simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide
+  have h := R (m+6) (by omega)
+  simp at h
+  omega

@@ -1,135 +1,115 @@
 import OMAStatements.S_oeis_a273418
 
-/-!
-# A273418: Rules 705, 713 and 643 from one ON cell
+-- Based on @jatin6's proof and the finite pattern method of A273848.
+open OMA.S_oeis_a273418
+open Finset
 
-* `s`: the entry's automaton is `stateOf 705`.
-* `o`: outside the diamond `|x| + |y| ≤ t` the three automata show the background (ON from stage 1).
-* `b`: so for the stages `t ≤ 3` only the 49 cells with `|x|, |y| ≤ 3` have to be evaluated: Rules
-  705 and 713 agree there, and at stage 3 all three show the picture `Qr` (exactly the eight cells
-  around the origin are OFF).
-* `st`: one step between two pictures that are ON outside `|x|, |y| ≤ 1`: 25 cells are evaluated,
-  every other cell is ON with four ON neighbours.
-* `k`, `k3`: Rules 705 and 713 alternate between `Qr` (odd stages) and `Qb` (the 3 x 3 block OFF),
-  Rule 643 keeps `Qr`.
-* `cnt`: the square of radius `m + 3` holds `(2 m + 7)^2 - 8` ON cells of `Qr`; the stages
-  `2^n - 1` with `n > 1` are odd and at least 3.
--/
+-- Store the 3 by 3 square as a nine-bit integer. Outside it all
+-- cells have the same background b.
+private def pic (b : Bool) (m : ℕ) (i j : ℤ) :=
+  if i.natAbs ≤ 1 ∧ j.natAbs ≤ 1 then
+    m.testBit (3*(i+1).toNat + (j+1).toNat) else b
 
-namespace OMA.S_oeis_a273418
+private def cell (c t : ℕ) (x y : ℤ) := stateOf c t (x,y)
 
-def Qr (x y : ℤ) : Bool := decide (2 ≤ x.natAbs ∨ 2 ≤ y.natAbs ∨ x = 0 ∧ y = 0)
+private def tick (c : ℕ) (f : ℤ → ℤ → Bool) (x y : ℤ) :=
+  ruleOf c (f x y) ((nbrs (x,y)).countP fun p => f p.1 p.2)
 
-def Qb (x y : ℤ) : Bool := decide (2 ≤ x.natAbs ∨ 2 ≤ y.natAbs)
+private lemma seed (c : ℕ) : cell c 0 = pic false 16 := by
+  funext i j
+  by_cases h : i.natAbs ≤ 1 ∧ j.natAbs ≤ 1
+  · have v : ∀ x ∈ Icc (-1:ℤ) 1, ∀ y ∈ Icc (-1:ℤ) 1,
+        cell 0 0 x y = pic false 16 x y := by decide +kernel
+    exact v i (mem_Icc.mpr (by omega)) j (mem_Icc.mpr (by omega))
+  · simp [cell,stateOf,pic,h]; omega
 
-end OMA.S_oeis_a273418
+-- Only the enlarged square can see a non-background neighbour.
+private lemma step {c t m k : ℕ} {b d : Bool} (h : cell c t = pic b m)
+    (bg : ruleOf c b (4*b.toNat) = d)
+    (check : ∀ i ∈ Icc (-2:ℤ) 2, ∀ j ∈ Icc (-2:ℤ) 2,
+      tick c (pic b m) i j = pic d k i j) : cell c (t+1) = pic d k := by
+  change tick c (cell c t) = _
+  rw [h]
+  funext i j
+  by_cases e : i.natAbs ≤ 2 ∧ j.natAbs ≤ 2
+  · exact check i (mem_Icc.mpr (by omega)) j (mem_Icc.mpr (by omega))
+  · simp (disch := omega) only [tick,nbrs,List.countP_cons,List.countP_nil,pic,if_neg]
+    cases b <;> exact bg
 
-set_option maxHeartbeats 0 in
-open OMA.S_oeis_a273418 Finset in
+private noncomputable def excess (b : Bool) (m : ℕ) : ℤ :=
+  ∑ p ∈ (Icc (-1:ℤ) 1) ×ˢ (Icc (-1:ℤ) 1), ((pic b m p.1 p.2).toNat - (b.toNat:ℤ))
+
+private lemma total {c t m : ℕ} {b : Bool} (h : cell c t = pic b m) (ht : 1 ≤ t)
+    (v : ℤ) (hv : excess b m = v) (n : ℕ) (hn : t = 2^n-1) :
+    (aOf c n : ℤ) = v + b.toNat * (2*(t:ℤ)+1)^2 := by
+  let I := Icc (-(t:ℤ)) t
+  let f (p : ℤ × ℤ) := ((pic b m p.1 p.2).toNat : ℤ)
+  have reindex : (aOf c n : ℤ) = ∑ p ∈ I ×ˢ I, f p := by
+    unfold aOf
+    rw [← hn]
+    have hc (x y : ℤ) : stateOf c t (x,y) = pic b m x y := congrFun (congrFun h x) y
+    simp only [hc]
+    simp only [Nat.cast_sum,Nat.cast_ite,Nat.cast_one,Nat.cast_zero]
+    rw [← sum_product']
+    apply sum_nbij' (fun p : ℕ × ℕ => ((p.1:ℤ)-t,(p.2:ℤ)-t))
+      (fun p : ℤ × ℤ => ((p.1+t).toNat,(p.2+t).toNat))
+    all_goals
+      rintro ⟨i,j⟩ h
+      simp only [I,mem_product,mem_range,mem_Icc,Prod.mk.injEq] at *
+    all_goals first | omega | (cases e : pic b m ((i:ℤ)-t) ((j:ℤ)-t) <;> simp [f,e])
+  have sub : Icc (-1:ℤ) 1 ⊆ I := Icc_subset_Icc (by omega) (by omega)
+  have e : v = ∑ p ∈ I ×ˢ I, (f p - (b.toNat:ℤ)) := by
+    rw [← hv]
+    apply sum_subset (product_subset_product sub sub)
+    rintro ⟨i,j⟩ _ hn
+    simp only [mem_product,mem_Icc] at hn
+    simp [pic,show ¬(i.natAbs ≤ 1 ∧ j.natAbs ≤ 1) by omega]
+  rw [reindex,e,sum_sub_distrib,sum_const,card_product,nsmul_eq_mul]
+  have hI : (#I:ℤ) = 2*(t:ℤ)+1 := by simp only [I,Int.card_Icc]; omega
+  rw [Nat.cast_mul,hI]
+  ring
+
+set_option maxHeartbeats 900000 in
+private lemma pattern (c : ℕ) (hc : c=705 ∨ c=713 ∨ c=643) (k : ℕ) :
+    cell c (2*k+3) = pic true 16 := by
+  induction k with
+  | zero =>
+    have a1 : cell c 1 = pic true (if c=643 then 341 else 325) := by
+      refine step (seed c) ?_ ?_ <;> rcases hc with rfl|rfl|rfl <;> decide +kernel
+    have a2 : cell c 2 = pic true (if c=643 then 16 else 186) := by
+      refine step a1 ?_ ?_ <;> rcases hc with rfl|rfl|rfl <;> decide +kernel
+    refine step a2 ?_ ?_ <;> rcases hc with rfl|rfl|rfl <;> decide +kernel
+  | succ k ih =>
+    have a4 : cell c (2*k+3+1) = pic true (if c=643 then 16 else 0) := by
+      refine step ih ?_ ?_ <;> rcases hc with rfl|rfl|rfl <;> decide +kernel
+    rw [show 2*k.succ+3=2*k+3+1+1 by omega]
+    refine step a4 ?_ ?_ <;> rcases hc with rfl|rfl|rfl <;> decide +kernel
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a273418.main := by
-  have s (t : ℕ) : state t = stateOf 705 t := by
+  have st (t : ℕ) : state t = stateOf 705 t := by
     induction t with
     | zero => rfl
-    | succ t ih => funext p; simp only [state, stateOf, ih]; rfl
-  have o (r : ℕ) (hr : r = 705 ∨ r = 713 ∨ r = 643) (t : ℕ) : ∀ x y : ℤ,
-      ¬(x + y ≤ t ∧ x - y ≤ t ∧ y - x ≤ t ∧ -x - y ≤ t) → stateOf r t (x, y) = decide (1 ≤ t) := by
-    induction t with
-    | zero => intro x y h; simp [stateOf] at h ⊢; omega
-    | succ t ih =>
-      intro x y h
-      rw [stateOf]
-      simp only [nbrs, List.countP_cons, List.countP_nil]
-      simp (disch := omega) only [ih]
-      rcases hr with rfl | rfl | rfl <;> cases t <;> simp [ruleOf] <;> decide
-  have b (t : ℕ) (ht : t ≤ 3) (x y : ℤ) : stateOf 713 t (x, y) = stateOf 705 t (x, y) ∧
-      (t = 3 → stateOf 705 t (x, y) = Qr x y ∧ stateOf 643 t (x, y) = Qr x y) := by
-    by_cases hd : x + y ≤ 3 ∧ x - y ≤ 3 ∧ y - x ≤ 3 ∧ -x - y ≤ 3
-    · obtain ⟨h1, h2, h3, h4⟩ : -3 ≤ x ∧ x ≤ 3 ∧ -3 ≤ y ∧ y ≤ 3 := by omega
-      interval_cases t <;> interval_cases x <;> interval_cases y <;> decide
-    · rw [o 713 (.inr (.inl rfl)) t x y (by omega), o 705 (.inl rfl) t x y (by omega),
-        o 643 (.inr (.inr rfl)) t x y (by omega)]
-      exact ⟨rfl, fun h => by subst h; simp [Qr]; omega⟩
-  have fr (x y : ℤ) (h : 2 ≤ x.natAbs ∨ 2 ≤ y.natAbs) : Qr x y = true := by simp [Qr]; omega
-  have fb (x y : ℤ) (h : 2 ≤ x.natAbs ∨ 2 ≤ y.natAbs) : Qb x y = true := by simp [Qb]; omega
-  have st (r : ℕ) (hr : r = 705 ∨ r = 713 ∨ r = 643) (P P' : ℤ → ℤ → Bool)
-      (hP : ∀ x y : ℤ, 2 ≤ x.natAbs ∨ 2 ≤ y.natAbs → P x y = true)
-      (hP' : ∀ x y : ℤ, 2 ≤ x.natAbs ∨ 2 ≤ y.natAbs → P' x y = true)
-      (hn : ∀ x y : ℤ, -2 ≤ x → x ≤ 2 → -2 ≤ y → y ≤ 2 →
-        ruleOf r (P x y) ((nbrs (x, y)).countP fun q => P q.1 q.2) = P' x y)
-      (t : ℕ) (h : ∀ x y : ℤ, stateOf r t (x, y) = P x y) :
-      ∀ x y : ℤ, stateOf r (t + 1) (x, y) = P' x y := by
-    intro x y
-    rw [stateOf]
-    by_cases hx : -2 ≤ x ∧ x ≤ 2 ∧ -2 ≤ y ∧ y ≤ 2
-    · have := hn x y hx.1 hx.2.1 hx.2.2.1 hx.2.2.2
-      simp only [nbrs, List.countP_cons, List.countP_nil, h] at this ⊢
-      exact this
-    · simp only [nbrs, List.countP_cons, List.countP_nil, h]
-      simp (disch := omega) only [hP, hP']
-      rcases hr with rfl | rfl | rfl <;> decide
-  have k (r : ℕ) (hr : r = 705 ∨ r = 713) (t : ℕ) (ht : 3 ≤ t) :
-      ∀ x y : ℤ, stateOf r t (x, y) = if t % 2 = 1 then Qr x y else Qb x y := by
-    have hr' : r = 705 ∨ r = 713 ∨ r = 643 := hr.elim .inl fun h => .inr (.inl h)
-    induction t, ht using Nat.le_induction with
-    | base =>
-      intro x y
-      show stateOf r 3 (x, y) = Qr x y
-      rcases hr with rfl | rfl
-      · exact ((b 3 le_rfl x y).2 rfl).1
-      · rw [(b 3 le_rfl x y).1]; exact ((b 3 le_rfl x y).2 rfl).1
-    | succ t _ ih =>
-      rcases Nat.mod_two_eq_zero_or_one t with h | h
-      · simp [h, show (t + 1) % 2 = 1 by omega] at ih ⊢
-        exact st r hr' Qb Qr fb fr (fun x y h1 h2 h3 h4 => by
-          rcases hr with rfl | rfl <;> interval_cases x <;> interval_cases y <;> decide) t ih
-      · simp [h, show (t + 1) % 2 = 0 by omega] at ih ⊢
-        exact st r hr' Qr Qb fr fb (fun x y h1 h2 h3 h4 => by
-          rcases hr with rfl | rfl <;> interval_cases x <;> interval_cases y <;> decide) t ih
-  have k3 (t : ℕ) (ht : 3 ≤ t) : ∀ x y : ℤ, stateOf 643 t (x, y) = Qr x y := by
-    induction t, ht using Nat.le_induction with
-    | base => exact fun x y => ((b 3 le_rfl x y).2 rfl).2
-    | succ t _ ih =>
-      exact st 643 (.inr (.inr rfl)) Qr Qr fr fr (fun x y h1 h2 h3 h4 => by
-        interval_cases x <;> interval_cases y <;> decide) t ih
-  have e (t : ℕ) : stateOf 713 t = stateOf 705 t := by
-    funext ⟨x, y⟩
-    rcases Nat.le_total t 3 with h | h
-    · exact (b t h x y).1
-    · rw [k 713 (.inr rfl) t h, k 705 (.inl rfl) t h]
-  have cnt (m : ℕ) (g : ℤ × ℤ → Bool) (hg : ∀ u v : ℤ, g (u, v) = Qr u v) :
-      (∑ x ∈ range (2 * (m + 3) + 1), ∑ y ∈ range (2 * (m + 3) + 1),
-        if g ((x : ℤ) - (m + 3 : ℕ), (y : ℤ) - (m + 3 : ℕ)) then 1 else 0) + 8 =
-      (2 * (m + 3) + 1) * (2 * (m + 3) + 1) := by
-    have h := card_filter_add_card_filter_not
-      (s := range (2 * (m + 3) + 1) ×ˢ range (2 * (m + 3) + 1))
-      (fun p : ℕ × ℕ => g ((p.1 : ℤ) - (m + 3 : ℕ), (p.2 : ℤ) - (m + 3 : ℕ)) = true)
-    rw [show (range (2 * (m + 3) + 1) ×ˢ range (2 * (m + 3) + 1)).filter
-        (fun p : ℕ × ℕ => ¬g ((p.1 : ℤ) - (m + 3 : ℕ), (p.2 : ℤ) - (m + 3 : ℕ)) = true) =
-        [(m + 2, m + 2), (m + 2, m + 3), (m + 2, m + 4), (m + 3, m + 2), (m + 3, m + 4),
-          (m + 4, m + 2), (m + 4, m + 3), (m + 4, m + 4)].toFinset by
-      ext ⟨x, y⟩; simp [hg, Qr]; omega,
-      List.toFinset_card_of_nodup (by simp), card_filter, sum_product,
-      card_product, card_range] at h
-    exact h
-  have sm (n : ℕ) (hn : 1 < n) : ∃ j, 2 ^ n = 2 * j + 4 := by
-    obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hn
-    have := Nat.one_le_two_pow (n := i)
-    exact ⟨2 * 2 ^ i - 2, by rw [pow_add]; omega⟩
-  refine ⟨fun n => by simp only [a, aOf, s, e], fun n hn => ?_, fun n hn => ?_⟩
-  · obtain ⟨j, hj⟩ := sm n hn
-    have h6 : stateOf 705 (2 ^ n - 1) = stateOf 643 (2 ^ n - 1) := by
-      funext ⟨x, y⟩
-      rw [k 705 (.inl rfl) _ (by omega) x y, k3 _ (by omega) x y, if_pos (by omega)]
-    simp only [a, aOf, s, h6]
-  · obtain ⟨j, hj⟩ := sm n hn
-    have hc := cnt (2 * j) (stateOf 705 (2 * j + 3)) fun u v => by
-      rw [k 705 (.inl rfl) _ (by omega) u v, if_pos (by omega)]
-    have ha : a n + 8 = (2 * (2 * j + 3) + 1) * (2 * (2 * j + 3) + 1) := by
-      rw [a, hj]
-      simp only [s, show 2 * j + 4 - 1 = 2 * j + 3 by omega]
-      exact hc
-    have hq := congrArg (Nat.cast : ℕ → ℚ) ha
-    push_cast at hq
-    rw [show (4 : ℚ) ^ n = 2 ^ n * 2 ^ n by rw [← mul_pow]; norm_num,
-      show (2 : ℚ) ^ n = 2 * j + 4 by exact_mod_cast hj]
-    linear_combination hq
+    | succ t ih => funext p; simp only [state,stateOf,ih]; rfl
+  have eq (n : ℕ) : a n = aOf 705 n := by simp only [a,aOf,st]
+  have cl (c : ℕ) (hc : c=705 ∨ c=713 ∨ c=643) (n : ℕ) (h : 1 < n) :
+      (aOf c n : ℤ) = 4*4^n - 4*2^n - 7 := by
+    obtain ⟨m,rfl⟩ : ∃ m, n = m+2 := ⟨n-2,by omega⟩
+    have hm : 0 < 2^m := by positivity
+    obtain ⟨k,hk⟩ : ∃ k, 2*k+3=2^(m+2)-1 := by
+      refine ⟨2*2^m-2,?_⟩
+      rw [pow_add]; norm_num; omega
+    rw [total (pattern c hc k) (by omega) (-8) (by decide +kernel) _ hk,hk,
+      Nat.cast_sub (by rw [pow_add]; norm_num; omega)]
+    have p4 (j : ℕ) : (4:ℤ)^j = (2^j)^2 := by rw [← pow_mul,mul_comm,pow_mul]; norm_num
+    rw [p4]
+    push_cast
+    norm_num [Bool.toNat]; ring
+  refine ⟨fun n => ?_,fun n h => ?_,fun n h => ?_⟩
+  · by_cases h : 1 < n
+    · rw [eq]
+      exact_mod_cast (cl 713 (by decide) n h).trans (cl 705 (by decide) n h).symm
+    · interval_cases n <;> decide +kernel
+  · rw [eq]
+    exact_mod_cast (cl 705 (by decide) n h).trans (cl 643 (by decide) n h).symm
+  · rw [eq]
+    exact_mod_cast cl 705 (by decide) n h
