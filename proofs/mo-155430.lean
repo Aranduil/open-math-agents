@@ -13,10 +13,7 @@ private inductive V3 : Type
 private instance : Preorder V3 where
   le x y := x = V3.zero ∨ x = y
   le_refl x := Or.inr rfl
-  le_trans x y z hxy hyz := by
-    rcases hxy with rfl | rfl
-    · exact Or.inl rfl
-    · exact hyz
+  le_trans x y z hxy hyz := by grind
 
 private instance : PartialOrder V3 where
   le_antisymm x y hxy hyx := by
@@ -33,9 +30,7 @@ private lemma v3_le_left_right {z : V3} (h1 : V3.left ≤ z) (h2 : V3.right ≤ 
   rw [v3_le_iff] at h1 h2
   rcases h1 with h1 | h1
   · cases h1
-  · rcases h2 with h2 | h2
-    · cases h2
-    · exact V3.noConfusion (h1.trans h2.symm)
+  · grind
 
 private def sLeft : Fin 1 → Fin 2 := fun _ => 0
 
@@ -94,34 +89,7 @@ private def mV2 : AdjHom (Cat.of (Fin 2)) (Cat.of V3) where
   right := mV2GC.monotone_u.functor
   adj := mV2GC.adjunction
 
-private lemma adjHom_eq {C D : Cat.{0, 0}}
-    (hC : ∀ x y : C, Subsingleton (x ⟶ y))
-    (hD : ∀ x y : D, Subsingleton (x ⟶ y))
-    {a b : AdjHom C D}
-    (hl : ∀ x : C, a.left.obj x = b.left.obj x)
-    (hr : ∀ y : D, a.right.obj y = b.right.obj y) : a = b := by
-  rcases a with ⟨l1, r1, adj1⟩
-  rcases b with ⟨l2, r2, adj2⟩
-  have hl_eq : l1 = l2 := CategoryTheory.Functor.ext hl fun _ _ _ => Subsingleton.elim _ _
-  have hr_eq : r1 = r2 := CategoryTheory.Functor.ext hr fun _ _ _ => Subsingleton.elim _ _
-  subst hl_eq hr_eq
-  congr 1
-  cases adj1 with
-  | mk u1 c1 _ _ =>
-    cases adj2 with
-    | mk u2 c2 _ _ =>
-      have hu : u1 = u2 := NatTrans.ext (funext fun _ => Subsingleton.elim _ _)
-      have hc : c1 = c2 := NatTrans.ext (funext fun _ => Subsingleton.elim _ _)
-      subst hu hc
-      rfl
-
-private lemma comp_v_eq : fSpan.comp mV1 = fSpan.comp mV2 := by
-  refine adjHom_eq (fun x y => Preorder.subsingleton_hom (α := Fin 1) x y)
-    (fun x y => Preorder.subsingleton_hom (α := V3) x y) ?_ ?_
-  · intro _
-    rfl
-  · intro y
-    cases (y : V3) <;> rfl
+private lemma comp_v_eq : fSpan.comp mV1 = fSpan.comp mV2 := by rfl
 
 end OMA.P155430
 

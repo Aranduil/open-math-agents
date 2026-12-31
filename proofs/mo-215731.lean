@@ -10,7 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_215731.main := by
  have inv : Function.Involutive F := by
   intro t
   funext e
-  by_cases he : e ∈ G <;> simp [F, he]
+  aesop
  let E : Signings n ≃ Signings n := inv.toPerm F
  let d : Fin n ⊕ Fin n → ℤ := Sum.elim (fun i => val (a i)) (fun _ => 1)
  let D := Matrix.diagonal d
@@ -40,10 +40,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_215731.main := by
  change (if _ then _ else _) = (if (∀ e ∈ P, F t e = xor (a e.1) (s e)) ∧ (∀ e ∉ G, F t e = false) then (adj G (F t)).charpoly else 0)
  rw [cp]
  have hh (e) (he : e ∈ P) : F t e = xor (a e.1) (s e) ↔ t e = s e := by simp [F,hP he]
- have hp : (∀ e ∈ P, F t e = xor (a e.1) (s e)) ↔ (∀ e ∈ P, t e = s e) := by
-  constructor
-  · intro h e he; exact (hh e he).mp (h e he)
-  · intro h e he; exact (hh e he).mpr (h e he)
- have hz : (∀ e ∉ G, F t e = false) ↔ (∀ e ∉ G, t e = false) := by
-  constructor <;> intro h e he <;> simpa [F,he] using h e he
+ have hp : (∀ e ∈ P, F t e = xor (a e.1) (s e)) ↔ (∀ e ∈ P, t e = s e) := by grind
+ have hz : (∀ e ∉ G, F t e = false) ↔ (∀ e ∉ G, t e = false) := by grind
  simp only [hp, hz]

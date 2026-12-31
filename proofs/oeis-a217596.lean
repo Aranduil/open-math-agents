@@ -27,7 +27,7 @@ theorem ode (R G : ℚ⟦X⟧) (h0 : coeff 0 R = 0) (hR : R - R ^ 2 - R ^ 3 = X)
     have := congrArg (coeff 1) hR
     simp at this
   have hG : G = 1 - R - R ^ 2 := by
-    have h : (G - (1 - R - R ^ 2)) * R = 0 := by linear_combination hGR - hR
+    have h : (G - (1 - R - R ^ 2)) * R = 0 := by grind
     exact sub_eq_zero.1 ((mul_eq_zero.1 h).resolve_right hRne)
   set R1 := d⁄dX ℚ R with hR1
   set R2 := d⁄dX ℚ R1 with hR2
@@ -71,15 +71,7 @@ theorem ode (R G : ℚ⟦X⟧) (h0 : coeff 0 R = 0) (hR : R - R ^ 2 - R ^ 3 = X)
       - ((1 - 2 * R - 3 * R ^ 2) ^ 3 * (40 + 168 * (R - R ^ 2 - R ^ 3))) * hdG
       + ((1 - 2 * R - 3 * R ^ 2) ^ 3 * (90 + 18 * (R - R ^ 2 - R ^ 3))) * hG
   rw [hR] at key
-  have hne : (1 - 2 * R - 3 * R ^ 2) ^ 3 ≠ 0 := by
-    apply pow_ne_zero
-    intro hz
-    have := congrArg (coeff 0) hz
-    simp only [map_sub, coeff_one, if_true, map_zero] at this
-    rw [show (2 : ℚ⟦X⟧) = C 2 from (map_ofNat C 2).symm,
-      show (3 : ℚ⟦X⟧) = C 3 from (map_ofNat C 3).symm] at this
-    have h0' : constantCoeff R = 0 := by rw [← coeff_zero_eq_constantCoeff_apply]; exact h0
-    simp [coeff_C_mul, h0', pow_two] at this
+  have hne : (1 - 2 * R - 3 * R ^ 2) ^ 3 ≠ 0 := by aesop
   have := (mul_eq_zero.1 key).resolve_left hne
   linear_combination this
 
@@ -113,7 +105,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a217596.main := by
     linear_combination h
   · simp only [if_pos (show 3 ≤ k + 2 by omega), show k + 2 - 3 = k - 1 by omega,
       show k - 1 + 1 = k by omega] at h
-    have hc : ((k - 1 : ℕ) : ℚ) = (k : ℚ) - 1 := by rw [Nat.cast_sub hk]; simp
+    have hc : ((k - 1 : ℕ) : ℚ) = (k : ℚ) - 1 := by simp_all
     rw [hc] at h
     push_cast at h ⊢
     linear_combination h

@@ -8,4 +8,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_376262.main := by
   refine ⟨F, ⟨F.continuous, hF0, fun x => (congrFun hF x).symm⟩, ?_⟩
   rintro ψ ⟨hψc, hψ0, hψ⟩
   have := huniq ⟨ψ, hψc⟩ ⟨hψ0, funext fun x => (hψ x).symm⟩
-  exact congrArg (fun G : C(E, ℂ) => (G : E → ℂ)) this
+  aesop

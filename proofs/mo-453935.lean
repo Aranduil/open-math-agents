@@ -13,4 +13,4 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_453935.main) := by
     hall ℝ ℝ ℝ le_rfl f 0 0 0 0 (by simp [f]) hd (fun _ ↦ ⟨0,rfl⟩)
   have hp : ∀ᶠ p in 𝓝[>] (0 : ℝ), f (p,s p) = 0 := hs.filter_mono nhdsWithin_le_nhds
   obtain ⟨p,hzero,hpos⟩ := (hp.and self_mem_nhdsWithin).exists
-  exact (mul_pos (show 0 < p from hpos) hpos).ne' hzero
+  aesop

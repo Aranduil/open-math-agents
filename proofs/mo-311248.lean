@@ -31,13 +31,13 @@ private theorem character (s : ℝ → ℝ → ℝ) :
       hc.comp_continuous continuous_exp fun x => exp_pos x
     have vals (x : ℝ) : s (exp x) 1 = x := by
       have h := map_real_smul f hcont x (1 : ℝ)
-      simpa only [smul_eq_mul, mul_one, f, AddMonoidHom.coe_mk, ZeroHom.coe_mk, hn] using h
+      aesop
     intro a b ha hb
     have aa := vals (log a)
     have bb := vals (log b)
     rw [exp_log ha] at aa
     rw [exp_log hb] at bb
-    linarith [chain a b 1 ha hb zero_lt_one]
+    grind
   · intro score
     refine ⟨?_, ?_, ?_, ?_⟩
     · have hlog : ContinuousOn log (Ioi 0) := continuousOn_log.mono fun x hx =>
@@ -50,9 +50,7 @@ private theorem character (s : ℝ → ℝ → ℝ) :
       rw [score _ _ (mul_pos hr ha) (mul_pos hr hb), score _ _ ha hb,
         log_mul hr.ne' ha.ne', log_mul hr.ne' hb.ne']
       ring
-    · intro a b c ha hb hc
-      rw [score _ _ ha hc, score _ _ ha hb, score _ _ hb hc]
-      ring
+    · grind
 
 theorem OMA.solution : type_of% @OMA.S_mo_311248.main := by
   intro s

@@ -44,12 +44,7 @@ theorem pass_filter (m : ℕ) : ∀ (xs st : List ℕ), (∀ a ∈ st, m ≤ a) 
     have hxs2 : ∀ a ∈ xs, m ≤ a := fun a ha => hxs a (List.mem_cons_of_mem _ ha)
     by_cases hx : x = m
     · subst hx
-      have h1 : st.takeWhile (· < x) = [] ∧ st.dropWhile (· < x) = st := by
-        cases st with
-        | nil => simp
-        | cons a t =>
-          have := hst a List.mem_cons_self
-          simp [List.takeWhile_cons, List.dropWhile_cons, Nat.not_lt.mpr this]
+      have h1 : st.takeWhile (· < x) = [] ∧ st.dropWhile (· < x) = st := by simp_all
       have h2 := ih (x :: st) (by
         intro a ha
         rcases List.mem_cons.mp ha with rfl | ha
@@ -123,7 +118,7 @@ theorem del_pairwise (l : List ℕ) (h : l.Pairwise (· < ·)) : (del l).Pairwis
   rw [List.pairwise_map]
   refine (h.filter _).imp_of_mem ?_
   intro a b ha hb hab
-  have ha2 : a ≠ 0 := by simpa using (List.mem_filter.mp ha).2
+  have ha2 : a ≠ 0 := by grind
   simp only [Nat.pred_eq_sub_one]
   omega
 
@@ -164,17 +159,13 @@ theorem w_succ_le (k : ℕ) : w (k + 1) ≤ (k + 1) * w k := by
         rw [List.filter_append, List.filter_cons]
         simp only [ne_eq, not_true_eq_false, decide_false, Bool.false_eq_true, if_false]
         rw [List.filter_eq_self.mpr, List.filter_eq_self.mpr]
-        · intro a ha; have : a ≠ 0 := (by rintro rfl; exact h02 ha); simpa using this
-        · intro a ha; have : a ≠ 0 := (by rintro rfl; exact h01 ha); simpa using this
+        · grind
+        · grind
       rw [hf, List.map_map]
       conv_rhs => rw [← List.map_id (l1 ++ l2)]
       refine List.map_congr_left ?_
       intro a ha
-      have : a ≠ 0 := by
-        rintro rfl
-        rcases List.mem_append.mp ha with h | h
-        · exact h01 h
-        · exact h02 h
+      have : a ≠ 0 := by grind
       simp only [Function.comp, Nat.pred_eq_sub_one, Nat.succ_eq_add_one, id]
       omega
     refine ⟨(l1.length, del (l1 ++ 0 :: l2)), ⟨?_, del_mem k _ hl⟩, ?_⟩
@@ -190,9 +181,7 @@ theorem w_succ_le (k : ℕ) : w (k + 1) ≤ (k + 1) * w k := by
       (((Finset.range (k + 1)).finite_toSet.prod (A_finite k)).image _)
   have h2 := Set.ncard_image_le (f := ins)
     ((Finset.range (k + 1)).finite_toSet.prod (A_finite k))
-  have h3 : (((Finset.range (k + 1) : Set ℕ) ×ˢ A k)).ncard = (k + 1) * w k := by
-    rw [Set.ncard_prod, Set.ncard_coe_finset, Finset.card_range]
-    rfl
+  have h3 : (((Finset.range (k + 1) : Set ℕ) ×ˢ A k)).ncard = (k + 1) * w k := by aesop
   omega
 
 theorem w_zero_le : w 0 ≤ 1 := by

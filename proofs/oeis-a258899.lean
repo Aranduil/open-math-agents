@@ -8,15 +8,8 @@ private lemma middle {n m k : ℕ} (hk : 1 ≤ k) (hn : 2*k+4 ≤ n)
     k ∣ n.factorial / (m.factorial * (n/m).factorial) := by
   let d := n/m
   have hmd : m*d = n := Nat.mul_div_cancel' hdvd
-  have hd : 2 ≤ d := by
-    by_contra! h
-    have : m*d ≤ m := by simpa using Nat.mul_le_mul_left m (show d ≤ 1 by omega)
-    omega
-  have hsum : m+d+k ≤ n := by
-    obtain ⟨u, hu⟩ := Nat.exists_eq_add_of_le (show 2 ≤ m by omega)
-    obtain ⟨v, hv⟩ := Nat.exists_eq_add_of_le hd
-    rw [hu, hv] at hmd ⊢
-    nlinarith
+  have hd : 2 ≤ d := by nlinarith
+  have hsum : m+d+k ≤ n := by nlinarith
   have h := Nat.factorial_mul_factorial_dvd_factorial_add m d
   have H := (Nat.mul_dvd_mul h (Nat.dvd_factorial hk (le_refl k))).trans
     ((Nat.factorial_mul_factorial_dvd_factorial_add (m+d) k).trans
@@ -32,7 +25,7 @@ private lemma residue {n k : ℕ} (hk : 1 ≤ k) (hn : 2*k+4 ≤ n) :
   have hsub : ({1,n+1} : Finset ℕ) ⊆ (n+1).divisors := by
     intro x hx
     simp only [mem_insert, mem_singleton] at hx
-    rcases hx with rfl | rfl <;> simp [Nat.mem_divisors]
+    aesop
   rw [← sum_subset hsub]
   · rw [sum_pair (by omega : 1 ≠ n+1)]
     simp [Nat.div_self (Nat.succ_pos n), Nat.div_self (Nat.factorial_pos _)]
