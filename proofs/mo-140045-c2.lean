@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_140045_c2
 import Mathlib
 
+-- Credit: @pankajarm (original proof) and @cenyejinxi (shortening in #418994)
+-- Source: https://mathoverflow.net/questions/140045
+-- Retain the corrected statement, search bound, and looping example.
+
 namespace OMA.P_mo_140045_c2
 
 open OMA.S_mo_140045_c2 List
@@ -12,7 +16,7 @@ lemma parts_trans {t y : T} (h : y ∈ parts t) : parts y ⊆ parts t := by
   induction t with
   | base i => simp_all [parts]
   | fn a b iha ihb =>
-    simp only [parts, Finset.mem_insert, Finset.mem_union] at h
+    simp [parts] at h
     rcases h with rfl | h | h
     · rfl
     · exact fun z hz => by simp [parts, iha h hz]
@@ -48,7 +52,9 @@ def R : List T → T → Prop
 
 lemma R_mono : ∀ t {g g'}, g ⊆ g' → R g t → R g' t
   | .base _, _, _, hs, ⟨k, h⟩ => ⟨k, search_mono le_rfl hs h⟩
-  | .fn _ _, _, _, hs, h => fun g'' hs' => h g'' (List.Subset.trans hs hs')
+  | .fn _ _, _, _, hs, h => fun u i => h u (fun _ x => i (hs x))
+
+lemma sameCtx {g : List T} : g ⊆ g := fun _ h => h
 
 lemma reflect_reify : ∀ t g,
     (∀ (l : List T) k, l.foldr .fn t ∈ g → (∀ a ∈ l, search k g a = true) → R g t) ∧
@@ -61,7 +67,7 @@ lemma reflect_reify : ∀ t g,
       simp only [mem_append, mem_singleton]
       rintro c (hc | rfl)
       · exact search_mono (by omega) hs (hk c hc)
-      · exact search_mono (by omega) (List.Subset.refl _) hj
+      · exact search_mono (by omega) sameCtx hj
     · obtain ⟨k, hk⟩ := (reflect_reify b _).2 (h _ (subset_cons_self a g)
         ((reflect_reify a _).1 [] 0 mem_cons_self (by simp)))
       exact ⟨k+1, (search_succ ..).2 (.inl ⟨a, b, rfl, hk⟩)⟩
@@ -69,7 +75,7 @@ lemma reflect_reify : ∀ t g,
 lemma fundamental {g t} (h : Derives g t) : ∀ g', (∀ x ∈ g, R g' x) → R g' t := by
   induction h with
   | var hx => exact fun _ env => env _ hx
-  | app _ _ ih1 ih2 => exact fun g' env => ih1 g' env g' (List.Subset.refl _) (ih2 g' env)
+  | app _ _ ih1 ih2 => exact fun g' env => ih1 g' env g' sameCtx (ih2 g' env)
   | lam _ ih =>
     exact fun g' env g'' hs ha => ih g'' (forall_mem_cons.2 ⟨ha, fun x hx => R_mono _ hs (env x hx)⟩)
 
@@ -83,6 +89,8 @@ lemma universeOf_closed (g : List T) (t : T) :
   simp only [mem_universeOf] at hs ⊢
   exact hs.imp (parts_trans · hz) fun ⟨x, hx, h⟩ => ⟨x, hx, parts_trans h hz⟩
 
+open Finset
+
 lemma depth (U : Finset T) (hU : ∀ s ∈ U, parts s ⊆ U) (k : Nat) : ∀ g : List T, (∀ x ∈ g, x ∈ U) → ∀ t ∈ U,
     search k g t = true →
     search ((U \ g.toFinset).card * U.card + (U.filter (search k g ·)).card) g t = true := by
@@ -91,23 +99,23 @@ lemma depth (U : Finset T) (hU : ∀ s ∈ U, parts s ⊆ U) (k : Nat) : ∀ g :
   | succ k ih =>
     intro g hg t ht h
     have hm : U.filter (search k g ·) ⊆ U.filter (search (k+1) g ·) :=
-      Finset.monotone_filter_right _ fun _ _ => search_mono k.le_succ (List.Subset.refl _)
+      monotone_filter_right _ fun _ _ => search_mono k.le_succ sameCtx
     by_cases hk : search k g t = true
-    · exact search_mono (Nat.add_le_add_left (Finset.card_le_card hm) _) (List.Subset.refl _) (ih g hg t ht hk)
-    have := Finset.card_lt_card ⟨hm, fun h' => hk (Finset.mem_filter.1 (h' (Finset.mem_filter.2 ⟨ht, h⟩))).2⟩
+    · exact search_mono (Nat.add_le_add_left (card_le_card hm) _) sameCtx (ih g hg t ht hk)
+    have := card_lt_card ⟨hm, fun h' => hk (Finset.mem_filter.1 (h' (Finset.mem_filter.2 ⟨ht, h⟩))).2⟩
     refine search_mono (k := (U \ g.toFinset).card * U.card + (U.filter (search k g ·)).card + 1) (by omega)
-      (List.Subset.refl _) ((search_succ ..).2 ?_)
+      sameCtx ((search_succ ..).2 ?_)
     rcases (search_succ ..).1 h with ⟨a, b, rfl, hs⟩ | ⟨l, hl, ha⟩
     · have hbU : b ∈ U := hU _ ht (by simp [parts, self_mem_parts])
       refine .inl ⟨a, b, rfl, ?_⟩
       by_cases hag : a ∈ g
       · exact search_mono le_rfl (subset_cons_self _ _)
-          (ih g hg b hbU (search_mono le_rfl (cons_subset.2 ⟨hag, List.Subset.refl _⟩) hs))
+          (ih g hg b hbU (search_mono le_rfl (List.cons_subset.2 ⟨hag, sameCtx⟩) hs))
       · have haU : a ∈ U := hU _ ht (by simp [parts, self_mem_parts])
-        refine search_mono ?_ (List.Subset.refl _) (ih _ (forall_mem_cons.2 ⟨haU, hg⟩) b hbU hs)
-        have e := Finset.card_erase_add_one (Finset.mem_sdiff.2 ⟨haU, mt mem_toFinset.1 hag⟩)
-        have := Finset.card_filter_le U (search k (a :: g) ·)
-        rw [List.toFinset_cons, Finset.sdiff_insert, ← e, add_one_mul]
+        refine search_mono ?_ sameCtx (ih _ (List.forall_mem_cons.2 ⟨haU, hg⟩) b hbU hs)
+        have e := card_erase_add_one (mem_sdiff.2 ⟨haU, mt List.mem_toFinset.1 hag⟩)
+        have := card_filter_le U (search k (a :: g) ·)
+        rw [List.toFinset_cons, sdiff_insert, ← e, add_one_mul]
         omega
     · exact .inr ⟨l, hl, fun a h => ih g hg a (hU _ (hg _ hl) (args_parts _ l a h)) (ha a h)⟩
 
@@ -125,12 +133,13 @@ theorem solve_iff (g : List T) (t : T) : solve g t = true ↔ Derives g t := by
   · intro h
     obtain ⟨k, hk⟩ := (reflect_reify t g).2
       (fundamental h g fun x hx => (reflect_reify x g).1 [] 0 hx (by simp))
-    refine search_mono (k' := (universeOf g t).card * ((universeOf g t).card + 1)) ?_ (List.Subset.refl _)
-      (depth (universeOf g t) (universeOf_closed g t) k g
+    simp only [solve]
+    refine search_mono ?_ sameCtx
+      (depth _ (universeOf_closed g t) k g
         (fun x hx => (mem_universeOf g t x).2 (.inr ⟨x, hx, self_mem_parts x⟩)) t
-        ((mem_universeOf g t t).2 (.inl (self_mem_parts t))) hk)
+        (by simp [mem_universeOf, self_mem_parts]) hk)
     rw [Nat.mul_succ]
-    exact Nat.add_le_add (Nat.mul_le_mul_right _ (Finset.card_le_card Finset.sdiff_subset)) (Finset.card_filter_le _ _)
+    exact Nat.add_le_add (Nat.mul_le_mul_right _ (card_le_card sdiff_subset)) (card_filter_le _ _)
 
 end OMA.P_mo_140045_c2
 
