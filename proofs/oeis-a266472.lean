@@ -239,198 +239,16 @@ def T1111 : Fin 2 → Fin 2 → Fin 2 → Fin 2 → Fin 2 → ℚ → ℚ :=
 
 def PCv (b0 b1 b2 b3 : Bool) (i0 i1 i2 i3 i4 : Fin 2) (t : ℚ) : ℚ :=
   (if b0 then (if b1 then (if b2 then (if b3 then T1111 else T1110) else (if b3 then T1101 else T1100)) else (if b2 then (if b3 then T1011 else T1010) else (if b3 then T1001 else T1000))) else (if b1 then (if b2 then (if b3 then T0111 else T0110) else (if b3 then T0101 else T0100)) else (if b2 then (if b3 then T0011 else T0010) else (if b3 then T0001 else T0000)))) i0 i1 i2 i3 i4 t
-
 set_option maxHeartbeats 40000000 in
-lemma st_0000 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f false false false false (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv false false false false i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
+lemma st (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2),
+    (f b0 b1 b2 b3 (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
+  intro b0 b1 b2 b3 i0 i1 i2 i3 i4
+  cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> rw [f_succ] <;> push_cast <;> rw [sumk] <;>
+    simp only [Fin.sum_univ_two] <;>
     fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0000] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_0001 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f false false false true (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv false false false true i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0000, T0001] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_0010 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f false false true false (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv false false true false i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0000, T0010] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_0011 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f false false true true (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv false false true true i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0001, T0010, T0011] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_0100 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f false true false false (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv false true false false i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0000, T0100] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_0101 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f false true false true (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv false true false true i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0000, T0001, T0100, T0101] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_0110 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f false true true false (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv false true true false i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0010, T0100, T0110] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_0111 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f false true true true (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv false true true true i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0011, T0101, T0110, T0111] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_1000 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f true false false false (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv true false false false i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0000, T1000] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_1001 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f true false false true (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv true false false true i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0000, T0001, T1000, T1001] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_1010 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f true false true false (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv true false true false i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0000, T0010, T1000, T1010] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_1011 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f true false true true (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv true false true true i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0001, T0010, T0011, T1001, T1010, T1011] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_1100 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f true true false false (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv true true false false i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0100, T1000, T1100] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_1101 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f true true false true (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv true true false true i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0100, T0101, T1000, T1001, T1100, T1101] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_1110 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f true true true false (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv true true true false i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.false_and, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0110, T1010, T1100, T1110] <;> ring
-
-set_option maxHeartbeats 40000000 in
-lemma st_1111 (n : ℕ) (ih : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n) : ∀ (i0 i1 i2 i3 i4 : Fin 2),
-    (f true true true true (n + 1) ![i0, i1, i2, i3, i4] : ℚ) = PCv true true true true i0 i1 i2 i3 i4 ((n + 1 : ℕ) : ℚ) := by
-    intro i0 i1 i2 i3 i4; rw [f_succ]; push_cast
-    rw [sumk]
-    simp only [Fin.sum_univ_two]
-    fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
-      simp +decide only [if_true, if_false, Bool.true_and,
-        add_zero, zero_add] <;>
-      (try simp only [ih]) <;>
-      simp [PCv, T0111, T1011, T1101, T1110, T1111] <;> ring
+    simp +decide only [if_true, if_false, Bool.true_and, add_zero, zero_add] <;>
+    (try simp only [ih]) <;>
+    simp [PCv, T0000, T0001, T0010, T0011, T0100, T0101, T0110, T0111, T1000, T1001, T1010, T1011, T1100, T1101, T1110, T1111] <;> ring
 
 set_option maxHeartbeats 40000000 in
 theorem f_closed (n : ℕ) : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 b2 b3 n ![i0, i1, i2, i3, i4] : ℚ) = PCv b0 b1 b2 b3 i0 i1 i2 i3 i4 n := by
@@ -440,7 +258,7 @@ theorem f_closed (n : ℕ) : ∀ b0 b1 b2 b3 (i0 i1 i2 i3 i4 : Fin 2), (f b0 b1 
     cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> fin_cases i0 <;> fin_cases i1 <;> fin_cases i2 <;> fin_cases i3 <;> fin_cases i4 <;>
       simp +decide [PCv, T0000, T0001, T0010, T0011, T0100, T0101, T0110, T0111, T1000, T1001, T1010, T1011, T1100, T1101, T1110, T1111]
   | succ n ih =>
-    intro b0 b1 b2 b3; cases b0 <;> cases b1 <;> cases b2 <;> cases b3 <;> first | exact st_0000 n ih | exact st_0001 n ih | exact st_0010 n ih | exact st_0011 n ih | exact st_0100 n ih | exact st_0101 n ih | exact st_0110 n ih | exact st_0111 n ih | exact st_1000 n ih | exact st_1001 n ih | exact st_1010 n ih | exact st_1011 n ih | exact st_1100 n ih | exact st_1101 n ih | exact st_1110 n ih | exact st_1111 n ih
+    intro b0 b1 b2 b3; exact st n ih b0 b1 b2 b3
 
 set_option maxHeartbeats 4000000 in
 theorem a_closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = ((1 : ℚ) / 181440) * (n : ℚ) ^ 9 + ((1 : ℚ) / 8064) * (n : ℚ) ^ 8 + ((29 : ℚ) / 15120) * (n : ℚ) ^ 7 + ((13 : ℚ) / 960) * (n : ℚ) ^ 6 + ((301 : ℚ) / 8640) * (n : ℚ) ^ 5 + ((101 : ℚ) / 384) * (n : ℚ) ^ 4 + ((-34619 : ℚ) / 90720) * (n : ℚ) ^ 3 + ((37531 : ℚ) / 10080) * (n : ℚ) ^ 2 + ((-4171 : ℚ) / 2520) * (n : ℚ) ^ 1 + (4 : ℚ) := by
@@ -482,3 +300,4 @@ theorem full :
 end OMA.P_oeis_a266472
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a266472.main := OMA.P_oeis_a266472.full
+
