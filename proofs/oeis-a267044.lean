@@ -48,17 +48,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267044.main := by
   refine ⟨fun n hn => ?_, P, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
     linear_combination K m / 9900
-  · have e : ∀ B : ℚ⟦X⟧, B * ((1 - X) * (1 + X) * (1 - 10 * X)) =
-        B - C 10 * (B * X ^ 1) - B * X ^ 2 + C 10 * (B * X ^ 3) := fun B => by
-      simp only [map_ofNat]; ring
-    have key : A * ((1 - X) * (1 + X) * (1 - 10 * X)) = 1 - X ^ 2 + X ^ 4 := by
-      rw [e, A]
-      ext n
-      simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_mk]
-      by_cases h : n < 5
-      · interval_cases n <;> norm_num [show a 0 = 1 by decide, show a 1 = 10 by decide,
-          show a 2 = 100 by decide, show a 3 = 1000 by decide, show a 4 = 10001 by decide]
-      · have q : (a n : ℚ) = 10 * a (n - 1) + a (n - 2) - 10 * a (n - 3) := by
-          exact_mod_cast P n (by omega)
-        split_ifs <;> first | omega | linarith
+  · have key : A * ((1 - X) * (1 + X) * (1 - 10 * X)) = 1 - X ^ 2 + X ^ 4 := by
+      rw [A]
+      ring_nf
+      ext (_|_|_|_|_|m) <;>
+        simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide +kernel
+      have h := congrArg (Int.cast : ℤ → ℚ) (P (m+5) (by omega))
+      simp at h
+      linarith
     rw [← key, mul_assoc, PowerSeries.mul_inv_cancel _ (by simp), mul_one]

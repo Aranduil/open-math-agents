@@ -30,7 +30,7 @@ lemma Q2 {n d} {U V : Rect n d} (hu : frame U) (hv : frame V) (h : 0<gap U V) : 
   have hxy : H *ᵥ Sum.elim x (-y)=0 := by rw [fromCols_mulVec_sumElim,Matrix.mulVec_neg,hx,hy,add_neg_cancel]
   have ht : Sum.elim x (-y)=0 := hin (by rw [←Matrix.mulVec_mulVec, hxy,Matrix.mulVec_zero,Matrix.mulVec_zero])
   have hxx : x=0 := funext fun i => congrFun ht (Sum.inl i)
-  rw [←hx,hxx,Matrix.mulVec_zero]
+  simp_all
 
 open scoped Matrix.Norms.Frobenius
 
@@ -72,7 +72,7 @@ lemma Q6 (n : ℕ) : triangle n 1 := by
   have h := dist_triangle (U*Uᵀ) (V*Vᵀ) (W*Wᵀ)
   simp only [dist_eq_norm] at h
   rw [Q1 U W hu hw,Q1 U V hu hv,Q1 V W hv hw,←mul_add] at h
-  exact (le_of_mul_le_mul_left h (Real.sqrt_pos.mpr (by norm_num)))
+  simp_all
 
 def Q3 {n d m : ℕ} (e : Fin n ≃ (Fin d ⊕ (Fin d ⊕ Fin m))) (a b : Fin d→ℝ) : Rect n d :=
   (fromRows (diagonal a) (fromRows (diagonal b) (0 : Rect m d))).submatrix e id
@@ -87,7 +87,7 @@ lemma Q4 {n d} (U V : Rect n d) (a b : Fin d→ℝ) (h : Uᵀ*V=diagonal a)
     (hab : ∀ i, 1-(a i)^2=(b i)^2) (hb : ∀ i,0≤b i) : gap U V=∏ i,b i := by
   have h' : Vᵀ*U=diagonal a := by simpa using congrArg transpose h
   rw [gap,h,h',diagonal_mul_diagonal,← diagonal_one,diagonal_sub,det_diagonal]
-  have he (i : Fin d) : (1-(a i*a i))=(b i)^2 := by simpa only [pow_two] using hab i
+  have he (i : Fin d) : (1-(a i*a i))=(b i)^2 := by grind
   change Real.sqrt (∏ i, (1-a i*a i))=_
   simp_rw [he]
   rw [Finset.prod_pow,Real.sqrt_sq (Finset.prod_nonneg (fun i _ => hb i))]
@@ -102,20 +102,20 @@ lemma Q8 (n d : ℕ) (hd : 2≤d) (hn : 2*d≤n) (ε : ℝ) (he : 0<ε) :
   have ht₁ : t≤1/4 := min_le_right _ _
   have htε : t≤ε/4 := min_le_left _ _
   let s := Real.sqrt (1-t^2)
-  have hrad : 0<1-t^2 := by nlinarith [mul_nonneg (sub_nonneg.mpr ht₁) (by linarith : 0≤1/4+t)]
+  have hrad : 0<1-t^2 := by nlinarith
   have hs : 0<s := Real.sqrt_pos.mpr hrad
   have hsq : s^2=1-t^2 := Real.sq_sqrt hrad.le
   have hs₁ : s≤1 := by nlinarith [sq_nonneg t]
   let z : Fin d := ⟨0,by omega⟩
   let j : Fin d := ⟨1,by omega⟩
-  have hj : j ≠ z := by intro h; have := congrArg Fin.val h; contradiction
+  have hj : j ≠ z := by grind
   let a (i : Fin d) := if i=z then s else t
   let b (i : Fin d) := if i=z then t else s
-  have hab (i : Fin d) : a i^2+b i^2=1 := by dsimp only [a,b];split <;> linarith
-  have ha (i) : 0<a i := by dsimp only [a];split <;> assumption
-  have hb (i) : 0<b i := by dsimp only [b];split <;> assumption
-  have ha₁ (i) : a i≤1 := by dsimp only [a];split <;> linarith
-  have hb₁ (i) : b i≤1 := by dsimp only [b];split <;> linarith
+  have hab (i : Fin d) : a i^2+b i^2=1 := by grind
+  have ha (i) : 0<a i := by grind
+  have hb (i) : 0<b i := by grind
+  have ha₁ (i) : a i≤1 := by grind
+  have hb₁ (i) : b i≤1 := by grind
   let U := Q3 e 1 0
   let W := Q3 e 0 1
   let V := Q3 e a b

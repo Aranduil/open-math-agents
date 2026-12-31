@@ -16,17 +16,16 @@ private theorem main : type_of% @OMA.S_mo_134165.main := by
     apply Real.smoothTransition.zero_of_nonpos
     have hdiv : 1 ≤ |x - c| / (r / 2) := by
       apply (le_div_iff₀ (by positivity : 0 < r / 2)).2
-      simpa [Real.dist_eq] using hx
+      aesop
     have hsq : 1 ≤ (|x - c| / (r / 2)) ^ 2 := by nlinarith
     rw [← abs_of_pos (by positivity : 0 < r / 2), ← abs_div, sq_abs] at hsq
     linarith
   have hfar (x : ℝ) (hx : x ∉ Set.Ioo (0 : ℝ) 1 ∨ x ∈ samples) : r ≤ dist x c := by
     by_contra! h
     have hxc := hball (Metric.mem_ball.mpr h)
-    exact hx.elim (fun hx => hx hxc.1) (fun hx => hxc.2 hx)
+    grind
   refine ⟨f, ?_, ?_, ?_, ?_⟩
-  · exact Real.smoothTransition.contDiff.comp (contDiff_const.sub
-      (((contDiff_id.sub contDiff_const).div_const _).pow 2))
+  · fun_prop
   · exact fun x _ => ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
   · intro x hx
     have hd := hfar x (Or.inr hx)
@@ -39,7 +38,7 @@ private theorem main : type_of% @OMA.S_mo_134165.main := by
     have hf0 : f 0 = 0 := hfzero 0 (by
       have := hfar 0 (Or.inl (by simp))
       linarith)
-    have hfc : f c = 1 := by simp [f, Real.smoothTransition.one]
+    have hfc : f c = 1 := by aesop
     have he := h.dist_le_mul c (show c ∈ Set.Icc (0 : ℝ) 1 from ⟨hc.1.le, hc.2.le⟩)
       0
       (show (0 : ℝ) ∈ Set.Icc 0 1 by norm_num)

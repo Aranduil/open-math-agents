@@ -92,6 +92,51 @@ for item in "$bad" "$retry" "$legacy" "$wrong_batch" "$unknown"; do expect "$ite
 [[ $(checkpoint) == "$batch" ]]
 echo 'Passed merger queue selection, fallback and checkpoint checks.'
 
+# Exercise the real retry sweep with a saved turn and the writer's route switches.
+(
+  repo=$(cd "$(dirname "$0")/.." && pwd)
+  ROOT=$(mktemp -d); trap 'rm -rf -- "$ROOT"' EXIT
+  cd "$ROOT"; mkdir -p base/.github base/tools done spool writer-turns review-rows/.since rest-merge-refused
+  cp "$repo"/tools/{merger_spacing.sh,rest_merge.sh,merger_turn.py} base/tools/
+  touch base/tools/{merge_by_git,git_merge.sh,rest_merge.py,api_land.py}
+  GITHUB_WORKSPACE=$ROOT GH_TOKEN_BASE=fixture GH_BIN=/usr/bin/false OMA_WRITER_SPACING=1
+  OMA_ORDER_MODE=use SLOT_HEADS=() SLOT_ROW=() ORDER_ROWS=$ROOT/review-rows
+  sed -n '/^  review_coalescing_mode$/,/^  review_worker_target /{ /^  review_worker_target /d; p; }' "$repo/tools/merger_loop.sh" >sweep
+  source <(sed -n '/^review_retry_route() (/,/^)/p' "$repo/tools/merger_loop.sh")
+  control=base/.github/merger-rest-push
+  echo "on $((EPOCHSECONDS + 3600)) 8" > "$control"
+  touch git-push-refused-at "rest-merge-refused/10.$SHA_A"
+  printf '%s\n' "$check" >review-rows/1101.1
+  printf '10\tproofs/x.lean\n' >writer-turns/1101.1
+  NOW=$((EPOCHSECONDS + 30))
+  echo "$((NOW - 300))" >review-rows/.since/turn.1101.1
+  retry_sweep() {
+    rm -f spool/c.*
+    touch -d '5 minutes ago' review-rows/1101.1
+    LAST_ORDER_RETRY=0; source ./sweep
+  }
+  held() { retry_sweep; if compgen -G 'spool/c.*' >/dev/null; then exit 1; fi; }
+  normal() { retry_sweep; cmp review-rows/1101.1 spool/c.*; }
+  held
+  touch rest-merge-wait
+  held
+  rm "rest-merge-refused/10.$SHA_A"; normal; touch "rest-merge-refused/10.$SHA_A"
+  ( source base/tools/merger_spacing.sh; source base/tools/rest_merge.sh
+    publisher_owns_main() { merger_publisher_use; }
+    if rest_merge_first || rest_merge_after; then exit 1; fi
+    rm rest-merge-wait
+    rest_merge_first )
+  cp "$control" rest-merge-stopped; normal; rm rest-merge-stopped
+  echo "on $((NOW + 3600))" >base/.github/merger-api-land; normal
+  echo api >"rest-merge-refused/10.$SHA_A"; held
+  rm base/.github/merger-api-land
+  echo "use $((NOW + 3600))" >base/.github/merger-publisher; normal; rm base/.github/merger-publisher
+  echo "use 5 $((NOW + 3600))" >base/.github/merger-api-merge; normal; rm base/.github/merger-api-merge
+  touch -d '16 minutes ago' git-push-refused-at; normal; touch git-push-refused-at
+  echo 'on 1000000000 8' > "$control"; normal
+  echo off > "$control"; normal
+)
+
 # A standalone trial coalesces only concurrent green reviews for the same
 # revision. Expiry or a failed worker restores ordinary dispatch of the backup.
 (
@@ -244,6 +289,7 @@ echo 'Passed merger queue selection, fallback and checkpoint checks.'
   echo 7 > batch/b7-example/pr.txt
   printf '{"verdict":"rejected","reason":"invalid proof"}\n' > batch/b7-example/verdict.json
   sed -n '/^tracked_credit_intent() {/,/^refresh   #/{ /^refresh   #/d; p; }' "$repo/tools/merger_loop.sh" > worker.sh
+  source <(sed -n '/^note_review_failure() {/,/^}/p' "$repo/tools/merger_loop.sh")
   source worker.sh
   gh() {
     printf '%s\n' "$*" >> "$ROOT/api-calls"

@@ -1,89 +1,95 @@
 import OMAStatements.S_oeis_a262179
-import Mathlib
 open OMA.S_oeis_a262179
 
 namespace A262179
 
-section PS
+noncomputable section PS
 
 open PowerSeries Finset
+open PowerSeries renaming derivative → D, coeff_derivative → cDer, coeff_zero_eq_constantCoeff_apply → cZero, coeff_C_mul → cMul, coeff_mul_C → mulC, coeff_succ_X_mul → cXM, coeff → cf, constantCoeff → cst
+open Derivation renaming leibniz → leib
+open Finset renaming sum_congr → sC
+open Finset.HasAntidiagonal renaming antidiagonal → antiD, mem_antidiagonal → inAD
+open _root_.Nat renaming factorial_succ → facS
+private abbrev Pq := PowerSeries ℚ
 
-noncomputable def g : PowerSeries ℚ := PowerSeries.mk (fun k => 1 / ((2 * k + 1).factorial : ℚ))
+
+def g : Pq := PowerSeries.mk (λ k ↦ 1 / ((2 * k + 1).factorial : ℚ))
 
 lemma u_eq : u = g - 1 := rfl
 
-lemma coeff_g (k : ℕ) : coeff k g = 1 / ((2 * k + 1).factorial : ℚ) := by
+lemma cfG (k : ℕ) : cf k g = 1 / ((2 * k + 1).factorial : ℚ) := by
   simp [g, coeff_mk]
 
-lemma const_g : constantCoeff g = 1 := by
-  rw [← coeff_zero_eq_constantCoeff_apply, coeff_g]; simp
+lemma g₀ : cst g = 1 := by
+  rw [← cZero, cfG]; simp
 
-lemma c (n : ℕ) [n.AtLeastTwo] : (ofNat(n) : PowerSeries ℚ) = C (ofNat(n) : ℚ) :=
+lemma c (n : ℕ) [n.AtLeastTwo] : (ofNat(n) : Pq) = C (ofNat(n) : ℚ) :=
   (map_ofNat (C (R := ℚ)) n).symm
 
-lemma ode : X * d⁄dX ℚ (d⁄dX ℚ g) * 4 + d⁄dX ℚ g * 6 = g := by
+lemma ode : X * D ℚ (D ℚ g) * 4 + D ℚ g * 6 = g := by
   rw [c 4, c 6]
   ext k
-  rw [map_add, coeff_mul_C, coeff_mul_C]
+  rw [map_add, mulC, mulC]
   rcases k with _ | k
-  · rw [coeff_zero_X_mul, coeff_derivative, coeff_g, coeff_g]
+  · rw [coeff_zero_X_mul, cDer, cfG, cfG]
     norm_num [Nat.factorial]
-  · rw [coeff_succ_X_mul, coeff_derivative, coeff_derivative, coeff_g, coeff_g]
+  · rw [cXM, cDer, cDer, cfG, cfG]
     have e1 : 2 * (k + 1 + 1) + 1 = 2 * (k + 1) + 1 + 1 + 1 := by ring
-    rw [e1, Nat.factorial_succ (2 * (k + 1) + 1 + 1), Nat.factorial_succ (2 * (k + 1) + 1)]
+    rw [e1, facS (2 * (k + 1) + 1 + 1), facS (2 * (k + 1) + 1)]
     have hF : ((2 * (k + 1) + 1).factorial : ℚ) ≠ 0 := by positivity
     push_cast
     field_simp
     ring
 
-lemma pyth : (g + X * d⁄dX ℚ g + X * d⁄dX ℚ g) * (g + X * d⁄dX ℚ g + X * d⁄dX ℚ g)
+lemma pyth : (g + X * D ℚ g + X * D ℚ g) * (g + X * D ℚ g + X * D ℚ g)
     = 1 + X * (g * g) := by
   apply derivative.ext
-  · simp only [map_add, Derivation.leibniz, smul_eq_mul, derivative_X, Derivation.map_one_eq_zero]
-    linear_combination (g + X * d⁄dX ℚ g + X * d⁄dX ℚ g) * ode
-  · simp [const_g]
+  · simp only [map_add, leib, smul_eq_mul, derivative_X, Derivation.map_one_eq_zero]
+    linear_combination (g + X * D ℚ g + X * D ℚ g) * ode
+  · simp [g₀]
 
-lemma D_pow (f : PowerSeries ℚ) (n : ℕ) :
-    d⁄dX ℚ (f ^ (n + 1)) = ((n + 1 : ℕ) : PowerSeries ℚ) * f ^ n * d⁄dX ℚ f := by
+lemma D_pow (f : Pq) (n : ℕ) :
+    D ℚ (f ^ (n + 1)) = ((n + 1 : ℕ) : Pq) * f ^ n * D ℚ f := by
   rw [Derivation.leibniz_pow, Nat.add_sub_cancel, smul_eq_mul, nsmul_eq_mul, mul_assoc]
 
-lemma pow_id (j : ℕ) :
-    (((j + 2) * (j + 1) : ℕ) : PowerSeries ℚ) * g ^ (j + 2)
-      + ((4 * j + 6 : ℕ) : PowerSeries ℚ) * (X * d⁄dX ℚ (g ^ (j + 2)))
-      + ((4 : ℕ) : PowerSeries ℚ) * (X * d⁄dX ℚ (X * d⁄dX ℚ (g ^ (j + 2))))
-    = (((j + 2) * (j + 1) : ℕ) : PowerSeries ℚ) * g ^ j
-      + (((j + 2) ^ 2 : ℕ) : PowerSeries ℚ) * (X * g ^ (j + 2)) := by
+lemma pId (j : ℕ) :
+    (((j + 2) * (j + 1) : ℕ) : Pq) * g ^ (j + 2)
+      + ((4 * j + 6 : ℕ) : Pq) * (X * D ℚ (g ^ (j + 2)))
+      + ((4 : ℕ) : Pq) * (X * D ℚ (X * D ℚ (g ^ (j + 2))))
+    = (((j + 2) * (j + 1) : ℕ) : Pq) * g ^ j
+      + (((j + 2) ^ 2 : ℕ) : Pq) * (X * g ^ (j + 2)) := by
   rw [D_pow g (j+1)]
-  simp only [Derivation.leibniz, Derivation.map_natCast, derivative_X, D_pow g j, smul_eq_mul]
+  simp only [leib, Derivation.map_natCast, derivative_X, D_pow g j, smul_eq_mul]
   push_cast
-  linear_combination ((j : PowerSeries ℚ) + 2) * (j + 1) * g ^ j * pyth
-    + ((j : PowerSeries ℚ) + 2) * X * g ^ j * g * ode
+  linear_combination ((j : Pq) + 2) * (j + 1) * g ^ j * pyth
+    + ((j : Pq) + 2) * X * g ^ j * g * ode
 
-lemma theta (f : PowerSeries ℚ) (n : ℕ) : coeff n (X * d⁄dX ℚ f) = (n : ℚ) * coeff n f := by
+lemma theta (f : Pq) (n : ℕ) : cf n (X * D ℚ f) = (n : ℚ) * cf n f := by
   rcases n with _ | n
   · simp
-  · rw [coeff_succ_X_mul, coeff_derivative]; push_cast; ring
+  · rw [cXM, cDer]; push_cast; ring
 
-lemma coeff_natCast_mul (a n : ℕ) (f : PowerSeries ℚ) :
-    coeff n ((a : PowerSeries ℚ) * f) = (a : ℚ) * coeff n f := by
-  rw [← map_natCast (C (R := ℚ)) a, coeff_C_mul]
+lemma cNat (a n : ℕ) (f : Pq) :
+    cf n ((a : Pq) * f) = (a : ℚ) * cf n f := by
+  rw [← map_natCast (C (R := ℚ)) a, cMul]
 
-lemma gam_rec (j m : ℕ) :
-    ((j:ℚ) + 2 * m + 4) * (j + 2 * m + 3) * coeff (m + 1) (g ^ (j + 2))
-      = ((j:ℚ) + 2) * (j + 1) * coeff (m + 1) (g ^ j)
-        + (j + 2) ^ 2 * coeff m (g ^ (j + 2)) := by
-  have h := congrArg (coeff (m + 1)) (pow_id j)
-  simp only [map_add, coeff_natCast_mul, theta] at h
-  rw [coeff_succ_X_mul] at h
+lemma gRec (j m : ℕ) :
+    ((j:ℚ) + 2 * m + 4) * (j + 2 * m + 3) * cf (m + 1) (g ^ (j + 2))
+      = ((j:ℚ) + 2) * (j + 1) * cf (m + 1) (g ^ j)
+        + (j + 2) ^ 2 * cf m (g ^ (j + 2)) := by
+  have h := congrArg (cf (m + 1)) (pId j)
+  simp only [map_add, cNat, theta] at h
+  rw [cXM] at h
   push_cast at h
   linear_combination h
 
-noncomputable def t (k : ℚ) (i : ℕ) : ℚ := (2 * k + 2 * i + 1) * (k + i + 1)
+def t (k : ℚ) (i : ℕ) : ℚ := (2 * k + 2 * i + 1) * (k + i + 1)
 
 lemma q_formula (m : ℕ) : ∀ k : ℕ, q m k
-    = (1/2 : ℚ) ^ m * (∏ i ∈ range m, t (k:ℚ) i) * coeff m (g ^ (2 * k)) := by
+    = (1/2 : ℚ) ^ m * (∏ i ∈ range m, t (k:ℚ) i) * cf m (g ^ (2 * k)) := by
   induction m with
-  | zero => intro k; simp [q, const_g]
+  | zero => intro k; simp [q, g₀]
   | succ m ihm =>
     intro k
     induction k with
@@ -94,7 +100,7 @@ lemma q_formula (m : ℕ) : ∀ k : ℕ, q m k
         simp only [q]
         rw [Finset.sum_Icc_succ_top (by omega)]
       rw [hq, ihk, ihm (k + 1)]
-      have hrec := gam_rec (2 * k) m
+      have hrec := gRec (2 * k) m
       have e2 : ∏ i ∈ range (m + 1), t (k : ℚ) i
           = (∏ i ∈ range m, t ((k + 1 : ℕ) : ℚ) i) * t (k : ℚ) 0 := by
         rw [Finset.prod_range_succ']
@@ -108,63 +114,63 @@ lemma q_formula (m : ℕ) : ∀ k : ℕ, q m k
       push_cast at hrec ⊢
       linear_combination -((1/2 : ℚ) ^ (m + 1) * P / 2) * hrec
 
-lemma X_dvd_u : (X : PowerSeries ℚ) ∣ u := by
-  rw [X_dvd_iff, u_eq]; simp [const_g]
+lemma dvdu : (X : Pq) ∣ u := by
+  rw [X_dvd_iff, u_eq]; simp [g₀]
 
-lemma Du : d⁄dX ℚ u = d⁄dX ℚ g := by
+lemma Du : D ℚ u = D ℚ g := by
   rw [u_eq]; simp
 
-lemma L_succ (N : ℕ) : L (N + 1) = L N
+lemma nextL (N : ℕ) : L (N + 1) = L N
     + C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * u ^ (N + 1) := by
   unfold L
   rw [Finset.sum_Icc_succ_top (by omega)]
 
-lemma X_dvd_L (N : ℕ) : (X : PowerSeries ℚ) ∣ L N := by
+lemma dvdL (N : ℕ) : (X : Pq) ∣ L N := by
   unfold L
   apply Finset.dvd_sum
   intro j hj
-  have hj1 : 1 ≤ j := (Finset.mem_Icc.mp hj).1
-  exact Dvd.dvd.mul_left (dvd_trans X_dvd_u (dvd_pow_self _ (by omega))) _
+  have hj1 : 1 ≤ j := (Finset.mem_Icc.1 hj).1
+  exact Dvd.dvd.mul_left (dvd_trans dvdu (dvd_pow_self _ (by omega))) _
 
-lemma gDL (N : ℕ) : g * d⁄dX ℚ (L N)
-    = -(d⁄dX ℚ g) + (-1) ^ N * u ^ N * d⁄dX ℚ g := by
+lemma gDL (N : ℕ) : g * D ℚ (L N)
+    = -(D ℚ g) + (-1) ^ N * u ^ N * D ℚ g := by
   induction N with
   | zero => simp [L]
   | succ N ih =>
-    have hc : C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * ((N + 1 : ℕ) : PowerSeries ℚ)
+    have hc : C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * ((N + 1 : ℕ) : Pq)
         = (-1) ^ (N + 1) := by
       rw [← map_natCast (C (R := ℚ)) (N + 1), ← map_mul]
       have hne : ((N + 1 : ℕ) : ℚ) ≠ 0 := by positivity
       rw [div_mul_cancel₀ _ hne]
       simp
-    have hd : d⁄dX ℚ (C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * u ^ (N + 1))
+    have hd : D ℚ (C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ)) * u ^ (N + 1))
         = C (((-1 : ℚ) ^ (N + 1)) / ((N + 1 : ℕ) : ℚ))
-          * (((N + 1 : ℕ) : PowerSeries ℚ) * u ^ N * d⁄dX ℚ g) := by
-      rw [Derivation.leibniz, derivative_C, D_pow, Du]; simp
+          * (((N + 1 : ℕ) : Pq) * u ^ N * D ℚ g) := by
+      rw [leib, derivative_C, D_pow, Du]; simp
     have hu : u = g - 1 := u_eq
-    rw [L_succ, map_add, hd, mul_add, ih]
-    linear_combination (g * u ^ N * d⁄dX ℚ g) * hc
-      + ((-1) ^ N * u ^ N * d⁄dX ℚ g) * hu
+    rw [nextL, map_add, hd, mul_add, ih]
+    linear_combination (g * u ^ N * D ℚ g) * hc
+      + ((-1) ^ N * u ^ N * D ℚ g) * hu
 
-lemma ode_uniq (T h rho : PowerSeries ℚ) (N : ℕ) (h0 : coeff 0 T = 0)
-    (heq : g * d⁄dX ℚ T = h * T + rho) (hrho : X ^ N ∣ rho) :
-    ∀ i, i ≤ N → coeff i T = 0 := by
+lemma ode_uniq (T h rho : Pq) (N : ℕ) (h0 : cf 0 T = 0)
+    (heq : g * D ℚ T = h * T + rho) (hrho : X ^ N ∣ rho) :
+    ∀ i, i ≤ N → cf i T = 0 := by
   intro i
   induction i using Nat.strong_induction_on with
   | _ i ih =>
     intro hi
     rcases i with _ | i
     · exact h0
-    · have h1 := congrArg (coeff i) heq
-      have hR : ∑ p ∈ antidiagonal i, coeff p.1 h * coeff p.2 T = 0 := by
+    · have h1 := congrArg (cf i) heq
+      have hR : ∑ p ∈ antiD i, cf p.1 h * cf p.2 T = 0 := by
         apply Finset.sum_eq_zero
         intro p hp
-        have hp' := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
+        have hp' := Finset.HasAntidiagonal.mem_antidiagonal.1 hp
         rw [ih p.2 (by omega) (by omega), mul_zero]
-      have hLs : ∑ p ∈ antidiagonal i, coeff p.1 g * coeff p.2 (d⁄dX ℚ T)
-          = coeff (i + 1) T * ((i:ℚ) + 1) := by
+      have hLs : ∑ p ∈ antiD i, cf p.1 g * cf p.2 (D ℚ T)
+          = cf (i + 1) T * ((i:ℚ) + 1) := by
         rw [Finset.sum_eq_single (0, i)]
-        · rw [coeff_derivative, coeff_zero_eq_constantCoeff_apply, const_g, one_mul]
+        · rw [cDer, cZero, g₀, one_mul]
         · rintro ⟨a, b⟩ hp hne
           rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
           dsimp only at hp ⊢
@@ -173,86 +179,86 @@ lemma ode_uniq (T h rho : PowerSeries ℚ) (N : ℕ) (h0 : coeff 0 T = 0)
             apply hne
             rw [zero_add] at hp
             rw [hp]
-          rw [coeff_derivative, ih (b + 1) (by omega) (by omega), zero_mul, mul_zero]
+          rw [cDer, ih (b + 1) (by omega) (by omega), zero_mul, mul_zero]
         · intro hn
-          exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.mpr (by simp)) hn
-      rw [map_add, coeff_mul, coeff_mul, hR, hLs, (X_pow_dvd_iff.mp hrho) i (by omega)] at h1
+          exact absurd (Finset.HasAntidiagonal.mem_antidiagonal.2 (by simp)) hn
+      rw [map_add, coeff_mul, coeff_mul, hR, hLs, (X_pow_dvd_iff.1 hrho) i (by omega)] at h1
       have hne : ((i:ℚ) + 1) ≠ 0 := by positivity
       rw [add_zero] at h1
-      exact (mul_eq_zero.mp h1).resolve_right hne
+      exact (mul_eq_zero.1 h1).resolve_right hne
 
-noncomputable def ee (N K : ℕ) (j : ℕ) : PowerSeries ℚ :=
+def ee (N K : ℕ) (j : ℕ) : Pq :=
   C (((-(K:ℚ)) ^ j) / (j.factorial : ℚ)) * L N ^ j
 
-noncomputable def EE (N K : ℕ) : PowerSeries ℚ := ∑ j ∈ range (N + 1), ee N K j
+def EE (N K : ℕ) : Pq := ∑ j ∈ range (N + 1), ee N K j
 
-lemma D_ee_succ (N K i : ℕ) : d⁄dX ℚ (ee N K (i + 1))
-    = C (-(K:ℚ)) * ee N K i * d⁄dX ℚ (L N) := by
+lemma nextD (N K i : ℕ) : D ℚ (ee N K (i + 1))
+    = C (-(K:ℚ)) * ee N K i * D ℚ (L N) := by
   unfold ee
-  rw [Derivation.leibniz, derivative_C, D_pow]
+  rw [leib, derivative_C, D_pow]
   simp only [smul_eq_mul, mul_zero, add_zero]
-  have hc : C (((-(K:ℚ)) ^ (i + 1)) / ((i + 1).factorial : ℚ)) * ((i + 1 : ℕ) : PowerSeries ℚ)
+  have hc : C (((-(K:ℚ)) ^ (i + 1)) / ((i + 1).factorial : ℚ)) * ((i + 1 : ℕ) : Pq)
       = C (-(K:ℚ)) * C (((-(K:ℚ)) ^ i) / (i.factorial : ℚ)) := by
     rw [← map_natCast (C (R := ℚ)) (i + 1), ← map_mul, ← map_mul]
     congr 1
-    rw [Nat.factorial_succ]
+    rw [facS]
     have hne : (i.factorial : ℚ) ≠ 0 := by positivity
     push_cast
     field_simp
     ring
-  linear_combination (L N ^ i * d⁄dX ℚ (L N)) * hc
+  linear_combination (L N ^ i * D ℚ (L N)) * hc
 
-lemma D_EE (N K : ℕ) : d⁄dX ℚ (EE N K)
-    = C (-(K:ℚ)) * (EE N K - ee N K N) * d⁄dX ℚ (L N) := by
+lemma D_EE (N K : ℕ) : D ℚ (EE N K)
+    = C (-(K:ℚ)) * (EE N K - ee N K N) * D ℚ (L N) := by
   have h1 : EE N K - ee N K N = ∑ j ∈ range N, ee N K j := by
     unfold EE; rw [Finset.sum_range_succ]; ring
   rw [h1]
   unfold EE
   rw [Finset.sum_range_succ', map_add, map_sum]
-  have h0 : d⁄dX ℚ (ee N K 0) = 0 := by simp [ee]
+  have h0 : D ℚ (ee N K 0) = 0 := by simp [ee]
   rw [h0, add_zero, Finset.mul_sum, Finset.sum_mul]
-  apply Finset.sum_congr rfl
+  apply sC rfl
   intro i _
-  rw [D_ee_succ]
+  rw [nextD]
 
-lemma gDpow (K : ℕ) : g * d⁄dX ℚ (g ^ K) = (K : PowerSeries ℚ) * g ^ K * d⁄dX ℚ g := by
+lemma gDp (K : ℕ) : g * D ℚ (g ^ K) = (K : Pq) * g ^ K * D ℚ g := by
   rcases K with _ | K
   · simp
   · rw [D_pow]; ring
 
-lemma coeff0_EE (N K : ℕ) : coeff 0 (EE N K) = 1 := by
-  have hL0 : constantCoeff (L N) = 0 := X_dvd_iff.mp (X_dvd_L N)
+lemma coeff0_EE (N K : ℕ) : cf 0 (EE N K) = 1 := by
+  have hL0 : cst (L N) = 0 := X_dvd_iff.1 (dvdL N)
   unfold EE
   rw [map_sum, Finset.sum_range_succ', Finset.sum_eq_zero]
   · simp [ee]
   · intro i _
     simp [ee, hL0]
 
-lemma exp_log (N K : ℕ) :
-    ∑ j ∈ range (N + 1), coeff N (L N ^ j) / (j.factorial : ℚ) * (-(K:ℚ)) ^ j
-    = coeff N (g ^ K) := by
-  have hCK : C (-(K:ℚ)) = -(K : PowerSeries ℚ) := by simp
-  have h0 : coeff 0 (EE N K - g ^ K) = 0 := by
-    rw [map_sub, coeff0_EE]; simp [const_g]
-  have hd1 : X ^ N ∣ ee N K N := Dvd.dvd.mul_left (pow_dvd_pow_of_dvd (X_dvd_L N) N) _
-  have hd2 : (X : PowerSeries ℚ) ^ N ∣ u ^ N := pow_dvd_pow_of_dvd X_dvd_u N
-  have hrho : X ^ N ∣ ee N K N * (-(K : PowerSeries ℚ) * d⁄dX ℚ g)
-      + u ^ N * (C (-(K:ℚ)) * (EE N K - ee N K N) * (-1) ^ N * d⁄dX ℚ g) :=
+lemma expL (N K : ℕ) :
+    ∑ j ∈ range (N + 1), cf N (L N ^ j) / (j.factorial : ℚ) * (-(K:ℚ)) ^ j
+    = cf N (g ^ K) := by
+  have hCK : C (-(K:ℚ)) = -(K : Pq) := by simp
+  have h0 : cf 0 (EE N K - g ^ K) = 0 := by
+    rw [map_sub, coeff0_EE]; simp [g₀]
+  have hd1 : X ^ N ∣ ee N K N := Dvd.dvd.mul_left (pow_dvd_pow_of_dvd (dvdL N) N) _
+  have hd2 : (X : Pq) ^ N ∣ u ^ N := pow_dvd_pow_of_dvd dvdu N
+  have hrho : X ^ N ∣ ee N K N * (-(K : Pq) * D ℚ g)
+      + u ^ N * (C (-(K:ℚ)) * (EE N K - ee N K N) * (-1) ^ N * D ℚ g) :=
     dvd_add (Dvd.dvd.mul_right hd1 _) (Dvd.dvd.mul_right hd2 _)
-  have heq : g * d⁄dX ℚ (EE N K - g ^ K) = ((K : PowerSeries ℚ) * d⁄dX ℚ g) * (EE N K - g ^ K)
-      + (ee N K N * (-(K : PowerSeries ℚ) * d⁄dX ℚ g)
-      + u ^ N * (C (-(K:ℚ)) * (EE N K - ee N K N) * (-1) ^ N * d⁄dX ℚ g)) := by
-    rw [map_sub, mul_sub, D_EE, gDpow]
+  have heq : g * D ℚ (EE N K - g ^ K) = ((K : Pq) * D ℚ g) * (EE N K - g ^ K)
+      + (ee N K N * (-(K : Pq) * D ℚ g)
+      + u ^ N * (C (-(K:ℚ)) * (EE N K - ee N K N) * (-1) ^ N * D ℚ g)) := by
+    rw [map_sub, mul_sub, D_EE, gDp]
     linear_combination (C (-(K:ℚ)) * (EE N K - ee N K N)) * gDL N
-      + (-(EE N K - ee N K N) * d⁄dX ℚ g) * hCK
+      + (-(EE N K - ee N K N) * D ℚ g) * hCK
   have hT := ode_uniq _ _ _ N h0 heq hrho N le_rfl
   rw [map_sub, sub_eq_zero] at hT
   rw [← hT]
   unfold EE ee
   rw [map_sum]
-  apply Finset.sum_congr rfl
+  apply sC rfl
   intro j _
-  rw [coeff_C_mul]; ring
+  rw [cMul]; ring
 
 def Z2 : Subring ℚ where
   carrier := {q | Odd q.den}
@@ -262,88 +268,88 @@ def Z2 : Subring ℚ where
   zero_mem' := odd_one
   neg_mem' := by simp
 
-lemma Z2_of_mul_odd {p : ℚ} (n : ℕ) (hn : Odd n) (h : p * n ∈ Z2) : p ∈ Z2 := by
+lemma zOdd {p : ℚ} (n : ℕ) (hn : Odd n) (h : p * n ∈ Z2) : p ∈ Z2 := by
   rw [← mul_inv_cancel_right₀ (Nat.cast_ne_zero.2 hn.pos.ne') p]
   exact Z2.mul_mem h (show Odd (n:ℚ)⁻¹.den by simpa [hn.pos.ne'])
 
-noncomputable def y : PowerSeries ℚ := d⁄dX ℚ g * g⁻¹ + d⁄dX ℚ g * g⁻¹
+def y : Pq := D ℚ g * g⁻¹ + D ℚ g * g⁻¹
 
-lemma gy : g * y = d⁄dX ℚ g + d⁄dX ℚ g := by
+lemma gy : g * y = D ℚ g + D ℚ g := by
   unfold y
-  have hmul : g * g⁻¹ = 1 := PowerSeries.mul_inv_cancel g (by rw [const_g]; exact one_ne_zero)
-  linear_combination (2 * d⁄dX ℚ g) * hmul
+  have hmul : g * g⁻¹ = 1 := PowerSeries.mul_inv_cancel g (by rw [g₀]; exact one_ne_zero)
+  linear_combination (2 * D ℚ g) * hmul
 
-lemma riccati : y * 3 + X * d⁄dX ℚ y * 2 = 1 - X * (y * y) := by
-  have h := congrArg (d⁄dX ℚ) gy
-  simp only [Derivation.leibniz, smul_eq_mul, map_add] at h
+lemma riccati : y * 3 + X * D ℚ y * 2 = 1 - X * (y * y) := by
+  have h := congrArg (D ℚ) gy
+  simp only [leib, smul_eq_mul, map_add] at h
   have hg0 : g ≠ 0 := by
     intro h0
-    have hc := const_g
+    have hc := g₀
     rw [h0] at hc
     simp at hc
   apply mul_left_cancel₀ hg0
   linear_combination (2 * X) * h + (X * y + 3) * gy + ode
 
-lemma y_coeff0 : coeff 0 y * 3 = 1 := by
-  have h := congrArg (coeff 0) riccati
-  rw [c 3, c 2, map_add, coeff_mul_C, coeff_mul_C, theta, map_sub, coeff_one, if_pos rfl,
+lemma y₀ : cf 0 y * 3 = 1 := by
+  have h := congrArg (cf 0) riccati
+  rw [c 3, c 2, map_add, mulC, mulC, theta, map_sub, coeff_one, if_pos rfl,
     coeff_zero_X_mul] at h
   push_cast at h
   linear_combination h
 
-lemma y_coeff (k : ℕ) : coeff (k + 1) y * ((2 * k + 5 : ℕ) : ℚ)
-    = -(∑ p ∈ antidiagonal k, coeff p.1 y * coeff p.2 y) := by
-  have h := congrArg (coeff (k + 1)) riccati
-  rw [c 3, c 2, map_add, coeff_mul_C, coeff_mul_C, theta, map_sub, coeff_one,
-    if_neg (Nat.succ_ne_zero k), coeff_succ_X_mul, coeff_mul] at h
+lemma cfY (k : ℕ) : cf (k + 1) y * ((2 * k + 5 : ℕ) : ℚ)
+    = -(∑ p ∈ antiD k, cf p.1 y * cf p.2 y) := by
+  have h := congrArg (cf (k + 1)) riccati
+  rw [c 3, c 2, map_add, mulC, mulC, theta, map_sub, coeff_one,
+    if_neg (Nat.succ_ne_zero k), cXM, coeff_mul] at h
   push_cast at h ⊢
   linear_combination h
 
-lemma y_Z2 (k : ℕ) : coeff k y ∈ Z2 := by
+lemma y_Z2 (k : ℕ) : cf k y ∈ Z2 := by
   induction k using Nat.strong_induction_on with
   | _ k ih =>
     rcases k with _ | k
-    · exact Z2_of_mul_odd 3 (by decide) (by push_cast; rw [y_coeff0]; exact one_mem _)
-    · apply Z2_of_mul_odd (2 * k + 5) ⟨k + 2, by ring⟩
-      rw [y_coeff]
-      refine neg_mem (sum_mem fun p hp => ?_)
-      have := mem_antidiagonal.mp hp
+    · exact zOdd 3 (by decide) (by push_cast; rw [y₀]; exact one_mem _)
+    · apply zOdd (2 * k + 5) ⟨k + 2, by ring⟩
+      rw [cfY]
+      refine neg_mem (sum_mem λ p hp ↦ ?_)
+      have := inAD.1 hp
       exact mul_mem (ih p.1 (by omega)) (ih p.2 (by omega))
 
-lemma DL_coeff (N i : ℕ) (hi : i < N) :
-    coeff (i + 1) (L N) * ((i:ℚ) + 1) * 2 = -coeff i y := by
+lemma cfDL (N i : ℕ) (hi : i < N) :
+    cf (i + 1) (L N) * ((i:ℚ) + 1) * 2 = -cf i y := by
   have h1 := gDL N
-  have hinv : g⁻¹ * g = 1 := PowerSeries.inv_mul_cancel g (by rw [const_g]; exact one_ne_zero)
-  have h2 : d⁄dX ℚ (L N) * 2 + y
-      = u ^ N * (g⁻¹ * 2 * (-1) ^ N * d⁄dX ℚ g) := by
+  have hinv : g⁻¹ * g = 1 := PowerSeries.inv_mul_cancel g (by rw [g₀]; exact one_ne_zero)
+  have h2 : D ℚ (L N) * 2 + y
+      = u ^ N * (g⁻¹ * 2 * (-1) ^ N * D ℚ g) := by
     linear_combination (2 * g⁻¹) * h1 + g⁻¹ * gy
-      - (2 * d⁄dX ℚ (L N) + y) * hinv
-  have hdvd : X ^ N ∣ u ^ N * (g⁻¹ * 2 * (-1) ^ N * d⁄dX ℚ g) :=
-    Dvd.dvd.mul_right (pow_dvd_pow_of_dvd X_dvd_u N) _
-  have h3 := congrArg (coeff i) h2
-  rw [(X_pow_dvd_iff.mp hdvd) i hi, map_add, c 2, coeff_mul_C, coeff_derivative] at h3
+      - (2 * D ℚ (L N) + y) * hinv
+  have hdvd : X ^ N ∣ u ^ N * (g⁻¹ * 2 * (-1) ^ N * D ℚ g) :=
+    Dvd.dvd.mul_right (pow_dvd_pow_of_dvd dvdu N) _
+  have h3 := congrArg (cf i) h2
+  rw [(X_pow_dvd_iff.1 hdvd) i hi, map_add, c 2, mulC, cDer] at h3
   linear_combination h3
 
-lemma coeff_pow_diag (f : PowerSeries ℚ) (hf : X ∣ f) (n : ℕ) :
-    coeff n (f ^ n) = (coeff 1 f) ^ n := by
+lemma coeff_pow_diag (f : Pq) (hf : X ∣ f) (n : ℕ) :
+    cf n (f ^ n) = (cf 1 f) ^ n := by
   obtain ⟨h, rfl⟩ := hf
-  rw [mul_pow, show coeff 1 (X * h) = coeff 0 h from coeff_succ_X_mul 0 h]
+  rw [mul_pow, show cf 1 (X * h) = cf 0 h from cXM 0 h]
   have h1 := coeff_X_pow_mul (h ^ n) n 0
   rw [zero_add] at h1
-  rw [h1, coeff_zero_eq_constantCoeff_apply, coeff_zero_eq_constantCoeff_apply, map_pow]
+  rw [h1, cZero, cZero, map_pow]
 
-lemma top_coeff (N : ℕ) : coeff N (L N ^ N) = (-1/6 : ℚ) ^ N := by
+lemma top_coeff (N : ℕ) : cf N (L N ^ N) = (-1/6 : ℚ) ^ N := by
   rcases N with _ | N
   · simp
-  · rw [coeff_pow_diag _ (X_dvd_L _)]
+  · rw [coeff_pow_diag _ (dvdL _)]
     congr 1
-    have h := DL_coeff (N + 1) 0 (by omega)
-    have h0 := y_coeff0
+    have h := cfDL (N + 1) 0 (by omega)
+    have h0 := y₀
     push_cast at h
     linear_combination h / 2 - h0 / 6
 
 lemma hurwitz (N : ℕ) : ∀ j k : ℕ, k ≤ N →
-    (k.factorial : ℚ) * coeff k ((C (2:ℚ) * L N) ^ j)
+    (k.factorial : ℚ) * cf k ((C (2:ℚ) * L N) ^ j)
       / (j.factorial : ℚ) ∈ Z2 := by
   intro j
   induction j with
@@ -354,31 +360,31 @@ lemma hurwitz (N : ℕ) : ∀ j k : ℕ, k ≤ N →
   | succ j ih =>
     intro k hk
     rcases k with _ | k
-    · have h0 : coeff 0 ((C (2:ℚ) * L N) ^ (j + 1)) = 0 := by
-        have hL0 : constantCoeff (L N) = 0 := X_dvd_iff.mp (X_dvd_L N)
+    · have h0 : cf 0 ((C (2:ℚ) * L N) ^ (j + 1)) = 0 := by
+        have hL0 : cst (L N) = 0 := X_dvd_iff.1 (dvdL N)
         simp [hL0]
       simp [h0]
-    · have hDA : ∀ b, b < N → coeff b (d⁄dX ℚ (C (2:ℚ) * L N))
-          = -coeff b y := by
+    · have hDA : ∀ b, b < N → cf b (D ℚ (C (2:ℚ) * L N))
+          = -cf b y := by
         intro b hb
-        rw [Derivation.leibniz, derivative_C]
+        rw [leib, derivative_C]
         simp only [smul_eq_mul, mul_zero, add_zero]
-        rw [coeff_C_mul, coeff_derivative]
-        have h := DL_coeff N b hb
+        rw [cMul, cDer]
+        have h := cfDL N b hb
         linear_combination h
       generalize (C (2:ℚ) * L N) = A at ih hDA ⊢
-      have hD : coeff k (d⁄dX ℚ (A ^ (j + 1))) = coeff (k + 1) (A ^ (j + 1)) * ((k:ℚ) + 1) :=
-        coeff_derivative _ _
-      rw [D_pow, mul_assoc, coeff_natCast_mul, coeff_mul] at hD
-      have hsum : ∑ p ∈ antidiagonal k, ((k.choose p.2 : ℕ) : ℚ)
-            * ((p.1.factorial : ℚ) * coeff p.1 (A ^ j) / (j.factorial : ℚ))
-            * ((p.2.factorial : ℚ) * coeff p.2 (d⁄dX ℚ A))
+      have hD : cf k (D ℚ (A ^ (j + 1))) = cf (k + 1) (A ^ (j + 1)) * ((k:ℚ) + 1) :=
+        cDer _ _
+      rw [D_pow, mul_assoc, cNat, coeff_mul] at hD
+      have hsum : ∑ p ∈ antiD k, ((k.choose p.2 : ℕ) : ℚ)
+            * ((p.1.factorial : ℚ) * cf p.1 (A ^ j) / (j.factorial : ℚ))
+            * ((p.2.factorial : ℚ) * cf p.2 (D ℚ A))
           = (k.factorial : ℚ) / (j.factorial : ℚ)
-            * ∑ p ∈ antidiagonal k, coeff p.1 (A ^ j) * coeff p.2 (d⁄dX ℚ A) := by
+            * ∑ p ∈ antiD k, cf p.1 (A ^ j) * cf p.2 (D ℚ A) := by
         rw [Finset.mul_sum]
-        apply Finset.sum_congr rfl
+        apply sC rfl
         intro p hp
-        have hp' := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
+        have hp' := Finset.HasAntidiagonal.mem_antidiagonal.1 hp
         have hch : ((k.choose p.2 : ℕ) : ℚ) * (p.1.factorial : ℚ) * (p.2.factorial : ℚ)
             = (k.factorial : ℚ) := by
           rw [← hp']
@@ -386,22 +392,22 @@ lemma hurwitz (N : ℕ) : ∀ j k : ℕ, k ≤ N →
         rw [← hch]; ring
       have hkne : ((k:ℚ) + 1) ≠ 0 := by positivity
       have hjne : (j.factorial : ℚ) ≠ 0 := by positivity
-      have hc : coeff (k + 1) (A ^ (j + 1))
-          = ((j + 1 : ℕ) : ℚ) * (∑ p ∈ antidiagonal k, coeff p.1 (A ^ j) * coeff p.2 (d⁄dX ℚ A))
+      have hc : cf (k + 1) (A ^ (j + 1))
+          = ((j + 1 : ℕ) : ℚ) * (∑ p ∈ antiD k, cf p.1 (A ^ j) * cf p.2 (D ℚ A))
             / ((k:ℚ) + 1) := by
         rw [eq_div_iff hkne]
         linear_combination (-1 : ℚ) * hD
-      have key : (((k + 1).factorial : ℚ)) * coeff (k + 1) (A ^ (j + 1))
+      have key : (((k + 1).factorial : ℚ)) * cf (k + 1) (A ^ (j + 1))
             / ((j + 1).factorial : ℚ)
-          = ∑ p ∈ antidiagonal k, ((k.choose p.2 : ℕ) : ℚ)
-            * ((p.1.factorial : ℚ) * coeff p.1 (A ^ j) / (j.factorial : ℚ))
-            * ((p.2.factorial : ℚ) * coeff p.2 (d⁄dX ℚ A)) := by
-        rw [hsum, hc, Nat.factorial_succ, Nat.factorial_succ]
+          = ∑ p ∈ antiD k, ((k.choose p.2 : ℕ) : ℚ)
+            * ((p.1.factorial : ℚ) * cf p.1 (A ^ j) / (j.factorial : ℚ))
+            * ((p.2.factorial : ℚ) * cf p.2 (D ℚ A)) := by
+        rw [hsum, hc, facS, facS]
         push_cast
         field_simp
       rw [key]
-      refine sum_mem fun p hp => ?_
-      have := mem_antidiagonal.mp hp
+      refine sum_mem λ p hp ↦ ?_
+      have := inAD.1 hp
       rw [hDA p.2 (by omega)]
       exact mul_mem (mul_mem (natCast_mem _ _) (ih p.1 (by omega))) (mul_mem (natCast_mem _ _) (neg_mem (y_Z2 _)))
 
@@ -433,14 +439,17 @@ lemma int_of_Z2 (r : ℚ) (N : ℕ) (h2 : r ∈ Z2) (z : ℤ) (hz : r * (2:ℚ) 
 section Poly
 
 open Polynomial
+open _root_.Int renaming castRingHom → zC
+open Finset renaming range → rg
+open Polynomial renaming coeff_C_mul → pCM
 
 noncomputable def RZ (N : ℕ) : ℤ[X] :=
-  ∏ i ∈ Finset.range N, ((C (2:ℤ) * X + C (2 * (i:ℤ) + 1)) * (X + C ((i:ℤ) + 1)))
+  ∏ i ∈ rg N, ((C (2:ℤ) * X + C (2 * (i:ℤ) + 1)) * (X + C ((i:ℤ) + 1)))
 
 noncomputable def S2 (N : ℕ) : ℚ[X] :=
-  ∑ j ∈ Finset.range (N + 1), monomial j (cc N j * (-2 : ℚ) ^ j)
+  ∑ j ∈ rg (N + 1), monomial j (cc N j * (-2 : ℚ) ^ j)
 
-lemma RZ_prim (N : ℕ) : (RZ N).IsPrimitive := by
+lemma primR (N : ℕ) : (RZ N).IsPrimitive := by
   induction N with
   | zero => unfold RZ; rw [Finset.prod_range_zero]; exact isPrimitive_one
   | succ N ih =>
@@ -450,22 +459,14 @@ lemma RZ_prim (N : ℕ) : (RZ N).IsPrimitive := by
     rw [isPrimitive_iff_isUnit_of_C_dvd]
     intro r hr
     rw [C_dvd_iff_dvd_coeff] at hr
-    have e1 : (C (2:ℤ) * X + C (2 * (N:ℤ) + 1)).coeff 1 = 2 := by
-      rw [coeff_add, coeff_C_mul, coeff_X_one, coeff_C]; simp
-    have e0 : (C (2:ℤ) * X + C (2 * (N:ℤ) + 1)).coeff 0 = 2 * (N:ℤ) + 1 := by
-      rw [coeff_add, coeff_C_mul, coeff_X_zero, coeff_C_zero]; simp
-    have h1 := hr 1
-    have h0 := hr 0
-    rw [e1] at h1
-    rw [e0] at h0
+    have h1 : r ∣ 2 := by simpa [coeff_add,pCM,coeff_C,Polynomial.coeff_one] using hr 1
+    have h0 : r ∣ 2 * (N:ℤ) + 1 := by simpa [coeff_add,pCM,coeff_C] using hr 0
     apply isUnit_of_dvd_one
-    have h3 := dvd_sub h0 (Dvd.dvd.mul_left h1 (N:ℤ))
-    have e : (2 * (N:ℤ) + 1) - (N:ℤ) * 2 = 1 := by ring
-    rw [e] at h3
-    exact h3
+    have d := dvd_sub h0 (Dvd.dvd.mul_left h1 (N:ℤ))
+    rwa [show 2 * (N:ℤ) + 1 - N * 2 = 1 by ring] at d
 
-lemma RZ_eval (N : ℕ) (k : ℚ) :
-    eval k ((RZ N).map (Int.castRingHom ℚ)) = ∏ i ∈ Finset.range N, t k i := by
+lemma evalR (N : ℕ) (k : ℚ) :
+    eval k ((RZ N).map (zC ℚ)) = ∏ i ∈ rg N, t k i := by
   unfold RZ
   rw [Polynomial.map_prod, eval_prod]
   apply Finset.prod_congr rfl
@@ -473,18 +474,18 @@ lemma RZ_eval (N : ℕ) (k : ℚ) :
   simp [t]
   try ring
 
-lemma RZ_deg (N : ℕ) : ((RZ N).map (Int.castRingHom ℚ)).natDegree ≤ 2 * N := by
+lemma degR (N : ℕ) : ((RZ N).map (zC ℚ)).natDegree ≤ 2 * N := by
   refine natDegree_map_le.trans ?_
   unfold RZ
   refine (natDegree_prod_le _ _).trans ?_
-  have h : ∀ i ∈ Finset.range N,
+  have h : ∀ i ∈ rg N,
       ((C (2:ℤ) * X + C (2 * (i:ℤ) + 1)) * (X + C ((i:ℤ) + 1))).natDegree ≤ 2 := by
     intro i _
     compute_degree
   refine (Finset.sum_le_sum h).trans ?_
   simp [mul_comm]
 
-lemma S2_deg (N : ℕ) : (S2 N).natDegree ≤ N := by
+lemma degS (N : ℕ) : (S2 N).natDegree ≤ N := by
   unfold S2
   apply natDegree_sum_le_of_forall_le
   intro j hj
@@ -492,28 +493,28 @@ lemma S2_deg (N : ℕ) : (S2 N).natDegree ≤ N := by
   exact (natDegree_monomial_le _).trans (by omega)
 
 noncomputable def FF (N : ℕ) : ℚ[X] :=
-  C ((1/2 : ℚ) ^ N) * (RZ N).map (Int.castRingHom ℚ) * S2 N
+  C ((1/2 : ℚ) ^ N) * (RZ N).map (zC ℚ) * S2 N
 
-lemma FF_deg (N : ℕ) : (FF N).natDegree ≤ 3 * N := by
+lemma degF (N : ℕ) : (FF N).natDegree ≤ 3 * N := by
   unfold FF
   refine natDegree_mul_le.trans ?_
-  have h1 := (natDegree_C_mul_le ((1/2:ℚ) ^ N) ((RZ N).map (Int.castRingHom ℚ))).trans (RZ_deg N)
-  have h2 := S2_deg N
+  have h1 := (natDegree_C_mul_le ((1/2:ℚ) ^ N) ((RZ N).map (zC ℚ))).trans (degR N)
+  have h2 := degS N
   omega
 
-lemma Qpoly_eq (N : ℕ) : Qpoly N = FF N := by
+lemma qpoly (N : ℕ) : Qpoly N = FF N := by
   symm
   unfold Qpoly
   apply Lagrange.eq_interpolate_of_eval_eq
   · exact Nat.cast_injective.injOn
   · rw [Finset.card_range]
-    exact (degree_le_of_natDegree_le (FF_deg N)).trans_lt
+    exact (degree_le_of_natDegree_le (degF N)).trans_lt
       (by exact_mod_cast Nat.lt_succ_self (3 * N))
   · intro k _
     unfold FF
-    rw [eval_mul, eval_mul, eval_C, RZ_eval, q_formula]
+    rw [eval_mul, eval_mul, eval_C, evalR, q_formula]
     congr 1
-    rw [← exp_log N (2 * k)]
+    rw [← expL N (2 * k)]
     unfold S2
     rw [eval_finsetSum]
     apply Finset.sum_congr rfl
@@ -523,35 +524,35 @@ lemma Qpoly_eq (N : ℕ) : Qpoly N = FF N := by
     push_cast
     ring
 
-lemma S2_coeff (N j : ℕ) (hj : j ≤ N) : (S2 N).coeff j = cc N j * (-2 : ℚ) ^ j := by
+lemma sCF (N j : ℕ) (hj : j ≤ N) : (S2 N).coeff j = cc N j * (-2 : ℚ) ^ j := by
   unfold S2
   rw [finsetSum_coeff]
   simp only [coeff_monomial]
-  rw [Finset.sum_ite_eq' (Finset.range (N + 1)) j, if_pos (Finset.mem_range.mpr (by omega))]
+  rw [Finset.sum_ite_eq' (rg (N + 1)) j, if_pos (Finset.mem_range.mpr (by omega))]
 
 lemma bwd (N M : ℕ)
     (h : ∀ k, ∃ z : ℤ, (M:ℚ) * (Qpoly N).coeff k = z) :
     ∀ j, j ≤ N → ∃ z : ℤ, (M:ℚ) * cc N j = z := by
-  have hl : C (M:ℚ) * Qpoly N ∈ lifts (Int.castRingHom ℚ) := by
+  have hl : C (M:ℚ) * Qpoly N ∈ lifts (zC ℚ) := by
     rw [lifts_iff_coeff_lifts]
     intro k
-    obtain ⟨z, hz⟩ := h k
-    exact ⟨z, by rw [coeff_C_mul, hz]; simp⟩
-  obtain ⟨Qi, hQi⟩ := (mem_lifts _).mp hl
+    have ⟨z, hz⟩ := h k
+    exact ⟨z, by rw [pCM, hz]; simp⟩
+  have ⟨Qi, hQi⟩ := (mem_lifts _).mp hl
   have hdvd : RZ N ∣ Qi := by
-    rw [IsPrimitive.Int.dvd_iff_map_cast_dvd_map_cast _ _ (RZ_prim N), hQi, Qpoly_eq]
+    rw [IsPrimitive.Int.dvd_iff_map_cast_dvd_map_cast _ _ (primR N), hQi, qpoly]
     exact ⟨C (M:ℚ) * C ((1/2 : ℚ) ^ N) * S2 N, by unfold FF; ring⟩
-  obtain ⟨W, hW⟩ := hdvd
-  have hmap : (RZ N).map (Int.castRingHom ℚ) ≠ 0 :=
-    (Polynomial.map_ne_zero_iff (RingHom.injective_int _)).mpr (RZ_prim N).ne_zero
-  have hT : C (M:ℚ) * C ((1/2 : ℚ) ^ N) * S2 N = W.map (Int.castRingHom ℚ) := by
+  have ⟨W, hW⟩ := hdvd
+  have hmap : (RZ N).map (zC ℚ) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff (RingHom.injective_int _)).mpr (primR N).ne_zero
+  have hT : C (M:ℚ) * C ((1/2 : ℚ) ^ N) * S2 N = W.map (zC ℚ) := by
     apply mul_left_cancel₀ hmap
-    rw [← Polynomial.map_mul, ← hW, hQi, Qpoly_eq]
+    rw [← Polynomial.map_mul, ← hW, hQi, qpoly]
     unfold FF
     ring
   intro j hj
-  have hc := congrArg (fun p => p.coeff j) hT
-  simp only [mul_assoc, coeff_C_mul, S2_coeff N j hj, coeff_map, eq_intCast] at hc
+  have hc := congrArg (λ p ↦ p.coeff j) hT
+  simp only [mul_assoc, pCM, sCF N j hj, coeff_map, eq_intCast] at hc
   refine ⟨W.coeff j * (-1) ^ j * 2 ^ (N - j), ?_⟩
   push_cast
   rw [← hc]
@@ -565,8 +566,8 @@ lemma fwd (N M : ℕ) (h : ∀ j, j ≤ N → ∃ z : ℤ, (M:ℚ) * cc N j = z)
     ∀ k, ∃ z : ℤ, (M:ℚ) * (Qpoly N).coeff k = z := by
   have hr : ∀ j, j ≤ N → ∃ w : ℤ, (M:ℚ) * (1/2 : ℚ) ^ N * (cc N j * (-2 : ℚ) ^ j) = w := by
     intro j hj
-    obtain ⟨zN, hzN⟩ := h N le_rfl
-    obtain ⟨zj, hzj⟩ := h j hj
+    have ⟨zN, hzN⟩ := h N le_rfl
+    have ⟨zj, hzj⟩ := h j hj
     have hM : (M:ℚ) = zN * (-6 : ℚ) ^ N * N.factorial := by
       rw [← hzN, cc, top_coeff, show (-1/6:ℚ) = (-6:ℚ)⁻¹ by norm_num, inv_pow]
       field_simp
@@ -586,10 +587,10 @@ lemma fwd (N M : ℕ) (h : ∀ j, j ≤ N → ∃ z : ℤ, (M:ℚ) * cc N j = z)
     field_simp
   choose! w hw using hr
   intro k
-  refine ⟨(RZ N * ∑ j ∈ Finset.range (N + 1), monomial j (w j)).coeff k, ?_⟩
-  rw [← coeff_C_mul, Qpoly_eq]
+  refine ⟨(RZ N * ∑ j ∈ rg (N + 1), monomial j (w j)).coeff k, ?_⟩
+  rw [← pCM, qpoly]
   have hs : C (M:ℚ) * C ((1/2 : ℚ) ^ N) * S2 N
-      = ∑ j ∈ Finset.range (N + 1), (monomial j (w j)).map (Int.castRingHom ℚ) := by
+      = ∑ j ∈ rg (N + 1), (monomial j (w j)).map (zC ℚ) := by
     unfold S2
     rw [Finset.mul_sum]
     apply Finset.sum_congr rfl
@@ -597,7 +598,7 @@ lemma fwd (N M : ℕ) (h : ∀ j, j ≤ N → ∃ z : ℤ, (M:ℚ) * cc N j = z)
     have hj' := Finset.mem_range.mp hj
     rw [map_monomial, ← C_mul, C_mul_monomial, eq_intCast, ← hw j (by omega)]
   have hF : C (M:ℚ) * FF N
-      = (RZ N * ∑ j ∈ Finset.range (N + 1), monomial j (w j)).map (Int.castRingHom ℚ) := by
+      = (RZ N * ∑ j ∈ rg (N + 1), monomial j (w j)).map (zC ℚ) := by
     rw [Polynomial.map_mul, Polynomial.map_sum, ← hs]
     unfold FF
     ring
@@ -610,13 +611,13 @@ end A262179
 theorem OMA.solution : type_of% @OMA.S_oeis_a262179.main := by
   rintro (_ | N) hn
   · simp at hn
-  refine Nat.dvd_right_iff_eq.1 fun M => ?_
+  refine Nat.dvd_right_iff_eq.1 λ M ↦ ?_
   rcases eq_or_ne M 0 with rfl | hM
   · simp
   simp only [a, A202367, Finset.lcm_dvd_iff, A262179.den_iff hM, Finset.mem_range, Nat.add_sub_cancel]
-  refine ⟨fun h k _ => A262179.fwd N M (fun j hj => h j (by omega)) k, fun h j hj => A262179.bwd N M (fun k => ?_) j (by omega)⟩
+  refine ⟨λ h k _ ↦ A262179.fwd N M (λ j hj ↦ h j (by omega)) k, λ h j hj ↦ A262179.bwd N M (λ k ↦ ?_) j (by omega)⟩
   by_cases hk : k < 3 * N + 1
   · exact h k hk
-  · have := A262179.FF_deg N
-    rw [← A262179.Qpoly_eq] at this
+  · have := A262179.degF N
+    rw [← A262179.qpoly] at this
     exact ⟨0, by simp [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega : (Qpoly N).natDegree < k)]⟩

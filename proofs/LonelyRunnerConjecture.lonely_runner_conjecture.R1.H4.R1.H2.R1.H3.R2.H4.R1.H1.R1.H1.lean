@@ -4998,462 +4998,476 @@ theorem hardAll421 : ∀ L ∈ HL421, L11.LL 421 2 L := by
   rcases hL with rfl
   · exact hard421_0
 
+-- The final coverage proof checks this same mask and lifting test.
+private abbrev mask421 : Nat :=
+  3590701034224703902605234437513314089225715139823129010913343
+
+private abbrev lift421 : List Nat → Bool := L11.liftH 421 2 HL421
+
+/-- Class zero, first choice in `[lo, hi)`. -/
+private abbrev window421 (lo hi : Nat) : Bool :=
+  slice 210 mask421 lift421 ds421 0 lo hi
+
+/-- Class zero, first choice fixed at `x`, second choice in `[lo, hi)`. -/
+private abbrev subwindow421 (x lo hi : Nat) : Bool :=
+  sliceX 210 mask421 lift421 ds421 0 x lo hi
+
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_0 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 0 1 = true) := ⟨by decide +kernel⟩
+def srch421_0_0 : PLift (window421 0 1 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_1 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 1 0 65 = true) := ⟨by decide +kernel⟩
+def srch421_0_1 : PLift (subwindow421 1 0 65 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_2 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 1 65 168 = true) := ⟨by decide +kernel⟩
+def srch421_0_2 : PLift (subwindow421 1 65 168 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_3 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 1 168 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_3 : PLift (subwindow421 1 168 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_4 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 2 0 62 = true) := ⟨by decide +kernel⟩
+def srch421_0_4 : PLift (subwindow421 2 0 62 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_5 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 2 62 126 = true) := ⟨by decide +kernel⟩
+def srch421_0_5 : PLift (subwindow421 2 62 126 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_6 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 2 126 189 = true) := ⟨by decide +kernel⟩
+def srch421_0_6 : PLift (subwindow421 2 126 189 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_7 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 2 189 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_7 : PLift (subwindow421 2 189 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_8 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 3 0 62 = true) := ⟨by decide +kernel⟩
+def srch421_0_8 : PLift (subwindow421 3 0 62 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_9 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 3 62 126 = true) := ⟨by decide +kernel⟩
+def srch421_0_9 : PLift (subwindow421 3 62 126 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_10 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 3 126 190 = true) := ⟨by decide +kernel⟩
+def srch421_0_10 : PLift (subwindow421 3 126 190 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_11 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 3 190 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_11 : PLift (subwindow421 3 190 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_12 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 4 0 38 = true) := ⟨by decide +kernel⟩
+def srch421_0_12 : PLift (subwindow421 4 0 38 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_13 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 4 38 149 = true) := ⟨by decide +kernel⟩
+def srch421_0_13 : PLift (subwindow421 4 38 149 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_14 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 4 149 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_14 : PLift (subwindow421 4 149 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_15 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 5 0 70 = true) := ⟨by decide +kernel⟩
+def srch421_0_15 : PLift (subwindow421 5 0 70 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_16 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 5 70 167 = true) := ⟨by decide +kernel⟩
+def srch421_0_16 : PLift (subwindow421 5 70 167 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_17 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 5 167 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_17 : PLift (subwindow421 5 167 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_18 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 6 0 69 = true) := ⟨by decide +kernel⟩
+def srch421_0_18 : PLift (subwindow421 6 0 69 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_19 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 6 69 153 = true) := ⟨by decide +kernel⟩
+def srch421_0_19 : PLift (subwindow421 6 69 153 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_20 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 6 153 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_20 : PLift (subwindow421 6 153 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_21 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 7 15 = true) := ⟨by decide +kernel⟩
+def srch421_0_21 : PLift (window421 7 15 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_22 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 15 0 71 = true) := ⟨by decide +kernel⟩
+def srch421_0_22 : PLift (subwindow421 15 0 71 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_23 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 15 71 159 = true) := ⟨by decide +kernel⟩
+def srch421_0_23 : PLift (subwindow421 15 71 159 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_24 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 15 159 198 = true) := ⟨by decide +kernel⟩
+def srch421_0_24 : PLift (subwindow421 15 159 198 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_25 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 15 198 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_25 : PLift (subwindow421 15 198 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_26 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 16 28 = true) := ⟨by decide +kernel⟩
+def srch421_0_26 : PLift (window421 16 28 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_27 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 28 0 72 = true) := ⟨by decide +kernel⟩
+def srch421_0_27 : PLift (subwindow421 28 0 72 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_28 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 28 72 169 = true) := ⟨by decide +kernel⟩
+def srch421_0_28 : PLift (subwindow421 28 72 169 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_29 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 28 169 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_29 : PLift (subwindow421 28 169 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_30 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 29 0 59 = true) := ⟨by decide +kernel⟩
+def srch421_0_30 : PLift (subwindow421 29 0 59 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_31 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 29 59 135 = true) := ⟨by decide +kernel⟩
+def srch421_0_31 : PLift (subwindow421 29 59 135 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_32 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 29 135 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_32 : PLift (subwindow421 29 135 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_33 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 30 53 = true) := ⟨by decide +kernel⟩
+def srch421_0_33 : PLift (window421 30 53 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_34 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 53 0 107 = true) := ⟨by decide +kernel⟩
+def srch421_0_34 : PLift (subwindow421 53 0 107 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_35 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 53 107 189 = true) := ⟨by decide +kernel⟩
+def srch421_0_35 : PLift (subwindow421 53 107 189 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_36 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 53 189 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_36 : PLift (subwindow421 53 189 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_37 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 54 0 59 = true) := ⟨by decide +kernel⟩
+def srch421_0_37 : PLift (subwindow421 54 0 59 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_38 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 54 59 128 = true) := ⟨by decide +kernel⟩
+def srch421_0_38 : PLift (subwindow421 54 59 128 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_39 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 54 128 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_39 : PLift (subwindow421 54 128 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_40 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 55 64 = true) := ⟨by decide +kernel⟩
+def srch421_0_40 : PLift (window421 55 64 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_41 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 64 0 107 = true) := ⟨by decide +kernel⟩
+def srch421_0_41 : PLift (subwindow421 64 0 107 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_42 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 64 107 189 = true) := ⟨by decide +kernel⟩
+def srch421_0_42 : PLift (subwindow421 64 107 189 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_43 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 64 189 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_43 : PLift (subwindow421 64 189 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_44 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 65 0 79 = true) := ⟨by decide +kernel⟩
+def srch421_0_44 : PLift (subwindow421 65 0 79 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_45 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 65 79 183 = true) := ⟨by decide +kernel⟩
+def srch421_0_45 : PLift (subwindow421 65 79 183 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_46 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 65 183 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_46 : PLift (subwindow421 65 183 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_47 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 66 69 = true) := ⟨by decide +kernel⟩
+def srch421_0_47 : PLift (window421 66 69 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_48 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 69 0 138 = true) := ⟨by decide +kernel⟩
+def srch421_0_48 : PLift (subwindow421 69 0 138 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_49 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 69 138 197 = true) := ⟨by decide +kernel⟩
+def srch421_0_49 : PLift (subwindow421 69 138 197 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_50 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 69 197 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_50 : PLift (subwindow421 69 197 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_51 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 70 0 89 = true) := ⟨by decide +kernel⟩
+def srch421_0_51 : PLift (subwindow421 70 0 89 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_52 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 70 89 193 = true) := ⟨by decide +kernel⟩
+def srch421_0_52 : PLift (subwindow421 70 89 193 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_53 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 70 193 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_53 : PLift (subwindow421 70 193 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_54 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 71 0 86 = true) := ⟨by decide +kernel⟩
+def srch421_0_54 : PLift (subwindow421 71 0 86 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_55 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 71 86 184 = true) := ⟨by decide +kernel⟩
+def srch421_0_55 : PLift (subwindow421 71 86 184 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_56 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 71 184 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_56 : PLift (subwindow421 71 184 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_57 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 72 77 = true) := ⟨by decide +kernel⟩
+def srch421_0_57 : PLift (window421 72 77 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_58 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 77 0 159 = true) := ⟨by decide +kernel⟩
+def srch421_0_58 : PLift (subwindow421 77 0 159 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_59 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 77 159 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_59 : PLift (subwindow421 77 159 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_60 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 78 0 119 = true) := ⟨by decide +kernel⟩
+def srch421_0_60 : PLift (subwindow421 78 0 119 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_61 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 78 119 200 = true) := ⟨by decide +kernel⟩
+def srch421_0_61 : PLift (subwindow421 78 119 200 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_62 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 78 200 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_62 : PLift (subwindow421 78 200 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_63 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 79 106 = true) := ⟨by decide +kernel⟩
+def srch421_0_63 : PLift (window421 79 106 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_64 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 106 0 164 = true) := ⟨by decide +kernel⟩
+def srch421_0_64 : PLift (subwindow421 106 0 164 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_65 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 106 164 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_65 : PLift (subwindow421 106 164 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_66 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 107 117 = true) := ⟨by decide +kernel⟩
+def srch421_0_66 : PLift (window421 107 117 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_67 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 117 0 160 = true) := ⟨by decide +kernel⟩
+def srch421_0_67 : PLift (subwindow421 117 0 160 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_68 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 117 160 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_68 : PLift (subwindow421 117 160 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_69 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 118 137 = true) := ⟨by decide +kernel⟩
+def srch421_0_69 : PLift (window421 118 137 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_70 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 137 0 160 = true) := ⟨by decide +kernel⟩
+def srch421_0_70 : PLift (subwindow421 137 0 160 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_71 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 137 160 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_71 : PLift (subwindow421 137 160 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_72 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 138 141 = true) := ⟨by decide +kernel⟩
+def srch421_0_72 : PLift (window421 138 141 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_73 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 141 0 158 = true) := ⟨by decide +kernel⟩
+def srch421_0_73 : PLift (subwindow421 141 0 158 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_74 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 141 158 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_74 : PLift (subwindow421 141 158 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_75 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 142 151 = true) := ⟨by decide +kernel⟩
+def srch421_0_75 : PLift (window421 142 151 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_76 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 151 0 164 = true) := ⟨by decide +kernel⟩
+def srch421_0_76 : PLift (subwindow421 151 0 164 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_77 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 151 164 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_77 : PLift (subwindow421 151 164 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_78 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 152 157 = true) := ⟨by decide +kernel⟩
+def srch421_0_78 : PLift (window421 152 157 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_79 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 157 0 164 = true) := ⟨by decide +kernel⟩
+def srch421_0_79 : PLift (subwindow421 157 0 164 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_80 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 157 164 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_80 : PLift (subwindow421 157 164 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_81 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 158 0 94 = true) := ⟨by decide +kernel⟩
+def srch421_0_81 : PLift (subwindow421 158 0 94 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_82 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 158 94 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_82 : PLift (subwindow421 158 94 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_83 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 159 0 94 = true) := ⟨by decide +kernel⟩
+def srch421_0_83 : PLift (subwindow421 159 0 94 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_84 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 159 94 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_84 : PLift (subwindow421 159 94 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_85 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 160 163 = true) := ⟨by decide +kernel⟩
+def srch421_0_85 : PLift (window421 160 163 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_86 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 163 0 180 = true) := ⟨by decide +kernel⟩
+def srch421_0_86 : PLift (subwindow421 163 0 180 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_87 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 163 180 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_87 : PLift (subwindow421 163 180 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_88 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 164 167 = true) := ⟨by decide +kernel⟩
+def srch421_0_88 : PLift (window421 164 167 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_89 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 167 0 180 = true) := ⟨by decide +kernel⟩
+def srch421_0_89 : PLift (subwindow421 167 0 180 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_90 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 167 180 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_90 : PLift (subwindow421 167 180 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_91 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 168 0 122 = true) := ⟨by decide +kernel⟩
+def srch421_0_91 : PLift (subwindow421 168 0 122 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_92 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 168 122 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_92 : PLift (subwindow421 168 122 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_93 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 169 179 = true) := ⟨by decide +kernel⟩
+def srch421_0_93 : PLift (window421 169 179 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_94 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 179 0 182 = true) := ⟨by decide +kernel⟩
+def srch421_0_94 : PLift (subwindow421 179 0 182 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_95 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 179 182 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_95 : PLift (subwindow421 179 182 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_96 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 180 0 133 = true) := ⟨by decide +kernel⟩
+def srch421_0_96 : PLift (subwindow421 180 0 133 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_97 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 180 133 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_97 : PLift (subwindow421 180 133 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_98 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 181 0 94 = true) := ⟨by decide +kernel⟩
+def srch421_0_98 : PLift (subwindow421 181 0 94 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_99 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 181 94 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_99 : PLift (subwindow421 181 94 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_100 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 182 188 = true) := ⟨by decide +kernel⟩
+def srch421_0_100 : PLift (window421 182 188 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_101 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 188 0 169 = true) := ⟨by decide +kernel⟩
+def srch421_0_101 : PLift (subwindow421 188 0 169 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_102 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 188 169 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_102 : PLift (subwindow421 188 169 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_103 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 189 195 = true) := ⟨by decide +kernel⟩
+def srch421_0_103 : PLift (window421 189 195 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_104 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 195 0 189 = true) := ⟨by decide +kernel⟩
+def srch421_0_104 : PLift (subwindow421 195 0 189 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_105 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 195 189 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_105 : PLift (subwindow421 195 189 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_106 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 196 0 165 = true) := ⟨by decide +kernel⟩
+def srch421_0_106 : PLift (subwindow421 196 0 165 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_107 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 196 165 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_107 : PLift (subwindow421 196 165 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_108 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 197 0 148 = true) := ⟨by decide +kernel⟩
+def srch421_0_108 : PLift (subwindow421 197 0 148 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_109 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 197 148 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_109 : PLift (subwindow421 197 148 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_110 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 198 0 122 = true) := ⟨by decide +kernel⟩
+def srch421_0_110 : PLift (subwindow421 198 0 122 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_111 : PLift (sliceX 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 198 122 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_111 : PLift (subwindow421 198 122 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
-def srch421_0_112 : PLift (slice 210 3590701034224703902605234437513314089225715139823129010913343 (L11.liftH 421 2 HL421) ds421 0 199 210 = true) := ⟨by decide +kernel⟩
+def srch421_0_112 : PLift (window421 199 210 = true) := ⟨by decide +kernel⟩
 
 set_option maxHeartbeats 0 in
 set_option maxRecDepth 100000 in
 theorem item421_0 : ClsCase 421 2 [0] 0 1 :=
-  clsCase_congr (by norm_num) (by decide) (clsCase_of_blocksX (BM := 3590701034224703902605234437513314089225715139823129010913343) (lift := (L11.liftH 421 2 HL421)) (D := ds421) [(1, [(1, []), (2, [65, 168, 210]), (3, [62, 126, 189, 210]), (4, [62, 126, 190, 210]), (5, [38, 149, 210]), (6, [70, 167, 210]), (7, [69, 153, 210]), (15, []), (16, [71, 159, 198, 210]), (28, []), (29, [72, 169, 210]), (30, [59, 135, 210]), (53, []), (54, [107, 189, 210]), (55, [59, 128, 210]), (64, []), (65, [107, 189, 210]), (66, [79, 183, 210]), (69, []), (70, [138, 197, 210]), (71, [89, 193, 210]), (72, [86, 184, 210]), (77, []), (78, [159, 210]), (79, [119, 200, 210]), (106, []), (107, [164, 210]), (117, []), (118, [160, 210]), (137, []), (138, [160, 210]), (141, []), (142, [158, 210]), (151, []), (152, [164, 210]), (157, []), (158, [164, 210]), (159, [94, 210]), (160, [94, 210]), (163, []), (164, [180, 210]), (167, []), (168, [180, 210]), (169, [122, 210]), (179, []), (180, [182, 210]), (181, [133, 210]), (182, [94, 210]), (188, []), (189, [169, 210]), (195, []), (196, [189, 210]), (197, [165, 210]), (198, [148, 210]), (199, [122, 210]), (210, [])])]
+  clsCase_congr (by norm_num) (by decide) (clsCase_of_blocksX (BM := mask421) (lift := lift421) (D := ds421) [(1, [(1, []), (2, [65, 168, 210]), (3, [62, 126, 189, 210]), (4, [62, 126, 190, 210]), (5, [38, 149, 210]), (6, [70, 167, 210]), (7, [69, 153, 210]), (15, []), (16, [71, 159, 198, 210]), (28, []), (29, [72, 169, 210]), (30, [59, 135, 210]), (53, []), (54, [107, 189, 210]), (55, [59, 128, 210]), (64, []), (65, [107, 189, 210]), (66, [79, 183, 210]), (69, []), (70, [138, 197, 210]), (71, [89, 193, 210]), (72, [86, 184, 210]), (77, []), (78, [159, 210]), (79, [119, 200, 210]), (106, []), (107, [164, 210]), (117, []), (118, [160, 210]), (137, []), (138, [160, 210]), (141, []), (142, [158, 210]), (151, []), (152, [164, 210]), (157, []), (158, [164, 210]), (159, [94, 210]), (160, [94, 210]), (163, []), (164, [180, 210]), (167, []), (168, [180, 210]), (169, [122, 210]), (179, []), (180, [182, 210]), (181, [133, 210]), (182, [94, 210]), (188, []), (189, [169, 210]), (195, []), (196, [189, 210]), (197, [165, 210]), (198, [148, 210]), (199, [122, 210]), (210, [])])]
       (by norm_num) (by norm_num) (by decide +kernel) (by norm_num) (by norm_num) (by decide +kernel)
       (by decide +kernel) (by decide +kernel) (L11.liftH_spec (by norm_num) (by norm_num) hardAll421) ⟨⟨srch421_0_0.down, ⟨rfl, ⟨srch421_0_1.down, ⟨srch421_0_2.down, ⟨srch421_0_3.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨rfl, ⟨srch421_0_4.down, ⟨srch421_0_5.down, ⟨srch421_0_6.down, ⟨srch421_0_7.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩⟩, ⟨rfl, ⟨srch421_0_8.down, ⟨srch421_0_9.down, ⟨srch421_0_10.down, ⟨srch421_0_11.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩⟩, ⟨rfl, ⟨srch421_0_12.down, ⟨srch421_0_13.down, ⟨srch421_0_14.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨rfl, ⟨srch421_0_15.down, ⟨srch421_0_16.down, ⟨srch421_0_17.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨rfl, ⟨srch421_0_18.down, ⟨srch421_0_19.down, ⟨srch421_0_20.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨srch421_0_21.down, ⟨rfl, ⟨srch421_0_22.down, ⟨srch421_0_23.down, ⟨srch421_0_24.down, ⟨srch421_0_25.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩⟩, ⟨srch421_0_26.down, ⟨rfl, ⟨srch421_0_27.down, ⟨srch421_0_28.down, ⟨srch421_0_29.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨rfl, ⟨srch421_0_30.down, ⟨srch421_0_31.down, ⟨srch421_0_32.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨srch421_0_33.down, ⟨rfl, ⟨srch421_0_34.down, ⟨srch421_0_35.down, ⟨srch421_0_36.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨rfl, ⟨srch421_0_37.down, ⟨srch421_0_38.down, ⟨srch421_0_39.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨srch421_0_40.down, ⟨rfl, ⟨srch421_0_41.down, ⟨srch421_0_42.down, ⟨srch421_0_43.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨rfl, ⟨srch421_0_44.down, ⟨srch421_0_45.down, ⟨srch421_0_46.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨srch421_0_47.down, ⟨rfl, ⟨srch421_0_48.down, ⟨srch421_0_49.down, ⟨srch421_0_50.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨rfl, ⟨srch421_0_51.down, ⟨srch421_0_52.down, ⟨srch421_0_53.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨rfl, ⟨srch421_0_54.down, ⟨srch421_0_55.down, ⟨srch421_0_56.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨srch421_0_57.down, ⟨rfl, ⟨srch421_0_58.down, ⟨srch421_0_59.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_60.down, ⟨srch421_0_61.down, ⟨srch421_0_62.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩, ⟨srch421_0_63.down, ⟨rfl, ⟨srch421_0_64.down, ⟨srch421_0_65.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_66.down, ⟨rfl, ⟨srch421_0_67.down, ⟨srch421_0_68.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_69.down, ⟨rfl, ⟨srch421_0_70.down, ⟨srch421_0_71.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_72.down, ⟨rfl, ⟨srch421_0_73.down, ⟨srch421_0_74.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_75.down, ⟨rfl, ⟨srch421_0_76.down, ⟨srch421_0_77.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_78.down, ⟨rfl, ⟨srch421_0_79.down, ⟨srch421_0_80.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_81.down, ⟨srch421_0_82.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_83.down, ⟨srch421_0_84.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_85.down, ⟨rfl, ⟨srch421_0_86.down, ⟨srch421_0_87.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_88.down, ⟨rfl, ⟨srch421_0_89.down, ⟨srch421_0_90.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_91.down, ⟨srch421_0_92.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_93.down, ⟨rfl, ⟨srch421_0_94.down, ⟨srch421_0_95.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_96.down, ⟨srch421_0_97.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_98.down, ⟨srch421_0_99.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_100.down, ⟨rfl, ⟨srch421_0_101.down, ⟨srch421_0_102.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_103.down, ⟨rfl, ⟨srch421_0_104.down, ⟨srch421_0_105.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_106.down, ⟨srch421_0_107.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_108.down, ⟨srch421_0_109.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨rfl, ⟨srch421_0_110.down, ⟨srch421_0_111.down, Nat.le_of_ble_eq_true rfl⟩⟩, ⟨srch421_0_112.down, Nat.le_of_ble_eq_true rfl⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩⟩, Nat.le_of_ble_eq_true rfl⟩)
 

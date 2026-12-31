@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a208658
-import Mathlib
 
 namespace OMA.P_oeis_a208658
 
@@ -28,12 +27,7 @@ theorem gf : ((1-X)^2*(1-2*X)^2*F = (4 : PowerSeries ℤ)*X^2 - 7*X^3 + 2*X^4) :
   rcases Nat.lt_or_ge n 5 with h | h
   · interval_cases n <;> simp [a, Finset.sum_range_succ, Nat.choose]
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
-    simp only [show 1 ≤ m + 5 by omega, show 2 ≤ m + 5 by omega, show 3 ≤ m + 5 by omega,
-      show 4 ≤ m + 5 by omega, Nat.reduceSubDiff, ↓reduceIte, add_eq_zero, OfNat.ofNat_ne_zero,
-      one_ne_zero, and_false]
-    rw [closed _ (by omega), closed _ (by omega), closed _ (by omega), closed _ (by omega),
-      closed _ (by omega)]
-    simp only [Nat.add_sub_cancel, Nat.reduceSubDiff]
+    simp (disch := omega) only [Nat.reduceSubDiff, if_pos, if_neg, closed]
     push_cast
     ring
 

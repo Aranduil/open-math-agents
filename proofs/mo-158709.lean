@@ -1,5 +1,6 @@
 import OMAStatements.S_mo_158709
 import Mathlib
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/6e7406787e9f1449d1420d8272af75c6ecae03fa/proofs/mo-158709.lean
 open OMA.S_mo_158709 Letter
 namespace Counter
 def P : Tree := fun _ => p
@@ -22,9 +23,15 @@ theorem ea : A = plug (n:=1) ([a],0) (fun _ => B) := by
   | zero => rfl
   | succ i => simp [plug,A,B]; split <;> split <;> (first | rfl | omega)
 theorem eab : A = plug (n:=1) ([a,b],0) (fun _ => A) := by
-  funext i; match i with | 0|1 => rfl | i+2 => show (if (i+1+1)%2=0 then a else b) = (if i%2=0 then a else b); rw [show (i+1+1)%2=i%2 by omega]
+  funext i
+  match i with
+  | 0 | 1 => rfl
+  | i+2 => simp [plug, A]
 theorem eba : B = plug (n:=1) ([b,a],0) (fun _ => B) := by
-  funext i; match i with | 0|1 => rfl | i+2 => show (if (i+1+1)%2=0 then b else a) = (if i%2=0 then b else a); rw [show (i+1+1)%2=i%2 by omega]
+  funext i
+  match i with
+  | 0 | 1 => rfl
+  | i+2 => simp [plug, B]
 def R (x y : Tree) := x=y ∨ x=P ∧ y=A ∨ x=A ∧ y=P
 theorem rOK : Admissible R := by
   have eqv : Equivalence R := by constructor <;> unfold R <;> grind
@@ -37,11 +44,13 @@ theorem rOK : Admissible R := by
   · exact revStep eqv.symm f
 def S (x y : Tree) := x=y ∨ x=A ∧ y=Q ∨ x=Q ∧ y=A ∨ x=B ∧ y=P ∨ x=P ∧ y=B
 theorem sOK : Admissible S := by
-  have ab : A ≠ B := fun h => by have := congrFun h 0; contradiction
-  have ap : A ≠ P := fun h => by have := congrFun h 0; contradiction
-  have qb : Q ≠ B := fun h => by have := congrFun h 0; contradiction
-  have qp : Q ≠ P := fun h => by have := congrFun h 0; contradiction
-  have eqv : Equivalence S := by constructor <;> unfold S <;> grind
+  -- The two classes {A,Q} and {B,P} are disjoint by their first letters.
+  have eqv : Equivalence S := by
+    have hA : A 0 = a := rfl
+    have hQ : Q 0 = a := rfl
+    have hB : B 0 = b := rfl
+    have hP : P 0 = p := rfl
+    constructor <;> unfold S <;> grind
   refine ⟨eqv, ?_⟩
   intro x y h
   have bp : S B P := by unfold S; tauto

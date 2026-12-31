@@ -1,0 +1,91 @@
+import OMAReductions.R_oeis_a261625_R1_H2_R1_H2_R1_H2_R1_H2_R1
+
+-- Credit: @qwe75983 with OpenAI Codex
+
+/-!
+Each five-bit entry w chooses a prime p = 6*(w/2) + 5 + 2*(w%2).
+The same bound 536 suffices for the square root of every (p-1)n+1
+in the certificate. This covers both allowed residue classes of n
+without needing the two compositeness hypotheses.
+-/
+namespace OMA.P_oeis_a261625_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1
+
+private def valid (n k r : ℕ) : Bool :=
+  let d := 6*k + r
+  let m := d*n + 1
+  decide (d+1 ≤ n) && decide (d+1).Prime &&
+    decide (m < 537*537) && m.gcd (Nat.factorial 536) == 1
+
+private def batch : ℕ → ℕ → ℕ → Bool
+  | 0, _, _ => true
+  | t+1, n, b =>
+    if n%3 = 2 then batch t (n+1) b
+    else valid n (b%32/2) (4+2*(b%2)) && batch t (n+1) (b/32)
+
+private def witness (n : ℕ) : Prop :=
+  ∃ k r : ℕ, (r = 4 ∨ r = 6) ∧ valid n k r = true
+
+private theorem certify (t a b : ℕ) (ok : batch t a b = true)
+    (n : ℕ) (lo : a ≤ n) (hi : n < a+t) (hn : n%3 ≠ 2) : witness n := by
+  induction t generalizing a b with
+  | zero => omega
+  | succ t ih =>
+    rw [batch] at ok
+    split at ok
+    · exact ih (a+1) b ok (by omega) (by omega)
+    · obtain ⟨hv, hr⟩ := Bool.and_eq_true_iff.mp ok
+      by_cases e : n = a
+      · subst n
+        exact ⟨b%32/2, 4+2*(b%2), by omega, hv⟩
+      · exact ih (a+1) _ hr (by omega) (by omega)
+
+private def verified (b : ℕ) : Prop :=
+  ∀ n, 2603 ≤ n → n < b → n%3 ≠ 2 → witness n
+
+private theorem extend (a t b : ℕ) (prev : verified a) (ok : batch t a b = true) :
+    verified (a+t) := by
+  intro n lo hi hn
+  by_cases h : n < a
+  · exact prev n lo h hn
+  · exact certify t a b ok n (by omega) hi hn
+
+-- Only the closed certificate unfolds the factorial of 536.
+set_option maxRecDepth 4096 in
+private theorem table : verified 5205 := by
+  have v2603 : verified 2603 := by intro n lo hi; omega
+  have v2753 := extend 2603 150 0x28d2008c015800100cc1080c2008462000128082288430800c1304010400120011884212c2009046094010000118485184ac004c010021280420002100082 v2603 rfl
+  have v2903 := extend 2753 150 0x118000982209801284a6188400086110442280411342601063004c0184600002b1a4210040040902404091008200020080430900008401108040082111442 v2753 rfl
+  have v3053 := extend 2903 150 0x840128c41000011046100000084600a1a00002330c450b008010602000409402004241882248860080010180300442184654880120020001010082200400 v2903 rfl
+  have v3203 := extend 3053 150 0x442200650808540c200082000d211a40100084100401008000c4018081180410088302020118000800000c24000411044200ec20802000001300201a0c5 v3053 rfl
+  have v3353 := extend 3203 150 0x8401100ce2082400842000602844210520008050048120860089840902501403400c30846600800104400082110021004021040310800208831002008003 v3203 rfl
+  have v3503 := extend 3353 150 0xc0210c283344810020010051300018841008083042268010110021042000c0200040080a200ca01040818262004210044060440409812800400c8008400 v3353 rfl
+  have v3653 := extend 3503 150 0x910601842500001000262142200449100400808240c40080450090108021020482806020825020432002128021000220002308441088220184300c2100025 v3503 rfl
+  have v3803 := extend 3653 150 0x28440088090300100440094032100020001188220004130482004041146009a64031c21002508ca3100022818548422004000900010422188010006100002 v3653 rfl
+  have v3953 := extend 3803 150 0x8010840400c05000811844221841080600180413480608060144b10081209040002300406084641040502082000600802601060120400800498cc0010a0 v3803 rfl
+  have v4103 := extend 3953 150 0x208a31006000c011006108803618a02840058801008850006640501100640a483008a100000408601902401441300820902008440080c0000451882110440 v3953 rfl
+  have v4253 := extend 4103 150 0x29440101213082300860138080118118c480a4013048608422084a908160114412806404800004c031822189c16802002042024625ac01002a11006401000 v4103 rfl
+  have v4403 := extend 4253 150 0x40610000209211b522100200040110880088a400420000400884108002000426806218440084a1188200940240421594600a00408801080231004000010 v4253 rfl
+  have v4553 := extend 4403 150 0x290420802008c0210080120c0004011004001422180637000008403208c0024061044019042118040844108803410201004000c6008c22020010044208822 v4403 rfl
+  have v4703 := extend 4553 150 0x49000418051000218421008064044208089080260044100442284c00802100022280c01080008c40104020002560d01014020046008060208010002100100 v4553 rfl
+  have v4853 := extend 4703 150 0x29042080122942110046100060046018c2020021180230900308801580650082111020000300980109000008a11002609023084001856220c011844922042 v4703 rfl
+  have v5003 := extend 4853 150 0x8c0031802008010084100422008623000400ca3900a000420588401842b0800200c2048806090620a0400802501824008061046110040080020042000000 v4853 rfl
+  have v5153 := extend 5003 150 0x108a0104210940110100480a2204030884802021288c2000430100008001194830302830005004402082100ca200040180220040010020318211884258005 v5003 rfl
+  have v5205 := extend 5153 52 0x20188011002b00189218012840100964408600b029 v5153 rfl
+  exact v5205
+
+theorem cover (n : ℕ) (lo : 2602 < n) (hi : n ≤ 5204) (hn : n%3 ≠ 2) :
+    ∃ k r : ℕ, (r = 4 ∨ r = 6) ∧ 6*k+r+1 ≤ n ∧ (6*k+r+1).Prime ∧
+      ((6*k+r)*n+1).Coprime ((6*k+r)*n+1).sqrt.factorial := by
+  obtain ⟨k, r, hr, hv⟩ := table n lo (by omega) hn
+  simp only [valid, Bool.and_eq_true, decide_eq_true_eq, beq_iff_eq] at hv
+  obtain ⟨⟨⟨hle, hp⟩, hb⟩, hc⟩ := hv
+  refine ⟨k, r, hr, hle, hp, ?_⟩
+  have hs : ((6*k+r)*n+1).sqrt ≤ 536 := Nat.le_of_lt_succ (Nat.sqrt_lt.mpr hb)
+  exact (show ((6*k+r)*n+1).Coprime (Nat.factorial 536) from hc).of_dvd_right
+    (Nat.factorial_dvd_factorial hs)
+
+end OMA.P_oeis_a261625_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1
+
+theorem OMA.solution : OMA.R_oeis_a261625_R1_H2_R1_H2_R1_H2_R1_H2_R1.H1 := by
+  intro n lo hi hn _ _
+  exact OMA.P_oeis_a261625_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1.cover n lo hi hn

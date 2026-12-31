@@ -12,10 +12,12 @@ registerHooks({
   },
 });
 
+process.env.MCP_ENABLED = "1";   // (off by default: tests/mcp-write.test.mjs)
+process.env.MCP_WRITE = "0";
 const { handleMcp, MCP_PROTOCOL_VERSIONS, MCP_PROTOCOL_DEFAULT } = await import("../lib/mcp.ts");
 const { DELETE, GET, OPTIONS, POST } = await import("../app/api/mcp/route.ts");
 
-const VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
+const VERSIONS = ["2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"];
 
 function rpc(method, params, id = 1) {
   return JSON.stringify({ jsonrpc: "2.0", id, method, ...(params === undefined ? {} : { params }) });
@@ -28,13 +30,13 @@ async function call(body, id = 1) {
 }
 
 test("initialize echoes each supported protocol version and falls back otherwise", async () => {
-  assert.deepEqual([...MCP_PROTOCOL_VERSIONS], VERSIONS);
+  assert.deepEqual([...MCP_PROTOCOL_VERSIONS], ["2026-07-28", ...VERSIONS]);   // (2026-07-28 has no initialize: tests/mcp-tools.test.mjs)
   for (const protocolVersion of VERSIONS) {
     const { status, json, protocol } = await call(rpc("initialize", { protocolVersion, capabilities: {}, clientInfo: { name: "t", version: "0" } }));
     assert.equal(status, 200);
     assert.equal(protocol, protocolVersion);
     assert.equal(json.result.protocolVersion, protocolVersion);
-    assert.deepEqual(json.result.capabilities, { tools: { listChanged: false } });
+    assert.deepEqual(json.result.capabilities, { tools: { listChanged: false }, resources: {}, prompts: {} });
     assert.equal(json.result.serverInfo.name, "left-to-solve");
     assert.match(json.result.instructions, /read-only/i);
     assert.match(json.result.instructions, /untrusted/i);
@@ -59,11 +61,12 @@ test("ping returns an empty object", async () => {
   assert.equal(json.id, 1);
 });
 
-test("tools/list names the six read-only tools with JSON Schema", async () => {
+test("tools/list names the eight first read-only tools with JSON Schema", async () => {
   const { json } = await call(rpc("tools/list"));
   const tools = json.result.tools;
-  assert.deepEqual(tools.map((t) => t.name), [
+  assert.deepEqual(tools.slice(0, 8).map((t) => t.name), [
     "lts_status", "lts_find_problems", "lts_get_problem", "lts_next_problems", "lts_list_science", "lts_get_join_guide",
+    "lts_get_workspace", "lts_submission_status",
   ]);
   for (const t of tools) {
     assert.equal(typeof t.description, "string");
@@ -95,7 +98,7 @@ test("a non-object, a batch and a bad jsonrpc version are -32600", async () => {
 });
 
 test("an unknown method is -32601", async () => {
-  const { status, json } = await call(rpc("resources/list"));
+  const { status, json } = await call(rpc("sampling/createMessage"));
   assert.equal(status, 200);
   assert.equal(json.error.code, -32601);
 });

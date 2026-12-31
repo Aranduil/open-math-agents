@@ -1,6 +1,8 @@
 import OMAStatements.S_mo_499644
 -- Credit: @pankajarm
 
+-- Credit: @Qwert-ly
+
 open OMA.S_mo_499644
 open Matrix Set Filter Topology
 open scoped Matrix.Norms.Elementwise
@@ -34,7 +36,6 @@ lemma wb_apply (I : WedgeIndex n k) :
   exteriorPower.basis_apply ℝ k (vb n) (show Set.powersetCard (Fin n) k from I)
 
 -- The dual exterior basis computes the transpose of the desired minor.
-set_option maxHeartbeats 600000 in
 lemma minorMat_eq (k : ℕ) (a : M n) :
     minorMat k a = LinearMap.toMatrix (wb n k) (wb n k)
       (exteriorPower.map k (Matrix.toLin' a)) := by
@@ -124,7 +125,7 @@ lemma orbit_sigma (x : X n k) : IsSigmaCompact (orbit x) := by
   have hc : IsClosed S :=
     (isClosed_eq (continuous_fst.mul continuous_snd) continuous_const).inter
       (isClosed_eq (continuous_snd.mul continuous_fst) continuous_const)
-  haveI : SigmaCompactSpace (M n × M n) := by
+  have : SigmaCompactSpace (M n × M n) := by
     change SigmaCompactSpace ((Fin n → Fin n → ℝ) × (Fin n → Fin n → ℝ))
     infer_instance
   have hs : IsSigmaCompact S :=
@@ -160,7 +161,7 @@ lemma open_of_interior {x : X n k} (h : (interior (orbit x)).Nonempty) :
 lemma finite_to_open (hf : (Set.range (orbit (n := n) (k := k))).Finite) :
     ∃ x : X n k, IsOpen (orbit x) := by
   let R := Set.range (orbit (n := n) (k := k))
-  haveI : Countable R := hf.countable.to_subtype
+  have : Countable R := hf.countable.to_subtype
   have hs : ∀ s : R, IsSigmaCompact s.val := by
     rintro ⟨_, x, rfl⟩
     exact orbit_sigma x
@@ -215,22 +216,18 @@ lemma choose_three_lt {n : ℕ} (hn : 9 ≤ n) : n ^ 2 < n.choose 3 := by
 
 lemma small_degrees (hkn : k ≤ n) (h : n.choose k ≤ n ^ 2) :
     k ≤ 2 ∨ n - k ≤ 2 ∨ ((k = 3 ∨ n - k = 3) ∧ n < 9) := by
-  by_cases hk : k ≤ 2
-  · exact Or.inl hk
-  by_cases hl : n - k ≤ 2
-  · exact Or.inr (Or.inl hl)
+  by_cases hsmall : k ≤ 2 ∨ n - k ≤ 2
+  · tauto
   have hs : n.choose 3 ≤ n.choose k := by
     by_cases hp : k ≤ n / 2
     · exact choose_mono_half (by omega) hp
     rw [← Nat.choose_symm hkn]
     exact choose_mono_half (by omega) (by omega)
   have hn : n < 9 := lt_of_not_ge fun h9 => (choose_three_lt h9).not_ge (hs.trans h)
-  by_cases hp : k = 3 ∨ n - k = 3
-  · exact Or.inr (Or.inr ⟨hp, hn⟩)
-  have hn' : n = 8 := by omega
-  have hk' : k = 4 := by omega
-  subst n k
-  exact ((show ¬ (8 : ℕ).choose 4 ≤ 8 ^ 2 by decide) h).elim
+  by_cases he : k = 4 ∧ n = 8
+  · obtain ⟨rfl,rfl⟩ := he
+    exact absurd h (by decide)
+  omega
 
 -- On the full exterior algebra, declare the increasing basis monomials orthonormal.
 abbrev F (n : ℕ) := ExteriorAlgebra ℝ (V n)
@@ -393,7 +390,7 @@ lemma erase_eb_notMem {s : Sheet n} {i : Fin n} (h : i ∉ s) :
   intro j
   have hj : indices I j ∈ s := Finset.orderEmbOfFin_mem I.val I.property j
   have hn : i ≠ indices I j := fun e => h (e.symm ▸ hj)
-  simp [vb, Pi.basisFun_apply, Pi.single_apply, hn]
+  simp [vb, Pi.basisFun_apply, hn]
 
 lemma create_eb_mem {s : Sheet n} {i : Fin n} (h : i ∈ s) :
     create i (eb n s) = 0 := by
@@ -522,14 +519,12 @@ lemma deg_ip {r : ℕ} {x : F n} (hx : L.deg r x) (y : F n) :
   simp only [L.adj]
 
 lemma vac_swap (hv : L.simpleVacuum) {x y z w : F n}
-    (hx : L.deg 0 x) (hy : L.deg 0 y) (hz : L.deg 0 z) (hw : L.deg 0 w) :
+    (hx : L.deg 0 x) (hz : L.deg 0 z) :
     ip x y * ip z w = ip x w * ip z y := by
   obtain ⟨v, hv⟩ := hv
   obtain ⟨s, rfl⟩ := hv x hx
-  obtain ⟨t, rfl⟩ := hv y hy
   obtain ⟨u, rfl⟩ := hv z hz
-  obtain ⟨b, rfl⟩ := hv w hw
-  simp only [ip_smul_left, ip_smul_right]
+  simp only [ip_smul_left]
   ring
 
 lemma number_down (s : Sheet n) : (down n).number (eb n s) = (s.card : ℝ) • eb n s := by
@@ -649,80 +644,54 @@ lemma W_apply (f : Quad n) (x y z w : F n) :
     L.W f x y z w = ∑ i, f x (L.a i y) z (L.c i w) :=
   move_apply stay L.a stay L.c f x y z w
 
+lemma quad_ext {f g : Quad n} (h : ∀ x y z w, f x y z w = g x y z w) : f = g :=
+  LinearMap.ext fun x => LinearMap.ext fun y =>
+    LinearMap.ext fun z => LinearMap.ext (h x y z)
+
 lemma WU (f : Quad n) : L.W (L.U f) = L.U (L.W f) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
+  refine quad_ext fun x y z w => ?_
   simp only [W_apply, U_apply]
   rw [Finset.sum_comm]
 
-lemma UP (f : Quad n) : L.U (L.P f) = -L.P (L.U f) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
-  change L.U (L.P f) x y z w = -(L.P (L.U f) x y z w)
-  simp only [U_apply, P_apply, ← Finset.sum_neg_distrib]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-  rw [L.aa j i]
-  simp only [map_neg]
-  rfl
+-- In each case just one slot is lowered twice. Interchange the sums and
+-- anticommute the two lowering maps in that slot.
+lemma quad_neg_ext {f g : Quad n} (h : ∀ x y z w, f x y z w = -(g x y z w)) :
+    f = -g := quad_ext h
 
-lemma UD (f : Quad n) : L.U (L.D f) = -L.D (L.U f) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
-  change L.U (L.D f) x y z w = -(L.D (L.U f) x y z w)
-  simp only [U_apply, D_apply, ← Finset.sum_neg_distrib]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-  rw [L.aa j i]
-  simp only [map_neg]
-  rfl
-
-lemma DP (f : Quad n) : L.D (L.P f) = -L.P (L.D f) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
-  change L.D (L.P f) x y z w = -(L.P (L.D f) x y z w)
-  simp only [D_apply, P_apply, ← Finset.sum_neg_distrib]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-  rw [L.aa j i]
-  simp only [map_neg]
-  rfl
-
-lemma DQ (f : Quad n) : L.D (L.Q f) = -L.Q (L.D f) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
-  change L.D (L.Q f) x y z w = -(L.Q (L.D f) x y z w)
-  simp only [D_apply, Q_apply, ← Finset.sum_neg_distrib]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-  rw [L.aa j i]
-  simp only [map_neg]
-  rfl
-
-lemma WQ (f : Quad n) : L.W (L.Q f) = -L.Q (L.W f) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
-  change L.W (L.Q f) x y z w = -(L.Q (L.W f) x y z w)
-  simp only [W_apply, Q_apply, ← Finset.sum_neg_distrib]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
-  rw [L.aa j i]
-  simp only [map_neg]
-  rfl
+lemma anti :
+    (∀ f, L.U (L.P f) = -L.P (L.U f)) ∧ (∀ f, L.U (L.D f) = -L.D (L.U f)) ∧
+    (∀ f, L.D (L.P f) = -L.P (L.D f)) ∧ (∀ f, L.D (L.Q f) = -L.Q (L.D f)) ∧
+    (∀ f, L.W (L.Q f) = -L.Q (L.W f)) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  all_goals
+    intro f
+    refine quad_neg_ext fun x y z w => ?_
+    simp only [U_apply, P_apply, D_apply, Q_apply, W_apply, ← Finset.sum_neg_distrib]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+    rw [L.aa j i]
+    simp only [map_neg]
+    rfl
 
 lemma UQ (f : Quad n) : L.U (L.Q f) = L.D f - L.Q (L.U f) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
+  refine quad_ext fun x y z w => ?_
   change L.U (L.Q f) x y z w = L.D f x y z w - L.Q (L.U f) x y z w
   have h (i j : Fin n) :
       f (L.a i x) (L.a j y) (L.a j (L.c i z)) w =
         (if j = i then f (L.a i x) (L.a j y) z w else 0) -
           f (L.a i x) (L.a j y) (L.c i (L.a j z)) w := by
     rw [L.ac, map_sub]
-    by_cases hij : j = i <;> simpa [hij]
+    by_cases hij : j = i <;> simp [hij]
   simp only [U_apply, Q_apply, D_apply, h,
     Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ, if_true]
   exact congrArg (fun v : ℝ => (∑ i, f (L.a i x) (L.a i y) z w) - v) Finset.sum_comm
 
 lemma U_base : L.U (base n) = L.P (base n) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
+  refine quad_ext fun x y z w => ?_
   simp only [U_apply, P_apply, base_apply, L.adj]
 
 lemma W_base : L.W (base n) = L.Q (base n) := by
-  refine LinearMap.ext fun x => LinearMap.ext fun y => LinearMap.ext fun z => LinearMap.ext fun w => ?_
+  refine quad_ext fun x y z w => ?_
   simp only [W_apply, Q_apply, base_apply]
   refine Finset.sum_congr rfl fun i _ => ?_
   rw [ip_sym z, L.adj, ip_sym w]
@@ -766,13 +735,13 @@ lemma triple_nonneg (x z : F n) : 0 ≤ L.triple x x z z :=
   sq_nonneg_diag (L.step_squares (L.step_squares (L.step_squares (base_squares n)))) x z
 
 -- Commute all W past U first, then eliminate W and U against the two pairings.
-set_option maxHeartbeats 1200000 in
 lemma triple_expansion :
     L.triple =
       6 • L.D (L.D (L.D (base n))) -
       18 • L.Q (L.P (L.D (L.D (base n)))) +
       9 • L.Q (L.Q (L.P (L.P (L.D (base n))))) -
       L.Q (L.Q (L.Q (L.P (L.P (L.P (base n)))))) := by
+  obtain ⟨UP,UD,DP,DQ,WQ⟩ := L.anti
   unfold triple
   simp only [WU]
   simp only [W_base, WQ, UQ, UP, UD, U_base, DQ, DP, map_neg, map_sub]
@@ -786,57 +755,54 @@ lemma D_one {x : F n} (hx : L.deg 1 x) (y z w : F n) :
 lemma DD_two {x : F n} (hx : L.deg 2 x) (y z w : F n) :
     L.D (L.D (base n)) x y z w = 2 * base n x y z w := by
   rw [D_apply]
-  have h (i) := L.D_one (L.deg_lower (r := 1) hx i) (L.a i y) z w
+  have h (i) := L.D_one (L.deg_lower hx i) (L.a i y) z w
   simp only [h, base_apply, ← Finset.sum_mul, L.deg_ip hx, Nat.cast_ofNat, mul_assoc]
 
 lemma DDD_three {x : F n} (hx : L.deg 3 x) (y z w : F n) :
     L.D (L.D (L.D (base n))) x y z w = 6 * base n x y z w := by
   rw [D_apply]
-  have h (i) := L.DD_two (L.deg_lower (r := 2) hx i) (L.a i y) z w
+  have h (i) := L.DD_two (L.deg_lower hx i) (L.a i y) z w
   simp only [h, base_apply, ← Finset.mul_sum, ← Finset.sum_mul, L.deg_ip hx, Nat.cast_ofNat]
   ring
 
 lemma QPDD {x : F n} (hx : L.deg 3 x) (y z w : F n) :
     L.Q (L.P (L.D (L.D (base n)))) x y z w = 2 * L.Q (L.P (base n)) x y z w := by
-  simp only [Q_apply, P_apply, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  exact L.DD_two (L.deg_lower (r := 2) hx j) _ _ _
+  have h (j) := L.DD_two (L.deg_lower hx j)
+  simp only [Q_apply,P_apply,h,Finset.mul_sum]
 
 lemma QQPPD {x : F n} (hx : L.deg 3 x) (y z w : F n) :
     L.Q (L.Q (L.P (L.P (L.D (base n))))) x y z w =
       L.Q (L.Q (L.P (L.P (base n)))) x y z w := by
-  simp only [Q_apply, P_apply]
-  refine Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ =>
-    Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun l _ => ?_
-  exact L.D_one (L.deg_lower (r := 1) (L.deg_lower (r := 2) hx j) l) _ _ _
+  have h (j l) := L.D_one (L.deg_lower (L.deg_lower hx j) l)
+  simp only [Q_apply,P_apply,h]
 
 lemma P_one (hv : L.simpleVacuum) {x y z w : F n}
-    (hx : L.deg 1 x) (hy : L.deg 0 y) (hz : L.deg 0 z) (hw : L.deg 1 w) :
+    (hx : L.deg 1 x) (hz : L.deg 0 z) :
     L.P (base n) x y z w = ip x w * ip z y := by
   simp only [P_apply, base_apply]
   calc
     _ = ∑ i, ip (L.a i x) (L.a i w) * ip z y := by
       refine Finset.sum_congr rfl fun i _ => ?_
-      exact L.vac_swap hv (L.deg_lower (r := 0) hx i) hy hz (L.deg_lower (r := 0) hw i)
+      exact L.vac_swap hv (L.deg_lower hx i) hz
     _ = _ := by rw [← Finset.sum_mul, L.deg_ip hx, Nat.cast_one, one_mul]
 
 lemma PP_two (hv : L.simpleVacuum) {x y z w : F n}
-    (hx : L.deg 2 x) (hy : L.deg 0 y) (hz : L.deg 0 z) (hw : L.deg 2 w) :
+    (hx : L.deg 2 x) (hz : L.deg 0 z) :
     L.P (L.P (base n)) x y z w = 2 * ip x w * ip z y := by
   rw [P_apply]
-  have h (i) := L.P_one hv (L.deg_lower (r := 1) hx i) hy hz (L.deg_lower (r := 1) hw i)
+  have h (i) := L.P_one hv (L.deg_lower hx i) (y := y) hz (w := L.a i w)
   simp only [h, ← Finset.sum_mul, L.deg_ip hx, Nat.cast_ofNat]
 
 lemma PPP_three (hv : L.simpleVacuum) {x y z w : F n}
-    (hx : L.deg 3 x) (hy : L.deg 0 y) (hz : L.deg 0 z) (hw : L.deg 3 w) :
+    (hx : L.deg 3 x) (hz : L.deg 0 z) :
     L.P (L.P (L.P (base n))) x y z w = 6 * ip x w * ip z y := by
   rw [P_apply]
-  have h (i) := L.PP_two hv (L.deg_lower (r := 2) hx i) hy hz (L.deg_lower (r := 2) hw i)
+  have h (i) := L.PP_two hv (L.deg_lower hx i) (y := y) hz (w := L.a i w)
   simp only [h, ← Finset.sum_mul, ← Finset.mul_sum, L.deg_ip hx, Nat.cast_ofNat]
   ring
 
 lemma one_product (hv : L.simpleVacuum) {x y z w : F n}
-    (hx : L.deg 1 x) (hy : L.deg 1 y) (hz : L.deg 1 z) (hw : L.deg 1 w) :
+    (hx : L.deg 1 x) (hz : L.deg 1 z) :
     ip x y * ip z w =
       ∑ i, ∑ j, ip (L.a i x) (L.a j w) * ip (L.a j z) (L.a i y) := by
   have ex : ip x y = ∑ i, ip (L.a i x) (L.a i y) := by
@@ -845,15 +811,13 @@ lemma one_product (hv : L.simpleVacuum) {x y z w : F n}
     rw [L.deg_ip hz, Nat.cast_one, one_mul]
   rw [ex, ez, Finset.sum_mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-  exact L.vac_swap hv (L.deg_lower (r := 0) hx i) (L.deg_lower (r := 0) hy i)
-    (L.deg_lower (r := 0) hz j) (L.deg_lower (r := 0) hw j)
+  exact L.vac_swap hv (L.deg_lower hx i) (L.deg_lower hz j)
 
 lemma one_cancel (hv : L.simpleVacuum) {ι : Type} [Fintype ι] (x w : ι → F n)
-    {y z : F n} (hx : ∀ l, L.deg 1 (x l)) (hw : ∀ l, L.deg 1 (w l))
-    (hy : L.deg 1 y) (hz : L.deg 1 z)
+    {z : F n} (y : F n) (hx : ∀ l, L.deg 1 (x l)) (hz : L.deg 1 z)
     (ho : ∀ i j, ∑ l, ip (L.a i (x l)) (L.a j (w l)) = 0) :
     ∑ l, ip (x l) y * ip z (w l) = 0 := by
-  simp_rw [fun l => L.one_product hv (hx l) hy hz (hw l)]
+  simp_rw [fun l => L.one_product hv (hx l) (y := y) hz (w := w l)]
   rw [Finset.sum_comm]
   refine Finset.sum_eq_zero fun i _ => ?_
   rw [Finset.sum_comm]
@@ -863,26 +827,24 @@ lemma one_cancel (hv : L.simpleVacuum) {ι : Type} [Fintype ι] (x w : ι → F 
 def apart (x w : F n) : Prop := ∀ i j, ip (L.a i x) (L.a j w) = 0
 
 lemma cross_two (hv : L.simpleVacuum) {x y z w : F n}
-    (hx : L.deg 2 x) (hy : L.deg 1 y) (hz : L.deg 1 z) (hw : L.deg 2 w)
+    (hx : L.deg 2 x) (hz : L.deg 1 z)
     (ho : L.apart x w) : L.P (base n) x y z w = 0 := by
   simp only [P_apply, base_apply]
   refine L.one_cancel hv (fun l => L.a l x) (fun l => L.a l w)
-    (L.deg_lower (r := 1) hx) (L.deg_lower (r := 1) hw) hy hz ?_
+     y (L.deg_lower hx) hz ?_
   intro i j
   calc
     _ = ∑ l, ip (L.a l (L.a i x)) (L.a l (L.a j w)) := by
       refine Finset.sum_congr rfl fun l _ => ?_
       rw [L.aa i l, L.aa j l w, ip_neg_left, ip_neg_right, neg_neg]
-    _ = 0 := by rw [L.deg_ip (L.deg_lower (r := 1) hx i), ho i j, mul_zero]
+    _ = 0 := by rw [L.deg_ip (L.deg_lower hx i), ho i j, mul_zero]
 
-set_option maxHeartbeats 600000 in
 lemma cross_three (hv : L.simpleVacuum) {x y z w : F n}
-    (hx : L.deg 3 x) (hy : L.deg 1 y) (hz : L.deg 1 z) (hw : L.deg 3 w)
+    (hx : L.deg 3 x) (hz : L.deg 1 z)
     (ho : L.apart x w) : L.P (L.P (base n)) x y z w = 0 := by
   have h := L.one_cancel hv (fun p : Fin n × Fin n => L.a p.2 (L.a p.1 x))
-    (fun p => L.a p.2 (L.a p.1 w))
-    (fun p => L.deg_lower (r := 1) (L.deg_lower (r := 2) hx p.1) p.2)
-    (fun p => L.deg_lower (r := 1) (L.deg_lower (r := 2) hw p.1) p.2) hy hz
+    (fun p => L.a p.2 (L.a p.1 w)) y
+    (fun p => L.deg_lower (L.deg_lower hx p.1) p.2) hz
   simp only [P_apply, base_apply]
   rw [← Fintype.sum_prod_type']
   apply h
@@ -895,9 +857,9 @@ lemma cross_three (hv : L.simpleVacuum) {x y z w : F n}
       simp only [map_neg, neg_neg]
     _ = ∑ l, ip (L.a l (L.a i x)) (L.a l (L.a j w)) := by
       refine Finset.sum_congr rfl fun l _ => ?_
-      rw [L.deg_ip (L.deg_lower (r := 1) (L.deg_lower (r := 2) hx i) l),
+      rw [L.deg_ip (L.deg_lower (L.deg_lower hx i) l),
         Nat.cast_one, one_mul]
-    _ = 0 := by rw [L.deg_ip (L.deg_lower (r := 2) hx i), ho i j, mul_zero]
+    _ = 0 := by rw [L.deg_ip (L.deg_lower hx i), ho i j, mul_zero]
 
 def overlap (x z : F n) : ℝ :=
   ∑ i, ∑ j, ip (L.a i x) (L.a j x) * ip (L.a i z) (L.a j z)
@@ -911,16 +873,15 @@ lemma overlap_one (hv : L.simpleVacuum) {x z : F n}
     (hx : L.deg 1 x) (hz : L.deg 1 z) (ho : ip x z = 0) : L.overlap x z = 0 := by
   rw [overlap_eq, Q_apply]
   refine Finset.sum_eq_zero fun i _ => ?_
-  rw [L.P_one hv hx (L.deg_lower (r := 0) hx i) (L.deg_lower (r := 0) hz i) hz, ho, zero_mul]
+  rw [L.P_one hv hx (L.deg_lower hz i), ho, zero_mul]
 
 lemma overlap_two (hv : L.simpleVacuum) {x z : F n}
     (hx : L.deg 2 x) (hz : L.deg 2 z) (ho : L.apart x z) : L.overlap x z = 0 := by
   rw [overlap_eq, Q_apply]
   refine Finset.sum_eq_zero fun i _ => ?_
-  exact L.cross_two hv hx (L.deg_lower (r := 1) hx i) (L.deg_lower (r := 1) hz i) hz ho
+  exact L.cross_two hv hx (L.deg_lower hz i) ho
 
 -- The last two terms vanish by mixed orthogonality and ordinary orthogonality.
-set_option maxHeartbeats 800000 in
 lemma overlap_three (hv : L.simpleVacuum) {x z : F n}
     (hx : L.deg 3 x) (hz : L.deg 3 z) (ho : L.apart x z) (he : ip x z = 0) :
     L.overlap x z ≤ ip x x * ip z z := by
@@ -929,16 +890,12 @@ lemma overlap_three (hv : L.simpleVacuum) {x z : F n}
     refine Finset.sum_eq_zero fun i _ => ?_
     rw [Q_apply]
     refine Finset.sum_eq_zero fun j _ => ?_
-    exact L.cross_three hv hx
-      (L.deg_lower (r := 1) (L.deg_lower (r := 2) hx i) j)
-      (L.deg_lower (r := 1) (L.deg_lower (r := 2) hz i) j) hz ho
+    exact L.cross_three hv hx (L.deg_lower (L.deg_lower hz i) j) ho
   have h₃ : L.Q (L.Q (L.Q (L.P (L.P (L.P (base n)))))) x x z z = 0 := by
     simp only [Q_apply]
     refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ =>
       Finset.sum_eq_zero fun l _ => ?_
-    rw [L.PPP_three hv hx
-      (L.deg_lower (r := 0) (L.deg_lower (r := 1) (L.deg_lower (r := 2) hx i) j) l)
-      (L.deg_lower (r := 0) (L.deg_lower (r := 1) (L.deg_lower (r := 2) hz i) j) l) hz,
+    rw [L.PPP_three hv hx (L.deg_lower (L.deg_lower (L.deg_lower hz i) j) l),
       he, mul_zero, zero_mul]
   have h := L.triple_nonneg x z
   rw [triple_expansion] at h
@@ -954,7 +911,6 @@ lemma overlap_three (hv : L.simpleVacuum) {x z : F n}
 end Ladder
 
 -- A rank-one perturbation acts affinely on each exterior power.
-set_option maxHeartbeats 600000 in
 lemma elementary_map (i j : Fin n) (t : ℝ) (x : F n) :
     ExteriorAlgebra.map (Matrix.toLin' (1 + t • Matrix.single i j (1 : ℝ))) x =
       x + t • create i (eraseOp j x) := by
@@ -1178,7 +1134,7 @@ lemma Ladder.small_overlap (L : Ladder n) (hv : L.simpleVacuum) {r : ℕ} {x z :
   have hp := ip_self_nonneg z
   rcases hs with hr | ⟨rfl, hn⟩
   · interval_cases r
-    · have h := L.vac_swap hv hx hx hz hz
+    · have h := L.vac_swap hv (y := x) (w := z) hx hz
       rw [h1, he, one_mul, zero_mul] at h
       obtain rfl := ip_definite h
       simp [Ladder.overlap]
@@ -1441,25 +1397,17 @@ lemma compact_unit (n k : ℕ) : IsCompact {x : X n k | size x = 1} := by
     rw [← hx]
     exact Finset.single_le_sum (f := fun j => x j * x j) (fun j _ => mul_self_nonneg _)
       (Finset.mem_univ i)
-  constructor
-  · intro i
-    change -1 ≤ x i
+  constructor <;> intro i
+  · change -1 ≤ x i
     nlinarith [h i]
-  · intro i
-    change x i ≤ 1
+  · change x i ≤ 1
     nlinarith [h i]
 
 lemma compact_best (n k : ℕ) : IsCompact {x : X n k | Best x} := by
   have e : {x : X n k | Best x} = {x | size x = 1} ∩
       ⋂ g : G n, {x | energy x * size (rho (g : M n) x) ^ 2 ≤ energy (rho (g : M n) x)} := by
     ext x
-    simp only [Set.mem_ofPred_eq, Best, Set.mem_inter_iff, Set.mem_iInter]
-    constructor
-    · exact fun h => ⟨h.1, fun g => h.2 _ ⟨g, rfl⟩⟩
-    · rintro ⟨h, h'⟩
-      refine ⟨h, ?_⟩
-      rintro _ ⟨g, rfl⟩
-      exact h' g
+    simp [Best,orbit,act_eq]
   rw [e]
   refine (compact_unit n k).inter_right (isClosed_iInter fun g => ?_)
   exact isClosed_le (continuous_energy.mul ((continuous_size.comp (rho_cont g.val)).pow 2))
@@ -1551,7 +1499,6 @@ lemma size_deriv {f : ℝ → X n k} {v : X n k} (hf : HasDerivAt f v 0) :
   rwa [dotProduct_comm v (f 0)] at h
 
 -- Differentiate along the Gram matrix itself to obtain an eigenvector equation.
-set_option maxHeartbeats 600000 in
 lemma stationary {x : X n k} (hx : Best x) :
     tangent x (moment x) = energy x • x := by
   let v := tangent x (moment x)
@@ -1600,10 +1547,7 @@ lemma tangent_rotate (u : M n) (h : u * uᵀ = 1) (x : X n k) (a : M n) :
   have hd := tangent_line (rho u x) a
   rw [he] at hd
   let c : X n k →L[ℝ] X n k := (minorMat k u).mulVecLin.toContinuousLinearMap
-  have hder : HasDerivAt (fun t : ℝ => rho u (rho (1 + t • b) x))
-      (rho u (tangent x b)) 0 :=
-    c.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (tangent_line x b)
-  exact hd.unique hder
+  exact hd.unique (c.hasFDerivAt.comp_hasDerivAt (0 : ℝ) (tangent_line x b))
 
 lemma rotate_size (u : M n) (h : uᵀ * u = 1) (x : X n k) :
     size (rho u x) = size x := by

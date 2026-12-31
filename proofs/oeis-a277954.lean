@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a277954
+open Finset (mem_range range sum_congr)
 
 open OMA.S_oeis_a277954 PowerSeries
 
@@ -69,16 +70,16 @@ lemma at_sub_one_zero {t : ℕ} {y : ℤ} {f : ℕ → Bool} (h : ∀ x : ℕ, c
   rw [show ((0 : ℕ) : ℤ) - 1 = -((1 : ℕ) : ℤ) by omega, cell_neg_x, h 1]
 
 lemma at_sub_one_pos {t : ℕ} {y : ℤ} {f : ℕ → Bool} (h : ∀ x : ℕ, cell 14 t (x : ℤ) y = f x)
-    (x : ℕ) (hx : 1 ≤ x) :
+    (x : ℕ) (hx : 1 ≤ x := by omega) :
     cell 14 t ((x : ℤ) - 1) y = f (x - 1) := by
   rw [show (x : ℤ) - 1 = ((x - 1 : ℕ) : ℤ) by omega, h (x - 1)]
 
-lemma pOdd0_T (m x : ℕ) (h : (x < 2 * m ∧ x % 2 = 1) ∨ x = 2 * m ∨ x = 2 * m + 1) : pOdd0 m x = true := decide_eq_true h
-lemma pOdd0_F (m x : ℕ) (h : ¬((x < 2 * m ∧ x % 2 = 1) ∨ x = 2 * m ∨ x = 2 * m + 1)) : pOdd0 m x = false := decide_eq_false h
-lemma pEven0_T (m x : ℕ) (h : (x < 2 * m + 2 ∧ x % 2 = 1) ∨ x = 2 * m + 2) : pEven0 m x = true := decide_eq_true h
-lemma pEven0_F (m x : ℕ) (h : ¬((x < 2 * m + 2 ∧ x % 2 = 1) ∨ x = 2 * m + 2)) : pEven0 m x = false := decide_eq_false h
-lemma pRow1_T (m x : ℕ) (h : x ≤ 2 * m ∧ x % 2 = 0) : pRow1 m x = true := decide_eq_true h
-lemma pRow1_F (m x : ℕ) (h : ¬(x ≤ 2 * m ∧ x % 2 = 0)) : pRow1 m x = false := decide_eq_false h
+lemma pOdd0_T (m x : ℕ) (h : (x < 2 * m ∧ x % 2 = 1) ∨ x = 2 * m ∨ x = 2 * m + 1 := by omega) : pOdd0 m x = true := decide_eq_true h
+lemma pOdd0_F (m x : ℕ) (h : ¬((x < 2 * m ∧ x % 2 = 1) ∨ x = 2 * m ∨ x = 2 * m + 1) := by omega) : pOdd0 m x = false := decide_eq_false h
+lemma pEven0_T (m x : ℕ) (h : (x < 2 * m + 2 ∧ x % 2 = 1) ∨ x = 2 * m + 2 := by omega) : pEven0 m x = true := decide_eq_true h
+lemma pEven0_F (m x : ℕ) (h : ¬((x < 2 * m + 2 ∧ x % 2 = 1) ∨ x = 2 * m + 2) := by omega) : pEven0 m x = false := decide_eq_false h
+lemma pRow1_T (m x : ℕ) (h : x ≤ 2 * m ∧ x % 2 = 0 := by omega) : pRow1 m x = true := decide_eq_true h
+lemma pRow1_F (m x : ℕ) (h : ¬(x ≤ 2 * m ∧ x % 2 = 0) := by omega) : pRow1 m x = false := decide_eq_false h
 
 lemma inv_odd_zero : InvOdd 0 := by
   constructor
@@ -86,11 +87,11 @@ lemma inv_odd_zero : InvOdd 0 := by
     rcases (show x = 0 ∨ x = 1 ∨ 2 ≤ x by omega) with rfl | rfl | hx
     · decide
     · decide
-    · rw [light_cone 1 (x : ℤ) 0 (by omega), pOdd0_F 0 x (by omega)]
+    · rw [light_cone 1 (x : ℤ) 0 (by omega), pOdd0_F 0 x]
   · intro x
     rcases (show x = 0 ∨ 1 ≤ x by omega) with rfl | hx
     · decide
-    · rw [light_cone 1 (x : ℤ) 1 (by omega), pRow1_F 0 x (by omega)]
+    · rw [light_cone 1 (x : ℤ) 1 (by omega), pRow1_F 0 x]
 
 lemma step_odd_to_even {m : ℕ} (h : InvOdd m) : InvEven m := by
   obtain ⟨h0, h1⟩ := h
@@ -102,72 +103,72 @@ lemma step_odd_to_even {m : ℕ} (h : InvOdd m) : InvEven m := by
       ⟨rfl, hm⟩ | hx | hx | ⟨hm, rfl⟩ | ⟨rfl, rfl⟩ | ⟨hm, rfl⟩ | rfl | rfl | hx
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
           h0 0, at_add_one h0 0, at_sub_one_zero h0, h1 0,
-          pOdd0_F m 0 (by omega), pOdd0_T m 1 (by omega), pRow1_T m 0 (by omega), pEven0_F m 0 (by omega)]
+          pOdd0_F m 0, pOdd0_T m 1, pRow1_T m 0, pEven0_F m 0]
       decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
-          h0 x, at_add_one h0 x, at_sub_one_pos h0 x (by omega), h1 x,
-          pOdd0_F m x (by omega), pOdd0_T m (x + 1) (by omega), pOdd0_T m (x - 1) (by omega),
-          pRow1_T m x (by omega), pEven0_F m x (by omega)]
+          h0 x, at_add_one h0 x, at_sub_one_pos h0 x, h1 x,
+          pOdd0_F m x, pOdd0_T m (x + 1), pOdd0_T m (x - 1),
+          pRow1_T m x, pEven0_F m x]
       decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
-          h0 x, at_add_one h0 x, at_sub_one_pos h0 x (by omega), h1 x,
-          pOdd0_T m x (by omega), pOdd0_F m (x + 1) (by omega), pOdd0_F m (x - 1) (by omega),
-          pRow1_F m x (by omega), pEven0_T m x (by omega)]
+          h0 x, at_add_one h0 x, at_sub_one_pos h0 x, h1 x,
+          pOdd0_T m x, pOdd0_F m (x + 1), pOdd0_F m (x - 1),
+          pRow1_F m x, pEven0_T m x]
       decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
           h0 _, at_add_one h0 _, at_sub_one_pos h0 _ (by omega), h1 _,
-          pOdd0_T m (2 * m - 1) (by omega), pOdd0_T m (2 * m - 1 + 1) (by omega), pOdd0_F m (2 * m - 1 - 1) (by omega),
-          pRow1_F m (2 * m - 1) (by omega), pEven0_T m (2 * m - 1) (by omega)]
+          pOdd0_T m (2 * m - 1), pOdd0_T m (2 * m - 1 + 1), pOdd0_F m (2 * m - 1 - 1),
+          pRow1_F m (2 * m - 1), pEven0_T m (2 * m - 1)]
       decide
     · decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
           h0 _, at_add_one h0 _, at_sub_one_pos h0 _ (by omega), h1 _,
-          pOdd0_T m (2 * m) (by omega), pOdd0_T m (2 * m + 1) (by omega), pOdd0_T m (2 * m - 1) (by omega),
-          pRow1_T m (2 * m) (by omega), pEven0_F m (2 * m) (by omega)]
+          pOdd0_T m (2 * m), pOdd0_T m (2 * m + 1), pOdd0_T m (2 * m - 1),
+          pRow1_T m (2 * m), pEven0_F m (2 * m)]
       decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
           h0 _, at_add_one h0 _, at_sub_one_pos h0 _ (by omega), h1 _,
-          pOdd0_T m (2 * m + 1) (by omega), pOdd0_F m (2 * m + 1 + 1) (by omega), pOdd0_T m (2 * m + 1 - 1) (by omega),
-          pRow1_F m (2 * m + 1) (by omega), pEven0_T m (2 * m + 1) (by omega)]
+          pOdd0_T m (2 * m + 1), pOdd0_F m (2 * m + 1 + 1), pOdd0_T m (2 * m + 1 - 1),
+          pRow1_F m (2 * m + 1), pEven0_T m (2 * m + 1)]
       decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
           h0 _, at_add_one h0 _, at_sub_one_pos h0 _ (by omega), h1 _,
-          pOdd0_F m (2 * m + 2) (by omega), pOdd0_F m (2 * m + 2 + 1) (by omega), pOdd0_T m (2 * m + 2 - 1) (by omega),
-          pRow1_F m (2 * m + 2) (by omega), pEven0_T m (2 * m + 2) (by omega)]
+          pOdd0_F m (2 * m + 2), pOdd0_F m (2 * m + 2 + 1), pOdd0_T m (2 * m + 2 - 1),
+          pRow1_F m (2 * m + 2), pEven0_T m (2 * m + 2)]
       decide
-    · rw [light_cone (2 * m + 2) (x : ℤ) 0 (by omega), pEven0_F m x (by omega)]
+    · rw [light_cone (2 * m + 2) (x : ℤ) 0 (by omega), pEven0_F m x]
   · intro x
     rcases (show (x = 0 ∧ 1 ≤ m) ∨ (1 ≤ x ∧ x < 2 * m ∧ x % 2 = 0) ∨ (x < 2 * m ∧ x % 2 = 1) ∨
         (x = 0 ∧ m = 0) ∨ (1 ≤ m ∧ x = 2 * m) ∨ x = 2 * m + 1 ∨ 2 * m + 2 ≤ x by omega) with
       ⟨rfl, hm⟩ | hx | hx | ⟨rfl, rfl⟩ | ⟨hm, rfl⟩ | rfl | hx
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
           h1 0, at_add_one h1 0, at_sub_one_zero h1, h0 0,
-          pRow1_T m 0 (by omega), pRow1_F m 1 (by omega), pOdd0_F m 0 (by omega)]
+          pRow1_T m 0, pRow1_F m 1, pOdd0_F m 0]
       cases cell 14 (2 * m + 1) (0 : ℤ) (1 + 1) <;> decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
-          h1 x, at_add_one h1 x, at_sub_one_pos h1 x (by omega), h0 x,
-          pRow1_T m x (by omega), pRow1_F m (x + 1) (by omega), pRow1_F m (x - 1) (by omega),
-          pOdd0_F m x (by omega)]
+          h1 x, at_add_one h1 x, at_sub_one_pos h1 x, h0 x,
+          pRow1_T m x, pRow1_F m (x + 1), pRow1_F m (x - 1),
+          pOdd0_F m x]
       cases cell 14 (2 * m + 1) (x : ℤ) (1 + 1) <;> decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
-          h1 x, at_add_one h1 x, at_sub_one_pos h1 x (by omega), h0 x,
-          pRow1_F m x (by omega), pRow1_T m (x + 1) (by omega), pRow1_T m (x - 1) (by omega),
-          pOdd0_T m x (by omega)]
+          h1 x, at_add_one h1 x, at_sub_one_pos h1 x, h0 x,
+          pRow1_F m x, pRow1_T m (x + 1), pRow1_T m (x - 1),
+          pOdd0_T m x]
       cases cell 14 (2 * m + 1) (x : ℤ) (1 + 1) <;> decide
     · decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
           h1 _, at_add_one h1 _, at_sub_one_pos h1 _ (by omega), h0 _,
           light_cone (2 * m + 1) ((2 * m : ℕ) : ℤ) (1 + 1) (by omega),
-          pRow1_T m (2 * m) (by omega), pRow1_F m (2 * m + 1) (by omega), pRow1_F m (2 * m - 1) (by omega),
-          pOdd0_T m (2 * m) (by omega)]
+          pRow1_T m (2 * m), pRow1_F m (2 * m + 1), pRow1_F m (2 * m - 1),
+          pOdd0_T m (2 * m)]
       decide
     · rw [show 2 * m + 2 = (2 * m + 1) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
           h1 _, at_add_one h1 _, at_sub_one_pos h1 _ (by omega), h0 _,
           light_cone (2 * m + 1) ((2 * m + 1 : ℕ) : ℤ) (1 + 1) (by omega),
-          pRow1_F m (2 * m + 1) (by omega), pRow1_F m (2 * m + 1 + 1) (by omega), pRow1_T m (2 * m + 1 - 1) (by omega),
-          pOdd0_T m (2 * m + 1) (by omega)]
+          pRow1_F m (2 * m + 1), pRow1_F m (2 * m + 1 + 1), pRow1_T m (2 * m + 1 - 1),
+          pOdd0_T m (2 * m + 1)]
       decide
-    · rw [light_cone (2 * m + 2) (x : ℤ) 1 (by omega), pRow1_F m x (by omega)]
+    · rw [light_cone (2 * m + 2) (x : ℤ) 1 (by omega), pRow1_F m x]
 
 lemma step_even_to_odd {m : ℕ} (h : InvEven m) : InvOdd (m + 1) := by
   obtain ⟨h0, h1⟩ := h
@@ -178,65 +179,65 @@ lemma step_even_to_odd {m : ℕ} (h : InvEven m) : InvOdd (m + 1) := by
       rfl | hx | hx | rfl | rfl | rfl | hx
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
           h0 0, at_add_one h0 0, at_sub_one_zero h0, h1 0,
-          pEven0_F m 0 (by omega), pEven0_T m 1 (by omega), pRow1_T m 0 (by omega), pOdd0_F (m + 1) 0 (by omega)]
+          pEven0_F m 0, pEven0_T m 1, pRow1_T m 0, pOdd0_F (m + 1) 0]
       decide
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
-          h0 x, at_add_one h0 x, at_sub_one_pos h0 x (by omega), h1 x,
-          pEven0_F m x (by omega), pEven0_T m (x + 1) (by omega), pEven0_T m (x - 1) (by omega),
-          pRow1_T m x (by omega), pOdd0_F (m + 1) x (by omega)]
+          h0 x, at_add_one h0 x, at_sub_one_pos h0 x, h1 x,
+          pEven0_F m x, pEven0_T m (x + 1), pEven0_T m (x - 1),
+          pRow1_T m x, pOdd0_F (m + 1) x]
       decide
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
-          h0 x, at_add_one h0 x, at_sub_one_pos h0 x (by omega), h1 x,
-          pEven0_T m x (by omega), pEven0_F m (x + 1) (by omega), pEven0_F m (x - 1) (by omega),
-          pRow1_F m x (by omega), pOdd0_T (m + 1) x (by omega)]
-      decide
-    · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
-          h0 _, at_add_one h0 _, at_sub_one_pos h0 _ (by omega), h1 _,
-          pEven0_T m (2 * m + 1) (by omega), pEven0_T m (2 * m + 1 + 1) (by omega), pEven0_F m (2 * m + 1 - 1) (by omega),
-          pRow1_F m (2 * m + 1) (by omega), pOdd0_T (m + 1) (2 * m + 1) (by omega)]
+          h0 x, at_add_one h0 x, at_sub_one_pos h0 x, h1 x,
+          pEven0_T m x, pEven0_F m (x + 1), pEven0_F m (x - 1),
+          pRow1_F m x, pOdd0_T (m + 1) x]
       decide
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
           h0 _, at_add_one h0 _, at_sub_one_pos h0 _ (by omega), h1 _,
-          pEven0_T m (2 * m + 2) (by omega), pEven0_F m (2 * m + 2 + 1) (by omega), pEven0_T m (2 * m + 2 - 1) (by omega),
-          pRow1_F m (2 * m + 2) (by omega), pOdd0_T (m + 1) (2 * m + 2) (by omega)]
+          pEven0_T m (2 * m + 1), pEven0_T m (2 * m + 1 + 1), pEven0_F m (2 * m + 1 - 1),
+          pRow1_F m (2 * m + 1), pOdd0_T (m + 1) (2 * m + 1)]
       decide
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
           h0 _, at_add_one h0 _, at_sub_one_pos h0 _ (by omega), h1 _,
-          pEven0_F m (2 * m + 3) (by omega), pEven0_F m (2 * m + 3 + 1) (by omega), pEven0_T m (2 * m + 3 - 1) (by omega),
-          pRow1_F m (2 * m + 3) (by omega), pOdd0_T (m + 1) (2 * m + 3) (by omega)]
+          pEven0_T m (2 * m + 2), pEven0_F m (2 * m + 2 + 1), pEven0_T m (2 * m + 2 - 1),
+          pRow1_F m (2 * m + 2), pOdd0_T (m + 1) (2 * m + 2)]
       decide
-    · rw [light_cone (2 * (m + 1) + 1) (x : ℤ) 0 (by omega), pOdd0_F (m + 1) x (by omega)]
+    · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (0 : ℤ) - 1 = -1 by omega, cell_neg_y _ _ 1, zero_add,
+          h0 _, at_add_one h0 _, at_sub_one_pos h0 _ (by omega), h1 _,
+          pEven0_F m (2 * m + 3), pEven0_F m (2 * m + 3 + 1), pEven0_T m (2 * m + 3 - 1),
+          pRow1_F m (2 * m + 3), pOdd0_T (m + 1) (2 * m + 3)]
+      decide
+    · rw [light_cone (2 * (m + 1) + 1) (x : ℤ) 0 (by omega), pOdd0_F (m + 1) x]
   · intro x
     rcases (show x = 0 ∨ (1 ≤ x ∧ x ≤ 2 * m ∧ x % 2 = 0) ∨ (x < 2 * m ∧ x % 2 = 1) ∨
         x = 2 * m + 1 ∨ x = 2 * m + 2 ∨ 2 * m + 3 ≤ x by omega) with
       rfl | hx | hx | rfl | rfl | hx
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
           h1 0, at_add_one h1 0, at_sub_one_zero h1, h0 0,
-          pRow1_T m 0 (by omega), pRow1_F m 1 (by omega), pEven0_F m 0 (by omega), pRow1_T (m + 1) 0 (by omega)]
+          pRow1_T m 0, pRow1_F m 1, pEven0_F m 0, pRow1_T (m + 1) 0]
       cases cell 14 (2 * m + 2) (0 : ℤ) (1 + 1) <;> decide
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
-          h1 x, at_add_one h1 x, at_sub_one_pos h1 x (by omega), h0 x,
-          pRow1_T m x (by omega), pRow1_F m (x + 1) (by omega), pRow1_F m (x - 1) (by omega),
-          pEven0_F m x (by omega), pRow1_T (m + 1) x (by omega)]
+          h1 x, at_add_one h1 x, at_sub_one_pos h1 x, h0 x,
+          pRow1_T m x, pRow1_F m (x + 1), pRow1_F m (x - 1),
+          pEven0_F m x, pRow1_T (m + 1) x]
       cases cell 14 (2 * m + 2) (x : ℤ) (1 + 1) <;> decide
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
-          h1 x, at_add_one h1 x, at_sub_one_pos h1 x (by omega), h0 x,
-          pRow1_F m x (by omega), pRow1_T m (x + 1) (by omega), pRow1_T m (x - 1) (by omega),
-          pEven0_T m x (by omega), pRow1_F (m + 1) x (by omega)]
+          h1 x, at_add_one h1 x, at_sub_one_pos h1 x, h0 x,
+          pRow1_F m x, pRow1_T m (x + 1), pRow1_T m (x - 1),
+          pEven0_T m x, pRow1_F (m + 1) x]
       cases cell 14 (2 * m + 2) (x : ℤ) (1 + 1) <;> decide
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
           h1 _, at_add_one h1 _, at_sub_one_pos h1 _ (by omega), h0 _,
           light_cone (2 * m + 2) ((2 * m + 1 : ℕ) : ℤ) (1 + 1) (by omega),
-          pRow1_F m (2 * m + 1) (by omega), pRow1_F m (2 * m + 1 + 1) (by omega), pRow1_T m (2 * m + 1 - 1) (by omega),
-          pEven0_T m (2 * m + 1) (by omega), pRow1_F (m + 1) (2 * m + 1) (by omega)]
+          pRow1_F m (2 * m + 1), pRow1_F m (2 * m + 1 + 1), pRow1_T m (2 * m + 1 - 1),
+          pEven0_T m (2 * m + 1), pRow1_F (m + 1) (2 * m + 1)]
       decide
     · rw [show 2 * (m + 1) + 1 = (2 * m + 2) + 1 by omega, step, show (1 : ℤ) - 1 = 0 by omega,
           h1 _, at_add_one h1 _, at_sub_one_pos h1 _ (by omega), h0 _,
           light_cone (2 * m + 2) ((2 * m + 2 : ℕ) : ℤ) (1 + 1) (by omega),
-          pRow1_F m (2 * m + 2) (by omega), pRow1_F m (2 * m + 2 + 1) (by omega), pRow1_F m (2 * m + 2 - 1) (by omega),
-          pEven0_T m (2 * m + 2) (by omega), pRow1_T (m + 1) (2 * m + 2) (by omega)]
+          pRow1_F m (2 * m + 2), pRow1_F m (2 * m + 2 + 1), pRow1_F m (2 * m + 2 - 1),
+          pEven0_T m (2 * m + 2), pRow1_T (m + 1) (2 * m + 2)]
       decide
-    · rw [light_cone (2 * (m + 1) + 1) (x : ℤ) 1 (by omega), pRow1_F (m + 1) x (by omega)]
+    · rw [light_cone (2 * (m + 1) + 1) (x : ℤ) 1 (by omega), pRow1_F (m + 1) x]
 
 lemma inv_both (m : ℕ) : InvOdd m ∧ InvEven m := by
   induction m with
@@ -246,12 +247,12 @@ lemma inv_both (m : ℕ) : InvOdd m ∧ InvEven m := by
     exact ⟨ho, step_odd_to_even ho⟩
 
 lemma a_eq_sum_pos (n : ℕ) :
-    a n = ∑ x ∈ Finset.range (n + 1), if cell 14 n (x : ℤ) 0 then (2 : ℤ) ^ x else 0 := by
+    a n = ∑ x ∈ range (n + 1), if cell 14 n (x : ℤ) 0 then (2 : ℤ) ^ x else 0 := by
   unfold a
   rw [← Finset.sum_range_reflect (fun k => if cell 14 n ((k : ℤ) - n) 0 then (2 : ℤ) ^ (n - k) else 0) (n + 1)]
   simp only [Nat.add_sub_cancel]
-  refine Finset.sum_congr rfl fun x hx => ?_
-  have hx' : x < n + 1 := Finset.mem_range.mp hx
+  refine sum_congr rfl fun x hx => ?_
+  have hx' : x < n + 1 := mem_range.1 hx
   have hneg : (((n - x : ℕ) : ℤ) - n) = -(x : ℤ) := by omega
   have hsub : n - (n - x) = x := by omega
   rw [hneg, cell_neg_x, hsub]
@@ -267,23 +268,23 @@ lemma a_step_even (m : ℕ) :
   have he := (inv_both m).2.1
   have ho := (inv_both m).1.1
   have htop : cell 14 (2 * m + 2) ((2 * m + 2 : ℕ) : ℤ) 0 = true := by
-    rw [he, pEven0_T m (2 * m + 2) (by omega)]
+    rw [he, pEven0_T m (2 * m + 2)]
   have hm1_e : cell 14 (2 * m + 2) ((2 * m + 1 : ℕ) : ℤ) 0 = true := by
-    rw [he, pEven0_T m (2 * m + 1) (by omega)]
+    rw [he, pEven0_T m (2 * m + 1)]
   have hm1_o : cell 14 (2 * m + 1) ((2 * m + 1 : ℕ) : ℤ) 0 = true := by
-    rw [ho, pOdd0_T m (2 * m + 1) (by omega)]
+    rw [ho, pOdd0_T m (2 * m + 1)]
   have hm0_e : cell 14 (2 * m + 2) ((2 * m : ℕ) : ℤ) 0 = false := by
-    rw [he, pEven0_F m (2 * m) (by omega)]
+    rw [he, pEven0_F m (2 * m)]
   have hm0_o : cell 14 (2 * m + 1) ((2 * m : ℕ) : ℤ) 0 = true := by
-    rw [ho, pOdd0_T m (2 * m) (by omega)]
-  have hsum : (∑ x ∈ Finset.range (2 * m), if cell 14 (2 * m + 2) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) =
-      (∑ x ∈ Finset.range (2 * m), if cell 14 (2 * m + 1) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) := by
-    refine Finset.sum_congr rfl fun x hx => ?_
-    have hx' : x < 2 * m := Finset.mem_range.mp hx
+    rw [ho, pOdd0_T m (2 * m)]
+  have hsum : (∑ x ∈ range (2 * m), if cell 14 (2 * m + 2) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) =
+      (∑ x ∈ range (2 * m), if cell 14 (2 * m + 1) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) := by
+    refine sum_congr rfl fun x hx => ?_
+    have hx' : x < 2 * m := mem_range.1 hx
     have hpe : pEven0 m x = pOdd0 m x := by
       unfold pEven0 pOdd0; rw [decide_eq_decide]; omega
     rw [he x, ho x, hpe]
-  change ((∑ x ∈ Finset.range (2 * m), if cell 14 (2 * m + 2) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) +
+  change ((∑ x ∈ range (2 * m), if cell 14 (2 * m + 2) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) +
       (if cell 14 (2 * m + 2) ((2 * m : ℕ) : ℤ) 0 then (2 : ℤ) ^ (2 * m) else 0) +
       (if cell 14 (2 * m + 2) ((2 * m + 1 : ℕ) : ℤ) 0 then (2 : ℤ) ^ (2 * m + 1) else 0) +
       (if cell 14 (2 * m + 2) ((2 * m + 2 : ℕ) : ℤ) 0 then (2 : ℤ) ^ (2 * m + 2) else 0)) = _
@@ -299,11 +300,11 @@ lemma a_step_odd (m : ℕ) :
   have he := (inv_both m).2.1
   have ho := (inv_both (m + 1)).1.1
   have htop : cell 14 (2 * (m + 1) + 1) ((2 * m + 2 + 1 : ℕ) : ℤ) 0 = true := by
-    rw [ho, pOdd0_T (m + 1) (2 * m + 2 + 1) (by omega)]
-  have hsum : (∑ x ∈ Finset.range (2 * m + 2 + 1), if cell 14 (2 * (m + 1) + 1) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) =
-      (∑ x ∈ Finset.range (2 * m + 2 + 1), if cell 14 (2 * m + 2) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) := by
-    refine Finset.sum_congr rfl fun x hx => ?_
-    have hx' : x < 2 * m + 2 + 1 := Finset.mem_range.mp hx
+    rw [ho, pOdd0_T (m + 1) (2 * m + 2 + 1)]
+  have hsum : (∑ x ∈ range (2 * m + 2 + 1), if cell 14 (2 * (m + 1) + 1) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) =
+      (∑ x ∈ range (2 * m + 2 + 1), if cell 14 (2 * m + 2) (x : ℤ) 0 then (2 : ℤ) ^ x else 0) := by
+    refine sum_congr rfl fun x hx => ?_
+    have hx' : x < 2 * m + 2 + 1 := mem_range.1 hx
     have hpe : pOdd0 (m + 1) x = pEven0 m x := by
       unfold pOdd0 pEven0; rw [decide_eq_decide]; omega
     rw [ho x, he x, hpe]

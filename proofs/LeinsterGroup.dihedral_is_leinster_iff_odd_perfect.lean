@@ -1,5 +1,7 @@
 import FormalConjectures.Wikipedia.LeinsterGroup
 
+open DihedralGroup
+
 /-!
 # Dihedral Leinster Groups
 
@@ -17,16 +19,16 @@ index-2 normal subgroups push the sum of normal subgroup orders to at least `5n 
 open scoped Classical
 
 private def rotHom (n : ℕ) : Multiplicative (ZMod n) →* DihedralGroup n where
-  toFun x := DihedralGroup.r (Multiplicative.toAdd x)
+  toFun x := r (Multiplicative.toAdd x)
   map_one' := rfl
   map_mul' _ _ := rfl
 
 private lemma rotHom_injective (n : ℕ) : Function.Injective (rotHom n) := by
   intro x y h
-  exact Multiplicative.toAdd.injective (DihedralGroup.r.inj h)
+  exact Multiplicative.toAdd.injective (r.inj h)
 
 private lemma mem_rotHom_range_iff {n : ℕ} {g : DihedralGroup n} :
-    g ∈ (rotHom n).range ↔ ∃ i : ZMod n, g = DihedralGroup.r i := by
+    g ∈ (rotHom n).range ↔ ∃ i : ZMod n, g = r i := by
   constructor
   · rintro ⟨x, rfl⟩
     exact ⟨Multiplicative.toAdd x, rfl⟩
@@ -34,7 +36,7 @@ private lemma mem_rotHom_range_iff {n : ℕ} {g : DihedralGroup n} :
     exact ⟨Multiplicative.ofAdd i, rfl⟩
 
 private lemma sr_notMem_rotHom_range (n : ℕ) (i : ZMod n) :
-    DihedralGroup.sr i ∉ (rotHom n).range := by
+    sr i ∉ (rotHom n).range := by
   rw [mem_rotHom_range_iff]
   rintro ⟨j, h⟩
   cases h
@@ -45,14 +47,14 @@ private lemma normal_of_le_rotHom_range {n : ℕ} {H : Subgroup (DihedralGroup n
     obtain ⟨i, rfl⟩ := mem_rotHom_range_iff.mp (hH hx)
     cases g with
     | r j =>
-      have h : DihedralGroup.r j * DihedralGroup.r i * (DihedralGroup.r j)⁻¹ =
-          DihedralGroup.r i := by
+      have h : r j * r i * (r j)⁻¹ =
+          r i := by
         simp [add_comm]
       rw [h]
       exact hx
     | sr j =>
-      have h : DihedralGroup.sr j * DihedralGroup.r i * (DihedralGroup.sr j)⁻¹ =
-          (DihedralGroup.r i)⁻¹ := by
+      have h : sr j * r i * (sr j)⁻¹ =
+          (r i)⁻¹ := by
         simp
       rw [h]
       exact H.inv_mem hx
@@ -90,7 +92,7 @@ private lemma sum_subgroup_of_isCyclic (G : Type*) [CommGroup G] [Fintype G] [Is
 private lemma normal_eq_top_of_odd_not_le_rot {n : ℕ} (hodd : Odd n)
     {H : Subgroup (DihedralGroup n)} [hN : H.Normal] (hnot : ¬ H ≤ (rotHom n).range) :
     H = ⊤ := by
-  have hsr : ∃ i : ZMod n, DihedralGroup.sr i ∈ H := by
+  have hsr : ∃ i : ZMod n, sr i ∈ H := by
     by_contra hno
     push Not at hno
     apply hnot
@@ -99,18 +101,18 @@ private lemma normal_eq_top_of_odd_not_le_rot {n : ℕ} (hodd : Odd n)
     | r i => exact mem_rotHom_range_iff.mpr ⟨i, rfl⟩
     | sr i => exact (hno i hg).elim
   obtain ⟨i, hi⟩ := hsr
-  have hr2 : ∀ k : ZMod n, DihedralGroup.r (2 * k) ∈ H := by
+  have hr2 : ∀ k : ZMod n, r (2 * k) ∈ H := by
     intro k
-    have hconj : DihedralGroup.r (-k) * DihedralGroup.sr i * (DihedralGroup.r (-k))⁻¹ ∈ H :=
+    have hconj : r (-k) * sr i * (r (-k))⁻¹ ∈ H :=
       hN.conj_mem _ hi _
-    have hprod : (DihedralGroup.sr i)⁻¹ *
-        (DihedralGroup.r (-k) * DihedralGroup.sr i * (DihedralGroup.r (-k))⁻¹) ∈ H :=
+    have hprod : (sr i)⁻¹ *
+        (r (-k) * sr i * (r (-k))⁻¹) ∈ H :=
       H.mul_mem (H.inv_mem hi) hconj
-    have heq : (DihedralGroup.sr i)⁻¹ *
-        (DihedralGroup.r (-k) * DihedralGroup.sr i * (DihedralGroup.r (-k))⁻¹) =
-        DihedralGroup.r (2 * k) := by
-      simp only [DihedralGroup.inv_sr, DihedralGroup.inv_r, DihedralGroup.r_mul_sr,
-        DihedralGroup.sr_mul_r, DihedralGroup.sr_mul_sr]
+    have heq : (sr i)⁻¹ *
+        (r (-k) * sr i * (r (-k))⁻¹) =
+        r (2 * k) := by
+      simp only [inv_sr, inv_r, r_mul_sr,
+        sr_mul_r, sr_mul_sr]
       congr 1
       ring
     rwa [heq] at hprod
@@ -119,7 +121,7 @@ private lemma normal_eq_top_of_odd_not_le_rot {n : ℕ} (hodd : Odd n)
     have h0 : ((2 * m + 1 : ℕ) : ZMod (2 * m + 1)) = 0 := ZMod.natCast_self (2 * m + 1)
     push_cast at h0
     linear_combination h0
-  have hr_all : ∀ a : ZMod (2 * m + 1), DihedralGroup.r a ∈ H := by
+  have hr_all : ∀ a : ZMod (2 * m + 1), r a ∈ H := by
     intro a
     have ha : 2 * (((m : ZMod (2 * m + 1)) + 1) * a) = a := by
       rw [← mul_assoc, h2inv, one_mul]
@@ -130,7 +132,7 @@ private lemma normal_eq_top_of_odd_not_le_rot {n : ℕ} (hodd : Odd n)
   cases g with
   | r a => exact hr_all a
   | sr a =>
-    have hmul : DihedralGroup.sr i * DihedralGroup.r (a - i) = DihedralGroup.sr a := by
+    have hmul : sr i * r (a - i) = sr a := by
       simp
     rw [← hmul]
     exact H.mul_mem hi (hr_all (a - i))
@@ -144,27 +146,27 @@ private lemma not_isLeinster_of_even {n : ℕ} [NeZero n] (heven : Even n) :
   let φ : ZMod n →+ ZMod 2 := (ZMod.castHom h2 (ZMod 2)).toAddMonoidHom
   let f₁ : DihedralGroup n →* Multiplicative (ZMod 2) :=
     { toFun := fun
-        | DihedralGroup.r i => Multiplicative.ofAdd (φ i)
-        | DihedralGroup.sr i => Multiplicative.ofAdd (φ i)
+        | r i => Multiplicative.ofAdd (φ i)
+        | sr i => Multiplicative.ofAdd (φ i)
       map_one' := by
         change Multiplicative.ofAdd (φ 0) = 1
         simp
       map_mul' := by
         rintro (i | i) (j | j)
-        · simp [DihedralGroup.r_mul_r, map_add, ofAdd_add]
-        · simp only [DihedralGroup.r_mul_sr, map_sub, zmod2_sub_eq_add, ofAdd_add]
-        · simp [DihedralGroup.sr_mul_r, map_add, ofAdd_add]
-        · simp only [DihedralGroup.sr_mul_sr, map_sub, zmod2_sub_eq_add, ofAdd_add] }
+        · simp [r_mul_r, map_add, ofAdd_add]
+        · simp only [r_mul_sr, map_sub, zmod2_sub_eq_add, ofAdd_add]
+        · simp [sr_mul_r, map_add, ofAdd_add]
+        · simp only [sr_mul_sr, map_sub, zmod2_sub_eq_add, ofAdd_add] }
   let f₂ : DihedralGroup n →* Multiplicative (ZMod 2) :=
     { toFun := fun
-        | DihedralGroup.r i => Multiplicative.ofAdd (φ i)
-        | DihedralGroup.sr i => Multiplicative.ofAdd (φ i + 1)
+        | r i => Multiplicative.ofAdd (φ i)
+        | sr i => Multiplicative.ofAdd (φ i + 1)
       map_one' := by
         change Multiplicative.ofAdd (φ 0) = 1
         simp
       map_mul' := by
         rintro (i | i) (j | j)
-        · simp only [DihedralGroup.r_mul_r, map_add, ofAdd_add]
+        · simp only [r_mul_r, map_add, ofAdd_add]
         · change Multiplicative.ofAdd (φ (j - i) + 1) =
               Multiplicative.ofAdd (φ i) * Multiplicative.ofAdd (φ j + 1)
           rw [← ofAdd_add]
@@ -188,14 +190,14 @@ private lemma not_isLeinster_of_even {n : ℕ} [NeZero n] (heven : Even n) :
   have hf₁_surj : Function.Surjective f₁ := by
     intro y
     obtain ⟨i, hi⟩ := ZMod.castHom_surjective h2 (Multiplicative.toAdd y)
-    refine ⟨DihedralGroup.r i, ?_⟩
+    refine ⟨r i, ?_⟩
     change Multiplicative.ofAdd (φ i) = y
     rw [show φ i = Multiplicative.toAdd y from hi]
     rfl
   have hf₂_surj : Function.Surjective f₂ := by
     intro y
     obtain ⟨i, hi⟩ := ZMod.castHom_surjective h2 (Multiplicative.toAdd y)
-    refine ⟨DihedralGroup.r i, ?_⟩
+    refine ⟨r i, ?_⟩
     change Multiplicative.ofAdd (φ i) = y
     rw [show φ i = Multiplicative.toAdd y from hi]
     rfl
@@ -206,7 +208,7 @@ private lemma not_isLeinster_of_even {n : ℕ} [NeZero n] (heven : Even n) :
   let HN₂ : {H : Subgroup (DihedralGroup n) // H.Normal} := ⟨f₂.ker, f₂.normal_ker⟩
   have hcard_top : Nat.card Htop.1 = 2 * n := by
     change Nat.card (⊤ : Subgroup (DihedralGroup n)) = 2 * n
-    rw [Subgroup.card_top, DihedralGroup.nat_card]
+    rw [Subgroup.card_top, nat_card]
   have hcard_rot : Nat.card Hrot.1 = n := by
     have htop : (⊤ : Subgroup (Multiplicative (ZMod n))).map (rotHom n) = (rotHom n).range := by
       simp [MonoidHom.range_eq_map]
@@ -220,34 +222,34 @@ private lemma not_isLeinster_of_even {n : ℕ} [NeZero n] (heven : Even n) :
     have hidx : f.ker.index = 2 := by
       rw [Subgroup.index_ker, MonoidHom.range_eq_top.mpr hf, Subgroup.card_top]
       simp
-    rw [hidx, DihedralGroup.nat_card] at hmul
+    rw [hidx, nat_card] at hmul
     omega
   have hcard_N₁ : Nat.card HN₁.1 = n := hcard_ker f₁ hf₁_surj
   have hcard_N₂ : Nat.card HN₂.1 = n := hcard_ker f₂ hf₂_surj
   have hne_top_rot : Htop ≠ Hrot := by
     intro h
-    have h1 : DihedralGroup.sr (0 : ZMod n) ∈ Hrot.1 := by rw [← h]; exact Subgroup.mem_top _
+    have h1 : sr (0 : ZMod n) ∈ Hrot.1 := by rw [← h]; exact Subgroup.mem_top _
     exact sr_notMem_rotHom_range n 0 h1
   have hne_top_N₁ : Htop ≠ HN₁ := by
     intro h
-    have h1 : DihedralGroup.r (1 : ZMod n) ∈ HN₁.1 := by rw [← h]; exact Subgroup.mem_top _
-    change f₁ (DihedralGroup.r 1) = 1 at h1
+    have h1 : r (1 : ZMod n) ∈ HN₁.1 := by rw [← h]; exact Subgroup.mem_top _
+    change f₁ (r 1) = 1 at h1
     simp [f₁, hφ1] at h1
   have hne_top_N₂ : Htop ≠ HN₂ := by
     intro h
-    have h1 : DihedralGroup.r (1 : ZMod n) ∈ HN₂.1 := by rw [← h]; exact Subgroup.mem_top _
-    change f₂ (DihedralGroup.r 1) = 1 at h1
+    have h1 : r (1 : ZMod n) ∈ HN₂.1 := by rw [← h]; exact Subgroup.mem_top _
+    change f₂ (r 1) = 1 at h1
     simp [f₂, hφ1] at h1
   have hne_rot_N₁ : Hrot ≠ HN₁ := by
     intro h
-    have h1 : DihedralGroup.sr (0 : ZMod n) ∈ HN₁.1 := by
-      change f₁ (DihedralGroup.sr 0) = 1
+    have h1 : sr (0 : ZMod n) ∈ HN₁.1 := by
+      change f₁ (sr 0) = 1
       simp [f₁]
     rw [← h] at h1
     exact sr_notMem_rotHom_range n 0 h1
   have hne_rot_N₂ : Hrot ≠ HN₂ := by
     intro h
-    have h1 : DihedralGroup.sr (1 : ZMod n) ∈ HN₂.1 := by
+    have h1 : sr (1 : ZMod n) ∈ HN₂.1 := by
       change Multiplicative.ofAdd (φ 1 + 1) = 1
       rw [hφ1]
       decide
@@ -255,11 +257,11 @@ private lemma not_isLeinster_of_even {n : ℕ} [NeZero n] (heven : Even n) :
     exact sr_notMem_rotHom_range n 1 h1
   have hne_N₁_N₂ : HN₁ ≠ HN₂ := by
     intro h
-    have h1 : DihedralGroup.sr (0 : ZMod n) ∈ HN₁.1 := by
-      change f₁ (DihedralGroup.sr 0) = 1
+    have h1 : sr (0 : ZMod n) ∈ HN₁.1 := by
+      change f₁ (sr 0) = 1
       simp [f₁]
     rw [h] at h1
-    change f₂ (DihedralGroup.sr 0) = 1 at h1
+    change f₂ (sr 0) = 1 at h1
     simp [f₂] at h1
   let S : Finset {H : Subgroup (DihedralGroup n) // H.Normal} := {Htop, Hrot, HN₁, HN₂}
   have hle : ∑ H ∈ S, Nat.card H.1 ≤
@@ -272,7 +274,7 @@ private lemma not_isLeinster_of_even {n : ℕ} [NeZero n] (heven : Even n) :
     ring
   intro hL
   unfold LeinsterGroup.IsLeinster at hL
-  rw [DihedralGroup.card] at hL
+  rw [card] at hL
   have hn_pos : 0 < n := NeZero.pos n
   omega
 
@@ -290,7 +292,7 @@ theorem OMA.solution : type_of% @LeinsterGroup.dihedral_is_leinster_iff_odd_perf
     have htop_notMem : Htop ∉ Finset.univ.image toNorm := by
       simp only [Finset.mem_image, Finset.mem_univ, true_and, not_exists]
       intro K hK
-      have hsr : DihedralGroup.sr (0 : ZMod n) ∈ K.map (rotHom n) := by
+      have hsr : sr (0 : ZMod n) ∈ K.map (rotHom n) := by
         have hval : K.map (rotHom n) = ⊤ := congrArg Subtype.val hK
         rw [hval]
         exact Subgroup.mem_top _
@@ -311,7 +313,7 @@ theorem OMA.solution : type_of% @LeinsterGroup.dihedral_is_leinster_iff_odd_perf
         Finset.sum_image (fun _ _ _ _ h => htoNorm_inj h)]
       have htop_card : Nat.card Htop.1 = 2 * n := by
         change Nat.card (⊤ : Subgroup (DihedralGroup n)) = 2 * n
-        rw [Subgroup.card_top, DihedralGroup.nat_card]
+        rw [Subgroup.card_top, nat_card]
       have hrot_sum : (∑ K : Subgroup (Multiplicative (ZMod n)), Nat.card (toNorm K).1) =
           ∑ d ∈ n.divisors, d := by
         have heq : (∑ K : Subgroup (Multiplicative (ZMod n)), Nat.card (toNorm K).1) =
@@ -323,7 +325,7 @@ theorem OMA.solution : type_of% @LeinsterGroup.dihedral_is_leinster_iff_odd_perf
       rw [htop_card, hrot_sum]
     have hiff : LeinsterGroup.IsLeinster (DihedralGroup n) ↔ Nat.Perfect n := by
       unfold LeinsterGroup.IsLeinster
-      rw [hsum, DihedralGroup.card, Nat.perfect_iff_sum_divisors_eq_two_mul (NeZero.pos n)]
+      rw [hsum, card, Nat.perfect_iff_sum_divisors_eq_two_mul (NeZero.pos n)]
       omega
     exact ⟨fun hL => ⟨hiff.mp hL, hodd⟩, fun ⟨hperf, _⟩ => hiff.mpr hperf⟩
   · have heven : Even n := Nat.not_odd_iff_even.mp hodd

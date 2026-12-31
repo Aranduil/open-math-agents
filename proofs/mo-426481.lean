@@ -7,21 +7,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_426481.main := by
   classical
   intro X _ Q _ r hr ε _ F G hF hG
   let clip (x : ℝ) := max (-1) (min 1 x)
-  have hclip (x : ℝ) : |clip x| ≤ 1 := by
-    apply abs_le.mpr
-    exact ⟨le_max_left _ _, max_le (by norm_num) (min_le_left _ _)⟩
-  have closer {x : ℝ} (hx : |x| ≤ 1) (a : ℝ) : |x - clip a| ≤ |x - a| := by
-    obtain ⟨hl, hu⟩ := abs_le.mp hx
-    dsimp [clip]
-    rcases le_total a (-1) with ha | ha
-    · rw [min_eq_right (by linarith), max_eq_left ha, abs_of_nonneg (by linarith),
-        abs_of_nonneg (by linarith)]
-      linarith
-    rcases le_total a 1 with ha' | ha'
-    · simp [min_eq_right ha', max_eq_right ha]
-    · rw [min_eq_left ha', max_eq_right (by norm_num), abs_of_nonpos (by linarith),
-        abs_of_nonpos (by linarith)]
-      linarith
+  have hclip (x : ℝ) : |clip x| ≤ 1 := by grind
+  have closer {x : ℝ} (hx : |x| ≤ 1) (a : ℝ) : |x - clip a| ≤ |x - a| := by grind
   let P := Set.image2 (· * ·) F G
   have combine {a b : ℕ} (hA : HasNet Q r ε F a) (hB : HasNet Q r ε G b) :
       HasNet Q r (2 * ε) P (a * b) := by
@@ -88,7 +75,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_426481.main := by
       omega
     · simp
   rcases F.eq_empty_or_nonempty with hF0 | hFn
-  · rw [hF0, Set.image2_empty_left, empty _ _ rfl, empty _ _ rfl, zero_mul]
+  · simp_all
   rcases G.eq_empty_or_nonempty with hG0 | hGn
   · rw [hG0, Set.image2_empty_right, empty _ _ rfl, empty _ _ rfl, mul_zero]
   by_cases hA : ∃ n, HasNet Q r ε F n

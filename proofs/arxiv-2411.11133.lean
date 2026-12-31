@@ -105,7 +105,7 @@ theorem claim (π : Equiv.Perm (Fin n)) (hD : DepthAtMostTwo π) {p : Fin n} (hp
     intro j hj hyp
     have hjn := j.2
     set j' : Fin n := ⟨p.1 + d, by omega⟩ with hj'
-    have hj'j : j' < j := by rw [Fin.lt_def]; simp [hj']; omega
+    have hj'j : j' < j := by grind
     have IH := ih j' rfl (fun q h1 h2 h3 => hyp q h1 (le_trans h2 hj'j.le) h3)
     have hpow : 2 ^ (n - j'.1) = 2 * 2 ^ (n - j.1) := by
       have : n - j'.1 = (n - j.1) + 1 := by simp [hj']; omega
@@ -123,12 +123,12 @@ theorem claim (π : Equiv.Perm (Fin n)) (hD : DepthAtMostTwo π) {p : Fin n} (hp
         have hqp : q < p := by
           rcases lt_trichotomy q p with h | h | h
           · exact h
-          · exact absurd (h ▸ lt_trans hlt hjp) (lt_irrefl _)
+          · grind
           · exact absurd (T_lt π hD hp hTq h) (not_lt.mpr (lt_trans hlt hjp).le)
         have := F_ge π hqp
         omega
       · rw [if_neg hc]
-        have hqj' : q ≤ j' := by rw [Fin.le_def]; rw [Fin.lt_def] at hq; simp [hj']; omega
+        have hqj' : q ≤ j' := by grind
         have := F_monotone π hqj'
         omega
     · omega
@@ -156,7 +156,7 @@ theorem sufficiency (π : Equiv.Perm (Fin n)) (hD : DepthAtMostTwo π) : IsKCoun
         · exact h
         · have := T_lt π hD hTb hTa h
           rw [ha, hb] at this
-          exact absurd hjk (not_lt.mpr this.le)
+          omega
       have := F_mono π this
       omega
     · rw [if_pos hTa, if_neg hTb]
@@ -165,7 +165,7 @@ theorem sufficiency (π : Equiv.Perm (Fin n)) (hD : DepthAtMostTwo π) : IsKCoun
         · exact h
         · have := S_lt π hTb h
           rw [ha, hb] at this
-          exact absurd hjk (not_lt.mpr this.le)
+          omega
       have := F_ge π this
       rw [if_pos ⟨hTa, hTb, by rw [ha, hb]; exact hjk⟩, hM] at this
       have hpos : 0 < 2 ^ (n - b.1) := by positivity
@@ -191,13 +191,10 @@ theorem sufficiency (π : Equiv.Perm (Fin n)) (hD : DepthAtMostTwo π) : IsKCoun
         · exact h
         · have := S_lt π hTb h
           rw [ha, hb] at this
-          exact absurd hjk (not_lt.mpr this.le)
+          omega
       have := F_mono π this
       omega
-  · intro i j
-    have := hL (π.symm i)
-    push_cast
-    split_ifs <;> omega
+  · grind
   · have hsub : (Finset.univ.image fun j => ((F π (π.symm j) : ℤ) + L +
         (if T π (π.symm j) then (M : ℤ) else 0)) - (F π (π.symm j) : ℤ)) ⊆
         ({(L : ℤ), (L : ℤ) + M} : Finset ℤ) := by
@@ -205,8 +202,8 @@ theorem sufficiency (π : Equiv.Perm (Fin n)) (hD : DepthAtMostTwo π) : IsKCoun
       simp only [Finset.mem_image, Finset.mem_univ, true_and] at hx
       obtain ⟨j, rfl⟩ := hx
       split_ifs
-      · simp only [Finset.mem_insert, Finset.mem_singleton]; right; ring
-      · simp only [Finset.mem_insert, Finset.mem_singleton]; left; ring
+      · grind
+      · simp
     exact (Finset.card_le_card hsub).trans Finset.card_le_two
 
 theorem necessity (π : Equiv.Perm (Fin n)) (h : IsKCount 2 π) : DepthAtMostTwo π := by

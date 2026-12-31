@@ -123,24 +123,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a321773.main := by
     rw [hc, hc, hc, hc]
     split_ifs <;> omega
   refine ⟨?_, hrec, ?_⟩
-  · have e : ((1 : PowerSeries ℤ) - X) ^ 2 * (1 + X) * (1 + X + X ^ 2) =
-        1 - X ^ 2 - X ^ 3 + X ^ 5 := by ring
-    have e2 : (X : PowerSeries ℤ) ^ 3 * (1 + 3 * X + 5 * X ^ 2) =
-        X ^ 3 + C (3 : ℤ) * X ^ 4 + C (5 : ℤ) * X ^ 5 := by
-      rw [map_ofNat, map_ofNat]; ring
-    rw [e, e2]
-    ext n
-    simp only [mul_add, mul_sub, mul_one, map_add, map_sub, coeff_mul_X_pow', coeff_mk,
-      coeff_X_pow, coeff_C]
-    rcases le_or_gt n 7 with h | h
-    · interval_cases n <;> simp [hc]
-    · have := hrec n h
-      split_ifs <;> omega
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|m) <;>
+      simp [← map_ofNat C, -eq_intCast, coeff_mul_X_pow', coeff_X_pow, Nat.add_assoc]
+    all_goals try solve | norm_num [hc]
+    have r := hrec (m + 8) (by omega)
+    simp at r
+    omega
   · intro n hn
     rw [hc]
-    have h6 : (n - 3) % 6 < 6 := Nat.mod_lt _ (by norm_num)
-    obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 6 ∧ n = 6 * q + r + 3 :=
-      ⟨(n - 3) / 6, (n - 3) % 6, h6, by omega⟩
-    have : (6 * q + r + 3 - 3) % 6 = r := by omega
-    rw [this]
+    generalize hr : (n - 3) % 6 = r
+    have h : r < 6 := by omega
     interval_cases r <;> simp [kk] <;> split_ifs <;> omega

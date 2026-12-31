@@ -18,7 +18,7 @@ private lemma value (n : ℕ) : a n = n + L (n - 1) := by
       fun h k h₁ h₂ => ((Nat.modEq_iff_dvd' hm.le).mpr (h k ⟨h₁, h₂⟩)).symm⟩
   apply IsLeast.csInf_eq
   constructor
-  · exact ⟨by omega, (period _ (by omega)).mpr (by simp)⟩
+  · simp_all
   · rintro m ⟨hm, h⟩
     have := Nat.le_of_dvd (Nat.sub_pos_of_lt hm) ((period m hm).mp h)
     omega
@@ -30,7 +30,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a195507.main := by
   have den : (((m + L n : ℕ) : ℚ) / m).den = m / m.gcd (L n) := by
     rw [Rat.natCast_div_eq_divInt, Rat.den_divInt]
     rw [if_neg (by exact_mod_cast Nat.succ_ne_zero n)]
-    simp only [Int.gcd, Int.natAbs_natCast, Nat.gcd_self_add_right]
+    simp
   have step : L (n + 1) = m / m.gcd (L n) * L n := by
     rw [L, ← Finset.insert_Icc_right_eq_Icc_add_one (by omega : 1 ≤ n + 1), Finset.lcm_insert]
     change m * L n / m.gcd (L n) = _

@@ -69,26 +69,26 @@ private lemma nfaPre_testBit (sym : Fin 9) (q' q : Fin 32) :
   · exact nfaPre_testBit_8 q' q
 
 private def dfaMask (s : Fin 16) : ℕ :=
-  (if s.1 < 8 then (if s.1 < 4 then (if s.1 < 2 then (if s.1 < 1 then 302252033 else 0) else (if s.1 < 3 then 1207977984 else 536870944)) else (if s.1 < 6 then (if s.1 < 5 then 8388608 else 32768) else (if s.1 < 7 then 2147516544 else 2155872256))) else (if s.1 < 12 then (if s.1 < 10 then (if s.1 < 9 then 1207959552 else 545259552) else (if s.1 < 11 then 536870912 else 2147516416)) else (if s.1 < 14 then (if s.1 < 13 then 2147483648 else 2155905152) else (if s.1 < 15 then 2147483776 else 2155872384))))
+  ([302252033, 0, 1207977984, 536870944, 8388608, 32768, 2147516544, 2155872256, 1207959552, 545259552, 536870912, 2147516416, 2147483648, 2155905152, 2147483776, 2155872384] : List ℕ).getD s.1 0
 
 private def dfaTransVal (s : Fin 16) (sym : Fin 9) : ℕ :=
   match s.1 with
-  | 0 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 2) else (if sym.1 < 3 then 1 else 3)) else (if sym.1 < 6 then (if sym.1 < 5 then 0 else 1) else (if sym.1 < 7 then 4 else (if sym.1 < 8 then 1 else 1))))
-  | 1 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 1 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 1 else 1) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
-  | 2 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 5 else 1) else (if sym.1 < 3 then 1 else 6)) else (if sym.1 < 6 then (if sym.1 < 5 then 2 else 1) else (if sym.1 < 7 then 7 else (if sym.1 < 8 then 8 else 1))))
-  | 3 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 1 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 9 else 10) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
-  | 4 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 11 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 4 else 1) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
-  | 5 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 1 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 5 else 1) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 12 else 1))))
-  | 6 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 1 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 13 else 11) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 12 else 1))))
-  | 7 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 11 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 7 else 1) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
-  | 8 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 5 else 1) else (if sym.1 < 3 then 1 else 14)) else (if sym.1 < 6 then (if sym.1 < 5 then 8 else 1) else (if sym.1 < 7 then 4 else (if sym.1 < 8 then 1 else 1))))
-  | 9 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 11 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 9 else 10) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
-  | 10 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 1 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 10 else 1) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
-  | 11 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 1 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 11 else 1) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 12 else 1))))
-  | 12 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 1 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 12 else 1) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
-  | 13 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 11 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 13 else 11) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 12 else 1))))
-  | 14 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 1 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 15 else 11) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
-  | 15 => (if sym.1 < 4 then (if sym.1 < 2 then (if sym.1 < 1 then 1 else 1) else (if sym.1 < 3 then 11 else 1)) else (if sym.1 < 6 then (if sym.1 < 5 then 15 else 11) else (if sym.1 < 7 then 1 else (if sym.1 < 8 then 1 else 1))))
+  | 0 => ([1, 2, 1, 3, 0, 1, 4, 1, 1] : List ℕ).getD sym.1 0
+  | 1 => 1
+  | 2 => ([5, 1, 1, 6, 2, 1, 7, 8, 1] : List ℕ).getD sym.1 0
+  | 3 => ([1, 1, 1, 1, 9, 10, 1, 1, 1] : List ℕ).getD sym.1 0
+  | 4 => ([1, 1, 11, 1, 4, 1, 1, 1, 1] : List ℕ).getD sym.1 0
+  | 5 => ([1, 1, 1, 1, 5, 1, 1, 12, 1] : List ℕ).getD sym.1 0
+  | 6 => ([1, 1, 1, 1, 13, 11, 1, 12, 1] : List ℕ).getD sym.1 0
+  | 7 => ([1, 1, 11, 1, 7, 1, 1, 1, 1] : List ℕ).getD sym.1 0
+  | 8 => ([5, 1, 1, 14, 8, 1, 4, 1, 1] : List ℕ).getD sym.1 0
+  | 9 => ([1, 1, 11, 1, 9, 10, 1, 1, 1] : List ℕ).getD sym.1 0
+  | 10 => ([1, 1, 1, 1, 10, 1, 1, 1, 1] : List ℕ).getD sym.1 0
+  | 11 => ([1, 1, 1, 1, 11, 1, 1, 12, 1] : List ℕ).getD sym.1 0
+  | 12 => ([1, 1, 1, 1, 12, 1, 1, 1, 1] : List ℕ).getD sym.1 0
+  | 13 => ([1, 1, 11, 1, 13, 11, 1, 12, 1] : List ℕ).getD sym.1 0
+  | 14 => ([1, 1, 1, 1, 15, 11, 1, 1, 1] : List ℕ).getD sym.1 0
+  | 15 => ([1, 1, 11, 1, 15, 11, 1, 1, 1] : List ℕ).getD sym.1 0
   | _ => 0
 
 private lemma dfaTransVal_lt : ∀ s : Fin 16, ∀ sym : Fin 9, dfaTransVal s sym < 16 := by decide

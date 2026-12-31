@@ -70,17 +70,16 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a307684.main := by
     simp at hr; rw [F, show (n-r)%6 = ((n-18)%6+18-r)%6 by omega,
       show (n-r)/6 = (n-18)/6 + ((n-18)%6+18-r)/6 by omega, Nat.cast_add]
   refine ⟨?_, fun n hn => ?_⟩
-  · rw [show ((1:ℚ⟦X⟧)-X)^6*(1+X)^3*(1+X+X^2)^4 = ∑ r ∈ range 18, C (c r)*X^r by
-        simp [c, sum_range_succ, map_ofNat]; ring,
-      show (X:ℚ⟦X⟧)^3*(1+3*X+7*X^2+15*X^3+23*X^4+21*X^5+18*X^6+14*X^7+6*X^8) =
-        ∑ r ∈ range 12, C ([0,0,0,1,3,7,15,23,21,18,14,6].getD r 0)*X^r by
-        simp [sum_range_succ, map_ofNat]; ring]
-    ext n
-    simp only [mul_sum, map_sum, mul_left_comm _ (C _), coeff_C_mul, coeff_mul_X_pow', coeff_mk]
-    by_cases h : 17 < n
-    · have := hrec n h; rw [W] at this; convert this using 1
-      · exact sum_congr rfl fun r hr => by simp at hr; simp [show r ≤ n by omega]
-      · exact sum_eq_zero fun r hr => by simp at hr; simp [coeff_C, show n - r ≠ 0 by omega]
-    · interval_cases n <;> simp [sum_range_succ, c, F, G] <;> norm_num [P, Q, B]
+  · ring_nf
+    ext (_ | n) <;>
+      simp [← map_ofNat (C : ℚ →+* _), coeff_mul_X_pow', coeff_X]
+    · norm_num [a]
+    by_cases h : 17 < n + 1
+    · have e := hrec (n + 1) h
+      simp [W, sum_range_succ, c] at e
+      simp (disch := omega) [if_pos, if_neg]
+      linarith
+    · have : n ≤ 16 := by omega
+      interval_cases n <;> decide +kernel
   · have := hrec n hn; simp [W, sum_range_succ, c] at this
     apply Int.cast_injective (α := ℚ); push_cast; linarith

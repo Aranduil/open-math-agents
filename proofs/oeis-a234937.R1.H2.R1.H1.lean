@@ -1,516 +1,402 @@
 import OMAReductions.R_oeis_a234937_R1_H2_R1
-import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
-import Mathlib.NumberTheory.ModularForms.LevelOne.GradedRing
+
+-- Step oeis-a234937.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a234937.R1.H2.R1
+-- Credit: @Cameron-Lyons
+-- Credit: @ordinarybob (earlier proof, https://lefttosolve.com/r/171751)
+-- The earlier proof uses the cube of E₄. This version uses the square of E₆.
+-- H1 := ∀ p : ℕ, p.Prime → (691 : ℤ) ∣ tau p - (1 + (p : ℤ) ^ 11)
 
 /-!
-# Proof of `oeis-a234937.R1.H2.R1.H1`
+Ramanujan's congruence at primes: `tau p ≡ 1 + p ^ 11 (mod 691)`.
 
-Proves Ramanujan's congruence `(691 : ℤ) ∣ tau p - (1 + (p : ℤ) ^ 11)` for every prime `p`.
+`E₁₂ - E₆ ^ 2` is a level-one cusp form of weight 12, hence a multiple `c • Δ` of the discriminant.
+Its q-expansion is `(65520 / 691) ∑ σ₁₁(n) qⁿ - (E₆ ^ 2 - 1)` and `E₆` has integral coefficients,
+so comparing the coefficients of `q` and of `qⁿ` gives the integral identity
+`762048 τ(n) = 65520 σ₁₁(n) - 691 [qⁿ] (E₆ ^ 2)`. As `762048 = 65520 + 691 * 1008` and
+`gcd(691, 65520) = 1`, this yields `691 ∣ τ(n) - σ₁₁(n)`, and `σ₁₁(p) = 1 + p ^ 11`.
 
-1. Using `ModularForm.LevelOne.DimensionFormula`, the weight-12 modular form `E₁₂ - E₄³` has
-   vanishing constant term, hence is a cusp form and a scalar multiple of `CuspForm.discriminant`.
-   Matching the `q¹` coefficient gives `E₁₂ - E₄³ = (-432000 / 691) • Δ`.
-2. Splitting the infinite product `cuspFunction 1 Δ q = q * ∏' i, (1 - q^(i+1))^24` at `m` and
-   bounding the tail `∏' j, (1 - q^(m+1+j))^24 - 1 = O(‖q‖^(m+1))` shows that the `m`-th
-   `q`-expansion coefficient of `Δ` equals `OMA.S_oeis_a234937.tau m`.
-3. Comparing coefficients at `m = p`, using integrality of the `q`-expansion of `E₄³` and
-   `gcd(65520, 691) = 1`, yields `(691 : ℤ) ∣ tau p - (1 + p^11)`.
+Part 1 (the q-expansion coefficients of `Δ` are the values of `tau`) is taken from the accepted
+proof of oeis-a234937.R1.H1 by @chenyangsu.
 -/
 
 namespace OMA.P_oeis_a234937_R1_H2_R1_H1
 
-open UpperHalfPlane ModularForm ModularFormClass MatrixGroups EisensteinSeries
-open PowerSeries Polynomial Filter Topology ArithmeticFunction
+open Complex ModularForm SlashInvariantForm MatrixGroups Filter Polynomial Function
+open UpperHalfPlane hiding I
 open OMA.S_oeis_a234937
+open scoped Real Topology ModularForm Manifold
+open UpperHalfPlane renaming qExpansion → qEx
+open PowerSeries renaming coeff_map → cMap
+open Metric renaming mem_ball_self → mBall
 
-private noncomputable abbrev Delta := ModularForm.discriminant
+open ModularForm renaming discriminant → Δm
+open Polynomial renaming X → Xp
+open PowerSeries renaming coeff_mul → cMul, X → Xs
+open Finset renaming range → fr
+open Finset.Nat renaming sum_antidiagonal_eq_sum_range_succ_mk → sumAD
 
-private noncomputable def E12 : ModularForm 𝒮ℒ 12 :=
-  ModularForm.E (by decide : 3 ≤ 12)
 
-private noncomputable def E12SubE4Cube : ModularForm 𝒮ℒ 12 :=
-  E12 - ModularForm.mcast (by decide) (E₄.pow 3)
+/-! Part 1: Identifying the q-expansion of Δ with Ramanujan's tau function -/
 
-private lemma E12SubE4Cube_qExpansion :
-    qExpansion 1 E12SubE4Cube = qExpansion 1 E12 - (qExpansion 1 E₄) ^ 3 := by
-  simp only [E12SubE4Cube, FunLike.coe_sub, coe_mcast,
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/247dc3fffbc6f5d5f05db0c86882783fb00a8766/proofs/oeis-a234937.R1.H1.lean#L15-L262 (via LTS Wiki)
+
+noncomputable def taylorSeries (f : ℂ → ℂ) : PowerSeries ℂ :=
+  PowerSeries.mk λ k ↦ ((k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0)
+
+lemma taylorSeries_coeff (f : ℂ → ℂ) (k : ℕ) :
+    (taylorSeries f).coeff k = (k.factorial : ℂ)⁻¹ * iteratedDeriv k f 0 := by
+  simp [taylorSeries]
+
+lemma taylorSeries_congr {f g : ℂ → ℂ} (h : f =ᶠ[𝓝 0] g) :
+    taylorSeries f = taylorSeries g := by
+  ext k
+  rw [taylorSeries_coeff, taylorSeries_coeff, (h.iteratedDeriv k).eq_of_nhds]
+
+lemma taylorSeries_mul {f g : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (hg : AnalyticAt ℂ g 0) :
+    taylorSeries (f * g) = taylorSeries f * taylorSeries g := by
+  ext m
+  simp only [taylorSeries_coeff, iteratedDeriv_mul hf.contDiffAt hg.contDiffAt, Finset.mul_sum,
+    cMul, sumAD, Nat.succ_eq_add_one]
+  refine Finset.sum_congr rfl λ i hi ↦ ?_
+  rw [Nat.cast_choose ℂ (Nat.le_of_lt_succ (Finset.mem_range.mp hi))]
+  field_simp [Nat.factorial_ne_zero]
+
+lemma taylorSeries_one : taylorSeries (1 : ℂ → ℂ) = 1 := by
+  ext m
+  cases m with
+  | zero => simp [taylorSeries_coeff]
+  | succ m =>
+    have h1 : iteratedDeriv (m + 1) (1 : ℂ → ℂ) 0 = 0 := by
+      rw [iteratedDeriv_succ']
+      have h0 : deriv (1 : ℂ → ℂ) = 0 := by
+        ext z
+        exact deriv_const z (1 : ℂ)
+      rw [h0, iteratedDeriv_const_zero]
+    simp [taylorSeries_coeff, h1]
+
+lemma taylorSeries_pow {f : ℂ → ℂ} (hf : AnalyticAt ℂ f 0) (n : ℕ) :
+    taylorSeries (λ q ↦ f q ^ n) = taylorSeries f ^ n := by
+  induction n with
+  | zero =>
+    simp only [pow_zero]
+    exact taylorSeries_one
+  | succ n ih =>
+    have hpow : AnalyticAt ℂ (λ q ↦ f q ^ n) 0 := hf.pow n
+    have hmul : (λ q ↦ f q ^ (n + 1)) = (λ q ↦ f q ^ n) * f := by
+      ext q; simp [pow_succ]
+    rw [hmul, taylorSeries_mul hpow hf, ih, pow_succ]
+
+lemma taylorSeries_id : taylorSeries (λ q : ℂ ↦ q) = Xs := by
+  ext m
+  match m with
+  | 0 => simp [taylorSeries_coeff]
+  | 1 =>
+    simp [taylorSeries_coeff, iteratedDeriv_succ, deriv_id'']
+  | n + 2 =>
+    have h1 : deriv (λ q : ℂ ↦ q) = λ _ ↦ (1 : ℂ) := by
+      ext z; exact deriv_id z
+    have h2 : deriv (λ _ : ℂ ↦ (1 : ℂ)) = 0 := by
+      ext z; exact deriv_const z (1 : ℂ)
+    have h3 : iteratedDeriv (n + 2) (λ q : ℂ ↦ q) 0 = 0 := by
+      rw [iteratedDeriv_succ', h1, iteratedDeriv_succ', h2, iteratedDeriv_const_zero]
+    simp [taylorSeries_coeff, h3, PowerSeries.coeff_X]
+
+lemma iteratedDeriv_pow_zero (k n : ℕ) :
+    iteratedDeriv k (λ q : ℂ ↦ q ^ n) 0 = if k = n then (n.factorial : ℂ) else 0 := by
+  induction k generalizing n with
+  | zero =>
+    cases n with
+    | zero => simp
+    | succ n => simp
+  | succ k ih =>
+    rw [iteratedDeriv_succ']
+    cases n with
+    | zero =>
+      have h0 : deriv (λ _ : ℂ ↦ (1 : ℂ)) = 0 := by
+        ext z; exact deriv_const z (1 : ℂ)
+      simp [h0, iteratedDeriv_const_zero]
+    | succ n =>
+      have hd : deriv (λ q : ℂ ↦ q ^ (n + 1)) = λ q ↦ ((n + 1 : ℕ) : ℂ) * q ^ n := by
+        ext z
+        simp [(hasDerivAt_pow (n + 1) z).deriv]
+      rw [hd, iteratedDeriv_const_mul_field, ih n]
+      split_ifs with h1 h2 h2
+      · rw [Nat.factorial_succ, Nat.cast_mul]
+      · omega
+      · omega
+      · simp
+
+lemma taylorSeries_poly_eval (P : ℂ[X]) (k : ℕ) :
+    (taylorSeries (λ q : ℂ ↦ P.eval q)).coeff k = P.coeff k := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    have hfun : (λ z : ℂ ↦ (p + q).eval z) = (λ z ↦ p.eval z) + (λ z ↦ q.eval z) := by
+      ext z; simp
+    rw [taylorSeries_coeff, hfun,
+      iteratedDeriv_add (p.differentiable.contDiff.contDiffAt) (q.differentiable.contDiff.contDiffAt),
+      mul_add, Polynomial.coeff_add]
+    rw [← taylorSeries_coeff, ← taylorSeries_coeff, hp, hq]
+  | monomial n a =>
+    have hfun : (λ z : ℂ ↦ (Polynomial.monomial n a).eval z) = λ z ↦ a * z ^ n := by
+      ext z; simp [Polynomial.eval_monomial]
+    rw [taylorSeries_coeff, hfun, iteratedDeriv_const_mul_field, iteratedDeriv_pow_zero,
+      Polynomial.coeff_monomial]
+    split_ifs with h1 h2 h2
+    · subst h1
+      have hne : (k.factorial : ℂ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero k)
+      field_simp [hne]
+    · omega
+    · omega
+    · simp
+
+lemma tendstoLocallyUniformlyOn_iteratedDeriv {ι : Type*} {φ : Filter ι}
+    {F : ι → ℂ → ℂ} {f : ℂ → ℂ} {U : Set ℂ} (hU : IsOpen U)
+    (hF : TendstoLocallyUniformlyOn F f φ U)
+    (hF_diff : ∀ᶠ i in φ, DifferentiableOn ℂ (F i) U) :
+    ∀ k : ℕ, TendstoLocallyUniformlyOn (λ i ↦ iteratedDeriv k (F i)) (iteratedDeriv k f) φ U := by
+  intro k
+  induction k with
+  | zero =>
+    simpa [iteratedDeriv_zero] using hF
+  | succ k ih =>
+    have hdiff_k : ∀ᶠ i in φ, DifferentiableOn ℂ (iteratedDeriv k (F i)) U := by
+      filter_upwards [hF_diff] with i hi
+      clear ih hF hF_diff
+      induction k with
+      | zero => simpa [iteratedDeriv_zero] using hi
+      | succ j ihj =>
+        rw [iteratedDeriv_succ]
+        exact ihj.deriv hU
+    simpa only [Function.comp_def, iteratedDeriv_succ] using ih.deriv hdiff_k hU
+
+lemma coeff_mul_one_sub_X_pow_of_lt (P : ℂ[X]) {d k : ℕ} (hk : k < d) :
+    (P * (1 - Xp ^ d)).coeff k = P.coeff k := by
+  rw [mul_sub, mul_one, Polynomial.coeff_sub, Polynomial.coeff_mul_X_pow']
+  simp [Nat.not_le.mpr hk]
+
+lemma coeff_mul_prod_one_sub_X_pow (P : ℂ[X]) (t : Finset ℕ) (k : ℕ)
+    (ht : ∀ i ∈ t, k < i + 1) :
+    (P * ∏ i ∈ t, (1 - Xp ^ (i + 1))).coeff k = P.coeff k := by
+  induction t using Finset.induction_on generalizing P with
+  | empty => simp
+  | @insert a s ha ih =>
+    rw [Finset.prod_insert ha, ← mul_assoc, ih _ (λ i hi ↦ ht i (Finset.mem_insert_of_mem hi))]
+    exact coeff_mul_one_sub_X_pow_of_lt P (ht a (Finset.mem_insert_self a s))
+
+lemma powerSeries_mul_coeff_congr {A B C D : PowerSeries ℂ} {n : ℕ}
+    (hAB : ∀ k ≤ n, A.coeff k = B.coeff k) (hCD : ∀ k ≤ n, C.coeff k = D.coeff k) :
+    ∀ k ≤ n, (A * C).coeff k = (B * D).coeff k := by
+  intro k hk
+  simp only [cMul, sumAD]
+  refine Finset.sum_congr rfl λ i hi ↦ ?_
+  have hi' : i ≤ k := Nat.le_of_lt_succ (Finset.mem_range.mp hi)
+  rw [hAB i (by omega), hCD (k - i) (by omega)]
+
+lemma powerSeries_pow_coeff_congr {A B : PowerSeries ℂ} {n : ℕ}
+    (hAB : ∀ k ≤ n, A.coeff k = B.coeff k) (r : ℕ) :
+    ∀ k ≤ n, (A ^ r).coeff k = (B ^ r).coeff k := by
+  induction r with
+  | zero =>
+    intro k _; simp
+  | succ r ih =>
+    simpa only [pow_succ] using powerSeries_mul_coeff_congr ih hAB
+
+lemma taylorSeries_euler_coeff (m k : ℕ) (hk : k ≤ m) :
+    (taylorSeries (λ q : ℂ ↦ ∏' i, (1 - q ^ (i + 1)))).coeff k =
+      (∏ i ∈ fr m, (1 - Xp ^ (i + 1) : ℂ[X])).coeff k := by
+  have hprod := ModularForm.multipliableLocallyUniformlyOn_one_sub_pow.hasProdLocallyUniformlyOn
+  rw [hasProdLocallyUniformlyOn_iff_tendstoLocallyUniformlyOn] at hprod
+  have hdiff : ∀ᶠ s : Finset ℕ in atTop,
+      DifferentiableOn ℂ (λ q : ℂ ↦ ∏ i ∈ s, (1 - q ^ (i + 1))) (Metric.ball 0 1) :=
+    Eventually.of_forall λ s ↦ by
+      simpa [Finset.prod_fn] using
+        DifferentiableOn.finsetProd (λ i _ ↦ by fun_prop)
+  have hlim_k := (tendstoLocallyUniformlyOn_iteratedDeriv Metric.isOpen_ball hprod hdiff k).tendsto_at
+    (mBall zero_lt_one)
+  have hlim_coeff : Tendsto
+      (λ s : Finset ℕ ↦ (k.factorial : ℂ)⁻¹ *
+        iteratedDeriv k (λ q : ℂ ↦ ∏ i ∈ s, (1 - q ^ (i + 1))) 0)
+      atTop
+      (𝓝 ((taylorSeries (λ q : ℂ ↦ ∏' i, (1 - q ^ (i + 1)))).coeff k)) := by
+    rw [taylorSeries_coeff]
+    exact hlim_k.const_mul _
+  have hev : ∀ᶠ s : Finset ℕ in atTop,
+      (k.factorial : ℂ)⁻¹ * iteratedDeriv k (λ q : ℂ ↦ ∏ i ∈ s, (1 - q ^ (i + 1))) 0 =
+        (∏ i ∈ fr m, (1 - Xp ^ (i + 1) : ℂ[X])).coeff k := by
+    filter_upwards [Filter.eventually_ge_atTop (fr m)] with s hs
+    have heval : (λ q : ℂ ↦ ∏ i ∈ s, (1 - q ^ (i + 1))) =
+        λ q : ℂ ↦ (∏ i ∈ s, (1 - Xp ^ (i + 1) : ℂ[X])).eval q := by
+      ext q
+      simp [Polynomial.eval_prod]
+    rw [heval, ← taylorSeries_coeff, taylorSeries_poly_eval]
+    have hsplit : ∏ i ∈ s, (1 - Xp ^ (i + 1) : ℂ[X]) =
+        (∏ i ∈ fr m, (1 - Xp ^ (i + 1) : ℂ[X])) *
+          ∏ i ∈ s \ fr m, (1 - Xp ^ (i + 1) : ℂ[X]) := by
+      rw [← Finset.prod_union disjoint_sdiff_self_right, Finset.union_sdiff_of_subset hs]
+    rw [hsplit]
+    refine coeff_mul_prod_one_sub_X_pow _ _ k λ i hi ↦ ?_
+    have hnot : i ∉ fr m := (Finset.mem_sdiff.mp hi).2
+    rw [Finset.mem_range] at hnot
+    omega
+  exact tendsto_nhds_unique hlim_coeff (tendsto_const_nhds.congr' (hev.mono λ s hs ↦ hs.symm))
+
+lemma discriminant_qExpansion_coeff_eq_tau (m : ℕ) (hm : 1 ≤ m) :
+    (qEx 1 Δm).coeff m = (tau m : ℂ) := by
+  let g : ℂ → ℂ := λ q ↦ ∏' i, (1 - q ^ (i + 1))
+  have hg_an : AnalyticAt ℂ g 0 :=
+    ModularForm.differentiableOn_tprod_one_sub_pow.analyticAt
+      (Metric.isOpen_ball.mem_nhds (mBall zero_lt_one))
+  have heq : cuspFunction 1 Δm =ᶠ[𝓝 0] (λ q ↦ q * g q ^ 24) := by
+    filter_upwards [Metric.isOpen_ball.mem_nhds (mBall zero_lt_one)] with q hq
+    rw [ModularForm.discriminant_cuspFunction_eqOn hq]
+    dsimp only [g]
+    congr 1
+    exact (ModularForm.multipliable_one_sub_pow (by simpa using hq)).tprod_pow 24
+  have hqexp : qEx 1 Δm = Xs * (taylorSeries g) ^ 24 := by
+    have h1 : qEx 1 Δm =
+        taylorSeries (cuspFunction 1 Δm) := by
+      ext k; simp [qExpansion_coeff, taylorSeries_coeff]
+    rw [h1, taylorSeries_congr heq]
+    have hmul : (λ q ↦ q * g q ^ 24) = (λ q : ℂ ↦ q) * (λ q ↦ g q ^ 24) := rfl
+    have hid : AnalyticAt ℂ (λ q : ℂ ↦ q) 0 := analyticAt_id
+    have hg24 : AnalyticAt ℂ (λ q ↦ g q ^ 24) 0 := hg_an.pow 24
+    rw [hmul, taylorSeries_mul hid hg24, taylorSeries_id, taylorSeries_pow hg_an]
+  rw [hqexp]
+  obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+  rw [PowerSeries.coeff_succ_X_mul]
+  let Pm : ℂ[X] := ∏ i ∈ fr (n + 1), (1 - Xp ^ (i + 1) : ℂ[X])
+  have hmatch : ∀ k ≤ n, (taylorSeries g).coeff k = ((Pm : PowerSeries ℂ)).coeff k := by
+    intro k hk
+    rw [Polynomial.coeff_coe]
+    exact taylorSeries_euler_coeff (n + 1) k (by omega)
+  have hpow := powerSeries_pow_coeff_congr hmatch 24 n le_rfl
+  rw [hpow, ← Polynomial.coe_pow, Polynomial.coeff_coe]
+  have hPm_pow : Pm ^ 24 =
+      Polynomial.map (Int.castRingHom ℂ) (∏ k ∈ Finset.Icc 1 (n + 1), (1 - Xp ^ k : ℤ[X]) ^ 24) := by
+    simp only [Pm, Finset.prod_pow, Polynomial.map_prod, Polynomial.map_pow, Polynomial.map_sub,
+      Polynomial.map_one, Polynomial.map_X]
+    congr 1
+    refine Finset.prod_bij (λ i _ ↦ i + 1) ?_ ?_ ?_ ?_
+    · intro i hi
+      rw [Finset.mem_range] at hi
+      rw [Finset.mem_Icc]
+      omega
+    · intro i₁ _ i₂ _ h; omega
+    · intro k hk
+      rw [Finset.mem_Icc] at hk
+      exact ⟨k - 1, Finset.mem_range.mpr (by omega), by omega⟩
+    · intro i _; rfl
+  rw [hPm_pow, Polynomial.coeff_map, Int.coe_castRingHom]
+  simp [tau]
+
+/-! Part 2: Ramanujan's congruence modulo 691 -/
+
+open EisensteinSeries
+open scoped ArithmeticFunction.sigma
+
+lemma bernoulli_twelve : _root_.bernoulli 12 = -691 / 2730 := by decide +kernel
+
+lemma bernoulli_six : _root_.bernoulli 6 = 1 / 42 := by decide +kernel
+
+/-- The normalised Eisenstein series of weight 12. -/
+noncomputable def E12 : ModularForm 𝒮ℒ 12 := E (by norm_num : 3 ≤ 12)
+
+/-- The form `E₁₂ - E₆ ^ 2` of weight 12; its constant term vanishes. -/
+noncomputable def ramForm : ModularForm 𝒮ℒ 12 :=
+  E12 - ModularForm.mcast (by decide) (E₆.pow 2)
+
+lemma ramForm_qExpansion :
+    qEx 1 ramForm = qEx 1 E12 - qEx 1 E₆ ^ 2 := by
+  simp only [ramForm, FunLike.coe_sub, coe_mcast,
     ModularForm.qExpansion_sub one_pos one_mem_strictPeriods_SL,
     ModularForm.qExpansion_pow one_pos one_mem_strictPeriods_SL]
 
-private lemma bernoulli_four : _root_.bernoulli 4 = -1 / 30 := by
-  decide +kernel
+lemma E12_coeff (m : ℕ) (hm : m ≠ 0) :
+    (qEx 1 E12).coeff m = (65520 / 691 : ℂ) * (σ 11 m : ℂ) := by
+  have h := E_qExpansion_coeff (k := 12) (by norm_num) ⟨6, rfl⟩ m
+  rw [if_neg hm, bernoulli_twelve] at h
+  refine h.trans ?_
+  first | (norm_num; done) | (norm_num; ring) | (push_cast; ring)
 
-private lemma bernoulli_twelve : _root_.bernoulli 12 = -691 / 2730 := by
-  decide +kernel
+lemma E12_coeff_zero : (qEx 1 E12).coeff 0 = 1 :=
+  E_qExpansion_coeff_zero (k := 12) (by norm_num) ⟨6, rfl⟩
 
-private lemma E12_qExpansion_coeff (m : ℕ) (hm : 1 ≤ m) :
-    (qExpansion 1 E12).coeff m = (65520 / 691 : ℂ) * (ArithmeticFunction.sigma 11 m : ℂ) := by
-  have h := EisensteinSeries.E_qExpansion_coeff (by decide : 3 ≤ 12) ⟨6, rfl⟩ m
-  have hm0 : m ≠ 0 := by omega
-  change (qExpansion 1 E12).coeff m = _ at h
-  rw [h, if_neg hm0, bernoulli_twelve]
-  norm_num
+/-- The integral power series `1 - 504 ∑ σ₅(n) qⁿ`. -/
+noncomputable def P6 : PowerSeries ℤ :=
+  PowerSeries.mk λ m ↦ if m = 0 then 1 else -504 * (σ 5 m : ℤ)
 
-private lemma E4_qExpansion_coeff (m : ℕ) :
-    (qExpansion 1 E₄).coeff m =
-      ((if m = 0 then (1 : ℤ) else 240 * (ArithmeticFunction.sigma 3 m : ℤ)) : ℂ) := by
-  have h := EisensteinSeries.E_qExpansion_coeff (by decide : 3 ≤ 4) ⟨2, rfl⟩ m
-  change (qExpansion 1 E₄).coeff m = _ at h
-  rw [h, bernoulli_four]
-  split_ifs
-  · norm_num
-  · norm_num
+lemma E6_qExpansion : qEx 1 E₆ = PowerSeries.map (Int.castRingHom ℂ) P6 := by
+  ext m
+  have h := E_qExpansion_coeff (k := 6) (by norm_num) ⟨3, rfl⟩ m
+  rw [bernoulli_six] at h
+  rw [cMap, P6, PowerSeries.coeff_mk]
+  refine h.trans ?_
+  by_cases hm : m = 0
+  · simp [hm]
+  · simp only [if_neg hm]
+    first | (norm_num; done) | (norm_num; ring) | (push_cast; ring)
 
-private lemma E4_cube_coeff_int (m : ℕ) :
-    ∃ z : ℤ, ((qExpansion 1 E₄) ^ 3).coeff m = (z : ℂ) := by
-  let E4Z : PowerSeries ℤ :=
-    PowerSeries.mk fun k => if k = 0 then (1 : ℤ) else 240 * (ArithmeticFunction.sigma 3 k : ℤ)
-  have hmap : qExpansion 1 E₄ = PowerSeries.map (Int.castRingHom ℂ) E4Z := by
-    ext k
-    rw [PowerSeries.coeff_map, PowerSeries.coeff_mk, E4_qExpansion_coeff]
-    split_ifs <;> simp
-  refine ⟨(E4Z ^ 3).coeff m, ?_⟩
-  rw [hmap, ← map_pow, PowerSeries.coeff_map]
+lemma P6_sq_coeff_zero : (P6 ^ 2).coeff 0 = 1 := by
+  simp [P6, pow_two, cMul]
+
+lemma P6_sq_coeff_one : (P6 ^ 2).coeff 1 = -1008 := by
+  simp [P6, pow_two, cMul, Finset.Nat.antidiagonal_succ]
+
+lemma ramForm_coeff (m : ℕ) (hm : m ≠ 0) :
+    (qEx 1 ramForm).coeff m =
+      (65520 / 691 : ℂ) * (σ 11 m : ℂ) - (((P6 ^ 2).coeff m : ℤ) : ℂ) := by
+  rw [ramForm_qExpansion, map_sub, E12_coeff m hm, E6_qExpansion, ← map_pow, cMap]
   rfl
 
-private lemma E12SubE4Cube_isCuspForm : IsCuspForm E12SubE4Cube := by
-  rw [isCuspForm_iff_coeffZero_eq_zero, E12SubE4Cube_qExpansion, map_sub,
-    show (qExpansion 1 E₄) ^ 3 = qExpansion 1 E₄ * qExpansion 1 E₄ * qExpansion 1 E₄ by ring]
-  simp [PowerSeries.coeff_mul, -PowerSeries.coeff_zero_eq_constantCoeff,
-    E_qExpansion_coeff_zero (by decide : 3 ≤ 12) ⟨6, rfl⟩,
-    E_qExpansion_coeff_zero (by decide : 3 ≤ 4) ⟨2, rfl⟩, E12]
+lemma ramForm_coeff_zero : (qEx 1 ramForm).coeff 0 = 0 := by
+  rw [ramForm_qExpansion, map_sub, E12_coeff_zero, E6_qExpansion, ← map_pow,
+    cMap, P6_sq_coeff_zero]
+  simp
 
-private lemma E12SubE4Cube_qExpansion_coeff_one :
-    (qExpansion 1 E12SubE4Cube).coeff 1 = -432000 / 691 := by
-  rw [E12SubE4Cube_qExpansion, map_sub, E12_qExpansion_coeff 1 le_rfl,
-    show (qExpansion 1 E₄) ^ 3 = qExpansion 1 E₄ * qExpansion 1 E₄ * qExpansion 1 E₄ by ring]
-  norm_num [PowerSeries.coeff_mul, Finset.Nat.antidiagonal_succ, E₄_qExpansion_coeff_one,
-    E_qExpansion_coeff_zero (by decide : 3 ≤ 4) ⟨2, rfl⟩]
-
-private lemma E12_sub_E4Cube_eq_smul_discriminant (m : ℕ) (hm : 1 ≤ m) :
-    (65520 / 691 : ℂ) * (ArithmeticFunction.sigma 11 m : ℂ) - ((qExpansion 1 E₄) ^ 3).coeff m =
-      (-432000 / 691 : ℂ) * (qExpansion 1 Delta).coeff m := by
-  obtain ⟨g, hg⟩ := E12SubE4Cube_isCuspForm
-  obtain ⟨c, hc⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve g
-  have hgE : (g : ℍ → ℂ) = E12SubE4Cube := congrArg DFunLike.coe hg
-  have hcΔ : (c • CuspForm.discriminant : ℍ → ℂ) = g := congrArg DFunLike.coe hc
-  have hq : qExpansion 1 E12SubE4Cube = c • qExpansion 1 Delta := by
+/-- The integral identity behind Ramanujan's congruence:
+`762048 τ(n) = 65520 σ₁₁(n) - 691 [qⁿ] (E₆ ^ 2)`. -/
+lemma tau_sigma_identity (n : ℕ) (hn : 1 ≤ n) :
+    (762048 : ℤ) * tau n = 65520 * (σ 11 n : ℤ) - 691 * (P6 ^ 2).coeff n := by
+  obtain ⟨c, hc⟩ := CuspForm.exists_smul_discriminant_of_weight_eq_twelve
+    (toCuspForm ramForm ramForm_coeff_zero)
+  have hq : ∀ m : ℕ, c * (qEx 1 Δm).coeff m =
+      (qEx 1 ramForm).coeff m := by
+    intro m
     have hsmul := ModularForm.qExpansion_smul one_pos one_mem_strictPeriods_SL c
       CuspForm.discriminant
-    rw [hcΔ, hgE] at hsmul
-    exact hsmul
-  have hc_eq : c = -432000 / 691 := by
-    have h1 := congrArg (fun f => f.coeff 1) hq
-    rw [E12SubE4Cube_qExpansion_coeff_one, PowerSeries.coeff_smul, smul_eq_mul,
-      discriminant_qExpansion_coeff_one, mul_one] at h1
-    exact h1.symm
-  have hm_eq := congrArg (fun f => f.coeff m) hq
-  rw [E12SubE4Cube_qExpansion, map_sub, E12_qExpansion_coeff m hm,
-    PowerSeries.coeff_smul, smul_eq_mul, hc_eq] at hm_eq
-  exact hm_eq
-
--- ### Part 2: Identification of `(qExpansion 1 Δ).coeff m` with `tau m`
-
-private lemma norm_finset_prod_one_add_sub_one_le (s : Finset ℕ) (a : ℕ → ℂ) :
-    ‖(∏ j ∈ s, (1 + a j)) - 1‖ ≤ (∏ j ∈ s, (1 + ‖a j‖)) - 1 := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert i s hi ih =>
-    rw [Finset.prod_insert hi, Finset.prod_insert hi]
-    set P : ℂ := ∏ j ∈ s, (1 + a j)
-    set Q : ℝ := ∏ j ∈ s, (1 + ‖a j‖)
-    have hrewrite : (1 + a i) * P - 1 = (P - 1) + a i * (P - 1) + a i := by ring
-    rw [hrewrite]
-    have htri : ‖(P - 1) + a i * (P - 1) + a i‖ ≤
-        ‖P - 1‖ + ‖a i‖ * ‖P - 1‖ + ‖a i‖ := by
-      calc ‖(P - 1) + a i * (P - 1) + a i‖
-          ≤ ‖(P - 1) + a i * (P - 1)‖ + ‖a i‖ := norm_add_le _ _
-        _ ≤ ‖P - 1‖ + ‖a i * (P - 1)‖ + ‖a i‖ := by gcongr; exact norm_add_le _ _
-        _ = ‖P - 1‖ + ‖a i‖ * ‖P - 1‖ + ‖a i‖ := by rw [norm_mul]
-    have hnn : 0 ≤ ‖a i‖ := norm_nonneg _
-    nlinarith
-
-private lemma norm_one_sub_pow_twentyfour_sub_one {z : ℂ} (hz : ‖z‖ ≤ 1) :
-    ‖(1 - z) ^ 24 - 1‖ ≤ (201326592 : ℝ) * ‖z‖ := by
-  have hfac : (1 - z) ^ 24 - 1 = (-z) * ∑ r ∈ Finset.range 24, (1 - z) ^ r := by
-    have h := geom_sum_mul (1 - z) 24
-    have h1 : (1 - z) - 1 = -z := by ring
-    rw [h1] at h
-    linear_combination -h
-  rw [hfac, norm_mul, norm_neg]
-  have h1z : ‖1 - z‖ ≤ 2 := by
-    calc ‖1 - z‖ ≤ ‖(1 : ℂ)‖ + ‖z‖ := norm_sub_le 1 z
-      _ = 1 + ‖z‖ := by simp
-      _ ≤ 2 := by linarith
-  have hsum : ‖∑ r ∈ Finset.range 24, (1 - z) ^ r‖ ≤ (201326592 : ℝ) := by
-    calc ‖∑ r ∈ Finset.range 24, (1 - z) ^ r‖
-        ≤ ∑ r ∈ Finset.range 24, ‖(1 - z) ^ r‖ := norm_sum_le _ _
-      _ ≤ ∑ _r ∈ Finset.range 24, (2 : ℝ) ^ 23 := by
-          apply Finset.sum_le_sum
-          intro r hr
-          rw [norm_pow]
-          have hr' : r ≤ 23 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
-          calc ‖1 - z‖ ^ r ≤ (2 : ℝ) ^ r := pow_le_pow_left₀ (norm_nonneg _) h1z r
-            _ ≤ (2 : ℝ) ^ 23 := pow_le_pow_right₀ (by norm_num) hr'
-      _ = 201326592 := by norm_num
-  nlinarith [norm_nonneg z]
-
-private lemma multipliable_tail_one_sub_pow (m : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
-    Multipliable (fun j : ℕ => (1 - q ^ (m + 1 + j)) ^ 24) := by
-  have h1 : Multipliable (fun j : ℕ => 1 - q ^ (m + 1 + j)) := by
-    have hsum : Summable (fun j : ℕ => ‖-q ^ (m + 1 + j)‖) := by
-      have hs := (summable_nat_add_iff (m + 1)).mpr
-        (summable_geometric_of_lt_one (norm_nonneg q) hq)
-      refine hs.congr fun j => ?_
-      rw [norm_neg, norm_pow, Nat.add_comm]
-    simpa [sub_eq_add_neg] using
-      multipliable_one_add_of_summable (f := fun j : ℕ => -q ^ (m + 1 + j)) hsum
-  exact h1.pow 24
-
-private lemma tprod_split_at (m : ℕ) {q : ℂ} (hq : ‖q‖ < 1) :
-    (∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24) =
-      (∏ k ∈ Finset.Icc 1 m, (1 - q ^ k) ^ 24) *
-        (∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24) := by
-  have hall : Multipliable (fun i : ℕ => (1 - q ^ (i + 1)) ^ 24) :=
-    (ModularForm.multipliable_one_sub_pow hq).pow 24
-  have htail : Multipliable (fun j : ℕ => (1 - q ^ (m + 1 + j)) ^ 24) :=
-    multipliable_tail_one_sub_pow m hq
-  have ht1 : Tendsto (fun n : ℕ => ∏ i ∈ Finset.range (n + m), (1 - q ^ (i + 1)) ^ 24)
-      atTop (𝓝 (∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24)) :=
-    hall.hasProd.tendsto_prod_nat.comp (tendsto_add_atTop_nat m)
-  have ht2 : Tendsto
-      (fun n : ℕ => (∏ i ∈ Finset.range m, (1 - q ^ (i + 1)) ^ 24) *
-        (∏ j ∈ Finset.range n, (1 - q ^ (m + 1 + j)) ^ 24))
-      atTop (𝓝 ((∏ i ∈ Finset.range m, (1 - q ^ (i + 1)) ^ 24) *
-        (∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24))) :=
-    tendsto_const_nhds.mul htail.hasProd.tendsto_prod_nat
-  have hfn : ∀ n : ℕ,
-      (∏ i ∈ Finset.range (n + m), (1 - q ^ (i + 1)) ^ 24) =
-      (∏ i ∈ Finset.range m, (1 - q ^ (i + 1)) ^ 24) *
-        (∏ j ∈ Finset.range n, (1 - q ^ (m + 1 + j)) ^ 24) := by
-    intro n
-    rw [Nat.add_comm n m, Finset.prod_range_add]
-    apply congrArg ((∏ i ∈ Finset.range m, (1 - q ^ (i + 1)) ^ 24) * ·)
-    refine Finset.prod_congr rfl fun j _ => ?_
-    rw [show m + j + 1 = m + 1 + j by omega]
-  have hsplit : (∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24) =
-      (∏ i ∈ Finset.range m, (1 - q ^ (i + 1)) ^ 24) *
-        (∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24) :=
-    tendsto_nhds_unique ht1 (ht2.congr fun n => (hfn n).symm)
-  rw [hsplit]
-  apply congrArg (· * ∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24)
-  symm
-  refine Finset.prod_bij (fun k _ => k - 1) ?_ ?_ ?_ ?_
-  · intro k hk
-    simp only [Finset.mem_Icc] at hk
-    simp only [Finset.mem_range]
-    omega
-  · intro k₁ hk₁ k₂ hk₂ heq
-    simp only [Finset.mem_Icc] at hk₁ hk₂
-    omega
-  · intro i hi
-    simp only [Finset.mem_range] at hi
-    exact ⟨i + 1, Finset.mem_Icc.mpr ⟨by omega, by omega⟩, by omega⟩
-  · intro k hk
-    simp only [Finset.mem_Icc] at hk
-    rw [Nat.sub_add_cancel hk.1]
-
-private lemma norm_tail_tprod_sub_one_le (m : ℕ) {q : ℂ} (hq : ‖q‖ ≤ (1 : ℝ) / 2) :
-    ‖(∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24) - 1‖ ≤
-      Real.exp (402653184 * ‖q‖ ^ (m + 1)) - 1 := by
-  have hq1 : ‖q‖ < 1 := by linarith
-  have hmult : Multipliable (fun j : ℕ => (1 - q ^ (m + 1 + j)) ^ 24) :=
-    multipliable_tail_one_sub_pow m hq1
-  have htend : Tendsto (fun n : ℕ => ‖(∏ j ∈ Finset.range n, (1 - q ^ (m + 1 + j)) ^ 24) - 1‖)
-      atTop (𝓝 ‖(∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24) - 1‖) :=
-    (hmult.hasProd.tendsto_prod_nat.sub tendsto_const_nhds).norm
-  apply le_of_tendsto htend
-  refine Eventually.of_forall fun n => ?_
-  set s : Finset ℕ := Finset.range n
-  set a : ℕ → ℂ := fun j => (1 - q ^ (m + 1 + j)) ^ 24 - 1
-  have hrew : (∏ j ∈ s, (1 - q ^ (m + 1 + j)) ^ 24) = ∏ j ∈ s, (1 + a j) := by
-    refine Finset.prod_congr rfl fun j _ => ?_
-    simp [a]
-  rw [hrew]
-  calc ‖(∏ j ∈ s, (1 + a j)) - 1‖
-      ≤ (∏ j ∈ s, (1 + ‖a j‖)) - 1 := norm_finset_prod_one_add_sub_one_le s a
-    _ ≤ (∏ j ∈ s, Real.exp ‖a j‖) - 1 := by
-        gcongr with j _
-        linarith [Real.add_one_le_exp ‖a j‖]
-    _ = Real.exp (∑ j ∈ s, ‖a j‖) - 1 := by rw [Real.exp_sum]
-    _ ≤ Real.exp (402653184 * ‖q‖ ^ (m + 1)) - 1 := by
-        gcongr
-        have ha_le : ∀ j, ‖a j‖ ≤ (201326592 : ℝ) * ‖q‖ ^ (m + 1) * ((1 : ℝ) / 2) ^ j := by
-          intro j
-          have hpow1 : ‖q ^ (m + 1 + j)‖ ≤ 1 := by
-            rw [norm_pow]
-            exact pow_le_one₀ (norm_nonneg q) (by linarith)
-          have h1 : ‖a j‖ ≤ (201326592 : ℝ) * ‖q ^ (m + 1 + j)‖ :=
-            norm_one_sub_pow_twentyfour_sub_one hpow1
-          rw [norm_pow, pow_add] at h1
-          have hj : ‖q‖ ^ j ≤ ((1 : ℝ) / 2) ^ j := pow_le_pow_left₀ (norm_nonneg q) hq j
-          have hnn : 0 ≤ (201326592 : ℝ) * ‖q‖ ^ (m + 1) := by positivity
-          calc ‖a j‖ ≤ (201326592 : ℝ) * (‖q‖ ^ (m + 1) * ‖q‖ ^ j) := h1
-            _ = ((201326592 : ℝ) * ‖q‖ ^ (m + 1)) * ‖q‖ ^ j := by ring
-            _ ≤ ((201326592 : ℝ) * ‖q‖ ^ (m + 1)) * ((1 : ℝ) / 2) ^ j :=
-                mul_le_mul_of_nonneg_left hj hnn
-        have hgeom : ∑ j ∈ s, ((1 : ℝ) / 2) ^ j ≤ 2 := by
-          have hge := geom_sum_eq (by norm_num : (1 : ℝ) / 2 ≠ 1) n
-          have hpos : (0 : ℝ) ≤ ((1 : ℝ) / 2) ^ n := by positivity
-          have heq : ∑ j ∈ s, ((1 : ℝ) / 2) ^ j = 2 - 2 * ((1 : ℝ) / 2) ^ n := by
-            change ∑ j ∈ Finset.range n, ((1 : ℝ) / 2) ^ j = _
-            rw [hge]
-            ring
-          linarith
-        calc ∑ j ∈ s, ‖a j‖
-            ≤ ∑ j ∈ s, ((201326592 : ℝ) * ‖q‖ ^ (m + 1) * ((1 : ℝ) / 2) ^ j) :=
-              Finset.sum_le_sum fun j _ => ha_le j
-          _ = (201326592 : ℝ) * ‖q‖ ^ (m + 1) * ∑ j ∈ s, ((1 : ℝ) / 2) ^ j := by
-              rw [← Finset.mul_sum]
-          _ ≤ (201326592 : ℝ) * ‖q‖ ^ (m + 1) * 2 := by gcongr
-          _ = 402653184 * ‖q‖ ^ (m + 1) := by ring
-
-private lemma coeff_eq_zero_of_tendsto_div_pow
-    {c : ℕ → ℂ} {h : ℂ → ℂ} {m : ℕ}
-    (hsum : ∀ q : ℂ, ‖q‖ < 1 → HasSum (fun n => c n * q ^ n) (h q))
-    (htend : Tendsto (fun q : ℂ => h q / q ^ m) (𝓝[≠] 0) (𝓝 0)) :
-    ∀ k ≤ m, c k = 0 := by
-  have h34 : Summable (fun n : ℕ => c n * ((3 : ℂ) / 4) ^ n) :=
-    (hsum ((3 : ℂ) / 4) (by norm_num)).summable
-  have hbdd : ∃ B : ℝ, 0 ≤ B ∧ ∀ n : ℕ, ‖c n‖ * ((3 : ℝ) / 4) ^ n ≤ B := by
-    have ht0 : Tendsto (fun n : ℕ => ‖c n * ((3 : ℂ) / 4) ^ n‖) atTop (𝓝 0) := by
-      simpa using h34.tendsto_atTop_zero.norm
-    obtain ⟨N, hN⟩ := (Metric.tendsto_atTop.mp ht0) 1 one_pos
-    let M' : ℝ := 1 + ∑ j ∈ Finset.range N, ‖c j‖ * ((3 : ℝ) / 4) ^ j
-    have hsum_nn : 0 ≤ ∑ j ∈ Finset.range N, ‖c j‖ * ((3 : ℝ) / 4) ^ j :=
-      Finset.sum_nonneg fun j _ => by positivity
-    refine ⟨M', by linarith, fun n => ?_⟩
-    by_cases hn : n < N
-    · have hle : ‖c n‖ * ((3 : ℝ) / 4) ^ n ≤ ∑ j ∈ Finset.range N, ‖c j‖ * ((3 : ℝ) / 4) ^ j :=
-        Finset.single_le_sum (f := fun j => ‖c j‖ * ((3 : ℝ) / 4) ^ j)
-          (fun j _ => by positivity) (Finset.mem_range.mpr hn)
-      linarith
-    · have h1 := hN n (by omega)
-      rw [Real.dist_eq, sub_zero, abs_of_nonneg (norm_nonneg _), norm_mul, norm_pow] at h1
-      have h34n : ‖((3 : ℂ) / 4)‖ = (3 : ℝ) / 4 := by norm_num
-      rw [h34n] at h1
-      linarith
-  obtain ⟨B, hB0, hB⟩ := hbdd
-  intro k
-  induction k using Nat.strong_induction_on with
-  | _ k ih =>
-    intro hkm
-    have ht_k : Tendsto (fun q : ℂ => h q / q ^ k) (𝓝[≠] 0) (𝓝 0) := by
-      have hpow : Tendsto (fun q : ℂ => (q : ℂ) ^ (m - k)) (𝓝[≠] 0) (𝓝 ((0 : ℂ) ^ (m - k))) :=
-        (continuous_pow (m - k)).continuousAt.tendsto.mono_left nhdsWithin_le_nhds
-      have hmul := htend.mul hpow
-      rw [zero_mul] at hmul
-      refine hmul.congr' ?_
-      filter_upwards [self_mem_nhdsWithin] with q hq
-      have hq0 : q ≠ 0 := hq
-      have hqm : q ^ m = q ^ k * q ^ (m - k) := by rw [← pow_add, Nat.add_sub_of_le hkm]
-      rw [hqm]
-      field_simp [hq0]
-    have ht_ck : Tendsto (fun q : ℂ => h q / q ^ k) (𝓝[≠] 0) (𝓝 (c k)) := by
-      have htail_bound : ∀ q : ℂ, q ≠ 0 → ‖q‖ ≤ (1 : ℝ) / 2 →
-          ‖h q / q ^ k - c k‖ ≤ 3 * B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖ := by
-        intro q hq0 hq12
-        have hq1 : ‖q‖ < 1 := by linarith
-        have hs := hsum q hq1
-        have hshift := (hasSum_nat_add_iff' (k + 1)).mpr hs
-        have hprefix : ∑ j ∈ Finset.range (k + 1), c j * q ^ j = c k * q ^ k := by
-          rw [Finset.sum_range_succ]
-          have hzero : ∑ j ∈ Finset.range k, c j * q ^ j = 0 := by
-            apply Finset.sum_eq_zero
-            intro j hj
-            have hjk : j < k := Finset.mem_range.mp hj
-            rw [ih j hjk (by omega), zero_mul]
-          rw [hzero, zero_add]
-        rw [hprefix] at hshift
-        have hdiv : HasSum (fun n : ℕ => c (n + (k + 1)) * q ^ (n + 1)) (h q / q ^ k - c k) := by
-          have h1 := hshift.div_const (q ^ k)
-          have heq1 : (h q - c k * q ^ k) / q ^ k = h q / q ^ k - c k := by
-            field_simp [hq0]
-          rw [heq1] at h1
-          refine h1.congr_fun fun n => ?_
-          have hpow : q ^ (n + (k + 1)) = q ^ (n + 1) * q ^ k := by
-            rw [← pow_add]; congr 1; omega
-          rw [hpow]
-          field_simp [hq0]
-        have hmaj : ∀ n : ℕ, ‖c (n + (k + 1)) * q ^ (n + 1)‖ ≤
-            (B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖) * ((2 : ℝ) / 3) ^ n := by
-          intro n
-          rw [norm_mul, norm_pow, pow_succ']
-          have hc := hB (n + (k + 1))
-          have h1 : ‖c (n + (k + 1))‖ ≤ B * ((4 : ℝ) / 3) ^ (n + (k + 1)) := by
-            have hpos : (0 : ℝ) < ((3 : ℝ) / 4) ^ (n + (k + 1)) := by positivity
-            rw [show ((4 : ℝ) / 3) ^ (n + (k + 1)) = (((3 : ℝ) / 4) ^ (n + (k + 1)))⁻¹ by
-              rw [← inv_pow]; norm_num]
-            exact (le_mul_inv_iff₀ hpos).mpr hc
-          have hqn : ‖q‖ ^ n ≤ ((1 : ℝ) / 2) ^ n := pow_le_pow_left₀ (norm_nonneg q) hq12 n
-          calc ‖c (n + (k + 1))‖ * (‖q‖ * ‖q‖ ^ n)
-              ≤ (B * ((4 : ℝ) / 3) ^ (n + (k + 1))) * (‖q‖ * ((1 : ℝ) / 2) ^ n) := by gcongr
-            _ = (B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖) * (((4 : ℝ) / 3) * ((1 : ℝ) / 2)) ^ n := by
-                rw [pow_add, mul_pow]; ring
-            _ = (B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖) * ((2 : ℝ) / 3) ^ n := by norm_num
-        have hgeom : HasSum (fun n : ℕ => ((2 : ℝ) / 3) ^ n) 3 := by
-          simpa [show (1 - (2 : ℝ) / 3)⁻¹ = 3 by norm_num] using
-            hasSum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 2 / 3) (by norm_num : (2 : ℝ) / 3 < 1)
-        have hmaj_sum : HasSum (fun n : ℕ => (B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖) * ((2 : ℝ) / 3) ^ n)
-            ((B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖) * 3) := hgeom.mul_left _
-        have hnorm_sum : Summable (fun n : ℕ => ‖c (n + (k + 1)) * q ^ (n + 1)‖) :=
-          Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hmaj hmaj_sum.summable
-        calc ‖h q / q ^ k - c k‖
-            = ‖∑' n, c (n + (k + 1)) * q ^ (n + 1)‖ := by rw [hdiv.tsum_eq]
-          _ ≤ ∑' n, ‖c (n + (k + 1)) * q ^ (n + 1)‖ := norm_tsum_le_tsum_norm hnorm_sum
-          _ ≤ ∑' n, (B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖) * ((2 : ℝ) / 3) ^ n :=
-              hnorm_sum.tsum_le_tsum hmaj hmaj_sum.summable
-          _ = 3 * B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖ := by rw [hmaj_sum.tsum_eq]; ring
-      rw [Metric.tendsto_nhds]
-      intro ε hε
-      set K : ℝ := 3 * B * ((4 : ℝ) / 3) ^ (k + 1) + 1
-      have hK : 0 < K := by positivity
-      have hball : Metric.ball (0 : ℂ) (min ((1 : ℝ) / 2) (ε / K)) ∈ 𝓝 (0 : ℂ) :=
-        Metric.ball_mem_nhds 0 (lt_min (by norm_num) (div_pos hε hK))
-      filter_upwards [nhdsWithin_le_nhds hball, self_mem_nhdsWithin] with q hq hq0
-      rw [Metric.mem_ball, dist_zero_right] at hq
-      have hq12 : ‖q‖ ≤ 1 / 2 := (lt_of_lt_of_le hq (min_le_left _ _)).le
-      have hqε : ‖q‖ < ε / K := lt_of_lt_of_le hq (min_le_right _ _)
-      rw [dist_eq_norm]
-      calc ‖h q / q ^ k - c k‖
-          ≤ 3 * B * ((4 : ℝ) / 3) ^ (k + 1) * ‖q‖ := htail_bound q hq0 hq12
-        _ ≤ K * ‖q‖ := by nlinarith [norm_nonneg q]
-        _ < K * (ε / K) := mul_lt_mul_of_pos_left hqε hK
-        _ = ε := mul_div_cancel₀ ε hK.ne'
-    exact tendsto_nhds_unique ht_ck ht_k
-
-private lemma discriminant_qExpansion_coeff_eq_tau (m : ℕ) (hm : 1 ≤ m) :
-    (qExpansion 1 Delta).coeff m = (tau m : ℂ) := by
-  let Pint : ℤ[X] := Polynomial.X * ∏ k ∈ Finset.Icc 1 m, (1 - Polynomial.X ^ k : ℤ[X]) ^ 24
-  let P : ℂ[X] := Pint.map (Int.castRingHom ℂ)
-  have hP_coeff_m : P.coeff m = (tau m : ℂ) := by
-    obtain ⟨m', rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : m ≠ 0)
-    rw [Polynomial.coeff_map]
-    simp only [Pint, Polynomial.coeff_X_mul, tau]
-    rfl
-  have hP_eval (q : ℂ) : P.eval q = q * ∏ k ∈ Finset.Icc 1 m, (1 - q ^ k) ^ 24 := by
-    simp [P, Pint, Polynomial.eval_map, Polynomial.eval₂_finsetProd,
-      Polynomial.eval₂_pow, Polynomial.eval₂_sub, Polynomial.eval₂_one]
-  have hP_hasSum (q : ℂ) : HasSum (fun n : ℕ => P.coeff n * q ^ n) (P.eval q) := by
-    rw [Polynomial.eval_eq_sum_range]
-    exact hasSum_sum_of_ne_finset_zero fun n hn => by
-      have hgt : P.natDegree < n := by
-        have := Finset.mem_range.not.mp hn
-        omega
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, zero_mul]
-  have hΔ_hasSum (q : ℂ) (hq : ‖q‖ < 1) :
-      HasSum (fun n : ℕ => (qExpansion 1 Delta).coeff n * q ^ n) (cuspFunction 1 Delta q) := by
-    have h := UpperHalfPlane.hasSum_qExpansion_of_norm_lt
-      (f := (CuspForm.discriminant : ℍ → ℂ)) one_pos
-      (SlashInvariantFormClass.periodic_comp_ofComplex CuspForm.discriminant one_mem_strictPeriods_SL)
-      (ModularFormClass.holo CuspForm.discriminant)
-      (ModularFormClass.bdd_at_infty CuspForm.discriminant) hq
-    simpa [CuspForm.coe_discriminant, smul_eq_mul] using h
-  have hdiff_hasSum (q : ℂ) (hq : ‖q‖ < 1) :
-      HasSum (fun n : ℕ => ((qExpansion 1 Delta).coeff n - P.coeff n) * q ^ n)
-        (cuspFunction 1 Delta q - P.eval q) := by
-    have hsub := (hΔ_hasSum q hq).sub (hP_hasSum q)
-    refine hsub.congr_fun fun n => by ring
-  have hdiff_tendsto :
-      Tendsto (fun q : ℂ => (cuspFunction 1 Delta q - P.eval q) / q ^ m) (𝓝[≠] 0) (𝓝 0) := by
-    set C : ℝ := 402653184
-    have hCpos : 0 < C := by positivity
-    have hP_cont : Continuous (fun q : ℂ => P.eval q) := P.continuous
-    have hP_tend : Tendsto (fun q : ℂ => ‖P.eval q‖) (𝓝[≠] 0) (𝓝 ‖P.eval 0‖) :=
-      (hP_cont.continuousAt.norm).tendsto.mono_left nhdsWithin_le_nhds
-    have hexp_deriv : Tendsto (fun u : ℝ => (Real.exp u - 1) / u) (𝓝[≠] 0) (𝓝 1) := by
-      have hd := (Real.hasDerivAt_exp 0).tendsto_slope_zero
-      simpa [Real.exp_zero, smul_eq_mul, inv_mul_eq_div] using hd
-    have harg : Tendsto (fun q : ℂ => C * ‖q‖ ^ (m + 1)) (𝓝[≠] 0) (𝓝[≠] 0) := by
-      rw [tendsto_nhdsWithin_iff]
-      refine ⟨?_, ?_⟩
-      · have h0 : Tendsto (fun q : ℂ => C * ‖q‖ ^ (m + 1)) (𝓝 0) (𝓝 (C * ‖(0 : ℂ)‖ ^ (m + 1))) :=
-          tendsto_const_nhds.mul ((continuous_norm.pow (m + 1)).continuousAt.tendsto)
-        simpa [zero_pow (Nat.succ_ne_zero m)] using h0.mono_left nhdsWithin_le_nhds
-      · filter_upwards [self_mem_nhdsWithin] with q hq
-        have hqn : 0 < ‖q‖ := norm_pos_iff.mpr hq
-        exact (mul_pos hCpos (pow_pos hqn (m + 1))).ne'
-    have hquot1 : Tendsto (fun q : ℂ => (Real.exp (C * ‖q‖ ^ (m + 1)) - 1) / (C * ‖q‖ ^ (m + 1)))
-        (𝓝[≠] 0) (𝓝 1) := hexp_deriv.comp harg
-    have hlin : Tendsto (fun q : ℂ => C * ‖q‖) (𝓝[≠] 0) (𝓝 0) := by
-      have h0 : Tendsto (fun q : ℂ => C * ‖q‖) (𝓝 0) (𝓝 (C * ‖(0 : ℂ)‖)) :=
-        tendsto_const_nhds.mul continuous_norm.continuousAt.tendsto
-      simpa using h0.mono_left nhdsWithin_le_nhds
-    have hbound_tend : Tendsto
-        (fun q : ℂ => ‖P.eval q‖ *
-          (((Real.exp (C * ‖q‖ ^ (m + 1)) - 1) / (C * ‖q‖ ^ (m + 1))) * (C * ‖q‖)))
-        (𝓝[≠] 0) (𝓝 0) := by
-      simpa using hP_tend.mul (hquot1.mul hlin)
-    refine squeeze_zero_norm' ?_ hbound_tend
-    have hball : Metric.ball (0 : ℂ) ((1 : ℝ) / 2) ∈ 𝓝 (0 : ℂ) :=
-      Metric.ball_mem_nhds 0 (by norm_num)
-    filter_upwards [nhdsWithin_le_nhds hball, self_mem_nhdsWithin] with q hq hq0
-    rw [Metric.mem_ball, dist_zero_right] at hq
-    have hq12 : ‖q‖ ≤ 1 / 2 := hq.le
-    have hq1 : ‖q‖ < 1 := by linarith
-    have hball1 : q ∈ Metric.ball (0 : ℂ) 1 := by
-      rw [Metric.mem_ball, dist_zero_right]; exact hq1
-    have hcf : cuspFunction 1 Delta q = q * ∏' i : ℕ, (1 - q ^ (i + 1)) ^ 24 :=
-      discriminant_cuspFunction_eqOn hball1
-    rw [hcf, tprod_split_at m hq1, ← mul_assoc, ← hP_eval q]
-    have hsub_eq : P.eval q * (∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24) - P.eval q =
-        P.eval q * ((∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24) - 1) := by ring
-    rw [hsub_eq, norm_div, norm_mul, norm_pow]
-    have htail := norm_tail_tprod_sub_one_le m hq12
-    have hqn : 0 < ‖q‖ := norm_pos_iff.mpr hq0
-    have hCqn : C * ‖q‖ ^ (m + 1) ≠ 0 := (mul_pos hCpos (pow_pos hqn (m + 1))).ne'
-    have hsimp : ((Real.exp (C * ‖q‖ ^ (m + 1)) - 1) / (C * ‖q‖ ^ (m + 1))) * (C * ‖q‖) =
-        (Real.exp (C * ‖q‖ ^ (m + 1)) - 1) / ‖q‖ ^ m := by
-      rw [pow_succ]
-      field_simp [hCpos.ne', hqn.ne']
-    rw [hsimp, mul_div_assoc]
-    have hdiv_le : ‖(∏' j : ℕ, (1 - q ^ (m + 1 + j)) ^ 24) - 1‖ / ‖q‖ ^ m ≤
-        (Real.exp (C * ‖q‖ ^ (m + 1)) - 1) / ‖q‖ ^ m :=
-      div_le_div_of_nonneg_right htail (by positivity)
-    exact mul_le_mul_of_nonneg_left hdiv_le (norm_nonneg _)
-  have hzero := coeff_eq_zero_of_tendsto_div_pow hdiff_hasSum hdiff_tendsto m le_rfl
-  rw [sub_eq_zero.mp hzero, hP_coeff_m]
-
--- ### Part 3: Ramanujan's congruence modulo 691
-
-theorem ramanujan_congruence_691 (p : ℕ) (hp : p.Prime) :
-    (691 : ℤ) ∣ tau p - (1 + (p : ℤ) ^ 11) := by
-  have hp1 : 1 ≤ p := hp.one_le
-  have hrel := E12_sub_E4Cube_eq_smul_discriminant p hp1
-  obtain ⟨z, hz⟩ := E4_cube_coeff_int p
-  rw [hz, discriminant_qExpansion_coeff_eq_tau p hp1] at hrel
-  have hsig : ArithmeticFunction.sigma 11 p = 1 + p ^ 11 := by
-    rw [ArithmeticFunction.sigma_apply, Nat.Prime.divisors hp,
-      Finset.sum_pair hp.ne_one.symm, one_pow]
-  rw [hsig] at hrel
-  have hclear : (65520 : ℂ) * (1 + (p : ℂ) ^ 11) - 691 * (z : ℂ) =
-      (-432000 : ℂ) * (tau p : ℂ) := by
-    have h691 : (691 : ℂ) ≠ 0 := by norm_num
-    have hmul := congrArg (fun x => (691 : ℂ) * x) hrel
-    push_cast at hmul
-    field_simp [h691] at hmul
-    linear_combination hmul
-  have hint_c : (((65520 : ℤ) * (1 + (p : ℤ) ^ 11) - 691 * z : ℤ) : ℂ) =
-      (((-432000 : ℤ) * tau p : ℤ) : ℂ) := by
+    have hcoe : (c • CuspForm.discriminant : ℍ → ℂ) = (ramForm : ℍ → ℂ) :=
+      congrArg DFunLike.coe hc
+    rw [hcoe] at hsmul
+    have := congrArg (PowerSeries.coeff m) hsmul.symm
+    simpa [PowerSeries.coeff_smul, smul_eq_mul] using this
+  have hc_val : c = 65520 / 691 + 1008 := by
+    have h1 := hq 1
+    rw [ModularForm.discriminant_qExpansion_coeff_one, mul_one, ramForm_coeff 1 one_ne_zero,
+      P6_sq_coeff_one] at h1
+    rw [h1]
+    simp
+  have hn' := hq n
+  rw [discriminant_qExpansion_coeff_eq_tau n hn, ramForm_coeff n (by omega), hc_val] at hn'
+  have hC : ((762048 * tau n : ℤ) : ℂ) =
+      ((65520 * (σ 11 n : ℤ) - 691 * (P6 ^ 2).coeff n : ℤ) : ℂ) := by
     push_cast
-    exact hclear
-  have hint : (65520 : ℤ) * (1 + (p : ℤ) ^ 11) - 691 * z = -432000 * tau p :=
-    Int.cast_injective hint_c
-  have h691_mul : (691 : ℤ) ∣ 65520 * (tau p - (1 + (p : ℤ) ^ 11)) := by
-    refine ⟨720 * tau p - z, ?_⟩
-    linarith
-  have hcop : IsCoprime (691 : ℤ) 65520 := by
-    rw [Int.isCoprime_iff_gcd_eq_one]
-    decide
-  exact hcop.dvd_of_dvd_mul_left h691_mul
+    linear_combination 691 * hn'
+  exact_mod_cast hC
+
+lemma ramanujan_congruence (p : ℕ) (hp : p.Prime) :
+    (691 : ℤ) ∣ tau p - (1 + (p : ℤ) ^ 11) := by
+  have h := tau_sigma_identity p hp.one_lt.le
+  have hs : (σ 11 p : ℤ) = 1 + (p : ℤ) ^ 11 := by
+    have := ArithmeticFunction.sigma_apply_prime_pow (k := 11) (i := 1) hp
+    rw [pow_one] at this
+    rw [this]
+    simp [Finset.sum_range_succ]
+  rw [hs] at h
+  have hd : (691 : ℤ) ∣ 65520 * (tau p - (1 + (p : ℤ) ^ 11)) :=
+    ⟨-(P6 ^ 2).coeff p - 1008 * tau p, by linear_combination h⟩
+  exact Int.dvd_of_dvd_mul_right_of_gcd_one hd (by decide)
 
 end OMA.P_oeis_a234937_R1_H2_R1_H1
 
 theorem OMA.solution : OMA.R_oeis_a234937_R1_H2_R1.H1 :=
-  OMA.P_oeis_a234937_R1_H2_R1_H1.ramanujan_congruence_691
+  OMA.P_oeis_a234937_R1_H2_R1_H1.ramanujan_congruence

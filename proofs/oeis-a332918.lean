@@ -20,34 +20,13 @@ private def checks (i : ℕ) : Prop :=
   (four fun k => cls (target i k)).Perm (four fun k => jump (cls i) k)
 private instance (i : ℕ) : Decidable (checks i) := by unfold checks; infer_instance
 set_option maxRecDepth 4096 in
-private lemma check0 : ∀ i : Fin 12, checks (0+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check12 : ∀ i : Fin 12, checks (12+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check24 : ∀ i : Fin 12, checks (24+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check36 : ∀ i : Fin 12, checks (36+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check48 : ∀ i : Fin 12, checks (48+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check60 : ∀ i : Fin 12, checks (60+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check72 : ∀ i : Fin 12, checks (72+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check84 : ∀ i : Fin 12, checks (84+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check96 : ∀ i : Fin 12, checks (96+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check108 : ∀ i : Fin 12, checks (108+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check120 : ∀ i : Fin 12, checks (120+i) := by decide +kernel
-set_option maxRecDepth 4096 in
-private lemma check132 : ∀ i : Fin 1, checks (132+i) := by decide +kernel
+set_option maxHeartbeats 4000000 in
 private theorem checked (i : ℕ) (h : i < 133) : checks i := by
-  obtain ⟨q, r, hr, rfl⟩ : ∃ q r, r < 12 ∧ i = 12 * q + r := ⟨i / 12, i % 12, by omega, by omega⟩
-  have : q < 12 := by omega
-  interval_cases q
-  exacts [check0 ⟨r, hr⟩, check12 ⟨r, hr⟩, check24 ⟨r, hr⟩, check36 ⟨r, hr⟩, check48 ⟨r, hr⟩, check60 ⟨r, hr⟩, check72 ⟨r, hr⟩, check84 ⟨r, hr⟩, check96 ⟨r, hr⟩, check108 ⟨r, hr⟩, check120 ⟨r, hr⟩, check132 ⟨r, by omega⟩]
+  have E (q : Fin 12) : ∀ r : Fin 12, q.val*12+r.val < 133 → checks (q.val*12+r.val) := by
+    fin_cases q <;> decide +kernel
+  have e : i/12*12+i%12 = i := by omega
+  simpa only [e] using E ⟨i/12,by omega⟩ ⟨i%12,by omega⟩ (by dsimp;omega)
+
 private lemma aggregate (n i : ℕ) (hi : i < 133) :
     count n (mask i) = agg n (cls i) := by
   induction n generalizing i with
@@ -198,13 +177,7 @@ private theorem recurrence (n : ℕ) (hn : 17≤n) :
     a n=3*a (n-1)-3*a (n-2)+a (n-3)+a (n-4)-3*a (n-5)+3*a (n-6)-a (n-7) := by
   obtain ⟨t,rfl⟩ : ∃t, n=t+17 := ⟨n-17,by omega⟩
   have E (s : ℕ) : quasi (s+4) = quasi s + 8*(s:ℤ)^2-16*s+57 := rfl
-  rw [show t+17-1=t+16 by omega,show t+17-2=t+15 by omega,show t+17-3=t+14 by omega,
-    show t+17-4=t+13 by omega,show t+17-5=t+12 by omega,show t+17-6=t+11 by omega,
-    show t+17-7=t+10 by omega]
-  simp only [rounded _ (show 10≤t+17 by omega),rounded _ (show 10≤t+16 by omega),
-    rounded _ (show 10≤t+15 by omega),rounded _ (show 10≤t+14 by omega),
-    rounded _ (show 10≤t+13 by omega),rounded _ (show 10≤t+12 by omega),
-    rounded _ (show 10≤t+11 by omega),rounded _ (show 10≤t+10 by omega)]
+  simp (disch := omega) only [Nat.reduceSubDiff,rounded]
   have H0 := E (t+13)
   have H1 := E (t+12)
   have H2 := E (t+11)
@@ -212,54 +185,24 @@ private theorem recurrence (n : ℕ) (hn : 17≤n) :
   push_cast at H0 H1 H2 H3
   linear_combination H0-3*H1+3*H2-H3
 
-private lemma value0 : a 0=0 := by norm_num [a]
-private lemma value1 : a 1=0 := by norm_num [a]
-private lemma value2 : a 2=0 := by norm_num [a]
-private lemma value3 : a 3=8 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value4 : a 4=16 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value5 : a 5=29 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value6 : a 6=51 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value7 : a 7=85 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value8 : a 8=136 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value9 : a 9=206 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value10 : a 10=301 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value11 : a 11=423 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value12 : a 12=577 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value13 : a 13=768 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value14 : a 14=998 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value15 : a 15=1272 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
-private lemma value16 : a 16=1594 := by rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff]; norm_num [cubic,gap]
+set_option maxHeartbeats 1300000 in
+lemma small : a 0=0 ∧ a 1=0 ∧ a 2=0 ∧ a 3=8 ∧ a 4=16 ∧ a 5=29 ∧ a 6=51 ∧ a 7=85 ∧ a 8=136 ∧ a 9=206 ∧ a 10=301 ∧ a 11=423 ∧ a 12=577 ∧ a 13=768 ∧ a 14=998 ∧ a 15=1272 ∧ a 16=1594 := by
+  refine ⟨by norm_num [a],by norm_num [a],by norm_num [a],?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_,?_⟩ <;>
+    rw [a,if_neg (by decide),exact_mean _ (by decide),round_eq_iff] <;> norm_num [cubic,gap]
+
+set_option maxHeartbeats 2500000 in
 private theorem generating : (1-X)^4*(1+X)*(1+X^2)*series = X^3*(8-8*X+5*X^2+4*X^3-5*X^4+
     13*X^5-3*X^6+2*X^7-X^8+3*X^10-4*X^11+3*X^12-X^13) := by
-  have E : series-C 3*(X^1*series)+C 3*(X^2*series)-(X^3*series)-(X^4*series)+C 3*(X^5*series)-C 3*(X^6*series)+(X^7*series) = C 8*X^3-C 8*X^4+C 5*X^5+C 4*X^6-C 5*X^7+C 13*X^8-C 3*X^9+C 2*X^10-X^11+C 3*X^13-C 4*X^14+C 3*X^15-X^16 := by
-    apply ext
-    intro n
-    simp only [map_sub,map_add,coeff_C_mul,coeff_X_pow_mul',coeff_X_pow,series,coeff_mk]
-    by_cases h : 17≤n
-    · simp only [if_pos (show 1 ≤ n by omega),
-        if_pos (show 2 ≤ n by omega),
-        if_pos (show 3 ≤ n by omega),
-        if_pos (show 4 ≤ n by omega),
-        if_pos (show 5 ≤ n by omega),
-        if_pos (show 6 ≤ n by omega),
-        if_pos (show 7 ≤ n by omega),
-        if_neg (show n≠3 by omega),
-        if_neg (show n≠4 by omega),
-        if_neg (show n≠5 by omega),
-        if_neg (show n≠6 by omega),
-        if_neg (show n≠7 by omega),
-        if_neg (show n≠8 by omega),
-        if_neg (show n≠9 by omega),
-        if_neg (show n≠10 by omega),
-        if_neg (show n≠11 by omega),
-        if_neg (show n≠13 by omega),
-        if_neg (show n≠14 by omega),
-        if_neg (show n≠15 by omega),
-        if_neg (show n≠16 by omega)]
-      linarith [recurrence n h]
-    · interval_cases n <;> norm_num [value0,value1,value2,value3,value4,value5,value6,value7,value8,value9,value10,value11,value12,value13,value14,value15,value16]
-  simp only [map_ofNat] at E
-  linear_combination E
+  obtain ⟨v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10,v11,v12,v13,v14,v15,v16⟩ := small
+  unfold series
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|_|k) <;>
+    simp only [map_add,map_sub,map_neg,← map_ofNat C,coeff_C_mul,coeff_mul_C,
+      coeff_X_pow_mul',coeff_mul_X_pow',coeff_succ_X_mul,coeff_succ_mul_X,coeff_X_pow,coeff_X,coeff_mk] <;>
+    simp [v0,v1,v2,v3,v4,v5,v6,v7,v8,v9,v10,v11,v12,v13,v14,v15,v16,Nat.add_assoc] <;> try norm_num
+  have e := recurrence (k+17) (by omega)
+  simp only [Nat.reduceSubDiff] at e
+  linear_combination e
 
 theorem result : Statement := ⟨recurrence,generating⟩
 

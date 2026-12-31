@@ -15,12 +15,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a152933.main := by
   have a1 : a 1 = 18 := by rw [show 1 = 0 + 1 from rfl, E]; ring
   have a2 : a 2 = 1197 := by rw [show 2 = 1 + 1 from rfl, E]; field_simp; ring
   refine ⟨fun n hn => ?_, ?_⟩
-  · obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n - 3, by omega⟩
+  · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
     simpa using R k
-  suffices mk a * (1 - X ^ 1 * 67 - X ^ 2 * 9) = X ^ 1 * 18 - X ^ 2 * 9 by
-    convert this using 1 <;> ring
-  simp only [← map_ofNat (C (R := ℝ))]
+  ring_nf
   ext (_ | _ | _ | m) <;>
-    simp only [mul_sub, mul_one, ← mul_assoc, map_sub, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
-  all_goals try (norm_num [a1, a2, show a 0 = 0 from if_pos rfl]; done)
-  rw [show m + 1 + 1 + 1 = m + 3 from rfl]; simp; rw [R]; ring
+    simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
+      coeff_X, a1, a2, show a 0 = 0 from if_pos rfl] <;> try norm_num
+  linarith [R m]

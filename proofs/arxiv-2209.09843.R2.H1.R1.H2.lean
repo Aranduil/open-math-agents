@@ -6,459 +6,177 @@ import Mathlib
 /-
 The case of one exceptional coefficient t with all right weights >= 1-t.
 We use Fibre.endpoints from the reduction by @PythonProgrammer77.
-The rows at i+b and i+x, with weights 1-t and t, force an integral
-quadratic relation. The Z-span of the right weights is preserved by t.
-Consequently t is a quadratic integer and every weight has a unique
-integer slope in the basis 1,t. A row of maximal absolute slope
-bounds the conjugate t' and forces the norm of 1-t to be 1.
-The same row then gives incompatible integer bounds on its size.
+The rows at i+b and i+x, with weights 1-t and t, give 2t^2 in the Z-span of 1,t.
+The Z-span of the right weights is preserved by t, so t is a quadratic integer
+and every weight has integer coordinates in the basis 1,t.
+A row of maximal absolute slope bounds the conjugate and forces the norm of 1-t
+to be 1. The same row then gives incompatible integer bounds on its size.
 -/
 
-namespace Unfair
-
-open Finset
-open OMA.R_arxiv_2209_09843_R2_H1_R1
-
-def Aff (t r : ℝ) : Prop := ∃ p q : ℤ, r = (p : ℝ)*t + (q : ℝ)
-
-variable {A B : Finset ℕ} {i : ℕ} {t : ℝ} {w : ℕ → ℝ} {C : ℕ → Finset ℕ}
-  (hp : ∀ b ∈ B, 0 < w b)
-  (hu : ∀ b ∈ B, w b ≤ 1)
-  (ht : 0 < t) (ht1 : t < 1)
-  (hc : ∀ n b, b ∈ C n ↔ b ∈ B ∧ ∃ a ∈ A, a+b=n)
-  (he : ∀ b ∈ B, ∑ v ∈ C (i+b), w v = 1-t*w b)
-  (ho : ∀ n, (C n).Nonempty → (∀ b ∈ B, i+b ≠ n) → ∑ v ∈ C n, w v = 1)
-  (hmin : ∀ b ∈ B, 1-t ≤ w b)
-
-theorem aff_sum {D : Finset ℕ} (h : ∀ v ∈ D, Aff t (w v)) :
-    Aff t (∑ v ∈ D, w v) := by
-  induction D using Finset.induction_on with
-  | empty => exact ⟨0,0,by simp⟩
-  | @insert a D ha ih =>
-    obtain ⟨p,q,hpq⟩ := h a (mem_insert_self a D)
-    obtain ⟨r,s,hrs⟩ := ih (fun v hv => h v (mem_insert.mpr (Or.inr hv)))
-    refine ⟨p+r,q+s,?_⟩
-    rw [sum_insert ha,hpq,hrs]
-    push_cast
-    ring
-
-theorem aff_sub {r s : ℝ} (hr : Aff t r) (hs : Aff t s) : Aff t (r-s) := by
-  obtain ⟨p,q,hpq⟩ := hr
-  obtain ⟨v,z,hvz⟩ := hs
-  refine ⟨p-v,q-z,?_⟩
-  rw [hpq,hvz]
-  push_cast
-  ring
-
-/- Before the charged row for the first subunit weight, any exceptional
-input is a unit. Removing the leading ordinary term gives a triangular recursion. -/
-include hu hc he ho in
-theorem early_aff {a b : ℕ} (ha : a ∈ A)
-    (hfirst : ∀ d ∈ A, a ≤ d) (hleast : ∀ v ∈ B, w v < 1 → b ≤ v) :
-    ∀ v ∈ B, a+v < i+b → Aff t (w v) := by
-  intro v
-  induction v using Nat.strong_induction_on with
-  | h v ih =>
-    intro hv hlow
-    have hmem : v ∈ C (a+v) := (hc _ _).mpr ⟨hv,a,ha,rfl⟩
-    have row : Aff t (∑ z ∈ C (a+v), w z) := by
-      by_cases hit : ∃ j ∈ B, i+j = a+v
-      · obtain ⟨j,hj,hjv⟩ := hit
-        have unit : w j = 1 := by
-          refine le_antisymm (hu j hj) ?_
-          by_contra! hh
-          have := hleast j hj hh
-          omega
-        rw [← hjv,he j hj,unit]
-        exact ⟨-1,1,by push_cast <;> ring⟩
-      · have miss : ∀ j ∈ B, i+j ≠ a+v := fun j hj eq => hit ⟨j,hj,eq⟩
-        rw [ho _ ⟨v,hmem⟩ miss]
-        exact ⟨0,1,by simp⟩
-    have rest : Aff t (∑ z ∈ (C (a+v)).erase v, w z) := by
-      apply aff_sum
-      intro z hz
-      obtain ⟨hne,hm⟩ := mem_erase.mp hz
-      obtain ⟨hzB,d,hd,hdz⟩ := (hc _ _).mp hm
-      have := hfirst d hd
-      exact ih z (by omega) hzB (by omega)
-    have ans := aff_sub row rest
-    rw [← add_sum_erase _ w hmem,add_sub_cancel_right] at ans
-    exact ans
-
-/- The charged row for a weight t forces the coefficient 1-t². -/
-include hp hu ht ht1 hc he hmin in
-theorem row_t {x : ℕ} (hx : x ∈ B) (hxt : w x = t) :
-    ∃ y ∈ B, C (i+x) = {y} ∧ w y = 1-t^2 := by
-  have small : ¬2 ≤ (C (i+x)).card := by
-    intro h
-    have hsum := Fibre.gap hp hc hmin h
-    rw [he x hx,hxt] at hsum
-    nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr ht1.ne)]
-  have pos := card_pos.mpr (Fibre.active hu ht ht1 he hx)
-  obtain ⟨y,hy⟩ := card_eq_one.mp (show (C (i+x)).card = 1 by omega)
-  have hyB := ((hc (i+x) y).mp (by rw [hy]; simp)).1
-  have hsum := he x hx
-  rw [hy,sum_singleton,hxt] at hsum
-  exact ⟨y,hyB,hy,by nlinarith⟩
-
-/- The only possibly new coefficient at i+b is mirrored by an ordinary
-contribution at i+x, and is therefore exactly 1-t² when it occurs. -/
-include hp hu ht ht1 hc he ho hmin in
-theorem quadratic (hi : i ∉ A) (hB : B.Nonempty) :
-    ∃ p q : ℤ, 2*t^2 + (p : ℝ)*t + (q : ℝ) = 0 := by
-  obtain ⟨a,ha,c,hcA,u,_,b,hb,x,hx,_,hax,_,_,hwb,hxt,hfirst,hleast⟩ :=
-    Fibre.endpoints hp hu ht ht1 hc he ho hi hB
-  have early := early_aff hu hc he ho ha hfirst hleast
-  have le (v : ℕ) (hv : v ∈ C (i+b)) : a+v ≤ i+b := by
-    obtain ⟨_,d,hd,hdv⟩ := (hc _ _).mp hv
-    have := hfirst d hd
-    omega
-  have total := he b hb
-  rw [hwb] at total
-  by_cases hit : ∃ y ∈ C (i+b), a+y = i+b
-  · obtain ⟨y,hy,hay⟩ := hit
-    have mem : y ∈ C (i+x) := (hc _ _).mpr ⟨((hc _ _).mp hy).1,c,hcA,by omega⟩
-    obtain ⟨z,_,hz,hwz⟩ := row_t hp hu ht ht1 hc he hmin hx hxt
-    rw [hz,mem_singleton] at mem
-    have hwy : w y = 1-t^2 := by rw [mem,hwz]
-    have rest : Aff t (∑ v ∈ (C (i+b)).erase y, w v) := by
-      apply aff_sum
-      intro v hv
-      obtain ⟨hne,hm⟩ := mem_erase.mp hv
-      have := le v hm
-      exact early v ((hc _ _).mp hm).1 (by omega)
-    obtain ⟨p,q,hpq⟩ := rest
-    rw [← add_sum_erase _ w hy,hwy,hpq] at total
-    refine ⟨-p-1,-q,?_⟩
-    push_cast
-    nlinarith only [total]
-  · have all : Aff t (∑ v ∈ C (i+b), w v) := by
-      apply aff_sum
-      intro v hv
-      exact early v ((hc _ _).mp hv).1
-        (lt_of_le_of_ne (le v hv) (fun eq => hit ⟨v,hv,eq⟩))
-    obtain ⟨p,q,hpq⟩ := all
-    rw [hpq] at total
-    refine ⟨-2*p-2,2-2*q,?_⟩
-    push_cast
-    nlinarith only [total]
-
-end Unfair
-
-namespace Unfair
-open Finset
-
-/-- The right weights span a nonzero finitely generated additive group.
-Each charged row rewrites their products with t as members of this group. -/
-theorem integral {B : Finset ℕ} {i : ℕ} {t : ℝ} {w : ℕ → ℝ} {C : ℕ → Finset ℕ}
-    (sub : ∀ n v, v ∈ C n → v ∈ B)
-    (he : ∀ b ∈ B, ∑ v ∈ C (i+b), w v = 1-t*w b)
-    {u : ℕ} (hu : u ∈ B) (one : w u = 1) : IsIntegral ℤ t := by
-  let U : Set ℝ := w '' (B : Set ℕ)
-  let N := Submodule.span ℤ U
-  have mem (v : ℕ) (hv : v ∈ B) : w v ∈ N :=
-    Submodule.subset_span (show w v ∈ U from ⟨v,hv,rfl⟩)
-  have e : (1:ℝ) ∈ N := one ▸ mem u hu
-  have nz : N ≠ ⊥ := by
-    intro eq
-    rw [eq,Submodule.mem_bot] at e
-    exact one_ne_zero e
-  have fg : N.FG := Submodule.fg_span (B.finite_toSet.image w)
-  refine isIntegral_of_smul_mem_submodule N nz fg t ?_
-  intro r hr
-  change t * r ∈ N
-  change r ∈ Submodule.span ℤ U at hr
-  induction hr using Submodule.span_induction with
-  | mem r h =>
-    obtain ⟨v,hv,rfl⟩ := h
-    have a : (∑ j ∈ C (i+v), w j) ∈ N :=
-      N.sum_mem (fun j hj => mem j (sub _ _ hj))
-    rw [he _ hv] at a
-    simpa only [sub_sub_cancel] using N.sub_mem e a
-  | zero => simp [N]
-  | add x y _ _ hx hy => rw [mul_add]; exact N.add_mem hx hy
-  | smul c x _ hx =>
-    rw [mul_smul_comm]
-    exact N.smul_mem c hx
-
-open Polynomial
-
-/-- Minimal polynomial over the integers and uniqueness of the coefficients
-when an expression is written in the basis 1,t. -/
-theorem basis {t : ℝ} (ht : 0 < t) (ht1 : t < 1) (hi : IsIntegral ℤ t)
-    (h : ∃ p q : ℤ, 2*t^2 + (p:ℝ)*t + (q:ℝ) = 0) :
-    (∃ S P : ℤ, t^2 = (S:ℝ)*t - (P:ℝ)) ∧
-    (∀ p q : ℤ, (p:ℝ)*t+(q:ℝ) = 0 → p=0 ∧ q=0) := by
-  have lo : 2 ≤ (minpoly ℤ t).natDegree := by
-    apply (minpoly.two_le_natDegree_iff hi).mpr
-    rintro ⟨z,hz⟩
-    change (z:ℝ) = t at hz
-    rw [← hz] at ht ht1
-    have h1 : 0 < z := by exact_mod_cast ht
-    have h2 : z < 1 := by exact_mod_cast ht1
-    omega
-  constructor
-  · obtain ⟨p,q,hpq⟩ := h
-    let Q : ℤ[X] := C 2 * X^2 + C p * X + C q
-    have deg : Q.natDegree = 2 := natDegree_quadratic (by decide)
-    have nz : Q ≠ 0 := by
-      intro e
-      rw [e,natDegree_zero] at deg
-      contradiction
-    have hv : aeval t Q = 0 := by
-      simp only [Q,map_add,map_mul,map_pow,aeval_X,aeval_C]
-      simpa using hpq
-    have hdeg := le_antisymm ((natDegree_le_of_dvd
-      (minpoly.isIntegrallyClosed_dvd hi hv) nz).trans deg.le) lo
-    have hm := (minpoly.monic hi).coeff_natDegree
-    rw [hdeg] at hm
-    have exp := (minpoly ℤ t).as_sum_range_C_mul_X_pow
-    rw [hdeg,Finset.sum_range_succ,Finset.sum_range_succ,Finset.sum_range_one,hm] at exp
-    have hx := minpoly.aeval ℤ t
-    rw [exp] at hx
-    simp at hx
-    refine ⟨-(minpoly ℤ t).coeff 1,(minpoly ℤ t).coeff 0,?_⟩
-    push_cast
-    linarith only [hx]
-  · intro p q e
-    have hp : p = 0 := by
-      by_contra hp
-      let R : ℤ[X] := C p * X + C q
-      have deg : R.natDegree = 1 := natDegree_linear hp
-      have nz : R ≠ 0 := by
-        intro he
-        rw [he,natDegree_zero] at deg
-        contradiction
-      have hv : aeval t R = 0 := by simpa [R] using e
-      have le := natDegree_le_of_dvd (minpoly.isIntegrallyClosed_dvd hi hv) nz
-      omega
-    exact ⟨hp,by simpa [hp] using e⟩
-
-end Unfair
-
-namespace Unfair
-
-open Finset
-
-private theorem no_adjacent_int (q z : ℤ) (lo : (z : ℝ) < (q : ℝ))
-    (hi : (q : ℝ) < (z : ℝ)+1) : False := by
-  have h₁ : z < q := by exact_mod_cast lo
-  have h₂ : q < z+1 := by exact_mod_cast hi
-  omega
-
-/- Among weights strictly between 1-t and t, the coefficient of t has
-absolute value at least two. -/
-private theorem big_slope {r t : ℝ} {p q : ℤ}
-    (ht1 : t < 1) (lo : 1-t < r) (hi : r < t)
-    (rep : r = (p : ℝ)*t+(q : ℝ)) : 2 ≤ |(p : ℝ)| := by
-  by_contra! h
-  obtain ⟨hl,hr⟩ := abs_lt.mp h
-  have lp : -2 < p := by exact_mod_cast hl
-  have rp : p < 2 := by exact_mod_cast hr
-  interval_cases p
-  · norm_num at rep
-    exact no_adjacent_int q 1 (by simp only [Int.cast_one,Int.cast_neg,Int.cast_zero]; linarith) (by simp only [Int.cast_one,Int.cast_neg,Int.cast_zero]; linarith)
-  · norm_num at rep
-    exact no_adjacent_int q 0 (by simp only [Int.cast_one,Int.cast_neg,Int.cast_zero]; linarith) (by simp only [Int.cast_one,Int.cast_neg,Int.cast_zero]; linarith)
-  · norm_num at rep
-    exact no_adjacent_int q (-1) (by simp only [Int.cast_one,Int.cast_neg,Int.cast_zero]; linarith) (by simp only [Int.cast_one,Int.cast_neg,Int.cast_zero]; linarith)
-
-/- Take the coefficient of t in a charged row. Its two contributions
-from the exceptional term come from 1 and t in the representation of w j. -/
-private theorem slope_row {t : ℝ} {S P : ℤ} {w : ℕ → ℝ}
-    {D : Finset ℕ} {j : ℕ} (b a : ℕ → ℤ)
-    (hquad : t^2 = (S : ℝ)*t-(P : ℝ))
-    (uni : ∀ p q : ℤ, (p : ℝ)*t+(q : ℝ) = 0 → p=0 ∧ q=0)
-    (rep : w j = (b j : ℝ)*t+(a j : ℝ))
-    (other : ∀ v ∈ D, w v = (b v : ℝ)*t+(a v : ℝ))
-    (row : ∑ v ∈ D, w v = 1-t*w j) :
-    (∑ v ∈ D, (b v : ℝ)) = -w j - ((S : ℝ)-t)*(b j : ℝ) := by
-  have sm : (∑ v ∈ D, w v) = (∑ v ∈ D, (b v : ℝ))*t + ∑ v ∈ D, (a v : ℝ) := by
-    rw [sum_mul,← sum_add_distrib]
-    exact sum_congr rfl other
-  rw [sm,rep] at row
-  have rel := uni ((∑ v ∈ D, b v)+S*b j+a j) ((∑ v ∈ D, a v)-1-P*b j) (by
-    push_cast
-    linear_combination row - (b j : ℝ) * hquad)
-  have sl := congrArg (fun z : ℤ => (z : ℝ)) rel.1
-  push_cast at sl
-  rw [rep]
-  linear_combination sl
-
-/- The norm of 1-t is a nonzero integer strictly between -1 and 2.
-It forces an integral improvement in the upper bound on the row size. -/
-private theorem slope_finish {t : ℝ} {S P : ℤ} {k : ℕ}
-    (ht : 0 < t) (ht1 : t < 1) (hbig : 2 < 3*t)
-    (hquad : t^2 = (S : ℝ)*t-(P : ℝ))
-    (uni : ∀ p q : ℤ, (p : ℝ)*t+(q : ℝ) = 0 → p=0 ∧ q=0)
-    (cap : (k : ℝ)*(1-t) < 1-t*(1-t))
-    (est : |(S : ℝ)-t| ≤ (k : ℝ)+1/2) : False := by
-  have hm : 0 < 1-t := by linarith
-  have small : |((S : ℝ)-t)*(1-t)| < 1 := by
-    rw [abs_mul,abs_of_pos hm]
-    have half := mul_pos (show 0 < t-1/2 by linarith) hm
-    have up := mul_le_mul_of_nonneg_right est hm.le
-    nlinarith only [half,up,cap]
-  let d : ℤ := 1-S+P
-  have hd : (d : ℝ) = (1-t)*(1-((S : ℝ)-t)) := by
-    unfold d
-    push_cast
-    linear_combination hquad
-  have nz : d ≠ 0 := by
-    intro e
-    rw [e,Int.cast_zero] at hd
-    have hz := (mul_eq_zero.mp hd.symm).resolve_left hm.ne'
-    have u := uni 1 (1-S) (by push_cast; linarith only [hz])
-    exact one_ne_zero u.1
-  obtain ⟨lo,hi⟩ := abs_lt.mp small
-  have dlo : (-1 : ℝ) < (d : ℝ) := by nlinarith only [hd,hi,ht1]
-  have dhi : (d : ℝ) < 2 := by nlinarith only [hd,lo,ht]
-  have low : -1 < d := by exact_mod_cast dlo
-  have high : d < 2 := by exact_mod_cast dhi
-  have done : d = 1 := by omega
-  rw [done,Int.cast_one] at hd
-  have klim : (k : ℝ) < 1-(S : ℝ) := by
-    apply lt_of_mul_lt_mul_right _ hm.le
-    nlinarith only [cap,hd]
-  have ik : (k : ℤ) < 1-S := by exact_mod_cast klim
-  have ik' : (k : ℤ) ≤ -S := by omega
-  have rk : (k : ℝ) ≤ -(S : ℝ) := by exact_mod_cast ik'
-  linarith only [neg_le_abs ((S : ℝ)-t),est,rk,hbig]
-
-theorem slope {A B : Finset ℕ} {i : ℕ} {t : ℝ} {w : ℕ → ℝ}
-    {C : ℕ → Finset ℕ} {S P : ℤ}
-    (hp : ∀ b ∈ B, 0 < w b)
-    (hu : ∀ b ∈ B, w b ≤ 1)
-    (ht : 0 < t) (ht1 : t < 1)
-    (hc : ∀ n b, b ∈ C n ↔ b ∈ B ∧ ∃ a ∈ A, a+b=n)
-    (he : ∀ b ∈ B, ∑ v ∈ C (i+b), w v = 1-t*w b)
-    (hmin : ∀ b ∈ B, 1-t ≤ w b)
-    (hbig : 2 < 3*t)
-    (hquad : t^2 = (S : ℝ)*t-(P : ℝ))
-    (uni : ∀ p q : ℤ, (p : ℝ)*t+(q : ℝ) = 0 → p=0 ∧ q=0)
-    (hall : ∀ b ∈ B, Aff t (w b))
-    (htrow : ∃ y ∈ B, w y = 1-t^2) : False := by
-  classical
-  have reps : ∀ v : ℕ, ∃ p q : ℤ, v ∈ B → w v = (p : ℝ)*t+(q : ℝ) := by
-    intro v
-    by_cases hv : v ∈ B
-    · obtain ⟨p,q,h⟩ := hall v hv
-      exact ⟨p,q,fun _ => h⟩
-    · exact ⟨0,0,fun h => (hv h).elim⟩
-  choose b a rep using reps
-  obtain ⟨y,hy,hwy⟩ := htrow
-  obtain ⟨j,hj,best⟩ := exists_max_image B (fun v => |(b v : ℝ)|) ⟨y,hy⟩
-  have big : 2 ≤ |(b j : ℝ)| := by
-    apply le_trans _ (best y hy)
-    apply big_slope ht1 _ _ (rep y hy)
-    · nlinarith [mul_pos ht (sub_pos.mpr ht1)]
-    · nlinarith [sq_nonneg (t-2/3)]
-  have strict : 1-t < w j := by
-    refine lt_of_le_of_ne (hmin j hj) ?_
-    intro e
-    have u := uni (b j+1) (a j-1) (by
-      push_cast
-      nlinarith only [e,rep j hj])
-    have neg : b j = -1 := by omega
-    rw [neg] at big
-    norm_num at big
-  let D := C (i+j)
-  have sub (v : ℕ) (hv : v ∈ D) : v ∈ B := ((hc _ _).mp hv).1
-  have row : ∑ v ∈ D, w v = 1-t*w j := he j hj
-  have cap : (D.card : ℝ)*(1-t) < 1-t*(1-t) := by
-    calc
-      _ = ∑ _v ∈ D, (1-t) := by simp only [sum_const, nsmul_eq_mul]
-      _ ≤ ∑ v ∈ D, w v := sum_le_sum fun v hv => hmin v (sub v hv)
-      _ = 1-t*w j := row
-      _ < 1-t*(1-t) := by nlinarith [mul_lt_mul_of_pos_left strict ht]
-  have sl := slope_row b a hquad uni (rep j hj) (fun v hv => rep v (sub v hv)) row
-  have est : |(S : ℝ)-t| ≤ (D.card : ℝ)+1/2 := by
-    apply le_of_mul_le_mul_right _ (show 0 < |(b j : ℝ)| by linarith)
-    calc
-      _ = |-((∑ v ∈ D, (b v : ℝ)) + w j)| := by
-        rw [← abs_mul]
-        apply congrArg abs
-        linarith only [sl]
-      _ = |(∑ v ∈ D, (b v : ℝ)) + w j| := abs_neg _
-      _ ≤ |∑ v ∈ D, (b v : ℝ)| + |w j| := abs_add_le _ _
-      _ ≤ (∑ v ∈ D, |(b v : ℝ)|) + 1 := by
-        exact add_le_add (abs_sum_le_sum_abs _ _) (by rw [abs_of_pos (hp j hj)]; exact hu j hj)
-      _ ≤ (∑ _v ∈ D, |(b j : ℝ)|) + 1 :=
-        add_le_add (sum_le_sum fun v hv => best v (sub v hv)) le_rfl
-      _ = (D.card : ℝ) * |(b j : ℝ)| + 1 := by simp [nsmul_eq_mul]
-      _ ≤ ((D.card : ℝ)+1/2)*|(b j : ℝ)| := by nlinarith only [big]
-  exact slope_finish ht ht1 hbig hquad uni cap est
-
-end Unfair
-
-namespace Unfair
-
-open Finset
-open OMA.R_arxiv_2209_09843_R2_H1_R1
-
-private theorem aff_times {S P : ℤ} {t r : ℝ}
-    (hquad : t^2 = (S : ℝ)*t-(P : ℝ)) (hr : Aff t r) : Aff t (t*r) := by
-  obtain ⟨p,q,hpq⟩ := hr
-  refine ⟨S*p+q,-(P*p),?_⟩
-  rw [hpq]
-  push_cast
-  linear_combination (p : ℝ) * hquad
-
-/- The quadratic equation closes the integral span of 1,t under
-multiplication by t. All the rows can now be processed in increasing order. -/
-theorem all_aff {A B : Finset ℕ} {i : ℕ} {t : ℝ} {w : ℕ → ℝ}
-    {C : ℕ → Finset ℕ} {S P : ℤ} {a : ℕ}
-    (hc : ∀ n b, b ∈ C n ↔ b ∈ B ∧ ∃ d ∈ A, d+b=n)
-    (he : ∀ b ∈ B, ∑ v ∈ C (i+b), w v = 1-t*w b)
-    (ho : ∀ n, (C n).Nonempty → (∀ b ∈ B, i+b ≠ n) → ∑ v ∈ C n, w v = 1)
-    (ha : a ∈ A) (hfirst : ∀ d ∈ A, a ≤ d) (hai : a < i)
-    (hquad : t^2 = (S : ℝ)*t-(P : ℝ)) :
-    ∀ v ∈ B, Aff t (w v) := by
-  have one : Aff t 1 := ⟨0,1,by simp⟩
-  intro v
-  induction v using Nat.strong_induction_on with
-  | h v ih =>
-    intro hv
-    have hmem : v ∈ C (a+v) := (hc _ _).mpr ⟨hv,a,ha,rfl⟩
-    have row : Aff t (∑ z ∈ C (a+v), w z) := by
-      by_cases hit : ∃ j ∈ B, i+j = a+v
-      · obtain ⟨j,hj,hjv⟩ := hit
-        rw [← hjv,he j hj]
-        exact aff_sub one (aff_times hquad (ih j (by omega) hj))
-      · have miss : ∀ j ∈ B, i+j ≠ a+v := fun j hj eq => hit ⟨j,hj,eq⟩
-        rw [ho _ ⟨v,hmem⟩ miss]
-        exact one
-    have rest : Aff t (∑ z ∈ (C (a+v)).erase v, w z) := by
-      apply aff_sum
-      intro z hz
-      obtain ⟨hne,hm⟩ := mem_erase.mp hz
-      obtain ⟨hzB,d,hd,hdz⟩ := (hc _ _).mp hm
-      have := hfirst d hd
-      exact ih z (by omega) hzB
-    have ans := aff_sub row rest
-    rw [← add_sum_erase _ w hmem,add_sub_cancel_right] at ans
-    exact ans
-
-theorem certified : OMA.R_arxiv_2209_09843_R2_H1_R1.H2 := by
-  intro A B i t w C hi hB ht ht1 hp hu hc he ho hmin hbig _ _
-  obtain ⟨a,ha,c,_,u,huB,b,_,x,hx,_,_,_,hu1,_,hxt,hfirst,_⟩ :=
-    Fibre.endpoints hp hu ht ht1 hc he ho hi hB
-  have hai : a < i := by
-    obtain ⟨z,hz,least⟩ := exists_min_image B id hB
-    obtain ⟨v,hv⟩ := Fibre.active hu ht ht1 he hz
-    obtain ⟨hvB,d,hd,hdv⟩ := (hc _ _).mp hv
-    have hzv : z ≤ v := least v hvB
-    have hdi : d ≠ i := fun eq => hi (eq ▸ hd)
-    have had := hfirst d hd
-    omega
-  have int := integral (fun n v h => ((hc n v).mp h).1) he huB hu1
-  have rel := quadratic hp hu ht ht1 hc he ho hmin hi hB
-  obtain ⟨⟨S,P,hquad⟩,uni⟩ := basis ht ht1 int rel
-  have hall := all_aff hc he ho ha hfirst hai hquad
-  obtain ⟨y,hy,_,hwy⟩ := row_t hp hu ht ht1 hc he hmin hx hxt
-  exact slope hp hu ht ht1 hc he hmin hbig hquad uni hall ⟨y,hy,hwy⟩
-
-end Unfair
+section
+open Finset Polynomial OMA.R_arxiv_2209_09843_R2_H1_R1
 
 theorem OMA.solution : OMA.R_arxiv_2209_09843_R2_H1_R1.H2 :=
-  Unfair.certified
+by
+  intro A B i t w F hi hB ht ht1 hp hu hc he ho hmin hbig _ _
+  obtain ⟨a,ha,c,hcA,u,huB,b,hb,x,hx,_,hax,_,hu1,hwb,hxt,hfirst,hleast⟩ :=
+    Fibre.endpoints hp hu ht ht1 hc he ho hi hB
+  have hai : a < i := by
+    obtain ⟨z,hz,least⟩ := B.exists_min_image id hB
+    obtain ⟨v,hv⟩ := Fibre.active hu ht ht1 he hz
+    obtain ⟨hvB,d,hd,hdv⟩ := (hc _ _).mp hv
+    have : z ≤ v := least v hvB
+    have := ne_of_mem_of_not_mem hd hi
+    have := hfirst d hd
+    omega
+  let M := Submodule.span ℤ ({t,1} : Set ℝ)
+  have tM : t ∈ M := Submodule.subset_span (Or.inl rfl)
+  have one : (1:ℝ) ∈ M := Submodule.subset_span (Or.inr rfl)
+  -- rows are processed in increasing order
+  have gen (n : ℕ) (hit : ∀ j ∈ B, i+j < n → (∀ z ∈ B, a+z < i+j → w z ∈ M) → 1-t*w j ∈ M) :
+      ∀ v ∈ B, a+v < n → w v ∈ M := fun v => Nat.strongRecOn v fun v ih hv hlow => by
+    have hmem : v ∈ F (a+v) := (hc _ _).mpr ⟨hv,a,ha,rfl⟩
+    have row : ∑ z ∈ F (a+v), w z ∈ M := by
+      by_cases h : ∃ j ∈ B, i+j = a+v
+      · obtain ⟨j,hj,hjv⟩ := h
+        rw [← hjv,he j hj]
+        exact hit j hj (by omega) fun z hz _ => ih z (by omega) hz (by omega)
+      · rwa [ho _ ⟨v,hmem⟩ fun j hj e => h ⟨j,hj,e⟩]
+    rw [← add_sum_erase _ w hmem] at row
+    refine (M.add_mem_iff_left (M.sum_mem fun z hz => ?_)).mp row
+    obtain ⟨hne,hm⟩ := mem_erase.mp hz
+    obtain ⟨hzB,d,hd,_⟩ := (hc _ _).mp hm
+    have := hfirst d hd
+    exact ih z (by omega) hzB (by omega)
+  have early := gen (i+b) fun j hj h _ => by
+    rw [show w j = 1 from (hu j hj).antisymm
+      (le_of_not_gt fun h1 => by have := hleast j hj h1; omega),mul_one]
+    exact M.sub_mem one tM
+  have rowx : ∀ y ∈ F (i+x), w y = 1-t^2 := fun y hy => by
+    have small : ¬2 ≤ (F (i+x)).card := fun h => by
+      have := Fibre.gap hp hc hmin h
+      rw [he x hx,hxt] at this
+      nlinarith [sq_pos_of_ne_zero (sub_ne_zero.mpr ht1.ne)]
+    obtain ⟨z,hz,hwz⟩ := Fibre.solo hu ht ht1 he hx small
+    rw [card_le_one.mp (by omega) y hy z hz,hwz,hxt,sq]
+  have quad : t^2+t^2 ∈ M := by
+    have total := he b hb
+    rw [hwb] at total
+    have rest : ∑ v ∈ (F (i+b)).erase (i+b-a), w v ∈ M := M.sum_mem fun v hv => by
+      obtain ⟨hne,hm⟩ := mem_erase.mp hv
+      obtain ⟨hvB,d,hd,_⟩ := (hc _ _).mp hm
+      have := hfirst d hd
+      exact early v hvB (by omega)
+    by_cases hy : i+b-a ∈ F (i+b)
+    · rw [← add_sum_erase _ w hy,
+        rowx _ ((hc _ _).mpr ⟨((hc _ _).mp hy).1,c,hcA,by omega⟩)] at total
+      convert M.add_mem rest tM using 1
+      linear_combination -total
+    · rw [erase_eq_of_notMem hy,total] at rest
+      have h := M.sub_mem rest (M.sub_mem one tM)
+      convert M.add_mem h h using 1
+      ring
+  have int : IsIntegral ℤ t := by
+    let N := Submodule.span ℤ (w '' (B : Set ℕ))
+    have mem (v) (hv : v ∈ B) : w v ∈ N := Submodule.subset_span ⟨v,hv,rfl⟩
+    have e : (1:ℝ) ∈ N := hu1 ▸ mem u huB
+    have closed : N ≤ N.comap (LinearMap.mulLeft ℤ t) := Submodule.span_le.mpr (by
+      rintro _ ⟨v,hv,rfl⟩
+      have h : ∑ j ∈ F (i+v), w j ∈ N := N.sum_mem fun j hj => mem j ((hc _ _).mp hj).1
+      rw [he v hv] at h
+      simpa using N.sub_mem e h)
+    exact isIntegral_of_smul_mem_submodule N (N.ne_bot_iff.mpr ⟨1,e,one_ne_zero⟩)
+      (Submodule.fg_span (B.finite_toSet.image w)) t closed
+  have irr : Irrational t := fun ⟨r,hr⟩ => by
+    obtain ⟨z,rfl⟩ := int.exists_int_iff_exists_rat.mp ⟨r,hr.symm⟩
+    norm_cast at ht ht1
+    omega
+  obtain ⟨S,P,hq⟩ : ∃ S P : ℤ, t^2 = S*t+P := by
+    obtain ⟨p,q,h⟩ := Submodule.mem_span_pair.mp quad
+    have deg : (2*X^2-C p*X-C q : ℤ[X]).natDegree = 2 := by compute_degree!
+    have le := natDegree_le_natDegree <| minpoly.IsIntegrallyClosed.degree_le_of_ne_zero (s := t)
+      (ne_zero_of_natDegree_gt (n := 1) (deg ▸ one_lt_two)) (by
+        simp [map_ofNat] at h ⊢
+        linear_combination -h)
+    have lo : 2 ≤ (minpoly ℤ t).natDegree :=
+      (minpoly.two_le_natDegree_iff int).mpr fun ⟨z,hz⟩ => irr.ne_int z hz.symm
+    have two : (minpoly ℤ t).natDegree = 2 := by omega
+    have hm := minpoly.monic int
+    have h0 := minpoly.aeval ℤ t
+    rw [Monic,leadingCoeff,two] at hm
+    rw [aeval_eq_sum_range,two] at h0
+    simp [sum_range_succ,hm] at h0
+    exact ⟨-(minpoly ℤ t).coeff 1,-(minpoly ℤ t).coeff 0,by push_cast; linarith⟩
+  have tmul : ∀ r ∈ M, t*r ∈ M := fun r hr => by
+    obtain ⟨m,n,rfl⟩ := Submodule.mem_span_pair.mp hr
+    exact Submodule.mem_span_pair.mpr ⟨m*S+n,m*P,by simp; linear_combination -(m:ℝ)*hq⟩
+  have all (v) (hv : v ∈ B) : w v ∈ M :=
+    gen (a+v+1) (fun j hj _ ih => M.sub_mem one (tmul _ (ih j hj (by omega)))) v hv (by omega)
+  choose! m n rep using fun v hv => Submodule.mem_span_pair.mp (all v hv)
+  simp only [zsmul_eq_mul,mul_one] at rep
+  have uni (p q : ℤ) (e : (p:ℝ)*t+q = 0) : p = 0 := by
+    by_contra h
+    exact ((irr.intCast_mul h).add_intCast q).ne_zero e
+  obtain ⟨y,hy⟩ := Fibre.active hu ht ht1 he hx
+  have hyB := ((hc _ _).mp hy).1
+  obtain ⟨j,hj,best⟩ := B.exists_max_image (fun v => |(m v : ℝ)|) ⟨y,hyB⟩
+  have big : 2 ≤ |(m j : ℝ)| := by
+    refine le_trans ?_ (best y hyB)
+    have := uni (m y+S) (n y-1+P) (by push_cast; linear_combination rep y hyB+rowx y hy-hq)
+    rw [show m y = -S by omega,Int.cast_neg,abs_neg]
+    have : 2 ≤ |S| := by
+      by_contra! h
+      obtain ⟨h1,h2⟩ := abs_lt.mp h
+      have l : (-1:ℝ) ≤ S := by exact_mod_cast (show -1 ≤ S by omega)
+      have r : (S:ℝ) ≤ 1 := by exact_mod_cast (show S ≤ 1 by omega)
+      have : 0 < S+P := by exact_mod_cast (show (0:ℝ) < S+P by nlinarith)
+      have : S+P < 1 := by exact_mod_cast (show (S+P:ℝ) < 1 by nlinarith)
+      omega
+    exact_mod_cast this
+  have strict : 1-t < w j := (hmin j hj).lt_of_ne fun e => by
+    have := uni (m j+1) (n j-1) (by push_cast; linear_combination rep j hj-e)
+    rw [show m j = -1 by omega] at big
+    norm_num at big
+  have sub (v) (hv : v ∈ F (i+j)) : v ∈ B := ((hc _ _).mp hv).1
+  have row := he j hj
+  rw [sum_congr rfl fun v hv => (rep v (sub v hv)).symm,sum_add_distrib,← sum_mul,
+    ← rep j hj] at row
+  have sl := uni (∑ v ∈ F (i+j), m v+S*m j+n j) (∑ v ∈ F (i+j), n v-1+P*m j)
+    (by push_cast; linear_combination row-(m j:ℝ)*hq)
+  have sl' : ∑ v ∈ F (i+j), (m v:ℝ)+S*m j+n j = 0 := by exact_mod_cast sl
+  have h1 := (abs_sum_le_sum_abs (fun v => (m v:ℝ)) (F (i+j))).trans
+    (sum_le_card_nsmul _ _ _ fun v hv => best v (sub v hv))
+  rw [nsmul_eq_mul] at h1
+  have key : |((S:ℝ)-t)*m j| ≤ (F (i+j)).card*|(m j:ℝ)|+1 := by
+    rw [show ((S:ℝ)-t)*m j = -∑ v ∈ F (i+j), (m v:ℝ) - w j by linear_combination sl'-rep j hj]
+    refine (abs_sub _ _).trans (add_le_add (by rwa [abs_neg]) ?_)
+    rw [abs_of_pos (hp j hj)]
+    exact hu j hj
+  have est : |(S:ℝ)-t| ≤ (F (i+j)).card+1/2 := by
+    rw [abs_mul] at key
+    exact le_of_mul_le_mul_right (by linarith) (two_pos.trans_le big)
+  have cap : ((F (i+j)).card:ℝ)*(1-t) < 1-t*(1-t) := by
+    have := card_nsmul_le_sum (F (i+j)) w (1-t) fun v hv => hmin v (sub v hv)
+    rw [nsmul_eq_mul,he j hj] at this
+    linarith [mul_lt_mul_of_pos_left strict ht]
+  have hm := sub_pos.mpr ht1
+  obtain ⟨d,hd⟩ : ∃ d : ℤ, (d:ℝ) = (1-t)*(1-S+t) :=
+    ⟨1-S-P,by push_cast; linear_combination hq⟩
+  have small : |((S:ℝ)-t)*(1-t)| < 1 := by
+    rw [abs_mul,abs_of_pos hm]
+    nlinarith only [mul_le_mul_of_nonneg_right est hm.le,cap,mul_pos (show 0 < t-1/2 by linarith) hm]
+  obtain ⟨l,r⟩ := abs_lt.mp small
+  have d1 : -1 < d := by exact_mod_cast (show (-1:ℝ) < d by nlinarith)
+  have d2 : d < 2 := by exact_mod_cast (show (d:ℝ) < 2 by nlinarith)
+  have d0 : d ≠ 0 := fun e => by
+    rw [e,Int.cast_zero,zero_eq_mul] at hd
+    exact irr.ne_int (S-1) (by push_cast; linarith [hd.resolve_left hm.ne'])
+  rw [show d = 1 by omega,Int.cast_one] at hd
+  have : ((F (i+j)).card:ℤ) < 1-S := by
+    exact_mod_cast (show ((F (i+j)).card:ℝ) < 1-S from
+      lt_of_mul_lt_mul_right (by nlinarith only [cap,hd]) hm.le)
+  have : ((F (i+j)).card:ℝ) ≤ -S := by
+    exact_mod_cast (show ((F (i+j)).card:ℤ) ≤ -S by omega)
+  linarith [neg_le_abs ((S:ℝ)-t)]
+
+end

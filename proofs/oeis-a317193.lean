@@ -298,23 +298,11 @@ def Y0 (n : ℕ) : ℕ := if n = 0 then 0 else 2 * n + cnt 0 (n - 1) + cnt 1 (n 
 def D0 (n : ℕ) : ℕ := if n = 0 then 0 else n + cnt 1 (n - 1)
 def S0 (n : ℕ) : ℕ := if n = 0 then 0 else 3 * n + 2 * cnt 0 (n - 1) + cnt 1 (n - 1)
 
-private lemma X0_succ {n : ℕ} (hn : 1 ≤ n) :
-    X0 (n + 1) = X0 n + (if trib (n - 1) = 0 then 2 else 1) := by
-  have h1 : n ≠ 0 := by omega
-  have h2 : n + 1 ≠ 0 := by omega
-  simp only [X0, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
-  have hsub : n = (n - 1) + 1 := by omega
-  conv_lhs => rw [hsub, cnt_succ]
-  split_ifs <;> omega
-
-private lemma D0_succ {n : ℕ} (hn : 1 ≤ n) :
-    D0 (n + 1) = D0 n + (if trib (n - 1) = 1 then 2 else 1) := by
-  have h1 : n ≠ 0 := by omega
-  have h2 : n + 1 ≠ 0 := by omega
-  simp only [D0, h1, h2, ↓reduceIte, Nat.add_sub_cancel]
-  have hsub : n = (n - 1) + 1 := by omega
-  conv_lhs => rw [hsub, cnt_succ]
-  split_ifs <;> omega
+private lemma inc (c : Fin 3) {n : ℕ} (hn : 1 ≤ n) :
+    n+1 + cnt c n = n + cnt c (n-1) + if trib (n-1)=c then 2 else 1 := by
+  have h := cnt_succ c (n-1)
+  rw [Nat.sub_add_cancel hn] at h
+  rw [h]; split_ifs <;> omega
 
 private lemma Y0_sub_X0 {n : ℕ} (hn : 1 ≤ n) : Y0 n - X0 n = D0 n := by
   have h1 : n ≠ 0 := by omega
@@ -348,132 +336,90 @@ private lemma S0_eq_D0_skip {m : ℕ} (hm : 1 ≤ m) : S0 m = D0 (L (L (m - 1)) 
   rw [L_eq (L (m - 1)), cnt0_L, cnt1_L, L_eq (m - 1)]
   omega
 
--- Generic complementary skip-partition lemma
-private lemma skip_strictMono {A : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
-    (hstep : ∀ n, 1 ≤ n → A (n + 1) = A n + (if P (n - 1) then 2 else 1))
-    {i j : ℕ} (hi : 1 ≤ i) (hij : i < j) : A i < A j := by
-  induction j, hij using Nat.le_induction with
-  | base =>
-    change A i < A (i + 1)
-    have := hstep i hi
-    split_ifs at this <;> omega
-  | succ m hm ih =>
-    have h1 : 1 ≤ m := by omega
-    have hs := hstep m h1
-    split_ifs at hs <;> omega
-
-private lemma skip_disjoint {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
-    (hstep : ∀ n, 1 ≤ n → A (n + 1) = A n + (if P (n - 1) then 2 else 1))
-    (hB : ∀ m, 1 ≤ m → B m = A (idx (m - 1) + 1) + 1)
-    (hP : ∀ m, P (idx m))
-    {n m : ℕ} (hn : 1 ≤ n) (hm : 1 ≤ m) : A n ≠ B m := by
-  rw [hB m hm]
-  set k := idx (m - 1) + 1 with hk_def
-  have hk : 1 ≤ k := by omega
-  have hsucc : A (k + 1) = A k + 2 := by
-    have := hstep k hk
-    have hsub : k - 1 = idx (m - 1) := by omega
-    rw [hsub, if_pos (hP (m - 1))] at this
-    exact this
-  rcases lt_trichotomy n k with hlt | rfl | hgt
-  · have := skip_strictMono hstep hn hlt
-    omega
-  · omega
-  · have hle : k + 1 ≤ n := hgt
-    rcases eq_or_lt_of_le hle with rfl | hgt2
-    · omega
-    · have := skip_strictMono hstep (by omega) hgt2
+-- Every missing value of A is the next value after a jump starts.
+-- The index function lists these jumps in order.
+private lemma partition (A B idx : ℕ → ℕ) (P : ℕ → Prop) [DecidablePred P]
+    (first : A 1=1)
+    (step : ∀ n, 1 ≤ n → A (n+1) = A n + if P (n-1) then 2 else 1)
+    (skip : ∀ k, 1 ≤ k → B k = A (idx (k-1)+1)+1)
+    (hits : ∀ i, P i ↔ ∃ k, i=idx k) (mono : StrictMono idx) (n : ℕ) (hn : 1 ≤ n) :
+    IsLeast {x | 0 < x ∧ ¬ ∃ k, 1 ≤ k ∧ k < n ∧ (x=A k ∨ x=B k)} (A n) ∧
+      ∀ k, 1 ≤ k → k < n → B k < B n := by
+  have lt {i j} (hi : 1 ≤ i) (h : i < j) : A i < A j := by
+    induction j,h using Nat.le_induction with
+    | base => change A i < A (i+1); have := step i hi; split at this <;> omega
+    | succ j hj ih => have := step j (by omega); split at this <;> omega
+  refine ⟨⟨⟨?_,?_⟩,?_⟩,?_⟩
+  · rcases hn.eq_or_lt with h|h
+    · rw [← h,first]; omega
+    · have := lt le_rfl h; omega
+  · rintro ⟨k,hk,g,e|e⟩
+    · have := lt hk g; omega
+    rw [skip k hk] at e
+    let j := idx (k-1)+1
+    have a := step j (by unfold j; omega)
+    rw [Nat.add_sub_cancel,if_pos ((hits _).mpr ⟨k-1,rfl⟩)] at a
+    change A n=A j+1 at e
+    rcases lt_trichotomy n j with l|l|l
+    · have := lt hn l; omega
+    · rw [l] at e; omega
+    rcases (show j+1 ≤ n from l).eq_or_lt with g|g
+    · rw [← g] at e; omega
+    have := lt (by omega) g; omega
+  · rintro x ⟨hx,h⟩
+    by_contra! e
+    apply h
+    clear h
+    induction n,hn using Nat.le_induction with
+    | base => omega
+    | succ n hn ih =>
+      by_cases a : x < A n
+      · obtain ⟨k,b,c,d⟩ := ih a
+        exact ⟨k,b,by omega,d⟩
+      by_cases b : x=A n
+      · exact ⟨n,hn,by omega,Or.inl b⟩
+      have u := step n hn
+      split at u
+      · rename_i hp
+        obtain ⟨k,hk⟩ := (hits _).mp hp
+        have g : k ≤ idx k := mono.id_le k
+        refine ⟨k+1,by omega,by omega,Or.inr ?_⟩
+        rw [skip _ (by omega),Nat.add_sub_cancel,←hk,Nat.sub_add_cancel hn]
+        omega
       omega
-
-private lemma skip_cover {A B idx : ℕ → ℕ} {P : ℕ → Prop} [DecidablePred P]
-    (hA1 : A 1 = 1)
-    (hstep : ∀ n, 1 ≤ n → A (n + 1) = A n + (if P (n - 1) then 2 else 1))
-    (hB : ∀ m, 1 ≤ m → B m = A (idx (m - 1) + 1) + 1)
-    (hP : ∀ i, P i → ∃ m, i = idx m)
-    (hidx_ge : ∀ m, m ≤ idx m)
-    {n x : ℕ} (hn : 1 ≤ n) (hx1 : 1 ≤ x) (hxA : x < A n) :
-    (∃ k, 1 ≤ k ∧ k < n ∧ x = A k) ∨ (∃ m, 1 ≤ m ∧ m < n ∧ x = B m) := by
-  induction n, hn using Nat.le_induction with
-  | base => omega
-  | succ n hn ih =>
-    by_cases hlt : x < A n
-    · rcases ih hlt with ⟨k, hk1, hkn, rfl⟩ | ⟨m, hm1, hmn, rfl⟩
-      · exact Or.inl ⟨k, hk1, by omega, rfl⟩
-      · exact Or.inr ⟨m, hm1, by omega, rfl⟩
-    · rcases eq_or_lt_of_le (show A n ≤ x by omega) with rfl | hgt
-      · exact Or.inl ⟨n, hn, by omega, rfl⟩
-      · have hs := hstep n hn
-        have hPn : P (n - 1) := by
-          by_contra hnot
-          rw [if_neg hnot] at hs
-          omega
-        rw [if_pos hPn] at hs
-        have hxeq : x = A n + 1 := by omega
-        obtain ⟨m0, hm0⟩ := hP (n - 1) hPn
-        have hge := hidx_ge m0
-        have hBm : B (m0 + 1) = A n + 1 := by
-          rw [hB (m0 + 1) (by omega), Nat.add_sub_cancel]
-          have : idx m0 + 1 = n := by omega
-          rw [this]
-        exact Or.inr ⟨m0 + 1, by omega, by omega, by omega⟩
+  · intro k hk l
+    rw [skip k hk,skip n hn]
+    exact Nat.succ_lt_succ (lt (by omega) (Nat.succ_lt_succ (mono (by omega))))
 
 private lemma X0_Y0_isGreedyPair : IsGreedyPair X0 Y0 := by
-  refine ⟨rfl, by decide, by decide, fun n hn => ⟨?_, ?_⟩⟩
-  · constructor
-    · refine ⟨by simp [X0, show n ≠ 0 by omega]; omega, ?_⟩
-      rintro (h0 | ⟨k, hk1, hkn, hXk | hYk⟩)
-      · simp [X0, Y0, show n ≠ 0 by omega] at h0
-      · have := skip_strictMono (P := fun i => trib i = 0) (fun m hm => X0_succ hm) hk1 hkn
-        omega
-      · exact skip_disjoint (P := fun i => trib i = 0) (idx := L)
-          (fun m hm => X0_succ hm) (fun m hm => Y0_eq_X0_skip hm) trib_L (by omega) hk1 hYk
-    · intro x ⟨hxpos, hnot⟩
-      by_contra hlt
-      push Not at hlt
-      have hcov := skip_cover (P := fun i => trib i = 0) (idx := L)
-        (by decide) (fun m hm => X0_succ hm) (fun m hm => Y0_eq_X0_skip hm)
-        (fun i hi => (trib_eq_zero_iff i).mp hi) le_L (by omega) hxpos hlt
-      rcases hcov with ⟨k, hk1, hkn, rfl⟩ | ⟨m, hm1, hmn, rfl⟩
-      · exact hnot (Or.inr ⟨k, hk1, hkn, Or.inl rfl⟩)
-      · exact hnot (Or.inr ⟨m, hm1, hmn, Or.inr rfl⟩)
-  · constructor
-    · refine ⟨X0_lt_Y0 (by omega), ?_, ?_⟩
-      · rintro (h0 | ⟨k, hk1, hkn, hXk | hYk⟩)
-        · simp [Y0, show n ≠ 0 by omega] at h0
-        · exact (skip_disjoint (P := fun i => trib i = 0) (idx := L)
-            (fun m hm => X0_succ hm) (fun m hm => Y0_eq_X0_skip hm) trib_L hk1 (by omega)) hXk.symm
-        · have h1 := Y0_eq_X0_skip hk1
-          have h2 := Y0_eq_X0_skip (by omega : 1 ≤ n)
-          have hLlt : L (k - 1) + 1 < L (n - 1) + 1 := by
-            have := L_strictMono (show k - 1 < n - 1 by omega)
-            omega
-          have := skip_strictMono (P := fun i => trib i = 0) (fun m hm => X0_succ hm) (by omega) hLlt
-          omega
-      · rintro ⟨k, hk1, hkn, hDk | hSk⟩
-        · rw [Y0_sub_X0 (by omega), Y0_sub_X0 hk1] at hDk
-          have := skip_strictMono (P := fun i => trib i = 1) (fun m hm => D0_succ hm) hk1 hkn
-          omega
-        · rw [Y0_sub_X0 (by omega), Y0_add_X0 hk1] at hSk
-          have hP : ∀ m, trib (L (L m) + 1) = 1 := fun m => (trib_eq_one_iff _).mpr ⟨m, rfl⟩
-          exact skip_disjoint (P := fun i => trib i = 1) (idx := fun m => L (L m) + 1)
-            (fun m hm => D0_succ hm) (fun m hm => S0_eq_D0_skip hm) hP (by omega) hk1 hSk
-    · intro y ⟨hygt, _, hnotF⟩
-      by_contra hlt
-      push Not at hlt
-      have hd1 : 1 ≤ y - X0 n := by omega
-      have hdlt : y - X0 n < D0 n := by
-        have := Y0_sub_X0 (by omega : 1 ≤ n)
-        omega
-      have hidx_ge : ∀ m, m ≤ L (L m) + 1 := fun m => by
-        have h1 := le_L m
-        have h2 := le_L (L m)
-        omega
-      have hcov := skip_cover (P := fun i => trib i = 1) (idx := fun m => L (L m) + 1)
-        (by decide) (fun m hm => D0_succ hm) (fun m hm => S0_eq_D0_skip hm)
-        (fun i hi => (trib_eq_one_iff i).mp hi) hidx_ge (by omega) hd1 hdlt
-      rcases hcov with ⟨k, hk1, hkn, hEq⟩ | ⟨m, hm1, hmn, hEq⟩
-      · exact hnotF ⟨k, hk1, hkn, Or.inl (by rw [Y0_sub_X0 hk1]; exact hEq)⟩
-      · exact hnotF ⟨m, hm1, hmn, Or.inr (by rw [Y0_add_X0 hm1]; exact hEq)⟩
+  refine ⟨rfl,by decide,by decide,fun n hn => ?_⟩
+  have pos : 1 ≤ n := by omega
+  obtain ⟨h,m⟩ := partition X0 Y0 L (fun i => trib i=0) (by decide)
+    (fun k e => by simpa [X0,show k ≠ 0 by omega] using inc 0 e)
+    (fun _ e => Y0_eq_X0_skip e) trib_eq_zero_iff L_strictMono n pos
+  have d := (partition D0 S0 (fun i => L (L i)+1) (fun i => trib i=1) (by decide)
+    (fun k e => by simpa [D0,show k ≠ 0 by omega] using inc 1 e)
+    (fun _ e => S0_eq_D0_skip e) trib_eq_one_iff
+    (fun _ _ l => Nat.succ_lt_succ (L_strictMono (L_strictMono l))) n pos).1
+  have q := Y0_sub_X0 pos
+  have w := X0_lt_Y0 pos
+  have a := h.1.1
+  refine ⟨⟨⟨a,fun u => u.elim (by change X0 n=0 → _; omega) h.1.2⟩,
+      fun x g => h.2 ⟨g.1,fun u => g.2 (Or.inr u)⟩⟩,⟨⟨w,?_,?_⟩,?_⟩⟩
+  · rintro (e|⟨k,l,r,g⟩)
+    · change Y0 n=0 at e; omega
+    have := m k l r
+    have := X0_lt_Y0 l
+    omega
+  · rintro ⟨k,l,r,g⟩
+    rw [q,Y0_sub_X0 l,Y0_add_X0 l] at g
+    exact d.1.2 ⟨k,l,r,g⟩
+  · rintro y ⟨g,_,e⟩
+    have z : D0 n ≤ y-X0 n := by
+      refine d.2 ⟨by omega,?_⟩
+      rintro ⟨k,l,r,u⟩
+      exact e ⟨k,l,r,by rwa [Y0_sub_X0 l,Y0_add_X0 l]⟩
+    omega
 
 lemma greedyPair_unique {X Y : ℕ → ℕ} (h : IsGreedyPair X Y) :
     ∀ n : ℕ, 1 ≤ n → X n = X0 n ∧ Y n = Y0 n := by
@@ -484,44 +430,16 @@ lemma greedyPair_unique {X Y : ℕ → ℕ} (h : IsGreedyPair X Y) :
     intro hn
     rcases eq_or_lt_of_le hn with rfl | hn2
     · exact ⟨by rw [h.2.1]; decide, by rw [h.2.2.1]; decide⟩
-    · have hU : ∀ m, Used X Y n m ↔ Used X0 Y0 n m := by
-        intro m
-        unfold Used
-        rw [h.1, h0.1]
-        constructor
-        · rintro (rfl | ⟨k, hk1, hkn, hEq⟩)
-          · exact Or.inl rfl
-          · obtain ⟨hXk, hYk⟩ := ih k hkn hk1
-            exact Or.inr ⟨k, hk1, hkn, by rwa [← hXk, ← hYk]⟩
-        · rintro (rfl | ⟨k, hk1, hkn, hEq⟩)
-          · exact Or.inl rfl
-          · obtain ⟨hXk, hYk⟩ := ih k hkn hk1
-            exact Or.inr ⟨k, hk1, hkn, by rwa [hXk, hYk]⟩
-      have hF : ∀ d, Forbidden X Y n d ↔ Forbidden X0 Y0 n d := by
-        intro d
-        unfold Forbidden
-        constructor
-        · rintro ⟨k, hk1, hkn, hEq⟩
-          obtain ⟨hXk, hYk⟩ := ih k hkn hk1
-          exact ⟨k, hk1, hkn, by rwa [← hXk, ← hYk]⟩
-        · rintro ⟨k, hk1, hkn, hEq⟩
-          obtain ⟨hXk, hYk⟩ := ih k hkn hk1
-          exact ⟨k, hk1, hkn, by rwa [hXk, hYk]⟩
-      obtain ⟨hX, hY⟩ := h.2.2.2 n hn2
-      obtain ⟨hX0, hY0⟩ := h0.2.2.2 n hn2
-      have hXset : {x : ℕ | 0 < x ∧ ¬ Used X Y n x} = {x : ℕ | 0 < x ∧ ¬ Used X0 Y0 n x} := by
-        ext x; simp [hU]
-      have hXn : X n = X0 n := hX.unique (hXset ▸ hX0)
-      have hYset : {y : ℕ | X n < y ∧ ¬ Used X Y n y ∧ ¬ Forbidden X Y n (y - X n)} =
-          {y : ℕ | X0 n < y ∧ ¬ Used X0 Y0 n y ∧ ¬ Forbidden X0 Y0 n (y - X0 n)} := by
-        ext y; simp [hXn, hU, hF]
-      have hYn : Y n = Y0 n := hY.unique (hYset ▸ hY0)
-      exact ⟨hXn, hYn⟩
-
-
--- =========================================================================
--- A317193-specific first-difference identity
--- =========================================================================
+    · have u : Used X Y n = Used X0 Y0 n := by
+        funext x; apply propext; rw [Used,Used,h.1,h0.1]; grind
+      have f : Forbidden X Y n = Forbidden X0 Y0 n := by
+        funext x; apply propext; rw [Forbidden,Forbidden]; grind
+      obtain ⟨hx,hy⟩ := h.2.2.2 n hn2
+      obtain ⟨x,y⟩ := h0.2.2.2 n hn2
+      rw [u] at hx hy
+      have e := hx.unique x
+      rw [e,f] at hy
+      exact ⟨e,hy.unique y⟩
 
 private lemma diff_X0_Y0 {n : ℕ} (hn : 1 ≤ n) :
     (2 * (X0 (n + 1) : ℤ) - Y0 (n + 1)) - (2 * (X0 n : ℤ) - Y0 n) = phi (trib (n - 1)) := by

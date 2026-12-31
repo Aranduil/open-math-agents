@@ -1,5 +1,6 @@
 import OMAReductions.R_Green69_green_69_R1
 import Mathlib
+open Finset
 
 /-!
 At most two points of A on a line means no third point lies on any chord, so the pair count is zero.
@@ -15,16 +16,16 @@ theorem OMA.solution : OMA.R_Green69_green_69_R1.H1 := by
   intro A hline hpairs
   have hnone : numPairsWithThird A = 0 := by
     unfold numPairsWithThird
-    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    rw [card_eq_zero, filter_eq_empty_iff]
     intro p hp ⟨hne, z, hzA, hz1, hz2, hzline⟩
-    have h1 : p.1 ∈ A := (Finset.mem_product.mp hp).1
-    have h2 : p.2 ∈ A := (Finset.mem_product.mp hp).2
+    have h1 : p.1 ∈ A := (mem_product.mp hp).1
+    have h2 : p.2 ∈ A := (mem_product.mp hp).2
     let S : Finset (ℝ × ℝ) := {p.1, p.2, z}
     have hcardS : #S = 3 :=
-      (Finset.card_eq_three).2 ⟨p.1, p.2, z, hne, hz1.symm, hz2.symm, rfl⟩
+      (card_eq_three).2 ⟨p.1, p.2, z, hne, hz1.symm, hz2.symm, rfl⟩
     have hsub : S ⊆ A := by
       intro a ha
-      simp only [S, Finset.mem_insert, Finset.mem_singleton] at ha
+      simp only [S, mem_insert, mem_singleton] at ha
       rcases ha with rfl | rfl | rfl
       · exact h1
       · exact h2
@@ -34,7 +35,7 @@ theorem OMA.solution : OMA.R_Green69_green_69_R1.H1 := by
         collinear_insert_of_mem_affineSpan_pair hzline
       have hsame : (S : Set (ℝ × ℝ)) = ({z, p.1, p.2} : Set (ℝ × ℝ)) := by
         ext a
-        simp only [S, Finset.mem_coe, Finset.mem_insert, Finset.mem_singleton,
+        simp only [S, mem_coe, mem_insert, mem_singleton,
           Set.mem_insert_iff, Set.mem_singleton_iff]
         tauto
       simpa [hsame] using hset
@@ -47,10 +48,10 @@ theorem OMA.solution : OMA.R_Green69_green_69_R1.H1 := by
   have hcard : #A = 0 := by
     have : (#A : ℝ) = 0 := sq_eq_zero_iff.mp hsq
     exact_mod_cast this
-  refine ⟨∅, Finset.empty_subset A, ?_, ?_⟩
-  · simp [hcard, Finset.card_empty]
+  refine ⟨∅, empty_subset A, ?_, ?_⟩
+  · simp [hcard, card_empty]
   · refine ⟨MvPolynomial.C (1 : ℝ), MvPolynomial.C_ne_zero.mpr one_ne_zero, ?_, ?_⟩
     · rw [MvPolynomial.totalDegree_C]
       exact Nat.zero_le _
     · intro a ha
-      exact (Finset.notMem_empty a ha).elim
+      exact (notMem_empty a ha).elim

@@ -15,7 +15,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_184885.main := by
       have h₃ := congrFun (congrFun h 0) 0
       simp only [Matrix.mul_apply, Fin.sum_univ_two] at h₁ h₂ h₃
       dsimp [diff]
-      exact ⟨by linear_combination h₁, by linear_combination -h₂, by linear_combination h₃⟩
+      grind
     · rintro ⟨a,b,c⟩
       dsimp [diff] at a b
       ext u v

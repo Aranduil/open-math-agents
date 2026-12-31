@@ -1,77 +1,58 @@
 import OMAStatements.S_oeis_a123120
-import Mathlib.NumberTheory.SumFourSquares
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.IntervalCases
-open Fin (elim0)
+import Mathlib
 
 open OMA.S_oeis_a123120
 
-theorem add {n m a : ℕ} (h : IsSumPosSquares n m) (p : 0<a) :
-    IsSumPosSquares (n+1) (m+a^2) := by
-  obtain ⟨f,g,rfl⟩ := h
-  exact ⟨Fin.cons a f,Fin.forall_fin_succ.2 ⟨p,g⟩,by simp [Fin.sum_univ_succ,add_comm]⟩
+theorem A {a b x y n m : ℕ} (h : IsSumPosSquares a x) (g : IsSumPosSquares b y) (hn : a + b = n)
+    (hm : x + y = m) : IsSumPosSquares n m := by
+  subst hn hm
+  obtain ⟨f, hf, rfl⟩ := h
+  obtain ⟨g, hg, rfl⟩ := g
+  exact ⟨Fin.append f g, fun i => i.addCases (by simp [hf]) (by simp [hg]), by simp [Fin.sum_univ_add]⟩
 
-theorem pack (l : List ℕ) (p : ∀ x ∈ l, 0<x := by decide) :
-    IsSumPosSquares l.length (l.map (·^2)).sum := by
-  induction l with
-  | nil => exact ⟨elim0,fun i => elim0 i,by simp⟩
-  | cons a l ih =>
-    simp at p
-    simpa [add_comm] using add (ih p.2) p.1
+theorem Q {k : ℕ} (h : 0 < k) : IsSumPosSquares 1 (k ^ 2) := ⟨fun _ => k, fun _ => h, by simp⟩
 
--- Starting at 26 leaves enough flexibility for all possible zero
--- summands in Lagrange's four-square representation of the remainder.
-def Flex (k m) := ∀ n, k≤n → n≤6 → IsSumPosSquares n m
+def R : ℕ → ℕ → Bool
+  | 0, m => m == 0
+  | n + 1, m => (List.range m).any fun k => (k + 1) ^ 2 ≤ m && R n (m - (k + 1) ^ 2)
 
-theorem extend {k m} (h : Flex k m) (a : ℕ) : Flex (k+1) (m+a^2) := by
-  intro n l u
-  by_cases z : a=0
-  · simpa [z] using h n (by omega) u
-  cases n with
-  | zero => omega
-  | succ n => exact add (h n (by omega) (by omega)) (by omega)
+theorem hR : ∀ n m, R n m → IsSumPosSquares n m
+  | 0, m, h => ⟨nofun, nofun, by simp_all [R]⟩
+  | n + 1, m, h => by
+    simp only [R, List.any_eq_true, List.mem_range, Bool.and_eq_true, decide_eq_true_eq] at h
+    obtain ⟨k, -, hk, h⟩ := h
+    exact A (hR n _ h) (Q (by omega : 0 < k + 1)) rfl (by omega)
 
-theorem start : Flex 2 26 := by
-  intro n l u
-  interval_cases n
-  exacts [pack [1,5], pack [1,3,4], pack [2,2,3,3], pack [1,1,2,2,4], pack [1,2,2,2,2,3]]
+theorem P (k : ℕ) : ∃ j ≤ 1, IsSumPosSquares j (k ^ 2) := by
+  rcases k.eq_zero_or_pos with rfl | h
+  · exact ⟨0, by simp, hR 0 0 rfl⟩
+  · exact ⟨1, le_rfl, Q h⟩
 
-def legal (n m : ℕ) := n≤m ∧ m≠n+1 ∧ m≠n+2 ∧ m≠n+4 ∧ m≠n+5 ∧
-    m≠n+7 ∧ m≠n+10 ∧ m≠n+13
+theorem F : ∀ n m, IsSumPosSquares n m → n ≤ m ∧ m ≠ n + 1 ∧ m ≠ n + 2 ∧ m ≠ n + 4 ∧
+    m ≠ n + 5 ∧ m ≠ n + 7 ∧ m ≠ n + 10 ∧ m ≠ n + 13
+  | 0, m, ⟨f, _, h⟩ => by simp at h; omega
+  | n + 1, m, ⟨f, hf, h⟩ => by
+    rw [Fin.sum_univ_succ] at h
+    have := F n _ ⟨_, fun i => hf i.succ, rfl⟩
+    rcases (by have := hf 0; omega : f 0 = 1 ∨ f 0 = 2 ∨ f 0 = 3 ∨ 4 ≤ f 0) with e | e | e | e
+    any_goals simp [e] at h; omega
+    have := Nat.pow_le_pow_left e 2
+    norm_num at this
+    omega
 
-theorem six (m) (h : legal 6 m) : IsSumPosSquares 6 m := by
-  by_cases big : 26≤m
-  · obtain ⟨a,b,c,d,e⟩ := Nat.sum_four_squares (m-26)
-    have t := extend (extend (extend (extend start a) b) c) d 6 le_rfl le_rfl
-    rwa [show 26+a^2+b^2+c^2+d^2=m by omega] at t
-  unfold legal at h
-  interval_cases m <;> try omega
-  exacts [pack [1,1,1,1,1,1], pack [1,1,1,1,1,2], pack [1,1,1,1,2,2], pack [1,1,1,1,1,3], pack [1,1,1,2,2,2], pack [1,1,1,1,2,3], pack [1,1,2,2,2,2], pack [1,1,1,2,2,3], pack [1,2,2,2,2,2], pack [1,1,1,1,3,3], pack [1,1,2,2,2,3], pack [2,2,2,2,2,2], pack [1,1,1,2,3,3]]
+theorem S (m : ℕ) (h : 6 ≤ m) (h7 : m ≠ 7) (h8 : m ≠ 8) (h10 : m ≠ 10) (h11 : m ≠ 11) (h13 : m ≠ 13)
+    (h16 : m ≠ 16) (h19 : m ≠ 19) : IsSumPosSquares 6 m := by
+  by_cases hm : m < 26
+  · exact hR 6 m (by interval_cases m <;> first | omega | decide)
+  have T : ∀ s ≤ 4, R (6 - s) 26 := by decide
+  obtain ⟨a, b, c, d, e⟩ := Nat.sum_four_squares (m - 26)
+  obtain ⟨i, hi, ha⟩ := P a
+  obtain ⟨j, hj, hb⟩ := P b
+  obtain ⟨k, hk, hc⟩ := P c
+  obtain ⟨l, hl, hd⟩ := P d
+  exact A (A (A (A ha hb rfl rfl) hc rfl rfl) hd rfl rfl)
+    (hR _ 26 (T (i + j + k + l) (by omega))) (by omega) (by omega)
 
--- The allowed excesses are closed under adding 0, 3, 8 or any
--- number at least 15. These cover all positive squares minus one.
-theorem necessary {n m} (h : IsSumPosSquares n m) : legal n m := by
-  obtain ⟨f,p,rfl⟩ := h
-  induction n with
-  | zero => simp [legal]
-  | succ n ih =>
-    have h := ih (fun i => f i.succ) (fun i => p i.succ)
-    rw [Fin.sum_univ_succ]
-    unfold legal at *
-    have := p 0
-    by_cases l : f 0 < 4
-    · interval_cases f 0 <;> norm_num at * <;> omega
-    · have := Nat.pow_le_pow_left (show 4≤f 0 by omega) 2
-      omega
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a123120.main := by
-  intro n hn m hm
-  clear hm
-  refine ⟨necessary,?_⟩
-  change legal n m → _
-  induction n, hn using Nat.le_induction generalizing m with
-  | base => exact six m
-  | succ n _ ih =>
-    intro h
-    unfold legal at *
-    simpa [show m-1+1=m by omega] using add (ih (m-1) (by omega)) (by decide : 0<1)
+theorem OMA.solution : type_of% @OMA.S_oeis_a123120.main := fun n hn m _ =>
+  ⟨F n m, fun h => A (⟨fun _ => 1, by simp, by simp⟩ : IsSumPosSquares (n - 6) (n - 6)) (S (m - n + 6) (by omega) (by omega) (by omega)
+    (by omega) (by omega) (by omega) (by omega) (by omega)) (by omega) (by omega)⟩

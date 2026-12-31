@@ -32,18 +32,15 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a038261.main := by
     have g (k : ℕ) : (B^k *ᵥ V (2*n)) 0 = (a (n+k) : ℤ) := by
       rw [← e]
       simp only [V, a, Fin.val_zero, add_zero, ← mul_assoc, Nat.reduceMul]
-    have i : (B *ᵥ V (2*n)) 0 = (a (n+1) : ℤ) := by
-      simpa only [pow_one] using g 1
-    have j : V (2*n) 0 = (a n : ℤ) := by
-      simpa only [pow_zero, Matrix.one_mulVec, add_zero] using g 0
+    have i := g 1
+    have j := g 0
+    rw [pow_one] at i
+    rw [pow_zero, Matrix.one_mulVec, add_zero] at j
     clear_value B
-    have l := congrArg (fun T : Matrix (Fin 5) (Fin 5) ℤ => (T *ᵥ V (2*n)) 0) f
-    change (B^5 *ᵥ V (2*n)) 0 =
-      (((15 : ℤ) • B^4 - (35 : ℤ) • B^3 + (28 : ℤ) • B^2 - (9 : ℤ) • B + 1) *ᵥ V (2*n)) 0 at l
+    have l := congrArg (fun T => (T *ᵥ V (2*n)) 0) f
     simp only [Matrix.add_mulVec, Matrix.sub_mulVec, Matrix.smul_mulVec,
-      Matrix.one_mulVec, Pi.add_apply, Pi.sub_apply, Pi.smul_apply] at l
-    simp only [zsmul_eq_mul] at l
-    rwa [g 5, g 4, g 3, g 2, i, j] at l
+      Matrix.one_mulVec, Pi.add_apply, Pi.sub_apply, Pi.smul_apply, g, i, j] at l
+    simpa only [zsmul_eq_mul] using! l
   ext (_ | _ | _ | _ | _ | n) <;>
     simp [pow_succ, mul_sub, mul_add, sub_mul, ← mul_assoc, coeff_succ_mul_X, coeff_X, coeff_mul_C,
       ← map_ofNat (C : ℤ →+* _), -eq_intCast] <;>

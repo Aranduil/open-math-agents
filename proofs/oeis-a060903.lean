@@ -9,13 +9,9 @@ lemma small : ∀ n < 100, 12 < n →
   decide
 
 lemma sigma_le (n : ℕ) : ((∑ d ∈ n.divisors, d : ℕ) : ℝ) ≤ n * (1 + Real.log n) := by
-  have h1 : ((∑ d ∈ n.divisors, d : ℕ) : ℝ) = ∑ d ∈ n.divisors, (((n / d : ℕ)) : ℝ) := by
-    push_cast
-    exact (Nat.sum_div_divisors n (fun d => (d : ℝ))).symm
+  have h1 : ((∑ d ∈ n.divisors, d : ℕ) : ℝ) = ∑ d ∈ n.divisors, (((n / d : ℕ)) : ℝ) := by simp
   have h2 : ∑ d ∈ n.divisors, (((n / d : ℕ)) : ℝ) ≤ ∑ d ∈ n.divisors, (n : ℝ) * (d : ℝ)⁻¹ :=
-    Finset.sum_le_sum fun d _ => by
-      rw [← div_eq_mul_inv]
-      exact Nat.cast_div_le
+    Finset.sum_le_sum fun d _ => by aesop
   have h3 : ∑ d ∈ n.divisors, (n : ℝ) * (d : ℝ)⁻¹ ≤ ∑ d ∈ Finset.Icc 1 n, (n : ℝ) * (d : ℝ)⁻¹ := by
     apply Finset.sum_le_sum_of_subset_of_nonneg
     · exact fun d hd => Finset.mem_Icc.2 ⟨Nat.pos_of_mem_divisors hd, Nat.divisor_le hd⟩
@@ -25,7 +21,7 @@ lemma sigma_le (n : ℕ) : ((∑ d ∈ n.divisors, d : ℕ) : ℝ) ≤ n * (1 + 
     push_cast
     rfl
   have h5 := harmonic_le_one_add_log n
-  nlinarith [Nat.cast_nonneg (α := ℝ) n]
+  nlinarith
 
 lemma large (n : ℕ) (hn : 100 ≤ n) :
     ((∑ d ∈ n.divisors, d : ℕ) : ℝ) + 1 ≤ 6 * n * √n / π ^ 2 := by
@@ -45,10 +41,7 @@ lemma large (n : ℕ) (hn : 100 ≤ n) :
     rwa [Real.exp_sub, Real.exp_log hspos] at this
   have hdiv : s / Real.exp 2 ≤ s / 7.389 :=
     div_le_div_of_nonneg_left hspos.le (by norm_num) hE.le
-  have hL : Real.log n ≤ 2 * s / 7.389 + 2 := by
-    rw [hlog]
-    have : 2 * s / 7.389 = 2 * (s / 7.389) := by ring
-    linarith
+  have hL : Real.log n ≤ 2 * s / 7.389 + 2 := by grind
   have hpi := Real.pi_lt_d4
   have hpi0 := Real.pi_pos
   have hP : π ^ 2 < 9.87 := by nlinarith
@@ -59,9 +52,7 @@ lemma large (n : ℕ) (hn : 100 ≤ n) :
     nlinarith
   have hS0 : (0 : ℝ) ≤ ((∑ d ∈ n.divisors, d : ℕ) : ℝ) := by positivity
   have key : (s ^ 2 * (3 + 2 * s / 7.389) + 1) * 9.87 ≤ 6 * s ^ 3 := by
-    have k1 : 0 ≤ s ^ 3 - 10 * s ^ 2 := by
-      have := mul_nonneg (sq_nonneg s) (sub_nonneg.mpr hs10)
-      nlinarith
+    have k1 : 0 ≤ s ^ 3 - 10 * s ^ 2 := by nlinarith
     have k2 : 100 ≤ s ^ 2 := by nlinarith
     have k3 : (s ^ 2 * (3 + 2 * s / 7.389) + 1) * 9.87
         = 29.61 * s ^ 2 + (2 * 9.87 / 7.389) * s ^ 3 + 9.87 := by ring

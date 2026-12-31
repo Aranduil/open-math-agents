@@ -2,6 +2,7 @@ import OMAStatements.S_srs_gebhardt_19
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Order.WellFounded
 
+-- Credit: @Qwert-ly
 -- Credit: @Qwert-ly (original proof and certificate), @winsid96 (shorter proof)
 -- Source: https://github.com/lefttosolve2/open-math-agents/pull/352300
 
@@ -13,32 +14,26 @@ abbrev Label := Fin 9
 abbrev Score := ℕ × ℕ
 abbrev Update := Label → Label × Score
 
--- Read from right to left. The first component is additive, while the
--- second doubles the weight of each successive bit. Keep the original
--- certificate's nine labels, numbered in the same order.
-def cell0 : Label → Label → Score :=
-  ![![(1, 5), (2, 3), (1, 2), (0, 6), (0, 7), (1, 3), (1, 2), (1, 1), (2, 1)],
-    ![(1, 4), (2, 2), (1, 0), (0, 4), (0, 6), (0, 4), (1, 0), (1, 0), (2, 0)],
-    ![(0, 5), (0, 6), (2, 8), (1, 8), (0, 4), (1, 0), (2, 8), (0, 7), (1, 0)],
-    ![(0, 6), (1, 4), (2, 0), (1, 8), (0, 6), (1, 0), (2, 8), (1, 0), (1, 2)],
-    ![(1, 8), (2, 8), (2, 8), (1, 8), (0, 8), (1, 3), (2, 8), (1, 1), (2, 8)],
-    ![(1, 0), (1, 8), (2, 0), (1, 8), (0, 6), (1, 0), (2, 8), (0, 7), (2, 0)],
-    ![(0, 6), (1, 4), (2, 0), (1, 8), (0, 6), (1, 0), (2, 0), (0, 6), (0, 4)],
-    ![(1, 8), (2, 8), (2, 8), (1, 8), (0, 7), (1, 3), (2, 8), (1, 1), (2, 8)],
-    ![(1, 6), (2, 4), (0, 6), (0, 6), (0, 8), (1, 4), (1, 2), (1, 2), (2, 2)]]
+-- The 18 letter/left-label pairs only require 11 different rows.
+-- Each entry is ten times the additive cost plus the binary cost.
+def rows : Fin 11 → Label → ℕ :=
+  ![![15, 23, 12, 6, 7, 13, 12, 11, 21],
+    ![14, 22, 10, 4, 6, 4, 10, 10, 20],
+    ![5, 6, 20, 12, 4, 10, 20, 7, 10],
+    ![6, 14, 20, 14, 6, 10, 20, 10, 12],
+    ![16, 24, 22, 16, 8, 14, 22, 12, 22],
+    ![10, 16, 20, 14, 6, 10, 20, 7, 20],
+    ![6, 14, 20, 14, 6, 10, 20, 6, 4],
+    ![16, 24, 6, 6, 8, 14, 12, 12, 22],
+    ![5, 13, 10, 3, 0, 3, 3, 1, 11],
+    ![15, 20, 11, 5, 1, 6, 5, 4, 20],
+    ![15, 20, 11, 5, 1, 5, 5, 3, 20]]
 
-def cell1 : Label → Label → Score :=
-  ![![(1, 4), (2, 2), (1, 0), (0, 4), (0, 6), (0, 4), (1, 0), (1, 0), (2, 0)],
-    ![(0, 5), (1, 3), (1, 0), (0, 3), (0, 0), (0, 3), (0, 3), (0, 1), (1, 1)],
-    ![(1, 8), (2, 8), (1, 8), (0, 8), (0, 8), (1, 4), (1, 8), (1, 8), (2, 8)],
-    ![(1, 8), (2, 8), (1, 8), (0, 8), (0, 8), (1, 4), (1, 8), (1, 8), (2, 8)],
-    ![(1, 8), (2, 8), (1, 2), (0, 6), (0, 7), (1, 3), (1, 2), (1, 8), (2, 8)],
-    ![(1, 8), (2, 8), (0, 6), (0, 6), (0, 8), (1, 4), (1, 2), (1, 8), (2, 8)],
-    ![(1, 8), (2, 0), (0, 8), (0, 8), (0, 0), (0, 6), (0, 8), (0, 8), (2, 0)],
-    ![(1, 8), (2, 0), (1, 0), (0, 4), (0, 0), (0, 6), (0, 5), (0, 8), (2, 0)],
-    ![(1, 8), (2, 8), (1, 8), (0, 8), (0, 1), (0, 5), (0, 8), (0, 8), (2, 8)]]
-
-def cell (b : Fin 2) := if b = 0 then cell0 else cell1
+def cell (b : Fin 2) (i j : Label) : Score :=
+  let r : Label → Fin 11 :=
+    if b = 0 then ![0, 1, 2, 3, 4, 5, 6, 4, 7] else ![1, 8, 4, 4, 0, 7, 9, 9, 10]
+  let n := rows (r i) j
+  (n / 10, n % 10)
 
 def a1 : Update :=
   ![(4, 1, 2), (4, 1, 2), (5, 1, 0),
@@ -113,7 +108,6 @@ def strict (i : Label) : Label × Score := (i, 1, 1)
 theorem unchanged (u : Word) : Sim weak u u :=
   fun _ s h => ⟨s, h, Or.inr ⟨rfl, Nat.le_refl _⟩⟩
 
-set_option maxHeartbeats 2000000 in
 theorem descent {x y : Word} (h : Step x y) : Sim strict x.reverse y.reverse := by
   rcases h with ⟨u, v, a, b, hr, rfl, rfl⟩
   simp only [List.reverse_append]

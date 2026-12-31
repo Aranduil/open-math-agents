@@ -97,8 +97,7 @@ theorem card_even {n k m : ℕ} (hm : Odd m) (hn : n = 2 ^ k * m) :
     A131576 n = (Sgt n m).card := by
   have hm0 : m ≠ 0 := hm.pos.ne'
   unfold A131576 Sgt
-  apply card_nbij' (fun p => 2 * p.1 + p.2 - 1)
-    (fun d => ((d + 1 - 2 * n / d) / 2, 2 * n / d))
+  apply card_bij (fun p _ => 2*p.1+p.2-1)
   · rintro ⟨s, j⟩ hp
     simp only [mem_coe, mem_filter, mem_reps, even_iff] at hp
     obtain ⟨⟨hs, hj, h⟩, hev⟩ := hp
@@ -109,6 +108,12 @@ theorem card_even {n k m : ℕ} (hm : Odd m) (hn : n = 2 ^ k * m) :
       Nat.mul_lt_mul_of_pos_right (by omega) (by omega)
     rw [pow_two, ← h]
     exact hlt
+  · rintro ⟨p,j⟩ a ⟨q,l⟩ b e
+    simp only [mem_filter, mem_reps] at a b
+    change 2*p+j-1=2*q+l-1 at e
+    have z : j=l := Nat.eq_of_mul_eq_mul_right (show 0<2*q+l-1 by omega)
+      (by rw [b.1.2.2,← e];exact a.1.2.2)
+    simp only [Prod.mk.injEq];omega
   · intro d hd
     simp only [mem_coe, mem_filter, mem_divisors] at hd
     obtain ⟨⟨hdm, -⟩, hlt⟩ := hd
@@ -117,29 +122,11 @@ theorem card_even {n k m : ℕ} (hm : Odd m) (hn : n = 2 ^ k * m) :
       apply Nat.lt_of_mul_lt_mul_left (a := d)
       rw [hdj, ← pow_two]
       exact hlt
-    simp only [mem_coe, mem_filter, mem_reps, even_iff]
-    generalize 2 * n / d = j at *
-    refine ⟨⟨by omega, hj1, ?_⟩, hj2⟩
-    have : 2 * ((d + 1 - j) / 2) + j - 1 = d := by omega
-    rw [this, mul_comm]
-    exact hdj
-  · rintro ⟨s, j⟩ hp
-    simp only [mem_coe, mem_filter, mem_reps, even_iff] at hp
-    obtain ⟨⟨hs, hj, h⟩, hev⟩ := hp
-    have hq : 2 * n / (2 * s + j - 1) = j := Nat.div_eq_of_eq_mul_left (by omega) h.symm
-    simp only [hq, Prod.mk.injEq, and_true]
-    omega
-  · intro d hd
-    simp only [mem_coe, mem_filter, mem_divisors] at hd
-    obtain ⟨⟨hdm, -⟩, hlt⟩ := hd
-    obtain ⟨hd1, hdpos, hdj, hj2, hj1⟩ := div_facts hm hn hdm
-    have hjd : 2 * n / d < d := by
-      apply Nat.lt_of_mul_lt_mul_left (a := d)
-      rw [hdj, ← pow_two]
-      exact hlt
-    show 2 * ((d + 1 - 2 * n / d) / 2) + 2 * n / d - 1 = d
-    generalize 2 * n / d = j at *
-    omega
+    generalize 2*n/d = j at *
+    have e : 2*((d+1-j)/2)+j-1 = d := by omega
+    refine ⟨((d+1-j)/2,j),?_,e⟩
+    simp only [mem_filter,mem_reps,Nat.even_iff,e]
+    exact ⟨⟨by omega,hj1,by rw [mul_comm];exact hdj⟩,hj2⟩
 
 lemma odd_divisors {n k m : ℕ} (hm : Odd m) (hn : n = 2 ^ k * m) :
     n.divisors.filter Odd = m.divisors := by
@@ -223,26 +210,14 @@ theorem card_Slt_split {n k m : ℕ} (hn : n = 2 ^ k * m) :
 
 lemma odd_part_unique {e e' : ℕ} (he : Odd e) (he' : Odd e') :
     ∀ i j : ℕ, 2 ^ i * e = 2 ^ j * e' → e = e' := by
-  intro i
-  induction i with
-  | zero =>
-    intro j h
-    cases j with
-    | zero => simpa using h
-    | succ j =>
-      exfalso
-      rw [pow_zero, one_mul, pow_succ] at h
-      exact (Nat.not_even_iff_odd.2 he) ⟨2 ^ j * e', by rw [h]; ring⟩
-  | succ i ih =>
-    intro j h
-    cases j with
-    | zero =>
-      exfalso
-      rw [pow_zero, one_mul, pow_succ] at h
-      exact (Nat.not_even_iff_odd.2 he') ⟨2 ^ i * e, by rw [← h]; ring⟩
-    | succ j =>
-      rw [pow_succ, pow_succ] at h
-      exact ih j (by linarith)
+  intro i j h
+  apply Nat.dvd_antisymm
+  · apply ((Nat.coprime_two_right.mpr he).pow_right j).dvd_of_dvd_mul_left
+    rw [← h]
+    exact dvd_mul_left _ _
+  · apply ((Nat.coprime_two_right.mpr he').pow_right i).dvd_of_dvd_mul_left
+    rw [h]
+    exact dvd_mul_left _ _
 
 lemma decomp {d k m : ℕ} (hd : d ∣ 2 ^ k * m) : ∃ i ≤ k, ∃ e, e ∣ m ∧ d = 2 ^ i * e := by
   obtain ⟨y, z, hy, hz, rfl⟩ := Nat.dvd_mul.1 hd
@@ -269,10 +244,8 @@ theorem card_W {n k m : ℕ} (hm : Odd m) (hn : n = 2 ^ k * m) :
     · rw [hn]
       exact Nat.mul_dvd_mul (Nat.pow_dvd_pow 2 hik) hem
     · rcases Nat.lt_or_ge i k with hik' | hik'
-      · have hlt1 : i < i + 1 := by omega
-        have hle1 : i + 1 ≤ k := by omega
-        have hnot : ¬ (2 ^ (i + 1) * e) ^ 2 < 2 * n :=
-          Nat.findGreatest_is_greatest (P := fun i => (2 ^ i * e) ^ 2 < 2 * n) hlt1 hle1
+      · have hnot := Nat.findGreatest_is_greatest (P := fun i => (2 ^ i * e) ^ 2 < 2 * n)
+          (show i < i + 1 by omega) (show i + 1 ≤ k from hik')
         have h4 : (2 ^ (i + 1) * e) ^ 2 = 4 * (2 ^ i * e) ^ 2 := by ring
         omega
       · have hik'' : i = k := le_antisymm hik hik'
@@ -287,42 +260,32 @@ theorem card_W {n k m : ℕ} (hm : Odd m) (hn : n = 2 ^ k * m) :
     obtain ⟨⟨hdn, -⟩, hle, hlt⟩ := hd
     rw [hn] at hdn
     obtain ⟨i, hik, e, hem, rfl⟩ := decomp hdn
-    have h1 : e ^ 2 ≤ (2 ^ i * e) ^ 2 :=
-      Nat.pow_le_pow_left (Nat.le_mul_of_pos_left e (by positivity)) 2
+    have mono : Monotone (fun j : ℕ => (2^j*e)^2) := by
+      intro a b h
+      exact Nat.pow_le_pow_left (Nat.mul_le_mul_right e (Nat.pow_le_pow_right (by decide) h)) 2
+    have h1 : e^2 ≤ (2^i*e)^2 := by simpa using mono (Nat.zero_le i)
     have hfg : findGreatest (fun i => (2 ^ i * e) ^ 2 < 2 * n) k = i := by
       rw [Nat.findGreatest_eq_iff]
       refine ⟨hik, fun _ => hlt, ?_⟩
       intro j hij hjk hPj
-      have h4 : (2 ^ (i + 1) * e) ^ 2 ≤ (2 ^ j * e) ^ 2 :=
-        Nat.pow_le_pow_left (Nat.mul_le_mul_right e (Nat.pow_le_pow_right (by norm_num) hij)) 2
+      have h4 := mono (show i+1 ≤ j from hij)
+      dsimp only at h4
       have h5 : (2 ^ (i + 1) * e) ^ 2 = 4 * (2 ^ i * e) ^ 2 := by ring
       omega
     refine ⟨e, ?_, ?_⟩
     · simp only [W, Slt, mem_filter, mem_divisors]
       refine ⟨⟨⟨hem, hm0⟩, by omega⟩, Nat.not_lt.2 ?_⟩
-      have h2 : (2 ^ i * e) ^ 2 ≤ (2 ^ k * e) ^ 2 :=
-        Nat.pow_le_pow_left (Nat.mul_le_mul_right e (Nat.pow_le_pow_right (by norm_num) hik)) 2
-      have h3 : 2 ^ k * m ≤ 2 ^ k * (2 * 2 ^ k * e ^ 2) := by
-        calc 2 ^ k * m = n := hn.symm
-          _ ≤ 2 * (2 ^ i * e) ^ 2 := hle
-          _ ≤ 2 * (2 ^ k * e) ^ 2 := Nat.mul_le_mul_left 2 h2
-          _ = 2 ^ k * (2 * 2 ^ k * e ^ 2) := by ring
-      exact Nat.le_of_mul_le_mul_left h3 (by positivity)
-    · show 2 ^ findGreatest (fun i => (2 ^ i * e) ^ 2 < 2 * n) k * e = 2 ^ i * e
-      rw [hfg]
+      apply Nat.le_of_mul_le_mul_left _ (show 0 < 2^k by positivity)
+      rw [← hn,show 2^k*(2*2^k*e^2)=2*(2^k*e)^2 by ring]
+      exact hle.trans (Nat.mul_le_mul_left 2 (mono hik))
+    · exact congrArg (fun j => 2^j*e) hfg
 
 lemma real_cond (n d : ℕ) :
     (sqrt ((n : ℝ) / 2) ≤ (d : ℝ) ∧ (d : ℝ) < sqrt ((n : ℝ) * 2)) ↔
       (n ≤ 2 * d ^ 2 ∧ d ^ 2 < 2 * n) := by
   rw [sqrt_le_left (Nat.cast_nonneg d), lt_sqrt (Nat.cast_nonneg d)]
-  constructor
-  · rintro ⟨h1, h2⟩
-    exact ⟨by exact_mod_cast (by linarith : (n : ℝ) ≤ 2 * (d : ℝ) ^ 2),
-      by exact_mod_cast (by linarith : (d : ℝ) ^ 2 < 2 * (n : ℝ))⟩
-  · rintro ⟨h1, h2⟩
-    have h1' : (n : ℝ) ≤ 2 * (d : ℝ) ^ 2 := mod_cast h1
-    have h2' : (d : ℝ) ^ 2 < 2 * (n : ℝ) := mod_cast h2
-    constructor <;> linarith
+  rw [div_le_iff₀ (by norm_num : (0:ℝ)<2), mul_comm ((d:ℝ)^2), mul_comm (n:ℝ)]
+  norm_cast
 
 lemma A067742_eq (n : ℕ) : A067742 n = (Mset n).card := by
   unfold A067742 Mset

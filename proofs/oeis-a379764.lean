@@ -101,13 +101,9 @@ private lemma coeff_pow_eq_of_strict_prefix {F G : PowerSeries ℤ} (hF0 : F.coe
     intro p hp
     rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
     by_cases hp1 : p.1 = 0
-    · rw [hp1, hU0, hU'0, zero_mul, zero_mul]
-    · by_cases hp2 : p.2 = 0
-      · rw [hp2, hV0, hV'0, mul_zero, mul_zero]
-      · rw [hU p.1 (by omega), hV p.2 (by omega)]
-  have hpow0 : ∀ (H : PowerSeries ℤ) (r : ℕ), H.coeff 0 = 0 → 1 ≤ r → (H ^ r).coeff 0 = 0 := by
-    intro H r hH0 hr
-    rw [show r = (r - 1) + 1 by omega, pow_succ, PowerSeries.coeff_zero_eq_constantCoeff, map_mul, ← PowerSeries.coeff_zero_eq_constantCoeff, hH0, mul_zero]
+    · grind
+    · grind
+  have hpow0 : ∀ (H : PowerSeries ℤ) (r : ℕ), H.coeff 0 = 0 → 1 ≤ r → (H ^ r).coeff 0 = 0 := by aesop
   rw [show e = (e - 1) + 1 by omega, pow_succ, pow_succ]
   apply hmul (hpow0 F (e - 1) hF0 (by omega)) hF0 (hpow0 G (e - 1) hG0 (by omega)) hG0 _ h
   intro j hj
@@ -146,12 +142,8 @@ private lemma coeff_negTerm_eq_of_strict_prefix {A B : PowerSeries ℤ} (hA0 : A
   have hge2 : 2 ≤ m * (m - 1) := by
     have : 1 ≤ m - 1 := by omega
     nlinarith
-  have hA_pow0 : (A ^ (m * (m - 1))).coeff 0 = 0 := by
-    rw [show m * (m - 1) = (m * (m - 1) - 1) + 1 by omega, pow_succ,
-      PowerSeries.coeff_zero_eq_constantCoeff, map_mul, ← PowerSeries.coeff_zero_eq_constantCoeff, hA0, mul_zero]
-  have hB_pow0 : (B ^ (m * (m - 1))).coeff 0 = 0 := by
-    rw [show m * (m - 1) = (m * (m - 1) - 1) + 1 by omega, pow_succ,
-      PowerSeries.coeff_zero_eq_constantCoeff, map_mul, ← PowerSeries.coeff_zero_eq_constantCoeff, hB0, mul_zero]
+  have hA_pow0 : (A ^ (m * (m - 1))).coeff 0 = 0 := by aesop
+  have hB_pow0 : (B ^ (m * (m - 1))).coeff 0 = 0 := by simp_all
   have hpow_le : ∀ j ≤ k, (A ^ (m * (m - 1))).coeff j = (B ^ (m * (m - 1))).coeff j := by
     intro j hj
     rcases lt_or_eq_of_le hj with hlt | rfl
@@ -164,16 +156,14 @@ private lemma coeff_negTerm_eq_of_strict_prefix {A B : PowerSeries ℤ} (hA0 : A
       ((4 : PowerSeries ℤ) ^ (m * (m - 1)) * A ^ (m * (m - 1))).coeff j =
       ((4 : PowerSeries ℤ) ^ (m * (m - 1)) * B ^ (m * (m - 1))).coeff j :=
     coeff_mul_eq_of_prefix (fun _ _ => rfl) hpow_le
-  have h4A0 : ((4 : PowerSeries ℤ) ^ (m * (m - 1)) * A ^ (m * (m - 1))).coeff 0 = 0 := by
-    rw [PowerSeries.coeff_zero_eq_constantCoeff, map_mul, ← PowerSeries.coeff_zero_eq_constantCoeff, hA_pow0, mul_zero]
-  have h4B0 : ((4 : PowerSeries ℤ) ^ (m * (m - 1)) * B ^ (m * (m - 1))).coeff 0 = 0 := by
-    rw [PowerSeries.coeff_zero_eq_constantCoeff, map_mul, ← PowerSeries.coeff_zero_eq_constantCoeff, hB_pow0, mul_zero]
+  have h4A0 : ((4 : PowerSeries ℤ) ^ (m * (m - 1)) * A ^ (m * (m - 1))).coeff 0 = 0 := by simp_all
+  have h4B0 : ((4 : PowerSeries ℤ) ^ (m * (m - 1)) * B ^ (m * (m - 1))).coeff 0 = 0 := by grind
   rw [PowerSeries.coeff_mul, PowerSeries.coeff_mul]
   apply Finset.sum_congr rfl
   intro p hp
   rw [Finset.HasAntidiagonal.mem_antidiagonal] at hp
   by_cases hp1 : p.1 = 0
-  · rw [hp1, h4A0, h4B0, zero_mul, zero_mul]
+  · grind
   · rw [h4A p.1 (by omega)]
     congr 1
     cases k with
@@ -219,12 +209,11 @@ private lemma buildList_getD_of_lt : ∀ (n j : ℕ), j < n →
 private noncomputable def buildSeq (k : ℕ) : ℤ :=
   (buildList (k + 1)).getD k 0
 
-private lemma buildSeq_zero : buildSeq 0 = 0 := by
-  unfold buildSeq; simp [buildList]
+private lemma buildSeq_zero : buildSeq 0 = 0 := by rfl
 
 private lemma exists_solution : ∃ A : PowerSeries ℤ, SatisfiesA379764 A := by
   let A : PowerSeries ℤ := PowerSeries.mk buildSeq
-  have hA0 : A.coeff 0 = 0 := by rw [PowerSeries.coeff_mk]; exact buildSeq_zero
+  have hA0 : A.coeff 0 = 0 := by aesop
   refine ⟨A, hA0, fun k => ?_⟩
   cases k with
   | zero =>
@@ -322,11 +311,8 @@ private lemma coeff_congruences {A : PowerSeries ℤ} (hA : SatisfiesA379764 A)
       · left; exact hev.neg_one_pow
       · right; exact hodd.neg_one_pow
     refine ⟨⟨fun _ => hsq, fun _ => ?_⟩, ⟨fun _ => hsq, fun _ => ?_⟩, fun h => (h hsq).elim⟩
-    · rcases hpow_odd with h1 | hm1
-      · exact ⟨2 * q, by omega⟩
-      · exact ⟨2 * q - 1, by omega⟩
-    · rw [Int.modEq_iff_dvd]
-      exact ⟨-q, by linarith⟩
+    · grind
+    · simp_all
   · have hth : twoTheta4Coeff n = 0 := by
       unfold twoTheta4Coeff; rw [if_neg (by omega), if_neg hsq]
     rw [hth] at heq2

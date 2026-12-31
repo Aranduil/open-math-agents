@@ -27,11 +27,7 @@ lemma fixed_unique {R : Type*} [CommRing R]
     constantCoeff_subst_eq_zero hC F hF0
   have hg : constantCoeff (G.subst C) = 0 :=
     constantCoeff_subst_eq_zero hC G hG0
-  have hd : F - G = (F.subst C - G.subst C) * (F.subst C + G.subst C) := by
-    calc
-      F - G = (H + (F.subst C) ^ 2) - (H + (G.subst C) ^ 2) :=
-        congrArg₂ (fun a b : PowerSeries R => a - b) hF hG
-      _ = _ := by ring
+  have hd : F - G = (F.subst C - G.subst C) * (F.subst C + G.subst C) := by grind
   have hn : ∀ n : ℕ, (X : PowerSeries R) ^ n ∣ F - G := by
     intro n
     induction n with
@@ -43,7 +39,7 @@ lemma fixed_unique {R : Type*} [CommRing R]
         exact dvd_mul_of_dvd_left (pow_dvd_pow_of_dvd hx n) _
       have hsum : (X : PowerSeries R) ∣ F.subst C + G.subst C := by
         apply X_dvd_iff.mpr
-        rw [map_add, hf, hg, add_zero]
+        grind
       rw [hd, pow_succ]
       exact mul_dvd_mul hsub hsum
   ext n
@@ -67,11 +63,7 @@ theorem candidate_fixed (P : PowerSeries (ZMod 8))
   simp only [map_add, map_sub, map_mul, map_pow, map_ofNat, substAlgHom_X]
   let Q := (substAlgHom hs) P - P - P * (substAlgHom hs) P
   change X + X ^ 2 + 4 * (P - X - X * P) = X + (P + P ^ 2 + 4 * Q) ^ 2
-  have he : (P + P ^ 2 + 4 * Q) ^ 2 = (P + P ^ 2) ^ 2 := by
-    calc
-      (P + P ^ 2 + 4 * Q) ^ 2 =
-          (P + P ^ 2) ^ 2 + 8 * ((P + P ^ 2) * Q + 2 * Q ^ 2) := by ring
-      _ = (P + P ^ 2) ^ 2 := by rw [h8, zero_mul, add_zero]
+  have he : (P + P ^ 2 + 4 * Q) ^ 2 = (P + P ^ 2) ^ 2 := by grind
   rw [he]
   linear_combination (P ^ 2 + 3 * P + 4 - X) * hP
 
@@ -95,11 +87,7 @@ theorem quadratic_coeff_one_iff_power_two (A : PowerSeries (ZMod 2))
   induction n using Nat.strong_induction_on with
   | h n ih =>
     by_cases hz : n = 0
-    · subst n
-      rw [h0]
-      simp only [zero_ne_one, false_iff]
-      rintro ⟨k, hk⟩
-      exact (Nat.two_pow_pos k).ne' hk.symm
+    · grind
     by_cases ho : n = 1
     · subst n
       rw [h1]
@@ -151,18 +139,8 @@ theorem power_or_next (n : ℕ) (hn : 2<n) :
     ((∃ k : ℕ, n=2^k) ∨ (∃ k : ℕ, n-1=2^k)) ↔
       ∃ k : ℕ, 1≤k ∧ (n=2^k ∨ n=2^k+1) := by
   constructor
-  · rintro (⟨k,hk⟩ | ⟨k,hk⟩)
-    · refine ⟨k,?_,Or.inl hk⟩
-      cases k with
-      | zero => simp only [pow_zero] at hk; omega
-      | succ k => omega
-    · refine ⟨k,?_,Or.inr (by omega)⟩
-      cases k with
-      | zero => simp only [pow_zero] at hk; omega
-      | succ k => omega
-  · rintro ⟨k,_,hk | hk⟩
-    · exact Or.inl ⟨k,hk⟩
-    · exact Or.inr ⟨k,by omega⟩
+  · grind
+  · grind
 
 theorem catalan_adjacent_parity (A : PowerSeries (ZMod 2))
     (h0 : coeff 0 A = 0) (hquad : A = X + A^2) (n : ℕ) (hn : 2<n) :
@@ -182,7 +160,7 @@ lemma catalan_equation : catalanGF = X + catalanGF ^ 2 := by
     PowerSeries.catalanSeries_sq_mul_X_add_one
   simp only [map_add, map_mul, map_pow, PowerSeries.map_X, map_one] at h
   dsimp only [catalanGF]
-  linear_combination -(X : PowerSeries ℤ) * h
+  grind
 
 lemma mapped_equation (A : PowerSeries ℤ)
     (he : A = X + (A.subst catalanGF)^2) :

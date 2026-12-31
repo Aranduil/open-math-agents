@@ -22,7 +22,7 @@ private theorem point_locallyClosed {S Y : Scheme} (s : S) (g : Y ⟶ S)
       t.isClosedEmbedding.isClosed_range.closure_eq]
   have hjval (z : Spec (S.residueField s)) : g (j z) = s := by
     change (j ≫ g) z = s
-    rw [hj, Scheme.fromSpecResidueField_apply]
+    simp_all
   -- Remove the closed image of the boundary from the closed image of the closure.
   let C := closure (range j)
   let B := C \ range j
@@ -35,7 +35,7 @@ private theorem point_locallyClosed {S Y : Scheme} (s : S) (g : Y ⟶ S)
     obtain ⟨v, rfl⟩ := hyr
     have hv : v ∈ (g.fiberι s) ⁻¹' closure (range j) := hy
     rw [hf] at hv
-    exact hy' (him ▸ mem_image_of_mem _ hv)
+    grind
   refine ⟨(g '' B)ᶜ, g '' C, (g.isClosedMap _ hB).isOpen_compl,
     g.isClosedMap _ isClosed_closure, ?_⟩
   ext x
@@ -45,11 +45,7 @@ private theorem point_locallyClosed {S Y : Scheme} (s : S) (g : Y ⟶ S)
     subst x
     let z := IsLocalRing.closedPoint (S.residueField s)
     exact ⟨hs, j z, subset_closure (mem_range_self z), hjval z⟩
-  · rintro ⟨hx, y, hy, rfl⟩
-    by_cases h : y ∈ range j
-    · obtain ⟨z, rfl⟩ := h
-      exact hjval z
-    · exact (hx ⟨y, ⟨hy,h⟩, rfl⟩).elim
+  · grind
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_336091.main) := by
   intro H

@@ -16,14 +16,12 @@ lemma c (n m : ℕ) (h : m ≤ n) :
     rw [sum_Icc_succ_top (by omega), Nat.cast_add, ih (by omega)]
     generalize hq : n % 2 = q
     generalize hK : (m + q) / 2 = K
-    generalize he : (m + q) % 2 = e
-    rw [show (n - (m + 1) + 1) % 2 = e by omega, show (m + 1 + q) / 2 = K + e by omega]
-    have : e < 2 := by omega
-    interval_cases e
-    · simp
-    · push_cast [Nat.cast_sub h]
-      linear_combination (n - m - 1 - (2 * K + 2 - q)) *
-        (mod_cast (by omega : m + 1 + q = 2 * K + 2) : (m : ℚ) + 1 + q = 2 * K + 2)
+    rcases Nat.mod_two_eq_zero_or_one (n - (m+1) + 1) with e | e
+    · simp [e, show (m+1+q)/2 = K by omega]
+    · rw [e, show (m+1+q)/2 = K+1 by omega]
+      push_cast [Nat.cast_sub h]
+      have : (m : ℚ) + 1 + q = 2 * K + 2 := by norm_cast; omega
+      grind
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a295293.main := by
   intro n h

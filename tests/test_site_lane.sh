@@ -462,15 +462,24 @@ cat > "$fx/repo/tools/site_batch.sh" <<EOF
 #!/usr/bin/env bash
 n=\$(( \$(cat "$fx/calls" 2>/dev/null || echo 0) + 1 )); echo "\$n" > "$fx/calls"
 ev() { echo "\$1 \$n" >> "$fx/events"; }
-v() { [[ -v \$1 ]] && echo "\${!1:-none}" || echo unset; }
+v() { local x; [[ -v \$1 ]] && { x=\${!1:-none}; echo "\${x//\$'\n'/,}"; } || echo unset; }   # (several markers: with commas)
 ev start; echo "\$n \${BC} \$(v SITE_LAND_AFTER) \$(v SITE_CHECKED_FILE) \$(v SITE_LANDED_FILE) \$(v BATCH_MAIN_REF) \$(v SITE_OUTBOX_LIVE_FILE)" >> "$fx/given"
 [[ -z \${SITE_OUTBOX_LIVE_FILE:-} ]] || echo "c\$n" > "\$SITE_OUTBOX_LIVE_FILE"
 fail=\$(sed -n "\${n}p" "$fx/omode" 2>/dev/null)
+if [[ -n \${SITE_SENT_FILE:-} ]]; then   # (4c, SITE_LANE_AHEAD=1: sent, then its checks here after the earlier claims')
+  echo "\$n \$(tr '\n' ' ' <<< "\$SITE_LAND_AFTER")/ \$(tr '\n' ' ' <<< "\$SITE_CHECK_AFTER")/ \${SITE_CLAIM_AHEAD:-0}" >> "$fx/ahead"
+  [[ \$fail == full ]] && { ev end; echo "00:00:00 no claim ahead: the checking server has no room, or did not answer" >&2; exit 0; }
+  echo "claim=c\$n" > "\$SITE_CLAIM_HELD_FILE"; sleep "\${STUB_SENT:-0}"; ev sent; : > "\$SITE_SENT_FILE"
+  while IFS= read -r f; do t=0; while [[ -n \$f && ! -e \$f ]]; do sleep 0.1; t=\$(( t + 1 )); (( t < 300 )) || { ev stuck; break; }; done; done <<< "\$SITE_CHECK_AFTER"
+  ev local
+fi
+[[ \$fail == long ]] && sleep "\${STUB_LONG:-4}"
 sleep "\${STUB_CHECK:-1}"
 [[ \$fail == check ]] && { ev end; echo "00:00:00 cannot fetch main" >&2; exit 1; }
 ev checked; [[ -z \${SITE_CHECKED_FILE:-} ]] || : > "\$SITE_CHECKED_FILE"
 sleep "\${STUB_GAP:-0}"; [[ \$fail == late ]] && sleep "\${STUB_LATE:-0}"
-t=0; while [[ -n \${SITE_LAND_AFTER:-} && ! -e \$SITE_LAND_AFTER ]]; do
+missing() { local f; while IFS= read -r f; do [[ -z \$f || -e \$f ]] || return 0; done <<< "\${SITE_LAND_AFTER:-}"; return 1; }
+t=0; while missing; do
   sleep 0.1; t=\$(( t + 1 )); (( t < \${STUB_STUCK:-100} * 10 )) || { ev stuck; break; }
 done
 ev land
@@ -573,6 +582,37 @@ wait "$kw"; kill "$(cat "$fx/sleeper")" 2> /dev/null
   [[ ${OV_N[*]} == 1 ]] && ! grep -q 'without an exit status' "$fx/ur.log" ) ||
   fail "overlap: a claim started as its shell was killed went untracked: $(cat "$fx/ur.log" 2> /dev/null)"
 rm -rf "$fx/ur.ov" "$fx/ur.log"
+# 4c. SITE_LANE_AHEAD=1: the next claim once the one before is sent, two at once at most (SITE_LANE_AHEAD_MAX=3: three), their checks here one claim
+# after another, landing in claim order (whole, with real leases: tests/test_site_lane_ahead.sh)
+checks_apart() { awk '$1 == "local" { if (r) exit 1; r = $2 } ($1 == "checked" || $1 == "end") && $2 == r { r = 0 }' "$fx/events"; }
+rm -f "$fx/events" "$fx/omode" "$fx/ahead"
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_AHEAD=1 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=8 STUB_CHECK=3 STUB_LAND=1
+before "start 2" "checked 1" && (( $(most) == 2 )) && checks_apart && fifo && ! grep -q '^stuck' "$fx/events" || fail "ahead, two at once: $(evs)"
+rm -f "$fx/events" "$fx/omode" "$fx/ahead"
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_AHEAD=1 SITE_LANE_AHEAD_MAX=3 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=9 STUB_CHECK=4 STUB_LAND=1
+before "start 2" "checked 1" && before "start 3" "checked 1" || fail "ahead: the next claims not taken while the first is checked: $(evs)"
+(( $(most) == 3 )) || fail "ahead: $(most) claims at once (want 3)"
+checks_apart && fifo && ! grep -q '^stuck' "$fx/events" || fail "ahead: two claims checked here at once, or landings out of order: $(evs)"
+[[ $(sed -n 1p "$fx/ahead") == "1  /  / 0" && $(sed -n 3p "$fx/ahead") == "3 $fx/bc.ov/1.landed $fx/bc.ov/2.landed / $fx/bc.ov/1.checked $fx/bc.ov/2.checked / 1" ]] || fail "ahead: what the claims were given: $(cat "$fx/ahead")"
+[[ $(given 3) == "3 $fx/bc.site.2 "*" refs/batch/main-s2 $fx/bc.ov/live/3" && $(given 4) == "4 $fx/bc.site.0 "* ]] || fail "ahead: the slots: $(given 3) / $(given 4)"
+[[ -z $(ls "$fx/bc.ov/held") ]] || fail "ahead: a record left for a claim that reported its files: $(ls "$fx/bc.ov/held")"
+# the second ends early while the first is still checked: the third waits for the first, whose markers stay; the record of
+# the one that failed stays for the give-back
+rm -f "$fx/events"; printf 'long\ncheck\n' > "$fx/omode"
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_AHEAD=1 SITE_LANE_AHEAD_MAX=3 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=8 STUB_LONG=3 STUB_CHECK=1 STUB_LAND=4
+before "start 3" "landed 1" && before "end 2" "local 3" && before "landed 1" "land 3" && [[ -n $(at "landed 3") ]] && checks_apart && ! grep -q '^stuck' "$fx/events" || fail "ahead: the second claim's early end let the third pass the first: $(evs)"
+[[ $(cat "$fx/bc.ov/held/2" 2> /dev/null) == claim=c2 && $(ls "$fx/bc.ov/held") == 2 ]] || fail "ahead: the failed claim's record: $(ls "$fx/bc.ov/held")"
+# still being sent (waiting for room there): no other claim; no room for a claim ahead: looked for again a while later, not at once
+rm -f "$fx/events" "$fx/omode"
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_AHEAD=1 SITE_LANE_AHEAD_MAX=3 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=9 STUB_SENT=3 STUB_CHECK=3 STUB_LAND=1
+before "sent 1" "start 2" || fail "ahead: a claim taken while the one before was still being sent: $(evs)"
+rm -f "$fx/events"; printf '\nfull\nfull\nfull\nfull\nfull\nfull\n' > "$fx/omode"
+lane env SITE_LANE_OVERLAP=1 SITE_LANE_AHEAD=1 SITE_LANE_AHEAD_AGAIN=3 SITE_LANE_OVERLAP_POLL=1 SITE_LANE_SECONDS=8 STUB_CHECK=9 STUB_LAND=1
+(( $(calls) >= 3 && $(calls) <= 5 )) && [[ -n $(at "landed 1") ]] || fail "ahead: no room: $(calls) claims in 8 s (want 3 to 5): $(evs)"
+# without the overlap the switch does nothing
+rm -f "$fx/events" "$fx/omode" "$fx/ahead"
+lane env SITE_LANE_OVERLAP=0 SITE_LANE_AHEAD=1 SITE_LANE_SECONDS=3 STUB_CHECK=0.5 STUB_LAND=0.5
+(( $(most) == 1 )) && [[ ! -e $fx/ahead ]] || fail "ahead without the overlap: $(most) at once"
 # off (SITE_LANE_OVERLAP=0): one claim at a time, in the lane's one work directory, no marker, as before
 rm -f "$fx/events" "$fx/omode"
 lane env SITE_LANE_OVERLAP=0 SITE_LANE_SECONDS=4 STUB_CHECK=0.5 STUB_LAND=0.5
@@ -740,7 +780,11 @@ assert open(sys.argv[1]).read().count("secrets.LEANFAST_AX_") == 3 and "vars.LEA
 # after the work and whatever became of it)
 assert job["concurrency"] == {"group": "${{ %s && format('site-ax-{0}', inputs.lane) || format('batch-pr-job-{0}-{1}-{2}', github.run_id, github.run_attempt, matrix.shard) }}" % ax_on, "cancel-in-progress": False}, job.get("concurrency")
 free = steps["Free the new checking server"]
-assert names.index("Free the new checking server") == names.index("Check and land the batch") + 1 and free["continue-on-error"] is True, names
+back = steps["Give the lane's claims back"]   # (SITE_LANES_AHEAD: what a cut job held, before that server is freed for others)
+assert names.index("Free the new checking server") == names.index("Give the lane's claims back") + 1 == names.index("Check and land the batch") + 2 and free["continue-on-error"] is True, names
+assert back["if"] == "${{ always() && steps.work.outcome != 'skipped' && inputs.lane && startsWith(format('{0}', matrix.shard), 'site-') }}", back
+assert back["continue-on-error"] is True and back["timeout-minutes"] <= 5 and back["run"] == "bash tools/site_lane_release.sh", back
+assert work["env"]["SITE_LANE_AHEAD"] == "${{ (vars.SITE_LANES_AHEAD == 'all' || contains(format(',{0},', vars.SITE_LANES_AHEAD), format(',{0},', matrix.shard))) && '1' || '0' }}", work["env"]
 assert free["if"] == "${{ always() && steps.work.outcome != 'skipped' && %s }}" % ax_on and free["run"] == 'bash .github/site-ax-stop.sh free "$BC.ax-hold" "$BC.ax-stop" "$SHARD"' and free["env"]["SHARD"] == "${{ matrix.shard }}", free
 # (22 Dec, Julian's review: the lane it names must run. A job of its own: red when it does not, which no step's
 # continue-on-error hides; no job needs it, so red stops nothing; skipped, no runner, while the variable is unset)

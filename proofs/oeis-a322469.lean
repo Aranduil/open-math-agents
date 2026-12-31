@@ -2,49 +2,6 @@ import OMAStatements.S_oeis_a322469
 import Mathlib
 
 
-namespace FischerCount
-
-theorem prefixCount (L S : ℕ → ℕ) (h0 : S 0=0) (hs : ∀ i,S (i+1)=S i+L i)
-    (l0 : ∀ i, L (9*i)=3) (l1 : ∀ i, L (9*i+1)=1) (l2 : ∀ i,L (9*i+2)=1)
-    (l3 : ∀ i,L (9*i+3)=3) (l4 : ∀ i,L (9*i+4)=1) (l5 : ∀ i,L (9*i+5)=1)
-    (l6 : ∀ i,L (9*i+6)=4+L i) (l7 : ∀ i,L (9*i+7)=1) (l8 : ∀ i,L (9*i+8)=1)
-    (R : ℕ → ℕ) (hr0 : R 0=0) (hr : ∀ k,R (k+1)=9*R k+6) :
-    ∀ k, S (R k)+2*k=2*R k := by
-  have six (i : ℕ) : S (9*i+6)=S (9*i)+10 := by
-    have a := hs (9*i)
-    have b := hs (9*i+1)
-    have c := hs (9*i+2)
-    have d := hs (9*i+3)
-    have e := hs (9*i+4)
-    have f := hs (9*i+5)
-    change S (9*i+2) = _ at b
-    change S (9*i+3) = _ at c
-    change S (9*i+4) = _ at d
-    change S (9*i+5) = _ at e
-    change S (9*i+6) = _ at f
-    rw [l0] at a; rw [l1] at b; rw [l2] at c
-    rw [l3] at d; rw [l4] at e; rw [l5] at f
-    omega
-  have nine (i : ℕ) : S (9*i)=S i+16*i := by
-    induction i with
-    | zero => simp
-    | succ i ih =>
-      have a := six i
-      have b := hs (9*i+6)
-      have c := hs (9*i+7)
-      have d := hs (9*i+8)
-      change S (9*i+7) = _ at b
-      change S (9*i+8) = _ at c
-      change S (9*i+9) = _ at d
-      rw [l6] at b; rw [l7] at c; rw [l8] at d
-      rw [hs i, Nat.mul_succ]; omega
-  intro k
-  induction k with
-  | zero => simp [hr0,h0]
-  | succ k ih => rw [hr, six, nine]; omega
-
-end FischerCount
-
 namespace Fischer
 open OMA.S_oeis_a322469
 
@@ -156,18 +113,26 @@ private lemma record_start (k : ℕ) : 4*R k+3=3^(2*k+1) := by
     rw [show 2*(k+1)+1=(2*k+1)+2 by omega, pow_add, ←ih]
     ring
 
+
+private lemma step (i : ℕ) : S (i+1) = S i+L i := List.length_append
+
+-- Count one period of nine starting indices. Only the seventh row recurses.
 private lemma record_prefix (k : ℕ) : S (R k)+2*k=2*R k := by
-  refine FischerCount.prefixCount L S rfl (fun i => List.length_append)
-    ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ R rfl (fun _ => rfl) k
-  · intro i; exact triple _ (12*i+1) (by omega) (by omega)
-  · intro i; exact single _ (by omega)
-  · intro i; exact single _ (by omega)
-  · intro i; exact triple _ (12*i+5) (by omega) (by omega)
-  · intro i; exact single _ (by omega)
-  · intro i; exact single _ (by omega)
-  · exact nine
-  · intro i; exact single _ (by omega)
-  · intro i; exact single _ (by omega)
+  have six (i : ℕ) : S (9*i+6)=S (9*i)+10 := by
+    have t := triple (9*i) (12*i+1) (by omega) (by omega)
+    have u := triple (9*i+3) (12*i+5) (by omega) (by omega)
+    rw [step (9*i+5),step (9*i+4),step (9*i+3),step (9*i+2),step (9*i+1),step (9*i)]
+    simp (disch:=omega) only [single,t,u]
+  have block (i : ℕ) : S (9*i)=S i+16*i := by
+    induction i with
+    | zero => simp
+    | succ i ih =>
+      rw [Nat.mul_succ,step (9*i+8),step (9*i+7),step (9*i+6),six,step i,nine]
+      simp (disch:=omega) only [single]
+      omega
+  induction k with
+  | zero => rfl
+  | succ k ih => rw [R,six,block];omega
 
 private lemma position (k : ℕ) : pos k = S (R k) + (4*k+2) := by
   unfold pos
@@ -183,35 +148,19 @@ private lemma record_end (k : ℕ) : (row (R k))[4*k+1]? = some (4^k) := by
   rw [h,show 4*k+1=2*(2*k)+1 by omega,chain_end]
   simp [pow_mul]
 
-private lemma prefix_ge (n : ℕ) : n ≤ S n := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have h := rowlen n
-    change n+1 ≤ (rows n ++ row n).length
-    rw [List.length_append]
-    change n+1 ≤ S n+L n
-    omega
-
-private lemma S_mono : Monotone S := by
-  apply monotone_nat_of_le_succ
-  intro n
-  change (rows n).length ≤ (rows n ++ row n).length
-  simp
+private lemma grow : StrictMono S := by
+  apply strictMono_nat_of_lt_succ
+  intro i
+  rw [step]
+  exact Nat.lt_add_of_pos_right (rowlen i)
 
 private lemma get_persist (m n t : ℕ) (hmn : m ≤ n) (ht : t < S m) :
     (rows n)[t]?=(rows m)[t]? := by
-  induction n with
-  | zero =>
-    have hm : m=0 := by omega
-    rw [hm]
-  | succ n ih =>
-    by_cases hm : m=n+1
-    · rw [hm]
-    · have hle : m ≤ n := by omega
-      have hmono := S_mono hle
-      change (rows n ++ row n)[t]?=_
-      rw [List.getElem?_append_left (by change t<S n; omega),ih hle]
+  induction n,hmn using Nat.le_induction with
+  | base => rfl
+  | succ n h ih =>
+    change (rows n ++ row n)[t]?=_
+    rw [List.getElem?_append_left (ht.trans_le (grow.monotone h)),ih]
 
 private lemma special (k : ℕ) : a (pos k) = 4^k := by
   let r := R k
@@ -222,7 +171,7 @@ private lemma special (k : ℕ) : a (pos k) = 4^k := by
     by_contra! h
     rw [List.getElem?_eq_none (by exact h)] at hend
     contradiction
-  have hle : r+1 ≤ pos k := by have := prefix_ge r; omega
+  have hle : r+1 ≤ pos k := by have : r ≤ S r := grow.id_le r; omega
   have ht : pos k-1 < S (r+1) := by
     change _ < (rows r ++ row r).length
     simp only [List.length_append]; dsimp only [S,L] at hidx hlt; omega
@@ -244,7 +193,7 @@ private lemma suffix_row (k n t : ℕ) (ht : S (R k) ≤ t) (hn : t<S n) :
       exact ih htn
     · have hri : R k ≤ n := by
         by_contra! hri
-        have hmon := S_mono (show n+1 ≤ R k from hri)
+        have hmon := grow.monotone (show n+1 ≤ R k from hri)
         omega
       have hrlen : t - S n < L n := by
         change t < (rows n ++ row n).length at hn
@@ -257,7 +206,7 @@ private lemma suffix_row (k n t : ℕ) (ht : S (R k) ≤ t) (hn : t<S n) :
 
 private lemma suffix (k j : ℕ) (hj : pos k ≤ j) : 4^k ≤ a j := by
   have h := position k
-  have hge := prefix_ge j
+  have hge : j ≤ S j := grow.id_le j
   apply suffix_row k j (j-1) (by omega) (by omega)
 
 theorem result : ∀ k : ℕ, a (pos k)=4^k ∧

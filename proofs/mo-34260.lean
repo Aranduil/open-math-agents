@@ -1,5 +1,12 @@
 import OMAStatements.S_mo_34260
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
+open Function (update update_comm update_of_ne update_self)
+open Fin (castSuccEmb_apply last)
+open Matrix (cons_val_one)
+open Finset (Icc mem_Icc mem_filter mem_insert mem_univ mul_prod_erase mul_sum ne_of_mem_erase prod_congr prod_insert prod_map sum_add_distrib sum_bij sum_congr sum_eq_single sum_eq_zero sum_mul sum_sub_distrib sum_subset univ)
+open Module (End finrank)
+open Submodule (smul_mem)
+open LinearMap (coe_mk)
 
 namespace OMA.P_mo_34260
 
@@ -41,7 +48,7 @@ private lemma qWeight_eq_zpow {n : ℕ} {q : k} (hq : q ≠ 0) (s : Fin n → Fi
   unfold qWeight qDeg
   have hprod : ∏ i : Fin n, qWeight1 k q (s i) =
       ∏ i : Fin n, q ^ ((qDeg1 (s i) : ℤ) - 1) :=
-    Finset.prod_congr rfl fun i _ => qWeight1_eq_zpow q (s i)
+    prod_congr rfl fun i _ => qWeight1_eq_zpow q (s i)
   have hzprod : ∀ S : Finset (Fin n),
       ∏ i ∈ S, q ^ ((qDeg1 (s i) : ℤ) - 1) = q ^ (∑ i ∈ S, ((qDeg1 (s i) : ℤ) - 1)) := by
     intro S
@@ -51,7 +58,7 @@ private lemma qWeight_eq_zpow {n : ℕ} {q : k} (hq : q ≠ 0) (s : Fin n → Fi
       rw [Finset.prod_cons, Finset.sum_cons, ih, zpow_add₀ hq]
   rw [hprod, hzprod]
   congr 1
-  simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+  simp only [sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
     nsmul_eq_mul, mul_one, Nat.cast_sum]
 
 private lemma qWeight_mul_inv {n : ℕ} {q : k} (hq : q ≠ 0) (s : Fin n → Fin 4) :
@@ -173,32 +180,32 @@ private lemma qInt_succ_neg {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠ 1) (r : ℕ)
 
 private lemma prod_telescoping {n : ℕ} (a b : Fin n → k) :
     ∑ i : Fin n,
-      (∏ j ∈ Finset.univ.filter (· < i), a j) * (b i - a i) *
-        (∏ j ∈ Finset.univ.filter (i < ·), b j) =
+      (∏ j ∈ univ.filter (· < i), a j) * (b i - a i) *
+        (∏ j ∈ univ.filter (i < ·), b j) =
       (∏ j : Fin n, b j) - (∏ j : Fin n, a j) := by
   induction n with
   | zero => simp
   | succ m ih =>
     rw [Fin.sum_univ_castSucc, Fin.prod_univ_castSucc, Fin.prod_univ_castSucc]
-    have hlast_lt : Finset.univ.filter (· < Fin.last m) =
-        Finset.univ.map Fin.castSuccEmb := by
+    have hlast_lt : univ.filter (· < last m) =
+        univ.map Fin.castSuccEmb := by
       ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-        Fin.castSuccEmb_apply]
+      simp only [mem_filter, mem_univ, true_and, Finset.mem_map,
+        castSuccEmb_apply]
       constructor
       · intro hx
         exact ⟨⟨x.1, hx⟩, rfl⟩
       · rintro ⟨y, rfl⟩
         exact y.2
-    have hlast_gt : Finset.univ.filter (Fin.last m < ·) = ∅ := by
+    have hlast_gt : univ.filter (last m < ·) = ∅ := by
       ext x
       simp [Fin.le_last]
     have hcast_lt (i : Fin m) :
-        (Finset.univ.filter (· < i.castSucc)) =
-          (Finset.univ.filter (· < i)).map Fin.castSuccEmb := by
+        (univ.filter (· < i.castSucc)) =
+          (univ.filter (· < i)).map Fin.castSuccEmb := by
       ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_map,
-        Fin.castSuccEmb_apply]
+      simp only [mem_filter, mem_univ, true_and, Finset.mem_map,
+        castSuccEmb_apply]
       constructor
       · intro hx
         have hlt : x.1 < m := lt_trans hx i.2
@@ -206,14 +213,14 @@ private lemma prod_telescoping {n : ℕ} (a b : Fin n → k) :
       · rintro ⟨y, hy, rfl⟩
         exact hy
     have hcast_gt (i : Fin m) :
-        Finset.univ.filter (i.castSucc < ·) =
-          insert (Fin.last m) ((Finset.univ.filter (i < ·)).map Fin.castSuccEmb) := by
+        univ.filter (i.castSucc < ·) =
+          insert (last m) ((univ.filter (i < ·)).map Fin.castSuccEmb) := by
       ext x
-      simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_insert,
-        Finset.mem_map, Fin.castSuccEmb_apply]
+      simp only [mem_filter, mem_univ, true_and, mem_insert,
+        Finset.mem_map, castSuccEmb_apply]
       constructor
       · intro hx
-        by_cases hlast : x = Fin.last m
+        by_cases hlast : x = last m
         · exact Or.inl hlast
         · right
           have hlt : x.1 < m := lt_of_le_of_ne (Nat.lt_succ_iff.mp x.2) (fun h => hlast (Fin.ext h))
@@ -223,21 +230,21 @@ private lemma prod_telescoping {n : ℕ} (a b : Fin n → k) :
         · exact hy
     have hsum :
         ∑ i : Fin m,
-            (∏ j ∈ Finset.univ.filter (· < i.castSucc), a j) * (b i.castSucc - a i.castSucc) *
-              (∏ j ∈ Finset.univ.filter (i.castSucc < ·), b j) =
+            (∏ j ∈ univ.filter (· < i.castSucc), a j) * (b i.castSucc - a i.castSucc) *
+              (∏ j ∈ univ.filter (i.castSucc < ·), b j) =
           (∑ i : Fin m,
-            (∏ j ∈ Finset.univ.filter (· < i), a j.castSucc) * (b i.castSucc - a i.castSucc) *
-              (∏ j ∈ Finset.univ.filter (i < ·), b j.castSucc)) * b (Fin.last m) := by
-      rw [Finset.sum_mul]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [hcast_lt i, hcast_gt i, Finset.prod_map, Finset.prod_insert]
-      · rw [Finset.prod_map]
-        simp only [Fin.castSuccEmb_apply]
+            (∏ j ∈ univ.filter (· < i), a j.castSucc) * (b i.castSucc - a i.castSucc) *
+              (∏ j ∈ univ.filter (i < ·), b j.castSucc)) * b (last m) := by
+      rw [sum_mul]
+      refine sum_congr rfl fun i _ => ?_
+      rw [hcast_lt i, hcast_gt i, prod_map, prod_insert]
+      · rw [prod_map]
+        simp only [castSuccEmb_apply]
         ring
       · simp [Fin.ne_of_lt]
     rw [hsum, ih (fun i => a i.castSucc) (fun i => b i.castSucc), hlast_lt, hlast_gt,
-      Finset.prod_map, Finset.prod_empty]
-    simp only [Fin.castSuccEmb_apply, mul_one]
+      prod_map, Finset.prod_empty]
+    simp only [castSuccEmb_apply, mul_one]
     ring
 
 end QArithmetic
@@ -247,25 +254,25 @@ section DegreeAndRepresentation
 variable {k : Type*} [Field k]
 
 private lemma qDeg_update_0_of_3 {n : ℕ} (s : Fin n → Fin 4) (i : Fin n) (hsi : s i = 3) :
-    qDeg (Function.update s i 0) + 2 = qDeg s := by
+    qDeg (update s i 0) + 2 = qDeg s := by
   unfold qDeg
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ i),
-    ← Finset.add_sum_erase _ _ (Finset.mem_univ i)]
+  rw [← Finset.add_sum_erase _ _ (mem_univ i),
+    ← Finset.add_sum_erase _ _ (mem_univ i)]
   have hrest :
-      ∑ j ∈ Finset.univ.erase i, qDeg1 (Function.update s i 0 j) =
-        ∑ j ∈ Finset.univ.erase i, qDeg1 (s j) :=
-    Finset.sum_congr rfl fun j hj => by rw [Function.update_of_ne (Finset.ne_of_mem_erase hj)]
-  rw [hsi, Function.update_self, hrest]
+      ∑ j ∈ univ.erase i, qDeg1 (update s i 0 j) =
+        ∑ j ∈ univ.erase i, qDeg1 (s j) :=
+    sum_congr rfl fun j hj => by rw [update_of_ne (ne_of_mem_erase hj)]
+  rw [hsi, update_self, hrest]
   simp [qDeg1, add_comm]
 
 private lemma qDeg_update_3_of_0 {n : ℕ} (s : Fin n → Fin 4) (i : Fin n) (hsi : s i = 0) :
-    qDeg (Function.update s i 3) = qDeg s + 2 := by
-  have h := qDeg_update_0_of_3 (Function.update s i 3) i (Function.update_self i 3 s)
-  have hupd : Function.update (Function.update s i 3) i 0 = s := by
+    qDeg (update s i 3) = qDeg s + 2 := by
+  have h := qDeg_update_0_of_3 (update s i 3) i (update_self i 3 s)
+  have hupd : update (update s i 3) i 0 = s := by
     ext j
     by_cases hij : j = i
     · subst hij; simp [hsi]
-    · simp [Function.update_of_ne hij]
+    · simp [update_of_ne hij]
   rw [hupd] at h
   exact h.symm
 
@@ -284,10 +291,10 @@ private lemma qExtDeg_eq_zero_of_gt {n p : ℕ} (hp : 2 * n < p) (v : QExt k n)
 private lemma qLefschetzL_deg (n : ℕ) (q : k) (p : ℕ) (v : QExt k n)
     (hv : v ∈ qExtDeg k n p) : qLefschetzL k n q v ∈ qExtDeg k n (p + 2) := by
   intro s hs
-  simp only [qLefschetzL, LinearMap.coe_mk, AddHom.coe_mk]
-  refine Finset.sum_eq_zero fun i _ => ?_
+  simp only [qLefschetzL, coe_mk, AddHom.coe_mk]
+  refine sum_eq_zero fun i _ => ?_
   split_ifs with hsi
-  · have hupd : qDeg (Function.update s i 0) ≠ p := by
+  · have hupd : qDeg (update s i 0) ≠ p := by
       intro heq
       apply hs
       have h := qDeg_update_0_of_3 s i hsi
@@ -311,10 +318,10 @@ private lemma qLefschetzL_pow_deg (n : ℕ) (q : k) (p r : ℕ) (v : QExt k n)
 private lemma qLefschetzLam_deg (n : ℕ) (q : k) (p : ℕ) (v : QExt k n)
     (hv : v ∈ qExtDeg k n (p + 2)) : qLefschetzLam k n q v ∈ qExtDeg k n p := by
   intro s hs
-  simp only [qLefschetzLam, LinearMap.coe_mk, AddHom.coe_mk]
-  refine Finset.sum_eq_zero fun i _ => ?_
+  simp only [qLefschetzLam, coe_mk, AddHom.coe_mk]
+  refine sum_eq_zero fun i _ => ?_
   split_ifs with hsi
-  · have hupd : qDeg (Function.update s i 3) ≠ p + 2 := by
+  · have hupd : qDeg (update s i 3) ≠ p + 2 := by
       intro heq
       apply hs
       have h := qDeg_update_3_of_0 s i hsi
@@ -325,10 +332,10 @@ private lemma qLefschetzLam_deg (n : ℕ) (q : k) (p : ℕ) (v : QExt k n)
 private lemma qLefschetzLam_eq_zero_of_lt_two (n : ℕ) (q : k) (p : ℕ) (hp : p < 2)
     (v : QExt k n) (hv : v ∈ qExtDeg k n p) : qLefschetzLam k n q v = 0 := by
   ext s
-  simp only [qLefschetzLam, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply]
-  refine Finset.sum_eq_zero fun i _ => ?_
+  simp only [qLefschetzLam, coe_mk, AddHom.coe_mk, Pi.zero_apply]
+  refine sum_eq_zero fun i _ => ?_
   split_ifs with hsi
-  · have hupd : qDeg (Function.update s i 3) ≠ p := by
+  · have hupd : qDeg (update s i 3) ≠ p := by
       have h := qDeg_update_3_of_0 s i hsi
       omega
     rw [hv _ hupd, mul_zero]
@@ -338,7 +345,7 @@ private lemma qLefschetzK_deg {n : ℕ} {q : k} (hq : q ≠ 0) (p : ℕ) (v : QE
     (hv : v ∈ qExtDeg k n p) :
     qLefschetzK k n q v = q ^ ((p : ℤ) - (n : ℤ)) • v := by
   ext s
-  simp only [qLefschetzK, LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul]
+  simp only [qLefschetzK, coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul]
   by_cases hs : qDeg s = p
   · rw [qWeight_eq_zpow hq s, hs]
   · rw [hv s hs, mul_zero, mul_zero]
@@ -347,7 +354,7 @@ private lemma qLefschetzKi_deg {n : ℕ} {q : k} (hq : q ≠ 0) (p : ℕ) (v : Q
     (hv : v ∈ qExtDeg k n p) :
     qLefschetzKi k n q v = q ^ ((n : ℤ) - (p : ℤ)) • v := by
   ext s
-  simp only [qLefschetzKi, LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul]
+  simp only [qLefschetzKi, coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul]
   by_cases hs : qDeg s = p
   · rw [qWeight_eq_zpow (inv_ne_zero hq) s, hs, inv_zpow, ← zpow_neg, neg_sub]
   · rw [hv s hs, mul_zero, mul_zero]
@@ -370,28 +377,28 @@ private lemma op_kek {n : ℕ} {q : k} (hq : q ≠ 0) :
   apply LinearMap.ext; intro v; funext s
   change qWeight k q s *
       (∑ i : Fin n, if s i = 3 then
-        (∏ j ∈ Finset.univ.filter (i < ·), qWeight1 k q (s j)) *
-          (qWeight k q⁻¹ (Function.update s i 0) * v (Function.update s i 0))
+        (∏ j ∈ univ.filter (i < ·), qWeight1 k q (s j)) *
+          (qWeight k q⁻¹ (update s i 0) * v (update s i 0))
       else 0) =
     q ^ 2 *
       (∑ i : Fin n, if s i = 3 then
-        (∏ j ∈ Finset.univ.filter (i < ·), qWeight1 k q (s j)) * v (Function.update s i 0)
+        (∏ j ∈ univ.filter (i < ·), qWeight1 k q (s j)) * v (update s i 0)
       else 0)
-  rw [Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [mul_sum, mul_sum]
+  refine sum_congr rfl fun i _ => ?_
   split_ifs with hsi
   · have hdeg := qDeg_update_0_of_3 s i hsi
-    have hw : qWeight k q s * qWeight k q⁻¹ (Function.update s i 0) = q ^ 2 := by
+    have hw : qWeight k q s * qWeight k q⁻¹ (update s i 0) = q ^ 2 := by
       rw [qWeight_eq_zpow hq s, qWeight_eq_zpow (inv_ne_zero hq) _, inv_zpow, ← zpow_neg,
         ← zpow_add₀ hq]
-      have hexp : ((qDeg s : ℤ) - n) + -((qDeg (Function.update s i 0) : ℤ) - n) = (2 : ℤ) := by
+      have hexp : ((qDeg s : ℤ) - n) + -((qDeg (update s i 0) : ℤ) - n) = (2 : ℤ) := by
         omega
       rw [hexp, zpow_two, pow_two]
-    calc qWeight k q s * ((∏ j ∈ Finset.univ.filter (i < ·), qWeight1 k q (s j)) *
-            (qWeight k q⁻¹ (Function.update s i 0) * v (Function.update s i 0)))
-        = (qWeight k q s * qWeight k q⁻¹ (Function.update s i 0)) *
-            ((∏ j ∈ Finset.univ.filter (i < ·), qWeight1 k q (s j)) *
-              v (Function.update s i 0)) := by ring
+    calc qWeight k q s * ((∏ j ∈ univ.filter (i < ·), qWeight1 k q (s j)) *
+            (qWeight k q⁻¹ (update s i 0) * v (update s i 0)))
+        = (qWeight k q s * qWeight k q⁻¹ (update s i 0)) *
+            ((∏ j ∈ univ.filter (i < ·), qWeight1 k q (s j)) *
+              v (update s i 0)) := by ring
       _ = _ := by rw [hw]
   · simp
 
@@ -401,28 +408,28 @@ private lemma op_kfk {n : ℕ} {q : k} (hq : q ≠ 0) :
   apply LinearMap.ext; intro v; funext s
   change qWeight k q s *
       (∑ i : Fin n, if s i = 0 then
-        (∏ j ∈ Finset.univ.filter (· < i), qWeight1 k q⁻¹ (s j)) *
-          (qWeight k q⁻¹ (Function.update s i 3) * v (Function.update s i 3))
+        (∏ j ∈ univ.filter (· < i), qWeight1 k q⁻¹ (s j)) *
+          (qWeight k q⁻¹ (update s i 3) * v (update s i 3))
       else 0) =
     (q ^ 2)⁻¹ *
       (∑ i : Fin n, if s i = 0 then
-        (∏ j ∈ Finset.univ.filter (· < i), qWeight1 k q⁻¹ (s j)) * v (Function.update s i 3)
+        (∏ j ∈ univ.filter (· < i), qWeight1 k q⁻¹ (s j)) * v (update s i 3)
       else 0)
-  rw [Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [mul_sum, mul_sum]
+  refine sum_congr rfl fun i _ => ?_
   split_ifs with hsi
   · have hdeg := qDeg_update_3_of_0 s i hsi
-    have hw : qWeight k q s * qWeight k q⁻¹ (Function.update s i 3) = (q ^ 2)⁻¹ := by
+    have hw : qWeight k q s * qWeight k q⁻¹ (update s i 3) = (q ^ 2)⁻¹ := by
       rw [qWeight_eq_zpow hq s, qWeight_eq_zpow (inv_ne_zero hq) _, inv_zpow, ← zpow_neg,
         ← zpow_add₀ hq]
-      have hexp : ((qDeg s : ℤ) - n) + -((qDeg (Function.update s i 3) : ℤ) - n) = -(2 : ℤ) := by
+      have hexp : ((qDeg s : ℤ) - n) + -((qDeg (update s i 3) : ℤ) - n) = -(2 : ℤ) := by
         omega
       rw [hexp, zpow_neg, zpow_two, pow_two]
-    calc qWeight k q s * ((∏ j ∈ Finset.univ.filter (· < i), qWeight1 k q⁻¹ (s j)) *
-            (qWeight k q⁻¹ (Function.update s i 3) * v (Function.update s i 3)))
-        = (qWeight k q s * qWeight k q⁻¹ (Function.update s i 3)) *
-            ((∏ j ∈ Finset.univ.filter (· < i), qWeight1 k q⁻¹ (s j)) *
-              v (Function.update s i 3)) := by ring
+    calc qWeight k q s * ((∏ j ∈ univ.filter (· < i), qWeight1 k q⁻¹ (s j)) *
+            (qWeight k q⁻¹ (update s i 3) * v (update s i 3)))
+        = (qWeight k q s * qWeight k q⁻¹ (update s i 3)) *
+            ((∏ j ∈ univ.filter (· < i), qWeight1 k q⁻¹ (s j)) *
+              v (update s i 3)) := by ring
       _ = _ := by rw [hw]
   · simp
 
@@ -433,108 +440,108 @@ private lemma op_ef {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠ 1) :
   apply LinearMap.ext; intro v; funext s
   change (∑ i : Fin n,
         if s i = 3 then
-          (∏ j ∈ Finset.univ.filter (i < ·), qWeight1 k q (s j)) *
+          (∏ j ∈ univ.filter (i < ·), qWeight1 k q (s j)) *
             (∑ j : Fin n,
-              if Function.update s i 0 j = 0 then
-                (∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (Function.update s i 0 m)) *
-                  v (Function.update (Function.update s i 0) j 3)
+              if update s i 0 j = 0 then
+                (∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (update s i 0 m)) *
+                  v (update (update s i 0) j 3)
               else 0)
         else 0) -
       (∑ j : Fin n,
         if s j = 0 then
-          (∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (s m)) *
+          (∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (s m)) *
             (∑ i : Fin n,
-              if Function.update s j 3 i = 3 then
-                (∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (Function.update s j 3 m)) *
-                  v (Function.update (Function.update s j 3) i 0)
+              if update s j 3 i = 3 then
+                (∏ m ∈ univ.filter (i < ·), qWeight1 k q (update s j 3 m)) *
+                  v (update (update s j 3) i 0)
               else 0)
         else 0) =
     (q - q⁻¹)⁻¹ * (qWeight k q s * v s - qWeight k q⁻¹ s * v s)
   let A (i j : Fin n) : k :=
     if s i = 3 then
-      if Function.update s i 0 j = 0 then
-        (∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (s m)) *
-          ((∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (Function.update s i 0 m)) *
-            v (Function.update (Function.update s i 0) j 3))
+      if update s i 0 j = 0 then
+        (∏ m ∈ univ.filter (i < ·), qWeight1 k q (s m)) *
+          ((∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (update s i 0 m)) *
+            v (update (update s i 0) j 3))
       else 0
     else 0
   let B (i j : Fin n) : k :=
     if s j = 0 then
-      if Function.update s j 3 i = 3 then
-        (∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (s m)) *
-          ((∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (Function.update s j 3 m)) *
-            v (Function.update (Function.update s j 3) i 0))
+      if update s j 3 i = 3 then
+        (∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (s m)) *
+          ((∏ m ∈ univ.filter (i < ·), qWeight1 k q (update s j 3 m)) *
+            v (update (update s j 3) i 0))
       else 0
     else 0
   have hL :
       (∑ i : Fin n,
         if s i = 3 then
-          (∏ j ∈ Finset.univ.filter (i < ·), qWeight1 k q (s j)) *
+          (∏ j ∈ univ.filter (i < ·), qWeight1 k q (s j)) *
             (∑ j : Fin n,
-              if Function.update s i 0 j = 0 then
-                (∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (Function.update s i 0 m)) *
-                  v (Function.update (Function.update s i 0) j 3)
+              if update s i 0 j = 0 then
+                (∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (update s i 0 m)) *
+                  v (update (update s i 0) j 3)
               else 0)
         else 0) = ∑ i : Fin n, ∑ j : Fin n, A i j := by
-    refine Finset.sum_congr rfl fun i _ => ?_
+    refine sum_congr rfl fun i _ => ?_
     by_cases hsi : s i = 3
-    · simp only [A, hsi, ↓reduceIte, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun j _ => ?_
+    · simp only [A, hsi, ↓reduceIte, mul_sum]
+      refine sum_congr rfl fun j _ => ?_
       split_ifs <;> simp
     · simp [A, hsi]
   have hR :
       (∑ j : Fin n,
         if s j = 0 then
-          (∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (s m)) *
+          (∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (s m)) *
             (∑ i : Fin n,
-              if Function.update s j 3 i = 3 then
-                (∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (Function.update s j 3 m)) *
-                  v (Function.update (Function.update s j 3) i 0)
+              if update s j 3 i = 3 then
+                (∏ m ∈ univ.filter (i < ·), qWeight1 k q (update s j 3 m)) *
+                  v (update (update s j 3) i 0)
               else 0)
         else 0) = ∑ i : Fin n, ∑ j : Fin n, B i j := by
     rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun j _ => ?_
+    refine sum_congr rfl fun j _ => ?_
     by_cases hsj : s j = 0
-    · simp only [B, hsj, ↓reduceIte, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ => ?_
+    · simp only [B, hsj, ↓reduceIte, mul_sum]
+      refine sum_congr rfl fun i _ => ?_
       split_ifs <;> simp
     · simp [B, hsj]
   have hoff : ∀ i j : Fin n, i ≠ j → A i j = B i j := by
     intro i j hij
-    simp only [A, B, Function.update_of_ne hij.symm, Function.update_of_ne hij]
+    simp only [A, B, update_of_ne hij.symm, update_of_ne hij]
     by_cases hsi : s i = 3
     · by_cases hsj : s j = 0
       · simp only [hsi, hsj, ↓reduceIte]
-        rw [Function.update_comm hij]
+        rw [update_comm hij]
         rcases lt_or_gt_of_ne hij with hlt | hgt
-        · have hj_in : j ∈ Finset.univ.filter (i < ·) := by simp [hlt]
-          have hi_in : i ∈ Finset.univ.filter (· < j) := by simp [hlt]
+        · have hj_in : j ∈ univ.filter (i < ·) := by simp [hlt]
+          have hi_in : i ∈ univ.filter (· < j) := by simp [hlt]
           have hP1 :
-              ∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (s m) =
+              ∏ m ∈ univ.filter (i < ·), qWeight1 k q (s m) =
                 qWeight1 k q (s j) *
-                  ∏ m ∈ (Finset.univ.filter (i < ·)).erase j, qWeight1 k q (s m) :=
-            (Finset.mul_prod_erase _ _ hj_in).symm
+                  ∏ m ∈ (univ.filter (i < ·)).erase j, qWeight1 k q (s m) :=
+            (mul_prod_erase _ _ hj_in).symm
           have hP2 :
-              ∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (Function.update s i 0 m) =
+              ∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (update s i 0 m) =
                 qWeight1 k q⁻¹ 0 *
-                  ∏ m ∈ (Finset.univ.filter (· < j)).erase i, qWeight1 k q⁻¹ (s m) := by
-            rw [← Finset.mul_prod_erase _ _ hi_in, Function.update_self]
+                  ∏ m ∈ (univ.filter (· < j)).erase i, qWeight1 k q⁻¹ (s m) := by
+            rw [← mul_prod_erase _ _ hi_in, update_self]
             congr 1
-            refine Finset.prod_congr rfl fun m hm => ?_
-            rw [Function.update_of_ne (Finset.ne_of_mem_erase hm)]
+            refine prod_congr rfl fun m hm => ?_
+            rw [update_of_ne (ne_of_mem_erase hm)]
           have hQ1 :
-              ∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (s m) =
+              ∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (s m) =
                 qWeight1 k q⁻¹ (s i) *
-                  ∏ m ∈ (Finset.univ.filter (· < j)).erase i, qWeight1 k q⁻¹ (s m) :=
-            (Finset.mul_prod_erase _ _ hi_in).symm
+                  ∏ m ∈ (univ.filter (· < j)).erase i, qWeight1 k q⁻¹ (s m) :=
+            (mul_prod_erase _ _ hi_in).symm
           have hQ2 :
-              ∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (Function.update s j 3 m) =
+              ∏ m ∈ univ.filter (i < ·), qWeight1 k q (update s j 3 m) =
                 qWeight1 k q 3 *
-                  ∏ m ∈ (Finset.univ.filter (i < ·)).erase j, qWeight1 k q (s m) := by
-            rw [← Finset.mul_prod_erase _ _ hj_in, Function.update_self]
+                  ∏ m ∈ (univ.filter (i < ·)).erase j, qWeight1 k q (s m) := by
+            rw [← mul_prod_erase _ _ hj_in, update_self]
             congr 1
-            refine Finset.prod_congr rfl fun m hm => ?_
-            rw [Function.update_of_ne (Finset.ne_of_mem_erase hm)]
+            refine prod_congr rfl fun m hm => ?_
+            rw [update_of_ne (ne_of_mem_erase hm)]
           rw [hP1, hP2, hQ1, hQ2, hsi, hsj]
           have hw0 : qWeight1 k q 0 = q⁻¹ := rfl
           have hw0i : qWeight1 k q⁻¹ 0 = q := by simp [qWeight1]
@@ -543,79 +550,79 @@ private lemma op_ef {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠ 1) :
           rw [hw0, hw0i, hw3, hw3i]
           ring
         · have hP2 :
-              ∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (Function.update s i 0 m) =
-                ∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q⁻¹ (s m) := by
-            refine Finset.prod_congr rfl fun m hm => ?_
-            have hmj : m < j := (Finset.mem_filter.mp hm).2
-            rw [Function.update_of_ne (ne_of_lt (lt_trans hmj hgt))]
+              ∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (update s i 0 m) =
+                ∏ m ∈ univ.filter (· < j), qWeight1 k q⁻¹ (s m) := by
+            refine prod_congr rfl fun m hm => ?_
+            have hmj : m < j := (mem_filter.mp hm).2
+            rw [update_of_ne (ne_of_lt (lt_trans hmj hgt))]
           have hQ2 :
-              ∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (Function.update s j 3 m) =
-                ∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (s m) := by
-            refine Finset.prod_congr rfl fun m hm => ?_
-            have him : i < m := (Finset.mem_filter.mp hm).2
-            rw [Function.update_of_ne (ne_of_gt (lt_trans hgt him))]
+              ∏ m ∈ univ.filter (i < ·), qWeight1 k q (update s j 3 m) =
+                ∏ m ∈ univ.filter (i < ·), qWeight1 k q (s m) := by
+            refine prod_congr rfl fun m hm => ?_
+            have him : i < m := (mem_filter.mp hm).2
+            rw [update_of_ne (ne_of_gt (lt_trans hgt him))]
           rw [hP2, hQ2]
           ring
       · simp [hsi, hsj]
     · simp [hsi]
-  rw [hL, hR, ← Finset.sum_sub_distrib]
+  rw [hL, hR, ← sum_sub_distrib]
   have hdiag :
       ∑ i : Fin n, ((∑ j : Fin n, A i j) - (∑ j : Fin n, B i j)) =
         ∑ i : Fin n, (A i i - B i i) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [← Finset.sum_sub_distrib]
-    rw [Finset.sum_eq_single i]
+    refine sum_congr rfl fun i _ => ?_
+    rw [← sum_sub_distrib]
+    rw [sum_eq_single i]
     · intro j _ hji
       rw [hoff i j hji.symm, sub_self]
-    · intro h; exact absurd (Finset.mem_univ i) h
+    · intro h; exact absurd (mem_univ i) h
   rw [hdiag]
   apply mul_left_cancel₀ hsub
-  rw [← mul_assoc, mul_inv_cancel₀ hsub, one_mul, Finset.mul_sum]
+  rw [← mul_assoc, mul_inv_cancel₀ hsub, one_mul, mul_sum]
   have hterm (i : Fin n) :
       (q - q⁻¹) * (A i i - B i i) =
-        ((∏ m ∈ Finset.univ.filter (· < i), qWeight1 k q⁻¹ (s m)) *
+        ((∏ m ∈ univ.filter (· < i), qWeight1 k q⁻¹ (s m)) *
           (qWeight1 k q (s i) - qWeight1 k q⁻¹ (s i)) *
-          (∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (s m))) * v s := by
+          (∏ m ∈ univ.filter (i < ·), qWeight1 k q (s m))) * v s := by
     have hP1 :
-        ∏ m ∈ Finset.univ.filter (· < i), qWeight1 k q⁻¹ (Function.update s i 0 m) =
-          ∏ m ∈ Finset.univ.filter (· < i), qWeight1 k q⁻¹ (s m) :=
-      Finset.prod_congr rfl fun m hm => by
-        rw [Function.update_of_ne (ne_of_lt (Finset.mem_filter.mp hm).2)]
+        ∏ m ∈ univ.filter (· < i), qWeight1 k q⁻¹ (update s i 0 m) =
+          ∏ m ∈ univ.filter (· < i), qWeight1 k q⁻¹ (s m) :=
+      prod_congr rfl fun m hm => by
+        rw [update_of_ne (ne_of_lt (mem_filter.mp hm).2)]
     have hP2 :
-        ∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (Function.update s i 3 m) =
-          ∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (s m) :=
-      Finset.prod_congr rfl fun m hm => by
-        rw [Function.update_of_ne (ne_of_gt (Finset.mem_filter.mp hm).2)]
-    simp only [A, B, Function.update_self, ↓reduceIte, hP1, hP2]
+        ∏ m ∈ univ.filter (i < ·), qWeight1 k q (update s i 3 m) =
+          ∏ m ∈ univ.filter (i < ·), qWeight1 k q (s m) :=
+      prod_congr rfl fun m hm => by
+        rw [update_of_ne (ne_of_gt (mem_filter.mp hm).2)]
+    simp only [A, B, update_self, ↓reduceIte, hP1, hP2]
     rcases fin4_cases (s i) with hsi | hsi | hsi | hsi
-    · have hupd : Function.update (Function.update s i 3) i 0 = s := by
+    · have hupd : update (update s i 3) i 0 = s := by
         ext m; by_cases hm : m = i
         · subst hm; simp [hsi]
-        · simp [Function.update_of_ne hm]
+        · simp [update_of_ne hm]
       simp [hsi, hupd, qWeight1]
       ring
     · simp [hsi, qWeight1]
     · simp [hsi, qWeight1]
-    · have hupd : Function.update (Function.update s i 0) i 3 = s := by
+    · have hupd : update (update s i 0) i 3 = s := by
         ext m; by_cases hm : m = i
         · subst hm; simp [hsi]
-        · simp [Function.update_of_ne hm]
+        · simp [update_of_ne hm]
       simp [hsi, hupd, qWeight1]
       ring
   have hsum_eq :
       ∑ i : Fin n, (q - q⁻¹) * (A i i - B i i) =
         (∑ i : Fin n,
-          (∏ m ∈ Finset.univ.filter (· < i), qWeight1 k q⁻¹ (s m)) *
+          (∏ m ∈ univ.filter (· < i), qWeight1 k q⁻¹ (s m)) *
             (qWeight1 k q (s i) - qWeight1 k q⁻¹ (s i)) *
-            (∏ m ∈ Finset.univ.filter (i < ·), qWeight1 k q (s m))) * v s := by
-    rw [Finset.sum_mul]
-    exact Finset.sum_congr rfl fun i _ => hterm i
+            (∏ m ∈ univ.filter (i < ·), qWeight1 k q (s m))) * v s := by
+    rw [sum_mul]
+    exact sum_congr rfl fun i _ => hterm i
   rw [hsum_eq, prod_telescoping (fun j => qWeight1 k q⁻¹ (s j)) (fun j => qWeight1 k q (s j))]
   unfold qWeight
   ring
 
 private noncomputable def uqRep {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠ 1) :
-    UqSL2 k q →ₐ[k] Module.End k (QExt k n) :=
+    UqSL2 k q →ₐ[k] End k (QExt k n) :=
   RingQuot.liftAlgHom k
     ⟨FreeAlgebra.lift k
       ![qLefschetzL k n q, qLefschetzLam k n q, qLefschetzK k n q, qLefschetzKi k n q], by
@@ -632,12 +639,12 @@ private noncomputable def uqRep {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 �
           Matrix.cons_val]
         exact op_kek hq
       | kfk =>
-        simp only [map_mul, map_smul, FreeAlgebra.lift_ι_apply, Matrix.cons_val_one,
+        simp only [map_mul, map_smul, FreeAlgebra.lift_ι_apply, cons_val_one,
           Matrix.cons_val]
         exact op_kfk hq
       | ef =>
         simp only [map_sub, map_mul, map_smul, FreeAlgebra.lift_ι_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+          Matrix.cons_val_zero, cons_val_one, Matrix.cons_val]
         exact op_ef hq hq2⟩
 
 end DegreeAndRepresentation
@@ -830,7 +837,7 @@ private lemma L_pow_primitive_zero {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2
 private lemma lam_pow_L_pow_primitive {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠ 1)
     {p : ℕ} {x : QExt k n} (hx : x ∈ qPrimitive k n q p) (r : ℕ) :
     (qLefschetzLam k n q ^ r) ((qLefschetzL k n q ^ r) x) =
-      (∏ j ∈ Finset.Icc 1 r,
+      (∏ j ∈ Icc 1 r,
         qInt k q (j : ℤ) * qInt k q ((n : ℤ) - p - (j : ℤ) + 1)) • x := by
   induction r with
   | zero => simp
@@ -841,9 +848,9 @@ private lemma lam_pow_L_pow_primitive {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q 
     rw [hpow, lam_L_pow_primitive hq hq2 hx (r + 1) (by omega), Nat.add_sub_cancel,
       map_smul, ih, smul_smul]
     congr 1
-    have hIcc : Finset.Icc 1 (r + 1) = insert (r + 1) (Finset.Icc 1 r) := by
-      ext j; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-    rw [hIcc, Finset.prod_insert (by simp)]
+    have hIcc : Icc 1 (r + 1) = insert (r + 1) (Icc 1 r) := by
+      ext j; simp only [mem_Icc, mem_insert]; omega
+    rw [hIcc, prod_insert (by simp)]
 
 private lemma lam_pow_L_pow_primitive_lt {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠ 1)
     {p : ℕ} {x : QExt k n} (hx : x ∈ qPrimitive k n q p) {r r' : ℕ} (hlt : r' < r) :
@@ -880,15 +887,15 @@ private lemma decomp_unique {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠ 1)
         · push Not at hrlt
           have hlam := congrArg (qLefschetzLam k n q ^ r.1) hsum
           rw [map_zero, map_sum] at hlam
-          rw [Finset.sum_eq_single r] at hlam
+          rw [sum_eq_single r] at hlam
           · rw [lam_pow_L_pow_primitive hq hq2 ((hx r).2 hrlt) r.1] at hlam
             have hprod_ne :
-                ∏ j ∈ Finset.Icc 1 r.1,
+                ∏ j ∈ Icc 1 r.1,
                   qInt k q (j : ℤ) *
                     qInt k q ((n : ℤ) - (p - 2 * r.1 : ℕ) - (j : ℤ) + 1) ≠ 0 := by
               rw [Finset.prod_ne_zero_iff]
               intro j hj
-              rw [Finset.mem_Icc] at hj
+              rw [mem_Icc] at hj
               have heq : (n : ℤ) - (p - 2 * r.1 : ℕ) - (j : ℤ) + 1 =
                   ((n + 2 * r.1 - p - j + 1 : ℕ) : ℤ) := by omega
               rw [heq]
@@ -902,7 +909,7 @@ private lemma decomp_unique {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠ 1)
               · push Not at hwlt2
                 exact lam_pow_L_pow_primitive_lt hq hq2 ((hx w).2 hwlt2) hwlt
             · rw [ih w (by omega), map_zero, map_zero]
-          · intro h; exact absurd (Finset.mem_univ r) h
+          · intro h; exact absurd (mem_univ r) h
   intro r
   exact hdown (p / 2 - r.1 + 1) r (by omega)
 
@@ -925,11 +932,11 @@ private lemma decomp_exists_le {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠
         rw [hr0, mul_zero, Nat.sub_zero]
         exact ⟨hv, hlam0⟩
       · have hcard : p / 2 + 1 = 1 := by omega
-        rw [Finset.sum_eq_single ⟨0, by omega⟩]
+        rw [sum_eq_single ⟨0, by omega⟩]
         · simp
         · intro r _ hr
           exact absurd (Fin.ext (by omega : r.1 = 0)) hr
-        · intro h; exact absurd (Finset.mem_univ _) h
+        · intro h; exact absurd (mem_univ _) h
     · push Not at hp2
       obtain ⟨p', rfl⟩ := Nat.exists_eq_add_of_le' hp2
       have hlamv : qLefschetzLam k n q v ∈ qExtDeg k n p' := qLefschetzLam_deg n q p' v hv
@@ -952,12 +959,12 @@ private lemma decomp_exists_le {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠
       have htail_deg : tailSum ∈ qExtDeg k n (p' + 2) := by
         refine Submodule.sum_mem _ fun s _ => ?_
         have hdeg := qLefschetzL_pow_deg n q (p' - 2 * s.1) (s.1 + 1) ((coeff s)⁻¹ • y s)
-          (Submodule.smul_mem _ _ (hy_prim s).1)
+          (smul_mem _ _ (hy_prim s).1)
         have heq : p' - 2 * s.1 + 2 * (s.1 + 1) = p' + 2 := by omega
         rwa [heq] at hdeg
       have htail_lam : qLefschetzLam k n q tailSum = qLefschetzLam k n q v := by
         rw [hy_sum, map_sum]
-        refine Finset.sum_congr rfl fun s _ => ?_
+        refine sum_congr rfl fun s _ => ?_
         rw [map_smul, map_smul, lam_L_pow_primitive hq hq2 (hy_prim s) (s.1 + 1) (by omega),
           Nat.add_sub_cancel, smul_smul, inv_mul_cancel₀ (hcoeff_ne s), one_smul]
       let x0 : QExt k n := v - tailSum
@@ -977,7 +984,7 @@ private lemma decomp_exists_le {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠
         · simp only [x, hr0, ↓reduceDIte]
           have heq : p' + 2 - 2 * r.1 = p' - 2 * (r.1 - 1) := by omega
           rw [heq]
-          exact Submodule.smul_mem _ _ (hy_prim ⟨r.1 - 1, by omega⟩)
+          exact smul_mem _ _ (hy_prim ⟨r.1 - 1, by omega⟩)
       · have hsplit :
             ∑ r : Fin ((p' + 2) / 2 + 1), (qLefschetzL k n q ^ r.1) (x r) =
               x0 + tailSum := by
@@ -992,10 +999,10 @@ private lemma decomp_exists_le {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 ≠
             simp [x]
           rw [h0]
           congr 1
-          refine Finset.sum_bij (fun s _ => (⟨s.1, by omega⟩ : Fin (p' / 2 + 1)))
-            (fun _ _ => Finset.mem_univ _)
+          refine sum_bij (fun s _ => (⟨s.1, by omega⟩ : Fin (p' / 2 + 1)))
+            (fun _ _ => mem_univ _)
             (fun a b _ _ h => Fin.ext (by simpa using congrArg Fin.val h))
-            (fun b _ => ⟨⟨b.1, by omega⟩, Finset.mem_univ _, Fin.ext rfl⟩)
+            (fun b _ => ⟨⟨b.1, by omega⟩, mem_univ _, Fin.ext rfl⟩)
             (fun s _ => ?_)
           simp [x]
         rw [hsplit]
@@ -1028,15 +1035,15 @@ private lemma hard_lefschetz_inj {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 �
     rw [← hL, hx_sum, map_sum]
     have hbij :
         ∑ r : Fin (p / 2 + 1), (qLefschetzL k n q ^ (n - p)) ((qLefschetzL k n q ^ r.1) (x r)) =
-          ∑ r ∈ Finset.univ.filter (fun r : Fin (p' / 2 + 1) => n - p ≤ r.1),
+          ∑ r ∈ univ.filter (fun r : Fin (p' / 2 + 1) => n - p ≤ r.1),
             (qLefschetzL k n q ^ r.1) (y r) := by
-      refine Finset.sum_bij
+      refine sum_bij
         (fun r _ => (⟨r.1 + (n - p), by omega⟩ : Fin (p' / 2 + 1)))
         (fun r _ => by simp; omega)
         (fun a b _ _ h => Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
         (fun b hb => by
-          simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-          exact ⟨⟨b.1 - (n - p), by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩)
+          simp only [mem_filter, mem_univ, true_and] at hb
+          exact ⟨⟨b.1 - (n - p), by omega⟩, mem_univ _, Fin.ext (by dsimp; omega)⟩)
         (fun r _ => ?_)
       have hnot : ¬ r.1 + (n - p) < n - p := by omega
       simp only [y, hnot, ↓reduceDIte, Nat.add_sub_cancel]
@@ -1046,12 +1053,12 @@ private lemma hard_lefschetz_inj {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 �
       exact hpow
     rw [hbij]
     symm
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun r _ hr => ?_
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hr
+    refine sum_subset (Finset.filter_subset _ _) fun r _ hr => ?_
+    simp only [mem_filter, mem_univ, true_and, not_le] at hr
     simp [y, hr]
   have hy0 := decomp_unique hq hq2 hqn hy hysum
   rw [hx_sum]
-  refine Finset.sum_eq_zero fun r _ => ?_
+  refine sum_eq_zero fun r _ => ?_
   have hxr : x r = 0 := by
     have h0 := hy0 ⟨r.1 + (n - p), by omega⟩
     have hnot : ¬ r.1 + (n - p) < n - p := by omega
@@ -1078,9 +1085,9 @@ private lemma dualFlip_invol {n : ℕ} (s : Fin n → Fin 4) : dualFlip (dualFli
 
 private lemma qDeg_dualFlip {n : ℕ} (s : Fin n → Fin 4) : qDeg (dualFlip s) + qDeg s = 2 * n := by
   unfold qDeg dualFlip
-  rw [← Finset.sum_add_distrib]
+  rw [← sum_add_distrib]
   calc ∑ i : Fin n, (qDeg1 (dualFlip1 (s i)) + qDeg1 (s i))
-      = ∑ _i : Fin n, 2 := Finset.sum_congr rfl fun i _ => qDeg1_dualFlip1 (s i)
+      = ∑ _i : Fin n, 2 := sum_congr rfl fun i _ => qDeg1_dualFlip1 (s i)
     _ = 2 * n := by simp [mul_comm]
 
 private def qExtDualEquiv (n p : ℕ) (hp : p ≤ 2 * n) :
@@ -1120,7 +1127,7 @@ private lemma hard_lefschetz_surj {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 
       rw [map_sub, sub_eq_zero]
       exact congrArg Subtype.val huv
     exact sub_eq_zero.mp (hard_lefschetz_inj hq hq2 hqn hp (Submodule.sub_mem _ u.2 v.2) h0)
-  have hrank : Module.finrank k (qExtDeg k n p) = Module.finrank k (qExtDeg k n (2 * n - p)) :=
+  have hrank : finrank k (qExtDeg k n p) = finrank k (qExtDeg k n (2 * n - p)) :=
     (qExtDualEquiv (k := k) n p (by omega)).finrank_eq
   have hsurj : Function.Surjective f :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hrank).mp hinj
@@ -1169,15 +1176,15 @@ private lemma decomp_exists_all {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 �
         rw [← hLw, hnp, hy_sum, map_sum]
         have hbij :
             ∑ s : Fin (p' / 2 + 1), (qLefschetzL k n q ^ (p - n)) ((qLefschetzL k n q ^ s.1) (y s)) =
-              ∑ r ∈ Finset.univ.filter (fun r : Fin (p / 2 + 1) => p - n ≤ r.1),
+              ∑ r ∈ univ.filter (fun r : Fin (p / 2 + 1) => p - n ≤ r.1),
                 (qLefschetzL k n q ^ r.1) (x r) := by
-          refine Finset.sum_bij
+          refine sum_bij
             (fun s _ => (⟨s.1 + (p - n), by omega⟩ : Fin (p / 2 + 1)))
             (fun s _ => by simp; omega)
             (fun a b _ _ h => Fin.ext (by have := congrArg Fin.val h; dsimp at this; omega))
             (fun b hb => by
-              simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hb
-              exact ⟨⟨b.1 - (p - n), by omega⟩, Finset.mem_univ _, Fin.ext (by dsimp; omega)⟩)
+              simp only [mem_filter, mem_univ, true_and] at hb
+              exact ⟨⟨b.1 - (p - n), by omega⟩, mem_univ _, Fin.ext (by dsimp; omega)⟩)
             (fun s _ => ?_)
           have hnot : ¬ s.1 + (p - n) < p - n := by omega
           simp only [x, hnot, ↓reduceDIte, Nat.add_sub_cancel]
@@ -1186,8 +1193,8 @@ private lemma decomp_exists_all {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 �
             rw [Nat.add_comm s.1 (p - n), pow_add]; rfl
           exact hpow
         rw [hbij]
-        refine Finset.sum_subset (Finset.filter_subset _ _) fun r _ hr => ?_
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, not_le] at hr
+        refine sum_subset (Finset.filter_subset _ _) fun r _ hr => ?_
+        simp only [mem_filter, mem_univ, true_and, not_le] at hr
         simp [x, hr]
   obtain ⟨x, hx, hx_sum⟩ := hex
   refine ⟨x, ⟨hx, hx_sum⟩, fun y ⟨hy, hy_sum⟩ => ?_⟩
@@ -1200,7 +1207,7 @@ private lemma decomp_exists_all {n : ℕ} {q : k} (hq : q ≠ 0) (hq2 : q ^ 2 �
       fun hge => Submodule.sub_mem _ ((hy r).2 hge) ((hx r).2 hge)⟩
   have hdiff_sum :
       ∑ r : Fin (p / 2 + 1), (qLefschetzL k n q ^ r.1) (y r - x r) = 0 := by
-    simp only [map_sub, Finset.sum_sub_distrib, ← hy_sum, ← hx_sum, sub_self]
+    simp only [map_sub, sum_sub_distrib, ← hy_sum, ← hx_sum, sub_self]
   exact sub_eq_zero.mp (decomp_unique hq hq2 hqn hdiff hdiff_sum r)
 
 end PrimitiveAndLefschetz
@@ -1211,14 +1218,14 @@ variable {k : Type*} [Field k]
 
 private lemma qWeight_update_12 {n : ℕ} (q : k) (s : Fin n → Fin 4) (i : Fin n)
     (hsi : s i = 1 ∨ s i = 2) (a : Fin 4) (ha : a = 1 ∨ a = 2) :
-    qWeight k q (Function.update s i a) = qWeight k q s := by
+    qWeight k q (update s i a) = qWeight k q s := by
   unfold qWeight
-  refine Finset.prod_congr rfl fun j _ => ?_
+  refine prod_congr rfl fun j _ => ?_
   by_cases hji : j = i
   · subst hji
-    rw [Function.update_self]
+    rw [update_self]
     rcases hsi with h | h <;> rcases ha with ha | ha <;> simp [h, ha, qWeight1]
-  · rw [Function.update_of_ne hji]
+  · rw [update_of_ne hji]
 
 private lemma symp_comm_K (n : ℕ) (q : k) (i : Fin n) (g : Matrix (Fin 2) (Fin 2) k) :
     sympSiteAction k n i g * qLefschetzK k n q =
@@ -1226,16 +1233,16 @@ private lemma symp_comm_K (n : ℕ) (q : k) (i : Fin n) (g : Matrix (Fin 2) (Fin
   apply LinearMap.ext; intro v; funext s
   change (match s i with
       | 0 => qWeight k q s * v s
-      | 1 => g 0 0 * (qWeight k q (Function.update s i 1) * v (Function.update s i 1)) +
-          g 0 1 * (qWeight k q (Function.update s i 2) * v (Function.update s i 2))
-      | 2 => g 1 0 * (qWeight k q (Function.update s i 1) * v (Function.update s i 1)) +
-          g 1 1 * (qWeight k q (Function.update s i 2) * v (Function.update s i 2))
+      | 1 => g 0 0 * (qWeight k q (update s i 1) * v (update s i 1)) +
+          g 0 1 * (qWeight k q (update s i 2) * v (update s i 2))
+      | 2 => g 1 0 * (qWeight k q (update s i 1) * v (update s i 1)) +
+          g 1 1 * (qWeight k q (update s i 2) * v (update s i 2))
       | 3 => qWeight k q s * v s) =
     qWeight k q s *
       (match s i with
       | 0 => v s
-      | 1 => g 0 0 * v (Function.update s i 1) + g 0 1 * v (Function.update s i 2)
-      | 2 => g 1 0 * v (Function.update s i 1) + g 1 1 * v (Function.update s i 2)
+      | 1 => g 0 0 * v (update s i 1) + g 0 1 * v (update s i 2)
+      | 2 => g 1 0 * v (update s i 1) + g 1 1 * v (update s i 2)
       | 3 => v s)
   rcases fin4_cases (s i) with hsi | hsi | hsi | hsi
   · simp [hsi]
@@ -1256,25 +1263,25 @@ private lemma symp_comm_Ki (n : ℕ) (q : k) (i : Fin n) (g : Matrix (Fin 2) (Fi
 
 private lemma prod_gt_update_12 {n : ℕ} (q : k) (s : Fin n → Fin 4) (i j : Fin n)
     (hsi : s i = 1 ∨ s i = 2) (a : Fin 4) (ha : a = 1 ∨ a = 2) :
-    ∏ m ∈ Finset.univ.filter (j < ·), qWeight1 k q (Function.update s i a m) =
-      ∏ m ∈ Finset.univ.filter (j < ·), qWeight1 k q (s m) := by
-  refine Finset.prod_congr rfl fun m _ => ?_
+    ∏ m ∈ univ.filter (j < ·), qWeight1 k q (update s i a m) =
+      ∏ m ∈ univ.filter (j < ·), qWeight1 k q (s m) := by
+  refine prod_congr rfl fun m _ => ?_
   by_cases hmi : m = i
   · subst hmi
-    rw [Function.update_self]
+    rw [update_self]
     rcases hsi with h | h <;> rcases ha with ha | ha <;> simp [h, ha, qWeight1]
-  · rw [Function.update_of_ne hmi]
+  · rw [update_of_ne hmi]
 
 private lemma prod_lt_update_12 {n : ℕ} (q : k) (s : Fin n → Fin 4) (i j : Fin n)
     (hsi : s i = 1 ∨ s i = 2) (a : Fin 4) (ha : a = 1 ∨ a = 2) :
-    ∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q (Function.update s i a m) =
-      ∏ m ∈ Finset.univ.filter (· < j), qWeight1 k q (s m) := by
-  refine Finset.prod_congr rfl fun m _ => ?_
+    ∏ m ∈ univ.filter (· < j), qWeight1 k q (update s i a m) =
+      ∏ m ∈ univ.filter (· < j), qWeight1 k q (s m) := by
+  refine prod_congr rfl fun m _ => ?_
   by_cases hmi : m = i
   · subst hmi
-    rw [Function.update_self]
+    rw [update_self]
     rcases hsi with h | h <;> rcases ha with ha | ha <;> simp [h, ha, qWeight1]
-  · rw [Function.update_of_ne hmi]
+  · rw [update_of_ne hmi]
 
 private lemma symp_comm_L (n : ℕ) (q : k) (i : Fin n) (g : Matrix (Fin 2) (Fin 2) k) :
     sympSiteAction k n i g * qLefschetzL k n q =
@@ -1283,44 +1290,44 @@ private lemma symp_comm_L (n : ℕ) (q : k) (i : Fin n) (g : Matrix (Fin 2) (Fin
   change sympSiteAction k n i g (qLefschetzL k n q v) s =
     qLefschetzL k n q (sympSiteAction k n i g v) s
   rcases fin4_cases (s i) with hsi | hsi | hsi | hsi
-  · simp only [sympSiteAction, qLefschetzL, LinearMap.coe_mk, AddHom.coe_mk, hsi]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [sympSiteAction, qLefschetzL, coe_mk, AddHom.coe_mk, hsi]
+    refine sum_congr rfl fun j _ => ?_
     split_ifs with hsj
     · have hij : i ≠ j := fun h => by subst h; simp [hsi] at hsj
-      simp [Function.update_of_ne hij, hsi]
+      simp [update_of_ne hij, hsi]
     · rfl
-  · simp only [sympSiteAction, qLefschetzL, LinearMap.coe_mk, AddHom.coe_mk, hsi,
-      Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [sympSiteAction, qLefschetzL, coe_mk, AddHom.coe_mk, hsi,
+      mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun j _ => ?_
     by_cases hji : j = i
     · subst hji; simp [hsi]
-    · simp only [Function.update_of_ne hji]
+    · simp only [update_of_ne hji]
       split_ifs with hsj
       · rw [prod_gt_update_12 q s i j (Or.inl hsi) 1 (Or.inl rfl),
           prod_gt_update_12 q s i j (Or.inl hsi) 2 (Or.inr rfl),
-          Function.update_of_ne (Ne.symm hji), hsi,
-          Function.update_comm hji 0 1, Function.update_comm hji 0 2]
+          update_of_ne (Ne.symm hji), hsi,
+          update_comm hji 0 1, update_comm hji 0 2]
         ring
       · simp
-  · simp only [sympSiteAction, qLefschetzL, LinearMap.coe_mk, AddHom.coe_mk, hsi,
-      Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [sympSiteAction, qLefschetzL, coe_mk, AddHom.coe_mk, hsi,
+      mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun j _ => ?_
     by_cases hji : j = i
     · subst hji; simp [hsi]
-    · simp only [Function.update_of_ne hji]
+    · simp only [update_of_ne hji]
       split_ifs with hsj
       · rw [prod_gt_update_12 q s i j (Or.inr hsi) 1 (Or.inl rfl),
           prod_gt_update_12 q s i j (Or.inr hsi) 2 (Or.inr rfl),
-          Function.update_of_ne (Ne.symm hji), hsi,
-          Function.update_comm hji 0 1, Function.update_comm hji 0 2]
+          update_of_ne (Ne.symm hji), hsi,
+          update_comm hji 0 1, update_comm hji 0 2]
         ring
       · simp
-  · simp only [sympSiteAction, qLefschetzL, LinearMap.coe_mk, AddHom.coe_mk, hsi]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [sympSiteAction, qLefschetzL, coe_mk, AddHom.coe_mk, hsi]
+    refine sum_congr rfl fun j _ => ?_
     split_ifs with hsj
     · by_cases hji : j = i
       · subst hji; simp
-      · simp [Function.update_of_ne (Ne.symm hji), hsi]
+      · simp [update_of_ne (Ne.symm hji), hsi]
     · rfl
 
 private lemma symp_comm_Lam (n : ℕ) (q : k) (i : Fin n) (g : Matrix (Fin 2) (Fin 2) k) :
@@ -1330,44 +1337,44 @@ private lemma symp_comm_Lam (n : ℕ) (q : k) (i : Fin n) (g : Matrix (Fin 2) (F
   change sympSiteAction k n i g (qLefschetzLam k n q v) s =
     qLefschetzLam k n q (sympSiteAction k n i g v) s
   rcases fin4_cases (s i) with hsi | hsi | hsi | hsi
-  · simp only [sympSiteAction, qLefschetzLam, LinearMap.coe_mk, AddHom.coe_mk, hsi]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [sympSiteAction, qLefschetzLam, coe_mk, AddHom.coe_mk, hsi]
+    refine sum_congr rfl fun j _ => ?_
     split_ifs with hsj
     · by_cases hji : j = i
       · subst hji; simp
-      · simp [Function.update_of_ne (Ne.symm hji), hsi]
+      · simp [update_of_ne (Ne.symm hji), hsi]
     · rfl
-  · simp only [sympSiteAction, qLefschetzLam, LinearMap.coe_mk, AddHom.coe_mk, hsi,
-      Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [sympSiteAction, qLefschetzLam, coe_mk, AddHom.coe_mk, hsi,
+      mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun j _ => ?_
     by_cases hji : j = i
     · subst hji; simp [hsi]
-    · simp only [Function.update_of_ne hji]
+    · simp only [update_of_ne hji]
       split_ifs with hsj
       · rw [prod_lt_update_12 q⁻¹ s i j (Or.inl hsi) 1 (Or.inl rfl),
           prod_lt_update_12 q⁻¹ s i j (Or.inl hsi) 2 (Or.inr rfl),
-          Function.update_of_ne (Ne.symm hji), hsi,
-          Function.update_comm hji 3 1, Function.update_comm hji 3 2]
+          update_of_ne (Ne.symm hji), hsi,
+          update_comm hji 3 1, update_comm hji 3 2]
         ring
       · simp
-  · simp only [sympSiteAction, qLefschetzLam, LinearMap.coe_mk, AddHom.coe_mk, hsi,
-      Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [sympSiteAction, qLefschetzLam, coe_mk, AddHom.coe_mk, hsi,
+      mul_sum, ← sum_add_distrib]
+    refine sum_congr rfl fun j _ => ?_
     by_cases hji : j = i
     · subst hji; simp [hsi]
-    · simp only [Function.update_of_ne hji]
+    · simp only [update_of_ne hji]
       split_ifs with hsj
       · rw [prod_lt_update_12 q⁻¹ s i j (Or.inr hsi) 1 (Or.inl rfl),
           prod_lt_update_12 q⁻¹ s i j (Or.inr hsi) 2 (Or.inr rfl),
-          Function.update_of_ne (Ne.symm hji), hsi,
-          Function.update_comm hji 3 1, Function.update_comm hji 3 2]
+          update_of_ne (Ne.symm hji), hsi,
+          update_comm hji 3 1, update_comm hji 3 2]
         ring
       · simp
-  · simp only [sympSiteAction, qLefschetzLam, LinearMap.coe_mk, AddHom.coe_mk, hsi]
-    refine Finset.sum_congr rfl fun j _ => ?_
+  · simp only [sympSiteAction, qLefschetzLam, coe_mk, AddHom.coe_mk, hsi]
+    refine sum_congr rfl fun j _ => ?_
     split_ifs with hsj
     · have hij : i ≠ j := fun h => by subst h; simp [hsi] at hsj
-      simp [Function.update_of_ne hij, hsi]
+      simp [update_of_ne hij, hsi]
     · rfl
 
 private lemma nontrivial_ops {n : ℕ} {q : k} (hq : q ≠ 0)
@@ -1381,47 +1388,47 @@ private lemma nontrivial_ops {n : ℕ} {q : k} (hq : q ≠ 0)
   refine ⟨?_, ?_, ?_⟩
   · intro h
     let v : QExt k n := fun s => if s = s0 then 1 else 0
-    have h0 := congrFun (LinearMap.congr_fun h v) (Function.update s0 i0 3)
-    simp only [qLefschetzL, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.zero_apply,
+    have h0 := congrFun (LinearMap.congr_fun h v) (update s0 i0 3)
+    simp only [qLefschetzL, coe_mk, AddHom.coe_mk, LinearMap.zero_apply,
       Pi.zero_apply] at h0
-    rw [Finset.sum_eq_single i0] at h0
-    · have hupd : Function.update (Function.update s0 i0 3) i0 0 = s0 := by
+    rw [sum_eq_single i0] at h0
+    · have hupd : update (update s0 i0 3) i0 0 = s0 := by
         ext j; by_cases hj : j = i0
         · subst hj; simp [s0]
-        · simp [Function.update_of_ne hj]
-      simp only [Function.update_self, ↓reduceIte, hupd, v, mul_one] at h0
-      have hne : ∏ j ∈ Finset.univ.filter (i0 < ·), qWeight1 k q (Function.update s0 i0 3 j) ≠ 0 := by
+        · simp [update_of_ne hj]
+      simp only [update_self, ↓reduceIte, hupd, v, mul_one] at h0
+      have hne : ∏ j ∈ univ.filter (i0 < ·), qWeight1 k q (update s0 i0 3 j) ≠ 0 := by
         rw [Finset.prod_ne_zero_iff]
         intro j hj
-        have hji : j ≠ i0 := ne_of_gt (Finset.mem_filter.mp hj).2
-        simp [Function.update_of_ne hji, s0, qWeight1, hq]
+        have hji : j ≠ i0 := ne_of_gt (mem_filter.mp hj).2
+        simp [update_of_ne hji, s0, qWeight1, hq]
       exact hne h0
     · intro j _ hji
-      simp [Function.update_of_ne hji, s0]
-    · intro hm; exact absurd (Finset.mem_univ i0) hm
+      simp [update_of_ne hji, s0]
+    · intro hm; exact absurd (mem_univ i0) hm
   · intro h
     let v : QExt k n := fun s => if s = s3 then 1 else 0
-    have h0 := congrFun (LinearMap.congr_fun h v) (Function.update s3 i0 0)
-    simp only [qLefschetzLam, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.zero_apply,
+    have h0 := congrFun (LinearMap.congr_fun h v) (update s3 i0 0)
+    simp only [qLefschetzLam, coe_mk, AddHom.coe_mk, LinearMap.zero_apply,
       Pi.zero_apply] at h0
-    rw [Finset.sum_eq_single i0] at h0
-    · have hupd : Function.update (Function.update s3 i0 0) i0 3 = s3 := by
+    rw [sum_eq_single i0] at h0
+    · have hupd : update (update s3 i0 0) i0 3 = s3 := by
         ext j; by_cases hj : j = i0
         · subst hj; simp [s3]
-        · simp [Function.update_of_ne hj]
-      have hempty : Finset.univ.filter (· < i0) = ∅ := by
+        · simp [update_of_ne hj]
+      have hempty : univ.filter (· < i0) = ∅ := by
         ext j
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.notMem_empty,
+        simp only [mem_filter, mem_univ, true_and, Finset.notMem_empty,
           iff_false, not_lt]
         exact Nat.zero_le j.1
-      simp [Function.update_self, hupd, v, hempty] at h0
+      simp [update_self, hupd, v, hempty] at h0
     · intro j _ hji
-      simp [Function.update_of_ne hji, s3]
-    · intro hm; exact absurd (Finset.mem_univ i0) hm
+      simp [update_of_ne hji, s3]
+    · intro hm; exact absurd (mem_univ i0) hm
   · intro h
     let v : QExt k n := fun _ => 1
     have h0 := congrFun (LinearMap.congr_fun h v) s3
-    simp only [qLefschetzK, qLefschetzKi, LinearMap.coe_mk, AddHom.coe_mk, v, mul_one] at h0
+    simp only [qLefschetzK, qLefschetzKi, coe_mk, AddHom.coe_mk, v, mul_one] at h0
     have hdeg3 : qDeg s3 = 2 * n := by
       unfold qDeg
       simp [s3, qDeg1, mul_comm]

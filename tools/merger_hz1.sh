@@ -19,7 +19,8 @@ merger_hz1_mode() {
 merger_hz1_say() { echo "$*"; echo "$(date -u +%H:%M:%S) $*" >> "$ROOT/merger_out.txt"; }
 # Sets MERGER_CHECK_MODE (off, shadow, hz1 or large) and MERGER_HZ1_ON (1: the poller runs and check-proof's verdicts are noted)
 merger_hz1_trim() { local v=$1; v=${v#"${v%%[![:space:]]*}"}; v=${v%"${v##*[![:space:]]}"}; printf '%s' "$v"; }
-merger_hz1_setup() {
+merger_hz1_setup() { merger_hz1_setup_usual; merger_second_setup; }
+merger_hz1_setup_usual() {
   MERGER_HZ1_ON=0
   MERGER_CHECK_MODE=$(merger_hz1_mode)
   if [[ $MERGER_CHECK_MODE == invalid ]]; then
@@ -56,6 +57,67 @@ merger_hz1_setup() {
   fi
   MERGER_HZ1_ON=1
   merger_hz1_say "merger hz1: MERGER_CHECK=$MERGER_CHECK_MODE (gateway key $(head -n 1 "$ROOT/hz1/key_id"), batches of at most ${MERGER_HZ1_BATCH:-20} files, one in flight)"
+}
+# The same files on a second checking server, compared only (tools/merger_second.py says what it does; repository variable
+# MERGER_SECOND_CHECK=shadow, off by default). It needs the usual check on (MERGER_CHECK=hz1 or shadow, whose files it
+# takes) and the secrets MERGER_SECOND_URL, MERGER_SECOND_KEY_ID and MERGER_SECOND_KEY, a gateway key of that server's own.
+# They leave the environment here, whatever the variable says, for files of this user alone ($ROOT/second/server: address
+# and key id; second/key): never on a command line or in a log, and there for a merger restarted in place, whose environment has none
+merger_second_setup() {
+  local on=${MERGER_SECOND_CHECK:-} u=${MERGER_SECOND_URL:-} k=${MERGER_SECOND_KEY_ID:-} s why=""
+  s=$(merger_hz1_trim "${MERGER_SECOND_KEY:-}")
+  unset MERGER_SECOND_URL MERGER_SECOND_KEY_ID MERGER_SECOND_KEY
+  MERGER_SECOND_ON=0 SECONDPID=""
+  [[ -n $on && $on != off ]] || return 0
+  if [[ -z $u$k$s && -r $ROOT/second/server && -r $ROOT/second/key ]]; then
+    { read -r u; read -r k; } < "$ROOT/second/server"; read -r s < "$ROOT/second/key"
+  fi
+  if [[ $on != shadow ]]; then why="MERGER_SECOND_CHECK is not off or shadow"
+  elif [[ ${MERGER_HZ1_ON:-0} != 1 || $MERGER_CHECK_MODE == large ]]; then why="the usual check is off, or on for the large files only"
+  elif [[ ! $u =~ ^(https://[A-Za-z0-9][A-Za-z0-9.-]*(:[0-9]{1,5})?|http://127\.0\.0\.1:[0-9]{1,5})/?$ ]]; then why="secret MERGER_SECOND_URL is not https://<host>[:<port>]"
+  elif [[ ${u%/} == "${MERGER_HZ1_URL%/}" ]]; then why="secret MERGER_SECOND_URL is the usual server's own"
+  elif [[ ! $k =~ ^[A-Za-z0-9_.:-]{1,64}$ || ! $s =~ ^([0-9a-fA-F]{2}){16,}$ ]]; then why="secret MERGER_SECOND_KEY_ID or MERGER_SECOND_KEY is empty or malformed"
+  elif [[ ! -r $ROOT/base/tools/merger_second.py ]]; then why="tools/merger_second.py is not there"
+  elif ! mkdir -p "$ROOT/second" || ! ( umask 077 && printf '%s\n' "$s" > "$ROOT/second/key.tmp" && mv -f "$ROOT/second/key.tmp" "$ROOT/second/key" &&
+      printf '%s\n' "${u%/}" "$k" > "$ROOT/second/server.tmp" && mv -f "$ROOT/second/server.tmp" "$ROOT/second/server" ); then why="its key file could not be written"
+  fi
+  u="" k="" s=""
+  if [[ -n $why ]]; then merger_hz1_say "merger second: not compared: $why"; return 0; fi
+  MERGER_SECOND_ON=1
+  merger_hz1_say "merger second: MERGER_SECOND_CHECK=shadow: the merger's files go to the second checking server too, compared only"
+}
+merger_second_env() {
+  printf '%s\0' "ROOT=$ROOT" MERGER_CHECK_MODE=shadow \
+    "MERGER_HZ1_DEADLINE=$(( ${END:-0} > 0 ? END - 120 : 0 ))" \
+    "MERGER_HZ1_RECEIPT_KEYS=$(merger_hz1_receipt_keys)"
+}
+merger_second_py() {
+  local -a e; mapfile -d '' -t e < <(merger_second_env)
+  env "${e[@]}" python3 -I "$ROOT/base/tools/merger_second.py" "$@"
+}
+merger_second_poll() {
+  local child="" rc pause=0 backoff=60 line; local -a e
+  trap '[[ -n $child ]] && kill -TERM "$child" 2>/dev/null; wait "$child" 2>/dev/null; exit 0' TERM INT
+  while (( $(date -u +%s) < END - 120 )); do
+    mapfile -d '' -t e < <(merger_second_env)
+    env "${e[@]}" python3 -I "$ROOT/base/tools/merger_second.py" pass > /dev/null 2>> "$ROOT/second/log.txt" & child=$!
+    wait "$child"; rc=$?; child=""
+    merger_second_py report 2>> "$ROOT/second/log.txt" | while IFS= read -r line; do merger_hz1_say "$line"; done
+    case $rc in
+      0) pause=2; backoff=60 ;;
+      3|4) pause=${MERGER_SECOND_IDLE:-30}; backoff=60 ;;
+      *) pause=$backoff; backoff=$(( backoff * 2 > 600 ? 600 : backoff * 2 )) ;;
+    esac
+    sleep "$pause" & child=$!; wait "$child"; child=""
+  done
+}
+# merger_hz1_end <pid>: a poller ends its pass (45 s at most, then killed)
+merger_hz1_end() {
+  [[ -n $1 ]] || return 0
+  local i
+  for (( i = 0; i < 45; i++ )); do kill -0 "$1" 2>/dev/null || break; sleep 1; done
+  kill -KILL "$1" 2>/dev/null; wait "$1" 2>/dev/null
+  return 0
 }
 # The receipt keys tools/merger_hz1.py pins: MERGER_HZ1_RECEIPT_KEYS when set, else the committed list of every checking
 # box's public receipt key (tools/receipt_keys.json on the merger's main, base/: hz1's, and any box's added next to it);
@@ -100,15 +162,15 @@ merger_hz1_start() {
   HZ1PID=""
   [[ ${MERGER_HZ1_ON:-0} == 1 ]] || return 0
   merger_hz1_poll & HZ1PID=$!
+  if [[ ${MERGER_SECOND_ON:-0} == 1 ]]; then merger_second_poll & SECONDPID=$!; fi
 }
 merger_hz1_stop() {  # the poller ends its pass: its batch on hz1 is cancelled (45 s at most, then killed; a batch left
   # in flight is cancelled by the next pass, hz1/inflight, or ends with its lease)
   [[ -n ${HZ1PID:-} ]] || return 0
   kill -TERM "$HZ1PID" 2>/dev/null
-  local i
-  for (( i = 0; i < 45; i++ )); do kill -0 "$HZ1PID" 2>/dev/null || break; sleep 1; done
-  kill -KILL "$HZ1PID" 2>/dev/null; wait "$HZ1PID" 2>/dev/null
-  HZ1PID=""
+  [[ -z ${SECONDPID:-} ]] || kill -TERM "$SECONDPID" 2>/dev/null   # (both at once: neither waits for the other)
+  merger_hz1_end "$HZ1PID"; merger_hz1_end "${SECONDPID:-}"
+  HZ1PID="" SECONDPID=""
   return 0
 }
 # verdict() (merger_loop.sh), after its worker: check-proof's own verdict for this head (the run's artifact, never the
@@ -148,6 +210,12 @@ merger_hz1_summary() {  # the job's summary (and the log): the parity at the end
   local s; s=$(merger_hz1_py summary 2>> "$ROOT/hz1/log.txt") || return 0
   printf '%s\n' "$s" >> "$ROOT/merger_out.txt"
   grep '^MERGER_SHADOW summary' <<< "$s" || :
+  if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then printf '%s\n' "$s" >> "$GITHUB_STEP_SUMMARY"; fi
+  [[ ${MERGER_SECOND_ON:-0} == 1 ]] || return 0
+  merger_second_py report 2>> "$ROOT/second/log.txt" | while IFS= read -r line; do merger_hz1_say "$line"; done
+  s=$(merger_second_py summary 2>> "$ROOT/second/log.txt") || return 0
+  printf '%s\n' "$s" >> "$ROOT/merger_out.txt"
+  grep '^MERGER_SECOND summary' <<< "$s" || :
   if [[ -n ${GITHUB_STEP_SUMMARY:-} ]]; then printf '%s\n' "$s" >> "$GITHUB_STEP_SUMMARY"; fi
   return 0
 }

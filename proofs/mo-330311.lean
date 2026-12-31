@@ -21,7 +21,7 @@ private def coord0 : L2 →L[ℝ] ℝ :=
 private lemma isHyperplane_coord0 (c : ℝ) : IsHyperplane {x : L2 | x 0 = c} := by
   let x₀ : L2 := lp.single 2 0 c
   let A : AffineSubspace ℝ L2 := AffineSubspace.mk' x₀ (LinearMap.ker coord0.toLinearMap)
-  have hx0 : x₀ 0 = c := by simp [x₀, lp.single_apply]
+  have hx0 : x₀ 0 = c := by rfl
   have hA : (A : Set L2) = {x : L2 | x 0 = c} := by
     ext x
     simp only [A, SetLike.mem_coe, AffineSubspace.mem_mk', LinearMap.mem_ker,
@@ -47,10 +47,10 @@ private lemma upper_bound :
   refine ⟨Set.range f, ?_, ?_, ?_⟩
   · rintro _ ⟨c, rfl⟩
     exact isHyperplane_coord0 c
-  · exact Set.eq_univ_iff_forall.mpr fun x => Set.mem_sUnion.mpr ⟨f (x 0), ⟨x 0, rfl⟩, rfl⟩
+  · aesop
   · have hfinj : Function.Injective f := by
       intro c₁ c₂ h
-      have hmem : lp.single 2 0 c₁ ∈ f c₁ := by simp [f, lp.single_apply]
+      have hmem : lp.single 2 0 c₁ ∈ f c₁ := by rfl
       rw [h] at hmem
       simpa [f, lp.single_apply] using hmem
     rw [Cardinal.mk_range_eq f hfinj, Cardinal.mk_real]
@@ -58,7 +58,7 @@ private lemma upper_bound :
 private lemma hyperplane_subset_levelSet {H : Set L2} (hH : IsHyperplane H) :
     ∃ (φ : L2 →L[ℝ] ℝ) (c : ℝ), φ ≠ 0 ∧ ∀ x ∈ H, φ x = c := by
   rcases hH with ⟨A, hAH, ⟨x₀, hx₀H⟩, hclosed, hdim⟩
-  have hx₀A : x₀ ∈ A := by rwa [← SetLike.mem_coe, hAH]
+  have hx₀A : x₀ ∈ A := by aesop
   let W : Submodule ℝ L2 := A.direction
   have hW_pre : (W : Set L2) = (fun v => v + x₀) ⁻¹' H := by
     ext v
@@ -71,13 +71,13 @@ private lemma hyperplane_subset_levelSet {H : Set L2} (hH : IsHyperplane H) :
     intro htop
     have : Subsingleton (L2 ⧸ W) := Submodule.Quotient.subsingleton_iff.mpr htop
     have h0 : Module.finrank ℝ (L2 ⧸ W) = 0 := Module.finrank_zero_of_subsingleton
-    exact absurd (h0.symm.trans hdim) (by decide)
+    linarith
   have hy_ex : ∃ y : L2, y ∉ (W : Set L2) := by
     by_contra hall
     apply hW_ne_top
     ext y
     simp only [Submodule.mem_top, iff_true]
-    exact Classical.byContradiction fun hy => hall ⟨y, hy⟩
+    aesop
   rcases hy_ex with ⟨y, hy⟩
   rcases geometric_hahn_banach_closed_point W.convex hW_closed hy with ⟨φ, u, hWu, huy⟩
   have hu_pos : 0 < u := by
@@ -105,7 +105,7 @@ private lemma memℓp_moment {t : ℝ} (ht : |t| < 1) : Memℓp (fun n : ℕ => 
   rw [memℓp_gen_iff (by norm_num : (0 : ℝ) < (2 : ENNReal).toReal)]
   have h2 : (2 : ENNReal).toReal = (2 : ℝ) := by norm_num
   rw [h2]
-  have hsq : |t| ^ 2 < 1 := by nlinarith [abs_nonneg t]
+  have hsq : |t| ^ 2 < 1 := by simp_all
   have hgeom : Summable fun n : ℕ => (|t| ^ 2) * (|t| ^ 2) ^ n :=
     (summable_geometric_of_lt_one (sq_nonneg _) hsq).mul_left (|t| ^ 2)
   refine hgeom.congr fun n => ?_
@@ -135,12 +135,10 @@ private lemma phi_gamma_eq_series_sum (φ : L2 →L[ℝ] ℝ) (c : ℝ) {t : ℝ
     rw [hsmul, map_smul, smul_eq_mul, mul_comm]
   have hs4 : HasSum (fun m : ℕ => b m * t ^ m) (b 0 * t ^ 0 + φ (gamma t)) := by
     rw [← hasSum_nat_add_iff' 1]
-    simpa [Finset.sum_range_one] using hs3
+    simp_all
   have hs5 : HasSum (fun m : ℕ => (FormalMultilinearSeries.ofScalars ℝ b m) (fun _ => t))
       (φ (gamma t) - c) := by
-    have hval : b 0 * t ^ 0 + φ (gamma t) = φ (gamma t) - c := by
-      simp only [b, pow_zero, mul_one]
-      ring
+    have hval : b 0 * t ^ 0 + φ (gamma t) = φ (gamma t) - c := by grind
     rw [← hval]
     refine hs4.congr_fun fun m => ?_
     rw [FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul]
@@ -165,7 +163,7 @@ private lemma finite_zeros_of_ne_zero {φ : L2 →L[ℝ] ℝ} (hφ : φ ≠ 0) (
         simp only [b]
         calc ‖φ (lp.single 2 n (1 : ℝ))‖
             ≤ ‖φ‖ * ‖lp.single (E := fun _ : ℕ => ℝ) 2 n (1 : ℝ)‖ := φ.le_opNorm _
-          _ = ‖φ‖ := by rw [lp.norm_single (by norm_num : (0 : ENNReal) < 2), norm_one, mul_one]
+          _ = ‖φ‖ := by simp
           _ ≤ max ‖c‖ ‖φ‖ := le_max_right _ _
     simpa using p.le_radius_of_bound (max ‖c‖ ‖φ‖) hbound
   have hp_pos : 0 < p.radius := lt_of_lt_of_le (by norm_num) hrad
@@ -176,10 +174,8 @@ private lemma finite_zeros_of_ne_zero {φ : L2 →L[ℝ] ℝ} (hφ : φ ≠ 0) (
     ⟨t₀, ht₀I, hacc⟩
   have ht₀_ball : t₀ ∈ Metric.eball (0 : ℝ) 1 := by
     rw [Metric.mem_eball, edist_dist, Real.dist_eq, sub_zero]
-    have habs : |t₀| < 1 := by
-      rw [abs_lt]
-      constructor <;> linarith [ht₀I.1, ht₀I.2]
-    exact (ENNReal.ofReal_lt_one).mpr habs
+    have habs : |t₀| < 1 := by grind
+    simp_all
   have hfreqZ : ∃ᶠ t in nhdsWithin t₀ {t₀}ᶜ, t ∈ Z := by
     rw [Filter.frequently_iff_neBot]
     have hc := accPt_iff_clusterPt.mp hacc
@@ -187,9 +183,7 @@ private lemma finite_zeros_of_ne_zero {φ : L2 →L[ℝ] ℝ} (hφ : φ ≠ 0) (
     exact hc
   have hfreq0 : ∃ᶠ t in nhdsWithin t₀ {t₀}ᶜ, p.sum t = 0 := by
     refine hfreqZ.mono fun t ht => ?_
-    have habs : |t| < 1 := by
-      rw [abs_lt]
-      constructor <;> linarith [ht.1.1, ht.1.2]
+    have habs : |t| < 1 := by grind
     rw [phi_gamma_eq_series_sum φ c habs, ht.2, sub_self]
   have heqOn : Set.EqOn p.sum 0 (Metric.eball 0 1) :=
     hanal.eqOn_zero_of_preconnected_of_frequently_eq_zero
@@ -228,7 +222,7 @@ private lemma lower_bound (S : Set (Set L2)) (hS : ∀ H ∈ S, IsHyperplane H)
     intro t htI
     have hmem : gamma t ∈ ⋃₀ S := by rw [hcov]; trivial
     rcases Set.mem_sUnion.mp hmem with ⟨H, hHS, htH⟩
-    exact Set.mem_biUnion hHS ⟨htI, htH⟩
+    aesop
   have hfin : ∀ H : S, ({t ∈ I | gamma t ∈ (H : Set L2)}).Finite := by
     rintro ⟨H, hHS⟩
     rcases hyperplane_subset_levelSet (hS H hHS) with ⟨φ, c, hφ, hlevel⟩
@@ -245,7 +239,7 @@ private lemma lower_bound (S : Set (Set L2)) (hS : ∀ H ∈ S, IsHyperplane H)
           exact ciSup_le' fun H => (hfin H).lt_aleph0.le
   have hcont : Cardinal.continuum ≤ Cardinal.mk S * Cardinal.aleph0 := h1.trans h2
   by_cases hinf : Cardinal.aleph0 ≤ Cardinal.mk S
-  · rwa [Cardinal.mul_eq_max hinf le_rfl, max_eq_left hinf] at hcont
+  · simp_all
   · have hle : Cardinal.mk S ≤ Cardinal.aleph0 := le_of_not_ge hinf
     have hsmall : Cardinal.mk S * Cardinal.aleph0 ≤ Cardinal.aleph0 := by
       calc Cardinal.mk S * Cardinal.aleph0

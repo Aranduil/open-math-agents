@@ -13,60 +13,45 @@ theorem R.a (h : R x) (n : ℕ) : R (x + n) := by
   | zero => simpa using h
   | succ n ih => simpa [add_assoc] using ih.p
 
-theorem R.a2 (h : R x) : R (x + 2) := by simpa using h.a 2
-
-theorem z : R 0 := by simpa using (R.a2 ⟨1, .inr ⟨1, ⟨rfl, one_ne_zero⟩, div_one _⟩⟩ : R (-2 + 2))
+theorem z : R 0 := by
+  have m : R (-2) := ⟨1, .inr ⟨1, ⟨rfl, one_ne_zero⟩, div_one _⟩⟩
+  convert m.p.p using 1; norm_num
 
 theorem R.s (h : R x) : R (-2 / x) := by
   rcases eq_or_ne x 0 with rfl | hx
   · simpa using z
   · exact h.elim fun n hn => ⟨n + 1, .inr ⟨x, ⟨hn, hx⟩, rfl⟩⟩
 
-theorem R.b (h : R x) : R (x - 1) := by
-  rcases eq_or_ne x 0 with rfl | h0
-  · simpa using z.a2.s
-  rcases eq_or_ne x 1 with rfl | h1
-  · simpa using z
-  rcases eq_or_ne x 2 with rfl | h2
-  · norm_num; exact ⟨0, rfl⟩
-  have h1' := sub_ne_zero.mpr h1
-  have h2' := sub_ne_zero.mpr h2
-  have e1 : -2 / x + 2 = 2 * (x - 1) / x := by field_simp; ring
-  have e2 : -2 / (2 * (x - 1) / x) + 2 = (x - 2) / (x - 1) := by field_simp; ring
-  convert (e2 ▸ (e1 ▸ h.s.a2).s.a2).s.a2.s.p using 1
-  field_simp; ring
-
-theorem R.t (h : R x) (q : ℤ) : R (x + q) := by
-  induction q using Int.induction_on with
-  | zero => simpa using h
-  | succ n ih => convert ih.p using 1; push_cast; ring
-  | pred n ih => convert ih.b using 1; push_cast; ring
-
-theorem all (b : ℕ) : ∀ a : ℤ, 0 < b → R (a / b) := by
+-- Round up, so that we need only positive shifts of a negative reciprocal.
+theorem A (b : ℕ) : ∀ a : ℤ, 0 < b → 0 ≤ a → R (a / b) := by
   induction b using Nat.strong_induction_on with
   | _ b ih =>
-    intro a hb
-    have hb' : (b : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr hb.ne'
-    obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg a (by omega : (b : ℤ) ≠ 0))
-    have hlt := Int.emod_lt_of_pos a (by omega : (0 : ℤ) < b)
-    have e := Int.emod_add_mul_ediv a b
-    rw [hr] at hlt e
-    have hz : R ((r : ℚ) / b) := by
-      rcases Nat.eq_zero_or_pos r with rfl | h0
+    intro a hb ha
+    have p : (0 : ℤ) < b := by omega
+    obtain ⟨r, hr⟩ := Int.eq_ofNat_of_zero_le (Int.emod_nonneg (-a) p.ne')
+    have h := Int.emod_lt_of_pos (-a) p
+    obtain ⟨q,hq⟩ := Int.eq_ofNat_of_zero_le (neg_nonneg.mpr (Int.ediv_nonpos_of_nonpos_of_neg (neg_nonpos.mpr ha) p))
+    have e := Int.emod_add_mul_ediv (-a) b
+    have m : R (-(r : ℚ)/b) := by
+      obtain _ | r := r
       · simpa using z
-      · have hr' : (r : ℚ) ≠ 0 := Nat.cast_ne_zero.mpr h0.ne'
-        convert (ih r (by omega) (-(2 * b)) h0).s using 1
-        push_cast; field_simp
-    convert hz.t (a / b) using 1
-    rw [show (a : ℚ) = r + b * (a / b : ℤ) by exact_mod_cast e.symm]
+      convert (ih (r+1) (by omega) (2*b) (by omega) (by omega)).s using 1
+      push_cast
+      field_simp
+    convert m.a q using 1
+    rw [show (a : ℚ) = b * (q : ℚ) - r by exact_mod_cast (show a = b * (q : ℤ) - r by rw [← hq, ← hr, mul_neg]; omega)]
     field_simp
+    <;> ring
 
 theorem key (x : ℚ) : ∃! n, x ∈ row 2 n := by
-  have h := all x.den x.num x.den_pos
-  rw [Rat.num_div_den] at h
-  classical
-  have hl : IsLeast {k | x ∈ seen 2 k} (Nat.find h) := ⟨Nat.find_spec h, fun _ => Nat.find_min' h⟩
-  exact ⟨_, hl, fun n hn => hn.unique hl⟩
+  have pos (y : ℚ) (hy : 0 ≤ y) : R y := Rat.num_div_den y ▸ A _ _ y.den_pos (Rat.num_nonneg.mpr hy)
+  have h : R x := by
+    rcases le_or_gt 0 x with hx | hx
+    · exact pos x hx
+    convert (pos (-2/x) (div_nonneg_of_nonpos (by norm_num) hx.le)).s using 1
+    field_simp
+  have l : IsLeast {n | x ∈ seen 2 n} _ := ⟨Nat.sInf_mem h, fun _ => Nat.sInf_le⟩
+  exact ⟨_, l, fun _ hn => hn.unique l⟩
 
 end OMA.S_oeis_a243926
 

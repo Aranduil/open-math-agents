@@ -17,10 +17,7 @@ private theorem exists_zero_in_disk {H : ℂ → ℂ} (hH : Continuous H)
   let center : D := ⟨0, Metric.mem_closedBall_self hr.le⟩
   let : ContractibleSpace D := Metric.contractibleSpace_closedBall hr.le
   let : LocallyPathConnectedSpace D := Convex.locallyPathConnectedSpace ℂ (convex_closedBall _ _)
-  have hne (z : D) : H z ≠ 0 := by
-    apply hn z
-    have hz := Metric.mem_closedBall.mp z.2
-    rwa [dist_zero_right] at hz
+  have hne (z : D) : H z ≠ 0 := by aesop
   let F : C(D, {z : ℂ // z ≠ 0}) :=
     ⟨fun z => ⟨H z, hne z⟩, (hH.comp continuous_subtype_val).subtype_mk _⟩
   obtain ⟨L, ⟨_, hL⟩, _⟩ := Complex.isCoveringMap_exp.existsUnique_continuousMap_lifts
@@ -32,18 +29,14 @@ private theorem exists_zero_in_disk {H : ℂ → ℂ} (hH : Continuous H)
   have hγnorm (t : ℝ) : ‖γ t‖ = r := by
     simp [γ, e, Real.norm_of_nonneg hr.le, Complex.norm_exp_ofReal_mul_I]
   let p (t : ℝ) : D := ⟨γ t, by simpa [D, Metric.mem_closedBall, dist_zero_right] using (hγnorm t).le⟩
-  have hp : Continuous p := by
-    apply Continuous.subtype_mk
-    dsimp [γ, e]
-    fun_prop
+  have hp : Continuous p := by fun_prop
   have hγne (t : ℝ) : γ t ≠ 0 := norm_ne_zero_iff.mp (by rw [hγnorm]; exact hr.ne')
   let q (t : ℝ) : ℂ := H (γ t) / γ t
   have hq (t : ℝ) : q t ∈ Complex.slitPlane := by
     have hratio : ‖(H (γ t) - γ t) / γ t‖ < 1 := by
       rw [norm_div, hγnorm, div_lt_iff₀ hr, one_mul]
       exact hclose _ (hγnorm t)
-    have heq : q t = 1 + (H (γ t) - γ t) / γ t := by
-      simp [q, sub_div, div_self (hγne t)]
+    have heq : q t = 1 + (H (γ t) - γ t) / γ t := by grind
     rw [heq]
     exact Complex.mem_slitPlane_of_norm_lt_one hratio
   have hqc : Continuous q :=
@@ -51,22 +44,19 @@ private theorem exists_zero_in_disk {H : ℂ → ℂ} (hH : Continuous H)
   have hlog : Continuous (fun t => Complex.log (q t)) :=
     continuous_iff_continuousAt.mpr fun t => hqc.continuousAt.clog (hq t)
   let k (t : ℝ) : ℂ := L (p t) - Complex.log (q t) - e t
-  have hkc : Continuous k := by
-    dsimp only [k, e]
-    exact ((L.continuous.comp hp).sub hlog).sub (by fun_prop)
+  have hkc : Continuous k := by fun_prop
   have hExp (t : ℝ) : Complex.exp (k t) = (r : ℂ) := by
     have ht : H (γ t) ≠ 0 := hne (p t)
     dsimp only [k]
     rw [Complex.exp_sub, Complex.exp_sub, hLift, Complex.exp_log (div_ne_zero ht (hγne t))]
     change H (γ t) / (H (γ t) / γ t) / Complex.exp (e t) = (r : ℂ)
     rw [div_div_eq_mul_div, mul_div_cancel_left₀ _ ht]
-    simp [γ, Complex.exp_ne_zero]
+    grind
   have hk : k 0 = k (2 * Real.pi) :=
     Complex.isCoveringMap_exp.const_of_comp hkc
       (fun s t => Subtype.ext ((hExp s).trans (hExp t).symm)) _ _
   have he : e (2 * Real.pi) = 2 * (Real.pi : ℂ) * I := by simp [e]
-  have hγ : γ (2 * Real.pi) = γ 0 := by
-    simp [γ, e, Complex.exp_two_pi_mul_I]
+  have hγ : γ (2 * Real.pi) = γ 0 := by aesop
   have hpend : p (2 * Real.pi) = p 0 := Subtype.ext hγ
   have hqend : q (2 * Real.pi) = q 0 := by simp only [q, hγ]
   change L (p 0) - Complex.log (q 0) - e 0 =
@@ -74,7 +64,7 @@ private theorem exists_zero_in_disk {H : ℂ → ℂ} (hH : Continuous H)
   rw [hpend, hqend, he] at hk
   simp only [e, Complex.ofReal_zero, zero_mul, sub_zero] at hk
   have hzero := sub_eq_self.mp hk.symm
-  have hpi : (Real.pi : ℂ) ≠ 0 := by exact_mod_cast Real.pi_ne_zero
+  have hpi : (Real.pi : ℂ) ≠ 0 := by simp
   exact (mul_ne_zero (mul_ne_zero (by norm_num) hpi) Complex.I_ne_zero) hzero
 
 private def minor (a b : ℝ × ℂ) : ℂ :=
@@ -95,9 +85,7 @@ private theorem witness_smooth : ContDiff ℝ 1 witness := by
   have him : ContDiff ℝ 1 (fun z : ℂ => z.im) := Complex.imCLM.contDiff
   have hcoe : ContDiff ℝ 1 (fun x : ℝ => (x : ℂ)) := Complex.ofRealCLM.contDiff
   unfold witness
-  exact (Real.contDiff_sin.comp hre).prodMk
-    ((hcoe.comp ((Real.contDiff_sin.comp hre).mul (Real.contDiff_sin.comp him))).sub
-      ((hcoe.comp (Real.contDiff_cos.comp him)).mul contDiff_const))
+  fun_prop
 
 private theorem sin_re_derivative (z : ℂ) :
     HasFDerivAt (fun w : ℂ => Real.sin w.re) (Real.cos z.re • Complex.reCLM) z :=
@@ -217,7 +205,7 @@ private theorem solution_aux : type_of% @OMA.S_mo_311111.main := by
       apply Metric.mem_closedBall.mpr
       have ht := dist_triangle (columns g z) (columns witness z) 0
       rw [dist_zero_right (columns witness z)] at ht
-      linarith [hdist z, hlocalz.2.1]
+      grind
     have hnear := hδbound _ hgK _ hwK ((hdist z).trans_le (min_le_left _ _))
     change dist (H z) (minor (fderiv ℝ witness z 1) (fderiv ℝ witness z I)) < r / 2 at hnear
     rw [witness_minor, dist_eq_norm] at hnear

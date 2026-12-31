@@ -36,6 +36,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_338149.main := by
   change ‖u p‖ * 1^n * t ≤ C*(t*t) at h1
   change ‖v p‖ * t * 1^n ≤ C*(t*t) at h2
   simp only [one_pow,mul_one] at h1 h2
-  have h5 : 1 ≤ 2*C*t := by nlinarith [mul_le_mul_of_nonneg_right h4 ht.le, mul_self_pos.mpr ht.ne']
-  have hinv : t * 2^n = 1 := by dsimp [t]; rw [← mul_pow]; norm_num
-  nlinarith [mul_le_mul_of_nonneg_right h5 (show (0:ℝ) ≤ 2^n by positivity), congrArg (fun z : ℝ => 2*C*z) hinv]
+  have h5 : 1 ≤ 2*C*t := by nlinarith
+  have hinv : t * 2^n = 1 := by aesop
+  nlinarith

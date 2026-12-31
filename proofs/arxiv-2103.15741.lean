@@ -29,11 +29,7 @@ noncomputable def bip : GraphFunction where
       (measurable_col.comp measurable_snd)
   nonneg x y := by split_ifs <;> norm_num
   le_one x y := by split_ifs <;> norm_num
-  symm x y := by
-    by_cases h : col x = col y
-    · simp [h]
-    · have h' : ¬ col y = col x := fun e => h e.symm
-      simp [h, h']
+  symm x y := by grind
 
 /-- Proper 2-colourings. -/
 def Proper {V : Type} (F : SimpleGraph V) (c : V → Bool) : Prop :=
@@ -48,12 +44,11 @@ lemma vol_half (b : Bool) : (volume : Measure I) (col ⁻¹' {b}) = 1 / 2 := by
       ext t
       simp only [Set.mem_image, Set.mem_Ico]
       constructor
-      · rintro ⟨x, hx, rfl⟩
-        exact ⟨x.2.1, hx⟩
+      · grind
       · rintro ⟨h0, h1⟩
         exact ⟨⟨t, h0, by linarith⟩, h1, rfl⟩
     rw [this, Real.volume_Ico]
-    norm_num [ENNReal.ofReal_div_of_pos]
+    simp
   cases b
   · have : col ⁻¹' {false} = {x : I | (x : ℝ) < 1 / 2}ᶜ := by
       ext x; simp [col]
@@ -80,13 +75,8 @@ lemma integrand_eq {V : Type} [Fintype V] (F : SimpleGraph V) [DecidableRel F.Ad
   · simp only [Proper, not_forall, not_not] at h
     obtain ⟨u, v, huv, hc⟩ := h
     refine Finset.prod_eq_zero (i := s(u, v)) ?_ ?_
-    · rw [SimpleGraph.mem_edgeFinset, SimpleGraph.mem_edgeSet]; exact huv
+    · simp_all
     · simp [bip, hc]
-
-lemma box_eq {V : Type} (c : V → Bool) :
-    {x : V → I | (fun v => col (x v)) = c} = Set.univ.pi (fun v => col ⁻¹' {c v}) := by
-  ext x
-  simp [funext_iff]
 
 open Classical in
 /-- Number of proper 2-colourings. -/
@@ -109,10 +99,8 @@ lemma density_bip {V : Type} [Fintype V] [DecidableEq V] (F : SimpleGraph V) :
           simp
         simp
       · intro c _ hc
-        have : x ∉ Set.univ.pi (fun v => col ⁻¹' {c v}) := by
-          rw [← box_eq]
-          exact fun h => hc h.symm
-        simp [Set.indicator_of_notMem this]
+        have : x ∉ Set.univ.pi (fun v => col ⁻¹' {c v}) := by grind
+        simp_all
       · simp
   simp_rw [key]
   have hmeas : ∀ c : V → Bool, MeasurableSet (Set.univ.pi (fun v => col ⁻¹' {c v})) :=
@@ -166,7 +154,7 @@ lemma glue_ne {k₁ k₂ : ℕ} (F₁ : SimpleGraph (Fin k₁)) (F₂ : SimpleGr
   · simp at h
   · have huv := F₂.ne_of_adj (by simpa using h)
     by_cases hu : u = i₂ <;> by_cases hv : v = i₂
-    · exact absurd (hu.trans hv.symm) huv
+    · omega
     · simp [glue, hu, hv]
     · simp [glue, hu, hv]
     · simp [glue, hu, hv, huv]
@@ -244,12 +232,10 @@ lemma N_join {k₁ k₂ : ℕ} (F₁ : SimpleGraph (Fin k₁)) (F₂ : SimpleGra
   have := hM' (a i₁)
   simp only [M] at this
   by_cases ha : Proper F₁ a
-  · simp only [ha, true_and, if_true, one_mul]
-    rw [this]; ring
+  · grind
   · simp [ha]
 
-lemma card_ne {k : ℕ} (i : Fin k) : Fintype.card {j : Fin k // j ≠ i} = k - 1 := by
-  simp [Fintype.card_subtype_compl]
+lemma card_ne {k : ℕ} (i : Fin k) : Fintype.card {j : Fin k // j ≠ i} = k - 1 := by simp
 
 lemma singular_bip : IsSingular bip := by
   intro k₁ k₂ F₁ F₂ hk₁ hk₂

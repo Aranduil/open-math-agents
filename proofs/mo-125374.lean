@@ -23,21 +23,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_125374.main := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro s l r
     simp only [hermite, hermiteSlope]
-    refine ⟨by ring, by ring, by ring, by ring⟩
+    exact ⟨by ring,by ring,by ring,by ring⟩
   · intro s l r u
     constructor
     · have := (((hasDerivAt_id u).const_mul l).add
         (((hasDerivAt_id u).pow 2).const_mul (3*s-2*l-r))).add
         (((hasDerivAt_id u).pow 3).const_mul (l+r-2*s))
       exact this.congr_deriv (by simp [hermiteSlope]; ring)
-    · have := ((hasDerivAt_id u).const_mul (2*(3*s-2*l-r))).add
-        (((hasDerivAt_id u).pow 2).const_mul (3*(l+r-2*s)))
-      have h2 := this.const_add l
-      have e : hermiteSlope s l r = fun x =>
-          l + ((fun y => 2 * (3 * s - 2 * l - r) * id y) + fun y => 3 * (l + r - 2 * s) * (id ^ 2) y) x := by
-        funext x; simp [hermiteSlope]; ring
-      rw [e]
-      exact h2.congr_deriv (by simp [accel]; ring)
+    · have h := (hasDerivAt_id u).const_mul (2*(3*s-2*l-r))
+      refine (((h.const_add l).add (((hasDerivAt_id u).pow 2).const_mul
+        (3*(l+r-2*s)))).congr_deriv ?_)
+      simp [accel]; ring
   · intro n s d h0 hn
     have key : ∀ i, (∫ x in (0:ℝ)..1, (accel (s i) (s i-d i/2) (s i+d (i+1)/2) x)^2)
         = d i ^2 - d i * d (i+1) + d (i+1)^2 := by
@@ -47,16 +43,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_125374.main := by
       funext x
       simp only [accel]; ring
     simp only [key]
-    have tel : ∑ i ∈ Finset.range n, (d (i+1)^2 - d i^2) = d n ^2 - d 0^2 :=
-      Finset.sum_range_sub (fun i => d i ^2) n
-    rw [h0, hn] at tel
-    have e1 : ∑ i ∈ Finset.range n, (d i ^2 - d i * d (i+1) + d (i+1)^2)
-        = ∑ i ∈ Finset.range n, (d i ^2 + (d (i+1) - d i)^2/2)
-          + (∑ i ∈ Finset.range n, (d (i+1)^2 - d i^2))/2 := by
-      rw [Finset.sum_div, ← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun i _ => by ring)
-    rw [e1, tel, Finset.sum_add_distrib, Finset.sum_div]
-    ring
+    have tel := Finset.sum_range_sub (fun i => d i ^2) n
+    simp only [h0,hn,Finset.sum_sub_distrib] at tel
+    simp only [sub_sq,Finset.sum_add_distrib,Finset.sum_sub_distrib,
+      show ∀ i, 2*d (i+1)*d i=2*(d i*d (i+1)) by intros;ring,← Finset.mul_sum]
+    linarith
   · intro a b c
     simp only [localEnergy]
     constructor
@@ -67,6 +58,4 @@ theorem OMA.solution : type_of% @OMA.S_mo_125374.main := by
       have : 0 < k^2 := by positivity
       nlinarith
     · intro h t
-      have : (a+t)^2+(b-2*t)^2+(c+t)^2 = (a+0)^2+(b-2*0)^2+(c+0)^2 + 6*t^2 + 2*t*(a-2*b+c) := by ring
-      rw [this, h]
-      nlinarith [sq_nonneg t]
+      nlinarith [congrArg (fun z => 2*t*z) h,sq_nonneg t]

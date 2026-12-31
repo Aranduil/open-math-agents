@@ -1,18 +1,26 @@
 import OMAStatements.S_mo_221591
 
--- Visible graph estimates and regular planar sections.
--- Ray selection follows @yxchen-leo. The projection estimates below use
--- near-isometries of small patches, including a separate bound at tangencies.
+-- Credit: @Qwert-ly
+
+/-!
+# Mean curvature under an exterior ball condition
+
+The ray selection follows @yxchen-leo. We project nearly isometric patches,
+treat the tangent patches separately and integrate the cosine transform over
+the directions of the ambient space.
+-/
+
 namespace OMA.Mo221591
 
 open MeasureTheory Filter Topology Set
 open scoped ContDiff NNReal ENNReal
-
+open OMA.S_mo_221591 (meanCurvature)
 noncomputable section
 
-section Projections
-
+section
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+
+section Projections
 
 abbrev screen (u : E) : Submodule ℝ E := (ℝ ∙ u)ᗮ
 
@@ -103,7 +111,6 @@ end Projections
 
 section Patches
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 section PatchVolumes
 
@@ -142,7 +149,7 @@ lemma lift_image_le {u g : E} {s : Set E} {c : ℝ} (hc : 0 ≤ c)
 lemma le_lift_image {u g : E} {s : Set E} {c : ℝ} (hc : 0 ≤ c)
     (hs : Bornology.IsBounded s)
     (h : ∀ y ∈ s, ∀ z ∈ s, ‖y - z‖ ≤ c * ‖graphLift u g (proj u (y - z))‖) :
-    (surface u).real s ≤
+    surface u s < ⊤ ∧ (surface u).real s ≤
       c ^ dimP u * ((graphLift u g).normDet * (shadow u).real (proj u '' s)) := by
   let C : ℝ≥0 := ⟨c, hc⟩
   let F := fun z : s => graphLift u g (proj u (z : E))
@@ -156,18 +163,14 @@ lemma le_lift_image {u g : E} {s : Set E} {c : ℝ} (hc : 0 ≤ c)
   have he := (isometry_subtype_coe (s := s)).hausdorffMeasure_image (Or.inl hd) Set.univ
   rw [image_univ, Subtype.range_coe] at he
   have hi : F '' univ = graphLift u g '' (proj u '' s) := by
-    rw [image_image, image_univ]
-    ext v
-    constructor
-    · rintro ⟨z, rfl⟩
-      exact ⟨z, z.property, rfl⟩
-    · rintro ⟨z, hz, rfl⟩
-      exact ⟨⟨z, hz⟩, rfl⟩
+    conv_rhs => rw [← Subtype.range_coe (s := s), ← image_univ, image_image, image_image]
   have hv := hl.le_hausdorffMeasure_image hd Set.univ
   rw [← he, hi, LinearMap.hausdorffMeasure_image, ENNReal.rpow_natCast] at hv
-  have hr := ENNReal.toReal_mono
-    (ENNReal.mul_ne_top (ENNReal.pow_lt_top ENNReal.coe_lt_top).ne
-      (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (finite_shadow hs))) hv
+  have hf := ENNReal.mul_ne_top (ENNReal.pow_lt_top (n := dimP u)
+    (ENNReal.coe_lt_top (r := C))).ne
+    (ENNReal.mul_ne_top (ENNReal.ofReal_ne_top (r := (graphLift u g).normDet)) (finite_shadow (u := u) hs))
+  refine ⟨lt_of_le_of_lt hv hf.lt_top, ?_⟩
+  have hr := ENNReal.toReal_mono hf hv
   rw [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.coe_toReal,
     ENNReal.toReal_mul, ENNReal.toReal_ofReal (graphLift u g).normDet_nonneg] at hr
   exact hr
@@ -295,7 +298,7 @@ lemma lower_patch {u g x : E} {s : Set E} (hu : ‖u‖ = 1) (hg : ‖g‖ = 1)
   have hc0 := zero_lt_one.trans hc
   obtain ⟨U, hU, hh⟩ := (hf.scale ht) ((c - 1) / c) (div_pos (sub_pos.mpr hc) hc0)
   refine ⟨U, hU, fun T hT hbd => ?_⟩
-  have hl := le_lift_image (u := u) (g := (inner ℝ g u)⁻¹ • g) hc0.le hbd (by
+  obtain ⟨_, hl⟩ := le_lift_image (u := u) (g := (inner ℝ g u)⁻¹ • g) hc0.le hbd (by
     intro y hy z hz
     rw [graphLift_proj hu hv]
     have h₁ := norm_sub_norm_le (y - z) (inner ℝ ((inner ℝ g u)⁻¹ • g) (y - z) • u)
@@ -315,8 +318,7 @@ end Patches
 
 section Glue
 
-variable {E : Type} [TopologicalSpace E] [T2Space E] [MeasurableSpace E] [BorelSpace E]
-  {s : Set E}
+variable [MeasurableSpace E] [BorelSpace E] {s : Set E}
 
 -- Split the finite cover into disjoint measurable pieces. The two directions
 -- of the area estimate use opposite signs of the same subadditivity argument.
@@ -393,8 +395,7 @@ end Glue
 
 section Area
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {s : Set E} {u : E} {N : E → E}
+variable [MeasurableSpace E] [BorelSpace E] {s : Set E} {u : E} {N : E → E}
 
 lemma projection_upper (hu : ‖u‖ = 1) (hk : IsCompact s) (hm : surface u s ≠ ⊤)
     (hc : ContinuousOn N s) (hn : ∀ x ∈ s, ‖N x‖ = 1)
@@ -497,21 +498,9 @@ end Area
 
 section Rays
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {u x : E} {φ : E → ℝ}
+variable {u x : E} {φ : E → ℝ}
 
 def freeRay (φ : E → ℝ) (x u : E) : Prop := ∀ t : ℝ, 0 < t → 0 ≤ φ (x + t • u)
-
-lemma freeRay_closed {Y : Type} [TopologicalSpace Y] {X U : Y → E}
-    (hc : Continuous φ) (hx : Continuous X) (hu : Continuous U) :
-    IsClosed {z | freeRay φ (X z) (U z)} := by
-  have he : {z | freeRay φ (X z) (U z)} =
-      ⋂ t : ℝ, ⋂ (_ : 0 < t), {z | 0 ≤ φ (X z + t • U z)} := by
-    ext z
-    simp only [freeRay, mem_iInter, mem_setOf_eq]
-  rw [he]
-  exact isClosed_iInter fun t => isClosed_iInter fun _ =>
-    isClosed_le continuous_const (hc.comp (hx.add (continuous_const.smul hu)))
 
 lemma freeRay_derivative (hφ : ContDiff ℝ ∞ φ) (hx : φ x = 0) (hf : freeRay φ x u) :
     0 ≤ fderiv ℝ φ x u := by
@@ -576,8 +565,7 @@ abbrev Dir (E : Type) [NormedAddCommGroup E] : Type := Metric.sphere (0 : E) 1
 lemma dir_unit {E : Type} [NormedAddCommGroup E] (u : Dir E) : ‖(u : E)‖ = 1 := by
   simpa only [Metric.mem_sphere, dist_zero_right] using u.property
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable [MeasurableSpace E] [BorelSpace E]
 
 abbrev directions (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] : Measure (Dir E) :=
@@ -634,7 +622,7 @@ lemma cosMass_pos {x : E} (hx : ‖x‖ = 1) : 0 < cosMass x := by
     hc (hc.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _))
     (fun _ => le_max_right _ _) ?_
   change max (inner ℝ x x) 0 ≠ 0
-  simp [real_inner_self_eq_norm_sq, hx]
+  simp [hx]
 
 lemma cosMass_eq {x y : E} (h : ‖x‖ = ‖y‖) : cosMass x = cosMass y := by
   let e : E ≃ₗᵢ[ℝ] E := (ℝ ∙ (x - y))ᗮ.reflection
@@ -663,44 +651,56 @@ lemma sphereFlux_eq (d : ℝ) (u v : Dir E) : sphereFlux d u = sphereFlux d v :=
   change max (inner ℝ x (u : E)) 0 = max (inner ℝ (e x) (v : E)) 0
   rw [← he, e.inner_map_map]
 
--- Integrating the cosine over the two spheres in either order identifies
--- the constant, without computing any ball or sphere volume.
+-- One cosine transform formula covers both the reference sphere and the
+-- general surface. Only compactness and unit length of the normal enter.
+lemma cosine_average {s : Set E} {σ : Measure E} {N : E → E} {W : E → ℝ}
+    (v : Dir E) (hk : IsCompact s) (hm : σ s ≠ ⊤)
+    (hN : ContinuousOn N s) (hn : ∀ x ∈ s, ‖N x‖ = 1) (hw : ContinuousOn W s) :
+    let F := fun u => ∫ x in s, W x * cosPos (N x) u ∂σ
+    Integrable F (directions E) ∧
+    (∫ u, F u ∂directions E) = (∫ x in s, W x ∂σ) * cosMass (v : E) := by
+  intro F
+  let μ := σ.restrict s
+  let ρ := directions E
+  let T := s ×ˢ (univ : Set (Dir E))
+  let G := fun x u => W x * cosPos (N x) u
+  have : IsFiniteMeasure μ := ⟨by
+    rw [show μ = σ.restrict s from rfl, Measure.restrict_apply_univ]
+    exact hm.lt_top⟩
+  have hi : Integrable (Function.uncurry G) (μ.prod ρ) := by
+    have hc : ContinuousOn (Function.uncurry G) T := by
+      have ht : MapsTo Prod.fst T s := fun _ hz => hz.1
+      exact (hw.comp continuous_fst.continuousOn ht).mul
+        (((hN.comp continuous_fst.continuousOn ht).inner (𝕜 := ℝ)
+          (continuous_subtype_val.comp continuous_snd).continuousOn).sup continuousOn_const)
+    have hmem : ∀ᵐ z ∂μ.prod ρ, z ∈ T := by
+      filter_upwards [(Measure.quasiMeasurePreserving_fst (ν := ρ)).ae
+        (self_mem_ae_restrict (μ := σ) hk.measurableSet)] with z hz
+      exact ⟨hz, mem_univ _⟩
+    have h := hc.integrableOn_compact (μ := μ.prod ρ) (hk.prod isCompact_univ)
+    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hmem] at h
+  refine ⟨hi.integral_prod_right, (integral_integral_swap hi).symm.trans ?_⟩
+  rw [← integral_mul_const]
+  apply setIntegral_congr_fun hk.measurableSet
+  intro x hx
+  dsimp only [G]
+  rw [integral_const_mul]
+  exact congrArg (W x * ·) (cosMass_eq ((hn x hx).trans (dir_unit v).symm))
+
 lemma sphere_balance (d : ℝ) (u : Dir E)
     (hm : μH[d] (Metric.sphere (0 : E) 1) ≠ ⊤) :
     (directions E).real univ * sphereFlux d u =
       (μH[d] : Measure E).real (Metric.sphere (0 : E) 1) * cosMass (u : E) := by
-  let R := Metric.sphere (0 : E) 1
-  let σ : Measure E := μH[d]
-  haveI : IsFiniteMeasure (σ.restrict R) := ⟨by
-    rw [Measure.restrict_apply_univ]
-    exact hm.lt_top⟩
-  have hc : Continuous (Function.uncurry (cosPos (E := E))) :=
-    (continuous_fst.inner (continuous_subtype_val.comp continuous_snd)).max continuous_const
-  have hi : Integrable (Function.uncurry cosPos) ((σ.restrict R).prod (directions E)) := by
-    have hk : IsCompact (R ×ˢ (univ : Set (Dir E))) :=
-      (isCompact_sphere _ _).prod isCompact_univ
-    have h := hc.continuousOn.integrableOn_compact (μ := (σ.restrict R).prod (directions E)) hk
-    have hmem : ∀ᵐ z ∂(σ.restrict R).prod (directions E), z ∈ R ×ˢ (univ : Set (Dir E)) := by
-      filter_upwards [(Measure.quasiMeasurePreserving_fst (ν := directions E)).ae (self_mem_ae_restrict
-        (μ := σ) (isCompact_sphere (0 : E) 1).measurableSet)] with z hz
-      exact ⟨hz, mem_univ _⟩
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hmem] at h
-  calc
-    _ = ∫ _ : Dir E, sphereFlux d u ∂directions E := by rw [integral_const, smul_eq_mul]
-    _ = ∫ v : Dir E, ∫ x in R, cosPos x v ∂σ ∂directions E := by
-      exact integral_congr_ae (ae_of_all _ fun v => sphereFlux_eq d u v)
-    _ = ∫ x in R, cosMass x ∂σ := (integral_integral_swap hi).symm
-    _ = ∫ _ in R, cosMass (u : E) ∂σ := by
-      exact setIntegral_congr_fun (isCompact_sphere _ _).measurableSet
-        (fun x hx => cosMass_eq ((on_sphere_norm hx).trans (dir_unit u).symm))
-    _ = _ := by rw [setIntegral_const, smul_eq_mul]
-
+  have h := (cosine_average u (isCompact_sphere _ _) hm continuousOn_id
+    (fun x hx => on_sphere_norm hx) (continuousOn_const (c := (1 : ℝ)))).2
+  simp only [id_eq, one_mul, setIntegral_const, smul_eq_mul, mul_one] at h
+  rw [← h, ← smul_eq_mul, ← integral_const]
+  exact integral_congr_ae (ae_of_all _ fun v => sphereFlux_eq d u v)
 end Angles
 
 section Fubini
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {φ : E → ℝ} {x : E}
+variable [MeasurableSpace E] [BorelSpace E] {φ : E → ℝ} {x : E}
 
 def projectionRatio (A : Set E) (u : Dir E) : ℝ :=
   volume.real (proj (u : E) '' A) / volume.real (Metric.ball (0 : screen (u : E)) 1)
@@ -724,67 +724,21 @@ lemma ratio_shadow {A : Set E} (ho : IsOpen A) (u : Dir E) :
   rw [haar_real_open _ Metric.isOpen_ball, haar_real_open _ hp, projectionRatio, mul_assoc,
     mul_div_cancel₀ _ hb.ne']
 
-def rayWeight (φ : E → ℝ) (x : E) (u : Dir E) : ℝ :=
-  {z : E × Dir E | freeRay φ z.1 (z.2 : E)}.indicator
-    (fun z => cosPos (normal φ z.1) z.2) (x, u)
-
-lemma rayWeight_mass (hφ : Continuous φ) (x : E) :
-    (∫ u, rayWeight φ x u ∂directions E) =
-      ∫ u in {u : Dir E | freeRay φ x (u : E)}, cosPos (normal φ x) u ∂directions E := by
-  have hm : MeasurableSet {u : Dir E | freeRay φ x (u : E)} :=
-    (freeRay_closed hφ continuous_const continuous_subtype_val).measurableSet
-  rw [← integral_indicator hm]
-  apply integral_congr_ae
-  filter_upwards with u
-  by_cases h : freeRay φ x (u : E) <;> simp [rayWeight, Set.indicator, h]
-
-lemma rayWeight_integrable (hφ : ContDiff ℝ ∞ φ)
-    (hr : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0) (hk : IsCompact (φ ⁻¹' {0}))
-    {σ : Measure E} (hm : σ (φ ⁻¹' {0}) ≠ ⊤) :
-    Integrable (Function.uncurry (rayWeight φ))
-      ((σ.restrict (φ ⁻¹' {0})).prod (directions E)) := by
-  let Z := φ ⁻¹' {0}
-  let T := Z ×ˢ (univ : Set (Dir E))
-  let μ := (σ.restrict Z).prod (directions E)
-  haveI : IsFiniteMeasure (σ.restrict Z) := ⟨by
-    rw [Measure.restrict_apply_univ]
-    exact hm.lt_top⟩
-  have hi : Integrable (fun z : E × Dir E => cosPos (normal φ z.1) z.2) μ := by
-    have hc : ContinuousOn (fun z : E × Dir E => cosPos (normal φ z.1) z.2) T := by
-      have hN : ContinuousOn (fun z : E × Dir E => normal φ z.1) T :=
-        (normal_continuousOn hφ hr).comp continuous_fst.continuousOn (fun _ hz => hz.1)
-      exact (hN.inner (𝕜 := ℝ) (continuous_subtype_val.comp continuous_snd).continuousOn).sup
-        continuousOn_const
-    have ht : IsCompact T := hk.prod isCompact_univ
-    have hmem : ∀ᵐ z ∂μ, z ∈ T := by
-      filter_upwards [(Measure.quasiMeasurePreserving_fst (ν := directions E)).ae
-        (self_mem_ae_restrict (μ := σ) hk.measurableSet)] with z hz
-      exact ⟨hz, mem_univ _⟩
-    have h := hc.integrableOn_compact (μ := μ) ht
-    rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem hmem] at h
-  exact hi.indicator (freeRay_closed hφ.continuous continuous_fst
-    (continuous_subtype_val.comp continuous_snd)).measurableSet
-
+-- Count the whole outward hemisphere. Nonnegative weights permit dropping
+-- visibility from the integrand before interchanging the integrals.
+def rayWeight (φ : E → ℝ) (x : E) (u : Dir E) : ℝ := cosPos (normal φ x) u
 end Fubini
 
-end
-end OMA.Mo221591
 
 -- Generic transversality for the two-plane argument of @yxchen-leo.
 -- Use the two normal coordinates of arbitrary vectors to encode the
 -- origin of an affine plane. This lets the parameter map have equal
 -- source and target dimension.
-namespace OMA.Mo221591.Slicing
-
-open MeasureTheory Filter Topology Set
-open scoped ContDiff ENNReal
-
-noncomputable section
+namespace Slicing
 
 section Incidence
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] {φ : E → ℝ}
+variable {φ : E → ℝ}
 
 def Cuts (φ : E → ℝ) (u v z : E) : Prop :=
   ∀ x, φ x = 0 → fderiv ℝ φ x u = 0 → fderiv ℝ φ x v = 0 →
@@ -821,12 +775,9 @@ lemma incident_diff (hφ : ContDiff ℝ ∞ φ) : Differentiable ℝ (incident �
     differentiable_fst.comp differentiable_snd
   have h₃ : Differentiable ℝ (fun p : E × E × E => p.2.2) :=
     differentiable_snd.comp differentiable_snd
-  have hgg : Differentiable ℝ (fun p : E × E × E => inner ℝ (gradient φ p.1) (gradient φ p.1)) :=
-    h₁.inner ℝ h₁
-  have ha : Differentiable ℝ (fun p : E × E × E => inner ℝ (gradient φ p.1) p.2.1) :=
-    h₁.inner ℝ h₂
-  have hb : Differentiable ℝ (fun p : E × E × E => inner ℝ (gradient φ p.1) p.2.2) :=
-    h₁.inner ℝ h₃
+  have hgg := h₁.inner ℝ h₁
+  have ha := h₁.inner ℝ h₂
+  have hb := h₁.inner ℝ h₃
   have hu := (hgg.smul h₂).sub (ha.smul h₁)
   have hv := (hgg.smul h₃).sub (hb.smul h₁)
   exact hu.prodMk (hv.prodMk ((differentiable_fst.add (ha.smul hu)).add (hb.smul hv)))
@@ -875,17 +826,10 @@ lemma ae_cuts_triples (hφ : ContDiff ℝ ∞ φ) (hr : ∀ x, φ x = 0 → fder
     (addHaar_image_eq_zero_of_differentiableOn_of_addHaar_eq_zero μ
       (incident_diff hφ).differentiableOn hz)
 
-lemma ae_cuts_vectors (hφ : ContDiff ℝ ∞ φ) (hr : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0)
-    (hm : μH[(Module.finrank ℝ E : ℝ) - 1] (φ ⁻¹' {0}) ≠ ⊤) :
-    ∀ᵐ u ∂volume, ∀ᵐ v ∂volume, ∀ᵐ z ∂volume, Cuts φ u v z := by
-  filter_upwards [Measure.ae_ae_of_ae_prod (ae_cuts_triples hφ hr hm)] with u hu
-  exact Measure.ae_ae_of_ae_prod hu
-
 end Incidence
 
 section ProjectedNullSets
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
 abbrev perp (u : E) : Submodule ℝ E := screen u
 abbrev π₀ (u : E) : E →L[ℝ] perp u := proj u
@@ -919,7 +863,7 @@ lemma ae_directions_of_ae [MeasurableSpace E] [BorelSpace E] {P : E → Prop}
     have hp := (volume : Measure E).measurePreserving_homeomorphUnitSphereProd
     rw [← hp.map_eq, (homeomorphUnitSphereProd E).measurableEmbedding.ae_map_iff]
     simpa only [e, Homeomorph.symm_apply_apply] using hsub
-  haveI : NeZero (Measure.volumeIoiPow k) := ⟨radial_ne_zero k⟩
+  have : NeZero (Measure.volumeIoiPow k) := ⟨radial_ne_zero k⟩
   filter_upwards [Measure.ae_ae_of_ae_prod he] with u hu
   obtain ⟨r, hr⟩ := hu.exists
   exact hscale u (r : ℝ) r.property hr
@@ -965,8 +909,7 @@ end ProjectedNullSets
 
 section OrthogonalPlanes
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {φ : E → ℝ} {u v z : E}
+variable {φ : E → ℝ} {u v z : E}
 
 lemma Cuts.unscale_left {r : ℝ} (h : Cuts φ (r • u) v z) (hr : 0 < r) : Cuts φ u v z := by
   intro x hx hu hv a b he
@@ -999,15 +942,6 @@ lemma Cuts.shift_right (h : Cuts φ u v z) (b : ℝ) : Cuts φ u v (z - b • v)
   abel
 
 variable [MeasurableSpace E] [BorelSpace E]
-
-lemma ae_first_direction (hφ : ContDiff ℝ ∞ φ) (hr : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0)
-    (hm : μH[(Module.finrank ℝ E : ℝ) - 1] (φ ⁻¹' {0}) ≠ ⊤) :
-    ∀ᵐ u : Dir E ∂(volume : Measure E).toSphere, ∀ᵐ v ∂volume, ∀ᵐ z ∂volume, Cuts φ (u : E) v z := by
-  refine ae_directions_of_ae (P := fun u => ∀ᵐ v ∂volume, ∀ᵐ z ∂volume, Cuts φ u v z)
-    ?_ (ae_cuts_vectors hφ hr hm)
-  intro u r hr h
-  filter_upwards [h] with v hv
-  filter_upwards [hv] with z hz using hz.unscale_left hr
 
 lemma ae_second_direction (hu : ‖u‖ = 1)
     (h : ∀ᵐ v ∂volume, ∀ᵐ z ∂volume, Cuts φ u v z) :
@@ -1044,22 +978,22 @@ theorem generic_sections (hφ : ContDiff ℝ ∞ φ)
       ∀ᵐ v : Dir (perp (u : E)) ∂(volume : Measure (perp (u : E))).toSphere,
         ∀ᵐ y : perp (v : perp (u : E)) ∂volume,
           Cuts φ (u : E) ((v : perp (u : E)) : E) ((y : perp (u : E)) : E) := by
-  filter_upwards [ae_first_direction hφ hr hm] with u hu
+  have hu₀ : ∀ᵐ u ∂volume, ∀ᵐ v ∂volume, ∀ᵐ z ∂volume, Cuts φ u v z :=
+    (Measure.ae_ae_of_ae_prod (ae_cuts_triples hφ hr hm)).mono fun _ h =>
+      Measure.ae_ae_of_ae_prod h
+  have hdir := ae_directions_of_ae
+    (P := fun u => ∀ᵐ v ∂volume, ∀ᵐ z ∂volume, Cuts φ u v z)
+    (fun _ _ hr h => h.mono fun _ hv => hv.mono fun _ hz => hz.unscale_left hr) hu₀
+  filter_upwards [hdir] with u hu
   filter_upwards [ae_second_direction (unit u.property) hu] with v hv
   exact ae_basepoint (unit u.property) (unit v.property) hv
 
 end OrthogonalPlanes
-end
-end OMA.Mo221591.Slicing
+end Slicing
 
 -- A one-dimensional replacement for a turning-number argument. It works
 -- even when vertical tangencies or changes of visible branch accumulate.
-namespace OMA.Mo221591.Turning
-
-open MeasureTheory Filter Topology Set
-open scoped NNReal ENNReal
-
-noncomputable section
+namespace Turning
 
 -- At a jump the left limit may be above F x and the right limit below.
 -- The definition needs only the indicated one-sided semicontinuity.
@@ -1069,20 +1003,11 @@ def NoUpJump (F : ℝ → ℝ) : Prop :=
 
 lemma NoUpJump.sub_continuous {F A : ℝ → ℝ} (hF : NoUpJump F) (hA : Continuous A) :
     NoUpJump (fun x => F x - A x) := by
-  intro x
-  constructor
-  · intro c hc
-    obtain ⟨b, hb, hb'⟩ := exists_between (show c + A x < F x by linarith only [hc])
-    have ha : ∀ᶠ y in 𝓝[<] x, A y < b - c :=
-      (hA.continuousWithinAt (s := Iio x) (x := x)).eventually (gt_mem_nhds (by linarith only [hb]))
-    filter_upwards [(hF x).1 b hb', ha] with y hy hy'
-    linarith only [hy, hy']
-  · intro c hc
-    obtain ⟨b, hb, hb'⟩ := exists_between (show F x < c + A x by linarith only [hc])
-    have ha : ∀ᶠ y in 𝓝[>] x, b - c < A y :=
-      (hA.continuousWithinAt (s := Ioi x) (x := x)).eventually (lt_mem_nhds (by linarith only [hb']))
-    filter_upwards [(hF x).2 b hb, ha] with y hy hy'
-    linarith only [hy, hy']
+  simp only [sub_eq_add_neg]
+  exact fun x => ⟨LowerSemicontinuousWithinAt.add (f := F) (s := Iio x) (x := x)
+      (hF x).1 hA.neg.continuousWithinAt.lowerSemicontinuousWithinAt,
+    UpperSemicontinuousWithinAt.add (f := F) (s := Ioi x) (x := x)
+      (hF x).2 hA.neg.continuousWithinAt.upperSemicontinuousWithinAt⟩
 
 lemma NoUpJump.intermediate {F : ℝ → ℝ} (hF : NoUpJump F) {a b : ℝ} (hab : a ≤ b) :
     Ioo (F a) (F b) ⊆ range F := by
@@ -1172,11 +1097,8 @@ lemma accum_null_on_zero {f : ℝ → ℝ} (hf : Integrable f) {C : ℝ≥0}
   have hG : LipschitzWith C (fun x => b - accum f a x) := by
     apply LipschitzWith.of_dist_le_mul
     intro x y
-    have h := (accum_lipschitz hf hb a).dist_le_mul y x
-    rw [dist_comm y x, Real.dist_eq (accum f a y)] at h
-    rw [Real.dist_eq, show b - accum f a x - (b - accum f a y) =
-      accum f a y - accum f a x by ring]
-    exact h
+    rw [Real.dist_eq, sub_sub_sub_cancel_left, dist_comm x y]
+    exact (accum_lipschitz hf hb a).dist_le_mul y x
   refine lipschitz_image_null_of_ae_zero_derivative hG ?_
   filter_upwards [LocallyIntegrable.ae_hasDerivAt_integral hf.locallyIntegrable] with t ht
   intro hz
@@ -1213,26 +1135,11 @@ lemma signed_rise {F f : ℝ → ℝ} {l r : ℝ} (hj : NoUpJump F)
   simp only [G, accum, intervalIntegral.integral_same, sub_zero] at h
   linarith only [h]
 
-lemma signed_rise_global {F f : ℝ → ℝ} {l r : ℝ} (hj : NoUpJump F)
-    (hf : Integrable f) {C : ℝ≥0} (hb : ∀ t, ‖f t‖ ≤ C)
-    (hreg : ∀ t, (HasDerivAt F (f t) t ∧ ContinuousAt f t) ∨
-      ((F t = l ∨ F t = r) ∧ f t = 0)) {a b : ℝ} (hab : a ≤ b)
-    (ha : F a = l) (hb' : F b = r) (hs : Function.support f ⊆ Ioc a b) :
-    r - l ≤ ∫ t, f t := by
-  have h := signed_rise hj hf hb hreg hab
-  rwa [ha, hb', intervalIntegral.integral_eq_integral_of_support_subset hs] at h
+end Turning
 
-end
-end OMA.Mo221591.Turning
+namespace Envelope
 
-namespace OMA.Mo221591.Envelope
-
-open MeasureTheory Filter Topology Set Turning
-open scoped ContDiff NNReal ENNReal
-
-noncomputable section
-
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+open Turning
 
 abbrev K (u : E) : Submodule ℝ E := screen u
 abbrev pr (u : E) := proj u
@@ -1255,10 +1162,7 @@ lemma pr_val (hu : ‖u‖ = 1) (z : E) : (pr u z : E) = z - inner ℝ u z • u
   proj_val hu z
 
 lemma pr_add (y : K u) (a : ℝ) : pr u ((y : E) + a • u) = y := by
-  have h0 : pr u u = 0 :=
-    Submodule.orthogonalProjectionOnto_orthogonalComplement_singleton_eq_zero (𝕜 := ℝ) u
-  rw [map_add, map_smul, h0, smul_zero, add_zero]
-  exact Submodule.orthogonalProjectionOnto_mem_subspace_eq_self y
+  exact Slicing.proj_assemble u (y, a)
 
 lemma height_add (hu : ‖u‖ = 1) (y : K u) (a : ℝ) :
     inner ℝ u ((y : E) + a • u) = a := by
@@ -1385,12 +1289,6 @@ lemma filled_below (hu : ‖u‖ = 1) (hφ : ContDiff ℝ ∞ φ) (hk : IsCompac
   have hne : ∀ᶠ s in 𝓝[<] (height φ u y), b < s :=
     mem_nhdsWithin_of_mem_nhds (lt_mem_nhds hb)
   exact (hne.and he).exists
-
-lemma regular_subset (hu : ‖u‖ = 1) (hφ : ContDiff ℝ ∞ φ) (hk : IsCompact {x | φ x ≤ 0}) :
-    regular φ u ⊆ pr u '' {x | φ x < 0} := by
-  intro y hy
-  obtain ⟨s, _, hs⟩ := filled_below hu hφ hk hy (sub_lt_self _ zero_lt_one)
-  exact ⟨_, hs, pr_add y s⟩
 
 lemma regular_limit (hu : ‖u‖ = 1) (hφ : ContDiff ℝ ∞ φ) (hk : IsCompact {x | φ x ≤ 0})
     (hy : y ∈ regular φ u) :
@@ -1529,7 +1427,7 @@ lemma arc_mem (d : ℕ) (a b : ℝ) : arc d a b ∈ Icc 0 (total d) := by
 
 lemma arc_zero_pos (d : ℕ) {b : ℝ} (hb : 0 < b) : arc d 0 b = total d := by
   rw [arc, radius, zero_pow (by norm_num : 2 ≠ 0), zero_add, Real.sqrt_sq_eq_abs,
-    abs_of_pos hb, div_self hb.ne'] <;> rfl
+    abs_of_pos hb, div_self hb.ne']; rfl
 
 lemma arc_zero_neg (d : ℕ) {b : ℝ} (hb : b < 0) : arc d 0 b = 0 := by
   rw [arc, radius, zero_pow (by norm_num : 2 ≠ 0), zero_add, Real.sqrt_sq_eq_abs,
@@ -1567,8 +1465,8 @@ lemma arc_deriv (d : ℕ) {A B : ℝ → ℝ} {a' b' t : ℝ} (hA : HasDerivAt A
       have hqs : q ^ 2 = A t ^ 2 + B t ^ 2 := radius_sq _ _
       calc
         _ = (2 * b' * q ^ 2 - B t * (2 * A t * a' + 2 * B t * b')) / (2 * q ^ 3) := by
-          field_simp <;> ring
-        _ = _ := by rw [hqs]; field_simp <;> ring
+          field_simp
+        _ = _ := by rw [hqs]; field_simp; ring
     rw [← he]
     exact hB.fun_div hR hq.ne'
   have h := (primitive_deriv d _).comp t hN
@@ -1614,7 +1512,7 @@ lemma twice_lift (H : E →L[ℝ] E →L[ℝ] ℝ) (L : E →L[ℝ] ℝ) (v : K 
       L u * (L u * H (lift u L v) v - L v * H (lift u L v) u) := by
   have he : L u • (v : E) - L v • u = L u • lift u L v := by
     rw [lift, smul_sub, smul_smul, mul_div_cancel₀ _ ha]
-  rw [he, map_smul H, ContinuousLinearMap.smul_apply, smul_eq_mul, ← he, map_sub, map_smul,
+  rw [he, map_smul H, _root_.smul_apply, smul_eq_mul, ← he, map_sub, map_smul,
     map_smul, smul_eq_mul, smul_eq_mul]
 
 lemma phase_deriv (d : ℕ) (hφ : ContDiff ℝ ∞ φ) {X : ℝ → E} {t : ℝ} {v : K u}
@@ -1809,27 +1707,11 @@ lemma density_measurable [MeasurableSpace E] [BorelSpace E] (d : ℕ)
   exact h.measurable_piecewise (continuous_const (y := (0 : ℝ))).continuousOn
     (regular_open hu hφ hk).measurableSet
 
-variable [MeasurableSpace E] [BorelSpace E]
-
-lemma section_integrable (d : ℕ) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (hφ : ContDiff ℝ ∞ φ)
-    (hk : IsCompact {x | φ x ≤ 0}) (htr : transverse φ u z v) :
-    Integrable (fun t => density d φ u v (line z v t)) := by
-  let T := line z v ⁻¹' extent φ u
-  have hT : IsCompact T :=
-    (line_isometry z hv).isClosedEmbedding.isCompact_preimage (compact_extent hk u)
-  have hs : Function.support (fun t => density d φ u v (line z v t)) ⊆ T := by
-    intro t ht
-    exact Classical.byContradiction fun he => ht (outside_zero d he)
-  obtain ⟨C, hC⟩ := transverse_bound d hu hv hφ hk htr
-  apply (integrableOn_iff_integrable_of_support_subset hs).mp
-  exact Measure.integrableOn_of_bounded hT.measure_lt_top.ne
-    ((density_measurable d hu hφ hk v).comp (line_continuous z v).measurable).aestronglyMeasurable
-    (ae_of_all _ hC)
-
 -- The entire line integral, with its sign, dominates the calibration of
 -- one interval whenever the line intersects the closed projection.
 theorem section_lower (d : ℕ) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (hφ : ContDiff ℝ ∞ φ)
     (hk : IsCompact {x | φ x ≤ 0}) (htr : transverse φ u z v)
+    (hi : Integrable (fun t => density d φ u v (line z v t)))
     (hc : line z v c ∈ extent φ u) :
     total d ≤ ∫ t : ℝ, density d φ u v (line z v t) := by
   have hT := (line_isometry z hv).isClosedEmbedding.isCompact_preimage (compact_extent hk u)
@@ -1847,34 +1729,17 @@ theorem section_lower (d : ℕ) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (hφ : Con
     have he : line z v t ∈ extent φ u := Classical.byContradiction fun he => ht (outside_zero d he)
     exact ⟨(hb t he).1, (hb t he).2.le⟩
   obtain ⟨C, hC⟩ := transverse_bound d hu hv hφ hk htr
-  simpa only [sub_zero] using signed_rise_global (track_noUpJump d hu hφ hk htr hc)
-    (section_integrable d hu hv hφ hk htr) hC (track_regular_or_end d hu hφ hk htr c)
-    (neg_le_self hR.le) hleft hright hs
+  have h := signed_rise (track_noUpJump d hu hφ hk htr hc) hi hC
+    (track_regular_or_end d hu hφ hk htr c) (neg_le_self hR.le)
+  rwa [hleft, hright, sub_zero, intervalIntegral.integral_eq_integral_of_support_subset hs] at h
 
-lemma section_nonneg (d : ℕ) (hu : ‖u‖ = 1) (hv : ‖v‖ = 1) (hφ : ContDiff ℝ ∞ φ)
-    (hk : IsCompact {x | φ x ≤ 0}) (htr : transverse φ u z v) :
-    0 ≤ ∫ t : ℝ, density d φ u v (line z v t) := by
-  by_cases h : ∃ c, line z v c ∈ extent φ u
-  · obtain ⟨c, hc⟩ := h
-    exact (total_nonneg d).trans (section_lower d hu hv hφ hk htr hc)
-  · push Not at h
-    simp only [fun t => outside_zero d (h t), integral_zero, le_refl]
-
-end
-end OMA.Mo221591.Envelope
+end Envelope
 
 -- A polar change of variables between directions in two Euclidean spaces.
 -- Only ordinary volume is transported by the linear map.
-namespace OMA.Mo221591.Angular
+namespace Angular
 
-open MeasureTheory Filter Topology Set
-open scoped NNReal ENNReal
-
-noncomputable section
-
-variable {E F : Type}
-  [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+variable {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
 lemma linear_injective {L : E →ₗ[ℝ] F} (hL : 0 < L.normDet) : Function.Injective L :=
   LinearMap.ker_eq_bot.mp (by
@@ -2033,7 +1898,7 @@ def quadratic (B : E →L[ℝ] E →L[ℝ] ℝ) (T : Submodule ℝ E) (x : T) : 
 lemma quadratic_scale (B : E →L[ℝ] E →L[ℝ] ℝ) (T : Submodule ℝ E)
     (r : ℝ) (hr : 0 < r) (x : T) : quadratic B T (r • x) = quadratic B T x := by
   rw [quadratic, quadratic, norm_smul, Real.norm_eq_abs, abs_of_pos hr, mul_pow,
-    Submodule.coe_smul_of_tower, map_smul B, ContinuousLinearMap.smul_apply, map_smul,
+    Submodule.coe_smul_of_tower, map_smul B, _root_.smul_apply, map_smul,
     smul_eq_mul, smul_eq_mul, ← mul_assoc, ← sq, mul_div_mul_left _ _ (pow_ne_zero _ hr.ne')]
 
 lemma quadratic_bound (B : E →L[ℝ] E →L[ℝ] ℝ) (T : Submodule ℝ E) (x : T) :
@@ -2054,21 +1919,11 @@ lemma quadratic_integrable (B : E →L[ℝ] E →L[ℝ] ℝ) (T : Submodule ℝ 
   exact Measure.integrableOn_of_bounded measure_ball_ne_top hm.aestronglyMeasurable
     (ae_of_all _ fun x => by rw [Real.norm_eq_abs]; exact quadratic_bound B T x)
 
-end
-end OMA.Mo221591.Angular
-
-namespace OMA.Mo221591
-
-open MeasureTheory Filter Topology Set
-open scoped ContDiff NNReal ENNReal
-open OMA.S_mo_221591 (meanCurvature)
-
-noncomputable section
+end Angular
 
 section Moments
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable [MeasurableSpace E] [BorelSpace E]
 
 lemma dir_integrable {f : Dir E → ℝ} (hf : Continuous f) : Integrable f (directions E) :=
   hf.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
@@ -2190,15 +2045,14 @@ end Moments
 
 section Graph
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {g u : E}
+variable {g u : E}
 
 lemma graphLift_mem (ha : inner ℝ g u ≠ 0) (z : screen u) :
     graphLift u ((inner ℝ g u)⁻¹ • g) z ∈ screen g := by
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right, graphLift_apply,
     inner_sub_right, real_inner_smul_right, real_inner_smul_left]
   field_simp
-  <;> ring
+  ring
 
 def graphIso (g u : E) (ha : inner ℝ g u ≠ 0) : screen u →ₗ[ℝ] screen g :=
   (graphLift u ((inner ℝ g u)⁻¹ • g)).codRestrict (screen g) (graphLift_mem ha)
@@ -2229,8 +2083,7 @@ end Graph
 
 section Density
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {φ : E → ℝ} {u x : E}
+variable {φ : E → ℝ} {u x : E}
 
 lemma normal_pos (hr : fderiv ℝ φ x ≠ 0) (ha : 0 < fderiv ℝ φ x u) :
     0 < inner ℝ (normal φ x) u := by
@@ -2249,7 +2102,7 @@ lemma graph_speed (hu : ‖u‖ = 1) (hr : fderiv ℝ φ x ≠ 0) (ha : 0 < fder
   apply (sq_eq_sq₀ (norm_nonneg _) (div_nonneg (Real.sqrt_nonneg _) ha.le)).mp
   rw [graphIso_norm hu _ hv, normal_ratio hr, div_pow, div_pow,
     Real.sq_sqrt (add_nonneg (sq_nonneg _) (sq_nonneg _))]
-  field_simp <;> ring
+  field_simp
 
 lemma scale_tangent (hr : fderiv ℝ φ x ≠ 0) (ha : 0 < fderiv ℝ φ x u) (v : screen u) :
     fderiv ℝ φ x u • (v : E) - fderiv ℝ φ x v • u =
@@ -2261,7 +2114,7 @@ lemma planar_factor (d : ℕ) {a q N : ℝ} (h : ℝ) (ha : 0 < a) (hq : 0 < q) 
       (N⁻¹ * a)⁻¹ * (h / (q / a) ^ 2 / (q / a) ^ (d + 1)) / N := by
   rw [pow_succ (q / a) d]
   simp only [div_pow]
-  field_simp <;> ring
+  field_simp
 
 lemma planar_weighted (d : ℕ) (hu : ‖u‖ = 1) (hr : fderiv ℝ φ x ≠ 0)
     (ha : 0 < fderiv ℝ φ x u) (h : Dir (screen u)) :
@@ -2272,7 +2125,7 @@ lemma planar_weighted (d : ℕ) (hu : ‖u‖ = 1) (hr : fderiv ℝ φ x ≠ 0)
   have hq := Envelope.radius_pos (b := fderiv ℝ φ x (h : screen u)) (Or.inl ha.ne')
   unfold Envelope.planar
   dsimp only
-  rw [scale_tangent hr ha, map_smul (fderiv ℝ (fderiv ℝ φ) x), ContinuousLinearMap.smul_apply,
+  rw [scale_tangent hr ha, map_smul (fderiv ℝ (fderiv ℝ φ) x), _root_.smul_apply,
     map_smul, smul_eq_mul, smul_eq_mul, Angular.weighted, Angular.quadratic, graph_speed hu hr ha (dir_unit h),
     (graphIso_det hu (normal_unit hr) (normal_pos hr ha)).trans
       (congrArg Inv.inv (normal_inner φ x u))]
@@ -2284,41 +2137,32 @@ lemma graph_rank (hu : ‖u‖ = 1) (hr : fderiv ℝ φ x ≠ 0) :
 
 variable [MeasurableSpace E] [BorelSpace E]
 
-lemma planar_abs (d : ℕ) (hu : ‖u‖ = 1) (hd : dimP u = d + 1)
-    (hr : fderiv ℝ φ x ≠ 0) (ha : 0 < fderiv ℝ φ x u) :
-    (∫ h : Dir (screen u), |Envelope.planar d φ u (h : screen u) x| ∂directions (screen u)) ≤
-      (directions (screen u)).real univ *
-        (‖fderiv ℝ (fderiv ℝ φ) x‖ / ‖gradient φ x‖) := by
-  let T := screen (normal φ x)
-  let B := fderiv ℝ (fderiv ℝ φ) x
-  have ht : Module.finrank ℝ T = d + 1 := (graph_rank hu hr).symm.trans hd
-  haveI : Nontrivial (screen u) := Module.nontrivial_of_finrank_eq_succ hd
-  haveI : Nontrivial T := Module.nontrivial_of_finrank_eq_succ ht
-  have hL : 0 < (graphIso (normal φ x) u (normal_pos hr ha).ne').normDet := by
-    rw [graphIso_det hu (normal_unit hr) (normal_pos hr ha)]
-    exact inv_pos.mpr (normal_pos hr ha)
-  have he := Angular.weighted_abs d hd ht hL (Angular.quadratic_scale B T)
-    (Angular.quadratic_integrable B T) (Angular.quadratic_bound B T)
-  simp_rw [planar_weighted d hu hr ha, abs_div, abs_of_nonneg (norm_nonneg (gradient φ x))]
-  rw [integral_div, ← mul_div_assoc]
-  exact div_le_div_of_nonneg_right he (norm_nonneg _)
-
-lemma planar_trace {ι : Type} [Fintype ι] (e : OrthonormalBasis ι ℝ E)
-    (d : ℕ) (hu : ‖u‖ = 1) (hd : dimP u = d + 1)
+lemma planar_moments (d : ℕ) (hu : ‖u‖ = 1) (hd : dimP u = d + 1)
     (hr : fderiv ℝ φ x ≠ 0) (ha : 0 < fderiv ℝ φ x u) :
     let B := fderiv ℝ (fderiv ℝ φ) x
     let g := normal φ x
-    (∫ h : Dir (screen u), Envelope.planar d φ u (h : screen u) x ∂directions (screen u)) =
-      ((directions (screen u)).real univ / (dimP u : ℝ)) *
-        (((∑ i, B (e i) (e i)) - B g g) / ‖gradient φ x‖) := by
+    (∫ h : Dir (screen u), |Envelope.planar d φ u (h : screen u) x| ∂directions (screen u)) ≤
+      (directions (screen u)).real univ *
+        (‖B‖ / ‖gradient φ x‖) ∧
+      ∀ {ι : Type} [Fintype ι] (e : OrthonormalBasis ι ℝ E),
+        (∫ h : Dir (screen u), Envelope.planar d φ u (h : screen u) x ∂directions (screen u)) =
+          ((directions (screen u)).real univ / (dimP u : ℝ)) *
+            (((∑ i, B (e i) (e i)) - B g g) / ‖gradient φ x‖) := by
   intro B g
   let T := screen g
   have ht : Module.finrank ℝ T = d + 1 := (graph_rank hu hr).symm.trans hd
-  haveI : Nontrivial (screen u) := Module.nontrivial_of_finrank_eq_succ hd
-  haveI : Nontrivial T := Module.nontrivial_of_finrank_eq_succ ht
+  have : Nontrivial (screen u) := Module.nontrivial_of_finrank_eq_succ hd
+  have : Nontrivial T := Module.nontrivial_of_finrank_eq_succ ht
   have hL : 0 < (graphIso (normal φ x) u (normal_pos hr ha).ne').normDet := by
     rw [graphIso_det hu (normal_unit hr) (normal_pos hr ha)]
     exact inv_pos.mpr (normal_pos hr ha)
+  constructor
+  · have he := Angular.weighted_abs d hd ht hL (Angular.quadratic_scale B T)
+      (Angular.quadratic_integrable B T) (Angular.quadratic_bound B T)
+    simp_rw [planar_weighted d hu hr ha, abs_div, abs_of_nonneg (norm_nonneg (gradient φ x))]
+    rw [integral_div, ← mul_div_assoc]
+    exact div_le_div_of_nonneg_right he (norm_nonneg _)
+  intro ι _ e
   have he := Angular.weighted_integral d hd ht hL (Angular.quadratic_scale B T)
     (Angular.quadratic_integrable B T)
   have hm : (directions T).real univ = (directions (screen u)).real univ :=
@@ -2338,26 +2182,25 @@ lemma planar_average {φ : Ambient n → ℝ} {u x : Ambient n} (d : ℕ) (hu : 
     (hr : fderiv ℝ φ x ≠ 0) (ha : 0 < fderiv ℝ φ x u) :
     (∫ h : Dir (screen u), Envelope.planar d φ u (h : screen u) x ∂directions (screen u)) =
       (directions (screen u)).real univ * (meanCurvature φ x / (dimP u : ℝ)) := by
-  rw [planar_trace (EuclideanSpace.basisFun (Fin n) ℝ) d hu hd hr ha]
+  rw [(planar_moments d hu hd hr ha).2 (EuclideanSpace.basisFun (Fin n) ℝ)]
   have hn := (grad_pos hr).ne'
   have ht : (0 : ℝ) < dimP u := by rw [hd]; positivity
   simp only [normal, meanCurvature, EuclideanSpace.basisFun_apply, map_smul,
-    ContinuousLinearMap.smul_apply, smul_eq_mul]
-  field_simp <;> ring
+    _root_.smul_apply, smul_eq_mul]
+  field_simp
 
 end CurvatureAverage
 
 section VolumeSections
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {u : E}
+variable {u : E}
 
 lemma orthogonal_sq (hu : ‖u‖ = 1) (z : screen u) (t : ℝ) :
     ‖(z : E) + t • u‖ ^ 2 = ‖z‖ ^ 2 + t ^ 2 := by
   have hz : inner ℝ (z : E) u = 0 :=
     Submodule.mem_orthogonal_singleton_iff_inner_left.mp z.property
   rw [norm_add_sq_real, real_inner_smul_right, hz, norm_smul, hu,
-    Real.norm_eq_abs, mul_one, sq_abs, mul_zero, mul_zero, add_zero] <;> rfl
+    Real.norm_eq_abs, mul_one, sq_abs, mul_zero, mul_zero, add_zero]; rfl
 
 def sectionIsometry (hu : ‖u‖ = 1) : WithLp 2 (screen u × ℝ) →ₗᵢ[ℝ] E where
   toLinearMap := (Slicing.assemble u).comp (WithLp.linearEquiv 2 ℝ (screen u × ℝ)).toLinearMap
@@ -2433,7 +2276,7 @@ lemma shell_integral (hu : ‖u‖ = 1) (t : ℝ) :
   by_cases ht : t ∈ Ioo (-1 : ℝ) 1
   · have hp := hr.mpr ht
     rw [indicator_of_mem ht, measureReal_def, Measure.addHaar_ball_of_pos volume _ hp,
-      ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hp.le _)] <;> rfl
+      ENNReal.toReal_mul, ENNReal.toReal_ofReal (pow_nonneg hp.le _)]; rfl
   · have hr' := le_of_not_gt (mt hr.mp ht)
     rw [indicator_of_notMem ht, Metric.ball_eq_empty.mpr hr', measureReal_empty, zero_mul]
 
@@ -2497,8 +2340,7 @@ end VolumeSections
 
 section TransverseLines
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {φ : E → ℝ} {u : E} {z v : screen u}
+variable {φ : E → ℝ} {u : E} {z v : screen u}
 
 lemma section_transverse (hu : ‖u‖ = 1) (h : Slicing.Cuts φ u (v : E) (z : E)) :
     Envelope.transverse φ u z v := by
@@ -2522,22 +2364,29 @@ lemma density_line_bound (d : ℕ) (hu : ‖u‖ = 1)
     ballMass (screen u) * projectionRatio (proj u '' {x | φ x < 0}) w ≤
       ∫ y, Envelope.density d φ u (w : screen u) y := by
   refine line_integral_lower (open_shadow (isOpen_lt hφ.continuous continuous_const) u) w hi ?_
-  filter_upwards [h] with z hz
+  -- Fubini already supplies integrability on almost every line.
+  have hl := ((assemble_preserving (dir_unit w)).integrable_comp_of_integrable hi).prod_right_ae
+  filter_upwards [h, hl] with z hz hi'
   have htr := section_transverse hu hz
-  refine ⟨Envelope.section_nonneg d hu (dir_unit w) hφ hk htr, ?_⟩
-  intro t ht
-  rw [hd]
-  exact Envelope.section_lower d hu (dir_unit w) hφ hk htr
-    (show Envelope.line (z : screen u) (w : screen u) t ∈ Envelope.extent φ u from
-      image_mono (show {x | φ x < 0} ⊆ {x | φ x ≤ 0} from fun x hx =>
-        show φ x ≤ 0 from (show φ x < 0 from hx).le) ht)
+  have lower := fun {c : ℝ} (hc : Envelope.line (z : screen u) (w : screen u) c ∈ Envelope.extent φ u) =>
+    Envelope.section_lower d hu (dir_unit w) hφ hk htr hi' hc
+  constructor
+  · by_cases he : ∃ c, Envelope.line (z : screen u) (w : screen u) c ∈ Envelope.extent φ u
+    · exact (Envelope.total_nonneg d).trans (lower he.choose_spec)
+    · apply integral_nonneg
+      intro t
+      exact (Envelope.outside_zero d (show Envelope.line (z : screen u) (w : screen u) t ∉
+        Envelope.extent φ u from fun ht => he ⟨t, ht⟩)).ge
+  · intro t ht
+    rw [hd]
+    exact lower (c := t) (image_mono (show {x | φ x < 0} ⊆ {x | φ x ≤ 0} from
+      fun x hx => show φ x ≤ 0 from (show φ x < 0 from hx).le) ht)
 
 end TransverseLines
 
 section DensityIntegrals
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {φ : E → ℝ} {u : E}
+variable {φ : E → ℝ} {u : E}
 
 def sectionDensity (d : ℕ) (φ : E → ℝ) (u : E) (v : Dir (screen u)) : screen u → ℝ :=
   Envelope.density d φ u (v : screen u)
@@ -2610,7 +2459,7 @@ lemma sectionDensity_integrable (d : ℕ) (hu : ‖u‖ = 1) (hd : dimP u = d + 
   · have hz := Envelope.topPoint_zero hu hφ.continuous hk hy.1
     rw [indicator_of_mem hy]
     simp only [sectionDensity, Envelope.density, indicator_of_mem hy, Real.norm_eq_abs]
-    exact (planar_abs d hu hd (hr _ hz) hy.2).trans
+    exact (planar_moments d hu hd (hr _ hz) hy.2).1.trans
       (mul_le_mul_of_nonneg_left (hC _ hz) measureReal_nonneg)
   · simp only [sectionDensity, Envelope.density, indicator_of_notMem hy, norm_zero,
       integral_zero, le_refl]
@@ -2619,8 +2468,7 @@ end DensityIntegrals
 
 section WeightedProjection
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {u : E} {s : Set E}
+variable [MeasurableSpace E] [BorelSpace E] {u : E} {s : Set E}
   {R : Set (screen u)} {X : screen u → E} {W : E → ℝ}
 
 lemma weight_integrable {μ : Measure (screen u)} (hm : μ R ≠ ⊤)
@@ -2628,7 +2476,7 @@ lemma weight_integrable {μ : Measure (screen u)} (hm : μ R ≠ ⊤)
     (hmap : MapsTo X R s) (hw : ContinuousOn W s) :
     IntegrableOn (fun y => W (X y)) R μ := by
   obtain ⟨C, hC⟩ := hs.exists_bound_of_continuousOn hw
-  haveI : IsFiniteMeasure (μ.restrict R) := ⟨by
+  have : IsFiniteMeasure (μ.restrict R) := ⟨by
     rw [Measure.restrict_apply_univ]
     exact hm.lt_top⟩
   refine Integrable.of_bound ((hw.comp hX hmap).aestronglyMeasurable hR) C ?_
@@ -2648,11 +2496,11 @@ lemma top_preimage {T : Set E} (hR : MeasurableSet R) (hX : ContinuousOn X R)
 -- projection, with nonnegative weight W on the compact surface s.
 lemma weighted_projection {N : E → E} (hu : ‖u‖ = 1)
     (hs : IsCompact s) (hm : surface u s ≠ ⊤) (hN : ContinuousOn N s)
-    (hn : ∀ x ∈ s, ‖N x‖ = 1) (hp : ∀ x ∈ s, 0 ≤ inner ℝ (N x) u)
+    (hn : ∀ x ∈ s, ‖N x‖ = 1) (hp : ∀ y ∈ R, 0 ≤ inner ℝ (N (X y)) u)
     (hf : ∀ x ∈ s, FlatAt s x (N x)) (hR : MeasurableSet R) (hX : ContinuousOn X R)
     (hmap : MapsTo X R s) (hpr : ∀ y ∈ R, proj u (X y) = y)
     (hw : ContinuousOn W s) (hw0 : ∀ x ∈ s, 0 ≤ W x) :
-    (∫ y in R, W (X y) ∂shadow u) ≤ ∫ x in s, W x * inner ℝ (N x) u ∂surface u := by
+    (∫ y in R, W (X y) ∂shadow u) ≤ ∫ x in s, W x * max (inner ℝ (N x) u) 0 ∂surface u := by
   let A := fun T : Set E => R ∩ X ⁻¹' T
   have ha (T : Set E) : A T ⊆ proj u '' T :=
     fun y hy => ⟨X y, hy.2, hpr y hy.1⟩
@@ -2660,8 +2508,8 @@ lemma weighted_projection {N : E → E} (hu : ‖u‖ = 1)
   have hr : shadow u R ≠ ⊤ := measure_ne_top_of_subset (hAs ▸ ha s) (finite_shadow hs.isBounded)
   have hi := weight_integrable hr hs hR hX hmap hw
   let F := fun T : Set E => ∫ y in A T, W (X y) ∂shadow u
-  suffices F s ≤ ∫ x in s, W x * inner ℝ (N x) u ∂surface u by simpa only [F, hAs] using this
-  refine compact_integral_bound (F := F) hs hm (hw.mul (hN.inner continuousOn_const)) ?_ ?_ ?_
+  suffices F s ≤ ∫ x in s, W x * max (inner ℝ (N x) u) 0 ∂surface u by simpa only [F, hAs] using this
+  refine compact_integral_bound (F := F) hs hm (hw.mul ((hN.inner continuousOn_const).sup continuousOn_const)) ?_ ?_ ?_
   · simp [F, A]
   · intro B C _ _ _ hC hbc
     have hd : Disjoint (A B) (A C) := Set.disjoint_left.mpr fun _ hb hc =>
@@ -2673,6 +2521,18 @@ lemma weighted_projection {N : E → E} (hu : ‖u‖ = 1)
       (hi.mono_set inter_subset_left) (hi.mono_set inter_subset_left)]
   · intro x hx b hb
     let a := inner ℝ (N x) u
+    change W x * max a 0 < b at hb
+    by_cases h : 0 ≤ a
+    case neg =>
+      have hU := ((hN.inner (𝕜 := ℝ) (continuousOn_const (c := u))) x hx).eventually
+        (gt_mem_nhds (lt_of_not_ge h))
+      refine ⟨{z | inner ℝ (N z) u < 0}, hU, fun T hT _ => ?_⟩
+      have ht : A T = ∅ := eq_empty_of_forall_notMem fun y hy =>
+        (hp y hy.1).not_gt (hT hy.2)
+      rw [max_eq_right (le_of_not_ge h), mul_zero] at hb
+      simpa only [F, ht, setIntegral_empty] using mul_nonneg hb.le
+        (measureReal_nonneg (μ := surface u) (s := T))
+    rw [max_eq_left h] at hb
     obtain ⟨t, ht, ht'⟩ := bigger_than_one
       (f := fun t : ℝ => (W x + (t - 1)) * (a + (t - 1))) (by fun_prop) (b := b)
       (by simpa only [a, sub_self, add_zero] using hb)
@@ -2681,7 +2541,7 @@ lemma weighted_projection {N : E → E} (hu : ‖u‖ = 1)
     have hc : W x < c := lt_add_of_pos_right _ (sub_pos.mpr ht)
     have hc' : 0 < c := (hw0 x hx).trans_lt hc
     have hk : a < k := lt_add_of_pos_right _ (sub_pos.mpr ht)
-    obtain ⟨U, hU, hloc⟩ := upper_patch hu (hn x hx) (hp x hx) (hf x hx) hk
+    obtain ⟨U, hU, hloc⟩ := upper_patch hu (hn x hx) h (hf x hx) hk
     have hw' : ∀ᶠ y in 𝓝[s] x, W y < c := (hw x hx).eventually (gt_mem_nhds hc)
     refine ⟨U ∩ {y | W y < c}, inter_mem hU hw', ?_⟩
     intro T hT hTs
@@ -2716,16 +2576,10 @@ lemma compact_zero_of_body (hφ : Continuous φ) (hk : IsCompact {x | φ x ≤ 0
     IsCompact (φ ⁻¹' {0}) :=
   hk.of_isClosed_subset (isClosed_singleton.preimage hφ) fun _ hx => le_of_eq hx
 
-lemma regular_surface (hu : ‖u‖ = 1) (hφ : ContDiff ℝ ∞ φ) (hk : IsCompact {x | φ x ≤ 0}) :
-    MapsTo (Envelope.topPoint φ u) (Envelope.regular φ u)
-      ((φ ⁻¹' {0}) ∩ {x | freeRay φ x u}) :=
-  fun y hy => ⟨Envelope.topPoint_zero hu hφ.continuous hk hy.1,
-    fun _ ht => (Envelope.above_top hu hk y ht).le⟩
-
 lemma regular_mass (hu : ‖u‖ = 1) (hφ : ContDiff ℝ ∞ φ)
     (hr : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0) (hk : IsCompact {x | φ x ≤ 0})
     (hm : surface u (φ ⁻¹' {0}) ≠ ⊤) :
-    (shadow u).real (Envelope.regular φ u) = (shadow u).real (proj u '' {x | φ x < 0}) := by
+    (shadow u).real (proj u '' {x | φ x < 0}) ≤ (shadow u).real (Envelope.regular φ u) := by
   let T := (φ ⁻¹' {0}) ∩ {x | fderiv ℝ φ x u = 0}
   let R := Envelope.regular φ u
   have hsub : T ⊆ φ ⁻¹' {0} := inter_subset_left
@@ -2750,12 +2604,9 @@ lemma regular_mass (hu : ‖u‖ = 1) (hφ : ContDiff ℝ ∞ φ)
     · exact Or.inr ⟨Envelope.topPoint φ u y, ⟨Envelope.topPoint_zero hu hφ.continuous hk hy',
         h.symm⟩, Envelope.pr_add y _⟩
     · exact Or.inl ⟨hy', h⟩
-  have hf := finite_shadow (u := u) (hk.isBounded.subset
-    (show {x | φ x < 0} ⊆ {x | φ x ≤ 0} from fun x hx =>
-      show φ x ≤ 0 from (show φ x < 0 from hx).le))
-  have hR := Envelope.regular_subset hu hφ hk
-  refine le_antisymm (measureReal_mono hR hf) ?_
-  have hfin := measure_union_ne_top (measure_ne_top_of_subset hR hf)
+  have hfin := measure_union_ne_top
+    (measure_ne_top_of_subset (show R ⊆ Envelope.extent φ u from fun _ h => h.1)
+      (Envelope.compact_extent hk u).measure_lt_top.ne)
     (finite_shadow (u := u) htk.isBounded)
   exact (measureReal_mono hc hfin).trans ((measureReal_union_le _ _).trans
     (add_le_of_nonpos_right ht0))
@@ -2767,36 +2618,21 @@ lemma weighted_exit (w : Dir E) (hφ : ContDiff ℝ ∞ φ)
     (∫ y in Envelope.regular φ (w : E), W (Envelope.topPoint φ (w : E) y)
       ∂shadow (w : E)) ≤ ∫ x in φ ⁻¹' {0}, W x * rayWeight φ x w ∂surface (w : E) := by
   let u := (w : E)
-  let s := (φ ⁻¹' {0}) ∩ {x | freeRay φ x u}
   have hu : ‖u‖ = 1 := dir_unit w
-  have hs : s ⊆ φ ⁻¹' {0} := inter_subset_left
-  have hc : IsClosed {x | freeRay φ x u} := freeRay_closed hφ.continuous continuous_id continuous_const
-  have hks : IsCompact s := (compact_zero_of_body hφ.continuous hk).inter_right hc
-  have hp (x) (hx : x ∈ s) : 0 ≤ inner ℝ (normal φ x) u := by
-    rw [normal_inner]
-    exact mul_nonneg (inv_pos.mpr (grad_pos (hr x hx.1))).le (freeRay_derivative hφ hx.1 hx.2)
-  have hl := weighted_projection hu hks (measure_ne_top_of_subset hs hm)
-    ((normal_continuousOn hφ hr).mono hs) (fun x hx => normal_unit (hr x hx.1)) hp
-    (fun x hx => (zero_flat hφ (hr x hx.1)).mono hs)
+  have hz (y) (hy : y ∈ Envelope.regular φ u) := Envelope.topPoint_zero hu hφ.continuous hk hy.1
+  exact weighted_projection hu (compact_zero_of_body hφ.continuous hk) hm
+    (normal_continuousOn hφ hr) (fun x hx => normal_unit (hr x hx))
+    (fun y hy => (normal_pos (hr _ (hz y hy)) hy.2).le)
+    (fun x hx => zero_flat hφ (hr x hx))
     (Envelope.regular_open hu hφ hk).measurableSet
     (fun _ hy => (Envelope.regular_limit hu hφ hk hy).2.continuousWithinAt)
-    (regular_surface hu hφ hk) (fun y _ => Envelope.pr_add y _)
-    (hw.mono hs) (fun x hx => hw0 x hx.1)
-  refine hl.trans_eq ?_
-  have he (x : E) : W x * rayWeight φ x w = {x | freeRay φ x u}.indicator
-      (fun x => W x * cosPos (normal φ x) w) x := by
-    by_cases h : freeRay φ x (w : E) <;> simp [rayWeight, Set.indicator, u, h]
-  simp_rw [he]
-  rw [setIntegral_indicator hc.measurableSet]
-  exact setIntegral_congr_fun hks.measurableSet fun x hx =>
-    congrArg (W x * ·) (max_eq_left (hp x hx)).symm
+    (fun y hy => hz y hy) (fun y _ => Envelope.pr_add y _) hw hw0
 
 end WeightedProjection
 
 section MeanProjection
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E]
+variable [MeasurableSpace E] [BorelSpace E]
 
 def secondRatio (A : Set E) (u : Dir E) : ℝ :=
   average (directions (screen (u : E))) (projectionRatio (proj (u : E) '' A))
@@ -2808,17 +2644,15 @@ def goodSections (φ : E → ℝ) (u : E) : Prop :=
 lemma direction_mass (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E] :
     0 < (directions E).real univ := by
-  letI : NeZero (directions E) := ⟨Measure.toSphere_ne_zero volume⟩
+  let : NeZero (directions E) := ⟨Measure.toSphere_ne_zero volume⟩
   exact measureReal_univ_pos
 
 lemma direction_avg_nonneg (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Nontrivial E]
     (A : Set E) : 0 ≤ average (directions E) (projectionRatio A) := by
-  have h := measure_smul_average (directions E) (projectionRatio A)
-  rw [smul_eq_mul] at h
-  apply nonneg_of_mul_nonneg_right _ (direction_mass E)
-  rw [h]
-  exact integral_nonneg fun _ => div_nonneg measureReal_nonneg measureReal_nonneg
+  rw [average_eq, smul_eq_mul]
+  exact mul_nonneg (inv_nonneg.mpr measureReal_nonneg)
+    (integral_nonneg fun _ => div_nonneg measureReal_nonneg measureReal_nonneg)
 
 lemma shadow_scale (u : E) (f : screen u → ℝ) (A : Set (screen u)) :
     (∫ x in A, f x ∂shadow u) =
@@ -2876,7 +2710,7 @@ lemma curvature_projection (d : ℕ) (w : Dir (Ambient n)) (hd : dimP (w : Ambie
   let D := proj u '' A
   let ρ := directions (screen u)
   have hu : ‖u‖ = 1 := dir_unit w
-  letI : Nontrivial (screen u) := Module.nontrivial_of_finrank_eq_succ hd
+  let : Nontrivial (screen u) := Module.nontrivial_of_finrank_eq_succ hd
   have hi := sectionDensity_integrable d hu hd hφ hr hk
   have hlow : (∫ h, ballMass (screen u) * projectionRatio D h ∂ρ) ≤
       ∫ h, ∫ y, sectionDensity d φ u h y ∂volume ∂ρ := by
@@ -2904,7 +2738,7 @@ lemma shifted_continuous (hφ : ContDiff ℝ ∞ φ) (hr : ∀ x, φ x = 0 → f
 lemma shifted_shadow (d : ℕ) (w : Dir (Ambient n)) (hd : dimP (w : Ambient n) = d + 1)
     (hφ : ContDiff ℝ ∞ φ) (hr : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0)
     (hk : IsCompact {x | φ x ≤ 0}) (hgood : goodSections φ (w : Ambient n))
-    (hm : surface (w : Ambient n) (φ ⁻¹' {0}) ≠ ⊤) (c : ℝ) :
+    (hm : surface (w : Ambient n) (φ ⁻¹' {0}) ≠ ⊤) {c : ℝ} (hc : 0 ≤ c) :
     let u := (w : Ambient n)
     let A := {x | φ x < 0}
     (shadow u).real (Metric.ball 0 1) * (secondRatio A w + c * projectionRatio A w) ≤
@@ -2926,9 +2760,10 @@ lemma shifted_shadow (d : ℕ) (w : Dir (Ambient n)) (hd : dimP (w : Ambient n) 
   have hi' : IntegrableOn (fun _ => c) R (shadow u) := integrableOn_const hR
   have ho : IsOpen A := isOpen_lt hφ.continuous continuous_const
   unfold shifted
-  rw [integral_add hi hi', setIntegral_const, smul_eq_mul, regular_mass hu hφ hr hk hm,
+  rw [integral_add hi hi', setIntegral_const, smul_eq_mul,
     mul_add, mul_left_comm _ c, ratio_shadow ho w, mul_comm c]
-  exact add_le_add (curvature_projection d w hd hφ hr hk hgood) le_rfl
+  exact add_le_add (curvature_projection d w hd hφ hr hk hgood)
+    (mul_le_mul_of_nonneg_right (regular_mass hu hφ hr hk hm) hc)
 
 lemma shifted_flux (d : ℕ) (w : Dir (Ambient n)) (hd : dimP (w : Ambient n) = d + 1)
     (hφ : ContDiff ℝ ∞ φ) (hr : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0)
@@ -2941,74 +2776,43 @@ lemma shifted_flux (d : ℕ) (w : Dir (Ambient n)) (hd : dimP (w : Ambient n) = 
       ∫ x in φ ⁻¹' {0}, shifted φ m c x * rayWeight φ x w ∂μH[m] := by
   intro A
   subst m
-  letI : Nontrivial (screen (w : Ambient n)) := Module.nontrivial_of_finrank_eq_succ hd
+  let : Nontrivial (screen (w : Ambient n)) := Module.nontrivial_of_finrank_eq_succ hd
   have hB : 0 ≤ secondRatio A w := direction_avg_nonneg (screen (w : Ambient n)) _
   have hP : 0 ≤ projectionRatio A w := div_nonneg measureReal_nonneg measureReal_nonneg
   exact (mul_le_mul_of_nonneg_right (sphere_calibration (dir_unit w) hm')
     (add_nonneg hB (mul_nonneg hc hP))).trans
-    ((shifted_shadow d w hd hφ hr hk hgood hm c).trans
+    ((shifted_shadow d w hd hφ hr hk hgood hm hc).trans
       (weighted_exit w hφ hr hk hm (shifted_continuous hφ hr _ c) hw0))
 
 end MeanProjection
 
 section OuterIntegration
 
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {φ W : E → ℝ}
+variable [MeasurableSpace E] [BorelSpace E] {φ W : E → ℝ}
 
-def weightedRay (φ W : E → ℝ) (x : E) (u : Dir E) : ℝ := W x * rayWeight φ x u
-
-lemma ray_upper (v : Dir E) (hφ : Continuous φ) {x : E} (hr : fderiv ℝ φ x ≠ 0) :
-    (∫ u, rayWeight φ x u ∂directions E) ≤ cosMass (v : E) := by
-  rw [rayWeight_mass hφ, ← cosMass_eq ((normal_unit hr).trans (dir_unit v).symm)]
-  exact setIntegral_le_integral (dir_integrable (cosPos_cont _))
-    (ae_of_all _ fun _ => le_max_right _ _)
 
 lemma weighted_avg_le {m : ℝ} (v : Dir E)
     (hφ : ContDiff ℝ ∞ φ) (hr : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0)
     (hk : IsCompact (φ ⁻¹' {0})) (hm : μH[m] (φ ⁻¹' {0}) ≠ ⊤)
     (hs : μH[m] (Metric.sphere (0 : E) 1) ≠ ⊤)
-    (hw : ContinuousOn W (φ ⁻¹' {0})) (hw0 : ∀ x, φ x = 0 → 0 ≤ W x)
+    (hw : ContinuousOn W (φ ⁻¹' {0}))
     {F : Dir E → ℝ} (hi : Integrable F (directions E))
     (hl : ∀ᵐ u ∂directions E, sphereFlux m u * F u ≤
       ∫ x in φ ⁻¹' {0}, W x * rayWeight φ x u ∂μH[m]) :
     (μH[m] : Measure E).real (Metric.sphere (0 : E) 1) * average (directions E) F ≤
       ∫ x in φ ⁻¹' {0}, W x ∂μH[m] := by
-  let Z := φ ⁻¹' {0}
-  let μ := (μH[m] : Measure E).restrict Z
-  let ρ := directions E
-  haveI : IsFiniteMeasure μ := ⟨by
-    rw [show μ = (μH[m] : Measure E).restrict Z from rfl, Measure.restrict_apply_univ]
-    exact hm.lt_top⟩
-  have hW : Integrable W μ :=
-    hw.integrableOn_of_subset_isCompact hk hk.measurableSet Subset.rfl hm
-  obtain ⟨C,hC⟩ := hk.exists_bound_of_continuousOn hw
-  have hI : Integrable (Function.uncurry (weightedRay φ W)) (μ.prod ρ) := by
-    refine (rayWeight_integrable hφ hr hk hm).bdd_mul (c := C)
-      (hW.comp_fst ρ).aestronglyMeasurable ?_
-    filter_upwards [(Measure.quasiMeasurePreserving_fst (ν := ρ)).ae
-      (self_mem_ae_restrict (μ := μH[m]) hk.measurableSet)] with z hz using hC _ hz
-  have hlow : sphereFlux m v * (∫ u, F u ∂ρ) ≤
-      ∫ u, ∫ x, weightedRay φ W x u ∂μ ∂ρ := by
-    rw [← integral_const_mul]
-    refine integral_mono_ae (hi.const_mul _) hI.integral_prod_right ?_
-    filter_upwards [hl] with u h
+  obtain ⟨hint, he⟩ := cosine_average v hk hm (normal_continuousOn hφ hr)
+    (fun _ hx => normal_unit (hr _ hx)) hw
+  have h := integral_mono_ae (hi.const_mul (sphereFlux m v)) hint (by
+    filter_upwards [hl] with u hu
+    change sphereFlux m v * F u ≤ _
     rw [sphereFlux_eq m v u]
-    exact h
-  have hup : (∫ x, ∫ u, weightedRay φ W x u ∂ρ ∂μ) ≤
-      (∫ x, W x ∂μ) * cosMass (v : E) := by
-    rw [← integral_mul_const]
-    refine integral_mono_ae hI.integral_prod_left (hW.mul_const _) ?_
-    filter_upwards [self_mem_ae_restrict (μ := μH[m]) hk.measurableSet] with x hx
-    change (∫ u, W x * rayWeight φ x u ∂ρ) ≤ W x * cosMass (v : E)
-    rw [integral_const_mul]
-    exact mul_le_mul_of_nonneg_left (ray_upper v hφ.continuous (hr x hx)) (hw0 x hx)
-  rw [integral_integral_swap hI] at hup
-  have havg := measure_smul_average ρ F
-  rw [smul_eq_mul] at havg
+    exact hu)
+  rw [integral_const_mul, he] at h
   apply le_of_mul_le_mul_right _ (cosMass_pos (dir_unit v))
-  rw [mul_right_comm, ← sphere_balance m v hs, mul_comm _ (sphereFlux m v), mul_assoc, havg]
-  exact hlow.trans hup
+  rw [mul_right_comm, ← sphere_balance m v hs, mul_comm _ (sphereFlux m v),
+    mul_assoc, ← smul_eq_mul ((directions E).real univ), measure_smul_average]
+  exact h
 
 end OuterIntegration
 
@@ -3022,7 +2826,7 @@ def ShadowBound : Prop :=
       1 + c ≤ average (directions (Ambient n)) F ∧
       ∀ᵐ u ∂directions (Ambient n), F u ≤ secondRatio A u + c * projectionRatio A u
 
-
+end
 -- Reuse the local contact, surface finiteness and scalar supporting-line
 -- arguments of the filed R2 by @Qwert-ly. The statement is by @deepqntm.
 -- The section method is due to @yxchen-leo.
@@ -3172,7 +2976,7 @@ lemma tangent_curvature_lower [CompleteSpace E] {φ : E → ℝ} {x v : E} {r : 
   have hu : 2 * b * fderiv ℝ φ x d ≤ ‖v‖ ^ 2 / r * ‖gradient φ x‖ := by
     refine (mul_le_mul_of_nonneg_left hub (by positivity : 0 ≤ 2 * b)).trans_eq ?_
     unfold b
-    field_simp <;> ring
+    field_simp
   rw [le_div_iff₀ (norm_pos_iff.mpr (regular_gradient hreg))]
   unfold F at hlim
   linarith only [hlim, hu]
@@ -3183,102 +2987,57 @@ section Trace
 
 variable {n : ℕ}
 
--- The projected coordinate vectors need not be linearly independent.
--- Contracting a bilinear form against them removes exactly one normal term.
-lemma frame_trace {g : EuclideanSpace ℝ (Fin n)} (hg : g ≠ 0)
-    (B : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
-    let e := EuclideanSpace.basisFun (Fin n) ℝ
-    let p := fun i : Fin n => e i - (g i / ‖g‖ ^ 2) • g
-    (∑ i, B (p i) (p i)) = (∑ i, B (e i) (e i)) - B g g / ‖g‖ ^ 2 := by
-  intro e p
-  have he : ∑ i, g i • e i = g := e.sum_repr g
-  have hne : ‖g‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.mpr hg)
-  have hp : ∑ i, g i • p i = 0 := by
-    calc
-      _ = (∑ i, g i • e i) - (∑ i, g i ^ 2 / ‖g‖ ^ 2) • g := by
-        rw [Finset.sum_smul, ← Finset.sum_sub_distrib]
-        refine Finset.sum_congr rfl fun i _ => ?_
-        dsimp only [p]
-        rw [smul_sub, smul_smul, ← mul_div_assoc, ← pow_two]
-      _ = 0 := by
-        rw [he, ← Finset.sum_div, ← EuclideanSpace.real_norm_sq_eq, div_self hne,
-          one_smul, sub_self]
-  have act (L : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) (i : Fin n) :
-      L (p i) = L (e i) - g i * L g / ‖g‖ ^ 2 := by
-    dsimp only [p]
-    rw [map_sub, map_smul, smul_eq_mul, div_mul_eq_mul_div]
-  have contract (L : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ)
-      (v : Fin n → EuclideanSpace ℝ (Fin n)) :
-      (∑ i, g i * L (v i) / ‖g‖ ^ 2) = L (∑ i, g i • v i) / ‖g‖ ^ 2 := by
-    rw [map_sum, Finset.sum_div]
-    simp only [map_smul, smul_eq_mul]
-  calc
-    _ = (∑ i, B (e i) (e i)) - (∑ i, g i * B.flip g (e i) / ‖g‖ ^ 2) -
-        (∑ i, g i * B g (p i) / ‖g‖ ^ 2) := by
-      rw [← Finset.sum_sub_distrib, ← Finset.sum_sub_distrib]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      calc
-        _ = B (e i) (p i) - g i * B g (p i) / ‖g‖ ^ 2 := act (B.flip (p i)) i
-        _ = _ := congrArg (fun a => a - g i * B g (p i) / ‖g‖ ^ 2) (act (B (e i)) i)
-    _ = _ := by
-      rw [contract (B.flip g) e, contract (B g) p, he, hp, map_zero, zero_div,
-        sub_zero, ContinuousLinearMap.flip_apply]
-
-lemma trace_curvature {φ : EuclideanSpace ℝ (Fin n) → ℝ}
-    {x : EuclideanSpace ℝ (Fin n)} (h : fderiv ℝ φ x ≠ 0) :
-    let e := EuclideanSpace.basisFun (Fin n) ℝ
-    let p := fun i : Fin n => e i - (gradient φ x i / ‖gradient φ x‖ ^ 2) • gradient φ x
-    (∑ i, fderiv ℝ (fderiv ℝ φ) x (p i) (p i)) / ‖gradient φ x‖ =
-      meanCurvature φ x := by
-  intro e p
-  let B := fderiv ℝ (fderiv ℝ φ) x
-  have ht : (∑ i, B (p i) (p i)) =
-      (∑ i, B (e i) (e i)) - B (gradient φ x) (gradient φ x) / ‖gradient φ x‖ ^ 2 :=
-    frame_trace (regular_gradient h) B
-  have hg := norm_ne_zero_iff.mpr (regular_gradient h)
-  change (∑ i, B (p i) (p i)) / ‖gradient φ x‖ = _
-  rw [ht]
-  unfold meanCurvature
-  simp only [B, e, EuclideanSpace.basisFun_apply]
-  field_simp <;> ring
-
--- An unconditional consequence, useful even without any projection inequality.
-lemma shifted_curvature_nonneg {φ : EuclideanSpace ℝ (Fin n) → ℝ}
-    {x : EuclideanSpace ℝ (Fin n)} {r : ℝ} (hφ : ContDiff ℝ ∞ φ)
+-- Average the pointwise tangent inequality on the normal screen.
+-- The angular trace formula already computes exactly this contraction.
+lemma shifted_curvature_nonneg {φ : Ambient n → ℝ} (hn : 2 ≤ n)
+    {x : Ambient n} {r : ℝ} (hφ : ContDiff ℝ ∞ φ)
     (hx : φ x = 0) (hreg : fderiv ℝ φ x ≠ 0) (hr : 0 < r)
     (hball : ∃ c, dist c x = r ∧ ∀ y ∈ Metric.ball c r, 0 ≤ φ y) :
-    0 ≤ meanCurvature φ x + ((n : ℝ) - 1) / r := by
-  let g := gradient φ x
-  let e := EuclideanSpace.basisFun (Fin n) ℝ
-  let p := fun i : Fin n => e i - (g i / ‖g‖ ^ 2) • g
-  have hg : g ≠ 0 := regular_gradient hreg
-  have hne : ‖g‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.mpr hg)
-  have htan (i : Fin n) : fderiv ℝ φ x (p i) = 0 := by
-    rw [← inner_gradient_left]
-    change inner ℝ g (e i - (g i / ‖g‖ ^ 2) • g) = 0
-    rw [inner_sub_right, real_inner_smul_right, real_inner_self_eq_norm_sq,
-      div_mul_cancel₀ _ hne]
-    exact sub_eq_zero.mpr (EuclideanSpace.inner_basisFun_real (Fin n) g i)
-  have hnorm : (∑ i, ‖p i‖ ^ 2) = (n : ℝ) - 1 := by
-    have ht : (∑ i, inner ℝ (p i) (p i)) =
-        (∑ i, inner ℝ (e i) (e i)) - inner ℝ g g / ‖g‖ ^ 2 :=
-      frame_trace hg (innerSL ℝ)
-    simpa only [real_inner_self_eq_norm_sq, e.orthonormal.norm_eq_one, one_pow,
-      Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one,
-      div_self hne] using ht
-  have hsum : (∑ i : Fin n, -(‖p i‖ ^ 2 / r)) ≤
-      ∑ i : Fin n, fderiv ℝ (fderiv ℝ φ) x (p i) (p i) / ‖gradient φ x‖ :=
-    Finset.sum_le_sum fun i _ => tangent_curvature_lower hφ hx hreg hr hball (htan i)
-  have ht : (∑ i, fderiv ℝ (fderiv ℝ φ) x (p i) (p i)) / ‖gradient φ x‖ =
-      meanCurvature φ x := trace_curvature hreg
-  rw [Finset.sum_neg_distrib, ← Finset.sum_div, ← Finset.sum_div, hnorm, ht] at hsum
-  linarith only [hsum]
-
+    0 ≤ shifted φ ((n : ℝ) - 1) r⁻¹ x := by
+  let g := normal φ x
+  let T := screen g
+  let B := fderiv ℝ (fderiv ℝ φ) x
+  have hg : ‖g‖ = 1 := normal_unit hreg
+  have hd : dimP g + 1 = n := (dimP_add_one hg).trans finrank_euclideanSpace_fin
+  have hm : (dimP g : ℝ) = n - (1:ℝ) := eq_sub_of_add_eq (by exact_mod_cast hd)
+  let : Nontrivial T := Module.nontrivial_of_finrank_eq_succ
+    (show dimP g = (n-2)+1 by omega)
+  let F := fun v : Dir T => B (v : T) (v : T) / ‖gradient φ x‖
+  have hF : Continuous F := by
+    have h : Continuous (fun v : Dir T => ((v : T) : Ambient n)) :=
+      continuous_subtype_val.comp continuous_subtype_val
+    exact ((B.continuous.comp h).clm_apply h).div_const _
+  have ht : (∫ v, F v ∂directions T) =
+      (directions T).real univ * (meanCurvature φ x / ((n:ℝ) - 1)) := by
+    have h := quadratic_trace (EuclideanSpace.basisFun (Fin n) ℝ) B hg
+    simp only [Angular.quadratic, dir_unit, one_pow, div_one] at h
+    unfold F
+    rw [integral_div, h, hm]
+    have hpos : 0 < (n:ℝ) - 1 := sub_pos.mpr (by exact_mod_cast (by omega : 1 < n))
+    have hg' := (grad_pos hreg).ne'
+    simp only [T, g, normal, meanCurvature, B, EuclideanSpace.basisFun_apply, map_smul,
+      _root_.smul_apply, smul_eq_mul]
+    field_simp
+  apply nonneg_of_mul_nonneg_right _ (direction_mass T)
+  rw [shifted, mul_add, ← ht, ← smul_eq_mul, ← integral_const, ← integral_add
+    (dir_integrable hF) (integrable_const _)]
+  apply integral_nonneg
+  intro v
+  have he : inner ℝ g ((v : T) : Ambient n) = 0 :=
+    Submodule.mem_orthogonal_singleton_iff_inner_right.mp (v : T).property
+  rw [show g = normal φ x from rfl, normal_inner] at he
+  have hv := (mul_eq_zero.mp he).resolve_left (inv_ne_zero (grad_pos hreg).ne')
+  have hl := tangent_curvature_lower hφ hx hreg hr hball hv
+  have hv' : ‖((v : T) : Ambient n)‖ = 1 := dir_unit v
+  rw [hv', one_pow, one_div] at hl
+  change 0 ≤ B (v : T) (v : T) / ‖gradient φ x‖ + r⁻¹
+  unfold B
+  linarith only [hl]
 end Trace
 
 section Surface
 
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 lemma compact_level {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ)
@@ -3296,81 +3055,25 @@ lemma compact_level {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ)
     exact (not_frequently.mp hn).mono fun y hy => le_of_not_gt hy
   exact hreg x hx hm.fderiv_eq_zero
 
-lemma large_projection {g z : E} (hg : g ≠ 0)
-    (h : |inner ℝ g z| ≤ ‖g‖ / 2 * ‖z‖) :
-    ‖z‖ ≤ 2 * ‖(ℝ ∙ g)ᗮ.orthogonalProjectionOnto z‖ := by
-  have hp := norm_pos_iff.mpr hg
-  have hc : ‖(ℝ ∙ g).starProjection z‖ ≤ ‖z‖ / 2 := by
-    rw [Submodule.starProjection_singleton ℝ, norm_smul, Real.norm_eq_abs]
-    change |inner ℝ g z / ‖g‖ ^ 2| * ‖g‖ ≤ ‖z‖ / 2
-    rw [abs_div, abs_of_nonneg (sq_nonneg ‖g‖)]
-    calc
-      _ = |inner ℝ g z| / ‖g‖ := by field_simp <;> ring
-      _ ≤ _ := (div_le_iff₀ hp).mpr (by linarith only [h])
-  change ‖z‖ ≤ 2 * ‖(ℝ ∙ g)ᗮ.starProjection z‖
-  rw [Submodule.starProjection_orthogonal_val]
-  linarith only [hc, norm_sub_norm_le z ((ℝ ∙ g).starProjection z)]
-
-lemma finite_projected_patch (K : Submodule ℝ E) {s : Set E}
-    (hs : Bornology.IsBounded s)
-    (h : ∀ y ∈ s, ∀ z ∈ s, ‖y - z‖ ≤ 2 * ‖K.orthogonalProjectionOnto (y - z)‖) :
-    μH[(Module.finrank ℝ K : ℝ)] s < ⊤ := by
-  let P : s → K := fun y => K.orthogonalProjectionOnto (y : E)
-  have hP : AntilipschitzWith 2 P := by
-    apply AntilipschitzWith.of_le_mul_dist
-    intro y z
-    change dist (y : E) (z : E) ≤ ((2 : ℝ≥0) : ℝ) *
-      dist (K.orthogonalProjectionOnto (y : E)) (K.orthogonalProjectionOnto (z : E))
-    rw [dist_eq_norm_sub, dist_eq_norm_sub, ← map_sub K.orthogonalProjectionOnto]
-    simpa using h y y.property z z.property
-  have hd : 0 ≤ (Module.finrank ℝ K : ℝ) := Nat.cast_nonneg _
-  have he := (isometry_subtype_coe (s := s)).hausdorffMeasure_image (Or.inl hd) Set.univ
-  rw [Set.image_univ, Subtype.range_coe] at he
-  rw [he]
-  refine (hP.le_hausdorffMeasure_image hd Set.univ).trans_lt
-    (ENNReal.mul_lt_top ?_ ?_)
-  · rw [ENNReal.rpow_natCast]
-    exact ENNReal.pow_lt_top ENNReal.coe_lt_top
-  · have hsub : P '' Set.univ ⊆ K.orthogonalProjectionOnto '' s := by
-      rintro _ ⟨y, _, rfl⟩
-      exact ⟨y, y.property, rfl⟩
-    exact (measure_mono hsub).trans_lt
-      (K.lipschitzWith_orthogonalProjectionOnto.isBounded_image hs).measure_lt_top
-
-lemma hyperplane_dimension {u : E} (hu : u ≠ 0) :
-    Module.finrank ℝ (ℝ ∙ u)ᗮ + 1 = Module.finrank ℝ E := by
-  have h := (ℝ ∙ u).finrank_add_finrank_orthogonal
-  rw [finrank_span_singleton hu, add_comm] at h
-  exact h
-
--- Use the strong derivative on a whole neighborhood, so the chord estimate is
--- uniform over all pairs of points in the patch.
+-- Use the same inverse area bound with the projection taken along the normal.
 lemma finite_level {φ : E → ℝ} (hφ : ContDiff ℝ ∞ φ)
     (hreg : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0) (hk : IsCompact (φ ⁻¹' {0})) :
     μH[(Module.finrank ℝ E : ℝ) - 1] (φ ⁻¹' {0}) < ⊤ := by
   apply hk.measure_lt_top_of_nhdsWithin
   intro x hx
-  have hg := regular_gradient (hreg x hx)
-  let c : ℝ≥0 := ⟨‖gradient φ x‖ / 2, by positivity⟩
-  have hc : 0 < c := show (0 : ℝ) < ‖gradient φ x‖ / 2 from
-    half_pos (norm_pos_iff.mpr hg)
-  have hd : HasStrictFDerivAt φ (fderiv ℝ φ x) x := hφ.hasStrictFDerivAt (by simp)
-  obtain ⟨U, hU, happrox⟩ := hd.approximates_deriv_on_nhds (Or.inr hc)
-  refine ⟨(φ ⁻¹' {0}) ∩ U, inter_mem_nhdsWithin _ hU, ?_⟩
-  have ed : (Module.finrank ℝ E : ℝ) - 1 =
-      (Module.finrank ℝ (ℝ ∙ gradient φ x)ᗮ : ℝ) := by
-    rw [← hyperplane_dimension hg, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
-  rw [ed]
-  refine finite_projected_patch (ℝ ∙ gradient φ x)ᗮ
-    (hk.isBounded.subset Set.inter_subset_left) ?_
-  rintro y ⟨hy, hyU⟩ z ⟨hz, hzU⟩
-  change φ y = 0 at hy
-  change φ z = 0 at hz
-  apply large_projection hg
-  rw [inner_gradient_left]
-  have hh := happrox y hyU z hzU
-  rw [hy, hz, sub_zero, zero_sub, norm_neg, Real.norm_eq_abs] at hh
-  exact hh
+  let u := normal φ x
+  have hu : ‖u‖ = 1 := normal_unit (hreg x hx)
+  obtain ⟨U, hU, h⟩ := zero_flat hφ (hreg x hx) (1/2) (by norm_num)
+  refine ⟨U ∩ (φ ⁻¹' {0}), inter_mem hU self_mem_nhdsWithin, ?_⟩
+  rw [← dimP_add_one hu, Nat.cast_add, Nat.cast_one, add_sub_cancel_right]
+  refine (le_lift_image (u := u) (g := u) (by norm_num : (0:ℝ) ≤ 2)
+    (hk.isBounded.subset inter_subset_right) ?_).1
+  intro y hy z hz
+  rw [graphLift_proj hu (by rw [real_inner_self_eq_norm_sq, hu, one_pow])]
+  have he := norm_sub_norm_le (y - z) (inner ℝ u (y - z) • u)
+  rw [norm_smul, Real.norm_eq_abs, hu, mul_one] at he
+  have hh : |inner ℝ u (y - z)| ≤ 1 / 2 * ‖y - z‖ := h _ hy.1 _ hz.1
+  linarith only [he, hh]
 
 end Surface
 section Averages
@@ -3386,72 +3089,10 @@ lemma inverse_support {x : ℝ} (hx : 0 < x) (j : ℕ) :
   have h' := mul_le_mul_of_nonneg_left (reciprocal_support hx) (by positivity : 0 ≤ (j : ℝ))
   linarith only [h, h']
 
-variable {α : Type*} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ] [NeZero μ]
-
-lemma average_support {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ)
-    {a b : ℝ} (h : ∀ x, a + b ≤ a * f x + b * g x) :
-    a + b ≤ a * average μ f + b * average μ g := by
-  have hint := integral_mono (μ := μ) (integrable_const (a + b))
-    ((hf.const_mul a).fun_add (hg.const_mul b)) h
-  rw [integral_const, integral_add (hf.const_mul a) (hg.const_mul b),
-    integral_const_mul, integral_const_mul, smul_eq_mul] at hint
-  refine le_of_mul_le_mul_left ?_ (measureReal_univ_pos (μ := μ))
-  rw [mul_add (μ.real Set.univ) (a * _) (b * _),
-    mul_left_comm (μ.real Set.univ) a, mul_left_comm (μ.real Set.univ) b]
-  have hf' := measure_smul_average μ f
-  have hg' := measure_smul_average μ g
-  rw [smul_eq_mul] at hf' hg'
-  rw [hf', hg']
-  exact hint
-
-lemma average_of_inverse_bound {f g : α → ℝ} (hf : Integrable f μ) (hg : Integrable g μ)
-    {a b : ℝ} (ha : 0 < a) (hb : 0 ≤ b) (hm : average μ g ≤ 1)
-    (h : ∀ x, a + b ≤ a * f x + b * g x) :
-    1 ≤ average μ f := by
-  refine le_of_mul_le_mul_left ?_ ha
-  linarith only [average_support hf hg h, mul_le_mul_of_nonneg_left hm hb]
-
 end Averages
-
-section Shadows
-
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {A : Set E}
-
-lemma unit_volume_positive (E : Type) [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-    [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
-    0 < volume.real (Metric.ball (0 : E) 1) :=
-  ENNReal.toReal_pos (Metric.measure_ball_pos volume (0 : E) zero_lt_one).ne'
-    measure_ball_ne_top
-
-lemma image_open (K : Submodule ℝ E) (ho : IsOpen A) :
-    IsOpen (K.orthogonalProjectionOnto '' A) := by
-  have hs : Function.Surjective K.orthogonalProjectionOnto :=
-    fun y => ⟨(y : E), Submodule.orthogonalProjectionOnto_mem_subspace_eq_self y⟩
-  exact K.orthogonalProjectionOnto.isOpenMap hs A ho
-
-lemma projection_positive (ho : IsOpen A) (hb : Bornology.IsBounded A)
-    (ha : A.Nonempty) (K : Submodule ℝ E) :
-    0 < volume.real (K.orthogonalProjectionOnto '' A) / volume.real (Metric.ball (0 : K) 1) :=
-  div_pos (ENNReal.toReal_pos ((image_open K ho).measure_pos volume (ha.image _)).ne'
-    (K.lipschitzWith_orthogonalProjectionOnto.isBounded_image hb).measure_lt_top.ne)
-    (unit_volume_positive K)
-
-end Shadows
 end Baseline
 
 section Conditional
-
-lemma lower_average {α : Type} [MeasurableSpace α] {μ : Measure α} [IsFiniteMeasure μ]
-    {P Q : α → ℝ} (hP : Integrable P μ) (hQ : Integrable Q μ)
-    (hp : 1 ≤ average μ P) (hq : 1 ≤ average μ Q) {c : ℝ} (hc : 0 ≤ c) :
-    1 + c ≤ average μ (fun x => Q x + c * P x) := by
-  have he : average μ (fun x => Q x + c * P x) = average μ Q + c * average μ P := by
-    rw [average_eq, average_eq, average_eq, integral_add hQ (hP.const_mul c), integral_const_mul,
-      smul_eq_mul, smul_eq_mul, smul_eq_mul]
-    ring
-  rw [he]
-  exact add_le_add hq (by simpa only [mul_one] using mul_le_mul_of_nonneg_left hp hc)
 
 lemma average_curvature_bound (hs : ShadowBound) {n : ℕ} (hn : 2 ≤ n)
     {φ : Ambient n → ℝ} (hφ : ContDiff ℝ ∞ φ) (hr : ∀ x, φ x = 0 → fderiv ℝ φ x ≠ 0)
@@ -3472,7 +3113,7 @@ lemma average_curvature_bound (hs : ShadowBound) {n : ℕ} (hn : 2 ≤ n)
     rw [measureReal_def, hS, ENNReal.toReal_top, zero_mul]
     exact integral_nonneg_of_ae ((ae_restrict_iff' hk.measurableSet).mpr
       (ae_of_all _ fun x hx => hw0 x hx))
-  letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
+  let : Nontrivial E := Module.nontrivial_of_finrank_eq_succ
     (show Module.finrank ℝ E = (n - 1) + 1 by
       rw [finrank_euclideanSpace_fin, Nat.sub_add_cancel (by omega : 1 ≤ n)])
   obtain ⟨v, hv'⟩ := (NormedSpace.sphere_nonempty (x := (0 : E)) (r := 1)).mpr zero_le_one
@@ -3483,7 +3124,7 @@ lemma average_curvature_bound (hs : ShadowBound) {n : ℕ} (hn : 2 ≤ n)
     exact (Metric.measure_ball_pos volume (0 : E) zero_lt_one).ne'
   obtain ⟨F, hi, hl, hF⟩ := hs n hn _ ho hb ha hv c hc
   refine (mul_le_mul_of_nonneg_left hl measureReal_nonneg).trans
-    (weighted_avg_le ⟨v, hv'⟩ hφ hr hk hfin hS (shifted_continuous hφ hr m c) hw0 hi ?_)
+    (weighted_avg_le ⟨v, hv'⟩ hφ hr hk hfin hS (shifted_continuous hφ hr m c) hi ?_)
   have hf : μH[(Module.finrank ℝ E : ℝ) - 1] Z ≠ ⊤ := by
     rw [finrank_euclideanSpace_fin]
     exact hfin
@@ -3515,10 +3156,8 @@ theorem from_shadows (hs : ShadowBound) (n : ℕ) (hn : 2 ≤ n) (r : ℝ) (hr :
   have hm : 0 < m := sub_pos.mpr (by exact_mod_cast (by omega : 1 < n))
   have he (x : Ambient n) : m * shifted φ m r⁻¹ x = meanCurvature φ x + m / r := by
     rw [shifted, mul_add, mul_div_cancel₀ _ hm.ne', div_eq_mul_inv]
-  have hw (x) (hx : φ x = 0) : 0 ≤ shifted φ m r⁻¹ x := by
-    apply nonneg_of_mul_nonneg_right _ hm
-    rw [he]
-    exact Baseline.shifted_curvature_nonneg hφ hx (hreg x hx) hr (hball x hx)
+  have hw (x) (hx : φ x = 0) : 0 ≤ shifted φ m r⁻¹ x :=
+    Baseline.shifted_curvature_nonneg hn hφ hx (hreg x hx) hr (hball x hx)
   have hi := average_curvature_bound hs hn hφ hreg hb hv (inv_pos.mpr hr).le hw
   have h := mul_le_mul_of_nonneg_left hi hm.le
   rw [← integral_const_mul] at h
@@ -3529,21 +3168,17 @@ theorem from_shadows (hs : ShadowBound) (n : ℕ) (hn : 2 ≤ n) (r : ℝ) (hr :
   · exact integral_congr_ae (ae_of_all _ he)
 
 end Conditional
-end
-end OMA.Mo221591
 
 
 -- Compact transport for the shadow comparison. The contact potentials
 -- minimize the usual dual cost for the pairing of two Euclidean vectors.
-namespace OMA.Mo221591.Transport
-
-open MeasureTheory Filter Topology Set
-open scoped NNReal ENNReal BoundedContinuousFunction
-
-noncomputable section
-
 variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {K T : Set E} {f g : E → ℝ}
+
+namespace Transport
+
+open scoped BoundedContinuousFunction
+
+variable {K T : Set E} {f g : E → ℝ}
 
 def dual (K : Set E) (f : E → ℝ) (p : E) : ℝ :=
   sSup ((fun x => inner ℝ p x - f x) '' K)
@@ -3628,12 +3263,7 @@ def candidates (C : ℝ≥0) (o : T) : Set (T →ᵇ ℝ) :=
   {g | LipschitzWith C g} ∩ {g | g o = 0}
 
 lemma candidates_nonempty (C : ℝ≥0) (o : T) : (candidates C o).Nonempty := by
-  refine ⟨0, ?_, rfl⟩
-  apply LipschitzWith.of_dist_le_mul
-  intro x y
-  change dist (0 : ℝ) 0 ≤ _
-  rw [dist_self]
-  positivity
+  exact ⟨0,LipschitzWith.const' (0 : ℝ),rfl⟩
 
 lemma candidates_closed (C : ℝ≥0) (o : T) : IsClosed (candidates C o) := by
   have hc : Continuous (fun g : T →ᵇ ℝ => (g : T → ℝ)) :=
@@ -3646,7 +3276,7 @@ lemma candidates_closed (C : ℝ≥0) (o : T) : IsClosed (candidates C o) := by
 
 lemma candidates_compact (ht : IsCompact T) (C : ℝ≥0) (o : T) :
     IsCompact (candidates C o) := by
-  haveI : CompactSpace (↥T) := isCompact_iff_compactSpace.mp ht
+  have : CompactSpace (↥T) := isCompact_iff_compactSpace.mp ht
   refine BoundedContinuousFunction.arzela_ascoli₂ (Metric.closedBall 0 (C * Metric.diam T))
     (isCompact_closedBall _ _) (candidates C o) (candidates_closed C o) ?_ ?_
   · intro g y hg
@@ -3732,7 +3362,7 @@ lemma dominates (hk : IsCompact K) (hn : K.Nonempty) (ht : IsCompact T) (o : T)
     {l m : E → ℝ} (hl : Integrable l μ) (hm : Integrable m ν)
     (hlo : BddBelow (l '' K)) (h : Feasible K T l m) :
     ∃ b ∈ candidates C o, objective μ ν b ≤ cost μ ν l m := by
-  haveI : CompactSpace (↥T) := isCompact_iff_compactSpace.mp ht
+  have : CompactSpace (↥T) := isCompact_iff_compactSpace.mp ht
   let G := dual K l
   let t := G o
   have hG : LipschitzWith C G := dual_lipschitz hk hn hlo hC
@@ -3854,32 +3484,24 @@ lemma mass_open {S U : Set E} (h : Optimal K T μ ν f g)
   have hg := supported_integrable hν ht h.gc.continuousOn
   have ha : Integrable a μ := (integrable_const _).indicator hs.measurableSet
   have hb : Integrable b ν := (integrable_const _).indicator ho.measurableSet
+  have ha' (x) : a x ≤ ε := Set.indicator_le_self' (fun _ _ => hε.le) x
+  have hb' (y) : 0 ≤ b y := Set.indicator_nonneg (fun _ _ => hε.le) y
   have hlo : BddBelow ((fun x => f x - a x) '' K) := by
     obtain ⟨c, hc⟩ := hk.bddBelow_image h.fc.continuousOn
     refine ⟨c - ε, ?_⟩
     rintro _ ⟨x, hx, rfl⟩
-    refine sub_le_sub (hc (mem_image_of_mem _ hx)) ?_
-    by_cases hxs : x ∈ S
-    · exact (indicator_of_mem hxs (fun _ => ε)).le
-    · exact (indicator_of_notMem hxs (fun _ => ε)).trans_le hε.le
+    exact sub_le_sub (hc (mem_image_of_mem _ hx)) (ha' x)
   have hv : Feasible K T (fun x => f x - a x) (fun y => g y + b y) := by
     intro x hx y hy
     change inner ℝ x y ≤ f x - a x + (g y + b y)
     have hxy := h.feasible x hx y hy
+    by_cases hyu : y ∈ U
+    · rw [show b y = ε from indicator_of_mem hyu _]
+      linarith only [hxy, ha' x]
     by_cases hxs : x ∈ S
-    · by_cases hyu : y ∈ U
-      · rw [show a x = ε from indicator_of_mem hxs _,
-          show b y = ε from indicator_of_mem hyu _]
-        linarith only [hxy]
-      · rw [show a x = ε from indicator_of_mem hxs _,
-          show b y = 0 from indicator_of_notMem hyu _]
-        linarith only [hgap x hxs y hy hyu]
-    · rw [show a x = 0 from indicator_of_notMem hxs _, sub_zero]
-      have hby : 0 ≤ b y := by
-        by_cases hyu : y ∈ U
-        · exact hε.le.trans_eq (indicator_of_mem hyu (fun _ => ε)).symm
-        · exact (indicator_of_notMem hyu (fun _ => ε)).symm.le
-      linarith only [hxy, hby]
+    · linarith only [hgap x hxs y hy hyu, ha' x, hb' y]
+    rw [show a x = 0 from indicator_of_notMem hxs _]
+    linarith only [hxy, hb' y]
   have hh := h.minimal (fun x => f x - a x) (fun y => g y + b y)
     (hf.sub ha) (hg.add hb) hlo hv
   have he : (∫ x, a x ∂μ) = μ.real S * ε := integral_indicator_const ε hs.measurableSet
@@ -4282,7 +3904,7 @@ lemma X_change (hm : MeasurableSet S) (hs : S ⊆ d.regX) :
   simpa only [jX, setIntegral_const, smul_eq_mul, mul_one] using he.symm
 
 lemma X_int (hm : MeasurableSet S) (hs : S ⊆ d.regX)
-    (hf : volume (d.X '' S) ≠ ∞) : IntegrableOn d.jX S := by
+    (hf : volume (d.X '' S) ≠ ⊤) : IntegrableOn d.jX S := by
   have hi := (integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hm
     (f := d.X) (f' := d.DX) (fun z hz => (hs hz).1.hasFDerivAt.hasFDerivWithinAt)
     (d.injX.mono hs) (fun _ => (1 : ℝ))).mp (integrableOn_const hf)
@@ -4292,13 +3914,13 @@ lemma X_int (hm : MeasurableSet S) (hs : S ⊆ d.regX)
 lemma Y_change (hm : MeasurableSet S) (hs : S ⊆ d.regY) (b : E → ℝ) :
     (∫ z in S, d.jY z * b (d.Y z)) = ∫ y in d.Y '' S, b y :=
   (integral_image_eq_integral_abs_det_fderiv_smul volume hm
-    (f := d.Y) (f' := d.DY) (fun z hz => (hs hz).1.hasFDerivAt.hasFDerivWithinAt)
+    (f := d.Y) (f' := d.DY) (fun _ hz => (hs hz).1.hasFDerivAt.hasFDerivWithinAt)
     (d.injY.mono hs) b).symm
 
 lemma Y_int (hm : MeasurableSet S) (hs : S ⊆ d.regY)
     {b : E → ℝ} (hb : Continuous b) : IntegrableOn (fun z => d.jY z * b (d.Y z)) S :=
   (integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hm
-    (f := d.Y) (f' := d.DY) (fun z hz => (hs hz).1.hasFDerivAt.hasFDerivWithinAt)
+    (f := d.Y) (f' := d.DY) (fun _ hz => (hs hz).1.hasFDerivAt.hasFDerivWithinAt)
     (d.injY.mono hs) b).mp ((hb.continuousOn.integrableOn_compact d.compact).mono_set
       (d.Y_image_subset S))
 
@@ -4354,11 +3976,11 @@ lemma compare (hw : Continuous W) (hp : ∀ p, 0 ≤ W p)
   have he : (weighted d.target W).real (d.Y '' S) = ∫ p in d.Y '' S, W p := by
     simpa only [setIntegral_const, smul_eq_mul, mul_one] using
       weighted_set hw hp (d.Y_image_measurable hm hy) (d.Y_image_subset S) (fun _ => (1 : ℝ))
-  haveI := weighted_finite d.compact hw
+  have := weighted_finite d.compact hw
   rw [d.X_change hm (hr.trans inter_subset_left), d.Y_change hm hy, ← he]
   exact ENNReal.toReal_mono (measure_ne_top _ _) (h.bound S hr hm)
 
-lemma jX_int (ha : MeasurableSet A) (hf : volume A ≠ ∞) : IntegrableOn d.jX (d.both A) :=
+lemma jX_int (ha : MeasurableSet A) (hf : volume A ≠ ⊤) : IntegrableOn d.jX (d.both A) :=
   d.X_int (d.both_measurable ha) (fun _ hz => hz.1.1)
     (measure_ne_top_of_subset (d.X_image_subset inter_subset_left) hf)
 
@@ -4370,14 +3992,14 @@ lemma jX_total (ha : MeasurableSet A) (h : d.Plan A (weighted d.target W)) :
 lemma jY_total (ha : MeasurableSet A) (hw : Continuous W) (hp : ∀ p, 0 ≤ W p)
     (h : d.Plan A (weighted d.target W)) (he : weighted d.target W univ = volume A) (b : E → ℝ) :
     (∫ z in d.both A, d.jY z * (W (d.Y z) * b (d.Y z))) = ∫ p in d.target, W p * b p := by
-  haveI := weighted_finite d.compact hw
+  have := weighted_finite d.compact hw
   have hm := d.both_measurable ha
   rw [d.Y_change hm inter_subset_right (fun p => W p * b p),
     ← weighted_set hw hp (d.Y_image_measurable hm inter_subset_right) (d.Y_image_subset _) b,
     setIntegral_congr_set (d.Y_full ha h (weighted_ac _ _) he), setIntegral_univ,
     weighted_integral _ hw hp]
 
-lemma density_eq (ha : MeasurableSet A) (hf : volume A ≠ ∞)
+lemma density_eq (ha : MeasurableSet A) (hf : volume A ≠ ⊤)
     (hw : Continuous W) (hp : ∀ p, 0 ≤ W p)
     (h : d.Plan A (weighted d.target W)) (he : weighted d.target W univ = volume A) :
     d.jX =ᵐ[volume.restrict (d.both A)] (fun z => d.jY z * W (d.Y z)) := by
@@ -4395,7 +4017,7 @@ lemma density_eq (ha : MeasurableSet A) (hf : volume A ≠ ∞)
   rw [d.jX_total ha h, ht, ← weighted_mass d.target hw hp, measureReal_def,
     measureReal_def, he]
 
-lemma pull (ha : MeasurableSet A) (hf : volume A ≠ ∞)
+lemma pull (ha : MeasurableSet A) (hf : volume A ≠ ⊤)
     (hw : Continuous W) (hp : ∀ p, 0 ≤ W p)
     (h : d.Plan A (weighted d.target W)) (he : weighted d.target W univ = volume A) (b : E → ℝ) :
     (∫ z in d.both A, d.jX z * b (d.Y z)) = ∫ p in d.target, W p * b p := by
@@ -4418,11 +4040,11 @@ theorem transfer (ha : MeasurableSet A) (hb : Bornology.IsBounded A) (hn : A.Non
     (ht : IsCompact T) (hT : T.Nonempty) (hc : Convex ℝ T)
     (hw : Continuous W) (hp : ∀ p, 0 ≤ W p) (he : (∫ p in T, W p) = volume.real A) :
     ∃ d : Potential E, Transfer d A T W := by
-  have hf : volume A ≠ ∞ := hb.measure_lt_top.ne
-  haveI : IsFiniteMeasure (volume.restrict A) := ⟨by
+  have hf : volume A ≠ ⊤ := hb.measure_lt_top.ne
+  have : IsFiniteMeasure (volume.restrict A) := ⟨by
     rw [Measure.restrict_apply_univ]
     exact hf.lt_top⟩
-  haveI := weighted_finite ht hw
+  have := weighted_finite ht hw
   have hν := weighted_supported ht.measurableSet W
   have hμ : ∀ᵐ x ∂volume.restrict A, x ∈ closure A :=
     (ae_restrict_mem ha).mono fun _ hx => subset_closure hx
@@ -4440,19 +4062,12 @@ theorem transfer (ha : MeasurableSet A) (hb : Bornology.IsBounded A) (hn : A.Non
 
 end Density
 
-end
-
-end OMA.Mo221591.Transport
+end Transport
 
 -- Calculus and angular integration for the comparison of shadows.
-namespace OMA.Mo221591.Calibration
+namespace Calibration
 
-open MeasureTheory Filter Topology Set Transport
-open scoped NNReal ENNReal
-
-noncomputable section
-
-variable {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+open Transport
 
 section Linear
 
@@ -4464,62 +4079,33 @@ lemma update_apply (v : E) (l : E →L[ℝ] ℝ) (x : E) :
 
 lemma det_update (v : E) (l : E →L[ℝ] ℝ) : (update v l).det = 1 + l v := by
   let b := Module.finBasis ℝ E
-  let a := fun i => b.repr v i
-  let c := fun i => l (b i)
-  have ht : c ⬝ᵥ a = l v := by
-    conv_rhs => rw [← b.sum_repr v, map_sum]
-    rw [dotProduct]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [map_smul, smul_eq_mul, mul_comm]
-  have hm : LinearMap.toMatrix b b (update v l : E →ₗ[ℝ] E) =
-      1 + Matrix.vecMulVec a c := by
-    rw [← LinearMap.toMatrix_id b]
-    ext i j
-    rw [LinearMap.toMatrix_apply, Matrix.add_apply, LinearMap.toMatrix_apply,
-      Matrix.vecMulVec_apply, ContinuousLinearMap.coe_coe, update_apply,
-      map_add, map_smul, Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul,
-      LinearMap.id_apply, mul_comm]
-  change LinearMap.det (update v l : E →ₗ[ℝ] E) = _
-  rw [← LinearMap.det_toMatrix b, hm, Matrix.vecMulVec_eq Unit,
-    Matrix.det_one_add_replicateCol_mul_replicateRow, ht]
+  change LinearMap.det (LinearMap.id + l.toLinearMap.smulRight v) = _
+  rw [← LinearMap.det_toMatrix b,map_add,LinearMap.toMatrix_id,LinearMap.toMatrix_smulRight,
+    Matrix.vecMulVec_eq Unit,Matrix.det_one_add_replicateCol_mul_replicateRow]
+  congr 1
+  conv_rhs => rw [← b.sum_repr v,map_sum]
+  rw [dotProduct]
+  exact Finset.sum_congr rfl fun i _ => by rw [map_smul,smul_eq_mul,mul_comm]; rfl
 
 lemma det_comp (F G : E →L[ℝ] E) : (F.comp G).det = F.det * G.det :=
   LinearMap.det_comp (F : E →ₗ[ℝ] E) (G : E →ₗ[ℝ] E)
 
 -- A factor of a real positive operator, with its Euclidean volume factor.
+open scoped MatrixOrder in
 lemma positive_factor {H : E →ₗ[ℝ] E} (hp : H.IsPositive) :
     ∃ L : E →ₗ[ℝ] E, L.normDet ^ 2 = H.det ∧
       ∀ v, ‖L v‖ ^ 2 = inner ℝ v (H v) := by
-  let b := hp.isSymmetric.eigenvectorBasis rfl
-  let c := hp.isSymmetric.eigenvalues rfl
-  let L : E →ₗ[ℝ] E := b.toBasis.constr ℝ (fun i => Real.sqrt (c i) • b i)
-  have hl : ∀ i, L (b i) = Real.sqrt (c i) • b i :=
-    fun i => b.toBasis.constr_basis ℝ _ i
-  have hl' : L.adjoint = L := by
-    apply b.toBasis.ext
-    intro i
-    apply InnerProductSpace.ext_inner_left_basis b.toBasis
-    intro j
-    rw [LinearMap.adjoint_inner_right, OrthonormalBasis.coe_toBasis,
-      hl, hl, real_inner_smul_left, real_inner_smul_right, orthonormal_iff_ite.mp b.orthonormal]
-    split_ifs with he
-    · rw [he]
-    · simp
-  have hh : L.comp L = H := by
-    apply b.toBasis.ext
-    intro i
-    have he : H (b i) = c i • b i := hp.isSymmetric.apply_eigenvectorBasis rfl i
-    have hc : 0 ≤ c i := hp.nonneg_eigenvalues rfl i
-    rw [LinearMap.comp_apply, OrthonormalBasis.coe_toBasis, hl, map_smul, hl,
-      smul_smul, Real.mul_self_sqrt hc, he]
-  refine ⟨L, ?_, ?_⟩
-  · rw [LinearMap.normDet_eq_abs_det, sq_abs, sq, ← LinearMap.det_comp, hh]
-  · intro v
-    rw [← hh, LinearMap.comp_apply, ← real_inner_self_eq_norm_sq]
-    exact (LinearMap.adjoint_inner_right L v (L v)).symm.trans
-      (by rw [hl'])
-
+  let b := stdOrthonormalBasis ℝ E
+  obtain ⟨A,h⟩ := CStarAlgebra.nonneg_iff_eq_star_mul_self.mp
+    ((LinearMap.posSemidef_toMatrix_iff b).mpr hp).nonneg
+  let L := A.toLin b.toBasis b.toBasis
+  have he := congrArg (Matrix.toLin b.toBasis b.toBasis) h
+  rw [Matrix.toLin_toMatrix,Matrix.star_eq_conjTranspose,
+    Matrix.toLin_mul _ b.toBasis,Matrix.toLin_conjTranspose] at he
+  rw [he]
+  refine ⟨L, L.normDet_sq, fun v => ?_⟩
+  rw [← real_inner_self_eq_norm_sq]
+  exact (LinearMap.adjoint_inner_right L v (L v)).symm
 end Linear
 
 def height (t : ℝ) : ℝ := Real.sqrt (1 + t ^ 2)
@@ -4634,7 +4220,7 @@ lemma radial_same (n : ℕ) (s R : ℝ) (u v : Dir E) :
   refine Eq.trans ?_ hi
   apply integral_congr_ae
   filter_upwards with p
-  change weight n s p * spoke n p u = weight n s (e p) * spoke n (e p) v
+
   unfold weight spoke
   rw [← he, e.inner_map_map, e.norm_map]
 
@@ -4736,7 +4322,7 @@ lemma radial_mass [Nontrivial E] {n : ℕ} (he : Module.finrank ℝ E = n)
     setIntegral_indicator measurableSet_Iic, Ioi_inter_Iic, radial_interval hn hr] at hi
   rw [hi, ballMass, nsmul_eq_mul, smul_eq_mul]
   have h : (n : ℝ) ≠ 0 := by positivity
-  field_simp <;> ring
+  field_simp
 
 lemma compression_limit : Tendsto compression atTop (𝓝 1) := by
   have hc : Continuous (fun t : ℝ => 1 / height t) :=
@@ -4748,10 +4334,10 @@ lemma compression_limit : Tendsto compression atTop (𝓝 1) := by
   filter_upwards [eventually_gt_atTop (0 : ℝ)] with t ht
   apply (sq_eq_sq₀ (one_div_pos.mpr (height_pos _)).le (compression_pos ht).le).mp
   rw [compression, div_pow, div_pow, height_sq, height_sq, one_pow, inv_pow]
-  field_simp <;> ring
+  field_simp; ring
 
 lemma weight_mass [Nontrivial E] {n : ℕ} (he : Module.finrank ℝ E = n)
-    {R a : ℝ} (hr : 0 < R) (ha : 0 < a) :
+    {R a : ℝ} (hr : 0 < R) (_ha : 0 < a) :
     (∫ p in Metric.closedBall (0 : E) R, weight n (a * compression R) p) =
       ballMass E / a ^ n := by
   unfold weight
@@ -4848,7 +4434,7 @@ lemma mix_det (d : Potential E) (u : Dir E) {z : E} (hx : z ∈ d.regX) (hy : z 
   let l := (innerSL ℝ (u : E)).comp (H - ContinuousLinearMap.id ℝ E)
   have hm : Dmix d u z = (update (u : E) l).comp (d.DX z) := by
     rw [Dmix, (mix_diff d u hx hy).fderiv, ← he]
-    ext x <;> rfl
+    ext x; rfl
   have hl : 1 + l (u : E) = inner ℝ (u : E) (H (u : E)) := by
     change 1 + inner ℝ (u : E) (H (u : E) - (u : E)) = _
     rw [inner_sub_right, real_inner_self_eq_norm_sq, dir_unit, one_pow]
@@ -4872,7 +4458,7 @@ lemma mix_factor (d : Potential E) {z : E} (hx : z ∈ d.regX) (hy : z ∈ d.reg
     norm_num at this
   refine ⟨L, hpos, hd, fun u => ?_⟩
   have hL' : ‖L (u : E)‖ ^ 2 = inner ℝ (u : E) (H (u : E)) := hl _
-  rw [mix_det d u hx hy he, abs_mul, ← hL', abs_of_nonneg (sq_nonneg ‖L (u : E)‖)] <;> rfl
+  rw [mix_det d u hx hy he, abs_mul, ← hL', abs_of_nonneg (sq_nonneg ‖L (u : E)‖)]; rfl
 
 def flux (n : ℕ) (d : Potential E) (u : Dir E) (z : E) :=
   |(Dmix d u z).det| * beta n (inner ℝ (u : E) (d.Y z))
@@ -4917,7 +4503,7 @@ lemma cylinder_pre (A : Set E) (u : Dir E) (I : Set ℝ) :
   ext p
   change (Slicing.π₀ (u : E) (Slicing.assemble (u : E) p) ∈ proj (u : E) '' A ∧
     inner ℝ (u : E) (Slicing.assemble (u : E) p) ∈ I) ↔ _
-  rw [Slicing.proj_assemble, axial] <;> rfl
+  rw [Slicing.proj_assemble, axial]; rfl
 
 lemma cylinder_volume (A : Set E) (u : Dir E) (I : Set ℝ) :
     volume (cylinder A u I) = volume (proj (u : E) '' A) * volume I := by
@@ -4938,7 +4524,7 @@ lemma shadow_bdd (hb : Bornology.IsBounded A) (u : Dir E) :
 
 lemma cylinder_int (hb : Bornology.IsBounded A) (u : Dir E) (n : ℕ) (R : ℝ) :
     IntegrableOn (fun x => beta n (inner ℝ (u : E) x)) (cylinder A u (Icc (-R) R)) := by
-  have hf : volume (cylinder A u (Icc (-R) R)) ≠ ∞ := by
+  have hf : volume (cylinder A u (Icc (-R) R)) ≠ ⊤ := by
     rw [cylinder_volume]
     exact ENNReal.mul_ne_top (shadow_bdd hb u).measure_lt_top.ne isCompact_Icc.measure_lt_top.ne
   apply Measure.integrableOn_of_bounded (M := 1) hf
@@ -5029,7 +4615,7 @@ lemma cylinders_open (ho : IsOpen A) :
   have he : {p : Dir E × E | p.2 ∈ cylinder A p.1 (Ioo (-1) 1)} =
       (⋃ t, V t) ∩ (fun p : Dir E × E => inner ℝ (p.1 : E) p.2) ⁻¹' Ioo (-1) 1 := by
     ext p
-    simp only [mem_setOf_eq, cylinder, projected_mem, mem_inter_iff, mem_iUnion,
+    simp only [mem_ofPred_eq, cylinder, projected_mem, mem_inter_iff, mem_iUnion,
       mem_preimage, V]
   rw [he]
   exact (isOpen_iUnion hv).inter (isOpen_Ioo.preimage hc)
@@ -5057,7 +4643,7 @@ lemma ratio_ball (u : Dir E) (z : screen (u : E)) {r : ℝ} (hr : 0 < r) :
     volume.real (Metric.ball z r) =
       r ^ (Module.finrank ℝ E - 1) * ballMass (screen (u : E)) := by
   rw [measureReal_def, Measure.addHaar_ball_of_pos volume _ hr, ENNReal.toReal_mul,
-    ENNReal.toReal_ofReal (pow_nonneg hr.le _), ← dimP_add_one (dir_unit u), Nat.add_sub_cancel] <;> rfl
+    ENNReal.toReal_ofReal (pow_nonneg hr.le _), ← dimP_add_one (dir_unit u), Nat.add_sub_cancel]; rfl
 
 lemma ratio_upper (hb : Bornology.IsBounded A) : ∃ C : ℝ, ∀ u, projectionRatio A u ≤ C := by
   obtain ⟨R, hR, he⟩ := hb.exists_pos_norm_lt
@@ -5154,14 +4740,14 @@ lemma scalar {n : ℕ} (hn : 2 ≤ n) {s P l b D : ℝ}
   have hr : Real.sqrt (s * P) ^ 2 = s * P := Real.sq_sqrt (mul_pos hs hp).le
   have h2 : t ^ 2 * (b ^ 2 * (1 / l ^ (n + 2))) = s * (P / l ^ n) := by
     rw [pow_add l n 2, show t ^ 2 = s * P * l ^ 2 / b ^ 2 by unfold t; rw [div_pow, mul_pow, hr]]
-    field_simp <;> ring
+    field_simp
   have hD : Real.sqrt (s * P) ^ n * P = D := by
     apply (sq_eq_sq₀ (by positivity) hd.le).mp
     rw [mul_pow, ← pow_mul, mul_comm n, pow_mul, hr, mul_pow, he, pow_add, mul_assoc]
   have hN : t ^ n * (P / l ^ n) = D / b ^ n := by
     rw [show t ^ n = Real.sqrt (s * P) ^ n * l ^ n / b ^ n by unfold t; rw [div_pow, mul_pow],
       ← hD]
-    field_simp <;> ring
+    field_simp
   exact scalar_core hn hs (div_pos hp (pow_pos hl _)) (by positivity) ht.le h2 hN q
 
 end Arithmetic
@@ -5226,7 +4812,7 @@ lemma remainder_total [Nontrivial E] (he : Module.finrank ℝ E = n) (s c : ℝ)
   rw [integral_mul_const, integral_const_mul,
     integral_add (a.const_mul ((n : ℝ) - 2)) (b.const_mul 2),
     integral_const_mul, integral_const_mul, spoke_total he, kernel_total he hl]
-  field_simp <;> ring
+  field_simp; ring
 
 lemma angular_estimate [Nontrivial E] (hn : 2 ≤ n) (he : Module.finrank ℝ E = n) (hs : 0 < s)
     {z : E} (hz : z ∈ d.both A)
@@ -5369,7 +4955,7 @@ lemma ordinary [Nontrivial E] (hn : 2 ≤ n) (he : Module.finrank ℝ E = n)
     (ho : IsOpen A) (hb : Bornology.IsBounded A) (ha : A.Nonempty)
     {a : ℝ} (hp : 0 < a) (hv : ballMass E / a ^ n = volume.real A) :
     a * volume.real A ≤ ballMass E * average (directions E) (projectionRatio A) := by
-  letI : NeZero (directions E) := ⟨Measure.toSphere_ne_zero volume⟩
+  let : NeZero (directions E) := ⟨Measure.toSphere_ne_zero volume⟩
   have hi : Integrable (fun u => (1 : ℝ) ^ 2 * projectionRatio A u) (directions E) := by
     simpa only [one_pow, one_mul] using ratio_int ho hb
   have hh := comparison hn he ho hb ha hp hv (q := fun _ => (1 : ℝ))
@@ -5382,8 +4968,8 @@ lemma inverse [Nontrivial E] (hn : 2 ≤ n) (he : Module.finrank ℝ E = n)
     (hv : volume.real A = ballMass E) :
     average (directions E) (fun u => 1 / projectionRatio A u) ≤ 1 := by
   let q := fun u => 1 / projectionRatio A u
-  have hp (u : Dir E) : 0 < projectionRatio A u :=
-    Baseline.projection_positive ho hb ha (screen (u : E))
+  obtain ⟨c,hc,hl⟩ := ratio_lower ho hb ha
+  have hp (u : Dir E) : 0 < projectionRatio A u := hc.trans_le (hl u)
   have h0 : ∀ u, 0 ≤ q u := fun u => (one_div_pos.mpr (hp u)).le
   have hi : Integrable q (directions E) := inverse_int ho hb ha
   have hm : Measurable q := measurable_const.div (projection_measurable ho)
@@ -5403,7 +4989,7 @@ lemma support (he : Module.finrank ℝ E = k + 1) (ho : IsOpen A)
     (hb : Bornology.IsBounded A) (ha : A.Nonempty) :
     (k : ℝ) + 1 + k ≤ ((k : ℝ) + 1) * average (directions E) (projectionRatio A) +
       k * (1 / (volume.real A / ballMass E)) := by
-  letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ he
+  let : Nontrivial E := Module.nontrivial_of_finrank_eq_succ he
   by_cases hk : k = 0
   · subst k
     obtain ⟨u, hu⟩ := exists_le_average (Measure.toSphere_ne_zero volume) (ratio_int ho hb)
@@ -5426,7 +5012,7 @@ lemma support (he : Module.finrank ℝ E = k + 1) (ho : IsOpen A)
     have hh := ordinary hn he ho hb ha hp hv
     refine le_trans (le_of_eq ?_) hh
     rw [← hv, pow_succ a k, inv_pow]
-    field_simp <;> ring
+    field_simp
   have h1 : 1 + ((k : ℝ) + 1) * (a - 1) ≤ 1 / (volume.real A / ballMass E) := by
     rw [one_div_div, ← hx, ← Nat.cast_succ]
     exact one_add_mul_sub_le_pow (by linarith only [hp]) _
@@ -5440,9 +5026,9 @@ theorem shadows : ShadowBound := by
   let k := n - 2
   have he : Module.finrank ℝ E = k + 2 := by
     rw [finrank_euclideanSpace_fin, Nat.sub_add_cancel hn]
-  letI : Nontrivial E := Module.nontrivial_of_finrank_eq_succ he
+  let : Nontrivial E := Module.nontrivial_of_finrank_eq_succ he
   let ρ := directions E
-  letI : NeZero ρ := ⟨Measure.toSphere_ne_zero (volume : Measure E)⟩
+  let : NeZero ρ := ⟨Measure.toSphere_ne_zero (volume : Measure E)⟩
   let P := projectionRatio A
   let I := fun u => 1 / P u
   let D := (k : ℝ) + 1
@@ -5461,11 +5047,13 @@ theorem shadows : ShadowBound := by
     exact le_of_mul_le_mul_left ((mul_one _).le.trans h) (ballMass_pos E)
   have hi : average ρ I ≤ 1 := inverse (by omega : 2 ≤ k + 2) he ho hb ha hV
   have hq : 1 ≤ average ρ Q := by
-    apply Baseline.average_of_inverse_bound hQ hI hd (Nat.cast_nonneg k) hi
-    intro u
-    simp only [Q, mul_div_cancel₀ _ hd.ne', sub_add_cancel, le_refl]
-  refine ⟨fun u => Q u + c * P u, hQ.fun_add (hP.const_mul c),
-    lower_average hP hQ hm hq hc, Eventually.of_forall fun u => ?_⟩
+    dsimp only [Q]
+    rw [average_eq',integral_div, integral_sub (integrable_const _) (hI.to_average.const_mul _),
+      integral_const_mul,← average_eq',← average_eq',average_const,le_div_iff₀ hd]
+    linarith only [mul_le_mul_of_nonneg_left hi (Nat.cast_nonneg k)]
+  refine ⟨fun u => Q u + c * P u,hQ.fun_add (hP.const_mul c),?_,Eventually.of_forall fun u => ?_⟩
+  · rw [average_eq',integral_add hQ.to_average (hP.to_average.const_mul _),integral_const_mul]
+    exact add_le_add hq ((mul_one c).symm.le.trans (mul_le_mul_of_nonneg_left hm hc))
   apply add_le_add _ le_rfl
   have hk : dimP (u : E) = k + 1 := Nat.add_right_cancel ((dimP_add_one (dir_unit u)).trans he)
   have hh : D + k ≤ D * secondRatio A u + k * I u :=
@@ -5476,9 +5064,9 @@ theorem shadows : ShadowBound := by
 
 end Consequences
 
+end Calibration
 end
-
-end OMA.Mo221591.Calibration
+end OMA.Mo221591
 
 theorem OMA.solution : type_of% @OMA.S_mo_221591.main :=
   OMA.Mo221591.from_shadows OMA.Mo221591.Calibration.shadows

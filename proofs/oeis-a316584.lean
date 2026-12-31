@@ -26,7 +26,7 @@ lemma smul_pow (N : Matrix (Fin 2) (Fin 2) (ZMod p)) (t : ZMod p) (h : N * N = t
 lemma nil_of_pow (N : Matrix (Fin 2) (Fin 2) (ZMod p)) (h : N ^ p = 0) : N * N = 0 := by
   have hdet : N.det = 0 := by
     have : N.det ^ p = 0 := by rw [← det_pow, h, det_zero]
-    exact pow_eq_zero_iff (hp.out.ne_zero) |>.mp this
+    simp_all
   rw [det_fin_two] at hdet
   have hsq : N * N = (N 0 0 + N 1 1) • N := by
     rw [sq_eq, hdet, zero_smul, sub_zero]
@@ -107,21 +107,7 @@ lemma nil_entries (N : Matrix (Fin 2) (Fin 2) (ZMod p)) (h : N * N = 0) :
   set b := N 0 1
   set c := N 1 0
   set d := N 1 1
-  have had : a + d = 0 := by
-    by_contra hne
-    have hb : b = 0 := by
-      have : b * (a + d) = 0 := by rw [← e01]; ring
-      exact (mul_eq_zero.mp this).resolve_right hne
-    have hc : c = 0 := by
-      have : c * (a + d) = 0 := by rw [← e10]; ring
-      exact (mul_eq_zero.mp this).resolve_right hne
-    have ha : a = 0 := by
-      rw [hb, zero_mul, add_zero] at e00
-      exact mul_self_eq_zero.mp e00
-    have hd : d = 0 := by
-      rw [hb, mul_zero, zero_add] at e11
-      exact mul_self_eq_zero.mp e11
-    exact hne (by rw [ha, hd, add_zero])
+  have had : a + d = 0 := by grind
   exact ⟨by linear_combination had, e00⟩
 
 /-- Square-zero matrices correspond to pairs (b, s). -/
@@ -143,7 +129,7 @@ noncomputable def equivPair :
     · rw [if_pos hb, if_pos hb]
       have ha : N 0 0 = 0 := by
         rw [hb, zero_mul, add_zero] at hrel
-        exact mul_self_eq_zero.mp hrel
+        grind
       ext i j
       fin_cases i <;> fin_cases j <;> simp [ha, hb, hd]
     · rw [if_neg hb, if_neg hb]

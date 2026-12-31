@@ -10,8 +10,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a309878.main := by
     | zero => simp [b]
     | succ n ih =>
       rw [b, ih, pow_succ]
-      push_cast
-      linear_combination ((n:ℂ)+2) * I_sq
+      grind [I_sq]
   constructor
   · intro n hn
     obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
@@ -20,4 +19,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a309878.main := by
   · intro n
     rw [a, re_eq_add_conj, h]
     simp [sub_eq_add_neg, conj_ofNat]
-    linear_combination (-(n : ℂ)) * I_sq
+    grind [I_sq]

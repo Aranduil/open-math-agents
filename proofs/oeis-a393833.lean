@@ -14,4 +14,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a393833.main := fun n hn => by
     List.map_congr_left fun d hd => by
       obtain ⟨j, _, rfl⟩ := (Nat.mem_properDivisors_prime_pow hp _).mp ((Finset.mem_sort _).mp hd)
       simpa [Nat.ModEq] using hc.pow j
-  rw [hr, List.map_const', List.reverse_replicate]
+  simp_all

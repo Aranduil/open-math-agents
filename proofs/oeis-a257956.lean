@@ -80,14 +80,14 @@ lemma child_iff (k x : ℕ) :
         exact Or.inl ⟨1, ⟨le_refl 1, by rw [d_one]; omega⟩, rfl⟩
       · obtain ⟨z, rfl⟩ : ∃ z, y = z+1 := ⟨y-1, by omega⟩
         rw [show 2*(z+1) = 2*z+2 by ring, d_dbl z (by omega)] at hd
-        exact Or.inr ⟨z, ⟨by omega, by omega⟩, by ring⟩
+        grind
     · rcases Nat.lt_or_ge y 1 with h1 | h1
       · have : y = 0 := by omega
         subst this
         rw [show 2*0+1 = 1 by norm_num, d_one] at hd
         omega
       · rw [d_odd y h1] at hd
-        exact Or.inl ⟨2*y, ⟨by omega, by omega⟩, rfl⟩
+        grind
 
 lemma mem_children (s : Finset ℕ) (x : ℕ) :
     x ∈ children s ↔ ((∃ y, y ∈ s ∧ y + 1 = x) ∨ (∃ y, y ∈ s ∧ 2*y+2 = x)) := by
@@ -122,9 +122,7 @@ lemma mem_rows (k : ℕ) : (∀ x, x ∈ (rows (k+1)).1 ↔ (1 ≤ x ∧ d x = k
         · rw [d_odd y (by omega)] at hd
           omega
     constructor
-    · intro x
-      rw [show (rows (0+1)).1 = ({1} : Finset ℕ) by rw [rows]]
-      exact key x
+    · tauto
     · intro x
       rw [show (rows (0+1)).2 = ({1} : Finset ℕ) by rw [rows]]
       rw [key x, Nat.le_zero]
@@ -246,24 +244,7 @@ lemma trans (k : ℕ) (hk : 1 ≤ k) : c (k+1) = c k + e k ∧
   · rw [e, E_succ k hk, c1]
   · rw [Es, E_succ k hk, s1]
 
-lemma G_zero : G 0 = {1} := by
-  rw [G, rows]
-
-lemma G_one : G 1 = {2, 4} := by
-  rw [G, rows_succ 0, show (rows (0+1)) = (({1} : Finset ℕ), ({1} : Finset ℕ)) by rw [rows]]
-  decide
-
-lemma E_one : E 1 = {2, 4} := by
-  rw [E, G_one]
-  decide
-
-lemma base : S 0 = 1 ∧ c 1 = 2 ∧ S 1 = 6 ∧ e 1 = 2 ∧ Es 1 = 6 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [S, G_zero]; decide
-  · rw [c, G_one]; decide
-  · rw [S, G_one]; decide
-  · rw [e, E_one]; decide
-  · rw [Es, E_one]; decide
+lemma base : S 0 = 1 ∧ c 1 = 2 ∧ S 1 = 6 ∧ e 1 = 2 ∧ Es 1 = 6 := by tauto
 
 lemma a_succ (k : ℕ) : a (k+1) = S k := rfl
 
@@ -278,12 +259,7 @@ lemma Srec (m : ℕ) : S (m+4) + 4 * S (m+1) + 2 * S m = 3 * S (m+3) + S (m+2) :
   rw [show m+2+1 = m+3 by ring] at t2
   rw [show m+3+1 = m+4 by ring] at t3
   rcases Nat.eq_zero_or_pos m with rfl | hm
-  · have b := base
-    rw [show 0+1 = 1 by norm_num] at t1 ⊢
-    rw [show 0+2 = 2 by norm_num] at t1 t2 ⊢
-    rw [show 0+3 = 3 by norm_num] at t2 t3 ⊢
-    rw [show 0+4 = 4 by norm_num] at t3 ⊢
-    omega
+  · rfl
   · have t0 := trans m hm
     omega
 
@@ -296,10 +272,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a257956.main := by
   have u2 := trans 2 (by omega)
   rw [show 1+1 = 2 by norm_num] at u1
   rw [show 2+1 = 3 by norm_num] at u2
-  have a1 : a 1 = 1 := by rw [show 1 = 0+1 by norm_num, a_succ]; exact b.1
-  have a2 : a 2 = 6 := by rw [show 2 = 1+1 by norm_num, a_succ]; exact b.2.2.1
-  have a3 : a 3 = 24 := by rw [show 3 = 2+1 by norm_num, a_succ]; omega
-  have a4 : a 4 = 74 := by rw [show 4 = 3+1 by norm_num, a_succ]; omega
+  have a1 : a 1 = 1 := by rfl
+  have a2 : a 2 = 6 := by rfl
+  have a3 : a 3 = 24 := by rfl
+  have a4 : a 4 = 74 := by rfl
   have rc : ∀ m : ℕ, (a (m+5) : ℤ) =
       3 * a (m+4) + a (m+3) - 4 * a (m+2) - 2 * a (m+1) := by
     intro m

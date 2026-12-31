@@ -1,117 +1,96 @@
 import OMAStatements.S_mo_451943
 import Mathlib
-
-namespace MO451943
-
 open OMA.S_mo_451943
-
-def sd (α : Type) : Setoid (Set α) where
-  r X Y := (symmDiff X Y).Finite
-  iseqv := ⟨fun X => by simp, fun {X Y} h => by rwa [symmDiff_comm],
-    fun {X Y Z} h1 h2 => (h1.union h2).subset (symmDiff_triangle X Y Z)⟩
-
-noncomputable def rep {α : Type} (X : Set α) : Set α := (Quotient.mk (sd α) X).out
-
-theorem rep_rel {α : Type} (X : Set α) : (symmDiff (rep X) X).Finite :=
-  Quotient.exact (Quotient.out_eq (Quotient.mk (sd α) X))
-
-theorem rep_eq_of {α : Type} {X Y : Set α} (h : (symmDiff X Y).Finite) : rep X = rep Y :=
-  congrArg Quotient.out (Quotient.sound (s := sd α) h)
-
-def SS {α : Type} (A : Set α) : Set (Set α) :=
-  {X | X ∈ Big A ∧ Even (symmDiff X (rep X)).ncard}
-
-theorem ncard_symmDiff_singleton {α : Type} (D : Set α) (hD : D.Finite) (b : α) :
-    (Even (symmDiff D {b}).ncard ↔ ¬ Even D.ncard) := by
-  by_cases hb : b ∈ D
-  · have e : symmDiff D {b} = D \ {b} := by
-      ext x
-      simp only [Set.mem_symmDiff, Set.mem_singleton_iff, Set.mem_diff]
-      constructor
-      · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-        · exact ⟨h1, h2⟩
-        · exact absurd (h1 ▸ hb) h2
-      · rintro ⟨h1, h2⟩
-        exact Or.inl ⟨h1, h2⟩
-    rw [e]
-    have h := Set.ncard_sdiff_singleton_add_one hb hD
-    rw [← h, Nat.even_add_one]
-    exact not_not.symm
-  · have e : symmDiff D {b} = insert b D := by
-      ext x
-      simp only [Set.mem_symmDiff, Set.mem_singleton_iff, Set.mem_insert_iff]
-      constructor
-      · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-        · exact Or.inr h1
-        · exact Or.inl h1
-      · rintro (h | h)
-        · exact Or.inr ⟨h, fun hx => hb (h ▸ hx)⟩
-        · exact Or.inl ⟨h, fun hx => hb (hx ▸ h)⟩
-    rw [e, Set.ncard_insert_of_notMem hb hD, Nat.even_add_one]
-
-end MO451943
-
-theorem OMA.solution : type_of% @OMA.S_mo_451943.main := by
+namespace OMAAux_S_mo_451943
+open scoped symmDiff
+theorem main_aux :
+    ∀ (α : Type) (A : Set α), A.Infinite →
+      ∃ S : Set (Set α), S ⊆ Big A ∧ ∀ B ∈ Big A, ¬ Mono A S B  := by
   intro α A hA
-  refine ⟨MO451943.SS A, fun X hX => hX.1, ?_⟩
-  intro B hB hmono
-  have hBA : B ⊆ A := hB.1
-  obtain ⟨e⟩ := hB.2
-  have hAinf : Infinite ↥A := hA.to_subtype
-  have hBinf' : Infinite ↥B := Infinite.of_injective e.symm e.symm.injective
-  have hBinf : B.Infinite := Set.infinite_coe_iff.mp hBinf'
+  classical
+  let st : Setoid (Set α) :=
+    { r := fun B C => (B ∆ C).Finite
+      iseqv :=
+        { refl := fun B => by simp
+          symm := fun h => by rwa [symmDiff_comm]
+          trans := fun {a b c} h1 h2 => (h1.union h2).subset (symmDiff_triangle a b c) } }
+  let rep : Set α → Set α := fun B => (Quotient.mk st B).out
+  have hrep : ∀ B, (B ∆ rep B).Finite := fun B => by
+    have := Quotient.mk_out (s := st) B
+    exact st.iseqv.symm this
+  refine ⟨{B | B ∈ Big A ∧ Even (B ∆ rep B).ncard}, fun B h => h.1, ?_⟩
+  intro B hB hm
+  have hAinf : Infinite A := hA.to_subtype
+  have hBinf : B.Infinite := by
+    obtain ⟨e⟩ := hB.2
+    have : Infinite B := Infinite.of_injective e.symm e.symm.injective
+    exact Set.infinite_coe_iff.mp this
   obtain ⟨b, hb⟩ := hBinf.nonempty
-  have hC : B \ {b} ∈ OMA.S_mo_451943.Big A := by
-    refine ⟨Set.sdiff_subset.trans hBA, ?_⟩
-    have hCinf : (B \ {b}).Infinite := hBinf.sdiff (Set.finite_singleton b)
-    have h1 : Cardinal.mk ↥(B \ {b}) + 1 = Cardinal.mk ↥B := by
-      rw [← Cardinal.mk_insert (show b ∉ B \ {b} from fun h => h.2 rfl),
-        Set.insert_sdiff_singleton, Set.insert_eq_of_mem hb]
-    have h2 : Cardinal.mk ↥(B \ {b}) = Cardinal.mk ↥B := by
-      rw [← h1, Cardinal.add_one_of_aleph0_le (Cardinal.infinite_iff.mp hCinf.to_subtype)]
-    obtain ⟨e2⟩ := Cardinal.eq.mp h2
-    exact ⟨e2.trans e⟩
-  have hrep : MO451943.rep (B \ {b}) = MO451943.rep B := by
-    apply MO451943.rep_eq_of
-    refine (Set.finite_singleton b).subset ?_
-    intro x hx
-    rw [Set.mem_symmDiff] at hx
-    rcases hx with ⟨h1, h2⟩ | ⟨h1, h2⟩
-    · exact absurd h1.1 h2
-    · by_contra hxb
-      exact h2 ⟨h1, hxb⟩
-  have hfin : (symmDiff B (MO451943.rep B)).Finite := by
-    have h := MO451943.rep_rel B
-    rwa [symmDiff_comm] at h
-  have hsd : symmDiff (B \ {b}) (MO451943.rep B)
-      = symmDiff (symmDiff B (MO451943.rep B)) {b} := by
-    have e1 : B \ {b} = symmDiff B {b} := by
-      ext x
-      simp only [Set.mem_symmDiff, Set.mem_singleton_iff, Set.mem_diff]
-      constructor
-      · rintro ⟨h1, h2⟩
-        exact Or.inl ⟨h1, h2⟩
-      · rintro (⟨h1, h2⟩ | ⟨h1, h2⟩)
-        · exact ⟨h1, h2⟩
-        · exact absurd (h1 ▸ hb) h2
-    rw [e1, symmDiff_right_comm]
-  have hpar := MO451943.ncard_symmDiff_singleton _ hfin b
-  rw [← hsd] at hpar
-  by_cases hev : Even (symmDiff B (MO451943.rep B)).ncard
-  · have hBS : B ∈ MO451943.SS A := ⟨hB, hev⟩
-    have hCS : B \ {b} ∉ MO451943.SS A := by
-      intro h
-      have h2 := h.2
-      rw [hrep] at h2
-      exact (hpar.mp h2) hev
-    rcases hmono with h | h
-    · exact h B subset_rfl hBS
-    · exact hCS (h _ Set.sdiff_subset hC)
-  · have hBS : B ∉ MO451943.SS A := fun h => hev h.2
-    have hCS : B \ {b} ∈ MO451943.SS A := by
-      refine ⟨hC, ?_⟩
-      rw [hrep]
-      exact hpar.mpr hev
-    rcases hmono with h | h
-    · exact h _ Set.sdiff_subset hCS
-    · exact hBS (h B subset_rfl hB)
+  let C : Set α := B \ {b}
+  have hCB : C ⊆ B := Set.diff_subset
+  have hCbig : C ∈ Big A := by
+    refine ⟨hCB.trans hB.1, ?_⟩
+    obtain ⟨e⟩ := hB.2
+    have : Nonempty (C ≃ B) := by
+      have hBi : Infinite B := hBinf.to_subtype
+      apply Cardinal.eq.mp
+      have h1 : Cardinal.mk C + 1 = Cardinal.mk B := by
+        have := Cardinal.mk_insert (s := C) (a := b) (by simp [C])
+        rw [← this]
+        have e2 : insert b C = B := by
+          simp only [C, Set.insert_diff_singleton, Set.insert_eq_of_mem hb]
+        rw [e2]
+      have hCi : Cardinal.aleph0 ≤ Cardinal.mk C := by
+        have : C.Infinite := hBinf.diff (Set.finite_singleton b)
+        have := this.to_subtype
+        exact Cardinal.aleph0_le_mk _
+      rw [← h1, Cardinal.add_one_eq hCi]
+    obtain ⟨f⟩ := this
+    exact ⟨f.trans e⟩
+  have hr : rep C = rep B := by
+    have : Quotient.mk st C = Quotient.mk st B := by
+      apply Quotient.sound
+      show (C ∆ B).Finite
+      apply (Set.finite_singleton b).subset
+      intro z hz
+      rcases hz with ⟨h1, h2⟩ | ⟨h1, h2⟩
+      · exact absurd h1.1 h2
+      · by_contra h3
+        exact h2 ⟨h1, h3⟩
+    simp only [rep, this]
+  have key : ¬ (Even (C ∆ rep C).ncard ↔ Even (B ∆ rep B).ncard) := by
+    rw [hr]
+    have hfin := hrep B
+    have e : C ∆ rep B = (B ∆ rep B) ∆ {b} := by
+      ext z
+      by_cases hz : z = b
+      · subst hz
+        simp [C, Set.mem_symmDiff, hb]
+      · simp [C, Set.mem_symmDiff, hz]
+    rw [e]
+    generalize B ∆ rep B = D at hfin ⊢
+    by_cases hbD : b ∈ D
+    · have e1 : D ∆ {b} = D \ {b} := by
+        ext z
+        by_cases hz : z = b
+        · subst hz; simp [Set.mem_symmDiff, hbD]
+        · simp [Set.mem_symmDiff, hz]
+      have e2 := Set.ncard_diff_singleton_add_one hbD hfin
+      rw [e1, ← e2, Nat.even_add_one]
+      tauto
+    · have e1 : D ∆ {b} = insert b D := by
+        ext z
+        by_cases hz : z = b
+        · subst hz; simp [Set.mem_symmDiff, hbD]
+        · simp [Set.mem_symmDiff, hz]
+      rw [e1, Set.ncard_insert_of_notMem hbD hfin, Nat.even_add_one]
+      tauto
+  apply key
+  rcases hm with h | h
+  · have h1 : ¬ Even (C ∆ rep C).ncard := fun he => h C hCB ⟨hCbig, he⟩
+    have h2 : ¬ Even (B ∆ rep B).ncard := fun he => h B subset_rfl ⟨hB, he⟩
+    exact iff_of_false h1 h2
+  · exact iff_of_true (h C hCB hCbig).2 (h B subset_rfl hB).2
+end OMAAux_S_mo_451943
+
+theorem OMA.solution : type_of% @OMA.S_mo_451943.main := by exact @OMAAux_S_mo_451943.main_aux

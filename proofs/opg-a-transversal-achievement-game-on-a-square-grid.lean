@@ -2,6 +2,7 @@ import OMAStatements.S_opg_a_transversal_achievement_game_on_a_square_grid
 import Mathlib
 
 /-!
+Based on @AkiRA-COM-FP and @hafidh561, following Ranđelović (arXiv:2401.16768).
 Optimal transversal play. The opening fills unused rows and columns, and the
 endgame forces blocking moves before constructing two simultaneous threats.
 -/
@@ -241,13 +242,8 @@ theorem diagonal_swap_completes {n : ℕ} (marks : List (Cell n)) {a b : Fin n}
   apply (transversal_iff _).mpr
   refine ⟨Equiv.swap a b, ?_⟩
   intro i
-  by_cases ha : i = a
-  · subst i
-    simpa using h₁
-  · by_cases hb : i = b
-    · subst i
-      simpa using h₂
-    · simpa [Equiv.swap_apply_of_ne_of_ne ha hb] using hdiag i ha hb
+  simp only [Equiv.swap_apply_def]
+  grind
 
 theorem diagonal_cycle_completes {n : ℕ} (marks : List (Cell n)) {a b c : Fin n}
     (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c)
@@ -258,16 +254,8 @@ theorem diagonal_cycle_completes {n : ℕ} (marks : List (Cell n)) {a b c : Fin 
   let p := (Equiv.swap b c).trans (Equiv.swap a b)
   refine ⟨p, ?_⟩
   intro i
-  by_cases ha : i = a
-  · subst i
-    simpa [p, Equiv.swap_apply_def, hab, hac] using h₁
-  · by_cases hb : i = b
-    · subst i
-      simpa [p, Equiv.swap_apply_def, hab.symm, hac.symm, hbc.symm] using h₂
-    · by_cases hc : i = c
-      · subst i
-        simpa [p, Equiv.swap_apply_def, hab.symm, hbc.symm] using h₃
-      · simpa [p, Equiv.swap_apply_def, ha, hb, hc] using hdiag i ha hb hc
+  simp only [p, Equiv.trans_apply, Equiv.swap_apply_def]
+  grind
 
 
 private theorem zqB {n : ℕ} {marks : List (Cell n)} {j : Fin n}
@@ -308,19 +296,19 @@ theorem finish_two_clean_indices {n fuel : ℕ} {first second free : List (Cell 
   let F₁ := free.erase (w,b)
   let F₂ := F₁.erase (b,w)
   let F₃ := F₂.erase (c,w)
-  have hd' : (b,w) ∈ F₁ :=
-    (List.mem_erase_of_ne (fun he => hb (congrArg Prod.fst he))).mpr hd
-  have he' : (c,w) ∈ F₂ :=
-    (List.mem_erase_of_ne (fun he => hbc.symm (congrArg Prod.fst he))).mpr
-    ((List.mem_erase_of_ne (fun he => hc (congrArg Prod.fst he))).mpr he)
-  have hr' : (w,c) ∈ F₃ :=
-    (List.mem_erase_of_ne (fun he => hc.symm (congrArg Prod.fst he))).mpr
-    ((List.mem_erase_of_ne (fun he => hb.symm (congrArg Prod.fst he))).mpr
-    ((List.mem_erase_of_ne (fun he => hbc.symm (congrArg Prod.snd he))).mpr hr))
-  have hs' : (b,c) ∈ F₃ :=
-    (List.mem_erase_of_ne (fun he => hbc (congrArg Prod.fst he))).mpr
-    ((List.mem_erase_of_ne (fun he => hc (congrArg Prod.snd he))).mpr
-    ((List.mem_erase_of_ne (fun he => hb (congrArg Prod.fst he))).mpr hs))
+  have hd' : (b,w) ∈ F₁ := by
+    unfold F₁
+    rw [List.mem_erase_of_ne (by grind)]
+    exact hd
+  have he' : (c,w) ∈ F₂ := by
+    unfold F₂ F₁
+    repeat' rw [List.mem_erase_of_ne (by grind)]
+    exact he
+  have keep (a : Cell n) (ha' : a ∈ free) (h₁ : a ≠ (w,b)) (h₂ : a ≠ (b,w))
+      (h₃ : a ≠ (c,w)) : a ∈ F₃ :=
+    (List.mem_erase_of_ne h₃).mpr ((List.mem_erase_of_ne h₂).mpr ((List.mem_erase_of_ne h₁).mpr ha'))
+  have hr' := keep _ hr (by grind) (by grind) (by grind)
+  have hs' := keep _ hs (by grind) (by grind) (by grind)
   have hmain : hasTransversal ((b,w) :: (w,b) :: first) = true := by
     apply diagonal_swap_completes (a := b) (b := w) _ (by simp) (by simp)
     intro i _ hi
@@ -377,13 +365,9 @@ theorem cover_prevents_threat {n : ℕ} (marks : List (Cell n)) (rows cols : Fin
       · exact Finset.mem_insert_of_mem (Finset.mem_union_left _ hr)
       · have hci : i ∈ cols.image p.symm := Finset.mem_image.mpr ⟨p i, hc, p.symm_apply_apply i⟩
         exact Finset.mem_insert_of_mem (Finset.mem_union_right _ hci)
-  have hbound : cover.card ≤ rows.card + cols.card + 1 := by
-    calc
-      cover.card ≤ (rows ∪ cols.image p.symm).card + 1 := Finset.card_insert_le _ _
-      _ ≤ rows.card + (cols.image p.symm).card + 1 := Nat.add_le_add_right (Finset.card_union_le _ _) _
-      _ ≤ rows.card + cols.card + 1 := by
-        have hc := Finset.card_image_le (s := cols) (f := p.symm)
-        omega
+  have hbound : cover.card ≤ rows.card + cols.card + 1 :=
+    (Finset.card_insert_le _ _).trans (Nat.add_le_add_right
+      ((Finset.card_union_le _ _).trans (Nat.add_le_add_left Finset.card_image_le _)) _)
   rw [hc, Finset.card_univ, Fintype.card_fin] at hbound
   omega
 
@@ -413,19 +397,8 @@ theorem diagonal_four_cycle {n : ℕ} (marks : List (Cell n)) {a b c d : Fin n}
   let p := ((Equiv.swap b c).trans (Equiv.swap a b)).trans (Equiv.swap a d)
   refine ⟨p, ?_⟩
   intro i
-  by_cases ha : i = a
-  · subst i
-    simpa [p, Equiv.swap_apply_def, hab, hac, hab.symm, hbd] using h₁
-  · by_cases hb : i = b
-    · subst i
-      simpa [p, Equiv.swap_apply_def, hbc.symm, hac.symm, hcd] using h₂
-    · by_cases hc : i = c
-      · subst i
-        simpa [p, Equiv.swap_apply_def, hbc.symm, hab.symm] using h₃
-      · by_cases hd : i = d
-        · subst i
-          simpa [p, Equiv.swap_apply_def, hbd.symm, hcd.symm, had.symm] using h₄
-        · simpa [p, Equiv.swap_apply_def, ha, hb, hc, hd] using hdiag i ha hb hc hd
+  simp only [p, Equiv.trans_apply, Equiv.swap_apply_def]
+  grind
 
 private theorem zqF {n : ℕ} {marks : List (Cell n)} {a : Cell n}
     (h : hasTransversal (a :: marks) = false) : hasTransversal marks = false := by
@@ -510,25 +483,9 @@ theorem finish_one_clean_index {n fuel : ℕ} {first second free : List (Cell n)
 private def zqH {n : ℕ} (free first second : List (Cell n)) : Prop :=
   free.Nodup ∧ ∀ a, a ∈ free ↔ a ∉ first ∧ a ∉ second
 
-private theorem zqI {n : ℕ} (a : Cell n) (free : List (Cell n))
-    (hf : free.Nodup) : a ∉ free.erase a := by
-  induction free with
-  | nil => simp
-  | cons x xs ih =>
-    obtain ⟨hx, hxs⟩ := List.nodup_cons.mp hf
-    by_cases h : x = a
-    · subst x
-      simpa using hx
-    · simp [List.erase_cons_tail, h, Ne.symm h, ih hxs]
-
 private theorem zqJ {n : ℕ} {free : List (Cell n)} (hf : free.Nodup) (a b : Cell n) :
     b ∈ free.erase a ↔ b ∈ free ∧ b ≠ a := by
-  by_cases h : b = a
-  · subst b
-    have hn : a ∉ free.erase a := zqI a free hf
-    simp [hn]
-  · rw [List.mem_erase_of_ne h]
-    exact (and_iff_left h).symm
+  rw [hf.mem_erase_iff, and_comm]
 
 private theorem zqK {n : ℕ} {free first second : List (Cell n)} {a : Cell n}
     (h : zqH free first second) : zqH (free.erase a) (a :: first) second := by
@@ -772,12 +729,8 @@ private theorem zqa {n : ℕ} {u v w t : Fin n} (hn : n = 4)
     (hvw : v ≠ w) (hvt : v ≠ t) (hwt : w ≠ t) (i : Fin n) :
     i = u ∨ i = v ∨ i = w ∨ i = t := by
   let four : Finset (Fin n) := {u,v,w,t}
-  have hcard : four.card = 4 := by
-    unfold four
-    rw [Finset.card_insert_of_notMem (by simp [huv,huw,hut]),
-      Finset.card_insert_of_notMem (by simp [hvw,hvt]),
-      Finset.card_insert_of_notMem (by simp [hwt]), Finset.card_singleton]
-  have hAll : four = Finset.univ := Finset.eq_univ_of_card four (by simpa [hn] using hcard)
+  have hAll : four = Finset.univ := Finset.eq_univ_of_card four (by
+    simp [four, Finset.card_insert_of_notMem, huv, huw, hut, hvw, hvt, hwt, hn])
   have hi : i ∈ four := hAll.symm ▸ Finset.mem_univ i
   simpa [four] using hi
 
@@ -820,62 +773,29 @@ private theorem zqb {n fuel : ℕ} {first second free : List (Cell n)}
       hasTransversal (r :: (v,u) :: (w,u) :: second) = false := by
     by_cases hbig : 5 ≤ n
     · apply cover_prevents_threat ((v,u) :: (w,u) :: second) {w} {w,u} _ _ r
-      · intro a ha
-        rcases List.mem_cons.mp ha with rfl | ha
-        · exact Or.inr (by simp)
-        · rcases List.mem_cons.mp ha with rfl | ha
-          · exact Or.inl (by simp)
-          · rcases hCorner a ha with h | h
-            · exact Or.inl (by simp [h])
-            · exact Or.inr (by simp [h])
+      · rintro a ha
+        simp only [List.mem_cons] at ha
+        simp only [Finset.mem_insert, Finset.mem_singleton]
+        grind
       · simp [Finset.card_insert_of_notMem, huw.symm]
         omega
     · have hn₄ : n = 4 := by omega
       rcases hCase with hCol | hRow
       · have htS := zqZ hInj htw hCol
         apply cover_prevents_threat ((v,u) :: (w,u) :: second) ∅ {w,u} _ _ r
-        · intro a ha
-          rcases List.mem_cons.mp ha with rfl | ha
-          · exact Or.inr (by simp)
-          · rcases List.mem_cons.mp ha with rfl | ha
-            · exact Or.inr (by simp)
-            · right
-              rcases a with ⟨i,j⟩
-              have hs := hCorner (i,j) ha
-              change i = w ∨ j = w at hs
-              rcases hs with hi | hj
-              · subst i
-                rcases zqa hn₄ huv huw htu.symm hvw htv.symm htw.symm j with hj | hj | hj | hj
-                · rw [hj] at ha
-                  exact (huS ha).elim
-                · rw [hj] at ha
-                  exact (hvS ha).elim
-                · exact Finset.mem_insert.mpr (Or.inl hj)
-                · rw [hj] at ha
-                  exact (htS ha).elim
-              · exact Finset.mem_insert.mpr (Or.inl hj)
+        · rintro ⟨i,j⟩ ha
+          have := zqa hn₄ huv huw htu.symm hvw htv.symm htw.symm j
+          simp only [List.mem_cons, Prod.mk.injEq] at ha
+          simp only [Finset.mem_insert, Finset.mem_singleton, Finset.notMem_empty]
+          grind
         · simp [Finset.card_insert_of_notMem, huw.symm, hn₄]
       · have htN : (t,w) ∉ second := fun h => zqZ hInj htw h hRow
         apply cover_prevents_threat ((v,u) :: (w,u) :: second) {w,v} ∅ _ _ r
-        · intro a ha
-          rcases List.mem_cons.mp ha with rfl | ha
-          · exact Or.inl (by simp)
-          · rcases List.mem_cons.mp ha with rfl | ha
-            · exact Or.inl (by simp)
-            · left
-              rcases a with ⟨i,j⟩
-              have hs := hCorner (i,j) ha
-              change i = w ∨ j = w at hs
-              rcases hs with hi | hj
-              · exact Finset.mem_insert.mpr (Or.inl hi)
-              · subst j
-                rcases zqa hn₄ huv huw htu.symm hvw htv.symm htw.symm i with hi | hi | hi | hi
-                · rw [hi] at ha
-                  exact (huN ha).elim
-                · exact Finset.mem_insert.mpr (Or.inr (Finset.mem_singleton.mpr hi))
-                · exact Finset.mem_insert.mpr (Or.inl hi)
-                · rw [hi] at ha
-                  exact (htN ha).elim
+        · rintro ⟨i,j⟩ ha
+          have := zqa hn₄ huv huw htu.symm hvw htv.symm htw.symm i
+          simp only [List.mem_cons, Prod.mk.injEq] at ha
+          simp only [Finset.mem_insert, Finset.mem_singleton, Finset.notMem_empty]
+          grind
         · simp [Finset.card_insert_of_notMem, hvw.symm, hn₄]
   have htCase : (t,w) ∈ second ∨ (w,t) ∈ second := by
     by_contra h
@@ -888,16 +808,15 @@ private theorem zqb {n fuel : ℕ} {first second free : List (Cell n)}
   have hAvail {i j : Fin n} (hne : i ≠ j) (hO : (i,j) ∉ second) : (i,j) ∈ free :=
     zqX hBoard hOnlyDiagonal hne hO
   have hA := hAvail huw huN
-  have hB : (w,u) ∈ free.erase (u,w) :=
-    (List.mem_erase_of_ne (fun h => huw.symm (congrArg Prod.fst h))).mpr (hAvail huw.symm huS)
-  have hC : (w,v) ∈ (free.erase (u,w)).erase (w,u) :=
-    (List.mem_erase_of_ne (fun h => huv.symm (congrArg Prod.snd h))).mpr
-    ((List.mem_erase_of_ne (fun h => huw.symm (congrArg Prod.fst h))).mpr (hAvail hvw.symm hvS))
-  have hD : (v,u) ∈ ((free.erase (u,w)).erase (w,u)).erase (w,v) :=
-    (List.mem_erase_of_ne (fun h => hvw (congrArg Prod.fst h))).mpr
-    ((List.mem_erase_of_ne (fun h => hvw (congrArg Prod.fst h))).mpr
-    ((List.mem_erase_of_ne (fun h => huv.symm (congrArg Prod.fst h))).mpr
-      (hAvail huv.symm (hNoOutside hvw huw))))
+  have hB : (w,u) ∈ free.erase (u,w) := by
+    rw [List.mem_erase_of_ne (by grind)]
+    exact hAvail huw.symm huS
+  have hC : (w,v) ∈ (free.erase (u,w)).erase (w,u) := by
+    repeat' rw [List.mem_erase_of_ne (by grind)]
+    exact hAvail hvw.symm hvS
+  have hD : (v,u) ∈ ((free.erase (u,w)).erase (w,u)).erase (w,v) := by
+    repeat' rw [List.mem_erase_of_ne (by grind)]
+    exact hAvail huv.symm (hNoOutside hvw huw)
   refine finish_one_clean_index huv huw htu.symm hvw htv.symm htw.symm
     hdiag hNo₀ hNo₁ (hNo₂ htCase) hA hB hC hD ?_
   let remaining := (((free.erase (u,w)).erase (w,u)).erase (w,v)).erase (v,u)
@@ -1149,14 +1068,8 @@ private theorem zqm {n fuel : ℕ} {first second free : List (Cell n)}
     apply (hNext.2 _).mpr
     exact ⟨hNoFirst i j hi, fun h => (List.mem_cons.mp h).elim hne (hNoTail i j hi hj)⟩
   by_cases hReply : reply = (w,u) ∨ reply = (u,w)
-  · have hA : (w,w) ≠ reply := by
-      rcases hReply with rfl | rfl
-      · exact fun h => huw.symm (congrArg Prod.snd h)
-      · exact fun h => huw.symm (congrArg Prod.fst h)
-    have hB : (u,u) ≠ reply := by
-      rcases hReply with rfl | rfl
-      · exact fun h => huw (congrArg Prod.fst h)
-      · exact fun h => huw (congrArg Prod.snd h)
+  · have hA : (w,w) ≠ reply := by grind
+    have hB : (u,u) ≠ reply := by grind
     have ha := hAvail w w (Or.inr rfl) (Or.inr rfl) hA
     have hb : (u,u) ∈ F.erase (w,w) :=
       (List.mem_erase_of_ne (fun he => huw (congrArg Prod.fst he))).mpr
@@ -1165,11 +1078,8 @@ private theorem zqm {n fuel : ℕ} {first second free : List (Cell n)}
       apply (transversal_iff _).mpr
       refine ⟨Equiv.refl _, ?_⟩
       intro i
-      by_cases hu : i = u
-      · subst i; simp
-      · by_cases hw : i = w
-        · subst i; simp
-        · simp [hDiag i hu hw]
+      simp only [Equiv.refl_apply, List.mem_cons, Prod.mk.injEq]
+      grind
     apply zqE (zqF (hNo (w,w))) ha hb ht (fun a _ => hNo a)
     have hAfter : zqH ((F.erase (w,w)).erase (u,u)) ((w,w) :: first)
         ((u,u) :: reply :: second) :=

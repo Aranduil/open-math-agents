@@ -50,7 +50,7 @@ async function kvValue<T>(key: string): Promise<{ at: number; value: T } | null>
 export async function renewTables(at = Date.now()): Promise<string[] | null> {
   if (!deskOnline || !(await freeForTables())) return null;
   const { due, listAt } = await mergesDue();
-  if (!listAt) return null;
+  if (!listAt || (due && Math.floor(at / 60_000) % 3 !== 1)) return null;
   const [ranks, labsAt, badgesAt] = await Promise.all([RANKINGS_ENABLED ? kvValue<WeekRanks>(RANKS_KEY) : null, globalCopyAt(LABS_KEY), profileCopiesOn() ? globalCopyAt(BADGES_KEY) : Infinity]);
   const now = Date.now(), prev = ranks?.value ?? null;
   const want = {
@@ -60,7 +60,7 @@ export async function renewTables(at = Date.now()): Promise<string[] | null> {
   };
   if (!want.ranks && !want.labs && !want.badges) return null;
   const late = (want.ranks && (!prev?.later || now - prev.at >= 2 * EVERY_MS)) || (want.labs && now - labsAt >= 2 * EVERY_MS) || want.badges;
-  if (due && !(late && Math.floor(at / 60_000) % 3 === 1)) return null;
+  if (due && !late) return null;
   const mark = await kvValue<number>(MARK_KEY), failed = Number(mark?.value) || 0;
   if (mark && now - mark.at < waitAfter(failed)) return null;
   // Written before the work, so that a run cut off counts as failed and is not tried again every minute.

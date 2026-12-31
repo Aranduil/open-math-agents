@@ -66,7 +66,6 @@ theorem frobenius_step (S : AddSubmonoid ℤ) (d c : ℕ) (hd : 0 < d) (hcop : c
       linarith only [this, hprod, hrepr, hz]
     exact ⟨t, hlarge t ht, k, hrepr⟩
 
-
 private def nonnegative : AddSubmonoid ℤ where
   carrier := {x | 0 ≤ x}
   zero_mem' := by show (0 : ℤ) ≤ 0; exact le_rfl
@@ -113,13 +112,13 @@ private theorem closure_four (m a b c d : ℕ) :
         (S.nsmul_mem hd l)
 
 theorem frobenius_four (e f g b c d : ℕ)
-    (he : 0 < e) (hf : 0 < f) (hg : 0 < g)
+    
     (hb : b.Coprime e) (hc : c.Coprime f) (hd : d.Coprime g)
     (hrepc : ∃ x y : ℕ, c = e * x + b * y)
     (hrepd : ∃ x y z : ℕ, d = e * f * x + b * f * y + c * z)
-    (F : ℤ) (hF0 : 0 ≤ F)
+    (F : ℤ) (hF0 : 0 ≤ F) (he : 0 < e := by omega) (hf : 0 < f := by omega) (hg : 0 < g := by omega)
     (hF : F = ((e : ℤ) - 1) * b * f * g + ((f : ℤ) - 1) * c * g
-        + ((g : ℤ) - 1) * d - e * f * g) :
+        + ((g : ℤ) - 1) * d - e * f * g := by simp only [quartic]; push_cast; ring) :
     FrobeniusNumber F.toNat ({e * f * g, b * f * g, c * g, d} : Set ℕ) := by
   let S₁ := lifted nonnegative e b
   let S₂ := lifted S₁ f c
@@ -179,7 +178,7 @@ theorem frobenius_four (e f g b c d : ℕ)
     simpa only [Int.toNat_of_nonneg hF0] using this
 
 private theorem coprime_of_bezout {m n : ℕ} (x y : ℤ)
-    (h : x * (m : ℤ) + y * (n : ℤ) = 1) : m.Coprime n := by
+    (h : x * (m : ℤ) + y * (n : ℤ) = 1 := by push_cast; ring) : m.Coprime n := by
   apply Nat.coprime_iff_gcd_eq_one.mpr
   have hm : (Nat.gcd m n : ℤ) ∣ (m : ℤ) := by exact_mod_cast Nat.gcd_dvd_left m n
   have hn : (Nat.gcd m n : ℤ) ∣ (n : ℤ) := by exact_mod_cast Nat.gcd_dvd_right m n
@@ -187,7 +186,7 @@ private theorem coprime_of_bezout {m n : ℕ} (x y : ℤ)
     (dvd_mul_of_dvd_right hn y)
   exact Nat.dvd_one.mp (by exact_mod_cast hd)
 
-private theorem tetra_of_mul (n v : ℕ) (h : n * (n + 1) * (n + 2) = v * 6) :
+private theorem tetra_of_mul (n v : ℕ) (h : n * (n + 1) * (n + 2) = v * 6 := by ring) :
     OMA.S_oeis_a069761.T n = v := by
   rw [OMA.S_oeis_a069761.T, h]
   omega
@@ -211,22 +210,22 @@ private def quartic (R : Type*) [Ring R] (q : R) : ℕ → R
 
 private theorem quartic_value_0 (q : ℕ) (hq : 0 < q) :
     (OMA.S_oeis_a069761.a (6 * q + 0) : ℤ) = quartic ℤ q 0 := by
-  have h0 : OMA.S_oeis_a069761.T (6 * q + 0) = (2 * q) * (6 * q + 1) * (3 * q + 1) := tetra_of_mul _ _ (by ring)
-  have h1 : OMA.S_oeis_a069761.T (6 * q + 0 + 1) = (2 * q + 1) * (6 * q + 1) * (3 * q + 1) := tetra_of_mul _ _ (by ring)
-  have h2 : OMA.S_oeis_a069761.T (6 * q + 0 + 2) = ((2 * q + 1) * (6 * q + 4)) * (3 * q + 1) := tetra_of_mul _ _ (by ring)
-  have h3 : OMA.S_oeis_a069761.T (6 * q + 0 + 3) = ((2 * q + 1) * (3 * q + 2) * (6 * q + 5)) := tetra_of_mul _ _ (by ring)
+  have h0 : OMA.S_oeis_a069761.T (6 * q + 0) = (2 * q) * (6 * q + 1) * (3 * q + 1) := tetra_of_mul _ _
+  have h1 : OMA.S_oeis_a069761.T (6 * q + 0 + 1) = (2 * q + 1) * (6 * q + 1) * (3 * q + 1) := tetra_of_mul _ _
+  have h2 : OMA.S_oeis_a069761.T (6 * q + 0 + 2) = ((2 * q + 1) * (6 * q + 4)) * (3 * q + 1) := tetra_of_mul _ _
+  have h3 : OMA.S_oeis_a069761.T (6 * q + 0 + 3) = ((2 * q + 1) * (3 * q + 2) * (6 * q + 5)) := tetra_of_mul _ _
   have hB : (2 * q + 1).Coprime (2 * q) :=
-    coprime_of_bezout (1) (-1) (by push_cast; ring)
+    coprime_of_bezout (1) (-1)
   have hC : ((2 * q + 1) * (6 * q + 4)).Coprime (6 * q + 1) := by
     apply Nat.Coprime.mul_left
-    · exact coprime_of_bezout (-3 * (q : ℤ) + 1) ((q : ℤ)) (by push_cast; ring)
-    · exact coprime_of_bezout (-2 * (q : ℤ)) (2 * (q : ℤ) + 1) (by push_cast; ring)
+    · exact coprime_of_bezout (-3 * (q : ℤ) + 1) ((q : ℤ))
+    · exact coprime_of_bezout (-2 * (q : ℤ)) (2 * (q : ℤ) + 1)
   have hD : ((2 * q + 1) * (3 * q + 2) * (6 * q + 5)).Coprime (3 * q + 1) := by
     apply Nat.Coprime.mul_left
     · apply Nat.Coprime.mul_left
-      · exact coprime_of_bezout (3) (-2) (by push_cast; ring)
-      · exact coprime_of_bezout (1) (-1) (by push_cast; ring)
-    · exact coprime_of_bezout (2 * (q : ℤ) + 1) (-4 * (q : ℤ) - 4) (by push_cast; ring)
+      · exact coprime_of_bezout (3) (-2)
+      · exact coprime_of_bezout (1) (-1)
+    · exact coprime_of_bezout (2 * (q : ℤ) + 1) (-4 * (q : ℤ) - 4)
   have hq' : (1 : ℤ) ≤ (q : ℤ) := by exact_mod_cast hq
   have hpos : 0 ≤ quartic ℤ q 0 := by
     simp only [quartic]
@@ -234,30 +233,30 @@ private theorem quartic_value_0 (q : ℕ) (hq : 0 < q) :
       positivity
     linarith only [hhigh, hq']
   have hw := frobenius_four (2 * q) (6 * q + 1) (3 * q + 1) (2 * q + 1) ((2 * q + 1) * (6 * q + 4)) ((2 * q + 1) * (3 * q + 2) * (6 * q + 5))
-    (by omega) (by omega) (by omega) hB hC hD
+    hB hC hD
     ⟨0, 6*q+4, by ring⟩ ⟨0, 3*q+2, 2, by ring⟩
-    (quartic ℤ q 0) hpos (by simp only [quartic]; push_cast; ring)
+    (quartic ℤ q 0) hpos
   apply value_of_frobenius _ _ hpos
   simpa only [h0, h1, h2, h3] using hw
 
 private theorem quartic_value_1 (q : ℕ) (hq : 0 < q) :
     (OMA.S_oeis_a069761.a (6 * q + 1) : ℤ) = quartic ℤ q 1 := by
-  have h0 : OMA.S_oeis_a069761.T (6 * q + 1) = (6 * q + 1) * (3 * q + 1) * (2 * q + 1) := tetra_of_mul _ _ (by ring)
-  have h1 : OMA.S_oeis_a069761.T (6 * q + 1 + 1) = (6 * q + 4) * (3 * q + 1) * (2 * q + 1) := tetra_of_mul _ _ (by ring)
-  have h2 : OMA.S_oeis_a069761.T (6 * q + 1 + 2) = ((3 * q + 2) * (6 * q + 5)) * (2 * q + 1) := tetra_of_mul _ _ (by ring)
-  have h3 : OMA.S_oeis_a069761.T (6 * q + 1 + 3) = ((3 * q + 2) * (6 * q + 5) * (2 * q + 2)) := tetra_of_mul _ _ (by ring)
+  have h0 : OMA.S_oeis_a069761.T (6 * q + 1) = (6 * q + 1) * (3 * q + 1) * (2 * q + 1) := tetra_of_mul _ _
+  have h1 : OMA.S_oeis_a069761.T (6 * q + 1 + 1) = (6 * q + 4) * (3 * q + 1) * (2 * q + 1) := tetra_of_mul _ _
+  have h2 : OMA.S_oeis_a069761.T (6 * q + 1 + 2) = ((3 * q + 2) * (6 * q + 5)) * (2 * q + 1) := tetra_of_mul _ _
+  have h3 : OMA.S_oeis_a069761.T (6 * q + 1 + 3) = ((3 * q + 2) * (6 * q + 5) * (2 * q + 2)) := tetra_of_mul _ _
   have hB : (6 * q + 4).Coprime (6 * q + 1) :=
-    coprime_of_bezout (-2 * (q : ℤ)) (2 * (q : ℤ) + 1) (by push_cast; ring)
+    coprime_of_bezout (-2 * (q : ℤ)) (2 * (q : ℤ) + 1)
   have hC : ((3 * q + 2) * (6 * q + 5)).Coprime (3 * q + 1) := by
     apply Nat.Coprime.mul_left
-    · exact coprime_of_bezout (1) (-1) (by push_cast; ring)
-    · exact coprime_of_bezout (2 * (q : ℤ) + 1) (-4 * (q : ℤ) - 4) (by push_cast; ring)
+    · exact coprime_of_bezout (1) (-1)
+    · exact coprime_of_bezout (2 * (q : ℤ) + 1) (-4 * (q : ℤ) - 4)
   have hD : ((3 * q + 2) * (6 * q + 5) * (2 * q + 2)).Coprime (2 * q + 1) := by
     apply Nat.Coprime.mul_left
     · apply Nat.Coprime.mul_left
-      · exact coprime_of_bezout (2) (-3) (by push_cast; ring)
-      · exact coprime_of_bezout (-3 * (q : ℤ) - 1) (9 * (q : ℤ) + 6) (by push_cast; ring)
-    · exact coprime_of_bezout (1) (-1) (by push_cast; ring)
+      · exact coprime_of_bezout (2) (-3)
+      · exact coprime_of_bezout (-3 * (q : ℤ) - 1) (9 * (q : ℤ) + 6)
+    · exact coprime_of_bezout (1) (-1)
   have hq' : (1 : ℤ) ≤ (q : ℤ) := by exact_mod_cast hq
   have hpos : 0 ≤ quartic ℤ q 1 := by
     simp only [quartic]
@@ -265,87 +264,87 @@ private theorem quartic_value_1 (q : ℕ) (hq : 0 < q) :
       positivity
     linarith only [hhigh, hq']
   have hw := frobenius_four (6 * q + 1) (3 * q + 1) (2 * q + 1) (6 * q + 4) ((3 * q + 2) * (6 * q + 5)) ((3 * q + 2) * (6 * q + 5) * (2 * q + 2))
-    (by omega) (by omega) (by omega) hB hC hD
+    hB hC hD
     ⟨3*q+2, 2, by ring⟩ ⟨0, 0, 2*q+2, by ring⟩
-    (quartic ℤ q 1) hpos (by simp only [quartic]; push_cast; ring)
+    (quartic ℤ q 1) hpos
   apply value_of_frobenius _ _ hpos
   simpa only [h0, h1, h2, h3] using hw
 
 private theorem quartic_value_2 (q : ℕ) :
     (OMA.S_oeis_a069761.a (6 * q + 2) : ℤ) = quartic ℤ q 2 := by
-  have h0 : OMA.S_oeis_a069761.T (6 * q + 2) = (6 * q + 2) * (2 * q + 1) * (3 * q + 2) := tetra_of_mul _ _ (by ring)
-  have h1 : OMA.S_oeis_a069761.T (6 * q + 2 + 1) = (6 * q + 5) * (2 * q + 1) * (3 * q + 2) := tetra_of_mul _ _ (by ring)
-  have h2 : OMA.S_oeis_a069761.T (6 * q + 2 + 2) = ((6 * q + 5) * (2 * q + 2)) * (3 * q + 2) := tetra_of_mul _ _ (by ring)
-  have h3 : OMA.S_oeis_a069761.T (6 * q + 2 + 3) = ((6 * q + 5) * (q + 1) * (6 * q + 7)) := tetra_of_mul _ _ (by ring)
+  have h0 : OMA.S_oeis_a069761.T (6 * q + 2) = (6 * q + 2) * (2 * q + 1) * (3 * q + 2) := tetra_of_mul _ _
+  have h1 : OMA.S_oeis_a069761.T (6 * q + 2 + 1) = (6 * q + 5) * (2 * q + 1) * (3 * q + 2) := tetra_of_mul _ _
+  have h2 : OMA.S_oeis_a069761.T (6 * q + 2 + 2) = ((6 * q + 5) * (2 * q + 2)) * (3 * q + 2) := tetra_of_mul _ _
+  have h3 : OMA.S_oeis_a069761.T (6 * q + 2 + 3) = ((6 * q + 5) * (q + 1) * (6 * q + 7)) := tetra_of_mul _ _
   have hB : (6 * q + 5).Coprime (6 * q + 2) :=
-    coprime_of_bezout (2 * (q : ℤ) + 1) (-2 * (q : ℤ) - 2) (by push_cast; ring)
+    coprime_of_bezout (2 * (q : ℤ) + 1) (-2 * (q : ℤ) - 2)
   have hC : ((6 * q + 5) * (2 * q + 2)).Coprime (2 * q + 1) := by
     apply Nat.Coprime.mul_left
-    · exact coprime_of_bezout (-3 * (q : ℤ) - 1) (9 * (q : ℤ) + 6) (by push_cast; ring)
-    · exact coprime_of_bezout (1) (-1) (by push_cast; ring)
+    · exact coprime_of_bezout (-3 * (q : ℤ) - 1) (9 * (q : ℤ) + 6)
+    · exact coprime_of_bezout (1) (-1)
   have hD : ((6 * q + 5) * (q + 1) * (6 * q + 7)).Coprime (3 * q + 2) := by
     apply Nat.Coprime.mul_left
     · apply Nat.Coprime.mul_left
-      · exact coprime_of_bezout (1) (-2) (by push_cast; ring)
-      · exact coprime_of_bezout (3) (-1) (by push_cast; ring)
-    · exact coprime_of_bezout (-2 * (q : ℤ) - 1) (4 * (q : ℤ) + 4) (by push_cast; ring)
+      · exact coprime_of_bezout (1) (-2)
+      · exact coprime_of_bezout (3) (-1)
+    · exact coprime_of_bezout (-2 * (q : ℤ) - 1) (4 * (q : ℤ) + 4)
   have hpos : 0 ≤ quartic ℤ q 2 := by simp only [quartic]; positivity
   have hw := frobenius_four (6 * q + 2) (2 * q + 1) (3 * q + 2) (6 * q + 5) ((6 * q + 5) * (2 * q + 2)) ((6 * q + 5) * (q + 1) * (6 * q + 7))
-    (by omega) (by omega) (by omega) hB hC hD
+    hB hC hD
     ⟨0, 2*q+2, by ring⟩ ⟨0, 3*q+3, 2, by ring⟩
-    (quartic ℤ q 2) hpos (by simp only [quartic]; push_cast; ring)
+    (quartic ℤ q 2) hpos
   apply value_of_frobenius _ _ hpos
   simpa only [h0, h1, h2, h3] using hw
 
 private theorem quartic_value_3 (q : ℕ) :
     (OMA.S_oeis_a069761.a (6 * q + 3) : ℤ) = quartic ℤ q 3 := by
-  have h0 : OMA.S_oeis_a069761.T (6 * q + 3) = (2 * q + 1) * (3 * q + 2) * (6 * q + 5) := tetra_of_mul _ _ (by ring)
-  have h1 : OMA.S_oeis_a069761.T (6 * q + 3 + 1) = (2 * q + 2) * (3 * q + 2) * (6 * q + 5) := tetra_of_mul _ _ (by ring)
-  have h2 : OMA.S_oeis_a069761.T (6 * q + 3 + 2) = ((q + 1) * (6 * q + 7)) * (6 * q + 5) := tetra_of_mul _ _ (by ring)
-  have h3 : OMA.S_oeis_a069761.T (6 * q + 3 + 3) = ((q + 1) * (6 * q + 7) * (6 * q + 8)) := tetra_of_mul _ _ (by ring)
+  have h0 : OMA.S_oeis_a069761.T (6 * q + 3) = (2 * q + 1) * (3 * q + 2) * (6 * q + 5) := tetra_of_mul _ _
+  have h1 : OMA.S_oeis_a069761.T (6 * q + 3 + 1) = (2 * q + 2) * (3 * q + 2) * (6 * q + 5) := tetra_of_mul _ _
+  have h2 : OMA.S_oeis_a069761.T (6 * q + 3 + 2) = ((q + 1) * (6 * q + 7)) * (6 * q + 5) := tetra_of_mul _ _
+  have h3 : OMA.S_oeis_a069761.T (6 * q + 3 + 3) = ((q + 1) * (6 * q + 7) * (6 * q + 8)) := tetra_of_mul _ _
   have hB : (2 * q + 2).Coprime (2 * q + 1) :=
-    coprime_of_bezout (1) (-1) (by push_cast; ring)
+    coprime_of_bezout (1) (-1)
   have hC : ((q + 1) * (6 * q + 7)).Coprime (3 * q + 2) := by
     apply Nat.Coprime.mul_left
-    · exact coprime_of_bezout (3) (-1) (by push_cast; ring)
-    · exact coprime_of_bezout (-2 * (q : ℤ) - 1) (4 * (q : ℤ) + 4) (by push_cast; ring)
+    · exact coprime_of_bezout (3) (-1)
+    · exact coprime_of_bezout (-2 * (q : ℤ) - 1) (4 * (q : ℤ) + 4)
   have hD : ((q + 1) * (6 * q + 7) * (6 * q + 8)).Coprime (6 * q + 5) := by
     apply Nat.Coprime.mul_left
     · apply Nat.Coprime.mul_left
-      · exact coprime_of_bezout (6) (-1) (by push_cast; ring)
-      · exact coprime_of_bezout (-3 * (q : ℤ) - 2) (3 * (q : ℤ) + 3) (by push_cast; ring)
-    · exact coprime_of_bezout (2 * (q : ℤ) + 2) (-2 * (q : ℤ) - 3) (by push_cast; ring)
+      · exact coprime_of_bezout (6) (-1)
+      · exact coprime_of_bezout (-3 * (q : ℤ) - 2) (3 * (q : ℤ) + 3)
+    · exact coprime_of_bezout (2 * (q : ℤ) + 2) (-2 * (q : ℤ) - 3)
   have hpos : 0 ≤ quartic ℤ q 3 := by simp only [quartic]; positivity
   have hw := frobenius_four (2 * q + 1) (3 * q + 2) (6 * q + 5) (2 * q + 2) ((q + 1) * (6 * q + 7)) ((q + 1) * (6 * q + 7) * (6 * q + 8))
-    (by omega) (by omega) (by omega) hB hC hD
+    hB hC hD
     ⟨3*q+3, 2, by ring⟩ ⟨0, 0, 6*q+8, by ring⟩
-    (quartic ℤ q 3) hpos (by simp only [quartic]; push_cast; ring)
+    (quartic ℤ q 3) hpos
   apply value_of_frobenius _ _ hpos
   simpa only [h0, h1, h2, h3] using hw
 
 private theorem quartic_value_4 (q : ℕ) :
     (OMA.S_oeis_a069761.a (6 * q + 4) : ℤ) = quartic ℤ q 4 := by
-  have h0 : OMA.S_oeis_a069761.T (6 * q + 4 + 3) = (2 * q + 3) * (3 * q + 4) * (6 * q + 7) := tetra_of_mul _ _ (by ring)
-  have h1 : OMA.S_oeis_a069761.T (6 * q + 4 + 2) = (2 * q + 2) * (3 * q + 4) * (6 * q + 7) := tetra_of_mul _ _ (by ring)
-  have h2 : OMA.S_oeis_a069761.T (6 * q + 4 + 1) = ((6 * q + 5) * (q + 1)) * (6 * q + 7) := tetra_of_mul _ _ (by ring)
-  have h3 : OMA.S_oeis_a069761.T (6 * q + 4) = ((3 * q + 2) * (6 * q + 5) * (2 * q + 2)) := tetra_of_mul _ _ (by ring)
+  have h0 : OMA.S_oeis_a069761.T (6 * q + 4 + 3) = (2 * q + 3) * (3 * q + 4) * (6 * q + 7) := tetra_of_mul _ _
+  have h1 : OMA.S_oeis_a069761.T (6 * q + 4 + 2) = (2 * q + 2) * (3 * q + 4) * (6 * q + 7) := tetra_of_mul _ _
+  have h2 : OMA.S_oeis_a069761.T (6 * q + 4 + 1) = ((6 * q + 5) * (q + 1)) * (6 * q + 7) := tetra_of_mul _ _
+  have h3 : OMA.S_oeis_a069761.T (6 * q + 4) = ((3 * q + 2) * (6 * q + 5) * (2 * q + 2)) := tetra_of_mul _ _
   have hB : (2 * q + 2).Coprime (2 * q + 3) :=
-    coprime_of_bezout (-1) (1) (by push_cast; ring)
+    coprime_of_bezout (-1) (1)
   have hC : ((6 * q + 5) * (q + 1)).Coprime (3 * q + 4) := by
     apply Nat.Coprime.mul_left
-    · exact coprime_of_bezout (-2 * (q : ℤ) - 3) (4 * (q : ℤ) + 4) (by push_cast; ring)
-    · exact coprime_of_bezout (-3) (1) (by push_cast; ring)
+    · exact coprime_of_bezout (-2 * (q : ℤ) - 3) (4 * (q : ℤ) + 4)
+    · exact coprime_of_bezout (-3) (1)
   have hD : ((3 * q + 2) * (6 * q + 5) * (2 * q + 2)).Coprime (6 * q + 7) := by
     apply Nat.Coprime.mul_left
     · apply Nat.Coprime.mul_left
-      · exact coprime_of_bezout (-2 * (q : ℤ) - 3) ((q : ℤ) + 1) (by push_cast; ring)
-      · exact coprime_of_bezout (3 * (q : ℤ) + 3) (-3 * (q : ℤ) - 2) (by push_cast; ring)
-    · exact coprime_of_bezout (-3) (1) (by push_cast; ring)
+      · exact coprime_of_bezout (-2 * (q : ℤ) - 3) ((q : ℤ) + 1)
+      · exact coprime_of_bezout (3 * (q : ℤ) + 3) (-3 * (q : ℤ) - 2)
+    · exact coprime_of_bezout (-3) (1)
   have hpos : 0 ≤ quartic ℤ q 4 := by simp only [quartic]; positivity
   have hw := frobenius_four (2 * q + 3) (3 * q + 4) (6 * q + 7) (2 * q + 2) ((6 * q + 5) * (q + 1)) ((3 * q + 2) * (6 * q + 5) * (2 * q + 2))
-    (by omega) (by omega) (by omega) hB hC hD
+    hB hC hD
     ⟨q+1, 2*q+1, by ring⟩ ⟨0, 0, 6*q+4, by ring⟩
-    (quartic ℤ q 4) hpos (by simp only [quartic]; push_cast; ring)
+    (quartic ℤ q 4) hpos
   apply value_of_frobenius _ _ hpos
   simp only [h0, h1, h2, h3]
   convert hw using 1
@@ -355,34 +354,33 @@ private theorem quartic_value_4 (q : ℕ) :
 
 private theorem quartic_value_5 (q : ℕ) :
     (OMA.S_oeis_a069761.a (6 * q + 5) : ℤ) = quartic ℤ q 5 := by
-  have h0 : OMA.S_oeis_a069761.T (6 * q + 5 + 3) = (6 * q + 10) * (2 * q + 3) * (3 * q + 4) := tetra_of_mul _ _ (by ring)
-  have h1 : OMA.S_oeis_a069761.T (6 * q + 5 + 2) = (6 * q + 7) * (2 * q + 3) * (3 * q + 4) := tetra_of_mul _ _ (by ring)
-  have h2 : OMA.S_oeis_a069761.T (6 * q + 5 + 1) = ((2 * q + 2) * (6 * q + 7)) * (3 * q + 4) := tetra_of_mul _ _ (by ring)
-  have h3 : OMA.S_oeis_a069761.T (6 * q + 5) = ((6 * q + 5) * (q + 1) * (6 * q + 7)) := tetra_of_mul _ _ (by ring)
+  have h0 : OMA.S_oeis_a069761.T (6 * q + 5 + 3) = (6 * q + 10) * (2 * q + 3) * (3 * q + 4) := tetra_of_mul _ _
+  have h1 : OMA.S_oeis_a069761.T (6 * q + 5 + 2) = (6 * q + 7) * (2 * q + 3) * (3 * q + 4) := tetra_of_mul _ _
+  have h2 : OMA.S_oeis_a069761.T (6 * q + 5 + 1) = ((2 * q + 2) * (6 * q + 7)) * (3 * q + 4) := tetra_of_mul _ _
+  have h3 : OMA.S_oeis_a069761.T (6 * q + 5) = ((6 * q + 5) * (q + 1) * (6 * q + 7)) := tetra_of_mul _ _
   have hB : (6 * q + 7).Coprime (6 * q + 10) :=
-    coprime_of_bezout (2 * (q : ℤ) + 3) (-2 * (q : ℤ) - 2) (by push_cast; ring)
+    coprime_of_bezout (2 * (q : ℤ) + 3) (-2 * (q : ℤ) - 2)
   have hC : ((2 * q + 2) * (6 * q + 7)).Coprime (2 * q + 3) := by
     apply Nat.Coprime.mul_left
-    · exact coprime_of_bezout (-1) (1) (by push_cast; ring)
-    · exact coprime_of_bezout (3 * (q : ℤ) + 4) (-9 * (q : ℤ) - 9) (by push_cast; ring)
+    · exact coprime_of_bezout (-1) (1)
+    · exact coprime_of_bezout (3 * (q : ℤ) + 4) (-9 * (q : ℤ) - 9)
   have hD : ((6 * q + 5) * (q + 1) * (6 * q + 7)).Coprime (3 * q + 4) := by
     apply Nat.Coprime.mul_left
     · apply Nat.Coprime.mul_left
-      · exact coprime_of_bezout (-2 * (q : ℤ) - 3) (4 * (q : ℤ) + 4) (by push_cast; ring)
-      · exact coprime_of_bezout (-3) (1) (by push_cast; ring)
-    · exact coprime_of_bezout (-1) (2) (by push_cast; ring)
+      · exact coprime_of_bezout (-2 * (q : ℤ) - 3) (4 * (q : ℤ) + 4)
+      · exact coprime_of_bezout (-3) (1)
+    · exact coprime_of_bezout (-1) (2)
   have hpos : 0 ≤ quartic ℤ q 5 := by simp only [quartic]; positivity
   have hw := frobenius_four (6 * q + 10) (2 * q + 3) (3 * q + 4) (6 * q + 7) ((2 * q + 2) * (6 * q + 7)) ((6 * q + 5) * (q + 1) * (6 * q + 7))
-    (by omega) (by omega) (by omega) hB hC hD
+    hB hC hD
     ⟨0, 2*q+2, by ring⟩ ⟨0, q+1, 2*q+1, by ring⟩
-    (quartic ℤ q 5) hpos (by simp only [quartic]; push_cast; ring)
+    (quartic ℤ q 5) hpos
   apply value_of_frobenius _ _ hpos
   simp only [h0, h1, h2, h3]
   convert hw using 1
   ext x
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
   tauto
-
 
 open PowerSeries
 

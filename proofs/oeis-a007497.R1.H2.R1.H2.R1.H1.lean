@@ -36,8 +36,7 @@ lemma log_le_half (n : ℕ) (hn : 0 < n) : log n ≤ (n : ℝ) / 2 := by
   have hpos : (0 : ℝ) < (n : ℝ) / 2 := by positivity
   have h := log_le_sub_one_of_pos hpos
   rw [log_div hnpos.ne' (by norm_num)] at h
-  have h2 := log_two_lt_d9
-  linarith
+  linarith [log_two_lt_d9]
 
 lemma a_pos : ∀ n : ℕ, 0 < a n
   | 0 => by simp [a]
@@ -47,45 +46,30 @@ lemma a_pos : ∀ n : ℕ, 0 < a n
     change 0 < sigma 1 (a (n + 1))
     exact sigma_pos 1 _ (by omega)
 
-lemma a_two : a 2 = 3 := by
-  decide
-
 /-- The growth bound, for every n >= 2. -/
 lemma growth : ∀ n : ℕ, 2 ≤ n → log (a n) ≤ 2 * (n : ℝ) * log n := by
   intro n hn
   induction n, hn using Nat.le_induction with
   | base =>
-    rw [a_two]
-    have h : log (3 : ℝ) ≤ log ((2 : ℝ) ^ (4 : ℕ)) :=
-      log_le_log (by norm_num) (by norm_num)
-    rw [log_pow] at h
-    push_cast at h ⊢
-    linarith
+    rw [show a 2 = 3 by decide]
+    push_cast
+    linarith [log_three_lt_d9, log_two_gt_d9]
   | succ n hn ih =>
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
-    have hrec : a (k + 1 + 1) = sigma 1 (a (k + 1)) := rfl
-    have hm := a_pos (k+1)
-    have hmR : (0 : ℝ) < (a (k + 1) : ℝ) := by exact_mod_cast hm
-    have hm1 : (1 : ℝ) ≤ (a (k + 1) : ℝ) := by exact_mod_cast hm
-    have hL0 := log_nonneg hm1
-    have hsig := sigma_le_mul_one_add_log (a (k + 1))
-    have hsigpos : (0 : ℝ) < (sigma 1 (a (k + 1)) : ℝ) := by
-      exact_mod_cast sigma_pos 1 _ (by omega)
-    -- log sigma(m) <= log m + log (1 + log m)
-    have hstep := log_le_log hsigpos hsig
-    rw [log_mul hmR.ne' (by linarith)] at hstep
-    -- 1 + log m <= (n + 1)^2
-    set n : ℕ := k + 1 with hn_def
-    have hnpos : (0 : ℝ) < (n : ℝ) := by rw [hn_def]; positivity
-    have hlogn := log_le_half n (by omega)
-    have hbound : 1 + log (a n : ℝ) ≤ ((n : ℝ) + 1) ^ (2 : ℕ) := by
-      have h1 := mul_le_mul_of_nonneg_left hlogn (show (0 : ℝ) ≤ 2*n by positivity)
-      nlinarith
-    have hlog2 := log_le_log (by linarith) hbound
-    rw [log_pow, Nat.cast_ofNat] at hlog2
-    have hmono : log (n : ℝ) ≤ log ((n : ℝ) + 1) :=
-      log_le_log hnpos (by linarith)
-    have hmul := mul_le_mul_of_nonneg_left hmono (show (0 : ℝ) ≤ 2*n by positivity)
+    have hrec : a (n+1) = sigma 1 (a n) := by cases n <;> [omega; rfl]
+    have hm := a_pos n
+    have h1 : (1 : ℝ) ≤ a n := by exact_mod_cast hm
+    have h0 := log_nonneg h1
+    have hs : (0 : ℝ) < (sigma 1 (a n) : ℝ) := by exact_mod_cast sigma_pos 1 (a n) hm.ne'
+    have h := log_le_log hs (sigma_le_mul_one_add_log (a n))
+    rw [log_mul (by linarith) (by linarith)] at h
+    have hn0 : (0 : ℝ) < n := by exact_mod_cast (show 0 < n by omega)
+    have h2 : (0 : ℝ) ≤ 2*n := by positivity
+    have b : 1 + log (a n) ≤ ((n : ℝ) + 1) ^ 2 := by
+      nlinarith [mul_le_mul_of_nonneg_left (log_le_half n (by omega)) h2]
+    have hlog := log_le_log (by linarith) b
+    rw [log_pow, Nat.cast_ofNat] at hlog
+    have hmono : log n ≤ log ((n : ℝ) + 1) := log_le_log hn0 (by linarith)
+    have hmul := mul_le_mul_of_nonneg_left hmono h2
     rw [hrec]
     push_cast
     linarith

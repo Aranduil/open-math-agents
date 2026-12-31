@@ -525,46 +525,23 @@ theorem recB (t : ℕ) : 12 * (b (t + 1) : ℤ) - 40 * b (t + 2) + 51 * b (t + 3
   rw [show t + 0 = t by omega] at this
   exact this
 
-theorem b1 : (b 1 : ℤ) = 9 := by rw [b_it]; decide +kernel
-theorem b2 : (b 2 : ℤ) = 50 := by rw [b_it]; decide +kernel
-theorem b3 : (b 3 : ℤ) = 222 := by rw [b_it]; decide +kernel
-theorem b4 : (b 4 : ℤ) = 867 := by rw [b_it]; decide +kernel
-theorem b5 : (b 5 : ℤ) = 3123 := by rw [b_it]; decide +kernel
-theorem a6 : (a 6 : ℤ) = 108 := by rw [a_val]; decide +kernel
-theorem a7 : (a 7 : ℤ) = 600 := by rw [a_val]; decide +kernel
-theorem a8 : (a 8 : ℤ) = 2664 := by rw [a_val]; decide +kernel
-theorem a9 : (a 9 : ℤ) = 10404 := by rw [a_val]; decide +kernel
-theorem a10 : (a 10 : ℤ) = 37476 := by rw [a_val]; decide +kernel
-
 theorem key : ∀ n : ℕ, 1 ≤ n → (a (n + 5) : ℤ) = 12 * (b n : ℤ) := by
   intro n
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     intro hn
     by_cases h : n ≤ 5
-    · interval_cases n
-      · rw [a6, b1]; norm_num
-      · rw [a7, b2]; norm_num
-      · rw [a8, b3]; norm_num
-      · rw [a9, b4]; norm_num
-      · rw [a10, b5]; norm_num
-    · have r1 := recA (n - 1)
-      rw [show n - 1 + 1 = n by omega, show n - 1 + 2 = n + 1 by omega, show n - 1 + 3 = n + 2 by omega,
-        show n - 1 + 4 = n + 3 by omega, show n - 1 + 5 = n + 4 by omega, show n - 1 + 6 = n + 5 by omega] at r1
-      have r2 := recB (n - 6)
-      rw [show n - 6 + 1 = n - 5 by omega, show n - 6 + 2 = n - 4 by omega, show n - 6 + 3 = n - 3 by omega,
-        show n - 6 + 4 = n - 2 by omega, show n - 6 + 5 = n - 1 by omega, show n - 6 + 6 = n by omega] at r2
-      have i0 : (a n : ℤ) = 12 * b (n - 5) := by
-        have := ih (n - 5) (by omega) (by omega); rwa [show n - 5 + 5 = n by omega] at this
-      have i1 : (a (n + 1) : ℤ) = 12 * b (n - 4) := by
-        have := ih (n - 4) (by omega) (by omega); rwa [show n - 4 + 5 = n + 1 by omega] at this
-      have i2 : (a (n + 2) : ℤ) = 12 * b (n - 3) := by
-        have := ih (n - 3) (by omega) (by omega); rwa [show n - 3 + 5 = n + 2 by omega] at this
-      have i3 : (a (n + 3) : ℤ) = 12 * b (n - 2) := by
-        have := ih (n - 2) (by omega) (by omega); rwa [show n - 2 + 5 = n + 3 by omega] at this
-      have i4 : (a (n + 4) : ℤ) = 12 * b (n - 1) := by
-        have := ih (n - 1) (by omega) (by omega); rwa [show n - 1 + 5 = n + 4 by omega] at this
-      linear_combination (-1 : ℤ) * r1 + 12 * i0 - 40 * i1 + 51 * i2 - 31 * i3 + 9 * i4 + 12 * r2
+    · interval_cases n <;> rw [a_val, b_it] <;> decide +kernel
+    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
+      have ha := recA (m + 5)
+      have hb := recB m
+      have i1 := ih (m + 1) (by omega) (by omega)
+      have i2 := ih (m + 2) (by omega) (by omega)
+      have i3 := ih (m + 3) (by omega) (by omega)
+      have i4 := ih (m + 4) (by omega) (by omega)
+      have i5 := ih (m + 5) (by omega) (by omega)
+      simp only [Nat.add_assoc, Nat.reduceAdd] at ha i1 i2 i3 i4 i5 ⊢
+      omega
 
 end OMA.Helpers_a353047
 

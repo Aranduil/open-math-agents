@@ -159,21 +159,13 @@ lemma generatingFunction_cleared :
   · norm_num [generatingFunction, det_succ]
   · simp (disch := omega) [generatingFunction]
     have h := recurrence (n + 3) (by omega)
-    rw [show n + 3 - 1 = n + 2 by omega, show n + 3 - 2 = n + 1 by omega] at h
+    simp only [Nat.reduceSubDiff] at h
     linear_combination h
 
 lemma generatingFunction_formula :
     generatingFunction = -(X * (C 4 * X - 1)) * ((C 5 * X + 1) ^ 2)⁻¹ := by
-  let d : PowerSeries ℚ := (C 5 * X + 1) ^ 2
-  have hd : constantCoeff d ≠ 0 := by simp [d]
-  calc
-    generatingFunction = (d * (d⁻¹)) * generatingFunction := by
-      rw [PowerSeries.mul_inv_cancel _ hd, one_mul]
-    _ = (d * generatingFunction) * d⁻¹ := by ring
-    _ = _ := by
-      rw [show d * generatingFunction = X - C 4 * X ^ 2 from generatingFunction_cleared]
-      change (X - C 4 * X ^ 2) * d⁻¹ = -(X * (C 4 * X - 1)) * d⁻¹
-      ring
+  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp), mul_comm, generatingFunction_cleared]
+  ring
 
 /-- Both of Colin Barker's A204240 conjectures. -/
 theorem complete :

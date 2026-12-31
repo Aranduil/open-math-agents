@@ -56,26 +56,19 @@ lemma floor_lemma_q (E1 E3 Tn k r : ℤ) (hE : 0 < E1) (h : 24 * E3 = E1 * Tn) (
     (hr0 : 0 ≤ r) (hr1 : r < 24) : ⌊(E3 : ℚ) / (E1 : ℚ)⌋ = k := by
   have hEq : (0 : ℚ) < E1 := by exact_mod_cast hE
   rw [Int.floor_eq_iff, le_div_iff₀ hEq, div_lt_iff₀ hEq]
-  constructor
-  · have : k * E1 ≤ E3 := by nlinarith [mul_nonneg hr0 hE.le]
-    exact_mod_cast this
-  · have : E3 < (k + 1) * E1 := by nlinarith [mul_lt_mul_of_pos_right hr1 hE]
-    exact_mod_cast this
+  norm_cast
+  constructor <;> nlinarith [mul_nonneg hr0 hE.le, mul_lt_mul_of_pos_right hr1 hE]
 
 lemma a_closed (n : ℕ) : 24 * (a n : ℤ) = T n - 8 * ind n := by
   obtain ⟨h1, -, h3⟩ := closed (n + 2)
   obtain ⟨k, hk⟩ := T_mod n
-  have hS : S n = s (n + 2) := rfl
   have hE : (0 : ℤ) < ((s (n + 2)).esymm 1 : ℤ) := by push_cast at h1; nlinarith
   have hind : 0 ≤ ind n ∧ ind n ≤ 1 := by unfold ind; split_ifs <;> norm_num
   rw [show a n = ⌊(((s (n + 2)).esymm 3 : ℤ) : ℚ) / (((s (n + 2)).esymm 1 : ℤ) : ℚ)⌋ from rfl,
     floor_lemma_q _ _ (T n) k (8 * ind n) hE ?_ (by linarith) (by linarith) (by linarith)]
   · linarith
-  · simp only [T]; push_cast at h1 h3 ⊢
-    have h48 : 48 * ((s (n + 2)).esymm 3 : ℤ) = 2 * ((s (n + 2)).esymm 1 : ℤ) *
-        ((n : ℤ) * (n + 1) * (9 * (n + 2) ^ 2 - 3 * (n + 2) - 8)) := by
-      linear_combination h3 - ((n : ℤ) + 1) * n * (9 * ((n : ℤ) + 2) ^ 2 - 3 * ((n : ℤ) + 2) - 8) * h1
-    linarith
+  · apply mul_left_cancel₀ (show (2 : ℤ) ≠ 0 by decide)
+    linear_combination (norm := (simp [T]; ring)) h3 - T n * h1
 
 lemma ind_rec (m : ℕ) : ind (m + 7) - 4 * ind (m + 6) + 6 * ind (m + 5) - 5 * ind (m + 4) +
     5 * ind (m + 3) - 6 * ind (m + 2) + 4 * ind (m + 1) - ind m = 0 := by
@@ -85,13 +78,10 @@ lemma ind_rec (m : ℕ) : ind (m + 7) - 4 * ind (m + 6) + 6 * ind (m + 5) - 5 * 
 
 lemma rec (m : ℕ) : (a (m + 7) : ℤ) = 4 * a (m + 6) - 6 * a (m + 5) + 5 * a (m + 4) - 5 * a (m + 3) +
     6 * a (m + 2) - 4 * a (m + 1) + a m := by
-  have h7 := a_closed (m + 7); have h6 := a_closed (m + 6); have h5 := a_closed (m + 5)
-  have h4 := a_closed (m + 4); have h3 := a_closed (m + 3); have h2 := a_closed (m + 2)
-  have h1 := a_closed (m + 1); have h0 := a_closed m
-  simp only [T] at *
-  push_cast at *
-  apply mul_left_cancel₀ (show (24:ℤ) ≠ 0 by decide)
-  linear_combination h7 - 4*h6 + 6*h5 - 5*h4 + 5*h3 - 6*h2 + 4*h1 - h0 - 8*ind_rec m
+  apply mul_left_cancel₀ (show (24 : ℤ) ≠ 0 by decide)
+  linear_combination (norm := (simp [T]; ring))
+    a_closed (m+7) - 4*a_closed (m+6) + 6*a_closed (m+5) - 5*a_closed (m+4) +
+    5*a_closed (m+3) - 6*a_closed (m+2) + 4*a_closed (m+1) - a_closed m - 8*ind_rec m
 
 lemma val (n : ℕ) : (a n : ℤ) = (T n - 8 * ind n) / 24 := by
   rw [← a_closed n]; omega

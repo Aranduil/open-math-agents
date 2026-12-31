@@ -9,10 +9,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_202757.main := by
       module
     have h4 : (4 : K) ≠ 0 := by
       have : (4 : K) = 2 * 2 := by norm_num
-      rw [this]; exact mul_ne_zero h2 h2
+      simp_all
     rw [key, add_eq_left, smul_eq_zero, sub_eq_zero]
     simp [h4]
-  · refine ⟨!![0, 1; 0, 0], ?_, ?_⟩
-    · decide
-    · have : (2 : ZMod 2) = 0 := rfl
-      rw [this, zero_smul, sub_zero, one_mul]
+  · decide

@@ -19,19 +19,14 @@ noncomputable def process (t : ℝ≥0) (ω : Sample) : ℝ :=
 abbrev countableDifferences : MeasurableSpace Sample where
   MeasurableSet' A := {r : Interval | ¬ ((r, false) ∈ A ↔ (r, true) ∈ A)}.Countable
   measurableSet_empty := by simp
-  measurableSet_compl A hA := by
-    apply hA.mono
-    intro r hr h
-    exact hr (by simpa only [Set.mem_compl_iff] using not_congr h)
+  measurableSet_compl A hA := by grind
   measurableSet_iUnion A hA := by
     apply (Set.countable_iUnion hA).mono
     intro r hr
     by_contra h
     apply hr
     simp only [Set.mem_iUnion] at h ⊢
-    exact exists_congr fun n => by
-      by_contra hn
-      exact h ⟨n, hn⟩
+    simp_all
 
 lemma stopped_comap_le (t : ℝ≥0) :
     MeasurableSpace.comap (fun ω => process (min (time ω) t) ω) inferInstance ≤
@@ -44,19 +39,9 @@ lemma stopped_comap_le (t : ℝ≥0) :
     (f := fun r : Interval => (r : ℝ)) Subtype.val_injective).mono
   intro r hr
   by_contra h
-  have hne : (t : ℝ) ≠ (r : ℝ) - 1 := by
-    intro he
-    apply h
-    change (r : ℝ) = (t : ℝ) + 1
-    linarith
+  have hne : (t : ℝ) ≠ (r : ℝ) - 1 := by grind
   have hval : (↑(min (time (r, false)) t) : ℝ) = min (r : ℝ) (t : ℝ) := rfl
-  have hdiff : (↑(min (time (r, false)) t) : ℝ) ≠ (r : ℝ) - 1 := by
-    rw [hval]
-    intro he
-    rcases min_choice (r : ℝ) (t : ℝ) with hmin | hmin
-    · rw [hmin] at he
-      linarith
-    · exact hne (hmin.symm.trans he)
+  have hdiff : (↑(min (time (r, false)) t) : ℝ) ≠ (r : ℝ) - 1 := by grind
   have hle : (↑(min (time (r, false)) t) : ℝ) ≤ (r : ℝ) := by
     rw [hval]
     exact min_le_left _ _
@@ -97,7 +82,7 @@ lemma event_before_stop {m : MeasurableSpace Sample}
   by_cases ht : 1 < (t : ℝ)
   · let s : ℝ≥0 := ⟨(t : ℝ) - 1, by linarith⟩
     have hs : s ≤ t := by change (t : ℝ) - 1 ≤ (t : ℝ); linarith
-    have htm : t ≠ 0 := by intro h; norm_num [h] at ht
+    have htm : t ≠ 0 := by linarith
     have hsm : s ≠ 0 := by
       intro h
       have h' := congrArg (fun r : ℝ≥0 => (r : ℝ)) h
@@ -115,7 +100,7 @@ lemma event_before_stop {m : MeasurableSpace Sample}
       rcases lt_trichotomy (ω.1 : ℝ) (t : ℝ) with hlt | heq | hgt
       · simp [hlt, hlt.le, hlt.ne]
       · simp [heq, hsval]
-      · simp [hgt.not_ge, hgt.ne', hgt.not_gt]
+      · grind
     rw [hsplit]
     exact ((measurableSet_lt hzero measurable_const).inter (event_measurable hX t t le_rfl)).union
       ((measurableSet_eq_fun hzero measurable_const).inter (event_measurable hX t s hs))
@@ -178,8 +163,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_101590.main) := by
   rw [heq] at hA
   have hm : MeasurableSet[countableDifferences] A := iSup_le stopped_comap_le _ hA
   change {r : Interval | ¬ ((r, false) ∈ A ↔ (r, true) ∈ A)}.Countable at hm
-  have hc : (Set.univ : Set Interval).Countable := by
-    simpa [countableDifferences, A] using hm
+  have hc : (Set.univ : Set Interval).Countable := by grind
   have hcard := Cardinal.le_aleph0_iff_set_countable.mpr (Set.countable_univ_iff.mp hc : (Set.Ioo (1 : ℝ) 2).Countable)
   rw [Cardinal.mk_Ioo_real (by norm_num : (1 : ℝ) < 2)] at hcard
   exact (not_le_of_gt Cardinal.aleph0_lt_continuum) hcard

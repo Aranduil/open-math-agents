@@ -57,8 +57,7 @@ private theorem squareZero_split (e : M ⊗[R] A) (h : SquareZeroTest e) :
       rw [tensorPoint_comp, hf x, hf (t • x)]
       simp only [tangentPoint, TensorProduct.map_tmul, LinearMap.id_apply,
         TrivSqZeroExt.inrHom_apply, AlgHom.toLinearMap_apply, TrivSqZeroExt.map_inr]
-      rw [show g (1 : R) = t • (1 : R) by rfl, TrivSqZeroExt.inr_smul,
-        TensorProduct.tmul_smul, TensorProduct.smul_tmul']
+      aesop
     simpa [s, g] using (congrArg (fun p : A →ₐ[R] TrivSqZeroExt R R =>
       TrivSqZeroExt.snd (p (a i))) heq).symm
   let S : M →ₗ[R] (Fin k → R) :=
@@ -109,10 +108,7 @@ private theorem symmetricAlgebra_represents :
   refine ⟨A, inferInstance, inferInstance, e, ?_⟩
   intro B _ _
   let L : (N →ₗ[R] B) ≃ (A →ₐ[R] B) := SymmetricAlgebra.lift
-  have hL (f : A →ₐ[R] B) : f.toLinearMap.comp (SymmetricAlgebra.ι R N) = L.symm f := by
-    have hcomp := SymmetricAlgebra.lift_comp_ι (L.symm f)
-    change (L (L.symm f)).toLinearMap.comp (SymmetricAlgebra.ι R N) = L.symm f at hcomp
-    rwa [L.apply_symm_apply] at hcomp
+  have hL (f : A →ₐ[R] B) : f.toLinearMap.comp (SymmetricAlgebra.ι R N) = L.symm f := by rfl
   have hh (f : A →ₐ[R] B) : tensorPoint e f = (tensorToHom R M B).symm (L.symm f) := by
     apply (tensorToHom R M B).injective
     rw [LinearEquiv.apply_symm_apply, tensorPoint, tensorToHom_natural, he, hL]

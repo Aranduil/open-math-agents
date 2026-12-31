@@ -6,18 +6,14 @@ open OMA.S_oeis_a054118 Finset
 
 def r (n : ℕ) := ∑ k ∈ range (n + 1), T n k
 
-lemma entry (n k : ℕ) :
-    T (n + 1) (k + 2) = T (n + 1) (k + 1) + r (n - (k + 1)) := by
-  rw [T, Nat.succ_sub_succ, r]
-
 lemma shift (n k : ℕ) :
     T (n + 2) (k + 2) = T (n + 1) (k + 1) + r (n + 1) := by
   induction k with
   | zero =>
-    rw [entry (n + 1) 0, Nat.add_sub_cancel, T, T, r, r]
+    rw [T.eq_4, Nat.succ_sub_succ, Nat.add_sub_cancel, T.eq_3, T.eq_3, r]
     exact Nat.add_comm _ _
   | succ k ih =>
-    rw [entry (n + 1) (k + 1), Nat.succ_sub_succ, ih, entry n k]
+    rw [T.eq_4, Nat.succ_sub_succ, ih, T.eq_4, Nat.succ_sub_succ]
     omega
 
 lemma row (n : ℕ) : r (n + 2) = (n + 3) * r (n + 1) := by

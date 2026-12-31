@@ -142,17 +142,12 @@ lemma occurrence_unique (o bit : Bool) (n : ℕ) (hn : 0 < n) : ∃! p, Occurs o
   exact hit_unique (hit_prefix (stage_prefix o (Nat.le_max_left k (n+1))) hq)
     (hit_prefix (stage_prefix o (Nat.le_max_right k (n+1))) hp)
 
-lemma position_eq {o bit n p} (h : Occurs o bit n p) : position o bit n=p := by
-  obtain ⟨k,u,v,hw,hn,hp⟩ := h
-  have un := occurrence_unique o bit n (by omega)
-  have re : {q | Occurs o bit n q}={p} := Set.ext fun q => by
-    simp only [Set.mem_ofPred_eq,Set.mem_singleton_iff]
-    exact ⟨fun hq => un.unique hq ⟨k,u,v,hw,hn,hp⟩,fun e => e ▸ ⟨k,u,v,hw,hn,hp⟩⟩
-  simp [position,re]
+lemma position_hit (o bit : Bool) {n : ℕ} (hn : 0<n) : Occurs o bit n (position o bit n) :=
+  Nat.sInf_mem (occurrence_unique o bit n hn).exists
 
-lemma position_hit (o bit : Bool) {n : ℕ} (hn : 0<n) : Occurs o bit n (position o bit n) := by
-  obtain ⟨p,h,_⟩ := occurrence_unique o bit n hn
-  rwa [position_eq h]
+lemma position_eq {o bit n p} (h : Occurs o bit n p) : position o bit n=p := by
+  have hn : 0<n := by obtain ⟨_,_,_,_,e,_⟩ := h;omega
+  exact (occurrence_unique o bit n hn).unique (position_hit o bit hn) h
 
 end Kimberling
 
@@ -183,70 +178,57 @@ def mass (bit : Bool) (A B : ℤ) (w : List Bool) := svalue A B (w.count bit) w.
 lemma svalue_add (A B : ℤ) (n p j k : ℕ) :
     svalue A B (n+j) (p+k)=svalue A B n p+svalue A B j k := by simp [svalue];ring
 
-def test (b : Bool) (A B : ℤ) (cut : ℕ) : ℕ → ℤ → List Bool → Bool
-  | _,_,[] => true
-  | n,z,x::xs =>
-    let m:=n+if x=b then 1 else 0
+-- Check only prefixes that end in the requested symbol.
+def test (b : Bool) (A B : ℤ) : ℤ → List Bool → Bool
+  | _,[] => true
+  | z,x::xs =>
     let y:=z+A+if x=b then B else 0
-    decide (x≠b ∨ m<cut ∨ 0 ≤ y) && test b A B cut m y xs
+    decide (x≠b ∨ 0 ≤ y) && test b A B y xs
 
-lemma test_seek {bit A B cut n z w} (h : test bit A B cut n z w = true) {i p}
-    (hp : Hit bit w i p) (hn : cut ≤ n+i) : 0  ≤  z+svalue A B i p := by
+lemma test_seek {bit A B z w} (h : test bit A B z w = true) {i p}
+    (hp : Hit bit w i p) : 0 ≤ z+svalue A B i p := by
   obtain ⟨u,v,rfl,rfl,rfl⟩ := hp
-  induction u generalizing n z with
-  | nil =>
-    simpa [test,svalue,add_assoc] using (show 0 ≤ z+A+B by simpa [test,show ¬ n+1<cut by simp at hn;omega] using (Bool.and_eq_true_iff.mp h).1)
+  induction u generalizing z with
+  | nil => simpa [svalue,add_assoc] using (show 0 ≤ z+A+B by simpa using (Bool.and_eq_true_iff.mp h).1)
   | cons x xs ih =>
-    have hh := (Bool.and_eq_true_iff.mp h).2
-    by_cases hx : x=bit
-    · subst x
-      simp only [List.count_cons_self,List.length_cons] at hn ⊢
-      have y := ih (n:=n+1) (z:=z+A+B) (by simpa using hh) (by omega)
-      unfold svalue at y ⊢; push_cast at y ⊢; linarith
-    · have hc : (x::xs).count bit=xs.count bit := by simp [hx]
-      rw [hc] at hn ⊢; simp only [List.length_cons]
-      have y := ih (n:=n) (z:=z+A) (by simpa [hx] using hh) hn
-      unfold svalue at y ⊢; push_cast at y ⊢; linarith
+    have hh := ih (Bool.and_eq_true_iff.mp h).2
+    by_cases hx : x=bit <;> simp [hx,svalue] at hh ⊢ <;> linarith
 
-lemma segments {bit A B k} (K : ℤ)
-    (net : ∀ t, 0  ≤  mass bit A B (tile k t))
-    (pass : ∀ t, test bit A B 0 0 K (tile k t)=true) (w : List Tile) {n p}
-    (hw : Hit bit (w.flatMap (tile k)) n p) : 0 ≤ K+svalue A B n p := by
-  induction w generalizing n p with
-  | nil => obtain ⟨u,v,he,_,_⟩ := hw; simp at he
-  | cons t ts ih =>
-    rcases hit_app hw with h|⟨i,j,rfl,rfl,h⟩
-    · exact test_seek (pass t) h (by omega)
-    · rw [svalue_add]; have H:=ih h; have T := net t; unfold mass at T; linarith
-
-theorem verified {o bit A B cut} (k : ℕ) (K : ℤ)
-    (net : ∀ t, 0 ≤ mass bit A B (tile (2*k) t))
-    (pass : ∀ t, test bit A B 0 0 K (tile (2*k) t)=true)
-    (firstNet : K ≤ mass bit A B (tile (2*k) (seed o)))
-    (first : test bit A B cut 0 0 (tile (2*k) (seed o))=true)
-    {n p} (oc : Occurs o bit n p) (hn : cut ≤ n) : 0 ≤ svalue A B n p := by
+theorem verified {o bit A B} (k : ℕ) (K : ℤ) {n p} (oc : Occurs o bit n p)
+    (pass : (∀ t ∈ [a,b,c], 0 ≤ mass bit A B (tile (2*k) t) ∧ test bit A B K (tile (2*k) t)=true) ∧
+      K ≤ mass bit A B (tile (2*k) (seed o)) ∧ test bit A B 0 (tile (2*k) (seed o))=true) :
+    0 ≤ svalue A B n p := by
+  have aux (w : List Tile) {i j} (h : Hit bit (w.flatMap (tile (2*k))) i j) :
+      0 ≤ K+svalue A B i j := by
+    induction w generalizing i j with
+    | nil => obtain ⟨u,v,he,_,_⟩ := h; simp at he
+    | cons t ts ih =>
+      obtain ⟨net,ok⟩ := pass.1 t (by cases t <;> simp)
+      rcases hit_app h with first|⟨_,_,rfl,rfl,rest⟩
+      · exact test_seek ok first
+      · rw [svalue_add]; unfold mass at net; linarith [ih rest]
   obtain ⟨v,h⟩ := cover oc k
-  rcases hit_app h with hp|⟨i,j,rfl,rfl,hp⟩
-  · simpa using test_seek first hp (by omega)
-  · rw [svalue_add]; have H := segments K net pass v hp; unfold mass at firstNet; linarith
+  rcases hit_app h with hp|⟨_,_,rfl,rfl,hp⟩
+  · simpa using test_seek pass.2.2 hp
+  · rw [svalue_add]; have he:=pass.2.1; unfold mass at he;linarith [aux v hp]
 
-lemma even1high {n p} (h : Occurs false true n p) (hn : 1 ≤ n) : 0 ≤ svalue (-1) (3) n p := by
-  apply verified 1 0 (fun t => by cases t <;> decide +kernel) (fun t => by cases t <;> decide +kernel) (by decide +kernel) (by decide +kernel) h hn
+lemma even1high {n p} (h : Occurs false true n p) : 0 ≤ svalue (-1) (3) n p := by
+  exact verified 1 0 h (by decide +kernel)
 
-lemma even0low {n p} (h : Occurs false false n p) (hn : 1 ≤ n) : 0 ≤ svalue (1) (-1) n p := by
-  apply verified 0 0 (fun t => by cases t <;> decide +kernel) (fun t => by cases t <;> decide +kernel) (by decide +kernel) (by decide +kernel) h hn
+lemma even0low {n p} (h : Occurs false false n p) : 0 ≤ svalue (1) (-1) n p := by
+  exact verified 0 0 h (by decide +kernel)
 
-lemma odd1low {n p} (h : Occurs true true n p) (hn : 1 ≤ n) : 0 ≤ svalue (3) (-5) n p := by
-  apply verified 1 0 (fun t => by cases t <;> decide +kernel) (fun t => by cases t <;> decide +kernel) (by decide +kernel) (by decide +kernel) h hn
+lemma odd1low {n p} (h : Occurs true true n p) : 0 ≤ svalue (3) (-5) n p := by
+  exact verified 1 0 h (by decide +kernel)
 
-lemma odd1high {n p} (h : Occurs true true n p) (hn : 1 ≤ n) : 0 ≤ svalue (-1) (2) n p := by
-  apply verified 1 1 (fun t => by cases t <;> decide +kernel) (fun t => by cases t <;> decide +kernel) (by decide +kernel) (by decide +kernel) h hn
+lemma odd1high {n p} (h : Occurs true true n p) : 0 ≤ svalue (-1) (2) n p := by
+  exact verified 1 1 h (by decide +kernel)
 
-lemma odd0low {n p} (h : Occurs true false n p) (hn : 1 ≤ n) : 0 ≤ svalue (1) (-1) n p := by
-  apply verified 0 0 (fun t => by cases t <;> decide +kernel) (fun t => by cases t <;> decide +kernel) (by decide +kernel) (by decide +kernel) h hn
+lemma odd0low {n p} (h : Occurs true false n p) : 0 ≤ svalue (1) (-1) n p := by
+  exact verified 0 0 h (by decide +kernel)
 
-lemma odd0high {n p} (h : Occurs true false n p) (hn : 1 ≤ n) : 0 ≤ svalue (-57) (139) n p := by
-  apply verified 3 0 (fun t => by cases t <;> decide +kernel) (fun t => by cases t <;> decide +kernel) (by decide +kernel) (by decide +kernel) h hn
+lemma odd0high {n p} (h : Occurs true false n p) : 0 ≤ svalue (-57) (139) n p := by
+  exact verified 3 0 h (by decide +kernel)
 
 lemma witness (o b : Bool) (k n p : ℕ) (hp : 0<p)
     (hc : ((tile (2*k) (seed o)).take (p-1)).count b + 1 = n)
@@ -385,15 +367,9 @@ lemma control {l : ℝ} (lo : 23429/10000 ≤ l) (hi : l ≤ 23430/10000) (lc : 
     · rw [na];linarith
     · rw [nb];linarith
     · rw [na,nb];linarith
-    · rw [even_a];repeat' apply safe_append
-      all_goals first | apply safe_more sa | apply safe_more sb
-      all_goals try simp only [disc_append]
-      all_goals dsimp [A,B,C,weight] at ha hb hab cu cl ⊢;linarith
-    · rw [even_b];repeat' apply safe_append
-      all_goals first | apply safe_more sa | apply safe_more sb | apply safe_more sc
-      all_goals try simp only [disc_append]
-      all_goals dsimp [A,B,C,weight] at ha hb hab cu cl ⊢;linarith
-    · rw [na,nb,even_c];repeat' apply safe_append
+    all_goals
+      first | rw [even_a] | rw [even_b] | rw [na,nb,even_c]
+      repeat' apply safe_append
       all_goals first | apply safe_more sa | apply safe_more sb | apply safe_more sc
       all_goals try simp only [disc_append]
       all_goals dsimp [A,B,C,weight] at ha hb hab cu cl ⊢;linarith
@@ -433,27 +409,16 @@ lemma a_bound {l : ℝ} (lo : 23429/10000 ≤ l) (hi : l ≤ 23430/10000) (lc : 
 lemma uniform_false {l : ℝ} (lo : 23429/10000 ≤ l) (hi : l ≤ 23430/10000) (lc : l^3=l^2+4*l-2) :
     Uniform false l := by
   intro e ep
-  have lim : Tendsto (fun k : ℕ => (4/5:ℝ)^k) atTop (nhds 0) :=
-    tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num) (by norm_num)
-  obtain ⟨j,hj⟩ := eventually_atTop.mp (lim.eventually_lt_const (show 0<e/2 by positivity))
-  let k:=j+1
-  have small := hj k (Nat.le_succ j)
-  rw [div_pow,div_lt_iff₀ (by positivity)] at small
-  have ctl:=control lo hi lc j
-  obtain ⟨cu,cl⟩:=cone lo hi ctl.wa ctl.wb (plane lc k)
-  have au:=a_bound lo hi lc j
-  have A:=ctl.wa;have B:=ctl.wb;have AB:=ctl.ab
-  change weight l k a ≤ 4^k at au
-  change 0 ≤ weight l k a at A
-  change 0 ≤ weight l k b at B
-  change 2*weight l k b ≤ weight l k a at AB
-  refine ⟨k,?_⟩;intro t
-  have leng : (5:ℝ)^k ≤ (tile (2*k) t).length := by exact_mod_cast length_growth k t
-  have hb : |weight l k t| ≤ 2*4^k := by
-    cases t <;> apply abs_le.mpr <;> constructor <;> linarith
-  have eq : deviation l false (tile (2*k) t)= -weight l k t := by unfold deviation weight disc;ring
-  rw [eq,abs_neg]
-  exact hb.trans (by nlinarith [mul_le_mul_of_nonneg_left leng ep.le])
+  obtain ⟨j,hj⟩ := exists_pow_lt_of_lt_one (show 0<e/2 by positivity) (show (4/5:ℝ)<1 by norm_num)
+  have small := (pow_le_pow_of_le_one (by norm_num : (0:ℝ)≤4/5) (by norm_num) (Nat.le_succ j)).trans hj.le
+  rw [div_pow,div_le_iff₀ (by positivity),Nat.succ_eq_add_one] at small
+  have ctl := control lo hi lc j
+  obtain ⟨cu,cl⟩ := cone lo hi ctl.wa ctl.wb (plane lc (j+1))
+  refine ⟨j+1,fun t => ?_⟩
+  have hl : (5:ℝ)^(j+1) ≤ (tile (2*(j+1)) t).length := by exact_mod_cast length_growth _ _
+  rw [show deviation l false (tile (2*(j+1)) t) = -weight l (j+1) t by unfold deviation weight disc;ring,abs_neg]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left hl ep.le)
+  cases t <;> rw [abs_le] <;> constructor <;> linarith [ctl.wa,ctl.wb,ctl.ab,a_bound lo hi lc j]
 
 lemma uniform_true {m : ℝ} (hm : 2 ≤ m) (u : Uniform false m) : Uniform true (m/(m-1)) := by
   intro e ep; obtain ⟨k,h⟩ := u e ep
@@ -503,16 +468,13 @@ lemma ratio_limit {o bit : Bool} {m : ℝ} (u : Uniform bit m)
   apply Metric.tendsto_atTop.mpr; intro e ep
   obtain ⟨k,h⟩ := u (e/12) (by positivity)
   let C := (1+|m|)*tileBound (2*k)
-  have H : Tendsto (fun n : ℕ => C/(n:ℝ)) atTop (nhds 0) := by
-    simp_rw [div_eq_mul_inv]; simpa using (tendsto_const_nhds (x:=C)).mul
-      (tendsto_inv_atTop_zero.comp (tendsto_natCast_atTop_atTop (R:=ℝ)))
-  obtain ⟨N,hN⟩ := eventually_atTop.mp (H.eventually_lt_const (show 0<e/2 by positivity))
-  refine ⟨max N 3,?_⟩; intro n hn
-  have h1 : 3 ≤ n := (le_max_right ..).trans hn
+  obtain ⟨N,hN⟩ := exists_nat_gt (C/(e/2))
+  refine ⟨N+3,fun n hn => ?_⟩
+  have h1 : 3 ≤ n := by omega
   have np : 0<(n:ℝ) := by exact_mod_cast (show 0<n by omega)
+  have sm := (div_lt_iff₀ (by positivity : 0<e/2)).mp (hN.trans_le (Nat.cast_le.mpr (by omega : N ≤ n)))
   obtain ⟨v,hw⟩ := cover (position_hit o bit (by omega : 0<n)) k
   have hh := hit_error (2*k) (by positivity : 0<e/12) h (seed o::v) hw
-  have sm := (div_lt_iff₀ np).mp (hN n ((le_max_left ..).trans hn))
   have big := (div_le_iff₀ np).mp (hi n h1)
   change dist ((position o bit n:ℝ)/n) m < e
   rw [Real.dist_eq,div_sub' np.ne',mul_comm (n:ℝ) m,abs_div,abs_of_pos np,div_lt_iff₀ np]
@@ -546,8 +508,8 @@ lemma odd1range : extremal true true 1 6 1 (5/3) 2 := by
   have np : 0<n := by omega
   have hit := position_hit true true np
   constructor
-  · simpa [ratio] using to_lower (A:=3) (B:=5) (by norm_num) np (odd1low hit hn)
-  · simpa [ratio] using to_upper (A:=1) (B:=2) (by norm_num) np (odd1high hit hn)
+  · simpa [ratio] using to_lower (A:=3) (B:=5) (by norm_num) np (odd1low hit)
+  · simpa [ratio] using to_upper (A:=1) (B:=2) (by norm_num) np (odd1high hit)
 
 lemma odd0range : extremal true false 1 1 57 1 (139/57) := by
   refine ⟨?_,by norm_num [ratio,w5],by norm_num [ratio,w6]⟩
@@ -555,8 +517,8 @@ lemma odd0range : extremal true false 1 1 57 1 (139/57) := by
   have np : 0<n := by omega
   have hit := position_hit true false np
   constructor
-  · simpa [ratio] using to_lower (A:=1) (B:=1) (by norm_num) np (odd0low hit hn)
-  · simpa [ratio] using to_upper (A:=57) (B:=139) (by norm_num) np (odd0high hit hn)
+  · simpa [ratio] using to_lower (A:=1) (B:=1) (by norm_num) np (odd0low hit)
+  · simpa [ratio] using to_upper (A:=57) (B:=139) (by norm_num) np (odd0high hit)
 
 lemma even_disc {l : ℝ} (lo : 23429/10000 ≤ l) (hi : l ≤ 23430/10000) (lc : l^3=l^2+4*l-2)
     {bit n p} (h : Occurs false bit n p) : ∃ w : List Bool,
@@ -582,8 +544,8 @@ lemma even_bounds {l : ℝ} (lo : 23429/10000 ≤ l) (hi : l ≤ 23430/10000) (l
     unfold ratio
     rw [div_le_div_iff₀ (by linarith : 0<l-1) npr,←wl,←wc]
     linear_combination hd + l*sum
-  · simpa [ratio] using to_upper (A:=1) (B:=3) (by norm_num) np (even1high tt hn)
-  · simpa [ratio] using to_lower (A:=1) (B:=1) (by norm_num) np (even0low ff hn)
+  · simpa [ratio] using to_upper (A:=1) (B:=3) (by norm_num) np (even1high tt)
+  · simpa [ratio] using to_lower (A:=1) (B:=1) (by norm_num) np (even0low ff)
   · obtain ⟨w,wc,wl,hd⟩:=even_disc lo hi lc ff
     unfold ratio
     rw [div_le_iff₀ npr,←wl,←wc]

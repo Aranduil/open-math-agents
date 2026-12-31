@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos504_erdos_504_variants_sendov_R1_H1_R1_H2_R3_H1_R2_H4_R2
 import Mathlib
+open Bool (true_eq_false)
+open Nat (add_mod_right mod_eq_of_lt mod_lt testBit_and)
 
 /-!
 # Weighted nine-direction bound for the Sendov problem
@@ -32,20 +34,20 @@ open Finset
 
 /-- Spare direction classes at v in P (definitionally identical to H4.R1.H3). -/
 def spareDirs {α : Type*} [DecidableEq α] (K : ℕ) (d : α → α → ℕ) (P : Finset α) (v : α) : Finset ℕ :=
-  (Finset.range K).filter (fun i => ∀ w ∈ P, w ≠ v →
+  (range K).filter (fun i => ∀ w ∈ P, w ≠ v →
     2 ≤ min ((i + K - d v w % K) % K) ((d v w % K + K - i) % K))
 
 /-- Maximum size of a 2-separated independent subset of spare direction classes at v
 (definitionally identical to `r v` in H4.R1.H3). -/
 def spareRank {α : Type*} [DecidableEq α] (K : ℕ) (d : α → α → ℕ) (P : Finset α) (v : α) : ℕ :=
   ((spareDirs K d P v).powerset.filter (fun X =>
-    ∀ i ∈ X, ∀ j ∈ X, i ≠ j → 2 ≤ min ((i + K - j) % K) ((j + K - i) % K))).sup Finset.card
+    ∀ i ∈ X, ∀ j ∈ X, i ≠ j → 2 ≤ min ((i + K - j) % K) ((j + K - i) % K))).sup card
 
 private lemma residue {M x y : ℕ} (hx : x < M) (hy : y < M) :
     (x + M - y) % M = if y ≤ x then x - y else x + M - y := by
   split_ifs with h
-  · rw [show x + M - y = x - y + M by omega, Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
-  · exact Nat.mod_eq_of_lt (by omega)
+  · rw [show x + M - y = x - y + M by omega, add_mod_right, mod_eq_of_lt (by omega)]
+  · exact mod_eq_of_lt (by omega)
 
 private lemma cdist_ge_two {K a b : ℕ} (ha : a < K) (hb : b < K)
     (h : 2 ≤ min ((a + K - b) % K) ((b + K - a) % K)) :
@@ -71,17 +73,17 @@ private lemma tri_two_same {K Pdir D Dopp : ℕ} (hK : 3 ≤ K)
     (2 ≤ a ∧ a ≤ K ∧ 2 ≤ b ∧ b ≤ K ∧ 2 ≤ c ∧ c ≤ K) ∨
     (K ≤ a ∧ a + 2 ≤ 2 * K ∧ K ≤ b ∧ b + 2 ≤ 2 * K ∧ K ≤ c ∧ c + 2 ≤ 2 * K) := by
   intro a b c
-  have hp_lt : Pdir % K < K := Nat.mod_lt Pdir (by omega)
-  have hd_lt : D % K < K := Nat.mod_lt D (by omega)
+  have hp_lt : Pdir % K < K := mod_lt Pdir (by omega)
+  have hd_lt : D % K < K := mod_lt D (by omega)
   have hsep := cdist_ge_two hp_lt hd_lt hdist
   have hPcase : Pdir = Pdir % K ∨ Pdir = Pdir % K + K := by
     by_cases h : Pdir < K
-    · left; exact (Nat.mod_eq_of_lt h).symm
-    · right; rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+    · left; exact (mod_eq_of_lt h).symm
+    · right; rw [Nat.mod_eq_sub_mod (by omega), mod_eq_of_lt (by omega)]; omega
   have hDcase : D = D % K ∨ D = D % K + K := by
     by_cases h : D < K
-    · left; exact (Nat.mod_eq_of_lt h).symm
-    · right; rw [Nat.mod_eq_sub_mod (by omega), Nat.mod_eq_of_lt (by omega)]; omega
+    · left; exact (mod_eq_of_lt h).symm
+    · right; rw [Nat.mod_eq_sub_mod (by omega), mod_eq_of_lt (by omega)]; omega
   have ha : a = if Pdir ≤ D then D - Pdir else D + 2 * K - Pdir := residue hD hP
   have hb : b = K := by
     dsimp only [b]
@@ -112,25 +114,25 @@ private lemma tri_cyc {K a b c : ℕ}
 private def firstDiff {m : ℕ} (f g : Fin m → Bool) (hne : f ≠ g) : Fin m :=
   Finset.min' (Finset.univ.filter fun k : Fin m => f k ≠ g k) (by
     by_contra hemp
-    rw [Finset.not_nonempty_iff_eq_empty] at hemp
+    rw [not_nonempty_iff_eq_empty] at hemp
     apply hne
     funext k
     by_contra hk
     have hmem : k ∈ Finset.univ.filter (fun j : Fin m => f j ≠ g j) :=
-      Finset.mem_filter.mpr ⟨Finset.mem_univ k, hk⟩
+      mem_filter.2 ⟨mem_univ k, hk⟩
     rw [hemp] at hmem
-    exact Finset.notMem_empty k hmem)
+    exact notMem_empty k hmem)
 
 private lemma firstDiff_spec {m : ℕ} (f g : Fin m → Bool) (hne : f ≠ g) :
     f (firstDiff f g hne) ≠ g (firstDiff f g hne) ∧
     ∀ j : Fin m, j < firstDiff f g hne → f j = g j := by
   constructor
-  · exact (Finset.mem_filter.mp (Finset.min'_mem (Finset.univ.filter fun k : Fin m => f k ≠ g k) _)).2
+  · exact (mem_filter.1 (min'_mem (Finset.univ.filter fun k : Fin m => f k ≠ g k) _)).2
   · intro j hj
     by_contra hne_j
-    have hle : firstDiff f g hne ≤ j := Finset.min'_le (Finset.univ.filter fun k : Fin m => f k ≠ g k) j
-      (Finset.mem_filter.mpr ⟨Finset.mem_univ j, hne_j⟩)
-    exact absurd (Fin.le_def.mp hle) (by have := Fin.lt_def.mp hj; omega)
+    have hle : firstDiff f g hne ≤ j := min'_le (Finset.univ.filter fun k : Fin m => f k ≠ g k) j
+      (mem_filter.2 ⟨mem_univ j, hne_j⟩)
+    exact absurd (Fin.le_def.1 hle) (by have := Fin.lt_def.1 hj; omega)
 
 private lemma firstDiff_symm {m : ℕ} (f g : Fin m → Bool) (hne : f ≠ g) :
     firstDiff g f hne.symm = firstDiff f g hne := by
@@ -157,10 +159,10 @@ theorem clone_sigma {α : Type} [DecidableEq α] {K : ℕ} (hK : 3 ≤ K)
       S.card = spareRank K d P v.1 := fun v => by
     let C := (spareDirs K d P v.1).powerset.filter (fun X =>
       ∀ i ∈ X, ∀ j ∈ X, i ≠ j → 2 ≤ min ((i + K - j) % K) ((j + K - i) % K))
-    have hne : C.Nonempty := ⟨∅, Finset.mem_filter.mpr ⟨Finset.mem_powerset.mpr (Finset.empty_subset _), by simp⟩⟩
-    obtain ⟨S, hSC, hcard⟩ := Finset.exists_mem_eq_sup C hne Finset.card
-    rcases Finset.mem_filter.mp hSC with ⟨hsub, hind⟩
-    exact ⟨S, Finset.mem_powerset.mp hsub, hind, hcard.symm⟩
+    have hne : C.Nonempty := ⟨∅, mem_filter.2 ⟨mem_powerset.2 (empty_subset _), by simp⟩⟩
+    obtain ⟨S, hSC, hcard⟩ := exists_mem_eq_sup C hne card
+    rcases mem_filter.1 hSC with ⟨hsub, hind⟩
+    exact ⟨S, mem_powerset.1 hsub, hind, hcard.symm⟩
   let S : P → Finset ℕ := fun v => (hexS v).choose
   have hS_sub : ∀ v : P, S v ⊆ spareDirs K d P v.1 := fun v => (hexS v).choose_spec.1
   have hS_ind : ∀ v : P, ∀ i ∈ S v, ∀ j ∈ S v, i ≠ j →
@@ -171,7 +173,7 @@ theorem clone_sigma {α : Type} [DecidableEq α] {K : ℕ} (hK : 3 ≤ K)
   have hs_mem : ∀ (v : P) (k : Fin (spareRank K d P v.1)), s v k ∈ S v := fun v k =>
     (((S v).equivFinOfCardEq (hS_card v)).symm k).2
   have hs_lt : ∀ (v : P) (k : Fin (spareRank K d P v.1)), s v k < K := fun v k =>
-    Finset.mem_range.mp (Finset.mem_filter.mp (hS_sub v (hs_mem v k))).1
+    mem_range.1 (mem_filter.1 (hS_sub v (hs_mem v k))).1
   have hs_inj : ∀ (v : P), Function.Injective (s v) := fun v k1 k2 h => by
     have hsub : ((S v).equivFinOfCardEq (hS_card v)).symm k1 = ((S v).equivFinOfCardEq (hS_card v)).symm k2 :=
       Subtype.ext h
@@ -207,8 +209,8 @@ theorem clone_sigma {α : Type} [DecidableEq α] {K : ℕ} (hK : 3 ≤ K)
       have hdiff := (firstDiff_spec f g hfg).1
       cases hf : f (firstDiff f g hfg) <;> cases hg : g (firstDiff f g hfg)
       · rw [hf, hg] at hdiff; exact absurd rfl hdiff
-      · simp only [ite_true, ite_false, Bool.true_eq_false]; exact Or.inr trivial
-      · simp only [ite_true, ite_false, Bool.true_eq_false]; exact Or.inl trivial
+      · simp only [ite_true, ite_false, true_eq_false]; exact Or.inr trivial
+      · simp only [ite_true, ite_false, true_eq_false]; exact Or.inl trivial
       · rw [hf, hg] at hdiff; exact absurd rfl hdiff
     · rw [hdV_diff ⟨v, f⟩ ⟨w, g⟩ hvw, hdV_diff ⟨w, g⟩ ⟨v, f⟩ (Ne.symm hvw)]
       exact rev v.1 v.2 w.1 w.2 (fun h => hvw (Subtype.ext h))
@@ -226,14 +228,14 @@ theorem clone_sigma {α : Type} [DecidableEq α] {K : ℕ} (hK : 3 ≤ K)
         dsimp only [a, b]
         rw [hdV_same v f g hfg]
         split_ifs
-        · exact Nat.mod_eq_of_lt (hs_lt v _)
-        · rw [Nat.add_mod_right, Nat.mod_eq_of_lt (hs_lt v _)]
+        · exact mod_eq_of_lt (hs_lt v _)
+        · rw [add_mod_right, mod_eq_of_lt (hs_lt v _)]
       have hbc_val : dV b c = d v.1 w.1 := hdV_diff b c hvw
       have hca_val : dV c a = d w.1 v.1 := hdV_diff c a hvw.symm
       have hvw_ne : v.1 ≠ w.1 := fun heq => hvw (Subtype.ext heq)
       have hdist : 2 ≤ min ((dV a b % K + K - dV b c % K) % K) ((dV b c % K + K - dV a b % K) % K) := by
         rw [hab_val, hbc_val]
-        exact (Finset.mem_filter.mp (hS_sub v (hs_mem v (firstDiff f g hfg)))).2 w.1 w.2 hvw_ne.symm
+        exact (mem_filter.1 (hS_sub v (hs_mem v (firstDiff f g hfg)))).2 w.1 w.2 hvw_ne.symm
       exact tri_two_same hK (hdV_lt a b) (hdV_lt b c) (hdV_lt c a)
         (by rw [hbc_val, hca_val]; exact rev v.1 v.2 w.1 w.2 hvw_ne) hdist
     have hcase3 : ∀ (v : P) (f g h : Fin (spareRank K d P v.1) → Bool)
@@ -251,7 +253,7 @@ theorem clone_sigma {α : Type} [DecidableEq α] {K : ℕ} (hK : 3 ≤ K)
       have hfg_k : f k = g k := (firstDiff_spec f g hfg).2 k hlt
       have hgh_eq : firstDiff g h hgh = k := by
         apply le_antisymm
-        · exact Finset.min'_le _ k (Finset.mem_filter.mpr ⟨Finset.mem_univ k, by
+        · exact min'_le _ k (mem_filter.2 ⟨mem_univ k, by
             rw [← hfg_k]; exact (firstDiff_spec f h hfh).1⟩)
         · by_contra hgt
           push Not at hgt
@@ -267,19 +269,19 @@ theorem clone_sigma {α : Type} [DecidableEq α] {K : ℕ} (hK : 3 ≤ K)
         rw [← hfg_k]
         cases hf : f k <;> cases hh : h k
         · rw [hf, hh] at hdiff; exact absurd rfl hdiff
-        · simp only [ite_true, ite_false, Bool.true_eq_false, k]; exact Or.inr trivial
-        · simp only [ite_true, ite_false, Bool.true_eq_false, k]; exact Or.inl trivial
+        · simp only [ite_true, ite_false, true_eq_false, k]; exact Or.inr trivial
+        · simp only [ite_true, ite_false, true_eq_false, k]; exact Or.inl trivial
         · rw [hf, hh] at hdiff; exact absurd rfl hdiff
       have hab_mod : dV a b % K = s v k' := by
         dsimp only [a, b]; rw [hdV_same v f g hfg]
         split_ifs
-        · exact Nat.mod_eq_of_lt (hs_lt v k')
-        · rw [Nat.add_mod_right, Nat.mod_eq_of_lt (hs_lt v k')]
+        · exact mod_eq_of_lt (hs_lt v k')
+        · rw [add_mod_right, mod_eq_of_lt (hs_lt v k')]
       have hbc_mod : dV b c % K = s v k := by
         dsimp only [b, c]; rw [hdV_same v g h hgh, hgh_eq]
         split_ifs
-        · exact Nat.mod_eq_of_lt (hs_lt v k)
-        · rw [Nat.add_mod_right, Nat.mod_eq_of_lt (hs_lt v k)]
+        · exact mod_eq_of_lt (hs_lt v k)
+        · rw [add_mod_right, mod_eq_of_lt (hs_lt v k)]
       have hdist : 2 ≤ min ((dV a b % K + K - dV b c % K) % K) ((dV b c % K + K - dV a b % K) % K) := by
         rw [hab_mod, hbc_mod]
         exact hS_ind v (s v k') (hs_mem v k') (s v k) (hs_mem v k)
@@ -320,7 +322,7 @@ theorem clone_sigma {α : Type} [DecidableEq α] {K : ℕ} (hK : 3 ≤ K)
           exact tri_cyc (tri_cyc (hcase3 v1 f2 f3 f1 hf23 hf13.symm hf12.symm hlt23))
         · have hlt32 : firstDiff f3 f2 hf23.symm < firstDiff f3 f1 hf13.symm := by
             rw [firstDiff_symm f2 f3 hf23, firstDiff_symm f1 f3 hf13]
-            have h23_le : k23 ≤ k12 := Finset.min'_le _ k12 (Finset.mem_filter.mpr ⟨Finset.mem_univ k12, by
+            have h23_le : k23 ≤ k12 := min'_le _ k12 (mem_filter.2 ⟨mem_univ k12, by
               have h13_k := (firstDiff_spec f1 f3 hf13).2 k12 hgt
               rw [← h13_k]; exact (firstDiff_spec f1 f2 hf12).1.symm⟩)
             exact lt_of_le_of_lt h23_le hgt
@@ -352,16 +354,16 @@ theorem weighted_le_of_unweighted {α : Type} [DecidableEq α] {K L : ℕ} (hK :
   let V := Σ v : P, (Fin (spareRank K d P v.1) → Bool)
   obtain ⟨dV, hbd, hrev, htri⟩ := clone_sigma hK d P bd rev tri
   have hcard : (Finset.univ : Finset V).card = ∑ v ∈ P, 2 ^ spareRank K d P v := by
-    rw [Finset.card_univ, Fintype.card_sigma]
+    rw [card_univ, Fintype.card_sigma]
     calc ∑ v : P, Fintype.card (Fin (spareRank K d P v.1) → Bool)
-        = ∑ v : P, 2 ^ spareRank K d P v.1 := Finset.sum_congr rfl fun v _ => by simp
-      _ = ∑ v ∈ P, 2 ^ spareRank K d P v := Finset.sum_coe_sort P (fun v => 2 ^ spareRank K d P v)
+        = ∑ v : P, 2 ^ spareRank K d P v.1 := sum_congr rfl fun v _ => by simp
+      _ = ∑ v ∈ P, 2 ^ spareRank K d P v := sum_coe_sort P (fun v => 2 ^ spareRank K d P v)
   rw [← hcard]
   have h2V : 2 ≤ (Finset.univ : Finset V).card := by
     rw [hcard]
     calc 2 ≤ P.card := hP
       _ = ∑ _v ∈ P, 1 := by simp
-      _ ≤ ∑ v ∈ P, 2 ^ spareRank K d P v := Finset.sum_le_sum fun v _ => Nat.one_le_two_pow
+      _ ≤ ∑ v ∈ P, 2 ^ spareRank K d P v := sum_le_sum fun v _ => Nat.one_le_two_pow
   exact hunw dV Finset.univ h2V
     (fun x _ y _ => hbd x y)
     (fun x _ y _ hxy => hrev x y hxy)
@@ -395,303 +397,303 @@ def Covered (m : ℕ) : Prop :=
     (∀ x, S x → m.testBit x = true) →
     ∃ i < 78, ∀ x, S x → (mask i).testBit x = true
 
-private lemma leaf (m i : ℕ) (hi : i < 78) (e : m &&& mask i = m) : Covered m := by
+private lemma leaf (m i : ℕ) (e : m &&& mask i = m) (hi : i < 78 := by decide) : Covered m := by
   intro S _ _ hs
   refine ⟨i,hi,fun x hx => ?_⟩
   have he := congrArg (fun z : ℕ => z.testBit x) e
-  simpa only [Nat.testBit_and, hs x hx, Bool.true_and] using he
+  simpa only [testBit_and, hs x hx, Bool.true_and] using he
 
-private lemma fork (m i : ℕ) (_hi : i < 18) (a : Covered (m ^^^ (m &&& bad i)))
-    (b : Covered (m ^^^ (m &&& 2^i))) : Covered m := by
+private lemma fork (m i : ℕ) (a : Covered (m ^^^ (m &&& bad i)))
+    (b : Covered (m ^^^ (m &&& 2^i))) (_hi : i < 18 := by decide) : Covered m := by
   intro S bd ban hs
   by_cases h : S i
   · apply a S bd ban
     intro x hx
-    simp [Nat.testBit_xor, Nat.testBit_and, hs x hx, ban i h x hx]
+    simp [Nat.testBit_xor, testBit_and, hs x hx, ban i h x hx]
   · apply b S bd ban
     intro x hx
     have ne : i ≠ x := by rintro rfl; exact h hx
-    simp [Nat.testBit_xor, Nat.testBit_and, hs x hx, ne]
+    simp [Nat.testBit_xor, testBit_and, hs x hx, ne]
 
 
 private theorem tree0 : Covered 30913 :=
-  fork 30913 6 (by decide) (leaf 14529 71 (by decide) rfl) (leaf 30849 35 (by decide) rfl)
+  fork 30913 6 (leaf 14529 71 rfl) (leaf 30849 35 rfl)
 
 private theorem tree1 : Covered 30945 :=
-  fork 30945 5 (by decide) (leaf 6369 41 (by decide) rfl) tree0
+  fork 30945 5 (leaf 6369 41 rfl) tree0
 
 private theorem tree2 : Covered 30961 :=
-  fork 30961 4 (by decide) (leaf 2289 24 (by decide) rfl) tree1
+  fork 30961 4 (leaf 2289 24 rfl) tree1
 
 private theorem tree3 : Covered 28867 :=
-  fork 28867 6 (by decide) (leaf 12483 76 (by decide) rfl) (leaf 28803 52 (by decide) rfl)
+  fork 28867 6 (leaf 12483 76 rfl) (leaf 28803 52 rfl)
 
 private theorem tree4 : Covered 28899 :=
-  fork 28899 5 (by decide) (leaf 4323 59 (by decide) rfl) tree3
+  fork 28899 5 (leaf 4323 59 rfl) tree3
 
 private theorem tree5 : Covered 24775 :=
-  fork 24775 6 (by decide) (leaf 8391 46 (by decide) rfl) (leaf 24711 64 (by decide) rfl)
+  fork 24775 6 (leaf 8391 46 rfl) (leaf 24711 64 rfl)
 
 private theorem tree6 : Covered 16639 :=
-  fork 16639 14 (by decide) (leaf 16527 28 (by decide) rfl) (leaf 255 10 (by decide) rfl)
+  fork 16639 14 (leaf 16527 28 rfl) (leaf 255 10 rfl)
 
 private theorem tree7 : Covered 24831 :=
-  fork 24831 13 (by decide) tree5 tree6
+  fork 24831 13 tree5 tree6
 
 private theorem tree8 : Covered 28927 :=
-  fork 28927 12 (by decide) tree4 tree7
+  fork 28927 12 tree4 tree7
 
 private theorem tree9 : Covered 30975 :=
-  fork 30975 11 (by decide) tree2 tree8
+  fork 30975 11 tree2 tree8
 
 private theorem tree10 : Covered 145505 :=
-  fork 145505 5 (by decide) (leaf 137313 77 (by decide) rfl) (leaf 145473 53 (by decide) rfl)
+  fork 145505 5 (leaf 137313 77 rfl) (leaf 145473 53 rfl)
 
 private theorem tree11 : Covered 145521 :=
-  fork 145521 4 (by decide) (leaf 133233 60 (by decide) rfl) tree10
+  fork 145521 4 (leaf 133233 60 rfl) tree10
 
 private theorem tree12 : Covered 143459 :=
-  fork 143459 5 (by decide) (leaf 135267 47 (by decide) rfl) (leaf 143427 65 (by decide) rfl)
+  fork 143459 5 (leaf 135267 47 rfl) (leaf 143427 65 rfl)
 
 private theorem tree13 : Covered 139391 :=
-  fork 139391 13 (by decide) (leaf 139335 29 (by decide) rfl) (leaf 131199 11 (by decide) rfl)
+  fork 139391 13 (leaf 139335 29 rfl) (leaf 131199 11 rfl)
 
 private theorem tree14 : Covered 143487 :=
-  fork 143487 12 (by decide) tree12 tree13
+  fork 143487 12 tree12 tree13
 
 private theorem tree15 : Covered 145535 :=
-  fork 145535 11 (by decide) tree11 tree14
+  fork 145535 11 tree11 tree14
 
 private theorem tree16 : Covered 202801 :=
-  fork 202801 4 (by decide) (leaf 198705 48 (by decide) rfl) (leaf 202785 66 (by decide) rfl)
+  fork 202801 4 (leaf 198705 48 rfl) (leaf 202785 66 rfl)
 
 private theorem tree17 : Covered 200767 :=
-  fork 200767 12 (by decide) (leaf 200739 30 (by decide) rfl) (leaf 196671 12 (by decide) rfl)
+  fork 200767 12 (leaf 200739 30 rfl) (leaf 196671 12 rfl)
 
 private theorem tree18 : Covered 202815 :=
-  fork 202815 11 (by decide) tree16 tree17
+  fork 202815 11 tree16 tree17
 
 private theorem tree19 : Covered 231455 :=
-  fork 231455 11 (by decide) (leaf 231441 31 (by decide) rfl) (leaf 229407 13 (by decide) rfl)
+  fork 231455 11 (leaf 231441 31 rfl) (leaf 229407 13 rfl)
 
 private theorem tree20 : Covered 260099 :=
-  fork 260099 1 (by decide) (leaf 258051 16 (by decide) rfl) (leaf 260097 17 (by decide) rfl)
+  fork 260099 1 (leaf 258051 16 rfl) (leaf 260097 17 rfl)
 
 private theorem tree21 : Covered 260103 :=
-  fork 260103 2 (by decide) (leaf 253959 15 (by decide) rfl) tree20
+  fork 260103 2 (leaf 253959 15 rfl) tree20
 
 private theorem tree22 : Covered 260111 :=
-  fork 260111 3 (by decide) (leaf 245775 14 (by decide) rfl) tree21
+  fork 260111 3 (leaf 245775 14 rfl) tree21
 
 private theorem tree23 : Covered 260127 :=
-  fork 260127 4 (by decide) tree19 tree22
+  fork 260127 4 tree19 tree22
 
 private theorem tree24 : Covered 260159 :=
-  fork 260159 5 (by decide) tree18 tree23
+  fork 260159 5 tree18 tree23
 
 private theorem tree25 : Covered 260223 :=
-  fork 260223 6 (by decide) tree15 tree24
+  fork 260223 6 tree15 tree24
 
 private theorem tree26 : Covered 260351 :=
-  fork 260351 7 (by decide) tree9 tree25
+  fork 260351 7 tree9 tree25
 
 private theorem tree27 : Covered 135650 :=
-  fork 135650 17 (by decide) (leaf 135266 47 (by decide) rfl) (leaf 4578 23 (by decide) rfl)
+  fork 135650 17 (leaf 135266 47 rfl) (leaf 4578 23 rfl)
 
 private theorem tree28 : Covered 201186 :=
-  fork 201186 16 (by decide) (leaf 200738 30 (by decide) rfl) tree27
+  fork 201186 16 (leaf 200738 30 rfl) tree27
 
 private theorem tree29 : Covered 143810 :=
-  fork 143810 17 (by decide) (leaf 143426 65 (by decide) rfl) (leaf 12738 40 (by decide) rfl)
+  fork 143810 17 (leaf 143426 65 rfl) (leaf 12738 40 rfl)
 
 private theorem tree30 : Covered 258306 :=
-  fork 258306 8 (by decide) (leaf 61698 34 (by decide) rfl) (leaf 258050 16 (by decide) rfl)
+  fork 258306 8 (leaf 61698 34 rfl) (leaf 258050 16 rfl)
 
 private theorem tree31 : Covered 258434 :=
-  fork 258434 7 (by decide) (leaf 29058 70 (by decide) rfl) tree30
+  fork 258434 7 (leaf 29058 70 rfl) tree30
 
 private theorem tree32 : Covered 258498 :=
-  fork 258498 6 (by decide) tree29 tree31
+  fork 258498 6 tree29 tree31
 
 private theorem tree33 : Covered 258530 :=
-  fork 258530 5 (by decide) tree28 tree32
+  fork 258530 5 tree28 tree32
 
 private theorem tree34 : Covered 139718 :=
-  fork 139718 17 (by decide) (leaf 139334 29 (by decide) rfl) (leaf 8646 58 (by decide) rfl)
+  fork 139718 17 (leaf 139334 29 rfl) (leaf 8646 58 rfl)
 
 private theorem tree35 : Covered 254214 :=
-  fork 254214 8 (by decide) (leaf 57606 51 (by decide) rfl) (leaf 253958 15 (by decide) rfl)
+  fork 254214 8 (leaf 57606 51 rfl) (leaf 253958 15 rfl)
 
 private theorem tree36 : Covered 254342 :=
-  fork 254342 7 (by decide) (leaf 24966 75 (by decide) rfl) tree35
+  fork 254342 7 (leaf 24966 75 rfl) tree35
 
 private theorem tree37 : Covered 254406 :=
-  fork 254406 6 (by decide) tree34 tree36
+  fork 254406 6 tree34 tree36
 
 private theorem tree38 : Covered 246030 :=
-  fork 246030 8 (by decide) (leaf 49422 63 (by decide) rfl) (leaf 245774 14 (by decide) rfl)
+  fork 246030 8 (leaf 49422 63 rfl) (leaf 245774 14 rfl)
 
 private theorem tree39 : Covered 246158 :=
-  fork 246158 7 (by decide) (leaf 16782 45 (by decide) rfl) tree38
+  fork 246158 7 (leaf 16782 45 rfl) tree38
 
 private theorem tree40 : Covered 229662 :=
-  fork 229662 8 (by decide) (leaf 33054 27 (by decide) rfl) (leaf 229406 13 (by decide) rfl)
+  fork 229662 8 (leaf 33054 27 rfl) (leaf 229406 13 rfl)
 
 private theorem tree41 : Covered 131582 :=
-  fork 131582 17 (by decide) (leaf 131198 11 (by decide) rfl) (leaf 510 9 (by decide) rfl)
+  fork 131582 17 (leaf 131198 11 rfl) (leaf 510 9 rfl)
 
 private theorem tree42 : Covered 197118 :=
-  fork 197118 16 (by decide) (leaf 196670 12 (by decide) rfl) tree41
+  fork 197118 16 (leaf 196670 12 rfl) tree41
 
 private theorem tree43 : Covered 229886 :=
-  fork 229886 15 (by decide) tree40 tree42
+  fork 229886 15 tree40 tree42
 
 private theorem tree44 : Covered 246270 :=
-  fork 246270 14 (by decide) tree39 tree43
+  fork 246270 14 tree39 tree43
 
 private theorem tree45 : Covered 254462 :=
-  fork 254462 13 (by decide) tree37 tree44
+  fork 254462 13 tree37 tree44
 
 private theorem tree46 : Covered 258558 :=
-  fork 258558 12 (by decide) tree33 tree45
+  fork 258558 12 tree33 tree45
 
 private theorem tree47 : Covered 140228 :=
-  fork 140228 17 (by decide) (leaf 139332 29 (by decide) rfl) (leaf 9156 22 (by decide) rfl)
+  fork 140228 17 (leaf 139332 29 rfl) (leaf 9156 22 rfl)
 
 private theorem tree48 : Covered 254468 :=
-  fork 254468 9 (by decide) (leaf 123396 33 (by decide) rfl) (leaf 253956 15 (by decide) rfl)
+  fork 254468 9 (leaf 123396 33 rfl) (leaf 253956 15 rfl)
 
 private theorem tree49 : Covered 254724 :=
-  fork 254724 8 (by decide) (leaf 58116 69 (by decide) rfl) tree48
+  fork 254724 8 (leaf 58116 69 rfl) tree48
 
 private theorem tree50 : Covered 254852 :=
-  fork 254852 7 (by decide) (leaf 25476 39 (by decide) rfl) tree49
+  fork 254852 7 (leaf 25476 39 rfl) tree49
 
 private theorem tree51 : Covered 254916 :=
-  fork 254916 6 (by decide) tree47 tree50
+  fork 254916 6 tree47 tree50
 
 private theorem tree52 : Covered 246284 :=
-  fork 246284 9 (by decide) (leaf 115212 50 (by decide) rfl) (leaf 245772 14 (by decide) rfl)
+  fork 246284 9 (leaf 115212 50 rfl) (leaf 245772 14 rfl)
 
 private theorem tree53 : Covered 246540 :=
-  fork 246540 8 (by decide) (leaf 49932 74 (by decide) rfl) tree52
+  fork 246540 8 (leaf 49932 74 rfl) tree52
 
 private theorem tree54 : Covered 246668 :=
-  fork 246668 7 (by decide) (leaf 17292 57 (by decide) rfl) tree53
+  fork 246668 7 (leaf 17292 57 rfl) tree53
 
 private theorem tree55 : Covered 229916 :=
-  fork 229916 9 (by decide) (leaf 98844 62 (by decide) rfl) (leaf 229404 13 (by decide) rfl)
+  fork 229916 9 (leaf 98844 62 rfl) (leaf 229404 13 rfl)
 
 private theorem tree56 : Covered 230172 :=
-  fork 230172 8 (by decide) (leaf 33564 44 (by decide) rfl) tree55
+  fork 230172 8 (leaf 33564 44 rfl) tree55
 
 private theorem tree57 : Covered 197180 :=
-  fork 197180 9 (by decide) (leaf 66108 26 (by decide) rfl) (leaf 196668 12 (by decide) rfl)
+  fork 197180 9 (leaf 66108 26 rfl) (leaf 196668 12 rfl)
 
 private theorem tree58 : Covered 132092 :=
-  fork 132092 17 (by decide) (leaf 131196 11 (by decide) rfl) (leaf 1020 8 (by decide) rfl)
+  fork 132092 17 (leaf 131196 11 rfl) (leaf 1020 8 rfl)
 
 private theorem tree59 : Covered 197628 :=
-  fork 197628 16 (by decide) tree57 tree58
+  fork 197628 16 tree57 tree58
 
 private theorem tree60 : Covered 230396 :=
-  fork 230396 15 (by decide) tree56 tree59
+  fork 230396 15 tree56 tree59
 
 private theorem tree61 : Covered 246780 :=
-  fork 246780 14 (by decide) tree54 tree60
+  fork 246780 14 tree54 tree60
 
 private theorem tree62 : Covered 254972 :=
-  fork 254972 13 (by decide) tree51 tree61
+  fork 254972 13 tree51 tree61
 
 private theorem tree63 : Covered 247304 :=
-  fork 247304 9 (by decide) (leaf 116232 68 (by decide) rfl) (leaf 246792 32 (by decide) rfl)
+  fork 247304 9 (leaf 116232 68 rfl) (leaf 246792 32 rfl)
 
 private theorem tree64 : Covered 247560 :=
-  fork 247560 8 (by decide) (leaf 50952 38 (by decide) rfl) tree63
+  fork 247560 8 (leaf 50952 38 rfl) tree63
 
 private theorem tree65 : Covered 247688 :=
-  fork 247688 7 (by decide) (leaf 18312 21 (by decide) rfl) tree64
+  fork 247688 7 (leaf 18312 21 rfl) tree64
 
 private theorem tree66 : Covered 230936 :=
-  fork 230936 9 (by decide) (leaf 99864 73 (by decide) rfl) (leaf 230424 49 (by decide) rfl)
+  fork 230936 9 (leaf 99864 73 rfl) (leaf 230424 49 rfl)
 
 private theorem tree67 : Covered 231192 :=
-  fork 231192 8 (by decide) (leaf 34584 56 (by decide) rfl) tree66
+  fork 231192 8 (leaf 34584 56 rfl) tree66
 
 private theorem tree68 : Covered 198200 :=
-  fork 198200 9 (by decide) (leaf 67128 43 (by decide) rfl) (leaf 197688 61 (by decide) rfl)
+  fork 198200 9 (leaf 67128 43 rfl) (leaf 197688 61 rfl)
 
 private theorem tree69 : Covered 133112 :=
-  fork 133112 17 (by decide) (leaf 132216 25 (by decide) rfl) (leaf 2040 7 (by decide) rfl)
+  fork 133112 17 (leaf 132216 25 rfl) (leaf 2040 7 rfl)
 
 private theorem tree70 : Covered 198648 :=
-  fork 198648 16 (by decide) tree68 tree69
+  fork 198648 16 tree68 tree69
 
 private theorem tree71 : Covered 231416 :=
-  fork 231416 15 (by decide) tree67 tree70
+  fork 231416 15 tree67 tree70
 
 private theorem tree72 : Covered 247800 :=
-  fork 247800 14 (by decide) tree65 tree71
+  fork 247800 14 tree65 tree71
 
 private theorem tree73 : Covered 232976 :=
-  fork 232976 9 (by decide) (leaf 101904 37 (by decide) rfl) (leaf 232464 67 (by decide) rfl)
+  fork 232976 9 (leaf 101904 37 rfl) (leaf 232464 67 rfl)
 
 private theorem tree74 : Covered 233232 :=
-  fork 233232 8 (by decide) (leaf 36624 20 (by decide) rfl) tree73
+  fork 233232 8 (leaf 36624 20 rfl) tree73
 
 private theorem tree75 : Covered 200240 :=
-  fork 200240 9 (by decide) (leaf 69168 55 (by decide) rfl) (leaf 199728 72 (by decide) rfl)
+  fork 200240 9 (leaf 69168 55 rfl) (leaf 199728 72 rfl)
 
 private theorem tree76 : Covered 135152 :=
-  fork 135152 17 (by decide) (leaf 134256 42 (by decide) rfl) (leaf 4080 6 (by decide) rfl)
+  fork 135152 17 (leaf 134256 42 rfl) (leaf 4080 6 rfl)
 
 private theorem tree77 : Covered 200688 :=
-  fork 200688 16 (by decide) tree75 tree76
+  fork 200688 16 tree75 tree76
 
 private theorem tree78 : Covered 233456 :=
-  fork 233456 15 (by decide) tree74 tree77
+  fork 233456 15 tree74 tree77
 
 private theorem tree79 : Covered 204320 :=
-  fork 204320 9 (by decide) (leaf 73248 19 (by decide) rfl) (leaf 203808 36 (by decide) rfl)
+  fork 204320 9 (leaf 73248 19 rfl) (leaf 203808 36 rfl)
 
 private theorem tree80 : Covered 139232 :=
-  fork 139232 17 (by decide) (leaf 138336 54 (by decide) rfl) (leaf 8160 5 (by decide) rfl)
+  fork 139232 17 (leaf 138336 54 rfl) (leaf 8160 5 rfl)
 
 private theorem tree81 : Covered 204768 :=
-  fork 204768 16 (by decide) tree79 tree80
+  fork 204768 16 tree79 tree80
 
 private theorem tree82 : Covered 147392 :=
-  fork 147392 17 (by decide) (leaf 146496 18 (by decide) rfl) (leaf 16320 4 (by decide) rfl)
+  fork 147392 17 (leaf 146496 18 rfl) (leaf 16320 4 rfl)
 
 private theorem tree83 : Covered 261632 :=
-  fork 261632 9 (by decide) (leaf 130560 1 (by decide) rfl) (leaf 261120 0 (by decide) rfl)
+  fork 261632 9 (leaf 130560 1 rfl) (leaf 261120 0 rfl)
 
 private theorem tree84 : Covered 261888 :=
-  fork 261888 8 (by decide) (leaf 65280 2 (by decide) rfl) tree83
+  fork 261888 8 (leaf 65280 2 rfl) tree83
 
 private theorem tree85 : Covered 262016 :=
-  fork 262016 7 (by decide) (leaf 32640 3 (by decide) rfl) tree84
+  fork 262016 7 (leaf 32640 3 rfl) tree84
 
 private theorem tree86 : Covered 262080 :=
-  fork 262080 6 (by decide) tree82 tree85
+  fork 262080 6 tree82 tree85
 
 private theorem tree87 : Covered 262112 :=
-  fork 262112 5 (by decide) tree81 tree86
+  fork 262112 5 tree81 tree86
 
 private theorem tree88 : Covered 262128 :=
-  fork 262128 4 (by decide) tree78 tree87
+  fork 262128 4 tree78 tree87
 
 private theorem tree89 : Covered 262136 :=
-  fork 262136 3 (by decide) tree72 tree88
+  fork 262136 3 tree72 tree88
 
 private theorem tree90 : Covered 262140 :=
-  fork 262140 2 (by decide) tree62 tree89
+  fork 262140 2 tree62 tree89
 
 private theorem tree91 : Covered 262142 :=
-  fork 262142 1 (by decide) tree46 tree90
+  fork 262142 1 tree46 tree90
 
 private theorem tree92 : Covered 262143 :=
-  fork 262143 0 (by decide) tree26 tree91
+  fork 262143 0 tree26 tree91
 
 def opposite (x : ℕ) := if x < 9 then x+9 else x-9
 
@@ -721,7 +723,7 @@ theorem ray_cover
       have := bd y hy x hx
       unfold opposite
       split <;> omega
-    apply Bool.eq_false_iff.mpr
+    apply Bool.eq_false_iff.2
     intro he
     apply blocked ⟨d x y,bd x hx y hy⟩ ⟨d x z,bd x hx z hz⟩ he
     change 2 ≤ (d x z+18-opposite (d x y)) % 18 ∧ (d x z+18-opposite (d x y)) % 18 + 2 ≤ 18
@@ -743,7 +745,7 @@ lemma has_bit {i j r : ℕ} (_ht : r < 18)
     (a : (mask i).testBit r = true) (b : (mask j).testBit (opposite r) = true) :
     (pair i j).testBit r = true := by
   unfold pair
-  rw [Nat.testBit_and,a,Bool.true_and,Nat.testBit_or,Nat.testBit_shiftRight,Nat.testBit_shiftLeft]
+  rw [testBit_and,a,Bool.true_and,Nat.testBit_or,Nat.testBit_shiftRight,Nat.testBit_shiftLeft]
   unfold opposite at b
   split at b
   · rw [Nat.add_comm 9 r,b]; simp
@@ -774,13 +776,13 @@ lemma block {s : Finset ℕ} (hs : Realizes s) {l : List ℕ} (hc : clash l) :
   induction l with
   | nil => simp
   | cons i l ih =>
-    obtain ⟨hl,hr⟩ := List.pairwise_cons.mp hc
+    obtain ⟨hl,hr⟩ := List.pairwise_cons.1 hc
     rw [List.map_cons,List.sum_cons]
     by_cases hi : i ∈ s
     · have hzero : (l.map (bit s)).sum = 0 := by
         apply List.sum_eq_zero
         intro z hz
-        obtain ⟨j,hj,rfl⟩ := List.mem_map.mp hz
+        obtain ⟨j,hj,rfl⟩ := List.mem_map.1 hz
         apply if_neg
         intro hjs
         obtain ⟨f,hf,_⟩ := hs
@@ -804,18 +806,18 @@ private lemma total (s : Finset ℕ) (sub : s ⊆ range 78) :
     have shift (k : ℕ) : ∑ i ∈ range 6, f (72+(6*k+i)%6) = ∑ i ∈ range 6, f (72+i) := by
       apply sum_congr rfl
       intro i hi
-      rw [Nat.mul_add_mod,Nat.mod_eq_of_lt (mem_range.mp hi)]
+      rw [Nat.mul_add_mod,mod_eq_of_lt (mem_range.1 hi)]
     rw [show 18 = 12+6 by rfl,sum_range_add,show 12 = 6+6 by rfl,sum_range_add]
     have z : ∑ i ∈ range 6, f (72+i%6) = ∑ i ∈ range 6, f (72+i) := by
       apply sum_congr rfl
       intro i hi
-      rw [Nat.mod_eq_of_lt (mem_range.mp hi)]
+      rw [mod_eq_of_lt (mem_range.1 hi)]
     have h2 := shift 2
     norm_num at h2 ⊢
     rw [z,h2]
     omega
   have hc : s.card = ∑ i ∈ range 78, f i := by
-    have he : (range 78).filter (fun i => i ∈ s) = s := by ext i; simp; exact fun hi => mem_range.mp (sub hi)
+    have he : (range 78).filter (fun i => i ∈ s) = s := by ext i; simp; exact fun hi => mem_range.1 (sub hi)
     unfold f bit
     rw [← card_filter,he]
   rw [hc,he,show 78 = 72+6 by rfl,sum_range_add,show 72 = 54+18 by rfl,sum_range_add,
@@ -975,9 +977,7 @@ theorem certificate {s : Finset ℕ} (hs : Realizes s) (sub : s ⊆ range 78) : 
     exact hh ⟨_,hu⟩ ⟨_,hv⟩ hu' hv' (tri x hx y hy w hw ne yw xw)
   have h2 : k.val < 2 := by rcases hk with rfl|rfl <;> decide
   rcases table ⟨_,h2⟩ ⟨_,hr⟩ he with ht|ht|ht
-  · exact bad _ h4 ht
-  · exact bad _ h16 ht
-  · exact bad _ h10 ht
+  exacts [bad _ h4 ht, bad _ h16 ht, bad _ h10 ht]
 
 /-- At most twenty vertices occur in the nine-class non-strict direction system. -/
 theorem nine_card [DecidableEq α] (size : 2 ≤ P.card)
@@ -993,8 +993,8 @@ theorem nine_card [DecidableEq α] (size : 2 ≤ P.card)
   let s := P.image w
   have sub : s ⊆ range 78 := by
     intro i hi
-    obtain ⟨x,hx,rfl⟩ := mem_image.mp hi
-    exact mem_range.mpr (hw x hx)
+    obtain ⟨x,hx,rfl⟩ := mem_image.1 hi
+    exact mem_range.2 (hw x hx)
   have pair_bit (x) (hx : x ∈ P) (y) (hy : y ∈ P) (ne : x ≠ y) :
       (pair (w x) (w y)).testBit (d x y) = true := by
     have hh := rev x hx y hy ne
@@ -1012,9 +1012,9 @@ theorem nine_card [DecidableEq α] (size : 2 ≤ P.card)
     rw [hxy,h0] at hh
     simp at hh
   have pos : 0 < P.card := by omega
-  obtain ⟨x0,hx0⟩ := card_pos.mp pos
+  obtain ⟨x0,hx0⟩ := card_pos.1 pos
   let _ : Nonempty α := ⟨x0⟩
-  choose! v hv hv' using (fun i (hi : i ∈ s) => mem_image.mp hi)
+  choose! v hv hv' using (fun i (hi : i ∈ s) => mem_image.1 hi)
   have sep {i j : ℕ} (hi : i ∈ s) (hj : j ∈ s) (ne : i ≠ j) : v i ≠ v j := by
     intro he
     exact ne ((hv' i hi).symm.trans ((congrArg w he).trans (hv' j hj)))

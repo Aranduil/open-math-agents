@@ -25,9 +25,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a291520.main := by
   have P (n : ℕ) (h : 5 < n) : a n = a (n - 2) := by
     rw [A n (by omega), A (n - 2) (by omega)]
     split_ifs <;> omega
-  refine ⟨P, .trans ?_ (show -X^1 - 2 • (X^2 + X^3 + X^4 + X^5) = _ by ring)⟩
+  refine ⟨P, ?_⟩
+  ring_nf
   ext n
-  simp only [mul_sub, mul_one, map_neg, map_add, map_sub, map_nsmul, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
+  simp [← map_ofNat (C : ℤ →+* _), -eq_intCast, coeff_mul_X_pow', coeff_X]
   by_cases h : 5 < n
   · rw [P n h]
     simp (disch := omega) [if_neg, if_pos]

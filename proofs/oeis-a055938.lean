@@ -12,29 +12,15 @@ lemma c_eq (n : ℕ) : c n = c (n / 2) + n := by
   | zero => rfl
   | succ n => rw [c.eq_2]
 
-lemma c_even (k : ℕ) : c (2 * k) = c k + 2 * k := by
-  rw [c_eq (2 * k), show 2 * k / 2 = k by omega]
-
-lemma c_odd (k : ℕ) : c (2 * k + 1) = c k + 2 * k + 1 := by
-  rw [c_eq (2 * k + 1), show (2 * k + 1) / 2 = k by omega]
-  omega
-
 lemma c_strictMono : StrictMono c := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  induction n using Nat.strong_induction_on with
-  | h n ih =>
-    rw [c_eq n, c_eq (n + 1)]
-    by_cases same : n / 2 = (n + 1) / 2
-    · rw [same]
-      omega
-    · rw [show (n + 1) / 2 = n / 2 + 1 by omega]
-      have := ih (n / 2) (by omega)
-      omega
-
-lemma index_le_c (k : ℕ) : k ≤ c k := by
-  rw [c_eq k]
-  omega
+  intro a b hab
+  induction b using Nat.strong_induction_on generalizing a with
+  | h b ih =>
+    rw [c_eq a, c_eq b]
+    apply Nat.add_lt_add_of_le_of_lt _ hab
+    obtain e | lt : a/2 = b/2 ∨ a/2 < b/2 := by omega
+    · rw [e]
+    · exact (ih _ (by omega) lt).le
 
 lemma gap_outside_range {k r : ℕ} (hlo : c k < r) (hhi : r < c (k + 1)) :
     r ∉ Set.range c := by
@@ -46,7 +32,7 @@ lemma b_gap (n : ℕ) :
     ∃ k : ℕ, c k < n + 1 ∧ n + 1 ≤ c (k + 1) ∧ b (n + 1) = (n + 1) + 2 * k + 1 := by
   classical
   induction n with
-  | zero => exact ⟨0, by simp [c.eq_1], index_le_c 1, by simp [b]⟩
+  | zero => exact ⟨0, by simp [c.eq_1], by rw [c_eq 1]; omega, by simp [b]⟩
   | succ n ih =>
     obtain ⟨k, hlo, hhi, hb⟩ := ih
     by_cases he : n + 1 = c (k + 1)
@@ -71,11 +57,9 @@ lemma complement_rank {k x : ℕ} (lo : c k < x) (hi : x < c (k + 1)) :
     constructor
     · rintro ⟨ht, h⟩
       have hr : t ∈ Set.range c := by
-        by_contra hn
-        apply h
-        refine ⟨Nat.pos_of_ne_zero ?_, hn⟩
-        rintro rfl
-        exact hn ⟨0, c.eq_1⟩
+        cases t with
+        | zero => exact ⟨0, c.eq_1⟩
+        | succ t => exact Classical.byContradiction fun hn => h ⟨by omega, hn⟩
       obtain ⟨j, rfl⟩ := hr
       exact ⟨j, c_strictMono.lt_iff_lt.1 (ht.trans hi), rfl⟩
     · rintro ⟨j, hj, rfl⟩
@@ -93,9 +77,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a055938.main := by
   rintro (_ | n) hn
   · omega
   obtain ⟨k, lo, hi, hb⟩ := b_gap n
-  have h₁ : c (2*k+1) < b (n+1) := by rw [c_odd]; omega
+  have h₁ : c (2*k+1) < b (n+1) := by
+    rw [c_eq (2*k+1), show (2*k+1)/2 = k by omega]
+    omega
   have h₂ : b (n+1) < c (2*k+1+1) := by
-    rw [show 2*k+1+1 = 2*(k+1) by omega, c_even]
+    rw [c_eq (2*k+1+1), show (2*k+1+1)/2 = k+1 by omega]
     omega
   have hm : b (n+1) ∈ S := ⟨by omega, gap_outside_range h₁ h₂⟩
   have rank := complement_rank h₁ h₂

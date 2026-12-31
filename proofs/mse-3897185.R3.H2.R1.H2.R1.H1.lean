@@ -1,16 +1,15 @@
 import OMAReductions.R_mse_3897185_R3_H2_R1_H2_R1
 import Mathlib
+open Nat (mul_mod)
+open List
 
 /-!
 # A compositeness certificate for 513 ≤ n ≤ 812
 
-Credit: @mjkang-estrella. Original question by Eric Snyder,
 https://math.stackexchange.com/questions/3897185
-Statement formalized by @jagraj28. Peter's comment reports a numerical
 check through 15000. This proof verifies the entire new interval required
 by the registered reduction, even before the residue and power exclusions.
 
-The certificate scheme, block layout and soundness proof adapt @Falcury's
 reductions/mse-3897185.R3.H2.R1.lean (which covers 4 through 512), in turn
 crediting reductions/oeis-a033919.R1.H1.R1.lean. Here the Fermat witness
 uses radix four to keep the recursion depth down for larger inputs.
@@ -45,9 +44,9 @@ private theorem powTwoMod_eq (n : ℕ) : ∀ fuel e, e < 4 ^ fuel →
       rw [pow_succ'] at he
       omega
     have step (x : ℕ) : (x % n) ^ 2 % n = x ^ 2 % n := by
-      rw [sq, sq, ← Nat.mul_mod]
+      rw [sq, sq, ← mul_mod]
     simp only [powTwoMod, if_neg hz, ih _ hq, step]
-    rw [Nat.mul_mod, step, ← Nat.mul_mod, ← pow_mul, ← pow_mul, ← pow_add,
+    rw [mul_mod, step, ← mul_mod, ← pow_mul, ← pow_mul, ← pow_add,
       show e / 4 * (2 * 2) + e % 4 = e by omega]
 
 private def checkOne (n d : ℕ) : Bool :=
@@ -94,103 +93,53 @@ private def row : ℕ → List ℕ
   | _ => []
 
 private def test (b : ℕ) : Bool :=
-  (List.range 15).all fun j =>
+  (range 15).all fun j =>
     checkOne (513 + b * 15 + j) ((row b)[j]?.getD 0)
 
 section
 
+theorem ckd1 (ν0 : _) (h : test ν0 = true := by decide +kernel) :
+    test ν0 = true := h
+
 set_option maxRecDepth 65536 in
+section
 set_option maxHeartbeats 15000000 in
-private theorem block0 : test 0 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block1 : test 1 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block2 : test 2 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block3 : test 3 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block4 : test 4 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block5 : test 5 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block6 : test 6 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block7 : test 7 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block8 : test 8 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block9 : test 9 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block10 : test 10 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block11 : test 11 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block12 : test 12 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block13 : test 13 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block14 : test 14 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block15 : test 15 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block16 : test 16 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block17 : test 17 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block18 : test 18 = true := by decide +kernel
-set_option maxRecDepth 65536 in
-set_option maxHeartbeats 15000000 in
-private theorem block19 : test 19 = true := by decide +kernel
+section
+private def block0 := ckd1 0
+private def block1 := ckd1 1
+private def block2 := ckd1 2
+private def block3 := ckd1 3
+private def block4 := ckd1 4
+private def block5 := ckd1 5
+private def block6 := ckd1 6
+private def block7 := ckd1 7
+private def block8 := ckd1 8
+private def block9 := ckd1 9
+private def block10 := ckd1 10
+private def block11 := ckd1 11
+private def block12 := ckd1 12
+private def block13 := ckd1 13
+private def block14 := ckd1 14
+private def block15 := ckd1 15
+private def block16 := ckd1 16
+private def block17 := ckd1 17
+private def block18 := ckd1 18
+private def block19 := ckd1 19
+end
+end
 end
 
 private theorem allBlocks (b : ℕ) (hb : b < 20) : test b = true := by
   interval_cases b
-  · exact block0
-  · exact block1
-  · exact block2
-  · exact block3
-  · exact block4
-  · exact block5
-  · exact block6
-  · exact block7
-  · exact block8
-  · exact block9
-  · exact block10
-  · exact block11
-  · exact block12
-  · exact block13
-  · exact block14
-  · exact block15
-  · exact block16
-  · exact block17
-  · exact block18
-  · exact block19
+  exacts [block0, block1, block2, block3, block4, block5, block6, block7, block8, block9, block10, block11, block12, block13, block14, block15, block16, block17, block18, block19]
 
 theorem tail_interval {n : ℕ} (hl : 512 < n) (hu : n ≤ 812) :
     ¬ Nat.Prime ((n - 1) ^ n + n) := by
   let b := (n - 513) / 15
   let j := (n - 513) % 15
   have he : 513 + b * 15 + j = n := by dsimp [b, j]; omega
-  have h := List.all_eq_true.mp (allBlocks b (by dsimp [b]; omega)) j
-    (List.mem_range.mpr (by dsimp [j]; omega))
+  have h := all_eq_true.mp (allBlocks b (by dsimp [b]; omega)) j
+    (mem_range.2 (by dsimp [j]; omega))
   rw [he] at h
   exact checked h
 

@@ -126,49 +126,20 @@ lemma budget {A B : Finset V} {a b : V} (ha : a ∈ A) (hb : b ∈ B) :
       (W.card - (near G W a).card) + (if G.Adj a b then 0 else 1) ≤
         (holes G A B).card := by
   intro U W
-  let L := U.filter fun z => ¬ G.Adj b z
-  let R := W.filter fun z => ¬ G.Adj a z
-  let D := holes G U W
-  let E := L ×ˢ ({b} : Finset V)
-  let F := ({a} : Finset V) ×ˢ R
-  have hl : U.card - (near G U b).card = L.card := by
-    have eq := card_filter_add_card_filter_not (s := U) (G.Adj b)
-    unfold near
-    unfold L
-    omega
-  have hr : W.card - (near G W a).card = R.card := by
-    have eq := card_filter_add_card_filter_not (s := W) (G.Adj a)
-    unfold near
-    unfold R
-    omega
-  have de : Disjoint D E := by
-    rw [Finset.disjoint_left]
-    rintro ⟨x,y⟩
-    simp only [D,E,W,inHoles,mem_product,mem_singleton,mem_erase]
-    grind
-  have df : Disjoint (D ∪ E) F := by
-    rw [Finset.disjoint_left]
-    rintro ⟨x,y⟩
-    simp only [D,E,F,L,U,inHoles,mem_union,mem_product,mem_filter,mem_singleton,mem_erase]
-    grind
-  have sub : (D ∪ E) ∪ F ⊆ holes G A B := by
-    rintro ⟨x,y⟩
-    simp only [D,E,F,L,R,U,W,mem_union,inHoles,mem_product,mem_filter,mem_singleton,mem_erase]
-    grind [SimpleGraph.Adj.symm]
-  have eq : ((D ∪ E) ∪ F).card = D.card + L.card + R.card := by
-    rw [card_union_of_disjoint df, card_union_of_disjoint de]
-    simp [E,F]
-  rw [hl,hr]
-  split
-  · have le := card_le_card sub
-    rw [eq] at le
-    exact le
-  next h =>
-    have hn : (a,b) ∉ (D ∪ E) ∪ F := by simp [D,E,F,L,R,U,W]
-    have lt := card_lt_card (show (D ∪ E) ∪ F ⊂ holes G A B from
-      ⟨sub,fun rev => hn (rev ((inHoles G).2 ⟨⟨ha,hb⟩,h⟩))⟩)
-    rw [eq] at lt
-    exact lt
+  have row (S T : Finset V) {v} (hv : v ∈ S) :
+      (holes G (S.erase v) T).card + (T.filter fun y => ¬ G.Adj v y).card =
+        (holes G S T).card := by
+    simp only [holes, card_filter, sum_product]
+    exact sum_erase_add _ _ hv
+  have left := row B U hb
+  rw [holesSwap G U (B.erase b), holesSwap G U B] at left
+  have right := row A B ha
+  have corner := sum_erase_add B (fun y => if ¬ G.Adj a y then 1 else 0 : V → ℕ) hb
+  rw [← card_filter, ← card_filter, ite_not] at corner
+  have hl := card_filter_add_card_filter_not (s := U) (G.Adj b)
+  have hr := card_filter_add_card_filter_not (s := W) (G.Adj a)
+  dsimp only [near, U, W] at *
+  omega
 
 lemma wrap {A B S T : Finset V} {a b : V} {m : ℕ}
     (dis : Disjoint A B) (ha : a ∈ A) (hb : b ∈ B) (sa : a ∈ S) (tb : b ∈ T)
@@ -188,12 +159,8 @@ lemma wrap {A B S T : Finset V} {a b : V} {m : ℕ}
     simpa [ba] using hs b h
   let q := (p.cons e).reverse
   have nq : a ∉ q.support := by
-    dsimp only [q]
-    rw [Walk.support_reverse, List.mem_reverse, Walk.support_cons, List.mem_cons]
-    rintro (hab | hap)
-    · cases hab
-      exact ab hb
-    · exact na hap
+    simp only [q, Walk.support_reverse, List.mem_reverse, Walk.support_cons, List.mem_cons, na, or_false]
+    exact fun e => ab (e.symm ▸ hb)
   refine ⟨a,sa,b,tb,q.cons f, (hp.cons nb).reverse.cons nq, ?_, ?_⟩
   · simp only [q,Walk.length_cons,Walk.length_reverse]
     omega
@@ -205,7 +172,6 @@ lemma wrap {A B S T : Finset V} {a b : V} {m : ℕ}
   exact (hs z hz).imp mem_of_mem_erase mem_of_mem_erase
 
 lemma onePair {A B S T : Finset V} (s : S ⊆ A) (t : T ⊆ B)
-    (sn : S.Nonempty) (tn : T.Nonempty)
     (hc : (holes G A B).card < S.card*T.card) : chain G A B S T 1 := by
   have ex : ∃ a ∈ S, ∃ b ∈ T, G.Adj a b := by
     by_contra! h
@@ -232,7 +198,6 @@ lemma trim {A B : Finset V} {a : V} (ha : a ∈ A)
   simp only [inHoles,mem_erase] at h
   exact h.2 (all z h.1.1.2 h.1.1.1 y h.1.2)
 
-set_option maxHeartbeats 1800000 in
 lemma build (fuel : ℕ) (A B S T : Finset V) (m : ℕ)
     (hf : A.card+B.card ≤ fuel) (dis : Disjoint A B)
     (s : S ⊆ A) (t : T ⊆ B) (sn : S.Nonempty) (tn : T.Nonempty)
@@ -249,13 +214,10 @@ lemma build (fuel : ℕ) (A B S T : Finset V) (m : ℕ)
     have ct := card_le_card t
     by_cases base : m = 1
     · subst m
-      apply onePair G s t sn tn
-      have h : (holes G A B).card < S.card + T.card - 1 := by omega
-      have h' : (holes G A B).card + 2 ≤ S.card + T.card := by omega
-      obtain ⟨i,hi⟩ : ∃ i, S.card = i+1 := ⟨S.card-1,by omega⟩
-      obtain ⟨l,hl⟩ : ∃ l, T.card = l+1 := ⟨T.card-1,by omega⟩
-      rw [hi,hl] at h' ⊢
-      nlinarith [Nat.zero_le (i*l)]
+      apply onePair G s t
+      have h : (holes G A B).card + 2 ≤ S.card + T.card := by omega
+      zify at ps pt h ⊢
+      nlinarith [mul_nonneg (show 0 ≤ (S.card : ℤ) - 1 by omega) (show 0 ≤ (T.card : ℤ) - 1 by omega)]
     obtain ⟨k,rfl⟩ : ∃ k, m = k+1 := ⟨m-1,by omega⟩
     have step (a b : V) (ha : a ∈ S) (hb : b ∈ T) (r : ready G A B a b)
         (h : (holes G A B).card < min A.card B.card ∨ ¬ G.Adj a b) :
@@ -264,33 +226,19 @@ lemma build (fuel : ℕ) (A B S T : Finset V) (m : ℕ)
       have eb := card_erase_add_one (t hb)
       have bd := budget G (s ha) (t hb)
       try dsimp only at bd
-      have cost : (holes G (A.erase a) (B.erase b)).card +
-          ((A.erase a).card - (near G (A.erase a) b).card) +
-          ((B.erase b).card - (near G (B.erase b) a).card) ≤
-          (holes G A B).card - (if G.Adj a b then 0 else 1) := by omega
       apply wrap G dis (s ha) (t hb) ha hb
       obtain ⟨⟨y,hy,ey⟩,z,hz,ez⟩ := r
       refine ih (A.erase a) (B.erase b) (near G (A.erase a) b) (near G (B.erase b) a) k (by omega) (dis.mono (erase_subset _ _) (erase_subset _ _))
         (filter_subset _ _) (filter_subset _ _) ⟨z,mem_filter.mpr ⟨hz,ez⟩⟩
         ⟨y,mem_filter.mpr ⟨hy,ey⟩⟩ (by omega) (by omega) (by omega) ?_ ?_
       · by_cases hab : G.Adj a b
-        · simp only [if_pos hab, Nat.sub_zero] at bd cost
-          rcases h with hlt | hna
-          · have hltA : (holes G A B).card < A.card :=
-              lt_of_lt_of_le hlt (min_le_left _ _)
-            have hltB : (holes G A B).card < B.card :=
-              lt_of_lt_of_le hlt (min_le_right _ _)
-            exact le_min (by omega) (by omega)
-          · exact absurd hab hna
-        · simp only [if_neg hab] at bd cost
-          have hle : (holes G A B).card ≤ min A.card B.card := by omega
-          have hleA : (holes G A B).card ≤ A.card := hle.trans (min_le_left _ _)
-          have hleB : (holes G A B).card ≤ B.card := hle.trans (min_le_right _ _)
-          exact le_min (by omega) (by omega)
+        · have := h.resolve_right (not_not.mpr hab)
+          rw [if_pos hab] at bd
+          omega
+        · rw [if_neg hab] at bd
+          omega
       rcases sp with sp | ⟨zero,_,_⟩
       · exact .inl (by omega)
-      have l := card_le_card (show near G (A.erase a) b ⊆ A.erase a from filter_subset _ _)
-      have r := card_le_card (show near G (B.erase b) a ⊆ B.erase b from filter_subset _ _)
       exact .inr ⟨by omega,eq_of_subset_of_card_le (filter_subset _ _) (by omega),
         eq_of_subset_of_card_le (filter_subset _ _) (by omega)⟩
     by_cases loose : (holes G A B).card < min A.card B.card
@@ -477,7 +425,6 @@ end E65Path
 
 open SimpleGraph Finset E65Path
 
-set_option maxHeartbeats 2000000 in
 theorem OMA.solution : OMA.R_Erdos65_erdos_65_parts_ii_R1_H2_R1_H2_R2.H4 := by
   classical
   intro V _ G _ x dense tri low bip c hc j hj hjc
@@ -496,12 +443,7 @@ theorem OMA.solution : OMA.R_Erdos65_erdos_65_parts_ii_R1_H2_R1_H2_R2.H4 := by
   have total := card_union_of_disjoint dis
   rw [union,card_erase_of_mem (mem_univ x),card_univ] at total
   have side (u : X) : u.val ∈ A ↔ C u = 0 := by
-    constructor
-    · intro h
-      obtain ⟨_,hh⟩ := mem_filter.mp h
-      obtain ⟨_,he⟩ := hh
-      exact he
-    · exact fun h => mem_filter.mpr ⟨mem_univ _,u.property,h⟩
+    simp [A]
   have other (u : X) : u.val ∈ B ↔ C u ≠ 0 := by
     have ne : u.val ≠ x := u.property
     simp [B,ne,side u]
@@ -546,11 +488,10 @@ theorem OMA.solution : OMA.R_Erdos65_erdos_65_parts_ii_R1_H2_R1_H2_R2.H4 := by
   have sn := both G x A B cross dis xa xb tri
   have tn := both G x B A (fun u v hu hv e => (cross u v hu hv e).symm) dis.symm xb xa tri
   have cover : G.neighborFinset x ⊆ near G A x ∪ near G B x := by
+    rw [near, near, ← filter_union, union]
     intro u hu
     have e : G.Adj x u := by simpa only [mem_neighborFinset] using hu
-    have h : u ∈ A ∪ B := by rw [union]; exact mem_erase.mpr ⟨e.ne.symm,mem_univ _⟩
-    exact mem_union.mpr ((mem_union.mp h).imp (fun h => mem_filter.mpr ⟨h,e⟩)
-      (fun h => mem_filter.mpr ⟨h,e⟩))
+    exact mem_filter.mpr ⟨mem_erase.mpr ⟨e.ne.symm,mem_univ _⟩,e⟩
   have deg := (card_le_card cover).trans (card_union_le _ _)
   rw [card_neighborFinset_eq_degree] at deg
   obtain ⟨a,ha,b,hb,r⟩ := chooseEnds G (by omega : 3 ≤ A.card) (by omega : 3 ≤ B.card)

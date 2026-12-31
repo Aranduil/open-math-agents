@@ -1,4 +1,5 @@
 import OMAStatements.S_oeis_a089705
+open Finset
 
 open OMA.S_oeis_a089705
 
@@ -13,7 +14,7 @@ private def binaryPow {M : Type} [Monoid M] (a : M) (e : ℕ) : ℕ → M
     if e % 2 = 0 then b*b else b*b*a
 
 private theorem binaryPow_eq {M : Type} [Monoid M] (a : M) (e k : ℕ)
-    (h : e < 2^k) : binaryPow a e k = a ^ e := by
+    (h : e < 2^k := by decide) : binaryPow a e k = a ^ e := by
   induction k generalizing e with
   | zero =>
     have h0 : e = 0 := by simpa using h
@@ -29,10 +30,12 @@ private theorem binaryPow_eq {M : Type} [Monoid M] (a : M) (e k : ℕ)
       omega
 
 set_option maxRecDepth 5000 in
+section
 set_option maxHeartbeats 2000000 in
+section
 private theorem prime_68963 : Nat.Prime 68963 := by
   apply lucas_primality 68963 (2 : ZMod 68963)
-  · rw [← binaryPow_eq _ _ 72 (by decide)]
+  · rw [← binaryPow_eq _ _ 72]
     decide +kernel
   · intro q hq hd
     change q ∣ 68962 at hd
@@ -41,21 +44,19 @@ private theorem prime_68963 : Nat.Prime 68963 := by
     rcases hd with h2 | h29 | h41
     · have he : q = 2 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h2
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 29 := Nat.prime_eq_prime_of_dvd_pow hq (by norm_num) h29
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 41 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h41
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 2000000 in
 private theorem prime_1549322759 : Nat.Prime 1549322759 := by
   apply lucas_primality 1549322759 (23 : ZMod 1549322759)
-  · rw [← binaryPow_eq _ _ 72 (by decide)]
+  · rw [← binaryPow_eq _ _ 72]
     decide +kernel
   · intro q hq hd
     change q ∣ 1549322758 at hd
@@ -64,25 +65,23 @@ private theorem prime_1549322759 : Nat.Prime 1549322759 := by
     rcases hd with h2 | h47 | h239 | h68963
     · have he : q = 2 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h2
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 47 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h47
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 239 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h239
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 68963 := (Nat.prime_dvd_prime_iff_eq hq prime_68963).mp h68963
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 2000000 in
 private theorem prime_18743 : Nat.Prime 18743 := by
   apply lucas_primality 18743 (5 : ZMod 18743)
-  · rw [← binaryPow_eq _ _ 72 (by decide)]
+  · rw [← binaryPow_eq _ _ 72]
     decide +kernel
   · intro q hq hd
     change q ∣ 18742 at hd
@@ -91,17 +90,15 @@ private theorem prime_18743 : Nat.Prime 18743 := by
     rcases hd with h2 | h9371
     · have he : q = 2 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h2
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 9371 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h9371
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 2000000 in
 private theorem prime_9483959 : Nat.Prime 9483959 := by
   apply lucas_primality 9483959 (7 : ZMod 9483959)
-  · rw [← binaryPow_eq _ _ 72 (by decide)]
+  · rw [← binaryPow_eq _ _ 72]
     decide +kernel
   · intro q hq hd
     change q ∣ 9483958 at hd
@@ -110,25 +107,23 @@ private theorem prime_9483959 : Nat.Prime 9483959 := by
     rcases hd with h2 | h11 | h23 | h18743
     · have he : q = 2 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h2
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 11 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h11
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 23 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h23
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 18743 := (Nat.prime_dvd_prime_iff_eq hq prime_18743).mp h18743
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 2000000 in
 private theorem prime_88162281144737287 : Nat.Prime 88162281144737287 := by
   apply lucas_primality 88162281144737287 (3 : ZMod 88162281144737287)
-  · rw [← binaryPow_eq _ _ 72 (by decide)]
+  · rw [← binaryPow_eq _ _ 72]
     decide +kernel
   · intro q hq hd
     change q ∣ 88162281144737286 at hd
@@ -137,25 +132,23 @@ private theorem prime_88162281144737287 : Nat.Prime 88162281144737287 := by
     rcases hd with h2 | h3 | h9483959 | h1549322759
     · have he : q = 2 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h2
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 3 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h3
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 9483959 := (Nat.prime_dvd_prime_iff_eq hq prime_9483959).mp h9483959
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 1549322759 := (Nat.prime_dvd_prime_iff_eq hq prime_1549322759).mp h1549322759
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
-set_option maxRecDepth 5000 in
-set_option maxHeartbeats 2000000 in
 private theorem prime_402020002020002028721 : Nat.Prime 402020002020002028721 := by
   apply lucas_primality 402020002020002028721 (13 : ZMod 402020002020002028721)
-  · rw [← binaryPow_eq _ _ 72 (by decide)]
+  · rw [← binaryPow_eq _ _ 72]
     decide +kernel
   · intro q hq hd
     change q ∣ 402020002020002028720 at hd
@@ -164,24 +157,26 @@ private theorem prime_402020002020002028721 : Nat.Prime 402020002020002028721 :=
     rcases hd with h2 | h3 | h5 | h19 | h88162281144737287
     · have he : q = 2 := Nat.prime_eq_prime_of_dvd_pow hq (by norm_num) h2
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 3 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h3
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 5 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h5
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 19 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp h19
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
     · have he : q = 88162281144737287 := (Nat.prime_dvd_prime_iff_eq hq prime_88162281144737287).mp h88162281144737287
       subst q
-      rw [← binaryPow_eq _ _ 72 (by decide)]
+      rw [← binaryPow_eq _ _ 72]
       decide +kernel
+end
+end
 
 private def w : ℕ := 402020002020002028721
 private def lowerPrefix : ℕ := 40202000202000202
@@ -212,7 +207,7 @@ private theorem lower_digit {m : ℕ} (hm : admissible 21 m) (k : ℕ)
     omega
   simp only [leastDigit, if_neg he]
   by_cases hp : k.Prime
-  · simp only [if_pos hp, Finset.mem_insert, Finset.mem_singleton] at hd ⊢
+  · simp only [if_pos hp, mem_insert, mem_singleton] at hd ⊢
     omega
   simp [hp]
 
@@ -250,16 +245,13 @@ private theorem checked_table :
 
 private theorem primeDigit_ex {x : ℕ} (hx : x ∈ ({2,3,5,7} : Finset ℕ)) :
     ∃ a : Fin 4, x = primeDigit a := by
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+  simp only [mem_insert, mem_singleton] at hx
   rcases hx with rfl | rfl | rfl | rfl
-  · exact ⟨0, rfl⟩
-  · exact ⟨1, rfl⟩
-  · exact ⟨2, rfl⟩
-  · exact ⟨3, rfl⟩
+  exacts [⟨0, rfl⟩, ⟨1, rfl⟩, ⟨2, rfl⟩, ⟨3, rfl⟩]
 
 private theorem compositeDigit_ex {x : ℕ} (hx : x ∈ ({0,4,6,8,9} : Finset ℕ)) (h9 : x < 9) :
     ∃ a : Fin 4, x = compositeSmall a := by
-  simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+  simp only [mem_insert, mem_singleton] at hx
   rcases hx with rfl | rfl | rfl | rfl | rfl
   · exact ⟨0, rfl⟩
   · exact ⟨1, rfl⟩

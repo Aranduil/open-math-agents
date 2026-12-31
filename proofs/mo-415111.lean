@@ -12,7 +12,7 @@ Counterexample at `n = 4, k = 2` with `lam = {1, 0, 0, 0, 0, 0}` and
    `Complex.normSq (p_mat p q)` where `p_mat p q = u p * v q - v p * u q`.
 4. The Plücker identity `p_mat 0 1 * p_mat 2 3 - p_mat 0 2 * p_mat 1 3 + p_mat 0 3 * p_mat 1 2 = 0`
    rules out every assignment of the multiset `{2/5, 1/5, 1/5, 1/5, 0, 0}` to the 6 principal
-   minors (exhaustively verified via a 729-case `decide` check over `Fin 3`).
+   minors by comparing the products of the four nonzero entries.
 -/
 
 namespace MO415111
@@ -258,67 +258,28 @@ lemma six_pair_impossible {a₀ a₁ b₀ b₁ c₀ c₁ : ℝ}
     (hmult : Multiset.ofList [a₀, a₁, b₀, b₁, c₀, c₁] =
       Multiset.ofList [(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5, 0, 0])
     (hzero : a₀ * a₁ = 0) (heq : b₀ * b₁ = c₀ * c₁) : False := by
-  have hcnt0 := congrArg (Multiset.count (0 : ℝ)) hmult
-  have hcnt_rhs : (Multiset.ofList [(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5, 0, 0]).count 0 = 2 := by
-    simp only [Multiset.coe_count, List.count_cons, beq_iff_eq, List.count_nil]
-    split_ifs <;> norm_num at *
-  have hcnt_lhs : (Multiset.ofList [a₀, a₁, b₀, b₁, c₀, c₁]).count 0 =
-      (if a₀ = 0 then 1 else 0) + (if a₁ = 0 then 1 else 0) +
-      (if b₀ = 0 then 1 else 0) + (if b₁ = 0 then 1 else 0) +
-      (if c₀ = 0 then 1 else 0) + (if c₁ = 0 then 1 else 0) := by
-    simp only [Multiset.coe_count, List.count_cons, beq_iff_eq, List.count_nil]
-    ring
-  rw [hcnt_lhs, hcnt_rhs] at hcnt0
-  by_cases hbz : b₀ * b₁ = 0
-  · have hcz : c₀ * c₁ = 0 := heq.symm.trans hbz
-    rcases mul_eq_zero.mp hzero with rfl | rfl <;>
-      rcases mul_eq_zero.mp hbz with rfl | rfl <;>
-      rcases mul_eq_zero.mp hcz with rfl | rfl
-    all_goals (simp at hcnt0; omega)
-  · have hcz : c₀ * c₁ ≠ 0 := fun h => hbz (heq.trans h)
-    have hb0 : b₀ ≠ 0 := left_ne_zero_of_mul hbz
-    have hb1 : b₁ ≠ 0 := right_ne_zero_of_mul hbz
-    have hc0 : c₀ ≠ 0 := left_ne_zero_of_mul hcz
-    have hc1 : c₁ ≠ 0 := right_ne_zero_of_mul hcz
-    simp only [hb0, hb1, hc0, hc1, ↓reduceIte, add_zero] at hcnt0
-    have ha0 : a₀ = 0 := by
-      by_contra h
-      by_cases h1 : a₁ = 0
-      · simp [h, h1] at hcnt0
-      · simp [h, h1] at hcnt0
-    have ha1 : a₁ = 0 := by
-      by_contra h
-      simp [ha0, h] at hcnt0
-    have hfilt := congrArg (Multiset.filter (· ≠ (0 : ℝ))) hmult
-    have hfilt_lhs :
-        Multiset.filter (· ≠ (0 : ℝ)) (Multiset.ofList [a₀, a₁, b₀, b₁, c₀, c₁]) =
-          Multiset.ofList [b₀, b₁, c₀, c₁] := by
-      simp [ha0, ha1, hb0, hb1, hc0, hc1]
-    have hfilt_rhs :
-        Multiset.filter (· ≠ (0 : ℝ))
-          (Multiset.ofList [(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5, 0, 0]) =
-          Multiset.ofList [(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5] := by
-      simp only [Multiset.filter_coe, List.filter_cons, List.filter_nil]
-      split_ifs <;> norm_num at *
-    rw [hfilt_lhs, hfilt_rhs] at hfilt
-    have hprod := congrArg Multiset.prod hfilt
-    have hprod_eq : (b₀ * b₁) ^ 2 = 2 / 625 := by
-      have h1 : (Multiset.ofList [b₀, b₁, c₀, c₁]).prod = (b₀ * b₁) * (c₀ * c₁) := by
-        simp [mul_left_comm, mul_comm]
-      have h2 : (Multiset.ofList [(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5]).prod = 2 / 625 := by
-        norm_num
-      rw [h1, h2, ← heq] at hprod
-      nlinarith
-    have hb0_mem : b₀ ∈ ([(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5] : List ℝ) := by
-      rw [← Multiset.mem_coe, ← hfilt]
-      simp
-    have hb1_mem : b₁ ∈ ([(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5] : List ℝ) := by
-      rw [← Multiset.mem_coe, ← hfilt]
-      simp
-    simp only [List.mem_cons, List.not_mem_nil, or_false] at hb0_mem hb1_mem
-    rcases hb0_mem with rfl | rfl | rfl | rfl <;>
-      rcases hb1_mem with rfl | rfl | rfl | rfl <;>
-      norm_num at hprod_eq
+  have cnt := congrArg (Multiset.count (0:ℝ)) hmult
+  norm_num [Multiset.coe_count, List.count_cons, beq_iff_eq] at cnt
+  by_cases hb : b₀*b₁=0
+  · have hc := heq.symm.trans hb
+    simp only [mul_eq_zero] at hzero hb hc
+    grind
+  have hc : c₀*c₁≠0 := fun h => hb (heq.trans h)
+  have b0 := left_ne_zero_of_mul hb
+  have b1 := right_ne_zero_of_mul hb
+  have c0 := left_ne_zero_of_mul hc
+  have c1 := right_ne_zero_of_mul hc
+  have ha : a₀ = 0 ∧ a₁ = 0 := by grind
+  have p := congrArg (fun s : Multiset ℝ => (s.filter (· ≠ 0)).prod) hmult
+  norm_num [ha.1,ha.2,b0,b1,c0,c1] at p
+  have val : (b₀*b₁)^2 = 2/625 := by
+    calc
+      _ = (b₀*b₁)*(c₀*c₁) := by rw [← heq,sq]
+      _ = _ := by linarith only [p]
+  have l : b₀ ∈ Multiset.ofList [(2/5:ℝ),1/5,1/5,1/5,0,0] := by rw [← hmult]; simp
+  have r : b₁ ∈ Multiset.ofList [(2/5:ℝ),1/5,1/5,1/5,0,0] := by rw [← hmult]; simp
+  simp [b0,b1] at l r
+  rcases l with rfl|rfl <;> rcases r with rfl|rfl <;> norm_num at val
 
 lemma plucker_contradiction {u v : Fin 4 → ℂ} {m : Sub2 → ℝ}
     (hmin : ∀ {p q : Fin 4} (hpq : p ≠ q),
@@ -367,9 +328,9 @@ lemma plucker_contradiction {u v : Fin 4 → ℂ} {m : Sub2 → ℝ}
     have hlist' : Multiset.ofList [m s02, m s13, m s01, m s23, m s03, m s12] =
         Multiset.ofList [(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5, 0, 0] := by
       rw [← hlist_eq]
-      show ({m s02} + ({m s13} + ({m s01} + ({m s23} + ({m s03} + ({m s12} + 0))))) : Multiset ℝ) =
-        ({m s01} + ({m s23} + ({m s02} + ({m s13} + ({m s03} + ({m s12} + 0))))))
-      abel
+      have e (a : ℝ) (l) : Multiset.ofList (a :: l) = {a} + Multiset.ofList l := rfl
+      simp only [e]
+      ac_rfl
     exact six_pair_impossible hlist' h heq
   · have hz20 : z₂ = 0 := Complex.normSq_eq_zero.mp (by rw [hz2, h])
     have hz01 : z₀ = z₁ :=
@@ -379,9 +340,9 @@ lemma plucker_contradiction {u v : Fin 4 → ℂ} {m : Sub2 → ℝ}
     have hlist' : Multiset.ofList [m s03, m s12, m s01, m s23, m s02, m s13] =
         Multiset.ofList [(2 / 5 : ℝ), 1 / 5, 1 / 5, 1 / 5, 0, 0] := by
       rw [← hlist_eq]
-      show ({m s03} + ({m s12} + ({m s01} + ({m s23} + ({m s02} + ({m s13} + 0))))) : Multiset ℝ) =
-        ({m s01} + ({m s23} + ({m s02} + ({m s13} + ({m s03} + ({m s12} + 0))))))
-      abel
+      have e (a : ℝ) (l) : Multiset.ofList (a :: l) = {a} + Multiset.ofList l := rfl
+      simp only [e]
+      ac_rfl
     exact six_pair_impossible hlist' h heq
 
 end MO415111

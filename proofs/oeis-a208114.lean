@@ -113,17 +113,10 @@ end P
 open P OMA.S_oeis_a208114 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a208114.main := by
   refine ⟨?_, fun n h e => ?_, fun n h o => ?_⟩
-  · ext n
-    rw [show ((1 - X) ^ 5 * (1 + X) ^ 3 : ℚ⟦X⟧) = 1 - X ^ 1 * C 2 - X ^ 2 * C 2 + X ^ 3 * C 6 -
-      X ^ 5 * C 6 + X ^ 6 * C 2 + X ^ 7 * C 2 - X ^ 8 by simp only [map_ofNat]; ring,
-      show (X * (9 + 63 * X + 45 * X ^ 2 + 67 * X ^ 3 + 11 * X ^ 4 - 3 * X ^ 5 - X ^ 6 + X ^ 7) : ℚ⟦X⟧) =
-      X ^ 1 * C 9 + X ^ 2 * C 63 + X ^ 3 * C 45 + X ^ 4 * C 67 + X ^ 5 * C 11 - X ^ 6 * C 3 - X ^ 7 +
-      X ^ 8 by simp only [map_ofNat]; ring]
-    simp only [mul_add, mul_sub, ← mul_assoc, map_add, map_sub, coeff_mul_C, coeff_mul_X_pow',
-      mul_one, coeff_mk, coeff_X_pow]
-    rcases le_or_gt n 8 with h | h
-    · interval_cases n <;> norm_num [AF]
-    · by_cases n % 2 = 0 <;> simp (disch := omega) only [if_pos, if_neg, AF, cast_sub] <;>
-        push_cast <;> ring
+  · ring_nf
+    ext (_ | _ | _ | _ | _ | _ | _ | _ | _ | n) <;>
+      simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow,
+        coeff_succ_mul_X, coeff_X, AF] <;> try norm_num
+    by_cases h : n % 2 = 0 <;> simp (disch := omega) only [if_pos, if_neg] <;> ring
   · rw [AF n h, if_pos (even_iff.1 e)]; ring
   · rw [AF n h, if_neg (by simp [odd_iff.1 o])]; ring

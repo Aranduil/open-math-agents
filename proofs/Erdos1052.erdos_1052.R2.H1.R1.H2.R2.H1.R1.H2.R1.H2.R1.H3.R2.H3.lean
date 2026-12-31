@@ -23,13 +23,10 @@ theorem prod_split_two (s : Finset ℕ) (f g : ℕ → ℕ) (h2 : 2 ∈ s) :
       ∏ p ∈ s.filter (fun p => p ≠ 2 ∧ g p = 1), f p := by
   rw [← Finset.mul_prod_erase s f h2, mul_assoc,
     ← Finset.prod_filter_mul_prod_filter_not (s.erase 2) (fun p => g p ≠ 1)]
-  congr 2
-  · congr 1
+  congr 2 <;> (
+    congr 1
     ext p
-    simp [Finset.mem_filter, Finset.mem_erase, and_comm, and_left_comm]
-  · congr 1
-    ext p
-    simp [Finset.mem_filter, Finset.mem_erase, and_comm, and_left_comm]
+    simp [Finset.mem_filter, Finset.mem_erase, and_comm, and_left_comm])
 
 /-- A unitary perfect number is even. -/
 theorem two_mem_primeFactors {n : ℕ} (hn : Erdos1052.IsUnitaryPerfect n) : 2 ∈ n.primeFactors := by
@@ -69,10 +66,7 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H1_R1_H2_R1_H2_
       (2 * (2 ^ n.factorization 2 *
         ∏ q ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p ≠ 1),
           q ^ n.factorization q)) *
-      (∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p) := by
-    rw [hsum]
-    conv_lhs => rw [← hself]
-    ring
+      (∏ p ∈ n.primeFactors.filter (fun p => p ≠ 2 ∧ n.factorization p = 1), p) := by grind
   refine ⟨?_, hbal, ?_⟩
   · rw [← Nat.not_even_iff_odd, even_iff_two_dvd]
     intro hd
@@ -82,7 +76,5 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H1_R1_H2_R2_H1_R1_H2_R1_H2_
     have := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hqp).mp (Nat.prime_two.dvd_of_dvd_pow hdq)
     exact hqm.2.1 this.symm
   · apply OMA.R_Erdos1052_erdos_1052_R2.support_bound _ _ hbal
-    · exact Nat.mul_pos (by positivity) (Finset.prod_pos fun _ _ => by positivity)
-    · intro p hp
-      have hpm := Finset.mem_filter.mp hp
-      exact ⟨Nat.prime_of_mem_primeFactors hpm.1, hpm.2.1⟩
+    · grind
+    · grind

@@ -1,5 +1,8 @@
 import OMAReductions.R_mo_404618_R1_H2_R1
 import Mathlib
+open Prod (fst_add fst_sub snd_add snd_sub)
+open Bool (and_eq_true not_eq_true')
+open Nat (beq ble ble_eq mod_lt rec shiftLeft shiftRight)
 
 -- Step mo-404618.R1.H2.R1.H1: hypothesis H1 of reduction mo-404618.R1.H2.R1
 -- Credit: @mjkang-estrella
@@ -70,7 +73,7 @@ lemma valid_step {s : Configuration} (h : Valid s) : Valid (step s) := by
   refine ⟨?_, unit4_turn _ _ h1, unit4_turn _ _ h2⟩
   have e1 := unit4_sum (unit4_turn s.black s.first.position h1)
   have e2 := unit4_sum (unit4_turn s.black s.second.position h2)
-  simp only [OddSep, Prod.fst_add, Prod.snd_add] at *
+  simp only [OddSep, fst_add, snd_add] at *
   omega
 
 lemma ne_of_oddSep {s : Configuration} (h : OddSep s) :
@@ -129,30 +132,30 @@ lemma valid_initial (hx : Odd (p.1 - q.1).natAbs) (hy : Even (p.2 - q.2).natAbs)
 /-! ### packed simulator (kernel-friendly, window height 256) -/
 
 /-- force a natural number to a literal; `z` is returned at `0` -/
-def frc {α : Type} (n : ℕ) (z : α) (k : ℕ → α) : α := Nat.rec z (fun m _ => k (Nat.succ m)) n
+def frc {α : Type} (n : ℕ) (z : α) (k : ℕ → α) : α := rec z (fun m _ => k (Nat.succ m)) n
 
 def tb : ℕ := 2048 + 1029 * 2^20 + 2 * 2^40 + 1023 * 2^60
 
-def ent (d : ℕ) : ℕ := Nat.mod (Nat.shiftRight tb (Nat.mul 20 d)) 1048576
+def ent (d : ℕ) : ℕ := Nat.mod (shiftRight tb (Nat.mul 20 d)) 1048576
 
 def nxt (b a i : ℕ) : ℕ :=
   Nat.sub (Nat.add (Nat.mul 4 i)
-    (ent (Nat.mod (Nat.add (Nat.add a 1) (Nat.mul 2 (Nat.mod (Nat.shiftRight b i) 2))) 4))) 1024
+    (ent (Nat.mod (Nat.add (Nat.add a 1) (Nat.mul 2 (Nat.mod (shiftRight b i) 2))) 4))) 1024
 
 def flip2 (b i j : ℕ) : ℕ :=
   Nat.xor b (Nat.xor (Nat.mod (Nat.add i (Nat.mul 1048576 j)) 18446744073709551616)
-    (Nat.xor (Nat.shiftLeft 1 i) (Nat.shiftLeft 1 j)))
+    (Nat.xor (shiftLeft 1 i) (shiftLeft 1 j)))
 
 def flip1 (b i : ℕ) : ℕ :=
-  Nat.xor b (Nat.xor (Nat.mod i 18446744073709551616) (Nat.shiftLeft 1 i))
+  Nat.xor b (Nat.xor (Nat.mod i 18446744073709551616) (shiftLeft 1 i))
 
 def chk (i : ℕ) (k : Bool) : Bool :=
   frc (Nat.mod (Nat.mod i 256) 255) false fun _ => frc (Nat.div i 256) false fun _ => k
 
 /-- two ants; the board is non-empty before every step -/
 def run (fin : ℕ → ℕ → ℕ → Bool) (n : ℕ) : ℕ → ℕ → ℕ → Bool :=
-  Nat.rec (fun a b B => fin a b B)
-    (fun _ ih a b B => frc (Nat.shiftRight B 256) false fun _ =>
+  rec (fun a b B => fin a b B)
+    (fun _ ih a b B => frc (shiftRight B 256) false fun _ =>
       frc (Nat.div a 4) false fun i => frc (Nat.div b 4) false fun j =>
         chk i (chk j (ih (nxt B a i) (nxt B b j) (flip2 B i j)))) n
 
@@ -162,7 +165,7 @@ def runS (fin : ℕ → ℕ → ℕ → Bool) (n i j : ℕ) : Bool :=
 
 /-- one ant; `ok` is checked after every step -/
 def run1 (ok : ℕ → ℕ → Bool) (fin : ℕ → ℕ → Bool) (n : ℕ) : ℕ → ℕ → Bool :=
-  Nat.rec (fun a B => fin a B)
+  rec (fun a B => fin a B)
     (fun _ ih a B => frc (Nat.div a 4) false fun i => chk i (frc (nxt B a i) false fun a' =>
         (ok a' (flip1 B i)) && (ih a' (flip1 B i)))) n
 
@@ -208,16 +211,16 @@ lemma move_ent (o : Cell) {i d : ℕ} (hd : d < 4) (h1 : 1 ≤ i % 256) (h2 : i 
   interval_cases d
   · refine key _ (i + 256) (by simp only [if_true]; omega) (by simp only [if_true]; omega) ?_
     change cell o (i + 256) = cell o i + ((0 : ℤ), (1 : ℤ))
-    simp only [cell, Prod.ext_iff, Prod.fst_add, Prod.snd_add]; omega
+    simp only [cell, Prod.ext_iff, fst_add, snd_add]; omega
   · refine key _ (i + 1) (by norm_num; omega) (by norm_num; omega) ?_
     change cell o (i + 1) = cell o i + ((1 : ℤ), (0 : ℤ))
-    simp only [cell, Prod.ext_iff, Prod.fst_add, Prod.snd_add]; omega
+    simp only [cell, Prod.ext_iff, fst_add, snd_add]; omega
   · refine key _ (i - 256) (by norm_num; omega) (by norm_num; omega) ?_
     change cell o (i - 256) = cell o i + ((0 : ℤ), (-1 : ℤ))
-    simp only [cell, Prod.ext_iff, Prod.fst_add, Prod.snd_add]; omega
+    simp only [cell, Prod.ext_iff, fst_add, snd_add]; omega
   · refine key _ (i - 1) (by norm_num; omega) (by norm_num; omega) ?_
     change cell o (i - 1) = cell o i + ((-1 : ℤ), (0 : ℤ))
-    simp only [cell, Prod.ext_iff, Prod.fst_add, Prod.snd_add]; omega
+    simp only [cell, Prod.ext_iff, fst_add, snd_add]; omega
 
 lemma bit_mod (b i : ℕ) : (b >>> i) % 2 = if b.testBit i = true then 1 else 0 := by
   rw [Nat.shiftRight_eq_div_pow, ← Nat.toNat_testBit]
@@ -234,8 +237,8 @@ lemma nxt_pk {o : Cell} {B a : ℕ} {f : Finset Cell} (hr : Rep o B f)
     pk o (nxt B a (a / 4)) = moveAnt f (pk o a) := by
   have e : nxt B a (a / 4) =
       4 * (a / 4) + ent ((a + 1 + 2 * ((B >>> (a / 4)) % 2)) % 4) - 1024 := rfl
-  rw [e, move_ent o (Nat.mod_lt _ (by norm_num)) h1 h2 h3, moveAnt_eq]
-  have t := turn_dir f (cell o (a / 4)) (a % 4) ((B >>> (a / 4)) % 2) (Nat.mod_lt _ (by norm_num))
+  rw [e, move_ent o (mod_lt _ (by norm_num)) h1 h2 h3, moveAnt_eq]
+  have t := turn_dir f (cell o (a / 4)) (a % 4) ((B >>> (a / 4)) % 2) (mod_lt _ (by norm_num))
     (by rw [bit_mod]; simp only [hr.1 _ h3])
   have m : (a % 4 + 1 + 2 * ((B >>> (a / 4)) % 2)) % 4 = (a + 1 + 2 * ((B >>> (a / 4)) % 2)) % 4 := by
     omega
@@ -297,7 +300,7 @@ lemma run_sound {o : Cell} {fin : ℕ → ℕ → ℕ → Bool} (n : ℕ) :
   | zero => intro a b B s h hr; exact ⟨⟨a, b, B, hr, h⟩, by simp⟩
   | succ n ih =>
     intro a b B s h hr
-    have hr' : (frc (Nat.shiftRight B 256) false fun _ =>
+    have hr' : (frc (shiftRight B 256) false fun _ =>
       frc (Nat.div a 4) false fun i => frc (Nat.div b 4) false fun j =>
         chk i (chk j (run fin n (nxt B a i) (nxt B b j) (flip2 B i j)))) = true := hr
     obtain ⟨hne, h2⟩ := frc_true hr'
@@ -360,7 +363,7 @@ lemma run1_sound {o : Cell} {ok : ℕ → ℕ → Bool} {fin : ℕ → ℕ → B
     obtain ⟨-, h1⟩ := frc_true hr'
     obtain ⟨a1, a2, a3, h2⟩ := chk_true h1
     obtain ⟨-, h4⟩ := frc_true h2
-    simp only [Bool.and_eq_true] at h4
+    simp only [and_eq_true] at h4
     obtain ⟨h5, h6⟩ := h4
     have r : Rep1 o (nxt B a (a / 4)) (flip1 B (a / 4)) (sstep s) := by
       refine ⟨?_, ?_⟩
@@ -419,16 +422,16 @@ instance (sx sy lo hi m : ℤ) (c : Cell) : Decidable (inZ sx sy lo hi m c) := b
 
 def bz (B : ℕ) (x y : ℤ) : Bool :=
   decide (1 ≤ y) && (decide (0 ≤ x) && (decide (x < 256) &&
-    Nat.beq (Nat.mod (Nat.shiftRight B (y * 256 + x).toNat) 2) 1))
+    beq (Nat.mod (shiftRight B (y * 256 + x).toNat) 2) 1))
 
-def allB (n : ℕ) (p : ℕ → Bool) : Bool := Nat.rec true (fun i ih => (p i) && ih) n
+def allB (n : ℕ) (p : ℕ → Bool) : Bool := rec true (fun i ih => (p i) && ih) n
 
 lemma allB_true {n : ℕ} {p : ℕ → Bool} (h : allB n p = true) : ∀ i < n, p i = true := by
   induction n with
   | zero => intro i hi; omega
   | succ n ih =>
     have h' : (p n && allB n p) = true := h
-    rw [Bool.and_eq_true] at h'
+    rw [and_eq_true] at h'
     intro i hi
     rcases Nat.lt_succ_iff_lt_or_eq.1 hi with h1 | rfl
     · exact ih h'.2 i h1
@@ -436,13 +439,13 @@ lemma allB_true {n : ℕ} {p : ℕ → Bool} (h : allB n p = true) : ∀ i < n, 
 
 lemma bz_iff {o : Cell} {B : ℕ} {f : Finset Cell} (hr : Rep o B f) (x y : ℤ) :
     bz B x y = true ↔ (o.1 + x, o.2 + y) ∈ f := by
-  have key : ∀ i : ℕ, Nat.beq (Nat.mod (Nat.shiftRight B i) 2) 1 = B.testBit i := by
+  have key : ∀ i : ℕ, beq (Nat.mod (shiftRight B i) 2) 1 = B.testBit i := by
     intro i
-    change Nat.beq ((B >>> i) % 2) 1 = _
+    change beq ((B >>> i) % 2) 1 = _
     rw [bit_mod]; cases B.testBit i <;> rfl
   constructor
   · intro h
-    simp only [bz, key, Bool.and_eq_true, decide_eq_true_eq] at h
+    simp only [bz, key, and_eq_true, decide_eq_true_eq] at h
     obtain ⟨h1, h2, h3, h4⟩ := h
     have := (hr.1 _ (by omega)).2 h4
     have e : cell o (y * 256 + x).toNat = (o.1 + x, o.2 + y) := by
@@ -453,12 +456,12 @@ lemma bz_iff {o : Cell} {B : ℕ} {f : Finset Cell} (hr : Rep o B f) (x y : ℤ)
     have h4 := (hr.1 i hi).1 (e ▸ h)
     simp only [cell, Prod.mk.injEq] at e
     have ei : (y * 256 + x).toNat = i := by omega
-    simp only [bz, key, Bool.and_eq_true, decide_eq_true_eq, ei]
+    simp only [bz, key, and_eq_true, decide_eq_true_eq, ei]
     refine ⟨by omega, by omega, by omega, h4⟩
 
 /-- pattern check for one highway period: `B` the old board, `B'` the board 104 steps later -/
 def cmpB (sx sy lo hi m : ℤ) (N : ℕ) (B B' : ℕ) : Bool :=
-  Nat.beq (Nat.shiftRight B (N * 256)) 0 && (Nat.beq (Nat.shiftRight B' (N * 256)) 0 &&
+  beq (shiftRight B (N * 256)) 0 && (beq (shiftRight B' (N * 256)) 0 &&
   allB N fun y => allB (hi - lo + 1).toNat fun k =>
     let x : ℤ := sx * (sy * (y : ℤ) + lo + (k : ℤ))
     (!(decide (-(sx * x + sy * (y : ℤ)) ≤ m) && bz B x y) || bz B' (x + 2 * sx) (y + 2 * sy)) &&
@@ -470,9 +473,9 @@ def hwB (sx sy lo hi m : ℤ) (N : ℕ) (a B : ℕ) : Bool :=
   okZ sx sy lo hi m a && run1 (fun a _ => okZ sx sy lo hi m a)
     (fun a' B' => decide (pk (0,0) a' = ⟨cell (0,0) (a / 4) + (2 * sx, 2 * sy), dir (a % 4)⟩) && cmpB sx sy lo hi m N B B') 104 a B
 
-lemma bz_lt {B N : ℕ} {x y : ℤ} (hB : Nat.beq (Nat.shiftRight B (N * 256)) 0 = true)
+lemma bz_lt {B N : ℕ} {x y : ℤ} (hB : beq (shiftRight B (N * 256)) 0 = true)
     (h : bz B x y = true) : 1 ≤ y ∧ y < N ∧ 0 ≤ x ∧ x < 256 := by
-  simp only [bz, Bool.and_eq_true, decide_eq_true_eq] at h
+  simp only [bz, and_eq_true, decide_eq_true_eq] at h
   obtain ⟨h1, h2, h3, h4⟩ := h
   refine ⟨h1, ?_, h2, h3⟩
   by_contra hx
@@ -488,7 +491,7 @@ lemma cmp_sound {sx sy lo hi m : ℤ} {N B B' : ℕ} (hx : sx = 1 ∨ sx = -1) (
     (h : cmpB sx sy lo hi m N B B' = true) (c : Cell) (hc : inZ sx sy lo hi m c) :
     bz B' (c.1 + 2 * sx) (c.2 + 2 * sy) = bz B c.1 c.2 := by
   obtain ⟨x, y⟩ := c
-  simp only [cmpB, Bool.and_eq_true] at h
+  simp only [cmpB, and_eq_true] at h
   obtain ⟨h1, h2, h3⟩ := h
   obtain ⟨z1, z2, z3⟩ := hc
   simp only at z1 z2 z3 ⊢
@@ -502,7 +505,7 @@ lemma cmp_sound {sx sy lo hi m : ℤ} {N B B' : ℕ} (hx : sx = 1 ∨ sx = -1) (
     have ek : (((sx * x' - sy * y' - lo).toNat : ℕ) : ℤ) = sx * x' - sy * y' - lo := by omega
     have ey : sx * (sy * y' + lo + (sx * x' - sy * y' - lo)) = x' := by
       rcases hx with rfl | rfl <;> ring
-    simp only [ex, ek, ey, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true',
+    simp only [ex, ek, ey, and_eq_true, Bool.or_eq_true, not_eq_true',
       Bool.and_eq_false_iff, decide_eq_false_iff_not] at g
     refine ⟨fun b1 b2 => ?_, fun b1 b2 => ?_⟩
     · rcases g.1 with (g | g) | g
@@ -570,7 +573,7 @@ lemma highway {Z : Cell → Prop} {v : Cell} (hZ : ∀ c, Z c → Z (c + v)) {P 
       intro c hc
       rw [succ_nsmul, ← add_assoc]
       exact hZ _ (ih c hc)
-  have hlt := Nat.mod_lt k hP
+  have hlt := mod_lt k hP
   have a := agree_iter (hn (k / P)) (k % P) fun j hj => ht j (by omega)
   rw [← iterate_add_apply, Nat.mod_add_div] at a
   rw [a.1]
@@ -583,10 +586,10 @@ lemma hw_sound {o : Cell} {sx sy lo hi m : ℤ} {N a B : ℕ} (hx : sx = 1 ∨ s
     (hy : sy = 1 ∨ sy = -1) {s : Finset Cell × Ant} (hs : Rep1 o a B s)
     (h : hwB sx sy lo hi m N a B = true) (k : ℕ) :
     inZ sx sy lo hi m ((sstep^[k] s).2.position - o) := by
-  simp only [hwB, Bool.and_eq_true] at h
+  simp only [hwB, and_eq_true] at h
   obtain ⟨h0, h1⟩ := h
   obtain ⟨⟨a', B', h2, h3⟩, h4⟩ := run1_sound 104 hs h1
-  simp only [Bool.and_eq_true, decide_eq_true_eq] at h2
+  simp only [and_eq_true, decide_eq_true_eq] at h2
   obtain ⟨h5, h6⟩ := h2
   have hpos : ∀ a, okZ sx sy lo hi m a = true → inZ sx sy lo hi m ((pk o a).position - o) := by
     intro a ha
@@ -597,7 +600,7 @@ lemma hw_sound {o : Cell} {sx sy lo hi m : ℤ} {N a B : ℕ} (hx : sx = 1 ∨ s
   refine highway (Z := fun c => inZ sx sy lo hi m (c - o)) (v := (2 * sx, 2 * sy)) (P := 104)
     ?_ (by norm_num) ?_ ?_ k
   · intro c hc
-    simp only [inZ, Prod.fst_sub, Prod.snd_sub, Prod.fst_add, Prod.snd_add] at hc ⊢
+    simp only [inZ, fst_sub, snd_sub, fst_add, snd_add] at hc ⊢
     rcases hx with rfl | rfl <;> rcases hy with rfl | rfl <;> omega
   · intro j hj
     rcases Nat.eq_zero_or_pos j with rfl | hj0
@@ -613,10 +616,10 @@ lemma hw_sound {o : Cell} {sx sy lo hi m : ℤ} {N a B : ℕ} (hx : sx = 1 ∨ s
       have := cmp_sound hx hy h6 (c - o) hc
       rw [Bool.eq_iff_iff, bz_iff h3.1, bz_iff hs.1] at this
       have e1 : (o.1 + ((c - o).1 + 2 * sx), o.2 + ((c - o).2 + 2 * sy)) = c + (2 * sx, 2 * sy) := by
-        simp only [Prod.ext_iff, Prod.fst_sub, Prod.snd_sub, Prod.fst_add, Prod.snd_add]
+        simp only [Prod.ext_iff, fst_sub, snd_sub, fst_add, snd_add]
         constructor <;> ring
       have e2 : (o.1 + (c - o).1, o.2 + (c - o).2) = c := by
-        simp only [Prod.ext_iff, Prod.fst_sub, Prod.snd_sub]; constructor <;> ring
+        simp only [Prod.ext_iff, fst_sub, snd_sub]; constructor <;> ring
       rwa [e1, e2] at this
 
 /-! ### the two outcomes -/
@@ -626,21 +629,21 @@ def Claim (p q : Cell) : Prop := ∃ m : ℕ, step^[m] (initial p q) =
   ⟨∅, ⟨(q.1, q.2 - 1), (0, -1)⟩, ⟨(p.1, p.2 - 1), (0, -1)⟩⟩
 
 def meetB (a b _B : ℕ) : Bool :=
-  chk (a / 4) (Nat.beq ((a % 4 + 2) % 4) (b % 4) &&
-    Nat.beq ((4 * (a / 4) + ent (b % 4) - 1024) / 4) (b / 4))
+  chk (a / 4) (beq ((a % 4 + 2) % 4) (b % 4) &&
+    beq ((4 * (a / 4) + ent (b % 4) - 1024) / 4) (b / 4))
 
 lemma meet_case {o p q : Cell} {n i j : ℕ} (hp : p = cell o i) (hq : q = cell o j)
     (hx : Odd (p.1 - q.1).natAbs) (hy : p.2 = q.2) (h : runS meetB n i j = true) : Claim p q := by
   obtain ⟨⟨a, b, B, h1, h2⟩, -⟩ := runS_sound hp hq h
   obtain ⟨a1, a2, a3, h3⟩ := chk_true h1
-  rw [Bool.and_eq_true] at h3
+  rw [and_eq_true] at h3
   have h4 : (a % 4 + 2) % 4 = b % 4 := Nat.eq_of_beq_eq_true h3.1
   have h5 : (4 * (a / 4) + ent (b % 4) - 1024) / 4 = b / 4 := Nat.eq_of_beq_eq_true h3.2
   have hd : dir (a % 4) = -dir (b % 4) := by
     rw [← h4]
-    have : a % 4 < 4 := Nat.mod_lt _ (by norm_num)
+    have : a % 4 < 4 := mod_lt _ (by norm_num)
     interval_cases a % 4 <;> simp [dir]
-  have e := congrArg Ant.position (move_ent o (Nat.mod_lt b (by norm_num : 0 < 4)) a1 a2 a3)
+  have e := congrArg Ant.position (move_ent o (mod_lt b (by norm_num : 0 < 4)) a1 a2 a3)
   simp only [pk, h5] at e
   have hm : Meet (step^[n+1] (initial p q)) := by
     refine ⟨?_, ?_⟩
@@ -671,7 +674,7 @@ def HZ.mem (z : HZ) (c : Cell) : Prop := inZ z.sx z.sy z.lo z.hi z.m c
 def HZ.hw (z : HZ) (N a B : ℕ) : Bool := hwB z.sx z.sy z.lo z.hi z.m N a B
 
 def inBox (x0 x1 y0 y1 : ℕ) (a : ℕ) : Bool :=
-  Nat.ble x0 (a / 4 % 256) && (Nat.ble (a / 4 % 256) x1 && (Nat.ble y0 (a / 1024) && Nat.ble (a / 1024) y1))
+  ble x0 (a / 4 % 256) && (ble (a / 4 % 256) x1 && (ble y0 (a / 1024) && ble (a / 1024) y1))
 
 lemma solo_stays {o : Cell} {ok : ℕ → ℕ → Bool} {z : HZ} (hz : z.good) {N n a B : ℕ}
     {s : Finset Cell × Ant} (hs : Rep1 o a B s) (h0 : ok a B = true)
@@ -717,7 +720,7 @@ lemma esc_case {o p q : Cell} {n i j : ℕ} {w : Bool} {z z' : HZ} {x0 x1 y0 y1 
   have nq' : ¬ z.mem (q - o) := by rw [hq, cell_shift]; simpa using nq
   have box : ∀ a', ibz z x0 x1 y0 y1 a' = true → Reg z x0 x1 y0 y1 z' ((pk o a').position - o) := by
     intro a' ha
-    simp only [ibz, inBox, okZ, Bool.and_eq_true, Nat.ble_eq, Bool.not_eq_true', decide_eq_false_iff_not] at ha
+    simp only [ibz, inBox, okZ, and_eq_true, ble_eq, not_eq_true', decide_eq_false_iff_not] at ha
     left
     have : (pk o a').position - o = cell (0,0) (a' / 4) := by
       simp only [pk]; rw [cell_shift]; abel
@@ -727,7 +730,7 @@ lemma esc_case {o p q : Cell} {n i j : ℕ} {w : Bool} {z z' : HZ} {x0 x1 y0 y1 
       (ibz z x0 x1 y0 y1 v && run1 (fun a _ => ibz z x0 x1 y0 y1 a) (z'.hw N) n' v B) = true →
       ∀ k, Reg z x0 x1 y0 y1 z' ((sstep^[k] t).2.position - o) := by
     intro v t ht hb k
-    rw [Bool.and_eq_true] at hb
+    rw [and_eq_true] at hb
     rcases solo_stays hz' ht hb.1 hb.2 k with ⟨a', _, h4, h5⟩ | h4
     · rw [h5.2]; exact box _ h4
     · exact Or.inr h4
@@ -735,7 +738,7 @@ lemma esc_case {o p q : Cell} {n i j : ℕ} {w : Bool} {z z' : HZ} {x0 x1 y0 y1 
   | false =>
     have h1' : (z.hw N a B && (ibz z x0 x1 y0 y1 b && run1 (fun a _ => ibz z x0 x1 y0 y1 a) (z'.hw N) n' b B)) =
       true := h1
-    rw [Bool.and_eq_true] at h1'
+    rw [and_eq_true] at h1'
     have hA := hw_sound hz.1 hz.2 (s := (s.black, s.first)) ⟨h2.1, h2.2.1⟩ h1'.1
     have hB := stay b (s.black, s.second) ⟨h2.1, h2.2.2⟩ h1'.2
     have I := no_interaction (X := fun c => z.mem (c - o)) (Y := fun c => Reg z x0 x1 y0 y1 z' (c - o))
@@ -748,7 +751,7 @@ lemma esc_case {o p q : Cell} {n i j : ℕ} {w : Bool} {z z' : HZ} {x0 x1 y0 y1 
   | true =>
     have h1' : (z.hw N b B && (ibz z x0 x1 y0 y1 a && run1 (fun a _ => ibz z x0 x1 y0 y1 a) (z'.hw N) n' a B)) =
       true := h1
-    rw [Bool.and_eq_true] at h1'
+    rw [and_eq_true] at h1'
     have hB := hw_sound hz.1 hz.2 (s := (s.black, s.second)) ⟨h2.1, h2.2.2⟩ h1'.1
     have hA := stay a (s.black, s.first) ⟨h2.1, h2.2.1⟩ h1'.2
     have I := no_interaction (X := fun c => Reg z x0 x1 y0 y1 z' (c - o)) (Y := fun c => z.mem (c - o))
@@ -761,7 +764,7 @@ lemma esc_case {o p q : Cell} {n i j : ℕ} {w : Bool} {z z' : HZ} {x0 x1 y0 y1 
 
 /-- region of a lone ant started at `(45, 30)`: a box with one corner cut; the board is not empty -/
 def okS (a B : ℕ) : Bool :=
-  !(Nat.beq (Nat.shiftRight B 256) 0) && (inBox 6 74 8 52 a && Nat.ble (a / 4 % 256) (a / 1024 + 63))
+  !(beq (shiftRight B 256) 0) && (inBox 6 74 8 52 a && ble (a / 4 % 256) (a / 1024 + 63))
 
 lemma sstep_visited (a : Ant) (k : ℕ) : ∀ c ∈ (sstep^[k] (∅, a)).1,
     ∃ j, (sstep^[j] (∅, a)).2.position = c := by
@@ -781,6 +784,7 @@ def RS (c : Cell) : Prop := (6 ≤ c.1 ∧ c.1 ≤ 74 ∧ 8 ≤ c.2 ∧ c.2 ≤ 
 def zS : HZ := ⟨-1, -1, 3, 13, 65⟩
 
 set_option maxRecDepth 100000 in
+section
 lemma solo_check : run1 okS (zS.hw 56) 10104 30900 0 = true := by decide +kernel
 
 lemma far_solo (p : Cell) (k : ℕ) :
@@ -795,7 +799,7 @@ lemma far_solo (p : Cell) (k : ℕ) :
   obtain ⟨⟨a', B', h1, h2⟩, h3⟩ := run1_sound 10104 hs solo_check
   rcases le_or_gt k 10104 with hn | hn
   · obtain ⟨a, B, h4, h5⟩ := h3 k hk hn
-    simp only [okS, inBox, Bool.and_eq_true, Nat.ble_eq, Bool.not_eq_true'] at h4
+    simp only [okS, inBox, and_eq_true, ble_eq, not_eq_true'] at h4
     obtain ⟨h6, ⟨h7, h8, h9, h10⟩, h11⟩ := h4
     constructor
     · left
@@ -805,7 +809,7 @@ lemma far_solo (p : Cell) (k : ℕ) :
       rw [this]; simp only [cell]; omega
     · intro _ _ he
       have hne : B >>> 256 ≠ 0 := fun e => by
-        have : Nat.beq (B >>> 256) 0 = true := by rw [e]; rfl
+        have : beq (B >>> 256) 0 = true := by rw [e]; rfl
         exact absurd (h6.symm.trans this) (by decide)
       obtain ⟨m, hm⟩ := Nat.exists_testBit_of_ne_zero hne
       rw [Nat.testBit_shiftRight] at hm
@@ -826,7 +830,7 @@ lemma far_case {p q : Cell} (hx : p.1 + 77 ≤ q.1) (hy : p.2 = q.2) {T : ℕ} (
   have I := no_interaction (X := fun c => RS (c - (p - (45, 30)))) (Y := fun c => RS (c - (q - (45, 30))))
     (by
       rintro ⟨x, y⟩ h1 h2
-      simp only [RS, Prod.fst_sub, Prod.snd_sub] at h1 h2
+      simp only [RS, fst_sub, snd_sub] at h1 h2
       omega) (initial p q) (fun k => (far_solo p k).1) (fun k => (far_solo q k).1) T
   rcases r2 with r | r
   · refine (far_solo p T).2 hT (I.1.symm.trans r.1) (Finset.eq_empty_of_forall_notMem fun c hc => ?_)
@@ -836,141 +840,107 @@ lemma far_case {p q : Cell} (hx : p.1 + 77 ≤ q.1) (hy : p.2 = q.2) {T : ℕ} (
   · have h1 := (far_solo p T).1
     have e : (sstep^[T] (∅, ⟨p, (0,1)⟩)).2 = ⟨q, (0,1)⟩ := I.1.symm.trans r.1
     rw [e] at h1
-    simp only [RS, Prod.fst_sub, Prod.snd_sub] at h1
+    simp only [RS, fst_sub, snd_sub] at h1
     omega
 
-set_option maxRecDepth 100000 in
-lemma ck1 : runS meetB 6 770 771 = true := by decide +kernel
+theorem ckd1 (ν0 ν1 ν2 : _) (h : runS meetB ν0 ν1 ν2 = true := by decide +kernel) :
+    runS meetB ν0 ν1 ν2 = true := h
 
-set_option maxRecDepth 100000 in
-lemma ck3 : runS meetB 14 1028 1031 = true := by decide +kernel
+def ck1 := ckd1 6 770 771
 
-set_option maxRecDepth 100000 in
-lemma ck5 : runS meetB 986 4366 4371 = true := by decide +kernel
+def ck3 := ckd1 14 1028 1031
 
-set_option maxRecDepth 100000 in
-lemma ck7 : runS meetB 202 1799 1806 = true := by decide +kernel
+def ck5 := ckd1 986 4366 4371
 
-set_option maxRecDepth 100000 in
-lemma ck9 : runS meetB 448 3079 3088 = true := by decide +kernel
+def ck7 := ckd1 202 1799 1806
 
-set_option maxRecDepth 100000 in
-lemma ck11 : runS meetB 290 2055 2066 = true := by decide +kernel
+def ck9 := ckd1 448 3079 3088
 
-set_option maxRecDepth 100000 in
-lemma ck13 : runS meetB 1354 2061 2074 = true := by decide +kernel
+def ck11 := ckd1 290 2055 2066
 
-set_option maxRecDepth 100000 in
-lemma ck15 : runS meetB 1014 2058 2073 = true := by decide +kernel
+def ck13 := ckd1 1354 2061 2074
 
-set_option maxRecDepth 100000 in
-lemma ck17 : runS meetB 1038 2058 2075 = true := by decide +kernel
+def ck15 := ckd1 1014 2058 2073
 
-set_option maxRecDepth 100000 in
-lemma ck19 : runS meetB 4070 2314 2333 = true := by decide +kernel
+def ck17 := ckd1 1038 2058 2075
 
-set_option maxRecDepth 100000 in
-lemma ck21 : runS meetB 1336 2058 2079 = true := by decide +kernel
+def ck19 := ckd1 4070 2314 2333
 
-set_option maxRecDepth 100000 in
-lemma ck23 : runS meetB 2444 2314 2337 = true := by decide +kernel
+def ck21 := ckd1 1336 2058 2079
 
-set_option maxRecDepth 100000 in
-lemma ck25 : runS meetB 9442 5397 5422 = true := by decide +kernel
+def ck23 := ckd1 2444 2314 2337
 
-set_option maxRecDepth 100000 in
-lemma ck27 : runS meetB 6536 5393 5420 = true := by decide +kernel
+def ck25 := ckd1 9442 5397 5422
 
-set_option maxRecDepth 100000 in
-lemma ck29 : runS meetB 14304 11568 11597 = true := by decide +kernel
+def ck27 := ckd1 6536 5393 5420
 
-set_option maxRecDepth 100000 in
-lemma ck31 : runS meetB 5744 4874 4905 = true := by decide +kernel
+def ck29 := ckd1 14304 11568 11597
 
-set_option maxRecDepth 100000 in
-lemma ck33 : runS meetB 6384 4878 4911 = true := by decide +kernel
+def ck31 := ckd1 5744 4874 4905
 
-set_option maxRecDepth 100000 in
-lemma ck35 : runS meetB 11772 9787 9822 = true := by decide +kernel
+def ck33 := ckd1 6384 4878 4911
 
-set_option maxRecDepth 100000 in
-lemma ck37 : runS meetB 40200 33811 33848 = true := by decide +kernel
+def ck35 := ckd1 11772 9787 9822
 
-set_option maxRecDepth 100000 in
-lemma ck41 : runS meetB 11684 6180 6221 = true := by decide +kernel
+def ck37 := ckd1 40200 33811 33848
 
-set_option maxRecDepth 100000 in
-lemma ck45 : runS meetB 11220 6187 6232 = true := by decide +kernel
+def ck41 := ckd1 11684 6180 6221
 
-set_option maxRecDepth 100000 in
-lemma ck47 : runS meetB 11324 6189 6236 = true := by decide +kernel
+def ck45 := ckd1 11220 6187 6232
 
-set_option maxRecDepth 100000 in
-lemma ck49 : runS meetB 11428 6703 6752 = true := by decide +kernel
+def ck47 := ckd1 11324 6189 6236
 
-set_option maxRecDepth 100000 in
-lemma ck51 : runS meetB 11532 7217 7268 = true := by decide +kernel
+def ck49 := ckd1 11428 6703 6752
 
-set_option maxRecDepth 100000 in
-lemma ck53 : runS meetB 11690 7733 7786 = true := by decide +kernel
+def ck51 := ckd1 11532 7217 7268
 
-set_option maxRecDepth 100000 in
-lemma ck55 : runS meetB 11740 8245 8300 = true := by decide +kernel
+def ck53 := ckd1 11690 7733 7786
 
-set_option maxRecDepth 100000 in
-lemma ck57 : runS meetB 12452 10304 10361 = true := by decide +kernel
+def ck55 := ckd1 11740 8245 8300
 
-set_option maxRecDepth 100000 in
-lemma ck59 : runS meetB 16244 30347 30406 = true := by decide +kernel
+def ck57 := ckd1 12452 10304 10361
 
-set_option maxRecDepth 100000 in
-lemma ck65 : runS meetB 12760 13385 13450 = true := by decide +kernel
+def ck59 := ckd1 16244 30347 30406
 
-set_option maxRecDepth 100000 in
-lemma ck67 : runS meetB 15276 25721 25788 = true := by decide +kernel
+def ck65 := ckd1 12760 13385 13450
 
-set_option maxRecDepth 100000 in
-lemma ck69 : runS meetB 17022 32920 32989 = true := by decide +kernel
+def ck67 := ckd1 15276 25721 25788
 
-set_option maxRecDepth 100000 in
-lemma ck73 : runS meetB 13292 15955 16028 = true := by decide +kernel
+def ck69 := ckd1 17022 32920 32989
 
-set_option maxRecDepth 100000 in
-lemma ck75 : runS meetB 13216 15442 15517 = true := by decide +kernel
+def ck73 := ckd1 13292 15955 16028
+
+def ck75 := ckd1 13216 15442 15517
 
 def z39 : HZ := ⟨-1, 1, -112, -102, 12⟩
 def z39' : HZ := ⟨-1, -1, 20, 30, 48⟩
-set_option maxRecDepth 100000 in
 lemma ck39 : runS (escB true z39 z39' 8 61 8 52 56 7216) 17207 7708 7747 = true := by decide +kernel
 
 def z43 : HZ := ⟨-1, -1, 24, 34, 52⟩
 def z43' : HZ := ⟨-1, -1, -19, -9, 41⟩
-set_option maxRecDepth 100000 in
 lemma ck43 : runS (escB false z43 z43' 12 57 8 56 60 4176) 10103 8732 8775 = true := by decide +kernel
 
 def z61 : HZ := ⟨1, -1, 54, 64, -28⟩
 def z61' : HZ := ⟨-1, 1, -187, -177, -30⟩
-set_option maxRecDepth 100000 in
 lemma ck61 : runS (escB true z61 z61' 33 156 21 109 113 19248) 31023 17755 17816 = true := by decide +kernel
 
 def z63 : HZ := ⟨1, -1, 153, 163, -43⟩
 def z63' : HZ := ⟨1, -1, 54, 64, -28⟩
-set_option maxRecDepth 100000 in
 lemma ck63 : runS (escB false z63 z63' 8 48 8 42 106 6416) 15231 19811 19874 = true := by decide +kernel
 
 def z71 : HZ := ⟨-1, -1, 24, 34, 52⟩
 def z71' : HZ := ⟨1, -1, 70, 80, -53⟩
-set_option maxRecDepth 100000 in
 lemma ck71 : runS (escB false z71 z71' 49 83 8 42 60 1888) 10103 8732 8803 = true := by decide +kernel
+end
 
-lemma off (p : Cell) (x y i : ℕ) (hi : i = y * 256 + x) (hy : x < 256) :
+lemma off (p : Cell) (x y i : ℕ) (hi : i = y * 256 + x) (hy : x < 256 := by norm_num) :
     p = cell (p - ((x : ℤ), (y : ℤ))) i := by
-  subst hi; simp only [cell, Prod.ext_iff, Prod.fst_sub, Prod.snd_sub]; omega
+  subst hi; simp only [cell, Prod.ext_iff, fst_sub, snd_sub]; omega
 
 lemma offq {p q : Cell} {d : ℤ} (e : q.1 = p.1 + d) (h : p.2 = q.2) (x y j : ℕ)
-    (hj : j = y * 256 + (x + d.toNat)) (hy : x + d.toNat < 256) (hd : 0 ≤ d := by norm_num) :
+    (hj : j = y * 256 + (x + d.toNat)) (hd : 0 ≤ d := by norm_num) (hy : x + d.toNat < 256 := by decide) :
     q = cell (p - ((x : ℤ), (y : ℤ))) j := by
-  subst hj; simp only [cell, Prod.ext_iff, Prod.fst_sub, Prod.snd_sub]; omega
+  subst hj; simp only [cell, Prod.ext_iff, fst_sub, snd_sub]; omega
 
 /-- the equal-height case, first ant on the left -/
 lemma right_case {p q : Cell} (ho : Odd (p.1 - q.1).natAbs) (hy : p.2 = q.2) (hlt : p.1 < q.1) :
@@ -983,80 +953,80 @@ lemma right_case {p q : Cell} (ho : Odd (p.1 - q.1).natAbs) (hy : p.2 = q.2) (hl
   have d2 : d < 77 := by omega
   have d3 : d % 2 = 1 := by omega
   interval_cases d
-  · exact Or.inl (meet_case (o := p - (2, 3)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck1)
+  · exact Or.inl (meet_case (o := p - (2, 3)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck1)
   · omega
-  · exact Or.inl (meet_case (o := p - (4, 4)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck3)
+  · exact Or.inl (meet_case (o := p - (4, 4)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck3)
   · omega
-  · exact Or.inl (meet_case (o := p - (14, 17)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck5)
+  · exact Or.inl (meet_case (o := p - (14, 17)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck5)
   · omega
-  · exact Or.inl (meet_case (o := p - (7, 7)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck7)
+  · exact Or.inl (meet_case (o := p - (7, 7)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck7)
   · omega
-  · exact Or.inl (meet_case (o := p - (7, 12)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck9)
+  · exact Or.inl (meet_case (o := p - (7, 12)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck9)
   · omega
-  · exact Or.inl (meet_case (o := p - (7, 8)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck11)
+  · exact Or.inl (meet_case (o := p - (7, 8)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck11)
   · omega
-  · exact Or.inl (meet_case (o := p - (13, 8)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck13)
+  · exact Or.inl (meet_case (o := p - (13, 8)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck13)
   · omega
-  · exact Or.inl (meet_case (o := p - (10, 8)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck15)
+  · exact Or.inl (meet_case (o := p - (10, 8)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck15)
   · omega
-  · exact Or.inl (meet_case (o := p - (10, 8)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck17)
+  · exact Or.inl (meet_case (o := p - (10, 8)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck17)
   · omega
-  · exact Or.inl (meet_case (o := p - (10, 9)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck19)
+  · exact Or.inl (meet_case (o := p - (10, 9)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck19)
   · omega
-  · exact Or.inl (meet_case (o := p - (10, 8)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck21)
+  · exact Or.inl (meet_case (o := p - (10, 8)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck21)
   · omega
-  · exact Or.inl (meet_case (o := p - (10, 9)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck23)
+  · exact Or.inl (meet_case (o := p - (10, 9)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck23)
   · omega
-  · exact Or.inl (meet_case (o := p - (21, 21)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck25)
+  · exact Or.inl (meet_case (o := p - (21, 21)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck25)
   · omega
-  · exact Or.inl (meet_case (o := p - (17, 21)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck27)
+  · exact Or.inl (meet_case (o := p - (17, 21)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck27)
   · omega
-  · exact Or.inl (meet_case (o := p - (48, 45)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck29)
+  · exact Or.inl (meet_case (o := p - (48, 45)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck29)
   · omega
-  · exact Or.inl (meet_case (o := p - (10, 19)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck31)
+  · exact Or.inl (meet_case (o := p - (10, 19)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck31)
   · omega
-  · exact Or.inl (meet_case (o := p - (14, 19)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck33)
+  · exact Or.inl (meet_case (o := p - (14, 19)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck33)
   · omega
-  · exact Or.inl (meet_case (o := p - (59, 38)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck35)
+  · exact Or.inl (meet_case (o := p - (59, 38)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck35)
   · omega
-  · exact Or.inl (meet_case (o := p - (19, 132)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck37)
+  · exact Or.inl (meet_case (o := p - (19, 132)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck37)
   · omega
   · exact Or.inr fun T hT hR => esc_case (o := p - (28, 30)) (by simp [HZ.good, z39]) (by simp [HZ.good, z39'])
-      (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ck39
+      (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ck39
       (by
         rintro ⟨x, y⟩ h1 (⟨-, -, -, -, h2⟩ | h2)
         · exact h2 h1
         · simp only [HZ.mem, inZ, z39, z39'] at h1 h2; omega)
       (by simp [HZ.mem, inZ, z39, cell]) (by simp [HZ.mem, inZ, z39, cell]) hT hR
   · omega
-  · exact Or.inl (meet_case (o := p - (36, 24)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck41)
+  · exact Or.inl (meet_case (o := p - (36, 24)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck41)
   · omega
   · exact Or.inr fun T hT hR => esc_case (o := p - (28, 34)) (by simp [HZ.good, z43]) (by simp [HZ.good, z43'])
-      (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ck43
+      (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ck43
       (by
         rintro ⟨x, y⟩ h1 (⟨-, -, -, -, h2⟩ | h2)
         · exact h2 h1
         · simp only [HZ.mem, inZ, z43, z43'] at h1 h2; omega)
       (by simp [HZ.mem, inZ, z43, cell]) (by simp [HZ.mem, inZ, z43, cell]) hT hR
   · omega
-  · exact Or.inl (meet_case (o := p - (43, 24)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck45)
+  · exact Or.inl (meet_case (o := p - (43, 24)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck45)
   · omega
-  · exact Or.inl (meet_case (o := p - (45, 24)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck47)
+  · exact Or.inl (meet_case (o := p - (45, 24)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck47)
   · omega
-  · exact Or.inl (meet_case (o := p - (47, 26)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck49)
+  · exact Or.inl (meet_case (o := p - (47, 26)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck49)
   · omega
-  · exact Or.inl (meet_case (o := p - (49, 28)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck51)
+  · exact Or.inl (meet_case (o := p - (49, 28)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck51)
   · omega
-  · exact Or.inl (meet_case (o := p - (53, 30)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck53)
+  · exact Or.inl (meet_case (o := p - (53, 30)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck53)
   · omega
-  · exact Or.inl (meet_case (o := p - (53, 32)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck55)
+  · exact Or.inl (meet_case (o := p - (53, 32)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck55)
   · omega
-  · exact Or.inl (meet_case (o := p - (64, 40)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck57)
+  · exact Or.inl (meet_case (o := p - (64, 40)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck57)
   · omega
-  · exact Or.inl (meet_case (o := p - (139, 118)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck59)
+  · exact Or.inl (meet_case (o := p - (139, 118)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck59)
   · omega
   · exact Or.inr fun T hT hR => esc_case (o := p - (91, 69)) (by simp [HZ.good, z61]) (by simp [HZ.good, z61'])
-      (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ck61
+      (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ck61
       (by
         rintro ⟨x, y⟩ h1 (⟨-, -, -, -, h2⟩ | h2)
         · exact h2 h1
@@ -1064,30 +1034,30 @@ lemma right_case {p q : Cell} (ho : Odd (p.1 - q.1).natAbs) (hy : p.2 = q.2) (hl
       (by simp [HZ.mem, inZ, z61, cell]) (by simp [HZ.mem, inZ, z61, cell]) hT hR
   · omega
   · exact Or.inr fun T hT hR => esc_case (o := p - (99, 77)) (by simp [HZ.good, z63]) (by simp [HZ.good, z63'])
-      (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ck63
+      (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ck63
       (by
         rintro ⟨x, y⟩ h1 (⟨-, -, -, -, h2⟩ | h2)
         · exact h2 h1
         · simp only [HZ.mem, inZ, z63, z63'] at h1 h2; omega)
       (by simp [HZ.mem, inZ, z63, cell]) (by simp [HZ.mem, inZ, z63, cell]) hT hR
   · omega
-  · exact Or.inl (meet_case (o := p - (73, 52)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck65)
+  · exact Or.inl (meet_case (o := p - (73, 52)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck65)
   · omega
-  · exact Or.inl (meet_case (o := p - (121, 100)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck67)
+  · exact Or.inl (meet_case (o := p - (121, 100)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck67)
   · omega
-  · exact Or.inl (meet_case (o := p - (152, 128)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck69)
+  · exact Or.inl (meet_case (o := p - (152, 128)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck69)
   · omega
   · exact Or.inr fun T hT hR => esc_case (o := p - (28, 34)) (by simp [HZ.good, z71]) (by simp [HZ.good, z71'])
-      (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ck71
+      (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ck71
       (by
         rintro ⟨x, y⟩ h1 (⟨-, -, -, -, h2⟩ | h2)
         · exact h2 h1
         · simp only [HZ.mem, inZ, z71, z71'] at h1 h2; omega)
       (by simp [HZ.mem, inZ, z71, cell]) (by simp [HZ.mem, inZ, z71, cell]) hT hR
   · omega
-  · exact Or.inl (meet_case (o := p - (83, 62)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck73)
+  · exact Or.inl (meet_case (o := p - (83, 62)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck73)
   · omega
-  · exact Or.inl (meet_case (o := p - (82, 60)) (off _ _ _ _ rfl (by norm_num)) (offq e hy _ _ _ rfl (by decide)) ho hy ck75)
+  · exact Or.inl (meet_case (o := p - (82, 60)) (off _ _ _ _ rfl) (offq e hy _ _ _ rfl) ho hy ck75)
   · omega
 
 def sw (s : Configuration) : Configuration := ⟨s.black, s.second, s.first⟩

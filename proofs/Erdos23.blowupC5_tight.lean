@@ -12,7 +12,7 @@ open SimpleGraph Erdos23 Finset
 theorem OMA.solution : type_of% @Erdos23.blowupC5_tight := by
   rintro n hn H _ ⟨c⟩
   let _ : NeZero n := ⟨hn.ne'⟩
-  let v (p : Fin n × Fin n) (i : Fin 5) :=
+  let v (p : Fin n × Fin n) i :=
     (i, ![p.1, p.2, p.1, p.2, p.1 + p.2] i)
   classical
   rw [show n ^ 2 = (univ : Finset (Fin n × Fin n)).card by simp [sq]]
@@ -22,5 +22,5 @@ theorem OMA.solution : type_of% @Erdos23.blowupC5_tight := by
     refine ⟨_, mem_sdiff.2 ⟨mem_edgeFinset.2 ?_, fun t => c.valid (mem_edgeFinset.1 t) h⟩, i, rfl⟩
     exact ⟨by grind, .inl (.inl rfl)⟩
   · rintro e _ p ⟨_, i, rfl⟩ q ⟨_, j, h⟩
-    fin_cases i <;> fin_cases j <;> ext <;> simp_all [v, Fin.isValue]
-    all_goals obtain ⟨x, y⟩ := h; simp_all
+    fin_cases i <;> fin_cases j <;> ext <;> simp_all [v]
+    all_goals grind

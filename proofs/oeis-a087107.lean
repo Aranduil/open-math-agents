@@ -62,7 +62,7 @@ private lemma T_eq (q k : ℕ) : (fwdDiff (1 : ℚ))^[k] (P3 ^ q).eval 0 = (bala
   have hpow : (-1 : ℚ) ^ (k + j) = (-1) ^ (k - j) := by
     rw [show k + j = (k - j) + 2 * j by omega, pow_add, pow_mul]
     norm_num
-  linear_combination (-((k.choose j : ℕ) : ℚ) * (((j + 3).choose 3 : ℕ) : ℚ) ^ q) * hpow
+  grind
 
 private lemma T_zero (q k : ℕ) (hk : 3 * q < k) : (bala q k : ℚ) = 0 := by
   have hd : (P3 ^ q).natDegree < k :=
@@ -82,9 +82,7 @@ private lemma newton (q x : ℕ) :
   have hA : ∑ k ∈ range (x + 1), ((x.choose k : ℕ) : ℚ) * (bala q k : ℚ) =
       ∑ k ∈ range (x + 3 * q + 2), ((x.choose k : ℕ) : ℚ) * (bala q k : ℚ) := by
     apply Finset.sum_subset
-    · intro k hk
-      simp only [Finset.mem_range] at hk ⊢
-      omega
+    · grind
     · intro k _ hk
       simp only [Finset.mem_range] at hk
       rw [Nat.choose_eq_zero_of_lt (by omega)]
@@ -92,9 +90,7 @@ private lemma newton (q x : ℕ) :
   have hB : ∑ k ∈ range (3 * q + 1), ((x.choose k : ℕ) : ℚ) * (bala q k : ℚ) =
       ∑ k ∈ range (x + 3 * q + 2), ((x.choose k : ℕ) : ℚ) * (bala q k : ℚ) := by
     apply Finset.sum_subset
-    · intro k hk
-      simp only [Finset.mem_range] at hk ⊢
-      omega
+    · grind
     · intro k _ hk
       simp only [Finset.mem_range] at hk
       rw [T_zero q k (by omega)]
@@ -116,7 +112,7 @@ private lemma L3 (m k : ℕ) :
     Nat.add_one_mul_choose_eq (m + 3) (k + 3)
   have e3 : (m + 3).choose (k + 3) * (k + 3).choose 3 = (m + 3).choose 3 * m.choose k := by
     have := Nat.choose_mul (n := m + 3) (k := k + 3) (s := 3) (by omega)
-    rwa [show m + 3 - 3 = m by omega, show k + 3 - 3 = k by omega] at this
+    grind
   have f1 : ((m : ℚ) + 4) * (((m + 3).choose 3 : ℕ) : ℚ) = (((m + 4).choose 4 : ℕ) : ℚ) * 4 := by
     exact_mod_cast e1
   have f2 : ((m : ℚ) + 4) * (((m + 3).choose (k + 3) : ℕ) : ℚ) =
@@ -171,15 +167,14 @@ private lemma U (q : ℕ) (d : ℕ → ℚ)
     · rw [Nat.choose_self, Nat.cast_one, mul_one] at h1
       have hpos : (((k + 3).choose 3 : ℕ) : ℚ) ≠ 0 := by
         exact_mod_cast (Nat.choose_pos (by omega : 3 ≤ k + 3)).ne'
-      exact (mul_eq_zero.mp h1).resolve_right hpos
+      grind
     · intro b hb hbk
       rcases Nat.lt_or_gt_of_ne hbk with hlt | hgt
       · rw [ih b hlt (by omega)]
         ring
       · rw [Nat.choose_eq_zero_of_lt (by omega : k + 4 < b + 4)]
         simp
-    · intro hk'
-      exact absurd (Finset.mem_range.mpr hk) hk'
+    · grind
 
 end OMA.P_oeis_a087107
 
@@ -222,5 +217,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a087107.main := by
     rw [hrow, key m, E q m]
     refine Finset.sum_congr rfl (fun k hk => ?_)
     have hk' := Finset.mem_range.mp hk
-    rw [hc (k + 1) (Finset.mem_Icc.mpr ⟨by omega, by omega⟩), show q + 1 - 1 = q by omega,
-      show k + 1 - 1 = k by omega]
+    grind

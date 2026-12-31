@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_459853
 
+-- Source: https://mathoverflow.net/questions/459853
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/b29896391d78046159de074f5e844d0790a26131/proofs/mo-459853.lean
+-- Collision screens for polynomial paths on the complex affine line.
+
 open OMA.S_mo_459853 Polynomial Filter Topology
 
 theorem OMA.solution : type_of% @OMA.S_mo_459853.main := by
@@ -25,24 +29,13 @@ theorem OMA.solution : type_of% @OMA.S_mo_459853.main := by
     simp only at this
     omega
   have zero : ∀ i j, Close x 0 i j := fun i j => by simp [Close]
-  have scr : ∀ k i j, Close x k i j → ((x i - x j).coeff k = 0 ↔ Close x (k + 1) i j) := by
-    intro k i j h
-    unfold Close at h ⊢
-    rw [X_pow_dvd_iff] at h
-    rw [X_pow_dvd_iff]
-    constructor
-    · intro hk d hd
-      rcases Nat.lt_succ_iff_lt_or_eq.1 hd with l | rfl
-      · exact h d l
-      · exact hk
-    · intro H; exact H k (Nat.lt_succ_self k)
   refine ⟨⟨eqv, zero, fun k i j h => mono k _ i j (Nat.le_succ k) h, sep⟩, ?_, ?_, ?_, ?_⟩
   · intro k b i j hi hj
     have hij : Close x k i j := (eqv k).trans ((eqv k).symm hi) hj
-    rw [← scr k i j hij]
-    unfold screen
-    have : x i - x j = (x i - x b) - (x j - x b) := by ring
-    rw [this, coeff_sub ((x i - x b)), sub_eq_zero]
+    -- The two paths already agree in all degrees below k.
+    rw [Close, X_pow_dvd_iff] at hij
+    rw [Close, X_pow_dvd_iff, Nat.forall_lt_succ_right, and_iff_right hij]
+    simp [screen, coeff_sub, sub_eq_zero, sub_left_inj]
   · intro k b c i
     unfold screen
     rw [← coeff_sub]; congr 1; ring
@@ -54,9 +47,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_459853.main := by
       rw [hq, ← coeff_zero_eq_eval_zero]
       simpa using coeff_X_pow_mul q k 0
     rw [val]
-    have c : Tendsto (fun t : ℂ => q.eval t) (𝓝[≠] 0) (𝓝 (q.eval 0)) :=
-      (q.continuous.tendsto 0).mono_left nhdsWithin_le_nhds
-    refine c.congr' ?_
+    refine ((q.continuous.tendsto 0).mono_left nhdsWithin_le_nhds).congr' ?_
     filter_upwards [self_mem_nhdsWithin] with t ht
     have : t ^ k ≠ 0 := pow_ne_zero _ ht
     rw [hq, eval_mul, eval_pow, eval_X, mul_div_cancel_left₀ _ this]
@@ -66,22 +57,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_459853.main := by
     obtain ⟨N, hN⟩ := sep
     have ex : ∃ m, ∃ i ∈ S, ∃ j ∈ S, ¬ Close x m i j :=
       ⟨N, a, ha, b, hb, fun h => hab (hN _ _ h)⟩
+    -- The first order where any pair separates is the successor of the last common order.
     have m0 : Nat.find ex ≠ 0 := by
       intro h
-      obtain ⟨i, _, j, _, c⟩ := Nat.find_spec ex
-      rw [h] at c; exact c (zero i j)
+      obtain ⟨i, _, j, _, c⟩ := (Nat.find_eq_zero ex).mp h
+      exact c (zero i j)
     obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero m0
-    have all : ∀ i ∈ S, ∀ j ∈ S, Close x k i j := by
-      intro i hi j hj
+    have least := (Nat.find_eq_iff ex).mp hk
+    refine ⟨k, ⟨?_, least.1⟩, ?_⟩
+    · intro i hi j hj
       by_contra c
-      exact Nat.find_min ex (by omega : k < Nat.find ex) ⟨i, hi, j, hj, c⟩
-    have split : ∃ i ∈ S, ∃ j ∈ S, ¬ Close x (k + 1) i j := by
-      have := Nat.find_spec ex
-      rwa [hk] at this
-    refine ⟨k, ⟨all, split⟩, ?_⟩
-    rintro m ⟨am, i, hi, j, hj, c⟩
-    rcases lt_trichotomy m k with h | h | h
-    · exact absurd (mono (m + 1) k i j h (all i hi j hj)) c
-    · exact h
-    · obtain ⟨i', hi', j', hj', c'⟩ := split
-      exact absurd (mono (k + 1) m i' j' h (am i' hi' j' hj')) c'
+      exact least.2 k (Nat.lt_succ_self k) ⟨i, hi, j, hj, c⟩
+    · rintro m ⟨am, split⟩
+      suffices Nat.find ex = m + 1 by omega
+      refine (Nat.find_eq_iff ex).mpr ⟨split, ?_⟩
+      rintro r hr ⟨i, hi, j, hj, c⟩
+      exact c (mono r m i j (Nat.le_of_lt_succ hr) (am i hi j hj))

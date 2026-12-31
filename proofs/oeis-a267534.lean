@@ -1,79 +1,16 @@
 import OMAStatements.S_oeis_a267534
-import Mathlib
--- oeis-a267534: shorter proof (unused auxiliary lemmas removed)
+import Mathlib.NumberTheory.LSeries.PrimesInAP
+import Mathlib.NumberTheory.LegendreSymbol.JacobiSymbol
+import Mathlib.Algebra.Ring.Periodic
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.Lift
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
 -- Credit: @yongukpark
 
-/-! Legendre three-squares theorem and Cauchy lemma, self-contained on Mathlib. Route: Nathanson, Additive Number Theory: The Classical Bases, chapter 1. -/
-
-/-! ## A_Easy -/
-
-namespace ThreeSquares
-
-/-- Squares of integers are 0, 1 or 4 modulo 8. -/
-theorem sq_mod_eight (x : ℤ) : x ^ 2 % 8 = 0 ∨ x ^ 2 % 8 = 1 ∨ x ^ 2 % 8 = 4 := by
-  have h : x % 8 = 0 ∨ x % 8 = 1 ∨ x % 8 = 2 ∨ x % 8 = 3 ∨ x % 8 = 4 ∨ x % 8 = 5 ∨
-      x % 8 = 6 ∨ x % 8 = 7 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> simp [pow_two, Int.mul_emod, h]
-
-/-- The square of an integer is 0 mod 4 if the integer is even and 1 mod 4 otherwise. -/
-theorem sq_mod_four (x : ℤ) : (x % 2 = 0 ∧ x ^ 2 % 4 = 0) ∨ (x % 2 = 1 ∧ x ^ 2 % 4 = 1) := by
-  have h : x % 4 = 0 ∨ x % 4 = 1 ∨ x % 4 = 2 ∨ x % 4 = 3 := by omega
-  rcases h with h | h | h | h
-  · left; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · right; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · left; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-  · right; refine ⟨by omega, ?_⟩; simp [pow_two, Int.mul_emod, h]
-
-/-- If a sum of three squares is divisible by 4 then all three numbers are even. -/
-theorem even_of_sum_three_sq_mod_four (x y z : ℤ) (h : (x ^ 2 + y ^ 2 + z ^ 2) % 4 = 0) :
-    x % 2 = 0 ∧ y % 2 = 0 ∧ z % 2 = 0 := by
-  rcases sq_mod_four x with ⟨hx, hx'⟩ | ⟨hx, hx'⟩ <;>
-  rcases sq_mod_four y with ⟨hy, hy'⟩ | ⟨hy, hy'⟩ <;>
-  rcases sq_mod_four z with ⟨hz, hz'⟩ | ⟨hz, hz'⟩ <;>
-  omega
-
-theorem not_sum_three_sq_of_form (a b : ℕ) (x y z : ℤ) :
-    x ^ 2 + y ^ 2 + z ^ 2 ≠ ((4 ^ a * (8 * b + 7) : ℕ) : ℤ) := by
-  induction a generalizing x y z with
-  | zero =>
-    intro h
-    push_cast at h
-    rcases sq_mod_eight x with hx | hx | hx <;>
-    rcases sq_mod_eight y with hy | hy | hy <;>
-    rcases sq_mod_eight z with hz | hz | hz <;>
-    omega
-  | succ a ih =>
-    intro h
-    have h4 : (x ^ 2 + y ^ 2 + z ^ 2) % 4 = 0 := by
-      rw [h]; push_cast
-      have : (4 : ℤ) ^ (a + 1) * (8 * (b : ℤ) + 7) = 4 * (4 ^ a * (8 * (b : ℤ) + 7)) := by ring
-      rw [this]; omega
-    obtain ⟨hx, hy, hz⟩ := even_of_sum_three_sq_mod_four x y z h4
-    obtain ⟨x', rfl⟩ : ∃ x', x = 2 * x' := ⟨x / 2, by omega⟩
-    obtain ⟨y', rfl⟩ : ∃ y', y = 2 * y' := ⟨y / 2, by omega⟩
-    obtain ⟨z', rfl⟩ : ∃ z', z = 2 * z' := ⟨z / 2, by omega⟩
-    apply ih x' y' z'
-    push_cast at h ⊢
-    have h' : (4 : ℤ) ^ (a + 1) * (8 * (b : ℤ) + 7) = 4 * (4 ^ a * (8 * (b : ℤ) + 7)) := by ring
-    rw [h'] at h
-    linarith
-
-theorem sum_three_sq_four_mul (n : ℤ) :
-    (∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = n) → ∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = 4 * n := by
-  rintro ⟨x, y, z, rfl⟩
-  exact ⟨2 * x, 2 * y, 2 * z, by ring⟩
-
-theorem exists_form_decomp (n : ℕ) (hn : 0 < n) : ∃ a m : ℕ, n = 4 ^ a * m ∧ m % 4 ≠ 0 := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n % 4 = 0
-    · obtain ⟨a, m, hk, hm⟩ := ih (n / 4) (by omega) (by omega)
-      refine ⟨a + 1, m, ?_, hm⟩
-      rw [pow_succ, mul_assoc, mul_comm 4 m, ← mul_assoc, ← hk]
-      omega
-    · exact ⟨0, n, by simp, h⟩
-
-end ThreeSquares
+/-! Legendre's three-squares criterion for the Lucas residues.
+The positive case uses Nathanson, Additive Number Theory: The Classical Bases, chapter 1. -/
 
 /-! ## B_Forms -/
 
@@ -320,13 +257,6 @@ theorem tern : ∀ n : ℕ, ∀ a11 a12 a13 a22 a23 a33 : ℤ, a11 ≤ n → 0 <
       (-(a22 * y ^ 2 + a33 * z ^ 2 + 2 * a23 * y * z) * (p * s - q * r + 1) -
         2 * a12 * x * y - 2 * a13 * x * z) * hd
 
-theorem forms_main (a11 a12 a13 a22 a23 a33 : ℤ) (h1 : 0 < a11) (h2 : 0 < a11 * a22 - a12 ^ 2)
-    (h3 : a11 * a22 * a33 + 2 * a12 * a13 * a23 - a11 * a23 ^ 2 - a22 * a13 ^ 2 - a33 * a12 ^ 2 = 1) :
-    ∃ u11 u12 u13 u21 u22 u23 u31 u32 u33 : ℤ, ∀ x y z : ℤ,
-      a11 * x ^ 2 + a22 * y ^ 2 + a33 * z ^ 2 + 2 * a12 * x * y + 2 * a13 * x * z + 2 * a23 * y * z =
-        (u11 * x + u12 * y + u13 * z) ^ 2 + (u21 * x + u22 * y + u23 * z) ^ 2 + (u31 * x + u32 * y + u33 * z) ^ 2 :=
-  tern a11.toNat a11 a12 a13 a22 a23 a33 (Int.self_le_toNat a11) h1 h2 h3
-
 end ThreeSquares
 
 /-! ## C_Arith -/
@@ -537,66 +467,55 @@ theorem sum_three_sq_of_good (n : ℤ) (hn : 0 ≤ n) (h4 : n % 4 ≠ 0) (h8 : n
       have : (d * n - 1) * a11 ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hdn.le (not_lt.mp hneg)
       linarith
     obtain ⟨u11, u12, u13, u21, u22, u23, u31, u32, u33, hU⟩ :=
-      forms_main a11 b 1 (d * n - 1) 0 n hpos
+      tern a11.toNat a11 b 1 (d * n - 1) 0 n (Int.self_le_toNat a11) hpos
         (by
           have e : a11 * (d * n - 1) - b ^ 2 = d := by linear_combination (-1 : ℤ) * ha11
           rw [e]; exact hd) (by linear_combination (-n) * ha11)
     refine ⟨u13, u23, u33, ?_⟩
     have := hU 0 0 1
+    unfold tform at this
     linear_combination -this
 
-/-- Legendre's three-squares theorem. -/
-theorem sum_three_squares_iff (n : ℕ) :
-    (∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = (n : ℤ)) ↔ ¬ ∃ a b : ℕ, n = 4 ^ a * (8 * b + 7) := by
+def rep (m : ℤ) := ∃ x y z : ℤ, x^2+y^2+z^2=m
+
+lemma residues (x : ℤ) :
+    x^2%8=0 ∧ x%2=0 ∨ x^2%8=1 ∧ x%2=1 ∨ x^2%8=4 ∧ x%2=0 := by
+  rw [pow_two,Int.mul_emod,show x%2=x%8%2 by omega]
+  have h := Int.emod_nonneg x (by decide : (8:ℤ)≠0)
+  have k := Int.emod_lt_of_pos x (by decide : (0:ℤ)<8)
+  interval_cases x%8 <;> decide
+
+lemma four (m : ℤ) : rep (4*m) ↔ rep m := by
   constructor
-  · rintro ⟨x, y, z, h⟩ ⟨a, b, rfl⟩
-    exact not_sum_three_sq_of_form a b x y z h
-  · intro h
-    rcases Nat.eq_zero_or_pos n with rfl | hn
-    · exact ⟨0, 0, 0, by norm_num⟩
-    · obtain ⟨a, m, rfl, hm4⟩ := exists_form_decomp n hn
-      have hm8 : m % 8 ≠ 7 := by
-        intro h7
-        exact h ⟨a, m / 8, by congr 1; omega⟩
-      have hm : ∃ x y z : ℤ, x ^ 2 + y ^ 2 + z ^ 2 = (m : ℤ) :=
-        sum_three_sq_of_good m (by positivity) (by omega) (by omega)
-      clear h hn
-      induction a with
-      | zero => simpa using hm
-      | succ a ih =>
-        have := sum_three_sq_four_mul _ ih
-        have e : ((4 ^ (a + 1) * m : ℕ) : ℤ) = 4 * ((4 ^ a * m : ℕ) : ℤ) := by
-          push_cast; ring
-        rw [e]
-        exact this
+  · rintro ⟨x,y,z,h⟩
+    have e : x%2=0 ∧ y%2=0 ∧ z%2=0 := by
+      have hx:=residues x
+      have hy:=residues y
+      have hz:=residues z
+      omega
+    refine ⟨x/2,y/2,z/2,?_⟩
+    rw [show x=2*(x/2) by omega,show y=2*(y/2) by omega,show z=2*(z/2) by omega] at h
+    linarith only [h]
+  · rintro ⟨x,y,z,rfl⟩
+    exact ⟨2*x,2*y,2*z,by ring⟩
 
-/-- Squares modulo 8, together with the parity information. -/
-theorem sq_mod_eight_parity (x : ℤ) :
-    (x ^ 2 % 8 = 0 ∧ x % 2 = 0) ∨ (x ^ 2 % 8 = 1 ∧ x % 2 = 1) ∨ (x ^ 2 % 8 = 4 ∧ x % 2 = 0) := by
-  have h : x % 8 = 0 ∨ x % 8 = 1 ∨ x % 8 = 2 ∨ x % 8 = 3 ∨ x % 8 = 4 ∨ x % 8 = 5 ∨
-      x % 8 = 6 ∨ x % 8 = 7 := by omega
-  have h2 : x % 2 = 0 ∨ x % 2 = 1 := by omega
-  rcases h with h | h | h | h | h | h | h | h <;> rcases h2 with h2 | h2 <;>
-    first
-      | omega
-      | (simp [pow_two, Int.mul_emod, h, h2])
+lemma criterion (m : ℤ) (hm : 0≤m) (h : m%4≠0) : ¬rep m ↔ m%8=7 := by
+  refine ⟨fun a => Classical.byContradiction fun b => a (sum_three_sq_of_good m hm h b),?_⟩
+  rintro h7 ⟨x,y,z,rfl⟩
+  have hx:=residues x
+  have hy:=residues y
+  have hz:=residues z
+  omega
 
-/-- A natural number that is 3 mod 8 is a sum of three odd squares. -/
-theorem sum_three_odd_squares (n : ℕ) (h : n % 8 = 3) :
-    ∃ x y z : ℕ, Odd x ∧ Odd y ∧ Odd z ∧ x ^ 2 + y ^ 2 + z ^ 2 = n := by
-  obtain ⟨x, y, z, hxyz⟩ := sum_three_sq_of_good (n : ℤ) (by positivity) (by omega) (by omega)
-  have key : x % 2 = 1 ∧ y % 2 = 1 ∧ z % 2 = 1 := by
-    rcases sq_mod_eight_parity x with ⟨hx, hx'⟩ | ⟨hx, hx'⟩ | ⟨hx, hx'⟩ <;>
-    rcases sq_mod_eight_parity y with ⟨hy, hy'⟩ | ⟨hy, hy'⟩ | ⟨hy, hy'⟩ <;>
-    rcases sq_mod_eight_parity z with ⟨hz, hz'⟩ | ⟨hz, hz'⟩ | ⟨hz, hz'⟩ <;>
+lemma classification (m : ℤ) (hm : 0≤m) (h : m%8≠0) :
+    ¬rep m ↔ m%8=7 ∨ m%32=28 := by
+  by_cases a : m%4=0
+  · have eq : rep m ↔ rep (m/4) := by
+      rw [←four (m/4),show 4*(m/4)=m by omega]
+    rw [eq,criterion _ (by omega) (by omega)]
     omega
-  obtain ⟨hx, hy, hz⟩ := key
-  refine ⟨x.natAbs, y.natAbs, z.natAbs, ?_, ?_, ?_, ?_⟩
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hx
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hy
-  · rw [Int.natAbs_odd, Int.odd_iff]; exact hz
-  · zify
-    simpa [sq_abs] using hxyz
+  · rw [criterion m hm a]
+    omega
 
 end ThreeSquares
 
@@ -628,46 +547,8 @@ lemma lm_period (n : ℕ) : lm (n + 48) = lm n := by
     rw [ih]
 
 lemma lm_mod (n : ℕ) : lm n = lm (n % 48) := by
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    by_cases h : n < 48
-    · rw [Nat.mod_eq_of_lt h]
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 48 := ⟨n - 48, by omega⟩
-      rw [lm_period, ih m (by omega), Nat.add_mod_right]
-
-lemma table : ∀ r, r < 48 → (lm r).1 % 8 ≠ 0 ∧
-    (((lm r).1 % 8 = 7 ∨ (lm r).1 % 32 = 28) ↔
-      (r % 24 = 4 ∨ r % 24 = 8 ∨ r % 24 = 11 ∨ r % 24 = 16 ∨ r % 24 = 20 ∨ r % 24 = 21 ∨
-        r % 24 = 23)) := by
-  decide +kernel
-
-lemma form_iff (L : ℕ) (h0 : L % 8 ≠ 0) :
-    (∃ a b : ℕ, L = 4 ^ a * (8 * b + 7)) ↔ (L % 8 = 7 ∨ L % 32 = 28) := by
-  constructor
-  · rintro ⟨a, b, h⟩
-    rcases a with _ | _ | a
-    · left; simp at h; omega
-    · right; simp at h; omega
-    · exfalso
-      have e : L = 16 * (4 ^ a * (8 * b + 7)) := by rw [h]; ring
-      generalize 4 ^ a * (8 * b + 7) = t at e
-      omega
-  · rintro (h | h)
-    · exact ⟨0, L / 8, by simp; omega⟩
-    · exact ⟨1, L / 32, by simp; omega⟩
-
-lemma bad_iff (n : ℕ) : badIndex n ↔
-    (n % 24 = 4 ∨ n % 24 = 8 ∨ n % 24 = 11 ∨ n % 24 = 16 ∨ n % 24 = 20 ∨ n % 24 = 21 ∨
-        n % 24 = 23) := by
-  have hl := (lucas_lm n).1
-  rw [lm_mod n] at hl
-  have ht := table (n % 48) (Nat.mod_lt _ (by norm_num))
-  have e : n % 48 % 24 = n % 24 := by omega
-  rw [e] at ht
-  obtain ⟨t0, t1⟩ := ht
-  unfold badIndex
-  rw [ThreeSquares.sum_three_squares_iff, not_not, form_iff _ (by omega), ← t1]
-  omega
+  have h : Function.Periodic lm 48 := lm_period
+  simpa only [Nat.cast_id,mul_comm (n/48) 48,Nat.mod_add_div] using h.nat_mul (n/48) (n%48)
 
 def c : ℕ → ℕ
   | 0 => 4
@@ -680,76 +561,56 @@ def c : ℕ → ℕ
 
 def f (k : ℕ) : ℕ := 24 * (k / 7) + c (k % 7)
 
-lemma c_cases (r : ℕ) (hr : r < 7) : c r < 24 ∧
-    (c r = 4 ∨ c r = 8 ∨ c r = 11 ∨ c r = 16 ∨ c r = 20 ∨ c r = 21 ∨ c r = 23) := by
-  interval_cases r <;> simp [c]
+lemma table : ∀ r, r < 48 → (lm r).1 % 8 ≠ 0 ∧
+    (((lm r).1 % 8 = 7 ∨ (lm r).1 % 32 = 28) ↔ ∃ i : Fin 7, r%24=c i.val) := by
+  decide +kernel
 
-lemma c_step (r : ℕ) (hr : r < 6) : c r < c (r + 1) := by
-  interval_cases r <;> simp [c]
+lemma bad_iff (n : ℕ) : badIndex n ↔ ∃ i : Fin 7, n%24=c i.val := by
+  have hl := (lucas_lm n).1
+  rw [lm_mod n] at hl
+  obtain ⟨t0,t1⟩ := table (n%48) (by omega)
+  rw [show n%48%24=n%24 by omega] at t1
+  change ¬ThreeSquares.rep ((lucasPair n).1:ℤ) ↔ _
+  rw [ThreeSquares.classification _ (by omega) (by omega),←t1]
+  omega
+
+lemma f_add (k : ℕ) : f (k+7) = f k+24 := by
+  unfold f
+  rw [Nat.add_mod_right,show (k+7)/7=k/7+1 by omega]
+  omega
 
 lemma f_strict : StrictMono f := by
   apply strictMono_nat_of_lt_succ
   intro k
-  unfold f
-  have h1 : ((k+1)/7 = k/7 ∧ (k+1)%7 = k%7+1 ∧ k % 7 < 6) ∨
-      ((k+1)/7 = k/7+1 ∧ (k+1)%7 = 0 ∧ k%7 = 6) := by omega
-  rcases h1 with ⟨a, b, d⟩ | ⟨a, b, d⟩
-  · rw [a, b]
-    have := c_step _ d
-    omega
-  · rw [a, b, d]
-    simp only [c]
-    omega
-
-lemma f_bad (k : ℕ) : badIndex (f k) := by
-  rw [bad_iff]
-  have h := c_cases (k % 7) (Nat.mod_lt _ (by norm_num))
-  have e : f k % 24 = c (k % 7) := by unfold f; omega
-  rw [e]
-  exact h.2
-
-lemma bad_f (n : ℕ) (h : badIndex n) : ∃ k, f k = n := by
-  rw [bad_iff] at h
-  have key : ∀ r, r < 7 → n % 24 = c r → ∃ k, f k = n := by
-    intro r hr hc
-    refine ⟨7 * (n / 24) + r, ?_⟩
-    unfold f
-    have a : (7 * (n / 24) + r) / 7 = n / 24 := by omega
-    have b : (7 * (n / 24) + r) % 7 = r := by omega
-    rw [a, b]
-    omega
-  rcases h with h | h | h | h | h | h | h
-  · exact key 0 (by norm_num) h
-  · exact key 1 (by norm_num) h
-  · exact key 2 (by norm_num) h
-  · exact key 3 (by norm_num) h
-  · exact key 4 (by norm_num) h
-  · exact key 5 (by norm_num) h
-  · exact key 6 (by norm_num) h
-
-lemma range_f : Set.range f = Set.ofPred badIndex := by
-  ext n
-  constructor
-  · rintro ⟨k, rfl⟩
-    exact f_bad k
-  · intro h
-    exact bad_f n h
+  induction k using Nat.strong_induction_on with
+  | _ k ih =>
+    by_cases h : k<7
+    · exact (show ∀ r, r<7 → f r<f (r+1) by decide +kernel) k h
+    obtain ⟨t,rfl⟩ : ∃ t,k=t+7 := ⟨k-7,by omega⟩
+    rw [f_add,show t+7+1=t+1+7 from rfl,f_add]
+    exact Nat.add_lt_add_right (ih t (by omega)) _
 
 lemma term_eq : term = f := by
-  have hinf : (Set.ofPred badIndex).Infinite := by
-    rw [← range_f]
-    exact Set.infinite_range_of_injective f_strict.injective
-  have h1 : StrictMono (Nat.nth badIndex) := Nat.nth_strictMono hinf
-  have h2 : Set.range (Nat.nth badIndex) = Set.range f := by
-    rw [Nat.range_nth_of_infinite hinf, range_f]
-  exact (StrictMono.range_inj h1 f_strict).1 h2
-
-lemma f_add (k : ℕ) : f (k + 7) = f k + 24 := by
-  unfold f
-  have a : (k + 7) / 7 = k / 7 + 1 := by omega
-  have b : (k + 7) % 7 = k % 7 := by omega
-  rw [a, b]
-  ring
+  have hr : Set.range f = Set.ofPred badIndex := by
+    ext n
+    change (∃ k,f k=n) ↔ badIndex n
+    rw [bad_iff]
+    constructor
+    · rintro ⟨k,rfl⟩
+      refine ⟨⟨k%7,by omega⟩,?_⟩
+      have h := (show ∀ r,r<7 → c r<24 by decide +kernel) (k%7) (by omega)
+      change f k%24=c (k%7)
+      unfold f
+      omega
+    · rintro ⟨i,h⟩
+      refine ⟨7*(n/24)+i.val,?_⟩
+      unfold f
+      rw [show (7*(n/24)+i.val)/7=n/24 by omega,
+          show (7*(n/24)+i.val)%7=i.val by omega]
+      omega
+  have hi : (Set.ofPred badIndex).Infinite := hr ▸ Set.infinite_range_of_injective f_strict.injective
+  exact (StrictMono.range_inj (Nat.nth_strictMono hi) f_strict).mp
+    ((Nat.range_nth_of_infinite hi).trans hr.symm)
 
 lemma series_id :
     (X * PowerSeries.mk (fun k => (f k : ℤ))) *
@@ -775,17 +636,14 @@ lemma series_id :
 
 end OMA.A267534Proof
 
+open OMA.A267534Proof
+
 theorem OMA.solution : type_of% @OMA.S_oeis_a267534.main := by
-  rw [OMA.A267534Proof.term_eq]
-  refine ⟨OMA.A267534Proof.series_id, ?_⟩
+  rw [term_eq]
+  refine ⟨series_id,?_⟩
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-  have e1 := OMA.A267534Proof.f_add (m + 1)
-  have e2 := OMA.A267534Proof.f_add m
-  have a1 : m + 9 - 1 = m + 8 := by omega
-  have a2 : m + 9 - 2 = m + 7 := by omega
-  have a3 : m + 9 - 8 = m + 1 := by omega
-  have a4 : m + 9 - 9 = m := by omega
-  rw [a1, a2, a3, a4, show m + 8 = m + 1 + 7 from rfl, e1, e2]
-  push_cast
-  ring
+  have e := f_add (n-8)
+  have d := f_add (n-9)
+  rw [show n-8+7=n-1 by omega] at e
+  rw [show n-9+7=n-2 by omega] at d
+  omega

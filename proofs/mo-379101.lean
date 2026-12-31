@@ -1,7 +1,4 @@
 import OMAStatements.S_mo_379101
-import Mathlib
-
-namespace OMA.W298
 
 theorem inv_sq_integral (t : ℝ) (ht : 1 ≤ t) :
     ∫ s in (1 : ℝ)..t, (s ^ 2)⁻¹ ≤ 1 := by
@@ -24,13 +21,7 @@ theorem inv_sq_integral (t : ℝ) (ht : 1 ≤ t) :
   simp
   linarith
 
-theorem aux : ∀ C : ℝ, 0 < C → ∃ C' : ℝ, 0 < C' ∧
-      ∀ α : ℝ, 0 ≤ α → α ≤ 1 →
-      ∀ Y : ℝ → ℝ, ContinuousOn Y (Set.Ici 1) → (∀ t : ℝ, 1 ≤ t → 0 ≤ Y t) →
-        (∀ T : ℝ, 1 ≤ T →
-          Y T - 1 / (100 * T ^ 2) * (∫ t in (1 : ℝ)..T, (α ^ 2 + Real.exp (-(T - t))) * Y t)
-            ≤ C * ((α ^ 2 + Real.exp (-T)) / T ^ 2) * Y 1) →
-        ∀ T : ℝ, 1 ≤ T → Y T ≤ C' * ((α ^ 2 + Real.exp (-T)) / T ^ 2) * Y 1 := by
+theorem OMA.solution : type_of% @OMA.S_mo_379101.main := by
   intro C hC
   refine ⟨2 * C, by linarith, ?_⟩
   intro α hα0 hα1 Y hY hYnn hyp T hT
@@ -133,7 +124,3 @@ theorem aux : ∀ C : ℝ, 0 < C → ∃ C' : ℝ, 0 < C' ∧
   calc Y T ≤ M * f T := hTT
     _ ≤ 2 * C * Y 1 * f T := mul_le_mul_of_nonneg_right hMb fT.le
     _ = 2 * C * ((α ^ 2 + Real.exp (-T)) / T ^ 2) * Y 1 := by simp only [hf]; ring
-
-end OMA.W298
-
-theorem OMA.solution : type_of% @OMA.S_mo_379101.main := OMA.W298.aux

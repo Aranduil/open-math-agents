@@ -20,13 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a235089.main := by
     obtain ⟨j, rfl | rfl⟩ := n.even_or_odd' <;> omega
   · have := hc n
     obtain ⟨j, rfl | rfl⟩ := n.even_or_odd' <;> simp [pow_succ, pow_mul] <;> omega
-  · rw [show (fun n => if n = 0 then (0:ℚ) else (a n : ℚ)) = fun n => (a n : ℚ) from
-        funext fun n => by cases n <;> simp [a],
-      show (((X:ℚ⟦X⟧) - 1)^2 * (X + 1)) = C 1 * X^0 + C (-1) * X^1 + C (-1) * X^2 + C 1 * X^3 by
-        simp only [map_neg, map_one]; ring,
-      show ((X:ℚ⟦X⟧) * (7 * X + 3)) = C 3 * X^1 + C 7 * X^2 by simp only [map_ofNat]; ring]
-    ext n
-    simp only [mul_add, map_add, ← mul_assoc, coeff_mul_X_pow', coeff_mul_C, coeff_mk]
-    rcases n with _|_|_|n
-    iterate 3 norm_num [a]
-    simp [r] <;> ring
+  · ring_nf
+    ext (_|_|_|n) <;>
+      simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try (norm_num [a];done)
+    cases n <;> simp [r,Nat.add_assoc,show a 0=0 by rfl] <;> ring

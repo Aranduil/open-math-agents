@@ -38,16 +38,12 @@ open OMA.S_oeis_a354529 SimpleGraph
 
 /-! ### Graph distance on the grid -/
 
-lemma path_adj {n : ℕ} (u v : Fin n) :
-    (pathGraph n).Adj u v ↔ u.val + 1 = v.val ∨ v.val + 1 = u.val := by
-  simp only [pathGraph_adj]
-
 lemma path_dist_ge {n : ℕ} : ∀ {u v : Fin n} (w : (pathGraph n).Walk u v),
     (u.val - v.val) + (v.val - u.val) ≤ w.length
   | _, _, .nil => by simp
   | _, _, .cons h w => by
       have h1 := path_dist_ge w
-      rw [path_adj] at h
+      rw [pathGraph_adj] at h
       simp only [Walk.length_cons]
       omega
 
@@ -61,25 +57,20 @@ lemma path_walk {n : ℕ} (k : ℕ) : ∀ u v : Fin n, (u.val - v.val) + (v.val 
     exact ⟨Walk.nil, rfl⟩
   | succ k ih =>
     intro u v h
-    by_cases huv : u.val < v.val
-    · have hadj : (pathGraph n).Adj u ⟨u.val + 1, by omega⟩ := (path_adj _ _).2 (Or.inl rfl)
-      obtain ⟨w, hw⟩ := ih ⟨u.val + 1, by omega⟩ v (by simp only []; omega)
-      exact ⟨Walk.cons hadj w, by simp [hw]⟩
-    · have hadj : (pathGraph n).Adj u ⟨u.val - 1, by omega⟩ :=
-        (path_adj _ _).2 (Or.inr (by simp only []; omega))
-      obtain ⟨w, hw⟩ := ih ⟨u.val - 1, by omega⟩ v (by simp only []; omega)
-      exact ⟨Walk.cons hadj w, by simp [hw]⟩
-
-lemma path_reach {n : ℕ} (u v : Fin n) : (pathGraph n).Reachable u v := by
-  obtain ⟨w, _⟩ := path_walk _ u v rfl
-  exact ⟨w⟩
+    obtain ⟨i, hi, he⟩ : ∃ i : Fin n, (pathGraph n).Adj u i ∧
+        (i.val - v.val) + (v.val - i.val) = k := by
+      by_cases hu : u.val < v.val
+      · exact ⟨⟨u.val+1, by omega⟩, pathGraph_adj.mpr (Or.inl rfl), by simp only; omega⟩
+      · exact ⟨⟨u.val-1, by omega⟩, pathGraph_adj.mpr (Or.inr (by simp only; omega)), by simp only; omega⟩
+    obtain ⟨w, hw⟩ := ih i v he
+    exact ⟨Walk.cons hi w, by simp [hw]⟩
 
 lemma path_dist {n : ℕ} (u v : Fin n) :
     (pathGraph n).dist u v = (u.val - v.val) + (v.val - u.val) := by
   apply le_antisymm
   · obtain ⟨w, hw⟩ := path_walk _ u v rfl
     exact hw ▸ dist_le w
-  · obtain ⟨w, hw⟩ := (path_reach u v).exists_walk_length_eq_dist
+  · obtain ⟨w, hw⟩ := (pathGraph_preconnected n u v).exists_walk_length_eq_dist
     rw [← hw]
     exact path_dist_ge w
 
@@ -90,8 +81,8 @@ def dd {n : ℕ} (p q : Fin 3 × Fin n) : ℕ :=
 lemma grid_dist {n : ℕ} (p q : Fin 3 × Fin n) :
     (pathGraph 3 □ pathGraph n).dist p q = dd p q := by
   show ((pathGraph 3 □ pathGraph n).edist p q).toNat = _
-  rw [edist_boxProd, ENat.toNat_add (edist_ne_top_iff_reachable.2 (path_reach _ _))
-    (edist_ne_top_iff_reachable.2 (path_reach _ _))]
+  rw [edist_boxProd, ENat.toNat_add (edist_ne_top_iff_reachable.2 (pathGraph_preconnected _ _ _))
+    (edist_ne_top_iff_reachable.2 (pathGraph_preconnected _ _ _))]
   show (pathGraph 3).dist p.1 q.1 + (pathGraph n).dist p.2 q.2 = _
   rw [path_dist, path_dist]
   rfl
@@ -172,12 +163,7 @@ lemma dd_le {n : ℕ} (p q : Fin 3 × Fin n) : 2 * dd p q ≤ ph n p + ph n q :=
   omega
 
 lemma ph_ne {n : ℕ} (p q : Fin 3 × Fin n) (h : p ≠ q) : 2 ≤ ph n p + ph n q := by
-  have h' : p.1.val ≠ q.1.val ∨ p.2.val ≠ q.2.val := by
-    by_contra hh
-    rw [not_or, not_not, not_not] at hh
-    exact h (Prod.ext (Fin.ext hh.1) (Fin.ext hh.2))
-  have h1 := p.1.isLt
-  have h2 := q.1.isLt
+  simp only [ne_eq, Prod.ext_iff, Fin.ext_iff] at h
   unfold ph
   omega
 
@@ -187,14 +173,8 @@ def U (n : ℕ) : ℕ := ∑ j : Fin n, ((2 * j.val + 1 - n) + (n - (2 * j.val +
 lemma U_succ2 (n : ℕ) : U (n + 2) = U n + 2 * (n + 1) := by
   unfold U
   rw [Fin.sum_univ_succ, Fin.sum_univ_castSucc]
-  have hmid : ∀ i : Fin n, (2 * (i.castSucc.succ : Fin (n + 2)).val + 1 - (n + 2)) +
-      (n + 2 - (2 * (i.castSucc.succ : Fin (n + 2)).val + 1)) =
-      (2 * i.val + 1 - n) + (n - (2 * i.val + 1)) := by
-    intro i
-    simp only [Fin.val_succ, Fin.val_castSucc]
-    omega
-  rw [Finset.sum_congr rfl fun i _ => hmid i]
-  simp only [Fin.val_zero, Fin.val_succ, Fin.val_last]
+  simp only [Fin.val_zero, Fin.val_succ, Fin.val_castSucc, Fin.val_last,
+    show ∀ x : ℕ, 2*(x+1)+1 = 2*x+1+2 by intro x; omega, Nat.add_sub_add_right]
   omega
 
 lemma U_closed : ∀ n : ℕ, 2 * U n + n % 2 = n * n
@@ -220,18 +200,10 @@ lemma list_sum {n : ℕ} (l : List (Fin 3 × Fin n)) (hnd : l.Nodup) (hc : ∀ v
 
 lemma a_eq (n : ℕ) (hn : 1 ≤ n) (h2 : n ≠ 2) : a n + 1 = 4 * n + 3 * U n := by
   have h := U_closed n
-  have hsq : n ^ 2 = n * n := sq n
   by_cases h1 : n = 1
-  · subst h1
-    simp [a] at h ⊢
-    omega
-  · unfold a
-    rw [if_neg h1, if_neg h2, hsq]
-    split_ifs with he
-    · have := Nat.even_iff.1 he
-      omega
-    · have := Nat.not_even_iff.1 he
-      omega
+  · subst n; simp [a] at h ⊢; omega
+  simp only [a, h1, h2, ↓reduceIte, sq, Nat.even_iff]
+  split_ifs <;> omega
 
 /-! ### Upper bound -/
 
@@ -240,11 +212,9 @@ lemma upper {n : ℕ} (hn : 1 ≤ n) (l : List (Fin 3 × Fin n)) (hnd : l.Nodup)
   match l, hnd, hc with
   | [], _, hc => exact absurd (hc (0, ⟨0, hn⟩)) (by simp)
   | [x], _, hc =>
-    have h0 := hc (0, ⟨0, hn⟩)
-    have h1 := hc (1, ⟨0, hn⟩)
-    simp only [List.mem_singleton] at h0 h1
-    rw [← h1] at h0
-    simp at h0
+    have := (List.mem_singleton.mp (hc (0, ⟨0, hn⟩))).trans
+      (List.mem_singleton.mp (hc (1, ⟨0, hn⟩))).symm
+    simp at this
   | x :: y :: r, hnd, hc =>
     have h := key_le (dd_le (n := n)) (y :: r) x
     rw [list_sum _ hnd hc] at h
@@ -273,12 +243,8 @@ lemma upper_two (l : List (Fin 3 × Fin 2)) (hnd : l.Nodup) (hc : ∀ v, v ∈ l
   match l, hnd, hlen with
   | [p1, p2, p3, p4, p5, p6], hnd, _ =>
     simp only [List.nodup_cons, List.mem_cons, List.not_mem_nil, or_false, not_or] at hnd
-    obtain ⟨⟨h12, h13, h14, h15, h16⟩, ⟨h23, h24, h25, h26⟩, ⟨h34, h35, h36⟩, ⟨h45, h46⟩,
-      h56⟩ := hnd
     simp only [len, add_zero]
-    exact two_le p1 p2 h12 p3 (Ne.symm h13) (Ne.symm h23) p4 (Ne.symm h14) (Ne.symm h24)
-      (Ne.symm h34) p5 (Ne.symm h15) (Ne.symm h25) (Ne.symm h35) (Ne.symm h45) p6 (Ne.symm h16)
-      (Ne.symm h26) (Ne.symm h36) (Ne.symm h46) (Ne.symm h56.1)
+    apply two_le <;> grind
 
 /-! ### Lower bound -/
 
@@ -317,9 +283,6 @@ lemma Q_step (n : ℕ) (h : Q n) : Q (n + 2) := by
   obtain ⟨j, v, l, hj, hnd, hc, ht, he⟩ := h
   rw [Tight] at ht
   obtain ⟨ht1, ht2⟩ := ht
-  have hjlt := j.isLt
-  have hv1 := v.1.isLt
-  have hv2 := v.2.isLt
   refine ⟨j.castSucc.succ, (0, Fin.last (n + 1)),
     (2, 0) :: (1, Fin.last (n + 1)) :: (0, 0) :: (2, Fin.last (n + 1)) :: (1, 0) ::
       (v :: l).map sh, ?_, ?_, ?_, ?_, ?_⟩

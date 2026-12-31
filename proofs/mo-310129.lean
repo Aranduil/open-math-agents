@@ -14,12 +14,7 @@ lemma key {n : ℕ} (allowed : Fin n → Finset (Fin n)) :
     rw [← Nat.cast_prod, ← Fintype.card_piFinset, Finset.sum_boole]
     congr 2
     ext f
-    simp only [Fintype.mem_piFinset, Finset.mem_filter]
-    constructor
-    · intro h
-      exact ⟨fun i => (h i).1, fun i => (h i).2⟩
-    · intro h i
-      exact ⟨h.1 i, h.2 i⟩
+    simp [Fintype.mem_piFinset,forall_and]
   have h2 : ∀ f : Fin n → Fin n,
       (∑ S ∈ (Finset.univ : Finset (Fin n)).powerset,
         (-1 : ℤ) ^ S.card * (if (∀ i, f i ∉ S) then (1 : ℤ) else 0)) =
@@ -32,23 +27,9 @@ lemma key {n : ℕ} (allowed : Fin n → Finset (Fin n)) :
       ext S
       simp only [Finset.mem_filter, Finset.mem_powerset, true_and,
         Finset.subset_iff, Finset.mem_univ]
-      constructor
-      · rintro ⟨-, h⟩ x hx i hix
-        exact h i (hix ▸ hx)
-      · intro h
-        exact ⟨fun _ _ => trivial, fun i hi => h hi i rfl⟩
+      grind
     rw [hT, Finset.sum_powerset_neg_one_pow_card]
-    congr 1
-    apply propext
-    rw [Finset.filter_eq_empty_iff]
-    constructor
-    · intro h j
-      by_contra hc
-      push Not at hc
-      exact h (Finset.mem_univ j) hc
-    · intro h j _ hc
-      obtain ⟨i, hi⟩ := h j
-      exact hc i hi
+    simp [Finset.filter_eq_empty_iff]
   simp_rw [h1, Finset.mul_sum]
   rw [Finset.sum_comm]
   simp_rw [h2]
@@ -62,12 +43,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_310129.main := by
   have hf : (assignments allowed).filter (fun f => f piece = rank) =
       assignments (forceRank allowed piece rank) := by
     ext f
-    simp only [assignments, forceRank, Finset.mem_filter, Fintype.mem_piFinset]
-    constructor
-    · rintro ⟨⟨h1, h2⟩, h3⟩
-      exact ⟨fun i => ⟨h1 i, fun hi => hi ▸ h3⟩, h2⟩
-    · rintro ⟨h1, h2⟩
-      exact ⟨⟨fun i => (h1 i).1, h2⟩, (h1 piece).2 rfl⟩
+    simp [assignments,forceRank,Fintype.mem_piFinset,forall_and]
+    tauto
   rw [hf, OMA.P_mo_310129.key, OMA.P_mo_310129.key]
   push_cast
   rfl

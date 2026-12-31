@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_304819
 import Mathlib
 
+-- Credit: @Dugongue (statement), @Andyi955 (proof), @rodolfoquint (previous shortening).
+-- Source: https://mathoverflow.net/questions/304819
+-- @hb6026-blip: derive kernel zeros from primitive roots and use polar form for unit powers.
+
 /-!
 This shortening retains @Andyi955's proof from PR #14706, pinned at
 b0562c865bc6fd46184b65d3bdb10a5f9e09450f. The statement is due to
@@ -55,17 +59,6 @@ private def U : ℕ → ℝ → ℝ
   | 1, x => 2 * x
   | k + 2, x => 2 * x * U (k + 1) x - U k x
 
-private lemma T_one (k : ℕ) : T k 1 = 1 := by
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    match k with
-    | 0 => rfl
-    | 1 => rfl
-    | k + 2 =>
-      simp only [T]
-      rw [ih (k + 1) (by omega), ih k (by omega)]
-      ring
-
 private lemma T_cos (k : ℕ) (θ : ℝ) : T k (Real.cos θ) = Real.cos (k * θ) := by
   induction k using Nat.strong_induction_on with
   | h k ih =>
@@ -79,6 +72,9 @@ private lemma T_cos (k : ℕ) (θ : ℝ) : T k (Real.cos θ) = Real.cos (k * θ)
       have h2 : (k : ℝ) * θ = ((k + 1 : ℕ) : ℝ) * θ - θ := by push_cast; ring
       rw [h1, h2, Real.cos_add, Real.cos_sub]
       ring
+
+private lemma T_one (k : ℕ) : T k 1 = 1 := by
+  simpa using T_cos k 0
 
 private lemma T_le_one {t : ℝ} (ht1 : -1 ≤ t) (ht2 : t ≤ 1) (k : ℕ) : T k t ≤ 1 := by
   have hcos : Real.cos (Real.arccos t) = t := Real.cos_arccos ht1 ht2
@@ -110,24 +106,10 @@ private lemma U_pos_of_one_lt {a : ℝ} (ha : 1 < a) (k : ℕ) : 0 < U k a :=
 
 private lemma T_re_of_norm_eq_one {u : ℂ} (hu : ‖u‖ = 1) (k : ℕ) :
     T k u.re = (u ^ k).re := by
-  have hnorm2 : u.re * u.re + u.im * u.im = 1 := by
-    have h := congrArg (fun x : ℝ => x ^ 2) hu
-    rw [Complex.sq_norm, Complex.normSq_apply] at h
-    simpa using h
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    match k with
-    | 0 => simp [T]
-    | 1 => simp [T]
-    | k + 2 =>
-      simp only [T]
-      rw [ih (k + 1) (by omega), ih k (by omega)]
-      have h1 : (u ^ (k + 2)).re = (u ^ (k + 1)).re * u.re - (u ^ (k + 1)).im * u.im := by
-        rw [pow_succ, Complex.mul_re]
-      have h2 : (u ^ k).re = (u ^ (k + 1)).re * u.re + (u ^ (k + 1)).im * u.im := by
-        rw [pow_succ, Complex.mul_re, Complex.mul_im]
-        linear_combination -(u ^ k).re * hnorm2
-      linarith
+  have hu' : u = Complex.exp (u.arg * Complex.I) := by
+    simpa [hu] using (Complex.norm_mul_exp_arg_mul_I u).symm
+  rw [hu', Complex.exp_ofReal_mul_I_re, T_cos, ← Complex.exp_nat_mul, ← mul_assoc,
+    ← Complex.ofReal_natCast, ← Complex.ofReal_mul, Complex.exp_ofReal_mul_I_re]
 
 private lemma T_re_mul_conj {z w : ℂ} (hz : ‖z‖ = 1) (hw : ‖w‖ = 1) (k : ℕ) :
     T k (z * starRingEnd ℂ w).re = (z ^ k * starRingEnd ℂ (w ^ k)).re := by
@@ -271,36 +253,6 @@ private lemma Q_pos_of_one_lt {n : ℕ} (hn : 1 ≤ n) {a : ℝ} (ha : 1 < a) : 
   have hn' : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
   linarith
 
-private lemma Q_cos_root {n : ℕ} (hn : 2 ≤ n) {k : ℕ} (hk1 : 1 ≤ k) (hk2 : k < n) :
-    Q n (Real.cos (2 * Real.pi * k / n)) = 0 := by
-  have hangle_pos : 0 < 2 * Real.pi * k / n := by
-    have : (0 : ℝ) < k := Nat.cast_pos.mpr (by omega)
-    have : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
-    positivity
-  have hangle_lt : 2 * Real.pi * k / n < 2 * Real.pi := by
-    have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
-    have hkn : (k : ℝ) < n := Nat.cast_lt.mpr hk2
-    rw [div_lt_iff₀ hn0]
-    nlinarith [Real.pi_pos]
-  have hcos_lt : Real.cos (2 * Real.pi * k / n) < 1 := by
-    rcases lt_or_ge (2 * Real.pi * k / n) Real.pi with h | h
-    · have := Real.strictAntiOn_cos (Set.left_mem_Icc.mpr Real.pi_pos.le)
-        ⟨hangle_pos.le, h.le⟩ hangle_pos
-      simpa [Real.cos_zero] using this
-    · have h2 : 2 * Real.pi - 2 * Real.pi * k / n ∈ Set.Icc 0 Real.pi := by
-        constructor <;> linarith
-      have hpos2 : 0 < 2 * Real.pi - 2 * Real.pi * k / n := by linarith
-      have := Real.strictAntiOn_cos (Set.left_mem_Icc.mpr Real.pi_pos.le) h2 hpos2
-      rw [Real.cos_two_pi_sub, Real.cos_zero] at this
-      exact this
-  have hprod := one_sub_mul_Q n (by omega) (Real.cos (2 * Real.pi * k / n))
-  rw [T_cos] at hprod
-  have harg : (n : ℝ) * (2 * Real.pi * k / n) = (k : ℕ) * (2 * Real.pi) := by
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (by omega)
-    field_simp
-  rw [harg, Real.cos_nat_mul_two_pi, sub_self] at hprod
-  exact (mul_eq_zero.mp hprod).resolve_left (by linarith)
-
 /-! ### Section 3: Fixed-`a` potential inequality via `Q` and `W` -/
 
 private noncomputable def regPt (n : ℕ) (i : Fin n) : ℂ :=
@@ -344,36 +296,36 @@ private lemma sum_T_re_nonneg {n : ℕ} (B : Fin n → ℂ) (hB : ∀ i, ‖B i�
   rw [← hreal, hre]
   simp only [Complex.re_sum]
 
-private lemma regPt_mul_conj_re {n : ℕ} (_hn : 2 ≤ n) (i l : Fin n) (hil : i ≠ l) :
-    ∃ k : ℕ, 1 ≤ k ∧ k < n ∧
-      (regPt n i * starRingEnd ℂ (regPt n l)).re = Real.cos (2 * Real.pi * k / n) := by
-  have h1 : regPt n i * starRingEnd ℂ (regPt n l) =
-      Complex.exp (((2 * Real.pi * ((i : ℤ) - (l : ℤ)) / (n : ℝ) : ℝ) : ℂ) * Complex.I) := by
-    unfold regPt
-    have hconj : starRingEnd ℂ (Complex.exp (2 * Real.pi * Complex.I * (l : ℕ) / (n : ℕ))) =
-        Complex.exp (-(2 * Real.pi * Complex.I * (l : ℕ) / (n : ℕ))) := by
-      rw [← Complex.exp_conj]
-      congr 1
-      simp [map_div₀, map_mul, map_ofNat, Complex.conj_ofReal, Complex.conj_I]
-      ring
-    rw [hconj, ← Complex.exp_add]
-    congr 1
-    push_cast
-    ring
-  rw [h1, Complex.exp_ofReal_mul_I_re]
-  rcases lt_or_gt_of_ne (Fin.val_ne_of_ne hil) with hlt | hgt
-  · refine ⟨(l : ℕ) - (i : ℕ), by omega, by omega, ?_⟩
-    rw [← Real.cos_neg]
-    congr 1
-    have hcast : ((l : ℕ) - (i : ℕ) : ℕ) = ((l : ℤ) - (i : ℤ)) := by omega
-    have hcastR : (((l : ℕ) - (i : ℕ) : ℕ) : ℝ) = ((l : ℕ) : ℝ) - ((i : ℕ) : ℝ) := by
-      exact Nat.cast_sub hlt.le
-    rw [hcastR]; push_cast; ring
-  · refine ⟨(i : ℕ) - (l : ℕ), by omega, by omega, ?_⟩
-    congr 1
-    have hcastR : (((i : ℕ) - (l : ℕ) : ℕ) : ℝ) = ((i : ℕ) : ℝ) - ((l : ℕ) : ℝ) := by
-      exact Nat.cast_sub hgt.le
-    rw [hcastR]; push_cast; ring
+private lemma norm_sub_sq_eq {z w : ℂ} (hz : ‖z‖ = 1) (hw : ‖w‖ = 1) :
+    ‖z - w‖ ^ 2 = 2 - 2 * (z * starRingEnd ℂ w).re := by
+  rw [Complex.sq_norm, Complex.normSq_sub]
+  have hz2 : Complex.normSq z = 1 := by rw [← Complex.sq_norm, hz]; norm_num
+  have hw2 : Complex.normSq w = 1 := by rw [← Complex.sq_norm, hw]; norm_num
+  rw [hz2, hw2]
+  simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
+  ring
+
+/-- For distinct vertices the real part of their quotient is strictly below one.
+Its nth Chebyshev value is one since both vertices are nth roots of unity. -/
+private lemma Q_regPt {n : ℕ} (hn : 2 ≤ n) (i l : Fin n) (hil : i ≠ l) :
+    Q n (regPt n i * starRingEnd ℂ (regPt n l)).re = 0 := by
+  let ζ := Complex.exp (2 * Real.pi * Complex.I / n)
+  have hζ : IsPrimitiveRoot ζ n := Complex.isPrimitiveRoot_exp n (by omega)
+  have hp (j : Fin n) : regPt n j = ζ ^ (j : ℕ) := by
+    simp only [regPt, ζ, ← Complex.exp_nat_mul]
+    congr 1; ring
+  have hroot (j : Fin n) : regPt n j ^ n = 1 := by
+    rw [hp, ← pow_mul, Nat.mul_comm, pow_mul, hζ.pow_eq_one, one_pow]
+  have hne : regPt n i ≠ regPt n l := by
+    rw [hp, hp]
+    exact fun h => hil (Fin.ext (hζ.pow_inj i.isLt l.isLt h))
+  have h := one_sub_mul_Q n (by omega) (regPt n i * starRingEnd ℂ (regPt n l)).re
+  rw [T_re_mul_conj (norm_regPt n i) (norm_regPt n l), hroot, hroot, map_one,
+    one_mul, Complex.one_re, sub_self] at h
+  apply (mul_eq_zero.mp h).resolve_left
+  have hpos := pow_pos (norm_sub_pos_iff.mpr hne) 2
+  rw [norm_sub_sq_eq (norm_regPt n i) (norm_regPt n l)] at hpos
+  linarith
 
 private lemma re_mul_conj_mem_Icc {z w : ℂ} (hz : ‖z‖ = 1) (hw : ‖w‖ = 1) :
     -1 ≤ (z * starRingEnd ℂ w).re ∧ (z * starRingEnd ℂ w).re ≤ 1 := by
@@ -423,9 +375,7 @@ private lemma inv_sub_re_sum_ge {n : ℕ} (hn : 2 ≤ n) {a : ℝ} (ha : 1 < a)
       P (regPt n i * starRingEnd ℂ (regPt n l)).re =
         (a - (regPt n i * starRingEnd ℂ (regPt n l)).re)⁻¹ := by
     intro i l hil
-    obtain ⟨k, hk1, hk2, hcos⟩ := regPt_mul_conj_re hn i l hil
-    have hQt : Q n (regPt n i * starRingEnd ℂ (regPt n l)).re = 0 := by
-      rw [hcos]; exact Q_cos_root hn hk1 hk2
+    have hQt := Q_regPt hn i l hil
     have hmem := re_mul_conj_mem_Icc (norm_regPt n i) (norm_regPt n l)
     have hpos : 0 < a - (regPt n i * starRingEnd ℂ (regPt n l)).re := by linarith [hmem.2]
     have hmul := hP_eq (regPt n i * starRingEnd ℂ (regPt n l)).re
@@ -618,15 +568,6 @@ private lemma integrableOn_scaled {x s : ℝ} (hx : 0 ≤ x) (hs0 : 0 < s) (hs1 
     exact (mul_pos (Real.rpow_pos_of_pos hxpos s) (integral_kernel_pos hs0 hs1)).ne'
 
 /-! ### Section 5: Main Theorem -/
-
-private lemma norm_sub_sq_eq {z w : ℂ} (hz : ‖z‖ = 1) (hw : ‖w‖ = 1) :
-    ‖z - w‖ ^ 2 = 2 - 2 * (z * starRingEnd ℂ w).re := by
-  rw [Complex.sq_norm, Complex.normSq_sub]
-  have hz2 : Complex.normSq z = 1 := by rw [← Complex.sq_norm, hz]; norm_num
-  have hw2 : Complex.normSq w = 1 := by rw [← Complex.sq_norm, hw]; norm_num
-  rw [hz2, hw2]
-  simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
-  ring
 
 private lemma sum_offdiag_eq_two_mul_sum_lt {n : ℕ} (f : Fin n → Fin n → ℝ)
     (hsym : ∀ i j, f i j = f j i) :

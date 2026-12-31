@@ -1,4 +1,5 @@
 import OMAReductions.R_oeis_a047239_R1
+open Nat
 
 -- Reused from the merged proof file proofs/oeis-a047239.lean of this repository (Apache 2.0), adapted to this step.
 
@@ -8,11 +9,8 @@ namespace OMA.S_oeis_a047239
 theorem a_mod (n : ℕ) (hn : 1 ≤ n) : a n % 6 = 1 ∨ a n % 6 = 2 := by
   unfold a;split_ifs <;> omega
 
-theorem strictMono : StrictMono a := by
-  apply strictMono_nat_of_lt_succ
-  intro n
-  unfold a
-  split_ifs <;> omega
+theorem strictMono : StrictMono a :=
+  strictMono_nat_of_lt_succ fun n => by unfold a; split_ifs <;> omega
 
 end OMA.S_oeis_a047239
 
@@ -30,11 +28,10 @@ theorem OMA.tgt_full : type_of% @OMA.S_oeis_a047239.main := by
       have h4 := a_mod n (by omega)
       omega
   · intro m ⟨_, hlo, hno⟩
-    by_contra hlt
-    push_neg at hlt
+    by_contra! hlt
     have a1 : a 1 = 1 := rfl
     have a2 : a 2 = 2 := rfl
-    rcases Nat.even_or_odd n with ⟨t, ht⟩ | ⟨t, ht⟩
+    rcases even_or_odd n with ⟨t, ht⟩ | ⟨t, ht⟩
     · -- n = 2t: nothing strictly between a(n-1) and a(n)
       have e1 : a (n - 1) = 6 * t - 5 := by
         unfold a;split_ifs <;> omega
@@ -49,13 +46,11 @@ theorem OMA.tgt_full : type_of% @OMA.S_oeis_a047239.main := by
       have e1' : a (n - 1) = 6 * t - 4 := by rw [show n - 1 = 2 * t by omega, e1]
       have e2 : a n = 6 * t + 1 := by
         unfold a;split_ifs <;> omega
-      rw [e1'] at hlo
-      rw [e2] at hlt
       have hm : m = 6 * t - 3 ∨ m = 6 * t - 2 ∨ m = 6 * t - 1 ∨ m = 6 * t := by omega
       rcases hm with h | h | h | h
-      · exact hno 1 1 (2 * t - 1) le_rfl le_rfl (by omega) (by omega) (by rw [a1, e0]; omega)
-      · exact hno 1 1 (2 * t) le_rfl le_rfl (by omega) (by omega) (by rw [a1, e1]; omega)
-      · exact hno 1 2 (2 * t) le_rfl (by decide) (by omega) (by omega) (by rw [a1, a2, e1]; omega)
-      · exact hno 2 2 (2 * t) (by decide) le_rfl (by omega) (by omega) (by rw [a2, e1]; omega)
+      · exact hno 1 1 (2 * t - 1) le_rfl le_rfl (by omega) (by omega) (by omega)
+      · exact hno 1 1 (2 * t) le_rfl le_rfl (by omega) (by omega) (by omega)
+      · exact hno 1 2 (2 * t) le_rfl (by decide) (by omega) (by omega) (by omega)
+      · exact hno 2 2 (2 * t) (by decide) le_rfl (by omega) (by omega) (by omega)
 
 theorem OMA.solution : OMA.R_oeis_a047239_R1.H2 := fun n hn m hm => (OMA.tgt_full n hn).2 hm

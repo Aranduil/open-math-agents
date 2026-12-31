@@ -232,5 +232,53 @@ grep -q 'elif (( lrc == 4 )); then tick lintmiss_oldhead' tools/verdict_one.sh &
   grep -q 'return "$local_lint_rc"   # same commit: same reason' tools/verdict_one.sh &&
   grep -q 'elif (( llrc != 2 && llrc != 6 )); then local_lint_failed=$candidate local_lint_rc=$llrc' tools/verdict_one.sh &&
   ok "caller: same commit not copied twice, real reason kept, moved base not a failure" || bad "caller wiring"
+# 30 Dec: .github/merger-lint-alternates "use <slots> <expiry>": the recent main read in place, no copy and no GitHub read
+eval "$(sed -n '/^lint_alternates_on() {/,/^}/p;/^recent_main_alternates() {/,/^}/p;/^local_lint_try() {/,/^}/p;/^catalogue_reset() {/,/^}/p' tools/verdict_one.sh)"
+eval "$(sed -n '/^local_lint_main() (/,/^)/p' tools/verdict_one.sh)"
+A=$T/alt; mkdir -p "$A/work_3" "$A/base"; git -C "$A/base" init -q -b main; mkdir -p "$A/base/"{statements,reductions,data,proofs,content/proposals,content/physics/problems,.github}
+for f in statements/A.lean reductions/A.R1.lean data/catalog.json proofs/P.lean content/proposals/A.json content/physics/problems/A.json; do echo "old $f" > "$A/base/$f"; done
+git -C "$A/base" add -A; git -C "$A/base" commit -qm a1; git clone -q --depth 1 "file://$A/base" "$A/work_3/base"
+echo "new" > "$A/base/statements/B.lean"; echo "newer" > "$A/base/statements/A.lean"; echo q > "$A/base/proofs/Q.lean"; git -C "$A/base" add -A; git -C "$A/base" commit -qm a2
+AM=$(git -C "$A/base" rev-parse HEAD); : > "$A/base.lock"; stampalt() { echo "$(( $(date +%s) - ${1:-5} )) $AM" > "$A/base_refreshed_at"; }; stampalt
+altsw() { rm -f "$A/base/.github/merger-lint-alternates"; [[ -z $1 ]] || printf '%s\n' "$1" > "$A/base/.github/merger-lint-alternates"; }
+alton() ( cd "$A/work_3"; export GITHUB_WORKSPACE=$A; WRITER_ADMISSION=${WA:-} PUBLISHER_SHADOW=${PS:-} PUBLISHER_MODE=${PM:-}; lint_alternates_on )
+altsw "use 54 $soon"; alton && ! WA=use alton && ! PS=1 alton && ! PM=use alton && ok "alternates: on; never with the writer or the publisher" || bad "alternates switch"
+wrong=""; for c in "" "use 2 $soon" "use 54 $past" "use 54" "use $soon" "use 054 $soon" "use 100 $soon" "use 54 $soon x" "off 54 $soon" "use 54 soon"; do altsw "$c"; ! alton || wrong+=" [$c]"; done
+[[ -z $wrong ]] && ok "alternates: absent, past, malformed or a slot over the number: off" || bad "alternates read as on:$wrong"
+# The review's own lines, from the choice of the lint's main to its checkout
+{ echo 'choose() {'; sed -n '/^  LINT_GIT=(git) INTAKE_LINT=0$/,/^  mkdir -p "base\/$(dirname "$FPATH")"$/p' tools/verdict_one.sh | sed '$d'; echo '}'; } > "$T/choose.sh"
+grep -q 'tick lintalternates' "$T/choose.sh" && grep -q 'tick lintremote' "$T/choose.sh" || bad "the review's lines were not found"
+mkdir -p "$T/bin"; printf '#!/bin/bash\n[[ " $* " != *" origin main "* ]] || { echo x >> %q; exit 1; }\nexec %q "$@"\n' "$T/net" "$(command -v git)" > "$T/bin/git"; chmod +x "$T/bin/git"
+choose_run() (  # prints: ticks | lint_main | live | base ready | props | GitHub reads | the main is in the slot | lint tree
+  rm -rf "$A/work_3"; mkdir "$A/work_3"; cp -a "$A/slot0" "$A/work_3/base"; cd "$A/work_3"; export GITHUB_WORKSPACE=$A
+  INTAKE=0 INTAKE_MAIN="" INTAKE_ALT="" WRITER_ADMISSION="" PUBLISHER_SHADOW="" PUBLISHER_MODE="" MODE=new TICKS=""
+  review_live_main=""; lint_base_ready=0; lint_props=0; lint_main=""; lint_main_live=0; lint_live_main=1; local_lint_failed="" local_lint_rc=0
+  python3() { return 1; }; verified_lint_main() { [[ -n ${LIVE:-} ]] && printf '%s\trefs/heads/main\n' "$LIVE"; }
+  local_copy_seconds() { echo 6; }; : > "$T/net"
+  PATH=$T/bin:$PATH
+  source "$T/choose.sh"; choose > /dev/null 2>&1
+  printf '%s|%s|%s|%s|%s|%s|%s|%s\n' "$TICKS" "$lint_main" "$lint_main_live" "$lint_base_ready" "$lint_props" "$(wc -l < "$T/net")" \
+    "$(git --no-lazy-fetch -C base cat-file -e "$AM^{commit}" 2>/dev/null && echo here || echo away)" "$(cat base/statements/A.lean base/statements/B.lean 2>/dev/null | tr '\n' ' ')"
+)
+cp -a "$A/work_3/base" "$A/slot0"
+altsw "use 54 $soon"
+r=$(choose_run); [[ $r == " lintalternates|$AM|0|1|1|0|away|newer new " ]] && ok "recent main read in place: whole lint tree, not live, nothing copied, GitHub not asked" || bad "in place: $r"
+r=$(LIVE=$AM choose_run); [[ $r == " lintrefapi lintalternates|$AM|0|1|1|0|away|newer new " ]] && ok "live main known: no copy either, still not a live tree (it may not reject)" || bad "live known: $r"
+altsw ""; r=$(choose_run); [[ $r == " lintrecent|$AM|0|1|1|0|here|newer new " ]] && ok "switch off: the copy, as before" || bad "off: $r"
+r=$(LIVE=$AM choose_run); [[ $r == " lintrefapi lintlocal|$AM|1|1|1|0|here|newer new " ]] && ok "switch off, live main known: the live copy, as before" || bad "off live: $r"
+altsw "use 54 $soon"; stampalt 2000
+r=$(choose_run); [[ $r == " lintmiss_stale||0|0|0|1|away|old statements/A.lean " ]] && ok "main read too long ago: not used, GitHub asked as before" || bad "stale: $r"
+r=$(LIVE=$AM choose_run); [[ $r == " lintrefapi lintlocal|$AM|1|1|1|0|here|newer new " ]] && ok "stale stamp but the live main is here: copied, as before" || bad "stale live: $r"
+stampalt; mv "$A/base/.git/objects" "$A/base/.git/objects.x"; mkdir "$A/base/.git/objects"
+r=$(choose_run); mv "$A/base/.git/objects" "$A/gone"; mv "$A/base/.git/objects.x" "$A/base/.git/objects"
+[[ $r != *lintalternates* && $r == *"|0|0|0|1|away|"* ]] && ok "main not readable there: as before" || bad "unreadable: $r"
+# a review that copies main works in a slot whose last review read it in place (its index names files it does not have)
+r=$( ( cd "$A"; rm -rf work_3; mkdir work_3; cp -a slot0 work_3/base; cd work_3
+  env GIT_ALTERNATE_OBJECT_DIRECTORIES="$A/base/.git/objects" git -C base checkout -q "$AM" -- statements reductions data content/proposals; cp -a base "$A/slot1" ) )
+mv "$A/slot0" "$A/slot00"; mv "$A/slot1" "$A/slot0"; altsw ""
+r=$(choose_run); [[ $r == " lintrecent|$AM|0|1|1|0|here|newer new " ]] && ok "the next review of that slot, by a copy: the same tree" || bad "after: $r"
+if [[ -e .github/merger-lint-alternates ]]; then
+  read -r m n u x < .github/merger-lint-alternates; [[ $m == use && $n -ge 27 && $n -le 99 && $u =~ ^[1-9][0-9]{9}$ && -z ${x:-} ]] && ok "the switch on main is well formed" || bad "switch file"
+fi
 (( fail == 0 )) && echo "verdict lint local main: all checks passed"
 exit $fail

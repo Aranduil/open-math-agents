@@ -1,5 +1,7 @@
 import OMAStatements.S_oeis_a253507
 import Mathlib
+set_option maxRecDepth 100000 in
+section
 
 /-!
 # Proof of the formulas of OEIS A253507
@@ -33,7 +35,7 @@ theorem gv_cons_succ {k N : ℕ} (a : Fin N) (z : Fin k → Fin N) (i : ℕ) :
   · rw [dif_pos (by omega), dif_pos h]
     have : (⟨i + 1, by omega⟩ : Fin (k + 1)) = Fin.succ ⟨i, h⟩ := rfl
     rw [this, Fin.cons_succ]
-  · rw [dif_neg (by omega), dif_neg h]
+  · grind
 
 theorem gv_c1 {k N : ℕ} (a : Fin N) (z : Fin k → Fin N) :
     gv (Fin.cons a z : Fin (k + 1) → Fin N) 1 = gv z 0 := gv_cons_succ a z 0
@@ -77,10 +79,8 @@ theorem valid_cons {k : ℕ} (a : Fin N) (z : Fin (k + 3) → Fin N) :
       exact ⟨fun _ => h2, fun _ => h3, fun _ => h4⟩
     · rw [gv_cons_succ, gv_cons_succ, gv_cons_succ, gv_cons_succ]
       by_cases hk : i < k + 3
-      · have h' := h i hk
-        exact ⟨fun hh => h'.1 (by omega), fun hh => h'.2.1 (by omega), fun hh => h'.2.2 (by omega)⟩
-      · exact ⟨fun hh => absurd hh (by omega), fun hh => absurd hh (by omega),
-          fun hh => absurd hh (by omega)⟩
+      · grind
+      · grind
 
 theorem valid_three (a b c : Fin N) (z : Fin 0 → Fin N) :
     Valid N A2 A3 A4 (Fin.cons a (Fin.cons b (Fin.cons c z)) : Fin (0 + 1 + 1 + 1) → Fin N) ↔
@@ -100,8 +100,7 @@ theorem valid_three (a b c : Fin N) (z : Fin 0 → Fin N) :
       · simp only [Nat.zero_add, Nat.reduceAdd, gv_cons_zero, gv_c1, gv_c2, gv_c3]; exact h3
     · refine ⟨fun _ => ?_, fun hh => absurd hh (by omega), fun hh => absurd hh (by omega)⟩
       simp only [Nat.zero_add, Nat.reduceAdd, gv_cons_zero, gv_c1, gv_c2, gv_c3]; exact h2'
-    · exact ⟨fun hh => absurd hh (by omega), fun hh => absurd hh (by omega),
-        fun hh => absurd hh (by omega)⟩
+    · grind
 
 /-- Continuations: the number of valid words of length `m + 3` beginning with the codes `a b c`. -/
 def G : ℕ → ℕ → ℕ → ℕ → ℕ
@@ -135,14 +134,8 @@ theorem E_eq (m : ℕ) : ∀ a b c : Fin N,
       rw [valid_cons]
       simp only [gv_cons_zero, gv_c1, gv_c2, Bool.and_eq_true]
       by_cases hp : (A2 a b = true ∧ A3 a b c = true) ∧ A4 a b c d = true
-      · rw [if_pos hp]
-        have hp' : A2 (↑a) (↑b) = true ∧ A3 ↑a ↑b ↑c = true ∧ A4 ↑a ↑b ↑c ↑d = true :=
-          ⟨hp.1.1, hp.1.2, hp.2⟩
-        simp only [hp', true_and]
-      · rw [if_neg hp]
-        have hp' : ¬ (A2 (↑a) (↑b) = true ∧ A3 ↑a ↑b ↑c = true ∧ A4 ↑a ↑b ↑c ↑d = true) :=
-          fun h => hp ⟨⟨h.1, h.2.1⟩, h.2.2⟩
-        simp only [hp', false_and, if_false]
+      · grind
+      · grind
     simp only [step]
     rw [G]
     by_cases h23 : (A2 a b && A3 a b c) = true
@@ -150,17 +143,13 @@ theorem E_eq (m : ℕ) : ∀ a b c : Fin N,
       apply Finset.sum_congr rfl
       intro d _
       by_cases h4 : A4 a b c d = true
-      · have : (A2 a b && A3 a b c && A4 a b c d) = true := by rw [h23, h4]; rfl
-        simp only [if_pos this, if_pos h4]
-        exact ih b c d
-      · have : ¬ (A2 a b && A3 a b c && A4 a b c d) = true := by
-          intro h; exact h4 (by simp only [Bool.and_eq_true] at h; exact h.2)
+      · grind
+      · have : ¬ (A2 a b && A3 a b c && A4 a b c d) = true := by grind
         simp only [if_neg this, if_neg h4, Finset.sum_const_zero]
     · rw [if_neg h23]
       apply Finset.sum_eq_zero
       intro d _
-      have : ¬ (A2 a b && A3 a b c && A4 a b c d) = true := by
-        intro h; exact h23 (by simp only [Bool.and_eq_true] at h ⊢; exact h.1)
+      have : ¬ (A2 a b && A3 a b c && A4 a b c d) = true := by grind
       simp only [if_neg this, Finset.sum_const_zero]
 
 theorem tot_eq (m : ℕ) : (∑ y : Fin (m + 3) → Fin N, if Valid N A2 A3 A4 y then 1 else 0) =
@@ -180,12 +169,9 @@ theorem G_invalid (m : ℕ) : ∀ a b c : ℕ, (A2 a b && A2 b c && A3 a b c) = 
     split_ifs with h1
     · apply Finset.sum_eq_zero
       intro d _
-      have hbc : A2 b c = false := by
-        revert h h1
-        generalize A2 a b = p; generalize A2 b c = q; generalize A3 a b c = r
-        cases p <;> cases q <;> cases r <;> simp
+      have hbc : A2 b c = false := by grind
       split_ifs
-      · exact ih b c d (by simp [hbc])
+      · grind
       · rfl
     · rfl
 
@@ -204,10 +190,8 @@ theorem mem_enumVT (a b c : ℕ) : (a, b, c) ∈ enumVT N A2 A3 ↔
   simp only [List.mem_flatMap, List.mem_range, List.mem_filter, List.mem_map, Prod.mk.injEq,
     Bool.and_eq_true]
   constructor
-  · rintro ⟨a', ha, b', ⟨hb, h2⟩, c', ⟨hc, h2', h3⟩, rfl, rfl, rfl⟩
-    exact ⟨ha, hb, hc, ⟨h2, h2'⟩, h3⟩
-  · rintro ⟨ha, hb, hc, ⟨h2, h2'⟩, h3⟩
-    exact ⟨a, ha, b, ⟨hb, h2⟩, c, ⟨hc, h2', h3⟩, rfl, rfl, rfl⟩
+  · grind
+  · grind
 
 /-- The class of a triple, read from the certificate. -/
 def clOf (b c d : ℕ) : ℕ :=
@@ -233,8 +217,7 @@ theorem g_succ (m k : ℕ) : g RR (m + 1) k = ((RR.getD k []).map (g RR m)).sum 
   by_cases hk : k < RR.length
   · rw [List.getD_eq_getElem _ _ (by simpa using hk), List.getElem_map, List.getD_eq_getElem _ _ hk]
     rfl
-  · rw [List.getD_eq_default _ _ (by simp; omega), List.getD_eq_default _ _ (by omega)]
-    rfl
+  · grind
 
 theorem g_zero (k : ℕ) (hk : k < RR.length) : g RR 0 k = 1 := by
   simp only [g, gvec]
@@ -251,9 +234,7 @@ theorem sum_filter_map (l : List ℕ) (p : ℕ → Bool) (f : ℕ → ℕ) :
   induction l with
   | nil => simp
   | cons x l ih =>
-    by_cases h : p x = true
-    · simp [h, ih]
-    · simp [h, ih]
+    by_cases h : p x = true <;> simp [h, ih]
 
 theorem sum_flatMap {α β : Type} (l : List α) (f : α → List β) (h : β → ℕ) :
     ((l.flatMap f).map h).sum = (l.map (fun a => ((f a).map h).sum)).sum := by
@@ -269,19 +250,14 @@ theorem G_eq_g
   have hval : ∀ t ∈ VTC, t.1 < N ∧ t.2.1 < N ∧ t.2.2.1 < N ∧
       (A2 t.1 t.2.1 && A2 t.2.1 t.2.2.1 && A3 t.1 t.2.1 t.2.2.1) = true := by
     intro t ht
-    have : (t.1, t.2.1, t.2.2.1) ∈ enumVT N A2 A3 := by
-      rw [hK1]; exact List.mem_map.2 ⟨t, ht, rfl⟩
+    have : (t.1, t.2.1, t.2.2.1) ∈ enumVT N A2 A3 := by grind
     exact (mem_enumVT N A2 A3 _ _ _).1 this
   have hcl : ∀ b c d : ℕ, (b, c, d) ∈ enumVT N A2 A3 →
       ∃ t ∈ VTC, t.1 = b ∧ t.2.1 = c ∧ t.2.2.1 = d ∧ clOf VTC b c d = t.2.2.2 := by
     intro b c d h
     rw [hK1] at h
     obtain ⟨t0, ht0, he⟩ := List.mem_map.1 h
-    have hs : (VTC.find? (fun t => t.1 == b && t.2.1 == c && t.2.2.1 == d)).isSome := by
-      rw [List.find?_isSome]
-      refine ⟨t0, ht0, ?_⟩
-      simp only [Prod.mk.injEq] at he
-      simp [he.1, he.2.1, he.2.2]
+    have hs : (VTC.find? (fun t => t.1 == b && t.2.1 == c && t.2.2.1 == d)).isSome := by grind
     obtain ⟨t, ht⟩ := Option.isSome_iff_exists.1 hs
     have hmem := List.mem_of_find?_eq_some ht
     have hp := List.find?_some ht
@@ -301,14 +277,8 @@ theorem G_eq_g
     obtain ⟨a, b, c, k⟩ := t
     obtain ⟨ha, hb, hc, hv⟩ := hval _ ht
     simp only at ha hb hc hv ⊢
-    have hab : (A2 a b && A3 a b c) = true := by
-      revert hv
-      generalize A2 a b = p; generalize A2 b c = q; generalize A3 a b c = r
-      cases p <;> cases q <;> cases r <;> simp
-    have hbc : A2 b c = true := by
-      revert hv
-      generalize A2 a b = p; generalize A2 b c = q; generalize A3 a b c = r
-      cases p <;> cases q <;> cases r <;> simp
+    have hab : (A2 a b && A3 a b c) = true := by grind
+    have hbc : A2 b c = true := by grind
     have h2 := List.all_eq_true.1 hK2 _ ht
     simp only [beq_iff_eq] at h2
     rw [G, if_pos hab, g_succ, ← h2]
@@ -327,16 +297,13 @@ theorem G_eq_g
           obtain ⟨t', ht', e1, e2, e3, e4⟩ := hcl b c d hm
           have hi := ih t' ht'
           rw [e1, e2, e3] at hi
-          have : (A4 a b c d && A2 c d && A3 b c d) = true := by
-            rw [h4, Bool.true_and]; exact hd
+          have : (A4 a b c d && A2 c d && A3 b c d) = true := by grind
           simp only [if_pos h4, if_pos this, Function.comp_apply, e4, hi]
         · have hz : G N A2 A3 A4 m b c d = 0 := G_invalid N A2 A3 A4 m b c d (by
             rw [hbc, Bool.true_and]; simpa using hd)
-          have : ¬ (A4 a b c d && A2 c d && A3 b c d) = true := by
-            rw [h4, Bool.true_and]; exact hd
+          have : ¬ (A4 a b c d && A2 c d && A3 b c d) = true := by grind
           simp only [if_pos h4, hz, if_neg this]
-      · have : ¬ (A4 a b c d && A2 c d && A3 b c d) = true := by
-          intro h; exact h4 (by simp only [Bool.and_eq_true] at h; exact h.1.1)
+      · have : ¬ (A4 a b c d && A2 c d && A3 b c d) = true := by grind
         simp only [if_neg h4, if_neg this]
     rw [Finset.sum_congr rfl (fun d _ => hterm d)]
     exact sum_fin_list N (fun d => if (A4 a b c d && A2 c d && A3 b c d) = true then
@@ -382,8 +349,7 @@ theorem tot_cert
       simp only [h2, Bool.true_and]
       rfl
     · rw [if_neg h2]
-      have : ∀ c, (A2 a b && A2 b c && A3 a b c) = false := by
-        intro c; simp [h2]
+      have : ∀ c, (A2 a b && A2 b c && A3 a b c) = false := by grind
       simp [this]
   rw [hsum, hK1, List.map_map, List.map_map]
   congr 1
@@ -430,7 +396,7 @@ def goodG (W R : ℕ) (x : Fin R → Fin W → Fin 2) : Prop :=
 
 def enc (W R : ℕ) (x : Fin R → Fin W → Fin 2) : Fin R → Fin (2 ^ W) := fun i => finFunctionFinEquiv (x i)
 
-theorem get_eq (W R : ℕ) (x : Fin R → Fin W → Fin 2) (r c : ℕ) (hr : r < R) (hc : c < W) :
+theorem get_eq (W R : ℕ) (x : Fin R → Fin W → Fin 2) (r c : ℕ) (hr : r < R := by omega) (hc : c < W := by omega) :
     getG W R x r c = (bt (gv (enc W R x) r) c : ℤ) := by
   unfold getG gv bt enc
   rw [dif_pos ⟨hr, hc⟩, dif_pos hr]
@@ -440,21 +406,21 @@ theorem get_eq (W R : ℕ) (x : Fin R → Fin W → Fin 2) (r c : ℕ) (hr : r <
     exact this
   exact_mod_cast h
 
-theorem f2_eq (W R : ℕ) (x : Fin R → Fin W → Fin 2) (i j : ℕ) (hi : i + 2 ≤ R) (hj : j + 2 ≤ W) :
+theorem f2_eq (W R : ℕ) (x : Fin R → Fin W → Fin 2) (i j : ℕ) (hi : i + 2 ≤ R := by omega) (hj : j + 2 ≤ W := by omega) :
     f2G W R x i j = (M2 (gv (enc W R x) i) (gv (enc W R x) (i + 1)) j : ℤ) -
       (m2 (gv (enc W R x) i) (gv (enc W R x) (i + 1)) j : ℤ) := by
   unfold f2G M2 m2
-  rw [get_eq W R x i j (by omega) (by omega), get_eq W R x (i + 1) (j + 1) (by omega) (by omega),
-    get_eq W R x i (j + 1) (by omega) (by omega), get_eq W R x (i + 1) j (by omega) (by omega)]
+  rw [get_eq W R x i j, get_eq W R x (i + 1) (j + 1),
+    get_eq W R x i (j + 1), get_eq W R x (i + 1) j]
   simp only [Nat.cast_max, Nat.cast_min]
 
-theorem f3_eq (W R : ℕ) (x : Fin R → Fin W → Fin 2) (i j : ℕ) (hi : i + 3 ≤ R) (hj : j + 3 ≤ W) :
+theorem f3_eq (W R : ℕ) (x : Fin R → Fin W → Fin 2) (i j : ℕ) (hi : i + 3 ≤ R := by omega) (hj : j + 3 ≤ W := by omega) :
     f3G W R x i j = (M3 (gv (enc W R x) i) (gv (enc W R x) (i + 1)) (gv (enc W R x) (i + 2)) j : ℤ) -
       (m3 (gv (enc W R x) i) (gv (enc W R x) (i + 1)) (gv (enc W R x) (i + 2)) j : ℤ) := by
   unfold f3G M3 m3
-  rw [get_eq W R x i j (by omega) (by omega), get_eq W R x (i + 1) (j + 1) (by omega) (by omega),
-    get_eq W R x (i + 2) (j + 2) (by omega) (by omega), get_eq W R x i (j + 2) (by omega) (by omega),
-    get_eq W R x (i + 2) j (by omega) (by omega)]
+  rw [get_eq W R x i j, get_eq W R x (i + 1) (j + 1),
+    get_eq W R x (i + 2) (j + 2), get_eq W R x i (j + 2),
+    get_eq W R x (i + 2) j]
   simp only [Nat.cast_max, Nat.cast_min]
 
 theorem good_iff (W R : ℕ) (x : Fin R → Fin W → Fin 2) :
@@ -465,41 +431,40 @@ theorem good_iff (W R : ℕ) (x : Fin R → Fin W → Fin 2) :
   · rintro ⟨h2, h3⟩ i _
     refine ⟨fun hR j hj => ?_, fun hR => ⟨fun j hj => ?_, fun j hj => ?_⟩, fun hR j hj => ?_⟩
     · have := (h2 i j hR (by omega)).1 (by omega)
-      rw [f2_eq W R x i j (by omega) (by omega), f2_eq W R x i (j + 1) (by omega) (by omega)] at this
+      rw [f2_eq W R x i j, f2_eq W R x i (j + 1)] at this
       omega
     · have := (h2 i j (by omega) (by omega)).2 hR
-      rw [f2_eq W R x i j (by omega) (by omega), f2_eq W R x (i + 1) j (by omega) (by omega)] at this
+      rw [f2_eq W R x i j, f2_eq W R x (i + 1) j] at this
       simp only [Nat.add_assoc, Nat.reduceAdd] at this
       omega
     · have := (h3 i j hR (by omega)).1 (by omega)
-      rw [f3_eq W R x i j (by omega) (by omega), f3_eq W R x i (j + 1) (by omega) (by omega)] at this
+      rw [f3_eq W R x i j, f3_eq W R x i (j + 1)] at this
       omega
     · have := (h3 i j (by omega) (by omega)).2 hR
-      rw [f3_eq W R x i j (by omega) (by omega), f3_eq W R x (i + 1) j (by omega) (by omega)] at this
+      rw [f3_eq W R x i j, f3_eq W R x (i + 1) j] at this
       simp only [Nat.add_assoc, Nat.reduceAdd] at this
       omega
   · intro h
     refine ⟨fun i j hR hW => ⟨fun hW' => ?_, fun hR' => ?_⟩, fun i j hR hW => ⟨fun hW' => ?_, fun hR' => ?_⟩⟩
     · have := (h i (by omega)).1 hR j (by omega)
-      rw [f2_eq W R x i j (by omega) (by omega), f2_eq W R x i (j + 1) (by omega) (by omega)]
+      rw [f2_eq W R x i j, f2_eq W R x i (j + 1)]
       omega
     · have := ((h i (by omega)).2.1 hR').1 j (by omega)
-      rw [f2_eq W R x i j (by omega) (by omega), f2_eq W R x (i + 1) j (by omega) (by omega)]
+      rw [f2_eq W R x i j, f2_eq W R x (i + 1) j]
       simp only [Nat.add_assoc, Nat.reduceAdd]
       omega
     · have := ((h i (by omega)).2.1 hR).2 j (by omega)
-      rw [f3_eq W R x i j (by omega) (by omega), f3_eq W R x i (j + 1) (by omega) (by omega)]
+      rw [f3_eq W R x i j, f3_eq W R x i (j + 1)]
       omega
     · have := (h i (by omega)).2.2 hR' j (by omega)
-      rw [f3_eq W R x i j (by omega) (by omega), f3_eq W R x (i + 1) j (by omega) (by omega)]
+      rw [f3_eq W R x i j, f3_eq W R x (i + 1) j]
       simp only [Nat.add_assoc, Nat.reduceAdd]
       omega
 
 theorem count_eq (W R : ℕ) : Set.ncard {x : Fin R → Fin W → Fin 2 | goodG W R x} =
     ∑ y : Fin R → Fin (2 ^ W), if Valid (2 ^ W) (C2 W) (C3 W) (C4 W) y then 1 else 0 := by
   have hs : {x : Fin R → Fin W → Fin 2 | goodG W R x} =
-      ↑(Finset.univ.filter (fun x : Fin R → Fin W → Fin 2 => goodG W R x)) := by
-    ext x; simp
+      ↑(Finset.univ.filter (fun x : Fin R → Fin W → Fin 2 => goodG W R x)) := by grind
   rw [hs, Set.ncard_coe_finset, Finset.card_filter]
   refine Fintype.sum_equiv (Equiv.arrowCongr (Equiv.refl _) finFunctionFinEquiv) _ _ (fun x => ?_)
   have : (Equiv.arrowCongr (Equiv.refl (Fin R)) finFunctionFinEquiv) x = enc W R x := rfl
@@ -530,42 +495,32 @@ def T7 : List (ℕ × ℕ × ℕ × ℕ) := V7.map unp
 def VTC : List (ℕ × ℕ × ℕ × ℕ) := T0 ++ T1 ++ T2 ++ T3 ++ T4 ++ T5 ++ T6 ++ T7
 def RR : List (List ℕ) := [[0, 1, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3], [2, 3, 3, 3], [2, 3], [], [3, 3, 3, 3, 3, 3, 3, 13], [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 14], [2, 6], [2, 3, 3, 3, 3, 7], [3, 3, 3, 3, 3, 3, 3, 3, 7, 8], [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 15], [3, 3, 3, 10], [2, 3, 3, 3, 3, 3, 3, 11], [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 11, 12], [1, 2, 3, 3], [1, 2, 3, 3, 3, 4], [1, 2, 3, 3, 3, 3, 4, 5], [1, 2, 3, 3, 3, 3, 3, 4, 5, 9], [3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 7, 8, 16], [1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 4, 5, 8, 9, 12, 17, 18, 19], [1, 2, 3, 3, 3, 3, 3, 4, 5, 8, 9, 17], [1, 2, 3, 3, 3, 3, 3, 4, 5, 8, 9, 17, 18, 20]]
 
-set_option maxRecDepth 100000 in
 theorem K1 : enumVT (2 ^ 7) (C2 7) (C3 7) = VTC.map (fun t => (t.1, t.2.1, t.2.2.1)) := by
   decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K3 : VTC.all (fun t => decide (t.2.2.2 < RR.length)) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K2_V0 : T0.all (fun t => succCls (2 ^ 7) (C2 7) (C3 7) (C4 7) VTC t.1 t.2.1 t.2.2.1 ==
     RR.getD t.2.2.2 []) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K2_V1 : T1.all (fun t => succCls (2 ^ 7) (C2 7) (C3 7) (C4 7) VTC t.1 t.2.1 t.2.2.1 ==
     RR.getD t.2.2.2 []) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K2_V2 : T2.all (fun t => succCls (2 ^ 7) (C2 7) (C3 7) (C4 7) VTC t.1 t.2.1 t.2.2.1 ==
     RR.getD t.2.2.2 []) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K2_V3 : T3.all (fun t => succCls (2 ^ 7) (C2 7) (C3 7) (C4 7) VTC t.1 t.2.1 t.2.2.1 ==
     RR.getD t.2.2.2 []) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K2_V4 : T4.all (fun t => succCls (2 ^ 7) (C2 7) (C3 7) (C4 7) VTC t.1 t.2.1 t.2.2.1 ==
     RR.getD t.2.2.2 []) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K2_V5 : T5.all (fun t => succCls (2 ^ 7) (C2 7) (C3 7) (C4 7) VTC t.1 t.2.1 t.2.2.1 ==
     RR.getD t.2.2.2 []) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K2_V6 : T6.all (fun t => succCls (2 ^ 7) (C2 7) (C3 7) (C4 7) VTC t.1 t.2.1 t.2.2.1 ==
     RR.getD t.2.2.2 []) = true := by decide +kernel
 
-set_option maxRecDepth 100000 in
 theorem K2_V7 : T7.all (fun t => succCls (2 ^ 7) (C2 7) (C3 7) (C4 7) VTC t.1 t.2.1 t.2.2.1 ==
     RR.getD t.2.2.2 []) = true := by decide +kernel
 
@@ -821,7 +776,7 @@ theorem closed_s (m : ℕ) (hm : 8 ≤ m) : (s m : ℚ) = F m := by
         rw [ih (p + j) (by omega) (by omega)]
       linarith
 
-theorem closed (n : ℕ) (hn : 9 ≤ n) : (OMA.S_oeis_a253507.a n : ℚ) = (5 / 6 : ℚ) * (n : ℚ) ^ 4 + (9 : ℚ) * (n : ℚ) ^ 3 + (1135 / 6 : ℚ) * (n : ℚ) ^ 2 + (361 : ℚ) * (n : ℚ) + (-300 : ℚ) := by
+theorem closed (n : ℕ) (hn : 9 ≤ n := by omega) : (OMA.S_oeis_a253507.a n : ℚ) = (5 / 6 : ℚ) * (n : ℚ) ^ 4 + (9 : ℚ) * (n : ℚ) ^ 3 + (1135 / 6 : ℚ) * (n : ℚ) ^ 2 + (361 : ℚ) * (n : ℚ) + (-300 : ℚ) := by
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
   rw [a_succ, closed_s m (by omega), F]
   push_cast
@@ -842,8 +797,6 @@ theorem v12 : OMA.S_oeis_a253507.a 12 = 64104 := by rw [a_succ, s11]
 theorem v13 : OMA.S_oeis_a253507.a 13 = 79936 := by rw [a_succ, s12]
 theorem v14 : OMA.S_oeis_a253507.a 14 = 98540 := by rw [a_succ, s13]
 theorem v15 : OMA.S_oeis_a253507.a 15 = 120240 := by rw [a_succ, s14]
-theorem v16 : OMA.S_oeis_a253507.a 16 = 145380 := by rw [a_succ, s15]
-
 theorem part_rec : ∀ n : ℕ, 13 < n → (OMA.S_oeis_a253507.a n : ℤ) = 5 * (OMA.S_oeis_a253507.a (n - 1) : ℤ) - 10 * (OMA.S_oeis_a253507.a (n - 2) : ℤ) + 10 * (OMA.S_oeis_a253507.a (n - 3) : ℤ) - 5 * (OMA.S_oeis_a253507.a (n - 4) : ℤ) + (OMA.S_oeis_a253507.a (n - 5) : ℤ) := by
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 14 := ⟨n - 14, by omega⟩
@@ -854,12 +807,12 @@ theorem part_rec : ∀ n : ℕ, 13 < n → (OMA.S_oeis_a253507.a n : ℤ) = 5 * 
   rw [show m + 14 - 5 = m + 9 by omega]
   apply Int.cast_injective (α := ℚ)
   push_cast
-  rw [closed (m + 14) (by omega)]
-  rw [closed (m + 13) (by omega)]
-  rw [closed (m + 12) (by omega)]
-  rw [closed (m + 11) (by omega)]
-  rw [closed (m + 10) (by omega)]
-  rw [closed (m + 9) (by omega)]
+  rw [closed (m + 14)]
+  rw [closed (m + 13)]
+  rw [closed (m + 12)]
+  rw [closed (m + 11)]
+  rw [closed (m + 10)]
+  rw [closed (m + 9)]
   push_cast
   ring
 
@@ -887,12 +840,12 @@ theorem part_gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else (OMA.S_o
     rw [show m + 15 - 5 = m + 10 by omega]
     apply Int.cast_injective (α := ℚ)
     push_cast
-    rw [closed (m + 15) (by omega)]
-    rw [closed (m + 14) (by omega)]
-    rw [closed (m + 13) (by omega)]
-    rw [closed (m + 12) (by omega)]
-    rw [closed (m + 11) (by omega)]
-    rw [closed (m + 10) (by omega)]
+    rw [closed (m + 15)]
+    rw [closed (m + 14)]
+    rw [closed (m + 13)]
+    rw [closed (m + 12)]
+    rw [closed (m + 11)]
+    rw [closed (m + 10)]
     push_cast
     ring
 
@@ -901,7 +854,7 @@ theorem main_proof :
       4 * PowerSeries.X * (221 - 677 * PowerSeries.X + 833 * PowerSeries.X ^ 2 - 461 * PowerSeries.X ^ 3 + 22 * PowerSeries.X ^ 4 + 129 * PowerSeries.X ^ 5 - 110 * PowerSeries.X ^ 6 + 77 * PowerSeries.X ^ 7 - 44 * PowerSeries.X ^ 8 + 23 * PowerSeries.X ^ 9 - 10 * PowerSeries.X ^ 10 + 3 * PowerSeries.X ^ 11 - PowerSeries.X ^ 12) ∧
     (∀ n : ℕ, 13 < n → (OMA.S_oeis_a253507.a n : ℤ) = 5 * (OMA.S_oeis_a253507.a (n - 1) : ℤ) - 10 * (OMA.S_oeis_a253507.a (n - 2) : ℤ) + 10 * (OMA.S_oeis_a253507.a (n - 3) : ℤ) - 5 * (OMA.S_oeis_a253507.a (n - 4) : ℤ) + (OMA.S_oeis_a253507.a (n - 5) : ℤ)) ∧
     (∀ n : ℕ, 8 < n → (OMA.S_oeis_a253507.a n : ℚ) = (5 / 6 : ℚ) * (n : ℚ) ^ 4 + (9 : ℚ) * (n : ℚ) ^ 3 + (1135 / 6 : ℚ) * (n : ℚ) ^ 2 + (361 : ℚ) * (n : ℚ) + (-300 : ℚ)) :=
-  ⟨part_gf, part_rec, fun n hn => closed n (by omega)⟩
+  ⟨part_gf, part_rec, fun n hn => closed n⟩
 
 end OMA.P_oeis_a253507
 

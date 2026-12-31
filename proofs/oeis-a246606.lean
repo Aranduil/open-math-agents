@@ -18,4 +18,4 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a246606.main := by
   have z := N k (k+1)
   simp only [a, diff] at *
   push_cast at *
-  linear_combination -(2*k+3:ℤ)*(x+(2*k+5)*y)-(k+2:ℤ)*(2*k+5)*z
+  grind

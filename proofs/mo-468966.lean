@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_468966
 
+-- Credit: @Qwert-ly
+
 namespace A468966
 
 open OMA.S_mo_468966
@@ -175,7 +177,6 @@ lemma killed_stable (a : Fin n) (f : X →ₗ[K] K) {x : X}
     rw [sandwich h, smul_assoc, map_smul, hx, smul_zero]
   · rw [E_zero K h, zero_smul, map_zero]
 
-set_option maxHeartbeats 800000 in
 lemma split_chain {N : Submodule (UT K n) X} (hN : IsIndecomposable N)
     {a b : Fin n} {v : X} (hv : Chain a.val b v) (hvN : v ∈ N)
     (hmax : ∀ i : Fin n, b < i → ∀ x ∈ N, E K a i • x = 0) :
@@ -226,7 +227,6 @@ lemma split_chain {N : Submodule (UT K n) X} (hN : IsIndecomposable N)
   · rw [hw, sup_bot_eq] at hsup
     exact hsup
 
-set_option maxHeartbeats 800000 in
 lemma classify {N : Submodule (UT K n) X} (hN : IsIndecomposable N) :
     ∃ (a : ℕ) (b : Fin n) (v : X), Chain a b v ∧ Submodule.span (UT K n) {v} = N := by
   classical
@@ -371,7 +371,6 @@ section Generators
 variable {K : Type} [Field K] {n : ℕ}
 
 -- Forget all but the part of column b in rows at least a.
-set_option maxHeartbeats 700000 in
 lemma interval_exists (K : Type) [Field K] (a : ℕ) (b : Fin n) (hab : a ≤ b.val) :
     ∃ (X : ModuleCat.{0} (UT K n)) (v : X), Cyclic a b v := by
   let J : Submodule (UT K n) (UT K n) := {
@@ -521,7 +520,6 @@ def Boundary (i : L ⟶ P) (X Y : ModuleCat.{0} (UT K n)) : Prop :=
   ∃ δ : (L ⟶ Y) →ₗ[K] Ext.{0} X Y 1, Function.Surjective δ ∧
     ∀ f, δ f = 0 ↔ ∃ g : P ⟶ Y, i ≫ g = f
 
-set_option maxHeartbeats 800000 in
 lemma connecting {S : ShortComplex (ModuleCat.{0} (UT K n))} (hs : S.ShortExact)
     [Projective S.X₂] (Y : ModuleCat.{0} (UT K n)) : Boundary S.f S.X₃ Y := by
   let δ : (S.X₁ ⟶ Y) →ₗ[K] Ext.{0} S.X₃ Y 1 :=
@@ -548,7 +546,6 @@ lemma connecting {S : ShortComplex (ModuleCat.{0} (UT K n))} (hs : S.ShortExact)
 
 variable {a c : ℕ} {b d j : Fin n} {v : X} {w : Y} {u : P} {t : L}
 
-set_option maxHeartbeats 800000 in
 lemma kernel_interval (hp : Cyclic 0 b u) (hx : Cyclic (j.val + 1) b v)
     (g : P ⟶ X) (hg : g.hom u = v) :
     Chain 0 j (E K j b • u) ∧
@@ -582,7 +579,6 @@ lemma kernel_interval (hp : Cyclic 0 b u) (hx : Cyclic (j.val + 1) b v)
       · rw [hB i hij, sub_self]
       · rw [below B hij, h i hij, sub_self]
 
-set_option maxHeartbeats 900000 in
 lemma resolution (hx : Cyclic (j.val + 1) b v) (Y : ModuleCat.{0} (UT K n)) :
     ∃ (L P : ModuleCat.{0} (UT K n)) (t : L) (u : P) (i : L ⟶ P),
       Cyclic 0 j t ∧ Cyclic 0 b u ∧ i.hom t = E K j b • u ∧ Boundary i X Y := by
@@ -657,7 +653,6 @@ lemma restriction (hl : Cyclic 0 j t) (hp : Cyclic 0 b u) (hy : Cyclic c d w)
     rw [← hf, hg, ModuleCat.hom_comp, ModuleCat.hom_zero, LinearMap.comp_apply,
       LinearMap.zero_apply]
 
-set_option maxHeartbeats 900000 in
 lemma ext_succ (hx : Cyclic (j.val + 1) b v) (hy : Cyclic c d w) :
     Module.Finite K (Ext.{0} X Y 1) ∧ Module.finrank K (Ext.{0} X Y 1) =
       if Cross (c, d.val + 1) (j.val + 1, b.val + 1) then 1 else 0 := by
@@ -713,7 +708,6 @@ lemma internal_pi (X : Fin n → ModuleCat.{0} (UT K n)) :
   simpa using LinearMap.disjoint_single_single (UT K n) (fun j => ↥(X j)) _ _ hd
 
 -- In both variables the additive equivalence respects the scalar action.
-set_option maxHeartbeats 1000000 in
 lemma ext_bicone {B : Bicone X} (hB : B.IsBilimit)
     (h : ∀ i j, Module.Finite K (Ext.{0} (X i) (X j) 1)) :
     Module.finrank K (Ext.{0} B.pt B.pt 1) =
@@ -734,7 +728,6 @@ lemma ext_bicone {B : Bicone X} (hB : B.IsBilimit)
   rw [(e.trans (LinearEquiv.piCongrRight f)).finrank_eq, Module.finrank_pi_fintype]
   exact Finset.sum_congr rfl fun i _ => Module.finrank_pi_fintype K
 
-set_option maxHeartbeats 900000 in
 lemma ext_product (e : M ≃ₗ[UT K n] (∀ i, X i))
     (h : ∀ i j, Module.Finite K (Ext.{0} (X i) (X j) 1)) :
     Module.finrank K (Ext.{0} M M 1) =
@@ -833,7 +826,6 @@ lemma enumerate (g : Fin n → Edge) (hg : Function.Injective g) :
       exact ⟨i, Subtype.ext hi⟩
   exact ⟨s, Equiv.ofBijective f hf, fun _ => rfl⟩
 
-set_option maxHeartbeats 1000000 in
 lemma module_model (A : K0BasisModule K n) :
     ∃ s : Finset Edge, Good n s ∧ Model A.val s := by
   classical
@@ -870,7 +862,6 @@ lemma Interval.image (h : Interval M x) (f : M →ₗ[UT K n] N) (hf : Function.
   obtain ⟨hg, hs⟩ := hc.pushed f hf
   exact ⟨hg.indecomp hs, hg.dim hs⟩
 
-set_option maxHeartbeats 900000 in
 lemma good_module (K : Type) [Field K] (h : Good n s) :
     ∃ A : K0BasisModule K n, Model A.val s := by
   classical
@@ -920,7 +911,6 @@ lemma Model.iso (h : Model M s) (g : Model N s) : Nonempty (M ≅ N) := by
   exact ⟨(((p.trans (LinearEquiv.piCongrRight f)).trans r).trans q.symm).toModuleIso⟩
 
 -- A retract of the product has a nonzero composite through at least one factor.
-set_option maxHeartbeats 800000 in
 lemma retract_factor (h : Interval M x) (Y : Fin n → ModuleCat.{0} (UT K n))
     (f : M →ₗ[UT K n] (∀ i, Y i)) (g : (∀ i, Y i) →ₗ[UT K n] M)
     (hgf : ∀ z, g (f z) = z) :
@@ -1003,14 +993,8 @@ lemma Rigid.mono (h : Rigid s) (ht : t ⊆ s) : Rigid t :=
   fun x hx y hy => h x (ht hx) y (ht hy)
 
 lemma Rigid.insert (h : Rigid s) (hx : ∀ y ∈ s, Compatible x y) : Rigid (insert x s) := by
-  intro u hu v hv
-  rw [Finset.mem_insert] at hu hv
-  rcases hu with rfl | hu <;>
-    rcases hv with rfl | hv
-  · exact fun h => (lt_irrefl _) h.1
-  · exact (hx v hv).1
-  · exact (hx u hu).2
-  · exact h u hu v hv
+  unfold Rigid at *
+  grind [Finset.mem_insert,Compatible,Cross]
 
 def Gap (s : Finset Edge) (x : Edge) (k : ℕ) : Prop :=
   x.1 ≤ k ∧ k < x.2 ∧ ∀ y ∈ s, y.1 ≤ k → k < y.2 →
@@ -1106,10 +1090,7 @@ lemma Tree.maximal (h : Tree l r s) (hx : Inside l r x) (hc : ∀ y ∈ s, Compa
     x ∈ s := by
   by_contra hn
   have hb : InBox l r (insert x s) := by
-    intro y hy
-    rcases Finset.mem_insert.mp hy with rfl | hy
-    · exact hx
-    · exact h.box y hy
+    simpa [InBox] using And.intro hx h.box
   have ht := (h.rigid.insert hc).bound hb
   rw [Finset.card_insert_of_notMem hn, h.card] at ht
   omega
@@ -1143,60 +1124,22 @@ lemma mem_node : x ∈ node l r s t ↔ x = (l, r) ∨ x ∈ s ∨ x ∈ t := by
 
 lemma node_card (hs : InBox l k s) (ht : InBox (k + 1) r t) (hl : l ≤ k) (hr : k < r) :
     (node l r s t).card = s.card + t.card + 1 := by
-  have hd : Disjoint s t := by
-    apply Finset.disjoint_left.mpr
-    intro x hx hy
-    have ha := hs x hx
-    have hb := ht x hy
-    unfold Inside at ha hb
-    omega
-  have he : (l, r) ∉ s ∪ t := by
-    intro h
-    rcases Finset.mem_union.mp h with h | h
-    · exact (not_le.mpr hr) (hs _ h).2.2
-    · exact (not_le.mpr (Nat.lt_succ_of_le hl)) (ht _ h).1
+  have hd : Disjoint s t := Finset.disjoint_left.mpr (by grind [InBox,Inside])
+  have he : (l,r) ∉ s ∪ t := by grind [InBox,Inside,Finset.mem_union]
   rw [node, Finset.card_insert_of_notMem he, Finset.card_union_eq_card_add_card.mpr hd]
-
-lemma separated (hs : InBox l k s) (ht : InBox (k + 1) r t)
-    {x y : Edge} (hx : x ∈ s) (hy : y ∈ t) : Compatible x y := by
-  have ha := hs x hx
-  have hb := ht y hy
-  unfold Inside at ha hb
-  unfold Compatible Cross
-  omega
 
 lemma Tree.node_tree (hs : Tree l k s) (ht : Tree (k + 1) r t) :
     Tree l r (node l r s t) := by
-  have hl := hs.le
-  have hr := ht.le
-  have hb : InBox l r (s ∪ t) := by
-    intro x hx
-    rcases Finset.mem_union.mp hx with hx | hx
-    · obtain ⟨h₁, h₂, h₃⟩ := hs.box x hx
-      exact ⟨h₁, h₂, by omega⟩
-    · obtain ⟨h₁, h₂, h₃⟩ := ht.box x hx
-      exact ⟨by omega, h₂, h₃⟩
+  obtain ⟨hl, hb, h, he⟩ := hs
+  obtain ⟨hr, hc, h', hf⟩ := ht
   refine ⟨by omega, ?_, ?_, ?_⟩
-  · intro x hx
-    rcases Finset.mem_insert.mp hx with rfl | hx
-    · exact ⟨le_rfl, show l < r by omega, le_rfl⟩
-    · exact hb x hx
-  · have hu : Rigid (s ∪ t) := by
-      intro x hx y hy
-      rcases Finset.mem_union.mp hx with hx | hx <;> rcases Finset.mem_union.mp hy with hy | hy
-      · exact hs.rigid x hx y hy
-      · exact (separated hs.box ht.box hx hy).1
-      · exact (separated hs.box ht.box hy hx).2
-      · exact ht.rigid x hx y hy
-    apply hu.insert
-    intro y hy
-    obtain ⟨h₁, _, h₂⟩ := hb y hy
-    simp only [Compatible, Cross]
-    omega
-  · rw [node_card hs.box ht.box hl hr, hs.card, ht.card]
+  · grind [InBox, Inside, mem_node]
+  · unfold Rigid at *
+    intro x hx y hy
+    grind [InBox, Inside, mem_node, Cross]
+  · rw [node_card hb hc hl hr, he, hf]
     omega
 
-set_option maxHeartbeats 600000 in
 lemma Tree.split (h : Tree l r s) (hlr : l < r) :
     ∃ (k : ℕ) (u v : Finset Edge), Tree l k u ∧ Tree (k + 1) r v ∧ s = node l r u v := by
   obtain ⟨k, hl, hr, hg⟩ := h.rigid.gap (h.root hlr) hlr
@@ -1253,27 +1196,8 @@ lemma node_parts (hs : Tree l k s) (ht : Tree (k + 1) r t) :
       (node l r s t).filter (fun x => k < x.1) = t := by
   have hl := hs.le
   have hr := ht.le
-  constructor
-  · ext x
-    rw [Finset.mem_filter, mem_node]
-    constructor
-    · rintro ⟨h, hx⟩
-      rcases h with rfl | hx' | hx'
-      · exact ((not_le.mpr (show k < r from hr)) hx).elim
-      · exact hx'
-      · obtain ⟨ha, hb, _⟩ := ht.box x hx'
-        omega
-    · exact fun hx => ⟨Or.inr (Or.inl hx), (hs.box x hx).2.2⟩
-  · ext x
-    rw [Finset.mem_filter, mem_node]
-    constructor
-    · rintro ⟨h, hx⟩
-      rcases h with rfl | hx' | hx'
-      · exact ((not_lt_of_ge hl) hx).elim
-      · obtain ⟨_, ha, hb⟩ := hs.box x hx'
-        omega
-      · exact hx'
-    · exact fun hx => ⟨Or.inr (Or.inr hx), (ht.box x hx).1⟩
+  constructor <;> ext x <;> rw [Finset.mem_filter, mem_node] <;>
+    have ha := hs.box x <;> have hb := ht.box x <;> grind [Inside]
 
 lemma node_unique (hs : Tree l k s) (ht : Tree (k + 1) r t)
     (hu : Tree l j u) (hv : Tree (j + 1) r v) (he : node l r s t = node l r u v) :
@@ -1324,7 +1248,6 @@ lemma trees_right {l i n : ℕ} {t : Finset Edge} (hi : i < n + 1) :
     t ∈ trees (l + i + 1) (n - i) ↔ Tree (l + i + 1) (l + (n + 1)) t := by
   rw [mem_trees, show l + i + 1 + (n - i) = l + (n + 1) by omega]
 
-set_option maxHeartbeats 700000 in
 lemma sum_trees (l n : ℕ) (F : Finset Edge → ℕ) :
     (∑ s ∈ trees l (n + 1), F s) =
       ∑ i ∈ Finset.range (n + 1), ∑ s ∈ trees l i, ∑ t ∈ trees (l + i + 1) (n - i),
@@ -1449,37 +1372,18 @@ lemma Cross.outer_ne (h : Cross x y) : outer x y ≠ innerEdge x y := by
 lemma Cross.valid (h : Cross x y) (hb : Inside l r (outer x y)) : Inside l r y := by
   exact ⟨le_trans hb.1 h.1.le, h.2.1.trans_lt h.2.2, hb.2.2⟩
 
-set_option maxHeartbeats 600000 in
 lemma Cross.corners (h : Cross x y)
     (hz : z = x ∨ (Compatible z x ∧ Compatible z y)) :
     Compatible (outer x y) z ∧ Compatible (innerEdge x y) z := by
-  rcases hz with rfl | hz
-  · unfold Cross at h
-    simp only [Compatible, Cross, outer, innerEdge]
-    omega
-  · unfold Compatible Cross at hz
-    unfold Cross at h
-    simp only [Compatible, Cross, outer, innerEdge]
-    omega
+  grind [Compatible,Cross,outer,innerEdge]
 
 lemma Cross.with_y (h : Cross x y) (hd : d = outer x y ∨ d = innerEdge x y) :
     Compatible d y := by
-  unfold Cross at h
-  rcases hd with rfl | rfl
-  · simp only [Compatible, Cross, outer]
-    omega
-  · simp only [Compatible, Cross, innerEdge]
-    omega
+  grind [Compatible,Cross,outer,innerEdge]
 
 lemma Mark.kept (h : Mark s x y d) : x ≠ d := by
-  intro he
-  rcases h.kind with hd | hd
-  · have hx := he.trans hd
-    have hf := congrArg (fun e : Edge => e.2) hx
-    exact h.cross.2.2.ne hf
-  · have hx := he.trans hd
-    have hf := congrArg (fun e : Edge => e.1) hx
-    exact h.cross.1.ne hf
+  have := h.cross
+  rcases h.kind with rfl | rfl <;> grind [outer,innerEdge,Cross]
 
 lemma Mark.absent (h : Mark s x y d) (hs : Rigid s) : y ∉ s :=
   fun hy => hs x h.left y hy h.cross
@@ -1494,7 +1398,6 @@ lemma Mark.middle (h : Mark s x y d) (hs : Tree l r s) (hp : y.1 < x.2) :
   · exact Or.inl he
   · exact Or.inr ⟨hs.rigid.compat hz h.left, h.only z hz he⟩
 
-set_option maxHeartbeats 600000 in
 lemma vector_exchange (n : ℕ) (h : Cross x y) :
     vec n x + vec n y = vec n (outer x y) + vec n (innerEdge x y) := by
   funext i
@@ -1555,38 +1458,16 @@ lemma Mark.indep (h : Mark s x y d) (hs : Tree 0 n s) :
 
 lemma Mark.conflicts_eq (h : Mark s x y d) (hs : Rigid s) :
     conflicts (swapIn s y d) = {(x, y)} := by
-  have hy : ∀ u ∈ s, ¬ Cross y u := by
-    intro u hu
-    by_cases he : u = x
-    · subst u
-      exact fun hc => (lt_asymm h.cross.1 hc.1)
-    · exact (h.only u hu he).2
-  ext p
-  obtain ⟨u, v⟩ := p
-  rw [conflicts, Finset.mem_filter, Finset.mem_product, Finset.mem_singleton]
-  constructor
-  · rintro ⟨⟨hu, hv⟩, hc⟩
-    change Cross u v at hc
-    change u ∈ insert y (s.erase d) at hu
-    change v ∈ insert y (s.erase d) at hv
-    rw [Finset.mem_insert] at hu hv
-    rcases hu with hu | hu <;>
-      rcases hv with hv | hv
-    · rw [hu, hv] at hc
-      exact (hc.ne rfl).elim
-    · rw [hu] at hc
-      exact (hy _ (Finset.mem_of_mem_erase hv) hc).elim
-    · rw [hv] at hc ⊢
-      have hu' : u = x := by
-        by_cases he : u = x
-        · exact he
-        · exact ((h.only u (Finset.mem_of_mem_erase hu) he).1 hc).elim
-      exact Prod.ext hu' rfl
-    · exact (hs u (Finset.mem_of_mem_erase hu) v (Finset.mem_of_mem_erase hv) hc).elim
-  · intro he
-    obtain ⟨rfl, rfl⟩ := Prod.mk.inj he
-    exact ⟨⟨Finset.mem_insert_of_mem (Finset.mem_erase.mpr ⟨h.kept, h.left⟩),
-      Finset.mem_insert_self _ _⟩, h.cross⟩
+  have ho := h.only
+  have hl := h.left
+  have hk := h.kept
+  have hc := h.cross
+  ext ⟨u,v⟩
+  simp only [conflicts, Finset.mem_filter,Finset.mem_product,swapIn,Finset.mem_insert,
+    Finset.mem_erase,Finset.mem_singleton,Prod.mk.injEq]
+  unfold Rigid at hs
+  unfold Only at ho
+  grind [Compatible,Cross]
 
 lemma Mark.good (h : Mark s x y d) (hs : Tree 0 n s) : Good n (swapIn s y d) := by
   refine ⟨?_, ?_, h.indep hs, by rw [h.conflicts_eq hs.rigid, Finset.card_singleton]⟩
@@ -1650,33 +1531,24 @@ lemma Good.missing (h : Good n s) (hx : x ∈ s) (hy : y ∈ s) (hc : Cross x y)
       fun hh => hbad (fun _ => hh), Or.inr ho⟩
   · exact ⟨outer x y, Or.inl rfl, ⟨Nat.zero_le _, hc.1.trans hb.2.1, hb.2.2⟩, ho, Or.inl rfl⟩
 
-set_option maxHeartbeats 700000 in
 lemma Good.to_mark (h : Good n s) :
     ∃ (t : Finset Edge) (x y d : Edge), Tree 0 n t ∧ Mark t x y d ∧ swapIn t y d = s := by
   obtain ⟨⟨x, y⟩, he⟩ := Finset.card_eq_one.mp h.one
-  have hm : (x, y) ∈ conflicts s := by
-    rw [he, Finset.mem_singleton]
-  rw [conflicts, Finset.mem_filter, Finset.mem_product] at hm
-  obtain ⟨⟨hx, hy⟩, hc⟩ := hm
-  change x ∈ s at hx
-  change y ∈ s at hy
-  change Cross x y at hc
-  have uniq (u v : Edge) (hu : u ∈ s) (hv : v ∈ s) (huv : Cross u v) :
-      u = x ∧ v = y := by
-    have hp : (u, v) ∈ conflicts s :=
-      Finset.mem_filter.mpr ⟨Finset.mem_product.mpr ⟨hu, hv⟩, huv⟩
-    rw [he, Finset.mem_singleton] at hp
-    exact Prod.mk.inj hp
+  have pair (u v : Edge) : u ∈ s ∧ v ∈ s ∧ Cross u v ↔ u = x ∧ v = y := by
+    have e := Finset.ext_iff.mp he (u,v)
+    simpa [conflicts,and_assoc] using e
+  obtain ⟨hx,hy,hc⟩ := (pair x y).mpr ⟨rfl,rfl⟩
   let R := s.erase y
   have hx' : x ∈ R := Finset.mem_erase.mpr ⟨hc.ne, hx⟩
   have hr : Rigid R := by
-    intro u hu v hv huv
-    exact (Finset.mem_erase.mp hv).1 (uniq u v (Finset.mem_of_mem_erase hu)
-      (Finset.mem_of_mem_erase hv) huv).2
+    intro u hu v hv h
+    exact (Finset.mem_erase.mp hv).1 ((pair u v).mp
+      ⟨Finset.mem_of_mem_erase hu,Finset.mem_of_mem_erase hv,h⟩).2
   have hOnly : Only R x y := by
     intro z hz hzx
-    exact ⟨fun hzy => hzx (uniq z y (Finset.mem_of_mem_erase hz) hy hzy).1,
-      fun hyz => hc.ne (uniq y z hy (Finset.mem_of_mem_erase hz) hyz).1.symm⟩
+    have hz' := Finset.mem_of_mem_erase hz
+    exact ⟨fun h => hzx ((pair z y).mp ⟨hz',hy,h⟩).1,
+      fun h => hc.ne ((pair y z).mp ⟨hy,hz',h⟩).1.symm⟩
   obtain ⟨d, hd, hb, hn, ho⟩ := h.missing hx hy hc
   have hrd : Rigid (insert d R) := by
     apply hr.insert
@@ -1708,7 +1580,6 @@ def weight (s : Finset Edge) : ℕ := (flags s).card
 
 def total (l n : ℕ) : ℕ := ∑ s ∈ trees l n, weight s
 
-set_option maxHeartbeats 800000 in
 lemma class_count (K : Type) [Field K] (n : ℕ) :
     Finite (K0BasisClass K n) ∧ Nat.card (K0BasisClass K n) = total 0 n := by
   classical
@@ -1763,15 +1634,11 @@ lemma Mark.sub (h : Mark s x y d) (ht : t ⊆ s) (hx : x ∈ t)
 lemma Mark.to_left (hs : Tree l k s) (ht : Tree (k + 1) r t)
     (h : Mark (node l r s t) x y d) (ho : outer x y ∈ s) : Mark s x y d := by
   have hy : y.2 ≤ k := (hs.box _ ho).2.2
-  have hx : x.2 ≤ k := h.cross.2.2.le.trans hy
-  have hd : d.2 ≤ k := by
-    rcases h.kind with rfl | rfl
-    · exact hy
-    · exact hx
-  have hh {z} (hz : z ∈ node l r s t) (hk : z.2 ≤ k) : z ∈ s := by
-    rw [← (node_parts hs ht).1]
-    exact Finset.mem_filter.mpr ⟨hz, hk⟩
-  exact h.sub (fun _ hz => left_in _ _ _ hz) (hh h.left hx) ho (hh h.del hd)
+  have hx := h.cross.2.2.le.trans hy
+  have hh {z} (hz : z ∈ node l r s t) (hk : z.2 ≤ k) : z ∈ s :=
+    (node_parts hs ht).1 ▸ Finset.mem_filter.mpr ⟨hz,hk⟩
+  exact h.sub (fun _ hz => left_in _ _ _ hz) (hh h.left hx) ho
+    (hh h.del (by rcases h.kind with rfl | rfl; exact hy; exact hx))
 
 lemma Mark.to_right (hs : Tree l k s) (ht : Tree (k + 1) r t)
     (h : Mark (node l r s t) x y d) (ho : outer x y ∈ t) : Mark t x y d := by
@@ -1780,9 +1647,8 @@ lemma Mark.to_right (hs : Tree l k s) (ht : Tree (k + 1) r t)
     rcases h.kind with rfl | rfl
     · exact hx
     · exact hx.trans h.cross.1
-  have hh {z} (hz : z ∈ node l r s t) (hk : k < z.1) : z ∈ t := by
-    rw [← (node_parts hs ht).2]
-    exact Finset.mem_filter.mpr ⟨hz, hk⟩
+  have hh {z} (hz : z ∈ node l r s t) (hk : k < z.1) : z ∈ t :=
+    (node_parts hs ht).2 ▸ Finset.mem_filter.mpr ⟨hz,hk⟩
   exact h.sub (fun _ hz => right_in _ _ _ hz) (hh h.left hx) ho (hh h.del hd)
 
 lemma Mark.of_left (hs : Tree l k s) (ht : Tree (k + 1) r t)
@@ -1792,13 +1658,9 @@ lemma Mark.of_left (hs : Tree l k s) (ht : Tree (k + 1) r t)
   obtain ⟨h₁, h₂, h₃⟩ := h.cross.valid (hs.box _ h.cover)
   have hr := ht.le
   intro z hz he
-  rcases mem_node.mp hz with rfl | hz | hz
-  · simp only [Compatible, Cross]
-    omega
-  · exact h.only z hz he
-  · obtain ⟨hz₁, hz₂, _⟩ := ht.box z hz
-    unfold Compatible Cross
-    omega
+  have hb := ht.box z
+  have ha := h.only z
+  grind [mem_node, Inside, Compatible, Cross]
 
 lemma Mark.of_right (hs : Tree l k s) (ht : Tree (k + 1) r t)
     (h : Mark t x y d) : Mark (node l r s t) x y d := by
@@ -1807,13 +1669,9 @@ lemma Mark.of_right (hs : Tree l k s) (ht : Tree (k + 1) r t)
   obtain ⟨h₁, h₂, h₃⟩ := h.cross.valid (ht.box _ h.cover)
   have hl := hs.le
   intro z hz he
-  rcases mem_node.mp hz with rfl | hz | hz
-  · simp only [Compatible, Cross]
-    omega
-  · obtain ⟨_, hz₁, hz₂⟩ := hs.box z hz
-    unfold Compatible Cross
-    omega
-  · exact h.only z hz he
+  have hb := hs.box z
+  have ha := h.only z
+  grind [mem_node, Inside, Compatible, Cross]
 
 lemma flags_node (hs : Tree l k s) (ht : Tree (k + 1) r t) :
     flags (node l r s t) = flags s ∪ flags t ∪ rootFlags l r (node l r s t) := by
@@ -1870,18 +1728,14 @@ lemma root_left (hs : Tree l k s) (ht : Tree (k + 1) r t)
   have hl := hs.le
   have hr := ht.le
   have hxk : x.2 ≤ k := by
-    rcases mem_node.mp h.left with h' | h' | h'
-    · have : x.2 = r := congrArg Prod.snd h'
-      omega
-    · exact (hs.box _ h').2.2
-    · have := (ht.box _ h').1
-      omega
+    have a := hs.box x
+    have b := ht.box x
+    have := h.left
+    grind [mem_node,Inside]
   have hlk : l < k := by omega
   have hkx : k ≤ x.2 := by
-    by_contra! hlt
-    have hn : (l, k) ≠ x := fun hh => hlt.ne (congrArg Prod.snd hh.symm)
-    have hm := h.only (l, k) (left_in _ _ _ (hs.root hlk)) hn
-    exact hm.1 ⟨show l < y.1 by omega, show y.1 ≤ k by omega, show k < y.2 by omega⟩
+    have := h.only (l,k) (left_in _ _ _ (hs.root hlk))
+    grind [Compatible,Cross]
   exact ⟨Prod.ext hx (le_antisymm hxk hkx), hy, hlk⟩
 
 lemma root_empty (hs : Tree l l s) (ht : Tree (l + 1) r t) :
@@ -1924,16 +1778,10 @@ lemma root_only (hu : Tree l j u) (hv : Tree (j + 1) k v) (ht : Tree (k + 1) r t
   have hj := hv.le
   have hr := ht.le
   intro z hz hn
-  rcases mem_node.mp hz with rfl | hz | hz <;> simp only [Compatible, Cross]
-  · omega
-  · rcases mem_node.mp hz with he | hz | hz
-    · exact (hn he).elim
-    · obtain ⟨_, h₁, h₂⟩ := hu.box z hz
-      omega
-    · obtain ⟨h₁, h₂, h₃⟩ := hv.box z hz
-      omega
-  · obtain ⟨h₁, h₂, h₃⟩ := ht.box z hz
-    omega
+  have a := hu.box z
+  have b := hv.box z
+  have c := ht.box z
+  grind [mem_node,Inside,Compatible,Cross]
 
 lemma root_iff (hu : Tree l j u) (hv : Tree (j + 1) k v) (ht : Tree (k + 1) r t) :
     (x, y, d) ∈ rootFlags l r (node l r (node l k u v) t) ↔
@@ -1960,26 +1808,17 @@ lemma root_iff (hu : Tree l j u) (hv : Tree (j + 1) k v) (ht : Tree (k + 1) r t)
 
 lemma root_count (hu : Tree l j u) (hv : Tree (j + 1) k v) (ht : Tree (k + 1) r t) :
     (rootFlags l r (node l r (node l k u v) t)).card = if j + 1 < k then 2 else 1 := by
-  by_cases hp : j + 1 < k
-  · have he : rootFlags l r (node l r (node l k u v) t) =
-        {((l, k), (j + 1, r), (l, r)), ((l, k), (j + 1, r), (j + 1, k))} := by
-      ext p
-      obtain ⟨x, y, d⟩ := p
-      rw [root_iff hu hv ht, Finset.mem_insert, Finset.mem_singleton]
-      simp only [Prod.mk.injEq, hp, true_and]
-      tauto
-    rw [he, if_pos hp]
-    apply Finset.card_pair
-    intro h
-    have hh : l = j + 1 := congrArg (fun a : Flag => a.2.2.1) h
-    exact (Nat.lt_succ_of_le hu.le).ne hh
-  · have he : rootFlags l r (node l r (node l k u v) t) =
-        {((l, k), (j + 1, r), (l, r))} := by
-      ext p
-      obtain ⟨x, y, d⟩ := p
-      rw [root_iff hu hv ht, Finset.mem_singleton]
-      simp only [Prod.mk.injEq, hp, false_and, or_false]
-    rw [he, if_neg hp, Finset.card_singleton]
+  let a : Flag := ((l,k),(j+1,r),(l,r))
+  let b : Flag := ((l,k),(j+1,r),(j+1,k))
+  have he : rootFlags l r (node l r (node l k u v) t) =
+      if j+1<k then {a,b} else {a} := by
+    ext ⟨x,y,d⟩
+    split <;> rename_i h <;> simp [root_iff hu hv ht,a,b,h] <;> tauto
+  rw [he]
+  split
+  · apply Finset.card_pair
+    exact fun h => (Nat.lt_succ_of_le hu.le).ne (congrArg (fun p : Flag => p.2.2.1) h)
+  · rfl
 
 end RootExchange
 
@@ -2039,7 +1878,6 @@ lemma bonus_succ (l n : ℕ) :
     (fun i => catalan i * catalan (n - i)) n, he, if_neg (lt_irrefl n), Nat.sub_self, catalan_zero]
   ring
 
-set_option maxHeartbeats 600000 in
 lemma total_succ (l n : ℕ) :
     total l (n + 1) = ∑ i ∈ Finset.range (n + 1),
       ((total l i + bonusSum l i) * catalan (n - i) +
@@ -2064,23 +1902,6 @@ lemma total_succ (l n : ℕ) :
         ← Finset.mul_sum]
       ring
 
-lemma bonus_shift (l m n : ℕ) : bonusSum l n = bonusSum m n := by
-  cases n with
-  | zero => rw [bonus_zero, bonus_zero]
-  | succ n => exact Nat.add_right_cancel ((bonus_succ l n).trans (bonus_succ m n).symm)
-
-lemma total_shift (l m n : ℕ) : total l n = total m n := by
-  induction n using Nat.strong_induction_on generalizing l m with
-  | h n ih =>
-    cases n with
-    | zero => rw [total_zero, total_zero]
-    | succ n =>
-      rw [total_succ l n, total_succ m n]
-      apply Finset.sum_congr rfl
-      intro i hi
-      rw [ih i (Finset.mem_range.mp hi) l m, bonus_shift l m i,
-        ih (n - i) (by omega) (l + i + 1) (m + i + 1)]
-
 lemma convolution_swap (n : ℕ) (f : ℕ → ℕ → ℕ) :
     (∑ i ∈ Finset.range (n + 1), f (n - i) i) =
       ∑ i ∈ Finset.range (n + 1), f i (n - i) := by
@@ -2090,39 +1911,18 @@ lemma convolution_swap (n : ℕ) (f : ℕ → ℕ → ℕ) :
   have := Finset.mem_range.mp hi
   rw [Nat.add_sub_cancel, show n - (n - i) = i by omega]
 
-lemma total_recur (n : ℕ) :
-    total 0 (n + 1) =
-      ∑ i ∈ Finset.range (n + 1), (2 * total 0 i + bonusSum 0 i) * catalan (n - i) := by
-  have he : (∑ i ∈ Finset.range (n + 1), catalan i * total (0 + i + 1) (n - i)) =
-      ∑ i ∈ Finset.range (n + 1), total 0 i * catalan (n - i) := by
-    rw [← convolution_swap n (fun i j => total 0 i * catalan j)]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [total_shift (0 + i + 1) 0, mul_comm]
-  rw [total_succ, Finset.sum_add_distrib, he, ← Finset.sum_add_distrib]
-  exact Finset.sum_congr rfl fun i _ => by ring
-
 lemma catalan_moment (n : ℕ) :
     (∑ i ∈ Finset.range (n + 1), 2 * i * catalan i * catalan (n - i)) =
       n * catalan (n + 1) := by
   let f (i j : ℕ) := i * catalan i * catalan j
-  calc
-    _ = (∑ i ∈ Finset.range (n + 1), f i (n - i)) +
-        ∑ i ∈ Finset.range (n + 1), f i (n - i) := by
-      rw [← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun i _ => by unfold f; ring
-    _ = (∑ i ∈ Finset.range (n + 1), f i (n - i)) +
-        ∑ i ∈ Finset.range (n + 1), f (n - i) i :=
-      congrArg (fun z => (∑ i ∈ Finset.range (n + 1), f i (n - i)) + z)
-        (convolution_swap n f).symm
-    _ = _ := by
-      rw [← Finset.sum_add_distrib, catalan_range, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro i hi
-      have h := Finset.mem_range.mp hi
-      calc
-        _ = (i + (n - i)) * (catalan i * catalan (n - i)) := by unfold f; ring
-        _ = _ := by rw [show i + (n - i) = n by omega]
+  conv_lhs => arg 2; ext i; rw [show 2*i*catalan i*catalan (n-i) = f i (n-i)+f i (n-i) by unfold f; ring]
+  rw [Finset.sum_add_distrib]
+  nth_rw 1 [← convolution_swap n f]
+  rw [← Finset.sum_add_distrib,catalan_range,Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i hi => ?_
+  have e := Nat.sub_add_cancel (Nat.le_of_lt_succ (Finset.mem_range.mp hi))
+  unfold f
+  exact (show _ = (n-i+i)*(catalan i*catalan (n-i)) by ring).trans (by rw [e])
 
 def correction : ℕ → ℕ
   | 0 => 0
@@ -2133,41 +1933,34 @@ lemma correction_sum (n : ℕ) :
   cases n with
   | zero => simp [correction]
   | succ n =>
-    rw [Finset.sum_range_succ', show correction 0 = 0 from rfl, zero_mul, add_zero]
-    calc
-      _ = (∑ i ∈ Finset.range (n + 1), 2 * i * catalan i * catalan (n - i)) +
-          ∑ i ∈ Finset.range (n + 1), catalan i * catalan (n - i) := by
-        rw [← Finset.sum_add_distrib]
-        apply Finset.sum_congr rfl
-        intro i _
-        rw [correction, show n.succ - (i + 1) = n - i by omega]
-        ring
-      _ = _ := by
-        rw [catalan_moment, ← catalan_range]
-        ring
+    rw [Finset.sum_range_succ']
+    simp only [correction,zero_mul,add_zero,Nat.succ_sub_succ_eq_sub,add_mul,one_mul,
+      Finset.sum_add_distrib,catalan_moment,← catalan_range]
 
-lemma total_closed (n : ℕ) :
-    total 0 (n + 1) + n * catalan n = n * catalan (n + 1) := by
-  induction n using Nat.strong_induction_on with
+lemma total_closed (n : ℕ) (l : ℕ := 0) :
+    total l (n + 1) + n * catalan n = n * catalan (n + 1) := by
+  induction n using Nat.strong_induction_on generalizing l with
   | h n ih =>
-    rw [total_recur, ← correction_sum n, ← Finset.sum_add_distrib, ← catalan_moment]
-    apply Finset.sum_congr rfl
-    intro i hi
-    have hi' := Finset.mem_range.mp hi
-    rw [← add_mul]
-    apply congrArg (· * catalan (n - i))
+    have swap : (∑ i ∈ Finset.range (n + 1), catalan i * total (l+i+1) (n-i)) =
+        ∑ i ∈ Finset.range (n + 1), total l i * catalan (n-i) := by
+      rw [← convolution_swap n (fun i j => total l i * catalan j)]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [mul_comm]
+      congr 1
+      cases h : n-i with
+      | zero => rw [total_zero,total_zero]
+      | succ j => exact Nat.add_right_cancel ((ih j (by omega) _).trans (ih j (by omega) _).symm)
+    rw [total_succ,Finset.sum_add_distrib,swap,← correction_sum,← Finset.sum_add_distrib,
+      ← Finset.sum_add_distrib,← catalan_moment]
+    refine Finset.sum_congr rfl fun i hi => ?_
+    rw [← add_mul,← add_mul]
+    apply congrArg (· * catalan (n-i))
     cases i with
-    | zero => simp [total_zero, bonus_zero, correction]
+    | zero => simp [total_zero,bonus_zero,correction]
     | succ i =>
+      have := Finset.mem_range.mp hi
       rw [correction]
-      have ha := ih i (by omega)
-      have hb := bonus_succ 0 i
-      change 2 * total 0 (i + 1) + bonusSum 0 (i + 1) + (2 * i + 1) * catalan i =
-        2 * (i + 1) * catalan (i + 1)
-      calc
-        _ = 2 * (total 0 (i + 1) + i * catalan i) + (bonusSum 0 (i + 1) + catalan i) := by
-          ring
-        _ = _ := by rw [ha, hb]; ring
+      linarith only [ih i (by omega) l,bonus_succ l i]
 
 lemma catalan_step (n : ℕ) :
     (n + 2) * catalan (n + 1) = 2 * (2 * n + 1) * catalan n := by
@@ -2190,12 +1983,7 @@ lemma catalan_middle (n : ℕ) :
       rw [Nat.choose_mul_succ_eq, show 2 * n + 1 - n = n + 1 by omega, mul_comm]
 
 lemma total_scaled (n : ℕ) : (n + 2) * total 0 (n + 1) = 3 * n * n * catalan n := by
-  suffices h : (n + 2) * total 0 (n + 1) + (n + 2) * (n * catalan n) =
-      3 * n * n * catalan n + (n + 2) * (n * catalan n) from Nat.add_right_cancel h
-  rw [← mul_add, total_closed]
-  calc
-    _ = n * ((n + 2) * catalan (n + 1)) := by ring
-    _ = _ := by rw [catalan_step]; ring
+  linarith only [congrArg ((n+2)*·) (total_closed n 0),congrArg (n*·) (catalan_step n)]
 
 lemma total_binomial (n : ℕ) :
     (2 * n + 1) * total 0 (n + 1) = 3 * n * Nat.choose (2 * n + 1) (n - 1) := by

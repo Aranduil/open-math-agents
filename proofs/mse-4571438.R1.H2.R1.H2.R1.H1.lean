@@ -1,75 +1,56 @@
 import OMAReductions.R_mse_4571438_R1_H2_R1_H2_R1
 
-private abbrev P (n : ℕ) : Prop := 2 ≤ n ∧ n.minFac = n
-private theorem ok (n : ℕ) (h : P n) : Nat.Prime n := Nat.prime_def_minFac.mpr h
+-- Step mse-4571438.R1.H2.R1.H2.R1.H1: hypothesis H1 of reduction mse-4571438.R1.H2.R1.H2.R1
+-- H1 := ∀ q : ℕ, 30150 < q → q ≤ 30450 → q.Prime → ∃ p₁ p₂ : ℕ, p₁.Prime ∧ p₁ ≠ 2 ∧ p₂.Prime ∧ p₂ ≠ 2 ∧ q = 3 * (p₁ - 1) + p₂
+namespace OMA.mse4571438x47
+/-- `n` is below `(K + 1) ^ 2` and coprime to `K !`. -/
+def g (K n : ℕ) : Bool :=
+  Nat.blt n ((K + 1) ^ 2) && Nat.beq (n.gcd K.factorial) 1
+lemma G {K n : ℕ} (h1 : 1 < n) (h : g K n = true) : n.Prime := by
+  simp only [g, Bool.and_eq_true, Nat.blt_eq] at h
+  refine Nat.prime_def_le_sqrt.2 ⟨h1, fun m a b d => ?_⟩
+  have hb := Nat.le_sqrt.1 b
+  have h3 := Nat.dvd_gcd d (Nat.dvd_factorial (by omega) (by nlinarith [h.1] : m ≤ K))
+  rw [Nat.eq_of_beq_eq_true h.2, Nat.dvd_one] at h3
+  omega
+/-- A sound primality test; it finds the primes below 390625. -/
+def pb (n : ℕ) : Bool :=
+  Nat.blt 1 n && (g 624 n || g 24 n || g 4 n || g 1 n)
+lemma L {n : ℕ} (h : pb n = true) : n.Prime := by
+  simp only [pb, Bool.and_eq_true, Bool.or_eq_true, Nat.blt_eq] at h
+  obtain ⟨h1, h⟩ := h
+  rcases h with ((h | h) | h) | h <;> exact G h1 h
+/-- A sound compositeness test: `n < 2`, or a divisor `d` with `1 < d < n`. -/
+def cmp (n : ℕ) : Bool :=
+  Nat.blt n 2 || (List.range 176).any fun d => Nat.blt 1 d && Nat.blt d n && Nat.beq (n % d) 0
+lemma CP {n : ℕ} (h : cmp n = true) (hn : n.Prime) : False := by
+  simp only [cmp, Bool.or_eq_true, List.any_eq_true, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at h
+  rcases h with h | ⟨d, -, ⟨h1, h2⟩, h3⟩
+  · have := hn.two_le
+    omega
+  · rcases (Nat.dvd_prime hn).1 (Nat.dvd_of_mod_eq_zero h3) with e | e <;> omega
+/-- Row test: a bounded search for the witness. -/
+def r (q : ℕ) : Bool :=
+  cmp q || (List.range 29).any fun d =>
+    pb (d + 3) && ((d + 3)) != (2) && pb (q - 3 * (d + 2)) && ((q - 3 * (d + 2))) != (2) && Nat.beq (q) (3 * ((d + 3) - 1) + (q - 3 * (d + 2)))
 
--- The least significant 16 bits encode the first witness.
--- Lean checks primality and the required relations at every applicable index.
-private abbrev fits (n u : ℕ) : Prop :=
-  let p := u % 65536
-  let q := n - 3*(p-1)
-  P n → P p ∧ p ≠ 2 ∧ P q ∧ q ≠ 2 ∧ n = 3 * (p-1) + q
+lemma T0 : ((List.range 300).all fun k => r (30151 + k)) = true := by
+  decide +kernel
+lemma T (n : ℕ) (h1 : 30151 ≤ n) (h2 : n < 30451) : r n = true := by
+  have key : ∀ a c : ℕ, ((List.range c).all fun k => r (a + k)) = true → a ≤ n → n < a + c →
+      r n = true := by
+    intro a c h ha hc
+    have := List.all_eq_true.1 h (n - a) (List.mem_range.2 (by omega))
+    rwa [show a + (n - a) = n by omega] at this
+  exact key _ _ T0 (by omega) (by omega)
 
-private def Covered (j : ℕ) : Prop :=
-  ∃ row : ℕ, ∀ i : Fin 25, fits (30151+25*j+i.val) (row >>> (16*i.val))
+end OMA.mse4571438x47
 
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block0 : Covered 0 := ⟨0x000000000000000000000000000b000000000000000000000000000000110000000000000000000000000000000000000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block1 : Covered 1 := ⟨0x000000000000000d000000000000000000000000000000000000000300000000000000000000000500000000000000000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block2 : Covered 2 := ⟨0x00000000000500000000000000000000000000000000000000000000000b0000000000000000000000000000000300000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block3 : Covered 3 := ⟨0x0000000000000000000000000000000000000007000000000000000000000000000000000000000000000000000000000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block4 : Covered 4 := ⟨0x0000000000000000000500000017000000000000000000000000000000000000000300000000000000000000000500000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block5 : Covered 5 := ⟨0x0000000000000000000000000000001f00000000000000000000000000000000000000000000000000000000000000000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block6 : Covered 6 := ⟨0x00000000000b000000000000000300000000000000000000000300000000000000000000000d000000000000000000000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block7 : Covered 7 := ⟨0x0000000000000003000000000000000000000007000000000000000000000000000000000000000000000000000000000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block8 : Covered 8 := ⟨0x0000000000000000000000000000000000110000000000000000000000000000000000000000000000000000000000000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block9 : Covered 9 := ⟨0x000000000000000000000000000000000000001d000000110000000000000000000000000000000000000000000000000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block10 : Covered 10 := ⟨0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000500000000, by decide +kernel⟩
-set_option maxRecDepth 8000 in
-set_option maxHeartbeats 4000000 in
-private theorem block11 : Covered 11 := ⟨0x0000000700000000000000000000000000000000000000000000000000000000000000000000001d000000000000000d0000, by decide +kernel⟩
-
-private theorem cover (k : ℕ) (hk : k < 12) : Covered k := by
-  interval_cases k
-  · exact block0
-  · exact block1
-  · exact block2
-  · exact block3
-  · exact block4
-  · exact block5
-  · exact block6
-  · exact block7
-  · exact block8
-  · exact block9
-  · exact block10
-  · exact block11
-
+open OMA.mse4571438x47 in
 theorem OMA.solution : OMA.R_mse_4571438_R1_H2_R1_H2_R1.H1 := by
-  intro n hl hu hp
-  obtain ⟨r,f⟩ := cover ((n-30151)/25) (by omega)
-  have h := f ⟨(n-30151)%25,by omega⟩
-  dsimp only at h
-  rw [show 30151+25*((n-30151)/25)+(n-30151)%25 = n by omega] at h
-  obtain ⟨ha,hb,hc,hd,he⟩ := h (Nat.prime_def_minFac.mp hp)
-  exact ⟨_,_,ok _ ha,hb,ok _ hc,hd,he⟩
+  intro q h1 h2 h3
+  have hr := T q (by omega) (by omega)
+  simp only [r, List.any_eq_true, Bool.and_eq_true, Nat.beq_eq, bne_iff_ne, ne_eq, Bool.or_eq_true] at hr
+  rcases hr with h | ⟨d, -, ⟨⟨⟨⟨c0, c1⟩, c2⟩, c3⟩, c4⟩⟩
+  · exact (CP h h3).elim
+  · exact ⟨d + 3, q - 3 * (d + 2), L c0, c1, L c2, c3, c4⟩

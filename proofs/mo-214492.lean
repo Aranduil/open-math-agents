@@ -79,12 +79,6 @@ def assocRow (i : ℕ) : Bool := all14 fun j => all14 fun k => all14 fun l =>
 theorem c_assoc (i : Fin 14) : assocRow i.val = true := by
   fin_cases i <;> decide +kernel
 
-theorem c_unit : all14 (fun i => all14 fun k =>
-    decide (Nn 0 i k = if i = k then 1 else 0)) = true := by decide +kernel
-
-theorem c_dual : all14 (fun i => all14 fun j =>
-    decide (Nn i j 0 = if i = j then 1 else 0)) = true := by decide +kernel
-
 theorem c_t : all14 (fun i => all14 fun j => all14 fun k =>
     decide (Nn (tn i) (tn j) (tn k) = Nn i j k)) = true := by decide +kernel
 
@@ -106,19 +100,11 @@ theorem based : IsCommBasedRing N (0 : Fin 14) id where
     have h1 := sum_eq (fun m => Nn i.val j.val m * Nn m k.val l.val)
     have h2 := sum_eq (fun m => Nn j.val k.val m * Nn i.val m l.val)
     simp only [N]
-    exact h1.trans (h.trans h2.symm)
-  unit := by
-    intro i k
-    have h := of_decide_eq_true (all14_spec (all14_spec c_unit i) k)
-    simp only [Fin.ext_iff]
-    exact h
+    omega
+  unit := by decide
   bar_bar := fun _ => rfl
   bar_mul := fun i j k => N_comm i j k
-  dual := by
-    intro i j
-    have h := of_decide_eq_true (all14_spec (all14_spec c_dual i) j)
-    simp only [id, Fin.ext_iff]
-    exact h
+  dual := by decide
 
 theorem tinv : IsBasisInvolution N t := by
   refine ⟨t_t, ?_⟩
@@ -177,16 +163,13 @@ theorem two (a b k m : Fin 14) (h1 : N b 0 m ≠ 0) (h2 : N a m k ≠ 0) :
   rw [Finset.sum_eq_zero_iff] at h
   have h3 := h m (Finset.mem_univ m)
   rcases Nat.mul_eq_zero.mp h3 with h4 | h4
-  · rw [Finset.sum_eq_zero_iff] at h4
-    have h5 := h4 0 (Finset.mem_univ _)
-    rw [if_pos rfl, one_mul] at h5
-    exact h1 h5
+  · simp_all
   · exact h2 h4
 
 theorem hyp : Rel N 0 (t 12) (id 12) := by
   refine Relation.EqvGen.rel _ _ ⟨[8, 10], ?_, ?_⟩
-  · exact two 8 10 _ 10 (by decide +kernel) (by decide +kernel)
-  · exact two 8 10 _ 10 (by decide +kernel) (by decide +kernel)
+  · tauto
+  · tauto
 
 end OMA.P_mo_214492
 

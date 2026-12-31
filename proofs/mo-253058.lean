@@ -13,12 +13,11 @@ theorem OMA.solution : type_of% @OMA.S_mo_253058.main := by
     have ha : a ∈ H := subset_closure (by simp)
     have hb : b ∈ H := subset_closure (by simp)
     have h2 : ((1 : Perm (Fin 5)), Multiplicative.ofAdd (2 : ZMod 30)) ∈ H := by
-      have : a ^ 2 = (1, Multiplicative.ofAdd 2) := by
-        rw [pow_two]; exact Prod.ext (swap_mul_self _ _) rfl
+      have : a ^ 2 = (1, Multiplicative.ofAdd 2) := by decide
       exact this ▸ pow_mem ha 2
     have h15 : ((1 : Perm (Fin 5)), Multiplicative.ofAdd (15 : ZMod 30)) ∈ H := by
       have hc : c ^ 5 = 1 := by decide
-      have : b ^ 5 = (1, Multiplicative.ofAdd 15) := by rw [show b = (c, Multiplicative.ofAdd 15) from rfl, Prod.pow_mk, hc]; rfl
+      have : b ^ 5 = (1, Multiplicative.ofAdd 15) := by aesop
       exact this ▸ pow_mem hb 5
     have h1 : ((1 : Perm (Fin 5)), Multiplicative.ofAdd (1 : ZMod 30)) ∈ H := by
       have : ((1 : Perm (Fin 5)), Multiplicative.ofAdd (15 : ZMod 30)) *
@@ -26,8 +25,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_253058.main := by
           ((1 : Perm (Fin 5)), Multiplicative.ofAdd (1 : ZMod 30)) := rfl
       exact this ▸ mul_mem h15 (inv_mem (pow_mem h2 7))
     have hz (z : Multiplicative (ZMod 30)) : ((1 : Perm (Fin 5)), z) ∈ H := by
-      have : ((1 : Perm (Fin 5)), Multiplicative.ofAdd (1 : ZMod 30)) ^ (Multiplicative.toAdd z).val = (1, z) := by
-        rw [Prod.pow_mk, one_pow, ← ofAdd_nsmul, nsmul_eq_mul, mul_one, ZMod.natCast_zmod_val]; rfl
+      have : ((1 : Perm (Fin 5)), Multiplicative.ofAdd (1 : ZMod 30)) ^ (Multiplicative.toAdd z).val = (1, z) := by aesop
       exact this ▸ pow_mem h1 _
     have hK : closure ({c, t} : Set (Perm (Fin 5))) ≤ H.comap (MonoidHom.inl (Perm (Fin 5)) (Multiplicative (ZMod 30))) := by
       rw [Subgroup.closure_le]

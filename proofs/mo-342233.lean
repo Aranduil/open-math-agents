@@ -39,8 +39,7 @@ instance : Field F4 where
   nnqsmul_def := fun _ _ => rfl
   qsmul_def := fun _ _ => rfl
 
-theorem two_eq : (2 : F4) = 0 := by
-  rw [← one_add_one_eq_two]; decide
+theorem two_eq : (2 : F4) = 0 := by rfl
 
 instance : CharP F4 2 := CharTwo.of_one_ne_zero_of_two_eq_zero (by decide) two_eq
 
@@ -55,8 +54,6 @@ def w (a : F4) : ℤ := ((Finset.univ.filter (fun i : Fin 8 => eFun a i ≠ 0)).
 noncomputable def e : F4 →ₗ[ZMod 2] (Fin 8 → ZMod 2) :=
   AddMonoidHom.toZModLinearMap 2
     { toFun := eFun, map_zero' := by decide, map_add' := by decide }
-
-theorem e_apply (a : F4) : e a = eFun a := rfl
 
 theorem w_val : ∀ a : F4, w a = if a = 0 then 0 else if a = 1 then 4 else 6 := by decide
 
@@ -77,18 +74,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_342233.main := by
       (∀ x : F4, w x = ((Finset.univ.filter (fun i : Fin m => e x i ≠ 0)).card : ℤ)) ∧
       (∀ x y : F4, (∑ i : Fin m, e x i * e y i) = 0) := by
     refine ⟨8, e, ?_, fun x => rfl, ?_⟩
-    · have : Function.Injective eFun := by decide
-      exact this
+    · decide
     · have : ∀ x y : F4, (∑ i : Fin 8, eFun x i * eFun y i) = 0 := by decide
       exact this
   have hII : ∀ (σ : F4 ≃+* F4) (x : F4), w (σ x) = w x := by
     intro σ x
     rw [w_val, w_val]
     have h0 : σ x = 0 ↔ x = 0 := by simp
-    have h1 : σ x = 1 ↔ x = 1 := by
-      constructor
-      · intro hx; apply σ.injective; rw [hx, map_one]
-      · intro hx; rw [hx, map_one]
+    have h1 : σ x = 1 ↔ x = 1 := by simp
     simp only [h0, h1]
   obtain ⟨b, -, hb⟩ := h 2 (by norm_num) F4 fr w hI hII
   have key : ∀ y : F4, w y = w 1 → y = 1 := by decide

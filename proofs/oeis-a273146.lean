@@ -294,28 +294,16 @@ private theorem generating :
     (PowerSeries.mk (fun n => (a n : ℚ))) *
       ((1 - X) ^ 4 * (1 + X) ^ 3 * (1 + X ^ 2) : PowerSeries ℚ) =
       1 + 8 * X + 18 * X ^ 2 + 25 * X ^ 3 + 17 * X ^ 4 + 22 * X ^ 5 + 4 * X ^ 6 + X ^ 7 := by
-  have hden : ((1 - X)^4 * (1 + X)^3 * (1 + X^2) : PowerSeries ℚ) =
-      1-X^1-2*X^2+2*X^3+2*X^6-2*X^7-X^8+X^9 := by ring
-  have hnume : (1 + 8 * X + 18 * X ^ 2 + 25 * X ^ 3 + 17 * X ^ 4 +
-      22 * X ^ 5 + 4 * X ^ 6 + X ^ 7 : PowerSeries ℚ) =
-      1 + (8 : ℕ) • X^1 + (18 : ℕ) • X^2 + (25 : ℕ) • X^3 +
-      (17 : ℕ) • X^4 + (22 : ℕ) • X^5 + (4 : ℕ) • X^6 + X^7 := by
-    simp [nsmul_eq_mul]
-  rw [hden,hnume]
+  ring_nf
   ext n
-  simp only [two_mul, mul_add, mul_sub, mul_one, map_add, map_sub, map_nsmul, coeff_mk,
-    coeff_mul_X_pow', coeff_one, coeff_X_pow]
-  by_cases hn : 9 ≤ n
-  · have hrec := recurrence n hn
-    have hr : (a n : ℚ) = a (n-1) + 2*a (n-2) - 2*a (n-3) -
-        2*a (n-6) + 2*a (n-7) + a (n-8) - a (n-9) := by exact_mod_cast hrec
-    simp [show n ≠ 0 by omega, show n ≠ 1 by omega, show n ≠ 2 by omega,
-      show n ≠ 3 by omega, show n ≠ 4 by omega, show n ≠ 5 by omega,
-      show n ≠ 6 by omega, show n ≠ 7 by omega, show 1 ≤ n by omega,
-      show 2 ≤ n by omega, show 3 ≤ n by omega, show 6 ≤ n by omega,
-      show 7 ≤ n by omega, show 8 ≤ n by omega, hn]
-    linarith only [hr]
-  · interval_cases n <;> norm_num [initial]
+  by_cases h : n < 9
+  · interval_cases n <;>
+      simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow'] <;> norm_num [initial]
+  obtain ⟨k,rfl⟩ : ∃ k, n = k+9 := ⟨n-9,by omega⟩
+  simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow']
+  have hr := congrArg (Int.cast : ℤ → ℚ) (recurrence (k+9) (by omega))
+  push_cast at hr
+  linear_combination hr
 
 end Rule597
 

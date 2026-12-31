@@ -22,41 +22,25 @@ lemma sum_piFinset_cons {α M : Type*} [DecidableEq α] [AddCommMonoid M] (s : F
     ∑ x ∈ (Fintype.piFinset fun _ : Fin (L + 1) => s).filter P, F x =
       ∑ v ∈ s, ∑ y ∈ (Fintype.piFinset fun _ : Fin L => s).filter (fun y => P (Fin.cons v y)),
         F (Fin.cons v y) := by
-  rw [← Finset.sum_fiberwise_of_maps_to (g := fun x : Fin (L + 1) → α => x 0) (t := s)
-    (fun x hx => by
-      simp only [Finset.mem_filter, Fintype.mem_piFinset] at hx
-      exact hx.1 0)]
-  refine Finset.sum_congr rfl (fun v hv => ?_)
+  simp_rw [Finset.sum_filter]
+  rw [← Finset.sum_product']
   symm
-  apply Finset.sum_nbij' (fun y => (Fin.cons v y : Fin (L + 1) → α)) (fun x => Fin.tail x)
-  · intro y hy
-    simp only [Finset.mem_filter, Fintype.mem_piFinset] at hy ⊢
-    refine ⟨⟨fun i => ?_, hy.2⟩, by simp⟩
-    refine Fin.cases ?_ (fun j => ?_) i
-    · simpa using hv
-    · simpa using hy.1 j
-  · intro x hx
-    simp only [Finset.mem_filter, Fintype.mem_piFinset] at hx ⊢
-    obtain ⟨⟨hmem, hp⟩, h0⟩ := hx
-    refine ⟨fun i => hmem i.succ, ?_⟩
-    rw [← h0, Fin.cons_self_tail]
-    exact hp
-  · intro y _
-    simp
-  · intro x hx
-    simp only [Finset.mem_filter] at hx
-    show Fin.cons v (Fin.tail x) = x
-    rw [← hx.2, Fin.cons_self_tail]
-  · intro y _
-    rfl
+  apply Finset.sum_nbij' (fun p : α × (Fin L → α) => (Fin.cons p.1 p.2 : Fin (L+1) → α))
+    (fun x => (x 0,Fin.tail x))
+  · rintro ⟨a,f⟩ h
+    simpa [Fin.forall_fin_succ] using h
+  · intro x h
+    simp only [Fintype.mem_piFinset] at h
+    exact Finset.mem_product.mpr ⟨h 0,Fintype.mem_piFinset.mpr (fun i => h i.succ)⟩
+  · rintro ⟨a,f⟩ h; simp
+  · intro x _; simp
+  · intro p _; rfl
 
 lemma chain_cons' {α : Type*} (R : α → α → Prop) {L : ℕ} (v : α) (y : Fin (L + 1) → α) :
     (∀ i : Fin (L + 1), R ((Fin.cons v y : Fin (L + 2) → α) i.castSucc)
       ((Fin.cons v y : Fin (L + 2) → α) i.succ)) ↔
       R v (y 0) ∧ ∀ i : Fin L, R (y i.castSucc) (y i.succ) := by
-  rw [Fin.forall_fin_succ]
-  simp only [Fin.castSucc_zero, Fin.cons_zero, Fin.succ_zero_eq_one, Fin.cons_one,
-    Fin.castSucc_succ, Fin.cons_succ]
+  simp [Fin.forall_fin_succ]
 
 lemma prod_cons {α M : Type*} [CommMonoid M] (f : α → M) {L : ℕ} (v : α) (y : Fin L → α) :
     ∏ i, f ((Fin.cons v y : Fin (L + 1) → α) i) = f v * ∏ i, f (y i) := by
@@ -70,11 +54,6 @@ lemma wsum_from {α M : Type*} [DecidableEq α] [CommSemiring M] (s : Finset α)
         ((Fin.cons v y : Fin (L + 1) → α) i.succ)), ∏ i, f (y i) = wch s R f L v
   | 0, v => by
     rw [wch]
-    have hu : (Fintype.piFinset fun _ : Fin 0 => s) = {Fin.elim0} := by
-      ext g
-      simp only [Fintype.mem_piFinset, Finset.mem_singleton]
-      exact ⟨fun _ => funext fun i => i.elim0, fun _ i => i.elim0⟩
-    rw [hu, Finset.filter_singleton]
     simp
   | L + 1, v => by
     conv_rhs => rw [wch, Finset.sum_filter]
@@ -83,17 +62,8 @@ lemma wsum_from {α M : Type*} [DecidableEq α] [CommSemiring M] (s : Finset α)
     rw [Finset.filter_congr (fun z _ => chain_cons' R v (Fin.cons w z))]
     simp only [Fin.cons_zero]
     rw [Finset.sum_congr rfl (fun z _ => prod_cons f w z)]
-    by_cases hw : R v w
-    · rw [if_pos hw, ← wsum_from s R f L w, Finset.mul_sum]
-      refine Finset.sum_congr ?_ (fun z _ => rfl)
-      ext z
-      simp only [Finset.mem_filter, hw, true_and]
-    · rw [if_neg hw]
-      exact Finset.sum_eq_zero (fun z hz => by
-        simp only [Finset.mem_filter] at hz
-        exact absurd hz.2.1 hw)
+    by_cases hw : R v w <;> simp [hw,← wsum_from s R f L w,Finset.mul_sum]
 
-/-- Weighted arrays with R between consecutive entries, through wch. -/
 theorem wsum_chain {α M : Type*} [DecidableEq α] [CommSemiring M] (s : Finset α)
     (R : α → α → Prop) [DecidableRel R] (f : α → M) (L : ℕ) :
     ∑ x ∈ (Fintype.piFinset fun _ : Fin (L + 1) => s).filter
@@ -199,13 +169,7 @@ lemma sum_shift_Icc (n : ℕ) :
     ∑ u ∈ Finset.Icc (-(n : ℤ)) n, (X : ℤ⟦X⟧) ^ (u + n).toNat = Pn (2 * n + 1) := by
   rw [Pn]
   apply Finset.sum_nbij' (fun u : ℤ => (u + n).toNat) (fun j : ℕ => (j : ℤ) - n)
-  · grind
-  · grind
-  · grind
-  · intro j _
-    simp
-  · intro u _
-    rfl
+  all_goals intros; simp_all <;> omega
 
 lemma pair_pow (n : ℕ) (u : ℤ) (hu : u ∈ Finset.Icc (-(n : ℤ)) n) :
     (X : ℤ⟦X⟧) ^ (u + n).toNat * X ^ (-u + n).toNat = X ^ (2 * n) := by
@@ -224,9 +188,18 @@ lemma wch_ns (n : ℕ) : ∀ (L : ℕ) (v : ℤ), v ∈ Finset.Icc (-(n : ℤ)) 
     set S := Pn (2 * n + 1)
     set Y : ℤ⟦X⟧ := X ^ (2 * n)
     set m : ℤ⟦X⟧ := ((2 * n + 1 : ℕ) : ℤ⟦X⟧)
-    have hmem : -v ∈ Finset.Icc (-(n : ℤ)) n := by grind
+    have hmem : -v ∈ Finset.Icc (-(n : ℤ)) n := by
+      simp only [Finset.mem_Icc] at hv ⊢
+      omega
     have hfilter : (Finset.Icc (-(n : ℤ)) n).filter (fun u => v + u ≠ 0) =
-        (Finset.Icc (-(n : ℤ)) n).erase (-v) := by grind
+        (Finset.Icc (-(n : ℤ)) n).erase (-v) := by
+      ext u
+      simp only [Finset.mem_filter, Finset.mem_erase]
+      constructor
+      · rintro ⟨h1, h2⟩
+        exact ⟨fun h => h2 (by omega), h1⟩
+      · rintro ⟨h1, h2⟩
+        exact ⟨h2, fun h => h1 (by omega)⟩
     rw [wch, hfilter, Finset.sum_erase_eq_sub hmem]
     rw [Finset.sum_congr rfl (fun u hu => by rw [wch_ns n L u hu]), wch_ns n L (-v) hmem]
     have hS : ∑ u ∈ Finset.Icc (-(n : ℤ)) n, (X : ℤ⟦X⟧) ^ (u + n).toNat = S := sum_shift_Icc n
@@ -275,7 +248,7 @@ theorem count_ns (K n : ℕ) :
   rw [← Finset.sum_mul, sum_shift_Icc, h2]
   ring
 
-lemma coeff_ns_mono (a b K n : ℕ) (h : a + 2 * b = K := by norm_num) :
+lemma coeff_ns_mono (a b K n : ℕ) (h : a + 2 * b = K) :
     coeff (K * n) (Pn (2 * n + 1) ^ a * (X ^ (2 * n)) ^ b) = coeff (a * n) (Pn (2 * n + 1) ^ a) := by
   rw [← pow_mul, mul_comm (Pn (2 * n + 1) ^ a), coeff_X_pow_mul', if_pos (by rw [← h]; nlinarith)]
   rw [show K * n - 2 * n * b = a * n by
@@ -294,13 +267,15 @@ lemma coeff_natCast_pow_mul (k N j : ℕ) (F : ℤ⟦X⟧) :
   rw [← map_natCast (C (R := ℤ)) N, ← map_pow, coeff_C_mul]
 
 /-- The zero-sum a-tuples in -n..n, by inclusion-exclusion. -/
-lemma Nz_closed (a n : ℕ) (hn : 1 ≤ n) (ha : 1 ≤ a := by norm_num) :
+lemma Nz_closed (a n : ℕ) (ha : 1 ≤ a) (hn : 1 ≤ n) :
     ((coeff (a * n) (Pn (2 * n + 1) ^ a) : ℤ) : ℚ) = ∑ t ∈ Finset.range ((a + 1) / 2),
       (-1) ^ t * (a.choose t : ℚ) * (((a - 2 * t) * n + (a - 1 - t)).choose (a - 1) : ℚ) := by
   obtain ⟨d, rfl⟩ : ∃ d, a = d + 1 := ⟨a - 1, by omega⟩
   rw [coeff_Pn_pow d (2 * n + 1) _]
   have hsplit : Finset.range (d + 1 + 1) =
-      Finset.range ((d + 1 + 1) / 2) ∪ Finset.Ico ((d + 1 + 1) / 2) (d + 1 + 1) := by grind
+      Finset.range ((d + 1 + 1) / 2) ∪ Finset.Ico ((d + 1 + 1) / 2) (d + 1 + 1) := by
+    rw [Finset.range_eq_Ico, Finset.range_eq_Ico,
+      Finset.Ico_union_Ico_eq_Ico (Nat.zero_le _) (by omega)]
   have hdisj : Disjoint (Finset.range ((d + 1 + 1) / 2)) (Finset.Ico ((d + 1 + 1) / 2) (d + 1 + 1)) := by
     rw [Finset.range_eq_Ico]
     exact Finset.Ico_disjoint_Ico_consecutive 0 _ _
@@ -317,7 +292,8 @@ lemma Nz_closed (a n : ℕ) (hn : 1 ≤ n) (ha : 1 ≤ a := by norm_num) :
   have e2 : 2 * t * n ≤ (d + 1) * n := Nat.mul_le_mul_right n (by omega)
   have e3 : t * (2 * n + 1) = 2 * t * n + t := by ring
   by_cases h : t * (2 * n + 1) ≤ (d + 1) * n
-  · grind
+  · rw [if_pos h, show d + ((d + 1) * n - t * (2 * n + 1)) = (d + 1 - 2 * t) * n + (d + 1 - 1 - t) by
+      omega, show d + 1 - 1 = d by omega]
   · have hz : ((d + 1 - 2 * t) * n + (d - t)).choose d = 0 :=
       Nat.choose_eq_zero_of_lt (by omega)
     rw [if_neg h, hz]
@@ -354,135 +330,45 @@ lemma pattern {M : Type*} [CommRing M] (S Y m : M) : alf S Y m 7 * S
   simp only [alf, bet]
   ring
 
-lemma N_2 (n : ℕ) (hn : 1 ≤ n) :
-    ((coeff (2 * n) (Pn (2 * n + 1) ^ 2) : ℤ) : ℚ) = 2 * (n : ℚ) + 1 := by
-  rw [Nz_closed 2 n hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma N_4 (n : ℕ) (hn : 1 ≤ n) :
-    ((coeff (4 * n) (Pn (2 * n + 1) ^ 4) : ℤ) : ℚ) = 16 / 3 * (n : ℚ) ^ 3 + 8 * (n : ℚ) ^ 2
-      + 14 / 3 * (n : ℚ) + 1 := by
-  rw [Nz_closed 4 n hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma N_6 (n : ℕ) (hn : 1 ≤ n) :
-    ((coeff (6 * n) (Pn (2 * n + 1) ^ 6) : ℤ) : ℚ) = 88 / 5 * (n : ℚ) ^ 5 + 44 * (n : ℚ) ^ 4
-      + 46 * (n : ℚ) ^ 3 + 25 * (n : ℚ) ^ 2 + 37 / 5 * (n : ℚ) + 1 := by
-  rw [Nz_closed 6 n hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-lemma N_8 (n : ℕ) (hn : 1 ≤ n) :
-    ((coeff (8 * n) (Pn (2 * n + 1) ^ 8) : ℤ) : ℚ) = 19328 / 315 * (n : ℚ) ^ 7
-      + 9664 / 45 * (n : ℚ) ^ 6 + 14816 / 45 * (n : ℚ) ^ 5 + 2576 / 9 * (n : ℚ) ^ 4
-      + 6896 / 45 * (n : ℚ) ^ 3 + 2296 / 45 * (n : ℚ) ^ 2 + 1066 / 105 * (n : ℚ) + 1 := by
-  rw [Nz_closed 8 n hn]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, choose_div,
-    Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
-  push_cast
-  ring
-
-/-- Hardin's polynomial, for n ≥ 1. -/
-theorem poly (n : ℕ) (hn : 1 ≤ n := by omega) : (a n : ℚ) = 19328 / 315 * (n : ℚ) ^ 7
+theorem poly (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = 19328 / 315 * (n : ℚ) ^ 7
     - 1424 / 45 * (n : ℚ) ^ 6 + 704 / 45 * (n : ℚ) ^ 5 - 112 / 9 * (n : ℚ) ^ 4
     - 124 / 45 * (n : ℚ) ^ 3 + 229 / 45 * (n : ℚ) ^ 2 - 131 / 105 * (n : ℚ) := by
   have h := a_coeff n
   rw [pattern] at h
   simp only [map_add, coeff_intCast_mul, coeff_natCast_pow_mul] at h
-  rw [coeff_ns_mono 0 4 (7 + 1) n,
-    coeff_ns_mono 2 3 (7 + 1) n,
-    coeff_ns_mono 4 2 (7 + 1) n,
-    coeff_ns_mono 6 1 (7 + 1) n, coeff_ns_mono 8 0 (7 + 1) n] at h
+  simp (disch := omega) only [coeff_ns_mono] at h
   simp only [zero_mul, pow_zero, coeff_one, if_true] at h
   have hq : (a n : ℚ) = ((a n : ℤ) : ℚ) := by norm_cast
   rw [hq, h]
   push_cast
-  rw [N_2 n hn, N_4 n hn, N_6 n hn, N_8 n hn]
+  simp (disch := omega) only [Nz_closed, Finset.sum_range_succ, Finset.sum_range_zero,
+    zero_add, choose_div, Finset.prod_range_succ, Finset.prod_range_zero, Nat.factorial]
+  push_cast
   ring
 
-lemma val (n v : ℕ) (hn : 1 ≤ n := by norm_num) (h : 19328 / 315 * (n : ℚ) ^ 7 - 1424 / 45 * (n : ℚ) ^ 6
-    + 704 / 45 * (n : ℚ) ^ 5 - 112 / 9 * (n : ℚ) ^ 4 - 124 / 45 * (n : ℚ) ^ 3
-    + 229 / 45 * (n : ℚ) ^ 2 - 131 / 105 * (n : ℚ) = v := by norm_num) : a n = v := by
-  have e := poly n hn
-  rw [h] at e
-  exact_mod_cast e
-
-/-- The values a(1..8). -/
-theorem small : a 1 = 34 ∧ a 2 = 6126 ∧ a 3 = 113884 ∧ a 4 = 888420 ∧ a 5 = 4340094 ∧
-    a 6 = 15805218 ∧ a 7 = 47040968 ∧ a 8 = 120843752 :=
-  ⟨val 1 34, val 2 6126,
-    val 3 113884, val 4 888420,
-    val 5 4340094, val 6 15805218,
-    val 7 47040968, val 8 120843752⟩
-
-/-- Barker's recurrence, for n > 8. -/
 theorem recurrence (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-  simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9 - 3 = q
-    + 6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega, show q + 9
-    - 6 = q + 3 by omega, show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q + 1 by omega]
-  apply Int.cast_injective (α := ℚ)
-  push_cast
-  rw [poly (q + 9), poly (q + 8), poly (q + 7),
-    poly (q + 6), poly (q + 5), poly (q + 4),
-    poly (q + 3), poly (q + 2), poly (q + 1)]
-  push_cast
+  qify
+  simp (disch := omega) only [poly,Nat.cast_sub,Nat.cast_ofNat]
   ring
-
-/-- Barker's g.f., as A(x) (1 - x)^8 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
-    2 * X * (17 + 2927 * X + 32914 * X ^ 2 + 73486 * X ^ 3 + 40405 * X ^ 4 + 4819 * X ^ 5 + 56 * X ^ 6) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 8 =
-      A - C 8 * (A * X ^ 1) + C 28 * (A * X ^ 2) - C 56 * (A * X ^ 3) + C 70 * (A * X ^ 4)
-        - C 56 * (A * X ^ 5) + C 28 * (A * X ^ 6) - C 8 * (A * X ^ 7) + A * X ^ 8 := by
-    simp only [map_ofNat]; ring
-  have e2 : (2 * X * (17 + 2927 * X + 32914 * X ^ 2 + 73486 * X ^ 3 + 40405 * X ^ 4 + 4819 * X ^ 5 + 56 * X ^ 6) : ℤ⟦X⟧) =
-      X ^ 1 * C 34 + X ^ 2 * C 5854 + X ^ 3 * C 65828 + X ^ 4 * C 146972 + X ^ 5 * C 80810
-        + X ^ 6 * C 9638 + X ^ 7 * C 112 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := small
-  rcases Nat.lt_or_ge n 9 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-    have h := recurrence (q + 9) (by omega)
-    simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9
-      - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega,
-      show q + 9 - 6 = q + 3 by omega, show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q
-      + 1 by omega] at h ⊢
-    simp only [show ¬ q + 9 = 0 by omega, show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega,
-      show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show ¬ q
-      + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by omega, show 1 ≤ q
-      + 9 by omega, show 2 ≤ q + 9 by omega, show 3 ≤ q + 9 by omega, show 4 ≤ q + 9 by omega,
-      show 5 ≤ q + 9 by omega, show 6 ≤ q + 9 by omega, show 7 ≤ q + 9 by omega, show 8 ≤ q
-      + 9 by omega, show ¬ q + 9 = 1 by omega, show ¬ q + 9 = 2 by omega, show ¬ q
-      + 9 = 3 by omega, show ¬ q + 9 = 4 by omega, show ¬ q + 9 = 5 by omega, show ¬ q
-      + 9 = 6 by omega, show ¬ q + 9 = 7 by omega, if_true, if_false]
-    rw [h]
-    ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
-      2 * X * (17 + 2927 * X + 32914 * X ^ 2 + 73486 * X ^ 3 + 40405 * X ^ 4 + 4819 * X ^ 5 + 56 * X ^ 6) ∧
-    (∀ n : ℕ, 8 < n →
-      (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8)) :=
-  ⟨gf, recurrence⟩
 
 end OMA.S_oeis_a199837
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a199837.main :=
-  OMA.S_oeis_a199837.conjecture
+open PowerSeries OMA.S_oeis_a199837 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a199837.main := by
+  refine ⟨?_,recurrence⟩
+  have hp := poly
+  have hr := recurrence
+  generalize a = f at hp hr ⊢
+  ring_nf
+  ext n
+  simp only [map_add,map_sub,← map_ofNat C,coeff_mul_C,coeff_mul_X_pow',
+      coeff_X_pow,coeff_X,coeff_mk]
+  rcases Nat.lt_or_ge n 9 with hn|hn
+  · interval_cases n <;> simp <;> qify <;>
+      simp (disch := decide) only [hp] <;> norm_num
+  · obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    simp (disch := omega) only [if_pos,if_neg,coeff_succ_mul_X,coeff_mk]
+    have h := hr (m+9) (by omega)
+    rw [show m+9-1=m+8 by omega] at h
+    linear_combination h

@@ -59,7 +59,7 @@ skip_flagged_holds() {  # $1 the ordered rows, filtered in place; FLAG_SKIPPED i
   local dir entry
   FLAG_SKIPPED=0
   declare -F flaghold_skip_set >/dev/null || return 0
-  flaghold_skip_set "$ROOT" "${NOW:-$(date -u +%s)}" > flagskip.txt 2>/dev/null && [[ -s flagskip.txt ]] || return 0
+  flaghold_skip_set "$ROOT" "${NOW:-$(date -u +%s)}" "${REPO:-}" > flagskip.txt 2>/dev/null && [[ -s flagskip.txt ]] || return 0
   # A saved review or writer turn still needs its worker to retire it.
   for dir in "${ORDER_ROWS:-$ROOT/review-rows}" "$ROOT/writer-turns"; do
     [[ -e $dir ]] || continue

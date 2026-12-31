@@ -17,15 +17,9 @@ theorem containment {k p q : ℕ} (hp : 1 < p) (hpq : p ≤ q) (hq : q < k)
   have hk : 0 < k := by omega
   have crosses : ∃ i : ℕ, k ≤ p ^ i * q :=
     ⟨k, (Nat.lt_pow_self hp).le.trans (Nat.le_mul_of_pos_right _ (by omega))⟩
-  obtain ⟨i, hi⟩ : ∃ i, Nat.find crosses = i+1 := by
-    cases h : Nat.find crosses with
-    | zero => have := Nat.find_spec crosses; simp [h] at this; omega
-    | succ i => exact ⟨i, rfl⟩
+  obtain ⟨i, hi⟩ : ∃ i, Nat.find crosses = i+1 := by simp_all
   let a := p ^ (i+1) * q
-  have lower : k ≤ a := by
-    change k ≤ p ^ (i+1) * q
-    rw [← hi]
-    exact Nat.find_spec crosses
+  have lower : k ≤ a := by grind
   have prev : p ^ i * q < k := by
     have := Nat.find_min crosses (show i < Nat.find crosses by omega)
     omega

@@ -10,8 +10,6 @@ most one monochromatic edge; the same edge filter certifies the deletion. -/
 
 open SimpleGraph Finset
 
-set_option maxRecDepth 12000 in
-set_option maxHeartbeats 4000000 in
 private theorem cut : ∀ E ∈ (⊤ : SimpleGraph (Fin 5)).edgeFinset.powerset,
     (∀ i j k : Fin 5, i < j → j < k → ¬ (s(i,j) ∈ E ∧ s(i,k) ∈ E ∧ s(j,k) ∈ E)) →
     ∃ c : Fin 5 → Fin 2,
@@ -23,8 +21,7 @@ theorem OMA.solution : type_of% @Erdos23.erdos_23.variants.n1 := by
   intro G h
   obtain ⟨c, hc⟩ := cut G.edgeFinset (mem_powerset.2 (edgeFinset_mono le_top))
     (fun i j k _ _ p => h {i,j,k} (is3Clique_triple_iff.2 (by simpa using p)))
-  let H := G ⊓ (⊤ : SimpleGraph (Fin 2)).comap c
-  refine ⟨H, inf_le_left, ⟨Coloring.mk c fun h => h.2⟩, ?_⟩
-  apply le_trans (card_le_card ?_) hc
+  refine ⟨G ⊓ SimpleGraph.comap c ⊤, inf_le_left, ⟨⟨c, (·.2)⟩⟩, ?_⟩
+  refine (card_le_card ?_).trans hc
   rintro ⟨i,j⟩
-  simp [H, Sym2.map_mk] <;> tauto
+  simp

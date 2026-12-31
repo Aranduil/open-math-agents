@@ -34,32 +34,20 @@ lemma FKF (a : Matrix (Fin n) (Fin n) ℂ) :
 noncomputable def U (n : ℕ) (c : ℂ) : Matrix (ι n) (ι n) ℂ :=
   ((1 + c) / 2) • 1 + ((1 - c) / 2) • (F n)
 
-lemma mulAB (a b a' b' : ℂ) : (a • (1 : Matrix (ι n) (ι n) ℂ) + b • (F n)) * (a' • 1 + b' • (F n))
-    = (a * a' + b * b') • 1 + (a * b' + b * a') • (F n) := by
-  simp only [add_mul, mul_add, smul_mul_smul, one_mul, mul_one, FF]
-  rw [add_smul, add_smul]
-  abel
-
-lemma starU (c : ℂ) : star (U n c) = ((1 + star c) / 2) • 1 + ((1 - star c) / 2) • (F n) := by
-  unfold U
-  rw [star_add, star_smul, star_smul, star_one, starF]
-  congr 2 <;> simp [map_div₀]
+lemma U_mul (a b : ℂ) : U n a * U n b = U n (a*b) := by
+  simp only [U,add_mul,mul_add,smul_mul_smul,one_mul,mul_one,FF]
+  module
 
 lemma UsU (c : ℂ) (hc : star c * c = 1) : star (U n c) * U n c = 1 := by
-  rw [starU, U, mulAB]
-  have h1 : (1 + star c) / 2 * ((1 + c) / 2) + (1 - star c) / 2 * ((1 - c) / 2) = 1 := by
-    linear_combination (1 / 2 : ℂ) * hc
-  have h2 : (1 + star c) / 2 * ((1 - c) / 2) + (1 - star c) / 2 * ((1 + c) / 2) = 0 := by
-    linear_combination (-1 / 2 : ℂ) * hc
-  rw [h1, h2]; simp
+  have h : star (U n c) = U n (star c) := by
+    unfold U
+    rw [star_add,star_smul,star_smul,star_one,starF]
+    congr 2 <;> simp [map_div₀]
+  rw [h,U_mul,hc]
+  simp [U]
 
 lemma UUs (c : ℂ) (hc : star c * c = 1) : U n c * star (U n c) = 1 := by
-  rw [starU, U, mulAB]
-  have h1 : (1 + c) / 2 * ((1 + star c) / 2) + (1 - c) / 2 * ((1 - star c) / 2) = 1 := by
-    linear_combination (1 / 2 : ℂ) * hc
-  have h2 : (1 + c) / 2 * ((1 - star c) / 2) + (1 - c) / 2 * ((1 + star c) / 2) = 0 := by
-    linear_combination (-1 / 2 : ℂ) * hc
-  rw [h1, h2]; simp
+  exact mul_eq_one_comm.mp (UsU c hc)
 
 noncomputable def cj (c : ℂ) (hc : star c * c = 1) :
     Matrix (Fin n) (Fin n) ℂ →⋆ₐ[ℂ] Matrix (ι n) (ι n) ℂ where
@@ -68,14 +56,9 @@ noncomputable def cj (c : ℂ) (hc : star c * c = 1) :
     simp only [Matrix.one_kronecker_one, mul_one]
     exact UUs c hc
   map_mul' a b := by
-    have : (a * b) ⊗ₖ (1 : Matrix (Fin n) (Fin n) ℂ)
-        = (a ⊗ₖ 1) * (b ⊗ₖ 1) := by
-      rw [← Matrix.mul_kronecker_mul, mul_one]
-    rw [this]
-    calc U n c * ((a ⊗ₖ 1) * (b ⊗ₖ 1)) * star (U n c)
-        = U n c * (a ⊗ₖ 1) * (star (U n c) * U n c) * (b ⊗ₖ 1) * star (U n c) := by
-          rw [UsU c hc]; simp [mul_assoc]
-      _ = _ := by simp [mul_assoc]
+    simp only [← mul_assoc]
+    rw [mul_assoc _ (star (U n c)), UsU c hc,mul_one,mul_assoc _ (a ⊗ₖ 1) (b ⊗ₖ 1),
+      ← Matrix.mul_kronecker_mul,mul_one]
   map_zero' := by simp [Matrix.zero_kronecker]
   map_add' a b := by
     simp [Matrix.add_kronecker, mul_add, add_mul]
@@ -84,10 +67,7 @@ noncomputable def cj (c : ℂ) (hc : star c * c = 1) :
       mul_smul_comm, smul_mul_assoc, mul_one]
     rw [UUs c hc]
   map_star' a := by
-    simp only [star_mul, star_star, mul_assoc]
-    congr 1
-    simp only [Matrix.star_eq_conjTranspose, Matrix.conjTranspose_kronecker,
-      Matrix.conjTranspose_one]
+    simp [star_mul,mul_assoc,Matrix.star_eq_conjTranspose, Matrix.conjTranspose_kronecker]
 
 lemma hc (t : ℝ) : star (Complex.exp (Real.pi * t * Complex.I)) *
     Complex.exp (Real.pi * t * Complex.I) = 1 := by
@@ -103,24 +83,13 @@ lemma contU : Continuous fun t : ℝ => U n (Complex.exp (Real.pi * t * Complex.
   fun_prop
 
 lemma cont (a : Matrix (Fin n) (Fin n) ℂ) : Continuous fun t => α n t a := by
-  show Continuous fun t : ℝ => U n (Complex.exp (Real.pi * t * Complex.I)) * (a ⊗ₖ 1) *
-    star (U n (Complex.exp (Real.pi * t * Complex.I)))
-  simp only [Matrix.star_eq_conjTranspose]
-  exact (contU.matrix_mul continuous_const).matrix_mul contU.matrix_conjTranspose
+  exact (contU.matrix_mul continuous_const).matrix_mul contU.star
 
 lemma at0 (a : Matrix (Fin n) (Fin n) ℂ) : α n 0 a = (a ⊗ₖ 1) := by
-  show U n (Complex.exp (Real.pi * (0 : ℝ) * Complex.I)) * (a ⊗ₖ 1) *
-    star (U n (Complex.exp (Real.pi * (0 : ℝ) * Complex.I))) = _
-  have : U n (Complex.exp (Real.pi * (0 : ℝ) * Complex.I)) = 1 := by
-    simp [U]
-  rw [this]; simp
+  simp [α,cj,U]
 
 lemma at1 (a : Matrix (Fin n) (Fin n) ℂ) : α n 1 a = (1 ⊗ₖ a) := by
-  show U n (Complex.exp (Real.pi * (1 : ℝ) * Complex.I)) * (a ⊗ₖ 1) *
-    star (U n (Complex.exp (Real.pi * (1 : ℝ) * Complex.I))) = _
-  have : U n (Complex.exp (Real.pi * (1 : ℝ) * Complex.I)) = (F n) := by
-    simp [U, Complex.exp_pi_mul_I]
-  rw [this, starF, FKF]
+  simp [α,cj,U,Complex.exp_pi_mul_I,starF,FKF]
 
 end MO339067
 

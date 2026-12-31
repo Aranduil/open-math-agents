@@ -16,15 +16,9 @@ import OMAStatements.S_oeis_a200648
 --    x >= 2. So the pair (n, q) = (C v + 1, C ((v+1)/2)) moves by A : (n, q) -> (n+q, n) and
 --    B : (n, q) -> (2n+q-1, n+q-1), from (2, 1) at v = 1. The relation T n q l o records the
 --    pairs reached with the accumulated (sum, length) = (l, o); row n-1 has T n _ sum length.
--- 3. Uniqueness. In T the number t = q*phi - n lies in (-1, phi-1); t >= phi-2 after base or A
---    and t < phi-2 after B. So q, the last step, and by induction (l, o) are functions of n.
--- 4. Stolarsky. For n >= 2 let p be the parent of n in the recursion and T p q l o (induction).
---    Digit 1: n = round(p*phi) is p+q, reached by A, or p+q+1; in the latter case (p, q) came
---    from (x, y) by B and n = 3x+2y-1 is reached by B after A, with the same (l+1, o+1).
---    Digit 0: phi/2 < p*phi^2 - n <= 1 + phi/2, so n is 2p+q-1, reached by B, or 2p+q-2; in the
---    latter case (p, q) came from (x, y) by A and n = 3x+2y-2 is reached by A after B, with the
---    same (l+1, o). (The two trees differ exactly by these AB/BA swaps, e.g. at n = 14, 15.)
--- So T n _ (length (stol n)) (count 1 (stol n)) as well, and step 3 gives both identities.
+-- 3. Recover the two statistics directly from a tree derivation. Rounding
+-- usually reads off the last edge. At the two extremes of the error
+-- interval, swapping the last A and B preserves both statistics.
 
 namespace OMA.P200648
 open OMA.S_oeis_a200648
@@ -85,7 +79,7 @@ lemma loop_len (l : List ℕ) (x : ℕ) (g : List ℕ) (gs : List (List ℕ)) :
 lemma splitBy_len (l : List ℕ) :
     (l.splitBy (fun x y => y != x + 1)).map List.length = arl l := by
   cases l with
-  | nil => simp [arl]
+  | nil => rfl
   | cons x l =>
     rw [List.splitBy, loop_len]
     simp [addHead_zero]
@@ -495,8 +489,6 @@ lemma row_T (n : ℕ) (hn : 2 ≤ n) : ∃ q, T n q (row (n - 1)).sum (row (n - 
     omega
   · exact ⟨_, T_congr (good_T hg) (by omega) rfl rfl rfl⟩
 
-/-! ### Real bounds and uniqueness in the tree -/
-
 lemma phi_mul : φ * φ = φ + 1 := by
   have := goldenRatio_sq
   nlinarith
@@ -573,81 +565,6 @@ lemma T_kindB {n q l o : ℕ} (h : T n q l o) :
   rw [idB]
   exact (stepB _ h1 h2).2
 
-lemma q_unique {n q l o n' q' l' o' : ℕ} (h : T n q l o) (h' : T n' q' l' o') (e : n = n') :
-    q = q' := by
-  subst e
-  obtain ⟨-, -, h1, h2⟩ := T_bounds h
-  obtain ⟨-, -, h1', h2'⟩ := T_bounds h'
-  have hp := goldenRatio_pos
-  by_contra hne
-  rcases Nat.lt_or_gt_of_ne hne with hlt | hlt
-  · have : ((q : ℝ) + 1) * φ ≤ q' * φ :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast hlt) hp.le
-    linarith
-  · have : ((q' : ℝ) + 1) * φ ≤ q * φ :=
-      mul_le_mul_of_nonneg_right (by exact_mod_cast hlt) hp.le
-    linarith
-
-lemma T_unique_aux {n q l o : ℕ} (h : T n q l o) :
-    ∀ {n' q' l' o' : ℕ}, T n' q' l' o' → n = n' → q = q' ∧ l = l' ∧ o = o' := by
-  induction h with
-  | base =>
-    intro n' q' l' o' h2 e
-    rcases T_cases h2 with ⟨-, h1, h3, h4⟩ | ⟨x, y, l0, o0, hx, rfl, -, -, -⟩ |
-      ⟨x, y, l0, o0, hx, rfl, -, -, -⟩
-    · exact ⟨h1.symm, h3.symm, h4.symm⟩
-    · have := T_bounds hx
-      omega
-    · have := T_bounds hx
-      omega
-  | @A x y l o h ih =>
-    intro n' q' l' o' h2 e
-    have hb := T_bounds h
-    have hq := q_unique (T.A h) h2 e
-    rcases T_cases h2 with ⟨rfl, -, -, -⟩ | ⟨x', y', l0, o0, hx, rfl, rfl, rfl, rfl⟩ |
-      ⟨x', y', l0, o0, hx, rfl, rfl, rfl, rfl⟩
-    · omega
-    · obtain ⟨-, hl, ho⟩ := ih hx hq
-      exact ⟨hq, by omega, by omega⟩
-    · exfalso
-      have k1 := T_kindA h
-      have k2 := T_kindB hx
-      have hb' := T_bounds hx
-      have e1 : (x : ℝ) + y = 2 * x' + y' - 1 := by
-        rw [← cast_B1 hb'.1]
-        exact_mod_cast e
-      have e2 : (x : ℝ) = x' + y' - 1 := by
-        rw [← cast_B2 hb'.1]
-        exact_mod_cast hq
-      rw [← e1, ← e2] at k2
-      linarith
-  | @B x y l o h ih =>
-    intro n' q' l' o' h2 e
-    have hb := T_bounds h
-    have hq := q_unique (T.B h) h2 e
-    rcases T_cases h2 with ⟨rfl, -, -, -⟩ | ⟨x', y', l0, o0, hx, hn', hq', -, -⟩ |
-      ⟨x', y', l0, o0, hx, rfl, rfl, rfl, rfl⟩
-    · omega
-    · exfalso
-      have k1 := T_kindA hx
-      have k2 := T_kindB h
-      have e1 : (x' : ℝ) + y' = 2 * x + y - 1 := by
-        rw [← cast_B1 hb.1]
-        exact_mod_cast (by omega : x' + y' = 2 * x + y - 1)
-      have e2 : (x' : ℝ) = x + y - 1 := by
-        rw [← cast_B2 hb.1]
-        exact_mod_cast (by omega : x' = x + y - 1)
-      rw [← e1, ← e2] at k2
-      linarith
-    · have hb' := T_bounds hx
-      obtain ⟨-, hl, ho⟩ := ih hx (by omega)
-      exact ⟨hq, by omega, ho⟩
-
-lemma T_unique {n q l o q' l' o' : ℕ} (h : T n q l o) (h' : T n q' l' o') : l = l' ∧ o = o' :=
-  (T_unique_aux h h' rfl).2
-
-/-! ### The Stolarsky recursion -/
-
 lemma stol_step (n : ℕ) (hn : 2 ≤ n) :
     stol n = if (n : ℤ) ≠ round ((round ((n : ℝ) / φ) : ℝ) * φ) then
       stol (⌊(n : ℝ) / φ ^ 2⌋₊ + 1) ++ [0]
@@ -659,216 +576,128 @@ lemma stol_one : stol 1 = [] := by
   rw [stol]
   simp
 
-lemma digit1_real (n : ℕ) (hn : 2 ≤ n)
-    (hd : (n : ℤ) = round ((round ((n : ℝ) / φ) : ℝ) * φ)) :
-    ∃ p : ℕ, (round ((n : ℝ) / φ)).toNat = p ∧ 1 ≤ p ∧ p < n ∧
-      -(1 / 2 : ℝ) ≤ (p : ℝ) * φ - n ∧ (p : ℝ) * φ - n ≤ 1 / 2 := by
-  have hl := phi_lb
-  have hu := phi_ub
-  have hp := goldenRatio_pos
-  have h2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  set x : ℝ := (n : ℝ) / φ with hx
-  have hxφ : x * φ = n := div_mul_cancel₀ _ hp.ne'
-  have hx0 : 0 ≤ x := by positivity
-  set m : ℤ := round x with hm
-  have hmx := abs_le.1 (abs_sub_round x)
-  have hr := abs_le.1 (abs_sub_round ((m : ℝ) * φ))
-  rw [← hd] at hr
-  simp only [Int.cast_natCast] at hr
-  have hm0 : (0 : ℝ) < m := by nlinarith
-  have hmn : (m : ℝ) < n := by nlinarith
-  have hm0' : 0 < m := by exact_mod_cast hm0
-  have hmn' : m < (n : ℤ) := by exact_mod_cast hmn
-  refine ⟨m.toNat, rfl, by omega, by omega, ?_, ?_⟩
-  · have : ((m.toNat : ℤ) : ℝ) = m := by rw [Int.toNat_of_nonneg hm0'.le]
-    simp only [Int.cast_natCast] at this
-    rw [this]
-    linarith
-  · have : ((m.toNat : ℤ) : ℝ) = m := by rw [Int.toNat_of_nonneg hm0'.le]
-    simp only [Int.cast_natCast] at this
-    rw [this]
-    linarith
+lemma smaller {n q l o} (h : T n q l o) : q < n := by
+  cases h with
+  | base => decide
+  | A t | B t => have := T_bounds t;omega
 
-lemma digit0_real (n : ℕ) (hn : 2 ≤ n)
-    (hd : ¬ (n : ℤ) = round ((round ((n : ℝ) / φ) : ℝ) * φ)) :
-    ((⌊(n : ℝ) / φ ^ 2⌋₊ + 1 : ℕ) : ℝ) * (φ + 1) - (1 + φ / 2) ≤ n ∧
-      (n : ℝ) < ((⌊(n : ℝ) / φ ^ 2⌋₊ + 1 : ℕ) : ℝ) * (φ + 1) - φ / 2 := by
+-- The error determines both the last digit and the argument of the recursive call.
+lemma digit {n q l o} (h : T n q l o) :
+    (stol n = stol q ++ [1] ∧ -(1/2:ℝ) ≤ q*φ-n) ∨
+    (stol n = stol (n-q+1) ++ [0] ∧ (1/2:ℝ) ≤ q*φ-n) ∨
+    (stol n = stol (n-q) ++ [0] ∧ (q:ℝ)*φ-n < -(1/2:ℝ)) := by
+  obtain ⟨hn,_,lo,hi⟩ := T_bounds h
   have hl := phi_lb
-  have hu := phi_ub
   have hp := goldenRatio_pos
-  have hmul := phi_mul
-  have h2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
-  set x : ℝ := (n : ℝ) / φ with hx
-  have hxφ : x * φ = n := div_mul_cancel₀ _ hp.ne'
-  set y : ℝ := (n : ℝ) / φ ^ 2 with hy
-  have hyφ : y * (φ + 1) = n := by
-    rw [hy, goldenRatio_sq]
-    exact div_mul_cancel₀ _ (by linarith)
-  have hy0 : 0 ≤ y := by positivity
-  have hyx : y = n - x := by
-    have : (y + x - n) * φ = 0 := by
-      have : y * φ = x := by
-        rw [hy, hx, pow_two]
-        field_simp
-      nlinarith
-    rcases mul_eq_zero.1 this with h | h
-    · linarith
-    · linarith
-  set m : ℤ := round x with hm
-  have hmx := abs_le.1 (abs_sub_round x)
-  set k : ℕ := ⌊y⌋₊ with hk
-  have hk1 : (k : ℝ) ≤ y := Nat.floor_le hy0
-  have hk2 : y < k + 1 := Nat.lt_floor_add_one y
-  push_cast
-  have hE : (m : ℝ) * φ - n < -(1 / 2) ∨ 1 / 2 ≤ (m : ℝ) * φ - n := by
-    by_contra hc
-    rw [not_or, not_lt, not_le] at hc
-    apply hd
-    rw [round_eq]
-    symm
-    rw [Int.floor_eq_iff]
-    push_cast
-    constructor <;> linarith [hc.1, hc.2]
-  rcases hE with hE | hE
-  · -- m < x: then n - m = k + 1
-    have hmx' : (m : ℝ) < x := by nlinarith
-    have a1 : ((k : ℤ) : ℝ) + 1 < (n : ℤ) - m + 1 := by push_cast; linarith
-    have a2 : (((n : ℤ) - m : ℤ) : ℝ) < (k : ℤ) + 1 + 1 := by push_cast; linarith
-    have a1' : (k : ℤ) + 1 < (n : ℤ) - m + 1 := by exact_mod_cast a1
-    have a2' : (n : ℤ) - m < (k : ℤ) + 1 + 1 := by exact_mod_cast a2
-    have hmk : (m : ℝ) = n - (k + 1) := by
-      have : m = (n : ℤ) - (k + 1) := by omega
-      rw [this]
-      push_cast
-      ring
-    rw [hmk] at hE hmx
-    constructor <;> nlinarith
-  · -- x < m: then n - m = k
-    have hmx' : x < (m : ℝ) := by nlinarith
-    have a1 : ((k : ℤ) : ℝ) < (n : ℤ) - m + 1 := by push_cast; linarith
-    have a2 : (((n : ℤ) - m : ℤ) : ℝ) < (k : ℤ) + 1 := by push_cast; linarith
-    have a1' : (k : ℤ) < (n : ℤ) - m + 1 := by exact_mod_cast a1
-    have a2' : (n : ℤ) - m < (k : ℤ) + 1 := by exact_mod_cast a2
-    have hmk : (m : ℝ) = n - k := by
-      have : m = (n : ℤ) - k := by omega
-      rw [this]
-      push_cast
-      ring
-    rw [hmk] at hE hmx
-    constructor <;> nlinarith
+  have small := smaller h
+  rw [stol_step n hn]
+  set m := round ((n:ℝ)/φ) with hm
+  by_cases e : (n:ℤ) = round ((m:ℝ)*φ)
+  · rw [if_neg (not_not.mpr e)]
+    have b := round_eq_iff.mp e.symm
+    simp only [Set.mem_Ico,Int.cast_natCast] at b
+    have eq : m = (q:ℤ) := by
+      by_contra hne
+      have c : (m:ℝ)+1 ≤ q ∨ (q:ℝ)+1 ≤ m := by
+        rcases lt_or_gt_of_ne hne with lt|gt
+        · left;exact_mod_cast (by omega : m+1 ≤ (q:ℤ))
+        · right;exact_mod_cast (by omega : (q:ℤ)+1 ≤ m)
+      rcases c with h|h <;> linarith [mul_le_mul_of_nonneg_right h hp.le]
+    rw [eq,Int.toNat_natCast]
+    rw [eq,Int.cast_natCast] at b
+    exact Or.inl ⟨rfl,by linarith⟩
+  rw [if_pos e]
+  have alt : (q:ℝ)*φ-n < -(1/2:ℝ) ∨ 1/2 ≤ (q:ℝ)*φ-n := by
+    by_contra! bad
+    have eq : m = (q:ℤ) := by
+      rw [hm,round_eq_iff,Set.mem_Ico,Int.cast_natCast,le_div_iff₀ hp,div_lt_iff₀ hp]
+      constructor <;> linarith
+    apply e
+    rw [eq,Int.cast_natCast,eq_comm,round_eq_iff,Set.mem_Ico,Int.cast_natCast]
+    constructor <;> linarith
+  have a : (n:ℝ) / φ^2 * φ = (n:ℝ)*φ-n := by
+    rw [goldenRatio_sq,div_mul_eq_mul_div,div_eq_iff (by linarith : φ+1 ≠ 0)]
+    linear_combination -(n:ℝ) * phi_mul
+  right
+  rcases alt with h|h
+  · right
+    have f : ⌊(n:ℝ)/φ^2⌋₊ = n-q-1 := by
+      rw [Nat.floor_eq_iff (by positivity),Nat.cast_sub (by omega),Nat.cast_sub (by omega),Nat.cast_one]
+      constructor
+      · apply le_of_mul_le_mul_right _ hp
+        linarith
+      · apply lt_of_mul_lt_mul_right _ hp.le
+        linarith
+    rw [f,show n-q-1+1=n-q by omega]
+    exact ⟨rfl,h⟩
+  · left
+    have f : ⌊(n:ℝ)/φ^2⌋₊ = n-q := by
+      rw [Nat.floor_eq_iff (by positivity),Nat.cast_sub (by omega)]
+      constructor
+      · apply le_of_mul_le_mul_right _ hp
+        linarith
+      · apply lt_of_mul_lt_mul_right _ hp.le
+        linarith
+    rw [f]
+    exact ⟨rfl,h⟩
 
-lemma stol_T : ∀ n : ℕ, 2 ≤ n → ∃ q, T n q (stol n).length ((stol n).count 1) := by
-  intro n
+lemma stats (n : ℕ) : ∀ {q l o}, T n q l o → (stol n).length = l ∧ (stol n).count 1 = o := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    intro hn
+    intro q l o h
     have hl := phi_lb
     have hu := phi_ub
-    have hmul := phi_mul
-    have h2 : (2 : ℝ) ≤ n := by exact_mod_cast hn
-    rw [stol_step n hn]
-    by_cases hd : (n : ℤ) = round ((round ((n : ℝ) / φ) : ℝ) * φ)
-    · rw [if_neg (not_not.2 hd)]
-      obtain ⟨p, hp, hp1, hpn, hr1, hr2⟩ := digit1_real n hn hd
-      rw [hp, List.length_append, List.count_append]
-      simp only [List.length_cons, List.length_nil, List.count_cons_self, List.count_nil]
-      rcases Nat.lt_or_ge p 2 with hp2 | hp2
-      · have hp1' : p = 1 := by omega
-        subst hp1'
-        have hn2 : n = 2 := by
-          have : (n : ℝ) < 3 := by push_cast at hr1 hr2; linarith
-          have : n < 3 := by exact_mod_cast this
-          omega
-        subst hn2
-        rw [stol_one]
-        exact ⟨1, T.base⟩
-      · obtain ⟨q, hT⟩ := ih p hpn hp2
-        obtain ⟨-, hq1, hb1, hb2⟩ := T_bounds hT
-        have hs := stepA _ hb1 hb2
-        rw [← idA] at hs
-        have c1 : ((p + q : ℕ) : ℝ) - 1 < n := by push_cast; linarith [hs.1, hs.2]
-        have c2 : (n : ℝ) < ((p + q + 2 : ℕ) : ℝ) := by push_cast; linarith [hs.1, hs.2]
-        have c2' : n < p + q + 2 := by exact_mod_cast c2
-        have c1' : p + q < n + 1 := by
-          have : ((p + q : ℕ) : ℝ) < ((n + 1 : ℕ) : ℝ) := by push_cast; push_cast at c1; linarith
-          exact_mod_cast this
-        rcases Nat.lt_or_ge n (p + q + 1) with hc | hc
-        · exact ⟨p, T_congr (T.A hT) (by omega) rfl rfl rfl⟩
-        · have hnpq : n = p + q + 1 := by omega
-          have hnr : (n : ℝ) = p + q + 1 := by exact_mod_cast hnpq
-          rcases T_cases hT with ⟨rfl, rfl, -, -⟩ | ⟨x, y, l0, o0, hx, rfl, rfl, -, -⟩ |
-            ⟨x, y, l0, o0, hx, hpx, hqx, hlx, hox⟩
-          · exfalso
-            push_cast at hr1 hr2 hnr
-            linarith
-          · exfalso
-            have k1 := T_kindA hx
-            obtain ⟨-, -, g1, g2⟩ := T_bounds hx
-            push_cast at hr1 hr2 hnr hs
-            nlinarith [mul_pos (sub_pos.2 k1) (by linarith : (0 : ℝ) < φ - 1)]
-          · obtain ⟨hx2, hy1, -, -⟩ := T_bounds hx
-            refine ⟨_, T_congr (T.B (T.A hx)) ?_ rfl ?_ ?_⟩
-            · omega
-            · omega
-            · omega
-    · rw [if_pos hd]
-      obtain ⟨hr1, hr2⟩ := digit0_real n hn hd
-      set p : ℕ := ⌊(n : ℝ) / φ ^ 2⌋₊ + 1 with hp
-      rw [List.length_append, List.count_append]
-      simp only [List.length_cons, List.length_nil]
-      rw [show List.count 1 [0] = 0 by decide, Nat.add_zero]
-      have hp1 : 1 ≤ p := by omega
-      have hp1r : (1 : ℝ) ≤ p := by exact_mod_cast hp1
-      rcases Nat.lt_or_ge p 2 with hp2 | hp2
-      · exfalso
-        have hp1' : p = 1 := by omega
-        rw [hp1'] at hr2
-        push_cast at hr2
-        linarith
-      · have hpn : p < n := by
-          have : (p : ℝ) < n := by nlinarith
-          exact_mod_cast this
-        obtain ⟨q, hT⟩ := ih p hpn hp2
-        obtain ⟨-, hq1, hb1, hb2⟩ := T_bounds hT
-        have hs := stepA _ hb1 hb2
-        rw [← idA] at hs
-        have c1 : ((2 * p + q : ℕ) : ℝ) < ((n + 3 : ℕ) : ℝ) := by push_cast; linarith [hs.1, hs.2]
-        have c2 : ((n : ℕ) : ℝ) < ((2 * p + q : ℕ) : ℝ) := by push_cast; linarith [hs.1, hs.2]
-        have c1' : 2 * p + q < n + 3 := by exact_mod_cast c1
-        have c2' : n < 2 * p + q := by exact_mod_cast c2
-        rcases Nat.lt_or_ge n (2 * p + q - 1) with hc | hc
-        · have hnpq : n + 2 = 2 * p + q := by omega
-          have hnr : (n : ℝ) + 2 = 2 * p + q := by exact_mod_cast hnpq
-          rcases T_cases hT with ⟨hpx, hqx, -, -⟩ | ⟨x, y, l0, o0, hx, hpx, hqx, hlx, hox⟩ |
-            ⟨x, y, l0, o0, hx, hpx, hqx, -, -⟩
-          · exfalso
-            have hp2r : (p : ℝ) = 2 := by exact_mod_cast hpx
-            have hq1r : (q : ℝ) = 1 := by exact_mod_cast hqx
-            rw [hp2r] at hr1 hnr
-            linarith
-          · obtain ⟨hx2, hy1, -, -⟩ := T_bounds hx
-            refine ⟨_, T_congr (T.A (T.B hx)) ?_ rfl ?_ ?_⟩
-            · omega
-            · omega
-            · omega
-          · exfalso
-            have k2 := T_kindB hx
-            obtain ⟨hx2, hy1, -, -⟩ := T_bounds hx
-            have pr : (p : ℝ) = 2 * x + y - 1 := by rw [hpx, cast_B1 hx2]
-            have qr : (q : ℝ) = x + y - 1 := by rw [hqx, cast_B2 hx2]
-            rw [← pr, ← qr] at k2
-            have hid := idA (p : ℝ) q
-            nlinarith [mul_pos (sub_pos.2 k2) (by linarith : (0 : ℝ) < φ - 1)]
-        · exact ⟨_, T_congr (T.B hT) (by omega) rfl rfl rfl⟩
+    have hm := phi_mul
+    have d := digit h
+    cases h with
+    | base =>
+      rcases d with ⟨e,-⟩|⟨-,m⟩|⟨-,m⟩
+      · rw [e,stol_one];decide
+      all_goals push_cast at m;linarith
+    | @A x y l o hx =>
+      obtain ⟨hx2,hy,lo,hi⟩ := T_bounds hx
+      rcases d with ⟨e,-⟩|⟨e,m⟩|⟨-,m⟩
+      · simp [e,(ih q (by omega) hx).1,(ih q (by omega) hx).2]
+      · push_cast at m
+        rw [idA] at m
+        have lt : (y:ℝ)*φ-q < φ-2 := by
+          by_contra! ge
+          nlinarith [mul_le_mul_of_nonneg_right ge (by linarith : 0 ≤ φ-1)]
+        rcases T_cases hx with ⟨rfl,rfl,-,-⟩|⟨a,b,_,_,ha,rfl,rfl,-,-⟩|⟨a,b,l',o',ha,rfl,rfl,rfl,rfl⟩
+        · push_cast at lt;linarith
+        · push_cast at lt;linarith [T_kindA ha]
+        · have h2 := (T_bounds ha).1
+          rw [show 2*a+b-1+(a+b-1)-(2*a+b-1)+1=a+b by omega] at e
+          obtain ⟨u,v⟩ := ih (a+b) (by omega) (T.A ha)
+          simp [e,u,v]
+      · push_cast at m
+        linarith [T_kindA hx]
+    | @B x y l o hx =>
+      obtain ⟨hx2,hy,lo,hi⟩ := T_bounds hx
+      rcases d with ⟨e,m⟩|⟨-,m⟩|⟨e,-⟩
+      · rw [cast_B1 hx2,cast_B2 hx2,idB] at m
+        have gt : φ-2 < (y:ℝ)*φ-x := by
+          by_contra! ge
+          nlinarith [mul_le_mul_of_nonneg_right ge (by linarith : 0 ≤ 2-φ)]
+        rcases T_cases hx with ⟨rfl,rfl,-,-⟩|⟨a,b,l',o',ha,rfl,rfl,rfl,rfl⟩|⟨a,b,_,_,ha,rfl,rfl,-,-⟩
+        · push_cast at gt;linarith
+        · have h2 := (T_bounds ha).1
+          rw [show y+b+y-1=2*y+b-1 by omega] at e
+          obtain ⟨u,v⟩ := ih (2*y+b-1) (by omega) (T.B ha)
+          simp [e,u,v]
+        · have h2 := (T_bounds ha).1
+          rw [cast_B1 h2,cast_B2 h2] at gt
+          linarith [T_kindB ha]
+      · rw [cast_B1 hx2,cast_B2 hx2] at m
+        linarith [T_kindB hx]
+      · rw [show 2*x+y-1-(x+y-1)=x by omega] at e
+        obtain ⟨u,v⟩ := ih x (by omega) hx
+        simp [e,u,v]
 
 end OMA.P200648
 
 open OMA.P200648 OMA.S_oeis_a200648 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a200648.main := by
   intro n hn
-  obtain ⟨q, h1⟩ := stol_T n hn
-  obtain ⟨q', h2⟩ := row_T n hn
-  have := (T_unique h1 h2).1
-  unfold a
-  rw [if_neg (by omega)]
-  exact this
+  obtain ⟨q,h⟩ := row_T n hn
+  simpa [a,show n ≠ 1 by omega] using (stats n h).1

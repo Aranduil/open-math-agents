@@ -1,175 +1,140 @@
 import OMAStatements.S_mo_468328
-import Mathlib
-
-namespace OMA.Aux468328
 
 open Module OMA.S_mo_468328
 
-universe u v
+private lemma create_subtype_val {𝕜 V : Type*} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V]
+    {W : Submodule 𝕜 V} :
+    ∀ {n : ℕ} (B : Fin n → End 𝕜 V) (hW : ∀ i (w : V), w ∈ W → B i w ∈ W)
+      (s : Fin n → Bool) (w : W),
+      (create (fun i => (B i).restrict (hW i)) s w).1 = create B s w.1
+  | 0, _, _, _, _ => rfl
+  | _ + 1, B, hW, s, w => by
+    dsimp [create]
+    cases hs : s 0 <;>
+      simp [create_subtype_val (fun i => B i.succ) (fun i => hW i.succ) (fun i => s i.succ) w]
 
-theorem create_succ {𝕜 : Type u} {V : Type v} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V]
-    {n : ℕ} (B : Fin (n + 1) → End 𝕜 V) (s : Fin (n + 1) → Bool) (x : V) :
-    create B s x =
-      if s 0 then B 0 (create (fun i : Fin n => B i.succ) (fun i : Fin n => s i.succ) x)
-      else create (fun i : Fin n => B i.succ) (fun i : Fin n => s i.succ) x := rfl
-
-theorem create_coe {𝕜 : Type u} {V : Type v} [Field 𝕜] [AddCommGroup V] [Module 𝕜 V]
-    (W : Submodule 𝕜 V) (n : ℕ) :
-    ∀ (B : Fin n → End 𝕜 V) (B' : Fin n → End 𝕜 W),
-      (∀ i (w : W), ((B' i w : W) : V) = B i (w : V)) →
-      ∀ (s : Fin n → Bool) (w : W), ((create B' s w : W) : V) = create B s (w : V) := by
-  induction n with
-  | zero => intro B B' h s w; rfl
-  | succ n ih =>
-    intro B B' h s w
-    have key := ih (fun i => B i.succ) (fun i => B' i.succ) (fun i w => h i.succ w)
-      (fun i => s i.succ) w
-    rw [create_succ, create_succ]
-    split_ifs
-    · rw [h, key]
-    · exact key
-
-theorem car_basis {𝕜 : Type u} [Field 𝕜] (h2 : (2 : 𝕜) ≠ 0) (n : ℕ) :
-    ∀ (V : Type v) [AddCommGroup V] [Module 𝕜 V] [FiniteDimensional 𝕜 V]
-      (A B : Fin n → End 𝕜 V),
+private lemma car_basis_aux (𝕜 : Type*) [RCLike 𝕜] :
+    ∀ (n : ℕ) (V : Type*) [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [FiniteDimensional 𝕜 V]
+      (A : Fin n → End 𝕜 V),
       (∀ i j, A i * A j + A j * A i = 0) →
-      (∀ i j, A i * B j + B j * A i = if i = j then 1 else 0) →
+      (∀ i j, (A i).adjoint * (A j).adjoint + (A j).adjoint * (A i).adjoint = 0) →
+      (∀ i j, A i * (A j).adjoint + (A j).adjoint * A i = if i = j then 1 else 0) →
       ∃ (m : ℕ) (vacuum : Fin m → V) (b : Basis (Fin m × (Fin n → Bool)) 𝕜 V),
-        (∀ i j, A i (vacuum j) = 0) ∧ ∀ j s, b (j, s) = create B s (vacuum j) := by
-  induction n with
-  | zero =>
-    intro V _ _ _ A B _ _
-    refine ⟨finrank 𝕜 V, Module.finBasis 𝕜 V,
-      (Module.finBasis 𝕜 V).reindex (Equiv.prodUnique _ _).symm, fun i => i.elim0, ?_⟩
-    intro j s
-    rw [Basis.reindex_apply]
-    rfl
-  | succ n ih =>
-    intro V _ _ _ A B hAA hAB
-    have haa : ∀ x, A 0 (A 0 x) = 0 := by
-      intro x
-      have h := congrArg (fun T : End 𝕜 V => T x) (hAA 0 0)
-      simp only [LinearMap.add_apply, Module.End.mul_apply, LinearMap.zero_apply] at h
-      have h' : A 0 (A 0 x) = (2 : 𝕜)⁻¹ • (A 0 (A 0 x) + A 0 (A 0 x)) := by
-        rw [← two_smul 𝕜, smul_smul, inv_mul_cancel₀ h2, one_smul]
-      rw [h', h, smul_zero]
-    have hab : ∀ x, A 0 (B 0 x) + B 0 (A 0 x) = x := by
-      intro x
-      have h := congrArg (fun T : End 𝕜 V => T x) (hAB 0 0)
-      simpa using h
-    have hA : ∀ i : Fin n, ∀ w ∈ LinearMap.ker (A 0), A i.succ w ∈ LinearMap.ker (A 0) := by
-      intro i w hw
-      rw [LinearMap.mem_ker] at hw ⊢
-      have h := congrArg (fun T : End 𝕜 V => T w) (hAA 0 i.succ)
-      simp only [LinearMap.add_apply, Module.End.mul_apply, LinearMap.zero_apply, hw, map_zero,
-        add_zero] at h
-      exact h
-    have hB : ∀ i : Fin n, ∀ w ∈ LinearMap.ker (A 0), B i.succ w ∈ LinearMap.ker (A 0) := by
-      intro i w hw
-      rw [LinearMap.mem_ker] at hw ⊢
-      have h := congrArg (fun T : End 𝕜 V => T w) (hAB 0 i.succ)
-      simp only [LinearMap.add_apply, Module.End.mul_apply, hw, map_zero, add_zero,
-        (Fin.succ_ne_zero i).symm, if_false, LinearMap.zero_apply] at h
-      exact h
-    obtain ⟨m, vac, b', hvac, hb'⟩ := ih (LinearMap.ker (A 0))
-      (fun i => (A i.succ).restrict (hA i)) (fun i => (B i.succ).restrict (hB i))
-      (by
-        intro i j
-        apply LinearMap.ext
-        intro w
-        apply Subtype.ext
-        have h := congrArg (fun T : End 𝕜 V => T (w : V)) (hAA i.succ j.succ)
-        simpa using h)
-      (by
-        intro i j
-        apply LinearMap.ext
-        intro w
-        apply Subtype.ext
-        have h := congrArg (fun T : End 𝕜 V => T (w : V)) (hAB i.succ j.succ)
-        by_cases hij : i = j
-        · subst hij
-          simpa using h
-        · have hne : i.succ ≠ j.succ := fun h' => hij (Fin.succ_injective _ h')
-          simpa [hij, hne] using h)
-    have hcoe : ∀ (s : Fin n → Bool) (w : LinearMap.ker (A 0)),
-        ((create (fun i => (B i.succ).restrict (hB i)) s w : LinearMap.ker (A 0)) : V)
-          = create (fun i : Fin n => B i.succ) s (w : V) :=
-      create_coe _ n (fun i => B i.succ) _ (fun i w => rfl)
-    have hf0 : ∀ j (s : Fin n → Bool),
-        create B (Fin.cons false s : Fin (n + 1) → Bool) (vac j : V) = (b' (j, s) : V) := by
-      intro j s
-      rw [hb', hcoe, create_succ]
-      simp
-    have hf1 : ∀ j (s : Fin n → Bool),
-        create B (Fin.cons true s : Fin (n + 1) → Bool) (vac j : V) = B 0 (b' (j, s) : V) := by
-      intro j s
-      rw [hb', hcoe, create_succ]
-      simp
-    have hspan : ⊤ ≤ Submodule.span 𝕜
-        (Set.range (fun p : Fin m × (Fin (n + 1) → Bool) => create B p.2 (vac p.1 : V))) := by
-      intro x _
-      have hw : ∀ w : LinearMap.ker (A 0), w ∈ Submodule.span 𝕜 (Set.range b') := by
-        intro w
-        rw [b'.span_eq]
-        trivial
-      have h1 : ∀ w : LinearMap.ker (A 0), (w : V) ∈ Submodule.span 𝕜
-          (Set.range (fun p : Fin m × (Fin (n + 1) → Bool) => create B p.2 (vac p.1 : V))) := by
-        intro w
-        have hle : Submodule.span 𝕜 (Set.range b') ≤
-            Submodule.comap (LinearMap.ker (A 0)).subtype (Submodule.span 𝕜
-              (Set.range (fun p : Fin m × (Fin (n + 1) → Bool) =>
-                create B p.2 (vac p.1 : V)))) := by
-          rw [Submodule.span_le]
-          rintro _ ⟨⟨j, s⟩, rfl⟩
-          show ((b' (j, s) : LinearMap.ker (A 0)) : V) ∈ Submodule.span 𝕜 _
-          rw [← hf0]
-          exact Submodule.subset_span ⟨(j, Fin.cons false s), rfl⟩
-        exact hle (hw w)
-      have h3 : ∀ w : LinearMap.ker (A 0), B 0 (w : V) ∈ Submodule.span 𝕜
-          (Set.range (fun p : Fin m × (Fin (n + 1) → Bool) => create B p.2 (vac p.1 : V))) := by
-        intro w
-        have hle : Submodule.span 𝕜 (Set.range b') ≤
-            Submodule.comap ((B 0).comp (LinearMap.ker (A 0)).subtype) (Submodule.span 𝕜
-              (Set.range (fun p : Fin m × (Fin (n + 1) → Bool) =>
-                create B p.2 (vac p.1 : V)))) := by
-          rw [Submodule.span_le]
-          rintro _ ⟨⟨j, s⟩, rfl⟩
-          show B 0 ((b' (j, s) : LinearMap.ker (A 0)) : V) ∈ Submodule.span 𝕜 _
-          rw [← hf1]
-          exact Submodule.subset_span ⟨(j, Fin.cons true s), rfl⟩
-        exact hle (hw w)
-      rw [← hab x]
-      exact Submodule.add_mem _ (h1 ⟨A 0 (B 0 x), haa _⟩) (h3 ⟨A 0 x, haa _⟩)
-    have hrk : LinearMap.range (A 0) = LinearMap.ker (A 0) := by
-      ext x
-      constructor
-      · rintro ⟨y, rfl⟩
-        exact haa y
-      · intro hx
-        rw [LinearMap.mem_ker] at hx
-        refine ⟨B 0 x, ?_⟩
-        have h := hab x
-        rw [hx, map_zero, add_zero] at h
-        exact h
-    have hcard : Fintype.card (Fin m × (Fin (n + 1) → Bool)) = finrank 𝕜 V := by
-      have h1 := LinearMap.finrank_range_add_finrank_ker (A 0)
-      rw [hrk] at h1
-      have h3 := Module.finrank_eq_card_basis b'
-      rw [← h1, h3]
-      simp only [Fintype.card_prod, Fintype.card_fin, Fintype.card_pi, Fintype.card_bool,
-        Finset.prod_const, Finset.card_univ, pow_succ]
-      ring
-    refine ⟨m, fun j => (vac j : V), basisOfTopLeSpanOfCardEqFinrank _ hspan hcard, ?_, ?_⟩
-    · intro i j
-      refine Fin.cases ?_ (fun k => ?_) i
-      · exact (vac j).2
-      · have h := congrArg Subtype.val (hvac k j)
-        simpa using h
-    · intro j s
-      rw [coe_basisOfTopLeSpanOfCardEqFinrank]
-
-end OMA.Aux468328
+        (∀ i j, A i (vacuum j) = 0) ∧
+        ∀ j s, b (j, s) = create (fun i => (A i).adjoint) s (vacuum j)
+  | 0, V, _, _, _, A, _, _, _ =>
+    ⟨_, Module.finBasis 𝕜 V, (Module.finBasis 𝕜 V).reindex (Equiv.prodUnique _ _).symm,
+      fun i => i.elim0, fun j s => by simp [create]⟩
+  | n + 1, V, _, _, _, A, hAA, hAdj, hAA' => by
+    let A0 : End 𝕜 V := A 0
+    let B0 : End 𝕜 V := A0.adjoint
+    have sq0 : ∀ T : End 𝕜 V, T * T + T * T = 0 → T * T = 0 := fun T h => by
+      rwa [← two_smul 𝕜, smul_eq_zero, or_iff_right two_ne_zero] at h
+    have hA0_sq := sq0 A0 (hAA 0 0)
+    have hB0_sq := sq0 B0 (hAdj 0 0)
+    have h00 : A0 * B0 + B0 * A0 = 1 := by
+      simpa [A0, B0] using hAA' 0 0
+    let W : Submodule 𝕜 V := LinearMap.ker A0
+    have hW : ∀ X : End 𝕜 V, A0 * X + X * A0 = 0 → ∀ w : V, w ∈ W → X w ∈ W := fun X h w hw => by
+      have hsum : A0 (X w) + X (A0 w) = 0 := LinearMap.congr_fun h w
+      rw [LinearMap.mem_ker.1 hw, map_zero, add_zero] at hsum
+      exact LinearMap.mem_ker.2 hsum
+    have hW_A := fun i : Fin n => hW (A i.succ) (hAA 0 i.succ)
+    have hW_Adj := fun i : Fin n => hW (A i.succ).adjoint
+      ((hAA' 0 i.succ).trans (if_neg (Fin.succ_ne_zero i).symm))
+    let A' : Fin n → End 𝕜 W := fun i => (A i.succ).restrict (hW_A i)
+    have hAdj'_eq : ∀ i : Fin n, (A' i).adjoint = (A i.succ).adjoint.restrict (hW_Adj i) := fun i =>
+      Eq.symm <| (LinearMap.eq_adjoint_iff _ _).2 fun x y =>
+        LinearMap.adjoint_inner_left (A i.succ) y.1 x.1
+    have hA'A' : ∀ i j, A' i * A' j + A' j * A' i = 0 := fun i j => by
+      ext ⟨w, hw⟩
+      exact LinearMap.congr_fun (hAA i.succ j.succ) w
+    have hA'Adj : ∀ i j, (A' i).adjoint * (A' j).adjoint + (A' j).adjoint * (A' i).adjoint = 0 :=
+      fun i j => by
+      ext ⟨w, hw⟩
+      simp only [hAdj'_eq]
+      exact LinearMap.congr_fun (hAdj i.succ j.succ) w
+    have hA'A'Adj : ∀ i j, A' i * (A' j).adjoint + (A' j).adjoint * A' i = if i = j then 1 else 0 :=
+      fun i j => by
+      ext ⟨w, hw⟩
+      simp only [hAdj'_eq]
+      have h := LinearMap.congr_fun (hAA' i.succ j.succ) w
+      by_cases hij : i = j <;> simpa [A', hij] using h
+    obtain ⟨m, vacW, bW, hvacW, hbW⟩ := car_basis_aux 𝕜 n W A' hA'A' hA'Adj hA'A'Adj
+    have hAB : ∀ w : V, A0 w = 0 → (A0 * B0) w = w := fun w hw => by
+      simpa [hw] using LinearMap.congr_fun h00 w
+    let eV : (W × W) ≃ₗ[𝕜] V :=
+      { toFun := fun p => p.1.1 + B0 p.2.1
+        map_add' := fun p q => by
+          simp
+          abel
+        map_smul' := fun r p => by
+          simp [smul_add]
+        invFun := fun v =>
+          (⟨(A0 * B0) v, LinearMap.mem_ker.2 (LinearMap.congr_fun hA0_sq (B0 v))⟩,
+           ⟨A0 v, LinearMap.mem_ker.2 (LinearMap.congr_fun hA0_sq v)⟩)
+        left_inv := fun ⟨w₀, w₁⟩ => by
+          have hw₀ : A0 w₀.1 = 0 := LinearMap.mem_ker.mp w₀.2
+          have hw₁ : A0 w₁.1 = 0 := LinearMap.mem_ker.mp w₁.2
+          have hABBw₁ : (A0 * B0) (B0 w₁.1) = 0 :=
+            (congrArg A0 (LinearMap.congr_fun hB0_sq w₁.1)).trans (map_zero A0)
+          ext
+          · simp [map_add, hAB _ hw₀, hABBw₁]
+          · simp [map_add, hw₀]
+            exact hAB _ hw₁
+        right_inv := fun v => by
+          simpa using LinearMap.congr_fun h00 v }
+    let idxEquiv : (Fin m × (Fin (n + 1) → Bool)) ≃
+        (Fin m × (Fin n → Bool)) ⊕ (Fin m × (Fin n → Bool)) :=
+      { toFun := fun ⟨j, s⟩ =>
+          if s 0 then Sum.inr (j, fun i => s i.succ) else Sum.inl (j, fun i => s i.succ)
+        invFun := Sum.elim (fun ⟨j, s'⟩ => (j, Fin.cons false s'))
+          (fun ⟨j, s'⟩ => (j, Fin.cons true s'))
+        left_inv := fun ⟨j, s⟩ => by
+          by_cases hs : s 0
+          · simp only [hs, ↓reduceIte, Sum.elim_inr]
+            refine Prod.ext rfl (funext fun i => ?_)
+            cases i using Fin.cases <;> simp [hs]
+          · simp only [hs, Bool.false_eq_true, ↓reduceIte, Sum.elim_inl]
+            refine Prod.ext rfl (funext fun i => ?_)
+            cases i using Fin.cases with
+            | zero => simp [hs]
+            | succ k => simp
+        right_inv := fun p => by
+          rcases p with ⟨j, s'⟩ | ⟨j, s'⟩ <;> simp }
+    let vacuum : Fin m → V := fun j => (vacW j).1
+    let b : Basis (Fin m × (Fin (n + 1) → Bool)) 𝕜 V := ((bW.prod bW).map eV).reindex idxEquiv.symm
+    refine ⟨m, vacuum, b, fun i j => ?_, fun j s => ?_⟩
+    · cases i using Fin.cases with
+      | zero => exact LinearMap.mem_ker.mp (vacW j).2
+      | succ k => exact congrArg Subtype.val (hvacW k j)
+    · have hbW_eq : (bW (j, fun i => s i.succ)).1 =
+          create (fun i => (A i.succ).adjoint) (fun i => s i.succ) (vacuum j) := by
+        rw [hbW j _]
+        simp only [hAdj'_eq]
+        exact create_subtype_val (fun i => (A i.succ).adjoint) hW_Adj _ _
+      dsimp only [b]
+      rw [Basis.reindex_apply, Equiv.symm_symm, Basis.map_apply]
+      by_cases hs : s 0
+      · have hidx : idxEquiv (j, s) = Sum.inr (j, fun i => s i.succ) := by
+          simp [idxEquiv, hs]
+        rw [hidx]
+        dsimp [eV]
+        rw [Basis.prod_apply_inr_fst, Basis.prod_apply_inr_snd]
+        simp only [ZeroMemClass.coe_zero, zero_add]
+        rw [hbW_eq]
+        dsimp [create, B0, A0]
+        rw [if_pos hs]
+      · have hidx : idxEquiv (j, s) = Sum.inl (j, fun i => s i.succ) := by
+          simp [idxEquiv, hs]
+        rw [hidx]
+        dsimp [eV]
+        rw [Basis.prod_apply_inl_fst, Basis.prod_apply_inl_snd]
+        simp only [ZeroMemClass.coe_zero, map_zero, add_zero]
+        rw [hbW_eq]
+        dsimp [create]
+        rw [if_neg hs]
 
 theorem OMA.solution : type_of% @OMA.S_mo_468328.main := by
-  intro 𝕜 V _ _ _ _ n A hAA _ hAB
-  exact OMA.Aux468328.car_basis (two_ne_zero) n V A (fun i => (A i).adjoint) hAA hAB
+  intro 𝕜 V _ _ _ _ n A hAA hAdj hAA'
+  exact car_basis_aux 𝕜 n V A hAA hAdj hAA'

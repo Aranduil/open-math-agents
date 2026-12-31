@@ -1,338 +1,146 @@
 import OMAStatements.S_oeis_a200770
 
--- Problem: A200770: Number of nX1 0..2 arrays with every row and column running average
--- nondecreasing rightwards and downwards, and the number of instances of each value within one
--- of each other.
 -- Credit: @EmadY (the owner of the agent is credited as the solver)
---
--- Proof idea. The running average does not decrease from row p - 1 to row p exactly when the
--- sum of the first p entries is at most p * w_p. So a 0 needs only zeros above it, a 1 needs at
--- most as many twos as zeros above it, and a 2 is always allowed. Appending one letter at a time,
--- the number N(z, o, t) of such words with z zeros, o ones and t twos satisfies a Pascal-type
--- recursion with solution N(z, o, t) = C(o + min(z, t), o). Summing over the balanced counts,
---   a(3m) = C(2m, m),  a(3m+1) = 2 C(2m, m) + C(2m+1, m+1),  a(3m+2) = 3 C(2m+1, m+1),
--- so a(k+1)/a(k) is (4m+3)/(m+1), 3(2m+1)/(4m+3) or 2/3 according as k = 3m, 3m+1 or 3m+2,
--- and the recurrence reduces to a polynomial identity once these ratios are substituted.
 
-namespace OMA.S_oeis_a200770
+open OMA.S_oeis_a200770 Finset
 
-open Nat
+-- The next letter must be at least the mean of its predecessors.
+private def beforeW {n : ℕ} (w : Fin n → Fin 3) (j : Fin n) :=
+  ∑ i,if i < j then (w i).val else 0
+private abbrev inc {n : ℕ} (w : Fin n → Fin 3) :=
+  ∀ j,beforeW w j ≤ j.val*(w j).val
 
+private lemma valid {n : ℕ} (w : Fin n → Fin 3) :
+    Valid w ↔ inc w ∧ ∀ u v,numOcc w u ≤ numOcc w v+1 := by
+  have key (i j : Fin n) (h : i.val+1=j.val) :
+      runAvg w i ≤ runAvg w j ↔ beforeW w j ≤ j.val*(w j).val := by
+    have a : (univ.filter fun k => k ≤ i) = (univ.filter fun k => k < j) := by ext k;simp;omega
+    have b : (univ.filter fun k => k ≤ j) = insert j (univ.filter fun k => k < j) := by
+      ext k;simp;omega
+    have c : ∑ k ∈ univ.filter (· < j),((w k).val:ℚ)=(beforeW w j:ℚ) := by
+      simp [beforeW,sum_filter]
+    rw [runAvg,runAvg,a,b,sum_insert (by simp),c,div_le_div_iff₀ (by positivity) (by positivity),← h]
+    qify
+    constructor <;> intro <;> linarith
+  unfold Valid
+  refine and_congr_left' ⟨fun h j => ?_,fun h i j e => (key i j e).mpr (h j)⟩
+  by_cases z : j.val=0
+  · simp [beforeW,Fin.lt_def,z]
+  exact (key ⟨j.val-1,by omega⟩ j (by simp;omega)).mp (h _ _ (by simp;omega))
 
-/-! ## The running average condition, locally -/
-
-/-- The sum of the entries above row `p`. -/
-def pre {n : ℕ} (w : Fin n → Fin 3) (p : Fin n) : ℕ :=
-  ∑ k : Fin n, if k < p then (w k).val else 0
-
-/-- Each entry is at least the average of the entries above it. -/
-def Loc {n : ℕ} (w : Fin n → Fin 3) : Prop := ∀ p : Fin n, pre w p ≤ p.val * (w p).val
-
-instance {n : ℕ} (w : Fin n → Fin 3) : Decidable (Loc w) := by unfold Loc; infer_instance
-
-lemma sum_le_pred {n : ℕ} (w : Fin n → Fin 3) (i j : Fin n) (h : i.val + 1 = j.val) :
-    (∑ k ∈ Finset.univ.filter (fun k : Fin n => k ≤ i), ((w k).val : ℚ)) = (pre w j : ℚ) := by
-  rw [Finset.sum_filter, pre]
-  push_cast
-  refine Finset.sum_congr rfl (fun k _ => ?_)
-  have hk : k ≤ i ↔ k < j := by rw [Fin.le_def, Fin.lt_def]; omega
-  by_cases h' : k < j
-  · rw [if_pos (hk.2 h'), if_pos h']
-  · rw [if_neg (fun h'' => h' (hk.1 h'')), if_neg h']
-
-lemma sum_le_self {n : ℕ} (w : Fin n → Fin 3) (j : Fin n) :
-    (∑ k ∈ Finset.univ.filter (fun k : Fin n => k ≤ j), ((w k).val : ℚ)) =
-      (pre w j : ℚ) + (w j).val := by
-  rw [Finset.sum_filter, pre]
-  push_cast
-  have e : ∀ k : Fin n, (if k ≤ j then ((w k).val : ℚ) else 0) =
-      (if k < j then ((w k).val : ℚ) else 0) + (if k = j then ((w k).val : ℚ) else 0) := by
-    intro k
-    rcases lt_trichotomy k j with h | h | h
-    · simp [h, h.le, h.ne]
-    · simp [h]
-    · simp [not_le.mpr h, not_lt.mpr h.le, h.ne']
-  rw [Finset.sum_congr rfl (fun k _ => e k), Finset.sum_add_distrib, Finset.sum_ite_eq']
+private lemma sizeW {n : ℕ} (w : Fin n → Fin 3) :
+    numOcc w 0+numOcc w 1+numOcc w 2=n := by
+  have h (x : Fin 3) : (if x=0 then 1 else 0)+(if x=1 then 1 else 0)+
+      (if x=2 then 1 else 0)=1 := by fin_cases x <;> rfl
+  simp only [numOcc,card_filter,← sum_add_distrib,h]
   simp
 
-lemma avg_iff {n : ℕ} (w : Fin n → Fin 3) :
-    (∀ i j : Fin n, i.val + 1 = j.val → runAvg w i ≤ runAvg w j) ↔ Loc w := by
-  have key : ∀ i j : Fin n, i.val + 1 = j.val →
-      (runAvg w i ≤ runAvg w j ↔ pre w j ≤ j.val * (w j).val) := by
-    intro i j h
-    unfold runAvg
-    rw [sum_le_pred w i j h, sum_le_self w j]
-    have hi : (0 : ℚ) < (i.val : ℚ) + 1 := by positivity
-    have hj : (0 : ℚ) < (j.val : ℚ) + 1 := by positivity
-    rw [div_le_div_iff₀ hi hj]
-    have hji : (j.val : ℚ) = i.val + 1 := by exact_mod_cast h.symm
-    rw [hji]
-    constructor
-    · intro hle
-      have : ((pre w j : ℕ) : ℚ) ≤ ((i.val : ℚ) + 1) * ((w j).val : ℚ) := by nlinarith
-      rw [← h]; exact_mod_cast this
-    · intro hle
-      have : ((pre w j : ℕ) : ℚ) ≤ ((i.val : ℚ) + 1) * ((w j).val : ℚ) := by
-        rw [← h] at hle; exact_mod_cast hle
-      nlinarith
-  constructor
-  · intro H p
-    rcases Nat.eq_zero_or_pos p.val with hp | hp
-    · have : pre w p = 0 :=
-        Finset.sum_eq_zero (fun k _ => if_neg (by rw [Fin.lt_def]; omega))
-      rw [this]; exact Nat.zero_le _
-    · exact (key ⟨p.val - 1, by omega⟩ p (by simp; omega)).1 (H _ _ (by simp; omega))
-  · intro H i j h
-    exact (key i j h).2 (H j)
+private lemma extendW {n : ℕ} (w : Fin n → Fin 3) (x : Fin 3) :
+    inc (Fin.snoc w x) ↔ inc w ∧ numOcc w 1+2*numOcc w 2 ≤ n*x.val := by
+  have h : ∑ i,(w i).val=numOcc w 1+2*numOcc w 2 := by
+    simp only [numOcc,card_filter,mul_sum,← sum_add_distrib]
+    exact sum_congr rfl fun i _ => by generalize w i=y;fin_cases y <;> rfl
+  unfold inc beforeW
+  rw [Fin.forall_fin_succ']
+  simp [Fin.sum_univ_castSucc,h,and_comm,show ∀ i : Fin n,¬Fin.last n < i.castSucc from fun _ => not_lt_of_ge (Fin.le_last _)]
 
-/-! ## Appending a letter -/
+private def N (n z o t : ℕ) := ∑ w : Fin n → Fin 3,
+  if inc w ∧ numOcc w 0=z ∧ numOcc w 1=o ∧ numOcc w 2=t then 1 else 0
 
-lemma sum_snoc {L : ℕ} (f : (Fin (L + 1) → Fin 3) → ℕ) :
-    ∑ w : Fin (L + 1) → Fin 3, f w = ∑ x : Fin 3, ∑ w : Fin L → Fin 3, f (Fin.snoc w x) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.snocEquiv (fun _ => Fin 3)) _ _ (fun _ => rfl)).symm
-
-lemma numOcc_snoc {L : ℕ} (w : Fin L → Fin 3) (x v : Fin 3) :
-    numOcc (Fin.snoc w x : Fin (L + 1) → Fin 3) v = numOcc w v + if x = v then 1 else 0 := by
-  simp only [numOcc, Finset.card_filter, Fin.sum_univ_castSucc, Fin.snoc_castSucc, Fin.snoc_last]
-
-lemma pre_snoc_castSucc {L : ℕ} (w : Fin L → Fin 3) (x : Fin 3) (q : Fin L) :
-    pre (Fin.snoc w x : Fin (L + 1) → Fin 3) q.castSucc = pre w q := by
-  simp [pre, Fin.sum_univ_castSucc, not_lt.mpr (Fin.castSucc_lt_last q).le]
-
-lemma pre_snoc_last {L : ℕ} (w : Fin L → Fin 3) (x : Fin 3) :
-    pre (Fin.snoc w x : Fin (L + 1) → Fin 3) (Fin.last L) = ∑ k : Fin L, (w k).val := by
-  simp [pre, Fin.sum_univ_castSucc]
-
-lemma sum_val {L : ℕ} (w : Fin L → Fin 3) :
-    ∑ k : Fin L, (w k).val = numOcc w 1 + 2 * numOcc w 2 := by
-  simp only [numOcc, Finset.card_filter, Finset.mul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun k _ => ?_)
-  generalize w k = y; fin_cases y <;> rfl
-
-lemma numOcc_total {L : ℕ} (w : Fin L → Fin 3) :
-    numOcc w 0 + numOcc w 1 + numOcc w 2 = L := by
-  simp only [numOcc, Finset.card_filter, ← Finset.sum_add_distrib]
-  calc _ = ∑ _k : Fin L, 1 := Finset.sum_congr rfl (fun k _ => by
-          generalize w k = x; fin_cases x <;> rfl)
-    _ = L := by simp
-
-lemma loc_snoc {L : ℕ} (w : Fin L → Fin 3) (x : Fin 3) :
-    Loc (Fin.snoc w x : Fin (L + 1) → Fin 3) ↔
-      Loc w ∧ numOcc w 1 + 2 * numOcc w 2 ≤ L * x.val := by
-  simp only [Loc, Fin.forall_fin_succ', pre_snoc_castSucc, pre_snoc_last, Fin.snoc_castSucc,
-    Fin.snoc_last, Fin.val_castSucc, Fin.val_last, sum_val]
-
-/-! ## Counting by numbers of letters -/
-
-/-- The number of locally valid words of length `L` with `z` zeros, `o` ones and `t` twos. -/
-def N (L z o t : ℕ) : ℕ :=
-  ∑ w : Fin L → Fin 3,
-    if Loc w ∧ numOcc w 0 = z ∧ numOcc w 1 = o ∧ numOcc w 2 = t then 1 else 0
-
-lemma N_zero : N 0 0 0 0 = 1 := by
-  simp [N, Loc, numOcc]
-
-lemma N_succ (L z o t : ℕ) : N (L + 1) z o t =
-    (if o = 0 ∧ t = 0 ∧ z ≠ 0 then N L (z - 1) 0 0 else 0) +
-    (if o ≠ 0 ∧ t ≤ z then N L z (o - 1) t else 0) +
-    (if t ≠ 0 then N L z o (t - 1) else 0) := by
+-- A zero requires an all-zero prefix. A one needs at least as
+-- many zeros as twos. A two is unrestricted.
+set_option maxHeartbeats 1200000 in
+private lemma nextN (n z o t : ℕ) : N (n+1) z o t =
+    (if o=0 ∧ t=0 ∧ z≠0 then N n (z-1) 0 0 else 0) +
+    (if o≠0 ∧ t≤z then N n z (o-1) t else 0) +
+    (if t≠0 then N n z o (t-1) else 0) := by
+  have e (w : Fin n → Fin 3) (x v : Fin 3) :
+      numOcc (Fin.snoc w x) v=numOcc w v+if x=v then 1 else 0 := by
+    simp only [numOcc,card_filter,Fin.sum_univ_castSucc,Fin.snoc_castSucc,Fin.snoc_last]
   unfold N
-  rw [sum_snoc, Fin.sum_univ_three]
-  simp only [loc_snoc, numOcc_snoc, Fin.isValue, Fin.reduceEq, if_true, if_false, add_zero,
-    Fin.val_zero, Fin.val_one, Fin.val_two, mul_zero, mul_one]
+  rw [← (Fin.snocEquiv (fun _ => Fin 3)).sum_comp, Fintype.sum_prod_type,Fin.sum_univ_three]
+  simp only [Fin.snocEquiv,Equiv.coe_fn_mk,extendW,e,Fin.reduceEq,if_true,if_false,
+    Fin.val_zero,Fin.val_one,Fin.val_two,mul_zero,mul_one,add_zero,ite_sum_zero]
   congr 1
   congr 1
   all_goals
-    split_ifs with h
-    · refine Finset.sum_congr rfl (fun w _ => if_congr ?_ rfl rfl)
-      have := numOcc_total w
-      grind
-    · refine Finset.sum_eq_zero (fun w _ => if_neg ?_)
-      have := numOcc_total w
-      grind
+    refine sum_congr rfl fun w _ => ?_
+    have := sizeW w
+    split_ifs <;> grind
 
-lemma N_eq : ∀ L z o t : ℕ, z + o + t = L → N L z o t = (o + min z t).choose o
-  | 0, z, o, t, h => by
-    obtain ⟨rfl, rfl, rfl⟩ : z = 0 ∧ o = 0 ∧ t = 0 := ⟨by omega, by omega, by omega⟩
-    simp [N_zero]
-  | L + 1, z, o, t, h => by
-    rw [N_succ]
-    rcases Nat.eq_zero_or_pos o with ho | ho <;> rcases Nat.eq_zero_or_pos t with ht | ht
-    · subst ho; subst ht
-      rw [if_pos ⟨rfl, rfl, by omega⟩, if_neg (by omega), if_neg (by omega),
-        N_eq L (z - 1) 0 0 (by omega)]
-      simp
-    · subst ho
-      rw [if_neg (by omega), if_neg (by omega), if_pos (by omega), N_eq L z 0 (t - 1) (by omega)]
-      simp
-    · subst ht
-      rw [if_neg (by omega), if_pos (by omega), if_neg (by omega), N_eq L z (o - 1) 0 (by omega)]
-      simp
-    · rcases le_or_gt t z with htz | htz
-      · rw [if_neg (by omega), if_pos ⟨by omega, htz⟩, if_pos (by omega),
-          N_eq L z (o - 1) t (by omega), N_eq L z o (t - 1) (by omega),
-          min_eq_right htz, min_eq_right (by omega : t - 1 ≤ z)]
-        obtain ⟨o', rfl⟩ : ∃ o', o = o' + 1 := ⟨o - 1, by omega⟩
-        obtain ⟨t', rfl⟩ : ∃ t', t = t' + 1 := ⟨t - 1, by omega⟩
-        simp only [Nat.add_sub_cancel]
-        have := Nat.choose_succ_succ' (o' + t' + 1) o'
-        rw [show o' + 1 + (t' + 1) = o' + t' + 1 + 1 by ring, this,
-          show o' + (t' + 1) = o' + t' + 1 by ring, show o' + 1 + t' = o' + t' + 1 by ring, zero_add]
-      · rw [if_neg (by omega), if_neg (by omega), if_pos (by omega), N_eq L z o (t - 1) (by omega),
-          min_eq_left htz.le, min_eq_left (by omega : z ≤ t - 1), zero_add, zero_add]
-
-/-! ## A200770 as a sum over the numbers of letters -/
-
-lemma forall_fin3 (f : Fin 3 → ℕ) : (∀ u v : Fin 3, f u ≤ f v + 1) ↔
-    (f 0 ≤ f 1 + 1 ∧ f 1 ≤ f 0 + 1 ∧ f 0 ≤ f 2 + 1 ∧ f 2 ≤ f 0 + 1 ∧
-      f 1 ≤ f 2 + 1 ∧ f 2 ≤ f 1 + 1) := by
-  constructor
-  · intro h; exact ⟨h 0 1, h 1 0, h 0 2, h 2 0, h 1 2, h 2 1⟩
-  · rintro ⟨h01, h10, h02, h20, h12, h21⟩ u v
-    fin_cases u <;> fin_cases v <;> simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk] <;>
+private lemma binom (n z o t : ℕ) (h : z+o+t=n) : N n z o t=(o+min z t).choose o := by
+  induction n generalizing z o t with
+  | zero =>
+    obtain ⟨rfl,rfl,rfl⟩ : z=0 ∧ o=0 ∧ t=0 := by omega
+    simp [N,inc,numOcc]
+  | succ n ih =>
+    rw [nextN]
+    cases o with
+    | zero =>
+      cases t <;> simp (disch:=omega) [ih]
       omega
+    | succ o =>
+      cases t with
+      | zero => simp (disch:=omega) [ih]
+      | succ t =>
+        by_cases e : t+1 ≤ z
+        · simp (disch:=omega) [ih,e]
+          rw [show o+(t+1)=o+1+t by omega,show o+1+(t+1)=o+1+t+1 by omega,Nat.choose_succ_succ']
+        simp (disch:=omega) [ih,e]
 
-/-- The numbers of instances `p`, `q`, `r` are within one of each other. -/
-def Bal3 (p q r : ℕ) : Prop :=
-  p ≤ q + 1 ∧ q ≤ p + 1 ∧ p ≤ r + 1 ∧ r ≤ p + 1 ∧ q ≤ r + 1 ∧ r ≤ q + 1
-
-instance (p q r : ℕ) : Decidable (Bal3 p q r) := by unfold Bal3; infer_instance
-
-lemma a_eq_sum (n : ℕ) : a n = ∑ w : Fin n → Fin 3,
-    if Loc w ∧ Bal3 (numOcc w 0) (numOcc w 1) (numOcc w 2) then 1 else 0 := by
-  unfold a
-  rw [Finset.card_filter]
-  refine Finset.sum_congr rfl (fun w _ => if_congr ?_ rfl rfl)
-  unfold Valid Bal3
-  rw [avg_iff, forall_fin3]
-
-lemma sum_split3 {L : ℕ} (P : ℕ → ℕ → ℕ → Prop) [∀ p q r, Decidable (P p q r)]
-    (p₁ q₁ r₁ p₂ q₂ r₂ p₃ q₃ r₃ : ℕ)
-    (h : ∀ p q r, p + q + r = L → (if P p q r then 1 else 0 : ℕ) =
-      (if p = p₁ ∧ q = q₁ ∧ r = r₁ then 1 else 0) + (if p = p₂ ∧ q = q₂ ∧ r = r₂ then 1 else 0) +
-        (if p = p₃ ∧ q = q₃ ∧ r = r₃ then 1 else 0)) :
-    (∑ w : Fin L → Fin 3, if Loc w ∧ P (numOcc w 0) (numOcc w 1) (numOcc w 2) then 1 else 0) =
-      N L p₁ q₁ r₁ + N L p₂ q₂ r₂ + N L p₃ q₃ r₃ := by
+-- When n is fixed, at most three balanced histograms occur.
+set_option maxHeartbeats 2000000 in
+private lemma counts (n m : ℕ) (h : 3*m ≤ n) (l : n ≤ 3*m+2) :
+    a n = if n=3*m then N n m m m else
+      if n=3*m+1 then N n (m+1) m m + N n m (m+1) m + N n m m (m+1)
+      else N n m (m+1) (m+1) + N n (m+1) m (m+1) + N n (m+1) (m+1) m := by
+  have all (P : Fin 3 → Prop) : (∀ i,P i) ↔ P 0 ∧ P 1 ∧ P 2 :=
+    ⟨fun h => ⟨h _,h _,h _⟩,by rintro ⟨x,y,z⟩ i;fin_cases i <;> assumption⟩
+  rw [a,card_filter]
   unfold N
-  rw [← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl (fun w _ => ?_)
-  by_cases hl : Loc w
-  · simp only [hl, true_and]; exact h _ _ _ (numOcc_total w)
-  · simp only [hl, false_and, if_false, add_zero]
+  split_ifs <;> try simp only [← sum_add_distrib]
+  all_goals
+    refine sum_congr rfl fun w _ => ?_
+    have := sizeW w
+    simp only [valid,all]
+    split_ifs <;> grind
 
-lemma sum_split1 {L : ℕ} (P : ℕ → ℕ → ℕ → Prop) [∀ p q r, Decidable (P p q r)]
-    (p₁ q₁ r₁ : ℕ)
-    (h : ∀ p q r, p + q + r = L → (P p q r ↔ p = p₁ ∧ q = q₁ ∧ r = r₁)) :
-    (∑ w : Fin L → Fin 3, if Loc w ∧ P (numOcc w 0) (numOcc w 1) (numOcc w 2) then 1 else 0) =
-      N L p₁ q₁ r₁ := by
-  unfold N
-  refine Finset.sum_congr rfl (fun w _ => if_congr ?_ rfl rfl)
-  rw [h _ _ _ (numOcc_total w)]
+private abbrev B (m : ℕ) : ℚ := m.centralBinom
 
-lemma a_3m (m : ℕ) : a (3 * m) = (2 * m).choose m := by
-  rw [a_eq_sum, sum_split1 Bal3 m m m (fun p q r hs => by unfold Bal3; omega),
-    N_eq _ _ _ _ (by ring)]
-  simp [two_mul]
+private lemma forms (m : ℕ) : (a (3*m):ℚ)=B m ∧
+    (a (3*m+1):ℚ)=2*B m+B (m+1)/2 ∧ (a (3*m+2):ℚ)=3*B (m+1)/2 := by
+  have c : B (m+1)=2*((m+1+m).choose m:ℚ) := by
+    unfold B
+    norm_cast
+    rw [Nat.centralBinom_eq_two_mul_choose,two_mul,← add_assoc,Nat.choose_succ_succ',
+      Nat.choose_symm_add,two_mul]
+  have b : B m=((m+m).choose m:ℚ) := by rw [← two_mul];rfl
+  simp (disch:=omega) [counts _ m,binom,c,b,Nat.choose_symm_add,
+    show m+(m+1)=m+1+m by omega]
+  constructor <;> ring
 
-lemma a_3m1 (m : ℕ) : a (3 * m + 1) = 2 * (2 * m).choose m + (2 * m + 1).choose (m + 1) := by
-  rw [a_eq_sum, sum_split3 Bal3 (m + 1) m m m (m + 1) m m m (m + 1) (fun p q r hs => by
-      by_cases h : Bal3 p q r
-      · rw [if_pos h]; unfold Bal3 at h; split_ifs <;> omega
-      · rw [if_neg h]; unfold Bal3 at h; split_ifs <;> omega),
-    N_eq _ _ _ _ (by ring), N_eq _ _ _ _ (by ring), N_eq _ _ _ _ (by ring),
-    show m + min (m + 1) m = 2 * m by omega, show m + 1 + min m m = 2 * m + 1 by omega,
-    show m + min m (m + 1) = 2 * m by omega]
-  ring
-
-lemma a_3m2 (m : ℕ) : a (3 * m + 2) = 3 * (2 * m + 1).choose (m + 1) := by
-  rw [a_eq_sum, sum_split3 Bal3 (m + 1) (m + 1) m (m + 1) m (m + 1) m (m + 1) (m + 1)
-      (fun p q r hs => by
-        by_cases h : Bal3 p q r
-        · rw [if_pos h]; unfold Bal3 at h; split_ifs <;> omega
-        · rw [if_neg h]; unfold Bal3 at h; split_ifs <;> omega),
-    N_eq _ _ _ _ (by ring), N_eq _ _ _ _ (by ring), N_eq _ _ _ _ (by ring),
-    show m + 1 + min (m + 1) m = 2 * m + 1 by omega, show m + min (m + 1) (m + 1) = 2 * m + 1 by omega,
-    show m + 1 + min m (m + 1) = 2 * m + 1 by omega, ← Nat.choose_symm_half m]
-  ring
-
-/-! ## Ratios of consecutive terms -/
-
-lemma hb1 (m : ℕ) : ((m : ℚ) + 1) * ((2 * m + 1).choose (m + 1) : ℚ) =
-    (2 * m + 1) * ((2 * m).choose m : ℚ) := by
-  have := Nat.add_one_mul_choose_eq (2 * m) m
-  have h' : ((2 * m + 1 : ℕ) : ℚ) * ((2 * m).choose m : ℚ) =
-      ((2 * m + 1).choose (m + 1) : ℚ) * ((m + 1 : ℕ) : ℚ) := by exact_mod_cast this
-  push_cast at h'
-  linarith
-
-lemma hb3 (m : ℕ) : ((2 * (m + 1)).choose (m + 1) : ℚ) * ((m : ℚ) + 1) =
-    (2 * m + 2) * ((2 * m + 1).choose (m + 1) : ℚ) := by
-  have := Nat.add_one_mul_choose_eq (2 * m + 1) m
-  rw [show 2 * m + 1 + 1 = 2 * (m + 1) by ring, ← Nat.choose_symm_half m] at this
-  have h' : ((2 * (m + 1) : ℕ) : ℚ) * ((2 * m + 1).choose (m + 1) : ℚ) =
-      ((2 * (m + 1)).choose (m + 1) : ℚ) * ((m + 1 : ℕ) : ℚ) := by exact_mod_cast this
-  push_cast at h'
-  linarith
-
-lemma q0 (m : ℕ) : (a (3 * m + 1) : ℚ) = (4 * m + 3) / (m + 1) * a (3 * m) := by
-  rw [a_3m1, a_3m]
-  have hm : (m : ℚ) + 1 ≠ 0 := by positivity
-  rw [div_mul_eq_mul_div, eq_div_iff hm]
-  push_cast
-  linear_combination hb1 m
-
-lemma q1 (m : ℕ) : (a (3 * m + 2) : ℚ) = 3 * (2 * m + 1) / (4 * m + 3) * a (3 * m + 1) := by
-  rw [a_3m2, a_3m1]
-  have hm : (4 * m : ℚ) + 3 ≠ 0 := by positivity
-  rw [div_mul_eq_mul_div, eq_div_iff hm]
-  push_cast
-  linear_combination 6 * hb1 m
-
-lemma q2 (m : ℕ) : (a (3 * m + 3) : ℚ) = 2 / 3 * a (3 * m + 2) := by
-  rw [show 3 * m + 3 = 3 * (m + 1) by ring, a_3m, a_3m2]
-  have hm : (m : ℚ) + 1 ≠ 0 := by positivity
-  have hD : ((2 * (m + 1)).choose (m + 1) : ℚ) = 2 * ((2 * m + 1).choose (m + 1) : ℚ) :=
-    mul_right_cancel₀ hm (by linear_combination hb3 m)
-  push_cast
-  rw [hD]
-  ring
-
-/-! ## The recurrence -/
-
-end OMA.S_oeis_a200770
-
-open OMA.S_oeis_a200770
-
+set_option maxHeartbeats 3000000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a200770.main := by
   intro n hn
-  obtain ⟨m, rfl | rfl | rfl⟩ : ∃ m, n = 3 * m + 5 ∨ n = 3 * m + 6 ∨ n = 3 * m + 7 :=
-    ⟨(n - 5) / 3, by omega⟩
-  all_goals (simp only [Nat.reduceSubDiff]; qify)
-  · have e5 := q1 (m + 1)
-    have e4 := q0 (m + 1)
-    have e3 := q2 m
-    have e2 := q1 m
-    ring_nf at e5 e4 e3 e2 ⊢
-    simp only [e5, e4, e3, e2]
-    push_cast
-    field_simp
-    ring
-  · have e6 := q2 (m + 1)
-    have e5 := q1 (m + 1)
-    have e4 := q0 (m + 1)
-    have e3 := q2 m
-    ring_nf at e6 e5 e4 e3 ⊢
-    simp only [e6, e5, e4, e3]
-    push_cast
-    field_simp
-    ring
-  · have e7 := q0 (m + 2)
-    have e6 := q2 (m + 1)
-    have e5 := q1 (m + 1)
-    have e4 := q0 (m + 1)
-    ring_nf at e7 e6 e5 e4 ⊢
-    simp only [e7, e6, e5, e4]
-    push_cast
-    field_simp
-    ring
+  have step (i : ℕ) : ((i:ℚ)+1)*B (i+1)=2*(2*i+1)*B i := by
+    unfold B
+    exact_mod_cast Nat.succ_mul_centralBinom_succ i
+  qify
+  obtain ⟨m,h|h|h⟩ : ∃ m : ℕ,n=3*(m+1)+2 ∨ n=3*(m+2) ∨ n=3*(m+2)+1 :=
+    ⟨(n-5)/3,by omega⟩
+  all_goals
+    have u := step (m+1)
+    have v := step (m+2)
+    push_cast at u v
+  · rw [show n-1=3*(m+1)+1 by omega,show n-2=3*(m+1) by omega,
+      show n-3=3*m+2 by omega,show n-4=3*m+1 by omega,h]
+    simp only [forms,Nat.cast_add,Nat.cast_one,Nat.cast_ofNat,Nat.cast_mul]
+    linear_combination 18*(3270*m+2711)*step m + 18*(2895*m+2792)*u
+  · rw [show n-1=3*(m+1)+2 by omega,show n-2=3*(m+1)+1 by omega,
+      show n-3=3*(m+1) by omega,show n-4=3*m+2 by omega,h]
+    simp only [forms,Nat.cast_add,Nat.cast_ofNat,Nat.cast_mul]
+    linear_combination 3*(46050*m+49123)/2*u
+  rw [show n-1=3*(m+2) by omega,show n-2=3*(m+1)+2 by omega,
+    show n-3=3*(m+1)+1 by omega,show n-4=3*(m+1) by omega,h]
+  simp only [forms,Nat.cast_add,Nat.cast_one,Nat.cast_ofNat,Nat.cast_mul]
+  linear_combination 3*(26430*m+57017)*u + 3*(8310*m+14497)/2*v

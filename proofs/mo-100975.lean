@@ -12,9 +12,7 @@ lemma union_bound {X : Type*} [MeasurableSpace X] (μ : Measure X)
   intro x hx
   rcases hx with hu | hv
   · exact Or.inl (Or.inl hu)
-  · by_cases hw : x ∈ W
-    · exact Or.inl (Or.inr hw)
-    · exact Or.inr ⟨hv, hw⟩
+  · grind
 
 lemma ball_refine {X : Type*} [MeasurableSpace X] (μ : Measure X)
     (U W : MeasurableSets X) (r : ENNReal)
@@ -57,13 +55,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_100975.main := by
         change μ (W.val ∪ V.val) < μ W.val + min e d at hv
         rw [← measure_add_sdiff W.property.nullMeasurableSet] at hv
         have hl := (ENNReal.add_lt_add_iff_left (fin hf W.val).ne).mp hv
-        exact ⟨hU V (hl.trans_le (min_le_left _ _)),
-          hT V (hl.trans_le (min_le_right _ _))⟩
-    · apply sUnion_eq_univ_iff.mpr
-      intro W
-      refine ⟨ball μ W ⊤, bb _ _, ?_⟩
-      change μ (W.val ∪ W.val) < ⊤
-      exact fin hf _
+        grind
+    · aesop
   constructor
   · refine ⟨?_, basis⟩
     intro hb

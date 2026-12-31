@@ -102,27 +102,12 @@ theorem OMA.solution :
     ring
   refine ⟨?_, ?_, ?_⟩
   · intro n hn
-    obtain ⟨k,rfl⟩ : ∃ k, n = k+3 := ⟨n-3, by omega⟩
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 3 ≤ n)
     exact recZ k
-  · let A : ℚ⟦X⟧ := mk fun n => (a (n+1) : ℚ)
-    change A * _ = _
-    rw [show A*((1-X)*(1-2*X)*(1-3*X)) =
-          A - C 6 * (A*X^1) + C 11 * (A*X^2) - C 6 * (A*X^3) by
-          simp only [map_ofNat]; ring,
-        show (3*(15-61*X+54*X^2) : ℚ⟦X⟧) =
-          C 45*X^0 - C 183*X^1 + C 162*X^2 by
-          simp only [map_ofNat]; ring]
-    ext n
-    simp only [map_sub, map_add, coeff_C_mul_X_pow, coeff_C_mul, coeff_mul_X_pow', A, coeff_mk]
-    by_cases h : n ≤ 2
-    · interval_cases n <;> norm_num [q13]
-    · obtain ⟨k,rfl⟩ : ∃ k, n = k+3 := ⟨n-3, by omega⟩
-      simp (disch := omega) only [coeff_C, if_pos, if_neg]
-      have hr : (a (k+1+3) : ℚ) = 6*a (k+1+2) - 11*a (k+1+1) + 6*a (k+1) := by
-        exact_mod_cast recZ (k+1)
-      change (a (k+4) : ℚ) - 6*a (k+3) + 11*a (k+2) - 6*a (k+1) = 0-0+0
-      change (a (k+4) : ℚ) = 6*a (k+3) - 11*a (k+2) + 6*a (k+1) at hr
-      linarith
+  · ring_nf
+    ext (_ | _ | _ | k) <;>
+      simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
+        coeff_X, q13, Nat.reduceSubDiff, pow_add] <;> ring
   · intro n _
     simp only [q13, Nat.cast_add, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat, pow_add]
     ring

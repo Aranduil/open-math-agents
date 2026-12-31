@@ -1780,6 +1780,80 @@ for mode in on off; do
   rm -f "$fx/bin/git"; hash -r
 done
 
+# B5g (29 Dec). A landing's read of main that hangs (GitHub keeps the connection alive and sends nothing) is cut after
+# SITE_MAIN_FETCH_SECONDS (300), as the claim's own read is, and asked for again: the file lands. No process of that read
+# and no lock file stays behind. Main moves once, while the file is checked, so the landing has something to read; that
+# read hangs in the server's pack step of a real git (uploadpack.packObjectsHook).
+cat > "$fx/hookgit.cfg" <<EOF
+[include]
+	path = ~/.gitconfig
+[uploadpack]
+	packObjectsHook = $fx/stall.sh
+EOF
+cat > "$fx/stall.sh" <<EOF
+#!/usr/bin/env bash
+n=\$(cat "$fx/stall" 2>/dev/null) || n=0
+if (( n > 0 )); then
+  echo \$(( n - 1 )) > "$fx/stall"; echo \$\$ >> "$fx/stalled"
+  /bin/sleep \$(cat "$fx/stallfor"); echo waited-out >> "$fx/stallwaited"
+fi
+exec "\$@"
+EOF
+cat > "$fx/movecheck.sh" <<EOF
+#!/usr/bin/env bash
+if [[ -e "$fx/movemain" ]]; then
+  rm -f "$fx/movemain"; echo other > "$fx/seed/statements/other.lean"
+  { git -C "$fx/seed" add -A && git -C "$fx/seed" commit -qm other && git -C "$fx/seed" push -q "file://$fx/origin.git" main; } >&2
+  mv "$fx/stallnext" "$fx/stall"
+fi
+exec "$fx/check.sh" "\$@"
+EOF
+chmod +x "$fx/stall.sh" "$fx/movecheck.sh"
+stall() {  # <reads that hang> <for how long>: a claim of one file, its landing's reads of main hanging
+  setup; rm -f "$fx/stall" "$fx/stalled" "$fx/stallwaited"; touch "$fx/movemain"; echo "$1" > "$fx/stallnext"; echo "$2" > "$fx/stallfor"
+  echo "1 statements/a1.lean alice a1" | claim
+}
+srun() { GIT_CONFIG_GLOBAL="$fx/hookgit.cfg" CHECK="$fx/movecheck.sh" run; }
+cuts() { grep -c 'main not read within' "$fx/err"; }
+nothing_left() {  # <case>: no process of a cut read, no lock file in the clone or in main's repository
+  local p l
+  while read -r p; do ! kill -0 "$p" 2>/dev/null || fail "$1: a process of the cut read is still there"; done < "$fx/stalled"
+  l=$(find "$fx/ws/.git" "$fx/origin.git" -name '*.lock' | head -3); [[ -z $l ]] || fail "$1: lock files left: $l"
+}
+# hanging twice: cut twice, then read, and landed; none of the two reads waited out
+stall 2 40
+SITE_MAIN_FETCH_SECONDS=3 srun || fail "B5g: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* && $(cuts) == 2 && $(wc -l < "$fx/stalled") == 2 && ! -e "$fx/stallwaited" ]] ||
+  fail "B5g: $(reported 1), $(cuts) cuts, $(cat "$fx/stallwaited" 2>/dev/null | wc -l) waited out: $(grep -E 'main not read|refused|landed' "$fx/err" | tail -4)"
+grep -q 'refused' "$fx/err" && fail "B5g: a cut read taken for a refused push: $(grep refused "$fx/err" | head -2)"
+nothing_left B5g
+# slow, but within the limit: read once, as before
+stall 1 2
+srun || fail "B5g slow: $(tail -5 "$fx/err")"
+[[ $(reported 1) == landed* && $(cuts) == 0 && $(wc -l < "$fx/stalled") == 1 && -s "$fx/stallwaited" ]] || fail "B5g slow: $(reported 1), $(cuts) cuts"
+# hanging every time: the landing ends at its own bound (SITE_LAND_WAIT_MAX), and the file goes back, its place kept
+stall 1000 40
+SITE_MAIN_FETCH_SECONDS=2 SITE_LAND_WAIT_MAX=8 srun || fail "B5g for ever: exit $RC: $(tail -5 "$fx/err")"
+[[ $(reported 1) == "defer not landed within 8s"* && ! -e "$fx/stallwaited" ]] && (( $(cuts) >= 1 )) || fail "B5g for ever: $(reported 1), $(cuts) cuts"
+nothing_left "B5g for ever"
+
+# B5h. The limit of each read of main in a landing (lu_fetch alone, git's place taken by a line that says the command):
+# SITE_MAIN_FETCH_SECONDS; a smaller one the caller names (LU_FETCH_MAX); within the time kept for the checks, 120 s or
+# what is left. git's status is kept, and only a read cut at SITE_MAIN_FETCH_SECONDS has its line in the log.
+lu_limit() (  # <LU_FETCH_MAX> <land_until> <git's status>: "<the limit> <the status> <lines logged>"
+  eval "$(sed -n '/^lu_cap() {/,/^}/p; /^lu_fetch() {/,/^}/p' "$here/tools/site_batch.sh")"
+  main_tips() { MAIN_TIPS=(); }; log() { n=$(( n + 1 )); }; git_told() { shift; echo "$*" | sed -nE 's/^timeout -k [0-9]+ ([0-9]+) .*/\1/p' > "$fx/limit"; return "$st"; }
+  G=(git); BC=$fx; land_until=$2; st=$3; rc=0; n=0; : > "$fx/limit"
+  if [[ -n $1 ]]; then LU_FETCH_MAX=$1 lu_fetch || rc=$?; else unset LU_FETCH_MAX; lu_fetch || rc=$?; fi
+  echo "$(cat "$fx/limit") $rc $n"
+)
+lim() { local w=$1 got; shift; got=$(lu_limit "$@"); [[ $got == "$w" ]] || fail "B5h ($*, SITE_MAIN_FETCH_SECONDS=${SITE_MAIN_FETCH_SECONDS:-}): [$got], want [$w]"; }
+lim "300 0 0" "" 0 0; lim "300 0 0" 0 0 0; lim "300 124 1" "" 0 124; lim "300 137 1" "" 0 137; lim "300 128 0" "" 0 128
+lim "60 0 0" 60 0 0; lim "10 124 0" 10 0 124; lim "300 0 0" 900 0 0
+SITE_MAIN_FETCH_SECONDS=45 lim "45 124 1" "" 0 124; SITE_MAIN_FETCH_SECONDS=45 lim "45 0 0" 60 0 0; SITE_MAIN_FETCH_SECONDS=45 lim "10 0 0" 10 0 0
+for bad in 0 x 5m 99999; do SITE_MAIN_FETCH_SECONDS=$bad lim "300 0 0" "" 0 0; done
+SITE_MAIN_FETCH_SECONDS=45 lim "120 124 0" "" $(( $(date +%s) + 900 )) 124; lim "10 0 0" 10 $(( $(date +%s) + 900 )) 0
+
 # B6 (review of series2c, round 5: x6). One submission whose files all fail alone, a refusal naming no file, nothing else
 # in the claim: no file is counted, every one is kept "lone", so the site ends them (KEEP_LONE_HOURS) and claims them
 # after fresher submissions (tests/submit.test.mjs).

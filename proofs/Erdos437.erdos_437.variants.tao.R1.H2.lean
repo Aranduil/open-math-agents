@@ -1,12 +1,4 @@
 import OMAReductions.R_Erdos437_erdos_437_variants_tao_R1
-import Mathlib.NumberTheory.SmoothNumbers
-import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Data.Nat.Cast.Order.Field
-import Mathlib.Data.Real.Basic
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
 
 /-!
 Tao's upper counting bound for Erdős problem 437.
@@ -24,7 +16,7 @@ open Erdos437
 private lemma val_lt {a : List ℕ} (ha : a.Pairwise (· < ·)) {i j : ℕ}
     (hij : i < j) (hj : j < a.length) : a[i]! < a[j]! := by
   simpa [getElem!_pos, hj, hij.trans hj] using
-    (List.pairwise_iff_getElem.mp ha i j (hij.trans hj) hj hij)
+    (List.pairwise_iff_getElem.1 ha i j (hij.trans hj) hj hij)
 
 private lemma prefix_ne_zero {a : List ℕ} (ha : ∀ n ∈ a, 0 < n) (i : ℕ) :
     (a.take i).prod ≠ 0 := by
@@ -74,8 +66,8 @@ private lemma separated {a : List ℕ} (ha : a.Pairwise (· < ·)) (hpos : ∀ n
     omega
   have hjpos : 0 < a[j]! := by simpa [getElem!_pos, hj] using hpos _ (List.getElem_mem (l := a) hj)
   have hone : (a[j]!).factorization p = 1 := by
-    have hg := (hp.dvd_iff_one_le_factorization hjpos.ne').mp hdiv
-    have hnot := mt (hp.pow_dvd_iff_le_factorization hjpos.ne').mpr hsq
+    have hg := (hp.dvd_iff_one_le_factorization hjpos.ne').1 hdiv
+    have hnot := mt (hp.pow_dvd_iff_le_factorization hjpos.ne').2 hsq
     omega
   obtain ⟨u, hu⟩ := even_square_val hsi p
   obtain ⟨v, hv⟩ := even_square_val hsj p
@@ -90,7 +82,7 @@ private lemma large_prime {x y n : ℕ} (hn : 0 < n) (hx : n ≤ x)
     (h : n ∉ x.smoothNumbersUpTo y ∪ exceptions x y) :
     ∃ p, p.Prime ∧ y ≤ p ∧ p ∣ n ∧ ¬ p^2 ∣ n := by
   have hs : n ∉ x.smoothNumbersUpTo y := fun hg => h (Finset.mem_union_left _ hg)
-  have hns : n ∉ Nat.smoothNumbers y := fun hg => hs (Nat.mem_smoothNumbersUpTo.mpr ⟨hx,hg⟩)
+  have hns : n ∉ Nat.smoothNumbers y := fun hg => hs (Nat.mem_smoothNumbersUpTo.2 ⟨hx,hg⟩)
   rw [Nat.mem_smoothNumbers'] at hns
   push Not at hns
   obtain ⟨p,hp,hd,hy⟩ := hns
@@ -98,8 +90,8 @@ private lemma large_prime {x y n : ℕ} (hn : 0 < n) (hx : n ≤ x)
   intro hsq
   apply h
   apply Finset.mem_union_right
-  exact Finset.mem_biUnion.mpr ⟨p, Finset.mem_Icc.mpr ⟨hy,(Nat.le_of_dvd hn hd).trans hx⟩,
-    Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega),hn.ne',hsq⟩⟩
+  exact Finset.mem_biUnion.2 ⟨p, Finset.mem_Icc.2 ⟨hy,(Nat.le_of_dvd hn hd).trans hx⟩,
+    Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega),hn.ne',hsq⟩⟩
 
 private lemma count_endpoints {x y : ℕ} (hy : 2 ≤ y) (a : List ℕ) (ha : a.Pairwise (· < ·))
     (hax : ∀ n ∈ a, n ∈ Finset.Icc 1 x) :
@@ -111,24 +103,24 @@ private lemma count_endpoints {x y : ℕ} (hy : 2 ≤ y) (a : List ℕ) (ha : a.
   let sparse := S.filter fun i => a[i]! ∉ G
   have hS {i : ℕ} (h : i ∈ S) : i < a.length ∧ IsSquare (a.take (i+1)).prod := by
     simpa [S] using h
-  have hpos : ∀ n ∈ a, 0 < n := fun n hn => (Finset.mem_Icc.mp (hax n hn)).1
+  have hpos : ∀ n ∈ a, 0 < n := fun n hn => (Finset.mem_Icc.1 (hax n hn)).1
   have hv {i : ℕ} (hi : i < a.length) : 0 < a[i]! ∧ a[i]! ≤ x := by
-    have hh := Finset.mem_Icc.mp (hax _ (List.getElem_mem (l := a) hi))
+    have hh := Finset.mem_Icc.1 (hax _ (List.getElem_mem (l := a) hi))
     simp only [getElem!_pos a i hi]
     exact ⟨by omega, hh.2⟩
   have hgood : small.card ≤ G.card := by
-    refine Finset.card_le_card_of_injOn (fun i : ℕ => a[i]!) (fun i hi => (Finset.mem_filter.mp hi).2) ?_
+    refine Finset.card_le_card_of_injOn (fun i : ℕ => a[i]!) (fun i hi => (Finset.mem_filter.1 hi).2) ?_
     intro i hi j hj heq
-    have hi' := (hS (Finset.mem_filter.mp hi).1).1
-    have hj' := (hS (Finset.mem_filter.mp hj).1).1
+    have hi' := (hS (Finset.mem_filter.1 hi).1).1
+    have hj' := (hS (Finset.mem_filter.1 hj).1).1
     rcases lt_trichotomy i j with h | h | h
     · exact False.elim ((val_lt ha h hj').ne heq)
     · exact h
     · exact False.elim ((val_lt ha h hi').ne heq.symm)
   have hsep {i j : ℕ} (hi : i ∈ sparse) (hj : j ∈ sparse) (hij : i < j) :
       a[i]! / y < a[j]! / y := by
-    obtain ⟨hiS, _⟩ := Finset.mem_filter.mp hi
-    obtain ⟨hjS, hn⟩ := Finset.mem_filter.mp hj
+    obtain ⟨hiS, _⟩ := Finset.mem_filter.1 hi
+    obtain ⟨hjS, hn⟩ := Finset.mem_filter.1 hj
     obtain ⟨hjlen,hsj⟩ := hS hjS
     obtain ⟨p,hp,hyp,hd,hns⟩ := large_prime (hv hjlen).1 (hv hjlen).2 hn
     have hgap := separated ha hpos hij hjlen (hS hiS).2 hsj hp hd hns
@@ -139,10 +131,10 @@ private lemma count_endpoints {x y : ℕ} (hy : 2 ≤ y) (a : List ℕ) (ha : a.
     have hh : sparse.card ≤ (Finset.Icc 1 (x/y)).card := by
       refine Finset.card_le_card_of_injOn (fun i : ℕ => a[i]! / y) ?_ ?_
       · intro i hi
-        obtain ⟨his, hn⟩ := Finset.mem_filter.mp hi
+        obtain ⟨his, hn⟩ := Finset.mem_filter.1 hi
         obtain ⟨hnpos, hnx⟩ := hv (hS his).1
         obtain ⟨p,hp,hyp,hd,_⟩ := large_prime hnpos hnx hn
-        apply Finset.mem_Icc.mpr
+        apply Finset.mem_Icc.2
         refine ⟨?_,Nat.div_le_div_right hnx⟩
         exact Nat.div_pos (hyp.trans (Nat.le_of_dvd hnpos hd)) (by omega)
       · intro i hi j hj heq
@@ -174,15 +166,15 @@ lemma largeSquareCount (x y : ℕ) (hy : 2 ≤ y) :
   by_cases hxy : y ≤ x
   · let f : ℕ → ℝ := fun i => -(2 * (x : ℝ) / i)
     calc
-      _ ≤ ∑ p ∈ Icc y x, (((range (x+1)).filter fun n => n ≠ 0 ∧ p^2 ∣ n).card : ℝ) := by
-        exact_mod_cast (card_biUnion_le (s := Icc y x)
+      _ ≤ ∑ p ∈ Icc y x, (((range (x+1)).filter fun n => n ≠ 0 ∧ p^2 ∣ n).card : ℝ) :=
+        mod_cast (card_biUnion_le (s := Icc y x)
           (t := fun p => (range (x+1)).filter fun n => n ≠ 0 ∧ p^2 ∣ n))
       _ ≤ ∑ p ∈ Icc y x, (f (p+1) - f p) := by
         apply sum_le_sum
         intro p hp
         rw [Nat.card_multiples']
-        have hyp := (mem_Icc.mp hp).1
-        have h1 : 1 ≤ (p : ℝ) := by exact_mod_cast (show 1 ≤ p by omega)
+        have hyp := (mem_Icc.1 hp).1
+        have h1 : 1 ≤ (p : ℝ) := mod_cast (show 1 ≤ p by omega)
         have hp0 : (0 : ℝ) < p := by linarith
         calc
           ((x / p^2 : ℕ) : ℝ) ≤ (x : ℝ) / (p : ℝ)^2 := by
@@ -193,7 +185,7 @@ lemma largeSquareCount (x y : ℕ) (hy : 2 ≤ y) :
             dsimp [f]
             push_cast
             field_simp
-            nlinarith [mul_nonneg (show 0 ≤ (x : ℝ) by positivity) (sub_nonneg.mpr h1)]
+            nlinarith [mul_nonneg (show 0 ≤ (x : ℝ) by positivity) (sub_nonneg.2 h1)]
       _ = f (x+1) - f y := sum_Icc_sub hxy f
       _ ≤ 2 * x / y := by
         dsimp [f]
@@ -204,11 +196,11 @@ lemma largeSquareCount (x y : ℕ) (hy : 2 ≤ y) :
 theorem OMA.solution : OMA.R_Erdos437_erdos_437_variants_tao_R1.H2 := by
   intro x y hy
   have h₁ : (Erdos437.L x : ℝ) ≤
-      ((x.smoothNumbersUpTo y ∪ SquareEndpointBound.exceptions x y).card : ℝ) + ((x / y : ℕ) : ℝ) := by
-    exact_mod_cast SquareEndpointBound.count_max x y hy
+      ((x.smoothNumbersUpTo y ∪ SquareEndpointBound.exceptions x y).card : ℝ) + ((x / y : ℕ) : ℝ) :=
+    mod_cast SquareEndpointBound.count_max x y hy
   have h₂ : ((x.smoothNumbersUpTo y ∪ SquareEndpointBound.exceptions x y).card : ℝ) ≤
-      ((x.smoothNumbersUpTo y).card : ℝ) + ((SquareEndpointBound.exceptions x y).card : ℝ) := by
-    exact_mod_cast Finset.card_union_le (x.smoothNumbersUpTo y) (SquareEndpointBound.exceptions x y)
+      ((x.smoothNumbersUpTo y).card : ℝ) + ((SquareEndpointBound.exceptions x y).card : ℝ) :=
+    mod_cast Finset.card_union_le (x.smoothNumbersUpTo y) (SquareEndpointBound.exceptions x y)
   have h₃ : ((SquareEndpointBound.exceptions x y).card : ℝ) ≤ 2 * (x : ℝ) / y :=
     largeSquareCount x y hy
   have h₄ := Nat.cast_div_le (α := ℝ) (m := x) (n := y)

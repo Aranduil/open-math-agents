@@ -3,8 +3,6 @@ import Mathlib
 
 open OMA.S_mo_372338 Complex
 
-theorem mo372338_unit (z : S3) : Complex.normSq z.1.1 + Complex.normSq z.1.2 = 1 := z.2
-
 theorem mo372338_fib (s t : S3) (h : hopf t = hopf s) :
     ∃ θ : ℝ, t.1 = (exp (θ * I) * s.1.1, exp (θ * I) * s.1.2) := by
   obtain ⟨⟨a, b⟩, hs⟩ := s
@@ -20,34 +18,34 @@ theorem mo372338_fib (s t : S3) (h : hopf t = hopf s) :
   suffices hμ : ∃ μ : ℂ, normSq μ = 1 ∧ c = μ * a ∧ d = μ * b by
     obtain ⟨μ, hμ1, hca, hdb⟩ := hμ
     have hn : ‖μ‖ = 1 := by
-      have : ‖μ‖ ^ 2 = 1 := by rw [← Complex.normSq_eq_norm_sq, hμ1]
+      have : ‖μ‖ ^ 2 = 1 := by rw [← normSq_eq_norm_sq, hμ1]
       nlinarith [norm_nonneg μ]
     have he : exp ((arg μ : ℂ) * I) = μ := by
-      have := Complex.norm_mul_exp_arg_mul_I μ
+      have := norm_mul_exp_arg_mul_I μ
       rw [hn] at this; simpa using this
     exact ⟨arg μ, by rw [he]; exact ⟨hca, hdb⟩⟩
   by_cases ha : a = 0
   · subst ha
     have hc0 : c = 0 := by
-      rw [map_zero] at hc; exact Complex.normSq_eq_zero.mp hc
+      rw [map_zero] at hc; exact normSq_eq_zero.mp hc
     have hb : normSq b = 1 := by rw [map_zero, zero_add] at hs; exact hs
     have hb0 : b ≠ 0 := by intro hb0; rw [hb0, map_zero] at hb; exact zero_ne_one hb
     refine ⟨d / b, ?_, by rw [hc0, mul_zero], by field_simp⟩
-    rw [Complex.normSq_div, hd, hb, div_one]
+    rw [normSq_div, hd, hb, div_one]
   · refine ⟨c / a, ?_, by field_simp, ?_⟩
-    · rw [Complex.normSq_div, hc, div_self]
-      exact (Complex.normSq_pos.mpr ha).ne'
+    · rw [normSq_div, hc, div_self]
+      exact (normSq_pos.mpr ha).ne'
     · set μ := c / a with hμdef
       have hca : c = μ * a := by rw [hμdef]; field_simp
       have hnμ : normSq μ = 1 := by
-        rw [hμdef, Complex.normSq_div, hc, div_self]
-        exact (Complex.normSq_pos.mpr ha).ne'
+        rw [hμdef, normSq_div, hc, div_self]
+        exact (normSq_pos.mpr ha).ne'
       have h3 : μ * (starRingEnd ℂ) d = (starRingEnd ℂ) b := by
         apply mul_left_cancel₀ ha
         rw [← h2', hca]; ring
       have h4 := congrArg (starRingEnd ℂ) h3
-      rw [map_mul, Complex.conj_conj, Complex.conj_conj] at h4
-      rw [← h4, ← mul_assoc, Complex.mul_conj, hnμ]
+      rw [map_mul, conj_conj, conj_conj] at h4
+      rw [← h4, ← mul_assoc, mul_conj, hnμ]
       simp
 
 noncomputable def mo372338_r (v : ℂ × ℂ) : ℝ := Real.sqrt (normSq v.1 + normSq v.2)
@@ -56,34 +54,34 @@ theorem mo372338_rpos (v : ℂ × ℂ) (hv : v ≠ 0) : 0 < mo372338_r v := by
   apply Real.sqrt_pos.mpr
   by_contra h
   apply hv
-  have h1 := Complex.normSq_nonneg v.1
-  have h2 := Complex.normSq_nonneg v.2
+  have h1 := normSq_nonneg v.1
+  have h2 := normSq_nonneg v.2
   have e1 : normSq v.1 = 0 := by linarith
   have e2 : normSq v.2 = 0 := by linarith
-  exact Prod.ext (Complex.normSq_eq_zero.mp e1) (Complex.normSq_eq_zero.mp e2)
+  exact Prod.ext (normSq_eq_zero.mp e1) (normSq_eq_zero.mp e2)
 
 noncomputable def mo372338_N (v : {v : ℂ × ℂ // v ≠ 0}) : S3 :=
   ⟨(((mo372338_r v.1)⁻¹ : ℝ) * v.1.1, ((mo372338_r v.1)⁻¹ : ℝ) * v.1.2), by
     have hr := mo372338_rpos v.1 v.2
     have hsq : mo372338_r v.1 ^ 2 = normSq v.1.1 + normSq v.1.2 :=
-      Real.sq_sqrt (add_nonneg (Complex.normSq_nonneg _) (Complex.normSq_nonneg _))
-    simp only [Complex.normSq_mul, Complex.normSq_ofReal]
+      Real.sq_sqrt (add_nonneg (normSq_nonneg _) (normSq_nonneg _))
+    simp only [normSq_mul, normSq_ofReal]
     rw [← mul_add, ← hsq]
     field_simp⟩
 
 noncomputable def mo372338_rot (θ : ℝ) (s : S3) : S3 :=
   ⟨(exp (θ * I) * s.1.1, exp (θ * I) * s.1.2), by
     have : normSq (exp (θ * I)) = 1 := by
-      rw [Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I, one_pow]
-    simp only [Complex.normSq_mul, this, one_mul]
+      rw [normSq_eq_norm_sq, norm_exp_ofReal_mul_I, one_pow]
+    simp only [normSq_mul, this, one_mul]
     exact s.2⟩
 
 theorem mo372338_hopf_rot (θ : ℝ) (s : S3) : hopf (mo372338_rot θ s) = hopf s := by
   have h1 : normSq (exp (θ * I)) = 1 := by
-    rw [Complex.normSq_eq_norm_sq, Complex.norm_exp_ofReal_mul_I, one_pow]
+    rw [normSq_eq_norm_sq, norm_exp_ofReal_mul_I, one_pow]
   have h2 : exp (θ * I) * (starRingEnd ℂ) (exp (θ * I)) = 1 := by
-    rw [Complex.mul_conj, h1]; simp
-  simp only [hopf, mo372338_rot, Complex.normSq_mul, h1, one_mul, Prod.mk.injEq, true_and]
+    rw [mul_conj, h1]; simp
+  simp only [hopf, mo372338_rot, normSq_mul, h1, one_mul, Prod.mk.injEq, true_and]
   show 2 * (exp (θ * I) * s.1.1) * (starRingEnd ℂ) (exp (θ * I) * s.1.2) = 2 * s.1.1 * star s.1.2
   rw [map_mul]
   show _ = 2 * s.1.1 * (starRingEnd ℂ) s.1.2
@@ -121,7 +119,7 @@ theorem mo372338_F_surj (n : ℕ) : Function.Surjective (mo372338_F n) := by
     unfold mo372338_r; rw [(z.1 0).2, Real.sqrt_one]
   have hN : mo372338_N ⟨(z.1 0).1, hz0⟩ = z.1 0 := by
     apply Subtype.ext
-    simp only [mo372338_N, hr1, inv_one, Complex.ofReal_one, one_mul]
+    simp only [mo372338_N, hr1, inv_one, ofReal_one, one_mul]
   choose θ hθ using fun i => mo372338_fib (z.1 0) (z.1 i) (z.2 i)
   refine ⟨(⟨(z.1 0).1, hz0⟩, θ), ?_⟩
   apply Subtype.ext
@@ -131,7 +129,7 @@ theorem mo372338_F_surj (n : ℕ) : Function.Surjective (mo372338_F n) := by
   exact (hθ i).symm
 
 theorem mo372338_rank : 1 < Module.rank ℝ (ℂ × ℂ) := by
-  rw [rank_prod', Complex.rank_real_complex]
+  rw [rank_prod', rank_real_complex]
   norm_num
 
 theorem mo372338_pc (n : ℕ) : PathConnectedSpace (Cech n) := by

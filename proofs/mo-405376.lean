@@ -1,127 +1,42 @@
 import OMAStatements.S_mo_405376
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Positivity
-
-private lemma geom_Ico_three_le {r : ℝ} (hr0 : 0 ≤ r) (hr1 : r < 1) (M : ℕ) :
-    ∑ k ∈ Finset.Ico 3 M, r ^ k ≤ r ^ 3 / (1 - r) := by
-  have h1r : 0 < 1 - r := by linarith
-  rw [le_div_iff₀ h1r]
-  induction M with
-  | zero => simp; positivity
-  | succ m ih =>
-    by_cases hm : 3 ≤ m
-    · have hmem : m ∉ Finset.Ico 3 m := by simp
-      have hico : Finset.Ico 3 (m + 1) = insert m (Finset.Ico 3 m) := by
-        ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-      rw [hico, Finset.sum_insert hmem]
-      -- Stronger: (∑_{k=3}^{m-1} r^k) * (1 - r) = r^3 - r^m
-      have htel : ∀ n : ℕ, 3 ≤ n → (∑ k ∈ Finset.Ico 3 n, r ^ k) * (1 - r) = r ^ 3 - r ^ n := by
-        intro n hn
-        induction n with
-        | zero => omega
-        | succ j ihj =>
-          by_cases hj : 3 ≤ j
-          · have hmem' : j ∉ Finset.Ico 3 j := by simp
-            have hico' : Finset.Ico 3 (j + 1) = insert j (Finset.Ico 3 j) := by
-              ext x; simp only [Finset.mem_Ico, Finset.mem_insert]; omega
-            rw [hico', Finset.sum_insert hmem', add_mul, ihj hj]
-            ring
-          · have hj3 : j + 1 = 3 := by omega
-            rw [hj3]
-            simp
-      have h1 := htel (m + 1) (by omega)
-      rw [hico, Finset.sum_insert hmem] at h1
-      have hrm : 0 ≤ r ^ (m + 1) := pow_nonneg hr0 _
-      linarith
-    · have hempty : Finset.Ico 3 (m + 1) = ∅ := by
-        ext x; simp only [Finset.mem_Ico, Finset.notMem_empty, iff_false]; omega
-      rw [hempty]
-      simp
-      positivity
 
 theorem OMA.solution : type_of% @OMA.S_mo_405376.main := by
-  have hsum : Summable (fun n : ℕ => (n : ℝ) ^ (-(3 / 2 : ℝ))) := by
-    rw [Real.summable_nat_rpow]
-    norm_num
-  have h2lt : (2 : ℝ) ^ (-(1 / 2 : ℝ)) < 1 :=
-    Real.rpow_lt_one_of_one_lt_of_neg (by norm_num) (by norm_num)
-  have hden_pos : 0 < 1 - (2 : ℝ) ^ (-(1 / 2 : ℝ)) := by linarith
-  refine ⟨(1 / (3 * (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ))))) * ∑' n : ℕ, (n : ℝ) ^ (-(3 / 2 : ℝ)), ?_⟩
+  let r := ((2 : ℝ) ^ (1 / 2 : ℝ))⁻¹
+  have hr : 0 ≤ r := by unfold r; positivity
+  have hr1 : r < 1 :=
+    inv_lt_one_of_one_lt₀ (Real.one_lt_rpow (by norm_num) (by norm_num))
+  have hg := summable_geometric_of_lt_one hr hr1
+  let G := ∑' j : ℕ, r ^ j
+  have hG : 0 ≤ G := tsum_nonneg fun j => pow_nonneg hr j
+  let f := fun p : ℕ => ((p : ℝ) ^ (3 / 2 : ℝ))⁻¹
+  have hf : Summable f := Real.summable_nat_rpow_inv.mpr (by norm_num)
+  have hf0 (p : ℕ) : 0 ≤ f p := by unfold f; positivity
+  refine ⟨∑' p : ℕ, f p * G, ?_⟩
   intro σ hσ N M
-  have hinner : ∀ p ∈ (Finset.range N).filter Nat.Prime,
-      ∑ k ∈ Finset.Ico 3 M,
-        ArithmeticFunction.vonMangoldt (p ^ k) /
-          (((p ^ k : ℕ) : ℝ) ^ σ * Real.log ((p ^ k : ℕ) : ℝ)) ≤
-        (1 / (3 * (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ))))) * (p : ℝ) ^ (-(3 / 2 : ℝ)) := by
-    intro p hp
-    have hprime : p.Prime := (Finset.mem_filter.mp hp).2
-    have hp2 : (2 : ℝ) ≤ (p : ℝ) := by exact_mod_cast hprime.two_le
-    have hp_pos : (0 : ℝ) < (p : ℝ) := by linarith
-    have hp1 : (1 : ℝ) < (p : ℝ) := by linarith
-    have hlogp : 0 < Real.log (p : ℝ) := Real.log_pos hp1
-    set r : ℝ := (p : ℝ) ^ (-(1 / 2 : ℝ)) with hr_def
-    have hr0 : 0 ≤ r := Real.rpow_nonneg hp_pos.le _
-    have hr_le : r ≤ (2 : ℝ) ^ (-(1 / 2 : ℝ)) :=
-      Real.rpow_le_rpow_of_nonpos (by norm_num) hp2 (by norm_num)
-    have hr1 : r < 1 := lt_of_le_of_lt hr_le h2lt
-    have hterm : ∀ k ∈ Finset.Ico 3 M,
-        ArithmeticFunction.vonMangoldt (p ^ k) /
-          (((p ^ k : ℕ) : ℝ) ^ σ * Real.log ((p ^ k : ℕ) : ℝ)) ≤ (1 / 3 : ℝ) * r ^ k := by
-      intro k hk
-      have hk3 : 3 ≤ k := (Finset.mem_Ico.mp hk).1
-      have hk0 : k ≠ 0 := by omega
-      rw [ArithmeticFunction.vonMangoldt_apply_pow hk0,
-        ArithmeticFunction.vonMangoldt_apply_prime hprime]
-      rw [Nat.cast_pow, Real.log_pow]
-      have hcancel : Real.log (p : ℝ) / (((p : ℝ) ^ k) ^ σ * ((k : ℝ) * Real.log (p : ℝ))) =
-          1 / (((p : ℝ) ^ k) ^ σ * (k : ℝ)) := by
-        field_simp [hlogp.ne']
-      rw [hcancel]
-      have hk_ge3 : (3 : ℝ) ≤ (k : ℝ) := by exact_mod_cast hk3
-      have hpow_eq : r ^ k = ((p : ℝ) ^ ((k : ℝ) * (1 / 2 : ℝ)))⁻¹ := by
-        rw [hr_def, ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le,
-          ← Real.rpow_neg hp_pos.le]
-        congr 1
-        ring
-      have hpow_le : (p : ℝ) ^ ((k : ℝ) * (1 / 2 : ℝ)) ≤ ((p : ℝ) ^ k) ^ σ := by
-        rw [← Real.rpow_natCast (p : ℝ) k, ← Real.rpow_mul hp_pos.le]
-        exact Real.rpow_le_rpow_of_exponent_le hp1.le (by nlinarith)
-      rw [hpow_eq, one_div, one_div, ← mul_inv]
-      have hpos_lhs : 0 < (p : ℝ) ^ ((k : ℝ) * (1 / 2 : ℝ)) * 3 := by positivity
-      have hle_mul : (p : ℝ) ^ ((k : ℝ) * (1 / 2 : ℝ)) * 3 ≤ ((p : ℝ) ^ k) ^ σ * (k : ℝ) :=
-        mul_le_mul hpow_le hk_ge3 (by norm_num) (by positivity)
-      rw [mul_comm (3 : ℝ) _]
-      exact inv_anti₀ hpos_lhs hle_mul
-    calc
-      ∑ k ∈ Finset.Ico 3 M,
-          ArithmeticFunction.vonMangoldt (p ^ k) /
-            (((p ^ k : ℕ) : ℝ) ^ σ * Real.log ((p ^ k : ℕ) : ℝ))
-        ≤ ∑ k ∈ Finset.Ico 3 M, (1 / 3 : ℝ) * r ^ k := Finset.sum_le_sum hterm
-      _ = (1 / 3 : ℝ) * ∑ k ∈ Finset.Ico 3 M, r ^ k := by rw [← Finset.mul_sum]
-      _ ≤ (1 / 3 : ℝ) * (r ^ 3 / (1 - r)) :=
-          mul_le_mul_of_nonneg_left (geom_Ico_three_le hr0 hr1 M) (by norm_num)
-      _ ≤ (1 / 3 : ℝ) * (r ^ 3 / (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ)))) := by
-          apply mul_le_mul_of_nonneg_left _ (by norm_num)
-          apply div_le_div_of_nonneg_left (pow_nonneg hr0 3) hden_pos
-          linarith
-      _ = (1 / (3 * (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ))))) * (p : ℝ) ^ (-(3 / 2 : ℝ)) := by
-          have hr3 : r ^ 3 = (p : ℝ) ^ (-(3 / 2 : ℝ)) := by
-            rw [hr_def, ← Real.rpow_natCast, ← Real.rpow_mul hp_pos.le]
-            congr 1
-            norm_num
-          rw [hr3]
-          field_simp [hden_pos.ne']
-  calc
-    ∑ p ∈ (Finset.range N).filter Nat.Prime,
-        ∑ k ∈ Finset.Ico 3 M,
-          ArithmeticFunction.vonMangoldt (p ^ k) /
-            (((p ^ k : ℕ) : ℝ) ^ σ * Real.log ((p ^ k : ℕ) : ℝ))
-      ≤ ∑ p ∈ (Finset.range N).filter Nat.Prime,
-          (1 / (3 * (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ))))) * (p : ℝ) ^ (-(3 / 2 : ℝ)) :=
-        Finset.sum_le_sum hinner
-    _ = (1 / (3 * (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ))))) *
-          ∑ p ∈ (Finset.range N).filter Nat.Prime, (p : ℝ) ^ (-(3 / 2 : ℝ)) := by
-        rw [← Finset.mul_sum]
-    _ ≤ (1 / (3 * (1 - (2 : ℝ) ^ (-(1 / 2 : ℝ))))) * ∑' n : ℕ, (n : ℝ) ^ (-(3 / 2 : ℝ)) := by
-        apply mul_le_mul_of_nonneg_left _ (by positivity)
-        exact hsum.sum_le_tsum _ (fun n _ => Real.rpow_nonneg (Nat.cast_nonneg n) _)
+  refine le_trans ?_ ((hf.mul_right G).sum_le_tsum
+    ((Finset.range N).filter Nat.Prime) (fun p _ => mul_nonneg (hf0 p) hG))
+  refine Finset.sum_le_sum fun p hp => ?_
+  have hp2 : (2 : ℝ) ≤ p := by exact_mod_cast (Finset.mem_filter.mp hp).2.two_le
+  have hp1 : (1 : ℝ) ≤ p := le_trans (by norm_num) hp2
+  have hp0 : (0 : ℝ) < p := zero_lt_one.trans_le hp1
+  rw [Finset.sum_Ico_eq_sum_range]
+  refine le_trans ?_ (mul_le_mul_of_nonneg_left
+    (hg.sum_le_tsum (Finset.range (M - 3)) (fun j _ => pow_nonneg hr j)) (hf0 p))
+  rw [Finset.mul_sum]
+  refine Finset.sum_le_sum fun j _ => ?_
+  have hlog := ArithmeticFunction.vonMangoldt_le_log (n := p ^ (3 + j))
+  have hratio := div_le_one_of_le₀ hlog (ArithmeticFunction.vonMangoldt_nonneg.trans hlog)
+  rw [div_mul_eq_div_div_swap]
+  refine (div_le_div_of_nonneg_right hratio (by positivity)).trans ?_
+  rw [one_div, Nat.cast_pow]
+  refine (inv_anti₀ (by positivity)
+    (Real.rpow_le_rpow_of_exponent_le (one_le_pow₀ hp1) hσ)).trans ?_
+  rw [← Real.rpow_natCast_mul hp0.le, Nat.cast_add, add_mul,
+    Real.rpow_add hp0, mul_comm (j : ℝ), Real.rpow_mul_natCast hp0.le,
+    mul_inv, ← inv_pow]
+  have he : ((3 : ℕ) : ℝ) * (1 / 2 : ℝ) = 3 / 2 := by norm_num
+  rw [he]
+  exact mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (by positivity)
+      (inv_anti₀ (by positivity) (Real.rpow_le_rpow (by norm_num) hp2 (by norm_num))) j)
+    (hf0 p)

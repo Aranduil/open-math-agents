@@ -139,10 +139,7 @@ lemma digitBlock (b : ℤ) (n l h : ℕ) (hl : l ≤ h) (hh : h ≤ n+1) (s : �
   have hr : (∑ i ∈ Finset.range (n+1), ((s i).toNat : ℤ) * b^(n-i)) =
       ∑ i ∈ Finset.Ico l h, b^i := by
     rw [← Finset.sum_range_reflect (fun i => ((s i).toNat : ℤ)*b^(n-i)) (n+1)]
-    have filt : (Finset.range (n+1)).filter (fun i => l ≤ i ∧ i < h) = Finset.Ico l h := by
-      ext i
-      simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_Ico]
-      omega
+    have filt : (Finset.range (n+1)).filter (fun i => l ≤ i ∧ i < h) = Finset.Ico l h := by grind
     rw [← filt, Finset.sum_filter]
     refine Finset.sum_congr rfl fun i hi => ?_
     have hi' := Finset.mem_range.mp hi
@@ -182,23 +179,15 @@ lemma recurrence (n : ℕ) (hn : 5 < n) :
     have h1 := wordEven (k+1)
     have h2 := wordEven (k+2)
     have h3 := wordEven (k+3)
-    have target : a (2*(k+3)) = 111*a (2*(k+2)) - 1110*a (2*(k+1)) + 1000*a (2*(k+0)) := by
-      simp only [Nat.mul_add, pow_add, pow_mul] at h0 h1 h2 h3
-      norm_num at h0 h1 h2 h3
-      simp only [Nat.mul_add, Nat.reduceMul, Nat.add_zero] at *
-      linarith only [h0, h1, h2, h3]
-    convert target using 2 <;> congr 2 <;> omega
+    have target : a (2*(k+3)) = 111*a (2*(k+2)) - 1110*a (2*(k+1)) + 1000*a (2*(k+0)) := by grind
+    grind
   · subst n
     have h0 := wordOdd k
     have h1 := wordOdd (k+1)
     have h2 := wordOdd (k+2)
     have h3 := wordOdd (k+3)
-    have target : a (2*(k+3)+1) = 111*a (2*(k+2)+1) - 1110*a (2*(k+1)+1) + 1000*a (2*(k+0)+1) := by
-      simp only [Nat.mul_add, pow_add, pow_mul] at h0 h1 h2 h3
-      norm_num at h0 h1 h2 h3
-      simp only [Nat.mul_add, Nat.reduceMul, Nat.add_zero] at *
-      linarith only [h0, h1, h2, h3]
-    convert target using 2 <;> congr 2 <;> omega
+    have target : a (2*(k+3)+1) = 111*a (2*(k+2)+1) - 1110*a (2*(k+1)+1) + 1000*a (2*(k+0)+1) := by grind
+    grind
 
 end Rule469
 
@@ -235,7 +224,7 @@ lemma previous : (∀ n : ℕ, 5 < n → a n = 111 * a (n - 2) - 1110 * a (n - 4
     have ha3 : a 3 = 11 := by decide
     have ha4 : a 4 = 11100 := by decide
     have ha5 : a 5 = 111 := by decide
-    interval_cases n <;> norm_num [zsmul_eq_mul, ha0, ha1, ha2, ha3, ha4, ha5]
+    grind
   · have hr := recurrence n (by omega)
     simp only [if_pos (show 0 ≤ n by omega), Nat.sub_zero, zsmul_eq_mul,
       if_pos (show 2 ≤ n by omega),

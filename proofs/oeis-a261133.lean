@@ -32,7 +32,7 @@ theorem stability (n k : ℕ) (hk : k≤n) : |(k:ℝ)-α*n|+T n k≤n := by
     by_cases h0 : k=0
     · subst k; rw [T_zero]; simp only [Nat.cast_zero,zero_sub,abs_neg,add_zero]
       rw [abs_of_nonneg (mul_nonneg (show 0≤α by linarith) (Nat.cast_nonneg n))]
-      nlinarith [mul_nonneg (sub_nonneg.mpr h1.le) (show (0:ℝ)≤n by positivity)]
+      nlinarith
     have hr := Nat.mod_lt n (Nat.pos_of_ne_zero h0)
     have H := ih (n%k) hr k hr.le
     have d : k+n%k≤n := by
@@ -43,8 +43,7 @@ theorem stability (n k : ℕ) (hk : k≤n) : |(k:ℝ)-α*n|+T n k≤n := by
     have hd : 0≤D := by
       dsimp [D]; have dd : (k:ℝ)+(n%k:ℕ)≤n := by exact_mod_cast d
       linarith
-    have I : (k:ℝ)-α*n = -α*(((n%k:ℕ):ℝ)-α*k+D) := by
-      dsimp [D]; linear_combination -(k:ℝ)*he
+    have I : (k:ℝ)-α*n = -α*(((n%k:ℕ):ℝ)-α*k+D) := by grind
     rw [I,abs_mul,abs_neg,abs_of_nonneg (by linarith : 0≤α),T_step _ _ (Nat.pos_of_ne_zero h0),Nat.cast_add]
     have hA := abs_add_le (((n%k:ℕ):ℝ)-α*k) D
     rw [abs_of_nonneg hd] at hA
@@ -59,9 +58,7 @@ private noncomputable def trial (n : ℕ) : ℕ → ℕ
 
 private noncomputable def ratio (f : ℕ → ℕ) (n : ℕ) : ℝ := (f n:ℝ)/n
 
-private lemma rowpos : ∀ᶠ n : ℕ in atTop, (0:ℝ)<n := by
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  exact_mod_cast (show 0<n by omega)
+private lemma rowpos : ∀ᶠ n : ℕ in atTop, (0:ℝ)<n := by aesop
 
 private lemma trial_ratio (j : ℕ) :
     Tendsto (ratio (fun n ↦ trial n j)) atTop (nhds (α^j)) := by
@@ -140,10 +137,9 @@ private lemma candidate (n : ℕ) (hn : 2≤n) : trial n 1 ∈ Icc 1 n := by
   constructor
   · apply Nat.le_floor
     push_cast
-    nlinarith [mul_nonneg (show 0≤α-1/2 by linarith) (show (0:ℝ)≤n by positivity)]
+    nlinarith
   · have H := Nat.floor_le (show 0≤α*(n:ℝ) by exact mul_nonneg (by linarith) (Nat.cast_nonneg n))
-    have HH : (⌊α*(n:ℝ)⌋₊:ℝ)≤n := by
-      nlinarith [mul_nonneg (sub_nonneg.mpr h1.le) (show (0:ℝ)≤n by positivity)]
+    have HH : (⌊α*(n:ℝ)⌋₊:ℝ)≤n := by nlinarith
     exact_mod_cast HH
 
 theorem result : OMA.S_oeis_a261133.Statement := by
@@ -161,11 +157,11 @@ theorem result : OMA.S_oeis_a261133.Statement := by
     have hm : T n (trial n 1)≤T n (a n) := by rw [hM]; exact le_sup (candidate n hN)
     have hm' : (T n (trial n 1):ℝ)≤T n (a n) := by exact_mod_cast hm
     dsimp [deficit] at hd
-    have D : |(a n:ℝ)-α*n|≤trial n J := by linarith [show (0:ℝ)≤T (trial n J) (trial n (J+1)) by positivity]
+    have D : |(a n:ℝ)-α*n|≤trial n J := by grind
     change (trial n J:ℝ)/n<ε at hr
     rw [Real.dist_eq,ratio,show (a n:ℝ)/(n:ℝ)-α=((a n:ℝ)-α*n)/n by field_simp,abs_div,abs_of_pos hn]
     exact lt_of_le_of_lt (div_le_div_of_nonneg_right D hn.le) hr
-  exact eventually_atTop.mp eventual
+  simp_all
 
 end EuclideanPeak
 theorem OMA.solution : type_of% @OMA.S_oeis_a261133.main := EuclideanPeak.result

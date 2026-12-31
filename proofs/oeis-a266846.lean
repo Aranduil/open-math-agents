@@ -116,29 +116,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266846.main := by
   refine ⟨closed, fun n hn => ?_, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
     simpa using rec3 m
-  · have hX : (PowerSeries.mk fun n => (a n : ℚ)) * ((1 - 2 * X) * (1 - 4 * X) * (1 + 4 * X)) =
-        PowerSeries.mk (fun n => (a n : ℚ))
-          - C (2 : ℚ) * (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 1)
-          - C (16 : ℚ) * (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 2)
-          + C (32 : ℚ) * (PowerSeries.mk (fun n => (a n : ℚ)) * X ^ 3) := by
-      simp only [map_ofNat]
-      ring
-    rw [hX, show (1 + 4 * X - 8 * X ^ 2 : PowerSeries ℚ) =
-      1 + C (4 : ℚ) * X ^ 1 - C (8 : ℚ) * X ^ 2 by simp only [map_ofNat]; ring]
-    ext k
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_mk]
-    rcases k with _ | _ | _ | m
-    · simp [a0]
-    · simp [a0, a1, coeff_X]; norm_num
-    · simp [a0, a1, a2, coeff_X]; norm_num
-    · have h := rec3 m
-      simp only [show m + 1 + 1 + 1 - 1 = m + 2 by omega, show m + 1 + 1 + 1 - 2 = m + 1 by omega,
-        show m + 1 + 1 + 1 - 3 = m by omega, show 1 ≤ m + 1 + 1 + 1 by omega,
-        show 2 ≤ m + 1 + 1 + 1 by omega, show 3 ≤ m + 1 + 1 + 1 by omega, if_true]
-      have hq : ((a (m + 3) : ℤ) : ℚ) =
-          2 * (a (m + 2) : ℚ) + 16 * (a (m + 1) : ℚ) - 32 * (a m : ℚ) := by
-        exact_mod_cast h
-      rw [show m + 1 + 1 + 1 = m + 3 by ring, hq]
-      simp [coeff_X, coeff_one]
-      ring
-
+  · ring_nf
+    ext (_|_|_|m) <;>
+      simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc,a0,a1,a2] <;> try norm_num
+    have h := congrArg (Int.cast : ℤ → ℚ) (rec3 m)
+    push_cast at h
+    linear_combination h

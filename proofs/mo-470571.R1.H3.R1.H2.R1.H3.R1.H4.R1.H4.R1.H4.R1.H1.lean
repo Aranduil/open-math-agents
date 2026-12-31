@@ -74,8 +74,8 @@ theorem c4 : chk 113601 1700 = true := by
 theorem c5 : chk 117001 1500 = true := by
   decide +kernel
 
-theorem key (s n : ℕ) (h : chk s n = true) (i : ℕ) (h1 : s ≤ 100001 + 2 * i)
-    (h2 : 100001 + 2 * i < s + 2 * n) (h3 : (100001 + 2 * i - s) % 2 = 0) :
+theorem key (s n : ℕ) (h : chk s n = true) (i : ℕ) (h1 : s ≤ 100001 + 2 * i := by omega)
+    (h2 : 100001 + 2 * i < s + 2 * n := by omega) (h3 : (100001 + 2 * i - s) % 2 = 0 := by omega) :
     okm (100001 + 2 * i) = true := by
   have hk := chk_spec s n h ((100001 + 2 * i - s) / 2) (by omega)
   have e : s + 2 * ((100001 + 2 * i - s) / 2) = 100001 + 2 * i := by omega
@@ -83,16 +83,16 @@ theorem key (s n : ℕ) (h : chk s n = true) (i : ℕ) (h1 : s ≤ 100001 + 2 * 
 
 theorem all_ok (i : ℕ) (hi : i < 10000) : okm (100001 + 2 * i) = true := by
   by_cases h0 : i < 1700
-  · exact key 100001 1700 c0 i (by omega) (by omega) (by omega)
+  · exact key 100001 1700 c0 i
   by_cases h1 : i < 3400
-  · exact key 103401 1700 c1 i (by omega) (by omega) (by omega)
+  · exact key 103401 1700 c1 i
   by_cases h2 : i < 5100
-  · exact key 106801 1700 c2 i (by omega) (by omega) (by omega)
+  · exact key 106801 1700 c2 i
   by_cases h3 : i < 6800
-  · exact key 110201 1700 c3 i (by omega) (by omega) (by omega)
+  · exact key 110201 1700 c3 i
   by_cases h4 : i < 8500
-  · exact key 113601 1700 c4 i (by omega) (by omega) (by omega)
-  exact key 117001 1500 c5 i (by omega) (by omega) (by omega)
+  · exact key 113601 1700 c4 i
+  exact key 117001 1500 c5 i
 
 end OMA.MO470571Cert4
 

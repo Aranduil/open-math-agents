@@ -59,21 +59,13 @@ theorem clearTriple (x y z : ℚ) (hx : 0 < x) (hy : 0 < y) (hz : 0 < z)
   obtain ⟨i, l, hi⟩ := posFrac x
   obtain ⟨j, m, hj⟩ := posFrac y
   obtain ⟨k, n, hk⟩ := posFrac z
-  let d : ℚ := ((l * m * n : ℕ+) : ℕ)
-  have ha : (((i * m * n : ℕ+) : ℕ) : ℚ) = d * x := by
-    simp only [d, PNat.mul_coe, Nat.cast_mul, hi hx]
-    ring
-  have hb : (((l * j * n : ℕ+) : ℕ) : ℚ) = d * y := by
-    simp only [d, PNat.mul_coe, Nat.cast_mul, hj hy]
-    ring
-  have hc : (((l * m * k : ℕ+) : ℕ) : ℚ) = d * z := by
-    simp only [d, PNat.mul_coe, Nat.cast_mul, hk hz]
-    ring
-  refine ⟨_, _, _, d, Nat.cast_pos.mpr (l * m * n).pos, ha, hb, hc, ?_⟩
-  have hrat : (((i * m * n : ℕ+) : ℕ) : ℚ)^2 + (((l * j * n : ℕ+) : ℕ) : ℚ)^2 =
-      (((l * m * k : ℕ+) : ℕ) : ℚ)^2 := by
-    rw [ha, hb, hc, mul_pow, mul_pow, mul_pow, ← mul_add, h]
-  exact_mod_cast hrat
+  -- Clear all three denominators at once, also in the quadratic identity.
+  refine ⟨i*m*n, l*j*n, l*m*k, ((l*m*n : ℕ+) : ℕ),
+    Nat.cast_pos.mpr (l*m*n).pos, ?_, ?_, ?_, ?_⟩
+  all_goals try apply Nat.cast_injective (R := ℚ)
+  all_goals simp only [PNat.mul_coe, Nat.cast_mul, Nat.cast_pow, Nat.cast_add, hi hx, hj hy, hk hz]
+  all_goals try ring1
+  linear_combination ((l : ℕ) * (m : ℕ) * (n : ℕ) : ℚ)^2 * h
 
 /-- Translate the prescribed slopes into the nonnegative rationals to
 apply the homothetic copy theorem, keeping the whole line positive. -/
@@ -104,18 +96,19 @@ theorem line {κ : Type} [Finite κ] (col : ℚ → κ) (S : Finset ℚ) :
 
 variable [TopologicalSpace G] [IsTopologicalGroup G]
 
+variable (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F (a*b) = F a * F b)
+
+include mul in
 /-- Use one positive representative for each occupied color. Include all
 possible rescalings by these representatives before finding the line,
 then select the representative that also makes F (2*t) close to one. -/
-theorem small [CompactSpace G] (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F (a * b) = F a * F b)
+theorem small [CompactSpace G]
     (S : Finset ℚ) {W : Set G} (hW : W ∈ 𝓝 (1 : G)) :
     ∃ t : ℚ, 0 < t ∧ F (2*t) ∈ W ∧ ∀ k ∈ S, 0 < 1 + k*t ∧ F (1 + k*t) ∈ W := by
   classical
   obtain ⟨V, hV, hVW⟩ := exists_nhds_split_inv hW
-  have hcov : ∀ p : G, {z : G | z / p ∈ V} ∈ 𝓝 p := by
-    intro p
-    have hc : ContinuousAt (fun z : G => z / p) p := (continuous_id.div_const p).continuousAt
-    exact hc.preimage_mem_nhds (by rw [div_self']; exact hV)
+  have hcov (p : G) : {z : G | z / p ∈ V} ∈ 𝓝 p :=
+    (continuous_id.div_const p).continuousAt.preimage_mem_nhds (by simpa using hV)
   obtain ⟨T, -, hT⟩ := isCompact_univ.elim_nhds_subcover _ (fun p _ => hcov p)
   have hcol : ∀ q : ℚ, ∃ p : T, F q / (p : G) ∈ V := by
     intro q
@@ -160,8 +153,8 @@ def NormLimit (F : ℚ → G) (c : G) : Prop :=
   ∀ (S : Finset ℚ) (W V : Set G), W ∈ 𝓝 (1 : G) → V ∈ 𝓝 c →
     ∃ t : ℚ, 0 < t ∧ F (2*t) ∈ W ∧ (∀ k ∈ S, Good F W (1 + k*t)) ∧ F (1 + t^2) ∈ V
 
-theorem norm_limit [CompactSpace G] (F : ℚ → G)
-    (mul : ∀ a b : ℚ, 0 < a → 0 < b → F (a*b) = F a * F b) :
+include mul in
+theorem norm_limit [CompactSpace G] :
     ∃ c : G, NormLimit F c := by
   classical
   unfold NormLimit
@@ -179,9 +172,10 @@ theorem norm_limit [CompactSpace G] (F : ℚ → G)
   obtain ⟨hp, hf⟩ := hk k (Finset.mem_biUnion.2 ⟨i, hi, hki⟩)
   exact ⟨hp, sub hf⟩
 
+include mul in
 /-- A linear form with positive constant term preserves an open condition
 on that term if the corresponding normalized factor is close enough to one. -/
-theorem linear (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F (a*b) = F a * F b)
+theorem linear
     {W : Set G} (hW : IsOpen W) {a : ℚ} (ha : Good F W a) :
     ∃ U ∈ 𝓝 (1 : G), ∀ b t : ℚ, Good F U (1 + b/a*t) → Good F W (a + b*t) := by
   have hn : (fun z => F a * z) ⁻¹' W ∈ 𝓝 (1 : G) :=
@@ -197,42 +191,10 @@ theorem linear (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F (a*b)
   rw [mul _ _ ha.1 h.1]
   exact h.2
 
-/-- Multiply x + i y by 1 + i t. The four linear factors of the legs
-stay in W, and the squared norm gains a factor close to c. -/
-theorem rotate (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F (a*b) = F a * F b)
-    {c : G} (hc : NormLimit F c) {W V : Set G} (hW : IsOpen W) (hV : IsOpen V)
-    {x y : ℚ} (hx : Good F W x) (hy : Good F W (2*y))
-    (hm : Good F W (x-y)) (hp : Good F W (x+y)) (hz : F (x^2+y^2) * c ∈ V) :
-    ∃ a b : ℚ, Good F W a ∧ Good F W (2*b) ∧ Good F W (a-b) ∧ Good F W (a+b) ∧
-      F (a^2+b^2) ∈ V := by
-  obtain ⟨U₁, hu₁, h₁⟩ := linear F mul hW hx
-  obtain ⟨U₂, hu₂, h₂⟩ := linear F mul hW hy
-  obtain ⟨U₃, hu₃, h₃⟩ := linear F mul hW hm
-  obtain ⟨U₄, hu₄, h₄⟩ := linear F mul hW hp
-  have hn : (fun z => F (x^2+y^2) * z) ⁻¹' V ∈ 𝓝 c :=
-    (hV.preimage (continuous_const.mul continuous_id)).mem_nhds hz
-  let S : Finset ℚ := {-y/x, (2*x)/(2*y), -(x+y)/(x-y), (x-y)/(x+y)}
-  obtain ⟨t, _, _, h, ht⟩ := hc S _ _ (inter_mem hu₁ (inter_mem hu₂ (inter_mem hu₃ hu₄))) hn
-  refine ⟨x + -y*t, y + x*t, ?_, ?_, ?_, ?_, ?_⟩
-  · have hl := h (-y/x) (by simp [S])
-    exact h₁ (-y) t ⟨hl.1, hl.2.1⟩
-  · have hl := h ((2*x)/(2*y)) (by simp [S])
-    rw [show 2*(y + x*t) = 2*y + 2*x*t by ring]
-    exact h₂ (2*x) t ⟨hl.1, hl.2.2.1⟩
-  · have hl := h (-(x+y)/(x-y)) (by simp [S])
-    rw [show x + -y*t - (y + x*t) = x-y + -(x+y)*t by ring]
-    exact h₃ (-(x+y)) t ⟨hl.1, hl.2.2.2.1⟩
-  · have hl := h ((x-y)/(x+y)) (by simp [S])
-    rw [show x + -y*t + (y + x*t) = x+y + (x-y)*t by ring]
-    exact h₄ (x-y) t ⟨hl.1, hl.2.2.2.2⟩
-  · have hx' := hx.1
-    rw [show (x + -y*t)^2 + (y + x*t)^2 = (x^2+y^2)*(1+t^2) by ring,
-      mul _ _ (by positivity) (by positivity)]
-    exact ht
-
+include mul in
 /-- For every positive exponent we can hit any open neighborhood of the
 corresponding power of c, with the same W for all four factors. -/
-theorem iterate_norm (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F (a*b) = F a * F b)
+theorem iterate_norm
     {c : G} (hc : NormLimit F c) {W : Set G} (hW : IsOpen W) (h1 : (1 : G) ∈ W)
     (n : ℕ) {V : Set G} (hV : IsOpen V) (hn : c^(n+1) ∈ V) :
     ∃ x y : ℚ, Good F W x ∧ Good F W (2*y) ∧ Good F W (x-y) ∧ Good F W (x+y) ∧
@@ -242,10 +204,7 @@ theorem iterate_norm (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F
     simp only [zero_add, pow_one] at hn
     obtain ⟨t, ht, htw, hk, hv⟩ :=
       hc {-1, 1} W V (hW.mem_nhds h1) (hV.mem_nhds hn)
-    have hf : F 1 = 1 := by
-      have h := mul 1 1 one_pos one_pos
-      rw [one_mul] at h
-      exact (mul_left_cancel (show F 1 * F 1 = F 1 * 1 by rw [mul_one, ← h]))
+    have hf : F 1 = 1 := mul_left_cancel (a := F 1) (by rw [mul_one, ← mul 1 1 one_pos one_pos, one_mul])
     refine ⟨1, t, ⟨one_pos, hf.symm ▸ h1⟩, ⟨by positivity, htw⟩, ?_, ?_, ?_⟩
     · simpa [sub_eq_add_neg] using hk (-1) (by simp)
     · simpa using hk 1 (by simp)
@@ -254,12 +213,36 @@ theorem iterate_norm (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F
     rw [pow_succ] at hn
     obtain ⟨x, y, hx, hy, hm, hp, hz⟩ :=
       ih (V := (fun z => z * c) ⁻¹' V) (hV.preimage (continuous_id.mul continuous_const)) hn
-    exact rotate F mul hc hW hV hx hy hm hp hz
+    -- Rotate by the factor 1 + i t, preserving all four linear conditions.
+    obtain ⟨U₁, hu₁, h₁⟩ := linear F mul hW hx
+    obtain ⟨U₂, hu₂, h₂⟩ := linear F mul hW hy
+    obtain ⟨U₃, hu₃, h₃⟩ := linear F mul hW hm
+    obtain ⟨U₄, hu₄, h₄⟩ := linear F mul hW hp
+    have hn : (fun z => F (x^2+y^2) * z) ⁻¹' V ∈ 𝓝 c :=
+      (hV.preimage (continuous_const.mul continuous_id)).mem_nhds hz
+    let S : Finset ℚ := {-y/x, (2*x)/(2*y), -(x+y)/(x-y), (x-y)/(x+y)}
+    obtain ⟨t, _, _, h, ht⟩ := hc S _ _ (inter_mem hu₁ (inter_mem hu₂ (inter_mem hu₃ hu₄))) hn
+    refine ⟨x + -y*t, y + x*t, ?_, ?_, ?_, ?_, ?_⟩
+    · have hl := h (-y/x) (by simp [S])
+      exact h₁ (-y) t ⟨hl.1, hl.2.1⟩
+    · have hl := h ((2*x)/(2*y)) (by simp [S])
+      rw [show 2*(y + x*t) = 2*y + 2*x*t by ring]
+      exact h₂ (2*x) t ⟨hl.1, hl.2.2.1⟩
+    · have hl := h (-(x+y)/(x-y)) (by simp [S])
+      rw [show x + -y*t - (y + x*t) = x-y + -(x+y)*t by ring]
+      exact h₃ (-(x+y)) t ⟨hl.1, hl.2.2.2.1⟩
+    · have hl := h ((x-y)/(x+y)) (by simp [S])
+      rw [show x + -y*t + (y + x*t) = x+y + (x-y)*t by ring]
+      exact h₄ (x-y) t ⟨hl.1, hl.2.2.2.2⟩
+    · have hx' := hx.1
+      rw [show (x + -y*t)^2 + (y + x*t)^2 = (x^2+y^2)*(1+t^2) by ring,
+        mul _ _ (by positivity) (by positivity)]
+      exact ht
 
+include mul in
 /-- Euclid's formula over the positive rationals. Each leg is a product
 of two of the controlled factors, and the hypotenuse is the squared norm. -/
 theorem rational_triple [CompactSpace G] [FirstCountableTopology G]
-    (F : ℚ → G) (mul : ∀ a b : ℚ, 0 < a → 0 < b → F (a*b) = F a * F b)
     {U : Set G} (hU : U ∈ 𝓝 (1 : G)) :
     ∃ a b c : ℚ, a^2 + b^2 = c^2 ∧ Good F U a ∧ Good F U b ∧ Good F U c := by
   obtain ⟨c, hc⟩ := norm_limit F mul

@@ -1,5 +1,4 @@
 import OMAReductions.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R2_H2_R1
-import Mathlib
 
 /-!
 # Two lower bounds for `r k N` (step `H2`)
@@ -14,8 +13,6 @@ import Mathlib
 The lemmas `apFree_iff`, `exists_maximizer`, `card_le_r` are taken from the merged proof of
 `Erdos142.erdos_142.variants.lower.R1.H2.R2.H1.R1.H2.R3.H1` (credit: @DPS0340).
 -/
-
-namespace E142RLower
 
 open Erdos142
 
@@ -59,9 +56,7 @@ lemma card_le_r {k N : ℕ} {S : Finset ℕ} (hS : S ⊆ Finset.Icc 1 N)
   rintro _ ⟨U, hU, -, rfl⟩
   simpa using Finset.card_le_card hU
 
-theorem h1_zmod : ∀ k p : ℕ, 2 ≤ k → 0 < p → ∀ E : Finset (ZMod p),
-    (¬ ∃ a d : ZMod p, d ≠ 0 ∧ ∀ i : ℕ, i < k → a + (i : ZMod p) * d ∈ E) →
-    E.card ≤ Erdos142.r k p := by
+theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R2_H2_R1.H2 := by
   intro k p hk hp E hfree
   have : NeZero p := ⟨by omega⟩
   classical
@@ -107,8 +102,3 @@ theorem h1_zmod : ∀ k p : ℕ, 2 ≤ k → 0 < p → ∀ E : Finset (ZMod p),
       exact hxE
   rw [← hcard]
   exact card_le_r hsub hSfree
-
-end E142RLower
-
-theorem OMA.solution : OMA.R_Erdos142_erdos_142_variants_lower_R1_H2_R3_H1_R3_H1_R2_H2_R1.H2 :=
-  E142RLower.h1_zmod

@@ -31,42 +31,36 @@ theorem OMA.solution : OMA.R_Green2_green_2_R2.H1 := by
   | H X ih =>
     intro hXY hpos
     by_cases hX : X.Nonempty
-    · set b := X.max' hX with hb
+    · let b := X.max' hX
       have hbX : b ∈ X := X.max'_mem hX
-      have hb0 : 0 < b := hpos b (hXY hbX)
-      set N := X.filter (λ a ↦ a = b ∨ a + b ∈ Y) with hN
-      set X' := X.filter (λ a ↦ ¬ (a = b ∨ a + b ∈ Y)) with hX'
+      have hb0 := hpos b (hXY hbX)
+      let N := X.filter (λ a ↦ a = b ∨ a + b ∈ Y)
+      let X' := X.filter (λ a ↦ ¬ (a = b ∨ a + b ∈ Y))
       have hsub : X' ⊂ X := filter_ssubset.mpr ⟨b, hbX, by simp⟩
       obtain ⟨S', hS', hind, hcard⟩ := ih X' hsub ((filter_subset _ _).trans hXY) hpos
-      have hsplit : N.card + X'.card = X.card :=
-        card_filter_add_card_filter_not (s := X) (λ a ↦ a = b ∨ a + b ∈ Y)
-      have hNcard : N.card ≤ (Y.filter (λ z ↦ z + z ∉ Y)).card := by
+      have hsplit : #N + #X' = #X := card_filter_add_card_filter_not (s := X) _
+      have hNcard : #N ≤ (Y.filter (λ z ↦ z + z ∉ Y)).card := by
         apply le_trans _ (OMA.key Y hb0)
         apply card_le_card_of_injOn (λ a ↦ if a = b then b else a + b)
         · intro a ha
-          simp only [hN, coe_filter, Set.mem_ofPred_eq] at ha ⊢
+          simp only [N, coe_filter, Set.mem_ofPred_eq] at ha ⊢
           have hab : a ≤ b := X.le_max' a ha.1
-          have ha0 := hpos a (hXY ha.1)
+          have := hpos a (hXY ha.1)
           have := hXY hbX
           split <;> grind
         · intro a1 ha1 a2 ha2 h
-          simp only [hN, coe_filter, Set.mem_ofPred_eq] at ha1 ha2
-          have h10 := hpos a1 (hXY ha1.1)
-          have h20 := hpos a2 (hXY ha2.1)
+          simp only [N, coe_filter, Set.mem_ofPred_eq] at ha1 ha2
+          have := hpos a1 (hXY ha1.1)
+          have := hpos a2 (hXY ha2.1)
           simp only at h
           split_ifs at h <;> omega
       have ex {a} (ha : a ∈ S') : a ∈ X ∧ a ≠ b ∧ a+b ∉ Y := by
-        simpa only [hX', mem_filter, not_or] using hS' ha
+        simpa only [X', mem_filter, not_or] using hS' ha
       have hbS : b ∉ S' := λ h ↦ (ex h).2.1 rfl
       refine ⟨insert b S', insert_subset hbX (hS'.trans (filter_subset _ _)), ?_, ?_⟩
       · intro a ha c hc hne
-        rcases mem_insert.mp ha with rfl|ha <;> rcases mem_insert.mp hc with rfl|hc
-        · exact absurd rfl hne
-        · rw [add_comm]; exact (ex hc).2.2
-        · exact (ex ha).2.2
-        exact hind a ha c hc hne
+        simp only [mem_insert] at ha hc
+        grind
       · rw [card_insert_of_notMem hbS, Nat.succ_mul]
         omega
-    · rw [not_nonempty_iff_eq_empty] at hX
-      subst hX
-      exact ⟨∅, Subset.rfl, by simp, by simp⟩
+    · exact ⟨∅, empty_subset _, by simp, by simp [not_nonempty_iff_eq_empty.1 hX]⟩

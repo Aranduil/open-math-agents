@@ -5,8 +5,6 @@ import Mathlib
 `m` (`EulerProduct.summable_and_hasSum_smoothNumbers_prod_primesBelow_geometric`), which
 contains `1, ..., x`; so it is at least the harmonic number `H_x ≥ log (x + 1)`. -/
 
-namespace OMA.Step_Erdos687_erdos_687_variants_iwaniec_R1_H1_R2_H2
-
 open Finset
 
 /-- `m ↦ 1 / m` as a multiplicative map. -/
@@ -23,9 +21,8 @@ theorem harm_eq (x : ℕ) : ∑ m ∈ Finset.Icc 1 x, (m : ℝ)⁻¹ = (harmonic
     push_cast
     ring
 
-theorem euler_lower (x : ℕ) :
-    Real.log ((x : ℝ) + 1) ≤
-      (∏ p ∈ (Finset.range (x + 1)).filter Nat.Prime, (1 - (p : ℝ)⁻¹))⁻¹ := by
+theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_iwaniec_R1_H1_R2.H2 := by
+  intro x
   have hp : ∀ {p : ℕ}, p.Prime → ‖invHom p‖ < 1 := by
     intro p hp
     have h2 : (2 : ℝ) ≤ p := by exact_mod_cast hp.two_le
@@ -54,8 +51,3 @@ theorem euler_lower (x : ℕ) :
   have hlog := log_add_one_le_harmonic x
   push_cast at hlog
   linarith [hs ▸ hle, hharm]
-
-end OMA.Step_Erdos687_erdos_687_variants_iwaniec_R1_H1_R2_H2
-
-theorem OMA.solution : OMA.R_Erdos687_erdos_687_variants_iwaniec_R1_H1_R2.H2 :=
-  OMA.Step_Erdos687_erdos_687_variants_iwaniec_R1_H1_R2_H2.euler_lower

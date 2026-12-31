@@ -26,7 +26,7 @@ private theorem pm_eq (a m : ℕ) : ∀ f e, e < 2 ^ f → pm a m f e ≡ a ^ e 
     exact (Nat.mod_modEq _ _).trans (hx.mul (ih.pow 2))
 
 /-- Lucas primality certificate, with the modular powers evaluated by the kernel. -/
-private theorem lucas (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime)
+private theorem lucas (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime := by norm_num)
     (h : 1 < p ∧ p < 2 ^ 99 ∧ l.prod ^ 99 % (p - 1) = 0 ∧ pm a p 99 (p - 1) = 1 ∧
       l.all (fun q => pm a p 99 ((p - 1) / q) ≠ 1) := by decide +kernel) : p.Prime := by
   obtain ⟨h0, h1, h2, h3, h4⟩ := h
@@ -39,54 +39,54 @@ private theorem lucas (p a : ℕ) (l : List ℕ) (hl : ∀ q ∈ l, q.Prime)
   rw [(Nat.prime_dvd_prime_iff_eq hq (hl r hr)).mp hqr, Ne, k _ (Nat.div_le_self _ _)]
   simpa using List.all_eq_true.mp h4 r hr
 
-private theorem prime_a : Nat.Prime 213536830501 := lucas _ 6 [2, 3, 5, 7, 322807] (by norm_num)
-private theorem prime_b : Nat.Prime 106768415251 := lucas _ 2 [2, 3, 5, 7, 322807] (by norm_num)
-private theorem prime_c : Nat.Prime 1002520331 := lucas _ 2 [2, 5, 7, 59, 67, 3623] (by norm_num)
+private theorem prime_a : Nat.Prime 213536830501 := lucas _ 6 [2, 3, 5, 7, 322807]
+private theorem prime_b : Nat.Prime 106768415251 := lucas _ 2 [2, 3, 5, 7, 322807]
+private theorem prime_c : Nat.Prime 1002520331 := lucas _ 2 [2, 5, 7, 59, 67, 3623]
 
 /-- Multiplying by a new prime factor doubles the number of divisors. -/
-private theorem tau_step (p n : ℕ) (hp : p.Prime) (hn : ¬ p ∣ n) :
+private theorem tau_step (p n : ℕ) (hp : p.Prime := by norm_num) (hn : ¬ p ∣ n := by norm_num) :
     (p * n).divisors.card = 2 * n.divisors.card := by
   rw [Nat.Coprime.card_divisors_mul ((Nat.Prime.coprime_iff_not_dvd hp).mpr hn), hp.divisors,
     Finset.card_pair hp.one_lt.ne]
 
-private theorem tau_prime (p : ℕ) (hp : p.Prime) : p.divisors.card = 2 := by
+private theorem tau_prime (p : ℕ) (hp : p.Prime := by norm_num) : p.divisors.card = 2 := by
   rw [hp.divisors, Finset.card_pair hp.one_lt.ne]
 
 private theorem t0 : (213536830501 : ℕ).divisors.card = 2 := tau_prime _ prime_a
 
 private theorem t1 : (213536830502 : ℕ).divisors.card = 4 := by
   rw [show (213536830502 : ℕ) = 2 * 106768415251 by norm_num,
-    tau_step 2 _ Nat.prime_two (by norm_num), tau_prime _ prime_b]
+    tau_step 2 _ Nat.prime_two, tau_prime _ prime_b]
 
 private theorem t2 : (213536830503 : ℕ).divisors.card = 8 := by
   rw [show (213536830503 : ℕ) = 3 * (71 * 1002520331) by norm_num,
-    tau_step 3 _ (by norm_num) (by norm_num), tau_step 71 _ (by norm_num) (by norm_num),
+    tau_step 3 _, tau_step 71 _,
     tau_prime _ prime_c]
 
 private theorem t3 : (213536830504 : ℕ).divisors.card = 16 := by
   have h8 : (8 : ℕ).divisors.card = 4 := by decide
   rw [show (213536830504 : ℕ) = 8 * (144961 * 184133) by norm_num,
     Nat.Coprime.card_divisors_mul (by norm_num), h8,
-    tau_step 144961 _ (by norm_num) (by norm_num), tau_prime _ (by norm_num)]
+    tau_step 144961 _, tau_prime _]
 
 private theorem t4 : (213536830505 : ℕ).divisors.card = 32 := by
   rw [show (213536830505 : ℕ) = 5 * (31 * (347 * (1277 * 3109))) by norm_num,
-    tau_step 5 _ (by norm_num) (by norm_num), tau_step 31 _ (by norm_num) (by norm_num),
-    tau_step 347 _ (by norm_num) (by norm_num), tau_step 1277 _ (by norm_num) (by norm_num),
-    tau_prime _ (by norm_num)]
+    tau_step 5 _, tau_step 31 _,
+    tau_step 347 _, tau_step 1277 _,
+    tau_prime _]
 
 private theorem t5 : (213536830506 : ℕ).divisors.card = 64 := by
   rw [show (213536830506 : ℕ) = 2 * (3 * (23 * (53 * (503 * 58043)))) by norm_num,
-    tau_step 2 _ (by norm_num) (by norm_num), tau_step 3 _ (by norm_num) (by norm_num),
-    tau_step 23 _ (by norm_num) (by norm_num), tau_step 53 _ (by norm_num) (by norm_num),
-    tau_step 503 _ (by norm_num) (by norm_num), tau_prime _ (by norm_num)]
+    tau_step 2 _, tau_step 3 _,
+    tau_step 23 _, tau_step 53 _,
+    tau_step 503 _, tau_prime _]
 
 private theorem t6 : (213536830507 : ℕ).divisors.card = 128 := by
   rw [show (213536830507 : ℕ) = 7 * (11 * (13 * (19 * (29 * (191 * 2027))))) by norm_num,
-    tau_step 7 _ (by norm_num) (by norm_num), tau_step 11 _ (by norm_num) (by norm_num),
-    tau_step 13 _ (by norm_num) (by norm_num), tau_step 19 _ (by norm_num) (by norm_num),
-    tau_step 29 _ (by norm_num) (by norm_num), tau_step 191 _ (by norm_num) (by norm_num),
-    tau_prime _ (by norm_num)]
+    tau_step 7 _, tau_step 11 _,
+    tau_step 13 _, tau_step 19 _,
+    tau_step 29 _, tau_step 191 _,
+    tau_prime _]
 
 theorem good : OMA.S_oeis_a340230.Good 7 213536830501 := by
   intro i hi

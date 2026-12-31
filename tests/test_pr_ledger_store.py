@@ -119,6 +119,7 @@ class LedgerStoreTest(unittest.TestCase):
         margin = patch.object(ledger, 'MARGIN', 1)   # the tests' own clock skew is nil; 040's tail stays 120 s
         margin.start()
         self.addCleanup(margin.stop)
+        ledger.BIG_TRIED.clear()
         self.gh = FakeGitHub()
         self.pager = ledger.Pager(2, sleep=lambda s: None)
         self.site = FakeSite(ledger.utc_now)
@@ -973,6 +974,42 @@ class LedgerStoreTest(unittest.TestCase):
         self.site.main_sha = 'c' * 40
         self.assertEqual(self.cycle(full=True), 'put')
         self.assertEqual(self.site.read(['proofs/a.lean'])['proofs/a.lean'], ledger.iso_ms(now - H))
+
+    def test_a_merged_pr_over_the_file_cap_is_checked_before_the_others(self):
+        # 29 Dec: 12 of them waited behind thousands of merged PRs with smaller numbers, and nothing was put meanwhile
+        now = self.now()
+        for n in (1, 2):
+            self.gh.add(n, now - n * H, [(f'proofs/a{n}.lean', 'ADDED')])
+        self.gh.add(3, now - 2 * H, [(f'proofs/x{i}.lean', 'ADDED') for i in range(ledger.LIST_FILES + 1)])
+        self.sweep()
+        self.cycle(full=True)
+        for n in (1, 2, 3):
+            self.gh.merge(n, now, str(n) * 40)
+        time.sleep(1.1)
+        self.sweep()
+        self.assertEqual(self.cycle(full=True), 'hidden')
+        self.assertEqual([m['pr'] for m in ledger.main_state(store)['merged']][0], 3)
+
+    def test_an_open_pr_over_the_file_cap_is_read_again_after_an_hour(self):
+        now = self.now()
+        self.gh.add(1, now - H, [('proofs/a.lean', 'ADDED')])
+        self.gh.add(3, now - 2 * H, [(f'proofs/x{i}.lean', 'ADDED') for i in range(ledger.LIST_FILES + 1)])
+        self.sweep()
+        self.assertEqual(json.loads(store(ledger.BIG_OPEN_SQL)), [])
+        store("UPDATE merger_handoff.pr_ingest_pr SET observed_at = observed_at - interval '2 hours' WHERE pr IN (1, 3);")
+        self.assertEqual(json.loads(store(ledger.BIG_OPEN_SQL)), [3])
+        self.cycle(full=True)   # read (still over the cap here): not again before the next hour
+        self.assertEqual(json.loads(store(ledger.BIG_OPEN_SQL)), [])
+        # 30 Dec, #402983: GitHub could not work out its diff once, and lists its files now
+        ledger.BIG_TRIED.clear()
+        self.gh.add(3, now - 2 * H, [('proofs/c.lean', 'ADDED')])
+        # (PR 1 as it was read: a file counts only at its PR's own observed_at)
+        store("UPDATE merger_handoff.pr_ingest_pr SET observed_at = observed_at + interval '2 hours' WHERE pr = 1;")
+        store("UPDATE merger_handoff.pr_ingest_pr SET reason = 'diff-unavailable', "
+              "observed_at = observed_at - interval '2 hours' WHERE pr = 3;")
+        self.assertEqual(json.loads(store(ledger.BIG_OPEN_SQL)), [3])
+        self.cycle(full=True)
+        self.assertEqual(ledger.store_view(store)['hidden'], [])
 
     def test_r10_p1_9_a_seed_carries_only_held_paths(self):
         # r9's seeds carried a null row for every path ever recorded (they grew without bound); contract 10's seed

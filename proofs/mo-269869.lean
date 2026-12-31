@@ -1,425 +1,506 @@
 import OMAStatements.S_mo_269869
+import Mathlib
+-- Credit: @pankajarm
 
+namespace OMA.X269869
 open OMA.S_mo_269869
 
-namespace OMA.P_mo_269869
-
-/-! ### Helper lemmas for DGAlgebra and DGCategory -/
-
-private lemma dga_add_zero (A : DGAlgebra) (a : A.carrier) : A.add a A.zero = a := by
-  rw [A.add_comm, A.zero_add]
-
-private lemma dga_neg_add (A : DGAlgebra) (a : A.carrier) : A.add (A.neg a) a = A.zero := by
-  rw [A.add_comm, A.add_neg]
-
-private lemma dga_neg_zero (A : DGAlgebra) : A.neg A.zero = A.zero := by
-  have h := A.add_neg A.zero
-  rw [A.zero_add] at h
-  exact h
-
-private lemma dga_d_zero (A : DGAlgebra) : A.d A.zero = A.zero := by
+theorem d_zero (A : DGAlgebra) : A.d A.zero = A.zero := by
   have h : A.d A.zero = A.add (A.d A.zero) (A.d A.zero) := by
-    have := A.d_add A.zero A.zero
-    rw [A.zero_add] at this
-    exact this
-  have h2 : A.add (A.d A.zero) (A.neg (A.d A.zero)) =
-      A.add (A.add (A.d A.zero) (A.d A.zero)) (A.neg (A.d A.zero)) := by rw [← h]
-  rw [A.add_neg, A.add_assoc, A.add_neg, dga_add_zero] at h2
-  exact h2.symm
-
-private lemma dgaHom_map_zero {A B : DGAlgebra} (f : DGAHom A B) : f.toFun A.zero = B.zero := by
-  have h : f.toFun A.zero = B.add (f.toFun A.zero) (f.toFun A.zero) := by
-    have := f.map_add A.zero A.zero
-    rw [A.zero_add] at this
-    exact this
-  have h2 : B.add (f.toFun A.zero) (B.neg (f.toFun A.zero)) =
-      B.add (B.add (f.toFun A.zero) (f.toFun A.zero)) (B.neg (f.toFun A.zero)) := by rw [← h]
-  rw [B.add_neg, B.add_assoc, B.add_neg, dga_add_zero] at h2
-  exact h2.symm
-
-private lemma dgaHom_map_neg {A B : DGAlgebra} (f : DGAHom A B) (a : A.carrier) :
-    f.toFun (A.neg a) = B.neg (f.toFun a) := by
-  have h : B.add (f.toFun a) (f.toFun (A.neg a)) = B.zero := by
-    rw [← f.map_add, A.add_neg, dgaHom_map_zero]
-  have h2 : B.add (B.neg (f.toFun a)) (B.add (f.toFun a) (f.toFun (A.neg a))) =
-      B.neg (f.toFun a) := by rw [h, dga_add_zero]
-  rw [← B.add_assoc, dga_neg_add, B.zero_add] at h2
+    rw [← A.d_add, A.zero_add]
+  have h2 : A.add (A.add (A.d A.zero) (A.d A.zero)) (A.neg (A.d A.zero)) = A.zero := by
+    rw [← h]; exact A.add_neg _
+  rw [A.add_assoc, A.add_neg, A.add_comm, A.zero_add] at h2
   exact h2
 
-private def idDGAHom (A : DGAlgebra) : DGAHom A A where
-  toFun a := a
+def idHom (A : DGAlgebra) : DGAHom A A where
+  toFun := fun a => a
   map_one := rfl
-  map_add _ _ := rfl
-  map_mul _ _ := rfl
-  map_d _ := rfl
-  map_eps _ := rfl
-  map_deg _ _ h := h
+  map_add := fun _ _ => rfl
+  map_mul := fun _ _ => rfl
+  map_d := fun _ => rfl
+  map_eps := fun _ => rfl
+  map_deg := fun _ _ h => h
 
-private def compDGAHom {A B C : DGAlgebra} (g : DGAHom B C) (f : DGAHom A B) : DGAHom A C where
-  toFun a := g.toFun (f.toFun a)
-  map_one := by rw [f.map_one, g.map_one]
-  map_add a b := by rw [f.map_add, g.map_add]
-  map_mul a b := by rw [f.map_mul, g.map_mul]
-  map_d a := by rw [f.map_d, g.map_d]
-  map_eps a := by rw [f.map_eps, g.map_eps]
-  map_deg n a h := g.map_deg n _ (f.map_deg n a h)
+theorem idHom_qi (A : DGAlgebra) : IsQuasiIso (idHom A) := by
+  refine ⟨fun n y hy hdy => ⟨y, A.zero, hy, hdy, A.isDeg_zero _, ?_⟩, ?_⟩
+  · show A.add y (A.neg y) = A.d A.zero
+    rw [A.add_neg, d_zero]
+  · rintro n x - - ⟨b, hb, hx⟩
+    exact ⟨b, hb, hx⟩
 
-private lemma isQuasiIso_id (A : DGAlgebra) : IsQuasiIso (idDGAHom A) := by
+theorem part1 : ∀ A B, Cond1 A B → Cond2 A B := by
+  rintro A B ⟨f, hf⟩
+  exact ⟨A, idHom A, f, idHom_qi A, hf⟩
+
+end OMA.X269869
+
+namespace OMA.X269869
+open OMA.S_mo_269869
+
+def zA : DGAlgebra where
+  carrier := ℤ
+  zero := 0
+  one := 1
+  add := (· + ·)
+  neg := fun a => -a
+  mul := (· * ·)
+  d := fun _ => 0
+  eps := fun a => a
+  isDeg := fun n a => n = 0 ∨ a = 0
+  add_assoc := fun a b c => add_assoc a b c
+  add_comm := fun a b => add_comm a b
+  zero_add := fun a => zero_add a
+  add_neg := fun a => add_neg_cancel a
+  mul_assoc := fun a b c => mul_assoc a b c
+  one_mul := fun a => one_mul a
+  mul_one := fun a => mul_one a
+  left_distrib := fun a b c => mul_add a b c
+  right_distrib := fun a b c => add_mul a b c
+  d_add := fun _ _ => by simp
+  d_d := fun _ => rfl
+  d_mul := fun _ _ => by simp
+  eps_add := fun _ _ => rfl
+  eps_mul := fun _ _ => rfl
+  eps_eps := fun _ => rfl
+  eps_d := fun _ => by simp
+  isDeg_zero := fun _ => Or.inr rfl
+  isDeg_one := Or.inl rfl
+  isDeg_add := by
+    rintro n a b (h | h) (h' | h') <;> simp_all
+  isDeg_neg := by
+    rintro n a (h | h) <;> simp_all
+  isDeg_mul := by
+    rintro p q a b (h | h) (h' | h') <;> simp_all
+  isDeg_d := fun _ _ _ => Or.inr rfl
+  isDeg_eps := by
+    rintro n a (h | h) <;> simp_all
+  isDeg_disjoint := by
+    rintro p q a hpq (h | h) (h' | h') <;> simp_all
+
+def zB : DGAlgebra where
+  carrier := ℤ × ℤ
+  zero := 0
+  one := 1
+  add := (· + ·)
+  neg := fun a => -a
+  mul := (· * ·)
+  d := fun _ => 0
+  eps := fun a => a
+  isDeg := fun n a => (n = 0 ∧ a.1 = a.2) ∨ a = 0
+  add_assoc := fun a b c => add_assoc a b c
+  add_comm := fun a b => add_comm a b
+  zero_add := fun a => zero_add a
+  add_neg := fun a => add_neg_cancel a
+  mul_assoc := fun a b c => mul_assoc a b c
+  one_mul := fun a => one_mul a
+  mul_one := fun a => mul_one a
+  left_distrib := fun a b c => mul_add a b c
+  right_distrib := fun a b c => add_mul a b c
+  d_add := fun _ _ => by simp
+  d_d := fun _ => rfl
+  d_mul := fun _ _ => by simp
+  eps_add := fun _ _ => rfl
+  eps_mul := fun _ _ => rfl
+  eps_eps := fun _ => rfl
+  eps_d := fun _ => by simp
+  isDeg_zero := fun _ => Or.inr rfl
+  isDeg_one := Or.inl ⟨rfl, rfl⟩
+  isDeg_add := by
+    rintro n a b (⟨h1, h2⟩ | h) (⟨h1', h2'⟩ | h') <;> simp_all
+  isDeg_neg := by
+    rintro n a (⟨h1, h2⟩ | h) <;> simp_all
+  isDeg_mul := by
+    rintro p q a b (⟨h1, h2⟩ | h) (⟨h1', h2'⟩ | h') <;> simp_all
+  isDeg_d := fun _ _ _ => Or.inr rfl
+  isDeg_eps := by
+    rintro n a (⟨h1, h2⟩ | h) <;> simp_all
+  isDeg_disjoint := by
+    rintro p q a hpq (⟨h1, h2⟩ | h) (⟨h1', h2'⟩ | h') <;> simp_all
+
+def diagHom : DGAHom zA zB where
+  toFun := fun n => (n, n)
+  map_one := rfl
+  map_add := fun _ _ => rfl
+  map_mul := fun _ _ => rfl
+  map_d := fun _ => rfl
+  map_eps := fun _ => rfl
+  map_deg := by
+    rintro n a (h | h)
+    · exact Or.inl ⟨h, rfl⟩
+    · subst h; exact Or.inr rfl
+
+theorem diag_qi : IsQuasiIso diagHom := by
   refine ⟨?_, ?_⟩
-  · intro n y hy hdy
-    refine ⟨y, A.zero, hy, hdy, A.isDeg_zero (n - 1), ?_⟩
-    dsimp only [idDGAHom, DGAlgebra.sub]
-    rw [A.add_neg, dga_d_zero]
-  · intro n x _ _ ⟨b, hb, hxb⟩
-    exact ⟨b, hb, hxb⟩
+  · rintro n ⟨y1, y2⟩ (⟨h1, h2⟩ | h) -
+    · refine ⟨y1, zB.zero, Or.inl h1, rfl, Or.inr rfl, ?_⟩
+      have h2' : y1 = y2 := h2
+      show ((y1, y1) : ℤ × ℤ) + -((y1, y2) : ℤ × ℤ) = 0
+      subst h2'; simp
+    · refine ⟨zA.zero, zB.zero, Or.inr rfl, rfl, Or.inr rfl, ?_⟩
+      have h' : ((y1, y2) : ℤ × ℤ) = 0 := h
+      show ((0, 0) : ℤ × ℤ) + -((y1, y2) : ℤ × ℤ) = 0
+      rw [h']; simp
+  · rintro n x - - ⟨b, -, hb⟩
+    refine ⟨zA.zero, Or.inr rfl, ?_⟩
+    have : ((x, x) : ℤ × ℤ) = 0 := hb
+    show x = zA.zero
+    exact congrArg Prod.fst this
 
-private lemma isQuasiIso_comp_iso_inv {D A B : DGAlgebra}
-    (u : DGAHom D B) (hu : IsQuasiIso u) (iso : DGAIso A B) :
-    IsQuasiIso (compDGAHom iso.invHom u) := by
-  refine ⟨?_, ?_⟩
-  · intro n y hy hdy
-    have hy' : B.isDeg n (iso.toHom.toFun y) := iso.toHom.map_deg n y hy
-    have hdy' : B.d (iso.toHom.toFun y) = B.zero := by
-      rw [← iso.toHom.map_d, hdy, dgaHom_map_zero]
-    rcases hu.1 n (iso.toHom.toFun y) hy' hdy' with ⟨x, b, hx, hdx, hb, hsub⟩
-    refine ⟨x, iso.invHom.toFun b, hx, hdx, iso.invHom.map_deg (n - 1) b hb, ?_⟩
-    dsimp only [compDGAHom, DGAlgebra.sub]
-    have h1 := congrArg iso.invHom.toFun hsub
-    dsimp only [DGAlgebra.sub] at h1
-    rw [iso.invHom.map_add, dgaHom_map_neg, iso.left_inv, iso.invHom.map_d] at h1
-    exact h1
-  · intro n x hx hdx ⟨b, hb, hxb⟩
-    apply hu.2 n x hx hdx
-    refine ⟨iso.toHom.toFun b, iso.toHom.map_deg (n - 1) b hb, ?_⟩
-    have h1 := congrArg iso.toHom.toFun hxb
-    dsimp only [compDGAHom] at h1
-    rw [iso.right_inv, iso.toHom.map_d] at h1
-    exact h1
-
-/-! ### Part 1: Cond1 -> Cond2 -/
-
-private lemma part1 : ∀ A B, Cond1 A B → Cond2 A B := by
-  intro A B ⟨f, hf⟩
-  exact ⟨A, idDGAHom A, f, isQuasiIso_id A, hf⟩
-
-/-! ### Helper lemmas for DGCategory -/
-
-private lemma cat_add_zero.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} (a : C.Hom x y) :
-    C.add a C.zero = a := by
-  rw [C.add_comm, C.zero_add]
-
-private lemma cat_neg_add.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} (a : C.Hom x y) :
-    C.add (C.neg a) a = C.zero := by
-  rw [C.add_comm, C.add_neg]
-
-private lemma cat_neg_zero.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} :
-    C.neg (C.zero (x := x) (y := y)) = C.zero := by
-  have h := C.add_neg (C.zero (x := x) (y := y))
-  rw [C.zero_add] at h
-  exact h
-
-private lemma cat_neg_neg.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} (a : C.Hom x y) :
-    C.neg (C.neg a) = a := by
-  have h1 : C.add (C.neg (C.neg a)) (C.add (C.neg a) a) = C.neg (C.neg a) := by
-    rw [cat_neg_add, cat_add_zero]
-  rw [← C.add_assoc, cat_neg_add, C.zero_add] at h1
-  exact h1.symm
-
-private lemma cat_neg_add_dist.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} (a b : C.Hom x y) :
-    C.neg (C.add a b) = C.add (C.neg a) (C.neg b) := by
-  have h : C.add (C.add a b) (C.add (C.neg a) (C.neg b)) = C.zero := by
-    calc C.add (C.add a b) (C.add (C.neg a) (C.neg b))
-        = C.add (C.add (C.add a b) (C.neg a)) (C.neg b) := by rw [← C.add_assoc]
-      _ = C.add (C.add (C.add a (C.neg a)) b) (C.neg b) := by
-            rw [C.add_assoc a b (C.neg a), C.add_comm b (C.neg a), ← C.add_assoc]
-      _ = C.add (C.add C.zero b) (C.neg b) := by rw [C.add_neg]
-      _ = C.add b (C.neg b) := by rw [C.zero_add]
-      _ = C.zero := C.add_neg b
-  have h2 : C.add (C.neg (C.add a b)) (C.add (C.add a b) (C.add (C.neg a) (C.neg b))) =
-      C.neg (C.add a b) := by rw [h, cat_add_zero]
-  rw [← C.add_assoc, cat_neg_add, C.zero_add] at h2
-  exact h2.symm
-
-private lemma cat_add_right_cancel.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj}
-    {a b c : C.Hom x y} (h : C.add a c = C.add b c) : a = b := by
-  have h1 := congrArg (fun z => C.add z (C.neg c)) h
-  rw [C.add_assoc, C.add_assoc, C.add_neg, cat_add_zero, cat_add_zero] at h1
-  exact h1
-
-private lemma cat_eq_of_sub_eq_zero.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj}
-    {a b : C.Hom x y} (h : C.add a (C.neg b) = C.zero) : a = b := by
-  apply cat_add_right_cancel C (c := C.neg b)
-  rw [h, C.add_neg]
-
-private lemma cat_d_zero.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} :
-    C.d (C.zero (x := x) (y := y)) = C.zero := by
-  have h : C.add (C.d (C.zero (x := x) (y := y))) C.zero =
-      C.add (C.d (C.zero (x := x) (y := y))) (C.d C.zero) := by
-    rw [cat_add_zero, ← C.d_add, C.zero_add]
-  have h2 := congrArg (fun z => C.add (C.neg (C.d (C.zero (x := x) (y := y)))) z) h
-  rw [← C.add_assoc, ← C.add_assoc, cat_neg_add, C.zero_add, C.zero_add] at h2
-  exact h2.symm
-
-private lemma cat_d_neg.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} (a : C.Hom x y) :
-    C.d (C.neg a) = C.neg (C.d a) := by
-  have h : C.add (C.d a) (C.d (C.neg a)) = C.zero := by
-    rw [← C.d_add, C.add_neg, cat_d_zero]
-  have h2 : C.add (C.neg (C.d a)) (C.add (C.d a) (C.d (C.neg a))) = C.neg (C.d a) := by
-    rw [h, cat_add_zero]
-  rw [← C.add_assoc, cat_neg_add, C.zero_add] at h2
+theorem self_add_eq (A : DGAlgebra) (t : A.carrier) (h : A.add t t = t) : t = A.zero := by
+  have h2 : A.add (A.add t t) (A.neg t) = A.zero := by rw [h]; exact A.add_neg _
+  rw [A.add_assoc, A.add_neg, A.add_comm, A.zero_add] at h2
   exact h2
 
-private lemma cat_eps_zero.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} :
-    C.eps (C.zero (x := x) (y := y)) = C.zero := by
-  have h : C.add (C.eps (C.zero (x := x) (y := y))) C.zero =
-      C.add (C.eps (C.zero (x := x) (y := y))) (C.eps C.zero) := by
-    rw [cat_add_zero, ← C.eps_add, C.zero_add]
-  have h2 := congrArg (fun z => C.add (C.neg (C.eps (C.zero (x := x) (y := y)))) z) h
-  rw [← C.add_assoc, ← C.add_assoc, cat_neg_add, C.zero_add, C.zero_add] at h2
-  exact h2.symm
+theorem hom_zero {A B : DGAlgebra} (φ : DGAHom A B) : φ.toFun A.zero = B.zero := by
+  apply self_add_eq
+  rw [← φ.map_add, A.zero_add]
 
-private lemma cat_eps_neg.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} (a : C.Hom x y) :
-    C.eps (C.neg a) = C.neg (C.eps a) := by
-  have h : C.add (C.eps a) (C.eps (C.neg a)) = C.zero := by
-    rw [← C.eps_add, C.add_neg, cat_eps_zero]
-  have h2 : C.add (C.neg (C.eps a)) (C.add (C.eps a) (C.eps (C.neg a))) = C.neg (C.eps a) := by
-    rw [h, cat_add_zero]
-  rw [← C.add_assoc, cat_neg_add, C.zero_add] at h2
+theorem eq_of_sub_zero (A : DGAlgebra) (a b : A.carrier) (h : A.add a (A.neg b) = A.zero) :
+    a = b := by
+  have : A.add (A.add a (A.neg b)) b = b := by rw [h, A.zero_add]
+  rw [A.add_assoc, A.add_comm (A.neg b), A.add_neg, A.add_comm, A.zero_add] at this
+  exact this
+
+theorem mul_zero' (A : DGAlgebra) (a : A.carrier) : A.mul a A.zero = A.zero := by
+  apply self_add_eq
+  rw [← A.left_distrib, A.zero_add]
+
+theorem zero_mul' (A : DGAlgebra) (a : A.carrier) : A.mul A.zero a = A.zero := by
+  apply self_add_eq
+  rw [← A.right_distrib, A.zero_add]
+
+theorem cat_self_add (C : DGCategory.{1, 0}) {a b : C.Obj} (t : C.Hom a b)
+    (h : C.add t t = t) : t = C.zero := by
+  have h2 : C.add (C.add t t) (C.neg t) = C.zero := by rw [h]; exact C.add_neg _
+  rw [C.add_assoc, C.add_neg, C.add_comm, C.zero_add] at h2
   exact h2
 
-private lemma cat_d_eps.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj} (a : C.Hom x y) :
-    C.d (C.eps a) = C.neg (C.eps (C.d a)) := by
-  rw [C.eps_d, cat_neg_neg]
+theorem cat_comp_zero {C : DGCategory.{1, 0}} {a b c : C.Obj} (g : C.Hom b c) :
+    C.comp g (C.zero (x := a)) = C.zero := by
+  apply cat_self_add
+  rw [← C.comp_add_right, C.zero_add]
 
-private lemma cat_zero_comp.{u, v} (C : DGCategory.{u, v}) {x y z : C.Obj} (f : C.Hom x y) :
-    C.comp (C.zero (x := y) (y := z)) f = C.zero := by
-  have h : C.add (C.comp (C.zero (x := y) (y := z)) f) C.zero =
-      C.add (C.comp (C.zero (x := y) (y := z)) f) (C.comp C.zero f) := by
-    rw [cat_add_zero, ← C.comp_add_left, C.zero_add]
-  have h2 := congrArg (fun w => C.add (C.neg (C.comp (C.zero (x := y) (y := z)) f)) w) h
-  rw [← C.add_assoc, ← C.add_assoc, cat_neg_add, C.zero_add, C.zero_add] at h2
-  exact h2.symm
+theorem cat_zero_comp {C : DGCategory.{1, 0}} {a b c : C.Obj} (f : C.Hom a b) :
+    C.comp (C.zero (y := c)) f = C.zero := by
+  apply cat_self_add
+  rw [← C.comp_add_left, C.zero_add]
 
-private lemma cat_comp_zero.{u, v} (C : DGCategory.{u, v}) {x y z : C.Obj} (g : C.Hom y z) :
-    C.comp g (C.zero (x := x) (y := y)) = C.zero := by
-  have h : C.add (C.comp g (C.zero (x := x) (y := y))) C.zero =
-      C.add (C.comp g (C.zero (x := x) (y := y))) (C.comp g C.zero) := by
-    rw [cat_add_zero, ← C.comp_add_right, C.zero_add]
-  have h2 := congrArg (fun w => C.add (C.neg (C.comp g (C.zero (x := x) (y := y)))) w) h
-  rw [← C.add_assoc, ← C.add_assoc, cat_neg_add, C.zero_add, C.zero_add] at h2
-  exact h2.symm
+theorem not_cond3 : ¬ Cond3 zA zB := by
+  rintro ⟨C, x, y, ⟨f, g, hx, hy, -, -, -, -, hhx, ex, hhy, ey⟩, ⟨φ⟩, ⟨ψ⟩⟩
+  -- hx = 0
+  have hx0 : hx = C.zero := by
+    have h1 : zA.isDeg (-1) (φ.invHom.toFun hx) := φ.invHom.map_deg _ _ hhx
+    have h2 : φ.invHom.toFun hx = (0 : ℤ) := by
+      rcases h1 with h | h
+      · exact absurd h (by decide)
+      · exact h
+    have := φ.right_inv hx
+    rw [h2] at this
+    rw [← this]
+    exact hom_zero φ.toHom
+  have hy0 : hy = C.zero := by
+    have h1 : zB.isDeg (-1) (ψ.invHom.toFun hy) := ψ.invHom.map_deg _ _ hhy
+    have h2 : ψ.invHom.toFun hy = (0 : ℤ × ℤ) := by
+      rcases h1 with ⟨h, -⟩ | h
+      · exact absurd h (by decide)
+      · exact h
+    have := ψ.right_inv hy
+    rw [h2] at this
+    rw [← this]
+    exact hom_zero ψ.toHom
+  have dz : ∀ (X : DGAlgebra), X.d X.zero = X.zero := fun X => by
+    apply self_add_eq; rw [← X.d_add, X.zero_add]
+  have hgf : C.comp g f = C.id x := by
+    apply eq_of_sub_zero (EndDGA C x)
+    exact ex.trans (by rw [hx0]; exact dz (EndDGA C x))
+  have hfg : C.comp f g = C.id y := by
+    apply eq_of_sub_zero (EndDGA C y)
+    exact ey.trans (by rw [hy0]; exact dz (EndDGA C y))
+  -- idempotent e = (1, 0)
+  set e : ℤ × ℤ := (1, 0) with he
+  set e' : C.Hom y y := ψ.toHom.toFun e with he'
+  have ee : C.comp e' e' = e' := by
+    rw [he']
+    have := ψ.toHom.map_mul e e
+    exact this.symm.trans (by rfl)
+  set u : C.Hom x x := C.comp g (C.comp e' f) with hu
+  have uu : C.comp u u = u := by
+    rw [hu, C.comp_assoc, C.comp_assoc, ← C.comp_assoc f g, hfg, C.id_comp,
+      ← C.comp_assoc e' e', ee]
+  set n : ℤ := φ.invHom.toFun u with hn
+  have nn : n * n = n := by
+    rw [hn]
+    have := φ.invHom.map_mul u u
+    exact this.symm.trans (congrArg _ uu)
+  have hn01 : n = 0 ∨ n = 1 := by
+    have : n * (n - 1) = 0 := by rw [mul_sub, nn]; ring
+    rcases mul_eq_zero.mp this with h | h
+    · exact Or.inl h
+    · exact Or.inr (by linarith)
+  have hue : e' = C.comp f (C.comp u g) := by
+    rw [hu, ← C.comp_assoc, ← C.comp_assoc, hfg, C.id_comp, C.comp_assoc, hfg, C.comp_id]
+  have hu' : u = φ.toHom.toFun n := (φ.right_inv u).symm
+  rcases hn01 with h0 | h1
+  · have : e' = C.zero := by
+      rw [hue, hu', h0]
+      have z := hom_zero φ.toHom
+      change φ.toHom.toFun zA.zero = C.zero at z
+      rw [show (0 : ℤ) = zA.zero from rfl, z]
+      rw [cat_zero_comp, cat_comp_zero]
+    have h2 := ψ.left_inv e
+    rw [← he', this] at h2
+    have h3 := hom_zero ψ.invHom
+    change ψ.invHom.toFun C.zero = (0 : ℤ × ℤ) at h3
+    rw [h3] at h2
+    have := congrArg Prod.fst h2
+    simp [he] at this
+  · have : e' = C.id y := by
+      rw [hue, hu', h1]
+      rw [show (1 : ℤ) = zA.one from rfl, φ.toHom.map_one]
+      change C.comp f (C.comp (C.id x) g) = C.id y
+      rw [C.id_comp, hfg]
+    have h2 := ψ.left_inv e
+    rw [← he', this] at h2
+    have h3 := ψ.invHom.map_one
+    change ψ.invHom.toFun (C.id y) = (1 : ℤ × ℤ) at h3
+    rw [h3] at h2
+    have := congrArg Prod.snd h2
+    simp [he] at this
 
-private lemma cat_neg_comp.{u, v} (C : DGCategory.{u, v}) {x y z : C.Obj}
-    (g : C.Hom y z) (f : C.Hom x y) :
-    C.comp (C.neg g) f = C.neg (C.comp g f) := by
-  have h : C.add (C.comp g f) (C.comp (C.neg g) f) = C.zero := by
-    rw [← C.comp_add_left, C.add_neg, cat_zero_comp]
-  have h2 : C.add (C.neg (C.comp g f)) (C.add (C.comp g f) (C.comp (C.neg g) f)) =
-      C.neg (C.comp g f) := by rw [h, cat_add_zero]
-  rw [← C.add_assoc, cat_neg_add, C.zero_add] at h2
-  exact h2
+theorem part3 : ∃ A B, Cond1 A B ∧ ¬ Cond3 A B :=
+  ⟨zA, zB, ⟨diagHom, diag_qi⟩, not_cond3⟩
 
-private lemma cat_comp_neg.{u, v} (C : DGCategory.{u, v}) {x y z : C.Obj}
-    (g : C.Hom y z) (f : C.Hom x y) :
-    C.comp g (C.neg f) = C.neg (C.comp g f) := by
-  have h : C.add (C.comp g f) (C.comp g (C.neg f)) = C.zero := by
-    rw [← C.comp_add_right, C.add_neg, cat_comp_zero]
-  have h2 : C.add (C.neg (C.comp g f)) (C.add (C.comp g f) (C.comp g (C.neg f))) =
-      C.neg (C.comp g f) := by rw [h, cat_add_zero]
-  rw [← C.add_assoc, cat_neg_add, C.zero_add] at h2
-  exact h2
+end OMA.X269869
 
-private lemma cat_add_four.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj}
-    (a b c d : C.Hom x y) :
-    C.add (C.add a b) (C.add c d) = C.add (C.add a c) (C.add b d) := by
-  rw [C.add_assoc a b (C.add c d), ← C.add_assoc b c d, C.add_comm b c,
-      C.add_assoc c b d, ← C.add_assoc a c (C.add b d)]
+namespace OMA.X113w8G
+open OMA.S_mo_269869
 
-private lemma cat_isDeg_eps_self.{u, v} (C : DGCategory.{u, v}) {x y : C.Obj}
-    (n : Int) (a : C.Hom x y) (ha : C.isDeg n a) : C.isDeg n (C.eps a) := by
-  rw [C.isDeg_eps n a ha]
+instance homAdd (C : DGCategory.{1, 0}) (x y : C.Obj) : Add (C.Hom x y) := ⟨C.add⟩
+instance homZero (C : DGCategory.{1, 0}) (x y : C.Obj) : Zero (C.Hom x y) := ⟨C.zero⟩
+instance homNeg (C : DGCategory.{1, 0}) (x y : C.Obj) : Neg (C.Hom x y) := ⟨C.neg⟩
+instance homSub (C : DGCategory.{1, 0}) (x y : C.Obj) : Sub (C.Hom x y) :=
+  ⟨fun a b => C.add a (C.neg b)⟩
+
+instance homACG (C : DGCategory.{1, 0}) (x y : C.Obj) : AddCommGroup (C.Hom x y) where
+  add_assoc := C.add_assoc
+  zero_add := C.zero_add
+  add_zero a := by
+    show C.add a C.zero = a
+    rw [C.add_comm, C.zero_add]
+  add_comm := C.add_comm
+  neg_add_cancel a := by
+    show C.add (C.neg a) a = C.zero
+    rw [C.add_comm, C.add_neg]
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+  nsmul_zero _ := rfl
+  nsmul_succ _ _ := rfl
+  zsmul_zero' _ := rfl
+  zsmul_succ' _ _ := rfl
+  zsmul_neg' _ _ := rfl
+  sub_eq_add_neg _ _ := rfl
+
+section Basic
+variable {C : DGCategory.{1, 0}}
+
+theorem hadd {x y : C.Obj} (a b : C.Hom x y) : C.add a b = a + b := rfl
+theorem hneg {x y : C.Obj} (a : C.Hom x y) : C.neg a = -a := rfl
+theorem hzero {x y : C.Obj} : (C.zero : C.Hom x y) = 0 := rfl
+
+def dHom (x y : C.Obj) : C.Hom x y →+ C.Hom x y :=
+  AddMonoidHom.mk' C.d C.d_add
+def eHom (x y : C.Obj) : C.Hom x y →+ C.Hom x y :=
+  AddMonoidHom.mk' C.eps C.eps_add
+def clHom {x y z : C.Obj} (g : C.Hom y z) : C.Hom x y →+ C.Hom x z :=
+  AddMonoidHom.mk' (C.comp g) (C.comp_add_right g)
+def crHom {x y z : C.Obj} (f : C.Hom x y) : C.Hom y z →+ C.Hom x z :=
+  AddMonoidHom.mk' (fun g => C.comp g f) (fun a b => C.comp_add_left a b f)
+
+theorem d_add' {x y : C.Obj} (a b : C.Hom x y) : C.d (a + b) = C.d a + C.d b := C.d_add a b
+theorem d_neg' {x y : C.Obj} (a : C.Hom x y) : C.d (-a) = -C.d a := (dHom x y).map_neg a
+theorem d_zero' {x y : C.Obj} : C.d (0 : C.Hom x y) = 0 := (dHom x y).map_zero
+theorem d_sub' {x y : C.Obj} (a b : C.Hom x y) : C.d (a - b) = C.d a - C.d b :=
+  (dHom x y).map_sub a b
+theorem e_add' {x y : C.Obj} (a b : C.Hom x y) : C.eps (a + b) = C.eps a + C.eps b :=
+  C.eps_add a b
+theorem e_neg' {x y : C.Obj} (a : C.Hom x y) : C.eps (-a) = -C.eps a := (eHom x y).map_neg a
+theorem e_zero' {x y : C.Obj} : C.eps (0 : C.Hom x y) = 0 := (eHom x y).map_zero
+theorem e_sub' {x y : C.Obj} (a b : C.Hom x y) : C.eps (a - b) = C.eps a - C.eps b :=
+  (eHom x y).map_sub a b
+theorem cr_add {x y z : C.Obj} (g : C.Hom y z) (a b : C.Hom x y) :
+    C.comp g (a + b) = C.comp g a + C.comp g b := C.comp_add_right g a b
+theorem cr_neg {x y z : C.Obj} (g : C.Hom y z) (a : C.Hom x y) :
+    C.comp g (-a) = -C.comp g a := (clHom g).map_neg a
+theorem cr_zero {x y z : C.Obj} (g : C.Hom y z) : C.comp g (0 : C.Hom x y) = 0 :=
+  (clHom g).map_zero
+theorem cr_sub {x y z : C.Obj} (g : C.Hom y z) (a b : C.Hom x y) :
+    C.comp g (a - b) = C.comp g a - C.comp g b := (clHom g).map_sub a b
+theorem cl_add {x y z : C.Obj} (a b : C.Hom y z) (f : C.Hom x y) :
+    C.comp (a + b) f = C.comp a f + C.comp b f := C.comp_add_left a b f
+theorem cl_neg {x y z : C.Obj} (a : C.Hom y z) (f : C.Hom x y) :
+    C.comp (-a) f = -C.comp a f := (crHom f).map_neg a
+theorem cl_zero {x y z : C.Obj} (f : C.Hom x y) : C.comp (0 : C.Hom y z) f = 0 :=
+  (crHom f).map_zero
+theorem cl_sub {x y z : C.Obj} (a b : C.Hom y z) (f : C.Hom x y) :
+    C.comp (a - b) f = C.comp a f - C.comp b f := (crHom f).map_sub a b
+
+theorem d_eps' {x y : C.Obj} (a : C.Hom x y) : C.d (C.eps a) = -C.eps (C.d a) := by
+  have h := C.eps_d (C.eps a)
+  rw [C.eps_eps] at h
+  have h2 := congrArg C.eps h
+  rw [C.eps_eps] at h2
+  rw [h2, hneg, e_neg']
+
+theorem eps_id' (x : C.Obj) : C.eps (C.id x) = C.id x := by
+  rw [C.isDeg_eps 0 _ (C.isDeg_id x)]; rfl
+
+theorem eps_deg0 {x y : C.Obj} (a : C.Hom x y) (h : C.isDeg 0 a) : C.eps a = a := by
+  rw [C.isDeg_eps 0 _ h]; rfl
+
+theorem degc {x y : C.Obj} {m n : Int} {a : C.Hom x y} (h : C.isDeg m a) (e : m = n) :
+    C.isDeg n a := e ▸ h
+
+theorem deg_eps {x y : C.Obj} {n : Int} {a : C.Hom x y} (h : C.isDeg n a) :
+    C.isDeg n (C.eps a) := by
+  rw [C.isDeg_eps n a h]
   split
-  · exact ha
-  · exact C.isDeg_neg n a ha
+  · exact h
+  · exact C.isDeg_neg n a h
 
-/-! ### Part 2: Cond3 -> Cond2 via homotopy pullback DG-algebra -/
+theorem deg_sub {x y : C.Obj} {n : Int} {a b : C.Hom x y} (ha : C.isDeg n a)
+    (hb : C.isDeg n b) : C.isDeg n (a - b) :=
+  C.isDeg_add n a (-b) ha (C.isDeg_neg n b hb)
 
-private def PullbackDGA (C : DGCategory.{1, 0}) (x y : C.Obj)
-    (f : C.Hom x y) (hf_deg : C.isDeg 0 f) (hf_d : C.d f = C.zero) : DGAlgebra where
-  carrier := C.Hom x x × C.Hom y y × C.Hom x y
-  zero := (C.zero, C.zero, C.zero)
-  one := (C.id x, C.id y, C.zero)
-  add p q := (C.add p.1 q.1, C.add p.2.1 q.2.1, C.add p.2.2 q.2.2)
-  neg p := (C.neg p.1, C.neg p.2.1, C.neg p.2.2)
-  mul p q := (C.comp p.1 q.1, C.comp p.2.1 q.2.1,
-    C.add (C.comp (C.eps p.2.1) q.2.2) (C.comp p.2.2 q.1))
-  d p := (C.d p.1, C.d p.2.1,
-    C.add (C.add (C.comp f p.1) (C.neg (C.comp p.2.1 f))) (C.neg (C.d p.2.2)))
-  eps p := (C.eps p.1, C.eps p.2.1, C.neg (C.eps p.2.2))
-  isDeg n p := C.isDeg n p.1 ∧ C.isDeg n p.2.1 ∧ C.isDeg (n - 1) p.2.2
-  add_assoc p q r := by
-    refine Prod.ext (C.add_assoc _ _ _) (Prod.ext (C.add_assoc _ _ _) (C.add_assoc _ _ _))
-  add_comm p q := by
-    refine Prod.ext (C.add_comm _ _) (Prod.ext (C.add_comm _ _) (C.add_comm _ _))
-  zero_add p := by
-    refine Prod.ext (C.zero_add _) (Prod.ext (C.zero_add _) (C.zero_add _))
-  add_neg p := by
-    refine Prod.ext (C.add_neg _) (Prod.ext (C.add_neg _) (C.add_neg _))
-  mul_assoc p q r := by
-    refine Prod.ext (C.comp_assoc _ _ _) (Prod.ext (C.comp_assoc _ _ _) ?_)
-    dsimp only
-    rw [C.eps_comp, C.comp_add_left, C.comp_add_right, C.comp_assoc, C.comp_assoc, C.comp_assoc,
-        C.add_assoc]
-  one_mul p := by
-    refine Prod.ext (C.id_comp _) (Prod.ext (C.id_comp _) ?_)
-    dsimp only
-    have heid : C.eps (C.id y) = C.id y := by
-      have h := C.isDeg_eps 0 (C.id y) (C.isDeg_id y)
-      simpa using h
-    rw [heid, C.id_comp, cat_zero_comp, cat_add_zero]
-  mul_one p := by
-    refine Prod.ext (C.comp_id _) (Prod.ext (C.comp_id _) ?_)
-    dsimp only
-    rw [cat_comp_zero, C.comp_id, C.zero_add]
-  left_distrib p q r := by
-    refine Prod.ext (C.comp_add_right _ _ _) (Prod.ext (C.comp_add_right _ _ _) ?_)
-    dsimp only
-    rw [C.comp_add_right, C.comp_add_right, cat_add_four]
-  right_distrib p q r := by
-    refine Prod.ext (C.comp_add_left _ _ _) (Prod.ext (C.comp_add_left _ _ _) ?_)
-    dsimp only
-    rw [C.eps_add, C.comp_add_left, C.comp_add_left, cat_add_four]
-  d_add p q := by
-    refine Prod.ext (C.d_add _ _) (Prod.ext (C.d_add _ _) ?_)
-    dsimp only
-    rw [C.comp_add_right, C.comp_add_left, cat_neg_add_dist, C.d_add, cat_neg_add_dist,
-        cat_add_four C (C.comp f p.1), cat_add_four]
-  d_d p := by
-    refine Prod.ext (C.d_d _) (Prod.ext (C.d_d _) ?_)
-    dsimp only
-    have hef : C.eps f = f := by
-      have h := C.isDeg_eps 0 f hf_deg
-      simpa using h
-    rw [C.d_add, C.d_add, C.d_comp, hf_d, cat_zero_comp, C.zero_add, hef,
-        cat_d_neg, C.d_comp, hf_d, cat_comp_zero, cat_add_zero,
-        cat_d_neg, C.d_d, cat_neg_zero, cat_add_zero, C.add_neg]
-  d_mul p q := by
-    refine Prod.ext (C.d_comp _ _) (Prod.ext (C.d_comp _ _) ?_)
-    dsimp only
-    rcases p with ⟨a1, b1, h1⟩
-    rcases q with ⟨a2, b2, h2⟩
-    dsimp only
-    rw [C.d_add, C.d_comp, C.d_comp, cat_d_eps, C.eps_eps,
-        cat_neg_comp, cat_neg_add_dist, cat_neg_add_dist, cat_neg_add_dist, cat_neg_neg]
-    rw [C.comp_add_left, C.comp_add_left, C.comp_add_right, C.comp_add_right,
-        cat_neg_comp, cat_comp_neg, cat_neg_comp, cat_comp_neg, cat_neg_comp]
-    have hcomp1 : C.comp f (C.comp a1 a2) = C.comp (C.comp f a1) a2 := (C.comp_assoc f a1 a2).symm
-    have hcomp2 : C.comp (C.comp b1 b2) f = C.comp b1 (C.comp b2 f) := C.comp_assoc b1 b2 f
-    have hcomp3 : C.comp (C.comp b1 f) a2 = C.comp b1 (C.comp f a2) := C.comp_assoc b1 f a2
-    rw [hcomp1, hcomp2, hcomp3]
-    have hrearr : ∀ (t1 t2 t3 t4 t5 t6 mid : C.Hom x y),
-        C.add (C.add t1 t2) (C.add (C.add t3 t4) (C.add t5 t6)) =
-        C.add (C.add t3 (C.add (C.add t1 (C.neg mid)) t5))
-          (C.add (C.add (C.add mid t2) t4) t6) := by
-      intro t1 t2 t3 t4 t5 t6 mid
-      have hcancel : C.add (C.add (C.add t1 (C.neg mid)) t5) (C.add (C.add mid t2) t4) =
-          C.add (C.add t1 t2) (C.add t4 t5) := by
-        calc C.add (C.add (C.add t1 (C.neg mid)) t5) (C.add (C.add mid t2) t4)
-            = C.add (C.add (C.add t1 (C.neg mid)) (C.add mid t2)) (C.add t5 t4) := by
-                rw [cat_add_four]
-          _ = C.add (C.add t1 (C.add (C.neg mid) (C.add mid t2))) (C.add t4 t5) := by
-                rw [C.add_assoc t1 (C.neg mid), C.add_comm t5 t4]
-          _ = C.add (C.add t1 t2) (C.add t4 t5) := by
-                rw [← C.add_assoc (C.neg mid) mid t2, cat_neg_add, C.zero_add]
-      calc C.add (C.add t1 t2) (C.add (C.add t3 t4) (C.add t5 t6))
-          = C.add (C.add t1 t2) (C.add (C.add t4 t5) (C.add t3 t6)) := by
-              rw [C.add_comm t3 t4, cat_add_four C t4 t3 t5 t6]
-        _ = C.add (C.add (C.add t1 t2) (C.add t4 t5)) (C.add t3 t6) := by
-              rw [← C.add_assoc]
-        _ = C.add (C.add (C.add (C.add t1 (C.neg mid)) t5) (C.add (C.add mid t2) t4)) (C.add t3 t6) := by
-              rw [← hcancel]
-        _ = C.add (C.add t3 (C.add (C.add t1 (C.neg mid)) t5))
-              (C.add (C.add (C.add mid t2) t4) t6) := by
-              rw [cat_add_four, C.add_comm (C.add (C.add t1 (C.neg mid)) t5) t3]
-    exact hrearr _ _ _ _ _ _ _
-  eps_add p q := by
-    refine Prod.ext (C.eps_add _ _) (Prod.ext (C.eps_add _ _) ?_)
-    dsimp only
-    rw [C.eps_add, cat_neg_add_dist]
-  eps_mul p q := by
-    refine Prod.ext (C.eps_comp _ _) (Prod.ext (C.eps_comp _ _) ?_)
-    dsimp only
-    rw [C.eps_add, C.eps_comp, C.eps_comp, C.eps_eps, cat_neg_add_dist,
-        cat_comp_neg, cat_neg_comp]
-  eps_eps p := by
-    refine Prod.ext (C.eps_eps _) (Prod.ext (C.eps_eps _) ?_)
-    dsimp only
-    rw [cat_eps_neg, C.eps_eps, cat_neg_neg]
-  eps_d p := by
-    refine Prod.ext (C.eps_d _) (Prod.ext (C.eps_d _) ?_)
-    dsimp only
-    have hef : C.eps f = f := by
-      have h := C.isDeg_eps 0 f hf_deg
-      simpa using h
-    rw [C.eps_add, C.eps_add, cat_eps_neg, cat_eps_neg, C.eps_comp, C.eps_comp, hef,
-        C.eps_d, cat_d_neg]
-  isDeg_zero n := ⟨C.isDeg_zero n, C.isDeg_zero n, C.isDeg_zero (n - 1)⟩
-  isDeg_one := ⟨C.isDeg_id x, C.isDeg_id y, C.isDeg_zero (0 - 1)⟩
-  isDeg_add n p q hp hq :=
-    ⟨C.isDeg_add n _ _ hp.1 hq.1, C.isDeg_add n _ _ hp.2.1 hq.2.1,
-     C.isDeg_add (n - 1) _ _ hp.2.2 hq.2.2⟩
-  isDeg_neg n p hp :=
-    ⟨C.isDeg_neg n _ hp.1, C.isDeg_neg n _ hp.2.1, C.isDeg_neg (n - 1) _ hp.2.2⟩
-  isDeg_mul p q a b ha hb := by
-    refine ⟨C.isDeg_comp p q _ _ ha.1 hb.1, C.isDeg_comp p q _ _ ha.2.1 hb.2.1, ?_⟩
-    have h1 := C.isDeg_comp p (q - 1) _ _ (cat_isDeg_eps_self C p _ ha.2.1) hb.2.2
-    have h2 := C.isDeg_comp (p - 1) q _ _ ha.2.2 hb.1
-    have heq1 : p + (q - 1) = p + q - 1 := by omega
-    have heq2 : p - 1 + q = p + q - 1 := by omega
-    rw [heq1] at h1
-    rw [heq2] at h2
-    exact C.isDeg_add (p + q - 1) _ _ h1 h2
-  isDeg_d n p hp := by
-    refine ⟨C.isDeg_d n _ hp.1, C.isDeg_d n _ hp.2.1, ?_⟩
-    have heq : n + 1 - 1 = n := by omega
-    rw [heq]
-    have h1 := C.isDeg_comp 0 n f p.1 hf_deg hp.1
-    have h2 := C.isDeg_comp n 0 p.2.1 f hp.2.1 hf_deg
-    have h3 := C.isDeg_d (n - 1) p.2.2 hp.2.2
-    have e1 : (0 : Int) + n = n := by omega
-    have e2 : n + (0 : Int) = n := by omega
-    have e3 : n - 1 + 1 = n := by omega
-    rw [e1] at h1; rw [e2] at h2; rw [e3] at h3
-    exact C.isDeg_add n _ _ (C.isDeg_add n _ _ h1 (C.isDeg_neg n _ h2)) (C.isDeg_neg n _ h3)
-  isDeg_eps n p hp := by
+theorem deg_comp {x y z : C.Obj} {p q n : Int} {g : C.Hom y z} {f : C.Hom x y}
+    (hg : C.isDeg q g) (hf : C.isDeg p f) (e : q + p = n) : C.isDeg n (C.comp g f) :=
+  degc (C.isDeg_comp q p g f hg hf) e
+
+theorem d_comp' {x y z : C.Obj} (g : C.Hom y z) (f : C.Hom x y) :
+    C.d (C.comp g f) = C.comp (C.d g) f + C.comp (C.eps g) (C.d f) := C.d_comp g f
+
+end Basic
+
+section Cyl
+variable (C : DGCategory.{1, 0}) {x y : C.Obj} (f : C.Hom x y)
+
+abbrev T3 := C.Hom x x × C.Hom y y × C.Hom x y
+
+def emul (p q : T3 C (x := x) (y := y)) : T3 C (x := x) (y := y) :=
+  (C.comp p.1 q.1, C.comp p.2.1 q.2.1, C.comp p.2.2 q.1 + C.comp (C.eps p.2.1) q.2.2)
+def ed (p : T3 C (x := x) (y := y)) : T3 C (x := x) (y := y) :=
+  (C.d p.1, C.d p.2.1, C.comp f p.1 - C.comp p.2.1 f - C.d p.2.2)
+def eeps (p : T3 C (x := x) (y := y)) : T3 C (x := x) (y := y) :=
+  (C.eps p.1, C.eps p.2.1, -C.eps p.2.2)
+def edeg (n : Int) (p : T3 C (x := x) (y := y)) : Prop :=
+  C.isDeg n p.1 ∧ C.isDeg n p.2.1 ∧ C.isDeg (n - 1) p.2.2
+
+variable {C f}
+
+theorem t_ext {p q : T3 C (x := x) (y := y)} (h1 : p.1 = q.1) (h2 : p.2.1 = q.2.1)
+    (h3 : p.2.2 = q.2.2) : p = q := Prod.ext h1 (Prod.ext h2 h3)
+
+def Ecyl (hf0 : C.isDeg 0 f) (hdf : C.d f = 0) : DGAlgebra where
+  carrier := T3 C (x := x) (y := y)
+  zero := 0
+  one := (C.id x, C.id y, 0)
+  add := (· + ·)
+  neg := fun p => -p
+  mul := emul C
+  d := ed C f
+  eps := eeps C
+  isDeg := edeg C
+  add_assoc := add_assoc
+  add_comm := add_comm
+  zero_add := zero_add
+  add_neg := add_neg_cancel
+  mul_assoc := by
+    rintro ⟨a, b, h⟩ ⟨a', b', h'⟩ ⟨a'', b'', h''⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [emul, C.comp_assoc, cl_add, cr_add, C.eps_comp]
+    abel
+  one_mul := by
+    rintro ⟨a, b, h⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [emul, C.id_comp, cl_zero, eps_id', zero_add]
+  mul_one := by
+    rintro ⟨a, b, h⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [emul, C.comp_id, cr_zero, add_zero]
+  left_distrib := by
+    rintro ⟨a, b, h⟩ ⟨a', b', h'⟩ ⟨a'', b'', h''⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [emul, Prod.fst_add, Prod.snd_add, cr_add]
+    abel
+  right_distrib := by
+    rintro ⟨a, b, h⟩ ⟨a', b', h'⟩ ⟨a'', b'', h''⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [emul, Prod.fst_add, Prod.snd_add, cl_add, e_add']
+    abel
+  d_add := by
+    rintro ⟨a, b, h⟩ ⟨a', b', h'⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [ed, Prod.fst_add, Prod.snd_add, d_add', cl_add, cr_add]
+    abel
+  d_d := by
+    rintro ⟨a, b, h⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [ed, C.d_d, d_sub', d_comp', hdf, cl_zero, cr_zero,
+      eps_deg0 f hf0]
+    · rfl
+    · rfl
+    · show _ = (0 : C.Hom x y)
+      simp only [hzero]; abel
+  d_mul := by
+    rintro ⟨a, b, h⟩ ⟨a', b', h'⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [ed, emul, eeps, Prod.fst_add, Prod.snd_add, d_comp',
+      d_add', d_sub', d_neg', d_eps', cl_add, cl_sub, cl_neg, cr_add, cr_sub, cr_neg,
+      C.comp_assoc, C.eps_eps, hdf, cr_zero, cl_zero, eps_deg0 f hf0, hadd]
+    abel
+  eps_add := by
+    rintro ⟨a, b, h⟩ ⟨a', b', h'⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [eeps, Prod.fst_add, Prod.snd_add, e_add']
+    abel
+  eps_mul := by
+    rintro ⟨a, b, h⟩ ⟨a', b', h'⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [eeps, emul, e_add', C.eps_comp, C.eps_eps, cl_neg,
+      cr_neg]
+    abel
+  eps_eps := by
+    rintro ⟨a, b, h⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [eeps, C.eps_eps, e_neg', neg_neg]
+  eps_d := by
+    rintro ⟨a, b, h⟩
+    refine t_ext ?_ ?_ ?_ <;> simp only [eeps, ed, Prod.fst_neg, Prod.snd_neg, e_sub', e_neg',
+      C.eps_comp, eps_deg0 f hf0, d_neg', d_eps', C.eps_eps, hneg, hzero, neg_neg]
+  isDeg_zero := fun n => ⟨C.isDeg_zero n, C.isDeg_zero n, C.isDeg_zero (n - 1)⟩
+  isDeg_one := ⟨C.isDeg_id x, C.isDeg_id y, C.isDeg_zero _⟩
+  isDeg_add := by
+    rintro n ⟨a, b, h⟩ ⟨a', b', h'⟩ ⟨d1, d2, d3⟩ ⟨d1', d2', d3'⟩
+    exact ⟨C.isDeg_add _ _ _ d1 d1', C.isDeg_add _ _ _ d2 d2', C.isDeg_add _ _ _ d3 d3'⟩
+  isDeg_neg := by
+    rintro n ⟨a, b, h⟩ ⟨d1, d2, d3⟩
+    exact ⟨C.isDeg_neg _ _ d1, C.isDeg_neg _ _ d2, C.isDeg_neg _ _ d3⟩
+  isDeg_mul := by
+    rintro p q ⟨a, b, h⟩ ⟨a', b', h'⟩ ⟨d1, d2, d3⟩ ⟨d1', d2', d3'⟩
+    refine ⟨C.isDeg_comp _ _ _ _ d1 d1', C.isDeg_comp _ _ _ _ d2 d2', ?_⟩
+    exact C.isDeg_add _ _ _ (deg_comp d3 d1' (by ring)) (deg_comp (deg_eps d2) d3' (by ring))
+  isDeg_d := by
+    rintro n ⟨a, b, h⟩ ⟨d1, d2, d3⟩
+    refine ⟨C.isDeg_d _ _ d1, C.isDeg_d _ _ d2, ?_⟩
+    refine deg_sub (deg_sub (deg_comp hf0 d1 (by ring)) (deg_comp d2 hf0 (by ring)))
+      (degc (C.isDeg_d _ _ d3) (by ring))
+  isDeg_eps := by
+    rintro n ⟨a, b, h⟩ ⟨d1, d2, d3⟩
+    have e1 := C.isDeg_eps _ _ d1
+    have e2 := C.isDeg_eps _ _ d2
+    have e3 := C.isDeg_eps _ _ d3
     by_cases hn : n % 2 = 0
-    · have hn1 : ¬ (n - 1) % 2 = 0 := by omega
-      simp only [hn, ite_true]
-      have h1 := C.isDeg_eps n p.1 hp.1
-      have h2 := C.isDeg_eps n p.2.1 hp.2.1
-      have h3 := C.isDeg_eps (n - 1) p.2.2 hp.2.2
-      simp only [hn, hn1, ite_true, ite_false] at h1 h2 h3
-      refine Prod.ext h1 (Prod.ext h2 ?_)
-      dsimp only
-      rw [h3, cat_neg_neg]
-    · have hn1 : (n - 1) % 2 = 0 := by omega
-      simp only [hn, ite_false]
-      have h1 := C.isDeg_eps n p.1 hp.1
-      have h2 := C.isDeg_eps n p.2.1 hp.2.1
-      have h3 := C.isDeg_eps (n - 1) p.2.2 hp.2.2
-      simp only [hn, hn1, ite_true, ite_false] at h1 h2 h3
-      refine Prod.ext h1 (Prod.ext h2 ?_)
-      dsimp only
-      rw [h3]
-  isDeg_disjoint p q a hpq hp hq := by
-    have hpq1 : p - 1 ≠ q - 1 := by omega
-    refine Prod.ext (C.isDeg_disjoint p q _ hpq hp.1 hq.1)
-      (Prod.ext (C.isDeg_disjoint p q _ hpq hp.2.1 hq.2.1)
-        (C.isDeg_disjoint (p - 1) (q - 1) _ hpq1 hp.2.2 hq.2.2))
+    · have hn' : ¬ (n - 1) % 2 = 0 := by omega
+      simp only [hn, hn', if_true, if_false] at e1 e2 e3 ⊢
+      refine t_ext ?_ ?_ ?_ <;> simp only [eeps, e1, e2, e3, hneg, neg_neg]
+    · have hn' : (n - 1) % 2 = 0 := by omega
+      simp only [hn, hn', if_true, if_false] at e1 e2 e3 ⊢
+      refine t_ext ?_ ?_ ?_ <;> simp only [eeps, e1, e2, e3, hneg, Prod.fst_neg, Prod.snd_neg]
+  isDeg_disjoint := by
+    rintro p q ⟨a, b, h⟩ hpq ⟨d1, d2, d3⟩ ⟨d1', d2', d3'⟩
+    refine t_ext (C.isDeg_disjoint _ _ _ hpq d1 d1') (C.isDeg_disjoint _ _ _ hpq d2 d2')
+      (C.isDeg_disjoint _ _ _ (by omega) d3 d3')
 
-private def PullbackDGA.proj1 (C : DGCategory.{1, 0}) (x y : C.Obj)
-    (f : C.Hom x y) (hf_deg : C.isDeg 0 f) (hf_d : C.d f = C.zero) :
-    DGAHom (PullbackDGA C x y f hf_deg hf_d) (EndDGA C x) where
+def pHom (hf0 : C.isDeg 0 f) (hdf : C.d f = 0) : DGAHom (Ecyl hf0 hdf) (EndDGA C x) where
   toFun p := p.1
   map_one := rfl
   map_add _ _ := rfl
@@ -428,9 +509,7 @@ private def PullbackDGA.proj1 (C : DGCategory.{1, 0}) (x y : C.Obj)
   map_eps _ := rfl
   map_deg _ _ h := h.1
 
-private def PullbackDGA.proj2 (C : DGCategory.{1, 0}) (x y : C.Obj)
-    (f : C.Hom x y) (hf_deg : C.isDeg 0 f) (hf_d : C.d f = C.zero) :
-    DGAHom (PullbackDGA C x y f hf_deg hf_d) (EndDGA C y) where
+def qHom (hf0 : C.isDeg 0 f) (hdf : C.d f = 0) : DGAHom (Ecyl hf0 hdf) (EndDGA C y) where
   toFun p := p.2.1
   map_one := rfl
   map_add _ _ := rfl
@@ -439,1261 +518,412 @@ private def PullbackDGA.proj2 (C : DGCategory.{1, 0}) (x y : C.Obj)
   map_eps _ := rfl
   map_deg _ _ h := h.2.1
 
-private lemma pullback_proj1_qiso (C : DGCategory.{1, 0}) (x y : C.Obj)
-    (f : C.Hom x y) (g : C.Hom y x) (hx : C.Hom x x) (hy : C.Hom y y)
-    (hf_deg : C.isDeg 0 f) (hf_d : C.d f = C.zero)
-    (hg_deg : C.isDeg 0 g) (hg_d : C.d g = C.zero)
-    (hhx_deg : C.isDeg (-1) hx)
-    (hhx_d : C.add (C.comp g f) (C.neg (C.id x)) = C.d hx)
-    (hhy_deg : C.isDeg (-1) hy)
-    (hhy_d : C.add (C.comp f g) (C.neg (C.id y)) = C.d hy) :
-    IsQuasiIso (PullbackDGA.proj1 C x y f hf_deg hf_d) := by
-  have hef : C.eps f = f := by have := C.isDeg_eps 0 f hf_deg; simpa using this
-  have hgf_eq : C.comp g f = C.add (C.d hx) (C.id x) := by
-    have := congrArg (fun z => C.add z (C.id x)) hhx_d
-    rw [C.add_assoc, cat_neg_add, cat_add_zero] at this
-    exact this
+theorem cyc_iff (hf0 : C.isDeg 0 f) (hdf : C.d f = 0) (p : (Ecyl hf0 hdf).carrier) :
+    (Ecyl hf0 hdf).d p = (Ecyl hf0 hdf).zero ↔
+      C.d p.1 = 0 ∧ C.d p.2.1 = 0 ∧ C.d p.2.2 = C.comp f p.1 - C.comp p.2.1 f := by
+  show ed C f p = 0 ↔ _
+  constructor
+  · intro h
+    have h1 := congrArg Prod.fst h
+    have h2 := congrArg (fun t => t.2.1) h
+    have h3 := congrArg (fun t => t.2.2) h
+    simp only [ed] at h1 h2 h3
+    refine ⟨h1, h2, ?_⟩
+    have h3' : C.comp f p.1 - C.comp p.2.1 f - C.d p.2.2 = 0 := h3
+    rw [sub_eq_zero] at h3'
+    exact h3'.symm
+  · rintro ⟨h1, h2, h3⟩
+    refine t_ext h1 h2 ?_
+    show C.comp f p.1 - C.comp p.2.1 f - C.d p.2.2 = 0
+    rw [h3, sub_self]
+
+theorem p_qi {g : C.Hom y x} {hx : C.Hom x x} (hf0 : C.isDeg 0 f) (hdf : C.d f = 0)
+    (hg0 : C.isDeg 0 g) (hdg : C.d g = 0) (hhx : C.isDeg (-1) hx) {hy : C.Hom y y}
+    (hhy : C.isDeg (-1) hy)
+    (ex : C.comp g f - C.id x = C.d hx) (ey : C.comp f g - C.id y = C.d hy) :
+    IsQuasiIso (pHom hf0 hdf) := by
+  have dhx : C.d hx = C.comp g f - C.id x := ex.symm
+  have dhy : C.d hy = C.comp f g - C.id y := ey.symm
   refine ⟨?_, ?_⟩
-  · intro n (a : C.Hom x x) ha hda
-    dsimp only [EndDGA] at ha hda
-    let b := C.comp (C.comp f a) g
-    let h := C.neg (C.comp (C.comp f (C.eps a)) hx)
-    have hb_deg : C.isDeg n b := by
-      have h1 := C.isDeg_comp 0 n f a hf_deg ha
-      have h2 := C.isDeg_comp (0 + n) 0 (C.comp f a) g h1 hg_deg
-      have heq : (0 : Int) + n + 0 = n := by omega
-      rw [heq] at h2; exact h2
-    have hb_d : C.d b = C.zero := by
-      dsimp only [b]
-      rw [C.d_comp, C.d_comp, hf_d, hda, hg_d, cat_zero_comp, cat_comp_zero, cat_comp_zero,
-          C.zero_add, cat_zero_comp, C.zero_add]
-    have hh_deg : C.isDeg (n - 1) h := by
-      have h1 := C.isDeg_comp 0 n f (C.eps a) hf_deg (cat_isDeg_eps_self C n a ha)
-      have h2 := C.isDeg_comp (0 + n) (-1) _ hx h1 hhx_deg
-      have heq : (0 : Int) + n + (-1) = n - 1 := by omega
-      rw [heq] at h2
-      exact C.isDeg_neg (n - 1) _ h2
-    have hdh : C.d h = C.add (C.comp f a) (C.neg (C.comp b f)) := by
-      dsimp only [h, b]
-      have hdea : C.d (C.eps a) = C.zero := by rw [cat_d_eps, hda, cat_eps_zero, cat_neg_zero]
-      rw [cat_d_neg, C.d_comp, C.d_comp, hf_d, hdea, cat_zero_comp, cat_comp_zero, C.zero_add,
-          cat_zero_comp, C.zero_add, C.eps_comp, hef, C.eps_eps, ← hhx_d,
-          C.comp_add_right, cat_comp_neg, C.comp_id, cat_neg_add_dist, cat_neg_neg,
-          C.add_comm, C.comp_assoc (C.comp f a) g f]
-    refine ⟨(a, b, h), C.zero, ⟨ha, hb_deg, hh_deg⟩, ?_, C.isDeg_zero (n - 1), ?_⟩
-    · refine Prod.ext hda (Prod.ext hb_d ?_)
-      dsimp only [PullbackDGA]
-      rw [hdh, C.add_neg]
-    · dsimp only [PullbackDGA.proj1, DGAlgebra.sub, EndDGA]
-      rw [C.add_neg, cat_d_zero]
-  · intro n p hp hdp ⟨(a' : C.Hom x x), ha', ha_eq⟩
-    rcases p with ⟨a, b, h⟩
-    rcases hp with ⟨ha, hb, hh⟩
-    dsimp only [PullbackDGA.proj1, EndDGA] at ha' ha_eq
-    have hdb : C.d b = C.zero := congrArg (fun q => q.2.1) hdp
-    have hdh_raw : C.add (C.add (C.comp f a) (C.neg (C.comp b f))) (C.neg (C.d h)) = C.zero :=
-      congrArg (fun q => q.2.2) hdp
-    let h' := C.add h (C.neg (C.comp f a'))
-    have hh'_deg : C.isDeg (n - 1) h' := by
-      have h1 := C.isDeg_comp 0 (n - 1) f a' hf_deg ha'
-      have heq : (0 : Int) + (n - 1) = n - 1 := by omega
-      rw [heq] at h1
-      exact C.isDeg_add (n - 1) _ _ hh (C.isDeg_neg (n - 1) _ h1)
-    have hdh' : C.d h' = C.neg (C.comp b f) := by
-      have hdh : C.d h = C.add (C.comp f a) (C.neg (C.comp b f)) :=
-        (cat_eq_of_sub_eq_zero C hdh_raw).symm
-      dsimp only [h']
-      rw [C.d_add, hdh, cat_d_neg, C.d_comp, hf_d, hef, cat_zero_comp, C.zero_add, ← ha_eq]
-      rw [C.add_comm (C.comp f a) (C.neg (C.comp b f)), C.add_assoc, C.add_neg, cat_add_zero]
-    let z := C.add (C.comp hy f) (C.neg (C.comp f hx))
-    have hz_deg : C.isDeg (-1) z := by
-      have h1 := C.isDeg_comp (-1) 0 hy f hhy_deg hf_deg
-      have h2 := C.isDeg_comp 0 (-1) f hx hf_deg hhx_deg
-      have e1 : (-1 : Int) + 0 = -1 := by omega
-      have e2 : (0 : Int) + (-1) = -1 := by omega
-      rw [e1] at h1; rw [e2] at h2
-      exact C.isDeg_add (-1) _ _ h1 (C.isDeg_neg (-1) _ h2)
-    have hz_d : C.d z = C.zero := by
-      dsimp only [z]
-      rw [C.d_add, C.d_comp, hf_d, cat_comp_zero, cat_add_zero,
-          cat_d_neg, C.d_comp, hf_d, hef, cat_zero_comp, C.zero_add,
-          ← hhy_d, ← hhx_d, C.comp_add_left, C.comp_add_right,
-          cat_neg_comp, cat_comp_neg, C.id_comp, C.comp_id,
-          C.comp_assoc f g f, C.add_neg]
-    have hdeb : C.d (C.eps b) = C.zero := by rw [cat_d_eps, hdb, cat_eps_zero, cat_neg_zero]
-    have hdez : C.d (C.eps z) = C.zero := by rw [cat_d_eps, hz_d, cat_eps_zero, cat_neg_zero]
-    let b1 := C.add (C.add (C.neg (C.comp h' g)) (C.neg (C.comp (C.eps b) hy)))
-      (C.comp (C.comp (C.eps b) z) g)
-    have hb1_deg : C.isDeg (n - 1) b1 := by
-      have h1 := C.isDeg_comp (n - 1) 0 h' g hh'_deg hg_deg
-      have h2 := C.isDeg_comp n (-1) (C.eps b) hy (cat_isDeg_eps_self C n b hb) hhy_deg
-      have h3 := C.isDeg_comp n (-1) (C.eps b) z (cat_isDeg_eps_self C n b hb) hz_deg
-      have h4 := C.isDeg_comp (n + (-1)) 0 _ g h3 hg_deg
-      have e1 : n - 1 + 0 = n - 1 := by omega
-      have e2 : n + (-1) = n - 1 := by omega
-      have e3 : n + (-1) + 0 = n - 1 := by omega
-      rw [e1] at h1; rw [e2] at h2; rw [e3] at h4
-      exact C.isDeg_add (n - 1) _ _ (C.isDeg_add (n - 1) _ _ (C.isDeg_neg _ _ h1) (C.isDeg_neg _ _ h2)) h4
-    have hdb1 : C.d b1 = b := by
-      dsimp only [b1]
-      rw [C.d_add, C.d_add, cat_d_neg, C.d_comp, hdh', hg_d, cat_comp_zero, cat_add_zero,
-          cat_neg_comp, cat_neg_neg,
-          cat_d_neg, C.d_comp, hdeb, C.eps_eps, cat_zero_comp, C.zero_add,
-          C.d_comp, C.d_comp, hdeb, hz_d, hg_d, cat_zero_comp, cat_comp_zero, C.zero_add,
-          cat_zero_comp, cat_comp_zero, C.zero_add, cat_add_zero]
-      rw [← hhy_d, C.comp_add_right, cat_comp_neg, C.comp_id,
-          cat_neg_add_dist, cat_neg_neg, C.comp_assoc b f g,
-          ← C.add_assoc, C.add_neg, C.zero_add]
-    let h1 := C.add (C.comp (C.eps h') hx) (C.neg (C.comp (C.comp b (C.eps z)) hx))
-    have hh1_deg : C.isDeg (n - 1 - 1) h1 := by
-      have h_a := C.isDeg_comp (n - 1) (-1) (C.eps h') hx (cat_isDeg_eps_self C (n - 1) h' hh'_deg) hhx_deg
-      have h_b := C.isDeg_comp n (-1) b (C.eps z) hb (cat_isDeg_eps_self C (-1) z hz_deg)
-      have h_c := C.isDeg_comp (n + (-1)) (-1) _ hx h_b hhx_deg
-      have e1 : n - 1 + (-1) = n - 1 - 1 := by omega
-      have e2 : n + (-1) + (-1) = n - 1 - 1 := by omega
-      rw [e1] at h_a; rw [e2] at h_c
-      exact C.isDeg_add (n - 1 - 1) _ _ h_a (C.isDeg_neg _ _ h_c)
-    have hdh1 : C.d h1 = C.add (C.neg h') (C.neg (C.comp b1 f)) := by
-      have hdeh' : C.d (C.eps h') = C.comp (C.eps b) f := by
-        rw [cat_d_eps, hdh', cat_eps_neg, cat_neg_neg, C.eps_comp, hef]
-      dsimp only [h1]
-      rw [C.d_add, C.d_comp, hdeh', C.eps_eps,
-          cat_d_neg, C.d_comp, C.d_comp, hdb, hdez, cat_zero_comp, cat_comp_zero, C.zero_add,
-          cat_zero_comp, C.zero_add, C.eps_comp, C.eps_eps]
-      have hb1f : C.comp b1 f =
-          C.add (C.add (C.neg (C.comp h' (C.comp g f))) (C.neg (C.comp (C.eps b) (C.comp hy f))))
-            (C.comp (C.comp (C.eps b) z) (C.comp g f)) := by
-        dsimp only [b1]
-        rw [C.comp_add_left, C.comp_add_left, cat_neg_comp, cat_neg_comp,
-            C.comp_assoc h' g f, C.comp_assoc (C.eps b) hy f, C.comp_assoc (C.comp (C.eps b) z) g f]
-      have hneg_b1f : C.neg (C.comp b1 f) =
-          C.add (C.add (C.add (C.comp h' (C.d hx)) h') (C.comp (C.eps b) (C.comp hy f)))
-            (C.add (C.neg (C.comp (C.comp (C.eps b) z) (C.d hx))) (C.neg (C.comp (C.eps b) z))) := by
-        rw [hb1f, hgf_eq, C.comp_add_right h', C.comp_id,
-            C.comp_add_right (C.comp (C.eps b) z), C.comp_id,
-            cat_neg_add_dist, cat_neg_add_dist, cat_neg_neg, cat_neg_neg, cat_neg_add_dist]
-      rw [hneg_b1f]
-      have hebz : C.comp (C.eps b) z =
-          C.add (C.comp (C.eps b) (C.comp hy f)) (C.neg (C.comp (C.eps b) (C.comp f hx))) := by
-        dsimp only [z]
-        rw [C.comp_add_right, cat_comp_neg]
-      have hrhs1 : C.add (C.neg h') (C.add (C.add (C.comp h' (C.d hx)) h')
-          (C.comp (C.eps b) (C.comp hy f))) =
-          C.add (C.comp h' (C.d hx)) (C.comp (C.eps b) (C.comp hy f)) := by
-        rw [C.add_comm (C.comp h' (C.d hx)) h', ← C.add_assoc, ← C.add_assoc,
-            cat_neg_add, C.zero_add]
-      rw [← C.add_assoc (C.neg h'), hrhs1]
-      rw [hebz, cat_neg_add_dist, cat_neg_neg, C.comp_assoc (C.eps b) f hx]
-      have hrearr : ∀ (A1 B1 C1 D1 : C.Hom x y),
-          C.add (C.add A1 B1) C1 =
-          C.add (C.add B1 D1) (C.add C1 (C.add (C.neg D1) A1)) := by
-        intro A1 B1 C1 D1
-        calc C.add (C.add A1 B1) C1
-            = C.add (C.add B1 A1) C1 := by rw [C.add_comm A1 B1]
-          _ = C.add (C.add B1 C1) A1 := by rw [C.add_assoc, C.add_comm A1 C1, ← C.add_assoc]
-          _ = C.add (C.add B1 C1) (C.add (C.add D1 (C.neg D1)) A1) := by rw [C.add_neg, C.zero_add]
-          _ = C.add (C.add B1 C1) (C.add D1 (C.add (C.neg D1) A1)) := by rw [C.add_assoc D1]
-          _ = C.add (C.add B1 D1) (C.add C1 (C.add (C.neg D1) A1)) := by rw [cat_add_four]
-      exact hrearr _ _ _ _
-    refine ⟨(a', b1, h1), ⟨ha', hb1_deg, hh1_deg⟩, Prod.ext ha_eq (Prod.ext hdb1.symm ?_)⟩
-    dsimp only [PullbackDGA]
-    rw [hdh1, cat_neg_add_dist, cat_neg_neg, cat_neg_neg]
-    dsimp only [h']
-    rw [C.add_comm (C.comp f a') (C.neg (C.comp b1 f)),
-        C.add_assoc (C.neg (C.comp b1 f)) (C.comp f a'),
-        C.add_comm (C.comp f a') (C.add (C.add h (C.neg (C.comp f a'))) (C.comp b1 f))]
-    rw [C.add_assoc (C.add h (C.neg (C.comp f a'))) (C.comp b1 f) (C.comp f a'),
-        C.add_comm (C.comp b1 f) (C.comp f a'),
-        ← C.add_assoc (C.add h (C.neg (C.comp f a'))) (C.comp f a') (C.comp b1 f),
-        C.add_assoc h (C.neg (C.comp f a')) (C.comp f a'), cat_neg_add, cat_add_zero]
-    rw [C.add_comm h (C.comp b1 f), ← C.add_assoc, cat_neg_add, C.zero_add]
+  · intro n a ha hda
+    change C.Hom x x at a
+    have hda' : C.d a = 0 := hda
+    refine ⟨((a, C.comp f (C.comp a g), -(C.comp (C.eps (C.comp f a)) hx)) :
+      T3 C (x := x) (y := y)), C.zero, ⟨ha, deg_comp hf0 (deg_comp ha hg0 (by ring)) (by ring),
+      C.isDeg_neg _ _ (deg_comp (deg_eps (deg_comp hf0 ha (by ring))) hhx (by ring))⟩,
+      ?_, C.isDeg_zero _, ?_⟩
+    · refine (cyc_iff hf0 hdf _).2 ?_
+      simp only [d_comp', d_neg', d_eps', C.eps_eps, hdf, hdg, hda', cl_zero, cr_zero, e_zero',
+        neg_zero, zero_add, add_zero, dhx, cr_sub, C.comp_assoc, C.comp_id,
+        eps_deg0 f hf0, eps_deg0 g hg0, C.eps_comp]
+      refine ⟨trivial, trivial, ?_⟩
+      abel
+    · show C.add a (C.neg a) = C.d C.zero
+      rw [C.add_neg, hzero, d_zero']
+  · rintro n ⟨a, b, h⟩ ⟨da, db, dh⟩ hc ⟨α, hα, hαa⟩
+    obtain ⟨hda, hdb, hdh⟩ := (cyc_iff hf0 hdf ((a, b, h) : T3 C (x := x) (y := y))).1 hc
+    change C.Hom x x at α
+    simp only at hda hdb hdh
+    have hαa' : a = C.d α := hαa
+    let h' := h - C.comp f α
+    let b1 := -(C.comp h' g) - C.comp (C.eps b) hy
+    let w := h' + C.comp b1 f
+    let b0 := b1 - C.comp w g
+    let k := C.comp (C.eps w) hx
+    have dh' : C.isDeg (n - 1) h' := deg_sub dh (deg_comp hf0 hα (by ring))
+    have db1 : C.isDeg (n - 1) b1 := deg_sub (C.isDeg_neg _ _ (deg_comp dh' hg0 (by ring)))
+      (deg_comp (deg_eps db) hhy (by ring))
+    have dw : C.isDeg (n - 1) w := C.isDeg_add _ _ _ dh' (deg_comp db1 hf0 (by ring))
+    refine ⟨((α, b0, k) : T3 C (x := x) (y := y)), ⟨hα, deg_sub db1 (deg_comp dw hg0 (by ring)),
+      deg_comp (deg_eps dw) hhx (by ring)⟩, ?_⟩
+    show _ = ed C f _
+    refine t_ext hαa' ?_ ?_
+    · simp only [ed, b0, b1, w, k, h', d_comp', d_neg', d_sub', d_add', d_eps', C.eps_eps, hdf,
+        hdg, hda, hdb, hdh, ← hαa', cl_zero, cr_zero, e_zero', e_neg', e_sub', e_add',
+        neg_zero, zero_add, add_zero, dhx, dhy, cr_sub, cr_add, cr_neg, cl_sub, cl_add, cl_neg,
+        C.comp_assoc, C.comp_id, C.id_comp, eps_deg0 f hf0, eps_deg0 g hg0, C.eps_comp, eps_id']
+      abel
+    · simp only [ed, b0, b1, w, k, h', d_comp', d_neg', d_sub', d_add', d_eps', C.eps_eps, hdf,
+        hdg, hda, hdb, hdh, ← hαa', cl_zero, cr_zero, e_zero', e_neg', e_sub', e_add',
+        neg_zero, zero_add, add_zero, dhx, dhy, cr_sub, cr_add, cr_neg, cl_sub, cl_add, cl_neg,
+        C.comp_assoc, C.comp_id, C.id_comp, eps_deg0 f hf0, eps_deg0 g hg0, C.eps_comp, eps_id']
+      abel
 
-private lemma pullback_proj2_qiso (C : DGCategory.{1, 0}) (x y : C.Obj)
-    (f : C.Hom x y) (g : C.Hom y x) (hx : C.Hom x x) (hy : C.Hom y y)
-    (hf_deg : C.isDeg 0 f) (hf_d : C.d f = C.zero)
-    (hg_deg : C.isDeg 0 g) (hg_d : C.d g = C.zero)
-    (hhx_deg : C.isDeg (-1) hx)
-    (hhx_d : C.add (C.comp g f) (C.neg (C.id x)) = C.d hx)
-    (hhy_deg : C.isDeg (-1) hy)
-    (hhy_d : C.add (C.comp f g) (C.neg (C.id y)) = C.d hy) :
-    IsQuasiIso (PullbackDGA.proj2 C x y f hf_deg hf_d) := by
-  have hef : C.eps f = f := by have := C.isDeg_eps 0 f hf_deg; simpa using this
-  have heg : C.eps g = g := by have := C.isDeg_eps 0 g hg_deg; simpa using this
-  have hehy : C.eps hy = C.neg hy := by
-    have h := C.isDeg_eps (-1) hy hhy_deg
-    have hm : ¬ ((-1 : Int) % 2 = 0) := by omega
-    simp only [hm, ite_false] at h
-    exact h
-  have hfg_eq : C.comp f g = C.add (C.d hy) (C.id y) := by
-    have := congrArg (fun z => C.add z (C.id y)) hhy_d
-    rw [C.add_assoc, cat_neg_add, cat_add_zero] at this
-    exact this
+theorem q_qi {g : C.Hom y x} {hx : C.Hom x x} (hf0 : C.isDeg 0 f) (hdf : C.d f = 0)
+    (hg0 : C.isDeg 0 g) (hdg : C.d g = 0) (hhx : C.isDeg (-1) hx) {hy : C.Hom y y}
+    (hhy : C.isDeg (-1) hy)
+    (ex : C.comp g f - C.id x = C.d hx) (ey : C.comp f g - C.id y = C.d hy) :
+    IsQuasiIso (qHom hf0 hdf) := by
+  have dhx : C.d hx = C.comp g f - C.id x := ex.symm
+  have dhy : C.d hy = C.comp f g - C.id y := ey.symm
   refine ⟨?_, ?_⟩
-  · intro n (b : C.Hom y y) hb hdb
-    dsimp only [EndDGA] at hb hdb
-    let a := C.comp (C.comp g b) f
-    let h := C.comp hy (C.comp b f)
-    have ha_deg : C.isDeg n a := by
-      have h1 := C.isDeg_comp 0 n g b hg_deg hb
-      have h2 := C.isDeg_comp (0 + n) 0 (C.comp g b) f h1 hf_deg
-      have heq : (0 : Int) + n + 0 = n := by omega
-      rw [heq] at h2; exact h2
-    have ha_d : C.d a = C.zero := by
-      dsimp only [a]
-      rw [C.d_comp, C.d_comp, hg_d, hdb, hf_d, cat_zero_comp, cat_comp_zero, cat_comp_zero,
-          C.zero_add, cat_zero_comp, C.zero_add]
-    have hh_deg : C.isDeg (n - 1) h := by
-      have h1 := C.isDeg_comp n 0 b f hb hf_deg
-      have h2 := C.isDeg_comp (-1) (n + 0) hy (C.comp b f) hhy_deg h1
-      have heq : (-1 : Int) + (n + 0) = n - 1 := by omega
-      rw [heq] at h2; exact h2
-    have hdh : C.d h = C.add (C.comp f a) (C.neg (C.comp b f)) := by
-      dsimp only [h, a]
-      rw [C.d_comp, C.d_comp, hdb, hf_d, cat_zero_comp, cat_comp_zero, C.zero_add,
-          cat_comp_zero, cat_add_zero, ← hhy_d, C.comp_add_left, cat_neg_comp, C.id_comp,
-          C.comp_assoc f g (C.comp b f), C.comp_assoc g b f]
-    refine ⟨(a, b, h), C.zero, ⟨ha_deg, hb, hh_deg⟩, ?_, C.isDeg_zero (n - 1), ?_⟩
-    · refine Prod.ext ha_d (Prod.ext hdb ?_)
-      dsimp only [PullbackDGA]
-      rw [hdh, C.add_neg]
-    · dsimp only [PullbackDGA.proj2, DGAlgebra.sub, EndDGA]
-      rw [C.add_neg, cat_d_zero]
-  · intro n p hp hdp ⟨(b' : C.Hom y y), hb', hb_eq⟩
-    rcases p with ⟨a, b, h⟩
-    rcases hp with ⟨ha, hb, hh⟩
-    dsimp only [PullbackDGA.proj2, EndDGA] at hb' hb_eq
-    have hda : C.d a = C.zero := congrArg Prod.fst hdp
-    have hdh_raw : C.add (C.add (C.comp f a) (C.neg (C.comp b f))) (C.neg (C.d h)) = C.zero :=
-      congrArg (fun q => q.2.2) hdp
-    let h' := C.add h (C.comp b' f)
-    have hh'_deg : C.isDeg (n - 1) h' := by
-      have h1 := C.isDeg_comp (n - 1) 0 b' f hb' hf_deg
-      have heq : n - 1 + 0 = n - 1 := by omega
-      rw [heq] at h1
-      exact C.isDeg_add (n - 1) _ _ hh h1
-    have hdh' : C.d h' = C.comp f a := by
-      have hdh : C.d h = C.add (C.comp f a) (C.neg (C.comp b f)) :=
-        (cat_eq_of_sub_eq_zero C hdh_raw).symm
-      dsimp only [h']
-      rw [C.d_add, hdh, C.d_comp, hf_d, cat_comp_zero, cat_add_zero, ← hb_eq,
-          C.add_assoc, cat_neg_add, cat_add_zero]
-    let z := C.add (C.comp hy f) (C.neg (C.comp f hx))
-    have hz_deg : C.isDeg (-1) z := by
-      have h1 := C.isDeg_comp (-1) 0 hy f hhy_deg hf_deg
-      have h2 := C.isDeg_comp 0 (-1) f hx hf_deg hhx_deg
-      have e1 : (-1 : Int) + 0 = -1 := by omega
-      have e2 : (0 : Int) + (-1) = -1 := by omega
-      rw [e1] at h1; rw [e2] at h2
-      exact C.isDeg_add (-1) _ _ h1 (C.isDeg_neg (-1) _ h2)
-    have hz_d : C.d z = C.zero := by
-      dsimp only [z]
-      rw [C.d_add, C.d_comp, hf_d, cat_comp_zero, cat_add_zero,
-          cat_d_neg, C.d_comp, hf_d, hef, cat_zero_comp, C.zero_add,
-          ← hhy_d, ← hhx_d, C.comp_add_left, C.comp_add_right,
-          cat_neg_comp, cat_comp_neg, C.id_comp, C.comp_id,
-          C.comp_assoc f g f, C.add_neg]
-    let a1 := C.add (C.add (C.comp g h') (C.neg (C.comp hx a)))
-      (C.neg (C.comp (C.comp g z) a))
-    have ha1_deg : C.isDeg (n - 1) a1 := by
-      have h1 := C.isDeg_comp 0 (n - 1) g h' hg_deg hh'_deg
-      have h2 := C.isDeg_comp (-1) n hx a hhx_deg ha
-      have h3 := C.isDeg_comp 0 (-1) g z hg_deg hz_deg
-      have h4 := C.isDeg_comp (0 + (-1)) n _ a h3 ha
-      have e1 : (0 : Int) + (n - 1) = n - 1 := by omega
-      have e2 : (-1 : Int) + n = n - 1 := by omega
-      have e3 : (0 : Int) + (-1) + n = n - 1 := by omega
-      rw [e1] at h1; rw [e2] at h2; rw [e3] at h4
-      exact C.isDeg_add (n - 1) _ _ (C.isDeg_add (n - 1) _ _ h1 (C.isDeg_neg _ _ h2))
-        (C.isDeg_neg _ _ h4)
-    have hda1 : C.d a1 = a := by
-      dsimp only [a1]
-      rw [C.d_add, C.d_add, C.d_comp, hg_d, heg, hdh', cat_zero_comp, C.zero_add,
-          cat_d_neg, C.d_comp, hda, cat_comp_zero, cat_add_zero,
-          cat_d_neg, C.d_comp, C.d_comp, hg_d, hz_d, hda, cat_zero_comp, cat_comp_zero,
-          C.zero_add, cat_zero_comp, cat_comp_zero, C.zero_add, cat_neg_zero, cat_add_zero]
-      rw [← hhx_d, C.comp_add_left, cat_neg_comp, C.id_comp,
-          cat_neg_add_dist, cat_neg_neg, ← C.comp_assoc g f a,
-          ← C.add_assoc, C.add_neg, C.zero_add]
-    let h1 := C.add (C.comp hy h') (C.neg (C.comp hy (C.comp z a)))
-    have hh1_deg : C.isDeg (n - 1 - 1) h1 := by
-      have h_a := C.isDeg_comp (-1) (n - 1) hy h' hhy_deg hh'_deg
-      have h_b := C.isDeg_comp (-1) n z a hz_deg ha
-      have h_c := C.isDeg_comp (-1) ((-1) + n) hy _ hhy_deg h_b
-      have e1 : (-1 : Int) + (n - 1) = n - 1 - 1 := by omega
-      have e2 : (-1 : Int) + ((-1 : Int) + n) = n - 1 - 1 := by omega
-      rw [e1] at h_a; rw [e2] at h_c
-      exact C.isDeg_add (n - 1 - 1) _ _ h_a (C.isDeg_neg _ _ h_c)
-    have hdh1 : C.d h1 = C.add (C.comp f a1) (C.neg h') := by
-      dsimp only [h1]
-      rw [C.d_add, C.d_comp, hehy, hdh', cat_neg_comp,
-          cat_d_neg, C.d_comp, C.d_comp, hz_d, hda, cat_zero_comp, cat_comp_zero, C.zero_add,
-          cat_comp_zero, cat_add_zero]
-      have hfa1 : C.comp f a1 =
-          C.add (C.add (C.comp (C.comp f g) h') (C.neg (C.comp (C.comp f hx) a)))
-            (C.neg (C.comp (C.comp f g) (C.comp z a))) := by
-        dsimp only [a1]
-        rw [C.comp_add_right, C.comp_add_right, cat_comp_neg, cat_comp_neg,
-            C.comp_assoc f g h', C.comp_assoc f hx a, C.comp_assoc g z a,
-            C.comp_assoc f g (C.comp z a)]
-      rw [hfa1, hfg_eq]
-      rw [C.comp_add_left (C.d hy) (C.id y) h', C.id_comp,
-          C.comp_add_left (C.d hy) (C.id y) (C.comp z a), C.id_comp,
-          cat_neg_add_dist]
-      have hza' : C.neg (C.comp z a) =
-          C.add (C.neg (C.comp hy (C.comp f a))) (C.comp (C.comp f hx) a) := by
-        dsimp only [z]
-        rw [C.comp_add_left, cat_neg_comp, C.comp_assoc hy f a, cat_neg_add_dist, cat_neg_neg]
-      rw [hza']
-      have hrearr : ∀ (A1 B1 C1 D1 H : C.Hom x y),
-          C.add (C.add A1 B1) C1 =
-          C.add (C.add (C.add (C.add A1 H) (C.neg D1)) (C.add C1 (C.add B1 D1))) (C.neg H) := by
-        intro A1 B1 C1 D1 H
-        calc C.add (C.add A1 B1) C1
-            = C.add (C.add A1 C1) B1 := by rw [C.add_assoc, C.add_comm B1 C1, ← C.add_assoc]
-          _ = C.add (C.add (C.add A1 (C.add (C.neg D1) D1)) C1) B1 := by
-                rw [cat_neg_add, cat_add_zero]
-          _ = C.add (C.add (C.add (C.add A1 (C.neg D1)) D1) C1) B1 := by
-                rw [C.add_assoc A1 (C.neg D1) D1]
-          _ = C.add (C.add (C.add A1 (C.neg D1)) (C.add C1 (C.add B1 D1))) C.zero := by
-                rw [cat_add_zero, C.add_assoc (C.add A1 (C.neg D1)) D1 C1,
-                    C.add_comm D1 C1, C.add_assoc (C.add A1 (C.neg D1)) (C.add C1 D1) B1,
-                    C.add_assoc C1 D1 B1, C.add_comm D1 B1]
-          _ = C.add (C.add (C.add (C.add A1 (C.neg D1)) (C.add C1 (C.add B1 D1))) H) (C.neg H) := by
-                rw [C.add_assoc (C.add (C.add A1 (C.neg D1)) (C.add C1 (C.add B1 D1))) H (C.neg H), C.add_neg]
-          _ = C.add (C.add (C.add (C.add A1 H) (C.neg D1)) (C.add C1 (C.add B1 D1))) (C.neg H) := by
-                congr 1
-                rw [C.add_comm (C.add (C.add A1 (C.neg D1)) (C.add C1 (C.add B1 D1))) H,
-                    ← C.add_assoc, C.add_comm H (C.add A1 (C.neg D1)),
-                    C.add_assoc A1 (C.neg D1) H, C.add_comm (C.neg D1) H,
-                    ← C.add_assoc A1 H (C.neg D1)]
-      exact hrearr _ _ _ _ _
-    refine ⟨(a1, b', h1), ⟨ha1_deg, hb', hh1_deg⟩, Prod.ext hda1.symm (Prod.ext hb_eq ?_)⟩
-    dsimp only [PullbackDGA]
-    rw [hdh1, cat_neg_add_dist, cat_neg_neg]
-    dsimp only [h']
-    rw [C.add_comm (C.comp f a1) (C.neg (C.comp b' f)),
-        C.add_assoc (C.neg (C.comp b' f)) (C.comp f a1),
-        ← C.add_assoc (C.comp f a1) (C.neg (C.comp f a1)),
-        C.add_neg, C.zero_add,
-        ← C.add_assoc, C.add_comm (C.neg (C.comp b' f)) h,
-        C.add_assoc h (C.neg (C.comp b' f)) (C.comp b' f),
-        cat_neg_add, cat_add_zero]
+  · intro n b hb hdb
+    change C.Hom y y at b
+    have hdb' : C.d b = 0 := hdb
+    refine ⟨((C.comp g (C.comp b f), b, C.comp hy (C.comp b f)) :
+      T3 C (x := x) (y := y)), C.zero, ⟨deg_comp hg0 (deg_comp hb hf0 (by ring)) (by ring), hb,
+      deg_comp hhy (deg_comp hb hf0 (by ring)) (by ring)⟩,
+      ?_, C.isDeg_zero _, ?_⟩
+    · refine (cyc_iff hf0 hdf _).2 ?_
+      simp only [d_comp', d_neg', d_eps', C.eps_eps, hdf, hdg, hdb', cl_zero, cr_zero, e_zero',
+        neg_zero, zero_add, add_zero, dhy, cl_sub, C.comp_assoc, C.id_comp,
+        eps_deg0 f hf0, eps_deg0 g hg0, C.eps_comp]
+      refine ⟨trivial, trivial, ?_⟩
+      trivial
+    · show C.add b (C.neg b) = C.d C.zero
+      rw [C.add_neg, hzero, d_zero']
+  · rintro n ⟨a, b, h⟩ ⟨da, db, dh⟩ hc ⟨β, hβ, hβb⟩
+    obtain ⟨hda, hdb, hdh⟩ := (cyc_iff hf0 hdf ((a, b, h) : T3 C (x := x) (y := y))).1 hc
+    change C.Hom y y at β
+    have hβb' : b = C.d β := hβb
+    let h' := h + C.comp β f
+    let a1 := C.comp g h' - C.comp hx a
+    let w := h' - C.comp f a1
+    let a0 := a1 + C.comp g w
+    let k := C.comp hy w
+    have dh' : C.isDeg (n - 1) h' := C.isDeg_add _ _ _ dh (deg_comp hβ hf0 (by ring))
+    have da1 : C.isDeg (n - 1) a1 := deg_sub (deg_comp hg0 dh' (by ring))
+      (deg_comp hhx da (by ring))
+    have dw : C.isDeg (n - 1) w := deg_sub dh' (deg_comp hf0 da1 (by ring))
+    refine ⟨((a0, β, k) : T3 C (x := x) (y := y)),
+      ⟨C.isDeg_add _ _ _ da1 (deg_comp hg0 dw (by ring)), hβ,
+      deg_comp hhy dw (by ring)⟩, ?_⟩
+    show _ = ed C f _
+    refine t_ext ?_ hβb' ?_
+    · simp only [ed, a0, a1, w, k, h', d_comp', d_neg', d_sub', d_add', d_eps', C.eps_eps, hdf,
+        hdg, hda, hdb, hdh, ← hβb', cl_zero, cr_zero, e_zero', e_neg', e_sub', e_add',
+        neg_zero, zero_add, add_zero, dhx, dhy, cr_sub, cr_add, cr_neg, cl_sub, cl_add, cl_neg,
+        C.comp_assoc, C.comp_id, C.id_comp, eps_deg0 f hf0, eps_deg0 g hg0, C.eps_comp, eps_id']
+      abel
+    · simp only [ed, a0, a1, w, k, h', d_comp', d_neg', d_sub', d_add', d_eps', C.eps_eps, hdf,
+        hdg, hda, hdb, hdh, ← hβb', cl_zero, cr_zero, e_zero', e_neg', e_sub', e_add',
+        neg_zero, zero_add, add_zero, dhx, dhy, cr_sub, cr_add, cr_neg, cl_sub, cl_add, cl_neg,
+        C.comp_assoc, C.comp_id, C.id_comp, eps_deg0 f hf0, eps_deg0 g hg0, C.eps_comp, eps_id']
+      abel
 
-private lemma part2 : ∀ A B, Cond3 A B → Cond2 A B := by
-  intro A B ⟨C, x, y, ⟨f, g, hx, hy, hf_deg, hf_d, hg_deg, hg_d, hhx_deg, hhx_d, hhy_deg, hhy_d⟩,
-    ⟨isoA⟩, ⟨isoB⟩⟩
-  let D := PullbackDGA C x y f hf_deg hf_d
-  let u0 := PullbackDGA.proj1 C x y f hf_deg hf_d
-  let v0 := PullbackDGA.proj2 C x y f hf_deg hf_d
-  have hu0 : IsQuasiIso u0 :=
-    pullback_proj1_qiso C x y f g hx hy hf_deg hf_d hg_deg hg_d hhx_deg hhx_d hhy_deg hhy_d
-  have hv0 : IsQuasiIso v0 :=
-    pullback_proj2_qiso C x y f g hx hy hf_deg hf_d hg_deg hg_d hhx_deg hhx_d hhy_deg hhy_d
-  exact ⟨D, compDGAHom isoA.invHom u0, compDGAHom isoB.invHom v0,
-    isQuasiIso_comp_iso_inv u0 hu0 isoA, isQuasiIso_comp_iso_inv v0 hv0 isoB⟩
+end Cyl
 
-/-! ### Part 3: Cond1 A B ∧ ¬ Cond3 A B -/
+end OMA.X113w8G
 
-private def Z_DGA : DGAlgebra where
-  carrier := Int
-  zero := 0
-  one := 1
-  add := Int.add
-  neg := Int.neg
-  mul := Int.mul
-  d _ := 0
-  eps a := a
-  isDeg n a := n = 0 ∨ a = 0
-  add_assoc := Int.add_assoc
-  add_comm := Int.add_comm
-  zero_add := Int.zero_add
-  add_neg a := by change a + -a = 0; omega
-  mul_assoc := Int.mul_assoc
-  one_mul := Int.one_mul
-  mul_one := Int.mul_one
-  left_distrib := Int.mul_add
-  right_distrib := Int.add_mul
-  d_add _ _ := rfl
-  d_d _ := rfl
-  d_mul a b := by change 0 = 0 * b + a * 0; omega
-  eps_add _ _ := rfl
-  eps_mul _ _ := rfl
-  eps_eps _ := rfl
-  eps_d _ := rfl
-  isDeg_zero _ := Or.inr rfl
-  isDeg_one := Or.inl rfl
+namespace OMA.X113w8G
+open OMA.S_mo_269869
+
+theorem dga_self_add (A : DGAlgebra) (t : A.carrier) (h : A.add t t = t) : t = A.zero := by
+  have h2 : A.add (A.add t t) (A.neg t) = A.zero := by rw [h]; exact A.add_neg _
+  rw [A.add_assoc, A.add_neg, A.add_comm, A.zero_add] at h2
+  exact h2
+
+theorem dga_hom_zero {A B : DGAlgebra} (φ : DGAHom A B) : φ.toFun A.zero = B.zero := by
+  apply dga_self_add
+  rw [← φ.map_add, A.zero_add]
+
+theorem dga_neg_unique (B : DGAlgebra) (u v : B.carrier) (h : B.add u v = B.zero) :
+    v = B.neg u := by
+  have : B.add (B.add (B.neg u) u) v = B.neg u := by
+    rw [B.add_assoc, h, B.add_comm, B.zero_add]
+  rw [B.add_comm (B.neg u) u, B.add_neg, B.zero_add] at this
+  exact this
+
+theorem dga_hom_neg {A B : DGAlgebra} (φ : DGAHom A B) (a : A.carrier) :
+    φ.toFun (A.neg a) = B.neg (φ.toFun a) := by
+  apply dga_neg_unique
+  rw [← φ.map_add, A.add_neg, dga_hom_zero]
+
+def compHom {E B A : DGAlgebra} (ψ : DGAHom B A) (p : DGAHom E B) : DGAHom E A where
+  toFun e := ψ.toFun (p.toFun e)
+  map_one := by rw [p.map_one, ψ.map_one]
+  map_add a b := by rw [p.map_add, ψ.map_add]
+  map_mul a b := by rw [p.map_mul, ψ.map_mul]
+  map_d a := by rw [p.map_d, ψ.map_d]
+  map_eps a := by rw [p.map_eps, ψ.map_eps]
+  map_deg n a h := ψ.map_deg n _ (p.map_deg n a h)
+
+theorem qi_comp_iso {E A B : DGAlgebra} (p : DGAHom E B) (hp : IsQuasiIso p)
+    (φ : DGAIso A B) : IsQuasiIso (compHom φ.invHom p) := by
+  refine ⟨?_, ?_⟩
+  · intro n yA hyA hdyA
+    have hyB : B.isDeg n (φ.toHom.toFun yA) := φ.toHom.map_deg n yA hyA
+    have hdyB : B.d (φ.toHom.toFun yA) = B.zero := by
+      rw [← φ.toHom.map_d, hdyA, dga_hom_zero]
+    obtain ⟨x0, b, hx0, hc, hb, heq⟩ := hp.1 n _ hyB hdyB
+    refine ⟨x0, φ.invHom.toFun b, hx0, hc, φ.invHom.map_deg _ _ hb, ?_⟩
+    show A.add (φ.invHom.toFun (p.toFun x0)) (A.neg yA) = A.d (φ.invHom.toFun b)
+    have heq' : B.add (p.toFun x0) (B.neg (φ.toHom.toFun yA)) = B.d b := heq
+    rw [← φ.invHom.map_d, ← heq', φ.invHom.map_add, dga_hom_neg, φ.left_inv]
+  · rintro n x0 hx0 hc ⟨b, hb, hxb⟩
+    refine hp.2 n x0 hx0 hc ⟨φ.toHom.toFun b, φ.toHom.map_deg _ _ hb, ?_⟩
+    have hxb' : φ.invHom.toFun (p.toFun x0) = A.d b := hxb
+    rw [← φ.right_inv (p.toFun x0), hxb', φ.toHom.map_d]
+
+theorem part2 : ∀ A B, Cond3 A B → Cond2 A B := by
+  rintro A B ⟨C, x, y, ⟨f, g, hx, hy, hf0, hdf, hg0, hdg, hhx, ex, hhy, ey⟩, ⟨φ⟩, ⟨ψ⟩⟩
+  exact ⟨Ecyl hf0 hdf, compHom φ.invHom (pHom hf0 hdf), compHom ψ.invHom (qHom hf0 hdf),
+    qi_comp_iso _ (p_qi hf0 hdf hg0 hdg hhx hhy ex ey) φ,
+    qi_comp_iso _ (q_qi hf0 hdf hg0 hdg hhx hhy ex ey) ψ⟩
+
+end OMA.X113w8G
+
+
+namespace OMA.X114w3P4
+open OMA.S_mo_269869
+
+def bmul (p q : ℤ × ℤ) : ℤ × ℤ := (p.1 * q.1, p.1 * q.2 + p.2 * q.1)
+def bd (p : ℤ × ℤ) : ℤ × ℤ := (p.2, 0)
+def beps (p : ℤ × ℤ) : ℤ × ℤ := (p.1, -p.2)
+def bdeg (n : Int) (p : ℤ × ℤ) : Prop :=
+  (n = 0 ∧ p.2 = 0) ∨ (n = -1 ∧ p.1 = 0) ∨ p = 0
+
+abbrev H (a b : Bool) := {p : ℤ × ℤ // (a && b) = false → p = 0}
+
+theorem hz {a b : Bool} (f : H a b) (h : (a && b) = false) : f.1 = 0 := f.2 h
+
+theorem comp_ok (a b c : Bool) (g : H b c) (f : H a b) :
+    (a && c) = false → bmul g.1 f.1 = 0 := by
+  intro h
+  cases a
+  · rw [f.2 (by simp)]; simp [bmul]
+  · cases c
+    · rw [g.2 (by simp)]; simp [bmul]
+    · simp at h
+
+theorem idc (a b : Bool) (f : H a b) :
+    bmul (if b = true then ((1, 0) : ℤ × ℤ) else 0) f.1 = f.1 := by
+  cases b
+  · have := f.2 (by simp); simp [this, bmul]
+  · simp [bmul]
+
+theorem cid (a b : Bool) (f : H a b) :
+    bmul f.1 (if a = true then ((1, 0) : ℤ × ℤ) else 0) = f.1 := by
+  cases a
+  · have := f.2 (by simp); simp [this, bmul]
+  · simp [bmul]
+
+def cat : DGCategory.{1, 0} where
+  Obj := ULift Bool
+  Hom a b := H a.down b.down
+  zero := ⟨0, fun _ => rfl⟩
+  add f g := ⟨f.1 + g.1, fun h => by rw [f.2 h, g.2 h]; rfl⟩
+  neg f := ⟨-f.1, fun h => by rw [f.2 h]; rfl⟩
+  id a := ⟨if a.down then (1, 0) else 0, fun h => by
+    cases ha : a.down <;> simp_all⟩
+  comp {a b c} g f := ⟨bmul g.1 f.1, comp_ok a.down b.down c.down g f⟩
+  d f := ⟨bd f.1, fun h => by rw [f.2 h]; rfl⟩
+  eps f := ⟨beps f.1, fun h => by rw [f.2 h]; rfl⟩
+  isDeg n f := bdeg n f.1
+  add_assoc a b c := Subtype.ext (add_assoc _ _ _)
+  add_comm a b := Subtype.ext (add_comm _ _)
+  zero_add a := Subtype.ext (zero_add _)
+  add_neg a := Subtype.ext (add_neg_cancel _)
+  comp_assoc h g f := Subtype.ext (by
+    simp only [bmul]; ext <;> simp only <;> ring)
+  id_comp {x y} f := Subtype.ext (idc x.down y.down f)
+  comp_id {x y} f := Subtype.ext (cid x.down y.down f)
+  comp_add_left g₁ g₂ f := Subtype.ext (by
+    simp only [bmul]; ext <;> simp only [Prod.fst_add, Prod.snd_add] <;> ring)
+  comp_add_right g f₁ f₂ := Subtype.ext (by
+    simp only [bmul]; ext <;> simp only [Prod.fst_add, Prod.snd_add] <;> ring)
+  d_add a b := Subtype.ext (by simp only [bd]; ext <;> simp)
+  d_d a := Subtype.ext (by simp [bd])
+  d_comp g f := Subtype.ext (by
+    simp only [bd, bmul, beps]; ext <;> simp only [Prod.fst_add, Prod.snd_add] <;> ring)
+  eps_add a b := Subtype.ext (by simp only [beps]; ext <;> simp; ring)
+  eps_comp g f := Subtype.ext (by
+    simp only [bmul, beps]; ext <;> simp only <;> ring)
+  eps_eps a := Subtype.ext (by simp [beps])
+  eps_d a := Subtype.ext (by simp only [beps, bd]; ext <;> simp)
+  isDeg_zero n := Or.inr (Or.inr rfl)
+  isDeg_id x := by
+    cases hx : x.down
+    · exact Or.inr (Or.inr (by simp))
+    · exact Or.inl ⟨rfl, by simp⟩
   isDeg_add n a b ha hb := by
-    rcases ha with rfl | rfl
-    · exact Or.inl rfl
-    · rcases hb with rfl | rfl
-      · exact Or.inl rfl
-      · exact Or.inr rfl
+    obtain ⟨a, ha'⟩ := a
+    obtain ⟨b, hb'⟩ := b
+    obtain ⟨a1, a2⟩ := a
+    obtain ⟨b1, b2⟩ := b
+    simp only [bdeg, Prod.ext_iff, Prod.fst_add, Prod.snd_add, Prod.fst_zero,
+      Prod.snd_zero] at ha hb ⊢
+    omega
   isDeg_neg n a ha := by
-    rcases ha with rfl | rfl
-    · exact Or.inl rfl
-    · exact Or.inr rfl
-  isDeg_mul p q a b ha hb := by
-    rcases ha with rfl | rfl
-    · rcases hb with rfl | rfl
-      · exact Or.inl rfl
-      · exact Or.inr (Int.mul_zero a)
-    · exact Or.inr (Int.zero_mul b)
-  isDeg_d _ _ _ := Or.inr rfl
-  isDeg_eps n a ha := by
-    rcases ha with rfl | rfl
-    · rfl
-    · split <;> rfl
-  isDeg_disjoint p q a hpq hp hq := by
-    rcases hp with rfl | rfl
-    · rcases hq with hq0 | rfl
-      · exact False.elim (hpq hq0.symm)
-      · rfl
-    · rfl
-
-private def B3_DGA : DGAlgebra where
-  carrier := Int × Int × Int
-  zero := (0, 0, 0)
-  one := (1, 0, 0)
-  add a b := (a.1 + b.1, a.2.1 + b.2.1, a.2.2 + b.2.2)
-  neg a := (-a.1, -a.2.1, -a.2.2)
-  mul a b := (a.1 * b.1, a.1 * b.2.1 + a.2.1 * b.1, a.1 * b.2.2 + a.2.2 * b.1)
-  d a := (0, 0, a.2.1)
-  eps a := (a.1, -a.2.1, a.2.2)
-  isDeg n a :=
-    (n = 0 ∧ a.2.1 = 0 ∧ a.2.2 = 0) ∨
-    (n = 1 ∧ a.1 = 0 ∧ a.2.2 = 0) ∨
-    (n = 2 ∧ a.1 = 0 ∧ a.2.1 = 0) ∨
-    (a.1 = 0 ∧ a.2.1 = 0 ∧ a.2.2 = 0)
-  add_assoc a b c := by
-    refine Prod.ext (Int.add_assoc _ _ _) (Prod.ext (Int.add_assoc _ _ _) (Int.add_assoc _ _ _))
-  add_comm a b := by
-    refine Prod.ext (Int.add_comm _ _) (Prod.ext (Int.add_comm _ _) (Int.add_comm _ _))
-  zero_add a := by
-    refine Prod.ext (Int.zero_add _) (Prod.ext (Int.zero_add _) (Int.zero_add _))
-  add_neg a := by
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> omega
-  mul_assoc a b c := by
-    rcases a with ⟨a0, a1, a2⟩; rcases b with ⟨b0, b1, b2⟩; rcases c with ⟨c0, c1, c2⟩
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> grind
-  one_mul a := by
-    rcases a with ⟨a0, a1, a2⟩
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> omega
-  mul_one a := by
-    rcases a with ⟨a0, a1, a2⟩
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> omega
-  left_distrib a b c := by
-    rcases a with ⟨a0, a1, a2⟩; rcases b with ⟨b0, b1, b2⟩; rcases c with ⟨c0, c1, c2⟩
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> grind
-  right_distrib a b c := by
-    rcases a with ⟨a0, a1, a2⟩; rcases b with ⟨b0, b1, b2⟩; rcases c with ⟨c0, c1, c2⟩
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> grind
-  d_add a b := by
-    refine Prod.ext rfl (Prod.ext rfl rfl)
-  d_d _ := rfl
-  d_mul a b := by
-    rcases a with ⟨a0, a1, a2⟩; rcases b with ⟨b0, b1, b2⟩
-    refine Prod.ext ?_ (Prod.ext ?_ ?_) <;> dsimp only <;> grind
-  eps_add a b := by
-    rcases a with ⟨a0, a1, a2⟩; rcases b with ⟨b0, b1, b2⟩
-    refine Prod.ext rfl (Prod.ext (by dsimp only; omega) rfl)
-  eps_mul a b := by
-    rcases a with ⟨a0, a1, a2⟩; rcases b with ⟨b0, b1, b2⟩
-    refine Prod.ext rfl (Prod.ext (by grind) rfl)
-  eps_eps a := by
-    rcases a with ⟨a0, a1, a2⟩
-    refine Prod.ext rfl (Prod.ext (by dsimp only; omega) rfl)
-  eps_d a := by
-    rcases a with ⟨a0, a1, a2⟩
-    refine Prod.ext rfl (Prod.ext rfl (by dsimp only; omega))
-  isDeg_zero _ := Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))
-  isDeg_one := Or.inl ⟨rfl, rfl, rfl⟩
-  isDeg_add n a b ha hb := by
-    rcases a with ⟨a0, a1, a2⟩; rcases b with ⟨b0, b1, b2⟩
-    dsimp only at ha hb ⊢
-    rcases ha with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-    rcases hb with ⟨h, rfl, rfl⟩ | ⟨h, rfl, rfl⟩ | ⟨h, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-    simp_all
-  isDeg_neg n a ha := by
-    rcases a with ⟨a0, a1, a2⟩
-    dsimp only at ha ⊢
-    rcases ha with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> simp
-  isDeg_mul p q a b ha hb := by
-    rcases a with ⟨a0, a1, a2⟩; rcases b with ⟨b0, b1, b2⟩
-    dsimp only at ha hb ⊢
-    rcases ha with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-    rcases hb with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-    simp
+    obtain ⟨⟨a1, a2⟩, ha'⟩ := a
+    simp only [bdeg, Prod.ext_iff, Prod.fst_neg, Prod.snd_neg, Prod.fst_zero,
+      Prod.snd_zero] at ha ⊢
+    omega
+  isDeg_comp q p g f hg hf := by
+    obtain ⟨⟨a1, a2⟩, ha'⟩ := g
+    obtain ⟨⟨b1, b2⟩, hb'⟩ := f
+    simp only [bdeg, bmul, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero] at hg hf ⊢
+    rcases hg with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;>
+    rcases hf with ⟨h3, h4⟩ | ⟨h3, h4⟩ | ⟨h3, h4⟩ <;> subst_vars <;> simp
   isDeg_d n a ha := by
-    rcases a with ⟨a0, a1, a2⟩
-    dsimp only at ha ⊢
-    rcases ha with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;> simp
+    obtain ⟨⟨a1, a2⟩, ha'⟩ := a
+    show bdeg (n + 1) (bd (a1, a2))
+    change bdeg n (a1, a2) at ha
+    simp only [bdeg, bd, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero] at ha ⊢
+    simp only [and_true]
+    omega
   isDeg_eps n a ha := by
-    rcases a with ⟨a0, a1, a2⟩
-    dsimp only at ha ⊢
-    rcases ha with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩
-    · simp
-    · simp
-    · simp
-    · split <;> simp
+    obtain ⟨⟨a1, a2⟩, ha'⟩ := a
+    simp only [bdeg, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero] at ha
+    apply Subtype.ext
+    rcases ha with ⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> subst_vars
+    · simp [beps]
+    · split
+      · simp at *
+      · show beps (0, a2) = -(0, a2)
+        simp [beps]
+    · split
+      · simp [beps]
+      · show beps (0, 0) = -(0, 0)
+        simp [beps]
   isDeg_disjoint p q a hpq hp hq := by
-    rcases a with ⟨a0, a1, a2⟩
-    dsimp only at hp hq ⊢
-    rcases hp with ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, rfl⟩ <;>
-    rcases hq with ⟨h, h1, h2⟩ | ⟨h, h1, h2⟩ | ⟨h, h1, h2⟩ | ⟨h0, h1, h2⟩ <;>
-    first
-    | exact False.elim (hpq h.symm)
-    | exact Prod.ext (by omega) (Prod.ext (by omega) (by omega))
-
-private def iota_Z_B3 : DGAHom Z_DGA B3_DGA where
-  toFun n := (n, 0, 0)
-  map_one := rfl
-  map_add _ _ := rfl
-  map_mul a b := by
-    dsimp only [Z_DGA, B3_DGA]
-    refine Prod.ext rfl (Prod.ext ?_ ?_) <;> dsimp only <;> omega
-  map_d _ := rfl
-  map_eps _ := rfl
-  map_deg n a ha := by
-    rcases ha with rfl | rfl
-    · exact Or.inl ⟨rfl, rfl, rfl⟩
-    · exact Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩))
-
-private lemma part3 : ∃ A B, Cond1 A B ∧ ¬ Cond3 A B := by
-  refine ⟨Z_DGA, B3_DGA, ?_, ?_⟩
-  · refine ⟨iota_Z_B3, ?_, ?_⟩
-    · intro n y hy hdy
-      rcases y with ⟨y0, y1, y2⟩
-      dsimp only [B3_DGA] at hy hdy
-      have hy1 : y1 = 0 := congrArg (fun p => p.2.2) hdy
-      subst hy1
-      rcases hy with ⟨rfl, _, rfl⟩ | ⟨rfl, rfl, rfl⟩ | ⟨rfl, rfl, _⟩ | ⟨rfl, _, rfl⟩
-      · refine ⟨y0, (0, 0, 0), Or.inl rfl, rfl, Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)), ?_⟩
-        dsimp only [iota_Z_B3, DGAlgebra.sub, B3_DGA]
-        refine Prod.ext (by omega) (Prod.ext rfl rfl)
-      · refine ⟨Z_DGA.zero, (0, 0, 0), Or.inr rfl, rfl, Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)), rfl⟩
-      · refine ⟨Z_DGA.zero, (0, -y2, 0), Or.inr rfl, rfl, Or.inr (Or.inl ⟨rfl, rfl, rfl⟩), ?_⟩
-        dsimp only [iota_Z_B3, DGAlgebra.sub, B3_DGA]
-        refine Prod.ext rfl (Prod.ext rfl (by dsimp only; omega))
-      · refine ⟨Z_DGA.zero, (0, 0, 0), Or.inr rfl, rfl, Or.inr (Or.inr (Or.inr ⟨rfl, rfl, rfl⟩)), rfl⟩
-    · intro n x hx _ ⟨b, hb, hxb⟩
-      rcases b with ⟨b0, b1, b2⟩
-      dsimp only [iota_Z_B3, B3_DGA] at hxb
-      have hx0 : x = Z_DGA.zero := congrArg Prod.fst hxb
-      subst hx0
-      exact ⟨Z_DGA.zero, Or.inr rfl, rfl⟩
-  · rintro ⟨C, x, y, ⟨f, g, hx, hy, hf_deg, _, hg_deg, _, hhx_deg, hhx_d, hhy_deg, hhy_d⟩,
-      ⟨isoA⟩, ⟨isoB⟩⟩
-    have hhx0 : hx = C.zero := by
-      have h1 := isoA.invHom.map_deg (-1) hx hhx_deg
-      dsimp only [Z_DGA] at h1
-      have h2 : isoA.invHom.toFun hx = Z_DGA.zero := by
-        rcases h1 with h | h
-        · omega
-        · exact h
-      rw [← isoA.right_inv hx, h2]
-      exact dgaHom_map_zero isoA.toHom
-    have hhy0 : hy = C.zero := by
-      have h1 := isoB.invHom.map_deg (-1) hy hhy_deg
-      dsimp only [B3_DGA] at h1
-      have h2 : isoB.invHom.toFun hy = B3_DGA.zero := by
-        rcases h1 with ⟨h, _⟩ | ⟨h, _⟩ | ⟨h, _⟩ | ⟨h0, h1, h2⟩
-        · omega
-        · omega
-        · omega
-        · exact Prod.ext h0 (Prod.ext h1 h2)
-      rw [← isoB.right_inv hy, h2]
-      exact dgaHom_map_zero isoB.toHom
-    rw [hhx0, cat_d_zero] at hhx_d
-    rw [hhy0, cat_d_zero] at hhy_d
-    have hgf : C.comp g f = C.id x := cat_eq_of_sub_eq_zero C hhx_d
-    have hfg : C.comp f g = C.id y := cat_eq_of_sub_eq_zero C hhy_d
-    let b : B3_DGA.carrier := (0, 1, 0)
-    have hb_deg : B3_DGA.isDeg 1 b := Or.inr (Or.inl ⟨rfl, rfl, rfl⟩)
-    let b' : C.Hom y y := isoB.toHom.toFun b
-    have hb'_deg : C.isDeg 1 b' := isoB.toHom.map_deg 1 b hb_deg
-    let a' : C.Hom x x := C.comp g (C.comp b' f)
-    have ha'_deg : C.isDeg 1 a' := by
-      have h1 := C.isDeg_comp 1 0 b' f hb'_deg hf_deg
-      have h2 := C.isDeg_comp 0 (1 + 0) g (C.comp b' f) hg_deg h1
-      have heq : (0 : Int) + (1 + 0) = 1 := by omega
-      rw [heq] at h2; exact h2
-    have ha'0 : a' = C.zero := by
-      have h1 := isoA.invHom.map_deg 1 a' ha'_deg
-      dsimp only [Z_DGA] at h1
-      have h2 : isoA.invHom.toFun a' = Z_DGA.zero := by
-        rcases h1 with h | h
-        · omega
-        · exact h
-      rw [← isoA.right_inv a', h2]
-      exact dgaHom_map_zero isoA.toHom
-    have hb'0 : b' = C.zero := by
-      calc b' = C.comp (C.id y) (C.comp b' (C.id y)) := by rw [C.comp_id, C.id_comp]
-        _ = C.comp (C.comp f g) (C.comp b' (C.comp f g)) := by rw [hfg]
-        _ = C.comp f (C.comp (C.comp g (C.comp b' f)) g) := by
-              rw [C.comp_assoc, C.comp_assoc, C.comp_assoc]
-        _ = C.comp f (C.comp a' g) := rfl
-        _ = C.zero := by rw [ha'0, cat_zero_comp, cat_comp_zero]
-    have hb0 : b = B3_DGA.zero := by
-      calc b = isoB.invHom.toFun b' := (isoB.left_inv b).symm
-        _ = isoB.invHom.toFun C.zero := by rw [hb'0]
-        _ = B3_DGA.zero := dgaHom_map_zero isoB.invHom
-    have hcontra : (1 : Int) = 0 := congrArg (fun p => p.2.1) hb0
+    obtain ⟨⟨a1, a2⟩, ha'⟩ := a
+    apply Subtype.ext
+    simp only [bdeg, Prod.ext_iff, Prod.fst_zero, Prod.snd_zero] at hp hq
+    show ((a1, a2) : ℤ × ℤ) = 0
+    simp only [Prod.ext_iff, Prod.fst_zero, Prod.snd_zero]
     omega
 
-/-! ### Part 4: Cond3 A B ∧ ¬ Cond1 A B -/
+def xF : cat.Obj := ULift.up false
+def xT : cat.Obj := ULift.up true
 
-private def Zero_DGA : DGAlgebra where
-  carrier := PUnit
-  zero := PUnit.unit
-  one := PUnit.unit
-  add _ _ := PUnit.unit
-  neg _ := PUnit.unit
-  mul _ _ := PUnit.unit
-  d _ := PUnit.unit
-  eps _ := PUnit.unit
-  isDeg _ _ := True
-  add_assoc _ _ _ := rfl
-  add_comm _ _ := rfl
-  zero_add _ := rfl
-  add_neg _ := rfl
-  mul_assoc _ _ _ := rfl
-  one_mul _ := rfl
-  mul_one _ := rfl
-  left_distrib _ _ _ := rfl
-  right_distrib _ _ _ := rfl
-  d_add _ _ := rfl
-  d_d _ := rfl
-  d_mul _ _ := rfl
-  eps_add _ _ := rfl
-  eps_mul _ _ := rfl
-  eps_eps _ := rfl
-  eps_d _ := rfl
-  isDeg_zero _ := trivial
-  isDeg_one := trivial
-  isDeg_add _ _ _ _ _ := trivial
-  isDeg_neg _ _ _ := trivial
-  isDeg_mul _ _ _ _ _ _ := trivial
-  isDeg_d _ _ _ := trivial
-  isDeg_eps _ _ _ := by split <;> rfl
-  isDeg_disjoint _ _ _ _ _ _ := rfl
+def isoRefl (A : DGAlgebra) : DGAIso A A where
+  toHom := ⟨fun a => a, rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
+    fun _ _ h => h⟩
+  invHom := ⟨fun a => a, rfl, fun _ _ => rfl, fun _ _ => rfl, fun _ => rfl, fun _ => rfl,
+    fun _ _ h => h⟩
+  left_inv _ := rfl
+  right_inv _ := rfl
 
-private def Acyc_DGA : DGAlgebra where
-  carrier := Int × Int
-  zero := (0, 0)
-  one := (1, 0)
-  add a b := (a.1 + b.1, a.2 + b.2)
-  neg a := (-a.1, -a.2)
-  mul a b := (a.1 * b.1, a.1 * b.2 + a.2 * b.1)
-  d a := (a.2, 0)
-  eps a := (a.1, -a.2)
-  isDeg n a :=
-    (n = 0 ∧ a.2 = 0) ∨
-    (n = -1 ∧ a.1 = 0) ∨
-    (a.1 = 0 ∧ a.2 = 0)
-  add_assoc a b c := Prod.ext (Int.add_assoc _ _ _) (Int.add_assoc _ _ _)
-  add_comm a b := Prod.ext (Int.add_comm _ _) (Int.add_comm _ _)
-  zero_add a := Prod.ext (Int.zero_add _) (Int.zero_add _)
-  add_neg a := Prod.ext (by omega) (by omega)
-  mul_assoc a b c := by
-    rcases a with ⟨a0, a1⟩; rcases b with ⟨b0, b1⟩; rcases c with ⟨c0, c1⟩
-    refine Prod.ext ?_ ?_ <;> dsimp only <;> grind
-  one_mul a := by
-    rcases a with ⟨a0, a1⟩
-    refine Prod.ext ?_ ?_ <;> dsimp only <;> omega
-  mul_one a := by
-    rcases a with ⟨a0, a1⟩
-    refine Prod.ext ?_ ?_ <;> dsimp only <;> omega
-  left_distrib a b c := by
-    rcases a with ⟨a0, a1⟩; rcases b with ⟨b0, b1⟩; rcases c with ⟨c0, c1⟩
-    refine Prod.ext ?_ ?_ <;> dsimp only <;> grind
-  right_distrib a b c := by
-    rcases a with ⟨a0, a1⟩; rcases b with ⟨b0, b1⟩; rcases c with ⟨c0, c1⟩
-    refine Prod.ext ?_ ?_ <;> dsimp only <;> grind
-  d_add _ _ := rfl
-  d_d _ := rfl
-  d_mul a b := by
-    rcases a with ⟨a0, a1⟩; rcases b with ⟨b0, b1⟩
-    refine Prod.ext ?_ ?_ <;> dsimp only <;> grind
-  eps_add a b := Prod.ext rfl (by omega)
-  eps_mul a b := by
-    rcases a with ⟨a0, a1⟩; rcases b with ⟨b0, b1⟩
-    refine Prod.ext rfl (by grind)
-  eps_eps a := Prod.ext rfl (by omega)
-  eps_d a := Prod.ext (by omega) rfl
-  isDeg_zero _ := Or.inr (Or.inr ⟨rfl, rfl⟩)
-  isDeg_one := Or.inl ⟨rfl, rfl⟩
-  isDeg_add n a b ha hb := by
-    rcases a with ⟨a0, a1⟩; rcases b with ⟨b0, b1⟩
-    dsimp only at ha hb ⊢
-    rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    rcases hb with ⟨h, rfl⟩ | ⟨h, rfl⟩ | ⟨rfl, rfl⟩ <;> simp_all
-  isDeg_neg n a ha := by
-    rcases a with ⟨a0, a1⟩
-    dsimp only at ha ⊢
-    rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-  isDeg_mul p q a b ha hb := by
-    rcases a with ⟨a0, a1⟩; rcases b with ⟨b0, b1⟩
-    dsimp only at ha hb ⊢
-    rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    rcases hb with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-  isDeg_d n a ha := by
-    rcases a with ⟨a0, a1⟩
-    dsimp only at ha ⊢
-    rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-  isDeg_eps n a ha := by
-    rcases a with ⟨a0, a1⟩
-    dsimp only at ha ⊢
-    rcases ha with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-    · simp
-    · simp
-    · split <;> simp
-  isDeg_disjoint p q a hpq hp hq := by
-    rcases a with ⟨a0, a1⟩
-    dsimp only at hp hq ⊢
-    rcases hp with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;>
-    rcases hq with ⟨h, h2⟩ | ⟨h, h2⟩ | ⟨h1, h2⟩
-    · exact False.elim (hpq h.symm)
-    · exact Prod.ext h2 rfl
-    · exact Prod.ext h1 rfl
-    · exact Prod.ext rfl h2
-    · exact False.elim (hpq h.symm)
-    · exact Prod.ext rfl h2
-    · rfl
-    · rfl
-    · rfl
+theorem iso_FT : IsoInHo cat xF xT := by
+  refine ⟨cat.zero, cat.zero, cat.zero, ⟨(0, -1), fun h => by simp [xT] at h⟩,
+    cat.isDeg_zero 0, rfl, cat.isDeg_zero 0, rfl, cat.isDeg_zero _, ?_, ?_, ?_⟩
+  · apply Subtype.ext
+    show bmul 0 0 + -(if false = true then ((1, 0) : ℤ × ℤ) else 0) = bd 0
+    simp [bmul, bd]
+  · show bdeg (-1) ((0, -1) : ℤ × ℤ)
+    simp [bdeg]
+  · apply Subtype.ext
+    show bmul 0 0 + -(if true = true then ((1, 0) : ℤ × ℤ) else 0) = bd (0, -1)
+    simp [bmul, bd]
 
-private def TwoObjCat : DGCategory.{1, 0} where
-  Obj := ULift.{1} Bool
-  Hom x y := match x.down, y.down with
-    | true, true => Acyc_DGA.carrier
-    | _, _ => PUnit
-  zero {x y} := match x, y with
-    | ⟨true⟩, ⟨true⟩ => Acyc_DGA.zero
-    | ⟨false⟩, ⟨false⟩ => PUnit.unit
-    | ⟨false⟩, ⟨true⟩ => PUnit.unit
-    | ⟨true⟩, ⟨false⟩ => PUnit.unit
-  add {x y} := match x, y with
-    | ⟨true⟩, ⟨true⟩ => Acyc_DGA.add
-    | ⟨false⟩, ⟨false⟩ => fun _ _ => PUnit.unit
-    | ⟨false⟩, ⟨true⟩ => fun _ _ => PUnit.unit
-    | ⟨true⟩, ⟨false⟩ => fun _ _ => PUnit.unit
-  neg {x y} := match x, y with
-    | ⟨true⟩, ⟨true⟩ => Acyc_DGA.neg
-    | ⟨false⟩, ⟨false⟩ => fun _ => PUnit.unit
-    | ⟨false⟩, ⟨true⟩ => fun _ => PUnit.unit
-    | ⟨true⟩, ⟨false⟩ => fun _ => PUnit.unit
-  id x := match x with
-    | ⟨true⟩ => Acyc_DGA.one
-    | ⟨false⟩ => PUnit.unit
-  comp {x y z} := match x, y, z with
-    | ⟨true⟩, ⟨true⟩, ⟨true⟩ => Acyc_DGA.mul
-    | ⟨true⟩, ⟨false⟩, ⟨true⟩ => fun _ _ => Acyc_DGA.zero
-    | ⟨false⟩, ⟨false⟩, ⟨false⟩ => fun _ _ => PUnit.unit
-    | ⟨false⟩, ⟨false⟩, ⟨true⟩ => fun _ _ => PUnit.unit
-    | ⟨false⟩, ⟨true⟩, ⟨false⟩ => fun _ _ => PUnit.unit
-    | ⟨false⟩, ⟨true⟩, ⟨true⟩ => fun _ _ => PUnit.unit
-    | ⟨true⟩, ⟨false⟩, ⟨false⟩ => fun _ _ => PUnit.unit
-    | ⟨true⟩, ⟨true⟩, ⟨false⟩ => fun _ _ => PUnit.unit
-  d {x y} := match x, y with
-    | ⟨true⟩, ⟨true⟩ => Acyc_DGA.d
-    | ⟨false⟩, ⟨false⟩ => fun _ => PUnit.unit
-    | ⟨false⟩, ⟨true⟩ => fun _ => PUnit.unit
-    | ⟨true⟩, ⟨false⟩ => fun _ => PUnit.unit
-  eps {x y} := match x, y with
-    | ⟨true⟩, ⟨true⟩ => Acyc_DGA.eps
-    | ⟨false⟩, ⟨false⟩ => fun _ => PUnit.unit
-    | ⟨false⟩, ⟨true⟩ => fun _ => PUnit.unit
-    | ⟨true⟩, ⟨false⟩ => fun _ => PUnit.unit
-  isDeg {x y} n := match x, y with
-    | ⟨true⟩, ⟨true⟩ => Acyc_DGA.isDeg n
-    | ⟨false⟩, ⟨false⟩ => fun _ => True
-    | ⟨false⟩, ⟨true⟩ => fun _ => True
-    | ⟨true⟩, ⟨false⟩ => fun _ => True
-  add_assoc {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.add_assoc | intros; rfl
-  add_comm {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.add_comm | intros; rfl
-  zero_add {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.zero_add | intros; rfl
-  add_neg {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.add_neg | intros; rfl
-  comp_assoc {w x y z} := by
-    rcases w with ⟨_ | _⟩ <;> rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> rcases z with ⟨_ | _⟩
-    all_goals try (intros; rfl)
-    · intro h g f; dsimp only [Acyc_DGA]; refine Prod.ext (by omega) (by omega)
-    · intro h g f; dsimp only [Acyc_DGA]; refine Prod.ext (by omega) (by omega)
-    · intro h g f; exact Acyc_DGA.mul_assoc h g f
-  id_comp {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.one_mul | intros; rfl
-  comp_id {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.mul_one | intros; rfl
-  comp_add_left {x y z} := by
-    rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> rcases z with ⟨_ | _⟩
-    all_goals try (intros; rfl)
-    exact Acyc_DGA.right_distrib
-  comp_add_right {x y z} := by
-    rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> rcases z with ⟨_ | _⟩
-    all_goals try (intros; rfl)
-    exact Acyc_DGA.left_distrib
-  d_add {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.d_add | intros; rfl
-  d_d {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.d_d | intros; rfl
-  d_comp {x y z} := by
-    rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> rcases z with ⟨_ | _⟩
-    all_goals try (intros; rfl)
-    exact Acyc_DGA.d_mul
-  eps_add {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.eps_add | intros; rfl
-  eps_comp {x y z} := by
-    rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> rcases z with ⟨_ | _⟩
-    all_goals try (intros; rfl)
-    exact Acyc_DGA.eps_mul
-  eps_eps {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.eps_eps | intros; rfl
-  eps_d {x y} := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.eps_d | intros; rfl
-  isDeg_zero {x y} n := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.isDeg_zero n | trivial
-  isDeg_id x := by rcases x with ⟨_ | _⟩ <;> first | exact Acyc_DGA.isDeg_one | trivial
-  isDeg_add {x y} n := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.isDeg_add n | intros; trivial
-  isDeg_neg {x y} n := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.isDeg_neg n | intros; trivial
-  isDeg_comp {x y z} q p := by
-    rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> rcases z with ⟨_ | _⟩
-    all_goals try (intros; trivial)
-    · intro _ _ _ _; exact Acyc_DGA.isDeg_zero (q + p)
-    · exact Acyc_DGA.isDeg_mul q p
-  isDeg_d {x y} n := by rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩ <;> first | exact Acyc_DGA.isDeg_d n | intros; trivial
-  isDeg_eps {x y} n := by
-    rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩
-    · intro _ _; split <;> rfl
-    · intro _ _; split <;> rfl
-    · intro _ _; split <;> rfl
-    · exact Acyc_DGA.isDeg_eps n
-  isDeg_disjoint {x y} p q := by
-    rcases x with ⟨_ | _⟩ <;> rcases y with ⟨_ | _⟩
-    · intros; rfl
-    · intros; rfl
-    · intros; rfl
-    · exact Acyc_DGA.isDeg_disjoint p q
+theorem self_add_eq (A : DGAlgebra) (t : A.carrier) (h : A.add t t = t) : t = A.zero := by
+  have h2 : A.add (A.add t t) (A.neg t) = A.zero := by rw [h]; exact A.add_neg _
+  rw [A.add_assoc, A.add_neg, A.add_comm, A.zero_add] at h2
+  exact h2
 
-private lemma part4 : ∃ A B, Cond3 A B ∧ ¬ Cond1 A B := by
-  refine ⟨Zero_DGA, Acyc_DGA, ?_, ?_⟩
-  · refine ⟨TwoObjCat, ULift.up false, ULift.up true, ?_, ?_, ?_⟩
-    · refine ⟨PUnit.unit, PUnit.unit, PUnit.unit, (0, -1),
-        trivial, rfl, trivial, rfl, trivial, rfl, Or.inr (Or.inl ⟨rfl, rfl⟩), rfl⟩
-    · exact ⟨{
-        toHom :=
-          { toFun := id, map_one := rfl, map_add := fun _ _ => rfl,
-            map_mul := fun _ _ => rfl, map_d := fun _ => rfl, map_eps := fun _ => rfl,
-            map_deg := fun _ _ h => h }
-        invHom :=
-          { toFun := id, map_one := rfl, map_add := fun _ _ => rfl,
-            map_mul := fun _ _ => rfl, map_d := fun _ => rfl, map_eps := fun _ => rfl,
-            map_deg := fun _ _ h => h }
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }⟩
-    · exact ⟨{
-        toHom :=
-          { toFun := id, map_one := rfl, map_add := fun _ _ => rfl,
-            map_mul := fun _ _ => rfl, map_d := fun _ => rfl, map_eps := fun _ => rfl,
-            map_deg := fun _ _ h => h }
-        invHom :=
-          { toFun := id, map_one := rfl, map_add := fun _ _ => rfl,
-            map_mul := fun _ _ => rfl, map_d := fun _ => rfl, map_eps := fun _ => rfl,
-            map_deg := fun _ _ h => h }
-        left_inv := fun _ => rfl
-        right_inv := fun _ => rfl }⟩
-  · rintro ⟨f, _⟩
-    have h0 : f.toFun Zero_DGA.zero = Acyc_DGA.zero := dgaHom_map_zero f
-    have h1 : f.toFun Zero_DGA.one = Acyc_DGA.one := f.map_one
-    have hEq : Acyc_DGA.zero = Acyc_DGA.one := by
-      rw [← h0, ← h1]; rfl
-    have hcontra : (0 : Int) = 1 := congrArg Prod.fst hEq
-    omega
+theorem hom_zero {A B : DGAlgebra} (φ : DGAHom A B) : φ.toFun A.zero = B.zero := by
+  apply self_add_eq
+  rw [← φ.map_add, A.zero_add]
 
-/-! ### Part 5: Cond4 Z (M_2(Z)) ∧ ¬ Cond2 Z (M_2(Z)) -/
+theorem not_c1 : ¬ Cond1 (EndDGA cat xF) (EndDGA cat xT) := by
+  rintro ⟨φ, -⟩
+  have h1 := φ.map_one
+  have h0 := hom_zero φ
+  have e : (EndDGA cat xF).one = (EndDGA cat xF).zero := Subtype.ext (by
+    show (if false = true then ((1, 0) : ℤ × ℤ) else 0) = 0
+    simp)
+  rw [e, h0] at h1
+  have := congrArg (fun t : H true true => t.1.1) h1
+  change (0 : ℤ) = (if true = true then ((1, 0) : ℤ × ℤ) else 0).1 at this
+  simp at this
 
-private structure Mat2 where
-  a : Int
-  b : Int
-  c : Int
-  d : Int
+theorem part4 : ∃ A B, Cond3 A B ∧ ¬ Cond1 A B :=
+  ⟨EndDGA cat xF, EndDGA cat xT, ⟨cat, xF, xT, iso_FT, ⟨isoRefl _⟩, ⟨isoRefl _⟩⟩, not_c1⟩
 
-private lemma mat2_ext {m1 m2 : Mat2}
-    (ha : m1.a = m2.a) (hb : m1.b = m2.b) (hc : m1.c = m2.c) (hd : m1.d = m2.d) :
-    m1 = m2 := by
-  cases m1; cases m2; simp_all
+end OMA.X114w3P4
 
-private def Mat2.zero : Mat2 := ⟨0, 0, 0, 0⟩
-private def Mat2.one : Mat2 := ⟨1, 0, 0, 1⟩
-private def Mat2.add (x y : Mat2) : Mat2 := ⟨x.a + y.a, x.b + y.b, x.c + y.c, x.d + y.d⟩
-private def Mat2.neg (x : Mat2) : Mat2 := ⟨-x.a, -x.b, -x.c, -x.d⟩
-private def Mat2.mul (x y : Mat2) : Mat2 :=
-  ⟨x.a * y.a + x.b * y.c, x.a * y.b + x.b * y.d,
-   x.c * y.a + x.d * y.c, x.c * y.b + x.d * y.d⟩
 
-private def M2Z_DGA : DGAlgebra where
-  carrier := Mat2
-  zero := Mat2.zero
-  one := Mat2.one
-  add := Mat2.add
-  neg := Mat2.neg
-  mul := Mat2.mul
-  d _ := Mat2.zero
-  eps x := x
-  isDeg n x := n = 0 ∨ x = Mat2.zero
-  add_assoc x y z := mat2_ext (Int.add_assoc _ _ _) (Int.add_assoc _ _ _)
-    (Int.add_assoc _ _ _) (Int.add_assoc _ _ _)
-  add_comm x y := mat2_ext (Int.add_comm _ _) (Int.add_comm _ _)
-    (Int.add_comm _ _) (Int.add_comm _ _)
-  zero_add x := mat2_ext (Int.zero_add _) (Int.zero_add _) (Int.zero_add _) (Int.zero_add _)
-  add_neg x := by
-    cases x; apply mat2_ext <;> dsimp only [Mat2.add, Mat2.neg, Mat2.zero] <;> omega
-  mul_assoc x y z := by
-    cases x; cases y; cases z
-    apply mat2_ext <;> dsimp only [Mat2.mul] <;> grind
-  one_mul x := by
-    cases x; apply mat2_ext <;> dsimp only [Mat2.one, Mat2.mul] <;> omega
-  mul_one x := by
-    cases x; apply mat2_ext <;> dsimp only [Mat2.one, Mat2.mul] <;> omega
-  left_distrib x y z := by
-    cases x; cases y; cases z
-    apply mat2_ext <;> dsimp only [Mat2.mul, Mat2.add] <;> grind
-  right_distrib x y z := by
-    cases x; cases y; cases z
-    apply mat2_ext <;> dsimp only [Mat2.mul, Mat2.add] <;> grind
-  d_add _ _ := rfl
-  d_d _ := rfl
-  d_mul a b := by
-    cases a; cases b
-    apply mat2_ext <;> dsimp only [Mat2.zero, Mat2.add, Mat2.mul] <;> omega
-  eps_add _ _ := rfl
-  eps_mul _ _ := rfl
-  eps_eps _ := rfl
-  eps_d _ := rfl
-  isDeg_zero _ := Or.inr rfl
-  isDeg_one := Or.inl rfl
-  isDeg_add n x y hx hy := by
-    rcases hx with rfl | rfl
-    · exact Or.inl rfl
-    · rcases hy with rfl | rfl
-      · exact Or.inl rfl
-      · exact Or.inr rfl
-  isDeg_neg n x hx := by
-    rcases hx with rfl | rfl
-    · exact Or.inl rfl
-    · exact Or.inr rfl
-  isDeg_mul p q x y hx hy := by
-    rcases hx with rfl | rfl
-    · rcases hy with rfl | rfl
-      · exact Or.inl rfl
-      · right; cases x; apply mat2_ext <;> dsimp only [Mat2.mul, Mat2.zero] <;> omega
-    · right; cases y; apply mat2_ext <;> dsimp only [Mat2.mul, Mat2.zero] <;> omega
-  isDeg_d _ _ _ := Or.inr rfl
-  isDeg_eps n x hx := by
-    rcases hx with rfl | rfl
-    · rfl
-    · split <;> rfl
-  isDeg_disjoint p q x hpq hp hq := by
-    rcases hp with rfl | rfl
-    · rcases hq with hq0 | rfl
-      · exact False.elim (hpq hq0.symm)
-      · rfl
-    · rfl
+namespace OMA.X114w3P5
+open OMA.S_mo_269869
 
-private lemma not_cond2_Z_M2Z : ¬ Cond2 Z_DGA M2Z_DGA := by
-  rintro ⟨C, u, v, hu, hv⟩
-  let e12 : Mat2 := ⟨0, 1, 0, 0⟩
-  let e21 : Mat2 := ⟨0, 0, 1, 0⟩
-  rcases hv.1 0 e12 (Or.inl rfl) rfl with ⟨c1, b1, hc1_deg, hc1_d, _, hsub1⟩
-  rcases hv.1 0 e21 (Or.inl rfl) rfl with ⟨c2, b2, hc2_deg, hc2_d, _, hsub2⟩
-  dsimp only [DGAlgebra.sub, M2Z_DGA] at hsub1 hsub2
-  have hv1 : v.toFun c1 = e12 := by
-    apply mat2_ext
-    · have := congrArg Mat2.a hsub1; dsimp only [Mat2.add, Mat2.neg, Mat2.zero, e12] at this ⊢; omega
-    · have := congrArg Mat2.b hsub1; dsimp only [Mat2.add, Mat2.neg, Mat2.zero, e12] at this ⊢; omega
-    · have := congrArg Mat2.c hsub1; dsimp only [Mat2.add, Mat2.neg, Mat2.zero, e12] at this ⊢; omega
-    · have := congrArg Mat2.d hsub1; dsimp only [Mat2.add, Mat2.neg, Mat2.zero, e12] at this ⊢; omega
-  have hv2 : v.toFun c2 = e21 := by
-    apply mat2_ext
-    · have := congrArg Mat2.a hsub2; dsimp only [Mat2.add, Mat2.neg, Mat2.zero, e21] at this ⊢; omega
-    · have := congrArg Mat2.b hsub2; dsimp only [Mat2.add, Mat2.neg, Mat2.zero, e21] at this ⊢; omega
-    · have := congrArg Mat2.c hsub2; dsimp only [Mat2.add, Mat2.neg, Mat2.zero, e21] at this ⊢; omega
-    · have := congrArg Mat2.d hsub2; dsimp only [Mat2.add, Mat2.neg, Mat2.zero, e21] at this ⊢; omega
-  let w := C.add (C.mul c1 c2) (C.neg (C.mul c2 c1))
-  have hw_deg : C.isDeg 0 w :=
-    C.isDeg_add 0 _ _ (C.isDeg_mul 0 0 c1 c2 hc1_deg hc2_deg)
-      (C.isDeg_neg 0 _ (C.isDeg_mul 0 0 c2 c1 hc2_deg hc1_deg))
-  have hcz : ∀ a : C.carrier, C.mul a C.zero = C.zero := fun a => by
-    have h : C.mul a C.zero = C.add (C.mul a C.zero) (C.mul a C.zero) := by
-      have := C.left_distrib a C.zero C.zero; rw [C.zero_add] at this; exact this
-    have h2 : C.add (C.mul a C.zero) (C.neg (C.mul a C.zero)) =
-        C.add (C.add (C.mul a C.zero) (C.mul a C.zero)) (C.neg (C.mul a C.zero)) := by rw [← h]
-    rw [C.add_neg, C.add_assoc, C.add_neg, dga_add_zero] at h2
-    exact h2.symm
-  have hzc : ∀ a : C.carrier, C.mul C.zero a = C.zero := fun a => by
-    have h : C.mul C.zero a = C.add (C.mul C.zero a) (C.mul C.zero a) := by
-      have := C.right_distrib C.zero C.zero a; rw [C.zero_add] at this; exact this
-    have h2 : C.add (C.mul C.zero a) (C.neg (C.mul C.zero a)) =
-        C.add (C.add (C.mul C.zero a) (C.mul C.zero a)) (C.neg (C.mul C.zero a)) := by rw [← h]
-    rw [C.add_neg, C.add_assoc, C.add_neg, dga_add_zero] at h2
-    exact h2.symm
-  have hdneg : ∀ a : C.carrier, C.d (C.neg a) = C.neg (C.d a) := fun a => by
-    have h : C.add (C.d a) (C.d (C.neg a)) = C.zero := by
-      rw [← C.d_add, C.add_neg, dga_d_zero]
-    have h2 : C.add (C.neg (C.d a)) (C.add (C.d a) (C.d (C.neg a))) = C.neg (C.d a) := by
-      rw [h, dga_add_zero]
-    rw [← C.add_assoc, dga_neg_add, C.zero_add] at h2
-    exact h2
-  have hw_d : C.d w = C.zero := by
-    dsimp only [w]
-    rw [C.d_add, C.d_mul, hc1_d, hc2_d, hzc, hcz, C.zero_add,
-        hdneg, C.d_mul, hc2_d, hc1_d, hzc, hcz, C.zero_add, C.zero_add, dga_neg_zero]
-  have huw : u.toFun w = Z_DGA.zero := by
-    dsimp only [w]
-    rw [u.map_add, u.map_mul, dgaHom_map_neg, u.map_mul]
-    dsimp only [Z_DGA]
-    have hcomm : Int.mul (u.toFun c2) (u.toFun c1) = Int.mul (u.toFun c1) (u.toFun c2) :=
-      Int.mul_comm _ _
-    rw [hcomm]
-    exact Z_DGA.add_neg (Int.mul (u.toFun c1) (u.toFun c2))
-  rcases hu.2 0 w hw_deg hw_d ⟨Z_DGA.zero, Or.inr rfl, huw⟩ with ⟨a, _, hwa⟩
-  have hvw : v.toFun w = Mat2.zero := by
-    rw [hwa, v.map_d]; rfl
-  have hvw2 : v.toFun w = Mat2.add (Mat2.mul e12 e21) (Mat2.neg (Mat2.mul e21 e12)) := by
-    dsimp only [w]
-    rw [v.map_add, v.map_mul, dgaHom_map_neg, v.map_mul, hv1, hv2]; rfl
-  rw [hvw] at hvw2
-  have hcontra : (0 : Int) = 1 := congrArg Mat2.a hvw2
-  omega
+theorem q_mod_add_zero {A : DGAlgebra} (M : DGMod A) (x : M.carrier) :
+    M.add x M.zero = x := by
+  rw [M.add_comm, M.zero_add]
 
-/-! ### Morita equivalence functor DGModCat Z_DGA -> DGModCat M2Z_DGA -/
 
-private lemma dgmod_add_zero {A : DGAlgebra} (M : DGMod A) (x : M.carrier) :
-    M.add x M.zero = x := by rw [M.add_comm, M.zero_add]
-
-private lemma dgmod_neg_add {A : DGAlgebra} (M : DGMod A) (x : M.carrier) :
-    M.add (M.neg x) x = M.zero := by rw [M.add_comm, M.add_neg]
-
-private lemma dgmod_zero_smul {A : DGAlgebra} (M : DGMod A) (x : M.carrier) :
-    M.smul A.zero x = M.zero := by
-  have h : M.smul A.zero x = M.add (M.smul A.zero x) (M.smul A.zero x) := by
-    have := M.add_smul A.zero A.zero x; rw [A.zero_add] at this; exact this
-  have h2 : M.add (M.smul A.zero x) (M.neg (M.smul A.zero x)) =
-      M.add (M.add (M.smul A.zero x) (M.smul A.zero x)) (M.neg (M.smul A.zero x)) := by rw [← h]
-  rw [M.add_neg, M.add_assoc, M.add_neg, dgmod_add_zero] at h2
+theorem q_modHom_map_zero {A : DGAlgebra} {M N : DGMod A}
+    (f : DGModHom A M N) (n : Int) : f.comp n M.zero = N.zero := by
+  have h : f.comp n M.zero = N.add (f.comp n M.zero) (f.comp n M.zero) := by
+    have := f.map_add n M.zero M.zero
+    rw [M.zero_add] at this
+    exact this
+  have h2 : N.add (f.comp n M.zero) (N.neg (f.comp n M.zero)) =
+      N.add (N.add (f.comp n M.zero) (f.comp n M.zero)) (N.neg (f.comp n M.zero)) := by
+    rw [← h]
+  rw [N.add_neg, N.add_assoc, N.add_neg, q_mod_add_zero] at h2
   exact h2.symm
 
-private lemma dgmod_smul_zero {A : DGAlgebra} (M : DGMod A) (a : A.carrier) :
-    M.smul a M.zero = M.zero := by
-  have h : M.smul a M.zero = M.add (M.smul a M.zero) (M.smul a M.zero) := by
-    have := M.smul_add a M.zero M.zero; rw [M.zero_add] at this; exact this
-  have h2 : M.add (M.smul a M.zero) (M.neg (M.smul a M.zero)) =
-      M.add (M.add (M.smul a M.zero) (M.smul a M.zero)) (M.neg (M.smul a M.zero)) := by rw [← h]
-  rw [M.add_neg, M.add_assoc, M.add_neg, dgmod_add_zero] at h2
-  exact h2.symm
 
-private lemma dgmod_add_four {A : DGAlgebra} (M : DGMod A) (a b c d : M.carrier) :
-    M.add (M.add a b) (M.add c d) = M.add (M.add a c) (M.add b d) := by
-  rw [M.add_assoc a b (M.add c d), ← M.add_assoc b c d, M.add_comm b c,
-      M.add_assoc c b d, ← M.add_assoc a c (M.add b d)]
-
-private lemma dgmod_d_zero {A : DGAlgebra} (M : DGMod A) : M.d M.zero = M.zero := by
-  have h : M.d M.zero = M.add (M.d M.zero) (M.d M.zero) := by
-    have := M.d_add M.zero M.zero; rw [M.zero_add] at this; exact this
-  have h2 : M.add (M.d M.zero) (M.neg (M.d M.zero)) =
-      M.add (M.add (M.d M.zero) (M.d M.zero)) (M.neg (M.d M.zero)) := by rw [← h]
-  rw [M.add_neg, M.add_assoc, M.add_neg, dgmod_add_zero] at h2
-  exact h2.symm
-
-private lemma dgmod_hom_ext {A : DGAlgebra} {M N : DGMod A} {f g : DGModHom A M N}
-    (h : ∀ n x, f.comp n x = g.comp n x) : f = g := by
-  cases f; cases g
-  have hc : _ := funext (fun n => funext (fun x => h n x))
-  subst hc
-  rfl
-
-private def matA (m : M2Z_DGA.carrier) : Z_DGA.carrier := m.a
-private def matB (m : M2Z_DGA.carrier) : Z_DGA.carrier := m.b
-private def matC (m : M2Z_DGA.carrier) : Z_DGA.carrier := m.c
-private def matD (m : M2Z_DGA.carrier) : Z_DGA.carrier := m.d
-
-private def e11 : M2Z_DGA.carrier := Mat2.mk 1 0 0 0
-private def e12 : M2Z_DGA.carrier := Mat2.mk 0 1 0 0
-private def e21 : M2Z_DGA.carrier := Mat2.mk 0 0 1 0
-private def e22 : M2Z_DGA.carrier := Mat2.mk 0 0 0 1
-private def diagMat (a : Z_DGA.carrier) : M2Z_DGA.carrier := Mat2.mk a 0 0 0
-
-private lemma m2z_ite_eps (n : Int) (m : M2Z_DGA.carrier) :
-    (if n % 2 = 0 then m else M2Z_DGA.eps m) = m := by
-  by_cases h : n % 2 = 0
-  · simp [h]
-  · simp [h]; rfl
-
-private lemma z_ite_eps (n : Int) (a : Z_DGA.carrier) :
-    (if n % 2 = 0 then a else Z_DGA.eps a) = a := by
-  by_cases h : n % 2 = 0
-  · simp [h]
-  · simp [h]; rfl
-
-private def moritaObj (M : DGMod Z_DGA) : DGMod M2Z_DGA where
-  carrier := M.carrier × M.carrier
-  zero := (M.zero, M.zero)
-  add x y := (M.add x.1 y.1, M.add x.2 y.2)
-  neg x := (M.neg x.1, M.neg x.2)
-  d x := (M.d x.1, M.d x.2)
-  eps x := (M.eps x.1, M.eps x.2)
-  isDeg n x := M.isDeg n x.1 ∧ M.isDeg n x.2
-  smul m x := (M.add (M.smul (matA m) x.1) (M.smul (matB m) x.2),
-               M.add (M.smul (matC m) x.1) (M.smul (matD m) x.2))
-  add_assoc x y z := Prod.ext (M.add_assoc _ _ _) (M.add_assoc _ _ _)
-  add_comm x y := Prod.ext (M.add_comm _ _) (M.add_comm _ _)
-  zero_add x := Prod.ext (M.zero_add _) (M.zero_add _)
-  add_neg x := Prod.ext (M.add_neg _) (M.add_neg _)
-  smul_assoc m1 m2 x := by
-    have ha : matA (M2Z_DGA.mul m1 m2) = Z_DGA.add (Z_DGA.mul (matA m1) (matA m2)) (Z_DGA.mul (matB m1) (matC m2)) := rfl
-    have hb : matB (M2Z_DGA.mul m1 m2) = Z_DGA.add (Z_DGA.mul (matA m1) (matB m2)) (Z_DGA.mul (matB m1) (matD m2)) := rfl
-    have hc : matC (M2Z_DGA.mul m1 m2) = Z_DGA.add (Z_DGA.mul (matC m1) (matA m2)) (Z_DGA.mul (matD m1) (matC m2)) := rfl
-    have hd : matD (M2Z_DGA.mul m1 m2) = Z_DGA.add (Z_DGA.mul (matC m1) (matB m2)) (Z_DGA.mul (matD m1) (matD m2)) := rfl
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · rw [ha, hb, M.add_smul, M.add_smul, M.smul_add, M.smul_add,
-          M.smul_assoc, M.smul_assoc, M.smul_assoc, M.smul_assoc, dgmod_add_four]
-    · rw [hc, hd, M.add_smul, M.add_smul, M.smul_add, M.smul_add,
-          M.smul_assoc, M.smul_assoc, M.smul_assoc, M.smul_assoc, dgmod_add_four]
-  one_smul x := by
-    have ha : matA M2Z_DGA.one = Z_DGA.one := rfl
-    have hb : matB M2Z_DGA.one = Z_DGA.zero := rfl
-    have hc : matC M2Z_DGA.one = Z_DGA.zero := rfl
-    have hd : matD M2Z_DGA.one = Z_DGA.one := rfl
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · rw [ha, hb, M.one_smul, dgmod_zero_smul, dgmod_add_zero]
-    · rw [hc, hd, dgmod_zero_smul, M.one_smul, M.zero_add]
-  smul_add m x y := by
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · rw [M.smul_add, M.smul_add, dgmod_add_four]
-    · rw [M.smul_add, M.smul_add, dgmod_add_four]
-  add_smul m1 m2 x := by
-    have ha : matA (M2Z_DGA.add m1 m2) = Z_DGA.add (matA m1) (matA m2) := rfl
-    have hb : matB (M2Z_DGA.add m1 m2) = Z_DGA.add (matB m1) (matB m2) := rfl
-    have hc : matC (M2Z_DGA.add m1 m2) = Z_DGA.add (matC m1) (matC m2) := rfl
-    have hd : matD (M2Z_DGA.add m1 m2) = Z_DGA.add (matD m1) (matD m2) := rfl
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · rw [ha, hb, M.add_smul, M.add_smul, dgmod_add_four]
-    · rw [hc, hd, M.add_smul, M.add_smul, dgmod_add_four]
-  d_add x y := Prod.ext (M.d_add _ _) (M.d_add _ _)
-  d_d x := Prod.ext (M.d_d _) (M.d_d _)
-  d_smul m x := by
-    have hda : matA (M2Z_DGA.d m) = Z_DGA.zero := rfl
-    have hdb : matB (M2Z_DGA.d m) = Z_DGA.zero := rfl
-    have hdc : matC (M2Z_DGA.d m) = Z_DGA.zero := rfl
-    have hdd : matD (M2Z_DGA.d m) = Z_DGA.zero := rfl
-    have hea : matA (M2Z_DGA.eps m) = matA m := rfl
-    have heb : matB (M2Z_DGA.eps m) = matB m := rfl
-    have hec : matC (M2Z_DGA.eps m) = matC m := rfl
-    have hed : matD (M2Z_DGA.eps m) = matD m := rfl
-    have hzda : Z_DGA.d (matA m) = Z_DGA.zero := rfl
-    have hzdb : Z_DGA.d (matB m) = Z_DGA.zero := rfl
-    have hzdc : Z_DGA.d (matC m) = Z_DGA.zero := rfl
-    have hzdd : Z_DGA.d (matD m) = Z_DGA.zero := rfl
-    have hzea : Z_DGA.eps (matA m) = matA m := rfl
-    have hzeb : Z_DGA.eps (matB m) = matB m := rfl
-    have hzec : Z_DGA.eps (matC m) = matC m := rfl
-    have hzed : Z_DGA.eps (matD m) = matD m := rfl
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · rw [hda, hdb, hea, heb, M.d_add, M.d_smul, M.d_smul, hzda, hzdb, hzea, hzeb,
-          dgmod_zero_smul, dgmod_zero_smul, M.zero_add, M.zero_add, M.zero_add, M.zero_add]
-    · rw [hdc, hdd, hec, hed, M.d_add, M.d_smul, M.d_smul, hzdc, hzdd, hzec, hzed,
-          dgmod_zero_smul, dgmod_zero_smul, M.zero_add, M.zero_add, M.zero_add, M.zero_add]
-  eps_add x y := Prod.ext (M.eps_add _ _) (M.eps_add _ _)
-  eps_smul m x := by
-    have hea : matA (M2Z_DGA.eps m) = Z_DGA.eps (matA m) := rfl
-    have heb : matB (M2Z_DGA.eps m) = Z_DGA.eps (matB m) := rfl
-    have hec : matC (M2Z_DGA.eps m) = Z_DGA.eps (matC m) := rfl
-    have hed : matD (M2Z_DGA.eps m) = Z_DGA.eps (matD m) := rfl
-    refine Prod.ext ?_ ?_ <;> dsimp only
-    · rw [hea, heb, M.eps_add, M.eps_smul, M.eps_smul]
-    · rw [hec, hed, M.eps_add, M.eps_smul, M.eps_smul]
-  eps_eps x := Prod.ext (M.eps_eps _) (M.eps_eps _)
-  eps_d x := Prod.ext (M.eps_d _) (M.eps_d _)
-  isDeg_zero n := ⟨M.isDeg_zero n, M.isDeg_zero n⟩
-  isDeg_add n x y hx hy := ⟨M.isDeg_add n _ _ hx.1 hy.1, M.isDeg_add n _ _ hx.2 hy.2⟩
-  isDeg_neg n x hx := ⟨M.isDeg_neg n _ hx.1, M.isDeg_neg n _ hx.2⟩
-  isDeg_smul p q m x hm hx := by
-    rcases hm with rfl | hmz
-    · have h0 : (0 : Int) + q = q := Int.zero_add q
-      rw [h0]
-      refine ⟨M.isDeg_add q _ _ ?_ ?_, M.isDeg_add q _ _ ?_ ?_⟩
-      · have := M.isDeg_smul 0 q (matA m) x.1 (Or.inl rfl) hx.1; rwa [h0] at this
-      · have := M.isDeg_smul 0 q (matB m) x.2 (Or.inl rfl) hx.2; rwa [h0] at this
-      · have := M.isDeg_smul 0 q (matC m) x.1 (Or.inl rfl) hx.1; rwa [h0] at this
-      · have := M.isDeg_smul 0 q (matD m) x.2 (Or.inl rfl) hx.2; rwa [h0] at this
-    · have hmz' : m = M2Z_DGA.zero := hmz
-      rw [hmz']
-      have ha : matA M2Z_DGA.zero = Z_DGA.zero := rfl
-      have hb : matB M2Z_DGA.zero = Z_DGA.zero := rfl
-      have hc : matC M2Z_DGA.zero = Z_DGA.zero := rfl
-      have hd : matD M2Z_DGA.zero = Z_DGA.zero := rfl
-      refine ⟨?_, ?_⟩
-      · dsimp only; rw [ha, hb, dgmod_zero_smul, dgmod_zero_smul, M.zero_add]; exact M.isDeg_zero _
-      · dsimp only; rw [hc, hd, dgmod_zero_smul, dgmod_zero_smul, M.zero_add]; exact M.isDeg_zero _
-  isDeg_d n x hx := ⟨M.isDeg_d n _ hx.1, M.isDeg_d n _ hx.2⟩
-  isDeg_eps n x hx := by
-    by_cases hn : n % 2 = 0
-    · simp only [hn, ite_true]
-      have h1 := M.isDeg_eps n x.1 hx.1
-      have h2 := M.isDeg_eps n x.2 hx.2
-      simp only [hn, ite_true] at h1 h2
-      exact Prod.ext h1 h2
-    · simp only [hn, ite_false]
-      have h1 := M.isDeg_eps n x.1 hx.1
-      have h2 := M.isDeg_eps n x.2 hx.2
-      simp only [hn, ite_false] at h1 h2
-      exact Prod.ext h1 h2
-  isDeg_disjoint p q x hpq hp hq :=
-    Prod.ext (M.isDeg_disjoint p q _ hpq hp.1 hq.1) (M.isDeg_disjoint p q _ hpq hp.2 hq.2)
-
-private def mkPair {M : DGMod Z_DGA} (x1 x2 : M.carrier) : (moritaObj M).carrier := (x1, x2)
-
-private def moritaMap {M N : DGMod Z_DGA} (f : DGModHom Z_DGA M N) :
-    DGModHom M2Z_DGA (moritaObj M) (moritaObj N) where
-  comp n x := (f.comp n x.1, f.comp n x.2)
-  map_add n x y := Prod.ext (f.map_add n _ _) (f.map_add n _ _)
-  map_deg n k x hx := ⟨f.map_deg n k _ hx.1, f.map_deg n k _ hx.2⟩
-  map_smul n m x := by
-    rw [m2z_ite_eps]
-    have hsm : ∀ (a : Z_DGA.carrier) (z : M.carrier), f.comp n (M.smul a z) = N.smul a (f.comp n z) := by
-      intro a z
-      rw [f.map_smul, z_ite_eps]
-    refine Prod.ext ?_ ?_ <;> dsimp only [moritaObj]
-    · rw [f.map_add, hsm, hsm]
-    · rw [f.map_add, hsm, hsm]
-  finite_support := by
-    rcases f.finite_support with ⟨lo, hi, hf⟩
-    exact ⟨lo, hi, fun n hn x => Prod.ext (hf n hn x.1) (hf n hn x.2)⟩
-
-private lemma modSum_moritaObj (M : DGMod Z_DGA) (lo : Int) (len : Nat)
-    (F1 F2 : Int → M.carrier) :
-    modSum (moritaObj M) lo len (fun k => (F1 k, F2 k)) =
-      (modSum M lo len F1, modSum M lo len F2) := by
+theorem q_modSum_zero {A : DGAlgebra} (M : DGMod A) (lo : Int) (len : Nat)
+    (F : Int → M.carrier) (hF : ∀ k, lo ≤ k → k < lo + (len : Int) → F k = M.zero) :
+    modSum M lo len F = M.zero := by
   induction len with
   | zero => rfl
   | succ n ih =>
     simp only [modSum]
-    rw [ih]
-    rfl
+    rw [ih (fun k h1 h2 => hF k h1 (by omega)),
+        hF (lo + (n : Int)) (by omega) (by omega), M.zero_add]
 
-private lemma modSum_eq_of_supp_z {A : DGAlgebra} (M : DGMod A)
+
+theorem q_modSum_split {A : DGAlgebra} (M : DGMod A) (lo : Int) (a b : Nat)
+    (F : Int → M.carrier) :
+    modSum M lo (a + b) F = M.add (modSum M lo a F) (modSum M (lo + (a : Int)) b F) := by
+  induction b with
+  | zero => simp only [Nat.add_zero, modSum]; rw [q_mod_add_zero]
+  | succ n ih =>
+    rw [Nat.add_succ]
+    simp only [modSum]
+    rw [ih, M.add_assoc]
+    have h : lo + (a : Int) + (n : Int) = lo + ((a + n : Nat) : Int) := by omega
+    rw [h]
+
+
+theorem q_modSum_eq_of_support {A : DGAlgebra} (M : DGMod A)
     (lo1 lo2 : Int) (len1 len2 : Nat) (F : Int → M.carrier)
     (h1 : ∀ k, (k < lo1 ∨ lo1 + (len1 : Int) ≤ k) → F k = M.zero)
     (h2 : ∀ k, (k < lo2 ∨ lo2 + (len2 : Int) ≤ k) → F k = M.zero) :
     modSum M lo1 len1 F = modSum M lo2 len2 F := by
-  have hzero : ∀ (l : Int) (n : Nat),
-      (∀ k, l ≤ k → k < l + (n : Int) → F k = M.zero) → modSum M l n F = M.zero := by
-    intro l n hF
-    induction n with
-    | zero => rfl
-    | succ m ih =>
-      simp only [modSum]
-      rw [ih (fun k h1 h2 => hF k h1 (by omega)),
-          hF (l + (m : Int)) (by omega) (by omega), M.zero_add]
-  have hsplit : ∀ (l : Int) (a b : Nat),
-      modSum M l (a + b) F = M.add (modSum M l a F) (modSum M (l + (a : Int)) b F) := by
-    intro l a b
-    induction b with
-    | zero => simp only [Nat.add_zero, modSum]; rw [dgmod_add_zero]
-    | succ m ih =>
-      rw [Nat.add_succ]; simp only [modSum]; rw [ih, M.add_assoc]
-      have heq : l + (a : Int) + (m : Int) = l + ((a + m : Nat) : Int) := by omega
-      rw [heq]
   let lo := min lo1 lo2
   let hi := max (lo1 + (len1 : Int)) (lo2 + (len2 : Int))
   have step : ∀ (l : Int) (n : Nat),
@@ -1702,502 +932,116 @@ private lemma modSum_eq_of_supp_z {A : DGAlgebra} (M : DGMod A)
       modSum M l n F = modSum M lo (hi - lo).toNat F := by
     intro l n hlo hhi hsupp
     have hpre : (l - lo).toNat + n + (hi - (l + (n : Int))).toNat = (hi - lo).toNat := by omega
-    rw [← hpre, hsplit, hsplit]
-    have hz1 := hzero lo (l - lo).toNat (fun k _ hk => hsupp k (Or.inl (by omega)))
-    have hz2 := hzero (lo + ((l - lo).toNat + n : Nat)) (hi - (l + (n : Int))).toNat
-      (fun k hk _ => hsupp k (Or.inr (by omega)))
+    rw [← hpre, q_modSum_split, q_modSum_split]
+    have hz1 : modSum M lo (l - lo).toNat F = M.zero :=
+      q_modSum_zero M lo _ F (fun k _ hk => hsupp k (Or.inl (by omega)))
+    have hz2 : modSum M (lo + ((l - lo).toNat + n : Nat)) (hi - (l + (n : Int))).toNat F = M.zero :=
+      q_modSum_zero M _ _ F (fun k hk _ => hsupp k (Or.inr (by omega)))
     have hl : lo + ((l - lo).toNat : Int) = l := by omega
-    rw [hz1, M.zero_add, hl, hz2, dgmod_add_zero]
+    rw [hz1, M.zero_add, hl, hz2, q_mod_add_zero]
   rw [step lo1 len1 (Int.min_le_left _ _) (Int.le_max_left _ _) h1,
       step lo2 len2 (Int.min_le_right _ _) (Int.le_max_right _ _) h2]
 
-private lemma moritaMap_comp {M N P : DGMod Z_DGA}
-    (g : DGModHom Z_DGA N P) (f : DGModHom Z_DGA M N) :
-    moritaMap (DGModHom.compMod g f) = DGModHom.compMod (moritaMap g) (moritaMap f) := by
-  apply dgmod_hom_ext; intro n x
-  change ((DGModHom.compMod g f).comp n x.1, (DGModHom.compMod g f).comp n x.2) =
-      (DGModHom.compMod (moritaMap g) (moritaMap f)).comp n x
+
+theorem q_compMod_eq_sum {A : DGAlgebra} {M N P : DGMod A}
+    (g : DGModHom A N P) (f : DGModHom A M N) (n : Int) (x : M.carrier)
+    (lo hi : Int) (hsupp : ∀ p, (p < lo ∨ hi < p) → ∀ y, f.comp p y = N.zero) :
+    (DGModHom.compMod g f).comp n x =
+      modSum P lo (hi - lo + 1).toNat (fun p => g.comp (n - p) (f.comp p x)) := by
   dsimp only [DGModHom.compMod]
-  have hrhs : (fun p => (moritaMap g).comp (n - p) ((moritaMap f).comp p x)) =
-      (fun p => (g.comp (n - p) (f.comp p x.1), g.comp (n - p) (f.comp p x.2))) := rfl
-  rw [hrhs, modSum_moritaObj]
-  have hf1 := Classical.choose_spec (Classical.choose_spec f.finite_support)
-  have hf2 := Classical.choose_spec (Classical.choose_spec (moritaMap f).finite_support)
-  have hmap0 : ∀ (m : Int), g.comp m N.zero = P.zero := fun m => by
-    have h : g.comp m N.zero = P.add (g.comp m N.zero) (g.comp m N.zero) := by
-      have := g.map_add m N.zero N.zero; rw [N.zero_add] at this; exact this
-    have h2 : P.add (g.comp m N.zero) (P.neg (g.comp m N.zero)) =
-        P.add (P.add (g.comp m N.zero) (g.comp m N.zero)) (P.neg (g.comp m N.zero)) := by rw [← h]
-    rw [P.add_neg, P.add_assoc, P.add_neg, dgmod_add_zero] at h2
-    exact h2.symm
-  refine Prod.ext ?_ ?_
-  · apply modSum_eq_of_supp_z
-    · intro k hk
-      have hlt : k < Classical.choose f.finite_support ∨
-          Classical.choose (Classical.choose_spec f.finite_support) < k := by omega
-      rw [hf1 k hlt x.1, hmap0]
-    · intro k hk
-      have hlt : k < Classical.choose (moritaMap f).finite_support ∨
-          Classical.choose (Classical.choose_spec (moritaMap f).finite_support) < k := by omega
-      have := congrArg Prod.fst (hf2 k hlt x)
-      dsimp only [moritaMap, moritaObj] at this
-      rw [this, hmap0]
-  · apply modSum_eq_of_supp_z
-    · intro k hk
-      have hlt : k < Classical.choose f.finite_support ∨
-          Classical.choose (Classical.choose_spec f.finite_support) < k := by omega
-      rw [hf1 k hlt x.2, hmap0]
-    · intro k hk
-      have hlt : k < Classical.choose (moritaMap f).finite_support ∨
-          Classical.choose (Classical.choose_spec (moritaMap f).finite_support) < k := by omega
-      have := congrArg Prod.snd (hf2 k hlt x)
-      dsimp only [moritaMap, moritaObj] at this
-      rw [this, hmap0]
+  have hf := Classical.choose_spec (Classical.choose_spec f.finite_support)
+  apply q_modSum_eq_of_support
+  · intro p hp
+    have hlt : p < Classical.choose f.finite_support ∨
+        Classical.choose (Classical.choose_spec f.finite_support) < p := by omega
+    rw [hf p hlt x, q_modHom_map_zero]
+  · intro p hp
+    have hlt : p < lo ∨ hi < p := by omega
+    rw [hsupp p hlt x, q_modHom_map_zero]
 
-private noncomputable def moritaFunctor : DGFunctor (DGModCat Z_DGA) (DGModCat M2Z_DGA) where
-  obj := moritaObj
-  map := moritaMap
-  map_id M := by
-    apply dgmod_hom_ext; intro n x
-    rcases x with ⟨x1, x2⟩
-    dsimp only [moritaMap, DGModCat, DGModHom.idMod, moritaObj]
-    by_cases hn : n = 0 <;> simp [hn]
-  map_comp {M N P} g f := moritaMap_comp g f
-  map_add _ _ := by
-    apply dgmod_hom_ext; intro n x; rfl
-  map_d f := by
-    apply dgmod_hom_ext; intro n x
-    dsimp only [moritaMap, DGModCat, DGModHom.dMod, moritaObj]
-    by_cases hn : (n - 1) % 2 = 0 <;> simp [hn]
-  map_eps f := by
-    apply dgmod_hom_ext; intro n x
-    dsimp only [moritaMap, DGModCat, DGModHom.epsMod, moritaObj]
-    by_cases hn : n % 2 = 0 <;> simp [hn]
-  map_deg n f hf k hk x := Prod.ext (hf k hk x.1) (hf k hk x.2)
 
-private def moritaInvMap {M N : DGMod Z_DGA}
-    (g : DGModHom M2Z_DGA (moritaObj M) (moritaObj N)) : DGModHom Z_DGA M N where
-  comp n x := (g.comp n (mkPair x M.zero)).1
-  map_add n x y := by
-    have h := congrArg Prod.fst (g.map_add n (mkPair x M.zero) (mkPair y M.zero))
-    dsimp only [moritaObj, mkPair] at h ⊢
-    rw [M.zero_add] at h
-    exact h
-  map_deg n k x hx :=
-    (g.map_deg n k (mkPair x M.zero) ⟨hx, M.isDeg_zero k⟩).1
-  map_smul n a x := by
-    have h := congrArg Prod.fst (g.map_smul n (diagMat a) (mkPair x M.zero))
-    rw [m2z_ite_eps] at h
-    rw [z_ite_eps]
-    have ha : matA (diagMat a) = a := rfl
-    have hb : matB (diagMat a) = Z_DGA.zero := rfl
-    have hc : matC (diagMat a) = Z_DGA.zero := rfl
-    have hd : matD (diagMat a) = Z_DGA.zero := rfl
-    dsimp only [moritaObj, mkPair] at h ⊢
-    rw [ha, hb, hc, hd, dgmod_zero_smul, dgmod_add_zero, dgmod_zero_smul, dgmod_zero_smul,
-        M.zero_add, dgmod_add_zero] at h
-    exact h
-  finite_support := by
-    rcases g.finite_support with ⟨lo, hi, hg⟩
-    exact ⟨lo, hi, fun n hn x => congrArg Prod.fst (hg n hn (mkPair x M.zero))⟩
+section Grp
+variable {A : DGAlgebra}
 
-private lemma moritaMap_inv {M N : DGMod Z_DGA}
-    (g : DGModHom M2Z_DGA (moritaObj M) (moritaObj N)) :
-    moritaMap (moritaInvMap g) = g := by
-  apply dgmod_hom_ext; intro n x
-  rcases x with ⟨x1, x2⟩
-  have hsplit : mkPair x1 x2 = (moritaObj M).add (mkPair x1 M.zero) (mkPair M.zero x2) :=
-    Prod.ext (dgmod_add_zero M x1).symm (M.zero_add x2).symm
-  have h1 : g.comp n (mkPair x1 M.zero) = mkPair (g.comp n (mkPair x1 M.zero)).1 N.zero := by
-    have h := g.map_smul n e11 (mkPair x1 M.zero)
-    rw [m2z_ite_eps] at h
-    have ha : matA e11 = Z_DGA.one := rfl
-    have hb : matB e11 = Z_DGA.zero := rfl
-    have hc : matC e11 = Z_DGA.zero := rfl
-    have hd : matD e11 = Z_DGA.zero := rfl
-    dsimp only [moritaObj, mkPair] at h ⊢
-    rw [ha, hb, hc, hd, M.one_smul, dgmod_zero_smul, dgmod_add_zero, dgmod_zero_smul,
-        dgmod_zero_smul, M.zero_add, N.one_smul, dgmod_zero_smul, dgmod_add_zero, N.zero_add] at h
-    exact h
-  have h2 : g.comp n (mkPair M.zero x2) = mkPair N.zero (g.comp n (mkPair x2 M.zero)).1 := by
-    have h := g.map_smul n e21 (mkPair x2 M.zero)
-    rw [m2z_ite_eps] at h
-    have ha : matA e21 = Z_DGA.zero := rfl
-    have hb : matB e21 = Z_DGA.zero := rfl
-    have hc : matC e21 = Z_DGA.one := rfl
-    have hd : matD e21 = Z_DGA.zero := rfl
-    dsimp only [moritaObj, mkPair] at h ⊢
-    rw [ha, hb, hc, hd, dgmod_zero_smul, dgmod_zero_smul, M.zero_add, M.one_smul,
-        dgmod_zero_smul, dgmod_add_zero, N.zero_add, N.one_smul, dgmod_zero_smul, dgmod_add_zero] at h
-    exact h
-  have h3 : g.comp n (mkPair x1 x2) =
-      (moritaObj N).add (mkPair (g.comp n (mkPair x1 M.zero)).1 N.zero)
-        (mkPair N.zero (g.comp n (mkPair x2 M.zero)).1) := by
-    rw [hsplit, g.map_add, h1, h2]; rfl
-  change (moritaMap (moritaInvMap g)).comp n (mkPair x1 x2) = g.comp n (mkPair x1 x2)
-  rw [h3]
-  dsimp only [moritaMap, moritaInvMap, moritaObj, mkPair]
-  exact Prod.ext (dgmod_add_zero N _).symm (N.zero_add _).symm
+instance mAdd (M : DGMod A) : Add M.carrier := ⟨M.add⟩
+instance mZero (M : DGMod A) : Zero M.carrier := ⟨M.zero⟩
+instance mNeg (M : DGMod A) : Neg M.carrier := ⟨M.neg⟩
+instance mSub (M : DGMod A) : Sub M.carrier := ⟨fun a b => M.add a (M.neg b)⟩
 
-private def cornerMod (P : DGMod M2Z_DGA) : DGMod Z_DGA where
-  carrier := { x : P.carrier // P.smul e11 x = x }
-  zero := ⟨P.zero, dgmod_smul_zero P e11⟩
-  add x y := ⟨P.add x.val y.val, by rw [P.smul_add, x.property, y.property]⟩
-  neg x := ⟨P.neg x.val, by
-    have h : P.add (P.smul e11 x.val) (P.smul e11 (P.neg x.val)) = P.zero := by
-      rw [← P.smul_add, P.add_neg, dgmod_smul_zero]
-    rw [x.property] at h
-    have h2 : P.add (P.neg x.val) (P.add x.val (P.smul e11 (P.neg x.val))) = P.neg x.val := by
-      rw [h, dgmod_add_zero]
-    rw [← P.add_assoc, dgmod_neg_add, P.zero_add] at h2
-    exact h2⟩
-  d x := ⟨P.d x.val, by
-    have h := P.d_smul e11 x.val
-    have hd0 : M2Z_DGA.d e11 = M2Z_DGA.zero := rfl
-    have he0 : M2Z_DGA.eps e11 = e11 := rfl
-    rw [hd0, he0, dgmod_zero_smul, P.zero_add, x.property] at h
-    exact h.symm⟩
-  eps x := ⟨P.eps x.val, by
-    have h := P.eps_smul e11 x.val
-    have he0 : M2Z_DGA.eps e11 = e11 := rfl
-    rw [he0, x.property] at h
-    exact h.symm⟩
-  isDeg n x := P.isDeg n x.val
-  smul a x := ⟨P.smul (diagMat a) x.val, by
-    rw [← P.smul_assoc]
-    have hmul : M2Z_DGA.mul e11 (diagMat a) = diagMat a := by
-      apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.mul, e11, diagMat] <;> omega
-    rw [hmul]⟩
-  add_assoc x y z := Subtype.ext (P.add_assoc _ _ _)
-  add_comm x y := Subtype.ext (P.add_comm _ _)
-  zero_add x := Subtype.ext (P.zero_add _)
-  add_neg x := Subtype.ext (P.add_neg _)
-  smul_assoc a b x := by
-    apply Subtype.ext; dsimp only
-    rw [← P.smul_assoc]
-    have hmul : M2Z_DGA.mul (diagMat a) (diagMat b) = diagMat (Z_DGA.mul a b) := by
-      apply mat2_ext
-      · dsimp only [M2Z_DGA, Z_DGA, Mat2.mul, diagMat]; exact Int.add_zero _
-      · dsimp only [M2Z_DGA, Z_DGA, Mat2.mul, diagMat]; omega
-      · dsimp only [M2Z_DGA, Z_DGA, Mat2.mul, diagMat]; omega
-      · dsimp only [M2Z_DGA, Z_DGA, Mat2.mul, diagMat]; omega
-    rw [hmul]
-  one_smul x := Subtype.ext x.property
-  smul_add a x y := Subtype.ext (P.smul_add _ _ _)
-  add_smul a b x := by
-    apply Subtype.ext; dsimp only
-    have hadd : M2Z_DGA.add (diagMat a) (diagMat b) = diagMat (Z_DGA.add a b) := rfl
-    rw [← hadd, P.add_smul]
-  d_add x y := Subtype.ext (P.d_add _ _)
-  d_d x := Subtype.ext (P.d_d _)
-  d_smul a x := by
-    apply Subtype.ext; dsimp only
-    have h := P.d_smul (diagMat a) x.val
-    have hd0 : M2Z_DGA.d (diagMat a) = M2Z_DGA.zero := rfl
-    have he0 : M2Z_DGA.eps (diagMat a) = diagMat a := rfl
-    have hzd : diagMat (Z_DGA.d a) = M2Z_DGA.zero := rfl
-    have hze : diagMat (Z_DGA.eps a) = diagMat a := rfl
-    rw [hd0, he0, dgmod_zero_smul, P.zero_add] at h
-    rw [hzd, hze, dgmod_zero_smul, P.zero_add]
-    exact h
-  eps_add x y := Subtype.ext (P.eps_add _ _)
-  eps_smul a x := Subtype.ext (P.eps_smul (diagMat a) x.val)
-  eps_eps x := Subtype.ext (P.eps_eps _)
-  eps_d x := Subtype.ext (P.eps_d _)
-  isDeg_zero n := P.isDeg_zero n
-  isDeg_add n x y hx hy := P.isDeg_add n _ _ hx hy
-  isDeg_neg n x hx := P.isDeg_neg n _ hx
-  isDeg_smul p q a x ha hx := by
-    rcases ha with rfl | rfl
-    · exact P.isDeg_smul 0 q (diagMat a) x.val (Or.inl rfl) hx
-    · exact P.isDeg_smul p q M2Z_DGA.zero x.val (Or.inr rfl) hx
-  isDeg_d n x hx := P.isDeg_d n _ hx
-  isDeg_eps n x hx := by
-    apply Subtype.ext
-    have h := P.isDeg_eps n x.val hx
-    by_cases hn : n % 2 = 0
-    · simp only [hn, ite_true] at h ⊢; exact h
-    · simp only [hn, ite_false] at h ⊢; exact h
-  isDeg_disjoint p q x hpq hp hq := Subtype.ext (P.isDeg_disjoint p q x.val hpq hp hq)
+instance mACG (M : DGMod A) : AddCommGroup M.carrier where
+  add_assoc := M.add_assoc
+  zero_add := M.zero_add
+  add_zero a := by
+    show M.add a M.zero = a
+    rw [M.add_comm, M.zero_add]
+  add_comm := M.add_comm
+  neg_add_cancel a := by
+    show M.add (M.neg a) a = M.zero
+    rw [M.add_comm, M.add_neg]
+  nsmul := nsmulRec
+  zsmul := zsmulRec
+  nsmul_zero _ := rfl
+  nsmul_succ _ _ := rfl
+  zsmul_zero' _ := rfl
+  zsmul_succ' _ _ := rfl
+  zsmul_neg' _ _ := rfl
+  sub_eq_add_neg _ _ := rfl
 
-private def moritaIsoFwd (P : DGMod M2Z_DGA) :
-    DGModHom M2Z_DGA (moritaObj (cornerMod P)) P where
-  comp n x := if n = 0 then P.add x.1.val (P.smul e21 x.2.val) else P.zero
-  map_add n x y := by
-    by_cases hn : n = 0
-    · simp only [hn, ite_true]
-      dsimp only [moritaObj, cornerMod]
-      rw [P.smul_add, dgmod_add_four]
-    · simp only [hn, ite_false]
-      exact (P.zero_add P.zero).symm
-  map_deg n k x hx := by
-    by_cases hn : n = 0
-    · subst hn; simp only [ite_true, Int.add_zero]
-      have h2 := P.isDeg_smul 0 k e21 x.2.val (Or.inl rfl) hx.2
-      rw [Int.zero_add] at h2
-      exact P.isDeg_add k _ _ hx.1 h2
-    · simp only [hn, ite_false]
-      exact P.isDeg_zero (k + n)
-  map_smul n m x := by
-    rw [m2z_ite_eps]
-    by_cases hn : n = 0
-    · simp only [hn, ite_true]
-      dsimp only [moritaObj, cornerMod]
-      rw [P.smul_add, P.smul_add, ← P.smul_assoc, ← P.smul_assoc, ← P.smul_assoc]
-      have h1 : P.smul m x.1.val = P.smul (M2Z_DGA.mul m e11) x.1.val := by
-        rw [P.smul_assoc, x.1.property]
-      have hm1 : M2Z_DGA.add (diagMat (matA m)) (M2Z_DGA.mul e21 (diagMat (matC m))) =
-          M2Z_DGA.mul m e11 := by
-        apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.add, Mat2.mul, e11, e21, diagMat, matA, matC] <;> omega
-      have hm2 : M2Z_DGA.add (diagMat (matB m)) (M2Z_DGA.mul e21 (diagMat (matD m))) =
-          M2Z_DGA.mul m e21 := by
-        apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.add, Mat2.mul, e21, diagMat, matB, matD] <;> omega
-      rw [dgmod_add_four, ← P.add_smul, ← P.add_smul, hm1, hm2, ← h1]
-    · simp only [hn, ite_false]
-      exact (dgmod_smul_zero P m).symm
-  finite_support := ⟨0, 0, fun n hn _ => by
-    have h : n ≠ 0 := by omega
-    exact if_neg h⟩
+theorem self_zero {G : Type} [AddCommGroup G] (t : G) (h : t = t + t) : t = 0 := by
+  calc t = (t + t) - t := by abel
+    _ = t - t := by rw [← h]
+    _ = 0 := sub_self _
 
-private lemma e11_mul_e11 : M2Z_DGA.mul e11 e11 = e11 := rfl
-private lemma e11_mul_e12 : M2Z_DGA.mul e11 e12 = e12 := rfl
+theorem msmul_zero (M : DGMod A) (a : A.carrier) : M.smul a 0 = 0 :=
+  (AddMonoidHom.mk' (M.smul a) (M.smul_add a)).map_zero
+theorem msmul_neg (M : DGMod A) (a : A.carrier) (x : M.carrier) : M.smul a (-x) = -M.smul a x :=
+  (AddMonoidHom.mk' (M.smul a) (M.smul_add a)).map_neg x
+theorem msmul_addr (M : DGMod A) (a : A.carrier) (x y : M.carrier) :
+    M.smul a (x + y) = M.smul a x + M.smul a y := M.smul_add a x y
+theorem md_add (M : DGMod A) (x y : M.carrier) : M.d (x + y) = M.d x + M.d y := M.d_add x y
+theorem meps_add (M : DGMod A) (x y : M.carrier) : M.eps (x + y) = M.eps x + M.eps y :=
+  M.eps_add x y
+theorem md_zero (M : DGMod A) : M.d 0 = 0 := (AddMonoidHom.mk' M.d M.d_add).map_zero
+theorem md_neg (M : DGMod A) (x : M.carrier) : M.d (-x) = -M.d x :=
+  (AddMonoidHom.mk' M.d M.d_add).map_neg x
+theorem mzero_smul (M : DGMod A) (x : M.carrier) : M.smul A.zero x = 0 := by
+  apply self_zero
+  have := M.add_smul A.zero A.zero x
+  rw [A.zero_add] at this
+  exact this
+theorem hmap_add {M N : DGMod A} (f : DGModHom A M N) (n : Int) (x y : M.carrier) :
+    f.comp n (x + y) = f.comp n x + f.comp n y := f.map_add n x y
+theorem hmap_zero {M N : DGMod A} (f : DGModHom A M N) (n : Int) : f.comp n 0 = 0 :=
+  (AddMonoidHom.mk' (f.comp n) (f.map_add n)).map_zero
 
-private def cornerPair (P : DGMod M2Z_DGA) (y : P.carrier) : (moritaObj (cornerMod P)).carrier :=
-  (⟨P.smul e11 y, by rw [← P.smul_assoc, e11_mul_e11]⟩,
-   ⟨P.smul e12 y, by rw [← P.smul_assoc, e11_mul_e12]⟩)
+theorem hext {M N : DGMod A} {f g : DGModHom A M N} (h : ∀ n x, f.comp n x = g.comp n x) :
+    f = g := by
+  rcases f with ⟨c1, _, _, _, _⟩
+  rcases g with ⟨c2, _, _, _, _⟩
+  have : c1 = c2 := funext fun n => funext fun x => h n x
+  subst this
+  rfl
 
-private def moritaIsoBwd (P : DGMod M2Z_DGA) :
-    DGModHom M2Z_DGA P (moritaObj (cornerMod P)) where
-  comp n y := if n = 0 then cornerPair P y else (moritaObj (cornerMod P)).zero
-  map_add n x y := by
-    by_cases hn : n = 0
-    · rw [if_pos hn, if_pos hn, if_pos hn]
-      refine Prod.ext (Subtype.ext (P.smul_add e11 x y)) (Subtype.ext (P.smul_add e12 x y))
-    · rw [if_neg hn, if_neg hn, if_neg hn]
-      exact ((moritaObj (cornerMod P)).zero_add _).symm
-  map_deg n k y hy := by
-    by_cases hn : n = 0
-    · subst hn; rw [if_pos rfl, Int.add_zero]
-      have h1 := P.isDeg_smul 0 k e11 y (Or.inl rfl) hy
-      have h2 := P.isDeg_smul 0 k e12 y (Or.inl rfl) hy
-      rw [Int.zero_add] at h1 h2
-      exact ⟨h1, h2⟩
-    · rw [if_neg hn]
-      exact (moritaObj (cornerMod P)).isDeg_zero (k + n)
-  map_smul n m y := by
-    rw [m2z_ite_eps]
-    by_cases hn : n = 0
-    · rw [if_pos hn, if_pos hn]
-      refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;> dsimp only [moritaObj, cornerMod, cornerPair]
-      · rw [← P.smul_assoc, ← P.smul_assoc, ← P.smul_assoc, ← P.add_smul]
-        have hm : M2Z_DGA.mul e11 m = M2Z_DGA.add (M2Z_DGA.mul (diagMat (matA m)) e11)
-            (M2Z_DGA.mul (diagMat (matB m)) e12) := by
-          apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.mul, Mat2.add, e11, e12, diagMat, matA, matB] <;> omega
-        rw [hm]
-      · rw [← P.smul_assoc, ← P.smul_assoc, ← P.smul_assoc, ← P.add_smul]
-        have hm : M2Z_DGA.mul e12 m = M2Z_DGA.add (M2Z_DGA.mul (diagMat (matC m)) e11)
-            (M2Z_DGA.mul (diagMat (matD m)) e12) := by
-          apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.mul, Mat2.add, e11, e12, diagMat, matC, matD] <;> omega
-        rw [hm]
-    · rw [if_neg hn, if_neg hn]
-      exact (dgmod_smul_zero (moritaObj (cornerMod P)) m).symm
-  finite_support := ⟨0, 0, fun n hn _ => by
-    have h : n ≠ 0 := by omega
-    exact if_neg h⟩
+end Grp
 
-private lemma moritaFunctor_qequiv : IsQuasiEquiv moritaFunctor := by
-  refine ⟨?_, ?_, ?_⟩
-  · intro (M : DGMod Z_DGA) (N : DGMod Z_DGA) n (g : DGModHom M2Z_DGA (moritaObj M) (moritaObj N)) hg hdg
-    refine ⟨moritaInvMap g, DGModHom.zeroMod, ?_, ?_, (DGModCat M2Z_DGA).isDeg_zero (n - 1), ?_⟩
-    · intro k hk x
-      exact congrArg Prod.fst (hg k hk (mkPair x M.zero))
-    · apply dgmod_hom_ext; intro k x
-      have h := congrArg Prod.fst (congrArg (fun f => f.comp k (mkPair x M.zero)) hdg)
-      dsimp only [DGModCat, DGModHom.dMod, DGModHom.zeroMod, moritaFunctor, moritaObj, moritaInvMap, mkPair] at h ⊢
-      have hd0 : M.d M.zero = M.zero := dgmod_d_zero M
-      rw [hd0] at h
-      by_cases hk : (k - 1) % 2 = 0
-      · simp only [hk, ite_true] at h ⊢; exact h
-      · simp only [hk, ite_false] at h ⊢; exact h
-    · dsimp only [moritaFunctor]
-      exact (congrArg (fun z => (DGModCat M2Z_DGA).add z ((DGModCat M2Z_DGA).neg g)) (moritaMap_inv g)).trans
-        (((DGModCat M2Z_DGA).add_neg g).trans (cat_d_zero (DGModCat M2Z_DGA)).symm)
-  · intro (M : DGMod Z_DGA) (N : DGMod Z_DGA) n (f : DGModHom Z_DGA M N) hf hdf
-      ⟨(h : DGModHom M2Z_DGA (moritaObj M) (moritaObj N)), hh, hfh⟩
-    refine ⟨moritaInvMap h, ?_, ?_⟩
-    · intro k hk x
-      exact congrArg Prod.fst (hh k hk (mkPair x M.zero))
-    · apply dgmod_hom_ext; intro k x
-      have h1 := congrArg Prod.fst (congrArg (fun q => q.comp k (mkPair x M.zero)) hfh)
-      dsimp only [moritaFunctor, moritaMap, DGModCat, DGModHom.dMod, moritaObj, moritaInvMap, mkPair] at h1 ⊢
-      have hd0 : M.d M.zero = M.zero := dgmod_d_zero M
-      rw [hd0] at h1
-      by_cases hk : (k - 1) % 2 = 0
-      · simp only [hk, ite_true] at h1 ⊢; exact h1
-      · simp only [hk, ite_false] at h1 ⊢; exact h1
-  · intro (P : DGMod M2Z_DGA)
-    refine ⟨cornerMod P, moritaIsoFwd P, moritaIsoBwd P, DGModHom.zeroMod, DGModHom.zeroMod,
-      ?_, ?_, ?_, ?_, (DGModCat M2Z_DGA).isDeg_zero (-1), ?_,
-      (DGModCat M2Z_DGA).isDeg_zero (-1), ?_⟩
-    · intro k hk x; dsimp only [moritaIsoFwd]; rw [if_neg hk]
-    · apply dgmod_hom_ext; intro k (x : (moritaObj (cornerMod P)).carrier)
-      change (DGModHom.dMod (moritaIsoFwd P)).comp k x = P.zero
-      dsimp only [DGModHom.dMod]
-      by_cases hk : k - 1 = 0
-      · have hkp : (k - 1) % 2 = 0 := by omega
-        rw [if_pos hkp]
-        have h1 : (moritaIsoFwd P).comp (k - 1) x = P.add x.1.val (P.smul e21 x.2.val) := if_pos hk
-        have h2 : (moritaIsoFwd P).comp (k - 1) ((moritaObj (cornerMod P)).d x) =
-            P.add (P.d x.1.val) (P.smul e21 (P.d x.2.val)) := if_pos hk
-        rw [h1, h2, P.d_add, P.d_smul]
-        have hd0 : M2Z_DGA.d e21 = M2Z_DGA.zero := rfl
-        have he0 : M2Z_DGA.eps e21 = e21 := rfl
-        rw [hd0, he0, dgmod_zero_smul, P.zero_add, P.add_neg]
-      · have h1 : (moritaIsoFwd P).comp (k - 1) x = P.zero := if_neg hk
-        have h2 : (moritaIsoFwd P).comp (k - 1) ((moritaObj (cornerMod P)).d x) = P.zero := if_neg hk
-        rw [h1, h2, dgmod_d_zero]
-        have hnz : P.neg P.zero = P.zero := by
-          have := P.add_neg P.zero; rw [P.zero_add] at this; exact this
-        by_cases hpar : (k - 1) % 2 = 0
-        · rw [if_pos hpar, hnz, P.zero_add]
-        · rw [if_neg hpar, hnz, hnz, P.zero_add]
-    · intro k hk x; exact if_neg hk
-    · apply dgmod_hom_ext; intro k y
-      change (DGModHom.dMod (moritaIsoBwd P)).comp k y = (moritaObj (cornerMod P)).zero
-      dsimp only [DGModHom.dMod]
-      by_cases hk : k - 1 = 0
-      · have hkp : (k - 1) % 2 = 0 := by omega
-        rw [if_pos hkp]
-        have h1 : (moritaIsoBwd P).comp (k - 1) y = cornerPair P y := if_pos hk
-        have h2 : (moritaIsoBwd P).comp (k - 1) (P.d y) = cornerPair P (P.d y) := if_pos hk
-        rw [h1, h2]
-        refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_) <;> dsimp only [moritaObj, cornerMod, cornerPair]
-        · have hd := P.d_smul e11 y
-          have hd0 : M2Z_DGA.d e11 = M2Z_DGA.zero := rfl
-          have he0 : M2Z_DGA.eps e11 = e11 := rfl
-          rw [hd0, he0, dgmod_zero_smul, P.zero_add] at hd
-          rw [hd, P.add_neg]
-        · have hd := P.d_smul e12 y
-          have hd0 : M2Z_DGA.d e12 = M2Z_DGA.zero := rfl
-          have he0 : M2Z_DGA.eps e12 = e12 := rfl
-          rw [hd0, he0, dgmod_zero_smul, P.zero_add] at hd
-          rw [hd, P.add_neg]
-      · have h1 : (moritaIsoBwd P).comp (k - 1) y = (moritaObj (cornerMod P)).zero := if_neg hk
-        have h2 : (moritaIsoBwd P).comp (k - 1) (P.d y) = (moritaObj (cornerMod P)).zero := if_neg hk
-        rw [h1, h2, dgmod_d_zero]
-        have hnz : (moritaObj (cornerMod P)).neg (moritaObj (cornerMod P)).zero =
-            (moritaObj (cornerMod P)).zero := by
-          have := (moritaObj (cornerMod P)).add_neg (moritaObj (cornerMod P)).zero
-          rw [(moritaObj (cornerMod P)).zero_add] at this
-          exact this
-        by_cases hpar : (k - 1) % 2 = 0
-        · rw [if_pos hpar, hnz, (moritaObj (cornerMod P)).zero_add]
-        · rw [if_neg hpar, hnz, hnz, (moritaObj (cornerMod P)).zero_add]
-    · have hcomp : (DGModCat M2Z_DGA).comp (moritaIsoBwd P) (moritaIsoFwd P) =
-          (DGModCat M2Z_DGA).id (moritaObj (cornerMod P)) := by
-        apply dgmod_hom_ext; intro n x
-        dsimp only [DGModCat, DGModHom.compMod, DGModHom.idMod]
-        have hf := Classical.choose_spec (Classical.choose_spec (moritaIsoFwd P).finite_support)
-        have hbwd_zero : ∀ m, (moritaIsoBwd P).comp m P.zero = (moritaObj (cornerMod P)).zero := by
-          intro m
-          by_cases hm : m = 0
-          · subst hm
-            exact Prod.ext (Subtype.ext (dgmod_smul_zero P e11)) (Subtype.ext (dgmod_smul_zero P e12))
-          · exact if_neg hm
-        have hfwd_neg : ∀ k, k ≠ 0 → (moritaIsoFwd P).comp k x = P.zero :=
-          fun k hk => if_neg hk
-        have hsum : modSum (moritaObj (cornerMod P))
-            (Classical.choose (moritaIsoFwd P).finite_support)
-            (Classical.choose (Classical.choose_spec (moritaIsoFwd P).finite_support) -
-              Classical.choose (moritaIsoFwd P).finite_support + 1).toNat
-            (fun p => (moritaIsoBwd P).comp (n - p) ((moritaIsoFwd P).comp p x)) =
-            modSum (moritaObj (cornerMod P)) 0 1
-              (fun p => (moritaIsoBwd P).comp (n - p) ((moritaIsoFwd P).comp p x)) := by
-          apply modSum_eq_of_supp_z
-          · intro k hk
-            have hlt : k < Classical.choose (moritaIsoFwd P).finite_support ∨
-                Classical.choose (Classical.choose_spec (moritaIsoFwd P).finite_support) < k := by omega
-            rw [hf k hlt x, hbwd_zero]
-          · intro k hk
-            have hk0 : k ≠ 0 := by omega
-            rw [hfwd_neg k hk0, hbwd_zero]
-        rw [hsum]
-        simp only [modSum, Int.ofNat_zero, Int.add_zero, Int.sub_zero,
-          (moritaObj (cornerMod P)).zero_add]
-        by_cases hn : n = 0
-        · subst hn
-          rw [if_pos rfl]
-          refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
-          · change P.smul e11 (P.add x.1.val (P.smul e21 x.2.val)) = x.1.val
-            rw [P.smul_add, x.1.property, ← P.smul_assoc]
-            have hm : M2Z_DGA.mul e11 e21 = M2Z_DGA.zero := by
-              apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.mul, e11, e21, Mat2.zero] <;> omega
-            rw [hm, dgmod_zero_smul, dgmod_add_zero]
-          · change P.smul e12 (P.add x.1.val (P.smul e21 x.2.val)) = x.2.val
-            rw [P.smul_add, ← P.smul_assoc]
-            have h1 : P.smul e12 x.1.val = P.zero := by
-              rw [← x.1.property, ← P.smul_assoc]
-              have hm : M2Z_DGA.mul e12 e11 = M2Z_DGA.zero := by
-                apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.mul, e12, e11, Mat2.zero] <;> omega
-              rw [hm, dgmod_zero_smul]
-            have hm2 : M2Z_DGA.mul e12 e21 = e11 := by
-              apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.mul, e12, e21, e11] <;> omega
-            rw [h1, P.zero_add, hm2, x.2.property]
-        · have h1 : (moritaIsoBwd P).comp n ((moritaIsoFwd P).comp 0 x) = (moritaObj (cornerMod P)).zero :=
-            if_neg hn
-          exact h1.trans (if_neg hn).symm
-      dsimp only [moritaFunctor]
-      exact (congrArg (fun z => (DGModCat M2Z_DGA).add z ((DGModCat M2Z_DGA).neg ((DGModCat M2Z_DGA).id (moritaObj (cornerMod P))))) hcomp).trans
-        (((DGModCat M2Z_DGA).add_neg ((DGModCat M2Z_DGA).id (moritaObj (cornerMod P)))).trans
-          (cat_d_zero (DGModCat M2Z_DGA)).symm)
-    · have hcomp : (DGModCat M2Z_DGA).comp (moritaIsoFwd P) (moritaIsoBwd P) =
-          (DGModCat M2Z_DGA).id P := by
-        apply dgmod_hom_ext; intro n y
-        dsimp only [DGModCat, DGModHom.compMod, DGModHom.idMod]
-        have hf := Classical.choose_spec (Classical.choose_spec (moritaIsoBwd P).finite_support)
-        have hbwd_neg : ∀ k, k ≠ 0 → (moritaIsoBwd P).comp k y = (moritaObj (cornerMod P)).zero :=
-          fun k hk => if_neg hk
-        have hsum : modSum P
-            (Classical.choose (moritaIsoBwd P).finite_support)
-            (Classical.choose (Classical.choose_spec (moritaIsoBwd P).finite_support) -
-              Classical.choose (moritaIsoBwd P).finite_support + 1).toNat
-            (fun p => (moritaIsoFwd P).comp (n - p) ((moritaIsoBwd P).comp p y)) =
-            modSum P 0 1
-              (fun p => (moritaIsoFwd P).comp (n - p) ((moritaIsoBwd P).comp p y)) := by
-          apply modSum_eq_of_supp_z
-          · intro k hk
-            have hlt : k < Classical.choose (moritaIsoBwd P).finite_support ∨
-                Classical.choose (Classical.choose_spec (moritaIsoBwd P).finite_support) < k := by omega
-            rw [hf k hlt y]
-            dsimp only [moritaIsoFwd, moritaObj, cornerMod]
-            by_cases hnk : n - k = 0
-            · rw [if_pos hnk, dgmod_smul_zero, P.zero_add]
-            · rw [if_neg hnk]
-          · intro k hk
-            have hk0 : k ≠ 0 := by omega
-            rw [hbwd_neg k hk0]
-            dsimp only [moritaIsoFwd, moritaObj, cornerMod]
-            by_cases hnk : n - k = 0
-            · rw [if_pos hnk, dgmod_smul_zero, P.zero_add]
-            · rw [if_neg hnk]
-        rw [hsum]
-        simp only [modSum, Int.ofNat_zero, Int.add_zero, Int.sub_zero, P.zero_add]
-        by_cases hn : n = 0
-        · subst hn
-          have h1 : (moritaIsoFwd P).comp 0 ((moritaIsoBwd P).comp 0 y) =
-              P.add (P.smul e11 y) (P.smul e21 (P.smul e12 y)) := rfl
-          rw [h1, if_pos rfl, ← P.smul_assoc, ← P.add_smul]
-          have hm : M2Z_DGA.add e11 (M2Z_DGA.mul e21 e12) = M2Z_DGA.one := by
-            apply mat2_ext <;> dsimp only [M2Z_DGA, Mat2.add, Mat2.mul, Mat2.one, e11, e21, e12] <;> omega
-          rw [hm, P.one_smul]
-        · have h1 : (moritaIsoFwd P).comp n ((moritaIsoBwd P).comp 0 y) = P.zero := if_neg hn
-          rw [h1, if_neg hn]
-      dsimp only [moritaFunctor]
-      exact (congrArg (fun z => (DGModCat M2Z_DGA).add z ((DGModCat M2Z_DGA).neg ((DGModCat M2Z_DGA).id P))) hcomp).trans
-        (((DGModCat M2Z_DGA).add_neg ((DGModCat M2Z_DGA).id P)).trans
-          (cat_d_zero (DGModCat M2Z_DGA)).symm)
+theorem cat_self_zero (C : DGCategory.{1, 0}) {a b : C.Obj} (t : C.Hom a b)
+    (h : C.add t t = t) : t = C.zero := by
+  have h2 : C.add (C.add t t) (C.neg t) = C.zero := by rw [h]; exact C.add_neg _
+  rw [C.add_assoc, C.add_neg, C.add_comm, C.zero_add] at h2
+  exact h2
 
-private def idDGFunctor.{u, v} (C : DGCategory.{u, v}) : DGFunctor C C where
+theorem catd_zero (C : DGCategory.{1, 0}) {a b : C.Obj} : C.d (C.zero (x := a) (y := b)) = C.zero := by
+  apply cat_self_zero
+  rw [← C.d_add, C.zero_add]
+
+theorem catd_id (C : DGCategory.{1, 0}) (a : C.Obj) : C.d (C.id a) = C.zero := by
+  apply cat_self_zero
+  have h := C.d_comp (C.id a) (C.id a)
+  rw [C.id_comp, C.isDeg_eps 0 _ (C.isDeg_id a)] at h
+  rw [if_pos (by decide), C.comp_id, C.id_comp] at h
+  exact h.symm
+
+def Fid (C : DGCategory.{1, 0}) : DGFunctor C C where
   obj x := x
   map f := f
   map_id _ := rfl
@@ -2207,40 +1051,702 @@ private def idDGFunctor.{u, v} (C : DGCategory.{u, v}) : DGFunctor C C where
   map_eps _ := rfl
   map_deg _ _ h := h
 
-private lemma isQuasiEquiv_id.{u, v} (C : DGCategory.{u, v}) :
-    IsQuasiEquiv (idDGFunctor C) := by
+theorem qe_id (C : DGCategory.{1, 0}) : IsQuasiEquiv (Fid C) := by
   refine ⟨?_, ?_, ?_⟩
-  · intro x y n (g : C.Hom x y) hg hdg
-    refine ⟨g, C.zero, hg, hdg, C.isDeg_zero (n - 1), ?_⟩
-    exact (C.add_neg g).trans (cat_d_zero C).symm
-  · intro x y n f _ _ ⟨h, hh, hfh⟩
+  · intro x y n g hg hdg
+    exact ⟨g, C.zero, hg, hdg, C.isDeg_zero _, (C.add_neg g).trans (catd_zero C).symm⟩
+  · rintro x y n f - - ⟨h, hh, hfh⟩
     exact ⟨h, hh, hfh⟩
   · intro y
-    refine ⟨y, ?_⟩
-    change IsoInHo C y y
-    have hdid : C.d (C.id y) = C.zero := by
-      have h := C.d_comp (C.id y) (C.id y)
-      rw [C.id_comp, C.comp_id] at h
-      have heid : C.eps (C.id y) = C.id y := by
-        have := C.isDeg_eps 0 (C.id y) (C.isDeg_id y); simpa using this
-      rw [heid, C.id_comp] at h
-      have h2 := congrArg (fun z => C.add z (C.neg (C.d (C.id y)))) h
-      rw [C.add_neg, C.add_assoc, C.add_neg, cat_add_zero] at h2
-      exact h2.symm
-    refine ⟨C.id y, C.id y, C.zero, C.zero,
-      C.isDeg_id y, hdid, C.isDeg_id y, hdid,
-      C.isDeg_zero (-1), ?_, C.isDeg_zero (-1), ?_⟩
-    · rw [C.id_comp, C.add_neg, cat_d_zero]
-    · rw [C.id_comp, C.add_neg, cat_d_zero]
+    refine ⟨y, C.id y, C.id y, C.zero, C.zero, C.isDeg_id y, catd_id C y, C.isDeg_id y,
+      catd_id C y, C.isDeg_zero _, ?_, C.isDeg_zero _, ?_⟩ <;>
+    · show C.add (C.comp (C.id y) (C.id y)) (C.neg (C.id y)) = C.d C.zero
+      rw [C.id_comp, C.add_neg, catd_zero]
 
-private lemma part5 : ∃ A B, Cond4 A B ∧ ¬ Cond2 A B := by
-  exact ⟨Z_DGA, M2Z_DGA,
-    ⟨DGModCat Z_DGA, idDGFunctor (DGModCat Z_DGA), moritaFunctor,
-      isQuasiEquiv_id (DGModCat Z_DGA), moritaFunctor_qequiv⟩,
-    not_cond2_Z_M2Z⟩
 
-end OMA.P_mo_269869
+abbrev zA : DGAlgebra where
+  carrier := ℤ
+  zero := 0
+  one := 1
+  add := (· + ·)
+  neg := fun a => -a
+  mul := (· * ·)
+  d := fun _ => 0
+  eps := fun a => a
+  isDeg := fun n a => n = 0 ∨ a = 0
+  add_assoc := fun a b c => add_assoc a b c
+  add_comm := fun a b => add_comm a b
+  zero_add := fun a => zero_add a
+  add_neg := fun a => add_neg_cancel a
+  mul_assoc := fun a b c => mul_assoc a b c
+  one_mul := fun a => one_mul a
+  mul_one := fun a => mul_one a
+  left_distrib := fun a b c => mul_add a b c
+  right_distrib := fun a b c => add_mul a b c
+  d_add := fun _ _ => by simp
+  d_d := fun _ => rfl
+  d_mul := fun _ _ => by simp
+  eps_add := fun _ _ => rfl
+  eps_mul := fun _ _ => rfl
+  eps_eps := fun _ => rfl
+  eps_d := fun _ => by simp
+  isDeg_zero := fun _ => Or.inr rfl
+  isDeg_one := Or.inl rfl
+  isDeg_add := by
+    rintro n a b (h | h) (h' | h') <;> simp_all
+  isDeg_neg := by
+    rintro n a (h | h) <;> simp_all
+  isDeg_mul := by
+    rintro p q a b (h | h) (h' | h') <;> simp_all
+  isDeg_d := fun _ _ _ => Or.inr rfl
+  isDeg_eps := by
+    rintro n a (h | h) <;> simp_all
+  isDeg_disjoint := by
+    rintro p q a hpq (h | h) (h' | h') <;> simp_all
 
-theorem OMA.solution : type_of% @OMA.S_mo_269869.main := by
-  exact ⟨OMA.P_mo_269869.part1, OMA.P_mo_269869.part2, OMA.P_mo_269869.part3,
-    OMA.P_mo_269869.part4, OMA.P_mo_269869.part5⟩
+abbrev Mat := Matrix (Fin 2) (Fin 2) ℤ
+
+abbrev mA : DGAlgebra where
+  carrier := Mat
+  zero := 0
+  one := 1
+  add := (· + ·)
+  neg := fun a => -a
+  mul := (· * ·)
+  d := fun _ => 0
+  eps := fun a => a
+  isDeg := fun n a => n = 0 ∨ a = 0
+  add_assoc := fun a b c => add_assoc a b c
+  add_comm := fun a b => add_comm a b
+  zero_add := fun a => zero_add a
+  add_neg := fun a => add_neg_cancel a
+  mul_assoc := fun a b c => mul_assoc a b c
+  one_mul := fun a => one_mul a
+  mul_one := fun a => mul_one a
+  left_distrib := fun a b c => mul_add a b c
+  right_distrib := fun a b c => add_mul a b c
+  d_add := fun _ _ => by simp
+  d_d := fun _ => rfl
+  d_mul := fun _ _ => by simp
+  eps_add := fun _ _ => rfl
+  eps_mul := fun _ _ => rfl
+  eps_eps := fun _ => rfl
+  eps_d := fun _ => by simp
+  isDeg_zero := fun _ => Or.inr rfl
+  isDeg_one := Or.inl rfl
+  isDeg_add := by
+    rintro n a b (h | h) (h' | h') <;> simp_all
+  isDeg_neg := by
+    rintro n a (h | h) <;> simp_all
+  isDeg_mul := by
+    rintro p q a b (h | h) (h' | h') <;> simp_all
+  isDeg_d := fun _ _ _ => Or.inr rfl
+  isDeg_eps := by
+    rintro n a (h | h) <;> simp_all
+  isDeg_disjoint := by
+    rintro p q a hpq (h | h) (h' | h') <;> simp_all
+
+section ZMod
+variable (M : DGMod zA)
+
+theorem zs_mul (k l : ℤ) (x : M.carrier) : M.smul (k * l) x = M.smul k (M.smul l x) :=
+  M.smul_assoc k l x
+theorem zs_add (k l : ℤ) (x : M.carrier) : M.smul (k + l) x = M.smul k x + M.smul l x :=
+  M.add_smul k l x
+theorem zs_one (x : M.carrier) : M.smul 1 x = x := M.one_smul x
+theorem zs_zero (x : M.carrier) : M.smul 0 x = 0 := mzero_smul M x
+theorem zs_d (k : ℤ) (x : M.carrier) : M.d (M.smul k x) = M.smul k (M.d x) := by
+  rw [M.d_smul]
+  show M.smul 0 x + M.smul k (M.d x) = _
+  rw [zs_zero, zero_add]
+theorem zs_eps (k : ℤ) (x : M.carrier) : M.eps (M.smul k x) = M.smul k (M.eps x) :=
+  M.eps_smul k x
+
+def sm (a : Mat) (p : M.carrier × M.carrier) : M.carrier × M.carrier :=
+  (M.smul (a 0 0) p.1 + M.smul (a 0 1) p.2, M.smul (a 1 0) p.1 + M.smul (a 1 1) p.2)
+
+abbrev dbl : DGMod mA where
+  carrier := M.carrier × M.carrier
+  zero := 0
+  add := (· + ·)
+  neg := fun p => -p
+  d p := (M.d p.1, M.d p.2)
+  eps p := (M.eps p.1, M.eps p.2)
+  isDeg n p := M.isDeg n p.1 ∧ M.isDeg n p.2
+  smul := sm M
+  add_assoc := fun a b c => add_assoc a b c
+  add_comm := fun a b => add_comm a b
+  zero_add := fun a => zero_add a
+  add_neg := fun a => add_neg_cancel a
+  smul_assoc a b x := by
+    show sm M (a * b) x = sm M a (sm M b x)
+    ext <;> simp only [sm, Matrix.mul_apply, Fin.sum_univ_two, zs_add, zs_mul, msmul_addr] <;>
+      abel
+  one_smul x := by
+    show sm M 1 x = x
+    ext <;> simp [sm, zs_one, zs_zero]
+  smul_add a x y := by
+    show sm M a (x + y) = sm M a x + sm M a y
+    ext <;> simp only [sm, Prod.fst_add, Prod.snd_add, msmul_addr] <;> abel
+  add_smul a b x := by
+    show sm M (a + b) x = sm M a x + sm M b x
+    ext <;> simp only [sm, Prod.fst_add, Prod.snd_add, Matrix.add_apply, zs_add] <;> abel
+  d_add x y := Prod.ext (M.d_add _ _) (M.d_add _ _)
+  d_d x := Prod.ext (M.d_d _) (M.d_d _)
+  d_smul a x := by
+    show ((M.d (sm M a x).1, M.d (sm M a x).2) : M.carrier × M.carrier) =
+      sm M 0 x + sm M a (M.d x.1, M.d x.2)
+    ext <;> simp [sm, md_add, zs_d, zs_zero]
+  eps_add x y := Prod.ext (M.eps_add _ _) (M.eps_add _ _)
+  eps_smul a x := by
+    show ((M.eps (sm M a x).1, M.eps (sm M a x).2) : M.carrier × M.carrier) =
+      sm M a (M.eps x.1, M.eps x.2)
+    ext <;> simp [sm, meps_add, zs_eps]
+  eps_eps x := Prod.ext (M.eps_eps _) (M.eps_eps _)
+  eps_d x := Prod.ext (M.eps_d _) (M.eps_d _)
+  isDeg_zero n := ⟨M.isDeg_zero n, M.isDeg_zero n⟩
+  isDeg_add n x y hx hy := ⟨M.isDeg_add n _ _ hx.1 hy.1, M.isDeg_add n _ _ hx.2 hy.2⟩
+  isDeg_neg n x hx := ⟨M.isDeg_neg n _ hx.1, M.isDeg_neg n _ hx.2⟩
+  isDeg_smul p q a x ha hx := by
+    rcases ha with h | h
+    · subst h
+      have hs : ∀ (k : ℤ) (y : M.carrier), M.isDeg q y → M.isDeg (0 + q) (M.smul k y) :=
+        fun k y hy => M.isDeg_smul 0 q k y (Or.inl rfl) hy
+      exact ⟨M.isDeg_add _ _ _ (hs _ _ hx.1) (hs _ _ hx.2),
+        M.isDeg_add _ _ _ (hs _ _ hx.1) (hs _ _ hx.2)⟩
+    · have h' : a = 0 := h
+      subst h'
+      have : sm M 0 x = 0 := by ext <;> simp [sm, zs_zero]
+      show M.isDeg (p + q) (sm M 0 x).1 ∧ M.isDeg (p + q) (sm M 0 x).2
+      rw [this]
+      exact ⟨M.isDeg_zero _, M.isDeg_zero _⟩
+  isDeg_d n x hx := ⟨M.isDeg_d n _ hx.1, M.isDeg_d n _ hx.2⟩
+  isDeg_eps n x hx := by
+    have h1 := M.isDeg_eps n _ hx.1
+    have h2 := M.isDeg_eps n _ hx.2
+    split
+    · rename_i hn
+      rw [if_pos hn] at h1 h2
+      exact Prod.ext h1 h2
+    · rename_i hn
+      rw [if_neg hn] at h1 h2
+      exact Prod.ext h1 h2
+  isDeg_disjoint p q x hpq hp hq :=
+    Prod.ext (M.isDeg_disjoint p q _ hpq hp.1 hq.1) (M.isDeg_disjoint p q _ hpq hp.2 hq.2)
+
+end ZMod
+
+def gmap {M N : DGMod zA} (f : DGModHom zA M N) : DGModHom mA (dbl M) (dbl N) where
+  comp n p := (f.comp n p.1, f.comp n p.2)
+  map_add n x y := Prod.ext (f.map_add n _ _) (f.map_add n _ _)
+  map_deg n k x hx := ⟨f.map_deg n k _ hx.1, f.map_deg n k _ hx.2⟩
+  map_smul n a x := by
+    have e : (if n % 2 = 0 then a else mA.eps a) = a := by split <;> rfl
+    rw [e]
+    have hs : ∀ k y, f.comp n (M.smul k y) = N.smul k (f.comp n y) := fun k y => by
+      rw [f.map_smul]; split <;> rfl
+    show ((f.comp n (sm M a x).1, f.comp n (sm M a x).2) : N.carrier × N.carrier) =
+      sm N a (f.comp n x.1, f.comp n x.2)
+    simp only [sm, hmap_add, hs]
+  finite_support := by
+    obtain ⟨lo, hi, h⟩ := f.finite_support
+    exact ⟨lo, hi, fun n hn x => Prod.ext (h n hn x.1) (h n hn x.2)⟩
+
+theorem modSum_dbl (M : DGMod zA) (lo : Int) (len : Nat) (F : Int → M.carrier × M.carrier) :
+    modSum (dbl M) lo len F =
+      (modSum M lo len (fun k => (F k).1), modSum M lo len (fun k => (F k).2)) := by
+  induction len with
+  | zero => rfl
+  | succ n ih =>
+    simp only [modSum]
+    rw [ih]
+    rfl
+
+noncomputable def Gf : DGFunctor (DGModCat zA) (DGModCat mA) where
+  obj := dbl
+  map f := gmap f
+  map_id M := hext fun n x => by
+    show ((if n = 0 then x.1 else M.zero, if n = 0 then x.2 else M.zero) :
+      M.carrier × M.carrier) = if n = 0 then x else (dbl M).zero
+    split <;> rfl
+  map_comp {M N P} g f := hext fun n x => by
+    obtain ⟨lo, hi, h⟩ := f.finite_support
+    show (((DGModHom.compMod g f).comp n x.1, (DGModHom.compMod g f).comp n x.2) :
+      P.carrier × P.carrier) = (DGModHom.compMod (gmap g) (gmap f)).comp n x
+    rw [q_compMod_eq_sum g f n x.1 lo hi h, q_compMod_eq_sum g f n x.2 lo hi h,
+      q_compMod_eq_sum (gmap g) (gmap f) n x lo hi
+        (fun p hp y => Prod.ext (h p hp y.1) (h p hp y.2))]
+    exact (modSum_dbl (P : DGMod zA) lo _
+      (fun p => (gmap g).comp (n - p) ((gmap f).comp p x))).symm
+  map_add _ _ := hext fun _ _ => rfl
+  map_d {M N} a := hext fun n x => by
+    show (((DGModHom.dMod a).comp n x.1, (DGModHom.dMod a).comp n x.2) :
+      N.carrier × N.carrier) = (DGModHom.dMod (gmap a)).comp n x
+    simp only [DGModHom.dMod]
+    split <;> rfl
+  map_eps {M N} a := hext fun n x => by
+    show (((DGModHom.epsMod a).comp n x.1, (DGModHom.epsMod a).comp n x.2) :
+      N.carrier × N.carrier) = (DGModHom.epsMod (gmap a)).comp n x
+    simp only [DGModHom.epsMod]
+    split <;> rfl
+  map_deg n a ha := fun m hm x => Prod.ext (ha m hm x.1) (ha m hm x.2)
+
+
+def E11 : Mat := !![1, 0; 0, 0]
+def E12 : Mat := !![0, 1; 0, 0]
+def E21 : Mat := !![0, 0; 1, 0]
+def scal (k : ℤ) : Mat := !![k, 0; 0, k]
+
+theorem sm_E11 (M : DGMod zA) (p : M.carrier × M.carrier) : sm M E11 p = (p.1, 0) := by
+  ext <;> simp [sm, E11, zs_one, zs_zero]
+theorem sm_E21 (M : DGMod zA) (p : M.carrier × M.carrier) : sm M E21 p = (0, p.1) := by
+  ext <;> simp [sm, E21, zs_one, zs_zero]
+theorem sm_scal (M : DGMod zA) (k : ℤ) (p : M.carrier × M.carrier) :
+    sm M (scal k) p = (M.smul k p.1, M.smul k p.2) := by
+  ext <;> simp [sm, scal, zs_zero]
+
+section Un
+variable {M N : DGMod zA}
+
+theorem gadd (g : DGModHom mA (dbl M) (dbl N)) (n : Int) (p q : M.carrier × M.carrier) :
+    g.comp n (p + q) = g.comp n p + g.comp n q := g.map_add n p q
+
+theorem gsm (g : DGModHom mA (dbl M) (dbl N)) (n : Int) (a : Mat) (p : M.carrier × M.carrier) :
+    g.comp n (sm M a p) = sm N a (g.comp n p) := by
+  rw [show sm M a p = (dbl M).smul a p from rfl, g.map_smul]
+  split <;> rfl
+
+def un (g : DGModHom mA (dbl M) (dbl N)) : DGModHom zA M N where
+  comp n x := (g.comp n (x, 0)).1
+  map_add n x y := by
+    show (g.comp n (x + y, 0)).1 = (g.comp n (x, 0)).1 + (g.comp n (y, 0)).1
+    have : ((x + y, 0) : M.carrier × M.carrier) = (x, 0) + (y, 0) := by simp
+    rw [this, gadd g]
+    rfl
+  map_deg n k x hx := (g.map_deg n k (x, 0) ⟨hx, M.isDeg_zero k⟩).1
+  map_smul n k x := by
+    have e : (if n % 2 = 0 then k else zA.eps k) = k := by split <;> rfl
+    rw [e]
+    show (g.comp n (M.smul k x, 0)).1 = N.smul k (g.comp n (x, 0)).1
+    have : ((M.smul k x, 0) : M.carrier × M.carrier) = sm M (scal k) (x, 0) := by
+      rw [sm_scal]; simp [msmul_zero]
+    rw [this, gsm, sm_scal]
+  finite_support := by
+    obtain ⟨lo, hi, h⟩ := g.finite_support
+    exact ⟨lo, hi, fun n hn x => congrArg Prod.fst (h n hn (x, 0))⟩
+
+theorem gun (g : DGModHom mA (dbl M) (dbl N)) : gmap (un g) = g := by
+  apply hext
+  intro n x
+  have hx : x = sm M E11 (x.1, 0) + sm M E21 (x.2, 0) := by
+    rw [sm_E11, sm_E21]; ext <;> simp
+  show (((g.comp n (x.1, 0)).1, (g.comp n (x.2, 0)).1) : N.carrier × N.carrier) = g.comp n x
+  conv_rhs => rw [hx]
+  rw [gadd, gsm, gsm, sm_E11, sm_E21]
+  ext <;> simp
+
+theorem gmap_inj {f f' : DGModHom zA M N} (h : gmap f = gmap f') : f = f' :=
+  hext fun n x => congrArg Prod.fst (congrArg (fun t => t.comp n (x, 0)) h)
+
+theorem gmap_zero : gmap (DGModHom.zeroMod : DGModHom zA M N) = DGModHom.zeroMod :=
+  hext fun _ _ => rfl
+
+theorem gmap_d (f : DGModHom zA M N) : gmap (DGModHom.dMod f) = DGModHom.dMod (gmap f) :=
+  Gf.map_d (x := M) (y := N) f
+
+end Un
+
+theorem qe_G12 : (∀ (x y : (DGModCat zA).Obj) (n : Int)
+      (g : (DGModCat mA).Hom (Gf.obj x) (Gf.obj y)),
+      (DGModCat mA).isDeg n g → (DGModCat mA).d g = (DGModCat mA).zero →
+      ∃ (f : (DGModCat zA).Hom x y) (h : (DGModCat mA).Hom (Gf.obj x) (Gf.obj y)),
+        (DGModCat zA).isDeg n f ∧ (DGModCat zA).d f = (DGModCat zA).zero ∧
+        (DGModCat mA).isDeg (n - 1) h ∧
+        (DGModCat mA).add (Gf.map f) ((DGModCat mA).neg g) = (DGModCat mA).d h) ∧
+    (∀ (x y : (DGModCat zA).Obj) (n : Int) (f : (DGModCat zA).Hom x y),
+      (DGModCat zA).isDeg n f → (DGModCat zA).d f = (DGModCat zA).zero →
+      (∃ (h : (DGModCat mA).Hom (Gf.obj x) (Gf.obj y)), (DGModCat mA).isDeg (n - 1) h ∧
+        Gf.map f = (DGModCat mA).d h) →
+      ∃ (k : (DGModCat zA).Hom x y), (DGModCat zA).isDeg (n - 1) k ∧ f = (DGModCat zA).d k) := by
+  refine ⟨?_, ?_⟩
+  · rintro (M : DGMod zA) (N : DGMod zA) n (g : DGModHom mA (dbl M) (dbl N)) hg hdg
+    refine ⟨un g, (DGModCat mA).zero, fun m hm x => congrArg Prod.fst (hg m hm (x, 0)), ?_,
+      (DGModCat mA).isDeg_zero _, ?_⟩
+    · apply gmap_inj
+      change gmap (DGModHom.dMod (un g)) = gmap DGModHom.zeroMod
+      rw [gmap_d, gun, gmap_zero]
+      exact hdg
+    · change DGModHom.addMod (gmap (un g)) (DGModHom.negMod g) = _
+      rw [gun]
+      exact ((DGModCat mA).add_neg g).trans (catd_zero _).symm
+  · rintro (M : DGMod zA) (N : DGMod zA) n (f : DGModHom zA M N) - -
+      ⟨(h : DGModHom mA (dbl M) (dbl N)), hh, hfh⟩
+    refine ⟨un h, fun m hm x => congrArg Prod.fst (hh m hm (x, 0)), ?_⟩
+    apply gmap_inj
+    change gmap f = gmap (DGModHom.dMod (un h))
+    rw [gmap_d, gun]
+    exact hfh
+
+
+section PM
+variable (P : DGMod mA)
+
+theorem ps_mul (a b : Mat) (p : P.carrier) : P.smul (a * b) p = P.smul a (P.smul b p) :=
+  P.smul_assoc a b p
+theorem ps_add (a b : Mat) (p : P.carrier) : P.smul (a + b) p = P.smul a p + P.smul b p :=
+  P.add_smul a b p
+theorem ps_one (p : P.carrier) : P.smul 1 p = p := P.one_smul p
+theorem ps_zero (p : P.carrier) : P.smul 0 p = 0 := mzero_smul P p
+theorem pd_smul (a : Mat) (p : P.carrier) : P.d (P.smul a p) = P.smul a (P.d p) := by
+  rw [P.d_smul]
+  show P.smul 0 p + P.smul a (P.d p) = _
+  rw [ps_zero, zero_add]
+theorem peps_smul (a : Mat) (p : P.carrier) : P.eps (P.smul a p) = P.smul a (P.eps p) :=
+  P.eps_smul a p
+
+theorem sm_fix {u : P.carrier} (hu : P.smul E11 u = u) {X Y : Mat} (h : X * E11 = Y * E11) :
+    P.smul X u = P.smul Y u := by
+  rw [← hu, ← ps_mul, ← ps_mul, h]
+
+end PM
+
+theorem E11_scal (k : ℤ) : E11 * scal k = scal k * E11 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [E11, scal, Matrix.mul_apply, Fin.sum_univ_two]
+theorem scal_mul (k l : ℤ) : scal (k * l) = scal k * scal l := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [scal, Matrix.mul_apply, Fin.sum_univ_two]
+theorem scal_add (k l : ℤ) : scal (k + l) = scal k + scal l := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [scal]
+theorem scal_one : scal 1 = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [scal]
+theorem scal_zero : scal 0 = 0 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [scal]
+
+def eP (P : DGMod mA) : DGMod zA where
+  carrier := {p : P.carrier // P.smul E11 p = p}
+  zero := ⟨0, msmul_zero P E11⟩
+  add x y := ⟨x.1 + y.1, by rw [msmul_addr, x.2, y.2]⟩
+  neg x := ⟨-x.1, by rw [msmul_neg, x.2]⟩
+  d x := ⟨P.d x.1, by rw [← pd_smul, x.2]⟩
+  eps x := ⟨P.eps x.1, by rw [← peps_smul, x.2]⟩
+  isDeg n x := P.isDeg n x.1
+  smul k x := ⟨P.smul (scal k) x.1, by rw [← ps_mul, E11_scal k, ps_mul, x.2]⟩
+  add_assoc a b c := Subtype.ext (add_assoc a.1 b.1 c.1)
+  add_comm a b := Subtype.ext (add_comm a.1 b.1)
+  zero_add a := Subtype.ext (zero_add a.1)
+  add_neg a := Subtype.ext (add_neg_cancel a.1)
+  smul_assoc k l x := Subtype.ext (by
+    show P.smul (scal (k * l)) x.1 = P.smul (scal k) (P.smul (scal l) x.1)
+    rw [← ps_mul, scal_mul])
+  one_smul x := Subtype.ext (by
+    show P.smul (scal 1) x.1 = x.1
+    rw [scal_one, ps_one])
+  smul_add k x y := Subtype.ext (msmul_addr P _ _ _)
+  add_smul k l x := Subtype.ext (by
+    show P.smul (scal (k + l)) x.1 = P.smul (scal k) x.1 + P.smul (scal l) x.1
+    rw [scal_add, ps_add])
+  d_add x y := Subtype.ext (md_add P _ _)
+  d_d x := Subtype.ext (P.d_d _)
+  d_smul k x := Subtype.ext (by
+    show P.d (P.smul (scal k) x.1) = P.smul (scal 0) x.1 + P.smul (scal k) (P.d x.1)
+    rw [scal_zero, ps_zero, zero_add, pd_smul])
+  eps_add x y := Subtype.ext (meps_add P _ _)
+  eps_smul k x := Subtype.ext (peps_smul P _ _)
+  eps_eps x := Subtype.ext (P.eps_eps _)
+  eps_d x := Subtype.ext (P.eps_d _)
+  isDeg_zero n := P.isDeg_zero n
+  isDeg_add n x y hx hy := P.isDeg_add n _ _ hx hy
+  isDeg_neg n x hx := P.isDeg_neg n _ hx
+  isDeg_smul p q k x hk hx := by
+    rcases hk with h | h
+    · subst h
+      exact P.isDeg_smul 0 q (scal k) x.1 (Or.inl rfl) hx
+    · have h' : k = 0 := h
+      subst h'
+      show P.isDeg (p + q) (P.smul (scal 0) x.1)
+      rw [scal_zero, ps_zero]
+      exact P.isDeg_zero _
+  isDeg_d n x hx := P.isDeg_d n _ hx
+  isDeg_eps n x hx := by
+    have h1 := P.isDeg_eps n x.1 hx
+    split
+    · rename_i hn
+      rw [if_pos hn] at h1
+      exact Subtype.ext h1
+    · rename_i hn
+      rw [if_neg hn] at h1
+      exact Subtype.ext h1
+  isDeg_disjoint p q x hpq hp hq := Subtype.ext (P.isDeg_disjoint p q _ hpq hp hq)
+
+section Iso
+variable (P : DGMod mA)
+
+def fM : DGModHom mA (dbl (eP P)) P where
+  comp n m := if n = 0 then m.1.1 + P.smul E21 m.2.1 else 0
+  map_add n x y := by
+    split
+    · show x.1.1 + y.1.1 + P.smul E21 (x.2.1 + y.2.1) =
+        (x.1.1 + P.smul E21 x.2.1) + (y.1.1 + P.smul E21 y.2.1)
+      rw [msmul_addr]; abel
+    · exact (zero_add (0 : P.carrier)).symm
+  map_deg n k m hm := by
+    split
+    · rename_i h
+      subst h
+      have h2 := P.isDeg_smul 0 k E21 _ (Or.inl rfl) hm.2
+      rw [zero_add] at h2
+      rw [add_zero]
+      exact P.isDeg_add k _ _ hm.1 h2
+    · exact P.isDeg_zero _
+  map_smul n a m := by
+    change Mat at a
+    have e : (if n % 2 = 0 then a else mA.eps a) = a := by split <;> rfl
+    rw [e]
+    split
+    · obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := m
+      show P.smul (scal (a 0 0)) u + P.smul (scal (a 0 1)) v +
+          P.smul E21 (P.smul (scal (a 1 0)) u + P.smul (scal (a 1 1)) v) =
+          P.smul a (u + P.smul E21 v)
+      have key : P.smul a (u + P.smul E21 v) =
+          P.smul (scal (a 0 0) + E21 * scal (a 1 0)) u +
+            P.smul (scal (a 0 1) + E21 * scal (a 1 1)) v := by
+        rw [msmul_addr, ← ps_mul,
+          sm_fix P hu (X := a) (Y := scal (a 0 0) + E21 * scal (a 1 0)) (by
+            ext i j; fin_cases i <;> fin_cases j <;>
+              simp [E11, E21, scal, Matrix.mul_apply, Fin.sum_univ_two]),
+          sm_fix P hv (X := a * E21) (Y := scal (a 0 1) + E21 * scal (a 1 1)) (by
+            ext i j; fin_cases i <;> fin_cases j <;>
+              simp [E11, E21, scal, Matrix.mul_apply, Fin.sum_univ_two])]
+      rw [key]
+      simp only [ps_add, ps_mul, msmul_addr]
+      abel
+    · exact (msmul_zero P a).symm
+  finite_support := ⟨0, 0, fun n hn x => if_neg (by omega)⟩
+
+theorem hE11 (p : P.carrier) : P.smul E11 (P.smul E11 p) = P.smul E11 p := by
+  rw [← ps_mul]
+  congr 1
+  ext i j; fin_cases i <;> fin_cases j <;> simp [E11, Matrix.mul_apply, Fin.sum_univ_two]
+theorem hE12 (p : P.carrier) : P.smul E11 (P.smul E12 p) = P.smul E12 p := by
+  rw [← ps_mul]
+  congr 1
+  ext i j; fin_cases i <;> fin_cases j <;> simp [E11, E12, Matrix.mul_apply, Fin.sum_univ_two]
+
+def gM : DGModHom mA P (dbl (eP P)) where
+  comp n p := if n = 0 then (⟨P.smul E11 p, hE11 P p⟩, ⟨P.smul E12 p, hE12 P p⟩) else 0
+  map_add n x y := by
+    split
+    · exact Prod.ext (Subtype.ext (msmul_addr P _ _ _)) (Subtype.ext (msmul_addr P _ _ _))
+    · exact (zero_add _).symm
+  map_deg n k p hp := by
+    split
+    · rename_i h
+      subst h
+      have h1 := P.isDeg_smul 0 k E11 p (Or.inl rfl) hp
+      have h2 := P.isDeg_smul 0 k E12 p (Or.inl rfl) hp
+      rw [zero_add] at h1 h2
+      rw [add_zero]
+      exact ⟨h1, h2⟩
+    · exact ⟨P.isDeg_zero _, P.isDeg_zero _⟩
+  map_smul n a p := by
+    change Mat at a
+    have e : (if n % 2 = 0 then a else mA.eps a) = a := by split <;> rfl
+    rw [e]
+    split
+    · apply Prod.ext <;> apply Subtype.ext
+      · show P.smul E11 (P.smul a p) =
+          P.smul (scal (a 0 0)) (P.smul E11 p) + P.smul (scal (a 0 1)) (P.smul E12 p)
+        rw [← ps_mul, ← ps_mul, ← ps_mul, ← ps_add]
+        congr 1
+        ext i j; fin_cases i <;> fin_cases j <;>
+          simp [E11, E12, scal, Matrix.mul_apply, Fin.sum_univ_two]
+      · show P.smul E12 (P.smul a p) =
+          P.smul (scal (a 1 0)) (P.smul E11 p) + P.smul (scal (a 1 1)) (P.smul E12 p)
+        rw [← ps_mul, ← ps_mul, ← ps_mul, ← ps_add]
+        congr 1
+        ext i j; fin_cases i <;> fin_cases j <;>
+          simp [E11, E12, scal, Matrix.mul_apply, Fin.sum_univ_two]
+    · exact (msmul_zero (dbl (eP P)) a).symm
+  finite_support := ⟨0, 0, fun n hn x => if_neg (by omega)⟩
+
+
+theorem modSum_one {A : DGAlgebra} (M : DGMod A) (lo : Int) (F : Int → M.carrier) :
+    modSum M lo 1 F = F lo := by
+  show M.add M.zero (F (lo + ((0 : Nat) : Int))) = F lo
+  rw [M.zero_add]
+  simp
+
+theorem comp_gf : DGModHom.compMod (gM P) (fM P) = DGModHom.idMod (dbl (eP P)) := by
+  apply hext
+  intro n x
+  rw [q_compMod_eq_sum (gM P) (fM P) n x 0 0 (fun p hp y => if_neg (by omega)),
+    show ((0 : Int) - 0 + 1).toNat = 1 from rfl, modSum_one, sub_zero]
+  by_cases hn : n = 0
+  · subst hn
+    obtain ⟨⟨u, hu⟩, ⟨v, hv⟩⟩ := x
+    simp only [gM, fM, DGModHom.idMod, if_true]
+    apply Prod.ext <;> apply Subtype.ext
+    · show P.smul E11 (u + P.smul E21 v) = u
+      rw [msmul_addr, ← ps_mul, show E11 * E21 = 0 by
+        ext i j; fin_cases i <;> fin_cases j <;>
+          simp [E11, E21, Matrix.mul_apply, Fin.sum_univ_two], ps_zero, add_zero, hu]
+    · show P.smul E12 (u + P.smul E21 v) = v
+      rw [msmul_addr, ← ps_mul, show E12 * E21 = E11 by
+        ext i j; fin_cases i <;> fin_cases j <;>
+          simp [E11, E12, E21, Matrix.mul_apply, Fin.sum_univ_two], hv,
+        sm_fix P hu (X := E12) (Y := 0) (by
+          ext i j; fin_cases i <;> fin_cases j <;>
+            simp [E11, E12, Matrix.mul_apply, Fin.sum_univ_two]), ps_zero, zero_add]
+  · simp only [gM, DGModHom.idMod, if_neg hn]
+
+theorem comp_fg : DGModHom.compMod (fM P) (gM P) = DGModHom.idMod P := by
+  apply hext
+  intro n x
+  rw [q_compMod_eq_sum (fM P) (gM P) n x 0 0 (fun p hp y => if_neg (by omega)),
+    show ((0 : Int) - 0 + 1).toNat = 1 from rfl, modSum_one, sub_zero]
+  by_cases hn : n = 0
+  · subst hn
+    simp only [gM, fM, DGModHom.idMod, if_true]
+    show P.smul E11 x + P.smul E21 (P.smul E12 x) = x
+    rw [← ps_mul, ← ps_add, show E11 + E21 * E12 = 1 by
+      ext i j; fin_cases i <;> fin_cases j <;>
+        simp [E11, E12, E21, Matrix.mul_apply, Fin.sum_univ_two], ps_one]
+  · simp only [fM, DGModHom.idMod, if_neg hn]
+    rfl
+
+theorem d_fM : DGModHom.dMod (fM P) = DGModHom.zeroMod := by
+  apply hext
+  intro n x
+  simp only [DGModHom.dMod, DGModHom.zeroMod]
+  by_cases hn : n - 1 = 0
+  · have h2 : (n - 1) % 2 = 0 := by omega
+    rw [if_pos h2]
+    simp only [fM, if_pos hn]
+    show P.d (x.1.1 + P.smul E21 x.2.1) + -(P.d x.1.1 + P.smul E21 (P.d x.2.1)) = 0
+    rw [md_add, pd_smul, add_neg_cancel]
+  · simp only [fM, if_neg hn]
+    split
+    · show P.d 0 + -0 = 0
+      rw [md_zero, neg_zero, add_zero]
+    · show P.d 0 + - -0 = 0
+      rw [md_zero, neg_zero, neg_zero, add_zero]
+
+theorem d_gM : DGModHom.dMod (gM P) = DGModHom.zeroMod := by
+  apply hext
+  intro n x
+  simp only [DGModHom.dMod, DGModHom.zeroMod]
+  by_cases hn : n - 1 = 0
+  · have h2 : (n - 1) % 2 = 0 := by omega
+    rw [if_pos h2]
+    simp only [gM, if_pos hn]
+    apply Prod.ext <;> apply Subtype.ext
+    · show P.d (P.smul E11 x) + -P.smul E11 (P.d x) = 0
+      rw [pd_smul, add_neg_cancel]
+    · show P.d (P.smul E12 x) + -P.smul E12 (P.d x) = 0
+      rw [pd_smul, add_neg_cancel]
+  · simp only [gM, if_neg hn]
+    split
+    · show (dbl (eP P)).d 0 + -0 = 0
+      rw [md_zero, neg_zero, add_zero]
+    · show (dbl (eP P)).d 0 + - -0 = 0
+      rw [md_zero, neg_zero, neg_zero, add_zero]
+
+theorem ess : IsoInHo (DGModCat mA) (Gf.obj (eP P)) P := by
+  refine ⟨fM P, gM P, (DGModCat mA).zero, (DGModCat mA).zero, fun n hn x => if_neg hn,
+    d_fM P, fun n hn x => if_neg hn, d_gM P, (DGModCat mA).isDeg_zero _, ?_,
+    (DGModCat mA).isDeg_zero _, ?_⟩
+  · change DGModHom.addMod (DGModHom.compMod (gM P) (fM P))
+      (DGModHom.negMod (DGModHom.idMod _)) = _
+    rw [comp_gf]
+    exact ((DGModCat mA).add_neg _).trans (catd_zero _).symm
+  · change DGModHom.addMod (DGModHom.compMod (fM P) (gM P))
+      (DGModHom.negMod (DGModHom.idMod _)) = _
+    rw [comp_fg]
+    exact ((DGModCat mA).add_neg _).trans (catd_zero _).symm
+
+end Iso
+
+theorem qe_G : IsQuasiEquiv Gf :=
+  ⟨qe_G12.1, qe_G12.2, fun P => ⟨eP P, ess P⟩⟩
+
+theorem cond4 : Cond4 zA mA :=
+  ⟨DGModCat zA, Fid _, Gf, qe_id _, qe_G⟩
+
+
+section Alg
+variable (C : DGAlgebra)
+
+theorem a_self_zero (t : C.carrier) (h : C.add t t = t) : t = C.zero := by
+  have h2 : C.add (C.add t t) (C.neg t) = C.zero := by rw [h]; exact C.add_neg _
+  rw [C.add_assoc, C.add_neg, C.add_comm, C.zero_add] at h2
+  exact h2
+
+theorem a_mul_zero (a : C.carrier) : C.mul a C.zero = C.zero := by
+  apply a_self_zero
+  rw [← C.left_distrib, C.zero_add]
+
+theorem a_zero_mul (a : C.carrier) : C.mul C.zero a = C.zero := by
+  apply a_self_zero
+  rw [← C.right_distrib, C.zero_add]
+
+theorem a_neg_zero : C.neg C.zero = C.zero := by
+  have := C.add_neg C.zero
+  rw [C.zero_add] at this
+  exact this
+
+theorem a_neg_unique (u v : C.carrier) (h : C.add u v = C.zero) : v = C.neg u := by
+  have : C.add (C.add (C.neg u) u) v = C.neg u := by
+    rw [C.add_assoc, h, C.add_comm, C.zero_add]
+  rw [C.add_comm (C.neg u) u, C.add_neg, C.zero_add] at this
+  exact this
+
+theorem a_d_zero : C.d C.zero = C.zero := by
+  apply a_self_zero
+  rw [← C.d_add, C.zero_add]
+
+theorem a_d_neg (a : C.carrier) : C.d (C.neg a) = C.neg (C.d a) := by
+  apply a_neg_unique
+  rw [← C.d_add, C.add_neg, a_d_zero]
+
+end Alg
+
+theorem a_hom_zero {A B : DGAlgebra} (φ : DGAHom A B) : φ.toFun A.zero = B.zero := by
+  apply a_self_zero
+  rw [← φ.map_add, A.zero_add]
+
+theorem a_hom_neg {A B : DGAlgebra} (φ : DGAHom A B) (a : A.carrier) :
+    φ.toFun (A.neg a) = B.neg (φ.toFun a) := by
+  apply a_neg_unique
+  rw [← φ.map_add, A.add_neg, a_hom_zero]
+
+theorem not_c2 : ¬ Cond2 zA mA := by
+  rintro ⟨C, u, v, hu, hv⟩
+  obtain ⟨x1, b1, hx1, hdx1, -, he1⟩ := hv.1 0 E11 (Or.inl rfl) rfl
+  obtain ⟨x2, b2, hx2, hdx2, -, he2⟩ := hv.1 0 E12 (Or.inl rfl) rfl
+  have v1 : v.toFun x1 = E11 := sub_eq_zero.mp he1
+  have v2 : v.toFun x2 = E12 := sub_eq_zero.mp he2
+  have hdm : ∀ a b : C.carrier, C.d a = C.zero → C.d b = C.zero → C.d (C.mul a b) = C.zero := by
+    intro a b ha hb
+    rw [C.d_mul, ha, hb, a_zero_mul, a_mul_zero, C.zero_add]
+  have hc0 : C.isDeg 0 (C.add (C.mul x1 x2) (C.neg (C.mul x2 x1))) :=
+    C.isDeg_add 0 _ _ (C.isDeg_mul 0 0 _ _ hx1 hx2)
+      (C.isDeg_neg 0 _ (C.isDeg_mul 0 0 _ _ hx2 hx1))
+  have hdc : C.d (C.add (C.mul x1 x2) (C.neg (C.mul x2 x1))) = C.zero := by
+    rw [C.d_add, a_d_neg, hdm _ _ hdx1 hdx2, hdm _ _ hdx2 hdx1, a_neg_zero, C.zero_add]
+  have huc : u.toFun (C.add (C.mul x1 x2) (C.neg (C.mul x2 x1))) = zA.d zA.zero := by
+    rw [u.map_add, a_hom_neg, u.map_mul, u.map_mul]
+    show u.toFun x1 * u.toFun x2 + -(u.toFun x2 * u.toFun x1) = 0
+    ring
+  obtain ⟨a, -, ha⟩ := hu.2 0 _ hc0 hdc ⟨zA.zero, Or.inr rfl, huc⟩
+  have hvc := congrArg v.toFun ha
+  rw [v.map_d, v.map_add, a_hom_neg, v.map_mul, v.map_mul, v1, v2] at hvc
+  have h01 := congrFun (congrFun hvc 0) 1
+  change (E11 * E12 + -(E12 * E11)) 0 1 = (0 : Mat) 0 1 at h01
+  simp [E11, E12, Matrix.mul_apply, Fin.sum_univ_two] at h01
+
+theorem part5 : ∃ A B, Cond4 A B ∧ ¬ Cond2 A B := ⟨zA, mA, cond4, not_c2⟩
+
+end OMA.X114w3P5
+
+theorem OMA.solution : type_of% @OMA.S_mo_269869.main :=
+  ⟨OMA.X269869.part1, OMA.X113w8G.part2, OMA.X269869.part3, OMA.X114w3P4.part4,
+    OMA.X114w3P5.part5⟩

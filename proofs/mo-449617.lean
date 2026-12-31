@@ -1,7 +1,4 @@
 import OMAStatements.S_mo_449617
-import Mathlib
-
-namespace OMA.W273
 
 open OMA.S_mo_449617
 
@@ -12,7 +9,7 @@ theorem mem00 (n m : ℕ) : ((0, 0) : ℕ × ℕ) ∈ lanternSet n m := by
   left
   simp
 
-theorem aux2 : type_of% @OMA.S_mo_449617.main := by
+theorem OMA.solution : type_of% @OMA.S_mo_449617.main := by
   intro n m hn hm
   refine ⟨.imp (.imp (.var ⟨0, hm⟩) .bot) .bot, VV n m, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro h
@@ -46,7 +43,3 @@ theorem aux2 : type_of% @OMA.S_mo_449617.main := by
     by_cases h0 : w'.1 = 0
     · exact hneg w' hw' (Or.inl rfl) (Or.inl (by omega))
     · exact hneg (0, 0) (mem00 n m) (Or.inr (by show (0 : ℕ) < w'.1; omega)) (Or.inl (by simp))
-
-end OMA.W273
-
-theorem OMA.solution : type_of% @OMA.S_mo_449617.main := OMA.W273.aux2

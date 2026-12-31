@@ -9,7 +9,6 @@ The unitary divisor sum forces prime divisors of $2^a+1$ and of successors of
 simple primes into the prime factorization. Each chain forces an odd prime other
 than $3$ to occur twice in the divisor sum, which equals $2n$.
 
-The four prime chains are due to @ReSparkOS in the merged proofs in #110192.
 -/
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1
@@ -57,27 +56,16 @@ theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_
   have h43 : 43 ∈ P := forceFromSucc 43 (by norm_num) (by decide) h257 (by decide)
   rcases hk with rfl | rfl | rfl | rfl
   · have hdiv : 451937 ∣ 2 ^ (8 * 487) + 1 := by decide +kernel
-    have h451937 : 451937 ∈ P := forceFromPow 451937 (by norm_num) (by decide) (hdiv.trans hd)
-    have h75323 : 75323 ∈ P := forceFromSucc 75323 (by norm_num) (by decide) h451937 (by decide)
-    have h6277 : 6277 ∈ P := forceFromSucc 6277 (by norm_num) (by decide) h75323 (by decide)
     exact (by decide : 257 ≠ 6277)
       (uniqueSucc 43 (by norm_num) (by decide) (notThree (by decide))
-        257 h257 6277 h6277 (by decide) (by decide))
+        257 h257 6277 (forceFromSucc 6277 (by norm_num) (by decide) (forceFromSucc 75323 (by norm_num) (by decide) (forceFromPow 451937 (by norm_num) (by decide) (hdiv.trans hd)) (by decide)) (by decide)) (by decide) (by decide))
   · have hdiv : 16097 ∣ 2 ^ (8 * 503) + 1 := by decide +kernel
-    have h16097 : 16097 ∈ P := forceFromPow 16097 (by norm_num) (by decide) (hdiv.trans hd)
-    have h2683 : 2683 ∈ P := forceFromSucc 2683 (by norm_num) (by decide) h16097 (by decide)
     exact (by decide : 43 ≠ 2683)
       (uniqueSucc 11 (by norm_num) (by decide) (notThree (by decide))
-        43 h43 2683 h2683 (by decide) (by decide))
+        43 h43 2683 (forceFromSucc 2683 (by norm_num) (by decide) (forceFromPow 16097 (by norm_num) (by decide) (hdiv.trans hd)) (by decide)) (by decide) (by decide))
   · have hdiv : 686177 ∣ 2 ^ (8 * 523) + 1 := by decide +kernel
-    have h686177 : 686177 ∈ P := forceFromPow 686177 (by norm_num) (by decide) (hdiv.trans hd)
-    have h97 : 97 ∈ P := forceFromSucc 97 (by norm_num) (by decide) h686177 (by decide)
-    exact squareFreeSucc 7 (by norm_num) (by decide) (notThree (by decide)) 97 h97 (by decide)
+    exact squareFreeSucc 7 (by norm_num) (by decide) (notThree (by decide)) 97 (forceFromSucc 97 (by norm_num) (by decide) (forceFromPow 686177 (by norm_num) (by decide) (hdiv.trans hd)) (by decide)) (by decide)
   · have hdiv : 1452833 ∣ 2 ^ (8 * 547) + 1 := by decide +kernel
-    have h1452833 : 1452833 ∈ P := forceFromPow 1452833 (by norm_num) (by decide) (hdiv.trans hd)
-    have h80713 : 80713 ∈ P := forceFromSucc 80713 (by norm_num) (by decide) h1452833 (by decide)
-    have h40357 : 40357 ∈ P := forceFromSucc 40357 (by norm_num) (by decide) h80713 (by decide)
-    have h1187 : 1187 ∈ P := forceFromSucc 1187 (by norm_num) (by decide) h40357 (by decide)
     exact (by decide : 43 ≠ 1187)
       (uniqueSucc 11 (by norm_num) (by decide) (notThree (by decide))
-        43 h43 1187 h1187 (by decide) (by decide))
+        43 h43 1187 (forceFromSucc 1187 (by norm_num) (by decide) (forceFromSucc 40357 (by norm_num) (by decide) (forceFromSucc 80713 (by norm_num) (by decide) (forceFromPow 1452833 (by norm_num) (by decide) (hdiv.trans hd)) (by decide)) (by decide)) (by decide)) (by decide) (by decide))

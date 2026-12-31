@@ -1,6 +1,6 @@
 import OMAStatements.S_oeis_a202937
 /-!
-Proof of Barker's two conjectures for A202937. Our own argument: a column (or row) is good exactly when,
+Proof of Barker's two conjectures for A202937. Using the original row argument, a column (or row) is good exactly when,
 read downwards, a 1 at some position forces 1s at the next 4 positions (when there are 4 of them).
 So in an array with t + 4 rows, the bottom 4 rows are good rows lying above (entrywise) the row
 just over them, and every other row lies below the next one. This gives a transfer over the 21 good
@@ -135,28 +135,8 @@ theorem H_zero (s : Row) :
     exact ⟨fun i => (h i).1, fun j hj i => (h i).2 j hj⟩
 
 /-- The 21 good rows. -/
-def vr : Fin 21 → Row :=
-  ![![false, false, false, false, false, false, false, false, false],
-    ![false, false, false, false, false, false, false, false, true],
-    ![false, false, false, false, false, false, false, true, false],
-    ![false, false, false, false, false, false, false, true, true],
-    ![false, false, false, false, false, false, true, false, false],
-    ![false, false, false, false, false, false, true, false, true],
-    ![false, false, false, false, false, false, true, true, false],
-    ![false, false, false, false, false, false, true, true, true],
-    ![false, false, false, false, false, true, false, false, false],
-    ![false, false, false, false, false, true, false, false, true],
-    ![false, false, false, false, false, true, false, true, false],
-    ![false, false, false, false, false, true, false, true, true],
-    ![false, false, false, false, false, true, true, false, false],
-    ![false, false, false, false, false, true, true, false, true],
-    ![false, false, false, false, false, true, true, true, false],
-    ![false, false, false, false, false, true, true, true, true],
-    ![false, false, false, false, true, true, true, true, true],
-    ![false, false, false, true, true, true, true, true, true],
-    ![false, false, true, true, true, true, true, true, true],
-    ![false, true, true, true, true, true, true, true, true],
-    ![true, true, true, true, true, true, true, true, true]]
+def vr (i : Fin 21) (j : Fin 9) : Bool :=
+  (![0,256,128,384,64,320,192,448,32,288,160,416,96,352,224,480,496,504,508,510,511] i : ℕ).testBit j
 
 theorem rowE : ∀ r : Row, windowsOK (List.ofFn r) = true ↔ ∃ i, vr i = r := by
   decide +kernel
@@ -196,127 +176,37 @@ theorem a_h (t : ℕ) : a (t + 1) = h t 0 := by
   have hz : ∀ j, vr 0 j = false := by decide
   simp [Above, hz]
 
-/-- The table of h 0. -/
-def tb0 : Fin 21 → ℕ := ![194481, 28561, 28561, 6561, 28561, 6561, 6561, 2401, 28561, 6561, 6561, 2401, 6561, 2401, 2401, 1296, 625, 256, 81, 16, 1]
+-- Cache successive row counts as lists, so the kernel only has to
+-- compute each layer once when checking the initial relation.
+def step (f : Fin 21 → ℕ) (i : Fin 21) :=
+  ∑ j : Fin 21, if sub (vr i) (vr j) then f j else 0
 
-/-- The table of h 1. -/
-def tb1 : Fin 21 → ℕ := ![359970, 57722, 57722, 13638, 57722, 13638, 13638, 4676, 57722, 13638, 13638, 4676, 13638, 4676, 4676, 2275, 979, 354, 98, 17, 1]
+def rows : ℕ → List ℕ
+  | 0 => List.ofFn fun i => (step 1 i)^4
+  | k+1 => List.ofFn (step fun j => (rows k).getD j 0)
 
-/-- The table of h 2. -/
-def tb2 : Fin 21 → ℕ := ![695114, 116388, 116388, 26714, 116388, 26714, 26714, 8400, 116388, 26714, 26714, 8400, 26714, 8400, 8400, 3724, 1449, 470, 116, 18, 1]
+lemma get (k) (i : Fin 21) : h k i = (rows k).getD i 0 := by
+  have hg (i : Fin 21) (f : Fin 21 → ℕ) : (List.ofFn f).getD i 0 = f i := by
+    simp only [List.getD,List.getElem?_ofFn,dif_pos i.isLt,Option.getD_some]
+  induction k generalizing i with
+  | zero => rw [rows,hg,h_zero]; rfl
+  | succ k ih => rw [rows,hg,h_succ];unfold step;simp only [ih]
 
-/-- The table of h 3. -/
-def tb3 : Fin 21 → ℕ := ![1360328, 227508, 227508, 49292, 227508, 49292, 49292, 14178, 227508, 49292, 49292, 14178, 49292, 14178, 14178, 5778, 2054, 605, 135, 19, 1]
-
-/-- The table of h 4. -/
-def tb4 : Fin 21 → ℕ := ![2631416, 426510, 426510, 86240, 426510, 86240, 86240, 22770, 426510, 86240, 86240, 22770, 86240, 22770, 22770, 8592, 2814, 760, 155, 20, 1]
-
-/-- The table of h 5. -/
-def tb5 : Fin 21 → ℕ := ![4958318, 765882, 765882, 144122, 765882, 144122, 144122, 35112, 765882, 144122, 144122, 35112, 144122, 35112, 35112, 12342, 3750, 936, 176, 21, 1]
-
-/-- The table of h 6. -/
-def tb6 : Fin 21 → ℕ := ![9044252, 1320810, 1320810, 231572, 1320810, 231572, 231572, 52338, 1320810, 231572, 231572, 52338, 231572, 52338, 52338, 17226, 4884, 1134, 198, 22, 1]
-
-/-- The table of h 7. -/
-def tb7 : Fin 21 → ℕ := ![15949741, 2196005, 2196005, 359713, 2196005, 359713, 359713, 75803, 2196005, 359713, 359713, 75803, 359713, 75803, 75803, 23465, 6239, 1355, 221, 23, 1]
-
-/-- The table of h 8. -/
-def tb8 : Fin 21 → ℕ := ![27226555, 3533857, 3533857, 542623, 3533857, 542623, 542623, 107107, 3533857, 542623, 542623, 107107, 542623, 107107, 107107, 31304, 7839, 1600, 245, 24, 1]
-
-/-- The table of h 9. -/
-def tb9 : Fin 21 → ℕ := ![45087162, 5524060, 5524060, 797850, 5524060, 797850, 797850, 148120, 5524060, 797850, 797850, 148120, 797850, 148120, 148120, 41013, 9709, 1870, 270, 25, 1]
-
-/-- The table of h 10. -/
-def tb10 : Fin 21 → ℕ := ![72615870, 8414858, 8414858, 1146978, 8414858, 1146978, 1146978, 201008, 8414858, 1146978, 1146978, 201008, 1146978, 201008, 201008, 52888, 11875, 2166, 296, 26, 1]
-
-theorem hT0 : ∀ i, h 0 i = tb0 i := by
-  intro i
-  rw [h_zero]
-  revert i
-  decide +kernel
-
-theorem hT1 : ∀ i, h 1 i = tb1 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT0]
-  revert i
-  decide +kernel
-
-theorem hT2 : ∀ i, h 2 i = tb2 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT1]
-  revert i
-  decide +kernel
-
-theorem hT3 : ∀ i, h 3 i = tb3 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT2]
-  revert i
-  decide +kernel
-
-theorem hT4 : ∀ i, h 4 i = tb4 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT3]
-  revert i
-  decide +kernel
-
-theorem hT5 : ∀ i, h 5 i = tb5 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT4]
-  revert i
-  decide +kernel
-
-theorem hT6 : ∀ i, h 6 i = tb6 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT5]
-  revert i
-  decide +kernel
-
-theorem hT7 : ∀ i, h 7 i = tb7 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT6]
-  revert i
-  decide +kernel
-
-theorem hT8 : ∀ i, h 8 i = tb8 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT7]
-  revert i
-  decide +kernel
-
-theorem hT9 : ∀ i, h 9 i = tb9 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT8]
-  revert i
-  decide +kernel
-
-theorem hT10 : ∀ i, h 10 i = tb10 i := by
-  intro i
-  rw [h_succ]
-  simp only [hT9]
-  revert i
-  decide +kernel
-
+set_option maxRecDepth 20000 in
+set_option maxHeartbeats 2200000 in
 theorem h_rec (t : ℕ) : ∀ i, (h (t + 10) i : ℤ) = 10 * (h (t + 9) i : ℤ) - 45 * (h (t + 8) i : ℤ) + 120 * (h (t + 7) i : ℤ) - 210 * (h (t + 6) i : ℤ) + 252 * (h (t + 5) i : ℤ) - 210 * (h (t + 4) i : ℤ) + 120 * (h (t + 3) i : ℤ) - 45 * (h (t + 2) i : ℤ) + 10 * (h (t + 1) i : ℤ) - (h (t) i : ℤ) := by
   induction t with
   | zero =>
     intro i
     simp only [Nat.zero_add]
-    rw [hT10 i, hT9 i, hT8 i, hT7 i, hT6 i, hT5 i, hT4 i, hT3 i, hT2 i, hT1 i, hT0 i]
+    simp only [get]
     revert i
     decide +kernel
   | succ t ih =>
     intro i
-    rw [show t + 1 + 10 = t + 10 + 1 from rfl, show t + 1 + 1 = t + 1 + 1 from rfl, show t + 1 + 2 = t + 2 + 1 from rfl, show t + 1 + 3 = t + 3 + 1 from rfl, show t + 1 + 4 = t + 4 + 1 from rfl, show t + 1 + 5 = t + 5 + 1 from rfl, show t + 1 + 6 = t + 6 + 1 from rfl, show t + 1 + 7 = t + 7 + 1 from rfl, show t + 1 + 8 = t + 8 + 1 from rfl, show t + 1 + 9 = t + 9 + 1 from rfl]
-    rw [h_succ (t + 10) i, h_succ (t + 9) i, h_succ (t + 8) i, h_succ (t + 7) i, h_succ (t + 6) i, h_succ (t + 5) i, h_succ (t + 4) i, h_succ (t + 3) i, h_succ (t + 2) i, h_succ (t + 1) i, h_succ t i]
+    have e (k : ℕ) : h (t+1+k) i = ∑ j, if sub (vr i) (vr j) then h (t+k) j else 0 := by
+      rw [Nat.add_right_comm]; exact h_succ _ _
+    simp only [e,h_succ t i]
     push_cast
     simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
     refine Finset.sum_congr rfl (fun i' _ => ?_)
@@ -326,42 +216,26 @@ theorem h_rec (t : ℕ) : ∀ i, (h (t + 10) i : ℤ) = 10 * (h (t + 9) i : ℤ)
 
 theorem recurrence (n : ℕ) (hn : 10 < n) : (a n : ℤ) = 10 * a (n - 1) - 45 * a (n - 2) + 120 * a (n - 3) - 210 * a (n - 4) + 252 * a (n - 5) - 210 * a (n - 6) + 120 * a (n - 7) - 45 * a (n - 8) + 10 * a (n - 9) - a (n - 10) := by
   obtain ⟨k, rfl⟩ : ∃ k, n = k + 11 := ⟨n - 11, by omega⟩
-  rw [show k + 11 - 1 = (k + 9) + 1 from by omega, show k + 11 - 2 = (k + 8) + 1 from by omega, show k + 11 - 3 = (k + 7) + 1 from by omega, show k + 11 - 4 = (k + 6) + 1 from by omega, show k + 11 - 5 = (k + 5) + 1 from by omega, show k + 11 - 6 = (k + 4) + 1 from by omega, show k + 11 - 7 = (k + 3) + 1 from by omega, show k + 11 - 8 = (k + 2) + 1 from by omega, show k + 11 - 9 = (k + 1) + 1 from by omega, show k + 11 - 10 = (k + 0) + 1 from by omega]
-  rw [show k + 11 = (k + 10) + 1 from rfl]
+  change (a (k+10+1) : ℤ) = 10 * (a (k+9+1) : ℤ) - 45 * (a (k+8+1) : ℤ) + 120 * (a (k+7+1) : ℤ) - 210 * (a (k+6+1) : ℤ) + 252 * (a (k+5+1) : ℤ) - 210 * (a (k+4+1) : ℤ) + 120 * (a (k+3+1) : ℤ) - 45 * (a (k+2+1) : ℤ) + 10 * (a (k+1+1) : ℤ) - (a (k+1) : ℤ)
   simp only [a_h]
-  rw [h_rec k]
+  exact h_rec k 0
 
-theorem values : a 1 = 194481 ∧ a 2 = 359970 ∧ a 3 = 695114 ∧ a 4 = 1360328 ∧ a 5 = 2631416 ∧ a 6 = 4958318 ∧ a 7 = 9044252 ∧ a 8 = 15949741 ∧ a 9 = 27226555 ∧ a 10 = 45087162 :=
-  ⟨by rw [a_h, hT0]; rfl, by rw [a_h, hT1]; rfl, by rw [a_h, hT2]; rfl, by rw [a_h, hT3]; rfl, by rw [a_h, hT4]; rfl, by rw [a_h, hT5]; rfl, by rw [a_h, hT6]; rfl, by rw [a_h, hT7]; rfl, by rw [a_h, hT8]; rfl, by rw [a_h, hT9]; rfl⟩
-
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 10 =
-    X * (194481 - 1584840 * X + 5847059 * X ^ 2 - 12729882 * X ^ 3 + 17952876 * X ^ 4 - 16970274 * X ^ 5 + 10737942 * X ^ 6 - 4382257 * X ^ 7 + 1046214 * X ^ 8 - 111295 * X ^ 9) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 10 = A - C 10 * (A * X ^ 1) + C 45 * (A * X ^ 2) - C 120 * (A * X ^ 3) + C 210 * (A * X ^ 4) - C 252 * (A * X ^ 5) + C 210 * (A * X ^ 6) - C 120 * (A * X ^ 7) + C 45 * (A * X ^ 8) - C 10 * (A * X ^ 9) + (A * X ^ 10) := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (194481 - 1584840 * X + 5847059 * X ^ 2 - 12729882 * X ^ 3 + 17952876 * X ^ 4 - 16970274 * X ^ 5 + 10737942 * X ^ 6 - 4382257 * X ^ 7 + 1046214 * X ^ 8 - 111295 * X ^ 9) : ℤ⟦X⟧) = X ^ 1 * C 194481 - X ^ 2 * C 1584840 + X ^ 3 * C 5847059 - X ^ 4 * C 12729882 + X ^ 5 * C 17952876 - X ^ 6 * C 16970274 + X ^ 7 * C 10737942 - X ^ 8 * C 4382257 + X ^ 9 * C 1046214 - X ^ 10 * C 111295 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := values
-  rcases Nat.lt_or_ge n 11 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-    have hr := recurrence (q + 11) (by omega)
-    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at hr ⊢
-    simp (disch := omega) only [if_pos, if_neg]
-    rw [hr]
-    ring
-
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 10 =
-      X * (194481 - 1584840 * X + 5847059 * X ^ 2 - 12729882 * X ^ 3 + 17952876 * X ^ 4 - 16970274 * X ^ 5 + 10737942 * X ^ 6 - 4382257 * X ^ 7 + 1046214 * X ^ 8 - 111295 * X ^ 9) ∧
-    ∀ n : ℕ, 10 < n → (a n : ℤ) = 10 * a (n - 1) - 45 * a (n - 2) + 120 * a (n - 3) - 210 * a (n - 4) + 252 * a (n - 5) - 210 * a (n - 6) + 120 * a (n - 7) - 45 * a (n - 8) + 10 * a (n - 9) - a (n - 10) :=
-  ⟨gf, recurrence⟩
-
+set_option maxRecDepth 20000 in
+theorem values : a 1 = 194481 ∧ a 2 = 359970 ∧ a 3 = 695114 ∧ a 4 = 1360328 ∧ a 5 = 2631416 ∧ a 6 = 4958318 ∧ a 7 = 9044252 ∧ a 8 = 15949741 ∧ a 9 = 27226555 ∧ a 10 = 45087162 := by
+  simp only [a_h,get]
+  decide +kernel
 end OMA.S_oeis_a202937
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a202937.main :=
-  OMA.S_oeis_a202937.conjecture
+open OMA.S_oeis_a202937 PowerSeries in
+set_option maxHeartbeats 3000000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a202937.main := by
+  refine ⟨?_,recurrence⟩
+  obtain ⟨v1,v2,v3,v4,v5,v6,v7,v8,v9,v10⟩ := values
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|_|_|n) <;>
+    simp only [map_add,map_sub,map_neg,← map_ofNat C,coeff_C_mul,coeff_mul_C,
+      coeff_X_pow_mul',coeff_mul_X_pow',coeff_succ_X_mul,coeff_succ_mul_X,coeff_X_pow,coeff_X,coeff_mk] <;>
+    simp [v1,v2,v3,v4,v5,v6,v7,v8,v9,v10,Nat.add_assoc] <;> try norm_num
+  have e := recurrence (n+11) (by omega)
+  simp only [Nat.reduceSubDiff] at e
+  linear_combination e

@@ -1,0 +1,3 @@
+import OMAReductions.R_opg_cores_of_cayley_graphs_R3_H1_R1
+
+theorem OMA.solution : OMA.R_opg_cores_of_cayley_graphs_R3_H1_R1.H1 := OMA.R_opg_cores_of_cayley_graphs_R3_H1_R1.four_translates

@@ -11,22 +11,19 @@ private theorem column (n k : ℕ) :
   | zero => simp [stirlingSecond]
   | succ n ih =>
     apply (sum_choose_succ_mul (fun j _ => stirlingSecond j k) n).trans
-    simp only [Nat.cast_id, ih]
-    cases k with
-    | zero => simp [stirlingSecond]
-    | succ k =>
-      simp_rw [stirlingSecond_succ_succ _ k, mul_add, mul_left_comm _ (k + 1)]
-      rw [sum_add_distrib, ← mul_sum, ih, ih, stirlingSecond_succ_succ (n + 1) (k + 1)]
-      ring
+    obtain _ | k := k
+    · simp [ih, stirlingSecond]
+    rw [stirlingSecond_succ_succ (n + 1)]
+    simp [ih, stirlingSecond_succ_succ _ k, mul_add, mul_left_comm _ (k + 1),
+      sum_add_distrib, ← mul_sum]
+    ring
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a000629.main := by
   intro n
-  unfold necklaceCount triangleEntry orderedPartitionCount
-  simp_rw [← column n, sum_mul, mul_assoc]
+  simp_rw [necklaceCount, triangleEntry, orderedPartitionCount, ← column n, sum_mul, mul_assoc]
   -- Sum by the number of finishers, then reflect to the number of fallen horses.
   rw [sum_comm, ← sum_range_reflect _ (n + 1)]
-  apply sum_congr rfl
-  intro i hi
+  refine sum_congr rfl fun i hi => ?_
   simp at hi
   rw [Nat.add_sub_cancel, ← mul_sum, choose_symm hi]
   congr 1

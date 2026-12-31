@@ -1,6 +1,8 @@
 import OMAReductions.R_srs_aaa_babb_R1
 import Mathlib.Data.Finset.Max
 
+-- Credit: @Qwert-ly
+
 /-!
 # Proof of srs-aaa-babb.R1.H1 (All-Width Low-Multiplicity Exclusion)
 
@@ -440,78 +442,26 @@ private def cutWord (pos : Nat → Nat) (k : Nat) : Nat → List Nat
   | 0 => []
   | n + 1 => cutWord pos k n ++ cutEvent k (pos n)
 
-private lemma cutWord_count2 (pos : Nat → Nat) (k n : Nat) :
-    (cutWord pos k n).count 2 = ((Finset.range n).filter (fun t => pos t = k + 1)).card := by
+-- One cut label x records the events at site k+x-1, including the left boundary.
+private lemma cutWord_count (pos : Nat → Nat) (k n x : Nat) (hx : x ≤ 2) :
+    (cutWord pos k n).count x =
+      ((Finset.range n).filter fun t => pos t + 1 = k + x).card := by
   induction n with
   | zero => simp [cutWord]
   | succ r ih =>
-    have hnot : r ∉ (Finset.range r).filter (fun t => pos t = k + 1) := by
-      simp only [Finset.mem_filter, Finset.mem_range]; omega
-    simp only [cutWord, List.count_append, ih, Finset.range_add_one, Finset.filter_insert]
-    by_cases h1 : pos r = k + 1
-    · rw [if_pos h1, Finset.card_insert_of_notMem hnot]
-      dsimp only [cutEvent]; rw [if_pos h1]; simp
-    · rw [if_neg h1]
-      dsimp only [cutEvent]; rw [if_neg h1]
-      by_cases h2 : pos r = k
-      · rw [if_pos h2]; simp
-      · rw [if_neg h2]
-        by_cases h3 : 1 ≤ k ∧ pos r = k - 1
-        · rw [if_pos h3]; simp
-        · rw [if_neg h3]; simp
-
-private lemma cutWord_count1 (pos : Nat → Nat) (k n : Nat) :
-    (cutWord pos k n).count 1 = ((Finset.range n).filter (fun t => pos t = k)).card := by
-  induction n with
-  | zero => simp [cutWord]
-  | succ r ih =>
-    have hnot : r ∉ (Finset.range r).filter (fun t => pos t = k) := by
-      simp only [Finset.mem_filter, Finset.mem_range]; omega
-    simp only [cutWord, List.count_append, ih, Finset.range_add_one, Finset.filter_insert]
-    by_cases h1 : pos r = k + 1
-    · have hne : pos r ≠ k := by omega
-      rw [if_neg hne]
-      dsimp only [cutEvent]; rw [if_pos h1]; simp
-    · by_cases h2 : pos r = k
-      · rw [if_pos h2, Finset.card_insert_of_notMem hnot]
-        dsimp only [cutEvent]; rw [if_neg h1, if_pos h2]; simp
-      · rw [if_neg h2]
-        dsimp only [cutEvent]; rw [if_neg h1, if_neg h2]
-        by_cases h3 : 1 ≤ k ∧ pos r = k - 1
-        · rw [if_pos h3]; simp
-        · rw [if_neg h3]; simp
+    have event : (cutEvent k (pos r)).count x = if pos r + 1 = k + x then 1 else 0 := by
+      unfold cutEvent
+      split_ifs <;> simp only [List.count_cons, List.count_nil, beq_iff_eq, Nat.zero_add] <;>
+        (try split_ifs) <;> omega
+    have hnot : r ∉ (Finset.range r).filter (fun t => pos t + 1 = k + x) := by simp
+    rw [cutWord, List.count_append, ih, event, Finset.range_add_one, Finset.filter_insert]
+    split <;> simp [hnot]
 
 private lemma cutWord_count0 (pos : Nat → Nat) (k n : Nat) :
     (cutWord pos k n).count 0 =
       if 1 ≤ k then ((Finset.range n).filter (fun t => pos t = k - 1)).card else 0 := by
-  induction n with
-  | zero => simp [cutWord]
-  | succ r ih =>
-    have hnot : r ∉ (Finset.range r).filter (fun t => pos t = k - 1) := by
-      simp only [Finset.mem_filter, Finset.mem_range]; omega
-    simp only [cutWord, List.count_append, ih, Finset.range_add_one, Finset.filter_insert]
-    by_cases h1 : pos r = k + 1
-    · dsimp only [cutEvent]; rw [if_pos h1]
-      by_cases hk : 1 ≤ k
-      · have hne : pos r ≠ k - 1 := by omega
-        rw [if_pos hk, if_pos hk, if_neg hne]; simp
-      · rw [if_neg hk, if_neg hk]; simp
-    · by_cases h2 : pos r = k
-      · dsimp only [cutEvent]; rw [if_neg h1, if_pos h2]
-        by_cases hk : 1 ≤ k
-        · have hne : pos r ≠ k - 1 := by omega
-          rw [if_pos hk, if_pos hk, if_neg hne]; simp
-        · rw [if_neg hk, if_neg hk]; simp
-      · dsimp only [cutEvent]; rw [if_neg h1, if_neg h2]
-        by_cases hk : 1 ≤ k
-        · rw [if_pos hk, if_pos hk]
-          by_cases h3 : pos r = k - 1
-          · rw [if_pos ⟨hk, h3⟩, if_pos h3, Finset.card_insert_of_notMem hnot]; simp
-          · have hnot3 : ¬ (1 ≤ k ∧ pos r = k - 1) := fun h => h3 h.2
-            rw [if_neg hnot3, if_neg h3]; simp
-        · have hnot3 : ¬ (1 ≤ k ∧ pos r = k - 1) := fun h => hk h.1
-          rw [if_neg hk, if_neg hk, if_neg hnot3]; simp
-
+  rw [cutWord_count _ _ _ _ (by decide)]
+  cases k <;> simp
 private lemma cutWord_add (pos : Nat → Nat) (k a b : Nat) :
     cutWord pos k (a + b) = cutWord pos k a ++ cutWord (fun t => pos (a + t)) k b := by
   induction b with
@@ -579,6 +529,23 @@ private lemma cycle_segMatch
     have hc : k + 1 = pos (p - 1) ∨ k + 1 = pos (p - 1) + 1 := by omega
     rw [if_pos hc] at hsp
     exact hsp
+  -- A firing at either shared site closes the current segment, including the last one.
+  have finish (r : Nat) (hr : r < p) (ud vd : List Nat) (z mc : Nat)
+      (hsm : SegMatch ud vd) (hval : (w r ⟨k + 1, hk1⟩).1 = (z + mc) % 3)
+      (h : pos r = k ∨ pos r = k + 1) :
+      SegMatch (ud ++ List.replicate z 2 ++ cutEvent (k + 1) (pos r))
+        (vd ++ List.replicate mc 0 ++ cutEvent k (pos r)) := by
+    rcases h with h | h
+    · have hm : (z + mc) % 3 = 0 := by
+        rw [← hval, (hstep r hr).2.2.1 _ (congrArg Nat.succ h.symm)]
+        rfl
+      simpa [List.append_assoc, cutEvent, h, show k ≠ k + 1 + 1 by omega] using segMatch_append hsm
+        (SegMatch.step z mc 0 [] [] (by decide) hm .nil)
+    · have hm : (z + mc) % 3 = 1 := by
+        rw [← hval, (hstep r hr).2.1 _ h.symm]
+        rfl
+      simpa [List.append_assoc, cutEvent, h, show k ≠ k + 1 + 1 by omega] using segMatch_append hsm
+        (SegMatch.step z mc 1 [] [] (by decide) hm .nil)
   have hinv : ∀ n, n ≤ p →
       ∃ (u_done v_done : List Nat) (z mc : Nat),
         SegMatch u_done v_done ∧
@@ -597,119 +564,36 @@ private lemma cycle_segMatch
       have hupd := hs.2.2.2 ⟨k + 1, hk1⟩
       dsimp only at hupd
       simp only [cutWord, hu, hv]
+      by_cases h : pos r = k ∨ pos r = k + 1
+      · have hseg := finish r hr ud vd z mc hsm hval h
+        rw [if_pos (by omega)] at hupd
+        exact ⟨_, _, 0, 0, hseg, by simp, by simp, by rw [hupd]; rfl⟩
+      rw [if_neg (by omega)] at hupd
+      have hB : pos r ≠ k + 1 := by omega
+      have hC : pos r ≠ k := by omega
       by_cases hA : pos r = k + 2
-      · have he1 : cutEvent (k + 1) (pos r) = [2] := by
-          dsimp only [cutEvent]; rw [if_pos (by omega)]
-        have he0 : cutEvent k (pos r) = [] := by
-          dsimp only [cutEvent]
-          have h1 : pos r ≠ k + 1 := by omega
-          have h2 : pos r ≠ k := by omega
-          have h3 : ¬ (1 ≤ k ∧ pos r = k - 1) := by omega
-          rw [if_neg h1, if_neg h2, if_neg h3]
-        have hc1 : ¬ (k + 1 = pos r ∨ k + 1 = pos r + 1) := by omega
-        have hc2 : k + 1 + 1 = pos r ∨ k + 1 = pos r + 2 := Or.inl (by omega)
-        rw [if_neg hc1, if_pos hc2] at hupd
+      · have hD : ¬ (1 ≤ k ∧ pos r = k - 1) := by omega
+        rw [if_pos (by omega)] at hupd
         refine ⟨ud, vd, z + 1, mc, hsm, ?_, ?_, ?_⟩
-        · rw [he1, List.append_assoc, List.replicate_succ']
-        · rw [he0, List.append_nil]
+        · rw [show cutEvent (k + 1) (pos r) = [2] by simp [cutEvent,hA],
+            List.append_assoc, List.replicate_succ']
+        · simp [cutEvent, hB, hC, hD]
         · rw [hupd, fin3_add_one_val, hval]; omega
-      · by_cases hB : pos r = k + 1
-        · have he1 : cutEvent (k + 1) (pos r) = [1] := by
-            dsimp only [cutEvent]; rw [if_neg (by omega), if_pos hB]
-          have he0 : cutEvent k (pos r) = [2] := by
-            dsimp only [cutEvent]; rw [if_pos hB]
-          have hwr : w r ⟨k + 1, hk1⟩ = 1 := hs.2.1 ⟨k + 1, hk1⟩ (by dsimp only; omega)
-          have hmod1 : (z + mc) % 3 = 1 := by
-            rw [← hval, hwr]; rfl
-          have hc1 : k + 1 = pos r ∨ k + 1 = pos r + 1 := Or.inl hB.symm
-          rw [if_pos hc1] at hupd
-          have hseg := segMatch_append hsm
-            (SegMatch.step z mc 1 [] [] (by omega) hmod1 SegMatch.nil)
-          refine ⟨ud ++ (List.replicate z 2 ++ [1]), vd ++ (List.replicate mc 0 ++ [2]),
-            0, 0, hseg, ?_, ?_, ?_⟩
-          · rw [he1]; simp [List.append_assoc]
-          · rw [he0]; simp [List.append_assoc]
-          · rw [hupd]; rfl
-        · by_cases hC : pos r = k
-          · have he1 : cutEvent (k + 1) (pos r) = [0] := by
-              dsimp only [cutEvent]
-              have h1 : pos r ≠ k + 1 + 1 := by omega
-              have h2 : pos r ≠ k + 1 := by omega
-              have h3 : 1 ≤ k + 1 ∧ pos r = k + 1 - 1 := ⟨by omega, by omega⟩
-              rw [if_neg h1, if_neg h2, if_pos h3]
-            have he0 : cutEvent k (pos r) = [1] := by
-              dsimp only [cutEvent]; rw [if_neg hB, if_pos hC]
-            have hwr : w r ⟨k + 1, hk1⟩ = 0 := hs.2.2.1 ⟨k + 1, hk1⟩ (by dsimp only; omega)
-            have hmod0 : (z + mc) % 3 = 0 := by
-              rw [← hval, hwr]; rfl
-            have hc1 : k + 1 = pos r ∨ k + 1 = pos r + 1 := Or.inr (by omega)
-            rw [if_pos hc1] at hupd
-            have hseg := segMatch_append hsm
-              (SegMatch.step z mc 0 [] [] (by omega) hmod0 SegMatch.nil)
-            refine ⟨ud ++ (List.replicate z 2 ++ [0]), vd ++ (List.replicate mc 0 ++ [1]),
-              0, 0, hseg, ?_, ?_, ?_⟩
-            · rw [he1]; simp [List.append_assoc]
-            · rw [he0]; simp [List.append_assoc]
-            · rw [hupd]; rfl
-          · by_cases hD : 1 ≤ k ∧ pos r = k - 1
-            · have he1 : cutEvent (k + 1) (pos r) = [] := by
-                dsimp only [cutEvent]
-                have h1 : pos r ≠ k + 1 + 1 := by omega
-                have h2 : pos r ≠ k + 1 := by omega
-                have h3 : ¬ (1 ≤ k + 1 ∧ pos r = k + 1 - 1) := by omega
-                rw [if_neg h1, if_neg h2, if_neg h3]
-              have he0 : cutEvent k (pos r) = [0] := by
-                dsimp only [cutEvent]; rw [if_neg hB, if_neg hC, if_pos hD]
-              have hc1 : ¬ (k + 1 = pos r ∨ k + 1 = pos r + 1) := by omega
-              have hc2 : k + 1 + 1 = pos r ∨ k + 1 = pos r + 2 := Or.inr (by omega)
-              rw [if_neg hc1, if_pos hc2] at hupd
-              refine ⟨ud, vd, z, mc + 1, hsm, ?_, ?_, ?_⟩
-              · rw [he1, List.append_nil]
-              · rw [he0, List.append_assoc, List.replicate_succ']
-              · rw [hupd, fin3_add_one_val, hval]; omega
-            · have he1 : cutEvent (k + 1) (pos r) = [] := by
-                dsimp only [cutEvent]
-                have h1 : pos r ≠ k + 1 + 1 := by omega
-                have h2 : pos r ≠ k + 1 := by omega
-                have h3 : ¬ (1 ≤ k + 1 ∧ pos r = k + 1 - 1) := by omega
-                rw [if_neg h1, if_neg h2, if_neg h3]
-              have he0 : cutEvent k (pos r) = [] := by
-                dsimp only [cutEvent]; rw [if_neg hB, if_neg hC, if_neg hD]
-              have hc1 : ¬ (k + 1 = pos r ∨ k + 1 = pos r + 1) := by omega
-              have hc2 : ¬ (k + 1 + 1 = pos r ∨ k + 1 = pos r + 2) := by omega
-              rw [if_neg hc1, if_neg hc2] at hupd
-              refine ⟨ud, vd, z, mc, hsm, ?_, ?_, ?_⟩
-              · rw [he1, List.append_nil]
-              · rw [he0, List.append_nil]
-              · rw [hupd, hval]
-  rcases hinv (p - 1) (by omega) with ⟨ud, vd, z, mc, hsm, hu, hv, hval⟩
-  have hp1 : p - 1 + 1 = p := by omega
-  have hs := hstep (p - 1) (by omega)
-  rw [← hp1]
-  simp only [cutWord, hu, hv]
-  rcases hlast with hC | hB
-  · have he1 : cutEvent (k + 1) (pos (p - 1)) = [0] := by
-      dsimp only [cutEvent]
-      have h1 : pos (p - 1) ≠ k + 1 + 1 := by omega
-      have h2 : pos (p - 1) ≠ k + 1 := by omega
-      have h3 : 1 ≤ k + 1 ∧ pos (p - 1) = k + 1 - 1 := ⟨by omega, by omega⟩
-      rw [if_neg h1, if_neg h2, if_pos h3]
-    have he0 : cutEvent k (pos (p - 1)) = [1] := by
-      dsimp only [cutEvent]; rw [if_neg (by omega), if_pos hC]
-    have hwr : w (p - 1) ⟨k + 1, hk1⟩ = 0 := hs.2.2.1 ⟨k + 1, hk1⟩ (by dsimp only; omega)
-    have hmod0 : (z + mc) % 3 = 0 := by rw [← hval, hwr]; rfl
-    rw [he1, he0]
-    simpa [List.append_assoc] using segMatch_append hsm
-      (SegMatch.step z mc 0 [] [] (by omega) hmod0 SegMatch.nil)
-  · have he1 : cutEvent (k + 1) (pos (p - 1)) = [1] := by
-      dsimp only [cutEvent]; rw [if_neg (by omega), if_pos hB]
-    have he0 : cutEvent k (pos (p - 1)) = [2] := by
-      dsimp only [cutEvent]; rw [if_pos hB]
-    have hwr : w (p - 1) ⟨k + 1, hk1⟩ = 1 := hs.2.1 ⟨k + 1, hk1⟩ (by dsimp only; omega)
-    have hmod1 : (z + mc) % 3 = 1 := by rw [← hval, hwr]; rfl
-    rw [he1, he0]
-    simpa [List.append_assoc] using segMatch_append hsm
-      (SegMatch.step z mc 1 [] [] (by omega) hmod1 SegMatch.nil)
+      have he : cutEvent (k + 1) (pos r) = [] := by
+        simp only [cutEvent, if_neg hA, if_neg hB, Nat.add_sub_cancel, hC, and_false, if_false]
+      rw [he,List.append_nil]
+      by_cases hD : 1 ≤ k ∧ pos r = k - 1
+      · rw [if_pos (by omega)] at hupd
+        refine ⟨ud, vd, z, mc + 1, hsm, rfl, ?_, ?_⟩
+        · rw [show cutEvent k (pos r) = [0] by simp only [cutEvent, if_neg hB, if_neg hC, if_pos hD],
+            List.append_assoc, List.replicate_succ']
+        · rw [hupd, fin3_add_one_val, hval]; omega
+      rw [if_neg (by omega)] at hupd
+      exact ⟨ud, vd, z, mc, hsm, rfl, by simp [cutEvent,hB,hC,hD], by rw [hupd,hval]⟩
+  obtain ⟨ud,vd,z,mc,hsm,hu,hv,hval⟩ := hinv (p - 1) (by omega)
+  rw [← show p - 1 + 1 = p by omega]
+  simp only [cutWord,hu,hv]
+  exact finish (p-1) (by omega) ud vd z mc hsm hval hlast
 
 private lemma cutWord_all_zero (pos : Nat → Nat) (k n : Nat)
     (hk : 1 ≤ k) (hno : ∀ t, t < n → pos t ≠ k + 1 ∧ pos t ≠ k) :
@@ -805,26 +689,16 @@ private theorem main_proof : OMA.R_srs_aaa_babb_R1.H1 := by
       rw [hk_eq] at hcyc_s
       have hsp := s119_state_props hs
       have hex_lt2 : ∃ t0, t0 < p ∧ (pos t0 = k ∨ pos t0 = k + 1) := by
-        have hlast_ex : ∃ x, s.getLast? = some x := by
-          cases hs_last : s.getLast? with
-          | none => exact absurd (List.getLast?_eq_none_iff.mp hs_last) hsp.1
+        obtain ⟨x,hx⟩ : ∃ x, s.getLast? = some x := by
+          cases hl : s.getLast? with
+          | none => exact absurd (List.getLast?_eq_none_iff.mp hl) hsp.1
           | some x => exact ⟨x, rfl⟩
-        rcases hlast_ex with ⟨x, hx⟩
-        have hx_lt2 : x < 2 := hsp.2.1 x hx
-        have hx_mem : x ∈ s := List.mem_of_getLast? hx
-        have hx_cnt : 0 < s.count x := List.count_pos_iff.mpr hx_mem
-        rw [← cycEq_count hcyc_s x] at hx_cnt
-        have hx_cases : x = 0 ∨ x = 1 := by omega
-        rcases hx_cases with rfl | rfl
-        · rw [cutWord_count0 pos (k + 1) p] at hx_cnt
-          simp only [Nat.le_add_left, ↓reduceIte, Nat.add_sub_cancel] at hx_cnt
-          rcases Finset.card_pos.mp hx_cnt with ⟨t0, ht0⟩
-          have hm := Finset.mem_filter.mp ht0
-          exact ⟨t0, Finset.mem_range.mp hm.1, Or.inl hm.2⟩
-        · rw [cutWord_count1 pos (k + 1) p] at hx_cnt
-          rcases Finset.card_pos.mp hx_cnt with ⟨t0, ht0⟩
-          have hm := Finset.mem_filter.mp ht0
-          exact ⟨t0, Finset.mem_range.mp hm.1, Or.inr hm.2⟩
+        have lt := hsp.2.1 x hx
+        have cnt := List.count_pos_iff.mpr (List.mem_of_getLast? hx)
+        rw [← cycEq_count hcyc_s x, cutWord_count _ _ _ _ (by omega)] at cnt
+        obtain ⟨t,ht⟩ := Finset.card_pos.mp cnt
+        obtain ⟨ht,e⟩ := Finset.mem_filter.mp ht
+        exact ⟨t,Finset.mem_range.mp ht,by omega⟩
       rcases hex_lt2 with ⟨t0, ht0, hpost0⟩
       let dshift : Nat := (t0 + 1) % p
       have hd_lt : dshift < p := Nat.mod_lt (t0 + 1) hp
@@ -888,9 +762,9 @@ private theorem main_proof : OMA.R_srs_aaa_babb_R1.H1 := by
     rw [hcyc, hw00] at hwp0
     exact absurd hwp0 (by decide)
   have hcnt2 : 0 < s0.count 2 := by
-    rw [← cycEq_count hcyc0 2, cutWord_count2]
-    rcases hpos1_ex with ⟨t1, ht1, hp1⟩
-    exact Finset.card_pos.mpr ⟨t1, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ht1, hp1⟩⟩
+    rw [← cycEq_count hcyc0 2, cutWord_count _ _ _ _ (by decide)]
+    obtain ⟨t,ht,h⟩ := hpos1_ex
+    exact Finset.card_pos.mpr ⟨t,Finset.mem_filter.mpr ⟨Finset.mem_range.mpr ht,by omega⟩⟩
   exact (s119_state_props hs0).2.2 ⟨hcnt0, hcnt2⟩
 
 end SRS_R1_H1

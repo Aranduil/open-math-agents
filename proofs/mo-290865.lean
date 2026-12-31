@@ -1,5 +1,10 @@
 import OMAStatements.S_mo_290865
 import Mathlib
+open List (ofFn)
+open Finset (Ici Ioi card_pair image mem_Ici mem_compl mem_insert orderEmbOfFin_mem sum_congr univ)
+open Module (Basis finite_of_finite finrank)
+open Submodule (coe_add disjoint_def finrank_le finrank_mono finrank_sup_add_finrank_inf_eq mem_span_singleton mem_sup mem_top smul_mem span span_le)
+open LinearMap (ker mem_ker mk₂' mulLeft range)
 
 /-!
 # Proof of MathOverflow #290865
@@ -69,60 +74,60 @@ private lemma list_prod_mul_ι_eq_zero_of_mem {u : V} :
       · rw [mul_assoc, list_prod_mul_ι_eq_zero_of_mem ht, mul_zero]
 
 private lemma ιMulti_mul_ι_eq_zero_of_mem_span {d : ℕ} (v : Fin d → V) {y : V}
-    (hy : y ∈ Submodule.span F (Set.range v)) :
+    (hy : y ∈ span F (Set.range v)) :
     ExteriorAlgebra.ιMulti F d v * ExteriorAlgebra.ι F y = 0 := by
   let f : V →ₗ[F] ExteriorAlgebra F V :=
-    (LinearMap.mulLeft F (ExteriorAlgebra.ιMulti F d v)).comp (ExteriorAlgebra.ι F)
+    (mulLeft F (ExteriorAlgebra.ιMulti F d v)).comp (ExteriorAlgebra.ι F)
   change f y = 0
-  have hle : Submodule.span F (Set.range v) ≤ LinearMap.ker f := by
-    rw [Submodule.span_le]
+  have hle : span F (Set.range v) ≤ ker f := by
+    rw [span_le]
     rintro _ ⟨i, rfl⟩
     change ExteriorAlgebra.ιMulti F d v * ExteriorAlgebra.ι F (v i) = 0
     rw [ExteriorAlgebra.ιMulti_apply]
-    have hmap : (List.ofFn fun j => ExteriorAlgebra.ι F (v j)) =
-        (List.ofFn v).map (ExteriorAlgebra.ι F) := by
+    have hmap : (ofFn fun j => ExteriorAlgebra.ι F (v j)) =
+        (ofFn v).map (ExteriorAlgebra.ι F) := by
       rw [List.map_ofFn]
       rfl
     rw [hmap]
     exact list_prod_mul_ι_eq_zero_of_mem (List.mem_ofFn.mpr ⟨i, rfl⟩)
   exact hle hy
 
-private noncomputable def vol {n : ℕ} (b : Module.Basis (Fin n) F V) :
+private noncomputable def vol {n : ℕ} (b : Basis (Fin n) F V) :
     ExteriorAlgebra F V →ₗ[F] F :=
   ExteriorAlgebra.liftAlternating fun i =>
     if h : i = n then h ▸ b.det else 0
 
-private lemma vol_ιMulti {n : ℕ} (b : Module.Basis (Fin n) F V) (v : Fin n → V) :
+private lemma vol_ιMulti {n : ℕ} (b : Basis (Fin n) F V) (v : Fin n → V) :
     vol b (ExteriorAlgebra.ιMulti F n v) = b.det v := by
   simp [vol, ExteriorAlgebra.liftAlternating_apply_ιMulti]
 
-private lemma orderEmbOfFin_univ_eq {n : ℕ} (hcard : (Finset.univ : Finset (Fin n)).card = n)
-    (i : Fin n) : (Finset.univ : Finset (Fin n)).orderEmbOfFin hcard i = i := by
-  let f : Fin n ↪o Fin n := (Finset.univ : Finset (Fin n)).orderEmbOfFin hcard
+private lemma orderEmbOfFin_univ_eq {n : ℕ} (hcard : (univ : Finset (Fin n)).card = n)
+    (i : Fin n) : (univ : Finset (Fin n)).orderEmbOfFin hcard i = i := by
+  let f : Fin n ↪o Fin n := (univ : Finset (Fin n)).orderEmbOfFin hcard
   have hle : ∀ j : Fin n, j ≤ f j := f.strictMono.id_le
   have hge : ∀ j : Fin n, f j ≤ j := by
     intro j
     by_contra hlt
     push Not at hlt
-    have hcard_lt : (Finset.Ioi j).card < (Finset.image f (Finset.Ici j)).card := by
+    have hcard_lt : (Ioi j).card < (image f (Ici j)).card := by
       rw [Finset.card_image_of_injective _ f.injective]
-      have h1 : (Finset.Ioi j).card < (Finset.Ici j).card := by
+      have h1 : (Ioi j).card < (Ici j).card := by
         apply Finset.card_lt_card
         rw [Finset.ssubset_iff_of_subset Finset.Ioi_subset_Ici_self]
-        exact ⟨j, Finset.mem_Ici.mpr le_rfl, by simp⟩
+        exact ⟨j, mem_Ici.mpr le_rfl, by simp⟩
       exact h1
-    have hsub : Finset.image f (Finset.Ici j) ⊆ Finset.Ioi j := by
+    have hsub : image f (Ici j) ⊆ Ioi j := by
       intro y hy
       rcases Finset.mem_image.mp hy with ⟨k, hk, rfl⟩
-      rw [Finset.mem_Ici] at hk
+      rw [mem_Ici] at hk
       rw [Finset.mem_Ioi]
       exact lt_of_lt_of_le hlt (f.monotone hk)
     exact absurd (Finset.card_le_card hsub) (not_le.mpr hcard_lt)
   exact le_antisymm (hge i) (hle i)
 
-private lemma vol_basis_univ {n : ℕ} (b : Module.Basis (Fin n) F V) :
-    vol b (b.ExteriorAlgebra Finset.univ) = 1 := by
-  have hcard : (Finset.univ : Finset (Fin n)).card = n := Finset.card_fin n
+private lemma vol_basis_univ {n : ℕ} (b : Basis (Fin n) F V) :
+    vol b (b.ExteriorAlgebra univ) = 1 := by
+  have hcard : (univ : Finset (Fin n)).card = n := Finset.card_fin n
   rw [ExteriorAlgebra.basis_apply_ofCard b hcard]
   change vol b (ExteriorAlgebra.ιMulti F n (b ∘ (Set.powersetCard.ofFinEmbEquiv.symm
     (Set.powersetCard.ofCard hcard)))) = 1
@@ -138,11 +143,11 @@ private lemma vol_basis_univ {n : ℕ} (b : Module.Basis (Fin n) F V) :
 private lemma mul_ι_mem_exteriorPower {d : ℕ} (ω : ⋀[F]^d V) (x : V) :
     (ω : ExteriorAlgebra F V) * ExteriorAlgebra.ι F x ∈ ⋀[F]^(d + 1) V := by
   change (ω : ExteriorAlgebra F V) * ExteriorAlgebra.ι F x ∈
-    (LinearMap.range (ExteriorAlgebra.ι F : V →ₗ[F] _)) ^ (d + 1)
+    (range (ExteriorAlgebra.ι F : V →ₗ[F] _)) ^ (d + 1)
   rw [pow_succ]
   exact Submodule.mul_mem_mul ω.2 (LinearMap.mem_range_self _ x)
 
-private lemma exists_pair_vol_ne_zero {n : ℕ} (hn : 2 ≤ n) (b : Module.Basis (Fin n) F V)
+private lemma exists_pair_vol_ne_zero {n : ℕ} (hn : 2 ≤ n) (b : Basis (Fin n) F V)
     (η : ⋀[F]^(n - 2) V) (hη : η ≠ 0) :
     ∃ i j : Fin n, vol b ((η : ExteriorAlgebra F V) *
       ExteriorAlgebra.ι F (b i) * ExteriorAlgebra.ι F (b j)) ≠ 0 := by
@@ -163,19 +168,19 @@ private lemma exists_pair_vol_ne_zero {n : ℕ} (hn : 2 ≤ n) (b : Module.Basis
     rcases lt_or_gt_of_ne hij₀ with h | h
     · exact ⟨i₀, j₀, h, hcomp_eq.symm⟩
     · exact ⟨j₀, i₀, h, by rw [Finset.pair_comm, ← hcomp_eq]⟩
-  let u : Set.powersetCard (Fin n) 2 := ⟨{i, j}, Finset.card_pair (ne_of_lt hij)⟩
+  let u : Set.powersetCard (Fin n) 2 := ⟨{i, j}, card_pair (ne_of_lt hij)⟩
   have hu_eq : b.ExteriorAlgebra u.val = ExteriorAlgebra.ι F (b i) * ExteriorAlgebra.ι F (b j) := by
     rw [ExteriorAlgebra.basis_apply_powersetCard b u]
     change ExteriorAlgebra.ιMulti F 2 (b ∘ (Set.powersetCard.ofFinEmbEquiv.symm u)) = _
     rw [ExteriorAlgebra.ιMulti_apply]
     have h0 : (Set.powersetCard.ofFinEmbEquiv.symm u) 0 = i := by
       simp [u, Set.powersetCard.ofFinEmbEquiv_symm_apply]
-      have hm := Finset.orderEmbOfFin_mem ({i, j} : Finset (Fin n)) (Finset.card_pair (ne_of_lt hij)) 0
-      have hm1 := Finset.orderEmbOfFin_mem ({i, j} : Finset (Fin n)) (Finset.card_pair (ne_of_lt hij)) 1
-      have hlt : ({i, j} : Finset (Fin n)).orderEmbOfFin (Finset.card_pair (ne_of_lt hij)) 0 <
-          ({i, j} : Finset (Fin n)).orderEmbOfFin (Finset.card_pair (ne_of_lt hij)) 1 :=
+      have hm := orderEmbOfFin_mem ({i, j} : Finset (Fin n)) (card_pair (ne_of_lt hij)) 0
+      have hm1 := orderEmbOfFin_mem ({i, j} : Finset (Fin n)) (card_pair (ne_of_lt hij)) 1
+      have hlt : ({i, j} : Finset (Fin n)).orderEmbOfFin (card_pair (ne_of_lt hij)) 0 <
+          ({i, j} : Finset (Fin n)).orderEmbOfFin (card_pair (ne_of_lt hij)) 1 :=
         (Finset.orderEmbOfFin _ _).strictMono (by decide)
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hm hm1
+      simp only [mem_insert, Finset.mem_singleton] at hm hm1
       rcases hm with h | h <;> rcases hm1 with h' | h'
       · exact h
       · exact h
@@ -183,12 +188,12 @@ private lemma exists_pair_vol_ne_zero {n : ℕ} (hn : 2 ≤ n) (b : Module.Basis
       · rw [h, h'] at hlt; exact absurd hlt (lt_irrefl _)
     have h1 : (Set.powersetCard.ofFinEmbEquiv.symm u) 1 = j := by
       simp [u, Set.powersetCard.ofFinEmbEquiv_symm_apply]
-      have hm := Finset.orderEmbOfFin_mem ({i, j} : Finset (Fin n)) (Finset.card_pair (ne_of_lt hij)) 0
-      have hm1 := Finset.orderEmbOfFin_mem ({i, j} : Finset (Fin n)) (Finset.card_pair (ne_of_lt hij)) 1
-      have hlt : ({i, j} : Finset (Fin n)).orderEmbOfFin (Finset.card_pair (ne_of_lt hij)) 0 <
-          ({i, j} : Finset (Fin n)).orderEmbOfFin (Finset.card_pair (ne_of_lt hij)) 1 :=
+      have hm := orderEmbOfFin_mem ({i, j} : Finset (Fin n)) (card_pair (ne_of_lt hij)) 0
+      have hm1 := orderEmbOfFin_mem ({i, j} : Finset (Fin n)) (card_pair (ne_of_lt hij)) 1
+      have hlt : ({i, j} : Finset (Fin n)).orderEmbOfFin (card_pair (ne_of_lt hij)) 0 <
+          ({i, j} : Finset (Fin n)).orderEmbOfFin (card_pair (ne_of_lt hij)) 1 :=
         (Finset.orderEmbOfFin _ _).strictMono (by decide)
-      simp only [Finset.mem_insert, Finset.mem_singleton] at hm hm1
+      simp only [mem_insert, Finset.mem_singleton] at hm hm1
       rcases hm with h | h <;> rcases hm1 with h' | h'
       · rw [h, h'] at hlt; exact absurd hlt (lt_irrefl _)
       · exact h'
@@ -203,10 +208,10 @@ private lemma exists_pair_vol_ne_zero {n : ℕ} (hn : 2 ≤ n) (b : Module.Basis
         ∑ t : Set.powersetCard (Fin n) (n - 2), (B.repr η t) • ((B t : ⋀[F]^(n - 2) V) : ExteriorAlgebra F V) := by
       conv_lhs => rw [h1]
       rw [Submodule.coe_sum]
-      refine Finset.sum_congr rfl fun t _ => ?_
+      refine sum_congr rfl fun t _ => ?_
       rfl
     rw [h2]
-    refine Finset.sum_congr rfl fun t _ => ?_
+    refine sum_congr rfl fun t _ => ?_
     rw [ExteriorAlgebra.basis_eq_coe_basis b t]
   rw [mul_assoc, ← hu_eq, hsum, Finset.sum_mul, map_sum]
   have hdisj_s : Disjoint s.val u.val := by
@@ -223,17 +228,17 @@ private lemma exists_pair_vol_ne_zero {n : ℕ} (hn : 2 ≤ n) (b : Module.Basis
       have hsub : t.val ⊆ s.val := by
         intro a ha
         by_contra has
-        exact Finset.disjoint_left.mp hd ha (Finset.mem_compl.mpr has)
+        exact Finset.disjoint_left.mp hd ha (mem_compl.mpr has)
       have heq_val : t.val = s.val := Finset.eq_of_subset_of_card_le hsub (by rw [t.prop, s.prop])
       exact hts (Subtype.ext heq_val)
     rw [smul_mul_assoc, ExteriorAlgebra.basis_mul_of_not_disjoint b t u hnd, smul_zero, map_zero]
   rw [Finset.sum_eq_single s (fun t _ hts => hterm t hts) (by simp)]
   rw [smul_mul_assoc, map_smul, ExteriorAlgebra.basis_mul_of_disjoint b s u hdisj_s]
-  have hunion : (Set.powersetCard.disjUnion hdisj_s).val = (Finset.univ : Finset (Fin n)) := by
+  have hunion : (Set.powersetCard.disjUnion hdisj_s).val = (univ : Finset (Fin n)) := by
     ext x
     simp only [Set.powersetCard.disjUnion, Finset.mem_disjUnion, Finset.mem_univ, iff_true]
     change x ∈ s.val ∨ x ∈ ({i, j} : Finset (Fin n))
-    rw [hpair_eq, Finset.mem_compl]
+    rw [hpair_eq, mem_compl]
     exact em (x ∈ s.val)
   rw [hunion, Units.smul_def, map_zsmul, vol_basis_univ b]
   have hsign : ((Set.powersetCard.permOfDisjoint hdisj_s).sign : ℤ) • (1 : F) ≠ 0 := by
@@ -273,8 +278,8 @@ private lemma final_arith_aux (q n k : ℕ) (hq : 2 ≤ q) (hk : 5 ≤ k) (hkn :
   nlinarith
 
 private lemma ncard_submodule_eq (S : Submodule F V) :
-    (S : Set V).ncard = Fintype.card F ^ Module.finrank F S := by
-  have : Finite V := Module.finite_of_finite F
+    (S : Set V).ncard = Fintype.card F ^ finrank F S := by
+  have : Finite V := finite_of_finite F
   let _ : Fintype S := Fintype.ofFinite S
   rw [← Nat.card_coe_set_eq (S : Set V), Nat.card_eq_fintype_card]
   exact Module.card_eq_pow_finrank (K := F) (V := S)
@@ -286,17 +291,17 @@ private lemma ncard_submodule_eq (S : Submodule F V) :
 `q^{n-1} - q^{n-k}`. -/
 private theorem card_rank2_le
     (n k : ℕ) (hn : 6 ≤ n) (hk : 5 ≤ k) (hkn : k ≤ n)
-    (hdimV : Module.finrank F V = n)
+    (hdimV : finrank F V = n)
     (α : V →ₗ[F] V →ₗ[F] V →ₗ[F] F)
     (hα_12 : ∀ x y : V, α x x y = 0)
     (hα_23 : ∀ x y : V, α x y y = 0)
     (hα_13 : ∀ x y : V, α x y x = 0)
-    (hdimKer : Module.finrank F (LinearMap.ker α) = n - k) :
+    (hdimKer : finrank F (ker α) = n - k) :
     Set.ncard {x : V | (∃ y z : V, α x y z ≠ 0) ∧
-      n - 2 ≤ Module.finrank F (LinearMap.ker (α x))} ≤
+      n - 2 ≤ finrank F (ker (α x))} ≤
       Fintype.card F ^ (n - 1) - Fintype.card F ^ (n - k) := by
   classical
-  have : Finite V := Module.finite_of_finite F
+  have : Finite V := finite_of_finite F
   set q := Fintype.card F with hq_def
   have hq2 : 2 ≤ q := Fintype.one_lt_card
   -- Antisymmetry properties of α
@@ -316,55 +321,55 @@ private theorem card_rank2_le
     simp only [map_add, LinearMap.add_apply, hα_13 x y, hα_13 z y, zero_add, add_zero] at h
     exact eq_neg_of_add_eq_zero_left h
   -- Kernel of α as a submodule of V
-  let Kerα : Submodule F V := LinearMap.ker α
+  let Kerα : Submodule F V := ker α
   have hmem_Kerα : ∀ x : V, x ∈ Kerα ↔ ∀ y z : V, α x y z = 0 := by
     intro x
-    simp only [Kerα, LinearMap.mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
+    simp only [Kerα, mem_ker, LinearMap.ext_iff, LinearMap.zero_apply]
   -- Helper: if α x ≠ 0, then finrank (ker (α x)) ≤ n - 2
   have hfinrank_ker_le : ∀ x : V, (∃ y z : V, α x y z ≠ 0) →
-      Module.finrank F (LinearMap.ker (α x)) ≤ n - 2 := by
+      finrank F (ker (α x)) ≤ n - 2 := by
     intro x ⟨y, z, hyz⟩
     by_contra hlt
     push Not at hlt
-    have hge : n - 1 ≤ Module.finrank F (LinearMap.ker (α x)) := by omega
+    have hge : n - 1 ≤ finrank F (ker (α x)) := by omega
     -- Either ker (α x) = ⊤ or codimension 1
-    by_cases htop : LinearMap.ker (α x) = ⊤
-    · have hy : y ∈ LinearMap.ker (α x) := htop ▸ Submodule.mem_top
-      rw [LinearMap.mem_ker] at hy
+    by_cases htop : ker (α x) = ⊤
+    · have hy : y ∈ ker (α x) := htop ▸ mem_top
+      rw [mem_ker] at hy
       exact hyz (by simpa using LinearMap.congr_fun hy z)
     · -- Codimension 1: pick v₀ ∉ ker (α x), then ker (α x) ⊔ F ∙ v₀ = ⊤
-      obtain ⟨v₀, hv₀⟩ : ∃ v₀ : V, v₀ ∉ LinearMap.ker (α x) := by
+      obtain ⟨v₀, hv₀⟩ : ∃ v₀ : V, v₀ ∉ ker (α x) := by
         by_contra h; push Not at h; exact htop (eq_top_iff.mpr fun v _ => h v)
-      have hsup_dim : Module.finrank F ↥(LinearMap.ker (α x) ⊔ Submodule.span F {v₀}) = n := by
+      have hsup_dim : finrank F ↥(ker (α x) ⊔ span F {v₀}) = n := by
         have hv₀_ne : v₀ ≠ 0 := fun h0 => hv₀ (h0 ▸ Submodule.zero_mem _)
-        have hdisj : Disjoint (LinearMap.ker (α x)) (Submodule.span F {v₀}) := by
-          rw [Submodule.disjoint_def]
+        have hdisj : Disjoint (ker (α x)) (span F {v₀}) := by
+          rw [disjoint_def]
           intro u hu hspan
-          rw [Submodule.mem_span_singleton] at hspan
+          rw [mem_span_singleton] at hspan
           obtain ⟨c, rfl⟩ := hspan
           by_cases hc : c = 0
           · simp [hc]
           · exfalso
-            have hv0_mem : v₀ ∈ LinearMap.ker (α x) := by
-              have := Submodule.smul_mem _ c⁻¹ hu
+            have hv0_mem : v₀ ∈ ker (α x) := by
+              have := smul_mem _ c⁻¹ hu
               rwa [inv_smul_smul₀ hc] at this
             exact hv₀ hv0_mem
-        have h1 := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.ker (α x)) (Submodule.span F {v₀})
+        have h1 := finrank_sup_add_finrank_inf_eq (ker (α x)) (span F {v₀})
         rw [hdisj.eq_bot, finrank_bot, add_zero, finrank_span_singleton hv₀_ne] at h1
-        have hle : Module.finrank F ↥(LinearMap.ker (α x) ⊔ Submodule.span F {v₀}) ≤ n := by
-          rw [← hdimV]; exact Submodule.finrank_le _
+        have hle : finrank F ↥(ker (α x) ⊔ span F {v₀}) ≤ n := by
+          rw [← hdimV]; exact finrank_le _
         omega
-      have hsup_top : LinearMap.ker (α x) ⊔ Submodule.span F {v₀} = ⊤ :=
+      have hsup_top : ker (α x) ⊔ span F {v₀} = ⊤ :=
         Submodule.eq_top_of_finrank_eq (hsup_dim.trans hdimV.symm)
-      have hy_mem : y ∈ LinearMap.ker (α x) ⊔ Submodule.span F {v₀} := hsup_top ▸ Submodule.mem_top
-      have hz_mem : z ∈ LinearMap.ker (α x) ⊔ Submodule.span F {v₀} := hsup_top ▸ Submodule.mem_top
-      rw [Submodule.mem_sup] at hy_mem hz_mem
+      have hy_mem : y ∈ ker (α x) ⊔ span F {v₀} := hsup_top ▸ mem_top
+      have hz_mem : z ∈ ker (α x) ⊔ span F {v₀} := hsup_top ▸ mem_top
+      rw [mem_sup] at hy_mem hz_mem
       obtain ⟨y₁, hy₁, y₂, hy₂, rfl⟩ := hy_mem
       obtain ⟨z₁, hz₁, z₂, hz₂, rfl⟩ := hz_mem
-      rw [Submodule.mem_span_singleton] at hy₂ hz₂
+      rw [mem_span_singleton] at hy₂ hz₂
       obtain ⟨a, rfl⟩ := hy₂
       obtain ⟨b, rfl⟩ := hz₂
-      rw [LinearMap.mem_ker] at hy₁ hz₁
+      rw [mem_ker] at hy₁ hz₁
       have hval : α x (y₁ + a • v₀) (z₁ + b • v₀) = 0 := by
         simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, smul_eq_mul]
         have h1 : α x y₁ z₁ = 0 := by simpa using LinearMap.congr_fun hy₁ z₁
@@ -376,19 +381,19 @@ private theorem card_rank2_le
       exact hyz hval
   -- Define S
   let S : Set V := {x : V | (∃ y z : V, α x y z ≠ 0) ∧
-    n - 2 ≤ Module.finrank F (LinearMap.ker (α x))}
+    n - 2 ≤ finrank F (ker (α x))}
   change S.ncard ≤ q ^ (n - 1) - q ^ (n - k)
   by_cases hS : S.Nonempty
   · obtain ⟨w₀, hw₀_nz, hw₀_ge⟩ := hS
-    let K : Submodule F V := LinearMap.ker (α w₀)
-    have hdimK : Module.finrank F K = n - 2 :=
+    let K : Submodule F V := ker (α w₀)
+    have hdimK : finrank F K = n - 2 :=
       le_antisymm (hfinrank_ker_le w₀ hw₀_nz) hw₀_ge
     have hw₀K : w₀ ∈ K := by
-      rw [LinearMap.mem_ker]; ext z; exact hα_12 w₀ z
+      rw [mem_ker]; ext z; exact hα_12 w₀ z
     have hKerα_le_K : Kerα ≤ K := by
       intro v hv
       rw [hmem_Kerα] at hv
-      rw [LinearMap.mem_ker]; ext z
+      rw [mem_ker]; ext z
       change α w₀ v z = 0
       rw [hswap12, hv w₀ z, neg_zero]
     -- Define L = {w ∈ V | ∀ z₁ z₂ ∈ K, α w z₁ z₂ = 0}
@@ -404,22 +409,22 @@ private theorem card_rank2_le
       rintro w ⟨⟨hw_nz, hw_ge⟩, hw_notK⟩
       refine ⟨?_, hw_notK⟩
       -- Show w ∈ L: ∀ z₁ ∈ K, ∀ z₂ ∈ K, α w z₁ z₂ = 0
-      have hdim_kerw : Module.finrank F (LinearMap.ker (α w)) = n - 2 :=
+      have hdim_kerw : finrank F (ker (α w)) = n - 2 :=
         le_antisymm (hfinrank_ker_le w hw_nz) hw_ge
       let φ : V →ₗ[F] F := α w w₀
       have hφ_ne : φ ≠ 0 := by
         intro h0
         apply hw_notK
         change w ∈ K
-        rw [LinearMap.mem_ker]
+        rw [mem_ker]
         ext v
         change α w₀ w v = 0
         have hv : α w w₀ v = 0 := by simpa [φ] using LinearMap.congr_fun h0 v
         rw [hswap12, hv, neg_zero]
-      let M : Submodule F V := LinearMap.ker φ
-      have hdimM : Module.finrank F M = n - 1 := by
+      let M : Submodule F V := ker φ
+      have hdimM : finrank F M = n - 1 := by
         have hrt := LinearMap.finrank_range_add_finrank_ker φ
-        have hrange_top : LinearMap.range φ = ⊤ := by
+        have hrange_top : range φ = ⊤ := by
           obtain ⟨v, hv⟩ : ∃ v : V, φ v ≠ 0 := by
             by_contra hall
             push Not at hall
@@ -428,58 +433,58 @@ private theorem card_rank2_le
           intro c _
           refine ⟨(c * (φ v)⁻¹) • v, ?_⟩
           rw [map_smul, smul_eq_mul, mul_assoc, inv_mul_cancel₀ hv, mul_one]
-        have hr : Module.finrank F (LinearMap.range φ) = 1 := by
+        have hr : finrank F (range φ) = 1 := by
           rw [hrange_top, finrank_top, Module.finrank_self]
         rw [hr, hdimV] at hrt
         dsimp only [M]
         omega
-      have hkerw_le_M : LinearMap.ker (α w) ≤ M := by
+      have hkerw_le_M : ker (α w) ≤ M := by
         intro v hv
-        rw [LinearMap.mem_ker] at hv ⊢
+        rw [mem_ker] at hv ⊢
         change α w w₀ v = 0
         rw [hswap23]
         simpa using congrArg Neg.neg (LinearMap.congr_fun hv w₀)
       have hw₀_M : w₀ ∈ M := by
-        rw [LinearMap.mem_ker]; exact hα_23 w w₀
-      have hw₀_not_kerw : w₀ ∉ LinearMap.ker (α w) := by
+        rw [mem_ker]; exact hα_23 w w₀
+      have hw₀_not_kerw : w₀ ∉ ker (α w) := by
         intro hmem
         apply hφ_ne
         ext v
         exact LinearMap.congr_fun hmem v
       have hK_le_M : K ≤ M := by
         intro z hz
-        rw [LinearMap.mem_ker] at hz ⊢
+        rw [mem_ker] at hz ⊢
         change α w w₀ z = 0
         rw [hswap12, hswap23]
         simpa using LinearMap.congr_fun hz w
-      have hM_eq : LinearMap.ker (α w) ⊔ Submodule.span F {w₀} = M := by
-        have hle : LinearMap.ker (α w) ⊔ Submodule.span F {w₀} ≤ M :=
-          sup_le hkerw_le_M (Submodule.span_le.mpr (Set.singleton_subset_iff.mpr hw₀_M))
+      have hM_eq : ker (α w) ⊔ span F {w₀} = M := by
+        have hle : ker (α w) ⊔ span F {w₀} ≤ M :=
+          sup_le hkerw_le_M (span_le.mpr (Set.singleton_subset_iff.mpr hw₀_M))
         have hw₀_ne : w₀ ≠ 0 := fun h0 => hw₀_not_kerw (h0 ▸ Submodule.zero_mem _)
-        have hdisj : Disjoint (LinearMap.ker (α w)) (Submodule.span F {w₀}) := by
-          rw [Submodule.disjoint_def]
+        have hdisj : Disjoint (ker (α w)) (span F {w₀}) := by
+          rw [disjoint_def]
           intro u hu hspan
-          rw [Submodule.mem_span_singleton] at hspan
+          rw [mem_span_singleton] at hspan
           obtain ⟨c, rfl⟩ := hspan
           by_cases hc : c = 0
           · simp [hc]
           · exfalso
-            have hw0_mem : w₀ ∈ LinearMap.ker (α w) := by
-              have := Submodule.smul_mem _ c⁻¹ hu
+            have hw0_mem : w₀ ∈ ker (α w) := by
+              have := smul_mem _ c⁻¹ hu
               rwa [inv_smul_smul₀ hc] at this
             exact hw₀_not_kerw hw0_mem
-        have hdim_sup : Module.finrank F ↥(LinearMap.ker (α w) ⊔ Submodule.span F {w₀}) = n - 1 := by
-          have h1 := Submodule.finrank_sup_add_finrank_inf_eq (LinearMap.ker (α w)) (Submodule.span F {w₀})
+        have hdim_sup : finrank F ↥(ker (α w) ⊔ span F {w₀}) = n - 1 := by
+          have h1 := finrank_sup_add_finrank_inf_eq (ker (α w)) (span F {w₀})
           rw [hdisj.eq_bot, finrank_bot, add_zero, hdim_kerw, finrank_span_singleton hw₀_ne] at h1
           omega
         exact Submodule.eq_of_le_of_finrank_eq hle (hdim_sup.trans hdimM.symm)
       intro z₁ hz₁ z₂ hz₂
-      have hz₁M : z₁ ∈ LinearMap.ker (α w) ⊔ Submodule.span F {w₀} := hM_eq ▸ hK_le_M hz₁
-      rw [Submodule.mem_sup] at hz₁M
+      have hz₁M : z₁ ∈ ker (α w) ⊔ span F {w₀} := hM_eq ▸ hK_le_M hz₁
+      rw [mem_sup] at hz₁M
       obtain ⟨u, hu, v, hv, rfl⟩ := hz₁M
-      rw [Submodule.mem_span_singleton] at hv
+      rw [mem_span_singleton] at hv
       obtain ⟨t, rfl⟩ := hv
-      rw [LinearMap.mem_ker] at hu
+      rw [mem_ker] at hu
       have hz₂M : α w w₀ z₂ = 0 := hK_le_M hz₂
       have huz₂ : α w u z₂ = 0 := by simpa using LinearMap.congr_fun hu z₂
       simp [huz₂, hz₂M]
@@ -500,33 +505,33 @@ private theorem card_rank2_le
       rw [Set.ncard_sdiff (show (Kerα : Set V) ⊆ (K : Set V) from hKerα_le_K),
         ncard_submodule_eq K, ncard_submodule_eq Kerα, hdimK, hdimKer]
     have hcard_L_diff : ((L : Set V) \ (K : Set V)).ncard =
-        q ^ Module.finrank F L - q ^ Module.finrank F ↥(L ⊓ K) := by
+        q ^ finrank F L - q ^ finrank F ↥(L ⊓ K) := by
       have hset : (L : Set V) \ (K : Set V) = (L : Set V) \ ((L ⊓ K : Submodule F V) : Set V) := by
         ext x; simp
       rw [hset, Set.ncard_sdiff (show ((L ⊓ K : Submodule F V) : Set V) ⊆ (L : Set V) from inf_le_left),
         ncard_submodule_eq L, ncard_submodule_eq (L ⊓ K)]
     have hS_le : S.ncard ≤ (q ^ (n - 2) - q ^ (n - k)) +
-        (q ^ Module.finrank F L - q ^ Module.finrank F ↥(L ⊓ K)) := by
+        (q ^ finrank F L - q ^ finrank F ↥(L ⊓ K)) := by
       calc S.ncard
           ≤ (((K : Set V) \ (Kerα : Set V)) ∪ ((L : Set V) \ (K : Set V))).ncard :=
             Set.ncard_le_ncard hS_sub
         _ ≤ ((K : Set V) \ (Kerα : Set V)).ncard + ((L : Set V) \ (K : Set V)).ncard :=
             Set.ncard_union_le _ _
         _ = (q ^ (n - 2) - q ^ (n - k)) +
-            (q ^ Module.finrank F L - q ^ Module.finrank F ↥(L ⊓ K)) := by
+            (q ^ finrank F L - q ^ finrank F ↥(L ⊓ K)) := by
             rw [hcard_K_diff, hcard_L_diff]
     -- Bound r = finrank L - finrank (L ⊓ K) ≤ 2
-    set d := Module.finrank F ↥(L ⊓ K) with hd_def
-    have hd_le_L : d ≤ Module.finrank F L := Submodule.finrank_mono inf_le_left
+    set d := finrank F ↥(L ⊓ K) with hd_def
+    have hd_le_L : d ≤ finrank F L := finrank_mono inf_le_left
     have hd_le_K : d ≤ n - 2 := by
-      rw [← hdimK]; exact Submodule.finrank_mono inf_le_right
-    have hL_le : Module.finrank F L ≤ d + 2 := by
-      have h1 := Submodule.finrank_sup_add_finrank_inf_eq L K
-      have h2 : Module.finrank F ↥(L ⊔ K) ≤ n := by
-        rw [← hdimV]; exact Submodule.finrank_le _
+      rw [← hdimK]; exact finrank_mono inf_le_right
+    have hL_le : finrank F L ≤ d + 2 := by
+      have h1 := finrank_sup_add_finrank_inf_eq L K
+      have h2 : finrank F ↥(L ⊔ K) ≤ n := by
+        rw [← hdimV]; exact finrank_le _
       rw [hdimK] at h1
       omega
-    have hcases : Module.finrank F L = d ∨ Module.finrank F L = d + 1 ∨ Module.finrank F L = d + 2 := by
+    have hcases : finrank F L = d ∨ finrank F L = d + 1 ∨ finrank F L = d + 2 := by
       omega
     have hpow_nk_le : q ^ (n - k) ≤ q ^ (n - 2) := Nat.pow_le_pow_right (by omega) (by omega)
     have hpow_n2_le : q ^ (n - 2) ≤ q ^ (n - 1) := Nat.pow_le_pow_right (by omega) (by omega)
@@ -557,31 +562,31 @@ private theorem card_rank2_le
           Submodule.eq_top_of_finrank_eq (by rw [hL2, hd_eq, hdimV]; omega)
         -- Pick a complement of K in V (dimension 2), spanned by e₁, e₂
         obtain ⟨C, hC⟩ := Submodule.exists_isCompl K
-        have hdimC : Module.finrank F C = 2 := by
-          have h1 := Submodule.finrank_sup_add_finrank_inf_eq K C
+        have hdimC : finrank F C = 2 := by
+          have h1 := finrank_sup_add_finrank_inf_eq K C
           rw [hC.sup_eq_top, hC.inf_eq_bot, finrank_top, finrank_bot, add_zero, hdimV, hdimK] at h1
           omega
-        let bC : Module.Basis (Fin 2) F C := Module.finBasisOfFinrankEq F C hdimC
+        let bC : Basis (Fin 2) F C := Module.finBasisOfFinrankEq F C hdimC
         let e₁ : V := (bC 0 : V)
         let e₂ : V := (bC 1 : V)
         -- Linear functional ψ : K →ₗ[F] F, z ↦ α e₁ e₂ z
         let ψ : K →ₗ[F] F := (α e₁ e₂).comp K.subtype
-        have hkerψ_le : (LinearMap.ker ψ).map K.subtype ≤ Kerα := by
+        have hkerψ_le : (ker ψ).map K.subtype ≤ Kerα := by
           rintro _ ⟨⟨z, hzK⟩, hzψ, rfl⟩
-          change ⟨z, hzK⟩ ∈ LinearMap.ker ψ at hzψ
-          rw [LinearMap.mem_ker] at hzψ
+          change ⟨z, hzK⟩ ∈ ker ψ at hzψ
+          rw [mem_ker] at hzψ
           change α e₁ e₂ z = 0 at hzψ
           change z ∈ Kerα
           rw [hmem_Kerα]
           intro x y
           -- Write x = x_C + x_K and y = y_C + y_K
-          have hx_mem : x ∈ K ⊔ C := hC.sup_eq_top ▸ Submodule.mem_top
-          have hy_mem : y ∈ K ⊔ C := hC.sup_eq_top ▸ Submodule.mem_top
-          rw [Submodule.mem_sup] at hx_mem hy_mem
+          have hx_mem : x ∈ K ⊔ C := hC.sup_eq_top ▸ mem_top
+          have hy_mem : y ∈ K ⊔ C := hC.sup_eq_top ▸ mem_top
+          rw [mem_sup] at hx_mem hy_mem
           obtain ⟨xK, hxK, xC, hxC, rfl⟩ := hx_mem
           obtain ⟨yK, hyK, yC, hyC, rfl⟩ := hy_mem
           have hL_all : ∀ w : V, ∀ u₁ ∈ K, ∀ u₂ ∈ K, α w u₁ u₂ = 0 := fun w =>
-            show w ∈ L from hL_top ▸ Submodule.mem_top
+            show w ∈ L from hL_top ▸ mem_top
           have h1 : α z xK yK = 0 := hL_all z xK hxK yK hyK
           have h2 : α z xK yC = 0 := by
             rw [hswap13, hswap23]; simp [hL_all yC z hzK xK hxK]
@@ -590,10 +595,10 @@ private theorem card_rank2_le
           -- Express xC, yC in basis {e₁, e₂}
           have hxC_eq : xC = bC.repr ⟨xC, hxC⟩ 0 • e₁ + bC.repr ⟨xC, hxC⟩ 1 • e₂ := by
             have hcoe := congr_arg Subtype.val (bC.sum_repr ⟨xC, hxC⟩).symm
-            simpa only [Fin.sum_univ_two, Submodule.coe_add, Submodule.coe_smul] using hcoe
+            simpa only [Fin.sum_univ_two, coe_add, Submodule.coe_smul] using hcoe
           have hyC_eq : yC = bC.repr ⟨yC, hyC⟩ 0 • e₁ + bC.repr ⟨yC, hyC⟩ 1 • e₂ := by
             have hcoe := congr_arg Subtype.val (bC.sum_repr ⟨yC, hyC⟩).symm
-            simpa only [Fin.sum_univ_two, Submodule.coe_add, Submodule.coe_smul] using hcoe
+            simpa only [Fin.sum_univ_two, coe_add, Submodule.coe_smul] using hcoe
           have h4 : α z xC yC = 0 := by
             rw [hxC_eq, hyC_eq]
             have hz12 : α z e₁ e₂ = 0 := by
@@ -602,25 +607,25 @@ private theorem card_rank2_le
               rw [hswap23, hz12, neg_zero]
             simp [hz12, hz21, hα_23]
           simp [h1, h2, h3, h4]
-        have hdim_kerψ : n - 3 ≤ Module.finrank F (LinearMap.ker ψ) := by
+        have hdim_kerψ : n - 3 ≤ finrank F (ker ψ) := by
           have hrt := LinearMap.finrank_range_add_finrank_ker ψ
-          have hr : Module.finrank F (LinearMap.range ψ) ≤ 1 := by
-            simpa using Submodule.finrank_le (LinearMap.range ψ)
+          have hr : finrank F (range ψ) ≤ 1 := by
+            simpa using Submodule.finrank_le (range ψ)
           rw [hdimK] at hrt
           omega
-        have hdim_map : Module.finrank F ↥((LinearMap.ker ψ).map K.subtype) =
-            Module.finrank F (LinearMap.ker ψ) :=
+        have hdim_map : finrank F ↥((ker ψ).map K.subtype) =
+            finrank F (ker ψ) :=
           LinearEquiv.finrank_eq
-            (Submodule.equivMapOfInjective K.subtype K.injective_subtype (LinearMap.ker ψ)).symm
-        have hle_kerα : Module.finrank F ↥((LinearMap.ker ψ).map K.subtype) ≤ n - k := by
-          rw [← hdimKer]; exact Submodule.finrank_mono hkerψ_le
+            (Submodule.equivMapOfInjective K.subtype K.injective_subtype (ker ψ)).symm
+        have hle_kerα : finrank F ↥((ker ψ).map K.subtype) ≤ n - k := by
+          rw [← hdimKer]; exact finrank_mono hkerψ_le
         omega
       · -- Subcase 2b: α|_K ≠ 0, so d ≤ n - 5!
         push Not at hαK
         obtain ⟨z₁, hz₁, z₂, hz₂, z₃, hz₃, hαz⟩ := hαK
-        let T : Submodule F V := Submodule.span F ({z₁, z₂, z₃} : Set V)
+        let T : Submodule F V := span F ({z₁, z₂, z₃} : Set V)
         have hT_le_K : T ≤ K := by
-          rw [Submodule.span_le]
+          rw [span_le]
           rintro v (rfl | rfl | rfl) <;> assumption
         have hrange3 : Set.range ![z₁, z₂, z₃] = ({z₁, z₂, z₃} : Set V) := by
           ext x
@@ -650,13 +655,13 @@ private theorem card_rank2_le
             simp only [map_add, map_smul, smul_eq_mul,
               hα_13 z₁ z₂, hα_23 z₁ z₂, mul_zero, zero_add] at h0
             exact (mul_eq_zero.mp h0).resolve_right hαz
-        have hdimT : Module.finrank F T = 3 := by
-          change Module.finrank F (Submodule.span F ({z₁, z₂, z₃} : Set V)) = 3
+        have hdimT : finrank F T = 3 := by
+          change finrank F (span F ({z₁, z₂, z₃} : Set V)) = 3
           rw [← hrange3, finrank_span_eq_card hli, Fintype.card_fin]
         have hdisj : Disjoint T (L ⊓ K) := by
-          rw [Submodule.disjoint_def]
+          rw [disjoint_def]
           intro v hvT hvLK
-          have hvT' : v ∈ Submodule.span F (Set.range ![z₁, z₂, z₃]) := by rwa [hrange3]
+          have hvT' : v ∈ span F (Set.range ![z₁, z₂, z₃]) := by rwa [hrange3]
           rw [Submodule.mem_span_range_iff_exists_fun] at hvT'
           obtain ⟨c, rfl⟩ := hvT'
           have hv_eq : ∑ i : Fin 3, c i • ![z₁, z₂, z₃] i =
@@ -684,10 +689,10 @@ private theorem card_rank2_le
             exact (mul_eq_zero.mp h0).resolve_right h312
           simp [hc0, hc1, hc2]
         have hd_le_n5 : d ≤ n - 5 := by
-          have h1 := Submodule.finrank_sup_add_finrank_inf_eq T (L ⊓ K)
+          have h1 := finrank_sup_add_finrank_inf_eq T (L ⊓ K)
           rw [hdisj.eq_bot, finrank_bot, add_zero, hdimT] at h1
-          have h2 : Module.finrank F ↥(T ⊔ (L ⊓ K)) ≤ n - 2 := by
-            rw [← hdimK]; exact Submodule.finrank_mono (sup_le hT_le_K inf_le_right)
+          have h2 : finrank F ↥(T ⊔ (L ⊓ K)) ≤ n - 2 := by
+            rw [← hdimK]; exact finrank_mono (sup_le hT_le_K inf_le_right)
           omega
         -- Now arithmetic: q^(n-2) - q^(n-k) + (q^(d+2) - q^d) ≤ q^(n-1) - q^(n-k)
         rw [hL2] at hS_le
@@ -713,11 +718,11 @@ end OMA.P_mo_290865
 theorem OMA.solution : type_of% @OMA.S_mo_290865.main := by
   intro F _ _ V _ _ _ n k hn hk hkn hdimV ω hω hdimAnn
   classical
-  let b : Module.Basis (Fin n) F V := Module.finBasisOfFinrankEq F V hdimV
+  let b : Basis (Fin n) F V := Module.finBasisOfFinrankEq F V hdimV
   let v := OMA.P_mo_290865.vol b
   -- Define α(x, y, z) = vol b (ω * ι x * ι y * ι z) as a trilinear map
   let α : V →ₗ[F] V →ₗ[F] V →ₗ[F] F :=
-    LinearMap.mk₂' F F
+    mk₂' F F
       (fun x y =>
         { toFun := fun z => v ((ω : ExteriorAlgebra F V) * ExteriorAlgebra.ι F x *
             ExteriorAlgebra.ι F y * ExteriorAlgebra.ι F z)
@@ -750,10 +755,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_290865.main := by
     rw [h1, OMA.P_mo_290865.ι_mul_swap x y, mul_neg, ← mul_assoc,
       ExteriorAlgebra.ι_sq_zero, zero_mul, neg_zero, mul_zero, map_zero]
   -- Show ker α = annihilator ω
-  have hker_eq : LinearMap.ker α =
+  have hker_eq : ker α =
       OMA.S_mo_290865.annihilator ω := by
     ext x
-    simp only [LinearMap.mem_ker, OMA.S_mo_290865.annihilator, LinearMap.comp_apply,
+    simp only [mem_ker, OMA.S_mo_290865.annihilator, LinearMap.comp_apply,
       LinearMap.mulLeft_apply, LinearMap.ext_iff, LinearMap.zero_apply]
     constructor
     · intro hx
@@ -770,14 +775,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_290865.main := by
       change v ((ω : ExteriorAlgebra F V) * ExteriorAlgebra.ι F x *
         ExteriorAlgebra.ι F y * ExteriorAlgebra.ι F z) = 0
       rw [hx, zero_mul, zero_mul, map_zero]
-  have hdimKer : Module.finrank F (LinearMap.ker α) = n - k := by
+  have hdimKer : finrank F (ker α) = n - k := by
     rw [hker_eq, hdimAnn]
   -- Show every decomposable x lies in S
   have hsub :
       {x : V | OMA.S_mo_290865.IsDecomposable (n - 2)
         ((ω : ExteriorAlgebra F V) * ExteriorAlgebra.ι F x)} ⊆
       {x : V | (∃ y z : V, α x y z ≠ 0) ∧
-        n - 2 ≤ Module.finrank F (LinearMap.ker (α x))} := by
+        n - 2 ≤ finrank F (ker (α x))} := by
     rintro x ⟨hne, u, hli, hu⟩
     refine ⟨?_, ?_⟩
     · have hmem : (ω : ExteriorAlgebra F V) * ExteriorAlgebra.ι F x ∈ ⋀[F]^(n - 2) V := by
@@ -788,19 +793,19 @@ theorem OMA.solution : type_of% @OMA.S_mo_290865.main := by
       have hη : η ≠ 0 := fun h0 => hne (congr_arg Subtype.val h0)
       obtain ⟨i, j, hij⟩ := OMA.P_mo_290865.exists_pair_vol_ne_zero (by omega) b η hη
       exact ⟨b i, b j, hij⟩
-    · have hspan_le : Submodule.span F (Set.range u) ≤ LinearMap.ker (α x) := by
+    · have hspan_le : span F (Set.range u) ≤ ker (α x) := by
         intro y hy
-        rw [LinearMap.mem_ker]
+        rw [mem_ker]
         ext z
         change v ((ω : ExteriorAlgebra F V) * ExteriorAlgebra.ι F x *
           ExteriorAlgebra.ι F y * ExteriorAlgebra.ι F z) = 0
         rw [hu, OMA.P_mo_290865.ιMulti_mul_ι_eq_zero_of_mem_span u hy, zero_mul, map_zero]
-      have hdim_span : Module.finrank F (Submodule.span F (Set.range u)) = n - 2 := by
+      have hdim_span : finrank F (span F (Set.range u)) = n - 2 := by
         rw [finrank_span_eq_card hli, Fintype.card_fin]
       rw [← hdim_span]
-      exact Submodule.finrank_mono hspan_le
+      exact finrank_mono hspan_le
   -- Combine Set.ncard bound with final arithmetic inequality
-  have : Finite V := Module.finite_of_finite F
+  have : Finite V := finite_of_finite F
   have h1 := Set.ncard_le_ncard hsub
   have h2 := OMA.P_mo_290865.card_rank2_le n k hn hk hkn hdimV α hα_12 hα_23 hα_13 hdimKer
   have h3 := OMA.P_mo_290865.final_arith_aux (Fintype.card F) n k Fintype.one_lt_card hk hkn

@@ -1,5 +1,7 @@
 import OMAReductions.R_oeis_a140454_R1
 import Mathlib
+set_option maxHeartbeats 0 in
+section
 
 -- Step oeis-a140454.R1.H2: a 4 = 259, a 5 = 1595, a 6 = 10548, where a n counts the primes p < 10^n with p^2 - 2 prime.
 
@@ -210,7 +212,7 @@ def cl (M1 M2 : ℕ) : List ℕ → ℕ → ℕ
 def C (lo hi : ℕ) : ℕ :=
   ((Finset.Ico lo hi).filter (fun p => p.Prime ∧ (p^2-2).Prime)).card
 
-theorem C_split (a b c : ℕ) (h1 : a ≤ b) (h2 : b ≤ c) : C a c = C a b + C b c := by
+theorem C_split (a b c : ℕ) (h1 : a ≤ b) (h2 : b ≤ c := by omega) : C a c = C a b + C b c := by
   unfold C
   rw [← Finset.Ico_union_Ico_eq_Ico h1 h2, Finset.filter_union, Finset.card_union_of_disjoint]
   exact Finset.disjoint_filter_filter (Finset.Ico_disjoint_Ico_consecutive a b c)
@@ -239,7 +241,7 @@ theorem cb_spec (M1 M2 : ℕ) : ∀ d lo,
     show cb M1 M2 d lo + cb M1 M2 d (lo + Nat.pow 2 d) = _
     rw [cb_spec M1 M2 d lo (fun p h1 h2 => H p h1 (by omega)),
       cb_spec M1 M2 d (lo + Nat.pow 2 d) (fun p h1 h2 => H p (by omega) (by omega)),
-      C_split lo (lo + Nat.pow 2 d) (lo + Nat.pow 2 (d+1)) (by omega) (by omega)]
+      C_split lo (lo + Nat.pow 2 d) (lo + Nat.pow 2 (d+1)) (by omega)]
     have e2 : lo + Nat.pow 2 d + Nat.pow 2 d = lo + Nat.pow 2 (d+1) := by omega
     rw [e2]
 
@@ -254,7 +256,7 @@ theorem cl_spec (M1 M2 : ℕ) : ∀ ds lo,
     show cb M1 M2 d lo + cl M1 M2 ds (lo + Nat.pow 2 d) = _
     rw [cb_spec M1 M2 d lo (fun p h1 h2 => H p h1 (by omega)),
       cl_spec M1 M2 ds (lo + Nat.pow 2 d) (fun p h1 h2 => H p (by omega) (by omega)),
-      C_split lo (lo + Nat.pow 2 d) (lo + tot (d :: ds)) (by omega) (by omega)]
+      C_split lo (lo + Nat.pow 2 d) (lo + tot (d :: ds)) (by omega)]
     have e2 : lo + Nat.pow 2 d + tot ds = lo + tot (d :: ds) := by omega
     rw [e2]
 
@@ -285,21 +287,21 @@ theorem tB (p : ℕ) (h1 : 1024 ≤ p) (h2 : p < 1000000) :
 
 theorem stepA (ds : List ℕ) (x y s v t : ℕ) (hx : 64 ≤ x) (hy : x + tot ds = y) (hy2 : y ≤ 1024)
     (h0 : C 0 x = s) (hv : cl MA1 MA2 ds x = v) (ht : s + v = t) : C 0 y = t := by
-  rw [C_split 0 x y (Nat.zero_le _) (by omega), h0, ← hy,
+  rw [C_split 0 x y (Nat.zero_le _), h0, ← hy,
     ← cl_spec MA1 MA2 ds x (fun p h1 h2 => tA p (by omega) (by omega)), hv, ht]
 
 theorem stepB (ds : List ℕ) (x y s v t : ℕ) (hx : 1024 ≤ x) (hy : x + tot ds = y)
     (hy2 : y ≤ 1000000) (h0 : C 0 x = s) (hv : cl MB1 MB2 ds x = v) (ht : s + v = t) :
     C 0 y = t := by
-  rw [C_split 0 x y (Nat.zero_le _) (by omega), h0, ← hy,
+  rw [C_split 0 x y (Nat.zero_le _), h0, ← hy,
     ← cl_spec MB1 MB2 ds x (fun p h1 h2 => tB p (by omega) (by omega)), hv, ht]
 
-theorem C_yes (x s : ℕ) (h0 : C 0 x = s) (hP : x.Prime ∧ (x^2-2).Prime) : C 0 (x+1) = s+1 := by
+theorem C_yes (x s : ℕ) (h0 : C 0 x = s) (hP : x.Prime ∧ (x^2-2).Prime := by norm_num) : C 0 (x+1) = s+1 := by
   rw [C_split 0 x (x+1) (Nat.zero_le _) (Nat.le_succ _), h0]
   unfold C
   rw [Nat.Ico_succ_singleton, Finset.filter_singleton, if_pos hP]; rfl
 
-theorem C_no (x s : ℕ) (h0 : C 0 x = s) (hP : ¬ (x.Prime ∧ (x^2-2).Prime)) : C 0 (x+1) = s := by
+theorem C_no (x s : ℕ) (h0 : C 0 x = s) (hP : ¬ (x.Prime ∧ (x^2-2).Prime) := by norm_num) : C 0 (x+1) = s := by
   rw [C_split 0 x (x+1) (Nat.zero_le _) (Nat.le_succ _), h0]
   unfold C
   rw [Nat.Ico_succ_singleton, Finset.filter_singleton, if_neg hP]; rfl
@@ -310,79 +312,77 @@ theorem a_eq (n : ℕ) : OMA.S_oeis_a140454.a n = C 0 (10 ^ n) := by
 
 theorem s0 : C 0 64 = 11 := by
   have h0 : C 0 0 = 0 := C_self 0
-  have h1 : C 0 1 = 0 := C_no 0 0 h0 (by norm_num)
-  have h2 : C 0 2 = 0 := C_no 1 0 h1 (by norm_num)
-  have h3 : C 0 3 = 1 := C_yes 2 0 h2 (by norm_num)
-  have h4 : C 0 4 = 2 := C_yes 3 1 h3 (by norm_num)
-  have h5 : C 0 5 = 2 := C_no 4 2 h4 (by norm_num)
-  have h6 : C 0 6 = 3 := C_yes 5 2 h5 (by norm_num)
-  have h7 : C 0 7 = 3 := C_no 6 3 h6 (by norm_num)
-  have h8 : C 0 8 = 4 := C_yes 7 3 h7 (by norm_num)
-  have h9 : C 0 9 = 4 := C_no 8 4 h8 (by norm_num)
-  have h10 : C 0 10 = 4 := C_no 9 4 h9 (by norm_num)
-  have h11 : C 0 11 = 4 := C_no 10 4 h10 (by norm_num)
-  have h12 : C 0 12 = 4 := C_no 11 4 h11 (by norm_num)
-  have h13 : C 0 13 = 4 := C_no 12 4 h12 (by norm_num)
-  have h14 : C 0 14 = 5 := C_yes 13 4 h13 (by norm_num)
-  have h15 : C 0 15 = 5 := C_no 14 5 h14 (by norm_num)
-  have h16 : C 0 16 = 5 := C_no 15 5 h15 (by norm_num)
-  have h17 : C 0 17 = 5 := C_no 16 5 h16 (by norm_num)
-  have h18 : C 0 18 = 5 := C_no 17 5 h17 (by norm_num)
-  have h19 : C 0 19 = 5 := C_no 18 5 h18 (by norm_num)
-  have h20 : C 0 20 = 6 := C_yes 19 5 h19 (by norm_num)
-  have h21 : C 0 21 = 6 := C_no 20 6 h20 (by norm_num)
-  have h22 : C 0 22 = 6 := C_no 21 6 h21 (by norm_num)
-  have h23 : C 0 23 = 6 := C_no 22 6 h22 (by norm_num)
-  have h24 : C 0 24 = 6 := C_no 23 6 h23 (by norm_num)
-  have h25 : C 0 25 = 6 := C_no 24 6 h24 (by norm_num)
-  have h26 : C 0 26 = 6 := C_no 25 6 h25 (by norm_num)
-  have h27 : C 0 27 = 6 := C_no 26 6 h26 (by norm_num)
-  have h28 : C 0 28 = 6 := C_no 27 6 h27 (by norm_num)
-  have h29 : C 0 29 = 6 := C_no 28 6 h28 (by norm_num)
-  have h30 : C 0 30 = 7 := C_yes 29 6 h29 (by norm_num)
-  have h31 : C 0 31 = 7 := C_no 30 7 h30 (by norm_num)
-  have h32 : C 0 32 = 7 := C_no 31 7 h31 (by norm_num)
-  have h33 : C 0 33 = 7 := C_no 32 7 h32 (by norm_num)
-  have h34 : C 0 34 = 7 := C_no 33 7 h33 (by norm_num)
-  have h35 : C 0 35 = 7 := C_no 34 7 h34 (by norm_num)
-  have h36 : C 0 36 = 7 := C_no 35 7 h35 (by norm_num)
-  have h37 : C 0 37 = 7 := C_no 36 7 h36 (by norm_num)
-  have h38 : C 0 38 = 8 := C_yes 37 7 h37 (by norm_num)
-  have h39 : C 0 39 = 8 := C_no 38 8 h38 (by norm_num)
-  have h40 : C 0 40 = 8 := C_no 39 8 h39 (by norm_num)
-  have h41 : C 0 41 = 8 := C_no 40 8 h40 (by norm_num)
-  have h42 : C 0 42 = 8 := C_no 41 8 h41 (by norm_num)
-  have h43 : C 0 43 = 8 := C_no 42 8 h42 (by norm_num)
-  have h44 : C 0 44 = 9 := C_yes 43 8 h43 (by norm_num)
-  have h45 : C 0 45 = 9 := C_no 44 9 h44 (by norm_num)
-  have h46 : C 0 46 = 9 := C_no 45 9 h45 (by norm_num)
-  have h47 : C 0 47 = 9 := C_no 46 9 h46 (by norm_num)
-  have h48 : C 0 48 = 10 := C_yes 47 9 h47 (by norm_num)
-  have h49 : C 0 49 = 10 := C_no 48 10 h48 (by norm_num)
-  have h50 : C 0 50 = 10 := C_no 49 10 h49 (by norm_num)
-  have h51 : C 0 51 = 10 := C_no 50 10 h50 (by norm_num)
-  have h52 : C 0 52 = 10 := C_no 51 10 h51 (by norm_num)
-  have h53 : C 0 53 = 10 := C_no 52 10 h52 (by norm_num)
-  have h54 : C 0 54 = 10 := C_no 53 10 h53 (by norm_num)
-  have h55 : C 0 55 = 10 := C_no 54 10 h54 (by norm_num)
-  have h56 : C 0 56 = 10 := C_no 55 10 h55 (by norm_num)
-  have h57 : C 0 57 = 10 := C_no 56 10 h56 (by norm_num)
-  have h58 : C 0 58 = 10 := C_no 57 10 h57 (by norm_num)
-  have h59 : C 0 59 = 10 := C_no 58 10 h58 (by norm_num)
-  have h60 : C 0 60 = 10 := C_no 59 10 h59 (by norm_num)
-  have h61 : C 0 61 = 10 := C_no 60 10 h60 (by norm_num)
-  have h62 : C 0 62 = 11 := C_yes 61 10 h61 (by norm_num)
-  have h63 : C 0 63 = 11 := C_no 62 11 h62 (by norm_num)
-  have h64 : C 0 64 = 11 := C_no 63 11 h63 (by norm_num)
+  have h1 : C 0 1 = 0 := C_no 0 0 h0
+  have h2 : C 0 2 = 0 := C_no 1 0 h1
+  have h3 : C 0 3 = 1 := C_yes 2 0 h2
+  have h4 : C 0 4 = 2 := C_yes 3 1 h3
+  have h5 : C 0 5 = 2 := C_no 4 2 h4
+  have h6 : C 0 6 = 3 := C_yes 5 2 h5
+  have h7 : C 0 7 = 3 := C_no 6 3 h6
+  have h8 : C 0 8 = 4 := C_yes 7 3 h7
+  have h9 : C 0 9 = 4 := C_no 8 4 h8
+  have h10 : C 0 10 = 4 := C_no 9 4 h9
+  have h11 : C 0 11 = 4 := C_no 10 4 h10
+  have h12 : C 0 12 = 4 := C_no 11 4 h11
+  have h13 : C 0 13 = 4 := C_no 12 4 h12
+  have h14 : C 0 14 = 5 := C_yes 13 4 h13
+  have h15 : C 0 15 = 5 := C_no 14 5 h14
+  have h16 : C 0 16 = 5 := C_no 15 5 h15
+  have h17 : C 0 17 = 5 := C_no 16 5 h16
+  have h18 : C 0 18 = 5 := C_no 17 5 h17
+  have h19 : C 0 19 = 5 := C_no 18 5 h18
+  have h20 : C 0 20 = 6 := C_yes 19 5 h19
+  have h21 : C 0 21 = 6 := C_no 20 6 h20
+  have h22 : C 0 22 = 6 := C_no 21 6 h21
+  have h23 : C 0 23 = 6 := C_no 22 6 h22
+  have h24 : C 0 24 = 6 := C_no 23 6 h23
+  have h25 : C 0 25 = 6 := C_no 24 6 h24
+  have h26 : C 0 26 = 6 := C_no 25 6 h25
+  have h27 : C 0 27 = 6 := C_no 26 6 h26
+  have h28 : C 0 28 = 6 := C_no 27 6 h27
+  have h29 : C 0 29 = 6 := C_no 28 6 h28
+  have h30 : C 0 30 = 7 := C_yes 29 6 h29
+  have h31 : C 0 31 = 7 := C_no 30 7 h30
+  have h32 : C 0 32 = 7 := C_no 31 7 h31
+  have h33 : C 0 33 = 7 := C_no 32 7 h32
+  have h34 : C 0 34 = 7 := C_no 33 7 h33
+  have h35 : C 0 35 = 7 := C_no 34 7 h34
+  have h36 : C 0 36 = 7 := C_no 35 7 h35
+  have h37 : C 0 37 = 7 := C_no 36 7 h36
+  have h38 : C 0 38 = 8 := C_yes 37 7 h37
+  have h39 : C 0 39 = 8 := C_no 38 8 h38
+  have h40 : C 0 40 = 8 := C_no 39 8 h39
+  have h41 : C 0 41 = 8 := C_no 40 8 h40
+  have h42 : C 0 42 = 8 := C_no 41 8 h41
+  have h43 : C 0 43 = 8 := C_no 42 8 h42
+  have h44 : C 0 44 = 9 := C_yes 43 8 h43
+  have h45 : C 0 45 = 9 := C_no 44 9 h44
+  have h46 : C 0 46 = 9 := C_no 45 9 h45
+  have h47 : C 0 47 = 9 := C_no 46 9 h46
+  have h48 : C 0 48 = 10 := C_yes 47 9 h47
+  have h49 : C 0 49 = 10 := C_no 48 10 h48
+  have h50 : C 0 50 = 10 := C_no 49 10 h49
+  have h51 : C 0 51 = 10 := C_no 50 10 h50
+  have h52 : C 0 52 = 10 := C_no 51 10 h51
+  have h53 : C 0 53 = 10 := C_no 52 10 h52
+  have h54 : C 0 54 = 10 := C_no 53 10 h53
+  have h55 : C 0 55 = 10 := C_no 54 10 h54
+  have h56 : C 0 56 = 10 := C_no 55 10 h55
+  have h57 : C 0 57 = 10 := C_no 56 10 h56
+  have h58 : C 0 58 = 10 := C_no 57 10 h57
+  have h59 : C 0 59 = 10 := C_no 58 10 h58
+  have h60 : C 0 60 = 10 := C_no 59 10 h59
+  have h61 : C 0 61 = 10 := C_no 60 10 h60
+  have h62 : C 0 62 = 11 := C_yes 61 10 h61
+  have h63 : C 0 63 = 11 := C_no 62 11 h62
+  have h64 : C 0 64 = 11 := C_no 63 11 h63
   exact h64
 
-set_option maxHeartbeats 0 in
 def c1 : PLift (cl MA1 MA2 [9, 8, 7, 6] 64 = 43) := ⟨by decide +kernel⟩
 
 theorem s1 : C 0 1024 = 54 :=
   stepA [9, 8, 7, 6] 64 1024 11 43 54 (by decide) rfl (by decide) s0 c1.down rfl
 
-set_option maxHeartbeats 0 in
 def c2 : PLift (cl MB1 MB2 [13, 9, 8, 4] 1024 = 205) := ⟨by decide +kernel⟩
 
 theorem s2 : C 0 10000 = 259 :=
@@ -390,19 +390,16 @@ theorem s2 : C 0 10000 = 259 :=
 
 theorem r4 : C 0 10000 = 259 := s2
 
-set_option maxHeartbeats 0 in
 def c3 : PLift (cl MB1 MB2 [15] 10000 = 572) := ⟨by decide +kernel⟩
 
 theorem s3 : C 0 42768 = 831 :=
   stepB [15] 10000 42768 259 572 831 (by decide) rfl (by decide) s2 c3.down rfl
 
-set_option maxHeartbeats 0 in
 def c4 : PLift (cl MB1 MB2 [15] 42768 = 450) := ⟨by decide +kernel⟩
 
 theorem s4 : C 0 75536 = 1281 :=
   stepB [15] 42768 75536 831 450 1281 (by decide) rfl (by decide) s3 c4.down rfl
 
-set_option maxHeartbeats 0 in
 def c5 : PLift (cl MB1 MB2 [14, 12, 11, 10, 9, 8, 7, 4] 75536 = 314) := ⟨by decide +kernel⟩
 
 theorem s5 : C 0 100000 = 1595 :=
@@ -410,169 +407,141 @@ theorem s5 : C 0 100000 = 1595 :=
 
 theorem r5 : C 0 100000 = 1595 := s5
 
-set_option maxHeartbeats 0 in
 def c6 : PLift (cl MB1 MB2 [15] 100000 = 407) := ⟨by decide +kernel⟩
 
 theorem s6 : C 0 132768 = 2002 :=
   stepB [15] 100000 132768 1595 407 2002 (by decide) rfl (by decide) s5 c6.down rfl
 
-set_option maxHeartbeats 0 in
 def c7 : PLift (cl MB1 MB2 [15] 132768 = 417) := ⟨by decide +kernel⟩
 
 theorem s7 : C 0 165536 = 2419 :=
   stepB [15] 132768 165536 2002 417 2419 (by decide) rfl (by decide) s6 c7.down rfl
 
-set_option maxHeartbeats 0 in
 def c8 : PLift (cl MB1 MB2 [15] 165536 = 359) := ⟨by decide +kernel⟩
 
 theorem s8 : C 0 198304 = 2778 :=
   stepB [15] 165536 198304 2419 359 2778 (by decide) rfl (by decide) s7 c8.down rfl
 
-set_option maxHeartbeats 0 in
 def c9 : PLift (cl MB1 MB2 [15] 198304 = 386) := ⟨by decide +kernel⟩
 
 theorem s9 : C 0 231072 = 3164 :=
   stepB [15] 198304 231072 2778 386 3164 (by decide) rfl (by decide) s8 c9.down rfl
 
-set_option maxHeartbeats 0 in
 def c10 : PLift (cl MB1 MB2 [15] 231072 = 358) := ⟨by decide +kernel⟩
 
 theorem s10 : C 0 263840 = 3522 :=
   stepB [15] 231072 263840 3164 358 3522 (by decide) rfl (by decide) s9 c10.down rfl
 
-set_option maxHeartbeats 0 in
 def c11 : PLift (cl MB1 MB2 [15] 263840 = 332) := ⟨by decide +kernel⟩
 
 theorem s11 : C 0 296608 = 3854 :=
   stepB [15] 263840 296608 3522 332 3854 (by decide) rfl (by decide) s10 c11.down rfl
 
-set_option maxHeartbeats 0 in
 def c12 : PLift (cl MB1 MB2 [15] 296608 = 360) := ⟨by decide +kernel⟩
 
 theorem s12 : C 0 329376 = 4214 :=
   stepB [15] 296608 329376 3854 360 4214 (by decide) rfl (by decide) s11 c12.down rfl
 
-set_option maxHeartbeats 0 in
 def c13 : PLift (cl MB1 MB2 [15] 329376 = 322) := ⟨by decide +kernel⟩
 
 theorem s13 : C 0 362144 = 4536 :=
   stepB [15] 329376 362144 4214 322 4536 (by decide) rfl (by decide) s12 c13.down rfl
 
-set_option maxHeartbeats 0 in
 def c14 : PLift (cl MB1 MB2 [15] 362144 = 336) := ⟨by decide +kernel⟩
 
 theorem s14 : C 0 394912 = 4872 :=
   stepB [15] 362144 394912 4536 336 4872 (by decide) rfl (by decide) s13 c14.down rfl
 
-set_option maxHeartbeats 0 in
 def c15 : PLift (cl MB1 MB2 [15] 394912 = 332) := ⟨by decide +kernel⟩
 
 theorem s15 : C 0 427680 = 5204 :=
   stepB [15] 394912 427680 4872 332 5204 (by decide) rfl (by decide) s14 c15.down rfl
 
-set_option maxHeartbeats 0 in
 def c16 : PLift (cl MB1 MB2 [15] 427680 = 355) := ⟨by decide +kernel⟩
 
 theorem s16 : C 0 460448 = 5559 :=
   stepB [15] 427680 460448 5204 355 5559 (by decide) rfl (by decide) s15 c16.down rfl
 
-set_option maxHeartbeats 0 in
 def c17 : PLift (cl MB1 MB2 [15] 460448 = 345) := ⟨by decide +kernel⟩
 
 theorem s17 : C 0 493216 = 5904 :=
   stepB [15] 460448 493216 5559 345 5904 (by decide) rfl (by decide) s16 c17.down rfl
 
-set_option maxHeartbeats 0 in
 def c18 : PLift (cl MB1 MB2 [15] 493216 = 320) := ⟨by decide +kernel⟩
 
 theorem s18 : C 0 525984 = 6224 :=
   stepB [15] 493216 525984 5904 320 6224 (by decide) rfl (by decide) s17 c18.down rfl
 
-set_option maxHeartbeats 0 in
 def c19 : PLift (cl MB1 MB2 [15] 525984 = 287) := ⟨by decide +kernel⟩
 
 theorem s19 : C 0 558752 = 6511 :=
   stepB [15] 525984 558752 6224 287 6511 (by decide) rfl (by decide) s18 c19.down rfl
 
-set_option maxHeartbeats 0 in
 def c20 : PLift (cl MB1 MB2 [15] 558752 = 317) := ⟨by decide +kernel⟩
 
 theorem s20 : C 0 591520 = 6828 :=
   stepB [15] 558752 591520 6511 317 6828 (by decide) rfl (by decide) s19 c20.down rfl
 
-set_option maxHeartbeats 0 in
 def c21 : PLift (cl MB1 MB2 [15] 591520 = 306) := ⟨by decide +kernel⟩
 
 theorem s21 : C 0 624288 = 7134 :=
   stepB [15] 591520 624288 6828 306 7134 (by decide) rfl (by decide) s20 c21.down rfl
 
-set_option maxHeartbeats 0 in
 def c22 : PLift (cl MB1 MB2 [15] 624288 = 299) := ⟨by decide +kernel⟩
 
 theorem s22 : C 0 657056 = 7433 :=
   stepB [15] 624288 657056 7134 299 7433 (by decide) rfl (by decide) s21 c22.down rfl
 
-set_option maxHeartbeats 0 in
 def c23 : PLift (cl MB1 MB2 [15] 657056 = 294) := ⟨by decide +kernel⟩
 
 theorem s23 : C 0 689824 = 7727 :=
   stepB [15] 657056 689824 7433 294 7727 (by decide) rfl (by decide) s22 c23.down rfl
 
-set_option maxHeartbeats 0 in
 def c24 : PLift (cl MB1 MB2 [15] 689824 = 322) := ⟨by decide +kernel⟩
 
 theorem s24 : C 0 722592 = 8049 :=
   stepB [15] 689824 722592 7727 322 8049 (by decide) rfl (by decide) s23 c24.down rfl
 
-set_option maxHeartbeats 0 in
 def c25 : PLift (cl MB1 MB2 [15] 722592 = 303) := ⟨by decide +kernel⟩
 
 theorem s25 : C 0 755360 = 8352 :=
   stepB [15] 722592 755360 8049 303 8352 (by decide) rfl (by decide) s24 c25.down rfl
 
-set_option maxHeartbeats 0 in
 def c26 : PLift (cl MB1 MB2 [15] 755360 = 284) := ⟨by decide +kernel⟩
 
 theorem s26 : C 0 788128 = 8636 :=
   stepB [15] 755360 788128 8352 284 8636 (by decide) rfl (by decide) s25 c26.down rfl
 
-set_option maxHeartbeats 0 in
 def c27 : PLift (cl MB1 MB2 [15] 788128 = 318) := ⟨by decide +kernel⟩
 
 theorem s27 : C 0 820896 = 8954 :=
   stepB [15] 788128 820896 8636 318 8954 (by decide) rfl (by decide) s26 c27.down rfl
 
-set_option maxHeartbeats 0 in
 def c28 : PLift (cl MB1 MB2 [15] 820896 = 307) := ⟨by decide +kernel⟩
 
 theorem s28 : C 0 853664 = 9261 :=
   stepB [15] 820896 853664 8954 307 9261 (by decide) rfl (by decide) s27 c28.down rfl
 
-set_option maxHeartbeats 0 in
 def c29 : PLift (cl MB1 MB2 [15] 853664 = 309) := ⟨by decide +kernel⟩
 
 theorem s29 : C 0 886432 = 9570 :=
   stepB [15] 853664 886432 9261 309 9570 (by decide) rfl (by decide) s28 c29.down rfl
 
-set_option maxHeartbeats 0 in
 def c30 : PLift (cl MB1 MB2 [15] 886432 = 274) := ⟨by decide +kernel⟩
 
 theorem s30 : C 0 919200 = 9844 :=
   stepB [15] 886432 919200 9570 274 9844 (by decide) rfl (by decide) s29 c30.down rfl
 
-set_option maxHeartbeats 0 in
 def c31 : PLift (cl MB1 MB2 [15] 919200 = 293) := ⟨by decide +kernel⟩
 
 theorem s31 : C 0 951968 = 10137 :=
   stepB [15] 919200 951968 9844 293 10137 (by decide) rfl (by decide) s30 c31.down rfl
 
-set_option maxHeartbeats 0 in
 def c32 : PLift (cl MB1 MB2 [15] 951968 = 288) := ⟨by decide +kernel⟩
 
 theorem s32 : C 0 984736 = 10425 :=
   stepB [15] 951968 984736 10137 288 10425 (by decide) rfl (by decide) s31 c32.down rfl
 
-set_option maxHeartbeats 0 in
 def c33 : PLift (cl MB1 MB2 [13, 12, 11, 9, 8, 7, 5] 984736 = 123) := ⟨by decide +kernel⟩
 
 theorem s33 : C 0 1000000 = 10548 :=

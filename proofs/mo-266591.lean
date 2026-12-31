@@ -1,53 +1,52 @@
 import OMAStatements.S_mo_266591
-import Mathlib
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
-/-- Vertices reachable from `v` by a walk of length exactly `n` (as a superset). -/
-def opus54_layer {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-    (v : V) : ℕ → Finset V
-  | 0 => {v}
-  | n + 1 => (opus54_layer G v n).biUnion (fun u => G.neighborFinset u)
+-- Problem: diameter of a path plus a perfect matching is Ω(log n) (MathOverflow 266591)
+-- Proof: the endpoints of walks of length n from u form a set T n u with
+-- T (n+1) u = ⋃_{x ~ u} T n x, so |T n u| ≤ 3^n; every vertex lies in some T i v with i ≤ D.
 
-lemma opus54_layer_mem {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (v : V) :
-    ∀ (u : V) (p : G.Walk u v), u ∈ opus54_layer G v p.length := by
-  intro u p
-  induction p with
-  | nil => simp [opus54_layer]
-  | @cons a b c h q ih =>
-    simp only [SimpleGraph.Walk.length_cons, opus54_layer, Finset.mem_biUnion]
-    exact ⟨b, ih, by rw [SimpleGraph.mem_neighborFinset]; exact h.symm⟩
+namespace OMA.P266591
 
-lemma opus54_layer_card {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] (v : V) (h3 : ∀ w, G.degree w ≤ 3) :
-    ∀ n, (opus54_layer G v n).card ≤ 3 ^ n := by
+variable {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- Endpoints of walks of length `n` starting at `u`. -/
+def T : ℕ → V → Finset V
+  | 0, u => {u}
+  | n + 1, u => (G.neighborFinset u).biUnion (T n)
+
+theorem card_T (h : ∀ w, G.degree w ≤ 3) : ∀ n u, (T G n u).card ≤ 3 ^ n := by
   intro n
   induction n with
-  | zero => simp [opus54_layer]
+  | zero => intro u; simp [T]
   | succ n ih =>
-    simp only [opus54_layer]
-    calc ((opus54_layer G v n).biUnion (fun u => G.neighborFinset u)).card
-        ≤ ∑ u ∈ opus54_layer G v n, (G.neighborFinset u).card := Finset.card_biUnion_le
-      _ ≤ ∑ u ∈ opus54_layer G v n, 3 := by
-          apply Finset.sum_le_sum
-          intro u _
-          rw [SimpleGraph.card_neighborFinset_eq_degree]
-          exact h3 u
-      _ = 3 * (opus54_layer G v n).card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
-      _ ≤ 3 * 3 ^ n := by omega
-      _ = 3 ^ (n + 1) := by ring
+    intro u
+    calc (T G (n + 1) u).card ≤ ∑ x ∈ G.neighborFinset u, (T G n x).card :=
+          Finset.card_biUnion_le
+      _ ≤ ∑ x ∈ G.neighborFinset u, 3 ^ n := Finset.sum_le_sum fun x _ => ih x
+      _ = G.degree u * 3 ^ n := by
+        rw [Finset.sum_const, smul_eq_mul, SimpleGraph.card_neighborFinset_eq_degree]
+      _ ≤ 3 * 3 ^ n := Nat.mul_le_mul_right _ (h u)
+      _ = 3 ^ (n + 1) := (pow_succ' 3 n).symm
 
+theorem mem_T : ∀ {u w : V} (p : G.Walk u w), w ∈ T G p.length u := by
+  intro u w p
+  induction p with
+  | nil => simp [T]
+  | cons h p ih =>
+    rw [SimpleGraph.Walk.length_cons]
+    simp only [T, Finset.mem_biUnion]
+    exact ⟨_, (SimpleGraph.mem_neighborFinset _ _ _).2 h, ih⟩
+
+end OMA.P266591
+
+open OMA.P266591 in
 theorem OMA.solution : type_of% @OMA.S_mo_266591.main := by
-  intro V _ _ G _ D v h3 hw
-  have hsub : (Finset.univ : Finset V) ⊆
-      (Finset.range (D + 1)).biUnion (fun i => opus54_layer G v i) := by
+  intro V _ _ G _ D v hdeg hwalk
+  have hsub : (Finset.univ : Finset V) ⊆ (Finset.range (D + 1)).biUnion (fun i => T G i v) := by
     intro w _
-    obtain ⟨p, hp⟩ := hw w
-    rw [Finset.mem_biUnion]
-    refine ⟨p.reverse.length, ?_, ?_⟩
-    · rw [Finset.mem_range, SimpleGraph.Walk.length_reverse]; omega
-    · exact opus54_layer_mem G v w p.reverse
+    obtain ⟨p, hp⟩ := hwalk w
+    exact Finset.mem_biUnion.2 ⟨p.length, Finset.mem_range.2 (by omega), mem_T G p⟩
   calc Fintype.card V = (Finset.univ : Finset V).card := Finset.card_univ.symm
-    _ ≤ ((Finset.range (D + 1)).biUnion (fun i => opus54_layer G v i)).card := Finset.card_le_card hsub
-    _ ≤ ∑ i ∈ Finset.range (D + 1), (opus54_layer G v i).card := Finset.card_biUnion_le
-    _ ≤ ∑ i ∈ Finset.range (D + 1), 3 ^ i :=
-        Finset.sum_le_sum (fun i _ => opus54_layer_card G v h3 i)
+    _ ≤ ((Finset.range (D + 1)).biUnion (fun i => T G i v)).card := Finset.card_le_card hsub
+    _ ≤ ∑ i ∈ Finset.range (D + 1), (T G i v).card := Finset.card_biUnion_le
+    _ ≤ ∑ i ∈ Finset.range (D + 1), 3 ^ i := Finset.sum_le_sum fun i _ => card_T G hdeg i v

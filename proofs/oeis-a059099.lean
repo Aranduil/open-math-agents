@@ -43,15 +43,14 @@ lemma partial_le (k : ℕ) : partialExp k ≤ Real.exp 2 := by
 
 lemma bound (n k : ℕ) {x : ℝ} (hx : x < cutoff) :
     ‖piece n k x‖ ≤ Real.exp 2 * ((k : ℝ)^n * (3/4 : ℝ)^k) := by
-  have hk : 0 ≤ (k : ℝ)^n := by positivity
   have hr := ratio_nonneg x
   have ha := partial_nonneg k
-  have orders := pow_le_pow_left₀ hr (ratio_small hx).le k
   rw [Real.norm_eq_abs, abs_of_nonneg (show 0 ≤ piece n k x by unfold piece; positivity)]
   unfold piece
   rw [mul_assoc]
-  exact mul_le_mul (partial_le k) (mul_le_mul_of_nonneg_left orders hk)
-    (mul_nonneg hk (pow_nonneg hr _)) (Real.exp_pos _).le
+  gcongr
+  · exact partial_le k
+  · exact (ratio_small hx).le
 
 lemma bound_summable (n : ℕ) :
     Summable (fun k : ℕ => Real.exp 2 * ((k : ℝ)^n * (3/4 : ℝ)^k)) :=
@@ -64,19 +63,8 @@ lemma piece_summable (n : ℕ) {x : ℝ} (hx : x < cutoff) :
 lemma piece_deriv (n k : ℕ) (x : ℝ) :
     HasDerivAt (piece n k) (piece (n+1) k x) x := by
   have hr : HasDerivAt ratio (ratio x) x := (Real.hasDerivAt_exp x).div_const 2
-  cases k with
-  | zero =>
-    have hfun : piece n 0 = fun _ => partialExp 0 * (0 : ℝ)^n := by
-      funext y
-      simp [piece]
-    rw [hfun]
-    simpa [piece, pow_succ] using hasDerivAt_const x (partialExp 0 * (0 : ℝ)^n)
-  | succ k =>
-    change HasDerivAt (fun y => (partialExp (k+1) * ((k+1 : ℕ) : ℝ)^n) *
-      ratio y^(k+1)) (piece (n+1) (k+1) x) x
-    apply ((hr.pow (k+1)).const_mul (partialExp (k+1) * ((k+1 : ℕ) : ℝ)^n)).congr_deriv
-    simp [piece, pow_succ]
-    ring
+  apply ((hr.pow k).const_mul (partialExp k * (k : ℝ)^n)).congr_deriv
+  cases k <;> simp [piece, pow_succ] <;> ring
 
 lemma moment_deriv (n : ℕ) {x : ℝ} (hx : x < cutoff) :
     HasDerivAt (moment n) (moment (n+1) x) x := by
@@ -98,11 +86,9 @@ lemma product_series {r : ℝ} (hr : 0 ≤ r) (hs : r < 1) :
   apply Finset.sum_congr rfl
   intro j hj
   have hle : j ≤ k := by simpa using Finset.mem_range.mp hj
-  symm
-  calc
-    (2*r)^j / (j.factorial : ℝ) * r^(k-j)
-        = (2^j / (j.factorial : ℝ)) * (r^j * r^(k-j)) := by rw [mul_pow]; ring
-    _ = _ := by rw [← pow_add, Nat.add_sub_of_le hle]
+  rw [mul_pow, show r^k = r^j * r^(k-j) from
+    (pow_add r j (k-j) ▸ congrArg (r^·) (Nat.add_sub_of_le hle).symm)]
+  ring
 
 lemma initial_moment {x : ℝ} (hx : x < cutoff) :
     egf x = (Real.exp (-1)/2) * moment 0 x := by
@@ -110,10 +96,8 @@ lemma initial_moment {x : ℝ} (hx : x < cutoff) :
   have sm : moment 0 x = Real.exp (2*ratio x) * (1-ratio x)⁻¹ := by
     simpa [moment, piece] using hs
   rw [sm]
-  have hn : Real.exp x < 2 := by
-    have h := ratio_small hx
-    unfold ratio at h
-    linarith
+  have h := ratio_small hx
+  unfold ratio at h
   have hz : (2:ℝ) - Real.exp x ≠ 0 := by linarith
   have hz' : (1:ℝ) - Real.exp x/2 ≠ 0 := by linarith
   simp only [egf, ratio, show (2:ℝ) * (Real.exp x/2) = Real.exp x by ring,
@@ -132,7 +116,6 @@ lemma derivatives (n : ℕ) {x : ℝ} (hx : x < cutoff) :
     exact ((moment_deriv n hx).const_mul _).deriv
 
 lemma term_zero (n k : ℕ) : term n k = (Real.exp (-2)/2) * piece n k 0 := by
-  have hfac : (k.factorial : ℝ) ≠ 0 := by positivity
   simp only [term, upperGamma, piece, ratio, Real.exp_zero, div_pow, one_pow, pow_succ]
   field_simp
 

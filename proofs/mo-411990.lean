@@ -8,33 +8,6 @@ noncomputable section
 
 namespace Counterexample411990
 
-theorem coefficient_rank : Module.finrank (ZMod 2) (ZMod 2 × ZMod 2) = 2 := by
-  let _ : Fact (Nat.Prime 2) := ⟨by decide⟩
-  rw [Module.finrank_prod, Module.finrank_self]
-
-/-- The universal property of the maximal elementary abelian quotient of
-the free pro-2 group on two generators. -/
-theorem coefficient_free (M : Type) [AddCommGroup M] [Module (ZMod 2) M] (a b : M) :
-    ∃! f : (ZMod 2 × ZMod 2) →ₗ[ZMod 2] M, f (1, 0) = a ∧ f (0, 1) = b := by
-  let f := (LinearMap.fst (ZMod 2) (ZMod 2) (ZMod 2)).smulRight a +
-    (LinearMap.snd (ZMod 2) (ZMod 2) (ZMod 2)).smulRight b
-  refine ⟨f, by simp [f], ?_⟩
-  intro g hg
-  apply LinearMap.ext
-  rintro ⟨u, v⟩
-  have hz : (u, v) = u • (1, 0) + v • (0, 1) := by ext <;> simp
-  rw [hz, map_add, map_smul, map_smul, hg.1, hg.2]
-  simp [f]
-
-theorem trivial_base_action : Subsingleton (ℚ ≃ₐ[ℚ] ℚ) :=
-  ⟨fun σ τ => AlgEquiv.ext fun a => (σ.commutes a).trans (τ.commutes a).symm⟩
-
-theorem rational_has_mu_two : (-1 : ℚ) ^ 2 = 1 ∧ (-1 : ℚ) ≠ 1 := by norm_num
-
-theorem localization_open (v : Place) (x : H1 ℚ) :
-    IsOpen ((localization v x.1).ker : Set (AG v.localField)) :=
-  x.2.preimage (restrictGalContinuous v.embedding).continuous_toFun
-
 private def flip : C₂ := Multiplicative.ofAdd 1
 
 private theorem flip_ne_one : flip ≠ 1 := by decide
@@ -222,7 +195,7 @@ private theorem cyclic_requires_line {F : Type} [Field F] [CharZero F] {a b : F}
     exact hfst.symm.trans hsnd
 
 private theorem quad_mul {F : Type} [Field F] [CharZero F] {a b : F}
-    (ha : a ≠ 0) (hb : b ≠ 0) : quad (a * b) = quad a * quad b := by
+    (ha : a ≠ 0) (hb : b ≠ 0 := by norm_num) : quad (a * b) = quad a * quad b := by
   have hr : (root a * root b) ^ 2 = root (a * b) ^ 2 := by
     rw [mul_pow, root_sq, root_sq, root_sq, map_mul]
   have hn : root a * root b ≠ 0 := by
@@ -273,13 +246,13 @@ private theorem sq_of_hensel (p : ℕ) [Fact p.Prime] (d t : ℤ)
   simpa [sq] using (congrArg (fun x : ℤ_[p] => (x : ℚ_[p])) hz').symm
 
 private theorem sq_odd (p : ℕ) [Fact p.Prime] (d t : ℤ)
-    (h₁ : (p : ℤ) ∣ t ^ 2 - d) (h₂ : IsCoprime (2 * t) (p : ℤ)) :
+    (h₂ : IsCoprime (2 * t) (p : ℤ)) (h₁ : (p : ℤ) ∣ t ^ 2 - d := by decide) :
     IsSquare (d : ℚ_[p]) := by
   apply sq_of_hensel p d t
   rw [PadicInt.norm_intCast_eq_one_iff.mpr h₂, one_pow]
   exact PadicInt.norm_intCast_lt_one_iff.mpr h₁
 
-private theorem sq_two [Fact (Nat.Prime 2)] (d : ℤ) (h : (8 : ℤ) ∣ 1 - d) :
+private theorem sq_two [Fact (Nat.Prime 2)] (d : ℤ) (h : (8 : ℤ) ∣ 1 - d := by decide) :
     IsSquare (d : ℚ_[2]) := by
   apply sq_of_hensel 2 d 1
   have hle : ‖((1 - d : ℤ) : ℤ_[2])‖ ≤ (2 : ℝ) ^ (-3 : ℤ) :=
@@ -382,46 +355,46 @@ private theorem pair_trivial {F : Type} [Field F] [CharZero F] {a b : F}
   exact Prod.ext (DFunLike.congr_fun ((quad_trivial a).mpr ha) σ)
     (DFunLike.congr_fun ((quad_trivial b).mpr hb) σ)
 
-private theorem sq_real {a : ℝ} (ha : 0 ≤ a) : IsSquare a :=
+private theorem sq_real {a : ℝ} (ha : 0 ≤ a := by norm_num) : IsSquare a :=
   ⟨Real.sqrt a, (Real.mul_self_sqrt ha).symm⟩
 
 private theorem phi_bad (v : Place) (hv : v ∈ badPlaces) :
     localization v phi.1 = 1 := by
   rcases (show v = Place.real ∨ v = vp 2 from hv) with rfl | rfl
   · rw [phi, local_pair]
-    exact pair_trivial (by change IsSquare (17 : ℝ); exact sq_real (by norm_num))
-      (by change IsSquare (89 : ℝ); exact sq_real (by norm_num))
+    exact pair_trivial (by change IsSquare (17 : ℝ); exact sq_real)
+      (by change IsSquare (89 : ℝ); exact sq_real)
   · rw [phi_loc]
-    apply pair_trivial <;> exact sq_two _ (by decide)
+    apply pair_trivial <;> exact sq_two _
 
 private theorem x_real : localization Place.real x.1 = 1 := by
   rw [x, local_pair]
-  apply pair_trivial <;> change IsSquare (7081 : ℝ) <;> exact sq_real (by norm_num)
+  apply pair_trivial <;> change IsSquare (7081 : ℝ) <;> exact sq_real
 
 private theorem x_two : localization (vp 2) x.1 = 1 := by
   rw [x_loc]
-  apply pair_trivial <;> exact sq_two _ (by decide)
+  apply pair_trivial <;> exact sq_two _
 
 private theorem x_aux (v : Place) (hv : v ∈ T₀) : localization v x.1 = 1 := by
   rcases (show v = vp 5 ∨ v = vp 13 from hv) with rfl | rfl
   · rw [x_loc]
-    have hs : IsSquare (7081 : ℚ_[5]) := sq_odd 5 7081 1 (by decide) ⟨-2, 1, by norm_num⟩
+    have hs : IsSquare (7081 : ℚ_[5]) := sq_odd 5 7081 1 ⟨-2, 1, by norm_num⟩
     exact pair_trivial hs hs
   · rw [x_loc]
-    have hs : IsSquare (7081 : ℚ_[13]) := sq_odd 13 7081 3 (by decide) ⟨-2, 1, by norm_num⟩
+    have hs : IsSquare (7081 : ℚ_[13]) := sq_odd 13 7081 3 ⟨-2, 1, by norm_num⟩
     exact pair_trivial hs hs
 
 private theorem x_old₁ : localization (vp 17) x.1 = 1 := by
   rw [x_loc]
-  have hs : IsSquare (7081 : ℚ_[17]) := sq_odd 17 7081 3 (by decide) ⟨-14, 5, by norm_num⟩
+  have hs : IsSquare (7081 : ℚ_[17]) := sq_odd 17 7081 3 ⟨-14, 5, by norm_num⟩
   exact pair_trivial hs hs
 
 private theorem x_old₂ : localization (vp 89) x.1 = 1 := by
   rw [x_loc]
-  have hs : IsSquare (7081 : ℚ_[89]) := sq_odd 89 7081 36 (by decide) ⟨-21, 17, by norm_num⟩
+  have hs : IsSquare (7081 : ℚ_[89]) := sq_odd 89 7081 36 ⟨-21, 17, by norm_num⟩
   exact pair_trivial hs hs
 
-private theorem cast_ne (q : ℕ) [Fact q.Prime] {a : ℕ} (ha : a.Prime) (h : q ≠ a) :
+private theorem cast_ne (q : ℕ) [Fact q.Prime] {a : ℕ} (h : q ≠ a) (ha : a.Prime := by decide) :
     (a : ZMod q) ≠ 0 := by
   intro hz
   rcases (Nat.dvd_prime ha).mp ((ZMod.natCast_eq_zero_iff a q).mp hz) with he | he
@@ -431,12 +404,12 @@ private theorem cast_ne (q : ℕ) [Fact q.Prime] {a : ℕ} (ha : a.Prime) (h : q
 private theorem phi_unram (q : ℕ) [Fact q.Prime] (h₂ : q ≠ 2) (ha : q ≠ 17) (hb : q ≠ 89) :
     (vp q).unramified (localization (vp q) phi.1) := by
   rw [phi_loc]
-  have h : (2 : ZMod q) ≠ 0 := cast_ne q (by decide : Nat.Prime 2) h₂
+  have h : (2 : ZMod q) ≠ 0 := cast_ne q h₂ (by decide : Nat.Prime 2)
   have h₄ : (4 : ZMod q) ≠ 0 := by
     rw [← show (2 : ZMod q) * 2 = 4 by ring]
     exact mul_ne_zero h h
-  exact pair_unram q 17 89 (mul_ne_zero h₄ (cast_ne q (by decide) ha))
-    (mul_ne_zero h₄ (cast_ne q (by decide) hb))
+  exact pair_unram q 17 89 (mul_ne_zero h₄ (cast_ne q ha))
+    (mul_ne_zero h₄ (cast_ne q hb))
 
 private theorem old_places {v : Place} (hv : v ∈ ramification phi) : v = vp 17 ∨ v = vp 89 := by
   cases v with
@@ -467,7 +440,7 @@ private theorem aux_at_five : (flip, 1) ∈ Set.range (localization (vp 5) phi.1
   obtain ⟨σ, hσ⟩ := find_flip (nsq_odd 5 17 (by
     change ¬ ∃ z : ZMod 5, 17 = z * z
     decide))
-  have hs : IsSquare (89 : ℚ_[5]) := sq_odd 5 89 2 (by decide) ⟨-1, 1, by norm_num⟩
+  have hs : IsSquare (89 : ℚ_[5]) := sq_odd 5 89 2 ⟨-1, 1, by norm_num⟩
   exact ⟨σ, Prod.ext hσ (DFunLike.congr_fun ((quad_trivial _).mpr hs) σ)⟩
 
 private theorem aux_at_thirteen : (1, flip) ∈ Set.range (localization (vp 13) phi.1) := by
@@ -475,7 +448,7 @@ private theorem aux_at_thirteen : (1, flip) ∈ Set.range (localization (vp 13) 
   obtain ⟨σ, hσ⟩ := find_flip (nsq_odd 13 89 (by
     change ¬ ∃ z : ZMod 13, 89 = z * z
     decide))
-  have hs : IsSquare (17 : ℚ_[13]) := sq_odd 13 17 2 (by decide) ⟨-3, 1, by norm_num⟩
+  have hs : IsSquare (17 : ℚ_[13]) := sq_odd 13 17 2 ⟨-3, 1, by norm_num⟩
   exact ⟨σ, Prod.ext (DFunLike.congr_fun ((quad_trivial _).mpr hs) σ) hσ⟩
 
 private theorem generates {G : Subgroup E} (h₁ : (flip, 1) ∈ G) (h₂ : (1, flip) ∈ G) :
@@ -538,10 +511,10 @@ private theorem admissible : Admissible phi x x T₀ where
     rcases old_places hv.1 with rfl | rfl
     · rw [x_old₁, mul_one, phi_loc]
       exact cyclic_if_line (Or.inr (Or.inl ((quad_trivial _).mpr
-        (sq_odd 17 89 2 (by decide) ⟨-4, 1, by norm_num⟩))))
+        (sq_odd 17 89 2 ⟨-4, 1, by norm_num⟩))))
     · rw [x_old₂, mul_one, phi_loc]
       exact cyclic_if_line (Or.inl ((quad_trivial _).mpr
-        (sq_odd 89 17 27 (by decide) ⟨-28, 17, by norm_num⟩)))
+        (sq_odd 89 17 27 ⟨-28, 17, by norm_num⟩)))
   cyclic_correction := by
     intro v _
     cases v with
@@ -553,7 +526,7 @@ private theorem admissible : Admissible phi x x T₀ where
       rw [x_loc]
       exact cyclic_if_line (Or.inr (Or.inr rfl))
 
-private theorem val_at_73 (n : ℕ) (hn : n ≠ 0) (hd : ¬ 73 ∣ n) :
+private theorem val_at_73 (n : ℕ) (hn : n ≠ 0 := by decide) (hd : ¬ 73 ∣ n := by decide) :
     padicValNat 73 (73 * n) = 1 := by
   rw [padicValNat.mul (by decide) hn, padicValNat_self, padicValNat.eq_zero_of_not_dvd hd, add_zero]
 
@@ -570,17 +543,17 @@ theorem refutation : ¬ (type_of% @OMA.S_mo_411990.main) := by
   have hloc : Cyclic ℚ_[73] (pairQuad 17 89 * pairQuad 7081 7081) := by
     simpa only [phi_loc, x_loc] using hc
   rw [pair_mul (by norm_num) (by norm_num) (by norm_num)] at hloc
-  have hval₁ : ¬ IsSquare (120377 : ℚ_[73]) := nsq_val 73 120377 (val_at_73 1649 (by decide) (by decide))
-  have hval₂ : ¬ IsSquare (630209 : ℚ_[73]) := nsq_val 73 630209 (val_at_73 8633 (by decide) (by decide))
+  have hval₁ : ¬ IsSquare (120377 : ℚ_[73]) := nsq_val 73 120377 (val_at_73 1649)
+  have hval₂ : ¬ IsSquare (630209 : ℚ_[73]) := nsq_val 73 630209 (val_at_73 8633)
   rcases cyclic_requires_line hloc with h₁ | h₂ | he
   · exact hval₁ ((quad_trivial _).mp (by norm_num at h₁; exact h₁))
   · exact hval₂ ((quad_trivial _).mp (by norm_num at h₂; exact h₂))
-  · rw [quad_mul (by norm_num) (by norm_num), quad_mul (by norm_num) (by norm_num)] at he
+  · rw [quad_mul (by norm_num), quad_mul (by norm_num)] at he
     have heq := mul_right_cancel he
     have hns := nsq_odd 73 17 (by
       change ¬ ∃ z : ZMod 73, 17 = z * z
       decide)
-    have hsq : IsSquare (89 : ℚ_[73]) := sq_odd 73 89 4 (by decide) ⟨-9, 1, by norm_num⟩
+    have hsq : IsSquare (89 : ℚ_[73]) := sq_odd 73 89 4 ⟨-9, 1, by norm_num⟩
     exact hns ((quad_trivial _).mp (heq.trans ((quad_trivial _).mpr hsq)))
 
 end Counterexample411990

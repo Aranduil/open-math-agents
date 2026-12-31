@@ -1,5 +1,7 @@
 import OMAStatements.S_reversible_3_states_fewer_600
 
+-- Credit: @Qwert-ly
+
 /-!
 A cyclic interpreter for bit stacks. The program lives on the tape.
 The three physical states return to the left (0), transmit to the right (1),
@@ -132,29 +134,10 @@ def hist : Q → S → Bool
   | pop, bar => true
   | _, _ => false
 
-def origin : Bool → Q × Word → Option (Q × S)
-  | true, (q, []) => some (q,gap)
-  | true, (entry false, [bar]) => some (pop,bar)
-  | false, (half a b, []) => some (entry a,digit b)
-  | false, (last a, []) => some (half a true,o)
-  | false, (holdIdle a, []) => some (half a false,z)
-  | false, (holdZero a, []) => some (half a false,o)
-  | false, (holdOne a, []) => some (half a true,z)
-  | false, (holdTest a, []) => some (last a,z)
-  | false, (holdGate, []) => some (last false,o)
-  | false, (body a, []) => some (pop,digit a)
-  | false, (q,[z]) => some (q,z)
-  | false, (q,[o]) => some (q,o)
-  | false, (entry a,[bar]) => some (body a,bar)
-  | false, (body a,[z,z,bar]) => some (spin a idle,bar)
-  | false, (body false,[z,o,bar]) => some (spin false put0,bar)
-  | false, (body true,[z,o,bar,z]) => some (spin true put0,bar)
-  | false, (body false,[o,z,bar]) => some (spin false put1,bar)
-  | false, (body true,[o,z,bar,o]) => some (spin true put1,bar)
-  | false, (body false,[o,o,z,bar]) => some (spin false test,bar)
-  | false, (pop,[o,o,z,bar]) => some (spin true test,bar)
-  | false, (body true,[o,o,o,bar]) => some (spin false gate,bar)
-  | _, _ => none
+/-- Invert the finite transition table using the history bit. -/
+def origin (b : Bool) (v : Q × Word) : Option (Q × S) :=
+  (controls.flatMap fun q => letters.map (q, ·)).find? fun (q,x) =>
+    decide (hist q x = b ∧ delta q x = some v)
 
 def height : Q → ℕ
   | entry _ => 4
@@ -204,58 +187,28 @@ def down (b : Base) (k : ℕ) := 1 + downBook.idxOf (b,k)
 def up (x : Option S) (k : ℕ) := upBook.idxOf (x,k)
 def sym (x : S) := down (plain x) 0
 
-set_option maxRecDepth 8192 in
-theorem down_len : downBook.length = 527 := by decide
-set_option maxRecDepth 8192 in
-theorem up_len : upBook.length = 325 := by decide
+theorem down_len : downBook.length = 527 := by decide +kernel
+theorem up_len : upBook.length = 325 := by decide +kernel
 theorem letter_mem (x : S) : x ∈ letters := by cases x <;> decide
 theorem control_mem (q : Q) : q ∈ controls := by
-  cases q with
-  | entry a => cases a <;> decide
-  | half a b => cases a <;> cases b <;> decide
-  | last a => cases a <;> decide
-  | holdIdle a => cases a <;> decide
-  | holdZero a => cases a <;> decide
-  | holdOne a => cases a <;> decide
-  | holdTest a => cases a <;> decide
-  | holdGate => decide
-  | body a => cases a <;> decide
-  | pop => decide
+  cases q <;> repeat' first | decide | cases ‹Bool›
 
 theorem down_mem (b : Base) {k : ℕ} (hk : k ≤ cap b) : (b,k) ∈ downBook := by
-  unfold downBook
   cases b with
   | plain x =>
-    refine List.mem_append.mpr (Or.inl ?_)
-    refine List.mem_append.mpr (Or.inl ?_)
-    refine List.mem_append.mpr (Or.inl ?_)
-    unfold ordinaryBook
     cases k with
-    | zero => exact List.mem_append.mpr (.inl (List.mem_map.mpr ⟨x,letter_mem x,rfl⟩))
+    | zero => simp [downBook, ordinaryBook, letter_mem]
     | succ k =>
-      refine List.mem_append.mpr (.inr (List.mem_flatMap.mpr ⟨x,letter_mem x,?_⟩))
-      exact List.mem_map.mpr ⟨k,List.mem_range.mpr hk,rfl⟩
+      have h : k < cap (plain x) := hk
+      simp [downBook, ordinaryBook, letter_mem, h]
   | mark q x =>
-    refine List.mem_append.mpr (Or.inl ?_)
-    refine List.mem_append.mpr (Or.inl ?_)
-    refine List.mem_append.mpr (Or.inr ?_)
-    exact List.mem_flatMap.mpr ⟨q, control_mem q, List.mem_flatMap.mpr
-      ⟨k, List.mem_range.mpr (Nat.lt_succ_of_le hk), List.mem_map.mpr ⟨x, letter_mem x, rfl⟩⟩⟩
+    have h : k ≤ height q := hk
+    simp [downBook, control_mem, letter_mem, h]
   | junk i =>
-    cases i
-    · refine List.mem_append.mpr (Or.inl ?_)
-      refine List.mem_append.mpr (Or.inr ?_)
-      exact List.mem_map.mpr ⟨k, List.mem_range.mpr (Nat.lt_succ_of_le hk), rfl⟩
-    · refine List.mem_append.mpr (Or.inr ?_)
-      exact List.mem_map.mpr ⟨k, List.mem_range.mpr (Nat.lt_succ_of_le hk), rfl⟩
+    cases i <;> simp [cap,histCap] at hk <;> simp [downBook] <;> omega
 
 theorem up_mem (x : Option S) {k : ℕ} (hk : k ≤ 64) : (x,k) ∈ upBook := by
-  have hx : x ∈ (none :: letters.map some) := by
-    cases x with
-    | none => exact .head _
-    | some x => exact .tail _ (List.mem_map.mpr ⟨x, letter_mem x, rfl⟩)
-  exact List.mem_flatMap.mpr ⟨k, List.mem_range.mpr (Nat.lt_succ_of_le hk),
-    List.mem_map.mpr ⟨x,hx,rfl⟩⟩
+  cases x <;> simp [upBook,letter_mem] <;> omega
 
 theorem down_lt (b : Base) {k : ℕ} (hk : k ≤ cap b) : down b k < 528 := by
   have h := List.idxOf_lt_length_iff.mpr (down_mem b hk)
@@ -314,7 +267,7 @@ theorem delta_ok {q q' : Q} {x : S} {w : Word} (h : delta q x = some (q',w)) :
        | none => true
        | some (r,v) => decide ((r,v) ∈ actions ∧ v ∈ words ∧ rank v ≤ height r ∧
            act r v ≤ histCap (hist p a) ∧ origin (hist p a) (r,v) = some (p,a))) = true := by
-    decide
+    decide +kernel
   have hc := check q (control_mem q) x (letter_mem x)
   rw [h] at hc
   exact of_decide_eq_true hc
@@ -428,7 +381,6 @@ def pick (p s : ℕ) : Option Rule :=
 def table : List Rule :=
   (List.range 3).flatMap fun p => (List.range 528).filterMap (pick p)
 
-set_option maxRecDepth 8192 in
 theorem table_spec (r : Rule) : r ∈ table ↔
     r.p < 3 ∧ r.s < 528 ∧ r.q < 3 ∧ r.t < 528 ∧ r.d = dir r.q ∧
     forward r.p r.s = some (r.q,r.t) ∧ backward r.q r.t = some (r.p,r.s) := by
@@ -448,8 +400,7 @@ theorem table_spec (r : Rule) : r ∈ table ↔
       · rw [if_pos h] at he
         obtain rfl := Option.some.inj he
         exact ⟨List.mem_range.mp hp, List.mem_range.mp hb, h.1, h.2.1, rfl, hh, h.2.2⟩
-      · rw [if_neg h] at he
-        contradiction
+      · simp [h] at he
   · rintro ⟨hp,hs,hq,ht,hd,hf,hb⟩
     refine List.mem_flatMap.mpr ⟨r.p,List.mem_range.mpr hp,
       List.mem_filterMap.mpr ⟨r.s,List.mem_range.mpr hs,?_⟩⟩
@@ -1042,73 +993,24 @@ theorem op_tail {a a' : Bool} {op : Op} {d d' : Stack}
     (h : perform op a d = some (a',d')) :
     Reads (spin a op) (bar :: (bits d ++ [bar])) (entry a')
       (spelling op ++ bar :: (bits d' ++ [bar])) := by
-  cases op with
-  | idle =>
-    simp only [perform, Option.some.injEq, Prod.mk.injEq] at h
-    obtain ⟨ha,hd⟩ := h
-    subst a'
-    subst d'
-    exact (Reads.one (q := spin a idle) (q' := body a) (x := bar)
-      (w := [z,z,bar]) rfl).join (copy_stack a d)
-  | put0 =>
-    cases a <;> simp only [perform, Option.some.injEq, Prod.mk.injEq] at h
-    · obtain ⟨ha,hd⟩ := h
-      subst a'
-      subst d'
-      exact (Reads.one (q := spin false put0) (q' := body false) (x := bar)
-        (w := [z,o,bar]) rfl).join (copy_stack false d)
-    · obtain ⟨ha,hd⟩ := h
-      subst a'
-      subst d'
-      exact (Reads.one (q := spin true put0) (q' := body true) (x := bar)
-        (w := [z,o,bar,z]) rfl).join (copy_stack true d)
-  | put1 =>
-    cases a <;> simp only [perform, Option.some.injEq, Prod.mk.injEq] at h
-    · obtain ⟨ha,hd⟩ := h
-      subst a'
-      subst d'
-      exact (Reads.one (q := spin false put1) (q' := body false) (x := bar)
-        (w := [o,z,bar]) rfl).join (copy_stack false d)
-    · obtain ⟨ha,hd⟩ := h
-      subst a'
-      subst d'
-      exact (Reads.one (q := spin true put1) (q' := body true) (x := bar)
-        (w := [o,z,bar,o]) rfl).join (copy_stack true d)
-  | test =>
-    cases a with
-    | false =>
-      simp only [perform, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨ha,hd⟩ := h
-      subst a'
-      subst d'
-      exact (Reads.one (q := spin false test) (q' := body false) (x := bar)
-        (w := [o,o,z,bar]) rfl).join (copy_stack false d)
-    | true =>
-      have g : Reads (spin true test) [bar] pop [o,o,z,bar] := Reads.one rfl
-      cases d with
-      | nil =>
-        simp only [perform, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨ha,hd⟩ := h
-        subst a'
-        subst d'
-        exact g.join (Reads.one (q' := entry false) (x := bar) (w := [bar]) rfl)
-      | cons b t =>
-        simp only [perform, Option.some.injEq, Prod.mk.injEq] at h
-        obtain ⟨ha,hd⟩ := h
-        subst a'
-        subst d'
-        have j : Reads pop [digit b] (body b) [] := Reads.one (by cases b <;> rfl)
-        exact (g.join j).join (copy_stack b t)
-  | gate =>
-    cases a with
-    | false =>
-      simp only [perform, Option.some.injEq, Prod.mk.injEq] at h
-      obtain ⟨ha,hd⟩ := h
-      subst a'
-      subst d'
-      exact (Reads.one (q := spin false gate) (q' := body true) (x := bar)
-        (w := [o,o,o,bar]) rfl).join (copy_stack true d)
-    | true => simp [perform] at h
+  cases op <;> cases a
+  case test.true =>
+    have g : Reads (spin true test) [bar] pop [o,o,z,bar] := Reads.one rfl
+    cases d <;> simp [perform] at h <;> rcases h with ⟨rfl,rfl⟩
+    · exact g.join (Reads.one (q' := entry false) (x := bar) (w := [bar]) rfl)
+    · rename_i b t
+      have j : Reads pop [digit b] (body b) [] := Reads.one (by cases b <;> rfl)
+      exact (g.join j).join (copy_stack b t)
+  all_goals simp [perform] at h
+  all_goals rcases h with ⟨rfl,rfl⟩
+  · exact (Reads.one (x := bar) (w := [z,z,bar]) rfl).join (copy_stack false d)
+  · exact (Reads.one (x := bar) (w := [z,z,bar]) rfl).join (copy_stack true d)
+  · exact (Reads.one (x := bar) (w := [z,o,bar]) rfl).join (copy_stack false d)
+  · exact (Reads.one (x := bar) (w := [z,o,bar,z]) rfl).join (copy_stack true d)
+  · exact (Reads.one (x := bar) (w := [o,z,bar]) rfl).join (copy_stack false d)
+  · exact (Reads.one (x := bar) (w := [o,z,bar,o]) rfl).join (copy_stack true d)
+  · exact (Reads.one (x := bar) (w := [o,o,z,bar]) rfl).join (copy_stack false d)
+  · exact (Reads.one (x := bar) (w := [o,o,o,bar]) rfl).join (copy_stack true d)
 
 theorem run_cell {a a' : Bool} {op : Op} {d d' : Stack} (ps : List Op)
     (h : perform op a d = some (a',d')) :
@@ -1454,65 +1356,25 @@ theorem block_off (i : Key Λ) (v : Option (Λ × TM0.Stmt Bool)) (l r : Stack)
     (f : Loc Λ) (hn : f ≠ src i) (ht : f ≠ tmp) :
     run (block i v) (live f l r) = some (live f l r) := by
   have hp : pushOp i.2 ≠ gate := by cases i.2 <;> decide
-  cases v with
-  | none => simp [block,live,loadBit,resetBit,clearBit,translate,run,hn,
-      exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-      get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]
-  | some val =>
-    obtain ⟨q,s⟩ := val
-    cases s with
-    | move dir' =>
-      cases dir' <;>
-        simp [block,live,loadBit,resetBit,clearBit,translate,branchBit,run,hn,ht,hp,
-          exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-          get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]
-    | write y => simp [block,live,loadBit,resetBit,clearBit,translate,run,hn,
-        exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-        get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]
+  rcases v with _ | ⟨q, ((_ | _) | y)⟩
+  all_goals simp [block,live,loadBit,resetBit,clearBit,translate,branchBit,run,hn,ht,hp,
+    exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
+    get_store,store_west,store_east,store_clear,store_set,store_same,tokenLoc,Bool.default_bool]
 
-set_option maxHeartbeats 1200000 in
+theorem exec_push (m : Mem (Loc Λ)) (i : Loc Λ) (x : Bool) :
+    execute (i,pushOp x) (true,m) = some (true,Function.update m i (x :: m i)) := by
+  cases x <;> rfl
 theorem block_on (i : Key Λ) (v : Option (Λ × TM0.Stmt Bool)) (l r : Stack) :
     run (block i v) (live (src i) l r) =
       (v.map (advanceTape i.2 l r)).map staged := by
-  obtain ⟨a,x⟩ := i
-  cases v with
-  | none => simp [block,live,loadBit,resetBit,clearBit,translate,run,
-      exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-      get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]
-  | some val =>
-    obtain ⟨q,s⟩ := val
-    cases s with
-    | write y =>
-      simp [block,live,loadBit,resetBit,clearBit,translate,run,advanceTape,staged,
-        exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-        get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]
-      funext j; simp [store, Function.update_apply]; split_ifs <;> simp_all
-    | move dir' =>
-      cases dir' with
-      | left =>
-        cases l with
-        | nil =>
-          cases x <;> (simp [block,live,loadBit,resetBit,clearBit,translate,pushOp,
-            branchBit,run,advanceTape,staged,
-            exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-            get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]; funext j; simp [store, Function.update_apply]; split_ifs <;> simp_all)
-        | cons b bs =>
-          cases b <;> cases x <;> (simp [block,live,loadBit,resetBit,clearBit,translate,
-            pushOp,branchBit,run,advanceTape,staged,
-            exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-            get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]; funext j; simp [store, Function.update_apply]; split_ifs <;> simp_all)
-      | right =>
-        cases r with
-        | nil =>
-          cases x <;> (simp [block,live,loadBit,resetBit,clearBit,translate,pushOp,
-            branchBit,run,advanceTape,staged,
-            exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-            get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]; funext j; simp [store, Function.update_apply]; split_ifs <;> simp_all)
-        | cons b bs =>
-          cases b <;> cases x <;> (simp [block,live,loadBit,resetBit,clearBit,translate,
-            pushOp,branchBit,run,advanceTape,staged,
-            exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
-            get_store,store_west,store_east,store_clear,store_set,store_same,Bool.default_bool]; funext j; simp [store, Function.update_apply]; split_ifs <;> simp_all)
+  rcases v with _ | ⟨q, ((_ | _) | y)⟩
+  case' some.move.left => rcases l with _ | ⟨(_ | _), ls⟩
+  case' some.move.right => rcases r with _ | ⟨(_ | _), rs⟩
+  all_goals simp [block,live,loadBit,resetBit,clearBit,translate,branchBit,run,
+    advanceTape,staged,exec_push,
+    exec_off,exec_gate_off,exec_gate_on,exec_test,exec_put0,exec_put1,
+    get_store,store_west,store_east,store_clear,store_set,store_same,tokenLoc,Bool.default_bool]
+  all_goals funext j; simp [store, Function.update_apply]; split_ifs <;> simp_all
 
 end Blocks
 

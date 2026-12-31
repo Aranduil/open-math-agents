@@ -37,11 +37,7 @@ private lemma det_signMatrix (R : Type*) [CommRing R] (n : ℕ) :
   have lower : B.IsLowerTriangular := by
     intro i j hij
     change i.val < j.val at hij
-    have hj : j ≠ 0 := by
-      intro e
-      subst j
-      simp at hij
-    simp [B, hj, ne_of_lt hij]
+    simp only [B, if_neg (show j.val ≠ 0 by omega), if_neg (ne_of_lt hij)]
   rw [e, det_of_isLowerTriangular _ lower, Fin.prod_univ_succ]
   simp [B, signMatrix]
 
@@ -77,15 +73,8 @@ theorem det_pathMatrix {R : Type*} [CommRing R] (x : ℕ → R) (n : ℕ) :
       · simp [B, a0]
       · simp only [B, Fin.cases_succ, aj, D, pathMatrix, gap, S, signMatrix,
           Fin.val_succ, Fin.val_castSucc, one_mul]
-        by_cases hc : c.val < i.val
-        · have h₁ : c.val + 1 ≤ i.val := by omega
-          have h₂ : c.val + 1 ≤ i.val + 1 := by omega
-          rw [if_pos hc, max_eq_left h₁, min_eq_right h₁, max_eq_left h₂, min_eq_right h₂]
-          ring
-        · have h₁ : i.val ≤ c.val + 1 := by omega
-          have h₂ : i.val + 1 ≤ c.val + 1 := by omega
-          rw [if_neg hc, max_eq_right h₁, min_eq_left h₁, max_eq_right h₂, min_eq_left h₂]
-          ring
+        by_cases hc : c.val < i.val <;>
+          simp (disch := omega) only [if_pos, if_neg, max_eq_left, max_eq_right, min_eq_left, min_eq_right] <;> ring
   have minor : B.submatrix (0 : Fin (n + 2)).succAbove Fin.succ =
       Matrix.of (fun i j => gap i * S i j) := by
     ext i j
@@ -131,10 +120,7 @@ private lemma square_det (p : ℕ) :
   have hD : squareDistance (p + 2) = WeightedPath.pathMatrix x (p + 2) := by
     ext i j
     change |x i.val - x j.val| = x (max i.val j.val) - x (min i.val j.val)
-    rcases le_total i.val j.val with h | h
-    · rw [max_eq_right h, min_eq_left h, abs_of_nonpos (sub_nonpos.mpr (mono h))]
-      ring
-    · rw [max_eq_left h, min_eq_right h, abs_of_nonneg (sub_nonneg.mpr (mono h))]
+    rw [mono.map_max, mono.map_min, max_sub_min_eq_abs, abs_sub_comm]
   have inc (i : Fin (p + 1)) : x (i.val + 1) - x i.val = 2 * (i.val : ℚ) + 3 := by
     dsimp [x]
     push_cast
@@ -156,10 +142,9 @@ end SquarePath
 theorem OMA.solution : type_of% @OMA.S_oeis_a085799.main := by
   have formula (n : ℕ) (hn : 2 ≤ n) : a n = (-1 : ℚ) ^ (n - 1) * ((n : ℚ) + 1) / 2 *
       ((2 * n - 1).factorial : ℚ) / ((n - 2).factorial : ℚ) := by
-    obtain ⟨p, rfl⟩ : ∃ p, n = p + 2 := ⟨n - 2, by omega⟩
-    rw [SquarePath.square_det, show p + 2 - 1 = p + 1 by omega,
-      show 2 * (p + 2) - 1 = 2 * p + 3 by omega,
-      show p + 2 - 2 = p by omega]
+    obtain ⟨p,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    rw [SquarePath.square_det, show 2 * (p + 2) - 1 = 2 * p + 3 by omega]
+    simp only [Nat.reduceSubDiff]
     push_cast
     ring
   refine ⟨formula, ?_⟩
@@ -167,15 +152,12 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a085799.main := by
   simp only [permutationCount, Fintype.card_embedding_eq, Fintype.card_fin,
     Finset.sum_const, Finset.card_range, nsmul_eq_mul]
   by_cases h : 2 ≤ n
-  · have less : n + 1 ≤ 2 * n - 1 := by omega
-    have fact := Nat.factorial_mul_descFactorial less
+  · have fact := Nat.factorial_mul_descFactorial (by omega : n + 1 ≤ 2 * n - 1)
     rw [show 2 * n - 1 - (n + 1) = n - 2 by omega] at fact
-    have e : ((2 * n - 1).factorial : ℚ) = (n - 2).factorial *
-        ((2 * n - 1).descFactorial (n + 1) : ℚ) := by
-      exact_mod_cast fact.symm
-    rw [formula n h, e, abs_div, abs_mul, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow,
-      one_mul, abs_of_nonneg (by positivity), abs_of_pos (by norm_num),
-      abs_of_nonneg (show (0 : ℚ) ≤ _ * _ by positivity), abs_of_nonneg (by positivity)]
+    rw [formula n h, ← fact]
+    simp only [abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+    rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity),
+      abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
     push_cast
     field_simp
   · obtain rfl : n = 1 := by omega

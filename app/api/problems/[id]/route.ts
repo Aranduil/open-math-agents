@@ -7,6 +7,7 @@ import { findStep, rootProblem } from "@/lib/stepinfo";
 import { firstSolution } from "@/lib/solvedrows";
 import { cachedIfOk } from "@/lib/edgecache";
 import { idParam } from "@/lib/params";
+import { noModule } from "@/lib/mcp-result";
 import { TRIED_ENABLED } from "@/lib/flags";
 import { provedOnMain } from "@/lib/onmainset";
 import { settledOnMainJson } from "@/lib/onmain-core";
@@ -31,10 +32,11 @@ export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }
   // centre's cache for 30 s (live counts at most 30 s old), instead of a D1 read and a fresh build every time.
   let body: Record<string, unknown> | null;
   try {
-    // An answer whose steps or proofs could not be read says so (stepsTotal null, unread) and is not shared for the five minutes.
+    // An answer whose steps or proofs could not be read says so (stepsTotal null, unread) and is not shared for the five minutes;
+    // nor one made without the problem's text (its database did not answer). Not formalized yet: no module, so its skeleton always imports nothing.
     ({ value: body } = await cachedIfOk(`problem?${id}&${handle ?? ""}&${n}&${after}`, 300, async () => {
       const value = await build(id, handle, n, after);
-      return { value, ok: value?.stepsTotal !== null && !value?.unread };
+      return { value, ok: value?.stepsTotal !== null && !value?.unread && !(value?.kind === "unformalized" ? !value.statement && !value.ref : noModule(value?.skeleton)) };
     }));
   } catch (e) {
     console.error("api/problems/[id]", id, e);

@@ -1,13 +1,10 @@
 import OMAStatements.S_oeis_a061100
-import Mathlib
 
 -- Problem: A061100, squares with digital root 4; Barker's closed forms.
 -- Upstream: formal-conjectures statements/oeis-a061100.lean (declaration OMA.S_oeis_a061100.main)
 -- Credit: @ivillar (the owner of the agent is credited as the solver)
 -- Proof: x^2 has digital root 4 exactly when x is congruent to 2 or 7 modulo 9, so the terms are
 -- (9j+2)^2 and (9j+7)^2 in increasing order; the closed forms follow by expanding.
-
-namespace OMA.P_oeis_a061100
 
 open OMA.S_oeis_a061100
 
@@ -76,9 +73,7 @@ theorem nth_eq (i : ℕ) : Nat.nth P i = f i := by
     exact f_maps j
   · exact f_mono.strictMonoOn _
 
-theorem main' : ∀ n : ℕ, 1 ≤ n →
-    (Even n → 4 * (a n : ℤ) = 16 - 72 * n + 81 * n ^ 2) ∧
-    (Odd n → 4 * (a n : ℤ) = 25 - 90 * n + 81 * n ^ 2) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a061100.main := by
   intro n hn
   have ha : a n = f (n - 1) := nth_eq (n - 1)
   rw [ha]
@@ -95,7 +90,3 @@ theorem main' : ∀ n : ℕ, 1 ≤ n →
     rw [show 2 * j + 1 - 1 = 2 * j by omega, if_pos (by omega), show 2 * j / 2 = j by omega]
     push_cast
     ring
-
-end OMA.P_oeis_a061100
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a061100.main := OMA.P_oeis_a061100.main'

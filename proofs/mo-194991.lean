@@ -26,9 +26,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_194991.main := by
       ext b
       cases b <;> simp
     rcases MeasurableSpace.measurableSet_bot_iff.mp hset with hempty | huniv
-    · have htrue : true ∈ ({true} : Set Bool) := by simp
-      rw [hempty] at htrue
-      exact htrue
+    · simp_all
     · have hfalse : false ∉ ({true} : Set Bool) := by simp
       rw [huniv] at hfalse
-      exact hfalse (Set.mem_univ false)
+      grind

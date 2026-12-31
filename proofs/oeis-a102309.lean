@@ -42,7 +42,7 @@ private lemma diff_A100448 {n : ℕ} (hn : 1 ≤ n) :
       · left; omega
       · obtain rfl : k = n := by omega
         right; exact ⟨(i, j), by refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩ <;> first | omega | exact h.2.2.2, rfl, rfl, rfl⟩
-    · rintro (h | ⟨⟨a, b⟩, h, rfl, rfl, rfl⟩) <;> omega
+    · grind
   have hdisj : Disjoint (S (n - 1)) R := by
     rw [disjoint_left]
     rintro ⟨i, j, k⟩ h1 h2
@@ -51,7 +51,7 @@ private lemma diff_A100448 {n : ℕ} (hn : 1 ≤ n) :
   have hinj : Function.Injective (fun p : ℕ × ℕ => (p.1, p.2, n)) := by
     intro ⟨a1, a2⟩ ⟨b1, b2⟩ h
     dsimp at h
-    exact Prod.ext (Prod.mk.inj h).1 (Prod.mk.inj (Prod.mk.inj h).2).1
+    grind
   have hcard : OMA.S_oeis_a102309.A100448 n =
       OMA.S_oeis_a102309.A100448 (n - 1) +
         ((T n).filter (fun p => Nat.gcd p.1 (Nat.gcd p.2 n) = 1)).card := by
@@ -72,11 +72,7 @@ private lemma T_filter_dvd_card {n d : ℕ} (hn : 1 ≤ n) (hd : d ∈ n.divisor
     · rintro ⟨⟨a, b⟩, ⟨⟨⟨ha1, haq⟩, ⟨hb1, hbq⟩⟩, hab⟩, hxy⟩
       obtain ⟨hx, hy⟩ := Prod.mk.inj hxy
       subst hx hy
-      have hq1 : 1 ≤ n / d := by
-        by_contra hq0
-        have : n / d = 0 := by omega
-        rw [this, mul_zero] at hmul
-        omega
+      have hq1 : 1 ≤ n / d := by omega
       have hbx : d * b ≤ n - 1 := by
         have hb1q : b + 1 ≤ n / d := by omega
         have h1 : d * (b + 1) ≤ d * (n / d) := Nat.mul_le_mul_left d hb1q
@@ -93,21 +89,18 @@ private lemma T_filter_dvd_card {n d : ℕ} (hn : 1 ≤ n) (hd : d ∈ n.divisor
       have hyb : d * (y / d) = y := Nat.mul_div_cancel' hdy
       have ha1 : 1 ≤ x / d := Nat.div_pos (Nat.le_of_dvd hx1 hdx) hd_pos
       have hb1 : 1 ≤ y / d := Nat.div_pos (Nat.le_of_dvd hy1 hdy) hd_pos
-      have hab : x / d ≤ y / d := by
-        apply Nat.le_of_mul_le_mul_left _ hd_pos
-        rw [hxa, hyb]
-        exact hxy
+      have hab : x / d ≤ y / d := by nlinarith
       have hbq : y / d ≤ n / d - 1 := by
         by_contra hbq'
         have hqb : n / d ≤ y / d := by omega
         have h1 : d * (n / d) ≤ d * (y / d) := Nat.mul_le_mul_left d hqb
         rw [hmul, hyb] at h1
         omega
-      exact ⟨⟨⟨ha1, by omega⟩, ⟨hb1, hbq⟩⟩, hab⟩
+      omega
   have hinj : Function.Injective (fun p : ℕ × ℕ => (d * p.1, d * p.2)) := by
     intro ⟨a1, a2⟩ ⟨b1, b2⟩ h
     obtain ⟨h1, h2⟩ := Prod.mk.inj h
-    exact Prod.ext (Nat.mul_left_cancel hd_pos h1) (Nat.mul_left_cancel hd_pos h2)
+    aesop
   rw [← hEq, card_image_of_injective _ hinj, T_card]
 
 private lemma sum_moebius_divisors (g : ℕ) :
@@ -143,11 +136,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a102309.main := by
       ext d
       simp only [mem_filter, Nat.mem_divisors]
       constructor
-      · rintro ⟨⟨_, hn0⟩, hdg⟩
-        refine ⟨hdg, ?_⟩
-        intro hg0
-        rw [hg0, zero_dvd_iff] at hgn
-        exact hn0 hgn
+      · grind
       · rintro ⟨hdg, _⟩
         exact ⟨⟨dvd_trans hdg hgn, by omega⟩, hdg⟩
     rw [← sum_filter, hfilt]

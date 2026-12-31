@@ -232,55 +232,25 @@ lemma total_rec (k : ℕ) :
   · simpa only [if_pos h] using state_rec k x y z h.1 h.2.1
   · simp [h]
 
-lemma initial :
-    total 0 = 5 ∧ total 1 = 7 ∧ total 2 = 10 ∧ total 3 = 14 ∧ total 4 = 18 := by
-  decide +kernel
-
-lemma total_formula (k : ℕ) : total (k+2) = 4 * (k : ℤ) + 10 := by
-  induction k using Nat.strong_induction_on with
-  | h k ih =>
-    by_cases hk : k < 3
-    · interval_cases k <;> norm_num [initial.2.2.1, initial.2.2.2.1, initial.2.2.2.2]
-    · obtain ⟨j, rfl⟩ : ∃ j, k = j + 3 := ⟨k-3, by omega⟩
-      rw [total_rec j, ih (j+2) (by omega), ih (j+1) (by omega)]
-      push_cast
-      ring
-
-def term (n : ℕ) : ℤ :=
-  if n = 0 then 0 else if n = 1 then 5 else if n = 2 then 7 else 4 * (n : ℤ) - 2
-
-lemma term_series : mk term * (1-X)^2 = X*(5-3*X+X^2+X^3) := by
-  ring_nf
-  rw [show mk term * X = mk term * X^1 by simp]
-  ext n
-  simp only [map_add, map_sub, ← map_ofNat C, coeff_mul_C,
-    coeff_mul_X_pow', coeff_X_pow, coeff_X, coeff_mk]
-  by_cases hn : n ≤ 4
-  · interval_cases n <;> norm_num [term]
-  · simp (disch := omega) only [term, if_pos, if_neg, Nat.cast_sub, Nat.cast_ofNat]
-    ring
+lemma recu (k : ℕ) : total (k+4) = 2*total (k+3)-total (k+2) := by
+  cases k
+  · decide +kernel
+  · exact total_rec _
 
 end A190035Proof
 
 open A190035Proof OMA.S_oeis_a190035 PowerSeries in
 theorem OMA.solution : type_of% @OMA.S_oeis_a190035.main := by
-  have ht (n : ℕ) (hn : 0 < n) : (a n : ℤ) = term n := by
-    by_cases hm : n ≤ 2
-    · interval_cases n
-      · simpa [term, initial.1] using count_arrays 0
-      · simpa [term, initial.2.1] using count_arrays 1
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 3 := ⟨n-3, by omega⟩
-      rw [count_arrays (k+2), total_formula]
-      simp (disch := omega) only [term, if_neg, Nat.cast_add, Nat.cast_ofNat]
-      ring
   constructor
-  · convert term_series using 2
-    apply congrArg mk
-    funext n
-    cases n with
-    | zero => simp [term]
-    | succ n => simp [ht (n+1) (by omega)]
+  · have h := count_arrays
+    generalize a = f at h ⊢
+    ring_nf
+    ext (_|_|_|_|_|m) <;>
+      simp only [map_add,map_sub,map_neg,←map_ofNat C,coeff_mul_C,coeff_C_mul,coeff_mul_X_pow',
+        coeff_X_pow,coeff_X,coeff_succ_mul_X,coeff_mk] <;>
+      simp [-eq_intCast] <;> simp only [h] <;> try decide +kernel
+    linear_combination recu m
   · intro n hn
-    rw [ht n (by omega), ht (n-1) (by omega), ht (n-2) (by omega)]
-    simp (disch := omega) only [term, if_neg, Nat.cast_sub, Nat.cast_ofNat, Nat.cast_one]
-    ring
+    obtain ⟨m,rfl⟩ := Nat.exists_eq_add_of_le' hn
+    change (a (m+4+1):ℤ)=2*a (m+3+1)-a (m+2+1)
+    simp only [count_arrays,recu]

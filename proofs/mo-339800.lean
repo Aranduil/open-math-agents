@@ -1,131 +1,95 @@
 import OMAStatements.S_mo_339800
 import Mathlib
 
-namespace OMA.P_mo_339800
-open OMA.S_mo_339800
-
-theorem form_line {d : ℕ} (a : Fin d → ℂ) (lam x : ℂ) :
-    form a x (lam * x) = (∏ i, (lam - a i)) * x ^ d := by
-  unfold form
-  have : ∀ i, lam * x - a i * x = (lam - a i) * x := fun i => by ring
-  simp only [this, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-
-theorem form_zero {d : ℕ} (a : Fin d → ℂ) (y : ℂ) : form a 0 y = y ^ d := by
-  unfold form
-  simp
-
-theorem form_eq_zero {d : ℕ} (a : Fin d → ℂ) (x y : ℂ) :
-    form a x y = 0 ↔ ∃ i, y = a i * x := by
-  unfold form
-  rw [Finset.prod_eq_zero_iff]
-  simp [sub_eq_zero]
-
-end OMA.P_mo_339800
-
-/-- If `AD = BC` the substitution factors through one linear form `L`, and the form becomes a
-nonzero multiple of `L^d`. If `AD ≠ BC`, the zero line of `L` maps to a line `Y = aᵢX`, while the
-preimage of `(1, aⱼ)` must also lie on it, forcing `aᵢ = aⱼ`. The concrete form is the case `A = D = 1`. -/
+open OMA.S_mo_339800 in
 theorem OMA.solution : type_of% @OMA.S_mo_339800.main := by
   intro d hd a ha
-  have hd2 : ∃ i j : Fin d, i ≠ j := ⟨⟨0, by omega⟩, ⟨1, by omega⟩, by simp [Fin.ext_iff]⟩
-  have part1 : ∀ A B C D : ℂ, (∃ s t : ℂ, OMA.S_mo_339800.form a (A*s+B*t) (C*s+D*t) ≠ 0) →
-      (OMA.S_mo_339800.single d (fun s t => OMA.S_mo_339800.form a (A*s+B*t) (C*s+D*t)) ↔
-        A*D-B*C = 0) := by
-    intro A B C D ⟨s0, t0, hne⟩
+  have key : ∀ c l m : ℂ, c ≠ 0 → (l ≠ 0 ∨ m ≠ 0) → ¬ ∀ x y, form a x y = c*(l*x+m*y)^d := by
+    intro c l m hc hlm h
+    have e : ∀ i, l + m * a i = 0 := by
+      intro i
+      have h1 := h 1 (a i)
+      rw [form, Finset.prod_eq_zero (Finset.mem_univ i) (by ring)] at h1
+      have h2 := (mul_eq_zero.mp h1.symm).resolve_left hc
+      have h3 := (pow_eq_zero_iff (n := d) (by omega)).mp h2
+      linear_combination h3
+    have h0 := e ⟨0, by omega⟩
+    have h1 := e ⟨1, by omega⟩
+    have hne : a ⟨0, by omega⟩ ≠ a ⟨1, by omega⟩ := fun h => by
+      have := ha h
+      simp [Fin.ext_iff] at this
+    have hm : m = 0 := by
+      have : m * (a ⟨0, by omega⟩ - a ⟨1, by omega⟩) = 0 := by linear_combination h0 - h1
+      exact (mul_eq_zero.mp this).resolve_right (sub_ne_zero.mpr hne)
+    subst hm
+    simp at h0
+    tauto
+  refine ⟨?_, ?_, ?_⟩
+  · rintro A B C D ⟨s0, t0, hne⟩
     constructor
-    · rintro ⟨c, l, m, hc, hlm, hF⟩
+    · rintro ⟨c, l, m, hc, hlm, h⟩
       by_contra hΔ
-      have h0 := hF m (-l)
-      have hz : (l * m + m * -l) = 0 := by ring
-      rw [hz, zero_pow (by omega), mul_zero, OMA.P_mo_339800.form_eq_zero] at h0
-      obtain ⟨i, hi⟩ := h0
-      have hX0 : A * m + B * -l ≠ 0 := by
-        intro hX
-        rw [hX, mul_zero] at hi
-        have hl : (A * D - B * C) * l = 0 := by linear_combination C * hX - A * hi
-        have hm : (A * D - B * C) * m = 0 := by linear_combination D * hX - B * hi
-        rcases mul_eq_zero.mp hl with h | h
-        · exact hΔ h
-        rcases mul_eq_zero.mp hm with h' | h'
-        · exact hΔ h'
-        rcases hlm with h1 | h1
-        · exact h1 h
-        · exact h1 h'
-      have hj : ∃ j, j ≠ i := by
-        obtain ⟨p, q, hpq⟩ := hd2
-        by_cases hp : p = i
-        · exact ⟨q, fun h => hpq (hp.trans h.symm)⟩
-        · exact ⟨p, hp⟩
-      obtain ⟨j, hji⟩ := hj
-      set s1 := (D - B * a j) / (A * D - B * C)
-      set t1 := (A * a j - C) / (A * D - B * C)
-      have hX1 : A * s1 + B * t1 = 1 := by
-        simp only [s1, t1]
-        rw [mul_div_assoc', mul_div_assoc', ← add_div, div_eq_one_iff_eq hΔ]; ring
-      have hY1 : C * s1 + D * t1 = a j := by
-        simp only [s1, t1]
-        rw [mul_div_assoc', mul_div_assoc', ← add_div, div_eq_iff hΔ]; ring
-      have h1 := hF s1 t1
-      simp only at h1
-      rw [hX1, hY1] at h1
-      have hz1 : OMA.S_mo_339800.form a 1 (a j) = 0 :=
-        (OMA.P_mo_339800.form_eq_zero a 1 (a j)).mpr ⟨j, by ring⟩
-      rw [hz1] at h1
-      have hL : l * s1 + m * t1 = 0 := by
-        rcases mul_eq_zero.mp h1.symm with h | h
-        · exact absurd h hc
-        · exact pow_eq_zero_iff (by omega) |>.mp h
-      have key : (a j - a i) * (A * m + B * -l) = 0 := by
-        have e : (A * D - B * C) * (l * s1 + m * t1) = a j * (A * m + B * -l) - (C * m + D * -l) := by
-          simp only [s1, t1]
-          rw [mul_div_assoc', mul_div_assoc', ← add_div, mul_div_cancel₀ _ hΔ]; ring
-        rw [hL, mul_zero] at e
-        linear_combination -e + hi
-      rcases mul_eq_zero.mp key with h | h
-      · exact hji (ha (sub_eq_zero.mp h))
-      · exact hX0 h
+      apply key c ((l*D - m*C)/(A*D-B*C)) ((m*A - l*B)/(A*D-B*C)) hc
+      · by_contra hcon
+        push_neg at hcon
+        obtain ⟨g1, g2⟩ := hcon
+        rw [div_eq_zero_iff] at g1 g2
+        have g1' := g1.resolve_right hΔ
+        have g2' := g2.resolve_right hΔ
+        have hl : l * (A*D-B*C) = 0 := by linear_combination A * g1' + C * g2'
+        have hm : m * (A*D-B*C) = 0 := by linear_combination B * g1' + D * g2'
+        rcases hlm with hl0 | hm0
+        · exact hl0 ((mul_eq_zero.mp hl).resolve_right hΔ)
+        · exact hm0 ((mul_eq_zero.mp hm).resolve_right hΔ)
+      · intro x y
+        have := h ((D*x - B*y)/(A*D-B*C)) ((A*y - C*x)/(A*D-B*C))
+        dsimp only at this
+        have e1 : A*((D*x - B*y)/(A*D-B*C)) + B*((A*y - C*x)/(A*D-B*C)) = x := by
+          rw [mul_div_assoc', mul_div_assoc', ← add_div, div_eq_iff hΔ]; ring
+        have e2 : C*((D*x - B*y)/(A*D-B*C)) + D*((A*y - C*x)/(A*D-B*C)) = y := by
+          rw [mul_div_assoc', mul_div_assoc', ← add_div, div_eq_iff hΔ]; ring
+        rw [e1, e2] at this
+        rw [this]
+        congr 2
+        rw [mul_div_assoc', mul_div_assoc', ← add_div, div_mul_eq_mul_div,
+          div_mul_eq_mul_div, ← add_div]
+        congr 1
+        ring
     · intro hΔ
       by_cases hAB : A = 0 ∧ B = 0
       · obtain ⟨rfl, rfl⟩ := hAB
-        refine ⟨1, C, D, one_ne_zero, ?_, fun s t => ?_⟩
-        · by_contra h
-          push Not at h
-          obtain ⟨rfl, rfl⟩ := h
+        refine ⟨1, C, D, one_ne_zero, ?_, ?_⟩
+        · by_contra hcon
+          push_neg at hcon
+          obtain ⟨rfl, rfl⟩ := hcon
           apply hne
-          simp [OMA.P_mo_339800.form_zero, zero_pow (show d ≠ 0 by omega)]
-        · simp [OMA.P_mo_339800.form_zero]
-      · obtain ⟨lam, hlam⟩ : ∃ lam : ℂ, C = lam * A ∧ D = lam * B := by
+          simp [form, Finset.prod_const]
+          omega
+        · intro s t
+          simp [form, Finset.prod_const]
+      · obtain ⟨k, hC, hD⟩ : ∃ k, C = k*A ∧ D = k*B := by
           by_cases hA : A = 0
-          · have hB : B ≠ 0 := fun hB => hAB ⟨hA, hB⟩
-            refine ⟨D / B, ?_, ?_⟩
-            · subst hA
-              have : B * C = 0 := by linear_combination -hΔ
-              rcases mul_eq_zero.mp this with h | h
-              · exact absurd h hB
-              · rw [h, mul_zero]
-            · field_simp
-          · refine ⟨C / A, ?_, ?_⟩
-            · field_simp
-            · field_simp; linear_combination hΔ
-        have hG : ∀ s t, OMA.S_mo_339800.form a (A*s+B*t) (C*s+D*t)
-            = (∏ i, (lam - a i)) * (A*s+B*t) ^ d := by
+          · have hB : B ≠ 0 := by tauto
+            refine ⟨D/B, ?_, by field_simp⟩
+            have : B*C = 0 := by rw [hA] at hΔ; linear_combination -hΔ
+            rw [hA, (mul_eq_zero.mp this).resolve_left hB]
+            simp
+          · refine ⟨C/A, by field_simp, ?_⟩
+            field_simp
+            linear_combination hΔ
+        have hf : ∀ s t, form a (A*s+B*t) (C*s+D*t) = (∏ i, (k - a i)) * (A*s+B*t)^d := by
           intro s t
-          rw [← OMA.P_mo_339800.form_line]
-          congr 1
-          rw [hlam.1, hlam.2]; ring
-        refine ⟨∏ i, (lam - a i), A, B, ?_, ?_, fun s t => hG s t⟩
-        · intro h0
-          apply hne
-          rw [hG, h0, zero_mul]
-        · by_contra h; push Not at h; exact hAB h
-  refine ⟨part1, fun s t => by simp [OMA.P_mo_339800.form_zero], ?_⟩
-  intro hs
-  have h1 := (part1 1 0 0 1 ⟨0, 1, by
-      simp only [mul_zero, mul_one, zero_add, add_zero]
-      rw [OMA.P_mo_339800.form_zero]; simp⟩).mp
-  have : (1:ℂ) * 1 - 0 * 0 ≠ 0 := by norm_num
-  apply this
-  apply h1
-  have hfun : (fun s t => OMA.S_mo_339800.form a (1*s+0*t) (0*s+1*t)) = OMA.S_mo_339800.form a := by
-    funext s t; simp
-  rw [hfun]; exact hs
+          simp only [form]
+          rw [show (A*s+B*t)^d = ∏ _i : Fin d, (A*s+B*t) by simp, ← Finset.prod_mul_distrib]
+          apply Finset.prod_congr rfl
+          intro i _
+          rw [hC, hD]
+          ring
+        refine ⟨_, A, B, ?_, by tauto, hf⟩
+        intro h0
+        apply hne
+        rw [hf, h0, zero_mul]
+  · intro s t
+    simp [form]
+  · rintro ⟨c, l, m, hc, hlm, h⟩
+    exact key c l m hc hlm h

@@ -244,28 +244,14 @@ private theorem fifth_difference (n : ℕ) (hn : 5 ≤ n) :
   simp (disch := omega) only [polynomial, Nat.cast_sub, Nat.cast_one, Nat.cast_ofNat]
   ring
 
+open PowerSeries in
 private theorem series :
     (PowerSeries.mk fun n => polynomial n) * (1 - PowerSeries.X)^5 =
       2 * PowerSeries.X^2 * (12 + 9*PowerSeries.X + 2*PowerSeries.X^2) := by
-  let X : PowerSeries ℚ := PowerSeries.X
-  let F : PowerSeries ℚ := PowerSeries.mk fun n => polynomial n
-  change F*(1-X)^5 = 2*X^2*(12+9*X+2*X^2)
-  have den : F*(1-X)^5 = F - (5 : ℤ) • (F*X^1) + (10 : ℤ) • (F*X^2) -
-      (10 : ℤ) • (F*X^3) + (5 : ℤ) • (F*X^4) - F*X^5 := by
-    simp [zsmul_eq_mul]; ring
-  have num : 2*X^2*(12+9*X+2*X^2) =
-      (24 : ℤ) • X^2 + (18 : ℤ) • X^3 + (4 : ℤ) • X^4 := by
-    simp [zsmul_eq_mul]; ring
-  rw [den, num]
-  apply PowerSeries.ext
-  intro n
-  simp only [F, X, map_sub, map_add, map_zsmul, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_mk, PowerSeries.coeff_X_pow]
-  by_cases hn : n < 5
-  · interval_cases n <;> norm_num [polynomial, zsmul_eq_mul]
-  · simp (disch := omega) only [if_pos, if_neg, zsmul_eq_mul, Int.cast_ofNat,
-      mul_zero, add_zero]
-    linarith only [fifth_difference n (by omega)]
+  ring_nf
+  ext (_ | _ | _ | _ | _ | n) <;>
+    simp (disch := omega) [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_succ_mul_X,
+      Nat.reduceSubDiff, polynomial] <;> ring
 
 end OMA.A205343
 

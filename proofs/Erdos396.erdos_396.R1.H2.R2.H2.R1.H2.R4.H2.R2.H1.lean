@@ -1,9 +1,6 @@
 import OMAReductions.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R4_H2_R2
-import Mathlib
 
 open Finset
-
-namespace OMAA6dePopcount
 
 theorem count_one_eq_sum : ∀ l : List ℕ, (∀ x ∈ l, x < 2) → l.count 1 = l.sum
   | [], _ => rfl
@@ -56,14 +53,9 @@ theorem card_eq (n : ℕ) : ∀ L : ℕ, ((Icc 1 L).filter (fun j => 2 ^ j ≤ 2
       have : n / 2 ^ L % 2 ≠ 1 := fun h' => h ((term n L).mpr h')
       omega
 
-theorem main : ∀ n : ℕ, (Nat.digits 2 n).count 1 =
-    ((Finset.Icc 1 (Nat.log 2 (2 * n))).filter (fun j => 2 ^ j ≤ 2 * (n % 2 ^ j))).card := by
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R4_H2_R2.H1 := by
   intro n
   rw [card_eq, count_one_eq_sum _ (fun x hx => Nat.digits_lt_base (by norm_num) hx)]
   have h := Nat.lt_pow_succ_log_self (by norm_num : 1 < 2) (2 * n)
   rw [Nat.pow_succ] at h
   exact (bits_sum _ n (by omega)).symm
-
-end OMAA6dePopcount
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R1_H2_R2_H2_R1_H2_R4_H2_R2.H1 := OMAA6dePopcount.main

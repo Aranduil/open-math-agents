@@ -12,11 +12,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a325499.main := by
   apply e (x+d) (by omega) (by omega)
   refine ⟨by omega, ?_⟩
   rw [selected, dif_pos (by omega)]
-  rintro ⟨a, b⟩
-  rcases q with (_ | _)
-  case' inl => apply a
-  case' inr => apply b
-  all_goals
-    refine ⟨by omega, ?_⟩
-    rw [selected, dif_pos (by omega)]
-    exact ⟨fun ⟨_, _⟩ => by omega, fun ⟨_, _⟩ => by omega⟩
+  unfold selected
+  split_ifs <;> omega

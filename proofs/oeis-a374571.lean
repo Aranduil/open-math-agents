@@ -8,47 +8,36 @@ namespace P374571
 
 open Finset
 
-theorem sym (f : ℕ → ZMod 2) (m : ℕ) :
-    ∑ p ∈ antidiagonal m, f p.1 * f p.2 = if Even m then f (m / 2) * f (m / 2) else 0 := by
-  induction m using Nat.twoStepInduction generalizing f with
-  | zero => simp
-  | one =>
-    rw [Finset.Nat.sum_antidiagonal_succ (f := fun p => f p.1 * f p.2)]
-    simpa [mul_comm (f 1)] using CharTwo.add_self_eq_zero (f 0 * f 1)
-  | more n ih _ =>
-    rw [Finset.Nat.sum_antidiagonal_succ (f := fun p => f p.1 * f p.2),
-        Finset.Nat.sum_antidiagonal_succ' (f := fun p => f (p.1 + 1) * f p.2)]
-    simp only [mul_comm (f (n + 1 + 1)) (f 0), ← add_assoc,
-      CharTwo.add_self_eq_zero, zero_add]
-    rw [ih (fun j => f (j+1))]
-    have hdiv : (n + 2) / 2 = n / 2 + 1 := by omega
-    have he : Even (n + 2) ↔ Even n := by simp [Nat.even_iff]
-    simp [hdiv, he]
+-- Reducing modulo two turns squaring into expansion by two.
+lemma sq (A : ℤ⟦X⟧) (n : ℕ) :
+    ((coeff n (A^2) : ℤ) : ZMod 2) = if Even n then ((coeff (n/2) A : ℤ) : ZMod 2) else 0 := by
+  let B := map (Int.castRingHom (ZMod 2)) A
+  have h : map (frobenius (ZMod 2) 2) (expand 2 (by decide) B) = B^2 :=
+    MvPowerSeries.map_frobenius_expand 2 (by decide)
+  have p : ∀ x : ZMod 2, frobenius (ZMod 2) 2 x = x := by decide
+  have e := congrArg (coeff n) h
+  rw [coeff_map,p,coeff_expand] at e
+  simpa only [even_iff_two_dvd,B,← map_pow,coeff_map,Int.coe_castRingHom] using e.symm
 
-theorem coeff_S (A : PowerSeries ℤ) (n : ℕ) :
-    coeff n (A.subst ((X : PowerSeries ℤ) ^ 2)) = if 2 ∣ n then coeff (n / 2) A else 0 := by
-  rw [coeff_subst_X_pow (by norm_num)]; simp
-
-theorem S_sq (A : PowerSeries ℤ) :
-    (A.subst ((X : PowerSeries ℤ) ^ 2)) ^ 2 = (A ^ 2).subst ((X : PowerSeries ℤ) ^ 2) := by
-  rw [← expand_apply 2 (by norm_num), ← expand_apply 2 (by norm_num), map_pow]
-
-theorem coeff_even (A : PowerSeries ℤ) (h : IsGF A) (k : ℕ) :
-    coeff (2 * k) A = coeff k A := by
-  conv_lhs => rw [h.2]
-  rw [map_sub, coeff_S, if_pos (dvd_mul_right 2 k), Nat.mul_div_cancel_left _ (by norm_num)]
-  rcases k with _ | k
+lemma rel (A : ℤ⟦X⟧) : IsGF A ↔ coeff 0 A = 1 ∧
+    ∀ k : ℕ, coeff (2*k) A = coeff k A ∧ coeff (2*k+1) A = -coeff k (A^2) := by
+  have p (P : ℕ → Prop) : (∀ n, P n) ↔ ∀ k, P (2*k) ∧ P (2*k+1) := by
+    refine ⟨fun h k => ⟨h _,h _⟩,fun h n => ?_⟩
+    obtain ⟨k,rfl|rfl⟩ : ∃ k,n=2*k ∨ n=2*k+1 := ⟨n/2,by omega⟩
+    · exact (h k).1
+    exact (h k).2
+  rw [IsGF, ←coeff_zero_eq_constantCoeff_apply,PowerSeries.ext_iff, p,
+    ←expand_apply 2 (by decide),←map_pow]
+  apply and_congr Iff.rfl
+  apply forall_congr'
+  intro k
+  simp only [map_sub,coeff_expand,coeff_succ_X_mul]
+  simp (disch := omega) only [if_pos,if_neg,Nat.mul_div_cancel_left,zero_sub]
+  suffices coeff (2*k) (X * expand 2 (by decide) (A^2)) = 0 by simp only [this,sub_zero]
+  cases k
   · simp
-  · rw [show 2 * (k + 1) = (2 * k + 1) + 1 by ring, coeff_succ_X_mul, S_sq, coeff_S,
-      if_neg (by omega)]
-    simp
-
-theorem coeff_odd (A : PowerSeries ℤ) (h : IsGF A) (k : ℕ) :
-    coeff (2 * k + 1) A = -∑ p ∈ antidiagonal k, coeff p.1 A * coeff p.2 A := by
-  conv_lhs => rw [h.2]
-  rw [map_sub, coeff_S, if_neg (by omega), coeff_succ_X_mul, S_sq, coeff_S,
-    if_pos (dvd_mul_right 2 k), Nat.mul_div_cancel_left _ (by norm_num), pow_two, coeff_mul]
-  simp
+  rename_i m
+  rw [show 2*(m+1) = 2*m+1+1 by omega,coeff_succ_X_mul,coeff_expand,if_neg (by omega)]
 
 theorem fib_iff (n : ℕ) : Fibbinary n ↔
     ¬ (n.testBit 0 = true ∧ n.testBit 1 = true) ∧ Fibbinary (n / 2) := by
@@ -76,32 +65,6 @@ theorem fib_odd (k : ℕ) : Fibbinary (2 * k + 1) ↔ Even k ∧ Fibbinary k := 
   · rintro ⟨h1, h2⟩; exact ⟨by omega, h2⟩
   · rintro ⟨h1, h2⟩; exact ⟨by omega, h2⟩
 
-theorem parity (A : PowerSeries ℤ) (h : IsGF A) :
-    ∀ n, Odd (coeff n A) ↔ Fibbinary n := by
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 2 * k ∨ n = 2 * k + 1 := ⟨n / 2, by omega⟩
-    · rcases k with _ | k
-      · have h0 : coeff 0 A = 1 := by rw [coeff_zero_eq_constantCoeff_apply, h.1]
-        rw [h0]
-        refine ⟨fun _ => ?_, fun _ => odd_one⟩
-        intro i; simp
-      · rw [coeff_even A h, fib_even]
-        exact ih _ (by omega)
-    · rw [coeff_odd A h, fib_odd, odd_neg, ← ZMod.intCast_eq_one_iff_odd]
-      push_cast
-      rw [sym (fun i => ((coeff i A : ℤ) : ZMod 2)) k]
-      split_ifs with he
-      · obtain ⟨m, rfl⟩ := he
-        have hm : (m + m) / 2 = m := by omega
-        rw [hm, ← Int.cast_mul, ZMod.intCast_eq_one_iff_odd, Int.odd_mul, and_self,
-          show m + m = 2 * m by ring, ← coeff_even A h m, ih (2 * m) (by omega)]
-        exact ⟨fun h => ⟨even_two_mul m, h⟩, fun h => h.2⟩
-      · simp only [zero_ne_one, false_iff]
-        rintro ⟨he', _⟩
-        exact he he'
-
 def b (n : ℕ) : ℤ :=
   if n = 0 then 1
   else if n % 2 = 0 then b (n / 2)
@@ -117,24 +80,34 @@ theorem b_odd (k : ℕ) : b (2 * k + 1) = -∑ p ∈ antidiagonal k, b p.1 * b p
     Fin.sum_univ_eq_sum_range (fun i => b i * b (k - i)),
     Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
 
-theorem exists_gf : ∃ A, IsGF A := by
-  refine ⟨mk b, ?_, ?_⟩
-  · rw [← coeff_zero_eq_constantCoeff_apply, coeff_mk, b, if_pos rfl]
-  · ext n
-    obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 2 * k ∨ n = 2 * k + 1 := ⟨n / 2, by omega⟩
-    · rw [map_sub, coeff_S, if_pos (dvd_mul_right 2 k), Nat.mul_div_cancel_left _ (by norm_num)]
-      rcases k with _ | k
-      · simp
-      · rw [show 2 * (k + 1) = (2 * k + 1) + 1 by ring, coeff_succ_X_mul, S_sq, coeff_S,
-          if_neg (by omega), coeff_mk, coeff_mk, ← show 2 * (k + 1) = (2 * k + 1) + 1 by ring,
-          b_even _ (by omega)]
-        simp
-    · rw [map_sub, coeff_S, if_neg (by omega), coeff_succ_X_mul, S_sq, coeff_S,
-        if_pos (dvd_mul_right 2 k), Nat.mul_div_cancel_left _ (by norm_num), pow_two, coeff_mul,
-        coeff_mk, b_odd]
-      simp
+lemma exists_gf : ∃ A, IsGF A := by
+  refine ⟨mk b,(rel _).mpr ⟨by rw [coeff_mk,b];simp,?_⟩⟩
+  intro k
+  simp only [pow_two,coeff_mul,coeff_mk,b_odd]
+  cases k
+  · simp
+  rename_i m
+  simp [b_even (m+1) (by omega)]
 
 end P374571
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a374571.main :=
-  ⟨P374571.exists_gf, fun A h n _ => P374571.parity A h n⟩
+open P374571
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a374571.main := by
+  refine ⟨exists_gf, fun A h n hn => ?_⟩
+  clear hn
+  obtain ⟨h0,H⟩ := (rel A).mp h
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    obtain ⟨k, rfl | rfl⟩ : ∃ k, n = 2*k ∨ n = 2*k+1 := ⟨n/2,by omega⟩
+    · rw [(H k).1,fib_even]
+      cases k with
+      | zero => simp [h0,Fibbinary]
+      | succ k => exact ih _ (by omega)
+    rw [(H k).2,fib_odd,odd_neg,←ZMod.intCast_eq_one_iff_odd,sq]
+    split_ifs with he
+    · obtain ⟨m,rfl⟩ := he
+      rw [show (m+m)/2=m by omega,ZMod.intCast_eq_one_iff_odd,show m+m=2*m by omega,
+        ←(H m).1,ih (2*m) (by omega)]
+      simp [even_two_mul]
+    simp [he]

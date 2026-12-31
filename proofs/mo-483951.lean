@@ -51,20 +51,14 @@ private theorem core (M n c : ℕ) (hn : 0 < n) (hM : 2 < M) (hodd : Odd M)
     (hsq : 2 ^ (2 * n) = 1 + M * c)
     (hmin : ∀ r, 0 < r → r < 2 * n → ¬ M ∣ 2 ^ r - 1) :
     ∃ k, Nat.totient M = 2 * n * k ∧ 1 ≤ k ∧ a M = (k * c) % M := by
-  have h1 : 2 ^ (2 * n) ≡ 1 [MOD M] := by
-    rw [hsq]
-    exact Nat.add_mul_mod_self_left 1 M c
+  have h1 : 2 ^ (2 * n) ≡ 1 [MOD M] := by simp_all
   have hmin' : ∀ r, 0 < r → r < 2 * n → ¬ (2 ^ r ≡ 1 [MOD M]) := by
     intro r hr0 hr2 hmod
     exact hmin r hr0 hr2 ((Nat.modEq_iff_dvd' Nat.one_le_two_pow).mp hmod.symm)
   have hE : 2 ^ Nat.totient M ≡ 1 [MOD M] := Nat.ModEq.pow_totient (Nat.coprime_two_left.mpr hodd)
   obtain ⟨k, hk⟩ := order_dvd M n _ hn h1 hmin' hE
   have hφpos : 0 < Nat.totient M := Nat.totient_pos.mpr (by omega)
-  have hk1 : 1 ≤ k := by
-    rcases Nat.eq_zero_or_pos k with h0 | h0
-    · rw [h0, Nat.mul_zero] at hk
-      omega
-    · exact h0
+  have hk1 : 1 ≤ k := by grind
   refine ⟨k, hk, hk1, ?_⟩
   have hpow : 2 ^ Nat.totient M = (1 + M * c) ^ k := by rw [hk, pow_mul, hsq]
   unfold a
@@ -91,17 +85,8 @@ private theorem mod_lemma2 (M k : ℕ) (hk : 1 ≤ k) (h : 6 * k < M) :
 private theorem part_V (n : ℕ) (hn : 1 < n) :
     (n : ℤ) * (-(V n : ℤ) + (a (V n) : ℤ)) + (Nat.totient (V n) : ℤ) = 0 := by
   have hV : V n = 2 ^ n + 1 := rfl
-  have hp : 2 ≤ 2 ^ n := by
-    calc 2 = 2 ^ 1 := by norm_num
-      _ ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) (by omega)
-  have hodd : Odd (V n) := by
-    rw [hV]
-    refine ⟨2 ^ (n - 1), ?_⟩
-    have : 2 ^ n = 2 * 2 ^ (n - 1) := by
-      rw [← pow_succ']
-      congr 1
-      omega
-    omega
+  have hp : 2 ≤ 2 ^ n := by grind
+  have hodd : Odd (V n) := by grind
   have hsq : 2 ^ (2 * n) = 1 + V n * (V n - 2) := by
     obtain ⟨x, hx⟩ : ∃ x, 2 ^ n = x + 1 := ⟨2 ^ n - 1, by omega⟩
     rw [two_mul, pow_add, hV, hx]
@@ -110,9 +95,7 @@ private theorem part_V (n : ℕ) (hn : 1 < n) :
     ring
   have hmin : ∀ r, 0 < r → r < 2 * n → ¬ V n ∣ 2 ^ r - 1 := by
     intro r hr0 hr2 hdvd
-    have h2r : 2 ≤ 2 ^ r := by
-      calc 2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ r := Nat.pow_le_pow_right (by norm_num) hr0
+    have h2r : 2 ≤ 2 ^ r := by grind
     by_cases hrn : r ≤ n
     · have hle : 2 ^ r ≤ 2 ^ n := Nat.pow_le_pow_right (by norm_num) hrn
       have h3 := Nat.le_of_dvd (by omega) hdvd
@@ -131,11 +114,7 @@ private theorem part_V (n : ℕ) (hn : 1 < n) :
       omega
   obtain ⟨k, hk, hk1, ha⟩ := core (V n) n (V n - 2) (by omega) (by omega) hodd hsq hmin
   have hφlt : Nat.totient (V n) < V n := Nat.totient_lt (V n) (by omega)
-  have h2k : 2 * k < V n := by
-    have h4 : 2 * k ≤ 2 * n * k := by
-      calc 2 * k = 2 * 1 * k := by ring
-        _ ≤ 2 * n * k := Nat.mul_le_mul_right k (Nat.mul_le_mul_left 2 (by omega))
-    omega
+  have h2k : 2 * k < V n := by nlinarith
   rw [mod_lemma1 (V n) k hk1 h2k] at ha
   rw [ha, hk]
   push_cast [Nat.cast_sub h2k.le]
@@ -146,7 +125,7 @@ private theorem part_W (n : ℕ) (hn : 5 ≤ n) (hoddn : Odd n) :
   have h3 : 3 * W n = 2 ^ n + 1 := by
     have hd : 3 ∣ 2 ^ n + 1 := by simpa using Odd.nat_add_dvd_pow_add_pow 2 1 hoddn
     unfold W
-    exact Nat.mul_div_cancel' hd
+    omega
   -- P = 2^(n-2), 2^n = 4 P, P >= 8
   obtain ⟨P, hP4, hP8⟩ : ∃ P, 2 ^ n = 4 * P ∧ 8 ≤ P := by
     refine ⟨2 ^ (n - 2), ?_, ?_⟩
@@ -167,11 +146,7 @@ private theorem part_W (n : ℕ) (hn : 5 ≤ n) (hoddn : Odd n) :
     intro t ht
     have h4 : 2 ^ t * 2 = 2 ^ n := by rw [← ht, pow_succ]
     omega
-  have hodd : Odd (W n) := by
-    have h5 : Odd (3 * W n) := by
-      rw [h3, hP4]
-      exact ⟨2 * P, by ring⟩
-    exact (Nat.odd_mul.mp h5).2
+  have hodd : Odd (W n) := by grind
   have hsq : 2 ^ (2 * n) = 1 + W n * (9 * W n - 6) := by
     obtain ⟨t, ht⟩ : ∃ t, W n = t + 1 := ⟨W n - 1, by omega⟩
     have h2n : 2 ^ n = 3 * t + 2 := by omega
@@ -181,9 +156,7 @@ private theorem part_W (n : ℕ) (hn : 5 ≤ n) (hoddn : Odd n) :
     ring
   have hmin : ∀ r, 0 < r → r < 2 * n → ¬ W n ∣ 2 ^ r - 1 := by
     intro r hr0 hr2 hdvd
-    have h2r : 2 ≤ 2 ^ r := by
-      calc 2 = 2 ^ 1 := by norm_num
-        _ ≤ 2 ^ r := Nat.pow_le_pow_right (by norm_num) hr0
+    have h2r : 2 ≤ 2 ^ r := by grind
     by_cases hrn : r ≤ n
     · rcases Nat.lt_or_ge (r + 1) n with hlt | hge
       · -- r + 2 <= n
@@ -239,9 +212,7 @@ private theorem part_W (n : ℕ) (hn : 5 ≤ n) (hoddn : Odd n) :
         omega
   obtain ⟨k, hk, hk1, ha⟩ := core (W n) n (9 * W n - 6) (by omega) (by omega) hodd hsq hmin
   have hφlt : Nat.totient (W n) < W n := Nat.totient_lt (W n) (by omega)
-  have h6k : 6 * k < W n := by
-    have h4 : 10 * k ≤ 2 * n * k := Nat.mul_le_mul_right k (by omega)
-    omega
+  have h6k : 6 * k < W n := by nlinarith
   rw [mod_lemma2 (W n) k hk1 h6k] at ha
   rw [ha, hk]
   push_cast [Nat.cast_sub h6k.le]

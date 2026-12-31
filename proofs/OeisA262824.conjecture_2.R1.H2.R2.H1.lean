@@ -1,5 +1,4 @@
 import OMAReductions.R_OeisA262824_conjecture_2_R1_H2_R2
-namespace Representations
 
 private def spread (base : ℕ) (f : ℕ → ℕ) : ℕ → ℕ
   | 0 => 0
@@ -28,8 +27,10 @@ set_option maxHeartbeats 10000000 in
 private theorem covered : allSums % 2^1000000 = 2^1000000-1 := by
   decide +kernel
 
-theorem representation (n : ℕ) (hn : n < 1000000) :
-    ∃ w x y z : ℕ, z ≤ 4 ∧ n = w^2 + x^3 + 2*y^3 + z^4 := by
+
+
+theorem OMA.solution : OMA.R_OeisA262824_conjecture_2_R1_H2_R2.H1 := by
+  intro n hn
   have bit := congrArg (fun b : ℕ => b.testBit n) covered
   simp only [Nat.testBit_mod_two_pow, Nat.testBit_two_pow_sub_one, hn, decide_true,
     Bool.true_and] at bit
@@ -41,7 +42,3 @@ theorem representation (n : ℕ) (hn : n < 1000000) :
     have hh : ((2 : ℕ)^0).testBit d = true := hd
     exact (of_decide_eq_true ((Nat.testBit_two_pow (n := 0) (m := d)) ▸ hh)).symm
   exact ⟨w,x,y,z,by omega,by omega⟩
-end Representations
-
-
-theorem OMA.solution : OMA.R_OeisA262824_conjecture_2_R1_H2_R2.H1 := Representations.representation

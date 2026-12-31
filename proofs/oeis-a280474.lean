@@ -489,77 +489,29 @@ def cinit : Bool := (List.range 9).all fun cc =>
 def c0 : Bool := (List.range 324).all fun s =>
   !(reach s) || (tab0 s == if exrT (qcOf s) (ccOf s) 0 + eOf s = 2 then 1 else 0)
 
-def c1 : Bool := (List.range 324).all fun s =>
-  !(reach s) || (tab1 s ==
-    (if guardB s 0 = true then tab0 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab0 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab0 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab0 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab0 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab0 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab0 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab0 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab0 (succS s 8) else 0))
+def follows (prev following : ℕ → ℕ) : Bool := (List.range 324).all fun s =>
+  !(reach s) || (following s ==
+    (if guardB s 0 = true then prev (succS s 0) else 0) +
+    (if guardB s 1 = true then prev (succS s 1) else 0) +
+    (if guardB s 2 = true then prev (succS s 2) else 0) +
+    (if guardB s 3 = true then prev (succS s 3) else 0) +
+    (if guardB s 4 = true then prev (succS s 4) else 0) +
+    (if guardB s 5 = true then prev (succS s 5) else 0) +
+    (if guardB s 6 = true then prev (succS s 6) else 0) +
+    (if guardB s 7 = true then prev (succS s 7) else 0) +
+    (if guardB s 8 = true then prev (succS s 8) else 0))
 
-def c2 : Bool := (List.range 324).all fun s =>
-  !(reach s) || (tab2 s ==
-    (if guardB s 0 = true then tab1 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab1 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab1 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab1 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab1 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab1 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab1 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab1 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab1 (succS s 8) else 0))
+def c1 : Bool := follows tab0 tab1
 
-def c3 : Bool := (List.range 324).all fun s =>
-  !(reach s) || (tab3 s ==
-    (if guardB s 0 = true then tab2 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab2 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab2 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab2 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab2 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab2 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab2 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab2 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab2 (succS s 8) else 0))
+def c2 : Bool := follows tab1 tab2
 
-def c4 : Bool := (List.range 324).all fun s =>
-  !(reach s) || (tab4 s ==
-    (if guardB s 0 = true then tab3 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab3 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab3 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab3 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab3 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab3 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab3 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab3 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab3 (succS s 8) else 0))
+def c3 : Bool := follows tab2 tab3
 
-def c5 : Bool := (List.range 324).all fun s =>
-  !(reach s) || (tab5 s ==
-    (if guardB s 0 = true then tab4 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab4 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab4 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab4 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab4 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab4 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab4 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab4 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab4 (succS s 8) else 0))
+def c4 : Bool := follows tab3 tab4
 
-def c6 : Bool := (List.range 324).all fun s =>
-  !(reach s) || (tab6 s ==
-    (if guardB s 0 = true then tab5 (succS s 0) else 0) +
-    (if guardB s 1 = true then tab5 (succS s 1) else 0) +
-    (if guardB s 2 = true then tab5 (succS s 2) else 0) +
-    (if guardB s 3 = true then tab5 (succS s 3) else 0) +
-    (if guardB s 4 = true then tab5 (succS s 4) else 0) +
-    (if guardB s 5 = true then tab5 (succS s 5) else 0) +
-    (if guardB s 6 = true then tab5 (succS s 6) else 0) +
-    (if guardB s 7 = true then tab5 (succS s 7) else 0) +
-    (if guardB s 8 = true then tab5 (succS s 8) else 0))
+def c5 : Bool := follows tab4 tab5
+
+def c6 : Bool := follows tab5 tab6
 
 def cval0 : Bool :=
     (if rgsC 0 0 = true then tab0 (enc 0 0 (limC 0 0) 0) else 0) +
@@ -733,113 +685,42 @@ theorem tab_eq0 (s : ℕ) (hs : s < 324) (hr : reach s = true) : Ncode s 0 = tab
   rw [hc]
   rfl
 
-theorem tab_eq1 (s : ℕ) (hs : s < 324) (hr : reach s = true) :
-    Ncode s 1 = tab1 s := by
-  have h := tabs_split.2.2.2.2.2.1
-  unfold c1 at h
+theorem next_table (n : ℕ) (prev following : ℕ → ℕ)
+    (ih : ∀ s, s < 324 → reach s = true → Ncode s n = prev s)
+    (h : follows prev following = true) (s : ℕ) (hs : s < 324) (hr : reach s = true) :
+    Ncode s (n + 1) = following s := by
+  unfold follows at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 0 else 0) =
-      (if guardB s rc = true then tab0 (succS s rc) else 0) := by
+  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) n else 0) =
+      (if guardB s rc = true then prev (succS s rc) else 0) := by
     intro rc hrc
     split_ifs with hg
-    · exact tab_eq0 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
+    · exact ih _ (succ_lt s rc hs (mem_range.mp hrc) hg)
         (reach_succ s rc hs (mem_range.mp hrc) hg hr)
     · rfl
   rw [sum_congr rfl e]
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
 
-theorem tab_eq2 (s : ℕ) (hs : s < 324) (hr : reach s = true) :
-    Ncode s 2 = tab2 s := by
-  have h := tabs_split.2.2.2.2.2.2.1
-  unfold c2 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 1 else 0) =
-      (if guardB s rc = true then tab1 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq1 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
-        (reach_succ s rc hs (mem_range.mp hrc) hg hr)
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+theorem tab_eq1 : ∀ s, s < 324 → reach s = true → Ncode s 1 = tab1 s :=
+  next_table 0 tab0 tab1 tab_eq0 tabs_split.2.2.2.2.2.1
 
-theorem tab_eq3 (s : ℕ) (hs : s < 324) (hr : reach s = true) :
-    Ncode s 3 = tab3 s := by
-  have h := tabs_split.2.2.2.2.2.2.2.1
-  unfold c3 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 2 else 0) =
-      (if guardB s rc = true then tab2 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq2 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
-        (reach_succ s rc hs (mem_range.mp hrc) hg hr)
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+theorem tab_eq2 : ∀ s, s < 324 → reach s = true → Ncode s 2 = tab2 s :=
+  next_table 1 tab1 tab2 tab_eq1 tabs_split.2.2.2.2.2.2.1
 
-theorem tab_eq4 (s : ℕ) (hs : s < 324) (hr : reach s = true) :
-    Ncode s 4 = tab4 s := by
-  have h := tabs_split.2.2.2.2.2.2.2.2.1
-  unfold c4 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 3 else 0) =
-      (if guardB s rc = true then tab3 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq3 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
-        (reach_succ s rc hs (mem_range.mp hrc) hg hr)
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+theorem tab_eq3 : ∀ s, s < 324 → reach s = true → Ncode s 3 = tab3 s :=
+  next_table 2 tab2 tab3 tab_eq2 tabs_split.2.2.2.2.2.2.2.1
 
-theorem tab_eq5 (s : ℕ) (hs : s < 324) (hr : reach s = true) :
-    Ncode s 5 = tab5 s := by
-  have h := tabs_split.2.2.2.2.2.2.2.2.2.1
-  unfold c5 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 4 else 0) =
-      (if guardB s rc = true then tab4 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq4 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
-        (reach_succ s rc hs (mem_range.mp hrc) hg hr)
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+theorem tab_eq4 : ∀ s, s < 324 → reach s = true → Ncode s 4 = tab4 s :=
+  next_table 3 tab3 tab4 tab_eq3 tabs_split.2.2.2.2.2.2.2.2.1
 
-theorem tab_eq6 (s : ℕ) (hs : s < 324) (hr : reach s = true) :
-    Ncode s 6 = tab6 s := by
-  have h := tabs_split.2.2.2.2.2.2.2.2.2.2.1
-  unfold c6 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ]
-  have e : ∀ rc ∈ range 9, (if guardB s rc = true then Ncode (succS s rc) 5 else 0) =
-      (if guardB s rc = true then tab5 (succS s rc) else 0) := by
-    intro rc hrc
-    split_ifs with hg
-    · exact tab_eq5 _ (succ_lt s rc hs (mem_range.mp hrc) hg)
-        (reach_succ s rc hs (mem_range.mp hrc) hg hr)
-    · rfl
-  rw [sum_congr rfl e]
-  simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add]
+theorem tab_eq5 : ∀ s, s < 324 → reach s = true → Ncode s 5 = tab5 s :=
+  next_table 4 tab4 tab5 tab_eq4 tabs_split.2.2.2.2.2.2.2.2.2.1
+
+theorem tab_eq6 : ∀ s, s < 324 → reach s = true → Ncode s 6 = tab6 s :=
+  next_table 5 tab5 tab6 tab_eq5 tabs_split.2.2.2.2.2.2.2.2.2.2.1
 
 /-- The recurrence of order 6 of the continuation counts, on every reachable state. -/
 theorem Ncode_rec (m : ℕ) : ∀ s, s < 324 → reach s = true →
@@ -977,47 +858,10 @@ theorem v6 : a 6 = 4446 := by
 
 /-- Barker's g.f., as A(x) ((1 - X) ^ 3 * (1 - 4 * X) ^ 3) = X * (1 - 3 * X) * (1 - 6 * X + 9 * X ^ 2 + 12 * X ^ 3) in Z[[x]], with A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 - X) ^ 3 * (1 - 4 * X) ^ 3) = X * (1 - 3 * X) * (1 - 6 * X + 9 * X ^ 2 + 12 * X ^ 3) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * ((1 - X) ^ 3 * (1 - 4 * X) ^ 3) = A - C 15 * (A * X ^ 1) + C 87 * (A * X ^ 2) - C 245 * (A * X ^ 3) + C 348 * (A * X ^ 4) - C 240 * (A * X ^ 5) + C 64 * (A * X ^ 6) := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (1 - 3 * X) * (1 - 6 * X + 9 * X ^ 2 + 12 * X ^ 3) : ℤ⟦X⟧) = X ^ 1 - X ^ 2 * C 9 + X ^ 3 * C 27 - X ^ 4 * C 15 - X ^ 5 * C 36 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 7 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 7 := ⟨n - 7, by omega⟩
-    have h := a_rec q
-    simp only [show q + 7 - 1 = q + 6 by omega, 
-      show 1 ≤ q + 7 by omega, 
-      show ¬ q + 6 = 0 by omega, 
-      show q + 7 - 2 = q + 5 by omega, 
-      show 2 ≤ q + 7 by omega, 
-      show ¬ q + 5 = 0 by omega, 
-      show q + 7 - 3 = q + 4 by omega, 
-      show 3 ≤ q + 7 by omega, 
-      show ¬ q + 4 = 0 by omega, 
-      show q + 7 - 4 = q + 3 by omega, 
-      show 4 ≤ q + 7 by omega, 
-      show ¬ q + 3 = 0 by omega, 
-      show q + 7 - 5 = q + 2 by omega, 
-      show 5 ≤ q + 7 by omega, 
-      show ¬ q + 2 = 0 by omega, 
-      show q + 7 - 6 = q + 1 by omega, 
-      show 6 ≤ q + 7 by omega, 
-      show ¬ q + 1 = 0 by omega, 
-      show ¬ q + 7 = 0 by omega, 
-      show ¬ q + 7 = 1 by omega, 
-      show ¬ q + 7 = 2 by omega, 
-      show ¬ q + 7 = 3 by omega, 
-      show ¬ q + 7 = 4 by omega, 
-      show ¬ q + 7 = 5 by omega,
-      if_true, if_false]
-    rw [h]
-    ring
-
+  ring_nf
+  ext (_ | _ | _ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, v1, v2, v3, v4, v5, v6, a_rec] <;> ring
 
 /-- Barker's closed form, for n >= 1. -/
 theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (8 * (4 ^ n - 1) + 21 * 4 ^ n * n + 6 * (32 + 4 ^ n) * n ^ 2) / 324 := by
@@ -1025,58 +869,21 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (8 * (4 ^ n - 1) + 21 * 
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases Nat.lt_or_ge n 7 with hlt | hge
-    · interval_cases n
-      · rw [v1]
-        push_cast
-        ring
-      · rw [v2]
-        push_cast
-        ring
-      · rw [v3]
-        push_cast
-        ring
-      · rw [v4]
-        push_cast
-        ring
-      · rw [v5]
-        push_cast
-        ring
-      · rw [v6]
-        push_cast
-        ring
+    · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6]
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-      have hR : (a (k + 7) : ℚ) = (15 : ℚ) * (a (k + 6) : ℚ) + (-87 : ℚ) * (a (k + 5) : ℚ) + (245 : ℚ) * (a (k + 4) : ℚ) + (-348 : ℚ) * (a (k + 3) : ℚ) + (240 : ℚ) * (a (k + 2) : ℚ) + (-64 : ℚ) * (a (k + 1) : ℚ) := by exact_mod_cast a_rec k
+      have hR := a_rec k
+      qify at hR
       rw [hR, ih (k + 6) (by omega) (by omega), ih (k + 5) (by omega) (by omega), ih (k + 4) (by omega) (by omega), ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega), ih (k + 1) (by omega) (by omega)]
       push_cast
       ring
 
 /-- Controls: the entry's data a(1..12). -/
 theorem controls : a 1 = 1 ∧ a 2 = 6 ∧ a 3 = 30 ∧ a 4 = 158 ∧ a 5 = 846 ∧ a 6 = 4446 ∧ a 7 = 22734 ∧ a 8 = 113310 ∧ a 9 = 552654 ∧ a 10 = 2647390 ∧ a 11 = 12492366 ∧ a 12 = 58202526 := by
-  have v7 : a 7 = 22734 := by
-    have h : (a 7 : ℤ) = (15 : ℤ) * (a 6 : ℤ) + (-87 : ℤ) * (a 5 : ℤ) + (245 : ℤ) * (a 4 : ℤ) + (-348 : ℤ) * (a 3 : ℤ) + (240 : ℤ) * (a 2 : ℤ) + (-64 : ℤ) * (a 1 : ℤ) := a_rec 0
-    rw [v6, v5, v4, v3, v2, v1] at h
-    omega
-  have v8 : a 8 = 113310 := by
-    have h : (a 8 : ℤ) = (15 : ℤ) * (a 7 : ℤ) + (-87 : ℤ) * (a 6 : ℤ) + (245 : ℤ) * (a 5 : ℤ) + (-348 : ℤ) * (a 4 : ℤ) + (240 : ℤ) * (a 3 : ℤ) + (-64 : ℤ) * (a 2 : ℤ) := a_rec 1
-    rw [v7, v6, v5, v4, v3, v2] at h
-    omega
-  have v9 : a 9 = 552654 := by
-    have h : (a 9 : ℤ) = (15 : ℤ) * (a 8 : ℤ) + (-87 : ℤ) * (a 7 : ℤ) + (245 : ℤ) * (a 6 : ℤ) + (-348 : ℤ) * (a 5 : ℤ) + (240 : ℤ) * (a 4 : ℤ) + (-64 : ℤ) * (a 3 : ℤ) := a_rec 2
-    rw [v8, v7, v6, v5, v4, v3] at h
-    omega
-  have v10 : a 10 = 2647390 := by
-    have h : (a 10 : ℤ) = (15 : ℤ) * (a 9 : ℤ) + (-87 : ℤ) * (a 8 : ℤ) + (245 : ℤ) * (a 7 : ℤ) + (-348 : ℤ) * (a 6 : ℤ) + (240 : ℤ) * (a 5 : ℤ) + (-64 : ℤ) * (a 4 : ℤ) := a_rec 3
-    rw [v9, v8, v7, v6, v5, v4] at h
-    omega
-  have v11 : a 11 = 12492366 := by
-    have h : (a 11 : ℤ) = (15 : ℤ) * (a 10 : ℤ) + (-87 : ℤ) * (a 9 : ℤ) + (245 : ℤ) * (a 8 : ℤ) + (-348 : ℤ) * (a 7 : ℤ) + (240 : ℤ) * (a 6 : ℤ) + (-64 : ℤ) * (a 5 : ℤ) := a_rec 4
-    rw [v10, v9, v8, v7, v6, v5] at h
-    omega
-  have v12 : a 12 = 58202526 := by
-    have h : (a 12 : ℤ) = (15 : ℤ) * (a 11 : ℤ) + (-87 : ℤ) * (a 10 : ℤ) + (245 : ℤ) * (a 9 : ℤ) + (-348 : ℤ) * (a 8 : ℤ) + (240 : ℤ) * (a 7 : ℤ) + (-64 : ℤ) * (a 6 : ℤ) := a_rec 5
-    rw [v11, v10, v9, v8, v7, v6] at h
-    omega
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12⟩
+  repeat' apply And.intro
+  all_goals
+    apply Nat.cast_injective (R := ℚ)
+    rw [closed _ (by decide)]
+    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

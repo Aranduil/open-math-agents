@@ -4,14 +4,8 @@ import OMAStatements.S_mo_492908
 
 open OMA.S_mo_492908 Complex
 
-private theorem exp_linear_real (c : ℂ) (t : ℝ) :
-    HasDerivAt (fun u : ℝ => exp ((u : ℂ) * c)) (exp ((t : ℂ) * c) * c) t := by
-  simpa using (((hasDerivAt_id t).ofReal_comp).mul_const c).cexp
-
 private theorem normal_deriv (t : ℝ) : HasDerivAt normal (tangent t) t := by
-  change HasDerivAt (fun u : ℝ => exp ((u : ℂ) * I)) (I * exp ((t : ℂ) * I)) t
-  rw [mul_comm I]
-  exact exp_linear_real I t
+  unfold tangent normal; rw [mul_comm I]; simpa using (((hasDerivAt_id t).ofReal_comp).mul_const I).cexp
 
 private theorem tangent_deriv (t : ℝ) : HasDerivAt tangent (-normal t) t := by
   change HasDerivAt (fun u : ℝ => I * normal u) (-normal t) t
@@ -37,31 +31,19 @@ private theorem dirac_formula (ψ : ℝ → ℂ) (t : ℝ) :
   rw [dirac, cliff_boundary, spin_formula]
   linear_combination -(ψ t / 2) * Complex.I_mul_I
 
-private theorem frame_deriv (t : ℝ) : HasDerivAt frame ((-I / 2) * frame t) t := by
-  have h : (fun u : ℝ => exp ((u : ℂ) * (-I / 2))) = frame := by
-    funext u
-    unfold frame
-    congr 1
-    ring
-  have hd := exp_linear_real (-I / 2) t
-  rw [h, congrFun h t] at hd
-  simpa [mul_comm] using hd
-
 theorem OMA.solution : type_of% @OMA.S_mo_492908.main := by
   refine ⟨?_, fun ψ t => ⟨spin_formula ψ t, dirac_formula ψ t⟩, ?_, ?_⟩
   · intro t
     refine ⟨normal_deriv t, Complex.norm_exp_ofReal_mul_I t, ?_⟩
     intro a b hb
-    have hd : deriv (fun u => (b u : ℂ) * tangent u) t =
-        ((deriv b t : ℝ) : ℂ) * tangent t + (b t : ℂ) * (-normal t) :=
-      ((hb.hasDerivAt.ofReal_comp).mul (tangent_deriv t)).deriv
-    rw [hd]
+    erw [((hb.hasDerivAt.ofReal_comp).fun_mul (tangent_deriv t)).deriv]
     push_cast
     ring
   · intro f t hf
-    have hd : deriv (fun u => frame u * f u) t = (-I / 2) * frame t * f t + frame t * deriv f t :=
-      ((frame_deriv t).mul hf.hasDerivAt).deriv
-    rw [dirac_formula, hd]
+    have D : HasDerivAt frame ((-I / 2) * frame t) t := by
+      have h := (((((hasDerivAt_id t).ofReal_comp).neg).mul_const I).div_const 2).cexp
+      unfold frame; simpa [mul_comm] using h
+    rw [dirac_formula,(D.fun_mul hf.hasDerivAt).deriv]
     linear_combination (frame t * f t / 2) * Complex.I_mul_I
   · intro t
     unfold frame

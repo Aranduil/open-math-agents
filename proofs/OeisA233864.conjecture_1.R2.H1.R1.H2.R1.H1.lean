@@ -3,6 +3,7 @@ import Mathlib.NumberTheory.LucasPrimality
 
 -- Step OeisA233864.conjecture_1.R2.H1.R1.H2.R1.H1: hypothesis H1 of reduction OeisA233864.conjecture_1.R2.H1.R1.H2.R1
 -- Credit: @benfavre
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/509e2ee889b1b7c8caab5ae0e52332c07d4b6190/proofs/OeisA233864.conjecture_1.R2.H1.R1.H2.R1.H1.lean
 
 namespace OMA.S_OeisA233864_R2_H1_R1_H2_R1_H1
 
@@ -314,8 +315,6 @@ private def block0 : List (ℕ × ℕ) := [
 
 private lemma block0_ok : checkEntries 4000000000000000002 block0 = true := by decide
 
-private lemma block0_len : block0.length = 50 := rfl
-
 private def block1 : List (ℕ × ℕ) := [
   (853, 4), (857, 4), (419, 2), (331, 1), (331, 0),
   (431, 2), (877, 4), (347, 1), (347, 0), (1549, 3),
@@ -330,8 +329,6 @@ private def block1 : List (ℕ × ℕ) := [
 ]
 
 private lemma block1_ok : checkEntries 4000000000000000202 block1 = true := by decide
-
-private lemma block1_len : block1.length = 50 := rfl
 
 private def block2 : List (ℕ × ℕ) := [
   (4079, 5), (523, 1), (523, 0), (4091, 5), (1069, 4),
@@ -348,8 +345,6 @@ private def block2 : List (ℕ × ℕ) := [
 
 private lemma block2_ok : checkEntries 4000000000000000402 block2 = true := by decide
 
-private lemma block2_len : block2.length = 50 := rfl
-
 private def block3 : List (ℕ × ℕ) := [
   (719, 1), (719, 0), (727, 1), (727, 0), (827, 2),
   (739, 1), (739, 0), (743, 0), (751, 1), (751, 0),
@@ -364,8 +359,6 @@ private def block3 : List (ℕ × ℕ) := [
 ]
 
 private lemma block3_ok : checkEntries 4000000000000000602 block3 = true := by decide
-
-private lemma block3_len : block3.length = 50 := rfl
 
 private def block4 : List (ℕ × ℕ) := [
   (919, 1), (919, 0), (1019, 2), (1123, 9), (2129, 3),
@@ -382,8 +375,6 @@ private def block4 : List (ℕ × ℕ) := [
 
 private lemma block4_ok : checkEntries 4000000000000000802 block4 = true := by decide
 
-private lemma block4_len : block4.length = 50 := rfl
-
 private def block5 : List (ℕ × ℕ) := [
   (4679, 5), (1123, 1), (1123, 0), (1223, 2), (1669, 4),
   (1231, 2), (4703, 5), (2341, 3), (1151, 1), (1151, 0),
@@ -399,42 +390,24 @@ private def block5 : List (ℕ × ℕ) := [
 
 private lemma block5_ok : checkEntries 4000000000000001002 block5 = true := by decide
 
-private lemma block5_len : block5.length = 50 := rfl
-
-private lemma all_spec (k : ℕ) (hk : k < 300) :
-    ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = 4000000000000000002 + 4 * k := by
-  by_cases h0 : k < 50
-  · exact checkEntries_spec block0 4000000000000000002 k block0_ok (by rw [block0_len]; omega)
-  by_cases h1 : k < 100
-  · have h := checkEntries_spec block1 4000000000000000202 (k - 50) block1_ok (by rw [block1_len]; omega)
-    have heq : 4000000000000000202 + 4 * (k - 50) = 4000000000000000002 + 4 * k := by omega
-    simpa [heq] using h
-  by_cases h2 : k < 150
-  · have h := checkEntries_spec block2 4000000000000000402 (k - 100) block2_ok (by rw [block2_len]; omega)
-    have heq : 4000000000000000402 + 4 * (k - 100) = 4000000000000000002 + 4 * k := by omega
-    simpa [heq] using h
-  by_cases h3 : k < 200
-  · have h := checkEntries_spec block3 4000000000000000602 (k - 150) block3_ok (by rw [block3_len]; omega)
-    have heq : 4000000000000000602 + 4 * (k - 150) = 4000000000000000002 + 4 * k := by omega
-    simpa [heq] using h
-  by_cases h4 : k < 250
-  · have h := checkEntries_spec block4 4000000000000000802 (k - 200) block4_ok (by rw [block4_len]; omega)
-    have heq : 4000000000000000802 + 4 * (k - 200) = 4000000000000000002 + 4 * k := by omega
-    simpa [heq] using h
-  · have h := checkEntries_spec block5 4000000000000001002 (k - 250) block5_ok (by rw [block5_len]; omega)
-    have heq : 4000000000000001002 + 4 * (k - 250) = 4000000000000000002 + 4 * k := by omega
-    simpa [heq] using h
-
 end OMA.S_OeisA233864_R2_H1_R1_H2_R1_H1
 
+open OMA.S_OeisA233864_R2_H1_R1_H2_R1_H1 in
 theorem OMA.solution : OMA.R_OeisA233864_conjecture_1_R2_H1_R1_H2_R1.H1 := by
   intro n hgt hle _hcomp
-  let k := n - 1000000000000000001
-  have hk : k < 300 := by
-    dsimp [k]
-    omega
-  have htk : 4000000000000000002 + 4 * k = 2 * (2 * n - 1) := by
-    dsimp [k]
-    omega
-  obtain ⟨p, q, hp, hq, heq⟩ := OMA.S_OeisA233864_R2_H1_R1_H2_R1_H1.all_spec k hk
-  exact ⟨p, q, hp, hq, by omega⟩
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le (Nat.succ_le_of_lt hgt)
+  have part {L : List (ℕ × ℕ)} {t : ℕ} (j : ℕ) (h : checkEntries t L = true)
+      (len : L.length = 50) (hj : j < 50) (e : t + 4 * j = 2 * (2 * n - 1)) :
+      ∃ p q : ℕ, p.Prime ∧ q.Prime ∧ p + q = 2 * (2 * n - 1) := by
+    simpa only [e] using checkEntries_spec L t j h (by rwa [len])
+  by_cases h0 : k < 50
+  · exact part k block0_ok rfl h0 (by omega)
+  by_cases h1 : k < 100
+  · exact part (k - 50) block1_ok rfl (by omega) (by omega)
+  by_cases h2 : k < 150
+  · exact part (k - 100) block2_ok rfl (by omega) (by omega)
+  by_cases h3 : k < 200
+  · exact part (k - 150) block3_ok rfl (by omega) (by omega)
+  by_cases h4 : k < 250
+  · exact part (k - 200) block4_ok rfl (by omega) (by omega)
+  · exact part (k - 250) block5_ok rfl (by omega) (by omega)

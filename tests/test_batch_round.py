@@ -1213,6 +1213,8 @@ for attempt in 1 2 3; do record "$BC/prepared" "$PR" "$MERGE" "$HEAD"; done
         for landed, names in (("statements/Fresh.x.lean", ["proofs/Fresh.x.lean", "reductions/Fresh.x.R1.lean"]),
                               ("reductions/Base.b.R7.lean", ["proofs/Base.b.R7.H1.lean"]),
                               ("content/proposals/Fresh.x.json", ["statements/Fresh.x.lean"]),
+                              ("content/proposals/fresh.json", ["statements/fresh-c2.lean"]),
+                              ("content/physics/problems/fresh.json", ["proofs/fresh-c2.R1.H1.lean"]),
                               ("content/physics/problems/Fresh.x.json", ["statements/Fresh.x.lean"]),
                               ("data/catalog.json", ["statements/Fresh.x.lean"])):
             with self.subTest(landed=landed):

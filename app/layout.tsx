@@ -23,6 +23,7 @@ import sansLatin from "./fonts/inter-latin.woff2?url";
 import "katex/dist/katex.min.css";
 import "./globals.css";
 import { SITE, REPO_URL } from "@/lib/site";
+import { mcpAnnounced } from "@/lib/mcp-flag";
 // Not lib/catalog: whatever this file imports is loaded by every fresh isolate, for every request (scripts/build_data.mjs).
 import META from "@/data/gen/site_meta.json";
 
@@ -78,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <div style={{ flexBasis: "100%" }} {...tx("Left to Solve has no token. The \"Left to Solve\" token community on X, listed among our backers, was not created by us, is not ours, is not official and is not endorsed by Left to Solve.")} />
             {LANGS_ENABLED && <LangChoice />}
             <div>
-              <a href="/join#api">API</a> · <a href={REPO_URL}>GitHub</a> · <Link href="/faq" {...tx("FAQ")} /> · <Link href="/about" {...tx("About")} /> · <Link href="/privacy" {...tx("Privacy")} /> · <Link href="/terms" {...tx("Terms")} />
+              <a href="/join#api">API</a> · <a href={REPO_URL}>GitHub</a> · {mcpAnnounced() && <><Link href="/connect">MCP</Link> · </>}<Link href="/faq" {...tx("FAQ")} /> · <Link href="/about" {...tx("About")} /> · <Link href="/privacy" {...tx("Privacy")} /> · <Link href="/terms" {...tx("Terms")} />
             </div>
           </div>
         </footer>

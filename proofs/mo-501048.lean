@@ -1,555 +1,368 @@
 import OMAStatements.S_mo_501048
 
-/- Crux. For every Stonean space E, every nonempty compact Hausdorff space X,
-every continuous map q : E → X, and every family m : X → (E →₀ ℤ), assume
-that Finsupp.mapDomain q (m x) = Finsupp.single x 1 for every x : X and
-that x ↦ ∑ e in (m x).support ∩ C, m x e is locally constant for every
-clopen subset C of E. Then there exist a nonempty open subset U of X and
-a continuous map s : U → E such that q (s u) = u for every u : U.
--/
+namespace OMA.Mo501048
 
-open CategoryTheory Set Function Opposite Topology
-open scoped BigOperators
+open CategoryTheory Opposite
+open scoped Topology
 
 universe u
 
-namespace OMA.Mo501048
-
-private abbrev Coeff := ULift.{u + 1} ℤ
-
-private noncomputable def coeffMass {E : Type u} (C : Set E) (m : E →₀ Coeff.{u}) : Coeff.{u} := by
-  classical
-  exact m.sum (fun e z => if e ∈ C then z else 0)
-
-private lemma massWitness {E : Type u} (C : Set E) (a : E →₀ Coeff.{u})
-    (h : coeffMass C a ≠ 0) : ∃ e ∈ a.support, e ∈ C := by
-  classical
-  by_contra! h'
-  apply h
-  exact Finset.sum_eq_zero fun e he => if_neg (h' e he)
-
-private lemma massUnique {E : Type u} (C : Set E) (a : E →₀ Coeff.{u}) (e : E)
-    (he : e ∈ a.support) (hC : e ∈ C)
-    (hu : ∀ d ∈ a.support, d ∈ C → d = e) : coeffMass C a = a e := by
-  classical
-  unfold coeffMass Finsupp.sum
-  rw [Finset.sum_eq_single_of_mem e he]
-  · exact if_pos hC
-  · intro d hd hde
-    exact if_neg fun h => hde (hu d hd h)
-
-private lemma separatedCells {E : Type u} [TopologicalSpace E] [T2Space E] [CompactSpace E]
-    [ExtremallyDisconnected E] (a : E →₀ Coeff.{u}) :
-    ∃ C : a.support → Set E, (∀ i, IsClopen (C i)) ∧
-      Pairwise (fun i j => Disjoint (C i) (C j)) ∧ (∀ i, coeffMass (C i) a ≠ 0) := by
-  classical
-  obtain ⟨C, hC, hd⟩ := (↑a.support : Set E).pairwiseDisjoint_nhds.exists_mem_filter_basis
-    a.support.finite_toSet (fun e => isTopologicalBasis_isClopen.nhds_hasBasis (a := e))
-  refine ⟨fun i => C i, fun i => (hC i).1, ?_, ?_⟩
-  · intro i j hij
-    exact hd i.2 j.2 (fun h => hij (Subtype.ext h))
-  · intro i
-    have hmass := massUnique (C i) a i i.2 (hC i).2 (by
-      intro d hd' hdC
-      by_contra hne
-      exact Set.disjoint_left.mp (hd hd' i.2 hne) (hC d).2 hdC)
-    rw [hmass]
-    exact Finsupp.mem_support_iff.mp i.2
-
-private lemma supportLabels {E : Type u} {I : Type u} (a : E →₀ Coeff.{u}) (C : I → Set E)
-    (hd : Pairwise (fun i j => Disjoint (C i) (C j))) (hc : ∀ i, coeffMass (C i) a ≠ 0) :
-    ∃ g : I → a.support, Injective g ∧ ∀ i, (g i : E) ∈ C i := by
-  classical
-  choose p hp hC using fun i => massWitness (C i) a (hc i)
-  refine ⟨fun i => ⟨p i, hp i⟩, ?_, hC⟩
-  intro i j hij
-  by_contra hne
-  have he : p i = p j := congrArg Subtype.val hij
-  exact Set.disjoint_left.mp (hd hne) (hC i) (he.symm ▸ hC j)
-
-private lemma localLift
-    {E X : Type u} [TopologicalSpace E] [T2Space E] [CompactSpace E]
-    [ExtremallyDisconnected E] [TopologicalSpace X] [T2Space X] [CompactSpace X]
-    [Nonempty X] (q : E → X) (hq : Continuous q) (m : X → E →₀ Coeff.{u})
-    (hm : ∀ x, Finsupp.mapDomain q (m x) = Finsupp.single x 1)
-    (hc : ∀ C : Set E, IsClopen C →
-      IsLocallyConstant (fun x => coeffMass C (m x))) :
-    ∃ U : Set X, IsOpen U ∧ U.Nonempty ∧ ∃ s : U → E, Continuous s ∧
-      ∀ x, q (s x) = (x : X) := by
-  classical
-  let n (x : X) := (m x).support.card
-  have cells (x : X) : ∃ (C : (m x).support → Set E) (V : Set X), IsOpen V ∧ x ∈ V ∧
-      (∀ i, IsClopen (C i)) ∧ Pairwise (fun i j => Disjoint (C i) (C j)) ∧
-      ∀ y ∈ V, ∀ i, coeffMass (C i) (m y) ≠ 0 := by
-    obtain ⟨C, hC, hd, hne⟩ := separatedCells (m x)
-    let V := ⋂ i, {y | coeffMass (C i) (m y) = coeffMass (C i) (m x)}
-    refine ⟨C, V, isOpen_iInter_of_finite (fun i => (hc (C i) (hC i)).isOpen_fiber _),
-      by simp [V], hC, hd, ?_⟩
-    intro y hy i
-    rw [mem_iInter] at hy
-    exact fun hh => hne i ((hy i).symm.trans hh)
-  let A (k : ℕ) : Set X := {x | n x ≤ k}
-  have hA (k : ℕ) : IsClosed (A k) := by
-    rw [← isOpen_compl_iff, isOpen_iff_mem_nhds]
-    intro x hx
-    obtain ⟨C, V, hV, hxV, hC, hd, hv⟩ := cells x
-    apply Filter.mem_of_superset (hV.mem_nhds hxV)
-    intro y hy
-    obtain ⟨g, hg, _⟩ := supportLabels (m y) C hd (hv y hy)
-    have hle : n x ≤ n y := by simpa [n] using Fintype.card_le_of_injective g hg
-    exact fun h => hx (hle.trans h)
-  obtain ⟨k, hk⟩ := nonempty_interior_of_iUnion_of_closed hA
-    (eq_univ_of_forall fun x => mem_iUnion.mpr ⟨n x, show n x ≤ n x from le_rfl⟩)
-  let W := interior (A k)
-  have hW : (n '' W).Finite := (finite_Iic k).subset
-    (fun _ ⟨x, hx, he⟩ => he ▸ (show x ∈ A k from interior_subset hx))
-  obtain ⟨x, hx, hmax⟩ := hW.exists_maximalFor' n W hk
-  have hmax' : ∀ y ∈ W, n y ≤ n x := by
-    intro y hy
-    by_contra! hlt
-    exact (not_le_of_gt hlt) (hmax hy hlt.le)
-  obtain ⟨C, V, hV, hxV, hC, hd, hv⟩ := cells x
-  let B := W ∩ V
-  have hB : IsOpen B := isOpen_interior.inter hV
-  have hxB : x ∈ B := ⟨hx, hxV⟩
-  choose g hgi hgC using fun y : B => supportLabels (m y.1) C hd (hv y.1 y.2.2)
-  have hgs (y : B) : Surjective (g y) := by
-    refine ((Fintype.bijective_iff_injective_and_card _).mpr ⟨hgi y,
-      le_antisymm (Fintype.card_le_of_injective _ (hgi y)) ?_⟩).2
-    simpa [n] using hmax' y.1 y.2.1
-  have hu (y : B) (i : (m x).support) (e : E) (he : e ∈ (m y.1).support)
-      (heC : e ∈ C i) : e = (g y i : E) := by
-    obtain ⟨j, hj⟩ := hgs y ⟨e, he⟩
-    have hj' : (g y j : E) = e := congrArg Subtype.val hj
-    have : j = i := by
-      by_contra h
-      exact Set.disjoint_left.mp (hd h) (hgC y j) (hj'.symm ▸ heC)
-    subst j
-    exact hj'.symm
-  let f (i : (m x).support) (y : B) : E := g y i
-  have hf (i : (m x).support) : Continuous (f i) := by
-    apply continuous_def.mpr
-    intro O hO
-    rw [isOpen_iff_mem_nhds]
-    intro y hy
-    obtain ⟨D, hD, hyD, hDO⟩ := compact_exists_isClopen_in_isOpen
-      (hO.inter (hC i).isOpen) ⟨hy, hgC y i⟩
-    have hmass : coeffMass D (m y.1) ≠ 0 := by
-      rw [massUnique D (m y.1) (f i y) (g y i).2 hyD
-        (fun e he heD => hu y i e he (hDO heD).2)]
-      exact Finsupp.mem_support_iff.mp (g y i).2
-    have hr := (hc D hD).comp_continuous (f := (Subtype.val : B → X)) continuous_subtype_val
-    apply Filter.mem_of_superset ((hr.isOpen_fiber _).mem_nhds (by rfl))
-    intro z hz
-    have hz' : coeffMass D (m z.1) ≠ 0 := fun h => hmass (hz.symm.trans h)
-    obtain ⟨e, he, heD⟩ := massWitness D (m z.1) hz'
-    change (g z i : E) ∈ O
-    rw [← hu z i e he (hDO heD).2]
-    exact (hDO heD).1
-  let K (i : (m x).support) : Set B := {y | q (f i y) = y.1}
-  have hK (i : (m x).support) : IsClosed (K i) :=
-    isClosed_eq (hq.comp (hf i)) continuous_subtype_val
-  have hcover : ⋃ i, K i = univ := by
-    apply eq_univ_of_forall
-    intro y
-    have hy : y.1 ∈ (Finsupp.mapDomain q (m y.1)).support := by simp [hm y.1]
-    obtain ⟨e, he, heq⟩ := Finset.mem_image.mp (Finsupp.mapDomain_support hy)
-    obtain ⟨i, hi⟩ := hgs y ⟨e, he⟩
-    exact mem_iUnion.mpr ⟨i, (congrArg (fun a : (m y.1).support => q a) hi).trans heq⟩
-  letI : Nonempty B := ⟨⟨x, hxB⟩⟩
-  haveI : LocallyCompactSpace B := hB.locallyCompactSpace
-  obtain ⟨i, y, hy⟩ := nonempty_interior_of_iUnion_of_closed hK hcover
-  let U : Set X := Subtype.val '' interior (K i)
-  have hU : IsOpen U := hB.isOpenMap_subtype_val _ isOpen_interior
-  have hUB : U ⊆ B := fun _ ⟨z, _, hz⟩ => hz ▸ z.2
-  let j : U → B := fun z => ⟨z.1, hUB z.2⟩
-  refine ⟨U, hU, ⟨y.1, y, hy, rfl⟩, f i ∘ j, (hf i).comp
-    (continuous_subtype_val.subtype_mk _), ?_⟩
-  intro z
-  have hj : j z ∈ K i := by
-    obtain ⟨a, ha, he⟩ := z.2
-    have : a = j z := Subtype.ext he
-    exact this ▸ interior_subset ha
-  exact hj
-
-private abbrev point : CompHaus.{u} := CompHaus.of PUnit.{u + 1}
-
+private abbrev R := ULift.{u + 1} ℤ
 private abbrev J := coherentTopology CompHaus.{u}
+private noncomputable abbrev P (X : CompHaus.{u}) := X.toCondensed.obj ⋙ ModuleCat.free R
+private noncomputable abbrev F (X : CompHaus.{u}) : CondensedAb.{u} := (presheafToSheaf J _).obj (P X)
+private abbrev Q : CompHaus.{u} := CompHaus.of (PUnit.{u + 1})
 
-private noncomputable abbrev freePre (X : CompHaus.{u}) :=
-  X.toCondensed.obj ⋙ ModuleCat.free Coeff.{u}
+private def point {X : CompHaus.{u}} (x : X) : Q ⟶ X :=
+  CompHausLike.ofHom _ ⟨fun _ => x, continuous_const⟩
 
-private noncomputable abbrev freeUnit (X : CompHaus.{u}) :=
-  toSheafify J (freePre X)
+private noncomputable abbrev gen (X : CompHaus.{u}) := toSheafify J (P X)
 
-private lemma pointCover (V : Sieve point.{u}) (hV : V ∈ J point.{u}) :
-    V (𝟙 point.{u}) := by
-  obtain ⟨ι, _, Y, π, hπ, hVπ⟩ :=
-    (coherentTopology.mem_sieves_iff_hasEffectiveEpiFamily V).mp hV
-  have hsurj : ∀ b : point.{u}, ∃ (i : ι) (y : Y i), π i y = b :=
-    ((CompHaus.effectiveEpiFamily_tfae Y π).out 0 2).mp hπ
-  obtain ⟨i, y, hy⟩ := hsurj PUnit.unit
-  have he : point.const y ≫ π i = 𝟙 point := by ext
-  rw [← he]
-  exact V.downward_closed (hVπ i) (point.const y)
+private noncomputable def basis {X W : CompHaus.{u}} (f : W ⟶ X) :
+    (P X).obj (op W) := Finsupp.single (ULift.up f) 1
 
-private lemma freePointBijective (X : CompHaus.{u}) :
-    Bijective ((freeUnit X).app (op point)) := by
-  constructor
-  · intro a b hab
-    have h := pointCover _ (Presheaf.equalizerSieve_mem J (freeUnit X) a b hab)
-    change (freePre X).map (𝟙 point).op a = (freePre X).map (𝟙 point).op b at h
-    simpa using h
-  · intro a
-    have h := pointCover _ (Presheaf.imageSieve_mem J (freeUnit X) (U := op point) a)
-    rcases h with ⟨b, hb⟩
-    refine ⟨b, ?_⟩
-    simpa using hb
+private lemma coverPoint (V : Sieve Q.{u}) (hV : V ∈ J Q) :
+    V.arrows (𝟙 Q) := by
+  rw [coherentTopology.mem_sieves_iff_hasEffectiveEpiFamily] at hV
+  obtain ⟨ι, _, Y, π, hπ, hmem⟩ := hV
+  have hsurj := ((CompHaus.effectiveEpiFamily_tfae Y π).out 0 2).mp hπ
+  obtain ⟨i, y, _⟩ := hsurj PUnit.unit
+  have he : point y ≫ π i = 𝟙 Q := by ext z
+  exact he ▸ V.downward_closed (hmem i) (point y)
 
-private noncomputable def pointElt (X : CompHaus.{u}) (x : X) :
-    X.toCondensed.obj.obj (op point) :=
-  ULift.up (point.const x)
+private lemma surjGen (X : CompHaus.{u}) :
+    Function.Surjective ((gen X).app (op Q)) := by
+  intro x
+  obtain ⟨w, hw⟩ := coverPoint _ (Presheaf.imageSieve_mem J (gen X) x)
+  exact ⟨w, by simpa using hw⟩
 
-private def pointVal (X : CompHaus.{u}) (g : X.toCondensed.obj.obj (op point)) : X :=
-  (show point ⟶ X from g.down) PUnit.unit
+private lemma injGen (X : CompHaus.{u}) :
+    Function.Injective ((gen X).app (op Q)) := by
+  intro a b hab
+  have h := coverPoint _ (Presheaf.equalizerSieve_mem J (gen X) a b hab)
+  change (P X).map (𝟙 Q).op a = (P X).map (𝟙 Q).op b at h
+  simpa using h
 
-private lemma pointVal_map {E X : CompHaus.{u}} (q : E ⟶ X)
-    (g : E.toCondensed.obj.obj (op point)) :
-    pointVal X ((compHausToCondensed.map q).hom.app (op point) g) = q (pointVal E g) := rfl
+private noncomputable def push {Y X : CompHaus.{u}} (p : Y ⟶ X) : F Y ⟶ F X :=
+  Condensed.freeAb.map (compHausToCondensed.map p)
 
-private noncomputable def detector {E : CompHaus.{u}} (l : LocallyConstant E Coeff.{u}) :
-    freePre E ⟶ ((CondensedMod.LocallyConstant.functor Coeff.{u}).obj
-      (ModuleCat.of Coeff.{u} Coeff.{u})).obj where
-  app T := ModuleCat.freeDesc (↾fun g => l.comap ((show T.unop ⟶ E from g.down).hom.hom))
-  naturality T T' f := by
-    apply ModuleCat.free_hom_ext
-    intro g
-    simp only [ConcreteCategory.comp_apply]
-    have hm : (freePre E).map f (ModuleCat.freeMk g) =
-        ModuleCat.freeMk (E.toCondensed.obj.map f g) :=
-      ModuleCat.free_map_apply (E.toCondensed.obj.map f) g
-    rw [hm]
-    let F (Q : CompHausᵒᵖ) : E.toCondensed.obj.obj Q ⟶
-        ModuleCat.of Coeff.{u} (LocallyConstant Q.unop Coeff.{u}) :=
-      ↾fun g => l.comap ((show Q.unop ⟶ E from g.down).hom.hom)
-    let D := ((CondensedMod.LocallyConstant.functor Coeff.{u}).obj
-      (ModuleCat.of Coeff.{u} Coeff.{u})).obj
-    change ModuleCat.freeDesc (F T') (ModuleCat.freeMk (E.toCondensed.obj.map f g)) =
-      D.map f (ModuleCat.freeDesc (F T) (ModuleCat.freeMk g))
-    have hnat : F T' (E.toCondensed.obj.map f g) = D.map f (F T g) := rfl
-    exact (ModuleCat.freeDesc_apply (F T') (E.toCondensed.obj.map f g)).trans
-      (hnat.trans (congrArg (fun z : D.obj T => D.map f z)
-        (ModuleCat.freeDesc_apply (F T) g).symm))
+private noncomputable abbrev coefficients (X : CompHaus.{u}) :=
+  ULift.{u + 1} (Q.{u} ⟶ X) →₀ R.{u}
 
-private lemma detectorPoint {E : CompHaus.{u}} (C : Set E) (hC : IsClopen C)
-    (a : (freePre E).obj (op point)) :
-    (show LocallyConstant point Coeff.{u} from
-      (detector ((LocallyConstant.const E (1 : Coeff.{u})).indicator hC)).app (op point) a)
-        PUnit.unit =
-      coeffMass C (Finsupp.mapDomain (pointVal E) a) := by
+private lemma push_coefficients {Y X : CompHaus.{u}} (p : Y ⟶ X)
+    (s : F X ⟶ F Y) (hs : s ≫ push p = 𝟙 (F X))
+    (x : X) (w : coefficients Y)
+    (hw : (gen Y).app (op Q) w = s.hom.app (op Q) ((gen X).app (op Q) (basis (point x)))) :
+    Finsupp.mapDomain (fun f : ULift.{u + 1} (Q.{u} ⟶ Y) => ULift.up (f.down ≫ p)) w =
+      basis (point x) := by
+  let η : P Y ⟶ P X := Functor.whiskerRight (compHausToCondensed.map p).hom (ModuleCat.free R)
+  have he := (sheafificationAdjunction J (ModuleCat.{u + 1} R)).unit.naturality η
+  have he' : (push p).hom.app (op Q) ((gen Y).app (op Q) w) =
+      (gen X).app (op Q) (η.app (op Q) w) :=
+    (ConcreteCategory.congr_hom (NatTrans.congr_app he (op Q)) w).symm
+  rw [hw] at he'
+  have hc := ConcreteCategory.congr_hom (NatTrans.congr_app (congrArg (fun t => t.hom) hs) (op Q))
+    ((gen X).app (op Q) (basis (point x)))
+  have heq : (gen X).app (op Q) (η.app (op Q) w) =
+      (gen X).app (op Q) (basis (point x)) := he'.symm.trans hc
+  exact injGen X heq
+
+private noncomputable abbrev D : CondensedAb.{u} :=
+  (CondensedMod.LocallyConstant.functor R).obj (ModuleCat.of R R)
+
+private noncomputable def testPresheaf {X : CompHaus.{u}} (a : LocallyConstant X R) :
+    P X ⟶ (D : CondensedAb.{u}).obj where
+  app W := ModuleCat.ofHom (Finsupp.linearCombination R
+    (fun f : ULift.{u + 1} (W.unop ⟶ X) => a.comap f.down.hom.hom))
+  naturality W V g := by
+    apply ModuleCat.hom_ext
+    apply Finsupp.lhom_ext'
+    intro f
+    apply LinearMap.ext
+    intro r
+    change (Finsupp.linearCombination R (fun t : ULift.{u + 1} (V.unop ⟶ X) =>
+      a.comap t.down.hom.hom)) (Finsupp.mapDomain (fun t : ULift.{u + 1} (W.unop ⟶ X) =>
+        ULift.up (g.unop ≫ t.down)) (Finsupp.single (ULift.up f.down) r)) =
+      (Finsupp.linearCombination R (fun t : ULift.{u + 1} (W.unop ⟶ X) =>
+        a.comap t.down.hom.hom) (Finsupp.single (ULift.up f.down) r)).comap g.unop.hom.hom
+    simp only [Finsupp.mapDomain_single, Finsupp.linearCombination_single]
+    rfl
+
+private noncomputable def test {X : CompHaus.{u}} (a : LocallyConstant X R) : F X ⟶ D :=
+  ((sheafificationAdjunction J _).homEquiv (P X) D).symm (testPresheaf a)
+
+private lemma test_gen {X W : CompHaus.{u}} (a : LocallyConstant X R) :
+    (gen X).app (op W) ≫ (test a).hom.app (op W) = (testPresheaf a).app (op W) := by
+  have h := ((sheafificationAdjunction J _).homEquiv (P X) D).apply_symm_apply (testPresheaf a)
+  rw [Adjunction.homEquiv_unit] at h
+  exact NatTrans.congr_app h (op W)
+
+private noncomputable def evaluated {X Y : CompHaus.{u}} (s : F X ⟶ F Y)
+    (a : LocallyConstant Y R) : LocallyConstant X R :=
+  (s ≫ test a).hom.app (op X) ((gen X).app (op X) (basis (𝟙 X)))
+
+private lemma evaluated_apply {X Y : CompHaus.{u}} (s : F X ⟶ F Y)
+    (a : LocallyConstant Y R) (x : X) (w : (P Y).obj (op Q))
+    (hw : (gen Y).app (op Q) w = s.hom.app (op Q) ((gen X).app (op Q) (basis (point x)))) :
+    evaluated s a x = (show LocallyConstant Q R from (testPresheaf a).app (op Q) w) PUnit.unit := by
+  have h1 := NatTrans.naturality_apply (s ≫ test a).hom (point x).op
+    ((gen X).app (op X) (basis (𝟙 X)))
+  have h2 := NatTrans.naturality_apply (gen X) (point x).op (basis (𝟙 X))
+  have h3 : (P X).map (point x).op (basis (𝟙 X)) = basis (point x) := by
+    change Finsupp.mapDomain (fun t : ULift.{u + 1} (X ⟶ X) =>
+      ULift.up (point x ≫ t.down)) (Finsupp.single (ULift.up (𝟙 X)) 1) =
+        Finsupp.single (ULift.up (point x)) 1
+    rw [Finsupp.mapDomain_single, Category.comp_id]
+  rw [h3] at h2
+  rw [← h2] at h1
+  change (test a).hom.app (op Q) (s.hom.app (op Q) _) =
+    (D.obj.map (point x).op) (evaluated s a) at h1
+  rw [← hw] at h1
+  exact congrArg (fun f : LocallyConstant Q R => f PUnit.unit)
+    (h1.symm.trans (ConcreteCategory.congr_hom (test_gen (W := Q) a) w))
+
+private lemma evaluated_sum {X Y : CompHaus.{u}} (s : F X ⟶ F Y)
+    (a : LocallyConstant Y R) (x : X) (w : coefficients Y)
+    (hw : (gen Y).app (op Q) w = s.hom.app (op Q) ((gen X).app (op Q) (basis (point x)))) :
+    evaluated s a x = w.sum (fun f r => r * a (f.down PUnit.unit)) := by
+  rw [evaluated_apply s a x w hw]
+  change ((Finsupp.linearCombination R
+    (fun f : ULift.{u + 1} (Q.{u} ⟶ Y) => a.comap f.down.hom.hom)) w) PUnit.unit = _
+  change (LocallyConstant.evalₗ R PUnit.unit) ((Finsupp.linearCombination R _) w) = _
+  simp [Finsupp.linearCombination_apply, Finsupp.sum, map_sum]
+  rfl
+
+private abbrev I := ULift.{u} (Σ n : ℕ, Fin n → Bool)
+private abbrev B := Ultrafilter I.{u}
+
+private abbrev X : CompHaus.{u} := CompHaus.of (B.{u} × B.{u})
+private abbrev Y : CompHaus.{u} := CompHaus.of (Ultrafilter (I.{u} × I.{u}))
+private abbrev S : Stonean.{u} := by
+  have hB : ExtremallyDisconnected B.{u} := by
+    apply CompactT2.Projective.extremallyDisconnected
+    intro A C _ _ _ _ _ _ f g hf hg hs
+    let f' : CompHaus.of B.{u} ⟶ CompHaus.of C := CompHausLike.ofHom _ ⟨f, hf⟩
+    let g' : CompHaus.of A ⟶ CompHaus.of C := CompHausLike.ofHom _ ⟨g, hg⟩
+    have : Epi g' := (CompHaus.epi_iff_surjective g').mpr hs
+    obtain ⟨l, hl⟩ := Projective.factors f' g'
+    exact ⟨l, l.hom.hom.continuous, funext fun x => ConcreteCategory.congr_hom hl x⟩
+  exact Stonean.of B.{u}
+
+private def grid (i : I.{u} × I.{u}) : X.{u} :=
+  (pure i.1, pure i.2)
+
+private lemma continuous_map {A C : Type*} (f : A → C) :
+    Continuous (Ultrafilter.map f) := by
+  refine ultrafilterBasis_is_basis.continuous_iff.mpr ?_
+  rintro _ ⟨s, rfl⟩
+  exact ultrafilter_isOpen_basic (f ⁻¹' s)
+
+private def cover : Y.{u} ⟶ X.{u} :=
+  CompHausLike.ofHom _ ⟨fun v => (v.map Prod.fst, v.map Prod.snd),
+    (continuous_map Prod.fst).prodMk (continuous_map Prod.snd)⟩
+
+private lemma cover_pure (i : I.{u} × I.{u}) :
+    cover (pure i : Y.{u}) = grid i := by
+  change ((pure i : Ultrafilter _).map Prod.fst, (pure i : Ultrafilter _).map Prod.snd) = _
+  simp [grid, Ultrafilter.map_pure]
+
+private lemma cover_fiber (v : Y.{u}) (i : I.{u} × I.{u}) (h : cover v = grid i) :
+    v = pure i := by
+  have h₁ : Prod.fst ⁻¹' {i.1} ∈ (v : Ultrafilter _) := by
+    change {i.1} ∈ (v : Ultrafilter _).map Prod.fst
+    rw [show (v : Ultrafilter _).map Prod.fst = pure i.1 from congrArg Prod.fst h]
+    simp
+  have h₂ : Prod.snd ⁻¹' {i.2} ∈ (v : Ultrafilter _) := by
+    change {i.2} ∈ (v : Ultrafilter _).map Prod.snd
+    rw [show (v : Ultrafilter _).map Prod.snd = pure i.2 from congrArg Prod.snd h]
+    simp
+  have hh : {i} ∈ (v : Ultrafilter _) := Filter.mem_of_superset (Filter.inter_mem h₁ h₂) (by
+    rintro ⟨x, y⟩ ⟨hx, hy⟩
+    exact Set.mem_singleton_iff.mpr (Prod.ext (Set.mem_singleton_iff.mp hx)
+      (Set.mem_singleton_iff.mp hy)))
+  obtain ⟨j, hj, hj'⟩ := (v : Ultrafilter _).eq_pure_of_finite_mem (Set.finite_singleton i) hh
+  simpa only [Set.mem_singleton_iff.mp hj] using hj'
+
+private lemma cover_surj : Function.Surjective (cover : Y.{u} ⟶ X.{u}) := by
+  have hd : DenseRange (grid : I.{u} × I.{u} → X.{u}) :=
+    denseRange_pure.prodMap denseRange_pure
+  have hr : DenseRange (cover : Y.{u} → X.{u}) := hd.mono (by
+    rintro x ⟨i, rfl⟩
+    exact ⟨pure i, cover_pure i⟩)
+  have hc : IsClosed (Set.range (cover : Y.{u} → X.{u})) :=
+    (isCompact_range cover.hom.hom.continuous).isClosed
+  exact Set.range_eq_univ.mp (hc.closure_eq.symm.trans hr.closure_eq)
+
+private def initial (a : ℕ → Bool) (n : ℕ) : I.{u} :=
+  ⟨⟨n, fun k => a k⟩⟩
+
+private lemma initial_inj (a : ℕ → Bool) : Function.Injective (initial.{u} a) := by
+  intro n m h
+  exact congrArg (fun z : I.{u} => z.down.1) h
+
+private def diag (a : ℕ → Bool) : Set (I.{u} × I.{u}) :=
+  Set.range (fun n => (initial a n, initial a n))
+
+private lemma diag_inter_finite {a b : ℕ → Bool} (h : a ≠ b) :
+    (diag.{u} a ∩ diag b).Finite := by
+  obtain ⟨k, hk⟩ := Function.ne_iff.mp h
+  refine ((Set.finite_le_nat k).image (fun n => (initial a n, initial a n))).subset ?_
+  rintro _ ⟨⟨n, rfl⟩, ⟨m, hm⟩⟩
+  have ht := congrArg Prod.fst hm
+  have hnm : m = n := congrArg (fun z : I.{u} => z.down.1) ht
+  subst m
+  have hh : (fun i : Fin n => b i) = (fun i : Fin n => a i) := by
+    exact eq_of_heq (Sigma.mk.inj_iff.mp (congrArg ULift.down ht)).2
+  refine ⟨n, ?_, rfl⟩
+  exact Nat.le_of_not_gt (fun hkn => hk (congrFun hh ⟨k, hkn⟩).symm)
+
+private lemma avoid (U : Set (Ultrafilter (I.{u} × I.{u}))) (hU : U.Countable) :
+    ∃ a : ℕ → Bool, ∀ v ∈ U, (∀ i, v ≠ pure i) → diag a ∉ v := by
   classical
-  let l := (LocallyConstant.const E (1 : Coeff.{u})).indicator hC
-  change (show LocallyConstant point Coeff.{u} from (detector l).app (op point) a) PUnit.unit = _
-  let ev : LocallyConstant point.{u} Coeff.{u} →ₗ[Coeff.{u}] Coeff.{u} :=
-    LocallyConstant.evalₗ Coeff.{u} PUnit.unit
-  let w : (E.toCondensed.obj.obj (op point)) →₀ Coeff.{u} := a
-  let f (g : E.toCondensed.obj.obj (op point)) : LocallyConstant point.{u} Coeff.{u} :=
-    l.comap ((show point ⟶ E from g.down).hom.hom)
-  let h (e : E) (z : Coeff.{u}) := if e ∈ C then z else 0
-  change ev (w.sum (fun g z => z • f g)) = (Finsupp.mapDomain (pointVal E) w).sum h
-  have hzero (e : E) : h e 0 = 0 := by simp [h]
-  have hadd (e : E) (z z' : Coeff.{u}) : h e (z + z') = h e z + h e z' := by
-    by_cases he : e ∈ C <;> simp [h, he]
-  have hm : (Finsupp.mapDomain (pointVal E) w).sum h =
-      w.sum (fun g z => h (pointVal E g) z) :=
-    Finsupp.sum_mapDomain_index hzero hadd
-  rw [hm]
-  calc
-    _ = w.sum (fun g z => ev (z • f g)) := map_sum ev _ _
-    _ = _ := by
-      apply Finsupp.sum_congr
-      intro e he
-      change w e * l (pointVal E e) = h (pointVal E e) (w e)
-      by_cases hmem : pointVal E e ∈ C
-      all_goals simp [h, l, LocallyConstant.indicator_apply_eq_if, hmem]
+  obtain ⟨v, hv⟩ := Set.countable_iff_exists_subset_range.mp hU
+  let good (n : ℕ) (a : ℕ → Bool) := (∀ i, v n ≠ pure i) ∧ diag a ∈ v n
+  let b (n : ℕ) : ℕ → Bool :=
+    if h : ∃ a, good n a then h.choose else fun _ => false
+  refine ⟨fun n => !(b n n), ?_⟩
+  intro w hw hn ha
+  obtain ⟨n, rfl⟩ := hv hw
+  have h : ∃ a, good n a := ⟨_, hn, ha⟩
+  have hb : good n (b n) := by simpa only [b, dif_pos h] using h.choose_spec
+  have hab : (fun n => !(b n n)) ≠ b n := by
+    intro he
+    have hc := congrFun he n
+    cases hval : b n n <;> simp [hval] at hc
+  obtain ⟨i, _, hi⟩ := (v n).eq_pure_of_finite_mem (diag_inter_finite hab)
+    (Filter.inter_mem ha hb.2)
+  exact hn i hi
 
-set_option maxHeartbeats 180000 in
-private lemma splittingData {E X : CompHaus.{u}} (q : E ⟶ X)
-    (hq : Surjective q) (h : Projective (OMA.S_mo_501048.freeCondensedAb X)) :
-    ∃ m : X → E →₀ Coeff.{u},
-      (∀ x, Finsupp.mapDomain q (m x) = Finsupp.single x 1) ∧
-      (∀ C : Set E, IsClopen C → IsLocallyConstant (fun x => coeffMass C (m x))) := by
+private noncomputable def char {Z : Type*} [TopologicalSpace Z] (A : Set Z) (hA : IsClopen A) :
+    LocallyConstant Z R.{u} :=
+  LocallyConstant.charFn R hA
+
+private lemma char_apply {Z : Type*} [TopologicalSpace Z] (A : Set Z) (hA : IsClopen A) (z : Z) :
+    char.{u} A hA z = A.indicator (fun _ => 1) z := by
+  exact congrFun (LocallyConstant.coe_charFn R hA) z
+
+private lemma no_diag (a : ℕ → Bool) (l : LocallyConstant X.{u} R.{u})
+    (hl : ∀ i j : ℕ, l (grid (initial a i, initial a j)) = if i = j then 1 else 0) : False := by
   classical
-  letI : Epi q := (CompHaus.epi_iff_surjective _).mpr hq
-  let L := compHausToCondensed ⋙ Condensed.freeAb
-  letI : Condensed.freeAb.{u}.IsLeftAdjoint := Condensed.setAbAdjunction.isLeftAdjoint
-  letI : Epi (L.map q) := by
-    change Epi (Condensed.freeAb.map (compHausToCondensed.map q))
+  let A : Set I.{u} := Set.range (initial a)
+  have hA : A.Infinite := Set.infinite_range_of_injective (initial_inj a)
+  obtain ⟨p, hp⟩ := @Filter.exists_ultrafilter_le _ (Filter.cofinite ⊓ Filter.principal A)
+    hA.cofinite_inf_principal_neBot
+  have hpA : A ∈ p := (hp.trans inf_le_right) (by simp)
+  have hpc : (p : Filter I.{u}) ≤ Filter.cofinite := hp.trans inf_le_left
+  let W := {x : X.{u} | l x = l (p, p)}
+  have hW : IsOpen W := l.isLocallyConstant.isOpen_fiber _
+  have hn : W ∈ 𝓝 (p, p) := hW.mem_nhds rfl
+  change W ∈ 𝓝 ((p, p) : B.{u} × B.{u}) at hn
+  obtain ⟨U, hU, V, hV, hUV⟩ := mem_nhds_prod_iff.mp hn
+  obtain ⟨_, ⟨C, rfl⟩, hpC, hCU⟩ := ultrafilterBasis_is_basis.mem_nhds_iff.mp hU
+  obtain ⟨_, ⟨E, rfl⟩, hpE, hEV⟩ := ultrafilterBasis_is_basis.mem_nhds_iff.mp hV
+  have hmem : (A ∩ C ∩ E) ∈ p := Filter.inter_mem (Filter.inter_mem hpA hpC) hpE
+  have hinf : (A ∩ C ∩ E).Infinite := by
+    intro hfin
+    have hcomp : (A ∩ C ∩ E)ᶜ ∈ p := hpc (by simpa using hfin)
+    exact (Ultrafilter.compl_notMem_iff.mpr hmem) hcomp
+  obtain ⟨i, hi⟩ := hinf.nonempty
+  obtain ⟨j, hj, hjne⟩ := hinf.exists_notMem_finite (Set.finite_singleton i)
+  obtain ⟨n, rfl⟩ := hi.1.1
+  obtain ⟨m, rfl⟩ := hj.1.1
+  have hm : n ≠ m := by
+    intro he
+    subst m
+    exact hjne (Set.mem_singleton _)
+  have hnn : grid (initial a n, initial a n) ∈ W :=
+    hUV ⟨hCU (Ultrafilter.mem_pure.mpr hi.1.2), hEV (Ultrafilter.mem_pure.mpr hi.2)⟩
+  have hnm : grid (initial a n, initial a m) ∈ W :=
+    hUV ⟨hCU (Ultrafilter.mem_pure.mpr hi.1.2), hEV (Ultrafilter.mem_pure.mpr hj.2)⟩
+  change l _ = l (p,p) at hnn hnm
+  rw [hl, if_pos rfl] at hnn
+  rw [hl, if_neg hm] at hnm
+  exact one_ne_zero (hnn.trans hnm.symm)
+
+private lemma grid_inj : Function.Injective (grid.{u}) := by
+  intro i j h
+  exact Prod.ext (Ultrafilter.pure_injective (congrArg Prod.fst h))
+    (Ultrafilter.pure_injective (congrArg Prod.snd h))
+
+private lemma counterexample
+    (h : ∀ S T : Stonean.{u},
+      Projective (OMA.S_mo_501048.freeCondensedAb (CompHaus.of (S × T)))) : False := by
+  classical
+  have : Projective (F X.{u}) := h S.{u} S.{u}
+  have : Epi (cover.{u}) := (CompHaus.epi_iff_surjective _).mpr cover_surj
+  have : Epi (push cover.{u}) := by
+    change Epi (Condensed.freeAb.map (compHausToCondensed.map cover.{u}))
+    let := Condensed.setAbAdjunction.isLeftAdjoint
     infer_instance
-  letI : Projective (L.obj X) := h
-  obtain ⟨s, hs⟩ := Projective.factors (𝟙 (L.obj X)) (L.map q)
-  let t := (s.hom.app (op X)) ((freeUnit X).app (op X) (ModuleCat.freeMk (ULift.up (𝟙 X))))
-  let a (x : X) := (Equiv.ofBijective _ (freePointBijective E)).symm
-    ((L.obj E).obj.map (point.const x).op t)
-  have ha (x : X) : (freeUnit E).app (op point) (a x) =
-      (L.obj E).obj.map (point.const x).op t :=
-    (Equiv.ofBijective _ (freePointBijective E)).apply_symm_apply _
-  have hax (x : X) : (freeUnit E).app (op point) (a x) =
-      s.hom.app (op point) ((freeUnit X).app (op point) (ModuleCat.freeMk (pointElt X x))) := by
-    let f := (point.const x).op
-    let g := ModuleCat.freeMk (R := Coeff.{u}) (ULift.up (𝟙 X) :
-      X.toCondensed.obj.obj (op X))
-    rw [ha]
-    calc
-      _ = s.hom.app (op point) ((L.obj X).obj.map f ((freeUnit X).app (op X) g)) :=
-        (NatTrans.naturality_apply s.hom f ((freeUnit X).app (op X) g)).symm
-      _ = s.hom.app (op point) ((freeUnit X).app (op point) ((freePre X).map f g)) :=
-        congrArg (s.hom.app (op point)) (NatTrans.naturality_apply (freeUnit X) f g).symm
-      _ = _ := by
-        have hg : (freePre X).map f g = ModuleCat.freeMk (X.toCondensed.obj.map f
-            (ULift.up (𝟙 X))) := ModuleCat.free_map_apply _ _
-        have he : X.toCondensed.obj.map f (ULift.up (𝟙 X)) = pointElt X x := by
-          apply ULift.ext
-          change point.const x ≫ 𝟙 X = point.const x
-          simp
-        rw [hg, he]
-  refine ⟨fun x => Finsupp.mapDomain (pointVal E) (a x), ?_, ?_⟩
-  · intro x
-    let q₀ := Functor.whiskerRight (compHausToCondensed.map q).hom (ModuleCat.free Coeff.{u})
-    have hn' := congrArg (fun f => f.app (op point) (a x)) (toSheafify_naturality J q₀).symm
-    change (L.map q).hom.app (op point) ((freeUnit E).app (op point) (a x)) =
-      (freeUnit X).app (op point) (q₀.app (op point) (a x)) at hn'
-    have hq₀ : q₀.app (op point) (a x) = ModuleCat.freeMk (pointElt X x) := by
-      apply (freePointBijective X).1
-      rw [← hn', hax]
-      exact congrArg (fun f : L.obj X ⟶ L.obj X =>
-        f.hom.app (op point) ((freeUnit X).app (op point)
-          (ModuleCat.freeMk (pointElt X x)))) hs
-    let f : E.toCondensed.obj.obj (op point) → X.toCondensed.obj.obj (op point) :=
-      (compHausToCondensed.map q).hom.app (op point)
-    have hcomp : (q ∘ pointVal E) = pointVal X ∘ f :=
-      funext fun p => (pointVal_map q p).symm
-    calc
-      _ = Finsupp.mapDomain (q ∘ pointVal E) (a x) :=
-        (Finsupp.mapDomain_comp (v := a x) (f := pointVal E) (g := q)).symm
-      _ = Finsupp.mapDomain (pointVal X ∘ f) (a x) := by rw [← hcomp]
-      _ = Finsupp.mapDomain (pointVal X) (Finsupp.mapDomain f (a x)) :=
-        Finsupp.mapDomain_comp (v := a x)
-      _ = Finsupp.mapDomain (pointVal X) (Finsupp.single (pointElt X x) 1) :=
-        congrArg (Finsupp.mapDomain (pointVal X)) hq₀
-      _ = _ := Finsupp.mapDomain_single
-  · intro C hC
-    let l := (LocallyConstant.const E (1 : Coeff.{u})).indicator hC
-    let D := (CondensedMod.LocallyConstant.functor Coeff.{u}).obj
-      (ModuleCat.of Coeff.{u} Coeff.{u})
-    let k := sheafifyLift J (detector l) D.property
-    let v : LocallyConstant X Coeff.{u} := k.app (op X) t
-    have he (x : X) : coeffMass C (Finsupp.mapDomain (pointVal E) (a x)) = v x := by
-      rw [← detectorPoint C hC]
-      have hh := congrArg (fun f => f.app (op point) (a x))
-        (toSheafify_sheafifyLift J (detector l) D.property)
-      change k.app (op point) ((freeUnit E).app (op point) (a x)) =
-        (detector l).app (op point) (a x) at hh
-      rw [← hh, ha]
-      have hn := NatTrans.naturality_apply k (point.const x).op t
-      exact congrArg (fun a : LocallyConstant point Coeff.{u} => a PUnit.unit) hn
-    exact (show (fun x => coeffMass C (Finsupp.mapDomain (pointVal E) (a x))) = v.toFun
-      from funext he).symm ▸ v.isLocallyConstant
-
-private lemma crowdedStonean :
-    ∃ S : Stonean.{u}, Nonempty S ∧ ∀ s : S, ¬ IsOpen ({s} : Set S) := by
-  classical
-  let A := CompHaus.of (ULift.{u} unitInterval)
-  let D := A.presentation
-  let p : D → A := CompHaus.presentation.π A
-  have hp : Continuous p := (CompHaus.presentation.π A).hom.hom.continuous
-  have hps : Surjective p := (CompHaus.epi_iff_surjective _).mp inferInstance
-  obtain ⟨K, hK, hKsurj, hKmin⟩ := exists_compact_surjective_zorn_subset hp hps
-  letI : CompactSpace K := hK
-  let q : K → A := K.domRestrict p
-  have hq : Continuous q := hp.comp continuous_subtype_val
-  have hqs : Surjective q := by
-    intro a
-    obtain ⟨d, hd, he⟩ := (show a ∈ p '' K by rw [hKsurj]; trivial)
-    exact ⟨⟨d, hd⟩, he⟩
-  obtain ⟨r, hr, hpr⟩ := CompactT2.ExtremallyDisconnected.projective hp hq hqs
-  have hret (k : K) : r (k : D) = k := by
-    by_contra hne
-    obtain ⟨G, H, hG, hH, hkG, hkH, hd⟩ := t2_separation (Ne.symm hne)
-    let f : K → K := r ∘ Subtype.val
-    let V : Set K := G ∩ f ⁻¹' H
-    have hVk : k ∈ V := ⟨hkG, hkH⟩
-    have hV : IsOpen V := hG.inter (hH.preimage (hr.comp continuous_subtype_val))
-    obtain ⟨b, hb⟩ := nonempty_compl.mpr
-      (hKmin Vᶜ (compl_ne_univ.mpr ⟨k, hVk⟩) hV.isClosed_compl)
-    obtain ⟨y, hy⟩ := hqs b
-    have hVfiber (z : K) (hz : q z = b) : z ∈ V :=
-      not_not.mp fun hzV => hb ⟨z, hzV, hz⟩
-    have hy' : q (f y) = b := (congr_fun hpr (y : D)).trans hy
-    exact Set.disjoint_left.mp hd (hVfiber (f y) hy').1 (hVfiber y hy).2
-  have hproj : CompactT2.Projective K := by
-    intro Y Z _ _ _ _ _ _ f g hf hg hgs
-    obtain ⟨w, hw, hwg⟩ :=
-      CompactT2.ExtremallyDisconnected.projective (hf.comp hr) hg hgs
-    refine ⟨w ∘ Subtype.val, hw.comp continuous_subtype_val, ?_⟩
-    funext k
-    exact (congr_fun hwg (k : D)).trans (congrArg f (hret k))
-  letI : ExtremallyDisconnected K := hproj.extremallyDisconnected
-  refine ⟨Stonean.of K, ⟨(hqs (ULift.up 0)).choose⟩, ?_⟩
-  intro k hk
-  have hne := hKmin ({k}ᶜ : Set K) (compl_ne_univ.mpr (singleton_nonempty k)) hk.isClosed_compl
-  obtain ⟨b, hb⟩ := nonempty_compl.mpr hne
-  have he : (q '' ({k}ᶜ : Set K))ᶜ = {b} := by
-    ext a
-    constructor
-    · intro ha
-      obtain ⟨y, hy⟩ := hqs a
-      obtain ⟨z, hz⟩ := hqs b
-      have hy' : y = k := not_not.mp fun h => ha ⟨y, h, hy⟩
-      have hz' : z = k := not_not.mp fun h => hb ⟨z, h, hz⟩
-      exact hy.symm.trans ((congrArg q (hy'.trans hz'.symm)).trans hz)
-    · rintro rfl
-      exact hb
-  have ho : IsOpen ({b} : Set A) :=
-    he ▸ (IsCompact.isClosed (hk.isClosed_compl.isCompact.image hq)).isOpen_compl
-  have hconn : ConnectedSpace A :=
-    (Homeomorph.ulift : A ≃ₜ unitInterval).connectedSpace_iff.mpr inferInstance
-  have hcc := (connectedSpace_iff_clopen.mp hconn).2 {b} ⟨isClosed_singleton, ho⟩
-  exact hcc.elim (singleton_nonempty b).ne_empty (singleton_ne_univ b)
-
-private lemma openCells (S : Stonean.{u}) (hS : ∀ s : S, ¬ IsOpen ({s} : Set S))
-    {V : Set S} (hV : IsClopen V) (hVne : V.Nonempty) :
-    ∃ (A : ℕ → Set S) (x : ℕ → S) (a : S), a ∈ V ∧
-      (∀ n, IsOpen (A n) ∧ x n ∈ A n ∧ A n ⊆ V) ∧
-      Pairwise (fun m n => Disjoint (A m) (A n)) ∧ MapClusterPt a Filter.atTop x := by
-  classical
-  obtain ⟨x₀, hx₀⟩ := hVne
-  let F := {W : Set S // IsClopen W ∧ x₀ ∈ W}
-  have split (W : F) : ∃ W' : F, W'.1 ⊆ W.1 ∧ (W.1 \ W'.1).Nonempty := by
-    have hn : (W.1 \ {x₀}).Nonempty := by
-      by_contra hn
-      have he : W.1 = {x₀} := by
-        apply Subset.antisymm
-        · intro y hy
-          by_contra hy'
-          exact hn ⟨y, hy, hy'⟩
-        · simpa using W.2.2
-      exact hS x₀ (he ▸ W.2.1.isOpen)
-    obtain ⟨y, hy, hy'⟩ := hn
-    obtain ⟨W', hW', hxW', hsub⟩ := compact_exists_isClopen_in_isOpen
-      (W.2.1.isOpen.sdiff (isClosed_singleton (x := y)))
-      ⟨W.2.2, fun h => hy' (mem_singleton_iff.mpr (mem_singleton_iff.mp h).symm)⟩
-    exact ⟨⟨W', hW', hxW'⟩, fun z hz => (hsub hz).1,
-      ⟨y, hy, fun hyW' => (hsub hyW').2 rfl⟩⟩
-  choose next hnext hnne using split
-  let W : ℕ → F := fun n => Nat.rec ⟨V, hV, hx₀⟩ (fun _ a => next a) n
-  have hs (n : ℕ) : (W (n + 1)).1 ⊆ (W n).1 := hnext (W n)
-  have hanti : Antitone (fun n => (W n).1) := antitone_nat_of_succ_le hs
-  let A (n : ℕ) := (W n).1 \ (W (n + 1)).1
-  have hAn (n : ℕ) : (A n).Nonempty := hnne (W n)
-  choose x hx using hAn
-  have hxV (n : ℕ) : x n ∈ V := hanti (Nat.zero_le n) (hx n).1
-  have hdisj' {m n : ℕ} (hmn : m < n) : Disjoint (A m) (A n) :=
-    Set.disjoint_left.mpr fun _ hz hz' => hz.2 (hanti hmn hz'.1)
-  have hdisj : Pairwise (fun m n => Disjoint (A m) (A n)) := by
-    intro m n hmn
-    rcases lt_or_gt_of_ne hmn with h | h
-    · exact hdisj' h
-    · exact (hdisj' h).symm
-  obtain ⟨a, ha, hcl⟩ := hV.isClosed.isCompact.exists_mapClusterPt_of_frequently
-    (Filter.Eventually.of_forall (f := (Filter.atTop : Filter ℕ)) hxV).frequently
-  exact ⟨A, x, a, ha, fun n => ⟨(W n).2.1.isOpen.sdiff (W (n + 1)).2.1.isClosed, hx n,
-    fun _ hz => hanti (Nat.zero_le n) hz.1⟩, hdisj, hcl⟩
-
-private lemma productObstruction (S : Stonean.{u})
-    (hS : ∀ s : S, ¬ IsOpen ({s} : Set S)) {E : Stonean.{u}}
-    (q : E → S × S) (hq : Continuous q) {U : Set (S × S)}
-    (hU : IsOpen U) (hne : U.Nonempty) (s : U → E) (hs : Continuous s)
-    (hqs : ∀ x, q (s x) = (x : S × S)) : False := by
-  obtain ⟨⟨v₀, w₀⟩, h₀⟩ := hne
-  obtain ⟨V₀, W₀, hV₀, hW₀, hv₀, hw₀, hrect⟩ := isOpen_prod_iff.mp hU _ _ h₀
-  obtain ⟨V, hV, hv, hsubV⟩ := compact_exists_isClopen_in_isOpen hV₀ hv₀
-  obtain ⟨W, hW, hw, hsubW⟩ := compact_exists_isClopen_in_isOpen hW₀ hw₀
-  obtain ⟨A, x, a, ha, hA, hdA, hclA⟩ := openCells S hS hV ⟨v₀, hv⟩
-  obtain ⟨B, y, b, hb, hB, hdB, hclB⟩ := openCells S hS hW ⟨w₀, hw⟩
-  let P (r : ℕ → ℕ → Prop) : Set (S × S) := ⋃ i, ⋃ j, ⋃ (_ : r i j), A i ×ˢ B j
-  have hP (r : ℕ → ℕ → Prop) : IsOpen (P r) :=
-    isOpen_iUnion fun i => isOpen_iUnion fun j => isOpen_iUnion fun _ =>
-      (hA i).1.prod (hB j).1
-  have hPU (r : ℕ → ℕ → Prop) : P r ⊆ U := by
-    intro z hz
-    simp only [P, mem_iUnion, mem_prod] at hz
-    obtain ⟨i, j, _, hi, hj⟩ := hz
-    exact hrect ⟨hsubV ((hA i).2.2 hi), hsubW ((hB j).2.2 hj)⟩
-  let ltR : ℕ → ℕ → Prop := (· < ·)
-  let gtR : ℕ → ℕ → Prop := (· > ·)
-  have hd : Disjoint (P ltR) (P gtR) := by
-    apply Set.disjoint_left.mpr
-    intro z h₁ h₂
-    simp only [P, mem_iUnion, mem_prod] at h₁ h₂
-    obtain ⟨i, j, hij, hi, hj⟩ := h₁
-    obtain ⟨i', j', hij', hi', hj'⟩ := h₂
-    have ei : i = i' := by
-      by_contra hn
-      exact Set.disjoint_left.mp (hdA hn) hi hi'
-    have ej : j = j' := by
-      by_contra hn
-      exact Set.disjoint_left.mp (hdB hn) hj hj'
-    subst i'
-    subst j'
-    exact lt_asymm hij hij'
-  have hits (O : Set (S × S)) (hO : IsOpen O) (habo : (a,b) ∈ O) :
-      (O ∩ P ltR).Nonempty ∧ (O ∩ P gtR).Nonempty := by
-    obtain ⟨C, D, hC, hD, haC, hbD, hCD⟩ := isOpen_prod_iff.mp hO _ _ habo
-    have hx := Filter.frequently_atTop'.mp (mapClusterPt_iff_frequently.mp hclA C (hC.mem_nhds haC))
-    have hy := Filter.frequently_atTop'.mp (mapClusterPt_iff_frequently.mp hclB D (hD.mem_nhds hbD))
-    obtain ⟨i, _, hi⟩ := hx 0
-    obtain ⟨j, hij, hj⟩ := hy i
-    obtain ⟨j', _, hj'⟩ := hy 0
-    obtain ⟨i', hji, hi'⟩ := hx j'
-    constructor
-    · refine ⟨(x i, y j), hCD ⟨hi, hj⟩, ?_⟩
-      simp only [P, mem_iUnion, mem_prod]
-      exact ⟨i, j, hij, (hA i).2.1, (hB j).2.1⟩
-    · refine ⟨(x i', y j'), hCD ⟨hi', hj'⟩, ?_⟩
-      simp only [P, mem_iUnion, mem_prod]
-      exact ⟨i', j', hji, (hA i').2.1, (hB j').2.1⟩
-  let z : U := ⟨(a,b), hrect ⟨hsubV ha, hsubW hb⟩⟩
-  have hcl (r : ℕ → ℕ → Prop) (hh : (a,b) ∈ closure (P r)) :
-      s z ∈ closure (q ⁻¹' P r) := by
-    have he : (Subtype.val : U → S × S) '' (Subtype.val ⁻¹' P r) = P r := by
-      ext p
+  obtain ⟨s, hs⟩ := Projective.factors (𝟙 (F X.{u})) (push cover.{u})
+  have hsec (i : I.{u} × I.{u}) : ∃ w : coefficients Y.{u},
+      (gen Y).app (op Q) w = s.hom.app (op Q) ((gen X).app (op Q) (basis (point (grid i)))) :=
+    surjGen Y.{u} _
+  choose w hw using hsec
+  let U : Set Y.{u} := ⋃ i, (fun f : ULift.{u + 1} (Q.{u} ⟶ Y.{u}) => f.down PUnit.unit) ''
+    ((w i).support : Set (ULift.{u + 1} (Q.{u} ⟶ Y.{u})))
+  have hU : U.Countable := Set.countable_iUnion fun i =>
+    (((w i).support.finite_toSet).image _).countable
+  obtain ⟨a, ha⟩ := avoid U hU
+  let c : LocallyConstant Y.{u} R.{u} :=
+    char {v | diag a ∈ v} ⟨ultrafilter_isClosed_basic _, ultrafilter_isOpen_basic _⟩
+  let A : Set X.{u} := grid '' diag a
+  let χ : X.{u} → R.{u} := A.indicator (fun _ => 1)
+  have hχ (v : Y.{u}) (hv : v ∈ U) :
+      c v = χ (cover v) := by
+    rw [show c v = (if diag a ∈ v then 1 else 0) by
+      exact char_apply ({z : Y.{u} | diag a ∈ z})
+        ⟨ultrafilter_isClosed_basic _, ultrafilter_isOpen_basic _⟩ v]
+    change (if diag a ∈ v then 1 else 0) = if cover v ∈ A then 1 else 0
+    have H : diag a ∈ v ↔ cover v ∈ A := by
       constructor
-      · rintro ⟨t, ht, rfl⟩
-        exact ht
-      · intro hp
-        exact ⟨⟨p, hPU r hp⟩, hp, rfl⟩
-    have hz : z ∈ closure ((Subtype.val : U → S × S) ⁻¹' P r) :=
-      closure_subtype.mpr (he.symm ▸ hh)
-    refine closure_mono ?_ (image_closure_subset_closure_image hs ⟨z, hz, rfl⟩)
-    rintro _ ⟨t, ht, rfl⟩
-    change q (s t) ∈ P r
-    rwa [hqs]
-  have hdis : Disjoint (q ⁻¹' P ltR) (q ⁻¹' P gtR) := hd.preimage q
-  exact Set.disjoint_left.mp (ExtremallyDisconnected.disjoint_closure_of_disjoint_isOpen hdis
-    ((hP ltR).preimage hq) ((hP gtR).preimage hq))
-    (hcl ltR (mem_closure_iff.mpr fun O ho hzo => (hits O ho hzo).1))
-    (hcl gtR (mem_closure_iff.mpr fun O ho hzo => (hits O ho hzo).2))
+      · intro hd
+        obtain ⟨j, rfl⟩ : ∃ j, v = pure j := by
+          by_contra hn
+          exact ha v hv (fun j hj => hn ⟨j, hj⟩) hd
+        exact ⟨j, Ultrafilter.mem_pure.mp hd, (cover_pure j).symm⟩
+      · rintro ⟨j, hj, hEq⟩
+        rw [cover_fiber v j hEq.symm]
+        exact Ultrafilter.mem_pure.mpr hj
+    simp only [H]
+  have hval (i : I.{u} × I.{u}) : evaluated s c (grid i) = χ (grid i) := by
+    rw [evaluated_sum s c (grid i) (w i) (hw i)]
+    let g (f : ULift.{u + 1} (Q.{u} ⟶ Y.{u})) :
+        ULift.{u + 1} (Q.{u} ⟶ X.{u}) := ULift.up (f.down ≫ cover)
+    let weight (f : ULift.{u + 1} (Q.{u} ⟶ X.{u})) (r : R.{u}) :=
+      r * χ (f.down PUnit.unit)
+    calc
+      _ = (w i).sum (fun f r => weight (g f) r) := by
+        apply Finset.sum_congr rfl
+        intro f hf
+        exact congrArg (fun z => w i f * z)
+          (hχ _ (Set.mem_iUnion.mpr ⟨i, f, hf, rfl⟩))
+      _ = (Finsupp.mapDomain g (w i)).sum weight := by
+        rw [Finsupp.sum_mapDomain_index (fun _ => zero_mul _) (fun _ _ _ => add_mul _ _ _)]
+      _ = χ (grid i) := by
+        rw [show Finsupp.mapDomain g (w i) = basis (point (grid i)) from
+          push_coefficients cover s hs (grid i) (w i) (hw i)]
+        change (Finsupp.single (ULift.up (point (grid i))) 1).sum weight = _
+        rw [Finsupp.sum_single_index (zero_mul _)]
+        exact one_mul _
+  refine no_diag a (evaluated s c) fun i j => ?_
+  rw [hval]
+  change (if grid (initial a i, initial a j) ∈ A then 1 else 0) =
+    if i = j then 1 else 0
+  have H : grid (initial a i, initial a j) ∈ A ↔ i = j := by
+    constructor
+    · rintro ⟨_, ⟨n, rfl⟩, hn⟩
+      have hh := grid_inj hn
+      exact ((initial_inj a) (congrArg Prod.fst hh)).symm.trans
+        ((initial_inj a) (congrArg Prod.snd hh))
+    · rintro rfl
+      exact ⟨_, ⟨i, rfl⟩, rfl⟩
+  simp only [H]
 
 end OMA.Mo501048
 
-open OMA.Mo501048 in
-theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_501048.main) := by
-  intro h
-  obtain ⟨S, hne, hS⟩ := crowdedStonean
-  letI : Nonempty S := hne
-  let X := CompHaus.of (S × S)
-  let q := CompHaus.presentation.π X
-  have hq : Surjective q := (CompHaus.epi_iff_surjective q).mp inferInstance
-  obtain ⟨m, hm, hc⟩ := splittingData q hq (h S S)
-  let D := X.presentation
-  obtain ⟨U, hU, hUne, s, hs, hqs⟩ := @localLift D (S × S)
-    D.toTop.str D.is_hausdorff D.is_compact D.prop inferInstance inferInstance inferInstance
-    ⟨(hne.some, hne.some)⟩ q q.hom.hom.continuous m hm hc
-  exact productObstruction S hS (E := D) q q.hom.hom.continuous hU hUne s hs hqs
-
+theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_501048.main) :=
+  OMA.Mo501048.counterexample

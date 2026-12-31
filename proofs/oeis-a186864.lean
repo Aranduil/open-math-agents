@@ -12,40 +12,41 @@ all boundary boards, then reuse the third difference in the series proof.
 -/
 
 -- Source: https://github.com/lefttosolve2/open-math-agents/blob/58afff8e7c1a4b34aecef17aefbbfba5ddf060a5/proofs/oeis-a186864.lean
-namespace OMA.S_oeis_a186864
+open OMA.S_oeis_a186864 Finset
+namespace Tour
 
-def hi (u : Fin 5 → ℤ) := max (max (max (max (u 0) (u 1)) (u 2)) (u 3)) (u 4)
-def lo (u : Fin 5 → ℤ) := min (min (min (min (u 0) (u 1)) (u 2)) (u 3)) (u 4)
-def width (f : Fin 8 → ℤ) (w : Word) := hi (coordinate f w) - lo (coordinate f w)
+def mm (r : ℤ → ℤ → ℤ) (u : Fin 5 → ℤ) :=
+  r (r (r (r (u 0) (u 1)) (u 2)) (u 3)) (u 4)
+def wd (f : Fin 8 → ℤ) (w : Word) := mm max (coordinate f w) - mm min (coordinate f w)
 
-lemma room (n : ℕ) (f : Fin 8 → ℤ) (w : Word) :
-    (offsets (coordinate f w) n).card = ((n : ℤ) - width f w).toNat := by
+lemma fit (n : ℕ) (f : Fin 8 → ℤ) (w : Word) :
+    (offsets (coordinate f w) n).card = ((n : ℤ) - wd f w).toNat := by
   generalize hu : coordinate f w = u
   have h : u 0 = 0 := by rw [← hu]; rfl
-  have e : offsets u n = Finset.Ico (-lo u) ((n : ℤ) - hi u) := by
+  have e : offsets u n = Ico (-mm min u) ((n : ℤ) - mm max u) := by
     ext z
-    simp [offsets, lo, hi, Fin.forall_fin_succ]
+    simp [offsets, mm, Fin.forall_fin_succ]
     omega
-  rw [e, Int.card_Ico, width, hu]
+  rw [e, Int.card_Ico, wd, hu]
   congr 1
   ring
 
-lemma bound (f : Fin 8 → ℤ) (h : ∀ i, -1 ≤ f i ∧ f i ≤ 1) (w : Word) :
-    width f w ≤ 4 := by
+lemma b4 (f : Fin 8 → ℤ) (h : ∀ i, -1 ≤ f i ∧ f i ≤ 1) (w : Word) :
+    wd f w ≤ 4 := by
   have := h (w 0); have := h (w 1); have := h (w 2); have := h (w 3)
-  simp [width, hi, lo, coordinate]
+  simp [wd, mm, coordinate]
   omega
 
 def t (n : ℕ) (w : Word) : ℤ :=
-  (((n : ℤ) - width dx w).toNat : ℤ) * (((n : ℤ) - width dy w).toNat : ℤ)
+  (((n : ℤ) - wd dx w).toNat : ℤ) * (((n : ℤ) - wd dy w).toNat : ℤ)
 
-lemma count (n : ℕ) : (a n : ℤ) = ∑ w ∈ shapes, t n w := by
+lemma cnt (n : ℕ) : (a n : ℤ) = ∑ w ∈ shapes, t n w := by
   unfold a
   push_cast
-  refine Finset.sum_congr rfl fun w _ => ?_
-  rw [room, room, t]
+  refine sum_congr rfl λ w _ ↦ ?_
+  rw [fit, fit, t]
 
-def words : (Fin 8 × Fin 8 × Fin 8 × Fin 8) ≃ Word where
+def ws : (Fin 8 × Fin 8 × Fin 8 × Fin 8) ≃ Word where
   toFun p := ![p.1, p.2.1, p.2.2.1, p.2.2.2]
   invFun w := (w 0, w 1, w 2, w 3)
   left_inv _ := rfl
@@ -53,31 +54,31 @@ def words : (Fin 8 × Fin 8 × Fin 8 × Fin 8) ≃ Word where
 
 -- Accumulate all seven statistics over the 4096 words.
 set_option maxHeartbeats 4000000 in
-lemma totals : (∑ w ∈ shapes, ((1 : ℤ), width dx w + width dy w,
-    width dx w * width dy w, t 0 w, t 1 w, t 2 w, t 3 w)) =
+lemma agg : (∑ w ∈ shapes, ((1 : ℤ), wd dx w + wd dy w,
+    wd dx w * wd dy w, t 0 w, t 1 w, t 2 w, t 3 w)) =
     (2336, 10456, 11160, 0, 0, 0, 1208) := by
-  rw [shapes, Finset.sum_filter, ← Equiv.sum_comp words]
+  rw [shapes, sum_filter, ← Equiv.sum_comp ws]
   simp only [Fintype.sum_prod_type]
   decide +kernel
 
-end OMA.S_oeis_a186864
+end Tour
 
-open OMA.S_oeis_a186864 PowerSeries
+open Tour PowerSeries
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a186864.main := by
-  have h := totals
-  simp only [← prod_mk_sum, Prod.mk.injEq, ← count] at h
+  have h := agg
+  simp only [← prod_mk_sum, Prod.mk.injEq, ← cnt] at h
   obtain ⟨b, c, d, h0, h1, h2, h3⟩ := h
   have p (n : ℕ) (hn : 4 ≤ n) :
       (a n : ℤ) = 2336*(n:ℤ)^2 - 10456*n + 11160 := by
-    have e (w : Word) : t n w = (n:ℤ)^2 * 1 - n * (width dx w + width dy w) +
-        width dx w * width dy w := by
-      have := bound dx (by decide) w
-      have := bound dy (by decide) w
+    have e (w : Word) : t n w = (n:ℤ)^2 * 1 - n * (wd dx w + wd dy w) +
+        wd dx w * wd dy w := by
+      have := b4 dx (by decide) w
+      have := b4 dy (by decide) w
       rw [t, Int.toNat_of_nonneg (by omega), Int.toNat_of_nonneg (by omega)]
       ring
-    simp only [count, e, Finset.sum_add_distrib, Finset.sum_sub_distrib,
-      ← Finset.mul_sum, b, c, d]
+    simp only [cnt, e, sum_add_distrib, sum_sub_distrib,
+      ← mul_sum, b, c, d]
     ring
   have r (n : ℕ) (hn : 6 < n) :
       (a n : ℤ) = 3*a (n-1) - 3*a (n-2) + a (n-3) := by
@@ -87,10 +88,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a186864.main := by
   ring_nf
   nth_rw 1 [← pow_one (X : ℤ⟦X⟧)]
   ext n
-  simp only [← map_ofNat C, gf, map_sub, map_add, map_neg, coeff_mul_C, coeff_C_mul,
-    coeff_X, coeff_X_pow, coeff_mul_X_pow',coeff_mk]
+  simp only [← map_ofNat C, gf, map_sub, map_add, coeff_mul_C,
+    coeff_X_pow, coeff_mul_X_pow',coeff_mk]
   by_cases hn : 6 < n
   · simp (disch := omega) only [if_pos,if_neg]
     linarith [r n hn]
-  · generalize OMA.S_oeis_a186864.a = f at h0 h1 h2 h3 p ⊢
+  · generalize a = f at *
     interval_cases n <;> simp (disch := omega) only [h0,h1,h2,h3,p] <;> norm_num <;> omega

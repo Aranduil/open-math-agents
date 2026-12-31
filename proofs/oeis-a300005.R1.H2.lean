@@ -4,7 +4,6 @@ import OMAReductions.R_oeis_a300005_R1
 -- The body below is the ACCEPTED root proof proofs/oeis-a300005.lean vendored verbatim, with only its
 -- final theorem renamed (OMA.solution -> oma_root_main_oeis_a300005); all credit for that proof goes to its author.
 -- The step is derived from the root proof's own lemmas in the tail after it.
--- Assembled by @poyih (Claude Code, claude-opus-5-5).
 import Mathlib
 
 /-!
@@ -39,14 +38,9 @@ lemma good_iff (m : ℕ) : Good m ↔ ∀ j : ℕ, 3 ≤ j → ¬ Nat.fib j ∣ 
     have hpos : 0 < Nat.fib (k + 1) := Nat.fib_pos.mpr (by omega)
     obtain ⟨c, hc⟩ := hd
     have hc' : m + Nat.fib (k + 1) = Nat.fib (k + 2 + 1) * c := hc
-    have hc1 : 1 ≤ c := by
-      rcases Nat.eq_zero_or_pos c with h0 | h0
-      · subst h0; omega
-      · exact h0
+    have hc1 : 1 ≤ c := by grind
     obtain ⟨c', rfl⟩ : ∃ c', c = c' + 1 := ⟨c - 1, by omega⟩
-    have : m = Nat.fib (k + 2) + Nat.fib (k + 2 + 1) * c' := by
-      rw [Nat.mul_succ] at hc'
-      omega
+    have : m = Nat.fib (k + 2) + Nat.fib (k + 2 + 1) * c' := by grind
     rw [this, Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt hlt]
   · intro h k hk hm
     apply h (k + 1) (by omega)
@@ -77,11 +71,10 @@ lemma gap_to_index (m g : ℕ) (hg : 0 < g) (h1 : Good m) (h2 : Good (m + g))
   unfold b
   rw [Nat.nth_count h1, ← hc g hg le_rfl, Nat.nth_count h2]
 
-lemma fib_step (d c : ℕ) (hd : 3 ≤ d) (hc : 1 ≤ c) :
+lemma fib_step (d c : ℕ) (hc : 1 ≤ c) (hd : 3 ≤ d := by omega) :
     fib (d * (c + 1) - 2) = fib (d * c - 3) * fib d + fib (d * c - 2) * fib (d + 1) := by
   have h3 : 3 ≤ d * c := le_trans hd (Nat.le_mul_of_pos_right d hc)
-  have e : d * (c + 1) - 2 = (d * c - 3) + d + 1 := by
-    rw [Nat.mul_succ]; omega
+  have e : d * (c + 1) - 2 = (d * c - 3) + d + 1 := by grind
   have e2 : d * c - 2 = d * c - 3 + 1 := by omega
   rw [e, Nat.fib_add, e2]
 
@@ -130,14 +123,12 @@ lemma odd_res_int (d : ℕ) (hd : Odd d) (hd3 : 3 ≤ d) : ∀ c : ℕ, 1 ≤ c 
     left
     rw [Nat.mul_one, hA]
   | succ c hc ih =>
-    have hs := fib_step (2 * k + 3) c (by omega) hc
+    have hs := fib_step (2 * k + 3) c hc
     have hstep : (fib ((2 * k + 3) * (c + 1) - 2) : ℤ) ≡ (fib ((2 * k + 3) * c - 2) : ℤ) * B [ZMOD D] := by
       rw [Int.modEq_iff_dvd]
       refine ⟨-((fib ((2 * k + 3) * c - 3) : ℤ) + fib ((2 * k + 3) * c - 2)), ?_⟩
       have hs' : (fib ((2 * k + 3) * (c + 1) - 2) : ℤ) =
-          (fib ((2 * k + 3) * c - 3) : ℤ) * D + (fib ((2 * k + 3) * c - 2) : ℤ) * (B + D) := by
-        simp only [hBdef, hDdef]
-        rw [hs, eD1]; push_cast; ring
+          (fib ((2 * k + 3) * c - 3) : ℤ) * D + (fib ((2 * k + 3) * c - 2) : ℤ) * (B + D) := by grind
       rw [hs']; ring
     rw [hA] at ih ⊢
     rcases ih with h | h | h | h
@@ -154,14 +145,13 @@ lemma odd_res_int (d : ℕ) (hd : Odd d) (hd3 : 3 ≤ d) : ∀ c : ℕ, 1 ≤ c 
       have := hBA.neg
       simpa using this
 
-
-lemma no_dvd_between (a u v : ℕ) (h1 : a ∣ u) (h2 : a ∣ v) (h3 : u < v) (h4 : v < u + a) : False := by
+lemma no_dvd_between (a u v : ℕ) (h1 : a ∣ u) (h2 : a ∣ v) (h3 : u < v := by omega) (h4 : v < u + a := by omega) : False := by
   have h5 : a ∣ v - u := Nat.dvd_sub h2 h1
   have h6 := Nat.le_of_dvd (by omega) h5
   omega
 
-lemma odd_res_nat (d c e : ℕ) (hd : Odd d) (hd3 : 3 ≤ d) (hc : 1 ≤ c)
-    (h : fib d ∣ e + fib (d * c - 2)) :
+lemma odd_res_nat (d c e : ℕ) (hd : Odd d) (hc : 1 ≤ c)
+    (h : fib d ∣ e + fib (d * c - 2)) (hd3 : 3 ≤ d := by omega) :
     fib d ∣ e + fib (d - 2) ∨ fib d ∣ e + 1 ∨ fib d ∣ e + fib (d - 1) ∨ fib d ∣ e + (fib d - 1) := by
   have hz : (fib d : ℤ) ∣ (e : ℤ) + fib (d * c - 2) := by exact_mod_cast h
   have eD : fib d = fib (d - 2) + fib (d - 1) := by
@@ -190,8 +180,7 @@ lemma odd_res_nat (d c e : ℕ) (hd : Odd d) (hd3 : 3 ≤ d) (hc : 1 ≤ c)
       have h2 := (Int.modEq_iff_dvd.mp h1)
       have := dvd_add (dvd_add hz h2) (dvd_refl (fib d : ℤ))
       have e3 : (e : ℤ) + fib (d * c - 2) + (-(fib (d - 2) : ℤ) - fib (d * c - 2)) + (fib d : ℤ)
-          = (e : ℤ) + fib (d - 1) := by
-        rw [eD]; push_cast; ring
+          = (e : ℤ) + fib (d - 1) := by grind
       rwa [e3] at this
     exact_mod_cast this
   · right; right; right
@@ -199,8 +188,7 @@ lemma odd_res_nat (d c e : ℕ) (hd : Odd d) (hd3 : 3 ≤ d) (hc : 1 ≤ c)
       have h2 := (Int.modEq_iff_dvd.mp h1)
       have := dvd_add (dvd_add hz h2) (dvd_refl (fib d : ℤ))
       have e3 : (e : ℤ) + fib (d * c - 2) + (-1 - (fib (d * c - 2) : ℤ)) + (fib d : ℤ)
-          = (e : ℤ) + ((fib d - 1 : ℕ) : ℤ) := by
-        rw [Nat.cast_sub hpos]; push_cast; ring
+          = (e : ℤ) + ((fib d - 1 : ℕ) : ℤ) := by grind
       rwa [e3] at this
     exact_mod_cast this
 
@@ -210,7 +198,7 @@ lemma res3 (c e : ℕ) (hc : 1 ≤ c) (h : 2 ∣ e + fib (3 * c - 2)) : 2 ∣ e 
     induction c, hc using Nat.le_induction with
     | base => decide
     | succ c hc ih =>
-      have hs := fib_step 3 c (by omega) hc
+      have hs := fib_step 3 c hc
       have f3 : fib 3 = 2 := by norm_num
       have f4 : fib 4 = 3 := by norm_num
       rw [hs, f3, f4]
@@ -224,7 +212,7 @@ lemma res8 (c e : ℕ) (hc : 1 ≤ c) (h : 7 ∣ e + fib (8 * c - 2)) : 7 ∣ e 
     induction c, hc using Nat.le_induction with
     | base => left; norm_num
     | succ c hc ih =>
-      have hs := fib_step 8 c (by omega) hc
+      have hs := fib_step 8 c hc
       have f8 : fib 8 = 21 := by norm_num
       have f9 : fib 9 = 34 := by norm_num
       rw [hs, f8, f9]
@@ -238,7 +226,7 @@ lemma res10 (c e : ℕ) (hc : 1 ≤ c) (h : 11 ∣ e + fib (10 * c - 2)) : 11 �
     induction c, hc using Nat.le_induction with
     | base => norm_num
     | succ c hc ih =>
-      have hs := fib_step 10 c (by omega) hc
+      have hs := fib_step 10 c hc
       have f8 : fib 10 = 55 := by norm_num
       have f9 : fib 11 = 89 := by norm_num
       rw [hs, f8, f9]
@@ -256,30 +244,19 @@ def Safe (e : ℕ) : Prop :=
   (∀ r ∈ R 25, ¬ 3001 ∣ e + r) ∧ (∀ r ∈ R 7, ¬ 13 ∣ e + r) ∧ (∀ r ∈ R 11, ¬ 89 ∣ e + r) ∧
   (∀ r ∈ R 13, ¬ 233 ∣ e + r)
 
-lemma odd_rule (d q e j : ℕ) (hd : Odd d) (hd3 : 3 ≤ d) (hq : q ∣ fib d) (hj : d ∣ j) (hj0 : 0 < j)
-    (hs : ∀ r ∈ R d, ¬ q ∣ e + r) : ¬ fib j ∣ e + fib (j - 2) := by
+lemma odd_rule (d q e j : ℕ) (hj : d ∣ j)
+    (hs : ∀ r ∈ R d, ¬ q ∣ e + r) (hd : Odd d := by decide) (hd3 : 3 ≤ d := by norm_num) (hq : q ∣ fib d := by norm_num) (hj0 : 0 < j := by omega) : ¬ fib j ∣ e + fib (j - 2) := by
   intro h
   obtain ⟨c, rfl⟩ := hj
-  have hc : 1 ≤ c := by
-    rcases Nat.eq_zero_or_pos c with h0 | h0
-    · subst h0; simp at hj0
-    · exact h0
+  have hc : 1 ≤ c := by grind
   have h1 : fib d ∣ e + fib (d * c - 2) := (Nat.fib_dvd d (d * c) (dvd_mul_right d c)).trans h
-  rcases odd_res_nat d c e hd hd3 hc h1 with h2 | h2 | h2 | h2
-  · exact hs _ (by simp [R]) (hq.trans h2)
-  · exact hs _ (by simp [R]) (hq.trans h2)
-  · exact hs _ (by simp [R]) (hq.trans h2)
-  · exact hs _ (by simp [R]) (hq.trans h2)
+  rcases odd_res_nat d c e hd hc h1 hd3 with h2 | h2 | h2 | h2 <;> exact hs _ (by simp [R]) (hq.trans h2)
 
 lemma safe_handled (e : ℕ) (hs : Safe e) (j : ℕ) (hj : 3 ≤ j)
     (hh : 3 ∣ j ∨ j = 4 ∨ j = 5 ∨ 8 ∣ j ∨ 10 ∣ j ∨ 25 ∣ j ∨ 7 ∣ j ∨ 11 ∣ j ∨ 13 ∣ j) :
     ¬ fib j ∣ e + fib (j - 2) := by
   obtain ⟨s2, s3, s5, s7, s11, s25, sF7, sF11, sF13⟩ := hs
-  have cpos : ∀ d c : ℕ, 3 ≤ d * c → 1 ≤ c := by
-    intro d c h
-    rcases Nat.eq_zero_or_pos c with h0 | h0
-    · subst h0; simp at h
-    · exact h0
+  have cpos : ∀ d c : ℕ, 3 ≤ d * c → 1 ≤ c := by grind
   rcases hh with h | h | h | h | h | h | h | h | h
   · intro hd
     obtain ⟨c, rfl⟩ := h
@@ -319,10 +296,10 @@ lemma safe_handled (e : ℕ) (hs : Safe e) (j : ℕ) (hj : 3 ≤ j)
       rw [f10] at this
       exact (show (11 : ℕ) ∣ 55 by norm_num).trans this
     exact s11 10 (by simp) (res10 c e (cpos 10 c hj) h1)
-  · exact odd_rule 25 3001 e j (by decide) (by norm_num) (by norm_num) h (by omega) s25
-  · exact odd_rule 7 13 e j (by decide) (by norm_num) (by norm_num) h (by omega) sF7
-  · exact odd_rule 11 89 e j (by decide) (by norm_num) (by norm_num) h (by omega) sF11
-  · exact odd_rule 13 233 e j (by decide) (by norm_num) (by norm_num) h (by omega) sF13
+  · exact odd_rule 25 3001 e j h s25
+  · exact odd_rule 7 13 e j h sF7
+  · exact odd_rule 11 89 e j h sF11
+  · exact odd_rule 13 233 e j h sF13
 
 /-- a killing index protects both endpoints against all its multiples -/
 lemma kill_handled (l n i x j : ℕ) (hodd : Odd l) (hl : 5 ≤ l) (hi : 1 ≤ i) (hin : i < n)
@@ -330,10 +307,7 @@ lemma kill_handled (l n i x j : ℕ) (hodd : Odd l) (hl : 5 ≤ l) (hi : 1 ≤ i
     (hj : l ∣ j) (hj0 : 0 < j) :
     ¬ fib j ∣ x + fib (j - 2) ∧ ¬ fib j ∣ x + 2 * n + fib (j - 2) := by
   obtain ⟨c, rfl⟩ := hj
-  have hc : 1 ≤ c := by
-    rcases Nat.eq_zero_or_pos c with h0 | h0
-    · subst h0; simp at hj0
-    · exact h0
+  have hc : 1 ≤ c := by grind
   have e1 : fib l = fib (l - 2) + fib (l - 1) := by
     have := @Nat.fib_add_two (l - 2)
     have a1 : l - 2 + 2 = l := by omega
@@ -348,17 +322,17 @@ lemma kill_handled (l n i x j : ℕ) (hodd : Odd l) (hl : 5 ≤ l) (hi : 1 ≤ i
   have hdl := Nat.fib_dvd l (l * c) (dvd_mul_right l c)
   constructor
   · intro h
-    rcases odd_res_nat l c x hodd (by omega) hc (hdl.trans h) with h2 | h2 | h2 | h2
-    · exact no_dvd_between _ _ _ h2 hx (by omega) (by omega)
-    · exact no_dvd_between _ _ _ h2 hx (by omega) (by omega)
-    · exact no_dvd_between _ _ _ hx h2 (by omega) (by omega)
-    · exact no_dvd_between _ _ _ hx h2 (by omega) (by omega)
+    rcases odd_res_nat l c x hodd hc (hdl.trans h) with h2 | h2 | h2 | h2
+    · exact no_dvd_between _ _ _ h2 hx
+    · exact no_dvd_between _ _ _ h2 hx
+    · exact no_dvd_between _ _ _ hx h2
+    · exact no_dvd_between _ _ _ hx h2
   · intro h
-    rcases odd_res_nat l c (x + 2 * n) hodd (by omega) hc (hdl.trans h) with h2 | h2 | h2 | h2
-    · exact no_dvd_between _ _ _ hx h2 (by omega) (by omega)
-    · exact no_dvd_between _ _ _ h2 hx (by omega) (by omega)
-    · exact no_dvd_between _ _ _ hx h2 (by omega) (by omega)
-    · exact no_dvd_between _ _ _ hx h2 (by omega) (by omega)
+    rcases odd_res_nat l c (x + 2 * n) hodd hc (hdl.trans h) with h2 | h2 | h2 | h2
+    · exact no_dvd_between _ _ _ hx h2
+    · exact no_dvd_between _ _ _ h2 hx
+    · exact no_dvd_between _ _ _ hx h2
+    · exact no_dvd_between _ _ _ hx h2
 
 lemma classify (j : ℕ) (hj : 3 ≤ j) (h3 : ¬ 3 ∣ j) (h4 : j ≠ 4) (h5 : j ≠ 5) (h8 : ¬ 8 ∣ j)
     (h10 : ¬ 10 ∣ j) (h25 : ¬ 25 ∣ j) : ∃ p, p.Prime ∧ 7 ≤ p ∧ p ∣ j := by
@@ -370,9 +344,7 @@ lemma classify (j : ℕ) (hj : 3 ≤ j) (h3 : ¬ 3 ∣ j) (h4 : j ≠ 4) (h5 : j
     intro p
     by_cases hp : p.Prime
     · by_cases hpj : p ∣ j
-      · have hp7 : p < 7 := by
-          by_contra h7
-          exact hcon p hp (by omega) hpj
+      · have hp7 : p < 7 := by grind
         have hp2 := hp.two_le
         interval_cases p
         · have a1 : ¬ 3 ≤ j.factorization 2 := by
@@ -391,7 +363,7 @@ lemma classify (j : ℕ) (hj : 3 ≤ j) (h3 : ¬ 3 ∣ j) (h4 : j ≠ 4) (h5 : j
             rw [← Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_five (by norm_num)]
             norm_num
           omega
-        · exact absurd hp (by decide)
+        · grind
       · rw [Nat.factorization_eq_zero_of_not_dvd hpj]; exact Nat.zero_le _
     · rw [Nat.factorization_eq_zero_of_not_prime j hp]; exact Nat.zero_le _
   have hle : j ≤ 20 := Nat.le_of_dvd (by norm_num) hdv
@@ -419,10 +391,8 @@ lemma bad_card (q c : ℕ) : ∀ R : List ℕ,
       simp only [Finset.mem_filter, Finset.mem_range, List.mem_cons, Finset.mem_union] at hρ ⊢
       obtain ⟨hlt, r', hr', hd⟩ := hρ
       rcases hr' with rfl | hr'
-      · rcases hd with hd | hd
-        · left; left; exact ⟨hlt, hd⟩
-        · left; right; exact ⟨hlt, by rwa [Nat.add_assoc] at hd⟩
-      · right; exact ⟨hlt, r', hr', hd⟩
+      · grind
+      · grind
     calc _ ≤ _ := Finset.card_le_card hsub
       _ ≤ (((Finset.range q).filter (fun ρ => q ∣ ρ + r)) ∪
         ((Finset.range q).filter (fun ρ => q ∣ ρ + (c + r)))).card +
@@ -437,7 +407,7 @@ lemma bad_card (q c : ℕ) : ∀ R : List ℕ,
       _ = 2 * (r :: R).length := by simp [List.length_cons]; ring
 
 /-- pigeonhole choice of a residue avoiding finitely many classes for both endpoints -/
-lemma pick (q c : ℕ) (R : List ℕ) (h : 2 * R.length < q) :
+lemma pick (q c : ℕ) (R : List ℕ) (h : 2 * R.length < q := by simp) :
     ∃ ρ, ∀ r ∈ R, ¬ q ∣ ρ + r ∧ ¬ q ∣ ρ + c + r := by
   have hc := bad_card q c R
   have hlt : ((Finset.range q).filter (fun ρ => ∃ r ∈ R, q ∣ ρ + r ∨ q ∣ ρ + c + r)).card
@@ -447,8 +417,8 @@ lemma pick (q c : ℕ) (R : List ℕ) (h : 2 * R.length < q) :
   simp only [Finset.mem_filter, not_and, not_exists] at hn
   have := hn hρ r
   constructor
-  · intro hd; exact this hr (Or.inl hd)
-  · intro hd; exact this hr (Or.inr hd)
+  · grind
+  · grind
 
 /-- Chinese remainder theorem for a list of pairwise coprime moduli -/
 lemma crt_list : ∀ (L : List (ℕ × ℕ)), L.Pairwise (fun p q => Nat.Coprime p.1 q.1) →
@@ -516,8 +486,8 @@ lemma count_le (M F c Y : ℕ) (hF : 0 < F) :
     · intro t1 ht1 t2 ht2 hdiv
       rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_range] at ht1 ht2
       rcases le_total t1 t2 with hle | hle
-      · exact key t1 t2 hle ht1.2 ht2.2 hdiv
-      · exact (key t2 t1 hle ht2.2 ht1.2 hdiv.symm).symm
+      · grind
+      · grind
   rwa [Finset.card_range] at hcard
 
 lemma fib_ratio (j : ℕ) (hj : 2 ≤ j) : 3 * fib (j + 1) ≤ 2 * fib (j + 2) := by
@@ -555,7 +525,6 @@ lemma two_pow_le_fib (k : ℕ) : 2 ^ k ≤ fib (2 * k + 1) := by
     have e2 : fib (2 * k + 1) ≤ fib (2 * k + 2) := Nat.fib_le_fib_succ
     rw [e1, pow_succ]; omega
 
-
 lemma size_bound (a j e : ℕ) (hj : 3 ≤ j) (h : fib j ∣ e + fib (j - 2)) (he : e < 2 ^ (2 * a + 6)) :
     j ≤ 4 * a + 13 := by
   by_contra hcon
@@ -572,9 +541,7 @@ lemma size_bound (a j e : ℕ) (hj : 3 ≤ j) (h : fib j ∣ e + fib (j - 2)) (h
       rcases Nat.eq_zero_or_pos (j - 2) with h0 | h0
       · right; exact h0
       · left; exact Nat.fib_pos.mpr h0
-    rcases this with h0 | h0
-    · omega
-    · omega
+    rcases this with h0 | h0 <;> omega
   have h4 := Nat.le_of_dvd hpos h
   omega
 
@@ -607,11 +574,7 @@ lemma exists_good_t (n M x0 : ℕ) (U : ℕ → Prop) (hx0 : x0 < M)
       have hgF : g ∣ fib j := Nat.gcd_dvd_right M (fib j)
       have c1 := count_le M (fib j) (x0 + fib (j - 2)) Y hFpos
       have c2 := count_le M (fib j) (x0 + 2 * n + fib (j - 2)) Y hFpos
-      have c3 : (A1 j ∪ A2 j).card ≤ 2 * (Y / (fib j / g) + 1) := by
-        have := Finset.card_union_le (A1 j) (A2 j)
-        have h1 : (A1 j).card ≤ Y / (fib j / g) + 1 := c1
-        have h2 : (A2 j).card ≤ Y / (fib j / g) + 1 := c2
-        omega
+      have c3 : (A1 j ∪ A2 j).card ≤ 2 * (Y / (fib j / g) + 1) := by grind
       have c4 : (((A1 j ∪ A2 j).card : ℕ) : ℚ) ≤ 2 * (((Y / (fib j / g) : ℕ) : ℚ) + 1) := by
         exact_mod_cast c3
       have c5 : (((Y / (fib j / g) : ℕ)) : ℚ) ≤ (Y : ℚ) / ((fib j / g : ℕ) : ℚ) := Nat.cast_div_le
@@ -659,14 +622,11 @@ lemma exists_good_t (n M x0 : ℕ) (U : ℕ → Prop) (hx0 : x0 < M)
     rw [Finset.card_range]
     have h1 : (B.card : ℚ) ≤ 30 * Y * (3 / 1597) + 2 * J := hBcard.trans hsum
     have h2 : a + 1 ≤ 2 ^ a := Nat.lt_two_pow_self
-    have h3 : (Y : ℚ) = 64 * (2 : ℚ) ^ a := by
-      rw [hY]; push_cast; rw [pow_add]; norm_num; ring
+    have h3 : (Y : ℚ) = 64 * (2 : ℚ) ^ a := by grind
     have h4 : ((a : ℚ) + 1) ≤ (2 : ℚ) ^ a := by exact_mod_cast h2
     have h5 : (J : ℚ) = 4 * a + 13 := by rw [hJ]; push_cast; ring
     have h6 : (0 : ℚ) ≤ a := by positivity
-    have h7 : (B.card : ℚ) < Y := by
-      rw [h5] at h1
-      linarith
+    have h7 : (B.card : ℚ) < Y := by grind
     exact_mod_cast h7
   obtain ⟨t, ht, htB⟩ := Finset.exists_mem_notMem_of_card_lt_card hlt
   rw [Finset.mem_range] at ht
@@ -685,12 +645,7 @@ lemma exists_good_t (n M x0 : ℕ) (U : ℕ → Prop) (hx0 : x0 < M)
   refine ⟨t, ?_⟩
   intro j hj3 hu
   have h17 := (hU j hu).1
-  have notB : ∀ (hj : j ≤ J), ¬ (t ∈ A1 j ∪ A2 j) := by
-    intro hjJ hmem
-    apply htB
-    rw [Finset.mem_biUnion]
-    refine ⟨j, Finset.mem_Icc.mpr ⟨h17, hjJ⟩, ?_⟩
-    rw [if_pos hu]; exact hmem
+  have notB : ∀ (hj : j ≤ J), ¬ (t ∈ A1 j ∪ A2 j) := by grind
   constructor
   · intro hd
     have hjJ : j ≤ J := size_bound a j (x0 + M * t) hj3 hd (by omega)
@@ -745,8 +700,8 @@ lemma small_coprime_fib (l : ℕ) (hp : l.Prime) (h : 25 < l) :
   · exact Nat.Coprime.coprime_dvd_left (show 89 ∣ fib 11 by norm_num) (base 11 (by norm_num) (by norm_num))
   · exact Nat.Coprime.coprime_dvd_left (show 233 ∣ fib 13 by norm_num) (base 13 (by norm_num) (by norm_num))
 
-lemma cop_prime (q d j : ℕ) (hq : q.Prime) (hd0 : 0 < d) (hd : q ∣ fib d) (hj : ¬ d ∣ j)
-    (hall : ∀ g < d, g ∣ d → ¬ q ∣ fib g) : Nat.Coprime q (fib j) := by
+lemma cop_prime (q d j : ℕ) (hj : ¬ d ∣ j) (hq : q.Prime := by norm_num) (hd0 : 0 < d := by norm_num) (hd : q ∣ fib d := by norm_num)
+    (hall : ∀ g < d, g ∣ d → ¬ q ∣ fib g := by decide) : Nat.Coprime q (fib j) := by
   rw [Nat.Prime.coprime_iff_not_dvd hq]
   intro hqj
   have h1 : q ∣ fib (Nat.gcd d j) := by
@@ -765,19 +720,19 @@ lemma gcd_small (j : ℕ) (h3 : ¬ 3 ∣ j) (h8 : ¬ 8 ∣ j) (h10 : ¬ 10 ∣ j
     (h7 : ¬ 7 ∣ j) (h11 : ¬ 11 ∣ j) (h13 : ¬ 13 ∣ j) :
     Nat.Coprime (2 * 7 * 11 * 3001 * 13 * 89 * 233) (fib j) := by
   have c2 : Nat.Coprime 2 (fib j) :=
-    cop_prime 2 3 j (by norm_num) (by norm_num) (by norm_num) h3 (by decide)
+    cop_prime 2 3 j h3
   have c7 : Nat.Coprime 7 (fib j) :=
-    cop_prime 7 8 j (by norm_num) (by norm_num) (by norm_num) h8 (by decide)
+    cop_prime 7 8 j h8
   have c11 : Nat.Coprime 11 (fib j) :=
-    cop_prime 11 10 j (by norm_num) (by norm_num) (by norm_num) h10 (by decide)
+    cop_prime 11 10 j h10
   have c3001 : Nat.Coprime 3001 (fib j) :=
-    cop_prime 3001 25 j (by norm_num) (by norm_num) (by norm_num) h25 (by decide)
+    cop_prime 3001 25 j h25
   have c13 : Nat.Coprime 13 (fib j) :=
-    cop_prime 13 7 j (by norm_num) (by norm_num) (by norm_num) h7 (by decide)
+    cop_prime 13 7 j h7
   have c89 : Nat.Coprime 89 (fib j) :=
-    cop_prime 89 11 j (by norm_num) (by norm_num) (by norm_num) h11 (by decide)
+    cop_prime 89 11 j h11
   have c233 : Nat.Coprime 233 (fib j) :=
-    cop_prime 233 13 j (by norm_num) (by norm_num) (by norm_num) h13 (by decide)
+    cop_prime 233 13 j h13
   exact (((((c2.mul_left c7).mul_left c11).mul_left c3001).mul_left c13).mul_left c89).mul_left c233
 
 theorem main_thm (n : ℕ) (hn : 1 ≤ n) : ∃ i : ℕ, b (i + 1) = b i + 2 * n := by
@@ -797,10 +752,10 @@ theorem main_thm (n : ℕ) (hn : 1 ≤ n) : ∃ i : ℕ, b (i + 1) = b i + 2 * n
     have h1 := hge i
     have h2 := Nat.le_fib_self (n := ell i - 3) (by omega)
     omega
-  obtain ⟨ρ3, h3⟩ := pick 3 (2 * n) [1] (by simp)
-  obtain ⟨ρ5, h5⟩ := pick 5 (2 * n) [2] (by simp)
-  obtain ⟨ρ7, h7⟩ := pick 7 (2 * n) [1, 6] (by simp)
-  obtain ⟨ρ11, h11⟩ := pick 11 (2 * n) [10] (by simp)
+  obtain ⟨ρ3, h3⟩ := pick 3 (2 * n) [1]
+  obtain ⟨ρ5, h5⟩ := pick 5 (2 * n) [2]
+  obtain ⟨ρ7, h7⟩ := pick 7 (2 * n) [1, 6]
+  obtain ⟨ρ11, h11⟩ := pick 11 (2 * n) [10]
   obtain ⟨ρ25, h25⟩ := pick 3001 (2 * n) (R 25) (by simp [R])
   obtain ⟨σ7, hF7⟩ := pick 13 (2 * n) (R 7) (by simp [R])
   obtain ⟨σ11, hF11⟩ := pick 89 (2 * n) (R 11) (by simp [R])

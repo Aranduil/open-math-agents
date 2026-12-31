@@ -69,8 +69,7 @@ private lemma c_step (d q : ℕ) :
   have hle : 3 ^ (d + 1) ≤ 3 ^ (d + 1) * (q + 1) :=
     Nat.le_mul_of_pos_right _ (Nat.succ_pos q)
   have h := b_sub_step d (3 ^ (d + 1) * (q + 1)) hle
-  have hsub : 3 ^ (d + 1) * (q + 1) - 3 ^ (d + 1) = 3 ^ (d + 1) * q := by
-    rw [Nat.mul_add, mul_one, Nat.add_sub_cancel]
+  have hsub : 3 ^ (d + 1) * (q + 1) - 3 ^ (d + 1) = 3 ^ (d + 1) * q := by grind
   have h3 : 3 ^ (d + 1) * (q + 1) = 3 ^ d * (3 * (q + 1)) := by
     rw [pow_succ]; ring
   rw [hsub] at h
@@ -154,13 +153,9 @@ private lemma T_pow (m : ℕ) (hm : 1 ≤ m) (i j : ℕ) :
     · rw [if_pos hji]
       rw [Finset.sum_eq_single i]
       · simp [T, hji]
-      · intro k _ hki; simp [show i ≠ k by omega]
-      · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self i)) h
-    · rw [if_neg hji]
-      rw [Finset.sum_eq_single i]
-      · simp [T, hji]
-      · intro k _ hki; simp [show i ≠ k by omega]
-      · intro h; exact absurd (Finset.mem_range.mpr (Nat.lt_succ_self i)) h
+      · grind
+      · simp
+    · aesop
   | succ m' ih =>
     change ltMatMul (ltMatPow T (m' + 1)) T i j = _
     simp only [ltMatMul]
@@ -178,15 +173,15 @@ private lemma T_pow (m : ℕ) (hm : 1 ≤ m) (i j : ℕ) :
           simp [T, show ¬(j ≤ k) by omega]
         rw [hfilt]
         refine Finset.sum_nbij' (fun k => k - j) (fun r => j + r) ?_ ?_ ?_ ?_ ?_
-        · intro k hk; simp only [Finset.mem_filter, Finset.mem_range] at hk ⊢; omega
-        · intro r hr; simp only [Finset.mem_range, Finset.mem_filter] at hr ⊢; omega
-        · intro k hk; simp only [Finset.mem_filter] at hk; omega
+        · grind
+        · grind
+        · grind
         · intro r _; omega
         · intro k hk
           simp only [Finset.mem_filter, Finset.mem_range] at hk
           rw [ih i k (Nat.succ_pos m'), if_pos (by omega)]
           simp only [T, if_pos hk.2]
-          rw [show i - k = i - j - (k - j) by omega, show j + (k - j) = k by omega]
+          grind
       rw [hsum]
       have hconv := c_conv (i - j) ((m' + 1) * 3 ^ j) (3 ^ j)
         (Nat.one_le_iff_ne_zero.mpr (by positivity)) (Nat.one_le_iff_ne_zero.mpr (by positivity))
@@ -207,9 +202,8 @@ private lemma T_shift (i j : ℕ) : ltMatPow T 3 i j = T (i + 1) (j + 1) := by
   simp only [T]
   have hiff : j ≤ i ↔ j + 1 ≤ i + 1 := by omega
   by_cases h : j ≤ i
-  · rw [if_pos h, if_pos (hiff.mp h), show i + 1 - (j + 1) = i - j by omega,
-      show 3 ^ (j + 1) = 3 * 3 ^ j by rw [pow_succ']]
-  · rw [if_neg h, if_neg (mt hiff.mpr h)]
+  · grind
+  · omega
 
 private lemma ltMatPow_agree (M N : ℕ → ℕ → ℤ) (n : ℕ)
     (hMN : ∀ i j, i ≤ n → j ≤ n → M i j = N i j) :

@@ -1,14 +1,14 @@
 import FormalConjectures.OpenQuantumProblems.«23»
 
-/-! Evaluate the three coordinates and normalize the resulting real polynomial.
-The original proof is by @HudZah with a prior coordinate certificate by @joshuadc11. -/
+/-! Compute each overlap by expanding the three coordinates and normalizing the real polynomial.
+The original proof is by @HudZah, with prior coordinate computations by @joshuadc11. -/
 
-open OpenQuantumProblem23 Complex Real
+open OpenQuantumProblem23 Complex Real Fin
 
-set_option maxHeartbeats 900000 in
+set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OpenQuantumProblem23.hesseFamily_pairwise := by
-  intro i j hij
-  fin_cases i <;> fin_cases j <;>
-    simp only [overlapSq, hesseFamily, vec3, Fin.sum_univ_three] <;>
-    simp [normSq_apply, ω, sicOverlapSq, sq] at * <;>
+  intro i j
+  fin_cases i, j <;>
+    simp only [overlapSq, hesseFamily, vec3, sum_univ_three] <;>
+    simp [normSq_apply, ω, sicOverlapSq, sq] <;>
     ring_nf <;> norm_num [hesseS, sqrt_eq_rpow, ← rpow_mul_natCast]

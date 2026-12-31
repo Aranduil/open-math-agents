@@ -23,48 +23,48 @@ open OMA.S_arxiv_2604_11922
 
 lemma derivative_hermite_and_three_term :
     ∀ n : ℕ,
-      Polynomial.derivative (Polynomial.hermite (n + 1)) =
-        Polynomial.C (n + 1 : ℤ) * Polynomial.hermite n := by
+      derivative (hermite (n + 1)) =
+        Polynomial.C (n + 1 : ℤ) * hermite n := by
   intro n
   induction n with
   | zero =>
-    simp [Polynomial.hermite_zero]
+    simp [hermite_zero]
   | succ n ih =>
-    rw [Polynomial.hermite_succ (n + 1), ih]
-    rw [map_sub, Polynomial.derivative_mul, Polynomial.derivative_X, one_mul,
-      Polynomial.derivative_mul, Polynomial.derivative_C, zero_mul, zero_add, ih]
-    have hrec : Polynomial.X * Polynomial.hermite n - Polynomial.derivative (Polynomial.hermite n) =
-        Polynomial.hermite (n + 1) := (Polynomial.hermite_succ n).symm
+    rw [hermite_succ (n + 1), ih]
+    rw [map_sub, derivative_mul, derivative_X, one_mul,
+      derivative_mul, derivative_C, zero_mul, zero_add, ih]
+    have hrec : Polynomial.X * hermite n - derivative (hermite n) =
+        hermite (n + 1) := (hermite_succ n).symm
     have hcast : Polynomial.C ((n + 1 : ℕ) + 1 : ℤ) = (1 : ℤ[X]) + Polynomial.C (n + 1 : ℤ) := by
       push_cast; rw [map_add, map_one]; ring
     rw [hcast]
     calc
-      Polynomial.hermite (n + 1) +
-          Polynomial.X * (Polynomial.C (n + 1 : ℤ) * Polynomial.hermite n) -
-          Polynomial.C (n + 1 : ℤ) * Polynomial.derivative (Polynomial.hermite n)
-        = Polynomial.hermite (n + 1) +
+      hermite (n + 1) +
+          Polynomial.X * (Polynomial.C (n + 1 : ℤ) * hermite n) -
+          Polynomial.C (n + 1 : ℤ) * derivative (hermite n)
+        = hermite (n + 1) +
           Polynomial.C (n + 1 : ℤ) *
-            (Polynomial.X * Polynomial.hermite n - Polynomial.derivative (Polynomial.hermite n)) := by
+            (Polynomial.X * hermite n - derivative (hermite n)) := by
             ring
-      _ = Polynomial.hermite (n + 1) + Polynomial.C (n + 1 : ℤ) * Polynomial.hermite (n + 1) := by
+      _ = hermite (n + 1) + Polynomial.C (n + 1 : ℤ) * hermite (n + 1) := by
             rw [hrec]
-      _ = (1 + Polynomial.C (n + 1 : ℤ)) * Polynomial.hermite (n + 1) := by ring
+      _ = (1 + Polynomial.C (n + 1 : ℤ)) * hermite (n + 1) := by ring
 
 lemma hermiteReal_zero : hermiteReal 0 = 1 := by
-  simp [hermiteReal, Polynomial.hermite_zero]
+  simp [hermiteReal, hermite_zero]
 
 lemma hermiteReal_one : hermiteReal 1 = Polynomial.X := by
   simp [hermiteReal]
 
 lemma hermiteReal_succ (n : ℕ) :
-    hermiteReal (n + 1) = Polynomial.X * hermiteReal n - Polynomial.derivative (hermiteReal n) := by
-  simp [hermiteReal, Polynomial.hermite_succ, Polynomial.derivative_map]
+    hermiteReal (n + 1) = Polynomial.X * hermiteReal n - derivative (hermiteReal n) := by
+  simp [hermiteReal, hermite_succ, derivative_map]
 
 lemma derivative_hermiteReal (n : ℕ) :
-    Polynomial.derivative (hermiteReal (n + 1)) =
+    derivative (hermiteReal (n + 1)) =
       Polynomial.C (n + 1 : ℝ) * hermiteReal n := by
   have h := congr_arg (Polynomial.map (Int.castRingHom ℝ)) (derivative_hermite_and_three_term n)
-  simpa [hermiteReal, Polynomial.derivative_map] using h
+  simpa [hermiteReal, derivative_map] using h
 
 lemma hermiteReal_three_term (n : ℕ) :
     hermiteReal (n + 2) =
@@ -72,30 +72,30 @@ lemma hermiteReal_three_term (n : ℕ) :
   rw [hermiteReal_succ (n + 1), derivative_hermiteReal n]
 
 lemma hermiteReal_monic (n : ℕ) : (hermiteReal n).Monic :=
-  (Polynomial.hermite_monic n).map (Int.castRingHom ℝ)
+  (hermite_monic n).map (Int.castRingHom ℝ)
 
 lemma natDegree_hermiteReal (n : ℕ) : (hermiteReal n).natDegree = n := by
-  rw [hermiteReal, (Polynomial.hermite_monic n).natDegree_map, Polynomial.natDegree_hermite]
+  rw [hermiteReal, (hermite_monic n).natDegree_map, natDegree_hermite]
 
 lemma degree_hermiteReal (n : ℕ) : (hermiteReal n).degree = n := by
-  rw [Polynomial.degree_eq_natDegree (hermiteReal_monic n).ne_zero, natDegree_hermiteReal]
+  rw [degree_eq_natDegree (hermiteReal_monic n).ne_zero, natDegree_hermiteReal]
 
 lemma coeff_hermiteReal (n k : ℕ) :
-    (hermiteReal n).coeff k = ((Polynomial.hermite n).coeff k : ℝ) := by
+    (hermiteReal n).coeff k = ((hermite n).coeff k : ℝ) := by
   simp [hermiteReal]
 
 lemma coeff_hermiteReal_sub_one (n : ℕ) (hn : 1 ≤ n) :
     (hermiteReal n).coeff (n - 1) = 0 := by
   rw [coeff_hermiteReal]
   have hodd : Odd (n + (n - 1)) := ⟨n - 1, by omega⟩
-  rw [Polynomial.coeff_hermite_of_odd_add hodd]
+  rw [coeff_hermite_of_odd_add hodd]
   simp
 
 lemma coeff_hermiteReal_sub_two (n : ℕ) (hn : 2 ≤ n) :
     (hermiteReal n).coeff (n - 2) = -((n : ℝ) * ((n : ℝ) - 1) / 2) := by
   rw [coeff_hermiteReal]
   have heven : Even (n + (n - 2)) := ⟨n - 1, by omega⟩
-  rw [Polynomial.coeff_hermite_of_even_add heven]
+  rw [coeff_hermite_of_even_add heven]
   have hsub : n - (n - 2) = 2 := by omega
   rw [hsub]
   have hch : Nat.choose n (n - 2) = Nat.choose n 2 := by
@@ -117,12 +117,12 @@ lemma coeff_hermiteReal_sub_two (n : ℕ) (hn : 2 ≤ n) :
   ring
 
 lemma christoffel_darboux (n : ℕ) (x : ℝ) :
-    ∑ m ∈ Finset.range (n + 1),
+    ∑ m ∈ range (n + 1),
       (Polynomial.eval x (hermiteReal m)) ^ 2 / (m.factorial : ℝ) =
-      (Polynomial.eval x (Polynomial.derivative (hermiteReal (n + 1))) *
+      (Polynomial.eval x (derivative (hermiteReal (n + 1))) *
           Polynomial.eval x (hermiteReal n) -
         Polynomial.eval x (hermiteReal (n + 1)) *
-          Polynomial.eval x (Polynomial.derivative (hermiteReal n))) / (n.factorial : ℝ) := by
+          Polynomial.eval x (derivative (hermiteReal n))) / (n.factorial : ℝ) := by
   induction n with
   | zero =>
     simp [hermiteReal_zero, hermiteReal_one]
@@ -132,9 +132,9 @@ lemma christoffel_darboux (n : ℕ) (x : ℝ) :
     | zero =>
       have h2 := congr_arg (Polynomial.eval x) (hermiteReal_three_term 0)
       have hd2 := congr_arg (Polynomial.eval x) (derivative_hermiteReal 1)
-      simp only [hermiteReal_zero, hermiteReal_one, Polynomial.eval_sub,
-        Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_X, Polynomial.eval_one,
-        Polynomial.derivative_X, Polynomial.derivative_one, Polynomial.eval_zero,
+      simp only [hermiteReal_zero, hermiteReal_one, eval_sub,
+        eval_mul, eval_C, eval_X, eval_one,
+        derivative_X, derivative_one, eval_zero,
         Nat.cast_zero, zero_add, one_mul] at h2 hd2 ⊢
       rw [hd2, h2]
       norm_num [Nat.factorial]
@@ -145,21 +145,21 @@ lemma christoffel_darboux (n : ℕ) (x : ℝ) :
       have hd2 := congr_arg (Polynomial.eval x) (derivative_hermiteReal (k + 2))
       have h3a := congr_arg (Polynomial.eval x) (hermiteReal_three_term k)
       have h3b := congr_arg (Polynomial.eval x) (hermiteReal_three_term (k + 1))
-      simp only [Polynomial.eval_mul, Polynomial.eval_sub, Polynomial.eval_C,
-        Polynomial.eval_X] at hd0 hd1 hd2 h3a h3b
+      simp only [eval_mul, eval_sub, eval_C,
+        eval_X] at hd0 hd1 hd2 h3a h3b
       have hfk1 : ((k + 1).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
       have hfac : ((k + 2).factorial : ℝ) = ((k : ℝ) + 2) * ((k + 1).factorial : ℝ) := by
         rw [Nat.factorial_succ]; push_cast; ring
-      change (Polynomial.eval x (Polynomial.derivative (hermiteReal (k + 2))) *
+      change (Polynomial.eval x (derivative (hermiteReal (k + 2))) *
             Polynomial.eval x (hermiteReal (k + 1)) -
           Polynomial.eval x (hermiteReal (k + 2)) *
-            Polynomial.eval x (Polynomial.derivative (hermiteReal (k + 1)))) /
+            Polynomial.eval x (derivative (hermiteReal (k + 1)))) /
             ((k + 1).factorial : ℝ) +
           Polynomial.eval x (hermiteReal (k + 2)) ^ 2 / ((k + 2).factorial : ℝ) =
-        (Polynomial.eval x (Polynomial.derivative (hermiteReal (k + 3))) *
+        (Polynomial.eval x (derivative (hermiteReal (k + 3))) *
             Polynomial.eval x (hermiteReal (k + 2)) -
           Polynomial.eval x (hermiteReal (k + 3)) *
-            Polynomial.eval x (Polynomial.derivative (hermiteReal (k + 2)))) /
+            Polynomial.eval x (derivative (hermiteReal (k + 2)))) /
             ((k + 2).factorial : ℝ)
       rw [hd0, hd1, hd2, h3b, hfac]
       have hk2 : (k : ℝ) + 2 ≠ 0 := by positivity
@@ -169,13 +169,13 @@ lemma christoffel_darboux (n : ℕ) (x : ℝ) :
 
 lemma christoffel_darboux_at_root {n : ℕ} (hn : 1 ≤ n) {x : ℝ}
     (hx : Polynomial.eval x (hermiteReal n) = 0) :
-    ∑ m ∈ Finset.range n,
+    ∑ m ∈ range n,
       (Polynomial.eval x (hermiteReal m)) ^ 2 / (m.factorial : ℝ) =
-      (Polynomial.eval x (Polynomial.derivative (hermiteReal n))) ^ 2 / (n.factorial : ℝ) := by
+      (Polynomial.eval x (derivative (hermiteReal n))) ^ 2 / (n.factorial : ℝ) := by
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   rw [christoffel_darboux k x, hx, zero_mul, sub_zero]
   have hd := congr_arg (Polynomial.eval x) (derivative_hermiteReal k)
-  simp only [Polynomial.eval_mul, Polynomial.eval_C] at hd
+  simp only [eval_mul, eval_C] at hd
   have hfac : ((k + 1).factorial : ℝ) = (k + 1 : ℝ) * (k.factorial : ℝ) := by
     rw [Nat.factorial_succ]; push_cast; ring
   have hk : (k + 1 : ℝ) ≠ 0 := by positivity
@@ -193,7 +193,7 @@ noncomputable def jacobiMatrix (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
 
 lemma jacobiMatrix_isHermitian (n : ℕ) : (jacobiMatrix n).IsHermitian := by
   ext i j
-  simp only [Matrix.conjTranspose_apply, star_trivial, jacobiMatrix, Matrix.of_apply]
+  simp only [conjTranspose_apply, star_trivial, jacobiMatrix, of_apply]
   by_cases h1 : j.val + 1 = i.val
   · have h2 : i.val + 1 ≠ j.val := by omega
     simp [h1, h2]
@@ -205,44 +205,44 @@ lemma jacobi_mulVec_apply (n : ℕ) (y : Fin n → ℝ) (i : Fin n) :
     (jacobiMatrix n).mulVec y i =
       (if h1 : 0 < i.val then Real.sqrt (i.val : ℝ) * y ⟨i.val - 1, by omega⟩ else 0) +
       (if h2 : i.val + 1 < n then Real.sqrt ((i.val + 1 : ℕ) : ℝ) * y ⟨i.val + 1, h2⟩ else 0) := by
-  rw [Matrix.mulVec, dotProduct]
+  rw [mulVec, dotProduct]
   have hterm : ∀ j : Fin n, jacobiMatrix n i j * y j =
       (if j.val + 1 = i.val then Real.sqrt (i.val : ℝ) * y j else 0) +
       (if i.val + 1 = j.val then Real.sqrt (j.val : ℝ) * y j else 0) := by
     intro j
-    simp only [jacobiMatrix, Matrix.of_apply]
+    simp only [jacobiMatrix, of_apply]
     by_cases h1 : i.val + 1 = j.val
     · have h2 : j.val + 1 ≠ i.val := by omega
       simp [h1, h2]
     · by_cases h2 : j.val + 1 = i.val
       · simp [h1, h2]
       · simp [h1, h2]
-  simp_rw [hterm, Finset.sum_add_distrib]
+  simp_rw [hterm, sum_add_distrib]
   congr 1
   · by_cases h1 : 0 < i.val
-    · rw [dif_pos h1, Finset.sum_eq_single ⟨i.val - 1, by omega⟩]
+    · rw [dif_pos h1, sum_eq_single ⟨i.val - 1, by omega⟩]
       · have heq : i.val - 1 + 1 = i.val := by omega
         simp [heq]
       · intro j _ hj
         have hne : j.val + 1 ≠ i.val := by
           intro h; apply hj; apply Fin.ext; simp; omega
         simp [hne]
-      · intro h; exact (h (Finset.mem_univ _)).elim
+      · intro h; exact (h (mem_univ _)).elim
     · rw [dif_neg h1]
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro j _
       have hne : j.val + 1 ≠ i.val := by omega
       simp [hne]
   · by_cases h2 : i.val + 1 < n
-    · rw [dif_pos h2, Finset.sum_eq_single ⟨i.val + 1, h2⟩]
+    · rw [dif_pos h2, sum_eq_single ⟨i.val + 1, h2⟩]
       · simp
       · intro j _ hj
         have hne : i.val + 1 ≠ j.val := by
           intro h; apply hj; exact Fin.ext h.symm
         simp [hne]
-      · intro h; exact (h (Finset.mem_univ _)).elim
+      · intro h; exact (h (mem_univ _)).elim
     · rw [dif_neg h2]
-      apply Finset.sum_eq_zero
+      apply sum_eq_zero
       intro j _
       have hne : i.val + 1 ≠ j.val := by omega
       simp [hne]
@@ -277,8 +277,8 @@ lemma jacobi_eigenvector_formula {n : ℕ} (hn : 1 ≤ n) {lam : ℝ} {y : Fin n
         have hyk := ih k (by omega) hk0
         have hyk1 := ih (k + 1) (by omega) hk1
         have h3 := congr_arg (Polynomial.eval lam) (hermiteReal_three_term k)
-        simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X,
-          Polynomial.eval_C] at h3
+        simp only [eval_sub, eval_mul, eval_X,
+          eval_C] at h3
         have hs1 : Real.sqrt ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
         have hs2 : Real.sqrt ((k + 2 : ℕ) : ℝ) ≠ 0 := by positivity
         have hfk : Real.sqrt (k.factorial : ℝ) ≠ 0 :=
@@ -307,7 +307,7 @@ lemma jacobi_eigenvector_formula {n : ℕ} (hn : 1 ≤ n) {lam : ℝ} {y : Fin n
   simp only [Pi.smul_apply, smul_eq_mul, hnot, dite_false, add_zero] at hlast
   match n, hn with
   | 1, _ =>
-    rw [hermiteReal_one, Polynomial.eval_X]
+    rw [hermiteReal_one, eval_X]
     have h0 : lam * y ⟨0, by omega⟩ = 0 := by
       have hlast' : (0 : ℝ) = lam * y ⟨0, by omega⟩ := by
         simpa only [Nat.sub_self, lt_self_iff_false, dite_false] using hlast
@@ -327,8 +327,8 @@ lemma jacobi_eigenvector_formula {n : ℕ} (hn : 1 ≤ n) {lam : ℝ} {y : Fin n
     have hyk1 := hrec (k + 1) (by omega)
     rw [hyk, hyk1] at hlast'
     have h3 := congr_arg (Polynomial.eval lam) (hermiteReal_three_term k)
-    simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X,
-      Polynomial.eval_C] at h3
+    simp only [eval_sub, eval_mul, eval_X,
+      eval_C] at h3
     rw [h3]
     have hs1 : Real.sqrt ((k + 1 : ℕ) : ℝ) ≠ 0 := by positivity
     have hfk : Real.sqrt (k.factorial : ℝ) ≠ 0 :=
@@ -345,8 +345,8 @@ lemma jacobi_eigenvector_formula {n : ℕ} (hn : 1 ≤ n) {lam : ℝ} {y : Fin n
     linarith [hlast']
 
 lemma jacobiSym (n : ℕ) :
-    (Matrix.toEuclideanLin (jacobiMatrix n)).IsSymmetric :=
-  Matrix.isSymmetric_toEuclideanLin_iff.mpr (jacobiMatrix_isHermitian n)
+    (toEuclideanLin (jacobiMatrix n)).IsSymmetric :=
+  isSymmetric_toEuclideanLin_iff.mpr (jacobiMatrix_isHermitian n)
 
 noncomputable def jacobiEigBasis (n : ℕ) : OrthonormalBasis (Fin n) ℝ (EuclideanSpace ℝ (Fin n)) :=
   (jacobiSym n).eigenvectorBasis (by simp)
@@ -412,21 +412,21 @@ lemma hermiteRoots_strictMono {n : ℕ} (hn : 1 ≤ n) : StrictMono (hermiteRoot
   · exact hi0 h
 
 lemma rootPoly_monic {n : ℕ} (r : Fin n → ℝ) : (rootPoly r).Monic :=
-  Polynomial.monic_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)
+  monic_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)
 
 lemma natDegree_rootPoly {n : ℕ} (r : Fin n → ℝ) : (rootPoly r).natDegree = n := by
   unfold rootPoly
-  rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)]
+  rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
   simp
 
 lemma eval_rootPoly {n : ℕ} (r : Fin n → ℝ) (x : ℝ) :
     Polynomial.eval x (rootPoly r) = ∏ i : Fin n, (x - r i) := by
-  simp [rootPoly, Polynomial.eval_prod]
+  simp [rootPoly, eval_prod]
 
 lemma rootPoly_eq_of_roots {n : ℕ} {p : ℝ[X]} (hp : p.Monic) (hdeg : p.natDegree = n)
     {r : Fin n → ℝ} (hinj : Function.Injective r) (hroots : ∀ i, Polynomial.eval (r i) p = 0) :
     rootPoly r = p := by
-  have hsub_deg : (rootPoly r - p).degree < (Finset.univ : Finset (Fin n)).card := by
+  have hsub_deg : (rootPoly r - p).degree < (univ : Finset (Fin n)).card := by
     have hle : (rootPoly r - p).degree < n := by
       have h1 : (rootPoly r).coeff n = 1 := by
         have hlc : (rootPoly r).coeff (rootPoly r).natDegree = 1 := rootPoly_monic r
@@ -435,21 +435,21 @@ lemma rootPoly_eq_of_roots {n : ℕ} {p : ℝ[X]} (hp : p.Monic) (hdeg : p.natDe
         have hlc : p.coeff p.natDegree = 1 := hp
         simpa [hdeg] using hlc
       have hle_deg : (rootPoly r - p).degree ≤ n := by
-        refine le_trans (Polynomial.degree_sub_le _ _) (max_le ?_ ?_)
-        · rw [Polynomial.degree_eq_natDegree (rootPoly_monic r).ne_zero, natDegree_rootPoly]
-        · rw [Polynomial.degree_eq_natDegree hp.ne_zero, hdeg]
+        refine le_trans (degree_sub_le _ _) (max_le ?_ ?_)
+        · rw [degree_eq_natDegree (rootPoly_monic r).ne_zero, natDegree_rootPoly]
+        · rw [degree_eq_natDegree hp.ne_zero, hdeg]
       refine lt_of_le_of_ne hle_deg ?_
       intro heq
       have hne0 : rootPoly r - p ≠ 0 := by intro h0; simp [h0] at heq
-      have hnd : (rootPoly r - p).natDegree = n := Polynomial.natDegree_eq_of_degree_eq_some heq
+      have hnd : (rootPoly r - p).natDegree = n := natDegree_eq_of_degree_eq_some heq
       have hcn : (rootPoly r - p).coeff n ≠ 0 := by
-        have hlc := Polynomial.leadingCoeff_ne_zero.mpr hne0
-        rwa [Polynomial.leadingCoeff, hnd] at hlc
+        have hlc := leadingCoeff_ne_zero.mpr hne0
+        rwa [leadingCoeff, hnd] at hlc
       simp [h1, h2] at hcn
     simpa using hle
-  have hzero := Polynomial.eq_zero_of_degree_lt_of_eval_index_eq_zero
-    (f := rootPoly r - p) (s := Finset.univ) (v := r) hinj.injOn hsub_deg (fun i _ => by
-      simp [eval_rootPoly, hroots i, Finset.prod_eq_zero (Finset.mem_univ i)])
+  have hzero := eq_zero_of_degree_lt_of_eval_index_eq_zero
+    (f := rootPoly r - p) (s := univ) (v := r) hinj.injOn hsub_deg (fun i _ => by
+      simp [eval_rootPoly, hroots i, prod_eq_zero (mem_univ i)])
   exact sub_eq_zero.mp hzero
 
 lemma rootPoly_hermiteRoots {n : ℕ} (hn : 1 ≤ n) :
@@ -466,56 +466,56 @@ lemma strictMono_eq_of_rootPoly_eq {n : ℕ} {r₁ r₂ : Fin n → ℝ}
     · rintro ⟨i, rfl⟩
       have h0 : Polynomial.eval (r₁ i) (rootPoly r₂) = 0 := by
         rw [← heq, eval_rootPoly]
-        exact Finset.prod_eq_zero (Finset.mem_univ i) (sub_self _)
-      rw [eval_rootPoly, Finset.prod_eq_zero_iff] at h0
+        exact prod_eq_zero (mem_univ i) (sub_self _)
+      rw [eval_rootPoly, prod_eq_zero_iff] at h0
       obtain ⟨j, _, hj⟩ := h0
       exact ⟨j, (sub_eq_zero.mp hj).symm⟩
     · rintro ⟨j, rfl⟩
       have h0 : Polynomial.eval (r₂ j) (rootPoly r₁) = 0 := by
         rw [heq, eval_rootPoly]
-        exact Finset.prod_eq_zero (Finset.mem_univ j) (sub_self _)
-      rw [eval_rootPoly, Finset.prod_eq_zero_iff] at h0
+        exact prod_eq_zero (mem_univ j) (sub_self _)
+      rw [eval_rootPoly, prod_eq_zero_iff] at h0
       obtain ⟨i, _, hi⟩ := h0
       exact ⟨i, (sub_eq_zero.mp hi).symm⟩
   have hcard_lt : ∀ {r : Fin n → ℝ}, StrictMono r → ∀ i : Fin n,
-      (Finset.univ.filter (fun k => r k < r i)).card = i.val := by
+      (univ.filter (fun k => r k < r i)).card = i.val := by
     intro r hr i
-    have hf : Finset.univ.filter (fun k => r k < r i) = Finset.univ.filter (fun k : Fin n => k < i) := by
+    have hf : univ.filter (fun k => r k < r i) = univ.filter (fun k : Fin n => k < i) := by
       ext k; simp [hr.lt_iff_lt]
     rw [hf]
-    have hbij : (Finset.univ.filter (fun k : Fin n => k < i)).card = (Finset.range i.val).card := by
-      refine Finset.card_bij (fun k _ => k.val) ?_ ?_ ?_
+    have hbij : (univ.filter (fun k : Fin n => k < i)).card = (range i.val).card := by
+      refine card_bij (fun k _ => k.val) ?_ ?_ ?_
       · intro k hk
-        exact Finset.mem_range.mpr (Finset.mem_filter.mp hk).2
+        exact mem_range.mpr (mem_filter.mp hk).2
       · intro a _ b _ hab; exact Fin.ext hab
       · intro m hm
-        have hm' : m < i.val := Finset.mem_range.mp hm
-        exact ⟨⟨m, lt_trans hm' i.isLt⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hm'⟩, rfl⟩
-    rw [hbij, Finset.card_range]
+        have hm' : m < i.val := mem_range.mp hm
+        exact ⟨⟨m, lt_trans hm' i.isLt⟩, mem_filter.mpr ⟨mem_univ _, hm'⟩, rfl⟩
+    rw [hbij, card_range]
   ext i
   have hmem : r₁ i ∈ Set.range r₂ := by rw [← hset]; exact ⟨i, rfl⟩
   obtain ⟨j, hj⟩ := hmem
   have hij : i = j := by
     apply Fin.ext
     rw [← hcard_lt h1 i, ← hcard_lt h2 j]
-    have himg1 : (Finset.univ.filter (fun k => r₁ k < r₁ i)).image r₁ =
-        (Finset.univ.image r₁).filter (fun x => x < r₁ i) := by
-      ext x; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+    have himg1 : (univ.filter (fun k => r₁ k < r₁ i)).image r₁ =
+        (univ.image r₁).filter (fun x => x < r₁ i) := by
+      ext x; simp only [mem_image, mem_filter, mem_univ, true_and]
       constructor
       · rintro ⟨k, hk, rfl⟩; exact ⟨⟨k, rfl⟩, hk⟩
       · rintro ⟨⟨k, rfl⟩, hk⟩; exact ⟨k, hk, rfl⟩
-    have himg2 : (Finset.univ.filter (fun k => r₂ k < r₂ j)).image r₂ =
-        (Finset.univ.image r₂).filter (fun x => x < r₂ j) := by
-      ext x; simp only [Finset.mem_image, Finset.mem_filter, Finset.mem_univ, true_and]
+    have himg2 : (univ.filter (fun k => r₂ k < r₂ j)).image r₂ =
+        (univ.image r₂).filter (fun x => x < r₂ j) := by
+      ext x; simp only [mem_image, mem_filter, mem_univ, true_and]
       constructor
       · rintro ⟨k, hk, rfl⟩; exact ⟨⟨k, rfl⟩, hk⟩
       · rintro ⟨⟨k, rfl⟩, hk⟩; exact ⟨k, hk, rfl⟩
-    have hfinset_eq : Finset.univ.image r₁ = Finset.univ.image r₂ := by
+    have hfinset_eq : univ.image r₁ = univ.image r₂ := by
       ext x
-      simp only [Finset.mem_image, Finset.mem_univ, true_and]
+      simp only [mem_image, mem_univ, true_and]
       exact Set.ext_iff.mp hset x
-    rw [← Finset.card_image_of_injective _ h1.injective, himg1,
-      ← Finset.card_image_of_injective _ h2.injective, himg2, hfinset_eq, hj]
+    rw [← card_image_of_injective _ h1.injective, himg1,
+      ← card_image_of_injective _ h2.injective, himg2, hfinset_eq, hj]
   rw [← hij] at hj
   exact hj.symm
 
@@ -534,32 +534,32 @@ lemma vieta_rootPoly_coeffs {n : ℕ} (r : Fin n → ℝ) :
     induction s using Finset.induction_on with
     | empty =>
       refine ⟨fun h => by simp at h, fun h => by simp at h, by simp, fun k hk => ?_⟩
-      simp only [Finset.card_empty] at hk
+      simp only [card_empty] at hk
       simp [Polynomial.coeff_one, Nat.ne_of_gt hk]
     | insert a s ha ih =>
       obtain ⟨ih1, ih2, ihlead, ihgt⟩ := ih
-      have hcard : (insert a s).card = s.card + 1 := Finset.card_insert_of_notMem ha
+      have hcard : (insert a s).card = s.card + 1 := card_insert_of_notMem ha
       have hprod : ∏ i ∈ insert a s, (Polynomial.X - Polynomial.C (r i)) =
           (Polynomial.X - Polynomial.C (r a)) * ∏ i ∈ s, (Polynomial.X - Polynomial.C (r i)) :=
-        Finset.prod_insert ha
+        prod_insert ha
       have hcoeff : ∀ k : ℕ,
           (∏ i ∈ insert a s, (Polynomial.X - Polynomial.C (r i))).coeff k =
           (if 1 ≤ k then (∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))).coeff (k - 1) else 0) -
             r a * (∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))).coeff k := by
         intro k
-        rw [hprod, sub_mul, Polynomial.coeff_sub, Polynomial.coeff_C_mul]
+        rw [hprod, sub_mul, coeff_sub, coeff_C_mul]
         cases k with
         | zero => simp
-        | succ m => simp [Polynomial.coeff_X_mul]
+        | succ m => simp [coeff_X_mul]
       refine ⟨?_, ?_, ?_, ?_⟩
       · intro _
         rw [hcard, Nat.add_sub_cancel, hcoeff s.card]
         by_cases hs : s.card = 0
         · rw [hs]
-          have hse : s = ∅ := Finset.card_eq_zero.mp hs
+          have hse : s = ∅ := card_eq_zero.mp hs
           simp [hse]
         · have hs1 : 1 ≤ s.card := by omega
-          simp only [hs1, ite_true, ih1 hs1, ihlead, Finset.sum_insert ha]
+          simp only [hs1, ite_true, ih1 hs1, ihlead, sum_insert ha]
           ring
       · intro h2
         rw [hcard] at h2 ⊢
@@ -569,14 +569,14 @@ lemma vieta_rootPoly_coeffs {n : ℕ} (r : Fin n → ℝ) :
         by_cases hs2 : 2 ≤ s.card
         · have hpos : 1 ≤ s.card - 1 := by omega
           have hsub2 : s.card - 1 - 1 = s.card - 2 := by omega
-          simp only [hpos, ite_true, hsub2, ih2 hs2, ih1 hs1, Finset.sum_insert ha]
+          simp only [hpos, ite_true, hsub2, ih2 hs2, ih1 hs1, sum_insert ha]
           ring
         · have hs_eq : s.card = 1 := by omega
-          obtain ⟨b, rfl⟩ := Finset.card_eq_one.mp hs_eq
-          simp only [Finset.card_singleton, Nat.sub_self, Nat.not_le_of_lt Nat.zero_lt_one,
-            ite_false, zero_sub, Finset.prod_singleton, Polynomial.coeff_sub,
-            Polynomial.coeff_X_zero, Polynomial.coeff_C_zero, Finset.sum_insert ha,
-            Finset.sum_singleton]
+          obtain ⟨b, rfl⟩ := card_eq_one.mp hs_eq
+          simp only [card_singleton, Nat.sub_self, Nat.not_le_of_lt Nat.zero_lt_one,
+            ite_false, zero_sub, prod_singleton, coeff_sub,
+            coeff_X_zero, coeff_C_zero, sum_insert ha,
+            sum_singleton]
           ring
       · rw [hcard, hcoeff (s.card + 1)]
         simp only [Nat.le_add_left, ite_true, Nat.add_sub_cancel, ihlead,
@@ -586,8 +586,8 @@ lemma vieta_rootPoly_coeffs {n : ℕ} (r : Fin n → ℝ) :
         rw [hcoeff k]
         have hpos : 1 ≤ k := by omega
         simp only [hpos, ite_true, ihgt (k - 1) (by omega), ihgt k (by omega), mul_zero, sub_zero]
-  have hg := hgeneral Finset.univ
-  simp only [Finset.card_univ, Fintype.card_fin] at hg
+  have hg := hgeneral univ
+  simp only [card_univ, Fintype.card_fin] at hg
   exact ⟨hg.1, hg.2.1⟩
 
 lemma hermiteRoots_sum_and_sq {n : ℕ} (hn : 2 ≤ n) :
@@ -608,15 +608,15 @@ lemma hermiteRoots_sum_and_sq {n : ℕ} (hn : 2 ≤ n) :
 
 lemma exists_normalizedHermiteRoots {n : ℕ} (hn : 2 ≤ n) :
     ∃ h : Fin n → ℝ, IsNormalizedHermiteRoots n h := by
-  have hnR : (2 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  have hnR : (2 : ℝ) ≤ (n : ℝ) := mod_cast hn
   let c : ℝ := Real.sqrt ((n : ℝ) - 1)
   have hc_pos : 0 < c := Real.sqrt_pos.mpr (by linarith)
   have hc_sq : c ^ 2 = (n : ℝ) - 1 := Real.sq_sqrt (by linarith)
   refine ⟨fun i => hermiteRoots n i / c, ?_, ?_, ?_, ⟨c, hc_pos, ?_⟩⟩
   · intro i j hij
     exact div_lt_div_of_pos_right (hermiteRoots_strictMono (by omega) hij) hc_pos
-  · rw [← Finset.sum_div, (hermiteRoots_sum_and_sq hn).1, zero_div]
-  · simp_rw [div_pow, ← Finset.sum_div, (hermiteRoots_sum_and_sq hn).2, hc_sq]
+  · rw [← sum_div, (hermiteRoots_sum_and_sq hn).1, zero_div]
+  · simp_rw [div_pow, ← sum_div, (hermiteRoots_sum_and_sq hn).2, hc_sq]
     have hne : (n : ℝ) - 1 ≠ 0 := by linarith
     field_simp [hne]
   · intro i
@@ -637,32 +637,32 @@ lemma normalizedHermiteRoots_eq_scale {n : ℕ} (hn : 2 ≤ n) {h : Fin n → �
     (hrp.trans (rootPoly_hermiteRoots (by omega)).symm)
 
 lemma deriv_rootPoly_eval {n : ℕ} (r : Fin n → ℝ) (i : Fin n) :
-    Polynomial.eval (r i) (Polynomial.derivative (rootPoly r)) =
-      ∏ j ∈ Finset.univ.erase i, (r i - r j) := by
-  rw [rootPoly, Polynomial.derivative_prod_finset, Polynomial.eval_finsetSum]
-  rw [Finset.sum_eq_single i]
-  · simp only [Polynomial.derivative_sub, Polynomial.derivative_X,
-      Polynomial.derivative_C, sub_zero, mul_one, Polynomial.eval_prod,
-      Polynomial.eval_sub, Polynomial.eval_X, Polynomial.eval_C]
+    Polynomial.eval (r i) (derivative (rootPoly r)) =
+      ∏ j ∈ univ.erase i, (r i - r j) := by
+  rw [rootPoly, derivative_prod_finset, eval_finsetSum]
+  rw [sum_eq_single i]
+  · simp only [derivative_sub, derivative_X,
+      derivative_C, sub_zero, mul_one, eval_prod,
+      eval_sub, eval_X, eval_C]
   · intro j _ hji
-    simp only [Polynomial.eval_mul, Polynomial.eval_prod, Polynomial.eval_sub,
-      Polynomial.eval_X, Polynomial.eval_C]
-    have hmem : i ∈ Finset.univ.erase j := Finset.mem_erase.mpr ⟨hji.symm, Finset.mem_univ i⟩
-    rw [Finset.prod_eq_zero hmem (sub_self _), zero_mul]
-  · intro h; exact (h (Finset.mem_univ i)).elim
+    simp only [eval_mul, eval_prod, eval_sub,
+      eval_X, eval_C]
+    have hmem : i ∈ univ.erase j := mem_erase.mpr ⟨hji.symm, mem_univ i⟩
+    rw [prod_eq_zero hmem (sub_self _), zero_mul]
+  · intro h; exact (h (mem_univ i)).elim
 
 lemma deriv_hermiteReal_eval_ne_zero {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
-    Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n)) ≠ 0 := by
-  rw [← rootPoly_hermiteRoots hn, deriv_rootPoly_eval, Finset.prod_ne_zero_iff]
+    Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n)) ≠ 0 := by
+  rw [← rootPoly_hermiteRoots hn, deriv_rootPoly_eval, prod_ne_zero_iff]
   intro j hj
-  have hne : j ≠ i := (Finset.mem_erase.mp hj).1
+  have hne : j ≠ i := (mem_erase.mp hj).1
   exact sub_ne_zero.mpr (fun h => hne ((hermiteRoots_strictMono hn).injective h.symm))
 
 noncomputable def hermiteQ (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun m i =>
     Real.sqrt (n.factorial : ℝ) / Real.sqrt (m.val.factorial : ℝ) *
       (Polynomial.eval (hermiteRoots n i) (hermiteReal m.val) /
-        Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n)))
+        Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n)))
 
 lemma hermiteQ_col_eq_pm_eigBasis {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
     ∃ s : ℝ, (s = 1 ∨ s = -1) ∧
@@ -679,7 +679,7 @@ lemma hermiteQ_col_eq_pm_eigBasis {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
     exact h2
   have hsum_eq : ∑ m : Fin n, ((jacobiEigBasis n (Fin.rev i)).ofLp m) ^ 2 =
       ((jacobiEigBasis n (Fin.rev i)).ofLp ⟨0, hn⟩) ^ 2 *
-        ((Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) ^ 2 /
+        ((Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) ^ 2 /
           (n.factorial : ℝ)) := by
     have hterm : ∀ m : Fin n,
         ((jacobiEigBasis n (Fin.rev i)).ofLp m) ^ 2 =
@@ -689,7 +689,7 @@ lemma hermiteQ_col_eq_pm_eigBasis {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
       intro m
       rw [hform m.val m.isLt, div_pow, mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
       ring
-    rw [Finset.sum_congr rfl (fun m _ => hterm m), ← Finset.mul_sum]
+    rw [sum_congr rfl (fun m _ => hterm m), ← Finset.mul_sum]
     congr 1
     rw [Fin.sum_univ_eq_sum_range (fun m => (Polynomial.eval (hermiteRoots n i) (hermiteReal m)) ^ 2 /
       (m.factorial : ℝ))]
@@ -697,21 +697,21 @@ lemma hermiteQ_col_eq_pm_eigBasis {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
   rw [hnorm_sq] at hsum_eq
   set a : ℝ := (jacobiEigBasis n (Fin.rev i)).ofLp ⟨0, hn⟩
   set b : ℝ := Real.sqrt (n.factorial : ℝ) /
-    Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))
-  have hd_ne : Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n)) ≠ 0 :=
+    Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))
+  have hd_ne : Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n)) ≠ 0 :=
     deriv_hermiteReal_eval_ne_zero hn i
   have hfn_ne : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero n)
   have hab_sq : (a / b) ^ 2 = 1 := by
     have hb_sq : b ^ 2 = (n.factorial : ℝ) /
-        (Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) ^ 2 := by
+        (Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) ^ 2 := by
       simp only [b, div_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
     rw [div_pow, hb_sq]
-    have h1 : a ^ 2 * (Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) ^ 2 /
+    have h1 : a ^ 2 * (Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) ^ 2 /
         (n.factorial : ℝ) = 1 := by
-      have : a ^ 2 * ((Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) ^ 2 /
+      have : a ^ 2 * ((Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) ^ 2 /
           (n.factorial : ℝ)) = 1 := hsum_eq.symm
       linarith [mul_div_assoc (a ^ 2)
-        ((Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) ^ 2)
+        ((Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) ^ 2)
         (n.factorial : ℝ)]
     field_simp [hd_ne, hfn_ne] at h1 ⊢
     linarith
@@ -725,11 +725,11 @@ lemma hermiteQ_col_eq_pm_eigBasis {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
       rw [h, one_mul, this]
     · have h' : a = (-1) * b := (div_eq_iff hb_ne).mp h
       rw [h, h']; ring
-  simp only [hermiteQ, Matrix.of_apply]
+  simp only [hermiteQ, of_apply]
   rw [hform m.val m.isLt]
   have hstep1 : Real.sqrt (n.factorial : ℝ) / Real.sqrt (m.val.factorial : ℝ) *
       (Polynomial.eval (hermiteRoots n i) (hermiteReal m.val) /
-        Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) =
+        Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) =
       b * (Polynomial.eval (hermiteRoots n i) (hermiteReal m.val) /
         Real.sqrt (m.val.factorial : ℝ)) := by
     simp only [b]; ring
@@ -751,7 +751,7 @@ lemma hermiteQ_transpose_mul_self {n : ℕ} (hn : 1 ≤ n) :
         (si * si) * inner ℝ (jacobiEigBasis n (Fin.rev i)) (jacobiEigBasis n (Fin.rev i)) := by
       rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
       simp only [star_trivial, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro m _; ring
     rw [hinner, real_inner_self_eq_norm_sq, (jacobiEigBasis n).orthonormal.1 (Fin.rev i),
       one_pow, mul_one]
@@ -766,7 +766,7 @@ lemma hermiteQ_transpose_mul_self {n : ℕ} (hn : 1 ≤ n) :
         (si * sj) * inner ℝ (jacobiEigBasis n (Fin.rev i)) (jacobiEigBasis n (Fin.rev j)) := by
       rw [EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
       simp only [star_trivial, Finset.mul_sum]
-      apply Finset.sum_congr rfl
+      apply sum_congr rfl
       intro m _; ring
     have hne' : Fin.rev i ≠ Fin.rev j := fun h => hij (Fin.rev_injective h)
     rw [hinner, (jacobiEigBasis n).orthonormal.2 hne', mul_zero, if_neg hij]
@@ -777,12 +777,12 @@ lemma hermiteQ_mul_transpose {n : ℕ} (hn : 1 ≤ n) :
 
 lemma hermiteQ_last_row {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
     hermiteQ n ⟨n - 1, by omega⟩ i = 1 / Real.sqrt (n : ℝ) := by
-  simp only [hermiteQ, Matrix.of_apply]
+  simp only [hermiteQ, of_apply]
   obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le' hn
   simp only [Nat.add_sub_cancel]
   have hd := congr_arg (Polynomial.eval (hermiteRoots (k + 1) i)) (derivative_hermiteReal k)
-  simp only [Polynomial.eval_mul, Polynomial.eval_C] at hd
-  have hd_ne : Polynomial.eval (hermiteRoots (k + 1) i) (Polynomial.derivative (hermiteReal (k + 1))) ≠ 0 :=
+  simp only [eval_mul, eval_C] at hd
+  have hd_ne : Polynomial.eval (hermiteRoots (k + 1) i) (derivative (hermiteReal (k + 1))) ≠ 0 :=
     deriv_hermiteReal_eval_ne_zero (by omega) i
   have hhe_ne : Polynomial.eval (hermiteRoots (k + 1) i) (hermiteReal k) ≠ 0 := by
     intro h0; rw [h0, mul_zero] at hd; exact hd_ne hd
@@ -803,16 +803,16 @@ lemma hermiteQ_last_row {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
 /-! ### Section 3: Backward heat operator `heatOp` and `finiteFreeAddConv` with `He_n` -/
 
 noncomputable def heatOp (n : ℕ) (f : ℝ[X]) : ℝ[X] :=
-  ∑ m ∈ Finset.range (n / 2 + 1),
-    Polynomial.C (((-1 / 2 : ℝ) ^ m) / (m.factorial : ℝ)) * (Polynomial.derivative^[2 * m] f)
+  ∑ m ∈ range (n / 2 + 1),
+    Polynomial.C (((-1 / 2 : ℝ) ^ m) / (m.factorial : ℝ)) * (derivative^[2 * m] f)
 
 lemma heatOp_add (n : ℕ) (f g : ℝ[X]) : heatOp n (f + g) = heatOp n f + heatOp n g := by
   unfold heatOp
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
+  rw [← sum_add_distrib]
+  apply sum_congr rfl
   intro m _
-  have hlin : Polynomial.derivative^[2 * m] (f + g) =
-      Polynomial.derivative^[2 * m] f + Polynomial.derivative^[2 * m] g := by
+  have hlin : derivative^[2 * m] (f + g) =
+      derivative^[2 * m] f + derivative^[2 * m] g := by
     induction (2 * m) with
     | zero => simp
     | succ t ih => simp [Function.iterate_succ_apply', ih]
@@ -822,10 +822,10 @@ lemma heatOp_smul (n : ℕ) (c : ℝ) (f : ℝ[X]) :
     heatOp n (Polynomial.C c * f) = Polynomial.C c * heatOp n f := by
   unfold heatOp
   rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro m _
-  have hlin : Polynomial.derivative^[2 * m] (Polynomial.C c * f) =
-      Polynomial.C c * Polynomial.derivative^[2 * m] f := by
+  have hlin : derivative^[2 * m] (Polynomial.C c * f) =
+      Polynomial.C c * derivative^[2 * m] f := by
     induction (2 * m) with
     | zero => simp
     | succ t ih => simp [Function.iterate_succ_apply', ih]
@@ -841,16 +841,16 @@ lemma heatOp_sum {ι : Type*} (n : ℕ) (s : Finset ι) (f : ι → ℝ[X]) :
   classical
   induction s using Finset.induction_on with
   | empty =>
-    simp only [Finset.sum_empty, heatOp]
-    apply Finset.sum_eq_zero
+    simp only [sum_empty, heatOp]
+    apply sum_eq_zero
     intro m _
-    have h0 : Polynomial.derivative^[2 * m] (0 : ℝ[X]) = 0 := by
+    have h0 : derivative^[2 * m] (0 : ℝ[X]) = 0 := by
       induction (2 * m) with
       | zero => simp
       | succ t ih => simp [Function.iterate_succ_apply', ih]
     rw [h0, mul_zero]
   | insert a s ha ih =>
-    rw [Finset.sum_insert ha, heatOp_add, ih, Finset.sum_insert ha]
+    rw [sum_insert ha, heatOp_add, ih, sum_insert ha]
 
 lemma doubleFactorial_mul_two_pow_factorial (m : ℕ) :
     ((2 * m - 1)‼ : ℕ) * (2 ^ m * m.factorial) = (2 * m).factorial := by
@@ -871,7 +871,7 @@ lemma coeff_hermiteReal_sub_even (n m : ℕ) (hm : 2 * m ≤ n) :
         ((n.factorial : ℝ) / ((n - 2 * m).factorial : ℝ)) := by
   rw [coeff_hermiteReal]
   have hev : Even (n + (n - 2 * m)) := ⟨n - m, by omega⟩
-  rw [Polynomial.coeff_hermite_of_even_add hev]
+  rw [coeff_hermite_of_even_add hev]
   have hsub : n - (n - 2 * m) = 2 * m := by omega
   rw [hsub, Nat.mul_div_cancel_left m (by omega : 0 < 2)]
   have hch : Nat.choose n (n - 2 * m) = Nat.choose n (2 * m) := by
@@ -880,9 +880,9 @@ lemma coeff_hermiteReal_sub_even (n m : ℕ) (hm : 2 * m ≤ n) :
   have hch_fac := Nat.choose_mul_factorial_mul_factorial hm
   have hdf := doubleFactorial_mul_two_pow_factorial m
   have hch_R : (Nat.choose n (2 * m) : ℝ) * ((2 * m).factorial : ℝ) * ((n - 2 * m).factorial : ℝ) =
-      (n.factorial : ℝ) := by exact_mod_cast hch_fac
-  have hdf_R : ((2 * m - 1)‼ : ℝ) * ((2 : ℝ) ^ m * (m.factorial : ℝ)) = ((2 * m).factorial : ℝ) := by
-    exact_mod_cast hdf
+      (n.factorial : ℝ) := mod_cast hch_fac
+  have hdf_R : ((2 * m - 1)‼ : ℝ) * ((2 : ℝ) ^ m * (m.factorial : ℝ)) = ((2 * m).factorial : ℝ) :=
+    mod_cast hdf
   have hprod_R : ((2 * m - 1)‼ : ℝ) * (Nat.choose n (2 * m) : ℝ) *
       ((2 : ℝ) ^ m * (m.factorial : ℝ)) * ((n - 2 * m).factorial : ℝ) = (n.factorial : ℝ) := by
     calc
@@ -905,9 +905,9 @@ lemma coeff_hermiteReal_sub_even (n m : ℕ) (hm : 2 * m ≤ n) :
   linear_combination hprod_R
 
 lemma coeff_iterate_derivative_eq (f : ℝ[X]) (k d : ℕ) :
-    (Polynomial.derivative^[k] f).coeff d =
+    (derivative^[k] f).coeff d =
       (((d + k).factorial : ℝ) / (d.factorial : ℝ)) * f.coeff (d + k) := by
-  rw [Polynomial.coeff_iterate_derivative, nsmul_eq_mul]
+  rw [coeff_iterate_derivative, nsmul_eq_mul]
   have hdesc : (Nat.descFactorial (d + k) k : ℝ) * (d.factorial : ℝ) = ((d + k).factorial : ℝ) := by
     have h := Nat.factorial_mul_descFactorial (Nat.le_add_left k d)
     have h1 : d + k - k = d := Nat.add_sub_cancel d k
@@ -924,92 +924,92 @@ lemma finiteFreeAddConv_hermiteReal (n : ℕ) (f : ℝ[X]) (hdeg : f.natDegree �
   ext d
   by_cases hd : d ≤ n
   · have hlhs : (finiteFreeAddConv n f (hermiteReal n)).coeff d =
-        ∑ i ∈ Finset.range (n - d + 1),
+        ∑ i ∈ range (n - d + 1),
           ((Nat.factorial (n - i) * Nat.factorial (n - ((n - d) - i)) : ℝ) /
             (Nat.factorial n * Nat.factorial d : ℝ)) *
           f.coeff (n - i) * (hermiteReal n).coeff (n - ((n - d) - i)) := by
       unfold finiteFreeAddConv
-      rw [Polynomial.finsetSum_coeff]
-      rw [Finset.sum_eq_single (n - d)]
+      rw [finsetSum_coeff]
+      rw [sum_eq_single (n - d)]
       · have hnd : n - (n - d) = d := by omega
-        rw [Polynomial.coeff_C_mul_X_pow, hnd, if_pos rfl]
+        rw [coeff_C_mul_X_pow, hnd, if_pos rfl]
       · intro k hk hne
-        have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+        have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
         have hne' : d ≠ n - k := by omega
-        rw [Polynomial.coeff_C_mul_X_pow, if_neg hne']
-      · intro h; exact (h (Finset.mem_range.mpr (by omega))).elim
+        rw [coeff_C_mul_X_pow, if_neg hne']
+      · intro h; exact (h (mem_range.mpr (by omega))).elim
     rw [hlhs]
-    have hreindex : (∑ i ∈ Finset.range (n - d + 1),
+    have hreindex : (∑ i ∈ range (n - d + 1),
         ((Nat.factorial (n - i) * Nat.factorial (n - ((n - d) - i)) : ℝ) /
           (Nat.factorial n * Nat.factorial d : ℝ)) *
         f.coeff (n - i) * (hermiteReal n).coeff (n - ((n - d) - i))) =
-      ∑ j ∈ Finset.range (n - d + 1),
+      ∑ j ∈ range (n - d + 1),
         ((Nat.factorial (d + j) * Nat.factorial (n - j) : ℝ) /
           (Nat.factorial n * Nat.factorial d : ℝ)) *
         f.coeff (d + j) * (hermiteReal n).coeff (n - j) := by
-      refine Finset.sum_bij (fun i _ => (n - d) - i) ?_ ?_ ?_ ?_
-      · intro i hi; exact Finset.mem_range.mpr (by have := Finset.mem_range.mp hi; omega)
+      refine sum_bij (fun i _ => (n - d) - i) ?_ ?_ ?_ ?_
+      · intro i hi; exact mem_range.mpr (by have := mem_range.mp hi; omega)
       · intro a ha b hb hab
-        have ha' := Finset.mem_range.mp ha
-        have hb' := Finset.mem_range.mp hb
+        have ha' := mem_range.mp ha
+        have hb' := mem_range.mp hb
         omega
       · intro j hj
-        have hj' := Finset.mem_range.mp hj
-        exact ⟨(n - d) - j, Finset.mem_range.mpr (by omega), by omega⟩
+        have hj' := mem_range.mp hj
+        exact ⟨(n - d) - j, mem_range.mpr (by omega), by omega⟩
       · intro i hi
-        have hi' := Finset.mem_range.mp hi
+        have hi' := mem_range.mp hi
         have h1 : n - i = d + (n - d - i) := by omega
         rw [h1]
     rw [hreindex]
     unfold heatOp
-    rw [Polynomial.finsetSum_coeff]
-    simp_rw [Polynomial.coeff_C_mul, coeff_iterate_derivative_eq]
-    have hrhs_trim : (∑ m ∈ Finset.range (n / 2 + 1),
+    rw [finsetSum_coeff]
+    simp_rw [coeff_C_mul, coeff_iterate_derivative_eq]
+    have hrhs_trim : (∑ m ∈ range (n / 2 + 1),
         (-1 / 2 : ℝ) ^ m / (m.factorial : ℝ) *
           (((d + 2 * m).factorial : ℝ) / (d.factorial : ℝ) * f.coeff (d + 2 * m))) =
-      ∑ m ∈ Finset.range ((n - d) / 2 + 1),
+      ∑ m ∈ range ((n - d) / 2 + 1),
         (-1 / 2 : ℝ) ^ m / (m.factorial : ℝ) *
           (((d + 2 * m).factorial : ℝ) / (d.factorial : ℝ) * f.coeff (d + 2 * m)) := by
       symm
-      refine Finset.sum_subset (Finset.range_mono (by omega)) ?_
+      refine sum_subset (range_mono (by omega)) ?_
       intro m _ hnot
       have hm' : (n - d) / 2 + 1 ≤ m := by
-        have := Finset.mem_range.not.mp hnot; omega
+        have := mem_range.not.mp hnot; omega
       have hgt : f.natDegree < d + 2 * m := by omega
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, mul_zero, mul_zero]
-    have hlhs_trim : (∑ j ∈ Finset.range (n - d + 1),
+      rw [coeff_eq_zero_of_natDegree_lt hgt, mul_zero, mul_zero]
+    have hlhs_trim : (∑ j ∈ range (n - d + 1),
         ((Nat.factorial (d + j) * Nat.factorial (n - j) : ℝ) /
           (Nat.factorial n * Nat.factorial d : ℝ)) *
         f.coeff (d + j) * (hermiteReal n).coeff (n - j)) =
-      ∑ j ∈ (Finset.range (n - d + 1)).filter Even,
+      ∑ j ∈ (range (n - d + 1)).filter Even,
         ((Nat.factorial (d + j) * Nat.factorial (n - j) : ℝ) /
           (Nat.factorial n * Nat.factorial d : ℝ)) *
         f.coeff (d + j) * (hermiteReal n).coeff (n - j) := by
       symm
-      refine Finset.sum_subset (Finset.filter_subset _ _) ?_
+      refine sum_subset (filter_subset _ _) ?_
       intro j hj hnot
-      have hj_le : j ≤ n - d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
+      have hj_le : j ≤ n - d := Nat.lt_succ_iff.mp (mem_range.mp hj)
       have hnot_ev : ¬ Even j := by
-        intro hev; exact hnot (Finset.mem_filter.mpr ⟨hj, hev⟩)
+        intro hev; exact hnot (mem_filter.mpr ⟨hj, hev⟩)
       have hodd_j : Odd j := Nat.not_even_iff_odd.mp hnot_ev
       have hodd_sum : Odd (n + (n - j)) := by
         obtain ⟨t, ht⟩ := hodd_j
         exact ⟨n - t - 1, by omega⟩
-      rw [coeff_hermiteReal, Polynomial.coeff_hermite_of_odd_add hodd_sum]
+      rw [coeff_hermiteReal, coeff_hermite_of_odd_add hodd_sum]
       simp
     rw [hrhs_trim, hlhs_trim]
     symm
-    refine Finset.sum_bij (fun m _ => 2 * m) ?_ ?_ ?_ ?_
+    refine sum_bij (fun m _ => 2 * m) ?_ ?_ ?_ ?_
     · intro m hm
-      have hm' : m ≤ (n - d) / 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
-      exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), ⟨m, by omega⟩⟩
+      have hm' : m ≤ (n - d) / 2 := Nat.lt_succ_iff.mp (mem_range.mp hm)
+      exact mem_filter.mpr ⟨mem_range.mpr (by omega), ⟨m, by omega⟩⟩
     · intro a _ b _ hab; omega
     · intro j hj
-      obtain ⟨hj_r, ⟨m, hm⟩⟩ := Finset.mem_filter.mp hj
-      have hj_le : j ≤ n - d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj_r)
-      exact ⟨m, Finset.mem_range.mpr (by omega), by omega⟩
+      obtain ⟨hj_r, ⟨m, hm⟩⟩ := mem_filter.mp hj
+      have hj_le : j ≤ n - d := Nat.lt_succ_iff.mp (mem_range.mp hj_r)
+      exact ⟨m, mem_range.mpr (by omega), by omega⟩
     · intro m hm
-      have hm' : m ≤ (n - d) / 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)
+      have hm' : m ≤ (n - d) / 2 := Nat.lt_succ_iff.mp (mem_range.mp hm)
       rw [coeff_hermiteReal_sub_even n m (by omega)]
       have hn_fac : (n.factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
       have hnm_fac : ((n - 2 * m).factorial : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)
@@ -1018,34 +1018,34 @@ lemma finiteFreeAddConv_hermiteReal (n : ℕ) (f : ℝ[X]) (hdeg : f.natDegree �
       field_simp [hn_fac, hnm_fac, hd_fac, hm_fac]
   · have hlhs0 : (finiteFreeAddConv n f (hermiteReal n)).coeff d = 0 := by
       unfold finiteFreeAddConv
-      rw [Polynomial.finsetSum_coeff]
-      apply Finset.sum_eq_zero
+      rw [finsetSum_coeff]
+      apply sum_eq_zero
       intro k hk
-      have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
+      have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
       have hne : d ≠ n - k := by omega
-      rw [Polynomial.coeff_C_mul_X_pow, if_neg hne]
+      rw [coeff_C_mul_X_pow, if_neg hne]
     have hrhs0 : (heatOp n f).coeff d = 0 := by
       unfold heatOp
-      rw [Polynomial.finsetSum_coeff]
-      apply Finset.sum_eq_zero
+      rw [finsetSum_coeff]
+      apply sum_eq_zero
       intro m _
-      rw [Polynomial.coeff_C_mul, coeff_iterate_derivative_eq]
+      rw [coeff_C_mul, coeff_iterate_derivative_eq]
       have hgt : f.natDegree < d + 2 * m := by omega
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt, mul_zero, mul_zero]
+      rw [coeff_eq_zero_of_natDegree_lt hgt, mul_zero, mul_zero]
     rw [hlhs0, hrhs0]
 
 lemma iterate_derivative_X_mul (k : ℕ) (f : ℝ[X]) :
-    Polynomial.derivative^[k + 1] (Polynomial.X * f) =
-      Polynomial.X * Polynomial.derivative^[k + 1] f +
-        Polynomial.C ((k + 1 : ℕ) : ℝ) * Polynomial.derivative^[k] f := by
+    derivative^[k + 1] (Polynomial.X * f) =
+      Polynomial.X * derivative^[k + 1] f +
+        Polynomial.C ((k + 1 : ℕ) : ℝ) * derivative^[k] f := by
   induction k with
   | zero =>
-    simp [Polynomial.derivative_mul, add_comm]
+    simp [derivative_mul, add_comm]
   | succ k ih =>
-    rw [Function.iterate_succ_apply', ih, map_add, Polynomial.derivative_mul,
-      Polynomial.derivative_X, one_mul, Polynomial.derivative_C_mul,
-      ← Function.iterate_succ_apply' Polynomial.derivative (k + 1) f,
-      ← Function.iterate_succ_apply' Polynomial.derivative k f]
+    rw [Function.iterate_succ_apply', ih, map_add, derivative_mul,
+      derivative_X, one_mul, derivative_C_mul,
+      ← Function.iterate_succ_apply' derivative (k + 1) f,
+      ← Function.iterate_succ_apply' derivative k f]
     have hcast : Polynomial.C ((k + 1 + 1 : ℕ) : ℝ) =
         (1 : ℝ[X]) + Polynomial.C ((k + 1 : ℕ) : ℝ) := by
       push_cast; rw [map_add, map_one]; ring
@@ -1054,26 +1054,26 @@ lemma iterate_derivative_X_mul (k : ℕ) (f : ℝ[X]) :
 
 lemma heatOp_X_mul (n : ℕ) (f : ℝ[X]) (hf : f.natDegree < n) :
     heatOp n (Polynomial.X * f) =
-      Polynomial.X * heatOp n f - heatOp n (Polynomial.derivative f) := by
+      Polynomial.X * heatOp n f - heatOp n (derivative f) := by
   unfold heatOp
-  rw [Finset.sum_range_succ', Finset.sum_range_succ' (f := fun m =>
-      Polynomial.C (((-1 / 2 : ℝ) ^ m) / (m.factorial : ℝ)) * (Polynomial.derivative^[2 * m] f))]
+  rw [sum_range_succ', sum_range_succ' (f := fun m =>
+      Polynomial.C (((-1 / 2 : ℝ) ^ m) / (m.factorial : ℝ)) * (derivative^[2 * m] f))]
   simp only [Nat.mul_zero, Function.iterate_zero_apply, pow_zero, Nat.factorial_zero,
     Nat.cast_one, div_one, map_one, one_mul]
   rw [Finset.sum_range_succ (f := fun m =>
       Polynomial.C (((-1 / 2 : ℝ) ^ m) / (m.factorial : ℝ)) *
-        (Polynomial.derivative^[2 * m] (Polynomial.derivative f)))]
-  have htop : Polynomial.derivative^[2 * (n / 2)] (Polynomial.derivative f) = 0 := by
+        (derivative^[2 * m] (derivative f)))]
+  have htop : derivative^[2 * (n / 2)] (derivative f) = 0 := by
     rw [← Function.iterate_succ_apply]
-    exact Polynomial.iterate_derivative_eq_zero (by omega)
+    exact iterate_derivative_eq_zero (by omega)
   rw [htop, mul_zero, add_zero]
-  have hstep : ∀ k ∈ Finset.range (n / 2),
+  have hstep : ∀ k ∈ range (n / 2),
       Polynomial.C (((-1 / 2 : ℝ) ^ (k + 1)) / ((k + 1).factorial : ℝ)) *
-        (Polynomial.derivative^[2 * (k + 1)] (Polynomial.X * f)) =
+        (derivative^[2 * (k + 1)] (Polynomial.X * f)) =
       Polynomial.X * (Polynomial.C (((-1 / 2 : ℝ) ^ (k + 1)) / ((k + 1).factorial : ℝ)) *
-        (Polynomial.derivative^[2 * (k + 1)] f)) -
+        (derivative^[2 * (k + 1)] f)) -
       Polynomial.C (((-1 / 2 : ℝ) ^ k) / (k.factorial : ℝ)) *
-        (Polynomial.derivative^[2 * k] (Polynomial.derivative f)) := by
+        (derivative^[2 * k] (derivative f)) := by
     intro k _
     have h2 : 2 * (k + 1) = (2 * k + 1) + 1 := by omega
     rw [h2, iterate_derivative_X_mul, mul_add]
@@ -1086,13 +1086,13 @@ lemma heatOp_X_mul (n : ℕ) (f : ℝ[X]) (hf : f.natDegree < n) :
       field_simp [hkf, hk1]
       ring
     have hmulC : Polynomial.C (((-1 / 2 : ℝ) ^ (k + 1)) / ((k + 1).factorial : ℝ)) *
-        (Polynomial.C ((2 * k + 1 + 1 : ℕ) : ℝ) * Polynomial.derivative^[2 * k + 1] f) =
+        (Polynomial.C ((2 * k + 1 + 1 : ℕ) : ℝ) * derivative^[2 * k + 1] f) =
       - (Polynomial.C (((-1 / 2 : ℝ) ^ k) / (k.factorial : ℝ)) *
-        Polynomial.derivative^[2 * k] (Polynomial.derivative f)) := by
+        derivative^[2 * k] (derivative f)) := by
       rw [← mul_assoc, ← map_mul, hcoeff, map_neg, neg_mul, Function.iterate_succ_apply]
     rw [hmulC, sub_eq_add_neg]
     ring
-  rw [Finset.sum_congr rfl hstep, Finset.sum_sub_distrib, ← Finset.mul_sum]
+  rw [sum_congr rfl hstep, sum_sub_distrib, ← Finset.mul_sum]
   ring
 
 lemma eval_heatOp_hermiteReal (n : ℕ) :
@@ -1108,37 +1108,37 @@ lemma eval_heatOp_hermiteReal (n : ℕ) :
       rw [hermiteReal_zero]
       have h1 : heatOp n (1 : ℝ[X]) = 1 := by
         unfold heatOp
-        rw [Finset.sum_range_succ']
+        rw [sum_range_succ']
         simp only [Nat.mul_zero, Function.iterate_zero_apply, pow_zero, Nat.factorial_zero,
           Nat.cast_one, div_one, map_one, one_mul]
-        have hzero : ∑ k ∈ Finset.range (n / 2),
+        have hzero : ∑ k ∈ range (n / 2),
             Polynomial.C (((-1 / 2 : ℝ) ^ (k + 1)) / ((k + 1).factorial : ℝ)) *
-              (Polynomial.derivative^[2 * (k + 1)] (1 : ℝ[X])) = 0 := by
-          apply Finset.sum_eq_zero
+              (derivative^[2 * (k + 1)] (1 : ℝ[X])) = 0 := by
+          apply sum_eq_zero
           intro k _
-          rw [Polynomial.iterate_derivative_eq_zero (by simp), mul_zero]
+          rw [iterate_derivative_eq_zero (by simp), mul_zero]
         rw [hzero, zero_add]
       rw [h1]; simp
     | 1 =>
       rw [hermiteReal_one]
       have hX : heatOp n (Polynomial.X : ℝ[X]) = Polynomial.X := by
         unfold heatOp
-        rw [Finset.sum_range_succ']
+        rw [sum_range_succ']
         simp only [Nat.mul_zero, Function.iterate_zero_apply, pow_zero, Nat.factorial_zero,
           Nat.cast_one, div_one, map_one, one_mul]
-        have hzero : ∑ k ∈ Finset.range (n / 2),
+        have hzero : ∑ k ∈ range (n / 2),
             Polynomial.C (((-1 / 2 : ℝ) ^ (k + 1)) / ((k + 1).factorial : ℝ)) *
-              (Polynomial.derivative^[2 * (k + 1)] (Polynomial.X : ℝ[X])) = 0 := by
-          apply Finset.sum_eq_zero
+              (derivative^[2 * (k + 1)] (Polynomial.X : ℝ[X])) = 0 := by
+          apply sum_eq_zero
           intro k _
-          rw [Polynomial.iterate_derivative_eq_zero (by simp; omega), mul_zero]
+          rw [iterate_derivative_eq_zero (by simp; omega), mul_zero]
         rw [hzero, zero_add]
       rw [hX]; simp
     | k + 2 =>
       rw [hermiteReal_three_term k, heatOp_sub,
         heatOp_X_mul n (hermiteReal (k + 1)) (by rw [natDegree_hermiteReal]; omega),
         derivative_hermiteReal k, heatOp_smul]
-      simp only [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C]
+      simp only [eval_sub, eval_mul, eval_X, eval_C]
       rw [ih (k + 1) (by omega) (by omega) x, ih k (by omega) (by omega) x]
       have hsq2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
       have hp1 : Real.sqrt 2 ^ (k + 1) = Real.sqrt 2 ^ k * Real.sqrt 2 := pow_succ _ k
@@ -1154,38 +1154,38 @@ lemma finiteFreeAddConv_hermiteReal_self {n : ℕ} (hn : 1 ≤ n) :
   symm
   have hdeg_le : (heatOp n (hermiteReal n)).natDegree ≤ n := by
     unfold heatOp
-    refine le_trans (Polynomial.natDegree_sum_le _ _) ?_
-    rw [Finset.fold_max_le]
+    refine le_trans (natDegree_sum_le _ _) ?_
+    rw [fold_max_le]
     refine ⟨Nat.zero_le n, fun m _ => ?_⟩
-    refine le_trans (Polynomial.natDegree_C_mul_le _ _) ?_
+    refine le_trans (natDegree_C_mul_le _ _) ?_
     calc
-      (Polynomial.derivative^[2 * m] (hermiteReal n)).natDegree
+      (derivative^[2 * m] (hermiteReal n)).natDegree
         ≤ (hermiteReal n).natDegree := by
           induction (2 * m) with
           | zero => simp
           | succ t ih =>
             rw [Function.iterate_succ_apply']
-            exact le_trans (Polynomial.natDegree_derivative_le _) (le_trans (Nat.sub_le _ _) ih)
+            exact le_trans (natDegree_derivative_le _) (le_trans (Nat.sub_le _ _) ih)
       _ = n := natDegree_hermiteReal n
   have hcoeff_n : (heatOp n (hermiteReal n)).coeff n = 1 := by
     unfold heatOp
-    rw [Polynomial.finsetSum_coeff, Finset.sum_range_succ']
+    rw [finsetSum_coeff, sum_range_succ']
     simp only [Nat.mul_zero, Function.iterate_zero_apply, pow_zero, Nat.factorial_zero,
       Nat.cast_one, div_one, map_one, one_mul]
-    have hzero : ∑ k ∈ Finset.range (n / 2),
+    have hzero : ∑ k ∈ range (n / 2),
         (Polynomial.C (((-1 / 2 : ℝ) ^ (k + 1)) / ((k + 1).factorial : ℝ)) *
-          Polynomial.derivative^[2 * (k + 1)] (hermiteReal n)).coeff n = 0 := by
-      apply Finset.sum_eq_zero
+          derivative^[2 * (k + 1)] (hermiteReal n)).coeff n = 0 := by
+      apply sum_eq_zero
       intro k _
-      rw [Polynomial.coeff_C_mul, coeff_iterate_derivative_eq]
-      rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [natDegree_hermiteReal]; omega),
+      rw [coeff_C_mul, coeff_iterate_derivative_eq]
+      rw [coeff_eq_zero_of_natDegree_lt (by rw [natDegree_hermiteReal]; omega),
         mul_zero, mul_zero]
-    rw [hzero, zero_add, coeff_hermiteReal, Polynomial.coeff_hermite_self]
+    rw [hzero, zero_add, coeff_hermiteReal, coeff_hermite_self]
     simp
   have hdeg_eq : (heatOp n (hermiteReal n)).natDegree = n :=
-    le_antisymm hdeg_le (Polynomial.le_natDegree_of_ne_zero (by rw [hcoeff_n]; norm_num))
+    le_antisymm hdeg_le (le_natDegree_of_ne_zero (by rw [hcoeff_n]; norm_num))
   have hmonic : (heatOp n (hermiteReal n)).Monic := by
-    rw [Polynomial.Monic, Polynomial.leadingCoeff, hdeg_eq, hcoeff_n]
+    rw [Polynomial.Monic, leadingCoeff, hdeg_eq, hcoeff_n]
   refine rootPoly_eq_of_roots hmonic hdeg_eq ?_ ?_
   · exact (StrictMono.const_mul (hermiteRoots_strictMono hn) (Real.sqrt_pos.mpr (by norm_num))).injective
   · intro i
@@ -1194,23 +1194,23 @@ lemma finiteFreeAddConv_hermiteReal_self {n : ℕ} (hn : 1 ≤ n) :
 /-! ### Section 4: Dilation equivariance of `finiteFreeAddConv` -/
 
 noncomputable def scalePoly (n : ℕ) (c : ℝ) (f : ℝ[X]) : ℝ[X] :=
-  ∑ k ∈ Finset.range (n + 1), Polynomial.C (c ^ (n - k) * f.coeff k) * Polynomial.X ^ k
+  ∑ k ∈ range (n + 1), Polynomial.C (c ^ (n - k) * f.coeff k) * Polynomial.X ^ k
 
 lemma coeff_scalePoly (n : ℕ) (c : ℝ) (f : ℝ[X]) (d : ℕ) :
     (scalePoly n c f).coeff d = if d ≤ n then c ^ (n - d) * f.coeff d else 0 := by
   unfold scalePoly
-  rw [Polynomial.finsetSum_coeff]
+  rw [finsetSum_coeff]
   by_cases hd : d ≤ n
-  · rw [if_pos hd, Finset.sum_eq_single d]
-    · rw [Polynomial.coeff_C_mul_X_pow, if_pos rfl]
+  · rw [if_pos hd, sum_eq_single d]
+    · rw [coeff_C_mul_X_pow, if_pos rfl]
     · intro k _ hne
-      rw [Polynomial.coeff_C_mul_X_pow, if_neg hne.symm]
-    · intro h; exact (h (Finset.mem_range.mpr (by omega))).elim
+      rw [coeff_C_mul_X_pow, if_neg hne.symm]
+    · intro h; exact (h (mem_range.mpr (by omega))).elim
   · rw [if_neg hd]
-    apply Finset.sum_eq_zero
+    apply sum_eq_zero
     intro k hk
-    have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    rw [Polynomial.coeff_C_mul_X_pow, if_neg (by omega)]
+    have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+    rw [coeff_C_mul_X_pow, if_neg (by omega)]
 
 lemma scalePoly_one (n : ℕ) (f : ℝ[X]) (hf : f.natDegree ≤ n) :
     scalePoly n 1 f = f := by
@@ -1218,7 +1218,7 @@ lemma scalePoly_one (n : ℕ) (f : ℝ[X]) (hf : f.natDegree ≤ n) :
   rw [coeff_scalePoly]
   split_ifs with hd
   · simp
-  · exact (Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)).symm
+  · exact (coeff_eq_zero_of_natDegree_lt (by omega)).symm
 
 lemma rootPoly_smul {n : ℕ} (c : ℝ) (r : Fin n → ℝ) :
     rootPoly (fun i => c * r i) = scalePoly n c (rootPoly r) := by
@@ -1230,17 +1230,17 @@ lemma rootPoly_smul {n : ℕ} (c : ℝ) (r : Fin n → ℝ) :
     | empty =>
       ext d; rw [coeff_scalePoly]; simp [Polynomial.coeff_one]
     | insert a s ha ih =>
-      rw [Finset.prod_insert ha, Finset.prod_insert ha, ih, Finset.card_insert_of_notMem ha]
+      rw [prod_insert ha, prod_insert ha, ih, card_insert_of_notMem ha]
       ext d
-      rw [sub_mul, Polynomial.coeff_sub, Polynomial.coeff_C_mul, coeff_scalePoly]
+      rw [sub_mul, coeff_sub, coeff_C_mul, coeff_scalePoly]
       cases d with
       | zero =>
-        simp only [Polynomial.coeff_X_mul_zero, zero_sub, Nat.zero_le, ite_true, Nat.sub_zero,
-          coeff_scalePoly, sub_mul, Polynomial.coeff_sub, Polynomial.coeff_C_mul]
+        simp only [coeff_X_mul_zero, zero_sub, Nat.zero_le, ite_true, Nat.sub_zero,
+          coeff_scalePoly, sub_mul, coeff_sub, coeff_C_mul]
         rw [pow_succ]; ring
       | succ m =>
-        rw [Polynomial.coeff_X_mul, coeff_scalePoly, coeff_scalePoly, sub_mul,
-          Polynomial.coeff_sub, Polynomial.coeff_X_mul, Polynomial.coeff_C_mul]
+        rw [coeff_X_mul, coeff_scalePoly, coeff_scalePoly, sub_mul,
+          coeff_sub, coeff_X_mul, coeff_C_mul]
         by_cases hm : m + 1 ≤ s.card + 1
         · have hm1 : m ≤ s.card := by omega
           rw [if_pos hm, if_pos hm1]
@@ -1253,12 +1253,12 @@ lemma rootPoly_smul {n : ℕ} (c : ℝ) (r : Fin n → ℝ) :
             have hm_eq : m = s.card := by omega
             subst hm_eq
             have hgt : (∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))).natDegree < s.card + 1 := by
-              rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)]
+              rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
               simp
-            rw [Polynomial.coeff_eq_zero_of_natDegree_lt hgt]
+            rw [coeff_eq_zero_of_natDegree_lt hgt]
             simp
         · rw [if_neg hm, if_neg (by omega), if_neg (by omega)]; ring
-  simpa [rootPoly] using hgen Finset.univ
+  simpa [rootPoly] using hgen univ
 
 lemma finiteFreeAddConv_scalePoly (n : ℕ) (c : ℝ) (f g : ℝ[X]) :
     finiteFreeAddConv n (scalePoly n c f) (scalePoly n c g) =
@@ -1268,23 +1268,23 @@ lemma finiteFreeAddConv_scalePoly (n : ℕ) (c : ℝ) (f g : ℝ[X]) :
   by_cases hd : d ≤ n
   · rw [if_pos hd]
     have hcoeff_conv : ∀ (p q : ℝ[X]), (finiteFreeAddConv n p q).coeff d =
-        ∑ i ∈ Finset.range (n - d + 1),
+        ∑ i ∈ range (n - d + 1),
           ((Nat.factorial (n - i) * Nat.factorial (n - ((n - d) - i)) : ℝ) /
             (Nat.factorial n * Nat.factorial d : ℝ)) *
           p.coeff (n - i) * q.coeff (n - ((n - d) - i)) := by
       intro p q
       unfold finiteFreeAddConv
-      rw [Polynomial.finsetSum_coeff, Finset.sum_eq_single (n - d)]
+      rw [finsetSum_coeff, sum_eq_single (n - d)]
       · have hnd : n - (n - d) = d := by omega
-        rw [Polynomial.coeff_C_mul_X_pow, hnd, if_pos rfl]
+        rw [coeff_C_mul_X_pow, hnd, if_pos rfl]
       · intro k hk hne
-        have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-        rw [Polynomial.coeff_C_mul_X_pow, if_neg (by omega)]
-      · intro h; exact (h (Finset.mem_range.mpr (by omega))).elim
+        have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+        rw [coeff_C_mul_X_pow, if_neg (by omega)]
+      · intro h; exact (h (mem_range.mpr (by omega))).elim
     rw [hcoeff_conv, hcoeff_conv, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i hi
-    have hi' : i ≤ n - d := Nat.lt_succ_iff.mp (Finset.mem_range.mp hi)
+    have hi' : i ≤ n - d := Nat.lt_succ_iff.mp (mem_range.mp hi)
     rw [coeff_scalePoly, coeff_scalePoly, if_pos (by omega), if_pos (by omega)]
     have h1 : n - (n - i) = i := by omega
     have h2 : n - (n - (n - d - i)) = n - d - i := by omega
@@ -1302,11 +1302,11 @@ lemma finiteFreeAddConv_scalePoly (n : ℕ) (c : ℝ) (f g : ℝ[X]) :
       _ = c ^ (n - d) * _ := by rw [hpow]
   · rw [if_neg hd]
     unfold finiteFreeAddConv
-    rw [Polynomial.finsetSum_coeff]
-    apply Finset.sum_eq_zero
+    rw [finsetSum_coeff]
+    apply sum_eq_zero
     intro k hk
-    have hk' : k ≤ n := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-    rw [Polynomial.coeff_C_mul_X_pow, if_neg (by omega)]
+    have hk' : k ≤ n := Nat.lt_succ_iff.mp (mem_range.mp hk)
+    rw [coeff_C_mul_X_pow, if_neg (by omega)]
 
 lemma scalePoly_injective {n : ℕ} {c : ℝ} (hc : c ≠ 0) {f g : ℝ[X]}
     (hf : f.natDegree ≤ n) (hg : g.natDegree ≤ n)
@@ -1316,8 +1316,8 @@ lemma scalePoly_injective {n : ℕ} {c : ℝ} (hc : c ≠ 0) {f g : ℝ[X]}
   · have h := congr_arg (fun p => p.coeff d) heq
     rw [coeff_scalePoly, coeff_scalePoly, if_pos hd, if_pos hd] at h
     exact mul_left_cancel₀ (pow_ne_zero _ hc) h
-  · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega),
-      Polynomial.coeff_eq_zero_of_natDegree_lt (by omega)]
+  · rw [coeff_eq_zero_of_natDegree_lt (by omega),
+      coeff_eq_zero_of_natDegree_lt (by omega)]
 
 /-! ### Section 5: Fréchet derivatives of `rootPoly`, existence & uniqueness of `E_n` -/
 
@@ -1340,7 +1340,7 @@ lemma hasStrictFDerivAt_prod_coeff {n : ℕ} (s : Finset (Fin n)) (k : ℕ) (r�
       (rootPolyCoeffDeriv s k r₀) r₀ := by
   induction s using Finset.induction_on generalizing k with
   | empty =>
-    simp only [Finset.prod_empty, rootPolyCoeffDeriv, Finset.sum_empty]
+    simp only [prod_empty, rootPolyCoeffDeriv, sum_empty]
     exact hasStrictFDerivAt_const _ r₀
   | insert a s ha ih =>
     have hfn : (fun r : Fin n → ℝ => (∏ i ∈ insert a s, (Polynomial.X - Polynomial.C (r i))).coeff k) =
@@ -1348,10 +1348,10 @@ lemma hasStrictFDerivAt_prod_coeff {n : ℕ} (s : Finset (Fin n)) (k : ℕ) (r�
           (if 1 ≤ k then (∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))).coeff (k - 1) else 0) -
             r a * (∏ i ∈ s, (Polynomial.X - Polynomial.C (r i))).coeff k := by
       ext r
-      rw [Finset.prod_insert ha, sub_mul, Polynomial.coeff_sub, Polynomial.coeff_C_mul]
+      rw [prod_insert ha, sub_mul, coeff_sub, coeff_C_mul]
       cases k with
       | zero => simp
-      | succ m => simp [Polynomial.coeff_X_mul]
+      | succ m => simp [coeff_X_mul]
     rw [hfn]
     have h1 : HasStrictFDerivAt
         (fun r : Fin n → ℝ =>
@@ -1379,20 +1379,20 @@ lemma hasStrictFDerivAt_prod_coeff {n : ℕ} (s : Finset (Fin n)) (k : ℕ) (r�
       ext v
       simp only [rootPolyCoeffDeriv, projCLM_apply, _root_.sub_apply,
         _root_.add_apply, _root_.sum_apply, _root_.smul_apply,
-        smul_eq_mul, Finset.sum_insert ha, Finset.erase_insert ha]
+        smul_eq_mul, sum_insert ha, erase_insert ha]
       have hterm : ∀ j ∈ s,
           - ((∏ i ∈ (insert a s).erase j, (Polynomial.X - Polynomial.C (r₀ i))).coeff k) * v j =
           (if 1 ≤ k then -((∏ i ∈ s.erase j, (Polynomial.X - Polynomial.C (r₀ i))).coeff (k - 1)) * v j else 0) -
             r₀ a * (-((∏ i ∈ s.erase j, (Polynomial.X - Polynomial.C (r₀ i))).coeff k) * v j) := by
         intro j hj
         have hja : j ≠ a := fun h => ha (h ▸ hj)
-        have herase : (insert a s).erase j = insert a (s.erase j) := Finset.erase_insert_of_ne hja.symm
-        have ha_not : a ∉ s.erase j := fun h => ha (Finset.mem_of_mem_erase h)
-        rw [herase, Finset.prod_insert ha_not, sub_mul, Polynomial.coeff_sub, Polynomial.coeff_C_mul]
+        have herase : (insert a s).erase j = insert a (s.erase j) := erase_insert_of_ne hja.symm
+        have ha_not : a ∉ s.erase j := fun h => ha (mem_of_mem_erase h)
+        rw [herase, prod_insert ha_not, sub_mul, coeff_sub, coeff_C_mul]
         cases k with
         | zero => simp; ring
-        | succ m => simp [Polynomial.coeff_X_mul]; ring
-      rw [Finset.sum_congr rfl hterm, Finset.sum_sub_distrib, ← Finset.mul_sum]
+        | succ m => simp [coeff_X_mul]; ring
+      rw [sum_congr rfl hterm, sum_sub_distrib, ← Finset.mul_sum]
       split_ifs <;> simp [projCLM_apply, Finset.mul_sum]
       ring
     rw [hderiv_eq]
@@ -1402,46 +1402,46 @@ lemma hasStrictFDerivAt_heatOp_rootPoly_coeff {n : ℕ} (k : ℕ) (r₀ : Fin n 
     HasStrictFDerivAt
       (fun r : Fin n → ℝ => (heatOp n (rootPoly r)).coeff k)
       (∑ j : Fin n,
-        (- ((heatOp n (∏ i ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff k)) •
+        (- ((heatOp n (∏ i ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff k)) •
           projCLM j) r₀ := by
   have hfn : (fun r : Fin n → ℝ => (heatOp n (rootPoly r)).coeff k) =
-      fun r => ∑ m ∈ Finset.range (n / 2 + 1),
+      fun r => ∑ m ∈ range (n / 2 + 1),
         (((-1 / 2 : ℝ) ^ m / (m.factorial : ℝ)) * (((k + 2 * m).factorial : ℝ) / (k.factorial : ℝ))) *
           (rootPoly r).coeff (k + 2 * m) := by
     ext r
     unfold heatOp
-    rw [Polynomial.finsetSum_coeff]
-    apply Finset.sum_congr rfl
+    rw [finsetSum_coeff]
+    apply sum_congr rfl
     intro m _
-    rw [Polynomial.coeff_C_mul, coeff_iterate_derivative_eq]
+    rw [coeff_C_mul, coeff_iterate_derivative_eq]
     ring
   rw [hfn]
   have hsum : HasStrictFDerivAt
-      (fun r : Fin n → ℝ => ∑ m ∈ Finset.range (n / 2 + 1),
+      (fun r : Fin n → ℝ => ∑ m ∈ range (n / 2 + 1),
         (((-1 / 2 : ℝ) ^ m / (m.factorial : ℝ)) * (((k + 2 * m).factorial : ℝ) / (k.factorial : ℝ))) *
           (rootPoly r).coeff (k + 2 * m))
-      (∑ m ∈ Finset.range (n / 2 + 1),
+      (∑ m ∈ range (n / 2 + 1),
         (((-1 / 2 : ℝ) ^ m / (m.factorial : ℝ)) * (((k + 2 * m).factorial : ℝ) / (k.factorial : ℝ))) •
-          rootPolyCoeffDeriv Finset.univ (k + 2 * m) r₀) r₀ := by
+          rootPolyCoeffDeriv univ (k + 2 * m) r₀) r₀ := by
     refine HasStrictFDerivAt.fun_sum (fun m _ => ?_)
-    exact (hasStrictFDerivAt_prod_coeff Finset.univ (k + 2 * m) r₀).const_mul _
+    exact (hasStrictFDerivAt_prod_coeff univ (k + 2 * m) r₀).const_mul _
   have heq : (∑ j : Fin n,
-      (- ((heatOp n (∏ i ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff k)) •
+      (- ((heatOp n (∏ i ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff k)) •
         projCLM j) =
-      ∑ m ∈ Finset.range (n / 2 + 1),
+      ∑ m ∈ range (n / 2 + 1),
         (((-1 / 2 : ℝ) ^ m / (m.factorial : ℝ)) * (((k + 2 * m).factorial : ℝ) / (k.factorial : ℝ))) •
-          rootPolyCoeffDeriv Finset.univ (k + 2 * m) r₀ := by
+          rootPolyCoeffDeriv univ (k + 2 * m) r₀ := by
     ext v
     simp only [rootPolyCoeffDeriv, projCLM_apply, _root_.sum_apply,
       _root_.smul_apply, smul_eq_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j _
     unfold heatOp
-    rw [Polynomial.finsetSum_coeff, neg_mul, Finset.sum_mul, ← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
+    rw [finsetSum_coeff, neg_mul, Finset.sum_mul, ← sum_neg_distrib]
+    apply sum_congr rfl
     intro m _
-    rw [Polynomial.coeff_C_mul, coeff_iterate_derivative_eq]
+    rw [coeff_C_mul, coeff_iterate_derivative_eq]
     ring
   rw [heq]
   exact hsum
@@ -1449,56 +1449,56 @@ lemma hasStrictFDerivAt_heatOp_rootPoly_coeff {n : ℕ} (k : ℕ) (r₀ : Fin n 
 noncomputable def explicitE (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   Matrix.of fun i j =>
     Polynomial.eval (Real.sqrt 2 * hermiteRoots n i)
-      (heatOp n (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (hermiteRoots n k)))) /
+      (heatOp n (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (hermiteRoots n k)))) /
     ((Real.sqrt 2) ^ (n - 1) *
-      Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n)))
+      Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n)))
 
 lemma deriv_rootPoly_sqrt2 {n : ℕ} (hn : 1 ≤ n) (i : Fin n) :
     Polynomial.eval (Real.sqrt 2 * hermiteRoots n i)
-      (Polynomial.derivative (rootPoly (fun k => Real.sqrt 2 * hermiteRoots n k))) =
+      (derivative (rootPoly (fun k => Real.sqrt 2 * hermiteRoots n k))) =
       (Real.sqrt 2) ^ (n - 1) *
-        Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n)) := by
+        Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n)) := by
   rw [deriv_rootPoly_eval (fun k => Real.sqrt 2 * hermiteRoots n k) i,
     ← rootPoly_hermiteRoots hn, deriv_rootPoly_eval]
-  have hcard : (Finset.univ.erase i : Finset (Fin n)).card = n - 1 := by
-    rw [Finset.card_erase_of_mem (Finset.mem_univ i), Finset.card_univ, Fintype.card_fin]
-  have hfac : ∀ k ∈ Finset.univ.erase i,
+  have hcard : (univ.erase i : Finset (Fin n)).card = n - 1 := by
+    rw [card_erase_of_mem (mem_univ i), card_univ, Fintype.card_fin]
+  have hfac : ∀ k ∈ univ.erase i,
       Real.sqrt 2 * hermiteRoots n i - Real.sqrt 2 * hermiteRoots n k =
         Real.sqrt 2 * (hermiteRoots n i - hermiteRoots n k) := fun k _ => by ring
-  rw [Finset.prod_congr rfl hfac, Finset.prod_mul_distrib, Finset.prod_const, hcard]
+  rw [prod_congr rfl hfac, prod_mul_distrib, prod_const, hcard]
 
 lemma hasFDerivAt_rootPoly_eval_fixed {n : ℕ} (r₀ : Fin n → ℝ) (x : ℝ) :
     HasFDerivAt (fun r : Fin n → ℝ => Polynomial.eval x (rootPoly r))
       (∑ j : Fin n,
-        (- (Polynomial.eval x (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ k))))) •
+        (- (Polynomial.eval x (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ k))))) •
           projCLM j) r₀ := by
   have hfn : (fun r : Fin n → ℝ => Polynomial.eval x (rootPoly r)) =
-      fun r => ∑ m ∈ Finset.range (n + 1), x ^ m * (rootPoly r).coeff m := by
+      fun r => ∑ m ∈ range (n + 1), x ^ m * (rootPoly r).coeff m := by
     ext r
-    rw [Polynomial.eval_eq_sum_range' (n := n + 1) (by rw [natDegree_rootPoly]; omega)]
-    apply Finset.sum_congr rfl
+    rw [eval_eq_sum_range' (n := n + 1) (by rw [natDegree_rootPoly]; omega)]
+    apply sum_congr rfl
     intro m _; ring
   rw [hfn]
   have hsum : HasFDerivAt
-      (fun r : Fin n → ℝ => ∑ m ∈ Finset.range (n + 1), x ^ m * (rootPoly r).coeff m)
-      (∑ m ∈ Finset.range (n + 1), (x ^ m) • rootPolyCoeffDeriv Finset.univ m r₀) r₀ := by
+      (fun r : Fin n → ℝ => ∑ m ∈ range (n + 1), x ^ m * (rootPoly r).coeff m)
+      (∑ m ∈ range (n + 1), (x ^ m) • rootPolyCoeffDeriv univ m r₀) r₀ := by
     refine HasFDerivAt.fun_sum (fun m _ => ?_)
-    exact (hasStrictFDerivAt_prod_coeff Finset.univ m r₀).hasFDerivAt.const_mul (x ^ m)
+    exact (hasStrictFDerivAt_prod_coeff univ m r₀).hasFDerivAt.const_mul (x ^ m)
   have heq : (∑ j : Fin n,
-      (- (Polynomial.eval x (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ k))))) •
+      (- (Polynomial.eval x (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ k))))) •
         projCLM j) =
-      ∑ m ∈ Finset.range (n + 1), (x ^ m) • rootPolyCoeffDeriv Finset.univ m r₀ := by
+      ∑ m ∈ range (n + 1), (x ^ m) • rootPolyCoeffDeriv univ m r₀ := by
     ext v
     simp only [rootPolyCoeffDeriv, projCLM_apply, _root_.sum_apply,
       _root_.smul_apply, smul_eq_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j _
-    have hdeg_lt : (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ k))).natDegree < n + 1 := by
-      rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)]
-      simp [Finset.card_erase_of_mem (Finset.mem_univ j)]
-    rw [Polynomial.eval_eq_sum_range' hdeg_lt, neg_mul, Finset.sum_mul, ← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
+    have hdeg_lt : (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ k))).natDegree < n + 1 := by
+      rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
+      simp [card_erase_of_mem (mem_univ j)]
+    rw [eval_eq_sum_range' hdeg_lt, neg_mul, Finset.sum_mul, ← sum_neg_distrib]
+    apply sum_congr rfl
     intro m _; ring
   rw [heq]
   exact hsum
@@ -1506,58 +1506,58 @@ lemma hasFDerivAt_rootPoly_eval_fixed {n : ℕ} (r₀ : Fin n → ℝ) (x : ℝ)
 lemma hasFDerivAt_heatOp_rootPoly_eval_fixed {n : ℕ} (r₀ : Fin n → ℝ) (x : ℝ) :
     HasFDerivAt (fun r : Fin n → ℝ => Polynomial.eval x (heatOp n (rootPoly r)))
       (∑ j : Fin n,
-        (- (Polynomial.eval x (heatOp n (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ k)))))) •
+        (- (Polynomial.eval x (heatOp n (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ k)))))) •
           projCLM j) r₀ := by
   have hdeg_heat : ∀ p : ℝ[X], p.natDegree ≤ n → (heatOp n p).natDegree < n + 1 := by
     intro p hp
     unfold heatOp
-    have hle : (∑ m ∈ Finset.range (n / 2 + 1),
-        Polynomial.C ((-1 / 2 : ℝ) ^ m / (m.factorial : ℝ)) * Polynomial.derivative^[2 * m] p).natDegree ≤ n := by
-      refine le_trans (Polynomial.natDegree_sum_le _ _) ?_
-      rw [Finset.fold_max_le]
-      refine ⟨Nat.zero_le n, fun m _ => le_trans (Polynomial.natDegree_C_mul_le _ _) ?_⟩
+    have hle : (∑ m ∈ range (n / 2 + 1),
+        Polynomial.C ((-1 / 2 : ℝ) ^ m / (m.factorial : ℝ)) * derivative^[2 * m] p).natDegree ≤ n := by
+      refine le_trans (natDegree_sum_le _ _) ?_
+      rw [fold_max_le]
+      refine ⟨Nat.zero_le n, fun m _ => le_trans (natDegree_C_mul_le _ _) ?_⟩
       calc
-        (Polynomial.derivative^[2 * m] p).natDegree ≤ p.natDegree := by
+        (derivative^[2 * m] p).natDegree ≤ p.natDegree := by
           induction (2 * m) with
           | zero => simp
           | succ t ih =>
             rw [Function.iterate_succ_apply']
-            exact le_trans (Polynomial.natDegree_derivative_le _) (le_trans (Nat.sub_le _ _) ih)
+            exact le_trans (natDegree_derivative_le _) (le_trans (Nat.sub_le _ _) ih)
         _ ≤ n := hp
     omega
   have hfn : (fun r : Fin n → ℝ => Polynomial.eval x (heatOp n (rootPoly r))) =
-      fun r => ∑ m ∈ Finset.range (n + 1), x ^ m * (heatOp n (rootPoly r)).coeff m := by
+      fun r => ∑ m ∈ range (n + 1), x ^ m * (heatOp n (rootPoly r)).coeff m := by
     ext r
-    rw [Polynomial.eval_eq_sum_range' (hdeg_heat _ (by rw [natDegree_rootPoly]))]
-    apply Finset.sum_congr rfl
+    rw [eval_eq_sum_range' (hdeg_heat _ (by rw [natDegree_rootPoly]))]
+    apply sum_congr rfl
     intro m _; ring
   rw [hfn]
   have hsum : HasFDerivAt
-      (fun r : Fin n → ℝ => ∑ m ∈ Finset.range (n + 1), x ^ m * (heatOp n (rootPoly r)).coeff m)
-      (∑ m ∈ Finset.range (n + 1),
+      (fun r : Fin n → ℝ => ∑ m ∈ range (n + 1), x ^ m * (heatOp n (rootPoly r)).coeff m)
+      (∑ m ∈ range (n + 1),
         (x ^ m) • ∑ j : Fin n,
-          (- ((heatOp n (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ k)))).coeff m)) •
+          (- ((heatOp n (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ k)))).coeff m)) •
             projCLM j) r₀ := by
     refine HasFDerivAt.fun_sum (fun m _ => ?_)
     exact (hasStrictFDerivAt_heatOp_rootPoly_coeff m r₀).hasFDerivAt.const_mul (x ^ m)
   have heq : (∑ j : Fin n,
-      (- (Polynomial.eval x (heatOp n (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ k)))))) •
+      (- (Polynomial.eval x (heatOp n (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ k)))))) •
         projCLM j) =
-      ∑ m ∈ Finset.range (n + 1),
+      ∑ m ∈ range (n + 1),
         (x ^ m) • ∑ j : Fin n,
-          (- ((heatOp n (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ k)))).coeff m)) •
+          (- ((heatOp n (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ k)))).coeff m)) •
             projCLM j := by
     ext v
     simp only [projCLM_apply, _root_.sum_apply, _root_.smul_apply, smul_eq_mul, Finset.mul_sum]
     rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j _
-    have hdeg_j : (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ k))).natDegree ≤ n := by
-      rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)]
-      simp [Finset.card_erase_of_mem (Finset.mem_univ j)]
-    rw [Polynomial.eval_eq_sum_range' (hdeg_heat _ hdeg_j), neg_mul, Finset.sum_mul,
-      ← Finset.sum_neg_distrib]
-    apply Finset.sum_congr rfl
+    have hdeg_j : (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ k))).natDegree ≤ n := by
+      rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
+      simp [card_erase_of_mem (mem_univ j)]
+    rw [eval_eq_sum_range' (hdeg_heat _ hdeg_j), neg_mul, Finset.sum_mul,
+      ← sum_neg_distrib]
+    apply sum_congr rfl
     intro m _; ring
   rw [heq]
   exact hsum
@@ -1592,8 +1592,8 @@ lemma couplingMatrix_rescale {n : ℕ} {h : Fin n → ℝ} {E : Matrix (Fin n) (
         ext i; simp [Pi.smul_apply, smul_eq_mul, inv_mul_cancel_left₀ hc'.ne']
       rw [← hval] at hderiv
       have h2 := (hderiv.comp (fun i => c' * a i) h1).const_smul c'
-      have heq_lin : (Matrix.toLin' E).toContinuousLinearMap =
-          c' • ((Matrix.toLin' E).toContinuousLinearMap.comp
+      have heq_lin : (toLin' E).toContinuousLinearMap =
+          c' • ((toLin' E).toContinuousLinearMap.comp
             (c'⁻¹ • ContinuousLinearMap.id ℝ (Fin n → ℝ))) := by
         ext v i
         simp [Pi.smul_apply, smul_eq_mul, mul_inv_cancel_left₀ hc'.ne']
@@ -1629,9 +1629,9 @@ lemma couplingMatrix_eq_explicit {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
     rw [hrp, rootPoly_hermiteRoots h1, finiteFreeAddConv_hermiteReal n (rootPoly α) (by rw [natDegree_rootPoly])]
   have hderiv_lhs : HasFDerivAt (fun α => Polynomial.eval x₀ (rootPoly (Ω α)))
       ((∑ k : Fin n,
-        (- (Polynomial.eval x₀ (∏ m ∈ Finset.univ.erase k,
+        (- (Polynomial.eval x₀ (∏ m ∈ univ.erase k,
             (Polynomial.X - Polynomial.C (Ω (hermiteRoots n) m))))) •
-          projCLM k).comp (Matrix.toLin' E).toContinuousLinearMap)
+          projCLM k).comp (toLin' E).toContinuousLinearMap)
       (hermiteRoots n) :=
     (hasFDerivAt_rootPoly_eval_fixed (Ω (hermiteRoots n)) x₀).comp (hermiteRoots n) hderiv
   have hderiv_rhs := hasFDerivAt_heatOp_rootPoly_eval_fixed (hermiteRoots n) x₀
@@ -1640,50 +1640,50 @@ lemma couplingMatrix_eq_explicit {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
   have happ := congr_arg (fun L : (Fin n → ℝ) →L[ℝ] ℝ => L ej) hfderiv_eq
   simp only [projCLM_apply, ContinuousLinearMap.comp_apply, _root_.sum_apply,
     _root_.smul_apply, smul_eq_mul,
-    LinearMap.coe_toContinuousLinearMap', Matrix.toLin'_apply] at happ
+    LinearMap.coe_toContinuousLinearMap', toLin'_apply] at happ
   have hlhs_simp : (∑ k : Fin n,
-      - (Polynomial.eval x₀ (∏ m ∈ Finset.univ.erase k,
+      - (Polynomial.eval x₀ (∏ m ∈ univ.erase k,
           (Polynomial.X - Polynomial.C (Ω (hermiteRoots n) m)))) * (E *ᵥ ej) k) =
       - ((Real.sqrt 2) ^ (n - 1) *
-          Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) * E i j := by
-    rw [Finset.sum_eq_single i]
+          Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) * E i j := by
+    rw [sum_eq_single i]
     · have hEij : (E *ᵥ ej) i = E i j := by
-        simp [Matrix.mulVec, dotProduct, ej, Pi.single_apply]
+        simp [mulVec, dotProduct, ej, Pi.single_apply]
       rw [hEij, hΩ_at]
-      have hprod_eq : Polynomial.eval x₀ (∏ m ∈ Finset.univ.erase i,
+      have hprod_eq : Polynomial.eval x₀ (∏ m ∈ univ.erase i,
           (Polynomial.X - Polynomial.C (Real.sqrt 2 * hermiteRoots n m))) =
           (Real.sqrt 2) ^ (n - 1) *
-            Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n)) := by
+            Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n)) := by
         rw [← deriv_rootPoly_sqrt2 h1 i, deriv_rootPoly_eval (fun k => Real.sqrt 2 * hermiteRoots n k) i]
-        simp [Polynomial.eval_prod, x₀]
+        simp [eval_prod, x₀]
       rw [hprod_eq]
     · intro k _ hki
       rw [hΩ_at]
-      have hzero : Polynomial.eval x₀ (∏ m ∈ Finset.univ.erase k,
+      have hzero : Polynomial.eval x₀ (∏ m ∈ univ.erase k,
           (Polynomial.X - Polynomial.C (Real.sqrt 2 * hermiteRoots n m))) = 0 := by
-        rw [Polynomial.eval_prod]
-        exact Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hki.symm, Finset.mem_univ i⟩)
+        rw [eval_prod]
+        exact prod_eq_zero (mem_erase.mpr ⟨hki.symm, mem_univ i⟩)
           (by simp [x₀])
       rw [hzero, neg_zero, zero_mul]
-    · intro h; exact (h (Finset.mem_univ i)).elim
+    · intro h; exact (h (mem_univ i)).elim
   have hrhs_simp : (∑ k : Fin n,
-      - (Polynomial.eval x₀ (heatOp n (∏ m ∈ Finset.univ.erase k,
+      - (Polynomial.eval x₀ (heatOp n (∏ m ∈ univ.erase k,
           (Polynomial.X - Polynomial.C (hermiteRoots n m))))) * ej k) =
-      - Polynomial.eval x₀ (heatOp n (∏ m ∈ Finset.univ.erase j,
+      - Polynomial.eval x₀ (heatOp n (∏ m ∈ univ.erase j,
           (Polynomial.X - Polynomial.C (hermiteRoots n m)))) := by
-    rw [Finset.sum_eq_single j]
+    rw [sum_eq_single j]
     · simp [ej]
     · intro k _ hkj; simp [ej, Pi.single_eq_of_ne hkj]
-    · intro h; exact (h (Finset.mem_univ j)).elim
+    · intro h; exact (h (mem_univ j)).elim
   rw [hlhs_simp, hrhs_simp] at happ
   have hden : (Real.sqrt 2) ^ (n - 1) *
-      Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n)) ≠ 0 :=
+      Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n)) ≠ 0 :=
     mul_ne_zero (pow_ne_zero _ (Real.sqrt_ne_zero'.mpr (by norm_num)))
       (deriv_hermiteReal_eval_ne_zero h1 i)
-  simp only [explicitE, Matrix.of_apply]
+  simp only [explicitE, of_apply]
   have hpos : ((Real.sqrt 2) ^ (n - 1) *
-      Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) * E i j =
-      Polynomial.eval x₀ (heatOp n (∏ m ∈ Finset.univ.erase j,
+      Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) * E i j =
+      Polynomial.eval x₀ (heatOp n (∏ m ∈ univ.erase j,
           (Polynomial.X - Polynomial.C (hermiteRoots n m)))) := by linarith
   exact eq_div_of_mul_eq hden (by rw [mul_comm]; exact hpos)
 
@@ -1699,10 +1699,10 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
   let A_lin : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=
     ContinuousLinearMap.pi fun m : Fin n =>
       ∑ j : Fin n,
-        ((heatOp n (∏ i ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff m.val) •
+        ((heatOp n (∏ i ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff m.val) •
           projCLM j
   let B_lin : (Fin n → ℝ) →L[ℝ] (Fin n → ℝ) :=
-    ContinuousLinearMap.pi fun m : Fin n => rootPolyCoeffDeriv Finset.univ m.val γ₀
+    ContinuousLinearMap.pi fun m : Fin n => rootPolyCoeffDeriv univ m.val γ₀
   let dΦ : ((Fin n → ℝ) × (Fin n → ℝ)) →L[ℝ] ((Fin n → ℝ) × (Fin n → ℝ)) :=
     (ContinuousLinearMap.fst ℝ (Fin n → ℝ) (Fin n → ℝ)).prod
       ((A_lin.comp (ContinuousLinearMap.fst ℝ (Fin n → ℝ) (Fin n → ℝ))) +
@@ -1713,10 +1713,10 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
         (fun p : (Fin n → ℝ) × (Fin n → ℝ) =>
           fun m : Fin n => (rootPoly p.2).coeff m.val - (heatOp n (rootPoly p.1)).coeff m.val)
         (ContinuousLinearMap.pi fun m : Fin n =>
-          (rootPolyCoeffDeriv Finset.univ m.val γ₀).comp
+          (rootPolyCoeffDeriv univ m.val γ₀).comp
               (ContinuousLinearMap.snd ℝ (Fin n → ℝ) (Fin n → ℝ)) -
           (∑ j : Fin n,
-            (- ((heatOp n (∏ i ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff m.val)) •
+            (- ((heatOp n (∏ i ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff m.val)) •
               projCLM j).comp
               (ContinuousLinearMap.fst ℝ (Fin n → ℝ) (Fin n → ℝ))) (r₀, γ₀) := by
       rw [hasStrictFDerivAt_pi]
@@ -1725,20 +1725,20 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
           (ContinuousLinearMap.snd ℝ (Fin n → ℝ) (Fin n → ℝ)) (r₀, γ₀) := hasStrictFDerivAt_snd
       have hfst : HasStrictFDerivAt Prod.fst
           (ContinuousLinearMap.fst ℝ (Fin n → ℝ) (Fin n → ℝ)) (r₀, γ₀) := hasStrictFDerivAt_fst
-      exact ((hasStrictFDerivAt_prod_coeff Finset.univ m.val γ₀).comp (r₀, γ₀) hsnd).sub
+      exact ((hasStrictFDerivAt_prod_coeff univ m.val γ₀).comp (r₀, γ₀) hsnd).sub
         ((hasStrictFDerivAt_heatOp_rootPoly_coeff m.val r₀).comp (r₀, γ₀) hfst)
     have heq_snd :
         (A_lin.comp (ContinuousLinearMap.fst ℝ (Fin n → ℝ) (Fin n → ℝ))) +
           (B_lin.comp (ContinuousLinearMap.snd ℝ (Fin n → ℝ) (Fin n → ℝ))) =
         ContinuousLinearMap.pi fun m : Fin n =>
-          (rootPolyCoeffDeriv Finset.univ m.val γ₀).comp
+          (rootPolyCoeffDeriv univ m.val γ₀).comp
               (ContinuousLinearMap.snd ℝ (Fin n → ℝ) (Fin n → ℝ)) -
           (∑ j : Fin n,
-            (- ((heatOp n (∏ i ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff m.val)) •
+            (- ((heatOp n (∏ i ∈ univ.erase j, (Polynomial.X - Polynomial.C (r₀ i)))).coeff m.val)) •
               projCLM j).comp
               (ContinuousLinearMap.fst ℝ (Fin n → ℝ) (Fin n → ℝ)) := by
       refine ContinuousLinearMap.ext fun ⟨u, v⟩ => funext fun m => ?_
-      simp [A_lin, B_lin, projCLM_apply, neg_mul, Finset.sum_neg_distrib]
+      simp [A_lin, B_lin, projCLM_apply, neg_mul, sum_neg_distrib]
       ring
     rw [heq_snd]
     exact hpi
@@ -1746,13 +1746,13 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
     intro v₁ v₂ hveq
     have hzero : B_lin (v₁ - v₂) = 0 := by rw [map_sub, hveq, sub_self]
     let P : ℝ[X] := ∑ j : Fin n,
-      Polynomial.C ((v₁ - v₂) j) * ∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (γ₀ k))
+      Polynomial.C ((v₁ - v₂) j) * ∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (γ₀ k))
     have hP_deg : P.natDegree < n := by
-      refine lt_of_le_of_lt (Polynomial.natDegree_sum_le _ _) ?_
-      rw [Finset.fold_max_lt]
-      refine ⟨by omega, fun j _ => lt_of_le_of_lt (Polynomial.natDegree_C_mul_le _ _) ?_⟩
-      rw [Polynomial.natDegree_prod_of_monic _ _ (fun _ _ => Polynomial.monic_X_sub_C _)]
-      simp [Finset.card_erase_of_mem (Finset.mem_univ j)]
+      refine lt_of_le_of_lt (natDegree_sum_le _ _) ?_
+      rw [fold_max_lt]
+      refine ⟨by omega, fun j _ => lt_of_le_of_lt (natDegree_C_mul_le _ _) ?_⟩
+      rw [natDegree_prod_of_monic _ _ (fun _ _ => monic_X_sub_C _)]
+      simp [card_erase_of_mem (mem_univ j)]
       omega
     have hP_zero : P = 0 := by
       ext d
@@ -1760,38 +1760,38 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
       · have hm := congr_fun hzero ⟨d, hd⟩
         simp only [B_lin, rootPolyCoeffDeriv, projCLM_apply, ContinuousLinearMap.pi_apply,
           _root_.sum_apply, _root_.smul_apply, smul_eq_mul, Pi.zero_apply] at hm
-        rw [Polynomial.finsetSum_coeff]
-        simp_rw [Polynomial.coeff_C_mul]
+        rw [finsetSum_coeff]
+        simp_rw [coeff_C_mul]
         have : ∑ j : Fin n, (v₁ - v₂) j *
-            (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (γ₀ k))).coeff d = 0 := by
+            (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (γ₀ k))).coeff d = 0 := by
           have hm' : - ∑ j : Fin n, (v₁ - v₂) j *
-              (∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (γ₀ k))).coeff d = 0 := by
-            rw [← Finset.sum_neg_distrib]
+              (∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (γ₀ k))).coeff d = 0 := by
+            rw [← sum_neg_distrib]
             convert hm using 2 with j _
             ring
           linarith
         simpa using this
-      · rw [Polynomial.coeff_eq_zero_of_natDegree_lt (by omega), Polynomial.coeff_zero]
+      · rw [coeff_eq_zero_of_natDegree_lt (by omega), Polynomial.coeff_zero]
     ext j
     have hev := congr_arg (Polynomial.eval (γ₀ j)) hP_zero
-    rw [Polynomial.eval_zero, Polynomial.eval_finsetSum, Finset.sum_eq_single j] at hev
-    · simp only [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_prod,
-        Polynomial.eval_sub, Polynomial.eval_X] at hev
-      have hprod_ne : ∏ k ∈ Finset.univ.erase j, (γ₀ j - γ₀ k) ≠ 0 := by
-        rw [Finset.prod_ne_zero_iff]
+    rw [eval_zero, eval_finsetSum, sum_eq_single j] at hev
+    · simp only [eval_mul, eval_C, eval_prod,
+        eval_sub, eval_X] at hev
+      have hprod_ne : ∏ k ∈ univ.erase j, (γ₀ j - γ₀ k) ≠ 0 := by
+        rw [prod_ne_zero_iff]
         intro k hk
-        have hkj : k ≠ j := (Finset.mem_erase.mp hk).1
+        have hkj : k ≠ j := (mem_erase.mp hk).1
         have hmono_γ : StrictMono γ₀ :=
           StrictMono.const_mul (hermiteRoots_strictMono h1) (Real.sqrt_pos.mpr (by norm_num))
         exact sub_ne_zero.mpr (fun he => hkj (hmono_γ.injective he.symm))
       have hsub0 : v₁ j - v₂ j = 0 := (mul_eq_zero.mp hev).resolve_right hprod_ne
       linarith
     · intro k _ hkj
-      simp only [Polynomial.eval_mul, Polynomial.eval_prod, Polynomial.eval_sub,
-        Polynomial.eval_X, Polynomial.eval_C]
-      rw [Finset.prod_eq_zero (Finset.mem_erase.mpr ⟨hkj.symm, Finset.mem_univ j⟩) (sub_self _),
+      simp only [eval_mul, eval_prod, eval_sub,
+        eval_X, eval_C]
+      rw [prod_eq_zero (mem_erase.mpr ⟨hkj.symm, mem_univ j⟩) (sub_self _),
         mul_zero]
-    · intro h; exact (h (Finset.mem_univ j)).elim
+    · intro h; exact (h (mem_univ j)).elim
   have hB_bij : Function.Bijective B_lin.toLinearMap :=
     ⟨hB_inj, LinearMap.injective_iff_surjective.mp hB_inj⟩
   let B_equiv : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ) := LinearEquiv.ofBijective B_lin.toLinearMap hB_bij
@@ -1826,7 +1826,7 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
       (dΦ_equiv.symm.toContinuousLinearMap.comp
         ((ContinuousLinearMap.id ℝ (Fin n → ℝ)).prod 0))
   let E : Matrix (Fin n) (Fin n) ℝ := LinearMap.toMatrix' E_lin.toLinearMap
-  have hΩ_deriv : HasFDerivAt Ω_r (Matrix.toLin' E).toContinuousLinearMap r₀ := by
+  have hΩ_deriv : HasFDerivAt Ω_r (toLin' E).toContinuousLinearMap r₀ := by
     have h1' : HasStrictFDerivAt (fun α : Fin n → ℝ => (α, (0 : Fin n → ℝ)))
         ((ContinuousLinearMap.id ℝ (Fin n → ℝ)).prod 0) r₀ :=
       (hasStrictFDerivAt_id r₀).prodMk (hasStrictFDerivAt_const _ r₀)
@@ -1837,7 +1837,7 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
       hasStrictFDerivAt_snd
     have h3' := hsnd'.comp r₀ (h2'.comp r₀ h1')
     have h3'' : HasFDerivAt Ω_r E_lin r₀ := h3'.hasFDerivAt
-    have heq_E : (Matrix.toLin' E).toContinuousLinearMap = E_lin := by
+    have heq_E : (toLin' E).toContinuousLinearMap = E_lin := by
       ext v i
       simp [E, LinearMap.coe_toContinuousLinearMap']
     rw [heq_E]
@@ -1885,15 +1885,15 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
           simpa [natDegree_rootPoly] using hlc
         have hr : (heatOp n (rootPoly α)).coeff n = 1 := by
           unfold heatOp
-          rw [Polynomial.finsetSum_coeff, Finset.sum_range_succ']
+          rw [finsetSum_coeff, sum_range_succ']
           simp only [Nat.mul_zero, Function.iterate_zero_apply, pow_zero, Nat.factorial_zero,
             Nat.cast_one, div_one, map_one, one_mul]
-          have hz : ∑ k ∈ Finset.range (n / 2),
+          have hz : ∑ k ∈ range (n / 2),
               (Polynomial.C ((-1 / 2 : ℝ) ^ (k + 1) / ((k + 1).factorial : ℝ)) *
-                Polynomial.derivative^[2 * (k + 1)] (rootPoly α)).coeff n = 0 := by
-            apply Finset.sum_eq_zero; intro k _
-            rw [Polynomial.coeff_C_mul, coeff_iterate_derivative_eq,
-              Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [natDegree_rootPoly]; omega),
+                derivative^[2 * (k + 1)] (rootPoly α)).coeff n = 0 := by
+            apply sum_eq_zero; intro k _
+            rw [coeff_C_mul, coeff_iterate_derivative_eq,
+              coeff_eq_zero_of_natDegree_lt (by rw [natDegree_rootPoly]; omega),
               mul_zero, mul_zero]
           rw [hz, zero_add]
           have hlc : (rootPoly α).coeff (rootPoly α).natDegree = 1 := rootPoly_monic _
@@ -1901,13 +1901,13 @@ lemma exists_couplingMatrix {n : ℕ} (hn : 2 ≤ n) {h : Fin n → ℝ}
         rw [hl, hr]
       · have hgt : n < d := by omega
         have hl : (rootPoly (Ω_r α)).coeff d = 0 :=
-          Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [natDegree_rootPoly]; omega)
+          coeff_eq_zero_of_natDegree_lt (by rw [natDegree_rootPoly]; omega)
         have hr : (heatOp n (rootPoly α)).coeff d = 0 := by
           unfold heatOp
-          rw [Polynomial.finsetSum_coeff]
-          apply Finset.sum_eq_zero; intro m _
-          rw [Polynomial.coeff_C_mul, coeff_iterate_derivative_eq,
-            Polynomial.coeff_eq_zero_of_natDegree_lt (by rw [natDegree_rootPoly]; omega),
+          rw [finsetSum_coeff]
+          apply sum_eq_zero; intro m _
+          rw [coeff_C_mul, coeff_iterate_derivative_eq,
+            coeff_eq_zero_of_natDegree_lt (by rw [natDegree_rootPoly]; omega),
             mul_zero, mul_zero]
         rw [hl, hr]
   have hE_r : IsCouplingMatrix r₀ E := ⟨Ω_r, hΩ_ev, hΩ_deriv⟩
@@ -1920,40 +1920,40 @@ noncomputable def eigValDiag (n : ℕ) (m : Fin n) : ℝ :=
   (2 : ℝ) ^ (-(((n - 1 - m.val : ℕ) : ℝ) / 2))
 
 lemma lagrange_basis_eq {n : ℕ} (hn : 1 ≤ n) (j : Fin n) :
-    Lagrange.basis Finset.univ (hermiteRoots n) j =
-      Polynomial.C ((Polynomial.eval (hermiteRoots n j) (Polynomial.derivative (hermiteReal n)))⁻¹) *
-        ∏ k ∈ Finset.univ.erase j, (Polynomial.X - Polynomial.C (hermiteRoots n k)) := by
+    Lagrange.basis univ (hermiteRoots n) j =
+      Polynomial.C ((Polynomial.eval (hermiteRoots n j) (derivative (hermiteReal n)))⁻¹) *
+        ∏ k ∈ univ.erase j, (Polynomial.X - Polynomial.C (hermiteRoots n k)) := by
   rw [Lagrange.basis, ← rootPoly_hermiteRoots hn, deriv_rootPoly_eval]
-  simp only [Lagrange.basisDivisor, Finset.prod_mul_distrib, ← map_prod, Finset.prod_inv_distrib]
+  simp only [Lagrange.basisDivisor, prod_mul_distrib, ← map_prod, prod_inv_distrib]
 
 lemma explicitE_mul_Q_transpose {n : ℕ} (hn : 1 ≤ n) :
-    explicitE n * (hermiteQ n)ᵀ = (hermiteQ n)ᵀ * Matrix.diagonal (eigValDiag n) := by
+    explicitE n * (hermiteQ n)ᵀ = (hermiteQ n)ᵀ * diagonal (eigValDiag n) := by
   ext i m
-  rw [Matrix.mul_diagonal]
+  rw [mul_diagonal]
   simp only [Matrix.mul_apply, Matrix.transpose_apply]
   have hsum : (∑ j : Fin n, explicitE n i j * hermiteQ n m j) =
       (Real.sqrt (n.factorial : ℝ) / Real.sqrt (m.val.factorial : ℝ)) /
         ((Real.sqrt 2) ^ (n - 1) *
-          Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) *
+          Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) *
       Polynomial.eval (Real.sqrt 2 * hermiteRoots n i)
-        (heatOp n (Lagrange.interpolate Finset.univ (hermiteRoots n)
+        (heatOp n (Lagrange.interpolate univ (hermiteRoots n)
           (fun j => Polynomial.eval (hermiteRoots n j) (hermiteReal m.val)))) := by
-    rw [Lagrange.interpolate_apply, heatOp_sum, Polynomial.eval_finsetSum, Finset.mul_sum]
-    apply Finset.sum_congr rfl
+    rw [Lagrange.interpolate_apply, heatOp_sum, eval_finsetSum, Finset.mul_sum]
+    apply sum_congr rfl
     intro j _
-    rw [lagrange_basis_eq hn j, ← mul_assoc, ← map_mul, heatOp_smul, Polynomial.eval_mul,
-      Polynomial.eval_C]
-    simp only [explicitE, hermiteQ, Matrix.of_apply]
+    rw [lagrange_basis_eq hn j, ← mul_assoc, ← map_mul, heatOp_smul, eval_mul,
+      eval_C]
+    simp only [explicitE, hermiteQ, of_apply]
     ring
   rw [hsum]
-  have hinterp : Lagrange.interpolate Finset.univ (hermiteRoots n)
+  have hinterp : Lagrange.interpolate univ (hermiteRoots n)
       (fun j => Polynomial.eval (hermiteRoots n j) (hermiteReal m.val)) = hermiteReal m.val := by
     symm
     refine Lagrange.eq_interpolate (hermiteRoots_strictMono hn).injective.injOn ?_
-    rw [degree_hermiteReal, Finset.card_univ, Fintype.card_fin]
+    rw [degree_hermiteReal, card_univ, Fintype.card_fin]
     exact_mod_cast m.isLt
   rw [hinterp, eval_heatOp_hermiteReal n m.val (Nat.le_of_lt m.isLt)]
-  simp only [hermiteQ, Matrix.of_apply, eigValDiag]
+  simp only [hermiteQ, of_apply, eigValDiag]
   have hpow : (Real.sqrt 2) ^ m.val / (Real.sqrt 2) ^ (n - 1) =
       (2 : ℝ) ^ (-(((n - 1 - m.val : ℕ) : ℝ) / 2)) := by
     have h2pos : (0 : ℝ) < 2 := by norm_num
@@ -1967,43 +1967,43 @@ lemma explicitE_mul_Q_transpose {n : ℕ} (hn : 1 ≤ n) :
     ring
   have hden : (Real.sqrt 2) ^ (n - 1) ≠ 0 :=
     pow_ne_zero _ (Real.sqrt_ne_zero'.mpr (by norm_num))
-  have hhd : Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n)) ≠ 0 :=
+  have hhd : Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n)) ≠ 0 :=
     deriv_hermiteReal_eval_ne_zero hn i
   have hfm : Real.sqrt (m.val.factorial : ℝ) ≠ 0 :=
     Real.sqrt_ne_zero'.mpr (Nat.cast_pos.mpr (Nat.factorial_pos _))
   calc
     Real.sqrt (n.factorial : ℝ) / Real.sqrt (m.val.factorial : ℝ) /
         ((Real.sqrt 2) ^ (n - 1) *
-          Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) *
+          Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) *
         ((Real.sqrt 2) ^ m.val * Polynomial.eval (hermiteRoots n i) (hermiteReal m.val))
       = Real.sqrt (n.factorial : ℝ) / Real.sqrt (m.val.factorial : ℝ) *
           (Polynomial.eval (hermiteRoots n i) (hermiteReal m.val) /
-            Polynomial.eval (hermiteRoots n i) (Polynomial.derivative (hermiteReal n))) *
+            Polynomial.eval (hermiteRoots n i) (derivative (hermiteReal n))) *
           ((Real.sqrt 2) ^ m.val / (Real.sqrt 2) ^ (n - 1)) := by
           field_simp [hden, hhd, hfm]
     _ = _ := by rw [hpow]
 
 lemma explicitE_eq_spectral {n : ℕ} (hn : 1 ≤ n) :
-    explicitE n = (hermiteQ n)ᵀ * Matrix.diagonal (eigValDiag n) * hermiteQ n := by
+    explicitE n = (hermiteQ n)ᵀ * diagonal (eigValDiag n) * hermiteQ n := by
   calc
     explicitE n = explicitE n * 1 := (Matrix.mul_one _).symm
     _ = explicitE n * ((hermiteQ n)ᵀ * hermiteQ n) := by rw [hermiteQ_transpose_mul_self hn]
     _ = (explicitE n * (hermiteQ n)ᵀ) * hermiteQ n := (Matrix.mul_assoc _ _ _).symm
-    _ = (hermiteQ n)ᵀ * Matrix.diagonal (eigValDiag n) * hermiteQ n := by
+    _ = (hermiteQ n)ᵀ * diagonal (eigValDiag n) * hermiteQ n := by
         rw [explicitE_mul_Q_transpose hn]
 
 lemma explicitE_isSymm {n : ℕ} (hn : 1 ≤ n) : (explicitE n).IsSymm := by
-  rw [Matrix.IsSymm, explicitE_eq_spectral hn, Matrix.transpose_mul, Matrix.transpose_mul,
-    Matrix.transpose_transpose, Matrix.diagonal_transpose, Matrix.mul_assoc]
+  rw [Matrix.IsSymm, explicitE_eq_spectral hn, transpose_mul, transpose_mul,
+    transpose_transpose, diagonal_transpose, Matrix.mul_assoc]
 
 lemma explicitE_mulVec_rowQ {n : ℕ} (hn : 1 ≤ n) (m : Fin n) :
     (explicitE n).mulVec (fun i => hermiteQ n m i) =
       eigValDiag n m • (fun i => hermiteQ n m i) := by
   ext i
   have h := congr_fun (congr_fun (explicitE_mul_Q_transpose hn) i) m
-  rw [Matrix.mul_diagonal] at h
+  rw [mul_diagonal] at h
   simp only [Matrix.mul_apply, Matrix.transpose_apply] at h
-  simpa [Matrix.mulVec, dotProduct, mul_comm] using h
+  simpa [mulVec, dotProduct, mul_comm] using h
 
 lemma explicitE_mulVec_ones {n : ℕ} (hn : 1 ≤ n) :
     (explicitE n).mulVec (fun _ => 1) = (fun _ => 1) := by
@@ -2014,7 +2014,7 @@ lemma explicitE_mulVec_ones {n : ℕ} (hn : 1 ≤ n) :
       (1 / Real.sqrt (n : ℝ)) • (fun _ : Fin n => (1 : ℝ)) := by
     ext i
     simp [hermiteQ_last_row hn i]
-  rw [heig, one_smul, hrow, Matrix.mulVec_smul] at hlast
+  rw [heig, one_smul, hrow, mulVec_smul] at hlast
   have hs : (1 / Real.sqrt (n : ℝ)) ≠ 0 := by
     have hn0 : (0 : ℝ) < n := Nat.cast_pos.mpr (by omega)
     positivity
@@ -2029,17 +2029,17 @@ lemma mem_meanZeroSubspace_iff {n : ℕ} (u : EuclideanSpace ℝ (Fin n)) :
   simp
 
 lemma explicitE_maps_meanZeroSubspace {n : ℕ} (hn : 1 ≤ n) :
-    ∀ u ∈ meanZeroSubspace n, Matrix.toEuclideanLin (explicitE n) u ∈ meanZeroSubspace n := by
+    ∀ u ∈ meanZeroSubspace n, toEuclideanLin (explicitE n) u ∈ meanZeroSubspace n := by
   intro u hu
   rw [mem_meanZeroSubspace_iff] at hu ⊢
-  have h1 : (∑ i : Fin n, (Matrix.toEuclideanLin (explicitE n) u).ofLp i) =
+  have h1 : (∑ i : Fin n, (toEuclideanLin (explicitE n) u).ofLp i) =
       ∑ j : Fin n, ((explicitE n)ᵀ *ᵥ (fun _ => 1)) j * u.ofLp j := by
     change (∑ i : Fin n, (explicitE n *ᵥ u.ofLp) i) = _
-    simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply, Finset.sum_mul]
+    simp only [mulVec, dotProduct, Matrix.transpose_apply, Finset.sum_mul]
     rw [Finset.sum_comm]
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro j _
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro i _
     ring
   rw [h1, (explicitE_isSymm hn).eq, explicitE_mulVec_ones hn]
@@ -2047,14 +2047,14 @@ lemma explicitE_maps_meanZeroSubspace {n : ℕ} (hn : 1 ≤ n) :
 
 lemma singularValues_explicitE_restrict {n : ℕ} (hn : 3 ≤ n) :
     ∀ k : Fin (n - 1),
-      ((Matrix.toEuclideanLin (explicitE n)).restrict
+      ((toEuclideanLin (explicitE n)).restrict
         (explicitE_maps_meanZeroSubspace (by omega))).singularValues k =
         (2 : ℝ) ^ (-((k.val + 1 : ℝ) / 2)) := by
   have h1 : 1 ≤ n := by omega
   have : Nonempty (Fin (n - 1)) := ⟨⟨0, by omega⟩⟩
   let W := meanZeroSubspace n
   let hW := explicitE_maps_meanZeroSubspace h1
-  let T : W →ₗ[ℝ] W := (Matrix.toEuclideanLin (explicitE n)).restrict hW
+  let T : W →ₗ[ℝ] W := (toEuclideanLin (explicitE n)).restrict hW
   let rowVec : Fin (n - 1) → EuclideanSpace ℝ (Fin n) :=
     fun k => WithLp.toLp 2 (fun i : Fin n => hermiteQ n ⟨n - 2 - k.val, by omega⟩ i)
   have hrow_mem : ∀ k : Fin (n - 1), rowVec k ∈ W := by
@@ -2085,7 +2085,7 @@ lemma singularValues_explicitE_restrict {n : ℕ} (hn : 3 ≤ n) :
     have hsum_eq : ∑ i : Fin n, (rowVec b).ofLp i * star (rowVec a).ofLp i =
         ∑ i : Fin n, hermiteQ n ⟨n - 2 - a.val, by omega⟩ i *
           hermiteQ n ⟨n - 2 - b.val, by omega⟩ i := by
-      apply Finset.sum_congr rfl; intro i _; simp [rowVec, mul_comm]
+      apply sum_congr rfl; intro i _; simp [rowVec, mul_comm]
     rw [hsum_eq, hmul]
     by_cases hab : a = b
     · subst hab; simp
@@ -2129,8 +2129,8 @@ lemma singularValues_explicitE_restrict {n : ℕ} (hn : 3 ≤ n) :
     exact hmv
   have hT_sym : T.IsSymmetric := by
     intro x y
-    have hE_sym : (Matrix.toEuclideanLin (explicitE n)).IsSymmetric :=
-      Matrix.isSymmetric_toEuclideanLin_iff.mpr (explicitE_isSymm h1)
+    have hE_sym : (toEuclideanLin (explicitE n)).IsSymmetric :=
+      isSymmetric_toEuclideanLin_iff.mpr (explicitE_isSymm h1)
     exact hE_sym x.1 y.1
   have hT_adj : LinearMap.adjoint T = T := hT_sym.adjoint_eq
   let S : W →ₗ[ℝ] W := LinearMap.adjoint T ∘ₗ T
@@ -2142,27 +2142,27 @@ lemma singularValues_explicitE_restrict {n : ℕ} (hn : 3 ≤ n) :
     rw [← Real.rpow_add h2pos]
     congr 1; ring
   have hS_mat : LinearMap.toMatrix bW.toBasis bW.toBasis S =
-      Matrix.diagonal (fun k : Fin (n - 1) => (2 : ℝ) ^ (-((k.val + 1 : ℝ)))) := by
+      diagonal (fun k : Fin (n - 1) => (2 : ℝ) ^ (-((k.val + 1 : ℝ)))) := by
     ext i j
     rw [LinearMap.toMatrix_apply, OrthonormalBasis.coe_toBasis, hS_apply j, map_smul,
       ← OrthonormalBasis.coe_toBasis, bW.toBasis.repr_self, Finsupp.smul_apply,
-      Finsupp.single_apply, smul_eq_mul, Matrix.diagonal_apply]
+      Finsupp.single_apply, smul_eq_mul, diagonal_apply]
     by_cases hij : i = j
     · subst hij; simp
     · simp [hij, Ne.symm hij]
   have hchar : S.charpoly = ∏ j : Fin (n - 1), (Polynomial.X - Polynomial.C ((2 : ℝ) ^ (-((j.val + 1 : ℝ))))) := by
-    rw [← LinearMap.charpoly_toMatrix S bW.toBasis, hS_mat, Matrix.charpoly_diagonal]
+    rw [← LinearMap.charpoly_toMatrix S bW.toBasis, hS_mat, charpoly_diagonal]
   have hS_sym : S.IsSymmetric := T.isSymmetric_adjoint_comp_self
   have hroots : S.charpoly.roots =
-      Multiset.map (fun j : Fin (n - 1) => (2 : ℝ) ^ (-((j.val + 1 : ℝ)))) Finset.univ.val := by
-    rw [hchar, Polynomial.roots_prod _ _ (by
-      simp [Finset.prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero])]
+      Multiset.map (fun j : Fin (n - 1) => (2 : ℝ) ^ (-((j.val + 1 : ℝ)))) univ.val := by
+    rw [hchar, roots_prod _ _ (by
+      simp [prod_ne_zero_iff, Polynomial.X_sub_C_ne_zero])]
     simp
   have hsort_eig := hS_sym.sort_roots_charpoly_eq_eigenvalues hdimW
   have hantitone : Antitone (fun j : Fin (n - 1) => (2 : ℝ) ^ (-((j.val + 1 : ℝ)))) := by
     intro a b hab
     apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
-    have : (a.val : ℝ) ≤ (b.val : ℝ) := by exact_mod_cast hab
+    have : (a.val : ℝ) ≤ (b.val : ℝ) := mod_cast hab
     linarith
   have hlist_eq : List.ofFn (hS_sym.eigenvalues hdimW) =
       List.ofFn (fun j : Fin (n - 1) => (2 : ℝ) ^ (-((j.val + 1 : ℝ)))) := by

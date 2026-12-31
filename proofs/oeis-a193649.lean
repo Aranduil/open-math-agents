@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a193649
-import Mathlib
 
 -- Problem: A193649, Q-residue of the (n+1)st Fibonacci polynomial with t(i,j) = 1; the g.f.
 -- Credit: @xor2k
@@ -177,55 +176,21 @@ theorem two_a (n : ℕ) : 2 * a n = g n + 1 := by
   rw [a]
   exact h
 
-theorem gf :
-    PowerSeries.mk a * ((PowerSeries.X - 1) * (4 * PowerSeries.X ^ 2 + PowerSeries.X - 1)) =
-      -((1 + PowerSeries.X) * (2 * PowerSeries.X - 1)) := by
-  have e : PowerSeries.mk a * ((PowerSeries.X - 1) * (4 * PowerSeries.X ^ 2 + PowerSeries.X - 1)) =
-      PowerSeries.C (4 : ℤ) * (PowerSeries.X ^ 3 * PowerSeries.mk a) -
-        PowerSeries.C (3 : ℤ) * (PowerSeries.X ^ 2 * PowerSeries.mk a) -
-        PowerSeries.C (2 : ℤ) * (PowerSeries.X ^ 1 * PowerSeries.mk a) + PowerSeries.mk a := by
-    rw [show PowerSeries.C (4 : ℤ) = 4 by simp, show PowerSeries.C (3 : ℤ) = 3 by simp,
-      show PowerSeries.C (2 : ℤ) = 2 by simp]
-    ring
-  have e2 : -((1 + PowerSeries.X) * (2 * PowerSeries.X - 1) : PowerSeries ℤ) =
-      PowerSeries.C (1 : ℤ) - PowerSeries.C (1 : ℤ) * PowerSeries.X ^ 1 -
-        PowerSeries.C (2 : ℤ) * PowerSeries.X ^ 2 := by
-    rw [show PowerSeries.C (2 : ℤ) = 2 by simp]
-    simp
-    ring
-  rw [e, e2]
-  ext n
-  simp only [map_add, map_sub]
-  rw [PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_C_mul, PowerSeries.coeff_C_mul,
-    PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow_mul', PowerSeries.coeff_X_pow_mul',
-    PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X_pow, PowerSeries.coeff_X_pow]
-  have h0 := two_a 0
-  have h1 := two_a 1
-  have h2 := two_a 2
-  simp only [g] at h0 h1 h2
-  rcases n with _ | _ | _ | n
-  · simp
-    omega
-  · simp [PowerSeries.coeff_mk]
-    omega
-  · simp [PowerSeries.coeff_mk]
-    omega
-  · rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_neg (by omega),
-      if_neg (by omega), if_neg (by omega), PowerSeries.coeff_mk, PowerSeries.coeff_mk,
-      PowerSeries.coeff_mk, show n + 3 - 3 = n by omega, show n + 3 - 2 = n + 1 by omega,
-      show n + 3 - 1 = n + 2 by omega]
-    have k0 := two_a n
-    have k1 := two_a (n + 1)
-    have k2 := two_a (n + 2)
-    have k3 := two_a (n + 3)
-    have r2 : g (n + 2) = g (n + 1) + 4 * g n := rfl
-    have r3 : g (n + 3) = g (n + 2) + 4 * g (n + 1) := rfl
-    have : 2 * (4 * a n - 3 * a (n + 1) - 2 * a (n + 2) + a (n + 3)) = 0 := by
-      linear_combination 4 * k0 - 3 * k1 - 2 * k2 + k3 + r3 - r2
-    linarith
-
 end OMAa193649
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a193649.main :=
-  OMAa193649.gf
+open PowerSeries OMAa193649 OMA.S_oeis_a193649 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a193649.main := by
+  have h₀ := two_a 0
+  have h₁ := two_a 1
+  have h₂ := two_a 2
+  simp [g] at h₀ h₁ h₂
+  ring_nf
+  ext (_|_|_|n) <;>
+    simp [-eq_intCast,← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,Nat.add_assoc] <;> try omega
+  have := two_a n
+  have := two_a (n+1)
+  have := two_a (n+2)
+  have := two_a (n+3)
+  have e : g (n+2) = g (n+1) + 4*g n := rfl
+  have f : g (n+3) = g (n+2) + 4*g (n+1) := rfl
+  omega

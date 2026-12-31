@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1
 import Mathlib
+set_option maxHeartbeats 4000000 in
+section
 
 /-!
 # No unitary perfect number has exactly four distinct prime factors
@@ -141,7 +143,6 @@ theorem upd1052_part_cop (n p q : ℕ) (hp : p ∈ n.primeFactors) (hq : q ∈ n
     (hne : p ≠ q) : Nat.Coprime (p ^ n.factorization p) (q ^ n.factorization q) :=
   Nat.coprime_pow_primes _ _ (Nat.mem_primeFactors.1 hp).1 (Nat.mem_primeFactors.1 hq).1 hne
 
-set_option maxHeartbeats 4000000 in
 theorem upd1052_four_2 (b c d : ℕ) (hab : 2 < b) (hbc : b < c) (hcd : c < d)
     (cab : Nat.Coprime 2 b) (cac : Nat.Coprime 2 c) (cad : Nat.Coprime 2 d)
     (cbc : Nat.Coprime b c) (cbd : Nat.Coprime b d) (ccd : Nat.Coprime c d)
@@ -205,7 +206,6 @@ theorem upd1052_four_2 (b c d : ℕ) (hab : 2 < b) (hbc : b < c) (hcd : c < d)
     interval_cases c
     · exact absurd cac (by decide)
 
-set_option maxHeartbeats 4000000 in
 theorem upd1052_four_3 (b c d : ℕ) (hab : 3 < b) (hbc : b < c) (hcd : c < d)
     (cab : Nat.Coprime 3 b) (cac : Nat.Coprime 3 c) (cad : Nat.Coprime 3 d)
     (cbc : Nat.Coprime b c) (cbd : Nat.Coprime b d) (ccd : Nat.Coprime c d)
@@ -248,7 +248,6 @@ theorem upd1052_four_3 (b c d : ℕ) (hab : 3 < b) (hbc : b < c) (hcd : c < d)
       subst hd; exact absurd cad (by decide)
   · exact absurd cab (by decide)
 
-set_option maxHeartbeats 4000000 in
 theorem upd1052_four_4 (b c d : ℕ) (hab : 4 < b) (hbc : b < c) (hcd : c < d)
     (cab : Nat.Coprime 4 b) (cac : Nat.Coprime 4 c) (cad : Nat.Coprime 4 d)
     (cbc : Nat.Coprime b c) (cbd : Nat.Coprime b d) (ccd : Nat.Coprime c d)
@@ -272,7 +271,6 @@ theorem upd1052_four_4 (b c d : ℕ) (hab : 4 < b) (hbc : b < c) (hcd : c < d)
     interval_cases c
     · exact absurd cac (by decide)
 
-set_option maxHeartbeats 4000000 in
 theorem upd1052_four_5 (b c d : ℕ) (hab : 5 < b) (hbc : b < c) (hcd : c < d)
     (cab : Nat.Coprime 5 b) (cac : Nat.Coprime 5 c) (cad : Nat.Coprime 5 d)
     (cbc : Nat.Coprime b c) (cbd : Nat.Coprime b d) (ccd : Nat.Coprime c d)
@@ -287,10 +285,10 @@ theorem upd1052_four_5 (b c d : ℕ) (hab : 5 < b) (hbc : b < c) (hcd : c < d)
     nlinarith [ee, h, hp]
   omega
 
-theorem upd1052_four (a b c d : ℕ) (ha : 2 ≤ a) (hab : a < b) (hbc : b < c) (hcd : c < d)
+theorem upd1052_four (a b c d : ℕ)
     (cab : Nat.Coprime a b) (cac : Nat.Coprime a c) (cad : Nat.Coprime a d)
-    (cbc : Nat.Coprime b c) (cbd : Nat.Coprime b d) (ccd : Nat.Coprime c d)
-    (h : (1 + a) * (1 + b) * (1 + c) * (1 + d) = 2 * (a * b * c * d)) : False := by
+    (cbc : Nat.Coprime b c) (cbd : Nat.Coprime b d) (ccd : Nat.Coprime c d) (ha : 2 ≤ a := by omega) (hab : a < b := by omega) (hbc : b < c := by omega) (hcd : c < d := by omega)
+    (h : (1 + a) * (1 + b) * (1 + c) * (1 + d) = 2 * (a * b * c * d) := by linarith [h]) : False := by
   have ha5 : a ≤ 5 := by
     by_contra hh
     have e0 : 6 * (1 + a) ≤ 7 * a := by omega
@@ -306,7 +304,6 @@ theorem upd1052_four (a b c d : ℕ) (ha : 2 ≤ a) (hab : a < b) (hbc : b < c) 
   · exact upd1052_four_4 b c d hab hbc hcd cab cac cad cbc cbd ccd h
   · exact upd1052_four_5 b c d hab hbc hcd cab cac cad cbc cbd ccd h
 
-set_option maxHeartbeats 4000000 in
 theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 ≤ c) (hd : 2 ≤ d)
     (cab : Nat.Coprime a b) (cac : Nat.Coprime a c) (cad : Nat.Coprime a d)
     (cbc : Nat.Coprime b c) (cbd : Nat.Coprime b d) (ccd : Nat.Coprime c d)
@@ -335,29 +332,29 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four a b c d (by omega) (by omega) (by omega) (by omega) cab cac cad cbc cbd ccd (by linarith [h])
+              exact upd1052_four a b c d cab cac cad cbc cbd ccd
             ·
-              exact upd1052_four a b d c (by omega) (by omega) (by omega) (by omega) cab cad cac cbd cbc ccd.symm (by linarith [h])
+              exact upd1052_four a b d c cab cad cac cbd cbc ccd.symm
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
               omega
             ·
-              exact upd1052_four a d b c (by omega) (by omega) (by omega) (by omega) cad cab cac cbd.symm ccd.symm cbc (by linarith [h])
+              exact upd1052_four a d b c cad cab cac cbd.symm ccd.symm cbc
         ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four a c b d (by omega) (by omega) (by omega) (by omega) cac cab cad cbc.symm ccd cbd (by linarith [h])
+              exact upd1052_four a c b d cac cab cad cbc.symm ccd cbd
             ·
               omega
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four a c d b (by omega) (by omega) (by omega) (by omega) cac cad cab ccd cbc.symm cbd.symm (by linarith [h])
+              exact upd1052_four a c d b cac cad cab ccd cbc.symm cbd.symm
             ·
-              exact upd1052_four a d c b (by omega) (by omega) (by omega) (by omega) cad cac cab ccd.symm cbd.symm cbc.symm (by linarith [h])
+              exact upd1052_four a d c b cad cac cab ccd.symm cbd.symm cbc.symm
       ·
         rcases Nat.lt_or_gt_of_ne nbc with o3 | o3
         ·
@@ -373,7 +370,7 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
             ·
               omega
             ·
-              exact upd1052_four d a b c (by omega) (by omega) (by omega) (by omega) cad.symm cbd.symm ccd.symm cab cac cbc (by linarith [h])
+              exact upd1052_four d a b c cad.symm cbd.symm ccd.symm cab cac cbc
         ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
           ·
@@ -387,7 +384,7 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
             ·
               omega
             ·
-              exact upd1052_four d a c b (by omega) (by omega) (by omega) (by omega) cad.symm ccd.symm cbd.symm cac cab cbc.symm (by linarith [h])
+              exact upd1052_four d a c b cad.symm ccd.symm cbd.symm cac cab cbc.symm
     ·
       rcases Nat.lt_or_gt_of_ne nad with o2 | o2
       ·
@@ -411,13 +408,13 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four c a b d (by omega) (by omega) (by omega) (by omega) cac.symm cbc.symm ccd cab cad cbd (by linarith [h])
+              exact upd1052_four c a b d cac.symm cbc.symm ccd cab cad cbd
             ·
               omega
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four c a d b (by omega) (by omega) (by omega) (by omega) cac.symm ccd cbc.symm cad cab cbd.symm (by linarith [h])
+              exact upd1052_four c a d b cac.symm ccd cbc.symm cad cab cbd.symm
             ·
               omega
       ·
@@ -447,9 +444,9 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four c d a b (by omega) (by omega) (by omega) (by omega) ccd cac.symm cbc.symm cad.symm cbd.symm cab (by linarith [h])
+              exact upd1052_four c d a b ccd cac.symm cbc.symm cad.symm cbd.symm cab
             ·
-              exact upd1052_four d c a b (by omega) (by omega) (by omega) (by omega) ccd.symm cad.symm cbd.symm cac.symm cbc.symm cab (by linarith [h])
+              exact upd1052_four d c a b ccd.symm cad.symm cbd.symm cac.symm cbc.symm cab
   ·
     rcases Nat.lt_or_gt_of_ne nac with o1 | o1
     ·
@@ -461,9 +458,9 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four b a c d (by omega) (by omega) (by omega) (by omega) cab.symm cbc cbd cac cad ccd (by linarith [h])
+              exact upd1052_four b a c d cab.symm cbc cbd cac cad ccd
             ·
-              exact upd1052_four b a d c (by omega) (by omega) (by omega) (by omega) cab.symm cbd cbc cad cac ccd.symm (by linarith [h])
+              exact upd1052_four b a d c cab.symm cbd cbc cad cac ccd.symm
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
@@ -493,13 +490,13 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
             ·
               omega
             ·
-              exact upd1052_four b d a c (by omega) (by omega) (by omega) (by omega) cbd cab.symm cbc cad.symm ccd.symm cac (by linarith [h])
+              exact upd1052_four b d a c cbd cab.symm cbc cad.symm ccd.symm cac
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
               omega
             ·
-              exact upd1052_four d b a c (by omega) (by omega) (by omega) (by omega) cbd.symm cad.symm ccd.symm cab.symm cbc cac (by linarith [h])
+              exact upd1052_four d b a c cbd.symm cad.symm ccd.symm cab.symm cbc cac
         ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
           ·
@@ -523,7 +520,7 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four b c a d (by omega) (by omega) (by omega) (by omega) cbc cab.symm cbd cac.symm ccd cad (by linarith [h])
+              exact upd1052_four b c a d cbc cab.symm cbd cac.symm ccd cad
             ·
               omega
           ·
@@ -537,7 +534,7 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four c b a d (by omega) (by omega) (by omega) (by omega) cbc.symm cac.symm ccd cab.symm cbd cad (by linarith [h])
+              exact upd1052_four c b a d cbc.symm cac.symm ccd cab.symm cbd cad
             ·
               omega
           ·
@@ -553,29 +550,29 @@ theorem upd1052_four_any (a b c d : ℕ) (ha : 2 ≤ a) (hb : 2 ≤ b) (hc : 2 �
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four b c d a (by omega) (by omega) (by omega) (by omega) cbc cbd cab.symm ccd cac.symm cad.symm (by linarith [h])
+              exact upd1052_four b c d a cbc cbd cab.symm ccd cac.symm cad.symm
             ·
-              exact upd1052_four b d c a (by omega) (by omega) (by omega) (by omega) cbd cbc cab.symm ccd.symm cad.symm cac.symm (by linarith [h])
+              exact upd1052_four b d c a cbd cbc cab.symm ccd.symm cad.symm cac.symm
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
               omega
             ·
-              exact upd1052_four d b c a (by omega) (by omega) (by omega) (by omega) cbd.symm ccd.symm cad.symm cbc cab.symm cac.symm (by linarith [h])
+              exact upd1052_four d b c a cbd.symm ccd.symm cad.symm cbc cab.symm cac.symm
         ·
           rcases Nat.lt_or_gt_of_ne nbd with o4 | o4
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four c b d a (by omega) (by omega) (by omega) (by omega) cbc.symm ccd cac.symm cbd cab.symm cad.symm (by linarith [h])
+              exact upd1052_four c b d a cbc.symm ccd cac.symm cbd cab.symm cad.symm
             ·
               omega
           ·
             rcases Nat.lt_or_gt_of_ne ncd with o5 | o5
             ·
-              exact upd1052_four c d b a (by omega) (by omega) (by omega) (by omega) ccd cbc.symm cac.symm cbd.symm cad.symm cab.symm (by linarith [h])
+              exact upd1052_four c d b a ccd cbc.symm cac.symm cbd.symm cad.symm cab.symm
             ·
-              exact upd1052_four d c b a (by omega) (by omega) (by omega) (by omega) ccd.symm cbd.symm cad.symm cbc.symm cac.symm cab.symm (by linarith [h])
+              exact upd1052_four d c b a ccd.symm cbd.symm cad.symm cbc.symm cac.symm cab.symm
 
 theorem upd1052_main : OMA.R_Erdos1052_erdos_1052_R3_H2_R1_H2_R1.H1 := by
   intro n hn hk

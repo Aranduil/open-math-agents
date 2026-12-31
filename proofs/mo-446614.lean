@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_446614
 import Mathlib.Analysis.Matrix.Normed
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
+set_option maxHeartbeats 1000000 in
+section
+set_option synthInstance.maxHeartbeats 120000 in
+section
 
 /- Crux.
 For every d n : ℕ, every G : Type* with Group, TopologicalSpace,
@@ -25,7 +29,6 @@ open scoped BigOperators Bundle ContDiff Manifold Interval Topology Matrix.Norms
 open Set Filter Function Bundle Manifold
 open OMA.S_mo_446614
 
-
 noncomputable section
 namespace OMA.MO446614
 
@@ -36,41 +39,25 @@ section ODE
 open ContinuousLinearMap
 
 private abbrev Time := Set.Icc (-1 : ℝ) 2
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem timeBounds : (-1 : ℝ) ≤ 2 := by norm_num
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def clock (t : ℝ) : Time := Set.projIcc (-1) 2 timeBounds t
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem clock_mem {t : ℝ} (ht : t ∈ Time) : (clock t : ℝ) = t :=
   congrArg Subtype.val (Set.projIcc_of_mem timeBounds ht)
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem continuous_clock : Continuous clock := continuous_projIcc (h := timeBounds)
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def extend (u : C(Time, E)) : ℝ → E := fun t ↦ u (clock t)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem continuous_extend (u : C(Time, E)) : Continuous (extend u) :=
   u.continuous.comp continuous_clock
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def integrate (u : C(Time, E)) : C(Time, E) where
   toFun t := ∫ s in (0 : ℝ)..(t : ℝ), extend u s
   continuous_toFun :=
     ((intervalIntegral.differentiable_integral_of_continuous
       (continuous_extend u)).continuous).comp continuous_subtype_val
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem integrate_bound (u : C(Time, E)) : ‖integrate u‖ ≤ 2 * ‖u‖ := by
   apply (ContinuousMap.norm_le _ (by positivity)).2
   intro t
@@ -85,8 +72,6 @@ private theorem integrate_bound (u : C(Time, E)) : ‖integrate u‖ ≤ 2 * ‖
         (fun s _ ↦ u.norm_coe_le_norm (clock s))
     _ ≤ 2 * ‖u‖ := by rw [mul_comm 2]; gcongr
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def volterra : C(Time, E) →L[ℝ] C(Time, E) :=
   LinearMap.mkContinuous
     { toFun := integrate
@@ -105,8 +90,6 @@ private def volterra : C(Time, E) →L[ℝ] C(Time, E) :=
         exact intervalIntegral.integral_smul c _ }
     2 integrate_bound
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def pointwiseBilin (B : E →L[ℝ] E →L[ℝ] E) :
     C(Time, E) →L[ℝ] C(Time, E) →L[ℝ] C(Time, E) :=
   (LinearMap.mk₂ ℝ
@@ -129,14 +112,10 @@ private def pointwiseBilin (B : E →L[ℝ] E →L[ℝ] E) :
           · exact u.norm_coe_le_norm t
           · exact v.norm_coe_le_norm t)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def linearIntegral (A : E →L[ℝ] E) :
     C(Time, E) →L[ℝ] C(Time, E) :=
   volterra.comp (A.compLeftContinuous ℝ Time)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem linearIntegral_sq (A : E →L[ℝ] E) (hA : A.comp A = 0)
     (u : C(Time, E)) : linearIntegral A (linearIntegral A u) = 0 := by
   have hann (x : E) : A (A x) = 0 := by
@@ -153,8 +132,6 @@ private theorem linearIntegral_sq (A : E →L[ℝ] E) (hA : A.comp A = 0)
     simp only [hann, intervalIntegral.integral_zero]
   simp only [hz, intervalIntegral.integral_zero]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def linearIntegralEquiv (A : E →L[ℝ] E) (hA : A.comp A = 0) :
     C(Time, E) ≃L[ℝ] C(Time, E) :=
   { (ContinuousLinearMap.id ℝ (C(Time, E)) - linearIntegral A).toLinearMap with
@@ -170,30 +147,22 @@ private def linearIntegralEquiv (A : E →L[ℝ] E) (hA : A.comp A = 0) :
     continuous_toFun := (ContinuousLinearMap.id ℝ (C(Time, E)) - linearIntegral A).continuous
     continuous_invFun := (ContinuousLinearMap.id ℝ (C(Time, E)) + linearIntegral A).continuous }
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def residual (A : E →L[ℝ] E) (B : E →L[ℝ] E →L[ℝ] E) :
     C(Time, E) → C(Time, E) :=
   fun u ↦ u - linearIntegral A u - volterra (pointwiseBilin B u u)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem residual_zero (A : E →L[ℝ] E) (B : E →L[ℝ] E →L[ℝ] E) :
     residual A B 0 = 0 := by
   have hB : pointwiseBilin B 0 = 0 := (pointwiseBilin B).map_zero
   simp only [residual, map_zero (linearIntegral A), hB, ContinuousLinearMap.zero_apply,
     map_zero (volterra (E := E)), sub_zero]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem residual_smooth (A : E →L[ℝ] E) (B : E →L[ℝ] E →L[ℝ] E) :
     ContDiff ℝ ω (residual A B) := by
   exact (contDiff_id.sub (linearIntegral A).contDiff).sub
     (volterra.contDiff.comp
       (((pointwiseBilin B).contDiff.comp contDiff_id).clm_apply contDiff_id))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem residual_deriv (A : E →L[ℝ] E) (B : E →L[ℝ] E →L[ℝ] E)
     (hA : A.comp A = 0) :
     HasFDerivAt (residual A B) (linearIntegralEquiv A hA : _ →L[ℝ] _) 0 := by
@@ -213,8 +182,6 @@ private theorem residual_deriv (A : E →L[ℝ] E) (B : E →L[ℝ] E →L[ℝ] 
     (ContinuousLinearMap.id ℝ (C(Time, E)) - linearIntegral A) 0
   exact hd
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem local_quadratic_flow (A : E →L[ℝ] E) (B : E →L[ℝ] E →L[ℝ] E)
     (hA : A.comp A = 0) :
     ∃ F : E → C(Time, E), ContDiffAt ℝ ω F 0 ∧ F 0 = 0 ∧
@@ -281,7 +248,6 @@ private theorem local_quadratic_flow (A : E →L[ℝ] E) (B : E →L[ℝ] E →L
     change x + (t : ℝ) • A x = x + ∫ _ in (0 : ℝ)..(t : ℝ), A x
     rw [intervalIntegral.integral_const, sub_zero]
 
-
 end ODE
 
 section Comparison
@@ -289,8 +255,6 @@ open ContinuousLinearMap
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem uniform_ode_comparison {D : Type*} [NormedAddCommGroup D]
     [NormedSpace ℝ D] [CompleteSpace D] (x₀ : D)
     (P : D → D) (Q : E → E) (j : D → E)
@@ -386,7 +350,6 @@ private theorem uniform_ode_comparison {D : Type*} [NormedAddCommGroup D]
   exact ⟨(hα x hxball).1, fun t ht ↦
     ⟨(hWT (show (x, t) ∈ W ×ˢ T from ⟨hxW, hεT ht⟩)).1.1, hαder t ht, hαeq ht⟩⟩
 
-
 end Comparison
 
 section Frame
@@ -394,14 +357,9 @@ section Frame
 variable {d : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
   [ChartedSpace (Fin d → ℝ) G] [LieGroup 𝓘(ℝ, Fin d → ℝ) ∞ G]
 
-
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def leftDeriv (g p : G) : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) :=
   mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) (fun q : G ↦ g * q) p
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem left_derivative_comp (g h p : G) :
     (leftDeriv (d := d) g (h * p)).comp (leftDeriv (d := d) h p) = leftDeriv (d := d) (g * h) p := by
   have hg : MDifferentiableAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) (fun q : G ↦ g * q) (h * p) :=
@@ -415,8 +373,6 @@ private theorem left_derivative_comp (g h p : G) :
       D ((fun q : G ↦ g * q) ∘ (fun q : G ↦ h * q)) := (mfderiv_comp p hg hh).symm
   exact hc.trans (congrArg D heq)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftDeriv_one (p : G) :
     leftDeriv 1 p = ContinuousLinearMap.id ℝ (Fin d → ℝ) := by
   unfold leftDeriv
@@ -424,8 +380,6 @@ private theorem leftDeriv_one (p : G) :
   rw [hi, mfderiv_id]
   rfl
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def leftFrameAt (g : G) : (Fin d → ℝ) ≃ₗ[ℝ] TangentSpace 𝓘(ℝ, Fin d → ℝ) g :=
   LinearEquiv.ofLinear (leftDeriv g 1).toLinearMap (leftDeriv g⁻¹ g).toLinearMap
     (by
@@ -443,23 +397,12 @@ private def leftFrameAt (g : G) : (Fin d → ℝ) ≃ₗ[ℝ] TangentSpace 𝓘(
       simpa only [mul_one, inv_mul_cancel, leftDeriv_one, ContinuousLinearMap.comp_apply,
         ContinuousLinearMap.id_apply] using h)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
-private theorem leftFrameAt_one (v : (Fin d → ℝ)) : leftFrameAt (1 : G) v = v := by
-  change leftDeriv (1 : G) 1 v = v
-  rw [leftDeriv_one]
-  rfl
-
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrameAt_mul (g h : G) (v : (Fin d → ℝ)) :
     mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) (fun q : G ↦ g * q) h (leftFrameAt h v) = leftFrameAt (g * h) v := by
   change leftDeriv g h (leftDeriv h 1 v) = leftDeriv (g * h) 1 v
   simpa only [mul_one, ContinuousLinearMap.comp_apply] using
     congrArg (fun f : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) ↦ f v) (left_derivative_comp (d := d) g h (1 : G))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrame_smooth (v : (Fin d → ℝ)) :
     ContMDiff 𝓘(ℝ, Fin d → ℝ) (𝓘(ℝ, Fin d → ℝ)).tangent ∞
       (fun g : G ↦ (⟨g, leftFrameAt g v⟩ : TangentBundle 𝓘(ℝ, Fin d → ℝ) G)) := by
@@ -493,13 +436,9 @@ private theorem leftFrame_smooth (v : (Fin d → ℝ)) :
   rw [← hfun]
   exact (S₃.comp S₂).comp S₁
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def leftFrame : OrthonormalFrame d G :=
   ⟨leftFrameAt, fun i ↦ leftFrame_smooth (Pi.single i 1)⟩
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrame_bracket (p : G) (i j k : Fin d) :
     bracketCoeff (leftFrame : OrthonormalFrame d G) p i j k =
       bracketCoeff (leftFrame : OrthonormalFrame d G) 1 i j k := by
@@ -521,23 +460,17 @@ private theorem leftFrame_bracket (p : G) (i j k : Fin d) :
       (congrArg (fun v : (Fin d → ℝ) ↦ v k) ((leftFrameAt q).symm_apply_apply b))
   exact (he p).trans (he 1).symm
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrame_connection (p : G) (i j k : Fin d) :
     connectionCoeff (leftFrame : OrthonormalFrame d G) p i j k =
       connectionCoeff (leftFrame : OrthonormalFrame d G) 1 i j k := by
   simp only [connectionCoeff, leftFrame_bracket p]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem frameDeriv_const (e : OrthonormalFrame d G) (i : Fin d) (c : ℝ) (p : G) :
     frameDeriv e i (fun _ ↦ c) p = 0 := by
   unfold frameDeriv
   rw [mfderiv_const]
   rfl
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrame_curvature (p : G) (a : Fin 4 → Fin d) :
     curvatureCoeff (leftFrame : OrthonormalFrame d G) p a =
       curvatureCoeff (leftFrame : OrthonormalFrame d G) 1 a := by
@@ -547,8 +480,6 @@ private theorem leftFrame_curvature (p : G) (a : Fin 4 → Fin d) :
     funext fun q ↦ leftFrame_connection q i j k
   simp only [curvatureCoeff, hc, frameDeriv_const, leftFrame_connection p, leftFrame_bracket p]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrame_curvatureDerivative (k : ℕ) (p : G) (a : Fin (k + 4) → Fin d) :
     curvatureDerivative (leftFrame : OrthonormalFrame d G) k p a =
       curvatureDerivative (leftFrame : OrthonormalFrame d G) k 1 a := by
@@ -561,8 +492,6 @@ private theorem leftFrame_curvatureDerivative (k : ℕ) (p : G) (a : Fin (k + 4)
       funext fun q ↦ ih q b
     simp only [curvatureDerivative, hc, frameDeriv_const, leftFrame_connection p, ih p]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrame_curvatureBound (k : ℕ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ p : G,
       ∑ a, (curvatureDerivative (leftFrame : OrthonormalFrame d G) k p a) ^ 2 ≤ C ^ 2 := by
@@ -572,8 +501,6 @@ private theorem leftFrame_curvatureBound (k : ℕ) :
   simp only [leftFrame_curvatureDerivative k p, Real.sq_sqrt hs]
   exact le_rfl
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrame_translate_endpoint (g p q : G) (v : (Fin d → ℝ))
     (h : GeodesicEndpoint (leftFrame : OrthonormalFrame d G) p v q) :
     GeodesicEndpoint (leftFrame : OrthonormalFrame d G) (g * p) v (g * q) := by
@@ -603,8 +530,6 @@ private theorem leftFrame_translate_endpoint (g p q : G) (v : (Fin d → ℝ))
     exact hd
   · simpa only [leftFrame_connection (g * c t), leftFrame_connection (c t)] using hvel
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem sq_ball_subset_ball (r : ℝ) (hr : 0 < r) :
     {v : (Fin d → ℝ) | ∑ i, (v i) ^ 2 < r ^ 2} ⊆ Metric.ball 0 r := by
   intro v hv
@@ -617,8 +542,6 @@ private theorem sq_ball_subset_ball (r : ℝ) (hr : 0 < r) :
   by_contra! h
   nlinarith [sq_abs (v i), mul_nonneg (sub_nonneg.mpr h) (add_nonneg (abs_nonneg (v i)) hr.le)]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem leftFrame_uniform_of_identity (f : OpenPartialHomeomorph (Fin d → ℝ) G)
     (h0 : 0 ∈ f.source) (hf0 : f 0 = 1)
     (hfa : ∀ᶠ v in 𝓝 0, ContMDiffAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) ∞ f v)
@@ -668,13 +591,10 @@ private theorem leftFrame_uniform_of_identity (f : OpenPartialHomeomorph (Fin d 
     change GeodesicEndpoint (leftFrame : OrthonormalFrame d G) p v (p * f v)
     simpa only [mul_one] using leftFrame_translate_endpoint p 1 (f v) v he₀
 
-
 end Frame
 
 section Inverse
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem smooth_local_inverse {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
     [CompleteSpace V] {f : V → V} {x : V} {L : V ≃L[ℝ] V}
     (hf : ∀ᶠ z in 𝓝 x, ContDiffAt ℝ ∞ f z) (hd : HasFDerivAt f (L : V →L[ℝ] V) x) :
@@ -705,8 +625,6 @@ section Chart
 variable {d : ℕ} {G : Type*} [TopologicalSpace G] [ChartedSpace (Fin d → ℝ) G]
   [IsManifold 𝓘(ℝ, Fin d → ℝ) ∞ G]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chart_left_derivative {C : OpenPartialHomeomorph G (Fin d → ℝ)}
     (hm : C ∈ IsManifold.maximalAtlas 𝓘(ℝ, Fin d → ℝ) ∞ G) {g : G} (hg : g ∈ C.source) :
     (mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) C.symm (C g)).comp (mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) C g) =
@@ -721,8 +639,6 @@ private theorem chart_left_derivative {C : OpenPartialHomeomorph G (Fin d → �
   rw [mfderiv_id] at hh
   exact hh.symm
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chart_right_derivative {C : OpenPartialHomeomorph G (Fin d → ℝ)}
     (hm : C ∈ IsManifold.maximalAtlas 𝓘(ℝ, Fin d → ℝ) ∞ G) {x : (Fin d → ℝ)} (hx : x ∈ C.target) :
     (mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) C (C.symm x)).comp (mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) C.symm x) =
@@ -737,8 +653,6 @@ private theorem chart_right_derivative {C : OpenPartialHomeomorph G (Fin d → �
   rw [mfderiv_id] at hh
   exact hh.symm
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chart_continuousLinearEquiv {C : OpenPartialHomeomorph G (Fin d → ℝ)}
     (hm : C ∈ IsManifold.maximalAtlas 𝓘(ℝ, Fin d → ℝ) ∞ G) {g : G} (hg : g ∈ C.source) :
     ∃ L : (Fin d → ℝ) ≃L[ℝ] (Fin d → ℝ), (L : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ)) = mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) C g := by
@@ -746,8 +660,6 @@ private theorem chart_continuousLinearEquiv {C : OpenPartialHomeomorph G (Fin d 
   rw [C.left_inv hg] at hr
   exact ⟨ContinuousLinearEquiv.equivOfInverse' _ _ hr (chart_left_derivative hm hg), rfl⟩
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem smooth_local_inverse_chart {C : OpenPartialHomeomorph G (Fin d → ℝ)}
     (hm : C ∈ IsManifold.maximalAtlas 𝓘(ℝ, Fin d → ℝ) ∞ G) {g : G} (hg : g ∈ C.source)
     {f : (Fin d → ℝ) → (Fin d → ℝ)} (hf₀ : f 0 = C g) (hf : ∀ᶠ v in 𝓝 0, ContDiffAt ℝ ∞ f v)
@@ -791,8 +703,6 @@ open ContinuousLinearMap
 local instance (n : ℕ) : ChartedSpace (Matrix (Fin n) (Fin n) ℝ) (Matrix (Fin n) (Fin n) ℝ) :=
   chartedSpaceSelf _
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def asBilinear {D E F : Type*}
     [NormedAddCommGroup D] [NormedSpace ℝ D] [FiniteDimensional ℝ D]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -806,50 +716,33 @@ section Matrix
 variable {d n : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
   [ChartedSpace (Fin d → ℝ) G] [LieGroup 𝓘(ℝ, Fin d → ℝ) ∞ G]
 
-
 -- Use the coordinate function space for calculus and the matrix algebra for multiplication.
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def matrixIdentity (n : ℕ) : Fin n → Fin n → ℝ := (1 : Matrix (Fin n) (Fin n) ℝ)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def matrixMultiply (n : ℕ) :
     (Fin n → Fin n → ℝ) →L[ℝ] (Fin n → Fin n → ℝ) →L[ℝ] (Fin n → Fin n → ℝ) :=
   let M : Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ →L[ℝ] Matrix (Fin n) (Fin n) ℝ :=
     asBilinear (LinearMap.mul ℝ (Matrix (Fin n) (Fin n) ℝ))
   M
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem matrixMultiply_one (n : ℕ) (a : Fin n → Fin n → ℝ) :
     matrixMultiply n (matrixIdentity n) a = a :=
   Matrix.one_mul (M := a)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def matrixRep (ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℝ) : G → (Fin n → Fin n → ℝ) :=
   fun g ↦ (ρ g).val
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem matrixRep_one (ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℝ) :
     matrixRep ρ 1 = matrixIdentity n := by
   exact congrArg Units.val (map_one ρ)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem matrixRep_mul (ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℝ) (g h : G) :
     matrixRep ρ (g * h) = matrixMultiply n (matrixRep ρ g) (matrixRep ρ h) := by
   exact congrArg Units.val (map_mul ρ g h)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def matrixTangent (ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℝ) : (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → ℝ) :=
   mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) (matrixRep ρ) 1
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem matrixRep_differential (ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℝ)
     (hρ : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ)) (p : G) (v : (Fin d → ℝ)) :
     mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) (matrixRep ρ) p (mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) (fun q : G ↦ p * q) 1 v) =
@@ -877,8 +770,6 @@ private theorem matrixRep_differential (ρ : G →* Matrix.GeneralLinearGroup (F
   rw [hp] at hright
   exact hright
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def velocityQuadratic (c : Fin d → Fin d → Fin d → ℝ) : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) :=
   asBilinear (LinearMap.mk₂ ℝ
     (fun u v l ↦ -(∑ i, ∑ j, u i * v j * c i j l))
@@ -903,13 +794,9 @@ private def velocityQuadratic (c : Fin d → Fin d → Fin d → ℝ) : (Fin d �
       congr 1
       exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def matrixLinear (L : (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → ℝ)) : (Fin n → Fin n → ℝ) × (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → ℝ) × (Fin d → ℝ) :=
   (L.comp (ContinuousLinearMap.snd ℝ (Fin n → Fin n → ℝ) (Fin d → ℝ))).prod 0
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem matrixLinear_sq (L : (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → ℝ)) :
     (matrixLinear L).comp (matrixLinear L) = 0 := by
   apply ContinuousLinearMap.ext
@@ -917,8 +804,6 @@ private theorem matrixLinear_sq (L : (Fin d → ℝ) →L[ℝ] (Fin n → Fin n 
   change (L (0 : (Fin d → ℝ)), (0 : (Fin d → ℝ))) = (0, 0)
   rw [L.map_zero]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def matrixBilinear (L : (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → ℝ))
     (c : Fin d → Fin d → Fin d → ℝ) : (Fin n → Fin n → ℝ) × (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → ℝ) × (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → ℝ) × (Fin d → ℝ) :=
   asBilinear (LinearMap.mk₂ ℝ
@@ -928,8 +813,6 @@ private def matrixBilinear (L : (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → �
     (by intros; simp [map_add])
     (by intros; simp [map_smul]))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem matrixODE_eval (L : (Fin d → ℝ) →L[ℝ] (Fin n → Fin n → ℝ))
     (c : Fin d → Fin d → Fin d → ℝ) (z : (Fin n → Fin n → ℝ) × (Fin d → ℝ)) :
     matrixLinear L z + matrixBilinear L c z z =
@@ -941,13 +824,9 @@ section Coordinates
 
 variable (f : G → (Fin n → Fin n → ℝ))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def localRetract (f' : G → (Fin n → Fin n → ℝ)) (h' : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ f' (1 : G)) :
     (Fin n → Fin n → ℝ) → (Fin d → ℝ) := fun z ↦ ((h'.equiv.symm (h'.codChart z)) : (Fin d → ℝ) × h'.complement).1
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem localRetract_comp (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ f (1 : G)) (g : G) (hg : g ∈ (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h).source) :
     localRetract (d := d) f h (f g) = (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h) g := by
   have hw := (IsImmersionAt.writtenInCharts (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h) (show (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h).extend 𝓘(ℝ, Fin d → ℝ) g ∈ ((IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h).extend 𝓘(ℝ, Fin d → ℝ)).target from
@@ -957,8 +836,6 @@ private theorem localRetract_comp (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) �
   rw [(IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h).left_inv hg] at hw
   simp [localRetract, hw]
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem localRetract_smooth (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ f (1 : G)) :
     ContDiffOn ℝ ∞ (localRetract (d := d) f h) (IsImmersionAt.codChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h).source := by
   have hc : ContDiffOn ℝ ∞ (IsImmersionAt.codChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h) (IsImmersionAt.codChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := f) h).source :=
@@ -975,43 +852,30 @@ section MatrixFlow
 variable {d n : ℕ} {G : Type*} [Group G] [TopologicalSpace G]
   [ChartedSpace (Fin d → ℝ) G] [LieGroup 𝓘(ℝ, Fin d → ℝ) ∞ G]
 
-
 variable (ρ : G →* Matrix.GeneralLinearGroup (Fin n) ℝ)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def frameConnection : Fin d → Fin d → Fin d → ℝ :=
   connectionCoeff (leftFrame : OrthonormalFrame d G) 1
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def chartMatrix (ρ' : G →* Matrix.GeneralLinearGroup (Fin n) ℝ)
     (h' : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ') (1 : G)) (x : (Fin d → ℝ)) : (Fin n → Fin n → ℝ) :=
   matrixRep ρ' (h'.domChart.symm x)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def chartMatrixState (ρ' : G →* Matrix.GeneralLinearGroup (Fin n) ℝ)
     (h' : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ') (1 : G)) (z : (Fin d → ℝ) × (Fin d → ℝ)) : (Fin n → Fin n → ℝ) × (Fin d → ℝ) :=
   (chartMatrix (d := d) ρ' h' z.1 - matrixIdentity n, z.2)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private def chartField (ρ' : G →* Matrix.GeneralLinearGroup (Fin n) ℝ)
     (h' : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ') (1 : G)) (z : (Fin d → ℝ) × (Fin d → ℝ)) : (Fin d → ℝ) × (Fin d → ℝ) :=
   ((fderiv ℝ (localRetract (d := d) (matrixRep ρ') h') (chartMatrix (d := d) ρ' h' z.1))
       (matrixMultiply n (chartMatrix (d := d) ρ' h' z.1) (matrixTangent ρ' z.2)),
     velocityQuadratic (frameConnection (d := d) (G := G)) z.2 z.2)
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chartMatrix_smooth (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ) (1 : G)) (hf : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ))
     {x : (Fin d → ℝ)} (hx : x ∈ (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).target) : ContDiffAt ℝ ∞ (chartMatrix (d := d) ρ h) x :=
   (hf.contMDiffAt.comp x (contMDiffAt_symm_of_mem_maximalAtlas
     (IsImmersionAt.domChart_mem_maximalAtlas (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h) hx)).contDiffAt
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chartField_smooth (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ) (1 : G)) (hf : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ))
     {x : (Fin d → ℝ)} (hx : x ∈ (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).target) : ContDiffAt ℝ 1 (chartField (d := d) ρ h) (x, (0 : (Fin d → ℝ))) := by
   have hX : ContDiffAt ℝ ∞ (fun z : (Fin d → ℝ) × (Fin d → ℝ) ↦ chartMatrix (d := d) ρ h z.1) (x, (0 : (Fin d → ℝ))) :=
@@ -1037,8 +901,6 @@ private theorem chartField_smooth (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) �
       (x, (0 : (Fin d → ℝ))) contDiffAt_snd).clm_apply contDiffAt_snd
   exact (hD.clm_apply hM).prodMk hW
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem localRetract_derivative (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ) (1 : G)) (hf : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ))
     {g : G} (hg : g ∈ (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).source) :
     (fderiv ℝ (localRetract (d := d) (matrixRep ρ) h) (matrixRep ρ g)).comp
@@ -1053,8 +915,6 @@ private theorem localRetract_derivative (h : IsImmersionAt 𝓘(ℝ, Fin d → �
       (show ∀ᶠ w in 𝓝 g, w ∈ (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).source from (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).open_source.mem_nhds hg).mono
         (fun w hw ↦ (localRetract_comp (d := d) (matrixRep ρ) h w hw).symm))).mfderiv.symm
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chartField_first (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ) (1 : G)) (hf : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ))
     (z : (Fin d → ℝ) × (Fin d → ℝ)) (hz : z.1 ∈ (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).target) :
     (chartField (d := d) ρ h z).1 =
@@ -1068,8 +928,6 @@ private theorem chartField_first (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) �
   exact congrArg (fun f : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) ↦ f (leftFrameAt ((IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).symm z.1) z.2))
     (localRetract_derivative (d := d) ρ h hf ((IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).map_target hz))
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chartField_lift (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ) (1 : G)) (hf : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ))
     (z : (Fin d → ℝ) × (Fin d → ℝ)) (hz : z.1 ∈ (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).target) :
     mfderiv 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin d → ℝ) (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).symm z.1 (chartField (d := d) ρ h z).1 =
@@ -1079,8 +937,6 @@ private theorem chartField_lift (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘
   rw [(IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).right_inv hz] at hl
   exact congrArg (fun f : (Fin d → ℝ) →L[ℝ] (Fin d → ℝ) ↦ f (leftFrameAt ((IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).symm z.1) z.2)) hl
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem chartMatrixState_intertwines (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ) (1 : G)) (hf : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ))
     (z : (Fin d → ℝ) × (Fin d → ℝ)) (hz : z.1 ∈ (IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).target) :
     fderiv ℝ (chartMatrixState (d := d) ρ h) z (chartField (d := d) ρ h z) =
@@ -1107,9 +963,6 @@ private theorem chartMatrixState_intertwines (h : IsImmersionAt 𝓘(ℝ, Fin d 
   congr 1
   exact matrixRep_differential ρ hf ((IsImmersionAt.domChart (I := 𝓘(ℝ, Fin d → ℝ)) (J := 𝓘(ℝ, Fin n → Fin n → ℝ)) (f := matrixRep ρ) h).symm z.1) z.2
 
-
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem rescaled_chart_geodesic (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ) (1 : G))
     (hf : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ))
     (τ : ℝ) (hτ : 0 < τ) (α : ℝ → (Fin d → ℝ) × (Fin d → ℝ)) (v : (Fin d → ℝ)) (q : G)
@@ -1173,8 +1026,6 @@ private theorem rescaled_chart_geodesic (h : IsImmersionAt 𝓘(ℝ, Fin d → �
     simp only [leftFrame_connection (c t)]
     exact hu'
 
-set_option maxHeartbeats 1000000 in
-set_option synthInstance.maxHeartbeats 120000 in
 private theorem identity_exponential (h : IsImmersionAt 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ) (1 : G))
     (hf : ContMDiff 𝓘(ℝ, Fin d → ℝ) 𝓘(ℝ, Fin n → Fin n → ℝ) ∞ (matrixRep ρ)) :
     ∃ p : OpenPartialHomeomorph (Fin d → ℝ) G, 0 ∈ p.source ∧ p 0 = 1 ∧

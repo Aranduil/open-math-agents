@@ -98,7 +98,7 @@ async function cron(mode) {
   const done = await (await isolate()).renewLedgerMerges();
   await settle();
   assert.ok(done.length >= 5, String(done));
-  return Object.fromEntries([...kv].filter(([k]) => k !== REPORTS && !k.startsWith("ledger:")).map(([k, v]) => [k, v.replace(/"(at|countedAt|tried)":\d+/g, '"$1":0')]).sort());
+  return Object.fromEntries([...kv].filter(([k]) => k !== REPORTS && k !== "json1:desk-solved-floor" && !k.startsWith("ledger:")).map(([k, v]) => [k, v.replace(/"(at|countedAt|tried)":\d+/g, '"$1":0')]).sort());
 }
 const again = () => { for (const k of [...kv.keys()]) if (k !== REPORTS && !k.startsWith("ledger:")) kv.delete(k); written = []; asked = []; };
 /** The next run of the job: another isolate, what is stored stays, but the database's answers are read again. The copies show the list the run before made. */

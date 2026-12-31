@@ -32,14 +32,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a189457.main := by
     linarith
   have hu' : a < (u : ℝ) + 1 := Nat.lt_floor_add_one _
   have hv' : b < (v : ℝ) + 1 := Nat.lt_floor_add_one _
-  have lo : u + 2*v < 2*n := by exact_mod_cast (show (u:ℝ)+2*v < 2*n by linarith)
-  have hi : 2*n < u+2*v+3 := by exact_mod_cast (show 2*(n:ℝ) < u+2*v+3 by linarith)
+  have lo : u + 2*v < 2*n := by rify; linarith
+  have hi : 2*n < u+2*v+3 := by rify; linarith
   have bounds : (u:ℝ)+v+1/2 ≤ x ∧ x < (u:ℝ)+v+3/2 := by
-    rcases (show u+2*v+1=2*n ∨ u+2*v+2=2*n by omega) with h|h
-    · have : (u:ℝ)+2*v+1=2*n := by exact_mod_cast h
-      constructor <;> linarith
-    · have : (u:ℝ)+2*v+2=2*n := by exact_mod_cast h
-      constructor <;> linarith
+    have hl := Nat.succ_le_of_lt lo
+    have hr := Nat.le_of_lt_succ hi
+    rify at hl hr
+    constructor <;> linarith
   have hset : {i : ℕ | 1 ≤ i ∧ i * (i+1) / 2 < n^2} = ↑(Finset.Icc 1 (u+v)) := by
     ext i
     simp only [Set.mem_ofPred_eq, Finset.mem_coe, Finset.mem_Icc, Nat.div_lt_iff_lt_mul (by decide : 0 < 2)]
@@ -47,12 +46,13 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a189457.main := by
     intro _
     constructor
     · intro h
-      have hh : (i:ℝ)*((i:ℝ)+1)+1 ≤ (n:ℝ)^2*2 := by exact_mod_cast Nat.succ_le_of_lt h
+      have hh := Nat.succ_le_of_lt h
       by_contra! bad
-      have : (u:ℝ)+v+1 ≤ i := by exact_mod_cast Nat.succ_le_of_lt bad
+      have := Nat.succ_le_of_lt bad
+      rify at hh this
       nlinarith only [hx, hh, mul_pos (show 0 < (i:ℝ)+1/2-x by linarith) (show 0 < (i:ℝ)+1/2+x by positivity)]
     · intro h
-      have : (i:ℝ) ≤ u+v := by exact_mod_cast h
+      rify at h
       have hp := mul_nonneg (show 0 ≤ x-((i:ℝ)+1/2) by linarith)
         (show 0 ≤ x+((i:ℝ)+1/2) by positivity)
       exact_mod_cast (show (i:ℝ)*(i+1) < (n:ℝ)^2*2 by nlinarith)

@@ -27,8 +27,7 @@ lemma card_iff (n : ℕ) (hn : 2 ≤ n) (f : ℕ → ℕ) (m : ℕ) :
     simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_Ico,
       Fin.valEmbedding_apply]
     constructor
-    · rintro ⟨i, ⟨h1, h2⟩, rfl⟩
-      exact ⟨⟨h1, i.2⟩, h2⟩
+    · grind
     · rintro ⟨⟨h1, h2⟩, h3⟩
       exact ⟨⟨x, h2⟩, ⟨h1, h3⟩, rfl⟩
   have e2 := Finset.card_filter_add_card_filter_not (s := Finset.Ico 1 n)
@@ -40,14 +39,12 @@ lemma card_iff (n : ℕ) (hn : 2 ≤ n) (f : ℕ → ℕ) (m : ℕ) :
   rw [e3, Finset.card_eq_one]
   constructor
   · rintro ⟨i0, h⟩
-    have hi0 : i0 ∈ (Finset.Ico 1 n).filter (fun i => ¬ f i ∣ m) := by
-      rw [h]; exact Finset.mem_singleton_self i0
+    have hi0 : i0 ∈ (Finset.Ico 1 n).filter (fun i => ¬ f i ∣ m) := by grind
     rw [Finset.mem_filter, Finset.mem_Ico] at hi0
     refine ⟨i0, hi0.1.1, hi0.1.2, hi0.2, ?_⟩
     intro i h1 h2 hne
     by_contra hd
-    have : i ∈ (Finset.Ico 1 n).filter (fun i => ¬ f i ∣ m) := by
-      rw [Finset.mem_filter, Finset.mem_Ico]; exact ⟨⟨h1, h2⟩, hd⟩
+    have : i ∈ (Finset.Ico 1 n).filter (fun i => ¬ f i ∣ m) := by grind
     rw [h, Finset.mem_singleton] at this
     exact hne this
   · rintro ⟨i0, h1, h2, h3, h4⟩
@@ -55,9 +52,7 @@ lemma card_iff (n : ℕ) (hn : 2 ≤ n) (f : ℕ → ℕ) (m : ℕ) :
     ext i
     rw [Finset.mem_filter, Finset.mem_Ico, Finset.mem_singleton]
     constructor
-    · rintro ⟨⟨a1, a2⟩, a3⟩
-      by_contra hne
-      exact a3 (h4 i a1 a2 hne)
+    · grind
     · rintro rfl
       exact ⟨⟨h1, h2⟩, h3⟩
 
@@ -90,14 +85,12 @@ lemma a_four : a 4 = 4 := by
   have h2 := a_small 2 (by norm_num)
   have h3 := a_small 3 (by norm_num)
   apply a_eq 4 4 (by norm_num) (by norm_num)
-  · intro i hi hi'
-    rw [a_small i (by omega)]; omega
+  · grind
   · refine ⟨3, by norm_num, by norm_num, by rw [h3]; norm_num, ?_⟩
     intro i hi hi' hne
     have : i = 1 ∨ i = 2 := by omega
-    rcases this with h | h <;> rw [h, a_small _ (by norm_num)] <;> norm_num
-  · intro m hm hm' hne _ _
-    exact hne m hm (by omega) (a_small m (by omega))
+    aesop
+  · grind
 
 lemma mul_cases (d u m B : ℕ) (_hu : 0 < u) (hm : 0 < m) (hd : d * u ∣ m) (hB : m < d * B * u) :
     ∃ c, 0 < c ∧ c < B ∧ m = d * c * u := by
@@ -113,11 +106,7 @@ lemma mul_cases (d u m B : ℕ) (_hu : 0 < u) (hm : 0 < m) (hd : d * u ∣ m) (h
 lemma six_of (u m : ℕ) (hu : 0 < u) (h3 : 3 * u ∣ m) (h4 : 4 * u ∣ m) : 6 * u ∣ m := by
   obtain ⟨c, rfl⟩ := h3
   obtain ⟨d, hd⟩ := h4
-  have : 3 * c = 4 * d := by
-    apply Nat.eq_of_mul_eq_mul_left hu
-    calc u * (3 * c) = 3 * u * c := by ring
-      _ = 4 * u * d := hd
-      _ = u * (4 * d) := by ring
+  have : 3 * c = 4 * d := by nlinarith
   obtain ⟨e, rfl⟩ : 2 ∣ c := by omega
   exact ⟨e, by ring⟩
 
@@ -133,30 +122,21 @@ lemma step (N u : ℕ) (hN : 4 ≤ N) (hu : 0 < u) (hN4 : a N = 4 * u)
   -- a (N+1)
   have A1 : a (N + 1) = 6 * u := by
     apply a_eq _ _ (by omega) (by omega)
-    · intro i hi hi'
-      rcases (by omega : i < N ∨ i = N) with h | h
-      · have := (hprev i hi h).2; omega
-      · rw [h, hN4]; omega
-    · refine ⟨N, by omega, by omega, by rw [hN4]; exact d4_6, ?_⟩
-      intro i hi hi' hne
-      exact (hprev i hi (by omega)).1
+    · grind
+    · grind
     · intro m hm hm' hne hpair _
       rcases hpair j N hj1 (by omega) (by omega) (by omega) (by omega) with h | h
       · rw [hj3] at h
         obtain ⟨c, c1, c2, rfl⟩ := mul_cases 3 u m 2 hu hm h (by omega)
         interval_cases c
-        exact hne j hj1 (by omega) (by rw [hj3])
+        grind
       · rw [hN4] at h
         obtain ⟨c, c1, c2, rfl⟩ := mul_cases 4 u m 2 hu hm h (by omega)
         interval_cases c
-        exact hne N (by omega) (by omega) (by rw [hN4])
+        grind
   have A2 : a (N + 2) = 18 * u := by
     apply a_eq _ _ (by omega) (by omega)
-    · intro i hi hi'
-      rcases (by omega : i < N ∨ i = N ∨ i = N + 1) with h | h | h
-      · have := (hprev i hi h).2; omega
-      · rw [h, hN4]; omega
-      · rw [h, A1]; omega
+    · grind
     · refine ⟨N, by omega, by omega, by rw [hN4]; exact d4_18, ?_⟩
       intro i hi hi' hne
       rcases (by omega : i < N ∨ i = N + 1) with h | h
@@ -165,14 +145,8 @@ lemma step (N u : ℕ) (hN : 4 ≤ N) (hu : 0 < u) (hN4 : a N = 4 * u)
     · intro m hm hm' hne hpair hnd
       have h6 : 6 * u ∣ m := by
         by_contra h6
-        have ha : 3 * u ∣ m := by
-          rcases hpair j (N + 1) hj1 (by omega) (by omega) (by omega) (by omega) with h | h
-          · rw [hj3] at h; exact h
-          · rw [A1] at h; exact absurd h h6
-        have hb : 4 * u ∣ m := by
-          rcases hpair N (N + 1) (by omega) (by omega) (by omega) (by omega) (by omega) with h | h
-          · rw [hN4] at h; exact h
-          · rw [A1] at h; exact absurd h h6
+        have ha : 3 * u ∣ m := by grind
+        have hb : 4 * u ∣ m := by grind
         exact h6 (six_of u m hu ha hb)
       obtain ⟨c, c1, c2, rfl⟩ := mul_cases 6 u m 3 hu hm h6 (by omega)
       interval_cases c
@@ -257,9 +231,9 @@ lemma inv (k : ℕ) : a (4 * k + 4) = 4 * 6 ^ k ∧
     intro i hi hi'
     rcases (by omega : i < 4 * k + 4 ∨ i = 4 * k + 4 ∨ i = 4 * k + 4 + 1 ∨ i = 4 * k + 4 + 2 ∨
       i = 4 * k + 4 + 3) with h | h | h | h | h
-    · exact ⟨(h2 i hi h).1.trans ⟨6, by ring⟩, by have := (h2 i hi h).2; omega⟩
+    · grind
     · rw [h, h1]; exact ⟨⟨9, by ring⟩, by omega⟩
-    · rw [h, A1]; exact ⟨⟨6, by ring⟩, by omega⟩
+    · simp_all
     · rw [h, A2]; exact ⟨⟨2, by ring⟩, by omega⟩
     · rw [h, A3]; exact ⟨⟨3, by ring⟩, by omega⟩
 
@@ -276,10 +250,10 @@ lemma rec6 (n : ℕ) (hn : 4 ≤ n) : a (n + 4) = 6 * a n := by
   have p : 6 ^ (k + 1) = 6 * 6 ^ k := by ring
   rw [p] at c0 c1 c2 c3
   interval_cases r
-  · rw [show 4 * k + 4 + 0 + 4 = 4 * (k + 1) + 4 by ring, c0, show 4 * k + 4 + 0 = 4 * k + 4 by ring, b0]; ring
-  · rw [show 4 * k + 4 + 1 + 4 = 4 * (k + 1) + 5 by ring, c1, show 4 * k + 4 + 1 = 4 * k + 5 by ring, b1]
-  · rw [show 4 * k + 4 + 2 + 4 = 4 * (k + 1) + 6 by ring, c2, show 4 * k + 4 + 2 = 4 * k + 6 by ring, b2]; ring
-  · rw [show 4 * k + 4 + 3 + 4 = 4 * (k + 1) + 7 by ring, c3, show 4 * k + 4 + 3 = 4 * k + 7 by ring, b3]; ring
+  · grind
+  · grind
+  · grind
+  · grind
 
 end OMA.P084391
 
@@ -311,9 +285,5 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a084391.main := by
   simp only [map_sub, map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
     PowerSeries.coeff_X, PowerSeries.coeff_mk, PowerSeries.coeff_C]
   rcases Nat.lt_or_ge n 8 with h | h
-  · interval_cases n <;> simp [s0, s1, s2, s3, b0, b1, b2, b3]
-  · have h4 := hrec (n - 4) (by omega)
-    rw [show n - 4 + 4 = n by omega] at h4
-    have h4z : ((OMA.S_oeis_a084391.a n : ℕ) : ℤ) = 6 * (OMA.S_oeis_a084391.a (n - 4) : ℤ) := by
-      rw [h4]; push_cast; ring
-    split_ifs <;> omega
+  · grind
+  · grind

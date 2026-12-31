@@ -1,15 +1,4 @@
 import OMAStatements.S_oeis_a156276
-import Mathlib.Data.ZMod.Basic
-import Mathlib.Data.Nat.Choose.Sum
-import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.IntervalCases
-import Mathlib.Data.Rat.Lemmas
-import Mathlib.Data.Nat.Prime.Basic
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Data.Nat.Choose.Basic
-import Mathlib.Algebra.BigOperators.Ring.Finset
 /-!
 An original proof of the denominator recurrence for OEIS A156276.
 Credit: @CubeJerry. Developed in this session with parallel Codex agents.
@@ -21,7 +10,6 @@ This implies the required recurrence, including its exact starting index.
 -/
 
 
-open scoped BigOperators
 
 namespace OMA.A156276Residues
 
@@ -36,8 +24,8 @@ private theorem choose_two (n : ℕ) :
     2 * ((n + 3).choose 2 : ℤ) = (n + 3 : ℤ) * (n + 2) := by
   have h := Nat.descFactorial_eq_factorial_mul_choose (n + 3) 2
   norm_num [Nat.descFactorial_succ] at h
-  have hh : 2 * ((n + 3).choose 2 : ℤ) = (n + 2 : ℤ) * (n + 3) := by
-    exact_mod_cast h.symm
+  have hh : 2 * ((n + 3).choose 2 : ℤ) = (n + 2 : ℤ) * (n + 3) :=
+    mod_cast h.symm
   simpa [mul_comm] using hh
 
 private theorem choose_three (n : ℕ) :
@@ -45,8 +33,8 @@ private theorem choose_three (n : ℕ) :
   have h := Nat.descFactorial_eq_factorial_mul_choose (n + 3) 3
   have hn : n + 3 - 2 = n + 1 := by omega
   norm_num [Nat.descFactorial_succ, Nat.factorial, hn] at h
-  have hh : 6 * ((n + 3).choose 3 : ℤ) = (n + 1 : ℤ) * ((n + 2) * (n + 3)) := by
-    exact_mod_cast h.symm
+  have hh : 6 * ((n + 3).choose 3 : ℤ) = (n + 1 : ℤ) * ((n + 2) * (n + 3)) :=
+    mod_cast h.symm
   simpa [mul_comm, mul_left_comm, mul_assoc] using hh
 
 theorem recurrence_eight (B : ℕ → ℤ)
@@ -81,8 +69,8 @@ theorem recurrence_eight (B : ℕ → ℤ)
     have hh := congrArg (fun z : ℤ => (z : ZMod 8)) (choose_three n)
     push_cast at hh
     exact hh
-  have hc1 : (n + 3).choose (n + 2) = n + 3 := by
-    exact Nat.choose_succ_self_right (n + 2)
+  have hc1 : (n + 3).choose (n + 2) = n + 3 :=
+    Nat.choose_succ_self_right (n + 2)
   have hc2 : (n + 3).choose (n + 1) = (n + 3).choose 2 := by
     rw [← Nat.choose_symm (by omega : n + 1 ≤ n + 3)]
     congr 1; omega
@@ -147,7 +135,7 @@ theorem residue_eight (B : ℕ → ℤ)
       have hs := recurrence_eight B hB m
       rw [ih (m + 2) (by omega), ih (m + 1) (by omega), ih m (by omega)] at hs
       exact hs.trans (residue_recurrence m).symm
-  apply (ZMod.intCast_eq_intCast_iff _ _ 8).mp
+  apply (ZMod.intCast_eq_intCast_iff _ _ 8).1
   simpa [residue] using hz n
 
 end OMA.A156276Residues
@@ -157,13 +145,13 @@ namespace OMA.A156276Proof
 
 lemma coprime_ten_of_remainders (B : ℤ) (h2 : B % 2 ≠ 0) (h5 : B % 5 ≠ 0) :
     Nat.Coprime B.natAbs 10 := by
-  have htwo : Nat.Coprime 2 B.natAbs := Nat.prime_two.coprime_iff_not_dvd.mpr (by
+  have htwo : Nat.Coprime 2 B.natAbs := Nat.prime_two.coprime_iff_not_dvd.2 (by
     intro h
-    have hz : (2 : ℤ) ∣ B := Int.natCast_dvd.mpr h
+    have hz : (2 : ℤ) ∣ B := Int.natCast_dvd.2 h
     exact h2 (Int.emod_eq_zero_of_dvd hz))
-  have hfive : Nat.Coprime 5 B.natAbs := (by decide : Nat.Prime 5).coprime_iff_not_dvd.mpr (by
+  have hfive : Nat.Coprime 5 B.natAbs := (by decide : Nat.Prime 5).coprime_iff_not_dvd.2 (by
     intro h
-    have hz : (5 : ℤ) ∣ B := Int.natCast_dvd.mpr h
+    have hz : (5 : ℤ) ∣ B := Int.natCast_dvd.2 h
     exact h5 (Int.emod_eq_zero_of_dvd hz))
   simpa using (htwo.mul_left hfive).symm
 
@@ -198,8 +186,8 @@ lemma denominator_from_residues (B : ℤ) (n : ℕ) (hn : 2 ≤ n)
         _ = _ := by rw [pow_add]; ring
     have hrat : (B : ℚ) / (10 : ℚ) ^ n =
         ((B / 4 : ℤ) : ℚ) / (25 * 10 ^ (n - 2) : ℕ) := by
-      have hbq : (B : ℚ) = 4 * ((B / 4 : ℤ) : ℚ) := by exact_mod_cast hB
-      have hpq : (10 : ℚ) ^ n = 4 * (25 * (10 : ℚ) ^ (n - 2)) := by exact_mod_cast hpow
+      have hbq : (B : ℚ) = 4 * ((B / 4 : ℤ) : ℚ) := mod_cast hB
+      have hpq : (10 : ℚ) ^ n = 4 * (25 * (10 : ℚ) ^ (n - 2)) := mod_cast hpow
       rw [hbq, hpq]
       push_cast
       field_simp
@@ -257,7 +245,7 @@ namespace OMA.A156276Proof
 open OMA.S_oeis_a156276
 
 lemma euler_value (n : ℕ) : eulerAt (1/10) n = (B n : ℚ) / (10 : ℚ)^n := by
-  apply (eq_div_iff (by positivity : (10 : ℚ)^n ≠ 0)).mpr
+  apply (eq_div_iff (by positivity : (10 : ℚ)^n ≠ 0)).2
   simpa [mul_comm] using (B_scale n).symm
 
 lemma a_formula (n : ℕ) (hn : 2 ≤ n) :

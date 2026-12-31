@@ -1,51 +1,61 @@
 import OMAStatements.S_mo_438502
 import Mathlib
-namespace OMA.S_mo_438502
-open Matrix
-private abbrev R := ZMod 8
-private abbrev G := SpecialLinearGroup (Fin 2) R
-private def A : G := ⟨!![1,1;0,1], by norm_num [det_fin_two]⟩
-private def D : G := ⟨!![1,0;-1,1], by norm_num [det_fin_two]⟩
-private def f (i : Fin 2) : G := if i = 0 then A else D
-private def rep : B3 →* G := PresentedGroup.toGroup (f := f) (by
-  intro r hr
-  obtain rfl : r = _ := hr
-  simp [f]
-  decide)
-private lemma repA : rep s1 = A := by simp [rep,s1,f]
-private lemma repD : rep s2 = D := by simp [rep,s2,f]
-private def valid (a b c d : R) : Prop :=
-  a*d-b*c=1 ∧ (a+d=1 ∨ a+d=3 ∨ (a=1 ∧ b=0 ∧ c=0 ∧ d=1) ∨ (a+d=2 ∧ (b=0 ∨ b=1 ∨ b=4 ∨ b=7) ∧ (c=0 ∨ c=1 ∨ c=4 ∨ c=7) ∧ (b=1 ∨ b=7 ∨ c=1 ∨ c=7)))
-private abbrev good (m : G) := valid (m.1 0 0) (m.1 0 1) (m.1 1 0) (m.1 1 1)
-private instance vDec (a b c d : R) : Decidable (valid a b c d) := by unfold valid; infer_instance
-private instance allDec (p : R → Prop) [DecidablePred p] : Decidable (∀ x, p x) :=
-  decidable_of_iff (p 0 ∧ p 1 ∧ p 2 ∧ p 3 ∧ p 4 ∧ p 5 ∧ p 6 ∧ p 7) (by
-    constructor
-    · intro ⟨h0,h1,h2,h3,h4,h5,h6,h7⟩ x
-      change Fin 8 at x
-      fin_cases x <;> assumption
-    · intro h; exact ⟨h _,h _,h _,h _,h _,h _,h _,h _⟩)
-set_option maxHeartbeats 0 in
-private lemma chk : ∀ a b c d : R, ¬ (valid a b c d ∧ valid (5*a+3*b) (5*b) (5*c+3*d) (5*d)) := by decide
-private def test (u v w z a b c d : R) := valid ((a*u+b*w)*d-(a*v+b*z)*c) ((a*v+b*z)*a-(a*u+b*w)*b) ((c*u+d*w)*d-(c*v+d*z)*c) ((c*v+d*z)*a-(c*u+d*w)*b)
-set_option maxHeartbeats 0 in
-private lemma conjchk : ∀ a b c d : R, a*d-b*c=1 → test 1 0 0 1 a b c d ∧ test 1 1 0 1 a b c d ∧ test 1 (-1) 0 1 a b c d ∧ test 0 1 (-1) 1 a b c d ∧ test 0 (-1) 1 1 a b c d ∧ test 2 1 1 1 a b c d := by unfold test; decide
-private lemma cg (g m : G) {u v w z : R} (hm : m.1 = !![u,v;w,z]) (h : test u v w z (g.1 0 0) (g.1 0 1) (g.1 1 0) (g.1 1 1)) : good (g*m*g⁻¹) := by
-  unfold good
-  simp [SpecialLinearGroup.coe_mul, SpecialLinearGroup.coe_inv, Matrix.adjugate_fin_two, hm, Matrix.mul_apply, Fin.sum_univ_two, test, sub_eq_add_neg, mul_neg, add_comm, add_left_comm, add_assoc] at *
-  exact h
-private lemma closure {x} (h : TrivialClosure x) : good (rep x) := by
-  obtain ⟨g,a,ha,rfl⟩ := h
-  have H := conjchk _ _ _ _ (show (rep g).1 0 0 * (rep g).1 1 1 - (rep g).1 0 1 * (rep g).1 1 0 = 1 from (Matrix.det_fin_two _).symm.trans (rep g).2)
-  obtain ⟨h0,h1,h2,h3,h4,h5⟩ := H
-  rcases ha with rfl|rfl|rfl|rfl|rfl|rfl <;> simp only [map_mul,map_inv,map_one,repA,repD] <;> first | exact cg _ _ (by decide) h0 | exact cg _ _ (by decide) h1 | exact cg _ _ (by decide) h2 | exact cg _ _ (by decide) h3 | exact cg _ _ (by decide) h4 | exact cg _ _ (by decide) h5
-end OMA.S_mo_438502
+
+-- Credit: @LordMike. Shortened from the merged proof.
+-- Source: https://mathoverflow.net/questions/438502
+
 open OMA.S_mo_438502 Matrix
+
+abbrev S := SpecialLinearGroup (Fin 2) ℤ
+
+abbrev M := Matrix (Fin 2) (Fin 2) ℤ
+
+def U : S := ⟨!![1, 1; 0, 1], by simp [det_fin_two]⟩
+
+def L : S := ⟨!![1, 0; -1, 1], by simp [det_fin_two]⟩
+
+def rho : B3 →* S := PresentedGroup.toGroup (f := ![U, L]) (by
+  rintro _ rfl
+  simp
+  decide)
+
+def E : B3 →* Multiplicative ℤ := PresentedGroup.toGroup (f := fun _ => .ofAdd 1) (by
+  rintro _ rfl
+  simp)
+
+def T (x : B3) : ℤ := trace (rho x : M)
+
+theorem Tc (g x : B3) : T (g * x * g⁻¹) = T x := by
+  simp [T, trace_mul_cycle, adjugate_mul]
+
+theorem N (x : ℤ) : x ^ 2 % 8 ≠ 5 ∧ x ^ 2 % 3 ≠ 2 := by
+  mod_cases h : x % 24 <;> have := (h.pow 2).eq <;> omega
+
+theorem K (G : S) : ∃ p r : ℤ, (p ^ 2 % 8 ≠ 5 ∧ r ^ 2 % 3 ≠ 2) ∧ ∀ u w z,
+    trace ((G : M) * !![1, u; 0, 1] * adjugate (G : M) * !![5, w; z, 5]) = 10 + u * (z * p ^ 2 - w * r ^ 2) := by
+  refine ⟨G 0 0, G 1 0, ⟨(N _).1, (N _).2⟩, fun u w z => ?_⟩
+  have h := G.2
+  rw [det_fin_two] at h
+  simp [adjugate_fin_two, trace_fin_two, mul_apply, Fin.sum_univ_two]
+  linear_combination 10 * h
+
 theorem OMA.solution : type_of% @OMA.S_mo_438502.main := by
-  rintro ⟨c,h,k⟩
-  have H := closure k
-  simp only [map_mul,map_inv,repA,repD] at H
-  have he : (A*D⁻¹*A*D⁻¹*A).1 = !![5,0;3,5] := by decide
-  apply chk _ _ _ _ ⟨closure h,?_⟩
-  unfold good at H
-  simpa [he, Matrix.mul_apply, Fin.sum_univ_two, mul_comm] using H
+  rintro ⟨c, ⟨g, a, ha, rfl⟩, h, a', ha', hc⟩
+  have r1 : (rho s1 : M) = !![1, 1; 0, 1] := by simp [rho, s1, PresentedGroup.toGroup.of, U]
+  have r2 : (rho s2 : M) = !![1, 0; -1, 1] := by simp [rho, s2, PresentedGroup.toGroup.of, L]
+  have t : T 1 = 2 ∧ T (s1 * s2) = 1 ∧ T (s1⁻¹ * s2⁻¹) = 1 ∧ T (s1 * s2⁻¹) = 3 := by
+    simp [T, r1, r2, adjugate_fin_two_of, trace_fin_two]
+  have hB : (rho (s1 * s2⁻¹ * s1 * s2⁻¹ * s1) : M) = !![5, 8; 3, 5] := by
+    simp [r1, r2, adjugate_fin_two_of]
+  have hE := congrArg (fun x => (E x).toAdd) hc
+  generalize s1 * s2⁻¹ * s1 * s2⁻¹ * s1 = b at hc hB
+  have h1 : T (g * a * g⁻¹ * b) = T a' := by rw [hc, Tc]
+  have h2 : T (h * a' * h⁻¹ * b⁻¹) = T a := by rw [← hc, mul_inv_cancel_right, Tc]
+  obtain ⟨p, r, _, k⟩ := K (rho g)
+  obtain ⟨p', r', _, k'⟩ := K (rho h)
+  rcases ha with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    rcases ha' with rfl | rfl | rfl | rfl | rfl | rfl <;>
+    simp [E, s1, s2, PresentedGroup.toGroup.of] at hE <;> try omega
+  all_goals
+    simp only [t] at h1 h2
+    simp [T, r1, hB, adjugate_fin_two_of, k, k'] at h1 h2 <;> omega

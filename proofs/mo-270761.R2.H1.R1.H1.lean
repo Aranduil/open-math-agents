@@ -1,5 +1,7 @@
 import OMAReductions.R_mo_270761_R2_H1_R1
 
+-- Credit: @Qwert-ly
+
 -- Proof of mo-270761.R2.H1.R1.H1 (Exponential Finite-Box Locality)
 -- Credit: @Qwert-ly, @bug2k4
 -- Source: https://mathoverflow.net/questions/270761/torus-graph-dynamics
@@ -246,200 +248,6 @@ def boxGraph (m : ℕ) : GridGraph (Fin m × Fin m) where
       · intro h; split_ifs at h with h1
         · cases h; simp [show 0 < j₂.val + 1 by omega]
 
-/-- Weighted edge energy: internal disagreeing oriented edge has weight 1,
-exterior disagreeing edge has weight 2. Total energy on a graph with `N` sites is `≤ 8 N`
-(and on a torus with no exterior edges, `≤ 4 N`). Every strict single-site flip drops
-energy by at least `4` (assuming no self-loops and distinct neighbors). -/
-def siteEnergy {V : Type} (G : GridGraph V) (ext : Bool) (s : V → Bool) (v : V) : ℕ :=
-  ∑ d : Fin 4,
-    match G.nbr v d with
-    | some u => if s v ≠ s u then 1 else 0
-    | none => if s v ≠ ext then 2 else 0
-
-def totalEnergy {V : Type} [Fintype V] (G : GridGraph V) (ext : Bool) (s : V → Bool) : ℕ :=
-  ∑ v : V, siteEnergy G ext s v
-
-/-- Torus has no self-loops and 4 distinct neighbors at every site (since `n + 3 ≥ 3`). -/
-lemma torusGraph_no_self (n : ℕ) (v : Site n) (d : Fin 4) :
-    (torusGraph n).nbr v d ≠ some v := by
-  rcases v with ⟨i, j⟩
-  fin_cases d <;> simp only [torusGraph, ne_eq, Option.some.injEq, Prod.mk.injEq, not_and] <;>
-    intro h
-  · have : (1 : Fin (n + 3)) = 0 := by simpa using congrArg (· - i) h
-    have := congrArg Fin.val this
-    simp at this
-  · have : (1 : Fin (n + 3)) = 0 := by
-      have h' := congrArg (fun x => i - x) h; simp at h'
-    have := congrArg Fin.val this
-    simp at this
-  · intro hj
-    have : (1 : Fin (n + 3)) = 0 := by simpa using congrArg (· - j) hj
-    have := congrArg Fin.val this
-    simp at this
-  · intro hj
-    have : (1 : Fin (n + 3)) = 0 := by
-      have h' := congrArg (fun x => j - x) hj; simp at h'
-    have := congrArg Fin.val this
-    simp at this
-
-lemma totalEnergy_torus_le (n : ℕ) (ext : Bool) (s : State n) :
-    totalEnergy (torusGraph n) ext s ≤ 4 * (n + 3) ^ 2 := by
-  unfold totalEnergy siteEnergy
-  calc
-    ∑ v : Site n, ∑ d : Fin 4, _
-        ≤ ∑ _v : Site n, ∑ _d : Fin 4, (1 : ℕ) := by
-          apply Finset.sum_le_sum; intro v _
-          apply Finset.sum_le_sum; intro d _
-          fin_cases d <;> dsimp [torusGraph] <;> split_ifs <;> omega
-    _ = 4 * (n + 3) ^ 2 := by
-          simp [Site, Fintype.card_prod, Fintype.card_fin]
-          ring
-
-/-- On any loopless `GridGraph`, flipping an unstable site `v` strictly decreases `totalEnergy`
-by at least `4`! -/
-lemma totalEnergy_flip_lt {V : Type} [Fintype V] [DecidableEq V]
-    (G : GridGraph V) (hloop : ∀ v d, G.nbr v d ≠ some v)
-    (ext : Bool) (s : V → Bool) (v : V) (hflip : voteG G ext s v ≠ s v) :
-    totalEnergy G ext (Function.update s v (voteG G ext s v)) + 4 ≤ totalEnergy G ext s := by
-  let s' := Function.update s v (voteG G ext s v)
-  have hsv : s' v = !s v := by
-    simp only [s', Function.update_self]
-    cases hs : s v <;> cases hv : voteG G ext s v <;> simp_all
-  have hne_s : ∀ u, u ≠ v → s' u = s u := fun u hu => Function.update_of_ne hu _ _
-  -- Rewrite totalEnergy as a double sum over (u, d), then split into:
-  -- (a) edges incident to v (either u = v, or G.nbr u d = some v), and (b) all other edges.
-  let wt (st : V → Bool) (u : V) (d : Fin 4) : ℕ :=
-    match G.nbr u d with
-    | some w => if st u ≠ st w then 1 else 0
-    | none => if st u ≠ ext then 2 else 0
-  have hE : ∀ st, totalEnergy G ext st = ∑ u : V, ∑ d : Fin 4, wt st u d := fun _ => rfl
-  -- For any u ≠ v and d, wt s' u d = wt s u d unless G.nbr u d = some v.
-  -- Pairing (v, d) with (w, oppDir d) when G.nbr v d = some w:
-  -- Each direction d from v contributes:
-  --   if G.nbr v d = some w: wt at (v,d) + wt at (w, oppDir d) = 2 * (if st v ≠ st w then 1 else 0)
-  --   if G.nbr v d = none: wt at (v,d) = 2 * (if st v ≠ ext then 1 else 0)
-  -- In both cases, total contribution of direction d to totalEnergy is 2 * (if st v ≠ readNbr G ext st v d then 1 else 0)!
-  -- First show that for all u ≠ v:
-  have hdiff_u : ∀ u : V, u ≠ v →
-      (∑ d : Fin 4, wt s' u d : ℤ) - (∑ d : Fin 4, wt s u d : ℤ) =
-        ∑ d : Fin 4, if G.nbr u d = some v then
-          (if s' v ≠ s u then (1 : ℤ) else 0) - (if s v ≠ s u then 1 else 0)
-        else 0 := by
-    intro u hu
-    rw [← Finset.sum_sub_distrib]
-    apply Finset.sum_congr rfl
-    intro d _
-    dsimp only [wt]
-    cases hgd : G.nbr u d with
-    | none => simp [hne_s u hu]
-    | some w =>
-      by_cases hwv : w = v
-      · subst hwv
-        simp only [↓reduceIte, hne_s u hu]
-        split_ifs <;> simp_all [ne_comm]
-      · simp [hwv, hne_s u hu, hne_s w hwv]
-  -- Sum the incoming edge changes over u ≠ v by reindexing along d ↦ (w, oppDir d):
-  have hsum_in :
-      (∑ u ∈ Finset.univ.erase v, ∑ d : Fin 4,
-        if G.nbr u d = some v then
-          ((if s' v ≠ s u then (1 : ℤ) else 0) - (if s v ≠ s u then 1 else 0))
-        else 0) =
-      ∑ d : Fin 4, match G.nbr v d with
-        | some w => (if s' v ≠ s w then (1 : ℤ) else 0) - (if s v ≠ s w then 1 else 0)
-        | none => 0 := by
-    rw [Finset.sum_comm]
-    -- Reindex d ↦ oppDir d on LHS
-    have hopp : ∀ f : Fin 4 → ℤ, ∑ d : Fin 4, f d = ∑ d : Fin 4, f (oppDir d) := fun f => by
-      simp [Fin.sum_univ_four, oppDir]; ring
-    rw [hopp]
-    apply Finset.sum_congr rfl
-    intro d _
-    cases hgd : G.nbr v d with
-    | none =>
-      apply Finset.sum_eq_zero
-      intro u _
-      have hno : G.nbr u (oppDir d) ≠ some v := by
-        intro h
-        have h' := (G.symm v u d).mpr (by simpa [oppDir] using h)
-        rw [hgd] at h'; cases h'
-      simp [hno]
-    | some w =>
-      have hwv : w ≠ v := fun hw => hloop v d (by rw [hgd, hw])
-      rw [Finset.sum_eq_single w]
-      · have hback : G.nbr w (oppDir d) = some v := by
-          have := (G.symm v w d).mp hgd
-          simpa [oppDir] using this
-        simp [hback]
-      · intro u _ huw
-        have hno : G.nbr u (oppDir d) ≠ some v := by
-          intro h
-          have h' := (G.symm v u d).mpr (by simpa [oppDir] using h)
-          rw [hgd] at h'
-          exact huw (Option.some.inj h').symm
-        simp [hno]
-      · intro hw_not
-        exact absurd (Finset.mem_erase.mpr ⟨hwv, Finset.mem_univ w⟩) hw_not
-  -- Now combine u = v and u ≠ v in ℤ!
-  have htot_z : (totalEnergy G ext s' : ℤ) - (totalEnergy G ext s : ℤ) =
-      2 * ∑ d : Fin 4,
-        ((if s' v ≠ readNbr G ext s v d then (1 : ℤ) else 0) -
-         (if s v ≠ readNbr G ext s v d then 1 else 0)) := by
-    rw [hE s', hE s]
-    push_cast
-    rw [← Finset.add_sum_erase _ _ (Finset.mem_univ v),
-        ← Finset.add_sum_erase _ _ (Finset.mem_univ v)]
-    have hrest :
-        (∑ u ∈ Finset.univ.erase v, ∑ d : Fin 4, (wt s' u d : ℤ)) -
-        (∑ u ∈ Finset.univ.erase v, ∑ d : Fin 4, (wt s u d : ℤ)) =
-        ∑ d : Fin 4, match G.nbr v d with
-          | some w => (if s' v ≠ s w then (1 : ℤ) else 0) - (if s v ≠ s w then 1 else 0)
-          | none => 0 := by
-      rw [← Finset.sum_sub_distrib, ← hsum_in]
-      apply Finset.sum_congr rfl
-      intro u hu
-      exact hdiff_u u (Finset.mem_erase.mp hu).1
-    have hv_diff :
-        (∑ d : Fin 4, (wt s' v d : ℤ)) - (∑ d : Fin 4, (wt s v d : ℤ)) =
-        ∑ d : Fin 4, match G.nbr v d with
-          | some w => (if s' v ≠ s w then (1 : ℤ) else 0) - (if s v ≠ s w then 1 else 0)
-          | none => 2 * ((if s' v ≠ ext then (1 : ℤ) else 0) - (if s v ≠ ext then 1 else 0)) := by
-      rw [← Finset.sum_sub_distrib]
-      apply Finset.sum_congr rfl
-      intro d _
-      dsimp only [wt]
-      cases hgd : G.nbr v d with
-      | none => dsimp; split_ifs <;> norm_num
-      | some w =>
-        have hwv : w ≠ v := fun hw => hloop v d (by rw [hgd, hw])
-        dsimp
-        rw [hne_s w hwv]
-        split_ifs <;> norm_num
-    have hcomb :
-        (∑ d : Fin 4, (wt s' v d : ℤ) + ∑ u ∈ Finset.univ.erase v, ∑ d : Fin 4, (wt s' u d : ℤ)) -
-        (∑ d : Fin 4, (wt s v d : ℤ) + ∑ u ∈ Finset.univ.erase v, ∑ d : Fin 4, (wt s u d : ℤ)) =
-        ((∑ d : Fin 4, (wt s' v d : ℤ)) - (∑ d : Fin 4, (wt s v d : ℤ))) +
-        ((∑ u ∈ Finset.univ.erase v, ∑ d : Fin 4, (wt s' u d : ℤ)) -
-         (∑ u ∈ Finset.univ.erase v, ∑ d : Fin 4, (wt s u d : ℤ))) := by ring
-    rw [hcomb, hv_diff, hrest, ← Finset.sum_add_distrib, Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro d _
-    unfold readNbr
-    cases G.nbr v d <;> ring
-  -- Finally, since voteG G ext s v ≠ s v, at least 3 of the 4 readNbrs disagree with s v!
-  have hmaj : (∑ d : Fin 4,
-      ((if (!s v) ≠ readNbr G ext s v d then (1 : ℤ) else 0) -
-       (if s v ≠ readNbr G ext s v d then 1 else 0))) ≤ -2 := by
-    rw [Fin.sum_univ_four]
-    unfold voteG at hflip
-    generalize s v = o at hflip ⊢
-    generalize readNbr G ext s v 0 = a at hflip ⊢
-    generalize readNbr G ext s v 1 = b at hflip ⊢
-    generalize readNbr G ext s v 2 = c at hflip ⊢
-    generalize readNbr G ext s v 3 = d at hflip ⊢
-    cases o <;> cases a <;> cases b <;> cases c <;> cases d <;> simp [maj5] at hflip ⊢
-  rw [hsv] at htot_z
-  have hle : (totalEnergy G ext s' : ℤ) - (totalEnergy G ext s : ℤ) ≤ -4 := by linarith
-  exact_mod_cast (show (totalEnergy G ext s' : ℤ) + 4 ≤ (totalEnergy G ext s : ℤ) by linarith)
 
 end MO270761
 
@@ -854,735 +662,6 @@ def execFin {V : Type} (G : GridGraph V) (ext : Bool)
     (s : V → Bool) {K : ℕ} (ω : Fin K → V → Bool) : V → Bool :=
   execList G ext s (List.ofFn ω)
 
-lemma execFin_zero {V : Type} (G : GridGraph V) (ext : Bool)
-    (s : V → Bool) (ω : Fin 0 → V → Bool) :
-    execFin G ext s ω = s := rfl
-
-lemma execFin_cons {V : Type} (G : GridGraph V) (ext : Bool)
-    (s : V → Bool) {K : ℕ} (r : V → Bool) (ω' : Fin K → V → Bool) :
-    execFin G ext s (Fin.cons r ω') = execFin G ext (stepClocks G ext s r) ω' := by
-  simp [execFin, List.ofFn_succ, execList]
-
-/-- Probability distribution of `execFin` over terminal states `t : State n`. -/
-def execProb (n : ℕ) (p : ℝ) (K : ℕ) (s t : State n) : ℝ :=
-  ∑ ω : Fin K → Site n → Bool,
-    clockWeight p K ω * (if execFin (torusGraph n) false s ω = t then 1 else 0)
-
-lemma execProb_nonneg (n : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1)
-    (K : ℕ) (s t : State n) : 0 ≤ execProb n p K s t := by
-  apply Finset.sum_nonneg
-  intro ω _
-  have := clockWeight_nonneg hp0 hp1 K ω
-  split_ifs <;> linarith
-
-lemma sum_execProb_eq_one (n : ℕ) (p : ℝ) (K : ℕ) (s : State n) :
-    ∑ t : State n, execProb n p K s t = 1 := by
-  unfold execProb
-  rw [Finset.sum_comm]
-  simp_rw [← Finset.mul_sum]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ↓reduceIte, mul_one]
-  exact sum_clockWeight_eq_one p K
-
-/-- If no active site of `s` rings in mask `r`, `stepClocks` leaves `s` unchanged! -/
-lemma stepClocks_eq_self_of_no_active (n : ℕ) (s : State n) (r : Site n → Bool)
-    (h : ∀ v, vote s v ≠ s v → r v = false) :
-    stepClocks (torusGraph n) false s r = s := by
-  ext v
-  unfold stepClocks
-  rw [voteG_torusGraph]
-  by_cases hv : vote s v = s v
-  · split_ifs <;> [exact hv; rfl]
-  · rw [h v hv]; rfl
-
-/-- If ONLY `v` among active sites of `s` rings in mask `r`, `stepClocks` equals `Function.update s v (vote s v)`! -/
-lemma stepClocks_eq_update_of_only_active (n : ℕ) (s : State n) (r : Site n → Bool)
-    (v : Site n) (h : ∀ u, vote s u ≠ s u → r u = decide (u = v)) :
-    stepClocks (torusGraph n) false s r = Function.update s v (vote s v) := by
-  ext u
-  unfold stepClocks
-  rw [voteG_torusGraph]
-  by_cases huv : u = v
-  · subst huv
-    by_cases hv : vote s u = s u
-    · simp [hv]
-    · simp [h u hv]
-  · simp only [Function.update_of_ne huv]
-    by_cases hu : vote s u = s u
-    · split_ifs <;> [exact hu; rfl]
-    · simp [h u hu, huv]
-
-/-- If `s` is already frozen (`∀ v, vote s v = s v`), `run k s = PMF.pure s` and `execProb n p K s t = if s = t then 1 else 0`. -/
-lemma run_eq_pure_of_frozen (n : ℕ) (k : ℕ) (s : State n) (hf : ∀ v, vote s v = s v) :
-    run k s = PMF.pure s := by
-  induction k with
-  | zero => rfl
-  | succ k _ =>
-    unfold run
-    have hemp : (Finset.univ.filter (fun v : Site n => vote s v ≠ s v)) = ∅ := by
-      rw [Finset.filter_eq_empty_iff]
-      intro v _ hne; exact hne (hf v)
-    simp [hemp]
-
-lemma execFin_eq_self_of_frozen (n : ℕ) (s : State n) (hf : ∀ v, vote s v = s v)
-    {K : ℕ} (ω : Fin K → Site n → Bool) :
-    execFin (torusGraph n) false s ω = s := by
-  induction K with
-  | zero => rfl
-  | succ K ih =>
-    have hcons : ω = Fin.cons (ω 0) (fun i => ω i.succ) := (Fin.cons_self_tail ω).symm
-    rw [hcons, execFin_cons, stepClocks_eq_self_of_no_active n s (ω 0) (fun v hv => (hv (hf v)).elim)]
-    exact ih _
-
-/-- One-step decomposition of `execProb n p (K + 1) s t` when `s` has active set `A`! -/
-lemma execProb_succ (n : ℕ) (p : ℝ) (K : ℕ) (s t : State n) :
-    execProb n p (K + 1) s t =
-      ∑ r : Site n → Bool, bernWeight p r * execProb n p K (stepClocks (torusGraph n) false s r) t := by
-  unfold execProb
-  rw [sum_clockWeight_succ]
-  apply Finset.sum_congr rfl
-  intro r _
-  congr 1
-  apply Finset.sum_congr rfl
-  intro ω' _
-  rw [execFin_cons]
-
-/-- Total variation distance between two probability distributions on `State n`. -/
-def tvDist (n : ℕ) (P Q : State n → ℝ) : ℝ :=
-  ∑ t : State n, |P t - Q t|
-
-lemma tvDist_le_two (n : ℕ) {P Q : State n → ℝ}
-    (hP0 : ∀ t, 0 ≤ P t) (hP1 : ∑ t, P t = 1)
-    (hQ0 : ∀ t, 0 ≤ Q t) (hQ1 : ∑ t, Q t = 1) :
-    tvDist n P Q ≤ 2 := by
-  calc
-    ∑ t : State n, |P t - Q t|
-        ≤ ∑ t : State n, (P t + Q t) := by
-          apply Finset.sum_le_sum; intro t _
-          have := hP0 t; have := hQ0 t
-          rw [abs_le]; constructor <;> linarith
-    _ = ∑ t, P t + ∑ t, Q t := Finset.sum_add_distrib
-    _ = 2 := by rw [hP1, hQ1]; norm_num
-
-set_option maxHeartbeats 800000 in
-/-- **EXACT BRIDGE THEOREM**: For any fuel `k : ℕ`, any `s : State n` with `totalEnergy ≤ 4 * k`,
-any `0 < p < 1`, any block length `L_blk : ℕ`, and any `K ≥ k * L_blk`:
-`tvDist n (execProb n p K s) (fun t => (run k s t).toReal) ≤ 2 * K * N^2 * p^2 + 2 * k * (1 - p)^L_blk`,
-where `N = (n + 3)^2`! -/
-theorem bridge_tv (n : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (L_blk : ℕ) :
-    ∀ (k : ℕ) (s : State n),
-      totalEnergy (torusGraph n) false s ≤ 4 * k →
-      ∀ K : ℕ, k * L_blk ≤ K →
-        tvDist n (execProb n p K s) (fun t => (run k s t).toReal) ≤
-          2 * (K : ℝ) * (((n + 3) ^ 2 : ℕ) : ℝ) ^ 2 * p ^ 2 +
-          2 * (k : ℝ) * (1 - p) ^ L_blk := by
-  let N := (n + 3) ^ 2
-  have hcardSite : Fintype.card (Site n) = N := by
-    simp [Site, N, Fintype.card_prod, Fintype.card_fin, sq]
-  -- Helper: `run k s` sums to 1 in `.toReal`.
-  have hrun_sum : ∀ (k : ℕ) (s : State n), ∑ t : State n, (run k s t).toReal = 1 := by
-    intro k s
-    have hts := (run k s).tsum_coe
-    rw [tsum_fintype] at hts
-    have hne : ∀ t : State n, run k s t ≠ ⊤ := fun t => PMF.apply_ne_top (run k s) t
-    have h1 : (∑ t : State n, (run k s t).toReal) = (∑ t : State n, run k s t).toReal :=
-      (ENNReal.toReal_sum (fun t _ => hne t)).symm
-    rw [h1, hts]; simp
-  intro k
-  induction k with
-  | zero =>
-    intro s hE K _
-    -- totalEnergy ≤ 0 implies frozen!
-    have hfrozen : ∀ v : Site n, vote s v = s v := by
-      intro v
-      by_contra hne
-      have hdrop := totalEnergy_flip_lt (torusGraph n) (torusGraph_no_self n) false s v
-        (by rw [voteG_torusGraph]; exact hne)
-      omega
-    have htv0 : tvDist n (execProb n p K s) (fun t => (run 0 s t).toReal) = 0 := by
-      unfold tvDist
-      apply Finset.sum_eq_zero
-      intro t _
-      have hex : execProb n p K s t = if s = t then 1 else 0 := by
-        unfold execProb
-        simp_rw [execFin_eq_self_of_frozen n s hfrozen]
-        split_ifs
-        · simpa using sum_clockWeight_eq_one (V := Site n) p K
-        · simp
-      have hru : (run 0 s t).toReal = if s = t then 1 else 0 := by
-        simp only [run, PMF.pure_apply, eq_comm]
-        split_ifs <;> simp
-      dsimp only
-      rw [hex, hru, sub_self, abs_zero]
-    rw [htv0]
-    positivity
-  | succ k ih =>
-    intro s hE K hK
-    let A := Finset.univ.filter (fun v : Site n => vote s v ≠ s v)
-    by_cases hA : A.Nonempty
-    · -- Non-frozen case: prove by inner induction on `L ≤ L_blk` (ticks left in current block)
-      -- Wait: even cleaner! Prove by induction on `m : ℕ` (with `m ≤ L_blk` and `k * L_blk + m ≤ K`)
-      -- Wait: direct induction on `m` for `K = K_rem + m` where `K_rem ≥ k * L_blk`:
-      have hstep_gen :
-          ∀ (m K_rem : ℕ), k * L_blk ≤ K_rem →
-            tvDist n (execProb n p (K_rem + m) s) (fun t => (run (k + 1) s t).toReal) ≤
-              2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-              2 * (k : ℝ) * (1 - p) ^ L_blk +
-              2 * (1 - p) ^ m := by
-        intro m
-        induction m with
-        | zero =>
-          intro K_rem _
-          simp only [Nat.add_zero, pow_zero, mul_one]
-          have h2 : tvDist n (execProb n p K_rem s) (fun t => (run (k + 1) s t).toReal) ≤ 2 :=
-            tvDist_le_two n (execProb_nonneg n hp0 hp1 K_rem s) (sum_execProb_eq_one n p K_rem s)
-              (fun t => ENNReal.toReal_nonneg) (hrun_sum (k + 1) s)
-          have hpos1 : 0 ≤ 2 * (K_rem : ℝ) * (N : ℝ) ^ 2 * p ^ 2 := by positivity
-          have hpos2 : 0 ≤ 2 * (k : ℝ) * (1 - p) ^ L_blk := by
-            have : 0 ≤ 1 - p := by linarith
-            positivity
-          linarith
-        | succ m ihm =>
-          intro K_rem hKrem
-          rw [show K_rem + (m + 1) = (K_rem + m) + 1 by omega]
-          -- Partition `r : Site n → Bool` into:
-          -- R0: no active site rings; R1(v): only v ∈ A rings; Rm: ≥ 2 active sites ring!
-          let R0 := Finset.univ.filter (fun r : Site n → Bool => ∀ v ∈ A, r v = false)
-          let R1 (v : Site n) := Finset.univ.filter (fun r : Site n → Bool => ∀ u ∈ A, r u = decide (u = v))
-          let Rm := Finset.univ.filter (fun r : Site n → Bool => 2 ≤ (A.filter (fun v => r v = true)).card)
-          -- Show every `r` lies in exactly one of R0, R1(v) (v ∈ A), Rm:
-          have hcard_part : ∀ r : Site n → Bool,
-              (r ∈ R0) ∨ (∃ v ∈ A, r ∈ R1 v) ∨ (r ∈ Rm) := by
-            intro r
-            have hc := Nat.lt_trichotomy (A.filter (fun v => r v = true)).card 1
-            rcases hc with h0 | h1 | h2
-            · left
-              have hemp : A.filter (fun v => r v = true) = ∅ :=
-                Finset.card_eq_zero.mp (by omega)
-              simp only [R0, Finset.mem_filter, Finset.mem_univ, true_and]
-              intro v hv
-              cases hrv : r v with
-              | false => rfl
-              | true =>
-                have : v ∈ A.filter (fun v => r v = true) := Finset.mem_filter.mpr ⟨hv, hrv⟩
-                rw [hemp] at this; simp at this
-            · right; left
-              obtain ⟨v, hv_eq⟩ := Finset.card_eq_one.mp h1
-              have hv_mem : v ∈ A.filter (fun v => r v = true) := by rw [hv_eq]; simp
-              have hvA : v ∈ A := (Finset.mem_filter.mp hv_mem).1
-              refine ⟨v, hvA, ?_⟩
-              simp only [R1, Finset.mem_filter, Finset.mem_univ, true_and]
-              intro u hu
-              by_cases huv : u = v
-              · subst huv; simp [(Finset.mem_filter.mp hv_mem).2]
-              · simp only [huv, decide_false]
-                cases hru : r u with
-                | false => rfl
-                | true =>
-                  have : u ∈ A.filter (fun v => r v = true) := Finset.mem_filter.mpr ⟨hu, hru⟩
-                  rw [hv_eq, Finset.mem_singleton] at this
-                  exact absurd this huv
-            · right; right
-              simp only [Rm, Finset.mem_filter, Finset.mem_univ, true_and]
-              omega
-          -- Exact probability formulas for R0 and R1(v):
-          have hP0 : ∑ r ∈ R0, bernWeight p r = (1 - p) ^ A.card :=
-            sum_bernWeight_none_in p A
-          have hP1 : ∀ v ∈ A, ∑ r ∈ R1 v, bernWeight p r = p * (1 - p) ^ (A.card - 1) :=
-            fun v hv => sum_bernWeight_only_one_in p A hv
-          have hPm : ∑ r ∈ Rm, bernWeight p r ≤ (A.card : ℝ) ^ 2 * p ^ 2 :=
-            sum_bernWeight_multi_le hp0 hp1 A
-          have hA_le_N : A.card ≤ N := by
-            rw [← hcardSite]
-            exact Finset.card_le_univ A
-          have hA_pos : 1 ≤ A.card := Finset.one_le_card.mpr hA
-          -- Exact `run (k + 1) s t` formula: average over `v ∈ A` of `run k (update s v (vote s v)) t`!
-          have hrun_succ : ∀ t : State n,
-              (run (k + 1) s t).toReal =
-                (A.card : ℝ)⁻¹ * ∑ v ∈ A, (run k (Function.update s v (vote s v)) t).toReal := by
-            intro t
-            have hdef : run (k + 1) s = (PMF.uniformOfFinset A hA).bind
-                (fun v => run k (Function.update s v (vote s v))) := by
-              rw [run]
-              simp only [A, hA, ↓reduceDIte]
-            rw [hdef, PMF.bind_apply, tsum_fintype]
-            rw [ENNReal.toReal_sum (fun v _ => ENNReal.mul_ne_top
-              (PMF.apply_ne_top _ v) (PMF.apply_ne_top _ t))]
-            simp_rw [ENNReal.toReal_mul]
-            have hsum_eq :
-                ∑ v : Site n, (PMF.uniformOfFinset A hA v).toReal *
-                  (run k (Function.update s v (vote s v)) t).toReal =
-                ∑ v : Site n,
-                  if v ∈ A then (A.card : ℝ)⁻¹ * (run k (Function.update s v (vote s v)) t).toReal else 0 := by
-              apply Finset.sum_congr rfl
-              intro v _
-              rw [PMF.uniformOfFinset_apply]
-              by_cases hv : v ∈ A
-              · rw [if_pos hv, if_pos hv, ENNReal.toReal_inv, ENNReal.toReal_natCast]
-              · rw [if_neg hv, if_neg hv, ENNReal.toReal_zero, zero_mul]
-            rw [hsum_eq, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
-              ← Finset.mul_sum]
-          let q0 : ℝ := (1 - p) ^ A.card
-          let q1 : ℝ := (A.card : ℝ) * (p * (1 - p) ^ (A.card - 1))
-          let qm : ℝ := ∑ r ∈ Rm, bernWeight p r
-          -- Split `∑ r : Site n → Bool, bernWeight p r * g r` over `R0`, `R1 v`, `Rm`!
-          have hsplit_sum : ∀ g : (Site n → Bool) → ℝ,
-              ∑ r : Site n → Bool, bernWeight p r * g r =
-                (∑ r ∈ R0, bernWeight p r * g r) +
-                (∑ v ∈ A, ∑ r ∈ R1 v, bernWeight p r * g r) +
-                (∑ r ∈ Rm, bernWeight p r * g r) := by
-            intro g
-            -- Disjointness of R0, R1 v, Rm:
-            have hd01 : ∀ v ∈ A, Disjoint R0 (R1 v) := by
-              intro v hv
-              rw [Finset.disjoint_left]
-              intro r hr0 hr1
-              have h1 := (Finset.mem_filter.mp hr0).2 v hv
-              have h2 := (Finset.mem_filter.mp hr1).2 v hv
-              simp [h1] at h2
-            have hd0m : Disjoint R0 Rm := by
-              rw [Finset.disjoint_left]
-              intro r hr0 hrm
-              have h0 := (Finset.mem_filter.mp hr0).2
-              have hm := (Finset.mem_filter.mp hrm).2
-              have hemp : A.filter (fun v => r v = true) = ∅ := by
-                rw [Finset.filter_eq_empty_iff]
-                intro v hv hrv; rw [h0 v hv] at hrv; cases hrv
-              rw [hemp] at hm; simp at hm
-            have hd1m : ∀ v ∈ A, Disjoint (R1 v) Rm := by
-              intro v hv
-              rw [Finset.disjoint_left]
-              intro r hr1 hrm
-              have h1 := (Finset.mem_filter.mp hr1).2
-              have hm := (Finset.mem_filter.mp hrm).2
-              have hsub : A.filter (fun u => r u = true) ⊆ {v} := by
-                intro u hu
-                simp only [Finset.mem_filter] at hu
-                rw [h1 u hu.1] at hu
-                simp [Finset.mem_singleton] at hu ⊢
-                exact hu.2
-              have hc := Finset.card_le_card hsub
-              simp at hc; omega
-            have hd11 : (A : Set (Site n)).PairwiseDisjoint R1 := by
-              intro v hv w hw hvw
-              change Disjoint (R1 v) (R1 w)
-              rw [Finset.disjoint_left]
-              intro r hrv hrw
-              have h1 := (Finset.mem_filter.mp hrv).2 v hv
-              have h2 := (Finset.mem_filter.mp hrw).2 v hv
-              simp [hvw] at h1 h2; rw [h1] at h2; cases h2
-            have huniv : (Finset.univ : Finset (Site n → Bool)) = R0 ∪ A.biUnion R1 ∪ Rm := by
-              ext r
-              simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_biUnion, true_iff]
-              rcases hcard_part r with h | ⟨v, hv, h⟩ | h
-              · exact Or.inl (Or.inl h)
-              · exact Or.inl (Or.inr ⟨v, hv, h⟩)
-              · exact Or.inr h
-            have hd_0_bi : Disjoint R0 (A.biUnion R1) := by
-              rw [Finset.disjoint_left]
-              intro r hr0 hrbi
-              obtain ⟨v, hv, hrv⟩ := Finset.mem_biUnion.mp hrbi
-              exact Finset.disjoint_left.mp (hd01 v hv) hr0 hrv
-            have hd_01_m : Disjoint (R0 ∪ A.biUnion R1) Rm := by
-              rw [Finset.disjoint_left]
-              intro r hr01 hrm
-              rcases Finset.mem_union.mp hr01 with hr0 | hrbi
-              · exact Finset.disjoint_left.mp hd0m hr0 hrm
-              · obtain ⟨v, hv, hrv⟩ := Finset.mem_biUnion.mp hrbi
-                exact Finset.disjoint_left.mp (hd1m v hv) hrv hrm
-            rw [huniv, Finset.sum_union hd_01_m, Finset.sum_union hd_0_bi,
-                Finset.sum_biUnion hd11]
-          have hq_sum : q0 + q1 + qm = 1 := by
-            have h := hsplit_sum (fun _ => 1)
-            simp only [mul_one] at h
-            rw [sum_bernWeight_eq_one, hP0] at h
-            have h1 : ∑ v ∈ A, ∑ r ∈ R1 v, bernWeight p r = q1 := by
-              calc
-                ∑ v ∈ A, ∑ r ∈ R1 v, bernWeight p r
-                    = ∑ _v ∈ A, p * (1 - p) ^ (A.card - 1) := Finset.sum_congr rfl hP1
-                _ = q1 := by simp [q1]
-            rw [h1] at h
-            exact h.symm
-          -- Now evaluate `execProb n p ((K_rem + m) + 1) s t` using `hsplit_sum`:
-          have hex_split : ∀ t : State n,
-              execProb n p ((K_rem + m) + 1) s t =
-                q0 * execProb n p (K_rem + m) s t +
-                q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A, execProb n p (K_rem + m) (Function.update s v (vote s v)) t) +
-                ∑ r ∈ Rm, bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t := by
-            intro t
-            rw [execProb_succ, hsplit_sum]
-            congr 1
-            congr 1
-            · -- R0 term
-              have h0 : ∀ r ∈ R0,
-                  bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t =
-                  bernWeight p r * execProb n p (K_rem + m) s t := by
-                intro r hr
-                rw [stepClocks_eq_self_of_no_active n s r (fun v hv =>
-                  (Finset.mem_filter.mp hr).2 v (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩))]
-              rw [Finset.sum_congr rfl h0, ← Finset.sum_mul, hP0]
-            · -- R1 term
-              have h1 : ∀ v ∈ A,
-                  ∑ r ∈ R1 v, bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t =
-                  (p * (1 - p) ^ (A.card - 1)) * execProb n p (K_rem + m) (Function.update s v (vote s v)) t := by
-                intro v hv
-                have hv' : ∀ r ∈ R1 v,
-                    bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t =
-                    bernWeight p r * execProb n p (K_rem + m) (Function.update s v (vote s v)) t := by
-                  intro r hr
-                  rw [stepClocks_eq_update_of_only_active n s r v (fun u hu =>
-                    (Finset.mem_filter.mp hr).2 u (Finset.mem_filter.mpr ⟨Finset.mem_univ u, hu⟩))]
-                rw [Finset.sum_congr rfl hv', ← Finset.sum_mul, hP1 v hv]
-              rw [Finset.sum_congr rfl h1, ← Finset.mul_sum]
-              have hA0 : (A.card : ℝ) ≠ 0 := by exact_mod_cast (by omega : A.card ≠ 0)
-              dsimp only [q1]
-              field_simp [hA0]
-          -- Now apply triangle inequality across the convex combination `q0 + q1 + qm = 1`!
-          have hq0_nn : 0 ≤ q0 := pow_nonneg (by linarith) _
-          have hq1_nn : 0 ≤ q1 := mul_nonneg (Nat.cast_nonneg _) (mul_nonneg hp0 (pow_nonneg (by linarith) _))
-          have htv_tri :
-              tvDist n (execProb n p ((K_rem + m) + 1) s) (fun t => (run (k + 1) s t).toReal) ≤
-                q0 * tvDist n (execProb n p (K_rem + m) s) (fun t => (run (k + 1) s t).toReal) +
-                q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A,
-                  tvDist n (execProb n p (K_rem + m) (Function.update s v (vote s v)))
-                    (fun t => (run k (Function.update s v (vote s v)) t).toReal)) +
-                2 * qm := by
-            unfold tvDist
-            calc
-              ∑ t : State n, |execProb n p ((K_rem + m) + 1) s t - (run (k + 1) s t).toReal|
-                  ≤ ∑ t : State n, (
-                      q0 * |execProb n p (K_rem + m) s t - (run (k + 1) s t).toReal| +
-                      q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A,
-                        |execProb n p (K_rem + m) (Function.update s v (vote s v)) t -
-                         (run k (Function.update s v (vote s v)) t).toReal|) +
-                      ∑ r ∈ Rm, bernWeight p r *
-                        |execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t -
-                         (run (k + 1) s t).toReal|) := by
-                    apply Finset.sum_le_sum
-                    intro t _
-                    have hsplit_Q : (run (k + 1) s t).toReal =
-                        q0 * (run (k + 1) s t).toReal +
-                        q1 * (run (k + 1) s t).toReal +
-                        ∑ r ∈ Rm, bernWeight p r * (run (k + 1) s t).toReal := by
-                      rw [← Finset.sum_mul]; change _ = q0 * _ + q1 * _ + qm * _
-                      linear_combination -(run (k + 1) s t).toReal * hq_sum
-                    have hsub3 : ∀ a₁ a₂ a₃ b₁ b₂ b₃ : ℝ,
-                        |(a₁ + a₂ + a₃) - (b₁ + b₂ + b₃)| ≤ |a₁ - b₁| + |a₂ - b₂| + |a₃ - b₃| := by
-                      intro a₁ a₂ a₃ b₁ b₂ b₃
-                      have h1 := abs_add_le ((a₁ - b₁) + (a₂ - b₂)) (a₃ - b₃)
-                      have h2 := abs_add_le (a₁ - b₁) (a₂ - b₂)
-                      have heq : (a₁ + a₂ + a₃) - (b₁ + b₂ + b₃) = ((a₁ - b₁) + (a₂ - b₂)) + (a₃ - b₃) := by ring
-                      rw [heq]; linarith
-                    have hlhs :
-                        |execProb n p ((K_rem + m) + 1) s t - (run (k + 1) s t).toReal| ≤
-                          |q0 * execProb n p (K_rem + m) s t - q0 * (run (k + 1) s t).toReal| +
-                          |q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A, execProb n p (K_rem + m) (Function.update s v (vote s v)) t) -
-                            q1 * (run (k + 1) s t).toReal| +
-                          |(∑ r ∈ Rm, bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t) -
-                            (∑ r ∈ Rm, bernWeight p r * (run (k + 1) s t).toReal)| := by
-                      conv_lhs => rw [hex_split t, hsplit_Q]
-                      exact hsub3 _ _ _ _ _ _
-                    refine hlhs.trans (add_le_add (add_le_add ?_ ?_) ?_)
-                    · rw [← mul_sub, abs_mul, abs_of_nonneg hq0_nn]
-                    · rw [hrun_succ t, ← mul_sub, abs_mul, abs_of_nonneg hq1_nn]
-                      apply mul_le_mul_of_nonneg_left _ hq1_nn
-                      rw [← mul_sub, abs_mul, abs_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))]
-                      apply mul_le_mul_of_nonneg_left _ (inv_nonneg.mpr (Nat.cast_nonneg _))
-                      rw [← Finset.sum_sub_distrib]
-                      exact Finset.abs_sum_le_sum_abs _ _
-                    · rw [← Finset.sum_sub_distrib]
-                      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-                      apply Finset.sum_le_sum; intro r _
-                      rw [← mul_sub, abs_mul, abs_of_nonneg (bernWeight_nonneg hp0 hp1 r)]
-              _ = q0 * (∑ t, |execProb n p (K_rem + m) s t - (run (k + 1) s t).toReal|) +
-                  q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A,
-                    ∑ t, |execProb n p (K_rem + m) (Function.update s v (vote s v)) t -
-                          (run k (Function.update s v (vote s v)) t).toReal|) +
-                  ∑ r ∈ Rm, bernWeight p r *
-                    (∑ t, |execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t -
-                          (run (k + 1) s t).toReal|) := by
-                    rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
-                    congr 1
-                    · congr 1
-                      · rw [← Finset.mul_sum]
-                      · rw [← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_comm]
-                    · rw [Finset.sum_comm]
-                      apply Finset.sum_congr rfl; intro r _
-                      rw [← Finset.mul_sum]
-              _ ≤ _ := by
-                    gcongr
-                    calc
-                      ∑ r ∈ Rm, bernWeight p r *
-                          tvDist n (execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r))
-                            (fun t => (run (k + 1) s t).toReal)
-                          ≤ ∑ r ∈ Rm, bernWeight p r * 2 := by
-                            apply Finset.sum_le_sum; intro r _
-                            exact mul_le_mul_of_nonneg_left
-                              (tvDist_le_two n (execProb_nonneg n hp0 hp1 _ _)
-                                (sum_execProb_eq_one n p _ _) (fun _ => ENNReal.toReal_nonneg)
-                                (hrun_sum (k + 1) s))
-                              (bernWeight_nonneg hp0 hp1 r)
-                      _ = 2 * qm := by rw [← Finset.sum_mul, mul_comm]
-          -- Bound the `q0` term by `ihm`, and the `q1` term by `ih`!
-          have hih0 := ihm K_rem hKrem
-          have hih1 : ∀ v ∈ A,
-              tvDist n (execProb n p (K_rem + m) (Function.update s v (vote s v)))
-                (fun t => (run k (Function.update s v (vote s v)) t).toReal) ≤
-                2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                2 * (k : ℝ) * (1 - p) ^ L_blk := by
-            intro v hv
-            have hflip : voteG (torusGraph n) false s v ≠ s v := by
-              rw [voteG_torusGraph]
-              exact (Finset.mem_filter.mp hv).2
-            have hEv : totalEnergy (torusGraph n) false (Function.update s v (vote s v)) ≤ 4 * k := by
-              have hdrop := totalEnergy_flip_lt (torusGraph n) (torusGraph_no_self n) false s v hflip
-              rw [voteG_torusGraph] at hdrop
-              omega
-            exact ih (Function.update s v (vote s v)) hEv (K_rem + m) (by omega)
-          have havg1 :
-              (A.card : ℝ)⁻¹ * ∑ v ∈ A,
-                tvDist n (execProb n p (K_rem + m) (Function.update s v (vote s v)))
-                  (fun t => (run k (Function.update s v (vote s v)) t).toReal) ≤
-              2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-              2 * (k : ℝ) * (1 - p) ^ L_blk := by
-            have hA0 : (A.card : ℝ) ≠ 0 := by exact_mod_cast (by omega : A.card ≠ 0)
-            calc
-              (A.card : ℝ)⁻¹ * ∑ v ∈ A, _
-                  ≤ (A.card : ℝ)⁻¹ * ∑ _v ∈ A,
-                      (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                       2 * (k : ℝ) * (1 - p) ^ L_blk) := by
-                    apply mul_le_mul_of_nonneg_left (Finset.sum_le_sum hih1)
-                      (inv_nonneg.mpr (Nat.cast_nonneg _))
-              _ = _ := by
-                    rw [Finset.sum_const, nsmul_eq_mul]
-                    field_simp [hA0]
-          have hq0_le : q0 ≤ 1 - p := by
-            dsimp only [q0]
-            calc (1 - p) ^ A.card ≤ (1 - p) ^ 1 :=
-                  pow_le_pow_of_le_one (by linarith) (by linarith) hA_pos
-              _ = 1 - p := pow_one _
-          have hqm_le : qm ≤ (N : ℝ) ^ 2 * p ^ 2 := by
-            refine hPm.trans ?_
-            exact mul_le_mul_of_nonneg_right
-              (pow_le_pow_left₀ (Nat.cast_nonneg _) (by exact_mod_cast hA_le_N) 2) (sq_nonneg p)
-          have hq01_le : q0 + q1 ≤ 1 := by
-            have hqm_nn : 0 ≤ qm := Finset.sum_nonneg (fun r _ => bernWeight_nonneg hp0 hp1 r)
-            linarith
-          have hbase_nn : 0 ≤ 2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-              2 * (k : ℝ) * (1 - p) ^ L_blk := by
-            have : 0 ≤ 1 - p := by linarith
-            positivity
-          calc
-            tvDist n (execProb n p ((K_rem + m) + 1) s) (fun t => (run (k + 1) s t).toReal)
-                ≤ q0 * (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                        2 * (k : ℝ) * (1 - p) ^ L_blk + 2 * (1 - p) ^ m) +
-                  q1 * (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                        2 * (k : ℝ) * (1 - p) ^ L_blk) +
-                  2 * qm := by
-                    refine htv_tri.trans ?_
-                    gcongr
-            _ = (q0 + q1) * (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                  2 * (k : ℝ) * (1 - p) ^ L_blk) + q0 * (2 * (1 - p) ^ m) + 2 * qm := by ring
-            _ ≤ 1 * (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                  2 * (k : ℝ) * (1 - p) ^ L_blk) + (1 - p) * (2 * (1 - p) ^ m) +
-                  2 * ((N : ℝ) ^ 2 * p ^ 2) := by
-                    have hpow_nn : 0 ≤ 2 * (1 - p) ^ m := by
-                      have : 0 ≤ 1 - p := by linarith
-                      positivity
-                    gcongr
-            _ = 2 * (((K_rem + m) + 1 : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                2 * (k : ℝ) * (1 - p) ^ L_blk + 2 * (1 - p) ^ (m + 1) := by
-                  push_cast; rw [pow_succ]; ring
-      -- Instantiate `hstep_gen` at `m = L_blk`, `K_rem = K - L_blk`!
-      have hK_eq : K - L_blk + L_blk = K := by
-        have : L_blk ≤ K := by nlinarith
-        omega
-      have hKrem : k * L_blk ≤ K - L_blk := by
-        have : (k + 1) * L_blk = k * L_blk + L_blk := by ring
-        omega
-      have h := hstep_gen L_blk (K - L_blk) hKrem
-      rw [hK_eq] at h
-      refine h.trans_eq ?_
-      dsimp only [N]
-      push_cast; ring
-    · -- Frozen case: `A = ∅`
-      have hfrozen : ∀ v : Site n, vote s v = s v := by
-        intro v
-        by_contra hne
-        exact hA ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hne⟩⟩
-      have htv0 : tvDist n (execProb n p K s) (fun t => (run (k + 1) s t).toReal) = 0 := by
-        unfold tvDist
-        apply Finset.sum_eq_zero
-        intro t _
-        have hex : execProb n p K s t = if s = t then 1 else 0 := by
-          unfold execProb
-          simp_rw [execFin_eq_self_of_frozen n s hfrozen]
-          split_ifs
-          · simpa using sum_clockWeight_eq_one (V := Site n) p K
-          · simp
-        have hru : (run (k + 1) s t).toReal = if s = t then 1 else 0 := by
-          rw [run_eq_pure_of_frozen n (k + 1) s hfrozen]
-          simp only [PMF.pure_apply, eq_comm]
-          split_ifs <;> simp
-        dsimp only
-        rw [hex, hru, sub_self, abs_zero]
-      rw [htv0]
-      have : 0 ≤ 1 - p := by linarith
-      positivity
-
-/-! ## 5. Exact finite-sum integral identities for `countLaw` and `ratioLaw` -/
-
-lemma pmf_map_toMeasure_eq_sum_dirac {α : Type*} [Fintype α]
-    (q : PMF α) (g : α → ℝ) :
-    (q.map g).toMeasure = ∑ x : α, q x • Measure.dirac (g x) := by
-  classical
-  ext S hS
-  rw [PMF.toMeasure_apply (p := q.map g) (s := S) hS, Measure.finsetSum_apply]
-  simp only [Measure.smul_apply, Measure.dirac_apply' _ hS, smul_eq_mul, Set.indicator, Pi.one_apply,
-    mul_ite, mul_one, mul_zero]
-  have hsupp : ∀ y ∉ (Finset.univ : Finset α).image g, (if y ∈ S then (q.map g) y else 0) = 0 := by
-    intro y hy
-    by_cases hys : y ∈ S
-    · rw [if_pos hys, PMF.map_apply, tsum_fintype]
-      apply Finset.sum_eq_zero
-      intro x _
-      split_ifs with hx
-      · exfalso; exact hy (Finset.mem_image.mpr ⟨x, Finset.mem_univ x, hx.symm⟩)
-      · rfl
-    · rw [if_neg hys]
-  rw [tsum_eq_sum hsupp]
-  have hfib :
-      ∑ y ∈ (Finset.univ : Finset α).image g, (if y ∈ S then (q.map g) y else 0) =
-      ∑ y ∈ (Finset.univ : Finset α).image g,
-        ∑ x ∈ Finset.univ.filter (fun x : α => g x = y), (if g x ∈ S then q x else 0) := by
-    apply Finset.sum_congr rfl
-    intro y _
-    by_cases hys : y ∈ S
-    · rw [if_pos hys, PMF.map_apply, tsum_fintype]
-      rw [Finset.sum_filter]
-      apply Finset.sum_congr rfl
-      intro x _
-      by_cases hgx : g x = y
-      · simp [hgx, hys]
-      · simp [hgx, Ne.symm hgx]
-    · rw [if_neg hys]
-      symm
-      apply Finset.sum_eq_zero
-      intro x hx
-      have hgx : g x = y := (Finset.mem_filter.mp hx).2
-      simp [hgx, hys]
-  rw [hfib, ← Finset.sum_fiberwise_of_maps_to (fun x _ => Finset.mem_image_of_mem g (Finset.mem_univ x))]
-
-lemma pmf_map_toMeasure_integral {α : Type*} [Fintype α]
-    (q : PMF α) (g : α → ℝ) (f : ℝ → ℝ) :
-    ∫ y, f y ∂(q.map g).toMeasure = ∑ x : α, (q x).toReal * f (g x) := by
-  rw [pmf_map_toMeasure_eq_sum_dirac]
-  have hint : ∀ x : α, Integrable f (q x • Measure.dirac (g x)) := fun x =>
-    (integrable_dirac (by norm_num)).smul_measure (PMF.apply_ne_top q x)
-  rw [integral_finsetSum_measure (fun x _ => hint x)]
-  apply Finset.sum_congr rfl
-  intro x _
-  rw [integral_smul_measure, integral_dirac, smul_eq_mul]
-
-/-- Exact finite-sum integral identity for `countLaw n`! -/
-lemma integral_countLaw (n : ℕ) (f : ℝ → ℝ) :
-    ∫ y, f y ∂countLaw n =
-      (Fintype.card (State n) : ℝ)⁻¹ *
-        ∑ s : State n, ∑ t : State n,
-          (run ((n + 3) ^ 2) s t).toReal * f (ones t : ℝ) := by
-  unfold countLaw
-  have hrew :
-      ((PMF.uniformOfFintype (State n)).bind fun s =>
-        (run ((n + 3) ^ 2) s).map (fun t => (ones t : ℝ))) =
-      ((PMF.uniformOfFintype (State n)).bind fun s =>
-        (run ((n + 3) ^ 2) s).map (fun t => (s, t))).map (fun p => (ones p.2 : ℝ)) := by
-    ext y
-    simp [PMF.map_bind, PMF.map_comp, Function.comp_def]
-  rw [hrew, pmf_map_toMeasure_integral, Fintype.sum_prod_type]
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro s _
-  rw [Finset.mul_sum]
-  apply Finset.sum_congr rfl
-  intro t _
-  have hval :
-      (((PMF.uniformOfFintype (State n)).bind fun s' =>
-          (run ((n + 3) ^ 2) s').map (fun t' => (s', t'))) (s, t)).toReal =
-      (Fintype.card (State n) : ℝ)⁻¹ * (run ((n + 3) ^ 2) s t).toReal := by
-    rw [PMF.bind_apply, tsum_fintype, Finset.sum_eq_single s]
-    · rw [PMF.uniformOfFintype_apply, PMF.map_apply, tsum_fintype, Finset.sum_eq_single t]
-      · simp [ENNReal.toReal_mul, ENNReal.toReal_inv]
-      · intro t' _ ht'; simp [Ne.symm ht']
-      · simp
-    · intro s' _ hs'
-      rw [PMF.map_apply, tsum_fintype, Finset.sum_eq_zero]
-      · simp
-      · intro t' _; simp [Ne.symm hs']
-    · simp
-  rw [hval, mul_assoc]
-
-/-- Exact finite-sum integral identity for `ratioLaw n`! -/
-lemma integral_ratioLaw (n : ℕ) (f : ℝ → ℝ) :
-    ∫ y, f y ∂ratioLaw n =
-      ((nonemptyStarts n).card : ℝ)⁻¹ *
-        ∑ s ∈ nonemptyStarts n, ∑ t : State n,
-          (run ((n + 3) ^ 2) s t).toReal * f ((ones t : ℝ) / (ones s : ℝ)) := by
-  unfold ratioLaw
-  let hne : (nonemptyStarts n).Nonempty := ⟨fun _ => true, by
-    simp [nonemptyStarts, ones, Finset.card_pos]⟩
-  have hrew :
-      ((PMF.uniformOfFinset (nonemptyStarts n) hne).bind fun s =>
-        (run ((n + 3) ^ 2) s).map (fun t => (ones t : ℝ) / (ones s : ℝ))) =
-      ((PMF.uniformOfFinset (nonemptyStarts n) hne).bind fun s =>
-        (run ((n + 3) ^ 2) s).map (fun t => (s, t))).map (fun p => (ones p.2 : ℝ) / (ones p.1 : ℝ)) := by
-    ext y
-    simp [PMF.map_bind, PMF.map_comp, Function.comp_def]
-  rw [hrew, pmf_map_toMeasure_integral, Fintype.sum_prod_type]
-  have hterm : ∀ s : State n,
-      ∑ t : State n,
-        (((PMF.uniformOfFinset (nonemptyStarts n) hne).bind fun s' =>
-            (run ((n + 3) ^ 2) s').map (fun t' => (s', t'))) (s, t)).toReal *
-          f ((ones t : ℝ) / (ones s : ℝ)) =
-      if s ∈ nonemptyStarts n then
-        ((nonemptyStarts n).card : ℝ)⁻¹ *
-          ∑ t : State n, (run ((n + 3) ^ 2) s t).toReal * f ((ones t : ℝ) / (ones s : ℝ))
-      else 0 := by
-    intro s
-    by_cases hs : s ∈ nonemptyStarts n
-    · rw [if_pos hs, Finset.mul_sum]
-      apply Finset.sum_congr rfl
-      intro t _
-      have hval :
-          (((PMF.uniformOfFinset (nonemptyStarts n) hne).bind fun s' =>
-              (run ((n + 3) ^ 2) s').map (fun t' => (s', t'))) (s, t)).toReal =
-          ((nonemptyStarts n).card : ℝ)⁻¹ * (run ((n + 3) ^ 2) s t).toReal := by
-        rw [PMF.bind_apply, tsum_fintype, Finset.sum_eq_single s]
-        · rw [PMF.uniformOfFinset_apply, if_pos hs, PMF.map_apply, tsum_fintype,
-              Finset.sum_eq_single t]
-          · simp [ENNReal.toReal_mul, ENNReal.toReal_inv]
-          · intro t' _ ht'; simp [Ne.symm ht']
-          · simp
-        · intro s' _ hs'
-          rw [PMF.map_apply, tsum_fintype, Finset.sum_eq_zero]
-          · simp
-          · intro t' _; simp [Ne.symm hs']
-        · simp
-      rw [hval, mul_assoc]
-    · rw [if_neg hs]
-      apply Finset.sum_eq_zero
-      intro t _
-      have hval :
-          ((PMF.uniformOfFinset (nonemptyStarts n) hne).bind fun s' =>
-              (run ((n + 3) ^ 2) s').map (fun t' => (s', t'))) (s, t) = 0 := by
-        rw [PMF.bind_apply, tsum_fintype, Finset.sum_eq_single s]
-        · rw [PMF.uniformOfFinset_apply, if_neg hs, zero_mul]
-        · intro s' _ hs'
-          rw [PMF.map_apply, tsum_fintype, Finset.sum_eq_zero]
-          · simp
-          · intro t' _; simp [Ne.symm hs']
-        · simp
-      simp [hval]
-  simp_rw [hterm, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
-    ← Finset.mul_sum]
 
 end MO270761
 
@@ -2369,6 +1448,72 @@ lemma flip_implies_ring {m K : ℕ} (ext : Bool) (s : Box m → Bool)
     · cases h1 : boxTraj ext s ω t v <;> cases h2 : voteG (boxGraph m) ext (boxTraj ext s ω t) v <;>
         simp_all
 
+-- An ordered pair of perpendicular axial unit vectors.
+private def Frame (a b c d : ℤ) : Prop :=
+  (b = 0 ∧ c = 0 ∧ (a = 1 ∨ a = -1) ∧ (d = 1 ∨ d = -1)) ∨
+  (a = 0 ∧ d = 0 ∧ (b = 1 ∨ b = -1) ∧ (c = 1 ∨ c = -1))
+
+-- At a ring, all other sites retain their readings.
+private lemma read_away {m K : ℕ} (ext : Bool) (s : Box m → Bool)
+    (ω : Fin K → Box m → Bool) (hnc : NoCollision ω)
+    {t : ℕ} (ht : t < K) {v : Box m} (hr : ω ⟨t,ht⟩ v = true)
+    {x y : ℤ} (hne : (x,y) ≠ ((v.1.val : ℤ),(v.2.val : ℤ))) :
+    readBox ext (boxTraj ext s ω (t + 1)) x y = readBox ext (boxTraj ext s ω t) x y := by
+  unfold readBox
+  split
+  · apply boxTraj_succ_of_ne ext s ω hnc ht hr
+    intro he
+    have h₁ := congrArg (fun u : Box m => (u.1.val : ℤ)) he
+    have h₂ := congrArg (fun u : Box m => (u.2.val : ℤ)) he
+    dsimp only at h₁ h₂
+    exact hne (Prod.ext (by omega) (by omega))
+  · rfl
+
+-- At a changed site we may order the four summands using any such frame.
+private lemma read_change {m K : ℕ} (ext : Bool) (s : Box m → Bool)
+    (ω : Fin K → Box m → Bool) (hnc : NoCollision ω)
+    {t : ℕ} (ht : t < K) {x y : ℤ}
+    (h : readBox ext (boxTraj ext s ω (t + 1)) x y ≠ readBox ext (boxTraj ext s ω t) x y) :
+    let R := readBox ext (boxTraj ext s ω t)
+    let S := readBox ext (boxTraj ext s ω (t+1))
+    (∀ {a b c d : ℤ}, Frame a b c d →
+      S x y = maj5 (R x y) (R (x+a) (y+b)) (R (x+c) (y+d))
+        (R (x-c) (y-d)) (R (x-a) (y-b))) ∧
+    (∀ i j, (i,j) ≠ (x,y) → S i j = R i j) := by
+  by_cases hh : 0 ≤ x ∧ x < (m : ℤ) ∧ 0 ≤ y ∧ y < (m : ℤ)
+  · let w : Box m := (⟨x.toNat,by omega⟩,⟨y.toNat,by omega⟩)
+    have hx : (w.1.val : ℤ) = x := by dsimp [w]; omega
+    have hy : (w.2.val : ℤ) = y := by dsimp [w]; omega
+    rw [← hx,← hy,readBox_in,readBox_in] at h
+    obtain ⟨hr,hv,he⟩ := flip_implies_ring ext s ω ht h
+    dsimp only
+    constructor
+    · intro a b c d hF
+      rw [← hx,← hy,readBox_in,he,← hv,voteG_boxGraph_eq]
+      apply maj5_eq_of_neighbors
+      rcases hF with ⟨rfl,rfl,(rfl|rfl),(rfl|rfl)⟩ | ⟨rfl,rfl,(rfl|rfl),(rfl|rfl)⟩ <;>
+        simp only [sub_eq_add_neg, add_zero, neg_zero, neg_neg] <;> omega
+    · intro i j hij
+      exact read_away ext s ω hnc ht hr (by rwa [hx,hy])
+  · simp [readBox,hh] at h
+
+-- A full square remains true regardless of the orientation of the two edges.
+private lemma frame_permanent {m K : ℕ} (ext : Bool) (s : Box m → Bool)
+    (ω : Fin K → Box m → Bool) {x y a b c d : ℤ} (h : Frame a b c d)
+    {t₀ : ℕ}
+    (h₀ : readBox ext (boxTraj ext s ω t₀) x y = true)
+    (h₁ : readBox ext (boxTraj ext s ω t₀) (x+a) (y+b) = true)
+    (h₂ : readBox ext (boxTraj ext s ω t₀) (x+c) (y+d) = true)
+    (h₃ : readBox ext (boxTraj ext s ω t₀) (x+a+c) (y+b+d) = true)
+    (t) (ht : t₀ ≤ t) (htK : t ≤ K) :
+    readBox ext (boxTraj ext s ω t) x y = true := by
+  rcases h with ⟨rfl,rfl,ha,hd⟩ | ⟨rfl,rfl,hb,hc⟩ <;>
+    simp only [add_zero] at h₁ h₂ h₃
+  · exact (unit_square_permanent ext s ω x y a d ha hd true h₀ h₁ h₂ h₃ t ht htK).1
+  · exact (unit_square_permanent ext s ω x y c b hc hb true h₀ h₂ h₁ h₃ t ht htK).1
+
+
+
 /-- Every flip from `false` to `true` after the site has already rung at least once is PERMANENT! -/
 theorem flip_false_to_true_permanent {m K : ℕ} (ext : Bool) (s : Box m → Bool)
     (ω : Fin K → Box m → Bool) (hnc : NoCollision ω)
@@ -2376,574 +1521,155 @@ theorem flip_false_to_true_permanent {m K : ℕ} (ext : Bool) (s : Box m → Boo
     (hflip : boxTraj ext s ω t₁ v = false ∧ boxTraj ext s ω (t₁ + 1) v = true)
     (hrang : ∃ (t₀ : ℕ) (_ht₀ : t₀ < t₁), ω ⟨t₀, by omega⟩ v = true) :
     ∀ t ≥ t₁ + 1, t ≤ K → boxTraj ext s ω t v = true := by
-  -- Find the start `t_start ≤ t₁` of `v`'s uninterrupted spell of `false` ending at `t₁`.
   classical
-  have hex_spell : ∃ ts ≤ t₁, ∀ t, ts ≤ t → t ≤ t₁ → boxTraj ext s ω t v = false :=
-    ⟨t₁, le_rfl, fun t h1 h2 => by rw [show t = t₁ by omega]; exact hflip.1⟩
-  let ts := Nat.find hex_spell
-  have hts_le : ts ≤ t₁ := (Nat.find_spec hex_spell).1
-  have hts_false : ∀ t, ts ≤ t → t ≤ t₁ → boxTraj ext s ω t v = false :=
-    (Nat.find_spec hex_spell).2
-  have hts_min : ∀ ts' < ts, ∃ t, ts' ≤ t ∧ t ≤ t₁ ∧ boxTraj ext s ω t v = true := by
-    intro ts' hlt
-    have hnot := Nat.find_min hex_spell hlt
-    push Not at hnot
-    obtain ⟨t, h1, h2, h3⟩ := hnot (by omega)
-    exact ⟨t, h1, h2, Bool.eq_true_of_not_eq_false h3⟩
+  -- Between the last ring and the present flip the center stays false.
+  let T := Finset.univ.filter fun u : Fin K => u.val < t₁ ∧ ω u v = true
+  have hT : T.Nonempty := by
+    obtain ⟨t,ht,hr⟩ := hrang
+    exact ⟨⟨t,by omega⟩, Finset.mem_filter.mpr ⟨Finset.mem_univ _,ht,hr⟩⟩
+  let u := T.max' hT
+  obtain ⟨hu,hr⟩ := (Finset.mem_filter.mp (T.max'_mem hT)).2
+  let ts := u.val+1
+  have hts_le : ts ≤ t₁ := hu
+  have hts_false (t) (ht : ts ≤ t) (ht' : t ≤ t₁) : boxTraj ext s ω t v = false := by
+    induction ht' using Nat.decreasingInduction with
+    | self => exact hflip.1
+    | of_succ t ht' ih =>
+      have hn : ω ⟨t,by omega⟩ v ≠ true := by
+        intro h
+        have hmem : (⟨t,by omega⟩ : Fin K) ∈ T :=
+          Finset.mem_filter.mpr ⟨Finset.mem_univ _, ht', h⟩
+        have : t ≤ u.val := Finset.le_max' T _ hmem
+        omega
+      specialize ih (by omega)
+      rw [boxTraj_succ ext s ω (by omega : t < K),stepClocks,if_neg hn] at ih
+      exact ih
   let x : ℤ := v.1.val
   let y : ℤ := v.2.val
-  -- Helper: the 4 axial displacements from `v`
+  let R (t : ℕ) := readBox ext (boxTraj ext s ω t)
   let adj (d : Fin 4) : ℤ × ℤ :=
-    match d with | 0 => (1, 0) | 1 => (-1, 0) | 2 => (0, 1) | 3 => (0, -1)
-  -- Case split: did some axial neighbor of `v` switch to `true` during `[ts, t₁)` (and stay `true` at `t₁`)?
-  by_cases htrig : ∃ d : Fin 4,
-      readBox ext (boxTraj ext s ω t₁) (x + (adj d).1) (y + (adj d).2) = true ∧
-      ∃ t, ts ≤ t ∧ t < t₁ ∧
-        readBox ext (boxTraj ext s ω t) (x + (adj d).1) (y + (adj d).2) = false
-  · -- Case 1: Triggered flip! Pick a direction `d` and the LAST tick `tw ∈ [ts, t₁)` where that neighbor was `false`.
-    obtain ⟨d, hd_true, t_ex, htex_ge, htex_lt, htex_false⟩ := htrig
-    let dx := (adj d).1
-    let dy := (adj d).2
-    -- Maximize `tw < t₁` with `readBox (traj tw) (x + dx) (y + dy) = false`
-    have hS_ne : (Finset.filter (fun tw => ts ≤ tw ∧
-        readBox ext (boxTraj ext s ω tw) (x + dx) (y + dy) = false) (Finset.range t₁)).Nonempty :=
-      ⟨t_ex, Finset.mem_filter.mpr ⟨Finset.mem_range.mpr htex_lt, htex_ge, htex_false⟩⟩
-    let tw := (Finset.filter (fun tw => ts ≤ tw ∧
-        readBox ext (boxTraj ext s ω tw) (x + dx) (y + dy) = false) (Finset.range t₁)).max' hS_ne
-    have htw_mem := Finset.max'_mem _ hS_ne
-    simp only [Finset.mem_filter, Finset.mem_range] at htw_mem
-    obtain ⟨htw_lt, htw_ge, htw_false⟩ := htw_mem
-    -- For all `t` with `tw + 1 ≤ t ≤ t₁`, neighbor `(x+dx, y+dy)` is `true`!
-    have htw_after : ∀ t, tw + 1 ≤ t → t ≤ t₁ →
-        readBox ext (boxTraj ext s ω t) (x + dx) (y + dy) = true := by
-      intro t ht1 ht2
-      by_cases hteq : t = t₁
-      · subst hteq; exact hd_true
-      · cases hc : readBox ext (boxTraj ext s ω t) (x + dx) (y + dy) with
-        | true => rfl
-        | false =>
-          have hmem : t ∈ Finset.filter (fun tw => ts ≤ tw ∧
-              readBox ext (boxTraj ext s ω tw) (x + dx) (y + dy) = false) (Finset.range t₁) :=
-            Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), by omega, hc⟩
-          have hle := Finset.le_max' _ t hmem
-          omega
-    -- Since `(x+dx, y+dy)` flipped from `false` at `tw` to `true` at `tw + 1`, it MUST be an interior Box site `w`!
-    have hw_in : 0 ≤ x + dx ∧ x + dx < (m : ℤ) ∧ 0 ≤ y + dy ∧ y + dy < (m : ℤ) := by
-      by_contra hout
-      have h1 := readBox_out ext (boxTraj ext s ω tw) hout
-      have h2 := readBox_out ext (boxTraj ext s ω (tw + 1)) hout
-      have htr := htw_after (tw + 1) le_rfl (by omega)
-      rw [h1] at htw_false; rw [h2] at htr
-      rw [htw_false] at htr; cases htr
-    let w : Box m := (⟨(x + dx).toNat, by omega⟩, ⟨(y + dy).toNat, by omega⟩)
-    have hwx : (w.1.val : ℤ) = x + dx := by dsimp [w]; omega
-    have hwy : (w.2.val : ℤ) = y + dy := by dsimp [w]; omega
-    have hw_flip : boxTraj ext s ω (tw + 1) w ≠ boxTraj ext s ω tw w := by
-      have h1 : boxTraj ext s ω tw w = false := by
-        rw [← readBox_in ext (boxTraj ext s ω tw) w, hwx, hwy]; exact htw_false
-      have h2 : boxTraj ext s ω (tw + 1) w = true := by
-        rw [← readBox_in ext (boxTraj ext s ω (tw + 1)) w, hwx, hwy]; exact htw_after (tw + 1) le_rfl (by omega)
-      rw [h1, h2]; decide
-    have hw_info := flip_implies_ring ext s ω (by omega : tw < K) hw_flip
-    -- Two perpendicular directions `(px, py)` and `(-px, -py)`
-    let px : ℤ := dy
-    let py : ℤ := dx
-    -- Note: if (dx, dy) = (±1, 0), then (px, py) = (0, ±1); if (0, ±1), then (±1, 0)!
-    -- Helper: at tick `tw`, since `w` flipped from `false` to `true` while `v` was `false`,
-    -- both diagonal corners `z₁ = (x+dx+px, y+dy+py)` and `z₂ = (x+dx-px, y+dy-py)` were `true` at `tw` (and hence at `tw+1` by `NoCollision`)!
-    have hdiag_true : ∀ (sx sy : ℤ), (sx = px ∧ sy = py) ∨ (sx = -px ∧ sy = -py) →
-        readBox ext (boxTraj ext s ω (tw + 1)) (x + dx + sx) (y + dy + sy) = true := by
-      -- First prove at `tw` via `SquareLock.first`, then transfer to `tw + 1` since `z ≠ w`!
-      intro sx sy hsxy
-      have hvote_w : voteG (boxGraph m) ext (boxTraj ext s ω tw) w = true := by
-        have h1 : boxTraj ext s ω tw w = false := by
-          rw [← readBox_in ext (boxTraj ext s ω tw) w, hwx, hwy]; exact htw_false
-        rw [hw_info.2.1, h1]; rfl
-      have hv_false_tw : readBox ext (boxTraj ext s ω tw) x y = false := by
-        rw [readBox_in]; exact hts_false tw htw_ge (by omega)
-      have hz_tw : readBox ext (boxTraj ext s ω tw) (x + dx + sx) (y + dy + sy) = true := by
-        rw [voteG_boxGraph_eq, hwx, hwy] at hvote_w
-        have hw_f : readBox ext (boxTraj ext s ω tw) (x + dx) (y + dy) = false := htw_false
-        rw [hw_f] at hvote_w
-        -- Case split on `d : Fin 4` and the sign of `(sx, sy)`!
-        fin_cases d <;> dsimp only [adj, dx, dy, px, py] at hvote_w hsxy ⊢
-        · -- d = 0: (dx,dy) = (1,0), (px,py) = (0,1)
-          have hv' : readBox ext (boxTraj ext s ω tw) (x + 1 - 1) (y + 0) = false := by simpa using hv_false_tw
-          rw [hv', maj5_perm12] at hvote_w
-          have hpair := SquareLock.first _ _ _ (by rw [maj5_perm23, maj5_perm34]; exact hvote_w)
-          -- Wait: exact neighbor order: a0=(x+2,y), a1=(x,y)=false, a2=(x+1,y+1), a3=(x+1,y-1)
-          -- Let's use `maj5_eq_of_neighbors` cleanly!
-          have hreord : maj5 false false
-              (readBox ext (boxTraj ext s ω tw) (x + 1) (y + 0 + 1))
-              (readBox ext (boxTraj ext s ω tw) (x + 1) (y + 0 - 1))
-              (readBox ext (boxTraj ext s ω tw) (x + 1 + 1) (y + 0)) = true := by
-            rw [← hvote_w]; apply maj5_eq_of_neighbors; omega
-          have hres := SquareLock.first _ _ _ hreord
-          rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · simpa using hres.1
-          · simpa [sub_eq_add_neg] using hres.2
-        · -- d = 1: (dx,dy) = (-1,0), (px,py) = (0,-1)
-          have hv' : readBox ext (boxTraj ext s ω tw) (x + -1 + 1) (y + 0) = false := by simpa using hv_false_tw
-          rw [hv'] at hvote_w
-          have hreord : maj5 false false
-              (readBox ext (boxTraj ext s ω tw) (x + -1) (y + 0 - 1))
-              (readBox ext (boxTraj ext s ω tw) (x + -1) (y + 0 + 1))
-              (readBox ext (boxTraj ext s ω tw) (x + -1 - 1) (y + 0)) = true := by
-            rw [← hvote_w]; apply maj5_eq_of_neighbors; omega
-          have hres := SquareLock.first _ _ _ hreord
-          rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · simpa [sub_eq_add_neg] using hres.1
-          · simpa using hres.2
-        · -- d = 2: (dx,dy) = (0,1), (px,py) = (1,0)
-          have hv' : readBox ext (boxTraj ext s ω tw) (x + 0) (y + 1 - 1) = false := by simpa using hv_false_tw
-          rw [hv'] at hvote_w
-          have hreord : maj5 false false
-              (readBox ext (boxTraj ext s ω tw) (x + 0 + 1) (y + 1))
-              (readBox ext (boxTraj ext s ω tw) (x + 0 - 1) (y + 1))
-              (readBox ext (boxTraj ext s ω tw) (x + 0) (y + 1 + 1)) = true := by
-            rw [← hvote_w]; apply maj5_eq_of_neighbors; omega
-          have hres := SquareLock.first _ _ _ hreord
-          rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · simpa using hres.1
-          · simpa [sub_eq_add_neg] using hres.2
-        · -- d = 3: (dx,dy) = (0,-1), (px,py) = (-1,0)
-          have hv' : readBox ext (boxTraj ext s ω tw) (x + 0) (y + -1 + 1) = false := by simpa using hv_false_tw
-          rw [hv'] at hvote_w
-          have hreord : maj5 false false
-              (readBox ext (boxTraj ext s ω tw) (x + 0 - 1) (y + -1))
-              (readBox ext (boxTraj ext s ω tw) (x + 0 + 1) (y + -1))
-              (readBox ext (boxTraj ext s ω tw) (x + 0) (y + -1 - 1)) = true := by
-            rw [← hvote_w]; apply maj5_eq_of_neighbors; omega
-          have hres := SquareLock.first _ _ _ hreord
-          rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-          · simpa [sub_eq_add_neg] using hres.1
-          · simpa using hres.2
-      -- Transfer from `tw` to `tw + 1` because `(x + dx + sx, y + dy + sy) ≠ (x + dx, y + dy)`:
-      have hne_z : (x + dx + sx, y + dy + sy) ≠ (x + dx, y + dy) := by
-        fin_cases d <;> dsimp only [adj, dx, dy, px, py] at hsxy ⊢ <;>
-          rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp
-      unfold readBox
-      split_ifs with hzin
-      · let zsite : Box m := (⟨(x + dx + sx).toNat, by omega⟩, ⟨(y + dy + sy).toNat, by omega⟩)
-        have hzw : zsite ≠ w := by
-          intro heq
-          apply hne_z
-          have h1 := congrArg (fun p : Box m => (p.1.val : ℤ)) heq
-          have h2 := congrArg (fun p : Box m => (p.2.val : ℤ)) heq
-          dsimp [zsite] at h1 h2
-          rw [hwx] at h1; rw [hwy] at h2
-          exact Prod.ext (by omega) (by omega)
-        rw [boxTraj_succ_of_ne ext s ω hnc (by omega : tw < K) hw_info.1 hzw]
-        unfold readBox at hz_tw; simp only [hzin] at hz_tw; exact hz_tw
-      · unfold readBox at hz_tw; simp only [hzin, ↓reduceDIte] at hz_tw; exact hz_tw
-    -- Now prove `SquareLock.During` holds at tick `t₁` for BOTH perpendicular sides `(sx, sy)`!
-    have hDuring : ∀ (sx sy : ℤ), (sx = px ∧ sy = py) ∨ (sx = -px ∧ sy = -py) →
-        ∀ t, tw + 1 ≤ t → t ≤ t₁ →
-          SquareLock.During
-            (readBox ext (boxTraj ext s ω t) (x + sx) (y + sy))
-            (readBox ext (boxTraj ext s ω t) (x + dx + sx) (y + dy + sy)) := by
-      intro sx sy hsxy t ht_lo ht_hi
-      induction t, ht_lo using Nat.le_induction with
-      | base =>
-        rw [hdiag_true sx sy hsxy]
-        exact SquareLock.During.start _
-      | succ t ht ih =>
-        have hih := ih (by omega)
-        -- Look at whether any site rings at tick `t`:
-        by_cases hring_u : ∃ (hu : 0 ≤ x + sx ∧ x + sx < (m : ℤ) ∧ 0 ≤ y + sy ∧ y + sy < (m : ℤ)),
-            ω ⟨t, by omega⟩ (⟨(x + sx).toNat, by omega⟩, ⟨(y + sy).toNat, by omega⟩) = true
-        · obtain ⟨hu, hru⟩ := hring_u
-          let usite : Box m := (⟨(x + sx).toNat, by omega⟩, ⟨(y + sy).toNat, by omega⟩)
-          have hux : (usite.1.val : ℤ) = x + sx := by dsimp [usite]; omega
-          have huy : (usite.2.val : ℤ) = y + sy := by dsimp [usite]; omega
-          have hne_uz : (x + dx + sx, y + dy + sy) ≠ (x + sx, y + sy) := by
-            fin_cases d <;> dsimp only [adj, dx, dy] <;> simp
-          -- z does not change at tick t
-          have hz_same : readBox ext (boxTraj ext s ω (t + 1)) (x + dx + sx) (y + dy + sy) =
-              readBox ext (boxTraj ext s ω t) (x + dx + sx) (y + dy + sy) := by
-            unfold readBox
-            split_ifs with hz
-            · let zsite : Box m := (⟨(x + dx + sx).toNat, by omega⟩, ⟨(y + dy + sy).toNat, by omega⟩)
-              have hzu : zsite ≠ usite := by
-                intro heq; apply hne_uz
-                have h1 := congrArg (fun p : Box m => (p.1.val : ℤ)) heq
-                have h2 := congrArg (fun p : Box m => (p.2.val : ℤ)) heq
-                dsimp [zsite] at h1 h2; rw [hux] at h1; rw [huy] at h2
-                exact Prod.ext (by omega) (by omega)
-              exact boxTraj_succ_of_ne ext s ω hnc (by omega : t < K) hru hzu
-            · rfl
-          -- u updates via maj5 with two neighbors v (= false) and z!
-          have hu_upd : ∃ a b : Bool,
-              readBox ext (boxTraj ext s ω (t + 1)) (x + sx) (y + sy) =
-              maj5 (readBox ext (boxTraj ext s ω t) (x + sx) (y + sy)) false
-                   (readBox ext (boxTraj ext s ω t) (x + dx + sx) (y + dy + sy)) a b := by
-            have hv_f : readBox ext (boxTraj ext s ω t) x y = false := by
-              rw [readBox_in]; exact hts_false t (by omega) (by omega)
-            have hstep_u : readBox ext (boxTraj ext s ω (t + 1)) (x + sx) (y + sy) =
-                voteG (boxGraph m) ext (boxTraj ext s ω t) usite := by
-              rw [← hux, ← huy, readBox_in, boxTraj_succ ext s ω (by omega : t < K)]
-              unfold stepClocks; dsimp only [usite]; rw [if_pos hru]
-            rw [hstep_u, voteG_boxGraph_eq, hux, huy]
-            fin_cases d <;> dsimp only [adj, dx, dy, px, py] at hsxy ⊢ <;>
-              rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> try simp only [neg_neg, neg_zero]
-            · refine ⟨readBox ext (boxTraj ext s ω t) (x - 1) (y + 1),
-                      readBox ext (boxTraj ext s ω t) x (y + 2), ?_⟩
-              have hv' : readBox ext (boxTraj ext s ω t) (x + 0) (y + 1 - 1) = false := by simpa using hv_f
-              have hz' : readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + 1) =
-                  readBox ext (boxTraj ext s ω t) (x + 1 + 0) (y + 0 + 1) := by congr 1 <;> ring
-              have ha' : readBox ext (boxTraj ext s ω t) (x + 0 - 1) (y + 1) =
-                  readBox ext (boxTraj ext s ω t) (x - 1) (y + 1) := by congr 1 <;> ring
-              have hb' : readBox ext (boxTraj ext s ω t) (x + 0) (y + 1 + 1) =
-                  readBox ext (boxTraj ext s ω t) x (y + 2) := by congr 1 <;> ring
-              rw [hv', hz', ha', hb']; apply maj5_eq_of_neighbors; omega
-            · refine ⟨readBox ext (boxTraj ext s ω t) (x - 1) (y - 1),
-                      readBox ext (boxTraj ext s ω t) x (y - 2), ?_⟩
-              have hv' : readBox ext (boxTraj ext s ω t) (x + 0) (y + -1 + 1) = false := by simpa using hv_f
-              have hz' : readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + -1) =
-                  readBox ext (boxTraj ext s ω t) (x + 1 + 0) (y + 0 + -1) := by congr 1 <;> ring
-              have ha' : readBox ext (boxTraj ext s ω t) (x + 0 - 1) (y + -1) =
-                  readBox ext (boxTraj ext s ω t) (x - 1) (y - 1) := by congr 1 <;> ring
-              have hb' : readBox ext (boxTraj ext s ω t) (x + 0) (y + -1 - 1) =
-                  readBox ext (boxTraj ext s ω t) x (y - 2) := by congr 1 <;> ring
-              rw [hv', hz', ha', hb']; apply maj5_eq_of_neighbors; omega
-            · refine ⟨readBox ext (boxTraj ext s ω t) (x + 1) (y - 1),
-                      readBox ext (boxTraj ext s ω t) x (y - 2), ?_⟩
-              have hv' : readBox ext (boxTraj ext s ω t) (x + 0) (y + -1 + 1) = false := by simpa using hv_f
-              have hz' : readBox ext (boxTraj ext s ω t) (x + 0 - 1) (y + -1) =
-                  readBox ext (boxTraj ext s ω t) (x + -1 + 0) (y + 0 + -1) := by congr 1 <;> ring
-              have ha' : readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + -1) =
-                  readBox ext (boxTraj ext s ω t) (x + 1) (y - 1) := by congr 1 <;> ring
-              have hb' : readBox ext (boxTraj ext s ω t) (x + 0) (y + -1 - 1) =
-                  readBox ext (boxTraj ext s ω t) x (y - 2) := by congr 1 <;> ring
-              rw [hv', hz', ha', hb']; apply maj5_eq_of_neighbors; omega
-            · refine ⟨readBox ext (boxTraj ext s ω t) (x + 1) (y + 1),
-                      readBox ext (boxTraj ext s ω t) x (y + 2), ?_⟩
-              have hv' : readBox ext (boxTraj ext s ω t) (x + 0) (y + 1 - 1) = false := by simpa using hv_f
-              have hz' : readBox ext (boxTraj ext s ω t) (x + 0 - 1) (y + 1) =
-                  readBox ext (boxTraj ext s ω t) (x + -1 + 0) (y + 0 + 1) := by congr 1 <;> ring
-              have ha' : readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + 1) =
-                  readBox ext (boxTraj ext s ω t) (x + 1) (y + 1) := by congr 1 <;> ring
-              have hb' : readBox ext (boxTraj ext s ω t) (x + 0) (y + 1 + 1) =
-                  readBox ext (boxTraj ext s ω t) x (y + 2) := by congr 1 <;> ring
-              rw [hv', hz', ha', hb']; apply maj5_eq_of_neighbors; omega
-            · refine ⟨readBox ext (boxTraj ext s ω t) (x + 2) y,
-                      readBox ext (boxTraj ext s ω t) (x + 1) (y - 1), ?_⟩
-              have hv' : readBox ext (boxTraj ext s ω t) (x + 1 - 1) (y + 0) = false := by simpa using hv_f
-              have hz' : readBox ext (boxTraj ext s ω t) (x + 1) (y + 0 + 1) =
-                  readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + 1 + 0) := by congr 1 <;> ring
-              have ha' : readBox ext (boxTraj ext s ω t) (x + 1 + 1) (y + 0) =
-                  readBox ext (boxTraj ext s ω t) (x + 2) y := by congr 1 <;> ring
-              have hb' : readBox ext (boxTraj ext s ω t) (x + 1) (y + 0 - 1) =
-                  readBox ext (boxTraj ext s ω t) (x + 1) (y - 1) := by congr 1 <;> ring
-              rw [hv', hz', ha', hb']; apply maj5_eq_of_neighbors; omega
-            · refine ⟨readBox ext (boxTraj ext s ω t) (x - 2) y,
-                      readBox ext (boxTraj ext s ω t) (x - 1) (y - 1), ?_⟩
-              have hv' : readBox ext (boxTraj ext s ω t) (x + -1 + 1) (y + 0) = false := by simpa using hv_f
-              have hz' : readBox ext (boxTraj ext s ω t) (x + -1) (y + 0 + 1) =
-                  readBox ext (boxTraj ext s ω t) (x + 0 + -1) (y + 1 + 0) := by congr 1 <;> ring
-              have ha' : readBox ext (boxTraj ext s ω t) (x + -1 - 1) (y + 0) =
-                  readBox ext (boxTraj ext s ω t) (x - 2) y := by congr 1 <;> ring
-              have hb' : readBox ext (boxTraj ext s ω t) (x + -1) (y + 0 - 1) =
-                  readBox ext (boxTraj ext s ω t) (x - 1) (y - 1) := by congr 1 <;> ring
-              rw [hv', hz', ha', hb']; apply maj5_eq_of_neighbors; omega
-            · refine ⟨readBox ext (boxTraj ext s ω t) (x - 2) y,
-                      readBox ext (boxTraj ext s ω t) (x - 1) (y + 1), ?_⟩
-              have hv' : readBox ext (boxTraj ext s ω t) (x + -1 + 1) (y + 0) = false := by simpa using hv_f
-              have hz' : readBox ext (boxTraj ext s ω t) (x + -1) (y + 0 - 1) =
-                  readBox ext (boxTraj ext s ω t) (x + 0 + -1) (y + -1 + 0) := by congr 1 <;> ring
-              have ha' : readBox ext (boxTraj ext s ω t) (x + -1 - 1) (y + 0) =
-                  readBox ext (boxTraj ext s ω t) (x - 2) y := by congr 1 <;> ring
-              have hb' : readBox ext (boxTraj ext s ω t) (x + -1) (y + 0 + 1) =
-                  readBox ext (boxTraj ext s ω t) (x - 1) (y + 1) := by congr 1 <;> ring
-              rw [hv', hz', ha', hb']; apply maj5_eq_of_neighbors; omega
-            · refine ⟨readBox ext (boxTraj ext s ω t) (x + 2) y,
-                      readBox ext (boxTraj ext s ω t) (x + 1) (y + 1), ?_⟩
-              have hv' : readBox ext (boxTraj ext s ω t) (x + 1 - 1) (y + 0) = false := by simpa using hv_f
-              have hz' : readBox ext (boxTraj ext s ω t) (x + 1) (y + 0 - 1) =
-                  readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + -1 + 0) := by congr 1 <;> ring
-              have ha' : readBox ext (boxTraj ext s ω t) (x + 1 + 1) (y + 0) =
-                  readBox ext (boxTraj ext s ω t) (x + 2) y := by congr 1 <;> ring
-              have hb' : readBox ext (boxTraj ext s ω t) (x + 1) (y + 0 + 1) =
-                  readBox ext (boxTraj ext s ω t) (x + 1) (y + 1) := by congr 1 <;> ring
-              rw [hv', hz', ha', hb']; apply maj5_eq_of_neighbors; omega
-          obtain ⟨a, b, hu_eq⟩ := hu_upd
-          rw [hu_eq, hz_same]
-          exact SquareLock.During.atU hih a b
-        · -- u does NOT ring at tick t! Check if z rings at tick t!
-          have hu_same : readBox ext (boxTraj ext s ω (t + 1)) (x + sx) (y + sy) =
-              readBox ext (boxTraj ext s ω t) (x + sx) (y + sy) := by
-            unfold readBox
-            split_ifs with hu
-            · rw [boxTraj_succ ext s ω (by omega : t < K)]
-              unfold stepClocks
-              have hnr : ω ⟨t, by omega⟩ (⟨(x + sx).toNat, by omega⟩, ⟨(y + sy).toNat, by omega⟩) = false := by
-                cases h : ω ⟨t, by omega⟩ (⟨(x + sx).toNat, by omega⟩, ⟨(y + sy).toNat, by omega⟩)
-                · rfl
-                · exfalso; exact hring_u ⟨hu, h⟩
-              simp [hnr]
-            · rfl
-          by_cases hring_z : ∃ (hz : 0 ≤ x + dx + sx ∧ x + dx + sx < (m : ℤ) ∧
-              0 ≤ y + dy + sy ∧ y + dy + sy < (m : ℤ)),
-              ω ⟨t, by omega⟩ (⟨(x + dx + sx).toNat, by omega⟩, ⟨(y + dy + sy).toNat, by omega⟩) = true
-          · obtain ⟨hz, hrz⟩ := hring_z
-            let zsite : Box m := (⟨(x + dx + sx).toNat, by omega⟩, ⟨(y + dy + sy).toNat, by omega⟩)
-            have hzx : (zsite.1.val : ℤ) = x + dx + sx := by dsimp [zsite]; omega
-            have hzy : (zsite.2.val : ℤ) = y + dy + sy := by dsimp [zsite]; omega
-            have hz_upd : ∃ a b : Bool,
-                readBox ext (boxTraj ext s ω (t + 1)) (x + dx + sx) (y + dy + sy) =
-                maj5 (readBox ext (boxTraj ext s ω t) (x + dx + sx) (y + dy + sy)) true
-                     (readBox ext (boxTraj ext s ω t) (x + sx) (y + sy)) a b := by
-              have hw_t : readBox ext (boxTraj ext s ω t) (x + dx) (y + dy) = true :=
-                htw_after t ht (by omega)
-              have hstep_z : readBox ext (boxTraj ext s ω (t + 1)) (x + dx + sx) (y + dy + sy) =
-                  voteG (boxGraph m) ext (boxTraj ext s ω t) zsite := by
-                rw [← hzx, ← hzy, readBox_in, boxTraj_succ ext s ω (by omega : t < K)]
-                unfold stepClocks; dsimp only [zsite]; rw [if_pos hrz]
-              rw [hstep_z, voteG_boxGraph_eq, hzx, hzy]
-              fin_cases d <;> dsimp only [adj, dx, dy, px, py] at hsxy hw_t ⊢ <;>
-                rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> try simp only [neg_neg, neg_zero]
-              · refine ⟨readBox ext (boxTraj ext s ω t) (x + 1 + 0 + 1) (y + 0 + 1),
-                        readBox ext (boxTraj ext s ω t) (x + 1 + 0) (y + 0 + 1 + 1), ?_⟩
-                have hw' : readBox ext (boxTraj ext s ω t) (x + 1 + 0) (y + 0 + 1 - 1) = true := by simpa using hw_t
-                have hu' : readBox ext (boxTraj ext s ω t) (x + 1 + 0 - 1) (y + 0 + 1) =
-                    readBox ext (boxTraj ext s ω t) (x + 0) (y + 1) := by congr 1 <;> ring
-                rw [hw', hu']; apply maj5_eq_of_neighbors; omega
-              · refine ⟨readBox ext (boxTraj ext s ω t) (x + 1 + 0 + 1) (y + 0 + -1),
-                        readBox ext (boxTraj ext s ω t) (x + 1 + 0) (y + 0 + -1 - 1), ?_⟩
-                have hw' : readBox ext (boxTraj ext s ω t) (x + 1 + 0) (y + 0 + -1 + 1) = true := by simpa using hw_t
-                have hu' : readBox ext (boxTraj ext s ω t) (x + 1 + 0 - 1) (y + 0 + -1) =
-                    readBox ext (boxTraj ext s ω t) (x + 0) (y + -1) := by congr 1 <;> ring
-                rw [hw', hu']; apply maj5_eq_of_neighbors; omega
-              · refine ⟨readBox ext (boxTraj ext s ω t) (x + -1 + 0 - 1) (y + 0 + -1),
-                        readBox ext (boxTraj ext s ω t) (x + -1 + 0) (y + 0 + -1 - 1), ?_⟩
-                have hw' : readBox ext (boxTraj ext s ω t) (x + -1 + 0) (y + 0 + -1 + 1) = true := by simpa using hw_t
-                have hu' : readBox ext (boxTraj ext s ω t) (x + -1 + 0 + 1) (y + 0 + -1) =
-                    readBox ext (boxTraj ext s ω t) (x + 0) (y + -1) := by congr 1 <;> ring
-                rw [hw', hu']; apply maj5_eq_of_neighbors; omega
-              · refine ⟨readBox ext (boxTraj ext s ω t) (x + -1 + 0 - 1) (y + 0 + 1),
-                        readBox ext (boxTraj ext s ω t) (x + -1 + 0) (y + 0 + 1 + 1), ?_⟩
-                have hw' : readBox ext (boxTraj ext s ω t) (x + -1 + 0) (y + 0 + 1 - 1) = true := by simpa using hw_t
-                have hu' : readBox ext (boxTraj ext s ω t) (x + -1 + 0 + 1) (y + 0 + 1) =
-                    readBox ext (boxTraj ext s ω t) (x + 0) (y + 1) := by congr 1 <;> ring
-                rw [hw', hu']; apply maj5_eq_of_neighbors; omega
-              · refine ⟨readBox ext (boxTraj ext s ω t) (x + 0 + 1 + 1) (y + 1 + 0),
-                        readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + 1 + 0 + 1), ?_⟩
-                have hw' : readBox ext (boxTraj ext s ω t) (x + 0 + 1 - 1) (y + 1 + 0) = true := by simpa using hw_t
-                have hu' : readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + 1 + 0 - 1) =
-                    readBox ext (boxTraj ext s ω t) (x + 1) (y + 0) := by congr 1 <;> ring
-                rw [hw', hu']; apply maj5_eq_of_neighbors; omega
-              · refine ⟨readBox ext (boxTraj ext s ω t) (x + 0 + -1 - 1) (y + 1 + 0),
-                        readBox ext (boxTraj ext s ω t) (x + 0 + -1) (y + 1 + 0 + 1), ?_⟩
-                have hw' : readBox ext (boxTraj ext s ω t) (x + 0 + -1 + 1) (y + 1 + 0) = true := by simpa using hw_t
-                have hu' : readBox ext (boxTraj ext s ω t) (x + 0 + -1) (y + 1 + 0 - 1) =
-                    readBox ext (boxTraj ext s ω t) (x + -1) (y + 0) := by congr 1 <;> ring
-                rw [hw', hu']; apply maj5_eq_of_neighbors; omega
-              · refine ⟨readBox ext (boxTraj ext s ω t) (x + 0 + -1 - 1) (y + -1 + 0),
-                        readBox ext (boxTraj ext s ω t) (x + 0 + -1) (y + -1 + 0 - 1), ?_⟩
-                have hw' : readBox ext (boxTraj ext s ω t) (x + 0 + -1 + 1) (y + -1 + 0) = true := by simpa using hw_t
-                have hu' : readBox ext (boxTraj ext s ω t) (x + 0 + -1) (y + -1 + 0 + 1) =
-                    readBox ext (boxTraj ext s ω t) (x + -1) (y + 0) := by congr 1 <;> ring
-                rw [hw', hu']; apply maj5_eq_of_neighbors; omega
-              · refine ⟨readBox ext (boxTraj ext s ω t) (x + 0 + 1 + 1) (y + -1 + 0),
-                        readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + -1 + 0 - 1), ?_⟩
-                have hw' : readBox ext (boxTraj ext s ω t) (x + 0 + 1 - 1) (y + -1 + 0) = true := by simpa using hw_t
-                have hu' : readBox ext (boxTraj ext s ω t) (x + 0 + 1) (y + -1 + 0 + 1) =
-                    readBox ext (boxTraj ext s ω t) (x + 1) (y + 0) := by congr 1 <;> ring
-                rw [hw', hu']; apply maj5_eq_of_neighbors; omega
-            obtain ⟨a, b, hz_eq⟩ := hz_upd
-            rw [hu_same, hz_eq]
-            exact SquareLock.During.atZ hih a b
-          · -- Neither u nor z rings at tick t: both unchanged!
-            have hz_same : readBox ext (boxTraj ext s ω (t + 1)) (x + dx + sx) (y + dy + sy) =
-                readBox ext (boxTraj ext s ω t) (x + dx + sx) (y + dy + sy) := by
-              unfold readBox
-              split_ifs with hz
-              · rw [boxTraj_succ ext s ω (by omega : t < K)]
-                unfold stepClocks
-                have hnr : ω ⟨t, by omega⟩ (⟨(x + dx + sx).toNat, by omega⟩, ⟨(y + dy + sy).toNat, by omega⟩) = false := by
-                  cases h : ω ⟨t, by omega⟩ (⟨(x + dx + sx).toNat, by omega⟩, ⟨(y + dy + sy).toNat, by omega⟩)
-                  · rfl
-                  · exfalso; exact hring_z ⟨hz, h⟩
-                simp [hnr]
-              · rfl
-            rw [hu_same, hz_same]
-            exact hih
-    -- Apply `SquareLock.completion` at tick `t₁`!
-    have hv_info := flip_implies_ring ext s ω ht₁ (by rw [hflip.1, hflip.2]; decide)
-    have hvote_v : voteG (boxGraph m) ext (boxTraj ext s ω t₁) v = true := by
-      rw [hv_info.2.1, hflip.1]; rfl
-    have hD1 := hDuring px py (Or.inl ⟨rfl, rfl⟩) t₁ (by omega) le_rfl
-    have hD2 := hDuring (-px) (-py) (Or.inr ⟨rfl, rfl⟩) t₁ (by omega) le_rfl
-    have hv_maj : maj5 false true
-        (readBox ext (boxTraj ext s ω t₁) (x + px) (y + py))
-        (readBox ext (boxTraj ext s ω t₁) (x + -px) (y + -py))
-        (readBox ext (boxTraj ext s ω t₁) (x - dx) (y - dy)) = true := by
-      rw [voteG_boxGraph_eq] at hvote_v
-      have hvf : readBox ext (boxTraj ext s ω t₁) x y = false := by rw [readBox_in]; exact hflip.1
-      rw [hvf] at hvote_v
-      fin_cases d <;> dsimp only [adj, dx, dy, px, py] at hd_true ⊢
-      · have hwt : readBox ext (boxTraj ext s ω t₁) (x + 1) y = true := by simpa using hd_true
-        rw [hwt] at hvote_v; refine Eq.trans ?_ hvote_v; apply maj5_eq_of_neighbors
-        simp only [x, y, sub_eq_add_neg, add_zero, neg_zero]; omega
-      · have hwt : readBox ext (boxTraj ext s ω t₁) (x - 1) y = true := by simpa [sub_eq_add_neg] using hd_true
-        rw [hwt] at hvote_v; refine Eq.trans ?_ hvote_v; apply maj5_eq_of_neighbors
-        simp only [x, y, sub_eq_add_neg, add_zero, neg_zero, neg_neg]; omega
-      · have hwt : readBox ext (boxTraj ext s ω t₁) x (y + 1) = true := by simpa using hd_true
-        rw [hwt] at hvote_v; refine Eq.trans ?_ hvote_v; apply maj5_eq_of_neighbors
-        simp only [x, y, sub_eq_add_neg, add_zero, neg_zero]; omega
-      · have hwt : readBox ext (boxTraj ext s ω t₁) x (y - 1) = true := by simpa [sub_eq_add_neg] using hd_true
-        rw [hwt] at hvote_v; refine Eq.trans ?_ hvote_v; apply maj5_eq_of_neighbors
-        simp only [x, y, sub_eq_add_neg, add_zero, neg_zero, neg_neg]; omega
-    have hcomp := SquareLock.completion hD1 hD2 hv_maj
-    -- Helper: transfer any site `(a, b) ≠ (x, y)` from `t₁` to `t₁ + 1` via `NoCollision`!
-    have hsame_t1 : ∀ a b : ℤ, (a, b) ≠ (x, y) →
-        readBox ext (boxTraj ext s ω (t₁ + 1)) a b = readBox ext (boxTraj ext s ω t₁) a b := by
-      intro a b hab
-      unfold readBox
-      split_ifs with h
-      · let site : Box m := (⟨a.toNat, by omega⟩, ⟨b.toNat, by omega⟩)
-        have hne : site ≠ v := by
-          intro heq; apply hab
-          have h1 := congrArg (fun p : Box m => (p.1.val : ℤ)) heq
-          have h2 := congrArg (fun p : Box m => (p.2.val : ℤ)) heq
-          dsimp [site] at h1 h2; exact Prod.ext (by omega) (by omega)
-        exact boxTraj_succ_of_ne ext s ω hnc ht₁ hv_info.1 hne
-      · rfl
-    -- Conclude permanence via `unit_square_permanent`!
-    have hfinish : ∀ (sx sy : ℤ), (sx = px ∧ sy = py) ∨ (sx = -px ∧ sy = -py) →
-        readBox ext (boxTraj ext s ω t₁) (x + sx) (y + sy) = true →
-        readBox ext (boxTraj ext s ω t₁) (x + dx + sx) (y + dy + sy) = true →
-        ∀ t ≥ t₁ + 1, t ≤ K → boxTraj ext s ω t v = true := by
-      intro sx sy hsxy hu_t hz_t t ht htK
-      have hv_t1 : readBox ext (boxTraj ext s ω (t₁ + 1)) x y = true := by
-        rw [readBox_in]; exact hflip.2
-      have hw_t1 : readBox ext (boxTraj ext s ω (t₁ + 1)) (x + dx) (y + dy) = true := by
-        rw [hsame_t1 _ _ (by fin_cases d <;> dsimp only [adj, dx, dy] <;> simp)]
-        exact hd_true
-      have hu_t1 : readBox ext (boxTraj ext s ω (t₁ + 1)) (x + sx) (y + sy) = true := by
-        rw [hsame_t1 _ _ (by fin_cases d <;> dsimp only [adj, dx, dy, px, py] at hsxy ⊢ <;>
-          rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp)]
-        exact hu_t
-      have hz_t1 : readBox ext (boxTraj ext s ω (t₁ + 1)) (x + dx + sx) (y + dy + sy) = true := by
-        rw [hsame_t1 _ _ (by fin_cases d <;> dsimp only [adj, dx, dy, px, py] at hsxy ⊢ <;>
-          rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> simp)]
-        exact hz_t
-      -- Apply `unit_square_permanent` with `(dx+sx, dy+sy)` as the two ±1 axes!
-      have hsq : readBox ext (boxTraj ext s ω t) x y = true := by
-        fin_cases d <;> dsimp only [adj, dx, dy, px, py] at hsxy hw_t1 hu_t1 hz_t1 ⊢ <;>
-          rcases hsxy with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
-        · exact (unit_square_permanent ext s ω x y 1 1 (Or.inl rfl) (Or.inl rfl) true
-            hv_t1 (by simpa using hw_t1) (by simpa using hu_t1) (by simpa using hz_t1) t ht htK).1
-        · exact (unit_square_permanent ext s ω x y 1 (-1) (Or.inl rfl) (Or.inr rfl) true
-            hv_t1 (by simpa using hw_t1) (by simpa using hu_t1) (by simpa using hz_t1) t ht htK).1
-        · exact (unit_square_permanent ext s ω x y (-1) (-1) (Or.inr rfl) (Or.inr rfl) true
-            hv_t1 (by simpa using hw_t1) (by simpa using hu_t1) (by simpa using hz_t1) t ht htK).1
-        · exact (unit_square_permanent ext s ω x y (-1) 1 (Or.inr rfl) (Or.inl rfl) true
-            hv_t1 (by simpa using hw_t1) (by simpa using hu_t1) (by simpa using hz_t1) t ht htK).1
-        · exact (unit_square_permanent ext s ω x y 1 1 (Or.inl rfl) (Or.inl rfl) true
-            hv_t1 (by simpa using hu_t1) (by simpa using hw_t1) (by simpa using hz_t1) t ht htK).1
-        · exact (unit_square_permanent ext s ω x y (-1) 1 (Or.inr rfl) (Or.inl rfl) true
-            hv_t1 (by simpa using hu_t1) (by simpa using hw_t1) (by simpa using hz_t1) t ht htK).1
-        · exact (unit_square_permanent ext s ω x y (-1) (-1) (Or.inr rfl) (Or.inr rfl) true
-            hv_t1 (by simpa using hu_t1) (by simpa using hw_t1) (by simpa using hz_t1) t ht htK).1
-        · exact (unit_square_permanent ext s ω x y 1 (-1) (Or.inl rfl) (Or.inr rfl) true
-            hv_t1 (by simpa using hu_t1) (by simpa using hw_t1) (by simpa using hz_t1) t ht htK).1
-      rw [readBox_in] at hsq
-      exact hsq
-    rcases hcomp with ⟨hu, hz⟩ | ⟨hu, hz⟩
-    · exact hfinish px py (Or.inl ⟨rfl, rfl⟩) hu hz
-    · exact hfinish (-px) (-py) (Or.inr ⟨rfl, rfl⟩) hu hz
-  · -- Case 2: No axial neighbor switched to `true` during `[ts, t₁)`. Contradiction!
-    exfalso
-    push Not at htrig
-    have hnbr_always : ∀ d : Fin 4,
-        readBox ext (boxTraj ext s ω t₁) (x + (adj d).1) (y + (adj d).2) = true →
-        ∀ t, ts ≤ t → t ≤ t₁ →
-          readBox ext (boxTraj ext s ω t) (x + (adj d).1) (y + (adj d).2) = true := by
-      intro d hd t ht1 ht2
-      by_cases hteq : t = t₁
-      · subst hteq; exact hd
-      · exact Bool.eq_true_of_not_eq_false (htrig d hd t ht1 (by omega))
-    -- Hence `voteG (traj t) v = true` for all `t ∈ [ts, t₁]`!
-    have hvote_always : ∀ t, ts ≤ t → t ≤ t₁ →
-        voteG (boxGraph m) ext (boxTraj ext s ω t) v = true := by
-      intro t ht1 ht2
-      have hv_info := flip_implies_ring ext s ω ht₁ (by rw [hflip.1, hflip.2]; decide)
-      have hvt1 : voteG (boxGraph m) ext (boxTraj ext s ω t₁) v = true := by
-        rw [hv_info.2.1, hflip.1]; rfl
-      have hle_nbr : ∀ d : Fin 4,
-          readNbr (boxGraph m) ext (boxTraj ext s ω t₁) v d ≤
-          readNbr (boxGraph m) ext (boxTraj ext s ω t) v d := by
-        intro d
-        cases h1 : readNbr (boxGraph m) ext (boxTraj ext s ω t₁) v d with
-        | false => exact Bool.false_le _
-        | true =>
-          have h1' : readBox ext (boxTraj ext s ω t₁) (x + (adj d).1) (y + (adj d).2) = true := by
-            rw [readNbr_boxGraph] at h1
-            fin_cases d <;> simpa [adj, x, y, sub_eq_add_neg] using h1
-          have h2' := hnbr_always d h1' t ht1 ht2
-          rw [readNbr_boxGraph]
-          fin_cases d <;> (dsimp only [adj, x, y] at h2' ⊢; simpa [sub_eq_add_neg] using h2'.ge)
-      have hmono : voteG (boxGraph m) ext (boxTraj ext s ω t₁) v ≤
-          voteG (boxGraph m) ext (boxTraj ext s ω t) v := by
-        unfold voteG
-        rw [hflip.1, hts_false t ht1 ht2]
-        exact maj5_mono le_rfl (hle_nbr 0) (hle_nbr 1) (hle_nbr 2) (hle_nbr 3)
-      rw [hvt1] at hmono
-      exact Bool.eq_true_of_true_le hmono
-    -- Subcase 2a: `ts > 0` is impossible because `v` flipped `true → false` at `ts - 1`!
-    have hts_zero : ts = 0 := by
-      by_contra hpos
-      have hlt : ts - 1 < ts := by omega
-      obtain ⟨t', ht'1, ht'2, ht'_true⟩ := hts_min (ts - 1) hlt
-      have ht'_eq : t' = ts - 1 := by
-        by_contra hne
-        have := hts_false t' (by omega) ht'2
-        rw [this] at ht'_true; cases ht'_true
-      subst ht'_eq
-      have hflip_down : boxTraj ext s ω (ts - 1 + 1) v ≠ boxTraj ext s ω (ts - 1) v := by
-        rw [show ts - 1 + 1 = ts by omega, hts_false ts le_rfl hts_le, ht'_true]; decide
-      have hinfo_down := flip_implies_ring ext s ω (by omega : ts - 1 < K) hflip_down
-      -- By `NoCollision`, all 4 neighbors of `v` did not change between `ts - 1` and `ts`!
-      have hnbr_same : ∀ d : Fin 4,
-          readNbr (boxGraph m) ext (boxTraj ext s ω ts) v d =
-          readNbr (boxGraph m) ext (boxTraj ext s ω (ts - 1)) v d := by
-        intro d
-        unfold readNbr
-        cases hgd : (boxGraph m).nbr v d with
-        | none => rfl
-        | some u =>
-          have huv : u ≠ v := by
-            rcases v with ⟨⟨i, hi⟩, ⟨j, hj⟩⟩
-            fin_cases d <;> unfold boxGraph at hgd <;> dsimp only at hgd <;>
-              split_ifs at hgd <;> cases hgd <;> intro heq <;>
-              (have hx := congrArg (fun p : Box m => p.1.val) heq;
-               have hy := congrArg (fun p : Box m => p.2.val) heq;
-               dsimp only at hx hy; omega)
-          rw [show ts = ts - 1 + 1 by omega]
-          exact boxTraj_succ_of_ne ext s ω hnc (by omega : ts - 1 < K) hinfo_down.1 huv
-      -- Now at `ts - 1`, `voteG = false` (from `true`), while at `ts`, `voteG = true` (from `false`),
-      -- with identical 4 neighbors — impossible!
-      have hv_up := hvote_always ts le_rfl hts_le
-      have hv_dn : voteG (boxGraph m) ext (boxTraj ext s ω (ts - 1)) v = false := by
-        rw [hinfo_down.2.1, ht'_true]; rfl
-      unfold voteG at hv_up hv_dn
-      rw [hts_false ts le_rfl hts_le, hnbr_same 0, hnbr_same 1, hnbr_same 2, hnbr_same 3] at hv_up
-      rw [ht'_true] at hv_dn
-      generalize readNbr (boxGraph m) ext (boxTraj ext s ω (ts - 1)) v 0 = a at hv_up hv_dn
-      generalize readNbr (boxGraph m) ext (boxTraj ext s ω (ts - 1)) v 1 = b at hv_up hv_dn
-      generalize readNbr (boxGraph m) ext (boxTraj ext s ω (ts - 1)) v 2 = c at hv_up hv_dn
-      generalize readNbr (boxGraph m) ext (boxTraj ext s ω (ts - 1)) v 3 = e at hv_up hv_dn
-      cases a <;> cases b <;> cases c <;> cases e <;> simp [maj5] at hv_up hv_dn
-    -- Subcase 2b: `ts = 0`, so `v` rang at some `t₀ < t₁` while `voteG = true`, contradicting `hts_false (t₀ + 1)`!
-    obtain ⟨t₀, ht₀_lt, ht₀_ring⟩ := hrang
-    have hstep0 : boxTraj ext s ω (t₀ + 1) v = true := by
-      rw [boxTraj_succ ext s ω (by omega : t₀ < K)]
-      unfold stepClocks
-      simp only [ht₀_ring, ↓reduceIte]
-      exact hvote_always t₀ (by omega) (by omega)
-    have hf0 := hts_false (t₀ + 1) (by omega) (by omega)
-    rw [hstep0] at hf0; cases hf0
+    match d with | 0 => (1,0) | 1 => (-1,0) | 2 => (0,1) | 3 => (0,-1)
+  -- The vote improved even though the center was false, so one neighbor improved.
+  have gain : ∃ d, R t₁ (x+(adj d).1) (y+(adj d).2) = true ∧
+      R ts (x+(adj d).1) (y+(adj d).2) = false := by
+    by_contra hn
+    push Not at hn
+    have nb (t d) : readNbr (boxGraph m) ext (boxTraj ext s ω t) v d =
+        R t (x+(adj d).1) (y+(adj d).2) := by
+      rw [readNbr_boxGraph]
+      fin_cases d <;> simp [R,adj,x,y,sub_eq_add_neg]
+    have le (d) : readNbr (boxGraph m) ext (boxTraj ext s ω t₁) v d ≤
+        readNbr (boxGraph m) ext (boxTraj ext s ω u.val) v d := by
+      have same : R ts (x+(adj d).1) (y+(adj d).2) = R u.val (x+(adj d).1) (y+(adj d).2) :=
+        read_away ext s ω hnc u.isLt hr
+        (x := x+(adj d).1) (y := y+(adj d).2)
+        (by fin_cases d <;> simp [x,y,adj])
+      rw [nb,nb,← same]
+      cases h : R t₁ (x+(adj d).1) (y+(adj d).2)
+      · exact Bool.false_le _
+      · exact (Bool.eq_true_of_not_eq_false (hn d h)).ge
+    have step := hts_false ts le_rfl hts_le
+    unfold ts at step
+    rw [boxTraj_succ ext s ω u.isLt,stepClocks,if_pos hr] at step
+    have vote := (flip_implies_ring ext s ω ht₁
+      (v := v) (by rw [hflip.1,hflip.2]; decide)).2.1
+    rw [hflip.1] at vote
+    have cmp : voteG (boxGraph m) ext (boxTraj ext s ω t₁) v ≤
+        voteG (boxGraph m) ext (boxTraj ext s ω u.val) v :=
+      maj5_mono (hflip.1.trans_le (Bool.false_le _)) (le 0) (le 1) (le 2) (le 3)
+    rw [vote,step] at cmp
+    exact (by decide : ¬ true ≤ false) cmp
+  obtain ⟨d,hd_true,hd⟩ := gain
+  let dx := (adj d).1
+  let dy := (adj d).2
+  change R t₁ (x+dx) (y+dy) = true at hd_true
+  change R ts (x+dx) (y+dy) = false at hd
+  let W := (Finset.Icc ts t₁).filter fun t => R t (x+dx) (y+dy) = false
+  have hw : W.Nonempty := ⟨ts,Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨le_rfl,hts_le⟩,hd⟩⟩
+  let tw := W.max' hw
+  obtain ⟨hmem,htw_false⟩ := Finset.mem_filter.mp (W.max'_mem hw)
+  change R tw (x+dx) (y+dy) = false at htw_false
+  obtain ⟨htw_ge,htw_le⟩ := Finset.mem_Icc.mp hmem
+  change ts ≤ tw at htw_ge
+  have htw_lt : tw < t₁ := lt_of_le_of_ne htw_le (by
+    intro he
+    rw [he,hd_true] at htw_false
+    contradiction)
+  have htw_after (t) (ht : tw+1 ≤ t) (ht' : t ≤ t₁) : R t (x+dx) (y+dy) = true := by
+    apply Bool.eq_true_of_not_eq_false
+    intro h
+    have hmem : t ∈ W := Finset.mem_filter.mpr ⟨Finset.mem_Icc.mpr ⟨by omega,ht'⟩,h⟩
+    exact (not_lt_of_ge (Finset.le_max' W t hmem)) ht
+
+  have center (t) (h : ts ≤ t) (h' : t ≤ t₁) : R t x y = false := by
+    unfold R
+    rw [readBox_in]
+    exact hts_false t h h'
+  have wnext : R (tw+1) (x+dx) (y+dy) = true := htw_after _ le_rfl htw_lt
+  have hw := read_change ext s ω hnc (by omega : tw < K) (x := x+dx) (y := y+dy)
+    (show R (tw+1) (x+dx) (y+dy) ≠ R tw (x+dx) (y+dy) by rw [wnext,htw_false]; decide)
+  have frame : Frame dx dy dy dx := by fin_cases d <;> norm_num [Frame,dx,dy,adj]
+  -- At the first flip both diagonals were true. Until v flips, a true
+  -- perpendicular neighbor still entails a true diagonal on the same side.
+  have locked (a b) (hf : Frame dx dy a b) :
+      ∀ t, tw+1 ≤ t → t ≤ t₁ →
+        SquareLock.During (R t (x+a) (y+b)) (R t (x+dx+a) (y+dy+b)) := by
+    have dxne : dx ≠ 0 ∨ dy ≠ 0 := by unfold Frame at hf; omega
+    have ane : a ≠ 0 ∨ b ≠ 0 := by unfold Frame at hf; omega
+    intro t ht ht'
+    induction t, ht using Nat.le_induction with
+    | base =>
+      have eq := hw.1 (show Frame (-dx) (-dy) a b by unfold Frame at hf ⊢; omega)
+      change R (tw+1) _ _ = maj5 (R tw _ _) (R tw _ _) (R tw _ _) _ _ at eq
+      rw [wnext,htw_false,add_neg_cancel_right,add_neg_cancel_right,center tw htw_ge htw_lt.le] at eq
+      have hz := (SquareLock.first _ _ _ eq.symm).1
+      have he : R (tw+1) (x+dx+a) (y+dy+b) = R tw (x+dx+a) (y+dy+b) :=
+        hw.2 _ _ (by simp only [ne_eq, Prod.mk.injEq]; omega)
+      rw [he,hz]
+      exact .start _
+    | succ t ht ih =>
+      specialize ih (by omega)
+      by_cases u : R (t+1) (x+a) (y+b) = R t (x+a) (y+b)
+      · rw [u]
+        by_cases z : R (t+1) (x+dx+a) (y+dy+b) = R t (x+dx+a) (y+dy+b)
+        · rwa [z]
+        have changeZ := read_change ext s ω hnc (by omega : t < K)
+          (x := x+dx+a) (y := y+dy+b) z
+        have e := changeZ.1 (show Frame (-a) (-b) (-dx) (-dy) by unfold Frame at hf ⊢; omega)
+        change R (t+1) _ _ = maj5 (R t _ _) (R t _ _) (R t _ _) _ _ at e
+        rw [add_neg_cancel_right, add_neg_cancel_right, htw_after t ht (by omega),
+          show x+dx+a+ -dx = x+a by omega, show y+dy+b+ -dy = y+b by omega] at e
+        rw [e]
+        exact .atZ ih _ _
+      · have changeU := read_change ext s ω hnc (by omega : t < K) (x := x+a) (y := y+b) u
+        have e := changeU.1 (show Frame (-a) (-b) dx dy by unfold Frame at hf ⊢; omega)
+        change R (t+1) _ _ = maj5 (R t _ _) (R t _ _) (R t _ _) _ _ at e
+        rw [add_neg_cancel_right, add_neg_cancel_right, center t (by omega) (by omega),
+          add_right_comm x a dx, add_right_comm y b dy] at e
+        have ez : R (t+1) (x+dx+a) (y+dy+b) = R t (x+dx+a) (y+dy+b) :=
+          changeU.2 _ _ (by simp only [ne_eq, Prod.mk.injEq]; omega)
+        rw [e,ez]
+        exact .atU ih _ _
+  have zero : R t₁ x y = false := center _ hts_le le_rfl
+  have one : R (t₁+1) x y = true := by unfold R; rw [readBox_in]; exact hflip.2
+  have hv := read_change ext s ω hnc ht₁ (x := x) (y := y)
+    (show R (t₁+1) x y ≠ R t₁ x y by rw [one,zero]; decide)
+  have e := hv.1 frame
+  change R (t₁+1) _ _ = maj5 (R t₁ _ _) (R t₁ _ _) (R t₁ _ _) (R t₁ _ _) _ at e
+  rw [one,zero,hd_true,sub_eq_add_neg x dy,sub_eq_add_neg y dx] at e
+  have frame' : Frame dx dy (-dy) (-dx) := by unfold Frame at frame ⊢; omega
+  have comp := SquareLock.completion (locked _ _ frame t₁ htw_lt le_rfl)
+    (locked _ _ frame' t₁ htw_lt le_rfl) e.symm
+  intro t ht htK
+  have done (a b) (hf : Frame dx dy a b)
+      (p : R t₁ (x+a) (y+b) = true ∧ R t₁ (x+dx+a) (y+dy+b) = true) :
+      R t x y = true := by
+    refine frame_permanent ext s ω hf one ?_ ?_ ?_ t ht htK
+    all_goals
+      rw [hv.2 _ _ (by simp only [ne_eq, Prod.mk.injEq]; unfold Frame at hf; omega)]
+      first | exact hd_true | exact p.1 | exact p.2
+  rw [← readBox_in ext (boxTraj ext s ω t) v]
+  exact comp.elim (done _ _ frame) (done _ _ frame')
 
 /-- Symmetry corollary: EVERY flip (either direction!) after a site has rung at least once is permanent! -/
 theorem flip_after_first_ring_permanent {m K : ℕ} (ext : Bool) (s : Box m → Bool)
@@ -3881,6 +2607,20 @@ lemma walkVertex_boxGraph_interior {m : ℕ} (u : Fin m × Fin m) (ds : List (Fi
         have : ((w'.2.val - 1 : ℕ) : ℤ) = (w'.2.val : ℤ) - 1 := by omega
         omega
 
+/-- Shared helper: inserting a strictly smaller element `t₀ < S'` into a `d`-element `Finset (Fin K)`
+produces a `(d + 1)`-element set whose `orderEmbOfFin` maps `0 ↦ t₀` and `i.succ ↦ S'.orderEmbOfFin i`. -/
+lemma orderEmbOfFin_insert_lt {K d : ℕ} {S' : Finset (Fin K)} (hS' : S'.card = d)
+    {t₀ : Fin K} (hlt : ∀ x ∈ S', t₀ < x) :
+    ∃ (hS : (insert t₀ S').card = d + 1),
+      (insert t₀ S').orderEmbOfFin hS 0 = t₀ ∧
+      ∀ i : Fin d, (insert t₀ S').orderEmbOfFin hS i.succ = S'.orderEmbOfFin hS' i := by
+  have ht_notmem : t₀ ∉ S' := fun h => lt_irrefl _ (hlt t₀ h)
+  have hS : (insert t₀ S').card = d + 1 := by rw [Finset.card_insert_of_notMem ht_notmem, hS']
+  have hsort := Finset.sort_insert (· ≤ ·) (s := S') (a := t₀)
+    (fun x hx => (hlt x hx).le) ht_notmem
+  refine ⟨hS, ?_, fun i => ?_⟩ <;>
+    simp only [Finset.orderEmbOfFin_apply, hsort] <;> rfl
+
 /-- Disagreement between two graphs agreeing on `Box M` up to tick `t ≤ K₀` at a site `u`
 at distance `≥ D` from the boundary forces `HasChronoPath (boxGraph M) K₀ D ω_rev u`! -/
 lemma disagree_implies_rev_chrono {V : Type} (G : GridGraph V) (extG extB : Bool)
@@ -3980,85 +2720,9 @@ lemma disagree_implies_rev_chrono {V : Type} (G : GridGraph V) (extG extB : Bool
       have hge := hS'_ge j
       show t_rev.val < (S'.orderEmbOfFin hS' j).val
       rw [ht_rev_val]; omega
-    have ht_notmem : t_rev ∉ S' := fun h => lt_irrefl _ (ht_lt_S' t_rev h)
-    let S : Finset (Fin K₀) := insert t_rev S'
-    have hS : S.card = D + 1 := by rw [Finset.card_insert_of_notMem ht_notmem, hS']
+    obtain ⟨hS, hemb0, hemb_succ⟩ := orderEmbOfFin_insert_lt hS' ht_lt_S'
     let dirs : Fin (D + 1) → Fin 4 := Fin.cons d₀ dirs'
-    -- Order embedding of `insert t_rev S'` sends `0 ↦ t_rev` and `i.succ ↦ S'.orderEmbOfFin hS' i`!
-    have hemb0 : S.orderEmbOfFin hS 0 = t_rev := by
-      have hmem : S.orderEmbOfFin hS 0 ∈ S := Finset.orderEmbOfFin_mem S hS 0
-      rcases Finset.mem_insert.mp hmem with h0 | h0
-      · exact h0
-      · exfalso
-        have hlt := ht_lt_S' _ h0
-        have hle : S.orderEmbOfFin hS 0 ≤ t_rev := by
-          have ht_in : t_rev ∈ Set.range (S.orderEmbOfFin hS) := by
-            rw [Finset.range_orderEmbOfFin]; exact Finset.mem_insert_self t_rev S'
-          obtain ⟨j, hj⟩ := ht_in
-          rw [← hj]
-          exact (S.orderEmbOfFin hS).monotone (Fin.zero_le j)
-        exact not_lt_of_ge hle hlt
-    have hemb_succ : ∀ i : Fin D, S.orderEmbOfFin hS i.succ = S'.orderEmbOfFin hS' i := by
-      -- Two strictly monotone maps `f, g : Fin D → Fin K₀` with the same range `S'` are equal.
-      let f : Fin D → Fin K₀ := fun i => S.orderEmbOfFin hS i.succ
-      let g : Fin D → Fin K₀ := fun i => S'.orderEmbOfFin hS' i
-      have hf_mono : StrictMono f := fun a b hab =>
-        (S.orderEmbOfFin hS).strictMono (Fin.succ_lt_succ_iff.mpr hab)
-      have hg_mono : StrictMono g := (S'.orderEmbOfFin hS').strictMono
-      have hrange : ∀ x, (∃ i, f i = x) ↔ (∃ i, g i = x) := by
-        intro x
-        constructor
-        · rintro ⟨i, rfl⟩
-          have hm : f i ∈ S := Finset.orderEmbOfFin_mem S hS i.succ
-          have hm' : f i ∈ S' := by
-            rcases Finset.mem_insert.mp hm with heq | hm'
-            · exfalso
-              have := (S.orderEmbOfFin hS).strictMono (Fin.succ_pos i)
-              dsimp only [f] at heq
-              rw [hemb0, heq] at this; exact lt_irrefl _ this
-            · exact hm'
-          have hmem_rg : f i ∈ Set.range g := by rw [Finset.range_orderEmbOfFin]; exact hm'
-          exact hmem_rg
-        · rintro ⟨i, rfl⟩
-          have hm : g i ∈ S := Finset.mem_insert_of_mem (Finset.orderEmbOfFin_mem S' hS' i)
-          have hmem_rg : g i ∈ Set.range (S.orderEmbOfFin hS) := by
-            rw [Finset.range_orderEmbOfFin]; exact hm
-          obtain ⟨j, hj⟩ := hmem_rg
-          cases j using Fin.cases with
-          | zero =>
-            rw [hemb0] at hj
-            exact absurd (hj ▸ Finset.orderEmbOfFin_mem S' hS' i) ht_notmem
-          | succ k => exact ⟨k, hj⟩
-      have hfg : ∀ n : ℕ, (hn : n < D) → f ⟨n, hn⟩ = g ⟨n, hn⟩ := by
-        intro n
-        induction n using Nat.strong_induction_on with
-        | h n ih =>
-          intro hn
-          rcases lt_trichotomy (f ⟨n, hn⟩) (g ⟨n, hn⟩) with hlt | heq | hgt
-          · exfalso
-            obtain ⟨j, hj⟩ := (hrange (f ⟨n, hn⟩)).mp ⟨⟨n, hn⟩, rfl⟩
-            have hjlt : j.val < n := by
-              by_contra hge
-              have hle : (⟨n, hn⟩ : Fin D) ≤ j := Nat.le_of_not_lt hge
-              have := hg_mono.monotone hle
-              rw [hj] at this; exact not_lt_of_ge this hlt
-            have hprev := ih j.val hjlt j.isLt
-            have hlt2 : f j < f ⟨n, hn⟩ := hf_mono hjlt
-            rw [hprev, hj] at hlt2; exact lt_irrefl _ hlt2
-          · exact heq
-          · exfalso
-            obtain ⟨j, hj⟩ := (hrange (g ⟨n, hn⟩)).mpr ⟨⟨n, hn⟩, rfl⟩
-            have hjlt : j.val < n := by
-              by_contra hge
-              have hle : (⟨n, hn⟩ : Fin D) ≤ j := Nat.le_of_not_lt hge
-              have := hf_mono.monotone hle
-              rw [hj] at this; exact not_lt_of_ge this hgt
-            have hprev := ih j.val hjlt j.isLt
-            have hlt2 : g j < g ⟨n, hn⟩ := hg_mono hjlt
-            rw [← hprev, hj] at hlt2; exact lt_irrefl _ hlt2
-      intro i
-      exact hfg i.val i.isLt
-    refine ⟨S, hS, dirs, ?_, ?_⟩
+    refine ⟨insert t_rev S', hS, dirs, ?_, ?_⟩
     · intro i
       cases i using Fin.cases with
       | zero => rw [hemb0]; omega
@@ -6405,86 +5069,6 @@ lemma prob_chrono_fwd_le {V : Type} [Fintype V] [DecidableEq V]
         = (4 : ℝ) ^ D * p ^ D * ((Nat.choose K D : ℝ) * (Nat.factorial D : ℝ)) := by ring
     _ ≤ (4 : ℝ) ^ D * p ^ D * (K : ℝ) ^ D := mul_le_mul_of_nonneg_left hch (by positivity)
     _ = (4 * (K : ℝ) * p) ^ D := by ring
-
-/-- Shared helper: inserting a strictly smaller element `t₀ < S'` into a `d`-element `Finset (Fin K)`
-produces a `(d + 1)`-element set whose `orderEmbOfFin` maps `0 ↦ t₀` and `i.succ ↦ S'.orderEmbOfFin i`. -/
-lemma orderEmbOfFin_insert_lt {K d : ℕ} {S' : Finset (Fin K)} (hS' : S'.card = d)
-    {t₀ : Fin K} (hlt : ∀ x ∈ S', t₀ < x) :
-    ∃ (hS : (insert t₀ S').card = d + 1),
-      (insert t₀ S').orderEmbOfFin hS 0 = t₀ ∧
-      ∀ i : Fin d, (insert t₀ S').orderEmbOfFin hS i.succ = S'.orderEmbOfFin hS' i := by
-  have ht_notmem : t₀ ∉ S' := fun h => lt_irrefl _ (hlt t₀ h)
-  have hS : (insert t₀ S').card = d + 1 := by rw [Finset.card_insert_of_notMem ht_notmem, hS']
-  let S := insert t₀ S'
-  have hemb0 : S.orderEmbOfFin hS 0 = t₀ := by
-    have hmem : S.orderEmbOfFin hS 0 ∈ S := Finset.orderEmbOfFin_mem S hS 0
-    rcases Finset.mem_insert.mp hmem with h0 | h0
-    · exact h0
-    · exfalso
-      have hlt0 := hlt _ h0
-      have hle : S.orderEmbOfFin hS 0 ≤ t₀ := by
-        have ht_in : t₀ ∈ Set.range (S.orderEmbOfFin hS) := by
-          rw [Finset.range_orderEmbOfFin]; exact Finset.mem_insert_self t₀ S'
-        obtain ⟨j, hj⟩ := ht_in
-        rw [← hj]
-        exact (S.orderEmbOfFin hS).monotone (Fin.zero_le j)
-      exact not_lt_of_ge hle hlt0
-  have hemb_succ : ∀ i : Fin d, S.orderEmbOfFin hS i.succ = S'.orderEmbOfFin hS' i := by
-    let f : Fin d → Fin K := fun i => S.orderEmbOfFin hS i.succ
-    let g : Fin d → Fin K := fun i => S'.orderEmbOfFin hS' i
-    have hf_mono : StrictMono f := fun a b hab =>
-      (S.orderEmbOfFin hS).strictMono (Fin.succ_lt_succ_iff.mpr hab)
-    have hg_mono : StrictMono g := (S'.orderEmbOfFin hS').strictMono
-    have hrange : ∀ x, (∃ i, f i = x) ↔ (∃ i, g i = x) := by
-      intro x
-      constructor
-      · rintro ⟨i, rfl⟩
-        have hm : f i ∈ S := Finset.orderEmbOfFin_mem S hS i.succ
-        have hm' : f i ∈ S' := by
-          rcases Finset.mem_insert.mp hm with heq | hm'
-          · exfalso
-            have := (S.orderEmbOfFin hS).strictMono (Fin.succ_pos i)
-            dsimp only [f] at heq
-            rw [hemb0, heq] at this; exact lt_irrefl _ this
-          · exact hm'
-        have : f i ∈ Set.range g := by rw [Finset.range_orderEmbOfFin]; exact hm'
-        exact this
-      · rintro ⟨i, rfl⟩
-        have hm : g i ∈ S := Finset.mem_insert_of_mem (Finset.orderEmbOfFin_mem S' hS' i)
-        have : g i ∈ Set.range (S.orderEmbOfFin hS) := by rw [Finset.range_orderEmbOfFin]; exact hm
-        obtain ⟨j, hj⟩ := this
-        cases j using Fin.cases with
-        | zero => rw [hemb0] at hj; exact absurd (hj ▸ Finset.orderEmbOfFin_mem S' hS' i) ht_notmem
-        | succ k => exact ⟨k, hj⟩
-    have hfg : ∀ n : ℕ, (hn : n < d) → f ⟨n, hn⟩ = g ⟨n, hn⟩ := by
-      intro n
-      induction n using Nat.strong_induction_on with
-      | h n ih =>
-        intro hn
-        rcases lt_trichotomy (f ⟨n, hn⟩) (g ⟨n, hn⟩) with hlt1 | heq | hgt
-        · exfalso
-          obtain ⟨j, hj⟩ := (hrange (f ⟨n, hn⟩)).mp ⟨⟨n, hn⟩, rfl⟩
-          have hjlt : j.val < n := by
-            by_contra hge
-            have hle : (⟨n, hn⟩ : Fin d) ≤ j := Nat.le_of_not_lt hge
-            have := hg_mono.monotone hle
-            rw [hj] at this; exact not_lt_of_ge this hlt1
-          have hprev := ih j.val hjlt j.isLt
-          have hlt2 : f j < f ⟨n, hn⟩ := hf_mono hjlt
-          rw [hprev, hj] at hlt2; exact lt_irrefl _ hlt2
-        · exact heq
-        · exfalso
-          obtain ⟨j, hj⟩ := (hrange (g ⟨n, hn⟩)).mpr ⟨⟨n, hn⟩, rfl⟩
-          have hjlt : j.val < n := by
-            by_contra hge
-            have hle : (⟨n, hn⟩ : Fin d) ≤ j := Nat.le_of_not_lt hge
-            have := hf_mono.monotone hle
-            rw [hj] at this; exact not_lt_of_ge this hgt
-          have hprev := ih j.val hjlt j.isLt
-          have hlt2 : g j < g ⟨n, hn⟩ := hg_mono hjlt
-          rw [← hprev, hj] at hlt2; exact lt_irrefl _ hlt2
-    intro i; exact hfg i.val i.isLt
-  exact ⟨hS, hemb0, hemb_succ⟩
 
 /-- Disagreement between two initial states `s₁, s₂` agreeing on `U(u, d)` at tick `t ≤ K_T`
 forces a forward chronological path of length `d` from `u` in time-reversed clocks `ω|_{0..K_T}`! -/

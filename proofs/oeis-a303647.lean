@@ -80,14 +80,10 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a303647.main := by
   refine ⟨fun n hn => ?_, ?_, fun n hn => ?_⟩
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     rw [Nat.add_sub_cancel, (U _).1, (U _).2]; exact C m
-  · let f := mk a
-    rw [show (1-X)*(1-3*X-3*X^2-X^3)*f = f-(4•f-((2•f+f*X)*X)*X)*X by simp only [nsmul_eq_mul]; ring,
-      show (X : ℤ⟦X⟧)*(1+X+X^2) = X+X^2+X^3 by ring]
-    ext n
-    -- The first five coefficients are explicit. The others follow from Z.
-    rcases n with _ | _ | _ | _ | _ | m <;>
-      simp only [map_sub, map_add, map_nsmul, coeff_succ_mul_X, coeff_zero_mul_X,
-        f, coeff_mk, coeff_X, coeff_X_pow]
-    all_goals first | (norm_num [U, M, a.eq_1]; done) | (simp; linarith only [Z m])
+  · ring_nf
+    ext (_ | _ | _ | _ | _ | m) <;>
+      simp [← map_ofNat (PowerSeries.C : ℤ →+* _), -eq_intCast,
+        coeff_X_pow_mul', coeff_mul_X_pow', coeff_X]
+    all_goals first | (norm_num [U, M, a.eq_1]; done) | linarith only [Z m]
   · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
     exact Z m

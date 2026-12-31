@@ -29,9 +29,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1905_13114.main := by
     have h2 : t ^ (-2 * k2) < s ^ (-2 * k2) := Real.rpow_lt_rpow_of_neg hs hst (by linarith)
     simp only [hF]
     by_cases hapos : 0 < a
-    · nlinarith [mul_le_mul_of_nonneg_left h2.le hb]
-    · have hbpos : 0 < b := by linarith
-      nlinarith [mul_le_mul_of_nonneg_left h1.le ha]
+    · nlinarith
+    · simp_all
   have hcont : ContinuousOn F (Set.Ioi 0) := by
     intro x hx
     have hx0 : x ≠ 0 := ne_of_gt hx
@@ -55,7 +54,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1905_13114.main := by
   have hF1 : 1 < F s1 := by
     have h := Real.rpow_le_rpow_of_exponent_ge hs1mem.1 hs1le1 (by linarith : -2 * k2 ≤ -2 * k1)
     simp only [hF]
-    nlinarith [mul_le_mul_of_nonneg_left h hb]
+    nlinarith
   have hIcc : ContinuousOn F (Set.Icc s1 s2) :=
     hcont.mono (fun x hx => lt_of_lt_of_le hs1mem.1 hx.1)
   obtain ⟨s, hsI, hFs⟩ := intermediate_value_Icc' hs1s2.le hIcc ⟨hs2F.le, hF1.le⟩
@@ -65,8 +64,8 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_1905_13114.main := by
   rcases lt_trichotomy t s with h | h | h
   · have := hanti t s ht h
     change F s < F t at this
-    linarith [show F t = 1 from hFt]
+    grind
   · exact h
   · have := hanti s t hspos h
     change F t < F s at this
-    linarith [show F t = 1 from hFt]
+    grind

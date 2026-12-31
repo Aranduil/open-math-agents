@@ -5,229 +5,135 @@ namespace OMA.A327565Proof
 
 open OMA.S_oeis_a327565
 
-/-- The pile of the set that gives at the next transfer after `k` transfers. -/
-def orb (n : ℕ) : ℕ → ℕ
-  | 0 => n
-  | k + 1 => 2 * n - orb n k / 2
-
-theorem orb_zero (n : ℕ) : orb n 0 = n := rfl
-
-theorem orb_succ (n k : ℕ) : orb n (k + 1) = 2 * n - orb n k / 2 := rfl
-
-theorem orb_le (n k : ℕ) : orb n k ≤ 2 * n := by
-  cases k with
-  | zero => rw [orb_zero]; omega
-  | succ k => rw [orb_succ]; omega
-
-theorem orb_ge (n k : ℕ) : n ≤ orb n k := by
-  cases k with
-  | zero => exact le_of_eq (orb_zero n).symm
-  | succ k => rw [orb_succ]; have := orb_le n k; omega
-
-theorem orb_lt (n k : ℕ) (hn : 2 ≤ n) : orb n k < 2 * n := by
-  cases k with
-  | zero => rw [orb_zero]; omega
-  | succ k => rw [orb_succ]; have := orb_ge n k; omega
-
-theorem orb_gt (n k : ℕ) (hn : 2 ≤ n) : n < orb n (k + 1) := by
-  rw [orb_succ]; have := orb_lt n k hn; omega
-
-theorem transfer_even (k A B : ℕ) (hk : k % 2 = 0) :
-    transfer k (A, B) = (A - (A + 1) / 2, B + (A + 1) / 2) := by
-  unfold transfer
-  exact if_pos hk
-
-theorem transfer_odd (k A B : ℕ) (hk : k % 2 = 1) :
-    transfer k (A, B) = (A + (B + 1) / 2, B - (B + 1) / 2) := by
-  have hk' : ¬ (k % 2 = 0) := by omega
-  unfold transfer
-  exact if_neg hk'
-
-theorem state_eq (n k : ℕ) :
-    state n k = if k % 2 = 0 then (orb n k, 2 * n - orb n k) else (2 * n - orb n k, orb n k) := by
+private theorem state_sum (n k : ℕ) : (state n k).1 + (state n k).2 = 2 * n := by
   induction k with
-  | zero =>
-    have h0 : (0 : ℕ) % 2 = 0 := rfl
-    show (n, n) = _
-    rw [if_pos h0, orb_zero, Prod.mk.injEq]
-    constructor <;> omega
+  | zero => simp [state]; omega
   | succ k ih =>
-    have hle := orb_le n k
-    show transfer k (state n k) = _
-    rw [ih, orb_succ]
-    rcases Nat.mod_two_eq_zero_or_one k with hk | hk
-    · have hk' : ¬ ((k + 1) % 2 = 0) := by omega
-      rw [if_pos hk, transfer_even k _ _ hk, if_neg hk', Prod.mk.injEq]
-      constructor <;> omega
-    · have hk0 : ¬ (k % 2 = 0) := by omega
-      have hk' : (k + 1) % 2 = 0 := by omega
-      rw [if_neg hk0, transfer_odd k _ _ hk, if_pos hk', Prod.mk.injEq]
-      constructor <;> omega
+    rw [state, transfer]
+    split <;> simp only <;> omega
 
-theorem orb_of_state (n k j : ℕ) (h : state n k = state n j) :
-    (k % 2 = j % 2 ∧ orb n k = orb n j) ∨ orb n k + orb n j = 2 * n := by
-  have hk := orb_le n k
-  have hj := orb_le n j
-  rw [state_eq, state_eq] at h
-  rcases Nat.mod_two_eq_zero_or_one k with h1 | h1 <;>
-    rcases Nat.mod_two_eq_zero_or_one j with h2 | h2
-  · rw [if_pos h1, if_pos h2, Prod.mk.injEq] at h
-    exact Or.inl ⟨by omega, h.1⟩
-  · have h2' : ¬ (j % 2 = 0) := by omega
-    rw [if_pos h1, if_neg h2', Prod.mk.injEq] at h
-    exact Or.inr (by omega)
-  · have h1' : ¬ (k % 2 = 0) := by omega
-    rw [if_neg h1', if_pos h2, Prod.mk.injEq] at h
-    exact Or.inr (by omega)
-  · have h1' : ¬ (k % 2 = 0) := by omega
-    have h2' : ¬ (j % 2 = 0) := by omega
-    rw [if_neg h1', if_neg h2', Prod.mk.injEq] at h
-    exact Or.inl ⟨by omega, h.2⟩
+/-- An integer residual measured from the two-cycle, with a center for each turn parity. -/
+private def residual (n k : ℕ) : ℤ :=
+  (if k % 2 = 0 then 4 * (n : ℤ) - 1 else 2 * (n : ℤ) - 2) - 3 * (state n k).1
 
-/-- One transfer maps the zone `-2L ≤ 3x - 4n ≤ 2L + 1` into the zone `-L ≤ 3x - 4n ≤ L + 1`. -/
-theorem zone_step (n x L : ℕ) (hx : x ≤ 2 * n) (h1 : 4 * n ≤ 3 * x + 2 * L)
-    (h2 : 3 * x ≤ 4 * n + 2 * L + 1) :
-    4 * n ≤ 3 * (2 * n - x / 2) + L ∧ 3 * (2 * n - x / 2) ≤ 4 * n + L + 1 := by
-  constructor <;> omega
-
-/-- In the terminal zone `-1 ≤ 3x - 4n ≤ 2`, two transfers return the same pile. -/
-theorem cyc (n x : ℕ) (hx : x ≤ 2 * n) (h1 : 4 * n ≤ 3 * x + 1) (h2 : 3 * x ≤ 4 * n + 2) :
-    2 * n - (2 * n - x / 2) / 2 = x := by
+private theorem residual_zero (n : ℕ) : residual n 0 = (n : ℤ) - 1 := by
+  simp [residual, state]
   omega
 
-theorem zone_iter (n : ℕ) : ∀ s k : ℕ, 4 * n ≤ 3 * orb n k + 2 ^ s →
-    3 * orb n k ≤ 4 * n + 2 ^ s + 1 →
-    4 * n ≤ 3 * orb n (k + s) + 1 ∧ 3 * orb n (k + s) ≤ 4 * n + 2 := by
-  intro s
-  induction s with
-  | zero =>
-    intro k h1 h2
-    rw [pow_zero] at h1 h2
-    rw [Nat.add_zero]
-    constructor <;> omega
-  | succ s ih =>
-    intro k h1 h2
-    have hp : 2 ^ (s + 1) = 2 * 2 ^ s := by ring
-    rw [hp] at h1 h2
-    have hs : 4 * n ≤ 3 * orb n (k + 1) + 2 ^ s ∧ 3 * orb n (k + 1) ≤ 4 * n + 2 ^ s + 1 := by
-      rw [orb_succ]
-      exact zone_step n (orb n k) (2 ^ s) (orb_le n k) h1 h2
-    have h := ih (k + 1) hs.1 hs.2
-    rw [show k + 1 + s = k + (s + 1) by omega] at h
-    exact h
-
-theorem inC (n s : ℕ) (hn : n ≤ 2 ^ s) :
-    4 * n ≤ 3 * orb n s + 1 ∧ 3 * orb n s ≤ 4 * n + 2 := by
-  have h := zone_iter n s 0 (by rw [orb_zero]; omega) (by rw [orb_zero]; omega)
-  rw [Nat.zero_add] at h
-  exact h
-
-/-- The set whose least element is `a n`. -/
-def repSet (n : ℕ) : Set ℕ := {k : ℕ | 1 ≤ k ∧ ∃ j < k, state n k = state n j}
-
-theorem a_eq (n : ℕ) : a n = sInf (repSet n) := rfl
-
-theorem mem_repSet (n s : ℕ) (hn : n ≤ 2 ^ s) : s + 2 ∈ repSet n := by
-  have hz := inC n s hn
-  have hc : orb n (s + 2) = orb n s := by
-    show 2 * n - orb n (s + 1) / 2 = orb n s
-    rw [orb_succ]
-    exact cyc n (orb n s) (orb_le n s) hz.1 hz.2
-  have hp : (s + 2) % 2 = s % 2 := by omega
-  have hst : state n (s + 2) = state n s := by
-    rw [state_eq, state_eq, hc, hp]
-  show 1 ≤ s + 2 ∧ ∃ j < s + 2, state n (s + 2) = state n j
-  exact ⟨by omega, s, by omega, hst⟩
-
-theorem a_le (n s : ℕ) (hn : n ≤ 2 ^ s) : a n ≤ s + 2 := by
-  rw [a_eq]
-  exact Nat.sInf_le (mem_repSet n s hn)
-
-/-- The exact orbit for `n = 2^t + 1`: after `k ≤ t` transfers, `3x - 4n = -(2^(t-k) + 1)` for even `k` and
-`2^(t-k) + 2` for odd `k`. -/
-theorem orb_exact (t : ℕ) : ∀ k u : ℕ, k + u = t →
-    (k % 2 = 0 → 3 * orb (2 ^ t + 1) k + 2 ^ u + 1 = 4 * (2 ^ t + 1)) ∧
-    (k % 2 = 1 → 3 * orb (2 ^ t + 1) k = 4 * (2 ^ t + 1) + 2 ^ u + 2) := by
-  intro k
-  induction k with
-  | zero =>
-    intro u hu
-    have hut : u = t := by omega
-    subst hut
-    rw [orb_zero]
-    exact ⟨fun _ => by omega, fun h => by omega⟩
-  | succ k ih =>
-    intro u hu
-    have h := ih (u + 1) (by omega)
-    have hp : 2 ^ (u + 1) = 2 * 2 ^ u := by ring
-    rw [hp] at h
-    have hle := orb_le (2 ^ t + 1) k
-    rw [orb_succ]
-    refine ⟨fun hk => ?_, fun hk => ?_⟩
-    · have e := h.2 (by omega)
-      omega
-    · have e := h.1 (by omega)
-      omega
-
-theorem no_rep (t k j : ℕ) (hk1 : 1 ≤ k) (hjk : j < k) (hk : k ≤ t + 2)
-    (hst : state (2 ^ t + 1) k = state (2 ^ t + 1) j) : False := by
-  have hT : 0 < 2 ^ t := pow_pos (by norm_num) t
-  have hN : 2 ≤ 2 ^ t + 1 := by omega
-  rcases orb_of_state _ _ _ hst with ⟨hpar, heq⟩ | hsum
-  · have hj : j + 2 ≤ k := by omega
-    obtain ⟨uj, huj⟩ : ∃ u, j + u = t := ⟨t - j, by omega⟩
-    have Ej := orb_exact t j uj huj
-    have hpj : 0 < 2 ^ uj := pow_pos (by norm_num) uj
-    by_cases hkt : k ≤ t
-    · obtain ⟨uk, huk⟩ : ∃ u, k + u = t := ⟨t - k, by omega⟩
-      have Ek := orb_exact t k uk huk
-      have hpk : 0 < 2 ^ uk := pow_pos (by norm_num) uk
-      have hu : uk + 1 ≤ uj := by omega
-      have hmono : 2 ^ (uk + 1) ≤ 2 ^ uj := Nat.pow_le_pow_right (by norm_num) hu
-      rw [pow_succ] at hmono
-      rcases Nat.mod_two_eq_zero_or_one j with h0 | h0
-      · have e1 := Ej.1 h0
-        have e2 := Ek.1 (by omega)
-        omega
-      · have e1 := Ej.2 h0
-        have e2 := Ek.2 (by omega)
-        omega
-    · have hpow : 2 ^ t + 1 ≤ 2 ^ k := by
-        have h' : 2 ^ (t + 1) ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) (by omega)
-        rw [pow_succ] at h'
-        omega
-      have hkC := inC (2 ^ t + 1) k hpow
-      rcases Nat.mod_two_eq_zero_or_one j with h0 | h0
-      · have e1 := Ej.1 h0
-        omega
-      · have e1 := Ej.2 h0
-        omega
-  · have h1 : 2 ^ t + 1 < orb (2 ^ t + 1) k := by
-      obtain ⟨k', rfl⟩ : ∃ k', k = k' + 1 := ⟨k - 1, by omega⟩
-      exact orb_gt _ k' hN
-    have h2 := orb_ge (2 ^ t + 1) j
+/-- A transfer halves an even residual and sends an odd residual `r` to `(r - 3) / 2`. -/
+private theorem residual_step (n k : ℕ) :
+    residual n (k + 1) = residual n k / 2 - residual n k % 2 := by
+  have hsum := state_sum n k
+  unfold residual
+  rw [state, transfer]
+  by_cases hk : k % 2 = 0
+  · have hn : (k + 1) % 2 ≠ 0 := by omega
+    simp only [if_pos hk, if_neg hn]
+    omega
+  · have hn : (k + 1) % 2 = 0 := by omega
+    simp only [if_neg hk, if_pos hn]
     omega
 
-theorem a_first (t : ℕ) : a (2 ^ t + 1) = t + 3 := by
-  have hT : 0 < 2 ^ t := pow_pos (by norm_num) t
-  have hle1 : 2 ^ t + 1 ≤ 2 ^ (t + 1) := by rw [pow_succ]; omega
-  have hup := a_le (2 ^ t + 1) (t + 1) hle1
-  have hlow : t + 3 ≤ a (2 ^ t + 1) := by
-    by_contra hlt
-    have hmem : a (2 ^ t + 1) ∈ repSet (2 ^ t + 1) := by
-      rw [a_eq]
-      exact Nat.sInf_mem ⟨_, mem_repSet _ _ hle1⟩
-    obtain ⟨hk1, j, hjk, hst⟩ := hmem
-    exact no_rep t _ j hk1 hjk (by omega) hst
-  omega
+private theorem residual_bounds (n k : ℕ) :
+    -2 ≤ residual n k ∧ residual n k ≤ (n : ℤ) - 1 := by
+  induction k with
+  | zero => rw [residual_zero]; omega
+  | succ k ih => rw [residual_step]; omega
+
+private theorem same_parity (n j k : ℕ) (hn : 0 < n) (h : state n k = state n j) :
+    k % 2 = j % 2 := by
+  have hj := residual_bounds n j
+  have hk := residual_bounds n k
+  unfold residual at hj hk
+  rw [h] at hk
+  split at hj <;> split at hk <;> omega
+
+/-- The three nonpositive residuals in the orbit are fixed by two transfers. -/
+private theorem cycle (n k : ℕ) (h : residual n k ≤ 0) : state n (k + 2) = state n k := by
+  have hb := (residual_bounds n k).1
+  have hr : residual n (k + 2) = residual n k := by
+    rw [show k + 2 = (k + 1) + 1 from rfl, residual_step, residual_step]
+    omega
+  unfold residual at hr
+  rw [show (k + 2) % 2 = k % 2 by omega] at hr
+  have ha : (state n (k + 2)).1 = (state n k).1 := by omega
+  have hs := state_sum n k
+  have ht := state_sum n (k + 2)
+  exact Prod.ext ha (by omega)
+
+/-- Below a dyadic threshold, each transfer lowers the threshold by a factor of two.
+At the threshold itself, each transfer is exact halving. -/
+private theorem residual_dyadic (n k s : ℕ) :
+    (residual n k < (2 : ℤ) ^ s → residual n (k + s) ≤ 0) ∧
+    (residual n k = (2 : ℤ) ^ s → residual n (k + s) = 1) := by
+  induction s generalizing k with
+  | zero => simp; omega
+  | succ s ih =>
+    rw [pow_succ, show k + (s + 1) = k + 1 + s by omega]
+    have h := ih (k + 1)
+    rw [residual_step] at h
+    exact ⟨fun hl => h.1 (by omega), fun he => h.2 (by omega)⟩
+
+/-- After a transfer strictly below a positive bound, the orbit stays below it. -/
+private theorem residual_later (n j k : ℕ) (b : ℤ) (hb : 0 < b) (hjk : j < k)
+    (hj : residual n j ≤ b) : residual n k < b := by
+  obtain ⟨s, rfl⟩ : ∃ s, k = j + s + 1 := ⟨k - j - 1, by omega⟩
+  induction s with
+  | zero => rw [Nat.add_zero, residual_step]; omega
+  | succ s ih =>
+    change residual n (j + s + 1 + 1) < b
+    rw [residual_step]
+    omega
+
+private theorem repeat_mem (n s : ℕ) (hn : n ≤ 2 ^ s) :
+    s + 2 ∈ {k : ℕ | 1 ≤ k ∧ ∃ j < k, state n k = state n j} := by
+  have h : residual n 0 < (2 : ℤ) ^ s := by
+    have hn' : (n : ℤ) ≤ (2 : ℤ) ^ s := by exact_mod_cast hn
+    rw [residual_zero]
+    omega
+  have hz := (residual_dyadic n 0 s).1 h
+  exact ⟨by omega, s, by omega, cycle n s (by simpa using hz)⟩
+
+private theorem first_at_power (t : ℕ) : a (2 ^ t + 1) = t + 3 := by
+  let n := 2 ^ t + 1
+  have hn : 0 < n := by dsimp [n]; positivity
+  have hpow : n ≤ 2 ^ (t + 1) := by
+    have ht : 0 < (2 : ℕ) ^ t := by positivity
+    dsimp [n]
+    rw [pow_succ]
+    omega
+  have hrep := repeat_mem n (t + 1) hpow
+  have hup : a n ≤ t + 3 := Nat.sInf_le hrep
+  have hdyadic : residual n 0 = (2 : ℤ) ^ t := by
+    rw [residual_zero]
+    simp [n]
+  have ht : residual n t = 1 := by
+    simpa using (residual_dyadic n 0 t).2 hdyadic
+  apply le_antisymm hup
+  by_contra! hlt
+  have hmem := Nat.sInf_mem ⟨_, hrep⟩
+  change 1 ≤ a n ∧ ∃ j < a n, state n (a n) = state n j at hmem
+  obtain ⟨_, j, hj, heq⟩ := hmem
+  have hpar := same_parity n j (a n) hn heq
+  have hjt : j ≤ t := by omega
+  have hp : 0 < residual n j := by
+    by_contra! h
+    rcases lt_or_eq_of_le hjt with hlt' | rfl
+    · have := residual_later n j t 1 (by decide) hlt' (by omega)
+      omega
+    · omega
+  have hstrict := residual_later n j (a n) (residual n j) hp hj le_rfl
+  unfold residual at hstrict
+  rw [hpar, heq] at hstrict
+  exact (lt_irrefl _) hstrict
 
 end OMA.A327565Proof
 
+open OMA.A327565Proof in
 theorem OMA.solution : type_of% @OMA.S_oeis_a327565.main := by
   intro m hm
   obtain ⟨t, rfl⟩ : ∃ t, m = t + 3 := ⟨m - 3, by omega⟩
-  have ht : t + 3 - 3 = t := by omega
-  rw [ht]
-  refine ⟨OMA.A327565Proof.a_first t, fun n _ hn2 => ?_⟩
-  have := OMA.A327565Proof.a_le n t (by omega)
+  rw [show t + 3 - 3 = t by omega]
+  refine ⟨first_at_power t, fun n _ hn => ?_⟩
+  have h : OMA.S_oeis_a327565.a n ≤ t + 2 := Nat.sInf_le (repeat_mem n t (by omega))
   omega

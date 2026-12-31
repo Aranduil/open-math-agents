@@ -27,9 +27,7 @@ theorem hh_irr_quad (a b c u v w : ℤ) (ha : a ≠ 0) (huvw : u * a + v * b + w
   rw [hm]
   apply irreducible_of_degree_le_three_of_not_isRoot
   · rw [natDegree_quadratic (by exact_mod_cast ha)]; decide
-  · intro x hx
-    apply hroot x
-    simpa [IsRoot] using hx
+  · simp_all
 
 theorem sopfr3 (r : ℕ) (hr : r.Prime) : sopfr (3 * r) = 3 + r := by
   unfold sopfr
@@ -44,14 +42,14 @@ theorem part1 (p : ℕ) (h : Special p) : IsTerm (3 * p) := by
   unfold IsTerm
   rw [sopfr3 _ hp]
   refine ⟨?_, ?_⟩
-  · rwa [show (3 * p) ^ 2 + 2 * (3 + p) = 9 * p ^ 2 + 2 * p + 6 by ring]
+  · grind
   · rwa [show (3 * p) ^ 2 - 2 * (3 + p) = 9 * p ^ 2 - 2 * p - 6 by
       rw [Nat.sub_sub, show (3 * p) ^ 2 = 9 * p ^ 2 by ring, show 2 * (3 + p) = 2 * p + 6 by ring]]
 
 theorem no_rat_root (x : ℚ) : (9 : ℚ) * x ^ 2 + (-2) * x + (-6) ≠ 0 := by
   intro hx
   have hy : ((9 * x - 1 : ℚ) : ℝ) ^ 2 = ((55 : ℕ) : ℝ) := by
-    have : (9 * x - 1) ^ 2 = (55 : ℚ) := by linear_combination 9 * hx
+    have : (9 * x - 1) ^ 2 = (55 : ℚ) := by grind
     exact_mod_cast this
   have hirr : Irrational (Real.sqrt ((55 : ℕ) : ℝ)) :=
     irrational_sqrt_natCast_iff.mpr (by
@@ -78,7 +76,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343454.main := by
     fin_cases i
     · refine ⟨irreducible_X, ?_⟩
       show 0 < (X : ℤ[X]).leadingCoeff
-      rw [leadingCoeff_X]; norm_num
+      simp
     · refine ⟨hh_irr_quad 9 2 6 1 (-4) 0 (by norm_num) (by norm_num) ?_, ?_⟩
       · intro x hx; push_cast at hx; nlinarith [sq_nonneg (9 * x + 1)]
       · show 0 < (C 9 * X ^ 2 + C 2 * X + C 6 : ℤ[X]).leadingCoeff
@@ -105,10 +103,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a343454.main := by
   have h1 := hm 1
   have h2 := hm 2
   simp at h0 h1 h2
-  have hle : 2 * m + 6 ≤ 9 * m ^ 2 := by
-    have := h2.1
-    have h' : ((2 * m + 6 : ℕ) : ℤ) < ((9 * m ^ 2 : ℕ) : ℤ) := by push_cast; linarith
-    exact_mod_cast h'.le
+  have hle : 2 * m + 6 ≤ 9 * m ^ 2 := by linarith
   rw [natAbs_eq _ (9 * m ^ 2 + 2 * m + 6) (by push_cast; ring)] at h1
   rw [natAbs_eq _ (9 * m ^ 2 - 2 * m - 6) (by rw [Nat.sub_sub]; push_cast [hle]; ring)] at h2
   exact ⟨m, ⟨h0.2, h1.2, h2.2⟩, rfl⟩

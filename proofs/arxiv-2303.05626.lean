@@ -1,5 +1,8 @@
 import OMAStatements.S_arxiv_2303_05626
 import Mathlib
+open Finset (add_sum_erase mem_univ sum_eq_zero sum_nonneg univ)
+open Submodule (finrank_mono span span_le)
+open LinearMap
 
 -- Proposition 3.5 of arXiv:2303.05626. Scaled basis vectors c e_s lie in the lattice when c kills
 -- every s, giving full rank; points of degree at most 1 are zero; and if some s0 in S is not an
@@ -15,8 +18,8 @@ open scoped Classical
 variable {A : Type}
 
 theorem rank_le (S : Finset A) (T : Set (S → ℤ)) :
-    finrank ℤ (Submodule.span ℤ T) ≤ S.card := by
-  have h := Submodule.finrank_le (Submodule.span ℤ T)
+    finrank ℤ (span ℤ T) ≤ S.card := by
+  have h := Submodule.finrank_le (span ℤ T)
   simpa using h
 
 variable [AddCommGroup A]
@@ -24,9 +27,9 @@ variable [AddCommGroup A]
 omit [AddCommGroup A] in
 theorem rank_ge (S : Finset A) (T : Set (S → ℤ)) (c : ℤ) (hc : c ≠ 0)
     (h : ∀ s : S, (Pi.single s c : S → ℤ) ∈ T) :
-    S.card ≤ finrank ℤ (Submodule.span ℤ T) := by
+    S.card ≤ finrank ℤ (span ℤ T) := by
   have h1 := finrank_span_eq_card (Pi.linearIndependent_single_of_ne_zero (R := ℤ) (fun (_ : S) => hc))
-  have h2 := Submodule.finrank_mono
+  have h2 := finrank_mono
     (Submodule.span_mono (R := ℤ) (Set.range_subset_iff.mpr h))
   simpa [h1] using h2
 
@@ -35,8 +38,8 @@ theorem sum_single (S : Finset A) (s : S) (c : ℤ) :
   simp [Pi.single_apply, ite_smul]
 
 theorem rank_low (S : Finset A) (c : ℕ) (hc : 0 < c) (h : ∀ s ∈ S, c • s = 0) :
-    finrank ℤ (Submodule.span ℤ (lowDegree S c)) = S.card := by
-  refine le_antisymm (rank_le S _) (rank_ge S _ (c : ℤ) (by exact_mod_cast hc.ne') ?_)
+    finrank ℤ (span ℤ (lowDegree S c)) = S.card := by
+  refine le_antisymm (rank_le S _) (rank_ge S _ (c : ℤ) (mod_cast hc.ne') ?_)
   intro s
   refine ⟨?_, ?_, ?_⟩
   · show ∑ t : S, (Pi.single s (c : ℤ) : S → ℤ) t • (t : A) = 0
@@ -50,9 +53,9 @@ theorem rank_low (S : Finset A) (c : ℕ) (hc : 0 < c) (h : ∀ s ∈ S, c • s
   · simp
 
 theorem rank_lattice [Finite A] (S : Finset A) :
-    finrank ℤ (Submodule.span ℤ (lattice S)) = S.card := by
+    finrank ℤ (span ℤ (lattice S)) = S.card := by
   refine le_antisymm (rank_le S _) (rank_ge S _ (Nat.card A : ℤ)
-    (by exact_mod_cast Nat.card_pos.ne') ?_)
+    (mod_cast Nat.card_pos.ne') ?_)
   intro s
   show ∑ t : S, (Pi.single s (Nat.card A : ℤ) : S → ℤ) t • (t : A) = 0
   rw [sum_single, natCast_zsmul]
@@ -62,17 +65,17 @@ theorem core (S : Finset A) (h0S : (0 : A) ∉ S) (a : S → ℤ) (ha : a ∈ lo
     (hu : 2 • (u : A) ≠ 0) (h1 : 1 ≤ a u) :
     ∃ t : S, (t : A) = -(u : A) ∧ a t = 1 ∧ a u = 1 := by
   obtain ⟨hL, h0, hd⟩ := ha
-  have e1 : a u + ∑ s ∈ Finset.univ.erase u, a s = ∑ s, a s :=
-    Finset.add_sum_erase _ _ (Finset.mem_univ u)
-  have e2 : a u • (u : A) + ∑ s ∈ Finset.univ.erase u, a s • (s : A) = 0 := by
-    rw [Finset.add_sum_erase _ (fun s : S => a s • (s : A)) (Finset.mem_univ u)]
+  have e1 : a u + ∑ s ∈ univ.erase u, a s = ∑ s, a s :=
+    add_sum_erase _ _ (mem_univ u)
+  have e2 : a u • (u : A) + ∑ s ∈ univ.erase u, a s • (s : A) = 0 := by
+    rw [add_sum_erase _ (fun s : S => a s • (s : A)) (mem_univ u)]
     exact hL
-  have hr0 : 0 ≤ ∑ s ∈ Finset.univ.erase u, a s := Finset.sum_nonneg (fun i _ => h0 i)
+  have hr0 : 0 ≤ ∑ s ∈ univ.erase u, a s := sum_nonneg (fun i _ => h0 i)
   push_cast at hd
-  by_cases hr : ∑ s ∈ Finset.univ.erase u, a s = 0
+  by_cases hr : ∑ s ∈ univ.erase u, a s = 0
   · exfalso
-    have hz : ∑ s ∈ Finset.univ.erase u, a s • (s : A) = 0 :=
-      Finset.sum_eq_zero (fun s hs => by
+    have hz : ∑ s ∈ univ.erase u, a s • (s : A) = 0 :=
+      sum_eq_zero (fun s hs => by
         rw [(Finset.sum_eq_zero_iff_of_nonneg (fun i _ => h0 i)).1 hr s hs, zero_smul])
     rw [hz, add_zero] at e2
     have h12 : a u = 1 ∨ a u = 2 := by omega
@@ -81,24 +84,23 @@ theorem core (S : Finset A) (h0S : (0 : A) ∉ S) (a : S → ℤ) (ha : a ∈ lo
       exact h0S (e2 ▸ u.2)
     · apply hu
       rw [two_nsmul]
-      rw [two_zsmul] at e2
-      exact e2
+      rwa [two_zsmul] at e2
   · have hau : a u = 1 := by omega
-    have hr1 : ∑ s ∈ Finset.univ.erase u, a s = 1 := by omega
+    have hr1 : ∑ s ∈ univ.erase u, a s = 1 := by omega
     obtain ⟨t, ht, htne⟩ := Finset.exists_ne_zero_of_sum_ne_zero hr
-    have e3 : a t + ∑ s ∈ (Finset.univ.erase u).erase t, a s = 1 := by
-      rw [Finset.add_sum_erase _ _ ht]
+    have e3 : a t + ∑ s ∈ (univ.erase u).erase t, a s = 1 := by
+      rw [add_sum_erase _ _ ht]
       exact hr1
-    have hr2 : 0 ≤ ∑ s ∈ (Finset.univ.erase u).erase t, a s :=
-      Finset.sum_nonneg (fun i _ => h0 i)
+    have hr2 : 0 ≤ ∑ s ∈ (univ.erase u).erase t, a s :=
+      sum_nonneg (fun i _ => h0 i)
     have hat : a t = 1 := by
       have := h0 t
       omega
-    have hz2 : ∑ s ∈ (Finset.univ.erase u).erase t, a s = 0 := by omega
-    have hz3 : ∑ s ∈ (Finset.univ.erase u).erase t, a s • (s : A) = 0 :=
-      Finset.sum_eq_zero (fun s hs => by
+    have hz2 : ∑ s ∈ (univ.erase u).erase t, a s = 0 := by omega
+    have hz3 : ∑ s ∈ (univ.erase u).erase t, a s • (s : A) = 0 :=
+      sum_eq_zero (fun s hs => by
         rw [(Finset.sum_eq_zero_iff_of_nonneg (fun i _ => h0 i)).1 hz2 s hs, zero_smul])
-    rw [← Finset.add_sum_erase _ (fun s : S => a s • (s : A)) ht, hz3, hau, hat, one_smul,
+    rw [← add_sum_erase _ (fun s : S => a s • (s : A)) ht, hz3, hau, hat, one_smul,
       one_smul, add_zero] at e2
     exact ⟨t, by rw [eq_neg_iff_add_eq_zero, add_comm]; exact e2, hat, hau⟩
 
@@ -108,18 +110,18 @@ theorem low_one (S : Finset A) (h0S : (0 : A) ∉ S) (d : ℕ) (hd1 : d ≤ 1) (
   funext u
   rw [Pi.zero_apply]
   by_contra hne
-  have e1 : a u + ∑ s ∈ Finset.univ.erase u, a s = ∑ s, a s :=
-    Finset.add_sum_erase _ _ (Finset.mem_univ u)
-  have e2 : a u • (u : A) + ∑ s ∈ Finset.univ.erase u, a s • (s : A) = 0 := by
-    rw [Finset.add_sum_erase _ (fun s : S => a s • (s : A)) (Finset.mem_univ u)]
+  have e1 : a u + ∑ s ∈ univ.erase u, a s = ∑ s, a s :=
+    add_sum_erase _ _ (mem_univ u)
+  have e2 : a u • (u : A) + ∑ s ∈ univ.erase u, a s • (s : A) = 0 := by
+    rw [add_sum_erase _ (fun s : S => a s • (s : A)) (mem_univ u)]
     exact hL
-  have hr0 : 0 ≤ ∑ s ∈ Finset.univ.erase u, a s := Finset.sum_nonneg (fun i _ => h0 i)
+  have hr0 : 0 ≤ ∑ s ∈ univ.erase u, a s := sum_nonneg (fun i _ => h0 i)
   have hu0 := h0 u
-  have hd' : ∑ s, a s ≤ 1 := le_trans hd (by exact_mod_cast hd1)
+  have hd' : ∑ s, a s ≤ 1 := le_trans hd (mod_cast hd1)
   have hau : a u = 1 := by omega
-  have hr : ∑ s ∈ Finset.univ.erase u, a s = 0 := by omega
-  have hz : ∑ s ∈ Finset.univ.erase u, a s • (s : A) = 0 :=
-    Finset.sum_eq_zero (fun s hs => by
+  have hr : ∑ s ∈ univ.erase u, a s = 0 := by omega
+  have hz : ∑ s ∈ univ.erase u, a s • (s : A) = 0 :=
+    sum_eq_zero (fun s hs => by
       rw [(Finset.sum_eq_zero_iff_of_nonneg (fun i _ => h0 i)).1 hr s hs, zero_smul])
   rw [hz, add_zero, hau, one_smul] at e2
   exact h0S (e2 ▸ u.2)
@@ -127,17 +129,17 @@ theorem low_one (S : Finset A) (h0S : (0 : A) ∉ S) (d : ℕ) (hd1 : d ≤ 1) (
 omit [AddCommGroup A] in
 theorem rank_lt (S : Finset A) (T : Set (S → ℤ)) (φ : (S → ℤ) →ₗ[ℤ] ℤ)
     (hs : Function.Surjective φ) (hT : ∀ a ∈ T, φ a = 0) :
-    finrank ℤ (Submodule.span ℤ T) < S.card := by
-  have h1 := (LinearMap.ker φ).finrank_quotient_add_finrank
+    finrank ℤ (span ℤ T) < S.card := by
+  have h1 := (ker φ).finrank_quotient_add_finrank
   rw [(φ.quotKerEquivOfSurjective hs).finrank_eq, finrank_self] at h1
-  have h2 : Submodule.span ℤ T ≤ LinearMap.ker φ :=
-    Submodule.span_le.2 (fun a ha => LinearMap.mem_ker.2 (hT a ha))
-  have h3 := Submodule.finrank_mono h2
+  have h2 : span ℤ T ≤ ker φ :=
+    span_le.2 (fun a ha => mem_ker.2 (hT a ha))
+  have h3 := finrank_mono h2
   simp at h1
   omega
 
 theorem not_two (S : Finset A) (h0S : (0 : A) ∉ S) (s0 : A) (hs0 : s0 ∈ S)
-    (h2 : 2 • s0 ≠ 0) : finrank ℤ (Submodule.span ℤ (lowDegree S 2)) < S.card := by
+    (h2 : 2 • s0 ≠ 0) : finrank ℤ (span ℤ (lowDegree S 2)) < S.card := by
   by_cases hneg : -s0 ∈ S
   · have hne : (⟨-s0, hneg⟩ : S) ≠ ⟨s0, hs0⟩ := by
       intro h
@@ -147,7 +149,7 @@ theorem not_two (S : Finset A) (h0S : (0 : A) ∉ S) (s0 : A) (hs0 : s0 ∈ S)
       nth_rewrite 1 [← h']
       exact neg_add_cancel s0
     obtain ⟨φ, hφ⟩ : ∃ φ : (S → ℤ) →ₗ[ℤ] ℤ, ∀ a, φ a = a ⟨s0, hs0⟩ - a ⟨-s0, hneg⟩ :=
-      ⟨LinearMap.proj (⟨s0, hs0⟩ : S) - LinearMap.proj (⟨-s0, hneg⟩ : S), fun a => LinearMap.sub_apply _ _ a⟩
+      ⟨proj (⟨s0, hs0⟩ : S) - proj (⟨-s0, hneg⟩ : S), fun a => LinearMap.sub_apply _ _ a⟩
     refine rank_lt S _ φ (fun z => ⟨Pi.single (⟨s0, hs0⟩ : S) z, by
       rw [hφ, Pi.single_eq_same, Pi.single_eq_of_ne hne, sub_zero]⟩) ?_
     intro a ha
@@ -173,7 +175,7 @@ theorem not_two (S : Finset A) (h0S : (0 : A) ∉ S) (s0 : A) (hs0 : s0 ∈ S)
       · have := h0 ⟨-s0, hneg⟩
         omega
   · obtain ⟨φ, hφ⟩ : ∃ φ : (S → ℤ) →ₗ[ℤ] ℤ, ∀ a, φ a = a ⟨s0, hs0⟩ :=
-      ⟨LinearMap.proj (⟨s0, hs0⟩ : S), fun a => rfl⟩
+      ⟨proj (⟨s0, hs0⟩ : S), fun a => rfl⟩
     refine rank_lt S _ φ (fun z => ⟨Pi.single (⟨s0, hs0⟩ : S) z, by
       rw [hφ, Pi.single_eq_same]⟩) ?_
     intro a ha
@@ -193,13 +195,13 @@ theorem main_proof : ∀ (A : Type) [AddCommGroup A] [Finite A] (S : Finset A),
   intro A _ _ S hne h0S
   have hN : 0 < S.card := Finset.card_pos.2 hne
   have hP : ∀ d, HasFullRankDegreeLE S d ↔
-      finrank ℤ (Submodule.span ℤ (lowDegree S d)) = S.card := fun d => by
+      finrank ℤ (span ℤ (lowDegree S d)) = S.card := fun d => by
     unfold HasFullRankDegreeLE
     rw [rank_lattice]
   have hlow : ∀ d ≤ 1, ¬ HasFullRankDegreeLE S d := by
     intro d hd
     rw [hP]
-    have hb : Submodule.span ℤ (lowDegree S d) = ⊥ :=
+    have hb : span ℤ (lowDegree S d) = ⊥ :=
       Submodule.span_eq_bot.2 (fun a ha => low_one S h0S d hd a ha)
     rw [hb, finrank_bot]
     omega

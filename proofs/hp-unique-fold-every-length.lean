@@ -1,5 +1,7 @@
 import OMAStatements.S_hp_unique_fold_every_length
 
+-- Credit: @Qwert-ly
+
 open OMA.S_hp_unique_fold_every_length
 
 namespace HpFoldProof
@@ -11,21 +13,18 @@ def Goal (n : ℕ) : Prop :=
   ∃ s : Fin n → Monomer, ∃ f : Fin n → Pt,
     IsOptimal s f ∧ ∀ g : Fin n → Pt, IsOptimal s g → SameShape f g
 
-set_option maxHeartbeats 1000000 in
 lemma squares (a b : ℕ) :
     a ^ 2 + b ^ 2 = 1 ↔ (a = 1 ∧ b = 0) ∨ (a = 0 ∧ b = 1) := by
   constructor
-  · simp only [pow_two]
-    intro h
+  · intro h
     have ha := Nat.le_mul_self a
     have hb := Nat.le_mul_self b
-    by_cases e : a = 0 ∧ b = 0
-    · obtain ⟨rfl, rfl⟩ := e
-      simp at h
+    rw [pow_two,pow_two] at h
+    by_cases e : a = 0
+    · subst a; simpa using h
     · omega
-  · rintro (⟨rfl, rfl⟩ | ⟨rfl, rfl⟩) <;> decide
+  · rintro (⟨rfl,rfl⟩ | ⟨rfl,rfl⟩) <;> decide
 
-set_option maxHeartbeats 1000000 in
 lemma unit (p q : Pt) :
     adj p q ↔
       (q.1 = p.1 - 1 ∧ q.2 = p.2) ∨ (q.1 = p.1 + 1 ∧ q.2 = p.2) ∨
@@ -293,7 +292,6 @@ def Full (s : Fin n → Monomer) (v : Fin n → Pt) : Prop :=
     ∃ j : Fin n, v j = q ∧
       (s j = Monomer.H ∨ i.val + 1 = j.val ∨ j.val + 1 = i.val)
 
-set_option maxHeartbeats 1000000 in
 lemma dirsMem (hv : IsFold v) {i : Fin n} {d : Pt} :
     (i, d) ∈ dirs s v ↔
       s i = Monomer.H ∧ adj (0, 0) d ∧
@@ -325,7 +323,6 @@ lemma dirsFull (hu : IsFold u) (c : Full s u) (i : Fin n) (d : Pt)
   rw [unit] at hd ⊢
   omega
 
-set_option maxHeartbeats 1000000 in
 lemma fullTransfer (hu : IsFold u) (hv : IsFold v) (c : Full s u)
     (h : contacts s u ≤ contacts s v) : Full s v := by
   have sub : dirs s v ⊆ dirs s u := by
@@ -431,8 +428,6 @@ lemma hotD : p.hot p.d := by
   rw [p.rows]
   exact p.hotRow p.k (le_refl _)
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 4000 in
 lemma rowInfo (j : ℕ) (h : j < p.k) :
     p.hot (p.a + 4 * j) ∧ p.hot (p.a + 4 * j + 1) ∧
     ¬ p.hot (p.a + 4 * j + 2) ∧ ¬ p.hot (p.a + 4 * j + 3) ∧
@@ -443,8 +438,6 @@ lemma rowInfo (j : ℕ) (h : j < p.k) :
   unfold hot corner
   omega
 
-set_option maxHeartbeats 1000000 in
-set_option maxRecDepth 4000 in
 lemma single {i : ℕ} (hi : p.hot i) (hm : ¬ p.hot (i - 1)) (hp : ¬ p.hot (i + 1)) :
     p.corner i := by
   have c := p.cap
@@ -479,7 +472,6 @@ lemma levelNext (j : ℕ) : p.level (j + 1) = p.level j + 1 := by
 
 end Design
 
-set_option maxHeartbeats 1000000 in
 lemma Design.inBlock (p : Design) {i : ℕ} (hi : p.hot i)
     (lo : p.a ≤ i) (up : i < p.d) :
     ∃ m, m < p.k ∧ (i = p.a + 4 * m ∨ i = p.a + 4 * m + 1) := by
@@ -566,7 +558,6 @@ lemma modelBlock (p : Design) (j : ℕ) (hj : j < p.k) :
   exact ⟨atOffset 0 (by decide), atOffset 1 (by decide),
     atOffset 2 (by decide), atOffset 3 (by decide)⟩
 
-set_option maxHeartbeats 1000000 in
 lemma modelLast (p : Design) :
     Last (model p) p.d p.z (p.col p.k) (p.level p.k) := by
   have h := p.limits
@@ -667,8 +658,6 @@ lemma rowFill {i : ℕ} {x y : ℤ} (b : Block g i x y) :
   · exact Or.inr (Or.inr (Or.inl ⟨e, e.symm ▸ h2⟩))
   · exact Or.inr (Or.inr (Or.inr ⟨e, e.symm ▸ h3⟩))
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
 lemma Clear.next {i : ℕ} {x y : ℤ} (c : Clear g i x y)
     (hi : 0 < i) (hx : 0 ≤ x ∧ x ≤ 1) (b : Block g i x y) :
     Clear g (i + 4) (1 - x) (y + 1) := by
@@ -704,7 +693,6 @@ def lastSites (d z : ℕ) (x y : ℤ) (j : ℕ) (q : Pt) : Prop :=
   (j = z + 1 ∧ q = (2 - 3 * x, y)) ∨
   (z = d + 5 ∧ ((j = d + 2 ∧ q = (x, y + 2)) ∨ (j = d + 3 ∧ q = (1 - x, y + 2))))
 
-set_option maxHeartbeats 1000000 in
 lemma lastFill {d z : ℕ} {x y : ℤ} (b : Last g d z x y) (hz : z = d + 3 ∨ z = d + 5) :
     ∀ j, d ≤ j → j < z + 2 → lastSites d z x y j (g j) := by
   obtain ⟨h0, h1, h2, h3, h4, h5⟩ := b
@@ -729,8 +717,6 @@ lemma lastFill {d z : ℕ} {x y : ℤ} (b : Last g d z x y) (hz : z = d + 3 ∨ 
   · exact Or.inl ⟨hj, hj.symm ▸ (h5 he).1⟩
   · exact Or.inr ⟨hj, hj.symm ▸ (h5 he).2⟩
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 4000 in
 lemma Clear.finish {d z : ℕ} {x y : ℤ} (c : Clear g d x y)
     (hd : 0 < d) (hx : 0 ≤ x ∧ x ≤ 1) (b : Last g d z x y) (hz : z = d + 3 ∨ z = d + 5) :
     Walk (z + 2) g := by
@@ -749,15 +735,11 @@ lemma Clear.finish {d z : ℕ} {x y : ℤ} (c : Clear g d x y)
     rw [unit]
     omega
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8000 in
 lemma clearE : Clear topE 7 1 1 := by
   refine ⟨tableWalk (m := 7) (v := topE) (by decide +kernel), rfl, ?_⟩
   intro j hj
   interval_cases j <;> decide
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8000 in
 lemma clearO : Clear topO 14 0 2 := by
   refine ⟨tableWalk (m := 14) (v := topO) (by decide +kernel), rfl, ?_⟩
   intro j hj
@@ -770,7 +752,6 @@ lemma Clear.copy {i : ℕ} {x y : ℤ} (c : Clear f i x y)
   rw [e j hj]
   exact c.sep j hj
 
-set_option maxHeartbeats 1000000 in
 lemma modelClear (p : Design) (j : ℕ) (hj : j ≤ p.k) :
     Clear (model p) (p.a + 4 * j) (p.col j) (p.level j) := by
   induction j with
@@ -884,7 +865,6 @@ lemma prevLine (p : Design) (j : ℕ) (hj : j ≤ p.k) : Line p (p.level j - 1) 
     rw [show p.level (j + 1) - 1 = p.level j by unfold Design.level; omega]
     exact modelLine p j (by omega)
 
-set_option maxHeartbeats 1000000 in
 lemma headComplete {i : ℕ} (h : p.hot i) (hi : i < p.a) : Complete p i := by
   have lim := p.limits
   have belowHead := modelLine p 0 (Nat.zero_le p.k)
@@ -921,7 +901,6 @@ lemma headComplete {i : ℕ} (h : p.hot i) (hi : i < p.a) : Complete p i := by
       · exact byStep p 8 7 (by omega) (modelOdd e (i := 7) (by decide)) (by decide)
       · exact below.gives (by decide)
 
-set_option maxHeartbeats 1000000 in
 lemma blockComplete (p : Design) (j : ℕ) (hj : j < p.k) :
     Complete p (p.a + 4 * j) ∧ Complete p (p.a + 4 * j + 1) := by
   have lim := p.limits
@@ -944,7 +923,6 @@ lemma blockComplete (p : Design) (j : ℕ) (hj : j < p.k) :
     · exact up.gives (by omega)
     · exact down.gives (by omega)
 
-set_option maxHeartbeats 1000000 in
 lemma lastComplete (p : Design) : Complete p p.d ∧ Complete p p.z := by
   have lim := p.limits
   have w := modelClear p p.k (le_refl _)
@@ -964,7 +942,6 @@ lemma lastComplete (p : Design) : Complete p p.d ∧ Complete p p.z := by
     · exact up.gives (by omega)
     · exact byStep p p.z (p.z - 1) (by omega) h.2.2.1 (by omega)
 
-set_option maxHeartbeats 1000000 in
 lemma modelCovers (p : Design) : Covers (p.z + 2) p.hot (model p) := by
   intro i hi h
   change Complete p i
@@ -1244,7 +1221,6 @@ lemma Packed.extremes (c : Packed p g) {i : ℕ} (hi : p.corner i) :
 def Quadrant (p : Design) (g : Path) : Prop :=
   g p.l = (0, 0) ∧ ∀ j, p.hot j → 0 ≤ (g j).1 ∧ 0 ≤ (g j).2
 
-set_option maxHeartbeats 1000000 in
 lemma Packed.toQuadrant (c : Packed p g) :
     ∃ u : Motion, Quadrant p (u.perm ∘ g) := by
   obtain ⟨hx, hy⟩ := c.extremes (i := p.l) (Or.inl rfl)
@@ -1322,7 +1298,6 @@ lemma placeSecond {a b : Pt} (e : adj (0, -1) a) (u : adj a b)
   simp only [unit, Ne, Prod.ext_iff] at e u ne na ⊢
   omega
 
-set_option maxHeartbeats 1000000 in
 lemma Packed.align (c : Packed p g) : ∃ t : Motion, Aligned p (t.perm ∘ g) := by
   let i : ℕ := if p.a = 7 then 2 else 7
   let j : ℕ := if p.a = 7 then 3 else 6
@@ -1373,7 +1348,6 @@ structure Strip (p : Design) (g : Path) (t : ℤ) : Prop where
   bounds : ∀ {i}, p.hot i → Inside t (g i)
   tips : ∀ {i}, p.corner i → (g i).2 = 0 ∨ (g i).2 = t
 
-set_option maxHeartbeats 1000000 in
 lemma Aligned.strip (a : Aligned p g) : ∃ t : ℤ, Strip p g t := by
   have h := a.pack
   have lim := p.limits
@@ -1495,7 +1469,6 @@ lemma port (s : Strip p g t) (hi : p.hot i) (hj : j < p.z + 2)
   simp only [Inside, unit, Prod.ext_iff] at b out a ⊢
   omega
 
-set_option maxHeartbeats 2000000 in
 lemma nearPP (s : Strip p g t) (hi : p.hot i) (hj : p.hot j)
     (e : j = i + 3) (a : ¬ p.hot (i + 1)) (b : ¬ p.hot (i + 2)) :
     adj (g i) (g j) := by
@@ -1512,7 +1485,6 @@ lemma nearPP (s : Strip p g t) (hi : p.hot i) (hj : p.hot j)
 
 end Strip
 
-set_option maxHeartbeats 1000000 in
 lemma offTop {a q : Pt} (ht : 1 ≤ t) (pa : Port t a q) (h : adj (2, 0) q) :
     q = (2, 1) ∧ a = (1, 1) := by
   simp only [Port, Inside, Prod.ext_iff, unit] at pa h ⊢
@@ -1525,7 +1497,6 @@ lemma topOutside {a b : Pt} (ht : 1 ≤ t)
   simp only [Port, Inside, Ne, Prod.ext_iff] at pa pb na nb ⊢
   omega
 
-set_option maxHeartbeats 1000000 in
 lemma followSide {x y : ℤ} {a q : Pt} (hx : 0 ≤ x ∧ x ≤ 1)
     (hy : 0 < y ∧ y < t) (pa : Port t a q) (h : adj (3 * x - 1, y) q) :
     a.1 = x ∧ (a.2 = y - 1 ∨ a.2 = y + 1) ∧ q = (3 * x - 1, a.2) := by
@@ -1539,7 +1510,6 @@ structure Ready (p : Design) (g : Path) (i : ℕ) (x y : ℤ) : Prop where
   enter : g i = (x, y)
   before : ∀ j, p.hot j → (j < i ↔ (g j).2 < y)
 
-set_option maxHeartbeats 2000000 in
 lemma Strip.evenStart (s : Strip p g t) (e : p.a = 7) :
     Ready p g 7 1 1 := by
   have a := s.start
@@ -1572,14 +1542,7 @@ lemma Strip.evenStart (s : Strip p g t) (e : p.a = 7) :
   refine ⟨?_, h7, ?_⟩
   · intro j hj
     rw [modelEven e hj]
-    interval_cases j
-    · exact h0
-    · exact h1
-    · exact h2
-    · exact h3
-    · exact h4
-    · exact h5
-    · exact h6
+    interval_cases j <;> assumption
   · intro j hj
     constructor
     · intro lt
@@ -1594,14 +1557,8 @@ lemma Strip.evenStart (s : Strip p g t) (e : p.a = 7) :
         rw [h1, h4]
         simp only [Prod.ext_iff]
         omega
-      rcases v with v | v
-      · have := w.inj (p.hotBound hj).2 (by omega : 1 < p.z + 2) v
-        omega
-      · have := w.inj (p.hotBound hj).2 (by omega : 4 < p.z + 2) v
-        omega
+      rcases v with v | v <;> have := w.inj (p.hotBound hj).2 (by omega) v <;> omega
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 4000 in
 lemma bridgeRoute {a b c d h : Pt} (ht : 2 ≤ t)
     (e₁ : adj (-1, 0) a) (e₂ : adj a b) (e₃ : adj b c) (e₄ : adj c d)
     (a₀ : a ≠ (0, 0)) (a₁ : a ≠ (-1, 1)) (b₀ : b ≠ (-1, 0)) (c₁ : c ≠ (-1, 1))
@@ -1610,10 +1567,35 @@ lemma bridgeRoute {a b c d h : Pt} (ht : 2 ≤ t)
   have initialStep : a = (-2, 0) ∨ a = (-1, -1) := by
     simp only [unit, Prod.ext_iff, Ne] at e₁ a₀ a₁ ⊢
     omega
-  simp only [unit, Port, Inside, Prod.ext_iff, Ne] at initialStep e₂ e₃ e₄ b₀ c₁ ph ⊢
+  -- Each step changes the diagonal coordinate by exactly one.
+  let L (p : Pt) := p.1 + p.2
+  have step {p q : Pt} (h : adj p q) :
+      L q = L p + 1 ∨ L q = L p - 1 := by
+    rw [unit] at h
+    unfold L
+    omega
+  have s₁ : L a = -2 := by rcases initialStep with rfl|rfl <;> rfl
+  have bd : L d ≤ 1 ∧ L d ≠ 0 := by
+    have := step e₂; have := step e₃; have := step e₄; omega
+  have endpt : d = (-1,2) ∧ h = (0,2) := by
+    simp only [Port,Inside,Prod.ext_iff,L] at ph bd ⊢
+    omega
+  obtain ⟨rfl,rfl⟩ := endpt
+  have rb : b.2 ≥ 0 := by rw [unit] at e₃ e₄; omega
+  have ab : a = (-2,0) ∧ b = (-2,1) := by
+    have h1 := step e₃
+    have h2 := step e₄
+    have h3 : L b = -1 := by
+      have h4 : L (-1,2) = 1 := by rfl
+      have := step e₂
+      omega
+    simp only [unit,Ne,Prod.ext_iff,L] at initialStep e₂ b₀ h3 ⊢
+    omega
+  obtain ⟨rfl,rfl⟩ := ab
+  refine ⟨rfl,rfl,?_,rfl,rfl⟩
+  simp only [unit,Ne,Prod.ext_iff] at c₁ e₃ e₄ ⊢
   omega
 
-set_option maxHeartbeats 2000000 in
 lemma Strip.lockPocket (s : Strip p g t) (ht : 2 ≤ t) (n : 14 < p.z + 2)
     (cell : Has p g (0, 1)) (h8 : g 8 = (0, 0)) (h9 : g 9 = (-1, 0))
     (h10 : g 10 = (-2, 0)) (h11 : g 11 = (-2, 1))
@@ -1624,10 +1606,8 @@ lemma Strip.lockPocket (s : Strip p g t) (ht : 2 ≤ t) (n : 14 < p.z + 2)
   have ai : adj (g i) (-1, 1) := by rw [ei] <;> decide
   have out : ¬ Inside t (-1, 1) := by unfold Inside; omega
   obtain ⟨j, hj, ej, _, linked⟩ := s.start.pack.lost hi ai (s.outside out)
-  have n8 : j ≠ 8 := by intro h; rw [h, h8] at ej; rw [Prod.ext_iff] at ej; omega
-  have n10 : j ≠ 10 := by intro h; rw [h, h10] at ej; rw [Prod.ext_iff] at ej; omega
-  have n12 : j ≠ 12 := by intro h; rw [h, h12] at ej; rw [Prod.ext_iff] at ej; omega
-  have n14 : j ≠ 14 := by intro h; rw [h, h14] at ej; rw [Prod.ext_iff] at ej; omega
+  have indices : j ≠ 8 ∧ j ≠ 10 ∧ j ≠ 12 ∧ j ≠ 14 := by
+    refine ⟨?_,?_,?_,?_⟩ <;> rintro rfl <;> grind
   have soleNeighbor (k : ℕ) (hk : k < p.z + 2) (e : j + 1 = k ∨ k + 1 = j) : k = i := by
     have q := w.link hj hk e
     rw [ej, unit] at q
@@ -1637,12 +1617,7 @@ lemma Strip.lockPocket (s : Strip p g t) (ht : 2 ≤ t) (n : 14 < p.z + 2)
       omega
     rcases casesK with v | v | v | v
     · exact w.inj hk (p.hotBound hi).2 v
-    · have := w.inj hk (by omega : 9 < p.z + 2) v
-      omega
-    · have := w.inj hk (by omega : 11 < p.z + 2) v
-      omega
-    · have := w.inj hk (by omega : 13 < p.z + 2) v
-      omega
+    all_goals have := w.inj hk (by omega) v; omega
   have rangeI := p.hotBound hi
   have nz : i ≠ p.z := by
     intro eq
@@ -1657,8 +1632,6 @@ lemma Strip.lockPocket (s : Strip p g t) (ht : 2 ≤ t) (n : 14 < p.z + 2)
   have one : i = 1 := by omega
   exact ⟨zero ▸ ej, one ▸ ei⟩
 
-set_option maxHeartbeats 6000000 in
-set_option maxRecDepth 4000 in
 lemma Strip.oddStart (s : Strip p g t) (e : p.a = 14) :
     Ready p g 14 0 2 := by
   have a := s.start
@@ -1727,30 +1700,13 @@ lemma Strip.oddStart (s : Strip p g t) (e : p.a = 14) :
   refine ⟨?_, h14, ?_⟩
   · intro j hj
     rw [modelOdd e hj]
-    interval_cases j
-    · exact h0
-    · exact h1
-    · exact h2
-    · exact h3
-    · exact h4
-    · exact h5
-    · exact h6
-    · exact h7
-    · exact h8
-    · exact h9
-    · exact h10
-    · exact h11
-    · exact h12
-    · exact h13
+    interval_cases j <;> assumption
   · intro j hj
     constructor
     · intro lt
       unfold Design.hot at hj
-      rcases (show j = 1 ∨ j = 2 ∨ j = 5 ∨ j = 8 by omega) with rfl | rfl | rfl | rfl
-      · rw [h1] <;> decide
-      · rw [h2] <;> decide
-      · rw [h5] <;> decide
-      · rw [h8] <;> decide
+      rcases (show j = 1 ∨ j = 2 ∨ j = 5 ∨ j = 8 by omega) with rfl | rfl | rfl | rfl <;>
+        simp [h1,h2,h5,h8]
     · intro lt
       have b := s.bounds hj
       unfold Inside at b
@@ -1758,15 +1714,7 @@ lemma Strip.oddStart (s : Strip p g t) (e : p.a = 14) :
         rw [h1, h2, h5, h8]
         simp only [Prod.ext_iff]
         omega
-      rcases v with v | v | v | v
-      · have := w.inj (p.hotBound hj).2 (by omega : 1 < p.z + 2) v
-        omega
-      · have := w.inj (p.hotBound hj).2 (by omega : 2 < p.z + 2) v
-        omega
-      · have := w.inj (p.hotBound hj).2 (by omega : 5 < p.z + 2) v
-        omega
-      · have := w.inj (p.hotBound hj).2 (by omega : 8 < p.z + 2) v
-        omega
+      rcases v with v | v | v | v <;> have := w.inj (p.hotBound hj).2 (by omega) v <;> omega
 
 lemma Strip.startReady (s : Strip p g t) :
     Ready p g p.a (p.col 0) (p.level 0) := by
@@ -1781,7 +1729,6 @@ lemma Strip.startReady (s : Strip p g t) :
  -- A later H on an interior row must still have two neighbors
  -- in the list of H labels read in chain order.
 
-set_option maxHeartbeats 1000000 in
 lemma Strip.twoLater (s : Strip p g t) (j i : ℕ) (hi : p.hot i)
     (late : p.a + 4 * j + 1 < i) (nt : ¬ p.corner i) :
     ∃ k l, p.a + 4 * j < k ∧ p.a + 4 * j < l ∧ k ≠ l ∧
@@ -1828,7 +1775,6 @@ lemma Ready.soleSite (r : Ready p g i x y) (s : Strip p g t)
   simp only [unit, Inside, Ne, Prod.ext_iff] at a b ne ⊢
   omega
 
-set_option maxHeartbeats 1000000 in
 lemma Strip.across (s : Strip p g t) (m : ℕ) (hm : m < p.k)
     (r : Ready p g (p.a + 4 * m) x y) (hx : 0 ≤ x ∧ x ≤ 1) :
     g (p.a + 4 * m + 1) = (1 - x, y) := by
@@ -1863,7 +1809,6 @@ lemma Strip.across (s : Strip p g t) (m : ℕ) (hm : m < p.k)
   have vl := r.soleSite s row.1 hx cl hl al
   exact (ne (w.inj (p.hotBound ck).2 (p.hotBound cl).2 (vk.trans vl.symm))).elim
 
-set_option maxHeartbeats 1000000 in
 lemma moveAlong (s : Strip p g t) (r : Ready p g i x y)
     (hx : 0 ≤ x ∧ x ≤ 1) (hy : 0 < y ∧ y < t)
     (second : g (i + 1) = (1 - x, y))
@@ -1887,7 +1832,6 @@ lemma moveAlong (s : Strip p g t) (r : Ready p g i x y)
   rw [lin] at e2 e3
   exact ⟨⟨r.enter, second, e2, e3⟩, Prod.ext col ey⟩
 
-set_option maxHeartbeats 1000000 in
 lemma Ready.advance (r : Ready p g i x y) (s : Strip p g t)
     (hi : p.hot i) (hj : p.hot (i + 1)) (h2 : ¬ p.hot (i + 2)) (h3 : ¬ p.hot (i + 3))
     (hx : 0 ≤ x ∧ x ≤ 1) (b : Block g i x y) (u : Block (model p) i x y)
@@ -1929,7 +1873,6 @@ lemma Ready.advance (r : Ready p g i x y) (s : Strip p g t)
       · have := w.inj (p.hotBound hot).2 (p.hotBound hj).2 pos
         omega
 
-set_option maxHeartbeats 1000000 in
 lemma Strip.ready (s : Strip p g t) (j : ℕ) (hj : j ≤ p.k) :
     Ready p g (p.a + 4 * j) (p.col j) (p.level j) := by
   induction j with
@@ -1953,18 +1896,30 @@ end Rows
 
  -- The last turn has either two or four P sites.
 
-set_option maxHeartbeats 1000000 in
 lemma longTurn {x : ℤ} {a b c : Pt} (hx : 0 ≤ x ∧ x ≤ 1)
     (e : adj (x, t + 1) a) (u : adj a b) (v : adj b c)
     (na : a ≠ (x, t)) (nb : b ≠ (x, t + 1)) (blocked : ¬ adj (1 - x, t) a)
     (fin : c = (1 - x, t + 1) ∨ c = (2 - 3 * x, t)) :
     c = (1 - x, t + 1) ∧ a = (x, t + 2) ∧ b = (1 - x, t + 2) := by
-  have hxb : x = 0 ∨ x = 1 := by omega
-  simp only [unit, Ne, Prod.ext_iff] at e u v na nb blocked fin ⊢
-  rcases hxb with rfl | rfl <;>
-  · rcases e with ⟨ha1, ha2⟩ | ⟨ha1, ha2⟩ | ⟨ha1, ha2⟩ | ⟨ha1, ha2⟩ <;> omega
+  have step : a = (x,t+2) ∨ a = (3*x-1,t+1) := by
+    simp only [unit,Ne,Prod.ext_iff] at e na blocked ⊢
+    omega
+  have up : a = (x,t+2) := by
+    apply step.resolve_right
+    rintro rfl
+    simp only [unit,Ne,Prod.ext_iff] at u v nb fin
+    omega
+  subst a
+  have endpt : c = (1-x,t+1) := by
+    apply fin.resolve_right
+    rintro rfl
+    rw [unit] at u v
+    omega
+  subst c
+  refine ⟨rfl,rfl,?_⟩
+  simp only [unit,Ne,Prod.ext_iff] at u v nb ⊢
+  omega
 
-set_option maxHeartbeats 2000000 in
 lemma Strip.turn (s : Strip p g t) {x : ℤ} (hx : 0 ≤ x ∧ x ≤ 1)
     (h0 : g p.d = (x, t)) (h1 : g (p.d + 1) = (x, t + 1))
     (hz : g p.z = (1 - x, t))
@@ -1995,7 +1950,6 @@ lemma Strip.turn (s : Strip p g t) {x : ℤ} (hx : 0 ≤ x ∧ x ≤ 1)
     have result := longTurn hx a u v na nb blocked fin
     exact ⟨result.1, fun _ => result.2⟩
 
-set_option maxHeartbeats 2000000 in
 lemma Strip.finalBlock (s : Strip p g t)
     (r : Ready p g p.d (p.col p.k) (p.level p.k)) :
     Last g p.d p.z (p.col p.k) (p.level p.k) := by
@@ -2044,8 +1998,6 @@ lemma Strip.finalBlock (s : Strip p g t)
   rw [y]
   exact ⟨h0, h1, h2, hz, h4, h5⟩
 
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 4000 in
 lemma Strip.determined (s : Strip p g t) : ∀ j, j < p.z + 2 → g j = model p j := by
   have r := s.ready p.k (le_refl _)
   rw [← p.rows] at r
@@ -2133,31 +2085,23 @@ lemma oneOmission {α : Type} [DecidableEq α] {a b c : Finset α} (x : α)
     (sub : b ⊆ c) (upperBound : a.card ≤ b.card)
     (enough : ∀ r ∈ c, r ≠ x → r ∈ a) :
     ∃ y, (y = x ∨ x ∈ c ∧ y ∈ c) ∧ ∀ r ∈ c, r ≠ y → r ∈ b := by
-  by_cases missing : ∃ y, y ∈ c ∧ y ∉ b
-  · obtain ⟨y, hy, ny⟩ := missing
-    have xmem : x ∈ c := by
-      by_contra out
-      have sub' : c ⊆ a := fun r hr => enough r hr (fun e => out (e ▸ hr))
-      have eq := Finset.eq_of_subset_of_card_le sub ((Finset.card_le_card sub').trans upperBound)
-      exact ny (eq.symm ▸ hy)
-    have up : c ⊆ insert x a := by
-      intro r hr
-      by_cases e : r = x
-      · exact Finset.mem_insert.mpr (Or.inl e)
-      · exact Finset.mem_insert.mpr (Or.inr (enough r hr e))
-    have eq : insert y b = c := by
-      apply Finset.eq_of_subset_of_card_le (Finset.insert_subset hy sub)
-      have h := (Finset.card_le_card up).trans (Finset.card_insert_le x a)
-      rw [Finset.card_insert_of_notMem ny]
-      omega
-    refine ⟨y, Or.inr ⟨xmem, hy⟩, ?_⟩
-    intro r hr ne
-    rw [← eq] at hr
-    exact (Finset.mem_insert.mp hr).resolve_left ne
-  · refine ⟨x, Or.inl rfl, ?_⟩
-    intro r hr _
+  by_cases hb : c ⊆ b
+  · exact ⟨x,Or.inl rfl,fun _ h _ => hb h⟩
+  obtain ⟨y,hy,hn⟩ := Finset.not_subset.mp hb
+  have hx : c.erase x ⊆ a := by
+    intro z hz
+    obtain ⟨ne,hm⟩ := Finset.mem_erase.mp hz
+    exact enough z hm ne
+  have lt := Finset.card_lt_card (show b ⊂ c from ⟨sub,hb⟩)
+  have le := (Finset.card_le_card hx).trans upperBound
+  have hm : x ∈ c := by
     by_contra h
-    exact missing ⟨r, hr, h⟩
+    rw [Finset.erase_eq_of_notMem h] at le
+    omega
+  have he : b = c.erase y := Finset.eq_of_subset_of_card_le
+    (fun z hz => Finset.mem_erase.mpr ⟨by rintro rfl; contradiction,sub hz⟩)
+    (by rw [Finset.card_erase_of_mem hy,← Finset.card_erase_of_mem hm];exact le)
+  exact ⟨y,Or.inr ⟨hm,hy⟩,fun _ hz ne => he.symm ▸ Finset.mem_erase.mpr ⟨ne,hz⟩⟩
 
 lemma faceRight {a b : Pt} (h : adj a b) :
     ∃ u : Motion, u.perm a = (0, 0) ∧ u.perm b = (1, 0) := by
@@ -2273,7 +2217,6 @@ def trial (s : Fin n → Monomer) (m : Fin n × Fin n) (ref : Fin n → Pt)
     (order : List (Fin n)) (hn : 1 < n) : Bool :=
   scan s m ref order [(⟨1, hn⟩, (1, 0)), (⟨0, by omega⟩, (0, 0))]
 
-set_option maxHeartbeats 1000000 in
 lemma trialSound {s : Fin n → Monomer} {m : Fin n × Fin n} {v : Fin n → Pt}
     (hn : 1 < n) (hv : IsFold v)
     (allEdges : ∀ r ∈ potential s, r ≠ m → r ∈ hits s v)
@@ -2343,255 +2286,53 @@ def smallWord (n : ℕ) (hs : List ℕ) : Fin n → Monomer :=
 
 end Short
 
-def walk6 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (1, 2)
-  | 4 => (0, 2)
-  | _ => (0, 1)
+-- Record the short witnesses by their steps east, north, west, south.
+def tracePath (ds : List ℕ) : Path := fun i =>
+  (ds.take i).foldl (fun (p : Pt) d => match d with
+    | 0 => (p.1+1,p.2)
+    | 1 => (p.1,p.2+1)
+    | 2 => (p.1-1,p.2)
+    | _ => (p.1,p.2-1)) (0,0)
 
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma small6 : Goal 6 := by
-  apply finiteCase (smallWord 6 [0, 2, 5]) walk6 (by decide)
-    (0, 0) (fun _ => [2, 5, 3, 4])
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  apply finiteCase (smallWord 6 [0, 2, 5]) (tracePath [0, 1, 1, 2, 3]) (by decide)
+    (0, 0) (fun _ => [2, 5, 3, 4]) <;> decide +kernel
 
-def walk7 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (1, 2)
-  | 4 => (0, 2)
-  | 5 => (0, 1)
-  | _ => (-1, 1)
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma small7 : Goal 7 := by
-  apply finiteCase (smallWord 7 [0, 2, 5]) walk7 (by decide)
-    (0, 0) (fun _ => [5, 2, 3, 4, 6])
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  apply finiteCase (smallWord 7 [0, 2, 5]) (tracePath [0, 1, 1, 2, 3, 2]) (by decide)
+    (0, 0) (fun _ => [5, 2, 3, 4, 6]) <;> decide +kernel
 
-def walk8 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (0, 1)
-  | 4 => (-1, 1)
-  | 5 => (-1, 0)
-  | 6 => (-1, -1)
-  | _ => (0, -1)
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma small8 : Goal 8 := by
-  apply finiteCase (smallWord 8 [0, 1, 3, 5, 7]) walk8 (by decide)
-    (0, 0) (fun _ => [3, 2, 5, 4, 7, 6])
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  apply finiteCase (smallWord 8 [0, 1, 3, 5, 7]) (tracePath [0, 1, 2, 2, 3, 3, 0]) (by decide)
+    (0, 0) (fun _ => [3, 2, 5, 4, 7, 6]) <;> decide +kernel
 
-def walk9 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (0, 1)
-  | 4 => (-1, 1)
-  | 5 => (-2, 1)
-  | 6 => (-2, 0)
-  | 7 => (-1, 0)
-  | _ => (-1, -1)
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma small9 : Goal 9 := by
-  apply finiteCase (smallWord 9 [0, 3, 4, 7]) walk9 (by decide)
-    (0, 0) (fun _ => [7, 3, 4, 2, 5, 6, 8])
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  apply finiteCase (smallWord 9 [0, 3, 4, 7]) (tracePath [0, 1, 2, 2, 2, 3, 0, 3]) (by decide)
+    (0, 0) (fun _ => [7, 3, 4, 2, 5, 6, 8]) <;> decide +kernel
 
-def walk10 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (2, 1)
-  | 4 => (2, 0)
-  | 5 => (2, -1)
-  | 6 => (2, -2)
-  | 7 => (1, -2)
-  | 8 => (1, -1)
-  | _ => (0, -1)
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma small10 : Goal 10 := by
-  apply finiteCase (smallWord 10 [1, 4, 5, 8]) walk10 (by decide)
-    (0, 0) (fun _ => [8, 4, 5, 2, 3, 6, 7, 9])
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  apply finiteCase (smallWord 10 [1, 4, 5, 8]) (tracePath [0, 1, 0, 3, 3, 3, 2, 1, 2]) (by decide)
+    (0, 0) (fun _ => [8, 4, 5, 2, 3, 6, 7, 9]) <;> decide +kernel
 
-def walk11 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (0, 1)
-  | 4 => (0, 2)
-  | 5 => (-1, 2)
-  | 6 => (-1, 1)
-  | 7 => (-2, 1)
-  | 8 => (-2, 0)
-  | 9 => (-1, 0)
-  | _ => (-1, -1)
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma small11 : Goal 11 := by
-  apply finiteCase (smallWord 11 [0, 3, 6, 9]) walk11 (by decide)
-    (0, 0) (fun _ => [3, 2, 6, 9, 4, 5, 7, 8, 10])
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  apply finiteCase (smallWord 11 [0, 3, 6, 9]) (tracePath [0, 1, 2, 1, 2, 3, 2, 3, 0, 3]) (by decide)
+    (0, 0) (fun _ => [3, 2, 6, 9, 4, 5, 7, 8, 10]) <;> decide +kernel
 
-def walk13 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (0, 1)
-  | 4 => (0, 2)
-  | 5 => (-1, 2)
-  | 6 => (-1, 1)
-  | 7 => (-2, 1)
-  | 8 => (-3, 1)
-  | 9 => (-3, 0)
-  | 10 => (-2, 0)
-  | 11 => (-1, 0)
-  | _ => (-1, -1)
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma small13 : Goal 13 := by
-  apply finiteCase (smallWord 13 [0, 3, 6, 11]) walk13 (by decide)
-    (0, 0) (fun _ => [3, 2, 6, 11, 4, 5, 7, 8, 9, 10, 12])
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
+  apply finiteCase (smallWord 13 [0, 3, 6, 11]) (tracePath [0, 1, 2, 1, 2, 3, 2, 2, 3, 0, 0, 3]) (by decide)
+    (0, 0) (fun _ => [3, 2, 6, 11, 4, 5, 7, 8, 9, 10, 12]) <;> decide +kernel
 
-def walk15 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (0, 1)
-  | 4 => (0, 2)
-  | 5 => (0, 3)
-  | 6 => (-1, 3)
-  | 7 => (-1, 2)
-  | 8 => (-1, 1)
-  | 9 => (-2, 1)
-  | 10 => (-3, 1)
-  | 11 => (-3, 0)
-  | 12 => (-2, 0)
-  | 13 => (-1, 0)
-  | _ => (-1, -1)
-
-set_option maxHeartbeats 4000000 in
-set_option maxRecDepth 8000 in
 lemma small15 : Goal 15 := by
-  apply finiteCase (smallWord 15 [0, 3, 8, 13]) walk15 (by decide)
-    (0, 0) (fun _ => [3, 2, 8, 13, 4, 5, 6, 7, 9, 10, 11, 12, 14])
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-  · decide +kernel
-
-def walk17 : Path
-  | 0 => (0, 0)
-  | 1 => (1, 0)
-  | 2 => (1, 1)
-  | 3 => (1, 2)
-  | 4 => (2, 2)
-  | 5 => (2, 1)
-  | 6 => (2, 0)
-  | 7 => (3, 0)
-  | 8 => (3, -1)
-  | 9 => (2, -1)
-  | 10 => (1, -1)
-  | 11 => (1, -2)
-  | 12 => (1, -3)
-  | 13 => (0, -3)
-  | 14 => (0, -2)
-  | 15 => (0, -1)
-  | _ => (-1, -1)
+  apply finiteCase (smallWord 15 [0, 3, 8, 13]) (tracePath [0, 1, 2, 1, 1, 2, 3, 3, 2, 2, 3, 0, 0, 3]) (by decide)
+    (0, 0) (fun _ => [3, 2, 8, 13, 4, 5, 6, 7, 9, 10, 11, 12, 14]) <;> decide +kernel
 
 def word17 : Fin 17 → Monomer := smallWord 17 [0, 1, 6, 10, 15]
 
 def plan17 (m : Fin 17 × Fin 17) : List (Fin 17) :=
   if m.1.val = 0 then [6, 10, 15, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 16]
   else [15, 6, 10, 2, 3, 4, 5, 7, 8, 9, 11, 12, 13, 14, 16]
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-lemma test170 :
-    trial word17 (0, 15) (restrictTo 17 walk17) (plan17 (0, 15)) (by decide) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-lemma test171 :
-    trial word17 (1, 6) (restrictTo 17 walk17) (plan17 (1, 6)) (by decide) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-lemma test172 :
-    trial word17 (1, 10) (restrictTo 17 walk17) (plan17 (1, 10)) (by decide) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-lemma test173 :
-    trial word17 (6, 15) (restrictTo 17 walk17) (plan17 (6, 15)) (by decide) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 8000000 in
-set_option maxRecDepth 16000 in
-lemma test174 :
-    trial word17 (10, 15) (restrictTo 17 walk17) (plan17 (10, 15)) (by decide) = true := by
-  decide +kernel
-
-set_option maxHeartbeats 2000000 in
-set_option maxRecDepth 8000 in
 lemma small17 : Goal 17 := by
-  apply finiteCase word17 walk17 (by decide) (6, 15) plan17
-  · decide +kernel
-  · decide +kernel
-  · exact test173
-  · intro _ i j h
-    have classification : ∀ u v : Fin 17, Candidate word17 u v →
-        (u, v) = (0, 15) ∨ (u, v) = (1, 6) ∨ (u, v) = (1, 10) ∨
-        (u, v) = (6, 15) ∨ (u, v) = (10, 15) := by decide +kernel
-    rcases classification i j h with e | e | e | e | e
-    · rw [e] <;> exact test170
-    · rw [e] <;> exact test171
-    · rw [e] <;> exact test172
-    · rw [e] <;> exact test173
-    · rw [e] <;> exact test174
-
-set_option maxHeartbeats 1000000 in
+  apply finiteCase word17 (tracePath [0, 1, 1, 0, 3, 3, 0, 3, 2, 2, 3, 3, 2, 1, 1, 2]) (by decide) (6, 15) plan17 <;> decide +kernel
 lemma allLengths (n : ℕ) (hn : 6 ≤ n) : Goal n := by
   by_cases ev : n % 2 = 0
   · by_cases big : 12 ≤ n

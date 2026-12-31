@@ -23,6 +23,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a267234.main := by
       exact sum_nbij' (fun f k => Fin.ofNat _ (f k)) (fun f k => f k) (by simp) (by simp [Fin.is_le]) (by simp +contextual [Nat.mod_eq_of_lt]) (by simp) (by simp +contextual [Nat.mod_eq_of_lt, Bool.toNat, Bool.cond_eq_ite])]
     simp [R, P, show W 1 n = n+1 by simp [W, ok]]
     ring
-  rw [show ((1-X)^6 : ℚ⟦X⟧) = 1 - 6*X + 15*X^2 - 20*X^3 + 15*X^4 - 6*X^5 + X^6 by ring]
+  ring_nf
   ext (_|_|_|_|_|_|m) <;>
-    simp [hp,pow_succ,mul_add,mul_sub,← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat C] <;> ring
+    simp [hp,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> ring

@@ -1,0 +1,367 @@
+import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2_H2_R1_H1_R1_H2_R1_H1_R1_H2_R1
+
+open E19OutsideBoundedCoverage E19OutsideBoundedTree
+open E19OutsideHybridTree (from_hybrid_multiple_tree)
+
+private def packedPaletteRows : Nat → Nat → List (Nat × Nat)
+  | 0, _ => []
+  | n+1, bits => (bits &&& 8191, (bits >>> 13) &&& 15) :: packedPaletteRows n (bits >>> 17)
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private def tree1312 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    branch [
+    branch [
+    color 0x8b652189a4270c5634a6596984872617a6a9b302113034250,
+    color 0x978a469c46280839786a6cb8704195616bb71322143034180,
+    color 0x83697c6548062a1bac68a4c87243659ba2ca3101241043280,
+    color 0x869a3b51c9074814698a53a712853794389726012b6043210,
+    color 0x5b8a26478c370ab6458a6c6981874529c5c24101223034160,
+    color 0x2567801383a428463746a5978a6a627a37691502115053280,
+    color 0x2733701b952bc54667b9a85976bc325893591602151063270,
+    color 0x0974125754860a2534a7588a567a867784681391223034150,
+    color 0x7632589a58670a681a7962a96482753975b23101231034860,
+    color 0x473a99b465b60872628b26457187456b56583101273034120,
+    color 0x0563a2471b160725b86a5365a8b35abab99b4371242034160,
+    color 0x0694123785590756751c12584a869728c99b3641223043610,
+    color 0x7463205684078c981879549c743896a423b42131261036270,
+    color 0x837b2307590654a7164875ab5749b86648542101231863270,
+    color 0x53a6107764496a952485014930659ac9c4bc1272132037610,
+    color 0x785123661cab0495495b38b5993b51cbc9562401234043120,
+    color 0x21774354cba9a3a49571895a453cab73c765010b921012340,
+    color 0x3969b24a5b07a41487654a3797a39b66b9872101231063240,
+    color 0x2576a4569a03a2b32756c54674871657699c1301243034120,
+    color 0x958432c74b02a9a4b89c7b35a097b548b9651131258043120,
+    color 0x843b6ba916092a7523842c78aa6719b685c93401214043620,
+    color 0x45a8076923249619574618764253287655891303821017340,
+    color 0x8519347b7a680a652965739a78551a77a9534101343024160,
+    color 0x4528537a6906871a3645787a98792a6946691202315015230,
+    color 0x294371686a078a78375638692ba546268a5a1404321021430,
+    color 0x298a90456c0b6ab94cab92b8c63b91c3657c1281412028640,
+    color 0xab520382766974361b454659ab74a26c46741502173053210,
+    color 0x059723455608ba4a1b726a7b43452877baa41206331271560,
+    color 0x5c615379b8045784715678b61163c72a78c62401234043250,
+    color 0x8947aa46370563069782783261468a7978652131249034120,
+    color 0x35086827649a181a46855692a2873569517a4303121052340],
+    reject 23,
+    reject 3,
+    reject 3,
+    color 0x1274b0684578b93a9531632589982b576817456304621012430,
+    branch [
+    color 0x05141734b26508b6a83268b5aa8b67176b972a53142024130,
+    reject 23,
+    color 0x4a59697ba53860284675839a5653276419571203134024180,
+    reject 23,
+    color 0xb893026c81085627ba6c7ca9494ab78ab3a617312920731c0,
+    color 0x087925449c350ab38a95785aba75c314ba561241273034120,
+    reject 23,
+    reject 23,
+    color 0x95683b6a94170a23ac6974928a95c63c59bc1201243043120,
+    reject 23,
+    color 0x9a563a72c2780b876ac4348c643b6ac864561102137043120,
+    color 0x14367c9b85820a2683a9827165a9c7c8b4ba3502114043520,
+    reject 23,
+    reject 23,
+    color 0x653245496a8b386a29a24859a186518673850102143034120,
+    color 0x94a2487c91050bc489673aba9b1c71bc96863231274034120,
+    color 0x97314522670a34785157b98856b9361983b84b02121034670,
+    color 0x07b786b38605a68579624b5935a214156b251342128034170,
+    color 0x95a1696743270876439253478475b6cb84bc2103152025130,
+    color 0x758194ba52370a54a26b64958b8514ba79923602132034160,
+    reject 23,
+    reject 23,
+    color 0x9c7a7889c35906189567ba61743672cac8562102135034210,
+    reject 23,
+    color 0x68a84245730b5ab68c2356c34a1529735a721601248034160,
+    color 0x4b85476379067ac56b2c6a5a7648cb6c21c21501243034150,
+    color 0x76899743260509825149578a36b7868bc92b1342172034610,
+    color 0x41896a737a05a97386735a907692a89a45952143128024130],
+    branch [
+    color 0x4c683bb79209b8379862a8bc7784156178592101342024130,
+    reject 23,
+    color 0x45968a1bc9306a9b425c23c673c56c1498ab1202134034120,
+    reject 23,
+    color 0x5648925ac6076a2875634836737415875aba1301242034160,
+    color 0x752843915609676a78533a8676578b4786a82101324024130,
+    reject 23,
+    reject 23,
+    color 0x247ba96b7308326924579a687376a76548c81101234034120,
+    reject 23,
+    color 0x7a62086254584a047a93359469368059725a1312167037240,
+    color 0x143cab562609452679ac728955c9bab7c4b93702134043120,
+    reject 23,
+    reject 23,
+    color 0xa483561456278746932367853276876583b70101224034510,
+    color 0x9b472947a605576c93c695a3c451ba13c5182301247034290,
+    color 0x937a4956028b1a8b39c692b7cb18ab387a824101223034790,
+    color 0x735496c806c748657252673175863ba485a82101234034120,
+    color 0x15c347b6108874476c156b4955627438a77c2201338056210,
+    color 0x7ab543851106c7349762a3c877c5841768c82201354024130,
+    reject 23,
+    reject 23,
+    color 0x75a58267910326ba48692689793615a9788a4301254034120,
+    reject 23,
+    color 0xa7c93b3a90468367546cb18287415b89a77b1202613083260,
+    color 0x6ab2589509b6a34b62725b838961548b67861301254034120,
+    color 0x45ac56170625168ac78175623ac18b482a973801234043260,
+    color 0x8359b611069a7a49cba378b9867ac21c78c84701364024130],
+    reject 3,
+    reject 3,
+    color 0x4521b6aa8b07496583614ab7b4588742619821a3021730732b0,
+    reject 23,
+    color 0x0864917658b2370b5a592676534998759145872342132034160,
+    reject 23,
+    color 0x9b5817494a73a0623a925872738b3a5b7886a561012b4034120,
+    color 0x875a194b4a9380b2623ab986742ba86939b6a56101243034120,
+    reject 23,
+    reject 23,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    color 0x2756b348479a413148567a72649652783a17556009321012340,
+    color 0x9858647a762350b5a18797248943926816958ba302121034670,
+    color 0x54a9678a4b1092a23a75886b2778516313548b8301264034120,
+    reject 3,
+    reject 3,
+    color 0x5a693b724b8740a15456718987567ba85338bb6104321012340,
+    color 0x3a8b927764245051aa8526b475613ab66578ab8104312017340,
+    reject 23,
+    reject 23,
+    color 0x47b40387592b7aa2335981b8a279984b5765459101321028430,
+    reject 23,
+    color 0xb83b09853a627a5273854a697b7a1b868a3b997102162063150,
+    color 0x89566284579097323718674693354678a3756b8101242034510,
+    reject 3,
+    reject 3,
+    color 0x6784a4982390b563972687289a946a81a831756102143034120,
+    color 0x39074786a15943716597b945268b62356513b56208421012340],
+    shareMany (0x9a756048437103a8a724ba56ba1543b9570285796513812012340, (packedPaletteRows 20 0x9e004e802710138109c0455010a804928059101440ae090f03026083b0211600ca8065201244091216842)) [(0x0477216824b9830893a5482ba967bb9576053b976512164034120, (packedPaletteRows 21 0x7410aa04250086600f220a8845c41062053050a8242c108e060701476081b00ad5014910a4485214210910842))] [exclude, exclude, exclude, exclude, reject 69, color 0x967183bb6942708a035926754979135a21378aba42142043160, exclude, reject 65, exclude, exclude, exclude, exclude, exclude, exclude, reject 0, exclude, exclude, color 0x0147a368a258405bb37485a4587165708759b6b212313017240, exclude, exclude, color 0x096751344b82a0a63ab76454ba9776506738bb9212113053240, color 0x8493b5785792a0b40a3b7a3b940764581a54774212392018530, reject 70, exclude, exclude, color 0x07429abab53270617a4954156b8692509537a5613216a034210, reject 66, exclude, color 0x53a2105a37b6467608145687b126387b9487287012534143250, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    reject 23,
+    reject 65,
+    shareMany (0x81b590a472a9b6a3747925a8b48953a79b0263b86515412012340, (packedPaletteRows 15 0x46800320118801a04150082280710438424c1092060ec1066011a88292114902)) [(0x054127a9b873502ba83b2975497ba9a4570a73596511243034120, (packedPaletteRows 20 0x8a082d0226808328088885c21220a110309812440519820cc08660132c019500ca206488324219204c890))] [reject 3, reject 3, reject 27, exclude, exclude, exclude, exclude, reject 65, reject 65, reject 65, reject 0, reject 0, reject 0, reject 0, reject 24, exclude, reject 4, reject 4, reject 4, reject 65, reject 28, exclude, reject 65, color 0x63450869a4175942ab6378b629a9416853ba6b1201213038520, color 0x4b755891b7072b8036459235b609283aa98479a311224034150, exclude, color 0x0187273a8609a249735a8a46852a9860365a765514213013240, reject 65, reject 65, reject 65, reject 65, exclude, exclude, exclude, reject 65, reject 65, reject 65, exclude, reject 65],
+    reject 23,
+    reject 23,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 65,
+    shareSome 0x967746aba93250820a856951498089147a3a43791b32112034760 (packedPaletteRows 12 0x5c042d0212600f28048882c420a12170843824541095808ac02) [exclude, exclude, reject 23, reject 23, reject 0, reject 0, reject 0, exclude, reject 0, exclude, reject 0, exclude, exclude, reject 0, reject 0, exclude, exclude, reject 0, color 0x0a724b48530831859675b678624875b0b53677a161243034210, exclude, exclude, color 0x75418639a023a8967084a63458a0674593a4b5b213152026180, color 0x385246654017974a703568947b0b784997b34ab125213013250, exclude, reject 23, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareSome 0x25467a985a1096707961583164840789623a9327b831245034210 (packedPaletteRows 9 0xb40269403c42121095042b6085b022d8096c02) [exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, exclude, reject 0, reject 0, reject 0, exclude, reject 0, reject 0, reject 0, exclude, reject 0, reject 0, reject 0, exclude, color 0x0a963b81068bb24856a93b284183a590856a77a541236043120, exclude, color 0x06984567110756524986348967179580295a8ab331272034160, reject 23, reject 23, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    reject 3,
+    reject 3,
+    reject 65,
+    reject 65,
+    reject 23,
+    reject 23,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    color 0x43657018930a9637a5483679927a3a65972106542812124045130,
+    color 0x359a290a367146862129870548759638574641785704231813620,
+    reject 23,
+    reject 23,
+    reject 65,
+    reject 65,
+    reject 3,
+    reject 3,
+    color 0x98137a6547a08a6014a7853976570593246546896522138043210,
+    reject 65]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify1312 : Classical.choose (branch_form_goal 0 3 [524, 530, 1216, 1312]) :=
+  from_hybrid_multiple_tree 0 3 [524, 530, 1216, 1312] tree1312 (by decide +kernel)
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private def tree2116 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    shareMany (0x51328028a458757a64bba6956759a3b762894716a610231031250, (packedPaletteRows 16 0x9c014d00822209084b828441222084f03038121b080d8108c0285105a48252104902)) [(0xa7395604836073b284115986569a226587048a768974121025430, (packedPaletteRows 19 0x56802b04174207a0415010e501324099105c482e0617024b68013080d8116c02b5800a482d2116902)), (0xa1285943a6b34b56832065744b7622473a873918b710521081350, (packedPaletteRows 18 0x2b8011a009c8056022b005330069404c5026240111098844c410a1090c20b6044b00994408902))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 24, exclude, exclude, color 0x96356854a8437741a6073893782929a48554682110221095630, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x234159b847b896a87640a8254b7b65aba78566255610172032140, (packedPaletteRows 20 0x3e00162026a0074203a081d020e808740249400c8826240111098844c411e091104296104b04118106a20)) [(0x23b1a98473b48bb956a04a695268459a9361b8625610132023140, (packedPaletteRows 14 0xb800f8803a044cc01e500111078483c211a090ac2076083b0215500ea20))] [exclude, exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 24, color 0x8631432a2a979a79589764b9b84a74b81a456b6012126074130, exclude, exclude, exclude, exclude, exclude, exclude, color 0x8125958467a9376a7a62594a48973a685029865071312012340, exclude, color 0xa26b076879a928a36438b91b3942749a6045619318121024a30, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x51a670697988522b8a7b295a764563ba1989823ba6103120b1350, (packedPaletteRows 15 0x2e201704094086940445002220f08448244c108e0488c2046082300915006a20)) [(0x092ab7641a72583476968a5b02456b1065785b375613412021340, (packedPaletteRows 17 0x13c003a104d042681134048a0154c02a4807220b8821410ae048ec20860813009d5016a20)), (0x12347059b589547846aa49768386a681a9539a865620123032140, (packedPaletteRows 20 0x1d005e200704158101c013d080a8089280088834412e121708498241c109e0496c20b60853009d5016a20))] [exclude, exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 24, color 0x732940686a735187636b74a4565a93b8839a7a5210152024310, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x7859237b4370862946a136786195ab68572a82495604153023410, (packedPaletteRows 16 0x7c043e00a28117404aa014cc0125007102b8420c0c2e049701456105b022d8054a80)) [(0x035b86a44358691297b986a5a978b2657807a4355614123023410, (packedPaletteRows 17 0x17a007c011d040a8097280191034481a210d10298483c10a60284c2056045b00a1500ea20))] [exclude, exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 24, color 0x497a37588a74b2541aa5b18237b3048739b4a56012125023410, exclude, exclude, exclude, color 0x3692148a8974b473a9074ab94ba3a2898a27956120137032140, exclude, exclude, color 0x928805a7ab551397b0548357464918ba14a97ab023132432150, exclude, color 0x4568149394692758028746a8548976b5713b5a5230163023140, exclude, exclude, exclude, exclude, exclude, exclude, color 0x27988a36a40749253675a73826437968a596856101215013420, color 0x935a71b308a28a43398b7872537894b0a418965412721021430, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x53a1797883a26b495025a6787b458a83974b82496410132023150, (packedPaletteRows 11 0x2e200e811740299802488022213108a812330219804ea80)) [(0x24a1997885a56b785073564a365a2a23768b864a6410124023150, (packedPaletteRows 14 0xf01178029a8025082e804f22098a0044426211310498811b042d8106a80)), (0x5461b9b583726879409876453a567a73462b72496410139023150, (packedPaletteRows 16 0x5c401d022a8091280292004442a209108428245c10aa049501486085302098056a80))] [exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 24, color 0x24a195368678792a79438a378938097a7859464015124023510, exclude, color 0x482176945659834836079a857693547879a24b6210152032410, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, color 0x79185894a50742ba60789a24799ab842837ab64315143023510, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x4328076aa392b869bb9438a79ab477a1b261b7965610123023140, (packedPaletteRows 9 0x98803a0104441e108504856802b0409810ac02)) [(0x36940b37a782b9824b87634594b57781592125a65610193023140, (packedPaletteRows 18 0x2b10078026a1035021a808928029204448022215090a84214122e060f024b80a530411810ac02)), (0x73a8148668447bab90543a972975a92a756b39785610123023140, (packedPaletteRows 9 0x5808bc01044406208310298421412158214c02))] [exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 24, color 0x365a013898b94ba64b9a8498ab89b3151725656220136023140, exclude, exclude, exclude, exclude, color 0x281b65aa95483964072849549a5391b638ab565130b12021340, exclude, exclude, color 0x647535685479b87492ba61a67b284670b8a96ab021213014850, exclude, exclude, color 0x73a3968b4a52680984a25a24b682a3169156b56140135023140, exclude, exclude, exclude, color 0x43610953740745765896a8a6b57a364096ba2a8219132023410, exclude, color 0x3b70a6a50b519727ab845a52678617a09173a56442163023140, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0xb978754642b9a3271018a5795a3b835268414b856820131034270, (packedPaletteRows 16 0x9e005e082f02154209a044d0126805522008883c420a08550246610330419810cc02)) [(0x14639026505a2b37872b4685a581967581087532b843112076340, (packedPaletteRows 15 0x4e402b01135004a10250226601312098884c4126204f05096104b0419810cc02)), (0x1437025929a487a1bb82a964ab7633b15976a97b5640132032140, (packedPaletteRows 15 0xe00a284094086a013c9022441112008885c2426090702456801b08218212c02))] [exclude, exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 24, exclude, color 0x947a042762a321685389a74189646570765388a251313015240, exclude, exclude, exclude, exclude, exclude, exclude, color 0x01883b9769b5765678394a94572976803762865441213013240, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x32a80b67a4b918496b2984a79b7a87318b6a18725640132023140, (packedPaletteRows 12 0x3c401e020a840d280191004442e120904856102b0415810ac02)) [(0x73281569b476a1428036749b2b79598ba62b89325640153023140, (packedPaletteRows 19 0x3e201f040f802aa105d009a5011240a9105448022203104188124122e085503098125304298114c02)), (0x36210887327695487b8795464935875a923a19355640126023140, (packedPaletteRows 17 0x17810ac015d041a804322008885c2422109705028245410ae0617014a6105304098116c02))] [exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 24, exclude, exclude, exclude, exclude, exclude, color 0x481977a621a592a8085697154636947a62a59a7130342024310, exclude, exclude, color 0x58275a48536ba728067456a38717a689b7a2640013132632150, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x81570b39726935a3b464a729b5b468735ab902766591412012340, (packedPaletteRows 13 0x11a000c8046202304118101a100d0216501522008a024440e1093048)) [(0x76b834a0892172915360347b585b798218576456a620314914230, (packedPaletteRows 11 0x3e201701014106a045cc02e481722038840c12260605024)), (0x279705b4436b5916587a48651958a2369372b3878910221014750, (packedPaletteRows 12 0xac08350126501724008885424121095050b8245c10aa0615014))] [reject 0, reject 0, reject 0, reject 0, reject 24, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x8239406a125078561496752948a15b83670739569541312072340, (packedPaletteRows 11 0x4680231011802ba0215008e4417104b8425412160497014)) [(0x58ba60489b5073a19422957a8b3a116587042a967874212015430, (packedPaletteRows 13 0xd9005c01450806809140269804ca02e480d12068883442261095024)), (0x5b9b402a126078a31492a56b478157a3960379566941312072340, (packedPaletteRows 8 0x5d002e20170417500ba103d012e8053240))] [reject 0, reject 0, reject 0, reject 0, reject 24, color 0x28a798a63415116397a72855464507896593779013242054310, exclude, color 0x92536b372481a3768158064a454b2a577658bb4110726052310, color 0x73a539649327556a986840731b7897462a45681120121024530, exclude, exclude, exclude, exclude, color 0xb2439a66797361847a62b491859b38a0a29b658041312012340, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x34690a74a482b88b971b67a498a34739ba8178b65620132023140, (packedPaletteRows 7 0x1e2007004d28069100444260905042)) [(0x3684293a75b1649257b0537441a68b189a6ab9755680215013240, (packedPaletteRows 18 0xf400f8803c041e009a8409408ba0235008a6011280891004440a208510278425410a60617014)), (0xa493806469a06312a8771389389a22758605b897b754121025430, (packedPaletteRows 9 0xd8801c1056009284074082a022500a6480d090))] [reject 0, reject 0, reject 0, reject 0, reject 24, color 0x1b48309567a3a23174b38a2387572860894717a954221015430, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x93a5708664b074b8357a29864a791165870285a68613212015340, (packedPaletteRows 12 0x9d001600928107402a94054902a441712078812c242e0617024)) [(0xa945307a586084b36865297479481165780273966213212015340, (packedPaletteRows 12 0x4d0056202b0215808ac014504268089280b9105c482e0617024))] [reject 0, reject 0, reject 0, reject 0, reject 24, color 0x3b2668a759a5494b5406a8a357a9346b4782674110231013250, color 0x56a2398775164285483065984567a267b39a876910213013250, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x03b4a8573870451632974658618ba1658707856b9623412012340, (packedPaletteRows 11 0x5e800e805530059405c882a2415110a8823c408a120d048)) [(0x06893ab6376041a595496ab897b4517586025379a823412012340, (packedPaletteRows 13 0x178805a08350206808d40289805ca01e480922038902c242e108f050)), (0x536403a677584a18787642a5b9861175860285969b23412012340, (packedPaletteRows 11 0x2e20170107420ba041d00aa5001140b88454211e090f042))] [reject 0, reject 0, reject 0, reject 0, reject 24, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 24,
+    color 0x1374a0345a8798726194a698968748913a7592a66520132023140,
+    color 0xa234890176a06835824745683a617a965708792a5912413031240,
+    color 0x3568105794647a7a9427369862148281564a94839810223031570,
+    shareMany (0x263415a939aa388a96396805b4b826474261a4565710125042130, (packedPaletteRows 5 0x5880bc045d021e8091220)) [(0x263915a63984788a743b6807a5a827b742b194565710125042130, (packedPaletteRows 9 0x5880bc0835082e820d4086a021ca0264813220))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    color 0x3247927aa8654647389065478a9a6878269819536510123032140,
+    color 0x84279a73a155a263985056897245631687426a989710312041350,
+    color 0x7a21958724564a834a915637387194327589a6475600126032410,
+    color 0x27a51943a4798556403985728756438a9746837246101a2023150,
+    shareMany (0x431582b967378b46376549829a86116587025986a903212015340, (packedPaletteRows 7 0x26801310178204c043d040e804b280)) [(0x25a3417616859b873b59476247698718960683598903412021340, (packedPaletteRows 8 0x2e0016009684174105a042d010e5013220))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    color 0x54960215814376867938a7147a58927469567398a410223035610,
+    color 0x84670139a38459247749a5869a587385712127656520136023140,
+    color 0x46250146657279a48839a74518576a891269a7383720313051240,
+    color 0x2736425a94a9378560847639a968589a21591a566510123032140,
+    color 0x6553a2043467a82839501a6597498759637a87938a10221716350,
+    color 0x43682089962074512477543869a97615760376a88a12513013240,
+    color 0x5096479a347850235466872539936745680a26840a11212817430,
+    color 0x241a038449795a872658167aa15787a6845657945630123023410,
+    color 0x2a380634a7947542953684979147a79238a895a66510215013240,
+    color 0x653406218059421738a9267517a469817a0583a2a973412058340,
+    color 0x348602857934739a1475869a13a576829a5675466710221015430,
+    color 0x845902966a394745a83762a48954637186523685a810112052340,
+    color 0x38158094437a25674815760a917a80a35287a2695624136023410,
+    color 0xa994580a2a337656306718946742a824573753944310121872560,
+    color 0x93048a06568156872785943a42a7524569135649a710223134680,
+    color 0x7145385490743a86292a7684879a116587028596a963212015340,
+    color 0x9a0863a9425482571748936a4325737a895653785610126023140,
+    color 0x740a588759a41346948a2957a9176376a50569386521312012340]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify2116 : Classical.choose (branch_form_goal 0 3 [524, 530, 1216, 2116]) :=
+  from_hybrid_multiple_tree 0 3 [524, 530, 1216, 2116] tree2116 (by decide +kernel)
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private def tree2624 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    shareMany (0x26307851975a83264965148a45a69a8936250b967a14321021340, (packedPaletteRows 9 0x19002c042502224401140b8815421160853030)) [(0x8a9368543757275b414706987239b0b9256136b8b910228413570, (packedPaletteRows 13 0x11880aa8055082a82154080a021cc026501322038812421060a0b042))] [reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareSome 0x1b93798745a068245807496b458a9018592295685632136023140 (packedPaletteRows 13 0x38201c015d401a8409408ba013ca00e210f084a82824122a0895042) [reject 0, reject 0, reject 0, exclude, exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, exclude, reject 0, reject 0, reject 0, reject 0, exclude, color 0x18754590b78469906835b62947a0791229b1856334175023140, exclude, exclude, color 0xa640b382b973764892605738650948172475656151382012430, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    reject 23,
+    reject 23,
+    shareSome 0x23a98077b365b9a4a92817896b454739860158470610261413520 (packedPaletteRows 14 0x1f10058083a081d02168087402a9405c881a281310248482c2112060b024) [reject 0, exclude, exclude, reject 0, reject 0, reject 0, reject 0, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, exclude, exclude, exclude, color 0x855093b6449a3a895b6a46b112764980b938a06210213413250, exclude, exclude, exclude, exclude, color 0x9a3b8a964b823470589156ab2b0941a64238a06510213413250, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x09435a67702836462593871578684b6195059672b713412021430, (packedPaletteRows 10 0x2b10054209a0445012a5007108a84844211e088b042)) [(0x06b799b84a3154625804798a2b6197260b3a231b5643165032140, (packedPaletteRows 8 0x8c0455009e600f12078843c408a1209048))] [reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, exclude, exclude, exclude, exclude, reject 23, reject 23, exclude, exclude, exclude, reject 23, reject 23, exclude, exclude],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    color 0xa53874147a3627942906856872991065387198560520134634120,
+    color 0x0828496a2071596a961378173a94a97582053a966534126023410,
+    color 0x2760563347598a54271346a9a3478960a54789874810221a16530,
+    color 0x05687a573910a49824963a75561491685703a7969822413013240,
+    reject 23,
+    reject 23,
+    color 0x86903464a7a8782507964a34a79293a8061728566511235013240,
+    color 0x095797a8a02417361584799682432769580183598543221016340,
+    color 0x748980a675253a26743a6918a69385281a7905460910324124530,
+    color 0x8320749356a6987517095a24426a9589026692375614183023140,
+    reject 23,
+    reject 23,
+    color 0x832520636a41673792a165649780a79234895a87a710545142360,
+    color 0x482045963775982830a5965961a92a6481767381a610243134250,
+    color 0xa398165735719a419278a5827a92849a730475285604135032410,
+    color 0x787536a404986a2358097413768203a8671a21955641265013240]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify2624 : Classical.choose (branch_form_goal 0 3 [524, 530, 1216, 2624]) :=
+  from_hybrid_multiple_tree 0 3 [524, 530, 1216, 2624] tree2624 (by decide +kernel)
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private def tree2816 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    shareMany (0x08a24b4947b03876b93ba26479a68159873a069a5621172032140, (packedPaletteRows 12 0xbc401d0822821528049201c881e211708498282412260603024)) [(0x3978a65b0749a8b642480ab7497b610627859b7a562115a032140, (packedPaletteRows 11 0x1e100f04078103c041e01268409408888444408a1203024))] [reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareSome 0x04a27b58794034598983426a6785a8a751013a985621173032140 (packedPaletteRows 9 0x178809a0825022a500510828814c242e1093014) [exclude, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, exclude, exclude, exclude, reject 0, exclude, reject 0, reject 0, reject 0, reject 0, reject 0, exclude, color 0x68543579308a189609534177a694276a388a747102261315290, exclude, exclude, color 0x0947b5379b04a538ba419a78948b7a2521a3856132271013240, color 0x0717b3b80682a386a734b9481a258670a9382ba412913061240, exclude, exclude, exclude, exclude, exclude, exclude],
+    reject 23,
+    reject 23,
+    shareSome 0x0493664b897426b73b2509b279115907ba6ab376561a213013420 (packedPaletteRows 13 0x118407c082501128053280892014882228110508824441122084f030) [reject 0, reject 0, exclude, exclude, exclude, exclude, exclude, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, exclude, exclude, exclude, exclude, exclude, exclude, reject 23, reject 23, color 0x083856b75a471379b0697b62246078b5759b456421123023410, exclude, exclude, exclude, exclude, exclude, exclude],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    color 0x276983477156a9685483a5918a5745392684063a0510221413670,
+    color 0x42976a6409788375a20948565a496809a171785365311a2032140,
+    reject 23,
+    reject 23,
+    color 0x2a876a7408a44653092518567894930857a918a66513271013420,
+    color 0x1a8297304997861043587a5826a7690a852a36856542193032140,
+    color 0x35a06745497a934156084a3787a95287190652765612193032140,
+    color 0x28875427634015794346958a9a487926a87a73655601125032140,
+    reject 23,
+    reject 23,
+    color 0x7390449a368757650618a4652848a95703227895a812131032740,
+    color 0x83936476a46a74574a0392294751529a786a29865601153023140,
+    color 0x45257638466487993a8401896a1029157a67632aa710253135240,
+    color 0x606257304797a85732a4868954618796a30a23855641192032140]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify2816 : Classical.choose (branch_form_goal 0 3 [524, 530, 1216, 2816]) :=
+  from_hybrid_multiple_tree 0 3 [524, 530, 1216, 2816] tree2816 (by decide +kernel)
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2_H2_R1_H1_R1_H2_R1_H1_R1_H2_R1.H3 := by
+  apply (Classical.choose_spec (cover_form_goal 0 3 [524, 530, 1216] [1312, 2116, 2624, 2816])).mpr
+  intro m hm ht
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl | rfl | rfl
+  · exact (Classical.choose_spec (branch_form_goal 0 3 [524, 530, 1216, 1312])).mp certify1312 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 3 [524, 530, 1216, 2116])).mp certify2116 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 3 [524, 530, 1216, 2624])).mp certify2624 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 3 [524, 530, 1216, 2816])).mp certify2816 ht
+
+/-! Split the outside-star certificate at the next block. -/

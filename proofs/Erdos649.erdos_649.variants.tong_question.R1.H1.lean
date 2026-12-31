@@ -1,11 +1,8 @@
 import OMAReductions.R_Erdos649_erdos_649_variants_tong_question_R1
 import Mathlib
 
-namespace OMA.Erdos649
-
-theorem purePower_iff (p q : ℕ) (hp : p.Prime) (hq : q.Prime) (hpq : q < p) :
-    (∃ e : ℕ, 0 < e ∧ (q ^ e - 1).maxPrimeFac = p) ↔
-      (q ^ orderOf (q : ZMod p) - 1).maxPrimeFac = p := by
+theorem OMA.solution : OMA.R_Erdos649_erdos_649_variants_tong_question_R1.H1 := by
+  intro p q hp hq hpq
   let _ : Fact p.Prime := ⟨hp⟩
   have hq_ne : (q : ZMod p) ≠ 0 := by
     intro hz
@@ -34,8 +31,3 @@ theorem purePower_iff (p q : ℕ) (hp : p.Prime) (hq : q.Prime) (hpq : q < p) :
       (Nat.maxPrimeFac_dvd.trans hfac)
   · intro h
     exact ⟨d, hd, h⟩
-
-end OMA.Erdos649
-
-theorem OMA.solution : OMA.R_Erdos649_erdos_649_variants_tong_question_R1.H1 :=
-  OMA.Erdos649.purePower_iff

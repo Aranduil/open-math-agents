@@ -165,25 +165,18 @@ private theorem value (n : ℕ) : (a n : ℚ) = P n := by
 private theorem recurrence (n : ℕ) (hn : 10 ≤ n) :
     (a n : ℚ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) := by
   obtain ⟨m,rfl⟩ : ∃ m, n=m+10 := ⟨n-10,by omega⟩
-  simp only [show m+10-1 = m+9 by omega,show m+10-2 = m+8 by omega,show m+10-3 = m+7 by omega,show m+10-4 = m+6 by omega,show m+10-5 = m+5 by omega,show m+10-6 = m+4 by omega,show m+10-7 = m+3 by omega,show m+10-8 = m+2 by omega,show m+10-9 = m+1 by omega,value,P]
-  push_cast
+  simp [value, P]
   ring
 
 private theorem generating :
     PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 9 : PowerSeries ℚ) = X * (28 + 35 * X + 155 * X ^ 2 - 107 * X ^ 3 + 127 * X ^ 4 - 84 * X ^ 5 + 36 * X ^ 6 - 9 * X ^ 7 + X ^ 8) := by
-  let S := mk (fun n => if n < 1 then 0 else (a n : ℚ))
-  change S * _ = _
-  have lhs : S*(1-X)^9 = S - (9:ℕ) • (S*X^1) + (36:ℕ) • (S*X^2) - (84:ℕ) • (S*X^3) + (126:ℕ) • (S*X^4) - (126:ℕ) • (S*X^5) + (84:ℕ) • (S*X^6) - (36:ℕ) • (S*X^7) + (9:ℕ) • (S*X^8) - (S*X^9) := by simp only [nsmul_eq_mul]; ring
-  have rhs : (X * (28 + 35 * X + 155 * X ^ 2 - 107 * X ^ 3 + 127 * X ^ 4 - 84 * X ^ 5 + 36 * X ^ 6 - 9 * X ^ 7 + X ^ 8) : PowerSeries ℚ) = (28:ℕ) • X^1 + (35:ℕ) • X^2 + (155:ℕ) • X^3 - (107:ℕ) • X^4 + (127:ℕ) • X^5 - (84:ℕ) • X^6 + (36:ℕ) • X^7 - (9:ℕ) • X^8 + X^9 := by simp only [nsmul_eq_mul]; ring
-  rw [lhs,rhs]
-  ext n
-  simp only [map_add,map_sub,map_nsmul,coeff_mul_X_pow',coeff_X_pow,S,coeff_mk]
-  by_cases h : 10 ≤ n
-  · have recn := recurrence n h
-    simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul]
-    norm_num
-    linarith
-  · interval_cases n <;> norm_num [value,P]
+  ring_nf
+  ext (_|_|_|_|_|_|_|_|_|_|k) <;>
+    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
+  all_goals try solve | norm_num [value, P]
+  have r := recurrence (k + 10) (by omega)
+  simp at r
+  linarith
 
 theorem result : type_of% @OMA.S_oeis_a241621.main := ⟨generating,recurrence⟩
 

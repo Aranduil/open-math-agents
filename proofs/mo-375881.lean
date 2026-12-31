@@ -23,7 +23,7 @@ private theorem hard_support [DecidableEq I] (S : Finset I) (y : I → ℝ) (r�
     have heq : sqDist x y = discardedSq S y := by
       apply sum_congr rfl
       intro i _
-      by_cases hi : i ∈ S <;> simp [x,hi]
+      grind
     exact heq.trans_le h
 
 private theorem scalar_data (t y : ℝ) (ht : 0 ≤ t) :
@@ -34,21 +34,10 @@ private theorem scalar_data (t y : ℝ) (ht : 0 ≤ t) :
     (soft t y-y)^2=(min |y| t)^2 ∧ (soft t y=0 ↔ |y|≤t)
   unfold soft
   by_cases hpos : t < y
-  · have hy : 0 ≤ y := ht.trans hpos.le
-    rw [if_pos hpos,abs_of_nonneg hy,abs_of_nonneg (sub_nonneg.2 hpos.le),min_eq_right hpos.le]
-    have hsub : y-(y-t)=t := by ring
-    rw [hsub,abs_of_nonneg ht]
-    refine ⟨le_rfl,rfl,by ring,?_⟩
-    exact ⟨fun h => by linarith,fun h => by linarith⟩
+  · grind
   rw [if_neg hpos]
   by_cases hneg : y < -t
-  · have hy : y ≤ 0 := by linarith
-    have ht' : t ≤ -y := by linarith
-    have hsub : y-(y+t) = -t := by ring
-    rw [if_pos hneg,abs_of_nonpos hy,abs_of_nonpos (show y+t≤0 by linarith),
-      min_eq_right ht',hsub,abs_neg,abs_of_nonneg ht]
-    refine ⟨le_rfl,by ring,by ring,?_⟩
-    exact ⟨fun h => by linarith,fun h => by linarith⟩
+  · grind
   have ha : |y|≤t := abs_le.2 ⟨le_of_not_gt hneg,le_of_not_gt hpos⟩
   rw [if_neg hneg,min_eq_left ha]
   simp [ha,sq_abs]
@@ -105,30 +94,22 @@ private theorem threshold_exists (y : I → ℝ) (r₂ : ℝ) (hr₂ : 0 < r₂)
   have hsat (u : ℝ) (hu : ∀ i, |y i|≤u) : thresholdSq y u = sqDist 0 y := by
     apply sum_congr rfl
     intro i _
-    simp [min_eq_left (hu i),sq_abs]
+    simp_all
   have hC : Continuous (thresholdSq y) := by
     unfold thresholdSq
-    exact continuous_finsetSum _ (fun i _ => (continuous_const.min continuous_id).pow 2)
-  have hI : r₂ ∈ Icc (thresholdSq y 0) (thresholdSq y M) := by
-    rw [h0,hsat M hyM]
-    exact ⟨hr₂.le,hR.le⟩
+    fun_prop
+  have hI : r₂ ∈ Icc (thresholdSq y 0) (thresholdSq y M) := by grind
   obtain ⟨t,ht,hte⟩ := intermediate_value_Icc hM hC.continuousOn hI
   have hstrict (v w : ℝ) (hv : 0 ≤ v) (hvw : v < w) (hvR : thresholdSq y v < sqDist 0 y) :
       thresholdSq y v < thresholdSq y w := by
-    have hex : ∃ i, v < |y i| := by
-      by_contra! h
-      exact hvR.ne (hsat _ h)
+    have hex : ∃ i, v < |y i| := by grind
     obtain ⟨i,hi⟩ := hex
     exact threshold_strict y hv hvw i hi
   refine ⟨t,⟨ht.1,hte⟩,fun u hu => ?_⟩
   rcases lt_trichotomy u t with hul | hue | hut
-  · have hlt := hstrict u t hu.1 hul (hu.2 ▸ hR)
-    rw [hu.2,hte] at hlt
-    exact (lt_irrefl _ hlt).elim
+  · grind
   · exact hue
-  · have hlt := hstrict t u ht.1 hut (hte ▸ hR)
-    rw [hu.2,hte] at hlt
-    exact (lt_irrefl _ hlt).elim
+  · grind
 
 private theorem ball_optimum (y : I → ℝ) (t r₂ : ℝ) (ht : 0 ≤ t) (hr₂ : thresholdSq y t = r₂) :
     let z : I → ℝ := fun i => soft t (y i)
@@ -150,10 +131,7 @@ private theorem ordered_support [DecidableEq I] (S : Finset I) (y : I → ℝ) (
     (hex : ∃ j ∉ S, |y j|=k) :
     ((∀ i ∉ S, soft t (y i)=0) ↔ (S.card:ℝ)*k^2+discardedSq S y ≤ thresholdSq y t) := by
   obtain ⟨j,hj,hkj⟩ := hex
-  have hterm (i : I) : (min |y i| k)^2 = (if i∈S then k^2 else 0)+(if i∈S then 0 else (y i)^2) := by
-    by_cases hi : i∈S
-    · simp [hi,min_eq_right (hS i hi)]
-    · simp [hi,min_eq_left (hOut i hi),sq_abs]
+  have hterm (i : I) : (min |y i| k)^2 = (if i∈S then k^2 else 0)+(if i∈S then 0 else (y i)^2) := by grind
   have hcut : thresholdSq y k = (S.card:ℝ)*k^2+discardedSq S y := by
     unfold thresholdSq discardedSq
     rw [show (∑ i, (min |y i| k)^2) =
@@ -213,7 +191,7 @@ private theorem dense_example (n : ℕ) :
     have htlim (i : Fin (n+2)) : t ≤ |y i| := ht'.le.trans ((hy i).trans (le_abs_self _))
     simp only [thresholdSq,min_eq_right (htlim _),sum_const,card_univ,Fintype.card_fin,
       nsmul_eq_mul,Nat.cast_add,Nat.cast_ofNat,htsq]
-    rw [mul_div_cancel₀ _ (by positivity)]
+    grind
   have hmass : sqDist 0 y = (n:ℝ)+5 := by
     have hterm (i : Fin (n+2)) : ((0 : ℝ)-y i)^2 =
         1+(if i=0 then (3:ℝ) else 0) := by
@@ -236,14 +214,13 @@ private theorem dense_example (n : ℕ) :
     by_cases h0 : j=0
     · subst j
       simp [y,exampleCenter,r₂] at hx
-      have hh : x 0=(2:ℝ) := by nlinarith [sq_nonneg (x 0-2)]
+      have hh : x 0=(2:ℝ) := by nlinarith
       funext i
       by_cases hi : i=0
-      · subst i
-        simpa [exampleSpike] using hh
+      · aesop
       · simp [exampleSpike,hi,hj i hi]
     · simp [y,exampleCenter,h0,r₂] at hx
-      nlinarith [sq_nonneg (x j-1)]
+      nlinarith
   · intro i
     have hti : t < y i := ht'.trans_le (hy i)
     change 0 < soft t (y i)

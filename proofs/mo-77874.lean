@@ -81,9 +81,7 @@ private theorem reduction_ordinary : ordinary 2 (specialFiber Wplus) := by
   rw [two_nsmul, Affine.Point.add_self_of_Y_eq]
   change (1 : AlgebraicClosure (ZMod 2)) = W.negY 0 1
   rw [hW, Affine.negY]
-  have h2 : (1 : AlgebraicClosure (ZMod 2)) + 1 = 0 := by
-    simpa using congrArg (algebraMap (ZMod 2) (AlgebraicClosure (ZMod 2)))
-      (by decide : (1 : ZMod 2) + 1 = 0)
+  have h2 : (1 : AlgebraicClosure (ZMod 2)) + 1 = 0 := by grind
   simpa [model] using eq_neg_of_add_eq_zero_left h2
 
 private theorem geom_minus_eq : (Eminus⁄L).toAffine = model (-1 : L) := by
@@ -160,14 +158,10 @@ private theorem geom_minus_2torsion (x y : L) (h : (Eminus⁄L).toAffine.Nonsing
   have he := h.1
   rw [geom_minus_eq, Affine.equation_iff] at he
   dsimp [model] at he
-  have hx : (x - 2) * (x + 2) * (4 * x + 1) = 0 := by
-    rw [hy'] at he
-    linear_combination -4 * he
+  have hx : (x - 2) * (x + 2) * (4 * x + 1) = 0 := by grind
   rcases mul_eq_zero.mp hx with hx | hx
-  · rcases mul_eq_zero.mp hx with hx | hx
-    · exact ⟨Or.inl (sub_eq_zero.mp hx), hy'⟩
-    · exact ⟨Or.inr (Or.inl (by linear_combination hx)), hy'⟩
-  · exact ⟨Or.inr (Or.inr (by linear_combination hx / 4)), hy'⟩
+  · grind
+  · grind
 
 private theorem some_eq_of_coords {F : Type*} [Field F] {W : WeierstrassCurve.Affine F}
     {x y x' y' : F} {h : W.Nonsingular x y} {h' : W.Nonsingular x' y'}
@@ -203,13 +197,9 @@ private noncomputable abbrev A : geometricTorsion 2 Eminus := minusPoint 2 (by n
 private noncomputable abbrev B : geometricTorsion 2 Eminus := minusPoint (-2) (by norm_num)
 private noncomputable abbrev C : geometricTorsion 2 Eminus := minusPoint (-1 / 4) (by norm_num)
 
-private theorem A_ne_zero : A ≠ 0 := by
-  intro h
-  exact Affine.Point.some_ne_zero _ (congrArg Subtype.val h)
+private theorem A_ne_zero : A ≠ 0 := by tauto
 
-private theorem B_ne_zero : B ≠ 0 := by
-  intro h
-  exact Affine.Point.some_ne_zero _ (congrArg Subtype.val h)
+private theorem B_ne_zero : B ≠ 0 := by tauto
 
 private theorem A_ne_B : A ≠ B := by
   intro h
@@ -225,9 +215,9 @@ private theorem onlyFour (X : geometricTorsion 2 Eminus) :
     obtain ⟨hx, hy⟩ := geom_minus_2torsion x y h hX
     subst y
     rcases hx with rfl | rfl | rfl
-    · exact Or.inr (Or.inl (Subtype.ext rfl))
-    · exact Or.inr (Or.inr (Or.inl (Subtype.ext rfl)))
-    · exact Or.inr (Or.inr (Or.inr (Subtype.ext rfl)))
+    · tauto
+    · tauto
+    · tauto
 
 private theorem split_minus : splits Eminus := by
   have hAB₀ : A + B ≠ 0 := by

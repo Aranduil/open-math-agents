@@ -4,16 +4,18 @@ namespace OMA.S_oeis_a212031
 
 open PowerSeries Finset
 
+variable {n : ℕ}
 
 
 
 
 
-instance {n : ℕ} : Fintype (Cell n) := by unfold Cell; infer_instance
 
-instance {n : ℕ} : DecidableEq (Cell n) := by unfold Cell; infer_instance
+instance : Fintype (Cell n) := by unfold Cell; infer_instance
 
-instance {n : ℕ} (c c' : Cell n) : Decidable (Nbr c c') := by unfold Nbr; infer_instance
+instance : DecidableEq (Cell n) := by unfold Cell; infer_instance
+
+instance (c c' : Cell n) : Decidable (Nbr c c') := by unfold Nbr; infer_instance
 
 /-! ## Row major order -/
 
@@ -31,41 +33,36 @@ lemma two_mul_tri (k : ℕ) : 2 * tri k = k * (k + 1) := by
 
 lemma tri_mono {i i' : ℕ} (h : i ≤ i') : tri i ≤ tri i' := by
   induction h with
-  | refl => exact le_refl _
+  | refl => rfl
   | step _ ih => rw [tri_succ]; omega
 
 lemma tri_add_lt {i i' : ℕ} (h : i < i') : tri i + i < tri i' := by
-  have := tri_mono (Nat.succ_le_of_lt h)
-  rw [Nat.succ_eq_add_one, tri_succ] at this
+  have := tri_mono (show i + 1 ≤ i' from h)
+  rw [tri_succ] at this
   omega
 
 /-- The position of a cell in row major order. -/
-def rank {n : ℕ} (c : Cell n) : ℕ := tri c.1.1.val + c.1.2.val
+def rank (c : Cell n) : ℕ := tri c.1.1.val + c.1.2.val
 
-lemma rank_lt {n : ℕ} (c : Cell n) : rank c < tri n := by
+lemma rank_lt (c : Cell n) : rank c < tri n := by
   have h1 : c.1.2.val ≤ c.1.1.val := c.2
   have h2 : tri (c.1.1.val + 1) ≤ tri n := tri_mono c.1.1.isLt
   rw [tri_succ] at h2
   unfold rank
   omega
 
-lemma before_iff {n : ℕ} (c c' : Cell n) :
+lemma before_iff (c c' : Cell n) :
     (c.1.1 < c'.1.1 ∨ (c.1.1 = c'.1.1 ∧ c.1.2 < c'.1.2)) ↔ rank c < rank c' := by
   have hc : c.1.2.val ≤ c.1.1.val := c.2
   have hc' : c'.1.2.val ≤ c'.1.1.val := c'.2
   simp only [Fin.lt_def, Fin.ext_iff]
   unfold rank
-  constructor
-  · rintro (h | ⟨h, h'⟩)
-    · have := tri_add_lt h; omega
-    · rw [h]; omega
-  · intro h
-    rcases lt_trichotomy c.1.1.val c'.1.1.val with h1 | h1 | h1
-    · exact Or.inl h1
-    · right; refine ⟨h1, ?_⟩; rw [h1] at h; omega
-    · have := tri_add_lt h1; omega
+  rcases lt_trichotomy c.1.1.val c'.1.1.val with h | h | h
+  · have := tri_add_lt h; omega
+  · rw [h]; omega
+  · have := tri_add_lt h; omega
 
-lemma rank_inj {n : ℕ} : Function.Injective (@rank n) := by
+lemma rank_inj : Function.Injective (@rank n) := by
   intro c c' h
   have x := (before_iff c c').not.mpr (by omega)
   have y := (before_iff c' c).not.mpr (by omega)
@@ -73,23 +70,16 @@ lemma rank_inj {n : ℕ} : Function.Injective (@rank n) := by
   exact Subtype.ext (Prod.ext (Fin.ext (by omega)) (Fin.ext (by omega)))
 
 lemma rank_surj (n k : ℕ) (hk : k < tri n) : ∃ c : Cell n, rank c = k := by
-  have hex : ∃ i, k < tri (i + 1) := ⟨n, lt_of_lt_of_le hk (tri_mono (Nat.le_succ n))⟩
-  have hi : k < tri (Nat.find hex + 1) := Nat.find_spec hex
-  have hlo : tri (Nat.find hex) ≤ k := by
-    rcases Nat.eq_zero_or_pos (Nat.find hex) with h | h
-    · rw [h]; exact Nat.zero_le _
-    · have := Nat.find_min hex (show Nat.find hex - 1 < Nat.find hex by omega)
-      rw [show Nat.find hex - 1 + 1 = Nat.find hex by omega] at this
-      omega
-  have hin : Nat.find hex < n := by
-    by_contra h
-    have := tri_mono (not_lt.mp h)
-    omega
-  rw [tri_succ] at hi
-  exact ⟨⟨(⟨Nat.find hex, hin⟩, ⟨k - tri (Nat.find hex), by omega⟩), Fin.mk_le_mk.mpr (by omega)⟩,
-    by show tri (Nat.find hex) + (k - tri (Nat.find hex)) = k; omega⟩
+  induction n with
+  | zero => simp [tri] at hk
+  | succ n ih =>
+    by_cases h : k < tri n
+    · obtain ⟨⟨⟨i, j⟩, hij⟩, e⟩ := ih h
+      exact ⟨⟨(i.castSucc, j.castSucc), Fin.castSucc_le_castSucc_iff.2 hij⟩, e⟩
+    · rw [tri_succ] at hk
+      exact ⟨⟨(Fin.last n, ⟨k - tri n, by omega⟩), Fin.mk_le_mk.2 (by omega)⟩, show tri n + (k - tri n) = k by omega⟩
 
-lemma rmn_iff {n : ℕ} (x : Cell n → ℕ) :
+lemma rmn_iff (x : Cell n → ℕ) :
     RowMajorNew x ↔ ∀ c, ∀ u < x c, ∃ c', rank c' < rank c ∧ x c' = u := by
   unfold RowMajorNew
   simp only [before_iff]
@@ -98,19 +88,19 @@ lemma rmn_iff {n : ℕ} (x : Cell n → ℕ) :
 
 /-- The coloring that gives the cell b the value of the cell a and numbers the other cells in row
 major order, skipping b. -/
-def rep {n : ℕ} (a b c : Cell n) : ℕ :=
+def rep (a b c : Cell n) : ℕ :=
   if rank c < rank b then rank c else if rank c = rank b then rank a else rank c - 1
 
-lemma rep_lt {n : ℕ} {a b c : Cell n} (h : rank c < rank b) : rep a b c = rank c := by
+lemma rep_lt {a b c : Cell n} (h : rank c < rank b) : rep a b c = rank c := by
   unfold rep; rw [if_pos h]
 
-lemma rep_eq {n : ℕ} {a b c : Cell n} (h : rank c = rank b) : rep a b c = rank a := by
-  unfold rep; rw [if_neg (by omega), if_pos h]
+lemma rep_eq {a b c : Cell n} (h : rank c = rank b) : rep a b c = rank a := by
+  unfold rep; split_ifs <;> omega
 
-lemma rep_gt {n : ℕ} {a b c : Cell n} (h : rank b < rank c) : rep a b c = rank c - 1 := by
-  unfold rep; rw [if_neg (by omega), if_neg (by omega)]
+lemma rep_gt {a b c : Cell n} (h : rank b < rank c) : rep a b c = rank c - 1 := by
+  unfold rep; split_ifs <;> omega
 
-lemma le_rank {n : ℕ} (x : Cell n → ℕ) (hx : ∀ c, ∀ u < x c, ∃ c', rank c' < rank c ∧ x c' = u)
+lemma le_rank (x : Cell n → ℕ) (hx : ∀ c, ∀ u < x c, ∃ c', rank c' < rank c ∧ x c' = u)
     (c : Cell n) : x c ≤ rank c := by
   induction hk : rank c using Nat.strong_induction_on generalizing c with
   | _ k ih =>
@@ -121,7 +111,7 @@ lemma le_rank {n : ℕ} (x : Cell n → ℕ) (hx : ∀ c, ∀ u < x c, ∃ c', r
 
 /-- A coloring whose values are introduced in row major order and which reaches n(n+1)/2 - 2 is
 the numbering of the cells in row major order, or repeats the value of one cell once. -/
-lemma rgs_cases {n : ℕ} (x : Cell n → ℕ) (hx : ∀ c, ∀ u < x c, ∃ c', rank c' < rank c ∧ x c' = u)
+lemma rgs_cases (x : Cell n → ℕ) (hx : ∀ c, ∀ u < x c, ∃ c', rank c' < rank c ∧ x c' = u)
     (c0 : Cell n) (h0 : x c0 + 2 = tri n) :
     x = rank ∨ ∃ a b : Cell n, rank a < rank b ∧ x = rep a b := by
   by_cases hall : ∀ c, x c = rank c
@@ -177,12 +167,10 @@ lemma rgs_cases {n : ℕ} (x : Cell n → ℕ) (hx : ∀ c, ∀ u < x c, ∃ c',
   · rw [rep_eq h, rank_inj h]; omega
   · rw [rep_gt h]; exact R3 (tri n - 1 - rank c) c (by have := rank_lt c; omega) h
 
-lemma rgs_rank {n : ℕ} : ∀ c : Cell n, ∀ u < rank c, ∃ c' : Cell n, rank c' < rank c ∧ rank c' = u := by
-  intro c u hu
-  obtain ⟨c', hc'⟩ := rank_surj n u (lt_trans hu (rank_lt c))
-  exact ⟨c', by omega, hc'⟩
+lemma rgs_rank : ∀ c : Cell n, ∀ u < rank c, ∃ c' : Cell n, rank c' < rank c ∧ rank c' = u :=
+  fun c u hu => let ⟨c', h⟩ := rank_surj n u (hu.trans (rank_lt c)); ⟨c', by omega, h⟩
 
-lemma rgs_rep {n : ℕ} (a b : Cell n) (hab : rank a < rank b) :
+lemma rgs_rep (a b : Cell n) (hab : rank a < rank b) :
     ∀ c, ∀ u < rep a b c, ∃ c', rank c' < rank c ∧ rep a b c' = u := by
   intro c u hu
   have hc := rank_lt c
@@ -192,7 +180,7 @@ lemma rgs_rep {n : ℕ} (a b : Cell n) (hab : rank a < rank b) :
   unfold rep
   split_ifs at * <;> omega
 
-lemma rep_top {n : ℕ} (a b : Cell n) (hab : rank a < rank b) : ∃ c, rep a b c + 2 = tri n := by
+lemma rep_top (a b : Cell n) (hab : rank a < rank b) : ∃ c, rep a b c + 2 = tri n := by
   have hb := rank_lt b
   by_cases hlast : rank b + 1 = tri n
   · obtain ⟨c, hc⟩ := rank_surj n (tri n - 2) (by omega)
@@ -200,7 +188,7 @@ lemma rep_top {n : ℕ} (a b : Cell n) (hab : rank a < rank b) : ∃ c, rep a b 
   · obtain ⟨c, hc⟩ := rank_surj n (tri n - 1) (by omega)
     exact ⟨c, by rw [rep_gt (by omega)]; omega⟩
 
-lemma rep_inj {n : ℕ} (a b : Cell n) (hab : rank a < rank b) (c c' : Cell n)
+lemma rep_inj (a b : Cell n) (hab : rank a < rank b) (c c' : Cell n)
     (h : rep a b c = rep a b c') (hne : c ≠ c') : (c = a ∧ c' = b) ∨ (c = b ∧ c' = a) := by
   simp only [ne_eq, ← rank_inj.eq_iff] at hne ⊢
   unfold rep at h
@@ -208,15 +196,15 @@ lemma rep_inj {n : ℕ} (a b : Cell n) (hab : rank a < rank b) (c c' : Cell n)
 
 /-! ## The neighbor condition on these colorings -/
 
-lemma nbr_symm {n : ℕ} {c c' : Cell n} (h : Nbr c c') : Nbr c' c := by
+lemma nbr_symm {c c' : Cell n} (h : Nbr c c') : Nbr c' c := by
   unfold Nbr at h ⊢; omega
 
-lemma nbr_ne {n : ℕ} {c c' : Cell n} (h : Nbr c c') : c ≠ c' := by
+lemma nbr_ne {c c' : Cell n} (h : Nbr c c') : c ≠ c' := by
   rintro rfl; unfold Nbr at h; omega
 
-lemma cond_rank {n : ℕ} : Cond (@rank n) := fun _ _ h e => nbr_ne h (rank_inj e)
+lemma cond_rank : Cond (@rank n) := fun _ _ h e => nbr_ne h (rank_inj e)
 
-lemma cond_rep {n : ℕ} (a b : Cell n) (hab : rank a < rank b) : Cond (rep a b) ↔ ¬ Nbr a b := by
+lemma cond_rep (a b : Cell n) (hab : rank a < rank b) : Cond (rep a b) ↔ ¬ Nbr a b := by
   constructor
   · intro h hn
     exact h a b hn (by rw [rep_lt hab, rep_eq rfl])
@@ -233,7 +221,7 @@ lemma tri_cast (n : ℕ) : ((n : ℤ) * (n + 1) / 2) = (tri n : ℤ) := by
 
 /-- The colorings counted: the images of none (all values distinct) and of some (a, b) (the cell b
 repeats the value of the earlier cell a, which is not its neighbor). -/
-lemma set_eq {n : ℕ} (hn : 2 ≤ n) :
+lemma set_eq (hn : 2 ≤ n) :
     {x : Cell n → ℕ | RowMajorNew x ∧ Cond x ∧ ∃ c, (x c : ℤ) = (n : ℤ) * (n + 1) / 2 - 2} =
       (fun o : Option (Cell n × Cell n) => o.elim rank (fun p => rep p.1 p.2)) ''
         ↑(insert none ((univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2 ∧ ¬ Nbr p.1 p.2)).map
@@ -260,7 +248,7 @@ lemma set_eq {n : ℕ} (hn : 2 ≤ n) :
       obtain ⟨c, hc⟩ := rep_top a b hab
       exact ⟨c, by simp only [Option.elim, Function.Embedding.some_apply]; omega⟩
 
-lemma injOn_opt {n : ℕ} :
+lemma injOn_opt :
     Set.InjOn (fun o : Option (Cell n × Cell n) => o.elim rank (fun p => rep p.1 p.2))
       ↑(insert none ((univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2 ∧ ¬ Nbr p.1 p.2)).map
           Function.Embedding.some)) := by
@@ -282,11 +270,10 @@ lemma injOn_opt {n : ℕ} :
     have hb : rank b = rank b' := by unfold rep at u v; split_ifs at * <;> omega
     have hbb := rank_inj hb
     subst hbb
-    have := congrFun h b
-    rw [rep_eq rfl, rep_eq rfl] at this
-    rw [rank_inj this]
+    rw [rep_eq rfl] at u
+    rw [rank_inj u]
 
-lemma a_eq {n : ℕ} (hn : 2 ≤ n) :
+lemma a_eq (hn : 2 ≤ n) :
     a n = (univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2 ∧ ¬ Nbr p.1 p.2)).card + 1 := by
   unfold a
   rw [set_eq hn, injOn_opt.ncard_image, Set.ncard_coe_finset, card_insert_of_notMem (by simp),
@@ -306,7 +293,7 @@ lemma a_one : a 1 = 0 := by
 /-- The cells as pairs (row, column) of naturals. -/
 def Tri (n : ℕ) : Finset (ℕ × ℕ) := (range n ×ˢ range n).filter (fun p => p.2 ≤ p.1)
 
-lemma mem_Tri {n : ℕ} {p : ℕ × ℕ} : p ∈ Tri n ↔ p.2 ≤ p.1 ∧ p.1 < n := by
+lemma mem_Tri {p : ℕ × ℕ} : p ∈ Tri n ↔ p.2 ≤ p.1 ∧ p.1 < n := by
   unfold Tri; simp only [mem_filter, mem_product, mem_range]; omega
 
 lemma card_Tri (k : ℕ) : (Tri k).card = tri k := by
@@ -322,7 +309,7 @@ lemma card_Tri (k : ℕ) : (Tri k).card = tri k := by
 
 /-- The pairs of cells whose second cell is the first moved by (di, dj): a triangle with
 n - max di dj rows. -/
-lemma card_shift_pos (n di dj : ℕ) :
+lemma shift_pos (n di dj : ℕ) :
     ((Tri n ×ˢ Tri n).filter (fun pq : (ℕ × ℕ) × (ℕ × ℕ) =>
       pq.2.1 = pq.1.1 + di ∧ pq.2.2 = pq.1.2 + dj)).card = tri (n - max di dj) := by
   rw [← card_Tri]
@@ -334,7 +321,7 @@ lemma card_shift_pos (n di dj : ℕ) :
 
 /-- The pairs of cells whose second cell is the first moved by (di, -dj): a triangle with
 n - (di + dj) rows. -/
-lemma card_shift_neg (n di dj : ℕ) :
+lemma shift_neg (n di dj : ℕ) :
     ((Tri n ×ˢ Tri n).filter (fun pq : (ℕ × ℕ) × (ℕ × ℕ) =>
       pq.2.1 = pq.1.1 + di ∧ pq.2.2 + dj = pq.1.2)).card = tri (n - (di + dj)) := by
   rw [← card_Tri]
@@ -345,7 +332,7 @@ lemma card_shift_neg (n di dj : ℕ) :
     simp [mem_Tri,Prod.ext_iff] at h ⊢ <;> omega
 
 /-- A relation between cells read in coordinates. -/
-lemma card_pairs_coord {n : ℕ} (R : ℕ × ℕ → ℕ × ℕ → Prop) [DecidableRel R] :
+lemma card_coord (R : ℕ × ℕ → ℕ × ℕ → Prop) [DecidableRel R] :
     (univ.filter (fun p : Cell n × Cell n =>
       R (p.1.1.1.val, p.1.1.2.val) (p.2.1.1.val, p.2.1.2.val))).card =
       ((Tri n ×ˢ Tri n).filter (fun pq => R pq.1 pq.2)).card := by
@@ -374,10 +361,7 @@ lemma card_before (n : ℕ) :
     · exact rank_inj.injOn
     · exact fun k hk => by simpa using rank_surj n k (mem_range.mp hk)
   change 2 * (univ.filter (fun p : Cell n × Cell n => p.1 < p.2)).card = _
-  rw [← univ_product_univ,card_product_filter_lt,h,Nat.choose_two_right,Nat.mul_div_cancel' (by
-    cases tri n with
-    | zero => simp
-    | succ t => simpa [mul_comm] using Nat.two_dvd_mul_add_one t)]
+  rw [← univ_product_univ,card_product_filter_lt,h,Nat.choose_two_right,Nat.mul_div_cancel' (Nat.even_mul_pred_self _).two_dvd]
 
 lemma card_split (n : ℕ) :
     (univ.filter (fun p : Cell n × Cell n => rank p.1 < rank p.2 ∧ ¬ Nbr p.1 p.2)).card +
@@ -410,7 +394,7 @@ lemma card_adj (n : ℕ) :
     refine filter_congr (fun p _ => ?_)
     rw [← before_iff]
     simp only [Fin.lt_def, Fin.ext_iff, RelN, Nbr]
-  rw [e1, card_pairs_coord RelN]
+  rw [e1, card_coord RelN]
   have e2 : (Tri n ×ˢ Tri n).filter (fun pq => RelN pq.1 pq.2) =
       (Tri n ×ˢ Tri n).filter (fun pq : (ℕ × ℕ) × (ℕ × ℕ) =>
         (pq.2.1 = pq.1.1 + 0 ∧ pq.2.2 = pq.1.2 + 2) ∨
@@ -426,13 +410,13 @@ lemma card_adj (n : ℕ) :
     filter_or, card_union_of_disjoint (disjoint_filter.2 (fun _ _ h1 h2 => by omega)),
     filter_or, card_union_of_disjoint (disjoint_filter.2 (fun _ _ h1 h2 => by omega)),
     filter_or, card_union_of_disjoint (disjoint_filter.2 (fun _ _ h1 h2 => by omega)),
-    card_shift_pos, card_shift_neg, card_shift_pos, card_shift_pos]
+    shift_pos, shift_neg, shift_pos, shift_pos]
   all_goals rfl
 
 /-! ## The formula -/
 
 lemma a_poly (n : ℕ) (hn : 2 ≤ n) :
-    (a n : ℚ) = (1*(n:ℚ)^4+2*n^3-17*n^2+38*n-16)/8 := by
+    (a n : ℚ) = ((n:ℚ)^4+2*n^3-17*n^2+38*n-16)/8 := by
   have e1 := a_eq hn
   have e2 := card_split n
   have e3 := card_before n

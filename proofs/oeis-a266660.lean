@@ -136,7 +136,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266660.main := by
       linarith
   · intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    simp only [show m + 6 - 2 = m + 4 by omega, show m + 6 - 4 = m + 2 by omega]
+    simp only [Nat.reduceSubDiff]
     exact recZ m
   · have hD : ((1 - X) * (1 + X) * (1 - 100 * X) * (1 + 100 * X) : PowerSeries ℤ) =
         C 1 * X ^ 0 + C (-10001) * X ^ 2 +
@@ -151,28 +151,20 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266660.main := by
     rw [hD, hN]
     ext n
     simp only [mul_add, map_add, coeff_term, coeff_C_mul_X_pow]
-    have e0 : (a 0 : ℤ) = 1 := by rw [a0]; norm_num
-    have e1 : (a 1 : ℤ) = 110 := by rw [a1]; norm_num
-    have e2 : (a 2 : ℤ) = 11 := by rw [aE 2 (by norm_num) (by norm_num)]; norm_num
+    have e2 := aE 2 le_rfl (by decide)
     have e3 : (a 3 : ℤ) = 1111100 := by
-      have h := aO 3 (by norm_num) (by norm_num)
-      norm_num at h
+      have := aO 3 (by decide) (by decide)
+      norm_num at this
       omega
-    have e4 : (a 4 : ℤ) = 11 := by rw [aE 4 (by norm_num) (by norm_num)]; norm_num
+    have e4 := aE 4 (by decide) (by decide)
     have e5 : (a 5 : ℤ) = 11111111100 := by
       have h := aO 5 (by norm_num) (by norm_num)
       norm_num at h
       omega
     rcases n with _ | _ | _ | _ | _ | _ | n
-    · norm_num [e0]
-    · norm_num [e1]
-    · norm_num [e0, e2]
-    · norm_num [e1, e3]
-    · norm_num [e0, e2, e4]
-    · norm_num [e1, e3, e5]
-    · have hr := recZ n
-      simp [show n + 6 - 2 = n + 4 by omega, show n + 6 - 4 = n + 2 by omega]
-      linarith
+    iterate 6 · norm_num [a0, a1, e2, e3, e4, e5]
+    simp
+    linarith [recZ n]
   · intro n hn ho
     have h := aOQ n (by omega) (Nat.odd_iff.mp ho)
     have hp : (10 : ℚ) ^ (2 * n + 1) = 10 * 100 ^ n := by

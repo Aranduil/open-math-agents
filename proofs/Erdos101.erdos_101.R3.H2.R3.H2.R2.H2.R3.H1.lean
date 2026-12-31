@@ -20,45 +20,31 @@ end E101W47485H2
 theorem OMA.solution : OMA.R_Erdos101_erdos_101_R3_H2_R3_H2_R2_H2_R3.H1 := by
   classical
   intro S A hA
-  have hSL_card : ∀ L ∈ A, (S.filter (fun p => p ∈ L)).card = 4 := by
+  have h4 : ∀ L ∈ A, (S.filter (fun p => p ∈ L)).card = 4 := by
     intro L hL
-    have hnc := (hA L hL).2
-    have hset : ((S.filter (fun p => p ∈ L) : Finset (EuclideanSpace ℝ (Fin 2))) :
-        Set (EuclideanSpace ℝ (Fin 2))) = (L : Set _) ∩ (S : Set _) := by
-      ext x; simp [and_comm]
-    rw [← Set.ncard_coe_finset, hset]
-    exact hnc
-  refine ⟨?_, ?_⟩
-  · simp_rw [Finset.card_filter]
-    rw [Finset.sum_comm]
-    have h4 : ∀ L ∈ A, (∑ p ∈ S, if p ∈ L then 1 else 0) = 4 := by
-      intro L hL
-      have h := hSL_card L hL
-      rwa [Finset.card_filter] at h
-    rw [Finset.sum_congr rfl h4, Finset.sum_const, smul_eq_mul, mul_comm]
+    rw [← Set.ncard_coe_finset, Finset.coe_filter]
+    simpa [Set.inter_def, and_comm] using (hA L hL).2
+  constructor
+  · simp_rw [Finset.card_filter] at h4 ⊢
+    rw [Finset.sum_comm, Finset.sum_congr rfl h4, Finset.sum_const, smul_eq_mul, mul_comm]
   · intro p hp
     let Ap := A.filter (fun L => p ∈ L)
-    let F : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)) → Finset (EuclideanSpace ℝ (Fin 2)) :=
-      fun L => (S.filter (fun q => q ∈ L)).erase p
-    have hF_card : ∀ L ∈ Ap, (F L).card = 3 := by
+    let F := fun L : AffineSubspace ℝ (EuclideanSpace ℝ (Fin 2)) =>
+      (S.filter (fun q => q ∈ L)).erase p
+    have hF : ∀ L ∈ Ap, (F L).card = 3 := by
       intro L hL
-      obtain ⟨hLA, hpL⟩ := Finset.mem_filter.mp hL
+      obtain ⟨ha, hl⟩ := Finset.mem_filter.mp hL
       dsimp [F]
-      rw [Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hp, hpL⟩), hSL_card L hLA]
+      rw [Finset.card_erase_of_mem (Finset.mem_filter.mpr ⟨hp, hl⟩), h4 L ha]
     have hbi : (Ap.biUnion F).card = 3 * Ap.card := by
       rw [Finset.card_biUnion]
-      · rw [Finset.sum_congr rfl hF_card, Finset.sum_const, smul_eq_mul, mul_comm]
-      · intro L1 hL1 L2 hL2 hne
-        change Disjoint _ _
-        rw [Finset.disjoint_left]
-        intro q hq1 hq2
-        simp only [Ap, F, Finset.mem_coe, Finset.mem_erase, Finset.mem_filter] at hq1 hq2 hL1 hL2
-        have e1 := E101W47485H2.line_eq_of_mem_lwp4 (hA L1 hL1.1) hL1.2 hq1.2.2 hq1.1.symm
-        have e2 := E101W47485H2.line_eq_of_mem_lwp4 (hA L2 hL2.1) hL2.2 hq2.2.2 hq2.1.symm
-        exact hne (e1.symm.trans e2)
-    have hsub : Ap.biUnion F ⊆ S.erase p := by
-      refine Finset.biUnion_subset.mpr fun L _ q hq => ?_
-      simp only [F, Finset.mem_erase, Finset.mem_filter] at hq ⊢
-      exact ⟨hq.1, hq.2.1⟩
+      · rw [Finset.sum_congr rfl hF, Finset.sum_const, smul_eq_mul, mul_comm]
+      · intro L hL M hM hne
+        refine Finset.disjoint_left.mpr fun q hq hr => ?_
+        simp only [Ap, F, Finset.mem_coe, Finset.mem_erase, Finset.mem_filter] at hq hr hL hM
+        apply hne
+        exact (E101W47485H2.line_eq_of_mem_lwp4 (hA L hL.1) hL.2 hq.2.2 hq.1.symm).symm.trans
+          (E101W47485H2.line_eq_of_mem_lwp4 (hA M hM.1) hM.2 hr.2.2 hr.1.symm)
     rw [← hbi, ← Finset.card_erase_of_mem hp]
-    exact Finset.card_le_card hsub
+    exact Finset.card_le_card (Finset.biUnion_subset.mpr fun L _ =>
+      Finset.erase_subset_erase p (Finset.filter_subset _ _))

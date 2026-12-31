@@ -26,21 +26,21 @@ theorem OMA.solution : type_of% @OMA.S_mo_207749.main := by
   · rintro α _ a b c d hab hac had hbc hbd hcd hcov hle (h | ⟨t, ht⟩ | ⟨t, ht⟩ | ⟨p, ⟨s, hs⟩, ⟨u, hu⟩, hp⟩)
     · exact h.false a
     · have h1 := (hle c t).mp (ht c); have h2 := (hle d t).mp (ht d)
-      rcases h1 with _ | ⟨_ | _, -⟩ <;> rcases h2 with _ | ⟨_ | _, -⟩ <;> simp_all
+      grind
     · have h1 := (hle t a).mp (ht a); have h2 := (hle t b).mp (ht b)
-      rcases h1 with _ | ⟨-, _ | _⟩ <;> rcases h2 with _ | ⟨-, _ | _⟩ <;> simp_all
+      grind
     · have ha := hp a c ((hle a c).2 (Or.inr ⟨Or.inl rfl, Or.inl rfl⟩))
       have hb := hp b c ((hle b c).2 (Or.inr ⟨Or.inr rfl, Or.inl rfl⟩))
       have hd := hp a d ((hle a d).2 (Or.inr ⟨Or.inl rfl, Or.inr rfl⟩))
       have all : ∀ x, p x ↔ p c := fun x => by
         rcases hcov x with rfl | rfl | rfl | rfl <;> tauto
-      exact hu ((all u).2 ((all s).1 hs))
+      grind
   · rintro α _ a b c d hab hac had hbc hbd hcd hcov hle (h | ⟨t, ht⟩ | ⟨t, ht⟩ | ⟨p, ⟨s, hs⟩, ⟨u, hu⟩, hp⟩)
     · exact h.false a
     · have h1 := (hle a t).mp (ht a); have h2 := (hle d t).mp (ht d)
-      rcases h1 with _ | _ | _ | _ <;> rcases h2 with _ | _ | _ | _ <;> simp_all
+      grind
     · have h1 := (hle t a).mp (ht a); have h2 := (hle t d).mp (ht d)
-      rcases h1 with _ | _ | _ | _ <;> rcases h2 with _ | _ | _ | _ <;> simp_all
+      grind
     · have ha := hp a b ((hle a b).2 (Or.inr (Or.inl ⟨rfl, rfl⟩)))
       have hc := hp c b ((hle c b).2 (Or.inr (Or.inr (Or.inl ⟨rfl, rfl⟩))))
       have hd := hp c d ((hle c d).2 (Or.inr (Or.inr (Or.inr ⟨rfl, rfl⟩))))

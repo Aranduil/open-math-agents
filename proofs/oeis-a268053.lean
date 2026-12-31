@@ -271,25 +271,19 @@ def cclos : Bool := (List.range 1024).all fun s => !(reach s) ||
 
 def c0 : Bool := (List.range 1024).all fun s => !(reach s) || tab0 s == 1
 
-def c1 : Bool := (List.range 1024).all fun s =>
-  !(reach s) || (tab1 s ==
-    (rowsL.map fun rc => if guardB s rc = true then tab0 (succC s rc) else 0).sum)
+def follows (prev following : ℕ → ℕ) : Bool := (List.range 1024).all fun s =>
+  !(reach s) || (following s ==
+    (rowsL.map fun rc => if guardB s rc = true then prev (succC s rc) else 0).sum)
 
-def c2 : Bool := (List.range 1024).all fun s =>
-  !(reach s) || (tab2 s ==
-    (rowsL.map fun rc => if guardB s rc = true then tab1 (succC s rc) else 0).sum)
+def c1 : Bool := follows tab0 tab1
 
-def c3 : Bool := (List.range 1024).all fun s =>
-  !(reach s) || (tab3 s ==
-    (rowsL.map fun rc => if guardB s rc = true then tab2 (succC s rc) else 0).sum)
+def c2 : Bool := follows tab1 tab2
 
-def c4 : Bool := (List.range 1024).all fun s =>
-  !(reach s) || (tab4 s ==
-    (rowsL.map fun rc => if guardB s rc = true then tab3 (succC s rc) else 0).sum)
+def c3 : Bool := follows tab2 tab3
 
-def c5 : Bool := (List.range 1024).all fun s =>
-  !(reach s) || (tab5 s ==
-    (rowsL.map fun rc => if guardB s rc = true then tab4 (succC s rc) else 0).sum)
+def c4 : Bool := follows tab3 tab4
+
+def c5 : Bool := follows tab4 tab5
 
 set_option maxRecDepth 100000 in
 theorem tabs : (rcheck && (rbound && (crec && (cclos && (c0 && (c1 && (c2 && (c3 && (c4 && (c5)))))))))) = true := by
@@ -379,70 +373,34 @@ theorem tab_eq0 (s : ℕ) (hs : s < 1024) (hr : reach s = true) : Ncode s 0 = ta
   rw [hc]
   rfl
 
-theorem tab_eq1 (s : ℕ) (hs : s < 1024) (hr : reach s = true) :
-    Ncode s 1 = tab1 s := by
-  have h := tabs_split.2.2.2.2.2.1
-  unfold c1 at h
+theorem next_table (n : ℕ) (prev following : ℕ → ℕ)
+    (ih : ∀ s, s < 1024 → reach s = true → Ncode s n = prev s)
+    (h : follows prev following = true) (s : ℕ) (hs : s < 1024) (hr : reach s = true) :
+    Ncode s (n + 1) = following s := by
+  unfold follows at h
   rw [List.all_eq_true] at h
   have hc := h s (List.mem_range.mpr hs)
   rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
   rw [hc, Ncode_succ, ← List.sum_toFinset _ rowsL_nodup]
   refine sum_congr rfl (fun rc hrc => ?_)
   split_ifs with hg
-  · exact tab_eq0 _ (succ_lt s rc hs hrc hg hr) (reach_succ s rc hs hrc hg hr)
+  · exact ih _ (succ_lt s rc hs hrc hg hr) (reach_succ s rc hs hrc hg hr)
   · rfl
 
-theorem tab_eq2 (s : ℕ) (hs : s < 1024) (hr : reach s = true) :
-    Ncode s 2 = tab2 s := by
-  have h := tabs_split.2.2.2.2.2.2.1
-  unfold c2 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ, ← List.sum_toFinset _ rowsL_nodup]
-  refine sum_congr rfl (fun rc hrc => ?_)
-  split_ifs with hg
-  · exact tab_eq1 _ (succ_lt s rc hs hrc hg hr) (reach_succ s rc hs hrc hg hr)
-  · rfl
+theorem tab_eq1 : ∀ s, s < 1024 → reach s = true → Ncode s 1 = tab1 s :=
+  next_table 0 tab0 tab1 tab_eq0 tabs_split.2.2.2.2.2.1
 
-theorem tab_eq3 (s : ℕ) (hs : s < 1024) (hr : reach s = true) :
-    Ncode s 3 = tab3 s := by
-  have h := tabs_split.2.2.2.2.2.2.2.1
-  unfold c3 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ, ← List.sum_toFinset _ rowsL_nodup]
-  refine sum_congr rfl (fun rc hrc => ?_)
-  split_ifs with hg
-  · exact tab_eq2 _ (succ_lt s rc hs hrc hg hr) (reach_succ s rc hs hrc hg hr)
-  · rfl
+theorem tab_eq2 : ∀ s, s < 1024 → reach s = true → Ncode s 2 = tab2 s :=
+  next_table 1 tab1 tab2 tab_eq1 tabs_split.2.2.2.2.2.2.1
 
-theorem tab_eq4 (s : ℕ) (hs : s < 1024) (hr : reach s = true) :
-    Ncode s 4 = tab4 s := by
-  have h := tabs_split.2.2.2.2.2.2.2.2.1
-  unfold c4 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ, ← List.sum_toFinset _ rowsL_nodup]
-  refine sum_congr rfl (fun rc hrc => ?_)
-  split_ifs with hg
-  · exact tab_eq3 _ (succ_lt s rc hs hrc hg hr) (reach_succ s rc hs hrc hg hr)
-  · rfl
+theorem tab_eq3 : ∀ s, s < 1024 → reach s = true → Ncode s 3 = tab3 s :=
+  next_table 2 tab2 tab3 tab_eq2 tabs_split.2.2.2.2.2.2.2.1
 
-theorem tab_eq5 (s : ℕ) (hs : s < 1024) (hr : reach s = true) :
-    Ncode s 5 = tab5 s := by
-  have h := tabs_split.2.2.2.2.2.2.2.2.2
-  unfold c5 at h
-  rw [List.all_eq_true] at h
-  have hc := h s (List.mem_range.mpr hs)
-  rw [hr, Bool.not_true, Bool.false_or, beq_iff_eq] at hc
-  rw [hc, Ncode_succ, ← List.sum_toFinset _ rowsL_nodup]
-  refine sum_congr rfl (fun rc hrc => ?_)
-  split_ifs with hg
-  · exact tab_eq4 _ (succ_lt s rc hs hrc hg hr) (reach_succ s rc hs hrc hg hr)
-  · rfl
+theorem tab_eq4 : ∀ s, s < 1024 → reach s = true → Ncode s 4 = tab4 s :=
+  next_table 3 tab3 tab4 tab_eq3 tabs_split.2.2.2.2.2.2.2.2.1
+
+theorem tab_eq5 : ∀ s, s < 1024 → reach s = true → Ncode s 5 = tab5 s :=
+  next_table 4 tab4 tab5 tab_eq4 tabs_split.2.2.2.2.2.2.2.2.2
 
 /-- The recurrence of order 4 of the counts, on every reachable state, from m = 1. -/
 theorem Ncode_rec (m : ℕ) : ∀ s, s < 1024 → reach s = true →
@@ -498,39 +456,10 @@ theorem v4 : a 4 = 14554 := by
 
 /-- Barker's g.f., as A(x) ((1 - 2 * X) * (1 - 5 * X) * (1 - 14 * X) * (1 - 41 * X)) = X * (1 - 46 * X + 399 * X ^ 2 - 674 * X ^ 3) in Z[[x]], with A(x) = Sum_{n >= 1} a(n) x^n. -/
 theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * ((1 - 2 * X) * (1 - 5 * X) * (1 - 14 * X) * (1 - 41 * X)) = X * (1 - 46 * X + 399 * X ^ 2 - 674 * X ^ 3) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * ((1 - 2 * X) * (1 - 5 * X) * (1 - 14 * X) * (1 - 41 * X)) = A - C 62 * (A * X ^ 1) + C 969 * (A * X ^ 2) - C 4568 * (A * X ^ 3) + C 5740 * (A * X ^ 4) := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (1 - 46 * X + 399 * X ^ 2 - 674 * X ^ 3) : ℤ⟦X⟧) = X ^ 1 - X ^ 2 * C 46 + X ^ 3 * C 399 - X ^ 4 * C 674 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  rcases Nat.lt_or_ge n 5 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3, v4]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 5 := ⟨n - 5, by omega⟩
-    have h := a_rec q
-    simp only [show q + 5 - 1 = q + 4 by omega, 
-      show 1 ≤ q + 5 by omega, 
-      show ¬ q + 4 = 0 by omega, 
-      show q + 5 - 2 = q + 3 by omega, 
-      show 2 ≤ q + 5 by omega, 
-      show ¬ q + 3 = 0 by omega, 
-      show q + 5 - 3 = q + 2 by omega, 
-      show 3 ≤ q + 5 by omega, 
-      show ¬ q + 2 = 0 by omega, 
-      show q + 5 - 4 = q + 1 by omega, 
-      show 4 ≤ q + 5 by omega, 
-      show ¬ q + 1 = 0 by omega, 
-      show ¬ q + 5 = 0 by omega, 
-      show ¬ q + 5 = 1 by omega, 
-      show ¬ q + 5 = 2 by omega, 
-      show ¬ q + 5 = 3 by omega, 
-      show ¬ q + 5 = 4 by omega,
-      if_true, if_false]
-    rw [h]
-    ring
+  ring_nf
+  ext (_ | _ | _ | _ | _ | n) <;>
+    simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow'] <;>
+    simp [coeff_X, coeff_succ_mul_X, v1, v2, v3, v4, a_rec] <;> ring
 
 /-- Barker's closed form, for n >= 1. -/
 theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (38745 * 2 ^ n + 127428 * 5 ^ n + 17425 * 2 ^ (2 + n) * 7 ^ n + 9800 * 41 ^ n) /
@@ -538,48 +467,21 @@ theorem closed (n : ℕ) (hn : 1 ≤ n) : (a n : ℚ) = (38745 * 2 ^ n + 127428 
   induction n using Nat.strong_induction_on with
   | _ n ih =>
     rcases Nat.lt_or_ge n 5 with hlt | hge
-    · interval_cases n
-      · rw [v1]
-        push_cast
-        ring
-      · rw [v2]
-        push_cast
-        ring
-      · rw [v3]
-        push_cast
-        ring
-      · rw [v4]
-        push_cast
-        ring
+    · interval_cases n <;> norm_num [v1, v2, v3, v4]
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-      have hR : (a (k + 5) : ℚ) = (62 : ℚ) * (a (k + 4) : ℚ) + (-969 : ℚ) * (a (k + 3) : ℚ) + (4568 : ℚ) * (a (k + 2) : ℚ) + (-5740 : ℚ) * (a (k + 1) : ℚ) := by exact_mod_cast a_rec k
+      have hR := a_rec k
+      qify at hR
       rw [hR, ih (k + 4) (by omega) (by omega), ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega), ih (k + 1) (by omega) (by omega)]
       push_cast
       ring
 
 /-- Controls: the entry's data a(1..9). -/
 theorem controls : a 1 = 1 ∧ a 2 = 16 ∧ a 3 = 422 ∧ a 4 = 14554 ∧ a 5 = 560778 ∧ a 6 = 22501266 ∧ a 7 = 915745002 ∧ a 8 = 37450557314 ∧ a 9 = 1534144563898 := by
-  have v5 : a 5 = 560778 := by
-    have h : (a 5 : ℤ) = (62 : ℤ) * (a 4 : ℤ) + (-969 : ℤ) * (a 3 : ℤ) + (4568 : ℤ) * (a 2 : ℤ) + (-5740 : ℤ) * (a 1 : ℤ) := a_rec 0
-    rw [v4, v3, v2, v1] at h
-    omega
-  have v6 : a 6 = 22501266 := by
-    have h : (a 6 : ℤ) = (62 : ℤ) * (a 5 : ℤ) + (-969 : ℤ) * (a 4 : ℤ) + (4568 : ℤ) * (a 3 : ℤ) + (-5740 : ℤ) * (a 2 : ℤ) := a_rec 1
-    rw [v5, v4, v3, v2] at h
-    omega
-  have v7 : a 7 = 915745002 := by
-    have h : (a 7 : ℤ) = (62 : ℤ) * (a 6 : ℤ) + (-969 : ℤ) * (a 5 : ℤ) + (4568 : ℤ) * (a 4 : ℤ) + (-5740 : ℤ) * (a 3 : ℤ) := a_rec 2
-    rw [v6, v5, v4, v3] at h
-    omega
-  have v8 : a 8 = 37450557314 := by
-    have h : (a 8 : ℤ) = (62 : ℤ) * (a 7 : ℤ) + (-969 : ℤ) * (a 6 : ℤ) + (4568 : ℤ) * (a 5 : ℤ) + (-5740 : ℤ) * (a 4 : ℤ) := a_rec 3
-    rw [v7, v6, v5, v4] at h
-    omega
-  have v9 : a 9 = 1534144563898 := by
-    have h : (a 9 : ℤ) = (62 : ℤ) * (a 8 : ℤ) + (-969 : ℤ) * (a 7 : ℤ) + (4568 : ℤ) * (a 6 : ℤ) + (-5740 : ℤ) * (a 5 : ℤ) := a_rec 4
-    rw [v8, v7, v6, v5] at h
-    omega
-  exact ⟨v1, v2, v3, v4, v5, v6, v7, v8, v9⟩
+  repeat' apply And.intro
+  all_goals
+    apply Nat.cast_injective (R := ℚ)
+    rw [closed _ (by decide)]
+    norm_num
 
 /-- Both of Barker's conjectures. -/
 theorem conjecture :

@@ -1,35 +1,27 @@
 import OMAStatements.S_mo_363491
 
+-- Source: Gerry Myerson's five-vertex counterexample, https://mathoverflow.net/questions/363491#comment917047_363491
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/5d243326ceed5c9227587e3e9455b0edf8f2812f/proofs/mo-363491.lean
 namespace OMA.S_mo_363491.Proof
 
 open SimpleGraph OMA.S_mo_363491
 
 /-! ### Counting orbits of a permutation -/
 
-theorem card_orbits_eq {α β : Type*} (φ : Equiv.Perm α) (lab : α → β)
+theorem card_orbits_eq {α β : Type*} [Finite α] (φ : Equiv.Perm α) (lab : α → β)
     (hsurj : Function.Surjective lab) (hinv : ∀ x, lab (φ x) = lab x)
     (hsame : ∀ x y, lab x = lab y → φ.SameCycle x y) :
     Nat.card (Quotient (Equiv.Perm.SameCycle.setoid φ)) = Nat.card β := by
-  have hinv' : ∀ (i : ℤ) x, lab ((φ ^ i) x) = lab x := by
-    intro i
-    induction i using Int.induction_on with
-    | zero => intro x; simp
-    | succ k ih =>
-      intro x
-      rw [zpow_add_one, Equiv.Perm.mul_apply, ih, hinv]
-    | pred k ih =>
-      intro x
-      rw [zpow_sub_one, Equiv.Perm.mul_apply, ih]
-      simpa using (hinv (φ⁻¹ x)).symm
   refine Nat.card_eq_of_bijective (Quotient.lift lab ?_) ⟨?_, ?_⟩
   · intro x y h
-    obtain ⟨i, rfl⟩ := h
-    exact (hinv' i x).symm
+    -- On a finite orbit a nonnegative power always suffices.
+    obtain ⟨n, rfl⟩ := (show φ.SameCycle x y from h).exists_nat_pow_eq
+    clear h
+    induction n with
+    | zero => rfl
+    | succ n ih => rw [pow_succ', Equiv.Perm.mul_apply, hinv, ih]
   · intro q q'
-    induction q using Quotient.inductionOn
-    induction q' using Quotient.inductionOn
-    intro h
-    exact Quotient.sound (hsame _ _ h)
+    exact Quotient.inductionOn₂ q q' fun x y h => Quotient.sound (hsame x y h)
   · intro b
     obtain ⟨x, rfl⟩ := hsurj b
     exact ⟨Quotient.mk _ x, rfl⟩
@@ -39,22 +31,10 @@ theorem three_mul_card_orbits_le {α : Type*} [Finite α] (φ : Equiv.Perm α)
     3 * Nat.card (Quotient (Equiv.Perm.SameCycle.setoid φ)) ≤ Nat.card α := by
   have key : ∀ x : α, ∀ i j : Fin 3, (φ ^ (i : ℕ)) x = (φ ^ (j : ℕ)) x → i = j := by
     intro x i j h
-    have e0 : (φ ^ (0 : ℕ)) x = x := rfl
-    have e1 : (φ ^ (1 : ℕ)) x = φ x := by simp
-    have e2 : (φ ^ (2 : ℕ)) x = φ (φ x) := by simp [pow_two]
-    have h1' := h1 x
-    have h2' := h2 x
-    have h3 : φ (φ x) ≠ φ x := fun h => h1' (φ.injective h)
-    fin_cases i <;> fin_cases j <;>
-      simp only [Fin.zero_eta, Fin.isValue, Fin.mk_one, Fin.reduceFinMk, e0, e1, e2] at h ⊢ <;>
-      first
-      | rfl
-      | exact absurd h.symm h1'
-      | exact absurd h h1'
-      | exact absurd h.symm h2'
-      | exact absurd h h2'
-      | exact absurd h.symm h3
-      | exact absurd h h3
+    have hx := h1 x
+    have hy := h1 (φ x)
+    have hz := h2 x
+    fin_cases i <;> fin_cases j <;> simp [pow_two] at h ⊢ <;> grind
   let g : Quotient (Equiv.Perm.SameCycle.setoid φ) × Fin 3 → α :=
     fun p => (φ ^ (p.2 : ℕ)) p.1.out
   have hg : Function.Injective g := by
@@ -105,23 +85,15 @@ def mkRS (hcyc : ∀ v w w', G.Adj v w → G.Adj v w' → ∃ n : ℕ, (r v)^[n]
     refine ⟨⟨fun d hd => hd, (mkRot G r r' hr hr' h1 h2).injective.injOn,
       fun d hd => ⟨(mkRot G r r' hr hr' h1 h2).symm d, hd, by simp⟩⟩, ?_⟩
     intro x hx y hy
-    have hx' : G.Adj v x.snd := by
-      have := x.adj
-      rw [show x.toProd.1 = v from hx] at this
-      exact this
-    have hy' : G.Adj v y.snd := by
-      have := y.adj
-      rw [show y.toProd.1 = v from hy] at this
-      exact this
-    obtain ⟨n, hn⟩ := hcyc v x.snd y.snd hx' hy'
+    change x.fst = v at hx
+    change y.fst = v at hy
+    obtain ⟨n, hn⟩ := hcyc v x.snd y.snd (hx ▸ x.adj) (hy ▸ y.adj)
     refine ⟨n, ?_⟩
     rw [zpow_natCast]
     apply Dart.ext
     rw [mkRot_pow_toProd]
-    have hxv : x.fst = v := hx
-    have hyv : y.fst = v := hy
-    rw [hxv, hn]
-    exact Prod.ext hyv.symm rfl
+    rw [hx, hn]
+    exact Prod.ext hy.symm rfl
 
 theorem mkRS_facePerm_toProd
     (hcyc : ∀ v w w', G.Adj v w → G.Adj v w' → ∃ n : ℕ, (r v)^[n] w = w') (d : G.Dart) :
@@ -158,6 +130,8 @@ theorem numOrbits_eq {G : SimpleGraph (Fin 5)} (ρ : RotationSystem G)
     apply Dart.ext
     rw [hit]
     exact hn
+  letI : Finite G.Dart := Finite.of_injective (fun d : G.Dart => d.toProd)
+    (fun a b => Dart.ext a b)
   rw [card_orbits_eq ρ.facePerm lab, Nat.card_eq_fintype_card, Fintype.card_fin]
   · intro j
     exact ⟨repD j, (hrep j).2⟩
@@ -187,10 +161,7 @@ theorem genus_ne_zero {V : Type*} {G : SimpleGraph V} (ρ : RotationSystem G) (g
   intro hg
   rcases Nat.sInf_eq_zero.mp hg with ⟨ρ', hρ'⟩ | he
   · exact h0 ρ' (by simpa using hρ')
-  · have hmem : g ∈ {g : ℕ | ∃ ρ : RotationSystem G, Nat.card V + ρ.numFaces + 2 * g =
-        2 * Nat.card G.ConnectedComponent + Nat.card G.edgeSet} := ⟨ρ, h⟩
-    rw [he] at hmem
-    exact hmem
+  · exact (Set.not_nonempty_iff_eq_empty.mpr he) ⟨g, ρ, h⟩
 
 /-! ### Basic counts on `Fin 5` -/
 
@@ -299,10 +270,7 @@ theorem genus_bot : genus (⊥ : SimpleGraph (Fin 5)) = 0 := by
   apply genus_eq_zero rsBot
   have hF : Nat.card (Quotient (Equiv.Perm.SameCycle.setoid rsBot.facePerm)) = 0 := by
     have : IsEmpty (⊥ : SimpleGraph (Fin 5)).Dart := ⟨fun d => d.adj.elim⟩
-    have := Nat.card_le_card_of_surjective
-      (Quotient.mk (Equiv.Perm.SameCycle.setoid rsBot.facePerm)) Quotient.mk_surjective
-    rw [Nat.card_of_isEmpty (α := (⊥ : SimpleGraph (Fin 5)).Dart)] at this
-    omega
+    exact Nat.card_of_isEmpty
   have hI : Nat.card {v : Fin 5 // ∀ w : Fin 5, ¬ (⊥ : SimpleGraph (Fin 5)).Adj v w} = 5 := by
     rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
     decide
@@ -339,15 +307,10 @@ theorem genus_top_ne_zero : genus (⊤ : SimpleGraph (Fin 5)) ≠ 0 := by
       exact d.adj this
     have h2 : ∀ d, ρ.facePerm (ρ.facePerm d) ≠ d := by
       intro d hd
-      set e := ρ.facePerm d with he_def
-      have hes : e.snd = d.fst := by
-        have := hfst e
-        rw [hd] at this
-        exact this.symm
-      have hef : e.fst = d.snd := hfst d
-      have he : e = d.symm := Dart.ext _ _ (Prod.ext hef hes)
-      -- the rotation fixes `d.symm`
-      have hfix : ρ.rot d.symm = d.symm := he
+      -- A two-cycle of the face permutation would fix the reverse dart.
+      have hfix : ρ.rot d.symm = d.symm :=
+        Dart.ext _ _ (Prod.ext (hfst d)
+          ((hfst (ρ.facePerm d)).symm.trans (congrArg (fun z => z.fst) hd)))
       -- pick a third vertex
       obtain ⟨w, hw1, hw2⟩ : ∃ w : Fin 5, w ≠ d.snd ∧ w ≠ d.fst := by
         have : ∀ a b : Fin 5, ∃ w : Fin 5, w ≠ a ∧ w ≠ b := by decide
@@ -355,10 +318,8 @@ theorem genus_top_ne_zero : genus (⊤ : SimpleGraph (Fin 5)) ≠ 0 := by
       let y : (⊤ : SimpleGraph (Fin 5)).Dart := ⟨(d.snd, w), hw1.symm⟩
       have hs := (ρ.isCycleOn d.snd).2 (show d.symm.fst = d.snd from rfl)
         (show y.fst = d.snd from rfl)
-      obtain ⟨i, hi⟩ := hs
-      rw [Equiv.Perm.zpow_apply_eq_self_of_apply_eq_self hfix] at hi
-      have : d.symm.snd = y.snd := by rw [hi]
-      exact hw2 this.symm
+      have he : d.symm = y := hs.eq_of_left hfix
+      exact hw2 (congrArg (fun z => z.snd) he).symm
     have h3 := three_mul_card_orbits_le ρ.facePerm h1 h2
     rw [hD] at h3
     simp only [RotationSystem.numFaces, hI, hC, hE, Nat.card_eq_fintype_card,

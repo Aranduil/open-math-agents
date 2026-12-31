@@ -1,56 +1,52 @@
 import OMAReductions.R_mo_366273_R1_H2_R2_H3_R1_H3_R1
 
--- Step mo-366273.R1.H2.R2.H3.R1.H3.R1.H2: hypothesis H2 of reduction mo-366273.R1.H2.R2.H3.R1.H3.R1
 -- Credit: @huurou
 
+-- Credit: @bigdegenenergy
+
+namespace OMA.P_mo_366273_R1_H2_R2_H3_R1_H3_R1_H2
+
 open OMA.S_mo_366273
+open OMA.R_mo_366273_R1_H2_R2
 
-private theorem sameParityPair (x y : ℤ) (h : x % 2 = y % 2) :
-    ∃ u v : ℤ, g x + g y = 2 * g u + 2 * (3 * u - 1) * v ^ 2 := by
-  let u := (x + y) / 2
-  let v := (x - y) / 2
-  have hx : x = u + v := by
-    dsimp [u, v]
-    omega
-  have hy : y = u - v := by
-    dsimp [u, v]
-    omega
-  refine ⟨u, v, ?_⟩
-  calc
-    g x + g y = g (u + v) + g (u - v) := by rw [← hx, ← hy]
-    _ = 2 * g u + 2 * (3 * u - 1) * v ^ 2 := by
-      unfold g
-      ring
+lemma fam_small_z_even (z u v m : ℤ) (_hz : |z| ≤ 10)
+    (h : 2 * m = g z + 2 * g u + 2 * (3 * u - 1) * v ^ 2) :
+    ∃ z' u' v' : ℤ, 2 * m = g z' + 2 * g u' + 2 * (3 * u' - 1) * v' ^ 2 :=
+  ⟨z, u, v, h⟩
 
-private theorem threeTermRepresentation (x y z n : ℤ) (hn : n = g x + g y + g z) :
-    ∃ a u v : ℤ, n = g a + 2 * g u + 2 * (3 * u - 1) * v ^ 2 := by
-  -- 3整数のうち少なくとも2つは偶奇が同じになる。
-  have h : x % 2 = y % 2 ∨ x % 2 = z % 2 ∨ y % 2 = z % 2 := by omega
-  rcases h with hxy | hxz | hyz
-  · obtain ⟨u, v, hp⟩ := sameParityPair x y hxy
-    exact ⟨z, u, v, by linear_combination hn + hp⟩
-  · obtain ⟨u, v, hp⟩ := sameParityPair x z hxz
-    exact ⟨y, u, v, by linear_combination hn + hp⟩
-  · obtain ⟨u, v, hp⟩ := sameParityPair y z hyz
-    exact ⟨x, u, v, by linear_combination hn + hp⟩
-
-private theorem oddSumRepresentation (z u w m : ℤ)
-    (hm : 2 * m = g z + g (u + 1) + g u + (6 * u + 1) * w * (w + 1)) :
-    ∃ a b v : ℤ, 2 * m = g a + 2 * g b + 2 * (3 * b - 1) * v ^ 2 := by
-  apply threeTermRepresentation z (u + 1 + w) (u - w)
-  rw [hm]
+lemma fam_small_z_odd (z u w m : ℤ) (_hz : |z| ≤ 10)
+    (h : 2 * m = g z + g (u + 1) + g u + (6 * u + 1) * w * (w + 1)) :
+    ∃ z' u' v' : ℤ, 2 * m = g z' + 2 * g u' + 2 * (3 * u' - 1) * v' ^ 2 := by
+  apply (rep_iff_same_parity m).mp
+  refine ⟨u + 1 + w, u - w, z, ?_⟩
+  rw [h]
   unfold g
   ring
 
-theorem OMA.solution : OMA.R_mo_366273_R1_H2_R2_H3_R1_H3_R1.H2 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro z u v m _ hm
-    exact ⟨z, u, v, hm⟩
-  · intro z u w m _ hm
-    exact oddSumRepresentation z u w m hm
-  · intro z u v m _ hm
-    exact ⟨z, u, v, hm⟩
-  · intro z u w m _ hm
-    exact oddSumRepresentation z u w m hm
-  · intro c x y m _ hm
-    exact threeTermRepresentation x y (c - x - y) (2 * m) hm
+lemma fam_small_u_even (z u v m : ℤ) (_hu : |u| ≤ 6)
+    (h : 2 * m = g z + 2 * g u + 2 * (3 * u - 1) * v ^ 2) :
+    ∃ z' u' v' : ℤ, 2 * m = g z' + 2 * g u' + 2 * (3 * u' - 1) * v' ^ 2 :=
+  ⟨z, u, v, h⟩
+
+lemma fam_small_u_odd (z u w m : ℤ) (_hu : |u| ≤ 6)
+    (h : 2 * m = g z + g (u + 1) + g u + (6 * u + 1) * w * (w + 1)) :
+    ∃ z' u' v' : ℤ, 2 * m = g z' + 2 * g u' + 2 * (3 * u' - 1) * v' ^ 2 := by
+  apply (rep_iff_same_parity m).mp
+  refine ⟨u + 1 + w, u - w, z, ?_⟩
+  rw [h]
+  unfold g
+  ring
+
+lemma fam_small_total_sum (c x y m : ℤ) (_hc : |c| ≤ 6)
+    (h : 2 * m = g x + g y + g (c - x - y)) :
+    ∃ z' u' v' : ℤ, 2 * m = g z' + 2 * g u' + 2 * (3 * u' - 1) * v' ^ 2 :=
+  (rep_iff_same_parity m).mp ⟨x, y, c - x - y, h⟩
+
+end OMA.P_mo_366273_R1_H2_R2_H3_R1_H3_R1_H2
+
+theorem OMA.solution : OMA.R_mo_366273_R1_H2_R2_H3_R1_H3_R1.H2 :=
+  ⟨OMA.P_mo_366273_R1_H2_R2_H3_R1_H3_R1_H2.fam_small_z_even,
+   OMA.P_mo_366273_R1_H2_R2_H3_R1_H3_R1_H2.fam_small_z_odd,
+   OMA.P_mo_366273_R1_H2_R2_H3_R1_H3_R1_H2.fam_small_u_even,
+   OMA.P_mo_366273_R1_H2_R2_H3_R1_H3_R1_H2.fam_small_u_odd,
+   OMA.P_mo_366273_R1_H2_R2_H3_R1_H3_R1_H2.fam_small_total_sum⟩

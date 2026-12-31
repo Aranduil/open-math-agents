@@ -4,113 +4,109 @@ import Mathlib
 namespace OMA.S_oeis_a361747
 
 open scoped Classical
+open List
 
-private def M (d : ℕ) : ℕ := (3 ^ d - 1) / 2
+def M (d : ℕ) : ℕ := (3 ^ d - 1) / 2
 
-private lemma two_mul_M (d : ℕ) : 2 * M d + 1 = 3 ^ d := by
+lemma tm (d : ℕ) : 2 * M d + 1 = 3 ^ d := by
   have h1 : 1 ≤ 3 ^ d := Nat.one_le_pow d 3 (by decide)
-  have hodd : 3 ^ d % 2 = 1 := by
-    induction d with
-    | zero => rfl
-    | succ d ih =>
-      rw [pow_succ]
-      omega
+  have : 3 ^ d % 2 = 1 := by simp [Nat.pow_mod]
   dsimp [M]
   omega
 
-private lemma M_zero : M 0 = 0 := by decide
-private lemma M_one : M 1 = 1 := by decide
-private lemma M_two : M 2 = 4 := by decide
-private lemma M_three : M 3 = 13 := by decide
+lemma M0 : M 0 = 0 := by decide
+lemma M1 : M 1 = 1 := by decide
+lemma M2 : M 2 = 4 := by decide
+lemma M3 : M 3 = 13 := by decide
 
-private lemma M_succ (d : ℕ) : M (d + 1) = 3 * M d + 1 := by
-  have h1 := two_mul_M d
-  have h2 := two_mul_M (d + 1)
+lemma Msc (d : ℕ) : M (d + 1) = 3 * M d + 1 := by
+  have h1 := tm d
+  have h2 := tm (d + 1)
   rw [pow_succ] at h2
   omega
 
-private lemma M_strictMono : StrictMono M :=
-  strictMono_nat_of_lt_succ fun d => by rw [M_succ]; omega
+lemma Ms : StrictMono M :=
+  strictMono_nat_of_lt_succ fun d => by rw [Msc]; omega
 
-private lemma M_ge_13 {d : ℕ} (hd : 3 ≤ d) : 13 ≤ M d := by
-  have := M_strictMono.monotone hd
-  rwa [M_three] at this
+lemma M13 {d : ℕ} (hd : 3 ≤ d) : 13 ≤ M d := by
+  have := Ms.monotone hd
+  rwa [M3] at this
 
-private lemma bt_zero : bt 0 = [] := by rw [bt]
+lemma b0 : bt 0 = [] := by rw [bt]
 
-private lemma bt_succ_eq (n : ℕ) :
+lemma bs (n : ℕ) :
     bt (n + 1) =
       if (n + 1) % 3 = 2 then -1 :: bt ((n + 2) / 3)
       else ((n + 1) % 3 : ℕ) :: bt ((n + 1) / 3) := by
   conv_lhs => rw [bt]
 
-private lemma bt_M (d : ℕ) : bt (M d) = List.replicate d (1 : ℤ) := by
+lemma bM (d : ℕ) : bt (M d) = replicate d (1 : ℤ) := by
   induction d with
-  | zero => simp [M_zero, bt_zero]
+  | zero => simp [M0, b0]
   | succ d ih =>
-    have hM : M (d + 1) = 3 * M d + 1 := M_succ d
-    rw [hM, bt_succ_eq]
-    have hmod : (3 * M d + 1) % 3 = 1 := by omega
-    have hdiv : (3 * M d + 1) / 3 = M d := by omega
-    simp [hmod, hdiv, ih, List.replicate_succ]
+    have hM : M (d + 1) = 3 * M d + 1 := Msc d
+    rw [hM, bs]
+    have hmd : (3 * M d + 1) % 3 = 1 := by omega
+    have hdv : (3 * M d + 1) / 3 = M d := by omega
+    simp [hmd, hdv, ih, replicate_succ]
 
-private lemma bt_M_add_one (d : ℕ) :
-    bt (M d + 1) = List.replicate d (-1 : ℤ) ++ [1] := by
+lemma bM1 (d : ℕ) :
+    bt (M d + 1) = replicate d (-1 : ℤ) ++ [1] := by
   induction d with
   | zero =>
-    rw [M_zero, bt_succ_eq]
-    simp [bt_zero]
+    rw [M0, bs]
+    simp [b0]
   | succ d ih =>
-    have hM : M (d + 1) + 1 = (3 * M d + 1) + 1 := by rw [M_succ]
-    rw [hM, bt_succ_eq]
-    have hmod : (3 * M d + 1 + 1) % 3 = 2 := by omega
-    have hdiv : (3 * M d + 1 + 2) / 3 = M d + 1 := by omega
-    simp [hmod, hdiv, ih, List.replicate_succ]
+    have hM : M (d + 1) + 1 = (3 * M d + 1) + 1 := by rw [Msc]
+    rw [hM, bs]
+    have hmd : (3 * M d + 1 + 1) % 3 = 2 := by omega
+    have hdv : (3 * M d + 1 + 2) / 3 = M d + 1 := by omega
+    simp [hmd, hdv, ih, replicate_succ]
 
-private lemma bt_M_succ_add_two (d : ℕ) :
+lemma bS2 (d : ℕ) :
     bt (M (d + 1) + 2) = (0 : ℤ) :: bt (M d + 1) := by
-  have hM : M (d + 1) + 2 = (3 * M d + 2) + 1 := by rw [M_succ]
-  rw [hM, bt_succ_eq]
-  have hmod : (3 * M d + 2 + 1) % 3 = 0 := by omega
-  have hdiv : (3 * M d + 2 + 1) / 3 = M d + 1 := by omega
-  simp [hmod, hdiv]
+  have hM : M (d + 1) + 2 = (3 * M d + 2) + 1 := by rw [Msc]
+  rw [hM, bs]
+  have hmd : (3 * M d + 2 + 1) % 3 = 0 := by omega
+  have hdv : (3 * M d + 2 + 1) / 3 = M d + 1 := by omega
+  simp [hmd, hdv]
 
-private lemma bt_M_succ_add_three (d : ℕ) :
+lemma bS3 (d : ℕ) :
     bt (M (d + 1) + 3) = (1 : ℤ) :: bt (M d + 1) := by
-  have hM : M (d + 1) + 3 = (3 * M d + 3) + 1 := by rw [M_succ]
-  rw [hM, bt_succ_eq]
-  have hmod : (3 * M d + 3 + 1) % 3 = 1 := by omega
-  have hdiv : (3 * M d + 3 + 1) / 3 = M d + 1 := by omega
-  simp [hmod, hdiv]
+  have hM : M (d + 1) + 3 = (3 * M d + 3) + 1 := by rw [Msc]
+  rw [hM, bs]
+  have hmd : (3 * M d + 3 + 1) % 3 = 1 := by omega
+  have hdv : (3 * M d + 3 + 1) / 3 = M d + 1 := by omega
+  simp [hmd, hdv]
 
-private lemma bt_top_trit (d : ℕ) :
+lemma btt (d : ℕ) :
     ∀ k : ℕ, M d < k → k ≤ M (d + 1) → (bt k).length = d + 1 ∧ (bt k)[d]? = some (1 : ℤ) := by
   induction d with
   | zero =>
     intro k h1 h2
-    rw [M_zero] at h1
-    rw [M_one] at h2
+    rw [M0] at h1
+    rw [M1] at h2
     have hk : k = 1 := by omega
     subst hk
-    rw [bt_succ_eq]
-    simp [bt_zero]
+    rw [bs]
+    simp [b0]
   | succ d ih =>
     intro k h1 h2
-    have hM1 : M (d + 1) = 3 * M d + 1 := M_succ d
-    have hM2 : M (d + 1 + 1) = 3 * M (d + 1) + 1 := M_succ (d + 1)
+    have hM1 : M (d + 1) = 3 * M d + 1 := Msc d
+    have hM2 : M (d + 1 + 1) = 3 * M (d + 1) + 1 := Msc (d + 1)
     obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-    rw [bt_succ_eq]
-    split_ifs with hmod
+    rw [bs]
+    split_ifs with hmd
     · have hlt : M d < (m + 2) / 3 := by omega
       have hle : (m + 2) / 3 ≤ M (d + 1) := by omega
-      obtain ⟨hlen, hget⟩ := ih ((m + 2) / 3) hlt hle
-      exact ⟨by simp [hlen], by simp [hget]⟩
+      obtain ⟨hln, hg⟩ := ih ((m + 2) / 3) hlt hle
+      exact ⟨by simp [hln], by simp [hg]⟩
     · have hlt : M d < (m + 1) / 3 := by omega
       have hle : (m + 1) / 3 ≤ M (d + 1) := by omega
-      obtain ⟨hlen, hget⟩ := ih ((m + 1) / 3) hlt hle
-      exact ⟨by simp [hlen], by simp [hget]⟩
+      obtain ⟨hln, hg⟩ := ih ((m + 1) / 3) hlt hle
+      exact ⟨by simp [hln], by simp [hg]⟩
 
-private lemma getElem?_zip_eq {α β : Type*} :
+lemma zg {α β : Type*} :
     ∀ (l₁ : List α) (l₂ : List β) (i : ℕ),
       (l₁.zip l₂)[i]? = match l₁[i]?, l₂[i]? with
         | some a, some b => some (a, b)
@@ -118,154 +114,154 @@ private lemma getElem?_zip_eq {α β : Type*} :
   | [], _, _ => by simp
   | _ :: _, [], _ => by simp
   | _ :: _, _ :: _, 0 => rfl
-  | _ :: t₁, _ :: t₂, i + 1 => getElem?_zip_eq t₁ t₂ i
+  | _ :: t₁, _ :: t₂, i + 1 => zg t₁ t₂ i
 
-private lemma share_of_getElem?_eq {x y : ℕ} {i : ℕ} {v : ℤ}
+lemma sg {x y : ℕ} {i : ℕ} {v : ℤ}
     (hx : (bt x)[i]? = some v) (hy : (bt y)[i]? = some v) : Share x y := by
   refine ⟨(v, v), ?_, rfl⟩
-  rw [List.mem_iff_getElem?]
-  exact ⟨i, by rw [getElem?_zip_eq, hx, hy]⟩
+  rw [mem_iff_getElem?]
+  exact ⟨i, by rw [zg, hx, hy]⟩
 
-private lemma share_of_same_block {d x y : ℕ}
+lemma sb {d x y : ℕ}
     (hx1 : M d < x) (hx2 : x ≤ M (d + 1))
     (hy1 : M d < y) (hy2 : y ≤ M (d + 1)) : Share x y :=
-  share_of_getElem?_eq (bt_top_trit d x hx1 hx2).2 (bt_top_trit d y hy1 hy2).2
+  sg (btt d x hx1 hx2).2 (btt d y hy1 hy2).2
 
-private lemma not_share_M_add_one {d : ℕ} : ¬ Share (M d) (M d + 1) := by
-  rintro ⟨⟨u, v⟩, hmem, huv⟩
-  rw [bt_M, bt_M_add_one] at hmem
-  rw [List.mem_iff_getElem?] at hmem
-  obtain ⟨i, hi⟩ := hmem
-  rw [getElem?_zip_eq] at hi
+lemma nA1 {d : ℕ} : ¬ Share (M d) (M d + 1) := by
+  rintro ⟨⟨u, v⟩, hm, huv⟩
+  rw [bM, bM1] at hm
+  rw [mem_iff_getElem?] at hm
+  obtain ⟨i, hi⟩ := hm
+  rw [zg] at hi
   by_cases hid : i < d
-  · have h1 : (List.replicate d (1 : ℤ))[i]? = some 1 := by simp [hid]
-    have h2 : (List.replicate d (-1 : ℤ) ++ [1])[i]? = some (-1) := by
-      rw [List.getElem?_append_left (by simp [hid])]
+  · have h1 : (replicate d (1 : ℤ))[i]? = some 1 := by simp [hid]
+    have h2 : (replicate d (-1 : ℤ) ++ [1])[i]? = some (-1) := by
+      rw [getElem?_append_left (by simp [hid])]
       simp [hid]
     rw [h1, h2] at hi
     simp only [Option.some.injEq, Prod.mk.injEq] at hi
     omega
-  · have h1 : (List.replicate d (1 : ℤ))[i]? = none := by simp [hid]
+  · have h1 : (replicate d (1 : ℤ))[i]? = none := by simp [hid]
     rw [h1] at hi
     simp at hi
 
-private lemma not_share_M_add_two {d : ℕ} (hd : 1 ≤ d) : ¬ Share (M d) (M d + 2) := by
+lemma nA2 {d : ℕ} (hd : 1 ≤ d) : ¬ Share (M d) (M d + 2) := by
   obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
-  rintro ⟨⟨u, v⟩, hmem, huv⟩
-  rw [bt_M, bt_M_succ_add_two, bt_M_add_one] at hmem
-  rw [List.mem_iff_getElem?] at hmem
-  obtain ⟨i, hi⟩ := hmem
-  rw [getElem?_zip_eq] at hi
+  rintro ⟨⟨u, v⟩, hm, huv⟩
+  rw [bM, bS2, bM1] at hm
+  rw [mem_iff_getElem?] at hm
+  obtain ⟨i, hi⟩ := hm
+  rw [zg] at hi
   cases i with
   | zero =>
-    simp [List.replicate_succ] at hi
+    simp [replicate_succ] at hi
     omega
   | succ j =>
     by_cases hje : j < e
-    · have h1 : (List.replicate (e + 1) (1 : ℤ))[j + 1]? = some 1 := by simp [hje]
-      have h2 : ((0 : ℤ) :: (List.replicate e (-1 : ℤ) ++ [1]))[j + 1]? = some (-1) := by
-        simp only [List.getElem?_cons_succ]
-        rw [List.getElem?_append_left (by simp [hje])]
+    · have h1 : (replicate (e + 1) (1 : ℤ))[j + 1]? = some 1 := by simp [hje]
+      have h2 : ((0 : ℤ) :: (replicate e (-1 : ℤ) ++ [1]))[j + 1]? = some (-1) := by
+        simp only [getElem?_cons_succ]
+        rw [getElem?_append_left (by simp [hje])]
         simp [hje]
       rw [h1, h2] at hi
       simp only [Option.some.injEq, Prod.mk.injEq] at hi
       omega
-    · have h1 : (List.replicate (e + 1) (1 : ℤ))[j + 1]? = none := by
-        simp [List.getElem?_replicate]
+    · have h1 : (replicate (e + 1) (1 : ℤ))[j + 1]? = none := by
+        simp [getElem?_replicate]
         omega
       rw [h1] at hi
       simp at hi
 
-private lemma share_M_add_three {d : ℕ} (hd : 1 ≤ d) : Share (M d) (M d + 3) := by
+lemma sA3 {d : ℕ} (hd : 1 ≤ d) : Share (M d) (M d + 3) := by
   obtain ⟨e, rfl⟩ : ∃ e, d = e + 1 := ⟨d - 1, by omega⟩
-  refine share_of_getElem?_eq (i := 0) (v := 1) ?_ ?_
-  · rw [bt_M, List.replicate_succ]; rfl
-  · rw [bt_M_succ_add_three]; rfl
+  refine sg (i := 0) (v := 1) ?_ ?_
+  · rw [bM, replicate_succ]; rfl
+  · rw [bS3]; rfl
 
-private lemma next_eq_of_isLeast {l : List ℕ} {m : ℕ}
+lemma nl {l : List ℕ} {m : ℕ}
     (hpos : 0 < m) (hnot : m ∉ l) (hsh : Share (l.headD 0) m)
     (hmin : ∀ c : ℕ, 0 < c → c ∉ l → Share (l.headD 0) c → m ≤ c) :
     next l = m := by
   unfold next
   exact IsLeast.csInf_eq ⟨⟨hpos, hnot, hsh⟩, fun c ⟨hc1, hc2, hc3⟩ => hmin c hc1 hc2 hc3⟩
 
-private lemma bt_1 : bt 1 = [1] := by rw [bt_succ_eq]; simp [bt_zero]
-private lemma bt_2 : bt 2 = [-1, 1] := by rw [bt_succ_eq]; simp [bt_1]
-private lemma bt_3 : bt 3 = [0, 1] := by rw [bt_succ_eq]; simp [bt_1]
-private lemma bt_4 : bt 4 = [1, 1] := by rw [bt_succ_eq]; simp [bt_1]
-private lemma bt_5 : bt 5 = [-1, -1, 1] := by rw [bt_succ_eq]; simp [bt_2]
-private lemma bt_6 : bt 6 = [0, -1, 1] := by rw [bt_succ_eq]; simp [bt_2]
-private lemma bt_7 : bt 7 = [1, -1, 1] := by rw [bt_succ_eq]; simp [bt_2]
+lemma b1 : bt 1 = [1] := by rw [bs]; simp [b0]
+lemma b2 : bt 2 = [-1, 1] := by rw [bs]; simp [b1]
+lemma b3 : bt 3 = [0, 1] := by rw [bs]; simp [b1]
+lemma b4 : bt 4 = [1, 1] := by rw [bs]; simp [b1]
+lemma b5 : bt 5 = [-1, -1, 1] := by rw [bs]; simp [b2]
+lemma b6 : bt 6 = [0, -1, 1] := by rw [bs]; simp [b2]
+lemma b7 : bt 7 = [1, -1, 1] := by rw [bs]; simp [b2]
 
-private lemma next_base_0 : next [1] = 4 := by
-  apply next_eq_of_isLeast (by decide) (by decide)
-  · simp only [List.headD_cons, Share, bt_1, bt_4]; exact ⟨(1, 1), by simp, rfl⟩
+lemma n0 : next [1] = 4 := by
+  apply nl (by decide) (by decide)
+  · simp only [headD_cons, Share, b1, b4]; exact ⟨(1, 1), by simp, rfl⟩
   · intro c hc1 hc2 hc3
     by_contra hlt
     push Not at hlt
     interval_cases c
     · simp at hc2
-    · simp only [List.headD_cons, Share, bt_1, bt_2] at hc3; rcases hc3 with ⟨p, hp, heq⟩; simp at hp; subst hp; omega
-    · simp only [List.headD_cons, Share, bt_1, bt_3] at hc3; rcases hc3 with ⟨p, hp, heq⟩; simp at hp; subst hp; omega
+    · simp only [headD_cons, Share, b1, b2] at hc3; rcases hc3 with ⟨p, hp, heq⟩; simp at hp; subst hp; omega
+    · simp only [headD_cons, Share, b1, b3] at hc3; rcases hc3 with ⟨p, hp, heq⟩; simp at hp; subst hp; omega
 
-private lemma next_base_1 : next [4, 1] = 2 := by
-  apply next_eq_of_isLeast (by decide) (by decide)
-  · simp only [List.headD_cons, Share, bt_4, bt_2]; exact ⟨(1, 1), by simp, rfl⟩
+lemma n1 : next [4, 1] = 2 := by
+  apply nl (by decide) (by decide)
+  · simp only [headD_cons, Share, b4, b2]; exact ⟨(1, 1), by simp, rfl⟩
   · intro c hc1 hc2 _
     by_contra hlt; push Not at hlt; interval_cases c; simp at hc2
 
-private lemma next_base_2 : next [2, 4, 1] = 3 := by
-  apply next_eq_of_isLeast (by decide) (by decide)
-  · simp only [List.headD_cons, Share, bt_2, bt_3]; exact ⟨(1, 1), by simp, rfl⟩
+lemma n2 : next [2, 4, 1] = 3 := by
+  apply nl (by decide) (by decide)
+  · simp only [headD_cons, Share, b2, b3]; exact ⟨(1, 1), by simp, rfl⟩
   · intro c hc1 hc2 _
     by_contra hlt; push Not at hlt; interval_cases c <;> simp at hc2
 
-private lemma next_base_3 : next [3, 2, 4, 1] = 6 := by
-  apply next_eq_of_isLeast (by decide) (by decide)
-  · simp only [List.headD_cons, Share, bt_3, bt_6]; exact ⟨(0, 0), by simp, rfl⟩
+lemma n3 : next [3, 2, 4, 1] = 6 := by
+  apply nl (by decide) (by decide)
+  · simp only [headD_cons, Share, b3, b6]; exact ⟨(0, 0), by simp, rfl⟩
   · intro c hc1 hc2 hc3
     by_contra hlt; push Not at hlt; interval_cases c
     · simp at hc2
     · simp at hc2
     · simp at hc2
     · simp at hc2
-    · simp only [List.headD_cons, Share, bt_3, bt_5] at hc3
+    · simp only [headD_cons, Share, b3, b5] at hc3
       rcases hc3 with ⟨p, hp, heq⟩; simp at hp
       rcases hp with rfl | rfl <;> omega
 
-private lemma next_base_4 : next [6, 3, 2, 4, 1] = 5 := by
-  apply next_eq_of_isLeast (by decide) (by decide)
-  · simp only [List.headD_cons, Share, bt_6, bt_5]; exact ⟨(-1, -1), by simp, rfl⟩
+lemma n4 : next [6, 3, 2, 4, 1] = 5 := by
+  apply nl (by decide) (by decide)
+  · simp only [headD_cons, Share, b6, b5]; exact ⟨(-1, -1), by simp, rfl⟩
   · intro c hc1 hc2 _
     by_contra hlt; push Not at hlt; interval_cases c <;> simp at hc2
 
-private lemma next_base_5 : next [5, 6, 3, 2, 4, 1] = 7 := by
-  apply next_eq_of_isLeast (by decide) (by decide)
-  · simp only [List.headD_cons, Share, bt_5, bt_7]; exact ⟨(-1, -1), by simp, rfl⟩
+lemma n5 : next [5, 6, 3, 2, 4, 1] = 7 := by
+  apply nl (by decide) (by decide)
+  · simp only [headD_cons, Share, b5, b7]; exact ⟨(-1, -1), by simp, rfl⟩
   · intro c hc1 hc2 _
     by_contra hlt; push Not at hlt; interval_cases c <;> simp at hc2
 
-private lemma terms_0 : terms 0 = [1] := rfl
-private lemma terms_1 : terms 1 = [4, 1] := by rw [terms, terms_0, next_base_0]
-private lemma terms_2 : terms 2 = [2, 4, 1] := by rw [terms, terms_1, next_base_1]
-private lemma terms_3 : terms 3 = [3, 2, 4, 1] := by rw [terms, terms_2, next_base_2]
-private lemma terms_4 : terms 4 = [6, 3, 2, 4, 1] := by rw [terms, terms_3, next_base_3]
-private lemma terms_5 : terms 5 = [5, 6, 3, 2, 4, 1] := by rw [terms, terms_4, next_base_4]
-private lemma terms_6 : terms 6 = [7, 5, 6, 3, 2, 4, 1] := by rw [terms, terms_5, next_base_5]
+lemma t0 : terms 0 = [1] := rfl
+lemma t1 : terms 1 = [4, 1] := by rw [terms, t0, n0]
+lemma t2 : terms 2 = [2, 4, 1] := by rw [terms, t1, n1]
+lemma t3 : terms 3 = [3, 2, 4, 1] := by rw [terms, t2, n2]
+lemma t4 : terms 4 = [6, 3, 2, 4, 1] := by rw [terms, t3, n3]
+lemma t5 : terms 5 = [5, 6, 3, 2, 4, 1] := by rw [terms, t4, n4]
+lemma t6 : terms 6 = [7, 5, 6, 3, 2, 4, 1] := by rw [terms, t5, n5]
 
-private lemma a_base_1 : a 1 = 1 := by simp [a, terms_0]
-private lemma a_base_2 : a 2 = 4 := by simp [a, terms_1]
-private lemma a_base_3 : a 3 = 2 := by simp [a, terms_2]
-private lemma a_base_4 : a 4 = 3 := by simp [a, terms_3]
-private lemma a_base_5 : a 5 = 6 := by simp [a, terms_4]
-private lemma a_base_6 : a 6 = 5 := by simp [a, terms_5]
-private lemma a_base_7 : a 7 = 7 := by simp [a, terms_6]
+lemma a1 : a 1 = 1 := by simp [a, t0]
+lemma a2 : a 2 = 4 := by simp [a, t1]
+lemma a3 : a 3 = 2 := by simp [a, t2]
+lemma a4 : a 4 = 3 := by simp [a, t3]
+lemma a5 : a 5 = 6 := by simp [a, t4]
+lemma a6 : a 6 = 5 := by simp [a, t5]
+lemma a7 : a 7 = 7 := by simp [a, t6]
 
 /-- Generic fixed-point run extension inside a single balanced-ternary block `(M d, M (d + 1)]`. -/
-private lemma run_extend {d m0 : ℕ}
-    (hm0_lo : M d + 1 ≤ m0)
-    (hhead : M d < (terms (m0 - 1)).headD 0 ∧ (terms (m0 - 1)).headD 0 ≤ M (d + 1))
-    (hmem : ∀ c : ℕ, c ∈ terms (m0 - 1) ↔ 1 ≤ c ∧ c ≤ m0) :
+lemma rx {d m0 : ℕ}
+    (h0 : M d + 1 ≤ m0)
+    (hh : M d < (terms (m0 - 1)).headD 0 ∧ (terms (m0 - 1)).headD 0 ≤ M (d + 1))
+    (hm : ∀ c : ℕ, c ∈ terms (m0 - 1) ↔ 1 ≤ c ∧ c ≤ m0) :
     ∀ t : ℕ, m0 + t ≤ M (d + 1) →
       (∀ c : ℕ, c ∈ terms (m0 + t - 1) ↔ 1 ≤ c ∧ c ≤ m0 + t) ∧
       (M d < (terms (m0 + t - 1)).headD 0 ∧ (terms (m0 + t - 1)).headD 0 ≤ M (d + 1)) ∧
@@ -274,275 +270,275 @@ private lemma run_extend {d m0 : ℕ}
   induction t with
   | zero =>
     intro _
-    exact ⟨by simpa using hmem, by simpa using hhead, fun h => by omega⟩
+    exact ⟨by simpa using hm, by simpa using hh, fun h => by omega⟩
   | succ t ih =>
     intro hle
-    obtain ⟨ih_mem, ih_head, _⟩ := ih (by omega)
-    have hm_sub : m0 + (t + 1) - 1 = (m0 + t - 1) + 1 := by omega
-    have hnext : next (terms (m0 + t - 1)) = m0 + t + 1 := by
-      apply next_eq_of_isLeast (by omega)
-      · rw [ih_mem]; omega
-      · exact share_of_same_block ih_head.1 ih_head.2 (by omega) (by omega)
+    obtain ⟨ih2, ih1, _⟩ := ih (by omega)
+    have hms : m0 + (t + 1) - 1 = (m0 + t - 1) + 1 := by omega
+    have hnx : next (terms (m0 + t - 1)) = m0 + t + 1 := by
+      apply nl (by omega)
+      · rw [ih2]; omega
+      · exact sb ih1.1 ih1.2 (by omega) (by omega)
       · intro c hc1 hc2 _
-        rw [ih_mem] at hc2
+        rw [ih2] at hc2
         omega
-    have hterms : terms (m0 + (t + 1) - 1) = (m0 + t + 1) :: terms (m0 + t - 1) := by
-      rw [hm_sub, terms, hnext]
+    have ht : terms (m0 + (t + 1) - 1) = (m0 + t + 1) :: terms (m0 + t - 1) := by
+      rw [hms, terms, hnx]
     refine ⟨?_, ?_, ?_⟩
     · intro c
-      rw [hterms, List.mem_cons, ih_mem]
+      rw [ht, mem_cons, ih2]
       omega
-    · rw [hterms]
-      simp only [List.headD_cons]
+    · rw [ht]
+      simp only [headD_cons]
       omega
     · intro _
       unfold a
-      rw [hterms]
-      simp only [List.headD_cons]
+      rw [ht]
+      simp only [headD_cons]
       omega
 
-private lemma base_run_7_13 :
+lemma br :
     (∀ k : ℕ, 7 ≤ k → k ≤ 13 → a k = k) ∧
     ((terms (M 3 - 1)).headD 0 = M 3) ∧
     (∀ c : ℕ, c ∈ terms (M 3 - 1) ↔ 1 ≤ c ∧ c ≤ M 3) := by
-  have hmem6 : ∀ c : ℕ, c ∈ terms (7 - 1) ↔ 1 ≤ c ∧ c ≤ 7 := by
+  have hm6 : ∀ c : ℕ, c ∈ terms (7 - 1) ↔ 1 ≤ c ∧ c ≤ 7 := by
     intro c
     change c ∈ terms 6 ↔ 1 ≤ c ∧ c ≤ 7
-    rw [terms_6]
-    simp only [List.mem_cons, List.not_mem_nil, or_false]
+    rw [t6]
+    simp only [mem_cons, not_mem_nil, or_false]
     omega
-  have hhead6 : M 2 < (terms (7 - 1)).headD 0 ∧ (terms (7 - 1)).headD 0 ≤ M 3 := by
+  have hh6 : M 2 < (terms (7 - 1)).headD 0 ∧ (terms (7 - 1)).headD 0 ≤ M 3 := by
     change M 2 < (terms 6).headD 0 ∧ (terms 6).headD 0 ≤ M 3
-    rw [terms_6, M_two, M_three]
+    rw [t6, M2, M3]
     decide
-  have hrun := run_extend (d := 2) (m0 := 7) (by rw [M_two]; decide) hhead6 hmem6
+  have hr := rx (d := 2) (m0 := 7) (by rw [M2]; decide) hh6 hm6
   refine ⟨?_, ?_, ?_⟩
   · intro k hk1 hk2
     by_cases hk7 : k = 7
-    · subst hk7; exact a_base_7
-    · have h := (hrun (k - 7) (by rw [M_three]; omega)).2.2 (by omega)
-      have hk_eq : 7 + (k - 7) = k := by omega
-      rwa [hk_eq] at h
-  · have h := (hrun 6 (by rw [M_three])).2.2 (by decide)
-    simpa [a, M_three] using h
-  · have h := (hrun 6 (by rw [M_three])).1
-    simpa [M_three] using h
+    · subst hk7; exact a7
+    · have h := (hr (k - 7) (by rw [M3]; omega)).2.2 (by omega)
+      have hke : 7 + (k - 7) = k := by omega
+      rwa [hke] at h
+  · have h := (hr 6 (by rw [M3])).2.2 (by decide)
+    simpa [a, M3] using h
+  · have h := (hr 6 (by rw [M3])).1
+    simpa [M3] using h
 
-private lemma block_step {d : ℕ} (hd : 3 ≤ d)
-    (hhead : (terms (M d - 1)).headD 0 = M d)
-    (hmem : ∀ c : ℕ, c ∈ terms (M d - 1) ↔ 1 ≤ c ∧ c ≤ M d) :
+lemma bst {d : ℕ} (hd : 3 ≤ d)
+    (hh : (terms (M d - 1)).headD 0 = M d)
+    (hm : ∀ c : ℕ, c ∈ terms (M d - 1) ↔ 1 ≤ c ∧ c ≤ M d) :
     a (M d + 1) = M d + 3 ∧
     a (M d + 2) = M d + 1 ∧
     a (M d + 3) = M d + 2 ∧
     (∀ k : ℕ, M d + 4 ≤ k → k ≤ M (d + 1) → a k = k) ∧
     (terms (M (d + 1) - 1)).headD 0 = M (d + 1) ∧
     (∀ c : ℕ, c ∈ terms (M (d + 1) - 1) ↔ 1 ≤ c ∧ c ≤ M (d + 1)) := by
-  have hM13 : 13 ≤ M d := M_ge_13 hd
-  have hMsucc : M (d + 1) = 3 * M d + 1 := M_succ d
-  have hnext1 : next (terms (M d - 1)) = M d + 3 := by
-    apply next_eq_of_isLeast (by omega)
-    · rw [hmem]; omega
-    · rw [hhead]; exact share_M_add_three (by omega)
+  have hM : 13 ≤ M d := M13 hd
+  have hMq : M (d + 1) = 3 * M d + 1 := Msc d
+  have hn1 : next (terms (M d - 1)) = M d + 3 := by
+    apply nl (by omega)
+    · rw [hm]; omega
+    · rw [hh]; exact sA3 (by omega)
     · intro c hc1 hc2 hc3
-      rw [hmem] at hc2
-      rw [hhead] at hc3
-      have hne1 : c ≠ M d + 1 := by rintro rfl; exact not_share_M_add_one hc3
-      have hne2 : c ≠ M d + 2 := by rintro rfl; exact not_share_M_add_two (by omega) hc3
+      rw [hm] at hc2
+      rw [hh] at hc3
+      have hne1 : c ≠ M d + 1 := by rintro rfl; exact nA1 hc3
+      have hne2 : c ≠ M d + 2 := by rintro rfl; exact nA2 (by omega) hc3
       omega
   have ht1 : terms (M d) = (M d + 3) :: terms (M d - 1) := by
-    have hsub : M d = (M d - 1) + 1 := by omega
-    conv_lhs => rw [hsub, terms]
-    rw [hnext1]
-  have hnext2 : next (terms (M d)) = M d + 1 := by
-    apply next_eq_of_isLeast (by omega)
-    · rw [ht1, List.mem_cons, hmem]; omega
-    · rw [ht1, List.headD_cons]
-      exact share_of_same_block (d := d) (by omega) (by omega) (by omega) (by omega)
+    have hsb : M d = (M d - 1) + 1 := by omega
+    conv_lhs => rw [hsb, terms]
+    rw [hn1]
+  have hn2 : next (terms (M d)) = M d + 1 := by
+    apply nl (by omega)
+    · rw [ht1, mem_cons, hm]; omega
+    · rw [ht1, headD_cons]
+      exact sb (d := d) (by omega) (by omega) (by omega) (by omega)
     · intro c hc1 hc2 _
-      rw [ht1, List.mem_cons, hmem] at hc2
+      rw [ht1, mem_cons, hm] at hc2
       omega
   have ht2 : terms (M d + 1) = (M d + 1) :: (M d + 3) :: terms (M d - 1) := by
-    rw [terms, hnext2, ht1]
-  have hnext3 : next (terms (M d + 1)) = M d + 2 := by
-    apply next_eq_of_isLeast (by omega)
-    · rw [ht2, List.mem_cons, List.mem_cons, hmem]; omega
-    · rw [ht2, List.headD_cons]
-      exact share_of_same_block (d := d) (by omega) (by omega) (by omega) (by omega)
+    rw [terms, hn2, ht1]
+  have hn3 : next (terms (M d + 1)) = M d + 2 := by
+    apply nl (by omega)
+    · rw [ht2, mem_cons, mem_cons, hm]; omega
+    · rw [ht2, headD_cons]
+      exact sb (d := d) (by omega) (by omega) (by omega) (by omega)
     · intro c hc1 hc2 _
-      rw [ht2, List.mem_cons, List.mem_cons, hmem] at hc2
+      rw [ht2, mem_cons, mem_cons, hm] at hc2
       omega
   have ht3 : terms (M d + 2) = (M d + 2) :: (M d + 1) :: (M d + 3) :: terms (M d - 1) := by
-    rw [terms, hnext3, ht2]
-  have hmem3 : ∀ c : ℕ, c ∈ terms (M d + 3 - 1) ↔ 1 ≤ c ∧ c ≤ M d + 3 := by
+    rw [terms, hn3, ht2]
+  have hm3 : ∀ c : ℕ, c ∈ terms (M d + 3 - 1) ↔ 1 ≤ c ∧ c ≤ M d + 3 := by
     intro c
     have : M d + 3 - 1 = M d + 2 := by omega
-    rw [this, ht3, List.mem_cons, List.mem_cons, List.mem_cons, hmem]
+    rw [this, ht3, mem_cons, mem_cons, mem_cons, hm]
     omega
-  have hhead3 : M d < (terms (M d + 3 - 1)).headD 0 ∧ (terms (M d + 3 - 1)).headD 0 ≤ M (d + 1) := by
+  have hh3 : M d < (terms (M d + 3 - 1)).headD 0 ∧ (terms (M d + 3 - 1)).headD 0 ≤ M (d + 1) := by
     have : M d + 3 - 1 = M d + 2 := by omega
-    rw [this, ht3, List.headD_cons]
+    rw [this, ht3, headD_cons]
     omega
-  have hrun := run_extend (d := d) (m0 := M d + 3) (by omega) hhead3 hmem3
+  have hr := rx (d := d) (m0 := M d + 3) (by omega) hh3 hm3
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
   · unfold a; simp [ht1]
   · unfold a; simp [ht2]
   · unfold a; simp [ht3]
   · intro k hk1 hk2
-    have h := (hrun (k - (M d + 3)) (by omega)).2.2 (by omega)
-    have hk_eq : M d + 3 + (k - (M d + 3)) = k := by omega
-    rwa [hk_eq] at h
-  · have h := (hrun (M (d + 1) - (M d + 3)) (by omega)).2.2 (by omega)
+    have h := (hr (k - (M d + 3)) (by omega)).2.2 (by omega)
+    have hke : M d + 3 + (k - (M d + 3)) = k := by omega
+    rwa [hke] at h
+  · have h := (hr (M (d + 1) - (M d + 3)) (by omega)).2.2 (by omega)
     have hEq : M d + 3 + (M (d + 1) - (M d + 3)) = M (d + 1) := by omega
     rw [hEq] at h
     exact h
-  · have h := (hrun (M (d + 1) - (M d + 3)) (by omega)).1
+  · have h := (hr (M (d + 1) - (M d + 3)) (by omega)).1
     have hEq : M d + 3 + (M (d + 1) - (M d + 3)) = M (d + 1) := by omega
     rwa [hEq] at h
 
-private lemma block_invariant (d : ℕ) (hd : 3 ≤ d) :
+lemma bi (d : ℕ) (hd : 3 ≤ d) :
     (terms (M d - 1)).headD 0 = M d ∧
     (∀ c : ℕ, c ∈ terms (M d - 1) ↔ 1 ≤ c ∧ c ≤ M d) := by
   induction d, hd using Nat.le_induction with
-  | base => exact ⟨base_run_7_13.2.1, base_run_7_13.2.2⟩
+  | base => exact ⟨br.2.1, br.2.2⟩
   | succ d hd ih =>
-    have hs := block_step hd ih.1 ih.2
+    have hs := bst hd ih.1 ih.2
     exact ⟨hs.2.2.2.2.1, hs.2.2.2.2.2⟩
 
-private lemma block_values {d : ℕ} (hd : 3 ≤ d) :
+lemma bv {d : ℕ} (hd : 3 ≤ d) :
     a (M d + 1) = M d + 3 ∧
     a (M d + 2) = M d + 1 ∧
     a (M d + 3) = M d + 2 ∧
     (∀ k : ℕ, M d + 4 ≤ k → k ≤ M (d + 1) → a k = k) := by
-  have hi := block_invariant d hd
-  have hs := block_step hd hi.1 hi.2
+  have hi := bi d hd
+  have hs := bst hd hi.1 hi.2
   exact ⟨hs.1, hs.2.1, hs.2.2.1, hs.2.2.2.1⟩
 
-private def startAt : ℕ → ℕ
+def sA : ℕ → ℕ
   | 0 => 7
   | j + 1 => M (j + 3) + 4
 
-private lemma startAt_strictMono : StrictMono startAt := by
+lemma sAm : StrictMono sA := by
   apply strictMono_nat_of_lt_succ
   intro j
   cases j with
-  | zero => simp [startAt, M_three]
+  | zero => simp [sA, M3]
   | succ j =>
-    simp only [startAt]
-    have := M_strictMono (show j + 3 < j + 1 + 3 by omega)
+    simp only [sA]
+    have := Ms (show j + 3 < j + 1 + 3 by omega)
     omega
 
-private lemma le_M_succ (n : ℕ) : n ≤ M (n + 1) := by
+lemma lM (n : ℕ) : n ≤ M (n + 1) := by
   induction n with
-  | zero => rw [M_one]; omega
-  | succ n ih => rw [M_succ]; omega
+  | zero => rw [M1]; omega
+  | succ n ih => rw [Msc]; omega
 
-private lemma exists_block {n : ℕ} (hn : 13 < n) :
+lemma eb {n : ℕ} (hn : 13 < n) :
     ∃ d : ℕ, 3 ≤ d ∧ M d < n ∧ n ≤ M (d + 1) := by
-  have h1 : ∃ d : ℕ, n ≤ M (d + 1) := ⟨n, le_M_succ n⟩
+  have h1 : ∃ d : ℕ, n ≤ M (d + 1) := ⟨n, lM n⟩
   have hle : n ≤ M (Nat.find h1 + 1) := Nat.find_spec h1
   have hlt : M (Nat.find h1) < n := by
     match hfind : Nat.find h1 with
-    | 0 => rw [M_zero]; omega
+    | 0 => rw [M0]; omega
     | e + 1 =>
       have hmin := Nat.find_min h1 (show e < Nat.find h1 by omega)
       omega
   have hd3 : 3 ≤ Nat.find h1 := by
-    by_contra hlt3
-    push Not at hlt3
-    have hle2 : Nat.find h1 + 1 ≤ 3 := by omega
-    have := M_strictMono.monotone hle2
-    rw [M_three] at this
+    by_contra hl3
+    push Not at hl3
+    have hl2 : Nat.find h1 + 1 ≤ 3 := by omega
+    have := Ms.monotone hl2
+    rw [M3] at this
     omega
   exact ⟨Nat.find h1, hd3, hlt, hle⟩
 
-private lemma isStart_iff (n : ℕ) : IsStart n ↔ ∃ j : ℕ, n = startAt j := by
+lemma si (n : ℕ) : IsStart n ↔ ∃ j : ℕ, n = sA j := by
   constructor
-  · intro ⟨hn2, hfix, hnotfix⟩
+  · intro ⟨hn2, hf, hnf⟩
     by_cases hn13 : n ≤ 13
     · by_cases hn7 : n = 7
       · exact ⟨0, hn7⟩
       · exfalso
         by_cases hlt7 : n < 7
         · interval_cases n
-          · exact absurd hfix.2 (by rw [a_base_2]; decide)
-          · exact absurd hfix.2 (by rw [a_base_3]; decide)
-          · exact absurd hfix.2 (by rw [a_base_4]; decide)
-          · exact absurd hfix.2 (by rw [a_base_5]; decide)
-          · exact absurd hfix.2 (by rw [a_base_6]; decide)
-        · exact hnotfix ⟨by omega, base_run_7_13.1 (n - 1) (by omega) (by omega)⟩
-    · obtain ⟨d, hd3, hlt, hle⟩ := exists_block (n := n) (by omega)
-      have hbv := block_values hd3
+          · exact absurd hf.2 (by rw [a2]; decide)
+          · exact absurd hf.2 (by rw [a3]; decide)
+          · exact absurd hf.2 (by rw [a4]; decide)
+          · exact absurd hf.2 (by rw [a5]; decide)
+          · exact absurd hf.2 (by rw [a6]; decide)
+        · exact hnf ⟨by omega, br.1 (n - 1) (by omega) (by omega)⟩
+    · obtain ⟨d, hd3, hlt, hle⟩ := eb (n := n) (by omega)
+      have hbv := bv hd3
       by_cases h1 : n = M d + 1
-      · subst h1; exact absurd hfix.2 (by rw [hbv.1]; omega)
+      · subst h1; exact absurd hf.2 (by rw [hbv.1]; omega)
       · by_cases h2 : n = M d + 2
-        · subst h2; exact absurd hfix.2 (by rw [hbv.2.1]; omega)
+        · subst h2; exact absurd hf.2 (by rw [hbv.2.1]; omega)
         · by_cases h3 : n = M d + 3
-          · subst h3; exact absurd hfix.2 (by rw [hbv.2.2.1]; omega)
+          · subst h3; exact absurd hf.2 (by rw [hbv.2.2.1]; omega)
           · by_cases h4 : n = M d + 4
             · exact ⟨d - 2, by
-                have hd_eq : d - 2 = (d - 3) + 1 := by omega
-                rw [hd_eq, startAt]
+                have hde : d - 2 = (d - 3) + 1 := by omega
+                rw [hde, sA]
                 have : d - 3 + 3 = d := by omega
                 rw [this]; exact h4⟩
-            · exact absurd ⟨by omega, hbv.2.2.2 (n - 1) (by omega) (by omega)⟩ hnotfix
+            · exact absurd ⟨by omega, hbv.2.2.2 (n - 1) (by omega) (by omega)⟩ hnf
   · rintro ⟨j, rfl⟩
     cases j with
     | zero =>
-      refine ⟨by decide, ⟨by decide, a_base_7⟩, ?_⟩
+      refine ⟨by decide, ⟨by decide, a7⟩, ?_⟩
       rintro ⟨_, h⟩
-      simp only [startAt] at h
-      rw [show (7 - 1 : ℕ) = 6 from rfl, a_base_6] at h
+      simp only [sA] at h
+      rw [show (7 - 1 : ℕ) = 6 from rfl, a6] at h
       omega
     | succ j =>
       have hd3 : 3 ≤ j + 3 := by omega
-      have hbv := block_values hd3
-      have hM13 : 13 ≤ M (j + 3) := M_ge_13 hd3
-      have hMsucc : M (j + 3 + 1) = 3 * M (j + 3) + 1 := M_succ (j + 3)
-      refine ⟨by simp [startAt], ⟨by simp [startAt], ?_⟩, ?_⟩
+      have hbv := bv hd3
+      have hM : 13 ≤ M (j + 3) := M13 hd3
+      have hMq : M (j + 3 + 1) = 3 * M (j + 3) + 1 := Msc (j + 3)
+      refine ⟨by simp [sA], ⟨by simp [sA], ?_⟩, ?_⟩
       · exact hbv.2.2.2 (M (j + 3) + 4) (by omega) (by omega)
       · rintro ⟨_, h⟩
-        have hsub : startAt (j + 1) - 1 = M (j + 3) + 3 := by simp [startAt]
-        rw [hsub, hbv.2.2.1] at h
+        have hsb : sA (j + 1) - 1 = M (j + 3) + 3 := by simp [sA]
+        rw [hsb, hbv.2.2.1] at h
         omega
 
-private lemma startCount_startAt (j : ℕ) : startCount (startAt j) = j + 1 := by
+lemma scs (j : ℕ) : startCount (sA j) = j + 1 := by
   unfold startCount
-  have hEq : (Finset.range (startAt j + 1)).filter IsStart =
-      (Finset.range (j + 1)).image startAt := by
+  have hEq : (Finset.range (sA j + 1)).filter IsStart =
+      (Finset.range (j + 1)).image sA := by
     ext x
-    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image, isStart_iff]
+    simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_image, si]
     constructor
     · rintro ⟨hx, ⟨i, rfl⟩⟩
       refine ⟨i, ?_, rfl⟩
       by_contra hge
       push Not at hge
-      have hlt : startAt j < startAt i := startAt_strictMono (by omega)
+      have hlt : sA j < sA i := sAm (by omega)
       omega
     · rintro ⟨i, hi, rfl⟩
       refine ⟨?_, ⟨i, rfl⟩⟩
-      have := startAt_strictMono.monotone (show i ≤ j by omega)
+      have := sAm.monotone (show i ≤ j by omega)
       omega
-  rw [hEq, Finset.card_image_of_injective _ startAt_strictMono.injective, Finset.card_range]
+  rw [hEq, Finset.card_image_of_injective _ sAm.injective, Finset.card_range]
 
 end OMA.S_oeis_a361747
 
 open OMA.S_oeis_a361747 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a361747.main := by
   intro n k hn hnk hklt
-  rw [isStart_iff] at hn
+  rw [si] at hn
   obtain ⟨j, rfl⟩ := hn
-  rw [startCount_startAt] at hklt
-  have hpow : j + 1 + 2 = j + 3 := by omega
-  rw [hpow] at hklt
-  have hM := two_mul_M (j + 3)
-  have hk_le : k ≤ M (j + 3) := by omega
+  rw [scs] at hklt
+  have hpw : j + 1 + 2 = j + 3 := by omega
+  rw [hpw] at hklt
+  have hM := tm (j + 3)
+  have hkl : k ≤ M (j + 3) := by omega
   cases j with
   | zero =>
-    simp only [startAt] at hnk
-    rw [M_three] at hk_le
-    exact ⟨by omega, base_run_7_13.1 k (by omega) hk_le⟩
+    simp only [sA] at hnk
+    rw [M3] at hkl
+    exact ⟨by omega, br.1 k (by omega) hkl⟩
   | succ j =>
-    simp only [startAt] at hnk
+    simp only [sA] at hnk
     have hd3 : 3 ≤ j + 3 := by omega
-    have hbv := block_values hd3
-    exact ⟨by omega, hbv.2.2.2 k (by omega) hk_le⟩
+    have hbv := bv hd3
+    exact ⟨by omega, hbv.2.2.2 k (by omega) hkl⟩

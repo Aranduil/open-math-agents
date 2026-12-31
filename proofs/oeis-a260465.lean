@@ -60,20 +60,15 @@ lemma exists_root (e n : ℕ) (he : 1 ≤ e) (hn : 1 ≤ n) : ∃ x, 1 ≤ x ∧
     rw [mul_pow]
     have h1 : n ≤ n ^ (d + 1) := by
       have e : n ^ (d + 1) = n ^ d * n := pow_succ n d
-      have h2 : 1 ≤ n ^ d := by have := pow_pos hn0 d; omega
+      have h2 : 1 ≤ n ^ d := by grind
       have h3 : 1 * n ≤ n ^ d * n := Nat.mul_le_mul h2 (le_refl n)
       rw [e]; omega
-    exact Nat.mul_le_mul h1 (le_refl _)
+    simp_all
   have hP : ∃ x, n * c ^ (d + 1) ≤ x ^ (d + 1) := ⟨n * c, hwit⟩
   obtain ⟨x, hx, hxle, hxmin⟩ : ∃ x, n * c ^ (d + 1) ≤ x ^ (d + 1) ∧ x ≤ n * c ∧
       ∀ y, y < x → ¬ (n * c ^ (d + 1) ≤ y ^ (d + 1)) :=
     ⟨Nat.find hP, Nat.find_spec hP, Nat.find_min' hP hwit, fun y hy => Nat.find_min hP hy⟩
-  have hx0 : x ≠ 0 := by
-    rintro rfl
-    have hz : (0 : ℕ) ^ (d + 1) = 0 := by first | rfl | simp
-    rw [hz] at hx
-    have : 0 < n * c ^ (d + 1) := Nat.mul_pos hn0 hcpos
-    omega
+  have hx0 : x ≠ 0 := by aesop
   obtain ⟨y, rfl⟩ : ∃ y, x = y + 1 := ⟨x - 1, by omega⟩
   have hy : ¬ (n * c ^ (d + 1) ≤ y ^ (d + 1)) := hxmin y (by omega)
   have key := succ_pow_le y d
@@ -82,15 +77,12 @@ lemma exists_root (e n : ℕ) (he : 1 ≤ e) (hn : 1 ≤ n) : ∃ x, 1 ≤ x ∧
     have e1 : (d + 1) * (n * c) ^ d = ((d + 1) * n ^ d) * c ^ d := by rw [mul_pow]; ring
     have e2 : c ^ (d + 1) = c * c ^ d := by ring
     rw [e1, e2]
-    exact Nat.mul_le_mul hct.le (le_refl _)
+    nlinarith
   have h5 : (d + 1) * (y + 1) ^ d ≤ (d + 1) * (n * c) ^ d := Nat.mul_le_mul (le_refl _) h3
   refine ⟨y + 1, by omega, ?_⟩
   refine ⟨t * (d + 1), ?_, ?_⟩
   · rw [← hcpow]; exact hx
-  · rw [← hcpow]
-    have e3 : (n + 1) * c ^ (d + 1) = n * c ^ (d + 1) + c ^ (d + 1) := by ring
-    rw [e3]
-    first | omega | linarith
+  · nlinarith
 
 lemma begins_mul_ten_pow (n x u : ℕ) (h : Begins n x) : Begins n (x * 10 ^ u) := by
   obtain ⟨j, h1, h2⟩ := h
@@ -98,7 +90,7 @@ lemma begins_mul_ten_pow (n x u : ℕ) (h : Begins n x) : Begins n (x * 10 ^ u) 
   · rw [pow_add, ← mul_assoc]; exact Nat.mul_le_mul h1 (le_refl _)
   · rw [pow_add, ← mul_assoc]
     have h3 : 0 < 10 ^ u := by positivity
-    first | exact Nat.mul_lt_mul_of_pos_right h2 h3 | nlinarith
+    simp_all
 
 /-- Arbitrarily large `k` have `k ^ e` beginning with `n`. -/
 lemma exists_large (e n B : ℕ) (he : 1 ≤ e) (hn : 1 ≤ n) : ∃ k, B < k ∧ Begins n (k ^ e) := by
@@ -141,7 +133,7 @@ lemma spec_mem (n : ℕ) :
 lemma a_succ (n : ℕ) : a (n + 1) = sInf {k : ℕ | k ∉ pre n ∧ Begins (n + 1) (k ^ 3)} := by
   show (pre (n + 1)).getLastD 0 = _
   rw [pre_succ]
-  first | simp | (rw [List.getLastD_eq_getLast?, List.getLast?_concat]; rfl) | exact List.getLastD_concat _ _ _
+  simp
 
 lemma a_spec (n : ℕ) : a (n + 1) ∉ pre n ∧ Begins (n + 1) (a (n + 1) ^ 3) := by
   rw [a_succ]
@@ -150,7 +142,7 @@ lemma a_spec (n : ℕ) : a (n + 1) ∉ pre n ∧ Begins (n + 1) (a (n + 1) ^ 3) 
 lemma a_le_of (n k : ℕ) (hk : k ∉ pre n) (hb : Begins (n + 1) (k ^ 3)) : a (n + 1) ≤ k := by
   rw [a_succ]
   apply Nat.sInf_le
-  first | exact ⟨hk, hb⟩ | (simp only [Set.mem_setOf_eq]; exact ⟨hk, hb⟩)
+  grind
 
 lemma mem_pre_add (i t x : ℕ) (h : x ∈ pre i) : x ∈ pre (i + t) := by
   induction t with
@@ -161,7 +153,7 @@ lemma mem_pre_add (i t x : ℕ) (h : x ∈ pre i) : x ∈ pre (i + t) := by
 
 lemma a_mem_pre (n : ℕ) : a (n + 1) ∈ pre (n + 1) := by
   rw [a_succ, pre_succ]
-  exact List.mem_append.mpr (Or.inr (List.mem_singleton.mpr rfl))
+  simp
 
 lemma exists_of_mem_pre (n x : ℕ) (h : x ∈ pre n) : ∃ i, 1 ≤ i ∧ i ≤ n ∧ a i = x := by
   induction n with
@@ -172,19 +164,14 @@ lemma exists_of_mem_pre (n x : ℕ) (h : x ∈ pre n) : ∃ i, 1 ≤ i ∧ i ≤
   | succ n ih =>
     rw [pre_succ] at h
     rcases List.mem_append.mp h with h | h
-    · obtain ⟨i, h1, h2, h3⟩ := ih h
-      exact ⟨i, h1, by omega, h3⟩
+    · grind
     · have h' := List.mem_singleton.mp h
       exact ⟨n + 1, by omega, le_refl _, by rw [a_succ, h']⟩
 
 lemma a_pos (m : ℕ) : 1 ≤ a (m + 1) := by
   obtain ⟨_, j, h1, _⟩ := a_spec m
   rcases Nat.eq_zero_or_pos (a (m + 1)) with h0 | h0
-  · rw [h0] at h1
-    have h2 : (0 : ℕ) ^ 3 = 0 := by norm_num
-    rw [h2] at h1
-    have h3 : 0 < (m + 1) * 10 ^ j := by positivity
-    omega
+  · grind
   · exact h0
 
 lemma a_ne_of_lt (i j : ℕ) (hi : 1 ≤ i) (h : i < j) : a i ≠ a j := by
@@ -207,10 +194,7 @@ lemma mem_pre_pow (m : ℕ) (hm : 1 ≤ m) : m ∈ pre (m ^ 3) := by
       refine ⟨0, ?_, ?_⟩ <;> simp only [pow_zero, mul_one] <;> omega
     have hle : a (N + 1) ≤ m := a_le_of N m h hb
     obtain ⟨_, j, h1, _⟩ := a_spec N
-    have h3 : m ^ 3 ≤ a (N + 1) ^ 3 := by
-      have h4 : 1 ≤ 10 ^ j := by have := pow_pos (show (0 : ℕ) < 10 by norm_num) j; omega
-      have h5 : (N + 1) * 1 ≤ (N + 1) * 10 ^ j := Nat.mul_le_mul (le_refl _) h4
-      omega
+    have h3 : m ^ 3 ≤ a (N + 1) ^ 3 := by nlinarith
     have hge : m ≤ a (N + 1) := pow_le_cancel 3 m (a (N + 1)) (by norm_num) h3
     have heq : a (N + 1) = m := le_antisymm hle hge
     rw [← heq]

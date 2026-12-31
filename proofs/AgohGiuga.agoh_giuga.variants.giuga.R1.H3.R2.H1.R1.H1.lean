@@ -1,6 +1,6 @@
 import OMAReductions.R_AgohGiuga_agoh_giuga_variants_giuga_R1_H3_R2_H1_R1
 
-private lemma card_primeFactors_mul_le_two {p q : ℕ} (hp : p.Prime) (hq : q.Prime) :
+private lemma card_primeFactors_mul_le_two {p q : ℕ} (hp : p.Prime := by norm_num) (hq : q.Prime := by norm_num) :
     (p * q).primeFactors.card ≤ 2 := by
   have hsub : (p * q).primeFactors ⊆ {p, q} := by
     intro r hr
@@ -16,9 +16,9 @@ private lemma not_squarefree_of_sq_dvd {n p : ℕ} (hp : 1 < p) (hd : p * p ∣ 
   rw [Nat.isUnit_iff] at hu
   omega
 
-private lemma bad_giuga {n p : ℕ} (hp : p.Prime) (hd : p ∣ n) (hn : n ≠ 0)
-    (hbad : ¬ p ∣ (n / p - 1))
-    (hgiuga : ∀ q ∈ n.primeFactors, q ∣ (n / q - 1)) : False :=
+private lemma bad_giuga {n p : ℕ}
+    
+    (hgiuga : ∀ q ∈ n.primeFactors, q ∣ (n / q - 1)) (hp : p.Prime := by norm_num) (hd : p ∣ n := by norm_num) (hn : n ≠ 0 := by norm_num) (hbad : ¬ p ∣ (n / p - 1) := by norm_num) : False :=
   hbad (hgiuga p (Nat.mem_primeFactors.mpr ⟨hp, hd, hn⟩))
 
 theorem OMA.solution : OMA.R_AgohGiuga_agoh_giuga_variants_giuga_R1_H3_R2_H1_R1.H1 := by
@@ -34,20 +34,20 @@ theorem OMA.solution : OMA.R_AgohGiuga_agoh_giuga_variants_giuga_R1_H3_R2_H1_R1.
       n = 327 ∨ n = 345 ∨ n = 363 ∨ n = 381 ∨
       n = 399 := by omega
   rcases hcases with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 37) (by norm_num) (by norm_num); norm_num at this; omega
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 43) (by norm_num) (by norm_num); norm_num at this; omega
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 37); norm_num at this; omega
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 43); norm_num at this; omega
   · exact not_squarefree_of_sq_dvd (p := 7) (by norm_num) (by norm_num) hsq
-  · exact bad_giuga (p := 5) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hgiuga
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 61) (by norm_num) (by norm_num); norm_num at this; omega
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 67) (by norm_num) (by norm_num); norm_num at this; omega
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 73) (by norm_num) (by norm_num); norm_num at this; omega
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 79) (by norm_num) (by norm_num); norm_num at this; omega
-  · exact bad_giuga (p := 17) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hgiuga
-  · exact bad_giuga (p := 7) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hgiuga
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 97) (by norm_num) (by norm_num); norm_num at this; omega
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 103) (by norm_num) (by norm_num); norm_num at this; omega
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 109) (by norm_num) (by norm_num); norm_num at this; omega
-  · exact bad_giuga (p := 5) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hgiuga
+  · exact bad_giuga (p := 5) hgiuga
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 61); norm_num at this; omega
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 67); norm_num at this; omega
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 73); norm_num at this; omega
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 79); norm_num at this; omega
+  · exact bad_giuga (p := 17) hgiuga
+  · exact bad_giuga (p := 7) hgiuga
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 97); norm_num at this; omega
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 103); norm_num at this; omega
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 109); norm_num at this; omega
+  · exact bad_giuga (p := 5) hgiuga
   · exact not_squarefree_of_sq_dvd (p := 11) (by norm_num) (by norm_num) hsq
-  · have := card_primeFactors_mul_le_two (p := 3) (q := 127) (by norm_num) (by norm_num); norm_num at this; omega
-  · exact bad_giuga (p := 19) (by norm_num) (by norm_num) (by norm_num) (by norm_num) hgiuga
+  · have := card_primeFactors_mul_le_two (p := 3) (q := 127); norm_num at this; omega
+  · exact bad_giuga (p := 19) hgiuga

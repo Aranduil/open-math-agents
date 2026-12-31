@@ -1,6 +1,8 @@
 import OMAStatements.S_mo_502020
 import Mathlib.Order.Zorn
 import Mathlib.Topology.Separation.Profinite
+-- Source: https://mathoverflow.net/questions/502020
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/1bbedee57bfc20c8f0083c78ed34a1b229bd0b76/proofs/mo-502020.lean
 
 open Set OMA.S_mo_502020
 
@@ -80,47 +82,45 @@ private theorem adjoinComponents_subcontinuum {F A : Set X} (hF : IsClosed F)
       exact Or.inr ⟨w', ⟨y, hy, ConnectedComponents.coe_eq_coe'.2 hw' |>.symm⟩, rfl⟩
     · exact ⟨z, ConnectedComponents.coe_eq_coe'.1 hyz.symm, rfl⟩
 
-/-- Every component of the closed complement meets the closure of the open set. -/
-private theorem component_meets_closure [ConnectedSpace X] {U : Set X}
-    (ho : IsOpen U) (hne : U.Nonempty) (x : (Uᶜ : Set X)) :
-    ConnectedComponents.mk x ∈
-      ConnectedComponents.mk '' ((Subtype.val : (Uᶜ : Set X) → X) ⁻¹' closure U) := by
+/-- Every component of the complement of U meets any closed set K containing U. -/
+private theorem adjoin_cover [ConnectedSpace X] {U K : Set X}
+    (ho : IsOpen U) (hne : U.Nonempty) (hK : IsClosed K) (hUK : U ⊆ K) :
+    adjoinComponents Uᶜ K = univ := by
+  apply eq_univ_of_forall
+  intro z
+  by_cases hz : z ∈ U
+  · exact Or.inl (hUK hz)
   let F : Set X := Uᶜ
+  let x : F := ⟨z, hz⟩
+  refine Or.inr ⟨x, ?_, rfl⟩
   have hF : IsClosed F := ho.isClosed_compl
   have : CompactSpace F := isCompact_iff_compactSpace.mp hF.isCompact
   let q : F → ConnectedComponents F := ConnectedComponents.mk
   have hq : Continuous q := ConnectedComponents.continuous_coe
-  let P : Set (ConnectedComponents F) := q '' ((Subtype.val : F → X) ⁻¹' closure U)
+  let P : Set (ConnectedComponents F) := q '' ((Subtype.val : F → X) ⁻¹' K)
   change q x ∈ P
   by_contra hx
   have hP : IsClosed P :=
-    ((isClosed_closure.preimage continuous_subtype_val).isCompact.image hq).isClosed
+    ((hK.preimage continuous_subtype_val).isCompact.image hq).isClosed
   obtain ⟨V, hV, hxV, hVP⟩ := compact_exists_isClopen_in_isOpen hP.isOpen_compl hx
   let D : Set F := q ⁻¹' V
-  have hD : IsClopen D := ⟨hV.isClosed.preimage hq, hV.isOpen.preimage hq⟩
+  have hD : IsClopen D := hV.preimage hq
   obtain ⟨O, hO, hOD⟩ := isOpen_induced_iff.mp hD.isOpen
-  -- A clopen subset of the complement that avoids `closure U` is clopen in `X`.
+  -- The image is relatively open in F and avoids K, so it is open in X.
   let C : Set X := (Subtype.val : F → X) '' D
-  have hCeq : C = O ∩ (closure U)ᶜ := by
-    ext z
-    constructor
-    · rintro ⟨w, hw, rfl⟩
-      refine ⟨?_, fun hwcl ↦ hVP hw ⟨w, hwcl, rfl⟩⟩
-      change w ∈ (Subtype.val : F → X) ⁻¹' O
-      rwa [hOD]
-    · rintro ⟨hzo, hzcl⟩
-      let w : F := ⟨z, fun hzU ↦ hzcl (subset_closure hzU)⟩
-      refine ⟨w, ?_, rfl⟩
-      rw [← hOD]
-      exact hzo
+  have outside : C ⊆ Kᶜ := by
+    rintro _ ⟨w, hw, rfl⟩
+    intro hwK
+    exact hVP hw ⟨w, hwK, rfl⟩
   have hC : IsClopen C := ⟨hF.isClosedEmbedding_subtypeVal.isClosedMap _ hD.isClosed, by
-    rw [hCeq]
-    exact hO.inter isClosed_closure.isOpen_compl⟩
+    rw [← inter_eq_self_of_subset_left outside]
+    unfold C
+    rw [← hOD, image_preimage_eq_inter_range, Subtype.range_coe, inter_assoc,
+      inter_eq_self_of_subset_right (compl_subset_compl.mpr hUK)]
+    exact hO.inter hK.isOpen_compl⟩
   have hCu := hC.eq_univ ⟨x, x, hxV, rfl⟩
   obtain ⟨u, hu⟩ := hne
-  have huC : u ∈ C := hCu ▸ mem_univ u
-  rw [hCeq] at huC
-  exact huC.2 (subset_closure hu)
+  exact outside (show u ∈ C from hCu ▸ mem_univ u) (hUK hu)
 
 end
 
@@ -134,8 +134,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_502020.main := by
     · exact h
   obtain ⟨K, hK⟩ := exists_minimal_subcontinuum hne
   obtain ⟨A, B, hA, hB, hAK, hBK, hAB⟩ := hHD K hK.prop.1 (hU.mono hK.prop.2)
-  -- The closed set `K` meets each component of the complement.
-  have hclosure : closure U ⊆ K := closure_minimal hK.prop.2 hK.prop.1.1.isClosed
   have hmiss (C : Set X) (hC : Subcontinuum C) (hCK : C ⊂ K) :
       ¬ U ⊆ adjoinComponents Uᶜ C := by
     intro h
@@ -147,18 +145,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_502020.main := by
     · exact (z.2 hx).elim
   have hAu := hmiss A hA hAK
   have hBu := hmiss B hB hBK
-  have hcover : adjoinComponents Uᶜ A ∪ adjoinComponents Uᶜ B = univ := by
-    apply eq_univ_of_forall
-    intro x
-    by_cases hx : x ∈ U
-    · have hxAB : x ∈ A ∪ B := hAB ▸ hK.prop.2 hx
-      exact hxAB.imp (fun h ↦ Or.inl h) (fun h ↦ Or.inl h)
-    · let z : (Uᶜ : Set X) := ⟨x, hx⟩
-      obtain ⟨y, hy, hyz⟩ := component_meets_closure ho hne z
-      have hyAB : (y : X) ∈ A ∪ B := hAB ▸ hclosure hy
-      exact hyAB.imp (fun h ↦ Or.inr ⟨z, ⟨y, h, hyz⟩, rfl⟩)
-        (fun h ↦ Or.inr ⟨z, ⟨y, h, hyz⟩, rfl⟩)
+  have hcover := adjoin_cover ho hne hK.prop.1.1.isClosed hK.prop.2
+  rw [← hAB] at hcover
+  have proper {C : Set X} (h : ¬ U ⊆ C) : C ⊂ univ :=
+    ssubset_of_subset_of_ne (subset_univ _) (fun e ↦ h (e ▸ subset_univ _))
   refine ⟨_, _, ⟨adjoinComponents_subcontinuum ho.isClosed_compl hA,
-    adjoinComponents_subcontinuum ho.isClosed_compl hB, ?_, ?_, hcover⟩, hAu, hBu⟩
-  · exact ssubset_of_subset_of_ne (subset_univ _) (fun h ↦ hAu (h ▸ subset_univ _))
-  · exact ssubset_of_subset_of_ne (subset_univ _) (fun h ↦ hBu (h ▸ subset_univ _))
+    adjoinComponents_subcontinuum ho.isClosed_compl hB, proper hAu, proper hBu, ?_⟩, hAu, hBu⟩
+  -- Adjoining the components that meet a union distributes over its two sides.
+  simpa only [adjoinComponents, preimage_union, image_union, union_assoc,
+    union_comm, union_left_comm] using hcover

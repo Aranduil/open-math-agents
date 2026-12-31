@@ -7,6 +7,11 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 import Mathlib.Topology.ContinuousMap.StoneWeierstrass
+-- Source: https://mathoverflow.net/questions/513626
+-- Source: https://arxiv.org/abs/2105.11295 (Clouâtre–Timko, Theorems 2.7 and 3.5)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/3269ce8448cfd6d25a361551d584e2e28e722e6e/proofs/mo-513626.lean
+-- Credit: @alexbesp18
+-- At q = 1, integrate over (z,z) and (z,−z) with normalized circle measure.
 
 open MeasureTheory OMA.S_mo_513626
 
@@ -44,17 +49,12 @@ lemma conj_mul_norm_sq (z : ℂ) : star z * z = ((‖z‖ ^ 2 : ℝ) : ℂ) := b
 
 lemma μ_state (l : C(UnitAddCircle, T)) : IsState (μ l) := by
   refine ⟨by simp [μ], fun f => ?_⟩
-  have hi := int_line l (star f * f)
-  have him := integral_im hi
-  have hre := integral_re hi
-  simp only [RCLike.im_eq_complex_im, RCLike.re_eq_complex_re] at him hre
-  change ((∫ x, (star f * f) (l x)).im = 0) ∧ 0 ≤ (∫ x, (star f * f) (l x)).re
-  rw [← him, ← hre]
-  refine ⟨?_, integral_nonneg fun x => ?_⟩
-  · rw [show (fun x => ((star f * f) (l x)).im) = fun _ => (0 : ℝ) from funext fun x => by
-      change (star (f (l x)) * f (l x)).im = 0; rw [conj_mul_norm_sq, Complex.ofReal_im], integral_zero]
-  · change 0 ≤ (star (f (l x)) * f (l x)).re
-    rw [conj_mul_norm_sq]; exact sq_nonneg _
+  have he : μ l (star f * f) = ((∫ x, ‖f (l x)‖ ^ 2 : ℝ) : ℂ) := by
+    change (∫ x, star (f (l x)) * f (l x)) = _
+    simp_rw [conj_mul_norm_sq]
+    exact integral_complex_ofReal
+  rw [he, Complex.ofReal_im, Complex.ofReal_re]
+  exact ⟨rfl, integral_nonneg fun _ => sq_nonneg _⟩
 
 noncomputable def χ : C(UnitAddCircle, ℂ) :=
   ⟨fun x => (AddCircle.toCircle x : ℂ), continuous_subtype_val.comp AddCircle.continuous_toCircle⟩
@@ -83,7 +83,11 @@ noncomputable def u1 : A.{u} := χ.comp ⟨fun x => x.down.1, continuous_fst.com
 noncomputable def u2 : A.{u} := χ.comp ⟨fun x => x.down.2, continuous_snd.comp Homeomorph.ulift.continuous⟩
 
 lemma mem_unitary (f : A) (hf : ∀ x, ‖f x‖ = 1) : f ∈ unitary A := by
-  constructor <;> (ext x; first | (change star (f x) * f x = 1; rw [conj_mul_norm_sq, hf]; norm_num) | (change f x * star (f x) = 1; rw [mul_comm, conj_mul_norm_sq, hf]; norm_num))
+  rw [Unitary.mem_iff_star_mul_self]
+  ext x
+  change star (f x) * f x = 1
+  rw [conj_mul_norm_sq, hf]
+  norm_num
 
 lemma gen : (StarAlgebra.adjoin ℂ ({u1, u2} : Set A)).topologicalClosure = ⊤ := by
   apply ContinuousMap.starSubalgebra_topologicalClosure_eq_top_of_separatesPoints
@@ -111,20 +115,21 @@ lemma moment_zero (k : ℕ) (hk : k ≠ 0) : (∫ x : UnitAddCircle, χ x ^ k) =
     have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hk
     congr 1; field_simp
   intro x
-  rw [χ_pow, nsmul_add, hh, χ_add, χ_half, mul_neg, mul_one, χ_pow]
+  rw [χ_pow, nsmul_add, hh, χ_shift, χ_pow]
 
 lemma agree (m n : ℕ) : μ d1.{u} (u1 ^ m * u2 ^ n) = μ d2.{u} (u1 ^ m * u2 ^ n) := by
   by_cases h0 : m + n = 0
   · obtain ⟨rfl, rfl⟩ : m = 0 ∧ n = 0 := ⟨by omega, by omega⟩
     simp [μ]
-  have hl (x : UnitAddCircle) : (u1.{u} ^ m * u2.{u} ^ n) (d1.{u} x) = χ x ^ (m + n) := by
-    change χ x ^ m * χ x ^ n = _; rw [pow_add]
-  have hr (x : UnitAddCircle) : (u1.{u} ^ m * u2.{u} ^ n) (d2.{u} x) = (-1 : ℂ) ^ n • χ x ^ (m + n) := by
-    change χ x ^ m * χ (x + (↑(1 / 2 : ℝ) : UnitAddCircle)) ^ n = _
-    rw [χ_shift, ← neg_one_mul (χ x), mul_pow, pow_add, smul_eq_mul]; ring
-  change (∫ x, (u1 ^ m * u2 ^ n) (d1 x)) = ∫ x, (u1 ^ m * u2 ^ n) (d2 x)
-  rw [integral_congr_ae (ae_of_all _ hl), integral_congr_ae (ae_of_all _ hr),
-    integral_smul, moment_zero _ h0, smul_zero]
+  have hr (x : UnitAddCircle) :
+      χ x ^ m * χ (x + (↑(1 / 2 : ℝ) : UnitAddCircle)) ^ n =
+        (-1 : ℂ) ^ n • χ x ^ (m + n) := by
+    rw [χ_shift, ← neg_one_mul (χ x), mul_pow, pow_add, smul_eq_mul]
+    ring
+  change (∫ x, χ x ^ m * χ x ^ n) =
+    ∫ x, χ x ^ m * χ (x + (↑(1 / 2 : ℝ) : UnitAddCircle)) ^ n
+  simp_rw [hr, ← pow_add]
+  rw [integral_smul, moment_zero _ h0, smul_zero]
 
 lemma sing : Singular ({μ d1} : Set (A.{u} →L[ℂ] ℂ)) (-μ d2) := by
   rintro ψ ⟨δ, hδ, hcl⟩
@@ -138,10 +143,11 @@ lemma sing : Singular ({μ d1} : Set (A.{u} →L[ℂ] ℂ)) (-μ d2) := by
   have hz : ψ sep = 0 := closure_minimal (fun η hη => by
     obtain ⟨t, ht⟩ := hη; change η sep = 0; rw [ht]
     change ∫ x, sep.{u} (d1.{u} x) * t (d1.{u} x) = 0
-    rw [show (fun x => sep.{u} (d1.{u} x) * t (d1.{u} x)) = fun _ => 0 from funext fun x => by rw [hs1, zero_mul], integral_zero])
+    simp [hs1])
     (isClosed_eq (ContinuousLinearMap.apply ℂ ℂ sep).continuous continuous_const) hcl
   have h2 : μ d2.{u} sep.{u} = 1 := by
-    change ∫ x, sep.{u} (d2.{u} x) = 1; rw [show (fun x => sep.{u} (d2.{u} x)) = fun _ => 1 from funext hs2]; simp
+    change ∫ x, sep.{u} (d2.{u} x) = 1
+    simp [hs2]
   have hn : ‖-μ d2‖ ≤ 1 := by rw [norm_neg]; exact LinearMap.mkContinuous_norm_le _ zero_le_one (mean_bd d2)
   refine hn.trans ?_
   have hle := (-μ d2 - ψ).unit_le_opNorm sep sep_norm

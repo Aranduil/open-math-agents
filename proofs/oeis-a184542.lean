@@ -46,10 +46,6 @@ def count (n : ℕ) (f : R → R → ℕ) :=
 def push (f : R → R → ℕ) (r s : R) :=
   ∑ u, if valid r s u then f s u else 0
 
-lemma start (n : ℕ) : a n = count n (fun _ _ => 1) := by
-  rw [a,Nat.card_congr (Equiv.subtypeEquivRight (walk n)), Nat.card_eq_fintype_card,
-    Fintype.card_subtype,card_filter,count]
-
 lemma count_succ (n : ℕ) (f : R → R → ℕ) : count (n+1) f = count n (push f) := by
   unfold count
   rw [← (Fin.snocEquiv (fun _ : Fin (n+3) => R)).sum_comp,Fintype.sum_prod_type,sum_comm]
@@ -59,19 +55,14 @@ lemma count_succ (n : ℕ) (f : R → R → ℕ) : count (n+1) f = count n (push
       Walk x ∧ valid (x (Fin.last n).castSucc) (x (Fin.last (n+1))) u := by
     simp only [Walk,Fin.snocEquiv_apply,Fin.forall_fin_succ' (n := n),Fin.snoc_castSucc,
       Fin.succ_castSucc, Fin.succ_last,Fin.snoc_last]
-  by_cases h : Walk x
-  · simp [e,iff_true_intro h,push]
-  · simp [e,h]
+  simp only [e,push,ite_and,ite_sum_zero]
 
 -- If the pair can be extended at all, a row of ones works.
 lemma necessary (r s t : R) (h : valid r s t) : valid r s (fun _ => 1) := by
   intro i
   specialize h i
-  have col (a b c d e f : Fin 2) (h : Lex3 a b c d e f) : Lex3 a b 1 d e 1 := by
-    unfold Lex3 at *
-    omega
-  have top (a b c : Fin 2) : Lex3 a b c 1 1 1 := by unfold Lex3; omega
-  exact ⟨h.1,top _ _ _,col _ _ _ _ _ _ h.2.2.1,col _ _ _ _ _ _ h.2.2.2⟩
+  simp only [block,Lex3] at *
+  omega
 
 def t : ℕ → R → R → ℕ
   | 0 => fun _ _ => 1
@@ -87,7 +78,9 @@ lemma grow (k : ℕ) : t (k+1) = push (t k) := by
 
 lemma tally (i n : ℕ) : a (n+i) = count n (t i) := by
   induction i generalizing n with
-  | zero => exact start n
+  | zero =>
+    rw [a,Nat.card_congr (Equiv.subtypeEquivRight (walk n)), Nat.card_eq_fintype_card,
+      Fintype.card_subtype,card_filter,count,t]
   | succ i ih => rw [show n+i.succ = n+1+i by omega,ih,count_succ,grow]
 
 def vals (i : ℕ) := ∑ r, ∑ s, t i r s
@@ -113,9 +106,7 @@ lemma recNat (n : ℕ) : a (n+8)+15*a (n+6)+15*a (n+4)+a (n+2) =
   rw [tally 8,tally 6,tally 4,tally 2,tally 7,tally 5,tally 3]
   simp only [count,mul_sum,← sum_add_distrib]
   refine sum_congr rfl (fun x _ => ?_)
-  split_ifs
-  · exact tab.1 _ _
-  · simp
+  split_ifs <;> simp [tab.1]
 
 end OMAA184542Helpers
 
@@ -123,22 +114,21 @@ open OMA.S_oeis_a184542 OMAA184542Helpers PowerSeries in
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 3500000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a184542.main := by
-  have initial := tab.2
-  simp only [← a_eq] at initial
-  have a_rec : ∀ m : ℕ, 7 ≤ m → (a m : ℤ) = 6 * (a (m - 1) : ℤ) - 15 * (a (m - 2) : ℤ) + 20 * (a (m - 3) : ℤ) - 15 * (a (m - 4) : ℤ) + 6 * (a (m - 5) : ℤ) - (a (m - 6) : ℤ) := by
+  have h0 := tab.2
+  simp only [← a_eq] at h0
+  have r : ∀ m : ℕ, 7 ≤ m → (a m : ℤ) = 6 * (a (m - 1) : ℤ) - 15 * (a (m - 2) : ℤ) + 20 * (a (m - 3) : ℤ) - 15 * (a (m - 4) : ℤ) + 6 * (a (m - 5) : ℤ) - (a (m - 6) : ℤ) := by
     intro m hm
     obtain ⟨_|k,rfl⟩ := Nat.exists_eq_add_of_le' hm
-    · norm_num [initial]
-    simp only [Nat.reduceSubDiff]
-    have h := congrArg (Nat.cast : ℕ → ℤ) (recNat k)
-    push_cast at h
-    linarith only [h]
-  refine ⟨a_rec,?_,?_⟩
+    · norm_num [h0]
+    simp only [Nat.add_assoc,Nat.reduceAdd,Nat.reduceSubDiff]
+    have := recNat k
+    omega
+  refine ⟨r,?_,?_⟩
   · rw [G,eq_mul_inv_iff_mul_eq (by simp)]
     ext (_|_|_|_|_|_|_|m) <;>
-      simp [initial,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
+      simp [h0,pow_succ,mul_add,mul_sub,sub_mul,← mul_assoc,
         coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
-    have h := congrArg (Int.cast : ℤ → ℚ) (a_rec (m+7) (by omega))
+    have h := congrArg (Int.cast : ℤ → ℚ) (r (m+7) (by omega))
     simp only [Nat.reduceSubDiff] at h
     push_cast at h
     linear_combination h
@@ -147,9 +137,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a184542.main := by
   | _ n ih =>
     intro hn
     by_cases hlt : n < 7
-    · interval_cases n <;> norm_num [initial]
+    · interval_cases n <;> norm_num [h0]
     · obtain ⟨k, rfl⟩ : ∃ k, n = k + 7 := ⟨n - 7, by omega⟩
-      have hr := congrArg (Int.cast : ℤ → ℚ) (a_rec (k+7) (by omega))
+      have hr := congrArg (Int.cast : ℤ → ℚ) (r (k+7) (by omega))
       simp only [Nat.reduceSubDiff] at hr
       push_cast at hr
       rw [hr]

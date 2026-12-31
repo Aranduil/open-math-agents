@@ -68,7 +68,7 @@ private lemma H1_connected : H1.Connected := by
     rintro ⟨i, b⟩
     have hi : H1.Reachable (0, false) (i, false) := by
       fin_cases i
-      · exact SimpleGraph.Reachable.refl _
+      · rfl
       · exact (hstep 0).reachable
       · exact (hstep 0).reachable.trans (hstep 1).reachable
       · exact (hstep 0).reachable.trans ((hstep 1).reachable.trans (hstep 2).reachable)
@@ -82,10 +82,10 @@ private lemma H1_connected : H1.Connected := by
 private lemma K2_connected : K2.Connected := by
   refine ⟨fun a b => ?_⟩
   cases a <;> cases b
-  · exact SimpleGraph.Reachable.refl _
+  · rfl
   · exact SimpleGraph.Adj.reachable Bool.false_ne_true
   · exact SimpleGraph.Adj.reachable Bool.false_ne_true.symm
-  · exact SimpleGraph.Reachable.refl _
+  · rfl
 
 private lemma H1_vertexTransitive : IsVertexTransitive H1 := by
   rintro ⟨i, a⟩ ⟨j, b⟩
@@ -94,9 +94,7 @@ private lemma H1_vertexTransitive : IsVertexTransitive H1 := by
   have hxor_inv : ∀ x : Bool, xor (xor x c) c = x := by
     intro x
     cases x <;> cases c <;> rfl
-  have hxor_ne : ∀ x y : Bool, (xor x c ≠ xor y c) ↔ x ≠ y := by
-    intro x y
-    cases x <;> cases y <;> cases c <;> decide
+  have hxor_ne : ∀ x y : Bool, (xor x c ≠ xor y c) ↔ x ≠ y := by simp
   refine ⟨{
     toFun := fun p => (p.1 + d, xor p.2 c)
     invFun := fun p => (p.1 - d, xor p.2 c)
@@ -119,9 +117,7 @@ private lemma K2_vertexTransitive : IsVertexTransitive K2 := by
   have hxor_inv : ∀ x : Bool, xor (xor x c) c = x := by
     intro x
     cases x <;> cases c <;> rfl
-  have hxor_ne : ∀ x y : Bool, (xor x c ≠ xor y c) ↔ x ≠ y := by
-    intro x y
-    cases x <;> cases y <;> cases c <;> decide
+  have hxor_ne : ∀ x y : Bool, (xor x c ≠ xor y c) ↔ x ≠ y := by simp
   refine ⟨{
     toFun := fun x => xor x c
     invFun := fun x => xor x c
@@ -175,16 +171,12 @@ private lemma C0_isCutset : IsCutset G0 C0 := by
         · rcases hC5 with h1 | h2
           · rw [hu] at h1
             exact Or.inl h1
-          · rw [hu] at h2
-            exact Or.inr (Or.inl h2)
-        · rw [hu] at heq
-          exact Or.inr (Or.inr heq)
-        · have heq1 : u.1.1.1 = z.1.1.1 := congrArg Prod.fst heq
-          rw [hu] at heq1
-          exact Or.inr (Or.inr heq1)
+          · omega
+        · omega
+        · grind
       exact hstep_stay z.1.1.1 hrel hzC
   have h31 : (3 : Fin 5) = 1 := hwalk w rfl
-  exact (by decide : (3 : Fin 5) ≠ 1) h31
+  omega
 
 end Mo227141Disproof
 
@@ -200,7 +192,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227141.main) := by
   have hCmin_min : OMA.S_mo_227141.IsMinCutset Mo227141Disproof.G0 Cmin := by
     refine ⟨hCmin_cut, fun C' hC' => ?_⟩
     rw [hCmin_card]
-    exact Nat.find_min' hex_cut ⟨C', hC', rfl⟩
+    aesop
   -- Step 2: Obtain a part `A0` of `G0` from `Cmin`.
   have hcompl_ne : Nonempty {p : V // p ∈ (Cmin : Set V)ᶜ} := by
     by_contra hne
@@ -220,7 +212,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227141.main) := by
   have hA_atomic : OMA.S_mo_227141.IsAtomicPart Mo227141Disproof.G0 A := by
     refine ⟨hA_part, fun B hB => ?_⟩
     rw [hA_card]
-    exact Nat.find_min' hex_part ⟨B, hB, rfl⟩
+    aesop
   -- Step 4: Apply `hmain` to `H1`, `K2`, and `A` to obtain `G0.induce A ≃g K2`.
   have hiso : Nonempty (Mo227141Disproof.G0.induce A ≃g Mo227141Disproof.K2) :=
     hmain (Fin 5 × Bool) Bool Mo227141Disproof.H1 Mo227141Disproof.K2
@@ -265,9 +257,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_227141.main) := by
       have hcomp_eq : (Mo227141Disproof.G0.induce (C : Set V)ᶜ).connectedComponentMk u =
           (Mo227141Disproof.G0.induce (C : Set V)ᶜ).connectedComponentMk w' :=
         SimpleGraph.ConnectedComponent.eq.mpr hadj_ind.reachable
-      have hwK : w' ∈ K.supp := by
-        rw [SimpleGraph.ConnectedComponent.mem_supp_iff] at huK ⊢
-        rw [← hcomp_eq, huK]
+      have hwK : w' ∈ K.supp := by aesop
       exact ⟨w', hwK, rfl⟩
   have hdeg : (Finset.univ.filter (fun w => Mo227141Disproof.adjG0Bool u.1 w = true)).card = 11 :=
     Mo227141Disproof.adjG0Bool_deg u.1

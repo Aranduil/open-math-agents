@@ -1,12 +1,21 @@
 import OMAStatements.S_mo_91365
+open Function (mem_support notMem_support)
+open Filter (atTop)
+open Set (Ioi indicator)
+open Real (exp_pos rpow_nonneg)
+open ENNReal (coe_ne_top coe_toReal mul_ne_top ofReal_ne_top pow_ne_top toReal_mul toReal_ofReal toReal_pow)
+open ContinuousLinearMap (mul)
+open NNReal
+open Metric
+open Module
 
 open MeasureTheory Complex
 
 namespace OMA.P_mo_91365
 
 lemma inv_locallyIntegrable : LocallyIntegrable (fun z : ℂ => z⁻¹) volume := by
-  have hdim : 1 ≤ Module.finrank ℝ ℂ := by simp [Complex.finrank_real_complex]
-  have hα : (1 : ℝ) < Module.finrank ℝ ℂ := by norm_num [Complex.finrank_real_complex]
+  have hdim : 1 ≤ finrank ℝ ℂ := by simp [finrank_real_complex]
+  have hα : (1 : ℝ) < finrank ℝ ℂ := by norm_num [finrank_real_complex]
   have h_decay : ∀ᵐ z : ℂ ∂volume, ‖z⁻¹‖ ≤ 1 * ‖z‖ ^ (-(1 : ℝ)) := by
     refine ae_of_all _ fun z => ?_
     by_cases hz : z = 0
@@ -14,7 +23,7 @@ lemma inv_locallyIntegrable : LocallyIntegrable (fun z : ℂ => z⁻¹) volume :
     · rw [norm_inv, one_mul, Real.rpow_neg (norm_nonneg z), Real.rpow_one]
   have h_meas : AEStronglyMeasurable (fun z : ℂ => z⁻¹) volume :=
     (Measurable.inv measurable_id).aestronglyMeasurable
-  exact MeasureTheory.locallyIntegrable_of_norm_le_rpow hdim hα h_decay h_meas
+  exact locallyIntegrable_of_norm_le_rpow hdim hα h_decay h_meas
 
 lemma weight_props (z₀ : ℂ) :
     let w : ℂ → ℝ := fun z => if z = z₀ then 1 else Real.exp (-1 / ‖z - z₀‖)
@@ -23,7 +32,7 @@ lemma weight_props (z₀ : ℂ) :
   have hw_pos : ∀ z, 0 < w z := fun z => by
     by_cases h : z = z₀
     · simp [w, h]
-    · simp [w, h, Real.exp_pos]
+    · simp [w, h, exp_pos]
   have hw_le : ∀ z, w z ≤ 1 := fun z => by
     by_cases h : z = z₀
     · simp [w, h]
@@ -46,10 +55,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
   refine ⟨OMA.P_mo_91365.inv_locallyIntegrable, ?_⟩
   intro U hU_open hU_bdd hU_ne p hp
   obtain ⟨z₀, hz₀⟩ := hU_ne
-  obtain ⟨R₀, hR₀_pos, hR₀_sub⟩ := Metric.isOpen_iff.mp hU_open z₀ hz₀
+  obtain ⟨R₀, hR₀_pos, hR₀_sub⟩ := isOpen_iff.mp hU_open z₀ hz₀
   let δ : ℝ := R₀ / 4
   have hδ : 0 < δ := by positivity
-  have hball4δ : Metric.ball z₀ (4 * δ) ⊆ U := by
+  have hball4δ : ball z₀ (4 * δ) ⊆ U := by
     rw [show 4 * δ = R₀ by dsimp only [δ]; ring]
     exact hR₀_sub
   let w : ℂ → ℝ := fun z => if z = z₀ then 1 else Real.exp (-1 / ‖z - z₀‖)
@@ -57,31 +66,31 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
   refine ⟨w, hw_pos, hw_loc, ?_⟩
   intro C
   let φ : ContDiffBump (0 : ℂ) := ⟨1 / 8, 1 / 4, by norm_num, by norm_num⟩
-  let B₁ : Set ℂ := Metric.ball (z₀ + ((2 * δ : ℝ) : ℂ)) (δ / 2)
+  let B₁ : Set ℂ := ball (z₀ + ((2 * δ : ℝ) : ℂ)) (δ / 2)
   have hB₁_sub : B₁ ⊆ U := by
     intro z hz
     apply hball4δ
-    rw [Metric.mem_ball] at hz ⊢
+    rw [mem_ball] at hz ⊢
     calc dist z z₀ ≤ dist z (z₀ + ((2 * δ : ℝ) : ℂ)) + dist (z₀ + ((2 * δ : ℝ) : ℂ)) z₀ :=
           dist_triangle _ _ _
       _ < δ / 2 + ‖((2 * δ : ℝ) : ℂ)‖ := by
           refine add_lt_add_of_lt_of_le hz ?_
           simp [dist_eq_norm]
       _ = δ / 2 + 2 * δ := by
-          rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+          rw [norm_real, Real.norm_of_nonneg (by positivity)]
       _ < 4 * δ := by linarith
   have hB₁_vol : 0 < volume.real B₁ := by
-    rw [Measure.real_def, Complex.volume_ball, ENNReal.toReal_mul,
-      ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity), ENNReal.coe_toReal,
-      NNReal.coe_real_pi]
+    rw [Measure.real_def, volume_ball, toReal_mul,
+      toReal_pow, toReal_ofReal (by positivity), coe_toReal,
+      coe_real_pi]
     positivity
   have hw_B₁ : ∀ z ∈ B₁, Real.exp (-2 / (3 * δ)) ≤ w z := by
     intro z hz
-    rw [Metric.mem_ball, dist_eq_norm] at hz
+    rw [mem_ball, dist_eq_norm] at hz
     have hnorm : 3 * δ / 2 < ‖z - z₀‖ := by
       have h1 := norm_sub_norm_le ((2 * δ : ℝ) : ℂ) (z₀ + ((2 * δ : ℝ) : ℂ) - z)
       have heq : ((2 * δ : ℝ) : ℂ) - (z₀ + ((2 * δ : ℝ) : ℂ) - z) = z - z₀ := by ring
-      rw [heq, Complex.norm_real, Real.norm_of_nonneg (by positivity), norm_sub_rev] at h1
+      rw [heq, norm_real, Real.norm_of_nonneg (by positivity), norm_sub_rev] at h1
       linarith
     have hne : z ≠ z₀ := by
       intro heq
@@ -97,12 +106,12 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
   let Krhs : ℝ := max 0 C * (Real.pi / 16)
   have h_tendsto : Filter.Tendsto
       (fun r : ℝ => r ^ (2 * p - 2) * Real.exp (4 / (5 * r)))
-      (nhdsWithin 0 (Set.Ioi 0)) Filter.atTop := by
-    have hinv_tend : Filter.Tendsto (fun r : ℝ => r⁻¹) (nhdsWithin 0 (Set.Ioi 0)) Filter.atTop :=
+      (nhdsWithin 0 (Ioi 0)) atTop := by
+    have hinv_tend : Filter.Tendsto (fun r : ℝ => r⁻¹) (nhdsWithin 0 (Ioi 0)) atTop :=
       tendsto_inv_nhdsGT_zero
     have hlim0 := (tendsto_rpow_mul_exp_neg_mul_atTop_nhds_zero (2 * p - 2) (4 / 5) (by norm_num)).comp
       hinv_tend
-    have hpos_ev : ∀ᶠ r in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+    have hpos_ev : ∀ᶠ r in nhdsWithin (0 : ℝ) (Ioi 0),
         0 < r⁻¹ ^ (2 * p - 2) * Real.exp (-(4 / 5) * r⁻¹) := by
       filter_upwards [self_mem_nhdsWithin] with r (hr : 0 < r)
       positivity
@@ -113,14 +122,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
     dsimp only [Pi.inv_apply, Function.comp_apply]
     rw [mul_inv, ← Real.exp_neg, Real.inv_rpow hr.le, inv_inv]
     ring_nf
-  have h_ev : ∀ᶠ r in nhdsWithin (0 : ℝ) (Set.Ioi 0),
+  have h_ev : ∀ᶠ r in nhdsWithin (0 : ℝ) (Ioi 0),
       Krhs < A * r ^ (2 * p - 2) * Real.exp (4 / (5 * r)) := by
     have h1 := (Filter.Tendsto.const_mul_atTop hA h_tendsto).eventually_gt_atTop Krhs
     filter_upwards [h1] with r hr
     linarith
-  have h_small : ∀ᶠ r in nhdsWithin (0 : ℝ) (Set.Ioi 0), r < δ / 2 :=
+  have h_small : ∀ᶠ r in nhdsWithin (0 : ℝ) (Ioi 0), r < δ / 2 :=
     nhdsWithin_le_nhds (Iio_mem_nhds (by positivity))
-  have h_pos_ev : ∀ᶠ r in nhdsWithin (0 : ℝ) (Set.Ioi 0), (0 : ℝ) < r := self_mem_nhdsWithin
+  have h_pos_ev : ∀ᶠ r in nhdsWithin (0 : ℝ) (Ioi 0), (0 : ℝ) < r := self_mem_nhdsWithin
   obtain ⟨r, hr_mem, hr_lt, hr_ineq⟩ := (h_pos_ev.and (h_small.and h_ev)).exists
   have hr_pos : 0 < r := hr_mem
   let cr : ℂ := z₀ + (r : ℂ)
@@ -128,43 +137,43 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
   have hf_cd : ContDiff ℝ (⊤ : ℕ∞) f := by
     have haff : ContDiff ℝ (⊤ : ℕ∞) (fun y : ℂ => (r : ℂ)⁻¹ * (y - cr)) :=
       contDiff_const.mul (contDiff_id.sub contDiff_const)
-    exact Complex.ofRealCLM.contDiff.comp (φ.contDiff.comp haff)
-  have hf_supp : Function.support f ⊆ Metric.ball cr (r / 4) := by
+    exact ofRealCLM.contDiff.comp (φ.contDiff.comp haff)
+  have hf_supp : Function.support f ⊆ ball cr (r / 4) := by
     intro y hy
-    rw [Function.mem_support] at hy
+    rw [mem_support] at hy
     have hφ0 : φ ((r : ℂ)⁻¹ * (y - cr)) ≠ 0 := by
       intro h0
       apply hy
       simp [f, h0]
-    rw [← Function.mem_support, φ.support_eq] at hφ0
+    rw [← mem_support, φ.support_eq] at hφ0
     have hmem := hφ0
-    rw [Metric.mem_ball, dist_zero_right, norm_mul, norm_inv, Complex.norm_real,
+    rw [mem_ball, dist_zero_right, norm_mul, norm_inv, norm_real,
       Real.norm_of_nonneg hr_pos.le] at hmem
-    rw [Metric.mem_ball, dist_eq_norm]
+    rw [mem_ball, dist_eq_norm]
     calc ‖y - cr‖ = r * (r⁻¹ * ‖y - cr‖) := by field_simp
       _ < r * (1 / 4) := by gcongr
       _ = r / 4 := by ring
-  have htsupp_cb : tsupport f ⊆ Metric.closedBall cr (r / 4) :=
-    closure_minimal (hf_supp.trans Metric.ball_subset_closedBall) Metric.isClosed_closedBall
+  have htsupp_cb : tsupport f ⊆ closedBall cr (r / 4) :=
+    closure_minimal (hf_supp.trans ball_subset_closedBall) isClosed_closedBall
   have hf_cs : HasCompactSupport f :=
     (isCompact_closedBall cr (r / 4)).of_isClosed_subset isClosed_closure htsupp_cb
-  have hcb_ballδ : Metric.closedBall cr (r / 4) ⊆ Metric.ball z₀ δ := by
+  have hcb_ballδ : closedBall cr (r / 4) ⊆ ball z₀ δ := by
     intro y hy
-    rw [Metric.mem_closedBall, dist_eq_norm] at hy
-    rw [Metric.mem_ball, dist_eq_norm]
+    rw [mem_closedBall, dist_eq_norm] at hy
+    rw [mem_ball, dist_eq_norm]
     calc ‖y - z₀‖ = ‖(y - cr) + (r : ℂ)‖ := by simp [cr]; ring_nf
       _ ≤ ‖y - cr‖ + ‖(r : ℂ)‖ := norm_add_le _ _
       _ ≤ r / 4 + r := by
-        rw [Complex.norm_real, Real.norm_of_nonneg hr_pos.le]
+        rw [norm_real, Real.norm_of_nonneg hr_pos.le]
         linarith
       _ = 5 * r / 4 := by ring
       _ < δ := by linarith
   have htsupp_U : tsupport f ⊆ U := by
     intro y hy
-    exact hball4δ (Metric.ball_subset_ball (by linarith) (hcb_ballδ (htsupp_cb hy)))
+    exact hball4δ (ball_subset_ball (by linarith) (hcb_ballδ (htsupp_cb hy)))
   have hf_norm_le : ∀ y, ‖f y‖ ≤ 1 := fun y => by
     dsimp only [f]
-    rw [Complex.norm_real, Real.norm_of_nonneg φ.nonneg]
+    rw [norm_real, Real.norm_of_nonneg φ.nonneg]
     exact φ.le_one
   have hp_pos : 0 < p := by linarith
   have hU_fin : volume U < ⊤ := hU_bdd.measure_lt_top
@@ -173,33 +182,33 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
     · exact ((hf_cd.continuous.norm.rpow_const (fun _ => Or.inr hp_pos.le)).measurable.mul
         hw_meas).aestronglyMeasurable.restrict
     · refine ae_of_all _ fun z => ?_
-      have hnn : 0 ≤ ‖f z‖ ^ p * w z := mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (hw_pos z).le
+      have hnn : 0 ≤ ‖f z‖ ^ p * w z := mul_nonneg (rpow_nonneg (norm_nonneg _) _) (hw_pos z).le
       rw [Real.norm_of_nonneg hnn]
       exact mul_le_one₀ (Real.rpow_le_one (norm_nonneg _) (hf_norm_le z) hp_pos.le)
         (hw_pos z).le (hw_le z)
   have h_rhs_le : ∫ z in U, ‖f z‖ ^ p * w z ≤ (Real.pi / 16) * r ^ 2 * Real.exp (-4 / (5 * r)) := by
     let E : ℝ := Real.exp (-4 / (5 * r))
-    have hE_nn : 0 ≤ E := (Real.exp_pos _).le
-    have h_ind_int : Integrable (Set.indicator (Metric.ball cr (r / 4)) (fun _ => E)) volume :=
+    have hE_nn : 0 ≤ E := (exp_pos _).le
+    have h_ind_int : Integrable (indicator (ball cr (r / 4)) (fun _ => E)) volume :=
       (integrableOn_const (by
-        rw [Complex.volume_ball]
-        exact ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
-          ENNReal.coe_ne_top)).integrable_indicator measurableSet_ball
-    have h_pt : ∀ z ∈ U, ‖f z‖ ^ p * w z ≤ Set.indicator (Metric.ball cr (r / 4)) (fun _ => E) z := by
+        rw [volume_ball]
+        exact mul_ne_top (pow_ne_top ofReal_ne_top)
+          coe_ne_top)).integrable_indicator measurableSet_ball
+    have h_pt : ∀ z ∈ U, ‖f z‖ ^ p * w z ≤ indicator (ball cr (r / 4)) (fun _ => E) z := by
       intro z _
-      by_cases hz : z ∈ Metric.ball cr (r / 4)
+      by_cases hz : z ∈ ball cr (r / 4)
       · rw [Set.indicator_of_mem hz]
-        rw [Metric.mem_ball, dist_eq_norm] at hz
+        rw [mem_ball, dist_eq_norm] at hz
         have hz_pos : 3 * r / 4 < ‖z - z₀‖ := by
           have h1 := norm_sub_norm_le (r : ℂ) (cr - z)
           have heq : (r : ℂ) - (cr - z) = z - z₀ := by simp [cr]; ring
-          rw [heq, Complex.norm_real, Real.norm_of_nonneg hr_pos.le, norm_sub_rev] at h1
+          rw [heq, norm_real, Real.norm_of_nonneg hr_pos.le, norm_sub_rev] at h1
           linarith
         have hz_up : ‖z - z₀‖ < 5 * r / 4 := by
           calc ‖z - z₀‖ = ‖(z - cr) + (r : ℂ)‖ := by simp [cr]; ring_nf
             _ ≤ ‖z - cr‖ + ‖(r : ℂ)‖ := norm_add_le _ _
             _ < r / 4 + r := by
-              rw [Complex.norm_real, Real.norm_of_nonneg hr_pos.le]
+              rw [norm_real, Real.norm_of_nonneg hr_pos.le]
               linarith
             _ = 5 * r / 4 := by ring
         have hne : z ≠ z₀ := by
@@ -216,28 +225,28 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
           _ = w z := one_mul _
           _ ≤ E := hwz
       · rw [Set.indicator_of_notMem hz]
-        have hf0 : f z = 0 := Function.notMem_support.mp (fun h => hz (hf_supp h))
+        have hf0 : f z = 0 := notMem_support.mp (fun h => hz (hf_supp h))
         simp [hf0, Real.zero_rpow hp_pos.ne']
     calc ∫ z in U, ‖f z‖ ^ p * w z
-        ≤ ∫ z in U, Set.indicator (Metric.ball cr (r / 4)) (fun _ => E) z :=
+        ≤ ∫ z in U, indicator (ball cr (r / 4)) (fun _ => E) z :=
           setIntegral_mono_on h_rhs_int h_ind_int.integrableOn hU_open.measurableSet h_pt
-      _ ≤ ∫ z, Set.indicator (Metric.ball cr (r / 4)) (fun _ => E) z :=
+      _ ≤ ∫ z, indicator (ball cr (r / 4)) (fun _ => E) z :=
           setIntegral_le_integral h_ind_int (ae_of_all _ fun z =>
             Set.indicator_nonneg (fun _ _ => hE_nn) z)
-      _ = volume.real (Metric.ball cr (r / 4)) * E := by
+      _ = volume.real (ball cr (r / 4)) * E := by
           rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul]
       _ = (Real.pi / 16) * r ^ 2 * Real.exp (-4 / (5 * r)) := by
-          rw [Measure.real_def, Complex.volume_ball, ENNReal.toReal_mul,
-            ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity), ENNReal.coe_toReal,
-            NNReal.coe_real_pi]
+          rw [Measure.real_def, volume_ball, toReal_mul,
+            toReal_pow, toReal_ofReal (by positivity), coe_toReal,
+            coe_real_pi]
           dsimp only [E]
           ring
   let g : ℂ → ℂ := fun z => z⁻¹
-  have hconv_cont : Continuous (MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume) :=
-    hf_cs.continuous_convolution_left (ContinuousLinearMap.mul ℂ ℂ) hf_cd.continuous
+  have hconv_cont : Continuous (convolution f g (mul ℂ ℂ) volume) :=
+    hf_cs.continuous_convolution_left (mul ℂ ℂ) hf_cd.continuous
       OMA.P_mo_91365.inv_locallyIntegrable
   have h_lhs_int : IntegrableOn
-      (fun z => ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p * w z)
+      (fun z => ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p * w z)
       U volume := by
     obtain ⟨RU, hRU⟩ := hU_bdd.subset_closedBall z₀
     obtain ⟨M, hM⟩ := (isCompact_closedBall z₀ RU).exists_bound_of_continuousOn
@@ -247,48 +256,48 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
         hw_meas).aestronglyMeasurable.restrict)
       M ?_
     refine (ae_restrict_iff' hU_open.measurableSet).mpr (ae_of_all _ fun z hzU => ?_)
-    have hnn : 0 ≤ ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p * w z :=
-      mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (hw_pos z).le
+    have hnn : 0 ≤ ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p * w z :=
+      mul_nonneg (rpow_nonneg (norm_nonneg _) _) (hw_pos z).le
     rw [Real.norm_of_nonneg hnn]
     have hMz := hM z (hRU hzU)
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)] at hMz
-    calc ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p * w z
+    rw [Real.norm_of_nonneg (rpow_nonneg (norm_nonneg _) _)] at hMz
+    calc ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p * w z
         ≤ M * w z := by gcongr
       _ ≤ M * 1 := by
-        have hM0 : 0 ≤ M := (Real.rpow_nonneg (norm_nonneg _) _).trans hMz
+        have hM0 : 0 ≤ M := (rpow_nonneg (norm_nonneg _) _).trans hMz
         exact mul_le_mul_of_nonneg_left (hw_le z) hM0
       _ = M := mul_one M
   have hconv_lower : ∀ z ∈ B₁, c₁ * r ^ 2 ≤
-      ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ := by
+      ‖convolution f g (mul ℂ ℂ) volume z‖ := by
     intro z hzB
     have hz_norm_lo : 3 * δ / 2 < ‖z - z₀‖ := by
-      rw [Metric.mem_ball, dist_eq_norm] at hzB
+      rw [mem_ball, dist_eq_norm] at hzB
       have h1 := norm_sub_norm_le ((2 * δ : ℝ) : ℂ) (z₀ + ((2 * δ : ℝ) : ℂ) - z)
       have heq : ((2 * δ : ℝ) : ℂ) - (z₀ + ((2 * δ : ℝ) : ℂ) - z) = z - z₀ := by ring
-      rw [heq, Complex.norm_real, Real.norm_of_nonneg (by positivity), norm_sub_rev] at h1
+      rw [heq, norm_real, Real.norm_of_nonneg (by positivity), norm_sub_rev] at h1
       linarith
     have hz_re_lo : 3 * δ / 2 < (z - z₀).re := by
-      rw [Metric.mem_ball, dist_eq_norm] at hzB
+      rw [mem_ball, dist_eq_norm] at hzB
       have hre : -(δ / 2) < (z - (z₀ + ((2 * δ : ℝ) : ℂ))).re := by
-        have h1 := Complex.abs_re_le_norm (z - (z₀ + ((2 * δ : ℝ) : ℂ)))
+        have h1 := abs_re_le_norm (z - (z₀ + ((2 * δ : ℝ) : ℂ)))
         linarith [(abs_lt.mp (h1.trans_lt hzB)).1]
       have hsub : (z - z₀).re = (z - (z₀ + ((2 * δ : ℝ) : ℂ))).re + 2 * δ := by
-        simp [Complex.sub_re, Complex.add_re]
+        simp [sub_re, add_re]
         ring
       linarith
     have hz_norm_hi : ‖z - z₀‖ < 5 * δ / 2 := by
-      rw [Metric.mem_ball, dist_eq_norm] at hzB
+      rw [mem_ball, dist_eq_norm] at hzB
       calc ‖z - z₀‖ = ‖(z - (z₀ + ((2 * δ : ℝ) : ℂ))) + ((2 * δ : ℝ) : ℂ)‖ := by ring_nf
         _ ≤ ‖z - (z₀ + ((2 * δ : ℝ) : ℂ))‖ + ‖((2 * δ : ℝ) : ℂ)‖ := norm_add_le _ _
         _ < δ / 2 + 2 * δ := by
-          rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
+          rw [norm_real, Real.norm_of_nonneg (by positivity)]
           linarith
         _ = 5 * δ / 2 := by ring
     have h_int_conv : Integrable (fun y => f y * g (z - y)) volume := by
-      have hsupp_sub : Function.support (fun y => f y * g (z - y)) ⊆ Metric.closedBall cr (r / 4) := by
+      have hsupp_sub : Function.support (fun y => f y * g (z - y)) ⊆ closedBall cr (r / 4) := by
         intro y hy
-        rw [Function.mem_support] at hy
-        exact htsupp_cb (subset_closure (Function.mem_support.mpr (left_ne_zero_of_mul hy)))
+        rw [mem_support] at hy
+        exact htsupp_cb (subset_closure (mem_support.mpr (left_ne_zero_of_mul hy)))
       rw [← integrableOn_iff_integrable_of_support_subset hsupp_sub]
       refine ContinuousOn.integrableOn_compact (isCompact_closedBall cr (r / 4)) ?_
       refine hf_cd.continuous.continuousOn.mul ?_
@@ -296,7 +305,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
       intro y hy h0
       have hyδ : ‖y - z₀‖ < δ := by
         have := hcb_ballδ hy
-        rwa [Metric.mem_ball, dist_eq_norm] at this
+        rwa [mem_ball, dist_eq_norm] at this
       have hzy : ‖z - y‖ = 0 := by rw [h0, norm_zero]
       have hge : δ / 2 < ‖z - y‖ := by
         have htri := norm_sub_norm_le (z - z₀) (y - z₀)
@@ -304,28 +313,28 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
         rw [heq] at htri
         linarith
       linarith
-    have h_re_eq : (MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z).re =
+    have h_re_eq : (convolution f g (mul ℂ ℂ) volume z).re =
         ∫ y, (f y * g (z - y)).re ∂volume := by
-      rw [MeasureTheory.convolution_mul]
-      simpa [Complex.reCLM_apply] using (Complex.reCLM.integral_comp_comm h_int_conv).symm
+      rw [convolution_mul]
+      simpa [reCLM_apply] using (reCLM.integral_comp_comm h_int_conv).symm
     have h_int_φ : Integrable (fun y => φ ((r : ℂ)⁻¹ * (y - cr))) volume := by
-      have hsupp_φ : Function.support (fun y => φ ((r : ℂ)⁻¹ * (y - cr))) ⊆ Metric.closedBall cr (r / 4) := by
+      have hsupp_φ : Function.support (fun y => φ ((r : ℂ)⁻¹ * (y - cr))) ⊆ closedBall cr (r / 4) := by
         intro y hy
-        exact htsupp_cb (subset_closure (by simpa [f, Function.mem_support] using hy))
+        exact htsupp_cb (subset_closure (by simpa [f, mem_support] using hy))
       rw [← integrableOn_iff_integrable_of_support_subset hsupp_φ]
       exact (φ.continuous.comp (continuous_const.mul (continuous_id.sub continuous_const))).continuousOn.integrableOn_compact
         (isCompact_closedBall cr (r / 4))
     have h_pt_re : ∀ y : ℂ,
         (2 / (49 * δ)) * φ ((r : ℂ)⁻¹ * (y - cr)) ≤ (f y * g (z - y)).re := by
       intro y
-      by_cases hy : y ∈ Metric.ball cr (r / 4)
+      by_cases hy : y ∈ ball cr (r / 4)
       · have hyδ : ‖y - z₀‖ < δ := by
-          have := hcb_ballδ (Metric.ball_subset_closedBall hy)
-          rwa [Metric.mem_ball, dist_eq_norm] at this
-        have hy_re : (y - z₀).re < δ := (Complex.re_le_norm (y - z₀)).trans_lt hyδ
+          have := hcb_ballδ (ball_subset_closedBall hy)
+          rwa [mem_ball, dist_eq_norm] at this
+        have hy_re : (y - z₀).re < δ := (re_le_norm (y - z₀)).trans_lt hyδ
         have hzy_re : δ / 2 < (z - y).re := by
           have hsub : (z - y).re = (z - z₀).re - (y - z₀).re := by
-            simp [Complex.sub_re]
+            simp [sub_re]
           linarith
         have hzy_norm : ‖z - y‖ < 7 * δ / 2 := by
           calc ‖z - y‖ = ‖(z - z₀) - (y - z₀)‖ := by ring_nf
@@ -333,74 +342,74 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
             _ < 5 * δ / 2 + δ := by linarith
             _ = 7 * δ / 2 := by ring
         have hzy_pos : 0 < ‖z - y‖ := by
-          have := (Complex.re_le_norm (z - y))
+          have := (re_le_norm (z - y))
           linarith
         have hinv_re : 2 / (49 * δ) ≤ (g (z - y)).re := by
           dsimp only [g]
-          rw [Complex.inv_re, Complex.normSq_eq_norm_sq]
+          rw [inv_re, normSq_eq_norm_sq]
           have hden : ‖z - y‖ ^ 2 ≤ (7 * δ / 2) ^ 2 := by gcongr
           calc 2 / (49 * δ) = (δ / 2) / (7 * δ / 2) ^ 2 := by field_simp; ring
             _ ≤ (z - y).re / (7 * δ / 2) ^ 2 := by gcongr
             _ ≤ (z - y).re / ‖z - y‖ ^ 2 := by
               exact div_le_div_of_nonneg_left (by linarith) (pow_pos hzy_pos 2) hden
         have hmul_re : (f y * g (z - y)).re = φ ((r : ℂ)⁻¹ * (y - cr)) * (g (z - y)).re := by
-          simp [f, Complex.mul_re]
+          simp [f, mul_re]
         rw [hmul_re, mul_comm (2 / (49 * δ)) _]
         exact mul_le_mul_of_nonneg_left hinv_re φ.nonneg
-      · have hf0 : f y = 0 := Function.notMem_support.mp (fun h => hy (hf_supp h))
+      · have hf0 : f y = 0 := notMem_support.mp (fun h => hy (hf_supp h))
         have hφ0 : φ ((r : ℂ)⁻¹ * (y - cr)) = 0 := by simpa [f] using hf0
         simp [hf0, hφ0]
     have h_φ_ball : (Real.pi / 64) * r ^ 2 ≤ ∫ y, φ ((r : ℂ)⁻¹ * (y - cr)) ∂volume := by
-      have h_int_ind : Integrable (Set.indicator (Metric.ball cr (r / 8)) (fun _ => (1 : ℝ))) volume :=
+      have h_int_ind : Integrable (indicator (ball cr (r / 8)) (fun _ => (1 : ℝ))) volume :=
         (integrableOn_const (by
-          rw [Complex.volume_ball]
-          exact ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top)
-            ENNReal.coe_ne_top)).integrable_indicator measurableSet_ball
+          rw [volume_ball]
+          exact mul_ne_top (pow_ne_top ofReal_ne_top)
+            coe_ne_top)).integrable_indicator measurableSet_ball
       have h_pt_φ : ∀ y : ℂ,
-          Set.indicator (Metric.ball cr (r / 8)) (fun _ => (1 : ℝ)) y ≤ φ ((r : ℂ)⁻¹ * (y - cr)) := by
+          indicator (ball cr (r / 8)) (fun _ => (1 : ℝ)) y ≤ φ ((r : ℂ)⁻¹ * (y - cr)) := by
         intro y
-        by_cases hy : y ∈ Metric.ball cr (r / 8)
+        by_cases hy : y ∈ ball cr (r / 8)
         · rw [Set.indicator_of_mem hy]
-          rw [Metric.mem_ball, dist_eq_norm] at hy
-          have hmem : (r : ℂ)⁻¹ * (y - cr) ∈ Metric.closedBall (0 : ℂ) (1 / 8) := by
-            rw [Metric.mem_closedBall, dist_zero_right, norm_mul, norm_inv, Complex.norm_real,
+          rw [mem_ball, dist_eq_norm] at hy
+          have hmem : (r : ℂ)⁻¹ * (y - cr) ∈ closedBall (0 : ℂ) (1 / 8) := by
+            rw [mem_closedBall, dist_zero_right, norm_mul, norm_inv, norm_real,
               Real.norm_of_nonneg hr_pos.le]
             calc r⁻¹ * ‖y - cr‖ ≤ r⁻¹ * (r / 8) := by gcongr
               _ = 1 / 8 := by field_simp
           exact le_of_eq (φ.one_of_mem_closedBall hmem).symm
         · rw [Set.indicator_of_notMem hy]
           exact φ.nonneg
-      calc (Real.pi / 64) * r ^ 2 = volume.real (Metric.ball cr (r / 8)) := by
-            rw [Measure.real_def, Complex.volume_ball, ENNReal.toReal_mul,
-              ENNReal.toReal_pow, ENNReal.toReal_ofReal (by positivity), ENNReal.coe_toReal,
-              NNReal.coe_real_pi]
+      calc (Real.pi / 64) * r ^ 2 = volume.real (ball cr (r / 8)) := by
+            rw [Measure.real_def, volume_ball, toReal_mul,
+              toReal_pow, toReal_ofReal (by positivity), coe_toReal,
+              coe_real_pi]
             ring
-        _ = ∫ y, Set.indicator (Metric.ball cr (r / 8)) (fun _ => (1 : ℝ)) y ∂volume := by
+        _ = ∫ y, indicator (ball cr (r / 8)) (fun _ => (1 : ℝ)) y ∂volume := by
             rw [integral_indicator measurableSet_ball, setIntegral_const, smul_eq_mul, mul_one]
         _ ≤ ∫ y, φ ((r : ℂ)⁻¹ * (y - cr)) ∂volume := integral_mono h_int_ind h_int_φ h_pt_φ
     calc c₁ * r ^ 2 = (2 / (49 * δ)) * ((Real.pi / 64) * r ^ 2) := by dsimp only [c₁]; ring
       _ ≤ (2 / (49 * δ)) * ∫ y, φ ((r : ℂ)⁻¹ * (y - cr)) ∂volume := by gcongr
       _ = ∫ y, (2 / (49 * δ)) * φ ((r : ℂ)⁻¹ * (y - cr)) ∂volume := (integral_const_mul _ _).symm
       _ ≤ ∫ y, (f y * g (z - y)).re ∂volume :=
-          integral_mono (h_int_φ.const_mul _) (Complex.reCLM.integrable_comp h_int_conv) h_pt_re
-      _ = (MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z).re := h_re_eq.symm
-      _ ≤ ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ := Complex.re_le_norm _
+          integral_mono (h_int_φ.const_mul _) (reCLM.integrable_comp h_int_conv) h_pt_re
+      _ = (convolution f g (mul ℂ ℂ) volume z).re := h_re_eq.symm
+      _ ≤ ‖convolution f g (mul ℂ ℂ) volume z‖ := re_le_norm _
   have h_lhs_ge : A * r ^ (2 * p) ≤
-      ∫ z in U, ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p * w z := by
+      ∫ z in U, ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p * w z := by
     have h_const_int : IntegrableOn (fun _ : ℂ => (c₁ * r ^ 2) ^ p * Real.exp (-2 / (3 * δ))) B₁ volume :=
       integrableOn_const (hs := by
-        rw [Complex.volume_ball]
-        exact ENNReal.mul_ne_top (ENNReal.pow_ne_top ENNReal.ofReal_ne_top) ENNReal.coe_ne_top)
+        rw [volume_ball]
+        exact mul_ne_top (pow_ne_top ofReal_ne_top) coe_ne_top)
     have h_pt_lhs : ∀ z ∈ B₁,
         (c₁ * r ^ 2) ^ p * Real.exp (-2 / (3 * δ)) ≤
-          ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p * w z := by
+          ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p * w z := by
       intro z hzB
       have hc_nn : 0 ≤ c₁ * r ^ 2 := by positivity
       have hconv_p : (c₁ * r ^ 2) ^ p ≤
-          ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p :=
+          ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p :=
         Real.rpow_le_rpow hc_nn (hconv_lower z hzB) hp_pos.le
-      exact mul_le_mul hconv_p (hw_B₁ z hzB) (Real.exp_pos _).le
-        (Real.rpow_nonneg (norm_nonneg _) _)
+      exact mul_le_mul hconv_p (hw_B₁ z hzB) (exp_pos _).le
+        (rpow_nonneg (norm_nonneg _) _)
     calc A * r ^ (2 * p)
         = (c₁ ^ p * (r ^ 2) ^ p * Real.exp (-2 / (3 * δ))) * volume.real B₁ := by
           dsimp only [A]
@@ -410,17 +419,17 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
           rw [Real.mul_rpow hc₁.le (sq_nonneg r)]
       _ = ∫ _ in B₁, (c₁ * r ^ 2) ^ p * Real.exp (-2 / (3 * δ)) := by
           rw [setIntegral_const, smul_eq_mul, mul_comm]
-      _ ≤ ∫ z in B₁, ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p * w z :=
+      _ ≤ ∫ z in B₁, ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p * w z :=
           setIntegral_mono_on h_const_int (h_lhs_int.mono_set hB₁_sub) measurableSet_ball h_pt_lhs
-      _ ≤ ∫ z in U, ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p * w z :=
+      _ ≤ ∫ z in U, ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p * w z :=
           setIntegral_mono_set h_lhs_int
-            (ae_of_all _ fun z => mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (hw_pos z).le)
+            (ae_of_all _ fun z => mul_nonneg (rpow_nonneg (norm_nonneg _) _) (hw_pos z).le)
             hB₁_sub.eventuallyLE
   have h_strict : C * ∫ z in U, ‖f z‖ ^ p * w z <
-      ∫ z in U, ‖MeasureTheory.convolution f g (ContinuousLinearMap.mul ℂ ℂ) volume z‖ ^ p * w z := by
+      ∫ z in U, ‖convolution f g (mul ℂ ℂ) volume z‖ ^ p * w z := by
     have hrhs_nn : 0 ≤ ∫ z in U, ‖f z‖ ^ p * w z :=
       setIntegral_nonneg hU_open.measurableSet fun z _ =>
-        mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _) (hw_pos z).le
+        mul_nonneg (rpow_nonneg (norm_nonneg _) _) (hw_pos z).le
     have hC_step : C * ∫ z in U, ‖f z‖ ^ p * w z ≤
         Krhs * r ^ 2 * Real.exp (-4 / (5 * r)) := by
       calc C * ∫ z in U, ‖f z‖ ^ p * w z
@@ -430,7 +439,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_91365.main := by
             mul_le_mul_of_nonneg_left h_rhs_le (le_max_left 0 C)
         _ = Krhs * r ^ 2 * Real.exp (-4 / (5 * r)) := by dsimp only [Krhs]; ring
     have h_strict_r : Krhs * r ^ 2 * Real.exp (-4 / (5 * r)) < A * r ^ (2 * p) := by
-      have hexp_pos : 0 < Real.exp (4 / (5 * r)) := Real.exp_pos _
+      have hexp_pos : 0 < Real.exp (4 / (5 * r)) := exp_pos _
       have hr2_pos : 0 < r ^ 2 := sq_pos_of_pos hr_pos
       have hpow : r ^ (2 * p) = r ^ 2 * r ^ (2 * p - 2) := by
         have h1 : (2 : ℝ) * p = (2 : ℝ) + (2 * p - 2) := by ring

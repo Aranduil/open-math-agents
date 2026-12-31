@@ -1,33 +1,30 @@
 import OMAReductions.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R2_H2_R3
 
-/-- Kummer: a carry at position `j` when adding `n + n` in base `p` gives `p ∣ C(2n, n)`. -/
-lemma one_le_padicValNat_centralBinom_of_carry (n p j : ℕ) (hp : p.Prime) (hj : 1 ≤ j)
-    (h : p ^ j ≤ 2 * (n % p ^ j)) : 1 ≤ padicValNat p n.centralBinom := by
-  have := Fact.mk hp
-  have hjle : p ^ j ≤ 2 * n := le_trans h (by have := Nat.mod_le n (p ^ j); omega)
-  have hlog : j ≤ Nat.log p (2 * n) := Nat.le_log_of_pow_le hp.one_lt hjle
-  have hv : padicValNat p n.centralBinom = ((Finset.Ico 1 (Nat.log p (2 * n) + 1)).filter
-      fun i => p ^ i ≤ n % p ^ i + (2 * n - n) % p ^ i).card := by
-    rw [Nat.centralBinom_eq_two_mul_choose]; exact padicValNat_choose (by omega) (by omega)
-  have hmem : j ∈ (Finset.Ico 1 (Nat.log p (2 * n) + 1)).filter
-      fun i => p ^ i ≤ n % p ^ i + (2 * n - n) % p ^ i := by
-    rw [Finset.mem_filter, Finset.mem_Ico]
-    refine ⟨⟨hj, by omega⟩, ?_⟩
-    rw [show 2 * n - n = n by omega]; omega
-  rw [hv]; exact Finset.card_pos.2 ⟨j, hmem⟩
+-- Shorter proof sent by @s618392, adapted from the merged proof of the same statement at Erdos396.erdos_396.R2.H2.R3.H2.R3.H2.R1.H2.R2.H1.
 
-/-- A carry in `n + n` makes the base-`p` digit sum of `2n` smaller than twice that of `n`. -/
-lemma digit_sum_lt_of_carry : ∀ p n : ℕ, p.Prime → (∃ j : ℕ, 1 ≤ j ∧ p ^ j ≤ 2 * (n % p ^ j)) →
-    (Nat.digits p (2 * n)).sum < 2 * (Nat.digits p n).sum := by
-  intro p n hp hc
-  obtain ⟨j, hj, h⟩ := hc
-  have := Fact.mk hp
-  have h1 := one_le_padicValNat_centralBinom_of_carry n p j hp hj h
-  have e := sub_one_mul_padicValNat_choose_eq_sub_sum_digits (p := p) (show n ≤ 2 * n by omega)
-  rw [show 2 * n - n = n by omega, ← Nat.centralBinom_eq_two_mul_choose] at e
+-- Step Erdos396.erdos_396.R2.H2.R3.H2.R3.H2.R1.H2.R2.H1: hypothesis H1 of reduction Erdos396.erdos_396.R2.H2.R3.H2.R3.H2.R1.H2.R2
+-- Credit: @dogaozden
+
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R2_H2_R3.H2 := by
+  intro p n hp hcarry
+  obtain ⟨j, hj1, hj⟩ := hcarry
+  haveI := Fact.mk hp
+  have hq : 0 < p ^ j := pow_pos hp.pos j
+  have hmodle : n % p ^ j ≤ n := Nat.mod_le _ _
+  have hn : 0 < n := by
+    rcases Nat.eq_zero_or_pos n with h | h
+    · subst h
+      rw [Nat.zero_mod] at hj
+      omega
+    · exact h
+  have hjle : j ≤ Nat.log p (2 * n) := Nat.le_log_of_pow_le hp.one_lt (by omega)
+  have hv : 1 ≤ padicValNat p (Nat.choose (2 * n) n) := by
+    rw [padicValNat_choose (by omega : n ≤ 2 * n) (Nat.lt_add_one (Nat.log p (2 * n)))]
+    simp only [show 2 * n - n = n by omega]
+    apply Finset.card_pos.mpr
+    exact ⟨j, Finset.mem_filter.mpr ⟨Finset.mem_Ico.mpr ⟨hj1, by omega⟩, by omega⟩⟩
+  have hk := sub_one_mul_padicValNat_choose_eq_sub_sum_digits' (p := p) (k := n) (n := n)
+  rw [show n + n = 2 * n by ring] at hk
   have hp1 : 1 ≤ p - 1 := by have := hp.two_le; omega
-  have h2 : 1 ≤ (p - 1) * padicValNat p n.centralBinom := Nat.one_le_iff_ne_zero.2
-    (Nat.mul_ne_zero (by omega) (by omega))
+  have h2 : 1 * 1 ≤ (p - 1) * padicValNat p (Nat.choose (2 * n) n) := Nat.mul_le_mul hp1 hv
   omega
-
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R2_H2_R3_H2_R3_H2_R2_H2_R3.H2 := digit_sum_lt_of_carry

@@ -6,7 +6,5 @@ import OMAStatements.S_oeis_a007526
 -- Prove EXACTLY this target. No sorry, no axiom, no native_decide.
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a007526.main := by
-  intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩
-  simp [OMA.S_oeis_a007526.a]
+  rintro (_|_|_|m) h <;> simp [OMA.S_oeis_a007526.a] at *
   ring

@@ -70,12 +70,7 @@ lemma newton (s : Multiset ℝ) (k : ℕ) : s.esymm k * s.esymm (k + 2) ≤ s.es
   push Not at hN
   set N := s.card with hNdef
   set P : ℝ[X] := (s.map fun r => X + C r).prod with hP
-  have hP' : P = ((s.map Neg.neg).map fun a => X - C a).prod := by
-    rw [hP, Multiset.map_map]
-    congr 1
-    apply Multiset.map_congr rfl
-    intro x _
-    simp [sub_eq_add_neg]
+  have hP' : P = ((s.map Neg.neg).map fun a => X - C a).prod := by simp_all
   have hrr : P.roots.card = P.natDegree := by
     rw [hP', roots_multiset_prod_X_sub_C, natDegree_multiset_prod_X_sub_C_eq_card]
   set d := N - (k + 2) with hd
@@ -109,7 +104,7 @@ lemma newton (s : Multiset ℝ) (k : ℕ) : s.esymm k * s.esymm (k + 2) ≤ s.es
     have := congrArg (fun x : ℕ => (x : ℝ)) fN2
     push_cast at this
     linarith
-  have hA : (0 : ℝ) < d.factorial := by exact_mod_cast Nat.factorial_pos d
+  have hA : (0 : ℝ) < d.factorial := by positivity
   set A : ℝ := (d.factorial : ℝ) with hAdef
   set e0 := s.esymm k
   set e1 := s.esymm (k + 1)
@@ -125,7 +120,7 @@ lemma newton (s : Multiset ℝ) (k : ℕ) : s.esymm k * s.esymm (k + 2) ≤ s.es
     have hpos : (0 : ℝ) < (d + 1) * A ^ 2 := by positivity
     have : (d + 1) * A ^ 2 * ((d + 2) * (e2 * e0)) ≤ (d + 1) * A ^ 2 * ((d + 1) * e1 ^ 2) := by
       nlinarith
-    exact le_of_mul_le_mul_left this hpos
+    simp_all
   by_cases hs : 0 ≤ e2 * e0
   · nlinarith [sq_nonneg e1]
   · nlinarith [sq_nonneg e1]
@@ -155,15 +150,8 @@ lemma cone : ∀ (k : ℕ) (s : Multiset ℝ) (a : ℝ),
         by_contra hc
         push Not at hc
         rcases le_or_gt a 0 with ha | ha
-        · nlinarith [mul_nonpos_of_nonpos_of_nonneg ha hb.le]
-        · have hab : -s.esymm (k' + 1) < a * s.esymm k' := by linarith
-          have hd : -(a * s.esymm (k' + 1)) < s.esymm (k' + 2) := by linarith
-          have h3 : s.esymm k' * (-(a * s.esymm (k' + 1))) < s.esymm k' * s.esymm (k' + 2) :=
-            mul_lt_mul_of_pos_left hd hb
-          have h4 : (-s.esymm (k' + 1)) * (-s.esymm (k' + 1)) ≤
-              (a * s.esymm k') * (-s.esymm (k' + 1)) :=
-            mul_le_mul_of_nonneg_right hab.le (by linarith)
-          nlinarith
+        · nlinarith
+        · nlinarith
 
 lemma S_eq {n : ℕ} (j : ℕ) (lam : Fin n → ℝ) :
     OMA.S_mo_405131.S j lam = (Finset.univ.val.map lam).esymm j := by
@@ -190,7 +178,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_405131.main := by
       apply Multiset.map_congr rfl
       intro i hi
       have : i ≠ j := Finset.ne_of_mem_erase (Finset.mem_val.mp hi)
-      simp [Function.update_of_ne this]
+      grind
     rw [this]
   have hder : HasDerivAt (fun t => s.esymm (k' + 1) + t * s.esymm k') (s.esymm k') (lam j) := by
     simpa using ((hasDerivAt_id (lam j)).mul_const (s.esymm k')).const_add (s.esymm (k' + 1))

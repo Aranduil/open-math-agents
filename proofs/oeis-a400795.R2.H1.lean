@@ -2,29 +2,16 @@ import OMAReductions.R_oeis_a400795_R2
 
 open Filter
 
-theorem OMA.solution :
-    OMA.R_oeis_a400795_R2.H1 := by
-  rintro ⟨hinf, hcore⟩
-  refine ⟨hinf, ?_⟩
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  obtain ⟨M0, hM0⟩ := exists_nat_gt (1 / ε)
-  set M : ℕ := max M0 1
-  have hM_pos : (0 : ℝ) < (M : ℝ) := by exact_mod_cast (by omega : 0 < M)
-  obtain ⟨N₀, hN₀⟩ := hcore M
-  refine ⟨max N₀ 1, fun N hN => ?_⟩
-  have hNN0 : N₀ ≤ N := le_trans (le_max_left _ _) hN
-  have hN1 : 1 ≤ N := le_trans (le_max_right _ _) hN
-  have hN_pos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (by omega : 0 < N)
-  have hbound : (M : ℝ) * (OMA.S_oeis_a400795.initialCount N : ℝ) ≤ (N : ℝ) := by
-    exact_mod_cast hN₀ N hNN0
-  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity)]
-  have hle : (OMA.S_oeis_a400795.initialCount N : ℝ) / (N : ℝ) ≤ 1 / (M : ℝ) := by
-    rw [div_le_div_iff₀ hN_pos hM_pos]
-    linarith
-  have hlt : 1 / (M : ℝ) < ε := by
-    rw [div_lt_iff₀ hM_pos]
-    have hM0' : 1 / ε < (M : ℝ) := lt_of_lt_of_le hM0 (by exact_mod_cast le_max_left M0 1)
-    have := (div_lt_iff₀ hε).mp hM0'
-    linarith
-  exact lt_of_le_of_lt hle hlt
+theorem OMA.solution : OMA.R_oeis_a400795_R2.H1 := by
+  rintro ⟨hi, h⟩
+  refine ⟨hi, Metric.tendsto_atTop.2 fun ε hε => ?_⟩
+  obtain ⟨M, hM⟩ := exists_nat_gt (1 / ε)
+  obtain ⟨N₀, hN⟩ := h (2 * M)
+  refine ⟨N₀ + 1, fun N hn => ?_⟩
+  have hN0 : (0 : ℝ) < N := by exact_mod_cast (by omega : 0 < N)
+  have hb := (Nat.cast_le (α := ℝ)).2 (hN N (by omega))
+  push_cast at hb
+  rw [div_lt_iff₀ hε] at hM
+  rw [Real.dist_eq, sub_zero, abs_of_nonneg (by positivity), div_lt_iff₀ hN0]
+  linarith [mul_nonneg (sub_nonneg.2 hM.le) (Nat.cast_nonneg (α := ℝ) (OMA.S_oeis_a400795.initialCount N)),
+    mul_le_mul_of_nonneg_left hb hε.le, mul_pos hε hN0]

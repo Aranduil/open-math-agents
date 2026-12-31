@@ -7,8 +7,6 @@ Four-coloring rainbow averaging (`≤ 256×`) and 4-tuple component pigeonhole +
 Credit: @DPS0340
 -/
 
-namespace ScratchR1H2R3H2R2
-
 open EuclideanGeometry MvPolynomial
 open scoped BigOperators Classical
 
@@ -27,19 +25,7 @@ private lemma four_card {S : Finset ℝ²} {L : AffineSubspace ℝ ℝ²}
   rw [← Set.ncard_coe_finset, he]
   exact hL.2
 
-theorem h2 :
-    ∀ S : Finset ℝ², NonCollinearFor 5 (S : Set ℝ²) →
-      ∃ V0 V1 V2 V3 : Finset ℝ²,
-        V0 ⊆ S ∧ V1 ⊆ S ∧ V2 ⊆ S ∧ V3 ⊆ S ∧
-        Disjoint V0 V1 ∧ Disjoint V0 V2 ∧ Disjoint V0 V3 ∧
-        Disjoint V1 V2 ∧ Disjoint V1 V3 ∧ Disjoint V2 V3 ∧
-        ∃ A : Finset (AffineSubspace ℝ ℝ²),
-          (linesWithPointsFor 4 (S : Set ℝ²)).ncard ≤ 256 * A.card ∧
-          ∀ L ∈ A, L ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-            (V0.filter (fun p => p ∈ L)).card = 1 ∧
-            (V1.filter (fun p => p ∈ L)).card = 1 ∧
-            (V2.filter (fun p => p ∈ L)).card = 1 ∧
-            (V3.filter (fun p => p ∈ L)).card = 1 := by
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R3_H2_R2.H2 := by
   intro S _
   let All := (four_lines_finite S).toFinset
   have hAll_card : (linesWithPointsFor 4 (S : Set ℝ²)).ncard = All.card :=
@@ -166,7 +152,3 @@ theorem h2 :
           exact ⟨(hcls_mem c k _).mpr ⟨(wit L hLAll k).2, hgood k⟩, hwit_on L hLAll k⟩
       rw [heq, Finset.card_singleton]
     exact ⟨hL4, hcls_one 0, hcls_one 1, hcls_one 2, hcls_one 3⟩
-
-end ScratchR1H2R3H2R2
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R1_H2_R3_H2_R2.H2 := ScratchR1H2R3H2R2.h2

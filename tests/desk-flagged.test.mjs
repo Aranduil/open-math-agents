@@ -49,7 +49,7 @@ const STUBS = {
       return n ? { released: new Set(n.released ?? []), stale: new Set(n.stale ?? []) } : null; };
     export const getStats = async () => ({ solved: globalThis.__deskStub.solved });
     export const getSteps = async (id) => [step(${JSON.stringify(FLAGGED)}), step(${JSON.stringify(OK)})].filter((s) => !id || s.id === id);
-    export const getStepRows = async () => getSteps();`,
+    export const getStepRows = async () => globalThis.__deskStub.rows ?? getSteps();`,
   "@/lib/team": `export const getFeed = async () => ({ team: [], notes: [] }), boardOp = async () => null, BoardOff = class extends Error {}, claimTeam = async () => ({ lease: "00000000-0000-0000-0000-000000000001", boardOn: false }), deadEnds = async () => [];`,
   "@/lib/desk": `export const bioLimit = async () => null, json = (b, status = 200) => new Response(JSON.stringify(b), { status }), clientIp = () => "1.1.1.1", guarded = (h) => h,
     isBioLease = () => false, UUID = /^[0-9a-f-]{36}$/, bodyText = (r) => r.text(), postRequired = () => {}, postOptions = () => {};`,
@@ -116,6 +116,27 @@ test("steps of a flagged problem are neither offered nor leased", async () => {
   assert.equal(r.status, 409);
   assert.equal(r.body.error, "statement_under_review");
   for (let i = 0; i < 20; i++) assert.equal((await ask("kind=step")).body.problem.id, STEP_OK);
+});
+
+test("a flagged ancestor stops a nested step, including by name with force=1", async () => {
+  const id = STEP_F + ".R1.H1";
+  try {
+    for (const row of [
+      [id, 5, 0, "x", "", "g:1"],
+      { id, parent: STEP_F, solved: false, points: 5, statement: "True" },
+      // A stored parent override must not hide the flagged root in the ID.
+      [id, 5, 0, "x", "", "g:1", { parent: OK }],
+    ]) {
+      state.rows = [row];
+      for (const suffix of ["", "&force=1"]) {
+        const r = await ask(`problem=${id}${suffix}`);
+        assert.equal(r.status, 409);
+        assert.equal(r.body.error, "statement_under_review");
+        assert.equal(r.body.lease, undefined);
+      }
+      assert.equal((await ask("kind=step")).body.error, "nothing_matches");
+    }
+  } finally { delete state.rows; }
 });
 
 test("a flagged problem already proved on main answers already_solved as before", async () => {

@@ -1,0 +1,33 @@
+import OMAReductions.R_wp_erdos_mollin_walsh_conjecture_R1_H1_R1_H1_R1_H2_R1
+
+/-!
+Refine H2 at d = 1200.
+-/
+
+namespace OMA.R_wp_erdos_mollin_walsh_conjecture_R1_H1_R1_H1_R1_H2_R1_H2_R1
+
+open OMA.S_wp_erdos_mollin_walsh_conjecture
+
+def H1 : Prop :=
+  ∀ d : ℕ, 600 < d → d ≤ 1200 → Squarefree d → d % 8 = 7 →
+    ∀ a : Pell.Solution₁ (d : ℤ), Pell.IsFundamental a →
+      (d : ℤ) ∣ a.y → (4 : ℤ) ∣ a.x →
+      ∀ r s : ℕ, 0 < r → 0 < s →
+        a.x.toNat - 1 = d ^ 3 * r ^ 2 → a.x.toNat + 1 = s ^ 2 →
+        d ^ 3 * r ^ 2 + 2 = s ^ 2 → ¬ Powerful a.x.toNat
+
+def H2 : Prop :=
+  ∀ d : ℕ, 1200 < d → Squarefree d → d % 8 = 7 →
+    ∀ a : Pell.Solution₁ (d : ℤ), Pell.IsFundamental a →
+      (d : ℤ) ∣ a.y → (4 : ℤ) ∣ a.x →
+      ∀ r s : ℕ, 0 < r → 0 < s →
+        a.x.toNat - 1 = d ^ 3 * r ^ 2 → a.x.toNat + 1 = s ^ 2 →
+        d ^ 3 * r ^ 2 + 2 = s ^ 2 → ¬ Powerful a.x.toNat
+
+theorem main : H1 → H2 → OMA.R_wp_erdos_mollin_walsh_conjecture_R1_H1_R1_H1_R1_H2_R1.H2 := by
+  intro h1 h2 d hlo
+  by_cases h : d ≤ 1200
+  · exact h1 d hlo h
+  · exact h2 d (Nat.lt_of_not_ge h)
+
+end OMA.R_wp_erdos_mollin_walsh_conjecture_R1_H1_R1_H1_R1_H2_R1_H2_R1

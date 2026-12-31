@@ -36,21 +36,6 @@ theorem summable_norm_coefficient (μ x : ℂ) : Summable (fun k => ‖coefficie
     coefficient_succ hz0, norm_mul]
   exact mul_le_mul_of_nonneg_right hquot (norm_nonneg _)
 
-theorem convolution_hasSum (μ η x y : ℂ) :
-    HasSum (convolution μ η x y) ((∑' j, coefficient μ x j) * ∑' k, coefficient η y k) := by
-  exact hasSum_sum_range_mul_of_summable_norm (summable_norm_coefficient μ x)
-    (summable_norm_coefficient η y)
-
-theorem mixed_nonIntegral_series (μ ν u v : ℂ) :
-    modifiedI μ u * modifiedKNonIntegral ν v =
-      (Real.pi : ℂ) * (u/2)^μ / (2 * Complex.sin (Real.pi * ν)) *
-      ((v/2)^(-ν) * (∑' m, convolution μ (-ν) ((u/2)^2) ((v/2)^2) m) -
-        (v/2)^ν * ∑' m, convolution μ ν ((u/2)^2) ((v/2)^2) m) := by
-  rw [(convolution_hasSum μ (-ν) ((u/2)^2) ((v/2)^2)).tsum_eq,
-    (convolution_hasSum μ ν ((u/2)^2) ((v/2)^2)).tsum_eq]
-  unfold modifiedKNonIntegral modifiedI
-  ring
-
 private theorem harmonic_bounds (n : ℕ) : 0 ≤ (harmonic n : ℝ) ∧ (harmonic n : ℝ) ≤ n := by
   induction n with
   | zero => simp
@@ -112,34 +97,23 @@ theorem summable_norm_finiteCoefficient (n : ℕ) (y : ℂ) :
   apply Function.mem_support.mp hk
   simp [finiteCoefficient, hn]
 
-theorem mixed_integralOrder_series (μ u v : ℂ) (n : ℕ) :
-    let s := u/2
-    let t := v/2
-    let x := s^2
-    let y := t^2
-    modifiedI μ u * modifiedKIntegralOrder n v = s^μ *
-      ((t^n)⁻¹ / 2 * (∑' m, finiteProductCoefficient μ n x y m) +
-      (-1 : ℂ)^(n+1) * t^n * Complex.log t * (∑' m, convolution μ n x y m) +
-      (-1 : ℂ)^n * t^n / 2 * ∑' m, weightedProductCoefficient μ n x y m) := by
-  dsimp only
-  have hf : HasSum (finiteProductCoefficient μ n ((u/2)^2) ((v/2)^2))
-      ((∑' j, coefficient μ ((u/2)^2) j) * ∑' k, finiteCoefficient n ((v/2)^2) k) :=
-    hasSum_sum_range_mul_of_summable_norm (summable_norm_coefficient _ _)
-      (summable_norm_finiteCoefficient _ _)
-  have hw : HasSum (weightedProductCoefficient μ n ((u/2)^2) ((v/2)^2))
-      ((∑' j, coefficient μ ((u/2)^2) j) * ∑' k, weightedCoefficient n ((v/2)^2) k) :=
-    hasSum_sum_range_mul_of_summable_norm (summable_norm_coefficient _ _)
-      (summable_norm_weightedCoefficient _ _)
-  rw [hf.tsum_eq, hw.tsum_eq, (convolution_hasSum μ (n : ℂ) ((u/2)^2) ((v/2)^2)).tsum_eq]
-  unfold modifiedKIntegralOrder modifiedI
-  rw [Complex.cpow_natCast]
-  ring
-
 end MixedBesselSeries
 
+open MixedBesselSeries in
 theorem OMA.solution : type_of% @OMA.S_mo_275952.main := by
   constructor
   · intro μ ν u v _ _ _
-    exact MixedBesselSeries.mixed_nonIntegral_series μ ν u v
-  · intro μ u v order _ _
-    exact MixedBesselSeries.mixed_integralOrder_series μ u v order.natAbs
+    unfold convolution modifiedKNonIntegral modifiedI
+    have h := summable_norm_coefficient μ ((u/2)^2)
+    rw [(hasSum_sum_range_mul_of_summable_norm h (summable_norm_coefficient (-ν) ((v/2)^2))).tsum_eq,
+      (hasSum_sum_range_mul_of_summable_norm h (summable_norm_coefficient ν ((v/2)^2))).tsum_eq]
+    ring
+  · intro μ u v order _ _ n s t x y
+    unfold finiteProductCoefficient weightedProductCoefficient convolution modifiedKIntegralOrder modifiedI
+    have h := summable_norm_coefficient μ x
+    rw [(hasSum_sum_range_mul_of_summable_norm h (summable_norm_finiteCoefficient n y)).tsum_eq,
+      (hasSum_sum_range_mul_of_summable_norm h (summable_norm_weightedCoefficient n y)).tsum_eq,
+      (hasSum_sum_range_mul_of_summable_norm h (summable_norm_coefficient n y)).tsum_eq,
+      Complex.cpow_natCast]
+    dsimp only [x,y,s,t]
+    ring

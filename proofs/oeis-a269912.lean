@@ -1,16 +1,17 @@
 import OMAStatements.S_oeis_a269912
+set_option maxHeartbeats 1600000 in
+section
 
 open OMA.S_oeis_a269912 PowerSeries
 
 namespace CAOEISA269912Aux
-
 
 def pat (b : Bool) (L : List (ℤ × ℤ)) : ℤ → ℤ → Bool := fun i j => if (i, j) ∈ L then !b else b
 
 def inBox (L : List (ℤ × ℤ)) : Prop := ∀ p ∈ L, -2 ≤ p.1 ∧ p.1 ≤ 2 ∧ -2 ≤ p.2 ∧ p.2 ≤ 2
 
 lemma pat_far (b : Bool) (L : List (ℤ × ℤ)) (hL : inBox L) (u v : ℤ)
-    (h : ¬(-2 ≤ u ∧ u ≤ 2 ∧ -2 ≤ v ∧ v ≤ 2)) : pat b L u v = b := by
+    (h : ¬(-2 ≤ u ∧ u ≤ 2 ∧ -2 ≤ v ∧ v ≤ 2) := by omega) : pat b L u v = b := by
   unfold pat
   have hm : (u, v) ∉ L := fun hm => h (hL _ hm)
   simp [hm]
@@ -37,21 +38,20 @@ lemma cell_zero (code : ℕ) : cell code 0 = pat false [(0, 0)] := by
   rw [cell]
   by_cases h : i = 0 ∧ j = 0
   · simp [h]
-  · have h' : ¬ ((i, j) = ((0 : ℤ), (0 : ℤ))) := fun e => h (Prod.mk.injEq _ _ _ _ |>.mp e)
-    simp [h, h']
+  · grind
 
-lemma step_pat (code : ℕ) (b b' : Bool) (L L' : List (ℤ × ℤ)) (hL : inBox L) (hL' : inBox L')
-    (hr : code.testBit (b.toNat + 2 * (b.toNat + b.toNat + b.toNat + b.toNat)) = b')
-    (hbox : ∀ x ∈ seven, ∀ y ∈ seven, nxt code (pat b L) x y = pat b' L' x y) :
+lemma step_pat (code : ℕ) (b b' : Bool) (L L' : List (ℤ × ℤ)) (hL : inBox L := by unfold inBox; decide) (hL' : inBox L' := by unfold inBox; decide)
+    (hr : code.testBit (b.toNat + 2 * (b.toNat + b.toNat + b.toNat + b.toNat)) = b' := by decide)
+    (hbox : ∀ x ∈ seven, ∀ y ∈ seven, nxt code (pat b L) x y = pat b' L' x y := by decide) :
     nxt code (pat b L) = pat b' L' := by
   funext x y
   by_cases h : (-3 ≤ x ∧ x ≤ 3) ∧ (-3 ≤ y ∧ y ≤ 3)
   · exact hbox x (mem_seven x h.1.1 h.1.2) y (mem_seven y h.2.1 h.2.2)
-  · rw [pat_far b' L' hL' x y (by omega)]
+  · rw [pat_far b' L' hL' x y]
     unfold nxt
-    rw [pat_far b L hL x y (by omega), pat_far b L hL (x + 1) y (by omega),
-      pat_far b L hL (x - 1) y (by omega), pat_far b L hL x (y + 1) (by omega),
-      pat_far b L hL x (y - 1) (by omega)]
+    rw [pat_far b L hL x y, pat_far b L hL (x + 1) y,
+      pat_far b L hL (x - 1) y, pat_far b L hL x (y + 1),
+      pat_far b L hL x (y - 1)]
     exact hr
 
 lemma count_single (t : ℕ) (p : ℤ × ℤ)
@@ -64,20 +64,9 @@ lemma count_single (t : ℕ) (p : ℤ × ℤ)
   have e2 : (((p2 + t).toNat : ℕ) : ℤ) = p2 + t := Int.toNat_of_nonneg (by omega)
   rw [Finset.sum_eq_single (p1 + t).toNat]
   · rw [Finset.sum_eq_single (p2 + t).toNat]
-    · rw [if_pos]
-      rw [e1, e2]
-      simp
-    · intro j _ hj
-      rw [if_neg]
-      intro heq
-      apply hj
-      have h2 := (Prod.mk.injEq _ _ _ _ |>.mp heq).2
-      omega
-    · intro hn
-      exfalso
-      apply hn
-      rw [Finset.mem_range]
-      omega
+    · grind
+    · grind
+    · grind
   · intro i _ hi
     apply Finset.sum_eq_zero
     intro j _
@@ -86,11 +75,7 @@ lemma count_single (t : ℕ) (p : ℤ × ℤ)
     apply hi
     have h1 := (Prod.mk.injEq _ _ _ _ |>.mp heq).1
     omega
-  · intro hn
-    exfalso
-    apply hn
-    rw [Finset.mem_range]
-    omega
+  · grind
 
 lemma count_mem (t : ℕ) (L : List (ℤ × ℤ)) (hn : L.Nodup)
     (hb : ∀ p ∈ L, -(t : ℤ) ≤ p.1 ∧ p.1 ≤ t ∧ -(t : ℤ) ≤ p.2 ∧ p.2 ≤ t) :
@@ -155,7 +140,6 @@ lemma onCount_true (code t : ℕ) (L : List (ℤ × ℤ)) (c : ℕ) (hc : L.leng
   simp
   ring
 
-
 lemma coeff_term (f : ℕ → ℚ) (c : ℚ) (k n : ℕ) :
     coeff n (mk f * (C c * X ^ k)) = if k ≤ n then c * f (n - k) else 0 := by
   rw [← mul_assoc, mul_comm (mk f) (C c), mul_assoc, coeff_C_mul, coeff_mul_X_pow']
@@ -165,21 +149,21 @@ lemma st0 : cell 3 0 = pat false [(0, 0)] := cell_zero 3
 
 lemma st1 : cell 3 1 = pat true [(-1, 0), (0, -1), (0, 1), (1, 0)] := by
   rw [show (1 : ℕ) = 0 + 1 from rfl, cell_succ, st0]
-  exact step_pat 3 false true [(0, 0)] [(-1, 0), (0, -1), (0, 1), (1, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  exact step_pat 3 false true [(0, 0)] [(-1, 0), (0, -1), (0, 1), (1, 0)]
 
 lemma st2 : cell 3 2 = pat false [(0, 0)] := by
   rw [show (2 : ℕ) = 1 + 1 from rfl, cell_succ, st1]
-  exact step_pat 3 true false [(-1, 0), (0, -1), (0, 1), (1, 0)] [(0, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  exact step_pat 3 true false [(-1, 0), (0, -1), (0, 1), (1, 0)] [(0, 0)]
 
 lemma st3 : cell 3 3 = pat true [(-1, 0), (0, -1), (0, 1), (1, 0)] := by
   rw [show (3 : ℕ) = 2 + 1 from rfl, cell_succ, st2]
-  exact step_pat 3 false true [(0, 0)] [(-1, 0), (0, -1), (0, 1), (1, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  exact step_pat 3 false true [(0, 0)] [(-1, 0), (0, -1), (0, 1), (1, 0)]
 
 lemma stepAB : nxt 3 (pat false [(0, 0)]) = pat true [(-1, 0), (0, -1), (0, 1), (1, 0)] :=
-  step_pat 3 false true [(0, 0)] [(-1, 0), (0, -1), (0, 1), (1, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  step_pat 3 false true [(0, 0)] [(-1, 0), (0, -1), (0, 1), (1, 0)]
 
 lemma stepBA : nxt 3 (pat true [(-1, 0), (0, -1), (0, 1), (1, 0)]) = pat false [(0, 0)] :=
-  step_pat 3 true false [(-1, 0), (0, -1), (0, 1), (1, 0)] [(0, 0)] (by unfold inBox; decide) (by unfold inBox; decide) (by decide) (by decide)
+  step_pat 3 true false [(-1, 0), (0, -1), (0, 1), (1, 0)] [(0, 0)]
 
 lemma stP (m : ℕ) : cell 3 (2 + 2 * m) = pat false [(0, 0)] ∧
     cell 3 (2 + 2 * m + 1) = pat true [(-1, 0), (0, -1), (0, 1), (1, 0)] := by
@@ -284,14 +268,9 @@ lemma av8 : (a 8 : ℚ) = 393 := by
   rw [a_eq 8 (by norm_num)]
   norm_num
 
-lemma av9 : (a 9 : ℚ) = 750 := by
-  rw [a_eq 9 (by norm_num)]
-  norm_num
-
 end CAOEISA269912Aux
 open CAOEISA269912Aux
 
-set_option maxHeartbeats 1600000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a269912.main := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · intro n
@@ -309,14 +288,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a269912.main := by
     · interval_cases n
       · rw [av0]
         norm_num
-      · exact absurd hp (by decide)
+      · grind
     · rw [a_eq n h, hs]
       ring
   · intro n hp
     have hs : (-1 : ℚ) ^ n = -1 := hp.neg_one_pow
     rcases Nat.lt_or_ge n 2 with h | h
     · interval_cases n
-      · exact absurd hp (by decide)
+      · grind
       · rw [av1]
         norm_num
     · rw [a_eq n h, hs]

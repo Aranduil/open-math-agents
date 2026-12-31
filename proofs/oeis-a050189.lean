@@ -54,8 +54,8 @@ lemma periodic_iff {l : List Bool} (h : l.count true = 4) :
 lemma card_split {α : Type} [Fintype α] (c P : α → Prop) :
     Nat.card {x // c x ∧ ¬ P x} + Nat.card {x // c x ∧ P x} = Nat.card {x // c x} := by
   classical
-  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype]
-  rw [Finset.card_filter, Finset.card_filter, Finset.card_filter, ← Finset.sum_add_distrib]
+  simp only [Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.card_filter]
+  rw [← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro x _
   by_cases hc : c x <;> by_cases hp : P x <;> simp [hc, hp]
@@ -66,41 +66,27 @@ lemma card_periodic (n : ℕ) :
   split_ifs with h2
   · obtain ⟨m, rfl⟩ := h2
     rw [show 2 * m / 2 = m by omega, ← card_weight m 2]
+    have halves {w : List.Vector Bool (2 * m)}
+        (h : w.toList.count true = 4 ∧ ∃ v, w.toList = v ++ v) :
+        (w.toList.take m).count true = 2 ∧
+        w.toList.take m ++ w.toList.take m = w.toList := by
+      obtain ⟨hw, v, hv⟩ := h
+      have hl := congrArg List.length hv
+      simp only [List.Vector.toList_length, List.length_append] at hl
+      rw [hv, List.count_append] at hw
+      rw [hv, List.take_left' (show v.length = m by omega)]
+      exact ⟨by omega, rfl⟩
     symm
     apply Nat.card_congr
     exact
       { toFun := fun v => ⟨⟨v.1.1 ++ v.1.1, by rw [List.length_append, v.1.2]; omega⟩, by
           refine ⟨?_, v.1.1, rfl⟩
-          show (v.1.1 ++ v.1.1).count true = 4
-          rw [List.count_append]
-          have := v.2
-          simp only [List.Vector.toList] at this
-          omega⟩
-        invFun := fun w => ⟨⟨w.1.1.take m, by rw [List.length_take, w.1.2]; omega⟩, by
-          obtain ⟨hw, v, hv⟩ := w.2
-          have hl : v.length = m := by
-            have := congrArg List.length hv
-            simp only [List.Vector.toList_length, List.length_append] at this
-            omega
-          show (w.1.1.take m).count true = 2
-          have hv' : w.1.1 = v ++ v := hv
-          rw [hv', List.take_left' hl]
-          have hw' : (w.1.1).count true = 4 := hw
-          rw [hv', List.count_append] at hw'
-          omega⟩
-        left_inv := fun v => by
-          apply Subtype.ext; apply Subtype.ext
-          exact List.take_left' v.1.2
-        right_inv := fun w => by
-          apply Subtype.ext; apply Subtype.ext
-          obtain ⟨hw, v, hv⟩ := w.2
-          have hl : v.length = m := by
-            have := congrArg List.length hv
-            simp only [List.Vector.toList_length, List.length_append] at this
-            omega
-          have hv' : w.1.1 = v ++ v := hv
-          show w.1.1.take m ++ w.1.1.take m = w.1.1
-          rw [hv', List.take_left' hl] }
+          change (v.1.toList ++ v.1.toList).count true = 4
+          rw [List.count_append, v.2]⟩
+        invFun := fun w =>
+          ⟨⟨w.1.1.take m, by rw [List.length_take, w.1.2]; omega⟩, (halves w.2).1⟩
+        left_inv := fun v => Subtype.ext (Subtype.ext (List.take_left' v.1.2))
+        right_inv := fun w => Subtype.ext (Subtype.ext (halves w.2).2) }
   · rw [Nat.card_eq_zero]
     left
     constructor
@@ -123,13 +109,10 @@ lemma choose_poly (m : ℕ) : (m.choose 2 : ℚ) = m * (m - 1) / 2 ∧
   | zero => simp
   | succ m ih =>
     obtain ⟨h2, h3, h4⟩ := ih
-    have e2 : (m + 1).choose 2 = m.choose 1 + m.choose 2 := Nat.choose_succ_succ' m 1
-    have e3 : (m + 1).choose 3 = m.choose 2 + m.choose 3 := Nat.choose_succ_succ' m 2
-    have e4 : (m + 1).choose 4 = m.choose 3 + m.choose 4 := Nat.choose_succ_succ' m 3
     refine ⟨?_, ?_, ?_⟩
-    · rw [e2]; push_cast [h2, Nat.choose_one_right]; ring
-    · rw [e3]; push_cast [h2, h3]; ring
-    · rw [e4]; push_cast [h3, h4]; ring
+    · rw [Nat.choose_succ_succ' m 1]; push_cast [h2, Nat.choose_one_right]; ring
+    · rw [Nat.choose_succ_succ' m 2]; push_cast [h2, h3]; ring
+    · rw [Nat.choose_succ_succ' m 3]; push_cast [h3, h4]; ring
 
 lemma haE (k : ℕ) : (a (2 * k) : ℚ) =
     (2 * k : ℚ) * (2 * k - 1) * (2 * k - 2) * (2 * k - 3) / 24 - k * (k - 1) / 2 := by
@@ -198,14 +181,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a050189.main := by
       interval_cases n <;> simp [h0, h1, h2, h3, h4, h5, h6, h7, h8, h9, h10, h11] <;> norm_num
     · obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' h
       have := recQ m
-      have e : ∀ d, d ≤ 8 → d ≤ m + 12 := fun d hd => by omega
-      simp only [e 1 (by norm_num), e 2 (by norm_num), e 3 (by norm_num), e 5 (by norm_num),
-        e 6 (by norm_num), e 7 (by norm_num), e 8 (by norm_num), ↓reduceIte,
-        show m + 12 ≠ 5 by omega, show m + 12 ≠ 6 by omega, show m + 12 ≠ 7 by omega,
-        show m + 12 - 1 = m + 11 by omega, show m + 12 - 2 = m + 10 by omega,
-        show m + 12 - 3 = m + 9 by omega, show m + 12 - 5 = m + 7 by omega,
-        show m + 12 - 6 = m + 6 by omega, show m + 12 - 7 = m + 5 by omega,
-        show m + 12 - 8 = m + 4 by omega]
+      simp (disch := omega) only [if_pos, if_neg, Nat.add_sub_assoc]
       push_cast
       linarith
-

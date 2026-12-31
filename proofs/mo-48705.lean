@@ -1,32 +1,38 @@
 import OMAStatements.S_mo_48705
-import Mathlib
+import Mathlib.FieldTheory.KummerExtension
+import Mathlib.Algebra.Field.ZMod
+import Mathlib.Tactic.NormNum.Prime
+
+-- Problem: are all x^6 + a x + b over F_7 reducible? (MathOverflow 48705)
+-- Disproof: x^6 + 2 = x^(2*3) - 5 is irreducible over F_7. Since 5 is not a cube, x^3 - 5 is
+-- irreducible; a root y of x^3 - 5 has norm 5, which is not a square in F_7, so y is not a
+-- square in F_7(y) and x^2 - y is irreducible there (Kummer: X_pow_mul_sub_C_irreducible).
+
+open Polynomial IntermediateField
+
+instance OMA.P48705.fact7 : Fact (Nat.Prime 7) := ⟨by norm_num⟩
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_48705.main) := by
   intro h
-  have h25 : (2 : ZMod 7) = -5 := by decide
-  have hcube : ∀ b : ZMod 7, b ^ 3 ≠ 5 := by decide
-  have hsq : ∀ b : ZMod 7, b ^ 2 ≠ 5 := by decide
-  have : Fact (Nat.Prime 7) := ⟨by norm_num⟩
   apply h 0 2
-  have e : (Polynomial.X ^ 6 + Polynomial.C (0 : ZMod 7) * Polynomial.X + Polynomial.C 2 :
-      Polynomial (ZMod 7)) = Polynomial.X ^ (2 * 3) - Polynomial.C 5 := by
-    rw [map_zero, zero_mul, add_zero, h25, map_neg, ← sub_eq_add_neg]
+  have e : (X ^ 6 + C 0 * X + C 2 : (ZMod 7)[X]) = X ^ (2 * 3) - C 5 := by
+    rw [show (2 : ZMod 7) = -5 from by decide, C_neg, map_zero, zero_mul, add_zero,
+      sub_eq_add_neg]
   rw [e]
-  refine X_pow_mul_sub_C_irreducible (X_pow_sub_C_irreducible_of_prime Nat.prime_three hcube) ?_
+  apply X_pow_mul_sub_C_irreducible
+    (X_pow_sub_C_irreducible_of_prime Nat.prime_three (by decide))
   intro E _ _ x hx
-  have hint : IsIntegral (ZMod 7) x := by
-    by_contra hni
-    have := hx.symm.trans (dif_neg hni)
-    have h3 := congr_arg Polynomial.natDegree this
-    rw [Polynomial.natDegree_X_pow_sub_C] at h3
-    simp at h3
-  refine X_pow_sub_C_irreducible_of_prime Nat.prime_two ?_
+  have hint : IsIntegral (ZMod 7) x := not_not.mp fun h ↦ by
+    simpa only [degree_zero, degree_X_pow_sub_C (by norm_num : 0 < 3),
+      WithBot.natCast_ne_bot] using congr_arg degree (hx.symm.trans (dif_neg h))
+  apply X_pow_sub_C_irreducible_of_prime Nat.prime_two
   intro b hb
-  apply hsq (Algebra.norm _ b)
-  rw [← map_pow, hb, ← IntermediateField.adjoin.powerBasis_gen hint,
-    Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly]
-  rw [IntermediateField.adjoin.powerBasis_gen hint, IntermediateField.minpoly_gen, hx,
-    IntermediateField.adjoin.powerBasis_dim, hx,
-    Polynomial.natDegree_X_pow_sub_C]
-  simp
-  ring
+  have key : (Algebra.norm (ZMod 7) b) ^ 2 = 5 := by
+    rw [← map_pow, hb, ← adjoin.powerBasis_gen hint,
+      Algebra.PowerBasis.norm_gen_eq_coeff_zero_minpoly]
+    simp [minpoly_gen, hx]
+    norm_num
+  revert key
+  generalize Algebra.norm (ZMod 7) b = c
+  revert c
+  decide

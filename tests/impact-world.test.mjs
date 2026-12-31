@@ -12,10 +12,13 @@ const hl = (o = {}) => ({ id: "mo-1", unknown: "Whether every such graph has a p
 const pub = (uses = [], highlights = []) => ({ ...PUB, uses, highlights });
 const first = (p, known) => publishedProblems(p, known)[0] ?? "";
 
-test("the published file in the repository meets the rules and shows nothing before a person's reading", () => {
+test("the published file in the repository meets the rules, and the page never says who read a source", () => {
   assert.deepEqual(publishedProblems(PUB), []);
-  assert.ok(PUB.uses.every((u) => u.checked === null));  // drafts: their person reads each source and sets checked
-  assert.deepEqual(resultViews(PUB), []);
+  assert.ok(PUB.uses.every((u) => u.checked === null || /^\d{4}-\d\d-\d\d$/.test(u.checked)));
+  assert.equal(resultViews(PUB).reduce((n, v) => n + v.uses.length, 0), PUB.uses.filter((u) => u.checked).length);
+  // (the sources of 30 Dec 2026 were checked by the owner's AI assistant on his word: so no text may say "a person")
+  assert.doesNotMatch(`${PUB.about} ${source("components/ImpactWorld.tsx")}`, /\ba person\b|\bby a human\b/i);
+  assert.match(source("components/ImpactWorld.tsx"), /Quote checked against the source on \{day\(u\.checked\)\}\./);
   for (const u of PUB.uses) assert.doesNotMatch(`${u.who} ${u.quote} ${u.url}`, /github\.com\/(?!google-deepmind|teorth|leanprover-community|lefttosolve2)[\w-]+\//, "no contributor's GitHub account");
 });
 

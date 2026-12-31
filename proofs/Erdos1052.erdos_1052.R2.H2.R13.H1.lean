@@ -1,163 +1,69 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R2_H2_R13
-import Mathlib
 
--- Step Erdos1052.erdos_1052.R2.H2.R13.H1
-namespace E1052R13H1
+-- Shorter proof sent by @s618392, adapted from the merged proof of the same statement at Erdos1052.erdos_1052.R7.H2.R2.H1.
 
-lemma stepA (a k : ℕ) (ha : 5 ≤ a) (hk : 2 ≤ k) :
-    (1 + 1 / ((a ^ k : ℕ) : ℚ)) * (4 * (2 * ((a : ℚ) - 2) + 1) / (7 * ((a : ℚ) - 2 + 1)))
-      ≤ 4 * (2 * a + 1) / (7 * (a + 1)) := by
-  have ha' : (5 : ℚ) ≤ a := by exact_mod_cast ha
-  push_cast
-  have h2 : (a : ℚ) ^ 2 ≤ (a : ℚ) ^ k := pow_le_pow_right₀ (by linarith) hk
-  have hp : (0 : ℚ) < (a : ℚ) ^ 2 := by positivity
-  have h3 : 1 / (a : ℚ) ^ k ≤ 1 / (a : ℚ) ^ 2 := one_div_le_one_div_of_le hp h2
-  have h4 : (0 : ℚ) ≤ 4 * (2 * ((a : ℚ) - 2) + 1) / (7 * ((a : ℚ) - 2 + 1)) := by
-    apply div_nonneg <;> nlinarith
-  calc (1 + 1 / (a : ℚ) ^ k) * (4 * (2 * ((a : ℚ) - 2) + 1) / (7 * ((a : ℚ) - 2 + 1)))
-      ≤ (1 + 1 / (a : ℚ) ^ 2) * (4 * (2 * ((a : ℚ) - 2) + 1) / (7 * ((a : ℚ) - 2 + 1))) := by gcongr
-    _ ≤ 4 * (2 * a + 1) / (7 * (a + 1)) := by
-      have ha0 : (a : ℚ) ≠ 0 := by positivity
-      have ha1 : (a : ℚ) - 1 ≠ 0 := by intro h; linarith
-      rw [show (a : ℚ) - 2 + 1 = a - 1 by ring, show (1 + 1 / (a : ℚ) ^ 2) * (4 * (2 * ((a : ℚ) - 2) + 1) / (7 * ((a : ℚ) - 1)))
-          = 4 * ((a : ℚ) ^ 2 + 1) * (2 * a - 3) / (7 * a ^ 2 * (a - 1)) by
-            field_simp; ring,
-        div_le_div_iff₀ (by nlinarith) (by positivity)]
-      nlinarith [sq_nonneg (a : ℚ)]
+theorem Q1 (e : ℕ → ℕ) (k : ℕ) : ∀ R : Finset ℕ, (∀ q ∈ R, q.Prime ∧ 5 ≤ q ∧ 2 ≤ e q ∧ q < 2*k+4) →
+    ∏ q ∈ R, (1 + 1/((q ^ e q : ℕ) : ℚ)) ≤ (8*k+14)/(7*k+14) := by
+  induction k with
+  | zero =>
+    intro R h
+    rw [Finset.prod_eq_one fun q hq => by obtain ⟨-, a, -, b⟩ := h q hq; omega]
+    norm_num
+  | succ k ih =>
+    intro R h
+    have H : ∀ q ∈ R, q ≠ 2*k+5 → q.Prime ∧ 5 ≤ q ∧ 2 ≤ e q ∧ q < 2*k+4 := fun q hq hn => by
+      obtain ⟨a, b, c, d⟩ := h q hq
+      exact ⟨a, b, c, by have := a.eq_two_or_odd; omega⟩
+    refine le_trans ?_ (le_of_eq (by push_cast; field_simp; ring :
+      (1 + 1/(((k:ℚ)+3)*(4*k+7))) * ((8*k+14)/(7*k+14)) = (8*((k+1:ℕ):ℚ)+14)/(7*((k+1:ℕ):ℚ)+14)))
+    by_cases hm : 2*k+5 ∈ R
+    · rw [← Finset.mul_prod_erase R _ hm]
+      gcongr
+      · exact_mod_cast (by nlinarith : (k+3)*(4*k+7) ≤ (2*k+5)^2).trans
+          (Nat.pow_le_pow_right (by omega) (h _ hm).2.2.1)
+      · exact ih _ fun q hq => H q (Finset.mem_of_mem_erase hq) (Finset.ne_of_mem_erase hq)
+    · exact (ih R fun q hq => H q hq (by rintro rfl; exact hm hq)).trans
+        (le_mul_of_one_le_left (by positivity) (le_add_of_nonneg_right (by positivity)))
 
-lemma boundA (R : Finset ℕ) (e : ℕ → ℕ) (h : ∀ q ∈ R, q % 2 = 1 ∧ 5 ≤ q ∧ 2 ≤ e q) :
-    ∀ m : ℕ, 3 ≤ m → (∀ q ∈ R, q ≤ m) →
-      (∏ q ∈ R, (1 + 1 / ((q ^ e q : ℕ) : ℚ))) ≤ 4 * (2 * m + 1) / (7 * (m + 1)) := by
-  induction R using Finset.induction_on_max with
-  | empty =>
-    intro m hm _
-    have : (3 : ℚ) ≤ m := by exact_mod_cast hm
-    rw [Finset.prod_empty, le_div_iff₀ (by positivity)]
-    linarith
-  | insert a s hlt ih =>
-    intro m hm hle
-    have ha := h a (Finset.mem_insert_self a s)
-    have ham : a ≤ m := hle a (Finset.mem_insert_self a s)
-    have hs : ∀ q ∈ s, q % 2 = 1 ∧ 5 ≤ q ∧ 2 ≤ e q := fun q hq => h q (Finset.mem_insert_of_mem hq)
-    have ih' := ih hs (a - 2) (by omega) (fun q hq => by
-      have := hlt q hq; have := (hs q hq).1; have := ha.1; omega)
-    have hcast : ((a - 2 : ℕ) : ℚ) = (a : ℚ) - 2 := by
-      rw [Nat.cast_sub (by omega)]; simp
-    rw [hcast] at ih'
-    rw [Finset.prod_insert (fun hm => lt_irrefl a (hlt a hm))]
-    have hpos : (0 : ℚ) ≤ 1 + 1 / ((a ^ e a : ℕ) : ℚ) := by positivity
-    calc (1 + 1 / ((a ^ e a : ℕ) : ℚ)) * ∏ q ∈ s, (1 + 1 / ((q ^ e q : ℕ) : ℚ))
-        ≤ (1 + 1 / ((a ^ e a : ℕ) : ℚ)) * (4 * (2 * ((a : ℚ) - 2) + 1) / (7 * ((a : ℚ) - 2 + 1))) :=
-          mul_le_mul_of_nonneg_left ih' hpos
-      _ ≤ 4 * (2 * a + 1) / (7 * (a + 1)) := stepA a (e a) ha.2.1 ha.2.2
-      _ ≤ 4 * (2 * m + 1) / (7 * (m + 1)) := by
-        have ham' : (a : ℚ) ≤ m := by exact_mod_cast ham
-        have : (5 : ℚ) ≤ a := by exact_mod_cast ha.2.1
-        rw [div_le_div_iff₀ (by positivity) (by positivity)]
-        nlinarith
-
-lemma partA : ∀ (R : Finset ℕ) (e : ℕ → ℕ),
-    (∀ q ∈ R, q.Prime ∧ 5 ≤ q ∧ 2 ≤ e q) →
-    ∏ q ∈ R, (1 + 1 / ((q ^ e q : ℕ) : ℚ)) ≤ 520 / 441 := by
-  intro R e h
-  classical
-  have h' : ∀ q ∈ R, q % 2 = 1 ∧ 5 ≤ q ∧ 2 ≤ e q := fun q hq => by
-    obtain ⟨hp, h5, h2⟩ := h q hq
-    exact ⟨Nat.odd_iff.mp (hp.odd_of_ne_two (by omega)), h5, h2⟩
-  let m := max 3 (R.sup id)
-  have := boundA R e h' m (le_max_left _ _)
-    (fun q hq => le_trans (Finset.le_sup (f := id) hq) (le_max_right _ _))
-  refine this.trans ?_
-  have : (0 : ℚ) ≤ m := by positivity
-  rw [div_le_div_iff₀ (by positivity) (by norm_num)]
-  nlinarith
-
-lemma vlow {p j : ℕ} (h : 2 ^ j ∣ 1 + p) : j ≤ (1 + p).factorization 2 :=
-  (Nat.Prime.pow_dvd_iff_le_factorization Nat.prime_two (by omega)).mp h
-
-lemma partB1 (p : ℕ) (hp : p.Prime ∧ 7 ≤ p ∧ p % 6 = 1) :
-    1 + 1 / (p : ℚ) ≤ (14 / 13 : ℚ) ^ ((1 + p).factorization 2) := by
-  obtain ⟨hpp, h7, h6⟩ := hp
-  have hv1 : 1 ≤ (1 + p).factorization 2 := vlow (j := 1) (by omega)
-  by_cases h7' : p = 7
-  · subst h7'
-    have hv3 : 3 ≤ (1 + 7).factorization 2 := vlow (j := 3) (by norm_num)
-    calc 1 + 1 / ((7 : ℕ) : ℚ) ≤ (14 / 13 : ℚ) ^ 3 := by norm_num
-      _ ≤ _ := pow_le_pow_right₀ (by norm_num) hv3
-  · have h13 : (13 : ℚ) ≤ p := by exact_mod_cast (show 13 ≤ p by omega)
-    calc 1 + 1 / (p : ℚ) ≤ (14 / 13 : ℚ) ^ 1 := by
-          rw [pow_one, show (14 / 13 : ℚ) = 1 + 1 / 13 by norm_num]
-          gcongr
-      _ ≤ _ := pow_le_pow_right₀ (by norm_num) hv1
-
-def kf (p : ℕ) : ℚ :=
-  if p = 7 then (8 / 7) / (51 / 50) ^ 3 else if p = 13 then (14 / 13) / (51 / 50)
-  else if p = 19 then (20 / 19) / (51 / 50) ^ 2 else if p = 37 then (38 / 37) / (51 / 50) else 1
-
-lemma kf_ge (p : ℕ) : 1 ≤ kf p := by
-  unfold kf; split_ifs <;> norm_num
-
-lemma partB2 (p : ℕ) (hp : p.Prime ∧ 7 ≤ p ∧ p % 6 = 1) :
-    1 + 1 / (p : ℚ) ≤ (51 / 50 : ℚ) ^ ((1 + p).factorization 2) * kf p := by
-  obtain ⟨hpp, h7, h6⟩ := hp
-  have hv1 : 1 ≤ (1 + p).factorization 2 := vlow (j := 1) (by omega)
-  have key : ∀ j : ℕ, j ≤ (1 + p).factorization 2 → 1 + 1 / (p : ℚ) ≤ (51 / 50 : ℚ) ^ j * kf p →
-      1 + 1 / (p : ℚ) ≤ (51 / 50 : ℚ) ^ ((1 + p).factorization 2) * kf p := by
-    intro j hj h
-    refine h.trans ?_
-    gcongr
-    · exact le_trans (by norm_num) (kf_ge p)
-    · norm_num
-  by_cases hsmall : p < 50
-  · interval_cases p <;> try omega
-    all_goals try (norm_num at hpp; done)
-    · exact key 3 (vlow (by norm_num)) (by norm_num [kf])
-    · exact key 1 hv1 (by norm_num [kf])
-    · exact key 2 (vlow (by norm_num)) (by norm_num [kf])
-    · exact key 2 (vlow (by norm_num)) (by norm_num [kf])
-    · exact key 1 hv1 (by norm_num [kf])
-    · exact key 2 (vlow (by norm_num)) (by norm_num [kf])
-  · have h50 : (50 : ℚ) ≤ p := by exact_mod_cast (show 50 ≤ p by omega)
-    refine key 1 hv1 ?_
-    have : (1 : ℚ) ≤ kf p := kf_ge p
-    calc 1 + 1 / (p : ℚ) ≤ 51 / 50 := by
-          rw [show (51 / 50 : ℚ) = 1 + 1 / 50 by norm_num]; gcongr
-      _ ≤ (51 / 50 : ℚ) ^ 1 * kf p := by nlinarith
-
-lemma kprod (S : Finset ℕ) : ∏ p ∈ S, kf p ≤ ∏ p ∈ ({7, 13, 19, 37} : Finset ℕ), kf p := by
-  classical
-  set T : Finset ℕ := {7, 13, 19, 37}
-  have h1 : ∏ p ∈ S, kf p = ∏ p ∈ S ∩ T, kf p := by
-    symm
-    apply Finset.prod_subset Finset.inter_subset_left
-    intro x hxS hx
-    have : x ∉ T := fun hT => hx (Finset.mem_inter.mpr ⟨hxS, hT⟩)
-    simp only [T, Finset.mem_insert, Finset.mem_singleton, not_or] at this
-    unfold kf; simp [this.1, this.2.1, this.2.2.1, this.2.2.2]
-  have h2 : ∏ p ∈ T, kf p = (∏ p ∈ S ∩ T, kf p) * ∏ p ∈ T \ (S ∩ T), kf p := by
-    rw [← Finset.prod_sdiff (Finset.inter_subset_right (s₁ := S) (s₂ := T)), mul_comm]
-  rw [h1, h2]
-  have : 1 ≤ ∏ p ∈ T \ (S ∩ T), kf p := by
-    simpa using Finset.prod_le_prod (s := T \ (S ∩ T)) (f := fun _ => (1 : ℚ)) (fun _ _ => zero_le_one) (fun p _ => kf_ge p)
-  have : 0 ≤ ∏ p ∈ S ∩ T, kf p := Finset.prod_nonneg fun p _ => le_trans zero_le_one (kf_ge p)
-  nlinarith
-
-end E1052R13H1
+theorem Q2 (p v : ℕ) (h : p.Prime ∧ 7 ≤ p ∧ p % 6 = 1) (hv : ∀ k, 2^k ∣ 1+p → k ≤ v) :
+    1 + 1/(p:ℚ) ≤ (14/13)^v ∧
+    1 + 1/(p:ℚ) ≤ (38/37)^v * (if p ∈ ({7,13}:Finset ℕ) then 37/35 else 1) := by
+  obtain ⟨hp, h7, h6⟩ := h
+  have h1 := hv 1 (by norm_num; omega)
+  have h2 := fun h : p % 4 = 3 => hv 2 (by norm_num; omega)
+  have h3 := fun h : p = 7 => hv 3 (by subst h; norm_num)
+  have B1 := one_add_mul_le_pow (show (-2:ℚ) ≤ 1/13 by norm_num) v
+  have B2 := one_add_mul_le_pow (show (-2:ℚ) ≤ 1/37 by norm_num) v
+  norm_num at B1 B2
+  rcases (by omega : p = 7 ∨ p = 13 ∨ p = 25 ∨ 37 ≤ p ∨ 19 ≤ p ∧ p % 4 = 3) with rfl|rfl|rfl|h|⟨h, h'⟩
+  · have : (3:ℚ) ≤ v := by exact_mod_cast h3 rfl
+    norm_num; constructor <;> linarith
+  · have : (1:ℚ) ≤ v := by exact_mod_cast h1
+    norm_num; constructor <;> linarith
+  · norm_num at hp
+  · have : (1:ℚ) ≤ v := by exact_mod_cast h1
+    have := one_div_le_one_div_of_le (by norm_num) (show (37:ℚ) ≤ p by exact_mod_cast h)
+    rw [if_neg (by simp; omega)]; constructor <;> linarith
+  · have : (2:ℚ) ≤ v := by exact_mod_cast h2 h'
+    have := one_div_le_one_div_of_le (by norm_num) (show (19:ℚ) ≤ p by exact_mod_cast h)
+    rw [if_neg (by simp; omega)]; constructor <;> linarith
 
 theorem OMA.solution : OMA.R_Erdos1052_erdos_1052_R2_H2_R13.H1 := by
-  refine ⟨E1052R13H1.partA, fun S hS => ⟨?_, fun hb => ?_⟩⟩
-  · calc ∏ p ∈ S, (1 + 1 / (p : ℚ)) ≤ ∏ p ∈ S, (14 / 13 : ℚ) ^ ((1 + p).factorization 2) :=
-          Finset.prod_le_prod (fun p _ => by positivity) (fun p hp => E1052R13H1.partB1 p (hS p hp))
-      _ = _ := Finset.prod_pow_eq_pow_sum _ _ _
-  · calc ∏ p ∈ S, (1 + 1 / (p : ℚ))
-        ≤ ∏ p ∈ S, ((51 / 50 : ℚ) ^ ((1 + p).factorization 2) * E1052R13H1.kf p) :=
-          Finset.prod_le_prod (fun p _ => by positivity) (fun p hp => E1052R13H1.partB2 p (hS p hp))
-      _ = (51 / 50 : ℚ) ^ (∑ p ∈ S, (1 + p).factorization 2) * ∏ p ∈ S, E1052R13H1.kf p := by
-          rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum]
-      _ ≤ (51 / 50 : ℚ) ^ 15 * ∏ p ∈ ({7, 13, 19, 37} : Finset ℕ), E1052R13H1.kf p := by
-          exact mul_le_mul (pow_le_pow_right₀ (by norm_num) hb) (E1052R13H1.kprod S)
-            (Finset.prod_nonneg fun p _ => le_trans zero_le_one (E1052R13H1.kf_ge p)) (by positivity)
-      _ < 7056 / 4225 := by
-          rw [Finset.prod_insert (by decide), Finset.prod_insert (by decide),
-            Finset.prod_insert (by decide), Finset.prod_singleton]
-          norm_num [E1052R13H1.kf]
+  refine ⟨fun R e h => ?_, fun S hS => ?_⟩
+  · obtain ⟨n, hn⟩ := R.exists_nat_subset_range
+    refine (Q1 e n R fun q hq => ⟨(h q hq).1, (h q hq).2.1, (h q hq).2.2, by have := Finset.mem_range.1 (hn hq); omega⟩).trans ?_
+    rw [div_le_div_iff₀ (by positivity) (by norm_num)]
+    linarith [Nat.cast_nonneg (α := ℚ) n]
+  · have K := fun p hp => Q2 p _ (hS p hp) fun k => (Nat.prime_two.pow_dvd_iff_le_factorization (by omega)).1
+    refine ⟨?_, fun hB => ?_⟩
+    · rw [← Finset.prod_pow_eq_pow_sum]
+      exact Finset.prod_le_prod (fun p _ => by positivity) fun p hp => (K p hp).1
+    · calc _ ≤ ∏ p ∈ S, ((38/37:ℚ)^(1+p).factorization 2 * (if p ∈ ({7,13}:Finset ℕ) then 37/35 else 1)) :=
+            Finset.prod_le_prod (fun p _ => by positivity) fun p hp => (K p hp).2
+        _ = (38/37)^(∑ p ∈ S, (1+p).factorization 2) * (37/35)^(S ∩ {7,13}).card := by
+            rw [Finset.prod_mul_distrib, Finset.prod_pow_eq_pow_sum, Finset.prod_ite_mem, Finset.prod_const]
+        _ ≤ (38/37)^15 * (37/35)^2 := mul_le_mul (pow_le_pow_right₀ (by norm_num) hB)
+            (pow_le_pow_right₀ (by norm_num) ((Finset.card_le_card Finset.inter_subset_right).trans Finset.card_le_two))
+            (by positivity) (by positivity)
+        _ < 7056/4225 := by norm_num
+

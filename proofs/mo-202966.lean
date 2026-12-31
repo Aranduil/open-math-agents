@@ -148,30 +148,7 @@ private lemma value_mulList (φ : F →+* R) (x : R) {f u v : List ℕ}
 private lemma value_frob (φ : F →+* R) (x : R) {f u : List ℕ}
     (hx : x ^ f.length = -value φ x f) (hu : u.length = f.length) :
     value φ x (frob f u) = (value φ x u) ^ 103 := by
-  let a2 := mulList f u u
-  let a4 := mulList f a2 a2
-  let a8 := mulList f a4 a4
-  let a16 := mulList f a8 a8
-  let a32 := mulList f a16 a16
-  let a64 := mulList f a32 a32
-  have h2 : a2.length = f.length := length_mulList hu
-  have h4 : a4.length = f.length := length_mulList h2
-  have h8 : a8.length = f.length := length_mulList h4
-  have h16 : a16.length = f.length := length_mulList h8
-  have h32 : a32.length = f.length := length_mulList h16
-  have h64 : a64.length = f.length := length_mulList h32
-  change value φ x (mulList f a64 (mulList f a32 (mulList f a4 (mulList f a2 u)))) = _
-  rw [value_mulList (v := mulList f a32 (mulList f a4 (mulList f a2 u))) φ x hx h64,
-    value_mulList (v := mulList f a4 (mulList f a2 u)) φ x hx h32,
-    value_mulList (v := mulList f a2 u) φ x hx h4,
-    value_mulList (v := u) φ x hx h2]
-  have e64 : value φ x a64 = value φ x a32 * value φ x a32 := value_mulList φ x hx h32
-  have e32 : value φ x a32 = value φ x a16 * value φ x a16 := value_mulList φ x hx h16
-  have e16 : value φ x a16 = value φ x a8 * value φ x a8 := value_mulList φ x hx h8
-  have e8 : value φ x a8 = value φ x a4 * value φ x a4 := value_mulList φ x hx h4
-  have e4 : value φ x a4 = value φ x a2 * value φ x a2 := value_mulList φ x hx h2
-  have e2 : value φ x a2 = value φ x u * value φ x u := value_mulList φ x hx hu
-  rw [e64, e32, e16, e8, e4, e2]
+  simp (disch := repeat' first | exact hu | apply length_mulList) only [frob,value_mulList φ x hx]
   ring
 
 end ModularArithmetic
@@ -206,112 +183,43 @@ private lemma center_fixed {p : ℂ[X]} (hp : 0 < p.natDegree) {c u : ℂ} (hu :
   rw [hs.nextCoeff_eq_neg_sum_roots_mul_leadingCoeff]
   linear_combination p.leadingCoeff * hsum
 
-private lemma comp_linear_coeff (p : ℂ[X]) (u : ℂ) (j : ℕ) :
-    (p.comp (C u * X)).coeff j = p.coeff j * u ^ j := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [add_comp, coeff_add, hp, hq, add_mul]
-  | monomial n a =>
-    rw [← C_mul_X_pow_eq_monomial, mul_comp, C_comp, pow_comp, X_comp, mul_pow,
-      ← C_pow, ← mul_assoc, ← C_mul, C_mul_X_pow_eq_monomial, C_mul_X_pow_eq_monomial]
-    by_cases h : n = j
-    · subst j
-      simp
-    · simp [coeff_monomial, h]
-
-private lemma affine_product {p : ℂ[X]} (a b : ℂ) (ha : a ≠ 0) :
-    p.comp (C a * X + C b) = C (p.leadingCoeff * a ^ p.natDegree) *
-      (p.roots.map (fun z => X - C (a⁻¹ * (z - b)))).prod := by
-  have hs : p.Splits := IsAlgClosed.splits p
-  have hl (z : ℂ) : (X - C z).comp (C a * X + C b) = C a * (X - C (a⁻¹ * (z - b))) := by
-    rw [sub_comp, X_comp, C_comp, mul_sub, ← C_mul, ← mul_assoc, mul_inv_cancel₀ ha,
-      one_mul, C_sub]
-    abel
-  calc
-    p.comp (C a * X + C b) =
-        (compRingHom (C a * X + C b))
-          (C p.leadingCoeff * (p.roots.map fun z => X - C z).prod) := by
-      exact congrArg (fun q : ℂ[X] => q.comp (C a * X + C b)) hs.eq_prod_roots
-    _ = _ := by
-      simp only [map_mul, coe_compRingHom_apply, C_comp, map_multiset_prod, Multiset.map_map,
-        Function.comp_def, hl, Multiset.prod_map_mul]
-      rw [Multiset.map_const', Multiset.prod_replicate, ← C_pow, ← hs.natDegree_eq_card_roots,
-        ← mul_assoc, ← C_mul]
-
-private lemma undo (c u z : ℂ) (hu : u ≠ 0) : rotate c u (rotate c u⁻¹ z) = z := by
-  calc
-    _ = c + (u * u⁻¹) * (z - c) := by unfold rotate; ring
-    _ = z := by rw [mul_inv_cancel₀ hu]; ring
-
-private lemma cov_iff_roots (p : ℂ[X]) (hp : p ≠ 0) (c u : ℂ) (hu : u ≠ 0) :
-    p.comp (C u * X + C ((1 - u) * c)) = C (u ^ p.natDegree) * p ↔
-      p.roots.map (rotate c u) = p.roots := by
-  have hs : p.Splits := IsAlgClosed.splits p
-  have hinv (z : ℂ) : u⁻¹ * (z - (1 - u) * c) = rotate c u⁻¹ z := by
-    unfold rotate
-    calc
-      _ = (u⁻¹ * u) * c + u⁻¹ * (z - c) := by ring
-      _ = _ := by rw [inv_mul_cancel₀ hu, one_mul]
-  have hprod : p.comp (C u * X + C ((1 - u) * c)) =
-      C (p.leadingCoeff * u ^ p.natDegree) *
-        ((p.roots.map (rotate c u⁻¹)).map (fun z => X - C z)).prod := by
-    simpa only [hinv, Multiset.map_map, Function.comp_def] using
-      affine_product (p := p) u ((1 - u) * c) hu
-  have hr : (C (u ^ p.natDegree) * p) =
-      C (p.leadingCoeff * u ^ p.natDegree) * (p.roots.map (fun z => X - C z)).prod := by
-    calc
-      _ = C (u ^ p.natDegree) *
-          (C p.leadingCoeff * (p.roots.map (fun z => X - C z)).prod) :=
-        congrArg (fun q => C (u ^ p.natDegree) * q) hs.eq_prod_roots
-      _ = _ := by rw [← mul_assoc, ← C_mul, mul_comm (u ^ p.natDegree)]
-  rw [hprod, hr]
-  have hne : p.leadingCoeff * u ^ p.natDegree ≠ 0 :=
-    mul_ne_zero (leadingCoeff_ne_zero.mpr hp) (pow_ne_zero _ hu)
-  have hCanc : ∀ s t : Multiset ℂ, C (p.leadingCoeff * u ^ p.natDegree) *
-      (s.map (fun z => X - C z)).prod =
-      C (p.leadingCoeff * u ^ p.natDegree) * (t.map (fun z => X - C z)).prod ↔ s = t := by
-    intro s t
-    constructor
-    · intro he
-      have he' := congrArg Polynomial.roots he
-      simpa only [roots_C_mul _ hne, roots_multiset_prod_X_sub_C] using he'
-    · rintro rfl
-      rfl
-  rw [hCanc]
-  constructor <;> intro he
-  · have hh := congrArg (fun s : Multiset ℂ => s.map (rotate c u)) he
-    simpa [Multiset.map_map, Function.comp_def, undo c u _ hu, eq_comm] using hh
-  · have huv (z : ℂ) : rotate c u⁻¹ (rotate c u z) = z := by
-      simpa only [inv_inv] using undo c u⁻¹ z (inv_ne_zero hu)
-    have hh := congrArg (fun s : Multiset ℂ => s.map (rotate c u⁻¹)) he
-    simpa [Multiset.map_map, Function.comp_def, huv] using hh.symm
-
-private lemma translation_cov (p : ℂ[X]) (c u : ℂ) :
-    p.comp (C u * X + C ((1 - u) * c)) = C (u ^ p.natDegree) * p ↔
-      (p.comp (X + C c)).comp (C u * X) = C (u ^ p.natDegree) * (p.comp (X + C c)) := by
-  let shift : ℂ[X] := X + C c
-  have hshift : (C u * X + C ((1 - u) * c)).comp shift = shift.comp (C u * X) := by
-    simp only [shift, add_comp, mul_comp, X_comp, C_comp, C_mul, C_sub, C_1, sub_comp, one_comp]
-    ring
-  have hinv : shift.comp (X - C c) = X := by simp [shift, add_comp, X_comp, C_comp]
+-- Conjugate the rotation by translation, then compare the roots and
+-- leading coefficients of the two split polynomials.
+private lemma covariance (p : ℂ[X]) (c u : ℂ) (hu : u ≠ 0) :
+    p.roots.map (rotate c u) = p.roots ↔
+      (p.comp (X+C c)).comp (C u*X) = C (u^p.natDegree)*(p.comp (X+C c)) := by
+  let q := p.comp (X+C c)
+  have ht : q.roots.map (· + c) = p.roots := by
+    simpa [q] using map_roots_comp_C_mul_X_add_C p 1 c isUnit_one
+  have hq : (q.comp (C u*X)).roots.map (u * ·) = q.roots := by
+    simpa using map_roots_comp_C_mul_X_add_C q u 0 (isUnit_iff_ne_zero.mpr hu)
+  have tr : (rotate c u) ∘ (· + c) = (· + c) ∘ (u * ·) := by
+    funext z; simp [rotate,add_comm]
+  have e : p.roots.map (rotate c u) = p.roots ↔
+      q.roots.map (u * ·) = q.roots := by
+    rw [← ht,Multiset.map_map,tr,← Multiset.map_map]
+    exact Multiset.map_eq_map (fun _ _ h => add_right_cancel h)
+  rw [e]
+  change _ ↔ q.comp (C u*X) = C (u^p.natDegree)*q
   constructor
   · intro h
-    have he := congrArg (fun q : ℂ[X] => q.comp shift) h
-    rw [comp_assoc, hshift, ← comp_assoc, mul_comp, C_comp] at he
-    exact he
+    have er : (q.comp (C u*X)).roots = q.roots :=
+      (Multiset.map_eq_map (f := (u * ·)) (fun _ _ h => mul_left_cancel₀ hu h)).mp (hq.trans h.symm)
+    have en : q.natDegree = p.natDegree := by simp [q,natDegree_comp]
+    calc
+      _ = _ := (IsAlgClosed.splits (q.comp (C u*X))).eq_prod_roots
+      _ = C (u^p.natDegree)*(C q.leadingCoeff * (q.roots.map (X - C ·)).prod) := by
+        rw [er,leadingCoeff_comp (by simp [natDegree_C_mul_X _ hu]),leadingCoeff_C_mul_X,en,C_mul]
+        ring
+      _ = _ := by rw [← (IsAlgClosed.splits q).eq_prod_roots]
   · intro h
-    have h' : (p.comp (C u * X + C ((1 - u) * c))).comp shift =
-        (C (u ^ p.natDegree) * p).comp shift := by
-      rw [comp_assoc, hshift, ← comp_assoc, mul_comp, C_comp]
-      exact h
-    have he := congrArg (fun q : ℂ[X] => q.comp (X - C c)) h' 
-    simpa only [comp_assoc, hinv, comp_X] using he
+    rwa [h,roots_C_mul _ (pow_ne_zero _ hu)] at hq
 
 private lemma rotation_test (p : ℂ[X]) (hp : 0 < p.natDegree) (c u : ℂ) (hu : u ≠ 0) :
     (p.roots.map (rotate c u) = p.roots ↔
       u = 1 ∨ c = centroid p ∧ (∀ j : ℕ,
         (p.comp (X + C c)).coeff j ≠ 0 → u ^ j = u ^ p.natDegree)) := by
-  have hcov := (cov_iff_roots p (ne_zero_of_natDegree_gt hp) c u hu).symm.trans
-    (translation_cov p c u)
+  have hcov := covariance p c u hu
   constructor
   · intro h
     by_cases hu' : u = 1
@@ -319,7 +227,7 @@ private lemma rotation_test (p : ℂ[X]) (hp : 0 < p.natDegree) (c u : ℂ) (hu 
     refine Or.inr ⟨center_fixed hp hu' h, ?_⟩
     intro j hj
     have he := congrArg (fun q : ℂ[X] => q.coeff j) (hcov.mp h)
-    rw [comp_linear_coeff, coeff_C_mul, mul_comm (u ^ p.natDegree)] at he
+    rw [comp_C_mul_X_coeff, coeff_C_mul, mul_comm (u ^ p.natDegree)] at he
     exact mul_left_cancel₀ hj he
   · rintro (rfl | ⟨_, h⟩)
     · have hId : rotate c 1 = id := by
@@ -328,7 +236,7 @@ private lemma rotation_test (p : ℂ[X]) (hp : 0 < p.natDegree) (c u : ℂ) (hu 
       rw [hId, Multiset.map_id]
     apply hcov.mpr
     ext j
-    rw [comp_linear_coeff, coeff_C_mul, mul_comm (u ^ p.natDegree)]
+    rw [comp_C_mul_X_coeff, coeff_C_mul, mul_comm (u ^ p.natDegree)]
     by_cases hj : (p.comp (X + C c)).coeff j = 0
     · simp [hj]
     · rw [h j hj]
@@ -434,42 +342,13 @@ private lemma source_asymmetry (c u : ℂ) (hu : u ≠ 0)
 private def modulusCoeffs : List ℕ :=
   [69, 34, 5, 70, 25, 92, 68, 43, 41, 50, 38, 100, 84, 48, 21, 33, 100, 0, 101, 37, 5, 12, 88, 87, 56, 24, 89, 45, 57, 71, 58, 65, 87, 96]
 
-private def residues : Fin 35 → List ℕ := ![
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0],
-  [101, 35, 16, 19, 30, 83, 5, 22, 51, 4, 81, 34, 0, 95, 57, 29, 26, 5, 2, 29, 48, 2, 0, 37, 90, 63, 25, 91, 37, 18, 56, 84, 5, 72],
-  [89, 65, 18, 94, 97, 35, 60, 58, 88, 100, 61, 23, 75, 77, 34, 74, 83, 74, 24, 37, 38, 68, 20, 84, 15, 82, 21, 5, 67, 45, 41, 16, 60, 54],
-  [57, 16, 18, 86, 93, 73, 71, 46, 44, 77, 64, 45, 37, 65, 68, 92, 70, 100, 18, 89, 76, 68, 69, 94, 46, 60, 56, 88, 30, 50, 13, 13, 71, 39],
-  [46, 10, 43, 25, 59, 36, 16, 26, 50, 56, 91, 94, 22, 82, 93, 8, 35, 51, 27, 101, 14, 93, 73, 76, 48, 43, 32, 65, 97, 67, 7, 86, 63, 8],
-  [6, 9, 50, 82, 69, 44, 54, 10, 0, 43, 84, 62, 2, 94, 6, 14, 89, 94, 83, 6, 12, 6, 88, 100, 74, 53, 102, 100, 85, 50, 101, 85, 59, 2],
-  [53, 100, 23, 0, 2, 37, 5, 42, 62, 88, 31, 52, 102, 80, 78, 56, 57, 50, 102, 47, 59, 47, 90, 83, 44, 69, 53, 65, 61, 62, 35, 89, 1, 1],
-  [96, 70, 18, 10, 27, 45, 44, 92, 21, 54, 49, 70, 51, 9, 39, 77, 41, 9, 96, 39, 7, 86, 21, 42, 94, 97, 77, 94, 82, 62, 102, 36, 48, 49],
-  [11, 28, 7, 27, 59, 33, 77, 62, 72, 46, 55, 40, 21, 58, 45, 88, 70, 32, 49, 85, 40, 10, 3, 24, 17, 27, 98, 94, 70, 38, 75, 81, 71, 37],
-  [25, 76, 13, 76, 14, 40, 61, 43, 11, 87, 62, 97, 70, 96, 58, 70, 5, 63, 12, 73, 57, 100, 57, 44, 82, 95, 16, 67, 7, 78, 6, 102, 76, 29],
-  [18, 24, 97, 15, 49, 28, 44, 59, 37, 100, 99, 60, 98, 90, 33, 8, 0, 55, 95, 100, 36, 68, 58, 88, 37, 100, 2, 99, 21, 35, 62, 67, 77, 44],
-  [19, 51, 83, 100, 42, 28, 53, 81, 54, 6, 51, 61, 63, 39, 91, 35, 12, 40, 76, 99, 27, 42, 29, 66, 62, 23, 2, 50, 17, 11, 33, 6, 13, 53],
-  [28, 70, 28, 61, 22, 28, 27, 55, 78, 30, 62, 11, 32, 13, 43, 76, 65, 19, 60, 70, 64, 46, 83, 30, 81, 49, 95, 85, 66, 82, 73, 67, 43, 68],
-  [95, 57, 34, 8, 59, 86, 99, 8, 54, 82, 32, 57, 101, 76, 17, 35, 43, 51, 85, 88, 1, 60, 9, 82, 22, 16, 7, 98, 2, 94, 76, 42, 46, 11],
-  [67, 14, 65, 19, 91, 59, 85, 0, 12, 55, 5, 16, 93, 20, 29, 11, 68, 94, 25, 25, 74, 52, 85, 15, 75, 81, 22, 4, 84, 0, 4, 66, 85, 9],
-  [10, 60, 15, 54, 92, 44, 71, 25, 86, 47, 32, 29, 2, 19, 30, 48, 17, 34, 63, 34, 47, 50, 24, 6, 15, 23, 43, 100, 11, 6, 29, 100, 43, 39],
-  [35, 26, 37, 96, 60, 35, 32, 72, 77, 7, 6, 66, 93, 91, 46, 96, 98, 57, 65, 31, 18, 76, 35, 84, 91, 29, 63, 39, 50, 63, 35, 92, 95, 52],
-  [56, 68, 88, 48, 30, 57, 19, 67, 47, 6, 20, 35, 73, 79, 56, 95, 75, 97, 67, 28, 17, 7, 65, 99, 96, 37, 26, 32, 27, 85, 65, 63, 46, 70],
-  [48, 25, 35, 17, 28, 22, 63, 24, 69, 38, 10, 10, 67, 35, 33, 10, 38, 26, 86, 17, 34, 30, 9, 75, 10, 9, 99, 13, 23, 45, 37, 1, 12, 27],
-  [61, 8, 10, 52, 50, 33, 12, 39, 55, 14, 62, 66, 14, 80, 9, 22, 22, 74, 58, 56, 1, 16, 78, 101, 4, 22, 17, 43, 68, 100, 52, 84, 13, 35],
-  [47, 56, 36, 18, 26, 25, 70, 63, 73, 30, 4, 12, 42, 16, 70, 24, 75, 17, 51, 71, 94, 95, 86, 52, 38, 28, 40, 36, 10, 58, 72, 82, 45, 67],
-  [87, 49, 30, 73, 53, 8, 66, 28, 65, 33, 91, 93, 32, 7, 8, 7, 8, 86, 48, 43, 54, 13, 25, 64, 75, 6, 52, 98, 84, 18, 88, 87, 29, 37],
-  [70, 8, 94, 47, 3, 9, 97, 26, 44, 35, 46, 100, 99, 46, 58, 35, 41, 48, 82, 69, 80, 85, 67, 80, 78, 3, 97, 75, 32, 62, 5, 32, 12, 32],
-  [83, 25, 45, 80, 88, 66, 4, 17, 95, 61, 22, 35, 47, 18, 51, 23, 35, 35, 47, 22, 86, 65, 13, 49, 25, 9, 14, 1, 34, 90, 22, 70, 32, 53],
-  [101, 31, 37, 35, 49, 57, 44, 10, 100, 71, 94, 29, 43, 14, 62, 35, 64, 41, 39, 61, 63, 73, 85, 63, 62, 47, 69, 5, 5, 25, 67, 15, 92, 85],
-  [51, 78, 6, 56, 75, 77, 24, 37, 27, 88, 11, 24, 10, 0, 26, 29, 79, 12, 87, 21, 57, 13, 24, 86, 8, 37, 78, 31, 33, 37, 87, 76, 90, 52],
-  [0, 22, 28, 32, 31, 1, 59, 64, 57, 12, 92, 84, 57, 9, 10, 64, 25, 76, 28, 84, 12, 28, 67, 5, 4, 83, 58, 72, 33, 67, 55, 23, 59, 40],
-  [1, 61, 78, 76, 25, 21, 0, 2, 19, 12, 5, 15, 94, 39, 69, 75, 19, 71, 48, 32, 100, 57, 6, 91, 49, 12, 54, 83, 91, 24, 67, 45, 26, 92],
-  [35, 46, 8, 29, 98, 35, 99, 98, 7, 64, 23, 20, 81, 48, 65, 102, 32, 37, 27, 49, 29, 89, 97, 29, 68, 99, 47, 32, 44, 1, 84, 85, 78, 4],
-  [44, 17, 72, 51, 72, 73, 89, 90, 63, 35, 12, 57, 80, 47, 45, 53, 48, 91, 36, 95, 10, 32, 94, 20, 8, 63, 18, 82, 50, 96, 24, 30, 15, 0],
-  [73, 49, 3, 92, 74, 47, 34, 84, 36, 88, 60, 47, 45, 51, 43, 79, 5, 62, 69, 36, 33, 54, 37, 70, 51, 88, 44, 12, 29, 102, 15, 52, 57, 57],
-  [45, 30, 23, 41, 19, 90, 81, 94, 99, 37, 22, 4, 77, 36, 24, 17, 30, 84, 61, 100, 52, 32, 21, 82, 89, 3, 97, 42, 82, 17, 3, 91, 50, 58],
-  [5, 88, 49, 10, 9, 93, 12, 89, 86, 69, 97, 66, 99, 14, 15, 67, 27, 73, 37, 13, 95, 37, 14, 85, 48, 59, 0, 67, 60, 84, 37, 45, 49, 57],
-  [85, 70, 29, 16, 53, 97, 71, 12, 12, 73, 9, 31, 32, 2, 31, 94, 40, 96, 101, 1, 7, 48, 13, 54, 42, 30, 21, 89, 53, 79, 17, 44, 86, 40],
-  [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0]]
+-- Keep every 2th row. The other powers are computed by Frobenius.
+private def block (i : ℕ) : List ℕ :=
+  (List.range 34).map fun j =>
+    (0x400000000000000000000000000000000000000000000000000000001cb15a96a3c8601db0aa392df1a9649b863c76385862d6b232e8914c6c0572e5a0fcc7462cb0ce3256c852457c167ab66b57bcb092a225f2ae03632424eab500ac40bf1c43b86c9d626d2a0cd05851285e007c58d1e23a2172350ecbb7868643aa6102c33832a1c986600a12e6a5c18e603b027d01c2c02adc1f0cc850b157be7f564bf7a9d4c046f872b3b7a3e414b1cb14694fe540310057c825e1073a843ab422d260a51ba5d8f22e46b0d61120d7de111a1ada521d0a48a0e26695afde8ecc8cb311882a1810f497f18c9a2491c2f36300a55a5c6e3122a5893c888d63498521470c50a4d14c3f2c708a332c1a5fb88dfb24efcedba88e6123f05ce2c0baddd84183cd90811bcc094d2313561040150216a32c7d56928c99bd1059d29748056e30055776c9c11d0e22b8726942ab7d8d13d4d7408cf09c198ac6a016f8f4e6e6ce167a7231c59361be4657182c896c3a889325f6e00421b589e63c895dac38c47e130492c7a32d346bd88d91300c528aac5046b0b5d1550dd7487d350bb361ce0b0206ca37cf60b58ab29da5eed7e664e5c4ea199a1fb0f95054a08017c8d443fac1e1e182815b09926e8eca6d9a31176916bd6dc32344123b32ac52e6cf08295b0c295a43ea148899298954e5229b2cbbdc961d3c4786f12836400100000000000000000000000000000000000000000000000000000000 >>> (7*(34*i+j))) % 128
+
+private def residues (i : Fin 35) : List ℕ :=
+  (frob modulusCoeffs)^[i.val % 2] (block (i.val / 2))
 
 private def inverse2 : List ℕ :=
   [28, 96, 14, 29, 40, 68, 27, 41, 47, 90, 77, 76, 1, 42, 43, 91, 88, 34, 39, 21, 54, 82, 7, 17, 92, 79, 102, 50, 88, 91, 91, 73, 28, 20]
@@ -477,9 +356,18 @@ private def inverse2 : List ℕ :=
 private def inverse17 : List ℕ :=
   [80, 58, 58, 26, 71, 21, 31, 66, 33, 48, 4, 82, 70, 65, 40, 6, 64, 9, 7, 14, 31, 80, 51, 66, 61, 97, 14, 64, 53, 59, 10, 3, 71, 32]
 
-set_option maxHeartbeats 0 in
-private lemma residue_step (i : Fin 34) : frob modulusCoeffs (residues i.castSucc) = residues i.succ := by
+set_option maxHeartbeats 12000000 in
+private lemma chain (i : Fin 17) :
+    (frob modulusCoeffs)^[2] (block i) = block (i.val+1) := by
   fin_cases i <;> decide +kernel
+
+private lemma residue_step (i : Fin 34) : frob modulusCoeffs (residues i.castSucc) = residues i.succ := by
+  simp only [residues,Fin.val_castSucc,Fin.val_succ]
+  by_cases hi : i.val % 2 = 1
+  · rw [hi,show (i.val+1)%2=0 by omega,show (i.val+1)/2=i.val/2+1 by omega]
+    simpa only [Function.iterate_succ_apply',Function.iterate_zero_apply] using chain ⟨i.val/2,by omega⟩
+  · rw [show (i.val+1)%2=i.val%2+1 by omega,show (i.val+1)/2=i.val/2 by omega,
+        Function.iterate_succ_apply']
 
 private noncomputable def modulusPoly : F[X] := X ^ 34 + fromCoeffs F modulusCoeffs
 
@@ -511,7 +399,12 @@ private lemma residue_zero : residues 0 = List.replicate 32 0 ++ [1, 0] := by de
 private lemma residue_end : residues 34 = residues 0 := by decide +kernel
 
 private lemma residue_length (i : Fin 35) : (residues i).length = modulusCoeffs.length := by
-  fin_cases i <;> decide +kernel
+  induction i using Fin.induction with
+  | zero => rw [residue_zero]; decide
+  | succ i ih =>
+    rw [← residue_step]
+    unfold frob
+    repeat' first | exact ih | apply length_mulList
 
 private lemma residue_value {R : Type*} [CommRing R] (φ : F →+* R) (x : R)
     (hx : x ^ modulusCoeffs.length = -value φ x modulusCoeffs) (i : Fin 35) :

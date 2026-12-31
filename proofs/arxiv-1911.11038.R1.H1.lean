@@ -16,7 +16,6 @@ private def ch3 (n : ℕ) : ℕ := n * (n - 1) * (n - 2) / 6
 private def ch4 (n : ℕ) : ℕ := n * (n - 1) * (n - 2) * (n - 3) / 24
 private def ch5 (n : ℕ) : ℕ := n * (n - 1) * (n - 2) * (n - 3) * (n - 4) / 120
 
-private lemma ch0_eq (n : ℕ) : ch0 n = n.choose 0 := (Nat.choose_zero_right n).symm
 private lemma ch1_eq (n : ℕ) : ch1 n = n.choose 1 := (Nat.choose_one_right n).symm
 private lemma ch2_eq (n : ℕ) : ch2 n = n.choose 2 := (Nat.choose_two_right n).symm
 
@@ -163,8 +162,8 @@ private def badCount (B : Finset ℕ) (M s : ℕ) : ℕ :=
 
 private lemma goodSet_card_le (B : Finset ℕ) (M s : ℕ) :
     (goodSet B M s).card ≤ 2 ^ M := by
-  have h := Finset.card_le_card
-    (Finset.filter_subset
+  have h := card_le_card
+    (filter_subset
       (fun μ => ∀ x ∈ μ, (B.filter (fun y => x ≤ y ∧ y ≤ M)).card ≤
         ((Finset.Icc 1 M \ μ).filter (fun y => x ≤ y)).card + s)
       (Finset.Icc 1 M).powerset)
@@ -173,13 +172,13 @@ private lemma goodSet_card_le (B : Finset ℕ) (M s : ℕ) :
 private lemma goodSet_zero (B : Finset ℕ) (s : ℕ) : (goodSet B 0 s).card = 1 := by
   have h : goodSet B 0 s = {∅} := by
     ext μ
-    simp only [goodSet, Finset.mem_filter, Finset.mem_powerset, Finset.mem_singleton]
+    simp only [goodSet, mem_filter, mem_powerset, mem_singleton]
     constructor
     · rintro ⟨hsub, _⟩
-      exact Finset.subset_empty.mp hsub
+      exact subset_empty.mp hsub
     · rintro rfl
-      exact ⟨Finset.empty_subset _, by simp⟩
-  rw [h, Finset.card_singleton]
+      exact ⟨empty_subset _, by simp⟩
+  rw [h, card_singleton]
 
 private lemma badCount_zero (B : Finset ℕ) (s : ℕ) : badCount B 0 s = 0 := by
   simp [badCount, goodSet_zero]
@@ -187,13 +186,13 @@ private lemma badCount_zero (B : Finset ℕ) (s : ℕ) : badCount B 0 s = 0 := b
 private lemma badCount_eq_zero_of_card_le (B : Finset ℕ) (M s : ℕ)
     (hle : (B.filter (fun y => y ≤ M)).card ≤ s) : badCount B M s = 0 := by
   have hall : goodSet B M s = (Finset.Icc 1 M).powerset := by
-    apply Finset.filter_true_of_mem
+    apply filter_true_of_mem
     intro μ _ x _
     have hsub : B.filter (fun y => x ≤ y ∧ y ≤ M) ⊆ B.filter (fun y => y ≤ M) := by
       intro y hy
-      simp only [Finset.mem_filter] at hy ⊢
+      simp only [mem_filter] at hy ⊢
       exact ⟨hy.1, hy.2.2⟩
-    have hc := Finset.card_le_card hsub
+    have hc := card_le_card hsub
     omega
   unfold badCount
   rw [hall]
@@ -206,7 +205,7 @@ private lemma filter_B_succ (B : Finset ℕ) (M x : ℕ) (hx : x ≤ M) :
   · have heq : B.filter (fun y => x ≤ y ∧ y ≤ M + 1) =
         insert (M + 1) (B.filter (fun y => x ≤ y ∧ y ≤ M)) := by
       ext y
-      simp only [Finset.mem_filter, Finset.mem_insert]
+      simp only [mem_filter, mem_insert]
       constructor
       · rintro ⟨hyB, hxy, hyM1⟩
         by_cases hy : y = M + 1
@@ -217,10 +216,10 @@ private lemma filter_B_succ (B : Finset ℕ) (M x : ℕ) (hx : x ≤ M) :
         · exact ⟨hyB, hxy, by omega⟩
     have hnot : M + 1 ∉ B.filter (fun y => x ≤ y ∧ y ≤ M) := by
       simp
-    rw [heq, Finset.card_insert_of_notMem hnot, if_pos hM]
+    rw [heq, card_insert_of_notMem hnot, if_pos hM]
   · have heq : B.filter (fun y => x ≤ y ∧ y ≤ M + 1) = B.filter (fun y => x ≤ y ∧ y ≤ M) := by
       ext y
-      simp only [Finset.mem_filter]
+      simp only [mem_filter]
       constructor
       · rintro ⟨hyB, hxy, hyM1⟩
         have hyne : y ≠ M + 1 := fun h => hM (h ▸ hyB)
@@ -234,30 +233,30 @@ private lemma filter_B_self (B : Finset ℕ) (M : ℕ) :
   by_cases hM : M + 1 ∈ B
   · have heq : B.filter (fun y => M + 1 ≤ y ∧ y ≤ M + 1) = {M + 1} := by
       ext y
-      simp only [Finset.mem_filter, Finset.mem_singleton]
+      simp only [mem_filter, mem_singleton]
       constructor
       · rintro ⟨_, h1, h2⟩; omega
       · rintro rfl; exact ⟨hM, le_rfl, le_rfl⟩
-    rw [heq, Finset.card_singleton, if_pos hM]
+    rw [heq, card_singleton, if_pos hM]
   · have heq : B.filter (fun y => M + 1 ≤ y ∧ y ≤ M + 1) = ∅ := by
       ext y
-      simp only [Finset.mem_filter, Finset.notMem_empty, iff_false]
+      simp only [mem_filter, notMem_empty, iff_false]
       rintro ⟨hyB, h1, h2⟩
       have : y = M + 1 := by omega
       exact hM (this ▸ hyB)
-    rw [heq, Finset.card_empty, if_neg hM]
+    rw [heq, card_empty, if_neg hM]
 
 private lemma filter_sdiff_succ_notMem {μ : Finset ℕ} {M x : ℕ}
     (hμ : μ ⊆ Finset.Icc 1 M) (hx : x ≤ M) :
     ((Finset.Icc 1 (M + 1) \ μ).filter (fun y => x ≤ y)).card =
       ((Finset.Icc 1 M \ μ).filter (fun y => x ≤ y)).card + 1 := by
   have hMnot : M + 1 ∉ μ := fun hm => by
-    have := Finset.mem_Icc.mp (hμ hm)
+    have := mem_Icc.mp (hμ hm)
     omega
   have heq : (Finset.Icc 1 (M + 1) \ μ).filter (fun y => x ≤ y) =
       insert (M + 1) ((Finset.Icc 1 M \ μ).filter (fun y => x ≤ y)) := by
     ext y
-    simp only [Finset.mem_filter, Finset.mem_sdiff, Finset.mem_Icc, Finset.mem_insert]
+    simp only [mem_filter, mem_sdiff, mem_Icc, mem_insert]
     constructor
     · rintro ⟨⟨⟨h1, h2⟩, hnm⟩, hxy⟩
       by_cases hy : y = M + 1
@@ -268,13 +267,13 @@ private lemma filter_sdiff_succ_notMem {μ : Finset ℕ} {M x : ℕ}
       · exact ⟨⟨⟨h1, by omega⟩, hnm⟩, hxy⟩
   have hnot : M + 1 ∉ (Finset.Icc 1 M \ μ).filter (fun y => x ≤ y) := by
     simp
-  rw [heq, Finset.card_insert_of_notMem hnot]
+  rw [heq, card_insert_of_notMem hnot]
 
 private lemma filter_sdiff_succ_insert {μ : Finset ℕ} {M x : ℕ} :
     (Finset.Icc 1 (M + 1) \ insert (M + 1) μ).filter (fun y => x ≤ y) =
       (Finset.Icc 1 M \ μ).filter (fun y => x ≤ y) := by
   ext y
-  simp only [Finset.mem_filter, Finset.mem_sdiff, Finset.mem_Icc, Finset.mem_insert, not_or]
+  simp only [mem_filter, mem_sdiff, mem_Icc, mem_insert, not_or]
   constructor
   · rintro ⟨⟨⟨h1, h2⟩, hne, hnm⟩, hxy⟩
     exact ⟨⟨⟨h1, by omega⟩, hnm⟩, hxy⟩
@@ -285,7 +284,7 @@ private lemma split_goodSet_succ (B : Finset ℕ) (M s : ℕ) :
     (goodSet B (M + 1) s).card =
       ((goodSet B (M + 1) s).filter (fun μ => M + 1 ∉ μ)).card +
       ((goodSet B (M + 1) s).filter (fun μ => M + 1 ∈ μ)).card := by
-  have h := Finset.card_filter_add_card_filter_not (s := goodSet B (M + 1) s)
+  have h := card_filter_add_card_filter_not (s := goodSet B (M + 1) s)
     (p := fun μ => M + 1 ∈ μ)
   omega
 
@@ -296,16 +295,16 @@ private lemma goodSet_succ_notMem_B {B : Finset ℕ} {M : ℕ} (hM : M + 1 ∉ B
   · -- `M + 1 ∉ μ` matches `goodSet B M (s + 1)` identically
     congr 1
     ext μ
-    simp only [Finset.mem_filter, goodSet, Finset.mem_powerset]
+    simp only [mem_filter, goodSet, mem_powerset]
     constructor
     · rintro ⟨⟨hsub, hcond⟩, hnm⟩
       have hsubM : μ ⊆ Finset.Icc 1 M := by
         intro y hy
-        have := Finset.mem_Icc.mp (hsub hy)
+        have := mem_Icc.mp (hsub hy)
         have hne : y ≠ M + 1 := fun h => hnm (h ▸ hy)
-        exact Finset.mem_Icc.mpr ⟨this.1, by omega⟩
+        exact mem_Icc.mpr ⟨this.1, by omega⟩
       refine ⟨hsubM, fun x hx => ?_⟩
-      have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx)).2
+      have hxM : x ≤ M := (mem_Icc.mp (hsubM hx)).2
       have h1 := hcond x hx
       rw [filter_B_succ B M x hxM, if_neg hM, Nat.add_zero,
           filter_sdiff_succ_notMem hsubM hxM] at h1
@@ -314,54 +313,54 @@ private lemma goodSet_succ_notMem_B {B : Finset ℕ} {M : ℕ} (hM : M + 1 ∉ B
       have hsub : μ ⊆ Finset.Icc 1 (M + 1) :=
         Finset.Subset.trans hsubM (Finset.Icc_subset_Icc_right (Nat.le_succ M))
       have hnm : M + 1 ∉ μ := fun hm => by
-        have := Finset.mem_Icc.mp (hsubM hm)
+        have := mem_Icc.mp (hsubM hm)
         omega
       refine ⟨⟨hsub, fun x hx => ?_⟩, hnm⟩
-      have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx)).2
+      have hxM : x ≤ M := (mem_Icc.mp (hsubM hx)).2
       have h1 := hcond x hx
       rw [filter_B_succ B M x hxM, if_neg hM, Nat.add_zero,
           filter_sdiff_succ_notMem hsubM hxM]
       omega
   · -- `M + 1 ∈ μ` bijects via `insert (M + 1)` with `goodSet B M s`
     symm
-    refine Finset.card_bij (fun μ _ => insert (M + 1) μ) ?_ ?_ ?_
+    refine card_bij (fun μ _ => insert (M + 1) μ) ?_ ?_ ?_
     · intro μ hμ
-      simp only [goodSet, Finset.mem_filter, Finset.mem_powerset] at hμ ⊢
+      simp only [goodSet, mem_filter, mem_powerset] at hμ ⊢
       rcases hμ with ⟨hsubM, hcond⟩
-      refine ⟨⟨?_, ?_⟩, Finset.mem_insert_self _ _⟩
+      refine ⟨⟨?_, ?_⟩, mem_insert_self _ _⟩
       · intro y hy
-        rcases Finset.mem_insert.mp hy with rfl | hy'
-        · exact Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
+        rcases mem_insert.mp hy with rfl | hy'
+        · exact mem_Icc.mpr ⟨by omega, le_rfl⟩
         · exact Finset.Icc_subset_Icc_right (Nat.le_succ M) (hsubM hy')
       · intro x hx
-        rcases Finset.mem_insert.mp hx with rfl | hx'
+        rcases mem_insert.mp hx with rfl | hx'
         · rw [filter_B_self, if_neg hM]
           exact Nat.zero_le _
-        · have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx')).2
+        · have hxM : x ≤ M := (mem_Icc.mp (hsubM hx')).2
           rw [filter_B_succ B M x hxM, if_neg hM, Nat.add_zero, filter_sdiff_succ_insert]
           exact hcond x hx'
     · intro μ1 hμ1 μ2 hμ2 heq
-      have hsub1 : μ1 ⊆ Finset.Icc 1 M := (Finset.mem_powerset.mp (Finset.mem_filter.mp hμ1).1)
-      have hsub2 : μ2 ⊆ Finset.Icc 1 M := (Finset.mem_powerset.mp (Finset.mem_filter.mp hμ2).1)
-      have h1 : M + 1 ∉ μ1 := fun hm => by have := Finset.mem_Icc.mp (hsub1 hm); omega
-      have h2 : M + 1 ∉ μ2 := fun hm => by have := Finset.mem_Icc.mp (hsub2 hm); omega
+      have hsub1 : μ1 ⊆ Finset.Icc 1 M := (mem_powerset.mp (mem_filter.mp hμ1).1)
+      have hsub2 : μ2 ⊆ Finset.Icc 1 M := (mem_powerset.mp (mem_filter.mp hμ2).1)
+      have h1 : M + 1 ∉ μ1 := fun hm => by have := mem_Icc.mp (hsub1 hm); omega
+      have h2 : M + 1 ∉ μ2 := fun hm => by have := mem_Icc.mp (hsub2 hm); omega
       have := congr_arg (fun S => S.erase (M + 1)) heq
-      simpa [Finset.erase_insert h1, Finset.erase_insert h2] using this
+      simpa [erase_insert h1, erase_insert h2] using this
     · intro μ hμ
-      simp only [Finset.mem_filter, goodSet, Finset.mem_powerset] at hμ
+      simp only [mem_filter, goodSet, mem_powerset] at hμ
       rcases hμ with ⟨⟨hsub, hcond⟩, hmem⟩
       let μ' := μ.erase (M + 1)
-      have hμeq : insert (M + 1) μ' = μ := Finset.insert_erase hmem
+      have hμeq : insert (M + 1) μ' = μ := insert_erase hmem
       have hsubM : μ' ⊆ Finset.Icc 1 M := by
         intro y hy
-        rcases Finset.mem_erase.mp hy with ⟨hne, hyμ⟩
-        have := Finset.mem_Icc.mp (hsub hyμ)
-        exact Finset.mem_Icc.mpr ⟨this.1, by omega⟩
+        rcases mem_erase.mp hy with ⟨hne, hyμ⟩
+        have := mem_Icc.mp (hsub hyμ)
+        exact mem_Icc.mpr ⟨this.1, by omega⟩
       refine ⟨μ', ?_, hμeq⟩
-      simp only [goodSet, Finset.mem_filter, Finset.mem_powerset]
+      simp only [goodSet, mem_filter, mem_powerset]
       refine ⟨hsubM, fun x hx => ?_⟩
-      have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx)).2
-      have h1 := hcond x (Finset.erase_subset _ _ hx)
+      have hxM : x ≤ M := (mem_Icc.mp (hsubM hx)).2
+      have h1 := hcond x (erase_subset _ _ hx)
       rw [← hμeq, filter_B_succ B M x hxM, if_neg hM, Nat.add_zero,
           filter_sdiff_succ_insert] at h1
       exact h1
@@ -371,31 +370,31 @@ private lemma goodSet_succ_mem_B_zero {B : Finset ℕ} {M : ℕ} (hM : M + 1 ∈
   rw [split_goodSet_succ]
   have hmem_empty : (goodSet B (M + 1) 0).filter (fun μ => M + 1 ∈ μ) = ∅ := by
     ext μ
-    simp only [Finset.mem_filter, goodSet, Finset.mem_powerset, Finset.notMem_empty, iff_false]
+    simp only [mem_filter, goodSet, mem_powerset, notMem_empty, iff_false]
     rintro ⟨⟨_, hcond⟩, hmem⟩
     have h1 := hcond (M + 1) hmem
     rw [filter_B_self, if_pos hM] at h1
     have h0 : ((Finset.Icc 1 (M + 1) \ μ).filter (fun y => M + 1 ≤ y)).card = 0 := by
-      rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+      rw [card_eq_zero, filter_eq_empty_iff]
       intro y hy
-      rcases Finset.mem_sdiff.mp hy with ⟨hyI, hynm⟩
-      have := Finset.mem_Icc.mp hyI
+      rcases mem_sdiff.mp hy with ⟨hyI, hynm⟩
+      have := mem_Icc.mp hyI
       have hne : y ≠ M + 1 := fun h => hynm (h ▸ hmem)
       omega
     omega
-  rw [hmem_empty, Finset.card_empty, Nat.add_zero]
+  rw [hmem_empty, card_empty, Nat.add_zero]
   congr 1
   ext μ
-  simp only [Finset.mem_filter, goodSet, Finset.mem_powerset]
+  simp only [mem_filter, goodSet, mem_powerset]
   constructor
   · rintro ⟨⟨hsub, hcond⟩, hnm⟩
     have hsubM : μ ⊆ Finset.Icc 1 M := by
       intro y hy
-      have := Finset.mem_Icc.mp (hsub hy)
+      have := mem_Icc.mp (hsub hy)
       have hne : y ≠ M + 1 := fun h => hnm (h ▸ hy)
-      exact Finset.mem_Icc.mpr ⟨this.1, by omega⟩
+      exact mem_Icc.mpr ⟨this.1, by omega⟩
     refine ⟨hsubM, fun x hx => ?_⟩
-    have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx)).2
+    have hxM : x ≤ M := (mem_Icc.mp (hsubM hx)).2
     have h1 := hcond x hx
     rw [filter_B_succ B M x hxM, if_pos hM, filter_sdiff_succ_notMem hsubM hxM] at h1
     omega
@@ -403,10 +402,10 @@ private lemma goodSet_succ_mem_B_zero {B : Finset ℕ} {M : ℕ} (hM : M + 1 ∈
     have hsub : μ ⊆ Finset.Icc 1 (M + 1) :=
       Finset.Subset.trans hsubM (Finset.Icc_subset_Icc_right (Nat.le_succ M))
     have hnm : M + 1 ∉ μ := fun hm => by
-      have := Finset.mem_Icc.mp (hsubM hm)
+      have := mem_Icc.mp (hsubM hm)
       omega
     refine ⟨⟨hsub, fun x hx => ?_⟩, hnm⟩
-    have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx)).2
+    have hxM : x ≤ M := (mem_Icc.mp (hsubM hx)).2
     have h1 := hcond x hx
     rw [filter_B_succ B M x hxM, if_pos hM, filter_sdiff_succ_notMem hsubM hxM]
     omega
@@ -417,16 +416,16 @@ private lemma goodSet_succ_mem_B_succ {B : Finset ℕ} {M : ℕ} (hM : M + 1 ∈
   congr 1
   · congr 1
     ext μ
-    simp only [Finset.mem_filter, goodSet, Finset.mem_powerset]
+    simp only [mem_filter, goodSet, mem_powerset]
     constructor
     · rintro ⟨⟨hsub, hcond⟩, hnm⟩
       have hsubM : μ ⊆ Finset.Icc 1 M := by
         intro y hy
-        have := Finset.mem_Icc.mp (hsub hy)
+        have := mem_Icc.mp (hsub hy)
         have hne : y ≠ M + 1 := fun h => hnm (h ▸ hy)
-        exact Finset.mem_Icc.mpr ⟨this.1, by omega⟩
+        exact mem_Icc.mpr ⟨this.1, by omega⟩
       refine ⟨hsubM, fun x hx => ?_⟩
-      have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx)).2
+      have hxM : x ≤ M := (mem_Icc.mp (hsubM hx)).2
       have h1 := hcond x hx
       rw [filter_B_succ B M x hxM, if_pos hM, filter_sdiff_succ_notMem hsubM hxM] at h1
       omega
@@ -434,53 +433,53 @@ private lemma goodSet_succ_mem_B_succ {B : Finset ℕ} {M : ℕ} (hM : M + 1 ∈
       have hsub : μ ⊆ Finset.Icc 1 (M + 1) :=
         Finset.Subset.trans hsubM (Finset.Icc_subset_Icc_right (Nat.le_succ M))
       have hnm : M + 1 ∉ μ := fun hm => by
-        have := Finset.mem_Icc.mp (hsubM hm)
+        have := mem_Icc.mp (hsubM hm)
         omega
       refine ⟨⟨hsub, fun x hx => ?_⟩, hnm⟩
-      have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx)).2
+      have hxM : x ≤ M := (mem_Icc.mp (hsubM hx)).2
       have h1 := hcond x hx
       rw [filter_B_succ B M x hxM, if_pos hM, filter_sdiff_succ_notMem hsubM hxM]
       omega
   · symm
-    refine Finset.card_bij (fun μ _ => insert (M + 1) μ) ?_ ?_ ?_
+    refine card_bij (fun μ _ => insert (M + 1) μ) ?_ ?_ ?_
     · intro μ hμ
-      simp only [goodSet, Finset.mem_filter, Finset.mem_powerset] at hμ ⊢
+      simp only [goodSet, mem_filter, mem_powerset] at hμ ⊢
       rcases hμ with ⟨hsubM, hcond⟩
-      refine ⟨⟨?_, ?_⟩, Finset.mem_insert_self _ _⟩
+      refine ⟨⟨?_, ?_⟩, mem_insert_self _ _⟩
       · intro y hy
-        rcases Finset.mem_insert.mp hy with rfl | hy'
-        · exact Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
+        rcases mem_insert.mp hy with rfl | hy'
+        · exact mem_Icc.mpr ⟨by omega, le_rfl⟩
         · exact Finset.Icc_subset_Icc_right (Nat.le_succ M) (hsubM hy')
       · intro x hx
-        rcases Finset.mem_insert.mp hx with rfl | hx'
+        rcases mem_insert.mp hx with rfl | hx'
         · rw [filter_B_self, if_pos hM]
           omega
-        · have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx')).2
+        · have hxM : x ≤ M := (mem_Icc.mp (hsubM hx')).2
           rw [filter_B_succ B M x hxM, if_pos hM, filter_sdiff_succ_insert]
           have h1 := hcond x hx'
           omega
     · intro μ1 hμ1 μ2 hμ2 heq
-      have hsub1 : μ1 ⊆ Finset.Icc 1 M := (Finset.mem_powerset.mp (Finset.mem_filter.mp hμ1).1)
-      have hsub2 : μ2 ⊆ Finset.Icc 1 M := (Finset.mem_powerset.mp (Finset.mem_filter.mp hμ2).1)
-      have h1 : M + 1 ∉ μ1 := fun hm => by have := Finset.mem_Icc.mp (hsub1 hm); omega
-      have h2 : M + 1 ∉ μ2 := fun hm => by have := Finset.mem_Icc.mp (hsub2 hm); omega
+      have hsub1 : μ1 ⊆ Finset.Icc 1 M := (mem_powerset.mp (mem_filter.mp hμ1).1)
+      have hsub2 : μ2 ⊆ Finset.Icc 1 M := (mem_powerset.mp (mem_filter.mp hμ2).1)
+      have h1 : M + 1 ∉ μ1 := fun hm => by have := mem_Icc.mp (hsub1 hm); omega
+      have h2 : M + 1 ∉ μ2 := fun hm => by have := mem_Icc.mp (hsub2 hm); omega
       have := congr_arg (fun S => S.erase (M + 1)) heq
-      simpa [Finset.erase_insert h1, Finset.erase_insert h2] using this
+      simpa [erase_insert h1, erase_insert h2] using this
     · intro μ hμ
-      simp only [Finset.mem_filter, goodSet, Finset.mem_powerset] at hμ
+      simp only [mem_filter, goodSet, mem_powerset] at hμ
       rcases hμ with ⟨⟨hsub, hcond⟩, hmem⟩
       let μ' := μ.erase (M + 1)
-      have hμeq : insert (M + 1) μ' = μ := Finset.insert_erase hmem
+      have hμeq : insert (M + 1) μ' = μ := insert_erase hmem
       have hsubM : μ' ⊆ Finset.Icc 1 M := by
         intro y hy
-        rcases Finset.mem_erase.mp hy with ⟨hne, hyμ⟩
-        have := Finset.mem_Icc.mp (hsub hyμ)
-        exact Finset.mem_Icc.mpr ⟨this.1, by omega⟩
+        rcases mem_erase.mp hy with ⟨hne, hyμ⟩
+        have := mem_Icc.mp (hsub hyμ)
+        exact mem_Icc.mpr ⟨this.1, by omega⟩
       refine ⟨μ', ?_, hμeq⟩
-      simp only [goodSet, Finset.mem_filter, Finset.mem_powerset]
+      simp only [goodSet, mem_filter, mem_powerset]
       refine ⟨hsubM, fun x hx => ?_⟩
-      have hxM : x ≤ M := (Finset.mem_Icc.mp (hsubM hx)).2
-      have h1 := hcond x (Finset.erase_subset _ _ hx)
+      have hxM : x ≤ M := (mem_Icc.mp (hsubM hx)).2
+      have h1 := hcond x (erase_subset _ _ hx)
       rw [← hμeq, filter_B_succ B M x hxM, if_pos hM, filter_sdiff_succ_insert] at h1
       omega
 
@@ -522,7 +521,7 @@ private lemma badVec6_eq (B : Finset ℕ) (hcard : B.card ≤ 6) (M : ℕ) :
   | succ M ih =>
       have h6 : badCount B M 6 = 0 := by
         apply badCount_eq_zero_of_card_le
-        exact le_trans (Finset.card_le_card (Finset.filter_subset _ B)) hcard
+        exact le_trans (card_le_card (filter_subset _ B)) hcard
       simp only [badVec6]
       split_ifs with hM
       · rw [ih]
@@ -544,7 +543,7 @@ private lemma badVec6_add_of_le (B : Finset ℕ) {M : ℕ} (hle : ∀ y ∈ B, y
 private lemma badCount_eval6 {B : Finset ℕ} {d N : ℕ}
     (hsub : B ⊆ Finset.Icc 1 d) (hcard : B.card ≤ 6) (hdN : d ≤ N) :
     badCount B N 0 = eval6 (badVec6 B d) (N - d) := by
-  have hle : ∀ y ∈ B, y ≤ d := fun y hy => (Finset.mem_Icc.mp (hsub hy)).2
+  have hle : ∀ y ∈ B, y ≤ d := fun y hy => (mem_Icc.mp (hsub hy)).2
   have h1 : badVec6 B N = shift6 (N - d) (badVec6 B d) := by
     have hN : N = d + (N - d) := by omega
     conv_lhs => rw [hN]
@@ -560,29 +559,29 @@ private lemma sum_Icc_one (N : ℕ) : (∑ x ∈ Finset.Icc 1 N, x) = (N + 1).ch
   induction N with
   | zero => decide
   | succ N ih =>
-      rw [Finset.sum_Icc_succ_top (by omega : 1 ≤ N + 1), ih]
+      rw [sum_Icc_succ_top (by omega : 1 ≤ N + 1), ih]
       rw [Nat.choose_succ_succ (N + 1) 1, Nat.choose_one_right, Nat.add_comm]
 
 private lemma sum_ge_triangle : ∀ (n : ℕ) (B : Finset ℕ),
     B.card = n → (∀ x ∈ B, 1 ≤ x) → B.card * (B.card + 1) ≤ 2 * ∑ x ∈ B, x
   | 0, B, hcard, _ => by simp [hcard]
   | n + 1, B, hcard, hpos => by
-      have hne : B.Nonempty := Finset.card_pos.mp (by omega)
+      have hne : B.Nonempty := card_pos.mp (by omega)
       let m := B.max' hne
-      have hm_mem : m ∈ B := Finset.max'_mem B hne
+      have hm_mem : m ∈ B := max'_mem B hne
       let B' := B.erase m
       have hB'_card : B'.card = n := by
-        rw [Finset.card_erase_of_mem hm_mem, hcard]
+        rw [card_erase_of_mem hm_mem, hcard]
         omega
       have hB_sub : B ⊆ Finset.Icc 1 m := fun x hx =>
-        Finset.mem_Icc.mpr ⟨hpos x hx, Finset.le_max' B x hx⟩
+        mem_Icc.mpr ⟨hpos x hx, le_max' B x hx⟩
       have hm_ge : n + 1 ≤ m := by
-        have hc := Finset.card_le_card hB_sub
+        have hc := card_le_card hB_sub
         rw [Nat.card_Icc, hcard] at hc
         omega
-      have hih := sum_ge_triangle n B' hB'_card (fun x hx => hpos x (Finset.erase_subset _ _ hx))
+      have hih := sum_ge_triangle n B' hB'_card (fun x hx => hpos x (erase_subset _ _ hx))
       have hsum : ∑ x ∈ B, x = (∑ x ∈ B', x) + m := by
-        rw [← Finset.add_sum_erase B (fun x => x) hm_mem, Nat.add_comm]
+        rw [← add_sum_erase B (fun x => x) hm_mem, Nat.add_comm]
       rw [hB'_card] at hih
       rw [hcard, hsum]
       nlinarith
@@ -590,7 +589,7 @@ private lemma sum_ge_triangle : ∀ (n : ℕ) (B : Finset ℕ),
 private lemma card_le_six_of_sum_le_25 {B : Finset ℕ} {d : ℕ}
     (hsub : B ⊆ Finset.Icc 1 d) (hsum : ∑ x ∈ B, x = d) (hd25 : d ≤ 25) :
     B.card ≤ 6 := by
-  have htri := sum_ge_triangle B.card B rfl (fun x hx => (Finset.mem_Icc.mp (hsub hx)).1)
+  have htri := sum_ge_triangle B.card B rfl (fun x hx => (mem_Icc.mp (hsub hx)).1)
   rw [hsum] at htri
   by_contra hgt
   have hge7 : 7 ≤ B.card := by omega
@@ -604,10 +603,10 @@ private lemma count_eq_goodSet_card {N : ℕ} {A : Finset ℕ} (hA : A ⊆ Finse
   rw [← Set.ncard_coe_finset]
   congr 1
   ext μ
-  simp only [Finset.mem_coe, goodSet, Finset.mem_filter, Finset.mem_powerset, Set.mem_ofPred_eq,
+  simp only [mem_coe, goodSet, mem_filter, mem_powerset, Set.mem_ofPred_eq,
     Nat.add_zero]
-  constructor
-  · rintro ⟨hμ, hcond⟩
+  constructor <;> (
+    rintro ⟨hμ, hcond⟩
     refine ⟨hμ, fun x hx => ?_⟩
     have h1 := hcond x hx
     have htopA : (A.filter (x ≤ ·)).card + ((Finset.Icc 1 N \ A).filter (fun y => x ≤ y ∧ y ≤ N)).card =
@@ -615,58 +614,28 @@ private lemma count_eq_goodSet_card {N : ℕ} {A : Finset ℕ} (hA : A ⊆ Finse
       have hfilt : (Finset.Icc 1 N \ A).filter (fun y => x ≤ y ∧ y ≤ N) =
           (Finset.Icc 1 N).filter (x ≤ ·) \ A.filter (x ≤ ·) := by
         ext y
-        simp only [Finset.mem_filter, Finset.mem_sdiff, Finset.mem_Icc]
+        simp only [mem_filter, mem_sdiff, mem_Icc]
         constructor
         · rintro ⟨⟨⟨h1, h2⟩, hna⟩, hxy, _⟩
           exact ⟨⟨⟨h1, h2⟩, hxy⟩, fun h => hna h.1⟩
         · rintro ⟨⟨⟨h1, h2⟩, hxy⟩, hna⟩
           exact ⟨⟨⟨h1, h2⟩, fun ha => hna ⟨ha, hxy⟩⟩, hxy, h2⟩
       rw [hfilt, Nat.add_comm]
-      exact Finset.card_sdiff_add_card_eq_card (Finset.filter_subset_filter _ hA)
+      exact card_sdiff_add_card_eq_card (filter_subset_filter _ hA)
     have htopμ : (μ.filter (x ≤ ·)).card + ((Finset.Icc 1 N \ μ).filter (x ≤ ·)).card =
         ((Finset.Icc 1 N).filter (x ≤ ·)).card := by
       have hfilt : (Finset.Icc 1 N \ μ).filter (x ≤ ·) =
           (Finset.Icc 1 N).filter (x ≤ ·) \ μ.filter (x ≤ ·) := by
         ext y
-        simp only [Finset.mem_filter, Finset.mem_sdiff]
+        simp only [mem_filter, mem_sdiff]
         constructor
         · rintro ⟨⟨hyI, hnm⟩, hxy⟩
           exact ⟨⟨hyI, hxy⟩, fun h => hnm h.1⟩
         · rintro ⟨⟨hyI, hxy⟩, hnm⟩
           exact ⟨⟨hyI, fun hm => hnm ⟨hm, hxy⟩⟩, hxy⟩
       rw [hfilt, Nat.add_comm]
-      exact Finset.card_sdiff_add_card_eq_card (Finset.filter_subset_filter _ hμ)
-    omega
-  · rintro ⟨hμ, hcond⟩
-    refine ⟨hμ, fun x hx => ?_⟩
-    have h1 := hcond x hx
-    have htopA : (A.filter (x ≤ ·)).card + ((Finset.Icc 1 N \ A).filter (fun y => x ≤ y ∧ y ≤ N)).card =
-        ((Finset.Icc 1 N).filter (x ≤ ·)).card := by
-      have hfilt : (Finset.Icc 1 N \ A).filter (fun y => x ≤ y ∧ y ≤ N) =
-          (Finset.Icc 1 N).filter (x ≤ ·) \ A.filter (x ≤ ·) := by
-        ext y
-        simp only [Finset.mem_filter, Finset.mem_sdiff, Finset.mem_Icc]
-        constructor
-        · rintro ⟨⟨⟨h1, h2⟩, hna⟩, hxy, _⟩
-          exact ⟨⟨⟨h1, h2⟩, hxy⟩, fun h => hna h.1⟩
-        · rintro ⟨⟨⟨h1, h2⟩, hxy⟩, hna⟩
-          exact ⟨⟨⟨h1, h2⟩, fun ha => hna ⟨ha, hxy⟩⟩, hxy, h2⟩
-      rw [hfilt, Nat.add_comm]
-      exact Finset.card_sdiff_add_card_eq_card (Finset.filter_subset_filter _ hA)
-    have htopμ : (μ.filter (x ≤ ·)).card + ((Finset.Icc 1 N \ μ).filter (x ≤ ·)).card =
-        ((Finset.Icc 1 N).filter (x ≤ ·)).card := by
-      have hfilt : (Finset.Icc 1 N \ μ).filter (x ≤ ·) =
-          (Finset.Icc 1 N).filter (x ≤ ·) \ μ.filter (x ≤ ·) := by
-        ext y
-        simp only [Finset.mem_filter, Finset.mem_sdiff]
-        constructor
-        · rintro ⟨⟨hyI, hnm⟩, hxy⟩
-          exact ⟨⟨hyI, hxy⟩, fun h => hnm h.1⟩
-        · rintro ⟨⟨hyI, hxy⟩, hnm⟩
-          exact ⟨⟨hyI, fun hm => hnm ⟨hm, hxy⟩⟩, hxy⟩
-      rw [hfilt, Nat.add_comm]
-      exact Finset.card_sdiff_add_card_eq_card (Finset.filter_subset_filter _ hμ)
-    omega
+      exact card_sdiff_add_card_eq_card (filter_subset_filter _ hμ)
+    omega)
 
 private lemma count_le_of_badCount_ge {N : ℕ} {A1 A2 : Finset ℕ}
     (h1 : A1 ⊆ Finset.Icc 1 N) (h2 : A2 ⊆ Finset.Icc 1 N)
@@ -696,7 +665,7 @@ private lemma badVec6_rev_eq (j k M : ℕ) :
   | succ M ih =>
       simp only [badVec6, badVec6Rev, ih]
       have hiff : M + 1 ∈ (Finset.Icc 1 (j - 1)).erase k ↔ M + 1 < j ∧ M + 1 ≠ k := by
-        simp only [Finset.mem_erase, Finset.mem_Icc]
+        simp only [mem_erase, mem_Icc]
         omega
       by_cases h : M + 1 < j ∧ M + 1 ≠ k
       · rw [if_pos (hiff.mpr h), if_pos h]
@@ -710,11 +679,11 @@ private lemma badVec6_singleton (d : ℕ) (hd : 1 ≤ d) :
     | zero => intro _; rfl
     | succ M ih =>
         intro hlt
-        simp only [badVec6, Finset.mem_singleton]
+        simp only [badVec6, mem_singleton]
         rw [if_neg (by omega), ih (by omega)]
         rfl
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : d ≠ 0)
-  simp only [badVec6, Finset.mem_singleton, ↓reduceIte, hzero m (Nat.lt_succ_self m),
+  simp only [badVec6, mem_singleton, ↓reduceIte, hzero m (Nat.lt_succ_self m),
     stepTrue, zeroVec6, Nat.zero_add, Nat.succ_sub_one]
 
 private def checkLeaf (K : ℕ) (revShift : Vec6) (lexBound : ℕ) (v : Vec6) : Bool :=
@@ -755,11 +724,11 @@ private lemma checkDFS_sound_aux {d K : ℕ} {revShift : Vec6} {lexBound : ℕ}
       subst hxd
       have hempty : B.filter (d + 1 ≤ ·) = ∅ := by
         ext y
-        simp only [Finset.mem_filter, Finset.notMem_empty, iff_false]
+        simp only [mem_filter, notMem_empty, iff_false]
         rintro ⟨hyB, hy⟩
-        have := (Finset.mem_Icc.mp (hsub hyB)).2
+        have := (mem_Icc.mp (hsub hyB)).2
         omega
-      have hrem0 : rem = 0 := by rw [hrem, hempty, Finset.sum_empty]
+      have hrem0 : rem = 0 := by rw [hrem, hempty, sum_empty]
       subst hrem0
       simp only [checkDFS, ↓reduceIte] at hchk
       simpa [hv] using hchk
@@ -770,9 +739,9 @@ private lemma checkDFS_sound_aux {d K : ℕ} {revShift : Vec6} {lexBound : ℕ}
         have hall_le : ∀ y ∈ B, y ≤ x - 1 := by
           intro y hyB
           by_contra hgt
-          have hy_mem : y ∈ B.filter (x ≤ ·) := Finset.mem_filter.mpr ⟨hyB, by omega⟩
-          have hy_pos : 1 ≤ y := (Finset.mem_Icc.mp (hsub hyB)).1
-          have hle := Finset.single_le_sum (f := fun z : ℕ => z) (fun _ _ => Nat.zero_le _) hy_mem
+          have hy_mem : y ∈ B.filter (x ≤ ·) := mem_filter.mpr ⟨hyB, by omega⟩
+          have hy_pos : 1 ≤ y := (mem_Icc.mp (hsub hyB)).1
+          have hle := single_le_sum (f := fun z : ℕ => z) (fun _ _ => Nat.zero_le _) hy_mem
           omega
         have hstep : badVec6 B d = shift6 (fuel + 1) v := by
           have hd_eq : d = (x - 1) + (fuel + 1) := by omega
@@ -783,12 +752,12 @@ private lemma checkDFS_sound_aux {d K : ℕ} {revShift : Vec6} {lexBound : ℕ}
         have hrem_ge : x ≤ rem := by
           have hne : (B.filter (x ≤ ·)).Nonempty := by
             by_contra hemp
-            rw [Finset.not_nonempty_iff_eq_empty] at hemp
-            rw [hemp, Finset.sum_empty] at hrem
+            rw [not_nonempty_iff_eq_empty] at hemp
+            rw [hemp, sum_empty] at hrem
             exact hrem0 hrem
           rcases hne with ⟨y0, hy0⟩
-          have hle := Finset.single_le_sum (f := fun z : ℕ => z) (fun _ _ => Nat.zero_le _) hy0
-          have hx0 : x ≤ y0 := (Finset.mem_filter.mp hy0).2
+          have hle := single_le_sum (f := fun z : ℕ => z) (fun _ _ => Nat.zero_le _) hy0
+          have hx0 : x ≤ y0 := (mem_filter.mp hy0).2
           omega
         rw [if_neg (by omega : ¬ rem < x)] at hchk
         simp only [Bool.and_eq_true] at hchk
@@ -801,7 +770,7 @@ private lemma checkDFS_sound_aux {d K : ℕ} {revShift : Vec6} {lexBound : ℕ}
         by_cases hxB : x ∈ B
         · have hfilt : B.filter (x ≤ ·) = insert x (B.filter (x + 1 ≤ ·)) := by
             ext y
-            simp only [Finset.mem_filter, Finset.mem_insert]
+            simp only [mem_filter, mem_insert]
             constructor
             · rintro ⟨hyB, hxy⟩
               by_cases h : y = x
@@ -812,7 +781,7 @@ private lemma checkDFS_sound_aux {d K : ℕ} {revShift : Vec6} {lexBound : ℕ}
               · exact ⟨hyB, by omega⟩
           have hnot : x ∉ B.filter (x + 1 ≤ ·) := by simp
           have hrem_next : rem - x = ∑ y ∈ B.filter (x + 1 ≤ ·), y := by
-            rw [hrem, hfilt, Finset.sum_insert hnot]
+            rw [hrem, hfilt, sum_insert hnot]
             omega
           have hv_next : stepTrue p2 v = badVec6 B x := by
             have hx_eq : x = (x - 1) + 1 := by omega
@@ -822,7 +791,7 @@ private lemma checkDFS_sound_aux {d K : ℕ} {revShift : Vec6} {lexBound : ℕ}
             hfx_next (by omega) hrem_next hp2_next (by simpa using hv_next) hchk.2
         · have hfilt : B.filter (x + 1 ≤ ·) = B.filter (x ≤ ·) := by
             ext y
-            simp only [Finset.mem_filter]
+            simp only [mem_filter]
             constructor
             · rintro ⟨hyB, hxy⟩; exact ⟨hyB, by omega⟩
             · rintro ⟨hyB, hxy⟩
@@ -845,9 +814,9 @@ private lemma checkD_sound {d j k K : ℕ} (hchk : checkD d j k K = true)
     (K = 0 ∨ eval6 (badVec6 B d) (K - 1) ≤ 2 ^ (d - 1)) ∧
     LeVec6 (shift6 K (badVec6 B d)) (shift6 K (badVec6Rev j k d)) := by
   have hfilt : B.filter (1 ≤ ·) = B := by
-    apply Finset.filter_true_of_mem
+    apply filter_true_of_mem
     intro y hy
-    exact (Finset.mem_Icc.mp (hsub hy)).1
+    exact (mem_Icc.mp (hsub hy)).1
   have hleaf := checkDFS_sound_aux hsub d 1 d 1 zeroVec6 (by omega) le_rfl
     (by rw [hfilt, hsum]) rfl rfl hchk
   exact checkLeaf_sound hleaf
@@ -913,10 +882,10 @@ private lemma sdiff_rev_eq {N j k : ℕ} (hj : j ≤ N) (hkj : k < j) :
   ext x
   by_cases hk0 : k = 0
   · subst hk0
-    simp only [↓reduceIte, Finset.union_empty, Finset.mem_sdiff, Finset.mem_Icc, Finset.mem_erase]
+    simp only [↓reduceIte, union_empty, mem_sdiff, mem_Icc, mem_erase]
     omega
-  · simp only [hk0, ↓reduceIte, Finset.mem_sdiff, Finset.mem_union, Finset.mem_Icc,
-      Finset.mem_singleton, Finset.mem_erase, not_or]
+  · simp only [hk0, ↓reduceIte, mem_sdiff, mem_union, mem_Icc,
+      mem_singleton, mem_erase, not_or]
     omega
 
 private lemma rev_subset_Icc {N j k : ℕ} (hj0 : 0 < j) (hjN : j ≤ N) (hkj : k < j) :
@@ -924,9 +893,9 @@ private lemma rev_subset_Icc {N j k : ℕ} (hj0 : 0 < j) (hjN : j ≤ N) (hkj : 
   intro x hx
   by_cases hk0 : k = 0
   · subst hk0
-    simp only [↓reduceIte, Finset.union_empty, Finset.mem_Icc] at hx ⊢
+    simp only [↓reduceIte, union_empty, mem_Icc] at hx ⊢
     omega
-  · simp only [hk0, ↓reduceIte, Finset.mem_union, Finset.mem_Icc, Finset.mem_singleton] at hx ⊢
+  · simp only [hk0, ↓reduceIte, mem_union, mem_Icc, mem_singleton] at hx ⊢
     rcases hx with ⟨h1, h2⟩ | rfl <;> omega
 
 private lemma sum_rev_complement {d j k : ℕ} (hj0 : 0 < j) (hkj : k < j)
@@ -939,9 +908,9 @@ private lemma sum_rev_complement {d j k : ℕ} (hj0 : 0 < j) (hkj : k < j)
   by_cases hk0 : k = 0
   · subst hk0
     have hnm : (0 : ℕ) ∉ Finset.Icc 1 (j - 1) := by simp
-    rw [Finset.erase_eq_of_notMem hnm, hsum_full, hch, Nat.add_zero]
-  · have hmem : k ∈ Finset.Icc 1 (j - 1) := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
-    have hadd := Finset.add_sum_erase (Finset.Icc 1 (j - 1)) (fun x => x) hmem
+    rw [erase_eq_of_notMem hnm, hsum_full, hch, Nat.add_zero]
+  · have hmem : k ∈ Finset.Icc 1 (j - 1) := mem_Icc.mpr ⟨by omega, by omega⟩
+    have hadd := add_sum_erase (Finset.Icc 1 (j - 1)) (fun x => x) hmem
     rw [hsum_full] at hadd
     omega
 
@@ -956,34 +925,34 @@ private lemma main_proof : OMA.R_arxiv_1911_11038_R1.H1 := by
       (∑ x ∈ Finset.Icc 1 N \ μ, x) = d ∧
       (Finset.Icc 1 N \ μ).card ≤ 6 := by
     intro μ hμ_sub hμ_sum
-    have hs := Finset.sum_sdiff (f := fun x : ℕ => x) hμ_sub
+    have hs := sum_sdiff (f := fun x : ℕ => x) hμ_sub
     rw [sum_Icc_one, hμ_sum] at hs
     have hB_sum : (∑ x ∈ Finset.Icc 1 N \ μ, x) = d := by dsimp [d]; omega
     have hB_sub : Finset.Icc 1 N \ μ ⊆ Finset.Icc 1 d := by
       intro x hx
-      have hx1 : 1 ≤ x := (Finset.mem_Icc.mp (Finset.mem_sdiff.mp hx).1).1
+      have hx1 : 1 ≤ x := (mem_Icc.mp (mem_sdiff.mp hx).1).1
       have hxd : x ≤ d := by
         rw [← hB_sum]
-        exact Finset.single_le_sum (f := fun z : ℕ => z) (fun _ _ => Nat.zero_le _) hx
-      exact Finset.mem_Icc.mpr ⟨hx1, hxd⟩
+        exact single_le_sum (f := fun z : ℕ => z) (fun _ _ => Nat.zero_le _) hx
+      exact mem_Icc.mpr ⟨hx1, hxd⟩
     exact ⟨hB_sub, hB_sum, card_le_six_of_sum_le_25 hB_sub hB_sum hd25⟩
   by_cases hd2_eq : d = 2
   · -- Case `d = 2`: `B = {2}` is unique
     let A := (Finset.Icc 1 N).erase 2
-    have h2mem : 2 ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨by omega, by omega⟩
+    have h2mem : 2 ∈ Finset.Icc 1 N := mem_Icc.mpr ⟨by omega, by omega⟩
     have hAsum : (∑ x ∈ A, x) = v := by
-      have hadd := Finset.add_sum_erase (Finset.Icc 1 N) (fun x => x) h2mem
+      have hadd := add_sum_erase (Finset.Icc 1 N) (fun x => x) h2mem
       rw [sum_Icc_one] at hadd
       dsimp [A, d] at hadd hd2_eq ⊢
       omega
-    refine ⟨A, ⟨Finset.erase_subset _ _, hAsum⟩, Or.inl ⟨2, by omega, rfl⟩, ?_⟩
+    refine ⟨A, ⟨erase_subset _ _, hAsum⟩, Or.inl ⟨2, by omega, rfl⟩, ?_⟩
     intro μ ⟨hμ_sub, hμ_sum⟩
     rcases hB_props μ hμ_sub hμ_sum with ⟨hB_sub, hB_sum, _⟩
     have hBeq : Finset.Icc 1 N \ μ = {2} := by
       have hB2 : Finset.Icc 1 N \ μ ⊆ {1, 2} := by
         intro x hx
-        have := Finset.mem_Icc.mp (hB_sub hx)
-        simp only [Finset.mem_insert, Finset.mem_singleton]
+        have := mem_Icc.mp (hB_sub hx)
+        simp only [mem_insert, mem_singleton]
         omega
       have h1nm : 1 ∉ Finset.Icc 1 N \ μ := by
         intro h1
@@ -993,7 +962,7 @@ private lemma main_proof : OMA.R_arxiv_1911_11038_R1.H1 := by
             constructor
             · exact fun hx => hB2 hx
             · intro hx
-              simp only [Finset.mem_insert, Finset.mem_singleton] at hx
+              simp only [mem_insert, mem_singleton] at hx
               rcases hx with rfl | rfl <;> assumption
           rw [heq] at hB_sum
           simp at hB_sum
@@ -1003,11 +972,11 @@ private lemma main_proof : OMA.R_arxiv_1911_11038_R1.H1 := by
             constructor
             · intro hx
               have hx12 := hB2 hx
-              simp only [Finset.mem_insert, Finset.mem_singleton] at hx12 ⊢
+              simp only [mem_insert, mem_singleton] at hx12 ⊢
               rcases hx12 with rfl | rfl
               · rfl
               · exact False.elim (h2 hx)
-            · intro hx; rw [Finset.mem_singleton.mp hx]; exact h1
+            · intro hx; rw [mem_singleton.mp hx]; exact h1
           rw [heq] at hB_sum
           simp at hB_sum
           omega
@@ -1015,10 +984,10 @@ private lemma main_proof : OMA.R_arxiv_1911_11038_R1.H1 := by
         by_contra h2
         have hemp : Finset.Icc 1 N \ μ = ∅ := by
           ext x
-          simp only [Finset.notMem_empty, iff_false]
+          simp only [notMem_empty, iff_false]
           intro hx
           have hx12 := hB2 hx
-          simp only [Finset.mem_insert, Finset.mem_singleton] at hx12
+          simp only [mem_insert, mem_singleton] at hx12
           rcases hx12 with rfl | rfl
           · exact h1nm hx
           · exact h2 hx
@@ -1026,29 +995,29 @@ private lemma main_proof : OMA.R_arxiv_1911_11038_R1.H1 := by
         simp at hB_sum
         omega
       ext x
-      simp only [Finset.mem_singleton]
+      simp only [mem_singleton]
       constructor
       · intro hx
         have hx12 := hB2 hx
-        simp only [Finset.mem_insert, Finset.mem_singleton] at hx12
+        simp only [mem_insert, mem_singleton] at hx12
         rcases hx12 with rfl | rfl
         · exact False.elim (h1nm hx)
         · rfl
       · rintro rfl; exact h2m
     have hμeq : μ = A := by
       ext x
-      simp only [A, Finset.mem_erase]
+      simp only [A, mem_erase]
       constructor
       · intro hx
         refine ⟨?_, hμ_sub hx⟩
         intro hx2
         subst hx2
-        have h2in : 2 ∈ Finset.Icc 1 N \ μ := by rw [hBeq]; exact Finset.mem_singleton_self 2
-        exact (Finset.mem_sdiff.mp h2in).2 hx
+        have h2in : 2 ∈ Finset.Icc 1 N \ μ := by rw [hBeq]; exact mem_singleton_self 2
+        exact (mem_sdiff.mp h2in).2 hx
       · rintro ⟨hne, hxI⟩
         by_contra hnm
-        have hxin : x ∈ Finset.Icc 1 N \ μ := Finset.mem_sdiff.mpr ⟨hxI, hnm⟩
-        rw [hBeq, Finset.mem_singleton] at hxin
+        have hxin : x ∈ Finset.Icc 1 N \ μ := mem_sdiff.mpr ⟨hxI, hnm⟩
+        rw [hBeq, mem_singleton] at hxin
         exact hne hxin
     rw [hμeq]
   · -- Case `3 ≤ d ≤ 25`
@@ -1057,15 +1026,15 @@ private lemma main_proof : OMA.R_arxiv_1911_11038_R1.H1 := by
     by_cases htK : N - d < K
     · -- Choose lex witness `A_lex = (Icc 1 N).erase d`
       let A_lex := (Finset.Icc 1 N).erase d
-      have hdmem : d ∈ Finset.Icc 1 N := Finset.mem_Icc.mpr ⟨by omega, hdN⟩
+      have hdmem : d ∈ Finset.Icc 1 N := mem_Icc.mpr ⟨by omega, hdN⟩
       have hAsum : (∑ x ∈ A_lex, x) = v := by
-        have hadd := Finset.add_sum_erase (Finset.Icc 1 N) (fun x => x) hdmem
+        have hadd := add_sum_erase (Finset.Icc 1 N) (fun x => x) hdmem
         rw [sum_Icc_one] at hadd
         dsimp [A_lex, d] at hadd ⊢
         omega
       have hBlex : Finset.Icc 1 N \ A_lex = {d} := by
         ext x
-        simp only [A_lex, Finset.mem_sdiff, Finset.mem_erase, Finset.mem_singleton]
+        simp only [A_lex, mem_sdiff, mem_erase, mem_singleton]
         constructor
         · rintro ⟨hxI, h⟩
           by_contra hne
@@ -1073,13 +1042,13 @@ private lemma main_proof : OMA.R_arxiv_1911_11038_R1.H1 := by
         · rintro rfl
           exact ⟨hdmem, fun h => h.1 rfl⟩
       have hbad_lex : badCount (Finset.Icc 1 N \ A_lex) N 0 = 2 ^ (d - 1) := by
-        rw [hBlex, badCount_eval6 (d := d) (by intro x hx; rw [Finset.mem_singleton.mp hx]; exact Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩)
+        rw [hBlex, badCount_eval6 (d := d) (by intro x hx; rw [mem_singleton.mp hx]; exact mem_Icc.mpr ⟨by omega, le_rfl⟩)
           (by simp) hdN, badVec6_singleton d (by omega)]
         simp [eval6, shift6]
-      refine ⟨A_lex, ⟨Finset.erase_subset _ _, hAsum⟩, Or.inl ⟨d, hdN, rfl⟩, ?_⟩
+      refine ⟨A_lex, ⟨erase_subset _ _, hAsum⟩, Or.inl ⟨d, hdN, rfl⟩, ?_⟩
       intro μ ⟨hμ_sub, hμ_sum⟩
       rcases hB_props μ hμ_sub hμ_sum with ⟨hB_sub, hB_sum, hB_card⟩
-      apply count_le_of_badCount_ge (Finset.erase_subset _ _) hμ_sub
+      apply count_le_of_badCount_ge (erase_subset _ _) hμ_sub
       rw [hbad_lex, badCount_eval6 hB_sub hB_card hdN]
       have hcert := (checkD_sound hchk hB_sub hB_sum).1
       have hKne : K ≠ 0 := by omega
@@ -1095,15 +1064,15 @@ private lemma main_proof : OMA.R_arxiv_1911_11038_R1.H1 := by
         rw [hB_rev]
         exact sum_rev_complement hj0 hkj hch
       have hAsum : (∑ x ∈ A_rev, x) = v := by
-        have hs := Finset.sum_sdiff (f := fun x : ℕ => x) hA_sub
+        have hs := sum_sdiff (f := fun x : ℕ => x) hA_sub
         rw [sum_Icc_one, hB_rev_sum] at hs
         dsimp [d] at hs ⊢
         omega
       have hB_rev_sub : Finset.Icc 1 N \ A_rev ⊆ Finset.Icc 1 d := by
         rw [hB_rev]
         intro x hx
-        have hxI := Finset.mem_Icc.mp (Finset.erase_subset _ _ hx)
-        exact Finset.mem_Icc.mpr ⟨hxI.1, by omega⟩
+        have hxI := mem_Icc.mp (erase_subset _ _ hx)
+        exact mem_Icc.mpr ⟨hxI.1, by omega⟩
       have hB_rev_card : (Finset.Icc 1 N \ A_rev).card ≤ 6 :=
         card_le_six_of_sum_le_25 hB_rev_sub hB_rev_sum hd25
       refine ⟨A_rev, ⟨hA_sub, hAsum⟩, Or.inr ⟨j, k, hj0, le_trans hjd hdN, hkj, rfl⟩, ?_⟩

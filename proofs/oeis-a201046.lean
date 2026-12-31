@@ -276,152 +276,68 @@ lemma level_step (L : ℕ) (g g' S : ℚ → ℚ)
 
 end DiffCount
 
-/-- Continuations of length 0 from an entry of absolute value X. -/
-def g0 (_N _X : ℚ) : ℚ := 1
+/-- Backward differences recover the counts from their prefix sums. -/
+def deltaP (S : ℚ → ℚ) (x : ℚ) := S x - S (x - 1)
 
-/-- The sum of g0 N u over u = 0..M. -/
+lemma prefix_sum {S : ℚ → ℚ} (h : S (-1) = 0) (m : ℕ) :
+    ∑ u ∈ Finset.range (m+1), deltaP S u = S m := by
+  induction m with
+  | zero => simp [deltaP,h]
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih]
+    simp [deltaP]
+
+def prefix_count (n L : ℕ) (S : ℚ → ℚ) : Prop :=
+  S (-1) = 0 ∧ ∀ w : ℤ, |w| ≤ n →
+    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) L w : ℚ) = deltaP S (|w| : ℤ)
+
+lemma stepP {n L : ℕ} {S : ℚ → ℚ} (h : prefix_count n L S)
+    (T : ℚ → ℚ) (ht : T (-1) = 0)
+    (hd : ∀ x, deltaP T x = S n + S (n - x) - deltaP S 0) :
+    prefix_count n (L+1) T :=
+  ⟨ht, level_step n L _ _ S h.2 (prefix_sum h.1) hd⟩
+
+/- The factor M + 1 enforces the boundary value of every prefix polynomial. -/
 def S0 (_N M : ℚ) : ℚ := M + 1
 
-lemma sum0 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g0 n (u : ℚ) = S0 n m := by
-  induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g0, S0]
-  | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g0, S0]; push_cast; ring
+def S1 (N M : ℚ) : ℚ :=
+  (M + 1) * (4*N + 2
+    + M*(-1)) / 2
 
-lemma hg0 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 0 w : ℚ) = g0 n ((|w| : ℤ) : ℚ) :=
-  fun w _ => by simp [chainCnt, g0]
+def S2 (N M : ℚ) : ℚ :=
+  (M + 1) * (18*N^2 + 18*N + 6
+    + M*(-3*N - 2)
+    + M^2*(-1)) / 6
 
-/-- Continuations of length 1 from an entry of absolute value X. -/
-def g1 (N X : ℚ) : ℚ := 2 * N - X + 1
+def S3 (N M : ℚ) : ℚ :=
+  (M + 1) * (112*N^3 + 168*N^2 + 104*N + 24
+    + M*(-18*N^2 - 22*N - 10)
+    + M^2*(-8*N - 3)
+    + M^3*(1)) / 24
 
-/-- The sum of g1 N u over u = 0..M. -/
-def S1 (N M : ℚ) : ℚ := 2 * N * M - 1 / 2 * M ^ 2 + 2 * N + 1 / 2 * M + 1
+def S4 (N M : ℚ) : ℚ :=
+  (M + 1) * (870*N^4 + 1740*N^3 + 1530*N^2 + 660*N + 120
+    + M*(-140*N^3 - 240*N^2 - 170*N - 46)
+    + M^2*(-60*N^2 - 55*N - 19)
+    + M^3*(5*N + 4)
+    + M^4*(1)) / 120
 
-lemma sum1 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g1 n (u : ℚ) = S1 n m := by
-  induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g1, S1]; ring
-  | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g1, S1]; push_cast; ring
+def S5 (N M : ℚ) : ℚ :=
+  (M + 1) * (8112*N^5 + 20280*N^4 + 23040*N^3 + 14280*N^2 + 4848*N + 720
+    + M*(-1305*N^4 - 2890*N^3 - 2805*N^2 - 1352*N - 288)
+    + M^2*(-560*N^3 - 795*N^2 - 493*N - 106)
+    + M^3*(45*N^2 + 63*N + 31)
+    + M^4*(12*N + 4)
+    + M^5*(-1)) / 720
 
-lemma hg1 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 1 w : ℚ) = g1 n ((|w| : ℤ) : ℚ) :=
-  level_step n 0 (g0 n) (g1 n) (S0 n) (hg0 n) (sum0 n)
-    (fun x => by simp only [g0, g1, S0]; ring)
-
-/-- Continuations of length 2 from an entry of absolute value X. -/
-def g2 (N X : ℚ) : ℚ := 3 * N ^ 2 - N * X - 1 / 2 * X ^ 2 + 3 * N - 1 / 2 * X + 1
-
-/-- The sum of g2 N u over u = 0..M. -/
-def S2 (N M : ℚ) : ℚ := 3 * N ^ 2 * M - 1 / 2 * N * M ^ 2 - 1 / 6 * M ^ 3 + 3 * N ^ 2
-    + 5 / 2 * N * M - 1 / 2 * M ^ 2 + 3 * N + 2 / 3 * M + 1
-
-lemma sum2 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g2 n (u : ℚ) = S2 n m := by
-  induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g2, S2]; ring
-  | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g2, S2]; push_cast; ring
-
-lemma hg2 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 2 w : ℚ) = g2 n ((|w| : ℤ) : ℚ) :=
-  level_step n 1 (g1 n) (g2 n) (S1 n) (hg1 n) (sum1 n)
-    (fun x => by simp only [g1, g2, S1]; ring)
-
-/-- Continuations of length 3 from an entry of absolute value X. -/
-def g3 (N X : ℚ) : ℚ := 14 / 3 * N ^ 3 - 3 / 2 * N ^ 2 * X - N * X ^ 2 + 1 / 6 * X ^ 3 + 7 * N ^ 2
-    - 3 / 2 * N * X - 1 / 2 * X ^ 2 + 13 / 3 * N - 2 / 3 * X + 1
-
-/-- The sum of g3 N u over u = 0..M. -/
-def S3 (N M : ℚ) : ℚ := 14 / 3 * N ^ 3 * M - 3 / 4 * N ^ 2 * M ^ 2 - 1 / 3 * N * M ^ 3
-    + 1 / 24 * M ^ 4 + 14 / 3 * N ^ 3 + 25 / 4 * N ^ 2 * M - 5 / 4 * N * M ^ 2 - 1 / 12 * M ^ 3
-    + 7 * N ^ 2 + 41 / 12 * N * M - 13 / 24 * M ^ 2 + 13 / 3 * N + 7 / 12 * M + 1
-
-lemma sum3 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g3 n (u : ℚ) = S3 n m := by
-  induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g3, S3]; ring
-  | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g3, S3]; push_cast; ring
-
-lemma hg3 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 3 w : ℚ) = g3 n ((|w| : ℤ) : ℚ) :=
-  level_step n 2 (g2 n) (g3 n) (S2 n) (hg2 n) (sum2 n)
-    (fun x => by simp only [g2, g3, S2]; ring)
-
-/-- Continuations of length 4 from an entry of absolute value X. -/
-def g4 (N X : ℚ) : ℚ := 29 / 4 * N ^ 4 - 7 / 3 * N ^ 3 * X - 3 / 2 * N ^ 2 * X ^ 2
-    + 1 / 6 * N * X ^ 3 + 1 / 24 * X ^ 4 + 29 / 2 * N ^ 3 - 7 / 2 * N ^ 2 * X - 3 / 2 * N * X ^ 2
-    + 1 / 12 * X ^ 3 + 51 / 4 * N ^ 2 - 7 / 3 * N * X - 13 / 24 * X ^ 2 + 11 / 2 * N - 7 / 12 * X
-    + 1
-
-/-- The sum of g4 N u over u = 0..M. -/
-def S4 (N M : ℚ) : ℚ := 29 / 4 * N ^ 4 * M - 7 / 6 * N ^ 3 * M ^ 2 - 1 / 2 * N ^ 2 * M ^ 3
-    + 1 / 24 * N * M ^ 4 + 1 / 120 * M ^ 5 + 29 / 4 * N ^ 4 + 40 / 3 * N ^ 3 * M
-    - 5 / 2 * N ^ 2 * M ^ 2 - 5 / 12 * N * M ^ 3 + 1 / 24 * M ^ 4 + 29 / 2 * N ^ 3
-    + 43 / 4 * N ^ 2 * M - 15 / 8 * N * M ^ 2 - 1 / 8 * M ^ 3 + 51 / 4 * N ^ 2 + 49 / 12 * N * M
-    - 13 / 24 * M ^ 2 + 11 / 2 * N + 37 / 60 * M + 1
-
-lemma sum4 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g4 n (u : ℚ) = S4 n m := by
-  induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g4, S4]; ring
-  | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g4, S4]; push_cast; ring
-
-lemma hg4 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 4 w : ℚ) = g4 n ((|w| : ℤ) : ℚ) :=
-  level_step n 3 (g3 n) (g4 n) (S3 n) (hg3 n) (sum3 n)
-    (fun x => by simp only [g3, g4, S3]; ring)
-
-/-- Continuations of length 5 from an entry of absolute value X. -/
-def g5 (N X : ℚ) : ℚ := 169 / 15 * N ^ 5 - 29 / 8 * N ^ 4 * X - 7 / 3 * N ^ 3 * X ^ 2
-    + 1 / 4 * N ^ 2 * X ^ 3 + 1 / 12 * N * X ^ 4 - 1 / 120 * X ^ 5 + 169 / 6 * N ^ 4
-    - 29 / 4 * N ^ 3 * X - 7 / 2 * N ^ 2 * X ^ 2 + 1 / 4 * N * X ^ 3 + 1 / 24 * X ^ 4 + 32 * N ^ 3
-    - 53 / 8 * N ^ 2 * X - 9 / 4 * N * X ^ 2 + 1 / 8 * X ^ 3 + 119 / 6 * N ^ 2 - 3 * N * X
-    - 13 / 24 * X ^ 2 + 101 / 15 * N - 37 / 60 * X + 1
-
-/-- The sum of g5 N u over u = 0..M. -/
-def S5 (N M : ℚ) : ℚ := 169 / 15 * N ^ 5 * M - 29 / 16 * N ^ 4 * M ^ 2 - 7 / 9 * N ^ 3 * M ^ 3
-    + 1 / 16 * N ^ 2 * M ^ 4 + 1 / 60 * N * M ^ 5 - 1 / 720 * M ^ 6 + 169 / 15 * N ^ 5
-    + 1265 / 48 * N ^ 4 * M - 115 / 24 * N ^ 3 * M ^ 2 - 25 / 24 * N ^ 2 * M ^ 3
-    + 5 / 48 * N * M ^ 4 + 1 / 240 * M ^ 5 + 169 / 6 * N ^ 4 + 2015 / 72 * N ^ 3 * M
-    - 5 * N ^ 2 * M ^ 2 - 43 / 72 * N * M ^ 3 + 7 / 144 * M ^ 4 + 32 * N ^ 3
-    + 255 / 16 * N ^ 2 * M - 41 / 16 * N * M ^ 2 - 5 / 48 * M ^ 3 + 119 / 6 * N ^ 2
-    + 437 / 90 * N * M - 197 / 360 * M ^ 2 + 101 / 15 * N + 3 / 5 * M + 1
-
-lemma sum5 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g5 n (u : ℚ) = S5 n m := by
-  induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g5, S5]; ring
-  | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g5, S5]; push_cast; ring
-
-lemma hg5 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 5 w : ℚ) = g5 n ((|w| : ℤ) : ℚ) :=
-  level_step n 4 (g4 n) (g5 n) (S4 n) (hg4 n) (sum4 n)
-    (fun x => by simp only [g4, g5, S4]; ring)
-
-/-- Continuations of length 6 from an entry of absolute value X. -/
-def g6 (N X : ℚ) : ℚ := 2101 / 120 * N ^ 6 - 169 / 30 * N ^ 5 * X - 29 / 8 * N ^ 4 * X ^ 2
-    + 7 / 18 * N ^ 3 * X ^ 3 + 1 / 8 * N ^ 2 * X ^ 4 - 1 / 120 * N * X ^ 5 - 1 / 720 * X ^ 6
-    + 2101 / 40 * N ^ 5 - 169 / 12 * N ^ 4 * X - 29 / 4 * N ^ 3 * X ^ 2 + 7 / 12 * N ^ 2 * X ^ 3
-    + 1 / 8 * N * X ^ 4 - 1 / 240 * X ^ 5 + 1753 / 24 * N ^ 4 - 295 / 18 * N ^ 3 * X
-    - 13 / 2 * N ^ 2 * X ^ 2 + 29 / 72 * N * X ^ 3 + 7 / 144 * X ^ 4 + 1405 / 24 * N ^ 3
-    - 21 / 2 * N ^ 2 * X - 23 / 8 * N * X ^ 2 + 5 / 48 * X ^ 3 + 569 / 20 * N ^ 2
-    - 677 / 180 * N * X - 197 / 360 * X ^ 2 + 119 / 15 * N - 3 / 5 * X + 1
-
-/-- The sum of g6 N u over u = 0..M. -/
-def S6 (N M : ℚ) : ℚ := 2101 / 120 * N ^ 6 * M - 169 / 60 * N ^ 5 * M ^ 2
-    - 29 / 24 * N ^ 4 * M ^ 3 + 7 / 72 * N ^ 3 * M ^ 4 + 1 / 40 * N ^ 2 * M ^ 5
-    - 1 / 720 * N * M ^ 6 - 1 / 5040 * M ^ 7 + 2101 / 120 * N ^ 6 + 1193 / 24 * N ^ 5 * M
-    - 425 / 48 * N ^ 4 * M ^ 2 - 20 / 9 * N ^ 3 * M ^ 3 + 5 / 24 * N ^ 2 * M ^ 4
-    + 1 / 48 * N * M ^ 5 - 1 / 720 * M ^ 6 + 2101 / 40 * N ^ 5 + 3139 / 48 * N ^ 4 * M
-    - 211 / 18 * N ^ 3 * M ^ 2 - 11 / 6 * N ^ 2 * M ^ 3 + 23 / 144 * N * M ^ 4 + 1 / 144 * M ^ 5
-    + 1753 / 24 * N ^ 4 + 1769 / 36 * N ^ 3 * M - 401 / 48 * N ^ 2 * M ^ 2 - 103 / 144 * N * M ^ 3
-    + 7 / 144 * M ^ 4 + 1405 / 24 * N ^ 3 + 1769 / 80 * N ^ 2 * M - 193 / 60 * N * M ^ 2
-    - 41 / 360 * M ^ 3 + 569 / 20 * N ^ 2 + 401 / 72 * N * M - 197 / 360 * M ^ 2 + 119 / 15 * N
-    + 17 / 28 * M + 1
-
-lemma sum6 (n m : ℕ) : ∑ u ∈ Finset.range (m + 1), g6 n (u : ℚ) = S6 n m := by
-  induction m with
-  | zero => simp only [zero_add, Finset.sum_range_one, Nat.cast_zero, g6, S6]; ring
-  | succ m ih => rw [Finset.sum_range_succ, ih]; simp only [g6, S6]; push_cast; ring
-
-lemma hg6 (n : ℕ) : ∀ w : ℤ, |w| ≤ n →
-    (chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 6 w : ℚ) = g6 n ((|w| : ℤ) : ℚ) :=
-  level_step n 5 (g5 n) (g6 n) (S5 n) (hg5 n) (sum5 n)
-    (fun x => by simp only [g5, g6, S5]; ring)
+def S6 (N M : ℚ) : ℚ :=
+  (M + 1) * (88242*N^6 + 264726*N^5 + 368130*N^4 + 295050*N^3 + 143388*N^2 + 39984*N + 5040
+    + M*(-14196*N^5 - 38535*N^4 - 47390*N^3 - 31941*N^2 - 11914*N - 1980)
+    + M^2*(-6090*N^4 - 11690*N^3 - 10164*N^2 - 4298*N - 778)
+    + M^3*(490*N^3 + 924*N^2 + 693*N + 204)
+    + M^4*(126*N^2 + 112*N + 41)
+    + M^5*(-7*N - 6)
+    + M^6*(-1)) / 5040
 
 theorem a_eq (n : ℕ) :
     a n = ∑ v ∈ Finset.Icc (-(n : ℤ)) n, chainCnt (Finset.Icc (-(n : ℤ)) n) (Rd n) 6 v :=
@@ -431,45 +347,40 @@ theorem a_eq (n : ℕ) :
 theorem poly (n : ℕ) : (a n : ℚ) = 17141 / 630 * (n : ℚ) ^ 7 + 17141 / 180 * (n : ℚ) ^ 6
     + 28177 / 180 * (n : ℚ) ^ 5 + 2759 / 18 * (n : ℚ) ^ 4 + 17299 / 180 * (n : ℚ) ^ 3
     + 6929 / 180 * (n : ℚ) ^ 2 + 1921 / 210 * (n : ℚ) + 1 := by
+  have h0 : prefix_count n 0 (S0 n) := by
+    refine ⟨by simp [S0], fun w _ => ?_⟩
+    simp only [chainCnt,Nat.cast_one,deltaP,S0]
+    ring
+  have h1 := stepP h0 (S1 n) (by simp [S1])
+    (by intro x; simp only [deltaP, S1, S0]; ring)
+  have h2 := stepP h1 (S2 n) (by simp [S2])
+    (by intro x; simp only [deltaP, S2, S1]; ring)
+  have h3 := stepP h2 (S3 n) (by simp [S3])
+    (by intro x; simp only [deltaP, S3, S2]; ring)
+  have h4 := stepP h3 (S4 n) (by simp [S4])
+    (by intro x; simp only [deltaP, S4, S3]; ring)
+  have h5 := stepP h4 (S5 n) (by simp [S5])
+    (by intro x; simp only [deltaP, S5, S4]; ring)
+  have h6 := stepP h5 (S6 n) (by simp [S6])
+    (by intro x; simp only [deltaP, S6, S5]; ring)
   rw [a_eq]
   push_cast
-  rw [total_split n 6 (fun x : ℤ => g6 n (x : ℚ)) (hg6 n)]
+  rw [total_split n 6 (fun x : ℤ => deltaP (S6 n) x) h6.2]
   simp only [Int.cast_natCast, Int.cast_zero]
-  rw [sum6 n n]
-  simp only [g6, S6]
+  rw [prefix_sum h6.1 n]
+  simp only [deltaP, S6]
   ring
 
-lemma val (n v : ℕ) (h : 17141 / 630 * (n : ℚ) ^ 7 + 17141 / 180 * (n : ℚ) ^ 6
-    + 28177 / 180 * (n : ℚ) ^ 5 + 2759 / 18 * (n : ℚ) ^ 4 + 17299 / 180 * (n : ℚ) ^ 3
-    + 6929 / 180 * (n : ℚ) ^ 2 + 1921 / 210 * (n : ℚ) + 1 = v) : a n = v := by
-  have e := poly n
-  rw [h] at e
-  exact_mod_cast e
+end OMA.S_oeis_a201046
 
-/-- The values a(0..8). -/
-theorem small : a 0 = 1 ∧ a 1 = 577 ∧ a 2 = 17981 ∧ a 3 = 182349 ∧ a 4 = 1042167 ∧ a 5 = 4211559 ∧
-    a 6 = 13497523 ∧ a 7 = 36644243 ∧ a 8 = 87831605 :=
-  ⟨val 0 1 (by norm_num), val 1 577 (by norm_num), val 2 17981 (by norm_num),
-    val 3 182349 (by norm_num), val 4 1042167 (by norm_num), val 5 4211559 (by norm_num),
-    val 6 13497523 (by norm_num), val 7 36644243 (by norm_num), val 8 87831605 (by norm_num)⟩
-
-/-- Barker's recurrence, for n > 8. -/
-theorem recurrence (n : ℕ) (hn : 8 < n) :
+open PowerSeries OMA.S_oeis_a201046 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a201046.main := by
+  have recn (n : ℕ) (hn : 8 < n) :
     (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-  simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9 - 3 = q
-    + 6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega, show q + 9
-    - 6 = q + 3 by omega, show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q + 1 by omega]
-  apply Int.cast_injective (α := ℚ)
-  push_cast
-  rw [poly (q + 9), poly (q + 8), poly (q + 7), poly (q + 6), poly (q + 5), poly (q + 4), poly (q
-    + 3), poly (q + 2), poly (q + 1)]
-  push_cast
-  ring
-
-/-- Barker's g.f., as A(x) (1 - x)^8 = N(x) in Z[[x]]. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
-    X * (577 + 13365 * X + 54657 * X ^ 2 + 54531 * X ^ 3 + 13449 * X ^ 4 + 541 * X ^ 5 + 9 * X ^ 6 - X ^ 7) := by
+    qify
+    simp (disch := omega) only [poly, Nat.cast_sub, Nat.cast_ofNat]
+    ring
+  refine ⟨?_, recn⟩
   set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
   have e1 : A * (1 - X) ^ 8 =
       A - C 8 * (A * X ^ 1) + C 28 * (A * X ^ 2) - C 56 * (A * X ^ 3) + C 70 * (A * X ^ 4)
@@ -483,35 +394,9 @@ theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X
   ext n
   have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
   simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  have v := small
   rcases Nat.lt_or_ge n 9 with hn | hn
-  · interval_cases n <;> simp_all
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 9 := ⟨n - 9, by omega⟩
-    have h := recurrence (q + 9) (by omega)
-    simp only [show q + 9 - 1 = q + 8 by omega, show q + 9 - 2 = q + 7 by omega, show q + 9
-      - 3 = q + 6 by omega, show q + 9 - 4 = q + 5 by omega, show q + 9 - 5 = q + 4 by omega,
-      show q + 9 - 6 = q + 3 by omega, show q + 9 - 7 = q + 2 by omega, show q + 9 - 8 = q
-      + 1 by omega] at h ⊢
-    simp only [show ¬ q + 9 = 0 by omega, show ¬ q + 8 = 0 by omega, show ¬ q + 7 = 0 by omega,
-      show ¬ q + 6 = 0 by omega, show ¬ q + 5 = 0 by omega, show ¬ q + 4 = 0 by omega, show ¬ q
-      + 3 = 0 by omega, show ¬ q + 2 = 0 by omega, show ¬ q + 1 = 0 by omega, show 1 ≤ q
-      + 9 by omega, show 2 ≤ q + 9 by omega, show 3 ≤ q + 9 by omega, show 4 ≤ q + 9 by omega,
-      show 5 ≤ q + 9 by omega, show 6 ≤ q + 9 by omega, show 7 ≤ q + 9 by omega, show 8 ≤ q
-      + 9 by omega, show ¬ q + 9 = 1 by omega, show ¬ q + 9 = 2 by omega, show ¬ q
-      + 9 = 3 by omega, show ¬ q + 9 = 4 by omega, show ¬ q + 9 = 5 by omega, show ¬ q
-      + 9 = 6 by omega, show ¬ q + 9 = 7 by omega, show ¬ q + 9 = 8 by omega, if_true, if_false]
-    rw [h]
+  · interval_cases n <;> simp only [Nat.reduceSub,Nat.reduceLeDiff,Nat.reduceEqDiff,if_true,if_false] <;> qify <;> try simp only [poly]
+    all_goals norm_num
+  · simp (disch := omega) only [if_pos,if_neg]
+    rw [recn n (by omega)]
     ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
-      X * (577 + 13365 * X + 54657 * X ^ 2 + 54531 * X ^ 3 + 13449 * X ^ 4 + 541 * X ^ 5 + 9 * X ^ 6 - X ^ 7) ∧
-    (∀ n : ℕ, 8 < n →
-      (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8)) :=
-  ⟨gf, recurrence⟩
-
-end OMA.S_oeis_a201046
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a201046.main :=
-  OMA.S_oeis_a201046.conjecture

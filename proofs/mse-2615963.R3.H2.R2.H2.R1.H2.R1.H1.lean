@@ -1,5 +1,7 @@
 import OMAReductions.R_mse_2615963_R3_H2_R2_H2_R1_H2_R1
 import Mathlib
+open List (all_eq_true mem_cons mem_toFinset)
+open Nat (ModEq sqrt)
 
 -- Credit: @bigdegenenergy
 
@@ -31,7 +33,7 @@ private theorem residue_eq {value : ℤ} {coef period arg : ℕ}
   have key := Nat.gcd_eq_gcd_ab coef period
   rw [cop.gcd_eq_one, Nat.cast_one] at key
   have hm : Int.ModEq (period : ℤ) (value * coef.gcdA period) arg := by
-    apply Int.modEq_iff_dvd.mpr
+    apply Int.modEq_iff_dvd.2
     refine ⟨w * coef.gcdA period + (arg : ℤ) * coef.gcdB period,?_⟩
     linear_combination (coef.gcdA period) * hw + (arg : ℤ) * key
   unfold Int.ModEq at hm
@@ -43,7 +45,7 @@ private theorem residue_lt (value : ℤ) (coef : ℕ) {period : ℕ} (hp : 0 < p
   unfold residue
   have hn : (period : ℤ) ≠ 0 := by exact_mod_cast hp.ne'
   have hpos := Int.emod_nonneg (value * coef.gcdA period) hn
-  exact (Int.toNat_lt hpos).mpr (Int.emod_lt _ hn)
+  exact (Int.toNat_lt hpos).2 (Int.emod_lt _ hn)
 
 private def progression (b l q : ℕ) (sign : ℤ) : ℕ :=
   let step := l*(l+1)
@@ -62,7 +64,7 @@ private theorem progression_cover {b l r q : ℕ} {sign : ℤ}
   let second := residue sign (b*l/q) q
   have stepPos : 0 < step := by dsimp [step]; positivity
   have hdvd : (step : ℤ) ∣ (b : ℤ)*r-(-1) := by
-    have h := Int.natCast_dvd_natCast.mpr dvdL
+    have h := Int.natCast_dvd_natCast.2 dvdL
     push_cast at h
     simpa [step] using h
   have firstEq : r % step = first := residue_eq stepPos copL hdvd
@@ -72,10 +74,10 @@ private theorem progression_cover {b l r q : ℕ} {sign : ℤ}
     dsimp [k]
     rw [← firstEq, Nat.mod_add_div]
   have newDvd : (q : ℤ) ∣ (step : ℤ)*k-((second : ℤ)-first) := by
-    have hh : Nat.ModEq q second r := by
-      rw [Nat.ModEq, secondEq, Nat.mod_eq_of_lt (residue_lt _ _ qpos)]
-    obtain ⟨w,hw⟩ := Nat.modEq_iff_dvd.mp hh
-    have hs : (r : ℤ) = first + (step : ℤ)*k := by exact_mod_cast split
+    have hh : ModEq q second r := by
+      rw [ModEq, secondEq, Nat.mod_eq_of_lt (residue_lt _ _ qpos)]
+    obtain ⟨w,hw⟩ := Nat.modEq_iff_dvd.1 hh
+    have hs : (r : ℤ) = first + (step : ℤ)*k := mod_cast split
     exact ⟨w, by linear_combination hw - hs⟩
   have nextEq := residue_eq qpos copMod newDvd
   have hK : k = residue ((second : ℤ)-first) step q + q*(k/q) := by
@@ -105,7 +107,7 @@ private def audit (l : ℕ) (s : List ℕ) : Bool :=
   if 3 ≤ s.length ∧ b.Coprime (l*(l+1)) ∧
       s.all (fun p => decide (u.Coprime (p-1) ∨ u.Coprime (p+1))) = true then
     let step := l*(l+1)*q
-    let bound := (Nat.sqrt (u-1)+1)/step + 1
+    let bound := (sqrt (u-1)+1)/step + 1
     ([1,-1] : List ℤ).all fun sign =>
       (List.range bound).all fun t =>
         let r := progression b l q sign + step*t
@@ -123,108 +125,120 @@ private theorem all_cons {α : Type} {f : α → Bool} {a : α} {s : List α}
 
 -- Checked prefix blocks.
 
-private theorem block_5_0 : auditBlock 5 [] = true := by decide +kernel
+theorem ckd1 (ν0 : _) (h : auditBlock ν0 [] = true := by decide +kernel) :
+    auditBlock ν0 [] = true := h
+
+private def block_5_0 := ckd1 5
 
 private theorem blocks_5 : (tailChoices 5).all (auditBlock 5) = true := by
   exact all_cons block_5_0 (all_nil (auditBlock 5))
 
-private theorem block_7_0 : auditBlock 7 [] = true := by decide +kernel
+private def block_7_0 := ckd1 7
 
 private theorem blocks_7 : (tailChoices 7).all (auditBlock 7) = true := by
   exact all_cons block_7_0 (all_nil (auditBlock 7))
 
-private theorem block_11_0 : auditBlock 11 [] = true := by decide +kernel
+private def block_11_0 := ckd1 11
 
 private theorem blocks_11 : (tailChoices 11).all (auditBlock 11) = true := by
   exact all_cons block_11_0 (all_nil (auditBlock 11))
 
-private theorem block_13_0 : auditBlock 13 [] = true := by decide +kernel
+private def block_13_0 := ckd1 13
 
 private theorem blocks_13 : (tailChoices 13).all (auditBlock 13) = true := by
   exact all_cons block_13_0 (all_nil (auditBlock 13))
 
-private theorem block_17_0 : auditBlock 17 [] = true := by decide +kernel
+private def block_17_0 := ckd1 17
 
 private theorem blocks_17 : (tailChoices 17).all (auditBlock 17) = true := by
   exact all_cons block_17_0 (all_nil (auditBlock 17))
 
-private theorem block_19_0 : auditBlock 19 [] = true := by decide +kernel
+private def block_19_0 := ckd1 19
 private theorem block_19_1 : auditBlock 19 [17] = true := by decide +kernel
 
 private theorem blocks_19 : (tailChoices 19).all (auditBlock 19) = true := by
   exact all_cons block_19_0 (all_cons block_19_1 (all_nil (auditBlock 19)))
 
-private theorem block_23_0 : auditBlock 23 [] = true := by decide +kernel
+private def block_23_0 := ckd1 23
 private theorem block_23_1 : auditBlock 23 [17] = true := by decide +kernel
 private theorem block_23_2 : auditBlock 23 [19] = true := by decide +kernel
-private theorem block_23_3 : auditBlock 23 [17,19] = true := by decide +kernel
+theorem ckd3 (ν0 ν1 ν2 : _) (h : auditBlock ν0 [ν1,ν2] = true := by decide +kernel) :
+    auditBlock ν0 [ν1,ν2] = true := h
+
+private def block_23_3 := ckd3 23 17 19
 
 private theorem blocks_23 : (tailChoices 23).all (auditBlock 23) = true := by
   exact all_cons block_23_0 (all_cons block_23_1 (all_cons block_23_2 (all_cons block_23_3 (all_nil (auditBlock 23)))))
 
-private theorem block_29_0 : auditBlock 29 [] = true := by decide +kernel
+private def block_29_0 := ckd1 29
 private theorem block_29_1 : auditBlock 29 [17] = true := by decide +kernel
 private theorem block_29_2 : auditBlock 29 [19] = true := by decide +kernel
-private theorem block_29_3 : auditBlock 29 [17,19] = true := by decide +kernel
+private def block_29_3 := ckd3 29 17 19
 private theorem block_29_4 : auditBlock 29 [23] = true := by decide +kernel
-private theorem block_29_5 : auditBlock 29 [17,23] = true := by decide +kernel
-private theorem block_29_6 : auditBlock 29 [19,23] = true := by decide +kernel
-private theorem block_29_7 : auditBlock 29 [17,19,23] = true := by decide +kernel
+private def block_29_5 := ckd3 29 17 23
+private def block_29_6 := ckd3 29 19 23
+theorem ckd4 (ν0 ν1 ν2 ν3 : _) (h : auditBlock ν0 [ν1,ν2,ν3] = true := by decide +kernel) :
+    auditBlock ν0 [ν1,ν2,ν3] = true := h
+
+private def block_29_7 := ckd4 29 17 19 23
 
 private theorem blocks_29 : (tailChoices 29).all (auditBlock 29) = true := by
   exact all_cons block_29_0 (all_cons block_29_1 (all_cons block_29_2 (all_cons block_29_3 (all_cons block_29_4 (all_cons block_29_5 (all_cons block_29_6 (all_cons block_29_7 (all_nil (auditBlock 29)))))))))
 
-private theorem block_31_0 : auditBlock 31 [] = true := by decide +kernel
+private def block_31_0 := ckd1 31
 private theorem block_31_1 : auditBlock 31 [17] = true := by decide +kernel
 private theorem block_31_2 : auditBlock 31 [19] = true := by decide +kernel
-private theorem block_31_3 : auditBlock 31 [17,19] = true := by decide +kernel
+private def block_31_3 := ckd3 31 17 19
 private theorem block_31_4 : auditBlock 31 [23] = true := by decide +kernel
-private theorem block_31_5 : auditBlock 31 [17,23] = true := by decide +kernel
-private theorem block_31_6 : auditBlock 31 [19,23] = true := by decide +kernel
-private theorem block_31_7 : auditBlock 31 [17,19,23] = true := by decide +kernel
+private def block_31_5 := ckd3 31 17 23
+private def block_31_6 := ckd3 31 19 23
+private def block_31_7 := ckd4 31 17 19 23
 private theorem block_31_8 : auditBlock 31 [29] = true := by decide +kernel
-private theorem block_31_9 : auditBlock 31 [17,29] = true := by decide +kernel
-private theorem block_31_10 : auditBlock 31 [19,29] = true := by decide +kernel
-private theorem block_31_11 : auditBlock 31 [17,19,29] = true := by decide +kernel
-private theorem block_31_12 : auditBlock 31 [23,29] = true := by decide +kernel
-private theorem block_31_13 : auditBlock 31 [17,23,29] = true := by decide +kernel
-private theorem block_31_14 : auditBlock 31 [19,23,29] = true := by decide +kernel
-private theorem block_31_15 : auditBlock 31 [17,19,23,29] = true := by decide +kernel
+private def block_31_9 := ckd3 31 17 29
+private def block_31_10 := ckd3 31 19 29
+private def block_31_11 := ckd4 31 17 19 29
+private def block_31_12 := ckd3 31 23 29
+private def block_31_13 := ckd4 31 17 23 29
+private def block_31_14 := ckd4 31 19 23 29
+theorem ckd5 (ν0 ν1 ν2 ν3 ν4 : _) (h : auditBlock ν0 [ν1,ν2,ν3,ν4] = true := by decide +kernel) :
+    auditBlock ν0 [ν1,ν2,ν3,ν4] = true := h
+
+private def block_31_15 := ckd5 31 17 19 23 29
 
 private theorem blocks_31 : (tailChoices 31).all (auditBlock 31) = true := by
   exact all_cons block_31_0 (all_cons block_31_1 (all_cons block_31_2 (all_cons block_31_3 (all_cons block_31_4 (all_cons block_31_5 (all_cons block_31_6 (all_cons block_31_7 (all_cons block_31_8 (all_cons block_31_9 (all_cons block_31_10 (all_cons block_31_11 (all_cons block_31_12 (all_cons block_31_13 (all_cons block_31_14 (all_cons block_31_15 (all_nil (auditBlock 31)))))))))))))))))
 
-private theorem block_37_0 : auditBlock 37 [] = true := by decide +kernel
+private def block_37_0 := ckd1 37
 private theorem block_37_1 : auditBlock 37 [17] = true := by decide +kernel
 private theorem block_37_2 : auditBlock 37 [19] = true := by decide +kernel
-private theorem block_37_3 : auditBlock 37 [17,19] = true := by decide +kernel
+private def block_37_3 := ckd3 37 17 19
 private theorem block_37_4 : auditBlock 37 [23] = true := by decide +kernel
-private theorem block_37_5 : auditBlock 37 [17,23] = true := by decide +kernel
-private theorem block_37_6 : auditBlock 37 [19,23] = true := by decide +kernel
-private theorem block_37_7 : auditBlock 37 [17,19,23] = true := by decide +kernel
+private def block_37_5 := ckd3 37 17 23
+private def block_37_6 := ckd3 37 19 23
+private def block_37_7 := ckd4 37 17 19 23
 private theorem block_37_8 : auditBlock 37 [29] = true := by decide +kernel
-private theorem block_37_9 : auditBlock 37 [17,29] = true := by decide +kernel
-private theorem block_37_10 : auditBlock 37 [19,29] = true := by decide +kernel
-private theorem block_37_11 : auditBlock 37 [17,19,29] = true := by decide +kernel
-private theorem block_37_12 : auditBlock 37 [23,29] = true := by decide +kernel
-private theorem block_37_13 : auditBlock 37 [17,23,29] = true := by decide +kernel
-private theorem block_37_14 : auditBlock 37 [19,23,29] = true := by decide +kernel
-private theorem block_37_15 : auditBlock 37 [17,19,23,29] = true := by decide +kernel
+private def block_37_9 := ckd3 37 17 29
+private def block_37_10 := ckd3 37 19 29
+private def block_37_11 := ckd4 37 17 19 29
+private def block_37_12 := ckd3 37 23 29
+private def block_37_13 := ckd4 37 17 23 29
+private def block_37_14 := ckd4 37 19 23 29
+private def block_37_15 := ckd5 37 17 19 23 29
 private theorem block_37_16 : auditBlock 37 [31] = true := by decide +kernel
-private theorem block_37_17 : auditBlock 37 [17,31] = true := by decide +kernel
-private theorem block_37_18 : auditBlock 37 [19,31] = true := by decide +kernel
-private theorem block_37_19 : auditBlock 37 [17,19,31] = true := by decide +kernel
-private theorem block_37_20 : auditBlock 37 [23,31] = true := by decide +kernel
-private theorem block_37_21 : auditBlock 37 [17,23,31] = true := by decide +kernel
-private theorem block_37_22 : auditBlock 37 [19,23,31] = true := by decide +kernel
-private theorem block_37_23 : auditBlock 37 [17,19,23,31] = true := by decide +kernel
-private theorem block_37_24 : auditBlock 37 [29,31] = true := by decide +kernel
-private theorem block_37_25 : auditBlock 37 [17,29,31] = true := by decide +kernel
-private theorem block_37_26 : auditBlock 37 [19,29,31] = true := by decide +kernel
-private theorem block_37_27 : auditBlock 37 [17,19,29,31] = true := by decide +kernel
-private theorem block_37_28 : auditBlock 37 [23,29,31] = true := by decide +kernel
-private theorem block_37_29 : auditBlock 37 [17,23,29,31] = true := by decide +kernel
-private theorem block_37_30 : auditBlock 37 [19,23,29,31] = true := by decide +kernel
+private def block_37_17 := ckd3 37 17 31
+private def block_37_18 := ckd3 37 19 31
+private def block_37_19 := ckd4 37 17 19 31
+private def block_37_20 := ckd3 37 23 31
+private def block_37_21 := ckd4 37 17 23 31
+private def block_37_22 := ckd4 37 19 23 31
+private def block_37_23 := ckd5 37 17 19 23 31
+private def block_37_24 := ckd3 37 29 31
+private def block_37_25 := ckd4 37 17 29 31
+private def block_37_26 := ckd4 37 19 29 31
+private def block_37_27 := ckd5 37 17 19 29 31
+private def block_37_28 := ckd4 37 23 29 31
+private def block_37_29 := ckd5 37 17 23 29 31
+private def block_37_30 := ckd5 37 19 23 29 31
 private theorem block_37_31 : auditBlock 37 [17,19,23,29,31] = true := by decide +kernel
 
 private theorem blocks_37 : (tailChoices 37).all (auditBlock 37) = true := by
@@ -239,19 +253,10 @@ private theorem prime_mem {p : ℕ} (h3 : 3 ≤ p) (h37 : p ≤ 37) (hp : p.Prim
 private theorem blocks {l : ℕ} (h5 : 5 ≤ l) (h37 : l ≤ 37) (hp : l.Prime) :
     (tailChoices l).all (auditBlock l) = true := by
   have hl := prime_mem (by omega) h37 hp
-  simp only [primeList, List.mem_cons, List.not_mem_nil, or_false] at hl
+  simp only [primeList, mem_cons, List.not_mem_nil, or_false] at hl
   rcases hl with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · omega
-  · exact blocks_5
-  · exact blocks_7
-  · exact blocks_11
-  · exact blocks_13
-  · exact blocks_17
-  · exact blocks_19
-  · exact blocks_23
-  · exact blocks_29
-  · exact blocks_31
-  · exact blocks_37
+  exacts [blocks_5, blocks_7, blocks_11, blocks_13, blocks_17, blocks_19, blocks_23, blocks_29, blocks_31, blocks_37]
 
 private theorem prefix_list {s : Finset ℕ} {l : ℕ}
     (small : l ≤ 37) (hp : ∀ p ∈ s, p.Prime ∧ Odd p ∧ p < l) :
@@ -259,17 +264,17 @@ private theorem prefix_list {s : Finset ℕ} {l : ℕ}
   let ps := (pool l).filter fun p => decide (p ∈ s)
   have subset : ps.Sublist (pool l) := List.filter_sublist
   have unique : primeList.Nodup := by decide +kernel
-  refine ⟨ps,List.mem_sublists.mpr subset,
+  refine ⟨ps,List.mem_sublists.2 subset,
     unique.sublist (subset.trans List.filter_sublist),?_⟩
   ext p
-  simp only [ps, List.mem_toFinset, List.mem_filter, decide_eq_true_eq, and_iff_right_iff_imp]
+  simp only [ps, mem_toFinset, List.mem_filter, decide_eq_true_eq, and_iff_right_iff_imp]
   intro mem
   obtain ⟨prime, odd, hlt⟩ := hp p mem
   have h2 := prime.two_le
   have h3 : 3 ≤ p := by
     rw [Nat.odd_iff] at odd
     omega
-  exact List.mem_filter.mpr ⟨prime_mem h3 (by omega) prime, decide_eq_true hlt⟩
+  exact List.mem_filter.2 ⟨prime_mem h3 (by omega) prime, decide_eq_true hlt⟩
 
 private theorem checked_prefix {ps : List ℕ} {l : ℕ}
     (h5 : 5 ≤ l) (small : l ≤ 37) (hp : l.Prime) (hps : ps ∈ (pool l).sublists) :
@@ -277,14 +282,14 @@ private theorem checked_prefix {ps : List ℕ} {l : ℕ}
   have hs := hps
   rw [← List.take_append_drop 5 (pool l), List.sublists_append] at hs
   -- Keep the two sides of the list split in their original order.
-  obtain ⟨tail, mt, ht⟩ := List.mem_flatMap.mp hs
-  obtain ⟨head,mh,eq⟩ := List.mem_map.mp ht
+  obtain ⟨tail, mt, ht⟩ := List.mem_flatMap.1 hs
+  obtain ⟨head,mh,eq⟩ := List.mem_map.1 ht
   have htail : tail ∈ tailChoices l := by
     simpa only [tailChoices, List.take_append_drop] using mt
   have hhead : head ∈ headChoices l := by
     simpa only [headChoices, List.take_append_drop] using mh
   subst ps
-  exact List.all_eq_true.mp (List.all_eq_true.mp (blocks h5 small hp) tail htail) head hhead
+  exact all_eq_true.mp (all_eq_true.mp (blocks h5 small hp) tail htail) head hhead
 
 private theorem completion_rejected {s : Finset ℕ} {l r : ℕ} (hp : Prefix s l)
     (small : l ≤ 37) (lr : l < r)
@@ -307,7 +312,7 @@ private theorem completion_rejected {s : Finset ℕ} {l r : ℕ} (hp : Prefix s 
     exact List.getLast_mem hnonempty
   have hqs : q ∈ s := by
     rw [← psSet]
-    exact List.mem_toFinset.mpr hqp
+    exact mem_toFinset.2 hqp
   have hqPrime := (hsmall q hqs).1
   have hqd : q ∣ ps.prod := List.dvd_prod hqp
   have hqu : q ∣ ps.prod*l := hqd.trans (dvd_mul_right _ _)
@@ -326,13 +331,13 @@ private theorem completion_rejected {s : Finset ℕ} {l r : ℕ} (hp : Prefix s 
       simpa only [quotient, Nat.cast_mul] using h.symm.dvd
   have hcopQ : (ps.prod*l/q).Coprime q := by
     apply Nat.Coprime.symm
-    apply hqPrime.coprime_iff_not_dvd.mpr
+    apply hqPrime.coprime_iff_not_dvd.2
     intro hd
-    have hz : (q : ℤ) ∣ ((ps.prod*l/q : ℕ) : ℤ) := by exact_mod_cast hd
+    have hz : (q : ℤ) ∣ ((ps.prod*l/q : ℕ) : ℤ) := mod_cast hd
     have hdv := dvd_sub (dvd_mul_of_dvd_left hz (r : ℤ)) hloc
     rw [sub_sub_cancel] at hdv
     have hdv1 : (q : ℤ) ∣ 1 := by
-      simp only [List.mem_cons, List.not_mem_nil, or_false] at he
+      simp only [mem_cons, List.not_mem_nil, or_false] at he
       rcases he with rfl | rfl
       · exact hdv
       · simpa only [dvd_neg] using hdv
@@ -345,37 +350,37 @@ private theorem completion_rejected {s : Finset ℕ} {l r : ℕ} (hp : Prefix s 
   have prodPos : 0 < ps.prod := by
     apply Nat.pos_of_ne_zero
     intro hz
-    have := List.prod_eq_zero_iff.mp hz
+    have := List.prod_eq_zero_iff.1 hz
     have h0 : 0 ∈ s := by rw [← psSet]; simpa using this
     exact (hsmall 0 h0).1.ne_zero rfl
   have uSmall : 1 < ps.prod*l := by
     have h := Nat.mul_le_mul_right l prodPos
     omega
   have rd : r*(r-1) ∣ ps.prod*l-1 := by simpa only [hb] using dvdR
-  have rbound : r ≤ Nat.sqrt (ps.prod*l-1)+1 := by
+  have rbound : r ≤ sqrt (ps.prod*l-1)+1 := by
     have h1 := Nat.le_of_dvd (by omega : 0 < ps.prod*l-1) rd
     have h2 := Nat.mul_le_mul_right (r-1) (Nat.sub_le r 1)
-    have h3 := Nat.le_sqrt.mpr (h2.trans h1)
+    have h3 := Nat.le_sqrt.2 (h2.trans h1)
     omega
-  have tbound : t < (Nat.sqrt (ps.prod*l-1)+1)/(l*(l+1)*q)+1 := by
-    refine Nat.lt_succ_of_le ((Nat.le_div_iff_mul_le stepPos).mpr ?_)
+  have tbound : t < (sqrt (ps.prod*l-1)+1)/(l*(l+1)*q)+1 := by
+    refine Nat.lt_succ_of_le ((Nat.le_div_iff_mul_le stepPos).2 ?_)
     have le : (l*(l+1)*q)*t ≤ r := by rw [ht]; omega
     simpa only [mul_comm t] using le.trans rbound
   have fore : ps.all (fun p => decide ((ps.prod*l).Coprime (p-1) ∨
       (ps.prod*l).Coprime (p+1))) = true := by
-    apply List.all_eq_true.mpr
+    apply all_eq_true.mpr
     intro p h
     apply decide_eq_true
     rw [hb]
     apply copP p
     rw [← psSet]
-    exact List.mem_toFinset.mpr h
+    exact mem_toFinset.2 h
   have result := checked_prefix h5 small lp psPool
   have htest := And.intro hlen (And.intro (by simpa only [hb] using copL :
     ps.prod.Coprime (l*(l+1))) fore)
   simp only [audit, if_pos htest] at result
   have outcome := of_decide_eq_true
-    (List.all_eq_true.mp (List.all_eq_true.mp result e he) t (List.mem_range.mpr tbound))
+    (all_eq_true.mp (all_eq_true.mp result e he) t (List.mem_range.2 tbound))
   change progression ps.prod l q e + (l*(l+1)*q)*t ≤ l ∨
     ¬ ((progression ps.prod l q e + (l*(l+1)*q)*t) *
         (progression ps.prod l q e + (l*(l+1)*q)*t - 1) ∣ ps.prod*l-1) at outcome

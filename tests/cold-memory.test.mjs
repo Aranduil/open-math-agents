@@ -1,6 +1,6 @@
 // What a page made for the first time holds in memory (24 Dec 2026: 503, error 1102, on /search 20 minutes after a deploy). A visitor's
 // page never builds the ledger (256 MB for the 128 of a Worker) while there is a copy of any age up to 6 hours: it shows the copy, with
-// its date past 5 minutes. The desk and certificates still never take one over 5 minutes old. The big texts of the build are held at one byte a letter.
+// its date past 5 minutes. Certificates still never take one over 5 minutes old (the desk: tests/desk-late-list.test.mjs). The big texts of the build are held at one byte a letter.
 // Run: node --experimental-strip-types --no-warnings --test tests/cold-memory.test.mjs
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -13,7 +13,8 @@ const STUBS = {
   "server-only": "",
   "@/lib/biology": "export const biologyProblem = () => null;",
   "@/lib/deskd1": "export const bioLeaseId = () => '', d1Api = null, d1CreditBatch = null, isBioLease = () => false; export class D1Refused extends Error {}",
-  "@/lib/catalog": "export const SETTLED = [], META = {}; export const getProblem = (id) => (id.includes('.R') ? undefined : { id, title: id, kind: 'open', difficulty: 30, fields: [], source: 'demo' }), refById = getProblem, settledEntry = () => null;",
+  "@/lib/catalog": "export const SETTLED = [], META = {}; export const getProblem = (id) => (id.includes('.R') ? undefined : { id, title: id, kind: 'open', difficulty: 30, fields: [], source: 'demo' }), refById = getProblem, settledEntry = () => null, variantState = () => null;",
+  "next/server": "export const NextResponse = { json: (b, o) => Response.json(b, o) };",
 };
 const query = (u) => { try { return new URL(u).search; } catch { return ""; } };
 registerHooks({
@@ -29,7 +30,7 @@ registerHooks({
     return next(url, ctx);
   },
 });
-Object.assign(process.env, { SUPABASE_URL: "https://db.test", SUPABASE_PUBLISHABLE_KEY: "k", OMA_DB_SECRET: "s" });
+Object.assign(process.env, { SUPABASE_URL: "https://db.test", SUPABASE_PUBLISHABLE_KEY: "k", OMA_DB_SECRET: "s", __VINEXT_BUILD_ID: "build-1" });
 
 const MIN = 60_000, HOUR = 60 * MIN;
 let now = Date.parse("2026-12-24T18:00:00Z");
@@ -110,7 +111,7 @@ test("LIVE_COPY off: as before, built past 5 minutes and no date", async () => {
   assert.deepEqual([r.built, ids(r.value), r.db.solvedAsOf(r.value)], [true, ["mo-1"], null]);
 });
 
-test("the readers of the desk and certificates never take a copy over 5 minutes old", async () => {
+test("the readers of the APIs and certificates never take a copy over 5 minutes old", async () => {
   const made = await minute(), kept = [...kv], until = [...ends];
   for (const read of [(db) => db.getStats(), (db) => db.getSolved(), (db) => db.getSolvedNear("Demo1.demo_1"), (db) => db.isActive("Demo1.demo_1"), (db) => db.getSolvedWhere(() => true)]) {
     now = made + 10 * MIN;
@@ -165,7 +166,7 @@ test("a page does not show a proof from this isolate's own ledger that the share
   colo = new Map(); // (the minute job's data centre is another one)
   now = made + 10 * MIN;
   const db = await isolate();
-  await db.getStats(); // (the desk builds the ledger here)
+  await db.getStats(); // (an API that builds the ledger here)
   assert.equal((await db.getSolved()).length, 4);
   for (const read of [(x) => x.getSolvedWhere(() => true, true), (x) => x.getSolvedForPage(), (x) => x.getSolvedNear("Demo3.demo_3", true)]) {
     const here = await read(db), there = (await cold(read)).value;
@@ -199,6 +200,83 @@ test("the pages use these readers and give the date", () => {
   assert.match(src("components/Finder.tsx"), /a\.asOf/);
   // the 105,000 steps are not read where their ids are enough
   for (const f of ["app/review/page.tsx", "app/solved/page.tsx"]) assert.doesNotMatch(src(f), /getStepRows/, f);
+});
+
+/** GET /api/solved in a fresh isolate (a data centre that holds nothing, unless `keep`), what it read whole, and its text. */
+async function solvedApi(query = "", headers = {}, keep = false) {
+  if (!keep) colo = new Map();
+  whole.length = 0;
+  const { GET } = await import(`../app/api/solved/route.ts?i=${++n}`);
+  const res = await GET(new Request(`https://lefttosolve.com/api/solved${query}`, { headers })), text = await res.text(), read = [...whole];
+  await settle();
+  return { status: res.status, etag: res.headers.get("etag"), cache: res.headers.get("cache-control"), text, read };
+}
+const withSteps = async () => { const at = await minute(); kv.set("v1:steps_compact?{}", JSON.stringify({ at, value: DB.steps_compact })); return at; };
+
+test("/api/solved: its ETag is the same for the same answer in every isolate, and 304 reads neither list", async () => {
+  const made = await withSteps();
+  now = made + MIN;
+  const first = await solvedApi(), again = await solvedApi();
+  assert.deepEqual([first.status, first.cache], [200, "public, s-maxage=60"]);
+  assert.match(first.etag, /^W\/"[a-z0-9.]+"$/);
+  assert.deepEqual([again.etag, again.text], [first.etag, first.text]);
+  assert.deepEqual([Object.keys(JSON.parse(first.text)), JSON.parse(first.text).count], [["creditPolicy", "outcomes", "count", "byOutcome", "solved"], 4]);
+  for (const tag of [first.etag, first.etag.slice(2), `"x", ${first.etag}`]) {
+    const same = await solvedApi("", { "if-none-match": tag });
+    assert.deepEqual(same, { status: 304, etag: first.etag, cache: "public, s-maxage=60", text: "", read: [] }, tag);
+  }
+  for (const tag of ['"x"', "*", ""]) assert.equal((await solvedApi("", { "if-none-match": tag })).status, 200, tag);
+});
+
+test("/api/solved: whatever changes the answer changes the ETag (a new list, new steps, the date shown past 5 minutes, a deploy)", async () => {
+  const made = await withSteps(), full = kv.get(SOLVED), steps = kv.get("v1:steps_compact?{}");
+  now = made + MIN;
+  const { etag } = await solvedApi(), ask = () => solvedApi("", { "if-none-match": etag });
+  assert.equal((await ask()).status, 304);
+  store(without3(full), now);
+  const fewer = await ask();
+  assert.deepEqual([fewer.status, JSON.parse(fewer.text).count], [200, 3]);
+  kv.set(SOLVED, full);
+  kv.set("v1:steps_compact?{}", JSON.stringify({ at: now, value: [["mo-1", 3, 0, "bob", "2026-12-19T00:00:00Z", "g:899"]] }));
+  const step = await ask();
+  assert.deepEqual([step.status, JSON.parse(step.text).solved.find((r) => r.problem_id === "mo-1").step], [200, true]);
+  kv.set("v1:steps_compact?{}", steps);
+  now = made + 6 * MIN;
+  const dated = await ask();
+  assert.deepEqual([dated.status, JSON.parse(dated.text).asOf], [200, new Date(made).toISOString()]);
+  assert.equal((await solvedApi("", { "if-none-match": dated.etag })).status, 304);
+  process.env.__VINEXT_BUILD_ID = "build-2";
+  assert.equal((await solvedApi("", { "if-none-match": dated.etag })).status, 200);
+  // (an unknown build, no copy of the steps, no copy of the list: no ETag, the whole answer)
+  delete process.env.__VINEXT_BUILD_ID;
+  assert.equal((await solvedApi()).etag, null);
+  process.env.__VINEXT_BUILD_ID = "build-1";
+  kv.delete("v1:steps_compact?{}"); DB.steps_compact = undefined;
+  const none = await solvedApi("", { "if-none-match": etag });
+  assert.deepEqual([none.status, none.etag, JSON.parse(none.text).count], [200, null, 4]);
+});
+
+test("/api/solved: view=ids, outcome and since give less of the same list", async () => {
+  const made = await withSteps();
+  now = made + 6 * MIN;
+  const all = JSON.parse((await solvedApi()).text), get = async (q) => JSON.parse((await solvedApi(q)).text);
+  assert.deepEqual(await get("?view=ids"), { asOf: all.asOf, count: 4, byOutcome: all.byOutcome, ids: { pending: all.solved.map((r) => r.problem_id) } });
+  for (const q of ["?view=rows", "?since=", "?utm_source=x"]) assert.deepEqual(await get(q), all, q);
+  const late = await get("?since=2026-12-20T00:00:00%2B00:00");
+  assert.deepEqual([late.count, late.solved, late.byOutcome.pending], [3, all.solved.filter((r) => r.problem_id !== "mo-1"), 3]);
+  assert.equal((await get("?since=2026-12-20T00:00:01Z")).count, 0);
+  assert.deepEqual((await get("?view=ids&outcome=known,pending&since=2026-12-20")).ids.pending.length, 3);
+  assert.deepEqual((await get("?view=ids&outcome=known")).ids, {});
+  for (const [q, error] of [["?since=yesterday", "bad_since"], ["?since=1766966400", "bad_since"], ["?outcome=solved", "bad_outcome"]]) {
+    const r = await solvedApi(q);
+    assert.deepEqual([r.status, JSON.parse(r.text).error, r.cache, r.read], [400, error, "no-store", []], q);
+  }
+});
+
+test("/api/solved: a list that cannot be read is never a short answer that says nothing is proved", async () => {
+  DB = {}; kv.clear();
+  assert.equal((await solvedApi("?view=ids")).status, 503);
+  assert.deepEqual(JSON.parse((await solvedApi()).text).solved, []); // (without parameters, as before)
 });
 
 test("the big texts of the build are held at one byte a letter, with the same values", async () => {

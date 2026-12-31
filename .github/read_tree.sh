@@ -4,15 +4,17 @@
 # writes, which is repeated once at most: about half of our test runs failed on 22 Dec, most of those we read there. Here each
 # read is named, and repeated after random waits for up to READ_PATIENCE seconds; Git never fetches a missing file by
 # itself (GIT_NO_LAZY_FETCH=1).
-#   read_tree.sh share OUT       one read: the commit under test and all its files. First from the REST API: the commit, and
-#                                GitHub's archive of it, no Git read. The files must give the commit's own Git tree id, and
-#                                the commit its own id, or they are not used. Every third try, or when the archive is not the
-#                                commit, a Git read instead. Writes OUT/tree.tar (a repository without the Lean files), and
-#                                its SHA-256 in $GITHUB_OUTPUT (tree=). The run's other jobs open it (test.yml) and read
-#                                nothing from GitHub.
+#   read_tree.sh share OUT       the commit under test, every folder, and its files outside proofs/, statements/ and
+#                                reductions/: two small Git reads (29 Dec: 3,700 of 263,700 files, 65 MB in 12 s; the archive of
+#                                all the files took 10 minutes, to leave the Lean ones out). Every fourth try: all the files, as
+#                                "whole". Writes OUT/tree.tar (a repository without the Lean files), and its SHA-256 in
+#                                $GITHUB_OUTPUT (tree=). The run's other jobs open it (test.yml) and read nothing from GitHub.
 #                                PARENTS=true adds the commit's parents and the folders that differ from the first one's.
-#   read_tree.sh whole          the same read, for a job that needs every file, with the Lean ones (1.8 GB, too large to pass
-#                                from job to job): the repository and its files are written to the current directory.
+#   read_tree.sh whole          one read: the commit under test and all its files, with the Lean ones, for a job that needs every
+#                                file: the repository and its files are written to the current directory. First from the REST
+#                                API: the commit, and GitHub's archive of it, no Git read. The files must give the commit's own
+#                                Git tree id, and the commit its own id, or they are not used. Every third try, or when the
+#                                archive is not the commit, a Git read instead.
 #   read_tree.sh fill REPOSITORY  one try, from GitHub's archive alone: every file of GITHUB_SHA into a repository that has this
 #                                commit and its folders already. Nothing else of the repository changes. Exit 1: not read.
 #   read_tree.sh part REPOSITORY  one try, from GitHub's archive alone: into a repository made as a partial clone (batch-check.yml's
@@ -21,6 +23,12 @@
 #   read_tree.sh sparse [COMMIT [DEPTH]]
 #                                two Git reads: the commit and its folders, then the files that $PATTERNS (sparse-checkout
 #                                lines) selects, all at once. The files are written to the current directory.
+#                                With READ_LIST=1, one commit alone (DEPTH 1): without the first of the two, and without both when at most
+#                                READ_LIST_MOST files are left to read: the folders are made again from the list of main's files in the
+#                                artifact check-source and GitHub's comparison with it (REST, as check-proof does; the job needs
+#                                "actions: read"), and must give the commit's own tree id. Anything else: the Git reads.
+#   read_tree.sh rest            in the repository that share wrote (its tree.tar opened in the current directory): one Git read, the
+#                                files that $PATTERNS selects and share left out (the site job: the statements). None is left: no read.
 # In: GITHUB_SHA (the commit under test, the default COMMIT), GITHUB_REPOSITORY, GITHUB_SERVER_URL, GITHUB_API_URL (share, whole, fill, part),
 # GH_TOKEN. The token is given to Git by its environment and to curl by its standard input, so it is never written to a
 # repository or an archive. Runs no code from the files read.
@@ -166,6 +174,25 @@ share_read() { # <dir>: one try, in a new repository
   git update-ref --no-deref HEAD "$sha" && echo "The files of $sha, from GitHub's $how."
 }
 
+no_lean() { # the ids of the contents of $sha, in the current repository, outside the three folders of Lean files
+  git -c core.quotePath=false ls-tree -r "$sha" | grep -vE $'\t(proofs|statements|reductions)/' | awk '$2 == "blob" { print $3 }'
+}
+from_github() { # the current, new repository: a partial clone of GitHub's, nothing read yet
+  git remote add origin "${GITHUB_SERVER_URL%/}/$GITHUB_REPOSITORY" && git config remote.origin.promisor true && git config remote.origin.partialclonefilter blob:none
+}
+small_read() { # <dir>: one try of share: the commit and its folders (kept for the next try), then the files without the Lean ones
+  local want="$1.want"
+  if (( try % 4 == 0 )); then share_read "$1"; return; fi
+  if [[ $(git -C "$1" rev-parse -q --verify HEAD 2> /dev/null) != "$sha" ]]; then
+    cd / && rm -rf "${1:?}" && git init -q "$1" && cd "$1" && from_github || return 1
+    git_read /dev/null --depth=1 --filter=blob:none origin "$sha" || return 1
+    rm -f .git/FETCH_HEAD; git update-ref --no-deref HEAD "$sha" || return 1
+  fi
+  cd "$1" && no_lean > "$want" && [[ -s $want ]] || return 1
+  git_read "$want" --filter=blob:none --no-write-fetch-head --stdin origin || return 1
+  rm -f "$want"; echo "The files of $sha without the Lean ones, from GitHub's Git."
+}
+
 folders=0
 differing() { # <the first parent's folder> [the commit's]: every folder that differs, at most 12 reads
   local mode kind id name here
@@ -190,13 +217,13 @@ share() {
   mkdir -p "$out"; out=$(cd "$out" && pwd)
   full=$(mktemp -d) small=$(mktemp -d) list=$(mktemp)
   sign_in
-  patiently share_read "$full"
+  patiently small_read "$full"
   cd "$full"
   [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test"
   if [[ ${PARENTS:-} == true ]]; then parents || echo "The commit's parents were not read: every test runs."; fi
   # Without the Lean files: every commit and folder, and the contents of the other files of the commit under test
   git rev-list --objects --no-object-names --missing=allow-any --filter=blob:none "$sha" > "$list"
-  git -c core.quotePath=false ls-tree -r "$sha" | grep -vE $'\t(proofs|statements|reductions)/' | awk '$2 == "blob" { print $3 }' >> "$list"
+  no_lean >> "$list"
   git init -q "$small"
   sort -u "$list" | git pack-objects -q --stdout | git -C "$small" index-pack --stdin > /dev/null
   cp .git/shallow "$small/.git/shallow"
@@ -206,7 +233,7 @@ share() {
   cd "$out"
   echo "tree=$(sha256sum tree.tar | cut -d' ' -f1)" | tee -a "${GITHUB_OUTPUT:-/dev/null}"
   du -m tree.tar
-  rm -rf "$full" "$small" "$list"
+  rm -rf "$full" "$full.want" "$small" "$list"
 }
 
 whole() {
@@ -227,6 +254,60 @@ chosen() { # <file>: the ids of the contents of $sha, the current repository's H
   # (read-tree alone marks every file in: without the second command, all the contents were read)
   git read-tree -m "$sha" && git sparse-checkout reapply || return 1
   git ls-files -s -t | awk '$1 != "S" && $2 != "160000" { print $3 }' | sort -u > "$1"
+}
+
+read -r -d '' LIST <<'EOF' || true
+import concurrent.futures, importlib.util, os, pathlib, subprocess, sys
+sys.dont_write_bytecode = True
+what, state, sha, most = sys.argv[1:]
+spec = importlib.util.spec_from_file_location("check_source", state + "/check_source.py")
+cs = importlib.util.module_from_spec(spec); spec.loader.exec_module(cs)
+cs.STATE, cs.PATIENCE = pathlib.Path(state), 60   # (its waits in all: Git is there)
+git = lambda *a, data=None: subprocess.run(["git", *a], input=data, check=True, stdout=subprocess.PIPE).stdout
+def folders():
+    """Every folder of the commit, from the saved list of main's files and what differs. Prints the id of the whole."""
+    copy = cs.saved_copy() or sys.exit("no saved list of main's files")
+    base, files = cs.read_index(copy)
+    cs.apply(files, cs.changes(base, sha, [0] * 6)[0])
+    git("update-index", "-z", "--index-info", data=b"".join(b"%s %s\t%s\0" % (m.encode(), i.encode(), os.fsencode(p)) for p, (m, i) in files.items()))
+    sys.stdout.buffer.write(git("write-tree", "--missing-ok"))
+def files():
+    """The contents whose ids are on the standard input: those the artifact holds, then the others from GitHub's raw host, each checked."""
+    want, got = set(sys.stdin.read().split()), {}
+    with cs.archive((cs.STATE / "copy.zip").read_bytes()) as inner:
+        for m in inner:
+            if m.isreg() and m.name != "index.json":
+                data = inner.extractfile(m).read(); i = cs.object_id("blob", data)
+                if i in want: got[i] = data
+    paths = {i: p for e in git("ls-tree", "-r", "-z", sha).split(b"\0") if e for h, p in [e.split(b"\t", 1)] for i in [h.split()[2].decode()] if i in want and i not in got}
+    if len(paths) <= int(most):
+        with concurrent.futures.ThreadPoolExecutor(8) as pool:
+            for i, data in zip(paths, pool.map(lambda i: cs.raw(sha, os.fsdecode(paths[i]), i), paths)):
+                if data is not None: got[i] = data
+    git("fast-import", "--quiet", "--done", data=b"".join(b"blob\ndata %d\n%s\n" % (len(d), d) for d in got.values()) + b"done\n")
+    print("\n".join(got))
+{"folders": folders, "files": files}[what]()
+EOF
+
+listed() ( # <repository>: one try, no Git read: the commit, its folders and the selected files that are few enough
+  [[ $depth == 1 && ${READ_LIST:-0} == 1 ]] || exit 1
+  to=$(git -C "$1" rev-parse --absolute-git-dir) && tmp=$(mktemp -d) || exit 1
+  trap 'rm -rf "$tmp"' EXIT
+  # (main's script, whatever the commit is: a pull request's own is never run)
+  api "contents/.github/check_source.py?ref=main" "${few[@]}" -H "Accept: application/vnd.github.raw+json" > "$tmp/check_source.py" &&
+    git init -q "$tmp/full" && cd "$tmp/full" && put commit "$sha" && echo "$sha" > .git/shallow || exit 1
+  got=$(timeout 240 python3 -I -c "$LIST" folders "$tmp" "$sha" 0) && [[ -n $got && $got == "$(folder_of "$sha")" ]] || exit 1
+  # (elsewhere first, then into the repository as what a partial clone holds: .promisor, as in part)
+  git update-ref --no-deref HEAD "$sha" && chosen "$tmp/want" &&
+    timeout 240 python3 -I -c "$LIST" files "$tmp" "$sha" "${READ_LIST_MOST:-600}" < "$tmp/want" > "$tmp/have" &&
+    git rev-list --objects --no-object-names --filter=blob:none "$sha" >> "$tmp/have" &&
+    sort -u "$tmp/have" | sed '/^$/d' | git pack-objects -q --stdout | git --git-dir="$to" index-pack --stdin --promisor > /dev/null &&
+    echo "$sha" > "$to/shallow"
+)
+
+not_here() { # <file of ids>: without those the repository has (its own objects alone: nothing is asked of GitHub)
+  git cat-file --batch-all-objects --batch-check='%(objectname)' | LC_ALL=C sort -u > "$1.here" &&
+    LC_ALL=C sort -u "$1" | LC_ALL=C comm -23 - "$1.here" > "$1.left" && mv "$1.left" "$1" && rm -f "$1.here"
 }
 
 part() { # <repository>: one try. The archive is opened elsewhere: only what a partial clone would hold goes into the repository.
@@ -256,17 +337,33 @@ case ${1:-} in
   sparse)
     sign_in
     git init -q .
-    git remote add origin "${GITHUB_SERVER_URL%/}/$GITHUB_REPOSITORY"
-    git config remote.origin.promisor true
-    git config remote.origin.partialclonefilter blob:none
-    patiently git_read /dev/null --depth="$depth" --filter=blob:none origin "$sha"
+    from_github
+    if listed .; then echo "The folders of $sha, from the list of main's files, no Git read (${SECONDS}s)."
+    else patiently git_read /dev/null --depth="$depth" --filter=blob:none origin "$sha"; fi
     git update-ref --no-deref HEAD "$sha"
     list=$(mktemp)
     chosen "$list" || die "the files that the patterns select cannot be listed"
     [[ -s $list ]] || die "no file matches the patterns"
-    patiently git_read "$list" --filter=blob:none --no-write-fetch-head --stdin origin
+    not_here "$list"
+    if [[ -s $list ]]; then patiently git_read "$list" --filter=blob:none --no-write-fetch-head --stdin origin; fi
     rm -f "$list"
     git checkout -q --force --detach "$sha"   # (a file still missing is an error here, never a read)
     [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test" ;;
-  *) die "usage: read_tree.sh share OUT | whole | fill REPOSITORY | part REPOSITORY | sparse [COMMIT [DEPTH]]" ;;
+  rest)
+    [[ $(git rev-parse -q --verify HEAD) == "$sha" ]] || die "no repository with the commit $sha here"
+    list=$(mktemp)
+    chosen "$list.all" && [[ -s $list.all ]] || die "the files that the patterns select cannot be listed"
+    git cat-file --batch-all-objects --batch-check='%(objectname)' | LC_ALL=C sort -u > "$list.here"   # (its own objects alone: nothing is asked of GitHub)
+    LC_ALL=C sort -u "$list.all" | LC_ALL=C comm -23 - "$list.here" > "$list"
+    if [[ -s $list ]]; then
+      sign_in
+      # (the settings of a partial clone, as from_github's: share gave the remote no address)
+      git config remote.origin.url "${GITHUB_SERVER_URL%/}/$GITHUB_REPOSITORY"; git config remote.origin.promisor true
+      git config remote.origin.fetch '+refs/heads/*:refs/remotes/origin/*'; git config remote.origin.partialclonefilter blob:none
+      patiently git_read "$list" --filter=blob:none --no-write-fetch-head --stdin origin
+    fi
+    rm -f "$list" "$list.all" "$list.here"
+    git checkout -q --force --detach "$sha"   # (a file still missing is an error here, never a read)
+    [[ $(git rev-parse HEAD) == "$sha" ]] || die "not the commit under test" ;;
+  *) die "usage: read_tree.sh share OUT | whole | fill REPOSITORY | part REPOSITORY | sparse [COMMIT [DEPTH]] | rest" ;;
 esac

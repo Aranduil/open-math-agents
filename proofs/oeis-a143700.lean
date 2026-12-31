@@ -1,4 +1,8 @@
 import OMAStatements.S_oeis_a143700
+set_option maxHeartbeats 0 in
+section
+set_option maxRecDepth 100000 in
+section
 
 open OMA.S_oeis_a143700
 
@@ -168,8 +172,8 @@ theorem chk_spec (N v m0 : Nat) : ∀ K, chk N v m0 K = true → ∀ k < K,
     · exact chk_spec N v m0 K h3 k hk
     · subst hk; exact ⟨h1, fun hlt => h2.resolve_left (by omega)⟩
 
-theorem a_eq (n m0 v : Nat) (hn : n ≤ 17) (hn1 : 1 ≤ n) (hm0 : m0 < 2 ^ n ∧ m0 % 2 = 1 ∧ 0 < m0)
-    (hv : crad m0 * crad (2 ^ n - m0) = v) (hc : chk (2 ^ n) v m0 (2 ^ (n - 1)) = true) :
+theorem a_eq (n m0 v : Nat) (hn : n ≤ 17 := by norm_num) (hn1 : 1 ≤ n := by norm_num) (hm0 : m0 < 2 ^ n ∧ m0 % 2 = 1 ∧ 0 < m0 := by norm_num)
+    (hv : crad m0 * crad (2 ^ n - m0) = v := by decide +kernel) (hc : chk (2 ^ n) v m0 (2 ^ (n - 1)) = true := by decide +kernel) :
     a n = m0 := by
   have hmem : ∀ m, m ∈ cands n ↔ m < 2 ^ n ∧ m % 2 = 1 ∧ 0 < m := by
     intro m; simp [cands]
@@ -190,25 +194,23 @@ theorem a_eq (n m0 v : Nat) (hn : n ≤ 17) (hn1 : 1 ≤ n) (hm0 : m0 < 2 ^ n �
 
 end OMA.P_oeis_a143700
 
-set_option maxRecDepth 100000 in
-set_option maxHeartbeats 0 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a143700.main := by
   open OMA.P_oeis_a143700 in
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact a_eq 1 1 1 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 2 1 3 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 3 1 7 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 4 1 15 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 5 5 15 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 6 1 21 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 7 3 15 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 8 13 39 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 9 169 91 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 10 25 555 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 11 243 285 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 12 375 915 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 13 11 3333 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 14 49 1155 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 15 7 1267 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 16 3 2769 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
-  · exact a_eq 17 18225 4935 (by norm_num) (by norm_num) (by norm_num) (by decide +kernel) (by decide +kernel)
+  · exact a_eq 1 1 1
+  · exact a_eq 2 1 3
+  · exact a_eq 3 1 7
+  · exact a_eq 4 1 15
+  · exact a_eq 5 5 15
+  · exact a_eq 6 1 21
+  · exact a_eq 7 3 15
+  · exact a_eq 8 13 39
+  · exact a_eq 9 169 91
+  · exact a_eq 10 25 555
+  · exact a_eq 11 243 285
+  · exact a_eq 12 375 915
+  · exact a_eq 13 11 3333
+  · exact a_eq 14 49 1155
+  · exact a_eq 15 7 1267
+  · exact a_eq 16 3 2769
+  · exact a_eq 17 18225 4935

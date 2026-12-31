@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a117414
 import Mathlib
+open Polynomial (coeff_X_add_C_pow finsetSum_coeff)
+open Nat (factorial_succ)
+open Finset (mem_range mul_sum range sum_comm sum_congr sum_mul sum_subset)
 
 namespace OMA.S_oeis_a117414
 
@@ -9,30 +12,30 @@ open PowerSeries
 def B (n : ℕ) : ℚ := (2 * n).factorial / 2 ^ n
 
 /-- E(-z) = Sum_{n>=0} (-z)^n/A000680(n), a power series in z. -/
-def Eneg : PowerSeries ℚ := PowerSeries.mk fun n => (-1) ^ n / B n
+def Eneg : PowerSeries ℚ := mk fun n => (-1) ^ n / B n
 
 /-- E((u-1)z), a power series in z over polynomials in u. -/
 noncomputable def Eu : PowerSeries (Polynomial ℚ) :=
-  PowerSeries.mk fun m => Polynomial.C (1 / B m) * (Polynomial.X - 1) ^ m
+  mk fun m => Polynomial.C (1 / B m) * (Polynomial.X - 1) ^ m
 
 /-- The generating function E((u-1)z)/E(-z). -/
 noncomputable def G : PowerSeries (Polynomial ℚ) := Eu * PowerSeries.map Polynomial.C Eneg⁻¹
 
 /-- The triangle of the generating function: A000680(n) times the coefficient of u^k z^n. -/
-noncomputable def Tg (n k : ℕ) : ℚ := B n * (PowerSeries.coeff n G).coeff k
+noncomputable def Tg (n k : ℕ) : ℚ := B n * (coeff n G).coeff k
 
 /-- Substitution z = x^2/2. -/
 noncomputable def Phi : PowerSeries ℚ →+* PowerSeries ℚ :=
-  (PowerSeries.expand 2 (by norm_num) : PowerSeries ℚ →ₐ[ℚ] PowerSeries ℚ).toRingHom.comp
-    (PowerSeries.rescale (1 / 2 : ℚ))
+  (expand 2 (by norm_num) : PowerSeries ℚ →ₐ[ℚ] PowerSeries ℚ).toRingHom.comp
+    (rescale (1 / 2 : ℚ))
 
 lemma coeff_Phi_even (f : PowerSeries ℚ) (n : ℕ) :
     coeff (2 * n) (Phi f) = (1 / 2 : ℚ) ^ n * coeff n f := by
-  simp [Phi, PowerSeries.coeff_expand_mul, PowerSeries.coeff_rescale]
+  simp [Phi, coeff_expand_mul, coeff_rescale]
 
 lemma coeff_Phi_odd (f : PowerSeries ℚ) (n : ℕ) : coeff (2 * n + 1) (Phi f) = 0 := by
   have h : ¬ 2 ∣ 2 * n + 1 := by omega
-  simp [Phi, PowerSeries.coeff_expand_of_not_dvd _ _ _ h]
+  simp [Phi, coeff_expand_of_not_dvd _ _ _ h]
 
 lemma B_pos (n : ℕ) : B n ≠ 0 := by
   unfold B
@@ -50,22 +53,22 @@ lemma not_even_odd (i : ℕ) : ¬ Even (2 * i + 1) := by
   omega
 
 lemma coeff_cos_even (i : ℕ) :
-    coeff (2 * i) (PowerSeries.cos ℚ) = (-1) ^ i / ((2 * i).factorial : ℚ) := by
+    coeff (2 * i) (cos ℚ) = (-1) ^ i / ((2 * i).factorial : ℚ) := by
   have h2 : 2 * i / 2 = i := by omega
-  simp [PowerSeries.cos, h2]
+  simp [cos, h2]
 
-lemma coeff_cos_odd (i : ℕ) : coeff (2 * i + 1) (PowerSeries.cos ℚ) = 0 := by
-  simp [PowerSeries.cos]
+lemma coeff_cos_odd (i : ℕ) : coeff (2 * i + 1) (cos ℚ) = 0 := by
+  simp [cos]
 
-lemma coeff_sin_even (i : ℕ) : coeff (2 * i) (PowerSeries.sin ℚ) = 0 := by
-  simp [PowerSeries.sin]
+lemma coeff_sin_even (i : ℕ) : coeff (2 * i) (sin ℚ) = 0 := by
+  simp [sin]
 
 lemma coeff_sin_odd (i : ℕ) :
-    coeff (2 * i + 1) (PowerSeries.sin ℚ) = (-1) ^ i / ((2 * i + 1).factorial : ℚ) := by
+    coeff (2 * i + 1) (sin ℚ) = (-1) ^ i / ((2 * i + 1).factorial : ℚ) := by
   have h2 : (2 * i + 1) / 2 = i := by omega
-  simp [PowerSeries.sin, h2]
+  simp [sin, h2]
 
-lemma Phi_Eneg : Phi Eneg = PowerSeries.cos ℚ := by
+lemma Phi_Eneg : Phi Eneg = cos ℚ := by
   ext m
   rcases Nat.even_or_odd' m with ⟨i, rfl | rfl⟩
   · rw [coeff_Phi_even, coeff_cos_even]
@@ -76,33 +79,33 @@ lemma Phi_Eneg : Phi Eneg = PowerSeries.cos ℚ := by
 lemma Phi_inv : Phi Eneg⁻¹ = sec := by
   have hE : constantCoeff Eneg ≠ 0 := by
     simp [Eneg, B]
-  have hc : constantCoeff (PowerSeries.cos ℚ) ≠ 0 := by
-    simp [PowerSeries.cos]
+  have hc : constantCoeff (cos ℚ) ≠ 0 := by
+    simp [cos]
   unfold sec
-  calc Phi Eneg⁻¹ = Phi Eneg⁻¹ * (PowerSeries.cos ℚ * (PowerSeries.cos ℚ)⁻¹) := by
+  calc Phi Eneg⁻¹ = Phi Eneg⁻¹ * (cos ℚ * (cos ℚ)⁻¹) := by
         rw [PowerSeries.mul_inv_cancel _ hc, mul_one]
-    _ = (Phi Eneg⁻¹ * Phi Eneg) * (PowerSeries.cos ℚ)⁻¹ := by rw [Phi_Eneg, mul_assoc]
-    _ = (PowerSeries.cos ℚ)⁻¹ := by
+    _ = (Phi Eneg⁻¹ * Phi Eneg) * (cos ℚ)⁻¹ := by rw [Phi_Eneg, mul_assoc]
+    _ = (cos ℚ)⁻¹ := by
         rw [← map_mul, PowerSeries.inv_mul_cancel _ hE, map_one, one_mul]
 
 /-- The coefficient of u^k in E((u-1)z). -/
 noncomputable def H (k : ℕ) : PowerSeries ℚ :=
-  PowerSeries.mk fun i => (-1) ^ (i - k) * (i.choose k : ℚ) / B i
+  mk fun i => (-1) ^ (i - k) * (i.choose k : ℚ) / B i
 
 lemma Tg_eq (n k : ℕ) : Tg n k = B n * coeff n (H k * Eneg⁻¹) := by
   unfold Tg G
-  rw [coeff_mul, coeff_mul, Polynomial.finsetSum_coeff]
+  rw [coeff_mul, coeff_mul, finsetSum_coeff]
   congr 1
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro p _
   have hX : (Polynomial.X - 1 : Polynomial ℚ) = Polynomial.X + Polynomial.C (-1) := by
     simp [sub_eq_add_neg]
   rw [coeff_map, Polynomial.coeff_mul_C]
   simp only [Eu, H, coeff_mk]
-  rw [Polynomial.coeff_C_mul, hX, Polynomial.coeff_X_add_C_pow]
+  rw [Polynomial.coeff_C_mul, hX, coeff_X_add_C_pow]
   ring
 
-lemma Phi_H1 : Phi (H 1) = C (1 / 2 : ℚ) * (X * PowerSeries.sin ℚ) := by
+lemma Phi_H1 : Phi (H 1) = C (1 / 2 : ℚ) * (X * sin ℚ) := by
   ext m
   rcases Nat.even_or_odd' m with ⟨i, rfl | rfl⟩
   · rw [coeff_Phi_even, coeff_C_mul]
@@ -111,39 +114,39 @@ lemma Phi_H1 : Phi (H 1) = C (1 / 2 : ℚ) * (X * PowerSeries.sin ℚ) := by
     | succ j =>
       rw [show 2 * (j + 1) = (2 * j + 1) + 1 by ring, coeff_succ_X_mul, coeff_sin_odd]
       simp only [H, coeff_mk, B, Nat.add_sub_cancel, Nat.choose_one_right, one_div, inv_pow]
-      rw [show 2 * (j + 1) = (2 * j + 1) + 1 by ring, Nat.factorial_succ]
+      rw [show 2 * (j + 1) = (2 * j + 1) + 1 by ring, factorial_succ]
       push_cast
       field_simp
       ring
   · rw [coeff_Phi_odd, coeff_C_mul, coeff_succ_X_mul, coeff_sin_even, mul_zero]
 
 lemma Phi_H2 :
-    Phi (H 2) = C (1 / 8 : ℚ) * (X * PowerSeries.sin ℚ - X ^ 2 * PowerSeries.cos ℚ) := by
+    Phi (H 2) = C (1 / 8 : ℚ) * (X * sin ℚ - X ^ 2 * cos ℚ) := by
   ext m
   rcases Nat.even_or_odd' m with ⟨i, rfl | rfl⟩
   · rw [coeff_Phi_even, coeff_C_mul, map_sub]
     rcases i with _ | _ | j
     · simp [H, coeff_X_pow_mul']
-    · have e1 : coeff 2 (X * PowerSeries.sin ℚ) = coeff 1 (PowerSeries.sin ℚ) :=
+    · have e1 : coeff 2 (X * sin ℚ) = coeff 1 (sin ℚ) :=
         coeff_succ_X_mul 1 _
-      have e2 : coeff 2 (X ^ 2 * PowerSeries.cos ℚ) = coeff 0 (PowerSeries.cos ℚ) :=
+      have e2 : coeff 2 (X ^ 2 * cos ℚ) = coeff 0 (cos ℚ) :=
         coeff_X_pow_mul _ 2 0
       show (1 / 2 : ℚ) ^ 1 * coeff 1 (H 2) =
-        1 / 8 * (coeff 2 (X * PowerSeries.sin ℚ) - coeff 2 (X ^ 2 * PowerSeries.cos ℚ))
+        1 / 8 * (coeff 2 (X * sin ℚ) - coeff 2 (X ^ 2 * cos ℚ))
       rw [e1, e2]
-      simp [H, PowerSeries.sin, PowerSeries.cos]
+      simp [H, sin, cos]
     · have f1 : (2 * (j + 1) + 1).factorial = (2 * (j + 1) + 1) * (2 * (j + 1)).factorial :=
-        Nat.factorial_succ _
+        factorial_succ _
       have f2 : (2 * (j + 1 + 1)).factorial =
           (2 * (j + 1) + 2) * ((2 * (j + 1) + 1) * (2 * (j + 1)).factorial) := by
-        rw [show 2 * (j + 1 + 1) = (2 * (j + 1) + 1) + 1 by ring, Nat.factorial_succ,
-          Nat.factorial_succ]
+        rw [show 2 * (j + 1 + 1) = (2 * (j + 1) + 1) + 1 by ring, factorial_succ,
+          factorial_succ]
       have e : j + 1 + 1 - 2 = j := by omega
       have hF : ((2 * (j + 1)).factorial : ℚ) ≠ 0 := by positivity
-      have e1 : coeff (2 * (j + 1 + 1)) (X * PowerSeries.sin ℚ) =
-          coeff (2 * (j + 1) + 1) (PowerSeries.sin ℚ) := coeff_succ_X_mul _ _
-      have e2 : coeff (2 * (j + 1 + 1)) (X ^ 2 * PowerSeries.cos ℚ) =
-          coeff (2 * (j + 1)) (PowerSeries.cos ℚ) := coeff_X_pow_mul _ 2 _
+      have e1 : coeff (2 * (j + 1 + 1)) (X * sin ℚ) =
+          coeff (2 * (j + 1) + 1) (sin ℚ) := coeff_succ_X_mul _ _
+      have e2 : coeff (2 * (j + 1 + 1)) (X ^ 2 * cos ℚ) =
+          coeff (2 * (j + 1)) (cos ℚ) := coeff_X_pow_mul _ 2 _
       rw [e1, e2, coeff_sin_odd, coeff_cos_even]
       simp only [H, coeff_mk, B, one_div, inv_pow]
       rw [f1, f2, e, Nat.cast_choose_two]
@@ -154,23 +157,23 @@ lemma Phi_H2 :
     cases i with
     | zero => simp [coeff_X_pow_mul']
     | succ j =>
-      have e2 : coeff (2 * (j + 1) + 1) (X ^ 2 * PowerSeries.cos ℚ) =
-          coeff (2 * j + 1) (PowerSeries.cos ℚ) := coeff_X_pow_mul _ 2 _
+      have e2 : coeff (2 * (j + 1) + 1) (X ^ 2 * cos ℚ) =
+          coeff (2 * j + 1) (cos ℚ) := coeff_X_pow_mul _ 2 _
       rw [e2, coeff_cos_odd]
       simp
 
 lemma sum_binom (i n : ℕ) (h : i ≤ n) :
-    ∑ k ∈ Finset.range (n + 1), (-1 : ℚ) ^ (i - k) * (i.choose k : ℚ) =
+    ∑ k ∈ range (n + 1), (-1 : ℚ) ^ (i - k) * (i.choose k : ℚ) =
       if i = 0 then 1 else 0 := by
-  have h1 : ∑ k ∈ Finset.range (n + 1), (-1 : ℚ) ^ (i - k) * (i.choose k : ℚ) =
-      ∑ k ∈ Finset.range (i + 1), (-1 : ℚ) ^ (i - k) * (i.choose k : ℚ) := by
+  have h1 : ∑ k ∈ range (n + 1), (-1 : ℚ) ^ (i - k) * (i.choose k : ℚ) =
+      ∑ k ∈ range (i + 1), (-1 : ℚ) ^ (i - k) * (i.choose k : ℚ) := by
     symm
-    apply Finset.sum_subset
+    apply sum_subset
     · intro x hx
-      simp only [Finset.mem_range] at hx ⊢
+      simp only [mem_range] at hx ⊢
       omega
     · intro x _ hx
-      simp only [Finset.mem_range, not_lt] at hx
+      simp only [mem_range, not_lt] at hx
       rw [Nat.choose_eq_zero_of_lt (by omega)]
       simp
   rw [h1]
@@ -182,25 +185,25 @@ lemma sum_binom (i n : ℕ) (h : i ≤ n) :
     simp
   · simp [h0]
 
-lemma row_sum (n : ℕ) : ∑ k ∈ Finset.range (n + 1), Tg n k = B n * coeff n Eneg⁻¹ := by
+lemma row_sum (n : ℕ) : ∑ k ∈ range (n + 1), Tg n k = B n * coeff n Eneg⁻¹ := by
   simp_rw [Tg_eq, coeff_mul]
-  rw [← Finset.mul_sum, Finset.sum_comm]
+  rw [← mul_sum, sum_comm]
   congr 1
   have key : ∀ p ∈ Finset.HasAntidiagonal.antidiagonal n,
-      ∑ k ∈ Finset.range (n + 1), coeff p.1 (H k) * coeff p.2 Eneg⁻¹ =
+      ∑ k ∈ range (n + 1), coeff p.1 (H k) * coeff p.2 Eneg⁻¹ =
         if p.1 = 0 then coeff p.2 Eneg⁻¹ else 0 := by
     intro p hp
     have hle : p.1 ≤ n := by
       have := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
       omega
-    rw [← Finset.sum_mul]
+    rw [← sum_mul]
     simp only [H, coeff_mk]
     rw [← Finset.sum_div, sum_binom p.1 n hle]
     split_ifs with h0
     · rw [h0]
       simp [B]
     · simp
-  rw [Finset.sum_congr rfl key, Finset.sum_eq_single (0, n)]
+  rw [sum_congr rfl key, Finset.sum_eq_single (0, n)]
   · simp
   · intro p hp hne
     have hs := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
@@ -242,9 +245,9 @@ lemma conv (j : ℕ) :
   rw [coeff_mul] at h
   simp only [Eu, coeff_mk, coeff_map, Eneg] at h
   have h' := congrArg (fun q => Polynomial.C (B j) * q) h
-  rw [← mul_assoc, ← map_mul, mul_one_div_cancel (B_pos j), map_one, one_mul, Finset.mul_sum] at h'
+  rw [← mul_assoc, ← map_mul, mul_one_div_cancel (B_pos j), map_one, one_mul, mul_sum] at h'
   rw [← h']
-  apply Finset.sum_congr rfl
+  apply sum_congr rfl
   intro p hp
   have hj := Finset.HasAntidiagonal.mem_antidiagonal.mp hp
   have hr := B_ratio p.1 p.2
@@ -272,36 +275,36 @@ lemma sign_choose (j a : ℕ) :
     simp
 
 lemma conv2 (j n : ℕ) (hj : j ≤ n) :
-    ∑ a ∈ Finset.range (n + 1),
+    ∑ a ∈ range (n + 1),
       Polynomial.C ((-1) ^ (j - a) * ((2 * j).choose (2 * a) : ℚ)) * P a =
         (Polynomial.X - 1) ^ j := by
   rw [← conv j, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
   symm
-  have h1 : ∑ a ∈ Finset.range (j + 1),
+  have h1 : ∑ a ∈ range (j + 1),
       Polynomial.C ((-1 : ℚ) ^ (j - a) * ((2 * j).choose (2 * (j - a)) : ℚ)) * P a =
-      ∑ a ∈ Finset.range (j + 1),
+      ∑ a ∈ range (j + 1),
         Polynomial.C ((-1 : ℚ) ^ (j - a) * ((2 * j).choose (2 * a) : ℚ)) * P a := by
-    apply Finset.sum_congr rfl
+    apply sum_congr rfl
     intro a ha
     have ha' : a ≤ j := by
-      have := Finset.mem_range.mp ha
+      have := mem_range.mp ha
       omega
     rw [Nat.choose_symm_of_eq_add (show 2 * j = 2 * (j - a) + 2 * a by omega)]
   rw [h1]
-  apply Finset.sum_subset
+  apply sum_subset
   · intro x hx
-    simp only [Finset.mem_range] at hx ⊢
+    simp only [mem_range] at hx ⊢
     omega
   · intro x _ hx
-    simp only [Finset.mem_range, not_lt] at hx
+    simp only [mem_range, not_lt] at hx
     rw [Nat.choose_eq_zero_of_lt (by omega)]
     simp
 
 lemma binom_id (n k : ℕ) :
-    ∑ m ∈ Finset.range (n + 1), (-1 : ℚ) ^ m * ((2 * m).choose (2 * k) : ℚ) * (n.choose m : ℚ) =
+    ∑ m ∈ range (n + 1), (-1 : ℚ) ^ m * ((2 * m).choose (2 * k) : ℚ) * (n.choose m : ℚ) =
       (-1) ^ n * (if n ≤ 2 * k then 2 ^ (n - (2 * k - n)) * (n.choose (2 * k - n) : ℚ) else 0) := by
   have h1 : (-(1 + Polynomial.X : Polynomial ℚ) ^ 2 + 1) ^ n =
-      ∑ m ∈ Finset.range (n + 1),
+      ∑ m ∈ range (n + 1),
         (-(1 + Polynomial.X : Polynomial ℚ) ^ 2) ^ m * 1 ^ (n - m) * (n.choose m : Polynomial ℚ) :=
     add_pow _ _ _
   have h2 : (-(1 + Polynomial.X : Polynomial ℚ) ^ 2 + 1) ^ n =
@@ -324,19 +327,19 @@ lemma binom_id (n k : ℕ) :
       ring
     rw [e, Polynomial.coeff_C_mul, Polynomial.coeff_one_add_X_pow]
     ring
-  have h3 : (∑ m ∈ Finset.range (n + 1),
+  have h3 : (∑ m ∈ range (n + 1),
       (-(1 + Polynomial.X : Polynomial ℚ) ^ 2) ^ m * 1 ^ (n - m) *
         (n.choose m : Polynomial ℚ)).coeff (2 * k) =
       (Polynomial.C ((-1 : ℚ) ^ n) *
         (Polynomial.X ^ n * (Polynomial.X + Polynomial.C 2) ^ n)).coeff (2 * k) := by
     rw [← h1, h2]
-  rw [Polynomial.finsetSum_coeff, Finset.sum_congr rfl (fun m _ => ht m), Polynomial.coeff_C_mul,
-    Polynomial.coeff_X_pow_mul', Polynomial.coeff_X_add_C_pow] at h3
+  rw [finsetSum_coeff, sum_congr rfl (fun m _ => ht m), Polynomial.coeff_C_mul,
+    Polynomial.coeff_X_pow_mul', coeff_X_add_C_pow] at h3
   exact h3
 
 lemma M_eq (n k : ℕ) (hk : k ≤ n) :
     A117411 n k = (-1) ^ k *
-      ∑ m ∈ Finset.range (n + 1), (-1 : ℚ) ^ m * ((2 * m).choose (2 * k) : ℚ) * (n.choose m : ℚ) := by
+      ∑ m ∈ range (n + 1), (-1 : ℚ) ^ m * ((2 * m).choose (2 * k) : ℚ) * (n.choose m : ℚ) := by
   rw [binom_id]
   unfold A117411
   obtain ⟨d, rfl⟩ : ∃ d, n = k + d := ⟨n - k, by omega⟩
@@ -358,43 +361,43 @@ lemma M_eq (n k : ℕ) (hk : k ≤ n) :
     simp
 
 lemma main_identity (n : ℕ) :
-    ∑ a ∈ Finset.range (n + 1), Polynomial.C (A117411 n a) * P a = Polynomial.X ^ n := by
+    ∑ a ∈ range (n + 1), Polynomial.C (A117411 n a) * P a = Polynomial.X ^ n := by
   have h1 : (Polynomial.X : Polynomial ℚ) ^ n =
-      ∑ j ∈ Finset.range (n + 1),
+      ∑ j ∈ range (n + 1),
         (Polynomial.X - 1 : Polynomial ℚ) ^ j * 1 ^ (n - j) * (n.choose j : Polynomial ℚ) := by
     rw [← add_pow]
     simp
   rw [h1]
-  have h2 : ∀ j ∈ Finset.range (n + 1),
+  have h2 : ∀ j ∈ range (n + 1),
       (Polynomial.X - 1 : Polynomial ℚ) ^ j * 1 ^ (n - j) * (n.choose j : Polynomial ℚ) =
-        ∑ a ∈ Finset.range (n + 1),
+        ∑ a ∈ range (n + 1),
           Polynomial.C ((-1 : ℚ) ^ a * ((-1) ^ j * ((2 * j).choose (2 * a) : ℚ) * (n.choose j : ℚ))) *
             P a := by
     intro j hj
     have hj' : j ≤ n := by
-      have := Finset.mem_range.mp hj
+      have := mem_range.mp hj
       omega
-    rw [← conv2 j n hj', one_pow, mul_one, Finset.sum_mul]
-    apply Finset.sum_congr rfl
+    rw [← conv2 j n hj', one_pow, mul_one, sum_mul]
+    apply sum_congr rfl
     intro a _
     rw [sign_choose]
     simp only [map_mul, map_pow, map_neg, map_one, map_natCast]
     ring
-  rw [Finset.sum_congr rfl h2, Finset.sum_comm]
-  apply Finset.sum_congr rfl
+  rw [sum_congr rfl h2, sum_comm]
+  apply sum_congr rfl
   intro a ha
   have ha' : a ≤ n := by
-    have := Finset.mem_range.mp ha
+    have := mem_range.mp ha
     omega
-  rw [M_eq n a ha', ← Finset.sum_mul, Finset.mul_sum]
+  rw [M_eq n a ha', ← sum_mul, mul_sum]
   congr 1
   rw [map_sum]
 
 lemma gf_inverse : IsInverse Tg := by
   intro n j
   have h := congrArg (fun p => Polynomial.coeff p j) (main_identity n)
-  simp only [Polynomial.finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at h
-  rw [Finset.sum_congr rfl (fun a _ => by rw [Tg_coeff]), h]
+  simp only [finsetSum_coeff, Polynomial.coeff_C_mul, Polynomial.coeff_X_pow] at h
+  rw [sum_congr rfl (fun a _ => by rw [Tg_coeff]), h]
   simp only [eq_comm]
 
 lemma inv_unique (T T' : ℕ → ℕ → ℚ) (h : IsInverse T) (h' : IsInverse T') :
@@ -406,9 +409,9 @@ lemma inv_unique (T T' : ℕ → ℕ → ℚ) (h : IsInverse T) (h' : IsInverse 
     rw [Finset.sum_range_succ, Finset.sum_range_succ] at e
     have hd : A117411 n n = 1 := by simp [A117411]
     rw [hd, one_mul, one_mul] at e
-    have hs : ∑ k ∈ Finset.range n, A117411 n k * T k j =
-        ∑ k ∈ Finset.range n, A117411 n k * T' k j :=
-      Finset.sum_congr rfl (fun k hk => by rw [ih k (Finset.mem_range.mp hk)])
+    have hs : ∑ k ∈ range n, A117411 n k * T k j =
+        ∑ k ∈ range n, A117411 n k * T' k j :=
+      sum_congr rfl (fun k hk => by rw [ih k (mem_range.mp hk)])
     linarith
 
 end OMA.S_oeis_a117414
@@ -439,7 +442,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a117414.main := by
         exact coeff_Phi_odd _ _
       rw [show 2 * (m + 1) = (2 * m + 1) + 1 by ring, coeff_succ_X_mul, A024255,
         if_neg (Nat.succ_ne_zero m), A000111, show 2 * (m + 1) - 1 = 2 * m + 1 by omega,
-        map_add, hsec, zero_add, Nat.factorial_succ]
+        map_add, hsec, zero_add, factorial_succ]
       push_cast
       ring
   · intro n

@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a117386
-import Mathlib
 
 /- Proof of Hanna's limits in A117386 (c = 6).
 Plan. F c m and G c m = c*m - F c m are the first and second positions of the value m.
@@ -169,26 +168,17 @@ lemma cover (c : ℕ) (hc : 5 ≤ c) {n : ℕ} (hn : 1 ≤ n) :
     · have := hmin (k - 1) (by omega)
       rw [show k - 1 + 1 = k by omega] at this
       omega
-  rcases F_step c k with h | h
-  · left
-    refine ⟨k, ?_, by omega⟩
-    rcases Nat.eq_zero_or_pos k with h0 | hpos
-    · subst h0; rw [F_zero] at hk' h; omega
-    · exact hpos
-  · by_cases hnk : n = F c k
-    · left
-      refine ⟨k, ?_, hnk.symm⟩
-      rcases Nat.eq_zero_or_pos k with h0 | hpos
-      · subst h0; rw [F_zero] at hnk; omega
-      · exact hpos
-    · right
-      have hmem : F c k + 1 ∈ R c k := by
-        by_contra hnm
-        have := F_succ c k
-        rw [if_neg hnm] at this
-        omega
-      obtain ⟨j, hj1, -, hj⟩ := (mem_R c k _).1 hmem
-      exact ⟨j, hj1, by omega⟩
+  by_cases e : n = F c k
+  · refine Or.inl ⟨k,?_,e.symm⟩
+    by_contra! h
+    rw [show k = 0 by omega,F_zero] at e
+    omega
+  rw [F_succ] at hk
+  split at hk
+  · rename_i h
+    obtain ⟨j,hj,_,he⟩ := (mem_R c k _).1 h
+    exact Or.inr ⟨j,hj,by omega⟩
+  · omega
 
 /-- The value at position `n`: the `m` with `F c m = n` or `G c m = n`. -/
 noncomputable def A (c n : ℕ) : ℕ := sInf {m | F c m = n ∨ G c m = n}
@@ -384,32 +374,18 @@ lemma facts (c : ℕ) (hc : 5 ≤ c) (α β B : ℝ) (hsum : α + β = c) (hprod
       rw [← hsum]; ring
     rw [e, abs_neg]
     exact hE m
-  refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro n hn
+  have bracket (n) (hn : 1 ≤ n) : F c (s n) ≤ n ∧ n ≤ G c (s n) := by
     rw [hs n hn]
-    rcases cover c hc hn with ⟨m, hm, hF⟩ | ⟨m, hm, hG⟩
-    · rw [← hF, A_F c hc hm]; exact le_F c m
-    · rw [← hG, A_G c hc hm]; have := F_lt_G c hc hm; have := le_F c m; omega
+    rcases cover c hc hn with ⟨m,hm,rfl⟩|⟨m,hm,rfl⟩
+    · rw [A_F c hc hm];exact ⟨le_rfl,(F_lt_G c hc hm).le⟩
+    · rw [A_G c hc hm];exact ⟨(F_lt_G c hc hm).le,le_rfl⟩
+  refine ⟨fun n hn => (le_F c _).trans (bracket n hn).1, ?_, ?_, ?_, ?_⟩
   · intro n hn
-    rw [hs n hn]
-    rcases cover c hc hn with ⟨m, hm, hF⟩ | ⟨m, hm, hG⟩
-    · rw [← hF, A_F c hc hm]
-      have := (abs_le.1 (hE m)).1
-      linarith
-    · rw [← hG, A_G c hc hm]
-      have := (abs_le.1 (hEG m)).1
-      have h2 : α * (m : ℝ) ≤ β * m := mul_le_mul_of_nonneg_right hαβ (Nat.cast_nonneg m)
-      linarith
+    have : (F c (s n) : ℝ) ≤ n := by exact_mod_cast (bracket n hn).1
+    linarith [(abs_le.mp (hE (s n))).1]
   · intro n hn
-    rw [hs n hn]
-    rcases cover c hc hn with ⟨m, hm, hF⟩ | ⟨m, hm, hG⟩
-    · rw [← hF, A_F c hc hm]
-      have := (abs_le.1 (hE m)).2
-      have h2 : α * (m : ℝ) ≤ β * m := mul_le_mul_of_nonneg_right hαβ (Nat.cast_nonneg m)
-      linarith
-    · rw [← hG, A_G c hc hm]
-      have := (abs_le.1 (hEG m)).2
-      linarith
+    have : (n : ℝ) ≤ G c (s n) := by exact_mod_cast (bracket n hn).2
+    linarith [(abs_le.mp (hEG (s n))).2]
   · intro m hm
     have h1 := le_F c m
     refine ⟨F c m, h1, ?_, ?_⟩
@@ -422,7 +398,8 @@ lemma facts (c : ℕ) (hc : 5 ≤ c) (α β B : ℝ) (hsum : α + β = c) (hprod
     · rw [hs (G c m) (by omega), A_G c hc hm]
     · have := (abs_le.1 (hEG m)).1; linarith
 
-/-- liminf and limsup of `u n = s n / n` from two-sided bounds and two witness subsequences. -/
+/- liminf and limsup of `u n = s n / n` from two-sided bounds and two witness subsequences. -/
+open Filter in
 theorem limits_of_bounds (s : ℕ → ℕ) (u : ℕ → ℝ) (hu : ∀ n, u n = (s n : ℝ) / n)
     (α β B L ℓ : ℝ) (hα : 0 < α) (hβ : 0 < β) (hL : α * L = 1) (hℓ : β * ℓ = 1)
     (hle : ∀ n, s n ≤ n)
@@ -443,96 +420,45 @@ theorem limits_of_bounds (s : ℕ → ℕ) (u : ℕ → ℝ) (hu : ∀ n, u n = 
     Filter.isCoboundedUnder_le_of_le Filter.atTop hu0
   have hcg : Filter.IsCoboundedUnder (· ≥ ·) Filter.atTop u :=
     Filter.isCoboundedUnder_ge_of_le Filter.atTop hu1
-  have hN : ∀ γ : ℝ, 0 < γ → ∀ ε : ℝ, 0 < ε →
-      ∃ N : ℕ, 1 ≤ N ∧ ∀ n : ℕ, N ≤ n → B ≤ γ * ε * n := by
-    intro γ hγ ε hε
-    obtain ⟨N, hN⟩ := exists_nat_gt (B / (γ * ε))
-    refine ⟨N + 1, by omega, fun n hn => ?_⟩
-    have k : B / (γ * ε) < n := lt_of_lt_of_le hN (by exact_mod_cast (show N ≤ n by omega))
-    rw [div_lt_iff₀ (mul_pos hγ hε)] at k
-    linarith
-  have hup : ∀ ε : ℝ, 0 < ε → ∀ᶠ n in Filter.atTop, u n ≤ L + ε := by
-    intro ε hε
-    obtain ⟨N, hN1, hN'⟩ := hN α hα ε hε
-    rw [Filter.eventually_atTop]
-    refine ⟨N, fun n hn => ?_⟩
-    have hn1 : 1 ≤ n := le_trans hN1 hn
-    have hnpos : (0 : ℝ) < n := by exact_mod_cast hn1
-    rw [hu, div_le_iff₀ hnpos]
-    have k1 := h1 n hn1
-    have k2 := hN' n hn
-    have hLn : α * L * n = n := by rw [hL, one_mul]
-    by_contra hcon
-    push_neg at hcon
-    have k3 := mul_lt_mul_of_pos_left hcon hα
-    linarith
-  have hlo : ∀ ε : ℝ, 0 < ε → ∀ᶠ n in Filter.atTop, ℓ - ε ≤ u n := by
-    intro ε hε
-    obtain ⟨N, hN1, hN'⟩ := hN β hβ ε hε
-    rw [Filter.eventually_atTop]
-    refine ⟨N, fun n hn => ?_⟩
-    have hn1 : 1 ≤ n := le_trans hN1 hn
-    have hnpos : (0 : ℝ) < n := by exact_mod_cast hn1
-    rw [hu, le_div_iff₀ hnpos]
-    have k1 := h2 n hn1
-    have k2 := hN' n hn
-    have hℓn : β * ℓ * n = n := by rw [hℓ, one_mul]
-    by_contra hcon
-    push_neg at hcon
-    have k3 := mul_lt_mul_of_pos_left hcon hβ
-    linarith
-  have hfu : ∀ ε : ℝ, 0 < ε → ∃ᶠ n in Filter.atTop, L - ε ≤ u n := by
-    intro ε hε
-    obtain ⟨M, hM1, hM'⟩ := hN α hα ε hε
-    rw [Filter.frequently_atTop]
-    intro N
-    obtain ⟨n, hmn, hsn, hn⟩ := h3 (max N M) (le_trans hM1 (le_max_right _ _))
-    refine ⟨n, le_trans (le_max_left _ _) hmn, ?_⟩
-    have hn1 : 1 ≤ n := le_trans (le_trans hM1 (le_max_right _ _)) hmn
-    have hnpos : (0 : ℝ) < n := by exact_mod_cast hn1
-    rw [hu, le_div_iff₀ hnpos, hsn]
-    have k2 := hM' n (le_trans (le_max_right _ _) hmn)
-    have hLn : α * L * n = n := by rw [hL, one_mul]
-    by_contra hcon
-    push_neg at hcon
-    have k3 := mul_lt_mul_of_pos_left hcon hα
-    linarith
-  have hfl : ∀ ε : ℝ, 0 < ε → ∃ᶠ n in Filter.atTop, u n ≤ ℓ + ε := by
-    intro ε hε
-    obtain ⟨M, hM1, hM'⟩ := hN β hβ ε hε
-    rw [Filter.frequently_atTop]
-    intro N
-    obtain ⟨n, hmn, hsn, hn⟩ := h4 (max N M) (le_trans hM1 (le_max_right _ _))
-    refine ⟨n, le_trans (le_max_left _ _) hmn, ?_⟩
-    have hn1 : 1 ≤ n := le_trans (le_trans hM1 (le_max_right _ _)) hmn
-    have hnpos : (0 : ℝ) < n := by exact_mod_cast hn1
-    rw [hu, div_le_iff₀ hnpos, hsn]
-    have k2 := hM' n (le_trans (le_max_right _ _) hmn)
-    have hℓn : β * ℓ * n = n := by rw [hℓ, one_mul]
-    by_contra hcon
-    push_neg at hcon
-    have k3 := mul_lt_mul_of_pos_left hcon hβ
-    linarith
+  have late (d : ℝ) (hd : 0 < d) : ∀ᶠ n : ℕ in atTop, 1 ≤ n ∧ B < d * n := by
+    obtain ⟨N,hN⟩ := exists_nat_gt (B/d)
+    refine eventually_atTop.2 ⟨N+1,fun n hn => ⟨by omega,?_⟩⟩
+    rw [mul_comm,← div_lt_iff₀ hd]
+    exact hN.trans_le (by exact_mod_cast (show N ≤ n by omega))
+  have lo : ∃ᶠ n : ℕ in atTop, β * s n - B ≤ n := by
+    rw [frequently_atTop]
+    intro M
+    obtain ⟨n,hn,e,h⟩ := h4 (M+1) (by omega)
+    exact ⟨n,by omega,by rwa [e]⟩
+  have hi : ∃ᶠ n : ℕ in atTop, (n : ℝ) ≤ α * s n + B := by
+    rw [frequently_atTop]
+    intro M
+    obtain ⟨n,hn,e,h⟩ := h3 (M+1) (by omega)
+    exact ⟨n,by omega,by rwa [e]⟩
   constructor
-  · apply le_antisymm
-    · by_contra hcon
-      push_neg at hcon
-      have := Filter.liminf_le_of_frequently_le
-        (hfl ((Filter.liminf u Filter.atTop - ℓ) / 2) (by linarith)) hbg
+  · rw [le_antisymm_iff,liminf_le_iff hcg hbg,le_liminf_iff hcg hbg]
+    constructor
+    · intro y hy
+      refine (lo.and_eventually (late (β*y-1) (by nlinarith))).mono ?_
+      rintro n ⟨h,hn,he⟩
+      rw [hu,div_lt_iff₀ (by positivity),← mul_lt_mul_iff_right₀ hβ]
       linarith
-    · by_contra hcon
-      push_neg at hcon
-      have := Filter.le_liminf_of_le hcg (hlo ((ℓ - Filter.liminf u Filter.atTop) / 2) (by linarith))
-      linarith
-  · apply le_antisymm
-    · by_contra hcon
-      push_neg at hcon
-      have := Filter.limsup_le_of_le hcl (hup ((Filter.limsup u Filter.atTop - L) / 2) (by linarith))
-      linarith
-    · by_contra hcon
-      push_neg at hcon
-      have := Filter.le_limsup_of_frequently_le
-        (hfu ((L - Filter.limsup u Filter.atTop) / 2) (by linarith)) hbl
+    · intro y hy
+      filter_upwards [late (1-β*y) (by nlinarith)] with n h
+      obtain ⟨hn,he⟩ := h
+      rw [hu,lt_div_iff₀ (by positivity),← mul_lt_mul_iff_right₀ hβ]
+      linarith [h2 n hn]
+  · rw [le_antisymm_iff,limsup_le_iff hcl hbl,le_limsup_iff hcl hbl]
+    constructor
+    · intro y hy
+      filter_upwards [late (α*y-1) (by nlinarith)] with n h
+      obtain ⟨hn,he⟩ := h
+      rw [hu,div_lt_iff₀ (by positivity),← mul_lt_mul_iff_right₀ hα]
+      linarith [h1 n hn]
+    · intro y hy
+      refine (hi.and_eventually (late (1-α*y) (by nlinarith))).mono ?_
+      rintro n ⟨h,hn,he⟩
+      rw [hu,lt_div_iff₀ (by positivity),← mul_lt_mul_iff_right₀ hα]
       linarith
 
 end OMA.A117386Proof

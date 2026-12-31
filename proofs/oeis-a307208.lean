@@ -218,59 +218,23 @@ lemma key (m : ℕ) : (a (m+8) : ℚ) - 4 * a (m+7) + 2 * a (m+6) + 8 * a (m+5) 
   simp only [Nat.fib_add_two, Nat.cast_add]
   ring
 
-theorem test_main : PowerSeries.mk (fun n => (a n : ℚ)) * (1 - PowerSeries.X - PowerSeries.X ^ 2) ^ 4 =
-      2 * PowerSeries.X * (1 + PowerSeries.X + 8 * PowerSeries.X ^ 2 - 7 * PowerSeries.X ^ 3 +
-        4 * PowerSeries.X ^ 4 - 3 * PowerSeries.X ^ 5 + 3 * PowerSeries.X ^ 6) ∧
-    ∀ n : ℕ, 9 ≤ n → (a n : ℤ) = 4 * a (n - 1) - 2 * a (n - 2) - 8 * a (n - 3) + 5 * a (n - 4) +
-      8 * a (n - 5) - 2 * a (n - 6) - 4 * a (n - 7) - a (n - 8) := by
-  refine ⟨?_, ?_⟩
-  · open PowerSeries in
-    have hL : mk (fun n => (a n : ℚ)) * (1 - X - X ^ 2) ^ 4 =
-        mk (fun n => (a n : ℚ)) * X ^ 0 - C (4:ℚ) * (mk (fun n => (a n : ℚ)) * X ^ 1)
-        + C (2:ℚ) * (mk (fun n => (a n : ℚ)) * X ^ 2) + C (8:ℚ) * (mk (fun n => (a n : ℚ)) * X ^ 3)
-        - C (5:ℚ) * (mk (fun n => (a n : ℚ)) * X ^ 4) - C (8:ℚ) * (mk (fun n => (a n : ℚ)) * X ^ 5)
-        + C (2:ℚ) * (mk (fun n => (a n : ℚ)) * X ^ 6) + C (4:ℚ) * (mk (fun n => (a n : ℚ)) * X ^ 7)
-        + mk (fun n => (a n : ℚ)) * X ^ 8 := by
-      simp only [map_ofNat]; ring
-    open PowerSeries in
-    have hR : (2 * X * (1 + X + 8 * X ^ 2 - 7 * X ^ 3 + 4 * X ^ 4 - 3 * X ^ 5 + 3 * X ^ 6) :
-        PowerSeries ℚ) = C (2:ℚ) * X ^ 1 + C (2:ℚ) * X ^ 2 + C (16:ℚ) * X ^ 3 - C (14:ℚ) * X ^ 4
-        + C (8:ℚ) * X ^ 5 - C (6:ℚ) * X ^ 6 + C (6:ℚ) * X ^ 7 := by
-      simp only [map_ofNat]; ring
-    rw [hL, hR]
-    ext n
-    simp only [map_add, map_sub, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow',
-      PowerSeries.coeff_C_mul_X_pow, PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
-    rcases Nat.lt_or_ge n 8 with hn | hn
-    · interval_cases n <;> simp [acl, Nat.fib_add_two] <;> norm_num
-    · obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-      have := key m
-      simp only [show m + 8 - 1 = m + 7 by omega, show m + 8 - 2 = m + 6 by omega,
-        show m + 8 - 3 = m + 5 by omega, show m + 8 - 4 = m + 4 by omega,
-        show m + 8 - 5 = m + 3 by omega, show m + 8 - 6 = m + 2 by omega,
-        show m + 8 - 7 = m + 1 by omega, show m + 8 - 8 = m by omega, show m + 8 - 0 = m + 8 by omega]
-      simp only [show (0 ≤ m + 8) by omega, show (1 ≤ m + 8) by omega, show (2 ≤ m + 8) by omega,
-        show (3 ≤ m + 8) by omega, show (4 ≤ m + 8) by omega, show (5 ≤ m + 8) by omega,
-        show (6 ≤ m + 8) by omega, show (7 ≤ m + 8) by omega, show (8 ≤ m + 8) by omega,
-        show (m + 8 ≠ 1) by omega, show (m + 8 ≠ 2) by omega, show (m + 8 ≠ 3) by omega,
-        show (m + 8 ≠ 4) by omega, show (m + 8 ≠ 5) by omega, show (m + 8 ≠ 6) by omega,
-        show (m + 8 ≠ 7) by omega, if_true, if_false]
-      simp only [PowerSeries.coeff_C, Nat.add_eq_zero_iff, OfNat.ofNat_ne_zero, one_ne_zero, and_false, if_false]
-      linarith
-  · intro n hn
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-    have := key (m + 1)
-    simp only [show m + 9 - 1 = m + 1 + 7 by omega, show m + 9 - 2 = m + 1 + 6 by omega,
-      show m + 9 - 3 = m + 1 + 5 by omega, show m + 9 - 4 = m + 1 + 4 by omega,
-      show m + 9 - 5 = m + 1 + 3 by omega, show m + 9 - 6 = m + 1 + 2 by omega,
-      show m + 9 - 7 = m + 1 + 1 by omega, show m + 9 - 8 = m + 1 by omega,
-      show m + 9 = m + 1 + 8 by omega]
-    have h : ((a (m + 1 + 8) : ℤ) : ℚ) = ((4 * a (m + 1 + 7) - 2 * a (m + 1 + 6) - 8 * a (m + 1 + 5)
-        + 5 * a (m + 1 + 4) + 8 * a (m + 1 + 3) - 2 * a (m + 1 + 2) - 4 * a (m + 1 + 1)
-        - a (m + 1) : ℤ) : ℚ) := by
-      push_cast; linarith
-    exact_mod_cast h
-
 end OMA.P307208
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a307208.main := OMA.P307208.test_main
+open PowerSeries OMA.P307208 in
+set_option maxHeartbeats 1800000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a307208.main := by
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|k) <;>
+      simp only [map_add,map_sub,map_neg,← map_ofNat C,coeff_C_mul,coeff_mul_C,
+        coeff_X_pow_mul',coeff_mul_X_pow',coeff_succ_X_mul,coeff_succ_mul_X,coeff_X_pow,coeff_X,coeff_mk] <;>
+      simp [Nat.add_assoc]
+    rotate_right
+    · linear_combination key k
+    all_goals norm_num [acl,Nat.fib]
+    decide +kernel
+  · intro n hn
+    obtain ⟨k,rfl⟩ : ∃ k,n=k+8 := ⟨n-8,by omega⟩
+    simp only [Nat.reduceSubDiff]
+    qify
+    linear_combination key k

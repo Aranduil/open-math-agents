@@ -1,5 +1,4 @@
 import OMAStatements.S_oeis_a221577
--- oeis-a221577: shorter proof (unused auxiliary lemmas removed)
 -- Credit: @yongukpark
 
 namespace OMA.S_oeis_a221577
@@ -15,65 +14,14 @@ instance (u v : ℕ) : Decidable (adj u v) := by unfold adj; infer_instance
 
 theorem adj_comm (u v : ℕ) : adj u v ↔ adj v u := by unfold adj; omega
 
+set_option maxHeartbeats 1400000 in
 theorem good_iff (x : Fin 7 → ℕ) : good x ↔
     ¬ (adj (x 2) (x 3) ∧ adj (x 3) (x 4)) ∧
     (¬ (adj (x 1) (x 2) ∧ adj (x 2) (x 3)) ∧ ¬ adj (x 0) (x 1)) ∧
     (¬ (adj (x 3) (x 4) ∧ adj (x 4) (x 5)) ∧ ¬ adj (x 5) (x 6)) := by
-  unfold good adj
-  constructor
-  · intro h
-    have e0 : ¬ (x 0 = x 1 + 1 ∨ x 1 = x 0 + 1) := by
-      obtain ⟨j, hj, h1, h2⟩ := h 0
-      have hv : j.val = 1 := by simp at hj; omega
-      have : j = 1 := Fin.ext hv
-      subst this; omega
-    have e6 : ¬ (x 5 = x 6 + 1 ∨ x 6 = x 5 + 1) := by
-      obtain ⟨j, hj, h1, h2⟩ := h 6
-      have hv : j.val = 5 := by simp at hj; omega
-      have : j = 5 := Fin.ext hv
-      subst this; omega
-    have e2 : ¬ ((x 1 = x 2 + 1 ∨ x 2 = x 1 + 1) ∧ (x 2 = x 3 + 1 ∨ x 3 = x 2 + 1)) := by
-      obtain ⟨j, hj, h1, h2⟩ := h 2
-      have hv : j.val = 3 ∨ j.val = 1 := by simp at hj; omega
-      rcases hv with hv | hv
-      · have : j = 3 := Fin.ext hv
-        subst this; omega
-      · have : j = 1 := Fin.ext hv
-        subst this; omega
-    have e3 : ¬ ((x 2 = x 3 + 1 ∨ x 3 = x 2 + 1) ∧ (x 3 = x 4 + 1 ∨ x 4 = x 3 + 1)) := by
-      obtain ⟨j, hj, h1, h2⟩ := h 3
-      have hv : j.val = 4 ∨ j.val = 2 := by simp at hj; omega
-      rcases hv with hv | hv
-      · have : j = 4 := Fin.ext hv
-        subst this; omega
-      · have : j = 2 := Fin.ext hv
-        subst this; omega
-    have e4 : ¬ ((x 3 = x 4 + 1 ∨ x 4 = x 3 + 1) ∧ (x 4 = x 5 + 1 ∨ x 5 = x 4 + 1)) := by
-      obtain ⟨j, hj, h1, h2⟩ := h 4
-      have hv : j.val = 5 ∨ j.val = 3 := by simp at hj; omega
-      rcases hv with hv | hv
-      · have : j = 5 := Fin.ext hv
-        subst this; omega
-      · have : j = 3 := Fin.ext hv
-        subst this; omega
-    exact ⟨e3, ⟨e2, e0⟩, ⟨e4, e6⟩⟩
-  · rintro ⟨h23, ⟨h12, h01⟩, ⟨h34, h56⟩⟩ i
-    fin_cases i
-    · exact ⟨1, by decide, show x 0 ≠ x 1 + 1 by omega, show x 1 ≠ x 0 + 1 by omega⟩
-    · exact ⟨0, by decide, show x 1 ≠ x 0 + 1 by omega, show x 0 ≠ x 1 + 1 by omega⟩
-    · by_cases hc : x 1 = x 2 + 1 ∨ x 2 = x 1 + 1
-      · exact ⟨3, by decide, show x 2 ≠ x 3 + 1 by omega, show x 3 ≠ x 2 + 1 by omega⟩
-      · exact ⟨1, by decide, show x 2 ≠ x 1 + 1 by omega, show x 1 ≠ x 2 + 1 by omega⟩
-    · by_cases hc : x 2 = x 3 + 1 ∨ x 3 = x 2 + 1
-      · exact ⟨4, by decide, show x 3 ≠ x 4 + 1 by omega, show x 4 ≠ x 3 + 1 by omega⟩
-      · exact ⟨2, by decide, show x 3 ≠ x 2 + 1 by omega, show x 2 ≠ x 3 + 1 by omega⟩
-    · by_cases hc : x 3 = x 4 + 1 ∨ x 4 = x 3 + 1
-      · exact ⟨5, by decide, show x 4 ≠ x 5 + 1 by omega, show x 5 ≠ x 4 + 1 by omega⟩
-      · exact ⟨3, by decide, show x 4 ≠ x 3 + 1 by omega, show x 3 ≠ x 4 + 1 by omega⟩
-    · exact ⟨6, by decide, show x 5 ≠ x 6 + 1 by omega, show x 6 ≠ x 5 + 1 by omega⟩
-    · exact ⟨5, by decide, show x 6 ≠ x 5 + 1 by omega, show x 5 ≠ x 6 + 1 by omega⟩
+  simp [good,Fin.forall_fin_succ,Fin.exists_fin_succ,adj]
+  grind
 
-/-- The triples (x2, x3, x4), (x1, x0) and (x5, x6) of a good array with values in 0..n. -/
 def T (n : ℕ) : Finset ((ℕ × ℕ × ℕ) × (ℕ × ℕ) × (ℕ × ℕ)) :=
   ((range (n + 1) ×ˢ range (n + 1) ×ˢ range (n + 1)) ×ˢ (range (n + 1) ×ˢ range (n + 1)) ×ˢ
     (range (n + 1) ×ˢ range (n + 1))).filter fun t =>
@@ -85,42 +33,23 @@ def T (n : ℕ) : Finset ((ℕ × ℕ × ℕ) × (ℕ × ℕ) × (ℕ × ℕ)) :
 def ψ (t : (ℕ × ℕ × ℕ) × (ℕ × ℕ) × (ℕ × ℕ)) : Fin 7 → ℕ :=
   ![t.2.1.2, t.2.1.1, t.1.1, t.1.2.1, t.1.2.2, t.2.2.1, t.2.2.2]
 
-theorem ψ_inj : Function.Injective ψ := by
-  rintro ⟨⟨a2, a3, a4⟩, ⟨a1, a0⟩, ⟨a5, a6⟩⟩ ⟨⟨b2, b3, b4⟩, ⟨b1, b0⟩, ⟨b5, b6⟩⟩ h
-  have e0 := congrFun h 0
-  have e1 := congrFun h 1
-  have e2 := congrFun h 2
-  have e3 := congrFun h 3
-  have e4 := congrFun h 4
-  have e5 := congrFun h 5
-  have e6 := congrFun h 6
-  simp only [ψ, Matrix.cons_val] at e0 e1 e2 e3 e4 e5 e6
-  subst e0 e1 e2 e3 e4 e5 e6
-  rfl
+def back (x : Fin 7 → ℕ) := ((x 2,x 3,x 4),(x 1, x 0),(x 5,x 6))
+
+theorem ψ_inj : Function.Injective ψ :=
+  Function.LeftInverse.injective (g := back) (by intro x; rfl)
 
 theorem set_eq (n : ℕ) : {x : Fin 7 → ℕ | (∀ i, x i ≤ n) ∧ good x} = ψ '' (T n : Set _) := by
   ext x
-  simp only [Set.mem_setOf_eq, Set.mem_image, Finset.mem_coe, T, Finset.mem_filter,
-    Finset.mem_product, Finset.mem_range]
+  simp only [Set.mem_setOf_eq,Set.mem_image,mem_coe]
   constructor
-  · rintro ⟨hb, hg⟩
-    rw [good_iff] at hg
-    refine ⟨((x 2, x 3, x 4), (x 1, x 0), (x 5, x 6)), ⟨⟨⟨?_, ?_, ?_⟩, ⟨?_, ?_⟩, ⟨?_, ?_⟩⟩, hg⟩, ?_⟩
-    · exact Nat.lt_succ_of_le (hb 2)
-    · exact Nat.lt_succ_of_le (hb 3)
-    · exact Nat.lt_succ_of_le (hb 4)
-    · exact Nat.lt_succ_of_le (hb 1)
-    · exact Nat.lt_succ_of_le (hb 0)
-    · exact Nat.lt_succ_of_le (hb 5)
-    · exact Nat.lt_succ_of_le (hb 6)
-    · funext i
-      fin_cases i <;> rfl
-  · rintro ⟨⟨⟨x2, x3, x4⟩, ⟨x1, x0⟩, ⟨x5, x6⟩⟩, ⟨⟨⟨h2, h3, h4⟩, ⟨h1, h0⟩, ⟨h5, h6⟩⟩, hc⟩, rfl⟩
-    dsimp only at h0 h1 h2 h3 h4 h5 h6
-    refine ⟨fun i => ?_, ?_⟩
-    · fin_cases i <;> simp [ψ] <;> omega
-    · rw [good_iff]
-      exact hc
+  · intro h
+    refine ⟨back x,?_,?_⟩
+    · simp [T,back,good_iff,Fin.forall_fin_succ] at h ⊢
+      grind
+    · funext j; fin_cases j <;> first | rfl | exact h.1.symm
+  · rintro ⟨y,hy,rfl⟩
+    simp [T,ψ,good_iff,Fin.forall_fin_succ] at hy ⊢
+    grind
 
 theorem a_eq (n : ℕ) : a n = (T n).card := by
   unfold a
@@ -351,68 +280,19 @@ theorem a_poly (n : ℕ) (hn : 3 ≤ n) : (a n : ℤ) = (n : ℤ) ^ 7 + 3 * (n :
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
     exact a_big m
 
-/-- Barker's recurrence, for n > 10. -/
-theorem recurrence (n : ℕ) (hn : 10 < n) :
-    (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) +
-      56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
-  obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero]
-  rw [a_poly (q + 11) (by omega), a_poly (q + 10) (by omega), a_poly (q + 9) (by omega),
-    a_poly (q + 8) (by omega), a_poly (q + 7) (by omega), a_poly (q + 6) (by omega),
-    a_poly (q + 5) (by omega), a_poly (q + 4) (by omega), a_poly (q + 3) (by omega)]
-  push_cast
-  ring
-
-theorem val (n v : ℕ) (hn : 3 ≤ n) (h : (n : ℤ) ^ 7 + 3 * (n : ℤ) ^ 6 - 7 * (n : ℤ) ^ 5 +
-    29 * (n : ℤ) ^ 4 - 41 * (n : ℤ) ^ 3 + 45 * (n : ℤ) ^ 2 - 33 * (n : ℤ) + 19 = v) : a n = v := by
-  have := a_poly n hn
-  rw [h] at this
-  exact_mod_cast this
-
-/-- Barker's g.f., as A(x) (1 - x)^8 = x (16 + 217x + ... - 20x^9) in Z[[x]], with
-A(x) = Sum_{n >= 1} a(n) x^n. -/
-theorem gf : PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
-    X * (16 + 217 * X + 1928 * X ^ 2 + 1755 * X ^ 3 + 2336 * X ^ 4 - 1869 * X ^ 5 +
-      1096 * X ^ 6 - 579 * X ^ 7 + 160 * X ^ 8 - 20 * X ^ 9) := by
-  set A : ℤ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) with hA
-  have e1 : A * (1 - X) ^ 8 = A - C 8 * (A * X ^ 1) + C 28 * (A * X ^ 2) - C 56 * (A * X ^ 3) +
-      C 70 * (A * X ^ 4) - C 56 * (A * X ^ 5) + C 28 * (A * X ^ 6) - C 8 * (A * X ^ 7) +
-      A * X ^ 8 := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (16 + 217 * X + 1928 * X ^ 2 + 1755 * X ^ 3 + 2336 * X ^ 4 - 1869 * X ^ 5 +
-      1096 * X ^ 6 - 579 * X ^ 7 + 160 * X ^ 8 - 20 * X ^ 9) : ℤ⟦X⟧) =
-      X ^ 1 * C 16 + X ^ 2 * C 217 + X ^ 3 * C 1928 + X ^ 4 * C 1755 + X ^ 5 * C 2336 -
-      X ^ 6 * C 1869 + X ^ 7 * C 1096 - X ^ 8 * C 579 + X ^ 9 * C 160 - X ^ 10 * C 20 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℤ) else a k := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
-  obtain ⟨v1, v2, v3, v4, v5⟩ := small
-  have v6 : a 6 = 395641 := val 6 _ (by norm_num) (by norm_num)
-  have v7 : a 7 = 1116400 := val 7 _ (by norm_num) (by norm_num)
-  have v8 : a 8 = 2754635 := val 8 _ (by norm_num) (by norm_num)
-  have v9 : a 9 = 6127696 := val 9 _ (by norm_num) (by norm_num)
-  have v10 : a 10 = 12553189 := val 10 _ (by norm_num) (by norm_num)
-  rcases Nat.lt_or_ge n 11 with hn | hn
-  · interval_cases n <;> simp [v1, v2, v3, v4, v5, v6, v7, v8, v9, v10]
-  · obtain ⟨q, rfl⟩ : ∃ q, n = q + 11 := ⟨n - 11, by omega⟩
-    have h := recurrence (q + 11) (by omega)
-    simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, Nat.add_zero] at h ⊢
-    simp (disch := omega) only [if_pos, if_neg]
-    rw [h]
-    ring
-
-/-- Both of Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℤ) else a n) * (1 - X) ^ 8 =
-      X * (16 + 217 * X + 1928 * X ^ 2 + 1755 * X ^ 3 + 2336 * X ^ 4 - 1869 * X ^ 5 +
-        1096 * X ^ 6 - 579 * X ^ 7 + 160 * X ^ 8 - 20 * X ^ 9) ∧
-    ∀ n : ℕ, 10 < n → (a n : ℤ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) -
-      70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) :=
-  ⟨gf, recurrence⟩
-
 end OMA.S_oeis_a221577
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a221577.main :=
-  OMA.S_oeis_a221577.conjecture
+open PowerSeries OMA.S_oeis_a221577 in
+set_option maxHeartbeats 2000000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a221577.main := by
+  have h := a_poly
+  obtain ⟨v1,v2,v3,v4,v5⟩ := small
+  generalize a = f at *
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|_|_|_|n) <;>
+      simp (disch := omega) [-eq_intCast,← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,v1,v2,v3,h] <;>
+      ring
+  · intro n p
+    simp (disch := omega) only [h,Nat.cast_sub,Nat.cast_ofNat]
+    ring

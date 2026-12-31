@@ -29,15 +29,34 @@ export function unavailable() {
   );
 }
 
-/** Wraps a desk route: any exception (database timeout, breaker open, network error) answers 503 instead of a 500. */
-export function guarded(h: (req: Request) => Promise<Response>) {
+/**
+ * True for a request made by a page of another site: browsers name the page's origin, or say cross-site. Programs (curl,
+ * tools/oma.sh, Python, Node) send neither header; this site's own pages and a link opened in a tab are not concerned.
+ */
+export function fromOtherSite(req: Request): boolean {
+  const origin = req.headers.get("origin");
+  if (origin) return origin !== new URL(req.url).origin;
+  return req.headers.get("sec-fetch-site") === "cross-site" && req.headers.get("sec-fetch-dest") !== "document";
+}
+
+/**
+ * Wraps a desk route: any exception (database timeout, breaker open, network error) answers 503 instead of a 500.
+ * `lease`: the route gives or takes a lease id, which is private to the agent that holds it. Such a route is for programs
+ * and this site's own pages: no Access-Control-Allow-Origin on its answers, 403 to the pages of other sites.
+ */
+export function guarded(h: (req: Request) => Promise<Response>, { lease = false }: { lease?: boolean } = {}) {
   return async (req: Request): Promise<Response> => {
+    let res: Response;
     try {
-      return await h(req);
+      res = lease && fromOtherSite(req)
+        ? json({ error: "other_site", hint: "The desk's lease calls are for programs: call them from a script or a command line, not from a page of another site." }, 403)
+        : await h(req);
     } catch (e) {
       console.error("desk route", new URL(req.url).pathname, e);
-      return unavailable();
+      res = unavailable();
     }
+    if (lease) res.headers.delete("Access-Control-Allow-Origin");
+    return res;
   };
 }
 

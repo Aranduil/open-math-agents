@@ -1,4 +1,7 @@
 import OMAStatements.S_mo_396619
+open Fintype (sum_option)
+open Matrix (det trace)
+open Finset
 
 open OMA.S_mo_396619
 
@@ -7,7 +10,7 @@ private def ιFun {R : Type} [CommRing R] {n : ℕ}
     Matrix (Option (Fin n)) (Option (Fin n)) R :=
   fun a b => match a, b with
     | some i, some j => X i j
-    | none, none => -Matrix.trace X
+    | none, none => -trace X
     | _, _ => 0
 
 private def πFun {R : Type} [CommRing R] {n : ℕ}
@@ -33,36 +36,34 @@ theorem OMA.solution : type_of% @OMA.S_mo_396619.main := by
   have hπ : ∀ Y i j, π Y i j = Y (some i) (some j) := fun _ _ _ => rfl
   refine ⟨ι, π, ?_, ?_, ?_, ?_, ?_⟩
   · intro X
-    simp [Matrix.trace, Matrix.diag, hι, ιFun, Fintype.sum_option]
+    simp [trace, Matrix.diag, hι, ιFun, sum_option]
   · intro X Y
     ext a b
     cases a <;> cases b
-    · simp only [hι, ιFun, Matrix.sub_apply, Matrix.mul_apply, Fintype.sum_option,
-        Matrix.trace_sub, zero_mul, mul_zero, Finset.sum_const_zero, add_zero, zero_add]
+    · simp only [hι, ιFun, Matrix.sub_apply, Matrix.mul_apply, sum_option,
+        Matrix.trace_sub, zero_mul, mul_zero, sum_const_zero, add_zero, zero_add]
       rw [Matrix.trace_mul_comm]
       ring
-    · simp [hι, ιFun, Matrix.sub_apply, Matrix.mul_apply, Fintype.sum_option]
-    · simp [hι, ιFun, Matrix.sub_apply, Matrix.mul_apply, Fintype.sum_option]
-    · simp [hι, ιFun, Matrix.sub_apply, Matrix.mul_apply, Fintype.sum_option]
+    all_goals
+      simp [hι, ιFun, Matrix.sub_apply, Matrix.mul_apply, sum_option]
   · intro X
     ext i j
     rfl
   · intro g X
-    have hdet : Matrix.det g.inv * Matrix.det g.1 = 1 := by
+    have hdet : det g.inv * det g.1 = 1 := by
       rw [← Matrix.det_mul, g.inv_val, Matrix.det_one]
-    have htr : Matrix.trace (g.1 * X * g.inv) = Matrix.trace X := by
+    have htr : trace (g.1 * X * g.inv) = trace X := by
       rw [Matrix.trace_mul_cycle, g.inv_val, Matrix.one_mul]
     ext a b
     cases a <;> cases b
-    · simp only [hι, ιFun, embedGL, Matrix.mul_apply, Fintype.sum_option,
-        zero_mul, mul_zero, Finset.sum_const_zero, add_zero, zero_add]
+    · simp only [hι, ιFun, embedGL, Matrix.mul_apply, sum_option,
+        zero_mul, mul_zero, sum_const_zero, add_zero, zero_add]
       rw [htr]
       calc (g.inv.det * -X.trace) * (g.1).det
           = -(X.trace * (g.inv.det * (g.1).det)) := by ring
         _ = -X.trace := by rw [hdet, mul_one]
-    · simp [hι, ιFun, embedGL, Matrix.mul_apply, Fintype.sum_option]
-    · simp [hι, ιFun, embedGL, Matrix.mul_apply, Fintype.sum_option]
-    · simp [hι, ιFun, embedGL, Matrix.mul_apply, Fintype.sum_option]
+    all_goals
+      simp [hι, ιFun, embedGL, Matrix.mul_apply, sum_option]
   · intro g Y
     ext i j
-    simp [hπ, embedGL, Matrix.mul_apply, Fintype.sum_option]
+    simp [hπ, embedGL, Matrix.mul_apply, sum_option]

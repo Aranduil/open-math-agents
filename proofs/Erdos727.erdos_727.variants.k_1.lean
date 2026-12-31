@@ -1,35 +1,101 @@
 import FormalConjectures.ErdosProblems.«727»
 
+/-! Balakran’s theorem with bounded witness ratios.
+
+Based on the prime-pair construction in
+https://github.com/lefttosolve2/open-math-agents/blob/207e1eb6174a4c7633d7edc0d12cc6368f8322f0/proofs/Erdos727.erdos_727.variants.k_1.lean
+We use a single carry test for both odd primes and the digit-sum form of
+Kummer for 2. Working in a fixed shell gives bounded ratios between witnesses.
+
+-/
+
 private lemma cp {x y : ℕ} (i j : ℕ) (hx : x.Prime) (hy : y.Prime) (h : x ≠ y) :
     (x ^ i).Coprime (y ^ j) := Nat.Coprime.pow i j ((Nat.coprime_primes hx hy).2 h)
 
-private lemma carry (n M d : ℕ) (h1 : 2 * (M * d) + M ≤ 2 * n) (h2 : n < M * (d + 1)) :
-    M ≤ 2 * (n % M) := by
-  have hd : n / M = d := Nat.div_eq_of_lt_le (by nlinarith) (by nlinarith)
-  have := Nat.div_add_mod n M; rw [hd] at this; omega
-
-private lemma val_ge (r n : ℕ) (hr : r.Prime) (S : Finset ℕ)
-    (hS : ∀ i ∈ S, 1 ≤ i ∧ r ^ i ≤ 2 * (n % r ^ i)) : r ^ S.card ∣ (n + n).choose n := by
-  have : Fact r.Prime := ⟨hr⟩
+-- The first two digits of n both produce carries in n+n.
+private lemma squared {p m n : ℕ} (hp : p.Prime) (hn : n + 1 = p * m)
+    (d : ℕ) (hl : (2 * d + 1) * p < 2 * m) (hu : m ≤ (d + 1) * p) :
+    p ^ 2 ∣ (n + n).choose n := by
+  have hp2 := hp.two_le
+  have lo := Nat.mul_le_mul_left p (show (2 * d + 1) * p + 1 ≤ 2 * m from hl)
+  have hi := Nat.mul_le_mul_left p hu
+  have hd : n / p ^ 2 = d := Nat.div_eq_of_lt_le (by nlinarith) (by nlinarith)
+  have mod := Nat.div_add_mod n (p ^ 2)
+  rw [hd] at mod
+  have second : p ^ 2 ≤ 2 * (n % p ^ 2) := by nlinarith
+  have first := (Nat.mod_eq_sub_iff (by decide : 0 < 1) (by omega : 1 ≤ p)).2 ⟨m, hn⟩
+  have : Fact p.Prime := ⟨hp⟩
   rw [padicValNat_dvd_iff_le (Nat.choose_pos (by omega)).ne', padicValNat_choose' (lt_add_one _)]
-  refine Finset.card_le_card fun i hi => ?_
-  obtain ⟨h1, h2⟩ := hS i hi
-  have := Nat.le_log_of_pow_le hr.one_lt (by have := Nat.mod_le n (r ^ i); omega : r ^ i ≤ n + n)
-  rw [Finset.mem_filter, Finset.mem_Ico]; exact ⟨⟨h1, by omega⟩, by omega⟩
+  have hlog := Nat.le_log_of_pow_le hp.one_lt
+    (by have := Nat.mod_le n (p ^ 2); omega : p ^ 2 ≤ n + n)
+  apply le_trans (show 2 ≤ ({1, 2} : Finset ℕ).card by decide)
+  apply Finset.card_le_card
+  simp only [Finset.insert_subset_iff, Finset.singleton_subset_iff, Finset.mem_filter,
+    Finset.mem_Ico, pow_one]
+  omega
 
-private lemma two_carry (r n : ℕ) (hr : r.Prime) (hd : r ∣ n + 1) (h2 : r ^ 2 ≤ 2 * (n % r ^ 2)) :
-    r ^ 2 ∣ (n + n).choose n := by
-  have hr2 := hr.two_le
-  have h1 : r ≤ 2 * (n % r) := by
-    have := (Nat.mod_eq_sub_iff (by decide : 0 < 1) (by omega : 1 ≤ r)).2 hd; omega
-  simpa [Finset.card_pair (by decide : (1 : ℕ) ≠ 2)] using val_ge r n hr {1, 2} (by simp [h1, h2])
+private lemma oneBit (w : ℕ) (hw : 0 < w) (hs : (Nat.digits 2 w).sum ≤ 1) :
+    (Nat.digits 2 w).sum = 1 ∧ ∃ j : ℕ, w = 2 ^ j := by
+  induction w using Nat.strong_induction_on with
+  | h w ih =>
+    by_cases h : w = 1
+    · subst w; exact ⟨by decide, 0, rfl⟩
+    rw [Nat.digits_def' one_lt_two hw, List.sum_cons] at hs ⊢
+    obtain ⟨he, j, hj⟩ := ih (w / 2) (by omega) (by omega) (by omega)
+    exact ⟨by omega, j + 1, by rw [pow_succ]; omega⟩
 
-theorem OMA.solution : type_of% @Erdos727.erdos_727.variants.k_1 := by
-  refine Set.infinite_of_forall_exists_gt fun N => ?_
-  have hN : N + 2 < 4 ^ (N + 2) := Nat.lt_pow_self (by norm_num)
-  have h16 : 16 ≤ 4 ^ (N + 2) :=
-    (show 16 = 4 ^ 2 by norm_num) ▸ Nat.pow_le_pow_right (by norm_num) (by omega)
-  obtain ⟨p, hp, hXp, hp2⟩ := Nat.exists_prime_lt_and_le_two_mul (4 ^ (N + 2)) (by omega)
+private lemma binary {w n : ℕ} (hw : 0 < w) (hn : n = 4 * w + 3)
+    (hno : ∀ j : ℕ, w ≠ 2 ^ j) : 2 ^ 4 ∣ (n + n).choose n := by
+  have hs : 2 ≤ (Nat.digits 2 w).sum := by
+    by_contra! h
+    obtain ⟨_, j, hj⟩ := oneBit w hw (by omega)
+    exact hno j hj
+  have h := sub_one_mul_padicValNat_choose_eq_sub_sum_digits' (p := 2) (n := n) (k := n)
+  have hd : Nat.digits 2 (n + n) = 0 :: Nat.digits 2 n := by
+    rw [← two_mul, Nat.digits_base_mul one_lt_two (by omega)]
+  have he : Nat.digits 2 n = 1 :: 1 :: Nat.digits 2 w := by
+    rw [show n = 1 + 2 * (1 + 2 * w) by omega,
+      Nat.digits_add 2 one_lt_two 1 _ one_lt_two (by simp),
+      Nat.digits_add 2 one_lt_two 1 _ one_lt_two (by simp)]
+  simp only [hd, he, List.sum_cons] at h
+  rw [padicValNat_dvd_iff_le (Nat.choose_pos (by omega)).ne']
+  omega
+
+-- In this shell, adding one to a power of two introduces a factor 3 or 5.
+private lemma avoid {a b m : ℕ} (ha : a.Prime) (hb : b.Prime) (ha5 : 5 < a) (hb5 : 5 < b)
+    (hl : 16 ^ m < a * b - 1) (hu : a * b < 16 ^ (m + 1)) (k : ℕ) (hk : a * b - 1 = 2 ^ k) : False := by
+  have small {r : ℕ} (hr : r.Prime) (hr5 : r ≤ 5) (hd : r ∣ a * b) : False := by
+    rcases hr.dvd_mul.1 hd with h | h
+    · have := (Nat.prime_dvd_prime_iff_eq hr ha).1 h; omega
+    · have := (Nat.prime_dvd_prime_iff_eq hr hb).1 h; omega
+  have h : 2 ^ (4 * m) < 2 ^ k ∧ 2 ^ k < 2 ^ (4 * (m + 1)) := by
+    rw [pow_mul, pow_mul, ← hk]
+    exact ⟨hl, by change a * b - 1 < 16 ^ (m + 1); omega⟩
+  rw [Nat.pow_lt_pow_iff_right one_lt_two, Nat.pow_lt_pow_iff_right one_lt_two] at h
+  have h3 : 16 ^ m % 3 = 1 := by rw [Nat.pow_mod]; norm_num
+  have h5 : 16 ^ m % 5 = 1 := by rw [Nat.pow_mod]; norm_num
+  obtain rfl | rfl | rfl : k = 4 * m + 1 ∨ k = 4 * m + 2 ∨ k = 4 * m + 3 := by omega
+  · rw [pow_add, pow_mul] at hk
+    exact small Nat.prime_three (by decide) (by norm_num at hk; omega)
+  · rw [pow_add, pow_mul] at hk
+    exact small Nat.prime_five le_rfl (by norm_num at hk; omega)
+  · rw [pow_add, pow_mul] at hk
+    exact small Nat.prime_three (by decide) (by norm_num at hk; omega)
+
+/-- The desired witnesses already occur in each interval (N, 768N] for N ≥ 16. -/
+theorem OMA.nearby (N : ℕ) (hN : 16 ≤ N) :
+    ∃ n : ℕ, N < n ∧ n ≤ 768 * N ∧ (n + 1).factorial ^ 2 ∣ (2 * n).factorial := by
+  -- Put X² at the first power of 16 above N.
+  let m := Nat.log 16 N + 1
+  let X := 4 ^ m
+  have hnX : N < 16 ^ m := Nat.lt_pow_succ_log_self (by norm_num) N
+  have hXm : 16 ^ m ≤ 16 * N := by
+    rw [show 16 ^ m = 16 * 16 ^ Nat.log 16 N from pow_succ' ..]
+    exact Nat.mul_le_mul_left 16 (Nat.pow_log_le_self 16 (by omega))
+  have hX : 16 ^ m = X * X := by unfold X; rw [← mul_pow]; rfl
+  have h5 : 5 ≤ X := by nlinarith
+  obtain ⟨p, hp, hXp, hp2⟩ := Nat.exists_prime_lt_and_le_two_mul X (by omega)
+  -- Bertrand on either side of the last prime up to 11p/8 yields a usable ratio.
   have hpair : ∃ a b, a.Prime ∧ b.Prime ∧ p ≤ a ∧ 8 * a ≤ 11 * p ∧
       ((3 * a < 2 * b ∧ b < 2 * a) ∨ (11 * a < 8 * b ∧ 2 * b < 3 * a)) := by
     have hle : p ≤ 11 * p / 8 := by omega
@@ -46,96 +112,45 @@ theorem OMA.solution : type_of% @Erdos727.erdos_727.variants.k_1 := by
     · exact ⟨p, q', hp, hq', le_rfl, by omega, by omega⟩
     · exact ⟨q, q', hq, hq', hpq, by omega, by omega⟩
   obtain ⟨a, b, ha, hb, hpa, hap, hcase⟩ := hpair
-  have ha2 := ha.two_le; have hb2 := hb.two_le; have hab := Nat.mul_le_mul_left a hb2
-  suffices ∃ n, N < n ∧ (n + 1) ^ 2 ∣ (n + n).choose n by
-    obtain ⟨n, hn, c, hc⟩ := this
-    refine ⟨n, ⟨c, ?_⟩, hn⟩
+  have base : 16 ^ m < a * b - 1 := by
+    have : X + 1 ≤ a := by omega
+    have := Nat.mul_le_mul this (show X + 1 ≤ b by omega)
+    have : 16 ^ m + 2 ≤ a * b := by nlinarith
+    omega
+  have small : a * a ≤ 8 * 16 ^ m := by
+    have h : 4 * a ≤ 11 * X := by omega
+    nlinarith [Nat.mul_le_mul h h]
+  suffices ∃ n, N < n ∧ n ≤ 768 * N ∧ (n + 1) ^ 2 ∣ (n + n).choose n by
+    obtain ⟨n, hn, hu, c, hc⟩ := this
+    refine ⟨n, hn, hu, c, ?_⟩
     have h1 := Nat.choose_mul_factorial_mul_factorial (show n ≤ n + n by omega)
     rw [Nat.add_sub_cancel] at h1
     rw [two_mul, ← h1, hc, Nat.factorial_succ]; ring
-  rcases hcase with ⟨c1a, c1b⟩ | ⟨c4a, c4b⟩
+  -- Ratios above 3/2 work directly. In the smaller range we need a factor of 4.
+  rcases hcase with ⟨lo, hi⟩ | ⟨lo, hi⟩
   · let n := a * b - 1
     have hn : n + 1 = a * b := by omega
-    have hP := two_carry a n ha ⟨b, hn⟩ (by
-      have := Nat.mul_le_mul_left a (show 3 * a + 1 ≤ 2 * b by omega)
-      have := Nat.mul_le_mul_left a (show b ≤ 2 * a by omega)
-      exact carry n (a ^ 2) 1 (by nlinarith) (by nlinarith))
-    have hQ := two_carry b n hb ⟨a, by simpa [Nat.mul_comm] using hn⟩ (by
-      have := Nat.mul_le_mul_left b (show b + 1 ≤ 2 * a by omega)
-      have := Nat.mul_le_mul_left b (show a + 1 ≤ b by omega)
-      exact carry n (b ^ 2) 0 (by nlinarith) (by nlinarith))
-    refine ⟨n, by omega, ?_⟩
-    rw [show (n + 1) ^ 2 = a ^ 2 * b ^ 2 by rw [hn]; ring]
-    exact (cp 2 2 ha hb (by omega)).mul_dvd_of_dvd_of_dvd hP hQ
+    have := Nat.mul_le_mul_left a hi.le
+    refine ⟨n, by omega, by nlinarith, ?_⟩
+    rw [hn, mul_pow]
+    exact (cp 2 2 ha hb (by omega)).mul_dvd_of_dvd_of_dvd
+      (squared ha hn 1 (by omega) (by omega))
+      (squared hb (m := a) (hn.trans (mul_comm _ _)) 0 (by omega) (by omega))
   · let n := 4 * (a * b) - 1
     have hn : n + 1 = 4 * (a * b) := by omega
-    have hno : ∀ k, a * b - 1 ≠ 2 ^ k := fun k hk => by
-      have h : a * b = 2 ^ k + 1 := by omega
-      have m3 (i : ℕ) : 16 ^ i % 3 = 1 := by rw [Nat.pow_mod]; norm_num
-      have m5 (i : ℕ) : 16 ^ i % 5 = 1 := by rw [Nat.pow_mod]; norm_num
-      have e16 (i : ℕ) : 2 ^ (4 * i) = 16 ^ i := by rw [pow_mul]; norm_num
-      have sp (r : ℕ) (hr : r.Prime) (hr1 : r < a) (hr2 : r < b) (hd : a * b % r = 0) : False := by
-        rcases hr.dvd_mul.1 (Nat.dvd_of_mod_eq_zero hd) with h | h
-        · have := (Nat.prime_dvd_prime_iff_eq hr ha).1 h; omega
-        · have := (Nat.prime_dvd_prime_iff_eq hr hb).1 h; omega
-      obtain ⟨i, rfl | rfl | rfl | rfl⟩ :
-          ∃ i, k = 4 * i ∨ k = 4 * i + 1 ∨ k = 4 * i + 2 ∨ k = 4 * i + 3 := ⟨k / 4, by omega⟩
-      · rw [e16, show (16 : ℕ) ^ i = 4 ^ i * 4 ^ i by rw [← mul_pow]; norm_num] at h
-        rcases le_or_gt i (N + 2) with hij | hij
-        · have hY := Nat.pow_le_pow_right four_pos hij
-          have := Nat.mul_le_mul (show 4 ^ i + 1 ≤ a by omega) (show 4 ^ i + 2 ≤ b by omega)
-          generalize 4 ^ i = Y at *; nlinarith
-        · have hY := Nat.pow_le_pow_right four_pos hij
-          rw [pow_succ] at hY
-          have h2 : 8 * a ≤ 22 * 4 ^ (N + 2) := by omega
-          have A := Nat.mul_le_mul h2 h2
-          have B := Nat.mul_le_mul_left a (show 2 * b ≤ 3 * a by omega)
-          have C := Nat.mul_le_mul hY hY
-          generalize 4 ^ i = Y at *; generalize 4 ^ (N + 2) = X at *; nlinarith
-      · rw [show 2 ^ (4 * i + 1) = 2 * 16 ^ i by rw [pow_succ, e16]; ring] at h
-        have := m3 i; exact sp 3 Nat.prime_three (by omega) (by omega) (by rw [h]; omega)
-      · rw [show 2 ^ (4 * i + 2) = 4 * 16 ^ i by rw [pow_add, e16]; ring] at h
-        have := m5 i; exact sp 5 Nat.prime_five (by omega) (by omega) (by rw [h]; omega)
-      · rw [show 2 ^ (4 * i + 3) = 8 * 16 ^ i by rw [pow_add, e16]; ring] at h
-        have := m3 i; exact sp 3 Nat.prime_three (by omega) (by omega) (by rw [h]; omega)
-    let w := a * b - 1; let x := Nat.log 2 w; let w' := w - 2 ^ x; let y := Nat.log 2 w'
-    have hx1 : 2 ^ x ≤ w := Nat.pow_log_le_self 2 (by omega)
-    have hx2 : w < 2 ^ (x + 1) := Nat.lt_pow_succ_log_self one_lt_two w
-    have hw'0 : w' ≠ 0 := fun h0 => hno x (by omega)
-    have hy1 : 2 ^ y ≤ w' := Nat.pow_log_le_self 2 hw'0
-    have hy2 : w' < 2 ^ (y + 1) := Nat.lt_pow_succ_log_self one_lt_two w'
-    have hyx : y < x := by_contra fun hc => by
-      have := Nat.pow_le_pow_right two_pos (not_lt.1 hc)
-      rw [pow_succ] at hx2; omega
-    have hP := two_carry a n ha ⟨4 * b, by rw [hn]; ring⟩ (by
-      have := Nat.mul_le_mul_left a (show 11 * a + 1 ≤ 8 * b by omega)
-      have := Nat.mul_le_mul_left a (show 2 * b ≤ 3 * a by omega)
-      exact carry n (a ^ 2) 5 (by nlinarith) (by nlinarith))
-    have hQ := two_carry b n hb ⟨4 * a, by rw [hn]; ring⟩ (by
-      have := Nat.mul_le_mul_left b (show 5 * b + 1 ≤ 8 * a by omega)
-      have := Nat.mul_le_mul_left b (show 4 * a + 1 ≤ 3 * b by omega)
-      exact carry n (b ^ 2) 2 (by nlinarith) (by nlinarith))
-    have hT : 2 ^ 4 ∣ (n + n).choose n := by
-      have hn' : n = 4 * 2 ^ x + 4 * w' + 3 := by omega
-      have hpa : 2 ^ (y + 1) ≤ 2 ^ x := Nat.pow_le_pow_right (by norm_num) hyx
-      have eb1 : 2 ^ (y + 1) = 2 * 2 ^ y := by ring
-      have eb3 : 2 ^ (y + 3) = 8 * 2 ^ y := by ring
-      have ea3 : 2 ^ (x + 3) = 8 * 2 ^ x := by ring
-      have h := val_ge 2 n Nat.prime_two {1, 2, y + 3, x + 3} fun i hi => by
-        simp at hi
-        rcases hi with rfl | rfl | rfl | rfl
-        · exact ⟨le_rfl, carry n (2 ^ 1) (2 * 2 ^ x + 2 * w' + 1) (by omega) (by omega)⟩
-        · exact ⟨by norm_num, carry n (2 ^ 2) (2 ^ x + w') (by omega) (by omega)⟩
-        · refine ⟨by omega, ?_⟩
-          have e2 : 2 ^ (y + 3) * 2 ^ (x - y - 1) = 4 * 2 ^ x := by
-            rw [← pow_add, show y + 3 + (x - y - 1) = x + 2 by omega]; ring
-          exact carry n (2 ^ (y + 3)) (2 ^ (x - y - 1)) (by rw [e2, eb3]; omega)
-            (by rw [mul_add, mul_one, e2, eb3]; omega)
-        · exact ⟨by omega, carry n (2 ^ (x + 3)) 0 (by rw [ea3]; omega) (by rw [ea3]; omega)⟩
-      rwa [Finset.card_insert_of_notMem (by simp), Finset.card_insert_of_notMem (by simp),
-        Finset.card_pair (by omega)] at h
-    refine ⟨n, by omega, ?_⟩
+    have upper : a * b ≤ 12 * 16 ^ m := by nlinarith [Nat.mul_le_mul_left a hi.le]
+    have hT : 2 ^ 4 ∣ (n + n).choose n :=
+      binary (w := a * b - 1) (by omega) (by omega)
+        (avoid ha hb (by omega) (by omega) base (by rw [pow_succ]; omega))
+    refine ⟨n, by omega, by omega, ?_⟩
     rw [show (n + 1) ^ 2 = 2 ^ 4 * (a ^ 2 * b ^ 2) by rw [hn]; ring]
-    exact ((cp 4 2 Nat.prime_two ha (by omega)).mul_right
+    apply ((cp 4 2 Nat.prime_two ha (by omega)).mul_right
       (cp 4 2 Nat.prime_two hb (by omega))).mul_dvd_of_dvd_of_dvd hT
-      ((cp 2 2 ha hb (by omega)).mul_dvd_of_dvd_of_dvd hP hQ)
+    exact (cp 2 2 ha hb (by omega)).mul_dvd_of_dvd_of_dvd
+      (squared ha (m := 4 * b) (by rw [hn]; ring) 5 (by omega) (by omega))
+      (squared hb (m := 4 * a) (by rw [hn]; ring) 2 (by omega) (by omega))
+
+theorem OMA.solution : type_of% @Erdos727.erdos_727.variants.k_1 := by
+  refine Set.infinite_of_forall_exists_gt fun N => ?_
+  obtain ⟨n, hn, _, hd⟩ := OMA.nearby (N + 16) (by omega)
+  exact ⟨n, hd, by omega⟩

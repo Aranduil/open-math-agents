@@ -88,16 +88,10 @@ private theorem differentiated (k : ℕ) :
     X * derivative T - C ((k:ℤ)+6) * T =
       C ((k:ℤ)+6) * (B^3*P^(k+3)) - C (3*(k:ℤ)+13) * ((B^3*P^(k+2))*X^1) -
       C ((k:ℤ)+12) * ((B^3*P^(k+1))*X^2) + C (3*(k:ℤ)+3) * ((B^3*P^k)*X^3) := by
-  have dB : derivative B = 2*X := by simp [B]
-  have dP : derivative P = 1+2*X := by simp [P]
-  have dPk : derivative (P^(k+1)) = C ((k:ℤ)+1)*P^k*(1+2*X) := by
-    rw [derivative_pow, dP]
-    simp
-  have dB4 : derivative (B^4) = 4*B^3*(2*X) := by rw [derivative_pow, dB]; norm_num
-  have dX2 : derivative ((X:ℤ[X])^2-1) = 2*X := by simp
   dsimp only
-  simp only [derivative_mul, dPk, dB4, dX2]
-  simp only [pow_add, map_add, map_mul, map_one, map_ofNat, C_eq_natCast, B, P]
+  simp only [derivative_mul, derivative_pow, derivative_sub, derivative_add, derivative_X,
+    derivative_one, B, P, Nat.add_sub_cancel, Nat.cast_add, Nat.cast_one, Nat.cast_ofNat]
+  simp only [pow_add, map_add, map_mul, map_one, map_ofNat, C_eq_natCast]
   ring
 
 end A024998Proof
@@ -111,11 +105,9 @@ theorem OMA.solution :
     decide +kernel
   obtain ⟨k,rfl⟩ : ∃ k, n=k+5 := ⟨n-5, by omega⟩
   have h := congrArg (fun f : ℤ[X] => f.coeff (k+6)) (differentiated k)
-  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_mul,
-    coeff_derivative] at h
-  simp (disch := omega) only [if_pos, Nat.cast_add, Nat.cast_ofNat] at h
-  change ((k:ℤ)+5+1)*a (k+5) + (-3*((k:ℤ)+5)+2)*a (k+4) +
-    (-((k:ℤ)+5)-7)*a (k+3) + 3*((k:ℤ)+5-4)*a (k+2) = 0
-  rw [show k+6-1=k+2+3 by omega, show k+6-2=k+1+3 by omega, show k+6-3=k+3 by omega] at h
+  simp only [coeff_add, coeff_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_mul, coeff_derivative] at h
+  simp (disch := omega) only [if_pos, Nat.cast_add, Nat.cast_ofNat, Nat.reduceSubDiff] at h
   rw [← twice_count (k+3), ← twice_count (k+2), ← twice_count (k+1), ← twice_count k] at h
-  linarith only [h]
+  simp only [Nat.reduceSubDiff]
+  push_cast
+  linarith

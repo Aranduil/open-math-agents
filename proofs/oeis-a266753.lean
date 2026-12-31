@@ -5,12 +5,12 @@ description of the automaton (`live`, `state_iff`) and the base-generic sum lemm
 proofs/oeis-a266752.lean (same rule and definitions, read in base 10); in base 2 the readout gives
 a(t) = (7*4^t - 4)/6 for t >= 1, from which every listed conjecture follows. -/
 
-open OMA.S_oeis_a266753
+open OMA.S_oeis_a266753 Finset
 
+-- The even and odd branches coincide at positive times for this rule.
 private def live (t : ℕ) (i : ℤ) : Prop :=
     (t = 0 ∧ (i = 0)) ∨
-    (1 ≤ t ∧ t % 2 = 0 ∧ ((-(t : ℤ) ≤ i ∧ i ≤ t ∧ (((i + (t : ℤ)) % 2 = 1 ∧ ¬(i = -(t : ℤ) ∨ i = -(t : ℤ) + 1)) ∨ (¬((i + (t : ℤ)) % 2 = 1) ∧ (i = -(t : ℤ) ∨ i = -(t : ℤ) + 1)))) ∨ ((i < -(t : ℤ) ∨ (t : ℤ) < i)))) ∨
-    (1 ≤ t ∧ t % 2 = 1 ∧ ((-(t : ℤ) ≤ i ∧ i ≤ t ∧ (((i + (t : ℤ)) % 2 = 1 ∧ ¬(i = -(t : ℤ) ∨ i = -(t : ℤ) + 1)) ∨ (¬((i + (t : ℤ)) % 2 = 1) ∧ (i = -(t : ℤ) ∨ i = -(t : ℤ) + 1)))) ∨ ((i < -(t : ℤ) ∨ (t : ℤ) < i))))
+    (1 ≤ t ∧ ((-(t : ℤ) ≤ i ∧ i ≤ t ∧ (((i + (t : ℤ)) % 2 = 1 ∧ ¬(i = -(t : ℤ) ∨ i = -(t : ℤ) + 1)) ∨ (¬((i + (t : ℤ)) % 2 = 1) ∧ (i = -(t : ℤ) ∨ i = -(t : ℤ) + 1)))) ∨ ((i < -(t : ℤ) ∨ (t : ℤ) < i))))
 
 private lemma table (l c r : Bool) :
     eca 163 l c r = true ↔ (l = false ∧ c = false) ∨ (l = true ∧ r = true) := by
@@ -32,43 +32,43 @@ private lemma state_iff (t : ℕ) (i : ℤ) : state t i = true ↔ live t i := b
 
 
 private lemma aval (t : ℕ) : (a t : ℤ) =
-    ∑ k ∈ Finset.range (2 * t + 1), (if state t ((k : ℤ) - t) then (2 : ℤ) ^ (2 * t - k) else 0) := by
+    ∑ k ∈ range (2 * t + 1), (if state t ((k : ℤ) - t) then (2 : ℤ) ^ (2 * t - k) else 0) := by
   unfold a; push_cast; rfl
 
 private lemma geometricParity (b : ℤ) (t p : ℕ) (hp : p ≤ 1) :
-    (b ^ 2 - 1) * ∑ k ∈ Finset.range (2*t+1),
+    (b ^ 2 - 1) * ∑ k ∈ range (2*t+1),
       (if k % 2 = p then b ^ (2*t-k) else 0) =
     b ^ (2*t+2-p) - b ^ p := by
   induction t with
   | zero =>
-    simp only [Nat.mul_zero, Nat.zero_add, Finset.sum_range_one]
+    simp only [Nat.mul_zero, Nat.zero_add, sum_range_one]
     interval_cases p <;> norm_num
   | succ t ih =>
-    have shift : (∑ k ∈ Finset.range (2*t+1), if k % 2 = p then b^(2*(t+1)-k) else 0) =
-        b^2 * ∑ k ∈ Finset.range (2*t+1), if k % 2 = p then b^(2*t-k) else 0 := by
-      rw [Finset.mul_sum]
-      apply Finset.sum_congr rfl
+    have shift : (∑ k ∈ range (2*t+1), if k % 2 = p then b^(2*(t+1)-k) else 0) =
+        b^2 * ∑ k ∈ range (2*t+1), if k % 2 = p then b^(2*t-k) else 0 := by
+      rw [mul_sum]
+      apply sum_congr rfl
       intro k hk
-      have ht := Finset.mem_range.mp hk
+      have ht := mem_range.mp hk
       rw [show 2*(t+1)-k = 2*t-k+2 by omega, pow_add]
       split_ifs <;> ring
-    rw [show 2*(t+1)+1 = 2*t+1+1+1 by omega, Finset.sum_range_succ,
-      Finset.sum_range_succ, shift, show (2*t+1)%2=1 by omega,
+    rw [show 2*(t+1)+1 = 2*t+1+1+1 by omega, sum_range_succ,
+      sum_range_succ, shift, show (2*t+1)%2=1 by omega,
       show (2*t+1+1)%2=0 by omega, show 2*(t+1)-(2*t+1)=1 by omega,
       show 2*(t+1)-(2*t+1+1)=0 by omega,
       show 2*(t+1)+2-p = (2*t+2-p)+2 by omega, pow_add]
     interval_cases p <;> norm_num at * <;> linear_combination b^2 * ih
 
 
-private lemma geo2_1 (t : ℕ) : ((2 : ℤ) ^ 2 - 1) * ∑ k ∈ Finset.range (2 * t + 1),
+private lemma geo2_1 (t : ℕ) : ((2 : ℤ) ^ 2 - 1) * ∑ k ∈ range (2 * t + 1),
     (if k % 2 = 1 then (2 : ℤ) ^ (2 * t - k) else 0) = (2 : ℤ) ^ (2 * t + 1) - (2 : ℤ) := by
   simpa only [show 2*t+2-1=2*t+1 by omega, pow_one] using geometricParity 2 t 1 (by decide)
 
 private lemma wsumg (n : ℕ) (f g : ℕ → ℤ) (E : Finset ℕ)
-    (hE : E ⊆ Finset.range n) (h : ∀ k < n, k ∉ E → f k = g k) :
-    ∑ k ∈ Finset.range n, f k = ∑ k ∈ Finset.range n, g k + ∑ k ∈ E, (f k - g k) := by
-  rw [Finset.sum_subset hE (fun k hk hkE => by rw [h k (Finset.mem_range.mp hk) hkE]; ring),
-    Finset.sum_sub_distrib]
+    (hE : E ⊆ range n) (h : ∀ k < n, k ∉ E → f k = g k) :
+    ∑ k ∈ range n, f k = ∑ k ∈ range n, g k + ∑ k ∈ E, (f k - g k) := by
+  rw [sum_subset hE (fun k hk hkE => by rw [h k (mem_range.mp hk) hkE]; ring),
+    sum_sub_distrib]
   ring
 
 private lemma cc (t : ℕ) (ht : 1 ≤ t) :
@@ -85,7 +85,7 @@ private lemma cc (t : ℕ) (ht : 1 ≤ t) :
       · have hf : state t ((k : ℤ) - t) = false := by
           rw [Bool.eq_false_iff]; intro hh; exact hk2 (hs.mp hh)
         simp [hf, hk2])
-  rw [Finset.sum_insert (by simp <;> omega), Finset.sum_singleton] at key
+  rw [sum_insert (by simp <;> omega), sum_singleton] at key
   have h0 : state t (((0 : ℕ) : ℤ) - t) = true := by
     rw [state_iff]; unfold live; push_cast <;> omega
   have p0 : (0) % 2 = 0 := by omega
@@ -146,23 +146,25 @@ private lemma v0 : (a 0 : ℚ) = 1 := by exact_mod_cast (show a 0 = 1 by decide)
 private lemma v1 : (a 1 : ℚ) = 4 := by exact_mod_cast (show a 1 = 4 by have h := cf 1 (by norm_num); norm_num at h; exact_mod_cast h)
 private lemma v2 : (a 2 : ℚ) = 18 := by exact_mod_cast (show a 2 = 18 by have h := cf 2 (by norm_num); norm_num at h; exact_mod_cast h)
 
+open PowerSeries
+
 private lemma recD (m : ℕ) : (1 : ℚ) * (a (m + 3) : ℚ) + (-5 : ℚ) * (a (m + 2) : ℚ) + (4 : ℚ) * (a (m + 1) : ℚ) = 0 := by
   have h := recurrence (m + 3) (by omega)
-  rw [show m + 3 - 1 = m + 2 by omega, show m + 3 - 2 = m + 1 by omega] at h
+  simp only [Nat.reduceSubDiff] at h
   linarith
 
 set_option maxHeartbeats 0 in
-private lemma generating_function : PowerSeries.mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 4 * X) : PowerSeries ℚ) = 1 - X + 2 * X ^ 2 := by
-  have el : ∀ S : PowerSeries ℚ, S * ((1 - X) * (1 - 4 * X) : PowerSeries ℚ) = PowerSeries.C (1 : ℚ) * (S * X ^ 0) + PowerSeries.C (-5 : ℚ) * (S * X ^ 1) + PowerSeries.C (4 : ℚ) * (S * X ^ 2) := by
+private lemma generating_function : mk (fun n => (a n : ℚ)) * ((1 - X) * (1 - 4 * X) : PowerSeries ℚ) = 1 - X + 2 * X ^ 2 := by
+  have el : ∀ S : PowerSeries ℚ, S * ((1 - X) * (1 - 4 * X) : PowerSeries ℚ) = C (1 : ℚ) * (S * X ^ 0) + C (-5 : ℚ) * (S * X ^ 1) + C (4 : ℚ) * (S * X ^ 2) := by
     intro S
     simp only [map_neg, map_one, map_ofNat]
     ring
-  have er : (1 - X + 2 * X ^ 2 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * PowerSeries.C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * PowerSeries.C (-1 : ℚ) + (X ^ 2 : PowerSeries ℚ) * PowerSeries.C (2 : ℚ) := by
+  have er : (1 - X + 2 * X ^ 2 : PowerSeries ℚ) = (X ^ 0 : PowerSeries ℚ) * C (1 : ℚ) + (X ^ 1 : PowerSeries ℚ) * C (-1 : ℚ) + (X ^ 2 : PowerSeries ℚ) * C (2 : ℚ) := by
     simp only [map_neg, map_one, map_ofNat]
     ring
   rw [el, er]
   ext n
-  simp only [map_add, PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow, PowerSeries.coeff_mk]
+  simp only [map_add, coeff_C_mul, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, coeff_mk]
   rcases Nat.lt_or_ge n 3 with h | h
   · interval_cases n <;> norm_num [v0, v1, v2]
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 3 := ⟨n - 3, by omega⟩

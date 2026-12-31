@@ -20,8 +20,7 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a178534.main := by
       by_cases n + 1 ≤ m
       · rw [c (by omega), T, if_neg (by omega), dif_neg (by omega), Nat.add_sub_cancel, sum_range]
         exact sum_congr rfl fun i _ => by rw [if_pos (by omega), map_sub, c (by omega), c (by omega)]
-      · rw [show coeff m (column (n + 1)) = 0 by simp [column]; omega]
-        exact (sum_eq_zero fun i _ => by simp [column, show ¬ n ≤ m - (i + 1) by omega, show ¬ n < m - (i + 1) by omega]).symm
+      · simp (disch := omega) [column, if_neg]
     have g : (∑ i ∈ range n, (X : PowerSeries ℤ) ^ (i + 1)) * (1 - X) = X * (1 - X ^ n) := by
       simp only [pow_succ, ← sum_mul]
       linear_combination X * geom_sum_mul_neg (X : PowerSeries ℤ) n

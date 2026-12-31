@@ -86,15 +86,8 @@ theorem K (m i j : ℕ) (hm : 2 ≤ m) (hi : 2 ≤ i) (hij : i ≤ j) :
       luc (2 * i + t) - (-1) ^ i * luc t ≤ luc (2 * m) - (-1) ^ m * 2 := by
     rw [← e1, ← e2]
     constructor
-    · intro h
-      have : ((Nat.fib i * Nat.fib (i + t) : ℕ) : ℤ) ≤ ((Nat.fib m * Nat.fib m : ℕ) : ℤ) := by
-        exact_mod_cast h
-      push_cast at this
-      linarith
-    · intro h
-      have : ((Nat.fib i * Nat.fib (i + t) : ℕ) : ℤ) ≤ ((Nat.fib m * Nat.fib m : ℕ) : ℤ) := by
-        push_cast; linarith
-      exact_mod_cast this
+    · omega
+    · omega
   rw [hz]
   have hsi : (-1 : ℤ) ^ i = 1 ∨ (-1 : ℤ) ^ i = -1 := neg_one_pow_eq_or ℤ i
   have hsm : (-1 : ℤ) ^ m = 1 ∨ (-1 : ℤ) ^ m = -1 := neg_one_pow_eq_or ℤ m
@@ -111,14 +104,10 @@ theorem K (m i j : ℕ) (hm : 2 ≤ m) (hi : 2 ≤ i) (hij : i ≤ j) :
       ring
     have h4 := luc_pos (t + 1)
     rw [hu, luc_add_two]
-    rcases hsi with h | h <;> rcases hsm with h' | h' <;> rw [h, h'] <;> linarith
+    grind
   · -- on the diagonal
     rcases Nat.eq_zero_or_pos t with ht | ht
-    · subst ht
-      have him : i = m := by omega
-      subst him
-      simp only [add_zero, luc]
-      exact ⟨fun _ => by simp [two_mul], fun _ => le_refl _⟩
+    · grind
     · have ht2 : 2 ≤ t := by omega
       have h3 : 3 ≤ luc t := by rw [← luc_two]; exact luc_mono (by norm_num) ht2
       have hne : i ≠ i + t := by omega
@@ -127,11 +116,11 @@ theorem K (m i j : ℕ) (hm : 2 ≤ m) (hi : 2 ≤ i) (hij : i ≤ j) :
           Or.inr ⟨by omega, Or.inl he⟩
         simp only [hP, iff_true]
         rw [he.neg_one_pow, hs]
-        rcases hsm with h' | h' <;> rw [h'] <;> linarith
+        omega
       · have hP : ¬ (i + (i + t) < 2 * m ∨ (i + (i + t) = 2 * m ∧ (Even i ∨ i = i + t))) := by
           rintro (h | ⟨_, h | h⟩)
           · omega
-          · exact (Nat.not_even_iff_odd.mpr ho) h
+          · grind
           · exact hne h
         simp only [hP, iff_false, not_le]
         rw [ho.neg_one_pow, hs]
@@ -186,12 +175,12 @@ theorem pairs_eq (m : ℕ) (hm : 2 ≤ m) :
   constructor
   · rintro ⟨⟨⟨hi1, _⟩, ⟨_, _⟩⟩, hij, hF⟩
     have hP := (K m i j hm hi1 hij).1 hF
-    have hj : j ≤ 2 * m := by rcases hP with h | ⟨h, _⟩ <;> omega
-    exact ⟨⟨⟨hi1, by omega⟩, ⟨by omega, by omega⟩⟩, hij, hP⟩
+    have hj : j ≤ 2 * m := by omega
+    grind
   · rintro ⟨⟨⟨hi1, _⟩, ⟨hj1, _⟩⟩, hij, hP⟩
     have hF := (K m i j hm hi1 hij).2 hP
-    have hj : j + 2 ≤ 2 * m := by rcases hP with h | ⟨h, _⟩ <;> omega
-    exact ⟨⟨⟨hi1, by omega⟩, ⟨hj1, by omega⟩⟩, hij, hF⟩
+    have hj : j + 2 ≤ 2 * m := by omega
+    omega
 
 def h (m i : ℕ) : ℕ := if i < m then 2 * m - 2 * i + (if Even i then 1 else 0) else if i = m then 1 else 0
 
@@ -213,7 +202,7 @@ theorem inner_card (m i : ℕ) (hi : 2 ≤ i) :
         ext j; simp only [Finset.mem_filter, Finset.mem_Ico, hE, true_or, and_true,
           Finset.notMem_empty, iff_false]; omega
       rw [this]; simp only [h, Finset.card_empty]
-      rw [if_neg (by omega), if_neg (by omega)]
+      grind
   · rcases lt_trichotomy i m with hlt | heq | hgt
     · have : ((Finset.Ico 2 (2 * m + 1)).filter fun j =>
           i ≤ j ∧ (i + j < 2 * m ∨ (i + j = 2 * m ∧ (Even i ∨ i = j)))) = Finset.Ico i (2 * m - i) := by
@@ -228,7 +217,7 @@ theorem inner_card (m i : ℕ) (hi : 2 ≤ i) :
         ext j; simp only [Finset.mem_filter, Finset.mem_Ico, hE, false_or,
           Finset.notMem_empty, iff_false]; omega
       rw [this]; simp only [h, Finset.card_empty]
-      rw [if_neg (by omega), if_neg (by omega)]
+      grind
 
 theorem sumA (m : ℕ) (hm : 2 ≤ m) :
     ∑ i ∈ Finset.Ico 2 m, (2 * m - 2 * i) = (m - 2) * (m - 1) := by
@@ -238,7 +227,7 @@ theorem sumA (m : ℕ) (hm : 2 ≤ m) :
     rw [Finset.sum_Ico_succ_top hm]
     have : ∑ i ∈ Finset.Ico 2 m, (2 * (m + 1) - 2 * i) = ∑ i ∈ Finset.Ico 2 m, ((2 * m - 2 * i) + 2) := by
       apply Finset.sum_congr rfl
-      intro i hi; simp only [Finset.mem_Ico] at hi; omega
+      grind
     rw [this, Finset.sum_add_distrib, ih, Finset.sum_const, Nat.card_Ico, smul_eq_mul]
     obtain ⟨k, rfl⟩ : ∃ k, m = k + 2 := ⟨m - 2, by omega⟩
     simp only [Nat.add_sub_cancel, show k + 2 + 1 - 2 = k + 1 by omega,
@@ -252,10 +241,8 @@ theorem sumE (m : ℕ) (hm : 2 ≤ m) :
   | succ m hm ih =>
     rw [Finset.sum_Ico_succ_top hm, ih]
     rcases Nat.even_or_odd' m with ⟨r, rfl | rfl⟩
-    · have : Even (2 * r) := ⟨r, by ring⟩
-      rw [if_pos this]; omega
-    · have : ¬ Even (2 * r + 1) := Nat.not_even_iff_odd.mpr ⟨r, rfl⟩
-      rw [if_neg this]; omega
+    · grind
+    · grind
 
 theorem card_T (m : ℕ) (hm : 2 ≤ m) : (T m).card = (m - 2) * (m - 1) + (m - 1) / 2 + 1 := by
   rw [T, Finset.card_filter, Finset.sum_product]
@@ -296,7 +283,7 @@ theorem col1_eq (n : ℕ) (hn : 1 ≤ n) :
     have h2 := Nat.fib_pos.mpr (by omega : 0 < n + 1)
     have h3 : Nat.fib (n + 1) ≤ Nat.fib (n + 1) * Nat.fib (n + 1) := Nat.le_mul_of_pos_left _ h2
     simp only [OMA.S_oeis_a272904.pairsLE, Finset.mem_filter, Finset.mem_product, Finset.mem_Icc]
-    exact ⟨⟨⟨by omega, by omega⟩, ⟨by omega, by omega⟩⟩, le_refl _, le_refl _⟩
+    omega
   have hpos : 1 ≤ OMA.S_oeis_a272904.pos (n + 1) (n + 1) :=
     Finset.card_pos.mpr ⟨_, hmem⟩
   have hS : OMA.S_oeis_a272904.pos (n + 1) (n + 1) ∈ {k : ℕ | 1 ≤ k ∧ ∃ i j : ℕ, 2 ≤ i ∧ i ≤ j ∧

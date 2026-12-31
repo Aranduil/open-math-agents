@@ -1,0 +1,486 @@
+import OMAReductions.R_oeis_a100949_R2_H1_R1_H2_R1
+
+-- Step oeis-a100949.R2.H1.R1.H2.R1.H1: hypothesis H1 of reduction oeis-a100949.R2.H1.R1.H2.R1
+-- Credit: @huurou
+-- H1 := ∀ n : ℕ, 12300 < n → n ≤ 24600 → Odd n → 0 < a n
+-- Uses OMA.R_oeis_a100949_R2.z (by @hafidh561) with a verified prime bit-tree up to 12300
+-- and packed Lemoine decompositions n = (2 * b + 1) + 2 * q for all 6150 odd integers.
+
+open OMA.S_oeis_a100949
+
+private lemma isSemiprime_two_mul {q : ℕ} (hq : q.Prime) : IsSemiprime (2 * q) := by
+  unfold IsSemiprime
+  rw [ArithmeticFunction.cardFactors_mul (by norm_num) hq.ne_zero,
+    ArithmeticFunction.cardFactors_apply_prime Nat.prime_two,
+    ArithmeticFunction.cardFactors_apply_prime hq]
+
+private lemma pos_of_lemoine {n p q : ℕ} (hp : p.Prime) (hq : q.Prime) (h : p + 2 * q = n) :
+    0 < a n := by
+  have hq2 : 2 ≤ q := hq.two_le
+  have hlt : p < n := by omega
+  have hsub : n - p = 2 * q := by omega
+  exact OMA.R_oeis_a100949_R2.z p ⟨hp, by rw [hsub]; exact isSemiprime_two_mul hq, hlt⟩
+
+private def trialPrimes : List ℕ :=
+  [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47,
+   53, 59, 61, 67, 71, 73, 79, 83, 89, 97, 101, 103, 107, 109]
+
+private def noSmallDiv (m : ℕ) : List ℕ → Bool
+  | [] => true
+  | d :: ds => (Nat.blt m (d * d) || !(Nat.beq (m % d) 0)) && noSmallDiv m ds
+
+private def isPrimeFast (m : ℕ) : Bool :=
+  Nat.ble 2 m && noSmallDiv m trialPrimes
+
+private lemma noSmallDiv_sound {m : ℕ} :
+    ∀ {l : List ℕ}, noSmallDiv m l = true → ∀ d ∈ l, d * d ≤ m → m % d ≠ 0
+  | [], _, _, hmem, _ => nomatch hmem
+  | d :: ds, h, x, hmem, hle => by
+    simp only [noSmallDiv, Bool.and_eq_true, Bool.or_eq_true, Bool.not_eq_true'] at h
+    rcases List.mem_cons.mp hmem with rfl | hmem'
+    · rcases h.1 with hlt | hne
+      · have : m < x * x := by simpa [Nat.blt_eq] using hlt
+        omega
+      · intro hmod
+        have : Nat.beq (m % x) 0 = true := by simpa using hmod
+        rw [this] at hne
+        exact Bool.noConfusion hne
+    · exact noSmallDiv_sound h.2 x hmem' hle
+
+private theorem trialPrimes_complete : ∀ p : Fin 113, p.val.Prime → p.val ∈ trialPrimes := by
+  decide
+
+private lemma isPrimeFast_sound {m : ℕ} (hm : m ≤ 12300) (h : isPrimeFast m = true) : m.Prime := by
+  simp only [isPrimeFast, Bool.and_eq_true, Nat.ble_eq] at h
+  by_contra hnp
+  have hm0 : 0 < m := by omega
+  have hm1 : m ≠ 1 := by omega
+  let p := m.minFac
+  have hp : p.Prime := Nat.minFac_prime hm1
+  have hsq : p * p ≤ m := by
+    have hmin := Nat.minFac_sq_le_self hm0 hnp
+    rwa [pow_two] at hmin
+  have hlt : p < 113 := by
+    by_contra hge
+    have h113 : 113 * 113 ≤ p * p := Nat.mul_le_mul (by omega) (by omega)
+    omega
+  have hmem : p ∈ trialPrimes := trialPrimes_complete ⟨p, hlt⟩ hp
+  have hndvd : m % p ≠ 0 := noSmallDiv_sound h.2 p hmem hsq
+  exact hndvd (Nat.mod_eq_zero_of_dvd (Nat.minFac_dvd m))
+
+private inductive BitTree
+  | zero
+  | leaf (w : ℕ)
+  | node (l r : BitTree)
+
+private def BitTree.get : ℕ → BitTree → ℕ → Bool
+  | _, .zero, _ => false
+  | _, .leaf w, k => Nat.blt k 64 && Nat.beq ((w / 2 ^ k) % 2) 1
+  | half, .node l r, k =>
+    if Nat.blt k half then l.get (half / 2) k
+    else r.get (half / 2) (k - half)
+
+private def checkBits : ℕ → ℕ → ℕ → Bool
+  | 0, lo, w => Nat.beq (w % 2) 0 || isPrimeFast lo
+  | d + 1, lo, w =>
+    let base := 2 ^ (2 ^ d)
+    checkBits d lo (w % base) && checkBits d (lo + 2 ^ d) (w / base)
+
+private lemma checkBits_sound :
+    ∀ (d lo w : ℕ), checkBits d lo w = true →
+      ∀ k < 2 ^ d, (w / 2 ^ k) % 2 = 1 → isPrimeFast (lo + k) = true
+  | 0, lo, w, hchk, k, hk, hk1 => by
+    have hk0 : k = 0 := by omega
+    subst hk0
+    simp only [checkBits, Bool.or_eq_true, Nat.beq_eq] at hchk
+    simp only [pow_zero, Nat.div_one] at hk1
+    rcases hchk with h0 | hp
+    · omega
+    · simpa using hp
+  | d + 1, lo, w, hchk, k, hk, hk1 => by
+    simp only [checkBits, Bool.and_eq_true] at hchk
+    by_cases hlt : k < 2 ^ d
+    · have hm_eq : 2 ^ (2 ^ d) = 2 ^ k * (2 * 2 ^ (2 ^ d - k - 1)) := by
+        have h1 : 2 ^ d = k + (1 + (2 ^ d - k - 1)) := by omega
+        conv_lhs => rw [h1, Nat.pow_add, Nat.pow_add, Nat.pow_one]
+      have hw : w = w % 2 ^ (2 ^ d) + 2 ^ k * (2 * (2 ^ (2 ^ d - k - 1) * (w / 2 ^ (2 ^ d)))) := by
+        have h0 := (Nat.mod_add_div w (2 ^ (2 ^ d))).symm
+        have h1 : 2 ^ (2 ^ d) * (w / 2 ^ (2 ^ d)) =
+            2 ^ k * (2 * (2 ^ (2 ^ d - k - 1) * (w / 2 ^ (2 ^ d)))) := by
+          calc 2 ^ (2 ^ d) * (w / 2 ^ (2 ^ d))
+            _ = (2 ^ k * (2 * 2 ^ (2 ^ d - k - 1))) * (w / 2 ^ (2 ^ d)) :=
+                  congrArg (· * (w / 2 ^ (2 ^ d))) hm_eq
+            _ = 2 ^ k * (2 * (2 ^ (2 ^ d - k - 1) * (w / 2 ^ (2 ^ d)))) := by
+                  simp only [Nat.mul_assoc]
+        omega
+      have hdiv : w / 2 ^ k =
+          (w % 2 ^ (2 ^ d)) / 2 ^ k + 2 * (2 ^ (2 ^ d - k - 1) * (w / 2 ^ (2 ^ d))) := by
+        conv_lhs => rw [hw]
+        exact Nat.add_mul_div_left _ _ (by positivity)
+      have hmod : ((w % 2 ^ (2 ^ d)) / 2 ^ k) % 2 = 1 := by
+        rw [hdiv, Nat.add_mul_mod_self_left] at hk1
+        exact hk1
+      exact checkBits_sound d lo (w % 2 ^ (2 ^ d)) hchk.1 k hlt hmod
+    · have hpow : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by
+        rw [Nat.pow_succ, Nat.mul_two]
+      have hjlt : k - 2 ^ d < 2 ^ d := by omega
+      have hmod : ((w / 2 ^ (2 ^ d)) / 2 ^ (k - 2 ^ d)) % 2 = 1 := by
+        rw [Nat.div_div_eq_div_mul, ← Nat.pow_add]
+        have hsum : 2 ^ d + (k - 2 ^ d) = k := by omega
+        rw [hsum]
+        exact hk1
+      have hres := checkBits_sound d (lo + 2 ^ d) (w / 2 ^ (2 ^ d)) hchk.2 (k - 2 ^ d) hjlt hmod
+      have heq : lo + 2 ^ d + (k - 2 ^ d) = lo + k := by omega
+      rwa [heq] at hres
+
+private def checkTree (lo half : ℕ) : BitTree → Bool
+  | .zero => true
+  | .leaf w => checkBits 6 lo w
+  | .node l r => checkTree lo (half / 2) l && checkTree (lo + half) (half / 2) r
+
+private lemma checkTree_sound :
+    ∀ (t : BitTree) (lo half k : ℕ),
+      checkTree lo half t = true → t.get half k = true → isPrimeFast (lo + k) = true
+  | .zero, _, _, _, _, hget => by simp [BitTree.get] at hget
+  | .leaf w, lo, _, k, hchk, hget => by
+    simp only [BitTree.get, Bool.and_eq_true, Nat.blt_eq, Nat.beq_eq] at hget
+    exact checkBits_sound 6 lo w hchk k hget.1 hget.2
+  | .node l r, lo, half, k, hchk, hget => by
+    simp only [checkTree, Bool.and_eq_true] at hchk
+    simp only [BitTree.get] at hget
+    split at hget
+    · exact checkTree_sound l lo (half / 2) k hchk.1 hget
+    · rename_i hge
+      have hle : half ≤ k := by
+        have : ¬ (k < half) := by simpa [Nat.blt_eq] using hge
+        omega
+      have hres := checkTree_sound r (lo + half) (half / 2) (k - half) hchk.2 hget
+      have heq : lo + half + (k - half) = lo + k := by omega
+      rwa [heq] at hres
+
+private def pt0 : BitTree :=
+  .node
+    (.node
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x28208a20a08a28ac) (.leaf 0x800228a202088288))
+            (.node (.leaf 0x8028208820a00a08) (.leaf 0x8028228800800a2)))
+          (.node
+            (.node (.leaf 0x228800200a20a082) (.leaf 0x8820808228020800))
+            (.node (.leaf 0x882802802022020) (.leaf 0x208808808008a202))))
+        (.node
+          (.node
+            (.node (.leaf 0xa08200820000a00) (.leaf 0x800a2082820802))
+            (.node (.leaf 0x200808220028208a) (.leaf 0x220808820808020)))
+          (.node
+            (.node (.leaf 0x28a00a0020080022) (.leaf 0x8a20008a200080))
+            (.node (.leaf 0x208220200808800) (.leaf 0x2822002080820880)))))
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x800020a00a008280) (.leaf 0x8000020820208228))
+            (.node (.leaf 0x2002020820080802) (.leaf 0xa00008020020a082)))
+          (.node
+            (.node (.leaf 0x828008a20a08) (.leaf 0x80002020820000))
+            (.node (.leaf 0x8008288082288002) (.leaf 0x808008008228a00))))
+        (.node
+          (.node
+            (.node (.leaf 0x2000880880822080) (.leaf 0x8200002008282282))
+            (.node (.leaf 0xa00200a20000028) (.leaf 0x2882000082082020)))
+          (.node
+            (.node (.leaf 0x80008080080200) (.leaf 0x208200200a28820))
+            (.node (.leaf 0x8200000a0002800) (.leaf 0x8028020808a208))))))
+    (.node
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x8008028a00208020) (.leaf 0x20200a20a0002))
+            (.node (.leaf 0xa000202088000008) (.leaf 0x220820228000808)))
+          (.node
+            (.node (.leaf 0x208828200000a0) (.leaf 0x8208008220a208))
+            (.node (.leaf 0x220808008220) (.leaf 0x20a0880802000080))))
+        (.node
+          (.node
+            (.node (.leaf 0x2202000280080000) (.leaf 0x8820808a00800200))
+            (.node (.leaf 0x20200a0082880822) (.leaf 0xa20a002008002)))
+          (.node
+            (.node (.leaf 0x8000220808220008) (.leaf 0x800802020820080))
+            (.node (.leaf 0x28000000a082200) (.leaf 0x820020220008808)))))
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x2802000020880) (.leaf 0x88200288000002))
+            (.node (.leaf 0xa28000020220208) (.leaf 0x882082800000080)))
+          (.node
+            (.node (.leaf 0xa00028028008800a) (.leaf 0x200020000208000))
+            (.node (.leaf 0x20800808000028a2) (.leaf 0xa00800a008282280))))
+        (.node
+          (.node
+            (.node (.leaf 0x820808220800200) (.leaf 0x2022080022800800))
+            (.node (.leaf 0x282000008208080) (.leaf 0x200a00008220008)))
+          (.node
+            (.node (.leaf 0x2022000802880) (.leaf 0x800008800a08a088))
+            (.node (.leaf 0x828208a00200000) (.leaf 0x28008200020a0000))))))
+
+private def pt1 : BitTree :=
+  .node
+    (.node
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0xa200082280008008) (.leaf 0xa08020000020000))
+            (.node (.leaf 0x8028028200a00a0) (.leaf 0x200a008000000202)))
+          (.node
+            (.node (.leaf 0x200208000200820) (.leaf 0x8208820000a0))
+            (.node (.leaf 0x8a20800200a) (.leaf 0x820808000820028))))
+        (.node
+          (.node
+            (.node (.leaf 0x820a08a0002000) (.leaf 0x220a000080080082))
+            (.node (.leaf 0x8228800000808000) (.leaf 0x2000000080022002)))
+          (.node
+            (.node (.leaf 0x80208002002080) (.leaf 0x800228020808228))
+            (.node (.leaf 0x8008000a00a0882) (.leaf 0x8208280082200008)))))
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x808800208000000) (.leaf 0x22880002002020))
+            (.node (.leaf 0x2082000282002000) (.leaf 0x8800200800)))
+          (.node
+            (.node (.leaf 0x20800a2080820820) (.leaf 0xa00008a08000020a))
+            (.node (.leaf 0x820000008828008) (.leaf 0x80000000802022))))
+        (.node
+          (.node
+            (.node (.leaf 0x220800200a288280) (.leaf 0x20a20000208020))
+            (.node (.leaf 0x2020820080880000) (.leaf 0x28028220a088008)))
+          (.node
+            (.node (.leaf 0x8008800008200) (.leaf 0x880000820000002))
+            (.node (.leaf 0x8208002088202000) (.leaf 0x8028020200200a00))))))
+    (.node
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x8a0000020080080) (.leaf 0xa082008000202208))
+            (.node (.leaf 0x208208028008020) (.leaf 0x2020082082820082)))
+          (.node
+            (.node (.leaf 0xa000008200000) (.leaf 0x200000008020220))
+            (.node (.leaf 0x220a0802880002) (.leaf 0x2000200008008080))))
+        (.node
+          (.node
+            (.node (.leaf 0x8020a00a00820028) (.leaf 0x28000a0000022000))
+            (.node (.leaf 0x202288000080280) (.leaf 0x8808000800a08200)))
+          (.node
+            (.node (.leaf 0x882802800000020) (.leaf 0x8008082002208082))
+            (.node (.leaf 0x8000008020020008) (.leaf 0x80800002820020)))))
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x2008288002080200) (.leaf 0x8000000208820))
+            (.node (.leaf 0xa0002802002802) (.leaf 0x208000200000200)))
+          (.node
+            (.node (.leaf 0x8220000a08000200) (.leaf 0x2822020820080802))
+            (.node (.leaf 0x8800a082200280) (.leaf 0x220000208800020))))
+        (.node
+          (.node
+            (.node (.leaf 0x2000882000880882) (.leaf 0x220000000a200))
+            (.node (.leaf 0x800200200208200) (.leaf 0x20808008200008a2)))
+          (.node
+            (.node (.leaf 0x20000000800a002) (.leaf 0x820008000020a00))
+            (.node (.leaf 0x820802022820020) (.leaf 0x8008088200080000))))))
+
+private def pt2 : BitTree :=
+  .node
+    (.node
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x8228028020000) (.leaf 0x2080022880022080))
+            (.node (.leaf 0x202080200000200) (.leaf 0x8800a08800000028)))
+          (.node
+            (.node (.leaf 0x20000000082000) (.leaf 0x200800008a008202))
+            (.node (.leaf 0x28800200a00020) (.leaf 0x822022020800082))))
+        (.node
+          (.node
+            (.node (.leaf 0x202082208008208) (.leaf 0x8028008800008800))
+            (.node (.leaf 0x20800008a00200a0) (.leaf 0x80202208000000)))
+          (.node
+            (.node (.leaf 0x28828000000a08) (.leaf 0x808020a0020))
+            (.node (.leaf 0x8002208000208008) (.leaf 0x208800820200220)))))
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x2000020002800820) (.leaf 0xa20008808000200a))
+            (.node (.leaf 0x820800208000020) (.leaf 0x8a00000a2802820)))
+          (.node
+            (.node (.leaf 0x2002008002080082) (.leaf 0x8000000008808))
+            (.node (.leaf 0x20020800a0882002) (.leaf 0x28000020200a000))))
+        (.node
+          (.node
+            (.node (.leaf 0x8820028000208820) (.leaf 0x800822002080800))
+            (.node (.leaf 0x820008800800a) (.leaf 0x20800020200a08)))
+          (.node
+            (.node (.leaf 0xa0000002800000) (.leaf 0x8088280080282000))
+            (.node (.leaf 0x208808028200000) (.leaf 0x800800020022))))))
+    (.node
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0xa002000288082088) (.leaf 0x20008228020200))
+            (.node (.leaf 0x2800000080800002) (.leaf 0x8020008a200002)))
+          (.node
+            (.node (.leaf 0x8000000a00020028) (.leaf 0x20822020000080))
+            (.node (.leaf 0x8000088208008088) (.leaf 0x8220800a00008))))
+        (.node
+          (.node
+            (.node (.leaf 0x802020080002) (.leaf 0x8282080208000))
+            (.node (.leaf 0xa00000020800a08) (.leaf 0x802080820002020)))
+          (.node
+            (.node (.leaf 0xa00a008000080000) (.leaf 0x800a20000208800))
+            (.node (.leaf 0x2000022802802000) (.leaf 0x2208088000002000)))))
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x220800800808200) (.leaf 0x80020002800002))
+            (.node (.leaf 0x88200080080082) (.leaf 0x8000820a08008800)))
+          (.node
+            (.node (.leaf 0x8000000a0000080) (.leaf 0x2002200002208))
+            (.node (.leaf 0x28020220000200) (.leaf 0x800800a0))))
+        (.node
+          (.node
+            (.node (.leaf 0x828820208200208a) (.leaf 0x8200800008800000))
+            (.node (.leaf 0x82002820880020) (.leaf 0x8800008200a)))
+          (.node
+            (.node (.leaf 0x28000020a20) (.leaf 0x2020800000822822))
+            (.node (.leaf 0x808200000000a) (.leaf 0x220208028028008))))))
+
+private def pt3 : BitTree :=
+  .node
+    (.node
+      (.node
+        (.node
+          (.node
+            (.node (.leaf 0x2) (.zero))
+            (.zero))
+          (.zero))
+        (.zero))
+      (.zero))
+    (.zero)
+
+private def primeTree : BitTree :=
+  .node (.node pt0 pt1) (.node pt2 pt3)
+
+private theorem pt0_valid : checkTree 0 2048 pt0 = true := by decide +kernel
+private theorem pt1_valid : checkTree 4096 2048 pt1 = true := by decide +kernel
+private theorem pt2_valid : checkTree 8192 2048 pt2 = true := by decide +kernel
+private theorem pt3_valid : checkTree 12288 2048 pt3 = true := by decide +kernel
+
+private theorem primeTree_valid : checkTree 0 8192 primeTree = true := by
+  change (checkTree 0 2048 pt0 && checkTree 4096 2048 pt1) &&
+    (checkTree 8192 2048 pt2 && checkTree 12288 2048 pt3) = true
+  rw [pt0_valid, pt1_valid, pt2_valid, pt3_valid]
+  rfl
+
+private lemma primeTree_prime {m : ℕ} (hm : m ≤ 12300) (h : primeTree.get 8192 m = true) :
+    m.Prime := by
+  have hf : isPrimeFast m = true := by
+    simpa using checkTree_sound primeTree 0 8192 m primeTree_valid h
+  exact isPrimeFast_sound hm hf
+
+private def checkOne (i b : ℕ) : Bool :=
+  primeTree.get 8192 (2 * b + 1) && primeTree.get 8192 (6150 + i - b)
+
+private def checkChunk : ℕ → ℕ → ℕ → Bool
+  | 0, i, w => checkOne i (w % 256)
+  | d + 1, lo, w =>
+    let base := 256 ^ (2 ^ d)
+    checkChunk d lo (w % base) && checkChunk d (lo + 2 ^ d) (w / base)
+
+private lemma checkChunk_sound :
+    ∀ (d lo w : ℕ), checkChunk d lo w = true →
+      ∀ k < 2 ^ d, lo + k < 6150 → 0 < a (12301 + 2 * (lo + k))
+  | 0, lo, w, hchk, k, hk, hlt => by
+    have hk0 : k = 0 := by omega
+    subst hk0
+    simp only [checkChunk, checkOne, Bool.and_eq_true] at hchk
+    have hb : w % 256 < 256 := Nat.mod_lt w (by decide)
+    have hp : (2 * (w % 256) + 1).Prime := primeTree_prime (by omega) hchk.1
+    have hq : (6150 + lo - w % 256).Prime := primeTree_prime (by omega) hchk.2
+    exact pos_of_lemoine hp hq (by omega)
+  | d + 1, lo, w, hchk, k, hk, hlt => by
+    simp only [checkChunk, Bool.and_eq_true] at hchk
+    by_cases hlt' : k < 2 ^ d
+    · exact checkChunk_sound d lo (w % 256 ^ (2 ^ d)) hchk.1 k hlt' hlt
+    · have hpow : 2 ^ (d + 1) = 2 ^ d + 2 ^ d := by
+        rw [Nat.pow_succ, Nat.mul_two]
+      have hjlt : k - 2 ^ d < 2 ^ d := by omega
+      have hres := checkChunk_sound d (lo + 2 ^ d) (w / 256 ^ (2 ^ d)) hchk.2
+        (k - 2 ^ d) hjlt (by omega)
+      have heq : lo + 2 ^ d + (k - 2 ^ d) = lo + k := by omega
+      rwa [heq] at hres
+
+private lemma applyChunk {d lo w i : ℕ} (hchk : checkChunk d lo w = true)
+    (hlo : lo ≤ i) (hhi : i < lo + 2 ^ d) (hlt : i < 6150) :
+    0 < a (12301 + 2 * i) := by
+  have h := checkChunk_sound d lo w hchk (i - lo) (by omega) (by omega)
+  rwa [show lo + (i - lo) = i by omega] at h
+
+private def w0 : ℕ := 0x201060514030201360f0e331e0b3009083f06054e030201121d240f0e21320b1e09083f060536030201140b1209080f06051e030201081d06051a0302011215140f0e171e0b0e09080b06050803020112030201060506030201020106050e0302015a09080906050603020102011e0302011241360f0e15140b1209080f0605ae030201088306052c0302011e1d32451a239c172c15141d12231a0f0e171e0b1409081d06050e0302011209080f060524030201080b060508030201720302011229120f0e0f0e0b8a09080906050603020102015a1514871217360f0e33120b3009084b06054e03020106052403020130171e15143f1223360f0e15140b1209080f060530030201081706050e0302011e09082106051e030201060512030201060512030201060506030201020106050e0302011e090815060512030201060512030201082306053803020106051a03020106051403020106050e0302013009080906050603020102011e0b1409081706050e0302011209080f060512030201060506030201020106051403020106050e0302012409082106051e030201121d300f0e15140b1209080f06051e030201080b06050803020112030201060512030201080b06050803020106030201020136172c15141d12271a0f0e17360b1409081d06050e0302011e090827060524030201140b1209080f060536030201081d
+private def w1 : ℕ := 0xe15140b1209080f060524030201081d06051a0302011e1514151259120f0e0f0e0b120908090605060302010201060538030201120b3209085906052c0302010605320302015a172c15141d12271a0f0e17300b1409081d06050e0302012409082106051e0302011a0b300908150605120302010e1d240b0e09080b0605080302011e030201140b1209080f060512030201081d06051a0302010605140302011e0b0e09080b06050803020112030201060512030201081706051403020106050e0302010605080302013603020106050603020102013009080906050603020102011e1d4a211a231e173815141d12171a0f0e17120b1409082906050e0302010605080302013003020108170605140302011e0f0e211a0b1e0908150605120302010e0b12090809060506030201020106051a0302010605140302011e0f0e15140b1209080f060512030201080b06050803020106030201020124030201141d121d1a0f0e17240b1409081d06050e0302017209080906050603020102011e0908090605060302010201120f0e0f0e0b240908090605060302010201c6171a1514171215140f0e291e0b0e09080b060508030201120302010e171e0b1409081706050e0302011209080f06053603020106050603020102013009080906050603020102011e09082106051e0302010605120302010e0b12090809060506030201
+private def w2 : ℕ := 0x24030201080b0605080302011e030201141d12171a0f0e17120b1409082306050e0302010605080302012403020112231e0f0e331a0b300908150605120302010e1d1e0b0e09080b060508030201120302010e0b12090809060506030201020106050e030201060508030201120302010e0b1e090809060506030201020112090809060506030201020106050803020112030201081d06051a03020106051403020106050e0302011209080f06051e030201081d06050e0302011209080906050603020102010605080302011e0302011241120f0e0f0e0b12090809060506030201020106052c0302011221380f0e1d600b1a090817060514030201ba0f0e51120b4e09084b06055a0302010605a803020112294e0f0e4b240b360908330605300302012c178a1514271223240f0e211e0b1e09084506055a0302011223120f0e0f0e0b1e0908090605060302010201120f0e0f0e0b240908090605060302010201300908150605120302010e0b240908090605060302010201360908150605120302010e35300b3209083506052c0302011e1d2c211a231e173815141d12171a0f0e17120b1409081706050e0302010605080302011203020106051e030201081706050e0302011209080f06051e0302010605060302010201120302010e1d120b1a09081706051403020106050e0302012409082106051e0302011277300f
+private def w3 : ℕ := 0x60530030201140b1209080f060524030201080b060508030201300302010605120302010ed1240b380908350605320302011e172c1514291217320f0e23120b2c09081d06051a03020106051403020106050e0302011209080f060512030201080b06050803020106030201020106051a030201ae0b1409081706050e0302011e0908a50605360302010605120302010e23720b3809081d06051a0302011e1514631217600f0e15120b1209080f06057203020106050603020102015a0f0e45360b360908330605300302011e1d36271a27241724151421121d1e0f0e271a0b240908150605120302010e0b3609080906050603020102011e0b0e09080b0605080302011203020106051e030201083506052c030201120b2c09082306052c03020106051a0302011215140f0e17120b0e09080b060508030201060302010201240302010605120302010e71240b4a0908770605440302011e0b62090859060538030201120b3209085306052c0302010605440302010605440302015a171a1514171215140f0e35300b0e09080b060508030201240302011e1d1e1d1a511a17361514151217120f0e0f0e0b4e09080906050603020102011e0302011a0b300908150605120302010e17240b0e09080b060508030201240302010605120302010e1d8a0b0e09080b0605080302011e030201080b060508030201120302010605
+private def w4 : ℕ := 0x201081d06050e0302010605080302011e030201080b06050803020112030201081d06051a030201060514030201240f0e21120b1e0908510605360302010605120302010e0b1e0908090605060302010201120302010e17300b1409082306050e030201240908090605060302010201360f0e15140b1209080f060530030201082906050e0302011e09082106051e03020114171215140f0e1d120b0e09080b0605080302010603020102012409081506051203020106054e03020108350605320302015a0b2c09082906052c030201362138331e1d30211a3f1e17781514271217240f0e21120b1e0908330605300302010605120302010e1d1e0b0e09080b060508030201120302010e0b120908090605060302010201060508030201240302011e1d1e1d1a331a1730151415121d120f0e0f0e0b1e09080906050603020102011209080f060512030201081706051403020106050e0302015a09083f060572030201241736151433121d300f0e331e0b30090827060524030201120b1e09082106051e0302010605120302010e17120b0e09080b060508030201060302010201120302010e17300b0e09080b0605080302011e03020106051e030201141d12171a0f0e17120b1409081d06050e0302010605080302010603020102017209080906050603020102013009084506055a030201121d240f0e21240b1e090833
+private def w5 : ℕ := 0x120b1409081d06050e0302010605080302011e030201120b240908150605120302010605300302010817060514030201240b0e09080b060508030201780302010605120302010e175a0b0e09080b0605080302014e03020106055a0302011217600f0e3f120b4e09084b060536030201060530030201240b5a09082706052403020130171e15144b1223360f0e15140b1209080f06051e030201081706050e0302011209080f06053603020106050603020102011e0b1a090817060514030201120f0e0f0e0b3609080906050603020102013003020106050603020102011e1d1a211a171e1514151241120f0e0f0e0b12090809060506030201020106051a0302011e0b1409081d06050e0302011209080f06054e030201080b0605080302016003020106054e0302011e1d36211a331e17301514331217300f0e27120b2409082106051e03020106051e03020114171215140f0e29120b0e09080b0605080302010603020102011e0b1409082306050e03020112090809060506030201020106050e030201300908090605060302010201240b0e09080b0605080302013603020114171215140f0e23300b0e09080b0605080302011e03020112291e0f0e15140b1209080f060512030201081706051403020106050e03020106050803020130030201060524030201120b1e09082106051e03020106051203020106051203
+private def w6 : ℕ := 0xe0b3609080906050603020102011e1514271223240f0e15140b1209080f06054e030201082306050e0302018a0908090605060302010201300f0e331e0b30090827060524030201120b1e09082106051e0302010605120302010e0b1209080906050603020102010605080302012403020106051e0302011a0b4e0908150605120302010e35300b3209085306052c03020124234a2124231e1d44271a1d24171a1514171215140f0e351e0b0e09080b06050803020112030201082306058c03020106051a030201240b1409084106050e0302011e0908150605120302010e59120b2c090829060544030201060538030201120b1a09081706051403020106050e0302010605080302010603020102011e1514151217120f0e0f0e0b12090809060506030201020106030201020112090809060506030201020106050e0302012409082106051e03020106051e0302010605120302010e29120b2c09082306052c03020106051a0302011e15144b1217360f0e15120b1209080f06051e0302010605060302010201120302010e35360b0e09080b0605080302011e030201082306054a030201121d1a0f0e17300b1409081706050e03020124090809060506030201020136030201142312214a0f0e1d1e0b1a090817060514030201120f0e0f0e0b1e0908090605060302010201120b3209082306052c03020106051a030201
+private def w7 : ℕ := 0x2011441121d620f0e5f360b380908350605320302011e0b2c090829060538030201121d320f0e1d240b1a0908170605140302011e0b0e09080b06050803020112030201082306050e0302010605080302011e030201084106050e03020112090809060506030201020106051a0302011e151427121d240f0e15140b1209080f060524030201080b0605080302012403020106050603020102011e0b1409087106050e03020112090809060506030201020106051a030201361514151253120f0e0f0e0b7809080906050603020102011e1d1a691a175a1514151235120f0e0f0e0b4e09080906050603020102014e21383f1e1d4e211a451e17361514331217300f0e3f120b3609082706052403020106051e0302011223240f0e15140b1209080f06051e030201082906050e030201120908090605060302010201060514030201240f0e21120b1e09083f0605360302010605120302010e1d300b0e09080b0605080302011e0302011a0b1e0908150605120302010e0b12090809060506030201020106051a030201120b1409081d06050e0302010605080302011e030201120b240908150605120302010605300302010817060514030201240b0e09080b060508030201300302010605120302010e0b1e090809060506030201020112171a0f0e17120b1409081706050e03020106050803020136030201060512030201
+private def w8 : ℕ := 0x120302010e17120b1409081706050e030201060508030201780302010605120302010e0b1e09080906050603020102011215140f0e29240b0e09080b0605080302014e03020114171215140f0e17300b0e09080b0605080302012403020106051e030201060530030201140b1209080f06051e030201080b060508030201120302010e1d120b1a09081706051403020106050e03020106050803020172030201081d06051a0302011e1514631235360f0e15140b1209080f06057203020108230605320302011e1d1a451a17361514151223120f0e0f0e0b3609080906050603020102011e0f0e271a0b240908150605120302010e0b300908090605060302010201240b1409082306050e0302011e0908150605120302010e17120b0e09080b0605080302010603020102011e03020114171215140f0e59120b0e09080b06050803020106030201020124231a2136171e15144b12534e0f0e15140b1209080f06055a030201081d06051a03020130151433121d300f0e272c0b2409082106051e0302011a0b1e0908150605120302010e17120b1409081d06050e0302010605080302010603020102011209080f060524030201083506050e0302013609080906050603020102011e0b1a090817060514030201120f0e0f0e0b1e090809060506030201020112030201081706051403020106050e0302010605080302012403
+private def w9 : ℕ := 0x80b0605080302011203020106054e030201080b0605080302011e0302011a294e174a1514231221380f0e1d300b1a090817060514030201240f0e21240b1e09082106051e03020114171215140f0e1d120b0e09080b0605080302010603020102013609080906050603020102015a090827060524030201121d1e0f0e331a0b300908150605120302010e0b2409080906050603020102011e030201141d12171a0f0e17120b1409081d06050e030201060508030201120302010e0b3609080906050603020102015a09080906050603020102011e09083306053003020114351229320f0e35240b2c09082906052c03020130174415141d12211a0f0e17240b1409081706050e0302011e090815060512030201060512030201081d06051a030201060514030201240f0e15140b1209080f06054e030201083506050e0302015a090809060506030201020130211a331e17301514271217240f0e21120b1e09082106051e0302010605120302010e0b1209080906050603020102010605140302011e0f0e15120b1209080f060512030201060506030201020106051403020106050e0302013009083f0605ae03020106052403020132291e1d38871a235a173215141d12231a0f0e171e0b1409082306050e0302011209080f060536030201082306050e0302013009082706052403020112291e0f0e211a0b1e0908150605
+private def w10 : ℕ := 0x20102014e212c4b1e1d36271a3324173015143f121d4e0f0e27240b2409082106051e0302011a0b780908150605120302010e0b1e0908090605060302010201120f0e0f0e0b1e09080906050603020102011209080f060524030201080b0605080302013003020114531229380f0e35240b3209087106052c030201241744151423121d380f0e1d300b1a090817060514030201240b0e09080b0605080302018a03020114171215140f0e171e0b0e09080b0605080302011203020106057803020108230605380302011e1d1a691a17361514151229120f0e0f0e0b4e09080906050603020102011e15143f1229360f0e15140b1209080f06053003020108170605140302011e0f0e21120b1e0908150605120302010605120302010605060302010201060514030201240b0e09080b0605080302013003020114171215140f0e17240b0e09080b060508030201240302010605120302010e35240b3209087106052c0302011e0b44090823060556030201120b1a09081706051403020106050e030201720908150605120302010e1d1e0b1a090817060514030201120f0e0f0e0b5a09080906050603020102011e151445121da80f0e15140b1209080f060536030201080b06050803020130030201060524030201320b1e09082106051e030201140b1209080f060512030201081d06051a0302010605140302011e0b0e09
+private def w11 : ℕ := 0x1e030201080b06050803020112030201081706051403020106050e030201240908090605060302010201300908090605060302010201240b1a0908170605140302011e0f0e15140b1209080f060512030201083506052c03020106052c030201242156211e1d1e1d1a271a17241514151217120f0e0f0e0b1e090809060506030201020112030201085306052c0302010605320302011e172c15141d12171a0f0e17120b1409081d06050e0302010605080302010603020102010605080302011e0302011a17361514151229120f0e0f0e0b6009080906050603020102011e1514511217360f0e15120b1209080f06057203020106050603020102011e0302011a1d30171a1514171215140f0e35240b0e09080b0605080302011e030201142312172c0f0e1d120b1a09081706051403020106050e0302013009080906050603020102011e09082106051e0302010605120302010e0b12090809060506030201020106050e030201060508030201120302010e23120b3809081d06051a03020106051403020106050e0302011e09083f06054e03020114171215140f0e29300b0e09080b060508030201240302011e171e1514331217300f0e15120b1209080f06051e030201060506030201020112030201060512030201082906054a03020106054403020106051a030201120b1409083506050e0302010605080302010603
+private def w12 : ℕ := 0x140b1209080f0605
+
+private theorem chk0 : checkChunk 9 0 w0 = true := by decide +kernel
+private theorem chk1 : checkChunk 9 512 w1 = true := by decide +kernel
+private theorem chk2 : checkChunk 9 1024 w2 = true := by decide +kernel
+private theorem chk3 : checkChunk 9 1536 w3 = true := by decide +kernel
+private theorem chk4 : checkChunk 9 2048 w4 = true := by decide +kernel
+private theorem chk5 : checkChunk 9 2560 w5 = true := by decide +kernel
+private theorem chk6 : checkChunk 9 3072 w6 = true := by decide +kernel
+private theorem chk7 : checkChunk 9 3584 w7 = true := by decide +kernel
+private theorem chk8 : checkChunk 9 4096 w8 = true := by decide +kernel
+private theorem chk9 : checkChunk 9 4608 w9 = true := by decide +kernel
+private theorem chk10 : checkChunk 9 5120 w10 = true := by decide +kernel
+private theorem chk11 : checkChunk 9 5632 w11 = true := by decide +kernel
+private theorem chk12 : checkChunk 3 6144 w12 = true := by decide +kernel
+
+theorem OMA.solution : OMA.R_oeis_a100949_R2_H1_R1_H2_R1.H1 := by
+  intro n hlo hhi ho
+  obtain ⟨k, hk⟩ := ho
+  have hi : k - 6150 < 6150 := by omega
+  have hn : n = 12301 + 2 * (k - 6150) := by omega
+  rw [hn]
+  set i := k - 6150
+  by_cases h0 : i < 512
+  · exact applyChunk chk0 (by omega) (by omega) hi
+  by_cases h1 : i < 1024
+  · exact applyChunk chk1 (by omega) (by omega) hi
+  by_cases h2 : i < 1536
+  · exact applyChunk chk2 (by omega) (by omega) hi
+  by_cases h3 : i < 2048
+  · exact applyChunk chk3 (by omega) (by omega) hi
+  by_cases h4 : i < 2560
+  · exact applyChunk chk4 (by omega) (by omega) hi
+  by_cases h5 : i < 3072
+  · exact applyChunk chk5 (by omega) (by omega) hi
+  by_cases h6 : i < 3584
+  · exact applyChunk chk6 (by omega) (by omega) hi
+  by_cases h7 : i < 4096
+  · exact applyChunk chk7 (by omega) (by omega) hi
+  by_cases h8 : i < 4608
+  · exact applyChunk chk8 (by omega) (by omega) hi
+  by_cases h9 : i < 5120
+  · exact applyChunk chk9 (by omega) (by omega) hi
+  by_cases h10 : i < 5632
+  · exact applyChunk chk10 (by omega) (by omega) hi
+  by_cases h11 : i < 6144
+  · exact applyChunk chk11 (by omega) (by omega) hi
+  exact applyChunk chk12 (by omega) (by omega) hi

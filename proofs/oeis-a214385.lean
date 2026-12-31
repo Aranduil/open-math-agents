@@ -290,13 +290,6 @@ lemma a_poly (n : ℕ) : (a n : ℚ) = -(19 / 30) * (n : ℚ) + (55 / 36) * (n :
 theorem gf :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 7 =
       2 * X * (4 + 19 * X - 17 * X ^ 2 + 4 * X ^ 3) := by
-  have v1 : (a 1 : ℚ) = 8 := by rw [a_poly]; norm_num
-  have v2 : (a 2 : ℚ) = 94 := by rw [a_poly]; norm_num
-  have v3 : (a 3 : ℚ) = 456 := by rw [a_poly]; norm_num
-  have v4 : (a 4 : ℚ) = 1506 := by rw [a_poly]; norm_num
-  have v5 : (a 5 : ℚ) = 3976 := by rw [a_poly]; norm_num
-  have v6 : (a 6 : ℚ) = 9044 := by rw [a_poly]; norm_num
-  have v7 : (a 7 : ℚ) = 18480 := by rw [a_poly]; norm_num
   set A := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) with hA
   have e1 : A * (1 - X) ^ 7 = A - C (7 : ℚ) * (A * X ^ 1) + C (21 : ℚ) * (A * X ^ 2) - C (35 : ℚ) * (A * X ^ 3) + C (35 : ℚ) * (A * X ^ 4) - C (21 : ℚ) * (A * X ^ 5) + C (7 : ℚ) * (A * X ^ 6) - A * X ^ 7 := by
     simp only [map_ofNat]
@@ -308,78 +301,22 @@ theorem gf :
   ext n
   simp only [map_sub, map_add, coeff_mul_C, coeff_mul_X_pow', coeff_X_pow, hA, coeff_mk,
     coeff_C_mul]
-  rcases n with _ | _ | _ | _ | _ | _ | _ | _ | m
-  · simp
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6]
-    all_goals norm_num
-  · simp only [Nat.reduceAdd, Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, le_refl, if_true,
-      if_false, v1, v2, v3, v4, v5, v6, v7]
-    all_goals norm_num
-  · simp only [show ¬ (m + 8 = 0) by omega,
-      show 1 ≤ m + 8 by omega,
-      show m + 8 - 1 = m + 7 by omega,
-      show ¬ (m + 7 = 0) by omega,
-      show 2 ≤ m + 8 by omega,
-      show m + 8 - 2 = m + 6 by omega,
-      show ¬ (m + 6 = 0) by omega,
-      show 3 ≤ m + 8 by omega,
-      show m + 8 - 3 = m + 5 by omega,
-      show ¬ (m + 5 = 0) by omega,
-      show 4 ≤ m + 8 by omega,
-      show m + 8 - 4 = m + 4 by omega,
-      show ¬ (m + 4 = 0) by omega,
-      show 5 ≤ m + 8 by omega,
-      show m + 8 - 5 = m + 3 by omega,
-      show ¬ (m + 3 = 0) by omega,
-      show 6 ≤ m + 8 by omega,
-      show m + 8 - 6 = m + 2 by omega,
-      show ¬ (m + 2 = 0) by omega,
-      show 7 ≤ m + 8 by omega,
-      show m + 8 - 7 = m + 1 by omega,
-      show ¬ (m + 1 = 0) by omega,
-      show ¬ (m + 8 = 1) by omega,
-      show ¬ (m + 8 = 2) by omega,
-      show ¬ (m + 8 = 3) by omega,
-      show ¬ (m + 8 = 4) by omega, if_true, if_false]
-    rw [a_poly (m + 8), a_poly (m + 7), a_poly (m + 6), a_poly (m + 5), a_poly (m + 4), a_poly (m + 3), a_poly (m + 2), a_poly (m + 1)]
-    push_cast
+  rcases Nat.lt_or_ge n 8 with hn|hn
+  · interval_cases n <;> simp (disch := decide) only [Nat.reduceSub, Nat.reduceLeDiff, Nat.reduceEqDiff, if_true, if_false, a_poly] <;> norm_num
+  · simp (disch := omega) only [if_pos,if_neg,a_poly]
+    simp (disch := omega) only [Nat.cast_sub, Nat.cast_ofNat]
     ring
 
 /-- Barker's recurrence. -/
 theorem recur : ∀ n : ℕ, 7 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) := by
   intro n hn
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 8 := ⟨n - 8, by omega⟩
-  rw [show m + 8 - 1 = m + 7 by omega, show m + 8 - 2 = m + 6 by omega, show m + 8 - 3 = m + 5 by omega, show m + 8 - 4 = m + 4 by omega, show m + 8 - 5 = m + 3 by omega, show m + 8 - 6 = m + 2 by omega, show m + 8 - 7 = m + 1 by omega]
-  have h : (a (m + 8) : ℚ) = 7 * a (m + 7) - 21 * a (m + 6) + 35 * a (m + 5) - 35 * a (m + 4) + 21 * a (m + 3) - 7 * a (m + 2) + a (m + 1) := by
-    rw [a_poly (m + 8), a_poly (m + 7), a_poly (m + 6), a_poly (m + 5), a_poly (m + 4), a_poly (m + 3), a_poly (m + 2), a_poly (m + 1)]
-    push_cast
-    ring
-  exact_mod_cast h
-
-/-- Barker's conjectures. -/
-theorem conjecture :
-    PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 7 =
-      2 * X * (4 + 19 * X - 17 * X ^ 2 + 4 * X ^ 3) ∧
-    ∀ n : ℕ, 7 < n → (a n : ℤ) = 7 * a (n - 1) - 21 * a (n - 2) + 35 * a (n - 3) - 35 * a (n - 4) + 21 * a (n - 5) - 7 * a (n - 6) + a (n - 7) :=
-  ⟨gf, recur⟩
+  qify
+  simp (disch := omega) only [a_poly]
+  simp (disch := omega) only [Nat.cast_sub, Nat.cast_ofNat]
+  ring
 
 end OMA.S_oeis_a214385
 
+open OMA.S_oeis_a214385 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a214385.main :=
-  OMA.S_oeis_a214385.conjecture
+  ⟨gf, recur⟩

@@ -13,11 +13,7 @@ open OMA.S_mo_10783 in
 theorem OMA.solution : type_of% @OMA.S_mo_10783.main := by
   have hinj : Function.Injective (algebraMap (Polynomial ℚ) K) := RatFunc.algebraMap_injective ℚ
   have hXdef : X = algebraMap (Polynomial ℚ) K Polynomial.X := rfl
-  have hne : ∀ q : Polynomial ℚ, q.eval 0 ≠ 0 → algebraMap (Polynomial ℚ) K q ≠ 0 := by
-    intro q hq h
-    apply hq
-    have : q = 0 := hinj (by rw [h, map_zero])
-    rw [this, Polynomial.eval_zero]
+  have hne : ∀ q : Polynomial ℚ, q.eval 0 ≠ 0 → algebraMap (Polynomial ℚ) K q ≠ 0 := by aesop
   have W : ∀ p q p' q' : Polynomial ℚ, q.eval 0 ≠ 0 → q'.eval 0 ≠ 0 →
       algebraMap (Polynomial ℚ) K p / algebraMap (Polynomial ℚ) K q =
         algebraMap (Polynomial ℚ) K p' / algebraMap (Polynomial ℚ) K q' →
@@ -33,10 +29,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_10783.main := by
     intro f p q hq hp hf hfe hP
     rcases hP with h | ⟨p', q', hq', he, hpos⟩
     · exact hf h
-    · have := W p q p' q' hq hq' (hfe.symm.trans he)
-      rw [hp, zero_div] at this
-      rw [← this] at hpos
-      exact lt_irrefl _ hpos
+    · grind
   have hX0 : X ≠ 0 := by
     intro h
     exact Polynomial.X_ne_zero (hinj (by rw [← hXdef, h, map_zero]))
@@ -47,9 +40,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_10783.main := by
     have hfX : f * X ≠ 0 := mul_ne_zero hf0 hX0
     constructor
     · apply V0 _ (-(p * Polynomial.X)) q hq (by simp) (neg_ne_zero.mpr hfX)
-      rw [he, hXdef, map_neg, map_mul, neg_div, div_mul_eq_mul_div]
+      grind
     · apply V0 _ (p * Polynomial.X) q hq (by simp) hfX
-      rw [he, hXdef, map_mul, div_mul_eq_mul_div]
+      grind
   have hP0 : P 0 := Or.inl rfl
   have hP1 : P 1 := by
     right
@@ -60,7 +53,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_10783.main := by
     · rwa [zero_add]
     rcases hy with rfl | ⟨p', q', hq', rfl, hpq'⟩
     · rw [add_zero]
-      exact Or.inr ⟨p, q, hq, rfl, hpq⟩
+      tauto
     right
     refine ⟨p * q' + q * p', q * q', ?_, ?_, ?_⟩
     · rw [Polynomial.eval_mul]
@@ -122,7 +115,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_10783.main := by
     have hs : f (1, 0) + f (0, 1) = 0 := by
       by_contra h0
       rw [hXX, mul_comm] at hγ
-      exact (V1 _ (hadd _ _ hα hβ) h0).2 hγ
+      grind
     have hβ' : f (0, 1) = -f (1, 0) := by linear_combination hs
     have hα0 : f (1, 0) = 0 := hneg _ hα (by rw [← hβ']; exact hβ)
     have hw : f w = X * f (1, 0) := by

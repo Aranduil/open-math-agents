@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_360429
 
+-- Source: https://mathoverflow.net/questions/360429
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/b29896391d78046159de074f5e844d0790a26131/proofs/mo-360429.lean
+
 namespace OMA.P_mo_360429
 
 open OMA.S_mo_360429 DirectSum TrivSqZeroExt
@@ -26,34 +29,18 @@ private instance (d : ℕ) : GradedAlgebra (Ad d) where
   __ := Decomposition.ofAddHom (Ad d) (dec d)
     (AddMonoidHom.ext fun x => by simp [dec, inl_fst_add_inr_snd_eq])
     (DirectSum.addHom_ext fun i z => DirectSum.ext fun k => Subtype.ext <| by
-      have h0 : (if 0 = k then z.1.fst else 0) = if i = k then z.1.fst else 0 := by
-        by_cases h : i = 0
-        · subst h
-          rfl
-        · simp [z.2.1 h]
-      have h1 : (if d = k then z.1.snd else 0) = if i = k then z.1.snd else 0 := by
-        by_cases h : i = d
-        · subst h
-          rfl
-        · simp [z.2.2 h]
+      -- Outside its support each component already vanishes.
+      have hf := z.2.1
+      have hs := z.2.2
       simp [dec, coe_of_apply, apply_ite Subtype.val]
-      refine TrivSqZeroExt.ext ?_ ?_ <;> simp [apply_ite fst, apply_ite snd, h0, h1])
+      refine TrivSqZeroExt.ext ?_ ?_ <;> simp [apply_ite fst, apply_ite snd] <;> grind)
   one_mem := ⟨fun h => absurd rfl h, fun _ => rfl⟩
   mul_mem := by
     intro i j a b ha hb
-    refine ⟨fun h => ?_, fun h => ?_⟩
-    · by_cases hi : i = 0
-      · simp [hb.1 (by omega)]
-      · simp [ha.1 hi]
-    · have h1 : a.fst • b.snd = 0 := by
-        by_cases hi : i = 0
-        · simp [hb.2 (by omega)]
-        · simp [ha.1 hi]
-      have h2 : b.fst • a.snd = 0 := by
-        by_cases hj : j = 0
-        · simp [ha.2 (by omega)]
-        · simp [hb.1 hj]
-      simp [h1, h2]
+    obtain ⟨ai, ad⟩ := ha
+    obtain ⟨bj, bd⟩ := hb
+    refine ⟨fun h => ?_, fun h => ?_⟩ <;>
+      by_cases hi : i = 0 <;> by_cases hj : j = 0 <;> simp_all
 
 private lemma gen0 (d : ℕ) (x : Ad d 0) : x.1 = x.1.fst • (1 : T d) := by
   refine TrivSqZeroExt.ext (by simp) (funext fun j => ?_)

@@ -198,25 +198,13 @@ theorem no_law (μ : Measure State) [IsProbabilityMeasure μ] :
   intro h
   exact hp.ne (tendsto_nhds_unique escaped h)
 
-theorem full : ContDiff ℝ ∞ (fun z : ℝ × ℝ => field z.1 z.2) ∧
-    (∀ t : ℝ, HasDerivAt (field t) (1,t) 0) ∧
-    (∀ u v : ℝ, (evolution u v 0 = id) ∧
-      (∀ h : ℝ, Measurable (evolution u v h)) ∧
-      (∀ s h : ℝ, 0 ≤ s → 0 ≤ h → ∀ z, evolution u v (s+h) z = evolution u v h (evolution u v s z)) ∧
-      (∀ t h : ℝ, 0 ≤ t → 0 ≤ h → evolution u v h (trajectory u v t) = trajectory u v (t+h)) ∧
-      (∀ μ : Measure State, IsProbabilityMeasure μ → (Invariant u v μ ↔ μ = Measure.dirac 0)) ∧
-      (∀ F : State → ℝ, Measurable F → ∀ C : ℝ, (∀ z, |F z| ≤ C) →
-        Tendsto (average (fun t => F (trajectory u v t))) atTop (𝓝 (F 0)))) ∧
-    Continuous test ∧ (∀ z, |test z| ≤ 1) ∧
-    (∀ μ : Measure State, IsProbabilityMeasure μ →
-      ¬ Tendsto (average (fun t => test (differentiated t))) atTop (𝓝 (∫ z, test z ∂μ))) := by
-  refine ⟨field_smooth,derivative_at_zero,?_,test_cont,test_bound,fun μ _ => no_law μ⟩
-  intro u v
-  exact ⟨by funext z;simp [evolution],measurable_evolution u v,semigroup u v,
-    path_evolution u v,fun μ _ => unique_invariant u v μ,pair_law u v⟩
 end
 
 end OMA.S_mo_303932
 
+open OMA.S_mo_303932 in
 theorem OMA.solution : type_of% @OMA.S_mo_303932.main := by
-  exact OMA.S_mo_303932.full
+  refine ⟨field_smooth,derivative_at_zero,?_,test_cont,test_bound,fun μ _ => no_law μ⟩
+  intro u v
+  exact ⟨by funext z;simp [evolution],measurable_evolution u v,semigroup u v,
+    path_evolution u v,fun μ _ => unique_invariant u v μ,pair_law u v⟩

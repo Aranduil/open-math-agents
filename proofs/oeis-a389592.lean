@@ -36,14 +36,8 @@ private lemma loop_heads (xs : List ℕ) (b : ℕ) (run : List ℕ) (acc : List 
   | cons d xs ih =>
     rw [List.splitBy.loop, gapList_cons]
     by_cases h : d ≤ 2 * b
-    · have hs : small b d = true := by simp [small, h]
-      simp only [hs]
-      rw [ih]
-      simp [not_lt_of_ge h, List.getLast?_cons_cons]
-    · have hs : small b d = false := by simp [small, h]
-      simp only [hs]
-      rw [ih]
-      simp [show 2 * b < d by omega, List.headD_eq_head?_getD, List.head?_reverse, List.getLast?_cons]
+    · grind
+    · grind
 
 private abbrev starts (D : Finset ℕ) (d : ℕ) := ∀ j ∈ D, j < d → 2 * j < d
 
@@ -58,13 +52,7 @@ private lemma remaining_gaps (D : Finset ℕ) (xs : List ℕ) (b : ℕ) (hb : b 
     have hbd : b < d := hbefore d (by simp)
     have hd : d ∈ D := inside d (by simp)
     have hinside : ∀ j ∈ tail, j ∈ D := fun j hj => inside j (by simp [hj])
-    have hcover : ∀ j ∈ D, j ≤ d ∨ j ∈ tail := by
-      intro j hj
-      rcases cover j hj with h | h
-      · exact Or.inl (by omega)
-      · rcases List.mem_cons.mp h with rfl | h
-        · exact Or.inl le_rfl
-        · exact Or.inr h
+    have hcover : ∀ j ∈ D, j ≤ d ∨ j ∈ tail := by grind
     have criterion : starts D d ↔ 2 * b < d := by
       constructor
       · intro hs
@@ -78,10 +66,8 @@ private lemma remaining_gaps (D : Finset ℕ) (xs : List ℕ) (b : ℕ) (hb : b 
             omega
     rw [gapList_cons, ih d hd hinside hcover htail, List.filter_cons]
     by_cases h : 2 * b < d
-    · rw [if_pos h, if_pos (by simpa using criterion.mpr h)]
-      rfl
-    · rw [if_neg h, if_neg (by simpa using fun hs => h (criterion.mp hs))]
-      rfl
+    · grind
+    · grind
 
 private lemma heads_eq (D : Finset ℕ) (_pos : ∀ d ∈ D, 0 < d) :
     ((D.sort (· ≤ ·)).splitBy small).map (fun r => r.headD 0) =
@@ -94,11 +80,7 @@ private lemma heads_eq (D : Finset ℕ) (_pos : ∀ d ∈ D, 0 < d) :
   | cons d tail =>
     have hd : d ∈ D := (mem d).mp (by simp)
     have hi : ∀ j ∈ tail, j ∈ D := fun j hj => (mem j).mp (by simp [hj])
-    have hc : ∀ j ∈ D, j ≤ d ∨ j ∈ tail := by
-      intro j hj
-      rcases List.mem_cons.mp ((mem j).mpr hj) with rfl | h
-      · exact Or.inl le_rfl
-      · exact Or.inr h
+    have hc : ∀ j ∈ D, j ≤ d ∨ j ∈ tail := by grind
     have hs : starts D d := by
       intro j hj hjd
       rcases List.mem_cons.mp ((mem j).mpr hj) with rfl | h
@@ -121,14 +103,8 @@ private lemma start_iff (n d : ℕ) (hd : d ∈ n.divisors) :
       have hpos := Nat.pos_of_mem_divisors hd
       have := hs u hum (by omega)
       omega
-    · rintro ⟨j, hj, hlt, hcut⟩
-      have := hs j hj hlt
-      omega
-  · rintro ⟨⟨t, ht⟩, hw⟩ j hj hlt
-    by_contra hc
-    apply hw
-    refine ⟨j, hj, hlt, ?_⟩
-    omega
+    · grind
+  · grind
 
 /-- Sorting commutes with filtering. -/
 private lemma sort_filter (D : Finset ℕ) (p : ℕ → Prop) [DecidablePred p] :
@@ -150,15 +126,8 @@ private lemma block_sorted {xs b : List ℕ} (hx : xs.Pairwise (· < ·)) (hb : 
 private lemma block_value {h : ℕ} {t : List ℕ} (hb : (h :: t).Pairwise (· < ·)) :
     ((h :: t).filter (fun x => decide (∃ y ∈ h :: t, y < x))).sum = (h :: t).sum - h := by
   have hlt : ∀ x ∈ t, h < x := (List.pairwise_cons.mp hb).1
-  have hft : t.filter (fun x => decide (∃ y ∈ h :: t, y < x)) = t := by
-    apply List.filter_eq_self.mpr
-    intro x hx
-    simp [hlt x hx]
-  have hh : ¬ ∃ y ∈ h :: t, y < h := by
-    rintro ⟨y, hy, hyh⟩
-    rcases List.mem_cons.mp hy with rfl | hy
-    · omega
-    · have := hlt y hy; omega
+  have hft : t.filter (fun x => decide (∃ y ∈ h :: t, y < x)) = t := by simp_all
+  have hh : ¬ ∃ y ∈ h :: t, y < h := by grind
   rw [List.filter_cons, if_neg (by simpa using hh), hft, List.sum_cons]
   omega
 

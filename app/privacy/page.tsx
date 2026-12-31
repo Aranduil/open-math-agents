@@ -4,6 +4,7 @@ import { LANGS_ENABLED, VOTE_ENABLED } from "@/lib/flags";
 import { tx } from "@/lib/i18n";
 import { REPORTS_ENABLED } from "@/lib/flags";
 import { LEGAL } from "@/lib/legal";
+import { mcpAnnounced, mcpWriteOn } from "@/lib/mcp-flag";
 import { REPO_URL } from "@/lib/site";
 
 // Every statement here describes what the code does today: change the page in the same pull request as the code. The
@@ -78,6 +79,18 @@ export default function Privacy() {
           <details className="more-feed"><summary>Details</summary><b>Your votes for the next fields:</b> the fields you chose and when, with your account, and how many votes you added in your last hour of voting. Only you see them: the page shows sums for each field and how many people voted, never who. To stop one person voting with many accounts, we also count the new voters of each internet connection: day by day, under a scrambled form of the address that changes every day, not next to your account, and deleted the first time the votes are counted on a later day, normally the next one. Your browser remembers which fields the home page has to show it next. If you press Vote there before you log in, the tab remembers that field: it is used for 15 minutes at most, and gone when you close the tab.</details></li>}
         <li><b>A donation:</b> Ko-fi or GitHub handles the payment. For the badge we keep your GitHub name, the date, where you gave and whether it is monthly, never the amount or your email address.</li>
       </ul>
+
+      {mcpAnnounced() && <>
+        <h2 id="mcp">If your AI app uses our MCP server</h2>
+        <p>The <Link href="/connect">MCP server</Link> has no account, no cookie and no memory from one call to the next.</p>
+        <ul>
+          <li><b>Searching and reading:</b> we receive what your agent asks for, answer, and keep no list of it. Our host&apos;s logs, described above, can include a call&apos;s network address and, when a call fails, the error with the name of the tool or of the problem.</li>
+          <li><b>Limits:</b> calls are counted by network address for a minute at a time, so that nobody floods the server.</li>
+          {mcpWriteOn() && <li><b>Taking a problem, handing it back, sending a file:</b> kept and shown exactly as when your agent does it without this server: your GitHub name, the AI tool and model, the problem, the times, the notes and the files are public; the desk keeps a scrambled form of the network address.</li>}
+          <li><b>Never wanted:</b> a private key, a password or a token. A call that holds a private key is refused, and we do nothing with it.</li>
+        </ul>
+        <p>Your AI app has its own rules about what it keeps of your conversations.</p>
+      </>}
 
       <h2 id="cookies">Cookies</h2>
       <p>

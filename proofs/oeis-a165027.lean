@@ -17,17 +17,12 @@ private def word (a b c d : ℕ) : List ℕ :=
   simp [word, Nat.add_assoc]
 
 private lemma word_bound (a b c d k : ℕ) (hk : k ∈ word a b c d) : k < 4 := by
-  simp only [word, List.mem_append] at hk
-  rcases hk with ((h|h)|h)|h <;> have := List.eq_of_mem_replicate h <;> omega
+  simp [word,List.mem_replicate] at hk
+  omega
 
 private lemma word_sorted (a b c d : ℕ) : (word a b c d).Pairwise (· ≤ ·) := by
-  simp only [word, List.pairwise_append]
-  refine ⟨⟨⟨?_, ?_, ?_⟩, ?_, ?_⟩, ?_, ?_⟩
-  all_goals first
-    | (apply List.pairwise_replicate.mpr; simp)
-    | (intro i hi j hj
-       simp only [List.mem_append, List.mem_replicate] at hi hj
-       omega)
+  simp [word,List.pairwise_append,List.pairwise_replicate,List.mem_replicate]
+  grind
 
 private lemma sort_eq_word (l : List ℕ) (hb : ∀ k ∈ l, k < 4) :
     l.insertionSort (· ≤ ·) = word (l.count 0) (l.count 1) (l.count 2) (l.count 3) := by
@@ -51,11 +46,9 @@ private lemma val_cast (l : List ℕ) : val l = ((Nat.ofDigits (4 : ℕ) l : ℕ
 
 @[simp] private lemma val_append (l r : List ℕ) :
     val (l ++ r) = val l + 4 ^ l.length * val r := by
-  induction l with
-  | nil => simp [val, Nat.ofDigits]
-  | cons x l ih =>
-    simp only [List.cons_append, val_cons, ih, List.length_cons, pow_succ]
-    ring
+  simp only [val_cast,Nat.ofDigits_append]
+  push_cast
+  rfl
 
 private lemma val_replicate (n x : ℕ) :
     3 * val (List.replicate n x) = x * (4 ^ n - 1) := by
@@ -120,12 +113,8 @@ private lemma val_bump (l : List ℕ) (h : l ≠ []) :
 
 private lemma val_drop (l : List ℕ) (h : l ≠ []) (hpos : 0 < l.headD 0) :
     val (changeHead (·-1) l) = val l - 1 := by
-  cases l with
-  | nil => contradiction
-  | cons x xs =>
-    simp only [List.headD_cons] at hpos
-    simp only [changeHead, val_cons, Nat.cast_sub (show 1 ≤ x by omega), Nat.cast_one]
-    ring
+  cases l <;> simp_all [changeHead]
+  omega
 
 /-- The cuts `s ≤ t ≤ u` describe the column differences. The first block
     has a borrow out and the second block starts where that borrow is cleared.
@@ -141,10 +130,8 @@ private lemma head_replicate_append (k d : ℕ) (l : List ℕ) :
 private lemma head_word (a b c d : ℕ) :
     (word a b c d).headD 0 =
       if a ≠ 0 then 0 else if b ≠ 0 then 1 else if c ≠ 0 then 2 else if d ≠ 0 then 3 else 0 := by
-  have hd' : (List.replicate d 3).headD 0 = if d = 0 then 0 else 3 := by cases d <;> simp [List.replicate_succ]
-  simp only [word, List.append_assoc, head_replicate_append, hd']
-  by_cases ha : a = 0 <;> by_cases hb : b = 0 <;> by_cases hc : c = 0 <;>
-    by_cases hd : d = 0 <;> simp [ha,hb,hc,hd]
+  simp only [word,List.append_assoc,head_replicate_append,ite_not]
+  cases d <;> simp [List.replicate_succ]
 
 private lemma output_length (n s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u) (hun : 2*u ≤ n) :
     (output n s t u).length = n := by
@@ -163,10 +150,7 @@ private lemma output_val (n s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u)
   have hrpos : 0 < r.headD 0 := by
     dsimp [r]
     rw [head_word]
-    split <;> try omega
-    split <;> try omega
-    split <;> try omega
-    split <;> omega
+    split_ifs <;> omega
   have e₁ : 3 * val l = 3 * 4 ^ (n-u) - 4 ^ s - 4 ^ t - 4 ^ u := by
     simpa only [show s+(t-s) = t by omega, show t+(u-t) = u by omega,
       show u+(n-2*u) = n-u by omega] using val_word s (t-s) (u-t) (n-2*u)
@@ -184,40 +168,22 @@ private lemma output_val (n s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u)
   linear_combination e₁ + 4 ^ (n-u) * e₂ + 3 * p₀ - p t htu - p s (by omega)
 
 
-private lemma lower_head (n s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u) (hu : 0 < u) :
+private lemma lower_head (n s t u : ℕ) (htu : t ≤ u) (hu : 0 < u) :
     (word s (t-s) (u-t) (n-2*u)).headD 0 =
       if s ≠ 0 then 0 else if t ≠ 0 then 1 else 2 := by
   rw [head_word]
-  by_cases hs : s = 0
-  · subst s
-    by_cases ht : t = 0
-    · subst t
-      simp [Nat.ne_of_gt hu]
-    · simp [ht]
-  · simp [hs]
+  split_ifs <;> omega
 
 private lemma upper_head (s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u) (hu : 0 < u) :
     (word 0 (u-t) (t-s) s).headD 0 =
       if t < u then 1 else if s < t then 2 else 3 := by
-  simp only [head_word, ne_eq, not_true_eq_false, if_false]
-  by_cases h₁ : t < u
-  · simp [h₁, show u-t ≠ 0 by omega]
-  · have e₁ : u-t = 0 := by omega
-    by_cases h₂ : s < t
-    · simp [h₁, h₂, e₁, show t-s ≠ 0 by omega]
-    · simp [h₁, h₂, e₁, show t-s=0 by omega, show s≠0 by omega]
+  rw [head_word]
+  split_ifs <;> omega
 
 private lemma bound_changeHead (l : List ℕ) (f : ℕ → ℕ)
     (hl : ∀ k ∈ l, k < 4) (hf : f (l.headD 0) < 4) :
     ∀ k ∈ changeHead f l, k < 4 := by
-  cases l with
-  | nil => simp [changeHead]
-  | cons x xs =>
-    intro k hk
-    simp only [changeHead, List.mem_cons] at hk
-    rcases hk with rfl | hk
-    · exact hf
-    · exact hl k (List.mem_cons_of_mem _ hk)
+  cases l <;> simp_all [changeHead]
 
 private lemma output_bound (n s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u) (hu : 0 < u) :
     ∀ k ∈ output n s t u, k < 4 := by
@@ -225,7 +191,7 @@ private lemma output_bound (n s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u) (hu :
   simp only [output, List.mem_append] at hk
   rcases hk with hk | hk
   · refine bound_changeHead _ _ (fun j hj => word_bound _ _ _ _ j hj) ?_ k hk
-    rw [lower_head n s t u hst htu hu]
+    rw [lower_head n s t u htu hu]
     split_ifs <;> decide
   · refine bound_changeHead _ _ (fun j hj => word_bound _ _ _ _ j hj) ?_ k hk
     rw [upper_head s t u hst htu hu]
@@ -270,7 +236,7 @@ private lemma matches_iff (a b c d n s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u
     have := congrArg List.length h
     simp [r] at this
     omega
-  have e₁ := lower_head n s t u hst htu hu
+  have e₁ := lower_head n s t u htu hu
   have e₂ := upper_head s t u hst htu hu
   change l.headD 0 = _ at e₁
   change r.headD 0 = _ at e₂
@@ -282,10 +248,9 @@ private lemma matches_iff (a b c d n s t u : ℕ) (hst : s ≤ t) (htu : t ≤ u
   simp only [word, List.count_append, List.count_replicate, Nat.reduceBEq,
     Bool.false_eq_true, if_true, if_false, Nat.cast_zero, add_zero, zero_add,
     Nat.cast_sub htu, Nat.cast_sub hst]
-  constructor <;> rintro ⟨h₀,h₁,h₂,h₃⟩ <;> refine ⟨?_,?_,?_,?_⟩ <;>
-    first | linarith only [h₀] | linarith only [h₁] | linarith only [h₂] | linarith only [h₃]
+  omega
 
-private def classified (a b c d : ℕ) : Prop :=
+private abbrev classified (a b c d : ℕ) : Prop :=
   b = c ∧ ((0 < a ∧ a ≤ d ∧ d < a+b) ∨ (a = 0 ∧ 0 < b ∧ b = d))
 
 
@@ -455,334 +420,115 @@ private lemma fixed_encoded (m : ℕ) (hm : m ≠ 0) (hf : kaprekar m = m) :
   rw [← e]
   exact ⟨rfl,rfl,rfl,rfl⟩
 
+-- The counts of ones and twos agree. It suffices to count triples
+-- (number of zeros, number of ones, number of threes), with the
+-- all-zero triple reserved for the single-digit number 0.
+private abbrev Triple := ℕ × ℕ × ℕ
+private def params (n : ℕ) : Finset Triple :=
+  (range (n+1) ×ˢ range (n+1) ×ˢ range (n+1)).filter fun p =>
+    (n=1 ∧ p.1+p.2.1+p.2.2=0) ∨
+    (p.1+2*p.2.1+p.2.2=n ∧ classified p.1 p.2.1 p.2.1 p.2.2)
 
-/- The two families containing all four digits share three free parameters.
-   The third parameter is the excess of threes over zeros. -/
-
-private def Parameters := Unit ⊕ (ℕ ⊕ (ℕ × (ℕ × ℕ)))
-
-private def number : Parameters → ℕ
-  | .inl _ => 0
-  | .inr (.inl z) => encode 0 (z+1) (z+1) (z+1)
-  | .inr (.inr (x,y,z)) => encode (x+1) (y+1+z) (y+1+z) (x+1+z)
-
-private def weight : Parameters → ℕ :=
-  Sum.elim (fun _ => 1) (Sum.elim (fun z => 3 + 3*z)
-    (fun p => 4 + (2*p.1 + (2*p.2.1 + 3*p.2.2))))
-
-private lemma encoded_numDigits (a b c d : ℕ) (h : classified a b c d) :
-    numDigits (encode a b c d) = a+b+c+d := by
-  obtain ⟨hm,_,hl,_⟩ := encoded_fixed a b c d h
-  exact (if_neg hm).trans hl
-
-private lemma number_spec (p : Parameters) :
-    numDigits (number p) = weight p ∧ kaprekar (number p) = number p := by
-  rcases p with _ | z | ⟨x,y,z⟩
-  · exact ⟨rfl,rfl⟩
-  · have h : classified 0 (z+1) (z+1) (z+1) := by unfold classified; omega
-    change numDigits (encode 0 (z+1) (z+1) (z+1)) = 3 + 3*z ∧ _
-    refine ⟨?_, (encoded_fixed _ _ _ _ h).2.2.2⟩
-    rw [encoded_numDigits _ _ _ _ h]
-    omega
-  · have h : classified (x+1) (y+1+z) (y+1+z) (x+1+z) := by unfold classified; omega
-    change numDigits (encode (x+1) (y+1+z) (y+1+z) (x+1+z)) = 4+(2*x+(2*y+3*z)) ∧ _
-    refine ⟨?_, (encoded_fixed _ _ _ _ h).2.2.2⟩
-    rw [encoded_numDigits _ _ _ _ h]
-    omega
-
-private def recover (m : ℕ) : Parameters :=
-  if m = 0 then .inl ()
-  else
-    let l := Nat.digits 4 m
-    if l.count 0 = 0 then .inr (.inl (l.count 1-1))
-    else
-      let z := l.count 3 - l.count 0
-      .inr (.inr (l.count 0-1, l.count 1-z-1, z))
-
-private lemma recover_number : Function.LeftInverse recover number := by
-  rintro (_ | z | ⟨x,y,z⟩)
-  · rfl
-  · have hc : classified 0 (z+1) (z+1) (z+1) := by unfold classified; omega
-    obtain ⟨hm,hcount,_,_⟩ := encoded_fixed _ _ _ _ hc
-    obtain ⟨hc₀,hc₁,_,_⟩ := hcount
-    have h₀ : (Nat.digits 4 (encode 0 (z+1) (z+1) (z+1))).count 0 = 0 := by omega
-    have h₁ : (Nat.digits 4 (encode 0 (z+1) (z+1) (z+1))).count 1 = z+1 := by omega
-    simp [recover,number,hm,h₀,h₁]
-    rfl
-  · have hc : classified (x+1) (y+1+z) (y+1+z) (x+1+z) := by unfold classified; omega
-    obtain ⟨hm,hcount,_,_⟩ := encoded_fixed _ _ _ _ hc
-    obtain ⟨hc₀,hc₁,_,hc₃⟩ := hcount
-    let l := Nat.digits 4 (encode (x+1) (y+1+z) (y+1+z) (x+1+z))
-    have h₀ : l.count 0 = x+1 := by change (l.count 0 : ℤ) = _ at hc₀; omega
-    have h₁ : l.count 1 = y+1+z := by change (l.count 1 : ℤ) = _ at hc₁; omega
-    have h₃ : l.count 3 = x+1+z := by change (l.count 3 : ℤ) = _ at hc₃; omega
-    change (if encode _ _ _ _ = 0 then Sum.inl () else
-      if l.count 0 = 0 then Sum.inr (Sum.inl (l.count 1-1))
-      else Sum.inr (Sum.inr (l.count 0-1,l.count 1-(l.count 3-l.count 0)-1,l.count 3-l.count 0))) = _
-    simp only [if_neg hm, h₀, h₁, h₃, if_neg (show x+1 ≠ 0 by omega),
-      show x+1+z-(x+1)=z by omega, show x+1-1=x by omega,
-      show y+1+z-z-1=y by omega]
-
-private lemma number_surj (m : ℕ) (hf : kaprekar m = m) :
-    ∃ p, number p = m := by
-  by_cases hm : m = 0
-  · exact ⟨.inl (),hm.symm⟩
-  · obtain ⟨hc,he,_⟩ := fixed_encoded m hm hf
-    let l := Nat.digits 4 m
-    let a := l.count 0
-    let b := l.count 1
-    let c := l.count 2
-    let d := l.count 3
-    change classified a b c d at hc
-    change encode a b c d = m at he
-    obtain ⟨hbc, hc | hc⟩ := hc
-    · let z := d-a
-      refine ⟨.inr (.inr (a-1,b-z-1,z)),?_⟩
-      change encode (a-1+1) (b-z-1+1+z) (b-z-1+1+z) (a-1+1+z) = m
-      rcases hc with ⟨ha,had,hdb⟩
-      have hz : z = d-a := rfl
-      rw [show a-1+1=a by omega, show b-z-1+1+z=b by omega,
-        show a+z=d by omega]
-      simpa [← hbc] using he
-    · rcases hc with ⟨ha,hb,hbd⟩
-      refine ⟨.inr (.inl (b-1)),?_⟩
-      change encode 0 (b-1+1) (b-1+1) (b-1+1) = m
-      rw [show b-1+1=b by omega]
-      simpa [ha, ← hbc, ← hbd] using he
-
-private def fiber {α : Type} (f : α → ℕ) (n : ℕ) := {p : α // f p = n}
-
-/-- Each choice of parameters gives one fixed point with the specified digit length. -/
-private lemma card_fiber_weight (n : ℕ) : Nat.card (fiber weight n) = a n := by
-  let s := (range (4^n)).filter fun m => numDigits m = n ∧ kaprekar m = m
-  have hn (p : fiber weight n) : number p.1 ∈ s := by
-    obtain ⟨hd,hf⟩ := number_spec p.1
-    rw [p.2] at hd
-    refine mem_filter.mpr ⟨mem_range.mpr ?_, hd,hf⟩
-    by_cases hm : number p.1 = 0
-    · simp [hm, pow_pos]
-    · exact (Nat.digits_length_le_iff (by decide) _).mp (le_of_eq ((if_neg hm).symm.trans hd))
-  let f : fiber weight n → ↥s := fun p => ⟨number p.1,hn p⟩
-  have hi : Function.Injective f := by
-    intro p q h
-    exact Subtype.ext (recover_number.injective (congrArg Subtype.val h))
-  have hs : Function.Surjective f := by
-    intro m
-    obtain ⟨_,hd,hf⟩ := mem_filter.mp m.2
-    obtain ⟨p,hp⟩ := number_surj m.1 hf
-    have hw := (number_spec p).1
-    rw [hp,hd] at hw
-    exact ⟨⟨p,hw.symm⟩, Subtype.ext hp⟩
-  exact (Nat.card_congr (Equiv.ofBijective f ⟨hi,hs⟩)).trans (Nat.card_eq_finsetCard s)
-
-private noncomputable def series {α : Type} (f : α → ℕ) : PowerSeries ℤ :=
-  mk fun n => (Nat.card (fiber f n) : ℤ)
-
-private def finiteFibers {α : Type} (f : α → ℕ) : Prop := ∀ n, Finite (fiber f n)
-
-private lemma finite_linear (k : ℕ) (hk : 0 < k) : finiteFibers (fun i => k*i) := by
-  intro n
-  let f : fiber (fun i => k*i) n → Fin (n+1) := fun x =>
-    ⟨x.1, by have e : k * x.1 = n := x.2; nlinarith⟩
-  exact Finite.of_injective f (fun x y e => Subtype.ext (congrArg Fin.val e))
-
-private lemma finite_shift {α : Type} {f : α → ℕ} (h : finiteFibers f) (k : ℕ) :
-    finiteFibers (fun x => k + f x) := by
-  intro n
-  let _ : Finite _ := h (n-k)
-  let g : fiber (fun x => k + f x) n → fiber f (n-k) := fun x =>
-    ⟨x.1, by have e : k+f x.1 = n := x.2; omega⟩
-  exact Finite.of_injective g (fun x y e => Subtype.ext (congrArg (fun z : fiber f (n-k) => z.1) e))
-
-/-- Splitting the total weight by the two component weights gives convolution. -/
-private def fiber_prod_equiv {α β : Type} (f : α → ℕ) (g : β → ℕ) (n : ℕ) :
-    fiber (fun x : α × β => f x.1 + g x.2) n ≃
-      Σ p : ↥(Finset.HasAntidiagonal.antidiagonal n), fiber f p.1.1 × fiber g p.1.2 := by
-  refine ⟨?_,?_,?_,?_⟩
-  · rintro ⟨⟨x,y⟩,h⟩
-    exact ⟨⟨(f x,g y), by simpa using h⟩, ⟨⟨x,rfl⟩,⟨y,rfl⟩⟩⟩
-  · rintro ⟨⟨⟨i,j⟩,h⟩,⟨x,hx⟩,⟨y,hy⟩⟩
-    refine ⟨(x,y), ?_⟩
-    change f x + g y = n
-    rw [show f x = i from hx, show g y = j from hy]
-    exact Finset.HasAntidiagonal.mem_antidiagonal.mp h
-  · rintro ⟨⟨x,y⟩,h⟩
-    rfl
-  · rintro ⟨⟨⟨i,j⟩,h⟩,⟨x,hx⟩,⟨y,hy⟩⟩
-    change f x = i at hx
-    change g y = j at hy
-    subst i
-    subst j
-    rfl
-
-private lemma finite_prod {α β : Type} {f : α → ℕ} {g : β → ℕ}
-    (hf : finiteFibers f) (hg : finiteFibers g) :
-    finiteFibers (fun x : α × β => f x.1 + g x.2) := by
-  intro n
-  let this (p : ↥(Finset.HasAntidiagonal.antidiagonal n)) : Finite (fiber f p.1.1 × fiber g p.1.2) := by
-    let _ : Finite _ := hf p.1.1
-    let _ : Finite _ := hg p.1.2
-    infer_instance
-  exact Finite.of_equiv _ (fiber_prod_equiv f g n).symm
-
-private lemma finite_sum {α β : Type} {f : α → ℕ} {g : β → ℕ}
-    (hf : finiteFibers f) (hg : finiteFibers g) : finiteFibers (Sum.elim f g) := by
-  intro n
-  let _ : Finite _ := hf n
-  let _ : Finite _ := hg n
-  have e : fiber (Sum.elim f g) n ≃ fiber f n ⊕ fiber g n := Equiv.subtypeSum
-  exact Finite.of_equiv _ e.symm
-
-private lemma series_sum {α β : Type} {f : α → ℕ} {g : β → ℕ}
-    (hf : finiteFibers f) (hg : finiteFibers g) : series (Sum.elim f g) = series f + series g := by
-  ext n
-  let _ : Finite _ := hf n
-  let _ : Finite _ := hg n
-  have e : fiber (Sum.elim f g) n ≃ fiber f n ⊕ fiber g n := Equiv.subtypeSum
-  simp only [series, map_add, coeff_mk, Nat.card_congr e, Nat.card_sum, Nat.cast_add]
-
-private lemma series_mul {α β : Type} {f : α → ℕ} {g : β → ℕ}
-    (hf : finiteFibers f) (hg : finiteFibers g) :
-    series (fun x : α × β => f x.1 + g x.2) = series f * series g := by
-  ext n
-  let this (p : ↥(Finset.HasAntidiagonal.antidiagonal n)) : Finite (fiber f p.1.1 × fiber g p.1.2) := by
-    let _ : Finite _ := hf p.1.1
-    let _ : Finite _ := hg p.1.2
-    infer_instance
-  rw [coeff_mul]
-  simp only [series, coeff_mk, Nat.card_congr (fiber_prod_equiv f g n), Nat.card_sigma,
-    Nat.card_prod, Nat.cast_sum, Nat.cast_mul]
-  exact Finset.sum_coe_sort (Finset.HasAntidiagonal.antidiagonal n)
-    (fun p => (Nat.card (fiber f p.1) : ℤ) * Nat.card (fiber g p.2))
-
-private lemma series_shift {α : Type} (f : α → ℕ) (k : ℕ) :
-    series (fun x => k + f x) = X^k * series f := by
-  ext n
-  rw [coeff_X_pow_mul']
-  by_cases h : k ≤ n
-  · have e : fiber (fun x => k + f x) n ≃ fiber f (n-k) := by
-      apply Equiv.subtypeEquivProp
-      funext x
-      exact propext (show k + f x = n ↔ f x = n-k by omega)
-    simp only [series,coeff_mk,if_pos h,Nat.card_congr e]
-  · have : IsEmpty (fiber (fun x => k + f x) n) :=
-      ⟨fun x => h (by have e : k+f x.1=n := x.2; omega)⟩
-    simp [series,h]
-
-private lemma series_single : series (fun _ : Unit => 1) = X := by
-  ext n
-  rw [coeff_X]
-  by_cases hn : n = 1
-  · subst n
-    have : Subsingleton (fiber (fun _ : Unit => 1) 1) :=
-      ⟨fun _ _ => Subtype.ext (Subsingleton.elim _ _)⟩
-    have e : Nat.card (fiber (fun _ : Unit => 1) 1) = 1 :=
-      Nat.card_of_subsingleton ⟨(),rfl⟩
-    simp [series,e]
-  · have : IsEmpty (fiber (fun _ : Unit => 1) n) := ⟨fun x => hn x.2.symm⟩
-    simp [series,hn]
-
-private lemma coeff_linear (k n : ℕ) (hk : 0 < k) :
-    coeff n (series (fun i => k*i)) = if k ∣ n then 1 else 0 := by
-  by_cases h : k ∣ n
-  · obtain ⟨q,e⟩ := h
-    have c : Nat.card (fiber (fun i => k*i) n) = 1 := by
-      apply Nat.card_eq_one_iff_exists.mpr
-      refine ⟨⟨q,e.symm⟩,?_⟩
-      intro x
-      apply Subtype.ext
-      exact Nat.eq_of_mul_eq_mul_left hk (x.2.trans e)
-    simp [series,show k ∣ n from ⟨q,e⟩,c]
-  · have : IsEmpty (fiber (fun i => k*i) n) := ⟨fun x => h ⟨x.1,x.2.symm⟩⟩
-    simp [series,h]
-
-private lemma geometric_mul (k : ℕ) (hk : 0 < k) :
-    series (fun i => k*i) * (1-X^k) = 1 := by
-  ext n
-  simp only [mul_sub, mul_one, map_sub, coeff_mul_X_pow', coeff_linear k _ hk, coeff_one]
-  by_cases hkn : k ≤ n
-  · have e : k ∣ n ↔ k ∣ n-k := by
-      constructor
-      · intro h
-        exact Nat.dvd_sub h (dvd_refl k)
-      · intro h
-        simpa only [Nat.sub_add_cancel hkn] using Nat.dvd_add h (dvd_refl k)
-    have hn : n ≠ 0 := by omega
-    by_cases hd : k ∣ n
-    · simp only [if_pos hkn, if_pos hd, if_pos (e.mp hd), sub_self, if_neg hn]
-    · simp only [if_pos hkn, if_neg hd, if_neg (mt e.mpr hd), sub_self, if_neg hn]
-  · by_cases hn : n = 0
-    · simp [hn, Nat.ne_of_gt hk]
-    · have hd : ¬ k ∣ n := fun h => hkn (Nat.le_of_dvd (Nat.pos_of_ne_zero hn) h)
-      simp [hkn,hn,hd]
-
-private lemma series_weight :
-    mk (fun n => (a n : ℤ)) =
-      X + X^3 * series (fun z => 3*z) +
-        X^4 * (series (fun x => 2*x) * (series (fun y => 2*y) * series (fun z => 3*z))) := by
-  let f (i : ℕ) := 2*i
-  let g (i : ℕ) := 3*i
-  let p (x : ℕ × ℕ) := f x.1 + g x.2
-  let q (x : ℕ × (ℕ × ℕ)) := f x.1 + p x.2
-  have hf : finiteFibers f := finite_linear 2 (by decide)
-  have hg : finiteFibers g := finite_linear 3 (by decide)
-  have hp : finiteFibers p := finite_prod hf hg
-  have hq : finiteFibers q := finite_prod hf hp
-  have hu : finiteFibers (fun _ : Unit => 1) := fun n =>
-    Finite.of_injective (fun x : fiber (fun _ : Unit => 1) n => x.1) Subtype.val_injective
-  have e : mk (fun n => (a n : ℤ)) = series weight := by
-    ext n
-    simp [series, card_fiber_weight]
-  rw [e]
-  change series (Sum.elim (fun _ : Unit => 1)
-    (Sum.elim (fun z => 3 + g z) (fun x => 4 + q x))) = _
-  rw [series_sum hu (finite_sum (finite_shift hg 3) (finite_shift hq 4)),
-    series_sum (finite_shift hg 3) (finite_shift hq 4), series_single,
-    series_shift g 3, series_shift q 4]
-  rw [show series q = series f * series p from series_mul hf hp,
-    show series p = series f * series g from series_mul hf hg]
-  exact (add_assoc _ _ _).symm
-
-private lemma generating :
-    mk (fun n => (a n : ℤ)) * ((X - 1) ^ 3 * (X + 1) ^ 2 * (X ^ 2 + X + 1)) =
-      (X * (X ^ 7 - X ^ 6 - 2 * X ^ 5 + X ^ 4 + X ^ 2 - 1) : PowerSeries ℤ) := by
-  rw [series_weight]
-  have h₂ := geometric_mul 2 (by decide)
-  have h₃ := geometric_mul 3 (by decide)
-  let t : PowerSeries ℤ := X
-  let u : PowerSeries ℤ := series (fun x => 2*x)
-  let v : PowerSeries ℤ := series (fun x => 3*x)
-  change (t + t^3*v + t^4*(u*(u*v))) * ((t-1)^3*(t+1)^2*(t^2+t+1)) = _
-  change u * (1-t^2) = 1 at h₂
-  change v * (1-t^3) = 1 at h₃
-  change _ = t * (t^7-t^6-2*t^5+t^4+t^2-1)
-  calc
-    _ = -(t*(1-t^2)^2*(1-t^3) + t^3*(1-t^2)^2*(v*(1-t^3)) +
-        t^4*(u*(1-t^2))^2*(v*(1-t^3))) := by ring
-    _ = _ := by rw [h₂,h₃]; ring
-
-private lemma recurrence (n : ℕ) (hn : 8 < n) :
-    (a n : ℤ) = 2*a (n-2) + a (n-3) - a (n-4) - 2*a (n-5) + a (n-7) := by
-  let S := mk (fun n => (a n : ℤ))
-  let t : PowerSeries ℤ := X
-  have hD : (t-1)^3*(t+1)^2*(t^2+t+1) =
-      t^2 + t^2 + t^3 - t^4 - t^5 - t^5 + t^7 - 1 := by ring
-  have hN : t*(t^7-t^6-2*t^5+t^4+t^2-1) =
-      t^8-t^7-t^6-t^6+t^5+t^3-t := by ring
-  have h := generating
-  change S * ((t-1)^3*(t+1)^2*(t^2+t+1)) = t*(t^7-t^6-2*t^5+t^4+t^2-1) at h
-  rw [hD,hN] at h
-  unfold t at h
-  have e := congrArg (coeff n) h
-  simp only [mul_add, mul_sub, mul_one, map_add, map_sub, coeff_mul_X_pow', coeff_X_pow,
-    coeff_X, show ¬ n=8 by omega, show ¬ n=7 by omega, show ¬ n=6 by omega,
-    show ¬ n=5 by omega, show ¬ n=3 by omega, show ¬ n=1 by omega,
-    show 2≤n by omega, show 3≤n by omega, show 4≤n by omega,
-    show 5≤n by omega, show 7≤n by omega, if_true, if_false] at e
-  simp only [S,coeff_mk] at e
+private lemma mem_params (n a b d : ℕ) : (a,b,d) ∈ params n ↔
+    (n=1 ∧ a+b+d=0) ∨ (a+2*b+d=n ∧ classified a b b d) := by
+  simp only [params,mem_filter,mem_product,mem_range]
   omega
+
+private lemma countParams (n : ℕ) : a n = (params n).card := by
+  have spec (x y z : ℕ) (h : (x,y,z) ∈ params n) :
+      let m := encode x y y z
+      numDigits m = n ∧ kaprekar m = m ∧ sameCounts x y y z (Nat.digits 4 m) := by
+    rcases (mem_params ..).mp h with ⟨rfl,q⟩|⟨rfl,k⟩
+    · obtain ⟨rfl,rfl,rfl⟩ : x=0 ∧ y=0 ∧ z=0 := by omega
+      exact ⟨rfl,rfl,rfl,rfl,rfl,rfl⟩
+    obtain ⟨f,c,l,e⟩ := encoded_fixed _ _ _ _ k
+    exact ⟨by rw [numDigits,if_neg f,l];omega,e,c⟩
+  symm
+  rw [a]
+  apply card_bij (fun p _ => encode p.1 p.2.1 p.2.1 p.2.2)
+  · rintro ⟨x,y,z⟩ h
+    obtain ⟨d,e,_⟩ := spec x y z h
+    refine mem_filter.mpr ⟨mem_range.mpr ?_,d,e⟩
+    by_cases u : encode x y y z = 0
+    · simp [u,pow_pos]
+    exact (Nat.digits_length_le_iff (by decide) _).mp (le_of_eq ((if_neg u).symm.trans d))
+  · rintro ⟨x,y,z⟩ h ⟨p,q,r⟩ k e
+    have c := (spec x y z h).2.2
+    have b := (spec p q r k).2.2
+    change encode x y y z = encode p q q r at e
+    rw [e] at c
+    unfold sameCounts at c b
+    exact Prod.ext (by dsimp;omega) (Prod.ext (by dsimp;omega) (by dsimp;omega))
+  intro m h
+  obtain ⟨_,d,e⟩ := mem_filter.mp h
+  by_cases u : m=0
+  · subst m
+    exact ⟨(0,0,0),(mem_params ..).mpr (Or.inl ⟨d.symm,rfl⟩),rfl⟩
+  rw [numDigits,if_neg u] at d
+  obtain ⟨⟨b,c⟩,f,l⟩ := fixed_encoded m u e
+  rw [← b] at f l
+  exact ⟨(_,_,_),(mem_params ..).mpr (Or.inr ⟨by omega,rfl,c⟩),f⟩
+
+-- Adding one 1, one 2 and one 3 gives all parameters of size n+3
+-- except those with equally many zeros and threes.
+private lemma shift (n : ℕ) (h : 2 ≤ n) :
+    a (n+3) = a n + if n%2 = 1 then (n+1)/2 else 0 := by
+  rw [countParams,countParams]
+  let old (p : Triple) := p.1 < p.2.2
+  let dec : DecidablePred old := fun _ => by unfold old; infer_instance
+  rw [← card_filter_add_card_filter_not old]
+  congr 1
+  · symm
+    apply card_bij (fun p _ => (p.1,p.2.1+1,p.2.2+1))
+    · rintro ⟨x,y,z⟩ e
+      simp only [mem_filter,old,mem_params,classified,true_and] at e ⊢
+      omega
+    · rintro ⟨x,y,z⟩ _ ⟨x',y',z'⟩ _ e
+      simpa using e
+    rintro ⟨x,y,z⟩ u
+    simp only [mem_filter,old,mem_params,classified,true_and] at u
+    refine ⟨(x,y-1,z-1),?_,?_⟩ <;> simp only [mem_params,classified,true_and,Prod.mk.injEq] <;> omega
+  rw [← card_range (if n%2=1 then (n+1)/2 else 0)]
+  symm
+  apply card_bij (fun i _ => (i+1,(n+1)/2-i,i+1))
+  · intro i hi
+    simp only [mem_range,mem_filter,old,mem_params,classified,true_and] at hi ⊢
+    split at hi <;> omega
+  · exact fun _ _ _ _ e => Nat.succ.inj (congrArg Prod.fst e)
+  rintro ⟨x,y,z⟩ u
+  simp only [mem_filter,old,mem_params,classified,true_and] at u
+  refine ⟨x-1,?_,?_⟩
+  · rw [mem_range]
+    split <;> omega
+  simp only [Prod.mk.injEq]
+  omega
+
+private lemma recA (n : ℕ) (hn : 8 < n) : (a n : ℤ) =
+    2*a (n-2) + a (n-3) - a (n-4) - 2*a (n-5) + a (n-7) := by
+  obtain ⟨k,rfl⟩ : ∃ k,n=k+7 := ⟨n-7,by omega⟩
+  have e := shift k (by omega)
+  have f := shift (k+2) (by omega)
+  have g := shift (k+4) (by omega)
+  rw [show k+7-2=k+5 by omega,show k+7-3=k+4 by omega,show k+7-4=k+3 by omega,
+    show k+7-5=k+2 by omega,show k+7-7=k by omega]
+  simp only [Nat.add_assoc,Nat.reduceAdd] at f g
+  split_ifs at * <;> omega
 
 end Proof_S_oeis_a165027
 
+open Proof_S_oeis_a165027 OMA.S_oeis_a165027 PowerSeries in
+set_option maxHeartbeats 1500000 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a165027.main := by
-  exact ⟨Proof_S_oeis_a165027.recurrence, Proof_S_oeis_a165027.generating⟩
+  refine ⟨recA,?_⟩
+  have t := recA
+  have h : a 0=0 ∧ a 1=1 ∧ a 2=0 ∧ a 3=1 ∧ a 4=1 ∧ a 5=0 ∧ a 6=3 ∧ a 7=1 ∧ a 8=3 := by
+    simp only [countParams]
+    decide +kernel
+  generalize a = f at h t ⊢
+  ring_nf
+  ext n
+  by_cases hn : n ≤ 8
+  · interval_cases n <;>
+      simp [h,coeff_X,coeff_X_pow,coeff_mul_X_pow',-eq_intCast,← map_ofNat C]
+  simp (disch := omega) [coeff_X,coeff_X_pow,coeff_mul_X_pow',if_neg,if_pos,-eq_intCast,← map_ofNat C]
+  linear_combination -(t n (by omega))

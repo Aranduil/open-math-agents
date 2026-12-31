@@ -11,7 +11,7 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2304_12869.main := by
     have hj : j ≠ 0 := by
       rintro rfl
       simp at hm
-    have hp0 : (p : ℂ) ≠ 0 := by exact_mod_cast hp.ne_zero
+    have hp0 : (p : ℂ) ≠ 0 := by aesop
     have hn0 : (n : ℂ) ≠ 0 := by exact_mod_cast hn.ne'
     have hj0 : (j : ℂ) ≠ 0 := by exact_mod_cast hj
     have key : Complex.exp (2 * Real.pi * Complex.I / ((p * n : ℕ) : ℂ)) =
@@ -21,6 +21,6 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2304_12869.main := by
       push_cast
       field_simp
     rw [key]
-    exact pow_mem (IntermediateField.subset_adjoin _ _ (Set.mem_singleton _)) _
+    aesop
   have hb : cyclotomic (p * m) ⊔ cyclotomic (p * n) = cyclotomic (p * m) := sup_eq_left.mpr hle
-  rw [← hb]; simp only [sup_assoc, h]
+  grind

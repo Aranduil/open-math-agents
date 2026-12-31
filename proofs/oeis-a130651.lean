@@ -516,78 +516,14 @@ theorem kotesovec (n : ℕ) :
   rw [closedA, zpow_sub₀ (by norm_num : (2 : ℚ) ≠ 0), zpow_natCast, h8]
   ring
 
-theorem a_zero : a 0 = 0 := by
-  rw [closedA]
-  norm_num
-
-theorem a_one : a 1 = 0 := by
-  rw [closedA]
-  norm_num
-
-theorem a_two : a 2 = 0 := by
-  rw [closedA]
-  norm_num
-
-theorem a_three : a 3 = 0 := by
-  rw [closedA]
-  norm_num
-
-theorem a_four : a 4 = 1 := by
-  rw [closedA]
-  norm_num
-
-theorem a_five : a 5 = 17 := by
-  rw [closedA]
-  norm_num
-
-theorem a_six : a 6 = 180 := by
-  rw [closedA]
-  norm_num
-
-theorem a_seven : a 7 = 1536 := by
-  rw [closedA]
-  norm_num
-
-/-- The first eight terms listed in the entry, from the definition of `a`. -/
-theorem controls :
-    a 0 = 0 ∧ a 1 = 0 ∧ a 2 = 0 ∧ a 3 = 0 ∧ a 4 = 1 ∧ a 5 = 17 ∧ a 6 = 180 ∧ a 7 = 1536 :=
-  ⟨a_zero, a_one, a_two, a_three, a_four, a_five, a_six, a_seven⟩
-
-open PowerSeries in
-theorem gen_fun :
-    PowerSeries.mk a * ((2 * X - 1) ^ 3 * (4 * X - 1) ^ 2 * (6 * X - 1)) =
-      -X ^ 4 * (3 * X - 1) := by
-  have key : PowerSeries.mk a * ((2 * X - 1) ^ 3 * (4 * X - 1) ^ 2 * (6 * X - 1)) =
-      C 1 * (PowerSeries.mk a * X ^ 0) - C 20 * (PowerSeries.mk a * X ^ 1) +
-        C 160 * (PowerSeries.mk a * X ^ 2) - C 656 * (PowerSeries.mk a * X ^ 3) +
-        C 1456 * (PowerSeries.mk a * X ^ 4) - C 1664 * (PowerSeries.mk a * X ^ 5) +
-        C 768 * (PowerSeries.mk a * X ^ 6) := by
-    simp only [map_one, map_ofNat]
-    ring
-  have hrhs : -(X : ℚ⟦X⟧) ^ 4 * (3 * X - 1) = C 1 * X ^ 4 - C 3 * X ^ 5 := by
-    simp only [map_one, map_ofNat]
-    ring
-  rw [key, hrhs]
-  ext k
-  simp only [map_sub, map_add, coeff_C_mul_X_pow]
-  simp only [coeff_C_mul, coeff_mul_X_pow', coeff_mk]
-  by_cases hk : k < 6
-  · interval_cases k <;> norm_num [a_zero, a_one, a_two, a_three, a_four, a_five]
-  · obtain ⟨j, rfl⟩ : ∃ j, k = j + 6 := ⟨k - 6, by omega⟩
-    simp only [show 0 ≤ j + 6 by omega, show 1 ≤ j + 6 by omega, show 2 ≤ j + 6 by omega,
-      show 3 ≤ j + 6 by omega, show 4 ≤ j + 6 by omega, show 5 ≤ j + 6 by omega,
-      show 6 ≤ j + 6 by omega,
-      show j + 6 - 0 = j + 6 by omega, show j + 6 - 1 = j + 5 by omega,
-      show j + 6 - 2 = j + 4 by omega, show j + 6 - 3 = j + 3 by omega,
-      show j + 6 - 4 = j + 2 by omega, show j + 6 - 5 = j + 1 by omega,
-      show j + 6 - 6 = j by omega,
-      show ¬ (j + 6 = 4) by omega, show ¬ (j + 6 = 5) by omega, if_true, if_false]
-    rw [closedA (j + 6), closedA (j + 5), closedA (j + 4), closedA (j + 3), closedA (j + 2),
-      closedA (j + 1), closedA j]
-    push_cast
-    ring
-
 end OMA.Helpers
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a130651.main :=
-  ⟨OMA.Helpers.kotesovec, OMA.Helpers.gen_fun⟩
+open OMA.Helpers PowerSeries in
+set_option maxHeartbeats 1200000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a130651.main := by
+  refine ⟨kotesovec,?_⟩
+  ring_nf
+  ext (_|_|_|_|_|_|k) <;>
+    simp only [map_add,map_sub,map_neg,← map_ofNat C,coeff_C_mul,coeff_mul_C,
+      coeff_X_pow_mul',coeff_mul_X_pow',coeff_succ_X_mul,coeff_succ_mul_X,coeff_X_pow,coeff_X,coeff_mk] <;>
+    simp [closedA] <;> ring

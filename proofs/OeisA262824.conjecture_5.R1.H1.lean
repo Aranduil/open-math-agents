@@ -1,26 +1,20 @@
 import OMAReductions.R_OeisA262824_conjecture_5_R1
 import Mathlib
 
-/-! Bitmask sumset: bit `i` of `F S g k` is set iff `i = g a + j` for some `a < k` with bit `j` of `S` set. Building
-`{2w²} + {x³} + {4y³} + {z⁴}` this way and checking bits `0..4999` replaces the witness table. -/
+def rt : ℕ → ℕ → ℕ → ℕ
+  | 0, l, _ => l
+  | f + 1, l, m => if (l + 2 ^ f) ^ 2 ≤ m then rt f (l + 2 ^ f) m else rt f l m
 
-def OMA.F (S : ℕ) (g : ℕ → ℕ) : ℕ → ℕ
-  | 0 => 0
-  | k + 1 => F S g k ||| S <<< g k
+set_option maxHeartbeats 4000000 in
+theorem T : ∀ c < 100, ∀ i < 50, ∃ z < 10, ∃ y < 16, ∃ x < 21,
+    x ^ 3 + 4 * y ^ 3 + z ^ 4 ≤ 50 * c + i ∧
+      2 * rt 7 0 ((50 * c + i - (x ^ 3 + 4 * y ^ 3 + z ^ 4)) / 2) ^ 2 = 50 * c + i - (x ^ 3 + 4 * y ^ 3 + z ^ 4) := by
+  intro c hc
+  interval_cases c <;> decide +kernel
 
-theorem OMA.hF {S g i} : ∀ {k}, (F S g k).testBit i → ∃ a, g a ≤ i ∧ S.testBit (i - g a)
-  | 0, h => by simp [F] at h
-  | k + 1, h => by
-    simp only [F, Nat.testBit_or, Nat.testBit_shiftLeft, Bool.or_eq_true, Bool.and_eq_true, decide_eq_true_eq] at h
-    exact h.elim hF (⟨k, ·⟩)
-
-set_option maxRecDepth 100000 in
-theorem OMA.solution : OMA.R_OeisA262824_conjecture_5_R1.H1 := by
-  intro n hn
-  have : ∀ n ≤ 4999, (F (F (F (F 1 (2 * · ^ 2) 50) (· ^ 3) 18) (4 * · ^ 3) 11) (· ^ 4) 9).testBit n := by
-    decide +kernel
-  obtain ⟨z, _, h⟩ := hF (this n hn)
-  obtain ⟨y, _, h⟩ := hF h
-  obtain ⟨x, _, h⟩ := hF h
-  obtain ⟨w, _, h⟩ := hF h
-  exact ⟨w, x, y, z, by rw [Nat.testBit_one_eq_true_iff_self_eq_zero] at h; omega⟩
+theorem OMA.solution : OMA.R_OeisA262824_conjecture_5_R1.H1 := fun n h2 => by
+  have t := T (n / 50) (by omega) (n % 50) (Nat.mod_lt _ (by norm_num))
+  rw [Nat.div_add_mod] at t
+  obtain ⟨z, -, y, -, x, -, a, b⟩ := t
+  generalize rt 7 0 _ = w at b
+  exact ⟨w, x, y, z, by omega⟩

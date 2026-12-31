@@ -708,51 +708,30 @@ theorem a_tb (n : ℕ) (hn : n ≤ 10) : a n = tb n 0 := by
   rw [a_E', E'_tb n hn 0 (by decide)]
 
 
-theorem rec_small : ∀ n < 10, 9 < n → (tb n 0 : ℤ) = 9 * (tb (n - 1) 0 : ℤ) - 36 * (tb (n - 2) 0 : ℤ) + 84 * (tb (n - 3) 0 : ℤ) - 126 * (tb (n - 4) 0 : ℤ) + 126 * (tb (n - 5) 0 : ℤ) - 84 * (tb (n - 6) 0 : ℤ) + 36 * (tb (n - 7) 0 : ℤ) - 9 * (tb (n - 8) 0 : ℤ) + (tb (n - 9) 0 : ℤ) := by
-  decide +kernel
-
 theorem recurrence (n : ℕ) (hn : 9 < n) : (a n : ℤ) = 9 * a (n - 1) - 36 * a (n - 2) + 84 * a (n - 3) - 126 * a (n - 4) + 126 * a (n - 5) - 84 * a (n - 6) + 36 * a (n - 7) - 9 * a (n - 8) + a (n - 9) := by
-  rcases Nat.lt_or_ge n 10 with h | h
-  · have := rec_small n (by omega) hn
-    rw [a_tb n (by omega), a_tb (n - 1) (by omega), a_tb (n - 2) (by omega), a_tb (n - 3) (by omega), a_tb (n - 4) (by omega), a_tb (n - 5) (by omega), a_tb (n - 6) (by omega), a_tb (n - 7) (by omega), a_tb (n - 8) (by omega), a_tb (n - 9) (by omega)]
-    exact this
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
-    have hr := a_rec (m + 9) (by omega)
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, cf, Nat.add_sub_cancel, add_zero] at hr
-    simp only [show m + 9 - 1 = m + 8 by omega, show m + 9 - 2 = m + 7 by omega, show m + 9 - 3 = m + 6 by omega, show m + 9 - 4 = m + 5 by omega, show m + 9 - 5 = m + 4 by omega, show m + 9 - 6 = m + 3 by omega, show m + 9 - 7 = m + 2 by omega, show m + 9 - 8 = m + 1 by omega, show m + 9 - 9 = m by omega]
-    linarith
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 9 := ⟨n - 9, by omega⟩
+  have hr := a_rec (m + 9) (by omega)
+  norm_num [Finset.sum_range_succ, cf] at hr ⊢
+  simp only [Nat.reduceSubDiff]
+  linarith
 
 theorem gf_of (f : ℕ → ℕ) (hr : ∀ n, 10 ≤ n → (f n : ℤ) = 9 * f (n - 1) - 36 * f (n - 2) + 84 * f (n - 3) - 126 * f (n - 4) + 126 * f (n - 5) - 84 * f (n - 6) + 36 * f (n - 7) - 9 * f (n - 8) + f (n - 9))
     (hv : ∀ n < 10, f n = tb n 0) :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) * (1 - X) ^ 9 =
       X * (9 - 27 * X + 56 * X ^ 2 - 76 * X ^ 3 + 79 * X ^ 4 - 59 * X ^ 5 + 29 * X ^ 6 - 8 * X ^ 7 + X ^ 8) := by
-  have v1 : (f 1 : ℚ) = 9 := by exact_mod_cast (hv 1 (by norm_num)).trans (by decide +kernel : tb 1 0 = 9)
-  have v2 : (f 2 : ℚ) = 54 := by exact_mod_cast (hv 2 (by norm_num)).trans (by decide +kernel : tb 2 0 = 54)
-  have v3 : (f 3 : ℚ) = 218 := by exact_mod_cast (hv 3 (by norm_num)).trans (by decide +kernel : tb 3 0 = 218)
-  have v4 : (f 4 : ℚ) = 698 := by exact_mod_cast (hv 4 (by norm_num)).trans (by decide +kernel : tb 4 0 = 698)
-  have v5 : (f 5 : ℚ) = 1915 := by exact_mod_cast (hv 5 (by norm_num)).trans (by decide +kernel : tb 5 0 = 1915)
-  have v6 : (f 6 : ℚ) = 4690 := by exact_mod_cast (hv 6 (by norm_num)).trans (by decide +kernel : tb 6 0 = 4690)
-  have v7 : (f 7 : ℚ) = 10511 := by exact_mod_cast (hv 7 (by norm_num)).trans (by decide +kernel : tb 7 0 = 10511)
-  have v8 : (f 8 : ℚ) = 21919 := by exact_mod_cast (hv 8 (by norm_num)).trans (by decide +kernel : tb 8 0 = 21919)
-  have v9 : (f 9 : ℚ) = 43045 := by exact_mod_cast (hv 9 (by norm_num)).trans (by decide +kernel : tb 9 0 = 43045)
-  set A : ℚ⟦X⟧ := PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (f n : ℚ)) with hA
-  have e1 : A * (1 - X) ^ 9 = A - C 9 * (A * X ^ 1) + C 36 * (A * X ^ 2) - C 84 * (A * X ^ 3) + C 126 * (A * X ^ 4) - C 126 * (A * X ^ 5) + C 84 * (A * X ^ 6) - C 36 * (A * X ^ 7) + C 9 * (A * X ^ 8) - (A * X ^ 9) := by
-    simp only [map_ofNat]; ring
-  have e2 : (X * (9 - 27 * X + 56 * X ^ 2 - 76 * X ^ 3 + 79 * X ^ 4 - 59 * X ^ 5 + 29 * X ^ 6 - 8 * X ^ 7 + X ^ 8) : ℚ⟦X⟧) = X ^ 1 * C 9 - X ^ 2 * C 27 + X ^ 3 * C 56 - X ^ 4 * C 76 + X ^ 5 * C 79 - X ^ 6 * C 59 + X ^ 7 * C 29 - X ^ 8 * C 8 + X ^ 9 := by
-    simp only [map_ofNat]; ring
-  rw [e1, e2]
+  have vals : ∀ k < 10, 0 < k → tb k 0 = [0, 9, 54, 218, 698, 1915, 4690, 10511, 21919, 43045][k]! := by decide +kernel
+  have value (k : ℕ) (hk : k < 10) (hp : 0 < k) := (hv k hk).trans (vals k hk hp)
+  ring_nf
   ext n
-  have hc : ∀ k, coeff k A = if k = 0 then (0 : ℚ) else (f k : ℚ) := fun k => by rw [hA, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_mul_C, coeff_X_pow, coeff_mul_X_pow', hc]
+  simp only [← map_ofNat C, map_add, map_sub, map_neg, coeff_mul_C, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow']
   rcases Nat.lt_or_ge n 10 with hn | hn
-  · interval_cases n <;> norm_num [v1, v2, v3, v4, v5, v6, v7, v8, v9]
+  · interval_cases n <;> simp (disch := decide) [coeff_X, coeff_succ_mul_X, value] <;> norm_num
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 10 := ⟨n - 10, by omega⟩
     have h := hr (m + 10) (by omega)
-    simp only [show m + 10 - 1 = m + 9 by omega, show m + 10 - 2 = m + 8 by omega, show m + 10 - 3 = m + 7 by omega, show m + 10 - 4 = m + 6 by omega, show m + 10 - 5 = m + 5 by omega, show m + 10 - 6 = m + 4 by omega, show m + 10 - 7 = m + 3 by omega, show m + 10 - 8 = m + 2 by omega, show m + 10 - 9 = m + 1 by omega] at h ⊢
-    simp only [show ¬ (m + 10 = 0) by omega, show 1 ≤ m + 10 by omega, show ¬ (m + 9 = 0) by omega, show 2 ≤ m + 10 by omega, show ¬ (m + 8 = 0) by omega, show 3 ≤ m + 10 by omega, show ¬ (m + 7 = 0) by omega, show 4 ≤ m + 10 by omega, show ¬ (m + 6 = 0) by omega, show 5 ≤ m + 10 by omega, show ¬ (m + 5 = 0) by omega, show 6 ≤ m + 10 by omega, show ¬ (m + 4 = 0) by omega, show 7 ≤ m + 10 by omega, show ¬ (m + 3 = 0) by omega, show 8 ≤ m + 10 by omega, show ¬ (m + 2 = 0) by omega, show 9 ≤ m + 10 by omega, show ¬ (m + 1 = 0) by omega, show ¬ (m + 10 = 1) by omega, show ¬ (m + 10 = 2) by omega, show ¬ (m + 10 = 3) by omega, show ¬ (m + 10 = 4) by omega, show ¬ (m + 10 = 5) by omega, show ¬ (m + 10 = 6) by omega, show ¬ (m + 10 = 7) by omega, show ¬ (m + 10 = 8) by omega, show ¬ (m + 10 = 9) by omega, ↓reduceIte, zero_mul, mul_zero, add_zero, sub_zero]
-    have h' : ((f (m + 10) : ℤ) : ℚ) = (((9 * (f (m + 9) : ℤ) - 36 * (f (m + 8) : ℤ) + 84 * (f (m + 7) : ℤ) - 126 * (f (m + 6) : ℤ) + 126 * (f (m + 5) : ℤ) - 84 * (f (m + 4) : ℤ) + 36 * (f (m + 3) : ℤ) - 9 * (f (m + 2) : ℤ) + (f (m + 1) : ℤ) : ℤ)) : ℚ) := congrArg _ h
-    push_cast at h'
-    linarith
+    qify at h
+    simp [coeff_X, coeff_succ_mul_X] at h ⊢
+    rw [h]
+    ring
 
 theorem solution_main :
     PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) * (1 - X) ^ 9 =

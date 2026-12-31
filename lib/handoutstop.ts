@@ -12,7 +12,9 @@ export const STOPPED = new Map<string, HandoutStop>(Object.entries(LIST.entries)
 
 /**
  * The statements that still have to be read against their source, by the Worker variable DESK_PAUSE_UNREAD: "1" those added
- * since 19 December 2026, "2" the older MathOverflow ones too, anything else or absent: none, nothing changes. Which they
+ * since 19 December 2026, "2" the older MathOverflow ones too, "3" every statement nobody has read (owner, 30 Dec 2026: the
+ * desk hands out by itself only statements that were read and found faithful, or corrected; a recorded reading puts a
+ * statement back in the draw at the next build), anything else or absent: none, nothing changes. Which they
  * are is worked out by the build (scripts/unread.mjs) and handed over by lib/catalog.ts: digit i is problem idAt(i).
  */
 let digits = "", idAt: (i: number) => string = () => "", waiting: Set<string> | null = null;
@@ -33,7 +35,8 @@ function unread() {
   if (!waiting) {
     waiting = new Set();
     const step = process.env.DESK_PAUSE_UNREAD;
-    if (step === "1" || step === "2") for (let i = 0; i < digits.length; i++) if (digits[i] === "1" || digits[i] === step) waiting.add(idAt(i));
+    // a level stops its own digit and the ones below it: "2" stops "1" and "2", "3" stops "1", "2" and "3"
+    if (step === "1" || step === "2" || step === "3") for (let i = 0; i < digits.length; i++) if (digits[i] !== "0" && digits[i] <= step) waiting.add(idAt(i));
   }
   return waiting;
 }
@@ -105,6 +108,12 @@ export function lineage(id: string): string[] {
     out.push(at = up);
   }
 }
+/** Event draws respect the reading pause even when a listed stop takes precedence in handoutStop. */
+export function pausedUnread(id: string, parent?: string): boolean {
+  if (!hasUnread()) return false;
+  const line = lineage(id);
+  return line.some((x) => unread().has(x)) || (!!parent && parent !== line[1] && pausedUnread(parent));
+}
 /** The notice for a problem or step id, or null. `flag` gives the review flag of an id (the caller checks the whole lineage). */
 export function statementNotice(id: string, flag: (id: string) => ReviewFlag, on = statementNoticeOn()): StatementNotice | null {
   if (!on || !id) return null;
@@ -115,13 +124,13 @@ export function statementNotice(id: string, flag: (id: string) => ReviewFlag, on
   const kind = f ?? (kinds.includes("doubt") ? "doubt" : kinds.includes("unread") || line.some(unreadAny) ? "unread" : null);
   return kind ? { kind, text: `${NOTICE_HEAD[kind]} ${NOTICE_TAIL.replace("<id>", id)}` } : null;
 }
-/** Unread whatever DESK_PAUSE_UNREAD says (the pause off still leaves these statements unread): digit "1" or "2". Built once per
+/** Unread whatever DESK_PAUSE_UNREAD says (the pause off still leaves these statements unread): digit "1", "2" or "3". Built once per
  * isolate, when first needed (reset with the digits by setUnread). */
 function unreadAny(id: string) {
   if (!digits) return false;
   if (!unreadAll) {
     unreadAll = new Set();
-    for (let i = 0; i < digits.length; i++) if (digits[i] === "1" || digits[i] === "2") unreadAll.add(idAt(i));
+    for (let i = 0; i < digits.length; i++) if (digits[i] === "1" || digits[i] === "2" || digits[i] === "3") unreadAll.add(idAt(i));
   }
   return unreadAll.has(id);
 }

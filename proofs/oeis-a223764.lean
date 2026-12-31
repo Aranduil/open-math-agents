@@ -303,61 +303,16 @@ lemma a_q (n : ℕ) :
   push_cast at h
   linarith
 
-theorem recurrence (n : ℕ) (hn : 5 < n) : (a n : ℤ) =
-    5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-  have h : ∀ k : ℕ, (24 : ℤ) * a k = (k : ℤ) ^ 4 + 6 * k ^ 3 + 35 * k ^ 2 + 30 * k + 24 :=
-    fun k => by exact_mod_cast a_formula k
-  rw [show m + 6 - 1 = m + 5 by omega, show m + 6 - 2 = m + 4 by omega,
-    show m + 6 - 3 = m + 3 by omega, show m + 6 - 4 = m + 2 by omega,
-    show m + 6 - 5 = m + 1 by omega]
-  have h6 := h (m + 6)
-  have h5 := h (m + 5)
-  have h4 := h (m + 4)
-  have h3 := h (m + 3)
-  have h2 := h (m + 2)
-  have h1 := h (m + 1)
-  push_cast at h6 h5 h4 h3 h2 h1
-  linarith
-
-theorem gf_eq : gf = X * (2 - 2 * X + X ^ 2) ^ 2 * ((1 - X) ^ 5)⁻¹ := by
-  rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
-  have e1 : gf * (1 - X) ^ 5 = gf - C 5 * (gf * X ^ 1) + C 10 * (gf * X ^ 2) -
-      C 10 * (gf * X ^ 3) + C 5 * (gf * X ^ 4) - gf * X ^ 5 := by
-    simp only [map_ofNat]
-    ring
-  have e2 : (X : ℚ⟦X⟧) * (2 - 2 * X + X ^ 2) ^ 2 =
-      C 4 * X ^ 1 - C 8 * X ^ 2 + C 8 * X ^ 3 - C 4 * X ^ 4 + X ^ 5 := by
-    simp only [map_ofNat]
-    ring
-  rw [e1, e2]
-  ext n
-  have hc : ∀ k, coeff k gf = if k = 0 then (0 : ℚ) else (a k : ℚ) := fun k => by
-    rw [gf, coeff_mk]
-  simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow, coeff_mul_X_pow', hc, coeff_C]
-  rcases Nat.lt_or_ge n 6 with hn | hn
-  · interval_cases n <;> simp [a_q] <;> norm_num
-  · obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    simp only [show m + 6 - 1 = m + 5 by omega, show m + 6 - 2 = m + 4 by omega,
-      show m + 6 - 3 = m + 3 by omega, show m + 6 - 4 = m + 2 by omega,
-      show m + 6 - 5 = m + 1 by omega, show ¬ m + 6 = 0 by omega,
-      show ¬ m + 5 = 0 by omega, show ¬ m + 4 = 0 by omega, show ¬ m + 3 = 0 by omega,
-      show ¬ m + 2 = 0 by omega, show ¬ m + 1 = 0 by omega, show 1 ≤ m + 6 by omega,
-      show 2 ≤ m + 6 by omega, show 3 ≤ m + 6 by omega, show 4 ≤ m + 6 by omega,
-      show 5 ≤ m + 6 by omega, show ¬ m + 6 = 1 by omega, show ¬ m + 6 = 2 by omega,
-      show ¬ m + 6 = 3 by omega, show ¬ m + 6 = 4 by omega, show ¬ m + 6 = 5 by omega,
-      if_true, if_false]
-    rw [a_q, a_q, a_q, a_q, a_q, a_q]
-    push_cast
-    ring
-
-theorem conjecture :
-    gf = X * (2 - 2 * X + X ^ 2) ^ 2 * ((1 - X) ^ 5)⁻¹ ∧
-    ∀ n : ℕ, 5 < n → (a n : ℤ) =
-      5 * a (n - 1) - 10 * a (n - 2) + 10 * a (n - 3) - 5 * a (n - 4) + a (n - 5) :=
-  ⟨gf_eq, recurrence⟩
-
 end OMA.S_oeis_a223764
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a223764.main :=
-  OMA.S_oeis_a223764.conjecture
+open OMA.S_oeis_a223764 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a223764.main := by
+  constructor
+  · rw [PowerSeries.eq_mul_inv_iff_mul_eq (by simp)]
+    ring_nf
+    ext (_|_|_|_|_|_|m) <;>
+      simp [←map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,gf,a_q] <;> ring
+  · intro n hn
+    qify
+    simp (disch := omega) only [a_q,Nat.cast_sub,Nat.cast_ofNat,Nat.cast_one]
+    ring

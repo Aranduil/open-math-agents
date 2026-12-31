@@ -1,95 +1,70 @@
 import OMAStatements.S_oeis_a378576
-import Mathlib
+import Mathlib.Algebra.BigOperators.ModEq
+import Mathlib.Algebra.BigOperators.Ring.Finset
+open OMA.S_oeis_a378576 Finset
 
-namespace R378576
-open OMA.S_oeis_a378576
+variable {g a : ℕ → ℤ}
 
-section
-variable {R S : Type*} [CommRing R] [CommRing S]
+lemma high (z : g 0 = 0) (k n : ℕ) (h : n < k) : powSeq g k n = 0 := by
+  induction k generalizing n with
+  | zero => omega
+  | succ k ih =>
+    rw [powSeq]
+    refine sum_eq_zero fun i hi => ?_
+    rw [mem_range] at hi
+    by_cases e : i=0
+    · simp [e,z]
+    rw [ih _ (by omega),mul_zero]
 
-lemma pm (f : R →+* S) (g : ℕ → R) : ∀ k n, f (powSeq g k n) = powSeq (f ∘ g) k n
-  | 0, n => by simp only [powSeq]; split_ifs <;> simp
-  | k + 1, n => by simp [powSeq, map_sum, map_mul, pm f g k]
+-- For a geometric inner series, multiplying a power by 1-rx
+-- leaves the preceding power times x.
+lemma nextP (z : g 0 = 0) (r : ℤ) (m k : ℕ)
+    (h : ∀ i ≤ m, g (i+1) ≡ r*g i + (if i=0 then 1 else 0) [ZMOD 5]) :
+    powSeq g (k+1) (m+1) ≡ r*powSeq g (k+1) m + powSeq g k m [ZMOD 5] := by
+  have e := Int.ModEq.sum (s:=range (m+1)) fun i hi =>
+    (h i (Nat.le_of_lt_succ (mem_range.mp hi))).mul_right (powSeq g k (m-i))
+  rw [powSeq,powSeq,sum_range_succ',z,zero_mul,add_zero]
+  simpa [add_mul,ite_mul,sum_add_distrib,mul_assoc,← mul_sum] using e
 
-lemma im (f : R →+* S) (u : ℕ → R) : ∀ r n, f (iterComp u r n) = iterComp (f ∘ u) r n
-  | 0, n => by simp only [iterComp]; split_ifs <;> simp
-  | r + 1, n => by simp only [iterComp, comp, map_sum, map_mul, pm, im f u r, Function.comp_def]
+lemma geo (z : a 0 = 0) (n) (h : ∀ i, 1 ≤ i → i ≤ n → a i ≡ 1 [ZMOD 5]) (k) :
+    iterComp a k 0 = 0 ∧ ∀ m < n, iterComp a k (m+1) ≡
+      (k:ℤ)*iterComp a k m + (if m=0 then 1 else 0) [ZMOD 5] := by
+  induction k with
+  | zero => simp [iterComp]
+  | succ k ih =>
+    let u := iterComp a k
+    have c (m) (l : m ≤ n) :
+        comp a u m ≡ ∑ i ∈ range m, powSeq u (i+1) m [ZMOD 5] := by
+      rw [comp,sum_range_succ',z,zero_mul,add_zero]
+      refine Int.ModEq.sum fun i hi => ?_
+      rw [mem_range] at hi
+      simpa using (h (i+1) (by omega) (by omega)).mul_right (powSeq u (i+1) m)
+    refine ⟨by simp [iterComp,comp,z],fun m hm => ?_⟩
+    have e := Int.ModEq.sum (s:=range (m+1)) fun i _ =>
+      nextP (g:=u) ih.1 k m i (fun j l => ih.2 j (by omega))
+    rw [sum_add_distrib,← mul_sum,sum_range_succ (fun i => powSeq u (i+1) m) m,high (g:=u) ih.1 (m+1) m (by omega),add_zero,
+      sum_range_succ' (fun i => powSeq u i m),powSeq] at e
+    rw [iterComp,iterComp]
+    refine ((c _ hm).trans e).trans ?_
+    simpa [add_mul,add_assoc] using
+      (((c m hm.le).symm.mul_left ((k:ℤ)+1)).add_right (if m=0 then 1 else 0))
 
-lemma pc (g g' : ℕ → R) (N : ℕ) (h : ∀ j ≤ N, g j = g' j) :
-    ∀ k n, n ≤ N → powSeq g k n = powSeq g' k n
-  | 0, _, _ => rfl
-  | k + 1, n, hn => Finset.sum_congr rfl fun i hi => by
-    have := Finset.mem_range.mp hi
-    rw [h i (by omega), pc g g' N h k (n - i) (by omega)]
-
-lemma ic (u u' : ℕ → R) (N : ℕ) (hu : ∀ j ≤ N, u j = u' j) :
-    ∀ r n, n ≤ N → iterComp u r n = iterComp u' r n
-  | 0, _, _ => rfl
-  | r + 1, n, hn => by
-    show comp u _ n = comp u' _ n
-    simp only [comp]
-    refine Finset.sum_congr rfl fun k hk => ?_
-    have := Finset.mem_range.mp hk
-    rw [hu k (by omega), pc _ _ N (ic u u' N hu r) k n hn]
-
-lemma pl (g : ℕ → R) (hg : g 0 = 0) : ∀ k n, n < k → powSeq g k n = 0
-  | 0, _, hn => absurd hn (Nat.not_lt_zero _)
-  | k + 1, n, hn => Finset.sum_eq_zero fun i hi => by
-    have := Finset.mem_range.mp hi
-    rcases i with _ | i
-    · rw [hg, zero_mul]
-    · rw [pl g hg k (n - (i + 1)) (by omega), mul_zero]
-
-def cm (m : R) (n : ℕ) : R := if n = 0 then 0 else m ^ (n - 1)
-
-lemma cs (m : R) (i : ℕ) : cm m (i + 1) = (if i = 0 then 1 else 0) + m * cm m i := by
-  rcases i with _ | i <;> simp [cm, pow_succ']
-
-lemma pr (m : R) (k n : ℕ) :
-    powSeq (cm m) (k + 1) (n + 1) = powSeq (cm m) k n + m * powSeq (cm m) (k + 1) n := by
-  change ∑ i ∈ Finset.range (n + 2), _ = _
-  rw [Finset.sum_range_succ' _ (n + 1), show cm m 0 = 0 from rfl, zero_mul, add_zero]
-  simp [cs, Nat.add_sub_add_right, add_mul, Finset.sum_add_distrib, mul_assoc, Finset.mul_sum,
-    powSeq]
-
-lemma ccm (m : R) : ∀ n, comp (cm (1 : R)) (cm m) n = cm (m + 1) n
-  | 0 => by simp [comp, cm]
-  | n + 1 => by
-    have co : ∀ k, comp (cm (1 : R)) (cm m) k = ∑ j ∈ Finset.range k, powSeq (cm m) (j + 1) k :=
-      fun k => by rw [comp, Finset.sum_range_succ']; simp [cm]
-    rw [co, cs, ← ccm m n, co]
-    simp only [pr, Finset.sum_add_distrib, ← Finset.mul_sum]
-    rw [Finset.sum_range_succ' (fun j => powSeq (cm m) j n),
-      Finset.sum_range_succ (fun j => powSeq (cm m) (j + 1) n),
-      pl (cm m) (by simp [cm]) (n + 1) n (Nat.lt_succ_self n)]
-    rw [show powSeq (cm m) 0 n = if n = 0 then 1 else 0 from rfl]
-    ring
-
-lemma icm : ∀ (r : ℕ) n, iterComp (cm (1 : R)) r n = cm (r : R) n
-  | 0, 0 => by simp [iterComp, cm]
-  | 0, n + 1 => by simp [iterComp, cm, zero_pow_eq]
-  | r + 1, n => by
-    have hf : iterComp (cm (1 : R)) r = cm (r : R) := funext (icm r)
-    show comp (cm (1 : R)) _ n = _
-    rw [hf, ccm, Nat.cast_succ]
-
-end
-end R378576
-
-open OMA.S_oeis_a378576 R378576 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a378576.main := by
-  intro a ha0 hrec n hn
-  have hcast : ∀ m, ((a m : ℤ) : ZMod 5) = cm (1 : ZMod 5) m := by
-    intro m
-    induction m using Nat.strong_induction_on with
-    | _ m ih =>
-      rcases m with _ | m
-      · simp [ha0, cm]
-      · rw [hrec m]; push_cast
-        have hm := im (Int.castRingHom (ZMod 5)) a 6 m
-        simp only [eq_intCast, Function.comp_def] at hm
-        rw [hm, ic _ (cm 1) m (fun j hj => ih j (by omega)) 6 m le_rfl, icm,
-          show ((6 : ℕ) : ZMod 5) = 1 by decide, cs, one_mul]
-  have h := hcast n
-  rw [show cm (1 : ZMod 5) n = 1 by simp [cm, show n ≠ 0 by omega], ← Int.cast_one] at h
-  exact_mod_cast (ZMod.intCast_eq_intCast_iff (a n) 1 5).mp h
+  intro a z h n
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    rintro l
+    cases n with
+    | zero => omega
+    | succ n =>
+      obtain ⟨b,f⟩ := geo z n (fun i p q => ih i (by omega) p) 6
+      rw [h]
+      cases n with
+      | zero => simp [b]
+      | succ m =>
+        have u := f m (Nat.lt_succ_self _)
+        have v := ih (m+1) (by omega) (by omega)
+        rw [h] at v
+        simp only [Nat.succ_ne_zero,if_false,zero_add]
+        unfold Int.ModEq at *
+        split at u <;> simp_all <;> omega

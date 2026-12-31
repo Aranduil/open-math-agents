@@ -18,10 +18,10 @@ private theorem choosePositive {A : Type} (P : Set A → Prop) (h0 : ¬ P ∅)
   let f : Filter A := comk (fun S => ¬ P (X ∩ S)) (by simpa using h0)
     (fun _ hn _ hsub hp => hn (primeMono hu (inter_subset_inter_right X hsub) hp))
     (by intro S hS T hT; rw [inter_union_distrib_left, hu]; exact not_or_intro hS hT)
-  have : NeBot f := Filter.neBot_iff.mpr (by
+  have : NeBot f := ⟨by
     rw [Ne, ← empty_mem_iff_bot]
     change ¬ ¬ P (X ∩ (∅ : Set A)ᶜ)
-    simpa using hX)
+    simpa using hX⟩
   refine ⟨Ultrafilter.of f, Ultrafilter.of_le f ?_, ?_⟩
   · change ¬ P (X ∩ Xᶜ)
     simpa using h0
@@ -42,21 +42,16 @@ private theorem compatiblePair {A B : Type} {δ : Set A → Set B → Prop} (hδ
   let Q := fun T => ∀ S ∈ a, δ S T
   have h0 : ¬ Q ∅ := fun h => heR univ (h univ univ_mem)
   have hu (I J : Set B) : Q (I ∪ J) ↔ Q I ∨ Q J := by
+    unfold Q
+    simp only [huR]
     constructor
     · intro h
       by_contra! bad
-      obtain ⟨nI, nJ⟩ := bad
-      change ¬ (∀ S ∈ a, δ S I) at nI
-      change ¬ (∀ S ∈ a, δ S J) at nJ
-      push Not at nI nJ
-      obtain ⟨S, hS, hSI⟩ := nI
-      obtain ⟨T, hT, hTJ⟩ := nJ
-      rcases (huR _ I J).mp (h (S ∩ T) (inter_mem hS hT)) with hi | hj
-      · exact hSI (primeMono (P := fun K => δ K I) (fun K L => huL K L I) inter_subset_left hi)
-      · exact hTJ (primeMono (P := fun K => δ K J) (fun K L => huL K L J) inter_subset_right hj)
-    · rintro (hi | hj) S hS
-      · exact (huR S I J).2 (Or.inl (hi S hS))
-      · exact (huR S I J).2 (Or.inr (hj S hS))
+      obtain ⟨⟨S,hS,hn⟩,⟨T,hT,hm⟩⟩ := bad
+      rcases h (S ∩ T) (inter_mem hS hT) with hi | hj
+      · exact hn (primeMono (P := fun K => δ K I) (fun K L => huL K L I) inter_subset_left hi)
+      · exact hm (primeMono (P := fun K => δ K J) (fun K L => huL K L J) inter_subset_right hj)
+    · grind
   obtain ⟨b, hYb, hb⟩ := choosePositive Q h0 hu ha
   exact ⟨a, b, hXa, hYb, fun S hS T hT => hb T hT S hS⟩
 
@@ -70,8 +65,8 @@ private theorem gammaDecide {A B : Type} (a : Ultrafilter A) (b : Ultrafilter B)
     rcases a.mem_or_compl_mem X with hx | hx
     · rcases b.mem_or_compl_mem Y with hy | hy
       · exact Or.inl (prod_mem_prod hx hy)
-      · exact Or.inr (mem_prod_iff.mpr ⟨univ, univ_mem, Yᶜ, hy, fun _ hp h => hp.2 h.2⟩)
-    · exact Or.inr (mem_prod_iff.mpr ⟨Xᶜ, hx, univ, univ_mem, fun _ hp h => hp.1 h.1⟩)
+      · exact Or.inr (mem_of_superset (prod_mem_prod univ_mem hy) fun _ hp h => hp.2 h.2)
+    · exact Or.inr (mem_of_superset (prod_mem_prod hx univ_mem) fun _ hp h => hp.1 h.1)
   obtain ⟨s, rfl⟩ := hK
   induction s using Finset.induction_on with
   | empty => simp

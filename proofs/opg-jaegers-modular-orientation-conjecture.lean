@@ -1,6 +1,7 @@
 import OMAStatements.S_opg_jaegers_modular_orientation_conjecture
 import Mathlib
 
+-- Based on @lzvxck and @DheerajPiduru52. Parity argument from @amnewbs PR #400616.
 /-!
 # A counterexample to Jaeger's modular orientation conjecture for k = 3
 
@@ -288,62 +289,25 @@ private theorem block_port_nonzero (f : InnerEdge → ℤ) (p q : Fin 6 → ℤ)
   rw [hB v]
   simp [hp', hq']
 
-private theorem nonzero_as_five_signs (d : ZMod 7) (hd : d ≠ 0) :
-    ∃ k : Fin 6, ((2 * (k.val : ℤ) - 5 : ℤ) : ZMod 7) = d := by
-  revert d
-  decide
-
 /-- Nonzero block transfers and one signed edge per rim vertex cannot balance
 around a cycle of length thirteen modulo seven. -/
 theorem odd_wheel_obstruction (d : Connector → ZMod 7) (arc : Connector → ℤ)
     (hd : ∀ i, d i ≠ 0) (ha : ∀ i, arc i = 1 ∨ arc i = -1)
     (h : ∀ i, d i - d (i - 1) + (arc i : ZMod 7) = 0) : False := by
-  choose k hk using fun i => nonzero_as_five_signs (d i) (hd i)
-  let u (i : Connector) : ℤ := 2 * ((k i).val : ℤ) - 5
-  let b (i : Connector) : ℤ := u i - u (i - 1) + arc i
-  have hu (i : Connector) : -5 ≤ u i ∧ u i ≤ 5 := by
-    have h := (k i).isLt
-    dsimp [u]
-    omega
-  have hb (i : Connector) : b i = 7 ∨ b i = -7 := by
-    have hz : (b i : ZMod 7) = 0 := by
-      change ((u i - u (i - 1) + arc i : ℤ) : ZMod 7) = 0
-      push_cast
-      change (((2 * ((k i).val : ℤ) - 5 : ℤ) : ZMod 7) -
-        ((2 * ((k (i - 1)).val : ℤ) - 5 : ℤ) : ZMod 7)) + (arc i : ZMod 7) = 0
-      rw [hk, hk]
-      exact h i
-    obtain ⟨j, hj⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ 7).mp hz
-    have h₁ := hu i
-    have h₂ := hu (i - 1)
-    have h₃ := ha i
-    dsimp [b] at hj ⊢
-    dsimp [u] at hj ⊢
-    omega
-  have hp (i : Connector) : b i + b (i + 1) = 0 := by
-    have hlu := hu (i + 1)
-    have hru := hu (i - 1)
-    have hi := hb i
-    have hj := hb (i + 1)
-    have he : b i + b (i + 1) = u (i + 1) - u (i - 1) + arc i + arc (i + 1) := by
-      dsimp [b]
-      rw [add_sub_cancel_right]
-      ring
-    have he₁ := ha i
-    have he₂ := ha (i + 1)
-    omega
-  have hsumB := sum_signs (fun i => if b i = 7 then (1 : ℤ) else -1) (fun i => by split <;> simp)
-  have he (i : Connector) : b i = 7 * (if b i = 7 then (1 : ℤ) else -1) := by
-    rcases hb i with h₁ | h₁ <;> simp [h₁]
-  have hz : (∑ i, b i) = 0 := by
-    have hs : (∑ i, (b i + b (i + 1))) = 0 := by simp [hp]
-    have hshift : (∑ i, b (i + 1)) = ∑ i, b i :=
-      Equiv.sum_comp (Equiv.addRight (1 : Connector)) b
-    rw [sum_add_distrib, hshift] at hs
-    omega
-  obtain ⟨j, _, hj⟩ := hsumB
-  rw [show (∑ i, b i) = ∑ i, 7 * (if b i = 7 then (1 : ℤ) else -1) from
-    sum_congr rfl fun i _ => he i, ← mul_sum, hj, ZMod.card] at hz
+  -- The nonzero residues induce a path in the seven-cycle.
+  have flip : ∀ x y : ZMod 7, x ≠ 0 → y ≠ 0 →
+      (x - y + 1 = 0 ∨ x - y + (-1) = 0) → x.val % 2 + y.val % 2 = 1 := by decide
+  let p (i : Connector) := (d i).val % 2
+  have step (i : Connector) : p i + p (i - 1) = 1 := by
+    apply flip _ _ (hd i) (hd _)
+    rcases ha i with hi | hi
+    · left; simpa only [hi, Int.cast_one] using h i
+    · right; simpa only [hi, Int.cast_neg, Int.cast_one] using h i
+  have shift : (∑ i, p (i - 1)) = ∑ i, p i := by
+    simp_rw [sub_eq_add_neg]
+    exact Equiv.sum_comp (Equiv.addRight (-1 : Connector)) p
+  have total : (∑ i, (p i + p (i - 1))) = 13 := by simp [step, Connector, ZMod.card]
+  rw [sum_add_distrib, shift] at total
   omega
 
 
@@ -476,176 +440,187 @@ def walkOK : Vertex → List Edge → Vertex → Bool
   | u, e :: l, w =>
       if src e = u then walkOK (tgt e) l w else if tgt e = u then walkOK (src e) l w else false
 
+-- Shared by the twelve block certificates and the rim certificate.
+-- Spokes 1 through 6 approach rim 1 clockwise. The others approach rim 0.
+-- Each step uses the next port index to keep different spokes disjoint.
+def approach (s : ℕ) (suffix : List Edge) : List Edge :=
+  let right := decide (1 ≤ s ∧ s ≤ 6)
+  let steps := if right then s - 1 else (13 - s) % 13
+  sE (s : Connector) :: ((List.range steps).flatMap fun j =>
+    let i : Connector := if right then ↑(s - 1 - j) else ↑(s + j)
+    let k : Fin 6 := ⟨j % 6, Nat.mod_lt _ (by decide)⟩
+    [pE i right k, pE i (!right) k]) ++ suffix
+
 def cert : List (Vertex × List (List Edge)) := [
   (rimVertex 0, [
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 5, pE 0 false 5],
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 4, pE 0 false 4],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 3, pE 0 false 3],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 2, pE 0 false 2],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 1, pE 0 false 1],
-    [sE 12, pE 12 false 0, pE 12 true 0],
-    [sE 1, pE 0 true 0, pE 0 false 0],
-    [sE 0]]),
+    approach 6 [pE 0 true 5, pE 0 false 5],
+    approach 8 [],
+    approach 5 [pE 0 true 4, pE 0 false 4],
+    approach 9 [],
+    approach 4 [pE 0 true 3, pE 0 false 3],
+    approach 10 [],
+    approach 3 [pE 0 true 2, pE 0 false 2],
+    approach 11 [],
+    approach 2 [pE 0 true 1, pE 0 false 1],
+    approach 12 [],
+    approach 1 [pE 0 true 0, pE 0 false 0],
+    approach 0 []]),
   (innerVertex 0 0, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 5, cE 0 7 11, cE 0 0 7],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 4, cE 0 6 10, cE 0 0 6],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 3, cE 0 5 9, cE 0 0 5],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 2, cE 0 2 4, cE 0 0 4],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 1, cE 0 1 3, cE 0 0 3],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 5, cE 0 0 11],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 4, cE 0 0 10],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 3, cE 0 0 9],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 2, cE 0 0 2],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 1, cE 0 0 1],
-    [sE 1, pE 0 true 0],
-    [sE 0, pE 0 false 0]]),
+    approach 8 [pE 0 false 5, cE 0 7 11, cE 0 0 7],
+    approach 6 [pE 0 true 4, cE 0 6 10, cE 0 0 6],
+    approach 9 [pE 0 false 3, cE 0 5 9, cE 0 0 5],
+    approach 5 [pE 0 true 2, cE 0 2 4, cE 0 0 4],
+    approach 10 [pE 0 false 1, cE 0 1 3, cE 0 0 3],
+    approach 4 [pE 0 true 5, cE 0 0 11],
+    approach 11 [pE 0 false 4, cE 0 0 10],
+    approach 3 [pE 0 true 3, cE 0 0 9],
+    approach 12 [pE 0 false 2, cE 0 0 2],
+    approach 2 [pE 0 true 1, cE 0 0 1],
+    approach 1 [pE 0 true 0],
+    approach 0 [pE 0 false 0]]),
   (innerVertex 0 1, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 5, cE 0 7 11, cE 0 1 7],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 4, cE 0 6 10, cE 0 1 6],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 3, cE 0 5 9, cE 0 1 5],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 2, cE 0 2 4, cE 0 1 4],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 0, cE 0 0 3, cE 0 1 3],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 5, cE 0 1 11],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 4, cE 0 1 10],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 3, cE 0 1 9],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 2, cE 0 1 2],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 0, cE 0 0 1],
-    [sE 1, pE 0 true 1],
-    [sE 0, pE 0 false 1]]),
+    approach 8 [pE 0 false 5, cE 0 7 11, cE 0 1 7],
+    approach 6 [pE 0 true 4, cE 0 6 10, cE 0 1 6],
+    approach 9 [pE 0 false 3, cE 0 5 9, cE 0 1 5],
+    approach 5 [pE 0 true 2, cE 0 2 4, cE 0 1 4],
+    approach 10 [pE 0 false 0, cE 0 0 3, cE 0 1 3],
+    approach 4 [pE 0 true 5, cE 0 1 11],
+    approach 11 [pE 0 false 4, cE 0 1 10],
+    approach 3 [pE 0 true 3, cE 0 1 9],
+    approach 12 [pE 0 false 2, cE 0 1 2],
+    approach 2 [pE 0 true 0, cE 0 0 1],
+    approach 1 [pE 0 true 1],
+    approach 0 [pE 0 false 1]]),
   (innerVertex 0 2, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 5, cE 0 7 11, cE 0 2 7],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 4, cE 0 6 10, cE 0 2 6],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 3, cE 0 5 9, cE 0 2 5],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 1, cE 0 1 4, cE 0 2 4],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 0, cE 0 0 3, cE 0 2 3],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 5, cE 0 2 11],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 4, cE 0 2 10],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 3, cE 0 2 9],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 1, cE 0 1 2],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 0, cE 0 0 2],
-    [sE 1, pE 0 true 2],
-    [sE 0, pE 0 false 2]]),
+    approach 8 [pE 0 false 5, cE 0 7 11, cE 0 2 7],
+    approach 6 [pE 0 true 4, cE 0 6 10, cE 0 2 6],
+    approach 9 [pE 0 false 3, cE 0 5 9, cE 0 2 5],
+    approach 5 [pE 0 true 1, cE 0 1 4, cE 0 2 4],
+    approach 10 [pE 0 false 0, cE 0 0 3, cE 0 2 3],
+    approach 4 [pE 0 true 5, cE 0 2 11],
+    approach 11 [pE 0 false 4, cE 0 2 10],
+    approach 3 [pE 0 true 3, cE 0 2 9],
+    approach 12 [pE 0 false 1, cE 0 1 2],
+    approach 2 [pE 0 true 0, cE 0 0 2],
+    approach 1 [pE 0 true 2],
+    approach 0 [pE 0 false 2]]),
   (innerVertex 0 3, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 4, cE 0 7 10, cE 0 3 7],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 5, cE 0 6 11, cE 0 3 6],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 5, tE 0 0 2],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 3, cE 0 5 9, cE 0 3 5],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 1, cE 0 1 4, tE 0 0 0],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 0, cE 0 0 4, cE 0 3 4],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 5, cE 0 3 11],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 4, cE 0 3 10],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 3, cE 0 3 9],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 2, cE 0 2 3],
-    [sE 1, pE 0 true 1, cE 0 1 3],
-    [sE 0, pE 0 false 0, cE 0 0 3]]),
+    approach 8 [pE 0 false 4, cE 0 7 10, cE 0 3 7],
+    approach 6 [pE 0 true 5, cE 0 6 11, cE 0 3 6],
+    approach 9 [pE 0 false 2, cE 0 2 5, tE 0 0 2],
+    approach 5 [pE 0 true 3, cE 0 5 9, cE 0 3 5],
+    approach 10 [pE 0 false 1, cE 0 1 4, tE 0 0 0],
+    approach 4 [pE 0 true 0, cE 0 0 4, cE 0 3 4],
+    approach 11 [pE 0 false 5, cE 0 3 11],
+    approach 3 [pE 0 true 4, cE 0 3 10],
+    approach 12 [pE 0 false 3, cE 0 3 9],
+    approach 2 [pE 0 true 2, cE 0 2 3],
+    approach 1 [pE 0 true 1, cE 0 1 3],
+    approach 0 [pE 0 false 0, cE 0 0 3]]),
   (innerVertex 0 4, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 4, cE 0 7 10, cE 0 4 7],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 5, cE 0 6 11, cE 0 4 6],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 5, tE 0 0 1],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 3, cE 0 5 9, cE 0 4 5],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 1, cE 0 1 3, tE 0 0 0],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 0, cE 0 0 3, cE 0 3 4],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 5, cE 0 4 11],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 4, cE 0 4 10],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 3, cE 0 4 9],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 2, cE 0 2 4],
-    [sE 1, pE 0 true 1, cE 0 1 4],
-    [sE 0, pE 0 false 0, cE 0 0 4]]),
+    approach 8 [pE 0 false 4, cE 0 7 10, cE 0 4 7],
+    approach 6 [pE 0 true 5, cE 0 6 11, cE 0 4 6],
+    approach 9 [pE 0 false 2, cE 0 2 5, tE 0 0 1],
+    approach 5 [pE 0 true 3, cE 0 5 9, cE 0 4 5],
+    approach 10 [pE 0 false 1, cE 0 1 3, tE 0 0 0],
+    approach 4 [pE 0 true 0, cE 0 0 3, cE 0 3 4],
+    approach 11 [pE 0 false 5, cE 0 4 11],
+    approach 3 [pE 0 true 4, cE 0 4 10],
+    approach 12 [pE 0 false 3, cE 0 4 9],
+    approach 2 [pE 0 true 2, cE 0 2 4],
+    approach 1 [pE 0 true 1, cE 0 1 4],
+    approach 0 [pE 0 false 0, cE 0 0 4]]),
   (innerVertex 0 5, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 4, cE 0 7 10, cE 0 5 7],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 5, cE 0 6 11, cE 0 5 6],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 4, tE 0 0 1],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 3, cE 0 4 9, cE 0 4 5],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 1, cE 0 1 3, tE 0 0 2],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 0, cE 0 0 3, cE 0 3 5],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 5, cE 0 5 11],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 4, cE 0 5 10],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 3, cE 0 5 9],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 2, cE 0 2 5],
-    [sE 1, pE 0 true 1, cE 0 1 5],
-    [sE 0, pE 0 false 0, cE 0 0 5]]),
+    approach 8 [pE 0 false 4, cE 0 7 10, cE 0 5 7],
+    approach 6 [pE 0 true 5, cE 0 6 11, cE 0 5 6],
+    approach 9 [pE 0 false 2, cE 0 2 4, tE 0 0 1],
+    approach 5 [pE 0 true 3, cE 0 4 9, cE 0 4 5],
+    approach 10 [pE 0 false 1, cE 0 1 3, tE 0 0 2],
+    approach 4 [pE 0 true 0, cE 0 0 3, cE 0 3 5],
+    approach 11 [pE 0 false 5, cE 0 5 11],
+    approach 3 [pE 0 true 4, cE 0 5 10],
+    approach 12 [pE 0 false 3, cE 0 5 9],
+    approach 2 [pE 0 true 2, cE 0 2 5],
+    approach 1 [pE 0 true 1, cE 0 1 5],
+    approach 0 [pE 0 false 0, cE 0 0 5]]),
   (innerVertex 0 6, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 4, cE 0 8 10, cE 0 6 8],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 5, cE 0 7 11, tE 0 1 0],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 7, cE 0 6 7],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 3, cE 0 5 9, cE 0 5 6],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 1, cE 0 1 4, cE 0 4 6],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 0, cE 0 0 3, cE 0 3 6],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 5, cE 0 6 11],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 4, cE 0 6 10],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 3, cE 0 6 9],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 2, cE 0 2 6],
-    [sE 1, pE 0 true 1, cE 0 1 6],
-    [sE 0, pE 0 false 0, cE 0 0 6]]),
+    approach 8 [pE 0 false 4, cE 0 8 10, cE 0 6 8],
+    approach 6 [pE 0 true 5, cE 0 7 11, tE 0 1 0],
+    approach 9 [pE 0 false 2, cE 0 2 7, cE 0 6 7],
+    approach 5 [pE 0 true 3, cE 0 5 9, cE 0 5 6],
+    approach 10 [pE 0 false 1, cE 0 1 4, cE 0 4 6],
+    approach 4 [pE 0 true 0, cE 0 0 3, cE 0 3 6],
+    approach 11 [pE 0 false 5, cE 0 6 11],
+    approach 3 [pE 0 true 4, cE 0 6 10],
+    approach 12 [pE 0 false 3, cE 0 6 9],
+    approach 2 [pE 0 true 2, cE 0 2 6],
+    approach 1 [pE 0 true 1, cE 0 1 6],
+    approach 0 [pE 0 false 0, cE 0 0 6]]),
   (innerVertex 0 7, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 4, cE 0 8 10, cE 0 7 8],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 5, cE 0 6 11, tE 0 1 0],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 6, cE 0 6 7],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 3, cE 0 5 9, cE 0 5 7],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 1, cE 0 1 4, cE 0 4 7],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 0, cE 0 0 3, cE 0 3 7],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 5, cE 0 7 11],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 4, cE 0 7 10],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 3, cE 0 7 9],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 2, cE 0 2 7],
-    [sE 1, pE 0 true 1, cE 0 1 7],
-    [sE 0, pE 0 false 0, cE 0 0 7]]),
+    approach 8 [pE 0 false 4, cE 0 8 10, cE 0 7 8],
+    approach 6 [pE 0 true 5, cE 0 6 11, tE 0 1 0],
+    approach 9 [pE 0 false 2, cE 0 2 6, cE 0 6 7],
+    approach 5 [pE 0 true 3, cE 0 5 9, cE 0 5 7],
+    approach 10 [pE 0 false 1, cE 0 1 4, cE 0 4 7],
+    approach 4 [pE 0 true 0, cE 0 0 3, cE 0 3 7],
+    approach 11 [pE 0 false 5, cE 0 7 11],
+    approach 3 [pE 0 true 4, cE 0 7 10],
+    approach 12 [pE 0 false 3, cE 0 7 9],
+    approach 2 [pE 0 true 2, cE 0 2 7],
+    approach 1 [pE 0 true 1, cE 0 1 7],
+    approach 0 [pE 0 false 0, cE 0 0 7]]),
   (innerVertex 0 8, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 4, cE 0 7 10, cE 0 7 8],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 5, cE 0 6 11, tE 0 1 2],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 6, cE 0 6 8],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 3, cE 0 5 9, cE 0 5 8],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 1, cE 0 1 4, cE 0 4 8],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 0, cE 0 0 3, cE 0 3 8],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 5, cE 0 8 11],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 4, cE 0 8 10],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 3, cE 0 8 9],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 2, cE 0 2 8],
-    [sE 1, pE 0 true 1, cE 0 1 8],
-    [sE 0, pE 0 false 0, cE 0 0 8]]),
+    approach 8 [pE 0 false 4, cE 0 7 10, cE 0 7 8],
+    approach 6 [pE 0 true 5, cE 0 6 11, tE 0 1 2],
+    approach 9 [pE 0 false 2, cE 0 2 6, cE 0 6 8],
+    approach 5 [pE 0 true 3, cE 0 5 9, cE 0 5 8],
+    approach 10 [pE 0 false 1, cE 0 1 4, cE 0 4 8],
+    approach 4 [pE 0 true 0, cE 0 0 3, cE 0 3 8],
+    approach 11 [pE 0 false 5, cE 0 8 11],
+    approach 3 [pE 0 true 4, cE 0 8 10],
+    approach 12 [pE 0 false 3, cE 0 8 9],
+    approach 2 [pE 0 true 2, cE 0 2 8],
+    approach 1 [pE 0 true 1, cE 0 1 8],
+    approach 0 [pE 0 false 0, cE 0 0 8]]),
   (innerVertex 0 9, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 5, cE 0 7 11, cE 0 7 9],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 4, cE 0 6 10, cE 0 6 9],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 5, cE 0 5 9],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 1, cE 0 1 4, cE 0 4 9],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 0, cE 0 0 3, cE 0 3 9],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 5, cE 0 9 11],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 4, cE 0 9 10],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 2, cE 0 2 9],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 1, cE 0 1 9],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 0, cE 0 0 9],
-    [sE 1, pE 0 true 3],
-    [sE 0, pE 0 false 3]]),
+    approach 8 [pE 0 false 5, cE 0 7 11, cE 0 7 9],
+    approach 6 [pE 0 true 4, cE 0 6 10, cE 0 6 9],
+    approach 9 [pE 0 false 2, cE 0 2 5, cE 0 5 9],
+    approach 5 [pE 0 true 1, cE 0 1 4, cE 0 4 9],
+    approach 10 [pE 0 false 0, cE 0 0 3, cE 0 3 9],
+    approach 4 [pE 0 true 5, cE 0 9 11],
+    approach 11 [pE 0 false 4, cE 0 9 10],
+    approach 3 [pE 0 true 2, cE 0 2 9],
+    approach 12 [pE 0 false 1, cE 0 1 9],
+    approach 2 [pE 0 true 0, cE 0 0 9],
+    approach 1 [pE 0 true 3],
+    approach 0 [pE 0 false 3]]),
   (innerVertex 0 10, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 5, cE 0 7 11, cE 0 7 10],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 3, cE 0 6 9, cE 0 6 10],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 5, cE 0 5 10],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 1, cE 0 1 4, cE 0 4 10],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 0, cE 0 0 3, cE 0 3 10],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 5, cE 0 10 11],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 3, cE 0 9 10],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 2, cE 0 2 10],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 1, cE 0 1 10],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 0, cE 0 0 10],
-    [sE 1, pE 0 true 4],
-    [sE 0, pE 0 false 4]]),
+    approach 8 [pE 0 false 5, cE 0 7 11, cE 0 7 10],
+    approach 6 [pE 0 true 3, cE 0 6 9, cE 0 6 10],
+    approach 9 [pE 0 false 2, cE 0 2 5, cE 0 5 10],
+    approach 5 [pE 0 true 1, cE 0 1 4, cE 0 4 10],
+    approach 10 [pE 0 false 0, cE 0 0 3, cE 0 3 10],
+    approach 4 [pE 0 true 5, cE 0 10 11],
+    approach 11 [pE 0 false 3, cE 0 9 10],
+    approach 3 [pE 0 true 2, cE 0 2 10],
+    approach 12 [pE 0 false 1, cE 0 1 10],
+    approach 2 [pE 0 true 0, cE 0 0 10],
+    approach 1 [pE 0 true 4],
+    approach 0 [pE 0 false 4]]),
   (innerVertex 0 11, [
-    [sE 8, pE 8 false 0, pE 8 true 0, pE 9 false 1, pE 9 true 1, pE 10 false 2, pE 10 true 2, pE 11 false 3, pE 11 true 3, pE 12 false 4, pE 12 true 4, pE 0 false 4, cE 0 7 10, cE 0 7 11],
-    [sE 6, pE 5 true 0, pE 5 false 0, pE 4 true 1, pE 4 false 1, pE 3 true 2, pE 3 false 2, pE 2 true 3, pE 2 false 3, pE 1 true 4, pE 1 false 4, pE 0 true 3, cE 0 6 9, cE 0 6 11],
-    [sE 9, pE 9 false 0, pE 9 true 0, pE 10 false 1, pE 10 true 1, pE 11 false 2, pE 11 true 2, pE 12 false 3, pE 12 true 3, pE 0 false 2, cE 0 2 5, cE 0 5 11],
-    [sE 5, pE 4 true 0, pE 4 false 0, pE 3 true 1, pE 3 false 1, pE 2 true 2, pE 2 false 2, pE 1 true 3, pE 1 false 3, pE 0 true 1, cE 0 1 4, cE 0 4 11],
-    [sE 10, pE 10 false 0, pE 10 true 0, pE 11 false 1, pE 11 true 1, pE 12 false 2, pE 12 true 2, pE 0 false 0, cE 0 0 3, cE 0 3 11],
-    [sE 4, pE 3 true 0, pE 3 false 0, pE 2 true 1, pE 2 false 1, pE 1 true 2, pE 1 false 2, pE 0 true 4, cE 0 10 11],
-    [sE 11, pE 11 false 0, pE 11 true 0, pE 12 false 1, pE 12 true 1, pE 0 false 3, cE 0 9 11],
-    [sE 3, pE 2 true 0, pE 2 false 0, pE 1 true 1, pE 1 false 1, pE 0 true 2, cE 0 2 11],
-    [sE 12, pE 12 false 0, pE 12 true 0, pE 0 false 1, cE 0 1 11],
-    [sE 2, pE 1 true 0, pE 1 false 0, pE 0 true 0, cE 0 0 11],
-    [sE 1, pE 0 true 5],
-    [sE 0, pE 0 false 5]])
+    approach 8 [pE 0 false 4, cE 0 7 10, cE 0 7 11],
+    approach 6 [pE 0 true 3, cE 0 6 9, cE 0 6 11],
+    approach 9 [pE 0 false 2, cE 0 2 5, cE 0 5 11],
+    approach 5 [pE 0 true 1, cE 0 1 4, cE 0 4 11],
+    approach 10 [pE 0 false 0, cE 0 0 3, cE 0 3 11],
+    approach 4 [pE 0 true 4, cE 0 10 11],
+    approach 11 [pE 0 false 3, cE 0 9 11],
+    approach 3 [pE 0 true 2, cE 0 2 11],
+    approach 12 [pE 0 false 1, cE 0 1 11],
+    approach 2 [pE 0 true 0, cE 0 0 11],
+    approach 1 [pE 0 true 5],
+    approach 0 [pE 0 false 5]])
 ]
 
 

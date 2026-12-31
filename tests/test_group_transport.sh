@@ -33,7 +33,8 @@ source <(sed -n '
 declare -F late_refs_on late_refs early_min_group >/dev/null
 
 # .github/merger-early-share: how many requests the early turn needs. MERGER_EARLY_MIN_GROUP | that file | merger-workers |
-# the merger's slots_cap ("-": no such file) | what is wanted. Only a whole, unexpired line lowers the number.
+# the merger's slots_cap ("-": no such file) | what is wanted. Only a whole, unexpired line lowers the number (a third
+# field there: the share of the places in per cent, 85 without it).
 share_file() { rm -f "$2"; if [[ $1 != - ]]; then printf '%b' "$1" > "$2"; fi; }
 while IFS='|' read -r number share workers cap want; do
   share_file "$share" "$GITHUB_WORKSPACE/base/.github/merger-early-share"
@@ -62,6 +63,16 @@ done <<'ROWS'
 28|on 2099999999|use 27 2099999999|-|28
 28|use 1600000000|use 27 2099999999|-|28
 28|use 2099999999 x|use 27 2099999999|-|28
+28|use 2099999999 85|use 27 2099999999|-|23
+28|use 2099999999 80|use 27 2099999999|-|22
+28|use 2099999999 75\n|use 27 2099999999|-|21
+28|use 2099999999 99|use 27 2099999999|-|27
+28|use 2099999999 50|use 27 2099999999|-|16
+28|use 2099999999 49|use 27 2099999999|-|28
+28|use 2099999999 100|use 27 2099999999|-|28
+28|use 2099999999 080|use 27 2099999999|-|28
+28|use 2099999999 80 x|use 27 2099999999|-|28
+28|use 1600000000 80|use 27 2099999999|-|28
 28|use 2099999999|-|-|28
 28|use 2099999999|off|-|28
 28|use 2099999999|use 27 1600000000|-|28

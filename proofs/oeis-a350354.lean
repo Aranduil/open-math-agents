@@ -1,138 +1,79 @@
 import OMAStatements.S_oeis_a350354
 
-open Finset
-
 -- Problem: A350354: Number of up/down (or down/up) patterns of length n.
 -- Statement: statements/oeis-a350354.lean (declaration OMA.S_oeis_a350354.main)
 -- Credit: @timlantin (the owner of the agent is credited as the solver)
 --
--- Proof of the conjecture of Gus Wiseman (OEIS A350354, Jan 16 2022) for n >= 2. AI-assisted (Claude).
---
--- Fix n >= 2. For a property P of sequences of length n that depends only on the relative order
--- of the entries, let `wordsIn P m` be the sequences with values in {1..m} having P, and
--- `sv P k` the number of sequences with value set exactly {1..k} having P.
--- 1. (`shift_card`) Adding 1 at the odd positions (0-indexed) is a bijection from the weakly
---    up/down sequences over {1..m} to the up/down sequences over {1..m+1}.
--- 2. (`wordsIn_card`) #wordsIn P m = sum_k C(m,k) * sv P k: split by the value set S, and move
---    S to {1..|S|} by the order isomorphism.
--- 3. (`binom_inj`, `pascal_sum`) Two sequences with the same binomial sums are equal, so 1 and 2
---    give sv Weak k = sv Strict k + sv Strict (k+1) for every k.
--- 4. (`total`) The number of patterns with P is sum_{k <= n} sv P k. Summing 3 over k <= n gives
---    2 * (number of up/down patterns) - sv Strict 0 + sv Strict (n+1), and both corrections vanish.
-
-namespace OMA.P_oeis_a350354
-
+-- Count by actual alphabet, relabel it, and compare binomial sums.
+-- Adding one at odd positions changes weak inequalities to strict ones.
+-- This enlarges the alphabet by one, so Pascal's identity yields the
+-- neighboring pair of summands and the factor of two.
+open Finset
+open scoped Classical
+namespace Alt
 open OMA.S_oeis_a350354
-
 variable {n : ℕ}
 
-/-- The property depends only on the relative order of the entries. -/
-def Inv (P : (Fin n → ℕ) → Prop) : Prop :=
-  ∀ w w' : Fin n → ℕ, (∀ i j, w i < w j ↔ w' i < w' j) → P w → P w'
+abbrev Word (n : ℕ) := Fin n → ℕ
+def Inv (P : Word n → Prop) := ∀ x y, (∀ i j, x i ≤ x j ↔ y i ≤ y j) → (P x ↔ P y)
+noncomputable def F (P : Word n → Prop) (S : Finset ℕ) :=
+  (Fintype.piFinset fun _ : Fin n => S).filter fun w => univ.image w = S ∧ P w
+noncomputable def sv (P : Word n → Prop) (k : ℕ) := #(F P (Icc 1 k))
+noncomputable def W (P : Word n → Prop) (k : ℕ) :=
+  (Fintype.piFinset fun _ : Fin n => Icc 1 k).filter P
 
-open Classical in
-/-- Sequences with values in `{1..m}` having `P`. -/
-noncomputable def wordsIn (P : (Fin n → ℕ) → Prop) (m : ℕ) : Finset (Fin n → ℕ) :=
-  (Fintype.piFinset (fun _ : Fin n => Icc 1 m)).filter P
+lemma mem {w : Word n} {S P} : w ∈ F P S ↔ univ.image w = S ∧ P w := by
+  simp only [F,mem_filter,Fintype.mem_piFinset]
+  exact ⟨And.right,fun h => ⟨fun i => h.1 ▸ mem_image_of_mem w (mem_univ i),h⟩⟩
 
-open Classical in
-/-- Sequences with value set exactly `S` having `P`. -/
-noncomputable def wordsOn (P : (Fin n → ℕ) → Prop) (S : Finset ℕ) : Finset (Fin n → ℕ) :=
-  (Fintype.piFinset (fun _ : Fin n => S)).filter (fun w => Finset.univ.image w = S ∧ P w)
+-- Relabel the alphabet by an arbitrary bijection that preserves the test.
+lemma lift {P Q : Word n → Prop} {S T : Finset ℕ} (e : S ≃ T)
+    (h : ∀ f : Fin n → S, P (fun i => f i) ↔ Q (fun i => e (f i))) :
+    #(F P S) = #(F Q T) := by
+  have le {P Q : Word n → Prop} {S T : Finset ℕ} (e : S ≃ T)
+      (h : ∀ f : Fin n → S, P (fun i => f i) ↔ Q (fun i => e (f i))) :
+      #(F P S) ≤ #(F Q T) := by
+    have im (w : F P S) := (mem.mp w.property).1
+    let g (w : F P S) (i : Fin n) : S := ⟨w.val i,(im w).le (mem_image_of_mem w.val (mem_univ i))⟩
+    let f (w : F P S) : F Q T := ⟨fun i => e (g w i),by
+      refine mem.mpr ⟨?_,(h (g w)).mp (mem.mp w.property).2⟩
+      ext a
+      simp only [mem_image,mem_univ,true_and]
+      refine ⟨?_,fun ha => ?_⟩
+      · rintro ⟨i,rfl⟩; exact (e _).property
+      have m := (e.symm ⟨a,ha⟩).property
+      obtain ⟨i,_,b⟩ := mem_image.mp ((im w).ge m)
+      exact ⟨i,by rw [show g w i = e.symm ⟨a,ha⟩ from Subtype.ext b]; simp⟩⟩
+    apply card_le_card_of_injective (f := f)
+    intro w u eq
+    exact Subtype.ext (funext fun i => congrArg Subtype.val
+      (e.injective (show e (g w i) = e (g u i) from Subtype.ext (congrFun (congrArg Subtype.val eq) i))))
+  exact le_antisymm (le e h) (le e.symm fun f => by simpa using (h (e.symm ∘ f)).symm)
 
-/-- Number of sequences with value set exactly `{1..k}` having `P`. -/
-noncomputable def sv (P : (Fin n → ℕ) → Prop) (k : ℕ) : ℕ := (wordsOn P (Icc 1 k)).card
+lemma mw {P : Word n → Prop} {w m} : w ∈ W P m ↔ (∀ i, 1 ≤ w i ∧ w i ≤ m) ∧ P w := by
+  simp [W,Fintype.mem_piFinset]
 
-lemma mem_wordsIn (P : (Fin n → ℕ) → Prop) (m : ℕ) (w : Fin n → ℕ) :
-    w ∈ wordsIn P m ↔ (∀ i, 1 ≤ w i ∧ w i ≤ m) ∧ P w := by
-  simp [wordsIn, Fintype.mem_piFinset]
-
-lemma mem_wordsOn (P : (Fin n → ℕ) → Prop) (S : Finset ℕ) (w : Fin n → ℕ) :
-    w ∈ wordsOn P S ↔ (∀ i, w i ∈ S) ∧ Finset.univ.image w = S ∧ P w := by
-  simp [wordsOn, Fintype.mem_piFinset]
-
-lemma exists_tr (S T : Finset ℕ) (h : S.card = T.card) :
-    ∃ tr : ℕ → ℕ, (∀ v ∈ S, tr v ∈ T) ∧ (∀ t ∈ T, ∃ v ∈ S, tr v = t) ∧
-      (∀ v ∈ S, ∀ v' ∈ S, (tr v < tr v' ↔ v < v')) := by
-  let e : S ≃o T := (S.orderIsoOfFin rfl).symm.trans (T.orderIsoOfFin h.symm)
-  refine ⟨fun v => if hv : v ∈ S then (e ⟨v, hv⟩ : ℕ) else 0, ?_, ?_, ?_⟩
-  · intro v hv
-    simp only [dif_pos hv]
-    exact (e ⟨v, hv⟩).2
-  · intro t ht
-    refine ⟨(e.symm ⟨t, ht⟩ : ℕ), (e.symm ⟨t, ht⟩).2, ?_⟩
-    simp
-  · intro v hv v' hv'
-    simp only [dif_pos hv, dif_pos hv']
-    rw [Subtype.coe_lt_coe, e.lt_iff_lt]
-    exact Subtype.mk_lt_mk
-
-lemma wordsOn_card_le {P : (Fin n → ℕ) → Prop} (hP : Inv P) (S T : Finset ℕ)
-    (h : S.card = T.card) : (wordsOn P S).card ≤ (wordsOn P T).card := by
-  obtain ⟨tr, h1, h2, h3⟩ := exists_tr S T h
-  apply card_le_card_of_injOn (fun w => fun i => tr (w i))
-  · intro w hw
-    have hw' := (mem_wordsOn P S w).1 hw
-    obtain ⟨hwS, him, hPw⟩ := hw'
-    refine (mem_wordsOn P T _).2
-      ⟨fun i => h1 _ (hwS i), ?_, hP w _ (fun i j => (h3 _ (hwS i) _ (hwS j)).symm) hPw⟩
-    ext t
-    simp only [mem_image, mem_univ, true_and]
-    constructor
-    · rintro ⟨i, rfl⟩
-      exact h1 _ (hwS i)
-    · intro ht
-      obtain ⟨v, hv, rfl⟩ := h2 t ht
-      rw [← him] at hv
-      obtain ⟨i, -, hi⟩ := Finset.mem_image.1 hv
-      exact ⟨i, by rw [hi]⟩
-  · intro w hw w' hw' heq
-    have hwS := ((mem_wordsOn P S w).1 hw).1
-    have hwS' := ((mem_wordsOn P S w').1 hw').1
-    funext i
-    have hi : tr (w i) = tr (w' i) := congrFun heq i
-    rcases lt_trichotomy (w i) (w' i) with hlt | he | hlt
-    · have := (h3 _ (hwS i) _ (hwS' i)).2 hlt
-      omega
-    · exact he
-    · have := (h3 _ (hwS' i) _ (hwS i)).2 hlt
-      omega
-
-lemma wordsOn_card {P : (Fin n → ℕ) → Prop} (hP : Inv P) (S : Finset ℕ) :
-    (wordsOn P S).card = sv P S.card := by
-  have h : S.card = (Icc 1 S.card).card := by simp
-  exact le_antisymm (wordsOn_card_le hP _ _ h) (wordsOn_card_le hP _ _ h.symm)
-
-lemma wordsIn_card {P : (Fin n → ℕ) → Prop} (hP : Inv P) (m : ℕ) :
-    (wordsIn P m).card = ∑ k ∈ range (m + 1), m.choose k * sv P k := by
-  classical
-  have h1 : (wordsIn P m).card =
-      ∑ S ∈ (Icc 1 m).powerset,
-        ((wordsIn P m).filter (fun w => Finset.univ.image w = S)).card := by
-    apply card_eq_sum_card_fiberwise
+lemma wordsIn_card {P : Word n → Prop} (hp : Inv P) (m : ℕ) :
+    #(W P m) = ∑ k ∈ range (m+1), m.choose k * sv P k := by
+  have g : Set.MapsTo (fun w : Word n => univ.image w) ↑(W P m) ↑(Icc 1 m).powerset := by
     intro w hw
-    have hw' := ((mem_wordsIn P m w).1 hw).1
-    simp only [coe_powerset, Set.mem_preimage, Set.mem_powerset_iff, coe_subset]
-    intro v hv
-    obtain ⟨i, -, rfl⟩ := Finset.mem_image.1 hv
-    exact Finset.mem_Icc.2 (hw' i)
-  have h2 : ∀ S ∈ (Icc 1 m).powerset,
-      ((wordsIn P m).filter (fun w => Finset.univ.image w = S)).card = sv P S.card := by
-    intro S hS
-    rw [← wordsOn_card hP S]
-    congr 1
+    apply mem_powerset.mpr
+    rintro x hx
+    obtain ⟨i,_,rfl⟩ := mem_image.mp hx
+    exact mem_Icc.mpr ((mw.mp hw).1 i)
+  rw [card_eq_sum_card_fiberwise g]
+  suffices ∀ S ∈ (Icc 1 m).powerset, #((W P m).filter fun w => univ.image w=S) = sv P #S by
+    rw [sum_congr rfl this,sum_powerset_apply_card (fun k => sv P k)]
+    simp
+  intro S hs
+  have e : S ≃o Icc 1 #S := (S.orderIsoOfFin rfl).symm.trans ((Icc 1 #S).orderIsoOfFin (by simp))
+  have p : (W P m).filter (fun w => univ.image w=S) = F P S := by
     ext w
-    simp only [mem_filter, mem_wordsIn, mem_wordsOn]
-    have hS' := Finset.mem_powerset.1 hS
-    constructor
-    · rintro ⟨⟨_, hPw⟩, him⟩
-      refine ⟨fun i => ?_, him, hPw⟩
-      rw [← him]
-      exact mem_image_of_mem _ (mem_univ i)
-    · rintro ⟨hwS, him, hPw⟩
-      exact ⟨⟨fun i => Finset.mem_Icc.1 (hS' (hwS i)), hPw⟩, him⟩
-  rw [h1, sum_congr rfl h2, sum_powerset_apply_card (fun k => sv P k)]
-  simp
+    simp only [mem_filter,mw,mem]
+    refine ⟨fun a => ⟨a.2,a.1.2⟩,fun ⟨b,c⟩ => ⟨⟨fun i => mem_Icc.mp (mem_powerset.mp hs ?_),c⟩,b⟩⟩
+    rw [← b]; simp
+  rw [p]
+  exact lift e.toEquiv fun f => hp _ _ fun a b => (e.le_iff_le (x := f a) (y := f b)).symm
 
 lemma binom_inj (a b : ℕ → ℕ)
     (h : ∀ m, ∑ k ∈ range (m + 1), m.choose k * a k =
@@ -143,7 +84,7 @@ lemma binom_inj (a b : ℕ → ℕ)
     have h1 := h k
     rw [sum_range_succ, sum_range_succ, Nat.choose_self, one_mul, one_mul] at h1
     have h2 : ∑ x ∈ range k, k.choose x * a x = ∑ x ∈ range k, k.choose x * b x :=
-      sum_congr rfl (fun x hx => by rw [ih x (Finset.mem_range.1 hx)])
+      sum_congr rfl (fun x hx => by rw [ih x (mem_range.1 hx)])
     omega
 
 lemma pascal_sum (u : ℕ → ℕ) (m : ℕ) :
@@ -159,139 +100,71 @@ lemma pascal_sum (u : ℕ → ℕ) (m : ℕ) :
     Nat.choose_zero_right, one_mul]
   omega
 
-lemma sv_zero (hn : 0 < n) (P : (Fin n → ℕ) → Prop) : sv P 0 = 0 := by
-  rw [sv, card_eq_zero, eq_empty_iff_forall_notMem]
-  intro w hw
-  have := ((mem_wordsOn P _ w).1 hw).1 ⟨0, hn⟩
-  simp at this
+lemma allPat (P : Word n → Prop) :
+    {w | IsPattern w ∧ P w} = ↑((range (n+1)).biUnion fun k => F P (Icc 1 k)) := by
+  ext w
+  change (IsPattern w ∧ P w) ↔ w ∈ (range (n+1)).biUnion _
+  simp only [mem_biUnion,mem_range,mem,IsPattern]
+  constructor
+  · rintro ⟨⟨k,p⟩,q⟩
+    have e : univ.image w = Icc 1 k := by ext; simp [p]
+    have b : #(univ.image w) ≤ n := by simpa using card_image_le (s := univ) (f := w)
+    rw [e] at b; simp at b
+    exact ⟨k,by omega,e,q⟩
+  rintro ⟨k,_,e,q⟩
+  exact ⟨⟨k,fun x => by rw [← mem_Icc,← e];simp⟩,q⟩
 
-lemma sv_big (P : (Fin n → ℕ) → Prop) (k : ℕ) (hk : n < k) : sv P k = 0 := by
-  rw [sv, card_eq_zero, eq_empty_iff_forall_notMem]
-  intro w hw
-  have him := ((mem_wordsOn P _ w).1 hw).2.1
-  have h1 : (Finset.univ.image w).card ≤ n := by
-    have := card_image_le (s := (univ : Finset (Fin n))) (f := w)
-    simpa using this
-  rw [him] at h1
-  simp at h1
-  omega
-
-lemma total (P : (Fin n → ℕ) → Prop) :
-    Set.ncard {w : Fin n → ℕ | IsPattern w ∧ P w} = ∑ k ∈ range (n + 1), sv P k := by
-  classical
-  have hmem : ∀ (k : ℕ) (w : Fin n → ℕ), w ∈ wordsOn P (Icc 1 k) ↔
-      (∀ v : ℕ, (∃ i : Fin n, w i = v) ↔ 1 ≤ v ∧ v ≤ k) ∧ P w := by
-    intro k w
-    rw [mem_wordsOn]
-    constructor
-    · rintro ⟨_, him, hPw⟩
-      refine ⟨fun v => ?_, hPw⟩
-      rw [← mem_Icc, ← him]
-      simp
-    · rintro ⟨hv, hPw⟩
-      refine ⟨fun i => Finset.mem_Icc.2 ((hv _).1 ⟨i, rfl⟩), ?_, hPw⟩
-      ext v
-      rw [mem_Icc, ← hv v]
-      simp
-  have hset : {w : Fin n → ℕ | IsPattern w ∧ P w} =
-      ↑((range (n + 1)).biUnion (fun k => wordsOn P (Icc 1 k))) := by
-    ext w
-    simp only [Set.mem_ofPred_eq, coe_biUnion, coe_range, Set.mem_iUnion,
-      mem_coe, hmem, IsPattern]
-    constructor
-    · rintro ⟨⟨k, hk⟩, hPw⟩
-      by_cases hkn : k < n + 1
-      · exact ⟨k, hkn, hk, hPw⟩
-      · exfalso
-        have h0 : sv P k = 0 := sv_big P k (by omega)
-        rw [sv, card_eq_zero] at h0
-        have : w ∈ wordsOn P (Icc 1 k) := (hmem k w).2 ⟨hk, hPw⟩
-        rw [h0] at this
-        simp at this
-    · rintro ⟨k, _, hk, hPw⟩
-      exact ⟨⟨k, hk⟩, hPw⟩
-  rw [hset, Set.ncard_coe_finset, card_biUnion]
+lemma total (P : Word n → Prop) :
+    Set.ncard {w | IsPattern w ∧ P w} = ∑ k ∈ range (n+1), sv P k := by
+  rw [allPat,Set.ncard_coe_finset,card_biUnion]
   · rfl
-  · intro k _ k' _ hkk'
-    rw [Function.onFun, disjoint_left]
-    intro w hw hw'
-    have h1 := ((mem_wordsOn P _ w).1 hw).2.1
-    have h2 := ((mem_wordsOn P _ w).1 hw').2.1
-    have h3 : (Icc 1 k).card = (Icc 1 k').card := by rw [← h1, ← h2]
-    simp at h3
-    exact hkk' h3
+  intro i _ j _ ne
+  rw [Function.onFun,disjoint_left]
+  intro w u v
+  have e := congrArg card ((mem.mp u).1.symm.trans (mem.mp v).1)
+  simp at e; exact ne e
 
 lemma inv_upDown : Inv (IsUpDown (n := n)) := by
-  intro w w' h hw i j hij
-  exact ⟨fun he => (h i j).1 ((hw i j hij).1 he), fun ho => (h j i).1 ((hw i j hij).2 ho)⟩
+  intro x y h
+  simp only [IsUpDown,lt_iff_not_ge,h]
 
 lemma inv_weaklyUpDown : Inv (IsWeaklyUpDown (n := n)) := by
-  intro w w' h hw i j hij
-  refine ⟨fun he => ?_, fun ho => ?_⟩
-  · have h1 := (hw i j hij).1 he
-    by_contra hc
-    have := (h j i).2 (not_le.1 hc)
-    omega
-  · have h1 := (hw i j hij).2 ho
-    by_contra hc
-    have := (h i j).2 (not_le.1 hc)
-    omega
+  intro x y h
+  simp only [IsWeaklyUpDown,h]
 
 lemma shift_card (hn : 2 ≤ n) (m : ℕ) :
-    (wordsIn (IsWeaklyUpDown (n := n)) m).card = (wordsIn (IsUpDown (n := n)) (m + 1)).card := by
-  apply card_nbij' (fun (w : Fin n → ℕ) (i : Fin n) => w i + (i : ℕ) % 2)
-    (fun (z : Fin n → ℕ) (i : Fin n) => z i - (i : ℕ) % 2)
-  · intro w hw
-    obtain ⟨hr, hud⟩ := (mem_wordsIn _ m w).1 (Finset.mem_coe.1 hw)
-    refine Finset.mem_coe.2 <| (mem_wordsIn _ (m + 1) _).2 ⟨fun i => ?_, ?_⟩
-    · have := hr i
-      beta_reduce
+    #(W (IsWeaklyUpDown (n := n)) m) = #(W (IsUpDown (n := n)) (m+1)) := by
+  have r (z : Word n) (hz : z ∈ W IsUpDown (m+1)) (i : Fin n) :
+      1+i.val%2 ≤ z i ∧ z i ≤ m+i.val%2 := by
+    obtain ⟨b,c⟩ := mw.mp hz
+    have := b i
+    simp only [IsUpDown,Nat.even_iff,Nat.odd_iff] at c
+    by_cases e : i.val=0
+    · have := c i ⟨1,by omega⟩ (by simp [e])
+      have := b ⟨1,by omega⟩
       omega
-    · intro i j hij
-      have := hud i j hij
-      simp only [Nat.even_iff, Nat.odd_iff] at this ⊢
-      omega
-  · intro z hz
-    obtain ⟨hr, hud⟩ := (mem_wordsIn _ (m + 1) z).1 (Finset.mem_coe.1 hz)
-    have hodd : ∀ i : Fin n, (i : ℕ) % 2 = 1 → 2 ≤ z i := by
-      intro i hi
-      have h1 := hud ⟨(i : ℕ) - 1, by omega⟩ i (by simp only; omega)
-      have h2 := hr ⟨(i : ℕ) - 1, by omega⟩
-      simp only [Nat.even_iff, Nat.odd_iff] at h1
-      omega
-    have heven : ∀ i : Fin n, (i : ℕ) % 2 = 0 → z i ≤ m := by
-      intro i hi
-      by_cases hlast : (i : ℕ) + 1 < n
-      · have h1 := hud i ⟨(i : ℕ) + 1, hlast⟩ rfl
-        have h2 := hr ⟨(i : ℕ) + 1, hlast⟩
-        simp only [Nat.even_iff, Nat.odd_iff] at h1
-        omega
-      · have hi2 := i.2
-        have h1 := hud ⟨(i : ℕ) - 1, by omega⟩ i (by simp only; omega)
-        have h2 := hr ⟨(i : ℕ) - 1, by omega⟩
-        simp only [Nat.even_iff, Nat.odd_iff] at h1
-        omega
-    refine Finset.mem_coe.2 <| (mem_wordsIn _ m _).2 ⟨fun i => ?_, ?_⟩
-    · have := hr i
-      have := hodd i
-      have := heven i
-      beta_reduce
-      omega
-    · intro i j hij
-      have := hud i j hij
-      have := hodd i
-      have := hodd j
-      simp only [Nat.even_iff, Nat.odd_iff] at *
-      omega
-  · intro w _
-    funext i
-    simp
-  · intro z hz
-    obtain ⟨hr, _⟩ := (mem_wordsIn _ (m + 1) z).1 (Finset.mem_coe.1 hz)
-    funext i
-    have := hr i
-    simp only
+    have := c ⟨i.val-1,by omega⟩ i (by simp only; omega)
+    simp only at this
+    have := b ⟨i.val-1,by omega⟩
     omega
+  apply card_nbij' (fun (w : Word n) i => w i+i.val%2) (fun (w : Word n) i => w i-i.val%2)
+  · intro w hw
+    obtain ⟨b,h⟩ := mw.mp hw
+    refine mw.mpr ⟨fun i => by have := b i; beta_reduce; omega,?_⟩
+    intro i j e
+    have := h i j e
+    simp only [Nat.even_iff,Nat.odd_iff] at this ⊢
+    omega
+  · intro z hz
+    refine mw.mpr ⟨fun i => by have := r z hz i; beta_reduce; omega,?_⟩
+    intro i j e
+    have := (mw.mp hz).2 i j e
+    simp only [Nat.even_iff,Nat.odd_iff] at this ⊢
+    have := r z hz i
+    have := r z hz j
+    omega
+  · intro w _; funext; simp
+  intro z hz; funext i; exact Nat.sub_add_cancel (by have := r z hz i;omega)
 
 lemma weak_eq_two_strict (hn : 2 ≤ n) :
     Set.ncard {w : Fin n → ℕ | IsPattern w ∧ IsWeaklyUpDown w} =
@@ -304,12 +177,18 @@ lemma weak_eq_two_strict (hn : 2 ≤ n) :
   rw [total, total, sum_congr rfl (fun k _ => key k), sum_add_distrib]
   have h1 := sum_range_succ' (fun k => sv (IsUpDown (n := n)) k) (n + 1)
   have h2 := sum_range_succ (fun k => sv (IsUpDown (n := n)) k) (n + 1)
-  have h3 := sv_zero (by omega : 0 < n) (IsUpDown (n := n))
-  have h4 := sv_big (IsUpDown (n := n)) (n + 1) (by omega)
+  have z : sv (IsUpDown (n := n)) 0 = 0 := by
+    rw [sv,card_eq_zero,eq_empty_iff_forall_notMem]
+    intro w hw
+    have := (mem.mp hw).1.le (mem_image_of_mem w (mem_univ ⟨0,by omega⟩))
+    simp at this
+  have b : sv (IsUpDown (n := n)) (n+1) = 0 := by
+    rw [sv,card_eq_zero,eq_empty_iff_forall_notMem]
+    intro w hw
+    have := card_image_le (s := univ) (f := w)
+    rw [(mem.mp hw).1] at this; simp at this
   omega
 
-end OMA.P_oeis_a350354
+end Alt
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a350354.main := by
-  intro n hn
-  exact OMA.P_oeis_a350354.weak_eq_two_strict hn
+theorem OMA.solution : type_of% @OMA.S_oeis_a350354.main := fun _ h => Alt.weak_eq_two_strict h

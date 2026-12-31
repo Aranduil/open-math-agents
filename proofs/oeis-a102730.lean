@@ -7,7 +7,7 @@ private theorem dyadic (p x : ℕ) (hp : 0 < p) (hpx : p ≤ x) :
     ∃ e : ℕ, x ≤ p*2^e ∧ p*2^e ≤ 2*x := by
   have hex : ∃ e : ℕ, x ≤ p*2^e := by
     refine ⟨x, (Nat.lt_pow_self (a := 2) (n := x) (by decide)).le.trans ?_⟩
-    exact Nat.le_mul_of_pos_left _ hp
+    aesop
   let e := Nat.find hex
   refine ⟨e,Nat.find_spec hex,?_⟩
   cases he : e with
@@ -43,10 +43,7 @@ private theorem factorial_block (p K : ℕ) (hp : 0 < p) :
     | succ i ih =>
       calc
         A*L^(i+1)*(H+(i+1)) = (A*L^i)*((H+i+1)*L) := by ring
-        _ ≤ (A*L^i)*((H+i)*(N+i+1)) := by
-          apply Nat.mul_le_mul_left
-          dsimp only [N,L]
-          nlinarith only [Nat.zero_le (i*D), Nat.zero_le ((H+i)*(i+1))]
+        _ ≤ (A*L^i)*((H+i)*(N+i+1)) := by grind
         _ = (A*L^i*(H+i))*(N+i+1) := by ring
         _ ≤ ((N+i).factorial*H)*(N+i+1) := Nat.mul_le_mul_right _ ih
         _ = (N+(i+1)).factorial*H := by rw [← Nat.add_assoc, Nat.factorial_succ]; ring
@@ -54,7 +51,7 @@ private theorem factorial_block (p K : ℕ) (hp : 0 < p) :
     have hh := lower H
     have eq : A*L^H*(H+H) = (2*A*L^H)*H := by ring
     rw [eq] at hh
-    exact Nat.le_of_mul_le_mul_right hh hHpos
+    simp_all
   have hend : p*2^e*L^H ≤ (N+H).factorial :=
     (Nat.mul_le_mul_right _ hhi).trans hdouble
   have hex : ∃ i : ℕ, p*2^e*L^i ≤ (N+i).factorial := ⟨H,hend⟩
@@ -84,15 +81,15 @@ private theorem factorial_block (p K : ℕ) (hp : 0 < p) :
         _ ≤ (2^e*L^j)*((p+1)*L) := Nat.mul_le_mul_left _ ratio
         _ = (p+1)*2^e*L^(j+1) := by ring
   let E := 2*p+(H+K)
-  have hL : 2^E = L := by simp only [E,L,H,D,pow_add]
-  have hpow : 2^(e+E*i) = 2^e*L^i := by rw [pow_add,pow_mul,hL]
+  have hL : 2^E = L := by grind
+  have hpow : 2^(e+E*i) = 2^e*L^i := by ring
   refine ⟨N+i, by dsimp only [N]; omega, e+E*i, ?_⟩
   apply Nat.le_antisymm
   · apply Nat.le_of_lt_succ
     apply (Nat.div_lt_iff_lt_mul (by positivity)).mpr
-    simpa [hpow,Nat.mul_assoc] using upper
+    nlinarith
   · apply (Nat.le_div_iff_mul_le (by positivity)).mpr
-    simpa [hpow,Nat.mul_assoc] using hit
+    nlinarith
 
 -- Gather the first factorial words in a single binary word.
 private theorem pattern (k : ℕ) : ∃ p > 0, ∀ m ≤ k,
@@ -113,8 +110,7 @@ private theorem pattern (k : ℕ) : ∃ p > 0, ∀ m ≤ k,
     refine ⟨q, by dsimp only [q]; omega, ?_⟩
     intro m hm
     by_cases hmk : m ≤ k
-    · apply (hall m hmk).trans
-      exact ⟨[], Nat.digits 2 f, by simpa using hw⟩
+    · grind
     · have hm' : m = k+1 := by omega
       subst m
       exact ⟨Nat.digits 2 p, [], by simpa only [List.append_nil] using hw⟩

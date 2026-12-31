@@ -1,6 +1,10 @@
 import OMAStatements.S_mo_302929
 
 -- Credit: @evstki
+-- Statement credit: @saphitv
+-- Source: https://mathoverflow.net/questions/302929
+-- Source: https://www.math.lviv.ua/szkocka/images/1/image88.jpg
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/f92b19a7ac77136f1604dbafca5be7ac37629161/proofs/mo-302929.lean
 
 namespace MO302929
 
@@ -63,26 +67,21 @@ lemma counts : JoinCount L = 4 ∧ MeetCount L = 4 := by
   simp only [JoinCount, MeetCount, Nat.card_eq_fintype_card]
   decide
 
-/-- Among three distinct atoms, two lie on the same axis and join to the top. -/
-lemma conflicting_pair : ∀ a ∈ atoms, ∀ b ∈ atoms, ∀ c ∈ atoms,
-    a ≠ b → a ≠ c → b ≠ c → a ⊔ b = L.top ∨ a ⊔ c = L.top ∨ b ⊔ c = L.top := by
-  decide
-
+/-- Only sixteen subsets of the atoms need to be considered. Every set of
+at least three contains a same-axis pair, whose join forces the whole set. -/
 lemma vc : VCAtMost L 2 := by
   intro s hs
+  have hs' : s ∈ atoms.powerset :=
+    Finset.mem_powerset.mpr fun j hj => (supIrred_iff j).mp (hs.1 j hj)
+  have conflict : ∀ t ∈ atoms.powerset, 2 < t.card →
+      ∃ p ∈ t, ∃ q ∈ t, p ⊔ q = L.top := by decide +kernel
   by_contra! h
-  obtain ⟨a, b, c, ha, hb, hc, hab, hac, hbc⟩ := Finset.two_lt_card_iff.mp h
-  have atom (j) (hj : j ∈ s) := (supIrred_iff j).mp (hs.1 j hj)
-  have separate {p q r : L} (hp : p ∈ s) (hq : q ∈ s) (hr : r ∈ s)
-      (hrp : r ≠ p) (hrq : r ≠ q) (hpq : p ⊔ q = L.top) : False := by
-    obtain ⟨x, hx⟩ := hs.2 {p, q} (Finset.insert_subset hp (Finset.singleton_subset_iff.mpr hq))
-    have htop : L.top ≤ x := hpq ▸ sup_le ((hx p hp).2 (by simp)) ((hx q hq).2 (by simp))
-    have hrx : r ≤ x := le_trans (show r ≤ L.top by cases r <;> rfl) htop
-    simpa [hrp, hrq] using (hx r hr).1 hrx
-  rcases conflicting_pair a (atom a ha) b (atom b hb) c (atom c hc) hab hac hbc with h | h | h
-  · exact separate ha hb hc hac.symm hbc.symm h
-  · exact separate ha hc hb hab.symm hbc h
-  · exact separate hb hc ha hab hac h
+  obtain ⟨p,hp,q,hq,hpq⟩ := conflict s hs' h
+  obtain ⟨x,hx⟩ := hs.2 {p,q} (Finset.insert_subset hp (Finset.singleton_subset_iff.mpr hq))
+  have htop : L.top ≤ x := hpq ▸ sup_le ((hx p hp).2 (by simp)) ((hx q hq).2 (by simp))
+  have sub : s ⊆ {p,q} := fun j hj =>
+    (hx j hj).1 (le_trans (show j ≤ L.top by cases j <;> rfl) htop)
+  exact h.not_ge ((Finset.card_le_card sub).trans Finset.card_le_two)
 
 end MO302929
 
@@ -91,8 +90,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_302929.main) := by
   obtain ⟨hj, hm⟩ := MO302929.counts
   have bound := (h 2 2 (by decide) (by decide)).2 MO302929.L
     ⟨MO302929.vc, hj.le, hm.le⟩
-  have sizeL : Nat.card MO302929.L = 10 := by rw [Nat.card_eq_fintype_card]; decide
-  have sizeGrid : Nat.card (OMA.S_mo_302929.Grid 2 2) = 9 := by
-    rw [Nat.card_eq_fintype_card]
+  have larger : Nat.card (OMA.S_mo_302929.Grid 2 2) < Nat.card MO302929.L := by
+    simp only [Nat.card_eq_fintype_card]
     decide
-  omega
+  exact larger.not_ge bound

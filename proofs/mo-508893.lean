@@ -18,10 +18,7 @@ lemma outer {n q i : ℕ} (hq : q ≤ n) :
   unfold T tent
   push_cast [Nat.cast_sub hnq]
   rcases le_total (i : ℝ) q with hi | hi
-  · have hil : (i : ℝ) ≤ 2*n-q := by linarith
-    rw [min_eq_left hi,max_eq_right hi,min_eq_left hil,max_eq_right hil,
-      min_eq_left (by linarith : (i : ℝ) ≤ 2*n-i),min_eq_left hi]
-    ring
+  · grind
   · rcases le_total (i : ℝ) (2*n-q) with hj | hj
     · have hx : (q : ℝ) ≤ min (i : ℝ) (2*n-i) := le_min hi (by linarith)
       rw [min_eq_right hi,max_eq_left hi,min_eq_left hj,max_eq_right hj,min_eq_right hx]
@@ -37,8 +34,8 @@ lemma lipschitz (up : Finset ℕ) (i j : ℕ) :
     by_cases h : k ∈ up
     · rw [inter_insert_of_mem h,card_insert_of_notMem (by simp)]
       push_cast
-      rw [abs_le]; constructor <;> linarith
-    · rw [inter_insert_of_notMem h,abs_le]; constructor <;> linarith
+      grind
+    · grind
   have ordered (a b : ℕ) (hab : a ≤ b) :
       |height up b - height up a| ≤ (b : ℝ) - a := by
     induction b,hab using Nat.le_induction with
@@ -48,10 +45,8 @@ lemma lipschitz (up : Finset ℕ) (i j : ℕ) :
       push_cast
       linarith [step b]
   rcases le_total i j with h | h
-  · rw [abs_sub_comm (height up i) (height up j),abs_of_nonpos (show (i : ℝ)-j ≤ 0 from sub_nonpos.mpr (by exact_mod_cast h)), neg_sub]
-    simpa [neg_sub] using ordered i j h
-  · rw [abs_of_nonneg (show 0 ≤ (i : ℝ)-j from sub_nonneg.mpr (by exact_mod_cast h))]
-    exact ordered j i h
+  · grind
+  · grind
 
 def mass (a : ℕ) (c : ℝ) (j : ℕ) : ℝ := if j = a then c else 0
 
@@ -96,7 +91,7 @@ lemma oriented {n q : ℕ} (hn : 0 < n) (hq : q ≤ n) (h : ℕ → ℝ)
   · exact center_only hn (by simp [hz])
   have hstrict : h n < 0 := lt_of_le_of_ne hneg hz
   have hnq : q ≤ 2*n := by omega
-  have hcast : ((2*n-q : ℕ) : ℝ) = 2*(n : ℝ)-q := by push_cast [Nat.cast_sub hnq]; rfl
+  have hcast : ((2*n-q : ℕ) : ℝ) = 2*(n : ℝ)-q := by simp_all
   have htent (i : ℕ) (hi : i ≤ 2*n) :
       -tent n i ≤ h i ∧ h i ≤ tent n i ∧ h i ≤ 2*(q : ℝ)-tent n i := by
     have hi' : (i : ℝ) ≤ 2*n := by exact_mod_cast hi
@@ -109,10 +104,10 @@ lemma oriented {n q : ℕ} (hn : 0 < n) (hq : q ≤ n) (h : ℕ → ℝ)
     rcases le_total (i : ℝ) n with H | H
     · rw [tent,min_eq_left (by linarith)]
       rw [abs_of_nonpos (sub_nonpos.mpr H)] at h3
-      exact ⟨by linarith,by linarith,by linarith⟩
+      grind
     · rw [tent,min_eq_right (by linarith)]
       rw [abs_of_nonneg (sub_nonneg.mpr H)] at h3
-      exact ⟨by linarith,by linarith,by linarith⟩
+      grind
   obtain ⟨k,hk,hpos⟩ := hp
   have hk' := (mem_Ico.mp hk).2.le
   obtain ⟨_,hkt,hkt'⟩ := htent k hk'
@@ -139,14 +134,14 @@ lemma oriented {n q : ℕ} (hn : 0 < n) (hq : q ≤ n) (h : ℕ → ℝ)
       have hh := (abs_le.mp (hlip k q)).2
       rw [abs_sub_comm] at hh
       rcases le_total (q : ℝ) k with H | H
-      · rw [abs_of_nonpos (by linarith)] at hh; linarith
-      · rw [abs_of_nonneg (by linarith)] at hh; linarith
+      · grind
+      · grind
     · rw [show tent n k = 2*(n : ℝ)-k from min_eq_right (by linarith)] at hkt hkt'
       have hh := (abs_le.mp (hlip k (2*n-q))).2
       rw [hcast] at hh
       rcases le_total (k : ℝ) (2*(n : ℝ)-q) with H | H
-      · rw [abs_of_nonpos (by linarith)] at hh; linarith
-      · rw [abs_of_nonneg (by linarith)] at hh; linarith
+      · grind
+      · grind
   let A := -h n
   let B := (n : ℝ)+h q+h (2*n-q)
   have hA : 0 < A := neg_pos.mpr hstrict
@@ -158,10 +153,7 @@ lemma oriented {n q : ℕ} (hn : 0 < n) (hq : q ≤ n) (h : ℕ → ℝ)
   have hc : 0 < c := div_pos (by linarith) hden
   have hbl : b < 1 := (div_lt_one hden).mpr (by linarith)
   have hsum : b+c = 2 := by dsimp [b,c]; field_simp
-  have hcancel : b*(h q+h (2*n-q)) + c*h n = -b*n := by
-    have hbB : b*B = c*A := by dsimp [b,c]; ring
-    dsimp [A,B] at hbB
-    linarith only [hbB]
+  have hcancel : b*(h q+h (2*n-q)) + c*h n = -b*n := by grind
   let u := fun j => mass q b j + mass (2*n-q) b j + mass n c j
   have hn_u (a : ℕ) (d : ℝ) (hd : 0 ≤ d) (j : ℕ) : 0 ≤ mass a d j := by
     unfold mass; split <;> positivity
@@ -171,10 +163,7 @@ lemma oriented {n q : ℕ} (hn : 0 < n) (hq : q ≤ n) (h : ℕ → ℝ)
     linarith
   · intro i hi
     have hti := htent i (mem_Ico.mp hi).2.le
-    have hshape : h i ≤ 2*min (tent n i) (q : ℝ) - tent n i := by
-      rcases le_total (tent n i) (q : ℝ) with hh | hh
-      · rw [min_eq_left hh]; linarith
-      · rw [min_eq_right hh]; exact hti.2.2
+    have hshape : h i ≤ 2*min (tent n i) (q : ℝ) - tent n i := by grind
     simp only [u,mul_add,sum_add_distrib,mass_weight hqmem,mass_weight hrmem,mass_weight hm]
     have hT := outer (i := i) hq
     have hmT : T n i n = n*tent n i := by simpa [T,min_comm,max_comm] using center n i

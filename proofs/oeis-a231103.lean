@@ -67,7 +67,7 @@ private theorem upP_rowAt {n : ℕ} (y : Fin n → Row) (k : ℕ) (Q : Fin 4 →
     · intro hh; exact ⟨⟨k, h⟩, rfl, hh⟩
     · rintro ⟨i', rfl, hh⟩; exact hh
   · simp only [upP, false_iff, not_exists, not_and]
-    intro i' hi; have := i'.isLt; omega
+    omega
 
 private theorem dnP_rowAt {n : ℕ} (y : Fin n → Row) (k : ℕ) (Q : Fin 4 → Prop) (j : Fin 3) :
     dnP Q (rowAt y k) j ↔ ∃ i' : Fin n, i'.val = k ∧
@@ -79,7 +79,7 @@ private theorem dnP_rowAt {n : ℕ} (y : Fin n → Row) (k : ℕ) (Q : Fin 4 →
     · intro hh; exact ⟨⟨k, h⟩, rfl, hh⟩
     · rintro ⟨i', rfl, hh⟩; exact hh
   · simp only [dnP, false_iff, not_exists, not_and]
-    intro i' hi; have := i'.isLt; omega
+    omega
 
 private theorem nb_iff {n : ℕ} (A : Fin n → Row) (i : Fin n) (j : Fin 3) (Q : Fin 4 → Prop) :
     (∃ (i' : Fin n) (j' : Fin 3), nextTo i.val j.val i'.val j'.val ∧ Q (A i' j')) ↔
@@ -87,25 +87,17 @@ private theorem nb_iff {n : ℕ} (A : Fin n → Row) (i : Fin n) (j : Fin 3) (Q 
   have hup : upP Q (if i.val = 0 then none else rowAt A (i.val - 1)) j ↔
       ∃ i' : Fin n, i'.val + 1 = i.val ∧ ∃ j' : Fin 3, j'.val = j.val + 1 ∧ Q (A i' j') := by
     split_ifs with h
-    · simp only [upP, false_iff, not_exists, not_and]
-      intro i' hi; omega
+    · aesop
     · rw [upP_rowAt]
       constructor
-      · rintro ⟨i', h1, h2⟩; exact ⟨i', by omega, h2⟩
-      · rintro ⟨i', h1, h2⟩; exact ⟨i', by omega, h2⟩
+      · grind
+      · grind
   unfold nb
   rw [hup, dnP_rowAt]
   unfold hz nextTo
   constructor
-  · rintro ⟨i', j', (⟨h1, h2⟩ | ⟨h1, h2⟩ | ⟨h1, h2⟩), hP⟩
-    · left; have : i' = i := Fin.ext h1
-      subst this; exact ⟨j', h2, hP⟩
-    · right; left; exact ⟨i', h1, j', h2, hP⟩
-    · right; right; exact ⟨i', h1, j', h2, hP⟩
-  · rintro (⟨j', h2, hP⟩ | ⟨i', h1, j', h2, hP⟩ | ⟨i', h1, j', h2, hP⟩)
-    · exact ⟨i, j', Or.inl ⟨rfl, h2⟩, hP⟩
-    · exact ⟨i', j', Or.inr (Or.inl ⟨h1, h2⟩), hP⟩
-    · exact ⟨i', j', Or.inr (Or.inr ⟨h1, h2⟩), hP⟩
+  · grind
+  · grind
 
 private theorem valid_iff (n : ℕ) (A : Fin n → Row) :
     valid n A ↔ Good n none A ∧ ∀ i : Fin n, i.val = 0 → A i 0 = 0 := by
@@ -133,8 +125,7 @@ private theorem rowAt_cons_succ {n : ℕ} (r : Row) (y : Fin n → Row) (k : ℕ
     rowAt (Fin.cons r y : Fin (n + 1) → Row) (k + 1) = rowAt y k := by
   unfold rowAt
   by_cases h : k < n
-  · rw [dif_pos (by omega), dif_pos h]
-    exact congrArg some (Fin.cons_succ (α := fun _ => Row) r y ⟨k, h⟩)
+  · aesop
   · rw [dif_neg (by omega), dif_neg h]
 
 private theorem Good_cons {n : ℕ} (p : Option Row) (r : Row) (y : Fin n → Row) :
@@ -174,13 +165,13 @@ private theorem a_succ_eq (n : ℕ) : a (n + 1) = ∑ r, if r 0 = 0 then G n non
   rw [a, Finset.filter_congr (fun A _ => valid_iff (n + 1) A), card_cons]
   refine Finset.sum_congr rfl fun r _ => ?_
   simp only [Good_cons, corner_cons]
-  by_cases h : r 0 = 0 <;> simp [h, G]
+  aesop
 
 private theorem G_zero (p : Option Row) (r : Row) : G 0 p r = if good p r none then 1 else 0 := by
   have he : ∀ y : Fin 0 → Row, rowAt y 0 = none := fun y => by simp [rowAt]
   have hg : ∀ y : Fin 0 → Row, Good 0 (some r) y := fun y i => i.elim0
   simp only [G, he, hg, and_true]
-  by_cases h : good p r none <;> simp [h]
+  aesop
 
 private theorem G_succ (n : ℕ) (p : Option Row) (r : Row) :
     G (n + 1) p r = ∑ c, if good p r (some c) then G n (some r) c else 0 := by
@@ -301,8 +292,7 @@ private theorem G_zero' (p : Option Row) (r : Row) : G 0 p r = wf 0 (cls p r) :=
   rw [G_zero]
   simp only [good_none, forall3]
   unfold cls clsM
-  by_cases hok : okp p r <;> by_cases h0 : sat p r 0 <;> by_cases h1 : sat p r 1 <;>
-    by_cases h2 : sat p r 2 <;> simp [hok, h0, h1, h2, wf] <;> (split_ifs <;> rfl)
+  aesop
 
 private theorem G_eq (m : ℕ) : ∀ p r, G m p r = wf m (cls p r) := by
   induction m with
@@ -332,7 +322,7 @@ private theorem a_succ (n : ℕ) : a (n + 1) = ∑ j, K j * wf n j := by
   rw [show K j = ![1, 1, 0, 1, 13, 0] j from rfl, ← hKM j]
   apply Finset.card_equiv finFunctionFinEquiv
   intro c
-  simp only [Finset.mem_filter, Finset.mem_univ, true_and, e, Equiv.symm_apply_apply]
+  simp
 
 private theorem a1 : a 1 = 0 := (a_succ 0).trans (by simp [K, wf, Fin.sum_univ_succ])
 private theorem a2 : a 2 = 2 := (a_succ 1).trans (by simp [K, wf, T, Fin.sum_univ_succ])
@@ -393,4 +383,3 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a231103.main := by
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     rw [(closed m).1, b, ho.neg_one_pow]
     ring
-

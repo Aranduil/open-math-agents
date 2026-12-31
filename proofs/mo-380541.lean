@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_380541
 
+-- Source: https://mathoverflow.net/questions/380541 (abx's frame construction)
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/f92b19a7ac77136f1604dbafca5be7ac37629161/proofs/mo-380541.lean
+
 open OMA.S_mo_380541
 open Set
 open scoped BigOperators LinearAlgebra.Projectivization
@@ -13,6 +16,15 @@ private theorem indep_coord {r : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
   have hh := congrFun ha (f i)
   simpa [Finset.sum_apply, Pi.smul_apply, smul_eq_mul, h, mul_ite] using hh
 
+/-- Differences from a common anchor have independent nonanchor coordinates. -/
+private theorem indep_diff {r : ℕ} {ι : Type*} [Fintype ι]
+    (f : ι → Monomial r) (hf : Function.Injective f) (p : Monomial r) (hp : ∀ i, f i ≠ p) :
+    LinearIndependent ℂ (fun i => mono (f i) - mono p) := by
+  classical
+  apply indep_coord _ f
+  intro i j
+  simp [mono, Pi.single_apply, hf.eq_iff, hp j, (hp j).symm, eq_comm]
+
 @[simp] private theorem eval_mono {r : ℕ} (p : Monomial r) (x : Vec r) :
     evalQuad (mono p) x = x p.val.1 * x p.val.2 := by
   classical
@@ -23,6 +35,13 @@ private theorem indep_coord {r : ℕ} {ι : Type*} [Fintype ι] [DecidableEq ι]
   simp [evalQuad, sub_mul, Finset.sum_sub_distrib]
 
 private noncomputable def axis {r : ℕ} (i : Fin r) : Vec r := Pi.single i 1
+
+private theorem axis_mul {r : ℕ} (i a b : Fin r) (h : ¬ (a = i ∧ b = i)) :
+    axis i a * axis i b = 0 := by
+  by_cases ha : a = i
+  · have hb : b ≠ i := fun hb => h ⟨ha,hb⟩
+    simp [axis, Pi.single_apply, hb, ne_comm]
+  · simp [axis, Pi.single_apply, ha, ne_comm]
 
 private theorem axis_ne_zero {r : ℕ} (i : Fin r) : axis i ≠ 0 := by
   intro hi
@@ -87,39 +106,18 @@ private theorem axes_result (r k : ℕ) (hk : k ≤ r) :
       refine ⟨axis j, axis_ne_zero j, rfl, fun t => ?_⟩
       rw [axisQuad, eval_mono]
       have hbad : ¬ (t.val.val.1 = j ∧ t.val.val.2 = j) := by grind
-      by_cases h₁ : t.val.val.1 = j <;> by_cases h₂ : t.val.val.2 = j
-      · exact False.elim (hbad ⟨h₁,h₂⟩)
-      · simp [axis, Pi.single_apply, h₂, ne_comm]
-      · simp [axis, Pi.single_apply, h₁, ne_comm]
-      · simp [axis, Pi.single_apply, h₁, ne_comm]
+      exact axis_mul j _ _ hbad
   have hfi : Function.Injective f := (axis_inj r).comp (Fin.castLE_injective hk)
   refine ⟨?_, he ▸ finite_range f, ?_⟩
   · apply indep_coord _ Subtype.val
     intro i j
-    by_cases h : i=j
-    · subst j
-      simp [axisQuad, mono]
-    · have h' : i.val ≠ j.val := fun H => h (Subtype.ext H)
-      simp [axisQuad, mono, Pi.single_apply, h, h', ne_comm]
+    simp [axisQuad, mono, Pi.single_apply, Subtype.val_inj, eq_comm]
   · rw [he, ncard_range_of_injective hfi]
     simp
 
 private theorem spare (n : ℕ) (i j : Fin (n+3)) :
-    ∃ k : Fin (n+3), k ≠ i ∧ k ≠ j := by
-  by_contra hn
-  have h (k : Fin (n+3)) : k = i ∨ k = j := by
-    by_cases hki : k = i
-    · exact Or.inl hki
-    · aesop
-  rcases h 0 with h0 | h0 <;> rcases h 1 with h1 | h1 <;> rcases h 2 with h2 | h2
-  all_goals
-    have hv0 := congrArg Fin.val h0
-    have hv1 := congrArg Fin.val h1
-    have hv2 := congrArg Fin.val h2
-    change 0 = _ at hv0
-    change 1 = _ at hv1
-    change 2 = _ at hv2
-    omega
+    ∃ k : Fin (n+3), k ≠ i ∧ k ≠ j :=
+  Fin.exists_ne_and_ne_of_two_lt i j (by omega)
 
 private theorem frame_products (n : ℕ) (x : Vec (n+3))
     (h : ∀ p : FrameIndex n, evalQuad (frameQuad p) x = 0) :
@@ -127,9 +125,10 @@ private theorem frame_products (n : ℕ) (x : Vec (n+3))
   have hsorted (i j : Fin (n+3)) (hij : i < j) : x i * x j = x 0 * x 1 := by
     let p : Monomial (n+3) := ⟨(i,j),hij.le⟩
     by_cases hp : p = anchor n
-    · have h₀ : i = 0 := congrArg (fun q : Monomial (n+3) => q.val.1) hp
-      have h₁ : j = 1 := congrArg (fun q : Monomial (n+3) => q.val.2) hp
-      rw [h₀, h₁]
+    · have he := congrArg Subtype.val hp
+      change (i,j) = (0,1) at he
+      rw [Prod.mk.injEq] at he
+      rw [he.1, he.2]
     · exact sub_eq_zero.mp (by simpa [frameQuad, p, anchor] using h ⟨p,hij,hp⟩)
   intro i j hij
   rcases lt_or_gt_of_ne hij with hh | hh
@@ -188,24 +187,15 @@ private theorem frame_result (n : ℕ) :
       | none => exact ⟨1,ones_ne_zero n,rfl,by simp [frameQuad, anchor]⟩
       | some i =>
         refine ⟨axis i,axis_ne_zero i,rfl, fun q => ?_⟩
-        have hz (a b : Fin (n+3)) (hab : a ≠ b) : axis i a * axis i b = 0 := by
-          by_cases h : a=i
-          · have h' : b≠i := fun H => hab (h.trans H.symm)
-            simp [axis, Pi.single_apply, h', ne_comm]
-          · simp [axis, Pi.single_apply, h, ne_comm]
+        have hz (a b : Fin (n+3)) (hab : a ≠ b) : axis i a * axis i b = 0 :=
+          axis_mul i a b fun h => hab (h.1.trans h.2.symm)
         simp only [frameQuad, eval_sub, eval_mono]
         rw [hz _ _ q.property.1.ne]
         change 0 - (axis i 0 * axis i 1) = 0
         rw [hz 0 1 (by intro h; have hv := congrArg Fin.val h; change 0 = 1 at hv; omega), sub_zero]
   refine ⟨?_, he ▸ finite_range (framePoint n), ?_⟩
-  · apply indep_coord _ Subtype.val
-    intro i j
-    have ha : anchor n ≠ j.val := Ne.symm j.property.2
-    by_cases h : i=j
-    · subst j
-      simp [frameQuad, mono, Pi.single_apply, ha, ne_comm]
-    · have h' : i.val ≠ j.val := fun H => h (Subtype.ext H)
-      simp [frameQuad, mono, Pi.single_apply, ha, h, h', ne_comm]
+  · exact indep_diff (ι := FrameIndex n) Subtype.val Subtype.val_injective (anchor n)
+      fun i => i.property.2
   · rw [he, ncard_range_of_injective (framePoint_inj n)]
     simp [Nat.card_eq_fintype_card, add_comm]
     omega
@@ -263,18 +253,11 @@ private theorem sign_result :
       refine ⟨signVec s,signVec_ne s,rfl, fun i => ?_⟩
       cases hs : s i <;> norm_num [signQuad, squarePos, signVec, hs]
   refine ⟨?_, he ▸ finite_range signPoint, ?_⟩
-  · apply indep_coord _ (fun i => squarePos i.succ)
-    intro i j
-    have h₀ : squarePos (0 : Fin 3) ≠ squarePos j.succ := by
-      intro H
-      exact Fin.succ_ne_zero j ((congrArg (fun p : Monomial 3 => p.val.1) H).symm)
-    by_cases h : i = j
-    · subst j
-      simp [signQuad, mono, Pi.single_apply, h₀, ne_comm]
-    · have h' : squarePos i.succ ≠ squarePos j.succ := by
-        intro H
-        exact h (Fin.succ_injective _ (congrArg (fun p : Monomial 3 => p.val.1) H))
-      simp [signQuad, mono, Pi.single_apply, h, h₀, h', ne_comm]
+  · refine indep_diff (fun i : Fin 2 => squarePos i.succ) ?_ (squarePos 0) ?_
+    · intro i j e
+      exact Fin.succ_injective _ (congrArg (fun p : Monomial 3 => p.val.1) e)
+    · intro j e
+      exact Fin.succ_ne_zero j (congrArg (fun p : Monomial 3 => p.val.1) e)
   · rw [he, ncard_range_of_injective signPoint_inj]
     simp
 

@@ -4,7 +4,6 @@ import Mathlib
 /-!
 # A two-percent prime interval by weighted factorials
 
-Credit: @lastguru-net. This proves the tail of @MBimrose's reduction.
 The interval also follows from estimates of Dusart. We give an elementary proof.
 
 For y = x/m count multiples of d in (y, 51y/50] with signed weights b_d.
@@ -46,44 +45,41 @@ structure Certificate (A : List Coeff) (T : List Cut) : Prop where
   mass : (T.map fun z => (z.h : ℝ) / z.t).sum ≤ 130
   envelope : ∀ k r : ℕ, 1 ≤ k → (r = 51*k/50 ∨ r = 51*k/50 + 1) → F A k r ≤ (E T k : ℤ)
 
-end Gap
-
-namespace Gap
 open Real
 
 private theorem log_root_lemma {y a b : ℝ} (ha : 0 < a) (hb : 1 ≤ b)
     (hl : Real.log a ≤ b) (hy : a ^ 2 ≤ y) :
     Real.log y ≤ 2 * b / a * √y := by
   have hy0 : 0 < y := (sq_pos_of_pos ha).trans_le hy
-  have hs : a ≤ √y := (Real.le_sqrt ha.le hy0.le).mpr hy
-  have h := Real.log_le_sub_one_of_pos (div_pos (Real.sqrt_pos.mpr hy0) ha)
-  rw [Real.log_div (Real.sqrt_pos.mpr hy0).ne' ha.ne', Real.log_sqrt hy0.le] at h
-  have hr : 1 ≤ √y / a := (one_le_div ha).mpr hs
+  have hs : a ≤ √y := (le_sqrt ha.le hy0.le).2 hy
+  have h := log_le_sub_one_of_pos (div_pos (sqrt_pos.2 hy0) ha)
+  rw [log_div (sqrt_pos.2 hy0).ne' ha.ne', log_sqrt hy0.le] at h
+  have hr : 1 ≤ √y / a := (one_le_div ha).2 hs
   rw [show 2*b/a*√y = 2*b*(√y/a) by ring]
-  nlinarith only [h,hl,mul_nonneg (sub_nonneg.mpr hb) (sub_nonneg.mpr hr)]
+  nlinarith only [h,hl,mul_nonneg (sub_nonneg.2 hb) (sub_nonneg.2 hr)]
 
 theorem psi_bound {x : ℝ} (hx : 30000000 ≤ x) : Chebyshev.psi x ≤ 1.42 * x := by
   have h0 : 0 ≤ x := by linarith
   have hl : Real.log ((2:ℝ)^12) ≤ 9 := by
     rw [Real.log_pow]
     norm_num
-    linarith only [Real.log_two_lt_d9]
+    linarith only [log_two_lt_d9]
   have h := log_root_lemma (by positivity) (by norm_num) hl
     (show ((2:ℝ)^12)^2 ≤ x by linarith)
   have hl4 : Real.log 4 ≤ 1.4 := by
     rw [show (4:ℝ) = 2^2 by norm_num,Real.log_pow]
     norm_num
-    linarith only [Real.log_two_lt_d9]
+    linarith only [log_two_lt_d9]
   refine (Chebyshev.psi_le (show 1 ≤ x by linarith)).trans ?_
   linarith only [mul_le_mul_of_nonneg_right hl4 h0, h0,
-    mul_le_mul_of_nonneg_left h (Real.sqrt_nonneg x),Real.sq_sqrt h0]
+    mul_le_mul_of_nonneg_left h (sqrt_nonneg x),sq_sqrt h0]
 
 private theorem log_51 {x : ℝ} (hx : 10^13 ≤ x) :
     Real.log (51*x/50) ≤ (28 / (2:ℝ)^20) * √(51*x/50) := by
   have hl : Real.log ((2:ℝ)^20) ≤ 14 := by
     rw [Real.log_pow]
     norm_num
-    linarith only [Real.log_two_lt_d9]
+    linarith only [log_two_lt_d9]
   simpa only [show (2:ℝ) * 14 = 28 by norm_num] using
     log_root_lemma (by positivity) (by norm_num) hl
       (show ((2:ℝ)^20)^2 ≤ 51*x/50 by linarith)
@@ -92,16 +88,16 @@ theorem psi_tail {x : ℝ} (hx : 10^13 ≤ x) :
     Chebyshev.psi (51 * x / 50) - Chebyshev.theta (51 * x / 50) ≤ x / 10000 := by
   have h0 : 0 ≤ 51*x/50 := by linarith
   refine (Chebyshev.psi_sub_theta_le (show 1 ≤ 51*x/50 by linarith)).trans ?_
-  linarith only [h0,mul_le_mul_of_nonneg_left (log_51 hx) (Real.sqrt_nonneg (51*x/50)),
-    Real.sq_sqrt h0]
+  linarith only [h0,mul_le_mul_of_nonneg_left (log_51 hx) (sqrt_nonneg (51*x/50)),
+    sq_sqrt h0]
 
 theorem logScale {x : ℝ} (hx : 10^13 ≤ x) :
     1 + Real.log (51 * x / 50) ≤ x / 10000000000 := by
   have h0 : 0 ≤ 51*x/50 := by linarith
   have hs : 1000000 ≤ √(51*x/50) :=
-    (Real.le_sqrt (by norm_num) h0).mpr (by linarith)
-  have hr := mul_le_mul_of_nonneg_right hs (Real.sqrt_nonneg (51*x/50))
-  linarith only [hx,log_51 hx,hr,Real.sq_sqrt h0]
+    (le_sqrt (by norm_num) h0).2 (by linarith)
+  have hr := mul_le_mul_of_nonneg_right hs (sqrt_nonneg (51*x/50))
+  linarith only [hx,log_51 hx,hr,sq_sqrt h0]
 
 end Gap
 
@@ -123,7 +119,7 @@ lemma stir_nat {n : ℕ} (hn : 1 ≤ n) :
   induction n, hn using Nat.le_induction with
   | base => simp
   | succ n hn ih =>
-    have hp : (0 : ℝ) < n := by exact_mod_cast hn
+    have hp : (0 : ℝ) < n := mod_cast hn
     have hq : (0 : ℝ) < n + 1 := by positivity
     have hf : (0 : ℝ) < Nat.factorial n := by exact_mod_cast Nat.factorial_pos n
     rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, Real.log_mul hq.ne' hf.ne']
@@ -136,23 +132,20 @@ theorem stir {x : ℝ} (hx : 1 ≤ x) :
     |Real.log (Nat.factorial ⌊x⌋₊) - (x * Real.log x - x)| ≤ 3 * (1 + Real.log x) := by
   have hp : 0 < x := by linarith
   have hn : 1 ≤ ⌊x⌋₊ := Nat.le_floor (by simpa using hx)
-  have hn' : (1 : ℝ) ≤ ⌊x⌋₊ := by exact_mod_cast hn
+  have hn' : (1 : ℝ) ≤ ⌊x⌋₊ := mod_cast hn
   have hq : (0 : ℝ) < ⌊x⌋₊ := by linarith
   have hle := Nat.floor_le hp.le
   have ht := Nat.lt_floor_add_one x
   have hlog := Real.log_nonneg hx
   have hlog' := Real.log_le_log hq hle
   obtain ⟨hl, hu⟩ := stir_nat hn
-  apply abs_le.mpr
+  apply abs_le.2
   constructor
   · have hsmall := mul_le_mul_of_nonneg_right (show x - (⌊x⌋₊ : ℝ) ≤ 1 by linarith) hlog
     linarith only [hl, stir_log_ratio hq hp, hsmall, hlog]
   · have hbig := mul_le_mul_of_nonneg_right hle (Real.log_nonneg hn')
     linarith only [hu, stir_log_ratio hp hq, hbig, hlog', hlog]
 
-end Gap
-
-namespace Gap
 
 theorem von (n N : ℕ) (h : n ≤ N) :
     Real.log (Nat.factorial n) =
@@ -167,7 +160,7 @@ theorem von (n N : ℕ) (h : n ≤ N) :
       · intro hm
         have hmd := Nat.dvd_of_mem_divisors hm
         exact ⟨⟨Nat.pos_of_mem_divisors hm, (Nat.le_of_dvd (Nat.succ_pos n) hmd).trans h⟩, hmd⟩
-      · exact fun hm => Nat.mem_divisors.mpr ⟨hm.2, Nat.succ_ne_zero n⟩
+      · exact fun hm => Nat.mem_divisors.2 ⟨hm.2, Nat.succ_ne_zero n⟩
     rw [Nat.factorial_succ, Nat.cast_mul,
       Real.log_mul (by positivity) (by exact_mod_cast (Nat.factorial_pos n).ne'),
       ih (Nat.le_of_succ_le h), ← ArithmeticFunction.vonMangoldt_sum, hd, Finset.sum_filter,
@@ -177,9 +170,6 @@ theorem von (n N : ℕ) (h : n ≤ N) :
     · rw [if_pos hm, Nat.succ_div_of_dvd hm, Nat.cast_add, Nat.cast_one, mul_add, mul_one, add_comm]
     · rw [if_neg hm, zero_add, Nat.succ_div_of_not_dvd hm]
 
-end Gap
-
-namespace Gap
 open Real
 
 private noncomputable def Lfact (A : List Coeff) (x : ℕ) : ℝ :=
@@ -221,7 +211,7 @@ private theorem scale_one (x : ℝ) (hx : 600 ≤ x) (c : Coeff)
   have hp : (0 : ℝ) < c.d := by linarith
   have hu : (c.d : ℝ) ≤ 600 := by exact_mod_cast hc.2
   have hx0 : 0 < x := by linarith
-  have hq : 1 ≤ x / c.d := (one_le_div hp).mpr (hu.trans hx)
+  have hq : 1 ≤ x / c.d := (one_le_div hp).2 (hu.trans hx)
   have he := stir hq
   rw [Nat.floor_div_natCast] at he
   have he' : |log (Nat.factorial (⌊x⌋₊ / c.d)) - (x / c.d * log (x / c.d) - x / c.d)| ≤
@@ -281,9 +271,9 @@ theorem lower (x : ℕ) (hx : 10^13 ≤ x) (A : List Coeff) (T : List Cut)
     190 * (x : ℝ) < ∑ m ∈ Finset.Icc 1 (51*x/50), ArithmeticFunction.vonMangoldt m *
       (F A (x/m) ((51*x/50)/m) : ℝ) := by
   rw [to_Lfact A x _ (by omega)]
-  have he : (10 : ℝ)^13 ≤ x := by exact_mod_cast hx
-  have ha := (abs_le.mp (scale_cert A T cert x he x le_rfl (by linarith))).2
-  have hb := (abs_le.mp (scale_cert A T cert x he (51*x/50) (by linarith) le_rfl)).1
+  have he : (10 : ℝ)^13 ≤ x := mod_cast hx
+  have ha := (abs_le.1 (scale_cert A T cert x he x le_rfl (by linarith))).2
+  have hb := (abs_le.1 (scale_cert A T cert x he (51*x/50) (by linarith) le_rfl)).1
   rw [Nat.floor_natCast] at ha
   have hf : ⌊(51 : ℝ)*x/50⌋₊ = 51*x/50 := by
     simpa using Nat.floor_div_eq_div (K := ℝ) (51*x) 50
@@ -331,7 +321,7 @@ private theorem cut_sum (x : ℕ) (z : Cut) (hz : 1 ≤ z.t) :
     · omega
   unfold psi
   rw [Nat.floor_div_natCast, Nat.floor_natCast, ← Icc_add_one_left_eq_Ioc, zero_add,
-    ← hf, mul_comm (z.h : ℝ), Finset.sum_mul, Finset.sum_filter]
+    ← hf, mul_comm (z.h : ℝ), Finset.sum_mul, sum_filter]
   simp only [Nat.cast_ite, Nat.cast_zero, mul_ite, mul_zero]
 
 private theorem envelope_sum
@@ -343,13 +333,13 @@ private theorem envelope_sum
   | nil => simp [E]
   | cons z T ih =>
     obtain ⟨hl,hu⟩ := cut z (by simp)
-    have ht : 0 < (z.t : ℝ) := by exact_mod_cast hl
-    have hu' : (z.t : ℝ) ≤ 260000 := by exact_mod_cast hu
-    have hx' : (10:ℝ)^13 ≤ x := by exact_mod_cast hx
+    have ht : 0 < (z.t : ℝ) := mod_cast hl
+    have hu' : (z.t : ℝ) ≤ 260000 := mod_cast hu
+    have hx' : (10:ℝ)^13 ≤ x := mod_cast hx
     have hψ := psi_bound (x := (x : ℝ)/z.t) (by
       rw [le_div_iff₀ ht]
       linarith)
-    simp only [E, List.map_cons, List.sum_cons, Nat.cast_add, mul_add, Finset.sum_add_distrib]
+    simp only [E, List.map_cons, List.sum_cons, Nat.cast_add, mul_add, sum_add_distrib]
     apply add_le_add _ (ih (fun u hu => cut u (by simp [hu])))
     rw [cut_sum x z hl]
     refine (mul_le_mul_of_nonneg_left hψ (Nat.cast_nonneg _)).trans_eq ?_
@@ -363,7 +353,7 @@ private theorem tail_sum (x : ℕ) :
     have hr := Nat.floor_div_natCast ((↑(51*x) : ℝ)) 50
     rw [Nat.floor_natCast] at hr
     simpa using hr
-  rw [Finset.sum_sub_distrib, ← Finset.sum_filter, psi, theta, hf,
+  rw [sum_sub_distrib, ← sum_filter, psi, theta, hf,
     ← Icc_add_one_left_eq_Ioc, zero_add]
 
 theorem upper
@@ -375,9 +365,9 @@ theorem upper
   calc
     _ ≤ ∑ m ∈ Icc 1 (51*x/50), (vonMangoldt m * (E T (x/m) : ℝ)
         + 9998 * (vonMangoldt m - if m.Prime then Real.log m else 0)) := by
-      apply Finset.sum_le_sum
+      apply sum_le_sum
       intro m hm
-      obtain ⟨hm,hmax⟩ := mem_Icc.mp hm
+      obtain ⟨hm,hmax⟩ := mem_Icc.1 hm
       by_cases h : m ≤ x
       · have hk : 1 ≤ x / m := (Nat.le_div_iff_mul_le hm).2 (by simpa using h)
         have hF : (F A (x/m) (51*x/50/m) : ℝ) ≤ E T (x/m) := by
@@ -394,7 +384,7 @@ theorem upper
         norm_num
         exact mul_nonneg vonMangoldt_nonneg (Nat.cast_nonneg _)
     _ ≤ _ := by
-      rw [Finset.sum_add_distrib, ← Finset.mul_sum, tail_sum]
+      rw [sum_add_distrib, ← Finset.mul_sum, tail_sum]
       have hE := (envelope_sum x hx T cert.cut).trans
         (mul_le_mul_of_nonneg_left cert.mass (by positivity))
       have ht := psi_tail (x := x) (by exact_mod_cast hx)
@@ -409,9 +399,6 @@ theorem interval_of_certificate (A : List Coeff) (T : List Cut) (cert : Certific
   by_contra no
   exact (lower x hx A T cert).not_ge (upper x hx no A T cert)
 
-end Gap
-
-namespace Gap
 def AA : List Coeff := [
   ⟨1,9998,0⟩,
   ⟨2,0,4999⟩,
@@ -977,33 +964,24 @@ def TT : List Cut := [
   ⟨183252,3⟩,
   ⟨183253,6563⟩,
   ⟨260000,2813057⟩]
-end Gap
-
-namespace Gap
 
 set_option maxRecDepth 4096 in
+section
 theorem A_bounds : ∀ c ∈ AA, 1 ≤ c.d ∧ c.d ≤ 600 := by decide +kernel
 
-set_option maxRecDepth 4096 in
 theorem A_total : (AA.map Coeff.a).sum = 0 := by decide +kernel
 
-set_option maxRecDepth 4096 in
 theorem A_weight : (AA.map (fun c => c.b.natAbs)).sum ≤ 3000000 := by decide +kernel
 
-set_option maxRecDepth 4096 in
 theorem A_prod : 2^14000 * (AA.map fun c => c.d ^ c.p).prod ≤
     (AA.map fun c => c.d ^ c.m).prod := by decide +kernel
 
-set_option maxRecDepth 4096 in
 theorem A_near : F AA 0 1 = 9998 := by decide +kernel
 
-set_option maxRecDepth 4096 in
 theorem T_bounds : ∀ z ∈ TT, 1 ≤ z.t ∧ z.t ≤ 260000 := by decide +kernel
 
-set_option maxRecDepth 4096 in
 theorem checkW : (AA.map (fun c => c.d * (c.p+c.m))).sum ≤ 3000000 := by decide +kernel
 
-set_option maxRecDepth 4096 in
 theorem checkH : (TT.map Cut.h).sum ≤ 3000000 := by decide +kernel
 
 theorem checkD : ∀ c ∈ AA, 1 ≤ c.d := fun c hc => (A_bounds c hc).1
@@ -1011,7 +989,6 @@ theorem checkD : ∀ c ∈ AA, 1 ≤ c.d := fun c hc => (A_bounds c hc).1
 /-- Integer upper bounds in thousandths for the contributions of the jumps. -/
 def mscale (z : Cut) : ℕ := 1000 * z.h / z.t + 1
 
-set_option maxRecDepth 4096 in
 theorem mcheck : (TT.map mscale).sum ≤ 130000 := by decide +kernel
 
 theorem mass_aux (T : List Cut) (ht : ∀ z ∈ T, 1 ≤ z.t) :
@@ -1082,8 +1059,8 @@ theorem T_full (k : ℕ) (hk : 260000 ≤ k) : E TT k = (TT.map Cut.h).sum := by
   intro z hz
   simp only [if_pos ((T_bounds z hz).2.trans hk)]
 
-set_option maxRecDepth 4096 in
 theorem W_eq_H : (AA.map (fun c => c.b.natAbs)).sum = (TT.map Cut.h).sum := by decide +kernel
+end
 
 theorem finish_cert (hf : ∀ k r : ℕ, 1 ≤ k → k < 260000 →
     (r = 51*k/50 ∨ r = 51*k/50+1) → F AA k r ≤ (E TT k : ℤ)) : Certificate AA TT := by
@@ -1095,9 +1072,6 @@ theorem finish_cert (hf : ∀ k r : ℕ, 1 ≤ k → k < 260000 →
   rw [A_total, mul_zero, zero_add, W_eq_H, ← T_full k (by omega)] at h
   exact h
 
-end Gap
-
-namespace Gap
 def mask (n : ℕ) := (1 <<< (48*n)) - 1
 def series (L d : ℕ) := mask ((L / d + 1)*d) / mask d
 def base (L s d : ℕ) := (series L d <<< (48*(d-s%d))) + s/d
@@ -1134,9 +1108,6 @@ def verify (n b : ℕ) (A : List Coeff) (T : List Cut) : Bool :=
   hold (agg R (51*b) A Coeff.p) fun rp =>
   hold (agg R (51*b) A Coeff.m) fun rm =>
   walk n gp gm (t+(if b=0 then 10000 else 0)) rp rm
-end Gap
-
-namespace Gap
 open Finset
 def radix : ℕ := 2^48
 def flag : ℕ := 2^47
@@ -1148,7 +1119,7 @@ def pack (L : ℕ) (f : ℕ → ℕ) := ∑ i ∈ range L, f i * radix^i
 
 theorem pack_congr {L : ℕ} {f g : ℕ → ℕ} (h : ∀ i < L, f i = g i) :
     pack L f = pack L g :=
-  sum_congr rfl fun i hi => by rw [h i (mem_range.mp hi)]
+  sum_congr rfl fun i hi => by rw [h i (mem_range.1 hi)]
 
 theorem pack_add (L : ℕ) (f g : ℕ → ℕ) :
     pack L (fun i => f i + g i) = pack L f + pack L g := by
@@ -1230,7 +1201,7 @@ theorem pack_step (L t : ℕ) : radix^t * series L 1 ≡
   have h0 : pack t f = 0 := by
     apply sum_eq_zero
     intro i hi
-    simp [f,not_le.mpr (mem_range.mp hi)]
+    simp [f,not_le.2 (mem_range.1 hi)]
   have he : pack (t+L) f = radix^t * pack L (fun _ => 1) := by
     rw [pack_split, h0, zero_add]
     simp [f]
@@ -1328,7 +1299,7 @@ theorem cut_impulse (L s : ℕ) (z : Cut) :
   · have he : pack L (fun i => if z.t ≤ s+i then z.h else 0) = 0 := by
       apply sum_eq_zero
       intro i hi
-      have := mem_range.mp hi
+      have := mem_range.1 hi
       dsimp only
       rw [if_neg (by omega),zero_mul]
     rw [he, zero_mul]
@@ -1424,7 +1395,7 @@ theorem pack_cmp {L : ℕ} {f g : ℕ → ℕ}
   rw [hd] at h
   intro i hi
   have hi' := congrArg (fun q : ℕ => q.testBit (48*i+47)) h
-  have hm := (pack_test (f:=fun _ => flag) hi (fun _ _ => by decide)).mpr (by exact le_rfl)
+  have hm := (pack_test (f:=fun _ => flag) hi (fun _ _ => by decide)).2 (by exact le_rfl)
   rw [Nat.testBit_and,hm,Bool.and_true,pack_test hi hd'] at hi'
   have : 0 < flag := by decide
   dsimp [d] at hi'
@@ -1488,9 +1459,6 @@ theorem chunk_spec {p m t u v : ℕ → ℕ}
     rw [add_comm i 1]
     exact check_spec le_rfl hp hm ht (fun j hj => hu (1+j) (by omega))
       (fun j hj => hv (1+j) (by omega)) h' i hi
-end Gap
-
-namespace Gap
 
 theorem small.low {n : ℕ} {f : ℕ → ℕ} (h : small (n+n) f) : small n f :=
   fun i hi => h i (by omega)
@@ -1544,9 +1512,6 @@ theorem bonus_pack (L s : ℕ) (hL : 0 < L) :
     simp [bonus]
 
 theorem hold_eq {α : Type} (m : ℕ) (f : ℕ → α) : hold m f = f m := rfl
-end Gap
-
-namespace Gap
 section Packing
 variable (A : List Coeff) (T : List Cut)
 
@@ -1606,495 +1571,178 @@ theorem verify_spec
 
 end Packing
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab0 : verify 5 0 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab1 : verify 5 32 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab2 : verify 5 64 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab3 : verify 5 96 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab4 : verify 5 128 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab5 : verify 5 160 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab6 : verify 5 192 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab7 : verify 5 224 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab8 : verify 5 256 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab9 : verify 5 288 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab10 : verify 5 320 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab11 : verify 5 352 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab12 : verify 5 384 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab13 : verify 5 416 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab14 : verify 5 448 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab15 : verify 5 480 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab16 : verify 5 512 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab17 : verify 5 544 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab18 : verify 5 576 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab19 : verify 5 608 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab20 : verify 5 640 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab21 : verify 5 672 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab22 : verify 5 704 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab23 : verify 5 736 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab24 : verify 5 768 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab25 : verify 5 800 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab26 : verify 5 832 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab27 : verify 5 864 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab28 : verify 5 896 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab29 : verify 5 928 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab30 : verify 5 960 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab31 : verify 5 992 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab32 : verify 5 1024 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab33 : verify 5 1056 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab34 : verify 5 1088 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab35 : verify 5 1120 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab36 : verify 5 1152 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab37 : verify 5 1184 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab38 : verify 5 1216 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab39 : verify 5 1248 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab40 : verify 5 1280 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab41 : verify 5 1312 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab42 : verify 5 1344 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab43 : verify 5 1376 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab44 : verify 5 1408 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab45 : verify 5 1440 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab46 : verify 5 1472 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab47 : verify 5 1504 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab48 : verify 5 1536 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab49 : verify 5 1568 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab50 : verify 5 1600 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab51 : verify 5 1632 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab52 : verify 5 1664 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab53 : verify 5 1696 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab54 : verify 5 1728 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab55 : verify 5 1760 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab56 : verify 5 1792 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab57 : verify 5 1824 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab58 : verify 5 1856 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab59 : verify 5 1888 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab60 : verify 5 1920 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab61 : verify 5 1952 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab62 : verify 5 1984 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab63 : verify 5 2016 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab64 : verify 5 2048 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab65 : verify 5 2080 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab66 : verify 5 2112 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab67 : verify 5 2144 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab68 : verify 5 2176 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab69 : verify 5 2208 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab70 : verify 5 2240 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab71 : verify 5 2272 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab72 : verify 5 2304 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab73 : verify 5 2336 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab74 : verify 5 2368 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab75 : verify 5 2400 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab76 : verify 5 2432 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab77 : verify 5 2464 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab78 : verify 5 2496 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab79 : verify 5 2528 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab80 : verify 5 2560 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab81 : verify 5 2592 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab82 : verify 5 2624 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab83 : verify 5 2656 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab84 : verify 5 2688 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab85 : verify 5 2720 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab86 : verify 5 2752 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab87 : verify 5 2784 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab88 : verify 5 2816 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab89 : verify 5 2848 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab90 : verify 5 2880 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab91 : verify 5 2912 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab92 : verify 5 2944 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab93 : verify 5 2976 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab94 : verify 5 3008 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab95 : verify 5 3040 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab96 : verify 5 3072 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab97 : verify 5 3104 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab98 : verify 5 3136 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab99 : verify 5 3168 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab100 : verify 5 3200 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab101 : verify 5 3232 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab102 : verify 5 3264 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab103 : verify 5 3296 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab104 : verify 5 3328 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab105 : verify 5 3360 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab106 : verify 5 3392 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab107 : verify 5 3424 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab108 : verify 5 3456 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab109 : verify 5 3488 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab110 : verify 5 3520 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab111 : verify 5 3552 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab112 : verify 5 3584 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab113 : verify 5 3616 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab114 : verify 5 3648 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab115 : verify 5 3680 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab116 : verify 5 3712 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab117 : verify 5 3744 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab118 : verify 5 3776 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab119 : verify 5 3808 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab120 : verify 5 3840 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab121 : verify 5 3872 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab122 : verify 5 3904 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab123 : verify 5 3936 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab124 : verify 5 3968 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab125 : verify 5 4000 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab126 : verify 5 4032 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab127 : verify 5 4064 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab128 : verify 5 4096 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab129 : verify 5 4128 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab130 : verify 5 4160 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab131 : verify 5 4192 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab132 : verify 5 4224 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab133 : verify 5 4256 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab134 : verify 5 4288 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab135 : verify 5 4320 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab136 : verify 5 4352 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab137 : verify 5 4384 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab138 : verify 5 4416 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab139 : verify 5 4448 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab140 : verify 5 4480 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab141 : verify 5 4512 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab142 : verify 5 4544 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab143 : verify 5 4576 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab144 : verify 5 4608 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab145 : verify 5 4640 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab146 : verify 5 4672 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab147 : verify 5 4704 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab148 : verify 5 4736 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab149 : verify 5 4768 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab150 : verify 5 4800 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab151 : verify 5 4832 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab152 : verify 5 4864 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab153 : verify 5 4896 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab154 : verify 5 4928 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab155 : verify 5 4960 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab156 : verify 5 4992 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab157 : verify 5 5024 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab158 : verify 5 5056 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab159 : verify 5 5088 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab160 : verify 5 5120 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab161 : verify 5 5152 AA TT = true := by exact of_decide_eq_true rfl
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 1500000 in
-theorem slab162 : verify 5 5184 AA TT = true := by exact of_decide_eq_true rfl
+theorem ckd1 (ν1 : _) (h : verify 5 ν1 AA TT = true := by exact of_decide_eq_true rfl) :
+    verify 5 ν1 AA TT = true := h
+
+set_option maxRecDepth 8192 in
+section
+set_option maxHeartbeats 1500000 in
+section
+def slab0 := ckd1 0
+def slab1 := ckd1 32
+def slab2 := ckd1 64
+def slab3 := ckd1 96
+def slab4 := ckd1 128
+def slab5 := ckd1 160
+def slab6 := ckd1 192
+def slab7 := ckd1 224
+def slab8 := ckd1 256
+def slab9 := ckd1 288
+def slab10 := ckd1 320
+def slab11 := ckd1 352
+def slab12 := ckd1 384
+def slab13 := ckd1 416
+def slab14 := ckd1 448
+def slab15 := ckd1 480
+def slab16 := ckd1 512
+def slab17 := ckd1 544
+def slab18 := ckd1 576
+def slab19 := ckd1 608
+def slab20 := ckd1 640
+def slab21 := ckd1 672
+def slab22 := ckd1 704
+def slab23 := ckd1 736
+def slab24 := ckd1 768
+def slab25 := ckd1 800
+def slab26 := ckd1 832
+def slab27 := ckd1 864
+def slab28 := ckd1 896
+def slab29 := ckd1 928
+def slab30 := ckd1 960
+def slab31 := ckd1 992
+def slab32 := ckd1 1024
+def slab33 := ckd1 1056
+def slab34 := ckd1 1088
+def slab35 := ckd1 1120
+def slab36 := ckd1 1152
+def slab37 := ckd1 1184
+def slab38 := ckd1 1216
+def slab39 := ckd1 1248
+def slab40 := ckd1 1280
+def slab41 := ckd1 1312
+def slab42 := ckd1 1344
+def slab43 := ckd1 1376
+def slab44 := ckd1 1408
+def slab45 := ckd1 1440
+def slab46 := ckd1 1472
+def slab47 := ckd1 1504
+def slab48 := ckd1 1536
+def slab49 := ckd1 1568
+def slab50 := ckd1 1600
+def slab51 := ckd1 1632
+def slab52 := ckd1 1664
+def slab53 := ckd1 1696
+def slab54 := ckd1 1728
+def slab55 := ckd1 1760
+def slab56 := ckd1 1792
+def slab57 := ckd1 1824
+def slab58 := ckd1 1856
+def slab59 := ckd1 1888
+def slab60 := ckd1 1920
+def slab61 := ckd1 1952
+def slab62 := ckd1 1984
+def slab63 := ckd1 2016
+def slab64 := ckd1 2048
+def slab65 := ckd1 2080
+def slab66 := ckd1 2112
+def slab67 := ckd1 2144
+def slab68 := ckd1 2176
+def slab69 := ckd1 2208
+def slab70 := ckd1 2240
+def slab71 := ckd1 2272
+def slab72 := ckd1 2304
+def slab73 := ckd1 2336
+def slab74 := ckd1 2368
+def slab75 := ckd1 2400
+def slab76 := ckd1 2432
+def slab77 := ckd1 2464
+def slab78 := ckd1 2496
+def slab79 := ckd1 2528
+def slab80 := ckd1 2560
+def slab81 := ckd1 2592
+def slab82 := ckd1 2624
+def slab83 := ckd1 2656
+def slab84 := ckd1 2688
+def slab85 := ckd1 2720
+def slab86 := ckd1 2752
+def slab87 := ckd1 2784
+def slab88 := ckd1 2816
+def slab89 := ckd1 2848
+def slab90 := ckd1 2880
+def slab91 := ckd1 2912
+def slab92 := ckd1 2944
+def slab93 := ckd1 2976
+def slab94 := ckd1 3008
+def slab95 := ckd1 3040
+def slab96 := ckd1 3072
+def slab97 := ckd1 3104
+def slab98 := ckd1 3136
+def slab99 := ckd1 3168
+def slab100 := ckd1 3200
+def slab101 := ckd1 3232
+def slab102 := ckd1 3264
+def slab103 := ckd1 3296
+def slab104 := ckd1 3328
+def slab105 := ckd1 3360
+def slab106 := ckd1 3392
+def slab107 := ckd1 3424
+def slab108 := ckd1 3456
+def slab109 := ckd1 3488
+def slab110 := ckd1 3520
+def slab111 := ckd1 3552
+def slab112 := ckd1 3584
+def slab113 := ckd1 3616
+def slab114 := ckd1 3648
+def slab115 := ckd1 3680
+def slab116 := ckd1 3712
+def slab117 := ckd1 3744
+def slab118 := ckd1 3776
+def slab119 := ckd1 3808
+def slab120 := ckd1 3840
+def slab121 := ckd1 3872
+def slab122 := ckd1 3904
+def slab123 := ckd1 3936
+def slab124 := ckd1 3968
+def slab125 := ckd1 4000
+def slab126 := ckd1 4032
+def slab127 := ckd1 4064
+def slab128 := ckd1 4096
+def slab129 := ckd1 4128
+def slab130 := ckd1 4160
+def slab131 := ckd1 4192
+def slab132 := ckd1 4224
+def slab133 := ckd1 4256
+def slab134 := ckd1 4288
+def slab135 := ckd1 4320
+def slab136 := ckd1 4352
+def slab137 := ckd1 4384
+def slab138 := ckd1 4416
+def slab139 := ckd1 4448
+def slab140 := ckd1 4480
+def slab141 := ckd1 4512
+def slab142 := ckd1 4544
+def slab143 := ckd1 4576
+def slab144 := ckd1 4608
+def slab145 := ckd1 4640
+def slab146 := ckd1 4672
+def slab147 := ckd1 4704
+def slab148 := ckd1 4736
+def slab149 := ckd1 4768
+def slab150 := ckd1 4800
+def slab151 := ckd1 4832
+def slab152 := ckd1 4864
+def slab153 := ckd1 4896
+def slab154 := ckd1 4928
+def slab155 := ckd1 4960
+def slab156 := ckd1 4992
+def slab157 := ckd1 5024
+def slab158 := ckd1 5056
+def slab159 := ckd1 5088
+def slab160 := ckd1 5120
+def slab161 := ckd1 5152
+def slab162 := ckd1 5184
+end
+end
 
 
 set_option maxHeartbeats 5000000 in

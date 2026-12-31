@@ -34,48 +34,16 @@ lemma nd (p v : ℝ × ℝ) (hv : ‖v‖ ≤ 1)
   linarith
 
 lemma hx (b t : ℝ) (ht : 0 < t) : 2 * t ≤ F (t, b) + F (-t, b) - 2 * F (0, b) := by
-  have e1 : F (t,b) = |t| + |b| + |t - b| + max 0 (max t b) := rfl
-  have e2 : F (-t,b) = |-t| + |b| + |-t - b| + max 0 (max (-t) b) := rfl
-  have e3 : F (0,b) = |0| + |b| + |0 - b| + max 0 (max 0 b) := rfl
-  rw [e1, e2, e3, zero_sub, abs_neg b, abs_zero, abs_neg t, abs_of_pos ht]
-  have f1 : 2 * |b| ≤ |t - b| + |-t - b| := by
-    rcases abs_cases b with h|h <;> rcases abs_cases (t-b) with h1|h1 <;>
-      rcases abs_cases (-t-b) with h2|h2 <;> linarith
-  have f2 : 2 * max 0 (max 0 b) ≤ max 0 (max t b) + max 0 (max (-t) b) := by
-    rcases max_cases 0 (max 0 b) with h|h <;> rcases max_cases 0 b with h'|h' <;>
-      linarith [le_max_left 0 (max t b), le_max_right 0 (max t b), le_max_right t b,
-        le_max_left 0 (max (-t) b), le_max_right 0 (max (-t) b), le_max_right (-t) b]
-  linarith
+  simp [F, abs_eq_max_neg, max_def]
+  grind
 
 lemma hy (a t : ℝ) (ht : 0 < t) : 2 * t ≤ F (a, t) + F (a, -t) - 2 * F (a, 0) := by
-  have e1 : F (a,t) = |a| + |t| + |a - t| + max 0 (max a t) := rfl
-  have e2 : F (a,-t) = |a| + |-t| + |a - -t| + max 0 (max a (-t)) := rfl
-  have e3 : F (a,0) = |a| + |0| + |a - 0| + max 0 (max a 0) := rfl
-  rw [e1, e2, e3, sub_zero, abs_zero, abs_neg t, abs_of_pos ht]
-  have f1 : 2 * |a| ≤ |a - t| + |a - -t| := by
-    rcases abs_cases a with h|h <;> rcases abs_cases (a-t) with h1|h1 <;>
-      rcases abs_cases (a - -t) with h2|h2 <;> linarith
-  have f2 : 2 * max 0 (max a 0) ≤ max 0 (max a t) + max 0 (max a (-t)) := by
-    rcases max_cases 0 (max a 0) with h|h <;> rcases max_cases a 0 with h'|h' <;>
-      linarith [le_max_left 0 (max a t), le_max_right 0 (max a t), le_max_left a t,
-        le_max_left 0 (max a (-t)), le_max_right 0 (max a (-t)), le_max_left a (-t)]
-  linarith
+  simp [F, abs_eq_max_neg, max_def]
+  grind
 
 lemma hd (a t : ℝ) (ht : 0 < t) : 2 * t ≤ F (a + t, a) + F (a - t, a) - 2 * F (a, a) := by
-  have e1 : F (a + t,a) = |a + t| + |a| + |a + t - a| + max 0 (max (a + t) a) := rfl
-  have e2 : F (a - t,a) = |a - t| + |a| + |a - t - a| + max 0 (max (a - t) a) := rfl
-  have e3 : F (a,a) = |a| + |a| + |a - a| + max 0 (max a a) := rfl
-  rw [e1, e2, e3, sub_self, abs_zero, add_sub_cancel_left, sub_sub_cancel_left, abs_neg t,
-    abs_of_pos ht, max_self]
-  have f1 : 2 * |a| ≤ |a + t| + |a - t| := by
-    rcases abs_cases a with h|h <;> rcases abs_cases (a+t) with h1|h1 <;>
-      rcases abs_cases (a - t) with h2|h2 <;> linarith
-  have f2 : 2 * max 0 a ≤ max 0 (max (a + t) a) + max 0 (max (a - t) a) := by
-    rcases max_cases 0 a with h|h <;>
-      linarith [le_max_left 0 (max (a + t) a), le_max_right 0 (max (a + t) a),
-        le_max_right (a + t) a, le_max_left 0 (max (a - t) a),
-        le_max_right 0 (max (a - t) a), le_max_right (a - t) a]
-  linarith
+  simp [F, abs_eq_max_neg, max_def]
+  grind
 
 lemma pair_bound {k : ℕ} (a b c : Fin k → ℝ) (T : Finset (Fin k)) (hT : T.Nonempty)
     (hc : T.card ≤ 2) : ∃ α β K : ℝ, ∀ z : ℝ × ℝ,
@@ -97,9 +65,9 @@ lemma pair_bound {k : ℕ} (a b c : Fin k → ℝ) (T : Finset (Fin k)) (hT : T.
     have key : ∀ A B c d : ℝ,
         |max (A + c) (B + d) - max (-A + c) (-B + d) - (A + B)| ≤ 2 * (|c| + |d|) := by
       intro A B c d
+      rw [abs_le]
       rcases max_cases (A+c) (B+d) with h|h <;> rcases max_cases (-A+c) (-B+d) with h'|h' <;>
-        rcases abs_cases c with hc|hc <;> rcases abs_cases d with hd|hd <;> rw [abs_le] <;>
-        constructor <;> linarith
+        constructor <;> linarith [le_abs_self c, neg_le_abs c, le_abs_self d, neg_le_abs d]
     have := key (a i * z.1 + b i * z.2) (a j * z.1 + b j * z.2) (c i) (c j)
     simp only [Finset.insert_nonempty, dif_pos, Finset.sup'_insert (Finset.singleton_nonempty j),
       Finset.sup'_singleton, Prod.fst_neg, Prod.snd_neg]
@@ -109,33 +77,6 @@ lemma pair_bound {k : ℕ} (a b c : Fin k → ℝ) (T : Finset (Fin k)) (hT : T.
         (a i * z.1 + b i * z.2) + (a j * z.1 + b j * z.2) := by ring
     rw [e1, e2, e3]
     exact this
-
-lemma v1 (t : ℝ) (ht : 0 < t) : F (t, 0) = 3 * t := by
-  have e : F (t,0) = |t| + |0| + |t - 0| + max 0 (max t 0) := rfl
-  rw [e, sub_zero, abs_zero, abs_of_pos ht, max_eq_left ht.le, max_eq_right ht.le]; ring
-
-lemma v2 (t : ℝ) (ht : 0 < t) : F (-t, 0) = 2 * t := by
-  have e : F (-t,0) = |-t| + |0| + |-t - 0| + max 0 (max (-t) 0) := rfl
-  rw [e, sub_zero, abs_zero, abs_neg, abs_of_pos ht, max_eq_right (by linarith : -t ≤ 0),
-    max_self]; ring
-
-lemma v3 (t : ℝ) (ht : 0 < t) : F (0, t) = 3 * t := by
-  have e : F (0,t) = |0| + |t| + |0 - t| + max 0 (max 0 t) := rfl
-  rw [e, zero_sub, abs_neg, abs_zero, abs_of_pos ht, max_eq_right ht.le, max_eq_right ht.le]; ring
-
-lemma v4 (t : ℝ) (ht : 0 < t) : F (0, -t) = 2 * t := by
-  have e : F (0,-t) = |0| + |-t| + |0 - -t| + max 0 (max 0 (-t)) := rfl
-  rw [e, zero_sub, neg_neg, abs_zero, abs_neg, abs_of_pos ht,
-    max_eq_left (by linarith : -t ≤ 0), max_self]; ring
-
-lemma v5 (t : ℝ) (ht : 0 < t) : F (t, t) = 3 * t := by
-  have e : F (t,t) = |t| + |t| + |t - t| + max 0 (max t t) := rfl
-  rw [e, sub_self, abs_zero, abs_of_pos ht, max_self, max_eq_right ht.le]; ring
-
-lemma v6 (t : ℝ) (ht : 0 < t) : F (-t, -t) = 2 * t := by
-  have e : F (-t,-t) = |-t| + |-t| + |-t - -t| + max 0 (max (-t) (-t)) := rfl
-  rw [e, sub_self, abs_zero, abs_neg, abs_of_pos ht, max_self,
-    max_eq_left (by linarith : -t ≤ 0)]; ring
 
 lemma not_rep2 : ¬ IsMaxPlusRep 2 F := by
   rintro ⟨k, p, a, b, c, S, s, hS, hs, hF⟩
@@ -154,21 +95,10 @@ lemma not_rep2 : ¬ IsMaxPlusRep 2 F := by
   have h1 := hDE (t, 0)
   have h2 := hDE (0, t)
   have h3 := hDE (t, t)
-  rw [Prod.neg_mk] at h1 h2 h3
-  rw [neg_zero, v1 t ht, v2 t ht] at h1
-  rw [neg_zero, v3 t ht, v4 t ht] at h2
-  rw [v5 t ht, v6 t ht] at h3
-  dsimp only at h1 h2 h3
-  have hadd : (∑ j, s j * (α j * t + β j * 0)) + (∑ j, s j * (α j * 0 + β j * t)) =
-      ∑ j, s j * (α j * t + β j * t) := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intros
-    ring
-  have h1' := (abs_le.mp h1).2
-  have h2' := (abs_le.mp h2).2
-  have h3' := (abs_le.mp h3).1
-  linarith
+  simp [Prod.neg_mk, F, abs_of_pos ht, max_eq_right ht.le, max_eq_left ht.le,
+    max_eq_left (neg_nonpos.mpr ht.le), max_eq_right (neg_nonpos.mpr ht.le),
+    mul_add, Finset.sum_add_distrib] at h1 h2 h3
+  linarith [(abs_le.mp h1).2, (abs_le.mp h2).2, (abs_le.mp h3).1]
 
 lemma rep3 : IsMaxPlusRep 3 F := by
   refine ⟨7, 4, ![1, -1, 0, 0, 1, -1, 0], ![0, 0, 1, -1, -1, 1, 0], fun _ => 0,
@@ -188,43 +118,10 @@ theorem OMA.solution : type_of% @OMA.S_mo_286098.main := by
   · unfold F
     fun_prop
   · intro e₁ e₂ e₃ h1 h2 h3
-    have gen : ∀ A B : ℝ, (∀ x y : ℝ, 0 < e₁ * x → 0 < e₂ * y → 0 < e₃ * (x - y) →
-        |x| + |y| + |x - y| + max 0 (max x y) = A * x + B * y + 0) →
-        ∃ A B C : ℝ, ∀ x y : ℝ, 0 < e₁ * x → 0 < e₂ * y → 0 < e₃ * (x - y) →
-          F (x, y) = A * x + B * y + C := fun A B h => ⟨A, B, 0, h⟩
-    rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl <;> rcases h3 with rfl | rfl
-    · exact gen 3 0 fun x y a b c => by
-        rcases abs_cases x with h | h <;> rcases abs_cases y with h' | h' <;>
-        rcases abs_cases (x - y) with h'' | h'' <;> rcases max_cases x y with m | m <;>
-        rcases max_cases 0 (max x y) with m' | m' <;> linarith
-    · exact gen 0 3 fun x y a b c => by
-        rcases abs_cases x with h | h <;> rcases abs_cases y with h' | h' <;>
-        rcases abs_cases (x - y) with h'' | h'' <;> rcases max_cases x y with m | m <;>
-        rcases max_cases 0 (max x y) with m' | m' <;> linarith
-    · exact gen 3 (-2) fun x y a b c => by
-        rcases abs_cases x with h | h <;> rcases abs_cases y with h' | h' <;>
-        rcases abs_cases (x - y) with h'' | h'' <;> rcases max_cases x y with m | m <;>
-        rcases max_cases 0 (max x y) with m' | m' <;> linarith
-    · exact gen 0 0 fun x y a b c => by
-        rcases abs_cases x with h | h <;> rcases abs_cases y with h' | h' <;>
-        rcases abs_cases (x - y) with h'' | h'' <;> rcases max_cases x y with m | m <;>
-        rcases max_cases 0 (max x y) with m' | m' <;> linarith
-    · exact gen 0 0 fun x y a b c => by
-        rcases abs_cases x with h | h <;> rcases abs_cases y with h' | h' <;>
-        rcases abs_cases (x - y) with h'' | h'' <;> rcases max_cases x y with m | m <;>
-        rcases max_cases 0 (max x y) with m' | m' <;> linarith
-    · exact gen (-2) 3 fun x y a b c => by
-        rcases abs_cases x with h | h <;> rcases abs_cases y with h' | h' <;>
-        rcases abs_cases (x - y) with h'' | h'' <;> rcases max_cases x y with m | m <;>
-        rcases max_cases 0 (max x y) with m' | m' <;> linarith
-    · exact gen 0 (-2) fun x y a b c => by
-        rcases abs_cases x with h | h <;> rcases abs_cases y with h' | h' <;>
-        rcases abs_cases (x - y) with h'' | h'' <;> rcases max_cases x y with m | m <;>
-        rcases max_cases 0 (max x y) with m' | m' <;> linarith
-    · exact gen (-2) 0 fun x y a b c => by
-        rcases abs_cases x with h | h <;> rcases abs_cases y with h' | h' <;>
-        rcases abs_cases (x - y) with h'' | h'' <;> rcases max_cases x y with m | m <;>
-        rcases max_cases 0 (max x y) with m' | m' <;> linarith
+    refine ⟨e₁ + e₃ + (if e₁ = 1 ∧ e₃ = 1 then 1 else 0),
+      e₂ - e₃ + (if e₂ = 1 ∧ e₃ = -1 then 1 else 0), 0, ?_⟩
+    rcases h1 with rfl | rfl <;> rcases h2 with rfl | rfl <;> rcases h3 with rfl | rfl <;>
+      norm_num [F, abs_eq_max_neg, max_def] <;> grind
   · rintro ⟨x, y⟩ hp (h | h | h)
     · simp only at h
       subst h

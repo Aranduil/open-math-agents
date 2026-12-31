@@ -26,10 +26,8 @@ private theorem starMenger_of_pSpace_of_stronglyStarLindelof
         apply hP _ (countable_range _)
         rintro U ⟨n, rfl⟩
         exact (h𝒰 n).1 _ (hpick n x)
-      simpa only [sInter_range] using hopen
-    · apply eq_univ_of_forall
-      intro x
-      exact mem_sUnion_of_mem (mem_iInter.mpr (fun n => hxpick n x)) (mem_range_self x)
+      tauto
+    · aesop
   obtain ⟨A, hA, hAstar⟩ := hStrong (range W) hW
   obtain ⟨index, hindex⟩ := Set.countable_iff_exists_injective.mp hA
   let fibers (n : ℕ) : Set A := {a | index a = n}
@@ -59,7 +57,7 @@ private theorem starMenger_of_pSpace_of_stronglyStarLindelof
       ⟨a, mem_iInter.mp haU n, hxpick n a⟩
     have hxStar : x ∈ star (pick n a) (𝒰 n) :=
       mem_sUnion_of_mem (mem_iInter.mp hxU n) ⟨hpick n y, hMeet⟩
-    exact mem_sUnion_of_mem hxStar ⟨n, pick n a, hV, rfl⟩
+    grind
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_404781.main) := by
   rintro ⟨X, t, _, _, hP, hStrong, hNot⟩

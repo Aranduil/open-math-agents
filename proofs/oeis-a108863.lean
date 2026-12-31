@@ -1,7 +1,4 @@
 import OMAStatements.S_oeis_a108863
-import Mathlib
-
-namespace OMA.A108863proof
 
 open OMA.S_oeis_a108863 PowerSeries
 
@@ -55,12 +52,7 @@ lemma g : A * (1 - X - 2 * X ^ 2 * M) = mk forest - M := by
         simp
   linear_combination h
 
-theorem z : type_of% @OMA.S_oeis_a108863.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a108863.main := by
   unfold t
   linear_combination (1 - M * X) * M * g + M * h +
     (1 - A * (1 - M * X) - (1 - M * X) * (M + 1 + M * X + (M * X) ^ 2)) * m
-
-end OMA.A108863proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a108863.main := OMA.A108863proof.z
-

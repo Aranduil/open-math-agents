@@ -1,35 +1,40 @@
 import OMAStatements.S_oeis_a250759
 
-namespace OMAA250759Helpers
-open OMA.S_oeis_a250759 Finset
+-- Adapted from the existing column-weight proof.
+open OMA.S_oeis_a250759 Finset PowerSeries
 abbrev R := Fin 5 → Fin 3
 abbrev cell (a b c e : Fin 3) : Prop := CellOK a b c e
 
 instance (a b c e : Fin 3) : Decidable (cell a b c e) := by unfold cell CellOK; infer_instance
 abbrev Edge (u v : R) : Prop := ∀ i : Fin 4, cell (u i.castSucc) (v i.castSucc) (u i.succ) (v i.succ)
 instance (u v : R) : Decidable (Edge u v) := by unfold Edge; infer_instance
-abbrev Walk {n : ℕ} (x : Fin (n+1) → R) : Prop := ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
+abbrev Walk {n : ℕ} (x : Fin (n+1) → R) :=
+  ∀ i : Fin n, Edge (x i.castSucc) (x i.succ)
 
--- Count walks with a weight at the first column.
 def count (n : ℕ) (f : R → ℕ) :=
   ∑ x : Fin (n+1) → R, if Walk x then f (x 0) else 0
 
-def push (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
+def P (f : R → ℕ) (v : R) := ∑ u, if Edge u v then f u else 0
 
-lemma count_succ (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (push f) := by
+-- Removing the first row transfers its weight to the next.
+lemma step (n : ℕ) (f : R → ℕ) : count (n+1) f = count n (P f) := by
   unfold count
-  rw [← (Fin.consEquiv (fun _ : Fin (n+2) => R)).sum_comp, Fintype.sum_prod_type, sum_comm]
-  refine sum_congr rfl (fun x _ => ?_)
-  unfold push
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type,sum_comm]
+  refine sum_congr rfl fun x _ => ?_
   change (∑ r : R, if Walk (Fin.cons r x : Fin (n+2) → R) then f r else 0) = _
   have e (r : R) : Walk (Fin.cons r x : Fin (n+2) → R) ↔ Edge r (x 0) ∧ Walk x := by
     simp only [Walk, Fin.forall_fin_succ (n := n), Fin.cons_zero, Fin.castSucc_zero,
       ← Fin.succ_castSucc, Fin.cons_succ]
   by_cases h : Walk x
-  · simp only [e, iff_true_intro h, and_true, if_true]
-  · simp only [e, h, and_false, if_false, sum_const_zero]
+  · simp only [e,iff_true_intro h,and_true,if_true,P]
+  · simp only [e,h,and_false,if_false,sum_const_zero]
 
-lemma start (n : ℕ) : a n = count n (fun _ => 1) := by
+lemma single (f : R → ℕ) : count 0 f = ∑ s, f s := by
+  unfold count
+  rw [← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
+  simp [Walk]
+
+lemma start (n : ℕ) : a n = count n 1 := by
   let e : (Fin 5 → Fin (n+1) → Fin 3) ≃ (Fin (n+1) → R) :=
     ⟨fun f i j => f j i, fun f i j => f j i, fun _ => rfl, fun _ => rfl⟩
   have same := e.subtypeEquiv (p := fun f => ∀ i : Fin 4, ∀ j : Fin n,
@@ -41,8 +46,7 @@ lemma start (n : ℕ) : a n = count n (fun _ => 1) := by
 
 lemma sumCons {m : ℕ} (f : (Fin (m+1) → Fin 3) → ℕ) :
     ∑ v, f v = ∑ x : Fin 3, ∑ w : Fin m → Fin 3, f (Fin.cons x w) := by
-  rw [← Fintype.sum_prod_type']
-  exact (Fintype.sum_equiv (Fin.consEquiv fun _ => Fin 3) _ _ (fun p => rfl)).symm
+  rw [← (Fin.consEquiv _).sum_comp,Fintype.sum_prod_type]; rfl
 
 lemma allRows (f : R → ℕ) : ∑ r, f r = ∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, ∑ x4 : Fin 3, f ![x0, x1, x2, x3, x4] := by
   have last (g : (Fin 0 → Fin 3) → ℕ) : ∑ x, g x = g ![] := by
@@ -63,87 +67,51 @@ def transfer (f : R → ℕ) (r : R) := ∑ x0 : Fin 3,
   ∑ x4 : Fin 3, if cell x3 (r 3) x4 (r 4) then
   f ![x0, x1, x2, x3, x4] else 0 else 0 else 0 else 0
 
-lemma eval_push (f : R → ℕ) (r : R) : push f r = transfer f r := by
-  unfold push transfer
+lemma eval_push (f : R → ℕ) (r : R) : P f r = transfer f r := by
+  unfold P transfer
   rw [allRows]
   simp only [Edge, Fin.forall_fin_succ, Fin.forall_fin_zero, and_true]
   change (∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, ∑ x4 : Fin 3, if cell x0 (r 0) x1 (r 1) ∧ cell x1 (r 1) x2 (r 2) ∧ cell x2 (r 2) x3 (r 3) ∧ cell x3 (r 3) x4 (r 4) then f ![x0, x1, x2, x3, x4] else 0) = _
   simp only [ite_and, sum_ite_irrel, sum_const_zero]
 
--- The weight at a column after prepending i columns.
-def tab : ℕ → R → ℕ
-  | 0 => fun _ => 1
-  | i+1 => transfer (tab i)
 
-lemma tally (i n : ℕ) : a (n+i) = count n (tab i) := by
-  induction i generalizing n with
-  | zero => exact start n
-  | succ i ih =>
-    rw [show n+i.succ = n+1+i by omega, ih, count_succ, tab, funext (eval_push (tab i))]
+lemma P_eq : P = transfer := funext fun f => funext (eval_push f)
 
-lemma small (i : ℕ) : a i = ∑ x0 : Fin 3, ∑ x1 : Fin 3, ∑ x2 : Fin 3, ∑ x3 : Fin 3, ∑ x4 : Fin 3, tab i ![x0, x1, x2, x3, x4] := by
-  have h := tally i 0
-  rw [Nat.zero_add] at h
-  rw [h, count, ← (Equiv.funUnique (Fin 1) R).symm.sum_comp]
-  simp only [Walk, IsEmpty.forall_iff, if_true, Equiv.funUnique_symm_apply, allRows]
-  rfl
-
-lemma rel (r : R) : tab 3 r + 3 * tab 1 r = 3 * tab 2 r + tab 0 r := by
-  have h : ∀ x0 x1 x2 x3 x4 : Fin 3,
-      let r : R := ![x0, x1, x2, x3, x4]
-      tab 3 r + 3 * tab 1 r = 3 * tab 2 r + tab 0 r := by decide +kernel
-  rw [eta r]
-  exact h (r 0) (r 1) (r 2) (r 3) (r 4)
-
-lemma recN (n : ℕ) : a (n + 3) + 3 * a (n + 1) = 3 * a (n + 2) + a n := by
-  rw [tally 3, tally 2, tally 1, start n]
-  simp only [count, mul_sum, ← sum_add_distrib]
-  refine sum_congr rfl (fun x _ => ?_)
-  split_ifs
-  · exact rel _
+lemma recN (n : ℕ) : a (n+3) + 3*a (n+1) = 3*a (n+2) + a n := by
+  have h : ∀ x y z w t : Fin 3, let r : R := ![x,y,z,w,t]
+      transfer (transfer (transfer 1)) r + 3*transfer 1 r = 3*transfer (transfer 1) r + 1 := by decide +kernel
+  simp only [start,step,P_eq]
+  simp only [count,mul_sum,← sum_add_distrib]
+  refine sum_congr rfl fun x _ => ?_
+  split
+  · rw [eta (x 0)]
+    exact h _ _ _ _ _
   · simp
 
-lemma v1 : a 1 = 1029 := (small 1).trans (by decide +kernel)
-lemma v2 : a 2 = 2361 := (small 2).trans (by decide +kernel)
-lemma v3 : a 3 = 4239 := (small 3).trans (by decide +kernel)
+lemma v0 : a 0 = 243 := by simp only [start,single,allRows]; decide +kernel
+lemma v1 : a 1 = 1029 := by simp only [start,step,single,P_eq,allRows]; decide +kernel
+lemma v2 : a 2 = 2361 := by simp only [start,step,single,P_eq,allRows]; decide +kernel
 
-theorem rec0 : ∀ n : ℕ, 4 ≤ n → (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-  rintro (_|_|_|_|n) h <;> try omega
-  have h := recN (n+1)
-  simp [Nat.add_assoc] at h ⊢
-  omega
-
-set_option maxHeartbeats 1800000 in
-theorem closed : ∀ n : ℕ, 1 ≤ n → (a n : ℚ) = 273 * (n : ℚ) ^ 2 + 513 * (n : ℚ) + 243 := by
-  intro n hn
+lemma closed (n : ℕ) : (a n : ℚ) = 273 * (n : ℚ)^2 + 513 * n + 243 := by
   induction n using Nat.strong_induction_on with
   | _ n ih =>
-    by_cases hs : n < 4
-    · interval_cases n <;> norm_num [v1, v2, v3]
-    · obtain ⟨n,rfl⟩ := Nat.exists_eq_add_of_le' (not_lt.mp hs)
-      have h := rec0 (n+4) (by omega)
-      simp at h
-      qify at h
-      rw [h, ih (n+3) (by omega) (by omega), ih (n+2) (by omega) (by omega), ih (n+1) (by omega) (by omega)]
-      push_cast
-      ring
+    rcases n with _|_|_|k
+    · norm_num [v0]
+    · norm_num [v1]
+    · norm_num [v2]
+    have r := recN k
+    qify at r
+    rw [ih k (by omega),ih (k+1) (by omega),ih (k+2) (by omega)] at r
+    push_cast at *
+    linear_combination r
 
-set_option maxHeartbeats 3200000 in
-open PowerSeries in
-theorem gen : PowerSeries.mk (fun n => if n = 0 then (0 : ℚ) else (a n : ℚ)) = G := by
-  have den : (1-X : PowerSeries ℚ) ^ 3 = 1 - 3 * X + 3 * X ^ 2 - X ^ 3 := by ring
-  rw [G, eq_mul_inv_iff_mul_eq (by simp), den]
-  ext (_|_|_|_|n) <;>
-    simp [v1, v2, v3, pow_succ,mul_add,mul_sub,
-        ← mul_assoc,coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℚ →+* _)] <;> try norm_num
-  have h := rec0 (n+4) (by omega)
-  simp at h
-  qify at h
-  linear_combination h
-
-end OMAA250759Helpers
-
-open OMA.S_oeis_a250759 OMAA250759Helpers
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a250759.main :=
-  ⟨rec0, gen, closed⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a250759.main := by
+  refine ⟨?_,?_,fun n _ => closed n⟩
+  · rintro (_|_|_|_|n) h <;> try omega
+    have := recN (n+1)
+    simp [Nat.add_assoc] at this ⊢
+    omega
+  · rw [G,eq_mul_inv_iff_mul_eq (by simp)]
+    ring_nf
+    ext (_|_|_|_|n) <;>
+      simp [← map_ofNat C,coeff_mul_X_pow',coeff_X_pow,coeff_X,closed] <;> ring

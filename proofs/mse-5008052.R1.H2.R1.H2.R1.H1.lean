@@ -2,20 +2,23 @@ import OMAReductions.R_mse_5008052_R1_H2_R1_H2_R1
 
 namespace OMA.P_mse_5008052_H1
 
-lemma hp_q_30011 : Nat.Prime 2389 := by norm_num
-lemma hp_q_30047 : Nat.Prime 229 := by norm_num
-lemma hp_q_30059 : Nat.Prime 2341 := by norm_num
-lemma hp_q_30071 : Nat.Prime 1613 := by norm_num
-lemma hp_q_30091 : Nat.Prime 2309 := by norm_num
-lemma hp_q_30103 : Nat.Prime 173 := by norm_num
-lemma hp_q_30119 : Nat.Prime 157 := by norm_num
-lemma hp_q_30139 : Nat.Prime 137 := by norm_num
-lemma hp_q_30187 : Nat.Prime 89 := by norm_num
-lemma hp_q_30203 : Nat.Prime 73 := by norm_num
-lemma hp_q_30211 : Nat.Prime 6653 := by norm_num
-lemma hp_q_30223 : Nat.Prime 53 := by norm_num
-lemma hp_q_30259 : Nat.Prime 17 := by norm_num
-lemma hp_q_30271 : Nat.Prime 5 := by norm_num
+theorem ckd1 (ν0 : _) (h : Nat.Prime ν0 := by norm_num) :
+    Nat.Prime ν0 := h
+
+def hp_q_30011 := ckd1 2389
+def hp_q_30047 := ckd1 229
+def hp_q_30059 := ckd1 2341
+def hp_q_30071 := ckd1 1613
+def hp_q_30091 := ckd1 2309
+def hp_q_30103 := ckd1 173
+def hp_q_30119 := ckd1 157
+def hp_q_30139 := ckd1 137
+def hp_q_30187 := ckd1 89
+def hp_q_30203 := ckd1 73
+def hp_q_30211 := ckd1 6653
+def hp_q_30223 := ckd1 53
+def hp_q_30259 := ckd1 17
+def hp_q_30271 := ckd1 5
 
 lemma prime_mem (p : ℕ) (hp : p.Prime) (h1 : 30001 ≤ p) (h2 : p ≤ 30300) (hm : p % 4 ≠ 1) :
     p ∈ ([30011, 30047, 30059, 30071, 30091, 30103, 30119, 30139, 30187, 30203, 30211, 30223, 30259, 30271] : List ℕ) := by

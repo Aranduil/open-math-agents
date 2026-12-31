@@ -10,10 +10,10 @@
  * How the two combine, and when a problem is free again: lib/taken-core.ts.
  */
 import { env as cfEnv } from "cloudflare:workers";
-import { getEvents, priorSubmissions, type SubmitRow } from "@/lib/db";
+import { getEventsOrNull, priorSubmissions, submitEventsFresh, type SubmitRow } from "@/lib/db";
 
 import { readSnapshot, type PendingKv } from "@/lib/pending-snapshot";
-import { buildTaken, overCap, staleOpen, staleRows, takenRows, SUBMIT_HOURS, type StaleRow, type Taken, type TakenRow } from "@/lib/taken-core";
+import { buildTaken, overCap, staleOpen, staleRows, takenRows, SUBMIT_HOURS, SUBMIT_HOLD_MS, type StaleRow, type Taken, type TakenRow } from "@/lib/taken-core";
 
 export type Pending = Taken;
 export const PENDING_KEY = "pending:v1";
@@ -29,41 +29,46 @@ export function pendingKv(): PendingKv | null {
   }
 }
 
-let mem: { at: number; publishedAt: number; map: Map<string, Pending>; capped: Set<string>; stale: Map<string, StaleRow[]> } | null = null;
+let mem: { at: number; publishedAt: number; batchesAt: number | null; complete: boolean; map: Map<string, Pending>; capped: Set<string>; stale: Map<string, StaleRow[]> } | null = null;
 
 /** The desk's submit events of the last SUBMIT_HOURS, newest first (a failed page keeps what was read). */
-async function recentSubmits(now: number): Promise<SubmitRow[]> {
+async function recentSubmits(now: number) {
   const cutoff = now - SUBMIT_HOURS * 3600_000;
   const out: SubmitRow[] = [];
   let before: number | undefined;
   for (let page = 0; page < SUBMIT_PAGES; page++) {
-    let rows: SubmitRow[];
+    let rows: SubmitRow[] | null;
     try {
-      rows = before === undefined ? await getEvents(200, undefined, "submit") : await priorSubmissions(before);
+      rows = before === undefined ? await getEventsOrNull(200, undefined, "submit") : await priorSubmissions(before);
     } catch {
       break;
     }
+    if (!rows) break;
     out.push(...rows);
     const last = rows[rows.length - 1];
-    if (rows.length < 200 || !last || !(Date.parse(last.created_at) >= cutoff)) break;
+    if (rows.length < 200 || Date.parse(last.created_at) < cutoff) {
+      return { events: out, complete: out.every((e) => Number.isFinite(Date.parse(e.created_at))) };
+    }
+    if (!Number.isFinite(Date.parse(last.created_at))) break;
     before = last.id;
   }
-  return out;
+  return { events: out, complete: false };
 }
 
 /** Problem id -> the pending pull request (cached 5 minutes per isolate). */
 export async function getPending(): Promise<Map<string, Pending>> {
   if (mem && Date.now() - mem.at < 300_000) return mem.map;  // 5 min (was 30 s): CPU cost
   const now = Date.now();
-  let publishedAt = 0;
+  let publishedAt = 0, fallback = false;
   let batchesAt: number | null = null;
   let rows: ReturnType<typeof takenRows> | null = null;
   let stale: ReturnType<typeof staleOpen> | null = null;
   try {
     const kv = pendingKv();
     type DeskRow = { id: string; pr: number; since: string; by?: string; f?: string; ok?: boolean };
-    const list = kv && await readSnapshot<DeskRow, "items", { at: string; batchesAt?: string; items: DeskRow[] }>(kv, PENDING_KEY, "items");
+    const list = kv && await readSnapshot<DeskRow, "items", { at: string; batchesAt?: string; items: DeskRow[] }>(kv, PENDING_KEY, "items", undefined, () => { fallback = true; });
     if (list) {
+      fallback ||= !Array.isArray(list.items);
       publishedAt = Date.parse(list.at);
       const b = typeof list.batchesAt === "string" ? Date.parse(list.batchesAt) : NaN;
       batchesAt = Number.isFinite(b) ? b : null;
@@ -79,10 +84,20 @@ export async function getPending(): Promise<Map<string, Pending>> {
       for (const t of mem.map.values()) for (const r of t.rows) if (r.src !== "submit") rows.push(r);
     }
   }
-  const events = await recentSubmits(now);
+  const { events, complete } = await recentSubmits(now);
   const map = buildTaken(rows, publishedAt, batchesAt, events, now);
-  mem = { at: now, publishedAt, map, capped: overCap(events, now), stale: stale ?? new Map() };
+  mem = { at: now, publishedAt, batchesAt, complete: complete && !fallback && submitEventsFresh(), map, capped: overCap(events, now), stale: stale ?? new Map() };
   return map;
+}
+
+/** Whether the last getPending() had the merger's list (or its last copy): without it the map holds only the desk's own events. */
+export const pendingListed = (): boolean => !!mem?.publishedAt;
+
+/** An affirmative MCP answer needs both lists within the existing two-hour fallback and the whole event window.
+ * Keep the desk's best-effort map and pendingListed unchanged. */
+export function pendingComplete(map: ReadonlyMap<string, Pending>, now = Date.now()): boolean {
+  return !!mem && mem.map === map && mem.complete && !!mem.batchesAt && now - mem.at < 300_000 &&
+    mem.publishedAt <= now && mem.batchesAt <= mem.publishedAt && mem.batchesAt > now - SUBMIT_HOLD_MS;
 }
 
 /** The handles over the desk's cap (lib/taken-core.ts overCap) as of the last getPending(): their site receipts are

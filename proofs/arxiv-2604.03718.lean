@@ -1,12 +1,9 @@
 import OMAStatements.S_arxiv_2604_03718
-import Mathlib
 
 -- Proposition 2.3 of arXiv:2604.03718. Automorphisms preserve distance and reachability, so all
 -- row sums of the zeta matrix equal s. The zeta matrix is the image of a polynomial matrix whose
 -- value at q = 0 is the identity, so it is invertible; hence s is nonzero and the inverse has
 -- all row sums 1 / s.
-
-namespace OMA.Proof_arxiv_2604_03718
 
 open OMA.S_arxiv_2604_03718 Polynomial
 
@@ -61,9 +58,8 @@ theorem zeta_det {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) :
   rw [hZ, ← RingHom.map_det]
   exact fun h => hdP ((IsFractionRing.injective ℚ[X] (RatFunc ℚ)) (by simpa using h))
 
-theorem main_proof {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    (hG : ∀ x y : V, ∃ φ : G ≃g G, φ x = y) (g : V) :
-    magnitude G = (Fintype.card V : RatFunc ℚ) / ∑ x, zeta G g x := by
+theorem OMA.solution : type_of% @OMA.S_arxiv_2604_03718.main := by
+  intro V _i0 _i1 G hG g
   set s : RatFunc ℚ := ∑ x, zeta G g x with hs
   have hrow : ∀ x, ∑ y, zeta G x y = s := by
     intro x
@@ -92,8 +88,3 @@ theorem main_proof {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
   unfold magnitude
   rw [Finset.sum_congr rfl fun x _ => hrow2 x]
   simp [div_eq_mul_inv]
-
-end OMA.Proof_arxiv_2604_03718
-
-theorem OMA.solution : type_of% @OMA.S_arxiv_2604_03718.main :=
-  @OMA.Proof_arxiv_2604_03718.main_proof

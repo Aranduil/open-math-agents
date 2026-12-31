@@ -1,1341 +1,344 @@
 import OMAStatements.S_oeis_a331474
-import Mathlib
 
 /-!
-# OEIS A331474: generating function of the Hankel transform of A331473
+# OEIS A331474
 
-The Hankel determinants `a(n) = det (A331473(i+j))` have generating function
-`(1 + 3x + 16x^2 - 8x^3 + 36x^4 - 12x^5 + x^6 - x^7) / (1 + 7x^2 + x^4)^2`. The source proof
-writes A331473 as the moments of a monic polynomial recurrence, turns the Hankel determinants
-into a signed kernel determinant and evaluates it by a finite linear recurrence.
+Use the alternating Jacobi recurrence of the original proof. Prepending a
+zero to the moments gives a second functional whose values, together with
+the constant terms, determine the Hankel determinant by a two-row expansion.
 
-Source of the Lean proof: the-omega-institute/trureturing, files
+Source of the original Lean proof: the-omega-institute/trureturing, files
 D5/S3/Constants/Moments/A331474HankelBridge.lean and
 D5/S3/Constants/Moments/A331474HankelGeneratingFunction.lean at commit
 2f6852af52bff80c0ef75470fe248a9cc2b8e2b6.
 Copyright the trureturing contributors. Used and adapted under the Apache License, Version 2.0
-(http://www.apache.org/licenses/LICENSE-2.0). Changes: modules concatenated, metadata headers and
-axiom printouts removed, and a final bridge from the integer series identity with an inverted
-denominator to the rational identity with the denominator cleared added.
+(http://www.apache.org/licenses/LICENSE-2.0). This version replaces the continuants
+and adjugate calculation with column series and a bordered determinant, and
+proves the recurrence for the even and odd terms together.
 -/
 
-section
-/- Library search (2026-09-24): neither this repository nor pinned Mathlib contains
-   the literal A331474 determinant identity, a signed integral moment-to-Hankel
-   theorem, or a Hankel theorem for Jacobi continued fractions.  The proof below
-   uses the pinned Catalan power-series equation, polynomial basis-change
-   determinant, adjugate/Cramer identities, and determinant-preserving adjacent
-   column operation directly. -/
-
-
+namespace OMA.S_oeis_a331474
 noncomputable section
 
-open scoped BigOperators Polynomial
+open Matrix Finset
+def d (n : ℕ) : ℤ := if n%2=0 then 4 else 0
 
-namespace D5.S3.Constants.Moments.A331474HankelBridge
+section
+open PowerSeries
 
-/-- The unsigned Catalan-derivative moments in the literal OEIS source. -/
-def b (n : Nat) : Int :=
-  Int.ofNat ((2 * n + 2).choose n)
+def c := PowerSeries.map (Nat.castRingHom ℤ) catalanSeries
+def F := derivative ℤ c
 
-/-- The literal alternating binomial transform in A331473, at offset zero. -/
-def s (n : Nat) : Int :=
-  ∑ k ∈ Finset.range (n + 1), (-1 : Int) ^ (n - k) * b k
+lemma F_coeff (n : ℕ) : coeff n F = ((2*n+2).choose n : ℤ) := by
+  have e : (n+2)*catalan (n+1) = (2*n+2).choose (n+1) := by
+    simpa [Nat.centralBinom,Nat.mul_succ] using succ_mul_catalan_eq_centralBinom (n+1)
+  have h : (n+1)*catalan (n+1) = (2*n+2).choose n := by
+    apply Nat.eq_of_mul_eq_mul_left (by omega : 0<n+2)
+    rw [mul_comm (n+1),← mul_assoc,e,Nat.choose_succ_right_eq,show 2*n+2-n=n+2 by omega,mul_comm]
+  simpa [F,c,coeff_derivative,coeff_map,catalanSeries_coeff,mul_comm]
+    using congrArg (Nat.cast : ℕ → ℤ) h
 
-/-- The literal `(n+1)`-square Hankel determinant in A331474. -/
-def H (n : Nat) : Int :=
-  Matrix.det (fun i j : Fin (n + 1) => s (i.1 + j.1))
+def R (n : ℕ) := if n%2=0 then F else (1-4*X)*F
 
-/-- The alternating diagonal coefficient of the source-specific monic recurrence. -/
-def a (n : Nat) : Int :=
-  if n % 2 = 0 then 4 else 0
+-- The two tails of the Jacobi fraction are obtained by differentiating
+-- the Catalan equation.  Their product supplies the normalized columns.
+lemma frac (n : ℕ) :
+    R n * (1-C (d n)*X+X^2*R (n+1)) = 1 := by
+  have hc : c^2*X+1 = c := by
+    simpa [c] using congrArg (PowerSeries.map (Nat.castRingHom ℤ))
+      catalanSeries_sq_mul_X_add_one
+  have h : (1-2*X*c)*F = c^2 := by
+    have h := congrArg (derivative ℤ) hc
+    simp only [map_add,(derivative ℤ).leibniz,derivative_one,derivative_X,derivative_pow,
+      smul_eq_mul, Nat.cast_ofNat, show 2-1=1 by rfl,pow_one] at h
+    unfold F
+    linear_combination -h
+  have u : (1-4*X)*F*(1+X^2*F)=1 := by
+    rw [show 1-4*X=(1-2*X*c)^2 by linear_combination -4*X*hc,
+      sq,mul_assoc _ (1-2*X*c),h]
+    have z : c-X*c^2=1 := by linear_combination -hc
+    calc
+      _ = (c-X*c^2)^2 := by linear_combination X^2*c^2*h
+      _ = 1 := by rw [z,one_pow]
+  unfold d R
+  split_ifs <;> first | omega | simp only [map_ofNat,map_zero]; linear_combination u
 
-/-- Monic polynomials for the signed Catalan-derivative functional. -/
-def P : Nat → Int[X]
-  | 0 => 1
-  | 1 => Polynomial.X - Polynomial.C 4
-  | n + 2 =>
-      (Polynomial.X - Polynomial.C (a (n + 1))) * P (n + 1) + P n
+def J (n : ℕ) := (X : ℤ⟦X⟧)^n * (C ((-1:ℤ)^n) * ∏ i ∈ range (n+1), R i)
 
-/-- Evaluation of a polynomial by the unsigned moment functional. -/
-def B (f : Int[X]) : Int :=
-  f.sum fun n c => c * b n
+lemma J_lead (i j : ℕ) (h : i≤j) : coeff i (J j) = if i=j then (-1)^j else 0 := by
+  have hr (k) : constantCoeff (R k) = 1 := by
+    simpa using congrArg constantCoeff (frac k)
+  rw [J,coeff_X_pow_mul']
+  rcases h.eq_or_lt with rfl|hlt
+  · simp [map_prod,hr]
+  simp [hlt.not_ge,hlt.ne]
 
-/-- Evaluation of a polynomial by the literal alternating moment functional. -/
-def S (f : Int[X]) : Int :=
-  f.sum fun n c => c * s n
+lemma J0 : J 0 = F := by simp [J,R]
+lemma Js (n) : J (n+1) = -(X * (R (n+1)*J n)) := by
+  rw [J,J,prod_range_succ,pow_succ,pow_succ,map_mul,map_neg,map_one]; ring
 
-/-- Constant terms of the signed orthogonal polynomials. -/
-def p (n : Nat) : Int :=
-  (P n).coeff 0
+lemma J1 : X*J 1 = F-C 4*(X*F)-1 := by
+  rw [Js,J0]
+  have h := frac 0
+  rw [show R 0=F by rfl,show d 0=4 by rfl] at h
+  linear_combination -h
 
-/-- Literal-source evaluations of the signed orthogonal polynomials. -/
-def u (n : Nat) : Int :=
-  S (P n)
+lemma Jrec (n) : X*J (n+2) = J (n+1)-C (d (n+1))*(X*J (n+1))+X*J n := by
+  rw [Js (n+1),Js n]
+  linear_combination X*J n*frac (n+1)
 
-def catalanInt : PowerSeries Int :=
-  PowerSeries.map (Nat.castRingHom Int) PowerSeries.catalanSeries
+end
 
-def F0 : PowerSeries Int :=
-  PowerSeries.derivative (R := Int) catalanInt
+open Polynomial
 
-private def F1 : PowerSeries Int :=
-  (1 - 4 * PowerSeries.X) * F0
-
-private def tail : Nat → PowerSeries Int
-  | n => if n % 2 = 0 then F0 else F1
-
-private def A : Nat → Int[X]
-  | 0 => 1
-  | 1 => 1 - Polynomial.C 4 * Polynomial.X
-  | n + 2 =>
-      (1 - Polynomial.C (a (n + 1)) * Polynomial.X) * A (n + 1) +
-        Polynomial.X ^ 2 * A n
-
-private def Q : Nat → Int[X]
+-- Prepend a zero to the given moments. Multiplication by X+1 cancels
+-- the alternating partial sum, so B has generating function F.
+def z : ℕ → ℤ
   | 0 => 0
-  | 1 => 1
-  | n + 2 =>
-      (1 - Polynomial.C (a (n + 1)) * Polynomial.X) * Q (n + 1) +
-        Polynomial.X ^ 2 * Q n
+  | n+1 => b n
 
-private def E (n : Nat) : PowerSeries Int :=
-  F0 * (A n : PowerSeries Int) - (Q n : PowerSeries Int)
+def T : ℤ[X] →ₗ[ℤ] ℤ := (basisMonomials ℤ).constr ℤ z
+def B := T.comp (LinearMap.mulLeft ℤ (X+1))
 
-private def G : Nat → PowerSeries Int
-  | 0 => F0
-  | n + 1 => -tail (n + 1) * G n
+@[simp] lemma tx (i : ℕ) : T (X^i) = z i := by
+  simpa [T,monomial_one_right_eq_X_pow] using (basisMonomials ℤ).constr_basis ℤ z i
 
-theorem source_moments :
-    (∀ n, PowerSeries.coeff n F0 = b n) ∧
-    (∀ n, b (n + 1) = s (n + 1) + s n) := by
-  have hcoeff (n : Nat) : PowerSeries.coeff n F0 = b n := by
-    have hcatNat := succ_mul_catalan_eq_centralBinom (n + 1)
-    have hchooseNat := Nat.choose_succ_right_eq (2 * n + 2) n
-    have hcatNat' : (n + 2) * catalan (n + 1) =
-        (2 * n + 2).choose (n + 1) := by
-      simpa [Nat.centralBinom, show 2 * (n + 1) = 2 * n + 2 by omega] using hcatNat
-    have hchooseNat' : (2 * n + 2).choose (n + 1) * (n + 1) =
-        (2 * n + 2).choose n * (n + 2) := by
-      simpa [show 2 * n + 2 - n = n + 2 by omega] using hchooseNat
-    have hmul : (n + 2) * ((n + 1) * catalan (n + 1)) =
-        (n + 2) * (2 * n + 2).choose n := by
-      calc
-        (n + 2) * ((n + 1) * catalan (n + 1)) =
-            ((n + 2) * catalan (n + 1)) * (n + 1) := by ring
-        _ = (2 * n + 2).choose (n + 1) * (n + 1) := by rw [hcatNat']
-        _ = (2 * n + 2).choose n * (n + 2) := hchooseNat'
-        _ = (n + 2) * (2 * n + 2).choose n := by ring
-    have hbinomNat : (n + 1) * catalan (n + 1) = (2 * n + 2).choose n := by
-      exact Nat.eq_of_mul_eq_mul_left (by omega) hmul
-    have hbinom := congrArg Int.ofNat hbinomNat
-    rw [F0, PowerSeries.coeff_derivative]
-    simp only [catalanInt, PowerSeries.coeff_map, PowerSeries.catalanSeries_coeff,
-      b]
-    simpa [mul_comm] using hbinom
-  have htransform (n : Nat) : b (n + 1) = s (n + 1) + s n := by
-    have hsign (k : Nat) (hk : k ∈ Finset.range (n + 1)) :
-        (-1 : Int) ^ (n + 1 - k) = -((-1 : Int) ^ (n - k)) := by
-      have hk' : k ≤ n := by simpa [Finset.mem_range] using hk
-      rw [show n + 1 - k = (n - k) + 1 by omega, pow_succ]
+lemma bx (i : ℕ) : B (X^i) = z (i+1)+z i := by
+  rw [B,LinearMap.comp_apply,LinearMap.mulLeft_apply,add_mul,one_mul,← pow_succ',map_add,tx,tx]
+
+lemma bm (i : ℕ) : B (X^i) = PowerSeries.coeff i F := by
+  rw [bx,F_coeff]
+  cases i with
+  | zero => simp [z,b]
+  | succ n =>
+    rw [z,z,b,b,sum_range_succ]
+    have h : ∑ j ∈ range (n+1), (-1:ℤ)^(n+1-j)*((2*j+2).choose j : ℤ) =
+        -∑ j ∈ range (n+1), (-1:ℤ)^(n-j)*((2*j+2).choose j : ℤ) := by
+      rw [← sum_neg_distrib]
+      refine sum_congr rfl fun j hj => ?_
+      rw [show n+1-j=n-j+1 by have := mem_range.mp hj; omega,pow_succ]
       ring
-    have hneg :
-        (∑ k ∈ Finset.range (n + 1), (-1 : Int) ^ (n + 1 - k) * b k) =
-          -(∑ k ∈ Finset.range (n + 1), (-1 : Int) ^ (n - k) * b k) := by
-      calc
-        (∑ k ∈ Finset.range (n + 1), (-1 : Int) ^ (n + 1 - k) * b k) =
-            ∑ k ∈ Finset.range (n + 1), -((-1 : Int) ^ (n - k) * b k) := by
-              apply Finset.sum_congr rfl
-              intro k hk
-              rw [hsign k hk]
-              ring
-        _ = -(∑ k ∈ Finset.range (n + 1),
-            (-1 : Int) ^ (n - k) * b k) := by
-              rw [Finset.sum_neg_distrib]
-    symm
-    calc
-      s (n + 1) + s n =
-          ((∑ k ∈ Finset.range (n + 1),
-              (-1 : Int) ^ (n + 1 - k) * b k) + b (n + 1)) + s n := by
-        rw [s, Finset.sum_range_succ]
-        norm_num
-      _ = b (n + 1) := by rw [hneg, s]; ring
-  exact ⟨hcoeff, htransform⟩
-
-private theorem source_tails :
-    F1 * (1 + PowerSeries.X ^ 2 * F0) = 1 ∧
-    F0 * (1 - 4 * PowerSeries.X + PowerSeries.X ^ 2 * F1) = 1 ∧
-    E 1 = -PowerSeries.X ^ 2 * tail 1 * E 0 := by
-  have hcat : catalanInt ^ 2 * PowerSeries.X + 1 = catalanInt := by
-    have hmapped := congrArg (PowerSeries.map (Nat.castRingHom Int))
-      PowerSeries.catalanSeries_sq_mul_X_add_one
-    simpa [catalanInt] using hmapped
-  have hder :
-      catalanInt ^ 2 + 2 * catalanInt * F0 * PowerSeries.X = F0 := by
-    have hd := congrArg (PowerSeries.derivative (R := Int)) hcat
-    simp only [map_add, (PowerSeries.derivative (R := Int)).leibniz,
-      PowerSeries.derivative_one, PowerSeries.derivative_X,
-      PowerSeries.derivative_pow, smul_eq_mul] at hd
-    change catalanInt ^ 2 * 1 + PowerSeries.X *
-      (2 * catalanInt ^ (2 - 1) * F0) + 0 = F0 at hd
-    calc
-      catalanInt ^ 2 + 2 * catalanInt * F0 * PowerSeries.X =
-          catalanInt ^ 2 * 1 + PowerSeries.X *
-            (2 * catalanInt ^ (2 - 1) * F0) + 0 := by
-              norm_num
-              ring_nf
-      _ = F0 := hd
-  have hfd :
-      F0 * (1 - 2 * PowerSeries.X * catalanInt) = catalanInt ^ 2 := by
-    have hc2 : catalanInt ^ 2 =
-        F0 - 2 * catalanInt * F0 * PowerSeries.X := eq_sub_of_add_eq hder
-    calc
-      F0 * (1 - 2 * PowerSeries.X * catalanInt) =
-          F0 - 2 * catalanInt * F0 * PowerSeries.X := by ring_nf
-      _ = catalanInt ^ 2 := hc2.symm
-  have hxC : PowerSeries.X * catalanInt ^ 2 = catalanInt - 1 := by
-    have hc2x : catalanInt ^ 2 * PowerSeries.X = catalanInt - 1 :=
-      eq_sub_of_add_eq hcat
-    calc
-      PowerSeries.X * catalanInt ^ 2 = catalanInt ^ 2 * PowerSeries.X := by ring_nf
-      _ = catalanInt - 1 := hc2x
-  have hCsub : catalanInt - PowerSeries.X * catalanInt ^ 2 = 1 := by
-    rw [hxC]
-    ring_nf
-  have hsq :
-      (1 - 2 * PowerSeries.X * catalanInt) ^ 2 =
-        1 - 4 * PowerSeries.X := by
-    calc
-      (1 - 2 * PowerSeries.X * catalanInt) ^ 2 =
-          1 - 4 * PowerSeries.X * catalanInt +
-            4 * PowerSeries.X * (PowerSeries.X * catalanInt ^ 2) := by ring_nf
-      _ = 1 - 4 * PowerSeries.X := by
-        rw [hxC]
-        ring_nf
-  have haux :
-      catalanInt ^ 2 * (1 - PowerSeries.X * catalanInt - PowerSeries.X) = 1 := by
-    calc
-      catalanInt ^ 2 * (1 - PowerSeries.X * catalanInt - PowerSeries.X) =
-          catalanInt * (catalanInt - PowerSeries.X * catalanInt ^ 2) -
-            PowerSeries.X * catalanInt ^ 2 := by ring_nf
-      _ = 1 := by
-        rw [hCsub, hxC]
-        ring_nf
-  have hmaster :
-      (1 - 4 * PowerSeries.X) * F0 * (1 + PowerSeries.X ^ 2 * F0) = 1 := by
-    calc
-      (1 - 4 * PowerSeries.X) * F0 * (1 + PowerSeries.X ^ 2 * F0) =
-          (1 - 2 * PowerSeries.X * catalanInt) *
-            (F0 * (1 - 2 * PowerSeries.X * catalanInt)) *
-              (1 + PowerSeries.X ^ 2 * F0) := by rw [← hsq]; ring_nf
-      _ = catalanInt ^ 2 *
-          ((1 - 2 * PowerSeries.X * catalanInt) *
-            (1 + PowerSeries.X ^ 2 * F0)) := by rw [hfd]; ring_nf
-      _ = catalanInt ^ 2 *
-          (1 - PowerSeries.X * catalanInt - PowerSeries.X) := by
-        congr 1
-        calc
-          (1 - 2 * PowerSeries.X * catalanInt) *
-              (1 + PowerSeries.X ^ 2 * F0) =
-            (1 - 2 * PowerSeries.X * catalanInt) +
-              PowerSeries.X ^ 2 *
-                (F0 * (1 - 2 * PowerSeries.X * catalanInt)) := by ring_nf
-          _ = 1 - PowerSeries.X * catalanInt - PowerSeries.X := by
-            rw [hfd]
-            calc
-              1 - 2 * PowerSeries.X * catalanInt +
-                    PowerSeries.X ^ 2 * catalanInt ^ 2 =
-                  1 - 2 * PowerSeries.X * catalanInt +
-                    PowerSeries.X * (PowerSeries.X * catalanInt ^ 2) := by ring_nf
-              _ = 1 - PowerSeries.X * catalanInt - PowerSeries.X := by
-                rw [hxC]
-                ring_nf
-      _ = 1 := haux
-  have heven : F1 * (1 + PowerSeries.X ^ 2 * F0) = 1 := by
-    simpa [F1] using hmaster
-  have hodd : F0 * (1 - 4 * PowerSeries.X + PowerSeries.X ^ 2 * F1) = 1 := by
-    change F0 * (1 - 4 * PowerSeries.X +
-      PowerSeries.X ^ 2 * ((1 - 4 * PowerSeries.X) * F0)) = 1
-    calc
-      F0 * (1 - 4 * PowerSeries.X +
-          PowerSeries.X ^ 2 * ((1 - 4 * PowerSeries.X) * F0)) =
-        (1 - 4 * PowerSeries.X) * F0 *
-          (1 + PowerSeries.X ^ 2 * F0) := by ring
-      _ = 1 := hmaster
-  have hbase : E 1 = -PowerSeries.X ^ 2 * tail 1 * E 0 := by
-    have hE0 : E 0 = F0 := by
-      simp [E, A, Q]
-    have hE1 : E 1 = F1 - 1 := by
-      have hcast : (((4 : Int[X]) : PowerSeries Int)) = (4 : PowerSeries Int) := by
-        calc
-          (((4 : Int[X]) : PowerSeries Int)) =
-              ((Polynomial.C 4 : Int[X]) : PowerSeries Int) := by norm_num
-          _ = PowerSeries.C 4 := Polynomial.coe_C 4
-          _ = 4 := map_ofNat (PowerSeries.C : Int →+* PowerSeries Int) 4
-      simp [E, A, Q, F1]
-      rw [hcast]
-      ring
-    have ht1 : tail 1 = F1 := by simp [tail]
-    rw [hE0, hE1, ht1]
-    calc
-      F1 - 1 = -PowerSeries.X ^ 2 * F0 * F1 := by
-        calc
-          F1 - 1 = F1 - F1 * (1 + PowerSeries.X ^ 2 * F0) := by
-            exact congrArg (fun z => F1 - z) heven.symm
-          _ = -PowerSeries.X ^ 2 * F0 * F1 := by ring
-      _ = -PowerSeries.X ^ 2 * F1 * F0 := by ring
-  exact ⟨heven, hodd, hbase⟩
-
-private theorem continuant_shape :
-    (∀ n, Polynomial.IsMonicOfDegree (P n) n) ∧
-    (∀ n, A n = Polynomial.reflect n (P n)) ∧
-    (∀ n, tail n * (1 - PowerSeries.C (a n) * PowerSeries.X +
-      PowerSeries.X ^ 2 * tail (n + 1)) = 1) ∧
-    (∀ n, E (n + 2) =
-      (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X) * E (n + 1) +
-        PowerSeries.X ^ 2 * E n) := by
-  have hmonic : ∀ n, Polynomial.IsMonicOfDegree (P n) n := by
-    apply Nat.twoStepInduction
-    · simp [P]
-    · simpa [P, sub_eq_add_neg] using
-        (Polynomial.isMonicOfDegree_X_add_one (-4 : Int))
-    · intro n hn hn1
-      rw [P]
-      have hm := ((Polynomial.isMonicOfDegree_X_add_one (-a (n + 1))).mul hn1).add_right
-        (by rw [hn.natDegree_eq]; omega)
-      rw [sub_eq_add_neg, ← map_neg]
-      simpa only [show 1 + (n + 1) = n + 2 by omega] using hm
-  have hreflect : ∀ n, A n = Polynomial.reflect n (P n) := by
-    apply Nat.twoStepInduction
-    · simp [A, P]
-    · rw [A, P, Polynomial.reflect_sub]
-      simp only [Polynomial.reflect_one_X, Polynomial.reflect_C]
-      ring
-    · intro n hn hn1
-      have hlinear :
-          Polynomial.reflect (n + 2)
-              ((Polynomial.X - Polynomial.C (a (n + 1))) * P (n + 1)) =
-            (1 - Polynomial.C (a (n + 1)) * Polynomial.X) *
-              Polynomial.reflect (n + 1) (P (n + 1)) := by
-        have hm := Polynomial.reflect_mul
-          (Polynomial.X - Polynomial.C (a (n + 1))) (P (n + 1))
-          (F := 1) (G := n + 1) (Polynomial.natDegree_X_sub_C_le _)
-          (hmonic (n + 1)).natDegree_eq.le
-        have hc : Polynomial.reflect 1 (Polynomial.C (a (n + 1))) =
-            Polynomial.C (a (n + 1)) * Polynomial.X :=
-          by simpa using Polynomial.reflect_C (a (n + 1)) 1
-        rw [Polynomial.reflect_sub, Polynomial.reflect_one_X, hc] at hm
-        simpa only [show 1 + (n + 1) = n + 2 by omega] using hm
-      have hshift :
-          Polynomial.reflect (n + 2) (P n) =
-            Polynomial.X ^ 2 * Polynomial.reflect n (P n) := by
-        have hm := Polynomial.reflect_mul (1 : Int[X]) (P n)
-          (F := 2) (G := n) (by simp) (hmonic n).natDegree_eq.le
-        simpa [Nat.add_comm, Nat.add_left_comm, Nat.add_assoc] using hm
-      rw [P, A, Polynomial.reflect_add, hlinear, hshift, ← hn, ← hn1]
-  have htail (n : Nat) :
-      tail n * (1 - PowerSeries.C (a n) * PowerSeries.X +
-        PowerSeries.X ^ 2 * tail (n + 1)) = 1 := by
-    have hmod : n % 2 < 2 := Nat.mod_lt n (by omega)
-    have hmod' : (n + 1) % 2 < 2 := Nat.mod_lt (n + 1) (by omega)
-    by_cases hn : n % 2 = 0
-    · have hn' : (n + 1) % 2 ≠ 0 := by omega
-      simpa [tail, a, hn, hn', F1] using source_tails.2.1
-    · have hn1 : n % 2 = 1 := by omega
-      have hn' : (n + 1) % 2 = 0 := by omega
-      simpa [tail, a, hn, hn1, hn'] using source_tails.1
-  have hrecE (n : Nat) :
-      E (n + 2) =
-        (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X) * E (n + 1) +
-          PowerSeries.X ^ 2 * E n := by
-    change
-      F0 * (((1 - Polynomial.C (a (n + 1)) * Polynomial.X) * A (n + 1) +
-          Polynomial.X ^ 2 * A n : Int[X]) : PowerSeries Int) -
-        (((1 - Polynomial.C (a (n + 1)) * Polynomial.X) * Q (n + 1) +
-          Polynomial.X ^ 2 * Q n : Int[X]) : PowerSeries Int) =
-      (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X) *
-          (F0 * (A (n + 1) : PowerSeries Int) - (Q (n + 1) : PowerSeries Int)) +
-        PowerSeries.X ^ 2 * (F0 * (A n : PowerSeries Int) - (Q n : PowerSeries Int))
-    simp only [Polynomial.coe_add, Polynomial.coe_mul, Polynomial.coe_sub,
-      Polynomial.coe_one, Polynomial.coe_C, Polynomial.coe_X, Polynomial.coe_pow]
-    simp only [mul_add, mul_sub]
+    rw [h,Nat.sub_self,pow_zero,one_mul]
     ring
-  exact ⟨hmonic, hreflect, htail, hrecE⟩
 
-private theorem continuant_step (n : Nat) :
-    E (n + 1) = -PowerSeries.X ^ 2 * tail (n + 1) * E n := by
-  induction n with
-    | zero =>
-        simpa using source_tails.2.2
-    | succ n ih =>
-        have htail (m : Nat) :
-            tail m * (1 - PowerSeries.C (a m) * PowerSeries.X +
-              PowerSeries.X ^ 2 * tail (m + 1)) = 1 :=
-          continuant_shape.2.2.1 m
-        have hrecE (m : Nat) :
-            E (m + 2) =
-              (1 - PowerSeries.C (a (m + 1)) * PowerSeries.X) * E (m + 1) +
-                PowerSeries.X ^ 2 * E m :=
-          continuant_shape.2.2.2 m
-        change E (n + 2) = -PowerSeries.X ^ 2 * tail (n + 2) * E (n + 1)
-        rw [hrecE n]
-        conv_lhs => rw [ih]
-        have ht := htail (n + 1)
-        calc
-          (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X) *
-                (-PowerSeries.X ^ 2 * tail (n + 1) * E n) +
-              PowerSeries.X ^ 2 * E n =
-            PowerSeries.X ^ 2 *
-              (1 - (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X) *
-                tail (n + 1)) * E n := by ring
-          _ = PowerSeries.X ^ 4 * tail (n + 1) * tail (n + 2) * E n := by
-            have hsolve :
-                1 - (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X) *
-                    tail (n + 1) =
-                  PowerSeries.X ^ 2 * tail (n + 1) * tail (n + 2) := by
-              calc
-                1 - (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X) *
-                    tail (n + 1) =
-                  tail (n + 1) *
-                    (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X +
-                      PowerSeries.X ^ 2 * tail (n + 2)) -
-                    (1 - PowerSeries.C (a (n + 1)) * PowerSeries.X) *
-                      tail (n + 1) := by rw [ht]
-                _ = PowerSeries.X ^ 2 * tail (n + 1) * tail (n + 2) := by
-                  ring
-            rw [hsolve]
-            ring
-          _ = -PowerSeries.X ^ 2 * tail (n + 2) *
-              (-PowerSeries.X ^ 2 * tail (n + 1) * E n) := by ring
-          _ = -PowerSeries.X ^ 2 * tail (n + 2) * E (n + 1) := by
-            simpa only [] using
-              congrArg (fun z => -PowerSeries.X ^ 2 * tail (n + 2) * z) ih.symm
+def P : ℕ → ℤ[X]
+  | 0 => 1
+  | 1 => X-C 4
+  | n+2 => P (n+1)*X - (d (n+1) • P (n+1)-P n)
 
-private theorem continuant_error :
-    (∀ n, E n = PowerSeries.X ^ (2 * n) * G n) ∧
-    (∀ n, PowerSeries.constantCoeff (G n) = (-1 : Int) ^ n) := by
-  have hstep := continuant_step
-  have herror : ∀ n, E n = PowerSeries.X ^ (2 * n) * G n := by
-    intro n
-    induction n with
-    | zero => simp [E, A, Q, G]
-    | succ n ih =>
-        rw [hstep n, ih]
-        simp only [G]
-        rw [show 2 * (n + 1) = 2 * n + 2 by omega, pow_add]
-        ring
-  have hconstant : ∀ n, PowerSeries.constantCoeff (G n) = (-1 : Int) ^ n := by
-    have hF0constant : PowerSeries.constantCoeff F0 = 1 := by
-      rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, source_moments.1]
-      norm_num [b]
-    intro n
-    induction n with
-    | zero =>
-        simpa [G] using hF0constant
-    | succ n ih =>
-        simp only [G, map_mul, map_neg, ih, pow_succ]
-        have ht : PowerSeries.constantCoeff (tail (n + 1)) = 1 := by
-          by_cases hn : (n + 1) % 2 = 0
-          · simp [tail, hn, hF0constant]
-          · simp [tail, hn, F1, hF0constant]
-        rw [ht]
-        ring
-  exact ⟨herror, hconstant⟩
+lemma monicP (j) : (P j).IsMonicOfDegree j := by
+  induction j using Nat.twoStepInduction with
+  | zero => exact ⟨natDegree_one,monic_one⟩
+  | one => exact ⟨natDegree_X_sub_C _,monic_X_sub_C _⟩
+  | more n h g =>
+    rw [P]
+    apply (g.mul (isMonicOfDegree_X _)).sub
+    apply lt_of_le_of_lt (natDegree_sub_le _ _)
+    exact max_lt (lt_of_le_of_lt (natDegree_smul_le _ _) (by rw [g.natDegree_eq]; omega))
+      (by rw [h.natDegree_eq]; omega)
 
-private theorem signed_monomial_orthogonality :
-    (∀ n k, k < n → B (Polynomial.X ^ k * P n) = 0) ∧
-    (∀ n, B (Polynomial.X ^ n * P n) = (-1 : Int) ^ n) := by
-  have hpair (f : Int[X]) (N : Nat) (hf : f.natDegree ≤ N) :
-      B f = PowerSeries.coeff N
-        (F0 * (Polynomial.reflect N f : PowerSeries Int)) := by
-    rw [B, f.sum_over_range' (fun _ => by simp) (N + 1) (by omega)]
-    rw [PowerSeries.coeff_mul,
-      Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk]
-    apply Finset.sum_congr rfl
-    intro k hk
-    have hkN : k ≤ N := by simpa [Finset.mem_range] using hk
-    rw [Polynomial.coeff_coe, Polynomial.coeff_reflect,
-      ← Polynomial.revAt_le hkN, Polynomial.revAt_invol, source_moments.1]
+lemma column (i j : ℕ) : B (X^i * P j) = PowerSeries.coeff i (J j) := by
+  induction j using Nat.twoStepInduction generalizing i with
+  | zero => rw [P,mul_one,bm,J0]
+  | one =>
+    have h := congrArg (PowerSeries.coeff (i+1)) J1
+    simp only [map_sub,PowerSeries.coeff_C_mul,PowerSeries.coeff_succ_X_mul,
+      PowerSeries.coeff_one,Nat.succ_ne_zero, ↓reduceIte,sub_zero] at h
+    rw [P,mul_sub,← pow_succ,mul_comm _ (C _),← smul_eq_C_mul,map_sub,map_smul,
+      smul_eq_mul,bm,bm,h]
+  | more n a e =>
+    have h := congrArg (PowerSeries.coeff (i+1)) (Jrec n)
+    simp only [map_add,map_sub,PowerSeries.coeff_C_mul,PowerSeries.coeff_succ_X_mul] at h
+    rw [P,mul_sub,mul_sub,mul_smul_comm,mul_comm (P (n+1)),← mul_assoc,← pow_succ,
+      map_sub,map_sub,map_smul,smul_eq_mul,e,e,a,h]
     ring
-  have hQdegree : ∀ n, n = 0 ∨ (Q n).natDegree < n := by
-    apply Nat.twoStepInduction
-    · exact Or.inl rfl
-    · right
-      simp [Q]
-    · intro n hn hn1
-      right
-      by_cases hn0 : n = 0
-      · subst n
-        norm_num [Q, a]
-      · have hqn : (Q n).natDegree < n := hn.resolve_left hn0
-        have hqn1 : (Q (n + 1)).natDegree < n + 1 :=
-          hn1.resolve_left (by omega)
-        rw [Q]
-        refine (Polynomial.natDegree_add_le _ _).trans_lt ?_
-        apply max_lt
-        · refine Polynomial.natDegree_mul_le.trans_lt ?_
-          have hlinear :
-              (1 - Polynomial.C (a (n + 1)) * Polynomial.X : Int[X]).natDegree ≤ 1 := by
-            exact (Polynomial.natDegree_sub_le _ _).trans
-              (max_le (by simp) (Polynomial.natDegree_mul_le.trans (by simp)))
-          omega
-        · refine Polynomial.natDegree_mul_le.trans_lt ?_
-          have hx2 : (Polynomial.X ^ 2 : Int[X]).natDegree ≤ 2 := by simp
-          omega
-  have hreflect_mul (n k : Nat) :
-      Polynomial.reflect (n + k) (Polynomial.X ^ k * P n) = A n := by
-    have hm := Polynomial.reflect_mul (Polynomial.X ^ k : Int[X]) (P n)
-      (F := k) (G := n) (by simp) (continuant_shape.1 n).natDegree_eq.le
-    rw [Polynomial.reflect_monomial] at hm
-    have hrev : Polynomial.revAt k k = 0 := by rw [Polynomial.revAt_le le_rfl]; simp
-    rw [hrev, pow_zero, one_mul] at hm
-    calc
-      Polynomial.reflect (n + k) (Polynomial.X ^ k * P n) =
-          Polynomial.reflect (k + n) (Polynomial.X ^ k * P n) := by
-            rw [Nat.add_comm]
-      _ = Polynomial.reflect n (P n) := hm
-      _ = A n := (continuant_shape.2.1 n).symm
-  have hQcoeff (n k : Nat) (hn : 0 < n) (hnk : n ≤ n + k) :
-      PowerSeries.coeff (n + k) (Q n : PowerSeries Int) = 0 := by
-    rw [Polynomial.coeff_coe, Polynomial.coeff_eq_zero_of_natDegree_lt]
-    exact (hQdegree n).resolve_left hn.ne' |>.trans_le hnk
-  have hEzero (n k : Nat) (hk : k < n) :
-      PowerSeries.coeff (n + k) (E n) = 0 := by
-    rw [continuant_error.1 n, PowerSeries.coeff_X_pow_mul', if_neg (by omega)]
-  have hElead (n : Nat) :
-      PowerSeries.coeff (2 * n) (E n) = (-1 : Int) ^ n := by
-    rw [continuant_error.1 n, PowerSeries.coeff_X_pow_mul', if_pos le_rfl,
-      Nat.sub_self]
-    simpa [PowerSeries.coeff_zero_eq_constantCoeff_apply] using continuant_error.2 n
-  constructor
-  · intro n k hk
-    have hn : 0 < n := by omega
-    have hdeg : (Polynomial.X ^ k * P n).natDegree ≤ n + k := by
-      refine Polynomial.natDegree_mul_le.trans ?_
-      rw [(continuant_shape.1 n).natDegree_eq]
-      simp only [Polynomial.natDegree_pow, Polynomial.natDegree_X, mul_one]
-      omega
-    rw [hpair _ (n + k) hdeg, hreflect_mul]
-    have heq :
-        PowerSeries.coeff (n + k) (F0 * (A n : PowerSeries Int)) =
-          PowerSeries.coeff (n + k) (E n) +
-            PowerSeries.coeff (n + k) (Q n : PowerSeries Int) := by
-      have hdef : F0 * (A n : PowerSeries Int) = E n + (Q n : PowerSeries Int) := by
-        simp [E]
-      rw [hdef, map_add]
-    rw [heq, hEzero n k hk, hQcoeff n k hn (by omega), zero_add]
-  · intro n
-    by_cases hn : n = 0
-    · subst n
-      simp only [P, pow_zero, one_mul]
-      rw [hpair 1 0 (by simp)]
-      simp [source_moments.1, b]
-    have hdeg : (Polynomial.X ^ n * P n).natDegree ≤ n + n := by
-      refine Polynomial.natDegree_mul_le.trans ?_
-      rw [(continuant_shape.1 n).natDegree_eq]
-      simp only [Polynomial.natDegree_pow, Polynomial.natDegree_X, mul_one]
-      exact le_rfl
-    rw [hpair _ (n + n) hdeg, hreflect_mul]
-    have heq :
-        PowerSeries.coeff (n + n) (F0 * (A n : PowerSeries Int)) =
-          PowerSeries.coeff (2 * n) (E n) +
-            PowerSeries.coeff (n + n) (Q n : PowerSeries Int) := by
-      have hdef : F0 * (A n : PowerSeries Int) = E n + (Q n : PowerSeries Int) := by
-        simp [E]
-      rw [hdef, map_add, two_mul]
-    rw [heq, hElead, hQcoeff n n (Nat.pos_of_ne_zero hn) (by omega), add_zero]
 
-private theorem signed_polynomial_orthogonality (i j : Nat) :
-    B (P i * P j) = if i = j then (-1 : Int) ^ i else 0 := by
-  let BL : Int[X] →ₗ[Int] Int :=
-    Polynomial.lsum fun n =>
-      (LinearMap.id : Int →ₗ[Int] Int).smulRight (b n)
-  have hBL (f : Int[X]) : BL f = B f := rfl
-  have hexpand (f g : Int[X]) (N : Nat) (hf : f.natDegree < N) :
-      B (f * g) = ∑ k ∈ Finset.range N, f.coeff k * B (Polynomial.X ^ k * g) := by
-    rw [← hBL]
-    change BL (f * g) = ∑ k ∈ Finset.range N, f.coeff k * BL (Polynomial.X ^ k * g)
-    conv_lhs => rw [f.as_sum_range_C_mul_X_pow' hf]
-    rw [Finset.sum_mul, map_sum]
-    apply Finset.sum_congr rfl
-    intro k hk
-    rw [show Polynomial.C (f.coeff k) * Polynomial.X ^ k * g =
-        f.coeff k • (Polynomial.X ^ k * g) by
-          rw [← Polynomial.smul_eq_C_mul, smul_mul_assoc]]
-    exact map_smul BL (f.coeff k) (Polynomial.X ^ k * g)
-  wlog hij : i ≤ j generalizing i j
-  · rw [mul_comm, this j i (by omega)]
-    simp only [if_neg (by omega : j ≠ i), if_neg (by omega : i ≠ j)]
-  by_cases heq : i = j
-  · subst j
-    rw [if_pos rfl, hexpand (P i) (P i) (i + 1)
-      (by rw [(continuant_shape.1 i).natDegree_eq]; omega), Finset.sum_range_succ]
-    have hlow :
-        ∑ k ∈ Finset.range i, (P i).coeff k * B (Polynomial.X ^ k * P i) = 0 := by
-      apply Finset.sum_eq_zero
-      intro k hk
-      rw [signed_monomial_orthogonality.1 i k (by simpa [Finset.mem_range] using hk),
-        mul_zero]
-    rw [hlow, zero_add, signed_monomial_orthogonality.2]
-    have hc : (P i).coeff i = 1 := by
-      exact (Polynomial.isMonicOfDegree_iff (P i) i).mp (continuant_shape.1 i) |>.2
-    rw [hc, one_mul]
-  · have hij' : i < j := lt_of_le_of_ne hij heq
-    rw [if_neg heq, hexpand (P i) (P j) (i + 1)
-      (by rw [(continuant_shape.1 i).natDegree_eq]; omega)]
-    apply Finset.sum_eq_zero
-    intro k hk
-    rw [signed_monomial_orthogonality.1 j k (by
-      have hk' : k < i + 1 := by simpa [Finset.mem_range] using hk
-      omega), mul_zero]
+open Matrix Finset
 
-private def momentMatrix (N : Nat) : Matrix (Fin N) (Fin N) Int :=
-  fun i j => b (i.1 + j.1)
+def Δ (n : ℕ) := ∏ i : Fin n, (-1:ℤ)^i.val
 
-private def coefficientMatrix (N : Nat) : Matrix (Fin N) (Fin N) Int :=
-  Matrix.of fun i j => (P j.1).coeff i.1
+-- Two Laplace expansions in the last columns leave the signed triangular block.
+lemma border (n : ℕ) (M : Matrix (Fin (n+2)) (Fin (n+2)) ℤ)
+    (h : ∀ (i : Fin n) (j : Fin (n+2)), i.val ≤ j.val →
+      M i.succ.succ j = if i.val=j.val then (-1)^i.val else 0) :
+    M.det = Δ n * (M 0 (Fin.last n).castSucc * M (0 : Fin (n+1)).succ (Fin.last _)
+      - M 0 (Fin.last _) * M (0 : Fin (n+1)).succ (Fin.last n).castSucc) := by
+  let Z := Matrix.of fun i j : Fin n => M i.succ.succ j.castSucc.castSucc
+  have hz : Z.det = Δ n := by
+    have hl : Z.IsLowerTriangular := by
+      intro i j hij
+      change M _ _ = _
+      rw [h i j.castSucc.castSucc (le_of_lt hij),Fin.val_castSucc,Fin.val_castSucc,if_neg (ne_of_lt (show i.val<j.val from hij))]
+    rw [det_of_isLowerTriangular _ hl]
+    exact prod_congr rfl fun i _ => (h i i.castSucc.castSucc le_rfl).trans (if_pos rfl)
+  have co (A : Matrix (Fin (n+1)) (Fin (n+1)) ℤ)
+      (ha : ∀ (i : Fin n) j, A i.succ j = M i.succ.succ j.castSucc) :
+      A.det = (-1)^n * A 0 (Fin.last n) * Δ n := by
+    have hc : A.submatrix Fin.succ Fin.castSucc = Z := by ext i j; exact ha i _
+    rw [det_succ_column A (Fin.last n),Fin.sum_univ_succ, Fin.succAbove_last,
+      Fin.succAbove_zero,hc,hz,Fin.val_zero,Fin.val_last,zero_add]
+    rw [sum_eq_zero,add_zero]
+    intro i _
+    have hi : i.val < n := i.isLt
+    rw [ha,h i (Fin.last n).castSucc hi.le,Fin.val_castSucc,Fin.val_last,if_neg hi.ne,mul_zero,zero_mul]
+  rw [det_succ_column M (Fin.last _),Fin.sum_univ_succ,Fin.sum_univ_succ,
+    Fin.succAbove_last,co _ (by intros; simp),co _ (by intros; simp)]
+  have hr (i : Fin n) : M i.succ.succ (Fin.last _) = 0 := by
+    rw [h _ _ (by simp; omega),if_neg (by simp; omega)]
+  simp only [hr,mul_zero,zero_mul,sum_const_zero,add_zero,submatrix_apply,
+    Fin.zero_succAbove,Fin.succ_succAbove_zero, Fin.val_succ,Fin.val_last,
+    Fin.val_zero,zero_add,pow_add,pow_one]
+  have e : ((-1:ℤ)^n)^2 = 1 := by rw [← pow_mul,Nat.mul_comm,pow_mul]; norm_num
+  linear_combination Δ n * (M 0 (Fin.last n).castSucc * M (0 : Fin (n+1)).succ (Fin.last _)
+    - M 0 (Fin.last _) * M (0 : Fin (n+1)).succ (Fin.last n).castSucc) * e
 
-private def signedDiagonal (N : Nat) : Matrix (Fin N) (Fin N) Int :=
-  Matrix.diagonal fun i => (-1 : Int) ^ i.1
+def p (n) := (P n).coeff 0
+def t (n) := T (P n)
 
-private theorem signed_gram_adjugate (N : Nat) :
-    (coefficientMatrix N).det = 1 ∧
-    (coefficientMatrix N).transpose * momentMatrix N * coefficientMatrix N = signedDiagonal N ∧
-    (momentMatrix N).det = ∏ i : Fin N, (-1 : Int) ^ i.1 ∧
-    (momentMatrix N).adjugate = (momentMatrix N).det •
-      (coefficientMatrix N * signedDiagonal N * (coefficientMatrix N).transpose) := by
-  let BL : Int[X] →ₗ[Int] Int :=
-    Polynomial.lsum fun n =>
-      (LinearMap.id : Int →ₗ[Int] Int).smulRight (b n)
-  have hBL (f : Int[X]) : BL f = B f := rfl
-  have hBmonomial (n : Nat) : B (Polynomial.X ^ n) = b n := by
-    rw [← hBL]
-    simp [BL, Polynomial.X_pow_eq_monomial]
-  have hexpand (f g : Int[X]) (hf : f.natDegree < N) :
-      B (f * g) = ∑ k ∈ Finset.range N, f.coeff k * B (Polynomial.X ^ k * g) := by
-    rw [← hBL]
-    change BL (f * g) = ∑ k ∈ Finset.range N, f.coeff k * BL (Polynomial.X ^ k * g)
-    conv_lhs => rw [f.as_sum_range_C_mul_X_pow' hf]
-    rw [Finset.sum_mul, map_sum]
-    apply Finset.sum_congr rfl
-    intro k hk
-    rw [show Polynomial.C (f.coeff k) * Polynomial.X ^ k * g =
-        f.coeff k • (Polynomial.X ^ k * g) by
-          rw [← Polynomial.smul_eq_C_mul, smul_mul_assoc]]
-    exact map_smul BL (f.coeff k) (Polynomial.X ^ k * g)
-  have hCdet : (coefficientMatrix N).det = 1 := by
-    apply Matrix.det_matrixOfPolynomials (fun i : Fin N => P i.1)
-    · intro i
-      exact (continuant_shape.1 i.1).natDegree_eq
-    · intro i
-      exact (continuant_shape.1 i.1).monic
-  have hMC : momentMatrix N * coefficientMatrix N =
-      Matrix.of (fun i j => B (Polynomial.X ^ i.1 * P j.1)) := by
-    ext i j
-    rw [Matrix.mul_apply]
-    simp only [Matrix.of_apply]
-    have hjdeg : (P j.1).natDegree < N := by
-      rw [(continuant_shape.1 j.1).natDegree_eq]
-      exact j.2
-    have he := hexpand (P j.1) (Polynomial.X ^ i.1) hjdeg
-    rw [← Fin.sum_univ_eq_sum_range] at he
-    calc
-      ∑ k : Fin N, momentMatrix N i k * coefficientMatrix N k j =
-          ∑ k : Fin N, (P j.1).coeff k.1 *
-            B (Polynomial.X ^ k.1 * Polynomial.X ^ i.1) := by
-        apply Fintype.sum_congr
-        intro k
-        simp only [momentMatrix, coefficientMatrix, Matrix.of_apply]
-        rw [show Polynomial.X ^ k.1 * Polynomial.X ^ i.1 =
-            Polynomial.X ^ (k.1 + i.1) by rw [← pow_add], hBmonomial]
-        rw [add_comm i.1 k.1, mul_comm]
-      _ = B (P j.1 * Polynomial.X ^ i.1) := he.symm
-      _ = B (Polynomial.X ^ i.1 * P j.1) := by rw [mul_comm]
-  have hgram :
-      (coefficientMatrix N).transpose * momentMatrix N * coefficientMatrix N = signedDiagonal N := by
-    rw [Matrix.mul_assoc, hMC]
-    ext i j
-    rw [Matrix.mul_apply]
-    simp only [Matrix.of_apply, Matrix.transpose_apply, coefficientMatrix, Matrix.of_apply]
-    have hideg : (P i.1).natDegree < N := by
-      rw [(continuant_shape.1 i.1).natDegree_eq]
-      exact i.2
-    have he := hexpand (P i.1) (P j.1) hideg
-    rw [← Fin.sum_univ_eq_sum_range] at he
-    rw [← he, signed_polynomial_orthogonality]
-    simp only [signedDiagonal, Matrix.diagonal_apply]
-    simpa only [Fin.ext_iff]
-  have hDsq : signedDiagonal N * signedDiagonal N = 1 := by
-    ext i j
-    by_cases hij : i = j
-    · subst j
-      simp [signedDiagonal, Matrix.mul_apply, Matrix.diagonal_apply,
-        Matrix.one_apply, ← pow_add, two_mul]
-    · simp [signedDiagonal, Matrix.mul_apply, Matrix.diagonal_apply,
-        Matrix.one_apply, hij]
-  have hdet : (momentMatrix N).det = ∏ i : Fin N, (-1 : Int) ^ i.1 := by
-    have hd := congrArg Matrix.det hgram
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hCdet,
-      one_mul, mul_one] at hd
-    rw [signedDiagonal, Matrix.det_diagonal] at hd
-    exact hd
-  have hCleft : (coefficientMatrix N).adjugate * coefficientMatrix N = 1 := by
-    simpa [hCdet] using Matrix.adjugate_mul (coefficientMatrix N)
-  have hCright : coefficientMatrix N * (coefficientMatrix N).adjugate = 1 := by
-    simpa [hCdet] using Matrix.mul_adjugate (coefficientMatrix N)
-  have hCtleft : (coefficientMatrix N).transpose.adjugate *
-      (coefficientMatrix N).transpose = 1 := by
-    simpa [Matrix.det_transpose, hCdet] using
-      Matrix.adjugate_mul (coefficientMatrix N).transpose
-  have hCtright : (coefficientMatrix N).transpose *
-      (coefficientMatrix N).transpose.adjugate = 1 := by
-    simpa [Matrix.det_transpose, hCdet] using
-      Matrix.mul_adjugate (coefficientMatrix N).transpose
-  have hrepr : momentMatrix N =
-      (coefficientMatrix N).transpose.adjugate * signedDiagonal N *
-        (coefficientMatrix N).adjugate := by
-    calc
-      momentMatrix N = 1 * momentMatrix N * 1 := by simp
-      _ = ((coefficientMatrix N).transpose.adjugate *
-          (coefficientMatrix N).transpose) *
-          momentMatrix N *
-            (coefficientMatrix N * (coefficientMatrix N).adjugate) := by
-        rw [hCtleft, hCright]
-      _ = (coefficientMatrix N).transpose.adjugate *
-          ((coefficientMatrix N).transpose * momentMatrix N * coefficientMatrix N) *
-            (coefficientMatrix N).adjugate := by noncomm_ring
-      _ = (coefficientMatrix N).transpose.adjugate * signedDiagonal N *
-          (coefficientMatrix N).adjugate := by rw [hgram]
-  let T := coefficientMatrix N * signedDiagonal N * (coefficientMatrix N).transpose
-  have hleft : T * momentMatrix N = 1 := by
-    dsimp [T]
-    rw [hrepr]
-    calc
-      (coefficientMatrix N * signedDiagonal N * (coefficientMatrix N).transpose) *
-          ((coefficientMatrix N).transpose.adjugate * signedDiagonal N *
-            (coefficientMatrix N).adjugate) =
-          coefficientMatrix N * (signedDiagonal N * signedDiagonal N) *
-            (coefficientMatrix N).adjugate := by
-        calc
-          _ = coefficientMatrix N * signedDiagonal N *
-              ((coefficientMatrix N).transpose *
-                (coefficientMatrix N).transpose.adjugate) * signedDiagonal N *
-                (coefficientMatrix N).adjugate := by noncomm_ring
-          _ = _ := by rw [hCtright]; noncomm_ring
-      _ = 1 := by rw [hDsq]; simpa using hCright
-  have hadj : (momentMatrix N).adjugate = (momentMatrix N).det • T := by
-    calc
-      (momentMatrix N).adjugate = 1 * (momentMatrix N).adjugate := by simp
-      _ = (T * momentMatrix N) * (momentMatrix N).adjugate := by rw [hleft]
-      _ = T * (momentMatrix N * (momentMatrix N).adjugate) := by noncomm_ring
-      _ = T * ((momentMatrix N).det • (1 : Matrix (Fin N) (Fin N) Int)) := by
-        rw [Matrix.mul_adjugate]
-      _ = (momentMatrix N).det • T := by
-        rw [Matrix.mul_smul, Matrix.mul_one]
-  exact ⟨hCdet, hgram, hdet, hadj⟩
+def row : ℕ → (ℤ[X] →ₗ[ℤ] ℤ)
+  | 0 => lcoeff ℤ 0
+  | 1 => T
+  | i+2 => B.comp (LinearMap.mulLeft ℤ (X^i))
 
-/-- The literal A331474 Hankel determinant is the signed finite reproducing
-kernel evaluated by the alternating source functional. -/
-theorem literal_hankel_eq_signed_kernel (n : Nat) :
-    H n = (∏ k : Fin (n + 1), (-1 : Int) ^ k.1) *
-      ∑ k : Fin (n + 1), (-1 : Int) ^ k.1 * p k.1 * u k.1 ∧
-    p 0 = 1 ∧ p 1 = -4 ∧
-    (∀ m, p (m + 2) = -a (m + 1) * p (m + 1) + p m) ∧
-    u 0 = 1 ∧ u 1 = -1 ∧ u 2 = 1 ∧
-    ∀ m, 2 ≤ m → u (m + 1) = -(a m + 1) * u m + u (m - 1) := by
-  refine ⟨?_, ?_⟩
-  let SM : Matrix (Fin (n + 1)) (Fin (n + 1)) Int :=
-    fun i j => s (i.1 + j.1)
-  let L : Matrix (Fin (n + 1)) (Fin (n + 1)) Int :=
-    fun i j => if j = 0 then s i.1 else b (i.1 + j.1)
-  let sv : Fin (n + 1) → Int := fun i => s i.1
-  have hcolumns : SM.det = L.det := by
-    apply Matrix.det_eq_of_forall_col_eq_smul_add_pred (c := fun _ => (-1 : Int))
-    · intro i
-      simp [SM, L]
-    · intro i j
-      have ht := source_moments.2 (i.1 + j.1)
-      simp only [SM, L, Fin.succ_ne_zero, ↓reduceIte, Fin.val_succ,
-        Fin.val_castSucc]
-      rw [show i.1 + (j.1 + 1) = i.1 + j.1 + 1 by omega]
-      omega
-  have hupdate : (momentMatrix (n + 1)).updateCol 0 sv = L := by
-    ext i j
-    by_cases hj : j = 0
-    · subst j
-      simp [L, sv]
-    · simp [Matrix.updateCol, L, sv, momentMatrix, hj]
-  let SL : Int[X] →ₗ[Int] Int :=
-    Polynomial.lsum fun m =>
-      (LinearMap.id : Int →ₗ[Int] Int).smulRight (s m)
-  have hSL (f : Int[X]) : SL f = S f := rfl
-  have hSmonomial (m : Nat) : S (Polynomial.X ^ m) = s m := by
-    rw [← hSL]
-    simp [SL, Polynomial.X_pow_eq_monomial]
-  have hSexpand (f : Int[X]) (hf : f.natDegree < n + 1) :
-      S f = ∑ m ∈ Finset.range (n + 1), f.coeff m * s m := by
-    rw [← hSL]
-    change SL f = ∑ m ∈ Finset.range (n + 1), f.coeff m * s m
-    conv_lhs => rw [f.as_sum_range_C_mul_X_pow' hf]
-    rw [map_sum]
-    apply Finset.sum_congr rfl
-    intro m hm
-    rw [show Polynomial.C (f.coeff m) * Polynomial.X ^ m =
-        f.coeff m • Polynomial.X ^ m by rw [← Polynomial.smul_eq_C_mul]]
-    rw [map_smul]
-    change f.coeff m * S (Polynomial.X ^ m) = _
-    rw [hSmonomial]
-  have hCtS (k : Fin (n + 1)) :
-      Matrix.mulVec ((coefficientMatrix (n + 1)).transpose) sv k = u k.1 := by
-    rw [Matrix.mulVec, dotProduct]
-    have hkdeg : (P k.1).natDegree < n + 1 := by
-      rw [(continuant_shape.1 k.1).natDegree_eq]
-      exact k.2
-    have he := hSexpand (P k.1) hkdeg
-    rw [← Fin.sum_univ_eq_sum_range] at he
-    change (∑ i : Fin (n + 1), (P k.1).coeff i.1 * s i.1) = S (P k.1)
-    exact he.symm
-  have hkernel :
-      Matrix.mulVec (coefficientMatrix (n + 1) * signedDiagonal (n + 1) *
-          (coefficientMatrix (n + 1)).transpose) sv 0 =
-        ∑ k : Fin (n + 1), (-1 : Int) ^ k.1 * p k.1 * u k.1 := by
-    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
-    have hCtSfun : Matrix.mulVec ((coefficientMatrix (n + 1)).transpose) sv =
-        fun k => u k.1 := funext hCtS
-    rw [hCtSfun]
-    have hDfun : Matrix.mulVec (signedDiagonal (n + 1)) (fun k => u k.1) =
-        fun k => (-1 : Int) ^ k.1 * u k.1 := by
-      ext k
-      simp [Matrix.mulVec, dotProduct, signedDiagonal, Matrix.diagonal_apply]
-    rw [hDfun]
-    simp [Matrix.mulVec, dotProduct, coefficientMatrix, p]
-    apply Fintype.sum_congr
-    intro k
-    ring
-  have hadj := (signed_gram_adjugate (n + 1)).2.2.2
-  have hdet := (signed_gram_adjugate (n + 1)).2.2.1
-  calc
-    H n = SM.det := rfl
-    _ = L.det := hcolumns
-    _ = ((momentMatrix (n + 1)).updateCol 0 sv).det := by rw [hupdate]
-    _ = Matrix.cramer (momentMatrix (n + 1)) sv 0 := rfl
-    _ = Matrix.mulVec ((momentMatrix (n + 1)).adjugate) sv 0 := by
-      rw [Matrix.cramer_eq_adjugate_mulVec]
-    _ = (momentMatrix (n + 1)).det *
-        Matrix.mulVec (coefficientMatrix (n + 1) * signedDiagonal (n + 1) *
-          (coefficientMatrix (n + 1)).transpose) sv 0 := by
-      rw [hadj, Matrix.smul_mulVec]
-      rfl
-    _ = _ := by rw [hdet, hkernel]
-  let BL : Int[X] →ₗ[Int] Int :=
-    Polynomial.lsum fun m =>
-      (LinearMap.id : Int →ₗ[Int] Int).smulRight (b m)
-  let SL : Int[X] →ₗ[Int] Int :=
-    Polynomial.lsum fun m =>
-      (LinearMap.id : Int →ₗ[Int] Int).smulRight (s m)
-  have hBL (f : Int[X]) : BL f = B f := rfl
-  have hSL (f : Int[X]) : SL f = S f := rfl
-  have hBmonomial (m : Nat) : B (Polynomial.X ^ m) = b m := by
-    rw [← hBL]
-    simp [BL, Polynomial.X_pow_eq_monomial]
-  have hSmonomial (m : Nat) : S (Polynomial.X ^ m) = s m := by
-    rw [← hSL]
-    simp [SL, Polynomial.X_pow_eq_monomial]
-  have hmomentRelation (f : Int[X]) :
-      B (Polynomial.X * f) = S ((Polynomial.X + 1) * f) := by
-    let LB := BL.comp (LinearMap.mulLeft Int Polynomial.X)
-    let LS := SL.comp (LinearMap.mulLeft Int (Polynomial.X + 1))
-    have hmono (m : Nat) : LB (Polynomial.X ^ m) = LS (Polynomial.X ^ m) := by
-      change B (Polynomial.X * Polynomial.X ^ m) =
-        S ((Polynomial.X + 1) * Polynomial.X ^ m)
-      rw [show Polynomial.X * Polynomial.X ^ m = Polynomial.X ^ (m + 1) by
-        rw [pow_succ'], hBmonomial]
-      rw [add_mul]
-      rw [← hSL, map_add, hSL, hSL]
-      simp only [one_mul]
-      rw [show Polynomial.X * Polynomial.X ^ m = Polynomial.X ^ (m + 1) by
-        rw [pow_succ'], hSmonomial, hSmonomial]
-      exact source_moments.2 m
-    rw [← hBL, ← hSL]
-    change LB f = LS f
-    have hmaps : LB = LS := by
-      apply Polynomial.lhom_ext'
-      intro m
-      apply LinearMap.ext
-      intro c
-      change LB (Polynomial.monomial m c) = LS (Polynomial.monomial m c)
-      rw [← Polynomial.C_mul_X_pow_eq_monomial,
-        ← Polynomial.smul_eq_C_mul, map_smul, map_smul, hmono]
-    exact LinearMap.congr_fun hmaps f
-  have hBXP (m : Nat) (hm : 2 ≤ m) : B (Polynomial.X * P m) = 0 := by
-    have h1 := signed_polynomial_orthogonality 1 m
-    have h0 := signed_polynomial_orthogonality 0 m
-    rw [if_neg (by omega : 1 ≠ m)] at h1
-    rw [if_neg (by omega : 0 ≠ m)] at h0
-    rw [← hBL] at h1 h0
-    simp only [P, one_mul] at h0
-    change BL ((Polynomial.X - Polynomial.C 4) * P m) = 0 at h1
-    have hc : Polynomial.C 4 * P m = (4 : Int) • P m :=
-      (Polynomial.smul_eq_C_mul (p := P m) 4).symm
-    rw [sub_mul, map_sub, hc, map_smul, h0, smul_zero, sub_zero] at h1
-    exact h1
-  have hSXP (m : Nat) (hm : 2 ≤ m) : S (Polynomial.X * P m) = -u m := by
-    have hr := hmomentRelation (P m)
-    rw [hBXP m hm] at hr
-    rw [add_mul] at hr
-    simp only [one_mul] at hr
-    rw [← hSL, map_add, hSL, hSL] at hr
-    change 0 = S (Polynomial.X * P m) + u m at hr
-    omega
-  have hp0 : p 0 = 1 := by norm_num [p, P]
-  have hp1 : p 1 = -4 := by norm_num [p, P]
-  have hprec (m : Nat) : p (m + 2) = -a (m + 1) * p (m + 1) + p m := by
-    simp [p, P, Polynomial.coeff_add, Polynomial.coeff_mul]
-  have hSX : S Polynomial.X = s 1 := by
-    simpa using hSmonomial 1
-  have hSC (c : Int) : S (Polynomial.C c) = c * s 0 := by
-    rw [← hSL, show Polynomial.C c = c • (1 : Int[X]) by simp, map_smul, hSL]
-    change c * S 1 = c * s 0
-    rw [show (1 : Int[X]) = Polynomial.X ^ 0 by simp, hSmonomial]
-  have hu0 : u 0 = 1 := by
-    change S 1 = 1
-    rw [show (1 : Int[X]) = Polynomial.X ^ 0 by simp, hSmonomial]
-    norm_num [s, b, Finset.sum_range_succ, Nat.choose]
-  have hu1 : u 1 = -1 := by
-    change S (Polynomial.X - Polynomial.C 4) = -1
-    rw [← hSL, map_sub, hSL, hSL, hSX, hSC]
-    norm_num [s, b, Finset.sum_range_succ]
-  have hu2 : u 2 = 1 := by
-    change S (P 2) = 1
-    rw [show P 2 = Polynomial.X * (Polynomial.X - Polynomial.C 4) + 1 by
-      norm_num [P, a]]
-    rw [← hSL, map_add, mul_sub, map_sub]
-    have hxC : (Polynomial.X : Int[X]) * Polynomial.C 4 =
-        (4 : Int) • (Polynomial.X : Int[X]) := by
-      calc
-        (Polynomial.X : Int[X]) * Polynomial.C 4 =
-            Polynomial.C 4 * Polynomial.X := by rw [mul_comm]
-        _ = (4 : Int) • (Polynomial.X : Int[X]) :=
-          (Polynomial.smul_eq_C_mul (p := (Polynomial.X : Int[X])) 4).symm
-    rw [show (Polynomial.X : Int[X]) * Polynomial.X = Polynomial.X ^ 2 by rw [pow_two],
-      hxC, map_smul, hSL, hSL, hSL]
-    rw [hSmonomial, hSX, show S 1 = s 0 by
-      rw [show (1 : Int[X]) = Polynomial.X ^ 0 by simp, hSmonomial]]
-    norm_num [s, b, Finset.sum_range_succ, Nat.choose]
-  refine ⟨hp0, hp1, hprec, hu0, hu1, hu2, ?_⟩
-  intro m hm
-  obtain ⟨q, rfl⟩ : ∃ q, m = q + 2 := ⟨m - 2, by omega⟩
-  rw [show q + 2 - 1 = q + 1 by omega]
-  change S (P ((q + 1) + 2)) =
-    -(a (q + 2) + 1) * S (P (q + 2)) + S (P (q + 1))
-  rw [P.eq_def]
-  change S ((Polynomial.X - Polynomial.C (a (q + 2))) * P (q + 2) + P (q + 1)) = _
-  rw [← hSL, map_add, sub_mul, map_sub, hSL, hSL, hSL]
-  rw [show S (Polynomial.C (a (q + 2)) * P (q + 2)) =
-      a (q + 2) * u (q + 2) by
-    rw [← hSL, ← Polynomial.smul_eq_C_mul, map_smul, hSL]; rfl]
-  rw [hSXP (q + 2) (by omega)]
-  simp only [u]
-  ring_nf
-
-end D5.S3.Constants.Moments.A331474HankelBridge
-
-end
-
-section
-
-noncomputable section
-
-open scoped BigOperators Polynomial
-
-namespace D5.S3.Constants.Moments.A331474HankelGeneratingFunction
-
-open D5.S3.Constants.Moments.A331474HankelBridge
-
-private def delta (N : Nat) : Int :=
-  ∏ k : Fin N, (-1 : Int) ^ k.1
-
-private def kernel (N : Nat) : Int :=
-  ∑ k : Fin N, (-1 : Int) ^ k.1 * p k.1 * u k.1
-
-private def w (n : Nat) : Int :=
-  p (n + 1) * u n - p n * u (n + 1)
-
-private def U (m : Nat) : Int :=
-  u (2 * m)
-
-private theorem scalar_parity :
-    (∀ n, 0 < n → H n = delta n * w n) ∧
-    (∀ m, p (2 * m) = 1 ∧ p (2 * m + 1) = -4 * (m + 1)) ∧
-    (U 0 = 1 ∧ U 1 = 1 ∧ U 2 = 7) ∧
-    (∀ m, 1 ≤ m → u (2 * m + 1) = U m - U (m + 1)) ∧
-    (∀ m, 2 ≤ m → U (m + 1) = 7 * U m - U (m - 1)) ∧
-    (∀ m, 1 ≤ m → H (2 * m) =
-      (-1 : Int) ^ m * (U (m + 1) - (4 * (m : Int) + 5) * U m)) ∧
-    (∀ m, 1 ≤ m → H (2 * m + 1) =
-      (-1 : Int) ^ m * (U m + (4 * (m : Int) + 3) * U (m + 1))) ∧
-    (H 0 = 1 ∧ H 1 = 3 ∧ H 2 = 2 ∧ H 3 = -50 ∧ H 4 = -43 ∧
-      H 5 = 535 ∧ H 6 = 487 ∧ H 7 = -4983 ∧ H 8 = -4654 ∧ H 9 = 43174) ∧
-    (∀ n, 8 ≤ n → H n + 14 * H (n - 2) + 51 * H (n - 4) +
-      14 * H (n - 6) + H (n - 8) = 0) := by
-  rcases (literal_hankel_eq_signed_kernel 0).2 with
-    ⟨hp0, hp1, hpRec, hu0, hu1, hu2, huRec⟩
-  have hbridge (n : Nat) : H n = delta (n + 1) * kernel (n + 1) := by
-    simpa [delta, kernel] using (literal_hankel_eq_signed_kernel n).1
-  have hdelta (N : Nat) : delta (N + 1) = delta N * (-1 : Int) ^ N := by
-    simp [delta, Fin.prod_univ_castSucc]
-  have hkernel (N : Nat) : kernel (N + 1) =
-      kernel N + (-1 : Int) ^ N * p N * u N := by
-    simp [kernel, Fin.sum_univ_castSucc]
-  have hwstep (n : Nat) (hn : 1 ≤ n) :
-      w (n + 1) = -w n + p (n + 1) * u (n + 1) := by
-    rw [w, w, hpRec n, huRec (n + 1) (by omega)]
-    rw [show n + 1 - 1 = n by omega]
-    ring
-  have hp2 : p 2 = 1 := by
-    rw [show 2 = 0 + 2 by omega, hpRec]
-    norm_num [a, hp0, hp1]
-  have hkw (n : Nat) (hn : 1 ≤ n) : kernel (n + 1) = (-1 : Int) ^ n * w n := by
-    induction n, hn using Nat.le_induction with
-    | base =>
-        norm_num [kernel, w, Fin.sum_univ_castSucc, hp0, hp1, hp2, hu0, hu1, hu2]
-    | succ n hn ih =>
-        rw [hkernel, ih, hwstep n hn]
-        rw [pow_succ]
-        ring
-  have hH (n : Nat) (hn : 0 < n) : H n = delta n * w n := by
-    rw [hbridge, hdelta, hkw n hn]
-    have hs : ((-1 : Int) ^ n) ^ 2 = 1 := by
-      rw [← pow_mul]
-      simp
-    calc
-      delta n * (-1 : Int) ^ n * ((-1 : Int) ^ n * w n) =
-          delta n * (((-1 : Int) ^ n) ^ 2) * w n := by ring
-      _ = delta n * w n := by rw [hs]; ring
-  have hpParity (m : Nat) :
-      p (2 * m) = 1 ∧ p (2 * m + 1) = -4 * (m + 1) := by
-    induction m with
-    | zero => norm_num [hp0, hp1]
-    | succ m ih =>
-        have hEven : p (2 * (m + 1)) = 1 := by
-          rw [show 2 * (m + 1) = (2 * m) + 2 by omega, hpRec]
-          simp [a, ih.1, ih.2]
-        constructor
-        · exact hEven
-        · rw [show 2 * (m + 1) + 1 = (2 * m + 1) + 2 by omega, hpRec]
-          have heven : (2 * m + 2) % 2 = 0 := by omega
-          rw [show 2 * m + 1 + 1 = 2 * (m + 1) by omega, hEven]
-          simp [a, heven, ih.2]
-          ring
-  have hU0 : U 0 = 1 := by simpa [U] using hu0
-  have hU1 : U 1 = 1 := by simpa [U] using hu2
-  have hu3 : u 3 = -6 := by
-    rw [show 3 = 2 + 1 by omega, huRec 2 (by omega)]
-    simp [a, hu1, hu2]
-  have hU2 : U 2 = 7 := by
-    change u 4 = 7
-    rw [show 4 = 3 + 1 by omega, huRec 3 (by omega)]
-    simp [a, hu2, hu3]
-  have hOdd (m : Nat) (hm : 1 ≤ m) : u (2 * m + 1) = U m - U (m + 1) := by
-    rw [U, U, show 2 * (m + 1) = (2 * m + 1) + 1 by omega,
-      huRec (2 * m + 1) (by omega)]
-    simp [a]
-  have hURec (m : Nat) (hm : 2 ≤ m) : U (m + 1) = 7 * U m - U (m - 1) := by
-    have he := huRec (2 * m) (by omega)
-    rw [hOdd m (by omega), show 2 * m - 1 = 2 * (m - 1) + 1 by omega,
-      hOdd (m - 1) (by omega)] at he
-    simp [a, U] at he
-    rw [show m - 1 + 1 = m by omega] at he
-    change u (2 * (m + 1)) = 7 * u (2 * m) - u (2 * (m - 1))
-    linarith
-  have hDeltaParity (m : Nat) :
-      delta (2 * m) = (-1 : Int) ^ m ∧ delta (2 * m + 1) = (-1 : Int) ^ m := by
-    induction m with
-    | zero => simp [delta]
-    | succ m ih =>
-        have hEvenDelta : delta (2 * (m + 1)) = (-1 : Int) ^ (m + 1) := by
-          rw [show 2 * (m + 1) = (2 * m + 1) + 1 by omega, hdelta, ih.2]
-          simp [pow_succ]
-        constructor
-        · exact hEvenDelta
-        · rw [hdelta, hEvenDelta]
-          simp
-  have hEvenH (m : Nat) (hm : 1 ≤ m) : H (2 * m) =
-      (-1 : Int) ^ m * (U (m + 1) - (4 * (m : Int) + 5) * U m) := by
-    rw [hH (2 * m) (by omega), (hDeltaParity m).1]
-    simp only [w]
-    rw [(hpParity m).2, (hpParity m).1, hOdd m hm]
-    simp only [U]
-    ring
-  have hOddH (m : Nat) (hm : 1 ≤ m) : H (2 * m + 1) =
-      (-1 : Int) ^ m * (U m + (4 * (m : Int) + 3) * U (m + 1)) := by
-    rw [hH (2 * m + 1) (by omega), (hDeltaParity m).2]
-    simp only [w]
-    rw [show 2 * m + 1 + 1 = 2 * (m + 1) by omega,
-      (hpParity (m + 1)).1, (hpParity m).2, hOdd m hm]
-    simp only [U]
-    ring
-  have hU3 : U 3 = 48 := by
-    rw [show 3 = 2 + 1 by omega, hURec 2 (by omega)]
-    norm_num [hU0, hU1, hU2]
-  have hU4 : U 4 = 329 := by
-    rw [show 4 = 3 + 1 by omega, hURec 3 (by omega)]
-    norm_num [hU1, hU2, hU3]
-  have hU5 : U 5 = 2255 := by
-    rw [show 5 = 4 + 1 by omega, hURec 4 (by omega)]
-    norm_num [hU2, hU3, hU4]
-  have hH0 : H 0 = 1 := by
-    have ht := (literal_hankel_eq_signed_kernel 0).1
-    norm_num [delta, kernel, hp0, hu0] at ht ⊢
-    exact ht
-  have hH1 : H 1 = 3 := by
-    rw [hH 1 (by omega)]
-    norm_num [delta, w, hp1, hp2, hu1, hu2]
-  have hH2 : H 2 = 2 := by
-    simpa [hU1, hU2] using hEvenH 1 (by omega)
-  have hH3 : H 3 = -50 := by
-    simpa [hU1, hU2] using hOddH 1 (by omega)
-  have hH4 : H 4 = -43 := by
-    simpa [hU2, hU3] using hEvenH 2 (by omega)
-  have hH5 : H 5 = 535 := by
-    simpa [hU2, hU3] using hOddH 2 (by omega)
-  have hH6 : H 6 = 487 := by
-    simpa [hU3, hU4] using hEvenH 3 (by omega)
-  have hH7 : H 7 = -4983 := by
-    simpa [hU3, hU4] using hOddH 3 (by omega)
-  have hH8 : H 8 = -4654 := by
-    simpa [hU4, hU5] using hEvenH 4 (by omega)
-  have hH9 : H 9 = 43174 := by
-    simpa [hU4, hU5] using hOddH 4 (by omega)
-  have hEvenAnn (m : Nat) (hm : 5 ≤ m) :
-      H (2 * m) + 14 * H (2 * m - 2) + 51 * H (2 * m - 4) +
-        14 * H (2 * m - 6) + H (2 * m - 8) = 0 := by
-    rw [hEvenH m (by omega)]
-    rw [show 2 * m - 2 = 2 * (m - 1) by omega, hEvenH (m - 1) (by omega)]
-    rw [show 2 * m - 4 = 2 * (m - 2) by omega, hEvenH (m - 2) (by omega)]
-    rw [show 2 * m - 6 = 2 * (m - 3) by omega, hEvenH (m - 3) (by omega)]
-    rw [show 2 * m - 8 = 2 * (m - 4) by omega, hEvenH (m - 4) (by omega)]
-    rw [show m - 1 + 1 = m by omega, show m - 2 + 1 = m - 1 by omega,
-      show m - 3 + 1 = m - 2 by omega, show m - 4 + 1 = m - 3 by omega]
-    have hs1 : (-1 : Int) ^ (m - 1) = -(-1 : Int) ^ m := by
-      have ht := pow_add (-1 : Int) (m - 1) 1
-      norm_num at ht
-      rw [show m - 1 + 1 = m by omega] at ht
-      linarith
-    have hs2 : (-1 : Int) ^ (m - 2) = (-1 : Int) ^ m := by
-      have ht := pow_add (-1 : Int) (m - 2) 2
-      norm_num at ht
-      rw [show m - 2 + 2 = m by omega] at ht
-      linarith
-    have hs3 : (-1 : Int) ^ (m - 3) = -(-1 : Int) ^ m := by
-      have ht := pow_add (-1 : Int) (m - 3) 3
-      norm_num at ht
-      rw [show m - 3 + 3 = m by omega] at ht
-      linarith
-    have hs4 : (-1 : Int) ^ (m - 4) = (-1 : Int) ^ m := by
-      have ht := pow_add (-1 : Int) (m - 4) 4
-      norm_num at ht
-      rw [show m - 4 + 4 = m by omega] at ht
-      linarith
-    rw [hs1, hs2, hs3, hs4]
-    have hc1 : ((m - 1 : Nat) : Int) = (m : Int) - 1 := by omega
-    have hc2 : ((m - 2 : Nat) : Int) = (m : Int) - 2 := by omega
-    have hc3 : ((m - 3 : Nat) : Int) = (m : Int) - 3 := by omega
-    have hc4 : ((m - 4 : Nat) : Int) = (m : Int) - 4 := by omega
-    rw [hc1, hc2, hc3, hc4]
-    have hr1 := hURec (m - 3) (by omega)
-    have hr2 := hURec (m - 2) (by omega)
-    have hr3 := hURec (m - 1) (by omega)
-    have hr4 := hURec m (by omega)
-    rw [show m - 3 + 1 = m - 2 by omega,
-      show m - 3 - 1 = m - 4 by omega] at hr1
-    rw [show m - 2 + 1 = m - 1 by omega,
-      show m - 2 - 1 = m - 3 by omega] at hr2
-    rw [show m - 1 + 1 = m by omega,
-      show m - 1 - 1 = m - 2 by omega] at hr3
-    rw [hr4, hr3, hr2, hr1]
-    ring
-  have hOddAnn (m : Nat) (hm : 5 ≤ m) :
-      H (2 * m + 1) + 14 * H (2 * m - 1) + 51 * H (2 * m - 3) +
-        14 * H (2 * m - 5) + H (2 * m - 7) = 0 := by
-    rw [hOddH m (by omega)]
-    rw [show 2 * m - 1 = 2 * (m - 1) + 1 by omega, hOddH (m - 1) (by omega)]
-    rw [show 2 * m - 3 = 2 * (m - 2) + 1 by omega, hOddH (m - 2) (by omega)]
-    rw [show 2 * m - 5 = 2 * (m - 3) + 1 by omega, hOddH (m - 3) (by omega)]
-    rw [show 2 * m - 7 = 2 * (m - 4) + 1 by omega, hOddH (m - 4) (by omega)]
-    rw [show m - 1 + 1 = m by omega, show m - 2 + 1 = m - 1 by omega,
-      show m - 3 + 1 = m - 2 by omega, show m - 4 + 1 = m - 3 by omega]
-    have hs1 : (-1 : Int) ^ (m - 1) = -(-1 : Int) ^ m := by
-      have ht := pow_add (-1 : Int) (m - 1) 1
-      norm_num at ht
-      rw [show m - 1 + 1 = m by omega] at ht
-      linarith
-    have hs2 : (-1 : Int) ^ (m - 2) = (-1 : Int) ^ m := by
-      have ht := pow_add (-1 : Int) (m - 2) 2
-      norm_num at ht
-      rw [show m - 2 + 2 = m by omega] at ht
-      linarith
-    have hs3 : (-1 : Int) ^ (m - 3) = -(-1 : Int) ^ m := by
-      have ht := pow_add (-1 : Int) (m - 3) 3
-      norm_num at ht
-      rw [show m - 3 + 3 = m by omega] at ht
-      linarith
-    have hs4 : (-1 : Int) ^ (m - 4) = (-1 : Int) ^ m := by
-      have ht := pow_add (-1 : Int) (m - 4) 4
-      norm_num at ht
-      rw [show m - 4 + 4 = m by omega] at ht
-      linarith
-    rw [hs1, hs2, hs3, hs4]
-    have hc1 : ((m - 1 : Nat) : Int) = (m : Int) - 1 := by omega
-    have hc2 : ((m - 2 : Nat) : Int) = (m : Int) - 2 := by omega
-    have hc3 : ((m - 3 : Nat) : Int) = (m : Int) - 3 := by omega
-    have hc4 : ((m - 4 : Nat) : Int) = (m : Int) - 4 := by omega
-    rw [hc1, hc2, hc3, hc4]
-    have hr1 := hURec (m - 3) (by omega)
-    have hr2 := hURec (m - 2) (by omega)
-    have hr3 := hURec (m - 1) (by omega)
-    have hr4 := hURec m (by omega)
-    rw [show m - 3 + 1 = m - 2 by omega,
-      show m - 3 - 1 = m - 4 by omega] at hr1
-    rw [show m - 2 + 1 = m - 1 by omega,
-      show m - 2 - 1 = m - 3 by omega] at hr2
-    rw [show m - 1 + 1 = m by omega,
-      show m - 1 - 1 = m - 2 by omega] at hr3
-    rw [hr4, hr3, hr2, hr1]
-    ring
-  have hRec (n : Nat) (hn : 8 ≤ n) :
-      H n + 14 * H (n - 2) + 51 * H (n - 4) +
-        14 * H (n - 6) + H (n - 8) = 0 := by
-    rcases Nat.even_or_odd' n with ⟨m, hm | hm⟩
-    · subst n
-      by_cases hb : m = 4
-      · subst m
-        norm_num [hH0, hH2, hH4, hH6, hH8]
-      · exact hEvenAnn m (by omega)
-    · subst n
-      by_cases hb : m = 4
-      · subst m
-        norm_num [hH1, hH3, hH5, hH7, hH9]
-      · exact hOddAnn m (by omega)
-  exact ⟨hH, hpParity, ⟨hU0, hU1, hU2⟩, hOdd, hURec, hEvenH, hOddH,
-    ⟨hH0, hH1, hH2, hH3, hH4, hH5, hH6, hH7, hH8, hH9⟩, hRec⟩
-
-private theorem determinant_series_coefficient (n : Nat) :
-    PowerSeries.coeff n
-        (((1 + 7 * PowerSeries.X ^ 2 + PowerSeries.X ^ 4) ^ 2) * PowerSeries.mk H) =
-      PowerSeries.coeff n
-        (1 + 3 * PowerSeries.X + 16 * PowerSeries.X ^ 2 - 8 * PowerSeries.X ^ 3 +
-          36 * PowerSeries.X ^ 4 - 12 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6 -
-          PowerSeries.X ^ 7) := by
-  let F : PowerSeries Int := PowerSeries.mk H
-  let D : PowerSeries Int :=
-    (1 + 7 * PowerSeries.X ^ 2 + PowerSeries.X ^ 4) ^ 2
-  let N : PowerSeries Int :=
-    1 + 3 * PowerSeries.X + 16 * PowerSeries.X ^ 2 - 8 * PowerSeries.X ^ 3 +
-      36 * PowerSeries.X ^ 4 - 12 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6 -
-      PowerSeries.X ^ 7
-  change PowerSeries.coeff n (D * F) = PowerSeries.coeff n N
-  rcases scalar_parity with ⟨_, _, _, _, _, _, _, hvalues, hrec⟩
-  rcases hvalues with ⟨hH0, hH1, hH2, hH3, hH4, hH5, hH6, hH7, hH8, hH9⟩
-  have hD : D = 1 + PowerSeries.C 14 * PowerSeries.X ^ 2 +
-      PowerSeries.C 51 * PowerSeries.X ^ 4 +
-      PowerSeries.C 14 * PowerSeries.X ^ 6 + PowerSeries.X ^ 8 := by
-    have hC14 : PowerSeries.C (14 : Int) = (14 : PowerSeries Int) := by norm_num
-    have hC51 : PowerSeries.C (51 : Int) = (51 : PowerSeries Int) := by norm_num
-    dsimp [D]
-    rw [hC14, hC51]
-    ring
-  have hcoeff (n : Nat) : PowerSeries.coeff n (D * F) =
-      H n + (if 2 ≤ n then 14 * H (n - 2) else 0) +
-        (if 4 ≤ n then 51 * H (n - 4) else 0) +
-        (if 6 ≤ n then 14 * H (n - 6) else 0) +
-        (if 8 ≤ n then H (n - 8) else 0) := by
-    rw [hD]
-    simp only [add_mul, map_add, one_mul, mul_assoc, PowerSeries.coeff_C_mul,
-      PowerSeries.coeff_X_pow_mul', F, PowerSeries.coeff_mk]
-    simp only [mul_ite, mul_zero]
-  have hNcoeff (n : Nat) : PowerSeries.coeff n N =
-      (if n = 0 then 1 else 0) + (if n = 1 then 3 else 0) +
-        (if n = 2 then 16 else 0) - (if n = 3 then 8 else 0) +
-        (if n = 4 then 36 else 0) - (if n = 5 then 12 else 0) +
-        (if n = 6 then 1 else 0) - (if n = 7 then 1 else 0) := by
-    have hC3 : (3 : PowerSeries Int) = PowerSeries.C 3 := by norm_num
-    have hC8 : (8 : PowerSeries Int) = PowerSeries.C 8 := by norm_num
-    have hC12 : (12 : PowerSeries Int) = PowerSeries.C 12 := by norm_num
-    have hC16 : (16 : PowerSeries Int) = PowerSeries.C 16 := by norm_num
-    have hC36 : (36 : PowerSeries Int) = PowerSeries.C 36 := by norm_num
-    dsimp [N]
-    rw [hC3, hC8, hC12, hC16, hC36,
-      show PowerSeries.C (3 : Int) * PowerSeries.X =
-        PowerSeries.C 3 * PowerSeries.X ^ 1 by simp]
-    simp only [map_add, map_sub, PowerSeries.coeff_one,
-      PowerSeries.coeff_C_mul_X_pow, PowerSeries.coeff_X_pow]
-  rw [hcoeff, hNcoeff]
-  by_cases hn : 8 ≤ n
-  · rw [if_pos (by omega), if_pos (by omega), if_pos (by omega), if_pos hn,
-      hrec n hn]
-    have hn0 : n ≠ 0 := by omega
-    have hn1 : n ≠ 1 := by omega
-    have hn2 : n ≠ 2 := by omega
-    have hn3 : n ≠ 3 := by omega
-    have hn4 : n ≠ 4 := by omega
-    have hn5 : n ≠ 5 := by omega
-    have hn6 : n ≠ 6 := by omega
-    have hn7 : n ≠ 7 := by omega
-    simp [hn0, hn1, hn2, hn3, hn4, hn5, hn6, hn7]
-  · have hnlt : n < 8 := by omega
-    interval_cases n <;>
-      norm_num [hH0, hH1, hH2, hH3, hH4, hH5, hH6, hH7]
-
-/-- The complete literal A331474 Hankel determinant generating function. -/
-theorem a331474_hankel_generating_function :
-    PowerSeries.mk H =
-      (1 + 3 * PowerSeries.X + 16 * PowerSeries.X ^ 2 - 8 * PowerSeries.X ^ 3 +
-          36 * PowerSeries.X ^ 4 - 12 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6 -
-          PowerSeries.X ^ 7) *
-        PowerSeries.invOfUnit
-          ((1 + 7 * PowerSeries.X ^ 2 + PowerSeries.X ^ 4) ^ 2) 1 := by
-  let F : PowerSeries Int := PowerSeries.mk H
-  let D : PowerSeries Int :=
-    (1 + 7 * PowerSeries.X ^ 2 + PowerSeries.X ^ 4) ^ 2
-  let N : PowerSeries Int :=
-    1 + 3 * PowerSeries.X + 16 * PowerSeries.X ^ 2 - 8 * PowerSeries.X ^ 3 +
-      36 * PowerSeries.X ^ 4 - 12 * PowerSeries.X ^ 5 + PowerSeries.X ^ 6 -
-      PowerSeries.X ^ 7
-  change F = N * PowerSeries.invOfUnit D 1
-  have hproduct : D * F = N := by
-    ext n
-    simpa [D, F, N] using determinant_series_coefficient n
-  have hconstant : PowerSeries.constantCoeff D = (1 : Int) := by
-    simp [D]
-  calc
-    F = 1 * F := by rw [one_mul]
-    _ = (PowerSeries.invOfUnit D 1 * D) * F := by
-      rw [PowerSeries.invOfUnit_mul D 1 hconstant]
-    _ = PowerSeries.invOfUnit D 1 * (D * F) := by rw [mul_assoc]
-    _ = PowerSeries.invOfUnit D 1 * N := by rw [hproduct]
-    _ = N * PowerSeries.invOfUnit D 1 := by rw [mul_comm]
-
-end D5.S3.Constants.Moments.A331474HankelGeneratingFunction
-
-end
-
-
-open PowerSeries D5.S3.Constants.Moments.A331474HankelBridge
-  D5.S3.Constants.Moments.A331474HankelGeneratingFunction in
-theorem OMA.solution : type_of% @OMA.S_oeis_a331474.main := by
-  have hc : constantCoeff ((1 + 7 * X ^ 2 + X ^ 4 : PowerSeries ℤ) ^ 2) = ((1 : ℤˣ) : ℤ) := by
+lemma hankel (n) : a n = Δ n * (p n*t (n+1)-p (n+1)*t n) := by
+  let A := Matrix.of fun i j : Fin (n+2) => row i.val (X^j.val)
+  have ha : A.det = a n := by
+    rw [det_succ_row_zero,sum_eq_single (0 : Fin (n+2))]
+    · have h : A 0 0 = 1 := by simp [A,row]
+      rw [h,Fin.val_zero,pow_zero,one_mul,one_mul,Fin.succAbove_zero]
+      symm
+      unfold a
+      apply det_eq_of_forall_row_eq_smul_add_pred (c:=fun _ => (-1:ℤ))
+      · intro j
+        simp [A,row,z]
+      · intro i j
+        simp only [A,submatrix_apply,of_apply,Fin.val_succ,Fin.val_castSucc,row,
+          LinearMap.comp_apply,LinearMap.mulLeft_apply,← pow_add,bx,z]
+        rw [show i.val+1+j.val=i.val+(j.val+1) by omega, show i.val+(j.val+1)=i.val+j.val+1 by omega]
+        simp
+    · intro j _ hj; simp [A,row,coeff_X_pow,(Fin.val_ne_zero_iff.mpr hj).symm]
     simp
-  have hZ : PowerSeries.mk H * (1 + 7 * X ^ 2 + X ^ 4 : PowerSeries ℤ) ^ 2 =
-      1 + 3 * X + 16 * X ^ 2 - 8 * X ^ 3 + 36 * X ^ 4 - 12 * X ^ 5 + X ^ 6 - X ^ 7 := by
-    rw [a331474_hankel_generating_function, mul_assoc, mul_comm (invOfUnit _ _),
-      PowerSeries.mul_invOfUnit _ _ hc, mul_one]
-  have hmk : (PowerSeries.mk fun n => (OMA.S_oeis_a331474.a n : ℚ)) =
-      PowerSeries.map (Int.castRingHom ℚ) (PowerSeries.mk H) := by
-    ext n
-    simp only [coeff_mk, coeff_map, eq_intCast]
+  let K := Matrix.of fun i j : Fin (n+2) => (P j.val).coeff i.val
+  have hk : K.det = 1 := det_matrixOfPolynomials (fun j => P j.val)
+    (fun _ => (monicP _).natDegree_eq) (fun _ => (monicP _).monic)
+  let M := Matrix.of fun i j : Fin (n+2) => row i.val (P j.val)
+  have hm : A*K=M := by
+    ext i j
+    change (A*K) i j = row i.val (P j.val)
+    have he := (P j.val).as_sum_range_C_mul_X_pow' (n:=n+2)
+      (by rw [(monicP _).natDegree_eq]; exact j.isLt)
+    rw [← Fin.sum_univ_eq_sum_range (fun k => C ((P j.val).coeff k)*X^k)] at he
+    rw [he,map_sum,Matrix.mul_apply]
+    refine sum_congr rfl fun k _ => ?_
+    rw [← smul_eq_C_mul,map_smul,smul_eq_mul,mul_comm]
     rfl
-  rw [hmk]
-  have h := congrArg (PowerSeries.map (Int.castRingHom ℚ)) hZ
-  simp only [map_mul, map_pow, map_add, map_sub, map_one, map_X, map_ofNat] at h
-  exact h
+  have hl (i : Fin n) (j : Fin (n+2)) (h : i.val≤j.val) :
+      M i.succ.succ j = if i.val=j.val then (-1)^i.val else 0 := by
+    simp only [M,of_apply,Fin.val_succ,row,LinearMap.comp_apply,LinearMap.mulLeft_apply,
+      column,J_lead _ _ h]
+    split_ifs with e
+    · rw [e]
+    rfl
+  rw [← ha,← mul_one A.det,← hk,← det_mul,hm,border n M hl]
+  rfl
+
+lemma steps (n) :
+    p (n+2) = p n-d (n+1)*p (n+1) ∧
+    t (n+2) = t n-(d (n+1)+1)*t (n+1) := by
+  have e : B (P (n+1)) = 0 := by
+    simpa using (column 0 (n+1)).trans (J_lead _ _ (Nat.zero_le _))
+  rw [B,LinearMap.comp_apply,LinearMap.mulLeft_apply,add_mul,one_mul,
+    mul_comm X,map_add] at e
+  constructor
+  · simp [p,P]
+  · rw [t,P,t,t,map_sub,map_sub,map_smul,smul_eq_mul]
+    linear_combination e
+
+def u (m) := t (2*m)
+def v (m) := t (2*m+1)
+
+lemma uv (m : ℕ) :
+    u (m+1) = u m-v m ∧ v (m+1) = 6*v m-5*u m := by
+  have e := (steps (2*m)).2
+  have f := (steps (2*m+1)).2
+  simp [d,show (2*m+1)%2=1 by omega,show (2*m+1+1)%2=0 by omega] at e f
+  unfold u v
+  rw [Nat.mul_succ]
+  constructor
+  · exact e
+  · linear_combination f - 5*e
+
+lemma parity (m : ℕ) :
+    a (2*m) = (-1)^m * (v m+4*(m+1:ℤ)*u m) ∧
+    a (2*m+1) = (-1)^m * ((4*(m:ℤ)+3)*v m-4*(m+1:ℤ)*u m) := by
+  have ds (n) : Δ (n+2) = -Δ n := by
+    rw [Δ,Δ,Fin.prod_univ_castSucc,Fin.prod_univ_castSucc]
+    simp only [Fin.val_castSucc,Fin.val_last,pow_succ]
+    have h : ((-1:ℤ)^n)^2=1 := by rw [← pow_mul,Nat.mul_comm,pow_mul]; norm_num
+    rw [mul_assoc,← mul_assoc ((-1:ℤ)^n),← sq,h]; ring
+  have e (k : ℕ) : Δ (2*k) = (-1)^k ∧ Δ (2*k+1) = (-1)^k ∧
+      p (2*k)=1 ∧ p (2*k+1) = -4*(k+1:ℤ) := by
+    induction k with
+    | zero => simp [Δ,p,P]
+    | succ j ih =>
+      have h := (steps (2*j)).1
+      have f := (steps (2*j+1)).1
+      simp [d,show (2*j+1)%2=1 by omega,show (2*j+1+1)%2=0 by omega,ih] at h f
+      rw [Nat.mul_succ,ds,show 2*j+2+1=2*j+1+2 by omega,ds,ih.1,ih.2.1,pow_succ]
+      push_cast
+      refine ⟨by ring,by ring,h,?_⟩
+      linear_combination f-4*h
+  obtain ⟨h,g,k,l⟩ := e m
+  have w := (e (m+1)).2.2.1
+  rw [Nat.mul_succ] at w
+  rw [hankel,hankel,h,g,k,l,show 2*m+1+1=2*m+2 by omega,w,
+    show t (2*m+2) = u (m+1) by rw [u,Nat.mul_succ],(uv m).1]
+  unfold u v
+  constructor <;> ring
+
+-- The two-state recurrence has characteristic polynomial x²−7x+1.
+-- The linear coefficient in each parity formula squares the annihilator.
+lemma recurrence (n : ℕ) (hn : 8 ≤ n) :
+    a n + 14*a (n-2) + 51*a (n-4) + 14*a (n-6) + a (n-8) = 0 := by
+  let ok (f : ℕ → ℤ) (m : ℕ) :=
+    f (m+4) + 14*f (m+3) + 51*f (m+2) + 14*f (m+1) + f m = 0
+  have h (m) : ok (fun i => a (2*i)) m ∧ ok (fun i => a (2*i+1)) m := by
+    constructor <;> simp only [ok,parity,uv,pow_succ,Nat.cast_add,Nat.cast_ofNat,
+      Nat.cast_one] <;> ring
+  obtain ⟨m,e⟩ : ∃ m, n=2*m+8 ∨ n=2*m+9 := ⟨(n-8)/2,by omega⟩
+  have p := h m
+  simp only [ok,Nat.mul_add,Nat.reduceMul,mul_one,Nat.add_assoc,Nat.reduceAdd] at p
+  rcases e with rfl|rfl
+  · exact p.1
+  · exact p.2
+
+lemma initial : (a 0=1 ∧ a 1=3) ∧ (a 2=2 ∧ a 3= -50) ∧ (a 4= -43 ∧ a 5=535) ∧
+    (a 6=487 ∧ a 7= -4983) := by
+  have h : T 1=0 := by simpa [z] using tx 0
+  have e : u 0=0 := h
+  have f : v 0=1 := by
+    have k : T X=1 := by simpa [z,b] using tx 1
+    change T (X-C 4)=1
+    rw [map_sub,← mul_one (C 4),← smul_eq_C_mul,map_smul,h,smul_zero,sub_zero,k]
+  have r := And.intro (parity 0) (And.intro (parity 1) (And.intro (parity 2) (parity 3)))
+  norm_num [uv,e,f] at r
+  exact r
+
+end
+end OMA.S_oeis_a331474
+
+open OMA.S_oeis_a331474 PowerSeries in
+theorem OMA.solution : type_of% @OMA.S_oeis_a331474.main := by
+  let H := PowerSeries.mk fun n => (a n : ℚ)
+  rw [show H*(1+7*X^2+X^4)^2 = H + C 14*(X^2*H) + C 51*(X^4*H) +
+        C 14*(X^6*H)+X^8*H by simp only [map_ofNat]; ring,
+      show (1+3*X+16*X^2-8*X^3+36*X^4-12*X^5+X^6-X^7 : ℚ⟦X⟧) =
+        1+C 3*X+C 16*X^2-C 8*X^3+C 36*X^4-C 12*X^5+X^6-X^7 by simp only [map_ofNat]]
+  ext n
+  simp only [H,map_add,map_sub,coeff_C_mul,coeff_X_pow_mul',coeff_mk,coeff_one,
+    coeff_X,coeff_X_pow]
+  by_cases h : n < 8
+  · interval_cases n <;> norm_num [initial]
+  · simp (disch:=omega) only [if_pos,if_neg]
+    norm_num
+    exact_mod_cast recurrence n (by omega)

@@ -1,0 +1,899 @@
+import OMAReductions.R_oeis_a281975_R1
+
+-- Reduction oeis-a281975.R1.H2.R1 of step oeis-a281975.R1.H2
+-- Credit: @MonMothma1ABY
+
+namespace OMA.R_oeis_a281975_R1_H2_R1
+
+open OMA.S_oeis_a281975
+open Finset
+-- The signs parametrize y=r²+s² or y=r²−s² with x=r². The second sign
+-- is essential, for example at 140 and its multiples by powers of 16.
+-- After exact descent, b is 1 away from multiples of 8 and 2 on the odd
+-- quotient in the case of exact 2-adic valuation three. G is the remainder after the signed quartic.
+-- Only its layers with odd part 1 modulo 4 and 2-adic valuation at most 2 are used.
+-- A failure after the small sieve forces G=k*p*q with k²<n and two distinct
+-- primes congruent to 3 modulo 4 above the fourth root. The lower and upper
+-- estimates below compare different counts to the same rational model.
+-- The method of separating a lower sieve from a switched upper bound
+-- is inspired by Bo He, The Strong 24-Conjecture, arXiv:2609.13338.
+-- The quartics and the finite estimates here are different.
+
+/-- Lower sieve. Use signed quartic candidates passing the exact 2, 3, 7 filters.
+For each candidate multiply the survival fractions over the indicated primes, then sum to get M.
+The test goes only up to the fourth root. -/
+def H1 : Prop :=
+  ∀ b n : ℕ, 10000 < n → ((b=1 ∧ ¬8∣n) ∨ (b=2 ∧ ¬2∣n)) →
+  let I := range (n+1)
+  let T := I ×ˢ I ×ˢ ({true,false} : Finset Bool)
+  let Y := fun (t : ℕ × ℕ × Bool) =>
+    if t.2.2 then t.1^2+t.2.1^2 else t.1^2-t.2.1^2
+  let G := fun (t : ℕ × ℕ × Bool) => n - b*(t.1^4 + (Y t)^2)
+  let U := T.filter fun t =>
+    (t.2.2=true ∨ (0 < t.2.1 ∧ t.2.1 ≤ t.1)) ∧
+    ((G t)%4=1 ∨ (G t)%8=2 ∨ (G t)%16=4) ∧ ¬3∣G t ∧ ¬7∣G t
+  let L := I.filter fun p => p.Prime ∧ p%4=3 ∧ 7 < p ∧ p^4 ≤ n
+  let V := fun (s : Bool) (p : ℕ) =>
+    let R := range p
+    let E := (R ×ˢ R).filter fun t =>
+      let y := if s then t.1^2+t.2^2 else t.1^2+(p-t.2^2%p)
+      n%p ≠ (b*(t.1^4+y^2))%p
+    (E.card : ℚ)/(p:ℚ)^2
+  let M := ∑ t ∈ U, ∏ p ∈ L, V t.2.2 p
+  2*M ≤ 3*(((U.filter fun t => ∀ p ∈ L, ¬p∣G t).card : ℚ))
+
+/-- Upper sieve. Switch to the short cofactor and count two distinct large primes.
+The same M is written out here to keep the two estimates independent. -/
+def H2 : Prop :=
+  ∀ b n : ℕ, 10000 < n → ((b=1 ∧ ¬8∣n) ∨ (b=2 ∧ ¬2∣n)) →
+  let I := range (n+1)
+  let T := I ×ˢ I ×ˢ ({true,false} : Finset Bool)
+  let Y := fun (t : ℕ × ℕ × Bool) =>
+    if t.2.2 then t.1^2+t.2.1^2 else t.1^2-t.2.1^2
+  let G := fun (t : ℕ × ℕ × Bool) => n - b*(t.1^4 + (Y t)^2)
+  let U := T.filter fun t =>
+    (t.2.2=true ∨ (0 < t.2.1 ∧ t.2.1 ≤ t.1)) ∧
+    ((G t)%4=1 ∨ (G t)%8=2 ∨ (G t)%16=4) ∧ ¬3∣G t ∧ ¬7∣G t
+  let L := I.filter fun p => p.Prime ∧ p%4=3 ∧ 7 < p ∧ p^4 ≤ n
+  let V := fun (s : Bool) (p : ℕ) =>
+    let R := range p
+    let E := (R ×ˢ R).filter fun t =>
+      let y := if s then t.1^2+t.2^2 else t.1^2+(p-t.2^2%p)
+      n%p ≠ (b*(t.1^4+y^2))%p
+    (E.card : ℚ)/(p:ℚ)^2
+  let M := ∑ t ∈ U, ∏ p ∈ L, V t.2.2 p
+  let K := I.filter fun k => 0 < k ∧ k^2 < n ∧ ∀ r ∈ k.primeFactors, r%4≠3
+  let P := I.filter fun p => p.Prime ∧ p%4=3 ∧ n < p^4
+  3*(∑ k ∈ K, ∑ p ∈ P, ∑ q ∈ P with p < q,
+    ((U.filter fun t => G t = k*p*q).card : ℚ)) < 2*M
+
+-- Two optional starting estimates for the individual sieve problems.
+-- For the first, the union bound suffices while the total number of hits
+-- is small. For deeper sieving one can apply this to a prefiltered pool.
+lemma count_lower_refined {ι : Type} [DecidableEq ι] (U : Finset ι) (G : ι → ℕ)
+    (L : Finset ℕ) (M : ℚ)
+    (hits : 3*(∑ p ∈ L, ((U.filter (fun t => p ∣ G t)).card : ℚ)) + 2*M ≤ 3*U.card) :
+    2*M ≤ 3*((U.filter fun t => ∀ p ∈ L, ¬p∣G t).card : ℚ) := by
+  let A := U.filter fun t => ∀ p ∈ L, ¬p∣G t
+  let B := fun p => U.filter fun t => p ∣ G t
+  have hsub : U ⊆ A ∪ L.biUnion B := by
+    intro t ht
+    by_cases h : ∀ p ∈ L, ¬p∣G t
+    · exact mem_union_left _ (mem_filter.mpr ⟨ht,h⟩)
+    push Not at h
+    obtain ⟨p,hp,hd⟩ := h
+    exact mem_union_right _ (mem_biUnion.mpr ⟨p,hp,mem_filter.mpr ⟨ht,hd⟩⟩)
+  have hh : U.card ≤ A.card + ∑ p ∈ L, (B p).card :=
+    (card_le_card hsub).trans ((card_union_le _ _).trans (Nat.add_le_add_left
+      (card_biUnion_le (s:=L) (t:=B)) _))
+  have hu : (U.card:ℚ) ≤ A.card + ∑ p ∈ L, ((B p).card:ℚ) := by exact_mod_cast hh
+  change 3*(∑ p ∈ L, ((B p).card:ℚ)) + 2*M ≤ 3*U.card at hits
+  change 2*M ≤ 3*(A.card:ℚ)
+  linarith
+
+-- For the second, a square of divisor weights removes the inner prime
+-- condition and leaves weighted congruences. The weights may depend on
+-- the cofactor k and the smaller prime p. Keep the exact prime count where
+-- this bound is loose, in particular near the lower endpoint.
+lemma prime_majorant (P : Finset ℕ) (hP : ∀ q ∈ P, Nat.Prime q)
+    (k p g : ℕ) (hkp : 0 < k*p) (v : ℕ → ℚ) (h1 : v 1=1) (hp : 0 < p) :
+    (∑ q ∈ P with p < q, if g=k*p*q then (1:ℚ) else 0) ≤
+      if k*p∣g ∧ k*p*p < g then
+        (∑ d ∈ Icc 1 p with k*p*d∣g, v d)^2 else 0 := by
+  by_cases h : ∃ q ∈ P, p < q ∧ g=k*p*q
+  · obtain ⟨q,hq,hlt,rfl⟩ := h
+    rw [if_pos (show k*p∣k*p*q ∧ k*p*p < k*p*q from
+      ⟨dvd_mul_right .., Nat.mul_lt_mul_of_pos_left hlt hkp⟩)]
+    have hw : (∑ d ∈ Icc 1 p with k*p*d∣k*p*q, v d) = v 1 := by
+      apply sum_eq_single
+      · intro d hd hne
+        obtain ⟨hh,hd⟩ := mem_filter.mp hd
+        have hh' := mem_Icc.mp hh
+        have hdd := Nat.dvd_of_mul_dvd_mul_left hkp hd
+        have := ((hP _ hq).eq_one_or_self_of_dvd d hdd).resolve_left hne
+        omega
+      · intro hnot
+        apply False.elim
+        apply hnot
+        exact mem_filter.mpr ⟨mem_Icc.mpr ⟨le_rfl,hp⟩,by rw [mul_one]; exact dvd_mul_right ..⟩
+    rw [hw,h1,one_pow,sum_eq_single q,if_pos rfl]
+    · intro r _ hr
+      exact if_neg (fun h => hr (Nat.eq_of_mul_eq_mul_left hkp h.symm))
+    exact fun ht => False.elim (ht (mem_filter.mpr ⟨hq,hlt⟩))
+  rw [sum_eq_zero (fun q hq => if_neg (fun he =>
+    h ⟨q,(mem_filter.mp hq).1,(mem_filter.mp hq).2,he⟩))]
+  split
+  · exact sq_nonneg _
+  exact le_rfl
+
+lemma switch_upper {ι : Type} (U : Finset ι) (G : ι → ℕ) (K P : Finset ℕ)
+    (hK : ∀ k ∈ K, 0 < k) (hP : ∀ p ∈ P, Nat.Prime p) (v : ℕ → ℕ → ℕ → ℚ)
+    (h1 : ∀ k p, v k p 1=1) :
+    (∑ k ∈ K, ∑ p ∈ P, ∑ q ∈ P with p < q,
+      ((U.filter fun t => G t=k*p*q).card : ℚ)) ≤
+    ∑ k ∈ K, ∑ p ∈ P, ∑ t ∈ U, if k*p∣G t ∧ k*p*p < G t then
+      (∑ d ∈ Icc 1 p with k*p*d∣G t, v k p d)^2 else 0 := by
+  apply sum_le_sum
+  intro k hk
+  apply sum_le_sum
+  intro p hp
+  have hp0 := (hP _ hp).pos
+  have hk0 := hK _ hk
+  simp_rw [← Finset.sum_boole (R:=ℚ)]
+  rw [sum_comm]
+  exact sum_le_sum fun t _ => prime_majorant _ hP _ _ _ (Nat.mul_pos hk0 hp0) _ (h1 k p) hp0
+lemma finite_A (n : ℕ) :
+    Set.Finite {t : ℕ × ℕ × ℕ × ℕ | P n t.1 t.2.1 t.2.2.1 t.2.2.2} := by
+  refine (Set.finite_Iic (n,n,n,n)).subset ?_
+  rintro ⟨x,y,z,w⟩ ⟨_,_,_,he⟩
+  change x^2 + y^2 + z^2 + w^2 = n at he
+  have hx := Nat.le_self_pow (n:=2) (by decide) x
+  have hy := Nat.le_self_pow (n:=2) (by decide) y
+  have hz := Nat.le_self_pow (n:=2) (by decide) z
+  have hw := Nat.le_self_pow (n:=2) (by decide) w
+  exact ⟨show x≤n by omega,show y≤n by omega,show z≤n by omega,show w≤n by omega⟩
+
+lemma pos_iff_rep (n : ℕ) : 0 < a n ↔ (∃ x y z w : ℕ, IsSquare x ∧ IsSquare |(x:ℤ)-y| ∧ x^2+y^2+z^2+w^2=n) := by
+  rw [a, Set.ncard_pos (finite_A n)]
+  constructor
+  · rintro ⟨⟨x,y,z,w⟩,_,hx,hy,he⟩
+    exact ⟨x,y,z,w,hx,hy,he⟩
+  rintro ⟨x,y,z,w,hx,hy,he⟩
+  rcases le_total z w with h|h
+  · exact ⟨(x,y,z,w),h,hx,hy,he⟩
+  · exact ⟨(x,y,w,z),h,hx,hy,by change x^2+y^2+w^2+z^2=n;omega⟩
+
+lemma pair_iff (x y : ℕ) : IsSquare x ∧ IsSquare |(x:ℤ)-y| ↔ (∃ a₀ b₀ : ℕ, x=a₀^2 ∧ (y=x+b₀^2 ∨ x=y+b₀^2)) := by
+  constructor
+  · rintro ⟨⟨r,hr⟩,⟨s,hs⟩⟩
+    refine ⟨r,s.natAbs,by simpa [sq] using hr,?_⟩
+    have ho : |(x:ℤ)-y|=(s.natAbs:ℤ)^2 := by
+      rw [hs,Int.natCast_natAbs,sq_abs,sq]
+    rw [← Nat.cast_pow] at ho
+    rcases le_total x y with h|h
+    · rw [abs_of_nonpos (by omega)] at ho
+      omega
+    · rw [abs_of_nonneg (by omega)] at ho
+      omega
+  rintro ⟨r,s,hr,hs⟩
+  refine ⟨⟨r,by rw [hr,sq]⟩,⟨(s:ℤ),?_⟩⟩
+  rw [← sq,← Nat.cast_pow]
+  rcases hs with h|h
+  · rw [abs_of_nonpos (by omega)]
+    omega
+  · rw [abs_of_nonneg (by omega)]
+    omega
+
+lemma good_one (n : ℕ) : 0<a n ↔ (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ n=1*(xx^2+yy^2)+res) := by
+  rw [pos_iff_rep]
+  constructor
+  · rintro ⟨x,y,z,w,hx,hy,he⟩
+    exact ⟨x,y,z^2+w^2,(pair_iff x y).mp ⟨hx,hy⟩,⟨z,w,rfl⟩,by omega⟩
+  rintro ⟨x,y,m,h,⟨z,w,hm⟩,hn⟩
+  obtain ⟨hx,hy⟩ := (pair_iff x y).mpr h
+  exact ⟨x,y,z,w,hx,hy,by omega⟩
+
+lemma two_test (n : ℕ) :
+    (∃ z w : ℕ, n=z^2+w^2) ↔ ∀ p ∈ n.primeFactors, p%4=3 → Even (padicValNat p n) :=
+  Nat.eq_sq_add_sq_iff
+
+lemma scale_pair {x y : ℕ} (h : (∃ a₀ b₀ : ℕ, x=a₀^2 ∧ (y=x+b₀^2 ∨ x=y+b₀^2))) (d : ℕ) : (∃ a₀ b₀ : ℕ, (d^2*x)=a₀^2 ∧ ((d^2*y)=(d^2*x)+b₀^2 ∨ (d^2*x)=(d^2*y)+b₀^2)) := by
+  obtain ⟨r,s,hx,hy⟩ := h
+  refine ⟨d*r,d*s,by rw [mul_pow,hx],?_⟩
+  rw [mul_pow]
+  rcases hy with hy|hy
+  · left; rw [hy,mul_add]
+  · right; rw [hy,mul_add]
+
+lemma sq_mod8 (a : ℕ) : a^2%8=0 ∨ a^2%8=1 ∨ a^2%8=4 := by
+  rw [Nat.pow_mod]
+  have h : ∀ r : Fin 8, r.val^2%8=0 ∨ r.val^2%8=1 ∨ r.val^2%8=4 := by decide
+  exact h ⟨a%8,by omega⟩
+
+-- Exact descent. At a multiple of eight all coordinates are even.
+lemma even_of_sum {x y z w n : ℕ} (e : x^2+y^2+z^2+w^2=8*n) :
+    2∣x ∧ 2∣y ∧ 2∣z ∧ 2∣w := by
+  have h (a : ℕ) : a^2%8=1 ∨ 2∣a := by
+    have hp : 2∣a^2 → 2∣a := Nat.prime_two.dvd_of_dvd_pow
+    rcases sq_mod8 a with k|k|k <;> omega
+  have hx := h x
+  have hy := h y
+  have hz := h z
+  have hw := h w
+  have h1 := sq_mod8 x
+  have h2 := sq_mod8 y
+  have h3 := sq_mod8 z
+  have h4 := sq_mod8 w
+  omega
+
+lemma down_pair {x y : ℕ} (h : (∃ a₀ b₀ : ℕ, x=a₀^2 ∧ (y=x+b₀^2 ∨ x=y+b₀^2))) (hx : 2∣x) (hy : 2∣y) :
+    ∃ u v : ℕ, x=4*u ∧ y=4*v ∧ (∃ a₀ b₀ : ℕ, u=a₀^2 ∧ (v=u+b₀^2 ∨ u=v+b₀^2)) := by
+  obtain ⟨r,s,hr,hs⟩ := h
+  have h1 : 2∣r^2 := by omega
+  have h2 : 2∣s^2 := by omega
+  obtain ⟨a,rfl⟩ := Nat.prime_two.dvd_of_dvd_pow h1
+  obtain ⟨b,rfl⟩ := Nat.prime_two.dvd_of_dvd_pow h2
+  rw [mul_pow] at hr
+  simp only [mul_pow] at hs
+  have hy' : 4∣y := by omega
+  obtain ⟨v,rfl⟩ := hy'
+  exact ⟨a^2,v,hr,rfl,a,b,rfl,by omega⟩
+
+lemma two_double (n : ℕ) : (∃ z w : ℕ, (2*n)=z^2+w^2) ↔ (∃ z w : ℕ, n=z^2+w^2) := by
+  suffices f : ∀ x y : ℕ, y ≤ x → 2*n = x^2+y^2 → (∃ z w : ℕ, n=z^2+w^2) by
+    constructor
+    · rintro ⟨x,y,h⟩
+      rcases le_total x y with e|e
+      · exact f y x e (by omega)
+      exact f x y e h
+    rintro ⟨x,y,h⟩
+    refine ⟨x+y,x-y+(y-x),?_⟩
+    rcases le_total x y with e|e
+    · rw [Nat.sub_eq_zero_of_le e,zero_add,h]
+      obtain ⟨u,rfl⟩ := Nat.exists_eq_add_of_le e
+      rw [Nat.add_sub_cancel_left]
+      ring
+    rw [Nat.sub_eq_zero_of_le e,add_zero,h]
+    obtain ⟨u,rfl⟩ := Nat.exists_eq_add_of_le e
+    rw [Nat.add_sub_cancel_left]
+    ring
+  intro x y h e
+  have p (a : ℕ) : a^2%2=a%2 := by
+    rw [Nat.pow_mod]
+    rcases (show a%2=0 ∨ a%2=1 by omega) with h|h <;> rw [h]
+  have px := p x
+  have py := p y
+  obtain ⟨w, hw⟩ : 2 ∣ x-y := by omega
+  refine ⟨y+w,w,?_⟩
+  have xx : x=y+2*w := by omega
+  rw [xx] at e
+  nlinarith [e]
+
+lemma eight_iff (n : ℕ) : (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (8*n)=1*(xx^2+yy^2)+res) ↔ (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ n=2*(xx^2+yy^2)+res) := by
+  constructor
+  · rintro ⟨x,y,m,hx,⟨z,w,hm⟩,hn⟩
+    obtain ⟨h1,h2,⟨c,rfl⟩,⟨d,rfl⟩⟩ := even_of_sum
+      (show x^2+y^2+z^2+w^2=8*n by omega)
+    obtain ⟨u,v,rfl,rfl,h⟩ := down_pair hx h1 h2
+    simp only [mul_pow] at hm hn
+    have hm' : 2∣c^2+d^2 := by omega
+    obtain ⟨r,hr⟩ := hm'
+    exact ⟨u,v,r,h,(two_double r).mp ⟨c,d,hr.symm⟩,by omega⟩
+  rintro ⟨x,y,m,hx,hm,hn⟩
+  obtain ⟨z,w,e⟩ := (two_double m).mpr hm
+  refine ⟨_,_,_,scale_pair hx 2,⟨2*z,2*w,rfl⟩,?_⟩
+  simp only [mul_pow]
+  omega
+
+lemma sixteen_iff (n : ℕ) : (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (16*n)=1*(xx^2+yy^2)+res) ↔ (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ n=1*(xx^2+yy^2)+res) := by
+  rw [show 16*n=8*(2*n) by omega, eight_iff]
+  constructor
+  · rintro ⟨x,y,m,hx,hm,hn⟩
+    obtain ⟨k,rfl⟩ : 2∣m := by omega
+    exact ⟨x,y,k,hx,(two_double k).mp hm, by omega⟩
+  rintro ⟨x,y,m,hx,hm,hn⟩
+  exact ⟨x,y,2*m,hx,(two_double m).mpr hm,by omega⟩
+
+lemma primitive_lift (n : ℕ)
+    (base : ∀ m : ℕ, m ≤ n → ¬8∣m → (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ m=1*(xx^2+yy^2)+res))
+    (odd : ∀ m : ℕ, 8*m ≤ n → ¬2∣m → (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ m=2*(xx^2+yy^2)+res)) : 0 < a n := by
+  rw [good_one]
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases h : 8 ∣ n
+    · obtain ⟨k,rfl⟩ := h
+      by_cases hk : 2 ∣ k
+      · obtain ⟨u,rfl⟩ := hk
+        rw [← mul_assoc, show 8*2=16 by decide,sixteen_iff]
+        by_cases hu : u=0
+        · subst u
+          exact ⟨0,0,0,⟨0,0,rfl,Or.inl rfl⟩,⟨0,0,rfl⟩,rfl⟩
+        · exact ih u (by omega) (fun m hm h => base m (by omega) h)
+            (fun m hm h => odd m (by omega) h)
+      · exact (eight_iff k).mpr (odd k le_rfl hk)
+    exact base n le_rfl h
+
+-- If the odd part is 1 modulo 4, bad primes of odd valuation come in pairs.
+lemma odd_obstruction (m : ℕ) (h : ¬(∃ z w : ℕ, m=z^2+w^2)) :
+    ∃ p : ℕ, p.Prime ∧ p∣m ∧ p%4=3 ∧ ¬Even (padicValNat p m) := by
+  rw [two_test] at h
+  push Not at h
+  obtain ⟨p,hp,hr,ha⟩ := h
+  exact ⟨p,Nat.prime_of_mem_primeFactors hp,Nat.dvd_of_mem_primeFactors hp,hr,ha⟩
+
+lemma not_two_mod4 (m : ℕ) (h : m%4=3) : ¬(∃ z w : ℕ, m=z^2+w^2) := by
+  rintro ⟨x,y,rfl⟩
+  have hx := sq_mod8 x
+  have hy := sq_mod8 y
+  omega
+
+lemma odd_remainder {m p : ℕ} (h : m%4=1) (hp : (p.Prime ∧ p∣m ∧ p%4=3 ∧ ¬Even (padicValNat p m))) :
+    ∃ q : ℕ, (q.Prime ∧ q∣m ∧ q%4=3 ∧ ¬Even (padicValNat q m)) ∧ p ≠ q ∧ p*q∣m := by
+  obtain ⟨pp,hp,hr,hv⟩ := hp
+  let e := m.factorization p
+  let k := m/p^e
+  have hm : m≠0 := by omega
+  have hk : p^e*k=m := Nat.ordProj_mul_ordCompl_eq_self m p
+  have hn : ¬p∣k := Nat.not_dvd_ordCompl pp hm
+  have he : e%2=1 := by
+    rw [Nat.even_iff] at hv
+    unfold e
+    rw [Nat.factorization_def m pp]
+    omega
+  have hh : p^e ≡ 3 [MOD 4] := by
+    have h1 : p^2 ≡ 1 [MOD 4] := ((show p ≡ 3 [MOD 4] from hr).pow 2).trans (by decide)
+    have hz := (h1.pow (e/2)).mul (show p ≡ 3 [MOD 4] from hr)
+    rwa [← pow_mul,← pow_succ,show 2*(e/2)+1=e by omega,one_pow,one_mul] at hz
+  have h3 : k%4=3 := by
+    have hq := hh.mul_right k
+    rw [hk] at hq
+    unfold Nat.ModEq at hq
+    omega
+  obtain ⟨q,pq,hq,h4,hv'⟩ := odd_obstruction k (not_two_mod4 _ h3)
+  have hn' : p ≠ q := by rintro rfl; contradiction
+  have hnd : ¬q∣p^e := by
+    intro ht
+    rcases pp.eq_one_or_self_of_dvd q (pq.dvd_of_dvd_pow ht) with eq|eq
+    · exact pq.ne_one eq
+    exact hn' eq.symm
+  have hh' : p*q ∣ m := by
+    rw [← hk]
+    exact Nat.mul_dvd_mul (dvd_pow_self _ (by omega : e≠0)) hq
+  refine ⟨q,⟨pq,dvd_trans (dvd_mul_left _ _) hh',h4,?_⟩,hn',hh'⟩
+  let : Fact q.Prime := ⟨pq⟩
+  have hp0 := pp.pos
+  rw [← hk,padicValNat.mul (by positivity) (by omega),
+    padicValNat.eq_zero_of_not_dvd hnd,zero_add]
+  exact hv'
+
+lemma large_pair {m : ℕ} (h : m%4=1) (hn : ¬(∃ z w : ℕ, m=z^2+w^2)) :
+    ∃ p q : ℕ, (p.Prime ∧ p∣m ∧ p%4=3 ∧ ¬Even (padicValNat p m)) ∧ (q.Prime ∧ q∣m ∧ q%4=3 ∧ ¬Even (padicValNat q m)) ∧ p < q ∧ p*q∣m := by
+  obtain ⟨p,hp⟩ : ∃ p, (p.Prime ∧ p∣m ∧ p%4=3 ∧ ¬Even (padicValNat p m)) := odd_obstruction m hn
+  obtain ⟨q,hq,hne,hd⟩ := odd_remainder h hp
+  rcases lt_or_gt_of_ne hne with hlt|hlt
+  · exact ⟨p,q,hp,hq,hlt,hd⟩
+  exact ⟨q,p,hq,hp,hlt,by rwa [mul_comm]⟩
+
+-- After sieving, below the square root even a repeated bad prime is too large.
+lemma short_clear {k n : ℕ} (h : k%4=1) (hl : k^2 < n) (hc : (∀ p ∈ k.primeFactors, p%4=3 → n<p^4)) :
+    (∀ r ∈ k.primeFactors, r%4≠3) := by
+  intro p hp hr
+  have hs := hc p hp hr
+  obtain ⟨u,hu⟩ := Nat.dvd_of_mem_primeFactors hp
+  have hu3 : u%4=3 := by
+    rw [hu,Nat.mul_mod,hr] at h
+    omega
+  obtain ⟨q,hq,hqu,hqr,_⟩ := odd_obstruction u (not_two_mod4 _ hu3)
+  have hq' : q ∣ k := by rw [hu];exact dvd_mul_of_dvd_right hqu _
+  have hs' := hc q (Nat.mem_primeFactors.mpr ⟨hq,hq',by omega⟩) hqr
+  have he := Nat.le_of_dvd (show 0 < u by omega) hqu
+  have hh : min p q ^ 2 ≤ k := by
+    rw [hu,sq]
+    exact Nat.mul_le_mul (min_le_left _ _) ((min_le_right _ _).trans he)
+  have ht := Nat.pow_le_pow_left hh 2
+  rw [← pow_mul,show 2*2=4 by rfl] at ht
+  rcases le_total p q with hv|hv
+  · rw [min_eq_left hv] at ht
+    omega
+  · rw [min_eq_right hv] at ht
+    omega
+
+lemma rough_of_dvd {n g d : ℕ} (h : (∀ p ∈ g.primeFactors, p%4=3 → n<p^4)) (hg : 0 < g) (hd : d∣g) :
+    (∀ p ∈ d.primeFactors, p%4=3 → n<p^4) := by
+  intro p hp
+  apply h p
+  rw [Nat.mem_primeFactors] at hp ⊢
+  exact ⟨hp.1,dvd_trans hp.2.1 hd,hg.ne'⟩
+
+lemma clear_double {k : ℕ} (hk : (∀ r ∈ k.primeFactors, r%4≠3)) : (∀ r ∈ (2*k).primeFactors, r%4≠3) := by
+  intro p hp hr
+  obtain ⟨pp,hd,hn⟩ := Nat.mem_primeFactors.mp hp
+  rcases pp.dvd_mul.mp hd with h|h
+  · have hh := Nat.prime_two.eq_one_or_self_of_dvd _ h
+    omega
+  exact hk p (Nat.mem_primeFactors.mpr ⟨pp,h,by omega⟩) hr
+
+lemma short_core {g n k p q : ℕ} (hg : g ≤ n) (hk : g=k*p*q) (hpq : p < q)
+    (hl : n < p^4) (hpos : 0 < g) : k^2 < n := by
+  have h1 : n < (p*q)^2 := by
+    calc
+      _ < p^4 := hl
+      _ = (p*p)^2 := by ring
+      _ ≤ (p*q)^2 := Nat.pow_le_pow_left (Nat.mul_le_mul_left _ hpq.le) _
+  rw [mul_assoc] at hk
+  have h2 : k < p*q := by
+    by_contra! h
+    have := Nat.mul_le_mul_right (p*q) h
+    rw [sq] at h1
+    omega
+  have h3 : 0 < k := Nat.pos_of_ne_zero (by intro he;rw [he,zero_mul] at hk;omega)
+  rw [sq]
+  exact lt_of_lt_of_le (Nat.mul_lt_mul_of_pos_left h2 h3) (hk ▸ hg : k*(p*q) ≤ n)
+
+lemma switch_failure {n g : ℕ} (ha : (g%4=1 ∨ g%8=2 ∨ g%16=4)) (hg : g≤n) (hs : (∀ p ∈ g.primeFactors, p%4=3 → n<p^4))
+    (hf : ¬(∃ z w : ℕ, g=z^2+w^2)) : (∃ k p q : ℕ, 0 < k ∧ k^2 < n ∧ (∀ r ∈ k.primeFactors, r%4≠3) ∧ p.Prime ∧ q.Prime ∧ p%4=3 ∧ q%4=3 ∧ p<q ∧ n<p^4 ∧ g=k*p*q) := by
+  have hpos : 0 < g := by omega
+  obtain ⟨m,d,hd,hm,he⟩ : ∃ m d : ℕ, (d=1 ∨ d=2 ∨ d=4) ∧ m%4=1 ∧ g=d*m := by
+    rcases ha with ha|ha|ha
+    · exact ⟨g,1,by omega,ha,by omega⟩
+    · exact ⟨g/2,2,by omega,by omega,by omega⟩
+    exact ⟨g/4,4,by omega,by omega,by omega⟩
+  have hu : ¬(∃ z w : ℕ, m=z^2+w^2) := by
+    rw [he] at hf
+    rcases hd with rfl|rfl|rfl
+    · simpa using hf
+    · rwa [two_double] at hf
+    · rwa [show 4*m=2*(2*m) by omega, two_double, two_double] at hf
+  obtain ⟨p,q,hp,hq,hpq,⟨k,hk⟩⟩ := large_pair hm hu
+  have hm' : m ∣ g := ⟨d,by rw [he,mul_comm]⟩
+  have hi := hs p (Nat.mem_primeFactors.mpr ⟨hp.1,dvd_trans hp.2.1 hm',hpos.ne'⟩) hp.2.2.1
+  have hk' : g=d*k*p*q := by rw [he,hk];ring
+  have hh := short_core hg hk' hpq hi hpos
+  have h0 : 0 < k := by
+    by_contra! h
+    rw [show k=0 by omega,mul_zero] at hk
+    omega
+  have hr : k%4=1 := by
+    have e := hp.2.2.1
+    have f := hq.2.2.1
+    rw [hk,Nat.mul_mod,Nat.mul_mod p q,e,f] at hm
+    omega
+  have hlt : k^2 < n := lt_of_le_of_lt (Nat.pow_le_pow_left
+    (Nat.le_mul_of_pos_left _ (by omega : 0 < d)) 2) hh
+  have hc := short_clear hr hlt (rough_of_dvd hs hpos (dvd_trans (show k∣m by
+    rw [hk];exact dvd_mul_left _ _) hm'))
+  refine ⟨d*k,p,q,Nat.mul_pos (by omega) h0,hh,?_,hp.1,hq.1,hp.2.2.1,hq.2.2.1,hpq,hi,hk'⟩
+  rcases hd with rfl|rfl|rfl
+  · simpa only [one_mul] using hc
+  · exact clear_double hc
+  rw [show 4*k=2*(2*k) by omega]
+  exact clear_double (clear_double hc)
+
+-- Independent finite witnesses for the primitive cases reached by descent.
+-- Each block packs 100 records, least significant first, of widths 3, 4, 1, 7, 7.
+-- These encode r, s, the sign, z, w. All identities are checked by the kernel.
+lemma blockOK (b a D : ℕ)
+  (h : ∀ i : Fin 100,
+    let t := D >>> (22*i.val)
+    let r := t%8
+    let s := t/8%16
+    let z := t/256%128
+    let w := t/32768%128
+    let x := r^2
+    let y := if t/128%2=0 then x+s^2 else x-s^2
+    (y=x+s^2 ∨ x=y+s^2) ∧ b*(x^2+y^2)+z^2+w^2=1+b*(100*a+i.val)) :
+    ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+b*(100*a+i.val))=b*(xx^2+yy^2)+res) := by
+  intro i
+  have hi := h i
+  let t := D >>> (22*i.val)
+  let r := t%8
+  let s := t/8%16
+  let z := t/256%128
+  let w := t/32768%128
+  let x := r^2
+  let y := if t/128%2=0 then x+s^2 else x-s^2
+  change (y=x+s^2 ∨ x=y+s^2) ∧ b*(x^2+y^2)+z^2+w^2=1+b*(100*a+i.val) at hi
+  exact ⟨x,y,z^2+w^2,⟨r,s,rfl,hi.1⟩,⟨z,w,rfl⟩,by rw [← hi.2,add_assoc]⟩
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_0 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(0+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 0 14413868783964975152976105676239001082871848862994137500572355625989534121253173127268829138273268350825926106870779945439754796170986397297865905585226422876603046155338521506068515936654559317285174913115496916198508042782023826846098959064662949353387714931449978647891824674787746772527401871890649700309925073494318268504720423027069518125321799818094679403339564794107980519459740152425710661639830636378183794947819378372688774120632437347460190934965088404651074353349818594821177010660606036436961929299781945442039292691892975899815949791115378019600995607953932426059745305539075172007503230486444973442456960374599199540620529500416431499871678136320 (by decide)
+  · exact blockOK 1 1 20201939383348988746179564863892849604436337017491867820879729209326846443749235873849628069517699669456735390392200309537434610128956812463465391710853898889017756328869135111787009029414981722221675681350923160969091328133662736371112264862465625490957744371807712786051658778167439937566543614466664303816211890058000776530485563352918052722481324541480398366207418380378786243939134079750864053087945672419155025623503694649291798718790076348082880160008734553309526598204970434059962902084328079496222463679202014691814596047171897195059015064272305768436531378519156214241455254108510349261710083365830970407717846889103004283646969497024215013960259535104 (by decide)
+  · exact blockOK 1 2 24537405148328977311673712241983733305911332358197532927426318312404671131252129649175169601115767414987483007761096183943284539422409068994365705756517451691375281496297589376045106614915737694801462243917936132215362761047316575473987059429732566697899984158661779607254876501360427629955879446417584629096306728928538023635240375203039082342455829726316953772862200805169932281945271265977102086924468580861893617465547713095099560055689875029248559943805197244670497860068388875515160222564467177638101644801009144067765433138413286732376861355169861800648934957224911679870357681460114603695378935006784040078153820297523771258547287131507508565252596236808 (by decide)
+  · exact blockOK 1 3 28827739264561476643368319859558666037021732767140924596219527983423566006565715764846695081549585235092717683381072868985220556673204399520720692149814638010764036007638740855447592537550072061781345882769332792800769951959232585989165790449172478236545636023078566266048567488051260182316504137174989582759775889051380703638695877081193411030602390171329970781516426962776317744738406149447613903404581348015816749452002055542433605145044558636492766560221570009657781761890331635050104066415548133340163131142918448431037769685799751510255667084202734833353844976344384803744991487612634569828813244951421781980275564996025266333510198213120430667840983597856 (by decide)
+  · exact blockOK 1 4 31755555200418877889959285738269879835614879665978074947599218464155379611327978705696362703476165618430646632539182575701803887458061194735606958302331155287820420804831084552446831818466280939403307702113452995733135559130926891654514698357999329484479489953981117154711285402961483674657818724481483420694358094725137924552006952020734545941212379077551199411309212685102554128362389799001059936262129033338904091641633026031042994991364495406071121289104653272676263114864709376246474284782171567955045395542548458860946339627341054047299416796593012940808203405375970660502880574850042607694502784847030052621774600619852062814719268014844006282105111314688 (by decide)
+  · exact blockOK 1 5 31823824323316923044496061060310280456423067061919082245411293396354610573498507842576898054207938014655531914820992953982570428250168962625431302366792491289220331760741468863634682582563161565369450988008446922163428345550084479672043539843332911647399375652660196291702725854528912197058857273512874799341356454746693173126596382926135767286855226172240610012424438744870145330494391256108310686370700292140884723769535754345676734954287033436700183125885147252941170658882246050735620753562750544646020309196214311670421298596489829474646230986786750705971955389359271941551990811506342102942949053203185071697455316067525341649653469325869301082183999095816 (by decide)
+  · exact blockOK 1 6 33298335383739302014728209874844868813796151410406144053498480201242112709330045487061104723950517163992564384246303925105817217869427552723789831971133396355303868517265639694214272345756928277437111578084096035190520093043076026005579234647792052514289527202300168221835334014814367894284862426804647002284190296630901366722752956677583115977307556079329084737796671923475394291245906013388318926752406410486021185823923408100629664726923944050057412147155492849201690424049822435631885794209624306194719627080516934490994432551154782914190270085442086437715583851021752390871386251571801515627551840631836029751774639668721154524235690069881972652678901925120 (by decide)
+  · exact blockOK 1 7 40403878103543750970085975852538046427376758030211751445550562399245504733402478251522255807404147437792528467267959843154463445396346425571417391533961204714365439419076492172257341646598966303583168306609043688815842711066064261002949130414591885231488664367978238359744168622831505861026255046470164900183858402009970543097112663418773931369968113599088524584377206133768439243470943008941668022934149448526560599296022559861700990284178145365725309011347002297290176312033481577338034294040844535640249778987779473853980641882222279245055125519211599822109582957617575230779244289849720007971812784505319357161956376654703768681913659039152652762941611640064 (by decide)
+  · exact blockOK 1 8 43241608392169399921060451174491048723979308674941158731098444798604169176427475097418931313463296607612179598513787407099077008332034564925834409211013386424935320300153884138507006317880074907981097414419919650691822345700280529002005151726169276859678678258392501699503848877347527570420871332268110318238331833929002202403103097619940811009721587798051330395130328943867714103786799871206573629540404435383925946448514794697160429106290728821893560991621389671915848673404927339095235529013083415146938805311751828797111483051971280283360853439066451635657592544316922489042186416736038466818220912090444411160239918861655845712448457488915000541606845353728 (by decide)
+  · exact blockOK 1 9 43354218078849881909583310344605183623827483340806079778002806380030110591308095971669635490253231556677472581095431814575323332806312323730696492268928680222699913377005702964311171775477427617586844678368861516881398932759800165234595356428591866624665118356394209042697920021340877836252858532686072096065688114146711062408212023601845124436812249513693922665505319359865441994324402560513415587428202777141063699021645939387689491499392933563217919049182887581155240478821548288572166900357706945189511720297798156704162895809851316749006342878356302788155450631433748977887667528926737868043243992131471874950300651406544205155444849075206502058635572478208 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_1 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(10+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 10 47599596822005513290701885322688412184450568522201070933959574352499215866754921934872179551790003496699664121613376853540037541301915710413577246308009309385642243699852106961639488111654807051175872457431955149304856697366654453916357585251645143534516099224402572329317518373725368335821533593206186541530995811081664439907527571833349297450574090542672009528752736807457536044779208722257928998846572466190614258154747836381675194489907236126577188946931061303450086282023439383048049319214806578095655611560733684232969185957814424321545660692243357386864978250099220406962788886130206795489486547066160195221445505594096784571250532045521224990932266322440 (by decide)
+  · exact blockOK 1 11 40584757619452851901297074531689374367534501337653949902330210373042838095751778551210844375319879552703215867521394184843443728727775064251070348710951297861252896443821452972684782367969600224103988893534744087008493595828715380287592018107324646507360629898286312576820656447549618908631331764159003869152150389531985808292986260220165728243285606081307511892821555475267454179789267475835661207407545327519081446999168308499940199011620529672079194771575762351007488031769852355398368208883816276396791059613526424700100704847409996389333330163083596199968937336491805328328988429401282453833110505760598302636277552795477614577052210289785114467865138725408 (by decide)
+  · exact blockOK 1 12 51912449170985097451263439440659900398845527019337348736126077966587571997525526477558573221752610833918649104149937014312471130642865693894495695228759393684958859095837800150023297348703716129993094297599661228574457810976692101252919587752135779821538574284895457793205020463574382795532813262103305391791627189158280615927709171226468035783288191293461095048332284927749985166616103032992411047393637325357020412268873882177776027574845167036245491259845072428085941194862309190391106603763228578365704910680083274390736782422224960814798566909982309229152241094738940132901044914279667997887051975096906335568879245279117575628176288386121649861130629978112 (by decide)
+  · exact blockOK 1 13 43490053937357156110062384303475872238824214963574723064841911430013976559014342007190567259140234530724791951232093443534405751809667607738694763768780672206561932376508715836830879512177643690477509384366742996219562970822347146513219130134934260362584768507933533192945046311578230491823550662329654164533192055261738037517963081443866108364659060171575961932568643954778341102229564119773680531429867971067469829317341543454253097485851087501930959046627059222656623909086717809249287198645076769052485699144119558426838771904204582452424893177900302374809313258166376843278537660538343053717934713120376774274614160011948128453010365660877113846994450585856 (by decide)
+  · exact blockOK 1 14 47691092476409776262321342284285569549922094159303643803388289715021289372345195374251920032307424789335367793418651162502566144336546602413072097320949582915961977073255479446325875940983239133690893590970977466619774736027966245010940346680539257137014323305075811916355323219511235169584609221612580080490809782556707358378207360466900333568358653279263941987519527773076823970179861898965167151173905651452822599876650683938269758239528767978584936765003704434141814374944290920525803865110057209070069152947652306053364650038001926844019682195406096091735645947807019453520272121230468685957640817001655766292340798348830715226287184975174764662509549028368 (by decide)
+  · exact blockOK 1 15 57655477178661855538732828945824079971450475370753029462736239980486884819789077760189430768547493798060829240753115824561213112686153500865085777586459649563288702431522129434968740606726206356989288960100860600748637780085133798511161761702548856694010945374785828358445840141485754072310228682175200765224265018551357543998174880529919752126149832971431109023494557108768445832029926031153352518129081385816059879763686965679360421229969351729280197103236454123954651546413878924321588372864176476285443249450091610190232909073224822902334502082882411095971316254627754014325897179459541727504059540289268165535057718340127018273846401593884117479221182792496 (by decide)
+  · exact blockOK 1 16 57768085171553558981408638199375958989177319812524031167577479588090035780454646579845350800930578135039660050272197443776944806862267649909704838893503431092886694814470961264174946452997871028488665054220989103993658853878375320370249068905974673722986112827124798704498795718681679338160530671978907881912391567143169858638157791149044507992193045154025358371884497231964804235049765885278642054695548672821302826263418007935803744856036681150788955154803988372821511615984399015204730396143525219823555076429219321759713984108181568802271959375050362373313451050407084897894769967755172629756615718760641275481788646585952399450128737589734427743678975181056 (by decide)
+  · exact blockOK 1 17 60605818150193710778433432427944387570741184592930866601669359363324636136962003409871985454336488909025664455753201843003244617016880346289643387841377257760700041373817137871299194215660507905572828581374548424518551603535358028524072001652526758400024174522176681166786573196456574373766728544688933845859026286573751954197232994289661144990616438458015885658574972106825913337321652305973065768114395774948486839434731150049263939702251592712163811322151779018850125195171034681393111623891349344799074033193533157054627233748361039879811252392444061839307790514062360204794133720674429941125732288732100171978983113505786866140154437616505433463248865462792 (by decide)
+  · exact blockOK 1 18 62058509961165997761644931916627288928375764407232677655472957616341829786787221245535003383498202398373739931673117548171874371626542963599275101152346648648951342899141047773305658264078928008208692674515685695155696923255603205160433794403047412890760883791499728594769531605697535213725384093334616696184183876609599177920408369093816500578264563455936925167165055564592256659552386919770008689567222288176710578780112762976429958953662889790276574882107780786421095934183310197611983760748918844265076360853708354765032508411857475020685051147463033146613583813882734995661695334771790876419347496064056155712828899998580229244572166354630116876725345425408 (by decide)
+  · exact blockOK 1 19 63511110408692546050701365740202076152682751879985753319293134530179564059557734401092178069473769078916419511667445930548422002736030274137338109481681114973639859197237271995640154062620997599075116308605113907414617658673610488765607813278151234802719179999313481173719132246835829352862960251298794746580304556706739782539679598014944312138031129085209338798942739227051391284790008532664513580560229820104698261548156615357257607118682201624117656246525670553999030146192910693526258234173928988351551135580116471345049038491420821389726747702584630438151474566071274530774059537555320176227472031472928503602618836508631878539843576348648224430669352245760 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_2 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(20+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 20 57903920355926802965160120875928818008878856697427890214305230007815665449658434031187939104040091723174592448455644805177795095515893731203305198245698765007769422284167677889161615661042513927915873228385300009144552078164336568246807343246605236890575027883954471076539045442166820099129262930798879697549835104157661888010171517976521864815757625464304519709134306663454949474114662882033659502950498496725353472515308584108284523133769154921581376176318321350357007342326271371617249868763854751496205090890318375310692045766731103154729328191007466192718120265419517179730178996928929719602705656632697252420276682664040852397225489008920232579242858514440 (by decide)
+  · exact blockOK 1 21 43266247983163841114130326683067472537725039989581955652350902916126872729837502475509165698935563056802741050452911555662475283853108089375521605341412835356834366825084115641751527446805292274006091644447090533219585829454395502610317591404517054870778615142681210185425472579091134508892555199070234804271068425448993227955965372094343121069586778269090704843999518727972580897363247433315657763056951674622779429872358889373573327377011867766446924494419091963806640352292190642001745976410959968804333755757771957476332389649224603634870207211649140378234232565246347394182996646806233293254865754015216035227222226521413174840079377500464470752966137417752 (by decide)
+  · exact blockOK 1 22 62171207631400375307224918348572402019412450615404205884625631326881616399037117095885208347125360150671462988951847754827387531226062359504270856753274124889004033252330468098854750502385750930154180851849528099871177235471255896804145339748516999102225395158040352317519642372868388468035670912780244316430310153970023121584023807413693028711757394099899294813990960969841245711642316579956455918765121278579622135905613190429343117742984297695348885348193466325659730262239720885747526566465786530708756207771236391696686384709865885505945294742998773094726139509624296630223713809341047395164593330177243347298164764153714067457060241060263251442441211281944 (by decide)
+  · exact blockOK 1 23 57971488404358493366698950515969804598844931942830711056274410084178546843442950175070553825949008466642016450725911449051860123310708076590046076547266506917599602992423470264602783669664070060075891648982079572897478112688836121769578337239408755903630684559315060319316222890967037349386541297203992845189900048422502950232571575606836836174967189984717434268680219983643692313949001042319788456460289079221038852077130666490325671679527053206151164272676912711709400781650622995477509861000456329169899120928270326891811977210623719123806886096961562196839803379172229294094894620597718187152603979219199688084304841671997741004042755331611719620229735058704 (by decide)
+  · exact blockOK 1 24 72069347995004239757595803320022670190305059781563193064229279119489919374288735847863588938671037459818267134545924467420328508874696696806815492843650828370381049951651922695022760306151382672867809042110660991716505717707913013572638711499885880980533285395845411978635620567205416436196687123360320502052959210447596936599803497501423935522255674876263846222589298728865491275321049253318209988758252984407058665926417566066019524927589562742854211905045266125472779572231606126366148052474423214646818248712062809421549909476684222966463777857286086871363542334382781315965402406487815605701744935616892561620584583667051694892491025210972331079063158947840 (by decide)
+  · exact blockOK 1 25 72181957005117020383465232186007383190610617624881050610877052483204339611496151778494624999338743490911261057388290477385913106199984574011044967783914210838125876154828625272616031022836708124410160181502177989277078347168874637668106662686090159151017464686720157103307293470630201207750230273502638934788189147763343544299739343138430511586959697124687012538951551439423749221317546754555971499302690942487026487677492074890774855351924259034608568867372387531006293751103079423402571985863117406307538658762819118308412056746350941954571657864228983317505201804305090588079737359908943921277602455449420669499778408120227379862722492336708172574362456097024 (by decide)
+  · exact blockOK 1 26 70663194736280239818017444592521818704797396382460721589740132160914309439876298501878693770450590259803148401226949768491922730821369283164817514328426564069073478366002309314587105027363092646539109715257665310560605977135769791102334352903738747380626257618268647251575705787544951319593618202710786798039261602310264166333039277619349706808383642017171642511263905993620630867104488817229519773913191930636804686071640746495369331115953654270367151188700507489041018666674481372912736488835318242882843597583513715915154001759061471543625827169497680799159164243172552118374515427556157810974972347588477711169031186624264972999469677863012456350460128362496 (by decide)
+  · exact blockOK 1 27 75042297273398389522515674078561753288533162242427527363290126232393536480053410725482020357023274078226629752157358567050631039951449099498636449171064148318518875826528461352757780548302356045054264761639188639063691391474352925525286384508445186191459866456132676065340660937170978760774952434598332234114312324193956821914551357560785193409908877354684293080313271901195812538251299324024252849256895269024690441406719852158181856847802036279895657017384355626463255673005746849884523313599733561832206093115403321324567114740714998605524498404061632904253763379096430398630354429089383749568814223073686657502566757701487315860631101273270917459819030481408 (by decide)
+  · exact blockOK 1 28 75109774954714713393260241390960189491380918561356839368055525541824992373926290616824958729616233284660253563011824199594775758683217875394002678804244999935692961360800233952827754443167561514015005477005954657260108678460202336083044563039179642753449058287645759856104661436039858721677986804516327345914520358559357719084861725667781076195953097074431738674122257538440361285385406492278608807242968753729713235137388353632855493480168895163047567777802682305098412058568603769503212382392453248097488176886645690003355055780546458833480522804254394980735212597337284925248975965217254381834206828484858098454857702329096755718004435751419779140225699714048 (by decide)
+  · exact blockOK 1 29 72317792509149010602545300994443557253424295806732069099808260014608605151477011019157346518654216269676375149985910442152701695832599317295374532470889233855339301312953094524305968272752836488327833360377546998834874414108635228134908583871134524357670596266403123673031049102466039495458730674974057202625444837206395386678289405098474475006116598001171865857625309849122823675741662480347539680568743392385471236188758294341461739083812298727574280873262698644212701027843668088275771644788690312270265052557351036821825521172546239453268039590749723769118868231941080273283876078106951707222955589880584869244087475796788247692073877153737082702528056528392 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_3 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(30+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 30 76584988114995456459774280461895480143109591483570687336831544327569903250698578841801358362975549256432559382782240213217113865519225177103419488024546280126282589290827899520550245612991122025700791062489306178860846145969402012032831011774472273950217694712707063847649382409684762616990572897295915615747769403244436738244840830879884165928252968662447314147894962651314373826207093447816989782937040663716614890366246787360345892372591428495013031342192562242558376946521109015338169061130655042727783350760252431720783908174565072011476891128795386980597499430580911008842253797911862706045223512273485520916142198271555927038733990673462058494543707870208 (by decide)
+  · exact blockOK 1 31 80807757213955711616351480997190962102525611411309107281619219613889580640482094043264156301815720926067301290321655366957982033330428664287335760270360790875107967410704109954536934705265769549907733054288442928197790756212746522517827470045573026213834150858518921959133873794645519678539683604720337999183299974413569434833104772555138263227650685415922233432853448248079799119522022356394594658982414721042093011943774535185026567847413849700640106593918431845375221881618799930789906192241550412652053424199081141892493891237975191195963871510070448821289178257663540712322693562657853605877966789567278359906702121949814391869763857168318553030056736394512 (by decide)
+  · exact blockOK 1 32 72385358533373364198279200462953059610167961331810243651713395901874452323306504048685150280964038358201162229768968177532479563071087267387618941346623515391502630669924146174394880193409757519070916252865697160251705225674104645570134157214826722645795982460947636278794241275665507041909349172307629861001364789879187935841614965128507918125880609707605614882432012174325718058437030997837112804583940039338416061909970632986261469367886790282920453521525102197714175227568368284646557411993544503223068090063961993587281222613784472209235254809898704035612995788260344569846110121058870843758099881181173454283868681082232507228464252848258634034941903243272 (by decide)
+  · exact blockOK 1 33 83668005447573541063550981664860877477444408361451831634325885213525476149186328169013821889624799200401803544938033646109853845576710910089455608336777354321306509437350401297873425720697762627706359241576055828333818803289331965080971972779845233189426572927075457112055796044428369005200065961140995811988103745853971884605561427216600580344362869465801068363257708115864837999510503202801477531413389164454398839516313946108453348585834412026789247066824341046572148186472276981746397268678612346241393125017193741748008743752890421394784087316637521823328768166889359319682232565578830385868450132403370707137135419101281680476700666026161724315535754698240 (by decide)
+  · exact blockOK 1 34 82328718158724974014876893691947058007464351083756077679090822495135042949411636168884233558203041610258232069274310235316732311845879918912156831629214211494730210464906581069558963561151555733687563299038212011178105179835370682404589246932640194552224207113908850973152774832743068161500643005485902982160642203495187061613399304085796177549944832313046781442482675967895246256411676840508108363909412655185923991071486297053598552251203798565083718680385924978031042995384603817754178372826943743448909169677935192234150014965390511573249988203079394927054101758328801412557928732611014684570039225608726537579297363037734310562203701753647545751506570249736 (by decide)
+  · exact blockOK 1 35 86483217793831410668544019852853704644117696502465510664217050304576275161124131839925490350146067886461831826304309973834373817878257396958999109823586674188906935803882388359265197376373297966660087217529272469747080181694219234413698324168697293810180653537707041758960156026609142042615026135028535643804957555038225537899209343343222697554093025823032806382659008341126221172220147223373347430070590716702282076725053144583909751343578412546677016015263345653425016343793841467108396591125116075084978416319876229114563141232986877216459221478276944129903903324432417202099236889738260994385932716515767113303186722031226997315357281476836546649946624466432 (by decide)
+  · exact blockOK 1 36 86595821380642279327158733026489984641211021364912800317246136956470726367385846633074147921576758897919168333124415106246731030180182529022663164569432634451489574174735844393149622318492654765523414319394190432938670402892160402984028985109026274141775418055922030555126261864047444086608334556081551263488166260675833217302534410532222415629166206061418456552100536122173690685111315219869610660895173398552254802044165412917902727419180921626300367328186998540374486684106092756882831332098176315683583316083065259060153435616989585881871200921097625142336242857630683291520349657130187285862872294990818626293955896249229695666131839116311974800774018236672 (by decide)
+  · exact blockOK 1 37 72093980788104157733848585137569933472889167999047310242842681706556054317807892388877428116528038224135870568255549384660465688255889237250351773590015096159860286056341863176111573235989821117341574436483780006743924613400093784272267531537295157629136931262512960735338150210701438482263438597713519277182528329262358080562058483983125435533477690744568167940680197813958100355489026636985177098501481607957680295268371566170198328161145040396236875795101127267076242045257379374095036458355474962902658022622715822723112506246732441037639728492670012040836606571003634154662967483308722427959830118357285990492046814484971920305196554221346117735356317800960 (by decide)
+  · exact blockOK 1 38 76765161487446054397053492178370490387887410077081704502709381838602168780176368103937045540765695662289871394437285699106627601617818576859413846885369959933837143368229115922970007877717547361205016697463997349563993511977797429061795087247522872860240195498065062632001853758378195907424993403502351623480939440461544531730846422703093369892388353097642123811175097412497185009454864681487439406319487983490434472236085579345068092933264534337246893159874852878883811679227856589693729751232827876121560703101708508477328550623919244819392860273195469337873805068284110053377463341972767896925070842966935966996255387864078237261873786824477397154311832504336 (by decide)
+  · exact blockOK 1 39 86708436482632906362454534754839305573855643995604914706953713932686778025092396029017809511549879569239871726968266787825325666659976263654365419762037100103848287695934536683086136742250473625571981193359367110625538413886956223523280906457389078527327371205046677405414721736363420013486343238098200624557046322098698009709301581850838852285302627951878115878208751389809923091080319887036007423403671683849328331293911698186679789915305388276858507495811528248083203466407008971364234669904047677172446428009668769204108967967093319599382121945933058195326079619011684755555727572632514828593714845469249667421670043499092026969647846208362958736387911392032 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_4 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(40+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 40 92271288036284772720509077272940645687041731735542264014006894159461017468277314329373090049065268503339067331688398102665042876530778503350283480222556276041699933605299939078023000200968745616789104259926920312850903198451107581615634244051776587897214270322940817213018663157959112693556599199742254237992893304355935522685721758317396116742646873291441435910992334093344278855096241447766695918656830616250591132902172337907585797445087292631347477470418377989423389796067851671008372776503969628944644484273577758246452573709645439649886210126059087908594495763624689556596501104301087667462492694540565026266335709194178336572470739938814398515212134688768 (by decide)
+  · exact blockOK 1 41 89480009054586167442205745490215083635460034796459548043959319983089168075138144319607977333519720632076170558840699980154795762932202654805193522020173164472370887359922577281875049571739333576071352825592032438497796139817365504348503161149357149375823210776816057837946527609560332456267715182087548406182661154511435682715513712622008883894867991427711967599949437051254396242952495998270184197695957143105853061247678834846288784163645891493851962963378927100425053631888797500823654326096527822913890691677920066015578102696401078196613235841888548216584329357859023383002101976722562246427752252992927315101588681237888391276128775641532488048842272408072 (by decide)
+  · exact blockOK 1 42 93769719754668871038884254352308705182974840014894654206320469021303404926162333798152931871891679028961541111250303697600425918952715569474331423186266806326782983071487990627999388558064734043398685000709723977105531038434154833638559038063478205750840695574272892166602742846203562927034414301189740930510022081338979996434995141044411151235542308231668573085741600449941582824625505930864835037094180545382110985434330528134558654867735825974083330088614451338951690257561741383178948835609986608371527113916177207113648798579672752462083041620511801540307834499146769929858281107974906164549442467360827028674591997955716850796175449886158621305962835322880 (by decide)
+  · exact blockOK 1 43 86799226318438230100335291288895687594870433761732193458210799032563341635841916134823674418397206842987654053447884640362688415978907185701590103946649785348451055187677172667357225960703472510147552216929705253947959110276238907800893759014089668116943771094230444751094162603759223363083028068412038730694044097713091725656088910561780135245058692369010240785175170481790591724686389058353183850235200847431888435793782468502382944447784649177199131553916043054416694246612144009009215995336817995839046218643137964654707969769051967616933169124572407922883476738881476062526765064762679586965523086952108858945022270108209755598951426500565225249237849019664 (by decide)
+  · exact blockOK 1 44 95266671002827862532400653811834651559894952322749316242371638376169263203393589169220317472814754024263983885406404225450039440466593656086817445243516807327214688176617701024731202112890761157825170833407428492000347603129546651149578690460300854795333129743156592358778911925833485482151110030737799302431207185570443514750637480300793187952125673456161228761380618908570550279627178081795130147151812514313653922839588494896264797577081335021543839363231775782840759549743839699914711614474212569132491444297718582101400811717727071891601142527459123253956217485146561818980303791366337463055354815624299148188093521807858428112058896906513775716342823915792 (by decide)
+  · exact blockOK 1 45 89659563534110565709480432596339220859812614324887379524271939729014066810355854833889080284071320789313500584403197005807784905448815786244713431175235610048546935063247010572364294858486095327302502220006598493018350272091264186504575711174171819869909794920075091383386401904487419010300104083755454634524743960400185161149135022774743480882047596316917070867714698036701641261886706355863698733024577446559708255429360189566052683300448535560486900061655704854378436342642156182818343267839348129145112883923516032390474994135418297913771245785439037261643561942444504017019809064747723356564914031907212551036908082280615356746422025075730735249259419995144 (by decide)
+  · exact blockOK 1 46 91111466268824915157244203731723918218920904773346533545459256455080780546057186885960388420373195152086079396190125819498179779651799877325201460806000004956100895953409040100428967444993469856184980098600030377661554318828244568349000517774800847542623974261813613791665927153347412444590967729476752931111647016482753857400128296396782766926640436110292320274293111256673226544920469478613406113400217538835947887551392096153415786806552844150747228468522420934932255970332883603416584289675655362755852991444802004877472798969444485290862221036731276577072599810162617572528726349310525782921621484970104613113315089883042604176164081068071085780365190568472 (by decide)
+  · exact blockOK 1 47 98149532945276936622921078866249293024202708510045125083969169934176518159137636709342354018074360729470074331768882369632449584102733200255658538302052527454691709083835889341014990099288368216132537064051673289053017045744883357122239707823695709968829991303798630194251383637721207613727147429364286406194978176465758303307130939666601890155293586187697980919041514743132535502568959635014759012362068026713078016191295837062035788184608207093211954474755746095206945512288784917658924426598696542083705784406035449580215601107682451418673575688311929723210897091929518677195051148189463047578697120877062592098441782656392790272934362167562516353413936156176 (by decide)
+  · exact blockOK 1 48 100897086873281043160542397281968347807492373522982416311877365135162676010012678456542786318272140483272965948363064154438329039382046654601486590831328695424617163722299367749759786344795200200977378281363750677136949520174892293876571844550473067196094824302505594450060339814922961803551874454520890531913425952650912702978079734327870852910941448756827914793845819224860360858860206953333237703698057219710699298317704224019432454721095632981300627334597581454362456425462750022333037269876871979659693864939351151524880863776187574870056059284165213792563577949962194895198406760228331747300481497275684212733571660838163349693816024507993922237454841059328 (by decide)
+  · exact blockOK 1 49 101009695931551549399786940493106305216992846246302143477624726498297080218966220959135267421316306044300583808500207501754787967684997634075273852298882284909358514349975986487363387771730084178685659242673738649243798215584474472160681211160828417379694626134335225897818170269033349385327202243121973953450643279598881979260179072967416547615915095391008026298146016221206256996863211895861330423124246964319378442701152256644439101731609984340296967501111660781259877294713976228492426610308547057496319681687777115301126765055751993925874280632972251460558622226785722445227880635502032380361595918589822649532893340361988413182575893970961138519739654668544 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_5 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(50+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 50 82643317763646812102938518418819214144903424612569395958263022366369487451949362508044869134451738988970671925453044880263234353365064585792793749198225669422139481212259475352014275101148249329743847004960905274717279654194978650369529455971651795664158993676374674462804744424389272522546317592987879935001713713464292032061498899179117993766653967242274221200062152243181168059576510863548004278895523491996139337452350578484291150213340882959405083665315850644300843602058117589358711932511197067703465046554414964768550383560316697766145555111411489932159501104089706492605637218530365582578545092599600250559837950470369948922631989200112449166242115422728 (by decide)
+  · exact blockOK 1 51 103824903879866746844062539417338299933636911098403967612512134870748574190057986660083252840023755434659469055196585911529689731475696698085021516200743152738294916560033325857616393544380884286422770401964134654612265234501282198876662003716415279187738506946019645119276585764619770884918403753043346116407916626587439289310367507661341389944910449492276667101730464850680032455087177138702011470838733641289544428783418221156001049617295492524844426440647947837566356824737634714545454027389645047779567234493654901498030047216131500478079743264276253362733843259559432391173949489575010345602687830805053525074305833274040232592023679060238340812337212666368 (by decide)
+  · exact blockOK 1 52 101122304275983352697444773003511232717368154433622028378546358603615036192504257145945908342815577424863998613507561194956302429177795294016571198836868290325675990249963670584285181612693970495838374558666455976160395774014058425721980599074741870811634111015235752251565537252270328509645217159884084278911667418604237052512604417209249459799081078281714485421458974971039368692981226996655460686092997667149563634471557968279826697655988467746868278873076786940166513627219843608864803333007581962703434930410766749541802614261649139075507691577515072769803798326846177897616367810149133904231886374291645241974979534387444996935714551776499631254496793068552 (by decide)
+  · exact blockOK 1 53 101145531083728912257466248525470054379896740497831434214416458094858667282596558236889243291074679220977851683727705270390636196063647460845218541433244926881903437094123075609022693973844961706612250511661474798158109355495605148587939098097111394205004469112296287156338873327736833035690753690829729444133811941266249960778178360993277165760558321432462537617945113378584545554556729896087466409728417145294464013173551401854716876717098160374409758608393509999703246183571700189371047427021318574673319434977110696632731725944154790662197397218129786344990179946522419171226065432518500392279889555721758894237228235604294162040998038358140258107931385598984 (by decide)
+  · exact blockOK 1 54 105367684363978476948864726829420065454286819916420754809843074189400055040036083895714874536790196747742016830535527782009430276676617588645746441063479056195342219991007840629814139239906282622448869444828650508640222111167373290188933874660150733687461925009256413553135372894635400077418926048710062435721971721324301014200351756193292439517706736695069317498089314660784783297384617965785606231013062165131824934000005162454037748041720280365659898832956949458212419131133855159421576974909141758342345415716990084468120227029052678629992109644789166971452230069353638644837138020587040417635175511406601996539412902499272323879514554081546608184026376176432 (by decide)
+  · exact blockOK 1 55 104005783712330221468738992959568421870211017933864971596928692793568520108666178404433207098497028103747502413096821479685771418642573651738492763823109736667519564185607790598031699946403487317067770487678312360690525442082343837319633753096685209638024008087160146982574932991991076992547847253431656242877795840347316450354592909963467659160700504449426631939188416151282683275620507218049769277690473059124407082952622539812970100032580421693621019964100924527905320350949980022018783392309894636857973083754996035855313214963586429019000462407209771092172426141837699725444949579211241410235898112682963336551485728383373549497271399765878365427015027590400 (by decide)
+  · exact blockOK 1 56 101213096777870856540899159824728912006045421755560752046395827831658861206633909625417587823960994572713657506683457977981210658436288578272091358183290551794718867419145083515865097748253838102306111259814906616646924320240810216543769703960638451274543671682358074752748978083097735502585182095868722293568542321093906873122913670799580335069027163823745362726762431214487302728140940026904164775268401676301252446518802533407501635174002047500110519991510864591628084835682823930327890449829065244457194464668432437613591974447884145692347774474390688825689600740526042297258503716585282975695383730811655687814734619229462530695182033695866447340451116912656 (by decide)
+  · exact blockOK 1 57 106865331865084442727151979775359133714762996979683920910002356545529577181542327077180107665726628848058253774179388305957994708280233662343925587855701256786161143362823697024391728175814116025559377256132426142546837345100419424023554636053629994229380911657070545982818375343349783427945356307495800631526340749748392291503185711078379302045530894731309645375711332798611690569876749115300695061588507065319301392902910754068269990399965077247184034070063880765101759652112767219214778325213082085346450419155015081541240506161551552849129533019209273584499158627662232406403776245877872772777712193209930781189931308782546684751694988934501372714113260916480 (by decide)
+  · exact blockOK 1 58 108161159392639353052092165458889517758073958767553879348846750870546386172772964751325769317997995719047298395296316255895280993544393996853305374403474938097985934850426291795198154891545214873396978370516874342293805807731886350678286235645258326309482925268569688009725299213142839227720213330636015503622382548310730611736408848963771317438411901166160758829070066374557690385205223936698386150948206893451942106110632759080208711709793719900860661117644472663116381708041569744788021380002424668900787592155715578164309892180138244596306118977016802455424635486020209765904745026315886159966947578987615901183854556504501455402331217104342120024893689300224 (by decide)
+  · exact blockOK 1 59 104095250861447324826817456584537897747942461610038421535549785034947118683542343340902916856117521693072110618917930479620722033395238884800774637252722937396497685421876685504715702323960201919637698935259239239892569530141325684498058475457972407246007719649979280193840364634821212464278904600439873451386823653087513833712917093294329050382188331086888713985095386900972551394737332674629848215955465322167576089888028965914852357253017164216897491446085280318868659995897463497376245081848446282466110015927889632554464706746225160779641369488790208641147288454218974083098116271786522331418151432978151323509513836761356978820558754042204177474185008057632 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_6 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(60+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 60 112473227432879358705169427874163214199592462103157737694361088472263699443026664627336887436476885599597372595912589690951011684894148840384242375120073588040056867853970820117870023350523231893735799398237961340474166475237502080173253142212293548579976653225096310962098403106095702423929848863450549160978954938101136712693690325050856192986346899670522033720504213947865994992672893175592184793835333843565700705727496404737984242627143081520544265865806105142369897337160576927141617098448152184886604929028688662413215005790115655033407866549860150127460339417157889783804416813367800345365916607960525128973795795225854389118802679316799318333703858818816 (by decide)
+  · exact blockOK 1 61 112541494227894529603200238495273860195741060901550223502726439086950332228369698527364421662930055331484107276610067623936747361568633992522123668113392694839719204460141037355725389203909432841556307211340257497855188256257848928786792971716822188445631640775147138620990192638944647822152084500562198535076784763098729902568440100524985702090152222670026435071926952026492793234763690585773997642941890873061731143947043147035855248526648384190319091183929325288145219653575436719172382407088134066131368606505710618213636863730030987978403650044854397329910183439424949292810116476884991866848212203957775107382385135850987706164367484325321288597491713120512 (by decide)
+  · exact blockOK 1 62 82779158366266852879101314756041251554239129926652614468815476165838056365066880240261147428515155611724184429777875604122641317909781272698412816465611232006758862385129955602300153141406586656181213042888111418026419137537562774294531044445690740223677447177418515700803663383999741377262130650504529323992087226123049303995320379795822696917022129656574840758654481039291894540095173590067285906855358767773631059279465796470703695443498670240808203642834292792703937941552772310681171360421526607990784031479241691122308351883992875419681845304224828876250140022355023235943480943609800435470176434833674149950212938095079408273922734869390625719057318778880 (by decide)
+  · exact blockOK 1 63 115310951296649812662311735876495527845517320845343660683487597075664185626616650197043038950453505261075416365433252025739040732170443400897330356260702533119236133167270614351475082694207628499537807077501938592302532350711056239446613088109928873304658257588006007976495941239941028929474146108502281589916552573951629918783828118406629868944466476971394801967309459800908822845666652555840173167062820591799917975721569847548679069071581320388715314132098613395379283293162092359712562469512473848537467306612189049977840372571428175882959766732265618346161493531428892082513189343631205141951125086139448311785558750295370904557733783250595332805454075369984 (by decide)
+  · exact blockOK 1 64 115423558948404430144239765287614165857803388673776919135564965928941758283519761711906744316589670872452459262603868366752818603074486680518534349223869218108770077689177219464015057691403044410766301068402757956964993138639728221854808649292009253450410707802419872165554977054484020497427188924597642585449437304014680958736579280648041131420125625669195732811311289924572910829282889381155406448312812941826150800711335177464283872423920714950352360849172983153489878131990340135724800267008874023612340231354432501638688998775609667360153141547026348397737704337810865662930991559120361128239483307749297679506247160912514745136901899887237891595709889118464 (by decide)
+  · exact blockOK 1 65 101326411630326606574047577519815884998200268979703055402815223818682526560396753206272447338444321227013301203778881309822691157171953979875485988536877452666126285735113458233709474476550254548071788330206962093443138953215394872470091619016447858837386756520631592100821233820696291614630549894815144751275491982022489911331263767197108007764173088202555862139358435174699332554238351330980295251350780691817221514054345135028074018573712286585294925791484542318755536343654449025358484017445607646137798977322379853518218718587394227492182551533369115652058829152585413498062310250969262316853618309427710752439299482177388423254816298551616583812269199591944 (by decide)
+  · exact blockOK 1 66 105637944422654373855157605147837756076993810310157964311712921666345122401368497146160090370781602170242157318524269191394898717313514764280756408816455904370223638876541547780988826918964733815756117758883145441120201935734658255031027733430689022145423586104148099596279634160794607336879531367532318530420183991896194175704964712249568175056813418896380999631228978661752832229385693039651635214586795371262568683839089401154572346996062498976930710086782064842966544778375649768874122194520150531413131031918264377059599010532705445329727157853521395616280797939058225306890887531998921143970106276459134331495083444923045442922738060404212026765779862293296 (by decide)
+  · exact blockOK 1 67 115536175736526846589789911255227114707006052798243067391296754691960266177969257208548958814148433949502453442121632342687719482044203787928823419664508777665396857354854555304805047338807198705752087361353956391359633801921407869587506377413867034182710586682834596801208726980715070198346889096544356791492010690549104792644000918986765801203812708417475596312503110503533380307399183256901016182841801653622837858590317017407466468150234885396226485562200135893276327865212290794987786892931978495201792789909789233199239843809259195840481015768793558669909121282990258721799448599825467721658211946542211680046854942144070356500601431041157109493279454733056 (by decide)
+  · exact blockOK 1 68 115559401537603737412442698817929339824441355450359577467248212781954759094714631210520239241340681103924863724306694943338814157968540339899133005156166951476284549923044561111239577720221059157347629021502503416278269583589422681197578260545989901387054734428896449617452176145627853741871356772913897822508377907045189537494545820812738971924028868295035138755126491059393502616412285259017002198603775768777383607269263343363377085234316373528413107236943655788741329651530694596555734789210181958869590967002141128424997214031272743053152057708558853684289507885440652067892812916997992217449929258383192047709748557911750755015438396263806801232648645121032 (by decide)
+  · exact blockOK 1 69 112766711934146196877583947158123552142464649775760716848519530515942592061283512162513319262394769438306321024682020688528757035248452204748404071532088384614036548897977065088218135012980146622506962983690888993946346354788112503585553709640969228859166291134101936889067582545697987427585300728282248333115904327802003485301166601836318571253255944879383654094507105246947115645203962172357715733740232122681204755807124153183163286647091591246607379599579600796735278484319947310801421624823747457291483730625890413244225914919854406754477846596422417147339624351235021604008137991104906648498139965845995171196950973135137803475287178499324405694759373935120 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_7 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(70+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 70 119714075128667830929202141453246784157106308235959516133848378587971506610044275051811897987786032316328628307374223376004511070115941155617867187381096488228002558582791344777995678844575508720010164752049397619885446444844794752649305674905140777072909842586276484939488438689229873573737880220359495397124672514162048981591651901818153615504918503513066106377126907902459035400918183287186501566530223562583777309791070145817238274178605438250973424228815629801600241787921017035713811977968416206872791873278775809605683826583672249806622052019425158656398141647820736533184238816182456182771110960254008601397611176521067359295683295202347373621225632178944 (by decide)
+  · exact blockOK 1 71 121211634310777322860397520336828408449798998874372400282999284836828057675221226343779938731316586986202031979792244342361935584814529514318092066644749661839676492861793460255187863291039571410302518855901576011981950604044947499938235466871699076777071735699438813452765336239766939549361758183962053382153020324200392085474186501883628270926254358917601767912951867061051508569380059402487122495253927333356253941653041456750779166530351173377601358078315738617065629150678126324886675164042015220457738976599250520840035864427356565530165937941797536429811409568855117488347922759839713447442568764603189324763454468853764839363418037022143356732480743378448 (by decide)
+  · exact blockOK 1 72 118463990702987167533255710030380633693201002713777259627428486399028482559836091314983498247057715914829552234756625884040493122876230607723357987600639568643989300300908195493819634279026415141652282529900363847364400863520663673068573680781842868504197015594599011571939171793523877817203196151806967851692202071828890133513955611085874297151120146819414873045663971178616957870673630909451100626153621859472918986157330547012149641180079659192790561045306703664994817401508291113189864536100343477166291885310244604020396854841934646843425024543221397514419489807791834597946066950363912196905236478167621437184705424555486439577224469044356062164658720214024 (by decide)
+  · exact blockOK 1 73 123981801914893400651890149585293931717566877193143860050885764499390880827437321275287163139726687788525639040534190449502462846452329149057739556107502238123482934143005946134760224014255121333679944830634115177452583188436416802903337859206969499242841630873224022566001969787163337207815261809836251364087680108340782769672486910114860756134311743522735007786049230416952215906244904385916207585831096401877626029030713554336288500689588385151820502172158677267026435944916636652428398122034443799021893628833311082714294313410243247293686269143137266986169548618588539532842587500823080360742392626648019295732229022335917767174294199786303413935322280702208 (by decide)
+  · exact blockOK 1 74 108588989894300766448873523157893994217245798525120628642578601622531615935345612232508571978874420092550469933157006546716474554781742086904411063051488413518554737659965028506060384602377382212562364786999094681155469063152023604970293619778820703446429849477044908521756034635047544642702778466394128523553412953308090879741745567438891288659852861366557818912342848150714356910774385554899598827127208085209658459483346449576143773649572122674712926396554319946138922407573449845802842939461526466778484159796625783083752977336459620256468676804573546414543059645814624487638777678444137076336317298593911334593826734518937758034441085734498810531645410181640 (by decide)
+  · exact blockOK 1 75 87070902795508284912967291688490302923785086385314597260431315379127614974871957590502909742021454516995333998310418569501498422226379300905169281527824987458483239734305011170633016785652389078865768060849612240464680548138321641512631578941149179863211304428342129363796023193680314648411706825538412705941336307480980684454401577092445629371380971539958973994015616006313427078845525285244520379498665697051702993085979886330532241338293910315495518122378004708193495179129347014342033498867479241749227988716731961794804961571002470893221947606982910735606764420795807981365172154093129323685472935410750569060421606988364114960465605422128159734230432427264 (by decide)
+  · exact blockOK 1 76 112879324646901127771527570544143973056003290818934999863199366502673341989389794548201984284786567286589587148185135437182620869754677793207630035315912511069349650330871641447328992636737983111894908111513968363614758500052278971940924199808769782189536022118233274088937903859466902360454238060717016981061146361359990194734934153342173057605820246599811432807184881045324522926538458996537281345246898851304268257332254827270481362972195421068496055769550745840357102353941758273861329191503382023628242336585510010816698782893521929622598763486344809284060465557407533099618891138755505436728423625052241985264479364154049544769338891375689905935812018275344 (by decide)
+  · exact blockOK 1 77 124162767403038147188564720282546514514524863303737694545330894763551161008705858825627549429947660406791571562603352084186026672939866872315476284010106936306839212005567011539549871335975170099770847758899756810014980374328420179633520552676447906808307288808160199050639116572023577517716425091323100594346511795981234965752191339522978433942983226145573517147215769733940625438682706464300172665376911874098467694639586733861923968861786036094543853070497750112712836755679362691947118568535358024893979841411728289791689043158447466479165532050520887204154729054583636743337939040936182383821436511087338849892566220176907473030092913403300385255414316077328 (by decide)
+  · exact blockOK 1 78 114287675886132116938112614818451575889634991248940561148998951160634049261569638753201552173805842317744618108952826952110347082772463397213368066849541143271623405259446370418932307929421876890184531201811069738567724431662217507445081197412741380273181825388203285789589751418168258307248369030473635440702558679307561461191848851972735199192303462706015601584983683530141864472085694425141144559483003484656123901639688436187745381913235112246466976585024005191150096593346065919271963817309128227851607361566936972820693959480837240621186366193658977986739180356728900440328409619401994867357935174332053555930473069524404409153934149583843152625066230585344 (by decide)
+  · exact blockOK 1 79 127022226563165916457258283292702798027831261719194113859948148119443394118354738374820122590058049754473093627745846503510803588562580631964253943404089697827784554498981580283733408784330490278923567002309832785818859520646743159344626583600988221026063194984038918020525139537864604003782496567921541716196830778593758847472617451439309434074034734105817303874681823616172232006006947666298069805703977169510619492469966983466892066503491498195855081186720966395130832222105722897125632735769934875162671849738339540825153877217084882530246971711048416543012584993542528882847101520143106677622763535161916499127767817674117221110801342395981689493051891423744 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_8 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(80+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 80 129724827195304334499645659263625170132705568847284012204265893201904601665044287692774153997288687913279557055113549728538087570425404522727330570463729863870530859079096896361148591764943540583149904609590275512625836435331004386038037692581669122880950113026733139702071424845779546804905392209795147613925209831907526013749690560723523495972071602173169958807746583003267222270816739192213262434151267012133351298519796605224399598940609973664701057702482127108038621256924471873332461288600237707489912209543826087076982784990231546890790093240870362391343334183686523358710179683919689146415356183048088153981738573821638473295543723175599568783321544265736 (by decide)
+  · exact blockOK 1 81 129837435531618262838487328031173588044125017019134297561429766332259905512971891267940046504859201289571010762696136054792505925011419642982643608035121117149661201979788221727369033647117279973757485463851728739573006183545928431812803934273328783457498069739805971604003873714027389983215237071666578476030849366051441771735110102740482960828188682416873935985471765745694255384037582881139981118553092151045923432377152475815274744487973766711461634271940314125282017489055780293211881421790870437396816974189959624788079943992451037561083837348871052747735088833975053818150550876483963754247367981821886908890878534144367700307478476101474622482770826166528 (by decide)
+  · exact blockOK 1 82 125704753779339719126140059931864446884503597364290260942229001516409532361683560945012781640870021209815749538465562202629519370828547294479054760641964036890241608160197056402615244025975759937417432944126396200274472855882090901909699017534463409451988060247484214618312811114908683681793120622514102631590175892364128465350662678624455549154780587975214590436446824715557534930560026586100240236781784085930782757629165895765462752596858548410302063528082636021114177851875193617732945392678232409291425024745820000308136051926210356416713685489503783552194180353094363907619932225208784725933467087855057332143448477769195026588388927860045294619444260964872 (by decide)
+  · exact blockOK 1 83 127068678200323479244804746839282033766999287365390451857679723141297044877436636579210706194056813837309166099806636846569603981355914597110127566787627068674176054285629756637236409190601904264553854050177657128938938612650956519792682913393625865840154864735918299055718041091545402374670370681575936777611202388211365869061706805625049060351250806528457243735269536402935754461187498513491840185530936148058442012761246592857304790200086119215910291265061649176913590894562696323895066865843839567592262011132111400331388791389740215020748358930345529510875429556638934320196109527016763729010632643547989157648155847204064648354186933144394035822007618994704 (by decide)
+  · exact blockOK 1 84 132675162002889357646491034115608671624995221261714377389028198879734713283130456692791520253590442538311498953187063021751007893459500992720303636596981670176034689350512444534893926219371309048685665476006960624015863005142378617260752089815935669576646236135000703391387148566155619219174588860034348286243677882235016282565151148158274928425175087425777192312263372781685626958295788909648263760655805571216284065872233825698383666321743796838991329885387757033026301475443027873903452101007436757181870350593122609967374445961375412439583737800655730432399479503771552902505947556916981762059087117086995760158504990945458146582905233058436727260541723875352 (by decide)
+  · exact blockOK 1 85 129973270020714644403169326529337468774742867007617055031615115930327206737136217003501688107450079692962889028894111599890802525957829563014221548267227971897991951091702979559502901886857957651435805183513439056105582370236823222610372758749482239224448180224310830256268176358746997179013292058306806064858643990514742469316045545986408465488209051684313883366506596429433033876137606478847192270547242810864430670070354362188452088562817943504318902867687241549120143010597589903569397005615637900756720285433390157094297645160868315055553331537406391738574887030198095817895530097169647815111110065941487825033487515684064455268155140611489633274765053867776 (by decide)
+  · exact blockOK 1 86 134127858941405172696500526747285348613873221211321856734867735834963556498004366078799050897597513852395941993979898720816984360438759909440067212228557289305948057026363588235200235609052291494897252597349840735143255318841778024791966356404803820030039209479094255345054453798978569796700007936886972125017119236497158478472336529870327201770162277591737157730303534063322645509138654986836849241744614847755122380899685093485767888182275855576281762282312541584779070994210750696384987146862541597135330595634034331876566725618029004678142910775712799924870594044894398462249171978068729151488656255245771560417422121229040632964469925222135055648320012552976 (by decide)
+  · exact blockOK 1 87 104456221568076317720688283135127920745609255140063191965098106992780515824046680813273999965327924481041743151963384971365711290626125169135194913895485838827493033250166459317868560664230676646447999413666866442748365294647630686767675817162723147734576728138503259770361777635815676977753601250557226353727954056812899116359296688371755900295931371904897354455533872812507941358116699435250703295225162792581947658339150965048760789646369955078734807082729519961873526594369068323968254621360842200606286563203137515028484275794893812795889205528262117486184563495539601362328311101070102241610175277430505178253233168957824424762147273102172361102747803485712 (by decide)
+  · exact blockOK 1 88 135580462439096857623065623256232294025904171043125245882375447101988007640975849370044774023447504717546810018729601917261459298693795722430328616908152683590829612653072863838547119238073692999073908089040963743883815287265595674571060797942897748440336614780118593988533286425660943947182406758112260899531299837857014962610331286888470939401080086777839514409077575557984036113362207092224582843696072251934970608303986614899630338440224259741157797517644724632133143376468017489681982285225636878843211468053561673586947997811908829071596933663623373402396047934012927989930822495830822621734824894580152492717011255168458432455006814213958993558574905962752 (by decide)
+  · exact blockOK 1 89 130062654236696546453986224000741850279746888254157946646698455617005690449311771555689404814050519747332076117955802706870587747300239728111884358788409361451475185898281997033083753810562251065078901952460225130144549601132297565435807044412147591605972415695944868250526317043172291210780949111251459566423897343923375803534976098488766443569437310859650867870138088579971440199883051986848908727686473550335909799623668777871169063683895866864868495562010922703097839520353043422084751907357372086823622370519121175212178689987194506282632407436881405132592064005190580848598085978639857543565582449818257596468223996360158612694204278285816733015616986744840 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk1_9 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(90+a.val)+i.val))=1*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 1 90 120164422576483832552993350801258536166201093688643205042632223735715716096906130953497497437044422319075318254426000614498706999852237789976244790834992562077356017571476611401493238383725268095565318588065688823518465839331276632513596853278252464263203928630244347897690021253173444912481572125779134013594532637663363374710957066047016899346430616624506849159035248456049398087616481149159519195094066576725264376080256860220812997458919153906398639305257946550869386914998075409252781434695718062487692945011729220109631658290423933201926730879364872833881694969779535644599315876444847922771288681371058200605801118873420994907076335729218518420874729108224 (by decide)
+  · exact blockOK 1 91 104457015707938947237640473139858898121470404296005605464175442941842142810337453802629113985005052832326378666893890537913310709116318144351609103412888114406085888427378129402029554741222971903438219610498022469210260750233305702060511644645699118209856829823039198042829460409129421964875274855628302435711478544394180513886996168732643982554696267895698799684935209087288467129535212147359645231507762513005645727012845259432246315936548085977388658380210413061514284281124687237160223164974044918184854782186380474812814609064735611570675748250986027876362879356112192720962777992700779031676821857787038886515931308889093442751359647688476903432218783712032 (by decide)
+  · exact blockOK 1 92 75517987188338552632012781709310427235063825644834659017394953192873443516107906876956018094538713041283550756695434246525269145658435439241488481086780780481249299279254177273816583478232286861544771580227832362781580539608104392422503225458739417397493215371249825574211750892047923921177843906449083956951872513623931561008092121250682356205057534624566809142375975905581875301160146473884668769015683626184758278338035442554103594542417977921807408995678762190164331701587650632055166599011672040771131783952022265334320760256075847548470677517586167263130558548620663500350502746752780243334957131457270087141693265930699052492653548692330173975874360877088 (by decide)
+  · exact blockOK 1 93 129749454884613775131623408992755515528296711991372070549340701577000961752546342549823807815465794328443866698233208164483964201482760681780847919974368312085627533309839876823655283159664589165343133078800946276138170604006514760317435071493506926310771764688836962843409168875801878461494469260543793156713622519270340597554259472438761257666705931406172465715315706498677117120611008826114534880657336578605478405533389573407982012514658852081540432424575714787437232087345314804086069511039633320907987148780141665811774242689149221112681094595981047717633737473811569412836214541467732778084721960659002723853906417292851699590272995348955433502296356422168 (by decide)
+  · exact blockOK 1 94 82668668277018736309857027921428470196634961437851098028037567000905560245973244704314915128207512203416268993786593718981793334638653789144317881186709881081729894967286246576874111008245675717345229199094535793353516596363013348439693489234749588098130361820843400477799756574256317511323861930088422870855389644647388302896897309573716535725884675499027821304197199720700219073188257566836399206408773507162579731093682440599897923103474479255265723486262751870443340762605141804001750207581018643462005501110746964033486753426235705448721447729589476080723973370056000784298518134742844593335672062519415024321365423281867766993866128595825059628655894859024 (by decide)
+  · exact blockOK 1 95 127293894910349502311877913613745070944210462552932365376047747015719458463900588187987927946035250599810355243574440335089981097923106257122094504434691560228112404049785888718234742882651941702648347108437962206049069305356138654404818558791294297497829134530186603182063959903973324820040769715202027640499135056131739390413835367713695346551168119644260333357235738156684237833733209805286849766970146943172492588604147560711488724521446814388333540164296325977718906135110061815715779122814171616041381313079716120739526110731589807850225711891443196513872626741571004229933113467890464421526936107582585539440929275881703792519053118491848641647235381799712 (by decide)
+  · exact blockOK 1 96 138620888759492161066600033471042492937732781850146564895095644995883042024812838402827074335228278969317909247090667193337136293936517980964593078151721285323756446375058798692350778466449756325633276441521678729196026771533396611435631706212196119416754940209444198223640198386857133862489390915864917488751793436339112529317352066752919122714779282272363447580278879580196663801930686910109985248513783256760554628988081899456217672236638252828956867777785769612458406027237385469732785429354427088907865939875430520489314319622726564541733301715128001098184908792268958924288920896082652507994088845580900274260001448064337159293815103256224410590857103644672 (by decide)
+  · exact blockOK 1 97 141413574373201273020775347282490439661212972377877821644093175097678768603565763560930111393019416231989353729860300566225027587687004001375753245148963385759964036793313067467689000366421525834320409772445982412691770271092392412022399828913179395337466186508343778478967542813961482512599392313503809218639907393986922294735416935414103484943152484425079404297788866491929082583892940208379509162551279739057175416972981336527224655233559490043963028593189456286479680675972446624732479589730687505086462058026478439754816477771864135409183875438280183800455471113803485412071115024846462943705911037060199260660183871710534034173679122123916184765465594141184 (by decide)
+  · exact blockOK 1 98 111696274071305729498341697107646235406775581748137929050928347925674107349452443215924923085478912677891353682462420102986227978524472097758701547041400320534897136372638708239833427979625075898348721705586451478697632543011862551742108393069554568598202298197840891973187329703237601728925275297789568431427218891708741816623114017036520638384125360635167381765932964564877969814759717650617661341915974950306371295324848543417779555136659466734015848285824092317784375672046710172165223925036125374332250496516259343692648055358390579200001148135842892203397129210261826433260612589010093835999595123243422340571692188672825699331324533880053054496661354676224 (by decide)
+  · exact blockOK 1 99 144138697654422496264406385931461448513622519118098017044326935963675517192287565791745244090267182504445787507793884714673748650787812430819499051799292209012884784153151927134699069250401606361229332216751956125756497131953574246480938715321251678109832509104287734442492646850833708656632018036503409147396402781772794032884690995884025375749301670415810229648439541634315406708225493413302681532439396306787358742490516311041340219187003236536709555331807019989340017526073541141301397816431159821137760648741201202823235168038894893589505644744712753541454970376306028321926119435779993402461832256790931231464979517614978193963345010759856669657342374152704 (by decide)
+
+lemma every1 (d : ℕ) (hd : d < 10000) : (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*d)=1*(xx^2+yy^2)+res) := by
+  let u : Fin 10 := ⟨d/1000, by omega⟩
+  let v : Fin 10 := ⟨d/100%10,by omega⟩
+  let w : Fin 100 := ⟨d%100,by omega⟩
+  have aux : ∀ a : Fin 10, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+1*(100*(a.val*10+v.val)+w.val))=1*(xx^2+yy^2)+res) := by
+    intro a
+    fin_cases a
+    · exact chunk1_0 v w
+    · exact chunk1_1 v w
+    · exact chunk1_2 v w
+    · exact chunk1_3 v w
+    · exact chunk1_4 v w
+    · exact chunk1_5 v w
+    · exact chunk1_6 v w
+    · exact chunk1_7 v w
+    · exact chunk1_8 v w
+    · exact chunk1_9 v w
+  rw [show d=100*(u.val*10+v.val)+w.val by dsimp [u,v,w];omega]
+  exact aux u
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk2_0 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+2*(100*(0+a.val)+i.val))=2*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 2 0 20191030451279139156193946376286461293609890162102057907468930969926346364868442452981592391093913772813863824343695231189315557962941845493196710565637783411480602377759060471785476952144850335901079630016764650772259198830213868149991592086169320991756057426400521441805823963152047144141109941791810342080435593413184849872176168816049106732006298241918985185163065692945066253640361818291786738167556443607344754040793426052430220202952771230666368319608509303748966538472884706954070407527819166237532283942608539584069336548392155704598928198574172745652029269665948752796875127052580843013217419173418972340248894201875973031605848819249882377553059020800 (by decide)
+  · exact blockOK 2 1 27454269528193538251313267873999481846822639094201437803163847083468449014698078529804475316414408828716259981504776142954242380371084569977383037695755780976928586664579828845872073894146239779537882510193323277864723634850230839527918278622369496773851317730985798255839037932399744380774670210493039088097874296795958704331875060976378125214761664375426104288633380229082997802272334927402209766364544007938660390952267341651348299634217873787296257058990060444584322723520091198837289102996643102564859671635425607764332268703421692560912066882039237258090574913022313536526361401434114772109147170401131601530064418293169723952415290302765163778857071181840 (by decide)
+  · exact blockOK 2 2 27455018692673178347214003231579964357685054360542583926983132220650112386450406617889118106764850297561823870245385108956533659918370086408947119702612504929375128146171896613096198126723321103229578313290258864497377135849264617813640437311689671869510998446067347431783922948891781585643175398882625481094430311200837613545646523652886715092948142783774100700679680760795002423113908602883754833986851011039174365160261294896914587826664989459157053375660765745606894647237627262982266490071600496055534929574134145296813322623907564089875891960328189998566809391375456464835227907187197787648265167791538524524108133162836679815506506665003703102275907617024 (by decide)
+  · exact blockOK 2 3 37600282564318483623307853991773420765291225720009239882034025835794066127749551831885458456380549671199149559543719096306886508721324674133081858388029390421379718244165396346540094419772952170032041704712302175228932078667374427837453818870788879371382559216593114488714508438116046037271473011315322335382466207040231307091117671630196361593666288051778507798415472858865657952426486036400930994991157709653872590794785985368718714939712591731132510334037753467008141228763219159748679778719018275569226407875878882407918402597337121191071050219279154651821810505565788030242721721751716567982735338334255367774914668621173865279911103832046860246793052751104 (by decide)
+  · exact blockOK 2 4 44750913283451185395526976330572782517361052489048849957971622498733497078331598708491978719750257482747617232999881861682349287565124151448404647597574137667427379425085000669651752905822898038843939700037939769634256823950981862193223543821772661674925461306490622992520949230387976559556246355615198327037157476316137734883974247016832130519891246044505073785663099155810943215621225468265341138719643560549212673421919861421310511881470767381610165606725399556084820554057138305243801739264931572748370786943504957543182359919123408616907993101835144660119798806899442925836275730884267114257591162923037381939066859629766709706207033764818840336373159563008 (by decide)
+  · exact blockOK 2 5 41958931501437601070585906788386013816108446804200706581157198276972852283093167555938900559728538227967141558603902442007148445758065275265383912467431885022638239839682846987298403590228787188728121117241823733837484128150073977516291379274523546474032896383912213153788635728989857721806393484799485397645579335252901026121151130393768429129391017302117663379310527850408982225178094093721722435041453468653334707370390705141714116848967149181591794793010851204733866457273236048201164642504667228284966623508044636642187628014671175271903973102687675941141476778880429931321282936047987603678542852965552156832061047697674235724739143320428571671366556681729 (by decide)
+  · exact blockOK 2 6 49109561213783934435705707284636713133196754094763318235875094958646249603018575176996728522339008405785585478245226975419385155431953135069513987192701702943337185421547430654512184067854746275413793961855431933731801369437960240320737021088041230100124114231742087000225133012904908477827976459570943540216075163789569455232066136305372977153326815624914396835618684057079330211247773246867427867448469502538362361251242734036523867460768113002055572026699573717764459777233070836127412147337914313871968365430733387740664630862795886614729710633365238913223846158435058439650929816134059856017910380956576805369071343202828847742182739250689541972735654926336 (by decide)
+  · exact blockOK 2 7 49243986758938454096243429573339203946751576530328056644811163553474379647340006054514839349018267797320251356035455457895977917728692258629201715413649669891569696065379946521726449735342240169708919731483329900678290154576120937764370968693891956035073763135339013776988882944072322966878020937045193344935115834013934560991597880822064392362664701535183916113814827663825196939384755287860015934418371434097750026631261923631048821930381721121781837293949437913395433264487444398636499611061670785899766689399678302039574047508459646035034685839498889713263256484290781999309854690114547246725345344051694262858950084377603162263208414631247720060682450927632 (by decide)
+  · exact blockOK 2 8 44976837514317238410472337017762506357167332014512529341675947541571221644175287690077206808877487089307457757067109107779156350194234349570518386314180755232598056664788046475993944236656012420095826427118950062248033320120971797199126765726638385716310446276430857687515366669537630282791013282737859846624422311923517168900619159210637710670351851857700422301457676015613323766002785171256766802669087246588488525516126059654425550826382435891265542768248291734282743734744315471084414498800831011998391621103529227063400983186514264898232313019476742721016184475644949301641302791919466519131375276027508684761251149070947734537344121500320265524993349386496 (by decide)
+  · exact blockOK 2 9 49334073445164242064941704869218225021258331897568663367576697638546892721384227158534552539206510379834649648986319810644591339035362150089167346412920828619922810061157247005831943634875585846468962415178569077145103374083162163153623604844681405759570634612254349382362397418373599227080084167312715643333041676876509943566033471882679312406855623087498264140031861125655456679114436148520084989097990038435681004882621369242661978554545186975570869073619261507018280969297149944280891006760285456305543963247861964252090138317251146015761549009543499560720099552019752116428247966248281295501534494091994799567651792536480384495832410364461297732430490343424 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk2_1 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+2*(100*(10+a.val)+i.val))=2*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 2 10 66405500484857426271805579213462452570685492471395590270612854314482523338624285436265976369266418731868574320806609814348204206457994753550377774620928626023149528310239291089061318820916934001862069560715631350440350130172329184096425268699458824257680423851474431637856835549316599685325896413503798868698689024216738836129360774991153630431860394717033884291831615552398609171815375909753775949989478842423249156184418041278684302961245482369464433859786976808511194819491303353047751018955370470316681640477979915234247913023176651584013497050863777338832179362435265581414242669183203519482597526760636226626650832428270604144376932147416869667540730680352 (by decide)
+  · exact blockOK 2 11 66428724914433185323819513938535712052588354167229239228172656708833354792968596424904161304182410315124613048996512978832978524110354442135126712180643638656623087311643477729666216236226571612313103400362698776312342271004038159930994109110910683368757843399340840793535451221696986746403858372959350815437561636406127662414388351573609844161560422311097287363083515569900565161004120932172171144247255310146044165523513782954178441174948428666277735785179894282752759159942889480992168078205467224132162245003747846970390579173319624564547816033392903975840492664398911898149122246712861025342440028267950050710212407283356829459940117499690956210446391479312 (by decide)
+  · exact blockOK 2 12 70785965602562752447495167772876999091073105741107816373956190531996248160677888668431496043409272273263328117483931455422835474728876601866184902774863917248788948396426227695029236594691673163650820708506136037098346261426473298348900258033360427814745029580281361856480041203591500909865726841388643657560941324164229864937659141630684306051243772861100741394895473308953844598235110333993085256071307226623853458264412924677980262669040351216088753939055110988839846345506199535675350587759239105974074751702387216388550514306810944792176956227646548061070274135480215655693899360250841335257781455803240541803725601787941001092989553097811545060750199914496 (by decide)
+  · exact blockOK 2 13 73668739561771752992521487958438359132972831822700241142598205552718975499254680558319642066300565367292908415658272423840721328003563326795192896161088987215285553001527117956782675368423192304118459603768808384557494661530524501236873250155269414145511109533548797810197454374248567871499242238901796938842476294375330986318354576923402216861764771495662009715230423900877590454552261774771054567348960309811363925290042856193075206982381467148225397054705892160974471136899330875107816837892902330234620412077782207017733991353403291051378566235609512387216228803525447189947129833651471467697684633747305573708477361218071222495033576997314055211799293820928 (by decide)
+  · exact blockOK 2 14 77936596321695779352687899145988998600636356028911850653825604940273959750413517605704901428983109629534646005433867862377820314442053381201164276915914322373633460941262206230953941935169165017424160511571955871850154910870653807810033103530145973348014952228052087503672288708995563960864038840831647309936367616279566056931691941783539892880166537462746303252946196262217320245048368148624731261754093493006477539101453855282381730514551538444688789752752447100122971435250659269030867610354967673331566579124458720079359759035993491147354444503524020040527138164743616494638053620697535995063856778561505473503480114938424947837001354920839195993499170804736 (by decide)
+  · exact blockOK 2 15 77959810798916197864734962154433852482974880616381728160303835804790224932548186300059651222091786249098323484352827424850420602248146875371341592289143950122414000452365624194729646946696331236515135082973134200129541490437873513598212802337499188768779614107648408155883490279201814577613175052503699617642993788432950684846540635815079714660937074434585612404152589649738993843332695870612134445315685923073413601553657268920968597683537828960087063441349205382874394515260730725691310187498506863650498500687176488371435118917310327872023414010948909985991091637215806126927580935696699175963789439094439265591698261309800098419315286702483124026774012924928 (by decide)
+  · exact blockOK 2 16 83657144874060248319184641646030232638124747677452519961179118182450824072790599673214580875828349095531490264934739779865040803162631232503410010951954380505427926743860598588229757041995576453007069625328564085109763244194362792507586591636353351410928106542919783058133818092717083832192750424562101356388484982952641331748351052361150561891965551121904259687507766375628980667032028530256428007504218195084874928368836230291428676164419871007427448578533378882895640080155937215307543275438292256926388968988381972971826699484468962370968070168298933482335411873788259235542125957843056620892280322987495400587442397400928119721754264271811552894307433942032 (by decide)
+  · exact blockOK 2 17 65066871711185504021853196488590296564375843044244765344029745735522725376375561264096268083839286218515945245527841007868560165532567660868633305757329848733261989980082700160490586064668445254027207560442328407432379068001512259705422097470852984127209533768266177792387049390442099108766219456796371597940569641427945512422573492212253492065982245169601952592426168435209224858625023482926734228847800006601746076206621342690632529178774671374811787072328852415900394657294613627876161183641105500200193754439691672942871971522521430537044731027864091994902611183282521152895147842440479457556430009114588512762367954378455623860905265869747953436835422537008 (by decide)
+  · exact blockOK 2 18 66765847229759352463077206797681387830431861501810871994094399208705595736097263201129228727631479200546060637481056423664003670674630411633376146185411260751091152509047104984468048392019698066837848856258612086936748817957719128977013149746800123124497864963833962072864054059270250973357415573336576683821932250266676689499205058749751936484084475380920138336326552859928800320126325847394206870252041088697910182529092657673051130276224675674776527738542122998561827347112891192820157878436017894702787384540325359511196195485623145377036405423764139959601184400323544195173058882077861003275149875340397934289040507768292834755466624544448480015838949015808 (by decide)
+  · exact blockOK 2 19 62319231180092696010726528612125321592281830978232022673652794966919450331920135860901729174881232377121471867361712155949995259877350703673114421533542270064258136827690465095281718737311174694211845801080895697246547422606064457503986217979396763321811568427841000890722335589993034469051763856769742477890307933579882318151387243333194750745611229863898707832378614431581933468384086021733962073424889520197949412430728817493471738392982137056190155503107047034604921052730104697778789116339992472701180810081685648955775214668833764939899974785232122916510098710719463216437386765997092096308433707573429755646189495921054008067867242476791333695308408163600 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk2_2 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+2*(100*(20+a.val)+i.val))=2*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 2 20 76462881884703101243882220700219918464428860313160097877615462158745144450413278348618714406870996658295397918319683292352084529418412418760336111494991646201018167946872377880258523683373031760477208935507969997462426981875054889449660510012462631070082930334880230534529697507843881033617517314104583931362236935235456421140337013910035212952818948545920664146521024298889455997354433142572456569900828166259829550889222067854982925359799835831210734539700186904728863225803715781823620727637035581914045834058709914673823800616125668391904801943825423566759636146096329926836423444202683643221643857966406364817720853863157002751046150819634883264570453436416 (by decide)
+  · exact blockOK 2 21 88217739387157758588630602212188733445070985821731820253323911856349178491263944088550672524422628689334752194837767971775181392176510158727886417202670132321982966863735188861095607862961160889048085360593280153031943831202212184116682640353480856483174595948384697041968684878573217268248820839002280469587819487660599531331412531209481016921853704041046245033791632405285609185081345501130552671826031144287764386094604121701495070844537469447171512892655101745674478648771706465789698019113223413238656298535620286621598778834750199727555727452457747468500504832204170648655438548674630144948528946210762091335027763291721154611858071380831256436705588783104 (by decide)
+  · exact blockOK 2 22 78296943066596646218929202379053956053810997272216372494394639621720706769519463630255117120078665475607445511508664448511838371320006032125084505016644791607361717474654695723849974265660540864479935857628520750766102482482488925221371754663460445857893940685087131198264647689355068394033892297020701396870465699148325857135169039774968279946818339020252585808332605949541992529016041607775521340913262472268912088649473602079470302631020287111149397111294063830337027770277391487399880518836085879476837642775841842855333181362379708937445371285945757951536969564329525007648988675231295914666255632263657979016990224972719245355043729896488132849435414662160 (by decide)
+  · exact blockOK 2 23 99523618508433126013053131447202849836332821844040230813202559768474986657170633222089916999010733591902839450656321070758507519130758206865128917881297420861294109333081115106761986673270163257186374312658584642993369241273400611384414773366607614614005950298453572464854261751708013380244156827387448699020985102486623549710336306084436751223331257728552548107494898000058530017091437617549628465060300613740231757251433685097961181217288435994048727986509852844438819877237374606304728410768806660867143496882890078786443425956235434234693174190031696519352712003299357880295577906483180718274559776589565562497948128542442610145169482272699419983755600829488 (by decide)
+  · exact blockOK 2 24 20193153888543909693091409083562891988443233645536243104334213513264566464288039324623661961068825020776441514462892535860630453648777354578430995027657434550646098488712985322500545881799397520922553604472136147017924221879470705479063875714048029504068054716169538285425850159209018409874514463026442346737782930084848152548604942575085661864340806581100179208136486709991127784755599773629558065673178439629799300657230023505673754621661284449989216643537047119366227639941508442302374514240819827868038599987150909707790809387596358567296315449836889086852228474905305944432556932603248628128088538042198195551886957683586073613655532408741270681321287489536 (by decide)
+  · exact blockOK 2 25 95458456792517062462004187757819712844431330289779420277381355684156209487429920383599794537209693130449184244815974740624697698607146211018605996887276550904809387438012736210238253777345521590561144472050898538216051676981699437508083141330821769678034784186492510783497867156834944534039011776150204702163772930568963162410389789336168847270714543423199702342162804871340461077283060277380535053073885277644190276469506716521131878425405778964338313933744271878347367145355697092075104166236031012110880586008701179833070148642109152691362084508162550101715900621998078498858697055935898359380749969630044026522407545307601159745173164231748862894598862546192 (by decide)
+  · exact blockOK 2 26 102497183621932737320056699043198492710683118824681270661491340052675195211371543073916037958898535660612519222557887531643700076299055327828244718981799755265316369733115911301157569221246521206701979329431969085827160300316743499359916278876036759872779843587464329437971637772577457378122877627763621706633724992976316241979498133867614387408370055435745186680247394014974223498212299314842172749589068482108230016495528027334321217763190208255815033845268018063991680885952195855696499391163768994311338112919461045952260859033792307862847055346748743105399752820937407534639115420633397171212858775957134442597302388502781464040726898784252428433754247012640 (by decide)
+  · exact blockOK 2 27 106786857585344158879615559348821998966543922802191493125914713854948545427659345651045117862188568891434142563900954121205316419783183166811136837549914016205219304026930376160773314790919902345834509800464550950506915546851497350052530625614035547526139037085177749804087152958005660821430939437480892719835740223625554250913861336918645916169184433145497602286641375557761415304783884053881545618200559970024453079819592291905641131768565101434714412937416815380727075398518743926179175149087383872258465078194067397023404461696644887361931398794812416057054712811442890695963422469190922119011407741290355457389702598376939403231688586844632434179256654861344 (by decide)
+  · exact blockOK 2 28 93894611313851719994945995643216730615316543862757472354507932676332556709365990272706699125791842343545920245624609473967308004012032309265192794769104806792646964644876864485179858399993996512028677937841649053585339343071427328506723386539229790414288403648126152854112339811422368419672564589258907959439746361158741055606763219492735423130816810678161785405711130856834521194923359932264096769871635814292201041193993539060878146278638786058405138542709586659545718616992970783718849282936125270303228451532370401661029553624565600656277540187280841906971150259845169938134256897965800084520001258692900595370715964391215619461434232564517228387905472276496 (by decide)
+  · exact blockOK 2 29 106877649069867372955783344703231118196858877096472456253015582590644711469554016672008406057077275601615433404376804537975546737900908541807274844998823903238479913653542537766730489934455136973327380720932132482052615182469245387739451357267366690720490248950638397165504288595170609025982902014833472627668876903493593918283926464906957877365629012432111635592104106117534338524078888657687892710521880589066468870957734285100166266989211858592835470728070871646993428899888371507611002842679455184824827956581973969649941105634529500357063040047734580971114441562744446985880331604318198837023829673550378293644928834766948623257614506173584033277196322080000 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk2_3 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+2*(100*(30+a.val)+i.val))=2*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 2 30 102721695869431796933979422062745038891655388438879238533761208818944512906586766731408851319357732123464545751138176790303530510519107913849567219291217089431301602175935796128181709247887166763160500137885452562443273465234557986404160855418579102918609481151248570657177753940815458880061262743771063458650595480070872826842581409429544523950275232746693781322777560874829691728958325754178402267552827161888371974042191257669827716807321943618282079178792245903778595942765521543615579991219935360122457799808324504209953598256769687252743933663005296785178911833417298552655421376996699628970904785232467968841695358421234040025186537581684675858968787422976 (by decide)
+  · exact blockOK 2 31 85650268829738774075991566243809638338977570645940178533576213947416645148128968144925773319015781213662213788480831407548395134680036435729392078349304116291465426691981469028973393363253448672464817424002875460431556782842552011967951613711455423024482721733365947404000995203774197953624903931066872174622630615416106961090678724819330050422931672333104482534607682289557427604770449175674625471318536301730507210863712843376771450711729274478729288989010529852599866674110316874479854142063995084935283204216162156574724282670387234140455070967072965612255895998811525481964728872622486367535189753717746984234104931989872061307713692499536997692764296943616 (by decide)
+  · exact blockOK 2 32 116820262263689948783020535942196920224165194345774566547502014023759041636881983763018944934820597184394565906355230655807554298333745296117248333028285767803991834544652985183881658925893880138716820270332563739144103384296641609685043334758293560987776062863376640243833346930817635233493725589920553740994311781995095539559081402209779178561442583433851694832477579630165094036175577852413053489433525644847689200413619700008643324591514834099618671915272446916229957878240099724488485583918684539612721938625147352144709144232704129182155952480226660752983080541865378230282953576504192967477133185909572870030836983940243468398828617758811813500739889135872 (by decide)
+  · exact blockOK 2 33 88533746841204590916879780499981019487333759925641586186698051500206245823100979697339037811183307106725513945805361589870125309277130408446492276839920879854422395647990007905375771517100000245122762609687035934157661854833216845266141347406065294560044766468157813659831449235065818276758686264872352421754428090222242696882943296239528303051382837525235396485593275458465284393581426644739148501603103321911673486771752048114702645399606484842523795049958910389121604308337185828482411785003040202159820892266586125426114002076530587017165428885604792012386940036821901302386025462153063066280632273362863183988284735642977910718134284117556748545632609242384 (by decide)
+  · exact blockOK 2 34 107102160987135992765803026936906518341619865564417420986420884102312209752787486856076657479636838188471189242785650666852938798826084543585114768025571120124901829292267715070852131430371966503236146458162817887807749552544169482904767705402332907762657055749480122766220561221956608362840405189771718985759420643314516162256445980595168362995404752551418360722223679025733892063371005563742065484471553636342844562734703293125534307971963974816349320550309218109058264232835991465615860929346300374085293283450749902721263127390430311035347788877414137851644705952537748142515681393504633008108856621058182009884262263563672493998523608897713285144540565013777 (by decide)
+  · exact blockOK 2 35 108308480433331541168115014218020034583518958429106534716288736997674862480563106211546995506575868130233273538839876920025402033537649476232009059981212182035140887456472983869855543424856347731937278804488569212047307283660368223392070559450679240859823300034762935248693571604338032360596787111396909317219573576835339501963948132311437387113876616865152270508329674395283498863763712752052184494478414784961284683122772998551327685165315853267620407552259543596816667300844508640538204130861724676473376262145397432059481585016674813675229257847322480716534488909560191986769521419376827960559593997651471641758230321046635615687706425404223671300187616584448 (by decide)
+  · exact blockOK 2 36 123970892982822593465714859302750463430600793868273697091948053099975926488822822756430065368980336283246285202466264227712627808703755221327755430258224993809563274420781472482074308727657221620325374803330356244826217161297742039166950969036504613892911916003764097240546234337421553402343061674586268149071984551976918636388089690028593434012899379433848369435325882209957760670290695474391836333705348191923815148628548044288674555094612270536900844753566782686217328219505821591185958867756816442723499171973961446699001238482420304741114264099267233294713347838262704265946695315060057991054565436617927198594672620976369900901737237095775790912654704906528 (by decide)
+  · exact blockOK 2 37 73670862993329210632612844856441665299264752946656296495783858927379141189129894269620902606476322345725557902135017079653235850307334888652205588816169161463193994795832438148754866583798855897491124609009565993420865999022724723585749110340415340557508135442672567836015200447499492063595114676319756993250049305695259795955291245798901308255786773491156556320759094553674192839721799695757195159101680734005353980735151488568224912477893158397416626073901810935137838959248199754107913758276655579255247651305003804008488653401886029046029935416064424967203503921527236272664812282807880086942953269890105280027055662223591857982079457802237821111916844190736 (by decide)
+  · exact blockOK 2 38 77938719082056159450752630145456292520940462122021002249365780175182123913046317610111938532003651789807379988095904201017280456119620228291223641302902796581303879765322167800856896493014026609947172182777245435686026163213040627389570598079034549469506810366204082537614756947331406479329132508707232537779545354238815609429337502939673114493547364439406287470539208419339557206932480009510799008896811764733245484178725890714067881448272798466811145385166287016998896889263170571838511799151977711557301959330717736288542593664391380089008216509179458843632184434271641932615257569873606519639841609524562230783271235838275085557417145682223979648955192147984 (by decide)
+  · exact blockOK 2 39 124196808775231041919931566648714746300337361589733791555435457104196761647911877593983792214108682918836448386207167916597869501058115661535125522953670728944404988502264248999828637269066706940215551617572165545214513295986462715477532917119020481818722108379348209427067868831706032976355646349103654461484066704815622723906241912185983372085763864583989463720076615266285956647364775352782219407445206093454884397704563765898845381072236185209881382134758192445083366346531983923019594073115836849596189617038984761522040835914614657912715690336791249378185361031956388112145704967680662152073862648396484688405622700057279577480017518194864829077728550098944 (by decide)
+
+set_option maxRecDepth 4096 in
+set_option maxHeartbeats 7000000 in
+lemma chunk2_4 : ∀ a : Fin 10, ∀ i : Fin 100, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+2*(100*(40+a.val)+i.val))=2*(xx^2+yy^2)+res) := by
+  intro a
+  fin_cases a
+  · exact blockOK 2 40 118364405749754611794298974943945446601936251644224217349942817134933249809831370279856954535724578553127194404529934316852057471856651858112109683678662167262586680567388005461747893322603094414445619344454325925243572845713137714528124182102268894483268023482827170249724939139896896105493628539010247860618314162073751033702862545684024271004517546298176454631819293085682888348766597773654251244994242140938720591063281915706952453146921527097343399313939624183251557424341592903416672665639118850289312874627561656699856423309727675446986526418740626849543623007054007126855398326931044854206523247549341726161868630753791848344922309302739518660372178145040 (by decide)
+  · exact blockOK 2 41 124286875374505013465138606475080373012061050065806086999742374434104490048888202538245654996552585447429899567598458701481969030235465877877112797998901013541664031565510999994872401028178385305322705846719651350742043810386496131322572625651662751508379290585892804194147079696587286173803733042550596267508318569289265450079517793547519382601884147684231100702869671925167293570500700704786186339297011811251689843426811622463557535560257321050190541103568561294189365373190534977749760158450374581096597750947725415202936164585189466521410951061944069990228502369986419533442652219861826454376057475193982671508129978818124483775429811479208971998562372124736 (by decide)
+  · exact blockOK 2 42 128576574816091960835063779039310647039699963311123888598395426134530163361787220129297718941937293870747212576597651444295649517855081792249740492787116167040323598464834063267836102511788980326875428920873089923578085026271832182608839268484911995052951202529744096916433676341648540613788807161551078935978186274000743411736687398222605708764614940484438506576870297390577171616481990482656720124492976835885932941709506203540664275647011641810918065354958423747105013533455229082043986328885217563969223877939882560410088633321559797499673480681288925025698405789579948499489251008591467501341581302553807772400409846661557984236226125868715748017918911977744 (by decide)
+  · exact blockOK 2 43 122722349888412099630783821895672701370379828592405090666360819701028836856867117024844832988721308792485709971483058431781774232874314589261222491126639283815143447653257829778470676144801120685123909262825053444395061664789878710779592224585233944076628977051469793823303229919698803435091977033225502100739630339798979702160987021775364042654954720074510874902636190152084251691794297907242744149174287357184214150204419148591079414621788437730625354324974722582399020209452680494865713100391238288429655747895309632649517517278911813963769436720200329793584208815727723278132539726976604346983957620780478705639923466363813456640228704750320667979887585377312 (by decide)
+  · exact blockOK 2 44 135502689958752272874249247176344731785355191523266585512091208634592448017587868535047715983789382810467057501740513093967371509228972474197141967166897244991908024841354286097625657510888774738793585733532631673174876275263662142545211085689911262186065838493134499765388089814836118815535745434298008616736003341718839906460532391514792706459309502035271623123799142233287050359635003183500503857017421665788408413627433930492747426621880334073507491326401293888918703385807959483121897950694604743261617828667363039652679166792696320665104782127015979607554442069444650540893409736025937594267028583791950778501390066534335607132698795906439817697175917834496 (by decide)
+  · exact blockOK 2 45 135704683863668743011140080131247499258888818512422345832741733216642962739180600202228167715375156212714613828346078818111712639332300993223186816410428832409755201111434542759821163462402327442034087411579504253844018643689705697052083877841705394492527385263216479501086260081663228190129667571422014549834521145747832664255610004898893535567667250722083877405077798773185073949972543802339452168387258388227789402469403463380870584762178603537172965027329323612191023493306173817651841450081377451996140354941564475045712690128633311960537848166645506801289788879803278591674881617545948005700067967583460629471317483016047871478294227897564594410198965695232 (by decide)
+  · exact blockOK 2 46 103082042614333796856316191655498377974956427613951038749333596658262580218749479562638171220346903330476811533802247289193760995564502913930633959319842447025858809949018130465495002095034434287905210300012831668890791597535684291249879269246418312636237387903891434839513277411031189636496973523414124635098119976564244072225832203253759116955659794528139542730144652372412472946977282091689736263135571225338342828591880460527559006214406746530112730086293672408394270405311812953714195269443230888744117834458637269780500851690827932736271999045735045901874696265611991698111358521552989395023890676351042897630897790839802973904637433489474436269687914335248 (by decide)
+  · exact blockOK 2 47 131550140275929400155405147315016639792240118314907412278140483583688958073132234418455501211564618150773681050461969512640526238998866971750244096854699982764367494284145476955701806287372469999538392431591919181306030541447952251811285310838715476068781314594832628381230335041353111235290674531637725408957965624639977281327054697535991603812726475920176972663440486022649681917184445701039169398139343257480088675189567513429198760360813904716862912843612244720230053267570861484477368111335402243360437687466069496235991700141150292187497836269282459668531174703921890593906392323406296333358995033281486798135108263974640738194078663628068917097767633142273 (by decide)
+  · exact blockOK 2 48 135839813893006672341082883857707173212884885738225914421441610564715003380216020495946548112829529887113798163946043502980502339890695952113317180297641262479649867935976028208614932421422559366692874765359291228274240130879900319728271334220784393067895631850603375006063474469328775976325437671418060115803088094382369620204837407057296904846934833012650295544844040688258669985697370664276204026258507879240647901645057466754890251548505351320247551416149291480603543775027207100689532754631264279338883766997899172551027848339562623220353667405542258682918961456294633366992677129292205853342338669209079602846557776952685972007271588057789532862562457065472 (by decide)
+  · exact blockOK 2 49 142855314582801448622812678708813382023683672412162242110050284631962806426590600409281331376605741475509409576482085353206693784643639746428904949250190876116430412530703816146858912957581549421421102363722852627264144833989857614683591316945814854242457137653148745457521387976279232493788049842445762084940156098170098676796494802339391802397562759103667927056738740812847725039926955530149746707689289655924842578835084703882951509229605634363418904911368577771613722359073179938336223519745079961521649045819542675376553160329202235611850905525640244159293434840106605788864163810469753750382082644937764844518435229735681121150210690047469419720339126059008 (by decide)
+
+lemma every2 (d : ℕ) (hd : d < 5000) : (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+2*d)=2*(xx^2+yy^2)+res) := by
+  let u : Fin 5 := ⟨d/1000, by omega⟩
+  let v : Fin 10 := ⟨d/100%10,by omega⟩
+  let w : Fin 100 := ⟨d%100,by omega⟩
+  have aux : ∀ a : Fin 5, (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ (1+2*(100*(a.val*10+v.val)+w.val))=2*(xx^2+yy^2)+res) := by
+    intro a
+    fin_cases a
+    · exact chunk2_0 v w
+    · exact chunk2_1 v w
+    · exact chunk2_2 v w
+    · exact chunk2_3 v w
+    · exact chunk2_4 v w
+  rw [show d=100*(u.val*10+v.val)+w.val by dsimp [u,v,w];omega]
+  exact aux u
+
+lemma small_good (b n : ℕ) (h : ((b=1 ∧ ¬8∣n) ∨ (b=2 ∧ ¬2∣n))) (hn : n ≤ 10000) : (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ n=b*(xx^2+yy^2)+res) := by
+  rcases h with ⟨rfl,hd⟩|⟨rfl,hd⟩
+  · have := every1 (n-1) (by omega)
+    rwa [show 1+1*(n-1)=n by omega] at this
+  · have := every2 (n/2) (by omega)
+    rwa [show 1+2*(n/2)=n by omega] at this
+
+-- Group the possible failures by cofactor, smaller prime and larger prime.
+lemma count_switch {ι : Type} [DecidableEq ι] (U A : Finset ι) (G : ι → ℕ)
+    (K P : Finset ℕ) (h : ∀ t ∈ A, t ∈ U ∧
+      ∃ k ∈ K, ∃ p ∈ P, ∃ q ∈ P, p < q ∧ G t=k*p*q) :
+    (A.card : ℚ) ≤ ∑ k ∈ K, ∑ p ∈ P, ∑ q ∈ P with p < q,
+      ((U.filter fun t => G t=k*p*q).card : ℚ) := by
+  let E := fun k p q : ℕ => U.filter (fun t => G t=k*p*q)
+  let W := fun k p : ℕ => (P.filter (p < ·)).biUnion (E k p)
+  let Z := fun k : ℕ => P.biUnion (W k)
+  have hsub : A ⊆ K.biUnion Z := by
+    intro t ht
+    obtain ⟨hu,k,hk,p,hp,q,hq,hpq,he⟩ := h t ht
+    exact mem_biUnion.mpr ⟨k,hk,mem_biUnion.mpr ⟨p,hp,mem_biUnion.mpr
+      ⟨q,mem_filter.mpr ⟨hq,hpq⟩,mem_filter.mpr ⟨hu,he⟩⟩⟩⟩
+  have hc : A.card ≤ ∑ k ∈ K, ∑ p ∈ P, ∑ q ∈ P with p < q, (E k p q).card := by
+    refine le_trans (card_le_card hsub) (le_trans card_biUnion_le ?_)
+    apply sum_le_sum
+    intro k _
+    refine le_trans (card_biUnion_le (s:=P) (t:=W k)) ?_
+    apply sum_le_sum
+    intro p _
+    exact card_biUnion_le
+  unfold E at hc
+  exact_mod_cast hc
+
+lemma coarse_survival {n g : ℕ} (hg : g≤n) (h3 : ¬3∣g) (h7 : ¬7∣g)
+    (ht : ∀ p ∈ (range (n+1)).filter (fun p => p.Prime ∧ p%4=3 ∧ 7 < p ∧ p^4 ≤ n),
+       ¬p∣g) : (∀ p ∈ g.primeFactors, p%4=3 → n<p^4) := by
+  intro p hp hr
+  obtain ⟨pp,hd,hp0⟩ := Nat.mem_primeFactors.mp hp
+  have hh := Nat.le_of_dvd (Nat.pos_of_ne_zero hp0) hd
+  have hl : 7 < p := by
+    by_contra! h
+    rcases (show p=3 ∨ p=7 by omega) with rfl|rfl <;> contradiction
+  by_contra! h
+  exact ht p (mem_filter.mpr ⟨mem_range.mpr (by omega),pp,hr,hl,h⟩) hd
+
+lemma switched_bounds {n g : ℕ} (hg : g ≤ n) (h : (∃ k p q : ℕ, 0 < k ∧ k^2 < n ∧ (∀ r ∈ k.primeFactors, r%4≠3) ∧ p.Prime ∧ q.Prime ∧ p%4=3 ∧ q%4=3 ∧ p<q ∧ n<p^4 ∧ g=k*p*q)) :
+    let I := range (n+1)
+    let K := I.filter fun k => 0 < k ∧ k^2 < n ∧ ∀ r ∈ k.primeFactors, r%4≠3
+    let P := I.filter fun p => p.Prime ∧ p%4=3 ∧ n < p^4
+    ∃ k ∈ K, ∃ p ∈ P, ∃ q ∈ P, p < q ∧ g=k*p*q := by
+  obtain ⟨k,p,q,hk,hl,hc,hp,hq,hr,hs,hlt,ht,rfl⟩ := h
+  have hb := Nat.le_self_pow (by decide : 2≠0) k
+  have h1 := hp.pos
+  have h2 := hq.pos
+  have h3 := Nat.le_mul_of_pos_left q (show 0 < k*p by positivity)
+  have h4 := Nat.pow_le_pow_left hlt.le 4
+  exact ⟨k,mem_filter.mpr ⟨mem_range.mpr (by omega),hk,hl,hc⟩,
+    p,mem_filter.mpr ⟨mem_range.mpr (by omega),hp,hr,ht⟩,
+    q,mem_filter.mpr ⟨mem_range.mpr (by omega),hq,hs,by omega⟩,hlt,rfl⟩
+
+lemma choose_good {n b r s : ℕ} {c : Bool}
+    (hc : c=true ∨ (0 < s ∧ s ≤ r))
+    (g : ℕ) (he : g=n-b*(r^4+(if c then r^2+s^2 else r^2-s^2)^2))
+    (hp : 0 < g) (ht : (∃ z w : ℕ, g=z^2+w^2)) : (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ n=b*(xx^2+yy^2)+res) := by
+  let x := r^2
+  let y := if c then r^2+s^2 else r^2-s^2
+  have hx : y=x+s^2 ∨ x=y+s^2 := by
+    rcases hc with h|h
+    · simp [x,y,h]
+    have hh := Nat.pow_le_pow_left h.2 2
+    unfold y x
+    split <;> omega
+  have h4 : x^2=r^4 := by unfold x;ring
+  refine ⟨x,y,g,⟨r,s,rfl,hx⟩,ht,?_⟩
+  change g=n-b*(r^4+y^2) at he
+  rw [h4]
+  omega
+
+lemma via_counts (h1 : H1) (h2 : H2) (b n : ℕ) (h : ((b=1 ∧ ¬8∣n) ∨ (b=2 ∧ ¬2∣n))) :
+    (∃ xx yy res : ℕ, (∃ a₀ b₀ : ℕ, xx=a₀^2 ∧ (yy=xx+b₀^2 ∨ xx=yy+b₀^2)) ∧ (∃ z w : ℕ, res=z^2+w^2) ∧ n=b*(xx^2+yy^2)+res) := by
+  by_cases hs : n ≤ 10000
+  · exact small_good b n h hs
+  have hn : 10000 < n := by omega
+  by_contra hf
+  let I := range (n+1)
+  let T := I ×ˢ I ×ˢ ({true,false} : Finset Bool)
+  let Y := fun (t : ℕ × ℕ × Bool) =>
+    if t.2.2 then t.1^2+t.2.1^2 else t.1^2-t.2.1^2
+  let G := fun (t : ℕ × ℕ × Bool) => n - b*(t.1^4 + (Y t)^2)
+  let U := T.filter fun t =>
+    (t.2.2=true ∨ (0 < t.2.1 ∧ t.2.1 ≤ t.1)) ∧
+    ((G t)%4=1 ∨ (G t)%8=2 ∨ (G t)%16=4) ∧ ¬3∣G t ∧ ¬7∣G t
+  let L := I.filter fun p => p.Prime ∧ p%4=3 ∧ 7 < p ∧ p^4 ≤ n
+  let V := fun (s : Bool) (p : ℕ) =>
+    let R := range p
+    let E := (R ×ˢ R).filter fun t =>
+      let y := if s then t.1^2+t.2^2 else t.1^2+(p-t.2^2%p)
+      n%p ≠ (b*(t.1^4+y^2))%p
+    (E.card : ℚ)/(p:ℚ)^2
+  let M := ∑ t ∈ U, ∏ p ∈ L, V t.2.2 p
+  let K := I.filter fun k => 0 < k ∧ k^2 < n ∧ ∀ r ∈ k.primeFactors, r%4≠3
+  let P := I.filter fun p => p.Prime ∧ p%4=3 ∧ n < p^4
+  let A := U.filter fun t => ∀ p ∈ L, ¬p∣G t
+  have hlow : 2*M ≤ 3*(A.card : ℚ) := h1 b n hn h
+  have hhigh : 3*(∑ k ∈ K, ∑ p ∈ P, ∑ q ∈ P with p < q,
+    ((U.filter fun t => G t = k*p*q).card : ℚ)) < 2*M := h2 b n hn h
+  have ht : (A.card : ℚ) ≤ ∑ k ∈ K, ∑ p ∈ P, ∑ q ∈ P with p < q,
+      ((U.filter fun t => G t=k*p*q).card : ℚ) := by
+    apply count_switch
+    intro t ht
+    obtain ⟨hu,hfilt⟩ := mem_filter.mp ht
+    obtain ⟨hc,hg,h3,h7⟩ := (mem_filter.mp hu).2
+    have hle : G t ≤ n := Nat.sub_le _ _
+    have he : 0 < G t := by omega
+    have hh : ¬(∃ z w : ℕ, (G t)=z^2+w^2) := fun e => hf (choose_good hc _ rfl he e)
+    exact ⟨hu,switched_bounds hle (switch_failure hg hle
+      (coarse_survival hle h3 h7 hfilt) hh)⟩
+  exact (not_lt_of_ge (le_trans hlow (mul_le_mul_of_nonneg_left ht (by norm_num)))) hhigh
+
+lemma all_if (h1 : H1) (h2 : H2) (n : ℕ) : 0 < a n :=
+  primitive_lift n (fun _ _ h => via_counts h1 h2 _ _ (Or.inl ⟨rfl,h⟩))
+    (fun _ _ h => via_counts h1 h2 _ _ (Or.inr ⟨rfl,h⟩))
+
+theorem main : H1 → H2 → OMA.R_oeis_a281975_R1.H2 := by
+  intro hlow hhigh n _
+  exact all_if hlow hhigh n
+
+end OMA.R_oeis_a281975_R1_H2_R1

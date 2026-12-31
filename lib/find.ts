@@ -139,6 +139,8 @@ export type Answer = {
   noYear: number;
   /** The reports of solutions elsewhere could not be read: a problem shown as open may be one of them. */
   unsure: boolean;
+  /** No accepted-proof list was available to filter these results. */
+  proofsUnread?: true;
   /** When the proofs were counted (UTC) and how many minutes ago, if that is over 5; else null. */
   asOf?: { time: string; n: number } | null;
   /** Nothing found: how many problems each filter alone keeps out. */
@@ -321,5 +323,5 @@ export const answer = (f: Filters): Promise<Answer> => cachedJSON(`search3:${que
   const honest = easiestHonest();
   const [live, stats, reported, stale] = await Promise.all([getLiveMap(), getStatsKept(), reportedIds(), honest && f.sort === "easiest" ? staleForEasiest() : null]);
   // (proved on main without a credit row yet counts as solved here too, display only: lib/onmain-core.ts)
-  return { ...(await find(f, { solved: await solvedWithMain(solvedIds(stats.solved)), reported: new Set(reported ?? []), honest, stale }, live)), unsure: reported === null, asOf: dated(statsAsOf(stats)) };
+  return { ...(await find(f, { solved: await solvedWithMain(solvedIds(stats.solved)), reported: new Set(reported ?? []), honest, stale }, live)), unsure: reported === null, ...(!stats.solved.length ? { proofsUnread: true as const } : {}), asOf: dated(statsAsOf(stats)) };
 });

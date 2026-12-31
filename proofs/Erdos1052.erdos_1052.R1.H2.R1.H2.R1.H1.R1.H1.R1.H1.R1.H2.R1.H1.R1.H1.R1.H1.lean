@@ -1,14 +1,19 @@
+-- Credit: @ApolloLaboratory
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic.ReduceModChar
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H2.R1.H1.R1.H1.R1.H1.R1.H2.R1.H1.R1.H1.R1.H1
--- Credit: @ApolloLaboratory
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1
   (zmod_ne_one)
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H2_R1_H1_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R1
   (dvd_pow_add_one sieve_triple_unlisted)
+
+theorem pne {p q e x : ℕ} {a : ZMod p} (he : (p - 1) / q = e := by norm_num)
+    (h2 : a ^ e = ((x : ℕ) : ZMod p) := by (push_cast; reduce_mod_char)) (hx : x % p ≠ 1 % p := by norm_num) :
+    a ^ ((p - 1) / q) ≠ 1 := by
+  rw [he, h2]; exact zmod_ne_one hx
 
 private theorem prime_69625553 : Nat.Prime 69625553 := by
   refine lucas_primality 69625553 (3 : ZMod 69625553) ?_ (fun q hq hd => ?_)
@@ -20,22 +25,13 @@ private theorem prime_69625553 : Nat.Prime 69625553 := by
     rcases hx with rfl | rfl | rfl
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (69625553 - 1) / 2 = 34812776 from by norm_num]
-      have h2 : (3 : ZMod 69625553) ^ 34812776 = ((69625552 : ℕ) : ZMod 69625553) := by
-        push_cast; reduce_mod_char
-      rw [h2]; exact zmod_ne_one (by norm_num)
+      exact pne (e := 34812776) (x := 69625552)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (69625553 - 1) / 1499 = 46448 from by norm_num]
-      have h2 : (3 : ZMod 69625553) ^ 46448 = ((50815647 : ℕ) : ZMod 69625553) := by
-        push_cast; reduce_mod_char
-      rw [h2]; exact zmod_ne_one (by norm_num)
+      exact pne (e := 46448) (x := 50815647)
     · have h1 := (Nat.prime_dvd_prime_iff_eq hq (by norm_num)).mp (hq.dvd_of_dvd_pow hqx)
       subst h1
-      rw [show (69625553 - 1) / 2903 = 23984 from by norm_num]
-      have h2 : (3 : ZMod 69625553) ^ 23984 = ((12463361 : ℕ) : ZMod 69625553) := by
-        push_cast; reduce_mod_char
-      rw [h2]; exact zmod_ne_one (by norm_num)
+      exact pne (e := 23984) (x := 12463361)
 
 private theorem prime_565448994286883713 : Nat.Prime 565448994286883713 := by
   refine lucas_primality 565448994286883713 (7 : ZMod 565448994286883713) ?_ (fun q hq hd => ?_)

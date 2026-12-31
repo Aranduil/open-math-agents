@@ -1,13 +1,11 @@
 import OMAStatements.S_mo_151603
-section
 open OMA.S_mo_151603
-open scoped ComplexConjugate
 namespace Selberg
-noncomputable section
 lemma pairs_succ {n} (f : Fin (n+1) → Fin (n+1) → ℂ) :
     pairs f = (∏ j : Fin n, f 0 j.succ) * pairs (fun i j : Fin n => f i.succ j.succ) := by
   simp [pairs, Fin.prod_univ_succ, Fin.prod_Ioi_zero, Fin.prod_Ioi_succ]
 
+open scoped ComplexConjugate in
 lemma unit_diff {z w : ℂ} (hz : ‖z‖=1) (hw : ‖w‖=1) :
     (z-w)^2 = (-1)*z*w*(‖z-w‖:ℂ)^2 := by
   have az : z * conj z = 1 := by rw [Complex.mul_conj, Complex.normSq_eq_norm_sq,hz]; norm_num
@@ -42,15 +40,6 @@ lemma phase (n g : ℕ) (z : Fin n → ℂ) (hz : ∀ i, ‖z i‖=1) :
       pairs (fun i j => (‖z i-z j‖:ℂ)^(2*g)) := by
   have h := congrArg (fun x : ℂ => x^g) (phase1 n z hz)
   simpa only [pairs, mul_pow, Finset.prod_pow, pow_mul] using h
-end
-end Selberg
-
-end
-
-section
-open OMA.S_mo_151603
-namespace Selberg
-noncomputable section
 lemma single (r : ℝ) (s : ℂ) : (r:ℂ)^s =
     Complex.exp (Real.pi * Complex.I * s)^(if r < 0 then 1 else 0 : ℕ) * ((|r|:ℝ):ℂ)^s := by
   split_ifs with h
@@ -94,15 +83,6 @@ lemma absolute_perm {n} (w : ℝ → ℂ) (s : ℂ) (x : Fin n → ℝ) (σ : Eq
   rw [hd]
   exact congrArg (· * _) (Equiv.prod_comp σ (fun i => w (x i)))
 
-end
-end Selberg
-
-end
-
-section
-open OMA.S_mo_151603
-namespace Selberg
-noncomputable section
 lemma sum_phase {n} (q : ℂ) (x : Fin n → ℝ) (hx : Function.Injective x) :
     (∑ σ : Equiv.Perm (Fin n), q^countNeg (x ∘ σ)) =
       ∑ σ : Equiv.Perm (Fin n), q^countNeg σ := by
@@ -111,16 +91,10 @@ lemma sum_phase {n} (q : ℂ) (x : Fin n → ℝ) (hx : Function.Injective x) :
     (Tuple.monotone_sort x).strictMono_of_injective (hx.comp τ.injective)
   let f (σ : Equiv.Perm (Fin n)) := q ^ countNeg σ
   have eq (σ : Equiv.Perm (Fin n)) : q ^ countNeg (x ∘ σ) = f (σ.trans τ.symm) := by
-    congr 1
-    unfold countNeg
-    apply Finset.sum_congr rfl; intro i _
-    apply Finset.sum_congr rfl; intro j _
-    have ht := hs.lt_iff_lt (a:=τ.symm (σ i)) (b:=τ.symm (σ j))
-    have hh : x (σ i) < x (σ j) ↔ τ.symm (σ i) < τ.symm (σ j) := by
-      simpa [Function.comp_def] using ht
-    by_cases hl : x (σ i) < x (σ j)
-    · simp [Function.comp_def, hl, hh.mp hl]
-    · simp [Function.comp_def, hl, mt hh.mpr hl]
+    have hh (i j) : x (σ i) < x (σ j) ↔ τ.symm (σ i) < τ.symm (σ j) := by
+      simpa [Function.comp_def] using hs.lt_iff_lt (a:=τ.symm (σ i)) (b:=τ.symm (σ j))
+    simp only [f, countNeg, Function.comp_def, hh, Equiv.trans_apply]
+    rfl
   simp_rw [eq]
   exact Equiv.sum_comp (Equiv.mulLeft τ.symm) f
 
@@ -133,34 +107,23 @@ lemma symm_sum {n} (w : ℝ → ℂ) (s : ℂ) (x : Fin n → ℝ) :
   · rw [sum_phase _ _ hx]
   by_cases hs : s = 0
   · simp [hs]
-  have hdet : (Matrix.vandermonde x).det = 0 := by
-    exact not_ne_iff.mp (fun h => hx (Matrix.det_vandermonde_ne_zero_iff.mp h))
+  have hdet : (Matrix.vandermonde x).det = 0 :=
+    not_not.1 (mt Matrix.det_vandermonde_ne_zero_iff.1 hx)
   simp [absoluteBody,← abs_det, hdet,Complex.zero_cpow hs]
-end
-end Selberg
-
-end
-
-section
-open OMA.S_mo_151603 MeasureTheory Set
-namespace Selberg
-noncomputable section
+open MeasureTheory Set in
 lemma integral_branch (n : ℕ) (w : ℝ → ℂ) (s : ℂ) (h : Integrable (signedBody (n:=n) w s) (cube n)) :
       (∫ x, signedBody w s x ∂cube n) =
         ((∑ σ : Equiv.Perm (Fin n), Complex.exp (Real.pi * Complex.I * s) ^ countNeg σ) /
           n.factorial) * ∫ x, absoluteBody w s x ∂cube n := by
-  classical
   let F := signedBody (n:=n) w s
   let P := Equiv.Perm (Fin n)
   let q := Complex.exp (Real.pi * Complex.I * s)
   let e (σ : P) := MeasurableEquiv.piCongrLeft (fun _ : Fin n => ℝ) σ.symm
   have hp (σ : P) : MeasurePreserving (e σ) (cube n) (cube n) :=
     measurePreserving_piCongrLeft (fun _ => volume.restrict (Icc (0:ℝ) 1)) σ.symm
-  have he (σ : P) (x : Fin n → ℝ) : e σ x = x ∘ σ := by
-    funext i
-    calc
-      e σ x i = e σ x (σ.symm (σ i)) := congrArg (e σ x) (σ.symm_apply_apply i).symm
-      _ = x (σ i) := MeasurableEquiv.piCongrLeft_apply_apply σ.symm (β:=fun _ => ℝ) x (σ i)
+  have he (σ : P) (x : Fin n → ℝ) : e σ x = x ∘ σ := funext fun i =>
+    (congrArg (e σ x) (σ.symm_apply_apply i).symm).trans
+      (MeasurableEquiv.piCongrLeft_apply_apply σ.symm (β:=fun _ => ℝ) x (σ i))
   have hi (σ : P) : Integrable (fun x => F (x ∘ σ)) (cube n) := by
     simpa only [Function.comp_def,he] using ((hp σ).integrable_comp_emb (e σ).measurableEmbedding).mpr h
   have eq (σ : P) : (∫ x, F (x ∘ σ) ∂cube n) = ∫ x, F x ∂cube n := by
@@ -178,10 +141,7 @@ lemma integral_branch (n : ℕ) (w : ℝ → ℂ) (s : ℂ) (h : Integrable (sig
   change (∫ x, F x ∂cube n) = _
   field_simp [hn]
   linear_combination result
-end
 end Selberg
-
-end
 
 theorem OMA.solution : type_of% @OMA.S_mo_151603.main :=
   ⟨Selberg.phase, Selberg.integral_branch⟩

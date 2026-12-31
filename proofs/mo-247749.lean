@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_247749
 
+-- Source: https://mathoverflow.net/questions/247749 and Per Alexandersson's https://mathoverflow.net/a/247805
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/f013206b24faae34e2c87bb3b8add64b230e450d/proofs/mo-247749.lean
+
 open scoped BigOperators
 open Sym2
 
@@ -12,19 +15,6 @@ private theorem mem_level_iff {X : Type*} [DecidableEq X] (seed : Finset X)
   | zero => rfl
   | succ n ih => simp only [level, Reach, Finset.mem_biUnion, ih]
 
-private theorem smul_mem_level {G X : Type*} [Group G] [MulAction G X] [DecidableEq X]
-    (seed : Finset X) (next : X → Finset X)
-    (hseed : ∀ (g : G) x, x ∈ seed → g • x ∈ seed)
-    (hnext : ∀ (g : G) x y, y ∈ next x → g • y ∈ next (g • x))
-    (g : G) (n : ℕ) {x : X} (hx : x ∈ level seed next n) :
-    g • x ∈ level seed next n := by
-  induction n generalizing x with
-  | zero => exact hseed g x hx
-  | succ n ih =>
-    rw [level, Finset.mem_biUnion] at hx ⊢
-    obtain ⟨y, hy, hxy⟩ := hx
-    exact ⟨g • y, ih hy, hnext g y x hxy⟩
-
 private theorem count_classes (G : Type*) (X : Type*) [Group G] [Fintype G]
     [MulAction G X] [DecidableEq X] (seed : Finset X) (next : X → Finset X)
     (hseed : ∀ (g : G) x, x ∈ seed → g • x ∈ seed)
@@ -32,9 +22,16 @@ private theorem count_classes (G : Type*) (X : Type*) [Group G] [Fintype G]
     Nat.card (Classes G (fun x => x ∈ seed) (fun x y => y ∈ next x) n) =
       orbitCount G seed next n := by
   classical
+  have stable (g : G) {x : X} (hx : x ∈ level seed next n) : g • x ∈ level seed next n := by
+    induction n generalizing x with
+    | zero => exact hseed g x hx
+    | succ n ih =>
+      rw [level, Finset.mem_biUnion] at hx ⊢
+      obtain ⟨y, hy, hxy⟩ := hx
+      exact ⟨g • y, ih hy, hnext g y x hxy⟩
   let S := level seed next n
   let T : SubMulAction G X :=
-    ⟨(↑S : Set X), fun g _ hx => smul_mem_level seed next hseed hnext g n hx⟩
+    ⟨(↑S : Set X), fun g _ hx => stable g hx⟩
   let _ : Fintype T := Fintype.ofFinset S fun _ => Iff.rfl
   let _ : Fintype (MulAction.orbitRel.Quotient G T) := Fintype.ofFinite _
   let _ (g : G) : Fintype (MulAction.fixedBy T g) := Fintype.ofFinite _
@@ -49,11 +46,10 @@ private theorem count_classes (G : Type*) (X : Type*) [Group G] [Fintype G]
   have hbij : Function.Bijective toClass := by
     constructor
     · intro a b
-      induction a using Quotient.inductionOn with | _ a =>
-        induction b using Quotient.inductionOn with | _ b =>
-          intro h
-          obtain ⟨g, hg⟩ := Quotient.exact (congrArg Subtype.val h)
-          exact Quotient.sound ⟨g, Subtype.ext hg⟩
+      refine Quotient.inductionOn₂ a b ?_
+      intro x y h
+      obtain ⟨g, hg⟩ := Quotient.exact (congrArg Subtype.val h)
+      exact Quotient.sound ⟨g, Subtype.ext hg⟩
     · rintro ⟨q, x, hx, rfl⟩
       exact ⟨Quotient.mk _ ⟨x, (mem_level_iff seed next n x).mpr hx⟩, rfl⟩
   have hclasses : Nat.card F = Fintype.card (MulAction.orbitRel.Quotient G T) := by
@@ -140,12 +136,6 @@ private theorem incident_insert_edge {V : Type*} {M : Graph V} {u v x : V}
   rw [incident_cons, Sym2.mem_iff]
   aesop
 
-private theorem step_old_vertices {V : Type*} [DecidableEq V] {M H : Graph V}
-    (h : GraphStep M H) {x : V} (hx : Incident M x) : Incident H x := by
-  rcases h with ⟨u, v, hu, hv, rfl⟩ | ⟨e, he, v, w, _, hw, rfl⟩
-  · exact (incident_insert_edge hu hv).mpr hx
-  · exact (incident_split he hw).mpr (Or.inl hx)
-
 private theorem relabel_step {V W : Type*} [DecidableEq V] [DecidableEq W]
     {M H : Graph V} {f : V → W} (h : GraphStep M H)
     (hinj : Set.InjOn f {v | Incident H v}) :
@@ -167,44 +157,42 @@ private theorem relabel_loop {V W : Type*} {M : Graph V} (f : V → W) (h : Loop
   obtain ⟨v, rfl⟩ := h
   exact ⟨f v, rfl⟩
 
-private theorem relabel_reach {V W : Type*} [DecidableEq V] [DecidableEq W]
-    {f : V → W} {n : ℕ} {M : Graph V} (h : Reach Loop GraphStep n M)
-    (hinj : Set.InjOn f {v | Incident M v}) :
-    Reach Loop GraphStep n (relabel f M) := by
-  induction n generalizing M with
-  | zero => exact relabel_loop f h
-  | succ n ih =>
-    obtain ⟨B, hB, hstep⟩ := h
-    refine ⟨relabel f B, ih hB ?_, relabel_step hstep hinj⟩
-    exact hinj.mono fun _ h => step_old_vertices hstep h
-
-private theorem card_vertices {V : Type*} [DecidableEq V] {n : ℕ} {M : Graph V}
-    (h : Reach Loop GraphStep n M) : (vertices M).card ≤ n + 1 := by
+-- One induction tracks both the size of the used palette and the
+-- preservation of every step under an injection on the final vertices.
+private theorem reach_properties {V W : Type*} [DecidableEq V] [DecidableEq W]
+    {n : ℕ} {M : Graph V} (h : Reach Loop GraphStep n M) :
+    (vertices M).card ≤ n + 1 ∧
+      ∀ f : V → W, Set.InjOn f {v | Incident M v} → Reach Loop GraphStep n (relabel f M) := by
   induction n generalizing M with
   | zero =>
+    refine ⟨?_, fun f _ => relabel_loop f h⟩
     obtain ⟨v, rfl⟩ := h
     simp [vertices, Sym2.toFinset_mk_eq]
   | succ n ih =>
-    obtain ⟨B, hB, hstep⟩ := h
-    have hb := ih hB
-    rcases hstep with ⟨u, v, hu, hv, rfl⟩ | ⟨e, he, v, w, _, hw, rfl⟩
-    · have hvertices : vertices (s(u, v) ::ₘ B) = vertices B :=
-        Finset.ext fun x => by simp only [mem_vertices, incident_insert_edge hu hv]
-      rw [hvertices]
-      omega
-    · have hvertices : vertices (split B e v w) = insert v (vertices B) := by
-        ext x
-        simp only [Finset.mem_insert, mem_vertices, incident_split he hw, or_comm]
-      rw [hvertices]
-      have hcard := Finset.card_insert_le v (vertices B)
-      omega
+    obtain ⟨B, hB, step⟩ := h
+    obtain ⟨hb, rel⟩ := ih hB
+    have grow : vertices B ⊆ vertices M ∧ (vertices M).card ≤ (vertices B).card + 1 := by
+      rcases step with ⟨u, v, hu, hv, rfl⟩ | ⟨e, he, v, w, _, hw, rfl⟩
+      · have eq : vertices (s(u, v) ::ₘ B) = vertices B :=
+          Finset.ext fun x => by simp only [mem_vertices, incident_insert_edge hu hv]
+        rw [eq]
+        exact ⟨fun _ hx => hx, Nat.le_succ _⟩
+      · have eq : vertices (split B e v w) = insert v (vertices B) := by
+          ext x
+          simp only [Finset.mem_insert, mem_vertices, incident_split he hw, or_comm]
+        rw [eq]
+        exact ⟨Finset.subset_insert _ _, Finset.card_insert_le _ _⟩
+    refine ⟨grow.2.trans (Nat.add_le_add_right hb 1), fun f hf =>
+      ⟨relabel f B, rel f ?_, relabel_step step hf⟩⟩
+    exact hf.mono fun _ hx => mem_vertices.mp (grow.1 (mem_vertices.mpr hx))
 
 private theorem palette_suffices (V : Type*) [DecidableEq V] (n : ℕ) (M : Graph V)
     (h : Reach Loop GraphStep n M) :
     ∃ f : V → Fin (n + 1), Set.InjOn f {v | Incident M v} ∧
       Reach Loop GraphStep n (relabel f M) := by
+  obtain ⟨hcard, rel⟩ := reach_properties (W := Fin (n + 1)) h
   let e := (vertices M).equivFin
-  let i := Fin.castLEEmb (card_vertices h)
+  let i := Fin.castLEEmb hcard
   let f (v : V) : Fin (n + 1) := if hv : v ∈ vertices M then i (e ⟨v, hv⟩) else 0
   have hinj : Set.InjOn f {v | Incident M v} := by
     intro a ha b hb hab
@@ -212,24 +200,17 @@ private theorem palette_suffices (V : Type*) [DecidableEq V] (n : ℕ) (M : Grap
     have hb' : b ∈ vertices M := mem_vertices.mpr hb
     simp only [f, dif_pos ha', dif_pos hb'] at hab
     exact congrArg Subtype.val (e.injective (i.injective hab))
-  exact ⟨f, hinj, relabel_reach h hinj⟩
+  exact ⟨f, hinj, rel f hinj⟩
 
 private theorem graph_count (n : ℕ) :
     Nat.card (Classes (Equiv.Perm (Fin (n + 1)))
       (X := Graph (Fin (n + 1))) Loop GraphStep n) =
       orbitCount (Equiv.Perm (Fin (n + 1))) (graphSeed (Fin (n + 1))) graphNext n := by
-  have hseed : (fun M => M ∈ graphSeed (Fin (n + 1))) = Loop := by
-    funext M
-    exact propext mem_graphSeed
-  have hnext : (fun M H : Graph (Fin (n + 1)) => H ∈ graphNext M) = GraphStep := by
-    funext M H
-    exact propext mem_graphNext
-  rw [← hseed, ← hnext]
-  apply count_classes
-  · intro g M hM
-    exact mem_graphSeed.mpr (relabel_loop g (mem_graphSeed.mp hM))
-  · intro g M H hH
-    exact mem_graphNext.mpr (relabel_step (mem_graphNext.mp hH) g.injective.injOn)
+  let V := Fin (n + 1)
+  simpa only [mem_graphSeed, mem_graphNext] using
+    count_classes (Equiv.Perm V) (Graph V) (graphSeed V) graphNext
+      (fun g M h => mem_graphSeed.mpr (relabel_loop g (mem_graphSeed.mp h)))
+      (fun g M H h => mem_graphNext.mpr (relabel_step (mem_graphNext.mp h) g.injective.injOn)) n
 
 private theorem extend_isomorphism (V : Type*) [Fintype V] [DecidableEq V] (M H : Graph V) :
     (∃ f : V → V, Set.InjOn f {v | Incident M v} ∧ relabel f M = H) ↔

@@ -61,15 +61,9 @@ private theorem count_split (x u v : ℕ)
   rw [Nat.count_eq_card_filter_range]
   have eq : {k ∈ range (x+1) | good k}=(range u).image twice ∪ (range v).image four := by
     ext k
-    simp only [Finset.mem_filter,mem_range,mem_union,mem_image]
-    constructor
-    · rintro ⟨lt,hk⟩
-      rcases (good_iff _).1 hk with ⟨i,rfl⟩|⟨j,rfl⟩
-      · exact Or.inl ⟨i,(tu _).1 (by omega),rfl⟩
-      · exact Or.inr ⟨j,(fv _).1 (by omega),rfl⟩
-    · rintro (⟨i,hi,rfl⟩|⟨j,hj,rfl⟩)
-      · exact ⟨Nat.lt_succ_of_le ((tu _).2 hi),(good_iff _).2 (Or.inl ⟨_,rfl⟩)⟩
-      · exact ⟨Nat.lt_succ_of_le ((fv _).2 hj),(good_iff _).2 (Or.inr ⟨_,rfl⟩)⟩
+    simp only [Finset.mem_filter,mem_range,mem_union,mem_image,good_iff,
+      Nat.lt_succ_iff,← tu,← fv]
+    grind
   have dis : Disjoint ((range u).image twice) ((range v).image four) := by
     rw [Finset.disjoint_left]
     intro k e f
@@ -109,39 +103,28 @@ private theorem rank4 (k : ℕ) : rank (4*k^2)=⌊(k:ℝ)*h⌋₊+k := by
 
 /-! ## Doubling conjugates the rank to the floor map -/
 
-/-- The step on a double of a square records which half of the unit
-interval contains the fractional part of k sqrt(2)/2. -/
+/-- The new fractional part is a convex combination of the old one and
+the indicator that its integer part is even. -/
 private theorem step2 (k : ℕ) :
     step (k+⌊(k:ℝ)*h/2⌋₊)=⌊(k:ℝ)*h⌋₊+k := by
   let y := (k:ℝ)*h
   let q := ⌊y/2⌋₊
   let p := ⌊y⌋₊
   have y0 : 0≤y := by dsimp [y]; positivity [h_pos]
-  have ql : (q:ℝ)≤y/2 := Nat.floor_le (by positivity)
-  have qu : y/2<(q:ℝ)+1 := Nat.lt_floor_add_one _
   have pl : (p:ℝ)≤y := Nat.floor_le y0
   have pu : y<(p:ℝ)+1 := Nat.lt_floor_add_one _
-  have low : 2*q≤p := by exact_mod_cast (show 2*(q:ℝ) ≤ (p:ℝ) from by
-    by_contra! e
-    have e' : p+1 ≤ 2*q := by exact Nat.succ_le_of_lt (by exact_mod_cast e)
-    have e'' : (p:ℝ)+1 ≤ 2*(q:ℝ) := by exact_mod_cast e'
-    linarith)
-  have high : p<2*q+2 := by exact_mod_cast (show (p:ℝ)<2*(q:ℝ)+2 by linarith)
+  have half : q=p/2 := by simpa using Nat.floor_div_natCast y 2
+  have low : 2*(q:ℝ)≤p := by exact_mod_cast (show 2*q≤p by omega)
+  have high : (p:ℝ)≤2*q+1 := by exact_mod_cast (show p≤2*q+1 by omega)
   have yy : y*h=2*(k:ℝ) := by dsimp [y]; linear_combination (k:ℝ)*h_sq
   change ⌊((k+q:ℕ):ℝ)*h+1/h⌋₊=p+k
   rw [Nat.floor_eq_iff (by positivity [h_pos]),h_half]
   push_cast
   have slope : 0<1-h/2 := by linarith [h_high]
-  by_cases e : p=2*q
-  · have ep : (p:ℝ)=2*(q:ℝ) := by exact_mod_cast e
-    have lo := mul_nonneg (show 0≤y-2*(q:ℝ) by linarith) slope.le
-    have hi := mul_pos (show 0<1-(y-2*(q:ℝ)) by linarith) slope
-    constructor <;> nlinarith only [lo,hi,h_pos,ep,yy,show y=(k:ℝ)*h from rfl]
-  · have ep : (p:ℝ)=2*(q:ℝ)+1 := by exact_mod_cast (show p=2*q+1 by omega)
-    have lo := mul_nonneg (show 0≤y-(p:ℝ) by linarith) slope.le
-    have hi := mul_pos (show 0<1-(y-(p:ℝ)) by linarith) slope
-    constructor <;> nlinarith only [lo,hi,h_pos,ep,yy,
-      show y=(k:ℝ)*h from rfl,congrArg (fun z : ℝ => z*h) ep]
+  have lo := mul_nonneg (sub_nonneg.mpr pl) slope.le
+  have hi := mul_pos (sub_pos.mpr pu) slope
+  constructor <;> nlinarith only [lo, hi, yy, show y=(k:ℝ)*h from rfl,
+    mul_le_mul_of_nonneg_right low h_pos.le, mul_le_mul_of_nonneg_right high h_pos.le]
 
 private theorem step4 (k : ℕ) :
     step (⌊(k:ℝ)*h⌋₊+k)=2*k+⌊(k:ℝ)*h⌋₊ := by
@@ -248,13 +231,8 @@ private theorem first_col (r : ℕ) : Nat.nth start r=seedIndex r := by
     apply (Set.infinite_range_of_injective seedIndex_mono.injective).mono
     rintro _ ⟨i,rfl⟩; exact seed_index i
   have all (i : ℕ) : ∀ hf : (Set.ofPred start).Finite,i<hf.toFinset.card := fun hf => (inf hf).elim
-  symm
-  apply Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn seedIndex _ _ _ (all r)
-  · intro n hn
-    obtain ⟨i,e⟩ := seed_complete hn
-    exact ⟨i,all i,e⟩
-  · exact fun i _ => seed_index i
-  · exact fun i _ j _ h => seedIndex_mono h
+  have e := Nat.nth_comp_of_strictMono (p := start) seedIndex_mono (fun _ => seed_complete) (all r)
+  simpa [seed_index] using e.symm
 
 private theorem index_gen (r c : ℕ) :
     good (2^c*seed r) ∧ entry r c=rank (2^c*seed r) := by

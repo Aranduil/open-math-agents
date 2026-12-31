@@ -1,1450 +1,747 @@
 import OMAReductions.R_mo_445277_R1
-import Mathlib.Analysis.Real.Pi.Bounds
-import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.SpecificLimits.Normed
-import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Data.Finset.Max
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
-import Mathlib.Tactic.FieldSimp
 
-/-!
-# Proof of `mo-445277.R1.H2`
+-- Step mo-445277.R1.H2: hypothesis H2 of reduction mo-445277.R1
+-- Credit: @doncan-orozco
+-- H2 := ∀ d ∈ examples, ∀ j : ℕ, j=1 ∨ j=4 →   |pieceSq d j - (integerSq d j:ℝ)/(scale:ℝ)^2| < 1/10
+-- Proof: the integer sums are evaluated by the kernel after rewriting the weight array as a
+-- recursive sequence; the theta sums are split into the 25x25 box and a Gaussian tail, with
+-- explicit bounds on exp (Taylor), pi and the square roots.
 
-Truncation and rounding error bound `|pieceSq d j - (integerSq d j : ℝ) / scale^2| < 1 / 10`
-for all `d ∈ examples` (`p ∈ {19, 109, 379, 577}`) and `j ∈ {1, 4}`:
+noncomputable section
+namespace OMA.S_mo_445277
+def wseq (q : ℤ) : ℕ → ℤ
+  | 0 => scale
+  | n+1 => wseq q n * q / scale
 
-1. **Inductive Taylor bounds for `exp (-x)` (`x ≥ 0`):** Proved cleanly for all orders via
-   monotonicity from nonnegative derivatives (`monotoneOn_of_deriv_nonneg`), combined with
-   `Real.pi_gt_d20` / `Real.pi_lt_d20` and 14-digit rational brackets for `√p`, certifying
-   `|exp (-π / (9 √p)) - d.qNumerator / scale| ≤ 10⁻¹⁰` for all four `d ∈ examples`.
-2. **Inductive power-rounding bound:** Every entry `weights[n]` (`n ≤ 900`) of `powers d j`
-   satisfies `0 ≤ weights[n] ≤ scale` and `|weights[n] / scale - r^n| ≤ 6 · 10⁻¹⁰ · n`.
-3. **Finite-box comparison and primary fiber tail bound:** Every nonzero term of `componentSum`
-   with `normIndex ≤ 900` lies in the `25 × 25` primary grid `B`, whose total weight sum
-   `∑ |c|/n` is bounded by `27`. For `n ≥ 901`, the primary fiber `{v | normIndex v = n, a%3=1, b%3=0}`
-   has cardinality at most `4 ⌊√(4n/27)⌋ + 2`, giving per-norm contribution `≤ 2 r^n` and geometric
-   tail `≤ 2 r^901 / (1 - r) < 3.1 · 10⁻⁴`. Combining component error `≤ 3.3 · 10⁻⁴` with
-   component magnitude `≤ 28` gives quadratic error `< 1 / 10`.
--/
+def rounded2 (d : CaseData) (j : ℕ) : ℤ × ℤ :=
+  let q := d.qNumerator^j / scale^(j-1)
+  let axis := List.range 25
+  axis.foldl (fun s i => axis.foldl (fun s k =>
+    let a : ℤ := 1+3*((i:ℤ)-12)
+    let b : ℤ := 3*((k:ℤ)-12)
+    let n := normIndex a b
+    if 1≤n ∧ n≤(cutoff:ℤ) then
+      let c := charCoefficient d a b
+      let v := if n.toNat ≤ cutoff then wseq q n.toNat else 0
+      (s.1+c.1*v/n,s.2+c.2*v/n)
+    else s) s) (0,0)
 
-namespace MO445277R1H2
+theorem char_ne_zero (d : CaseData) (a b : ℤ) (h : charCoefficient d a b ≠ (0,0)) :
+    a % 3 = 1 ∧ b % 3 = 0 := by
+  unfold charCoefficient at h
+  by_contra hc
+  apply h
+  rw [if_pos (by omega)]
 
-open Finset OMA.S_mo_445277
+theorem char_bound (d : CaseData) (a b : ℤ) :
+    3*(charCoefficient d a b).1^2 ≤ 4*normIndex a b ∧ 3*(charCoefficient d a b).2^2 ≤ 4*normIndex a b := by
+  unfold charCoefficient normIndex
+  simp only []
+  split_ifs <;> simp only [] <;> constructor <;> nlinarith [sq_nonneg (a+b), sq_nonneg (2*a-b), sq_nonneg (2*b-a), sq_nonneg (a-b)]
 
-section ExpTaylor
+theorem normIndex_nonneg (a b : ℤ) : 2*normIndex a b ≥ a^2+b^2 := by
+  unfold normIndex; nlinarith [sq_nonneg (a-b)]
 
-private lemma nonneg_of_hasDerivAt {f f' : ℝ → ℝ} (h0 : 0 ≤ f 0)
-    (hd : ∀ x, HasDerivAt f (f' x) x) (hpos : ∀ x, 0 ≤ x → 0 ≤ f' x)
-    {x : ℝ} (hx : 0 ≤ x) : 0 ≤ f x := by
-  have hcont : Continuous f := continuous_iff_continuousAt.mpr (fun y => (hd y).continuousAt)
-  have hmono : MonotoneOn f (Set.Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0) hcont.continuousOn
-    · exact fun y _ => (hd y).differentiableAt.differentiableWithinAt
-    · intro y hy
-      rw [(hd y).deriv]
-      exact hpos y (le_of_lt (by simpa [interior_Ici] using hy))
-  exact le_trans h0 (hmono (le_refl (0 : ℝ)) hx hx)
-
-private noncomputable def taylorExp (n : ℕ) (x : ℝ) : ℝ :=
-  ∑ k ∈ Finset.range (n + 1), (-x) ^ k / (Nat.factorial k : ℝ)
-
-private lemma taylorExp_zero (x : ℝ) : taylorExp 0 x = 1 := by
-  simp [taylorExp]
-
-private lemma taylorExp_succ (n : ℕ) (x : ℝ) :
-    taylorExp (n + 1) x = taylorExp n x + (-x) ^ (n + 1) / (Nat.factorial (n + 1) : ℝ) := by
-  simp only [taylorExp, Finset.sum_range_succ]
-
-private lemma taylorExp_at_zero (n : ℕ) : taylorExp n 0 = 1 := by
+theorem wseq_bounds (q : ℤ) (hq0 : 0 ≤ q) (hq : q ≤ scale) (n : ℕ) : 0 ≤ wseq q n ∧ wseq q n ≤ scale := by
   induction n with
-  | zero => exact taylorExp_zero 0
+  | zero => simp [wseq, scale]
   | succ n ih =>
-    rw [taylorExp_succ, ih]
-    simp [zero_pow (Nat.succ_ne_zero n)]
-
-private lemma hasDerivAt_taylorExp (n : ℕ) (x : ℝ) :
-    HasDerivAt (taylorExp (n + 1)) (-taylorExp n x) x := by
-  induction n with
-  | zero =>
-    have hfun : taylorExp 1 = fun t : ℝ => 1 + (-t) / 1 := by
-      funext t; rw [taylorExp_succ, taylorExp_zero]; simp
-    rw [hfun, taylorExp_zero]
-    have hd : HasDerivAt (fun t : ℝ => (1 : ℝ) + (-t) / 1) (0 + (-1) / 1) x :=
-      (hasDerivAt_const x (1 : ℝ)).add ((hasDerivAt_neg x).div_const (1 : ℝ))
-    simpa using hd
-  | succ n ih =>
-    have hfun : taylorExp (n + 2) =
-        fun t : ℝ => taylorExp (n + 1) t + (-t) ^ (n + 2) / (Nat.factorial (n + 2) : ℝ) := by
-      funext t; exact taylorExp_succ (n + 1) t
-    rw [hfun]
-    have hterm : HasDerivAt (fun t : ℝ => (-t) ^ (n + 2) / (Nat.factorial (n + 2) : ℝ))
-        (-((-x) ^ (n + 1) / (Nat.factorial (n + 1) : ℝ))) x := by
-      have hp : HasDerivAt (fun t : ℝ => (-t) ^ (n + 2))
-          (((n + 2 : ℕ) : ℝ) * (-x) ^ (n + 1) * (-1)) x :=
-        ((hasDerivAt_pow (n + 2) (-x)).comp x (hasDerivAt_neg x)).congr_deriv
-          (by rw [show n + 2 - 1 = n + 1 from rfl])
-      have hdiv := hp.div_const (Nat.factorial (n + 2) : ℝ)
-      refine hdiv.congr_deriv ?_
-      have hfac : (Nat.factorial (n + 2) : ℝ) = ((n + 2 : ℕ) : ℝ) * (Nat.factorial (n + 1) : ℝ) := by
-        exact_mod_cast Nat.factorial_succ (n + 1)
-      have hne1 : ((n + 2 : ℕ) : ℝ) ≠ 0 := by positivity
-      have hne2 : (Nat.factorial (n + 1) : ℝ) ≠ 0 := by positivity
-      rw [hfac]
-      field_simp [hne1, hne2]
-    exact (ih.add hterm).congr_deriv (by rw [taylorExp_succ]; ring)
-
-private lemma exp_neg_taylor_bounds : ∀ k : ℕ, ∀ {x : ℝ}, 0 ≤ x →
-    Real.exp (-x) ≤ taylorExp (2 * k) x ∧ taylorExp (2 * k + 1) x ≤ Real.exp (-x) := by
-  intro k
-  induction k with
-  | zero =>
-    intro x hx
+    simp only [wseq]
+    have hs : (0:ℤ) < scale := by simp [scale]
     constructor
-    · rw [Nat.mul_zero, taylorExp_zero]
-      exact Real.exp_le_one_iff.mpr (by linarith)
-    · rw [Nat.mul_zero, zero_add, taylorExp_succ, taylorExp_zero]
-      have := Real.add_one_le_exp (-x)
-      norm_num
-      linarith
-  | succ k ih =>
-    intro x hx
-    have hup : ∀ t : ℝ, 0 ≤ t → Real.exp (-t) ≤ taylorExp (2 * k + 2) t := by
-      intro t ht
-      have h := nonneg_of_hasDerivAt (f := fun s => taylorExp (2 * k + 2) s - Real.exp (-s))
-        (f' := fun s => Real.exp (-s) - taylorExp (2 * k + 1) s)
-        (by rw [taylorExp_at_zero]; norm_num)
-        (fun s => by
-          have h1 := hasDerivAt_taylorExp (2 * k + 1) s
-          have h2 : HasDerivAt (fun u : ℝ => Real.exp (-u)) (Real.exp (-s) * (-1)) s :=
-            (hasDerivAt_neg s).exp
-          exact (h1.sub h2).congr_deriv (by ring))
-        (fun s hs => by linarith [(ih hs).2])
-        ht
-      linarith
-    have hlo : taylorExp (2 * k + 3) x ≤ Real.exp (-x) := by
-      have h := nonneg_of_hasDerivAt (f := fun s => Real.exp (-s) - taylorExp (2 * k + 3) s)
-        (f' := fun s => taylorExp (2 * k + 2) s - Real.exp (-s))
-        (by rw [taylorExp_at_zero]; norm_num)
-        (fun s => by
-          have h1 : HasDerivAt (fun u : ℝ => Real.exp (-u)) (Real.exp (-s) * (-1)) s :=
-            (hasDerivAt_neg s).exp
-          have h2 := hasDerivAt_taylorExp (2 * k + 2) s
-          exact (h1.sub h2).congr_deriv (by ring))
-        (fun s hs => by linarith [hup s hs])
-        hx
-      linarith
-    exact ⟨by simpa [Nat.mul_add] using hup x hx, by simpa [Nat.mul_add] using hlo⟩
+    · exact Int.ediv_nonneg (mul_nonneg ih.1 hq0) hs.le
+    · rw [Int.ediv_le_iff_le_mul hs]
+      nlinarith [ih.1, ih.2]
 
-private lemma taylorExp_6 (x : ℝ) :
-    taylorExp 6 x = 1 - x + x ^ 2 / 2 - x ^ 3 / 6 + x ^ 4 / 24 - x ^ 5 / 120 + x ^ 6 / 720 := by
-  simp only [taylorExp, Finset.sum_range_succ, Finset.range_zero, Finset.sum_empty, Nat.factorial]
-  norm_num
-  ring
+theorem ediv_err (m n : ℤ) (hn : 0 < n) : |((m / n : ℤ) : ℝ) - (m:ℝ)/(n:ℝ)| ≤ 1 := by
+  have h1 := Int.emod_add_mul_ediv m n
+  have h2 := Int.emod_nonneg m hn.ne'
+  have h3 := Int.emod_lt_of_pos m hn
+  have hnr : (0:ℝ) < n := by exact_mod_cast hn
+  have : (m:ℝ) = (m % n : ℤ) + n * (m / n : ℤ) := by exact_mod_cast h1.symm
+  have h2' : (0:ℝ) ≤ ((m % n : ℤ):ℝ) := by exact_mod_cast h2
+  have h3' : ((m % n : ℤ):ℝ) < n := by exact_mod_cast h3
+  have e : (m:ℝ)/n = ((m % n : ℤ):ℝ)/n + (m / n : ℤ) := by rw [this]; field_simp
+  have f0 : 0 ≤ ((m % n : ℤ):ℝ)/n := div_nonneg h2' hnr.le
+  have f1 : ((m % n : ℤ):ℝ)/n ≤ 1 := by rw [div_le_one hnr]; exact h3'.le
+  rw [e, abs_le]; constructor <;> linarith
 
-private lemma taylorExp_7 (x : ℝ) :
-    taylorExp 7 x = 1 - x + x ^ 2 / 2 - x ^ 3 / 6 + x ^ 4 / 24 - x ^ 5 / 120 +
-      x ^ 6 / 720 - x ^ 7 / 5040 := by
-  rw [taylorExp_succ, taylorExp_6]
-  have : (Nat.factorial 7 : ℝ) = 5040 := by norm_num [Nat.factorial]
-  rw [this]
-  ring
-
-private lemma q_bracket_of_sqrt {p : ℕ} {qnum : ℤ} {sLo sHi : ℝ}
-    (hsLo_pos : 0 < sLo) (hsLo : sLo ^ 2 ≤ (p : ℝ)) (hsHi : (p : ℝ) ≤ sHi ^ 2) (hsHi_pos : 0 < sHi)
-    (hlo : (qnum : ℝ) / (scale : ℝ) - 1 / (10 ^ 10 : ℝ) ≤
-      let a := (3.14159265358979323847 : ℝ) / (9 * sLo)
-      1 - a + a ^ 2 / 2 - a ^ 3 / 6 + a ^ 4 / 24 - a ^ 5 / 120 + a ^ 6 / 720 - a ^ 7 / 5040)
-    (hhi :
-      let a := (3.14159265358979323846 : ℝ) / (9 * sHi)
-      1 - a + a ^ 2 / 2 - a ^ 3 / 6 + a ^ 4 / 24 - a ^ 5 / 120 + a ^ 6 / 720 ≤
-      (qnum : ℝ) / (scale : ℝ) + 1 / (10 ^ 10 : ℝ)) :
-    |Real.exp (-Real.pi / (9 * Real.sqrt (p : ℝ))) - (qnum : ℝ) / (scale : ℝ)| ≤ 1 / (10 ^ 10 : ℝ) := by
-  have hsqLo : sLo ≤ Real.sqrt (p : ℝ) := by
-    rw [← Real.sqrt_sq hsLo_pos.le]
-    exact Real.sqrt_le_sqrt hsLo
-  have hsqHi : Real.sqrt (p : ℝ) ≤ sHi := by
-    rw [← Real.sqrt_sq hsHi_pos.le]
-    exact Real.sqrt_le_sqrt hsHi
-  have hsqPos : 0 < Real.sqrt (p : ℝ) := lt_of_lt_of_le hsLo_pos hsqLo
-  have hpiLo := Real.pi_gt_d20
-  have hpiHi := Real.pi_lt_d20
-  set aLo : ℝ := (3.14159265358979323846 : ℝ) / (9 * sHi)
-  set aHi : ℝ := (3.14159265358979323847 : ℝ) / (9 * sLo)
-  set α : ℝ := Real.pi / (9 * Real.sqrt (p : ℝ))
-  have haLo_le : aLo ≤ α := by
-    dsimp only [aLo, α]
-    have h1 : (3.14159265358979323846 : ℝ) / (9 * sHi) ≤ (3.14159265358979323846 : ℝ) / (9 * Real.sqrt (p : ℝ)) :=
-      div_le_div_of_nonneg_left (by norm_num) (by positivity) (by nlinarith)
-    have h2 : (3.14159265358979323846 : ℝ) / (9 * Real.sqrt (p : ℝ)) ≤ Real.pi / (9 * Real.sqrt (p : ℝ)) :=
-      div_le_div_of_nonneg_right hpiLo.le (by positivity)
-    exact le_trans h1 h2
-  have haHi_ge : α ≤ aHi := by
-    dsimp only [aHi, α]
-    have h1 : Real.pi / (9 * Real.sqrt (p : ℝ)) ≤ (3.14159265358979323847 : ℝ) / (9 * Real.sqrt (p : ℝ)) :=
-      div_le_div_of_nonneg_right hpiHi.le (by positivity)
-    have h2 : (3.14159265358979323847 : ℝ) / (9 * Real.sqrt (p : ℝ)) ≤ (3.14159265358979323847 : ℝ) / (9 * sLo) :=
-      div_le_div_of_nonneg_left (by norm_num) (by positivity) (by nlinarith)
-    exact le_trans h1 h2
-  have haLo_nonneg : 0 ≤ aLo := by dsimp only [aLo]; positivity
-  have haHi_nonneg : 0 ≤ aHi := by dsimp only [aHi]; positivity
-  have hexp_ge : Real.exp (-aHi) ≤ Real.exp (-α) := Real.exp_le_exp.mpr (by linarith)
-  have hexp_le : Real.exp (-α) ≤ Real.exp (-aLo) := Real.exp_le_exp.mpr (by linarith)
-  have ht7 : taylorExp 7 aHi ≤ Real.exp (-aHi) := (exp_neg_taylor_bounds 3 haHi_nonneg).2
-  have ht6 : Real.exp (-aLo) ≤ taylorExp 6 aLo := (exp_neg_taylor_bounds 3 haLo_nonneg).1
-  rw [taylorExp_7] at ht7
-  rw [taylorExp_6] at ht6
-  have hlow := le_trans hlo (le_trans ht7 hexp_ge)
-  have hupp := le_trans hexp_le (le_trans ht6 hhi)
-  have hneg : -Real.pi / (9 * Real.sqrt (p : ℝ)) = -α := by dsimp only [α]; ring
-  rw [hneg, abs_le]
-  constructor <;> linarith
-
-private lemma q_approx_examples (d : CaseData) (hd : d ∈ examples) :
-    |Real.exp (-Real.pi / (9 * Real.sqrt (d.p : ℝ))) - (d.qNumerator : ℝ) / (scale : ℝ)| ≤
-      1 / (10 ^ 10 : ℝ) ∧
-    (0 : ℤ) ≤ d.qNumerator ∧ d.qNumerator ≤ 9855732755 := by
-  simp only [examples, List.mem_cons, List.not_mem_nil, or_false] at hd
-  rcases hd with rfl | rfl | rfl | rfl
-  · refine ⟨q_bracket_of_sqrt (sLo := 43588989435406 / 10 ^ 13) (sHi := 43588989435407 / 10 ^ 13)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by simp only [scale]; norm_num) (by simp only [scale]; norm_num),
-      by norm_num, by norm_num⟩
-  · refine ⟨q_bracket_of_sqrt (sLo := 104403065089105 / 10 ^ 13) (sHi := 104403065089106 / 10 ^ 13)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by simp only [scale]; norm_num) (by simp only [scale]; norm_num),
-      by norm_num, by norm_num⟩
-  · refine ⟨q_bracket_of_sqrt (sLo := 194679223339317 / 10 ^ 13) (sHi := 194679223339318 / 10 ^ 13)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by simp only [scale]; norm_num) (by simp only [scale]; norm_num),
-      by norm_num, by norm_num⟩
-  · refine ⟨q_bracket_of_sqrt (sLo := 240208242989286 / 10 ^ 13) (sHi := 240208242989287 / 10 ^ 13)
-      (by norm_num) (by norm_num) (by norm_num) (by norm_num)
-      (by simp only [scale]; norm_num) (by simp only [scale]; norm_num),
-      by norm_num, by norm_num⟩
-
-end ExpTaylor
-
-section IntDivAndPowers
-
-private lemma int_ediv_real_bound (x y : ℤ) (hy : 0 < y) :
-    |((x / y : ℤ) : ℝ) - (x : ℝ) / (y : ℝ)| ≤ 1 := by
-  have hyr : (0 : ℝ) < (y : ℝ) := by exact_mod_cast hy
-  have hmod_nonneg : 0 ≤ x % y := Int.emod_nonneg x (ne_of_gt hy)
-  have hmod_lt : x % y < y := Int.emod_lt_of_pos x hy
-  have hdiv : y * (x / y) + x % y = x := Int.mul_ediv_add_emod x y
-  have hdivr : (y : ℝ) * ((x / y : ℤ) : ℝ) + ((x % y : ℤ) : ℝ) = (x : ℝ) := by
-    exact_mod_cast hdiv
-  have hmr0 : (0 : ℝ) ≤ ((x % y : ℤ) : ℝ) := by exact_mod_cast hmod_nonneg
-  have hmry : ((x % y : ℤ) : ℝ) < (y : ℝ) := by exact_mod_cast hmod_lt
-  have hdiff : ((x / y : ℤ) : ℝ) - (x : ℝ) / (y : ℝ) = -(((x % y : ℤ) : ℝ) / (y : ℝ)) := by
-    field_simp [hyr.ne']
-    linarith
-  rw [hdiff, abs_neg, abs_of_nonneg (div_nonneg hmr0 hyr.le)]
-  exact (div_le_one hyr).mpr hmry.le
-
-private lemma q_pow_approx {q q0 : ℝ} {qnum : ℤ} {j : ℕ}
-    (hj : j = 1 ∨ j = 4)
-    (hq0 : 0 ≤ q) (hq1 : q ≤ 1)
-    (hq0_eq : q0 = (qnum : ℝ) / (scale : ℝ))
-    (hqnum0 : 0 ≤ qnum) (hqnum1 : qnum ≤ scale)
-    (herr : |q - q0| ≤ 1 / (10 ^ 10 : ℝ)) :
-    let qj : ℤ := qnum ^ j / scale ^ (j - 1)
-    0 ≤ qj ∧ qj ≤ scale ∧ |((qj : ℤ) : ℝ) / (scale : ℝ) - q ^ j| ≤ 5 / (10 ^ 10 : ℝ) := by
-  have hscr : (0 : ℝ) < (scale : ℝ) := by norm_num [scale]
-  have hq0_0 : 0 ≤ q0 := by rw [hq0_eq]; exact div_nonneg (by exact_mod_cast hqnum0) hscr.le
-  have hq0_1 : q0 ≤ 1 := by
-    rw [hq0_eq]
-    exact (div_le_one hscr).mpr (by exact_mod_cast hqnum1)
-  rcases hj with rfl | rfl
-  · dsimp only
-    have hqj : qnum ^ 1 / scale ^ (1 - 1) = qnum := by simp
-    rw [hqj]
-    refine ⟨hqnum0, hqnum1, ?_⟩
-    rw [pow_one, ← hq0_eq, abs_sub_comm]
-    linarith
-  · dsimp only
-    have hpow_pos : (0 : ℤ) < scale ^ 3 := by norm_num [scale]
-    have hqj0 : 0 ≤ qnum ^ 4 / scale ^ 3 := Int.ediv_nonneg (pow_nonneg hqnum0 4) hpow_pos.le
-    have hqj1 : qnum ^ 4 / scale ^ 3 ≤ scale := by
-      have hle : qnum ^ 4 ≤ scale * scale ^ 3 := by
-        have h1 : qnum ^ 4 ≤ scale ^ 4 := pow_le_pow_left₀ hqnum0 hqnum1 4
-        have h2 : scale ^ 4 = scale * scale ^ 3 := by ring
-        linarith
-      exact Int.ediv_le_of_le_mul hpow_pos (by linarith)
-    refine ⟨hqj0, hqj1, ?_⟩
-    have hdiv_err : |((qnum ^ 4 / scale ^ 3 : ℤ) : ℝ) - (qnum : ℝ) ^ 4 / (scale : ℝ) ^ 3| ≤ 1 := by
-      have h := int_ediv_real_bound (qnum ^ 4) (scale ^ 3) hpow_pos
-      simpa using h
-    have hstep1 : |((qnum ^ 4 / scale ^ 3 : ℤ) : ℝ) / (scale : ℝ) - q0 ^ 4| ≤ 1 / (scale : ℝ) := by
-      have heq : ((qnum ^ 4 / scale ^ 3 : ℤ) : ℝ) / (scale : ℝ) - q0 ^ 4 =
-          (((qnum ^ 4 / scale ^ 3 : ℤ) : ℝ) - (qnum : ℝ) ^ 4 / (scale : ℝ) ^ 3) / (scale : ℝ) := by
-        rw [hq0_eq]
-        field_simp [hscr.ne']
-      rw [heq, abs_div, abs_of_pos hscr]
-      exact div_le_div_of_nonneg_right hdiv_err hscr.le
-    have hstep2 : |q0 ^ 4 - q ^ 4| ≤ 4 * |q - q0| := by
-      have hfac : q0 ^ 4 - q ^ 4 = -(q - q0) * (q0 ^ 3 + q0 ^ 2 * q + q0 * q ^ 2 + q ^ 3) := by ring
-      rw [hfac, abs_mul, abs_neg]
-      have hsum_le : |q0 ^ 3 + q0 ^ 2 * q + q0 * q ^ 2 + q ^ 3| ≤ 4 := by
-        have hnonneg : 0 ≤ q0 ^ 3 + q0 ^ 2 * q + q0 * q ^ 2 + q ^ 3 := by positivity
-        rw [abs_of_nonneg hnonneg]
-        have h1 : q0 ^ 3 ≤ 1 := pow_le_one₀ hq0_0 hq0_1
-        have h2 : q0 ^ 2 ≤ 1 := pow_le_one₀ hq0_0 hq0_1
-        have h3 : q ^ 2 ≤ 1 := pow_le_one₀ hq0 hq1
-        have h4 : q ^ 3 ≤ 1 := pow_le_one₀ hq0 hq1
-        nlinarith
-      nlinarith [abs_nonneg (q - q0)]
-    have htri : |((qnum ^ 4 / scale ^ 3 : ℤ) : ℝ) / (scale : ℝ) - q ^ 4| ≤
-        |((qnum ^ 4 / scale ^ 3 : ℤ) : ℝ) / (scale : ℝ) - q0 ^ 4| + |q0 ^ 4 - q ^ 4| :=
-      abs_sub_le _ _ _
-    have hsc_eq : (1 : ℝ) / (scale : ℝ) = 1 / (10 ^ 10 : ℝ) := by norm_num [scale]
-    linarith
-
-private lemma powers_fold_inv (q_int : ℤ) (r : ℝ)
-    (hq0 : 0 ≤ q_int) (hq1 : q_int ≤ scale)
-    (hr0 : 0 ≤ r) (hr1 : r ≤ 1)
-    (herr : |(q_int : ℝ) / (scale : ℝ) - r| ≤ 5 / (10 ^ 10 : ℝ)) :
-    ∀ (steps : List ℕ) (acc : Array ℤ),
-      0 < acc.size →
-      (∀ i (hi : i < acc.size),
-        0 ≤ acc[i] ∧ acc[i] ≤ scale ∧
-        |(acc[i] : ℝ) / (scale : ℝ) - r ^ i| ≤ (i : ℝ) * (6 / (10 ^ 10 : ℝ))) →
-      let out := steps.foldl (fun (v : Array ℤ) _ => v.push (v.back! * q_int / scale)) acc
-      out.size = acc.size + steps.length ∧
-      (∀ i (hi : i < out.size),
-        0 ≤ out[i] ∧ out[i] ≤ scale ∧
-        |(out[i] : ℝ) / (scale : ℝ) - r ^ i| ≤ (i : ℝ) * (6 / (10 ^ 10 : ℝ))) := by
-  have hsc_pos : (0 : ℤ) < scale := by norm_num [scale]
-  have hscr : (0 : ℝ) < (scale : ℝ) := by norm_num [scale]
-  intro steps
-  induction steps with
-  | nil =>
-    intro acc _ hacc
-    exact ⟨by simp, hacc⟩
-  | cons _ rest ih =>
-    intro acc hpos hacc
-    let last_idx := acc.size - 1
-    have hlast_lt : last_idx < acc.size := Nat.sub_lt hpos Nat.one_pos
-    have hback : acc.back! = acc[last_idx] := by
-      simp [Array.back!, hlast_lt, last_idx]
-    obtain ⟨hw0, hw1, hwerr⟩ := hacc last_idx hlast_lt
-    let next_w : ℤ := acc.back! * q_int / scale
-    have hnext0 : 0 ≤ next_w := by
-      dsimp only [next_w]; rw [hback]
-      exact Int.ediv_nonneg (mul_nonneg hw0 hq0) hsc_pos.le
-    have hnext1 : next_w ≤ scale := by
-      dsimp only [next_w]; rw [hback]
-      apply Int.ediv_le_of_le_mul hsc_pos
-      have : acc[last_idx] * q_int ≤ scale * scale := mul_le_mul hw1 hq1 hq0 hsc_pos.le
-      linarith
-    have hnext_err : |(next_w : ℝ) / (scale : ℝ) - r ^ acc.size| ≤
-        (acc.size : ℝ) * (6 / (10 ^ 10 : ℝ)) := by
-      have hdiv := int_ediv_real_bound (acc[last_idx] * q_int) scale hsc_pos
-      have hstep1 : |(next_w : ℝ) / (scale : ℝ) -
-          ((acc[last_idx] : ℝ) / (scale : ℝ)) * ((q_int : ℝ) / (scale : ℝ))| ≤ 1 / (scale : ℝ) := by
-        have heq : (next_w : ℝ) / (scale : ℝ) -
-            ((acc[last_idx] : ℝ) / (scale : ℝ)) * ((q_int : ℝ) / (scale : ℝ)) =
-            (((acc[last_idx] * q_int / scale : ℤ) : ℝ) -
-              ((acc[last_idx] * q_int : ℤ) : ℝ) / (scale : ℝ)) / (scale : ℝ) := by
-          dsimp only [next_w]; rw [hback]
-          push_cast
-          field_simp [hscr.ne']
-        rw [heq, abs_div, abs_of_pos hscr]
-        exact div_le_div_of_nonneg_right hdiv hscr.le
-      have hwr0 : (0 : ℝ) ≤ (acc[last_idx] : ℝ) / (scale : ℝ) :=
-        div_nonneg (by exact_mod_cast hw0) hscr.le
-      have hwr1 : (acc[last_idx] : ℝ) / (scale : ℝ) ≤ 1 :=
-        (div_le_one hscr).mpr (by exact_mod_cast hw1)
-      have hpow_eq : r ^ acc.size = r ^ last_idx * r := by
-        have hsz : acc.size = last_idx + 1 := (Nat.sub_add_cancel hpos).symm
-        rw [hsz, pow_succ]
-      have hstep2 : |((acc[last_idx] : ℝ) / (scale : ℝ)) * ((q_int : ℝ) / (scale : ℝ)) -
-          r ^ last_idx * r| ≤
-          |(acc[last_idx] : ℝ) / (scale : ℝ) - r ^ last_idx| + |(q_int : ℝ) / (scale : ℝ) - r| := by
-        have hsplit : ((acc[last_idx] : ℝ) / (scale : ℝ)) * ((q_int : ℝ) / (scale : ℝ)) -
-            r ^ last_idx * r =
-            ((acc[last_idx] : ℝ) / (scale : ℝ)) * ((q_int : ℝ) / (scale : ℝ) - r) +
-            ((acc[last_idx] : ℝ) / (scale : ℝ) - r ^ last_idx) * r := by ring
-        rw [hsplit]
-        have htri := abs_add_le
-          (((acc[last_idx] : ℝ) / (scale : ℝ)) * ((q_int : ℝ) / (scale : ℝ) - r))
-          (((acc[last_idx] : ℝ) / (scale : ℝ) - r ^ last_idx) * r)
-        rw [abs_mul, abs_mul, abs_of_nonneg hwr0, abs_of_nonneg hr0] at htri
-        nlinarith [abs_nonneg ((q_int : ℝ) / (scale : ℝ) - r),
-                   abs_nonneg ((acc[last_idx] : ℝ) / (scale : ℝ) - r ^ last_idx)]
-      have htri := abs_sub_le ((next_w : ℝ) / (scale : ℝ))
-        (((acc[last_idx] : ℝ) / (scale : ℝ)) * ((q_int : ℝ) / (scale : ℝ))) (r ^ acc.size)
-      rw [hpow_eq] at htri ⊢
-      have hsc_eq : (1 : ℝ) / (scale : ℝ) = 1 / (10 ^ 10 : ℝ) := by norm_num [scale]
-      have hszr : (acc.size : ℝ) = (last_idx : ℝ) + 1 := by
-        exact_mod_cast (Nat.sub_add_cancel hpos).symm
-      linarith
-    let acc' := acc.push next_w
-    have hacc' : ∀ i (hi : i < acc'.size),
-        0 ≤ acc'[i] ∧ acc'[i] ≤ scale ∧
-        |(acc'[i] : ℝ) / (scale : ℝ) - r ^ i| ≤ (i : ℝ) * (6 / (10 ^ 10 : ℝ)) := by
-      intro i hi
-      have hisz : i < acc.size + 1 := by simpa [acc'] using hi
-      by_cases hilt : i < acc.size
-      · have hget : acc'[i] = acc[i] := Array.getElem_push_lt hilt
-        rw [hget]
-        exact hacc i hilt
-      · have hieq : i = acc.size := by omega
-        subst hieq
-        have hget : acc'[acc.size] = next_w := by simp [acc']
-        rw [hget]
-        exact ⟨hnext0, hnext1, hnext_err⟩
-    obtain ⟨hsz', hall'⟩ := ih acc' (by simp [acc']) hacc'
-    refine ⟨?_, ?_⟩
-    · simp only [List.foldl_cons, List.length_cons]
-      have hsz'' : (rest.foldl (fun (v : Array ℤ) _ => v.push (v.back! * q_int / scale)) acc').size =
-          acc'.size + rest.length := hsz'
-      have h1 : acc'.size = acc.size + 1 := by simp [acc']
-      change (rest.foldl (fun (v : Array ℤ) _ => v.push (v.back! * q_int / scale)) acc').size =
-        acc.size + (rest.length + 1)
-      omega
-    · simpa only [List.foldl_cons] using hall'
-
-private lemma powers_approx (d : CaseData) (hd : d ∈ examples) (j : ℕ) (hj : j = 1 ∨ j = 4) :
-    let r := Real.exp (-Real.pi * (j : ℝ) / (9 * Real.sqrt (d.p : ℝ)))
-    let weights := powers d j
-    weights.size = cutoff + 1 ∧
-    ∀ n : ℕ, n ≤ cutoff →
-      let v := weights[n]?.getD 0
-      0 ≤ v ∧ v ≤ scale ∧
-      |(v : ℝ) / (scale : ℝ) - r ^ n| ≤ (n : ℝ) * (6 / (10 ^ 10 : ℝ)) := by
-  obtain ⟨hqerr, hqnum0, hqnum_hi⟩ := q_approx_examples d hd
-  have hqnum1 : d.qNumerator ≤ scale := by norm_num [scale]; omega
-  set q := Real.exp (-Real.pi / (9 * Real.sqrt (d.p : ℝ)))
-  have hq0 : 0 ≤ q := (Real.exp_pos _).le
-  have hq1 : q ≤ 1 := by
-    apply Real.exp_le_one_iff.mpr
-    have hsq : 0 ≤ Real.sqrt (d.p : ℝ) := Real.sqrt_nonneg _
-    have hpi : 0 < Real.pi := Real.pi_pos
-    exact div_nonpos_of_nonpos_of_nonneg (by linarith) (by positivity)
-  obtain ⟨hqj0, hqj1, hqjerr⟩ := q_pow_approx hj hq0 hq1 rfl hqnum0 hqnum1 hqerr
-  set r := Real.exp (-Real.pi * (j : ℝ) / (9 * Real.sqrt (d.p : ℝ)))
-  have hr_eq : r = q ^ j := by
-    dsimp only [r, q]
-    rw [← Real.exp_nat_mul]
-    congr 1
-    ring
-  have hr0 : 0 ≤ r := (Real.exp_pos _).le
-  have hr1 : r ≤ 1 := by rw [hr_eq]; exact pow_le_one₀ hq0 hq1
-  rw [← hr_eq] at hqjerr
-  have hbase : ∀ i (hi : i < (#[scale] : Array ℤ).size),
-      0 ≤ (#[scale] : Array ℤ)[i] ∧ (#[scale] : Array ℤ)[i] ≤ scale ∧
-      |((#[scale] : Array ℤ)[i] : ℝ) / (scale : ℝ) - r ^ i| ≤ (i : ℝ) * (6 / (10 ^ 10 : ℝ)) := by
-    intro i hi
-    have hi0 : i = 0 := by simp at hi; omega
-    subst hi0
-    have hscr : (scale : ℝ) ≠ 0 := by norm_num [scale]
-    refine ⟨by norm_num [scale], le_refl _, ?_⟩
-    simp [div_self hscr]
-  obtain ⟨hsz, hall⟩ := powers_fold_inv (d.qNumerator ^ j / scale ^ (j - 1)) r hqj0 hqj1 hr0 hr1 hqjerr
-    (List.range cutoff) #[scale] (by simp) hbase
-  have hsz' : (powers d j).size = cutoff + 1 := by
-    dsimp only [powers]
-    rw [hsz]
-    simp [Nat.add_comm]
-  refine ⟨hsz', ?_⟩
-  intro n hn
-  have hlt : n < (powers d j).size := by omega
-  have hget : (powers d j)[n]?.getD 0 = (powers d j)[n] := by
-    rw [Array.getElem?_eq_getElem hlt, Option.getD_some]
-  dsimp only
-  rw [hget]
-  exact hall n hlt
-
-end IntDivAndPowers
-
-section GeometryAndTail
-
-private lemma normIndex_identities (a b : ℤ) :
-    4 * normIndex a b = 3 * a ^ 2 + (2 * b - a) ^ 2 ∧
-    4 * normIndex a b = 3 * b ^ 2 + (2 * a - b) ^ 2 ∧
-    4 * normIndex a b = 3 * (a - b) ^ 2 + (a + b) ^ 2 := by
-  dsimp only [normIndex]
-  refine ⟨by ring, by ring, by ring⟩
-
-private lemma normIndex_nonneg (a b : ℤ) : 0 ≤ normIndex a b := by
-  have h := (normIndex_identities a b).1
-  nlinarith [sq_nonneg a, sq_nonneg (2 * b - a)]
-
-private lemma charCoefficient_zero_of_not_primary (d : CaseData) (a b : ℤ)
-    (h : ¬ (a % 3 = 1 ∧ b % 3 = 0)) : charCoefficient d a b = (0, 0) := by
-  dsimp only [charCoefficient]
-  have hcond : a % 3 ≠ 1 ∨ b % 3 ≠ 0 ∨ (a + d.root * b) % (d.p : ℤ) = 0 := by tauto
-  rw [if_pos hcond]
-
-private lemma charCoefficient_abs_le (d : CaseData) (a b : ℤ) (comp : ℤ × ℤ → ℤ)
-    (hcomp : comp = Prod.fst ∨ comp = Prod.snd) :
-    3 * (comp (charCoefficient d a b)) ^ 2 ≤ 4 * normIndex a b := by
-  obtain ⟨h1, h2, h3⟩ := normIndex_identities a b
-  have ha : 3 * a ^ 2 ≤ 4 * normIndex a b := by nlinarith [sq_nonneg (2 * b - a)]
-  have hb : 3 * b ^ 2 ≤ 4 * normIndex a b := by nlinarith [sq_nonneg (2 * a - b)]
-  have hab : 3 * (a - b) ^ 2 ≤ 4 * normIndex a b := by nlinarith [sq_nonneg (a + b)]
-  have hba : 3 * (b - a) ^ 2 ≤ 4 * normIndex a b := by
-    have : (b - a) ^ 2 = (a - b) ^ 2 := by ring
-    linarith
-  have hna : 3 * (-a) ^ 2 ≤ 4 * normIndex a b := by
-    have : (-a) ^ 2 = a ^ 2 := by ring
-    linarith
-  have hnb : 3 * (-b) ^ 2 ≤ 4 * normIndex a b := by
-    have : (-b) ^ 2 = b ^ 2 := by ring
-    linarith
-  have h0 : 3 * (0 : ℤ) ^ 2 ≤ 4 * normIndex a b := by
-    have := normIndex_nonneg a b; omega
-  dsimp only [charCoefficient]
-  split_ifs <;> rcases hcomp with rfl | rfl <;> dsimp only <;> assumption
-
-private lemma charCoefficient_abs_le_max (d : CaseData) (a b : ℤ) (comp : ℤ × ℤ → ℤ)
-    (hcomp : comp = Prod.fst ∨ comp = Prod.snd) :
-    |comp (charCoefficient d a b)| ≤ max |a| (max |b| |a - b|) := by
-  dsimp only [charCoefficient]
-  split_ifs <;> rcases hcomp with rfl | rfl <;> dsimp only <;>
-    (try simp only [abs_zero, abs_neg]) <;>
-    first
-    | exact le_trans (abs_nonneg _) (le_max_left _ _)
-    | exact le_max_left _ _
-    | exact le_trans (le_max_left _ _) (le_max_right _ _)
-    | exact le_trans (le_max_right _ _) (le_max_right _ _)
-    | (rw [abs_sub_comm]; exact le_trans (le_max_right _ _) (le_max_right _ _))
-
-private lemma normIndex_pos_of_primary {a b : ℤ} (ha : a % 3 = 1) : 1 ≤ normIndex a b := by
-  have h := (normIndex_identities a b).1
-  have ha0 : a ≠ 0 := by omega
-  have hsq : 1 ≤ a ^ 2 := by
-    rcases lt_or_gt_of_ne ha0 with hlt | hgt <;> nlinarith
-  nlinarith [sq_nonneg (2 * b - a)]
-
-private noncomputable def primaryFiber (n : ℕ) : Finset (ℤ × ℤ) :=
-  let K : ℤ := (Nat.sqrt (4 * n / 27) : ℤ)
-  (Finset.Icc (-K) K).biUnion fun k =>
-    let b : ℤ := 3 * k
-    let s : ℤ := (Nat.sqrt (4 * n - 3 * b.natAbs ^ 2) : ℤ)
-    ({((b + s) / 2, b), ((b - s) / 2, b)} : Finset (ℤ × ℤ)).filter
-      (fun v => normIndex v.1 v.2 = (n : ℤ) ∧ v.1 % 3 = 1 ∧ v.2 % 3 = 0)
-
-private lemma mem_primaryFiber {n : ℕ} {v : ℤ × ℤ} :
-    v ∈ primaryFiber n ↔ normIndex v.1 v.2 = (n : ℤ) ∧ v.1 % 3 = 1 ∧ v.2 % 3 = 0 := by
-  constructor
-  · intro hv
-    simp only [primaryFiber, Finset.mem_biUnion, Finset.mem_filter] at hv
-    rcases hv with ⟨_, _, _, h⟩
-    exact h
-  · rintro ⟨hn, ha, hb⟩
-    rcases v with ⟨a, b⟩
-    simp only at hn ha hb
-    let k : ℤ := b / 3
-    have hbk : b = 3 * k := by omega
-    have h2 : 4 * normIndex a b = 3 * b ^ 2 + (2 * a - b) ^ 2 := (normIndex_identities a b).2.1
-    have h27 : 27 * k ^ 2 ≤ 4 * (n : ℤ) := by
-      have : 3 * b ^ 2 = 27 * k ^ 2 := by rw [hbk]; ring
-      nlinarith [sq_nonneg (2 * a - b)]
-    have hkabs_sq : k.natAbs ^ 2 ≤ 4 * n / 27 := by
-      have hnat : 27 * k.natAbs ^ 2 ≤ 4 * n := by
-        have hcast : (27 * (k.natAbs ^ 2 : ℕ) : ℤ) = 27 * k ^ 2 := by
-          push_cast; rw [sq_abs]
-        omega
-      exact (Nat.le_div_iff_mul_le (by norm_num)).mpr (by linarith)
-    have hkabs_le : k.natAbs ≤ Nat.sqrt (4 * n / 27) := Nat.le_sqrt.mpr (by simpa [sq] using hkabs_sq)
-    have hk_mem : k ∈ Finset.Icc (-(Nat.sqrt (4 * n / 27) : ℤ)) (Nat.sqrt (4 * n / 27) : ℤ) := by
-      rw [Finset.mem_Icc]
-      have habs : |k| ≤ (Nat.sqrt (4 * n / 27) : ℤ) := by
-        rw [Int.abs_eq_natAbs]; exact_mod_cast hkabs_le
-      exact abs_le.mp habs
-    simp only [primaryFiber, Finset.mem_biUnion, Finset.mem_filter, Finset.mem_insert,
-      Finset.mem_singleton]
-    refine ⟨k, hk_mem, ?_, hn, ha, hb⟩
-    set s : ℤ := (Nat.sqrt (4 * n - 3 * (3 * k).natAbs ^ 2) : ℤ)
-    have hnat_eq : (2 * a - b).natAbs ^ 2 = 4 * n - 3 * b.natAbs ^ 2 := by
-      have hcast : ((2 * a - b).natAbs ^ 2 : ℤ) + (3 * b.natAbs ^ 2 : ℤ) = (4 * n : ℤ) := by
-        push_cast; rw [sq_abs, sq_abs]; linarith
-      have h1 : (2 * a - b).natAbs ^ 2 + 3 * b.natAbs ^ 2 = 4 * n := by exact_mod_cast hcast
-      omega
-    have hs_eq : (2 * a - b).natAbs = Nat.sqrt (4 * n - 3 * (3 * k).natAbs ^ 2) := by
-      rw [← hbk, ← hnat_eq, Nat.sqrt_eq']
-    have h2ab : 2 * a - b = s ∨ 2 * a - b = -s := by
-      have h1 : ((2 * a - b).natAbs : ℤ) = s := by
-        dsimp only [s]; exact_mod_cast hs_eq
-      rcases Int.natAbs_eq (2 * a - b) with h | h
-      · left; linarith
-      · right; linarith
-    rcases h2ab with hpos | hneg
-    · left
-      ext
-      · dsimp only
-        have h2a : 2 * a = 3 * k + s := by linarith
-        change a = (3 * k + s) / 2
-        omega
-      · exact hbk
-    · right
-      ext
-      · dsimp only
-        have h2a : 2 * a = 3 * k - s := by linarith
-        change a = (3 * k - s) / 2
-        omega
-      · exact hbk
-
-private lemma card_primaryFiber_le (n : ℕ) :
-    (primaryFiber n).card ≤ 4 * Nat.sqrt (4 * n / 27) + 2 := by
-  dsimp only [primaryFiber]
-  set K := Nat.sqrt (4 * n / 27)
-  let F : ℤ → Finset (ℤ × ℤ) := fun k =>
-    let b : ℤ := 3 * k
-    let s : ℤ := (Nat.sqrt (4 * n - 3 * b.natAbs ^ 2) : ℤ)
-    ({((b + s) / 2, b), ((b - s) / 2, b)} : Finset (ℤ × ℤ)).filter
-      (fun v => normIndex v.1 v.2 = (n : ℤ) ∧ v.1 % 3 = 1 ∧ v.2 % 3 = 0)
-  have h1 : ((Finset.Icc (-(K : ℤ)) (K : ℤ)).biUnion F).card ≤
-      ∑ k ∈ Finset.Icc (-(K : ℤ)) (K : ℤ), (F k).card := Finset.card_biUnion_le
-  have h2 : ∀ k ∈ Finset.Icc (-(K : ℤ)) (K : ℤ), (F k).card ≤ 2 := by
-    intro k _
-    dsimp only [F]
-    exact (Finset.card_filter_le _ _).trans ((Finset.card_insert_le _ _).trans (by simp))
-  have h3 := Finset.sum_le_sum h2
-  have hcard_icc : (Finset.Icc (-(K : ℤ)) (K : ℤ)).card = 2 * K + 1 := by
-    rw [Int.card_Icc]; omega
-  rw [Finset.sum_const, hcard_icc, smul_eq_mul] at h3
-  have h4 := h1.trans h3
-  change ((Finset.Icc (-(K : ℤ)) (K : ℤ)).biUnion F).card ≤ 4 * K + 2
-  omega
-
-private lemma fiber_sum_le (d : CaseData) (j : ℕ) (comp : ℤ × ℤ → ℤ)
-    (hcomp : comp = Prod.fst ∨ comp = Prod.snd) (n : ℕ) (hn : 1 ≤ n) :
-    let r := Real.exp (-Real.pi * (j : ℝ) / (9 * Real.sqrt (d.p : ℝ)))
-    (∑ v ∈ primaryFiber n,
-      |(comp (charCoefficient d v.1 v.2) : ℝ) / (normIndex v.1 v.2 : ℝ) *
-        Real.exp (-Real.pi * (j : ℝ) * (normIndex v.1 v.2 : ℝ) / (9 * Real.sqrt (d.p : ℝ)))|) ≤
-      (if 901 ≤ n then (2 : ℝ) else (6 : ℝ)) * r ^ n := by
-  intro r
-  have hnr : (0 : ℝ) < (n : ℝ) := by exact_mod_cast (show 0 < n by omega)
-  have hterm : ∀ v ∈ primaryFiber n,
-      |(comp (charCoefficient d v.1 v.2) : ℝ) / (normIndex v.1 v.2 : ℝ) *
-        Real.exp (-Real.pi * (j : ℝ) * (normIndex v.1 v.2 : ℝ) / (9 * Real.sqrt (d.p : ℝ)))| ≤
-      ((Nat.sqrt (4 * n / 3) : ℝ) / (n : ℝ)) * r ^ n := by
-    intro v hv
-    obtain ⟨hvn, _, _⟩ := mem_primaryFiber.mp hv
-    rw [hvn, Int.cast_natCast]
-    have hexp : Real.exp (-Real.pi * (j : ℝ) * (n : ℝ) / (9 * Real.sqrt (d.p : ℝ))) = r ^ n := by
-      dsimp only [r]
-      rw [← Real.exp_nat_mul]
-      congr 1; ring
-    rw [hexp, abs_mul, abs_div, abs_of_pos (pow_pos (Real.exp_pos _) n), abs_of_pos hnr]
-    apply mul_le_mul_of_nonneg_right _ (pow_nonneg (Real.exp_pos _).le n)
-    apply div_le_div_of_nonneg_right _ hnr.le
-    have hsq := charCoefficient_abs_le d v.1 v.2 comp hcomp
-    rw [hvn] at hsq
-    have hnat : (comp (charCoefficient d v.1 v.2)).natAbs ^ 2 ≤ 4 * n / 3 := by
-      have h1 : 3 * (comp (charCoefficient d v.1 v.2)).natAbs ^ 2 ≤ 4 * n := by
-        have hcast : (3 * ((comp (charCoefficient d v.1 v.2)).natAbs ^ 2 : ℕ) : ℤ) =
-            3 * (comp (charCoefficient d v.1 v.2)) ^ 2 := by
-          push_cast; rw [sq_abs]
-        omega
-      exact (Nat.le_div_iff_mul_le (by norm_num)).mpr (by linarith)
-    have hle : (comp (charCoefficient d v.1 v.2)).natAbs ≤ Nat.sqrt (4 * n / 3) :=
-      Nat.le_sqrt.mpr (by simpa [sq] using hnat)
-    have habs : |(comp (charCoefficient d v.1 v.2) : ℝ)| =
-        ((comp (charCoefficient d v.1 v.2)).natAbs : ℝ) := by
-      rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-    rw [habs]
-    exact_mod_cast hle
-  have hsum := Finset.sum_le_sum hterm
-  rw [Finset.sum_const, nsmul_eq_mul] at hsum
-  have hcard : ((primaryFiber n).card : ℝ) ≤ (4 * Nat.sqrt (4 * n / 27) + 2 : ℕ) := by
-    exact_mod_cast card_primaryFiber_le n
-  have hK1 : (Nat.sqrt (4 * n / 27)) ^ 2 ≤ 4 * n / 27 := by
-    simpa [sq] using Nat.sqrt_le (4 * n / 27)
-  have hK2 : (Nat.sqrt (4 * n / 3)) ^ 2 ≤ 4 * n / 3 := by
-    simpa [sq] using Nat.sqrt_le (4 * n / 3)
-  have hK1_mul : 27 * (Nat.sqrt (4 * n / 27)) ^ 2 ≤ 4 * n :=
-    (Nat.le_div_iff_mul_le (by norm_num)).mp hK1 |> fun h => by linarith
-  have hK2_mul : 3 * (Nat.sqrt (4 * n / 3)) ^ 2 ≤ 4 * n :=
-    (Nat.le_div_iff_mul_le (by norm_num)).mp hK2 |> fun h => by linarith
-  have hprod_le : ((4 * Nat.sqrt (4 * n / 27) + 2 : ℕ) : ℝ) * (Nat.sqrt (4 * n / 3) : ℝ) ≤
-      (if 901 ≤ n then (2 : ℝ) else (6 : ℝ)) * (n : ℝ) := by
-    split_ifs with h901
-    · have hK1_ge : 11 ≤ Nat.sqrt (4 * n / 27) := by
-        apply Nat.le_sqrt.mpr
-        have : 121 ≤ 4 * n / 27 := (Nat.le_div_iff_mul_le (by norm_num)).mpr (by omega)
-        omega
-      have hnat_sq : ((4 * Nat.sqrt (4 * n / 27) + 2) * Nat.sqrt (4 * n / 3)) ^ 2 ≤ (2 * n) ^ 2 := by
-        set A := Nat.sqrt (4 * n / 27)
-        set B := Nat.sqrt (4 * n / 3)
-        have hA10 : 10 * (4 * A + 2) ≤ 42 * A := by omega
-        have h1 : (10 * (4 * A + 2)) ^ 2 * B ^ 2 ≤ (42 * A) ^ 2 * B ^ 2 :=
-          Nat.mul_le_mul_right _ (Nat.pow_le_pow_left hA10 2)
-        have h2 : 81 * ((42 * A) ^ 2 * B ^ 2) = 1764 * (27 * A ^ 2) * (3 * B ^ 2) := by ring
-        have h3 : 1764 * (27 * A ^ 2) * (3 * B ^ 2) ≤ 1764 * (4 * n) * (4 * n) :=
-          Nat.mul_le_mul (Nat.mul_le_mul_left _ hK1_mul) hK2_mul
-        have h4 : 81 * (100 * ((4 * A + 2) * B) ^ 2) ≤ 81 * (100 * (2 * n) ^ 2) := by
-          have hl : 81 * (100 * ((4 * A + 2) * B) ^ 2) = 81 * ((10 * (4 * A + 2)) ^ 2 * B ^ 2) := by ring
-          have hr : 81 * (100 * (2 * n) ^ 2) = 32400 * n ^ 2 := by ring
-          have h3' : 1764 * (4 * n) * (4 * n) = 28224 * n ^ 2 := by ring
-          have h1' : 81 * ((10 * (4 * A + 2)) ^ 2 * B ^ 2) ≤ 81 * ((42 * A) ^ 2 * B ^ 2) :=
-            Nat.mul_le_mul_left 81 h1
-          omega
-        omega
-      have hnat : (4 * Nat.sqrt (4 * n / 27) + 2) * Nat.sqrt (4 * n / 3) ≤ 2 * n := by
-        by_contra h
-        push Not at h
-        have hlt : (2 * n) ^ 2 < ((4 * Nat.sqrt (4 * n / 27) + 2) * Nat.sqrt (4 * n / 3)) ^ 2 :=
-          Nat.pow_lt_pow_left h (by decide)
-        omega
-      exact_mod_cast hnat
-    · have hnat_sq : ((4 * Nat.sqrt (4 * n / 27) + 2) * Nat.sqrt (4 * n / 3)) ^ 2 ≤ (6 * n) ^ 2 := by
-        set A := Nat.sqrt (4 * n / 27)
-        set B := Nat.sqrt (4 * n / 3)
-        have h1 : (4 * A + 2) ^ 2 ≤ 32 * A ^ 2 + 8 := by
-          cases A with
-          | zero => norm_num
-          | succ a =>
-            have : (4 * (a + 1) + 2) ^ 2 = 16 * a ^ 2 + 48 * a + 36 := by ring
-            have : 32 * (a + 1) ^ 2 + 8 = 32 * a ^ 2 + 64 * a + 40 := by ring
-            omega
-        have h2 : 27 * (4 * A + 2) ^ 2 ≤ 128 * n + 216 := by
-          have : 27 * (4 * A + 2) ^ 2 ≤ 27 * (32 * A ^ 2 + 8) := Nat.mul_le_mul_left 27 h1
-          omega
-        have h3 : 81 * ((4 * A + 2) * B) ^ 2 ≤ (128 * n + 216) * (4 * n) := by
-          have : 81 * ((4 * A + 2) * B) ^ 2 = (27 * (4 * A + 2) ^ 2) * (3 * B ^ 2) := by ring
-          rw [this]
-          exact Nat.mul_le_mul h2 hK2_mul
-        have h4 : (128 * n + 216) * (4 * n) ≤ 81 * (6 * n) ^ 2 := by
-          have hl : (128 * n + 216) * (4 * n) = 512 * n ^ 2 + 864 * n := by ring
-          have hr : 81 * (6 * n) ^ 2 = 2916 * n ^ 2 := by ring
-          have hn2 : n ≤ n ^ 2 := by rw [sq]; exact Nat.le_mul_self n
-          omega
-        omega
-      have hnat : (4 * Nat.sqrt (4 * n / 27) + 2) * Nat.sqrt (4 * n / 3) ≤ 6 * n := by
-        by_contra h
-        push Not at h
-        have hlt : (6 * n) ^ 2 < ((4 * Nat.sqrt (4 * n / 27) + 2) * Nat.sqrt (4 * n / 3)) ^ 2 :=
-          Nat.pow_lt_pow_left h (by decide)
-        omega
-      exact_mod_cast hnat
-  have hstep : ((primaryFiber n).card : ℝ) * (((Nat.sqrt (4 * n / 3) : ℝ) / (n : ℝ)) * r ^ n) ≤
-      (if 901 ≤ n then (2 : ℝ) else (6 : ℝ)) * r ^ n := by
-    have hrpow_nonneg : 0 ≤ r ^ n := pow_nonneg (Real.exp_pos _).le n
-    have hfrac : ((4 * Nat.sqrt (4 * n / 27) + 2 : ℕ) : ℝ) * ((Nat.sqrt (4 * n / 3) : ℝ) / (n : ℝ)) ≤
-        (if 901 ≤ n then (2 : ℝ) else (6 : ℝ)) := by
-      rw [← mul_div_assoc]
-      exact (div_le_iff₀ hnr).mpr hprod_le
-    calc ((primaryFiber n).card : ℝ) * (((Nat.sqrt (4 * n / 3) : ℝ) / (n : ℝ)) * r ^ n)
-        ≤ ((4 * Nat.sqrt (4 * n / 27) + 2 : ℕ) : ℝ) * (((Nat.sqrt (4 * n / 3) : ℝ) / (n : ℝ)) * r ^ n) := by
-          apply mul_le_mul_of_nonneg_right hcard (by positivity)
-      _ = (((4 * Nat.sqrt (4 * n / 27) + 2 : ℕ) : ℝ) * ((Nat.sqrt (4 * n / 3) : ℝ) / (n : ℝ))) * r ^ n := by ring
-      _ ≤ (if 901 ≤ n then (2 : ℝ) else (6 : ℝ)) * r ^ n := mul_le_mul_of_nonneg_right hfrac hrpow_nonneg
-  exact le_trans hsum hstep
-
-private def gridPt (i k : ℕ) : ℤ × ℤ :=
-  (1 + 3 * ((i : ℤ) - 12), 3 * ((k : ℤ) - 12))
-
-private noncomputable def boxPts : Finset (ℤ × ℤ) :=
-  ((Finset.range 25 ×ˢ Finset.range 25).image (fun ik => gridPt ik.1 ik.2)).filter
-    (fun v => 1 ≤ normIndex v.1 v.2 ∧ normIndex v.1 v.2 ≤ (cutoff : ℤ))
-
-private lemma primary_le_cutoff_mem_box {v : ℤ × ℤ}
-    (ha : v.1 % 3 = 1) (hb : v.2 % 3 = 0) (hle : normIndex v.1 v.2 ≤ (cutoff : ℤ)) :
-    v ∈ boxPts := by
-  rcases v with ⟨a, b⟩
-  simp only at ha hb hle
-  have hle900 : normIndex a b ≤ 900 := by simpa [cutoff] using hle
-  have h1 := normIndex_pos_of_primary (b := b) ha
-  obtain ⟨ha_id, hb_id, _⟩ := normIndex_identities a b
-  have ha_sq : a ^ 2 ≤ 1200 := by
-    have : 3 * a ^ 2 ≤ 4 * 900 := by nlinarith [sq_nonneg (2 * b - a)]
-    omega
-  have hb_sq : b ^ 2 ≤ 1200 := by
-    have : 3 * b ^ 2 ≤ 4 * 900 := by nlinarith [sq_nonneg (2 * a - b)]
-    omega
-  have ha_lo : -35 ≤ a := by by_contra h; push Not at h; nlinarith
-  have ha_hi : a ≤ 37 := by by_contra h; push Not at h; nlinarith
-  have hb_lo : -36 ≤ b := by by_contra h; push Not at h; nlinarith
-  have hb_hi : b ≤ 36 := by by_contra h; push Not at h; nlinarith
-  let i : ℕ := ((a - 1) / 3 + 12).toNat
-  let k : ℕ := (b / 3 + 12).toNat
-  have hi : i < 25 := by omega
-  have hk : k < 25 := by omega
-  have hgrid : gridPt i k = (a, b) := by
-    dsimp only [gridPt, i, k]
-    ext <;> omega
-  simp only [boxPts, Finset.mem_filter, Finset.mem_image, Finset.mem_product, Finset.mem_range]
-  exact ⟨⟨(i, k), ⟨hi, hk⟩, hgrid⟩, h1, hle⟩
-
-private lemma term_eq_zero_of_not_primary (d : CaseData) (j : ℕ) (comp : ℤ × ℤ → ℤ)
-    (hcomp : comp = Prod.fst ∨ comp = Prod.snd) (v : ℤ × ℤ)
-    (h : ¬ (v.1 % 3 = 1 ∧ v.2 % 3 = 0)) :
-    (comp (charCoefficient d v.1 v.2) : ℝ) / (normIndex v.1 v.2 : ℝ) *
-      Real.exp (-Real.pi * (j : ℝ) * (normIndex v.1 v.2 : ℝ) / (9 * Real.sqrt (d.p : ℝ))) = 0 := by
-  rw [charCoefficient_zero_of_not_primary d v.1 v.2 h]
-  rcases hcomp with rfl | rfl <;> simp
-
-private lemma subset_biUnion_primaryFiber (S' : Finset (ℤ × ℤ)) (m N : ℕ)
-    (hm : ∀ v ∈ S', m ≤ (normIndex v.1 v.2).toNat)
-    (hN : ∀ v ∈ S', (normIndex v.1 v.2).toNat ≤ N)
-    (hp : ∀ v ∈ S', v.1 % 3 = 1 ∧ v.2 % 3 = 0) :
-    S' ⊆ (Finset.Icc m N).biUnion primaryFiber := by
-  intro v hv
-  obtain ⟨ha, hb⟩ := hp v hv
-  set n := (normIndex v.1 v.2).toNat
-  have hn_eq : normIndex v.1 v.2 = (n : ℤ) :=
-    (Int.toNat_of_nonneg (normIndex_nonneg v.1 v.2)).symm
-  exact Finset.mem_biUnion.mpr ⟨n, Finset.mem_Icc.mpr ⟨hm v hv, hN v hv⟩, mem_primaryFiber.mpr ⟨hn_eq, ha, hb⟩⟩
-
-private lemma summable_and_tail (d : CaseData) (hd : d ∈ examples) (j : ℕ) (hj : j = 1 ∨ j = 4)
-    (comp : ℤ × ℤ → ℤ) (hcomp : comp = Prod.fst ∨ comp = Prod.snd) :
-    let f : ℤ × ℤ → ℝ := fun v =>
-      (comp (charCoefficient d v.1 v.2) : ℝ) / (normIndex v.1 v.2 : ℝ) *
-        Real.exp (-Real.pi * (j : ℝ) * (normIndex v.1 v.2 : ℝ) / (9 * Real.sqrt (d.p : ℝ)))
-    let r := Real.exp (-Real.pi * (j : ℝ) / (9 * Real.sqrt (d.p : ℝ)))
-    Summable f ∧ |∑' v : ℤ × ℤ, f v - ∑ v ∈ boxPts, f v| ≤ 2 * r ^ 901 / (1 - r) := by
-  intro f r
-  have hr0 : 0 < r := Real.exp_pos _
-  have hr_lt1 : r < 1 := by
-    dsimp only [r]
-    apply Real.exp_lt_one_iff.mpr
-    have hp_pos : (0 : ℝ) < (d.p : ℝ) := by
-      simp only [examples, List.mem_cons, List.not_mem_nil, or_false] at hd
-      rcases hd with rfl | rfl | rfl | rfl <;> norm_num
-    have hj_pos : (0 : ℝ) < (j : ℝ) := by rcases hj with rfl | rfl <;> norm_num
-    have hsq_pos : 0 < Real.sqrt (d.p : ℝ) := Real.sqrt_pos.mpr hp_pos
-    exact div_neg_of_neg_of_pos (by nlinarith [Real.pi_pos]) (by positivity)
-  have h1mr : 0 < 1 - r := by linarith
-  have hdisj_fibers : ∀ n₁ n₂ : ℕ, n₁ ≠ n₂ → Disjoint (primaryFiber n₁) (primaryFiber n₂) := by
-    intro n₁ n₂ hne
-    rw [Finset.disjoint_left]
-    intro v hv1 hv2
-    have h1 := (mem_primaryFiber.mp hv1).1
-    have h2 := (mem_primaryFiber.mp hv2).1
-    exact hne (by omega)
-  have hgeom_le : ∀ a b : ℕ, ∑ n ∈ Finset.Icc a b, r ^ n ≤ r ^ a / (1 - r) := by
-    intro a b
-    by_cases hab : b < a
-    · rw [Finset.Icc_eq_empty (not_le.mpr hab), Finset.sum_empty]
-      positivity
-    · push Not at hab
-      have hmul : (1 - r) * ∑ n ∈ Finset.Icc a b, r ^ n = r ^ a - r ^ (b + 1) := by
-        have h1 : (1 - r) * ∑ n ∈ Finset.Icc a b, r ^ n =
-            (∑ n ∈ Finset.Icc a b, r ^ n) - (∑ n ∈ Finset.Icc a b, r ^ (n + 1)) := by
-          rw [sub_mul, one_mul, Finset.mul_sum]
-          congr 1
-          apply Finset.sum_congr rfl
-          intro n _; ring
-        rw [h1]
-        have hshift : ∑ n ∈ Finset.Icc a b, r ^ (n + 1) = ∑ n ∈ Finset.Icc (a + 1) (b + 1), r ^ n := by
-          symm
-          apply Finset.sum_bij (fun n _ => n - 1)
-          · intro n hn; simp only [Finset.mem_Icc] at hn ⊢; omega
-          · intro n1 hn1 n2 hn2 heq; simp only [Finset.mem_Icc] at hn1 hn2; omega
-          · intro n hn; exact ⟨n + 1, by simp only [Finset.mem_Icc] at hn ⊢; omega, by omega⟩
-          · intro n hn; simp only [Finset.mem_Icc] at hn; congr 1; omega
-        rw [hshift]
-        have hsplit1 : Finset.Icc a b = insert a (Finset.Icc (a + 1) b) := by
-          ext n; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-        have hsplit2 : Finset.Icc (a + 1) (b + 1) = insert (b + 1) (Finset.Icc (a + 1) b) := by
-          ext n; simp only [Finset.mem_Icc, Finset.mem_insert]; omega
-        rw [hsplit1, Finset.sum_insert (by simp), hsplit2, Finset.sum_insert (by simp)]
-        ring
-      have hpos_pow : 0 ≤ r ^ (b + 1) := pow_nonneg hr0.le _
-      exact (le_div_iff₀' h1mr).mpr (by linarith)
-  have hnorm_sum_le : ∀ S : Finset (ℤ × ℤ), ∑ v ∈ S, ‖f v‖ ≤ 6 / (1 - r) := by
-    intro S
-    let S' := S.filter (fun v => v.1 % 3 = 1 ∧ v.2 % 3 = 0)
-    have hseq : ∑ v ∈ S, ‖f v‖ = ∑ v ∈ S', ‖f v‖ := by
-      symm
-      apply Finset.sum_subset (Finset.filter_subset _ S)
-      intro v hv hv'
-      have hnot : ¬ (v.1 % 3 = 1 ∧ v.2 % 3 = 0) := by
-        intro hp; exact hv' (Finset.mem_filter.mpr ⟨hv, hp⟩)
-      dsimp only [f]
-      rw [term_eq_zero_of_not_primary d j comp hcomp v hnot, norm_zero]
-    rw [hseq]
-    let N := S'.sup (fun v => (normIndex v.1 v.2).toNat)
-    have hsub : S' ⊆ (Finset.Icc 1 N).biUnion primaryFiber := by
-      intro v hv
-      have hp := (Finset.mem_filter.mp hv).2
-      have hpos := normIndex_pos_of_primary (b := v.2) hp.1
-      set n := (normIndex v.1 v.2).toNat
-      have hn_eq : normIndex v.1 v.2 = (n : ℤ) := by omega
-      have hn1 : 1 ≤ n := by omega
-      have hnN : n ≤ N := Finset.le_sup (f := fun w => (normIndex w.1 w.2).toNat) hv
-      exact Finset.mem_biUnion.mpr ⟨n, Finset.mem_Icc.mpr ⟨hn1, hnN⟩, mem_primaryFiber.mpr ⟨hn_eq, hp.1, hp.2⟩⟩
-    have h1 : ∑ v ∈ S', ‖f v‖ ≤ ∑ v ∈ (Finset.Icc 1 N).biUnion primaryFiber, ‖f v‖ :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => norm_nonneg _)
-    have h2 : ∑ v ∈ (Finset.Icc 1 N).biUnion primaryFiber, ‖f v‖ =
-        ∑ n ∈ Finset.Icc 1 N, ∑ v ∈ primaryFiber n, ‖f v‖ :=
-      Finset.sum_biUnion (fun n1 _ n2 _ hne => hdisj_fibers n1 n2 hne)
-    have h3 : ∑ n ∈ Finset.Icc 1 N, ∑ v ∈ primaryFiber n, ‖f v‖ ≤
-        ∑ n ∈ Finset.Icc 1 N, 6 * r ^ n := by
-      apply Finset.sum_le_sum
-      intro n hn
-      have hn1 : 1 ≤ n := (Finset.mem_Icc.mp hn).1
-      have hfib : ∑ v ∈ primaryFiber n, ‖f v‖ ≤ (if 901 ≤ n then (2 : ℝ) else (6 : ℝ)) * r ^ n := by
-        simpa only [Real.norm_eq_abs] using fiber_sum_le d j comp hcomp n hn1
-      have hle6 : (if 901 ≤ n then (2 : ℝ) else (6 : ℝ)) * r ^ n ≤ 6 * r ^ n := by
-        split_ifs <;> nlinarith [pow_nonneg hr0.le n]
-      exact le_trans hfib hle6
-    have h4 : ∑ n ∈ Finset.Icc 1 N, 6 * r ^ n ≤ 6 / (1 - r) := by
-      rw [← Finset.mul_sum]
-      have hg := hgeom_le 1 N
-      have hr1_le : r ^ 1 ≤ 1 := by rw [pow_one]; exact hr_lt1.le
-      calc 6 * ∑ n ∈ Finset.Icc 1 N, r ^ n ≤ 6 * (r ^ 1 / (1 - r)) :=
-            mul_le_mul_of_nonneg_left hg (by norm_num)
-        _ ≤ 6 * (1 / (1 - r)) := mul_le_mul_of_nonneg_left (div_le_div_of_nonneg_right hr1_le h1mr.le) (by norm_num)
-        _ = 6 / (1 - r) := by ring
-    linarith
-  have hsumm_norm : Summable (fun v => ‖f v‖) :=
-    summable_of_sum_le (fun _ => norm_nonneg _) hnorm_sum_le
-  have hsumm : Summable f := Summable.of_norm hsumm_norm
-  refine ⟨hsumm, ?_⟩
-  let g : ℤ × ℤ → ℝ := fun v => if v ∈ boxPts then 0 else f v
-  have hfg : ∑' v : ℤ × ℤ, f v - ∑ v ∈ boxPts, f v = ∑' v : ℤ × ℤ, g v := by
-    have hsplit : f = fun v => (if v ∈ boxPts then f v else 0) + g v := by
-      funext v; dsimp only [g]; split_ifs <;> ring
-    have hs1 : Summable (fun v => if v ∈ boxPts then f v else 0) :=
-      summable_of_ne_finset_zero (s := boxPts) (fun v hv => if_neg hv)
-    have hs2 : Summable g := by
-      have : g = fun v => f v - (if v ∈ boxPts then f v else 0) := by
-        funext v; dsimp only [g]; split_ifs <;> ring
-      rw [this]
-      exact hsumm.sub hs1
-    have hts1 : ∑' v, (if v ∈ boxPts then f v else 0) = ∑ v ∈ boxPts, f v := by
-      rw [tsum_eq_sum (s := boxPts) (fun v hv => if_neg hv)]
-      apply Finset.sum_congr rfl
-      intro v hv; exact if_pos hv
-    have hadd : ∑' v, f v = (∑' v, if v ∈ boxPts then f v else 0) + ∑' v, g v := by
-      conv_lhs => rw [hsplit]
-      exact hs1.tsum_add hs2
-    linarith
-  rw [hfg]
-  have htail_fin : ∀ S : Finset (ℤ × ℤ), ∑ v ∈ S, ‖g v‖ ≤ 2 * r ^ 901 / (1 - r) := by
-    intro S
-    let S' := S.filter (fun v => v ∉ boxPts ∧ v.1 % 3 = 1 ∧ v.2 % 3 = 0)
-    have hseq : ∑ v ∈ S, ‖g v‖ = ∑ v ∈ S', ‖f v‖ := by
-      calc ∑ v ∈ S, ‖g v‖ = ∑ v ∈ S', ‖g v‖ := by
-            symm
-            apply Finset.sum_subset (Finset.filter_subset _ S)
-            intro v hv hv'
-            dsimp only [g]
-            by_cases hbox : v ∈ boxPts
-            · simp [hbox]
-            · have hnot : ¬ (v.1 % 3 = 1 ∧ v.2 % 3 = 0) := by
-                intro hp; exact hv' (Finset.mem_filter.mpr ⟨hv, hbox, hp⟩)
-              rw [if_neg hbox]
-              dsimp only [f]
-              rw [term_eq_zero_of_not_primary d j comp hcomp v hnot, norm_zero]
-        _ = ∑ v ∈ S', ‖f v‖ := by
-            apply Finset.sum_congr rfl
-            intro v hv
-            dsimp only [g]
-            rw [if_neg (Finset.mem_filter.mp hv).2.1]
-    rw [hseq]
-    let N := S'.sup (fun v => (normIndex v.1 v.2).toNat)
-    have hsub : S' ⊆ (Finset.Icc 901 N).biUnion primaryFiber := by
-      refine subset_biUnion_primaryFiber S' 901 N ?_ ?_ ?_
-      · intro v hv
-        have hnotbox : v ∉ boxPts := (Finset.mem_filter.mp hv).2.1
-        have ha : v.1 % 3 = 1 := (Finset.mem_filter.mp hv).2.2.1
-        have hb : v.2 % 3 = 0 := (Finset.mem_filter.mp hv).2.2.2
-        have hgt900 : (900 : ℤ) < normIndex v.1 v.2 := by
-          by_contra hle
-          push Not at hle
-          exact hnotbox (primary_le_cutoff_mem_box ha hb (by simpa [cutoff] using hle))
-        have hn_eq : normIndex v.1 v.2 = ((normIndex v.1 v.2).toNat : ℤ) :=
-          (Int.toNat_of_nonneg (normIndex_nonneg v.1 v.2)).symm
-        omega
-      · intro v hv
-        exact Finset.le_sup (f := fun w => (normIndex w.1 w.2).toNat) hv
-      · intro v hv
-        exact (Finset.mem_filter.mp hv).2.2
-    have h1 : ∑ v ∈ S', ‖f v‖ ≤ ∑ v ∈ (Finset.Icc 901 N).biUnion primaryFiber, ‖f v‖ :=
-      Finset.sum_le_sum_of_subset_of_nonneg hsub (fun _ _ _ => norm_nonneg _)
-    have h2 : ∑ v ∈ (Finset.Icc 901 N).biUnion primaryFiber, ‖f v‖ =
-        ∑ n ∈ Finset.Icc 901 N, ∑ v ∈ primaryFiber n, ‖f v‖ :=
-      Finset.sum_biUnion (fun n1 _ n2 _ hne => hdisj_fibers n1 n2 hne)
-    have h3 : ∑ n ∈ Finset.Icc 901 N, ∑ v ∈ primaryFiber n, ‖f v‖ ≤
-        ∑ n ∈ Finset.Icc 901 N, 2 * r ^ n := by
-      apply Finset.sum_le_sum
-      intro n hn
-      have hn901 : 901 ≤ n := (Finset.mem_Icc.mp hn).1
-      have hfib : ∑ v ∈ primaryFiber n, ‖f v‖ ≤ (if 901 ≤ n then (2 : ℝ) else (6 : ℝ)) * r ^ n := by
-        simpa only [Real.norm_eq_abs] using fiber_sum_le d j comp hcomp n (by omega)
-      rw [if_pos hn901] at hfib
-      exact hfib
-    have h4 : ∑ n ∈ Finset.Icc 901 N, 2 * r ^ n ≤ 2 * r ^ 901 / (1 - r) := by
-      rw [← Finset.mul_sum]
-      calc 2 * ∑ n ∈ Finset.Icc 901 N, r ^ n ≤ 2 * (r ^ 901 / (1 - r)) :=
-            mul_le_mul_of_nonneg_left (hgeom_le 901 N) (by norm_num)
-        _ = 2 * r ^ 901 / (1 - r) := by ring
-    linarith
-  have hsumm_gnorm : Summable (fun v => ‖g v‖) :=
-    summable_of_sum_le (fun _ => norm_nonneg _) htail_fin
-  have hle_norm : |∑' v, g v| ≤ ∑' v, ‖g v‖ := by
-    simpa [Real.norm_eq_abs] using norm_tsum_le_tsum_norm hsumm_gnorm
-  have htsum_le : ∑' v, ‖g v‖ ≤ 2 * r ^ 901 / (1 - r) :=
-    Real.tsum_le_of_sum_le (fun _ => norm_nonneg _) htail_fin
-  linarith
-
-end GeometryAndTail
-
-section BoxComparison
-
-private lemma list_range_map_sum {α : Type*} [AddCommMonoid α] (n : ℕ) (g : ℕ → α) :
-    ((List.range n).map g).sum = ∑ i ∈ Finset.range n, g i := by
+theorem wseq_err (q : ℤ) (hq0 : 0 ≤ q) (hq : q ≤ scale) (x δ : ℝ) (hx0 : 0 ≤ x) (hx1 : x ≤ 1)
+    (hδ : |(q:ℝ)/(scale:ℝ) - x| ≤ δ) (n : ℕ) :
+    |(wseq q n : ℝ)/(scale:ℝ) - x^n| ≤ n*(δ + 1/(scale:ℝ)) := by
+  have hS : (0:ℝ) < (scale:ℝ) := by simp [scale]
   induction n with
-  | zero => simp
+  | zero => simp [wseq, hS.ne']
   | succ n ih =>
-    rw [List.range_succ, List.map_append, List.sum_append, List.map_singleton, List.sum_singleton,
-        Finset.sum_range_succ, ih]
+    have hb := wseq_bounds q hq0 hq n
+    have hw0 : (0:ℝ) ≤ (wseq q n : ℝ) := by exact_mod_cast hb.1
+    have hw1 : (wseq q n : ℝ) ≤ (scale:ℝ) := by exact_mod_cast hb.2
+    have he := ediv_err (wseq q n * q) scale (by simp [scale])
+    simp only [wseq]
+    set w : ℝ := (wseq q n : ℝ)
+    set S : ℝ := (scale : ℝ)
+    set r : ℝ := ((wseq q n * q / scale : ℤ) : ℝ)
+    have he' : |r - w * q / S| ≤ 1 := by simpa [r, w, S] using he
+    have key : r / S - x^(n+1) = (r - w*q/S)/S + (w/S)*((q:ℝ)/S - x) + x*(w/S - x^n) := by
+      field_simp; ring
+    rw [key]
+    have hwS : w/S ≤ 1 := by rw [div_le_one hS]; exact hw1
+    have hwS0 : 0 ≤ w/S := div_nonneg hw0 hS.le
+    calc |(r - w*q/S)/S + (w/S)*((q:ℝ)/S - x) + x*(w/S - x^n)|
+        ≤ |(r - w*q/S)/S| + |(w/S)*((q:ℝ)/S - x)| + |x*(w/S - x^n)| := abs_add_three _ _ _
+      _ ≤ 1/S + δ + n*(δ + 1/S) := by
+          gcongr
+          · rw [abs_div, abs_of_pos hS]; gcongr
+          · rw [abs_mul, abs_of_nonneg hwS0]; nlinarith [abs_nonneg ((q:ℝ)/S - x)]
+          · rw [abs_mul, abs_of_nonneg hx0]; nlinarith [abs_nonneg (w/S - x^n)]
+      _ = ((n+1:ℕ):ℝ)*(δ + 1/S) := by push_cast; ring
 
-private lemma foldl_add_pair {α : Type*} (l : List α) (f1 f2 : α → ℤ) (s0 : ℤ × ℤ) :
-    l.foldl (fun s x => (s.1 + f1 x, s.2 + f2 x)) s0 =
-      (s0.1 + (l.map f1).sum, s0.2 + (l.map f2).sum) := by
-  induction l generalizing s0 with
-  | nil => simp
-  | cons a rest ih =>
-    simp only [List.foldl_cons, List.map_cons, List.sum_cons]
-    rw [ih]
-    ext <;> simp <;> ring
-
-private lemma rounded_eq_sum (d : CaseData) (j : ℕ) :
-    let weights := powers d j
-    let term1 (ik : ℕ × ℕ) : ℤ :=
-      let a : ℤ := 1 + 3 * ((ik.1 : ℤ) - 12)
-      let b : ℤ := 3 * ((ik.2 : ℤ) - 12)
-      let n := normIndex a b
-      if 1 ≤ n ∧ n ≤ (cutoff : ℤ) then
-        (charCoefficient d a b).1 * (weights[n.toNat]?.getD 0) / n
-      else 0
-    let term2 (ik : ℕ × ℕ) : ℤ :=
-      let a : ℤ := 1 + 3 * ((ik.1 : ℤ) - 12)
-      let b : ℤ := 3 * ((ik.2 : ℤ) - 12)
-      let n := normIndex a b
-      if 1 ≤ n ∧ n ≤ (cutoff : ℤ) then
-        (charCoefficient d a b).2 * (weights[n.toNat]?.getD 0) / n
-      else 0
-    (rounded d j).1 = ∑ ik ∈ Finset.range 25 ×ˢ Finset.range 25, term1 ik ∧
-    (rounded d j).2 = ∑ ik ∈ Finset.range 25 ×ˢ Finset.range 25, term2 ik := by
-  intro weights term1 term2
-  have hinner : ∀ (i : ℕ) (s : ℤ × ℤ),
-      (List.range 25).foldl (fun (s : ℤ × ℤ) (k : ℕ) =>
-        let a : ℤ := 1 + 3 * ((i : ℤ) - 12)
-        let b : ℤ := 3 * ((k : ℤ) - 12)
-        let n := normIndex a b
-        if 1 ≤ n ∧ n ≤ (cutoff : ℤ) then
-          let c := charCoefficient d a b
-          let v := weights[n.toNat]?.getD 0
-          (s.1 + c.1 * v / n, s.2 + c.2 * v / n)
-        else s) s =
-      (s.1 + ((List.range 25).map (fun k => term1 (i, k))).sum,
-       s.2 + ((List.range 25).map (fun k => term2 (i, k))).sum) := by
-    intro i s
-    have hfun : (fun (s : ℤ × ℤ) (k : ℕ) =>
-        let a : ℤ := 1 + 3 * ((i : ℤ) - 12)
-        let b : ℤ := 3 * ((k : ℤ) - 12)
-        let n := normIndex a b
-        if 1 ≤ n ∧ n ≤ (cutoff : ℤ) then
-          let c := charCoefficient d a b
-          let v := weights[n.toNat]?.getD 0
-          (s.1 + c.1 * v / n, s.2 + c.2 * v / n)
-        else s) =
-      (fun (s : ℤ × ℤ) (k : ℕ) => (s.1 + term1 (i, k), s.2 + term2 (i, k))) := by
-      funext s k
-      dsimp only [term1, term2]
-      split_ifs <;> simp
-    rw [hfun]
-    exact foldl_add_pair (List.range 25) (fun k => term1 (i, k)) (fun k => term2 (i, k)) s
-  have houter : rounded d j =
-      (0 + ((List.range 25).map (fun i => ((List.range 25).map (fun k => term1 (i, k))).sum)).sum,
-       0 + ((List.range 25).map (fun i => ((List.range 25).map (fun k => term2 (i, k))).sum)).sum) := by
-    have hdo : (do let a ← List.range 25; pure (a : ℤ)) = (List.range 25).map (Nat.cast : ℕ → ℤ) := by
-      decide
-    dsimp only [rounded]
-    rw [hdo, List.foldl_map]
-    have hfun : (fun (s : ℤ × ℤ) (i : ℕ) =>
-        List.foldl (fun (s : ℤ × ℤ) (k : ℤ) =>
-          let a : ℤ := 1 + 3 * ((i : ℤ) - 12)
-          let b : ℤ := 3 * (k - 12)
-          let n := normIndex a b
-          if 1 ≤ n ∧ n ≤ (cutoff : ℤ) then
-            let c := charCoefficient d a b
-            let v := (powers d j)[n.toNat]?.getD 0
-            (s.1 + c.1 * v / n, s.2 + c.2 * v / n)
-          else s) s ((List.range 25).map (Nat.cast : ℕ → ℤ))) =
-      (fun (s : ℤ × ℤ) (i : ℕ) => (s.1 + ((List.range 25).map (fun k => term1 (i, k))).sum,
-                   s.2 + ((List.range 25).map (fun k => term2 (i, k))).sum)) := by
-      funext s i
-      rw [List.foldl_map]
-      exact hinner i s
-    rw [hfun]
-    exact foldl_add_pair (List.range 25)
-      (fun i => ((List.range 25).map (fun k => term1 (i, k))).sum)
-      (fun i => ((List.range 25).map (fun k => term2 (i, k))).sum) (0, 0)
-  have hlist_sum : ∀ f : ℕ × ℕ → ℤ,
-      ((List.range 25).map (fun i => ((List.range 25).map (fun k => f (i, k))).sum)).sum =
-      ∑ ik ∈ Finset.range 25 ×ˢ Finset.range 25, f ik := by
-    intro f
-    rw [Finset.sum_product, list_range_map_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    exact list_range_map_sum 25 (fun k => f (i, k))
-  rw [houter]
-  constructor
-  · simp only [zero_add]; exact hlist_sum term1
-  · simp only [zero_add]; exact hlist_sum term2
-
-private lemma gridPt_inj : Function.Injective (fun ik : ℕ × ℕ => gridPt ik.1 ik.2) := by
-  rintro ⟨i1, k1⟩ ⟨i2, k2⟩ h
-  simp only [gridPt, Prod.mk.injEq] at h
-  ext <;> omega
-
-private def maxRatioMill (ik : ℕ × ℕ) : ℕ :=
-  let a : ℤ := 1 + 3 * ((ik.1 : ℤ) - 12)
-  let b : ℤ := 3 * ((ik.2 : ℤ) - 12)
+/-- The real summand of `componentSum` at a box cell `(i,k)`, kept only when `1 ≤ n ≤ 900`. -/
+def cellReal (d : CaseData) (j : ℕ) (sel : ℤ × ℤ → ℤ) (i k : ℕ) : ℝ :=
+  let a : ℤ := 1+3*((i:ℤ)-12)
+  let b : ℤ := 3*((k:ℤ)-12)
   let n := normIndex a b
-  if 1 ≤ n ∧ n ≤ 900 then
-    let M : ℕ := max a.natAbs (max b.natAbs (a - b).natAbs)
-    (M * 1000 + n.toNat - 1) / n.toNat
+  if 1 ≤ n ∧ n ≤ (cutoff:ℤ) then
+    (sel (charCoefficient d a b):ℝ) / (n:ℝ) * Real.exp (-Real.pi * (j:ℝ) * (n:ℝ) / (9*Real.sqrt d.p))
   else 0
 
-private def rowRatioMill (i : ℕ) : ℕ :=
-  ((List.range 25).map (fun k => maxRatioMill (i, k))).sum
+theorem glob_pt (d : CaseData) (sel : ℤ × ℤ → ℤ) (hsel : ∀ c : ℤ × ℤ, sel c = c.1 ∨ sel c = c.2)
+    (α : ℝ) (hα : (145:ℝ)/10000 ≤ α) (a b : ℤ) :
+    |(sel (charCoefficient d a b):ℝ) / (normIndex a b:ℝ) * Real.exp (-(α * (normIndex a b:ℝ)))|
+      ≤ 2 * (Real.exp (-(29/36000) * (a:ℝ)^2) * Real.exp (-(29/36000) * (b:ℝ)^2)) := by
+  have hpos : 0 ≤ 2 * (Real.exp (-(29/36000) * (a:ℝ)^2) * Real.exp (-(29/36000) * (b:ℝ)^2)) := by
+    positivity
+  have hsb : 3*(sel (charCoefficient d a b))^2 ≤ 4*normIndex a b := by
+    rcases hsel (charCoefficient d a b) with h | h <;> rw [h]
+    · exact (char_bound d a b).1
+    · exact (char_bound d a b).2
+  have hN2 := normIndex_nonneg a b
+  set N := normIndex a b with hNdef
+  set s := sel (charCoefficient d a b) with hsdef
+  by_cases hN0 : N = 0
+  · rw [hN0]; simpa using hpos
+  have hN0' : 0 ≤ N := by nlinarith [sq_nonneg a, sq_nonneg b]
+  have hN1 : 1 ≤ N := by omega
+  have hNr : (1:ℝ) ≤ (N:ℝ) := by exact_mod_cast hN1
+  have hNpos : (0:ℝ) < (N:ℝ) := by linarith
+  have hsN : |s| ≤ 2*N := by
+    have h1 : s^2 ≤ (2*N)^2 := by nlinarith
+    have h2 := sq_le_sq.mp h1
+    rwa [abs_of_pos (by omega : (0:ℤ) < 2*N)] at h2
+  have hsNr : |(s:ℝ)| ≤ 2*(N:ℝ) := by exact_mod_cast hsN
+  rw [abs_mul, abs_div, abs_of_pos hNpos, abs_of_pos (Real.exp_pos _)]
+  have h2 : ((a^2+b^2 : ℤ):ℝ) ≤ ((2*N:ℤ):ℝ) := by exact_mod_cast hN2
+  push_cast at h2
+  have hexp : Real.exp (-(α * (N:ℝ))) ≤ Real.exp (-(29/36000) * (a:ℝ)^2) * Real.exp (-(29/36000) * (b:ℝ)^2) := by
+    rw [← Real.exp_add]
+    apply Real.exp_le_exp.mpr
+    nlinarith [mul_le_mul_of_nonneg_right hα hNpos.le]
+  have hdiv : |(s:ℝ)|/N ≤ 2 := by rw [div_le_iff₀ hNpos]; linarith
+  exact mul_le_mul hdiv hexp (Real.exp_pos _).le (by norm_num)
 
-private lemma box_weight_list_le :
-    ((List.range 25).map rowRatioMill).sum ≤ 27000 := by
-  decide
+theorem tail_pt (d : CaseData) (sel : ℤ × ℤ → ℤ) (hsel : ∀ c : ℤ × ℤ, sel c = c.1 ∨ sel c = c.2)
+    (α : ℝ) (hα : (145:ℝ)/10000 ≤ α) (a b : ℤ)
+    (hout : ¬ ∃ i k : ℕ, i < 25 ∧ k < 25 ∧ 1+3*((i:ℤ)-12) = a ∧ 3*((k:ℤ)-12) = b ∧
+      1 ≤ normIndex a b ∧ normIndex a b ≤ (cutoff:ℤ)) :
+    |(sel (charCoefficient d a b):ℝ) / (normIndex a b:ℝ) * Real.exp (-(α * (normIndex a b:ℝ)))|
+      ≤ 1/25 * Real.exp (-(800*(145/10000))) *
+        (Real.exp (-(29/36000) * (a:ℝ)^2) * Real.exp (-(29/36000) * (b:ℝ)^2)) := by
+  have hpos : 0 ≤ 1/25 * Real.exp (-(800*(145/10000))) *
+      (Real.exp (-(29/36000) * (a:ℝ)^2) * Real.exp (-(29/36000) * (b:ℝ)^2)) := by positivity
+  have hsb : 3*(sel (charCoefficient d a b))^2 ≤ 4*normIndex a b := by
+    rcases hsel (charCoefficient d a b) with h | h <;> rw [h]
+    · exact (char_bound d a b).1
+    · exact (char_bound d a b).2
+  have hN2 := normIndex_nonneg a b
+  by_cases hs : sel (charCoefficient d a b) = 0
+  · rw [hs]; simpa using hpos
+  have hc : charCoefficient d a b ≠ (0,0) := by
+    intro h; apply hs; rw [h]; rcases hsel (0,0) with h' | h' <;> simpa using h'
+  obtain ⟨ha3, hb3⟩ := char_ne_zero d a b hc
+  have hNa : 3*a^2 ≤ 4*normIndex a b := by unfold normIndex; nlinarith [sq_nonneg (a-2*b)]
+  have hNb : 3*b^2 ≤ 4*normIndex a b := by unfold normIndex; nlinarith [sq_nonneg (b-2*a)]
+  set N := normIndex a b with hNdef
+  set s := sel (charCoefficient d a b) with hsdef
+  by_cases hN0 : N = 0
+  · rw [hN0]; simpa using hpos
+  have hN0' : 0 ≤ N := by nlinarith [sq_nonneg a, sq_nonneg b]
+  have hN1 : 1 ≤ N := by omega
+  by_cases hN9 : N ≤ 900
+  · exfalso; apply hout
+    have ha1 : a ≤ 34 := by nlinarith
+    have ha2 : -34 ≤ a := by nlinarith
+    have hb1 : b ≤ 34 := by nlinarith
+    have hb2 : -34 ≤ b := by nlinarith
+    refine ⟨((a-1)/3+12).toNat, (b/3+12).toNat, by omega, by omega, by omega, by omega, hN1, ?_⟩
+    unfold cutoff; omega
+  rw [not_le] at hN9
+  have hNr : (901:ℝ) ≤ (N:ℝ) := by
+    have : (901:ℤ) ≤ N := by omega
+    exact_mod_cast this
+  have hNpos : (0:ℝ) < (N:ℝ) := by linarith
+  have hsN : 25*|s| ≤ N := by
+    have h1 : (25*s)^2 ≤ N^2 := by nlinarith
+    have h2 := sq_le_sq.mp h1
+    rwa [abs_mul, abs_of_pos (by norm_num : (0:ℤ) < 25), abs_of_pos (by omega : (0:ℤ) < N)] at h2
+  have hsNr : 25*|(s:ℝ)| ≤ (N:ℝ) := by exact_mod_cast hsN
+  rw [abs_mul, abs_div, abs_of_pos hNpos, abs_of_pos (Real.exp_pos _)]
+  have h2 : ((a^2+b^2 : ℤ):ℝ) ≤ ((2*N:ℤ):ℝ) := by exact_mod_cast hN2
+  push_cast at h2
+  have hexp : Real.exp (-(α * (N:ℝ))) ≤ Real.exp (-(800*(145/10000))) *
+      (Real.exp (-(29/36000) * (a:ℝ)^2) * Real.exp (-(29/36000) * (b:ℝ)^2)) := by
+    rw [← Real.exp_add, ← Real.exp_add]
+    apply Real.exp_le_exp.mpr
+    nlinarith [mul_le_mul_of_nonneg_right hα hNpos.le]
+  have hdiv : |(s:ℝ)|/N ≤ 1/25 := by rw [div_le_iff₀ hNpos]; linarith
+  calc |(s:ℝ)|/N * Real.exp (-(α * (N:ℝ)))
+      ≤ 1/25 * (Real.exp (-(800*(145/10000))) *
+      (Real.exp (-(29/36000) * (a:ℝ)^2) * Real.exp (-(29/36000) * (b:ℝ)^2))) :=
+        mul_le_mul hdiv hexp (Real.exp_pos _).le (by norm_num)
+    _ = _ := by ring
 
-private lemma box_weight_sum_le :
-    (∑ ik ∈ Finset.range 25 ×ˢ Finset.range 25, maxRatioMill ik) ≤ 27000 := by
-  have heq : ∑ ik ∈ Finset.range 25 ×ˢ Finset.range 25, maxRatioMill ik =
-      ((List.range 25).map rowRatioMill).sum := by
-    rw [Finset.sum_product, list_range_map_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    exact (list_range_map_sum 25 (fun k => maxRatioMill (i, k))).symm
-  rw [heq]
-  exact box_weight_list_le
+theorem g_nat (n : ℕ) : Real.exp (-(29/36000) * (((n:ℤ):ℝ))^2)
+    ≤ Real.exp (18125/36000) * Real.exp (-(1450/36000)) ^ n := by
+  rw [← Real.exp_nat_mul, ← Real.exp_add]
+  apply Real.exp_le_exp.mpr
+  push_cast
+  nlinarith [sq_nonneg ((n:ℝ)-25)]
 
-private lemma box_abs_ratio_sum_le (d : CaseData) (comp : ℤ × ℤ → ℤ)
-    (hcomp : comp = Prod.fst ∨ comp = Prod.snd) :
-    (∑ ik ∈ (Finset.range 25 ×ˢ Finset.range 25).filter
-        (fun ik => 1 ≤ normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 ∧
-                   normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 ≤ (cutoff : ℤ)),
-      |(comp (charCoefficient d (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2) : ℝ)| /
-        (normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 : ℝ)) ≤ 27 := by
-  have hterm : ∀ ik ∈ (Finset.range 25 ×ˢ Finset.range 25).filter
-      (fun ik => 1 ≤ normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 ∧
-                 normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 ≤ (cutoff : ℤ)),
-      |(comp (charCoefficient d (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2) : ℝ)| /
-        (normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 : ℝ) ≤
-      (maxRatioMill ik : ℝ) / 1000 := by
-    intro ik hik
-    obtain ⟨h1, h900⟩ := (Finset.mem_filter.mp hik).2
-    set a := (gridPt ik.1 ik.2).1
-    set b := (gridPt ik.1 ik.2).2
-    set n := normIndex a b
-    have hnpos : 0 < n.toNat := by omega
-    have hnr : (n : ℝ) = (n.toNat : ℝ) := by exact_mod_cast (Int.toNat_of_nonneg (by omega)).symm
-    have hnr_pos : (0 : ℝ) < (n.toNat : ℝ) := by exact_mod_cast hnpos
-    have hc_le := charCoefficient_abs_le_max d a b comp hcomp
-    set M : ℕ := max a.natAbs (max b.natAbs (a - b).natAbs)
-    have hc_le_M : |(comp (charCoefficient d a b) : ℝ)| ≤ (M : ℝ) := by
-      have h1' : max |a| (max |b| |a - b|) = (M : ℤ) := by
-        dsimp only [M]
-        simp only [Int.abs_eq_natAbs, Nat.cast_max]
-      have h2' : |comp (charCoefficient d a b)| ≤ (M : ℤ) := by rw [← h1']; exact hc_le
-      have h3' : |(comp (charCoefficient d a b) : ℝ)| = ((|comp (charCoefficient d a b)| : ℤ) : ℝ) := by
-        simp [Int.cast_abs]
-      rw [h3']
-      exact_mod_cast h2'
-    have hmill : maxRatioMill ik = (M * 1000 + n.toNat - 1) / n.toNat := by
-      dsimp only [maxRatioMill]
-      have ha_eq : 1 + 3 * ((ik.1 : ℤ) - 12) = a := rfl
-      have hb_eq : 3 * ((ik.2 : ℤ) - 12) = b := rfl
-      rw [ha_eq, hb_eq]
-      rw [if_pos ⟨h1, by simpa [cutoff] using h900⟩]
-    rw [hmill, hnr]
-    have hceil : M * 1000 ≤ ((M * 1000 + n.toNat - 1) / n.toNat) * n.toNat := by
-      have hdiv := Nat.div_add_mod (M * 1000 + n.toNat - 1) n.toNat
-      have hmod := Nat.mod_lt (M * 1000 + n.toNat - 1) hnpos
-      rw [Nat.mul_comm] at hdiv
-      omega
-    have hceilr : (M : ℝ) * 1000 ≤ (((M * 1000 + n.toNat - 1) / n.toNat : ℕ) : ℝ) * (n.toNat : ℝ) := by
-      exact_mod_cast hceil
-    rw [div_le_div_iff₀ hnr_pos (by norm_num : (0 : ℝ) < 1000)]
+theorem g_neg (n : ℕ) : Real.exp (-(29/36000) * (((-((n:ℤ)+1)):ℤ):ℝ)^2)
+    ≤ Real.exp (18125/36000) * Real.exp (-(1450/36000)) ^ n := by
+  rw [← Real.exp_nat_mul, ← Real.exp_add]
+  apply Real.exp_le_exp.mpr
+  push_cast
+  nlinarith [sq_nonneg ((n:ℝ)-25), (Nat.cast_nonneg n : (0:ℝ) ≤ n)]
+
+theorem g_sum :
+    Summable (fun a : ℤ => Real.exp (-(29/36000) * (a:ℝ)^2)) ∧
+    ∑' a : ℤ, Real.exp (-(29/36000) * (a:ℝ)^2) ≤ 105 := by
+  have hρ0 : 0 ≤ Real.exp (-(1450/36000)) := (Real.exp_pos _).le
+  have hρ1 : Real.exp (-(1450/36000)) ≤ 2483/2583 := by
+    have h1 := Real.add_one_le_exp (1450/36000)
+    have h2 : Real.exp (-(1450/36000)) * Real.exp (1450/36000) = 1 := by
+      rw [← Real.exp_add]; norm_num
     nlinarith
-  have hsum1 := Finset.sum_le_sum hterm
-  have hsum2 : ∑ ik ∈ (Finset.range 25 ×ˢ Finset.range 25).filter
-      (fun ik => 1 ≤ normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 ∧
-                 normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 ≤ (cutoff : ℤ)),
-      (maxRatioMill ik : ℝ) / 1000 ≤
-      ∑ ik ∈ Finset.range 25 ×ˢ Finset.range 25, (maxRatioMill ik : ℝ) / 1000 :=
-    Finset.sum_le_sum_of_subset_of_nonneg (Finset.filter_subset _ _) (fun _ _ _ => by positivity)
-  have hsum3 : ∑ ik ∈ Finset.range 25 ×ˢ Finset.range 25, (maxRatioMill ik : ℝ) / 1000 ≤ 27 := by
-    rw [← Finset.sum_div]
-    have hnat : ((∑ ik ∈ Finset.range 25 ×ˢ Finset.range 25, maxRatioMill ik : ℕ) : ℝ) ≤ 27000 := by
-      exact_mod_cast box_weight_sum_le
-    rw [Nat.cast_sum] at hnat
-    linarith
+  have hE0 : 0 ≤ Real.exp (18125/36000) := (Real.exp_pos _).le
+  have hE1 : Real.exp (18125/36000) ≤ 2015/1000 := by
+    have h1 := Real.add_one_le_exp (-(18125/36000))
+    have h2 : Real.exp (18125/36000) * Real.exp (-(18125/36000)) = 1 := by
+      rw [← Real.exp_add]; norm_num
+    nlinarith
+  have hgeo := summable_geometric_of_lt_one hρ0 (by linarith)
+  have hs1 : Summable (fun n : ℕ => Real.exp (-(29/36000) * (((n:ℤ):ℝ))^2)) :=
+    Summable.of_nonneg_of_le (fun n => (Real.exp_pos _).le) g_nat (hgeo.mul_left _)
+  have hs2 : Summable (fun n : ℕ => Real.exp (-(29/36000) * (((-((n:ℤ)+1)):ℤ):ℝ)^2)) :=
+    Summable.of_nonneg_of_le (fun n => (Real.exp_pos _).le) g_neg (hgeo.mul_left _)
+  refine ⟨Summable.of_nat_of_neg_add_one (f := fun a : ℤ => Real.exp (-(29/36000) * (a:ℝ)^2)) hs1 hs2, ?_⟩
+  rw [tsum_of_nat_of_neg_add_one (f := fun a : ℤ => Real.exp (-(29/36000) * (a:ℝ)^2)) hs1 hs2]
+  have b1 := Summable.tsum_le_tsum g_nat hs1 (hgeo.mul_left _)
+  have b2 := Summable.tsum_le_tsum g_neg hs2 (hgeo.mul_left _)
+  rw [tsum_mul_left, tsum_geometric_of_lt_one hρ0 (by linarith)] at b1 b2
+  have hinv : (1-Real.exp (-(1450/36000)))⁻¹ ≤ 2583/100 := by
+    rw [inv_le_comm₀ (by linarith) (by norm_num)]; linarith
+  have : Real.exp (18125/36000) * (1-Real.exp (-(1450/36000)))⁻¹ ≤ 2015/1000 * (2583/100) :=
+    mul_le_mul hE1 hinv (inv_pos.mpr (by linarith)).le (by norm_num)
   linarith
 
-private lemma component_error_and_bound (d : CaseData) (hd : d ∈ examples) (j : ℕ) (hj : j = 1 ∨ j = 4)
-    (comp : ℤ × ℤ → ℤ) (hcomp : comp = Prod.fst ∨ comp = Prod.snd) :
-    let r := Real.exp (-Real.pi * (j : ℝ) / (9 * Real.sqrt (d.p : ℝ)))
-    |componentSum d j comp - (comp (rounded d j) : ℝ) / (scale : ℝ)| ≤
-      2 * (10 ^ 5 : ℝ)⁻¹ + 2 * r ^ 901 / (1 - r) ∧
-    |(comp (rounded d j) : ℝ) / (scale : ℝ)| ≤ 28 := by
-  intro r
-  obtain ⟨_, htail⟩ := summable_and_tail d hd j hj comp hcomp
-  obtain ⟨_, hpow⟩ := powers_approx d hd j hj
-  obtain ⟨hr1, hr2⟩ := rounded_eq_sum d j
-  set G := (Finset.range 25 ×ˢ Finset.range 25).filter
-    (fun ik => 1 ≤ normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 ∧
-               normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 ≤ (cutoff : ℤ))
-  have hscr : (0 : ℝ) < (scale : ℝ) := by norm_num [scale]
-  have hbox_eq : boxPts = G.image (fun ik => gridPt ik.1 ik.2) := by
-    ext v
-    simp only [boxPts, G, Finset.mem_filter, Finset.mem_image]
-    constructor
-    · rintro ⟨⟨ik, hik, rfl⟩, h1, h2⟩
-      exact ⟨ik, ⟨hik, h1, h2⟩, rfl⟩
-    · rintro ⟨ik, ⟨hik, h1, h2⟩, rfl⟩
-      exact ⟨⟨ik, hik, rfl⟩, h1, h2⟩
-  let f : ℤ × ℤ → ℝ := fun v =>
-    (comp (charCoefficient d v.1 v.2) : ℝ) / (normIndex v.1 v.2 : ℝ) *
-      Real.exp (-Real.pi * (j : ℝ) * (normIndex v.1 v.2 : ℝ) / (9 * Real.sqrt (d.p : ℝ)))
-  have hsum_box : ∑ v ∈ boxPts, f v = ∑ ik ∈ G, f (gridPt ik.1 ik.2) := by
-    rw [hbox_eq, Finset.sum_image (fun a _ b _ h => gridPt_inj h)]
-  let rTerm (ik : ℕ × ℕ) : ℤ :=
-    let a := (gridPt ik.1 ik.2).1
-    let b := (gridPt ik.1 ik.2).2
-    let n := normIndex a b
-    comp (charCoefficient d a b) * ((powers d j)[n.toNat]?.getD 0) / n
-  have hround_eq : (comp (rounded d j) : ℝ) / (scale : ℝ) =
-      ∑ ik ∈ G, (rTerm ik : ℝ) / (scale : ℝ) := by
-    have hcomp_sum : comp (rounded d j) = ∑ ik ∈ G, rTerm ik := by
-      rcases hcomp with rfl | rfl
-      · rw [hr1, Finset.sum_filter]
-        apply Finset.sum_congr rfl
-        intro ik _
-        dsimp only [rTerm, gridPt]; rfl
-      · rw [hr2, Finset.sum_filter]
-        apply Finset.sum_congr rfl
-        intro ik _
-        dsimp only [rTerm, gridPt]; rfl
-    rw [hcomp_sum, Int.cast_sum, Finset.sum_div]
-  have hdiff_term : ∀ ik ∈ G,
-      |f (gridPt ik.1 ik.2) - (rTerm ik : ℝ) / (scale : ℝ)| ≤
-        |(comp (charCoefficient d (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2) : ℝ)| /
-          (normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 : ℝ) *
-          ((cutoff : ℝ) * (6 / (10 ^ 10 : ℝ))) + 1 / (scale : ℝ) := by
-    intro ik hik
-    obtain ⟨h1, h900⟩ := (Finset.mem_filter.mp hik).2
-    set a := (gridPt ik.1 ik.2).1
-    set b := (gridPt ik.1 ik.2).2
+theorem exp_small : Real.exp (-(800*(145/10000))) ≤ 1/59000 := by
+  have h1 : Real.exp (-(800*(145/10000))) ≤ Real.exp (-11) := Real.exp_le_exp.mpr (by norm_num)
+  have h2 : Real.exp (-11) * Real.exp 1 ^ 11 = 1 := by
+    rw [← Real.exp_nat_mul, ← Real.exp_add]; norm_num
+  have h3 : (2.718:ℝ)^11 ≤ Real.exp 1 ^ 11 :=
+    pow_le_pow_left₀ (by norm_num) (by linarith [Real.exp_one_gt_d9]) 11
+  have h4 : (59000:ℝ) ≤ 2.718^11 := by norm_num
+  have h5 : 0 < Real.exp (-11) := Real.exp_pos _
+  nlinarith [mul_le_mul_of_nonneg_left (h4.trans h3) h5.le]
+
+theorem split_tail (d : CaseData) (j : ℕ) (hp : 0 < d.p) (sel : ℤ × ℤ → ℤ)
+    (hsel : ∀ c : ℤ × ℤ, sel c = c.1 ∨ sel c = c.2)
+    (hα : (145:ℝ)/10000 ≤ Real.pi * (j:ℝ) / (9*Real.sqrt d.p)) :
+    |componentSum d j sel - ∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellReal d j sel i k|
+      ≤ 1/100 := by
+  obtain ⟨hgs, hgb⟩ := g_sum
+  obtain ⟨α, hαe⟩ : ∃ α : ℝ, α = Real.pi * (j:ℝ) / (9*Real.sqrt d.p) := ⟨_, rfl⟩
+  rw [← hαe] at hα
+  have hexp : ∀ n : ℝ, Real.exp (-Real.pi * (j:ℝ) * n / (9*Real.sqrt d.p)) = Real.exp (-(α * n)) := by
+    intro n; rw [hαe]; congr 1; ring
+  obtain ⟨f, hf⟩ : ∃ f : ℤ × ℤ → ℝ, f = fun v => (sel (charCoefficient d v.1 v.2):ℝ) /
+      (normIndex v.1 v.2:ℝ) * Real.exp (-(α * (normIndex v.1 v.2:ℝ))) := ⟨_, rfl⟩
+  obtain ⟨g, hg⟩ : ∃ g : ℤ → ℝ, g = fun a : ℤ => Real.exp (-(29/36000) * (a:ℝ)^2) := ⟨_, rfl⟩
+  have hgs' : Summable g := by rw [hg]; exact hgs
+  have hgb' : ∑' a, g a ≤ 105 := by rw [hg]; exact hgb
+  have hcs : componentSum d j sel = ∑' v, f v := by
+    unfold componentSum
+    refine tsum_congr (fun v => ?_)
+    rw [hf]; simp only [hexp]
+  have gpos : ∀ a, 0 ≤ g a := by intro a; rw [hg]; exact (Real.exp_pos _).le
+  have hprod : Summable (fun v : ℤ × ℤ => g v.1 * g v.2) :=
+    Summable.mul_of_nonneg hgs' hgs' (fun a => gpos a) (fun a => gpos a)
+  have hglob : ∀ v, |f v| ≤ 2 * (g v.1 * g v.2) := by
+    intro v; rw [hf, hg]; exact glob_pt d sel hsel α hα v.1 v.2
+  obtain ⟨S, hS⟩ : ∃ S : Finset (ℕ × ℕ), S = (Finset.range 25 ×ˢ Finset.range 25).filter
+      (fun ik => 1 ≤ normIndex (1+3*((ik.1:ℤ)-12)) (3*((ik.2:ℤ)-12)) ∧
+        normIndex (1+3*((ik.1:ℤ)-12)) (3*((ik.2:ℤ)-12)) ≤ (cutoff:ℤ)) := ⟨_, rfl⟩
+  obtain ⟨φ, hφ⟩ : ∃ φ : ℕ × ℕ → ℤ × ℤ, φ = fun ik => (1+3*((ik.1:ℤ)-12), 3*((ik.2:ℤ)-12)) :=
+    ⟨_, rfl⟩
+  have hfin : ∑ v ∈ S.image φ, f v
+      = ∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellReal d j sel i k := by
+    rw [Finset.sum_image (by
+      intro x _ y _ hxy
+      rw [hφ] at hxy
+      simp only [Prod.mk.injEq] at hxy
+      obtain ⟨h1, h2⟩ := hxy
+      ext <;> omega)]
+    rw [hS, Finset.sum_filter, Finset.sum_product]
+    refine Finset.sum_congr rfl (fun i _ => Finset.sum_congr rfl (fun k _ => ?_))
+    unfold cellReal; rw [hf, hφ]; simp only [hexp]
+  have hnotT : ∀ v : ℤ × ℤ, v ∉ S.image φ → ¬ ∃ i k : ℕ, i < 25 ∧ k < 25 ∧
+      1+3*((i:ℤ)-12) = v.1 ∧ 3*((k:ℤ)-12) = v.2 ∧ 1 ≤ normIndex v.1 v.2 ∧
+        normIndex v.1 v.2 ≤ (cutoff:ℤ) := by
+    rintro v hv ⟨i, k, hi, hk, ha, hb, h1, h2⟩
+    apply hv
+    rw [Finset.mem_image]
+    refine ⟨(i,k), ?_, ?_⟩
+    · rw [hS, Finset.mem_filter, Finset.mem_product, Finset.mem_range, Finset.mem_range]
+      refine ⟨⟨hi, hk⟩, ?_⟩
+      simp only [ha, hb]; exact ⟨h1, h2⟩
+    · rw [hφ]; exact Prod.ext ha hb
+  obtain ⟨C, hC⟩ : ∃ C : ℝ, C = 1/25 * Real.exp (-(800*(145/10000))) := ⟨_, rfl⟩
+  have hC0 : 0 ≤ C := by rw [hC]; positivity
+  obtain ⟨f1, hf1⟩ : ∃ f1 : ℤ × ℤ → ℝ, f1 = fun v => if v ∈ S.image φ then f v else 0 := ⟨_, rfl⟩
+  obtain ⟨f2, hf2⟩ : ∃ f2 : ℤ × ℤ → ℝ, f2 = fun v => if v ∈ S.image φ then 0 else f v := ⟨_, rfl⟩
+  have htl : ∀ v, |f2 v| ≤ C * (g v.1 * g v.2) := by
+    intro v; rw [hf2]; dsimp only; split_ifs with hv
+    · rw [abs_zero]; exact mul_nonneg hC0 (mul_nonneg (gpos _) (gpos _))
+    · rw [hf, hg, hC]; exact tail_pt d sel hsel α hα v.1 v.2 (hnotT v hv)
+  have hb1 : ∀ v, |f1 v| ≤ 2 * (g v.1 * g v.2) := by
+    intro v; rw [hf1]; dsimp only; split_ifs with hv
+    · exact hglob v
+    · rw [abs_zero]; exact mul_nonneg (by norm_num) (mul_nonneg (gpos _) (gpos _))
+  have hb2 : ∀ v, |f2 v| ≤ 2 * (g v.1 * g v.2) := by
+    intro v; rw [hf2]; dsimp only; split_ifs with hv
+    · rw [abs_zero]; exact mul_nonneg (by norm_num) (mul_nonneg (gpos _) (gpos _))
+    · exact hglob v
+  have hH : Summable (fun v : ℤ × ℤ => 2 * (g v.1 * g v.2)) := hprod.mul_left 2
+  have hs1 : Summable f1 :=
+    Summable.of_norm_bounded hH (fun v => by rw [Real.norm_eq_abs]; exact hb1 v)
+  have hs2 : Summable f2 :=
+    Summable.of_norm_bounded hH (fun v => by rw [Real.norm_eq_abs]; exact hb2 v)
+  have hsplit : ∑' v, f v = ∑ v ∈ S.image φ, f v + ∑' v, f2 v := by
+    have e1 : ∑' v, f1 v = ∑ v ∈ S.image φ, f v := by
+      rw [tsum_eq_sum (s := S.image φ) (fun b hb => by rw [hf1]; dsimp only; rw [if_neg hb])]
+      exact Finset.sum_congr rfl (fun v hv => by rw [hf1]; dsimp only; rw [if_pos hv])
+    rw [← e1, ← hs1.tsum_add hs2]
+    refine tsum_congr (fun v => ?_)
+    rw [hf1, hf2]; dsimp only; split_ifs <;> simp
+  have hCh : Summable (fun v : ℤ × ℤ => C * (g v.1 * g v.2)) := hprod.mul_left C
+  have hup := Summable.tsum_le_tsum (fun v => (abs_le.mp (htl v)).2) hs2 hCh
+  have hlo := Summable.tsum_le_tsum (fun v => (abs_le.mp (htl v)).1) hCh.neg hs2
+  rw [tsum_neg] at hlo
+  have hval : ∑' v : ℤ × ℤ, C * (g v.1 * g v.2) = C * ((∑' a, g a) * (∑' a, g a)) := by
+    rw [tsum_mul_left, hgs'.tsum_mul_tsum hgs' hprod]
+  have hGnn : 0 ≤ ∑' a, g a := tsum_nonneg gpos
+  have hCb : C ≤ 1/25 * (1/59000) := by rw [hC]; linarith [exp_small]
+  have hfinal : C * ((∑' a, g a) * (∑' a, g a)) ≤ 1/100 := by
+    have hG2 : (∑' a, g a) * (∑' a, g a) ≤ 105*105 := mul_le_mul hgb' hgb' hGnn (by norm_num)
+    calc C * ((∑' a, g a) * (∑' a, g a)) ≤ (1/25*(1/59000)) * (105*105) :=
+          mul_le_mul hCb hG2 (mul_nonneg hGnn hGnn) (by norm_num)
+      _ ≤ 1/100 := by norm_num
+  rw [hcs, hsplit, ← hfin, add_sub_cancel_left, abs_le]
+  constructor <;> linarith
+theorem back_of_list (v : Array ℤ) (m : ℕ) (f : ℕ → ℤ) (hv : v.toList = (List.range (m+1)).map f) :
+    v.back! = f m := by
+  have hs : v.size = m+1 := by rw [← Array.length_toList, hv]; simp
+  rw [Array.back!, hs, Nat.add_sub_cancel, getElem!_pos v m (by omega), ← Array.getElem_toList]
+  simp [hv]
+
+theorem powers_list (q : ℤ) (m : ℕ) :
+    ((List.range m).foldl (fun (v : Array ℤ) _ => v.push (v.back! * q / scale)) #[scale]).toList
+      = (List.range (m+1)).map (wseq q) := by
+  induction m with
+  | zero => simp [wseq]
+  | succ m ih =>
+    rw [List.range_succ, List.foldl_append, List.foldl_cons, List.foldl_nil, Array.toList_push, ih,
+      List.range_succ (n := m+1), List.map_append]
+    simp only [List.map_cons, List.map_nil, wseq]
+    rw [back_of_list _ m (wseq q) ih]
+
+theorem powers_get (d : CaseData) (j : ℕ) (n : ℕ) :
+    (powers d j)[n]?.getD 0 = if n ≤ cutoff then wseq (d.qNumerator^j / scale^(j-1)) n else 0 := by
+  unfold powers
+  rw [← Array.getElem?_toList, powers_list]
+  split_ifs with h
+  · rw [List.getElem?_map, List.getElem?_range (by omega)]; rfl
+  · rw [List.getElem?_eq_none (by simp; omega)]; rfl
+
+theorem rounded_eq (d : CaseData) (j : ℕ) : rounded d j = rounded2 d j := by
+  simp only [rounded, rounded2, powers_get]
+
+def cellInt (d : CaseData) (j : ℕ) (sel : ℤ × ℤ → ℤ) (i k : ℤ) : ℤ :=
+  let q := d.qNumerator^j / scale^(j-1)
+  let a : ℤ := 1+3*(i-12)
+  let b : ℤ := 3*(k-12)
+  let n := normIndex a b
+  if 1 ≤ n ∧ n ≤ (cutoff:ℤ) then
+    sel (charCoefficient d a b) * (if n.toNat ≤ cutoff then wseq q n.toNat else 0) / n
+  else 0
+
+theorem foldl_sum {α : Type} (F : ℤ × ℤ → α → ℤ × ℤ) (g : α → ℤ × ℤ) (hF : ∀ s k, F s k = s + g k)
+    (l : List α) (s : ℤ × ℤ) : l.foldl F s = s + (l.map g).sum := by
+  induction l generalizing s with
+  | nil => simp
+  | cons x l ih => rw [List.foldl_cons, ih, hF, List.map_cons, List.sum_cons, add_assoc]
+
+theorem list_sum_range {M : Type} [AddCommMonoid M] (f : ℕ → M) (n : ℕ) :
+    ((List.range n).map f).sum = ∑ i ∈ Finset.range n, f i := by
+  rw [Finset.sum_eq_multiset_sum, Finset.range_val, Multiset.range, Multiset.map_coe, Multiset.sum_coe]
+
+theorem fm_single (l : List ℕ) : List.flatMap (fun a : ℕ => [(a : ℤ)]) l = List.map (fun a : ℕ => (a : ℤ)) l := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => rw [List.flatMap_cons, ih]; rfl
+
+theorem sum_pair {β : Type} (l : List β) (u v : β → ℤ) :
+    (l.map (fun x => (u x, v x))).sum = ((l.map u).sum, (l.map v).sum) := by
+  induction l with
+  | nil => rfl
+  | cons x l ih => rw [List.map_cons, List.sum_cons, ih, List.map_cons, List.sum_cons, List.map_cons, List.sum_cons]; rfl
+
+theorem rounded2_sum (d : CaseData) (j : ℕ) :
+    rounded2 d j = (∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellInt d j Prod.fst (i:ℤ) (k:ℤ),
+      ∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellInt d j Prod.snd (i:ℤ) (k:ℤ)) := by
+  simp only [rounded2]
+  rw [foldl_sum _ (fun i : ℤ => (∑ k ∈ Finset.range 25, cellInt d j Prod.fst i (k:ℤ),
+      ∑ k ∈ Finset.range 25, cellInt d j Prod.snd i (k:ℤ)))]
+  · simp [← list_sum_range]
+    rw [fm_single, List.map_map, show ((0:ℤ),(0:ℤ)) = 0 from rfl, zero_add]
+    exact sum_pair _ _ _
+  · intro s i
+    rw [foldl_sum _ (fun k : ℤ => (cellInt d j Prod.fst i k, cellInt d j Prod.snd i k))]
+    · simp [← list_sum_range]
+      rw [fm_single, List.map_map]
+      exact sum_pair _ _ _
+    · intro s k
+      simp only [cellInt]
+      split_ifs <;> simp [Prod.ext_iff]
+theorem exp_cast (p j : ℕ) (n : ℤ) (hn : 0 ≤ n) :
+    Real.exp (-Real.pi * (j:ℝ) * (n:ℝ) / (9*Real.sqrt p))
+      = Real.exp (-Real.pi * (j:ℝ) / (9*Real.sqrt p)) ^ n.toNat := by
+  rw [← Real.exp_nat_mul]
+  congr 1
+  have : ((n.toNat : ℕ) : ℝ) = (n:ℝ) := by exact_mod_cast Int.toNat_of_nonneg hn
+  rw [this]; ring
+
+theorem cell_err (d : CaseData) (j : ℕ) (sel : ℤ × ℤ → ℤ) (hsel : ∀ c : ℤ × ℤ, sel c = c.1 ∨ sel c = c.2)
+    (δ : ℝ) (hq0 : 0 ≤ d.qNumerator^j / scale^(j-1)) (hqS : d.qNumerator^j / scale^(j-1) ≤ scale)
+    (hx : |((d.qNumerator^j / scale^(j-1) : ℤ):ℝ)/(scale:ℝ)
+      - Real.exp (-Real.pi * (j:ℝ) / (9*Real.sqrt d.p))| ≤ δ) (i k : ℕ) :
+    |cellReal d j sel i k - (cellInt d j sel (i:ℤ) (k:ℤ) : ℝ)/(scale:ℝ)| ≤ 35*(δ + 1/(scale:ℝ)) + 1/(scale:ℝ) := by
+  have hS : (0:ℝ) < (scale:ℝ) := by simp [scale]
+  have hδ : 0 ≤ δ := le_trans (abs_nonneg _) hx
+  simp only [cellReal, cellInt]
+  split_ifs with h1 h2
+  · set a : ℤ := 1+3*((i:ℤ)-12)
+    set b : ℤ := 3*((k:ℤ)-12)
     set n := normIndex a b
-    set c := comp (charCoefficient d a b)
-    set v := (powers d j)[n.toNat]?.getD 0
-    have hn_pos : (0 : ℤ) < n := by omega
-    have hnr_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn_pos
-    have hn_le : n.toNat ≤ cutoff := Int.toNat_le.mpr h900
-    obtain ⟨_, _, hverr⟩ := hpow n.toNat hn_le
-    have hexp : Real.exp (-Real.pi * (j : ℝ) * (n : ℝ) / (9 * Real.sqrt (d.p : ℝ))) = r ^ n.toNat := by
-      dsimp only [r]
-      rw [← Real.exp_nat_mul]
-      apply congrArg Real.exp
-      have hn_eq : (n : ℝ) = (n.toNat : ℝ) := by exact_mod_cast (Int.toNat_of_nonneg (by omega)).symm
-      rw [hn_eq]; ring
-    have hdiv := int_ediv_real_bound (c * v) n hn_pos
-    have hstep1 : |(rTerm ik : ℝ) / (scale : ℝ) - ((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ))| ≤
-        1 / (scale : ℝ) := by
-      have hrTerm : rTerm ik = c * v / n := rfl
-      have heq : (rTerm ik : ℝ) / (scale : ℝ) - ((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ)) =
-          (((c * v / n : ℤ) : ℝ) - ((c * v : ℤ) : ℝ) / (n : ℝ)) / (scale : ℝ) := by
-        rw [hrTerm]; push_cast; field_simp [hscr.ne', hnr_pos.ne']
-      rw [heq, abs_div, abs_of_pos hscr]
-      exact div_le_div_of_nonneg_right hdiv hscr.le
-    have hstep2 : |f (gridPt ik.1 ik.2) - ((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ))| ≤
-        |(c : ℝ)| / (n : ℝ) * ((cutoff : ℝ) * (6 / (10 ^ 10 : ℝ))) := by
-      have heq : f (gridPt ik.1 ik.2) - ((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ)) =
-          ((c : ℝ) / (n : ℝ)) * (r ^ n.toNat - (v : ℝ) / (scale : ℝ)) := by
-        dsimp only [f]
-        change (c : ℝ) / (n : ℝ) * Real.exp (-Real.pi * (j : ℝ) * (n : ℝ) / (9 * Real.sqrt (d.p : ℝ))) - _ = _
-        rw [hexp]; ring
-      rw [heq, abs_mul, abs_div, abs_of_pos hnr_pos, abs_sub_comm]
-      have hle_cut : (n.toNat : ℝ) ≤ (cutoff : ℝ) := by exact_mod_cast hn_le
-      have hmul_le : |(v : ℝ) / (scale : ℝ) - r ^ n.toNat| ≤ (cutoff : ℝ) * (6 / (10 ^ 10 : ℝ)) :=
-        le_trans hverr (mul_le_mul_of_nonneg_right hle_cut (by norm_num))
-      exact mul_le_mul_of_nonneg_left hmul_le (div_nonneg (abs_nonneg _) hnr_pos.le)
-    have htri := abs_sub_le (f (gridPt ik.1 ik.2)) (((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ)))
-      ((rTerm ik : ℝ) / (scale : ℝ))
-    rw [abs_sub_comm (((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ))) ((rTerm ik : ℝ) / (scale : ℝ))] at htri
-    linarith
-  have hGcard : (G.card : ℝ) ≤ 625 := by
-    have h1 : G.card ≤ (Finset.range 25 ×ˢ Finset.range 25).card := Finset.card_filter_le _ _
-    have h2 : (Finset.range 25 ×ˢ Finset.range 25).card = 625 := by
-      rw [Finset.card_product, Finset.card_range]
-    exact_mod_cast (h1.trans h2.le)
-  have hbox_err : |∑ v ∈ boxPts, f v - (comp (rounded d j) : ℝ) / (scale : ℝ)| ≤ 2 * (10 ^ 5 : ℝ)⁻¹ := by
-    rw [hsum_box, hround_eq, ← Finset.sum_sub_distrib]
-    have h1 := Finset.abs_sum_le_sum_abs (fun ik => f (gridPt ik.1 ik.2) - (rTerm ik : ℝ) / (scale : ℝ)) G
-    have h2 := Finset.sum_le_sum hdiff_term
-    rw [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_const, nsmul_eq_mul] at h2
-    have hratio : ∑ ik ∈ G,
-        |(comp (charCoefficient d (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2) : ℝ)| /
-          (normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 : ℝ) ≤ 27 :=
-      box_abs_ratio_sum_le d comp hcomp
-    have hcut : (cutoff : ℝ) = 900 := by norm_num [cutoff]
-    have hsc : (scale : ℝ) = 10 ^ 10 := by norm_num [scale]
-    rw [hcut, hsc] at h2
-    rw [hsc] at h1 ⊢
-    linarith
-  have hcomp_err : |componentSum d j comp - (comp (rounded d j) : ℝ) / (scale : ℝ)| ≤
-      2 * (10 ^ 5 : ℝ)⁻¹ + 2 * r ^ 901 / (1 - r) := by
-    have htri := abs_sub_le (componentSum d j comp) (∑ v ∈ boxPts, f v) ((comp (rounded d j) : ℝ) / (scale : ℝ))
-    have hcs : componentSum d j comp = ∑' v : ℤ × ℤ, f v := rfl
-    rw [hcs] at htri ⊢
-    linarith
-  have hround_bnd : |(comp (rounded d j) : ℝ) / (scale : ℝ)| ≤ 28 := by
-    rw [hround_eq]
-    have h1 := Finset.abs_sum_le_sum_abs (fun ik => (rTerm ik : ℝ) / (scale : ℝ)) G
-    have hterm_bnd : ∀ ik ∈ G, |(rTerm ik : ℝ) / (scale : ℝ)| ≤
-        |(comp (charCoefficient d (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2) : ℝ)| /
-          (normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 : ℝ) + 1 / (scale : ℝ) := by
-      intro ik hik
-      obtain ⟨h1', h900'⟩ := (Finset.mem_filter.mp hik).2
-      set a := (gridPt ik.1 ik.2).1
-      set b := (gridPt ik.1 ik.2).2
-      set n := normIndex a b
-      set c := comp (charCoefficient d a b)
-      set v := (powers d j)[n.toNat]?.getD 0
-      have hn_pos : (0 : ℤ) < n := by omega
-      have hnr_pos : (0 : ℝ) < (n : ℝ) := by exact_mod_cast hn_pos
-      obtain ⟨hv0, hv1, _⟩ := hpow n.toNat (Int.toNat_le.mpr h900')
-      have hdiv := int_ediv_real_bound (c * v) n hn_pos
-      have hstep1 : |(rTerm ik : ℝ) / (scale : ℝ) - ((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ))| ≤
-          1 / (scale : ℝ) := by
-        have hrTerm : rTerm ik = c * v / n := rfl
-        have heq : (rTerm ik : ℝ) / (scale : ℝ) - ((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ)) =
-            (((c * v / n : ℤ) : ℝ) - ((c * v : ℤ) : ℝ) / (n : ℝ)) / (scale : ℝ) := by
-          rw [hrTerm]; push_cast; field_simp [hscr.ne', hnr_pos.ne']
-        rw [heq, abs_div, abs_of_pos hscr]
-        exact div_le_div_of_nonneg_right hdiv hscr.le
-      have hv_le1 : |(v : ℝ) / (scale : ℝ)| ≤ 1 := by
-        rw [abs_of_nonneg (div_nonneg (by exact_mod_cast hv0) hscr.le)]
-        exact (div_le_one hscr).mpr (by exact_mod_cast hv1)
-      have hprod : |((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ))| ≤ |(c : ℝ)| / (n : ℝ) := by
-        rw [abs_mul, abs_div, abs_of_pos hnr_pos]
-        calc |(c : ℝ)| / (n : ℝ) * |(v : ℝ) / (scale : ℝ)|
-            ≤ |(c : ℝ)| / (n : ℝ) * 1 := mul_le_mul_of_nonneg_left hv_le1 (div_nonneg (abs_nonneg _) hnr_pos.le)
-          _ = |(c : ℝ)| / (n : ℝ) := mul_one _
-      have htri := abs_sub_abs_le_abs_sub ((rTerm ik : ℝ) / (scale : ℝ)) (((c : ℝ) / (n : ℝ)) * ((v : ℝ) / (scale : ℝ)))
-      linarith
-    have h2 := Finset.sum_le_sum hterm_bnd
-    rw [Finset.sum_add_distrib, Finset.sum_const, nsmul_eq_mul] at h2
-    have hratio : ∑ ik ∈ G,
-        |(comp (charCoefficient d (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2) : ℝ)| /
-          (normIndex (gridPt ik.1 ik.2).1 (gridPt ik.1 ik.2).2 : ℝ) ≤ 27 :=
-      box_abs_ratio_sum_le d comp hcomp
-    have hsc : (scale : ℝ) = 10 ^ 10 := by norm_num [scale]
-    rw [hsc] at h1 h2 ⊢
-    linarith
-  exact ⟨hcomp_err, hround_bnd⟩
+    set q := d.qNumerator^j / scale^(j-1)
+    set x := Real.exp (-Real.pi * (j:ℝ) / (9*Real.sqrt d.p))
+    set c := sel (charCoefficient d a b)
+    have hcb : 3*c^2 ≤ 4*n := by
+      rcases hsel (charCoefficient d a b) with h | h
+      · rw [show c = (charCoefficient d a b).1 from h]; exact (char_bound d a b).1
+      · rw [show c = (charCoefficient d a b).2 from h]; exact (char_bound d a b).2
+    have h900 : n ≤ 900 := by have h := h1.2; unfold cutoff at h; exact_mod_cast h
+    have hcabs : |(c:ℝ)| ≤ 35 := by
+      have : |c| ≤ 35 := abs_le.mpr ⟨by nlinarith, by nlinarith⟩
+      exact_mod_cast this
+    have hn0 : (0:ℤ) ≤ n := by omega
+    have hnr : (1:ℝ) ≤ (n:ℝ) := by exact_mod_cast h1.1
+    have hnpos : (0:ℝ) < (n:ℝ) := by linarith
+    rw [exp_cast d.p j n hn0]
+    set m := n.toNat
+    have hm : ((m:ℕ):ℝ) = (n:ℝ) := by exact_mod_cast Int.toNat_of_nonneg hn0
+    have hx0 : 0 ≤ x := (Real.exp_pos _).le
+    have hx1 : x ≤ 1 := by
+      apply Real.exp_le_one_iff.mpr
+      have : 0 ≤ Real.pi * (j:ℝ) / (9*Real.sqrt d.p) := by positivity
+      have e : -Real.pi * (j:ℝ) / (9*Real.sqrt d.p) = -(Real.pi * (j:ℝ) / (9*Real.sqrt d.p)) := by ring
+      rw [e]; linarith
+    have hw := wseq_err q hq0 hqS x δ hx0 hx1 hx m
+    rw [hm] at hw
+    set w := wseq q m
+    have he := ediv_err (c*w) n (by omega)
+    have key : (c:ℝ)/(n:ℝ) * x^m - ((c*w/n : ℤ):ℝ)/(scale:ℝ)
+        = (c:ℝ)/(n:ℝ) * (x^m - (w:ℝ)/(scale:ℝ)) + (((c*w:ℤ):ℝ)/(n:ℝ) - ((c*w/n : ℤ):ℝ))/(scale:ℝ) := by
+      push_cast; field_simp; ring
+    rw [key]
+    calc _ ≤ |(c:ℝ)/(n:ℝ) * (x^m - (w:ℝ)/(scale:ℝ))| + |(((c*w:ℤ):ℝ)/(n:ℝ) - ((c*w/n : ℤ):ℝ))/(scale:ℝ)| :=
+          abs_add_le _ _
+      _ ≤ 35*(δ + 1/(scale:ℝ)) + 1/(scale:ℝ) := by
+          gcongr
+          · rw [abs_mul, abs_div, abs_of_pos hnpos, abs_sub_comm]
+            calc |(c:ℝ)| / (n:ℝ) * |(w:ℝ)/(scale:ℝ) - x^m| ≤ |(c:ℝ)| / (n:ℝ) * ((n:ℝ) * (δ + 1/(scale:ℝ))) := by
+                  gcongr
+              _ = |(c:ℝ)| * (δ + 1/(scale:ℝ)) := by field_simp
+              _ ≤ 35 * (δ + 1/(scale:ℝ)) := by gcongr
+          · rw [abs_div, abs_of_pos hS, abs_sub_comm]
+            gcongr
+  · exfalso; apply h2; unfold cutoff at h1 ⊢; omega
+  · simp; positivity
 
-end BoxComparison
+theorem sum_err (d : CaseData) (j : ℕ) (sel : ℤ × ℤ → ℤ) (hsel : ∀ c : ℤ × ℤ, sel c = c.1 ∨ sel c = c.2)
+    (δ : ℝ) (hq0 : 0 ≤ d.qNumerator^j / scale^(j-1)) (hqS : d.qNumerator^j / scale^(j-1) ≤ scale)
+    (hx : |((d.qNumerator^j / scale^(j-1) : ℤ):ℝ)/(scale:ℝ)
+      - Real.exp (-Real.pi * (j:ℝ) / (9*Real.sqrt d.p))| ≤ δ) :
+    |∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellReal d j sel i k
+      - ((∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellInt d j sel (i:ℤ) (k:ℤ) : ℤ):ℝ)/(scale:ℝ)|
+      ≤ 625*(35*(δ + 1/(scale:ℝ)) + 1/(scale:ℝ)) := by
+  have e : ∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellReal d j sel i k
+      - ((∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellInt d j sel (i:ℤ) (k:ℤ) : ℤ):ℝ)/(scale:ℝ)
+      = ∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25,
+          (cellReal d j sel i k - (cellInt d j sel (i:ℤ) (k:ℤ) : ℝ)/(scale:ℝ)) := by
+    push_cast; rw [Finset.sum_div]; simp only [Finset.sum_div, ← Finset.sum_sub_distrib]
+  rw [e]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  refine (Finset.sum_le_sum (fun i _ => Finset.abs_sum_le_sum_abs _ _)).trans ?_
+  refine (Finset.sum_le_sum (fun i _ => Finset.sum_le_sum
+    (fun k _ => cell_err d j sel hsel δ hq0 hqS hx i k))).trans ?_
+  simp; linarith
 
-private lemma tail_bound_numeric (d : CaseData) (hd : d ∈ examples) (j : ℕ) (hj : j = 1 ∨ j = 4) :
-    let r := Real.exp (-Real.pi * (j : ℝ) / (9 * Real.sqrt (d.p : ℝ)))
-    2 * r ^ 901 / (1 - r) ≤ 31 / (10 ^ 5 : ℝ) := by
-  intro r
-  obtain ⟨hqerr, _, hqnum_hi⟩ := q_approx_examples d hd
-  set q := Real.exp (-Real.pi / (9 * Real.sqrt (d.p : ℝ)))
-  have hq0 : 0 ≤ q := (Real.exp_pos _).le
-  have hq_le : q ≤ 9856 / 10000 := by
-    have h1 : (d.qNumerator : ℝ) / (scale : ℝ) ≤ 9855732755 / (10 ^ 10 : ℝ) := by
-      have hsc : (scale : ℝ) = 10 ^ 10 := by norm_num [scale]
-      rw [hsc]
-      exact div_le_div_of_nonneg_right (by exact_mod_cast hqnum_hi) (by positivity)
-    have h2 := (abs_le.mp hqerr).2
-    linarith
-  have hr_eq : r = q ^ j := by
-    dsimp only [r, q]; rw [← Real.exp_nat_mul]; congr 1; ring
-  have hr_le : r ≤ 9856 / 10000 := by
-    rw [hr_eq]
-    rcases hj with rfl | rfl
-    · simpa using hq_le
-    · have h1 : q ^ 4 ≤ q ^ 1 := pow_le_pow_of_le_one hq0 (by linarith) (by decide)
-      rw [pow_one] at h1
-      exact le_trans h1 hq_le
-  have hr0 : 0 ≤ r := (Real.exp_pos _).le
-  have hpow25 : ((9856 / 10000 : ℝ)) ^ 25 ≤ 6959 / 10000 := by norm_num
-  have hpow150 : ((9856 / 10000 : ℝ)) ^ 150 ≤ 1138 / 10000 := by
-    have h1 : ((9856 / 10000 : ℝ)) ^ 150 = (((9856 / 10000 : ℝ)) ^ 25) ^ 6 := by
-      rw [← pow_mul]
-    rw [h1]
-    exact le_trans (pow_le_pow_left₀ (by positivity) hpow25 6) (by norm_num)
-  have hpow900 : ((9856 / 10000 : ℝ)) ^ 900 ≤ 218 / (10 ^ 8 : ℝ) := by
-    have h1 : ((9856 / 10000 : ℝ)) ^ 900 = (((9856 / 10000 : ℝ)) ^ 150) ^ 6 := by
-      rw [← pow_mul]
-    rw [h1]
-    exact le_trans (pow_le_pow_left₀ (by positivity) hpow150 6) (by norm_num)
-  have hpow901 : r ^ 901 ≤ 218 / (10 ^ 8 : ℝ) := by
-    have h1 : r ^ 901 ≤ (9856 / 10000 : ℝ) ^ 901 := pow_le_pow_left₀ hr0 hr_le 901
-    have h2 : (9856 / 10000 : ℝ) ^ 901 ≤ (9856 / 10000 : ℝ) ^ 900 :=
-      pow_le_pow_of_le_one (by norm_num) (by norm_num) (by decide)
-    exact le_trans h1 (le_trans h2 hpow900)
-  have h1mr : 144 / 10000 ≤ 1 - r := by linarith
-  have hdiv : 2 * r ^ 901 / (1 - r) ≤ 2 * (218 / (10 ^ 8 : ℝ)) / (144 / 10000) := by
-    apply div_le_div₀ (by positivity) (by linarith) (by norm_num) h1mr
+theorem quad (A B a b e : ℝ) (hA : |A - a| ≤ e) (hB : |B - b| ≤ e) (he : e ≤ 103/10000)
+    (hab : |2*a-b| + |2*b-a| ≤ 62/10) : |(A^2 - A*B + B^2) - (a^2 - a*b + b^2)| < 1/10 := by
+  have k : (A^2 - A*B + B^2) - (a^2 - a*b + b^2)
+      = (A-a)*(2*a-b) + (B-b)*(2*b-a) + ((A-a)^2 - (A-a)*(B-b) + (B-b)^2) := by ring
+  rw [k]
+  have e0 : 0 ≤ e := le_trans (abs_nonneg _) hA
+  have t1 : |(A-a)*(2*a-b)| ≤ e*|2*a-b| := by rw [abs_mul]; gcongr
+  have t2 : |(B-b)*(2*b-a)| ≤ e*|2*b-a| := by rw [abs_mul]; gcongr
+  have t3 : |(A-a)^2 - (A-a)*(B-b) + (B-b)^2| ≤ 3*e^2 := by
+    have := abs_le.mp hA; have := abs_le.mp hB
+    rw [abs_le]; constructor <;> nlinarith
+  calc _ ≤ |(A-a)*(2*a-b)| + |(B-b)*(2*b-a)| + |(A-a)^2 - (A-a)*(B-b) + (B-b)^2| := abs_add_three _ _ _
+    _ ≤ e*|2*a-b| + e*|2*b-a| + 3*e^2 := by gcongr
+    _ < 1/10 := by nlinarith [abs_nonneg (2*a-b), abs_nonneg (2*b-a)]
+
+theorem case_ok (d : CaseData) (j : ℕ) (hp : 0 < d.p) (δ : ℝ) (hδ : δ ≤ 1/10^8)
+    (hq0 : 0 ≤ d.qNumerator^j / scale^(j-1)) (hqS : d.qNumerator^j / scale^(j-1) ≤ scale)
+    (hx : |((d.qNumerator^j / scale^(j-1) : ℤ):ℝ)/(scale:ℝ)
+      - Real.exp (-Real.pi * (j:ℝ) / (9*Real.sqrt d.p))| ≤ δ)
+    (hα : (145:ℝ)/10000 ≤ Real.pi * (j:ℝ) / (9*Real.sqrt d.p))
+    (s0 s1 : ℤ) (hs : rounded d j = (s0, s1)) (hbig : |2*s0 - s1| + |2*s1 - s0| ≤ 62*10^9) :
+    |pieceSq d j - (integerSq d j : ℝ)/(scale:ℝ)^2| < 1/10 := by
+  have hS : (0:ℝ) < (scale:ℝ) := by simp [scale]
+  rw [rounded_eq, rounded2_sum, Prod.mk.injEq] at hs
+  have hf : ∀ c : ℤ × ℤ, Prod.fst c = c.1 ∨ Prod.fst c = c.2 := fun c => Or.inl rfl
+  have hn : ∀ c : ℤ × ℤ, Prod.snd c = c.1 ∨ Prod.snd c = c.2 := fun c => Or.inr rfl
+  have bnd : ∀ sel : ℤ × ℤ → ℤ, (∀ c : ℤ × ℤ, sel c = c.1 ∨ sel c = c.2) → ∀ s : ℤ,
+      (∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellInt d j sel (i:ℤ) (k:ℤ)) = s →
+      |componentSum d j sel - (s:ℝ)/(scale:ℝ)| ≤ 103/10000 := by
+    intro sel hsel s hs'
+    have h1 := split_tail d j hp sel hsel hα
+    have h2 := sum_err d j sel hsel δ hq0 hqS hx
+    rw [hs'] at h2
+    have h3 : 625*(35*(δ + 1/(scale:ℝ)) + 1/(scale:ℝ)) ≤ 3/10000 := by
+      simp only [scale]; push_cast; nlinarith
+    calc _ ≤ |componentSum d j sel - ∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellReal d j sel i k|
+          + |∑ i ∈ Finset.range 25, ∑ k ∈ Finset.range 25, cellReal d j sel i k - (s:ℝ)/(scale:ℝ)| :=
+          abs_sub_le _ _ _
+      _ ≤ 103/10000 := by linarith
+  have hA := bnd Prod.fst hf s0 hs.1
+  have hB := bnd Prod.snd hn s1 hs.2
+  have hI : (integerSq d j : ℝ)/(scale:ℝ)^2
+      = ((s0:ℝ)/scale)^2 - ((s0:ℝ)/scale)*((s1:ℝ)/scale) + ((s1:ℝ)/scale)^2 := by
+    have : integerSq d j = normIndex s0 s1 := by
+      unfold integerSq; rw [rounded_eq, rounded2_sum, hs.1, hs.2]
+    rw [this]; unfold normIndex; push_cast; field_simp
+  have hab : |2*((s0:ℝ)/scale) - (s1:ℝ)/scale| + |2*((s1:ℝ)/scale) - (s0:ℝ)/scale| ≤ 62/10 := by
+    have e1 : 2*((s0:ℝ)/scale) - (s1:ℝ)/scale = ((2*s0 - s1 : ℤ):ℝ)/scale := by push_cast; ring
+    have e2 : 2*((s1:ℝ)/scale) - (s0:ℝ)/scale = ((2*s1 - s0 : ℤ):ℝ)/scale := by push_cast; ring
+    rw [e1, e2, abs_div, abs_div, abs_of_pos hS, ← add_div, div_le_iff₀ hS]
+    have : ((|2*s0 - s1| + |2*s1 - s0| : ℤ):ℝ) ≤ ((62*10^9 : ℤ):ℝ) := by exact_mod_cast hbig
+    push_cast at this; simp only [scale]; push_cast; linarith
+  unfold pieceSq
+  simp only []
+  rw [hI]
+  exact quad _ _ _ _ _ hA hB le_rfl hab
+
+theorem exp_window (t lo hi : ℝ) (h1 : lo ≤ t) (h2 : t ≤ hi) (h0 : 0 ≤ lo) (h3 : hi ≤ 1) :
+    (∑ m ∈ Finset.range 7, (-hi)^m / (m.factorial:ℝ)) - hi^7 * (8/35280) ≤ Real.exp (-t) ∧
+    Real.exp (-t) ≤ (∑ m ∈ Finset.range 7, (-lo)^m / (m.factorial:ℝ)) + lo^7 * (8/35280) := by
+  have bA := Real.exp_bound (x := -hi) (by rw [abs_neg, abs_of_nonneg (by linarith)]; exact h3) (n := 7) (by norm_num)
+  have bB := Real.exp_bound (x := -lo) (by rw [abs_neg, abs_of_nonneg h0]; linarith) (n := 7) (by norm_num)
+  rw [abs_neg, abs_of_nonneg (a := hi) (by linarith)] at bA
+  rw [abs_neg, abs_of_nonneg (a := lo) h0] at bB
+  have eA := (abs_le.mp bA).1
+  have eB := (abs_le.mp bB).2
+  have m1 : Real.exp (-hi) ≤ Real.exp (-t) := Real.exp_le_exp.mpr (by linarith)
+  have m2 : Real.exp (-t) ≤ Real.exp (-lo) := Real.exp_le_exp.mpr (by linarith)
+  norm_num [Nat.factorial] at eA eB ⊢
+  constructor <;> linarith
+
+theorem x1_close (p : ℕ) (s1 s2 lo hi c : ℝ) (hs1 : 0 < s1) (hs2 : 0 ≤ s2) (hs1p : s1^2 ≤ (p:ℝ)) (hs2p : (p:ℝ) ≤ s2^2)
+    (hlo : lo * (9*s2) ≤ 314159265358979323846/10^20) (hhi : 314159265358979323847/10^20 ≤ hi * (9*s1))
+    (hlo0 : 0 ≤ lo) (hhi1 : hi ≤ 1)
+    (hA : c - 2/10^9 ≤ (∑ m ∈ Finset.range 7, (-hi)^m / (m.factorial:ℝ)) - hi^7 * (8/35280))
+    (hB : (∑ m ∈ Finset.range 7, (-lo)^m / (m.factorial:ℝ)) + lo^7 * (8/35280) ≤ c + 2/10^9) :
+    |c - Real.exp (-(Real.pi/(9*Real.sqrt p)))| ≤ 2/10^9 ∧ lo ≤ Real.pi/(9*Real.sqrt p) := by
+  have hpi1 := Real.pi_gt_d20
+  have hpi2 := Real.pi_lt_d20
+  have r1 : s1 ≤ Real.sqrt p := Real.le_sqrt_of_sq_le hs1p
+  have r2 : Real.sqrt p ≤ s2 := by
+    rw [Real.sqrt_le_left]; · exact hs2p
+    · exact hs2
+  have hsp : 0 < Real.sqrt p := lt_of_lt_of_le hs1 r1
+  have L : lo ≤ Real.pi/(9*Real.sqrt p) := by
+    rw [le_div_iff₀ (by positivity)]; norm_num at hlo hpi1; nlinarith
+  have H : Real.pi/(9*Real.sqrt p) ≤ hi := by
+    rw [div_le_iff₀ (by positivity)]; norm_num at hhi hpi2; nlinarith
+  obtain ⟨wA, wB⟩ := exp_window _ lo hi L H hlo0 hhi1
+  refine ⟨?_, L⟩
+  rw [abs_le]; constructor <;> linarith
+
+theorem q4_close (c : ℤ) (x1 δ1 : ℝ) (hc0 : 0 ≤ c) (hcS : c ≤ scale) (hx0 : 0 ≤ x1) (hx1 : x1 ≤ 1)
+    (h : |(c:ℝ)/(scale:ℝ) - x1| ≤ δ1) :
+    |((c^4 / scale^3 : ℤ):ℝ)/(scale:ℝ) - x1^4| ≤ 4*δ1 + 1/(scale:ℝ) := by
+  have hS : (0:ℝ) < (scale:ℝ) := by simp [scale]
+  have e := ediv_err (c^4) (scale^3) (by simp [scale])
+  set y : ℝ := (c:ℝ)/(scale:ℝ)
+  have hy0 : 0 ≤ y := div_nonneg (by exact_mod_cast hc0) hS.le
+  have hy1 : y ≤ 1 := by rw [div_le_one hS]; exact_mod_cast hcS
+  have k : ((c^4 / scale^3 : ℤ):ℝ)/(scale:ℝ) - x1^4
+      = (((c^4 / scale^3 : ℤ):ℝ) - ((c^4:ℤ):ℝ)/((scale^3:ℤ):ℝ))/(scale:ℝ) + (y - x1)*(y^3+y^2*x1+y*x1^2+x1^3) := by
+    simp only [y]; push_cast; field_simp; ring
+  rw [k]
+  have hδ1 : 0 ≤ δ1 := le_trans (abs_nonneg _) h
+  have hp : 0 ≤ y^3+y^2*x1+y*x1^2+x1^3 := by positivity
+  have hp4 : y^3+y^2*x1+y*x1^2+x1^3 ≤ 4 := by
+    have := pow_le_one₀ hy0 hy1 (n := 3); have := pow_le_one₀ hx0 hx1 (n := 3)
+    nlinarith [mul_le_one₀ (pow_le_one₀ hy0 hy1 (n := 2)) hx0 hx1, mul_le_one₀ hy1 (pow_nonneg hx0 2) (pow_le_one₀ hx0 hx1 (n := 2))]
+  calc _ ≤ |(((c^4 / scale^3 : ℤ):ℝ) - ((c^4:ℤ):ℝ)/((scale^3:ℤ):ℝ))/(scale:ℝ)| + |(y - x1)*(y^3+y^2*x1+y*x1^2+x1^3)| :=
+        abs_add_le _ _
+    _ ≤ 1/(scale:ℝ) + δ1*4 := by
+        gcongr
+        · rw [abs_div, abs_of_pos hS]; gcongr
+        · rw [abs_mul, abs_of_nonneg hp]; gcongr
+    _ = 4*δ1 + 1/(scale:ℝ) := by ring
+
+theorem hx_one (d : CaseData) (h : |(d.qNumerator:ℝ)/(scale:ℝ) - Real.exp (-(Real.pi/(9*Real.sqrt d.p)))| ≤ 2/10^9) :
+    |((d.qNumerator^1 / scale^(1-1) : ℤ):ℝ)/(scale:ℝ) - Real.exp (-Real.pi * ((1:ℕ):ℝ) / (9*Real.sqrt d.p))| ≤ 1/10^8 := by
+  have e : -Real.pi * ((1:ℕ):ℝ) / (9*Real.sqrt d.p) = -(Real.pi/(9*Real.sqrt d.p)) := by push_cast; ring
+  rw [e]; simp only [pow_one, Nat.sub_self, pow_zero, Int.ediv_one]
   linarith
 
-private lemma h2_proof : OMA.R_mo_445277_R1.H2 := by
+theorem hx_four (d : CaseData) (hc0 : 0 ≤ d.qNumerator) (hcS : d.qNumerator ≤ scale)
+    (h : |(d.qNumerator:ℝ)/(scale:ℝ) - Real.exp (-(Real.pi/(9*Real.sqrt d.p)))| ≤ 2/10^9) :
+    |((d.qNumerator^4 / scale^(4-1) : ℤ):ℝ)/(scale:ℝ) - Real.exp (-Real.pi * ((4:ℕ):ℝ) / (9*Real.sqrt d.p))| ≤ 1/10^8 := by
+  have e : Real.exp (-Real.pi * ((4:ℕ):ℝ) / (9*Real.sqrt d.p)) = Real.exp (-(Real.pi/(9*Real.sqrt d.p)))^4 := by
+    rw [← Real.exp_nat_mul]; push_cast; ring_nf
+  rw [e]
+  have := q4_close d.qNumerator _ _ hc0 hcS (Real.exp_pos _).le
+    (Real.exp_le_one_iff.mpr (by have : 0 ≤ Real.pi/(9*Real.sqrt d.p) := by positivity
+                                 linarith)) h
+  have hS : (1:ℝ)/(scale:ℝ) = 1/10^10 := by norm_num [scale]
+  rw [hS] at this
+  simp only [show (4:ℕ) - 1 = 3 from rfl]
+  linarith
+
+theorem alpha_of (d : CaseData) (j : ℕ) (hj : j = 1 ∨ j = 4) (lo : ℝ) (hlo : (145:ℝ)/10000 ≤ lo)
+    (h : lo ≤ Real.pi/(9*Real.sqrt d.p)) : (145:ℝ)/10000 ≤ Real.pi * (j:ℝ) / (9*Real.sqrt d.p) := by
+  have hp : 0 ≤ Real.pi/(9*Real.sqrt d.p) := by positivity
+  rcases hj with rfl | rfl
+  · push_cast; rw [mul_one]; linarith
+  · have e : Real.pi * ((4:ℕ):ℝ) / (9*Real.sqrt d.p) = 4*(Real.pi/(9*Real.sqrt d.p)) := by push_cast; ring
+    rw [e]; linarith
+
+
+theorem xc_19 : |(9230413940:ℝ)/10^10 - Real.exp (-(Real.pi/(9*Real.sqrt (19:ℕ))))| ≤ 2/10^9 ∧
+    (80081198238401/1000000000000000:ℝ) ≤ Real.pi/(9*Real.sqrt (19:ℕ)) :=
+  x1_close 19 (217944947177/50000000000) (4358898943541/1000000000000) (80081198238401/1000000000000000) (4004059911921/50000000000000) ((9230413940:ℝ)/10^10) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num)
+    (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num)
+
+set_option maxRecDepth 100000 in
+theorem rv_19_1 : rounded ⟨19,7,2,(-16,5),9230413940⟩ 1 = (17154543813, 9249360879) := by rw [rounded_eq]; decide +kernel
+set_option maxRecDepth 100000 in
+theorem rv_19_4 : rounded ⟨19,7,2,(-16,5),9230413940⟩ 4 = (9331501339, 2090543919) := by rw [rounded_eq]; decide +kernel
+
+theorem xc_109 : |(9671183089:ℝ)/10^10 - Real.exp (-(Real.pi/(9*Real.sqrt (109:ℕ))))| ≤ 2/10^9 ∧
+    (33434444678509/1000000000000000:ℝ) ≤ Real.pi/(9*Real.sqrt (109:ℕ)) :=
+  x1_close 109 (1044030650891/100000000000) (10440306508911/1000000000000) (33434444678509/1000000000000000) (33434444678513/1000000000000000) ((9671183089:ℝ)/10^10) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num)
+    (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num)
+
+set_option maxRecDepth 100000 in
+theorem rv_109_1 : rounded ⟨109,45,1,(-7,5),9671183089⟩ 1 = (7872971377, -12650643066) := by rw [rounded_eq]; decide +kernel
+set_option maxRecDepth 100000 in
+theorem rv_109_4 : rounded ⟨109,45,1,(-7,5),9671183089⟩ 4 = (8964109562, -5521408209) := by rw [rounded_eq]; decide +kernel
+
+theorem xc_379 : |(9822294832:ℝ)/10^10 - Real.exp (-(Real.pi/(9*Real.sqrt (379:ℕ))))| ≤ 2/10^9 ∧
+    (2241288543863/125000000000000:ℝ) ≤ Real.pi/(9*Real.sqrt (379:ℕ)) :=
+  x1_close 379 (19467922333931/1000000000000) (4866980583483/250000000000) (2241288543863/125000000000000) (8965154175453/500000000000000) ((9822294832:ℝ)/10^10) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num)
+    (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num)
+
+set_option maxRecDepth 100000 in
+theorem rv_379_1 : rounded ⟨379,51,1,(-22,-7),9822294832⟩ 1 = (14991523473, 9474345458) := by rw [rounded_eq]; decide +kernel
+set_option maxRecDepth 100000 in
+theorem rv_379_4 : rounded ⟨379,51,1,(-22,-7),9822294832⟩ 4 = (11610405216, 5652642681) := by rw [rounded_eq]; decide +kernel
+
+theorem xc_577 : |(9855732755:ℝ)/10^10 - Real.exp (-(Real.pi/(9*Real.sqrt (577:ℕ))))| ≤ 2/10^9 ∧
+    (581272059701/40000000000000:ℝ) ≤ Real.pi/(9*Real.sqrt (577:ℕ)) :=
+  x1_close 577 (1501301518683/62500000000) (24020824298929/1000000000000) (581272059701/40000000000000) (7265900746263/500000000000000) ((9855732755:ℝ)/10^10) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num)
+    (by simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial]; norm_num)
+
+set_option maxRecDepth 100000 in
+theorem rv_577_1 : rounded ⟨577,363,1,(-19,8),9855732755⟩ 1 = (6917457972, -8408264233) := by rw [rounded_eq]; decide +kernel
+set_option maxRecDepth 100000 in
+theorem rv_577_4 : rounded ⟨577,363,1,(-19,8),9855732755⟩ 4 = (7376879709, -4111902294) := by rw [rounded_eq]; decide +kernel
+
+theorem H2_proof : ∀ d ∈ examples, ∀ j : ℕ, j=1 ∨ j=4 →
+    |pieceSq d j - (integerSq d j:ℝ)/(scale:ℝ)^2| < 1/10 := by
   intro d hd j hj
-  obtain ⟨ha_err, ha_bnd⟩ := component_error_and_bound d hd j hj Prod.fst (.inl rfl)
-  obtain ⟨hb_err, hb_bnd⟩ := component_error_and_bound d hd j hj Prod.snd (.inr rfl)
-  have htail := tail_bound_numeric d hd j hj
-  set a := componentSum d j Prod.fst
-  set b := componentSum d j Prod.snd
-  set r1 := ((rounded d j).1 : ℝ) / (scale : ℝ)
-  set r2 := ((rounded d j).2 : ℝ) / (scale : ℝ)
-  have ha_e : |a - r1| ≤ 33 / (10 ^ 5 : ℝ) := by linarith
-  have hb_e : |b - r2| ≤ 33 / (10 ^ 5 : ℝ) := by linarith
-  have ha_m : |a| ≤ 29 := by
-    have := abs_sub_abs_le_abs_sub a r1
-    linarith
-  have hb_m : |b| ≤ 29 := by
-    have := abs_sub_abs_le_abs_sub b r2
-    linarith
-  have hisq : (integerSq d j : ℝ) / (scale : ℝ) ^ 2 = r1 ^ 2 - r1 * r2 + r2 ^ 2 := by
-    dsimp only [integerSq, normIndex, r1, r2]
-    have hscr : (scale : ℝ) ≠ 0 := by norm_num [scale]
-    push_cast
-    field_simp [hscr]
-  have hpsq : pieceSq d j = a ^ 2 - a * b + b ^ 2 := rfl
-  rw [hpsq, hisq]
-  have hfac : (a ^ 2 - a * b + b ^ 2) - (r1 ^ 2 - r1 * r2 + r2 ^ 2) =
-      (a - r1) * (a + r1 - b) + (b - r2) * (b + r2 - r1) := by ring
-  rw [hfac]
-  have htri := abs_add_le ((a - r1) * (a + r1 - b)) ((b - r2) * (b + r2 - r1))
-  rw [abs_mul, abs_mul] at htri
-  have h1 : |a + r1 - b| ≤ 86 := by
-    have t1 := abs_sub (a + r1) b
-    have t2 := abs_add_le a r1
-    linarith
-  have h2 : |b + r2 - r1| ≤ 85 := by
-    have t1 := abs_sub (b + r2) r1
-    have t2 := abs_add_le b r2
-    linarith
-  have hm1 : |a - r1| * |a + r1 - b| ≤ 33 / (10 ^ 5 : ℝ) * 86 :=
-    mul_le_mul ha_e h1 (abs_nonneg _) (by norm_num)
-  have hm2 : |b - r2| * |b + r2 - r1| ≤ 33 / (10 ^ 5 : ℝ) * 85 :=
-    mul_le_mul hb_e h2 (abs_nonneg _) (by norm_num)
-  linarith
+  simp only [examples, List.mem_cons, List.not_mem_nil, or_false] at hd
+  rcases hd with rfl | rfl | rfl | rfl
+  · have hx := xc_19
+    have hq : (((⟨19,7,2,(-16,5),9230413940⟩ : CaseData).qNumerator : ℤ) : ℝ)/(scale:ℝ) = (9230413940:ℝ)/10^10 := by norm_num [scale]
+    have hx' : |((⟨19,7,2,(-16,5),9230413940⟩ : CaseData).qNumerator:ℝ)/(scale:ℝ) - Real.exp (-(Real.pi/(9*Real.sqrt (⟨19,7,2,(-16,5),9230413940⟩ : CaseData).p)))| ≤ 2/10^9 := by
+      rw [hq]; exact hx.1
+    have ha := alpha_of ⟨19,7,2,(-16,5),9230413940⟩ j hj _ (by norm_num) hx.2
+    rcases hj with rfl | rfl
+    · exact case_ok _ 1 (by norm_num) (1/10^8) le_rfl (by norm_num [scale]) (by norm_num [scale]) (hx_one _ hx') ha _ _ rv_19_1 (by norm_num)
+    · exact case_ok _ 4 (by norm_num) (1/10^8) le_rfl (by norm_num [scale]) (by norm_num [scale])
+        (hx_four _ (by norm_num) (by norm_num [scale]) hx') ha _ _ rv_19_4 (by norm_num)
+  · have hx := xc_109
+    have hq : (((⟨109,45,1,(-7,5),9671183089⟩ : CaseData).qNumerator : ℤ) : ℝ)/(scale:ℝ) = (9671183089:ℝ)/10^10 := by norm_num [scale]
+    have hx' : |((⟨109,45,1,(-7,5),9671183089⟩ : CaseData).qNumerator:ℝ)/(scale:ℝ) - Real.exp (-(Real.pi/(9*Real.sqrt (⟨109,45,1,(-7,5),9671183089⟩ : CaseData).p)))| ≤ 2/10^9 := by
+      rw [hq]; exact hx.1
+    have ha := alpha_of ⟨109,45,1,(-7,5),9671183089⟩ j hj _ (by norm_num) hx.2
+    rcases hj with rfl | rfl
+    · exact case_ok _ 1 (by norm_num) (1/10^8) le_rfl (by norm_num [scale]) (by norm_num [scale]) (hx_one _ hx') ha _ _ rv_109_1 (by norm_num)
+    · exact case_ok _ 4 (by norm_num) (1/10^8) le_rfl (by norm_num [scale]) (by norm_num [scale])
+        (hx_four _ (by norm_num) (by norm_num [scale]) hx') ha _ _ rv_109_4 (by norm_num)
+  · have hx := xc_379
+    have hq : (((⟨379,51,1,(-22,-7),9822294832⟩ : CaseData).qNumerator : ℤ) : ℝ)/(scale:ℝ) = (9822294832:ℝ)/10^10 := by norm_num [scale]
+    have hx' : |((⟨379,51,1,(-22,-7),9822294832⟩ : CaseData).qNumerator:ℝ)/(scale:ℝ) - Real.exp (-(Real.pi/(9*Real.sqrt (⟨379,51,1,(-22,-7),9822294832⟩ : CaseData).p)))| ≤ 2/10^9 := by
+      rw [hq]; exact hx.1
+    have ha := alpha_of ⟨379,51,1,(-22,-7),9822294832⟩ j hj _ (by norm_num) hx.2
+    rcases hj with rfl | rfl
+    · exact case_ok _ 1 (by norm_num) (1/10^8) le_rfl (by norm_num [scale]) (by norm_num [scale]) (hx_one _ hx') ha _ _ rv_379_1 (by norm_num)
+    · exact case_ok _ 4 (by norm_num) (1/10^8) le_rfl (by norm_num [scale]) (by norm_num [scale])
+        (hx_four _ (by norm_num) (by norm_num [scale]) hx') ha _ _ rv_379_4 (by norm_num)
+  · have hx := xc_577
+    have hq : (((⟨577,363,1,(-19,8),9855732755⟩ : CaseData).qNumerator : ℤ) : ℝ)/(scale:ℝ) = (9855732755:ℝ)/10^10 := by norm_num [scale]
+    have hx' : |((⟨577,363,1,(-19,8),9855732755⟩ : CaseData).qNumerator:ℝ)/(scale:ℝ) - Real.exp (-(Real.pi/(9*Real.sqrt (⟨577,363,1,(-19,8),9855732755⟩ : CaseData).p)))| ≤ 2/10^9 := by
+      rw [hq]; exact hx.1
+    have ha := alpha_of ⟨577,363,1,(-19,8),9855732755⟩ j hj _ (by norm_num) hx.2
+    rcases hj with rfl | rfl
+    · exact case_ok _ 1 (by norm_num) (1/10^8) le_rfl (by norm_num [scale]) (by norm_num [scale]) (hx_one _ hx') ha _ _ rv_577_1 (by norm_num)
+    · exact case_ok _ 4 (by norm_num) (1/10^8) le_rfl (by norm_num [scale]) (by norm_num [scale])
+        (hx_four _ (by norm_num) (by norm_num [scale]) hx') ha _ _ rv_577_4 (by norm_num)
+end OMA.S_mo_445277
 
-end MO445277R1H2
-
-theorem OMA.solution : OMA.R_mo_445277_R1.H2 :=
-  MO445277R1H2.h2_proof
+theorem OMA.solution : OMA.R_mo_445277_R1.H2 := OMA.S_mo_445277.H2_proof

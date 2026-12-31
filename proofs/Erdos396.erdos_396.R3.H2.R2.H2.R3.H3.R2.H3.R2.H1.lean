@@ -1,134 +1,117 @@
 import OMAReductions.R_Erdos396_erdos_396_R3_H2_R2_H2_R3_H3_R2_H3_R2
+import Mathlib
 
--- Step Erdos396.erdos_396.R3.H2.R2.H2.R3.H3.R2.H3.R2.H1: hypothesis H1 of reduction Erdos396.erdos_396.R3.H2.R2.H2.R3.H3.R2.H3.R2
 -- Credit: @ryanchard
-
-namespace OMA.E396R2H1
+-- Shorter proof sent by @s618392, adapted from the merged proof of the same statement at Erdos396.erdos_396.R3.H2.R2.H2.R2.H3.R3.H3.R3.H1.
+-- adapted from proofs/Erdos396.erdos_396.R1.H2.R1.H3.R1.H1.R3.H3.R2.H1.lean by @b-ionut-r
 
 open Finset
 
-/-- A subset of `range T` whose elements are pairwise congruent mod `q` has at most
-`T / q + 1` elements. -/
-lemma sep_card (T q : ℕ) (_hq : 0 < q) (S : Finset ℕ) (hS : S ⊆ range T)
-    (hmod : ∀ a ∈ S, ∀ b ∈ S, a % q = b % q) : S.card ≤ T / q + 1 := by
-  have h : S.card ≤ (range (T / q + 1)).card := by
-    apply Finset.card_le_card_of_injOn (fun t => t / q)
-    · intro a ha
-      have haT := mem_range.mp (hS ha)
-      have hlt : a / q < T / q + 1 := Nat.lt_succ_of_le (Nat.div_le_div_right (by omega))
-      simpa using hlt
-    · intro a ha b hb hab
-      have hab' : a / q = b / q := hab
-      have h1 := Nat.div_add_mod a q
-      have h2 := Nat.div_add_mod b q
-      rw [← h1, ← h2, hab', hmod a ha b hb]
-  simpa using h
+namespace OMAR1SqAux
 
-lemma sum_div_sq (T B : ℕ) (hB : 1 ≤ B) :
-    ∀ S, B ≤ S → ∑ n ∈ Ioc B S, T / n ^ 2 + T / S ≤ T / B := by
-  intro S hS
-  induction S, hS using Nat.le_induction with
-  | base => simp
-  | succ S hBS ih =>
-    rw [Finset.sum_Ioc_succ_top (by omega)]
-    have key : T / (S + 1) ^ 2 + T / (S + 1) ≤ T / S := by
-      have hS0 : 0 < S := by omega
-      rw [Nat.le_div_iff_mul_le hS0]
-      have e : T / (S + 1) ^ 2 = T / (S + 1) / (S + 1) := by
-        rw [Nat.div_div_eq_div_mul, sq]
-      rw [e]
-      have h1 := Nat.div_mul_le_self (T / (S + 1)) (S + 1)
-      have h2 := Nat.div_mul_le_self T (S + 1)
-      generalize T / (S + 1) / (S + 1) = x at h1 ⊢
-      generalize T / (S + 1) = y at h1 h2 ⊢
-      have h3 : x * S ≤ x * (S + 1) := Nat.mul_le_mul_left _ (by omega)
-      have h4 : y * S + y = y * (S + 1) := by ring
-      have h5 : (x + y) * S = x * S + y * S := by ring
-      omega
+/-- One congruence can hit at most once in each full block of length q. -/
+theorem congruence_count (M T q i : ℕ) (hq : q.Coprime M) :
+    ((range T).filter (fun t => M*(t+1) ≡ i [MOD q])).card ≤ T/q + 1 := by
+  classical
+  rw [← card_range (T/q + 1)]
+  apply card_le_card_of_injOn (fun t => t/q)
+  · intro t ht
+    have ht' := mem_range.mp (mem_filter.mp ht).1
+    exact mem_range.mpr (Nat.lt_succ_of_le (Nat.div_le_div_right (by omega)))
+  · intro t ht u hu heq
+    have he := ((mem_filter.mp ht).2.trans (mem_filter.mp hu).2.symm).cancel_left_of_coprime hq
+    have hmod : t % q = u % q := Nat.ModEq.add_right_cancel' 1 he
+    have ht' := Nat.mod_add_div t q
+    have hu' := Nat.mod_add_div u q
+    change t/q = u/q at heq
+    rw [heq, hmod] at ht'
     omega
 
-end OMA.E396R2H1
+theorem telescoping_count (T B L : ℕ) (hB : 0 < B) :
+    (∑ j ∈ range L, (T / (B+j+1)^2 + 1)) + T/(B+L) ≤ T/B + L := by
+  induction L with
+  | zero => simp
+  | succ L ih =>
+    rw [sum_range_succ]
+    let d := B+L+1
+    have hd : 0 < d := by dsimp [d]; omega
+    have hc : T/d^2*d ≤ T/d := (Nat.le_div_iff_mul_le hd).2 (by
+      rw [Nat.mul_assoc, ← sq]; exact Nat.div_mul_le_self _ _)
+    have hp : 0 < B+L := by omega
+    have ht : T/d^2 + T/d ≤ T/(B+L) := (Nat.le_div_iff_mul_le hp).2 (by
+      have hdiv := Nat.div_mul_le_self T d
+      change T / d * d ≤ T at hdiv
+      calc
+        _ = T/d^2*(B+L) + T/d*(B+L) := Nat.add_mul _ _ _
+        _ ≤ T/d + T/d*(B+L) := Nat.add_le_add_right
+          ((Nat.mul_le_mul_left _ (by dsimp [d]; omega : B+L ≤ d)).trans hc) _
+        _ = T/d*d := by change _ = T/d*(B+L+1); ring
+        _ ≤ T := hdiv)
+    change (∑ j ∈ range L, (T / (B+j+1)^2 + 1)) + (T/d^2 + 1) + T/d ≤ T/B + (L+1)
+    omega
 
-open Finset OMA.E396R2H1 in
-open scoped Classical in
-theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R3_H3_R2_H3_R2.H1 := by
-  unfold OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R3_H3_R2_H3_R2.H1
-  intro k B T hB M
-  have hBfac : B ≤ B.factorial := Nat.self_le_factorial B
-  have hMfac : B.factorial ≤ M := Nat.le_self_pow (by omega) _
-  set s := Nat.sqrt (M * T) with hs
-  let A : ℕ → ℕ → Finset ℕ := fun i p =>
-    (range T).filter (fun t => p.Prime ∧ p ^ 2 ∣ (M * (t + 1) - 1) - i)
-  have hsub : (range T).filter (fun t => ∃ p : ℕ, p.Prime ∧ B < p ∧ ∃ i ≤ k,
-      p ^ 2 ∣ (M * (t + 1) - 1) - i) ⊆
-      (range (k + 1)).biUnion (fun i => (Ioc B s).biUnion (fun p => A i p)) := by
-    intro t ht
-    obtain ⟨htT, p, hp, hBp, i, hi, hdvd⟩ := mem_filter.mp ht
-    have htT' := mem_range.mp htT
-    rw [mem_biUnion]
-    refine ⟨i, mem_range.mpr (by omega), ?_⟩
-    rw [mem_biUnion]
-    refine ⟨p, mem_Ioc.mpr ⟨hBp, ?_⟩, mem_filter.mpr ⟨htT, hp, hdvd⟩⟩
-    have hN : M ≤ M * (t + 1) := Nat.le_mul_of_pos_right M (Nat.succ_pos t)
-    have hNT : M * (t + 1) ≤ M * T := Nat.mul_le_mul_left _ htT'
-    have hpos : 0 < M * (t + 1) - 1 - i := by
-      generalize M * (t + 1) = N at hN ⊢
-      omega
-    have hle := Nat.le_of_dvd hpos hdvd
-    have hle2 : p ^ 2 ≤ M * T :=
-      le_trans hle (le_trans ((Nat.sub_le _ _).trans (Nat.sub_le _ _)) hNT)
-    rw [hs, Nat.le_sqrt, ← sq]
-    exact hle2
-  have hA : ∀ i ∈ range (k + 1), ∀ p ∈ Ioc B s, (A i p).card ≤ T / p ^ 2 + 1 := by
-    intro i hi p hp
-    have hi' := mem_range.mp hi
-    have hp' := mem_Ioc.mp hp
-    by_cases hpr : p.Prime
-    · apply sep_card T (p ^ 2) (pow_pos hpr.pos 2) _ (filter_subset _ _)
-      intro a ha b hb
-      have ha' := (mem_filter.mp ha).2.2
-      have hb' := (mem_filter.mp hb).2.2
-      have hcop : Nat.Coprime (p ^ 2) M := by
+/-- Finite union bound over the large prime square divisors of the window. -/
+theorem square_sieve {M T B k : ℕ} (hk : k < B) (hM : k + 1 < M)
+    (hsm : ∀ p : ℕ, p.Prime → p ∣ M → p ≤ B) :
+    ∃ bad : Finset ℕ, bad.card ≤ (k+1)*(T/B + Nat.sqrt (M*T) + 1) ∧
+      ∀ t < T, ∀ i ≤ k, ∀ p : ℕ, p.Prime → B < p →
+        p^2 ∣ M*(t+1)-1-i → t ∈ bad := by
+  classical
+  let L := Nat.sqrt (M*T) + 1
+  let hit (i j : ℕ) : Finset ℕ :=
+    if (B+j+1).Prime then
+      (range T).filter (fun t => M*(t+1) ≡ i+1 [MOD (B+j+1)^2])
+    else ∅
+  let bad := (range (k+1)).biUnion (fun i => (range L).biUnion (hit i))
+  refine ⟨bad, ?_, ?_⟩
+  · have bound (i j : ℕ) : (hit i j).card ≤ T/(B+j+1)^2 + 1 := by
+      dsimp [hit]; split
+      · rename_i hp
+        apply congruence_count
         apply Nat.Coprime.pow_left
-        rw [hpr.coprime_iff_not_dvd]
-        intro h
-        have h2 := hpr.dvd_of_dvd_pow h
-        rw [hpr.dvd_factorial] at h2
+        apply (Nat.Prime.coprime_iff_not_dvd hp).mpr
+        intro hd
+        have := hsm _ hp hd
         omega
-      have key : ∀ t, p ^ 2 ∣ M * (t + 1) - 1 - i → M * (t + 1) ≡ 1 + i [MOD p ^ 2] := by
-        intro t ht
-        have hN : M ≤ M * (t + 1) := Nat.le_mul_of_pos_right M (Nat.succ_pos t)
-        have e : M * (t + 1) = (M * (t + 1) - 1 - i) + (1 + i) := by
-          generalize M * (t + 1) = N at hN ⊢
-          omega
-        rw [e]
-        calc (M * (t + 1) - 1 - i) + (1 + i) ≡ 0 + (1 + i) [MOD p ^ 2] :=
-              Nat.ModEq.add_right _ ((Nat.modEq_zero_iff_dvd).mpr ht)
-          _ = 1 + i := zero_add _
-      have h1 := (key a ha').trans (key b hb').symm
-      have h2 := Nat.ModEq.cancel_left_of_coprime hcop h1
-      exact Nat.ModEq.add_right_cancel' 1 h2
-    · have he : A i p = ∅ := by
-        apply filter_eq_empty_iff.mpr
-        intro t _ h
-        exact hpr h.1
-      rw [he]
-      simp
-  have hsum : ∑ p ∈ Ioc B s, T / p ^ 2 ≤ T / B := by
-    by_cases h : B ≤ s
-    · exact le_trans (Nat.le_add_right _ _) (sum_div_sq T B (by omega) s h)
-    · rw [Ioc_eq_empty (by omega)]
-      simp
-  calc _ ≤ ((range (k + 1)).biUnion (fun i => (Ioc B s).biUnion (fun p => A i p))).card :=
-        card_le_card hsub
-    _ ≤ ∑ i ∈ range (k + 1), ((Ioc B s).biUnion (fun p => A i p)).card := card_biUnion_le
-    _ ≤ ∑ i ∈ range (k + 1), ∑ p ∈ Ioc B s, (A i p).card :=
-        sum_le_sum (fun i _ => card_biUnion_le)
-    _ ≤ ∑ i ∈ range (k + 1), ∑ p ∈ Ioc B s, (T / p ^ 2 + 1) :=
-        sum_le_sum (fun i hi => sum_le_sum (fun p hp => hA i hi p hp))
-    _ = (k + 1) * (∑ p ∈ Ioc B s, T / p ^ 2 + (s - B)) := by
-        rw [sum_const, card_range, smul_eq_mul, sum_add_distrib, sum_const, Nat.card_Ioc,
-          smul_eq_mul, mul_one]
-    _ ≤ (k + 1) * (T / B + s + 1) := by
-        apply Nat.mul_le_mul_left
-        omega
+      · simp
+    have bnd (i : ℕ) : ((range L).biUnion (hit i)).card ≤ T/B + L := by
+      apply card_biUnion_le.trans
+      apply (sum_le_sum (fun j _ => bound i j)).trans
+      exact (Nat.le_add_right _ _).trans (telescoping_count T B L (by omega))
+    apply card_biUnion_le.trans
+    exact (sum_le_sum (fun i _ => bnd i)).trans (by simp [L, Nat.add_assoc])
+  · intro t ht i hi p hp hpB hsq
+    have hm : M ≤ M*(t+1) := Nat.le_mul_of_pos_right M (by omega)
+    have htM : M*(t+1) ≤ M*T := Nat.mul_le_mul_left M ht
+    have hterm : 0 < M*(t+1)-1-i := by omega
+    have hcut : p ≤ Nat.sqrt (M*T) := Nat.le_sqrt'.mpr ((Nat.le_of_dvd hterm hsq).trans (by omega))
+    let j := p-(B+1)
+    have hj : B+j+1 = p := by dsimp [j]; omega
+    have hjL : j < L := by dsimp [j,L]; omega
+    apply mem_biUnion.mpr ⟨i, mem_range.mpr (by omega), ?_⟩
+    apply mem_biUnion.mpr ⟨j, mem_range.mpr hjL, ?_⟩
+    dsimp [hit]; rw [hj, if_pos hp]
+    apply mem_filter.mpr ⟨mem_range.mpr ht, ?_⟩
+    apply Nat.ModEq.symm
+    apply (Nat.modEq_iff_dvd' (by omega)).mpr
+    convert hsq using 1; omega
+
+end OMAR1SqAux
+
+theorem OMA.solution : OMA.R_Erdos396_erdos_396_R3_H2_R2_H2_R3_H3_R2_H3_R2.H1 := by
+  classical
+  intro m B T hB
+  dsimp only
+  have hm : m < B := by omega
+  have hBf : B ≤ B.factorial := Nat.self_le_factorial B
+  have hMf : B.factorial ≤ B.factorial ^ (m + 1) :=
+    Nat.le_self_pow (by omega) _
+  have hM : m + 1 < B.factorial ^ (m + 1) := by omega
+  have hsm : ∀ p : ℕ, p.Prime → p ∣ B.factorial ^ (m + 1) → p ≤ B := by
+    intro p hp hd
+    exact (hp.dvd_factorial).mp (hp.dvd_of_dvd_pow hd)
+  obtain ⟨bad, hcard, hbad⟩ := OMAR1SqAux.square_sieve (T := T) hm hM hsm
+  refine le_trans (card_le_card ?_) hcard
+  intro t ht
+  obtain ⟨htT, p, hp, hpB, i, hi, hdiv⟩ := mem_filter.mp ht
+  exact hbad t (mem_range.mp htT) i hi p hp hpB hdiv

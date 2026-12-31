@@ -2,6 +2,7 @@ import "server-only";
 import { PROBLEMS, SOURCES } from "@/lib/catalog";
 import { SITE } from "@/lib/site";
 import { BIOLOGY_ENABLED, CHEMISTRY_ENABLED, COMPARE_ENABLED, CS_ENABLED, NEUROLOGY_ENABLED, ONE_STEP_ENABLED, PHYSICS_ENABLED, SEARCH_ENABLED, SUBMIT_ENABLED, VOTE_ENABLED } from "@/lib/flags";
+import { mcpAnnounced } from "@/lib/mcp-flag";
 import { getLeaderboardKept } from "@/lib/db";
 import { physicsProblems } from "@/lib/physics";
 import { biologyProblems } from "@/lib/biology";
@@ -53,6 +54,7 @@ function pageEntries(): SitemapEntry[] {
     // /propose answers 308 to /submit once "Submit a problem" is on: a sitemap lists only the address that answers 200.
     ...(SUBMIT_ENABLED ? ["submit", "proposed"] : ["propose"]).map((p) => daily(p)),
     ...(VOTE_ENABLED ? [daily("vote")] : []),
+    ...(mcpAnnounced() ? [daily("connect", 0.8)] : []),
     ...(SEARCH_ENABLED ? [daily("search")] : []),
     ...(ONE_STEP_ENABLED ? [daily("board/one-step")] : []),
     ...(COMPARE_ENABLED ? [daily("compare", 0.4)] : []),

@@ -16,10 +16,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a001338.main := by
   have he (n : ℕ) : e (n+1) = ((n : ℤ)+1)*e n+1 := by
     dsimp [e]
     rw [sum_range_succ',mul_sum]
-    simp only [Nat.descFactorial_zero,Nat.succ_descFactorial_succ,
-      Nat.cast_mul,Nat.cast_one,Nat.cast_add,add_comm]
+    simp only [Nat.succ_descFactorial_succ]
+    simp [add_comm]
   intro n hn
   obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  simp (disch := omega) only [Nat.add_sub_assoc, Nat.reduceSub, ha, hb, he,
-    Nat.cast_add, Nat.cast_ofNat]
+  simp [ha, hb, he]
   ring

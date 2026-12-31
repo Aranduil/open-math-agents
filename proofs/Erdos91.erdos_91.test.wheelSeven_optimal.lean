@@ -19,65 +19,64 @@ private def xy : Fin 7 → ℤ × ℤ
   | 0 => (2, 1) | 1 => (4, 1) | 2 => (3, 2) | 3 => (1, 2) | 4 => (0, 1) | 5 => (1, 0) | 6 => (3, 0)
 
 theorem OMA.solution : type_of% @Erdos91.erdos_91.test.wheelSeven_optimal := by
-  let sq4 (i j : Fin 7) : ℤ := ((xy i).1 - (xy j).1) ^ 2 + 3 * ((xy i).2 - (xy j).2) ^ 2
-  have hcases : ∀ i j : Fin 7, i ≠ j → sq4 i j ∈ ({4, 12, 16} : Finset ℤ) := by decide
+  let a (i j : Fin 7) : ℤ := ((xy i).1 - (xy j).1) ^ 2 + 3 * ((xy i).2 - (xy j).2) ^ 2
+  have b : ∀ i j : Fin 7, i ≠ j → a i j ∈ ({4, 12, 16} : Finset ℤ) := by decide
   classical
-  let pt (i : Fin 7) : ℝ² := !₂[(xy i).1 / (2 : ℝ), ((xy i).2 : ℝ) * Real.sqrt 3 / 2]
-  have sqd (i j : Fin 7) : (sq4 i j : ℝ) / 4 = dist (pt i) (pt j) ^ 2 := by
-    simp [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, pt, sq4]
+  let f (i : Fin 7) : ℝ² := !₂[(xy i).1 / (2 : ℝ), ((xy i).2 : ℝ) * Real.sqrt 3 / 2]
+  have d (i j : Fin 7) : (a i j : ℝ) / 4 = dist (f i) (f j) ^ 2 := by
+    simp [EuclideanSpace.dist_sq_eq, Fin.sum_univ_two, Real.dist_eq, f, a]
     ring_nf; norm_num; ring
-  have we : wheelSeven = univ.image pt := by
+  have e : wheelSeven = univ.image f := by
     rw [show (univ : Finset (Fin 7)) = {0, 1, 2, 3, 4, 5, 6} by decide]
     simp only [image_insert, image_singleton]
-    norm_num [wheelSeven, pt, xy, mul_comm (2 : ℝ)]
-  have hc : wheelSeven.card = 7 := by
-    rw [we, card_image_of_injective _ fun i j e => by_contra fun h => by
-      have h0 := sqd i j; norm_num [e] at h0; exact absurd (h0 ▸ hcases i j h) (by simp)]
+    norm_num [wheelSeven, f, xy, mul_comm (2 : ℝ)]
+  have h : wheelSeven.card = 7 := by
+    rw [e, card_image_of_injective _ fun i j e => by_contra fun h => by
+      have o := d i j; norm_num [e] at o; exact absurd (o ▸ b i j h) (by simp)]
     simp
-  refine ⟨hc, le_antisymm ?_ (Nat.sInf_le ⟨_, hc, rfl⟩)⟩
-  refine (card_le_card (t := ({4, 12, 16} : Finset ℤ).image fun n : ℤ => Real.sqrt (n / 4)) fun t ht => by
-    simp only [distanceSet, we, mem_image, mem_offDiag] at ht ⊢
-    obtain ⟨⟨_, _⟩, ⟨⟨i, _, rfl⟩, ⟨j, _, rfl⟩, hne⟩, rfl⟩ := ht
-    exact ⟨sq4 i j, hcases i j (mt (congrArg pt) hne), by rw [sqd, Real.sqrt_sq dist_nonneg]⟩).trans
-    ((card_image_le.trans card_le_three).trans (le_csInf ⟨_, _, hc, rfl⟩ ?_))
-  rintro _ ⟨A, hA, rfl⟩
-  by_contra! hle
-  rw [distinctDistances] at hle
-  have hp {t} (ht : t ∈ distanceSet A) : 0 < t := by
-    obtain ⟨⟨_, _⟩, h, rfl⟩ := mem_image.1 ht; exact dist_pos.2 (mem_offDiag.1 h).2.2
-  obtain ⟨r, hr, u, hu, hru⟩ : ∃ r > 0, ∃ u > 0, ∀ t ∈ distanceSet A, t = r ∨ t = u := by
+  refine ⟨h, le_antisymm ?_ (Nat.sInf_le ⟨_, h, rfl⟩)⟩
+  refine (card_le_card (t := ({4, 12, 16} : Finset ℤ).image fun n : ℤ => Real.sqrt (n / 4)) fun t T => by
+    simp only [distanceSet, e, mem_image, mem_offDiag] at T ⊢
+    obtain ⟨⟨_, _⟩, ⟨⟨i, _, rfl⟩, ⟨j, _, rfl⟩, N⟩, rfl⟩ := T
+    exact ⟨a i j, b i j (mt (congrArg f) N), by rw [d, Real.sqrt_sq dist_nonneg]⟩).trans
+    ((card_image_le.trans card_le_three).trans (le_csInf ⟨_, _, h, rfl⟩ ?_))
+  rintro _ ⟨A, H, rfl⟩
+  by_contra! l
+  rw [distinctDistances] at l
+  have m {t} (T : t ∈ distanceSet A) : 0 < t := by
+    obtain ⟨⟨_, _⟩, h, rfl⟩ := mem_image.1 T; exact dist_pos.2 (mem_offDiag.1 h).2.2
+  obtain ⟨r, R, u, U, n⟩ : ∃ r > 0, ∃ u > 0, ∀ t ∈ distanceSet A, t = r ∨ t = u := by
     by_contra! h
-    obtain ⟨r, hr, _, _⟩ := h 1 one_pos 1 one_pos
-    obtain ⟨u, hu, hur, _⟩ := h r (hp hr) r (hp hr)
-    obtain ⟨v, hv, hvr, hvu⟩ := h r (hp hr) u (hp hu)
-    exact (Nat.not_lt.mpr (Nat.le_of_lt_succ hle))
-      (Finset.two_lt_card_iff.mpr ⟨v, u, r, hv, hu, hr, hvu, hvr, hur⟩)
+    obtain ⟨r, R, _, _⟩ := h 1 one_pos 1 one_pos
+    obtain ⟨u, U, X, _⟩ := h r (m R) r (m R)
+    obtain ⟨v, V, Y, Z⟩ := h r (m R) u (m U)
+    exact (Nat.not_lt.2 (Nat.le_of_lt_succ l))
+      (Finset.two_lt_card_iff.2 ⟨v, u, r, V, U, R, Z, Y, X⟩)
   let q (p : ℝ²) := p 0 ^ 2 + p 1 ^ 2
   let s := r ^ 2 + u ^ 2
   let v (p : ℝ²) : Fin 6 → ℝ := ![1, p 0, p 1, p 0 ^ 2, p 0 * p 1, p 1 ^ 2]
   let w (p : ℝ²) : Fin 6 → ℝ :=
     ![q p ^ 2 - s * q p + r ^ 2 * u ^ 2 / 2, (s - 4 * q p) * p 0, (s - 4 * q p) * p 1,
       q p + 2 * p 0 ^ 2, 4 * p 0 * p 1, q p + 2 * p 1 ^ 2]
-  obtain ⟨c, hc, i₀, hi₀⟩ := Fintype.not_linearIndependent_iff.1
-    fun hl : LinearIndependent ℝ (fun i : A => v i.1) => by
-      have := hl.fintype_card_le_finrank; simp [hA] at this
+  obtain ⟨c, h, i, j⟩ := (Fintype.not_linearIndependent_iff (R := ℝ)
+    (v := fun i : A => v i.1)).1 fun L => by simpa [H] using L.fintype_card_le_finrank
   let K (i j : A) := (dist i.1 j.1 ^ 2 - r ^ 2) * (dist i.1 j.1 ^ 2 - u ^ 2)
-  have hK i j : K i j = w i.1 ⬝ᵥ v j.1 + w j.1 ⬝ᵥ v i.1 := by
+  have k i j : K i j = w i.1 ⬝ᵥ v j.1 + w j.1 ⬝ᵥ v i.1 := by
     simp [K, EuclideanSpace.dist_sq_eq, Real.dist_eq, q, s, w, v,
       dotProduct, Fin.sum_univ_succ]; ring
-  have h0 : ∑ i : A, ∑ j : A, c i * c j * (w i.1 ⬝ᵥ v j.1) = 0 := by
+  have o : ∑ i : A, ∑ j : A, c i * c j * (w i.1 ⬝ᵥ v j.1) = 0 := by
     refine sum_eq_zero fun i _ => ?_
-    simpa [dotProduct_sum, mul_sum, mul_assoc] using congrArg (fun z => c i * (w i.1 ⬝ᵥ z)) hc
-  have hz : ∑ i : A, ∑ j : A, c i * c j * K i j = 0 := by
-    simp_rw [hK, mul_add, sum_add_distrib]
-    rw [h0, zero_add, sum_comm]
-    simpa only [mul_comm] using h0
-  have hd i j : K i j = if i = j then r ^ 2 * u ^ 2 else 0 := by
+    simpa [dotProduct_sum, mul_sum, mul_assoc] using congrArg (fun z => c i * (w i.1 ⬝ᵥ z)) h
+  have z : ∑ i : A, ∑ j : A, c i * c j * K i j = 0 := by
+    simp_rw [k, mul_add, sum_add_distrib]
+    rw [o, zero_add, sum_comm]
+    simpa only [mul_comm] using o
+  have y i j : K i j = if i = j then r ^ 2 * u ^ 2 else 0 := by
     split_ifs with e
-    · subst e; simp [K]
-    · rcases hru _ (mem_image.2 ⟨(i.1, j.1), mem_offDiag.2 ⟨i.2, j.2, mt Subtype.ext e⟩, rfl⟩) with h | h <;>
+    · simp [K, e]
+    · rcases n _ (mem_image.2 ⟨(i.1, j.1), mem_offDiag.2 ⟨i.2, j.2, mt Subtype.ext e⟩, rfl⟩) with h | h <;>
         simp [K, h]
-  have hpos : 0 < ∑ i : A, c i ^ 2 * (r ^ 2 * u ^ 2) :=
-    sum_pos' (fun _ _ => by positivity) ⟨i₀, mem_univ _, by positivity⟩
+  have p : 0 < ∑ i : A, c i ^ 2 * (r ^ 2 * u ^ 2) :=
+    sum_pos' (fun _ _ => by positivity) ⟨i, mem_univ _, by positivity⟩
   -- Only the diagonal survives in the quadratic form.
-  exact hpos.ne' (by simpa [hd, mul_ite, sq, mul_assoc] using hz)
+  exact p.ne' (by simpa [y, mul_ite, sq, mul_assoc] using z)

@@ -49,10 +49,8 @@ private theorem self_position (K : Type u) [Field K] :
     apply Finset.filter_congr
     intro p _
     rcases le_total i j with hij | hji
-    · rw [min_eq_left hij]
-      exact ⟨And.right, fun h => ⟨lt_of_lt_of_le h hij, h⟩⟩
-    · rw [min_eq_right hji]
-      exact ⟨And.left, fun h => ⟨h, lt_of_lt_of_le h hji⟩⟩
+    · grind
+    · grind
   rw [hinf, F.dimension, hfilter, prefix_card]
 
 private def column : Tableau := [[1], [2], [3]]
@@ -60,7 +58,7 @@ private def column : Tableau := [[1], [2], [3]]
 private theorem column_standard : IsStandard 3 column := by
   refine ⟨?_, ?_, ?_, ?_⟩
   · simp [column]
-  · simp [column, List.pairwise_cons]
+  · decide
   · decide
   · intro a
     simp [column]

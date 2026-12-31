@@ -198,6 +198,7 @@ private theorem sound (size : Fintype.card V ≤ 10) (deg : ∀ v, G.degree v = 
 -- Certificate for the search from one named vertex. The generated tree
 -- fills the first vertex with fewer than three recorded neighbours.
 -- Each leaf records the vertices of its cycle in cyclic order.
+-- Identical subtrees share a definition, starting from the leaves.
 private def tree1 : Cert := .grow 6 (fun j =>
   if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
   if j = 8 then .loop [0, 1, 5, 8, 6, 2] else
@@ -216,936 +217,405 @@ private def tree4 : Cert := .grow 3 (fun j =>
   tree3)
 private def tree5 : Cert := .grow 6 (fun j =>
   if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree6 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 4, 3] else
-  if j = 7 then .loop [0, 1, 5, 7, 3, 4, 2] else
-  tree5)
-private def tree7 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 4, 3] else
-  if j = 7 then .loop [0, 1, 5, 7, 3, 4, 2] else
-  tree6)
-private def tree8 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
   if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
   .loop [0, 1, 4, 5, 9, 6, 2])
-private def tree9 : Cert := .grow 5 (fun j =>
+private def tree6 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
   if j = 7 then .loop [0, 1, 4, 5, 7, 3] else
   if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  tree8)
-private def tree10 : Cert := .grow 5 (fun j =>
+  tree5)
+private def tree7 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 5, 6, 4, 2] else
   if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
   .loop [0, 2, 4, 1, 5, 8, 3])
-private def tree11 : Cert := .grow 5 (fun j =>
+private def tree8 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 5, 6, 4, 2] else
   if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
   if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
-  tree10)
-private def tree12 : Cert := .grow 6 (fun j =>
+  tree7)
+private def tree9 : Cert := .grow 6 (fun j =>
   if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
   if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
   .loop [0, 1, 5, 9, 6, 2])
-private def tree13 : Cert := .grow 5 (fun j =>
+private def tree10 : Cert := .grow 5 (fun j =>
   if j = 7 then .loop [0, 1, 4, 7, 5, 6, 2] else
   if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
-  tree12)
-private def tree14 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree15 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree14 else
+  tree9)
+private def tree11 : Cert := .grow 5 (fun j =>
+  if j = 6 then tree9 else
   if j = 7 then .loop [0, 1, 5, 7, 4, 2] else
   .loop [0, 2, 4, 1, 5, 8, 3])
-private def tree16 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree13 else
+private def tree12 : Cert := .grow 5 (fun j =>
+  if j = 6 then tree10 else
   if j = 7 then .loop [0, 1, 5, 7, 4, 2] else
   if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
-  tree15)
-private def tree17 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree18 : Cert := .grow 5 (fun j =>
+  tree11)
+private def tree13 : Cert := .grow 5 (fun j =>
   if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
   if j = 8 then .loop [0, 1, 4, 8, 5, 6, 2] else
-  tree17)
-private def tree19 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree20 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree19 else
+  tree9)
+private def tree14 : Cert := .grow 5 (fun j =>
+  if j = 6 then tree9 else
   if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
   .loop [0, 1, 5, 8, 4, 2])
-private def tree21 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree18 else
+private def tree15 : Cert := .grow 5 (fun j =>
+  if j = 6 then tree13 else
   if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
   if j = 8 then .loop [0, 1, 5, 8, 4, 2] else
-  tree20)
-private def tree22 : Cert := .grow 5 (fun j =>
+  tree14)
+private def tree16 : Cert := .grow 5 (fun j =>
   if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
   if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
   .loop [0, 1, 4, 9, 5, 6, 2])
-private def tree23 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree22 else
+private def tree17 : Cert := .grow 5 (fun j =>
+  if j = 6 then tree16 else
   if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
   if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
   .loop [0, 1, 5, 9, 4, 2])
-private def tree24 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree9 else
-  if j = 6 then tree11 else
-  if j = 7 then tree16 else
-  if j = 8 then tree21 else
-  tree23)
-private def tree25 : Cert := .grow 3 (fun j =>
-  if j = 4 then tree7 else
+private def tree18 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree6 else
+  if j = 6 then tree8 else
+  if j = 7 then tree12 else
+  if j = 8 then tree15 else
+  tree17)
+private def tree19 : Cert := .grow 3 (fun j =>
+  if j = 4 then tree3 else
   if j = 5 then .loop [0, 2, 4, 1, 5, 3] else
   if j = 6 then .loop [0, 1, 4, 2, 6, 3] else
-  tree24)
-private def tree26 : Cert := .grow 3 (fun j =>
+  tree18)
+private def tree20 : Cert := .grow 3 (fun j =>
   if j = 4 then tree4 else
   if j = 5 then .loop [0, 2, 4, 1, 5, 3] else
   if j = 6 then .loop [0, 1, 4, 2, 6, 3] else
-  tree25)
-private def tree27 : Cert := .grow 2 (fun j =>
+  tree19)
+private def tree21 : Cert := .grow 2 (fun j =>
   if j = 3 then .loop [0, 2, 3] else
   if j = 5 then .loop [1, 4, 2, 5] else
+  tree20)
+private def tree22 : Cert := .grow 6 (fun j =>
+  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
+  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
+  .loop [0, 1, 4, 9, 6, 2])
+private def tree23 : Cert := .grow 4 (fun j =>
+  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
+  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
+  tree22)
+private def tree24 : Cert := .grow 4 (fun j =>
+  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
+  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
+  tree23)
+private def tree25 : Cert := .grow 3 (fun j =>
+  if j = 4 then .loop [0, 1, 4, 3, 5, 2] else
+  if j = 6 then .loop [0, 1, 5, 2, 6, 3] else
+  tree24)
+private def tree26 : Cert := .grow 6 (fun j =>
+  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
+  if j = 8 then .loop [0, 1, 5, 2, 6, 8, 3] else
+  .loop [0, 1, 4, 9, 6, 2])
+private def tree27 : Cert := .grow 4 (fun j =>
+  if j = 6 then .loop [0, 1, 5, 4, 6, 2] else
+  if j = 7 then .loop [0, 1, 5, 4, 7, 3] else
+  if j = 8 then .loop [0, 1, 5, 4, 8, 3] else
   tree26)
 private def tree28 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree29 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
-  tree28)
-private def tree30 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
-  tree29)
-private def tree31 : Cert := .grow 3 (fun j =>
-  if j = 4 then .loop [0, 1, 4, 3, 5, 2] else
-  if j = 6 then .loop [0, 1, 5, 2, 6, 3] else
-  tree30)
-private def tree32 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree33 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
-  tree32)
-private def tree34 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
-  tree33)
-private def tree35 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 2, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree36 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 4, 6, 2] else
-  if j = 7 then .loop [0, 1, 5, 4, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 4, 8, 3] else
-  tree35)
-private def tree37 : Cert := .grow 6 (fun j =>
   if j = 7 then .loop [0, 1, 4, 6, 7, 3] else
   if j = 8 then .loop [0, 1, 4, 6, 8, 3] else
   .loop [0, 1, 4, 9, 6, 2])
-private def tree38 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree39 : Cert := .grow 5 (fun j =>
+private def tree29 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 4, 6, 5, 2] else
-  if j = 7 then tree37 else
-  if j = 8 then tree38 else
+  if j = 7 then tree28 else
+  if j = 8 then tree28 else
   .loop [0, 1, 4, 9, 5, 2])
-private def tree40 : Cert := .grow 4 (fun j =>
+private def tree30 : Cert := .grow 4 (fun j =>
   if j = 5 then .loop [0, 1, 5, 4, 6, 2] else
   if j = 7 then .loop [0, 2, 5, 1, 4, 7, 3] else
   if j = 8 then .loop [0, 2, 5, 1, 4, 8, 3] else
-  tree39)
-private def tree41 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 2, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree42 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree43 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree44 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 5, 2] else
-  if j = 7 then tree42 else
-  if j = 8 then tree43 else
-  .loop [0, 1, 4, 9, 5, 2])
-private def tree45 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree41 else
-  if j = 6 then tree44 else
+  tree29)
+private def tree31 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree26 else
+  if j = 6 then tree29 else
   if j = 7 then .loop [0, 2, 5, 1, 4, 7, 3] else
   .loop [0, 2, 5, 1, 4, 8, 3])
-private def tree46 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree36 else
-  if j = 6 then tree40 else
+private def tree32 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree27 else
+  if j = 6 then tree30 else
   if j = 7 then .loop [0, 2, 5, 1, 4, 7, 3] else
   if j = 8 then .loop [0, 2, 5, 1, 4, 8, 3] else
-  tree45)
-private def tree47 : Cert := .grow 3 (fun j =>
+  tree31)
+private def tree33 : Cert := .grow 3 (fun j =>
   if j = 4 then .loop [0, 2, 5, 1, 4, 3] else
-  if j = 5 then tree34 else
+  if j = 5 then tree24 else
   if j = 6 then .loop [0, 1, 5, 2, 6, 3] else
-  tree46)
-private def tree48 : Cert := .grow 3 (fun j =>
+  tree32)
+private def tree34 : Cert := .grow 3 (fun j =>
   if j = 4 then .loop [0, 2, 5, 1, 4, 3] else
-  if j = 5 then tree31 else
+  if j = 5 then tree25 else
   if j = 6 then .loop [0, 1, 5, 2, 6, 3] else
-  tree47)
-private def tree49 : Cert := .grow 2 (fun j =>
+  tree33)
+private def tree35 : Cert := .grow 2 (fun j =>
   if j = 3 then .loop [0, 2, 3] else
   if j = 4 then .loop [1, 4, 2, 5] else
-  tree48)
-private def tree50 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree51 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 4, 3] else
-  if j = 7 then .loop [0, 1, 5, 7, 3, 4, 2] else
-  tree50)
-private def tree52 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 4, 3] else
-  if j = 7 then .loop [0, 1, 5, 7, 3, 4, 2] else
-  tree51)
-private def tree53 : Cert := .grow 3 (fun j =>
-  if j = 5 then .loop [0, 1, 5, 3, 4, 2] else
-  if j = 6 then .loop [0, 1, 4, 2, 6, 3] else
-  tree52)
-private def tree54 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree55 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 4, 3] else
-  if j = 7 then .loop [0, 1, 5, 7, 3, 4, 2] else
-  tree54)
-private def tree56 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 4, 3] else
-  if j = 7 then .loop [0, 1, 5, 7, 3, 4, 2] else
-  tree55)
-private def tree57 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
-  .loop [0, 1, 4, 5, 9, 6, 2])
-private def tree58 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  tree57)
-private def tree59 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 4, 2] else
-  if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
-  .loop [0, 2, 4, 1, 5, 8, 3])
-private def tree60 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 4, 2] else
-  if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
-  if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
-  tree59)
-private def tree61 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree62 : Cert := .grow 5 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 7, 5, 6, 2] else
-  if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
-  tree61)
-private def tree63 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree64 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree63 else
-  if j = 7 then .loop [0, 1, 5, 7, 4, 2] else
-  .loop [0, 2, 4, 1, 5, 8, 3])
-private def tree65 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree62 else
-  if j = 7 then .loop [0, 1, 5, 7, 4, 2] else
-  if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
-  tree64)
-private def tree66 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree67 : Cert := .grow 5 (fun j =>
-  if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 5, 6, 2] else
-  tree66)
-private def tree68 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 2, 6, 8, 3] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree69 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree68 else
-  if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
-  .loop [0, 1, 5, 8, 4, 2])
-private def tree70 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree67 else
-  if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 4, 2] else
-  tree69)
-private def tree71 : Cert := .grow 5 (fun j =>
-  if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
-  if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
-  .loop [0, 1, 4, 9, 5, 6, 2])
-private def tree72 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree71 else
-  if j = 7 then .loop [0, 2, 4, 1, 5, 7, 3] else
-  if j = 8 then .loop [0, 2, 4, 1, 5, 8, 3] else
-  .loop [0, 1, 5, 9, 4, 2])
-private def tree73 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree58 else
-  if j = 6 then tree60 else
-  if j = 7 then tree65 else
-  if j = 8 then tree70 else
-  tree72)
-private def tree74 : Cert := .grow 3 (fun j =>
-  if j = 4 then tree56 else
-  if j = 5 then .loop [0, 2, 4, 1, 5, 3] else
-  if j = 6 then .loop [0, 1, 4, 2, 6, 3] else
-  tree73)
-private def tree75 : Cert := .grow 3 (fun j =>
-  if j = 4 then tree53 else
-  if j = 5 then .loop [0, 2, 4, 1, 5, 3] else
-  if j = 6 then .loop [0, 1, 4, 2, 6, 3] else
-  tree74)
-private def tree76 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree77 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
-  tree76)
-private def tree78 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
-  tree77)
-private def tree79 : Cert := .grow 3 (fun j =>
-  if j = 4 then .loop [0, 1, 4, 3, 5, 2] else
-  if j = 6 then .loop [0, 1, 5, 2, 6, 3] else
-  tree78)
-private def tree80 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree81 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
-  tree80)
-private def tree82 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 5, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 3, 5, 2] else
-  tree81)
-private def tree83 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 2, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree84 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 4, 6, 2] else
-  if j = 7 then .loop [0, 1, 5, 4, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 4, 8, 3] else
-  tree83)
-private def tree85 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree86 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree87 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 5, 2] else
-  if j = 7 then tree85 else
-  if j = 8 then tree86 else
-  .loop [0, 1, 4, 9, 5, 2])
-private def tree88 : Cert := .grow 4 (fun j =>
-  if j = 5 then .loop [0, 1, 5, 4, 6, 2] else
-  if j = 7 then .loop [0, 2, 5, 1, 4, 7, 3] else
-  if j = 8 then .loop [0, 2, 5, 1, 4, 8, 3] else
-  tree87)
-private def tree89 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 2, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 2, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree90 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree91 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 6, 8, 3] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree92 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 5, 2] else
-  if j = 7 then tree90 else
-  if j = 8 then tree91 else
-  .loop [0, 1, 4, 9, 5, 2])
-private def tree93 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree89 else
-  if j = 6 then tree92 else
-  if j = 7 then .loop [0, 2, 5, 1, 4, 7, 3] else
-  .loop [0, 2, 5, 1, 4, 8, 3])
-private def tree94 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree84 else
-  if j = 6 then tree88 else
-  if j = 7 then .loop [0, 2, 5, 1, 4, 7, 3] else
-  if j = 8 then .loop [0, 2, 5, 1, 4, 8, 3] else
-  tree93)
-private def tree95 : Cert := .grow 3 (fun j =>
-  if j = 4 then .loop [0, 2, 5, 1, 4, 3] else
-  if j = 5 then tree82 else
-  if j = 6 then .loop [0, 1, 5, 2, 6, 3] else
-  tree94)
-private def tree96 : Cert := .grow 3 (fun j =>
-  if j = 4 then .loop [0, 2, 5, 1, 4, 3] else
-  if j = 5 then tree79 else
-  if j = 6 then .loop [0, 1, 5, 2, 6, 3] else
-  tree95)
-private def tree97 : Cert := .grow 6 (fun j =>
+  tree34)
+private def tree36 : Cert := .grow 6 (fun j =>
   if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
   .loop [0, 1, 4, 5, 9, 6, 2])
-private def tree98 : Cert := .grow 6 (fun j =>
-  if j = 7 then tree97 else
+private def tree37 : Cert := .grow 6 (fun j =>
+  if j = 7 then tree36 else
   if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
   .loop [0, 1, 4, 5, 9, 6, 2])
-private def tree99 : Cert := .grow 5 (fun j =>
+private def tree38 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
   if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
   if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  tree98)
-private def tree100 : Cert := .grow 6 (fun j =>
+  tree37)
+private def tree39 : Cert := .grow 6 (fun j =>
   if j = 7 then .loop [0, 1, 4, 6, 7, 2] else
   if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
   .loop [0, 1, 5, 9, 6, 2])
-private def tree101 : Cert := .grow 5 (fun j =>
+private def tree40 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 4, 6, 5, 8, 3] else
   if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  tree100)
-private def tree102 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree103 : Cert := .grow 5 (fun j =>
+  tree39)
+private def tree41 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 5, 6, 4, 3] else
   if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  tree102)
-private def tree104 : Cert := .grow 5 (fun j =>
+  tree39)
+private def tree42 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 5, 6, 4, 3] else
   if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  if j = 8 then tree101 else
-  tree103)
-private def tree105 : Cert := .grow 6 (fun j =>
+  if j = 8 then tree40 else
+  tree41)
+private def tree43 : Cert := .grow 6 (fun j =>
   if j = 7 then .loop [0, 1, 4, 7, 6, 2] else
   if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
   .loop [0, 1, 5, 9, 6, 2])
-private def tree106 : Cert := .grow 5 (fun j =>
+private def tree44 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
   if j = 7 then .loop [0, 1, 4, 7, 5, 8, 3] else
-  tree105)
-private def tree107 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 7, 6, 2] else
-  if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree108 : Cert := .grow 5 (fun j =>
+  tree43)
+private def tree45 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
   if j = 7 then .loop [0, 1, 5, 7, 4, 3] else
-  tree107)
-private def tree109 : Cert := .grow 5 (fun j =>
+  tree43)
+private def tree46 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
   if j = 7 then .loop [0, 1, 5, 7, 4, 3] else
-  if j = 8 then tree106 else
-  tree108)
-private def tree110 : Cert := .grow 5 (fun j =>
+  if j = 8 then tree44 else
+  tree45)
+private def tree47 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
   if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
   .loop [0, 1, 5, 8, 4, 3])
-private def tree111 : Cert := .grow 5 (fun j =>
+private def tree48 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
   if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
   if j = 8 then .loop [0, 1, 5, 8, 4, 3] else
-  tree110)
-private def tree112 : Cert := .grow 5 (fun j =>
+  tree47)
+private def tree49 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
   if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
   .loop [0, 1, 4, 9, 5, 8, 3])
-private def tree113 : Cert := .grow 5 (fun j =>
+private def tree50 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
   if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  if j = 8 then tree112 else
+  if j = 8 then tree49 else
   .loop [0, 1, 5, 9, 4, 3])
-private def tree114 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree99 else
-  if j = 6 then tree104 else
-  if j = 7 then tree109 else
-  if j = 8 then tree111 else
-  tree113)
-private def tree115 : Cert := .grow 3 (fun j =>
+private def tree51 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree38 else
+  if j = 6 then tree42 else
+  if j = 7 then tree46 else
+  if j = 8 then tree48 else
+  tree50)
+private def tree52 : Cert := .grow 3 (fun j =>
   if j = 5 then .loop [1, 4, 3, 5] else
   if j = 6 then .loop [0, 1, 4, 3, 6, 2] else
   if j = 7 then .loop [0, 1, 4, 3, 7, 2] else
-  tree114)
-private def tree116 : Cert := .grow 6 (fun j =>
+  tree51)
+private def tree53 : Cert := .grow 6 (fun j =>
   if j = 8 then .loop [0, 1, 5, 3, 8, 6, 2] else
   .loop [0, 1, 4, 9, 6, 2])
-private def tree117 : Cert := .grow 6 (fun j =>
-  if j = 7 then tree116 else
+private def tree54 : Cert := .grow 6 (fun j =>
+  if j = 7 then tree53 else
   if j = 8 then .loop [0, 1, 5, 3, 8, 6, 2] else
   .loop [0, 1, 4, 9, 6, 2])
-private def tree118 : Cert := .grow 4 (fun j =>
+private def tree55 : Cert := .grow 4 (fun j =>
   if j = 6 then .loop [0, 1, 5, 4, 6, 2] else
   if j = 7 then .loop [0, 1, 5, 4, 7, 2] else
   if j = 8 then .loop [0, 1, 5, 4, 8, 3] else
-  tree117)
-private def tree119 : Cert := .grow 6 (fun j =>
+  tree54)
+private def tree56 : Cert := .grow 6 (fun j =>
   if j = 7 then .loop [0, 1, 5, 6, 7, 2] else
   if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
   .loop [0, 1, 4, 9, 6, 2])
-private def tree120 : Cert := .grow 6 (fun j =>
+private def tree57 : Cert := .grow 6 (fun j =>
   if j = 7 then .loop [0, 1, 5, 7, 6, 2] else
   if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
   .loop [0, 1, 4, 9, 6, 2])
-private def tree121 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree119 else
-  if j = 7 then tree120 else
+private def tree58 : Cert := .grow 5 (fun j =>
+  if j = 6 then tree56 else
+  if j = 7 then tree57 else
   if j = 8 then .loop [0, 1, 4, 8, 5, 3] else
   .loop [0, 1, 4, 9, 5, 3])
-private def tree122 : Cert := .grow 4 (fun j =>
+private def tree59 : Cert := .grow 4 (fun j =>
   if j = 5 then .loop [0, 1, 5, 4, 8, 3] else
   if j = 6 then .loop [0, 2, 6, 4, 1, 5, 3] else
   if j = 7 then .loop [0, 2, 7, 4, 1, 5, 3] else
-  tree121)
-private def tree123 : Cert := .grow 6 (fun j =>
-  if j = 8 then .loop [0, 1, 5, 3, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree124 : Cert := .grow 6 (fun j =>
-  if j = 7 then tree123 else
-  if j = 8 then .loop [0, 1, 5, 3, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree125 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 6, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree126 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 7, 6, 2] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree127 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree125 else
-  if j = 7 then tree126 else
-  if j = 8 then .loop [0, 1, 4, 8, 5, 3] else
-  .loop [0, 1, 4, 9, 5, 3])
-private def tree128 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree124 else
+  tree58)
+private def tree60 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree54 else
   if j = 6 then .loop [0, 2, 6, 4, 1, 5, 3] else
   if j = 7 then .loop [0, 2, 7, 4, 1, 5, 3] else
-  tree127)
-private def tree129 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree118 else
+  tree58)
+private def tree61 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree55 else
   if j = 6 then .loop [0, 2, 6, 4, 1, 5, 3] else
   if j = 7 then .loop [0, 2, 7, 4, 1, 5, 3] else
-  if j = 8 then tree122 else
-  tree128)
-private def tree130 : Cert := .grow 3 (fun j =>
+  if j = 8 then tree59 else
+  tree60)
+private def tree62 : Cert := .grow 3 (fun j =>
   if j = 4 then .loop [1, 4, 3, 5] else
   if j = 6 then .loop [0, 1, 5, 3, 6, 2] else
   if j = 7 then .loop [0, 1, 5, 3, 7, 2] else
-  tree129)
-private def tree131 : Cert := .grow 5 (fun j =>
+  tree61)
+private def tree63 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
   if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
   if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
   .loop [1, 4, 9, 5])
-private def tree132 : Cert := .grow 4 (fun j =>
+private def tree64 : Cert := .grow 4 (fun j =>
   if j = 6 then .loop [0, 1, 5, 4, 6, 2] else
   if j = 7 then .loop [0, 1, 4, 7, 2, 6, 3] else
   if j = 8 then .loop [0, 1, 4, 8, 3, 6, 2] else
-  tree131)
-private def tree133 : Cert := .grow 5 (fun j =>
+  tree63)
+private def tree65 : Cert := .grow 5 (fun j =>
   if j = 7 then .loop [0, 1, 5, 7, 2, 6, 3] else
   if j = 8 then .loop [0, 1, 5, 8, 3, 6, 2] else
   .loop [0, 1, 5, 9, 4, 6, 2])
-private def tree134 : Cert := .grow 4 (fun j =>
+private def tree66 : Cert := .grow 4 (fun j =>
   if j = 5 then .loop [0, 1, 5, 4, 6, 2] else
   if j = 7 then .loop [0, 1, 4, 7, 2, 6, 3] else
   if j = 8 then .loop [0, 1, 4, 8, 3, 6, 2] else
-  tree133)
-private def tree135 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  .loop [1, 4, 9, 5])
-private def tree136 : Cert := .grow 5 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 7, 2, 6, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 3, 6, 2] else
-  .loop [0, 1, 5, 9, 4, 6, 2])
-private def tree137 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree135 else
-  if j = 6 then tree136 else
+  tree65)
+private def tree67 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree63 else
+  if j = 6 then tree65 else
   if j = 7 then .loop [0, 1, 4, 7, 2, 6, 3] else
   .loop [0, 1, 4, 8, 3, 6, 2])
-private def tree138 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree132 else
-  if j = 6 then tree134 else
+private def tree68 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree64 else
+  if j = 6 then tree66 else
   if j = 7 then .loop [0, 1, 4, 7, 2, 6, 3] else
   if j = 8 then .loop [0, 1, 4, 8, 3, 6, 2] else
-  tree137)
-private def tree139 : Cert := .grow 3 (fun j =>
+  tree67)
+private def tree69 : Cert := .grow 3 (fun j =>
   if j = 4 then .loop [0, 1, 4, 3, 6, 2] else
   if j = 5 then .loop [0, 1, 5, 3, 6, 2] else
   if j = 7 then .loop [2, 6, 3, 7] else
-  tree138)
-private def tree140 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  .loop [1, 4, 9, 5])
-private def tree141 : Cert := .grow 4 (fun j =>
+  tree68)
+private def tree70 : Cert := .grow 4 (fun j =>
   if j = 6 then .loop [0, 1, 4, 6, 2, 7, 3] else
   if j = 7 then .loop [0, 1, 5, 4, 7, 2] else
   if j = 8 then .loop [0, 1, 4, 8, 3, 7, 2] else
-  tree140)
-private def tree142 : Cert := .grow 5 (fun j =>
+  tree63)
+private def tree71 : Cert := .grow 5 (fun j =>
   if j = 6 then .loop [0, 1, 5, 6, 2, 7, 3] else
   if j = 8 then .loop [0, 1, 5, 8, 3, 7, 2] else
   .loop [0, 1, 5, 9, 4, 7, 2])
-private def tree143 : Cert := .grow 4 (fun j =>
+private def tree72 : Cert := .grow 4 (fun j =>
   if j = 5 then .loop [0, 1, 5, 4, 7, 2] else
   if j = 6 then .loop [0, 1, 4, 6, 2, 7, 3] else
   if j = 8 then .loop [0, 1, 4, 8, 3, 7, 2] else
-  tree142)
-private def tree144 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  .loop [1, 4, 9, 5])
-private def tree145 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 3, 7, 2] else
-  .loop [0, 1, 5, 9, 4, 7, 2])
-private def tree146 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree144 else
+  tree71)
+private def tree73 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree63 else
   if j = 6 then .loop [0, 1, 4, 6, 2, 7, 3] else
-  if j = 7 then tree145 else
+  if j = 7 then tree71 else
   .loop [0, 1, 4, 8, 3, 7, 2])
-private def tree147 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree141 else
+private def tree74 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree70 else
   if j = 6 then .loop [0, 1, 4, 6, 2, 7, 3] else
-  if j = 7 then tree143 else
+  if j = 7 then tree72 else
   if j = 8 then .loop [0, 1, 4, 8, 3, 7, 2] else
-  tree146)
-private def tree148 : Cert := .grow 3 (fun j =>
+  tree73)
+private def tree75 : Cert := .grow 3 (fun j =>
   if j = 4 then .loop [0, 1, 4, 3, 7, 2] else
   if j = 5 then .loop [0, 1, 5, 3, 7, 2] else
   if j = 6 then .loop [2, 6, 3, 7] else
-  tree147)
-private def tree149 : Cert := .grow 6 (fun j =>
-  if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
-  .loop [0, 1, 4, 5, 9, 6, 2])
-private def tree150 : Cert := .grow 6 (fun j =>
-  if j = 7 then tree149 else
-  if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
-  .loop [0, 1, 4, 5, 9, 6, 2])
-private def tree151 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  tree150)
-private def tree152 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree153 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 5, 8, 3] else
-  if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  tree152)
-private def tree154 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 6, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree155 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 4, 3] else
-  if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  tree154)
-private def tree156 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 4, 3] else
-  if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  if j = 8 then tree153 else
-  tree155)
-private def tree157 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 7, 6, 2] else
-  if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree158 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
-  if j = 7 then .loop [0, 1, 4, 7, 5, 8, 3] else
-  tree157)
-private def tree159 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 4, 7, 6, 2] else
-  if j = 8 then .loop [0, 1, 4, 3, 8, 6, 2] else
-  .loop [0, 1, 5, 9, 6, 2])
-private def tree160 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
-  if j = 7 then .loop [0, 1, 5, 7, 4, 3] else
-  tree159)
-private def tree161 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
-  if j = 7 then .loop [0, 1, 5, 7, 4, 3] else
-  if j = 8 then tree158 else
-  tree160)
-private def tree162 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
-  if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  .loop [0, 1, 5, 8, 4, 3])
-private def tree163 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
-  if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 4, 3] else
-  tree162)
-private def tree164 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
-  if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  .loop [0, 1, 4, 9, 5, 8, 3])
-private def tree165 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 2, 6, 5, 1, 4, 3] else
-  if j = 7 then .loop [0, 2, 7, 5, 1, 4, 3] else
-  if j = 8 then tree164 else
-  .loop [0, 1, 5, 9, 4, 3])
-private def tree166 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree151 else
-  if j = 6 then tree156 else
-  if j = 7 then tree161 else
-  if j = 8 then tree163 else
-  tree165)
-private def tree167 : Cert := .grow 6 (fun j =>
-  if j = 8 then .loop [0, 1, 5, 3, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree168 : Cert := .grow 6 (fun j =>
-  if j = 7 then tree167 else
-  if j = 8 then .loop [0, 1, 5, 3, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree169 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 4, 6, 2] else
-  if j = 7 then .loop [0, 1, 5, 4, 7, 2] else
-  if j = 8 then .loop [0, 1, 5, 4, 8, 3] else
-  tree168)
-private def tree170 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 6, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree171 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 7, 6, 2] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree172 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree170 else
-  if j = 7 then tree171 else
-  if j = 8 then .loop [0, 1, 4, 8, 5, 3] else
-  .loop [0, 1, 4, 9, 5, 3])
-private def tree173 : Cert := .grow 4 (fun j =>
-  if j = 5 then .loop [0, 1, 5, 4, 8, 3] else
-  if j = 6 then .loop [0, 2, 6, 4, 1, 5, 3] else
-  if j = 7 then .loop [0, 2, 7, 4, 1, 5, 3] else
-  tree172)
-private def tree174 : Cert := .grow 6 (fun j =>
-  if j = 8 then .loop [0, 1, 5, 3, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree175 : Cert := .grow 6 (fun j =>
-  if j = 7 then tree174 else
-  if j = 8 then .loop [0, 1, 5, 3, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree176 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 6, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree177 : Cert := .grow 6 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 7, 6, 2] else
-  if j = 8 then .loop [0, 1, 4, 8, 6, 2] else
-  .loop [0, 1, 4, 9, 6, 2])
-private def tree178 : Cert := .grow 5 (fun j =>
-  if j = 6 then tree176 else
-  if j = 7 then tree177 else
-  if j = 8 then .loop [0, 1, 4, 8, 5, 3] else
-  .loop [0, 1, 4, 9, 5, 3])
-private def tree179 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree175 else
-  if j = 6 then .loop [0, 2, 6, 4, 1, 5, 3] else
-  if j = 7 then .loop [0, 2, 7, 4, 1, 5, 3] else
-  tree178)
-private def tree180 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree169 else
-  if j = 6 then .loop [0, 2, 6, 4, 1, 5, 3] else
-  if j = 7 then .loop [0, 2, 7, 4, 1, 5, 3] else
-  if j = 8 then tree173 else
-  tree179)
-private def tree181 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  .loop [1, 4, 9, 5])
-private def tree182 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 4, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 7, 2, 6, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 3, 6, 2] else
-  tree181)
-private def tree183 : Cert := .grow 5 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 7, 2, 6, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 3, 6, 2] else
-  .loop [0, 1, 5, 9, 4, 6, 2])
-private def tree184 : Cert := .grow 4 (fun j =>
-  if j = 5 then .loop [0, 1, 5, 4, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 7, 2, 6, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 3, 6, 2] else
-  tree183)
-private def tree185 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  .loop [1, 4, 9, 5])
-private def tree186 : Cert := .grow 5 (fun j =>
-  if j = 7 then .loop [0, 1, 5, 7, 2, 6, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 3, 6, 2] else
-  .loop [0, 1, 5, 9, 4, 6, 2])
-private def tree187 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree185 else
-  if j = 6 then tree186 else
-  if j = 7 then .loop [0, 1, 4, 7, 2, 6, 3] else
-  .loop [0, 1, 4, 8, 3, 6, 2])
-private def tree188 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree182 else
-  if j = 6 then tree184 else
-  if j = 7 then .loop [0, 1, 4, 7, 2, 6, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 3, 6, 2] else
-  tree187)
-private def tree189 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  .loop [1, 4, 9, 5])
-private def tree190 : Cert := .grow 4 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 6, 2, 7, 3] else
-  if j = 7 then .loop [0, 1, 5, 4, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 8, 3, 7, 2] else
-  tree189)
-private def tree191 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 3, 7, 2] else
-  .loop [0, 1, 5, 9, 4, 7, 2])
-private def tree192 : Cert := .grow 4 (fun j =>
-  if j = 5 then .loop [0, 1, 5, 4, 7, 2] else
-  if j = 6 then .loop [0, 1, 4, 6, 2, 7, 3] else
-  if j = 8 then .loop [0, 1, 4, 8, 3, 7, 2] else
-  tree191)
-private def tree193 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 4, 5, 6, 2] else
-  if j = 7 then .loop [0, 1, 4, 5, 7, 2] else
-  if j = 8 then .loop [0, 1, 4, 5, 8, 3] else
-  .loop [1, 4, 9, 5])
-private def tree194 : Cert := .grow 5 (fun j =>
-  if j = 6 then .loop [0, 1, 5, 6, 2, 7, 3] else
-  if j = 8 then .loop [0, 1, 5, 8, 3, 7, 2] else
-  .loop [0, 1, 5, 9, 4, 7, 2])
-private def tree195 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree193 else
-  if j = 6 then .loop [0, 1, 4, 6, 2, 7, 3] else
-  if j = 7 then tree194 else
-  .loop [0, 1, 4, 8, 3, 7, 2])
-private def tree196 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree190 else
-  if j = 6 then .loop [0, 1, 4, 6, 2, 7, 3] else
-  if j = 7 then tree192 else
-  if j = 8 then .loop [0, 1, 4, 8, 3, 7, 2] else
-  tree195)
-private def tree197 : Cert := .grow 4 (fun j =>
+  tree74)
+private def tree76 : Cert := .grow 4 (fun j =>
   if j = 6 then .loop [0, 1, 5, 4, 6, 2] else
   if j = 7 then .loop [0, 1, 5, 4, 7, 2] else
   if j = 8 then .loop [0, 1, 5, 4, 8, 3] else
   .loop [0, 1, 5, 4, 9, 3])
-private def tree198 : Cert := .grow 4 (fun j =>
+private def tree77 : Cert := .grow 4 (fun j =>
   if j = 5 then .loop [0, 1, 5, 4, 6, 2] else
   if j = 7 then .loop [2, 6, 4, 7] else
   if j = 8 then .loop [0, 2, 6, 4, 8, 3] else
   .loop [0, 2, 6, 4, 9, 3])
-private def tree199 : Cert := .grow 4 (fun j =>
+private def tree78 : Cert := .grow 4 (fun j =>
   if j = 5 then .loop [0, 1, 5, 4, 7, 2] else
   if j = 6 then .loop [2, 6, 4, 7] else
   if j = 8 then .loop [0, 2, 7, 4, 8, 3] else
   .loop [0, 2, 7, 4, 9, 3])
-private def tree200 : Cert := .grow 4 (fun j =>
+private def tree79 : Cert := .grow 4 (fun j =>
   if j = 5 then .loop [0, 1, 5, 4, 8, 3] else
   if j = 6 then .loop [0, 2, 6, 4, 8, 3] else
   if j = 7 then .loop [0, 2, 7, 4, 8, 3] else
   .loop [3, 8, 4, 9])
-private def tree201 : Cert := .grow 4 (fun j =>
+private def tree80 : Cert := .grow 4 (fun j =>
   if j = 5 then .loop [0, 1, 5, 4, 9, 3] else
   if j = 6 then .loop [0, 2, 6, 4, 9, 3] else
   if j = 7 then .loop [0, 2, 7, 4, 9, 3] else
   .loop [3, 8, 4, 9])
-private def tree202 : Cert := .grow 4 (fun j =>
-  if j = 5 then tree197 else
-  if j = 6 then tree198 else
-  if j = 7 then tree199 else
-  if j = 8 then tree200 else
-  tree201)
-private def tree203 : Cert := .grow 3 (fun j =>
-  if j = 4 then tree166 else
-  if j = 5 then tree180 else
-  if j = 6 then tree188 else
-  if j = 7 then tree196 else
-  tree202)
-private def tree204 : Cert := .grow 3 (fun j =>
-  if j = 4 then tree115 else
-  if j = 5 then tree130 else
-  if j = 6 then tree139 else
-  if j = 7 then tree148 else
-  tree203)
-private def tree205 : Cert := .grow 2 (fun j =>
+private def tree81 : Cert := .grow 4 (fun j =>
+  if j = 5 then tree76 else
+  if j = 6 then tree77 else
+  if j = 7 then tree78 else
+  if j = 8 then tree79 else
+  tree80)
+private def tree82 : Cert := .grow 3 (fun j =>
+  if j = 4 then tree51 else
+  if j = 5 then tree61 else
+  if j = 6 then tree68 else
+  if j = 7 then tree74 else
+  tree81)
+private def tree83 : Cert := .grow 3 (fun j =>
+  if j = 4 then tree52 else
+  if j = 5 then tree62 else
+  if j = 6 then tree69 else
+  if j = 7 then tree75 else
+  tree82)
+private def tree84 : Cert := .grow 2 (fun j =>
   if j = 3 then .loop [0, 2, 3] else
-  if j = 4 then tree75 else
-  if j = 5 then tree96 else
-  tree204)
-private def tree206 : Cert := .grow 2 (fun j =>
+  if j = 4 then tree20 else
+  if j = 5 then tree34 else
+  tree83)
+private def tree85 : Cert := .grow 2 (fun j =>
   if j = 3 then .loop [0, 2, 3] else
-  if j = 4 then tree27 else
-  if j = 5 then tree49 else
-  tree205)
-private def tree207 : Cert := .grow 1 (fun j =>
+  if j = 4 then tree21 else
+  if j = 5 then tree35 else
+  tree84)
+private def tree86 : Cert := .grow 1 (fun j =>
   if j = 2 then .loop [0, 1, 2] else
   if j = 3 then .loop [0, 1, 3] else
-  tree206)
-private def tree208 : Cert := .grow 1 (fun j =>
+  tree85)
+private def tree87 : Cert := .grow 1 (fun j =>
   if j = 2 then .loop [0, 1, 2] else
   if j = 3 then .loop [0, 1, 3] else
-  tree207)
-private def tree209 : Cert := .grow 0 (fun _ => tree208)
-private def tree210 : Cert := .grow 0 (fun _ => tree209)
-private def tree211 : Cert := .grow 0 (fun _ => tree210)
+  tree86)
+private def tree88 : Cert := .grow 0 (fun _ => tree87)
+private def tree89 : Cert := .grow 0 (fun _ => tree88)
+private def tree90 : Cert := .grow 0 (fun _ => tree89)
 
 set_option maxRecDepth 8192 in
-private theorem verified : check tree211 1 [] = true := by decide +kernel
+private theorem verified : check tree90 1 [] = true := by decide +kernel
 
 theorem rooted_seven (G : SimpleGraph V) [DecidableRel G.Adj] (r : V)
     (size : Fintype.card V ≤ 10) (deg : ∀ v, G.degree v = 3)
     (h36 : ∀ m, m = 3 ∨ m = 6 → ∀ c : (cycleGraph m).Copy G, r ∉ Set.range c)
     (h4 : ∀ c : (cycleGraph 4).Copy G, r ∈ Set.range c) :
     ∃ c : (cycleGraph 7).Copy G, r ∈ Set.range c := by
-  apply sound size deg h36 h4 tree211 verified (f := fun _ => r)
+  apply sound size deg h36 h4 tree90 verified (f := fun _ => r)
   exact ⟨rfl, by decide, by intros; omega, by simp⟩
 
 end CubicCycles

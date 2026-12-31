@@ -1,6 +1,8 @@
 import OMAStatements.S_oeis_a229472
 import Mathlib
 
+-- Source: https://oeis.org/A229472
+-- Source: https://github.com/lefttosolve2/open-math-agents/pull/39827
 -- The result was first settled in writing by Adrian Perez Fontelles and Gaspard Moulinier (OEIS-Settled collection, September 2026); this is an independent Lean formalization.
 
 namespace OMA.Helpers_a229472
@@ -143,10 +145,6 @@ lemma defects_snoc {n : ℕ} (s : Fin (n + 1) → Fin 4) (c : Fin 4) :
     have : (Fin.last n).castSucc = Fin.castSucc (Fin.last n) := rfl
     rw [snoc_cast]
 
-def S (n m v d : ℕ) : ℕ :=
-  ((univ : Finset (Fin (n + 1) → Fin 4)).filter (fun s =>
-    RGS s ∧ mx s = m ∧ (s (Fin.last n)).val = v ∧ min (defects s) 2 = d)).card
-
 def snocEquiv (n : ℕ) : (Fin (n + 1) → Fin 4) × Fin 4 ≃ (Fin (n + 2) → Fin 4) where
   toFun sc := Fin.snoc sc.1 sc.2
   invFun t := (Fin.init t, t (Fin.last _))
@@ -155,103 +153,82 @@ def snocEquiv (n : ℕ) : (Fin (n + 1) → Fin 4) × Fin 4 ≃ (Fin (n + 2) → 
     simp only [Fin.init_snoc, Fin.snoc_last]
   right_inv t := by simp only [Fin.snoc_init_self]
 
-lemma sum_snoc {n : ℕ} (G : (Fin (n + 2) → Fin 4) → ℕ) :
+lemma sum_snoc {n : ℕ} (G : (Fin (n + 2) → Fin 4) → ℚ) :
     ∑ t, G t = ∑ s : Fin (n + 1) → Fin 4, ∑ c : Fin 4, G (Fin.snoc s c) := by
   rw [← (snocEquiv n).sum_comp, Fintype.sum_prod_type]; rfl
 
-def cond (m v d m' v' d' : ℕ) : Prop :=
-  v' < 4 ∧ v' ≤ m + 1 ∧ m' = max m v' ∧ d' = min (d + if v = v' then 1 else 0) 2
 
-instance (m v d m' v' d' : ℕ) : Decidable (cond m v d m' v' d') := by unfold cond; infer_instance
+/-- Number of ways to append k colours without another mistake when
+the colours through m have appeared. For m ≥ 2 there are always three
+choices other than the current colour. -/
+private def proper (k m : ℕ) : ℚ :=
+  if m = 0 then if k = 0 then 1 else (1 + 3^(k-1))/2
+  else if m = 1 then (1 + 3^k)/2 else 3^k
 
-lemma S_succ (n m' v' d' : ℕ) : S (n + 1) m' v' d' =
-    ∑ m ∈ range 4, ∑ v ∈ range 4, ∑ d ∈ range 3, if cond m v d m' v' d' then S n m v d else 0 := by
-  unfold S
-  rw [Finset.card_filter, sum_snoc]
-  -- collapse c
-  have h1 : ∀ s : Fin (n + 1) → Fin 4, (∑ c : Fin 4, if RGS (Fin.snoc s c : Fin (n + 2) → Fin 4) ∧
-      mx (Fin.snoc s c : Fin (n + 2) → Fin 4) = m' ∧
-      ((Fin.snoc s c : Fin (n + 2) → Fin 4) (Fin.last (n + 1))).val = v' ∧
-      min (defects (Fin.snoc s c : Fin (n + 2) → Fin 4)) 2 = d' then 1 else 0) =
-      if RGS s ∧ cond (mx s) (s (Fin.last n)).val (min (defects s) 2) m' v' d' then 1 else 0 := by
-    intro s
-    simp only [rgs_snoc, mx_snoc, snoc_last, defects_snoc]
-    by_cases hv : v' < 4
-    · rw [Finset.sum_eq_single ⟨v', hv⟩]
-      · have e1 : (if s (Fin.last n) = (⟨v', hv⟩ : Fin 4) then 1 else 0) =
-            (if (s (Fin.last n)).val = v' then 1 else 0) := by
-          by_cases h : s (Fin.last n) = ⟨v', hv⟩
-          · rw [if_pos h, if_pos (by rw [h])]
-          · rw [if_neg h, if_neg (fun h' => h (Fin.ext h'))]
-        simp only [e1, cond, hv, true_and]
-        by_cases h2 : RGS s
-        · simp only [h2, true_and]
-          congr 1; apply propext
-          split_ifs <;> omega
-        · simp [h2]
-      · intro c _ hc
-        rw [if_neg]
-        rintro ⟨_, _, h, _⟩
-        exact hc (Fin.ext h)
-      · simp
-    · rw [Finset.sum_eq_zero]
-      · simp [cond, hv]
-      · intro c _
-        rw [if_neg]
-        rintro ⟨_, _, h, _⟩
-        exact hv (h ▸ c.isLt)
-  simp only [h1]
-  -- fiber over the state
-  rw [← Finset.sum_fiberwise_of_maps_to (s := univ) (t := range 4 ×ˢ range 4 ×ˢ range 3)
-    (g := fun s : Fin (n + 1) → Fin 4 => (mx s, (s (Fin.last n)).val, min (defects s) 2))
-    (fun s _ => by
-      have := mx_lt s; have := (s (Fin.last n)).isLt
-      simp only [Finset.mem_product, Finset.mem_range]; omega)]
-  rw [Finset.sum_product, Finset.sum_congr rfl fun m _ => Finset.sum_product _ _ _]
-  refine Finset.sum_congr rfl fun m _ => Finset.sum_congr rfl fun v _ => Finset.sum_congr rfl fun d _ => ?_
-  rw [Finset.sum_filter, Finset.card_filter]
-  by_cases hc : cond m v d m' v' d'
-  · rw [if_pos hc]
-    refine Finset.sum_congr rfl fun s _ => ?_
-    by_cases h : (mx s, (s (Fin.last n)).val, min (defects s) 2) = (m, v, d)
-    · rw [if_pos h]
-      simp only [Prod.mk.injEq] at h
-      obtain ⟨h1, h2, h3⟩ := h
-      simp only [h1, h2, h3, hc, and_true]
-    · rw [if_neg h, if_neg]
-      rintro ⟨_, h1, h2, h3⟩
-      exact h (by rw [h1, h2, h3])
-  · rw [if_neg hc]
-    apply Finset.sum_eq_zero
-    intro s _
-    by_cases h : (mx s, (s (Fin.last n)).val, min (defects s) 2) = (m, v, d)
-    · rw [if_pos h]
-      simp only [Prod.mk.injEq] at h
-      obtain ⟨h1, h2, h3⟩ := h
-      simp only [h1, h2, h3, hc, and_false, if_false]
-    · rw [if_neg h]
+private theorem properStep (k m : ℕ) (hm : m < 4) :
+    proper (k+1) m = m * proper k m + if m < 3 then proper k (m+1) else 0 := by
+  interval_cases m <;> simp [proper, pow_succ] <;> ring
 
-def Sv : ℕ → ℕ → ℕ → ℕ → ℕ
-  | 0, m, v, d => if m = 0 ∧ v = 0 ∧ d = 0 then 1 else 0
-  | n + 1, m', v', d' => ∑ m ∈ range 4, ∑ v ∈ range 4, ∑ d ∈ range 3,
-      if cond m v d m' v' d' then Sv n m v d else 0
+/-- If no mistake has occurred, choose one of the k new links on which
+to repeat the current colour and fill the other k−1 links properly. -/
+private def weight (k m d : ℕ) : ℚ :=
+  if d = 0 then k * proper (k-1) m else if d = 1 then proper k m else 0
 
-lemma S_zero : ∀ m < 4, ∀ v < 4, ∀ d < 3, S 0 m v d = Sv 0 m v d := by decide +kernel
+private theorem weightStep (k m d : ℕ) (hm : m < 4) :
+    weight (k+1) m d = weight k m (d+1) + m * weight k m d +
+      if m < 3 then weight k (m+1) d else 0 := by
+  rcases d with _|_|d
+  · cases k with
+    | zero => simp [weight]
+    | succ k =>
+      simp [weight, properStep k m hm]
+      split <;> ring
+  · simpa [weight] using properStep k m hm
+  · simp [weight]
 
-lemma S_eq_Sv (n : ℕ) : ∀ m < 4, ∀ v < 4, ∀ d < 3, S n m v d = Sv n m v d := by
-  induction n with
-  | zero => exact S_zero
-  | succ n ih =>
-    intro m' _ v' _ d' _
-    rw [S_succ]
-    show _ = ∑ m ∈ range 4, ∑ v ∈ range 4, ∑ d ∈ range 3, if cond m v d m' v' d' then Sv n m v d else 0
-    refine Finset.sum_congr rfl fun m hm => Finset.sum_congr rfl fun v hv => Finset.sum_congr rfl fun d hd => ?_
-    rw [Finset.mem_range] at hm hv hd
-    rw [ih m hm v hv d hd]
+private theorem choices (m : ℕ) (v : Fin 4) (hm : m < 4) (hv : v.val ≤ m)
+    (g : ℕ → ℕ → ℚ) (d : ℕ) :
+    (∑ c : Fin 4, if c.val ≤ m+1 then
+      g (max m c.val) (d + if v = c then 1 else 0) else 0) =
+      g m (d+1) + m * g m d + if m < 3 then g (m+1) d else 0 := by
+  interval_cases m <;> fin_cases v <;> simp +decide at hv <;>
+    simp +decide [Fin.sum_univ_succ] <;> ring
 
-def A (n : ℕ) : ℕ := ∑ m ∈ range 4, ∑ v ∈ range 4, Sv n m v 1
+/-- Split a word into a nonempty prefix and a suffix of length k. -/
+private def total (k n : ℕ) : ℚ :=
+  ∑ s : Fin (n+1) → Fin 4, if RGS s then weight k (mx s) (defects s) else 0
 
-lemma a_eq (n : ℕ) : a (n + 1) = A n := by
+private theorem shift (k n : ℕ) : total k (n+1) = total (k+1) n := by
+  unfold total
+  rw [sum_snoc]
+  refine sum_congr rfl fun s _ => ?_
+  by_cases hs : RGS s
+  · simp only [rgs_snoc, mx_snoc, defects_snoc, hs, true_and, if_true]
+    exact (choices _ _ (mx_lt s) (le_mx s (Fin.last n)) (weight k) _).trans
+      (weightStep k _ _ (mx_lt s)).symm
+  · simp [rgs_snoc, hs]
+
+private theorem compress (k n : ℕ) : total k n = weight (k+n) 0 0 := by
+  induction n generalizing k with
+  | zero =>
+    unfold total
+    rw [sum_eq_single (fun _ => 0)]
+    · have h : RGS (fun _ : Fin 1 => (0 : Fin 4)) := by decide
+      have a : mx (fun _ : Fin 1 => (0 : Fin 4)) = 0 := by decide
+      have b : defects (fun _ : Fin 1 => (0 : Fin 4)) = 0 := by decide
+      rw [if_pos h, a, b, Nat.add_zero]
+    · intro s _ h
+      rw [if_neg]
+      intro hs
+      apply h
+      funext i
+      by_contra hn
+      obtain ⟨j,hj,_⟩ := hs i 0 (by omega)
+      omega
+    · simp
+  | succ n ih => rw [shift, ih, show k+1+n=k+(n+1) by omega]
+
+private theorem count (n : ℕ) : (a (n + 1) : ℚ) = weight n 0 0 := by
   have h1 : a (n + 1) = ((univ : Finset (Fin (n + 1) → Fin 4)).filter (fun s => defects s = 1 ∧ RGS s)).card := by
     unfold a
     apply Finset.card_equiv (Equiv.arrowCongr (Equiv.refl _) (Equiv.funUnique (Fin 1) (Fin 4)))
@@ -260,157 +237,32 @@ lemma a_eq (n : ℕ) : a (n + 1) = A n := by
     have e : (Equiv.arrowCongr (Equiv.refl _) (Equiv.funUnique (Fin 1) (Fin 4))) x = toSeq x := by
       funext i; simp [toSeq, Equiv.arrowCongr_apply]
     rw [e, mistakes_eq, rmn_iff]
-  rw [h1, Finset.card_filter]
-  rw [← Finset.sum_fiberwise_of_maps_to (s := univ) (t := range 4 ×ˢ range 4)
-    (g := fun s : Fin (n + 1) → Fin 4 => (mx s, (s (Fin.last n)).val))
-    (fun s _ => by
-      have := mx_lt s; have := (s (Fin.last n)).isLt
-      simp only [Finset.mem_product, Finset.mem_range]; omega)]
-  rw [A, Finset.sum_product]
-  refine Finset.sum_congr rfl fun m hm => Finset.sum_congr rfl fun v hv => ?_
-  rw [Finset.mem_range] at hm hv
-  rw [← S_eq_Sv n m hm v hv 1 (by norm_num), S, Finset.card_filter, Finset.sum_filter]
-  refine Finset.sum_congr rfl fun s _ => ?_
-  by_cases h : (mx s, (s (Fin.last n)).val) = (m, v)
-  · rw [if_pos h]
-    simp only [Prod.mk.injEq] at h
-    obtain ⟨h1, h2⟩ := h
-    simp only [h1, h2, true_and]
-    have : min (defects s) 2 = 1 ↔ defects s = 1 := by omega
-    simp only [this, and_comm]
-  · rw [if_neg h, if_neg]
-    rintro ⟨_, h1, h2, _⟩
-    exact h (by rw [h1, h2])
+  have h := compress 0 n
+  rw [zero_add] at h
+  rw [h1, Finset.card_filter, ← h]
+  simp only [Nat.cast_sum, apply_ite Nat.cast, Nat.cast_one, Nat.cast_zero, total]
+  refine sum_congr rfl fun s _ => ?_
+  by_cases h : RGS s
+  · rcases defects s with _|_|d <;> simp [h,weight,proper]
+  · simp [h]
 
-def c8 : ℕ → ℤ := fun k => [1, -10, 35, -40, -37, 110, -35, -60, 36].getD k 0
-
-def Wv (m m' v' d' : ℕ) : ℤ := ∑ k ∈ range 9, c8 k * (Sv (m + 8 - k) m' v' d' : ℤ)
-
-lemma W2 : ∀ m < 4, ∀ v < 4, ∀ d < 2, Wv 2 m v d = 0 := by decide +kernel
-
-lemma Wv_succ (m : ℕ) (m' v' d' : ℕ) : Wv (m + 1) m' v' d' =
-    ∑ mm ∈ range 4, ∑ v ∈ range 4, ∑ d ∈ range 3, if cond mm v d m' v' d' then Wv m mm v d else 0 := by
-  unfold Wv
-  have h : ∀ k ∈ range 9, c8 k * (Sv (m + 1 + 8 - k) m' v' d' : ℤ) =
-      ∑ mm ∈ range 4, ∑ v ∈ range 4, ∑ d ∈ range 3,
-        c8 k * (if cond mm v d m' v' d' then (Sv (m + 8 - k) mm v d : ℤ) else 0) := by
-    intro k hk
-    rw [Finset.mem_range] at hk
-    rw [show m + 1 + 8 - k = (m + 8 - k) + 1 by omega]
-    simp only [Sv]
-    push_cast
-    simp only [Finset.mul_sum]
-    try (refine Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => Finset.sum_congr rfl fun _ _ => ?_
-         split_ifs <;> simp)
-  rw [Finset.sum_congr rfl h]
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun mm _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun v _ => ?_
-  rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun d _ => ?_
-  split_ifs <;> simp
-
-lemma W_zero : ∀ m, 2 ≤ m → ∀ m' < 4, ∀ v' < 4, ∀ d' < 2, Wv m m' v' d' = 0 := by
-  intro m hm
-  induction m, hm using Nat.le_induction with
-  | base => exact W2
-  | succ m hm ih =>
-    intro m' _ v' _ d' hd'
-    rw [Wv_succ]
-    apply Finset.sum_eq_zero; intro mm hmm
-    apply Finset.sum_eq_zero; intro v hv
-    apply Finset.sum_eq_zero; intro d hd
-    rw [Finset.mem_range] at hmm hv hd
-    split_ifs with hc
-    · by_cases hd2 : d < 2
-      · exact ih mm hmm v hv d hd2
-      · exfalso; unfold cond at hc; split_ifs at hc <;> omega
-    · rfl
-
-lemma A_rec8 (m : ℕ) (hm : 2 ≤ m) : ∑ k ∈ range 9, c8 k * (A (m + 8 - k) : ℤ) = 0 := by
-  simp only [A]
-  push_cast
-  simp only [Finset.mul_sum]
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero; intro mm hmm
-  rw [Finset.sum_comm]
-  apply Finset.sum_eq_zero; intro v hv
-  rw [Finset.mem_range] at hmm hv
-  exact W_zero m hm mm hmm v hv 1 (by norm_num)
-
-lemma Avals : A 0 = 0 ∧ A 1 = 1 ∧ A 2 = 2 ∧ A 3 = 6 ∧ A 4 = 20 ∧ A 5 = 70 ∧ A 6 = 246 ∧ A 7 = 854 ∧
-    A 8 = 2920 ∧ A 9 = 9846 := by decide +kernel
-
-def B (n : ℕ) : ℤ := (A (n + 4) : ℤ) - 8 * A (n + 3) + 22 * A (n + 2) - 24 * A (n + 1) + 9 * A n
-
-lemma B_zero : ∀ n, 2 ≤ n → B n = 0 := by
-  have hrec : ∀ n, 2 ≤ n → B (n + 4) = 2 * B (n + 3) + 3 * B (n + 2) - 4 * B (n + 1) - 4 * B n := by
-    intro n hn
-    have h := A_rec8 n hn
-    simp only [Finset.sum_range_succ, Finset.sum_range_zero, c8, List.getD_cons_zero,
-      List.getD_cons_succ, Nat.sub_zero] at h
-    rw [show n + 8 - 1 = n + 7 by omega, show n + 8 - 2 = n + 6 by omega, show n + 8 - 3 = n + 5 by omega,
-      show n + 8 - 4 = n + 4 by omega, show n + 8 - 5 = n + 3 by omega, show n + 8 - 6 = n + 2 by omega,
-      show n + 8 - 7 = n + 1 by omega, show n + 8 - 8 = n by omega] at h
-    unfold B
-    rw [show n + 4 + 4 = n + 8 by ring, show n + 4 + 3 = n + 7 by ring, show n + 4 + 2 = n + 6 by ring,
-      show n + 4 + 1 = n + 5 by ring, show n + 3 + 4 = n + 7 by ring, show n + 3 + 3 = n + 6 by ring,
-      show n + 3 + 2 = n + 5 by ring, show n + 3 + 1 = n + 4 by ring, show n + 2 + 4 = n + 6 by ring,
-      show n + 2 + 3 = n + 5 by ring, show n + 2 + 2 = n + 4 by ring, show n + 2 + 1 = n + 3 by ring,
-      show n + 1 + 4 = n + 5 by ring, show n + 1 + 3 = n + 4 by ring, show n + 1 + 2 = n + 3 by ring]
-    linear_combination h
-  obtain ⟨_, _, h2, h3, h4, h5, h6, h7, h8, h9⟩ := Avals
-  intro n hn
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    rcases (show n = 2 ∨ n = 3 ∨ n = 4 ∨ n = 5 ∨ 6 ≤ n by omega) with rfl | rfl | rfl | rfl | h6'
-    · simp [B, h2, h3, h4, h5, h6]
-    · simp [B, h3, h4, h5, h6, h7]
-    · simp [B, h4, h5, h6, h7, h8]
-    · simp [B, h5, h6, h7, h8, h9]
-    · obtain ⟨k, rfl⟩ : ∃ k, n = k + 4 := ⟨n - 4, by omega⟩
-      rw [hrec k (by omega), ih (k + 3) (by omega) (by omega), ih (k + 2) (by omega) (by omega),
-        ih (k + 1) (by omega) (by omega), ih k (by omega) (by omega)]
-      ring
+private theorem closed (n : ℕ) (hn : 2 < n) :
+    (a n : ℚ) = (27 + 3^n) * (n-1) / 54 := by
+  obtain ⟨k,rfl⟩ : ∃ k, n=k+3 := ⟨n-3,by omega⟩
+  rw [count (k+2)]
+  simp [weight,proper,pow_succ]
+  ring
 
 end OMA.Helpers_a229472
 
-open OMA.S_oeis_a229472 OMA.Helpers_a229472 in
+open PowerSeries OMA.S_oeis_a229472 OMA.Helpers_a229472 in
 theorem OMA.solution : type_of% @OMA.S_oeis_a229472.main := by
-  obtain ⟨h0, h1, h2, h3, h4, h5, _, _, _, _⟩ := Avals
-  have v1 : a 1 = 0 := by rw [a_eq 0, h0]
-  have v2 : a 2 = 1 := by rw [a_eq 1, h1]
-  have v3 : a 3 = 2 := by rw [a_eq 2, h2]
-  have v4 : a 4 = 6 := by rw [a_eq 3, h3]
-  have v5 : a 5 = 20 := by rw [a_eq 4, h4]
-  have v6 : a 6 = 70 := by rw [a_eq 5, h5]
-  have hrec : ∀ k : ℕ, 2 ≤ k → (a (k + 5) : ℤ) = 8 * a (k + 4) - 22 * a (k + 3) + 24 * a (k + 2) - 9 * a (k + 1) := by
-    intro k hk
-    have := B_zero k hk
-    unfold B at this
-    rw [a_eq, a_eq, a_eq, a_eq, a_eq]
-    linear_combination this
-  refine ⟨?_, ?_⟩
-  · ring_nf
-    ext (_|_|_|_|_|_|_|k) <;>
-      simp [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
-        PowerSeries.coeff_X, v1, v2, v3, v4, v5, v6] <;> norm_num
-    have h := hrec (k + 2) (by omega)
-    qify at h
-    linarith
-  · intro n hn
-    induction n using Nat.strong_induction_on with
-    | _ n ih =>
-      rcases (show n = 3 ∨ n = 4 ∨ n = 5 ∨ n = 6 ∨ 7 ≤ n by omega) with rfl | rfl | rfl | rfl | h7
-      · rw [v3]; norm_num
-      · rw [v4]; norm_num
-      · rw [v5]; norm_num
-      · rw [v6]; norm_num
-      · obtain ⟨k, rfl⟩ : ∃ k, n = k + 5 := ⟨n - 5, by omega⟩
-        have h' : (a (k + 5) : ℚ) = 8 * a (k + 4) - 22 * a (k + 3) + 24 * a (k + 2) - 9 * a (k + 1) := by
-          exact_mod_cast hrec k (by omega)
-        rw [h', ih (k + 4) (by omega) (by omega), ih (k + 3) (by omega) (by omega),
-          ih (k + 2) (by omega) (by omega), ih (k + 1) (by omega) (by omega)]
-        push_cast
-        ring
+  refine ⟨?_, closed⟩
+  have v1 : (a 1 : ℚ) = 0 := by rw [count 0]; norm_num [weight]
+  have v2 : (a 2 : ℚ) = 1 := by rw [count 1]; norm_num [weight, proper]
+  ring_nf
+  ext (_|_|_|_|_|_|_|k) <;>
+    simp (disch := omega) [← map_ofNat PowerSeries.C, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_X_pow,
+      v1, v2, closed] <;> try norm_num
+  simp [pow_succ]
+  ring

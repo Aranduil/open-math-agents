@@ -3735,7 +3735,6 @@ lemma _v4 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/
     have hk_eq : k = 1 := by omega
     subst hk_eq
     exfalso; exact hempty1.1 (_b5 hpil).1
-set_option maxHeartbeats 400000 in
 lemma _v3 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/ sgn = -1)
     {ev : Option (Sym2 Pt)} {L : List Pt} (hv : ValidPath L ev) (hne : L ≠ [])
     (hmid : (L.head hne) c = h + 2)
@@ -4012,7 +4011,268 @@ lemma _v3 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/
       ⟨B2, by simp [_a0, B2],
         fun heq => by have := congrFun heq c; simp [B2, M2, _d0, _b6] at this,
         fun heq => by have := congrFun heq c; simp [B2, T2, _d0, _d1] at this⟩
-set_option maxHeartbeats 1500000 in
+-- A rerouting is certified on undirected edges. Unchanged joins need no
+-- new step proof, even if the subpath containing a join is reversed.
+private def Routed (L : List Pt) (ev : Option (Sym2 Pt)) (first last : Pt)
+    (W : Finset Pt) (bulk : Finset (Sym2 Pt)) : Prop :=
+  ∃ L' : List Pt, L'.Perm L ∧ ValidPath L' ev ∧ ∃ hn : L' ≠ [],
+    L'.head hn = first ∧ L'.getLast hn = last ∧
+    (∀ e, (∀ v ∈ e, v ∉ W) → (e ∈ _a2 L' ↔ e ∈ _a2 L)) ∧ bulk ⊆ _a2 L'
+
+private def Touch (W : Finset Pt) (e : Sym2 Pt) := ∃ v ∈ e, v ∈ W
+
+private lemma touchL {W : Finset Pt} {x y : Pt} (hx : x ∈ W) : Touch W s(x,y) :=
+  ⟨x, by simp, hx⟩
+
+private lemma touchR {W : Finset Pt} {x y : Pt} (hy : y ∈ W) : Touch W s(x,y) :=
+  ⟨y, by simp, hy⟩
+
+private lemma reroute {L L' : List Pt} {ev : Option (Sym2 Pt)} {first last : Pt}
+    {W : Finset Pt} {bulk : Finset (Sym2 Pt)} (hv : ValidPath L ev)
+    (hp : L'.Perm L) (hn : L' ≠ []) (h₁ : L'.head hn = first) (h₂ : L'.getLast hn = last)
+    (core old fresh : Finset (Sym2 Pt))
+    (ho : _a2 L = old ∪ (bulk ∪ core))
+    (hf : _a2 L' = fresh ∪ (bulk ∪ core))
+    (ha : ∀ e ∈ fresh, _s9 e) (hto : ∀ e ∈ old, Touch W e) (htf : ∀ e ∈ fresh, Touch W e) :
+    Routed L ev first last W bulk := by
+  refine ⟨L', hp, ⟨hp.nodup_iff.mpr hv.nodup, hp.length_eq.symm ▸ hv.len_ge, hv.ev_nonadj, ?_⟩,
+    hn, h₁, h₂, ?_, ?_⟩
+  · intro i hi
+    let e := s(L'[i], L'[i+1])
+    have he : e ∈ _a2 L' := _e3.mpr ⟨i,hi,rfl⟩
+    rw [hf] at he
+    change _s9 e ∨ ev = some e
+    rcases Finset.mem_union.mp he with h | h
+    · exact Or.inl (ha e h)
+    have he' : e ∈ _a2 L := ho.symm ▸ Finset.mem_union_right old h
+    obtain ⟨j, hj, eq⟩ := _e3.mp he'
+    rw [eq]
+    exact hv.step_valid j hj
+  · intro e he
+    have ht : ¬ Touch W e := fun ⟨v,hv,h⟩ => he v hv h
+    simp only [hf, ho, Finset.mem_union, mt (htf e) ht, mt (hto e) ht, false_or]
+  · rw [hf]
+    exact fun _ h => Finset.mem_union_right _ (Finset.mem_union_left _ h)
+
+private lemma walk_cons (v : Pt) (l : List Pt) :
+    ((v :: l : List Pt) : Multiset Pt) = {v} + (l : Multiset Pt) := rfl
+
+
+private lemma hpe_tri (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
+    (a1 b1 c1 a2 b2 c2 : Pt) :
+    _a2 (P1 ++ [a1, b1, c1] ++ P2 ++ [a2, b2, c2] ++ P3) =
+      insert s(c1, P2.head hP2) (insert s(P2.getLast hP2, a2) (insert s(c2, P3.head hP3)
+        (insert s(a2, b2) (insert s(b2, c2) (insert s(P1.getLast hP1, a1) (insert s(a1, b1)
+          (insert s(b1, c1) (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)))))))) := by
+  have h1 : P1 ++ [a1, b1, c1] ++ P2 ++ [a2, b2, c2] ++ P3 =
+      (P1 ++ [a1, b1, c1]) ++ (P2 ++ ([a2, b2, c2] ++ P3)) := by simp [List.append_assoc]
+  rw [h1,
+      _b9 _ _ (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
+        (List.append_ne_nil_of_left_ne_nil hP2 ([a2, b2, c2] ++ P3)),
+      _b9 P1 [a1, b1, c1] hP1 (List.cons_ne_nil _ _),
+      _b9 P2 ([a2, b2, c2] ++ P3) hP2 (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) P3),
+      _b9 [a2, b2, c2] P3 (List.cons_ne_nil _ _) hP3]
+  simp only [List.getLast_append_of_ne_nil _ (List.cons_ne_nil _ _),
+    List.head_append_of_ne_nil hP2, List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons,
+    List.getLast_cons_cons, List.getLast_singleton, _c1, _e6,
+    Finset.insert_union, Finset.union_insert, Finset.union_empty, Finset.empty_union, <- Finset.union_assoc]
+
+private lemma hpe_pair (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
+    (a1 b1 a2 b2 a3 b3 : Pt) :
+    _a2 ([a1, b1] ++ P1 ++ [a2, b2] ++ P2 ++ [a3, b3] ++ P3) =
+      insert s(P2.getLast hP2, a3) (insert s(b3, P3.head hP3) (insert s(a3, b3)
+        (insert s(P1.getLast hP1, a2) (insert s(b2, P2.head hP2) (insert s(a2, b2)
+          (insert s(b1, P1.head hP1) (insert s(a1, b1) (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)))))))) := by
+  have h1 : [a1, b1] ++ P1 ++ [a2, b2] ++ P2 ++ [a3, b3] ++ P3 =
+      (([a1, b1] ++ P1) ++ ([a2, b2] ++ P2)) ++ ([a3, b3] ++ P3) := by simp [List.append_assoc]
+  rw [h1,
+      _b9 _ _
+        (List.append_ne_nil_of_right_ne_nil _ (List.append_ne_nil_of_right_ne_nil _ hP2))
+        (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) P3),
+      _b9 ([a1, b1] ++ P1) ([a2, b2] ++ P2)
+        (List.append_ne_nil_of_right_ne_nil _ hP1) (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) P2),
+      _b9 [a1, b1] P1 (List.cons_ne_nil _ _) hP1,
+      _b9 [a2, b2] P2 (List.cons_ne_nil _ _) hP2,
+      _b9 [a3, b3] P3 (List.cons_ne_nil _ _) hP3]
+  simp only [List.getLast_append_of_ne_nil _ (List.append_ne_nil_of_right_ne_nil _ hP2),
+    List.getLast_append_of_ne_nil _ hP2, List.getLast_append_of_ne_nil _ hP1,
+    List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons,
+    List.getLast_cons_cons, List.getLast_singleton, _c1, _e6,
+    Finset.insert_union, Finset.union_insert, Finset.union_empty, Finset.empty_union, <- Finset.union_assoc]
+
+private lemma splice0 {ev : Option (Sym2 Pt)} {L : List Pt} (hv : ValidPath L ev)
+    (hne : L ≠ []) (M1 M2 : Pt) (W : Finset Pt)
+    (hm1 : M1 ∈ W) (hm2 : M2 ∈ W) (hcur : Adjacent (L.head hne) M1) (hmm : Adjacent M1 M2)
+    (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
+      (X1 Y1 X2 Y2 : Pt) (hL_eq : L = P1 ++ [X1, M1, Y1] ++ P2 ++ [X2, M2, Y2] ++ P3)
+    (haX : Adjacent X1 X2) (haY : Adjacent Y1 Y2) (hx : X1 ∈ W) (hy : Y1 ∈ W) :
+    Routed L ev M2 (L.getLast hne) W
+      {s(P1.getLast hP1, X1), s(Y1, P2.head hP2), s(P2.getLast hP2, X2), s(Y2, P3.head hP3)} := by
+  let L' := [M2, M1] ++ P1 ++ [X1, X2] ++ P2.reverse ++ [Y1, Y2] ++ P3
+  have hp : L'.Perm L := by
+    apply Multiset.coe_eq_coe.mp
+    rw [hL_eq]
+    simp only [L', ← Multiset.coe_add, Multiset.coe_reverse, walk_cons,
+      show (([] : List Pt) : Multiset Pt) = 0 from rfl, add_zero, zero_add]
+    ac_rfl
+  have start : L.head hne = P1.head hP1 := by
+    simp only [hL_eq, List.append_assoc, List.head_append_of_ne_nil hP1]
+  refine reroute hv hp (List.cons_ne_nil _ _) rfl ?_ (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)
+    {s(X1,M1),s(M1,Y1),s(X2,M2),s(M2,Y2)} {s(M1,M2),s(L.head hne,M1),s(X1,X2),s(Y1,Y2)} ?_ ?_ ?_ ?_ ?_
+  · simp only [L', hL_eq, List.getLast_append_of_ne_nil _ hP3]
+  · rw [hL_eq, hpe_tri P1 P2 P3 hP1 hP2 hP3 X1 M1 Y1 X2 M2 Y2]
+    simp only [Finset.insert_eq, Sym2.eq_swap]
+    ac_rfl
+  · unfold L'
+    have hP2r := List.reverse_ne_nil_iff.mpr hP2
+    rw [hpe_pair P1 P2.reverse P3 hP1 hP2r hP3 M2 M1 X1 X2 Y1 Y2, start]
+    simp only [Finset.insert_eq, _f5, List.head_reverse, List.getLast_reverse, Sym2.eq_swap]
+    ac_rfl
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq, _p3]
+    exact ⟨hmm, hcur, haX, haY⟩
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    exact ⟨touchR hm1, touchL hm1, touchR hm2, touchL hm2⟩
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    exact ⟨touchL hm1, touchR hm1, touchL hx, touchL hy⟩
+
+private lemma splice1 {ev : Option (Sym2 Pt)} {L : List Pt} (hv : ValidPath L ev)
+    (hne : L ≠ []) (M1 M2 : Pt) (W : Finset Pt)
+    (hm1 : M1 ∈ W) (hm2 : M2 ∈ W) (hcur : Adjacent (L.head hne) M1) (hmm : Adjacent M1 M2)
+    (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
+      (X1 Y1 X2 Y2 : Pt) (hL_eq : L = P1 ++ [X2, M2, Y2] ++ P2 ++ [X1, M1, Y1] ++ P3)
+    (haX : Adjacent X2 X1) (haY : Adjacent Y2 Y1) (hx : X1 ∈ W) (hy : Y1 ∈ W) :
+    Routed L ev M2 (L.getLast hne) W
+      {s(P1.getLast hP1, X2), s(Y2, P2.head hP2), s(P2.getLast hP2, X1), s(Y1, P3.head hP3)} := by
+  let L' := [M2, M1] ++ P1 ++ [X2, X1] ++ P2.reverse ++ [Y2, Y1] ++ P3
+  have hp : L'.Perm L := by
+    apply Multiset.coe_eq_coe.mp
+    rw [hL_eq]
+    simp only [L', ← Multiset.coe_add, Multiset.coe_reverse, walk_cons,
+      show (([] : List Pt) : Multiset Pt) = 0 from rfl, add_zero, zero_add]
+    ac_rfl
+  have start : L.head hne = P1.head hP1 := by
+    simp only [hL_eq, List.append_assoc, List.head_append_of_ne_nil hP1]
+  refine reroute hv hp (List.cons_ne_nil _ _) rfl ?_ (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)
+    {s(X1,M1),s(M1,Y1),s(X2,M2),s(M2,Y2)} {s(M1,M2),s(L.head hne,M1),s(X2,X1),s(Y2,Y1)} ?_ ?_ ?_ ?_ ?_
+  · simp only [L', hL_eq, List.getLast_append_of_ne_nil _ hP3]
+  · rw [hL_eq, hpe_tri P1 P2 P3 hP1 hP2 hP3 X2 M2 Y2 X1 M1 Y1]
+    simp only [Finset.insert_eq, Sym2.eq_swap]
+    ac_rfl
+  · unfold L'
+    have hP2r := List.reverse_ne_nil_iff.mpr hP2
+    rw [hpe_pair P1 P2.reverse P3 hP1 hP2r hP3 M2 M1 X2 X1 Y2 Y1, start]
+    simp only [Finset.insert_eq, _f5, List.head_reverse, List.getLast_reverse, Sym2.eq_swap]
+    ac_rfl
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq, _p3]
+    exact ⟨hmm, hcur, haX, haY⟩
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    exact ⟨touchR hm1, touchL hm1, touchR hm2, touchL hm2⟩
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    exact ⟨touchL hm1, touchR hm1, touchR hx, touchR hy⟩
+
+private lemma splice2 {ev : Option (Sym2 Pt)} {L : List Pt} (hv : ValidPath L ev)
+    (hne : L ≠ []) (M1 M2 : Pt) (W : Finset Pt)
+    (hm1 : M1 ∈ W) (hm2 : M2 ∈ W) (hcur : Adjacent (L.head hne) M1)
+    (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
+      (X1 Y1 X2 Y2 : Pt) (hL_eq : L = P1 ++ [X1, M1, Y1] ++ P2 ++ [Y2, M2, X2] ++ P3)
+    (haX : Adjacent X1 X2) (haM2Y2 : Adjacent M2 Y2) (haY1M1 : Adjacent Y1 M1) (hx : X1 ∈ W) :
+    Routed L ev M2 (L.getLast hne) W
+      {s(P1.getLast hP1, X1), s(Y1, P2.head hP2), s(P2.getLast hP2, Y2), s(X2, P3.head hP3)} := by
+  let L' := [M2, Y2] ++ P2.reverse ++ [Y1, M1] ++ P1 ++ [X1, X2] ++ P3
+  have hp : L'.Perm L := by
+    apply Multiset.coe_eq_coe.mp
+    rw [hL_eq]
+    simp only [L', ← Multiset.coe_add, Multiset.coe_reverse, walk_cons,
+      show (([] : List Pt) : Multiset Pt) = 0 from rfl, add_zero, zero_add]
+    ac_rfl
+  have start : L.head hne = P1.head hP1 := by
+    simp only [hL_eq, List.append_assoc, List.head_append_of_ne_nil hP1]
+  refine reroute hv hp (List.cons_ne_nil _ _) rfl ?_ (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)
+    {s(X1,M1),s(M1,Y1),s(X2,M2),s(M2,Y2)} {s(M2,Y2),s(Y1,M1),s(L.head hne,M1),s(X1,X2)} ?_ ?_ ?_ ?_ ?_
+  · simp only [L', hL_eq, List.getLast_append_of_ne_nil _ hP3]
+  · rw [hL_eq, hpe_tri P1 P2 P3 hP1 hP2 hP3 X1 M1 Y1 Y2 M2 X2]
+    simp only [Finset.insert_eq, Sym2.eq_swap]
+    ac_rfl
+  · unfold L'
+    have hP2r := List.reverse_ne_nil_iff.mpr hP2
+    rw [hpe_pair P2.reverse P1 P3 hP2r hP1 hP3 M2 Y2 Y1 M1 X1 X2, start]
+    simp only [Finset.insert_eq, _f5, List.head_reverse, List.getLast_reverse, Sym2.eq_swap]
+    ac_rfl
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq, _p3]
+    exact ⟨haM2Y2, haY1M1, hcur, haX⟩
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    exact ⟨touchR hm1, touchL hm1, touchR hm2, touchL hm2⟩
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    exact ⟨touchL hm2, touchR hm1, touchR hm1, touchL hx⟩
+
+private lemma splice3 {ev : Option (Sym2 Pt)} {L : List Pt} (hv : ValidPath L ev)
+    (hne : L ≠ []) (M1 M2 : Pt) (W : Finset Pt)
+    (hm1 : M1 ∈ W) (hm2 : M2 ∈ W) (hcur : Adjacent (L.head hne) M1)
+    (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
+      (X1 Y1 X2 Y2 : Pt) (hL_eq : L = P1 ++ [X2, M2, Y2] ++ P2 ++ [Y1, M1, X1] ++ P3)
+    (haX : Adjacent X2 X1) (haM2Y2 : Adjacent M2 Y2) (haY1M1 : Adjacent Y1 M1) (hx : X1 ∈ W) :
+    Routed L ev M2 (L.getLast hne) W
+      {s(P1.getLast hP1, X2), s(Y2, P2.head hP2), s(P2.getLast hP2, Y1), s(X1, P3.head hP3)} := by
+  let L' := [M2, Y2] ++ P2 ++ [Y1, M1] ++ P1 ++ [X2, X1] ++ P3
+  have hp : L'.Perm L := by
+    apply Multiset.coe_eq_coe.mp
+    rw [hL_eq]
+    simp only [L', ← Multiset.coe_add, Multiset.coe_reverse, walk_cons,
+      show (([] : List Pt) : Multiset Pt) = 0 from rfl, add_zero, zero_add]
+    ac_rfl
+  have start : L.head hne = P1.head hP1 := by
+    simp only [hL_eq, List.append_assoc, List.head_append_of_ne_nil hP1]
+  refine reroute hv hp (List.cons_ne_nil _ _) rfl ?_ (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)
+    {s(X1,M1),s(M1,Y1),s(X2,M2),s(M2,Y2)} {s(M2,Y2),s(Y1,M1),s(L.head hne,M1),s(X2,X1)} ?_ ?_ ?_ ?_ ?_
+  · simp only [L', hL_eq, List.getLast_append_of_ne_nil _ hP3]
+  · rw [hL_eq, hpe_tri P1 P2 P3 hP1 hP2 hP3 X2 M2 Y2 Y1 M1 X1]
+    simp only [Finset.insert_eq, Sym2.eq_swap]
+    ac_rfl
+  · unfold L'
+    
+    rw [hpe_pair P2 P1 P3 hP2 hP1 hP3 M2 Y2 Y1 M1 X2 X1, start]
+    simp only [Finset.insert_eq, Sym2.eq_swap]
+    ac_rfl
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq, _p3]
+    exact ⟨haM2Y2, haY1M1, hcur, haX⟩
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    exact ⟨touchR hm1, touchL hm1, touchR hm2, touchL hm2⟩
+  · simp only [Finset.forall_mem_insert, Finset.mem_singleton, forall_eq]
+    exact ⟨touchL hm2, touchR hm1, touchR hm1, touchR hx⟩
+
+-- All five vertices of a pillar window have the same transverse coordinate.
+private lemma columnNear {L : List Pt} {c d : Fin 3} {h : ℤ} {col : Pt}
+    (hd : d ≠ c) {idx : ℕ} (hlo : 2 ≤ idx) (hhi : idx + 2 < L.length)
+    (hm : L[idx]'(by omega) = _b6 c h col)
+    (hw : ((L[idx - 2]'(by omega) = _e1 c h col /\ L[idx - 1]'(by omega) = _d0 c h col ∧
+        L[idx + 1]'(by omega) = _d1 c h col /\ L[idx + 2]'hhi = _g8 c h col) ∨
+       (L[idx - 2]'(by omega) = _g8 c h col /\ L[idx - 1]'(by omega) = _d1 c h col ∧
+        L[idx + 1]'(by omega) = _d0 c h col /\ L[idx + 2]'hhi = _e1 c h col)))
+    (k : ℕ) (hl : idx-2 ≤ k) (hu : k ≤ idx+2) :
+    (L[k]'(by omega)) d = col d := by
+  have casesK : k = idx-2 ∨ k = idx-1 ∨ k = idx ∨ k = idx+1 ∨ k = idx+2 := by omega
+  rcases hw with ⟨a,b,u,v⟩ | ⟨a,b,u,v⟩ <;>
+    rcases casesK with rfl | rfl | rfl | rfl | rfl <;>
+    simp only [a,b,hm,u,v,_e1,_d0,_b6,_d1,_g8,_a3 _ hd]
+
+private lemma cutTriples {L : List Pt} {i1 i2 : ℕ} (hlo1 : 2 ≤ i1)
+    (h12 : i1 + 4 ≤ i2) (hhi2 : i2 + 2 < L.length) :
+    ∃ (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ []),
+      L = P1 ++ [L[i1-1], L[i1], L[i1+1]] ++ P2 ++ [L[i2-1], L[i2], L[i2+1]] ++ P3 ∧
+      P1.getLast hP1 = L[i1-2] ∧ P2.head hP2 = L[i1+2] ∧
+      P2.getLast hP2 = L[i2-2] ∧ P3.head hP3 = L[i2+2] := by
+  let P1 := L.take (i1 - 1)
+  let P2 := (L.drop (i1 + 2)).take (i2 - 1 - (i1 + 2))
+  let P3 := L.drop (i2 + 2)
+  have hP1 : P1 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P1, Nat.min_eq_left (by omega : i1 - 1 <= L.length)] at this; omega
+  have hP2 : P2 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P2] at this; omega
+  have hP3 : P3 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P3] at this; omega
+  have hsp := _n0 (by omega : 1 <= i1) (by omega : i1 + 3 <= i2) (by omega : i2 + 1 < L.length)
+  refine ⟨P1,P2,P3,hP1,hP2,hP3,hsp,?_,?_,?_,?_⟩
+  · rw [List.getLast_eq_getElem, List.getElem_take]; congr 1; simp [P1]; omega
+  · rw [List.head_eq_getElem_zero, List.getElem_take, List.getElem_drop]
+  · rw [List.getLast_eq_getElem, List.getElem_take, List.getElem_drop]; congr 1; simp [P2]; omega
+  · rw [List.head_eq_getElem_zero, List.getElem_drop]
 lemma _v2 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/ sgn = -1)
     {ev : Option (Sym2 Pt)} {L : List Pt} (hv : ValidPath L ev) (hne : L ≠ [])
     (hmid : (L.head hne) c = h + 2)
@@ -4042,47 +4302,13 @@ lemma _v2 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/
   obtain ⟨i1, hlo1, hhi1, hM1, hwin1⟩ := _j4 hv.nodup hpil1
   obtain ⟨i2, hlo2, hhi2, hM2, hwin2⟩ := _j4 hv.nodup hpil2
   have hsep_idx : i1 + 4 <= i2 \/ i2 + 4 <= i1 := by
-    have hdisj12 : Disjoint (_a0 c h col1) (_a0 c h col2) := by
-      refine _g7 ⟨d, hcd.symm, ?_⟩
-      simp only [col1, col2, _c2]
-      rcases hsgn with rfl | rfl <;> omega
-    have hmem_s1 : ∀ k : ℕ, (k = i1 - 1 \/ k = i1 \/ k = i1 + 1) →
-        ∀ (hk : k < L.length), L[k]'hk ∈ _a0 c h col1 := by
-      intro k hk hklt
-      rcases hk with rfl | rfl | rfl
-      . rcases hwin1 with ⟨_, h1, _, _⟩ | ⟨_, h1, _, _⟩ <;> simp [h1, _a0, col1, cur]
-      . simp [hM1, _a0, col1, cur]
-      . rcases hwin1 with ⟨_, _, h1, _⟩ | ⟨_, _, h1, _⟩ <;> simp [h1, _a0, col1, cur]
-    have hmem_s2 : ∀ k : ℕ, (k = i2 - 1 \/ k = i2 \/ k = i2 + 1) →
-        ∀ (hk : k < L.length), L[k]'hk ∈ _a0 c h col2 := by
-      intro k hk hklt
-      rcases hk with rfl | rfl | rfl
-      . rcases hwin2 with ⟨_, h2, _, _⟩ | ⟨_, h2, _, _⟩ <;> simp [h2, _a0, col2, cur]
-      . simp [hM2, _a0, col2, cur]
-      . rcases hwin2 with ⟨_, _, h2, _⟩ | ⟨_, _, h2, _⟩ <;> simp [h2, _a0, col2, cur]
-    have hnot_gap1 : ∀ k : ℕ, (k = i1 - 2 \/ k = i1 + 2) →
-        ∀ (hklt : k < L.length), L[k]'hklt ∉ _a0 c h col2 := by
-      intro k hk hklt hm
-      have hc_in : h + 1 <= (L[k]'hklt) c /\ (L[k]'hklt) c <= h + 3 := by
-        simp only [_a0, _d0, _b6, _d1, Finset.mem_insert, Finset.mem_singleton] at hm
-        rcases hm with h' | h' | h' <;> (rw [h']; simp)
-      rcases hk with rfl | rfl
-      . rcases hwin1 with ⟨h1, _, _, _⟩ | ⟨h1, _, _, _⟩ <;> (rw [h1] at hc_in; simp [lo1, hi1, _e1, _g8] at hc_in)
-      . rcases hwin1 with ⟨_, _, _, h1⟩ | ⟨_, _, _, h1⟩ <;> (rw [h1] at hc_in; simp [lo1, hi1, _e1, _g8] at hc_in)
-    by_contra hbad
-    have hclose : i1 < i2 + 4 /\ i2 < i1 + 4 := by omega
-    by_cases hle : i1 <= i2
-    . have : i2 - i1 = 0 \/ i2 - i1 = 1 \/ i2 - i1 = 2 \/ i2 - i1 = 3 := by omega
-      rcases this with hd | hd | hd | hd
-      . exact Finset.disjoint_left.mp hdisj12 (hmem_s1 i1 (by omega) (by omega)) (hmem_s2 i1 (by omega) (by omega))
-      . exact Finset.disjoint_left.mp hdisj12 (hmem_s1 i2 (by omega) (by omega)) (hmem_s2 i2 (by omega) (by omega))
-      . exact Finset.disjoint_left.mp hdisj12 (hmem_s1 (i1 + 1) (by omega) (by omega)) (hmem_s2 (i1 + 1) (by omega) (by omega))
-      . exact hnot_gap1 (i1 + 2) (Or.inr rfl) (by omega) (hmem_s2 (i1 + 2) (by omega) (by omega))
-    . have : i1 - i2 = 1 \/ i1 - i2 = 2 \/ i1 - i2 = 3 := by omega
-      rcases this with hd | hd | hd
-      . exact Finset.disjoint_left.mp hdisj12 (hmem_s1 i1 (by omega) (by omega)) (hmem_s2 i1 (by omega) (by omega))
-      . exact Finset.disjoint_left.mp hdisj12 (hmem_s1 (i2 + 1) (by omega) (by omega)) (hmem_s2 (i2 + 1) (by omega) (by omega))
-      . exact hnot_gap1 (i1 - 2) (Or.inl rfl) (by omega) (hmem_s2 (i1 - 2) (by omega) (by omega))
+    by_contra bad
+    let k := max (i1-2) (i2-2)
+    have h1 := columnNear hcd.symm hlo1 hhi1 hM1 hwin1 k (le_max_left _ _) (by unfold k; omega)
+    have h2 := columnNear hcd.symm hlo2 hhi2 hM2 hwin2 k (le_max_right _ _) (by unfold k; omega)
+    have := h1.symm.trans h2
+    simp only [_c2] at this
+    rcases hsgn with rfl | rfl <;> omega
   have hfinish : ∀ (L' : List Pt),
       L'.Perm L -> ValidPath L' ev -> (hne' : L' ≠ []) →
       L'.head hne' = M2 -> L'.getLast hne' = L.getLast hne →
@@ -4112,48 +4338,14 @@ lemma _v2 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/
       rcases (show k = 1 \/ k = 2 by omega) with rfl | rfl
       . exact ⟨hbulk.1, hbulk.2.1⟩
       . exact ⟨hbulk.2.2.1, hbulk.2.2.2⟩
-  have hpe_tri : ∀ (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
-      (a1 b1 c1 a2 b2 c2 : Pt),
-      _a2 (P1 ++ [a1, b1, c1] ++ P2 ++ [a2, b2, c2] ++ P3) =
-        insert s(c1, P2.head hP2) (insert s(P2.getLast hP2, a2) (insert s(c2, P3.head hP3)
-          (insert s(a2, b2) (insert s(b2, c2) (insert s(P1.getLast hP1, a1) (insert s(a1, b1)
-            (insert s(b1, c1) (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)))))))) := by
-    intro P1 P2 P3 hP1 hP2 hP3 a1 b1 c1 a2 b2 c2
-    have h1 : P1 ++ [a1, b1, c1] ++ P2 ++ [a2, b2, c2] ++ P3 =
-        (P1 ++ [a1, b1, c1]) ++ (P2 ++ ([a2, b2, c2] ++ P3)) := by simp [List.append_assoc]
-    rw [h1,
-        _b9 _ _ (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
-          (List.append_ne_nil_of_left_ne_nil hP2 ([a2, b2, c2] ++ P3)),
-        _b9 P1 [a1, b1, c1] hP1 (List.cons_ne_nil _ _),
-        _b9 P2 ([a2, b2, c2] ++ P3) hP2 (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) P3),
-        _b9 [a2, b2, c2] P3 (List.cons_ne_nil _ _) hP3]
-    simp only [List.getLast_append_of_ne_nil _ (List.cons_ne_nil _ _),
-      List.head_append_of_ne_nil hP2, List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons,
-      List.getLast_cons_cons, List.getLast_singleton, _c1, _e6,
-      Finset.insert_union, Finset.union_insert, Finset.union_empty, Finset.empty_union, <- Finset.union_assoc]
-  have hpe_pair : ∀ (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
-      (a1 b1 a2 b2 a3 b3 : Pt),
-      _a2 ([a1, b1] ++ P1 ++ [a2, b2] ++ P2 ++ [a3, b3] ++ P3) =
-        insert s(P2.getLast hP2, a3) (insert s(b3, P3.head hP3) (insert s(a3, b3)
-          (insert s(P1.getLast hP1, a2) (insert s(b2, P2.head hP2) (insert s(a2, b2)
-            (insert s(b1, P1.head hP1) (insert s(a1, b1) (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)))))))) := by
-    intro P1 P2 P3 hP1 hP2 hP3 a1 b1 a2 b2 a3 b3
-    have h1 : [a1, b1] ++ P1 ++ [a2, b2] ++ P2 ++ [a3, b3] ++ P3 =
-        (([a1, b1] ++ P1) ++ ([a2, b2] ++ P2)) ++ ([a3, b3] ++ P3) := by simp [List.append_assoc]
-    rw [h1,
-        _b9 _ _
-          (List.append_ne_nil_of_right_ne_nil _ (List.append_ne_nil_of_right_ne_nil _ hP2))
-          (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) P3),
-        _b9 ([a1, b1] ++ P1) ([a2, b2] ++ P2)
-          (List.append_ne_nil_of_right_ne_nil _ hP1) (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) P2),
-        _b9 [a1, b1] P1 (List.cons_ne_nil _ _) hP1,
-        _b9 [a2, b2] P2 (List.cons_ne_nil _ _) hP2,
-        _b9 [a3, b3] P3 (List.cons_ne_nil _ _) hP3]
-    simp only [List.getLast_append_of_ne_nil _ (List.append_ne_nil_of_right_ne_nil _ hP2),
-      List.getLast_append_of_ne_nil _ hP2, List.getLast_append_of_ne_nil _ hP1,
-      List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons,
-      List.getLast_cons_cons, List.getLast_singleton, _c1, _e6,
-      Finset.insert_union, Finset.union_insert, Finset.union_empty, Finset.empty_union, <- Finset.union_assoc]
+  let W := _a0 c h col1 ∪ _a0 c h col2
+  have hm1 : M1 ∈ W := Finset.mem_union_left _ (by simp [_a0,M1])
+  have hm2 : M2 ∈ W := Finset.mem_union_right _ (by simp [_a0,M2])
+  have done (hroute : Routed L ev M2 (L.getLast hne) W
+      {s(lo1,B1),s(T1,hi1),s(lo2,B2),s(T2,hi2)}) :
+      Nonempty (LemmaRStepResult c d h sgn ev L 2 W) := by
+    obtain ⟨L', hp, hv', hn, ha, hb, he, hs⟩ := hroute
+    exact hfinish L' hp hv' hn ha hb he ⟨hs (by simp), hs (by simp), hs (by simp), hs (by simp)⟩
   have hsplice_same : ∀ (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
       (X1 Y1 X2 Y2 : Pt) (hL_eq : L = P1 ++ [X1, M1, Y1] ++ P2 ++ [X2, M2, Y2] ++ P3),
       Adjacent X1 X2 -> Adjacent Y1 Y2 →
@@ -4162,168 +4354,11 @@ lemma _v2 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/
       X1 ∈ _a0 c h col1 -> Y1 ∈ _a0 c h col1 →
       X2 ∈ _a0 c h col2 -> Y2 ∈ _a0 c h col2 →
       Nonempty (LemmaRStepResult c d h sgn ev L 2 (_a0 c h col1 ∪ _a0 c h col2)) := by
-    intro P1 P2 P3 hP1 hP2 hP3 X1 Y1 X2 Y2 hL_eq haX haY hbulks hX1 hY1 hX2 hY2
-    let L' := [M2, M1] ++ P1 ++ [X1, X2] ++ P2.reverse ++ [Y1, Y2] ++ P3
-    have hperm : L'.Perm L := by
-      rw [hL_eq]
-      have hrev : P2.reverse.Perm P2 := List.reverse_perm P2
-      have h1 : L'.Perm ([M2, M1, X1, X2, Y1, Y2] ++ P1 ++ P2 ++ P3) := by
-        dsimp only [L']
-        have p1 : ([M2, M1] ++ P1 ++ [X1, X2] ++ P2.reverse ++ [Y1, Y2] ++ P3).Perm
-            ([M2, M1] ++ (P1 ++ [X1, X2]) ++ (P2.reverse ++ [Y1, Y2]) ++ P3) := by simp [List.append_assoc]
-        have p2 : ([M2, M1] ++ (P1 ++ [X1, X2]) ++ (P2.reverse ++ [Y1, Y2]) ++ P3).Perm
-            ([M2, M1] ++ ([X1, X2] ++ P1) ++ ([Y1, Y2] ++ P2) ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append
-            (hrev.append_right _ |>.trans List.perm_append_comm)).append (List.Perm.refl _)
-        have p3 : ([M2, M1] ++ ([X1, X2] ++ P1) ++ ([Y1, Y2] ++ P2) ++ P3).Perm
-            ([M2, M1, X1, X2] ++ (P1 ++ [Y1, Y2]) ++ P2 ++ P3) := by simp [List.append_assoc]
-        have p4 : ([M2, M1, X1, X2] ++ (P1 ++ [Y1, Y2]) ++ P2 ++ P3).Perm
-            ([M2, M1, X1, X2] ++ ([Y1, Y2] ++ P1) ++ P2 ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)).append (List.Perm.refl _)
-        have p5 : [M2, M1, X1, X2] ++ ([Y1, Y2] ++ P1) ++ P2 ++ P3 = [M2, M1, X1, X2, Y1, Y2] ++ P1 ++ P2 ++ P3 := by
-          simp [List.append_assoc]
-        exact p5 ▸ p1.trans (p2.trans (p3.trans p4))
-      have h2 : (P1 ++ [X1, M1, Y1] ++ P2 ++ [X2, M2, Y2] ++ P3).Perm
-          ([M2, M1, X1, X2, Y1, Y2] ++ P1 ++ P2 ++ P3) := by
-        have p1 : (P1 ++ [X1, M1, Y1] ++ P2 ++ [X2, M2, Y2] ++ P3).Perm
-            (([X1, M1, Y1] ++ P1) ++ ([X2, M2, Y2] ++ P2) ++ P3) := by
-          simpa only [List.append_assoc] using
-            (List.perm_append_comm.append List.perm_append_comm).append (List.Perm.refl P3)
-        have p2 : (([X1, M1, Y1] ++ P1) ++ ([X2, M2, Y2] ++ P2) ++ P3).Perm
-            ([X1, M1, Y1] ++ (P1 ++ [X2, M2, Y2]) ++ P2 ++ P3) := by simp [List.append_assoc]
-        have p3 : ([X1, M1, Y1] ++ (P1 ++ [X2, M2, Y2]) ++ P2 ++ P3).Perm
-            ([X1, M1, Y1] ++ ([X2, M2, Y2] ++ P1) ++ P2 ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)).append (List.Perm.refl _)
-        have p4 : [X1, M1, Y1] ++ ([X2, M2, Y2] ++ P1) ++ P2 ++ P3 = [X1, M1, Y1, X2, M2, Y2] ++ P1 ++ P2 ++ P3 := by
-          simp [List.append_assoc]
-        have p5 : ([X1, M1, Y1, X2, M2, Y2] ++ P1 ++ P2 ++ P3).Perm
-            ([M2, M1, X1, X2, Y1, Y2] ++ P1 ++ P2 ++ P3) := by
-          refine (((?_ : [X1, M1, Y1, X2, M2, Y2].Perm [M2, M1, X1, X2, Y1, Y2]).append (List.Perm.refl P1)).append (List.Perm.refl P2)).append (List.Perm.refl P3)
-          have ha : [X1, M1, Y1, X2, M2, Y2].Perm [M1, X1, Y1, X2, M2, Y2] := List.Perm.swap _ _ _
-          have hb : [M1, X1, Y1, X2, M2, Y2].Perm [M1, X1, X2, Y1, M2, Y2] := (List.Perm.swap _ _ _).cons _ |>.cons _
-          have hc : [M1, X1, X2, Y1, M2, Y2].Perm [M1, X1, X2, M2, Y1, Y2] := (List.Perm.swap _ _ _).cons _ |>.cons _ |>.cons _
-          have hd : [M1, X1, X2, M2, Y1, Y2].Perm [M1, X1, M2, X2, Y1, Y2] := (List.Perm.swap _ _ _).cons _ |>.cons _
-          have he : [M1, X1, M2, X2, Y1, Y2].Perm [M1, M2, X1, X2, Y1, Y2] := (List.Perm.swap _ _ _).cons _
-          have hf : [M1, M2, X1, X2, Y1, Y2].Perm [M2, M1, X1, X2, Y1, Y2] := List.Perm.swap _ _ _
-          exact ha.trans (hb.trans (hc.trans (hd.trans (he.trans hf))))
-        exact (p1.trans (p2.trans p3)).trans (p4 ▸ p5)
-      exact h1.trans h2.symm
-    have hnd' : L'.Nodup := hperm.nodup_iff.mpr hv.nodup
-    have hp_all1 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = P1 ++ ([X1, M1, Y1] ++ P2 ++ [X2, M2, Y2] ++ P3))
-    have hp_all2 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = (P1 ++ [X1, M1, Y1]) ++ (P2 ++ [X2, M2, Y2] ++ P3))
-    have hp_all3 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = (P1 ++ [X1, M1, Y1] ++ P2) ++ ([X2, M2, Y2] ++ P3))
-    have hp_all4 := _a8 hv hL_eq
-    have hstepP1 := hp_all1.1
-    have hstepP2 : ∀ i (hi : i + 1 < P2.length), Adjacent P2[i] P2[i + 1] \/ ev = some s(P2[i], P2[i + 1]) := by
-      intro i hi
-      have := hp_all2.2.1 i (by simp; omega)
-      simpa [List.getElem_append_left (by omega : i < P2.length), List.getElem_append_left hi] using this
-    have hstepP3 := hp_all4.2.1
-    have hj1 : Adjacent (P1.getLast hP1) X1 \/ ev = some s(P1.getLast hP1, X1) := by
-      simpa using hp_all1.2.2 hP1 (List.cons_ne_nil _ _)
-    have hj2 : Adjacent Y1 (P2.head hP2) \/ ev = some s(Y1, P2.head hP2) := by
-      have := hp_all2.2.2 (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
-        (by simp [hP2])
-      simpa [List.getLast_append_of_ne_nil, List.head_append_of_ne_nil hP2] using this
-    have hj3 : Adjacent (P2.getLast hP2) X2 \/ ev = some s(P2.getLast hP2, X2) := by
-      have := hp_all3.2.2 (List.append_ne_nil_of_right_ne_nil _ hP2) (List.cons_ne_nil _ _)
-      simp only [List.getLast_append_of_ne_nil _ hP2, List.head_cons] at this
-      exact this
-    have hj4 : Adjacent Y2 (P3.head hP3) \/ ev = some s(Y2, P3.head hP3) := by
-      have := hp_all4.2.2 (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)) hP3
-      simpa [List.getLast_append_of_ne_nil] using this
-    have hP1_head : P1.head hP1 = cur := by
-      have : L.head hne = P1.head hP1 := by
-        simp only [hL_eq, List.append_assoc, List.head_append_of_ne_nil hP1]
-      exact this.symm
-    have hP3_last : P3.getLast hP3 = L.getLast hne := by
-      simp only [hL_eq, List.getLast_append_of_ne_nil _ hP3]
-    have hP2r_ne : P2.reverse ≠ [] := List.reverse_ne_nil_iff.mpr hP2
-    have hv' : ValidPath L' ev := by
-      have hL'_split : L' = (([M2, M1] ++ P1) ++ ([X1, X2] ++ P2.reverse)) ++ ([Y1, Y2] ++ P3) := by
-        simp [L', List.append_assoc]
-      rw [hL'_split] at hnd' ⊢
-      have hnd_left := (List.nodup_append.mp hnd').1
-      have hnd_right := (List.nodup_append.mp hnd').2.1
-      have hv_A : ValidPath ([M2, M1] ++ P1) ev := by
-        refine _b3 (List.cons_ne_nil _ _) hP1 (List.nodup_append.mp hnd_left).1 hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl (_a4 hM1_M2) | succ _ => simp at hi)
-          hstepP1 (Or.inl (by simp [hP1_head, _a4 hcur_M1]))
-      have hv_B : ValidPath ([X1, X2] ++ P2.reverse) ev := by
-        refine _b3 (List.cons_ne_nil _ _) hP2r_ne (List.nodup_append.mp hnd_left).2.1 hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haX | succ _ => simp at hi)
-          (_i5 hstepP2)
-          (by
-            simp only [List.getLast_cons_cons, List.getLast_singleton, List.head_reverse]
-            rcases hj3 with h' | h'
-            . exact Or.inl (_a4 h')
-            . right; rw [Sym2.eq_swap]; exact h')
-      have hv_AB : ValidPath (([M2, M1] ++ P1) ++ ([X1, X2] ++ P2.reverse)) ev := by
-        refine _b3 (List.append_ne_nil_of_right_ne_nil _ hP1)
-          (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _) hnd_left hv.ev_nonadj
-          hv_A.step_valid hv_B.step_valid ?_
-        simp only [List.getLast_append_of_ne_nil _ hP1, List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons]
-        exact hj1
-      have hv_C : ValidPath ([Y1, Y2] ++ P3) ev := by
-        refine _b3 (List.cons_ne_nil _ _) hP3 hnd_right hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haY | succ _ => simp at hi)
-          hstepP3 (by simpa using hj4)
-      refine _b3 (List.append_ne_nil_of_left_ne_nil (List.append_ne_nil_of_right_ne_nil _ hP1) _)
-        (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _) hnd' hv.ev_nonadj
-        hv_AB.step_valid hv_C.step_valid ?_
-      simp only [List.getLast_append_of_ne_nil _ (List.append_ne_nil_of_right_ne_nil _ hP2r_ne),
-        List.getLast_append_of_ne_nil _ hP2r_ne, List.getLast_reverse,
-        List.head_append_of_ne_nil (List.cons_ne_nil Y1 [Y2]), List.head_cons]
-      rcases hj2 with h' | h'
-      . exact Or.inl (_a4 h')
-      . right; rw [Sym2.eq_swap]; exact h'
-    have hpe_L := hL_eq ▸ hpe_tri P1 P2 P3 hP1 hP2 hP3 X1 M1 Y1 X2 M2 Y2
-    have hpe_L' : _a2 L' =
-        insert s(P2.head hP2, Y1) (insert s(Y2, P3.head hP3) (insert s(Y1, Y2)
-          (insert s(P1.getLast hP1, X1) (insert s(X2, P2.getLast hP2) (insert s(X1, X2)
-            (insert s(M1, cur) (insert s(M2, M1) (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)))))))) := by
-      have h0 := hpe_pair P1 P2.reverse P3 hP1 hP2r_ne hP3 M2 M1 X1 X2 Y1 Y2
-      simpa only [L', hP1_head, List.getLast_reverse, List.head_reverse, _f5] using h0
-    refine hfinish L' hperm hv' (List.cons_ne_nil _ _) rfl
-      (by dsimp only [L']; rw [List.getLast_append_of_ne_nil _ hP3, hP3_last]) ?_ ?_
-    . intro e he_not
-      rw [hpe_L', hpe_L]
-      have hM1_in : M1 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_left _ (by simp [_a0, M1])
-      have hM2_in : M2 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_right _ (by simp [_a0, M2])
-      have hX1_in : X1 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_left _ hX1
-      have hY1_in : Y1 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_left _ hY1
-      have h1 : e ≠ s(M2, M1) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      have h2 : e ≠ s(M1, cur) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h3 : e ≠ s(X1, X2) := fun h => he_not X1 (by rw [h]; simp) hX1_in
-      have h4 : e ≠ s(Y1, Y2) := fun h => he_not Y1 (by rw [h]; simp) hY1_in
-      have h5 : e ≠ s(X1, M1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h6 : e ≠ s(M1, Y1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h7 : e ≠ s(X2, M2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      have h8 : e ≠ s(M2, Y2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      simp only [Finset.mem_insert, h1, h2, h3, h4, h5, h6, h7, h8, false_or]
-      constructor
-      . rintro (rfl | rfl | rfl | rfl | h)
-        . exact Or.inl Sym2.eq_swap
-        . exact Or.inr (Or.inr (Or.inl rfl))
-        . exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-        . exact Or.inr (Or.inl Sym2.eq_swap)
-        . exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-      . rintro (rfl | rfl | rfl | rfl | h)
-        . exact Or.inl Sym2.eq_swap
-        . exact Or.inr (Or.inr (Or.inr (Or.inl Sym2.eq_swap)))
-        . exact Or.inr (Or.inl rfl)
-        . exact Or.inr (Or.inr (Or.inl rfl))
-        . exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-    . have hmem : ∀ e ∈ ({s(lo1, B1), s(T1, hi1), s(lo2, B2), s(T2, hi2)} : Finset (Sym2 Pt)), e ∈ _a2 L' := by
-        intro e he
-        rw [← hbulks] at he
-        simp only [Finset.mem_insert, Finset.mem_singleton] at he
-        rw [hpe_L']
-        rcases he with rfl | rfl | rfl | rfl <;> simp [Sym2.eq_swap]
-      exact ⟨hmem _ (by simp), hmem _ (by simp), hmem _ (by simp), hmem _ (by simp)⟩
+    intro P1 P2 P3 hP1 hP2 hP3 X1 Y1 X2 Y2 hL_eq haX haY hbulks hX1 hY1 _ _
+    apply done
+    rw [← hbulks]
+    exact splice0 hv hne M1 M2 W hm1 hm2 hcur_M1 hM1_M2 P1 P2 P3 hP1 hP2 hP3
+      X1 Y1 X2 Y2 hL_eq haX haY (Finset.mem_union_left _ hX1) (Finset.mem_union_left _ hY1)
   have hsplice_same2 : ∀ (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
       (X1 Y1 X2 Y2 : Pt) (hL_eq : L = P1 ++ [X2, M2, Y2] ++ P2 ++ [X1, M1, Y1] ++ P3),
       Adjacent X2 X1 -> Adjacent Y2 Y1 →
@@ -4332,165 +4367,11 @@ lemma _v2 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/
       X1 ∈ _a0 c h col1 -> Y1 ∈ _a0 c h col1 →
       X2 ∈ _a0 c h col2 -> Y2 ∈ _a0 c h col2 →
       Nonempty (LemmaRStepResult c d h sgn ev L 2 (_a0 c h col1 ∪ _a0 c h col2)) := by
-    intro P1 P2 P3 hP1 hP2 hP3 X1 Y1 X2 Y2 hL_eq haX haY hbulks hX1 hY1 hX2 hY2
-    let L' := [M2, M1] ++ P1 ++ [X2, X1] ++ P2.reverse ++ [Y2, Y1] ++ P3
-    have hperm : L'.Perm L := by
-      rw [hL_eq]
-      have hrev : P2.reverse.Perm P2 := List.reverse_perm P2
-      have h1 : L'.Perm ([M2, M1, X2, X1, Y2, Y1] ++ P1 ++ P2 ++ P3) := by
-        dsimp only [L']
-        have p1 : ([M2, M1] ++ P1 ++ [X2, X1] ++ P2.reverse ++ [Y2, Y1] ++ P3).Perm
-            ([M2, M1] ++ (P1 ++ [X2, X1]) ++ (P2.reverse ++ [Y2, Y1]) ++ P3) := by simp [List.append_assoc]
-        have p2 : ([M2, M1] ++ (P1 ++ [X2, X1]) ++ (P2.reverse ++ [Y2, Y1]) ++ P3).Perm
-            ([M2, M1] ++ ([X2, X1] ++ P1) ++ ([Y2, Y1] ++ P2) ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append
-            (hrev.append_right _ |>.trans List.perm_append_comm)).append (List.Perm.refl _)
-        have p3 : ([M2, M1] ++ ([X2, X1] ++ P1) ++ ([Y2, Y1] ++ P2) ++ P3).Perm
-            ([M2, M1, X2, X1] ++ (P1 ++ [Y2, Y1]) ++ P2 ++ P3) := by simp [List.append_assoc]
-        have p4 : ([M2, M1, X2, X1] ++ (P1 ++ [Y2, Y1]) ++ P2 ++ P3).Perm
-            ([M2, M1, X2, X1] ++ ([Y2, Y1] ++ P1) ++ P2 ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)).append (List.Perm.refl _)
-        have p5 : [M2, M1, X2, X1] ++ ([Y2, Y1] ++ P1) ++ P2 ++ P3 = [M2, M1, X2, X1, Y2, Y1] ++ P1 ++ P2 ++ P3 := by
-          simp [List.append_assoc]
-        exact p5 ▸ p1.trans (p2.trans (p3.trans p4))
-      have h2 : (P1 ++ [X2, M2, Y2] ++ P2 ++ [X1, M1, Y1] ++ P3).Perm
-          ([M2, M1, X2, X1, Y2, Y1] ++ P1 ++ P2 ++ P3) := by
-        have p1 : (P1 ++ [X2, M2, Y2] ++ P2 ++ [X1, M1, Y1] ++ P3).Perm
-            (([X2, M2, Y2] ++ P1) ++ ([X1, M1, Y1] ++ P2) ++ P3) := by
-          simpa only [List.append_assoc] using
-            (List.perm_append_comm.append List.perm_append_comm).append (List.Perm.refl P3)
-        have p2 : (([X2, M2, Y2] ++ P1) ++ ([X1, M1, Y1] ++ P2) ++ P3).Perm
-            ([X2, M2, Y2] ++ (P1 ++ [X1, M1, Y1]) ++ P2 ++ P3) := by simp [List.append_assoc]
-        have p3 : ([X2, M2, Y2] ++ (P1 ++ [X1, M1, Y1]) ++ P2 ++ P3).Perm
-            ([X2, M2, Y2] ++ ([X1, M1, Y1] ++ P1) ++ P2 ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)).append (List.Perm.refl _)
-        have p4 : [X2, M2, Y2] ++ ([X1, M1, Y1] ++ P1) ++ P2 ++ P3 = [X2, M2, Y2, X1, M1, Y1] ++ P1 ++ P2 ++ P3 := by
-          simp [List.append_assoc]
-        have p5 : ([X2, M2, Y2, X1, M1, Y1] ++ P1 ++ P2 ++ P3).Perm
-            ([M2, M1, X2, X1, Y2, Y1] ++ P1 ++ P2 ++ P3) := by
-          refine (((?_ : [X2, M2, Y2, X1, M1, Y1].Perm [M2, M1, X2, X1, Y2, Y1]).append (List.Perm.refl P1)).append (List.Perm.refl P2)).append (List.Perm.refl P3)
-          have ha : [X2, M2, Y2, X1, M1, Y1].Perm [M2, X2, Y2, X1, M1, Y1] := List.Perm.swap _ _ _
-          have hb : [M2, X2, Y2, X1, M1, Y1].Perm [M2, X2, X1, Y2, M1, Y1] := (List.Perm.swap _ _ _).cons _ |>.cons _
-          have hc : [M2, X2, X1, Y2, M1, Y1].Perm [M2, X2, X1, M1, Y2, Y1] := (List.Perm.swap _ _ _).cons _ |>.cons _ |>.cons _
-          have hd : [M2, X2, X1, M1, Y2, Y1].Perm [M2, X2, M1, X1, Y2, Y1] := (List.Perm.swap _ _ _).cons _ |>.cons _
-          have he : [M2, X2, M1, X1, Y2, Y1].Perm [M2, M1, X2, X1, Y2, Y1] := (List.Perm.swap _ _ _).cons _
-          exact ha.trans (hb.trans (hc.trans (hd.trans he)))
-        exact (p1.trans (p2.trans p3)).trans (p4 ▸ p5)
-      exact h1.trans h2.symm
-    have hnd' : L'.Nodup := hperm.nodup_iff.mpr hv.nodup
-    have hp_all1 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = P1 ++ ([X2, M2, Y2] ++ P2 ++ [X1, M1, Y1] ++ P3))
-    have hp_all2 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = (P1 ++ [X2, M2, Y2]) ++ (P2 ++ [X1, M1, Y1] ++ P3))
-    have hp_all3 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = (P1 ++ [X2, M2, Y2] ++ P2) ++ ([X1, M1, Y1] ++ P3))
-    have hp_all4 := _a8 hv hL_eq
-    have hstepP1 := hp_all1.1
-    have hstepP2 : ∀ i (hi : i + 1 < P2.length), Adjacent P2[i] P2[i + 1] \/ ev = some s(P2[i], P2[i + 1]) := by
-      intro i hi
-      have := hp_all2.2.1 i (by simp; omega)
-      simpa [List.getElem_append_left (by omega : i < P2.length), List.getElem_append_left hi] using this
-    have hstepP3 := hp_all4.2.1
-    have hj1 : Adjacent (P1.getLast hP1) X2 \/ ev = some s(P1.getLast hP1, X2) := by
-      simpa using hp_all1.2.2 hP1 (List.cons_ne_nil _ _)
-    have hj2 : Adjacent Y2 (P2.head hP2) \/ ev = some s(Y2, P2.head hP2) := by
-      have := hp_all2.2.2 (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
-        (by simp [hP2])
-      simpa [List.getLast_append_of_ne_nil, List.head_append_of_ne_nil hP2] using this
-    have hj3 : Adjacent (P2.getLast hP2) X1 \/ ev = some s(P2.getLast hP2, X1) := by
-      have := hp_all3.2.2 (List.append_ne_nil_of_right_ne_nil _ hP2) (List.cons_ne_nil _ _)
-      simp only [List.getLast_append_of_ne_nil _ hP2, List.head_cons] at this
-      exact this
-    have hj4 : Adjacent Y1 (P3.head hP3) \/ ev = some s(Y1, P3.head hP3) := by
-      have := hp_all4.2.2 (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)) hP3
-      simpa [List.getLast_append_of_ne_nil] using this
-    have hP1_head : P1.head hP1 = cur := by
-      have : L.head hne = P1.head hP1 := by simp only [hL_eq, List.append_assoc, List.head_append_of_ne_nil hP1]
-      exact this.symm
-    have hP3_last : P3.getLast hP3 = L.getLast hne := by
-      simp only [hL_eq, List.getLast_append_of_ne_nil _ hP3]
-    have hP2r_ne : P2.reverse ≠ [] := List.reverse_ne_nil_iff.mpr hP2
-    have hv' : ValidPath L' ev := by
-      have hL'_split : L' = (([M2, M1] ++ P1) ++ ([X2, X1] ++ P2.reverse)) ++ ([Y2, Y1] ++ P3) := by
-        simp [L', List.append_assoc]
-      rw [hL'_split] at hnd' ⊢
-      have hnd_left := (List.nodup_append.mp hnd').1
-      have hnd_right := (List.nodup_append.mp hnd').2.1
-      have hv_A : ValidPath ([M2, M1] ++ P1) ev :=
-        _b3 (List.cons_ne_nil _ _) hP1 (List.nodup_append.mp hnd_left).1 hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl (_a4 hM1_M2) | succ _ => simp at hi)
-          hstepP1 (Or.inl (by simp [hP1_head, _a4 hcur_M1]))
-      have hv_B : ValidPath ([X2, X1] ++ P2.reverse) ev :=
-        _b3 (List.cons_ne_nil _ _) hP2r_ne (List.nodup_append.mp hnd_left).2.1 hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haX | succ _ => simp at hi)
-          (_i5 hstepP2)
-          (by
-            simp only [List.getLast_cons_cons, List.getLast_singleton, List.head_reverse]
-            rcases hj3 with h' | h'
-            . exact Or.inl (_a4 h')
-            . right; rw [Sym2.eq_swap]; exact h')
-      have hv_AB : ValidPath (([M2, M1] ++ P1) ++ ([X2, X1] ++ P2.reverse)) ev := by
-        refine _b3 (List.append_ne_nil_of_right_ne_nil _ hP1)
-          (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _) hnd_left hv.ev_nonadj
-          hv_A.step_valid hv_B.step_valid ?_
-        simp only [List.getLast_append_of_ne_nil _ hP1, List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons]
-        exact hj1
-      have hv_C : ValidPath ([Y2, Y1] ++ P3) ev :=
-        _b3 (List.cons_ne_nil _ _) hP3 hnd_right hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haY | succ _ => simp at hi)
-          hstepP3 (by simpa using hj4)
-      refine _b3 (List.append_ne_nil_of_left_ne_nil (List.append_ne_nil_of_right_ne_nil _ hP1) _)
-        (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _) hnd' hv.ev_nonadj
-        hv_AB.step_valid hv_C.step_valid ?_
-      simp only [List.getLast_append_of_ne_nil _ (List.append_ne_nil_of_right_ne_nil _ hP2r_ne),
-        List.getLast_append_of_ne_nil _ hP2r_ne, List.getLast_reverse,
-        List.head_append_of_ne_nil (List.cons_ne_nil Y2 [Y1]), List.head_cons]
-      rcases hj2 with h' | h'
-      . exact Or.inl (_a4 h')
-      . right; rw [Sym2.eq_swap]; exact h'
-    have hpe_L := hL_eq ▸ hpe_tri P1 P2 P3 hP1 hP2 hP3 X2 M2 Y2 X1 M1 Y1
-    have hpe_L' : _a2 L' =
-        insert s(P2.head hP2, Y2) (insert s(Y1, P3.head hP3) (insert s(Y2, Y1)
-          (insert s(P1.getLast hP1, X2) (insert s(X1, P2.getLast hP2) (insert s(X2, X1)
-            (insert s(M1, cur) (insert s(M2, M1) (_a2 P1 ∪ _a2 P2 ∪ _a2 P3)))))))) := by
-      have h0 := hpe_pair P1 P2.reverse P3 hP1 hP2r_ne hP3 M2 M1 X2 X1 Y2 Y1
-      simpa only [L', hP1_head, List.getLast_reverse, List.head_reverse, _f5] using h0
-    refine hfinish L' hperm hv' (List.cons_ne_nil _ _) rfl
-      (by dsimp only [L']; rw [List.getLast_append_of_ne_nil _ hP3, hP3_last]) ?_ ?_
-    . intro e he_not
-      rw [hpe_L', hpe_L]
-      have hM1_in : M1 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_left _ (by simp [_a0, M1])
-      have hM2_in : M2 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_right _ (by simp [_a0, M2])
-      have hX2_in : X2 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_right _ hX2
-      have hY2_in : Y2 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_right _ hY2
-      have h1 : e ≠ s(M2, M1) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      have h2 : e ≠ s(M1, cur) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h3 : e ≠ s(X2, X1) := fun h => he_not X2 (by rw [h]; simp) hX2_in
-      have h4 : e ≠ s(Y2, Y1) := fun h => he_not Y2 (by rw [h]; simp) hY2_in
-      have h5 : e ≠ s(X1, M1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h6 : e ≠ s(M1, Y1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h7 : e ≠ s(X2, M2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      have h8 : e ≠ s(M2, Y2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      simp only [Finset.mem_insert, h1, h2, h3, h4, h5, h6, h7, h8, false_or]
-      constructor
-      . rintro (rfl | rfl | rfl | rfl | h)
-        . exact Or.inl Sym2.eq_swap
-        . exact Or.inr (Or.inr (Or.inl rfl))
-        . exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-        . exact Or.inr (Or.inl Sym2.eq_swap)
-        . exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-      . rintro (rfl | rfl | rfl | rfl | h)
-        . exact Or.inl Sym2.eq_swap
-        . exact Or.inr (Or.inr (Or.inr (Or.inl Sym2.eq_swap)))
-        . exact Or.inr (Or.inl rfl)
-        . exact Or.inr (Or.inr (Or.inl rfl))
-        . exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-    . have hmem : ∀ e ∈ ({s(lo1, B1), s(T1, hi1), s(lo2, B2), s(T2, hi2)} : Finset (Sym2 Pt)), e ∈ _a2 L' := by
-        intro e he; rw [← hbulks] at he
-        simp only [Finset.mem_insert, Finset.mem_singleton] at he
-        rw [hpe_L']
-        rcases he with rfl | rfl | rfl | rfl <;> simp [Sym2.eq_swap]
-      exact ⟨hmem _ (by simp), hmem _ (by simp), hmem _ (by simp), hmem _ (by simp)⟩
+    intro P1 P2 P3 hP1 hP2 hP3 X1 Y1 X2 Y2 hL_eq haX haY hbulks hX1 hY1 _ _
+    apply done
+    rw [← hbulks]
+    exact splice1 hv hne M1 M2 W hm1 hm2 hcur_M1 hM1_M2 P1 P2 P3 hP1 hP2 hP3
+      X1 Y1 X2 Y2 hL_eq haX haY (Finset.mem_union_left _ hX1) (Finset.mem_union_left _ hY1)
   have hsplice_opp1 : ∀ (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
       (X1 Y1 X2 Y2 : Pt) (hL_eq : L = P1 ++ [X1, M1, Y1] ++ P2 ++ [Y2, M2, X2] ++ P3),
       Adjacent X1 X2 -> Adjacent M2 Y2 -> Adjacent Y1 M1 →
@@ -4499,167 +4380,11 @@ lemma _v2 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/
       X1 ∈ _a0 c h col1 -> Y1 ∈ _a0 c h col1 →
       X2 ∈ _a0 c h col2 -> Y2 ∈ _a0 c h col2 →
       Nonempty (LemmaRStepResult c d h sgn ev L 2 (_a0 c h col1 ∪ _a0 c h col2)) := by
-    intro P1 P2 P3 hP1 hP2 hP3 X1 Y1 X2 Y2 hL_eq haX haM2Y2 haY1M1 hbulks hX1 hY1 hX2 hY2
-    let L' := [M2, Y2] ++ P2.reverse ++ [Y1, M1] ++ P1 ++ [X1, X2] ++ P3
-    have hperm : L'.Perm L := by
-      rw [hL_eq]
-      have hrev : P2.reverse.Perm P2 := List.reverse_perm P2
-      have h1 : L'.Perm ([M2, Y2, Y1, M1, X1, X2] ++ P1 ++ P2 ++ P3) := by
-        dsimp only [L']
-        have p1 : ([M2, Y2] ++ P2.reverse ++ [Y1, M1] ++ P1 ++ [X1, X2] ++ P3).Perm
-            ([M2, Y2] ++ (P2 ++ [Y1, M1]) ++ (P1 ++ [X1, X2]) ++ P3) := by
-          simpa only [List.append_assoc] using
-            (((List.Perm.refl [M2, Y2]).append (hrev.append_right [Y1, M1])).append (List.Perm.refl (P1 ++ [X1, X2]))).append (List.Perm.refl P3)
-        have p2 : ([M2, Y2] ++ (P2 ++ [Y1, M1]) ++ (P1 ++ [X1, X2]) ++ P3).Perm
-            ([M2, Y2] ++ ([Y1, M1] ++ P2) ++ ([X1, X2] ++ P1) ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append List.perm_append_comm).append (List.Perm.refl _)
-        have p3 : ([M2, Y2] ++ ([Y1, M1] ++ P2) ++ ([X1, X2] ++ P1) ++ P3).Perm
-            ([M2, Y2, Y1, M1] ++ (P2 ++ [X1, X2]) ++ P1 ++ P3) := by simp [List.append_assoc]
-        have p4 : ([M2, Y2, Y1, M1] ++ (P2 ++ [X1, X2]) ++ P1 ++ P3).Perm
-            ([M2, Y2, Y1, M1] ++ ([X1, X2] ++ P2) ++ P1 ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)).append (List.Perm.refl _)
-        have p5 : ([M2, Y2, Y1, M1] ++ ([X1, X2] ++ P2) ++ P1 ++ P3).Perm
-            ([M2, Y2, Y1, M1, X1, X2] ++ (P2 ++ P1) ++ P3) := by simp [List.append_assoc]
-        have p6 : ([M2, Y2, Y1, M1, X1, X2] ++ (P2 ++ P1) ++ P3).Perm
-            ([M2, Y2, Y1, M1, X1, X2] ++ (P1 ++ P2) ++ P3) :=
-          ((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)
-        have p7 : [M2, Y2, Y1, M1, X1, X2] ++ (P1 ++ P2) ++ P3 = [M2, Y2, Y1, M1, X1, X2] ++ P1 ++ P2 ++ P3 := by
-          simp [List.append_assoc]
-        exact p7 ▸ p1.trans (p2.trans (p3.trans (p4.trans (p5.trans p6))))
-      have h2 : (P1 ++ [X1, M1, Y1] ++ P2 ++ [Y2, M2, X2] ++ P3).Perm
-          ([M2, Y2, Y1, M1, X1, X2] ++ P1 ++ P2 ++ P3) := by
-        have p1 : (P1 ++ [X1, M1, Y1] ++ P2 ++ [Y2, M2, X2] ++ P3).Perm
-            (([X1, M1, Y1] ++ P1) ++ ([Y2, M2, X2] ++ P2) ++ P3) := by
-          simpa only [List.append_assoc] using
-            (List.perm_append_comm.append List.perm_append_comm).append (List.Perm.refl P3)
-        have p2 : (([X1, M1, Y1] ++ P1) ++ ([Y2, M2, X2] ++ P2) ++ P3).Perm
-            ([X1, M1, Y1] ++ (P1 ++ [Y2, M2, X2]) ++ P2 ++ P3) := by simp [List.append_assoc]
-        have p3 : ([X1, M1, Y1] ++ (P1 ++ [Y2, M2, X2]) ++ P2 ++ P3).Perm
-            ([X1, M1, Y1] ++ ([Y2, M2, X2] ++ P1) ++ P2 ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)).append (List.Perm.refl _)
-        have p4 : [X1, M1, Y1] ++ ([Y2, M2, X2] ++ P1) ++ P2 ++ P3 = [X1, M1, Y1, Y2, M2, X2] ++ P1 ++ P2 ++ P3 := by
-          simp [List.append_assoc]
-        have p5 : ([X1, M1, Y1, Y2, M2, X2] ++ P1 ++ P2 ++ P3).Perm
-            ([M2, Y2, Y1, M1, X1, X2] ++ P1 ++ P2 ++ P3) := by
-          refine (((?_ : [X1, M1, Y1, Y2, M2, X2].Perm [M2, Y2, Y1, M1, X1, X2]).append (List.Perm.refl P1)).append (List.Perm.refl P2)).append (List.Perm.refl P3)
-          have hrev5 : [X1, M1, Y1, Y2, M2].Perm [M2, Y2, Y1, M1, X1] :=
-            (List.reverse_perm [X1, M1, Y1, Y2, M2]).symm
-          simpa using hrev5.append_right [X2]
-        exact (p1.trans (p2.trans p3)).trans (p4 ▸ p5)
-      exact h1.trans h2.symm
-    have hnd' : L'.Nodup := hperm.nodup_iff.mpr hv.nodup
-    have hp_all1 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = P1 ++ ([X1, M1, Y1] ++ P2 ++ [Y2, M2, X2] ++ P3))
-    have hp_all2 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = (P1 ++ [X1, M1, Y1]) ++ (P2 ++ [Y2, M2, X2] ++ P3))
-    have hp_all3 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = (P1 ++ [X1, M1, Y1] ++ P2) ++ ([Y2, M2, X2] ++ P3))
-    have hp_all4 := _a8 hv hL_eq
-    have hstepP1 := hp_all1.1
-    have hstepP2 : ∀ i (hi : i + 1 < P2.length), Adjacent P2[i] P2[i + 1] \/ ev = some s(P2[i], P2[i + 1]) := by
-      intro i hi
-      have := hp_all2.2.1 i (by simp; omega)
-      simpa [List.getElem_append_left (by omega : i < P2.length), List.getElem_append_left hi] using this
-    have hstepP3 := hp_all4.2.1
-    have hj1 : Adjacent (P1.getLast hP1) X1 \/ ev = some s(P1.getLast hP1, X1) := by
-      simpa using hp_all1.2.2 hP1 (List.cons_ne_nil _ _)
-    have hj2 : Adjacent Y1 (P2.head hP2) \/ ev = some s(Y1, P2.head hP2) := by
-      have := hp_all2.2.2 (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
-        (by simp [hP2])
-      simpa [List.getLast_append_of_ne_nil, List.head_append_of_ne_nil hP2] using this
-    have hj3 : Adjacent (P2.getLast hP2) Y2 \/ ev = some s(P2.getLast hP2, Y2) := by
-      have := hp_all3.2.2 (List.append_ne_nil_of_right_ne_nil _ hP2) (List.cons_ne_nil _ _)
-      simp only [List.getLast_append_of_ne_nil _ hP2, List.head_cons] at this
-      exact this
-    have hj4 : Adjacent X2 (P3.head hP3) \/ ev = some s(X2, P3.head hP3) := by
-      have := hp_all4.2.2 (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)) hP3
-      simpa [List.getLast_append_of_ne_nil] using this
-    have hP1_head : P1.head hP1 = cur := by
-      have : L.head hne = P1.head hP1 := by simp only [hL_eq, List.append_assoc, List.head_append_of_ne_nil hP1]
-      exact this.symm
-    have hP3_last : P3.getLast hP3 = L.getLast hne := by
-      simp only [hL_eq, List.getLast_append_of_ne_nil _ hP3]
-    have hP2r_ne : P2.reverse ≠ [] := List.reverse_ne_nil_iff.mpr hP2
-    have hv' : ValidPath L' ev := by
-      have hL'_split : L' = (([M2, Y2] ++ P2.reverse) ++ ([Y1, M1] ++ P1)) ++ ([X1, X2] ++ P3) := by
-        simp [L', List.append_assoc]
-      rw [hL'_split] at hnd' ⊢
-      have hnd_left := (List.nodup_append.mp hnd').1
-      have hnd_right := (List.nodup_append.mp hnd').2.1
-      have hv_A : ValidPath ([M2, Y2] ++ P2.reverse) ev :=
-        _b3 (List.cons_ne_nil _ _) hP2r_ne (List.nodup_append.mp hnd_left).1 hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haM2Y2 | succ _ => simp at hi)
-          (_i5 hstepP2)
-          (by
-            simp only [List.getLast_cons_cons, List.getLast_singleton, List.head_reverse]
-            rcases hj3 with h' | h'
-            . exact Or.inl (_a4 h')
-            . right; rw [Sym2.eq_swap]; exact h')
-      have hv_B : ValidPath ([Y1, M1] ++ P1) ev :=
-        _b3 (List.cons_ne_nil _ _) hP1 (List.nodup_append.mp hnd_left).2.1 hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haY1M1 | succ _ => simp at hi)
-          hstepP1 (Or.inl (by simp [hP1_head, _a4 hcur_M1]))
-      have hv_AB : ValidPath (([M2, Y2] ++ P2.reverse) ++ ([Y1, M1] ++ P1)) ev := by
-        refine _b3 (List.append_ne_nil_of_right_ne_nil _ hP2r_ne)
-          (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _) hnd_left hv.ev_nonadj
-          hv_A.step_valid hv_B.step_valid ?_
-        simp only [List.getLast_append_of_ne_nil _ hP2r_ne, List.getLast_reverse,
-          List.head_append_of_ne_nil (List.cons_ne_nil Y1 [M1]), List.head_cons]
-        rcases hj2 with h' | h'
-        . exact Or.inl (_a4 h')
-        . right; rw [Sym2.eq_swap]; exact h'
-      have hv_C : ValidPath ([X1, X2] ++ P3) ev :=
-        _b3 (List.cons_ne_nil _ _) hP3 hnd_right hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haX | succ _ => simp at hi)
-          hstepP3 (by simpa using hj4)
-      refine _b3 (List.append_ne_nil_of_left_ne_nil (List.append_ne_nil_of_right_ne_nil _ hP2r_ne) _)
-        (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _) hnd' hv.ev_nonadj
-        hv_AB.step_valid hv_C.step_valid ?_
-      simp only [List.getLast_append_of_ne_nil _ (List.append_ne_nil_of_right_ne_nil _ hP1),
-        List.getLast_append_of_ne_nil _ hP1, List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons]
-      exact hj1
-    have hpe_L := hL_eq ▸ hpe_tri P1 P2 P3 hP1 hP2 hP3 X1 M1 Y1 Y2 M2 X2
-    have hpe_L' : _a2 L' =
-        insert s(P1.getLast hP1, X1) (insert s(X2, P3.head hP3) (insert s(X1, X2)
-          (insert s(P2.head hP2, Y1) (insert s(M1, cur) (insert s(Y1, M1)
-            (insert s(Y2, P2.getLast hP2) (insert s(M2, Y2) (_a2 P2 ∪ _a2 P1 ∪ _a2 P3)))))))) := by
-      have h0 := hpe_pair P2.reverse P1 P3 hP2r_ne hP1 hP3 M2 Y2 Y1 M1 X1 X2
-      simpa only [L', hP1_head, List.getLast_reverse, List.head_reverse, _f5] using h0
-    refine hfinish L' hperm hv' (List.cons_ne_nil _ _) rfl
-      (by dsimp only [L']; rw [List.getLast_append_of_ne_nil _ hP3, hP3_last]) ?_ ?_
-    . intro e he_not
-      rw [hpe_L', hpe_L, Finset.union_comm (_a2 P2) (_a2 P1)]
-      have hM1_in : M1 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_left _ (by simp [_a0, M1])
-      have hM2_in : M2 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_right _ (by simp [_a0, M2])
-      have hX1_in : X1 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_left _ hX1
-      have h1 : e ≠ s(M2, Y2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      have h2 : e ≠ s(Y1, M1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h3 : e ≠ s(M1, cur) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h4 : e ≠ s(X1, X2) := fun h => he_not X1 (by rw [h]; simp) hX1_in
-      have h5 : e ≠ s(X1, M1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h6 : e ≠ s(M1, Y1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h7 : e ≠ s(Y2, M2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      have h8 : e ≠ s(M2, X2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      simp only [Finset.mem_insert, h1, h2, h3, h4, h5, h6, h7, h8, false_or]
-      constructor
-      . rintro (rfl | rfl | rfl | rfl | h)
-        . exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-        . exact Or.inr (Or.inr (Or.inl rfl))
-        . exact Or.inl Sym2.eq_swap
-        . exact Or.inr (Or.inl Sym2.eq_swap)
-        . exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-      . rintro (rfl | rfl | rfl | rfl | h)
-        . exact Or.inr (Or.inr (Or.inl Sym2.eq_swap))
-        . exact Or.inr (Or.inr (Or.inr (Or.inl Sym2.eq_swap)))
-        . exact Or.inr (Or.inl rfl)
-        . exact Or.inl rfl
-        . exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-    . have hmem : ∀ e ∈ ({s(lo1, B1), s(T1, hi1), s(lo2, B2), s(T2, hi2)} : Finset (Sym2 Pt)), e ∈ _a2 L' := by
-        intro e he; rw [← hbulks] at he
-        simp only [Finset.mem_insert, Finset.mem_singleton] at he
-        rw [hpe_L']
-        rcases he with rfl | rfl | rfl | rfl <;> simp [Sym2.eq_swap]
-      exact ⟨hmem _ (by simp), hmem _ (by simp), hmem _ (by simp), hmem _ (by simp)⟩
+    intro P1 P2 P3 hP1 hP2 hP3 X1 Y1 X2 Y2 hL_eq haX haM2Y2 haY1M1 hbulks hX1 hY1 _ _
+    apply done
+    rw [← hbulks]
+    exact splice2 hv hne M1 M2 W hm1 hm2 hcur_M1 P1 P2 P3 hP1 hP2 hP3
+      X1 Y1 X2 Y2 hL_eq haX haM2Y2 haY1M1 (Finset.mem_union_left _ hX1)
   have hsplice_opp2 : ∀ (P1 P2 P3 : List Pt) (hP1 : P1 ≠ []) (hP2 : P2 ≠ []) (hP3 : P3 ≠ [])
       (X1 Y1 X2 Y2 : Pt) (hL_eq : L = P1 ++ [X2, M2, Y2] ++ P2 ++ [Y1, M1, X1] ++ P3),
       Adjacent X2 X1 -> Adjacent M2 Y2 -> Adjacent Y1 M1 →
@@ -4668,240 +4393,73 @@ lemma _v2 {c d : Fin 3} (hcd : c ≠ d) {h : ℤ} {sgn : ℤ} (hsgn : sgn = 1 \/
       X1 ∈ _a0 c h col1 -> Y1 ∈ _a0 c h col1 →
       X2 ∈ _a0 c h col2 -> Y2 ∈ _a0 c h col2 →
       Nonempty (LemmaRStepResult c d h sgn ev L 2 (_a0 c h col1 ∪ _a0 c h col2)) := by
-    intro P1 P2 P3 hP1 hP2 hP3 X1 Y1 X2 Y2 hL_eq haX haM2Y2 haY1M1 hbulks hX1 hY1 hX2 hY2
-    let L' := [M2, Y2] ++ P2 ++ [Y1, M1] ++ P1 ++ [X2, X1] ++ P3
-    have hperm : L'.Perm L := by
-      rw [hL_eq]
-      have h1 : L'.Perm ([M2, Y2, Y1, M1, X2, X1] ++ P1 ++ P2 ++ P3) := by
-        dsimp only [L']
-        have p1 : ([M2, Y2] ++ P2 ++ [Y1, M1] ++ P1 ++ [X2, X1] ++ P3).Perm
-            ([M2, Y2] ++ (P2 ++ [Y1, M1]) ++ (P1 ++ [X2, X1]) ++ P3) := by simp [List.append_assoc]
-        have p2 : ([M2, Y2] ++ (P2 ++ [Y1, M1]) ++ (P1 ++ [X2, X1]) ++ P3).Perm
-            ([M2, Y2] ++ ([Y1, M1] ++ P2) ++ ([X2, X1] ++ P1) ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append List.perm_append_comm).append (List.Perm.refl _)
-        have p3 : ([M2, Y2] ++ ([Y1, M1] ++ P2) ++ ([X2, X1] ++ P1) ++ P3).Perm
-            ([M2, Y2, Y1, M1] ++ (P2 ++ [X2, X1]) ++ P1 ++ P3) := by simp [List.append_assoc]
-        have p4 : ([M2, Y2, Y1, M1] ++ (P2 ++ [X2, X1]) ++ P1 ++ P3).Perm
-            ([M2, Y2, Y1, M1] ++ ([X2, X1] ++ P2) ++ P1 ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)).append (List.Perm.refl _)
-        have p5 : ([M2, Y2, Y1, M1] ++ ([X2, X1] ++ P2) ++ P1 ++ P3).Perm
-            ([M2, Y2, Y1, M1, X2, X1] ++ (P2 ++ P1) ++ P3) := by simp [List.append_assoc]
-        have p6 : ([M2, Y2, Y1, M1, X2, X1] ++ (P2 ++ P1) ++ P3).Perm
-            ([M2, Y2, Y1, M1, X2, X1] ++ (P1 ++ P2) ++ P3) :=
-          ((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)
-        have p7 : [M2, Y2, Y1, M1, X2, X1] ++ (P1 ++ P2) ++ P3 = [M2, Y2, Y1, M1, X2, X1] ++ P1 ++ P2 ++ P3 := by
-          simp [List.append_assoc]
-        exact p7 ▸ p1.trans (p2.trans (p3.trans (p4.trans (p5.trans p6))))
-      have h2 : (P1 ++ [X2, M2, Y2] ++ P2 ++ [Y1, M1, X1] ++ P3).Perm
-          ([M2, Y2, Y1, M1, X2, X1] ++ P1 ++ P2 ++ P3) := by
-        have p1 : (P1 ++ [X2, M2, Y2] ++ P2 ++ [Y1, M1, X1] ++ P3).Perm
-            (([X2, M2, Y2] ++ P1) ++ ([Y1, M1, X1] ++ P2) ++ P3) := by
-          simpa only [List.append_assoc] using
-            (List.perm_append_comm.append List.perm_append_comm).append (List.Perm.refl P3)
-        have p2 : (([X2, M2, Y2] ++ P1) ++ ([Y1, M1, X1] ++ P2) ++ P3).Perm
-            ([X2, M2, Y2] ++ (P1 ++ [Y1, M1, X1]) ++ P2 ++ P3) := by simp [List.append_assoc]
-        have p3 : ([X2, M2, Y2] ++ (P1 ++ [Y1, M1, X1]) ++ P2 ++ P3).Perm
-            ([X2, M2, Y2] ++ ([Y1, M1, X1] ++ P1) ++ P2 ++ P3) :=
-          (((List.Perm.refl _).append List.perm_append_comm).append (List.Perm.refl _)).append (List.Perm.refl _)
-        have p4 : [X2, M2, Y2] ++ ([Y1, M1, X1] ++ P1) ++ P2 ++ P3 = [X2, M2, Y2, Y1, M1, X1] ++ P1 ++ P2 ++ P3 := by
-          simp [List.append_assoc]
-        have p5 : ([X2, M2, Y2, Y1, M1, X1] ++ P1 ++ P2 ++ P3).Perm
-            ([M2, Y2, Y1, M1, X2, X1] ++ P1 ++ P2 ++ P3) := by
-          refine (((?_ : [X2, M2, Y2, Y1, M1, X1].Perm [M2, Y2, Y1, M1, X2, X1]).append (List.Perm.refl P1)).append (List.Perm.refl P2)).append (List.Perm.refl P3)
-          have hrot : ([X2] ++ [M2, Y2, Y1, M1]).Perm ([M2, Y2, Y1, M1] ++ [X2]) := List.perm_append_comm
-          simpa using hrot.append_right [X1]
-        exact (p1.trans (p2.trans p3)).trans (p4 ▸ p5)
-      exact h1.trans h2.symm
-    have hnd' : L'.Nodup := hperm.nodup_iff.mpr hv.nodup
-    have hp_all1 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = P1 ++ ([X2, M2, Y2] ++ P2 ++ [Y1, M1, X1] ++ P3))
-    have hp_all2 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = (P1 ++ [X2, M2, Y2]) ++ (P2 ++ [Y1, M1, X1] ++ P3))
-    have hp_all3 := _a8 hv (by simpa [List.append_assoc] using hL_eq :
-      L = (P1 ++ [X2, M2, Y2] ++ P2) ++ ([Y1, M1, X1] ++ P3))
-    have hp_all4 := _a8 hv hL_eq
-    have hstepP1 := hp_all1.1
-    have hstepP2 : ∀ i (hi : i + 1 < P2.length), Adjacent P2[i] P2[i + 1] \/ ev = some s(P2[i], P2[i + 1]) := by
-      intro i hi
-      have := hp_all2.2.1 i (by simp; omega)
-      simpa [List.getElem_append_left (by omega : i < P2.length), List.getElem_append_left hi] using this
-    have hstepP3 := hp_all4.2.1
-    have hj1 : Adjacent (P1.getLast hP1) X2 \/ ev = some s(P1.getLast hP1, X2) := by
-      simpa using hp_all1.2.2 hP1 (List.cons_ne_nil _ _)
-    have hj2 : Adjacent Y2 (P2.head hP2) \/ ev = some s(Y2, P2.head hP2) := by
-      have := hp_all2.2.2 (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _))
-        (by simp [hP2])
-      simpa [List.getLast_append_of_ne_nil, List.head_append_of_ne_nil hP2] using this
-    have hj3 : Adjacent (P2.getLast hP2) Y1 \/ ev = some s(P2.getLast hP2, Y1) := by
-      have := hp_all3.2.2 (List.append_ne_nil_of_right_ne_nil _ hP2) (List.cons_ne_nil _ _)
-      simp only [List.getLast_append_of_ne_nil _ hP2, List.head_cons] at this
-      exact this
-    have hj4 : Adjacent X1 (P3.head hP3) \/ ev = some s(X1, P3.head hP3) := by
-      have := hp_all4.2.2 (List.append_ne_nil_of_right_ne_nil _ (List.cons_ne_nil _ _)) hP3
-      simpa [List.getLast_append_of_ne_nil] using this
-    have hP1_head : P1.head hP1 = cur := by
-      have : L.head hne = P1.head hP1 := by simp only [hL_eq, List.append_assoc, List.head_append_of_ne_nil hP1]
-      exact this.symm
-    have hP3_last : P3.getLast hP3 = L.getLast hne := by
-      simp only [hL_eq, List.getLast_append_of_ne_nil _ hP3]
-    have hv' : ValidPath L' ev := by
-      have hL'_split : L' = (([M2, Y2] ++ P2) ++ ([Y1, M1] ++ P1)) ++ ([X2, X1] ++ P3) := by
-        simp [L', List.append_assoc]
-      rw [hL'_split] at hnd' ⊢
-      have hnd_left := (List.nodup_append.mp hnd').1
-      have hnd_right := (List.nodup_append.mp hnd').2.1
-      have hv_A : ValidPath ([M2, Y2] ++ P2) ev :=
-        _b3 (List.cons_ne_nil _ _) hP2 (List.nodup_append.mp hnd_left).1 hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haM2Y2 | succ _ => simp at hi)
-          hstepP2 (by simpa using hj2)
-      have hv_B : ValidPath ([Y1, M1] ++ P1) ev :=
-        _b3 (List.cons_ne_nil _ _) hP1 (List.nodup_append.mp hnd_left).2.1 hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haY1M1 | succ _ => simp at hi)
-          hstepP1 (Or.inl (by simp [hP1_head, _a4 hcur_M1]))
-      have hv_AB : ValidPath (([M2, Y2] ++ P2) ++ ([Y1, M1] ++ P1)) ev := by
-        refine _b3 (List.append_ne_nil_of_right_ne_nil _ hP2)
-          (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _) hnd_left hv.ev_nonadj
-          hv_A.step_valid hv_B.step_valid ?_
-        simp only [List.getLast_append_of_ne_nil _ hP2, List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons]
-        exact hj3
-      have hv_C : ValidPath ([X2, X1] ++ P3) ev :=
-        _b3 (List.cons_ne_nil _ _) hP3 hnd_right hv.ev_nonadj
-          (fun i hi => by cases i with | zero => exact Or.inl haX | succ _ => simp at hi)
-          hstepP3 (by simpa using hj4)
-      refine _b3 (List.append_ne_nil_of_left_ne_nil (List.append_ne_nil_of_right_ne_nil _ hP2) _)
-        (List.append_ne_nil_of_left_ne_nil (List.cons_ne_nil _ _) _) hnd' hv.ev_nonadj
-        hv_AB.step_valid hv_C.step_valid ?_
-      simp only [List.getLast_append_of_ne_nil _ (List.append_ne_nil_of_right_ne_nil _ hP1),
-        List.getLast_append_of_ne_nil _ hP1, List.head_append_of_ne_nil (List.cons_ne_nil _ _), List.head_cons]
-      exact hj1
-    have hpe_L := hL_eq ▸ hpe_tri P1 P2 P3 hP1 hP2 hP3 X2 M2 Y2 Y1 M1 X1
-    have hpe_L' : _a2 L' =
-        insert s(P1.getLast hP1, X2) (insert s(X1, P3.head hP3) (insert s(X2, X1)
-          (insert s(P2.getLast hP2, Y1) (insert s(M1, cur) (insert s(Y1, M1)
-            (insert s(Y2, P2.head hP2) (insert s(M2, Y2) (_a2 P2 ∪ _a2 P1 ∪ _a2 P3)))))))) := by
-      have h0 := hpe_pair P2 P1 P3 hP2 hP1 hP3 M2 Y2 Y1 M1 X2 X1
-      simpa only [L', hP1_head] using h0
-    refine hfinish L' hperm hv' (List.cons_ne_nil _ _) rfl
-      (by dsimp only [L']; rw [List.getLast_append_of_ne_nil _ hP3, hP3_last]) ?_ ?_
-    . intro e he_not
-      rw [hpe_L', hpe_L, Finset.union_comm (_a2 P2) (_a2 P1)]
-      have hM1_in : M1 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_left _ (by simp [_a0, M1])
-      have hM2_in : M2 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_right _ (by simp [_a0, M2])
-      have hX2_in : X2 ∈ _a0 c h col1 ∪ _a0 c h col2 := Finset.mem_union_right _ hX2
-      have h1 : e ≠ s(M2, Y2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      have h2 : e ≠ s(Y1, M1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h3 : e ≠ s(M1, cur) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      have h4 : e ≠ s(X2, X1) := fun h => he_not X2 (by rw [h]; simp) hX2_in
-      have h5 : e ≠ s(X2, M2) := fun h => he_not M2 (by rw [h]; simp) hM2_in
-      have h6 : e ≠ s(M1, X1) := fun h => he_not M1 (by rw [h]; simp) hM1_in
-      simp only [Finset.mem_insert, h1, h2, h3, h4, h5, h6, false_or]
-      constructor
-      . rintro (rfl | rfl | rfl | rfl | h)
-        . exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-        . exact Or.inr (Or.inr (Or.inl rfl))
-        . exact Or.inr (Or.inl rfl)
-        . exact Or.inl rfl
-        . exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-      . rintro (rfl | rfl | rfl | rfl | h)
-        . exact Or.inr (Or.inr (Or.inr (Or.inl rfl)))
-        . exact Or.inr (Or.inr (Or.inl rfl))
-        . exact Or.inr (Or.inl rfl)
-        . exact Or.inl rfl
-        . exact Or.inr (Or.inr (Or.inr (Or.inr h)))
-    . have hmem : ∀ e ∈ ({s(lo1, B1), s(T1, hi1), s(lo2, B2), s(T2, hi2)} : Finset (Sym2 Pt)), e ∈ _a2 L' := by
-        intro e he; rw [← hbulks] at he
-        simp only [Finset.mem_insert, Finset.mem_singleton] at he
-        rw [hpe_L']
-        rcases he with rfl | rfl | rfl | rfl <;> simp [Sym2.eq_swap]
-      exact ⟨hmem _ (by simp), hmem _ (by simp), hmem _ (by simp), hmem _ (by simp)⟩
+    intro P1 P2 P3 hP1 hP2 hP3 X1 Y1 X2 Y2 hL_eq haX haM2Y2 haY1M1 hbulks hX1 hY1 _ _
+    apply done
+    rw [← hbulks]
+    exact splice3 hv hne M1 M2 W hm1 hm2 hcur_M1 P1 P2 P3 hP1 hP2 hP3
+      X1 Y1 X2 Y2 hL_eq haX haM2Y2 haY1M1 (Finset.mem_union_left _ hX1)
   have hM1T1 : Adjacent M1 T1 := _h1 c h col1
   have hM1B1 : Adjacent M1 B1 := _a4 (_h2 c h col1)
   have hM2T2 : Adjacent M2 T2 := _h1 c h col2
   have hM2B2 : Adjacent M2 B2 := _a4 (_h2 c h col2)
   rcases hsep_idx with h12 | h21
   .
-    let P1 := L.take (i1 - 1)
-    let P2 := (L.drop (i1 + 2)).take (i2 - 1 - (i1 + 2))
-    let P3 := L.drop (i2 + 2)
-    have hP1 : P1 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P1, Nat.min_eq_left (by omega : i1 - 1 <= L.length)] at this; omega
-    have hP2 : P2 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P2] at this; omega
-    have hP3 : P3 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P3] at this; omega
-    have hsp := _n0 (by omega : 1 <= i1) (by omega : i1 + 3 <= i2) (by omega : i2 + 1 < L.length)
-    have hP1_last_eq : P1.getLast hP1 = L[i1 - 2]'(by omega) := by
-      rw [List.getLast_eq_getElem, List.getElem_take]; congr 1; simp [P1]; omega
-    have hP2_head_eq : P2.head hP2 = L[i1 + 2]'(by omega) := by
-      rw [List.head_eq_getElem_zero, List.getElem_take, List.getElem_drop]
-    have hP2_last_eq : P2.getLast hP2 = L[i2 - 2]'(by omega) := by
-      rw [List.getLast_eq_getElem, List.getElem_take, List.getElem_drop]; congr 1; simp [P2]; omega
-    have hP3_head_eq : P3.head hP3 = L[i2 + 2]'hhi2 := by
-      rw [List.head_eq_getElem_zero, List.getElem_drop]
+    obtain ⟨P1,P2,P3,hP1,hP2,hP3,hsp,hP1_last_eq,hP2_head_eq,hP2_last_eq,hP3_head_eq⟩ :=
+      cutTriples hlo1 h12 hhi2
     rcases hwin1 with ⟨h1a, h1b, h1c, h1d⟩ | ⟨h1a, h1b, h1c, h1d⟩ <;>
     rcases hwin2 with ⟨h2a, h2b, h2c, h2d⟩ | ⟨h2a, h2b, h2c, h2d⟩
     .
       refine hsplice_same P1 P2 P3 hP1 hP2 hP3 B1 T1 B2 T2
-        (by simpa [P1, P2, P3, h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
+        (by simpa [h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
         hB1_B2 hT1_T2
         (by rw [hP1_last_eq, h1a, hP2_head_eq, h1d, hP2_last_eq, h2a, hP3_head_eq, h2d])
         (by simp [_a0, B1]) (by simp [_a0, T1]) (by simp [_a0, B2]) (by simp [_a0, T2])
     .
       refine hsplice_opp1 P1 P2 P3 hP1 hP2 hP3 B1 T1 B2 T2
-        (by simpa [P1, P2, P3, h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
+        (by simpa [h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
         hB1_B2 hM2T2 (_a4 hM1T1)
-        (by rw [hP1_last_eq, h1a, hP2_head_eq, h1d, hP2_last_eq, h2a, hP3_head_eq, h2d]; ext e; simp [Sym2.eq_swap]; tauto)
+        (by rw [hP1_last_eq, h1a, hP2_head_eq, h1d, hP2_last_eq, h2a, hP3_head_eq, h2d]; simp only [Finset.insert_eq, Sym2.eq_swap]; ac_rfl)
         (by simp [_a0, B1]) (by simp [_a0, T1]) (by simp [_a0, B2]) (by simp [_a0, T2])
     .
       refine hsplice_opp1 P1 P2 P3 hP1 hP2 hP3 T1 B1 T2 B2
-        (by simpa [P1, P2, P3, h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
+        (by simpa [h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
         hT1_T2 hM2B2 (_a4 hM1B1)
-        (by rw [hP1_last_eq, h1a, hP2_head_eq, h1d, hP2_last_eq, h2a, hP3_head_eq, h2d]; ext e; simp [Sym2.eq_swap]; tauto)
+        (by rw [hP1_last_eq, h1a, hP2_head_eq, h1d, hP2_last_eq, h2a, hP3_head_eq, h2d]; simp only [Finset.insert_eq, Sym2.eq_swap]; ac_rfl)
         (by simp [_a0, T1]) (by simp [_a0, B1]) (by simp [_a0, T2]) (by simp [_a0, B2])
     .
       refine hsplice_same P1 P2 P3 hP1 hP2 hP3 T1 B1 T2 B2
-        (by simpa [P1, P2, P3, h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
+        (by simpa [h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
         hT1_T2 hB1_B2
-        (by rw [hP1_last_eq, h1a, hP2_head_eq, h1d, hP2_last_eq, h2a, hP3_head_eq, h2d]; ext e; simp [Sym2.eq_swap]; tauto)
+        (by rw [hP1_last_eq, h1a, hP2_head_eq, h1d, hP2_last_eq, h2a, hP3_head_eq, h2d]; simp only [Finset.insert_eq, Sym2.eq_swap]; ac_rfl)
         (by simp [_a0, T1]) (by simp [_a0, B1]) (by simp [_a0, T2]) (by simp [_a0, B2])
   .
-    let P1 := L.take (i2 - 1)
-    let P2 := (L.drop (i2 + 2)).take (i1 - 1 - (i2 + 2))
-    let P3 := L.drop (i1 + 2)
-    have hP1 : P1 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P1, Nat.min_eq_left (by omega : i2 - 1 <= L.length)] at this; omega
-    have hP2 : P2 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P2] at this; omega
-    have hP3 : P3 ≠ [] := by intro heq; have := congrArg List.length heq; rw [List.length_nil] at this; simp [P3] at this; omega
-    have hsp := _n0 (by omega : 1 <= i2) (by omega : i2 + 3 <= i1) (by omega : i1 + 1 < L.length)
-    have hP1_last_eq : P1.getLast hP1 = L[i2 - 2]'(by omega) := by
-      rw [List.getLast_eq_getElem, List.getElem_take]; congr 1; simp [P1]; omega
-    have hP2_head_eq : P2.head hP2 = L[i2 + 2]'(by omega) := by
-      rw [List.head_eq_getElem_zero, List.getElem_take, List.getElem_drop]
-    have hP2_last_eq : P2.getLast hP2 = L[i1 - 2]'(by omega) := by
-      rw [List.getLast_eq_getElem, List.getElem_take, List.getElem_drop]; congr 1; simp [P2]; omega
-    have hP3_head_eq : P3.head hP3 = L[i1 + 2]'hhi1 := by
-      rw [List.head_eq_getElem_zero, List.getElem_drop]
+    obtain ⟨P1,P2,P3,hP1,hP2,hP3,hsp,hP1_last_eq,hP2_head_eq,hP2_last_eq,hP3_head_eq⟩ :=
+      cutTriples hlo2 h21 hhi1
     rcases hwin1 with ⟨h1a, h1b, h1c, h1d⟩ | ⟨h1a, h1b, h1c, h1d⟩ <;>
     rcases hwin2 with ⟨h2a, h2b, h2c, h2d⟩ | ⟨h2a, h2b, h2c, h2d⟩
     .
       refine hsplice_same2 P1 P2 P3 hP1 hP2 hP3 B1 T1 B2 T2
-        (by simpa [P1, P2, P3, h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
+        (by simpa [h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
         (_a4 hB1_B2) (_a4 hT1_T2)
-        (by rw [hP1_last_eq, h2a, hP2_head_eq, h2d, hP2_last_eq, h1a, hP3_head_eq, h1d]; ext e; simp [Sym2.eq_swap]; tauto)
+        (by rw [hP1_last_eq, h2a, hP2_head_eq, h2d, hP2_last_eq, h1a, hP3_head_eq, h1d]; simp only [Finset.insert_eq, Sym2.eq_swap]; ac_rfl)
         (by simp [_a0, B1]) (by simp [_a0, T1]) (by simp [_a0, B2]) (by simp [_a0, T2])
     .
       refine hsplice_opp2 P1 P2 P3 hP1 hP2 hP3 T1 B1 T2 B2
-        (by simpa [P1, P2, P3, h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
+        (by simpa [h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
         (_a4 hT1_T2) hM2B2 (_a4 hM1B1)
-        (by rw [hP1_last_eq, h2a, hP2_head_eq, h2d, hP2_last_eq, h1a, hP3_head_eq, h1d]; ext e; simp [Sym2.eq_swap]; tauto)
+        (by rw [hP1_last_eq, h2a, hP2_head_eq, h2d, hP2_last_eq, h1a, hP3_head_eq, h1d]; simp only [Finset.insert_eq, Sym2.eq_swap]; ac_rfl)
         (by simp [_a0, T1]) (by simp [_a0, B1]) (by simp [_a0, T2]) (by simp [_a0, B2])
     .
       refine hsplice_opp2 P1 P2 P3 hP1 hP2 hP3 B1 T1 B2 T2
-        (by simpa [P1, P2, P3, h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
+        (by simpa [h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
         (_a4 hB1_B2) hM2T2 (_a4 hM1T1)
-        (by rw [hP1_last_eq, h2a, hP2_head_eq, h2d, hP2_last_eq, h1a, hP3_head_eq, h1d]; ext e; simp [Sym2.eq_swap]; tauto)
+        (by rw [hP1_last_eq, h2a, hP2_head_eq, h2d, hP2_last_eq, h1a, hP3_head_eq, h1d]; simp only [Finset.insert_eq, Sym2.eq_swap]; ac_rfl)
         (by simp [_a0, B1]) (by simp [_a0, T1]) (by simp [_a0, B2]) (by simp [_a0, T2])
     .
       refine hsplice_same2 P1 P2 P3 hP1 hP2 hP3 T1 B1 T2 B2
-        (by simpa [P1, P2, P3, h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
+        (by simpa [h1b, hM1, h1c, h2b, hM2, h2c, B1, M1, T1, B2, M2, T2] using hsp)
         (_a4 hT1_T2) (_a4 hB1_B2)
-        (by rw [hP1_last_eq, h2a, hP2_head_eq, h2d, hP2_last_eq, h1a, hP3_head_eq, h1d]; ext e; simp [Sym2.eq_swap]; tauto)
+        (by rw [hP1_last_eq, h2a, hP2_head_eq, h2d, hP2_last_eq, h1a, hP3_head_eq, h1d]; simp only [Finset.insert_eq, Sym2.eq_swap]; ac_rfl)
         (by simp [_a0, T1]) (by simp [_a0, B1]) (by simp [_a0, T2]) (by simp [_a0, B2])
 noncomputable def _m2 (startMid : Pt) (d : Fin 3) (sgn : ℤ) (steps : ℕ) : Finset Pt :=
   (Finset.Icc (1 : ℕ) steps).image fun (k : ℕ) => _b8 startMid d sgn (k : ℤ)
@@ -6924,7 +6482,6 @@ lemma _h3 {A B : List Pt} (hA : A ≠ []) (hB : B ≠ [])
     . rw [List.getElem_append_right (by omega), List.getElem_append_right (by omega)]
       have hidx : i + 1 - A.length = i - A.length + 1 := by omega
       simpa [hidx] using haB (i - A.length) (by simp at hi; omega)
-set_option maxHeartbeats 600000 in
 lemma _t2 {c1 c2 d1 : Fin 3} (hcd1 : c1 ≠ d1) (hcd2 : c2 ≠ d1)
     {H1 H2 : ℤ} {P Q a1g a2g : Pt}
     (ha1_hi : ∀ k : Fin 3, a1g k + 10 <= P k) (ha1_lo : ∀ k : Fin 3, Q k + 14 <= a1g k)
@@ -7553,56 +7110,41 @@ private lemma _q8 {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
     rw [Finset.erase_insert hnot_in, <- hsc_toF, hundo_sc]
     simp only [List.reverse_cons, List.reverse_nil, List.nil_append, List.foldl_cons, List.foldl_nil]
     exact _k1 c1 h1 L_trim
-set_option maxHeartbeats 1600000 in
-private lemma _r5 {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
-    {s B_box D_trim B_sep : ℕ}
-    (hs : 10 <= s) (hv : ValidPath L_trim ev0) (hne : L_trim ≠ [])
-    (hB_div : L_trim.length / s <= B_sep)
+-- Select sparsely crossed planes on both sides and bound every candidate at once.
+private lemma outerCuts {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
+    {s B_box B_sep : ℕ}
+    (a1 a2 : Pt) (hs : 10 ≤ s) (hv : ValidPath L_trim ev0)
+    (hB_div : L_trim.length / s ≤ B_sep)
     (c1 c2 : Fin 3) (h1 h2 : ℤ)
     (hsep1 : _d6 c1 h1 L_trim.toFinset <= B_sep)
     (hsep2 : _d6 c2 h2 L_trim.toFinset <= B_sep)
-    (ha1_c : L_trim.head hne c1 = h1 \/ L_trim.head hne c1 = h1 + 1)
-    (ha2_c : L_trim.getLast hne c2 = h2 \/ L_trim.getLast hne c2 = h2 + 1)
-    (hnot_sc : ¬ ((c1, h1) = (c2, h2) /\ ∀ k ≠ c1, L_trim.head hne k = L_trim.getLast hne k))
-    (hnc1 : s(_e1 c1 h1 (L_trim.head hne), _a1 (_e1 c1 h1 (L_trim.head hne)) c1 (h1 + 1)) ∉ _a6 L_trim)
-    (hnc2 : s(_e1 c2 h2 (L_trim.getLast hne), _a1 (_e1 c2 h2 (L_trim.getLast hne)) c2 (h2 + 1)) ∉ _a6 L_trim)
-    (hbox : ∀ k : Fin 3, |L_trim.head hne k| <= (B_box : ℤ) /\ |L_trim.getLast hne k| <= (B_box : ℤ))
-    (hdist : ∀ k : Fin 3, |L_trim.head hne k - L_trim.getLast hne k| <= (D_trim : ℤ)) :
-    Nonempty (TrimConnectResult L_trim ev0 s B_box D_trim B_sep) := by
-  let a1 := L_trim.head hne
-  let a2 := L_trim.getLast hne
-  have hex_p : ∀ k : Fin 3, ∃ pk : ℤ,
-      max (a1 k) (a2 k) + 10 <= pk /\ pk <= max (a1 k) (a2 k) + 10 + (s : ℤ) - 1 ∧
-      _d6 k pk L_trim.toFinset <= B_sep := by
-    intro k
-    let H := Finset.Icc (max (a1 k) (a2 k) + 10) (max (a1 k) (a2 k) + 10 + (s : ℤ) - 1)
-    have hcard : H.card = s := by dsimp only [H]; rw [Int.card_Icc]; omega
-    have hneH : H.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨pk, hpk_mem, hpk_sep⟩ := _m4 k H hneH L_trim.toFinset
-    rw [hcard, List.toFinset_card_of_nodup hv.nodup] at hpk_sep
-    rw [Finset.mem_Icc] at hpk_mem
-    have hle_div : _d6 k pk L_trim.toFinset <= L_trim.length / s :=
-      (Nat.le_div_iff_mul_le (by omega : 0 < s)).mpr hpk_sep
-    exact ⟨pk, hpk_mem.1, hpk_mem.2, hle_div.trans hB_div⟩
-  have hex_q : ∀ k : Fin 3, ∃ qk : ℤ,
-      min (a1 k) (a2 k) - 10 - (s : ℤ) <= qk /\ qk <= min (a1 k) (a2 k) - 11 ∧
-      _d6 k qk L_trim.toFinset <= B_sep := by
-    intro k
-    let H := Finset.Icc (min (a1 k) (a2 k) - 10 - (s : ℤ)) (min (a1 k) (a2 k) - 11)
-    have hcard : H.card = s := by dsimp only [H]; rw [Int.card_Icc]; omega
-    have hneH : H.Nonempty := Finset.card_pos.mp (by omega)
-    obtain ⟨qk, hqk_mem, hqk_sep⟩ := _m4 k H hneH L_trim.toFinset
-    rw [hcard, List.toFinset_card_of_nodup hv.nodup] at hqk_sep
-    rw [Finset.mem_Icc] at hqk_mem
-    have hle_div : _d6 k qk L_trim.toFinset <= L_trim.length / s :=
-      (Nat.le_div_iff_mul_le (by omega : 0 < s)).mpr hqk_sep
-    exact ⟨qk, hqk_mem.1, hqk_mem.2, hle_div.trans hB_div⟩
-  choose p hp_lo hp_hi hp_sep using hex_p
-  choose q hq_lo hq_hi hq_sep using hex_q
-  have hq_lt_h1 : q c1 < h1 := by have := hq_hi c1; dsimp only [a1] at this; rcases ha1_c with h' | h' <;> omega
-  have hh1_lt_p : h1 < p c1 := by have := hp_lo c1; dsimp only [a1] at this; rcases ha1_c with h' | h' <;> omega
-  have hq_lt_h2 : q c2 < h2 := by have := hq_hi c2; dsimp only [a2] at this; rcases ha2_c with h' | h' <;> omega
-  have hh2_lt_p : h2 < p c2 := by have := hp_lo c2; dsimp only [a2] at this; rcases ha2_c with h' | h' <;> omega
+    (ha1_c : a1 c1 = h1 \/ a1 c1 = h1 + 1)
+    (ha2_c : a2 c2 = h2 \/ a2 c2 = h2 + 1)
+    (hbox : ∀ k, |a1 k| ≤ (B_box : ℤ) ∧ |a2 k| ≤ (B_box : ℤ)) :
+    ∃ p q : Pt, (∀ k, max (a1 k) (a2 k) + 10 ≤ p k) ∧
+      (∀ k, p k ≤ max (a1 k) (a2 k) + 10 + (s:ℤ) - 1) ∧
+      (∀ k, min (a1 k) (a2 k) - 10 - (s:ℤ) ≤ q k) ∧
+      (∀ k, q k ≤ min (a1 k) (a2 k) - 11) ∧
+      q c1 < h1 ∧ h1 < p c1 ∧ q c2 < h2 ∧ h2 < p c2 ∧
+      (let base : List (Fin 3 × ℤ) := [(0,p 0),(1,p 1),(2,p 2),(0,q 0),(1,q 1),(2,q 2)]
+       let raw := (if (c1,h1) = (c2,h2) then [(c1,h1)] else [(c1,h1),(c2,h2)]) ++ base
+       raw.Nodup ∧ (∀ pl ∈ raw, _d6 pl.1 pl.2 L_trim.toFinset ≤ B_sep) ∧
+       ∀ pl ∈ raw, |pl.2| ≤ (B_box:ℤ) + (s:ℤ) + 20) := by
+  have slice (k : Fin 3) (x : ℤ) : ∃ z : ℤ, x ≤ z ∧ z ≤ x + (s:ℤ) - 1 ∧
+      _d6 k z L_trim.toFinset ≤ B_sep := by
+    let H := Finset.Icc x (x + (s:ℤ) - 1)
+    have hcard : H.card = s := by unfold H; rw [Int.card_Icc]; omega
+    obtain ⟨z,hz,le⟩ := _m4 k H (Finset.card_pos.mp (by omega)) L_trim.toFinset
+    rw [hcard, List.toFinset_card_of_nodup hv.nodup] at le
+    exact ⟨z,(Finset.mem_Icc.mp hz).1,(Finset.mem_Icc.mp hz).2,
+      ((Nat.le_div_iff_mul_le (by omega : 0 < s)).mpr le).trans hB_div⟩
+  choose p hp_lo hp_hi hp_sep using fun k => slice k (max (a1 k) (a2 k) + 10)
+  choose q hq_lo hq_hi' hq_sep using fun k => slice k (min (a1 k) (a2 k) - 10 - (s:ℤ))
+  have hq_hi (k) : q k ≤ min (a1 k) (a2 k) - 11 := by have := hq_hi' k; omega
+  have hq_lt_h1 : q c1 < h1 := by have := hq_hi c1; rcases ha1_c with h' | h' <;> omega
+  have hh1_lt_p : h1 < p c1 := by have := hp_lo c1; rcases ha1_c with h' | h' <;> omega
+  have hq_lt_h2 : q c2 < h2 := by have := hq_hi c2; rcases ha2_c with h' | h' <;> omega
+  have hh2_lt_p : h2 < p c2 := by have := hp_lo c2; rcases ha2_c with h' | h' <;> omega
   have hq_lt_p : ∀ k : Fin 3, q k < p k := fun k => by have := hq_hi k; have := hp_lo k; omega
   let base : List (Fin 3 × ℤ) := [(0, p 0), (1, p 1), (2, p 2), (0, q 0), (1, q 1), (2, q 2)]
   let raw : List (Fin 3 × ℤ) :=
@@ -7626,28 +7168,92 @@ private lemma _r5 {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
       exact ⟨hnot_base c1 h1 hq_lt_h1 hh1_lt_p, hbase_nd⟩
     . simp only [List.cons_append, List.nil_append, List.nodup_cons, List.mem_cons, not_or]
       exact ⟨⟨heq, hnot_base c1 h1 hq_lt_h1 hh1_lt_p⟩, hnot_base c2 h2 hq_lt_h2 hh2_lt_p, hbase_nd⟩
-  have hB_raw : ∀ pl ∈ raw, _d6 pl.1 pl.2 L_trim.toFinset <= B_sep := by
-    intro pl hpl
-    dsimp only [raw] at hpl
-    have hmem_base : pl ∈ base -> _d6 pl.1 pl.2 L_trim.toFinset <= B_sep := by
-      intro hm; simp only [base, List.mem_cons, List.not_mem_nil, or_false] at hm
-      rcases hm with rfl | rfl | rfl | rfl | rfl | rfl
-      . exact hp_sep 0
-      . exact hp_sep 1
-      . exact hp_sep 2
-      . exact hq_sep 0
-      . exact hq_sep 1
-      . exact hq_sep 2
-    split_ifs at hpl with heq
-    . simp only [List.cons_append, List.nil_append, List.mem_cons] at hpl
-      rcases hpl with rfl | hm
-      . exact hsep1
-      . exact hmem_base hm
-    . simp only [List.cons_append, List.nil_append, List.mem_cons] at hpl
-      rcases hpl with rfl | rfl | hm
-      . exact hsep1
-      . exact hsep2
-      . exact hmem_base hm
+  have all (P : Fin 3 × ℤ → Prop) (a : P (c1,h1)) (b : P (c2,h2))
+      (u : ∀ k, P (k,p k)) (v : ∀ k, P (k,q k)) : ∀ t ∈ raw, P t := by
+    dsimp only [raw,base]; split_ifs <;> simp [a,b,u,v]
+  refine ⟨p,q,hp_lo,hp_hi,hq_lo,hq_hi,hq_lt_h1,hh1_lt_p,hq_lt_h2,hh2_lt_p,hnd_raw,
+    all _ hsep1 hsep2 hp_sep hq_sep, ?_⟩
+  apply all
+  · have := abs_le.mp (hbox c1).1; dsimp; rw [abs_le]; omega
+  · have := abs_le.mp (hbox c2).2; dsimp; rw [abs_le]; omega
+  · intro k
+    have := hp_lo k; have := hp_hi k
+    have := abs_le.mp (hbox k).1; have := abs_le.mp (hbox k).2
+    dsimp; rw [abs_le]; omega
+  · intro k
+    have := hq_lo k; have := hq_hi k
+    have := abs_le.mp (hbox k).1; have := abs_le.mp (hbox k).2
+    dsimp; rw [abs_le]; omega
+section
+variable {L : List Pt} {ev : Option (Sym2 Pt)} {raw : List (Fin 3 × ℤ)} {B : ℕ}
+    (mg : MultiGapResult L ev raw B)
+
+-- Every cut moves by at most three positions per gap. In particular
+-- the same envelope controls the walls, ports and all inserted planes.
+private lemma gapEnvelope (h : raw.length ≤ 8) {R : ℤ}
+    (box : ∀ pl ∈ raw, |pl.2| ≤ R + 20) :
+    (∀ i, |mg.posOf i| ≤ R + 50) ∧ (∀ pl ∈ mg.inserted, |pl.2| ≤ R + 60) := by
+  have bound (i : Fin raw.length) := abs_le.mp (box raw[i] (List.getElem_mem _))
+  constructor
+  · intro i
+    have := bound i; have := mg.pos_bound i
+    rw [abs_le]; omega
+  · intro pl hp
+    obtain ⟨i,_,lo,hi⟩ := mg.inserted_bound pl hp
+    have := bound i
+    rw [abs_le]; omega
+
+private lemma wallInterval (i j : Fin raw.length) {k : Fin 3} {p q : ℤ}
+    (hi : raw[i] = (k,p)) (hj : raw[j] = (k,q)) (a : Pt)
+    (upper : a k + 10 ≤ p) (lower : q ≤ a k - 11) :
+    mg.mapPt a k + 10 ≤ mg.posOf i ∧ mg.posOf j + 14 ≤ mg.mapPt a k := by
+  have hu := (mg.mapPt_shift_pos i (fun _ => p)).1 (by rw [hi])
+  have hl := (mg.mapPt_shift_pos j (fun _ => q+1)).2.1 (by rw [hj])
+  rw [hi] at hu
+  rw [hj] at hl
+  refine ⟨?_,?_⟩
+  · rw [← hu]
+    exact (mg.mapPt_order a (fun _ => p) k).2.2.2 10 (by decide) upper
+  · have step := (mg.mapPt_order (fun _ => q+1) a k).2.2.2 10 (by decide) (by omega)
+    change mg.mapPt (fun _ => q+1) k = _ at hl
+    rw [hl] at step
+    omega
+
+private lemma wallWidth (h : raw.length ≤ 8) (i j : Fin raw.length)
+    {k : Fin 3} {p q x y : ℤ} {s d : ℕ}
+    (hi : raw[i] = (k,p)) (hj : raw[j] = (k,q))
+    (hp : p ≤ max x y + 10 + (s:ℤ) - 1) (hq : min x y - 10 - (s:ℤ) ≤ q)
+    (hd : |x-y| ≤ (d:ℤ)) : (mg.posOf i - mg.posOf j).toNat ≤ d + 2*s + 50 := by
+  have u := mg.pos_bound i; rw [hi] at u
+  have v := mg.pos_bound j; rw [hj] at v
+  rw [abs_le] at hd
+  omega
+
+end
+
+
+private lemma _r5 {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
+    {s B_box D_trim B_sep : ℕ}
+    (hs : 10 <= s) (hv : ValidPath L_trim ev0) (hne : L_trim ≠ [])
+    (hB_div : L_trim.length / s <= B_sep)
+    (c1 c2 : Fin 3) (h1 h2 : ℤ)
+    (hsep1 : _d6 c1 h1 L_trim.toFinset <= B_sep)
+    (hsep2 : _d6 c2 h2 L_trim.toFinset <= B_sep)
+    (ha1_c : L_trim.head hne c1 = h1 \/ L_trim.head hne c1 = h1 + 1)
+    (ha2_c : L_trim.getLast hne c2 = h2 \/ L_trim.getLast hne c2 = h2 + 1)
+    (hnot_sc : ¬ ((c1, h1) = (c2, h2) /\ ∀ k ≠ c1, L_trim.head hne k = L_trim.getLast hne k))
+    (hnc1 : s(_e1 c1 h1 (L_trim.head hne), _a1 (_e1 c1 h1 (L_trim.head hne)) c1 (h1 + 1)) ∉ _a6 L_trim)
+    (hnc2 : s(_e1 c2 h2 (L_trim.getLast hne), _a1 (_e1 c2 h2 (L_trim.getLast hne)) c2 (h2 + 1)) ∉ _a6 L_trim)
+    (hbox : ∀ k : Fin 3, |L_trim.head hne k| <= (B_box : ℤ) /\ |L_trim.getLast hne k| <= (B_box : ℤ))
+    (hdist : ∀ k : Fin 3, |L_trim.head hne k - L_trim.getLast hne k| <= (D_trim : ℤ)) :
+    Nonempty (TrimConnectResult L_trim ev0 s B_box D_trim B_sep) := by
+  let a1 := L_trim.head hne
+  let a2 := L_trim.getLast hne
+  obtain ⟨p,q,hp_lo,hp_hi,hq_lo,hq_hi,hq_lt_h1,hh1_lt_p,hq_lt_h2,hh2_lt_p,hnd_raw,hB_raw,hbounds⟩ :=
+    outerCuts a1 a2 hs hv hB_div c1 c2 h1 h2 hsep1 hsep2 ha1_c ha2_c hbox
+  let base : List (Fin 3 × ℤ) := [(0, p 0), (1, p 1), (2, p 2), (0, q 0), (1, q 1), (2, q 2)]
+  let raw : List (Fin 3 × ℤ) :=
+    (if (c1, h1) = (c2, h2) then [(c1, h1)] else [(c1, h1), (c2, h2)]) ++ base
   have hraw_len_le : raw.length <= 8 := by dsimp only [raw, base]; split_ifs <;> simp
   obtain ⟨mg⟩ := _r4 hv raw hnd_raw hB_raw
   let off : ℕ := if (c1, h1) = (c2, h2) then 1 else 2
@@ -7675,30 +7281,13 @@ private lemma _r5 {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
   let a2m := mg.mapPt a2
   have hhead_mg : mg.L.head hne_mg = a1m := mg.head_eq hne hne_mg
   have hlast_mg : mg.L.getLast hne_mg = a2m := mg.last_eq hne hne_mg
-  have ha1m_hi : ∀ k : Fin 3, a1m k + 10 <= P k := by
-    intro k
-    let pkPt : Pt := fun j => if j = k then p k else 0
-    have h1' := (mg.mapPt_order a1 pkPt k).2.2.2 10 (by omega) (by simp only [pkPt, ↓reduceIte]; have := hp_lo k; omega)
-    have h2' := (mg.mapPt_shift_pos (idxP k) pkPt).1 (by rw [hraw_idxP k]; simp [pkPt])
-    rw [hraw_idxP k] at h2'; dsimp only [a1m, P]; rw [← h2']; exact h1'
-  have ha2m_hi : ∀ k : Fin 3, a2m k + 10 <= P k := by
-    intro k
-    let pkPt : Pt := fun j => if j = k then p k else 0
-    have h1' := (mg.mapPt_order a2 pkPt k).2.2.2 10 (by omega) (by simp only [pkPt, ↓reduceIte]; have := hp_lo k; omega)
-    have h2' := (mg.mapPt_shift_pos (idxP k) pkPt).1 (by rw [hraw_idxP k]; simp [pkPt])
-    rw [hraw_idxP k] at h2'; dsimp only [a2m, P]; rw [← h2']; exact h1'
-  have ha1m_lo : ∀ k : Fin 3, Q k + 14 <= a1m k := by
-    intro k
-    let qkPt : Pt := fun j => if j = k then q k + 1 else 0
-    have h1' := (mg.mapPt_order qkPt a1 k).2.2.2 10 (by omega) (by simp only [qkPt, ↓reduceIte]; have := hq_hi k; omega)
-    have h2' := (mg.mapPt_shift_pos (idxQ k) qkPt).2.1 (by rw [hraw_idxQ k]; simp [qkPt])
-    rw [hraw_idxQ k] at h2'; dsimp only [a1m, Q]; rw [h2'] at h1'; omega
-  have ha2m_lo : ∀ k : Fin 3, Q k + 14 <= a2m k := by
-    intro k
-    let qkPt : Pt := fun j => if j = k then q k + 1 else 0
-    have h1' := (mg.mapPt_order qkPt a2 k).2.2.2 10 (by omega) (by simp only [qkPt, ↓reduceIte]; have := hq_hi k; omega)
-    have h2' := (mg.mapPt_shift_pos (idxQ k) qkPt).2.1 (by rw [hraw_idxQ k]; simp [qkPt])
-    rw [hraw_idxQ k] at h2'; dsimp only [a2m, Q]; rw [h2'] at h1'; omega
+  have frame (x : Pt) (hx : x = a1 ∨ x = a2) :
+      (∀ k, mg.mapPt x k + 10 ≤ P k) ∧ (∀ k, Q k + 14 ≤ mg.mapPt x k) := by
+    have h (k : Fin 3) := wallInterval mg (idxP k) (idxQ k)
+      (hraw_idxP k) (hraw_idxQ k) x
+      (by have := hp_lo k; rcases hx with rfl|rfl <;> omega)
+      (by have := hq_hi k; rcases hx with rfl|rfl <;> omega)
+    exact ⟨fun k => (h k).1,fun k => (h k).2⟩
   have hH1_hi : H1 + 4 <= P c1 := mg.pos_order idx1 (idxP c1) (by rw [hraw_idx1, hraw_idxP]) (by rw [hraw_idx1, hraw_idxP]; exact hh1_lt_p)
   have hH1_lo : Q c1 + 4 <= H1 := mg.pos_order (idxQ c1) idx1 (by rw [hraw_idxQ, hraw_idx1]) (by rw [hraw_idxQ, hraw_idx1]; exact hq_lt_h1)
   have hH2_hi : H2 + 4 <= P c2 := mg.pos_order idx2 (idxP c2) (by rw [hraw_idx2, hraw_idxP]) (by rw [hraw_idx2, hraw_idxP]; exact hh2_lt_p)
@@ -7766,22 +7355,19 @@ private lemma _r5 {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
   have htoF_start : L_start.toFinset = mg.L.toFinset := by ext v; simp [hmem_start]
   have hre_start : _a6 L_start = _a6 mg.L := by unfold _a6; rw [hpe_start]
   have hlen_start : L_start.length = mg.L.length := by dsimp only [L_start]; split_ifs <;> simp
-  have ha1g_hi : ∀ k : Fin 3, a1g k + 10 <= P k := by
-    intro k; cases hds : doSwap
-    . rw [(ha12g_eq.1 hds).1]; exact ha1m_hi k
-    . rw [(ha12g_eq.2 hds).1]; exact ha2m_hi k
-  have ha2g_hi : ∀ k : Fin 3, a2g k + 10 <= P k := by
-    intro k; cases hds : doSwap
-    . rw [(ha12g_eq.1 hds).2]; exact ha2m_hi k
-    . rw [(ha12g_eq.2 hds).2]; exact ha1m_hi k
-  have ha1g_lo : ∀ k : Fin 3, Q k + 14 <= a1g k := by
-    intro k; cases hds : doSwap
-    . rw [(ha12g_eq.1 hds).1]; exact ha1m_lo k
-    . rw [(ha12g_eq.2 hds).1]; exact ha2m_lo k
-  have ha2g_lo : ∀ k : Fin 3, Q k + 14 <= a2g k := by
-    intro k; cases hds : doSwap
-    . rw [(ha12g_eq.1 hds).2]; exact ha2m_lo k
-    . rw [(ha12g_eq.2 hds).2]; exact ha1m_lo k
+  have inside (x : Pt) (hx : x = a1m ∨ x = a2m) :
+      (∀ k, x k + 10 ≤ P k) ∧ (∀ k, Q k + 14 ≤ x k) := by
+    rcases hx with rfl|rfl
+    · exact frame a1 (Or.inl rfl)
+    · exact frame a2 (Or.inr rfl)
+  obtain ⟨ha1g_hi,ha1g_lo⟩ := inside a1g (by
+    cases hd : doSwap
+    · exact Or.inl (ha12g_eq.1 hd).1
+    · exact Or.inr (ha12g_eq.2 hd).1)
+  obtain ⟨ha2g_hi,ha2g_lo⟩ := inside a2g (by
+    cases hd : doSwap
+    · exact Or.inr (ha12g_eq.1 hd).2
+    · exact Or.inl (ha12g_eq.2 hd).2)
   have ha1g_c1 : a1g c1 = H1 \/ a1g c1 = H1 + 4 := by
     cases hds : doSwap
     . rw [(ha12g_eq.1 hds).1]; exact ha1m_c1
@@ -8235,48 +7821,19 @@ private lemma _r5 {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
   have hne_out : L_out ≠ [] := List.append_ne_nil_of_left_ne_nil ht_ne _
   have hhead_out : L_out.head hne_out = tube.head ht_ne := List.head_append_of_ne_nil ht_ne
   have hlast_out : L_out.getLast hne_out = e1_end := by rw [List.getLast_append_of_ne_nil _ r2.hne', hlast_r2]
-  have hPQ_diff : ∀ k : Fin 3, (P k - Q k).toNat <= D_trim + 2 * s + 50 := by
-    intro k
-    have h1' := mg.pos_bound (idxP k); rw [hraw_idxP] at h1'
-    have h2' := mg.pos_bound (idxQ k); rw [hraw_idxQ] at h2'
-    have h3' := hp_hi k; have h4' := hq_lo k; have h5' := abs_le.mp (hdist k)
-    dsimp only [P, Q, a1, a2] at h1' h2' h3' h4' h5' ⊢; omega
-  have hbox_P : ∀ k : Fin 3, |P k| <= (B_box : ℤ) + (s : ℤ) + 50 := by
-    intro k
-    have h1' := mg.pos_bound (idxP k); rw [hraw_idxP] at h1'
-    have h2' := hp_lo k; have h3' := hp_hi k
-    have hb1 := abs_le.mp (hbox k).1; have hb2 := abs_le.mp (hbox k).2
-    dsimp only [P, a1, a2] at h1' h2' h3' hb1 hb2 ⊢; rw [abs_le]; omega
-  have hbox_Q : ∀ k : Fin 3, |Q k| <= (B_box : ℤ) + (s : ℤ) + 50 := by
-    intro k
-    have h1' := mg.pos_bound (idxQ k); rw [hraw_idxQ] at h1'
-    have h2' := hq_lo k; have h3' := hq_hi k
-    have hb1 := abs_le.mp (hbox k).1; have hb2 := abs_le.mp (hbox k).2
-    dsimp only [Q, a1, a2] at h1' h2' h3' hb1 hb2 ⊢; rw [abs_le]; omega
-  have hbox_H1 : |H1| <= (B_box : ℤ) + 30 := by
-    have h1' := mg.pos_bound idx1; rw [hraw_idx1] at h1'
-    have hb1 := abs_le.mp (hbox c1).1
-    dsimp only [H1] at h1' ⊢; rw [abs_le]
-    rcases ha1_c with h' | h' <;> omega
-  have hbox_H2 : |H2| <= (B_box : ℤ) + 30 := by
-    have h1' := mg.pos_bound idx2; rw [hraw_idx2] at h1'
-    have hb2 := abs_le.mp (hbox c2).2
-    dsimp only [H2] at h1' ⊢; rw [abs_le]
-    rcases ha2_c with h' | h' <;> omega
-  have hbox_a1g : ∀ k : Fin 3, |a1g k| <= (B_box : ℤ) + 30 := by
-    intro k
-    have hb1 := abs_le.mp (hbox k).1; have hb2 := abs_le.mp (hbox k).2
-    have hm1 := mg.mapPt_bound a1 k; have hm2 := mg.mapPt_bound a2 k
-    cases hds : doSwap
-    . rw [(ha12g_eq.1 hds).1]; dsimp only [a1m, a1] at hm1 ⊢; rw [abs_le]; omega
-    . rw [(ha12g_eq.2 hds).1]; dsimp only [a2m, a2] at hm2 ⊢; rw [abs_le]; omega
-  have hbox_a2g : ∀ k : Fin 3, |a2g k| <= (B_box : ℤ) + 30 := by
-    intro k
-    have hb1 := abs_le.mp (hbox k).1; have hb2 := abs_le.mp (hbox k).2
-    have hm1 := mg.mapPt_bound a1 k; have hm2 := mg.mapPt_bound a2 k
-    cases hds : doSwap
-    . rw [(ha12g_eq.1 hds).2]; dsimp only [a2m, a2] at hm2 ⊢; rw [abs_le]; omega
-    . rw [(ha12g_eq.2 hds).2]; dsimp only [a1m, a1] at hm1 ⊢; rw [abs_le]; omega
+  have hPQ_diff (k : Fin 3) : (P k - Q k).toNat ≤ D_trim + 2*s + 50 :=
+    wallWidth mg hraw_len_le _ _ (hraw_idxP k) (hraw_idxQ k) (hp_hi k) (hq_lo k) (hdist k)
+  obtain ⟨limits,inserted⟩ := gapEnvelope mg hraw_len_le (R := (B_box:ℤ) + (s:ℤ)) hbounds
+  have hbox_P (k : Fin 3) : |P k| ≤ (B_box:ℤ) + (s:ℤ) + 50 := limits (idxP k)
+  have hbox_Q (k : Fin 3) : |Q k| ≤ (B_box:ℤ) + (s:ℤ) + 50 := limits (idxQ k)
+  have hbox_H1 : |H1| ≤ (B_box:ℤ) + (s:ℤ) + 50 := limits idx1
+  have hbox_H2 : |H2| ≤ (B_box:ℤ) + (s:ℤ) + 50 := limits idx2
+  have bounded (k : Fin 3) (x : ℤ) (hi : x + 10 ≤ P k) (lo : Q k + 14 ≤ x) :
+      |x| ≤ (B_box:ℤ) + (s:ℤ) + 50 := by
+    have := abs_le.mp (hbox_P k); have := abs_le.mp (hbox_Q k)
+    rw [abs_le]; omega
+  have hbox_a1g (k : Fin 3) := bounded k _ (ha1g_hi k) (ha1g_lo k)
+  have hbox_a2g (k : Fin 3) := bounded k _ (ha2g_hi k) (ha2g_lo k)
   have hbox_e1 : ∀ k : Fin 3, |e1_end k| <= (B_box : ℤ) + (s : ℤ) + 55 := by
     intro k
     have h1' := abs_le.mp (hbox_H1); have h2' := abs_le.mp (hbox_P d1); have h3' := abs_le.mp (hbox_a1g k)
@@ -8379,34 +7936,8 @@ private lemma _r5 {L_trim : List Pt} {ev0 : Option (Sym2 Pt)}
     intro x k; have := mg.mapPt_bound x k; omega
   .
     refine ⟨fun k => ⟨?_, hbox_head k, by have := hbox_P k; omega, by have := hbox_Q k; omega,
-      by have := hbox_a1g k; omega, by have := hbox_a2g k; omega⟩, by omega, by omega, ?_⟩
+      by have := hbox_a1g k; omega, by have := hbox_a2g k; omega⟩, by omega, by omega, inserted⟩
     . rw [hlast_out]; have := hbox_e1 k; omega
-    . intro pl hpl
-      rcases mg.inserted_bound pl hpl with ⟨i, h1', h2', h3'⟩
-      have hraw_box : |(raw[i]).2| <= (B_box : ℤ) + (s : ℤ) + 20 := by
-        have hmem_raw : raw[i] ∈ raw := List.getElem_mem _
-        have hbase_box : ∀ q' ∈ base, |q'.2| <= (B_box : ℤ) + (s : ℤ) + 20 := by
-          intro q' hq'; simp only [base, List.mem_cons, List.not_mem_nil, or_false] at hq'
-          rcases hq' with rfl | rfl | rfl | rfl | rfl | rfl
-          . have := hp_lo 0; have := hp_hi 0; have := abs_le.mp (hbox 0).1; have := abs_le.mp (hbox 0).2; dsimp only [a1, a2] at *; rw [abs_le]; omega
-          . have := hp_lo 1; have := hp_hi 1; have := abs_le.mp (hbox 1).1; have := abs_le.mp (hbox 1).2; dsimp only [a1, a2] at *; rw [abs_le]; omega
-          . have := hp_lo 2; have := hp_hi 2; have := abs_le.mp (hbox 2).1; have := abs_le.mp (hbox 2).2; dsimp only [a1, a2] at *; rw [abs_le]; omega
-          . have := hq_lo 0; have := hq_hi 0; have := abs_le.mp (hbox 0).1; have := abs_le.mp (hbox 0).2; dsimp only [a1, a2] at *; rw [abs_le]; omega
-          . have := hq_lo 1; have := hq_hi 1; have := abs_le.mp (hbox 1).1; have := abs_le.mp (hbox 1).2; dsimp only [a1, a2] at *; rw [abs_le]; omega
-          . have := hq_lo 2; have := hq_hi 2; have := abs_le.mp (hbox 2).1; have := abs_le.mp (hbox 2).2; dsimp only [a1, a2] at *; rw [abs_le]; omega
-        have hmem_raw' : raw[i] ∈ (if (c1, h1) = (c2, h2) then [(c1, h1)] else [(c1, h1), (c2, h2)]) ++ base := hmem_raw
-        split_ifs at hmem_raw'
-        . simp only [List.cons_append, List.nil_append, List.mem_cons] at hmem_raw'
-          rcases hmem_raw' with h' | h'
-          . rw [h']; have := abs_le.mp (hbox c1).1; rw [abs_le]; rcases ha1_c with hc | hc <;> omega
-          . exact hbase_box _ h'
-        . simp only [List.cons_append, List.nil_append, List.mem_cons] at hmem_raw'
-          rcases hmem_raw' with h' | h' | h'
-          . rw [h']; have := abs_le.mp (hbox c1).1; rw [abs_le]; rcases ha1_c with hc | hc <;> omega
-          . rw [h']; have := abs_le.mp (hbox c2).2; rw [abs_le]; rcases ha2_c with hc | hc <;> omega
-          . exact hbase_box _ h'
-      have hrl : (raw.length : ℤ) <= 8 := by exact_mod_cast hraw_len_le
-      rw [abs_le] at hraw_box ⊢; omega
   .
     intro a1_trim a2_trim ds1 ds2
     dsimp only
@@ -9075,7 +8606,6 @@ private lemma _t6 (n : ℕ) :
   have hexp : 12 + 32 + 74 * L + 12 * s ^ 3 <= _k0 n := by
     unfold _k0; dsimp only [L, s]; omega
   exact (haux_le.trans hstep).trans (Nat.pow_le_pow_right (by omega) hexp)
-set_option maxHeartbeats 1200000 in
 private lemma _u5 {n s R M_box : ℕ} {v : Pt}
     (AuxSpace : Finset (Pt × Pt × StageMeta × StageMeta))
     (hAux_mem : ∀ (v0 t : Pt) (m1 m2 : StageMeta),

@@ -1,5 +1,7 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H1_R1_H2_R1_H1_R1_H1_R2_H2_R1_H1_R1_H2_R1_H2_R3
 import Mathlib
+set_option maxHeartbeats 1000000 in
+section
 
 /-!
 For `k = 4` every solution of the balance contains the primes 5 and 11.
@@ -95,7 +97,6 @@ theorem three_budget {p k : ℕ} {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧
     rwa [show (9 : ℕ) = 3 ^ 2 by norm_num, ← pow_mul] at this
   exact (Nat.pow_dvd_pow_iff_le_right (by norm_num)).mp h9
 
-set_option maxHeartbeats 1000000 in
 theorem small_members (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
@@ -255,8 +256,7 @@ theorem final_num (k p e : ℕ) (S : Finset ℕ)
     calc (∏ c ∈ S, (((c : ℚ) + 1) / c * gpen c)) * (129 / 127) ^ e
         ≤ (∏ c ∈ S, g3_a c) * (129 / 127 : ℚ) ^ (∑ c ∈ S, bud c) * (129 / 127) ^ e :=
           mul_le_mul_of_nonneg_right h1 (by positivity)
-      _ = (∏ c ∈ S, g3_a c) * (129 / 127 : ℚ) ^ ((∑ c ∈ S, bud c) + e) := by
-          rw [mul_assoc, ← pow_add]
+      _ = (∏ c ∈ S, g3_a c) * (129 / 127 : ℚ) ^ ((∑ c ∈ S, bud c) + e) := by grind
       _ ≤ 1281 / 1000 * (129 / 127) ^ n :=
           mul_le_mul h2 (pow_le_pow_right₀ (by norm_num) hn) (by positivity) (by norm_num)
   -- `k = 3` allows exponent 5, `k = 4` allows exponent 7; what is left is linear in `2 ^ p`
@@ -302,10 +302,7 @@ theorem g4_tail_bound (T : Finset ℕ) (hp : ∀ p ∈ T, p.Prime ∧ 3 < p)
   set U := T.filter (fun p => ¬ ∀ r ∈ T, ¬ r ∣ p + 1)
   have hUT : ∀ p ∈ U, p ∈ T := fun p h => (mem_filter.mp h).1
   -- every non-leaf `p` has a parent `f p ∈ T` dividing `p + 1`
-  have hpar : ∀ p ∈ U, ∃ r, r ∈ T ∧ r ∣ p + 1 := by
-    intro p hpU
-    by_contra hno
-    exact (mem_filter.mp hpU).2 fun r hr hd => hno ⟨r, hr, hd⟩
+  have hpar : ∀ p ∈ U, ∃ r, r ∈ T ∧ r ∣ p + 1 := by grind
   choose! f hfT hfd using hpar
   have hinj : Set.InjOn f U := fun p hpU q hqU he =>
     uniq (f p) (hfT p hpU) p (hUT p hpU) q (hUT q hqU) (hfd p hpU) (he ▸ hfd q hqU)
@@ -497,20 +494,17 @@ theorem leaf_product_bound (T : Finset ℕ) (hT : ∀ r ∈ T, r.Prime ∧ 3 < r
       omega
     have hsT : s ∈ T := hcl l hlT.1 s hs hs4 hd
     by_cases h127 : s ≤ 127
-    · exact hlR.2 ⟨s, mem_filter.mpr ⟨hsT, h127⟩, hd⟩
-    · exact (hLF l hlR.1).2 s (mem_filter.mpr ⟨hsT, h127⟩) hd
+    · grind
+    · grind
   -- step 4: Car
   have hcar : ∏ l ∈ Car, ((l : ℚ) + 1) / ((l : ℚ) - 1) ≤ (129 / 127) ^ Car.card :=
     g4_car_bound Car fun l hl => (hLT l (hRest l (hCar l hl).1).1).2
   -- step 5: Sup
   have hsup : ∏ l ∈ Sup, ((l : ℚ) + 1) / ((l : ℚ) - 1) ≤ ∏ c ∈ S, g c := by
     refine g4_sup_bound Sup S g hg1 (fun l hl => ?_) (fun l hl => ?_) (fun c hc a ha b hb => ?_)
-    · have := (hLT l (hSup l hl).1).2
-      omega
-    · obtain ⟨c, hc, hd⟩ := (hSup l hl).2
-      have hl' := hLT l (hSup l hl).1
-      exact ⟨c, hc, hd, hg c (hS c hc).1 (hS c hc).2 l hl'.1 hl'.2 hd⟩
-    · exact uniq c (hS c hc).1 a (hLT a (hSup a ha).1).1 b (hLT b (hSup b hb).1).1
+    · grind
+    · grind
+    · grind
   -- step 6: combine
   have hC0 : ∀ l ∈ LF, (0 : ℚ) ≤ ((l : ℚ) + 1) / ((l : ℚ) - 1) := fun l hl => by
     have h : (127 : ℚ) < l := by exact_mod_cast (hLT l hl).2
@@ -544,20 +538,6 @@ end OMA.K5
 
 namespace OMA.K4
 
-/-- A prime other than 2 and 3 that divides `2 ^ n * 9 ^ k * ∏ T` is a member of `T`. -/
-lemma q1_mem_of_prime_dvd {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧ 3 < r) {n k d : ℕ}
-    (hd : d.Prime) (hd2 : d ≠ 2) (hd3 : d ≠ 3) (h : d ∣ 2 ^ n * 9 ^ k * ∏ r ∈ T, r) :
-    d ∈ T := by
-  rcases hd.dvd_mul.mp h with h1 | h1
-  · rcases hd.dvd_mul.mp h1 with h2 | h2
-    · exact absurd ((Nat.prime_dvd_prime_iff_eq hd Nat.prime_two).mp (hd.dvd_of_dvd_pow h2)) hd2
-    · have h9 : d ∣ 3 * 3 := hd.dvd_of_dvd_pow h2
-      have h3 : d ∣ 3 := by rcases hd.dvd_mul.mp h9 with h | h <;> exact h
-      exact absurd ((Nat.prime_dvd_prime_iff_eq hd Nat.prime_three).mp h3) hd3
-  · obtain ⟨r, hr, hdr⟩ := (Prime.dvd_finsetProd_iff hd.prime _).mp h1
-    rwa [(Nat.prime_dvd_prime_iff_eq hd (hT r hr).1).mp hdr]
-
-/-- The square of a member of `T` does not divide `2 ^ n * 9 ^ k * ∏ T`. -/
 lemma q1_no_sq {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧ 3 < r) {n k c : ℕ} (hc : c ∈ T)
     (h : c * c ∣ 2 ^ n * 9 ^ k * ∏ r ∈ T, r) : False := by
   have hcp := (hT c hc).1
@@ -566,13 +546,13 @@ lemma q1_no_sq {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧ 3 < r) {n k c : �
   rw [hR, mul_left_comm] at h
   have h' : c ∣ 2 ^ n * 9 ^ k * ∏ r ∈ T.erase c, r := Nat.dvd_of_mul_dvd_mul_left hcp.pos h
   exact notMem_erase c T
-    (q1_mem_of_prime_dvd (fun r hr => hT r (mem_of_mem_erase hr)) hcp (by omega) (by omega) h')
+    (OMA.K5.g1_mem_of_prime_dvd (fun r hr => hT r (mem_of_mem_erase hr)) hcp (by omega) (by omega) h')
 
 theorem closure {p k : ℕ} {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧ 3 < r)
     (E : (2 ^ p + 1) * (∏ r ∈ T, (r + 1)) = 2 ^ (p - 3 * k) * 9 ^ k * (∏ r ∈ T, r)) :
     ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T := by
   intro r hr s hs hs3 hsr
-  refine q1_mem_of_prime_dvd hT hs (by omega) (by omega) (n := p - 3 * k) (k := k) ?_
+  refine OMA.K5.g1_mem_of_prime_dvd hT hs (by omega) (by omega) (n := p - 3 * k) (k := k) ?_
   rw [← E]
   exact (hsr.trans (dvd_prod_of_mem (fun r => r + 1) hr)).mul_left _
 
@@ -588,43 +568,9 @@ theorem uniq_parent {p k : ℕ} {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧ 
   rw [← E]
   exact ((mul_dvd_mul hra hrb).trans h).mul_left _
 
-theorem weight_eq {p k : ℕ} {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧ 3 < r) (hk : 3 * k ≤ p)
-    (E : (2 ^ p + 1) * (∏ r ∈ T, (r + 1)) = 2 ^ (p - 3 * k) * 9 ^ k * (∏ r ∈ T, r)) :
-    (∏ r ∈ T, ((r : ℚ) + 1) / r) * ((2 : ℚ) ^ p + 1) * 8 ^ k = 9 ^ k * 2 ^ p := by
-  have hY : (∏ r ∈ T, (r : ℚ)) ≠ 0 :=
-    prod_ne_zero_iff.mpr fun r hr => by exact_mod_cast (hT r hr).1.ne_zero
-  have EQ : ((2 : ℚ) ^ p + 1) * (∏ r ∈ T, ((r : ℚ) + 1)) =
-      2 ^ (p - 3 * k) * 9 ^ k * (∏ r ∈ T, (r : ℚ)) := by
-    have h := congrArg (Nat.cast : ℕ → ℚ) E
-    push_cast at h
-    exact h
-  have e2 : (2 : ℚ) ^ p = 2 ^ (p - 3 * k) * 8 ^ k := by
-    rw [show (8 : ℚ) = 2 ^ 3 by norm_num, ← pow_mul, ← pow_add, Nat.sub_add_cancel hk]
-  rw [prod_div_distrib, div_mul_eq_mul_div, div_mul_eq_mul_div, div_eq_iff hY]
-  linear_combination (8 : ℚ) ^ k * EQ - 9 ^ k * (∏ r ∈ T, (r : ℚ)) * e2
+alias weight_eq := OMA.K5.weight_eq
 
-theorem three_budget {p k : ℕ} {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧ 3 < r) (hp : Odd p)
-    (E : (2 ^ p + 1) * (∏ r ∈ T, (r + 1)) = 2 ^ (p - 3 * k) * 9 ^ k * (∏ r ∈ T, r))
-    (C : Finset ℕ) (hC : C ⊆ T) (b : ℕ → ℕ) (hb : ∀ c ∈ C, 3 ^ b c ∣ c + 1) :
-    (∑ c ∈ C, b c) + 1 ≤ 2 * k := by
-  have h3s : 3 ∣ 2 ^ p + 1 := by simpa using hp.nat_add_dvd_pow_add_pow 2 1
-  have hC3 : 3 ^ (∑ c ∈ C, b c) ∣ ∏ c ∈ C, (c + 1) := by
-    rw [← prod_pow_eq_pow_sum]
-    exact prod_dvd_prod_of_dvd _ _ hb
-  have hCT : ∏ c ∈ C, (c + 1) ∣ ∏ r ∈ T, (r + 1) :=
-    prod_dvd_prod_of_subset _ _ (fun r => r + 1) hC
-  have h : 3 ^ ((∑ c ∈ C, b c) + 1) ∣ 2 ^ (p - 3 * k) * 9 ^ k * (∏ r ∈ T, r) := by
-    rw [← E, pow_succ']
-    exact mul_dvd_mul h3s (hC3.trans hCT)
-  have hcopP : Nat.Coprime (3 ^ ((∑ c ∈ C, b c) + 1)) (∏ r ∈ T, r) :=
-    Nat.Coprime.pow_left _ (Nat.Coprime.prod_right fun r hr =>
-      (Nat.coprime_primes Nat.prime_three (hT r hr).1).mpr (by have := (hT r hr).2; omega))
-  have hcop2 : Nat.Coprime (3 ^ ((∑ c ∈ C, b c) + 1)) (2 ^ (p - 3 * k)) :=
-    Nat.Coprime.pow _ _ (by norm_num)
-  have h9 : 3 ^ ((∑ c ∈ C, b c) + 1) ∣ 3 ^ (2 * k) := by
-    have := hcop2.dvd_of_dvd_mul_left (hcopP.dvd_of_dvd_mul_right h)
-    rwa [show (9 : ℕ) = 3 ^ 2 by norm_num, ← pow_mul] at this
-  exact (Nat.pow_dvd_pow_iff_le_right (by norm_num)).mp h9
+alias three_budget := OMA.K5.three_budget
 
 /-- A number that is 2 mod 3 has a prime factor that is 2 mod 3. -/
 lemma q1_exists_prime_two_mod_three (n : ℕ) (hn : n % 3 = 2) :
@@ -643,11 +589,8 @@ lemma q1_exists_prime_two_mod_three (n : ℕ) (hn : n % 3 = 2) :
       rcases ha3 with h | h | h
       · rw [h] at hn
         omega
-      · rw [h] at hn
-        obtain ⟨q, hq, hqb, hq3⟩ := ih b hblt (by omega)
-        exact ⟨q, hq, hqb.mul_left a, hq3⟩
-      · obtain ⟨q, hq, hqa, hq3⟩ := ih a halt h
-        exact ⟨q, hq, hqa.mul_right b, hq3⟩
+      · grind
+      · grind
 
 /-- `2 ^ p` is 5 mod 9 when `p` is 5 mod 6, because `2 ^ 6` is 1 mod 9. -/
 lemma q1_two_pow_mod_nine {p : ℕ} (hp : p % 6 = 5) : 2 ^ p % 9 = 5 := by
@@ -702,14 +645,13 @@ theorem root_carrier {p k : ℕ} {T : Finset ℕ} (hT : ∀ r ∈ T, r.Prime ∧
     omega
   have hq3' : q ≠ 3 := by omega
   have hqT : q ∈ T := by
-    refine q1_mem_of_prime_dvd hT hq hq2 hq3' (n := p - 3 * k) (k := k) ?_
+    refine OMA.K5.g1_mem_of_prime_dvd hT hq hq2 hq3' (n := p - 3 * k) (k := k) ?_
     rw [← E]
     exact hqd.mul_right _
   have hle : 2 * p ≤ q - 1 :=
     Nat.le_of_dvd (by have := hq.two_le; omega) (q1_two_mul_dvd_pred hp hq hq2 hq3' hqd)
   exact ⟨q, hqT, by omega, by omega⟩
 
-set_option maxHeartbeats 1000000 in
 theorem small_members4 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
@@ -864,15 +806,7 @@ theorem ncparent4_53 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
     (h11 : 11 ∉ T) :
-    ∀ l ∈ T, 127 < l → 53 ∣ l + 1 → ¬ 3 ∣ l + 1 → 211 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hT -- not needed
-  have _ := hcl
-  have _ := h11
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  -- 128 < 53 * m ≤ 211 forces m = 3, and then 3 ∣ l + 1 = 159
-  omega
+    ∀ l ∈ T, 127 < l → 53 ∣ l + 1 → ¬ 3 ∣ l + 1 → 211 ≤ l := by grind
 
 theorem ncparent4_59 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
@@ -950,15 +884,7 @@ theorem ncparent4_79 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
     (h11 : 11 ∉ T) :
-    ∀ l ∈ T, 127 < l → 79 ∣ l + 1 → ¬ 3 ∣ l + 1 → 157 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hT -- not needed
-  have _ := hcl
-  have _ := h11
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  -- 128 < 79 * m ≤ 157 has no solution
-  omega
+    ∀ l ∈ T, 127 < l → 79 ∣ l + 1 → ¬ 3 ∣ l + 1 → 157 ≤ l := by grind
 
 theorem ncparent4_89 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
@@ -1068,8 +994,7 @@ def bud4 (c : ℕ) : ℕ :=
 
 /-- An if-then-else of two rationals that are at least 1 is at least 1. -/
 lemma e3_ite (q : Prop) [Decidable q] (x y : ℚ) (hx : 1 ≤ x) (hy : 1 ≤ y) :
-    1 ≤ if q then x else y := by
-  split_ifs <;> assumption
+    1 ≤ if q then x else y := by grind
 
 theorem pen4_one_le (S : Finset ℕ) (c : ℕ) : 1 ≤ pen4 S c := by
   have n1 : (1 : ℚ) ≤ 1 := le_refl 1
@@ -1204,23 +1129,19 @@ lemma e3_six (a b c d e : Prop) (hab : ¬ (a ∧ b)) (hac : ¬ (a ∧ c)) (had :
     (¬ a ∧ ¬ b ∧ ¬ c ∧ ¬ d ∧ ¬ e) ∨ (a ∧ ¬ b ∧ ¬ c ∧ ¬ d ∧ ¬ e) ∨ (¬ a ∧ b ∧ ¬ c ∧ ¬ d ∧ ¬ e) ∨
       (¬ a ∧ ¬ b ∧ c ∧ ¬ d ∧ ¬ e) ∨ (¬ a ∧ ¬ b ∧ ¬ c ∧ d ∧ ¬ e) ∨ (¬ a ∧ ¬ b ∧ ¬ c ∧ ¬ d ∧ e) := by
   by_cases ha : a
-  · exact Or.inr (Or.inl ⟨ha, fun hb => hab ⟨ha, hb⟩, fun hc => hac ⟨ha, hc⟩,
-      fun hd => had ⟨ha, hd⟩, fun he => hae ⟨ha, he⟩⟩)
+  · grind
   by_cases hb : b
-  · exact Or.inr (Or.inr (Or.inl ⟨ha, hb, fun hc => hbc ⟨hb, hc⟩, fun hd => hbd ⟨hb, hd⟩,
-      fun he => hbe ⟨hb, he⟩⟩))
+  · grind
   by_cases hc : c
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, hb, hc, fun hd => hcd ⟨hc, hd⟩,
-      fun he => hce ⟨hc, he⟩⟩)))
+  · grind
   by_cases hd : d
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, hb, hc, hd, fun he => hde ⟨hd, he⟩⟩))))
+  · grind
   by_cases he : e
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨ha, hb, hc, hd, he⟩))))
-  · exact Or.inl ⟨ha, hb, hc, hd, he⟩
+  · grind
+  · grind
 
 /-- Not both of two propositions hold: three cases. -/
-lemma e3_three (a b : Prop) (hab : ¬ (a ∧ b)) : (¬ a ∧ ¬ b) ∨ (a ∧ ¬ b) ∨ (¬ a ∧ b) := by
-  tauto
+lemma e3_three (a b : Prop) (hab : ¬ (a ∧ b)) : (¬ a ∧ ¬ b) ∨ (a ∧ ¬ b) ∨ (¬ a ∧ b) := by grind
 
 /-- Group F, the family of 5 (5 itself is present): at most one of 19, 29, 59, 79, 89, not both
 of 37 and 113, and 73; that is 36 cases. Budgets 29, 59, 113 cost 1 and 89 costs 2. The largest
@@ -1276,8 +1197,7 @@ lemma e3_combine (x5 x19 x23 x29 x31 x37 x47 x53 x59 x61 x71 x73 x79 x89 x107 x1
         (x5 * x19 * x29 * x37 * x59 * x73 * x79 * x89 * x113) * (132 / 130) ^ m := by ring
     _ ≤ 1063 / 1000 * (523 / 500 * (132 / 130) ^ bB) * (1317 / 1000 * (132 / 130) ^ bF) *
         (132 / 130) ^ m := mul_le_mul_of_nonneg_right h1 hm
-    _ = 1063 / 1000 * (523 / 500) * (1317 / 1000) * (132 / 130) ^ (bB + bF + m) := by
-        rw [pow_add, pow_add]; ring
+    _ = 1063 / 1000 * (523 / 500) * (1317 / 1000) * (132 / 130) ^ (bB + bF + m) := by grind
     _ ≤ 1063 / 1000 * (523 / 500) * (1317 / 1000) * (132 / 130) ^ 5 :=
         mul_le_mul_of_nonneg_left hr (by norm_num)
     _ ≤ 159 / 100 := by norm_num
@@ -1336,28 +1256,6 @@ theorem final_num4 (p m : ℕ) (S : Finset ℕ)
   have hx1 : (0 : ℚ) ≤ 2 ^ p + 1 := by positivity
   linarith [mul_le_mul_of_nonneg_right (e3_key S hS h5 hpar5 hpar19 m hb) hx1]
 
-/-- Two odd primes: if `r ∣ p + 1` then `p + 1` is an even multiple of `r`, so `2 * r ≤ p + 1`. -/
-lemma q4_tail_bound_two_mul_le {p r : ℕ} (hp : p.Prime) (hp3 : 3 < p) (hr : r.Prime) (hr3 : 3 < r)
-    (hd : r ∣ p + 1) : 2 * r ≤ p + 1 := by
-  obtain ⟨k, hk⟩ := hd
-  have hpo := Nat.odd_iff.mp (hp.odd_of_ne_two (by omega))
-  have hro := Nat.odd_iff.mp (hr.odd_of_ne_two (by omega))
-  have hk2 : 2 ≤ k := by
-    by_contra hlt
-    have hk01 : k = 0 ∨ k = 1 := by omega
-    rcases hk01 with rfl | rfl <;> omega
-  calc 2 * r = r * 2 := Nat.mul_comm 2 r
-    _ ≤ r * k := Nat.mul_le_mul_left r hk2
-    _ = p + 1 := hk.symm
-
-/-- The edge inequality `C x ≤ A y`, where `C x = (x + 1) / (x - 1)` and `A y = y / (y - 1)`. -/
-lemma q4_tail_bound_edge {x y : ℚ} (hy : 3 < y) (h : 2 * y ≤ x + 1) :
-    (x + 1) / (x - 1) ≤ y / (y - 1) := by
-  rw [div_le_div_iff₀ (by linarith) (by linarith)]
-  linarith
-
-/-- Leaf bound: the product of `(p + 1) / p` over `T` is at most the product of
-`(p + 1) / (p - 1)` over the members of `T` that have no child in `T`. -/
 theorem q4_tail_bound (T : Finset ℕ) (hp : ∀ p ∈ T, p.Prime ∧ 3 < p)
     (uniq : ∀ r ∈ T, ∀ p ∈ T, ∀ q ∈ T, r ∣ p + 1 → r ∣ q + 1 → p = q) :
     (∏ p ∈ T, ((p : ℚ) + 1) / p) ≤
@@ -1374,19 +1272,16 @@ theorem q4_tail_bound (T : Finset ℕ) (hp : ∀ p ∈ T, p.Prime ∧ 3 < p)
   set U := T.filter (fun p => ¬ ∀ r ∈ T, ¬ r ∣ p + 1)
   have hUT : ∀ p ∈ U, p ∈ T := fun p h => (mem_filter.mp h).1
   -- every non-leaf `p` has a parent `f p ∈ T` dividing `p + 1`
-  have hpar : ∀ p ∈ U, ∃ r, r ∈ T ∧ r ∣ p + 1 := by
-    intro p hpU
-    by_contra hno
-    exact (mem_filter.mp hpU).2 fun r hr hd => hno ⟨r, hr, hd⟩
+  have hpar : ∀ p ∈ U, ∃ r, r ∈ T ∧ r ∣ p + 1 := by grind
   choose! f hfT hfd using hpar
   have hinj : Set.InjOn f U := fun p hpU q hqU he =>
     uniq (f p) (hfT p hpU) p (hUT p hpU) q (hUT q hqU) (hfd p hpU) (he ▸ hfd q hqU)
   have himg : U.image f ⊆ T := image_subset_iff.mpr hfT
   have hedge : ∀ p ∈ U, ((p : ℚ) + 1) / ((p : ℚ) - 1) ≤ (f p : ℚ) / ((f p : ℚ) - 1) := by
     intro p hpU
-    have h2 := q4_tail_bound_two_mul_le (hp p (hUT p hpU)).1 (hp p (hUT p hpU)).2
+    have h2 := OMA.K5.g4_tail_bound_two_mul_le (hp p (hUT p hpU)).1 (hp p (hUT p hpU)).2
       (hp _ (hfT p hpU)).1 (hp _ (hfT p hpU)).2 (hfd p hpU)
-    exact q4_tail_bound_edge (h3 _ (hfT p hpU)) (by exact_mod_cast h2)
+    exact OMA.K5.g4_tail_bound_edge (h3 _ (hfT p hpU)) (by exact_mod_cast h2)
   -- charge each non-leaf to its parent: `∏_U C ≤ ∏_T A`
   have hcharge : ∏ p ∈ U, ((p : ℚ) + 1) / ((p : ℚ) - 1) ≤ ∏ r ∈ T, (r : ℚ) / ((r : ℚ) - 1) :=
     calc ∏ p ∈ U, ((p : ℚ) + 1) / ((p : ℚ) - 1)
@@ -1481,27 +1376,6 @@ theorem q4_mer_bound (M : Finset ℕ)
         obtain ⟨l, hl, rfl⟩ := mem_image.mp hx
         exact he13 l hl
 
-/-- Leaves with a child in `S`: charge each leaf to one child. Distinct leaves get distinct
-children, so the product of `(l + 1) / (l - 1)` is at most the product of `g` over `S`. -/
-theorem q4_sup_bound (P S : Finset ℕ) (g : ℕ → ℚ) (hg1 : ∀ c, 1 ≤ g c)
-    (hP : ∀ l ∈ P, 1 < l)
-    (hex : ∀ l ∈ P, ∃ c, c ∈ S ∧ c ∣ l + 1 ∧ ((l : ℚ) + 1) / ((l : ℚ) - 1) ≤ g c)
-    (uniq : ∀ c ∈ S, ∀ a ∈ P, ∀ b ∈ P, c ∣ a + 1 → c ∣ b + 1 → a = b) :
-    ∏ l ∈ P, ((l : ℚ) + 1) / ((l : ℚ) - 1) ≤ ∏ c ∈ S, g c := by
-  choose! f hfS hfd hfg using hex
-  have hinj : Set.InjOn f P := fun a ha b hb he =>
-    uniq (f a) (hfS a ha) a ha b hb (hfd a ha) (he ▸ hfd b hb)
-  have himg : P.image f ⊆ S := image_subset_iff.mpr hfS
-  have h0 : ∀ l ∈ P, (0 : ℚ) ≤ ((l : ℚ) + 1) / ((l : ℚ) - 1) := fun l hl => by
-    have h : (1 : ℚ) < l := by exact_mod_cast hP l hl
-    exact div_nonneg (by linarith) (by linarith)
-  calc ∏ l ∈ P, ((l : ℚ) + 1) / ((l : ℚ) - 1)
-      ≤ ∏ l ∈ P, g (f l) := prod_le_prod h0 hfg
-    _ = ∏ c ∈ P.image f, g c := (prod_image (f := fun c : ℕ => g c) hinj).symm
-    _ ≤ ∏ c ∈ S, g c :=
-        prod_le_prod_of_subset_of_one_le himg
-          (fun c _ => zero_le_one.trans (hg1 c)) (fun c _ _ => hg1 c)
-
 theorem leaf_product_bound2 (T : Finset ℕ) (hT : ∀ r ∈ T, r.Prime ∧ 3 < r)
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T)
     (uniq : ∀ r ∈ T, ∀ a ∈ T, ∀ b ∈ T, r ∣ a + 1 → r ∣ b + 1 → a = b)
@@ -1553,19 +1427,14 @@ theorem leaf_product_bound2 (T : Finset ℕ) (hT : ∀ r ∈ T, r.Prime ∧ 3 < 
       omega
     have hsT : s ∈ T := hcl l hlT.1 s hs hs4 hd
     by_cases h127 : s ≤ 127
-    · exact (hMer l hl).2 ⟨s, mem_filter.mpr ⟨hsT, h127⟩, hd⟩
-    · exact (hLF l hlR.1).2 s (mem_filter.mpr ⟨hsT, h127⟩) hd
+    · grind
+    · grind
   -- step 4: Sup. Charge each leaf to a child in S.
   have hsup : ∏ l ∈ Sup, ((l : ℚ) + 1) / ((l : ℚ) - 1) ≤ ∏ c ∈ S, g c := by
-    refine q4_sup_bound Sup S g hg1 (fun l hl => ?_) (fun l hl => ?_) (fun c hc a ha b hb => ?_)
-    · have := (hLT l (hRest l (hSup l hl).1).1).2
-      omega
-    · obtain ⟨c, hc, hd⟩ := (hSup l hl).2
-      have hlR := hRest l (hSup l hl).1
-      have hl' := hLT l hlR.1
-      exact ⟨c, hc, hd, hg c (hS c hc).1 (hS c hc).2 l hl'.1 hl'.2 hd hlR.2⟩
-    · exact uniq c (hS c hc).1 a (hLT a (hRest a (hSup a ha).1).1).1
-        b (hLT b (hRest b (hSup b hb).1).1).1
+    refine OMA.K5.g4_sup_bound Sup S g hg1 (fun l hl => ?_) (fun l hl => ?_) (fun c hc a ha b hb => ?_)
+    · grind
+    · grind
+    · grind
   -- step 5: combine
   have hC0 : ∀ l ∈ LF, (0 : ℚ) ≤ ((l : ℚ) + 1) / ((l : ℚ) - 1) := fun l hl => by
     have h : (127 : ℚ) < l := by exact_mod_cast (hLT l hl).2
@@ -1719,9 +1588,7 @@ theorem OMA.K4.eleven_forced : ∀ p : ℕ, p.Prime → 400 < p → p%3 = 2 → 
   have hS : S ⊆
       ({5, 19, 23, 29, 31, 37, 47, 53, 59, 61, 71, 73, 79, 89, 107, 113, 127} : Finset ℕ) :=
     fun c hc => hSU c (hSmem c hc).1 (hSmem c hc).2
-  have h5S : 5 ∈ S := by
-    rw [hSdef]
-    exact mem_filter.mpr ⟨h5, by norm_num⟩
+  have h5S : 5 ∈ S := by grind
   -- step 4: a member has one parent. Two members of {19, 29, 59, 79, 89} are both parents of 5,
   -- and 37, 113 are both parents of 19 (which is a member as soon as 37 is one).
   have hd5 : ∀ a ∈ ({19, 29, 59, 79, 89} : Finset ℕ), 5 ∣ a + 1 := by
@@ -2050,16 +1917,7 @@ theorem ncparent4b_47 (T : Finset ℕ)
 theorem ncparent4b_53 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T) :
-    ∀ l ∈ T, 127 < l → 53 ∣ l + 1 → ¬ 3 ∣ l + 1 → 211 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  obtain rfl : l = 53 * m - 1 := by omega
-  have hm1 : 3 ≤ m := by omega
-  have hm2 : m ≤ 3 := by omega
-  interval_cases m; omega
+    ∀ l ∈ T, 127 < l → 53 ∣ l + 1 → ¬ 3 ∣ l + 1 → 211 ≤ l := by grind
 
 theorem ncparent4b_59 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
@@ -2120,13 +1978,7 @@ theorem ncparent4b_73 (T : Finset ℕ)
 theorem ncparent4b_79 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
     (hcl : ∀ r ∈ T, ∀ s : ℕ, s.Prime → 3 < s → s ∣ r + 1 → s ∈ T) :
-    ∀ l ∈ T, 127 < l → 79 ∣ l + 1 → ¬ 3 ∣ l + 1 → 157 ≤ l := by
-  intro l hl h127 hd h3
-  have _ := hcl
-  have hp := (hT l hl).1
-  by_contra hlt
-  obtain ⟨m, hm⟩ := hd
-  omega
+    ∀ l ∈ T, 127 < l → 79 ∣ l + 1 → ¬ 3 ∣ l + 1 → 157 ≤ l := by grind
 
 theorem ncparent4b_89 (T : Finset ℕ)
     (hT : ∀ r ∈ T, r.Prime ∧ 3 < r ∧ r ∉ ({7,17,67,83,331,661} : Finset ℕ))
@@ -2225,36 +2077,31 @@ def bud4b (c : ℕ) : ℕ :=
   if c = 53 ∨ c = 107 then 3 else if c = 71 ∨ c = 89 then 2
   else if c = 5 ∨ c = 11 ∨ c = 23 ∨ c = 29 ∨ c = 47 ∨ c = 59 ∨ c = 113 then 1 else 0
 
-/-- An if-then-else of two rationals that are at least 1 is at least 1. -/
-lemma g2_ite (q : Prop) [Decidable q] (x y : ℚ) (hx : 1 ≤ x) (hy : 1 ≤ y) :
-    1 ≤ if q then x else y := by
-  split_ifs <;> assumption
-
 theorem pen4b_one_le (S : Finset ℕ) (c : ℕ) : 1 ≤ pen4b S c := by
   have n1 : (1 : ℚ) ≤ 1 := le_refl 1
   unfold pen4b
   -- one application per branch of the definition, in the order 5, 11, 19, 23, 29, 31, 37, 43,
   -- 47, 53, 59, 61, 71, 73, 79, 89, 107, 109, 113, 127
-  exact g2_ite _ _ _ (g2_ite _ _ _ n1 (by norm_num)) <|
-    g2_ite _ _ _ (g2_ite _ _ _ n1 (by norm_num)) <|
-    g2_ite _ _ _ (g2_ite _ _ _ n1 (by norm_num)) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (g2_ite _ _ _ n1 (by norm_num)) <|
-    g2_ite _ _ _ (g2_ite _ _ _ n1 (by norm_num)) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) <|
-    g2_ite _ _ _ (by norm_num) n1
+  exact OMA.K4.e3_ite _ _ _ (OMA.K4.e3_ite _ _ _ n1 (by norm_num)) <|
+    OMA.K4.e3_ite _ _ _ (OMA.K4.e3_ite _ _ _ n1 (by norm_num)) <|
+    OMA.K4.e3_ite _ _ _ (OMA.K4.e3_ite _ _ _ n1 (by norm_num)) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (OMA.K4.e3_ite _ _ _ n1 (by norm_num)) <|
+    OMA.K4.e3_ite _ _ _ (OMA.K4.e3_ite _ _ _ n1 (by norm_num)) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) <|
+    OMA.K4.e3_ite _ _ _ (by norm_num) n1
 
 theorem bud4b_dvd (c : ℕ) (hc : c ∈ ({5, 11, 19, 23, 29, 31, 37, 43, 47, 53, 59, 61, 71, 73, 79, 89, 107, 109, 113, 127} : Finset ℕ)) : 3 ^ bud4b c ∣ c + 1 := by
   simp only [Finset.mem_insert, Finset.mem_singleton] at hc
@@ -2373,16 +2220,13 @@ lemma g2_six (a b c d e : Prop) (hab : ¬ (a ∧ b)) (hac : ¬ (a ∧ c)) (had :
     (¬ a ∧ ¬ b ∧ ¬ c ∧ ¬ d ∧ ¬ e) ∨ (a ∧ ¬ b ∧ ¬ c ∧ ¬ d ∧ ¬ e) ∨ (¬ a ∧ b ∧ ¬ c ∧ ¬ d ∧ ¬ e) ∨
       (¬ a ∧ ¬ b ∧ c ∧ ¬ d ∧ ¬ e) ∨ (¬ a ∧ ¬ b ∧ ¬ c ∧ d ∧ ¬ e) ∨ (¬ a ∧ ¬ b ∧ ¬ c ∧ ¬ d ∧ e) := by
   by_cases ha : a
-  · exact Or.inr (Or.inl ⟨ha, fun hb => hab ⟨ha, hb⟩, fun hc => hac ⟨ha, hc⟩,
-      fun hd => had ⟨ha, hd⟩, fun he => hae ⟨ha, he⟩⟩)
+  · grind
   by_cases hb : b
-  · exact Or.inr (Or.inr (Or.inl ⟨ha, hb, fun hc => hbc ⟨hb, hc⟩, fun hd => hbd ⟨hb, hd⟩,
-      fun he => hbe ⟨hb, he⟩⟩))
+  · grind
   by_cases hc : c
-  · exact Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, hb, hc, fun hd => hcd ⟨hc, hd⟩,
-      fun he => hce ⟨hc, he⟩⟩)))
+  · grind
   by_cases hd : d
-  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl ⟨ha, hb, hc, hd, fun he => hde ⟨hd, he⟩⟩))))
+  · grind
   by_cases he : e
   · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr ⟨ha, hb, hc, hd, he⟩))))
   · exact Or.inl ⟨ha, hb, hc, hd, he⟩

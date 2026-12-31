@@ -874,8 +874,10 @@ while an invalidate is owed: the next cycle posts that first, as before.
   again in a later cycle, as are those after it, and the seed goes on. The run's own main and the last verified main
   need their answer: without it `main-unverified`. A merged PR
   over GitHub's 3,000-file cap keeps the ledger unknown until it is retired. An open one over the cap is read as its
-  changes against today's main (28 Dec 2026; one comparison, fewer than 300 files); only when that list may be
-  incomplete or cannot be read does it keep the ledger unknown.
+  changes against today's main (28 Dec 2026; one comparison, fewer than 300 files), or as none when `proofs/`,
+  `reductions/` and `statements/` have the same git ids in its head and in the merge base (30 Dec 2026); only when that
+  list may be incomplete or cannot be read does it keep the ledger unknown. An open PR recorded so, or without a diff
+  (`diff-unavailable`), is read again once an hour.
 - **Seeds**: the first put of a run, after any invalidate, after a complete sweep (which itself waits for a catch-up
   begun after it), after any store write that raised, after a 409, 429/5xx/no answer, a partial answer, or whenever
   the site's state shows a generation in flight or a `through` ahead of the store's claim. A seed carries the held
@@ -887,6 +889,11 @@ while an invalidate is owed: the next cycle posts that first, as before.
   needs an epoch greater than any this sender has seen (r15: a doubt that lasts, posts again only when a probe shows
   the site could have been seeded since, section 2.2); a refusal (also an answer that is not `contract: 12`) makes the run
   exit 7 (section 2.2).
+- **A read GitHub has no diff for (30 Dec 2026)** (`not_available`) is an answer: the same read is asked again after 10,
+  20 and 40 s, and no other request waits for it.
+- **Spacing of site requests (30 Dec 2026)**: the site's address rule (Cloudflare: 20 requests in 10 s to `/api/queue`,
+  then 10 s blocked; docs/site-submissions.md) counts the sender like anyone else. Every request to the site starts at
+  least `SITE_EVERY` (0.75 s) after the last one, so a seed of 65 chunks takes 49 s or more.
 - **Request rates (sweep speed on r14)**: caps, never targets. Every GitHub request and every site exchange (probe,
   invalidate, chunk) is reserved in the store before it is made (`pr_ingest_ledger.pace_hour`, `pace_github`,
   `pace_site`: one atomic UPDATE shared by every runner, kept across crashes); past 1,500 GitHub requests or 3,000

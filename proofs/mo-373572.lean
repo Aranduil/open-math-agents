@@ -31,9 +31,17 @@ end OMA.Aux373572
 open scoped Manifold ContDiff in
 open MeasureTheory Set OMA.S_mo_373572 OMA.Aux373572 in
 theorem OMA.solution : type_of% @OMA.S_mo_373572.main := by
-  have hF : ∀ (t u : ℝ), (((Circle.exp u : Circle) : ℂ).re - 2 * t ^ 2) ^ 3
-      = (Real.cos u - 2 * t ^ 2) ^ 3 := fun t u => by rw [re_exp]
-  refine ⟨fun p => ((p.2 : ℂ).re - 2 * p.1 ^ 2) ^ 3, ?_, ?_, ?_, ?_, ?_⟩
+  have e : MorseOnCircle (fun z => ((z:ℂ).re - 2)^3) := by
+    intro θ
+    simp only [re_exp]
+    rw [d2,d1]
+    have hc : Real.cos θ - 2 ≠ 0 := by linarith [Real.cos_le_one θ]
+    intro h
+    have hs : Real.sin θ = 0 := by simpa [mul_eq_zero,hc] using h
+    have hn : Real.cos θ ≠ 0 := fun h0 => by
+      simpa [hs,h0] using Real.sin_sq_add_cos_sq θ
+    simp [hs,hc,hn]
+  refine ⟨fun p => ((p.2 : ℂ).re - 2 * p.1 ^ 2) ^ 3, ?_, ?_, by simpa using e, by simpa using e, ?_⟩
   · have := finrank_real_complex_fact'
     have h1 : ContDiff ℝ ω (fun q : ℝ × ℂ => (q.2.re - 2 * q.1 ^ 2) ^ 3) := by
       have hre : ContDiff ℝ ω (fun q : ℝ × ℂ => q.2.re) :=
@@ -43,8 +51,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_373572.main := by
     have h2 : ContMDiff (𝓘(ℝ, ℝ).prod (𝓡 1)) 𝓘(ℝ, ℝ × ℂ) ω
         (fun p : ℝ × Circle => (p.1, (p.2 : ℂ))) :=
       contMDiff_fst.prodMk_space (hc.comp contMDiff_snd)
-    have h3 := h1.contMDiff.comp h2
-    exact h3
+    exact h1.contMDiff.comp h2
   · intro t _
     refine ⟨Circle.exp 0, Circle.exp Real.pi, ?_⟩
     simp only [re_exp, Real.cos_zero, Real.cos_pi]
@@ -52,48 +59,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_373572.main := by
     have h4 : (1 - 2 * t ^ 2) = (-1 - 2 * t ^ 2) :=
       (Odd.strictMono_pow (by decide : Odd 3)).injective h
     linarith
-  · intro θ
-    simp only [hF]
-    rw [d2, d1]
-    intro h1
-    have hc : Real.cos θ - 2 * (-1) ^ 2 ≠ 0 := by
-      have := Real.cos_le_one θ
-      intro h; linarith
-    have hs : Real.sin θ = 0 := by
-      rcases mul_eq_zero.mp h1 with h | h
-      · rcases mul_eq_zero.mp h with h | h
-        · norm_num at h
-        · exact absurd (pow_eq_zero_iff (two_ne_zero) |>.mp h) hc
-      · linarith
-    have hcos : Real.cos θ ≠ 0 := by
-      intro h0
-      have := Real.sin_sq_add_cos_sq θ
-      rw [hs, h0] at this
-      norm_num at this
-    rw [hs]
-    simp only [neg_zero, mul_zero, zero_add]
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ hc)) (neg_ne_zero.mpr hcos)
-  · intro θ
-    simp only [hF]
-    rw [d2, d1]
-    intro h1
-    have hc : Real.cos θ - 2 * 1 ^ 2 ≠ 0 := by
-      have := Real.cos_le_one θ
-      intro h; linarith
-    have hs : Real.sin θ = 0 := by
-      rcases mul_eq_zero.mp h1 with h | h
-      · rcases mul_eq_zero.mp h with h | h
-        · norm_num at h
-        · exact absurd (pow_eq_zero_iff (two_ne_zero) |>.mp h) hc
-      · linarith
-    have hcos : Real.cos θ ≠ 0 := by
-      intro h0
-      have := Real.sin_sq_add_cos_sq θ
-      rw [hs, h0] at this
-      norm_num at this
-    rw [hs]
-    simp only [neg_zero, mul_zero, zero_add]
-    exact mul_ne_zero (mul_ne_zero (by norm_num) (pow_ne_zero _ hc)) (neg_ne_zero.mpr hcos)
   · intro h
     rw [ae_restrict_iff' measurableSet_Icc] at h
     have hsub : Icc (-(1 / 2) : ℝ) (1 / 2) ⊆ {t : ℝ | ¬ (t ∈ Icc (-1 : ℝ) 1 →
@@ -105,10 +70,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_373572.main := by
       have hcos : Real.cos (Real.arccos (2 * t ^ 2)) = 2 * t ^ 2 :=
         Real.cos_arccos (by linarith) ht2
       have := hM' (Real.arccos (2 * t ^ 2))
-      simp only [hF] at this
+      simp only [re_exp] at this
       rw [d2, d1] at this
-      simp only [hcos, sub_self] at this
-      simp at this
+      simp [hcos] at this
     have h0 := measure_mono_null hsub (ae_iff.mp h)
     rw [Real.volume_Icc] at h0
     norm_num at h0

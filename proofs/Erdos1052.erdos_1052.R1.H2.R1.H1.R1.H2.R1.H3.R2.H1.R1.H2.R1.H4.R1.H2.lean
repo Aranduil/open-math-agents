@@ -1,9 +1,11 @@
 import OMAReductions.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1_H3_R2_H1_R1_H2_R1_H4_R1
 import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Tactic.NormNum.Prime
+open List (not_mem_nil)
+open Nat (mod_lt mul_mod)
+open Finset
 
 -- Step Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H3.R2.H1.R1.H2.R1.H4.R1.H2: hypothesis H2 of reduction Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H3.R2.H1.R1.H2.R1
--- Adapted from the merged proof of Erdos1052.erdos_1052.R1.H2.R1.H1.R1.H2.R1.H3.R2.H1.R1.H2.R1.H2 (PR #88083 by @tsik2011-dev): same argument with the constants changed.
 -- Credit: @tsik2011-dev
 
 open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1 (facts)
@@ -12,6 +14,7 @@ open OMA.R_Erdos1052_erdos_1052_R1_H2_R1_H1_R1_H2_R1 (setup hK5)
 namespace OMA.Helpers69113H2
 
 set_option maxRecDepth 20000 in
+section
 private theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
     let power := Nat.binaryRec (motive := fun _ => ℕ) (1 % p)
       (fun b _ t => (if b then a * (t * t) else t * t) % p)
@@ -29,7 +32,7 @@ private theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
       unfold power
       rw [Nat.binaryRec_eq b n (Or.inl (by
         change ((1 % p) * (1 % p)) % p = 1 % p
-        simpa only [one_mul] using (Nat.mul_mod 1 1 p).symm))]
+        simpa only [one_mul] using (mul_mod 1 1 p).symm))]
       change (((if b then a * (power n * power n) else power n * power n) % p : ℕ) : ZMod p) =
         (a : ZMod p) ^ (n.bit b)
       rw [ZMod.natCast_mod]
@@ -38,96 +41,61 @@ private theorem prime_of_cert (p a : ℕ) (L : List ℕ) :
       · simp [Nat.bit, pow_add, ih, mul_comm, pow_mul, pow_two]
   have power_lt (n : ℕ) : power n < p := by
     induction n using Nat.binaryRec with
-    | zero => exact Nat.mod_lt _ (by omega)
+    | zero => exact mod_lt _ (by omega)
     | bit b n _ =>
       unfold power
       rw [Nat.binaryRec_eq b n (Or.inl (by
         change ((1 % p) * (1 % p)) % p = 1 % p
-        simpa only [one_mul] using (Nat.mul_mod 1 1 p).symm))]
-      exact Nat.mod_lt _ (by omega)
+        simpa only [one_mul] using (mul_mod 1 1 p).symm))]
+      exact mod_lt _ (by omega)
   apply lucas_primality p (a : ZMod p)
   · simpa only [hfull, Nat.cast_one] using (cast_power (p - 1)).symm
   · intro q hq hqd h
     rw [hprod] at hqd
-    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).mp hqd
+    obtain ⟨x, hx, hqx⟩ := (Prime.dvd_prod_iff hq.prime).1 hqd
     have hqx' : q = x := (Nat.prime_dvd_prime_iff_eq hq (hL x hx)).mp hqx
     subst hqx'
     have hcast : (power ((p - 1) / q) : ZMod p) = ((1 : ℕ) : ZMod p) := by
       rw [cast_power, h, Nat.cast_one]
-    have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).mp hcast
+    have hmod := (ZMod.natCast_eq_natCast_iff' _ _ _).1 hcast
     exact hall q hx (by simpa only [Nat.mod_eq_of_lt (power_lt _), Nat.mod_eq_of_lt hp] using hmod)
 
-set_option maxRecDepth 20000 in
 private theorem prime_73353361 : Nat.Prime 73353361 := by
   refine prime_of_cert 73353361 17
     [2, 2, 2, 2, 3, 5, 305639] (by decide) ?_
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+  all_goals norm_num
 
-set_option maxRecDepth 20000 in
 private theorem prime_1338698838251 : Nat.Prime 1338698838251 := by
   refine prime_of_cert 1338698838251 2
     [2, 5, 5, 5, 73, 73353361] (by decide) ?_
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+  iterate 5 norm_num
   · exact prime_73353361
 
-set_option maxRecDepth 20000 in
 private theorem prime_34806169794527 : Nat.Prime 34806169794527 := by
   refine prime_of_cert 34806169794527 5
     [2, 13, 1338698838251] (by decide) ?_
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl
   · norm_num
   · norm_num
   · exact prime_1338698838251
 
-set_option maxRecDepth 20000 in
 private theorem prime_729938285969318871041 : Nat.Prime 729938285969318871041 := by
   refine prime_of_cert 729938285969318871041 6
     [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 5, 34806169794527] (by decide) ?_
   intro q hq
-  simp only [List.mem_cons, List.not_mem_nil, or_false] at hq
+  simp only [List.mem_cons, not_mem_nil, or_false] at hq
   rcases hq with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
-  · norm_num
+  iterate 23 norm_num
   · exact prime_34806169794527
+end
 
 private def sq5Mod (p : ℕ) : ℕ → ℕ
   | 0 => 5 % p
@@ -137,7 +105,7 @@ private theorem sq5Mod_eq (p v : ℕ) : sq5Mod p v = 5 ^ (2 ^ v) % p := by
   induction v with
   | zero => simp [sq5Mod]
   | succ k ih =>
-    simp [sq5Mod, ih, pow_succ, pow_mul, Nat.mul_mod]
+    simp [sq5Mod, ih, pow_succ, pow_mul, mul_mod]
 
 private theorem dvd_one_add_five_pow_two_pow {p v : ℕ} (h : (1 + sq5Mod p v) % p = 0) :
     p ∣ 1 + 5 ^ (2 ^ v) := by
@@ -165,7 +133,7 @@ private theorem obs_e_mod3 {e v p : ℕ} {P : Finset ℕ}
     (hdiv : (1 + sq5Mod p v) % p = 0) (h3p : 3 ∣ p + 1) : e % 2 ^ (v + 1) ≠ 2 ^ v := by
   intro hev
   have hpe : p ∣ 1 + 5 ^ e := (dvd_one_add_five_pow_two_pow hdiv).trans (five_pow_two_pow_dvd hev)
-  have hpP : p ∈ P := s7 p hp hp2 (fun h => hp5 (Finset.mem_singleton.mp h)) hpe
+  have hpP : p ∈ P := s7 p hp hp2 (fun h => hp5 (mem_singleton.1 h)) hpe
   exact cleanP p hpP h3p
 
 end OMA.Helpers69113H2
@@ -181,7 +149,7 @@ theorem OMA.solution :
   obtain ⟨_, _, _, _, _, _, s7, _⟩ := facts hp (hK5 (n.factorization 5)) balance
   have cleanP : ∀ q ∈ P, ¬ 3 ∣ q + 1 := by
     intro q hq
-    exact clean q ((memP q).mp hq).1 ((memP q).mp hq).2.1 ((memP q).mp hq).2.2
+    exact clean q ((memP q).1 hq).1 ((memP q).1 hq).2.1 ((memP q).1 hq).2.2
   have hne := OMA.Helpers69113H2.obs_e_mod3 (v := 20) (p := 729938285969318871041) s7 cleanP
     OMA.Helpers69113H2.prime_729938285969318871041 (by decide) (by decide) (by decide +kernel) (by decide)
   exact hne (by simpa using he10)

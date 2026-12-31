@@ -15,43 +15,32 @@ theorem OMA.solution : type_of% @OMA.S_mo_261723.main := by
   have hF : Differentiable ℝ F := hφ.differentiable (by decide)
   have hD : Differentiable ℝ D :=
     (hφ.fderiv_right (m := 1) (by norm_num)).differentiable_one
-  have hs (t : ℝ) (x : E) : HasFDerivAt (fun y : E => (t,y)) i x := by
-    simpa [i, Prod.mk_add_mk] using
-      ((ContinuousLinearMap.inr ℝ ℝ E).hasFDerivAt (x := x)).const_add (t, (0 : E))
-  have ht (t : ℝ) (x : E) : HasDerivAt (fun s : ℝ => (s,x)) (1,0) t := by
-    exact (hasDerivAt_id t).prodMk (hasDerivAt_const t x)
-  have hAeq (t : ℝ) : A t = (D (t,p)).comp i := by
-    exact ((hF (t,p)).hasFDerivAt.comp p (hs t p)).fderiv
-  have hXeq (x : E) : X x = D (0,x) (1,0) := by
-    exact ((hF (0,x)).hasFDerivAt.comp_hasDerivAt 0 (ht 0 x)).deriv
-  have hDA : HasDerivAt (fun t : ℝ => D (t,p)) (B (1,0)) 0 :=
-    (hD (0,p)).hasFDerivAt.comp_hasDerivAt 0 (ht 0 p)
+  have ht (x : E) : HasDerivAt (fun s : ℝ => (s,x)) (1,0) 0 :=
+    (hasDerivAt_id _).prodMk (hasDerivAt_const _ x)
+  have hφt (x : E) := (hF (0,x)).hasFDerivAt.comp_hasDerivAt 0 (ht x)
   let K := (B (1,0)).comp i
   have hA : HasDerivAt A K 0 := by
-    have h := hDA.clm_comp (hasDerivAt_const (0 : ℝ) i)
-    simpa [K, show A = fun t => (D (t,p)).comp i from funext hAeq] using h
-  have hDX : HasFDerivAt X ((B.comp i).flip (1,0)) p := by
-    have h := ((hD (0,p)).hasFDerivAt.comp p (hs 0 p)).clm_apply
-      (hasFDerivAt_const (𝕜 := ℝ) ((1,0) : ℝ × E) p)
-    simpa [Function.comp_def, show X = fun x => D (0,x) (1,0) from funext hXeq, B] using h
-  have hsym : IsSymmSndFDerivAt ℝ F (0,p) :=
-    hφ.contDiffAt.isSymmSndFDerivAt (by simp)
+    have h := (hD (0,p)).hasFDerivAt.comp_hasDerivAt 0 (ht p)
+    have e : A = fun t => (D (t,p)).comp i :=
+      funext fun t => ((hF (t,p)).hasFDerivAt.comp p (hasFDerivAt_prodMk_right t p)).fderiv
+    simpa [K,e] using h.clm_comp (hasDerivAt_const (0 : ℝ) i)
   have hXderiv : fderiv ℝ X p = K := by
-    rw [hDX.fderiv]
+    have h := ((hD (0,p)).hasFDerivAt.comp p (hasFDerivAt_prodMk_right 0 p)).clm_apply
+      (hasFDerivAt_const (𝕜 := ℝ) ((1,0) : ℝ × E) p)
+    have e : X = (fun x => D (0,x) (1,0)) := funext fun x => (hφt x).deriv
+    erw [e, h.fderiv]
+    simp only [comp_zero, zero_add]
     ext v
-    exact hsym (0,v) (1,0)
+    exact (show IsSymmSndFDerivAt ℝ F (0,p) from hφ.contDiffAt.isSymmSndFDerivAt (by simp)) (0,v) (1,0)
   have hA0 : A 0 = 1 := by
     change fderiv ℝ (φ 0) p = 1
     rw [h0, fderiv_id]
     rfl
   have hp0 : φ 0 p = p := by rw [h0]; rfl
-  have hφt : HasDerivAt (fun t => φ t p) (X p) 0 := by
-    rw [hXeq]
-    exact (hF (0,p)).hasFDerivAt.comp_hasDerivAt 0 (ht 0 p)
   have hTp : HasDerivAt (fun t => T (φ t p)) (fderiv ℝ T p (X p)) 0 := by
-    have h := (hT.differentiable_one (φ 0 p)).hasFDerivAt
-    have hh := h.comp_hasDerivAt 0 hφt
-    simpa [hp0, Function.comp_def] using hh
+    have h : HasDerivAt (fun t => φ t p) (X p) 0 := (hφt p).differentiableAt.hasDerivAt
+    simpa [hp0,Function.comp_def] using
+      (hT.differentiable_one (φ 0 p)).hasFDerivAt.comp_hasDerivAt 0 h
   have hinv : HasDerivAt (fun t => Ring.inverse (A t)) (-K) 0 := by
     have h := hasFDerivAt_ringInverse (𝕜 := ℝ) (1 : (E →L[ℝ] E)ˣ)
     have h' : HasFDerivAt Ring.inverse

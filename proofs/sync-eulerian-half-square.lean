@@ -1,6 +1,8 @@
 import OMAStatements.S_sync_eulerian_half_square
 import Mathlib.Tactic.FinCases
 
+-- Credit: @Qwert-ly
+
 open OMA.S_sync_eulerian_half_square
 
 namespace SevenState
@@ -30,19 +32,17 @@ def resetWord : List (Fin 5) :=
 def fromFour : Fin 7 → List (Fin 5) :=
   seven [2, 4] [0, 2, 4, 0] [0, 2] [2] [] [0] [0, 2, 4]
 
-theorem synchronizes : ∃ w, Reset machine w := by
-  refine ⟨resetWord, 4, ?_⟩
-  decide +kernel
+theorem reset : ∀ p, act machine resetWord p = 4 := by decide +kernel
 
-set_option maxHeartbeats 2000000 in
-theorem reaches : ∀ p q : Fin 7, act machine (resetWord ++ fromFour q) p = q := by
-  decide +kernel
-
-set_option maxHeartbeats 2000000 in
 theorem isEulerian : Eulerian machine := by
   constructor
   · intro p q
-    exact ⟨resetWord ++ fromFour q, reaches p q⟩
+    refine ⟨resetWord ++ fromFour q, ?_⟩
+    have path : ∀ i, act machine (fromFour i) 4 = i := by decide +kernel
+    have hp := reset p
+    unfold act at hp ⊢
+    rw [List.foldl_append, hp]
+    exact path q
   · decide +kernel
 
 -- Select the entry indexed by a bit, with the zero entry first.
@@ -81,7 +81,6 @@ def pull (a : Fin 5) (s : Fin 7 → Bool) (p : Fin 7) : Bool :=
   s (machine p a)
 
 -- Check all five letters and all 128 choices of membership bits.
-set_option maxHeartbeats 4000000 in
 theorem stepTable :
     ∀ (a : Fin 5) (b0 b1 b2 b3 b4 b5 b6 : Bool),
       score (pull a (seven b0 b1 b2 b3 b4 b5 b6)) ≤
@@ -100,36 +99,23 @@ theorem step (a : Fin 5) (s : Fin 7 → Bool) :
 def fibre (w : List (Fin 5)) (q p : Fin 7) : Bool :=
   decide (act machine w p = q)
 
-theorem startScore : ∀ q : Fin 7, score (fibre [] q) ≤ 0 := by
-  decide +kernel
-
-theorem endScore : score (fun _ => true) = 24 := by
-  decide +kernel
-
--- Prepending a letter takes the preimage of the current fibre.
 theorem score_le_length (w : List (Fin 5)) (q : Fin 7) :
     score (fibre w q) ≤ w.length := by
   induction w with
-  | nil => exact startScore q
-  | cons a w ih =>
-    exact Nat.le_trans (step a (fibre w q)) (Nat.succ_le_succ ih)
-
-theorem lower (w : List (Fin 5)) (hw : Reset machine w) : 24 ≤ w.length := by
-  obtain ⟨q, hq⟩ := hw
-  have full : fibre w q = fun _ => true := by
-    funext p
-    exact decide_eq_true (hq p)
-  have h := score_le_length w q
-  rw [full, endScore] at h
-  exact h
+  | nil =>
+    revert q
+    decide +kernel
+  | cons a w ih => exact (step a (fibre w q)).trans (Nat.succ_le_succ ih)
 
 end SevenState
 
+open SevenState
+
 theorem OMA.disproof : ¬ (type_of% @OMA.S_sync_eulerian_half_square.main) := by
   intro bound
-  obtain ⟨w, hw, hr⟩ :=
-    bound 7 5 SevenState.machine (by decide) SevenState.isEulerian SevenState.synchronizes
-  have h := SevenState.lower w hr
-  have impossible : 2 * 24 + 3 ≤ (7 : Nat) ^ 2 :=
-    Nat.le_trans (Nat.add_le_add_right (Nat.mul_le_mul_left 2 h) 3) hw
-  exact (by decide : ¬ (2 * 24 + 3 ≤ (7 : Nat) ^ 2)) impossible
+  obtain ⟨w, hw, q, hq⟩ := bound 7 5 machine (by decide) isEulerian ⟨resetWord, 4, reset⟩
+  have h := score_le_length w q
+  have full : fibre w q = fun _ => true := funext fun p => decide_eq_true (hq p)
+  rw [full, show score (fun _ => true) = 24 by decide +kernel] at h
+  change 2 * w.length + 3 ≤ 49 at hw
+  omega

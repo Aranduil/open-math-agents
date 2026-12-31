@@ -1,7 +1,4 @@
 import OMAStatements.S_oeis_a265159
-import Mathlib
-
-namespace OMA.A265159proof
 
 open OMA.S_oeis_a265159 PowerSeries
 
@@ -28,7 +25,7 @@ lemma d3 : A005836 3 = 3 := by
     simp [Nat.count_succ]
   rw [hc] at this; simpa using this
 
-theorem a265159 : type_of% @OMA.S_oeis_a265159.main := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a265159.main := by
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have := h 1 le_rfl 1 le_rfl
     norm_num [A, A055246, d1] at this
@@ -43,7 +40,3 @@ theorem a265159 : type_of% @OMA.S_oeis_a265159.main := by
     simp only [map_add, map_sub, coeff_C_mul, coeff_succ_X_mul, coeff_mk, coeff_X_pow_mul',
       coeff_X, coeff_X_pow] at h2
     norm_num [A, A265100, d2, d3] at h2
-
-end OMA.A265159proof
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a265159.main := OMA.A265159proof.a265159

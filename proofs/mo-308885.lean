@@ -1,5 +1,8 @@
 import OMAStatements.S_mo_308885
 
+-- Source: Tim S, https://mathoverflow.net/questions/308885 and Christian Remling's comment
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/5b1d896a30cecf1d18069e1193e22b99ebb1202a/proofs/mo-308885.lean
+
 /-!
 # Counterexample to `φ ∈ D(S)` for an eigenvector `φ` of `T`
 
@@ -8,12 +11,13 @@ We prove `OMA.S_mo_308885.main` on the complex Hilbert space `H := lp (fun _ : �
    `diagOp lam` on `H` and prove once and for all that it is self-adjoint (`IsSelfAdjointOp`),
    has pure point spectrum (`HasPurePointSpectrum`), and admits a bounded resolvent
    `diagResolvent lam = (diagOp lam - i I)⁻¹` (`IsResolventAtI`), so any two real diagonal
-   operators strongly commute (`StronglyCommute`) and commute pointwise on `D(TS) = D(ST)`.
+   operators strongly commute and agree in either order wherever both products are defined.
 2. We instantiate `T = diagOp lamT` with `lamT (2n) = 1`, `lamT (2n + 1) = n + 2` and
    `S = diagOp lamS` with `lamS k = k + 1`. Both are genuinely unbounded (`IsUnboundedOp`).
-3. The vector `φ(2n) = 1 / (n + 1)`, `φ(2n + 1) = 0` belongs to `H`, is nonzero (`φ 0 = 1`),
-   satisfies `φ ∈ D(T)` with `T φ = 1 • φ`, yet `φ ∉ D(S)` because
-   `‖(2n + 1) * φ(2n)‖² = ((2n + 1) / (n + 1))² ≥ 1` does not tend to `0`.
+3. Put φ(k) = 1/(k+1) on the even indices and zero elsewhere. Then Tφ = φ,
+   while multiplying by the S diagonal gives one on every even index.
+   Both diagonals dominate one, so square summability of their product times x
+   forces x into both individual domains. For these operators D(TS) = D(ST).
 -/
 
 namespace OMA.Mo308885
@@ -33,6 +37,14 @@ private lemma memℓp_two_iff (f : ℕ → ℂ) :
 private lemma norm_sq_eq_tsum (x : H) : ‖x‖ ^ 2 = ∑' k : ℕ, ‖x k‖ ^ 2 := by
   have h := lp.norm_rpow_eq_tsum (by norm_num : 0 < (2 : ℝ≥0∞).toReal) x
   simpa only [two_toReal, Real.rpow_two] using h
+
+private lemma sq_summable (x : H) : Summable (fun k : ℕ => ‖x k‖ ^ 2) :=
+  (memℓp_two_iff (fun k => x k)).mp x.2
+
+private lemma contract_sq {a : ℂ} (ha : ‖a‖ ≤ 1) (z : ℂ) : ‖a * z‖ ^ 2 ≤ ‖z‖ ^ 2 := by
+  refine pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+  rw [norm_mul]
+  exact (mul_le_mul_of_nonneg_right ha (norm_nonneg z)).trans (one_mul _).le
 
 private noncomputable def eVec (k : ℕ) : H := lp.single (E := fun _ : ℕ => ℂ) 2 k (1 : ℂ)
 
@@ -142,7 +154,7 @@ private lemma diagOp_isSelfAdjoint (lam : ℕ → ℝ) : IsSelfAdjointOp (diagOp
     have hy : y ∈ (diagOp lam).dom := by
       change Summable (fun k : ℕ => ‖(lam k : ℂ) * y k‖ ^ 2)
       simp_rw [hcoord]
-      exact (memℓp_two_iff (fun k => z k)).mp z.2
+      exact sq_summable z
     refine ⟨hy, ?_⟩
     ext k
     exact hcoord k
@@ -181,24 +193,15 @@ private lemma norm_mul_inv_sub_I_le_one (r : ℝ) :
       rw [norm_sub_I_sq, Complex.norm_real, Real.norm_eq_abs, sq_abs]
       linarith
     exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
-  calc ‖(r : ℂ)‖ * ‖(r : ℂ) - Complex.I‖⁻¹
-      ≤ ‖(r : ℂ) - Complex.I‖ * ‖(r : ℂ) - Complex.I‖⁻¹ :=
-        mul_le_mul_of_nonneg_right hle (inv_nonneg.mpr hpos.le)
-    _ = 1 := mul_inv_cancel₀ hpos.ne'
+  rw [← div_eq_mul_inv, div_le_one hpos]
+  exact hle
 
 private noncomputable def diagResolventLin (lam : ℕ → ℝ) : H →ₗ[ℂ] H where
   toFun x :=
     ⟨fun k => ((lam k : ℂ) - Complex.I)⁻¹ * x k,
       (memℓp_two_iff _).mpr <| by
-        refine Summable.of_nonneg_of_le (fun k => sq_nonneg _) (fun k => ?_)
-          ((memℓp_two_iff (fun k => x k)).mp x.2)
-        have h1 : ‖((lam k : ℂ) - Complex.I)⁻¹ * x k‖ ≤ ‖x k‖ := by
-          rw [norm_mul]
-          calc ‖((lam k : ℂ) - Complex.I)⁻¹‖ * ‖x k‖
-              ≤ 1 * ‖x k‖ := mul_le_mul_of_nonneg_right (norm_inv_sub_I_le_one (lam k))
-                (norm_nonneg _)
-            _ = ‖x k‖ := one_mul _
-        exact pow_le_pow_left₀ (norm_nonneg _) h1 2⟩
+        refine Summable.of_nonneg_of_le (fun k => sq_nonneg _) (fun k => ?_) (sq_summable x)
+        exact contract_sq (norm_inv_sub_I_le_one (lam k)) (x k)⟩
   map_add' x y := by
     ext k
     change ((lam k : ℂ) - Complex.I)⁻¹ * (x k + y k) =
@@ -211,20 +214,11 @@ private noncomputable def diagResolventLin (lam : ℕ → ℝ) : H →ₗ[ℂ] H
 private noncomputable def diagResolvent (lam : ℕ → ℝ) : H →L[ℂ] H :=
   LinearMap.mkContinuous (diagResolventLin lam) 1 fun x => by
     rw [one_mul]
-    have hsq : ‖diagResolventLin lam x‖ ^ 2 ≤ ‖x‖ ^ 2 := by
-      rw [norm_sq_eq_tsum, norm_sq_eq_tsum]
-      refine Summable.tsum_le_tsum (fun k => ?_)
-        ((memℓp_two_iff (fun k => (diagResolventLin lam x) k)).mp (diagResolventLin lam x).2)
-        ((memℓp_two_iff (fun k => x k)).mp x.2)
-      change ‖((lam k : ℂ) - Complex.I)⁻¹ * x k‖ ^ 2 ≤ ‖x k‖ ^ 2
-      have h1 : ‖((lam k : ℂ) - Complex.I)⁻¹ * x k‖ ≤ ‖x k‖ := by
-        rw [norm_mul]
-        calc ‖((lam k : ℂ) - Complex.I)⁻¹‖ * ‖x k‖
-            ≤ 1 * ‖x k‖ := mul_le_mul_of_nonneg_right (norm_inv_sub_I_le_one (lam k))
-              (norm_nonneg _)
-          _ = ‖x k‖ := one_mul _
-      exact pow_le_pow_left₀ (norm_nonneg _) h1 2
-    exact (sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)).mp hsq
+    refine (sq_le_sq₀ (norm_nonneg (diagResolventLin lam x)) (norm_nonneg x)).mp ?_
+    rw [norm_sq_eq_tsum, norm_sq_eq_tsum]
+    refine Summable.tsum_le_tsum (fun k => ?_)
+      (sq_summable (diagResolventLin lam x)) (sq_summable x)
+    exact contract_sq (norm_inv_sub_I_le_one (lam k)) (x k)
 
 private lemma diagResolvent_apply (lam : ℕ → ℝ) (x : H) (k : ℕ) :
     diagResolvent lam x k = ((lam k : ℂ) - Complex.I)⁻¹ * x k := rfl
@@ -235,34 +229,19 @@ private lemma diagOp_isResolventAtI (lam : ℕ → ℝ) :
   · intro x
     have hx : diagResolvent lam x ∈ (diagOp lam).dom := by
       change Summable (fun k : ℕ => ‖(lam k : ℂ) * (((lam k : ℂ) - Complex.I)⁻¹ * x k)‖ ^ 2)
-      refine Summable.of_nonneg_of_le (fun k => sq_nonneg _) (fun k => ?_)
-        ((memℓp_two_iff (fun k => x k)).mp x.2)
-      have h1 : ‖(lam k : ℂ) * (((lam k : ℂ) - Complex.I)⁻¹ * x k)‖ ≤ ‖x k‖ := by
-        rw [← mul_assoc, norm_mul]
-        calc ‖(lam k : ℂ) * ((lam k : ℂ) - Complex.I)⁻¹‖ * ‖x k‖
-            ≤ 1 * ‖x k‖ := mul_le_mul_of_nonneg_right (norm_mul_inv_sub_I_le_one (lam k))
-              (norm_nonneg _)
-          _ = ‖x k‖ := one_mul _
-      exact pow_le_pow_left₀ (norm_nonneg _) h1 2
+      refine Summable.of_nonneg_of_le (fun k => sq_nonneg _) (fun k => ?_) (sq_summable x)
+      rw [← mul_assoc]
+      exact contract_sq (norm_mul_inv_sub_I_le_one (lam k)) (x k)
     refine ⟨hx, ?_⟩
     ext k
     simp only [lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       diagOp_apply, diagResolvent_apply]
-    have hne := sub_I_ne_zero (lam k)
-    calc (lam k : ℂ) * (((lam k : ℂ) - Complex.I)⁻¹ * x k) -
-          Complex.I * (((lam k : ℂ) - Complex.I)⁻¹ * x k)
-        = (((lam k : ℂ) - Complex.I) * ((lam k : ℂ) - Complex.I)⁻¹) * x k := by ring
-      _ = 1 * x k := by rw [mul_inv_cancel₀ hne]
-      _ = x k := one_mul _
+    rw [← sub_mul, ← mul_assoc, mul_inv_cancel₀ (sub_I_ne_zero _), one_mul]
   · intro x
     ext k
     simp only [diagResolvent_apply, lp.coeFn_sub, lp.coeFn_smul, Pi.sub_apply, Pi.smul_apply,
       smul_eq_mul, diagOp_apply]
-    have hne := sub_I_ne_zero (lam k)
-    calc ((lam k : ℂ) - Complex.I)⁻¹ * ((lam k : ℂ) * x.1 k - Complex.I * x.1 k)
-        = (((lam k : ℂ) - Complex.I)⁻¹ * ((lam k : ℂ) - Complex.I)) * x.1 k := by ring
-      _ = 1 * x.1 k := by rw [inv_mul_cancel₀ hne]
-      _ = x.1 k := one_mul _
+    rw [← sub_mul, ← mul_assoc, inv_mul_cancel₀ (sub_I_ne_zero _), one_mul]
 
 private lemma diagOp_stronglyCommute (lam₁ lam₂ : ℕ → ℝ) :
     StronglyCommute (diagOp lam₁) (diagOp lam₂) := by
@@ -299,62 +278,40 @@ private def lamT (k : ℕ) : ℝ :=
 private def lamS (k : ℕ) : ℝ :=
   ((k + 1 : ℕ) : ℝ)
 
-private lemma diagOp_lamT_unbounded : IsUnboundedOp (diagOp lamT) := by
+private lemma diagOp_unbounded {lam : ℕ → ℝ}
+    (h : ∀ n : ℕ, ∃ k, (n : ℝ) ≤ lam k) : IsUnboundedOp (diagOp lam) := by
   intro C
-  let n : ℕ := Nat.floor (max C 0) + 1
-  let k : ℕ := 2 * n + 1
-  refine ⟨⟨eVec k, single_mem_diagDom lamT k⟩, ?_⟩
-  rw [diagOp_single, norm_smul, norm_eVec, mul_one, mul_one]
-  have hlam : lamT k = (n + 2 : ℝ) := by
-    have hmod : k % 2 = 1 := by omega
-    have hdiv : k / 2 = n := by omega
-    simp [lamT, hmod, hdiv]
-  rw [hlam, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  have hlt : C < (n : ℝ) := by
-    have h1 : max C 0 < (Nat.floor (max C 0) + 1 : ℝ) := Nat.lt_floor_add_one (max C 0)
-    have h2 : C ≤ max C 0 := le_max_left C 0
-    have h3 : (n : ℝ) = (Nat.floor (max C 0) : ℝ) + 1 := by simp [n]
-    linarith
-  linarith
+  obtain ⟨n, hn⟩ := exists_nat_gt C
+  obtain ⟨k, hk⟩ := h n
+  refine ⟨⟨eVec k, single_mem_diagDom lam k⟩, ?_⟩
+  rw [diagOp_single, norm_smul, norm_eVec, mul_one, mul_one, Complex.norm_real, Real.norm_eq_abs]
+  exact (hn.trans_le hk).trans_le (le_abs_self _)
+
+private lemma diagOp_lamT_unbounded : IsUnboundedOp (diagOp lamT) := by
+  apply diagOp_unbounded
+  intro n
+  refine ⟨2 * n + 1, ?_⟩
+  have hmod : (2 * n + 1) % 2 = 1 := by omega
+  have hdiv : (2 * n + 1) / 2 = n := by omega
+  simp [lamT, hmod, hdiv] <;> linarith
 
 private lemma diagOp_lamS_unbounded : IsUnboundedOp (diagOp lamS) := by
-  intro C
-  let n : ℕ := Nat.floor (max C 0) + 1
-  refine ⟨⟨eVec n, single_mem_diagDom lamS n⟩, ?_⟩
-  rw [diagOp_single, norm_smul, norm_eVec, mul_one, mul_one]
-  simp only [lamS, Nat.cast_add, Nat.cast_one]
-  rw [Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by positivity)]
-  have hlt : C < (n : ℝ) := by
-    have h1 : max C 0 < (Nat.floor (max C 0) + 1 : ℝ) := Nat.lt_floor_add_one (max C 0)
-    have h2 : C ≤ max C 0 := le_max_left C 0
-    have h3 : (n : ℝ) = (Nat.floor (max C 0) : ℝ) + 1 := by simp [n]
-    linarith
-  linarith
+  apply diagOp_unbounded
+  intro n
+  exact ⟨n, by simp [lamS]⟩
 
 private noncomputable def phiFun (k : ℕ) : ℂ :=
-  if k % 2 = 0 then (1 : ℂ) / ((k / 2 + 1 : ℕ) : ℂ) else 0
+  if k % 2 = 0 then (1 : ℂ) / ((k + 1 : ℕ) : ℂ) else 0
 
 private lemma phiFun_memℓp : Memℓp phiFun 2 := by
   rw [memℓp_two_iff]
-  have hbase : Summable (fun k : ℕ => (4 : ℝ) * (1 / ((k + 1 : ℕ) : ℝ) ^ 2)) := by
-    have h1 : Summable (fun k : ℕ => (1 : ℝ) / (k : ℝ) ^ 2) :=
-      Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2)
-    have hshift : Summable (fun k : ℕ => (1 : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2) :=
-      (summable_nat_add_iff 1).mpr h1
-    exact hshift.mul_left 4
-  refine Summable.of_nonneg_of_le (fun k => sq_nonneg _) (fun k => ?_) hbase
+  have h1 : Summable (fun k : ℕ => (1 : ℝ) / (k : ℝ) ^ 2) :=
+    Real.summable_one_div_nat_pow.mpr (by norm_num : 1 < 2)
+  have hshift : Summable (fun k : ℕ => (1 : ℝ) / ((k + 1 : ℕ) : ℝ) ^ 2) :=
+    (summable_nat_add_iff 1).mpr h1
+  refine Summable.of_nonneg_of_le (fun k => sq_nonneg _) (fun k => ?_) hshift
   by_cases hk : k % 2 = 0
-  · simp only [phiFun, hk, ↓reduceIte, one_div, norm_inv, Complex.norm_natCast]
-    have hpos1 : (0 : ℝ) < ((k / 2 + 1 : ℕ) : ℝ) := by positivity
-    have hpos2 : (0 : ℝ) < ((k + 1 : ℕ) : ℝ) := by positivity
-    have hle : ((k + 1 : ℕ) : ℝ) ≤ 2 * ((k / 2 + 1 : ℕ) : ℝ) := by
-      have hnat : k + 1 ≤ 2 * (k / 2 + 1) := by omega
-      exact_mod_cast hnat
-    have hsq : ((k + 1 : ℕ) : ℝ) ^ 2 ≤ 4 * ((k / 2 + 1 : ℕ) : ℝ) ^ 2 := by
-      nlinarith
-    rw [inv_pow, inv_eq_one_div, ← div_eq_mul_inv,
-      div_le_div_iff₀ (pow_pos hpos1 2) (pow_pos hpos2 2)]
-    linarith
+  · simp only [phiFun, hk, ↓reduceIte, one_div, norm_inv, Complex.norm_natCast, inv_pow, le_refl]
   · simp only [phiFun, hk, ↓reduceIte, norm_zero, zero_pow (by norm_num : 2 ≠ 0)]
     positivity
 
@@ -366,14 +323,12 @@ private lemma phi_ne_zero : phi ≠ 0 := by
   simp [phi, phiFun] at h0
 
 private lemma lamT_mul_phi (k : ℕ) : (lamT k : ℂ) * phi k = phi k := by
-  by_cases hk : k % 2 = 0
-  · simp [phi, phiFun, lamT, hk]
-  · simp [phi, phiFun, lamT, hk]
+  by_cases hk : k % 2 = 0 <;> simp [phi, phiFun, lamT, hk]
 
 private lemma phi_mem_T_dom : phi ∈ (diagOp lamT).dom := by
   change Summable (fun k : ℕ => ‖(lamT k : ℂ) * phi k‖ ^ 2)
   simp_rw [lamT_mul_phi]
-  exact (memℓp_two_iff (fun k => phi k)).mp phi.2
+  exact sq_summable phi
 
 private lemma T_apply_phi :
     (diagOp lamT).toFun ⟨phi, phi_mem_T_dom⟩ = (1 : ℂ) • phi := by
@@ -383,28 +338,16 @@ private lemma T_apply_phi :
 private lemma phi_not_mem_S_dom : phi ∉ (diagOp lamS).dom := by
   intro hsum
   change Summable (fun k : ℕ => ‖(lamS k : ℂ) * phi k‖ ^ 2) at hsum
-  have htend : Filter.Tendsto (fun k : ℕ => ‖(lamS k : ℂ) * phi k‖ ^ 2)
-      Filter.atTop (nhds 0) :=
-    hsum.tendsto_atTop_zero
   have hev : ∀ᶠ k in Filter.atTop, ‖(lamS k : ℂ) * phi k‖ ^ 2 < 1 :=
-    htend.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))
+    hsum.tendsto_atTop_zero.eventually (gt_mem_nhds (by norm_num : (0 : ℝ) < 1))
   rcases Filter.eventually_atTop.mp hev with ⟨N, hN⟩
   have hlt := hN (2 * N) (by omega)
-  have hge : (1 : ℝ) ≤ ‖(lamS (2 * N) : ℂ) * phi (2 * N)‖ ^ 2 := by
-    have hmod : (2 * N) % 2 = 0 := by omega
-    have hdiv : (2 * N) / 2 = N := by omega
-    have hval : (lamS (2 * N) : ℂ) * phi (2 * N) =
-        (((2 * N + 1 : ℕ) : ℂ) / ((N + 1 : ℕ) : ℂ)) := by
-      simp [lamS, phi, phiFun, hmod, hdiv, div_eq_mul_inv]
-    rw [hval, norm_div, Complex.norm_natCast, Complex.norm_natCast]
-    have hpos : (0 : ℝ) < ((N + 1 : ℕ) : ℝ) := by positivity
-    have hle : ((N + 1 : ℕ) : ℝ) ≤ ((2 * N + 1 : ℕ) : ℝ) := by
-      have : N + 1 ≤ 2 * N + 1 := by omega
-      exact_mod_cast this
-    have h1 : (1 : ℝ) ≤ ((2 * N + 1 : ℕ) : ℝ) / ((N + 1 : ℕ) : ℝ) :=
-      (one_le_div hpos).mpr hle
-    nlinarith
-  linarith
+  have hmod : (2 * N) % 2 = 0 := by omega
+  have hcast : (lamS (2 * N) : ℂ) = ((2 * N + 1 : ℕ) : ℂ) := by simp [lamS]
+  have hn : ((2 * N + 1 : ℕ) : ℂ) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (2 * N)
+  change ‖(lamS (2 * N) : ℂ) * phiFun (2 * N)‖ ^ 2 < 1 at hlt
+  rw [hcast, phiFun, if_pos hmod, one_div, mul_inv_cancel₀ hn, norm_one, one_pow] at hlt
+  exact (lt_irrefl _ hlt)
 
 end OMA.Mo308885
 

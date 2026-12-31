@@ -26,8 +26,7 @@ open OMA.S_oeis_a266251 PowerSeries
 theorem OMA.solution : type_of% @OMA.S_oeis_a266251.main := by
   refine ⟨fun n hn => ?_, fun n hn => ?_, ?_⟩
   iterate 2 · simp (disch := omega) [A, neg_one_pow_eq_ite, Nat.even_iff]; split_ifs <;> omega
-  · rw [show ((1 - X) ^ 2 * (1 + X) ^ 2 : ℤ⟦X⟧) = 1 - X ^ 2 * 2 + X ^ 4 by ring]
-    ext n
-    rcases n with _|_|_|_|_|_|_|_|n <;> simp only [mul_sub, mul_add, ← mul_assoc, ← map_ofNat (C (R := ℤ)),
-      map_sub, map_add, coeff_mul_C, coeff_succ_mul_X, coeff_mul_X_pow'] <;> simp [A, coeff_X] <;> try decide +kernel
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|n) <;>
+      simp (disch := omega) [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',A] <;> try decide +kernel
     split_ifs <;> omega

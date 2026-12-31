@@ -250,8 +250,12 @@ test("never with the merges or the tables: not in one isolate, not in one minute
   const i = await complete(), M = await import(`../lib/slicesmake.ts?i=${i}`), db = await import(`../lib/db.ts?i=${i}`);
   drop(3); now += 600_000;
   const third = Math.floor(now / 180_000) * 180_000; now = third;
+  db.CRON.merges = now - 120_000;
+  const chunks = reads.chunks;
   assert.equal(await M.renewSlices(third), null);           // the minute of the merges
+  assert.equal(db.CRON.merges, 0); // a cut-off renewal is still cleared
   assert.equal(await M.renewSlices(third + 60_000), null);  // the minute of the tables
+  assert.equal(reads.chunks, chunks); // neither minute needs the copies' dates
   db.CRON.merges = now; assert.equal(await M.renewSlices(third + 120_000), null); db.CRON.merges = 0;
   db.CRON.tables = now; assert.equal(await M.renewSlices(third + 120_000), null); db.CRON.tables = 0;
   const store = globalThis.__env.DESK_KV, put = store.put; let during;

@@ -15,18 +15,10 @@ private lemma fib_add_two (k : ℕ) : fib (k + 2) = fib (k + 1) + fib k := by
 private lemma fib_pos_of_pos {k : ℕ} (hk : 0 < k) : (0 : ℝ) < (fib k : ℝ) := by
   exact_mod_cast fib_pos.mpr hk
 
-private lemma fib_even_pos (n : ℕ) : (0 : ℝ) < (fib (2 * (n + 1)) : ℝ) :=
-  fib_pos_of_pos (by omega)
-
 private lemma fib_even_step (k : ℕ) :
     (fib (k + 4) : ℝ) = 3 * (fib (k + 2) : ℝ) - (fib k : ℝ) := by
-  have h1 : fib (k + 2) = fib (k + 1) + fib k := fib_add_two k
-  have h2 : fib (k + 3) = fib (k + 2) + fib (k + 1) := fib_add_two (k + 1)
-  have h3 : fib (k + 4) = fib (k + 3) + fib (k + 2) := fib_add_two (k + 2)
-  have h1r : (fib (k + 2) : ℝ) = (fib (k + 1) : ℝ) + (fib k : ℝ) := mod_cast h1
-  have h2r : (fib (k + 3) : ℝ) = (fib (k + 2) : ℝ) + (fib (k + 1) : ℝ) := mod_cast h2
-  have h3r : (fib (k + 4) : ℝ) = (fib (k + 3) : ℝ) + (fib (k + 2) : ℝ) := mod_cast h3
-  linarith
+  simp only [Nat.fib_add_two,Nat.cast_add]
+  ring
 
 /-- Cassini-type identity: `F(2n+3)*F(2n+4) - F(2n+5)*F(2n) = F(2n+2)*F(2n+4) + 3` for `n ≥ 1`.
 More generally for all even `m = 2*k`: `F(m+3)*F(m+4) - F(m+5)*F(m) = F(m+2)*F(m+4) + 3`. -/
@@ -107,10 +99,6 @@ private lemma fib_ge_pow_two (n : ℕ) : (2 : ℝ) ^ n ≤ (fib (2 * n + 2) : �
     rw [hstep, pow_succ']
     linarith
 
-private lemma fib_even_ge_pow (n : ℕ) : (2 : ℝ) ^ n ≤ (fib (2 * (n + 1)) : ℝ) := by
-  rw [show 2 * (n + 1) = 2 * n + 2 by omega]
-  exact fib_ge_pow_two n
-
 private lemma tendsto_teleTerm : Tendsto teleTerm atTop (nhds 0) := by
   have hbound : ∀ n : ℕ, ‖teleTerm n‖ ≤ 10 * ((1 / 2 : ℝ) ^ n) := by
     intro n
@@ -150,13 +138,6 @@ private lemma tendsto_teleTerm : Tendsto teleTerm atTop (nhds 0) := by
       linarith
     have hb : (9 : ℝ) / (4 * (fib (2 * n + 2) : ℝ) * (fib (2 * n + 4) : ℝ) * (fib (2 * n + 6) : ℝ)) ≤
         8 * ((1 / 2 : ℝ) ^ n) := by
-      have hden : (2 : ℝ) ^ n ≤ 4 * (fib (2 * n + 2) : ℝ) * (fib (2 * n + 4) : ℝ) * (fib (2 * n + 6) : ℝ) := by
-        have hmul1 : (fib (2 * n + 2) : ℝ) ≤ (fib (2 * n + 2) : ℝ) * (fib (2 * n + 4) : ℝ) :=
-          le_mul_of_one_le_right hp2.le h4ge1
-        have hmul2 : (fib (2 * n + 2) : ℝ) * (fib (2 * n + 4) : ℝ) ≤
-            (fib (2 * n + 2) : ℝ) * (fib (2 * n + 4) : ℝ) * (fib (2 * n + 6) : ℝ) :=
-          le_mul_of_one_le_right (by positivity) h6ge1
-        nlinarith
       have h9 : (9 : ℝ) / (4 * (fib (2 * n + 2) : ℝ) * (fib (2 * n + 4) : ℝ) * (fib (2 * n + 6) : ℝ)) ≤
           (9 : ℝ) / (4 * (2 : ℝ) ^ n) := by
         have h4den : 4 * (2 : ℝ) ^ n ≤ 4 * (fib (2 * n + 2) : ℝ) * (fib (2 * n + 4) : ℝ) * (fib (2 * n + 6) : ℝ) := by
@@ -183,32 +164,7 @@ private lemma tendsto_teleTerm : Tendsto teleTerm atTop (nhds 0) := by
     simpa using h.const_mul (10 : ℝ)
   exact squeeze_zero_norm hbound hgeom
 
-private lemma summable_inv_fib_even :
-    Summable (fun n : ℕ => (1 : ℝ) / (fib (2 * (n + 1)) : ℝ)) := by
-  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_)
-    (summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1))
-  rw [one_div_pow]
-  exact one_div_le_one_div_of_le (by positivity) (fib_even_ge_pow n)
-
-private lemma summable_triple :
-    Summable (fun n : ℕ =>
-      (1 : ℝ) /
-        ((fib (2 * (n + 1)) : ℝ) *
-         (fib (2 * (n + 1) + 4) : ℝ) *
-         (fib (2 * (n + 1) + 6) : ℝ))) := by
-  refine Summable.of_nonneg_of_le (fun n => by positivity) (fun n => ?_) summable_inv_fib_even
-  have hp2 : (0 : ℝ) < (fib (2 * (n + 1)) : ℝ) := fib_even_pos n
-  have h4ge1 : (1 : ℝ) ≤ (fib (2 * (n + 1) + 4) : ℝ) := by
-    exact_mod_cast fib_pos.mpr (by omega : 0 < 2 * (n + 1) + 4)
-  have h6ge1 : (1 : ℝ) ≤ (fib (2 * (n + 1) + 6) : ℝ) := by
-    exact_mod_cast fib_pos.mpr (by omega : 0 < 2 * (n + 1) + 6)
-  have hden : (fib (2 * (n + 1)) : ℝ) ≤
-      (fib (2 * (n + 1)) : ℝ) * (fib (2 * (n + 1) + 4) : ℝ) * (fib (2 * (n + 1) + 6) : ℝ) := by
-    have h1 : (fib (2 * (n + 1)) : ℝ) ≤ (fib (2 * (n + 1)) : ℝ) * (fib (2 * (n + 1) + 4) : ℝ) :=
-      le_mul_of_one_le_right hp2.le h4ge1
-    exact le_trans h1 (le_mul_of_one_le_right (by positivity) h6ge1)
-  exact one_div_le_one_div_of_le hp2 hden
-
+-- The summability of both pieces follows from the one telescoping sum.
 theorem solution :
     (∑' n : ℕ, (1 : ℝ) / (fib (2 * (n + 1)) : ℝ)) =
       (151 : ℝ) / 96 -
@@ -217,30 +173,29 @@ theorem solution :
             ((fib (2 * (n + 1)) : ℝ) *
              (fib (2 * (n + 1) + 4) : ℝ) *
              (fib (2 * (n + 1) + 6) : ℝ)) := by
-  have hsum : HasSum (fun n : ℕ => teleTerm n - teleTerm (n + 1)) (teleTerm 0) := by
+  let f (n : ℕ) := (1 : ℝ) / fib (2*(n+1))
+  let g (n : ℕ) := (1 : ℝ) /
+    ((fib (2*(n+1)) : ℝ) * fib (2*(n+1)+4) * fib (2*(n+1)+6))
+  have pos (n : ℕ) : 0 ≤ f n ∧ 0 ≤ g n := by
+    unfold f g
+    constructor <;> positivity
+  have h : HasSum (fun n => teleTerm n - teleTerm (n+1)) (teleTerm 0) := by
     rw [hasSum_iff_tendsto_nat_of_nonneg]
-    · have hpart : ∀ N : ℕ, ∑ n ∈ range N, (teleTerm n - teleTerm (n + 1)) =
-          teleTerm 0 - teleTerm N := by
-        intro N
-        induction N with
-        | zero => simp
-        | succ N ih =>
-          rw [Finset.sum_range_succ, ih]; ring
-      simp_rw [hpart]
+    · simp_rw [Finset.sum_range_sub']
       simpa using tendsto_const_nhds.sub tendsto_teleTerm
     · intro n
-      rw [teleTerm_diff n]
-      have h1 : (0 : ℝ) ≤ (1 : ℝ) / (fib (2 * (n + 1)) : ℝ) := by positivity
-      have h2 : (0 : ℝ) ≤ (1 : ℝ) /
-          ((fib (2 * (n + 1)) : ℝ) *
-           (fib (2 * (n + 1) + 4) : ℝ) *
-           (fib (2 * (n + 1) + 6) : ℝ)) := by positivity
-      linarith
-  have htsum : (∑' n : ℕ, (teleTerm n - teleTerm (n + 1))) = (151 : ℝ) / 96 := by
-    rw [hsum.tsum_eq, teleTerm_zero]
-  simp_rw [teleTerm_diff] at htsum
-  rw [summable_inv_fib_even.tsum_add (summable_triple.mul_left 6), tsum_mul_left] at htsum
-  linarith
+      rw [teleTerm_diff]
+      positivity
+  have H : HasSum (fun n => f n + 6 * g n) ((151:ℝ)/96) := by
+    simpa only [teleTerm_diff,teleTerm_zero,f,g] using h
+  have L : Summable f := Summable.of_nonneg_of_le (fun n => (pos n).1)
+    (fun n => le_add_of_nonneg_right (mul_nonneg (by norm_num) (pos n).2)) H.summable
+  have R : Summable (fun n => 6*g n) := Summable.of_nonneg_of_le
+    (fun n => mul_nonneg (by norm_num) (pos n).2)
+    (fun n => le_add_of_nonneg_left (pos n).1) H.summable
+  have e := H.tsum_eq
+  rw [L.tsum_add R,tsum_mul_left] at e
+  exact eq_sub_of_add_eq e
 
 end OMA.P_oeis_a153386
 

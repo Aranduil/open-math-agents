@@ -1,757 +1,305 @@
 import OMAStatements.S_oeis_a261440
 
-/-!
-# Schulte's implicit trinomial series and its lattice paths
-
-Successive approximations establish the unique formal solution. A formal
-change of variable then gives the power and logarithmic coefficients.
-The lattice paths are counted by a recurrence on their length, which agrees
-term by term with the rescaled series from the implicit equation.
--/
-
-section
-
-open Finset PowerSeries
-
-namespace A363990Series
-
-variable {R : Type*} [CommRing R]
-
-/-- Only the first n+1 coefficients contribute to the substitution X ↦ X*u. -/
-theorem coeff_subst_X_mul (f u : PowerSeries R) (n : ℕ) :
-    coeff n (f.subst (X*u)) =
-      ∑ k ∈ range (n+1), coeff k f * coeff (n-k) (u^k) := by
-  have hsubst : HasSubst (X*u) := HasSubst.of_constantCoeff_zero' (by simp)
-  rw [coeff_subst' hsubst]
-  classical
-  rw [finsum_eq_sum_of_support_subset (s := range (n+1))]
-  · apply sum_congr rfl
-    intro k hk
-    have hkn : k  ≤  n := Nat.le_of_lt_succ (mem_range.mp hk)
-    rw [mul_pow, coeff_X_pow_mul', if_pos hkn, smul_eq_mul]
-  · intro k hk
-    by_contra hm
-    have hkn : ¬ k  ≤  n := by simpa [mem_range, Nat.lt_succ_iff] using hm
-    apply hk
-    change coeff k f • coeff n ((X*u)^k) = 0
-    rw [mul_pow, coeff_X_pow_mul', if_neg hkn, smul_zero]
-
-/-- A prefactor can be included before extracting a substituted coefficient. -/
-theorem coeff_mul_subst_X_mul (P f u : PowerSeries R) (n : ℕ) :
-    coeff n (P * f.subst (X*u)) =
-      ∑ k ∈ range (n+1), coeff k f * coeff (n-k) (P*u^k) := by
-  let G : PowerSeries R := ∑ k ∈ range (n+1), C (coeff k f) * (X*u)^k
-  have hG (m : ℕ) (hm : m  ≤  n) : coeff m (f.subst (X*u)) = coeff m G := by
-    rw [coeff_subst_X_mul, show G = _ from rfl, map_sum]
-    rw [← sum_subset (range_mono (Nat.succ_le_succ hm))]
-    · apply sum_congr rfl
-      intro k hk
-      have hkm : k  ≤  m := Nat.le_of_lt_succ (mem_range.mp hk)
-      rw [coeff_C_mul, mul_pow, coeff_X_pow_mul', if_pos hkm]
-    · intro k hk hkm
-      have hkn : ¬ k  ≤  m := by simpa [mem_range, Nat.lt_succ_iff] using hkm
-      rw [coeff_C_mul, mul_pow, coeff_X_pow_mul', if_neg hkn, mul_zero]
-  have he : coeff n (P * f.subst (X*u)) = coeff n (P*G) := by
-    rw [coeff_mul, coeff_mul]
-    apply sum_congr rfl
-    intro ij hij
-    rw [hG ij.2 ((Nat.le_add_left _ _).trans_eq (Finset.HasAntidiagonal.mem_antidiagonal.mp hij))]
-  rw [he, show G = _ from rfl, mul_sum, map_sum]
-  apply sum_congr rfl
-  intro k hk
-  have hkn : k  ≤  n := Nat.le_of_lt_succ (mem_range.mp hk)
-  have hterm : P * (C (coeff k f) * (X*u)^k) =
-      C (coeff k f) * (X^k * (P*u^k)) := by rw [mul_pow]; ring
-  rw [hterm, coeff_C_mul, coeff_X_pow_mul', if_pos hkn]
-
-end A363990Series
-
-end
-
-section
-
-namespace A333481Lagrange
-open Finset PowerSeries
-
-private theorem pow_inv_product (f : PowerSeries ℚ) (hf : f.constantCoeff ≠ 0)
-    {k j : ℕ} (hj : j  ≤  k) :
-    f^k*(f⁻¹)^j = f^(k-j) := by
-  calc
-    _ = f^(k-j)*(f^j*(f⁻¹)^j) := by
-      rw [← mul_assoc, ← pow_add, Nat.sub_add_cancel hj]
-    _ = _ := by rw [← mul_pow, PowerSeries.mul_inv_cancel f hf, one_pow, mul_one]
-
-private theorem derivative_X_mul_inv (f : PowerSeries ℚ) :
-    (PowerSeries.derivative ℚ) (X*f⁻¹) = f⁻¹ - X*(f⁻¹)^2*(PowerSeries.derivative ℚ) f := by
-  rw [Derivation.leibniz, PowerSeries.derivative_X, PowerSeries.derivative_inv']
-  simp only [smul_eq_mul, mul_one]
-  ring
-
-/-- The monomial contributions to the formal change of variable vanish below
-the diagonal. The coefficient at the diagonal is one. -/
-private theorem change_of_variable_term (f : PowerSeries ℚ) (hf : f.constantCoeff ≠ 0)
-    (a : ℕ) :
-    coeff a (f^(a+1)*(PowerSeries.derivative ℚ) (X*f⁻¹)) = if a=0 then 1 else 0 := by
-  rw [derivative_X_mul_inv]
-  cases a with
-  | zero =>
-    simp only [zero_add, pow_one, if_true]
-    have he : f*(f⁻¹-X*(f⁻¹)^2*(PowerSeries.derivative ℚ) f) = 1-X*(f*(f⁻¹)^2*(PowerSeries.derivative ℚ) f) := by
-      rw [mul_sub, PowerSeries.mul_inv_cancel f hf]
-      ring
-    rw [he, map_sub, coeff_zero_X_mul, sub_zero, coeff_zero_eq_constantCoeff, map_one]
-  | succ a =>
-    have h1 : f^(a+1+1)*f⁻¹=f^(a+1) := by
-      simpa only [pow_one, Nat.add_sub_cancel] using
-        (pow_inv_product f hf (k:=a+1+1) (j:=1) (by omega))
-    have h2 : f^(a+1+1)*(f⁻¹)^2=f^a := by
-      simpa only [show a+1+1-2=a by omega] using
-        (pow_inv_product f hf (k:=a+1+1) (j:=2) (by omega))
-    have he : f^(a+1+1)*(f⁻¹-X*(f⁻¹)^2*(PowerSeries.derivative ℚ) f) =
-        f^(a+1)-X*(f^a*(PowerSeries.derivative ℚ) f) := by
-      rw [mul_sub]
-      calc
-        _ = f^(a+1+1)*f⁻¹-X*((f^(a+1+1)*(f⁻¹)^2)*(PowerSeries.derivative ℚ) f) := by ring
-        _ = _ := by rw [h1,h2]
-    have hd := PowerSeries.coeff_derivative (f^(a+1)) a
-    rw [PowerSeries.derivative_pow, Nat.add_sub_cancel] at hd
-    have hn : ((a+1 : ℕ) : PowerSeries ℚ) = C (a+1 : ℚ) := by
-      simp
-    rw [hn, mul_assoc, coeff_C_mul] at hd
-    push_cast at hd
-    have heq : coeff (a+1) (f^(a+1)) = coeff a (f^a*(PowerSeries.derivative ℚ) f) := by
-      have hne : (a:ℚ)+1 ≠ 0 := by positivity
-      exact (mul_left_cancel₀ hne (by simpa only [mul_comm] using hd)).symm
-    rw [he, map_sub, coeff_succ_X_mul, heq, sub_self, if_neg (Nat.succ_ne_zero a)]
-
-/-- Coefficient form of the residue change of variable for X/f. -/
-theorem coefficient_change (f g : PowerSeries ℚ) (hf : f.constantCoeff ≠ 0) (n : ℕ) :
-    coeff n (f^(n+1) * (PowerSeries.derivative ℚ) (X*f⁻¹) * g.subst (X*f⁻¹)) = coeff n g := by
-  classical
-  rw [A363990Series.coeff_mul_subst_X_mul]
-  rw [sum_eq_single n]
-  · have he : f^(n+1)*(PowerSeries.derivative ℚ) (X*f⁻¹)*(f⁻¹)^n = f^(0+1)*(PowerSeries.derivative ℚ) (X*f⁻¹) := by
-      calc
-        _ = (f^(n+1)*(f⁻¹)^n)*(PowerSeries.derivative ℚ) (X*f⁻¹) := by ring
-        _ = _ := by rw [pow_inv_product f hf (by omega), show n+1-n=0+1 by omega]
-    rw [he, Nat.sub_self, change_of_variable_term f hf, if_pos rfl, mul_one]
-  · intro j hj hne
-    have hle : j ≤ n := by have := mem_range.mp hj; omega
-    have hn : n-j≠0 := by omega
-    have he : f^(n+1)*(PowerSeries.derivative ℚ) (X*f⁻¹)*(f⁻¹)^j = f^(n-j+1)*(PowerSeries.derivative ℚ) (X*f⁻¹) := by
-      calc
-        _ = (f^(n+1)*(f⁻¹)^j)*(PowerSeries.derivative ℚ) (X*f⁻¹) := by ring
-        _ = _ := by rw [pow_inv_product f hf (by omega), show n+1-j=n-j+1 by omega]
-    rw [he, change_of_variable_term f hf, if_neg hn, mul_zero]
-  · simp
-
-
-end A333481Lagrange
-
-end
-
-section
+open OMA.S_oeis_a261440 PowerSeries Finset
 
 noncomputable section
-namespace A261440
-open Finset PowerSeries OMA.S_oeis_a261440
+private abbrev S := ℚ⟦X⟧
+private abbrev D := derivative ℚ
+private def T : S := 1+X+X^2
 
-def Agree (n : ℕ) (P Q : PowerSeries ℚ) : Prop := ∀ k  <  n, coeff k P=coeff k Q
-
-theorem agree_refl (n : ℕ) (P : PowerSeries ℚ) : Agree n P P := fun _ _ => rfl
-
-theorem Agree.trans {n : ℕ} {P Q R : PowerSeries ℚ}
-    (h : Agree n P Q) (hh : Agree n Q R) : Agree n P R :=
-  fun k hk => (h k hk).trans (hh k hk)
-
-theorem Agree.of_le {n m : ℕ} {P Q : PowerSeries ℚ}
-    (h : Agree n P Q) (hm : m  ≤  n) : Agree m P Q :=
-  fun k hk => h k (hk.trans_le hm)
-
-theorem Agree.add {n : ℕ} {P Q R S : PowerSeries ℚ}
-    (h : Agree n P Q) (hh : Agree n R S) : Agree n (P+R) (Q+S) := by
-  intro k hk
-  rw [map_add,map_add,h _ hk,hh _ hk]
-
-theorem Agree.mul {n : ℕ} {P Q R S : PowerSeries ℚ}
-    (h : Agree n P Q) (hh : Agree n R S) : Agree n (P*R) (Q*S) := by
-  intro k hk
-  rw [coeff_mul,coeff_mul]
-  apply sum_congr rfl
-  intro x hx
-  have he := Finset.HasAntidiagonal.mem_antidiagonal.mp hx
-  rw [h x.1 (by omega),hh x.2 (by omega)]
-
-theorem Agree.pow {n : ℕ} {P Q : PowerSeries ℚ} (h : Agree n P Q) (k : ℕ) :
-    Agree n (P^k) (Q^k) := by
-  induction k with
-  | zero => simp only [pow_zero]; exact agree_refl _ _
-  | succ k ih => rw [pow_succ,pow_succ]; exact ih.mul h
-
-theorem Agree.mulX {n : ℕ} {P Q : PowerSeries ℚ} (h : Agree n P Q) :
-    Agree (n+1) (X*P) (X*Q) := by
-  intro k hk
-  cases k with
-  | zero => simp only [coeff_zero_X_mul]
-  | succ k => rw [coeff_succ_X_mul,coeff_succ_X_mul]; exact h k (by omega)
-
-def nativeMap (n : ℕ) (P : PowerSeries ℚ) : PowerSeries ℚ := 1+X*P^n+X^2*P^(2*n)
-
-theorem native_improve (n : ℕ) {k : ℕ} {P Q : PowerSeries ℚ} (h : Agree k P Q) :
-    Agree (k+1) (nativeMap n P) (nativeMap n Q) := by
-  have h2 := (h.pow (2*n)).mulX.mulX
-  change Agree (k+1) (1+X*P^n+X^2*P^(2*n)) (1+X*Q^n+X^2*Q^(2*n))
-  have h3 : Agree (k+1) (X^2*P^(2*n)) (X^2*Q^(2*n)) := by
-    simpa only [pow_two, mul_assoc] using h2.of_le (m:=k+1) (by omega)
-  exact ((agree_refl _ 1).add (h.pow n).mulX).add h3
-
-def iterateSeries (n : ℕ) : ℕ → PowerSeries ℚ
-  | 0 => 1
-  | k+1 => nativeMap n (iterateSeries n k)
-
-theorem iterate_agree (n k : ℕ) : Agree k (iterateSeries n k) (iterateSeries n (k+1)) := by
-  induction k with
-  | zero => intro j hj; omega
-  | succ k ih => exact native_improve n ih
-
-theorem iterate_stable (n k l : ℕ) (hkl : k  ≤  l) :
-    Agree k (iterateSeries n k) (iterateSeries n l) := by
-  induction l with
-  | zero => have h0 : k=0 := by omega
-            subst k
-            exact agree_refl _ _
-  | succ l ih =>
-    by_cases h : k  ≤  l
-    · exact (ih h).trans ((iterate_agree n l).of_le h)
-    · have he : k=l+1 := by omega
-      subst k
-      exact agree_refl _ _
-
-def solutionSeries (n : ℕ) : PowerSeries ℚ := mk fun k => coeff k (iterateSeries n (k+1))
-
-theorem solution_agree (n k : ℕ) : Agree k (solutionSeries n) (iterateSeries n k) := by
-  intro j hj
-  rw [solutionSeries,coeff_mk]
-  exact iterate_stable n (j+1) k (by omega) j (by omega)
-
-theorem native_exists_unique (n : ℕ) : ∃! P : PowerSeries ℚ, Native n P := by
-  have hs : Native n (solutionSeries n) := by
-    change solutionSeries n=nativeMap n (solutionSeries n)
+-- The k-th iterate is independent of the seed below degree k.
+private lemma fixedPoint (n : ℕ) : ∃! P, Native n P := by
+  let f (p : S) := 1+X*p^n+X^2*p^(2*n)
+  have step {p q : S} {k : ℕ} (h : X^k ∣ p-q) : X^(k+1) ∣ f p-f q := by
+    rw [show f p-f q = X*((p^n-q^n)+X*(p^(2*n)-q^(2*n))) by unfold f;ring,pow_succ']
+    exact mul_dvd_mul_left _ (dvd_add (h.trans (sub_dvd_pow_sub_pow _ _ _))
+      (dvd_mul_of_dvd_right (h.trans (sub_dvd_pow_sub_pow _ _ _)) _))
+  have st (k : ℕ) (p q : S) : X^k ∣ f^[k] p-f^[k] q := by
+    induction k with
+    | zero => simp
+    | succ k ih => simpa only [Function.iterate_succ_apply'] using step ih
+  let p : S := PowerSeries.mk fun i => coeff i (f^[i+1] 0)
+  have appr (k : ℕ) (q : S) : X^k ∣ p-f^[k] q := by
+    rw [X_pow_dvd_iff]
+    intro i hi
+    obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le (show i+1 ≤ k by omega)
+    rw [map_sub,show coeff i p = _ from coeff_mk _ _,Function.iterate_add_apply f (i+1) j,← map_sub]
+    exact X_pow_dvd_iff.mp (st (i+1) _ _) i (by omega)
+  refine ⟨p,?_,fun q h => ?_⟩
+  · change p = f p
     ext k
-    exact (solution_agree n (k+1) k (by omega)).trans
-      ((native_improve n (solution_agree n k)) k (by omega)).symm
-  refine ⟨solutionSeries n, hs, ?_⟩
-  intro P hP
-  have ha (k : ℕ) : Agree k P (solutionSeries n) := by
-    induction k with
-    | zero => intro j hj; omega
-    | succ k ih =>
-      change P=nativeMap n P at hP
-      change solutionSeries n=nativeMap n (solutionSeries n) at hs
-      conv_lhs => rw [hP]
-      conv_rhs => rw [hs]
-      exact native_improve n ih
+    have s := step (appr k 0)
+    have u := appr (k+1) 0
+    rw [Function.iterate_succ_apply'] at u
+    have e := X_pow_dvd_iff.mp (dvd_sub u s) k (by omega)
+    simpa [sub_eq_zero] using e
+  change q = f q at h
   ext k
-  exact ha (k+1) k (by omega)
+  have t := appr (k+1) q
+  rw [Function.iterate_fixed h.symm] at t
+  exact (sub_eq_zero.mp (by simpa only [map_sub] using X_pow_dvd_iff.mp t k (by omega))).symm
 
-def trinomial (P : PowerSeries ℚ) : PowerSeries ℚ := 1+P+P^2
+private lemma tri (N k : ℕ) : coeff k (T^N) = signedSum N k := by
+  have b (m r : ℕ) : coeff r ((1+X:S)^m) = (m.choose r : ℚ) := by
+    rw [show (1+X:S)^m = (((1:Polynomial ℚ)+Polynomial.X)^m).toPowerSeries by simp,
+      Polynomial.coeff_coe,Polynomial.coeff_one_add_X_pow]
+  rw [show T=(-X)+(1+X)^2 by unfold T;ring,add_pow,map_sum,signedSum]
+  let f (j : ℕ) := (-1:ℚ)^j*(N.choose j : ℚ)*((2*N-2*j).choose (k-j):ℚ)
+  have e (j : ℕ) :
+      coeff k ((-X:S)^j*((1+X)^2)^(N-j)*(N.choose j:S)) = if j ≤ k then f j else 0 := by
+    rw [show (-X:S)^j*((1+X)^2)^(N-j)*(N.choose j:S) =
+      X^j*(C ((-1:ℚ)^j*(N.choose j:ℚ))*(1+X)^(2*N-2*j)) by
+        rw [← Nat.mul_sub,pow_mul,neg_pow];simp;ring,
+      coeff_X_pow_mul',coeff_C_mul,b]
+  simp_rw [e]
+  rw [← sum_filter,show (range (N+1)).filter (· ≤ k) = (range (k+1)).filter (· ≤ N) by
+    ext; simp only [mem_filter,mem_range];omega]
+  exact sum_subset (filter_subset _ _) fun j hj h => by
+    have r : N < j := by simp [hj] at h;omega
+    simp [f,Nat.choose_eq_zero_of_lt r]
 
-theorem Agree.trinomial {k : ℕ} {P Q : PowerSeries ℚ} (h : Agree k P Q) :
-    Agree k (trinomial P) (trinomial Q) := ((agree_refl _ 1).add h).add (h.pow 2)
+variable {p : S} {n : ℕ}
 
-theorem native_trinomial {n : ℕ} {P : PowerSeries ℚ} (hP : Native n P) :
-    P=trinomial (X*P^n) := by
-  rw [trinomial,mul_pow,← pow_mul,Nat.mul_comm n 2]
-  exact hP
+private lemma ct (h : Native n p) : constantCoeff p=1 := by
+  conv_lhs => rw [h]
+  simp
 
-abbrev f (n : ℕ) : PowerSeries ℚ := (trinomial X)^n
+private lemma dlog (h : constantCoeff p = 1) : p * D (logOf p) = D p := by
+  have z : (1+X:S)*D (PowerSeries.log ℚ) = 1 := by
+    rw [add_mul,one_mul,deriv_log]
+    ext i
+    cases i <;> simp [coeff_succ_X_mul,coeff_one,pow_succ]
+  have g : HasSubst (p-1) := HasSubst.of_constantCoeff_zero' (by simp [h])
+  have t := congrArg (subst (p-1)) z
+  rw [subst_mul g,subst_add g,show subst (p-1) (1:S) = 1 by rw [← coe_substAlgHom g,map_one],
+    subst_X g,add_sub_cancel] at t
+  rw [logOf_eq,derivative_subst g,← mul_assoc,t,one_mul,map_sub,D.map_one_eq_zero,sub_zero]
 
-theorem f_constant (n : ℕ) : (f n).constantCoeff=1 := by simp [trinomial]
+private lemma explog (h : constantCoeff p=1) : (exp ℚ).subst (logOf p) = p := by
+  have a := constantCoeff_logOf h
+  have g := HasSubst.of_constantCoeff_zero' a
+  let u := (exp ℚ).subst (logOf p)
+  have z : constantCoeff u = 1 := by
+    have r : constantCoeff ((exp ℚ-1).subst (logOf p):S) = 0 :=
+      constantCoeff_subst_eq_zero a _ (by simp)
+    rw [subst_sub g,show subst (logOf p) (1:S)=1 by rw [← coe_substAlgHom g,map_one],map_sub,map_one,sub_eq_zero] at r
+    exact r
+  have e : D u = u*D (logOf p) := by rw [show u = _ from rfl,derivative_subst g,derivative_exp]
+  have k := PowerSeries.inv_mul_cancel p (by simp [h])
+  have q : u*p⁻¹ = 1 := by
+    apply PowerSeries.derivative.ext
+    · rw [D.leibniz,e,derivative_inv',D.map_one_eq_zero,← dlog h]
+      simp only [smul_eq_mul]
+      linear_combination -u*D (logOf p)*p⁻¹*k
+    simp [z,constantCoeff_inv,h]
+  calc
+    u = u*(p⁻¹*p) := by rw [k,mul_one]
+    _ = p := by rw [← mul_assoc,q,one_mul]
 
-theorem inverse_substitution {n : ℕ} {P : PowerSeries ℚ} (hP : Native n P) :
-    (X*P^n).subst (X*(f n)⁻¹)=X := by
-  let Y : PowerSeries ℚ := X*P^n
-  let U : PowerSeries ℚ := X*(f n)⁻¹
-  let V := Y.subst U
-  have hY : Y=X*(trinomial Y)^n := by
-    change X*P^n=X*(trinomial Y)^n
-    exact congrArg (fun A : PowerSeries ℚ => X*A^n) (native_trinomial hP)
-  have hU : HasSubst U := HasSubst.of_constantCoeff_zero' (by simp [U])
-  have ho : (1 : PowerSeries ℚ).subst U=1 := by rw [← coe_substAlgHom hU,map_one]
-  have hV : V=U*(trinomial V)^n := by
-    dsimp only [V]
-    conv_lhs => rw [hY]
-    rw [subst_mul hU, subst_X hU, subst_pow hU]
-    unfold trinomial
-    rw [subst_add hU, subst_add hU, ho, subst_pow hU]
-  have hX : (X : PowerSeries ℚ)=U*(trinomial X)^n := by
-    change X=(X*(f n)⁻¹)*f n
-    rw [mul_assoc,PowerSeries.inv_mul_cancel _ (by rw [f_constant]; exact one_ne_zero),mul_one]
-  have ha (k : ℕ) : Agree k V X := by
-    induction k with
-    | zero => intro j hj; omega
-    | succ k ih =>
-      have hh := (agree_refl k ((f n)⁻¹)).mul (ih.trinomial.pow n)
-      have hz := hh.mulX
-      conv_lhs => rw [hV]
-      conv_rhs => rw [hX]
-      simpa only [U,mul_assoc] using hz
-  ext k
-  exact ha (k+1) k (by omega)
+private def B (n : ℕ) (p : S) := 1 + C (n:ℚ)*(X*D (logOf p))
+private lemma dpow (h : constantCoeff p=1) (m : ℕ) :
+    D (p^m) = C (m:ℚ)*(p^m * D (logOf p)) := by
+  cases m with
+  | zero => simp
+  | succ m =>
+    rw [D.leibniz_pow,← dlog h,pow_succ]
+    simp only [nsmul_eq_mul,smul_eq_mul,map_natCast,Nat.succ_sub_one]
+    ring
 
-theorem trinomial_substitution {n : ℕ} {P : PowerSeries ℚ} (hP : Native n P) :
-    P.subst (X*(f n)⁻¹)=trinomial X := by
-  let U : PowerSeries ℚ := X*(f n)⁻¹
-  have hU : HasSubst U := HasSubst.of_constantCoeff_zero' (by simp [U])
-  have ho : (1 : PowerSeries ℚ).subst U=1 := by rw [← coe_substAlgHom hU,map_one]
-  have h := inverse_substitution hP
-  change (X*P^n).subst U=X at h
-  change P.subst U=trinomial X
-  rw [native_trinomial hP]
-  unfold trinomial
-  rw [subst_add hU,subst_add hU,ho,subst_pow hU,h]
+private lemma evolve (h : Native n p) (hn : 0 < n) :
+    B n p = 1+C (n:ℚ)*(X*(p^(n-1)*B n p + C 2*(X*(p^(n+(n-1))*B n p)))) := by
+  have t := ct h
+  let y := X*p^n
+  have e : p = 1+y+y^2 := by rw [show y^2=X^2*p^(2*n) by unfold y;rw [mul_pow,← pow_mul,Nat.mul_comm]];exact h
+  have s : D y = p^n*B n p := by
+    unfold y B
+    rw [D.leibniz,dpow t,derivative_X];simp only [smul_eq_mul];ring
+  have g := congrArg D e
+  rw [map_add,map_add,D.map_one_eq_zero,D.leibniz_pow,s,← dlog t] at g
+  simp only [nsmul_eq_mul,smul_eq_mul,Nat.reduceSub,pow_one,y] at g
+  have ne : p ≠ 0 := by intro r;simp [r] at t
+  apply mul_left_cancel₀ ne
+  have q : p*p^(n-1)=p^n := by rw [← pow_succ',Nat.sub_add_cancel hn]
+  rw [pow_add,map_ofNat]
+  change p*(1+C (n:ℚ)*(X*D (logOf p))) = _
+  linear_combination C (n:ℚ)*X*g - C (n:ℚ)*X*B n p*(1+2*X*p^n)*q
 
-end A261440
-end
-
-end
-
-section
-
-noncomputable section
-namespace A261440
-open Finset PowerSeries OMA.S_oeis_a261440
-
-
-theorem native_constant {n : ℕ} {P : PowerSeries ℚ} (hP : Native n P) :
-    P.constantCoeff=1 := by
-  have h := congrArg (constantCoeff (R:=ℚ)) (native_trinomial hP)
-  simpa [trinomial] using h
-
-/-- Changing variable in the coefficient of a derivative. -/
-theorem derivative_transport (n : ℕ) (G : PowerSeries ℚ) (k : ℕ) :
-    coeff k ((f n)^(k+1)*(PowerSeries.derivative ℚ) (G.subst (X*(f n)⁻¹))) =
-      coeff k ((PowerSeries.derivative ℚ) G) := by
-  have hsub : HasSubst (X*(f n)⁻¹) := HasSubst.of_constantCoeff_zero' (by simp)
-  rw [derivative_subst hsub]
-  have h := A333481Lagrange.coefficient_change (f n) ((PowerSeries.derivative ℚ) G)
-    (by rw [f_constant]; exact one_ne_zero) k
-  convert h using 1
+private lemma trD (k N : ℕ) :
+    coeff (k+1) (T^(N+1))*(k+1:ℚ) = (N+1:ℚ)*coeff k (T^N+C 2*(X*T^N)) := by
+  rw [← coeff_derivative,← Nat.cast_succ,← coeff_C_mul]
   congr 1
+  have r : D T = 1+2*X := by
+    unfold T
+    rw [map_add,map_add,D.leibniz_pow]
+    simp [smul_eq_mul]
+  rw [D.leibniz_pow,r]
+  simp only [nsmul_eq_mul,smul_eq_mul,map_natCast,map_ofNat,Nat.succ_sub_one]
   ring
 
-theorem coeff_power_transport {n : ℕ} {P : PowerSeries ℚ} (hP : Native n P)
-    (m k : ℕ) (hm : 0 < m) :
-    ((n*k+m : ℕ) : ℚ)*coeff k (P^m) = (m:ℚ)*coeff k ((trinomial (PowerSeries.X : PowerSeries ℚ))^(n*k+m)) := by
-  cases k with
-  | zero =>
-    simp only [mul_zero,zero_add,coeff_zero_eq_constantCoeff,map_pow,native_constant hP,one_pow,
-      trinomial, map_add, map_one, constantCoeff_X, pow_two, map_mul, add_zero, mul_one]
-  | succ k =>
-    let t := n*(k+1)+m
-    let Q : PowerSeries ℚ := (trinomial (PowerSeries.X : PowerSeries ℚ))^(t-1)*(PowerSeries.derivative ℚ) (trinomial (PowerSeries.X : PowerSeries ℚ))
-    have hsub : HasSubst (X*(f n)⁻¹) := HasSubst.of_constantCoeff_zero' (by simp)
-    have hA := derivative_transport n (P^m) k
-    rw [subst_pow hsub,trinomial_substitution hP, coeff_derivative] at hA
-    have hmul : (f n)^(k+1)*(PowerSeries.derivative ℚ) ((trinomial (PowerSeries.X : PowerSeries ℚ))^m)=(m : PowerSeries ℚ)*Q := by
-      rw [derivative_pow]
-      dsimp only [Q,t,f]
-      rw [← pow_mul]
-      calc
-        _ = (m : PowerSeries ℚ)*((trinomial (PowerSeries.X : PowerSeries ℚ))^(n*(k+1))*(trinomial (PowerSeries.X : PowerSeries ℚ))^(m-1)*(PowerSeries.derivative ℚ) (trinomial (PowerSeries.X : PowerSeries ℚ))) := by ring
-        _ = _ := by rw [← pow_add,show n*(k+1)+(m-1)=n*(k+1)+m-1 by omega]
-    rw [hmul] at hA
-    have hB := PowerSeries.coeff_derivative ((trinomial (PowerSeries.X : PowerSeries ℚ))^t) k
-    rw [derivative_pow,mul_assoc] at hB
-    change coeff k ((t : PowerSeries ℚ)*Q) = _ at hB
-    have hC (r : ℕ) : (r : PowerSeries ℚ)=C (r : ℚ) := by simp
-    rw [hC,coeff_C_mul] at hA hB
-    have hK : (k : ℚ)+1 ≠ 0 := by positivity
-    apply mul_right_cancel₀ hK
-    change ((t : ℕ) : ℚ)*coeff (k+1) (P^m)*((k:ℚ)+1) =
-      (m:ℚ)*coeff (k+1) ((trinomial (PowerSeries.X : PowerSeries ℚ))^t)*((k:ℚ)+1)
-    linear_combination -(t:ℚ)*hA+(m:ℚ)*hB
+-- B supplies the weight at height zero. At positive heights the two
+-- sides obey the same three-term recursion by stripping off one factor.
+private lemma weighted (h : Native n p) (hn : 0 < n) (k m : ℕ) :
+    coeff k (p^m*B n p) = coeff k (T^(n*k+m)) := by
+  induction k using Nat.strong_induction_on generalizing m with
+  | _ k ih =>
+    cases k with
+    | zero => simp [coeff_zero_eq_constantCoeff_apply,ct h,B,T]
+    | succ k =>
+      have a (m : ℕ) := ih k (by omega) m
+      have b (m : ℕ) : coeff k (X*(p^(n+m)*B n p)) = coeff k (X*T^(n*k+m)) := by
+        cases k with
+        | zero => simp
+        | succ k =>
+          rw [coeff_succ_X_mul,coeff_succ_X_mul,ih _ (by omega),Nat.mul_succ,add_assoc]
+      induction m with
+      | zero =>
+        rw [pow_zero,one_mul,add_zero,evolve h hn,map_add,coeff_one,if_neg (by omega),
+          zero_add,coeff_C_mul,coeff_succ_X_mul,map_add,coeff_C_mul,a,b]
+        have e := trD k (n*k+(n-1))
+        rw [show n*k+(n-1)+1=n*(k+1) by rw [Nat.mul_succ];omega,map_add,coeff_C_mul] at e
+        push_cast at e
+        rw [Nat.cast_sub hn] at e
+        push_cast at e
+        apply mul_right_cancel₀ (show (k:ℚ)+1 ≠ 0 by positivity)
+        linear_combination -e
+      | succ m r =>
+        have l : p^(m+1)*B n p = p^m*B n p + X*(p^(n+m)*B n p) +
+            X*(X*(p^(n+(n+m))*B n p)) := by
+          rw [pow_succ',pow_add,pow_add]
+          conv_lhs => lhs;lhs;rw [h]
+          rw [two_mul,pow_add]
+          ring
+        have t (N : ℕ) : T^(N+1) = T^N + X*T^N + X*(X*T^N) := by
+          rw [pow_succ']
+          conv_lhs => lhs;unfold T
+          ring
+        rw [l,← add_assoc _ m 1,t]
+        simp only [map_add,coeff_succ_X_mul,r,a,b]
+        simp only [Nat.mul_succ,add_assoc]
 
-private theorem coeff_one_add_X (N k : ℕ) :
-    coeff k ((1+X : PowerSeries ℚ)^N) = (N.choose k : ℚ) := by
-  have h : (1+X : PowerSeries ℚ)^N =
-      (((1 : Polynomial ℚ) + Polynomial.X)^N).toPowerSeries := by simp
-  rw [h,Polynomial.coeff_coe,Polynomial.coeff_one_add_X_pow]
-
-theorem coeff_trinomial (N k : ℕ) : coeff k ((trinomial (PowerSeries.X : PowerSeries ℚ))^N) = signedSum N k := by
-  have hbase : (trinomial (PowerSeries.X : PowerSeries ℚ))=(1+(X : PowerSeries ℚ))^2 + (-X) := by unfold trinomial; ring
-  rw [hbase,add_comm,add_pow,map_sum]
-  unfold signedSum
-  let B : PowerSeries ℚ := (1+X)^2
-  let term (j : ℕ) := coeff k ((-X : PowerSeries ℚ)^j*B^(N-j)*((N.choose j : ℕ) : PowerSeries ℚ))
-  change (∑ j ∈ range (N+1), term j) = _
-  let s := range (max N k+1)
-  have hleft (j : ℕ) (hj : j ∉ range (N+1)) : term j=0 := by
-    have h : N < j := by simpa [mem_range] using hj
-    simp [term,Nat.choose_eq_zero_of_lt h]
-  have hright (j : ℕ) (hj : j ∉ range (k+1)) : term j=0 := by
-    have h : k < j := by simpa [mem_range] using hj
-    dsimp only [term]
-    rw [neg_pow]
-    have hp :
-        (-1 : PowerSeries ℚ)^j*X^j*B^(N-j)*((N.choose j : ℕ) : PowerSeries ℚ) =
-          X^j*((-1)^j*B^(N-j)*((N.choose j : ℕ) : PowerSeries ℚ)) := by ring
-    rw [hp,coeff_X_pow_mul',if_neg (not_le.mpr h)]
-  have hn : range (N+1) ⊆ s := range_mono (Nat.succ_le_succ (le_max_left _ _))
-  have hk : range (k+1) ⊆ s := range_mono (Nat.succ_le_succ (le_max_right _ _))
-  have hsum : (∑ j ∈ range (N+1), term j)=(∑ j ∈ range (k+1), term j) :=
-    (sum_subset hn (fun j _ hj => hleft j hj)).trans (sum_subset hk (fun j _ hj => hright j hj)).symm
-  rw [hsum]
-  apply sum_congr rfl
-  intro j hj
-  have hjk : j ≤ k := by have := mem_range.mp hj; omega
-  by_cases hjN : j ≤ N
-  · dsimp only [term]
-    rw [neg_pow]
-    have hc : ((N.choose j : ℕ) : PowerSeries ℚ) = C (N.choose j : ℚ) := by simp
-    have hs : (-1 : PowerSeries ℚ)^j = C ((-1 : ℚ)^j) := by rw [map_pow,map_neg,map_one]
-    rw [hc,hs]
-    have h : C ((-1 : ℚ)^j)*X^j*B^(N-j)*C (N.choose j : ℚ) =
-        C ((-1 : ℚ)^j)*C (N.choose j : ℚ)*(X^j*B^(N-j)) := by ring
-    rw [h,mul_assoc,coeff_C_mul,coeff_C_mul,coeff_X_pow_mul',if_pos hjk]
-    dsimp only [B]
-    rw [← pow_mul,show 2*(N-j)=2*N-2*j by omega,coeff_one_add_X]
+private lemma powerEval (h : Native n p) (hn : 0 < n) (m k : ℕ) (hm : 0 < m) :
+    coeff k (p^m) = (m:ℚ)/((n*k+m:ℕ):ℚ)*signedSum (n*k+m) k := by
+  have e : C (m:ℚ)*(p^m*B n p) = C (m:ℚ)*p^m+C (n:ℚ)*(X*D (p^m)) := by
+    rw [dpow (ct h)]
+    unfold B
     ring
-  · have hz := Nat.choose_eq_zero_of_lt (show N < j by omega)
-    simp [term,hz]
+  have v : coeff k (X * D (p^m)) = coeff k (p^m)*(k:ℚ) := by
+    cases k <;> simp only [coeff_zero_X_mul,Nat.cast_zero,mul_zero,coeff_succ_X_mul,D,coeff_derivative,Nat.cast_succ]
+  have t := congrArg (coeff k) e
+  rw [coeff_C_mul,weighted h hn,tri,map_add,coeff_C_mul,coeff_C_mul,v] at t
+  rw [div_mul_eq_mul_div,eq_div_iff (by positivity),t]
+  push_cast
+  ring
 
-theorem coeff_native {n : ℕ} {P : PowerSeries ℚ} (hP : Native n P) (m k : ℕ) (hm : 0 < m) :
-    coeff k (P^m)=(m:ℚ)/((n*k+m:ℕ):ℚ)*signedSum (n*k+m) k := by
-  have h := coeff_power_transport hP m k hm
-  rw [coeff_trinomial] at h
-  have ht : ((n*k+m:ℕ):ℚ) ≠ 0 := by exact_mod_cast (show n*k+m≠0 by omega)
-  apply mul_left_cancel₀ ht
-  rw [h]
-  field_simp
-
-end A261440
-end
-
-end
-
-section
-
-noncomputable section
-namespace A261440
-open Finset PowerSeries OMA.S_oeis_a261440
-
-
-private theorem base_log_derivative : (1+X : PowerSeries ℚ)*(PowerSeries.derivative ℚ) (PowerSeries.log ℚ)=1 := by
-  ext i
-  cases i with
-  | zero =>
-    rw [coeff_zero_eq_constantCoeff,map_mul,map_add]
-    simp only [map_one, constantCoeff_X, add_zero, one_mul]
-    rw [← coeff_zero_eq_constantCoeff,deriv_log,coeff_mk]
-    simp
-  | succ i =>
-    rw [add_mul,one_mul,map_add,coeff_succ_X_mul,deriv_log,coeff_mk,coeff_mk,pow_succ]
-    simp only [Algebra.algebraMap_self, RingHom.id_apply, mul_neg, mul_one,
-      neg_add_cancel, coeff_one, Nat.succ_ne_zero, if_false]
-
-theorem derivative_logOf {P : PowerSeries ℚ} (hP : P.constantCoeff=1) :
-    (PowerSeries.derivative ℚ) (logOf P)=P⁻¹*(PowerSeries.derivative ℚ) P := by
-  have hsub : HasSubst (P-1) := HasSubst.of_constantCoeff_zero' (by simp [hP])
-  have hOne : (1 : PowerSeries ℚ).subst (P-1)=1 := by
-    rw [← coe_substAlgHom hsub,map_one]
-  have ha := congrArg (fun G : PowerSeries ℚ => G.subst (P-1)) base_log_derivative
-  change (((1+X : PowerSeries ℚ)*(PowerSeries.derivative ℚ) (PowerSeries.log ℚ)).subst (P-1)) =
-    (1 : PowerSeries ℚ).subst (P-1) at ha
-  rw [subst_mul hsub,subst_add hsub,hOne,subst_X hsub,add_sub_cancel] at ha
-  have hinv : ((PowerSeries.derivative ℚ) (PowerSeries.log ℚ)).subst (P-1)=P⁻¹ := by
-    apply (PowerSeries.eq_inv_iff_mul_eq_one (by simp [hP])).mpr
-    simpa only [mul_comm] using ha
-  rw [logOf_eq,derivative_subst hsub,hinv,map_sub,PowerSeries.derivative_one,sub_zero]
-
-theorem logOf_substitute {P U : PowerSeries ℚ} (hP : P.constantCoeff=1) (hU : HasSubst U) :
-    (logOf P).subst U=logOf (P.subst U) := by
-  have hsub : HasSubst (P-1) := HasSubst.of_constantCoeff_zero' (by simp [hP])
-  have hOne : (1 : PowerSeries ℚ).subst U=1 := by rw [← coe_substAlgHom hU,map_one]
-  rw [logOf_eq,subst_comp_subst_apply hsub hU,subst_sub hU,hOne,← logOf_eq]
-
-theorem exp_subst_logOf {P : PowerSeries ℚ} (hP : P.constantCoeff=1) :
-    (exp ℚ).subst (logOf P)=P := by
-  let G : PowerSeries ℚ := (exp ℚ).subst (logOf P)
-  have h0 : (logOf P).constantCoeff=0 := constantCoeff_logOf hP
-  have hsub : HasSubst (logOf P) := HasSubst.of_constantCoeff_zero' h0
-  have hOne : (1 : PowerSeries ℚ).subst (logOf P)=1 := by rw [← coe_substAlgHom hsub,map_one]
-  have hG : (G : PowerSeries ℚ).constantCoeff=1 := by
-    have h := constantCoeff_subst_eq_zero h0 (exp ℚ-1) (by simp [constantCoeff_exp])
-    change constantCoeff ((exp ℚ-1).subst (logOf P) : PowerSeries ℚ)=0 at h
-    rw [subst_sub hsub,hOne,map_sub,map_one,sub_eq_zero] at h
-    exact h
-  have hdG : (PowerSeries.derivative ℚ) G=G*(P⁻¹*(PowerSeries.derivative ℚ) P) := by
-    change (PowerSeries.derivative ℚ) ((exp ℚ).subst (logOf P))=_
-    rw [derivative_subst hsub,derivative_exp,derivative_logOf hP]
-  have he : (PowerSeries.derivative ℚ) (G*P⁻¹)=0 := by
-    rw [Derivation.leibniz,hdG,derivative_inv']
-    simp only [smul_eq_mul]
-    ring
-  have hi : G*P⁻¹=1 := by
-    apply PowerSeries.derivative.ext
-    · rw [he,PowerSeries.derivative_one]
-    · rw [map_mul,PowerSeries.constantCoeff_inv,hP,inv_one,mul_one,map_one]
-      exact hG
-  have hp : P.constantCoeff≠0 := by simp [hP]
-  change (G : PowerSeries ℚ)=P
-  calc
-    _ = (G*P⁻¹)*P := by rw [mul_assoc,PowerSeries.inv_mul_cancel P hp,mul_one]
-    _ = _ := by rw [hi,one_mul]
-
-theorem log_coefficient {n : ℕ} {P : PowerSeries ℚ} (hP : Native n P)
-    (hn : 0 < n) (k : ℕ) (hk : 0 < k) :
-    coeff k (logOf P)=(((n*k : ℕ):ℚ))⁻¹*signedSum (n*k) k := by
-  obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-  let t := n*(j+1)
-  let Q : PowerSeries ℚ := (trinomial (PowerSeries.X : PowerSeries ℚ))^(t-1)*(PowerSeries.derivative ℚ) (trinomial (PowerSeries.X : PowerSeries ℚ))
-  have ht : 0 < t := Nat.mul_pos hn (by omega)
-  have hF : constantCoeff (trinomial (PowerSeries.X : PowerSeries ℚ))=1 := by simp [trinomial]
-  have hsub : HasSubst (X*(f n)⁻¹) := HasSubst.of_constantCoeff_zero' (by simp)
-  have hA := derivative_transport n (logOf P) j
-  rw [logOf_substitute (native_constant hP) hsub,trinomial_substitution hP,derivative_logOf hF] at hA
-  have hprod : (f n)^(j+1)*((trinomial (PowerSeries.X : PowerSeries ℚ))⁻¹*(PowerSeries.derivative ℚ) (trinomial (PowerSeries.X : PowerSeries ℚ)))=Q := by
-    dsimp only [f,Q]
-    rw [← pow_mul,← mul_assoc]
-    change (trinomial (PowerSeries.X : PowerSeries ℚ))^t*(trinomial (PowerSeries.X : PowerSeries ℚ))⁻¹*(PowerSeries.derivative ℚ) (trinomial (PowerSeries.X : PowerSeries ℚ))=_
-    have hpow : (trinomial (PowerSeries.X : PowerSeries ℚ))^t=(trinomial (PowerSeries.X : PowerSeries ℚ))^(t-1)*(trinomial (PowerSeries.X : PowerSeries ℚ)) := by rw [← pow_succ,Nat.sub_add_cancel ht]
-    rw [hpow,mul_assoc _ (trinomial (PowerSeries.X : PowerSeries ℚ)) (trinomial (PowerSeries.X : PowerSeries ℚ))⁻¹,PowerSeries.mul_inv_cancel _ (by simp [hF]),mul_one]
-  rw [hprod,coeff_derivative] at hA
-  have hB := PowerSeries.coeff_derivative ((trinomial (PowerSeries.X : PowerSeries ℚ))^t) j
-  rw [derivative_pow,mul_assoc] at hB
-  have hC : (t : PowerSeries ℚ)=C (t:ℚ) := by simp
-  rw [hC,coeff_C_mul] at hB
-  change (t:ℚ)*coeff j Q = _ at hB
-  have h : (t:ℚ)*coeff (j+1) (logOf P)= coeff (j+1) ((trinomial (PowerSeries.X : PowerSeries ℚ))^t) := by
-    apply mul_right_cancel₀ (by positivity : (j:ℚ)+1≠0)
-    linear_combination -(t:ℚ)*hA+hB
-  have htq : (t:ℚ)≠0 := by exact_mod_cast ht.ne'
-  apply mul_left_cancel₀ htq
-  rw [h,coeff_trinomial]
-  change signedSum t (j+1) = (t:ℚ)*((t:ℚ)⁻¹*signedSum t (j+1))
-  rw [← mul_assoc,mul_inv_cancel₀ htq,one_mul]
-
-theorem log_series {n : ℕ} {P : PowerSeries ℚ} (hP : Native n P) (hn : 0 < n) :
-    logarithmicSeries n=logOf P := by
+private lemma logEval (h : Native n p) (hn : 0 < n) :
+    logarithmicSeries n = logOf p := by
   ext k
   rw [logarithmicSeries,coeff_mk]
-  cases k with
-  | zero => rw [if_pos rfl,coeff_zero_eq_constantCoeff,constantCoeff_logOf (native_constant hP)]
-  | succ k => rw [if_neg (Nat.succ_ne_zero _),log_coefficient hP hn _ (by omega)]
+  split
+  · subst k;rw [coeff_zero_eq_constantCoeff_apply,constantCoeff_logOf (ct h)]
+  rename_i hk
+  have t := weighted h hn k 0
+  rw [pow_zero,one_mul,add_zero,B,map_add,coeff_one,if_neg hk,zero_add,coeff_C_mul,tri] at t
+  obtain ⟨k,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk
+  rw [coeff_succ_X_mul,coeff_derivative] at t
+  rw [← t]
+  push_cast
+  field_simp
 
-end A261440
-end
+-- Delete the first step. Length is the induction parameter even when
+-- a step raises the height.
+private abbrev W (n l d : ℕ) := {w : List ℕ // w.length=l ∧ IsPath n d w}
 
-end
+private def splitW (n l d : ℕ) : W n (l+1) d ≃
+    Σ i : Fin 3, {_t : W n l (d+n*i.val-1) // 0 < d+n*i.val} where
+  toFun
+    | ⟨[],h,_⟩ => by simp at h
+    | ⟨r::t,h,p⟩ => ⟨⟨r,Nat.lt_succ_of_le p.1⟩,⟨⟨t,by simpa using h,p.2.2⟩,p.2.1⟩⟩
+  invFun t := ⟨t.1.val :: t.2.val.val,by simp [t.2.val.prop.1],
+    ⟨Nat.le_of_lt_succ t.1.isLt,t.2.prop,t.2.val.prop.2⟩⟩
+  left_inv
+    | ⟨[],h,_⟩ => by simp at h
+    | ⟨r::t,_,_⟩ => rfl
+  right_inv t := rfl
 
-section
+private instance (n d : ℕ) : Subsingleton (W n 0 d) := by
+  refine ⟨fun x y => Subtype.ext ?_⟩
+  rw [List.length_eq_zero_iff.mp x.prop.1,List.length_eq_zero_iff.mp y.prop.1]
 
-namespace A261440Path
-open OMA.S_oeis_a261440
-
-abbrev State (n L h : ℕ) := {w : List ℕ // w.length = L ∧ IsPath n h w}
-
-lemma balance {n h : ℕ} {w : List ℕ} (hw : IsPath n h w) : h + n*w.sum = w.length := by
-  induction w generalizing h with
-  | nil => simpa only [IsPath,List.sum_nil,mul_zero,add_zero,List.length_nil] using hw
-  | cons r w ih =>
-    obtain ⟨_,hp,ht⟩ := hw
-    have hb := ih ht
-    have he : h+n*r-1+1 = h+n*r := Nat.sub_add_cancel hp
-    simp only [List.sum_cons,List.length_cons,Nat.mul_add]
-    omega
-
-noncomputable def stepEquiv (n L h : ℕ) : State n (L+1) h ≃
-    Σ r : Fin 3, {t : State n L (h+n*r.val-1) // 0  <  h+n*r.val} where
-  toFun w := by
-    rcases w with ⟨w,hlen,hpath⟩
-    cases w with
-    | nil => simp at hlen
-    | cons r t =>
-      obtain ⟨hr,hp,ht⟩ := hpath
-      refine ⟨⟨r,by omega⟩,⟨⟨t,?_,ht⟩,hp⟩⟩
-      simpa using hlen
-  invFun s := ⟨s.1.val :: s.2.val.val,by simp [s.2.val.prop.1],
-    ⟨by have hh := s.1.isLt;omega,s.2.prop,s.2.val.prop.2⟩⟩
-  left_inv w := by
-    rcases w with ⟨w,hlen,hpath⟩
-    cases w with
-    | nil => simp at hlen
-    | cons r t =>
-      rcases hpath with ⟨hr,hp,ht⟩
-      rfl
-  right_inv s := by
-    rcases s with ⟨⟨r,hr⟩,⟨⟨t,htlen,htpath⟩,hp⟩⟩
-    rfl
-
-instance zeroSubsingleton (n h : ℕ) : Subsingleton (State n 0 h) := by
-  refine ⟨?_⟩
-  intro a b
-  apply Subtype.ext
-  have ha : a.val = [] := List.length_eq_zero_iff.mp a.prop.1
-  have hb : b.val = [] := List.length_eq_zero_iff.mp b.prop.1
-  rw [ha,hb]
-
-instance stateFinite (n L h : ℕ) : Finite (State n L h) := by
-  induction L generalizing h with
+private instance (n l d : ℕ) : Finite (W n l d) := by
+  induction l generalizing d with
   | zero => infer_instance
-  | succ L ih =>
-    letI (r : Fin 3) : Finite (State n L (h+n*r.val-1)) := ih _
-    exact Finite.of_equiv (Σ r : Fin 3, {t : State n L (h+n*r.val-1) // 0  <  h+n*r.val})
-      (stepEquiv n L h).symm
+  | succ l ih =>
+    let inst (i : Fin 3) : Finite (W n l (d+n*i.val-1)) := ih _
+    exact Finite.of_equiv _ (splitW n l d).symm
 
-lemma pathCount_zero_of_lt (n L h : ℕ) (hh : L  <  h) : pathCount n L h = 0 := by
-  change Nat.card (State n L h) = 0
-  apply Nat.card_eq_zero.mpr
-  left
-  refine ⟨fun w => ?_⟩
-  have hb := balance w.prop.2
-  rw [w.prop.1] at hb
-  omega
+private lemma pathStep (n l d : ℕ) : pathCount n (l+1) d = ∑ i : Fin 3,
+    if 0 < d+n*i.val then pathCount n l (d+n*i.val-1) else 0 := by
+  rw [pathCount,Nat.card_congr (splitW n l d),Nat.card_sigma]
+  refine sum_congr rfl fun i _ => ?_
+  split
+  · rename_i a
+    exact Nat.card_congr ⟨Subtype.val,fun t => ⟨t,a⟩,fun _ => rfl,fun _ => rfl⟩
+  rename_i a
+  exact Nat.card_eq_zero.mpr (.inl ⟨fun t => a t.prop⟩)
 
-lemma pathCount_zero (n h : ℕ) : pathCount n 0 h = if h=0 then 1 else 0 := by
-  by_cases hh : h=0
-  · subst h
-    letI : Nonempty (State n 0 0) := ⟨⟨[],by simp [IsPath]⟩⟩
-    change Nat.card (State n 0 0) = 1
-    exact Nat.card_unique
-  · rw [if_neg hh]
-    exact pathCount_zero_of_lt n 0 h (by omega)
+private lemma paths (h : Native n p) (hn : 0 < n) (d k : ℕ) :
+    (pathCount n (n*k+d) d : ℚ) = coeff k (p^(d+1)) := by
+  let Q := expand n hn.ne' p
+  let R := X*Q
+  have e : Q = 1+R^n+R^(2*n) := by
+    have t := congrArg (expand n hn.ne') (show p=1+X*p^n+X^2*p^(2*n) from h)
+    simp only [map_add,map_one,map_pow,map_mul,expand_X] at t
+    unfold R Q
+    rw [mul_pow,mul_pow,show 2*n=n*2 by omega,pow_mul]
+    rw [Nat.mul_comm n 2]
+    exact t
+  have z : constantCoeff Q=1 := by simp [Q,ct h]
+  have v (l d : ℕ) : (pathCount n l d : ℚ) = coeff l (Q*R^d) := by
+    induction l generalizing d with
+    | zero =>
+      cases d with
+      | zero =>
+        let inst : Nonempty (W n 0 0) := ⟨⟨[],rfl,rfl⟩⟩
+        rw [show pathCount n 0 0 = 1 from Nat.card_unique (α:=W n 0 0)]
+        simp [coeff_zero_eq_constantCoeff_apply,z]
+      | succ d =>
+        have u : pathCount n 0 (d+1) = 0 := by
+          refine Nat.card_eq_zero.mpr (.inl ⟨?_⟩)
+          rintro ⟨w,hw,hp⟩
+          rw [List.length_eq_zero_iff.mp hw,IsPath] at hp
+          omega
+        simp [u,R,coeff_zero_eq_constantCoeff_apply]
+    | succ l ih =>
+      have t (s : ℕ) : ((if 0 < s then pathCount n l (s-1) else 0:ℕ):ℚ) = coeff (l+1) (R^s) := by
+        cases s with
+        | zero => simp [coeff_one]
+        | succ s =>
+          rw [if_pos (by omega),Nat.succ_sub_one,ih,pow_succ']
+          change _ = coeff _ (X*Q*_)
+          rw [mul_assoc,coeff_succ_X_mul]
+      rw [pathStep,Nat.cast_sum]
+      simp_rw [t]
+      rw [Fin.sum_univ_succ,Fin.sum_univ_succ,Fin.sum_univ_succ,Fin.sum_univ_zero]
+      simp only [Fin.val_zero,Fin.val_succ,mul_zero,add_zero,← map_add]
+      congr 1
+      rw [e,pow_add,pow_add,show n*(0+1+1)=2*n by omega]
+      ring
+  rw [v,show Q*R^d=X^d*expand n hn.ne' (p^(d+1)) by
+    rw [map_pow,pow_succ];unfold R Q;rw [mul_pow];ring,
+    add_comm,coeff_X_pow_mul',if_pos (by omega),Nat.add_sub_cancel_left,coeff_expand_mul]
 
-lemma pathCount_succ_sum (n L h : ℕ) :
-    pathCount n (L+1) h = ∑ r : Fin 3,
-      if 0  <  h+n*r.val then pathCount n L (h+n*r.val-1) else 0 := by
-  classical
-  change Nat.card (State n (L+1) h) = _
-  rw [Nat.card_congr (stepEquiv n L h),Nat.card_sigma]
-  apply Finset.sum_congr rfl
-  intro r _
-  by_cases hp : 0  <  h+n*r.val
-  · rw [if_pos hp]
-    let e : {t : State n L (h+n*r.val-1) // 0  <  h+n*r.val} ≃ State n L (h+n*r.val-1) :=
-      { toFun := Subtype.val
-        invFun := fun t => ⟨t,hp⟩
-        left_inv := fun t => rfl
-        right_inv := fun t => rfl }
-    exact Nat.card_congr e
-  · rw [if_neg hp]
-    apply Nat.card_eq_zero.mpr
-    left
-    exact ⟨fun t => hp t.prop⟩
-
-lemma pathCount_succ (n L h : ℕ) : pathCount n (L+1) h =
-    (if 0  <  h then pathCount n L (h-1) else 0) +
-    (if 0  <  h+n then pathCount n L (h+n-1) else 0) +
-    (if 0  <  h+2*n then pathCount n L (h+2*n-1) else 0) := by
-  rw [pathCount_succ_sum]
-  simp [Fin.sum_univ_succ,Nat.mul_comm,add_assoc]
-  split <;> simp_all
-end A261440Path
-
-end
-
-section
-
-noncomputable section
-namespace A261440Path
-open PowerSeries OMA.S_oeis_a261440
-
-lemma path_series (n : ℕ) (Q T : PowerSeries ℚ)
-    (hQ : constantCoeff Q = 1) (hT : T = X * Q)
-    (heq : T = X * (1 + T^n + T^(2*n))) (L h : ℕ) :
-    (pathCount n L h : ℚ) = coeff (L+1) (T^(h+1)) := by
-  induction L generalizing h with
-  | zero =>
-    rw [pathCount_zero]
-    by_cases hh : h = 0
-    · subst h
-      simp [hT,hQ]
-    · have hh1 : ¬ h+1  ≤  1 := by omega
-      simp [hT,mul_pow,coeff_X_pow_mul',hh,hh1]
-  | succ L ih =>
-    have hc (a : ℕ) :
-        (if 0  <  a then (pathCount n L (a-1) : ℚ) else 0) =
-          coeff (L+1) (T^a) := by
-      by_cases ha : 0  <  a
-      · rw [if_pos ha,ih,Nat.sub_add_cancel ha]
-      · have hz : a = 0 := by omega
-        subst a
-        simp
-    have ht : T^(h+1) = X * (T^h + T^(h+n) + T^(h+2*n)) := by
-      calc
-        T^(h+1) = T^h * T := pow_succ T h
-        _ = T^h * (X*(1+T^n+T^(2*n))) := by rw [← heq]
-        _ = X * (T^h + T^(h+n) + T^(h+2*n)) := by simp only [pow_add]; ring
-    rw [pathCount_succ]
-    push_cast
-    rw [hc h,hc (h+n),hc (h+2*n),ht]
-    simpa only [pow_one,map_add] using
-      (coeff_X_pow_mul (T^h + T^(h+n) + T^(h+2*n)) 1 (L+1)).symm
-
-lemma native_paths {n : ℕ} (hn : 0  <  n) (P : PowerSeries ℚ)
-    (hP : Native n P) (m k : ℕ) (hm : 0  <  m) :
-    (pathCount n (n*k+m-1) (m-1) : ℚ) = coeff k (P^m) := by
-  let Q : PowerSeries ℚ := P.subst (X^n)
-  let T : PowerSeries ℚ := X*Q
-  have hn0 : n ≠ 0 := by omega
-  have hs : HasSubst (X^n : PowerSeries ℚ) := .X_pow hn0
-  have hP0 : constantCoeff P = 1 := by
-    have hc := congrArg constantCoeff hP
-    simpa [Native] using hc
-  have hQ : constantCoeff Q = 1 := by simpa [Q,hn0] using hP0
-  have heqQ : Q = 1+X^n*Q^n+(X^n)^2*Q^(2*n) := by
-    have hc := congrArg (fun f : PowerSeries ℚ => f.subst (X^n : PowerSeries ℚ)) hP
-    have hone : (1 : PowerSeries ℚ).subst (X^n : PowerSeries ℚ) = 1 := by
-      rw [← coe_substAlgHom hs,map_one]
-    simpa only [subst_add hs,subst_mul hs,subst_pow hs,subst_X hs,hone] using hc
-  have heqT : T = X*(1+T^n+T^(2*n)) := by
-    change X*Q = X*(1+(X*Q)^n+(X*Q)^(2*n))
-    calc
-      X*Q = X*(1+X^n*Q^n+(X^n)^2*Q^(2*n)) := congrArg (fun z => X*z) heqQ
-      _ = X*(1+(X*Q)^n+(X*Q)^(2*n)) := by
-        have hpow : (X^n : PowerSeries ℚ)^2 = X^(2*n) := by
-          rw [← pow_mul,Nat.mul_comm n 2]
-        simp only [mul_pow,hpow]
-  have hc := path_series n Q T hQ rfl heqT (n*k+m-1) (m-1)
-  have hlen : n*k+m-1+1 = n*k+m := Nat.sub_add_cancel (by omega)
-  rw [hlen,Nat.sub_add_cancel hm] at hc
-  rw [hc]
-  dsimp [T]
-  rw [mul_pow,coeff_X_pow_mul]
-  rw [show Q^m = (P^m).subst (X^n) by exact (subst_pow hs P m).symm]
-  simp [coeff_subst_X_pow hn0,Nat.mul_div_cancel_left k hn]
-
-lemma native_paths_zero {n : ℕ} (hn : 0  <  n) (P : PowerSeries ℚ)
-    (hP : Native n P) (k : ℕ) :
-    (pathCount n (n*k) 0 : ℚ) = coeff k P := by
-  simpa using native_paths hn P hP 1 k (by omega)
-end A261440Path
-
-end
-
-section
-
-namespace A261440
-open OMA.S_oeis_a261440 PowerSeries
-
-theorem complete : type_of% @OMA.S_oeis_a261440.main := by
-  refine ⟨native_exists_unique, fun n P hP => ⟨?_, ?_⟩⟩
+theorem OMA.solution : type_of% @OMA.S_oeis_a261440.main := by
+  refine ⟨fixedPoint,fun n p h => ⟨?_,fun hn => ?_⟩⟩
   · intro k
-    simpa only [pow_one,Nat.cast_one,one_div] using
-      (coeff_native hP 1 k (by decide : 0  <  (1:ℕ)))
-  · intro hn
-    refine ⟨fun m k hm => coeff_native hP m k hm,
-      fun k => A261440Path.native_paths_zero hn P hP k,
-      fun m k hm => A261440Path.native_paths hn P hP m k hm,
-      fun k hk => log_coefficient hP hn k hk, ?_⟩
-    rw [log_series hP hn,exp_subst_logOf (native_constant hP)]
-
-end A261440
+    rcases Nat.eq_zero_or_pos n with rfl|hn
+    · have q : p=T := by simpa [Native,T] using h
+      simp [q,← tri]
+    simpa [one_div] using powerEval h hn 1 k (by decide)
+  refine ⟨powerEval h hn,fun k => ?_,fun m k hm => ?_,fun k hk => ?_,?_⟩
+  · simpa using paths h hn 0 k
+  · simpa [Nat.add_sub_assoc hm,Nat.sub_add_cancel hm] using paths h hn (m-1) k
+  · rw [← logEval h hn,logarithmicSeries,coeff_mk,if_neg hk.ne']
+  rw [logEval h hn,explog (ct h)]
 
 end
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a261440.main := A261440.complete

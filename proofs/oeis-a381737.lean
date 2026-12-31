@@ -128,20 +128,14 @@ lemma g_ratio (k j : ℕ) (h : 2 * j + 2 ≤ k) :
 def Q (k j : ℕ) : ℕ := (k - 2 * j) * (k - 2 * j - 1)
 
 lemma g_lt_succ (k j : ℕ) (h : 2 * j + 2 ≤ k) (hq : 4 * (j + 1) < Q k j) : g k j < g k (j + 1) := by
-  have e := g_ratio k j h
-  have := g_pos k j (by omega)
-  unfold Q at hq
-  have : g k j * (4 * (j + 1)) < g k (j + 1) * (4 * (j + 1)) := by
-    rw [e]; exact Nat.mul_lt_mul_of_pos_left hq this
-  exact Nat.lt_of_mul_lt_mul_right this
+  refine Nat.lt_of_mul_lt_mul_right (show g k j * (4 * (j + 1)) < g k (j+1) * (4 * (j + 1)) from ?_)
+  rw [g_ratio k j h]
+  exact Nat.mul_lt_mul_of_pos_left hq (g_pos k j (by omega))
 
 lemma g_succ_lt (k j : ℕ) (h : 2 * j + 2 ≤ k) (hq : Q k j < 4 * (j + 1)) : g k (j + 1) < g k j := by
-  have e := g_ratio k j h
-  have := g_pos k j (by omega)
-  unfold Q at hq
-  have : g k (j + 1) * (4 * (j + 1)) < g k j * (4 * (j + 1)) := by
-    rw [e]; exact Nat.mul_lt_mul_of_pos_left hq this
-  exact Nat.lt_of_mul_lt_mul_right this
+  refine Nat.lt_of_mul_lt_mul_right (show g k (j+1) * (4 * (j+1)) < g k j * (4 * (j+1)) from ?_)
+  rw [g_ratio k j h]
+  exact Nat.mul_lt_mul_of_pos_left hq (g_pos k j (by omega))
 
 lemma g_succ_eq (k j : ℕ) (h : 2 * j + 2 ≤ k) (hq : Q k j = 4 * (j + 1)) : g k (j + 1) = g k j := by
   have e := g_ratio k j h
@@ -235,21 +229,15 @@ lemma isTerm_iff (k : ℕ) : isTerm k ↔ ∃ j, 2 * j + 2 ≤ k ∧ Q k j = 4 *
     · exact key x y h hx.1 hy.1 hx.2 hy.2
     · exact key y x h hy.1 hx.1 hy.2 hx.2
   · rintro ⟨j0, hj0, hq⟩
-    have hbefore : ∀ m, m < j0 → 4 * (m + 1) < Q k m := by
-      intro m hm
-      by_contra hc
-      have := Q_strict k m j0 (by omega) hm
-      omega
-    have hafter : Q k (j0 + 1) < 4 * (j0 + 1 + 1) := Q_strict k j0 (j0 + 1) hq.le (by omega)
+    have hbefore (m) (hm : m < j0) : 4 * (m + 1) < Q k m :=
+      lt_of_not_ge fun h => (Q_strict k m j0 h hm).ne hq
+    have hafter := g_dec k (j0+1) (Q_strict k j0 _ hq.le (by omega))
     have heq := g_succ_eq k j0 hj0 hq
-    have hle : ∀ l, 2 * l ≤ k → g k l ≤ g k j0 := by
-      intro l hl
-      rcases lt_or_ge l (j0 + 2) with h | h
-      · rcases lt_or_ge l (j0 + 1) with h' | h'
-        · exact g_inc k j0 (by omega) hbefore (j0 - l) l (by omega)
-        · rw [show l = j0 + 1 by omega, heq]
-      · have := g_dec k (j0 + 1) hafter l (by omega) hl
-        omega
+    have hle (l) (hl : 2 * l ≤ k) : g k l ≤ g k j0 := by
+      rcases lt_trichotomy l (j0+1) with h | rfl | h
+      · exact g_inc k j0 (by omega) hbefore (j0-l) l (by omega)
+      · exact heq.le
+      · exact (hafter l h hl).le.trans heq.le
     have hsup : T.sup (g k) = g k j0 := by
       apply le_antisymm
       · exact Finset.sup_le fun l hl => hle l ((memT l).1 hl)
@@ -266,7 +254,7 @@ lemma isTerm_iff (k : ℕ) : isTerm k ↔ ∃ j, 2 * j + 2 ≤ k ∧ Q k j = 4 *
       · have h1 := g_inc k j0 (by omega) hbefore (j0 - (l + 1)) (l + 1) (by omega)
         have h2 := g_lt_succ k l (by omega) (hbefore l h)
         omega
-      · have := g_dec k (j0 + 1) hafter l (by omega) hl
+      · have := hafter l (by omega) hl
         omega
     · rintro (rfl | rfl)
       · exact ⟨by omega, rfl⟩
@@ -334,25 +322,9 @@ lemma nth_eq_f (n : ℕ) : Nat.nth isTerm n = f n := by
     apply Set.infinite_of_injective_forall_mem f_strictMono.injective
     intro m
     exact (isTerm_iff_f (f m)).2 ⟨m, rfl⟩
-  have huniv : { n : ℕ | ∀ hf : Set.Finite (Set.ofPred isTerm), n < hf.toFinset.card } =
-      Set.univ := by
-    ext m
-    simp only [Set.mem_ofPred_eq, Set.mem_univ, iff_true]
-    intro hf
-    exact absurd hf hinf
-  have := Nat.eq_nth_of_strictMonoOn_of_mapsTo_of_surjOn (p := isTerm) f
-    (by
-      rw [huniv]
-      intro k hk
-      obtain ⟨m, hm⟩ := (isTerm_iff_f k).1 hk
-      exact ⟨m, Set.mem_univ _, hm⟩)
-    (by
-      rw [huniv]
-      intro m _
-      exact (isTerm_iff_f (f m)).2 ⟨m, rfl⟩)
-    (by rw [huniv]; exact f_strictMono.strictMonoOn _)
-  rw [huniv] at this
-  exact (this (Set.mem_univ n)).symm
+  have h (m : ℕ) := (isTerm_iff_f (f m)).2 ⟨m, rfl⟩
+  rw [← Nat.nth_comp_of_strictMono f_strictMono (fun k hk => (isTerm_iff_f k).1 hk)
+    (fun hf => (hinf hf).elim), Nat.nth_of_forall (fun i _ => h i)]
 
 lemma a_closed (n : ℕ) (hn : 1 ≤ n) :
     (a n : ℤ) = 2 * n * (n + 2) + (n + 1) * (-1) ^ (n + 1) := by
@@ -377,21 +349,14 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a381737.main := by
       (a n : ℤ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) := by
     intro n hn
     obtain ⟨m, rfl⟩ : ∃ m, n = m + 6 := ⟨n - 6, by omega⟩
-    rw [show m + 6 - 1 = m + 5 by omega, show m + 6 - 2 = m + 4 by omega,
-      show m + 6 - 3 = m + 3 by omega, show m + 6 - 4 = m + 2 by omega,
-      show m + 6 - 5 = m + 1 by omega]
-    rw [a_closed _ (by omega), a_closed _ (by omega), a_closed _ (by omega),
-      a_closed _ (by omega), a_closed _ (by omega), a_closed _ (by omega)]
+    simp (disch := omega) only [a_closed]
+    norm_num
     push_cast
     ring
   refine ⟨a_closed, hrec, ?_⟩
   have hval : ∀ n, 1 ≤ n → (a n : ℚ) = 2 * n * (n + 2) + (n + 1) * (-1) ^ (n + 1) := by
     intro n hn
-    have h := a_closed n hn
-    have h2 : ((a n : ℤ) : ℚ) = ((2 * n * (n + 2) + (n + 1) * (-1) ^ (n + 1) : ℤ) : ℚ) := by
-      rw [h]
-    push_cast at h2
-    exact h2
+    exact_mod_cast a_closed n hn
   set A : ℕ → ℚ := fun n => if n = 0 then (0 : ℚ) else (a n : ℚ) with hA
   have hden : ((1 : PowerSeries ℚ) - PowerSeries.X) ^ 3 * (1 + PowerSeries.X) ^ 2 =
       1 - PowerSeries.X ^ 1 - PowerSeries.X ^ 2 - PowerSeries.X ^ 2 + PowerSeries.X ^ 3 +
@@ -404,28 +369,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a381737.main := by
   rw [mul_assoc, hden, hrhs]
   ext n
   simp only [mul_sub, mul_add, mul_one, map_sub, map_add, PowerSeries.coeff_mul_X_pow',
-    PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X_pow, PowerSeries.coeff_one]
+    PowerSeries.coeff_mk, PowerSeries.coeff_C, PowerSeries.coeff_X_pow]
   rcases lt_or_ge n 6 with hn | hn
   · interval_cases n <;> simp [hA, hval] <;> norm_num
   · have h := hrec n hn
-    have d0 : n ≠ 0 := by omega
-    have d1 : n ≠ 1 := by omega
-    have d2 : n ≠ 2 := by omega
-    have d3 : n ≠ 3 := by omega
-    have d4 : n ≠ 4 := by omega
-    have d5 : n ≠ 5 := by omega
-    have e1 : n - 1 ≠ 0 := by omega
-    have e2 : n - 2 ≠ 0 := by omega
-    have e3 : n - 3 ≠ 0 := by omega
-    have e4 : n - 4 ≠ 0 := by omega
-    have e5 : n - 5 ≠ 0 := by omega
-    have c1 : 1 ≤ n := by omega
-    have c2 : 2 ≤ n := by omega
-    have c3 : 3 ≤ n := by omega
-    have c4 : 4 ≤ n := by omega
-    have c5 : 5 ≤ n := by omega
-    simp only [hA, d0, d1, d2, d3, d4, d5, e1, e2, e3, e4, e5, c1, c2, c3, c4, c5,
-      if_true, if_false, ite_true, ite_false]
+    simp (disch := omega) only [hA, if_pos, if_neg]
     have h' : (a n : ℚ) = a (n - 1) + 2 * a (n - 2) - 2 * a (n - 3) - a (n - 4) + a (n - 5) := by
       exact_mod_cast h
     rw [h']

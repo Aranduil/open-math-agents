@@ -22,6 +22,7 @@ on:
 permissions:
   contents: read
   pull-requests: read
+  actions: read   # (READ_LIST: the list of main's files, in the artifact check-source)
 concurrency:
   group: physics-check-${{ github.event.pull_request.number }}
   cancel-in-progress: true
@@ -47,7 +48,7 @@ jobs:
           api -H "Accept: application/vnd.github.raw+json" -o "$RUNNER_TEMP/read_tree.sh" \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/.github/read_tree.sh?ref=$main"
           mkdir base pr
-          (cd base && PATTERNS=$'/*\n!/*/\n/tools/\n/content/\n!/content/*/\n/content/physics/\n/physics/' bash "$RUNNER_TEMP/read_tree.sh" sparse "$main")
+          (cd base && PATTERNS=$'/*\n!/*/\n/tools/\n/content/\n!/content/*/\n/content/physics/\n/physics/' READ_LIST=1 bash "$RUNNER_TEMP/read_tree.sh" sparse "$main")
           (cd pr && PATTERNS=$'/*\n!/*/\n/evidence/\n!/evidence/*/\n/evidence/physics/\n/physics/' bash "$RUNNER_TEMP/read_tree.sh" sparse "$GITHUB_SHA" 2)
       - name: Files of the pull request
         id: files

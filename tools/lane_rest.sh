@@ -154,7 +154,7 @@ lane_blobs() {
 # here are asked for first, in one read, with main's own version of <paths> (a shorter proof is compared with it).
 # The checkout itself reads nothing; only when that fails does it ask Git.
 lane_checkout() {
-  local to=$1 main=$2 dirs at; shift 2
+  local to=$1 main=$2 dirs at all=1; shift 2
   at=$main; [[ $main != "${LANE_START:-}" ]] || at=${LANE_MAIN:-$main}   # (the commit that GitHub has)
   if lane_rest_on; then
     dirs=$(git -C "$WS" sparse-checkout list 2>/dev/null) || dirs=""
@@ -166,8 +166,14 @@ lane_checkout() {
         BEGIN { k = split(dirs, d, "\n"); for (i = 1; i <= k; i++) if (d[i] != "") { in_[d[i]] = 1; some = 1 } }
         { split($1, m, " "); top = $2; if (!sub(/\/.*/, "", top)) top = ""
           if (m[4] !~ /^0+$/ && (!some || top == "" || (top in in_))) print m[4] "\t" main "\t" $2 }'
-    } | lane_blobs || true
-    GIT_NO_LAZY_FETCH=1 git -C "$WS" checkout -q -f --detach "$to" 2>/dev/null && return 0
+    } | lane_blobs || all=0
+    # (29 Dec: a file still not here, GitHub refusing it, and the checkout that asks for nothing does not fail at once: git
+    # first looks whether the missing file is one it was promised, through every pack of main's history. 35 to 46 minutes
+    # each time, with no word, six times in ten shard logs of 28 Dec. So then the checkout below at once, with its time limit.
+    # LANE_CHECKOUT_DIRECT=0: as before)
+    if (( all )) || [[ ${LANE_CHECKOUT_DIRECT:-1} == 0 ]]; then
+      GIT_NO_LAZY_FETCH=1 git -C "$WS" checkout -q -f --detach "$to" 2>/dev/null && return 0
+    fi
     timeout -k 5 "${LANE_GIT_SECONDS:-300}" git -C "$WS" checkout -q -f --detach "$to"; return
   fi
   git -C "$WS" checkout -q -f --detach "$to"

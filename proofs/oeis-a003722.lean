@@ -1,5 +1,8 @@
 import OMAStatements.S_oeis_a003722
 import Mathlib
+open Complex (I_im I_mul_I I_re I_sq add_im imCLM mul_im neg_im norm_I norm_real ofReal_div ofReal_exp ofReal_im ofReal_mul ofReal_natCast ofReal_ofNat ofReal_one ofReal_pow ofReal_re ofReal_tsum)
+open Set (Ioo)
+open Real
 
 /-!
 # OEIS A003722: Bessel series for odd derivatives of `sin (sinh x)` at `0`
@@ -45,20 +48,20 @@ private lemma q20 (ν : ℕ) :
     Summable fun m : ℕ =>
       ((1 : ℝ) / 2) ^ (2 * m + ν) / ((m.factorial : ℝ) * ((m + ν).factorial : ℝ)) := by
   have hu : Summable fun m : ℕ => (1 / (ν.factorial : ℝ)) * ((1 : ℝ) ^ m / (m.factorial : ℝ)) :=
-    (Real.summable_pow_div_factorial 1).mul_left _
+    (summable_pow_div_factorial 1).mul_left _
   exact Summable.of_nonneg_of_le (q13 ν) (q21 ν) hu
 
 private lemma q22 (ν : ℕ) : 0 ≤ besselI ν 1 :=
   tsum_nonneg (q13 ν)
 
-private lemma q29 (ν : ℕ) : besselI ν 1 ≤ Real.exp 1 / (ν.factorial : ℝ) := by
+private lemma q29 (ν : ℕ) : besselI ν 1 ≤ exp 1 / (ν.factorial : ℝ) := by
   have hu : Summable fun m : ℕ => (1 / (ν.factorial : ℝ)) * ((1 : ℝ) ^ m / (m.factorial : ℝ)) :=
-    (Real.summable_pow_div_factorial 1).mul_left _
+    (summable_pow_div_factorial 1).mul_left _
   have hle : besselI ν 1 ≤
       ∑' m : ℕ, (1 / (ν.factorial : ℝ)) * ((1 : ℝ) ^ m / (m.factorial : ℝ)) :=
     (q20 ν).tsum_le_tsum (q21 ν) hu
-  have hexp : (∑' m : ℕ, (1 : ℝ) ^ m / (m.factorial : ℝ)) = Real.exp 1 := by
-    rw [Real.exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
+  have hexp : (∑' m : ℕ, (1 : ℝ) ^ m / (m.factorial : ℝ)) = exp 1 := by
+    rw [exp_eq_exp_ℝ, NormedSpace.exp_eq_tsum_div]
   rw [tsum_mul_left, hexp] at hle
   simpa [div_eq_mul_inv, mul_comm] using hle
 
@@ -116,69 +119,69 @@ private lemma q14 (z : ℂ) :
   rw [Complex.exp_eq_exp_ℂ, NormedSpace.exp_eq_tsum_div]
 
 private lemma q10 (k : ℕ) : (Complex.I ^ (2 * k)).im = 0 := by
-  rw [pow_mul, Complex.I_sq]
+  rw [pow_mul, I_sq]
   have h : ((-1 : ℂ) ^ k) = (((-1 : ℝ) ^ k : ℝ) : ℂ) := by push_cast; rfl
-  rw [h, Complex.ofReal_im]
+  rw [h, ofReal_im]
 
 private lemma q12 (k : ℕ) : (Complex.I ^ (2 * k + 1)).im = (-1 : ℝ) ^ k := by
-  rw [pow_succ, pow_mul, Complex.I_sq]
+  rw [pow_succ, pow_mul, I_sq]
   rw [show ((-1 : ℂ) ^ k) * Complex.I = (((-1 : ℝ) ^ k : ℝ) : ℂ) * Complex.I by push_cast; rfl]
-  rw [Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re, Complex.I_im]
+  rw [mul_im, ofReal_re, ofReal_im, I_re, I_im]
   ring
 
 private lemma q2 (k : ℕ) : ((-Complex.I) ^ (2 * k)).im = 0 := by
-  rw [pow_mul, neg_sq, Complex.I_sq]
+  rw [pow_mul, neg_sq, I_sq]
   have h : ((-1 : ℂ) ^ k) = (((-1 : ℝ) ^ k : ℝ) : ℂ) := by push_cast; rfl
-  rw [h, Complex.ofReal_im]
+  rw [h, ofReal_im]
 
 private lemma q6 (k : ℕ) :
     ((-Complex.I) ^ (2 * k + 1)).im = -((-1 : ℝ) ^ k) := by
-  rw [pow_succ, pow_mul, neg_sq, Complex.I_sq]
+  rw [pow_succ, pow_mul, neg_sq, I_sq]
   rw [show ((-1 : ℂ) ^ k) * (-Complex.I) = -((((-1 : ℝ) ^ k : ℝ) : ℂ) * Complex.I) by
     push_cast; ring]
-  rw [Complex.neg_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im, Complex.I_re,
-    Complex.I_im]
+  rw [neg_im, mul_im, ofReal_re, ofReal_im, I_re,
+    I_im]
   ring
 
 private lemma q5 (x : ℝ) :
     Summable fun ν : ℕ =>
       Complex.I ^ ν * Complex.exp ((ν : ℂ) * (x : ℂ)) * (besselI ν 1 : ℂ) := by
   have hu : Summable fun ν : ℕ =>
-      Real.exp 1 * ((Real.exp x) ^ ν / (ν.factorial : ℝ)) :=
-    (Real.summable_pow_div_factorial (Real.exp x)).mul_left _
+      exp 1 * ((exp x) ^ ν / (ν.factorial : ℝ)) :=
+    (summable_pow_div_factorial (exp x)).mul_left _
   refine Summable.of_norm_bounded hu (fun ν => ?_)
-  rw [norm_mul, norm_mul, norm_pow, Complex.norm_I, one_pow, one_mul]
-  have hexp_norm : ‖Complex.exp ((ν : ℂ) * (x : ℂ))‖ = (Real.exp x) ^ ν := by
+  rw [norm_mul, norm_mul, norm_pow, norm_I, one_pow, one_mul]
+  have hexp_norm : ‖Complex.exp ((ν : ℂ) * (x : ℂ))‖ = (exp x) ^ ν := by
     rw [show (ν : ℂ) * (x : ℂ) = (((ν : ℝ) * x : ℝ) : ℂ) by push_cast; rfl]
-    rw [← Complex.ofReal_exp, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-    rw [Real.exp_nat_mul]
-  rw [hexp_norm, Complex.norm_real, Real.norm_of_nonneg (q22 ν)]
+    rw [← ofReal_exp, norm_real, norm_of_nonneg (exp_pos _).le]
+    rw [exp_nat_mul]
+  rw [hexp_norm, norm_real, norm_of_nonneg (q22 ν)]
   calc
-    (Real.exp x) ^ ν * besselI ν 1
-      ≤ (Real.exp x) ^ ν * (Real.exp 1 / (ν.factorial : ℝ)) :=
+    (exp x) ^ ν * besselI ν 1
+      ≤ (exp x) ^ ν * (exp 1 / (ν.factorial : ℝ)) :=
         mul_le_mul_of_nonneg_left (q29 ν) (by positivity)
-    _ = Real.exp 1 * ((Real.exp x) ^ ν / (ν.factorial : ℝ)) := by ring
+    _ = exp 1 * ((exp x) ^ ν / (ν.factorial : ℝ)) := by ring
 
 private lemma q1 (x : ℝ) :
     Summable fun ν : ℕ =>
       (-Complex.I) ^ (ν + 1) * Complex.exp (-(((ν + 1 : ℕ) : ℂ) * (x : ℂ))) *
         (besselI (ν + 1) 1 : ℂ) := by
   have hu : Summable fun ν : ℕ =>
-      Real.exp 1 * ((Real.exp (-x)) ^ (ν + 1) / ((ν + 1).factorial : ℝ)) :=
-    ((Real.summable_pow_div_factorial (Real.exp (-x))).comp_injective Nat.succ_injective).mul_left _
+      exp 1 * ((exp (-x)) ^ (ν + 1) / ((ν + 1).factorial : ℝ)) :=
+    ((summable_pow_div_factorial (exp (-x))).comp_injective Nat.succ_injective).mul_left _
   refine Summable.of_norm_bounded hu (fun ν => ?_)
-  rw [norm_mul, norm_mul, norm_pow, norm_neg, Complex.norm_I, one_pow, one_mul]
-  have hexp_norm : ‖Complex.exp (-(((ν + 1 : ℕ) : ℂ) * (x : ℂ)))‖ = (Real.exp (-x)) ^ (ν + 1) := by
+  rw [norm_mul, norm_mul, norm_pow, norm_neg, norm_I, one_pow, one_mul]
+  have hexp_norm : ‖Complex.exp (-(((ν + 1 : ℕ) : ℂ) * (x : ℂ)))‖ = (exp (-x)) ^ (ν + 1) := by
     rw [show -(((ν + 1 : ℕ) : ℂ) * (x : ℂ)) = ((((ν + 1 : ℕ) : ℝ) * (-x) : ℝ) : ℂ) by
       push_cast; ring]
-    rw [← Complex.ofReal_exp, Complex.norm_real, Real.norm_of_nonneg (Real.exp_pos _).le]
-    rw [Real.exp_nat_mul]
-  rw [hexp_norm, Complex.norm_real, Real.norm_of_nonneg (q22 (ν + 1))]
+    rw [← ofReal_exp, norm_real, norm_of_nonneg (exp_pos _).le]
+    rw [exp_nat_mul]
+  rw [hexp_norm, norm_real, norm_of_nonneg (q22 (ν + 1))]
   calc
-    (Real.exp (-x)) ^ (ν + 1) * besselI (ν + 1) 1
-      ≤ (Real.exp (-x)) ^ (ν + 1) * (Real.exp 1 / ((ν + 1).factorial : ℝ)) :=
+    (exp (-x)) ^ (ν + 1) * besselI (ν + 1) 1
+      ≤ (exp (-x)) ^ (ν + 1) * (exp 1 / ((ν + 1).factorial : ℝ)) :=
         mul_le_mul_of_nonneg_left (q29 (ν + 1)) (by positivity)
-    _ = Real.exp 1 * ((Real.exp (-x)) ^ (ν + 1) / ((ν + 1).factorial : ℝ)) := by ring
+    _ = exp 1 * ((exp (-x)) ^ (ν + 1) / ((ν + 1).factorial : ℝ)) := by ring
 
 private noncomputable def q30 (x : ℝ) (a : ℕ) : ℂ :=
   ((Complex.I / 2) * Complex.exp (x : ℂ)) ^ a / (a.factorial : ℂ)
@@ -210,11 +213,11 @@ private lemma q24 (x : ℝ) (ν : ℕ) :
         mul_pow, mul_pow, pow_add Complex.I m ν, pow_add ((1 : ℂ) / 2) (2 * m) ν,
         two_mul, pow_add ((1 : ℂ) / 2) m m, pow_add ((1 : ℂ) / 2) m ν]
       have hpair : Complex.I ^ m * (-Complex.I) ^ m = 1 := by
-        rw [← mul_pow, mul_neg, Complex.I_mul_I, neg_neg, one_pow]
+        rw [← mul_pow, mul_neg, I_mul_I, neg_neg, one_pow]
       linear_combination
         (((1 : ℂ) / 2) ^ m * ((1 : ℂ) / 2) ^ m * ((1 : ℂ) / 2) ^ ν * Complex.I ^ ν) * hpair
-    simp only [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_mul,
-      Complex.ofReal_natCast, Complex.ofReal_one, Complex.ofReal_ofNat]
+    simp only [ofReal_div, ofReal_pow, ofReal_mul,
+      ofReal_natCast, ofReal_one, ofReal_ofNat]
     calc
       ((Complex.I / 2) ^ (m + ν) * Complex.exp (((m + ν : ℕ) : ℂ) * (x : ℂ)) /
           ((m + ν).factorial : ℂ)) *
@@ -230,7 +233,7 @@ private lemma q24 (x : ℝ) (ν : ℕ) :
             (((1 : ℂ) / 2) ^ (2 * m + ν) /
               ((m.factorial : ℂ) * ((m + ν).factorial : ℂ))) := by ring
   simp_rw [hterm]
-  rw [tsum_mul_left, ← Complex.ofReal_tsum]
+  rw [tsum_mul_left, ← ofReal_tsum]
   rfl
 
 private lemma q23 (x : ℝ) (ν : ℕ) :
@@ -261,12 +264,12 @@ private lemma q23 (x : ℝ) (ν : ℕ) :
         pow_add ((1 : ℂ) / 2) (2 * m) (ν + 1), two_mul,
         pow_add ((1 : ℂ) / 2) m m, pow_add ((1 : ℂ) / 2) m (ν + 1)]
       have hpair : Complex.I ^ m * (-Complex.I) ^ m = 1 := by
-        rw [← mul_pow, mul_neg, Complex.I_mul_I, neg_neg, one_pow]
+        rw [← mul_pow, mul_neg, I_mul_I, neg_neg, one_pow]
       linear_combination
         (((1 : ℂ) / 2) ^ m * ((1 : ℂ) / 2) ^ m * ((1 : ℂ) / 2) ^ (ν + 1) *
           (-Complex.I) ^ (ν + 1)) * hpair
-    simp only [Complex.ofReal_div, Complex.ofReal_pow, Complex.ofReal_mul,
-      Complex.ofReal_natCast, Complex.ofReal_one, Complex.ofReal_ofNat]
+    simp only [ofReal_div, ofReal_pow, ofReal_mul,
+      ofReal_natCast, ofReal_one, ofReal_ofNat]
     calc
       ((Complex.I / 2) ^ m * Complex.exp ((m : ℂ) * (x : ℂ)) / (m.factorial : ℂ)) *
         ((-Complex.I / 2) ^ (m + (ν + 1)) *
@@ -283,17 +286,17 @@ private lemma q23 (x : ℝ) (ν : ℕ) :
             (((1 : ℂ) / 2) ^ (2 * m + (ν + 1)) /
               ((m.factorial : ℂ) * ((m + (ν + 1)).factorial : ℂ))) := by ring
   simp_rw [hterm]
-  rw [tsum_mul_left, ← Complex.ofReal_tsum]
+  rw [tsum_mul_left, ← ofReal_tsum]
   rfl
 
 private lemma q3 (x : ℝ) :
     Summable fun a : ℕ => ‖q30 x a‖ :=
-  (Real.summable_pow_div_factorial ‖(Complex.I / 2) * Complex.exp (x : ℂ)‖).congr fun a => by
+  (summable_pow_div_factorial ‖(Complex.I / 2) * Complex.exp (x : ℂ)‖).congr fun a => by
     simp [q30, norm_pow]
 
 private lemma q4 (x : ℝ) :
     Summable fun b : ℕ => ‖q28 x b‖ :=
-  (Real.summable_pow_div_factorial ‖(-Complex.I / 2) * Complex.exp (-(x : ℂ))‖).congr fun b => by
+  (summable_pow_div_factorial ‖(-Complex.I / 2) * Complex.exp (-(x : ℂ))‖).congr fun b => by
     simp [q28, norm_pow]
 
 private lemma q9 (x : ℝ) :
@@ -306,15 +309,15 @@ private lemma q9 (x : ℝ) :
   exact hnorm.of_norm
 
 private lemma q15 (x : ℝ) :
-    Complex.exp (Complex.I * (Real.sinh x : ℂ)) =
+    Complex.exp (Complex.I * (sinh x : ℂ)) =
       (∑' ν : ℕ, Complex.I ^ ν * Complex.exp ((ν : ℂ) * (x : ℂ)) * (besselI ν 1 : ℂ)) +
       (∑' ν : ℕ, (-Complex.I) ^ (ν + 1) * Complex.exp (-(((ν + 1 : ℕ) : ℂ) * (x : ℂ))) *
         (besselI (ν + 1) 1 : ℂ)) := by
-  have hprod_eq : Complex.exp (Complex.I * (Real.sinh x : ℂ)) =
+  have hprod_eq : Complex.exp (Complex.I * (sinh x : ℂ)) =
       ∑' p : ℕ × ℕ, q30 x p.1 * q28 x p.2 := by
-    have harg : Complex.I * (Real.sinh x : ℂ) =
+    have harg : Complex.I * (sinh x : ℂ) =
         (Complex.I / 2) * Complex.exp (x : ℂ) + (-Complex.I / 2) * Complex.exp (-(x : ℂ)) := by
-      rw [Real.sinh_eq]
+      rw [sinh_eq]
       push_cast
       ring
     have h1 : Complex.exp ((Complex.I / 2) * Complex.exp (x : ℂ)) =
@@ -331,7 +334,7 @@ private lemma q15 (x : ℝ) :
   have hre_summable : Summable (fun q : (ℕ ⊕ ℕ) × ℕ => F (q25 q)) :=
     (q25.summable_iff (f := F)).mpr (q9 x)
   let g : ℕ ⊕ ℕ → ℂ := fun s => ∑' m : ℕ, F (q25 (s, m))
-  have hiter : Complex.exp (Complex.I * (Real.sinh x : ℂ)) = ∑' s : ℕ ⊕ ℕ, g s := by
+  have hiter : Complex.exp (Complex.I * (sinh x : ℂ)) = ∑' s : ℕ ⊕ ℕ, g s := by
     rw [hprod_eq, ← q25.tsum_eq F]
     exact hre_summable.tsum_prod
   have hg1 : ∀ ν : ℕ, g (Sum.inl ν) =
@@ -353,8 +356,8 @@ private lemma q15 (x : ℝ) :
   simp_rw [hg1, hg2]
 
 private lemma q19 (x : ℝ) :
-    Real.sin (Real.sinh x) =
-      ∑' k : ℕ, 2 * (-1 : ℝ) ^ k * besselI (2 * k + 1) 1 * Real.sinh ((2 * k + 1 : ℝ) * x) := by
+    sin (sinh x) =
+      ∑' k : ℕ, 2 * (-1 : ℝ) ^ k * besselI (2 * k + 1) 1 * sinh ((2 * k + 1 : ℝ) * x) := by
   let c1 : ℕ → ℂ := fun ν =>
     Complex.I ^ ν * Complex.exp ((ν : ℂ) * (x : ℂ)) * (besselI ν 1 : ℂ)
   let c2 : ℕ → ℂ := fun ν =>
@@ -362,39 +365,39 @@ private lemma q19 (x : ℝ) :
       (besselI (ν + 1) 1 : ℂ)
   have hc1 : Summable c1 := q5 x
   have hc2 : Summable c2 := q1 x
-  have hsum_split : Complex.exp (Complex.I * (Real.sinh x : ℂ)) =
+  have hsum_split : Complex.exp (Complex.I * (sinh x : ℂ)) =
       (∑' ν : ℕ, c1 ν) + (∑' ν : ℕ, c2 ν) := q15 x
-  have him := congrArg Complex.imCLM hsum_split
-  have hlhs : Complex.imCLM (Complex.exp (Complex.I * (Real.sinh x : ℂ))) =
-      Real.sin (Real.sinh x) := by
-    change (Complex.exp (Complex.I * (Real.sinh x : ℂ))).im = Real.sin (Real.sinh x)
+  have him := congrArg imCLM hsum_split
+  have hlhs : imCLM (Complex.exp (Complex.I * (sinh x : ℂ))) =
+      sin (sinh x) := by
+    change (Complex.exp (Complex.I * (sinh x : ℂ))).im = sin (sinh x)
     rw [mul_comm, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
-      Complex.add_im, Complex.ofReal_im, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.I_re, Complex.I_im]
+      add_im, ofReal_im, mul_im, ofReal_re,
+      ofReal_im, I_re, I_im]
     ring
-  rw [hlhs, map_add, Complex.imCLM.map_tsum hc1, Complex.imCLM.map_tsum hc2] at him
-  have him1 : Summable (fun ν : ℕ => (c1 ν).im) := Complex.imCLM.summable hc1
-  have him2 : Summable (fun ν : ℕ => (c2 ν).im) := Complex.imCLM.summable hc2
+  rw [hlhs, map_add, imCLM.map_tsum hc1, imCLM.map_tsum hc2] at him
+  have him1 : Summable (fun ν : ℕ => (c1 ν).im) := imCLM.summable hc1
+  have him2 : Summable (fun ν : ℕ => (c2 ν).im) := imCLM.summable hc2
   have hc1_im : ∀ ν : ℕ,
-      (c1 ν).im = (Complex.I ^ ν).im * Real.exp ((ν : ℝ) * x) * besselI ν 1 := by
+      (c1 ν).im = (Complex.I ^ ν).im * exp ((ν : ℝ) * x) * besselI ν 1 := by
     intro ν
     dsimp only [c1]
     rw [show (ν : ℂ) * (x : ℂ) = (((ν : ℝ) * x : ℝ) : ℂ) by push_cast; rfl,
-      ← Complex.ofReal_exp, Complex.mul_im, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.ofReal_re, Complex.ofReal_im]
+      ← ofReal_exp, mul_im, mul_im, ofReal_re,
+      ofReal_im, ofReal_re, ofReal_im]
     ring
   have hc2_im : ∀ ν : ℕ,
-      (c2 ν).im = ((-Complex.I) ^ (ν + 1)).im * Real.exp (-(((ν + 1 : ℕ) : ℝ) * x)) *
+      (c2 ν).im = ((-Complex.I) ^ (ν + 1)).im * exp (-(((ν + 1 : ℕ) : ℝ) * x)) *
         besselI (ν + 1) 1 := by
     intro ν
     dsimp only [c2]
     rw [show -(((ν + 1 : ℕ) : ℂ) * (x : ℂ)) = ((-(((ν + 1 : ℕ) : ℝ) * x) : ℝ) : ℂ) by
         push_cast; ring,
-      ← Complex.ofReal_exp, Complex.mul_im, Complex.mul_im, Complex.ofReal_re,
-      Complex.ofReal_im, Complex.ofReal_re, Complex.ofReal_im]
+      ← ofReal_exp, mul_im, mul_im, ofReal_re,
+      ofReal_im, ofReal_re, ofReal_im]
     ring
   have h1_odd : (∑' ν : ℕ, (c1 ν).im) =
-      ∑' k : ℕ, (-1 : ℝ) ^ k * Real.exp ((2 * k + 1 : ℝ) * x) * besselI (2 * k + 1) 1 := by
+      ∑' k : ℕ, (-1 : ℝ) ^ k * exp ((2 * k + 1 : ℝ) * x) * besselI (2 * k + 1) 1 := by
     rw [q18 him1]
     have heven : (∑' k : ℕ, (c1 (2 * k)).im) = 0 := by
       simp_rw [hc1_im, q10, zero_mul, tsum_zero]
@@ -404,7 +407,7 @@ private lemma q19 (x : ℝ) :
     push_cast
     ring
   have h2_odd : (∑' ν : ℕ, (c2 ν).im) =
-      ∑' k : ℕ, (-((-1 : ℝ) ^ k)) * Real.exp (-((2 * k + 1 : ℝ) * x)) * besselI (2 * k + 1) 1 := by
+      ∑' k : ℕ, (-((-1 : ℝ) ^ k)) * exp (-((2 * k + 1 : ℝ) * x)) * besselI (2 * k + 1) 1 := by
     rw [q18 him2]
     have hodd : (∑' k : ℕ, (c2 (2 * k + 1)).im) = 0 := by
       have hterm : ∀ k : ℕ, (c2 (2 * k + 1)).im = 0 := by
@@ -418,7 +421,7 @@ private lemma q19 (x : ℝ) :
     push_cast
     ring
   have hs_pos : Summable fun k : ℕ =>
-      (-1 : ℝ) ^ k * Real.exp ((2 * k + 1 : ℝ) * x) * besselI (2 * k + 1) 1 := by
+      (-1 : ℝ) ^ k * exp ((2 * k + 1 : ℝ) * x) * besselI (2 * k + 1) 1 := by
     have hsub : Summable (fun k : ℕ => (c1 (2 * k + 1)).im) :=
       him1.comp_injective (fun a b h => by omega)
     refine hsub.congr (fun k => ?_)
@@ -426,130 +429,130 @@ private lemma q19 (x : ℝ) :
     push_cast
     ring
   have hs_neg : Summable fun k : ℕ =>
-      (-((-1 : ℝ) ^ k)) * Real.exp (-((2 * k + 1 : ℝ) * x)) * besselI (2 * k + 1) 1 := by
+      (-((-1 : ℝ) ^ k)) * exp (-((2 * k + 1 : ℝ) * x)) * besselI (2 * k + 1) 1 := by
     have hsub : Summable (fun k : ℕ => (c2 (2 * k)).im) :=
       him2.comp_injective (fun a b h => by omega)
     refine hsub.congr (fun k => ?_)
     rw [hc2_im, q6]
     push_cast
     ring
-  change Real.sin (Real.sinh x) = (∑' ν : ℕ, (c1 ν).im) + (∑' ν : ℕ, (c2 ν).im) at him
+  change sin (sinh x) = (∑' ν : ℕ, (c1 ν).im) + (∑' ν : ℕ, (c2 ν).im) at him
   rw [him, h1_odd, h2_odd, ← hs_pos.tsum_add hs_neg]
   refine tsum_congr (fun k => ?_)
-  rw [Real.sinh_eq]
+  rw [sinh_eq]
   ring
 
 private noncomputable def q32 (r k : ℕ) (x : ℝ) : ℝ :=
   (-1 : ℝ) ^ k * besselI (2 * k + 1) 1 *
-    (((2 * k + 1 : ℝ) ^ r * Real.exp ((2 * k + 1 : ℝ) * x)) -
-      ((-(2 * k + 1 : ℝ)) ^ r * Real.exp (-(2 * k + 1 : ℝ) * x)))
+    (((2 * k + 1 : ℝ) ^ r * exp ((2 * k + 1 : ℝ) * x)) -
+      ((-(2 * k + 1 : ℝ)) ^ r * exp (-(2 * k + 1 : ℝ) * x)))
 
 private noncomputable def q31 (r k : ℕ) : ℝ :=
-  2 * Real.exp 1 * (r.factorial : ℝ) *
-    ((Real.exp 2) ^ (2 * k + 1) / ((2 * k + 1).factorial : ℝ))
+  2 * exp 1 * (r.factorial : ℝ) *
+    ((exp 2) ^ (2 * k + 1) / ((2 * k + 1).factorial : ℝ))
 
 private lemma q16 (r : ℕ) : Summable (q31 r) := by
   unfold q31
-  exact ((Real.summable_pow_div_factorial (Real.exp 2)).comp_injective
+  exact ((summable_pow_div_factorial (exp 2)).comp_injective
     (fun a b h => by omega)).mul_left _
 
 private lemma q11 (r k : ℕ) (x : ℝ) :
     HasDerivAt (q32 r k) (q32 (r + 1) k x) x := by
   let c : ℝ := 2 * k + 1
-  have h1 : HasDerivAt (fun y : ℝ => c ^ r * Real.exp (c * y)) (c ^ (r + 1) * Real.exp (c * x)) x := by
+  have h1 : HasDerivAt (fun y : ℝ => c ^ r * exp (c * y)) (c ^ (r + 1) * exp (c * x)) x := by
     have hmul : HasDerivAt (fun y : ℝ => c * y) c x := by
       simpa using (hasDerivAt_id x).const_mul c
-    have hexp : HasDerivAt (fun y : ℝ => Real.exp (c * y)) (Real.exp (c * x) * c) x :=
+    have hexp : HasDerivAt (fun y : ℝ => exp (c * y)) (exp (c * x) * c) x :=
       hmul.exp
     refine (hexp.const_mul (c ^ r)).congr_deriv ?_
     rw [pow_succ]
     ring
-  have h2 : HasDerivAt (fun y : ℝ => (-c) ^ r * Real.exp ((-c) * y))
-      ((-c) ^ (r + 1) * Real.exp ((-c) * x)) x := by
+  have h2 : HasDerivAt (fun y : ℝ => (-c) ^ r * exp ((-c) * y))
+      ((-c) ^ (r + 1) * exp ((-c) * x)) x := by
     have hmul : HasDerivAt (fun y : ℝ => (-c) * y) (-c) x := by
       simpa using (hasDerivAt_id x).const_mul (-c)
-    have hexp : HasDerivAt (fun y : ℝ => Real.exp ((-c) * y)) (Real.exp ((-c) * x) * (-c)) x :=
+    have hexp : HasDerivAt (fun y : ℝ => exp ((-c) * y)) (exp ((-c) * x) * (-c)) x :=
       hmul.exp
     refine (hexp.const_mul ((-c) ^ r)).congr_deriv ?_
     rw [pow_succ]
     ring
   exact (h1.sub h2).const_mul ((-1 : ℝ) ^ k * besselI (2 * k + 1) 1)
 
-private lemma q17 (r k : ℕ) {y : ℝ} (hy : y ∈ Set.Ioo (-1 : ℝ) 1) :
+private lemma q17 (r k : ℕ) {y : ℝ} (hy : y ∈ Ioo (-1 : ℝ) 1) :
     ‖q32 r k y‖ ≤ q31 r k := by
   let c : ℝ := 2 * k + 1
   have hc : 0 ≤ c := by positivity
   have h1 : c * y ≤ c := by nlinarith [hy.2]
   have h2 : -(c * y) ≤ c := by nlinarith [hy.1]
-  have hexp1 : Real.exp (c * y) ≤ Real.exp c := Real.exp_le_exp.mpr h1
-  have hexp2 : Real.exp (-(c * y)) ≤ Real.exp c := Real.exp_le_exp.mpr h2
-  have hpow : c ^ r ≤ (r.factorial : ℝ) * Real.exp c := by
-    have h := Real.pow_div_factorial_le_exp c hc r
+  have hexp1 : exp (c * y) ≤ exp c := exp_le_exp.mpr h1
+  have hexp2 : exp (-(c * y)) ≤ exp c := exp_le_exp.mpr h2
+  have hpow : c ^ r ≤ (r.factorial : ℝ) * exp c := by
+    have h := pow_div_factorial_le_exp c hc r
     have hfac : (0 : ℝ) < (r.factorial : ℝ) := by positivity
     exact (div_le_iff₀ hfac).mp h |>.trans_eq (mul_comm _ _)
   have hdiff :
-      |c ^ r * Real.exp (c * y) - (-c) ^ r * Real.exp (-(c * y))| ≤
-        2 * (r.factorial : ℝ) * (Real.exp 2) ^ (2 * k + 1) := by
+      |c ^ r * exp (c * y) - (-c) ^ r * exp (-(c * y))| ≤
+        2 * (r.factorial : ℝ) * (exp 2) ^ (2 * k + 1) := by
     have habs :
-        |c ^ r * Real.exp (c * y) - (-c) ^ r * Real.exp (-(c * y))| ≤
-          |c ^ r * Real.exp (c * y)| + |(-c) ^ r * Real.exp (-(c * y))| :=
+        |c ^ r * exp (c * y) - (-c) ^ r * exp (-(c * y))| ≤
+          |c ^ r * exp (c * y)| + |(-c) ^ r * exp (-(c * y))| :=
       abs_sub _ _
-    have ha1 : |c ^ r * Real.exp (c * y)| = c ^ r * Real.exp (c * y) :=
-      abs_of_nonneg (mul_nonneg (pow_nonneg hc r) (Real.exp_pos _).le)
-    have ha2 : |(-c) ^ r * Real.exp (-(c * y))| = c ^ r * Real.exp (-(c * y)) := by
-      rw [abs_mul, abs_pow, abs_neg, abs_of_nonneg hc, abs_of_nonneg (Real.exp_pos _).le]
-    have hexp_sq : Real.exp c * Real.exp c = (Real.exp 2) ^ (2 * k + 1) := by
-      rw [← Real.exp_add, ← Real.exp_nat_mul]
+    have ha1 : |c ^ r * exp (c * y)| = c ^ r * exp (c * y) :=
+      abs_of_nonneg (mul_nonneg (pow_nonneg hc r) (exp_pos _).le)
+    have ha2 : |(-c) ^ r * exp (-(c * y))| = c ^ r * exp (-(c * y)) := by
+      rw [abs_mul, abs_pow, abs_neg, abs_of_nonneg hc, abs_of_nonneg (exp_pos _).le]
+    have hexp_sq : exp c * exp c = (exp 2) ^ (2 * k + 1) := by
+      rw [← exp_add, ← exp_nat_mul]
       congr 1
       dsimp only [c]
       push_cast
       ring
     calc
-      |c ^ r * Real.exp (c * y) - (-c) ^ r * Real.exp (-(c * y))|
-        ≤ c ^ r * Real.exp (c * y) + c ^ r * Real.exp (-(c * y)) := by linarith
-      _ ≤ c ^ r * Real.exp c + c ^ r * Real.exp c := by
+      |c ^ r * exp (c * y) - (-c) ^ r * exp (-(c * y))|
+        ≤ c ^ r * exp (c * y) + c ^ r * exp (-(c * y)) := by linarith
+      _ ≤ c ^ r * exp c + c ^ r * exp c := by
           gcongr
-      _ = 2 * (c ^ r * Real.exp c) := by ring
-      _ ≤ 2 * (((r.factorial : ℝ) * Real.exp c) * Real.exp c) := by
+      _ = 2 * (c ^ r * exp c) := by ring
+      _ ≤ 2 * (((r.factorial : ℝ) * exp c) * exp c) := by
           gcongr
-      _ = 2 * (r.factorial : ℝ) * (Real.exp c * Real.exp c) := by ring
-      _ = 2 * (r.factorial : ℝ) * (Real.exp 2) ^ (2 * k + 1) := by rw [hexp_sq]
-  rw [Real.norm_eq_abs]
+      _ = 2 * (r.factorial : ℝ) * (exp c * exp c) := by ring
+      _ = 2 * (r.factorial : ℝ) * (exp 2) ^ (2 * k + 1) := by rw [hexp_sq]
+  rw [norm_eq_abs]
   unfold q32 q31
   rw [abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
     abs_of_nonneg (q22 (2 * k + 1))]
   have hneg : -(2 * (k : ℝ) + 1) * y = -(c * y) := by dsimp only [c]; ring
   rw [show (2 * (k : ℝ) + 1) = c from rfl, hneg]
   calc
-    besselI (2 * k + 1) 1 * |c ^ r * Real.exp (c * y) - (-c) ^ r * Real.exp (-(c * y))|
-      ≤ (Real.exp 1 / ((2 * k + 1).factorial : ℝ)) *
-          (2 * (r.factorial : ℝ) * (Real.exp 2) ^ (2 * k + 1)) := by
+    besselI (2 * k + 1) 1 * |c ^ r * exp (c * y) - (-c) ^ r * exp (-(c * y))|
+      ≤ (exp 1 / ((2 * k + 1).factorial : ℝ)) *
+          (2 * (r.factorial : ℝ) * (exp 2) ^ (2 * k + 1)) := by
         exact mul_le_mul (q29 (2 * k + 1)) hdiff (abs_nonneg _) (by positivity)
-    _ = 2 * Real.exp 1 * (r.factorial : ℝ) *
-          ((Real.exp 2) ^ (2 * k + 1) / ((2 * k + 1).factorial : ℝ)) := by ring
+    _ = 2 * exp 1 * (r.factorial : ℝ) *
+          ((exp 2) ^ (2 * k + 1) / ((2 * k + 1).factorial : ℝ)) := by ring
 
 private lemma q7 (r : ℕ) : Summable (fun k : ℕ => q32 r k 0) :=
   Summable.of_norm_bounded (q16 r)
     (fun k => q17 r k (by simp))
 
 private lemma q8 (r : ℕ) :
-    ∀ x ∈ Set.Ioo (-1 : ℝ) 1,
-      iteratedDeriv r (fun y : ℝ => Real.sin (Real.sinh y)) x = ∑' k : ℕ, q32 r k x := by
+    ∀ x ∈ Ioo (-1 : ℝ) 1,
+      iteratedDeriv r (fun y : ℝ => sin (sinh y)) x = ∑' k : ℕ, q32 r k x := by
   induction r with
   | zero =>
     intro x _
     rw [iteratedDeriv_zero, q19]
     refine tsum_congr (fun k => ?_)
     unfold q32
-    rw [Real.sinh_eq, pow_zero, pow_zero, one_mul, one_mul,
+    rw [sinh_eq, pow_zero, pow_zero, one_mul, one_mul,
       show -(2 * (k : ℝ) + 1) * x = -((2 * (k : ℝ) + 1) * x) by ring]
     ring
   | succ r ih =>
     intro x hx
     rw [iteratedDeriv_succ]
-    have heq : iteratedDeriv r (fun y : ℝ => Real.sin (Real.sinh y)) =ᶠ[nhds x]
+    have heq : iteratedDeriv r (fun y : ℝ => sin (sinh y)) =ᶠ[nhds x]
         (fun y => ∑' k : ℕ, q32 r k y) :=
-      Filter.eventuallyEq_iff_exists_mem.mpr ⟨Set.Ioo (-1) 1, isOpen_Ioo.mem_nhds hx, ih⟩
+      Filter.eventuallyEq_iff_exists_mem.mpr ⟨Ioo (-1) 1, isOpen_Ioo.mem_nhds hx, ih⟩
     rw [heq.deriv_eq]
     have hderiv := hasDerivAt_tsum_of_isPreconnected
       (q16 (r + 1))
@@ -557,14 +560,14 @@ private lemma q8 (r : ℕ) :
       isPreconnected_Ioo
       (fun k y _ => q11 r k y)
       (fun k y hy => q17 (r + 1) k hy)
-      (by simp : (0 : ℝ) ∈ Set.Ioo (-1 : ℝ) 1)
+      (by simp : (0 : ℝ) ∈ Ioo (-1 : ℝ) 1)
       (q7 r)
       hx
     exact hderiv.deriv
 
 private lemma main_proof :
     ∀ n : ℕ,
-      iteratedDeriv (2 * n + 1) (fun x : ℝ => Real.sin (Real.sinh x)) 0 =
+      iteratedDeriv (2 * n + 1) (fun x : ℝ => sin (sinh x)) 0 =
         -2 * ∑' k : ℕ,
           (-1 : ℝ) ^ (k + 1) * ((2 * k + 1 : ℝ) ^ (2 * n + 1)) * besselI (2 * k + 1) 1 := by
   intro n
@@ -574,7 +577,7 @@ private lemma main_proof :
         -2 * ((-1 : ℝ) ^ (k + 1) * ((2 * k + 1 : ℝ) ^ (2 * n + 1)) * besselI (2 * k + 1) 1) := by
     intro k
     unfold q32
-    rw [mul_zero, mul_zero, Real.exp_zero, mul_one, mul_one]
+    rw [mul_zero, mul_zero, exp_zero, mul_one, mul_one]
     have hodd : (-(2 * (k : ℝ) + 1)) ^ (2 * n + 1) = -((2 * (k : ℝ) + 1) ^ (2 * n + 1)) :=
       Odd.neg_pow ⟨n, rfl⟩ _
     rw [hodd, pow_succ]

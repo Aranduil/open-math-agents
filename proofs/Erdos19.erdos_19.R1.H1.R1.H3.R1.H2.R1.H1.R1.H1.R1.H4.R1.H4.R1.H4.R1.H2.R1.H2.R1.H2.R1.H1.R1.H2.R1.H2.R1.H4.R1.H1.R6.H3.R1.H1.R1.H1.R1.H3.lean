@@ -1,1897 +1,484 @@
 import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6_H3_R1_H1_R1_H1_R1
-
-/-! Check the listed normalized inside-star prefixes. -/
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart3506
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 2176, 4178, 6688] []
-    [
-    .inl 7,
-    .inl 7,
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart3506
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart3583
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 2176, 4272, 4642] [(13031284350976, [(14,0x103400080b0000415000405200201222000484008120801044880411100104428240a200102841000920008244)]),
-(4506583448962, [(23,0x40c400103080008b0000129001005400081480010508050141010050240013020404880201210008482010114004044200410a00083080140c101802c04100a201002840100940080244)]),
-(79893970983684, [(17,0x400c400083080014a4000094400805080041408080488000920800444420011080204280020c428002c02000a208002840200940200244)]),
-(21510434620933, [(21,0xc0d00800148200051041014100804c000812210004840081208040450002112000844402011080404284400c200203040008b010002880800a120802504000920100244)]),
-(99837640510346, [(20,0x8003100200c200102c00200a40040148020051000214100045020081300020488080121000448220011400403080010c102002c00018a120002500008920200244)]),
-(2450564816267, [(25,0x20d000013100200c200082c02040a402001500080520000944040050810012220004840101209000450001112000444400811084004284000d004003100100c202003040040b000102848800942000248)]),
-(11110188298764, [(19,0x4d000803102000c20002290000450840014100805028001301000484008112000444400090a10203080040c120002c04000a201002840040920008244)]),
-(26536662153231, [(15,0x10d002003100800c20001290002050800414100084c01001220004484002120804045001011080023400100a20008250)]),
-(80507654900498, [(15,0x4d000023100800c200409480002502000930008048840012100a045000211100084420010d010003100080a10020244)]),
-(57231010875412, [(13,0x200a40001148000251000114080804c0004121008044880010a00023100408a208002500040922000244)]),
-(1491751641502, [(18,0x803400020c200022c00800a40000942020050408014080204c00011212000482100112000244410011080104280040d001003100040b00010248)]),
-(83018497397151, [(10,0x4003100040c200802c0002051010014100084c08000c400102880100a10080244)]),
-(62913395768736, [(8,0x23400100504100122001044400410a02003400008c40020288)]),
-(89164515270945, [(3,0x105028000c10008248)]),
-(44707830010914, [(4,0x10015001003100200a20800244)]),
-(62968823153827, [(3,0x25200200d02000288)]),
-(56806522651562, [(3,0x805040080d00800284)]),
-(71478341772460, [(5,0x251001011400024280080d00004288)]),
-(22033191684525, [(5,0x1050800094101004500080c40010288)]),
-(11218899552818, [(3,0x10005101001300010340)]),
-(71620876239157, [(4,0x40014080104480008d00080288)])]
-    [
-    .inr [.inr [(31,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014000)], .inr [(28,0x1b41b41ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(28,0x1b41b41ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inl 7, .inl 7, .inl 7, .inr [(21,0x1b40001ac1ac1ac0051ac1ac1ac1ac000000000000000000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(18,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(19,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac000000000000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(19,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(19,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(14,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(14,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac005)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014000)], .inr [(28,0x1b41b41ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(26,0x1b41b41ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inl 7, .inl 7, .inl 7, .inr [(20,0x1b40001ac1ac0051ac1ac1ac000000000000000000000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(17,0x1b40001ac1ac1ac1ac1ac1ac000000000000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(17,0x1b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b40001ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b40001ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac005)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014000)], .inr [(29,0x1b41b40001ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014000)], .inr [(28,0x1b41b41ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(26,0x1b41b41ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inl 7, .inl 7, .inl 7, .inr [(19,0x1b40001ac1ac0051ac1ac1ac000000000000000000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(16,0x1b40001ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(17,0x1b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b40001ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b40001ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac005)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inr [(29,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(29,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(29,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inl 7, .inl 7, .inl 7, .inr [(22,0x1b40000001ac1ac1ac0051ac1ac1ac1ac000000000000000000000000000)], .inr [(20,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(21,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(18,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(19,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(21,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(20,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(20,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(15,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(15,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(13,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(13,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(13,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac005)], .inr [(13,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(28,0x1b41b40001ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(28,0x1b41b41ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inl 7, .inl 7, .inl 7, .inr [(22,0x1b40000001ac1ac0051ac1ac1ac1ac000000000000000000000000000000)], .inr [(19,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(19,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(18,0x1b40000001ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(18,0x1b40000001ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(20,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(20,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(19,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(14,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(14,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40000001ac1ac1ac1ac1ac1ac005)], .inr [(12,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(28,0x1b41b41ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inr [(28,0x1b41b41ac1ac1ac1ac1ac1ac1ac000000000000000000000000000000000000000014014014)], .inl 7, .inl 7, .inl 7, .inr [(21,0x1b40001ac1ac1ac0051ac1ac1ac1ac000000000000000000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(18,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(19,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac000000000000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(19,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(14,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(14,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac005)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inl 7, .inl 7, .inl 7, .inr [(21,0x1b40001ac1ac1ac0051ac1ac1ac1ac000000000000000000000000000)], .inr [(19,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(17,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(18,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(19,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(20,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(18,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(18,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(14,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac005)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inl 7, .inl 7, .inl 7, .inr [(20,0x1b40001ac1ac0051ac1ac1ac000000000000000000000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(16,0x1b40001ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(16,0x1b40001ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(17,0x1b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(16,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b40001ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac005)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inl 7, .inl 7, .inl 7, .inr [(19,0x1b40001ac1ac0051ac1ac1ac000000000000000000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(15,0x1b40001ac1ac1ac1ac1ac1ac000000000000000)], .inr [(17,0x1b40001ac1ac1ac1ac1ac1ac000000000000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(17,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(16,0x1b40001ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(16,0x1b41b40001ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40001ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b40001ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac005)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inl 7, .inl 7, .inl 7, .inr [(19,0x1b41ac1ac0051ac1ac1ac1ac000000000000000000000000000)], .inr [(18,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(18,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(16,0x1b41ac1ac1ac1ac1ac1ac1ac000000000000000000)], .inr [(17,0x1b41ac1ac1ac1ac1ac1ac1ac000000000000000000000)], .inr [(17,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(17,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(16,0x1b41ac1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(17,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(12,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b41ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41b41ac1ac1ac1ac1ac1ac005)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inr [.inr [(15,0x1b40000001ac1ac1ac0051ac1ac1ac1ac000000000)], .inr [(15,0x1b40000001ac1ac1ac0051ac1ac1ac1ac000000000)], .inr [(14,0x1ac1ac1ac0051ac1ac1ac000000000000)], .inl 423, .inr [(16,0x1b40000001ac1ac1ac0051ac1ac1ac1ac000000000)], .inr [(15,0x1b40000001ac1ac1ac0051ac1ac1ac1ac000000000)], .inr [(12,0x1b40000001ac1ac1ac0051ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac0051ac1ac1ac1ac)], .inr [(10,0x1ac1ac1ac0051ac1ac1ac)], .inr [(10,0x1b40000001ac1ac0051ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(2,0x1b4)], .inr [(2,0x1b4)], .inl 423, .inr [], .inr []],
-    .inr [.inr [(18,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(17,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(14,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac005)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inr [(3,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr []],
-    .inr [.inr [(18,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(17,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(14,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac005)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inr [(3,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr []],
-    .inr [.inl 423, .inr [(16,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b40000001ac1ac1ac1ac1ac1ac005)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b4)], .inr [(2,0x1b4)], .inl 423, .inr [], .inr []],
-    .inr [.inl 423, .inr [(16,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(15,0x1ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b40000001ac1ac1ac1ac1ac1ac005)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b4)], .inr [(2,0x1b4)], .inl 423, .inr [], .inr []],
-    .inr [.inr [(15,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inl 423, .inl 423, .inl 423, .inl 423, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 423, .inl 423, .inl 423, .inl 423, .inl 423, .inl 423, .inl 423],
-    .inr [.inr [(15,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(13,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(13,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(13,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac005)], .inr [(13,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inr [(14,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(14,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac005)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b4)], .inr [(3,0x1b4)], .inl 423, .inr [], .inr [], .inr []],
-    .inr [.inr [(14,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(14,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b40000001ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b41b40000001ac1ac1ac1ac1ac1ac1ac005)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b41b4)], .inr [(3,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr []],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b41b4)], .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr []],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b41b4)], .inr [(4,0x1b41b4)], .inl 423, .inl 423, .inr [], .inr []],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(2,0x1b4)], .inr [(3,0x1b4)], .inl 423, .inr [], .inr []],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(2,0x1b4)], .inr [(3,0x1b4)], .inl 423, .inr [], .inr []],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(2,0x1b41b4)], .inr [(3,0x1b41b4)], .inl 423, .inl 423, .inr []],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b41b4)], .inr [(3,0x1b41b4)], .inl 423, .inl 423, .inr []],
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inr [.inl 423, .inl 423, .inr [], .inr []],
-    .inr [.inl 423, .inl 423, .inr [], .inr []],
-    .inl 423,
-    .inl 423,
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart3583
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart3588
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 2176, 4272, 4688] [(57368342746116, [(8,0x1003100020c20080150000251000414100044848000c80020284)]),
-(108921609029125, [(8,0x103100100a20010150200052001014410405044001210200284)]),
-(64621359663625, [(5,0x4c2000228800405400041210200304)]),
-(17740535478287, [(9,0x800c402003080010a20004144001050401013000044848000c80400304)]),
-(85543010837264, [(4,0x94800805100101300100284)]),
-(88067659148433, [(5,0x100a2000814100084c01000c80040284)]),
-(10138910726930, [(5,0x800c2040028801005200009300010284)]),
-(53331041069225, [(5,0x8c4080014800084c00401210040304)]),
-(72878023082803, [(3,0x2000a200201480100304)])]
-    [
-    .inl 415,
-    .inr [.inl 415, .inl 415, .inr [(27,0x1b40000001b41b41ac1ac1ac1ac1ac1ac0000001b40001b40001b41b4014014014014014014014014)], .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 423, .inl 423, .inr [(18,0x1b40001b41b41ac0001ac1ac1ac1ac1ac1ac1ac0000001b40001b4)], .inl 423, .inr [(13,0x1b41b41ac0001ac1ac1ac1ac1ac1ac1ac)], .inl 423, .inr [(11,0x1b41ac0001ac1ac1ac1ac1ac1ac)], .inr [(11,0x1b41b41ac0001ac1ac1ac1ac1ac1ac)], .inr [(11,0x1b41b41ac0001ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b40001b41b4)], .inl 415, .inl 423, .inl 423, .inr [], .inr [], .inl 423],
-    .inl 415,
-    .inl 415,
-    .inr [.inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 423, .inr [(18,0x1b40000001b41b40001ac1ac1ac1ac1ac1ac1ac0000000001b41b4)], .inl 423, .inr [(16,0x1b40001b41b40001ac1ac1ac1ac1ac1ac1ac0000001b41b4)], .inl 423, .inl 423, .inr [(10,0x1b40001ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41b40001ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b40001b41b4)], .inl 423, .inl 423, .inr [], .inr [], .inl 423],
-    .inl 415,
-    .inr [.inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 423, .inr [(15,0x1b40000001b41b41ac1ac1ac1ac1ac1ac0000001b41b4)], .inl 423, .inr [(14,0x1b40001b41b41ac1ac1ac1ac1ac1ac0001b40001b4)], .inl 423, .inr [(10,0x1b41b41ac1ac1ac1ac1ac1ac)], .inl 423, .inr [(8,0x1b41ac1ac1ac1ac1ac)], .inr [(8,0x1b41b41ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 423, .inl 423, .inr [], .inr [], .inl 423],
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 423,
-    .inr [.inl 423, .inl 423, .inr [(11,0x1b41ac0001ac1ac1ac1ac1ac1ac)], .inr [(11,0x1b41b41ac0001ac1ac1ac1ac1ac1ac)], .inr [(11,0x1b41b41ac0001ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(4,0x1b40001b41b4)], .inl 415, .inl 423, .inl 423, .inr [], .inr [], .inl 423],
-    .inl 423,
-    .inr [.inl 423, .inr [(12,0x1b41b41ac0001ac1ac1ac1ac1ac1ac1ac)], .inl 423, .inl 423, .inr [(10,0x1b41b41ac0001ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b41b41b4)], .inl 415, .inl 423, .inl 423, .inr [], .inl 423],
-    .inl 423,
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b41b4)], .inl 415, .inl 423, .inl 423, .inr [], .inr []],
-    .inl 423,
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 423, .inl 415, .inl 423, .inl 423, .inl 423],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(3,0x1b41b4)], .inl 415, .inl 423, .inl 423, .inr []],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inr [(2,0x1b41b4)], .inl 415, .inl 423, .inl 423, .inr []],
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inr [.inl 423, .inl 423, .inr [], .inl 423],
-    .inl 415,
-    .inl 423,
-    .inl 423,
-    .inr [],
-    .inr [],
-    .inl 423] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart3588
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart3687
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 2176, 4628, 4674] [(111077657610753, [(10,0x1310000854008014804005044001408040490800122010044800210c0100428)]),
-(567777265027, [(16,0x2003100200c100401500002520001142040050404014080804a04001242000450001112200043000210a10003200800c20018288)]),
-(110046085324933, [(6,0x800144000444800110a04003201000c21000288)]),
-(20563466924038, [(10,0x1003100008c10002148000251000414101004c0402122041045001010a0200308)]),
-(19950329804815, [(8,0x95000205080041410010502010130040048802010c2000308)]),
-(85215848138006, [(5,0x20c4020014404004a00040c22000288)]),
-(6856286962079, [(9,0x200c100081480020510800142000250400213020004284000c80010288)]),
-(59257966986147, [(4,0x1014088004c004010c0100288)])]
-    [
-    .inr [.inr [(30,0x5140006d40001b41ac1ac1ac1ac1ac1ac1ac000000000000000000000000874514000000374000000374014014)], .inl 7, .inl 7, .inl 871, .inr [(22,0x51400000050c6cc1ac1ac1ac1ac1ac1ac1ac000000000000000000874514000374)], .inr [(21,0x5140001b450c6cc1ac1ac1ac1ac1ac1ac1ac000000000000000874514000374)], .inl 871, .inr [(20,0x5146d400050c6cc1ac1ac1ac1ac1ac1ac1ac000000000000000000874514)], .inr [(19,0x5146d41b450c6cc1ac1ac1ac1ac1ac1ac1ac000000000000000874514)], .inl 1287, .inl 2151, .inr [(19,0x5140006d41b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(19,0x5140000001b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(19,0x5146d40001b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(14,0x6d40001b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(14,0x6d40001b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x6d400050c6cc1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b450c6cc1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x6d40001b450c6cc1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inr [], .inl 1735, .inr [], .inl 1287],
-    .inl 863,
-    .inr [.inl 7, .inl 7, .inl 871, .inr [(20,0x5140000006cc1ac1ac1ac1ac1ac1ac000000000000000000874514000374)], .inr [(19,0x5140001b46cc1ac1ac1ac1ac1ac1ac000000000000000874514000374)], .inl 871, .inr [(18,0x5146d40006cc1ac1ac1ac1ac1ac1ac000000000000000000874514)], .inr [(17,0x5146d41b46cc1ac1ac1ac1ac1ac1ac000000000000000874514)], .inl 1287, .inl 2151, .inr [(17,0x5140006d40006cc1ac1ac1ac1ac1ac1ac1ac000000000000000)], .inr [(16,0x5140006d41b46cc1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(16,0x5140000001b46cc1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(16,0x5146d40001b46cc1ac1ac1ac1ac1ac1ac1ac000000000000)], .inr [(12,0x6d40001b46cc1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x6d40001b46cc1ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x6d41b46cc1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b46cc1ac1ac1ac1ac1ac1ac)], .inr [(10,0x6d40001b46cc1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inr [], .inl 1735, .inr [], .inl 1287],
-    .inl 863,
-    .inl 7,
-    .inl 7,
-    .inl 863,
-    .inr [.inl 863, .inr [(14,0x51450c36c1ac1ac1ac1ac1ac1ac1ac00000036c514)], .inl 1287, .inl 863, .inr [(15,0x51400050c6cc1ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inl 863, .inr [(12,0x50c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inl 863, .inr [(10,0x50c6cc1ac1ac1ac1ac1ac1ac1ac)], .inl 863, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 863, .inl 1279, .inr [], .inl 863, .inl 1287],
-    .inr [.inl 863, .inr [(14,0x51450c36c1ac1ac1ac1ac1ac1ac1ac00000036c514)], .inl 1287, .inl 2151, .inr [(15,0x51400050c6cc1ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(15,0x5141b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac000000000)], .inr [(12,0x1b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x50c6cc1ac1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b450c6cc1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inr [], .inl 1287],
-    .inl 863,
-    .inl 863,
-    .inr [.inl 1287, .inl 863, .inr [(15,0x5146d450c6cc1ac1ac1ac1ac1ac1ac1ac1ac000000514)], .inl 863, .inr [(12,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inl 863, .inr [(10,0x6d450c6cc1ac1ac1ac1ac1ac1ac1ac)], .inl 863, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 863, .inl 1279, .inl 423, .inl 863, .inl 1287],
-    .inl 1287,
-    .inl 863,
-    .inr [.inl 1287, .inr [(14,0x6d400050c6cc1ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x6d450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 1735, .inr [], .inl 1287],
-    .inr [.inr [(14,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(14,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x6d450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x1b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inr [(12,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 1735, .inr [], .inl 1287],
-    .inl 863,
-    .inl 863,
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inr [], .inl 1735, .inr []],
-    .inl 863,
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inr [], .inl 1735, .inr []],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 1735, .inr []],
-    .inl 863,
-    .inl 863,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 863,
-    .inl 1279,
-    .inl 423,
-    .inr [],
-    .inl 863,
-    .inl 863,
-    .inl 1287] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart3687
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart3713
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 2176, 4648, 4752] [(89634645082627, [(3,0x1005080081280004340)]),
-(90888281070596, [(8,0x80148000251008014202004a0480122004045000810c0020340)]),
-(10560449063438, [(5,0x852000094200484c040010c0020340)]),
-(40147803461018, [(7,0x2052000114400404c0400128000844801010c0800340)])]
-    [
-    .inl 1279,
-    .inl 2143,
-    .inr [.inl 7, .inl 7, .inl 7, .inl 7, .inr [(18,0x5146d41b41ac1ac1ac1ac1ac0008745140000006d41b4000374374)], .inl 871, .inl 871, .inr [(15,0x5146d41b41ac1ac1ac1ac1ac0000008745140006d41b4)], .inr [(16,0x5146d41b41ac1ac1ac1ac1ac0000008745140000006d41b4)], .inl 423, .inl 1735, .inr [(14,0x1b46d41b41b41ac1ac1ac1ac1ac1ac0000008741b4)], .inr [(14,0x5146d41b41b41ac1ac1ac1ac1ac1ac0000006d4514)], .inr [(15,0x5146d41b41b41ac1ac1ac1ac1ac1ac000000000874514)], .inl 1287, .inl 2151, .inr [(8,0x6d46d41b41ac1ac1ac1ac1ac)], .inr [(8,0x6d46d41b41ac1ac1ac1ac1ac)], .inr [(8,0x6d41b41b41ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 423, .inl 423, .inl 1735, .inl 1735, .inl 1287],
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inr [.inl 871, .inl 871, .inr [(12,0x51450c6cc1ac1ac1ac1ac1ac8745146d41b4)], .inl 423, .inl 1735, .inr [(13,0x1b41b41b41b41ac1ac1ac1ac1ac1ac1b48741b4)], .inr [(13,0x5141b450c6cc1ac1ac1ac1ac1ac1ac000874514)], .inl 1287, .inl 2151, .inr [(8,0x6d450c6cc1ac1ac1ac1ac1ac)], .inr [(8,0x1b450c6cc1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 1735, .inl 1287],
-    .inl 871,
-    .inl 871,
-    .inr [.inl 423, .inl 1735, .inr [(13,0x5141b450c6cc1ac1ac1ac1ac1ac1ac0006d4514)], .inl 1287, .inl 2151, .inr [(8,0x6d450c6cc1ac1ac1ac1ac1ac)], .inr [(8,0x1b450c6cc1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 1735, .inl 1287],
-    .inr [.inl 423, .inl 1735, .inr [(13,0x1b41b450c6cc1ac1ac1ac1ac1ac1ac0008741b4)], .inr [(13,0x5141b450c6cc1ac1ac1ac1ac1ac1ac8746d4514)], .inl 1287, .inl 2151, .inr [(8,0x6d450c6cc1ac1ac1ac1ac1ac)], .inr [(8,0x1b450c6cc1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 1735, .inl 1287],
-    .inl 423,
-    .inl 1735,
-    .inr [.inl 423, .inl 2151, .inl 423, .inl 1287, .inr [(10,0x1b41b450c6cc1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 423, .inl 1735, .inl 423],
-    .inr [.inl 1287, .inl 1735, .inr [(10,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac)], .inr [(10,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac)], .inl 1735, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 423, .inl 1735, .inl 1287],
-    .inr [.inl 1287, .inl 2151, .inr [(10,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac)], .inr [(10,0x6d41b450c6cc1ac1ac1ac1ac1ac1ac)], .inr [(10,0x1b41b450c6cc1ac1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 423, .inl 1735, .inl 1287],
-    .inl 1287,
-    .inl 2151,
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 1735, .inl 1735],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 1735, .inl 1735],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 423, .inl 1735],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 1279, .inl 423, .inl 423, .inl 1735],
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 1727,
-    .inl 1279,
-    .inl 423,
-    .inl 423,
-    .inl 1735,
-    .inl 1735,
-    .inl 1287] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart3713
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart3714
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 2176, 4648, 4880] [(90835532683790, [(3,0x25088001301000430)]),
-(40786003630369, [(3,0x105204001240008448)])]
-    [
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inr [.inl 871, .inl 871, .inr [(10,0x5146cc1ac1ac1ac1ac8745146d41b4)], .inl 423, .inl 1735, .inl 423, .inr [(11,0x5141b46cc1ac1ac1ac1ac1ac000874514)], .inl 1287, .inl 2151, .inr [(6,0x6d46cc1ac1ac1ac1ac)], .inr [(6,0x1b46cc1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 1735, .inl 1287],
-    .inl 871,
-    .inl 871,
-    .inr [.inl 423, .inl 1735, .inr [(11,0x5146d46cc1ac1ac1ac1ac1ac000874514)], .inl 1735, .inl 1287, .inl 2151, .inr [(6,0x1b46cc1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 1735, .inl 1287],
-    .inr [.inl 423, .inl 1735, .inr [(11,0x1b41b41b41ac1ac1ac1ac1ac1b48741b4)], .inr [(11,0x5141b46cc1ac1ac1ac1ac1ac6d46d4514)], .inl 1287, .inl 2151, .inr [(6,0x6d46cc1ac1ac1ac1ac)], .inr [(6,0x1b46cc1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 1735, .inl 1287],
-    .inl 423,
-    .inl 1735,
-    .inr [.inl 423, .inl 2151, .inl 423, .inl 1287, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 423, .inl 423, .inl 423],
-    .inr [.inl 1287, .inl 2151, .inr [(8,0x6d46d46cc1ac1ac1ac1ac1ac)], .inr [(8,0x6d41b46cc1ac1ac1ac1ac1ac)], .inr [(8,0x6d41b46cc1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 1735, .inl 1735, .inl 1287],
-    .inr [.inl 1287, .inl 1735, .inl 1735, .inl 1735, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 423, .inl 1735, .inl 1287],
-    .inr [.inl 1287, .inl 2151, .inr [(8,0x6d41b46cc1ac1ac1ac1ac1ac)], .inr [(8,0x1b41b46cc1ac1ac1ac1ac1ac)], .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 423, .inl 1735, .inl 1287],
-    .inl 1287,
-    .inl 2151,
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 1735, .inl 1735],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 423, .inl 1735],
-    .inr [.inl 415, .inl 415, .inl 415, .inl 415, .inl 415, .inl 1727, .inl 423, .inl 423, .inl 1735],
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 1727,
-    .inl 423,
-    .inl 423,
-    .inl 1735,
-    .inl 1735,
-    .inl 1287] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart3714
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart3719
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 36, 2176, 4648, 5384] []
-    [
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 415,
-    .inl 1727,
-    .inl 1279,
-    .inl 423,
-    .inl 1735,
-    .inl 1735] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart3719
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4743
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4172, 4386] [(82796788417795, [(26,0x4003200200c200083041000b008002902000a2000c284002094000224200208a00042220040850048150000450840013000224a04001221000484404120a00045000091080243400200c402003080008c10020150)]),
-(48192145118212, [(27,0x8c801023100020c200023040002c084002880004a10208250200091000423001008a01002220010850004944020050800414102004904001220004484000920804045020011080204280820d00008310c000c20008304)]),
-(5625112200709, [(24,0x203400010c100013020100a20020250001091004024210008c00402240040850800144001050840414100084c002012800204900011220080484002110801042802410900083101000c20040150)]),
-(108051547893126, [(28,0xb400100c800803100008c100043020020a200082840010a080202500108910800a3000808a08002242010888200144100050800414101104a04021220080484004120841045010011080404244000d004003101000c20008304)]),
-(55616655657866, [(25,0x2000d000803202000c408003082000c108023020050b000082880002a1000125000109100212300050890000a14020051000214100204c00081220010484001120800242808010900103100010c12000150)]),
-(12316553841166, [(26,0x803402000c802103100800c204003040808c080102c01000a20000a842000a08000a44000890800123010008a0010224000250881013022004a0002124001048209011400024280080d000403104000c20010150)]),
-(100306953320719, [(27,0x10d000083200800c402003080200c102003022000b000012901000a08040250020491010122800208904042220010850008142001050400213000084a00021220200484010110820042804010900083100080c20400304)]),
-(64993773108752, [(28,0x13400100c400023020002b00000a900020a100082821000940002244042090801023000408a0008224006088840021420004a020012420004881001210020482800114001044200210a00024244080c400203084080c10800150)]),
-(5695769543442, [(24,0x13080004c100013020200b004002880100a08010244000890880023001008a00022240400888040150002051001014100024c00081240080488400121100048202011400043404000c40020304)]),
-(31383329314969, [(14,0x83200010c400202900080a0804024410008a00082240020888400142200050414012401004820100c10004150)]),
-(76820055403034, [(26,0x2003200004c108003020804b000042880080a10001282100091000124201008c000322800088900802220080850002150000451004014108004902001220900482020110810042801010901003100010c20004304)]),
-(13031414272546, [(25,0x100c800803020002a400802840080a08400244004090808023000408a00012240004888000a140020540004144001050400213000084a00081220008484001114100042808010900203400100c20002304)]),
-(105741374081453, [(12,0x13100200c200803040004a4004024200085100041420008490002114010044200110a0020304)]),
-(3634114560302, [(8,0x403200100c100012c00002a4000214410004a00401208008150)]),
-(32553207110456, [(9,0x100d000403100040908008214000850800214100404900801090080340)]),
-(29291144487097, [(3,0x800a400081500800490)]),
-(89119651496130, [(3,0x2c800101092000150)]),
-(75061208406343, [(5,0x210c1002022800108880040c10004150)])]
-    [
-    .inr [.inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inr [(28,0x18c00000000000000000000000000000001c01c)], .inr [(26,0x18c00000000000000000000000000000001c01c)], .inl 15, .inl 15, .inr [(22,0x18c000000000000000000)], .inr [(20,0x0)], .inr [(22,0x18c000000000000000000)], .inr [(18,0x18c000000)], .inr [(17,0x18c000)], .inr [(15,0x18c000)], .inr [(16,0x18c000000)], .inr [(16,0x18c000000)], .inr [(16,0x18c000000)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(8,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inr [.inl 15, .inl 15, .inr [(27,0x18c000000000000000000000000000)], .inr [(24,0x0)], .inr [(24,0x18c000000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(21,0x18c000000000)], .inr [(21,0x18c000000000)], .inr [(18,0x18c000000)], .inr [(18,0x18c000000)], .inr [(19,0x18c000000000)], .inr [(18,0x18c000000)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(10,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inl 15, .inr [(24,0x18c000000000000000000000000)], .inr [(23,0x0)], .inr [(22,0x18c000000000000000000)], .inr [(19,0x18c000000000000000)], .inr [(19,0x18c000000000)], .inr [(18,0x18c000000)], .inr [(17,0x3000000000)], .inr [(16,0x18c000000)], .inr [(17,0x18c000000000)], .inr [(16,0x18c000000)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(7,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(8,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inl 15, .inr [(24,0x18c000000000000000000000000)], .inr [(22,0x0)], .inr [(22,0x18c000000000000000000)], .inr [(20,0x18c000000000000000000)], .inr [(19,0x18c000000000)], .inr [(18,0x18c000000)], .inr [(16,0x18c000000)], .inr [(17,0x18c000000000)], .inr [(17,0x18c000000000)], .inr [(16,0x18c000000)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(9,0x0)], .inr [(8,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inl 15, .inr [(24,0x18c000000000000000000000000)], .inr [(22,0x0)], .inr [(23,0x18c000000000000000000000)], .inr [(20,0x18c000000000000000000)], .inr [(19,0x18c000000000)], .inr [(18,0x18c000000)], .inr [(16,0x18c000000)], .inr [(16,0x18c000000)], .inr [(17,0x18c000000000)], .inr [(17,0x18c000000000)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(8,0x0)], .inr [(9,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 15,
-    .inl 15,
-    .inr [.inr [(22,0x18c000000000000)], .inr [(19,0x18c000000000)], .inr [(21,0x18c000000000)], .inr [(18,0x18c000000)], .inr [(18,0x18c000000)], .inr [(18,0x18c000000)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(11,0x0)], .inr [(9,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x0)], .inr [(17,0x0)], .inr [(19,0x0)], .inr [(18,0x0)], .inr [(16,0x0)], .inr [(16,0x0)], .inr [(16,0x0)], .inr [(14,0x0)], .inr [(14,0x0)], .inr [(8,0x0)], .inr [(9,0x0)], .inr [(8,0x0)], .inr [(10,0x0)], .inr [(8,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x18c000000)], .inr [(18,0x18c000000)], .inr [(18,0x18c000000)], .inr [(19,0x18c000000000)], .inr [(18,0x18c)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inl 383, .inr [(10,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c000000)], .inr [(17,0x18c000)], .inr [(15,0x18c000)], .inr [(16,0x18c000000)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(8,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inl 383, .inr [(9,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(11,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inl 383, .inr [(9,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(11,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(7,0x0)], .inr [(9,0x0)], .inr [(10,0x0)], .inr [(9,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(10,0x0)], .inr [(9,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(7,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(10,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(10,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inr [(7,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(8,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(9,0x0)], .inr [(8,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(8,0x0)], .inr [(9,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inl 383,
-    .inr [.inr [(4,0x0)], .inr [(5,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4743
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4790
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4178, 4928] []
-    [
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inr [.inr [(14,0x1c01c01c01c01c01c18c18c18c18c18c18c18c18c)], .inr [(14,0x1c01c01c01c01c01c18c18c18c18c18c18c18c18c)], .inr [(12,0x1c01c01c01c01c18c18c18c18c18c18c18c)], .inr [(12,0x1c01c01c01c01c18c18c18c18c18c18c18c)], .inr [(12,0x1c01c01c01c01c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4790
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4802
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4180, 4290] [(64983175337984, [(30,0x803040400a200402840100a08004248200091002024220408a04002240004888004150004052020014100044900009220020484000912000842440010880044120800d002003100080c202203040080c0a40024840005212001281000488600112), (3,0x200d000803200200c40)]),
-(4697369444867, [(30,0x4003200800c400803081000b008002902800a200042840400a0801025000089082002240410888048150000252010014100204a0500121008042480010480203400200c400403084000c1100030200805202001280100490440122010044801010c)]),
-(21254110237700, [(30,0xb021000a20001284082094040024801408a08002240402888080148001251008014200105040009281200490400122000448408810a00224224800d020003204020c410003080020c11000302010092002014808004a0040122000844900010c), (3,0x400c400083080008c10)]),
-(55723338794501, [(30,0x303400002c80000b100002c200013020100a2000128400809200402420014890400141004050200812400044880021120040428200109040041200110304003200020c404003080008c0900024804005200401280040491002122002044802010c)]),
-(99047366527626, [(30,0x803202000c408003042008c080042900020a20000a84008494042024400828900402220100520080144000850404114080024a00081220200424001108800841240010300403400100c800403080010c100023020008922000128020048888010c), (1,0x100d00)]),
-(85983832840718, [(30,0x8003200040c402003081000c100023020040b004002880002a108002820200940080a440200908401228000489002015000285200209420080504080128100849008011212004120080d000403104000c2000230240004a0004122001044810010c), (1,0x200d00)]),
-(39768813701906, [(30,0x13200008c400013080020c100802c00002a404002880002a10040282002092001024400089088002282008890100222004050420012800804884001210800424004908800240c0010d010003102000c0880024800804a20001240010488800112), (1,0x104d00)]),
-(801147075611, [(30,0x403100008c100102c00004a201002841000a080102500002908001228080089020022201005208001420100504040140a0004884001210800428240109010042200210482003400800c802003088000c1000824800084a01001240400488800112), (1,0x20c80)]),
-(40310718759075, [(30,0x22880008a1020028200109402202480010908120228020089080022208005400009480080508200141004050220012800044900201220002484200109080041202010300803400008c804003080800c082002480080490002122a20044900010c), (6,0x2003401800c80200b100200c201002c00002a40)]),
-(53376956240420, [(30,0x1b080400c100013020900a402002880080a10200282000894008024210008a008022200205400081440c004a028012401004880401122000424800108801041200090300083401000c1010030200409200041282000490004122800044880010c), (2,0x13400800c80)]),
-(110505770483877, [(30,0x1003200040c200082c00100a40800282000294000824400408a02002240008888800948200051001014101005020101240004488008121000444800110a000242400090881004120040d004003082000c0801014810004a0200122400044810010c), (1,0x2020d00)]),
-(19459702727718, [(24,0x2003401000c802003100800c201003040080c080082c00040a404002820002908004228040052000414200105024001242000428040104804040c0800c808003041000920002148001044800210c)]),
-(65207034282286, [(30,0x403080100c100403020004b00000a900004a1001024400208901001500408510001142004050410014080884a04001240040484002112010042820010882004120008c800083104000c11000302002092020014801004a0002124000848820010c), (3,0x400d008003202000c40)]),
-(77005209507895, [(15,0x40a401002500200910400228000252000094400025080081240010484008112004042400210304003202000c40800304)]),
-(81516604639417, [(20,0x2003200008c402003040100b000102900040a201002480010910200242010088840014400305080081408c00424010108a00040c0400c10100302400052100010c)]),
-(31899346665786, [(15,0x20092020024208008a0010224020088800414402005028001280400428080104800440c0010c800083101000520200124)]),
-(11720046969666, [(6,0x224400208a0800150002040c0080c40002124)]),
-(19467075097542, [(11,0x10c080802c00200a200802820400940000a44200050204010a02004240400c40008124)]),
-(45881434374985, [(19,0x1000c40000a902000a20008282000292008024400409080201500020510000921100042404010890004124000c810003100200c21000304200049004010c)]),
-(67078963867981, [(10,0xb020004a400082820200920002144010050802012802004480020d00008320)]),
-(2446257801424, [(11,0x8a400042821000940100248001088800414080084a000111200044280010c81000308)]),
-(6861925614804, [(6,0x1302000292008015004004a02001090002320)]),
-(109220133114325, [(7,0x20c100022881000908001228000854000090a0020112)]),
-(107417465213018, [(3,0x400c100102880002310)]),
-(43992170971355, [(3,0x100c104002480020310)]),
-(53571138107874, [(6,0xb040080a0808024808008882001500010428)]),
-(26956045946979, [(3,0x80054004010a1000308)])]
-    [
-    .inr [.inr [(34,0x18c18c00000000000000000000000000000000000000001c01c01c)], .inr [(34,0x18c18c00000000000000000000000000000000000000001c01c01c)], .inl 15, .inl 15, .inl 15, .inl 15, .inr [(31,0x18c000000000000000000000000000000000000000000000)], .inr [(30,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(26,0x18c18c000000000000000000000000)], .inr [(24,0x18c18c000000000000000000)], .inr [(24,0x18c18c000000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(22,0x18c000000000000000000)], .inr [(22,0x18c18c000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(19,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(11,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(35,0x18c18c00000000000000000000000000000000000000001c01c01c000)], .inr [(32,0x18c00000000000000000000000000000000000000001c01c01c)], .inr [(32,0x18c00000000000000000000000000000000000001c01c01c01c)], .inl 15, .inl 15, .inl 15, .inl 15, .inr [(30,0x18c000000000000000000000000000000000000000000)], .inr [(30,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(23,0x18c18c000000000000000)], .inr [(25,0x18c18c000000000000000000000)], .inr [(23,0x18c18c000000000000000)], .inr [(20,0x18c000000000000)], .inr [(21,0x18c000000000000000)], .inr [(21,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(20,0x18c18c000000000000)], .inr [(19,0x18c18c000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(11,0x0)], .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(32,0x18c00000000000000000000000000000000000001c01c01c01c)], .inl 15, .inl 15, .inl 15, .inl 15, .inr [(30,0x18c000000000000000000000000000000000000000000)], .inr [(30,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(23,0x18c18c000000000000000)], .inr [(27,0x18c18c000000000000000000000000000)], .inr [(24,0x18c18c000000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(21,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(20,0x18c18c000000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(11,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(32,0x18c00000000000000000000000000000000000001c01c01c01c)], .inl 15, .inl 15, .inl 15, .inl 15, .inr [(30,0x18c000000000000000000000000000000000000000000)], .inr [(30,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000)], .inr [(25,0x18c18c000000000000000000000)], .inr [(25,0x18c18c000000000000000000000)], .inr [(25,0x18c18c000000000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(22,0x18c18c000000000000)], .inr [(19,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(20,0x18c18c000000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(11,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inl 15, .inl 15, .inl 15, .inr [(29,0x0)], .inr [(28,0x18c000000000000000000000000000000000000)], .inr [(28,0x18c000000000000000000000000000000000000)], .inr [(26,0x18c000000000000000000000000000000000000)], .inr [(26,0x18c000000000000000000000000000000000000)], .inr [(23,0x18c000000000000000000000)], .inr [(23,0x18c000000000000000000000)], .inr [(23,0x18c000000000000000000000)], .inr [(22,0x18c000000000000000000)], .inr [(20,0x0)], .inr [(19,0x18c000000000)], .inr [(18,0x18c000000000000)], .inr [(17,0x18c000000000)], .inr [(18,0x18c000000000000)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(10,0x0)], .inr [(9,0x0)], .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inr [(28,0x18c000000000000000000000000000000000000)], .inr [(28,0x18c000000000000000000000000000000000000)], .inr [(26,0x18c000000000000000000000000000000000000)], .inr [(26,0x18c000000000000000000000000000000000000)], .inr [(23,0x18c000000000000000000000)], .inr [(23,0x18c000000000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(20,0x18c000000000000)], .inr [(19,0x0)], .inr [(19,0x18c000000000)], .inr [(18,0x18c000000000000)], .inr [(17,0x18c000000000)], .inr [(17,0x18c000000000)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(10,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inr [.inr [(30,0x18c000000000000000000000000000000000000000000)], .inr [(30,0x18c000000000000000000000000000000000000000000)], .inr [(28,0x18c000000000000000000000000000000000000000000)], .inr [(28,0x18c000000000000000000000000000000000000000000)], .inr [(24,0x18c000000000000000000000000)], .inr [(25,0x18c000000000000000000000000000)], .inr [(23,0x18c000000000000000000000)], .inr [(22,0x18c000000000000000000)], .inr [(20,0x0)], .inr [(21,0x18c000000000000000)], .inr [(19,0x18c000000000000000)], .inr [(19,0x18c000000000000000)], .inr [(19,0x18c000000000000000)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(10,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(25,0x18c18c000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000)], .inr [(26,0x18c18c000000000000000000000000)], .inr [(24,0x18c18c000000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(22,0x18c000000000000000000)], .inr [(22,0x18c18c000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(26,0x18c18c000000000000000000000000)], .inr [(27,0x18c18c000000000000000000000000000)], .inr [(25,0x18c18c000000000000000000000)], .inr [(25,0x18c18c000000000000000000000)], .inr [(21,0x18c000000000000000)], .inr [(22,0x18c000000000000000000)], .inr [(23,0x18c18c000000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(24,0x18c18c000000000000000000000000)], .inr [(25,0x18c18c000000000000000000000000000)], .inr [(23,0x18c18c000000000000000000000)], .inr [(22,0x18c18c000000000000000000)], .inr [(20,0x18c000000000000000000)], .inr [(21,0x18c000000000000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(19,0x18c18c000000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(8,0x0)], .inr [(8,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(23,0x18c18c000000000000000000000)], .inr [(26,0x18c18c000000000000000000000000000000)], .inr [(23,0x18c18c000000000000000000000)], .inr [(22,0x18c18c000000000000000000)], .inr [(19,0x18c000000000000000)], .inr [(20,0x18c000000000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(19,0x18c18c000000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(8,0x0)], .inr [(10,0x0)], .inr [(8,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(23,0x18c18c000000000000000000000)], .inr [(25,0x18c18c000000000000000000000000000)], .inr [(24,0x18c18c000000000000000000000000)], .inr [(23,0x18c18c000000000000000000000)], .inr [(20,0x18c000000000000000000)], .inr [(20,0x18c000000000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(19,0x18c18c000000000000000)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(8,0x0)], .inr [(8,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(23,0x18c18c000000000000000000000)], .inr [(25,0x18c18c000000000000000000000000000)], .inr [(23,0x18c18c000000000000000000000)], .inr [(22,0x18c18c000000000000000000)], .inr [(19,0x18c000000000000000)], .inr [(21,0x18c000000000000000000000)], .inr [(20,0x18c18c000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(8,0x0)], .inr [(8,0x0)], .inr [(8,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(21,0x18c18c000000000)], .inr [(21,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(11,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(22,0x18c18c000000000000)], .inr [(19,0x18c000000000)], .inr [(20,0x18c000000000000)], .inr [(21,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(11,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x18c000000000000)], .inr [(21,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(11,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(19,0x18c18c000000000)], .inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(11,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c000000000)], .inr [(17,0x18c000000000)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(10,0x0)], .inr [(9,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c000000000)], .inr [(17,0x18c000000000)], .inr [(17,0x18c000000000)], .inr [(16,0x18c)], .inr [(16,0x18c)], .inr [(14,0x18c)], .inr [(14,0x18c)], .inl 383, .inr [(10,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(11,0x0)], .inr [(11,0x0)], .inr [(11,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(10,0x0)], .inr [(8,0x0)], .inr [(8,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(8,0x0)], .inr [(10,0x0)], .inr [(8,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(8,0x0)], .inr [(8,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(8,0x0)], .inr [(8,0x0)], .inr [(8,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inl 383,
-    .inl 383,
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4802
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4811
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4180, 4866] [(38594896271360, [(18,0x803400200c400803040400a201402840100a08104248240091002024220408a04002240004888004150004052020014101044900081220020484)]),
-(19055086982148, [(19,0x8c801003100020c20000b021000a20001284082094040024800108c001022804008880801480012510080142001050448012410004880011210002482)]),
-(2878883430533, [(17,0x80d00000b080010c101002900020a20100250010090840023011008908002220010520100144100050400213000204900011220020482)]),
-(2290343283338, [(18,0x403400200c808003102000c108023020020a20004284000494042024400848c0000a240100888040148020051000214100024a00081220004482)]),
-(15615044131342, [(21,0xa00d002003200040c402003081000c100402901000a20000a842000a08080250020291008024210008a00012240080540008148000250802014102004a04001240010482)]),
-(75494793023651, [(20,0x4003200800c400803080020c080022880020a08020248001090880023000808a008022420008880021500040520020142002050400113000044900201220020482)]),
-(74460951286308, [(21,0x800c80000b080400c100013020080a400202840800a08002250000292010024420008c04002280020540008144010050810014124004a020012408004880201210002482)]),
-(5124469588261, [(23,0x2000d001003200040c200013020100a400412842000a08008250002092000824400028c0800228080089000422220005408001482000510002142004050400213000024a04001221000484)]),
-(66012603361449, [(14,0x8003400008c400103080040a202002842008a08004250000891000424200088a000114420005080021300800484)]),
-(47954959336502, [(6,0x43101000a4004024800089088001280004484)]),
-(66674539831481, [(7,0x800c802003040040a2010024201008884001440010508)]),
-(5682866291002, [(3,0x80090800414420004a0)]),
-(38107114364226, [(10,0x13400002c100802840400a0802024200048c0008228001052020013010004a0)]),
-(63310814285894, [(3,0x8009088002300100484)]),
-(93468046149965, [(7,0x200d000102900004a0808024820008c080014210004c0)]),
-(5887221121243, [(3,0x100c1040024800204c0)]),
-(65181967825530, [(3,0x400c1000094210004c0)])]
-    [
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inr [.inr [(18,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inr []],
-    .inr [.inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inr [(16,0x18c18c)], .inl 383, .inl 383, .inr [(10,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(10,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inl 383, .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(7,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(7,0x0)], .inr [(7,0x0)], .inr [(9,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(7,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(9,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inl 383,
-    .inl 383,
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4811
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4858
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4236, 4880] [(59501154238979, [(20,0x4003200800c400803082000a40a002880400a0800124800089080402240120540000948000450804014100204a0400120a00045020011208004440009108010412)]),
-(20137418869764, [(22,0x23200400c400083080002c080012901000a202082501000920200a4200108c0040228020252008014200105041001300200490000920800444420011082004280081088800412)]),
-(21007939700229, [(21,0x80d00000b080010c100013020400a40040288008094004024210008c04402240810520800142100050400213008004a0008124000844840011100084422001090400414)]),
-(31180189903111, [(20,0x403200020c400043080024c08020290100094009024800028c0100224000452000214200104c00009280004490040120808045000111108004420101092000422)]),
-(18408805577741, [(20,0x13100400c20100b040008c0800128800808c00042240004540040148001050400094090004c00009280200490800120820045040091110004224001050800412)]),
-(89797624376718, [(24,0x803400800c800103100800c200023020020a400202882000a0808024200808a0001224004054000a148008050810014120004c00081280008490080114004044200090a00204241001050010412)]),
-(98657684830479, [(26,0x2043400020c802003100800c200803040800c080012900010a20800282200092080024220008c01012280020890008142000450400414080084c00021240040444010110820042804010920004220011050020412)]),
-(37505948859920, [(17,0x140c800403100008c081002900002a080012480400908010230000850802014080024a0200124200045001011200024280101088040414)]),
-(96798632517785, [(15,0x400d000483200040a2008024200208c001822820008900011480080504080140810049000411200204241001088080414)]),
-(111369576550815, [(16,0x1003040400c080082900008a20000a4202008c0000a28001052000814200205040021300100482080114004044880010a0100412)]),
-(42098670778914, [(16,0x403400002a40020248000890808023000048a0021224040054000414080204a0002124000445000111200204281001088400414)]),
-(29964285100201, [(18,0x803400010c808002902000a20002282008094090023020008a080015020005208001420400482002114000444800211110004240401050020412)]),
-(42023189725617, [(11,0x100d000203080400c100102420008890001140802048240011400024480201091000414)]),
-(19277197587636, [(8,0x803040004c0802424820008c020022800105400021280008448)]),
-(33149039520568, [(19,0x1000c200483040100c0800128808009400102480400908400228020089080015000025020101281000490010120802044480011082004280801090002422)]),
-(64479137833145, [(6,0x2003200800c1001029000205400101089000414)]),
-(83611541087168, [(3,0x49200009209000414)]),
-(37196766240071, [(13,0x10c101002820040940010248000889010014101004a0800114200044820010a00044240101088040412)]),
-(20650410555470, [(12,0x103400008c8000125000809201001500010502000930100048200811220004280021088004414)]),
-(105800295690839, [(5,0x40a080042500100920000940a0004c0)]),
-(2012288003431, [(3,0x4009400801408020450)])]
-    [
-    .inr [.inr [(20,0x18c18c18c000000000000)], .inr [(18,0x18c18c000000000000)], .inr [(19,0x18c18c18c000000000)], .inr [(17,0x18c18c000000000)], .inr [(17,0x18c18c18c000000000)], .inr [(17,0x18c18c18c000000000)], .inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x18c18c18c000000000000)], .inr [(19,0x18c18c000000000000000)], .inr [(19,0x18c18c18c000000000)], .inr [(18,0x18c18c000000000000)], .inr [(19,0x18c18c18c000000000)], .inr [(17,0x18c18c18c000000000)], .inr [(17,0x18c18c18c000000000)], .inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(10,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c18c18c000000)], .inr [(16,0x18c18c000000)], .inr [(16,0x18c18c000000)], .inr [(17,0x18c18c18c000000000)], .inr [(16,0x18c18c18c000000)], .inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x19c00000000000000018c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(8,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inl 399, .inr [(5,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c18c18c000000)], .inr [(17,0x18c18c000000000)], .inr [(17,0x18c18c000000000)], .inr [(18,0x18c18c18c000000)], .inr [(17,0x18c18c18c000000000)], .inr [(16,0x18c18c18c000000)], .inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(8,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c000000)], .inr [(17,0x18c18c000000000)], .inr [(15,0x18c000000000)], .inr [(16,0x19c00000000000000000018c18c000000)], .inr [(15,0x18c18c000000000)], .inr [(14,0x18c18c000000)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(12,0x18c18c)], .inl 383, .inl 383, .inr [(8,0x0)], .inr [(7,0x0)], .inr [(6,0x19c000000)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inl 399, .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(17,0x18c18c18c000000000)], .inr [(16,0x18c18c18c000000)], .inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(8,0x19c000000)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c18c18c000000)], .inr [(17,0x18c18c18c000000000)], .inr [(16,0x18c18c18c000000)], .inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(8,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c000000)], .inr [(15,0x18c18c000000000)], .inr [(14,0x18c18c000000)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(12,0x18c18c)], .inl 383, .inl 383, .inr [(8,0x0)], .inr [(6,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(17,0x18c18c000000000)], .inr [(15,0x18c18c000000000)], .inr [(14,0x18c18c)], .inr [(14,0x18c18c)], .inr [(12,0x18c18c)], .inr [(12,0x18c18c)], .inl 383, .inl 383, .inr [(9,0x0)], .inr [(6,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(10,0x0)], .inr [(8,0x0)], .inr [(8,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(12,0x18c18c18c)], .inr [(12,0x18c18c18c)], .inr [(12,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(7,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x19c)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(12,0x18c18c18c)], .inr [(12,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(12,0x18c18c18c)], .inr [(12,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(7,0x0)], .inr [(7,0x19c000000)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(6,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inr [(7,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(3,0x19c)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inr [(7,0x0)], .inr [(5,0x0)], .inr [(7,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(3,0x19c)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inr [.inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inl 399, .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inl 399, .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(3,0x19c000)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 399, .inl 399, .inl 399, .inl 399, .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4858
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4869
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4236, 5200] [(89825241053184, [(14,0x203400004c081002880400a1002025000109208002440080908910228140089001014800405080101410024482)]),
-(112483870802435, [(15,0x1000c800803080800c084002c02800a2000428400049200022420100890000948000450804014108005020081280010482)]),
-(81710070027268, [(16,0x23200020c20000b020004a404002882020a10208250100092000423001008a0010224020052008014200105040101408002482)]),
-(49051501364741, [(13,0x80d00000b080004c080102c00100a2002025001009084002300100890004148200050840014100804a0)]),
-(72033641737614, [(16,0x2003400840c802083080008c080102c00020a40020288000291008024200408c0020228000489000214800825084001280040482)]),
-(37085033871631, [(13,0x10d002003200800c088002c00004a400042880080a10001244100090880023000248a00041408040482)]),
-(108012148768272, [(14,0x13400040c800803080008c08000ac01400a4000828400049200022440400908010230008050400814080024a0)]),
-(39190193766932, [(4,0x4284008094000114080024a0)]),
-(36874445033625, [(5,0x10b00000a3000208a08001410008482)]),
-(12789822349858, [(3,0x8092000814210004a0)])]
-    [
-    .inr [.inr [(16,0x19c00000000000000000000018c18c)], .inr [(14,0x19c00000000000000000018c18c)], .inr [(14,0x19c00000000000000000018c18c)], .inl 383, .inl 383, .inr [(10,0x19c000000000)], .inr [(9,0x19c000000000)], .inr [(10,0x19c000000000)], .inr [(4,0x0)], .inr [(5,0x19c)], .inr [(4,0x19c)], .inr [(5,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(2,0x0)], .inr [(3,0x0)], .inr [(2,0x0)], .inr [], .inr [], .inr []],
-    .inr [.inr [(14,0x19c00000000000000000018c18c)], .inr [(14,0x19c00000000000000000018c18c)], .inr [(12,0x19c00000000000000018c18c)], .inl 383, .inl 383, .inr [(9,0x19c000000000)], .inr [(9,0x19c000000000)], .inr [(3,0x0)], .inr [(4,0x19c)], .inr [(4,0x19c)], .inr [(4,0x19c)], .inl 399, .inr [(2,0x0)], .inr [(2,0x0)], .inr [(2,0x0)], .inr [(1,0x0)], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(9,0x19c000000000)], .inr [(8,0x19c000000000)], .inr [(9,0x19c000000000)], .inr [(5,0x0)], .inr [(6,0x19c)], .inr [(5,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(2,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(9,0x19c000000000)], .inr [(8,0x19c000000000)], .inr [(9,0x19c000000000)], .inr [(5,0x0)], .inr [(6,0x19c)], .inr [(5,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(2,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(7,0x19c000000)], .inr [(6,0x19c000000)], .inr [(7,0x19c000000)], .inr [(5,0x19c)], .inr [(4,0x19c)], .inr [(5,0x19c)], .inl 399, .inr [(2,0x0)], .inr [(1,0x0)], .inr [(2,0x0)], .inr [(2,0x0)], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inr [(7,0x19c000000)], .inr [(8,0x19c000000000)], .inr [(7,0x19c000000)], .inr [(4,0x0)], .inr [(5,0x19c)], .inr [(5,0x19c)], .inl 399, .inr [(2,0x0)], .inr [(2,0x0)], .inr [(2,0x0)], .inr [(2,0x0)], .inr [], .inr []],
-    .inl 383,
-    .inl 383,
-    .inr [.inr [(3,0x0)], .inr [(3,0x19c)], .inr [(4,0x19c)], .inl 399, .inr [(2,0x0)], .inr [(3,0x0)], .inr [(2,0x0)], .inr [], .inr [], .inr []],
-    .inr [.inr [(2,0x0)], .inr [(3,0x19c)], .inr [(3,0x19c)], .inl 399, .inr [(2,0x0)], .inr [(2,0x0)], .inr [(1,0x0)], .inr [], .inr []],
-    .inr [.inr [(3,0x0)], .inr [(4,0x19c)], .inr [(3,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(2,0x0)], .inr [(2,0x0)], .inr [], .inr [], .inr []],
-    .inr [.inr [(2,0x0)], .inr [(1,0x0)], .inr [(2,0x0)], .inr [], .inr []],
-    .inr [.inl 399, .inr [(2,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr []],
-    .inr [.inl 399, .inr [(2,0x0)], .inr [(2,0x0)], .inr [], .inr []],
-    .inr [.inl 399, .inr [(3,0x0)], .inr [(2,0x0)], .inr [], .inr [], .inr []],
-    .inl 399,
-    .inr [.inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4869
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4880
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4236, 6288] [(67403894063619, [(5,0x800c400203082000a408002880008908)]),
-(81725102281732, [(3,0x2c084002880020940)]),
-(28847328345616, [(3,0x8c081002900004920)])]
-    [
-    .inr [.inr [(1,0x0)], .inr [(1,0x0)], .inr [], .inr []],
-    .inr [.inl 399, .inr [(1,0x0)], .inr [], .inr []],
-    .inr [.inl 399, .inr [(1,0x0)], .inr [], .inr []],
-    .inl 399,
-    .inr [.inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4880
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4920
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4242, 4868] [(39694407931904, [(10,0x8034000105400101480040510010140802048820011400104440041108008424)]),
-(98190217544195, [(12,0x4003200800c400803080120540000948001050220013000204a00009210800450000910a000414)]),
-(53689642435460, [(19,0x200d000803200400c400083080008c10100150020052000414402005020c012800804880801210040450040112040044420011080204280801090020422)]),
-(27503285349640, [(13,0x20d0000a30810005104801421000502004128040048801012108004480101110200442001105000840c)]),
-(9570617405961, [(14,0x8003200004c208003040002c08010150004051001014090004a004012100804440201108004428100108820040c)]),
-(18748657961866, [(16,0x803202000c408003040008c08040148020051000114080204c0000928002048820011108004420801090004422004105100040c)]),
-(29843760757008, [(13,0x2004d008003200100c4000094800205020051300400484800114001044200210a0004424000908a00040c)]),
-(37561641866403, [(18,0x13200800c400803080800c100083020008540010148008050800213002004a0020122080045000211100084422001090800422200105200040c)]),
-(81970700981540, [(11,0x4d00000b080004c08008144002050220013000804844001142000424800108800240c)]),
-(44257919254825, [(8,0x80340200050880014080084c001011400044484001090100414)]),
-(53438071388714, [(13,0x10d000403100080c1000814200085020401300002484010114010044210010a00024240801088002414)]),
-(90357556294828, [(4,0x20032000405100101140002424)]),
-(35922444962221, [(4,0x80320000254000410a0800414)]),
-(45297890067251, [(3,0x20c080201480100484)]),
-(74230560591162, [(7,0x8c80100148002051000413000044840009120400428)]),
-(55167802379837, [(4,0x814808004480041088002414)]),
-(103602439390025, [(3,0x805400401088004414)]),
-(284437786957, [(3,0x400c100201480004484)]),
-(36095249134686, [(3,0x80c800801120008414)]),
-(46506599005665, [(4,0xb2001005020081120400424)])]
-    [
-    .inr [.inr [(22,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000000)], .inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(23,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000000)], .inr [(22,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4920
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart4948
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4244, 4364] [(29798803290112, [(27,0x200d000803040400a201002840080940c0024424408a0210148100050200812210204820041142000444004110810842440110482003100080c0a400248002091024022811008908042222000540004142100048a400112)]),
-(32213079523843, [(27,0x200d004003200800c400803021000b008002902800a200042840004920048150000252040812800104828001140800448000910a0004120090d010003204200c41200302001094008024404009080402280080540400122)]),
-(98767532624900, [(30,0x12901004a2080828408209401002480c00910040228040054000094400204a0080122000248210011404044442001108020428009109002042220010482003408000c800083100020c0808025008009210002420008890480222009050a004122), (6,0x23200400c400083080008c10000b020004b00)]),
-(35863829448197, [(30,0x203400002c200043040004c0804028800809400202480100910100230001052004014080084c002012801004820021121080444006110888042414010485003200020c40002302020094100024804008a000822401005402001424008488008112)]),
-(88812242184198, [(29,0x200d000403200200c400023040210c080082880020a100202500100910220228000852000094401004a040212204104501001120400444102110804042400410884003101000c08010250002091000222800408880101500020489200112)]),
-(59445619532682, [(30,0x23020850b002082880012a1000424400808c00102280800540040148020051000813000024a040012200204822001140800448200111020042400210480403200140c40002302000892002024480c090801022840008910002220040508008112), (2,0x803202000c40)]),
-(38639851159056, [(30,0x4284020492000224400408c00802280002520080144008050200113020004a08001222000450004111001044280210a000442400810484003408400c8100030210009201002441400908010228002089008022220005402001420400489002112), (6,0x13400100c800403100008c08000ac00400a40)]),
-(88008178145433, [(26,0x1003400020c800043100050b000202900050a200142480400910404228001054080014080104c050012204004220040c802003100040c080402500400920400244800090800822400408880401500400508100112)]),
-(6091341336991, [(30,0x4003020400b000082900008a20300284040091008023000028a0100144040050200213000104a01001220040482080114004044880010a01004122800d024003101000c080802444000908100228200089080022200105408001420010488400112), (4,0x1003401000c400103080400c10)]),
-(96935269766307, [(19,0x200c200022c0008092080023000085400101480020510002130008048800112080084422001090080340020094020024800109100042288000888080112)]),
-(1893183755556, [(30,0xb080400c100013020020a20002250004091080023010008a0400150002051000814088004c02001220002482400112040044480010920004220020d008003202000c402003022000940010248001090880022840008900082222000540100112), (1,0x20d00)]),
-(44086812088489, [(21,0x2010d000843080200c102002c00800a100242500010920004150001052000414080084c000111210004280041088080250080091002024200208a00022220008508008112)]),
-(108086107537710, [(21,0x400d000403202000c200403040080b00000a900004a1000424800028c0004150020051010014082004500021120080428200108800232002009100201420008488010112)]),
-(38827734051249, [(9,0x2000d001003040002b00080a9000408c002014800024480801090008150)]),
-(68449610012727, [(7,0x200c10010230000252008010a00083400010c40080250)]),
-(96910838468793, [(4,0x1029004009200101088080228)]),
-(3612656802116, [(8,0x2003200020c10020250100092004015001005028000c80020244)]),
-(3713822116811, [(3,0x80a400009300010424)]),
-(47640651939048, [(3,0x1009200201500400428)])]
-    [
-    .inr [.inr [(34,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(34,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(32,0x18c18c18c000000000000000000000000000000000000000000000000)], .inr [(31,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000)], .inr [(31,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c000000000000000000000000000000000000000)], .inr [(29,0x19c00000000000018c18c18c000000000000000000000000000000000000000)], .inr [(28,0x19c00000000018c18c18c18c000000000000000000000000000000000000)], .inr [(28,0x19c00000000018c18c18c18c000000000000000000000000000000000000)], .inr [(24,0x19c00000000000018c18c18c18c000000000000000000)], .inr [(25,0x19c00000000000018c18c18c18c000000000000000000000)], .inr [(22,0x19c00000000000018c18c18c000000000000000000)], .inr [(21,0x19c00000000000018c18c18c18c000000000)], .inr [(22,0x19c00000000000018c18c18c18c000000000000)], .inr [(19,0x19c00000000000018c18c18c000000000)], .inr [(20,0x19c00000000000018c18c18c000000000000)], .inr [(20,0x19c00000000000018c18c18c18c000000)], .inr [(18,0x19c00000000000018c18c18c000000)], .inr [(17,0x19c00000000018c18c18c18c000)], .inr [(17,0x19c00000000018c18c18c18c000)], .inr [(16,0x19c00000000018c18c18c18c)], .inr [(16,0x19c00000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000)], .inr [(9,0x19c000)], .inr [(7,0x19c)], .inr [(7,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(32,0x19c00000018c18c18c00000000000000000000000000000000000000000000001c)], .inl 15, .inr [(35,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000000000000)], .inr [(33,0x18c18c18c000000000000000000000000000000000000000000000000000)], .inr [(31,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000)], .inr [(31,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c000000000000000000000000000000000000000)], .inr [(28,0x19c00000000000018c18c18c000000000000000000000000000000000000)], .inr [(28,0x19c00000000018c18c18c18c000000000000000000000000000000000000)], .inr [(28,0x19c00000000018c18c18c18c000000000000000000000000000000000000)], .inr [(26,0x19c00000000000018c18c18c18c000000000000000000000000)], .inr [(26,0x19c00000000000018c18c18c18c000000000000000000000000)], .inr [(23,0x19c00000000000018c18c18c000000000000000000000)], .inr [(21,0x19c00000000000018c18c18c18c000000000)], .inr [(22,0x19c00000000000018c18c18c18c000000000000)], .inr [(19,0x19c00000000000018c18c18c000000000)], .inr [(19,0x19c00000000000018c18c18c000000000)], .inr [(20,0x19c00000000000018c18c18c18c000000)], .inr [(18,0x19c00000000000018c18c18c000000)], .inr [(18,0x19c00000000018c18c18c18c000000)], .inr [(17,0x19c00000000018c18c18c18c000)], .inr [(16,0x19c00000000018c18c18c18c)], .inr [(16,0x19c00000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(10,0x19c000000)], .inr [(9,0x19c000)], .inr [(7,0x19c)], .inr [(7,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inr [(34,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(33,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000000)], .inr [(31,0x18c18c18c000000000000000000000000000000000000000000000)], .inr [(32,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x19c00000000000018c18c18c000000000000000000000000000000000000000)], .inr [(28,0x19c00000000018c18c18c18c000000000000000000000000000000000000)], .inr [(28,0x19c00000000018c18c18c18c000000000000000000000000000000000000)], .inr [(26,0x19c00000000000018c18c18c18c000000000000000000000000)], .inr [(24,0x19c00000000000018c18c18c18c000000000000000000)], .inr [(24,0x19c00000000000018c18c18c18c000000000000000000)], .inr [(21,0x19c00000000000018c18c18c000000000000000)], .inr [(23,0x19c00000000000018c18c18c18c000000000000000)], .inr [(20,0x19c00000000000018c18c18c000000000000)], .inr [(20,0x19c00000000000018c18c18c000000000000)], .inr [(20,0x19c00000000000018c18c18c18c000000)], .inr [(18,0x19c00000000000018c18c18c000000)], .inr [(17,0x19c00000000018c18c18c18c000)], .inr [(18,0x19c00000000018c18c18c18c000000)], .inr [(16,0x19c00000000018c18c18c18c)], .inr [(16,0x19c00000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000)], .inr [(10,0x19c000000)], .inr [(7,0x19c)], .inr [(7,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inr [(30,0x19c00000000018c18c18c000000000000000000000000000000000000000000)], .inr [(31,0x19c00000000018c18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x19c00000000018c18c18c000000000000000000000000000000000000000)], .inr [(30,0x19c00000000018c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c000000000000000000000000000000000000000000)], .inr [(28,0x19c00000000018c18c18c000000000000000000000000000000000000)], .inr [(26,0x19c00000018c18c18c000000000000000000000000000000000000)], .inr [(24,0x19c00000000018c18c18c000000000000000000000000)], .inr [(20,0x19c00000000018c18c18c000000000000)], .inr [(22,0x19c00000000018c18c18c000000000000000000)], .inr [(19,0x19c00000000018c18c000000000000000)], .inr [(19,0x19c00000000018c18c18c000000000)], .inr [(21,0x19c00000000018c18c18c000000000000000)], .inr [(18,0x19c00000000018c18c000000000000)], .inr [(17,0x19c00000000018c18c18c000)], .inr [(16,0x19c00000000018c18c000000)], .inr [(15,0x19c00000018c18c18c000)], .inr [(16,0x19c00000018c18c18c000000)], .inr [(16,0x19c00000000018c18c18c)], .inr [(14,0x19c00000018c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(8,0x19c)], .inr [(9,0x19c000)], .inr [(7,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 15,
-    .inr [.inr [(33,0x19c00000000000000018c18c18c18c000000000000000000000000000000000000000000000)], .inr [(31,0x18c18c18c000000000000000000000000000000000000000000000)], .inr [(30,0x19c00000000000000018c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x19c00000000000000018c18c18c18c000000000000000000000000000)], .inr [(27,0x19c00000000000000018c18c18c18c000000000000000000000000000)], .inr [(24,0x19c00000000000000018c18c18c000000000000000000000000)], .inr [(22,0x19c00000000000000018c18c18c18c000000000000)], .inr [(24,0x19c00000000000000018c18c18c18c000000000000000000)], .inr [(21,0x19c00000000000000018c18c18c000000000000000)], .inr [(21,0x19c00000000000000018c18c18c000000000000000)], .inr [(21,0x19c00000000000000018c18c18c18c000000000)], .inr [(20,0x19c00000000000000018c18c18c000000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(18,0x19c00000000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(10,0x19c000000)], .inr [(9,0x19c000000)], .inr [(6,0x19c)], .inr [(7,0x19c)], .inr [(6,0x19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(33,0x19c00000000000000018c18c18c18c000000000000000000000000000000000000000000000)], .inr [(32,0x18c18c18c000000000000000000000000000000000000000000000000)], .inr [(31,0x19c00000000000000018c18c18c000000000000000000000000000000000000000000000)], .inr [(32,0x19c00000000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(26,0x19c00000000000000018c18c18c18c000000000000000000000000)], .inr [(25,0x19c00000000000000018c18c18c18c000000000000000000000)], .inr [(24,0x19c00000000000000018c18c18c000000000000000000000000)], .inr [(22,0x19c00000000000000018c18c18c18c000000000000)], .inr [(24,0x19c00000000000000018c18c18c18c000000000000000000)], .inr [(21,0x19c00000000000000018c18c18c000000000000000)], .inr [(21,0x19c00000000000000018c18c18c000000000000000)], .inr [(21,0x19c00000000000000018c18c18c18c000000000)], .inr [(20,0x19c00000000000000018c18c18c000000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(18,0x19c00000000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(10,0x19c000000)], .inr [(9,0x19c000000)], .inr [(6,0x19c)], .inr [(7,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(31,0x18c18c18c000000000000000000000000000000000000000000000)], .inr [(32,0x18c18c18c000000000000000000000000000000000000000000000000)], .inr [(29,0x18c18c000000000000000000000000000000000000000000000)], .inr [(30,0x18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c000000000000000000000000000000000000000000)], .inr [(24,0x18c18c18c000000000000000000000000)], .inr [(23,0x18c18c18c000000000000000000000)], .inr [(25,0x18c18c18c000000000000000000000000000)], .inr [(20,0x18c18c18c000000000000)], .inr [(22,0x18c18c18c000000000000000000)], .inr [(19,0x318c000000000000000)], .inr [(19,0x18c18c000000000000000)], .inr [(19,0x18c18c18c000000000)], .inr [(18,0x18c003000000000000)], .inr [(17,0x18c18c18c000000000)], .inr [(17,0x18c18c18c000000000)], .inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x0)], .inr [(8,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inr [(5,0x0)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x19c00000000000000018c18c18c18c000000000000000000000000000)], .inr [(25,0x19c00000000000000018c18c18c18c000000000000000000000)], .inr [(26,0x19c00000000000000018c18c18c18c000000000000000000000000)], .inr [(23,0x19c00000000000000018c18c18c000000000000000000000)], .inr [(24,0x19c00000000000000018c18c18c18c000000000000000000)], .inr [(21,0x19c00000000000000018c18c18c000000000000000)], .inr [(21,0x19c00000000000000018c18c18c000000000000000)], .inr [(21,0x19c00000000000000018c18c18c18c000000000)], .inr [(20,0x19c00000000000000018c18c18c000000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(18,0x19c00000000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(10,0x19c000000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inr [(7,0x19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(32,0x19c00000000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000000000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(26,0x19c00000000000000018c18c18c18c000000000000000000000000)], .inr [(24,0x19c00000000000000018c18c18c18c000000000000000000)], .inr [(27,0x19c00000000000000018c18c18c18c000000000000000000000000000)], .inr [(23,0x19c00000000000000018c18c18c000000000000000000000)], .inr [(22,0x19c00000000000000018c18c18c18c000000000000)], .inr [(21,0x19c00000000000000018c18c18c000000000000000)], .inr [(21,0x19c00000000000000018c18c18c000000000000000)], .inr [(21,0x19c00000000000000018c18c18c18c000000000)], .inr [(20,0x19c00000000000000018c18c18c000000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(18,0x19c00000000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(10,0x19c000000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inr [(7,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c000000000000000000000000000000000000000000)], .inr [(24,0x18c18c18c000000000000000000000000)], .inr [(22,0x18c18c18c000000000000000000)], .inr [(24,0x18c18c18c000000000000000000000000)], .inr [(22,0x318c000000000000000000000000)], .inr [(20,0x18c18c18c000000000000)], .inr [(22,0x18c18c18c000000000000000000)], .inr [(19,0x18c18c000000000000000)], .inr [(19,0x18c18c18c000000000)], .inr [(18,0x18c003000000000000)], .inr [(17,0x18c18c18c000000000)], .inr [(17,0x18c18c18c000000000)], .inr [(16,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inr [(14,0x18c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(8,0x0)], .inr [(9,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(6,0x0)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x19c00000000000000018c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x19c00000000000018c18c18c000000000000000000000000000000000000000000)], .inr [(25,0x19c00000000000000018c18c18c000000000000000000000000000)], .inr [(22,0x19c00000000000000018c18c18c000000000000000000)], .inr [(24,0x19c00000000000000018c18c18c000000000000000000000000)], .inr [(21,0x19c00000000000000018c18c000000000000000000000)], .inr [(20,0x19c00000000000000018c18c18c000000000000)], .inr [(22,0x19c00000000000000018c18c18c000000000000000000)], .inr [(19,0x19c00000000000000018c18c000000000000000)], .inr [(19,0x19c00000000000000018c18c18c000000000)], .inr [(18,0x19c00000000000000018c18c000000000000)], .inr [(17,0x19c00000000000018c18c18c000000000)], .inr [(17,0x19c00000000000018c18c18c000000000)], .inr [(16,0x19c00000000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(8,0x19c000000)], .inr [(9,0x19c000000)], .inr [(6,0x19c)], .inr [(5,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(27,0x19c00000000000000018c18c18c18c000000000000000000000000000)], .inr [(25,0x19c00000000000000018c18c18c18c000000000000000000000)], .inr [(26,0x19c00000000000000018c18c18c18c000000000000000000000000)], .inr [(23,0x19c00000000000000018c18c18c000000000000000000000)], .inr [(22,0x19c00000000000000018c18c18c18c000000000000)], .inr [(23,0x19c00000000000000018c18c18c18c000000000000000)], .inr [(20,0x19c00000000000000018c18c18c000000000000)], .inr [(20,0x19c00000000000000018c18c18c000000000000)], .inr [(21,0x19c00000000000000018c18c18c18c000000000)], .inr [(19,0x19c00000000000000018c18c18c000000000)], .inr [(18,0x19c00000000000018c18c18c18c000000)], .inr [(18,0x19c00000000000018c18c18c18c000000)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(9,0x19c000000)], .inr [(7,0x19c)], .inr [(7,0x19c)], .inr [(7,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(25,0x19c00000000000018c00418c18c000000000000000000000000000)], .inr [(22,0x19c00000000000018c18c18c18c000000000000000000)], .inr [(24,0x19c00000000000018c18c18c18c000000000000000000000000)], .inr [(21,0x19c00000000000018c18c18c000000000000000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(21,0x19c00000000000018c18c18c18c000000000000000)], .inr [(18,0x19c00000000000018c18c18c000000000000)], .inr [(19,0x19c00000000000018c18c18c000000000000000)], .inr [(18,0x19c00000000000018c18c18c18c000000)], .inr [(17,0x19c00000000000018c18c18c000000000)], .inr [(16,0x19c00000000018c18c18c18c000000)], .inr [(16,0x19c00000000018c18c18c18c000000)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c000)], .inr [(7,0x19c000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(24,0x19c00000000000018c18c18c18c000000000000000000000000)], .inr [(23,0x19c00000000000018c18c18c18c000000000000000000000)], .inr [(25,0x19c00000000000018c18c18c18c000000000000000000000000000)], .inr [(22,0x19c00000000000018c18c18c000000000000000000000000)], .inr [(19,0x19c00000000000018c18c18c18c000000000)], .inr [(21,0x19c00000000000018c18c18c18c000000000000000)], .inr [(18,0x19c00000000000018c18c18c000000000000)], .inr [(18,0x19c00000000000018c18c18c000000000000)], .inr [(18,0x19c00000000000018c18c18c18c000000)], .inr [(17,0x19c00000000000018c18c18c000000000)], .inr [(17,0x19c00000000018c18c18c18c000000000)], .inr [(16,0x19c00000000018c18c18c18c000000)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(7,0x19c000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(24,0x19c00000000000018c18c18c18c000000000000000000000000)], .inr [(22,0x19c00000000000018c18c18c18c000000000000000000)], .inr [(24,0x19c00000000000018c18c18c18c000000000000000000000000)], .inr [(21,0x19c00000000000018c18c18c000000000000000000000)], .inr [(20,0x19c00000000000018c18c18c18c000000000000)], .inr [(22,0x19c00000000000018c18c18c18c000000000000000000)], .inr [(19,0x19c00000000000018c18c18c000000000000000)], .inr [(19,0x19c00000000000018c18c18c000000000000000)], .inr [(18,0x19c00000000000018c18c18c18c000000)], .inr [(17,0x19c00000000000018c18c18c000000000)], .inr [(16,0x19c00000000018c18c18c18c000000)], .inr [(17,0x19c00000000018c18c18c18c000000000)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c000)], .inr [(9,0x19c000000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(22,0x19c00000000000000018c18c18c18c000000000000)], .inr [(19,0x19c00000000000000018c18c18c000000000)], .inr [(21,0x19c00000000000000018c18c18c18c000000000)], .inr [(18,0x19c00000000000000018c18c18c000000)], .inr [(18,0x19c00000000000000018c18c18c000000)], .inr [(17,0x19c00000000000018c18c18c18c000)], .inr [(17,0x19c00000000000018c18c18c18c000)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(9,0x19c000000)], .inr [(7,0x19c)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x19c00000000000000018c18c18c18c000000)], .inr [(17,0x19c00000000000000018c18c18c000)], .inr [(17,0x19c00000000000000018c18c18c000)], .inr [(18,0x19c00000000000000018c18c18c000000)], .inr [(17,0x19c00000000000018c18c18c18c000)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(10,0x19c000000)], .inr [(9,0x19c000000)], .inr [(6,0x19c)], .inr [(7,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x19c00000000000000018c18c18c18c000000)], .inr [(19,0x19c00000000000000018c18c18c000000000)], .inr [(19,0x19c00000000000000018c18c18c000000000)], .inr [(20,0x19c00000000000000018c18c18c18c000000)], .inr [(19,0x19c00000000000000018c18c18c000000000)], .inr [(18,0x19c00000000000018c18c18c18c000000)], .inr [(18,0x19c00000000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(10,0x19c000000)], .inr [(9,0x19c000000)], .inr [(6,0x19c)], .inr [(7,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(17,0x19c00000000000000018c18c18c000)], .inr [(19,0x19c00000000000000018c18c18c000000000)], .inr [(16,0x19c00000000000000018c18c000000)], .inr [(18,0x19c00000000000000018c18c18c000000)], .inr [(16,0x19c00000000000018c18c18c000000)], .inr [(16,0x19c00000000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(8,0x19c000000)], .inr [(5,0x19c)], .inr [(6,0x19c)], .inr [(5,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x19c00000000000000018c18c18c000000)], .inr [(17,0x19c00000000000018c18c18c18c000)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(10,0x19c000000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inr [(7,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x19c00000000000000018c18c18c18c000000)], .inr [(19,0x19c00000000000000018c18c18c000000000)], .inr [(18,0x19c00000000000018c18c18c18c000000)], .inr [(18,0x19c00000000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(10,0x19c000000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inr [(7,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x19c00000000000000018c18c18c000000)], .inr [(16,0x19c00000000000018c18c18c000000)], .inr [(16,0x19c00000000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(8,0x19c000000)], .inr [(9,0x19c000000)], .inr [(5,0x19c)], .inr [(5,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(17,0x19c00000000000000018c18c18c000)], .inr [(16,0x19c00000000000000018c18c000000)], .inr [(15,0x19c00000000000018c18c18c000)], .inr [(16,0x19c00000000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(8,0x19c000000)], .inr [(9,0x19c000000)], .inr [(6,0x19c)], .inr [(5,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inr [(16,0x19c00000000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(10,0x19c000000)], .inr [(10,0x19c000000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x19c00000000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inr [(14,0x19c00000000000018c18c18c)], .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(9,0x19c000000)], .inr [(5,0x19c)], .inr [(5,0x19c)], .inr [(5,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x19c00000000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(5,0x19c)], .inr [(6,0x19c)], .inr [(5,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x19c00000000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inr [(14,0x19c00000000018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(5,0x19c)], .inr [(5,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(9,0x19c000000)], .inr [(7,0x19c)], .inr [(7,0x19c)], .inr [(7,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c000)], .inr [(7,0x19c000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inr [(9,0x19c000000)], .inr [(7,0x19c000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c000)], .inr [(9,0x19c000000)], .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inr [.inr [(4,0x19c)], .inr [(4,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(4,0x19c)], .inr [(4,0x19c)], .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inl 399,
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart4948
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5010
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4258, 4372] [(33101633134592, [(23,0x200d000803200200c101002880080940010148000449024012200204842001140010448800111001044204210900044120080c820003080080c0a40024800209102002280010508200128)]),
-(46884685709827, [(22,0x4003200800c404002c02000a40a00288012054002094800105024001240400484800114000244200810a040042480010494003200800c2040030200109400802440010908020148)]),
-(100418944291844, [(30,0x23200400c400083080008c10000b021000a202082500400540080148008050808012410004880011210040450100111080044208810a000241202010302003408000c800083020200940240248400090804022800088900201480080508200128)]),
-(38679562191493, [(28,0x203400002c200013020800b008002900100a20020250280052080014080044880021140008448400111000844201010a080042400110304003204000c200023028200941000248800091200024200208908001480800508010128)]),
-(39804344507790, [(24,0x803402000c800103100820c200023020440b00008290010094000214800825080101301008490800121004045000090a00023204000c20004302800092000a24280008a00102240008509400128)]),
-(97582297385746, [(25,0x104d000023100020c10000ac01000a20008248010052000094080024c00081240080488028114080042408090300043400200c80800302200092002024401009081402281000892000148100050a000128)]),
-(9942852573849, [(29,0x400d000483200010c400013080410b000202900010a2050424800105404001422000502004130010049040012200904440041108400428080104802040c0040c800103020100940100248900091200024210008a00102240020520100142)]),
-(84800908857759, [(26,0x4003100040c204003041000c080022880010520800142002050200213000404901001220080484080114004044880010a0004424040104a00040c0800d00010308001094008024440009088001480008509000128)]),
-(2764928914848, [(23,0x10c400013040080b00010250020092000214820005022001220100484240111000244200410a0020424200104810040c0800d000043080400c0801025004009090002280030890040148)]),
-(41373421149347, [(30,0x13200200c200083020800940024248080054001014800805082001300004490020122080048400211200084440021108800424200104808040c0200d004003201000c202003020200940200248021091004024200108a00102248000522000142), (1,0x800d00)]),
-(92959509121316, [(25,0x4d002003200400c100403020100a408002502000520008140810048802012105004481001112000424004104800240c0020d004003080800c08010250004092000822840008900081480010508010128)]),
-(105702644589606, [(19,0x800d001003040080c080202c00040a40010250002092000414200105024001240040484008111002044202010a01004120200c804002484000508400128)]),
-(36131845571495, [(13,0x2d000203200200b0002029002009200201210004450002112004042800210910004120100d00040308)]),
-(91537204975785, [(18,0x803040200c080042c00010a40014248001054080014200105020401210008450001112000844204010900204120040d0002024800208a0200128)]),
-(74954973399469, [(5,0x80054000412210004244000910010128)]),
-(28623315897524, [(13,0x200c100082c02000940020248020054020014080104c04001240008448002109002040c0200940200228)]),
-(74101501264438, [(8,0x8003040200c08000ac000805400080c200402448000520020128)]),
-(5351966104376, [(4,0x128808009408001300004412)]),
-(101987490040127, [(3,0x800a400201240008448)]),
-(62389821115976, [(5,0x200c100103020020a400011500010128)]),
-(28702506812233, [(3,0x2a400201300100424)]),
-(90590274964427, [(3,0x209400009301000244)]),
-(1658825214285, [(3,0x400c100802480400244)]),
-(21758625546709, [(3,0x800c1000829000084c0)])]
-    [
-    .inr [.inr [(32,0x19c19c18c18c18c18c18c00000000000000000000000000000000000000000001c01c)], .inl 15, .inl 15, .inr [(33,0x19c19c00018c18c18c18c18c000000000000000000000000000000000000000000000000000)], .inr [(28,0x19c19c00018c18c18c18c18c000000000000000000000000000000000000)], .inr [(29,0x19c19c00018c18c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x19c00018c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x19c00018c18c18c18c000000000000000000000000000000000000000)], .inr [(28,0x19c19c00018c18c18c18c18c000000000000000000000000000000000000)], .inr [(26,0x19c19c18c18c18c18c18c000000000000000000000000000000000000)], .inr [(23,0x19c19c00018c18c18c18c18c000000000000000000000)], .inr [(23,0x19c19c00018c18c18c18c18c000000000000000000000)], .inr [(24,0x19c19c00018c18c18c18c18c000000000000000000000000)], .inr [(19,0x19c19c00018c18c18c18c18c000000000)], .inr [(19,0x19c19c00018c18c18c18c18c000000000)], .inr [(17,0x19c19c00018c18c18c18c000000000)], .inr [(17,0x19c19c00018c18c18c18c000000000)], .inr [(18,0x19c19c00018c18c18c18c18c000000)], .inr [(16,0x19c19c00018c18c18c18c000000)], .inr [(16,0x19c19c00018c18c18c18c000000)], .inr [(15,0x19c19c00018c18c18c18c000)], .inr [(16,0x19c19c00018c18c18c18c18c)], .inr [(14,0x19c19c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inl 15, .inr [(33,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(30,0x19c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(32,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x19c00018c18c18c18c18c18c000000000000000000000000000000000000000)], .inr [(30,0x19c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x19c00018c18c18c18c18c18c000000000000000000000000000000000000)], .inr [(28,0x19c19c18c18c18c18c18c18c18c000000000000000000000000000000000000)], .inr [(23,0x19c19c00018c18c18c18c18c18c18c000000000000000)], .inr [(27,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000000)], .inr [(24,0x19c19c00018c18c18c18c18c18c18c000000000000000000)], .inr [(21,0x19c19c00018c18c18c18c18c18c000000000000000)], .inr [(22,0x19c19c00018c18c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00018c18c18c18c18c18c000000000)], .inr [(20,0x19c19c00018c18c18c18c18c18c000000000000)], .inr [(20,0x19c19c00018c18c18c18c18c18c18c000000)], .inr [(17,0x19c19c00018c18c18c18c18c18c000)], .inr [(18,0x19c19c00018c18c18c18c18c18c000000)], .inr [(18,0x19c19c00018c18c18c18c18c18c000000)], .inr [(16,0x19c19c00018c18c18c18c18c18c)], .inr [(16,0x19c19c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 15, .inl 15, .inr [(31,0x19c19c00018c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(30,0x19c00018c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(29,0x19c19c00018c18c18c18c18c000000000000000000000000000000000000000)], .inr [(30,0x19c19c00018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x19c00018c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x19c19c00018c18c18c18c18c000000000000000000000000000000000000)], .inr [(26,0x19c19c18c18c18c18c18c000000000000000000000000000000000000)], .inr [(23,0x19c19c00018c18c18c18c18c000000000000000000000)], .inr [(23,0x19c19c00018c18c18c18c18c000000000000000000000)], .inr [(22,0x19c19c00018c18c18c18c18c000000000000000000)], .inr [(21,0x19c19c00018c18c18c18c000000000000000000000)], .inr [(20,0x19c19c00018c18c18c18c18c000000000000)], .inr [(20,0x19c19c00018c18c18c18c18c000000000000)], .inr [(18,0x19c19c00018c18c18c18c000000000000)], .inr [(18,0x19c19c00018c18c18c18c18c000000)], .inr [(16,0x19c19c00018c18c18c18c000000)], .inr [(16,0x19c19c00018c18c18c18c000000)], .inr [(16,0x19c19c00018c18c18c18c000000)], .inr [(16,0x19c19c00018c18c18c18c18c)], .inr [(14,0x19c19c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 15,
-    .inl 15,
-    .inr [.inr [(33,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(31,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(32,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(32,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(26,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000)], .inr [(27,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000000)], .inr [(24,0x19c19c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x19c19c00000018c18c18c18c18c18c18c000000000000000)], .inr [(23,0x19c19c00000018c18c18c18c18c18c18c000000000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c000000000000)], .inr [(21,0x19c19c00000018c18c18c18c18c18c000000000000000)], .inr [(22,0x19c19c00000018c18c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c005)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(31,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(30,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x19c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(24,0x19c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(25,0x19c00000018c18c18c18c18c18c000000000000000000000000000)], .inr [(25,0x19c00000018c18c18c18c18c18c000000000000000000000000000)], .inr [(21,0x19c00000018c18c18c18c18c18c000000000000000)], .inr [(21,0x19c00000018c18c18c18c18c18c000000000000000)], .inr [(18,0x19c00000018c18c18c18c18c000000000000)], .inr [(19,0x19c00000018c18c18c18c18c000000000000000)], .inr [(20,0x19c00000018c18c18c18c18c18c000000000000)], .inr [(17,0x19c00000018c18c18c18c18c000000000)], .inr [(18,0x19c00000018c18c18c18c18c000000000000)], .inr [(17,0x19c00000018c18c18c18c18c000000000)], .inr [(16,0x19c00000018c18c18c18c18c18c)], .inr [(14,0x19c00000018c18c18c18c18c)], .inr [(14,0x19c00018c18c18c18c18c18c)], .inr [(14,0x19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c)], .inr [(5,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(25,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000)], .inr [(28,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000000000)], .inr [(26,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x19c19c00000018c18c18c18c18c18c000000000000000000000)], .inr [(23,0x19c19c00000018c18c18c18c18c18c18c000000000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c000000000000)], .inr [(21,0x19c19c00000018c18c18c18c18c18c000000000000000)], .inr [(22,0x19c19c00000018c18c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(32,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(26,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000)], .inr [(27,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000000)], .inr [(27,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000000)], .inr [(23,0x19c19c00000018c18c18c18c18c18c000000000000000000000)], .inr [(23,0x19c19c00000018c18c18c18c18c18c18c000000000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c000000000000)], .inr [(21,0x19c19c00000018c18c18c18c18c18c000000000000000)], .inr [(22,0x19c19c00000018c18c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x19c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(24,0x19c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(25,0x19c00000018c18c18c18c18c18c000000000000000000000000000)], .inr [(24,0x19c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(22,0x19c00000018c18c18c18c18c000000000000000000000000)], .inr [(21,0x19c00000018c18c18c18c18c18c000000000000000)], .inr [(21,0x19c00000018c18c18c18c18c18c000000000000000)], .inr [(19,0x19c00000018c18c18c18c18c000000000000000)], .inr [(20,0x19c00000018c18c18c18c18c18c000000000000)], .inr [(17,0x19c00000018c18c18c18c18c000000000)], .inr [(18,0x19c00000018c18c18c18c18c000000000000)], .inr [(17,0x19c00000018c18c18c18c18c000000000)], .inr [(16,0x19c00000018c18c18c18c18c18c)], .inr [(14,0x19c00000018c18c18c18c18c)], .inr [(14,0x19c00018c18c18c18c18c18c)], .inr [(14,0x19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(30,0x19c00000018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x19c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(23,0x19c00000018c18c18c18c18c18c000000000000000000000)], .inr [(26,0x19c00000018c18c00418c18c18c000000000000000000000000000000)], .inr [(24,0x19c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(21,0x19c00000018c18c18c18c18c000000000000000000000)], .inr [(21,0x19c00000018c18c18c18c18c18c000000000000000)], .inr [(21,0x19c00000018c18c18c18c18c18c000000000000000)], .inr [(18,0x19c00000018c18c18c18c18c000000000000)], .inr [(20,0x19c00000018c18c18c18c18c18c000000000000)], .inr [(17,0x19c00000018c18c18c18c18c000000000)], .inr [(18,0x19c00000018c18c18c18c18c000000000000)], .inr [(17,0x19c00000018c18c18c18c18c000000000)], .inr [(16,0x19c00000018c18c18c18c18c18c)], .inr [(14,0x19c00000018c18c18c18c18c)], .inr [(14,0x19c00018c18c18c18c18c18c)], .inr [(14,0x19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(25,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000)], .inr [(28,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000000000)], .inr [(26,0x19c19c00000018c18c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x19c19c00000018c18c18c18c18c18c000000000000000000000)], .inr [(23,0x19c19c00000018c18c18c18c18c18c18c000000000000000)], .inr [(22,0x19c19c00000018c18c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c000000000000)], .inr [(21,0x19c19c00000018c18c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c19c)], .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(24,0x19c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(25,0x19c00000018c18c18c18c18c18c000000000000000000000000000)], .inr [(24,0x19c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(22,0x19c00000018c18c18c18c18c000000000000000000000000)], .inr [(20,0x19c00000018c18c18c18c18c18c000000000000)], .inr [(20,0x19c00000018c18c18c18c18c18c000000000000)], .inr [(18,0x19c00000018c18c18c18c18c000000000000)], .inr [(18,0x19c00000018c18c18c18c18c000000000000)], .inr [(19,0x19c00000018c18c18c18c18c18c000000000)], .inr [(17,0x19c00000018c18c18c18c18c000000000)], .inr [(17,0x19c00000018c18c18c18c18c000000000)], .inr [(16,0x19c00000018c18c18c18c18c000000)], .inr [(16,0x19c00000018c18c18c18c18c18c)], .inr [(14,0x19c00018c18c18c18c18c18c)], .inr [(14,0x19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c)], .inr [(6,0x19c)], .inl 399, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(23,0x19c19c00018c18c18c18c18c18c18c000000000000000000000)], .inr [(25,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000000)], .inr [(25,0x19c19c00018c18c18c18c18c18c005000000000000000000000000000)], .inr [(22,0x19c19c00018c18c18c18c18c18c000000000000000000000000)], .inr [(20,0x19c19c00018c18c18c18c18c18c18c000000000000)], .inr [(20,0x19c19c00018c18c18c18c18c18c18c000000000000)], .inr [(17,0x19c19c00018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00018c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00018c18c18c18c18c18c18c000000000)], .inr [(16,0x19c19c00018c18c18c18c18c18c000000)], .inr [(17,0x19c19c00018c18c18c18c18c18c000000000)], .inr [(16,0x19c19c00018c18c18c18c18c18c000000)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inr [(14,0x19c19c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(23,0x19c19c00018c18c18c18c18c18c18c000000000000000000000)], .inr [(25,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000000)], .inr [(24,0x19c19c00018c18c18c18c18c18c18c000000000000000000000000)], .inr [(21,0x19c19c00018c18c18c18c18c18c000000000000000000000)], .inr [(21,0x19c19c00018c18c18c18c18c18c18c000000000000000)], .inr [(21,0x19c19c00018c18c18c18c18c18c18c000000000000000)], .inr [(18,0x19c19c00018c18c18c18c18c18c000000000000)], .inr [(19,0x19c19c00018c18c18c18c18c18c000000000000000)], .inr [(19,0x19c19c00018c18c18c18c18c18c18c000000000)], .inr [(16,0x19c19c00018c18c18c18c18c18c000000)], .inr [(17,0x19c19c00018c18c18c18c18c18c000000000)], .inr [(17,0x19c19c00018c18c18c18c18c18c000000000)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inr [(14,0x19c19c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(21,0x19c19c00000018c18c18c18c18c18c18c000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c18c000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(23,0x19c19c00000018c18c18c18c18c18c18c000000000000000)], .inr [(20,0x19c19c00000018c18c18c18c18c18c000000000000)], .inr [(21,0x19c19c00000018c18c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(21,0x19c19c00000018c18c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(21,0x19c19c00000018c18c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(5,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(16,0x19c19c00000018c18c18c18c18c000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(16,0x19c19c00000018c18c18c18c18c000000)], .inr [(15,0x19c19c00000018c18c18c18c18c000)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(5,0x19c19c)], .inl 399, .inl 399, .inr [(4,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x19c19c00000018c18c18c18c18c18c18c000000)], .inr [(17,0x19c19c00000018c18c18c18c18c18c000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(18,0x19c19c00000018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(4,0x0)], .inr [(5,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x19c19c00000018c18c18c18c18c18c000000)], .inr [(16,0x19c19c00000018c18c18c18c18c000000)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x19c19c00000018c18c18c18c18c18c000000000)], .inr [(16,0x19c19c00000018c18c18c18c18c000000)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(14,0x19c19c00000018c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x19c19c00000018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inr [(16,0x19c19c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c19c)], .inr [(5,0x19c19c)], .inl 399, .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(14,0x19c19c00000018c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c19c)], .inr [(5,0x19c19c)], .inl 399, .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x19c19c00000018c18c18c18c18c18c)], .inr [(14,0x19c19c00000018c18c18c18c18c)], .inr [(14,0x19c19c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x19c19c)], .inr [(7,0x19c19c)], .inl 399, .inl 399, .inr [(4,0x0)], .inr [(4,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(3,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(4,0x0)], .inr [(3,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c)], .inl 399, .inl 399, .inr [(3,0x0)], .inr [(4,0x0)], .inr [(4,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inr [.inl 399, .inl 399, .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 399, .inl 399, .inr [(3,0x0)], .inr [], .inr [], .inr [], .inr []],
-    .inl 399,
-    .inl 399,
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5010
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5088
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4260, 5408] [(47940745140224, [(3,0x8c1002024220008c0)]),
-(1418164011523, [(5,0x80c800403042000a400402440008908)]),
-(72931155170308, [(3,0x2c0880024400408c0)]),
-(66611723176842, [(4,0x203040008c080102c000048c0)]),
-(24293903866791, [(3,0x2c080202900200910)])]
-    [
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inr [.inr [(3,0x19c19c)], .inr [(3,0x19c19c)], .inl 399, .inl 399, .inl 399, .inr [(2,0x0)], .inr [], .inr []],
-    .inr [.inl 399, .inl 399, .inr [(2,0x0)], .inr [], .inr [], .inr []],
-    .inr [.inl 399, .inl 399, .inr [(2,0x0)], .inr [], .inr [], .inr []],
-    .inr [.inl 399, .inl 399, .inl 399, .inr [], .inr [], .inr []],
-    .inl 399,
-    .inl 399,
-    .inr [.inl 399, .inl 399, .inl 399, .inl 399],
-    .inr [.inr [], .inr [], .inr []],
-    .inr [.inr [], .inr [], .inr [], .inr []],
-    .inr [],
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5088
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5236
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4296, 4418] [(12206617171968, [(18,0x803400200c10010148080050420012800044900081210020482040114001044420010a000842440010881004121800c400203080080c10002250)]),
-(37132964726147, [(17,0x800c40000948000450810014100204a08001240400484000920a000450004108a020414800104802040c2000c800803104000c20004250)]),
-(75996401280517, [(17,0x80d00000b100002c20004b04081052080014200804a002012080104442001090080422400105009040c1000c800083104000c20082250)]),
-(53901405695366, [(19,0x2d000403200200c400023040010c080021480800510400142008048404012084104501001110040424004108808040c1000c402003081040c10010250)]),
-(79256157227914, [(17,0x200c808003102008c080009480200510040142000448200411102004240009088410414002104900040c0100c800403080010c10010250)]),
-(10667957430798, [(15,0x200d008003200040c4000094200204a00021240400484080114040044400810a100041400410480103204000c20020250)]),
-(62238374303897, [(6,0x1003400010c4040014201004900081030008304)]),
-(12498625025434, [(18,0x83400800c808403102000c0800814201005040101240100484010120800845044010a0400424020108800441401010481003100020c10200250)]),
-(4991832363423, [(15,0x1000c401103081000c0800114100104a00101240080484040120820045080010a010041280010308003081000c12000250)]),
-(72196256568483, [(5,0x200c2002014208004a00021110020304)]),
-(9945580116900, [(8,0x83400006c2000814424004a0100111000240c1000c20008304)]),
-(31119284411303, [(14,0x203200010c2000094402005040401240010484200120800445001010a000842408010501003200080c20040304)]),
-(18451896982708, [(3,0x800d00800104800840c)]),
-(30622618770232, [(3,0x850408010a2000310)]),
-(88634246224327, [(3,0x105100801110800428)]),
-(23898022267851, [(5,0x80051000412800204280008c80020250)]),
-(10813842428373, [(3,0x204a00011050200304)])]
-    [
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inr [.inr [(28,0x18c18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(26,0x18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(26,0x18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c000000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c000000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c000000000)], .inr [(15,0x18c18c18c18c18c18c18c18c000000000)], .inr [(15,0x18c18c18c18c18c18c18c18c000000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c)], .inr [(12,0x18c00018c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(24,0x18c18c18c18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(22,0x18c18c18c18c18c18c18c18c003000000000000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c000000000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(22,0x18c00018c18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(18,0x18c00018c18c18c18c18c18c18c18c000000000000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c00000018c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c00018c18c18c18c18c18c18c18c000000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c00018c00018c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(21,0x18c00018c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(21,0x18c00000000000018c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(17,0x18c00000018c18c18c18c18c18c18c18c18c000000000000000)], .inr [(17,0x18c00000000000018c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c000000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c00018c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr []],
-    .inr [.inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr []],
-    .inr [.inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(14,0x18c00018c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c00018c18c18c18c18c18c18c18c18c18c18c)], .inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr []],
-    .inr [.inr [(14,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(14,0x18c00018c18c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c18c18c)], .inr [(12,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5236
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5294
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4304, 5380] []
-    [
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5294
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5297
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4304, 5408] []
-    [
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5297
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5319
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4364, 5264] [(10557349804032, [(4,0x831030009100101481000502)]),
-(1982952231427, [(3,0x200c204002c00020540)]),
-(37506654438917, [(5,0x400c40000b0800809400202480100502)]),
-(22005727209736, [(3,0x20c20000a440400502)]),
-(21662402648590, [(5,0x2000c402003080040b000081481000502)]),
-(90282540547600, [(3,0x200c200022440010540)])]
-    [
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(6,0x19c19c19c19c)], .inr [(5,0x19c19c19c19c)], .inr [(5,0x19c19c19c19c)], .inl 399, .inl 399, .inl 399, .inl 399, .inr [(3,0x19c)], .inl 399, .inr [], .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c19c19c19c)], .inr [(4,0x19c19c19c19c)], .inl 399, .inl 399, .inl 399, .inl 399, .inr [(2,0x19c)], .inl 399, .inr []],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x19c19c19c19c)], .inr [(4,0x19c19c19c19c)], .inl 399, .inl 399, .inl 399, .inl 399, .inr [(2,0x19c)], .inl 399, .inr []],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inr [.inl 399, .inl 399, .inl 399, .inl 399, .inr [], .inr []],
-    .inr [.inl 399, .inl 399, .inl 399, .inl 399, .inr []],
-    .inr [.inl 399, .inl 399, .inl 399, .inl 399, .inr []],
-    .inl 399,
-    .inl 399,
-    .inl 399,
-    .inl 399,
-    .inr [.inl 399, .inr [], .inr []],
-    .inl 399,
-    .inr [],
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5319
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5393
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4372, 7296] []
-    [
-    ] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5393
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5439
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4388, 5440] []
-    [
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 399,
-    .inl 399,
-    .inl 399,
-    .inl 399,
-    .inr [.inl 399, .inl 399, .inl 399, .inr []],
-    .inl 399,
-    .inl 399,
-    .inr [],
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5439
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5511
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4424, 5256] []
-    [
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5511
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart5544
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [10, 48, 640, 4868, 5252] []
-    [
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15, .inl 15],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inl 15,
-    .inr []] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart5544
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart6916
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 320, 4178, 4260] [(63093374289283, [(25,0x8d002003100200c200202a02800a200042840400908000948000450810014108024c0004920840044480010c008042210010510003204200c402003080800b0000224420008c0200214010083004020a)]),
-(46756174990345, [(28,0x13080020c10000b02000ca80400290000aa202002420020510004141010050208013001004881001208080448004111040442200410500203200800c400103080010b000062820040921000230000885008020c00204c00200c8)]),
-(64142135629963, [(27,0x20d000803100800c200803041000b000042a02000a40000a8204005088009410002502001130080048800111204003104000c202003044000c080122c00808a081002480008910002230010088880021400104c00080c8)]),
-(13242626976913, [(28,0x43200088c400043080010c080402c00050a408002840008a08800242001051000094084004c00041220010482802111100043000410888003201000c400023040100c080102c00040922000230020088800820c00084c20000c8)]),
-(82305417314856, [(30,0x803040040c080402c00002a400202880010908200144040050802014080204c000412080804480209110004422400105008040c0040c400043080010c082002c04000a2020028210009201002444000888010214200083080020a00204c20000c8), (3,0x200d000a03100200c20)]),
-(26506952943913, [(21,0x204c800803040004b002002900040a2004028220005200081442000508200122004048200111200044300010c101003028000b000082880100a0802024410008500040c8)]),
-(71266428769452, [(27,0x10d00004b200010c400103040008c080402a00080a104002420002510002140a000488002111008041480010300803201000c400103088000c100802c00010a21000282004092000224410008c001020c00408290000c8)]),
-(37501516663597, [(28,0x803200100c400803040010a808102902100a2080028401009082001420002504100140a0004c0200112010044400410c080042201010300c03100400c204003040100a20002282400092100024402008c000822208008280040c8)]),
-(83057052549422, [(13,0x100c808003020080b001002900008510010141000448800211200804304000c80040248200085001020a)]),
-(40293314170931, [(23,0x8d000203200200c200083040020c084002c02000a4008028400805200009440010488004112000844400110c001040c0400c200103040008b00010244004088804021400808280800c8)]),
-(91388855226937, [(6,0x13200040a8000814400404220040888004214)]),
-(50730208440380, [(21,0x40d000083200010c402003040420c081402c01000a80200288010052020014208004c010012201004221000c804023100008a2000224820088c080022200808280020c8)]),
-(1260708016831, [(23,0x1000d000083080008c080012900200a1080028202005200041441000508002122001044401010c00104222000c808002880800a082002480400910020230080088802021480008300400c8)]),
-(48945892655681, [(11,0x8c80000b080008c10000a880100a100402822000448080108802028820008c080020c)]),
-(58343957825609, [(7,0x100a100202820002520800112000224810008c0008222)]),
-(89946111749067, [(5,0x8c8000814200084480008c8040020c)]),
-(85427039383885, [(8,0x12a0001044800210c00403200040a20800222040085002020c)]),
-(48007350365011, [(5,0x4005208001120002230004088810020c)]),
-(39119991966820, [(4,0x23202000c10020148000820c)]),
-(4066707080811, [(3,0x10b00040148010020c)])]
-    [
-    .inr [.inl 99, .inl 800, .inl 32, .inl 99, .inr [(31,0x14000000000000000000000000000)], .inr [(32,0x1f01ad00018c000000000000000000000000000000000000000000000000000)], .inr [(32,0x1f01ad00018c000000000000000000000000000000014000000000000000000)], .inr [(31,0x1f01ad00018c000000000000000000000000000000014000000000000000)], .inr [(30,0x1f01ad00018c000000000000000000000000000000014000000000000)], .inr [(29,0x1f01ad000000000000000000000000000000000014000000000000000)], .inr [(31,0x1f01ad00018c000000000000000000000000000000014000000000000000)], .inr [(30,0x1f01ad00018c000000000000000000000000000000014000000000000)], .inr [(26,0x1f01ad00018c000000000000000000000000000000014)], .inr [(26,0x1f01ad00018c000000000000000000000000000000014)], .inr [(24,0x1f01ad18c000000000000000000000000000000014)], .inr [(24,0x1f000018c000000000000000000000000000000014)], .inr [(24,0x1ad00018c000000000000000000000000000000014)], .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 383, .inr [(8,0x0)], .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7],
-    .inl 99,
-    .inl 800,
-    .inl 32,
-    .inl 99,
-    .inl 998,
-    .inr [.inr [(32,0x1f01ad00025218c18c18c000000000000000000000000000000000000000000000)], .inr [(31,0x1f01ad00025218c18c000000000000000000000000000000000000000000000000)], .inr [(32,0x1f01ad00025218c18c18c000000000000000000000000000000000000000000000)], .inr [(31,0x1f01ad00018c18c18c000000000000000000000000000000000000000000000000)], .inr [(30,0x1f01ad00025218c18c18c0000000000000000003f3000000000000000000)], .inr [(28,0x1f000025218c18c18c000000000000000000000000000000000000000)], .inr [(28,0x1ad00025218c18c18c000000000000000000000000000000000000000)], .inr [(24,0x1f01ad00025218c18c18c000000000000000000000)], .inr [(25,0x1f01ad00025218c18c18c000000000000000000000000)], .inr [(24,0x1f01ad00025218c18c18c000000000000000000000)], .inr [(23,0x1f01ad00025218c18c000000000000000000000000)], .inr [(23,0x1f01ad00025218c18c18c000000000000000000)], .inr [(20,0x1f01ad00025218c18c000000000000000)], .inr [(21,0x1f01ad00025218c18c18c000000000000)], .inr [(19,0x1f01ad00025218c18c000000000000)], .inr [(20,0x1f01ad00018c18c18c000000000000000)], .inr [(17,0x1f01ad00025218c18c18c)], .inr [(17,0x1f01ad00025218c18c18c)], .inr [(15,0x1f01ad25218c18c18c)], .inr [(15,0x1f000025218c18c18c)], .inr [(15,0x1ad00025218c18c18c)], .inl 383, .inl 383, .inl 383, .inl 581, .inr [(8,0x0)], .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(32,0x1f01ad00025218c18c18c0000000003fb000000000000000000000000014000000)], .inr [(31,0x1f01ad00025218c18c000000000000000000000000000000000000014000000000)], .inr [(32,0x1f01ad00025218c18c18c000000000000000000000000000000000000014000000)], .inr [(31,0x1f01ad00018c18c18c000000000000000000000000000000000000014000000000)], .inr [(30,0x3f30000000001f01ad00025218c18c18c3f30000003f3000000000000000000000000014)], .inr [(28,0x1f000025218c18c18c000000000000000000000000000000000000014)], .inr [(28,0x1ad00025218c18c18c000000000000000000000000000000000000014)], .inl 7, .inr [(25,0x1f01ad00025218c18c18c000000000000000000000000)], .inr [(24,0x1f01ad00025218c18c18c000000000000000000000)], .inr [(23,0x1f01ad00025218c18c000000000000000000000000)], .inr [(23,0x1f01ad00025218c18c18c000000000000000000)], .inr [(20,0x1f01ad00025218c18c0000003fb3fb000)], .inr [(21,0x1f01ad00025218c18c18c000000000000)], .inr [(19,0x1f01ad00025218c18c000000000000)], .inr [(20,0x1f01ad00018c18c18c000000000000000)], .inr [(17,0x1f01ad00025218c18c18c)], .inl 1006, .inr [(15,0x1f01ad25218c18c18c)], .inr [(15,0x1f000025218c18c18c)], .inr [(15,0x1ad00025218c18c18c)], .inl 383, .inl 383, .inl 383, .inl 581, .inr [(8,0x0)], .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(34,0x1f01ad00025218c18c18c000000000000000000000000000000000000014000000000000)], .inr [(31,0x1f01ad00025218c18c000000000000000000000000000000000000014000000000)], .inr [(32,0x1f01ad00025218c18c18c000000000000000000000000000000000000014000000)], .inr [(30,0x1f01ad00025218c18c0000000003fb000000000000000000000000014000000)], .inr [(31,0x1f01ad00018c18c18c000000000000000000000000000000000000014000000000)], .inl 998, .inr [(28,0x1f01ad25218c18c18c000000000000000000000000000000000000014)], .inr [(28,0x1ad00025218c18c18c000000000000000000000000000000000014014)], .inl 7, .inl 7, .inr [(24,0x1f01ad00025218c18c18c000000000000000000000)], .inr [(23,0x1f000400025218c18c0000003fb000000000000000)], .inr [(23,0x1f01ad00025218c18c18c000000000000000000)], .inr [(20,0x1f01ad00025218c18c000000000000000)], .inr [(21,0x1f01ad00025218c18c18c000000000000)], .inr [(19,0x1f01ad00025218c18c000000000000)], .inr [(20,0x1f01ad00018c18c18c000000000000000)], .inl 1006, .inl 1006, .inr [(15,0x1f01ad25218c18c18c)], .inr [(15,0x1f000025218c18c004)], .inr [(15,0x1ad00025218c18c18c)], .inl 383, .inl 383, .inl 383, .inl 581, .inl 1952, .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(33,0x1f01ad00025218c18c18c3f3000000000000000000000000000000000014000000000)], .inr [(30,0x1f01ad00025218c18c000000000000000000000000000000000000014000000)], .inr [(30,0x1f01ad00025218c18c0000000000000000003fb000000000014014014000000)], .inr [(31,0x1f01ad00018c18c18c000000000000000000000000000000000000014000000000)], .inl 998, .inr [(28,0x1f01ad25218c18c18c000000000000000000000000000000000000014)], .inr [(28,0x1f000025218c18c18c000000000000000000000000000000000000014)], .inl 7, .inl 7, .inl 7, .inr [(23,0x51ad00025218c18c000000000000000000000000)], .inr [(23,0x1f01ad00025218c18c18c000000000000000000)], .inr [(20,0x1f01ad00025218c18c000000000000000)], .inl 1006, .inr [(19,0x1f01ad00025218c18c000000000000)], .inr [(20,0x1f01ad00018c18c18c000000000000000)], .inl 1006, .inl 1006, .inr [(15,0x1f01ad25218c18c18c)], .inr [(15,0x1f000025218c18c18c)], .inr [(15,0x1ad1f025218c18c005)], .inl 383, .inl 383, .inl 383, .inl 581, .inl 483, .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 998, .inr [(29,0x1f01ad00025218c000000000000000000000000000000000000014000000000)], .inl 998, .inr [(28,0x1f01ad00025218c0000000000000000003fb0000000000000000140003f3)], .inr [(29,0x1f01ad00018c18c000000000000000000000000000000000000014000000000)], .inl 998, .inl 998, .inr [(26,0x1f01ad25218c18c000000000000000000000000000000000000014)], .inl 7, .inl 7, .inl 7, .inl 7, .inl 1006, .inr [(18,0x1f01ad00025218c000000000000000)], .inl 1006, .inr [(17,0x1f01ad00025218c000000000000)], .inr [(18,0x1f01ad00018c18c000000000000000)], .inl 1006, .inl 1006, .inr [(13,0x1f01ad25218c18c)], .inr [(13,0x1f000025218c18c)], .inr [(13,0x1ad00025218c18c)], .inl 383, .inl 383, .inl 581, .inr [(6,0x0)], .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 998,
-    .inr [.inl 998, .inl 998, .inl 998, .inr [(26,0x1f000025218c18c000000000000000000000000000000000000014)], .inr [(26,0x1ad00025218c18c000000000000000000000000000000000000014)], .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 1006, .inr [(17,0x1f01ad00025218c000000000000)], .inl 1006, .inl 1006, .inl 1006, .inr [(13,0x1f01ad25218c18c)], .inr [(13,0x1f000025218c18c)], .inr [(13,0x1ad1f025218c18c)], .inl 383, .inl 383, .inl 581, .inl 483, .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 998,
-    .inr [.inl 998, .inl 998, .inr [(26,0x1f000025218c18c000000000000000000000000000000000000014)], .inl 998, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 1006, .inl 1006, .inl 1006, .inr [(13,0x1f01ad25218c18c)], .inr [(13,0x1f000025218c18c)], .inl 1006, .inl 383, .inl 383, .inl 581, .inl 1282, .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 998,
-    .inl 998,
-    .inl 998,
-    .inr [.inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 998, .inl 998, .inl 383, .inl 383, .inl 383, .inl 581, .inl 416, .inl 483, .inr [(5,0x0)], .inr [(5,0x0)], .inl 998, .inl 998, .inr [], .inr [], .inr [], .inl 998, .inl 998, .inl 998],
-    .inl 998,
-    .inl 998,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 581,
-    .inr [.inl 483, .inl 483, .inl 483, .inl 483, .inl 7, .inl 7, .inl 7, .inl 7],
-    .inl 416,
-    .inl 483,
-    .inr [.inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 7, .inr [], .inr [], .inr [], .inl 1006],
-    .inr [.inl 7, .inl 7, .inr [], .inl 1006, .inl 1006],
-    .inl 998,
-    .inl 998,
-    .inl 998,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart6916
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart6962
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 320, 4656, 4800] [(61797383814530, [(4,0x80012820004880101140008308)]),
-(27087215041038, [(5,0x250808012800084500101121000308)]),
-(49521947836718, [(3,0x1005100021120200308)])]
-    [
-    .inl 130,
-    .inl 130,
-    .inr [.inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 7, .inl 107, .inl 107, .inr [(16,0x18c18c18c18c18c18c18c18c18c078000078078000035035)], .inr [(16,0x18c18c18c18c18c18c18c18c18c0f3097097000000035035)], .inl 40, .inl 40, .inr [(13,0x18c18c18c18c18c18c18c18c18c0f3035035035)], .inl 230, .inl 138, .inl 138, .inl 230, .inl 230, .inl 383, .inl 383, .inl 383, .inl 230, .inl 230, .inl 230, .inl 383, .inl 383, .inl 383, .inl 230, .inl 230, .inl 230],
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 7,
-    .inl 107,
-    .inl 107,
-    .inr [.inl 40, .inl 40, .inr [(12,0x18c18c18c18c18c18c18c18c18c078078078)], .inl 107, .inl 107, .inr [(9,0x7807818c18c07807818c18c18c)], .inl 107, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 40, .inl 40, .inr [(12,0x18c18c18c18c18c18c18c18c18c035035035)], .inr [(12,0xf318c0f318c0f30f318c18c18c000097097)], .inl 138, .inl 138, .inr [(9,0x18c18c18c18c18c18c18c18c18c)], .inl 230, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 40,
-    .inl 40,
-    .inr [.inl 40, .inl 40, .inl 40, .inl 205, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 230,
-    .inl 138,
-    .inl 138,
-    .inr [.inl 383, .inl 383, .inl 383, .inl 230, .inl 230, .inl 230, .inl 383, .inl 230, .inl 383, .inl 383, .inl 230, .inl 230],
-    .inl 230,
-    .inl 230,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 230,
-    .inl 383,
-    .inl 230,
-    .inl 230,
-    .inl 383,
-    .inl 230,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 230,
-    .inl 230,
-    .inl 230] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart6962
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart7053
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 576, 4234, 4386] [(45924268135428, [(27,0x8c801003100020c200023040002c080012a00020a10004944020050800414102004a000112100404501001120004444200110820043002010300083104000c2000228400408c009022440008500202128000830024148)]),
-(81207113603976, [(24,0x83400800c400083080002b000202842200508400141020048404011200404442801108010424090105000241201010300203080040c102002a08000a1020023008008900402122000830080148)]),
-(55822679874442, [(30,0x8003102000c208003042008c080142c00010a800042880002a10040150020051000614100204c000412108004442001108210424100105000841240010300403100010c110102a00010a11000224008085200021200108320001508000520400144), (2,0x8003400200c80)]),
-(83571759763851, [(25,0x20d000013101000c100202c00080a8020015000404a0010121000444880011100204428001092000414400104a02040c4000c202003040040a8080028480008c0004224001084810020c0040540010148)]),
-(89890612685073, [(28,0x203100480c101002c00100a800402882000a100402820008540004144020050808014104004c0010128000444840010c0040424100105140041280010300103100020c200423044000a8004028402008c080020c0008520020144)]),
-(41348820374422, [(25,0x800d00000b200020c40800302000cb000022a00800a10008282080051010013000084a0008114000241400110301003100008c200042a00010a10804224080085020021202008301001500200521000144)]),
-(29260584786217, [(30,0x8003400004c800803040004b000082a00800a200402822000540800142010050400213008004a00051210020450001112010044400110c1000424040105002041200090301003100010c100022a000088c0022224020084840020c0408540002144)]),
-(55151677912236, [(21,0x10d002003200040c10002302002054008014104004c02001280400448002111004043000810900404120040c208003040800a8040023020008500021502000520008144)]),
-(111996918974893, [(18,0x8030800025080101210100450004112010044200410c004042420010500084120400c200203040100a8010028404008c08002140010520200144)]),
-(27607608467000, [(11,0x100d000102c00004a8000814200404c0100128001048402011200044300080a10080214)]),
-(31460905138745, [(14,0x1320002051000814200044a0050110840043020010910004142000c2010030400108c00042140100540004144)]),
-(82327060876872, [(4,0x403080008a080011108200144)]),
-(58357382393420, [(4,0x414210004300040a10100150)]),
-(106801261300181, [(3,0x40c080021140200304)]),
-(5816964393565, [(3,0x400c800009120200414)])]
-    [
-    .inr [.inr [(33,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(33,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(31,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(31,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(31,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c18c18c000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c18c18c000000000000000000000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c000000000000000000)], .inr [(20,0x18c18c18c18c18c18c000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(31,0x18c18c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(31,0x18c18c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c18c18c000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c18c000000000000000000000000000000000000)], .inr [(25,0x18c18c18c18c000000000000000000000000000000000000)], .inr [(22,0x18c18c18c18c18c000000000000000000000)], .inr [(21,0x18c18c18c18c18c000000000000000000)], .inr [(18,0x18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c000000000000000)], .inr [(19,0x18c18c18c18c18c18c000000000000)], .inr [(17,0x18c18c18c18c18c18c000000)], .inr [(16,0x18c00000018c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c000000)], .inr [(15,0x18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c)], .inr [(13,0x18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(30,0x18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(32,0x18c00000000000000000018c18c18c18c18c000000000000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c18c18c000000000000000000000000000000000000000)], .inr [(28,0x18c00000000000000018c18c18c18c000000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c18c000000000000000000000000000000000000)], .inr [(25,0x18c00000000018c00018c18c18c18c000000000000000000000000000000000000)], .inr [(20,0x18c18c18c18c18c000000000000000)], .inr [(23,0x18c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c18c18c18c18c000000000000000)], .inr [(19,0x18c18c18c18c18c000000000000)], .inr [(20,0x18c00000000000018c00018c18c18c18c000000000000000000000)], .inr [(19,0x18c00000000000000000000000018c18c18c18c18c18c000000000000)], .inr [(17,0x18c18c18c18c18c000000)], .inr [(16,0x18c00000000000018c00018c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c000)], .inr [(15,0x18c00000018c18c18c18c000000)], .inr [(15,0x18c18c18c18c000000)], .inr [(15,0x18c00000000000000000000000018c18c18c18c18c)], .inr [(13,0x18c18c00000000000018c00018c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(32,0x18c18c18c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(26,0x18c18c18c18c18c18c18c18c000000000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c18c000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c000000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c18c000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c00318c18c18c18c000000000000)], .inr [(19,0x18c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c00318c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x0)], .inl 2031, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 879, .inr [(32,0x18c18c18c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(31,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(31,0x18c18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c18c000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c000000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c000000000000)], .inr [(19,0x18c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c00018c18c18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(30,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x7fc18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(25,0x18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(26,0x18c18c18c18c18c18c18c18c18c000000000000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(23,0x7fc18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x7fc18c18c18c18c18c18c18c18c000000000000)], .inr [(19,0x7fc00018c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x7fc00018c18c18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c)], .inr [(15,0x7fc18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 2031, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(29,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(25,0x18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(25,0x18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c18c000000000000000000)], .inr [(23,0x18c18c18c18c00518c18c000000000000000000000000)], .inl 879, .inl 879, .inr [(19,0x18c18c18c18c18c18c18c000000000000)], .inr [(19,0x18c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c005000000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inl 1647, .inl 1647, .inr [], .inr []],
-    .inr [.inr [(30,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c000000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c000000000000000000000000000)], .inr [(21,0x18c00000000018c18c18c18c18c18c18c000000000000000000)], .inr [(22,0x18c18c18c18c00518c18c000000000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c000000000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c000000000000)], .inr [(17,0x18c18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c000000000000)], .inr [(16,0x18c00000000000000018c18c18c18c18c18c000000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inr [(13,0x18c00000000018c18c18c18c18c18c)], .inr [(13,0x18c00000000000000018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(29,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(25,0x18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(25,0x18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c18c000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c000000000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c00000018c18c18c18c18c18c18c000000000)], .inr [(19,0x18c00000018c18c18c00718c18c18c000000000000)], .inr [(18,0x18c18c18c00718c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(29,0x18c18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c000000000000000)], .inr [(22,0x18c18c18c18c18c18c005000000000000000000000)], .inr [(21,0x18c00000018c00018c18c18c18c18c18c000000000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c000000000000)], .inr [(17,0x18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c00718c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c000000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(25,0x18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(25,0x18c18c18c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c18c000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c18c000000000000000000000)], .inr [(22,0x18c18c18c18c18c18c18c000000000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c00018c18c18c18c18c18c18c000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(23,0x18c18c18c18c18c00318c000000000000000000000000)], .inr [(23,0x18c18c18c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c18c18c18c18c18c18c000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c000000000000000000)], .inr [(20,0x18c00000000000000000018c18c18c18c18c18c000000000000000000000)], .inr [(19,0x18c00000000000000018c00018c18c18c18c18c18c18c000000000000)], .inr [(17,0x18c00018c18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c000000000000)], .inr [(16,0x18c00018c18c18c18c18c18c000000000)], .inr [(17,0x18c00018c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c000000000)], .inr [(15,0x18c00000000000000018c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inr [(13,0x18c00000000018c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(22,0x18c18c18c18c18c18c18c000000000000000000000)], .inr [(24,0x18c18c18c18c18c18c18c000000000000000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c000000000000000000)], .inr [(21,0x18c18c18c18c18c18c18c000000000000000000)], .inr [(21,0x18c18c18c18c18c18c000000000000000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c000000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c000000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c000000000)], .inr [(15,0x18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(20,0x18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c000)], .inr [(17,0x18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c000000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c18c18c18c18c18c18c000000)], .inr [(18,0x18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c000)], .inr [(17,0x18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c000)], .inr [(16,0x18c00000000018c00018c18c18c18c18c18c18c000)], .inr [(17,0x18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c00000018c00018c00018c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c000000)], .inr [(18,0x18c00000000000018c00018c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c00018c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(17,0x18c00000018c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c000)], .inr [(15,0x18c00000018c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c)], .inr [(15,0x18c00000018c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr []],
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c)], .inr [(13,0x18c00000000000000000018c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart7053
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart7068
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 576, 4234, 4866] [(22821639050244, [(17,0x8c801003100020c200023040200520000944001050800414102004a00011210040450001111080044201010c0020422010104808040c)]),
-(1263421923973, [(17,0x2080d008001502000520100144200050840014100804c00201280040450400111008044210010c08004240201089000414040104808040c)]),
-(47397130316680, [(16,0x83400800c400083080100520400144120050840014104004a001012100044502401120a0044200410900104220801050002412)]),
-(3046122265482, [(12,0x803202000c10040150020051000813000024a000412108004420041090400414002104900040c)]),
-(103363774370187, [(6,0x80320008052010014200044488001092000414)]),
-(45669629406353, [(3,0x4004c040010c200040c)]),
-(47281719361556, [(4,0x134000104842001120002430)]),
-(73916563657636, [(6,0x134004005401001280010442800108800240c)]),
-(4752686743845, [(6,0x8003400040c2080015000084c0004105080040c)]),
-(49363209235494, [(7,0x1000c800801440010504080114002044800110c0040424)]),
-(73377797521705, [(7,0x200c8080014200405040021301000422040105000240c)]),
-(75441641296441, [(4,0x8150000448410010c0040422)]),
-(55151812031935, [(5,0x100052040014400804c0004108880040c)])]
-    [
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000000)], .inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(19,0x18c00018c18c18c18c18c18c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(21,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(20,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(19,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr []],
-    .inr [.inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(20,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr []],
-    .inr [.inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(17,0x18c18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c00018c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr []],
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart7068
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart7076
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 576, 4234, 5154] [(37128175113220, [(8,0x2003400008c80000944020050800112100404501001120004444)])]
-    [
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr []],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(16,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c000)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr []],
-    .inr [.inr [(15,0x18c18c18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart7076
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart7129
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 576, 4258, 5378] []
-    [
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart7129
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart7134
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 576, 4258, 5440] []
-    [
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart7134
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart7135
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 576, 4290, 4362] [(103749557689348, [(29,0x8c801003100020c200023040002c088082840820940080150020052001094400105040201220040450080112000444401010c0020422010104800440c8800c800083100200c100102a02000a2000228410808480801501000490400114)]),
-(108601303641478, [(30,0x403200008c100843020040b00000aa00020a1002025000085202001440010504040128000848802012104104501001120400444010109001042200110490003201000c404003040010a8000228800108c0002214020084810015004004c0200124), (1,0x2d00)]),
-(80657357882248, [(28,0x83400020c802003100002b000202840080940080150110052040014402005040041280200484001114010044801011100104240041088040414000904804040c0400c800103040800a800202888000a100c02120810510020114)]),
-(61767085689865, [(25,0x2000c800013080020c10000b02000ca80100284002094001014400105044001220100484080114008044800110880204141000c802003101000a810002300008852000212004054000414400204c2000124)]),
-(89898413534090, [(28,0x803202000c408003042008c080042c00800a8004015001005200801440018504008122080045020011102004240009088410414002104900040c0100c800103100010c110002a00010a1010023000808520002121000512004130)]),
-(54706232241297, [(28,0x23100080c100083020100a808002840040940400248000854001014800205040101280400450001112000844440010c0040424010108900041280010308003201000c400203044000a2004028402008c200021200084c0020114)]),
-(111726154789782, [(26,0x2003400002c80008310000cb000022840024920002148001050400112200204500009120008430000908800241400110301003100010a801002880210a10200214080084810815001005100201304000491000114)]),
-(31380016303520, [(15,0x4d0000215010004a020012201004440081090100414200104840040c2000c800023100808a100021300010490002114)]),
-(5566851502373, [(22,0x1003400040c200013020100b000042a00004a1080015000085200021280004488400121004044800210c00104142000c8040028800108c0004212040054001014400204c0040114)]),
-(89289694456870, [(20,0x4003200400c100203020020b00020248004048408010c0040424040104808040c0100c800202a00040a2001028404008c002021440005420001440200492000114)]),
-(91435561624748, [(19,0x10d002003200010c400103040100a8000815008004a00021110020424020105010041202010320003040010a2040023020008500021500020510010130)]),
-(72297809135919, [(15,0x1000c104003020400a8000215002004a0100111010043000810500103100010c100802880010a110002140008541000144)]),
-(9907602821171, [(19,0x8d000803081000b001002a0004054044012100044300801089000414100104900040c0800c401403040010a80010284800054040014402004c0080124)]),
-(50864001685559, [(9,0x100d000403100002540100144000448420011120004300008a20008214)]),
-(102362496848441, [(9,0x8c400102a00020540001128000448480010300042300010850800124)]),
-(15256180567624, [(8,0x4030800405400041210002444080104802028810008c0004214)]),
-(29281233914191, [(7,0x20c200102c0002041200090300042302100850020124)]),
-(79547687593311, [(3,0x400c208000c10010230)]),
-(64921285446114, [(4,0x2030800044a00020a10010230)]),
-(80986115938553, [(3,0x10d000400a11000230)])]
-    [
-    .inr [.inl 111, .inr [(34,0x1fc1fc00000018c18c18c18c18c00000000000000000000000000000000000000000000000007c)], .inl 111, .inl 111, .inr [(29,0x1fc00000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x1fc0001fc00000018c18c18c18c18c000000000000000000000000000000000000000)], .inr [(28,0x1fc00000000018c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x1fc00000018c18c18c18c000000000000000000000000000000000000)], .inr [(27,0x1fc00018c18c18c18c18c000000000000000000000000000000000000)], .inr [(24,0x1fc0001fc00000018c18c18c18c18c000000000000000000000)], .inr [(25,0x1fc0001fc00000018c18c18c18c18c000000000000000000000000)], .inr [(23,0x1fc0001fc00000018c18c18c18c18c000000000000000000)], .inr [(21,0x1fc0001fc00000018c18c18c18c18c000000000000)], .inr [(20,0x1fc0001fc00000018c18c18c18c000000000000000)], .inr [(20,0x1fc0001fc00000018c18c18c18c18c000000000)], .inr [(18,0x1fc0001fc00000018c18c18c18c000000000)], .inr [(19,0x1fc0001fc00000018c18c18c18c000000000000)], .inr [(19,0x1fc0001fc00000018c18c18c18c18c000000)], .inr [(17,0x1fc0001fc00000018c18c18c18c000000)], .inr [(16,0x1fc0001fc00000018c18c18c18c000)], .inr [(15,0x1fc0001fc00018c18c18c18c18c)], .inr [(15,0x1fc0001fc00018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(7,0x1fc)], .inr [(8,0x1fc0001fc)], .inl 495, .inr [(5,0x0)], .inl 495, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(33,0x1fc0001fc18c18c18c18c00000000000000000000000000000000000000000007c00000007c)], .inl 111, .inr [(32,0x1fc1fc00018c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(32,0x1fc1fc00018c18c18c18c18c18c00000000000000000000000000000000000000000007c)], .inl 111, .inr [(29,0x1fc00018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(30,0x1fc0001fc00018c18c18c18c18c18c000000000000000000000000000000000000000)], .inr [(28,0x1fc00000018c18c18c18c18c000000000000000000000000000000000000000)], .inr [(28,0x1fc00018c18c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x1fc1fc00018c18c18c18c18c000000000000000000000000000000000000)], .inr [(24,0x1fc0001fc00018c18c18c18c18c18c000000000000000000000)], .inr [(23,0x1fc0001fc00018c18c18c18c18c18c000000000000000000)], .inr [(22,0x1fc0001fc00018c18c18c18c18c18c000000000000000)], .inr [(24,0x1fc0001fc00018c18c18c18c18c18c000000000000000000000)], .inr [(20,0x1fc0001fc00018c18c18c18c18c000000000000000)], .inr [(20,0x1fc0001fc00018c18c18c18c18c18c000000000)], .inr [(18,0x1fc0001fc00018c18c18c18c18c000000000)], .inr [(18,0x1fc0001fc00018c18c18c18c18c000000000)], .inr [(19,0x1fc0001fc00018c18c18c18c18c18c000000)], .inr [(17,0x1fc0001fc00018c18c18c18c18c000000)], .inr [(17,0x1fc0001fc00018c18c18c18c18c000000)], .inr [(15,0x1fc0001fc00018c18c18c18c18c)], .inr [(15,0x1fc0001fc18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(8,0x1fc0001fc)], .inl 495, .inr [(5,0x0)], .inl 495, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(33,0x1fc0001fc18c18c18c18c00000000000000000000000000000000000000007c07c00000007c)], .inl 111, .inr [(32,0x18c18c00018c18c18c18c00000000000000000000000000000000000000000000000007c)], .inr [(30,0x1fc18c00018c18c18c18c00000000000000000000000000000000000000000007c)], .inl 111, .inl 111, .inr [(27,0x18c00018c00018c18c18c18c000000000000000000000000000000000000)], .inr [(26,0x18c00000018c18c18c000000000000000000000000000000000000000)], .inr [(26,0x18c00018c18c18c000000000000000000000000000000000000000)], .inr [(27,0x18c00018c00018c18c18c18c000000000000000000000000000000000000)], .inr [(20,0x18c00018c00018c18c18c18c000000000000000)], .inr [(23,0x18c00018c00018c18c18c18c000000000000000000000000)], .inr [(20,0x18c00018c00018c18c18c18c000000000000000)], .inr [(22,0x18c00018c00018c18c18c18c000000000000000000000)], .inr [(19,0x18c00018c00018c18c18c18c000000000000)], .inr [(17,0x18c00000000000018c00018c00018c18c18c18c000000)], .inr [(16,0x18c00018c00018c18c18c000000000)], .inr [(17,0x18c00018c00018c18c18c000000000000)], .inr [(16,0x18c00000000000000018c00018c00018c18c18c18c000)], .inr [(15,0x18c00018c00018c18c18c000000)], .inr [(15,0x18c00018c00018c00018c18c18c000000)], .inr [(15,0x18c00018c00018c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 111, .inr [(34,0x1fc1fc00018c18c18c18c18c18c00000000000000000000000000000000000000000000000007c)], .inr [(33,0x1fc1fc00018c18c18c18c18c18c00000000000000000000000000000000000000000000007c)], .inl 111, .inl 111, .inr [(29,0x1fc00018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(31,0x1fc0001fc00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x1fc00000018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x1fc00018c18c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x1fc1fc00018c18c18c18c18c000000000000000000000000000000000000)], .inr [(27,0x1fc18c18c18c18c18c18c000000000000000000000000000000000000)], .inr [(24,0x1fc0001fc00018c18c18c18c18c18c000000000000000000000)], .inr [(23,0x1fc0001fc00018c18c18c18c18c18c000000000000000000)], .inr [(22,0x1fc0001fc00018c18c18c18c18c18c000000000000000)], .inr [(22,0x1fc0001fc00018c18c18c18c18c18c000000000000000)], .inr [(21,0x1fc0001fc00018c18c18c18c18c18c000000000000)], .inr [(18,0x1fc0001fc00018c18c18c18c18c000000000)], .inr [(19,0x1fc0001fc00018c18c18c00618c000000000000)], .inr [(19,0x1fc0001fc00018c18c18c00618c000000000000)], .inr [(19,0x1fc0001fc00018c18c18c18c18c18c000000)], .inr [(17,0x1fc0001fc00018c18c18c18c18c000000)], .inr [(16,0x1fc0001fc18c18c18c18c18c18c000)], .inr [(15,0x1fc0001fc18c18c18c18c18c18c)], .inr [(15,0x1fc0001fc18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 495, .inr [(5,0x0)], .inl 495, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inl 111, .inr [(33,0x18c18c00018c18c18c18c00000000000000000000000000000000000000000000000000007c)], .inr [(31,0x1fc18c00018c18c18c18c00000000000000000000000000000000000000000000007c)], .inl 111, .inl 111, .inr [(28,0x18c00018c18c18c000000000000000000000000000000000000000000000)], .inr [(28,0x18c00018c00018c18c18c18c000000000000000000000000000000000000000)], .inr [(27,0x18c00000018c18c18c000000000000000000000000000000000000000000)], .inr [(26,0x18c00018c18c18c000000000000000000000000000000000000000)], .inr [(27,0x18c00018c18c18c18c18c18c000000000000000000000000000000000000)], .inr [(25,0x18c18c18c18c18c000000000000000000000000000000000000)], .inr [(20,0x18c00018c00018c18c18c18c000000000000000)], .inr [(23,0x18c00018c00018c18c18c18c000000000000000000000000)], .inr [(20,0x18c00018c00018c18c18c18c000000000000000)], .inr [(20,0x18c00018c00018c18c18c18c000000000000000)], .inr [(17,0x18c00018c00018c18c18c18c000000)], .inr [(18,0x18c00018c00018c18c18c000000000000000)], .inr [(18,0x18c00018c18c18c18c00618c000000000)], .inr [(17,0x18c00018c00018c18c18c000000000000)], .inr [(16,0x18c00000000000000018c00018c00018c18c18c18c000)], .inr [(15,0x18c00018c00018c18c18c000000)], .inr [(14,0x18c00018c18c18c18c18c000)], .inr [(15,0x18c00018c00018c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 111,
-    .inr [.inl 111, .inr [(32,0x18c18c00000018c18c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(31,0x18c00000018c18c18c18c18c000000000000000000000000000000000000000000000000)], .inr [(30,0x18c00000018c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(31,0x18c18c00000018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x18c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(24,0x18c18c00000018c18c18c18c18c18c000000000000000000000)], .inr [(23,0x18c18c00000018c18c18c18c18c18c000000000000000000)], .inr [(25,0x7c07c00000018c18c18c18c07c18c000000000000000000000000)], .inr [(22,0x18c18c00000018c18c18c18c18c18c000000000000000)], .inr [(21,0x18c18c00000018c18c18c18c18c000000000000000000)], .inr [(21,0x18c18c00000018c18c18c18c18c18c000000000000)], .inr [(20,0x18c18c00000018c18c18c18c18c000000000000000)], .inr [(20,0x18c18c00000018c18c18c18c18c000000000000000)], .inr [(20,0x18c18c00018c18c18c18c18c18c18c000000000)], .inr [(19,0x18c18c00000018c18c18c18c18c000000000000)], .inr [(18,0x18c18c00000018c18c18c18c18c000000000)], .inr [(17,0x18c18c00000018c18c18c18c18c18c)], .inr [(15,0x18c18c00018c18c18c18c18c18c)], .inr [(15,0x18c18c00018c18c18c18c18c18c)], .inr [(15,0x18c18c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 111, .inr [(30,0x1fc18c00018c18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x18c00000018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x18c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(25,0x1fc18c18c00018c18c18c18c18c18c000000000000000000000000)], .inr [(26,0x1fc18c00000018c18c18c18c18c18c000000000000000000000000000)], .inr [(25,0x1fc18c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(22,0x1fc18c00000018c18c18c18c18c18c000000000000000)], .inr [(21,0x1fc18c18c00018c18c18c18c18c000000000000000000)], .inr [(21,0x1fc18c00018c18c18c18c18c18c18c000000000000)], .inr [(20,0x1fc18c00000018c18c18c18c18c000000000000000)], .inr [(20,0x1fc18c00000018c18c18c18c18c000000000000000)], .inr [(20,0x1fc18c00000018c18c18c18c18c18c000000000)], .inr [(19,0x1fc18c00000018c18c18c18c18c000000000000)], .inr [(18,0x1fc18c00018c18c18c18c18c18c000000000)], .inr [(17,0x1fc18c00000018c18c18c18c18c18c)], .inr [(15,0x1fc18c00018c18c18c18c18c18c)], .inr [(15,0x1fc18c00018c18c18c18c18c18c)], .inr [(15,0x1fc18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 495, .inr [(5,0x0)], .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inl 111,
-    .inl 111,
-    .inr [.inr [(29,0x18c00000018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(28,0x18c18c18c18c000000000000000000000000000000000000000000000)], .inr [(29,0x18c00000018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(22,0x18c00000018c18c18c18c18c000000000000000000000)], .inr [(24,0x18c00000018c18c18c18c18c000000000000000000000000000)], .inr [(21,0x18c00018c18c18c18c18c18c000000000000000000)], .inr [(23,0x18c00000018c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c00000018c18c18c18c18c000000000000000)], .inr [(19,0x18c00000018c18c18c18c18c000000000000)], .inr [(18,0x18c00000018c18c18c18c000000000000000)], .inr [(18,0x18c00000018c18c18c18c000000000000000)], .inr [(18,0x18c00000018c18c18c18c18c000000000)], .inr [(17,0x18c00018c18c18c18c18c000000000000)], .inr [(16,0x18c00000018c18c18c18c000000000)], .inr [(15,0x18c00000018c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c)], .inr [(13,0x18c00000000018c00018c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(29,0x18c18c00000018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(29,0x18c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(25,0x18c00018c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(25,0x18c00018c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x18c00018c00000018c18c18c18c18c18c000000000000000000)], .inr [(24,0x18c00018c00000018c18c18c18c18c18c000000000000000000000)], .inr [(22,0x18c00018c00000018c18c18c18c18c18c000000000000000)], .inr [(20,0x18c00018c00000018c18c18c18c18c000000000000000)], .inr [(21,0x18c00018c00000018c18c18c18c18c18c000000000000)], .inr [(19,0x18c00018c00000018c18c18c18c18c000000000000)], .inr [(19,0x18c00018c00000018c18c18c18c18c000000000000)], .inr [(19,0x18c00018c00000018c00718c18c18c000000000000)], .inr [(18,0x18c00018c00018c18c00718c18c18c000000000)], .inr [(17,0x18c00018c00000018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [(5,0x0)], .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(29,0x18c00000000018c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c00000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(23,0x18c00000000018c18c18c00318c000000000000000000000000)], .inr [(23,0x18c00000000018c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c00000000018c18c18c18c18c000000000000000)], .inr [(22,0x18c00000000018c18c18c18c18c000000000000000000000)], .inr [(19,0x18c00000000018c18c18c18c18c000000000000)], .inr [(18,0x18c00000000018c18c18c18c000000000000000)], .inr [(18,0x18c00000000018c18c18c18c18c000000000)], .inr [(18,0x18c00000000018c18c18c18c000000000000000)], .inr [(17,0x18c00000000018c18c18c18c000000000000)], .inr [(18,0x18c00000000018c00718c18c18c000000000)], .inr [(16,0x18c00000000018c18c18c18c000000000)], .inr [(15,0x18c00000000018c18c18c18c18c)], .inr [(13,0x18c00000018c18c18c18c18c)], .inr [(13,0x18c00000018c18c18c18c18c)], .inr [(13,0x18c00000018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(29,0x18c00018c18c18c18c18c18c000000000000000000000000000000000000000000)], .inr [(27,0x18c00000018c18c18c18c000000000000000000000000000000000000000000)], .inr [(22,0x18c00000018c18c18c18c18c000000000000000000000)], .inr [(23,0x18c00000018c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c00000018c18c18c18c18c000000000000000)], .inr [(23,0x18c00000018c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c00000018c18c18c18c18c000000000000000)], .inr [(19,0x18c00000018c18c18c18c000000000000000000)], .inr [(18,0x18c00018c18c18c18c18c18c000000000)], .inr [(17,0x18c00000018c18c18c18c000000000000)], .inr [(17,0x18c00000018c18c18c18c000000000000)], .inr [(18,0x18c00000000000000018c00000018c00718c18c18c000000000)], .inr [(17,0x18c00018c18c18c18c18c000000000000)], .inr [(15,0x18c00000018c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(25,0x18c00018c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(25,0x18c00018c00000018c18c18c18c18c18c000000000000000000000000)], .inr [(23,0x18c00018c00018c18c18c18c18c18c18c000000000000000000)], .inr [(24,0x18c00018c00000018c18c18c18c18c18c000000000000000000000)], .inr [(22,0x18c00018c00000018c18c18c18c18c18c000000000000000)], .inr [(20,0x18c00018c00018c18c18c18c18c18c000000000000000)], .inr [(21,0x18c00018c00000018c18c18c18c18c18c000000000000)], .inr [(19,0x18c00018c00000018c18c18c18c18c000000000000)], .inr [(19,0x18c00018c00000018c18c18c18c18c000000000000)], .inr [(20,0x18c00018c00018c18c18c18c18c18c18c000000000)], .inr [(18,0x18c00018c00018c18c18c18c18c18c000000000)], .inr [(17,0x18c00018c00000018c18c18c18c18c000000)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(22,0x18c18c00000018c18c18c18c18c000000000000000000000)], .inr [(24,0x18c18c00000018c18c18c18c18c000000000000000000000000000)], .inr [(21,0x18c18c00000018c18c18c18c18c000000000000000000)], .inr [(22,0x18c18c00000018c18c18c18c18c000000000000000000000)], .inr [(19,0x18c18c00000018c18c18c18c18c000000000000)], .inr [(19,0x18c18c00000018c18c18c18c000000000000000000)], .inr [(18,0x18c18c00000018c18c18c18c18c000000000)], .inr [(17,0x18c18c00000018c18c18c18c000000000000)], .inr [(18,0x18c18c00000018c18c18c18c000000000000000)], .inr [(17,0x18c00000000000018c18c00018c18c18c18c18c18c000000)], .inr [(16,0x18c18c00000018c18c18c18c000000000)], .inr [(15,0x18c18c00000018c18c18c18c000000)], .inr [(15,0x18c18c00000018c18c18c18c18c)], .inr [(13,0x18c18c00018c18c18c18c18c)], .inr [(13,0x18c18c00018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(22,0x18c00018c18c18c18c18c18c000000000000000000000)], .inr [(23,0x18c00018c18c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c00018c18c18c18c18c18c000000000000000)], .inr [(23,0x18c00018c18c18c18c18c18c000000000000000000000000)], .inr [(20,0x18c00018c18c18c18c18c18c000000000000000)], .inr [(19,0x18c00018c18c18c18c18c000000000000000000)], .inr [(18,0x18c00018c18c18c18c18c18c000000000)], .inr [(17,0x18c00018c18c18c18c18c000000000000)], .inr [(17,0x18c00018c18c18c18c18c000000000000)], .inr [(17,0x18c00018c18c18c18c18c18c000000)], .inr [(16,0x18c00018c18c18c18c18c000000000)], .inr [(16,0x18c00018c18c18c18c18c000000000)], .inr [(15,0x18c00018c18c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(20,0x18c00018c00000018c18c18c18c18c18c000000000)], .inr [(20,0x18c00018c00000018c18c18c18c18c18c000000000)], .inr [(16,0x18c00018c00000018c18c18c18c18c000)], .inr [(17,0x18c00018c00000018c18c18c18c18c000000)], .inr [(17,0x18c00018c00000018c18c18c18c18c000000)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(20,0x18c00018c00000018c18c18c18c18c18c000000000)], .inr [(20,0x18c00018c00000018c18c18c18c18c18c000000000)], .inr [(19,0x18c00018c00000018c18c18c18c18c000000000000)], .inr [(19,0x18c00018c00000018c18c18c18c18c18c000000)], .inr [(18,0x18c00018c00018c18c18c18c18c18c000000000)], .inr [(17,0x18c00018c00000018c18c18c18c18c000000)], .inr [(17,0x18c00018c00000018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(20,0x18c00018c00018c18c18c18c18c18c18c000000000)], .inr [(17,0x18c00018c00018c18c18c18c18c18c000000)], .inr [(17,0x18c00018c00000018c18c18c18c18c000000)], .inr [(16,0x18c00018c00018c18c18c18c18c18c000)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr [], .inr []],
-    .inr [.inr [(19,0x18c00018c00000018c18c18c18c18c18c000000)], .inr [(18,0x18c00018c00000018c18c18c18c18c000000000)], .inr [(18,0x18c00018c00000018c18c18c18c18c000000000)], .inr [(19,0x18c00018c00018c18c18c18c18c18c18c000000)], .inr [(18,0x18c00018c00000018c18c18c18c18c000000000)], .inr [(17,0x18c00018c00000018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(16,0x18c00018c00000018c18c18c18c18c000)], .inr [(16,0x18c00018c00000018c18c18c18c18c000)], .inr [(17,0x18c00018c00018c18c18c18c18c18c000000)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inr []],
-    .inr [.inr [(16,0x18c00018c00018c00018c18c18c18c18c18c000)], .inr [(15,0x18c00018c00000018c18c18c18c000000)], .inr [(16,0x18c00018c18c00018c18c18c18c18c000)], .inr [(15,0x18c00018c00000018c18c18c18c000000)], .inr [(15,0x18c00018c00000018c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(17,0x18c00018c00018c18c18c18c18c18c000000)], .inr [(16,0x18c00018c00000018c18c18c18c18c000)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr []],
-    .inr [.inr [(17,0x18c00018c00018c18c18c18c18c18c000000)], .inr [(15,0x18c00018c00000018c18c18c18c000000)], .inr [(15,0x18c00018c00000018c18c18c18c18c)], .inr [(13,0x18c00018c00018c18c18c18c18c)], .inr [(13,0x18c00018c00018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(16,0x18c00018c00018c18c18c18c18c18c000)], .inr [(15,0x18c00018c00000018c18c18c18c000000)], .inr [(14,0x18c00018c00000018c18c18c18c000)], .inr [(15,0x18c00018c00000018c18c18c18c18c)], .inr [(13,0x18c00018c00018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(15,0x18c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00000000018c00018c00018c18c18c18c18c18c)], .inr [(15,0x18c00000000018c00018c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr []],
-    .inr [.inr [(15,0x18c00018c00000018c18c18c18c18c)], .inr [(13,0x18c00018c00018c18c18c18c18c)], .inr [(13,0x18c00018c00018c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(15,0x18c00018c00000018c18c18c18c18c)], .inr [(13,0x18c00018c00018c18c18c18c18c)], .inr [(13,0x18c00018c00018c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart7135
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart7227
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 576, 4362, 5312] []
-    [
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart7227
-
-/- Check one group of the normalized degree-five inside-star layouts. -/
-
-
-namespace E19InsideThirteenThreeCheckedPart7238
-
-set_option maxRecDepth 24000 in
-set_option maxHeartbeats 65000000 in
-def tail := OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.verified_packed [40, 144, 576, 4370, 4768] [(91337213740419, [(13,0x8d00040150000252000114204005040021220400484006120880045000111220004140021028200308)]),
-(101434695691146, [(15,0x200c808003040008c08040150010052000214100204c000412100044822001140400430004105100040c0011028004304)]),
-(29417473252497, [(12,0x43400080c1000415002005041001302000484200120800444840010c200040c0020c20002304)]),
-(48537829510435, [(14,0x1320080054020014800805088001410080488001120800844800810c2000414800103008040a2000c20400304)]),
-(75031024704423, [(9,0x2d0010030420005080011300080488004121200040a0080c20040304)]),
-(70566313960620, [(7,0x10d002001300800488020105200040a0040c20004304)]),
-(3071189287731, [(3,0x805200101300004308)]),
-(112275281351225, [(9,0x400d000041420004488001121010045010010c200040c2000c20100304)]),
-(77058291675839, [(4,0x40014200804c001010c0800414)]),
-(99786217430161, [(3,0x105208001030008308)])]
-    [
-    .inr [.inr [(24,0x4fc1fc00018c18c18c18c18c18c18c18c18c18c00000000000000037c00007c000)], .inr [(23,0x4fc1fc00018c18c18c18c18c18c18c18c18c18c00000000000000007c00007c)], .inr [(24,0x4fc1fc00018c18c18c18c18c18c18c18c18c18c00000000000000000000007c07c)], .inl 111, .inl 111, .inr [(22,0x4fc00018c18c18c18c18c18c18c18c18c00000000000000000000037c07c)], .inl 111, .inl 879, .inr [(16,0x1fc00018c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x1fc00018c18c18c18c18c18c18c18c18c000000000000000)], .inr [(18,0x4fc1fc00000018c18c18c18c18c18c18c18c18c18c000000000)], .inr [(18,0x4fc1fc00000018c18c18c18c18c18c18c18c18c18c000000000)], .inr [(15,0x4fc1fc00018c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x1fc00000018c18c18c18c18c18c18c18c18c000000)], .inr [(13,0x4fc1fc00018c18c18c18c18c18c18c18c18c)], .inr [(13,0x4fc00000018c18c18c18c18c18c18c18c18c)], .inr [(13,0x1fc00000018c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inr [], .inl 495, .inl 1263, .inr [], .inr []],
-    .inr [.inr [(23,0x18c18c00018c18c18c18c18c18c18c18c00000000000000000037c00007c000)], .inr [(21,0x4fc1fc00018c18c18c18c18c18c18c18c00000000000000007c00007c)], .inr [(21,0x4fc1fc18c18c18c18c18c18c18c18c18c00000000000000000007c07c)], .inl 111, .inl 111, .inr [(20,0x18c18c18c18c18c18c18c18c18c00000000000000000000037c07c)], .inl 111, .inl 879, .inr [(15,0x18c00018c18c18c18c18c18c18c000000000000)], .inr [(16,0x18c18c18c18c18c18c18c18c18c18c000000000000000)], .inr [(16,0x18c18c00018c18c18c18c18c18c18c18c18c000000000)], .inr [(15,0x18c18c00018c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c18c00018c18c18c18c18c18c18c000000000)], .inr [(13,0x18c00018c18c18c18c18c18c18c18c000000)], .inr [(13,0x18c18c00018c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c00018c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(18,0x4fc1fc18c18c18c18c18c18c18c18c18c18c18c000000000)], .inl 111, .inr [(18,0x18c00018c18c18c18c18c18c18c18c18c18c18c00000000000037c)], .inl 879, .inr [(16,0x18c00018c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(17,0x18c18c00018c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c00018c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x18c18c00018c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c00018c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 111, .inr [(17,0x4fc18c18c18c18c18c18c18c18c18c18c00000000007c)], .inl 111, .inr [(15,0x1fc18c18c18c18c18c18c18c18c18c18c000000)], .inr [(17,0x4fc1fc00018c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x1fc00018c18c18c18c18c18c18c18c18c18c000)], .inr [(13,0x4fc00018c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x1fc00018c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr [], .inl 495, .inl 1263, .inr [], .inr []],
-    .inr [.inl 111, .inl 111, .inr [(15,0x1fc18c18c18c18c18c18c18c18c18c18c000000)], .inr [(18,0x4fc1fc00018c18c18c18c18c18c18c18c18c18c18c000000000)], .inr [(15,0x4fc1fc18c18c18c18c18c18c18c18c18c18c000000)], .inr [(15,0x1fc00018c18c18c18c18c18c18c18c18c18c000000)], .inr [(13,0x4fc1fc18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x4fc00018c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x1fc00018c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 495, .inl 1263, .inr [], .inr []],
-    .inl 111,
-    .inl 111,
-    .inr [.inl 111, .inl 879, .inr [(14,0x18c18c18c18c18c18c18c18c18c000000000)], .inr [(16,0x18c00018c18c18c18c18c18c18c18c18c18c000000000)], .inr [(15,0x18c00018c18c18c18c18c18c18c18c18c18c000000)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c000000)], .inr [(13,0x18c18c18c18c18c18c18c18c18c000000)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 111,
-    .inl 879,
-    .inr [.inr [(15,0x18c00018c18c18c18c18c18c18c18c18c18c000000)], .inr [(14,0x18c00018c18c18c18c18c18c18c18c18c18c000)], .inr [(13,0x18c00018c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(16,0x18c00018c18c18c18c18c18c18c18c18c18c000000000)], .inr [(15,0x18c00018c18c18c18c18c18c18c18c18c18c000000)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c000000)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(15,0x18c18c00018c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c00000018c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c00000018c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(13,0x18c18c00018c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c00000018c18c18c18c18c18c18c18c18c18c)], .inr [(13,0x18c00000018c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inr []],
-    .inr [.inr [(13,0x18c18c18c18c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inr [(13,0x18c00018c18c18c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c00018c18c18c18c18c18c18c18c18c)], .inr [(11,0x18c18c18c18c18c18c18c18c18c)], .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inr [.inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383, .inl 383],
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383,
-    .inl 383] (by decide +kernel)
-
-end E19InsideThirteenThreeCheckedPart7238
-
-set_option maxHeartbeats 4000000 in
+import Mathlib
+
+-- Earlier proof of this step (first-solve credit unchanged):
+-- https://github.com/lefttosolve2/open-math-agents/blob/b732e837245ffa5eb57fe7f133fa03781dd4e54e/proofs/Erdos19.erdos_19.R1.H1.R1.H3.R1.H2.R1.H1.R1.H1.R1.H4.R1.H4.R1.H4.R1.H2.R1.H2.R1.H2.R1.H1.R1.H2.R1.H2.R1.H4.R1.H1.R6.H3.R1.H1.R1.H1.R1.H3.lean
+-- Credit: @jmillertasirio (reusable modular plans)
+/-
+Modular coloring of 13-block inside stars. A bit at position i says that
+this possible low rank is supported by plan i. A plan colors the fixed
+layout, then offers a color for each supported block. Require different
+colors on any two of these blocks that meet in exactly one point. This is
+strong enough to use *all* compatible selections in the plan at once for
+checking the final three blocks. To find a plan we only need intersections
+of three bitsets. Neither symmetry breaking nor degree bounds are needed.
+
+For new ranges disjoint from #381857, #382175 and #382920. Uses the
+imported bit-plan matrix and three-block extension theorems.
+The step from a checked plan to three colors adapts E19InsideThreePalette
+in the R6 ancestor. The bit intersection argument adapts my outside-star
+method in https://github.com/lefttosolve2/open-math-agents/pull/380590.
+-/
+namespace ModularStars
+open E19InsideShared E19InsideThirteenThreeHighBundleThreeTail
+open E19StarZeroBridge13
+open OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6 (Need)
+
+private abbrev Rows := List (Nat × Nat)
+private def swap (m : Nat) := if m < 4096 then m + 4096 else m - 4096
+private def root (xs : List Nat) : List Nat := [2055,25,97,385,1537] ++ xs.map swap
+private def pool : List Nat := [10, 12, 18, 20, 34, 36, 40, 48, 66, 68, 72, 80, 130, 132, 136, 144, 160, 192, 258, 260, 264, 272, 288, 320, 514, 516, 520, 528, 544, 576, 640, 768, 1026, 1028, 1032, 1040, 1056, 1088, 1152, 1280, 2056, 2064, 2080, 2112, 2176, 2304, 2560, 3072, 4138, 4140, 4146, 4148, 4170, 4172, 4178, 4180, 4234, 4236, 4242, 4244, 4258, 4260, 4264, 4272, 4290, 4292, 4296, 4304, 4362, 4364, 4370, 4372, 4386, 4388, 4392, 4400, 4418, 4420, 4424, 4432, 4618, 4620, 4626, 4628, 4642, 4644, 4648, 4656, 4674, 4676, 4680, 4688, 4738, 4740, 4744, 4752, 4768, 4800, 4866, 4868, 4872, 4880, 4896, 4928, 5130, 5132, 5138, 5140, 5154, 5156, 5160, 5168, 5186, 5188, 5192, 5200, 5250, 5252, 5256, 5264, 5280, 5312, 5378, 5380, 5384, 5392, 5408, 5440, 6184, 6192, 6216, 6224, 6280, 6288, 6304, 6336, 6408, 6416, 6432, 6464, 6664, 6672, 6688, 6720, 6784, 6912, 7176, 7184, 7200, 7232, 7296, 7424]
+private def ordered (a b : Nat) := a < b ∧ compatible (swap a) (swap b) = true
+private def allowed (xs : List Nat) : List Nat :=
+  pool.filter fun m => !Nat.blt m 4096 &&
+    xs.all fun a => Nat.blt a m && compatible (swap a) (swap m)
+
+private def colorRows (I : Rows) (i v : Nat) : Rows :=
+  let ranks := (I.filter fun t => t.2.testBit i).map Prod.fst
+  ranks.zip ((List.range ranks.length).map fun j => (v >>> (4*j)) % 16)
+
+private def toPlan (I : Rows) (q : (Nat × Nat) × Nat) : Plan :=
+  (q.1.1, (colorRows I q.2 q.1.2).map fun r => 16*swap r.1+r.2)
+
+private def coherent (R : Rows) : Bool :=
+  R.all fun r => Nat.blt r.2 13 && R.all fun s =>
+    r.2 != s.2 || swap r.1 &&& swap s.1 == 0 || !compatible (swap r.1) (swap s.1)
+
+private theorem agree_of {R : Rows} {a b x y : Nat} (h : coherent R = true)
+    (ha : (a,x) ∈ R) (hb : (b,y) ∈ R) (hc : compatible (swap a) (swap b) = true) :
+    agree (swap a,x) (swap b,y) := by
+  have e := List.all_eq_true.mp (Bool.and_eq_true_iff.mp (List.all_eq_true.mp h _ ha)).2 _ hb
+  change _ = _ ∨ x ≠ y ∨ swap a &&& swap b = 0
+  simp [hc] at e
+  exact Or.inr e
+
+private theorem offered {I : Rows} {a u i : Nat} (v : Nat) (ha : (a,u) ∈ I)
+    (hi : u.testBit i = true) : ∃ x, (a,x) ∈ colorRows I i v := by
+  let L := (I.filter fun t => t.2.testBit i).map Prod.fst
+  have h : a ∈ L := List.mem_map.mpr ⟨(a,u), List.mem_filter.mpr ⟨ha,hi⟩, rfl⟩
+  have e : (colorRows I i v).map Prod.fst = L := List.map_fst_zip (by simp)
+  rw [← e] at h
+  obtain ⟨⟨_,c⟩,hc,rfl⟩ := List.mem_map.mp h
+  exact ⟨_,hc⟩
+
+private theorem colorThree {I : Rows} {L : List Nat} {a b c x y z : Nat}
+    {q : (Nat × Nat) × Nat}
+    (hc : coherent (colorRows I q.2 q.1.2) = true)
+    (ok : checkPlan L (toPlan I q) = true)
+    (ha : (a,x) ∈ colorRows I q.2 q.1.2) (hb : (b,y) ∈ colorRows I q.2 q.1.2)
+    (he : (c,z) ∈ colorRows I q.2 q.1.2)
+    (ab : compatible (swap a) (swap b) = true)
+    (ac : compatible (swap a) (swap c) = true)
+    (bc : compatible (swap b) (swap c) = true) :
+    ∃ f g p, check (L ++ [swap a,swap b,swap c]) f g p = true := by
+  have mem (m k : Nat) (h : (m,k) ∈ colorRows I q.2 q.1.2) :
+      16*swap m+k ∈ (toPlan I q).2 ∧ k < 13 :=
+    ⟨List.mem_map.mpr ⟨(m,k),h,rfl⟩, Nat.blt_eq.mp (Bool.and_eq_true_iff.mp
+      (List.all_eq_true.mp hc _ h)).1⟩
+  obtain ⟨hp,ht⟩ := Bool.and_eq_true_iff.mp ok
+  have hcheck := prefix_certificate L (toPlan I q).1 hp
+  have hx := List.all_eq_true.mp ht _ (mem a x ha).1
+  have hy := List.all_eq_true.mp ht _ (mem b y hb).1
+  have hz := List.all_eq_true.mp ht _ (mem c z he).1
+  have div (m k : Nat) (hk : k < 13) : (16*m+k)/16 = m := by omega
+  have md (m k : Nat) (hk : k < 13) : (16*m+k)%16 = k := by omega
+  rw [div _ _ (mem a x ha).2,md _ _ (mem a x ha).2] at hx
+  rw [div _ _ (mem b y hb).2,md _ _ (mem b y hb).2] at hy
+  rw [div _ _ (mem c z he).2,md _ _ (mem c z he).2] at hz
+  obtain ⟨p,hp⟩ := E19StarOutsideThreeExtension.extendThree hcheck hx hy hz
+    (agree_of hc ha hb ab) (agree_of hc ha he ac) (agree_of hc hb he bc)
+  exact ⟨_,_,p,hp⟩
+
+-- Compute intersections of eligibility sets, not lists of quadruples.
+private def checkTwo (x : Nat × Nat) : Rows → Bool
+  | [] => true
+  | y :: ys =>
+    (!compatible (swap x.1) (swap y.1) || ys.all (fun z =>
+      (x.2 &&& y.2 &&& z.2 != 0) || !compatible (swap x.1) (swap z.1) || !compatible (swap y.1) (swap z.1))) &&
+    checkTwo x ys
+
+private def checkThree : Rows → Bool
+  | [] => true
+  | x :: xs => checkTwo x xs && checkThree xs
+
+private abbrev Sorted (I : Rows) := I.Pairwise (fun x y => x.1 < y.1)
+
+private theorem later {x y z : Nat × Nat} {I : Rows}
+    (hs : Sorted (x::I)) (hy : y ∈ x::I) (hz : z ∈ x::I) (hlt : y.1 < z.1) : z ∈ I := by
+  rcases List.mem_cons.mp hz with rfl|h
+  · rcases List.mem_cons.mp hy with rfl|h
+    · exact (lt_irrefl _ hlt).elim
+    exact (not_lt_of_ge hlt.le ((List.pairwise_cons.mp hs).1 _ h)).elim
+  exact h
+
+private theorem checkTwo_ok {x y z : Nat × Nat} {I : Rows}
+    (hs : Sorted I) (hy : y ∈ I) (hz : z ∈ I) (hlt : y.1 < z.1)
+    (a : compatible (swap x.1) (swap y.1) = true) (b : compatible (swap x.1) (swap z.1) = true)
+    (c : compatible (swap y.1) (swap z.1) = true) (ok : checkTwo x I = true) :
+    x.2 &&& y.2 &&& z.2 ≠ 0 := by
+  induction I with
+  | nil => simp at hy
+  | cons w ws ih =>
+    have hz' := later hs hy hz hlt
+    obtain ⟨h,h'⟩ := Bool.and_eq_true_iff.mp ok
+    rcases List.mem_cons.mp hy with rfl|hmem
+    · simp only [a,Bool.not_true,Bool.false_or] at h
+      simpa [b,c] using List.all_eq_true.mp h _ hz'
+    exact ih (List.pairwise_cons.mp hs).2 hmem hz' h'
+
+private theorem checkThree_ok {x y z : Nat × Nat} {I : Rows}
+    (hs : Sorted I) (hx : x ∈ I) (hy : y ∈ I) (hz : z ∈ I)
+    (lt₁ : x.1 < y.1) (lt₂ : y.1 < z.1)
+    (a : compatible (swap x.1) (swap y.1) = true) (b : compatible (swap x.1) (swap z.1) = true)
+    (c : compatible (swap y.1) (swap z.1) = true) (ok : checkThree I = true) :
+    x.2 &&& y.2 &&& z.2 ≠ 0 := by
+  induction I with
+  | nil => simp at hx
+  | cons w ws ih =>
+    have hy' := later hs hx hy lt₁
+    have hz' := later hs hy hz lt₂
+    have hs' := (List.pairwise_cons.mp hs).2
+    obtain ⟨h,h'⟩ := Bool.and_eq_true_iff.mp ok
+    rcases List.mem_cons.mp hx with rfl|hmem
+    · exact checkTwo_ok hs' hy' hz' lt₂ a b c h
+    exact ih hs' hmem hy' hz' h'
+
+private theorem common_bit {u w z n : Nat} (small : u < 2^n) (ne : u &&& w &&& z ≠ 0) :
+    ∃ i < n, u.testBit i = true ∧ w.testBit i = true ∧ z.testBit i = true := by
+  by_contra h
+  apply ne
+  apply Nat.eq_of_testBit_eq
+  intro i
+  rw [Nat.zero_testBit, Bool.eq_false_iff]
+  intro hi
+  simp only [Nat.testBit_and, Bool.and_eq_true] at hi
+  rcases lt_or_ge i n with l|l
+  · exact h ⟨i,l,hi.1.1,hi.1.2,hi.2⟩
+  have hfalse := Nat.testBit_lt_two_pow (small.trans_le (Nat.pow_le_pow_right (by decide) l))
+  exact Bool.false_ne_true (hfalse.symm.trans hi.1.1)
+
+private abbrev Case := List Nat × Rows × Rows
+private abbrev Test := List Nat → List Plan → Bool
+
+private def audit (test : Test) (d : Case) : Bool :=
+  let I := d.2.1
+  let Q := d.2.2.zipIdx
+  allowed d.1 == I.map Prod.fst && decide (Sorted I) &&
+    I.all (fun r => Nat.blt r.2 (2^d.2.2.length)) && checkThree I &&
+    Q.all (fun q => coherent (colorRows I q.2 q.1.2)) &&
+    test (root d.1) (Q.map (toPlan I))
+
+private def Colorable (xs : List Nat) : Prop := ∃ f g p, check (root xs) f g p = true
+
+private def Strong (xs : List Nat) : Prop :=
+  ∀ u : List Nat, u.length = 3 → (∀ m ∈ u, m ∈ pool ∧ 4096 ≤ m) →
+    (xs ++ u).Pairwise ordered → Colorable (xs ++ u)
+
+private theorem sufficient {xs : List Nat} (h : Strong xs) : Need 0 3 xs := by
+  intro hi lo v w _ low pw _ _
+  have e := List.length_eq_zero_iff.mp v
+  subst hi
+  simp only [List.append_nil] at pw ⊢
+  exact h lo w low pw
+
+private theorem sound {test : Test}
+    (rule : ∀ L P, test L P = true → P.all (checkPlan L) = true)
+    {d : Case} (ok : audit test d = true) : Strong d.1 := by
+  rcases d with ⟨xs,I,D⟩
+  simp only [audit,Bool.and_eq_true,beq_iff_eq,decide_eq_true_eq] at ok
+  obtain ⟨⟨⟨⟨⟨idx,ord⟩,bits⟩,shared⟩,hc⟩,cert⟩ := ok
+  intro u len low pw
+  have row (x : Nat) (hx : x ∈ u) : ∃ v, (x,v) ∈ I := by
+    have mem : x ∈ allowed xs := by
+      have h := low x hx
+      apply List.mem_filter.mpr
+      refine ⟨h.1, Bool.and_eq_true_iff.mpr ⟨?_, List.all_eq_true.mpr ?_⟩⟩
+      · have H : Nat.blt x 4096 = false := Bool.eq_false_iff.mpr
+          (fun hlt => (Nat.not_lt.mpr h.2) (Nat.blt_eq.mp hlt))
+        simp [H]
+      intro m hm
+      obtain ⟨a,b⟩ := (List.pairwise_append.mp pw).2.2 m hm x hx
+      simp [Nat.blt_eq.mpr a,b]
+    rw [idx] at mem
+    obtain ⟨⟨_,v⟩,h,rfl⟩ := List.mem_map.mp mem
+    exact ⟨_,h⟩
+  obtain ⟨a,b,c,rfl⟩ := List.length_eq_three.mp len
+  obtain ⟨u,ha⟩ := row a (by simp)
+  obtain ⟨v,hb⟩ := row b (by simp)
+  obtain ⟨w,he⟩ := row c (by simp)
+  obtain ⟨ha',hb'⟩ := List.pairwise_cons.mp (List.pairwise_append.mp pw).2.1
+  obtain ⟨lt₁,ab⟩ := ha' b (by simp)
+  obtain ⟨_,ac⟩ := ha' c (by simp)
+  obtain ⟨lt₂,bc⟩ := (List.pairwise_cons.mp hb').1 c (by simp)
+  have ne := checkThree_ok ord ha hb he lt₁ lt₂ ab ac bc shared
+  obtain ⟨i,hi,s,t,r⟩ := common_bit (Nat.blt_eq.mp (List.all_eq_true.mp bits _ ha)) ne
+  have hm : (D[i],i) ∈ D.zipIdx := by
+    exact List.mk_mem_zipIdx_iff_getElem?.mpr (List.getElem?_eq_getElem hi)
+  obtain ⟨x,hx⟩ := offered D[i].2 ha s
+  obtain ⟨y,hy⟩ := offered D[i].2 hb t
+  obtain ⟨z,hz⟩ := offered D[i].2 he r
+  have hq := List.all_eq_true.mp (rule _ _ cert) _
+    (List.mem_map.mpr ⟨(D[i],i),hm,rfl⟩)
+  have hl := colorThree (List.all_eq_true.mp hc _ hm) hq hx hy hz ab ac bc
+  simpa only [Colorable,root,List.map_append,List.map_cons,List.map_nil,List.append_assoc] using hl
+
+private def Proved (D : List Case) := ∀ x ∈ D.map Prod.fst, Strong x
+
+private theorem verify {test : Test} {D : List Case}
+    (rule : ∀ L P, test L P = true → P.all (checkPlan L) = true)
+    (ok : D.all (audit test) = true) : Proved D := by
+  intro x hx
+  obtain ⟨d,hd,rfl⟩ := List.mem_map.mp hx
+  exact sound rule (List.all_eq_true.mp ok _ hd)
+
+private theorem combine {U V : List Case} (u : Proved U) (v : Proved V) : Proved (U ++ V) := by
+  intro x hx
+  rw [List.map_append,List.mem_append] at hx
+  exact hx.elim (u x) (v x)
+
+private def group0 : List Case := [
+  ([10, 36, 2176, 4178, 6688], [
+    (7176,0), (7184,0), (7232,0), (7424,0)], []),
+  ([10, 36, 2176, 4272, 4642], [
+    (4676,30430), (4680,5072717), (4688,2118891), (4740,268285), (4744,187772), (4800,147899), (4868,55102), (4872,52174), (4880,4728891), (4928,1271697), (5132,1105001), (5138,92861), (5140,4855), (5160,346589), (5186,132315), (5188,164339), (5192,806549), (5200,2007758), (5250,3927), (5252,222839), (5256,14194), (5312,66959), (5378,40489), (5380,81046), (5384,602584), (5392,2255308), (5408,48357), (5440,4475174), (6184,11195), (6216,348747), (6224,6613), (6408,10155), (6416,892467), (6432,22333), (6464,305882), (6664,2340887), (6672,526318), (6720,16229), (6912,171291), (7176,62385), (7184,528118), (7200,464175), (7232,15590), (7424,672099)], [
+    (1491751641502,0x8472a59606cc3891c909ba5bb73833), (64033002305752,0x92bb6ca08545778386282a86411b), (5367573591501,0x4625a18536270150cc22bc3699), (92723573789538,0x2037c971aa199934330b462c6c), (74380392726837,0xab379351b2728938526c044b650), (64705884164309,0x424a5839096243c929bc0541a3), (0x5c4952289362,0xa70c37b7aa3ccc999313967c6a), (0x62454a1c012e,0x7cc1a69b921977737188585096), (2450567325067,0x4884c91151a0919519b58c337), (50200993376861,0xc3218a96867391a06c4bba93), (37165320552667,0x777ac2b4a895426abb0c91bccc), (44707830010914,0x1c2064b09933332186a7c6), (28716691080684,0x4276a169c1bb3c6364c9a9), (66013656795565,0x7452ab233304572448b), (29741628787400,0x9c841a3c57c5bb20978), (64701589211605,0x522103422c251), (1491751641502,76330302551475), (82191447691762,38213255728307), (54014536474913,870100445298), (66109778999984,33449071946), (90918418584690,2156), (4784764179690,1329), (44721535592904,1431)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok0 : Proved group0 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group2 : List Case := [
+  ([10, 36, 2176, 4272, 4688], [
+    (4738,32350), (4740,19190), (4744,34803), (4866,36269), (4868,308139), (4872,591835), (4896,351), (5132,17325), (5138,7516), (5140,3563), (5154,87099), (5160,7162), (5186,132999), (5188,54902), (5192,81254), (5250,1391), (5252,17150), (5256,269653), (5312,25561), (5378,26675), (5380,4303), (5384,131705), (5392,74525), (5408,830604), (5440,2319), (6184,89710), (6216,16370), (6408,39897), (6416,3611), (6432,14027), (6464,92597), (6664,140734), (6688,2487), (6912,23245), (7176,9495), (7184,570149), (7200,17875), (7232,3817), (7424,4581)], [
+    (35229474535951,0x3aa8ac6025b334332925c612c985), (64621361250825,0x1022aa576553b6387938b8161), (0x63104b58a605,0x500a7b685c553372b2739081), (0x921a842194f,0x3580711bbbbb366789476c439), (32100134360035,0xb3c8101166687287044b909), (23512082856787,0x59900a401382cbc2bbcc65), (56993361040484,0x612754c5460300153cb94822), (91450127457269,0xa20911c3947a143b4b95073), (82505302084296,0x998c720341a352c1c77c8bbb0), (0x6451622d9362,0x703c3911aa9c593307672), (46250788591004,0x404133ca9757225c1b400), (0xdbcb4a338d8,0x26a09545777338a0b88), (56973983552612,0x6c7540563153bba2), (48631193914448,0xb12a967b30809), (55734046919794,0xc47a1874269a), (23512082842451,75087046), (0xc5a323b54ea,10565557), (35312081132154,1542), (19559443832893,2209), (54670841097396,679)]),
+  ([10, 36, 2176, 4628, 4674], [
+    (4744,3769), (4768,7055), (4872,4854), (4896,29997), (5132,3191), (5138,4343), (5154,132571), (5160,53078), (5168,13481), (5188,46750), (5192,17093), (5200,159472), (5250,19950), (5252,34359), (5256,96618), (5264,6941), (5280,23213), (5312,33147), (5378,80093), (5380,21241), (5384,146218), (5392,110149), (5408,2898), (5440,5436), (6184,1523), (6192,18903), (6216,99772), (6224,71571), (6408,10603), (6416,22299), (6432,47465), (6464,9159), (6664,26102), (6688,1758), (6912,3995), (7176,12926), (7184,99111), (7200,3751), (7232,19503), (7424,1484)], [
+    (42093795526107,0x72281c4a60c555b416b2810ba2), (54543171079198,0x775721cb60a4430961c9335b0b), (83308058315208,0x9179c5204baaa3502c1c2c8b1), (81522980970511,0x3aac628b704332729217c215), (54745073096145,0x6588513a8bbcc87a7810757b), (50131865547386,0x7590abbc5a0abc0c67413724), (20563869578374,0xb475a5ca20007b79bb3ab8), (73873934239288,0x78530a42bb22859c31400c7), (70967298798552,0xbb6a099544287776a3681cb), (0x5e3c000cd99f,0x58c6500044c9386822c8a9), (83443567708493,0x8468118b0a321b21266c53), (0xd50263d04ba,0x3b1b894a89252b9568), (19950329804815,0xa283043372916ccc1), (54153531995762,585361932126411), (0x9ca2932a63d,0xb0a193c3bb87), (62733112003096,2039261523), (0x6336282ca476,11602284), (46307197180026,116)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok2 : Proved group2 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group4 : List Case := [
+  ([10, 36, 2176, 4648, 4752], [
+    (4866,2971), (4868,3003), (4928,11885), (5132,21489), (5138,16022), (5140,36039), (5154,22901), (5168,18157), (5186,15757), (5188,3405), (5192,29494), (5200,2008), (5250,2491), (5252,478), (5256,9436), (5280,1963), (5312,46375), (5378,34938), (5380,2746), (5384,1237), (5392,4683), (5408,8566), (5440,25231), (6192,34605), (6216,7910), (6224,7158), (6408,494), (6416,3255), (6432,95), (6464,637), (6720,50522), (6912,16300), (7176,43641), (7184,11603), (7200,1763), (7232,4341), (7424,191)], [
+    (20997320500471,0x84aa12c6b9085754ba7029b1), (36509411854898,0xb0c852a31bbbbb9317488c3), (66005940526040,0xb86099544277783528211a00), (54703656997362,0x25c9744033627774888ac5c), (57055253998726,0x82b16a720030b719911b3b), (29421368708330,0x62b06a64aac33c1b179b0b8), (90888281070596,0x922034ba678883b15144564), (49056001405562,0xa857bb0caaac0c676411308), (0x62560d40597c,0x6b106714b0b62448937), (36137958943659,0x2250c6aa1107a09b082), (0x99acbd0aa0e,0xaa5c070658c225bb34), (38830132562873,0x22b3cc441955aa1bc), (40147803465114,2913894278661), (66025268388824,0xbb677832200), (83137687859353,6501019), (53760554588944,8074296)]),
+  ([10, 36, 2176, 4648, 4880], [
+    (5132,95), (5138,20025), (5140,1006), (5154,463), (5168,1213), (5186,7222), (5188,38329), (5192,373), (5200,8394), (5250,2971), (5252,4271), (5256,95), (5264,947), (5280,1719), (5312,2951), (5378,219), (5380,18643), (5384,34638), (5408,463), (5440,4465), (6192,11123), (6216,10543), (6224,39525), (6408,4891), (6432,123), (6464,9148), (6720,5323), (7176,17386), (7184,4438), (7200,1373), (7232,365), (7424,11508)], [
+    (21698353060148,0x19c60ac33a7a3bc8b82399c4), (53140190516066,0x27c913737796cccc99813), (92924361598362,0x42c1777b0abaa22b615), (20519536892932,0x92634ba7883b1051445a6), (19536403420110,0x545166b9a371bbc2071c), (82654935024763,0x6a9734b4a2c2aaac35), (65094090599558,0x882b1a2c9003079916b), (82672081278066,0x35c7c3287a7486ac6), (0x60e5125604a3,0xa8ba7345206211a237), (36884651901493,0x6c5827b499c5), (27548332441641,53767447108), (74252277734360,48387950624), (0xa34828615b2,3366170948), (40803183499553,828935), (55569371908525,1026), (20519536892932,1665)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok4 : Proved group4 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group6 : List Case := [
+  ([10, 36, 2176, 4648, 5384], [
+    (6192,1), (6216,1), (6224,1), (6416,3), (6432,3), (6464,1), (6672,1), (6720,2), (6912,1), (7184,3), (7200,3), (7232,1)], [
+    (2391030809979,4830805594290), (0x641dc9c0925d,459385)]),
+  ([10, 48, 640, 4172, 4386], [
+    (4432,8393459), (4626,317242), (4628,569847), (4644,4087), (4648,6441455), (4674,175563), (4688,17042301), (4868,4546094), (4872,2799277), (4880,1202670), (4928,4881733), (5138,2297435), (5140,6628265), (5156,113564), (5160,9125481), (5186,5088871), (5200,5416124), (5250,3899), (5252,1207902), (5256,10671596), (5264,611683), (5280,111069), (5312,1239225), (5380,18310739), (5384,5517785), (5392,2394966), (5440,8504035), (6184,34703), (6224,2307546), (6280,52732), (6288,3199655), (6304,5349066), (6336,4836788), (6408,867049), (6416,1002197), (6464,19036430), (6664,1530166), (6672,652631), (6688,1442678), (6720,9190542), (6912,2335409), (7176,15091), (7184,354263), (7200,6092051), (7232,7925), (7296,5623), (7424,9095962)], [
+    (9568446196238,0xcaab250081266658b350bb4b4233a3), (31494538208185,0x412a2c535c0ac04b4a150b72abb015), (0x6645b6212d86,0x7824444620c3aa7b6395b9993110), (31963905957486,0xb374a92924cc341c8009198868), (0xae54d2a0c64,0x6215c277979aabc461800c9c62250), (72971764706714,0xa7c151174825aaa26b171689237b), (0xd8cd32e127f,0x85b8ac002312a9a0b4024b4c435874), (89235613014210,0xca0033269ccc8511ab459797086a5), (85233848498556,0x3b35c9c01a4c56b544857b38c46b), (93826301792725,0x42a59c9b1762449bb0911773280), (0x63d09bb2d404,0x22421c3793038b109a45852b64), (66181321676266,0x620a7ac694337c8ba9b821c59), (667066641629,0xc8b32264610039a9344cbbcc4), (0x65153a3de362,0x22207388735965993711013), (5695769545490,0x7140085c2c77046b1b47a), (56493101035084,0x1104ab6b8ca330c873211), (27532910637299,0x78b5994cb5567a16c78), (32553207114552,0x75b1ac42c6598b6c070), (70491425644998,0x228680a615462a5), (0xb33d3d10d8e,0x8a40021b504ba), (81986136642660,2711638900939), (3622204193402,859675824426), (85545835930883,576628769802), (65996681490521,4590514), (31494462710713,3146)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok6 : Proved group6 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group8 : List Case := [
+  ([10, 48, 640, 4178, 4928], [
+    (5132,19881), (5140,6630), (5154,1823), (5156,701), (5160,17771), (5188,26174), (5192,5489), (5250,5822), (5252,47691), (5256,10108), (5264,41403), (5280,4858), (5312,2351), (5378,2271), (5380,66235), (5384,55390), (5392,23197), (5408,3635), (6184,183), (6216,72540), (6280,23897), (6288,23410), (6304,34789), (6336,60597), (6408,16069), (6416,68967), (6432,30411), (6664,10078), (6672,445), (6688,5075), (7176,38058), (7184,5005), (7200,12691), (7232,3562), (7296,12725), (7424,21477)], [
+    (71282963160068,0x2242bcbaa37904033b8164146), (24198010390861,0x96014833a6777b6bbb1668), (36593814652385,0x5057c5c883c577003199c), (2993627183970,0x20231ca1a35196cc5c93783), (84842785184931,0xba622c8c41a7645a16162a3), (5533574847668,0xab11867335a7b2c4b338774), (62696499924402,0x9a21a75ac6986143a), (35931702928556,0x3a3332176b001588baa46c), (9178885973402,0xcacc156893488aaa27615), (21552465516544,0x889736cb155a244432b), (1433744749247,0x421993773521bb00b), (1497008086118,0x3cba60b185a7705), (28775278332153,0x4393798c22b1cbab7a), (57917937196323,792750462466), (4445898628032,694115859353), (71008085267460,226177), (21552465516544,3098)]),
+  ([10, 48, 640, 4180, 4290], [
+    (4364,703589), (4370,207823), (4386,10056029), (4388,630876732), (4392,2386766), (4424,445340046), (4620,207730414), (4626,6911), (4642,289863150), (4644,37752315), (4648,75570869), (4680,955070), (4866,84965495), (4868,27135286), (4872,111450345), (4880,99738734), (4896,152473044), (4928,12841163), (5132,20007594), (5138,42024685), (5154,35334045), (5156,15014313), (5160,420033831), (5192,16996947), (5252,5217582), (5256,274047535), (5264,104362996), (5280,720613), (5378,51225369), (5380,268891985), (5384,621546906), (5392,138210323), (5408,43353955), (5440,12199652), (6184,3099727), (6216,11386202), (6280,695211803), (6288,6540725), (6304,852976787), (6408,135611248), (6416,18081129), (6432,13775763), (6464,570690927), (6664,102127245), (6672,2733978), (6688,26530230), (6720,1079225), (6912,1020054053), (7176,69247367), (7184,201784280), (7200,364514115), (7232,75208658), (7296,163931770), (7424,306895412)], [
+    (80352969621669,0x2277c4445a320c5c011100739abb58b9), (0x65d49bb0d404,0x2940b1ab5070838b168622225364c480), (27342593003619,0x6721c259a097c7244777011a8bb388b), (97486665132367,0xa3b157441b8395583c728669862407), (0x5ca394c260b9,0x4a2a503990a784444a05b776bb863), (26956037742691,0x6b741222566c97c734a7b779131a83b), (85983832873486,0xc5ab888266268b0b405b030a1b017), (76024463889919,0x2849a17ca1297b7754bbb35800513), (21255184096260,0x94201b1abaac078833bb814c20648c0), (58285824753883,0x77777ac25ba558554120890c124bb0), (0x5e1ab00b11f2,0x551617428aaa33336264c1b9277878), (91570246892154,0xa597b2c5a0b30b137257a1c26c82), (2446282967248,0x7a52c0b93302b9812c1b4baa8bc65), (53571163279842,0x20255c647a7a71c338723196cbc79), (0x61b613db505a,0xc39ab58642952ca816a0a97411), (32507584651914,0x7ccc34a66178770b455350b9a), (79562199309414,0x3a2c901b6b17755bb658c6182a), (5781995958605,0x846918873a7761c62269b301b), (801147081755,0x4451b5012977777cba88c640), (65207034300718,0x9c7610792196b57ab28048), (45882374128457,0xb3ac408524604ac71bbbba0), (56868903131684,0x1076228844ac9011b), (39768813701906,0x71284cc96ba6b997), (4731731575299,0x88ba119706c468b5439), (0x65d0dbb29c04,0x24ba083646c22269), (0xb38e459bcf5,0xa1c070c739c9), (40451145718014,0x66c9253c62b17c), (64447262271094,804377743800), (0x64c9213200a5,19668472243), (6861925614804,11190662)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok8 : Proved group8 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group10 : List Case := [
+  ([10, 48, 640, 4180, 4866], [
+    (5132,395059), (5138,16703), (5154,75627), (5156,134381), (5160,86501), (5186,2479), (5192,7079), (5250,223), (5252,19773), (5256,46506), (5264,137550), (5280,317006), (5312,407218), (5380,268743), (5384,211285), (5392,39861), (5408,507), (5440,34390), (6184,2041), (6216,89432), (6280,8038), (6288,19162), (6304,288557), (6336,111509), (6408,5835), (6416,9839), (6432,18743), (6464,7549), (6664,12918), (6672,17367), (6688,39837), (6720,12011), (7176,19364), (7184,68254), (7200,499), (7232,44123), (7296,1381), (7424,479480)], [
+    (19055087115268,0x2941b1abaa3708383106941456), (5887221121243,0x777c65b6a6558544124bb890), (0x5c24d30d927f,0x8b8a175c05232a4a0b9042475), (82678474717184,0x888434c65b932214447261), (65181967825530,0xa7595268b02c5aaa0b3613), (92913609867557,0x49917c44453a0c2bb1810071), (0xe33a9289d8e,0xaa5a70c888147664068b3044), (2878883440133,0x60009417bb539b214221a), (19055086982148,0x240b1ab559708383bbb698456), (38107114364226,0x539892614cc9a7abac4), (49306364189798,0x9a27cb90b644977bb5), (64410325913670,0x27386c64bc01879348), (82712010722293,0xa14338945ba1ccb07), (50425200024806,698144036731), (47954959336502,7333543526787), (39980022519295,94710532), (74811910643955,57954582), (66012603361449,13380272), (93222839124261,12931585)]),
+  ([10, 48, 640, 4236, 4880], [
+    (5138,990), (5140,12755), (5154,1147), (5156,9660), (5160,19637), (5186,947), (5188,2103), (5192,4972), (5200,23145), (5250,4221), (5264,9171), (5280,1259), (5312,215), (5378,6687), (5380,4058), (5384,11452), (5408,803), (5440,5802), (6184,757), (6216,1243), (6224,1823), (6288,431), (6304,3558), (6336,4977), (6408,735), (6432,13933), (6464,3357), (6664,765), (6688,4086), (6720,2463), (7176,427), (7184,5478), (7200,4378), (7232,1223), (7296,2763), (7424,16478)], [
+    (27493061743458,0xc73717007b7146196cc999380), (64479213330617,0x4a70a2c090acc4444781755b5), (0x60398d0ab257,0x9091253732a0742c8cc417), (44556735395918,0x2542791628aa92a37b0c771), (63068927370211,0x6b4c31341096a639383700a9), (64343124957564,0x53bcb174c2868b2404988), (98274397279332,0x6a1c7750bab56080011b44), (89625827782030,0xa5246c8617650958b50493), (21020825298437,0x97911b53b922a96), (19277224850612,0xb5060ca53a75b320c), (33149056297784,0x771a5b42c429880), (62794049463267,0xb4c196a6387), (23390968165389,659916113947), (56194350553337,576346), (64345224728956,809)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok10 : Proved group10 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group12 : List Case := [
+  ([10, 48, 640, 4236, 5200], [
+    (5250,15), (5280,43), (5378,7), (5380,7), (5384,30), (5408,29), (6184,11), (6216,27), (6288,29), (6304,22), (6336,46), (6408,37), (6416,7), (6432,13), (6464,19), (6664,15), (6672,29), (6688,15), (6720,15), (6912,27), (7176,29), (7200,43), (7296,11), (7424,26)], [
+    (0x5da8b9ba60db,0x272ac088abaa65589584), (27506599725155,0x68b74132289496a6c4), (0xe0b9e3980e5,0x70b34cca5638a392), (65731723637370,0xbc517652ab0285a046), (64479137849913,629532567620), (17938387946069,43828)]),
+  ([10, 48, 640, 4236, 6288], [
+    (6408,1), (6432,1), (6464,1), (6664,1), (6688,1), (6720,1), (6912,0), (7176,1), (7200,1), (7232,1), (7424,0)], [
+    (48196694541140,11034801162)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok12 : Proved group12 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group14 : List Case := [
+  ([10, 48, 640, 4242, 4868], [
+    (5132,81603), (5140,7923), (5154,58415), (5156,12087), (5160,86836), (5186,34167), (5188,127), (5192,145705), (5200,282094), (5252,4223), (5256,33255), (5280,17373), (5312,80025), (5378,263801), (5384,11789), (5392,194078), (5408,217494), (5440,61798), (6184,431), (6216,44756), (6224,4943), (6280,85354), (6304,24533), (6336,140222), (6408,10035), (6416,44465), (6432,6894), (6464,84797), (6664,167511), (6672,4591), (6688,5039), (6720,7930), (7176,287363), (7184,477), (7200,35657), (7232,1452), (7296,53979), (7424,27258)], [
+    (46489419398625,0x55ac43c02c59c4715004119988), (0x5e41d2b90349,0x3330c749954b8604b16187711), (53689701159940,0x92bc04b3537b988806059a404), (90801154167908,0x6a12cb77b5aab5646080111b), (46437393622005,0xac6949338097a02cc42711), (54222892735364,0x291bc4baa3009361979a4848), (0xc1b8c841bf9,0x3cc16549c25b2457b222a8), (18798049045386,0x8cc21505365147a0ba9b), (53689642435460,0x982bc4aa35030988657a48), (65645909313635,0x6bb74c319219436660739a), (67148731060409,0x7c49a044b3477a5bc), (50854989021481,0xc897633541c251b70), (5823372309114,0xc652b58aa5b37013), (56492781517289,0xcb8a763338611b), (19905831975410,0x55270a3c3784c), (9570617405961,830444294249), (74239150525754,7902101), (284437859149,284204), (0xc2b8c1dcbf9,770)]),
+  ([10, 48, 640, 4244, 4364], [
+    (4370,1111231), (4386,17382710614), (4418,82473786), (4432,596592733), (4626,287323131), (4642,702859188), (4644,20979707), (4648,16197221), (4674,1359665), (4676,150712555), (4680,22604469), (4688,1405804), (4866,1074851221), (4880,4667430457), (4896,8607619562), (4928,35740459), (5138,203676905), (5154,5084939), (5156,43804572), (5160,1143384553), (5186,291072389), (5188,10284389), (5192,403305494), (5200,9679050290), (5250,2158843477), (5256,305011188), (5280,1073830831), (5312,20097770), (5378,36474598), (5392,826327503), (5408,2205508774), (5440,152398680), (6184,13947578), (6216,34774355), (6224,111750291), (6280,697069169), (6304,22419291), (6336,647596742), (6416,6988895), (6432,4315519022), (6464,27116512977), (6664,1623518), (6672,543631646), (6688,1561231), (6720,4471572679), (6912,2323786203), (7176,71978191), (7184,54817612), (7200,17921913729), (7232,309630), (7296,282418478), (7424,80231597)], [
+    (91895956725859,0x6bb74c11931360c8a72490799911b13), (39450525193316,0x2127679753a5bc5a6a0811a2b6042a0), (96910917656761,0x42722a535996844835077aca06b536), (92227085077604,0x621c2779753551618444a2bb460a020), (21845072619098,0x4618b620ab5415a9b5ac29935018), (27110041443508,0xab1605aa324359c019666bcc3287), (0xc5d222b3dea,0x2206a5a6943a73c7667b981c591b2), (4813333750731,0xc38569146696aa034b43a781ab042), (98767532512260,0x29421115790489a4448c26b0995c), (47709371426024,0x746c8782619a24ca7a7779b430), (5807486553569,0xa0a7924853cc354199644066ac8), (38639853780496,0x1772093155bb363cc33c497b992a7), (89494544596068,0x6a12c7550584411bb29466a03790), (44086812088489,0x3388aa32c93b2122bb764842c07), (96915209019961,0x222a557144485077aba77ca03516), (99515360102733,0x4651188c5a0042846602a899b0), (76193543881219,0xba35155704ba33c4bb16549), (6091341336991,0x5b9479904298c7c671a2), (98769409070084,0x292111a740983609844c8b366c), (6360043204927,0xb5b19ca7a821999953a8327), (96936880379043,0xb82a6c60125222a486a66108), (27110041431220,0x5b66aaa34039c096c328), (77246239905847,0x7387695bb40a6cc70932), (38827734051249,0xc708528a4ba89cc26), (38640659619344,0x71853083379261a), (72182230781173,0x63a87411b7999), (35863829612037,412741636747), (88001738322329,96170380437), (88532383392124,3161146491), (36718929120356,41592320), (88915321407494,422745), (22727968973049,2251), (0xb84315b6063,1178), (96915211576249,375), (96863370221737,2147)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok14 : Proved group14 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group16 : List Case := [
+  ([10, 48, 640, 4258, 4372], [
+    (4392,6699749), (4418,13420985), (4424,193649), (4620,24595892), (4626,2223051), (4644,1603029), (4648,232422), (4674,1218750), (4676,88939441), (4680,59566874), (4688,715853), (4866,11698903), (4872,5323955), (4896,16849755), (4928,2975410), (5132,18066046), (5138,155566), (5156,4105615), (5160,468313), (5186,349307), (5188,8658526), (5192,134436621), (5200,19058390), (5252,19559783), (5256,5193239), (5264,3055533), (5312,889247), (5378,39008044), (5384,10600697), (5408,4741842), (5440,22466885), (6184,129519), (6216,1477884), (6224,8779095), (6280,55093), (6288,121787), (6336,1660650), (6408,139782890), (6432,10173863), (6464,68333785), (6664,6855578), (6672,12805325), (6688,137337189), (6720,163379), (6912,3032382), (7176,25702638), (7184,4956764), (7200,8845699), (7232,58148950), (7296,70373224), (7424,2209321)], [
+    (61840065597000,0x9745a0862321c15c3c1448bb2219553), (28702507336521,0xb33a049957b876c0618781cb6b7069), (5351966105144,0x7763135842ac2c5639cb8167660254), (0x602a50952c26,0xac9642b50c973634b444657683996b), (54120088986082,0x720c67a177a39399934200b6ac8421), (0xb8411d36063,0x2b724c2316339669ca479b99180cb), (97120412554244,0x2920b140337b988159a66c2653448), (98727409463550,0x6945acc275b431c1ac626c610a76c), (9936412750233,0x415575c8083c376396857c9a426), (29951669798100,0x737bb20518b9c1c24c60c963a2), (99218790650705,0x43a1051b11c3b5885a6176a6347), (37561939854499,0xb0802a63c4151622a6996816cbacb), (90590274970571,0xc3a6914c62a6a06b0999000b71bab87), (9952695719204,0x419177208c84767c02a7ab0a3), (53469585737311,0x98901b42371abb1a8685cac89533), (91541484749097,0x81815733179372c212b016442c30), (1515226535012,0x6a1c795aab5460311332ba6a3a), (5351966105144,0x7b73613a52c25639c88167660544), (35543883371643,0xa6cc90ba4c8aa3b723079), (0x60c0262c5b12,0x410b7bc7046ba11a499), (58000259325030,0x3a779ab41b505311), (1222058742214,0x27286837748b759a), (46891132364163,0xa8392763186048), (82809578511364,278287225476), (1667459199309,275704261013), (79524751135867,2626), (55163555268857,3212), (0x5cd80cb39c66,3221)]),
+  ([10, 48, 640, 4260, 5408], [
+    (6184,3), (6216,2), (6224,5), (6280,1), (6288,3), (6336,14), (6408,13), (6416,7), (6464,3), (6664,6), (6672,7), (6688,7), (6720,1), (6912,7), (7176,5), (7184,11), (7232,3), (7296,7)], [
+    (72995655345081,0xa4a29553499a841), (67260884847378,0xc240b07853c3b), (0xe448ca59c66,47822129578), (0xdd1859b2570,1969)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok16 : Proved group16 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group18 : List Case := [
+  ([10, 48, 640, 4296, 4418], [
+    (4620,1135198), (4626,104559), (4628,2258538), (4642,12243), (4644,60111), (4648,318712), (4676,1533), (4688,527095), (4868,959971), (4872,4345238), (4880,3359157), (4896,4348711), (5132,243100), (5138,1205102), (5140,1317800), (5154,89461), (5156,422229), (5160,421748), (5188,4022), (5200,256121), (5250,511), (5252,2685467), (5264,4261581), (5280,4923), (5380,4296090), (5384,91051), (5392,650635), (5408,4230701), (6184,5439), (6224,333087), (6288,68559), (6304,2011), (6408,113197), (6416,924317), (6432,1913042), (6664,1142077), (6672,8011), (6688,1058044), (6720,2992558), (6912,55975), (7176,3725140), (7184,4248562), (7200,265782), (7232,211659), (7296,468707), (7424,530165)], [
+    (6711695086066,0x455161472bb03332a7186cb92648a7), (24280700785764,0xa12c769559b5c4680b9cbba6c0141), (88356891266019,0x6b3c41c0254969457009a10836138), (5002640120223,0xb4222a70aa544c13567807c5aa0ca), (30622618770232,0x7b7911b5c4a25301c8883c06a225), (79413481704437,0xac063199397a1154715540caa9c0), (0xb5e103ad59a,0xca71c36334552b965288424771), (96909767362745,0x4a2a755936a444b59cc17719bb3), (90008644149703,0x80185628a36917b111b5b745902), (0x9b3d3d02a0e,0x8caab2500811464b994b3343ba1), (74397424884899,0xab8422260157a1c83c9431cb), (23898022267851,0x83c641cc06aa9704ca0140b04), (62412797362425,0x43370595c595a85ca12ba6), (97704144280678,0xacc24785285b6561a7), (88634783095239,0x80b536b3a115745a8c8), (5002568798623,0xbb24744968c9aac), (62238374303897,0xaa6739c02bc74961b2), (97704141528166,0xac85b65ac867), (70561306427751,0xa83c66335a6), (66612306730084,9232801956), (42080768984451,1284623461), (89906100328903,6988), (794105256949,6757449)]),
+  ([10, 48, 640, 4304, 5380], [
+    (6184,7), (6216,3), (6280,11), (6304,7), (6408,1), (6416,5), (6432,3), (6464,14), (6664,3), (6672,3), (6688,13), (6720,7), (6912,14), (7176,6), (7184,7), (7200,3), (7232,13), (7296,7)], [
+    (89790889657507,0xb085022a3536c41), (91972636810229,0xc0643a19330949), (23711466466186,9675594818388), (41556820788347,52231)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok18 : Proved group18 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group20 : List Case := [
+  ([10, 48, 640, 4304, 5408], [
+    (6184,1), (6216,1), (6280,1), (6304,7), (6408,1), (6416,3), (6464,3), (6664,2), (6672,3), (6688,3), (6720,3), (6912,5), (7176,6), (7184,3), (7232,3), (7296,3)], [
+    (99903298640998,0xa1222271700c6), (67745596115850,9672908480821), (729399591753,1196)]),
+  ([10, 48, 640, 4364, 5264], [
+    (5378,23), (5408,107), (5440,45), (6184,59), (6216,45), (6224,53), (6280,23), (6304,15), (6336,59), (6416,11), (6432,25), (6464,69), (6664,19), (6672,25), (6688,110), (6720,30), (6912,54), (7176,61), (7200,7), (7232,26), (7424,7)], [
+    (327110637025,0x55a3c95284899c65c), (79580124529611,0xc885691c64396a), (84131461138531,768716492194758), (0x92a625d04a3,0xb02263c64175), (0x65154a8a1464,18101531446100), (0xda9e05214a3,17762877813), (49501064356220,2312)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok20 : Proved group20 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group22 : List Case := [
+  ([10, 48, 640, 4372, 7296], [], []),
+  ([10, 48, 640, 4388, 5440], [
+    (6184,1), (6216,5), (6224,3), (6280,11), (6288,7), (6304,7), (6336,7), (6408,14), (6416,7), (6664,2), (6672,13), (6688,3), (6720,3), (6912,7), (7176,1), (7184,3), (7200,14), (7296,11)], [
+    (0xd614a925464,0xac276799a511b05), (29186456105369,0x41c6667c944450), (32303592644073,641893191), (9110400271841,21448)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok22 : Proved group22 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group24 : List Case := [
+  ([10, 48, 640, 4424, 5256], [
+    (5378,13), (5380,11), (5392,19), (5408,14), (6184,7), (6224,7), (6288,29), (6304,7), (6336,11), (6416,7), (6432,7), (6664,7), (6672,11), (6688,13), (6720,7), (6912,7), (7184,14), (7200,30), (7232,7), (7424,1)], [
+    (0xbc4dd123491,0x62b57c4b100013380), (55356148075524,0x9b2a1c1ba373b803), (59102337573918,0x74591010622a031), (84706422722975,24472235036), (94053361486963,439)]),
+  ([10, 48, 640, 4868, 5252], [
+    (5378,61), (5384,23), (5392,54), (5408,71), (5440,29), (6184,14), (6216,90), (6224,5), (6280,15), (6288,27), (6304,55), (6336,43), (6408,15), (6416,110), (6432,55), (6464,29), (6664,15), (6672,27), (6688,15), (6720,23), (7176,7), (7184,93), (7200,117), (7232,42), (7424,28)], [
+    (97564680375289,0x9336954898195252ac4), (90340620305571,0x4022a333068c415c6), (0x5cabc41dcbf9,0x4933611888c92512a1c4), (89888670958449,0x12475b8ab3432b87), (73246544010869,0xa7681330b4cab0), (35498461627685,2572420540), (55581177750896,620049)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok24 : Proved group24 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group26 : List Case := [
+  ([40, 144, 320, 4178, 4260], [
+    (4296,180150), (4362,4602735), (4364,1752347), (4372,10286517), (4386,154488381), (4400,273018654), (4618,9730495), (4620,35461530), (4628,1234086793), (4642,458822620), (4656,6539904757), (4676,4011175), (4680,15099132), (4738,590972388), (4744,4840507), (4800,2177130329), (4866,1432139), (4868,878957126), (4872,8536935), (4880,1485793597), (4896,38251668), (5130,4438201550), (5132,1147255749), (5140,2856940), (5154,38210874), (5168,9829027), (5188,113274745), (5192,50681611), (5250,68863443), (5256,65319549), (5312,136787310), (5378,2293442206), (5380,36858582), (5384,3255397170), (5392,105963), (5408,629715569), (6192,541125821), (6216,162646713), (6280,1625512327), (6336,358871), (6408,630924810), (6416,161115604), (6432,278088877), (6664,279747778), (6672,34960998), (6688,135853926), (6720,557425582), (6784,8608409), (6912,2364883), (7176,6218033), (7184,4365654314), (7200,2301032771), (7232,5770997), (7296,1581274347), (7424,1114428024)], [
+    (82339858357229,0x56653a3159c275398b19667821268ab6), (99214486182901,0xc669a119954aba0c3b73195573c6c880), (63891943213869,0x75cc1b5a309c4a5346740bb62811a76), (27851758945761,0x20a792c3477044896534b2b6510b895), (50078717194300,0x5449b3a817ab6913799600aa1c02ca0), (40769259408484,0x621c2777505664135cbcb8558629104c), (59443738056777,0x3333aca685044aba11186bb470925), (0x65145501a96e,0x5593c344bbb133b9036c6108b6b003b), (82305417314856,0x88570671ba943661b63188b3aaac82c), (40511417623347,0x4bcb82760003321b3a74c2356318), (89946113362891,0x88394511c1aa0940b2407161b412587), (85427106492749,0x4691083500a270126c5cc3374a54b92), (28983180958709,0xac6639119547acb075b1c577abc69880), (1260708025023,0x44128c3a68b889237ba5674cccb75), (91673071363195,0x3666cca3a97b107487ba1623131829), (26506973929769,0xc883aaa15c40a14030172c92a51), (20734712273747,0x12097a3a3128c47492cccc6b703868), (62149339296777,0x1402aaa5556b9348363b0174), (55738041458040,0xb3689254a8a94a27013a246c803), (28896753621241,0x337c048b4cba064a722b562), (0x5e21e640aa5d,0xbbb22139a86014b5a577092), (28845742070773,0xa6639949a01c5bcb9c9), (2867597988706,0x2c7214c983772663bc9), (393193348412,0xb0510387693259066a5cc), (40270899814451,0x8c326033c12356), (0x6514553a0c64,0x62766335b9532), (59718347378761,13774754233), (37503664081837,0xa8cb19736261), (0x989185323f2,85222039), (24583002952531,41138635), (91388855226937,153592593), (5335635591987,536770), (58344226261065,969)]),
+  ([40, 144, 320, 4656, 4800], [
+    (4866,495), (4868,22230), (4872,1019), (5130,8598), (5132,88554), (5138,68313), (5140,8431), (5154,20285), (5156,6571), (5186,3822), (5188,1119), (5192,37483), (5200,22583), (5250,52338), (5252,50940), (5256,69013), (5280,3710), (5378,37180), (5380,127814), (5384,2797), (5392,52419), (5408,26457), (6216,19259), (6224,223), (6280,25679), (6304,8895), (6408,5627), (6416,15705), (6432,102151), (6664,35765), (6912,2550), (7176,3418), (7184,22309), (7200,39447), (7232,18348), (7296,70333), (7424,8433)], [
+    (98769234183649,0x5a5ac52c8c03567464899c694), (82309992916219,0x66a33170097b4a8a5b788142), (0x64cb63a42ce8,0x8554ba77820c1b9b4662c258), (32309895338510,0xc520b12724638959593bb9b1), (80142699049059,0x6bb3735185166cc5c88247b7), (17774007136855,0x999975b6046508c46113377), (0x6152cca5bb33,0x4bc58360307ba225b12178), (0xda34c4d3a7a,0xac976108a05363113b257), (58324114847036,0x4495053087b6977b102), (82535626970212,0x212c0550866003ab44a), (35842044944953,0xaa299978481159557), (19393986532194,0x2305c81a36c8995843), (49521947861294,0xcc7665a72557), (64597705768322,2855617922), (55653746875960,0x778a222309468), (0x5c129a5311f2,21813925392), (58072255681708,10914940)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok26 : Proved group26 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group28 : List Case := [
+  ([40, 144, 576, 4234, 4386], [
+    (4420,21140337), (4424,1625534), (4432,24313), (4620,9712599), (4626,1405551), (4628,7220946), (4644,220725), (4656,2298191), (4740,4279863), (4768,130671), (4868,1547674), (4872,560109), (4880,9235242), (5132,730023), (5138,48622), (5140,34692713), (5156,103868), (5168,2950513), (5186,1106367), (5188,2253191), (5192,4511797), (5200,564819), (5252,94509306), (5280,15839), (5312,32107), (5380,833893), (5384,72521134), (5392,716059), (5440,33941720), (6192,9376434), (6216,2406041), (6224,22515142), (6304,18132910), (6336,2549476), (6408,8881947), (6416,89170261), (6464,2628999), (6664,10441668), (6672,34612407), (6688,134635), (6784,16155), (6912,2848348), (7176,18950835), (7184,415929), (7200,3206215), (7232,1641372), (7296,13157609), (7424,2850334)], [
+    (0x628bd39de362,0xc402a537817a5c69399013098383462), (84841531839315,0x555220a729b416889b24b6c2707091), (82856381045640,0x4a4069c02b38b375a31538c885a7), (31460905138745,0x9172955a0c4b47817abbca741c81), (0x63a29b15c9d5,0x42459c74b873489222198a2b10a7), (86071783372896,0x855a21bc648ab71291ab8657ba0c), (82789129341423,0x9cb478186605b33b4320a0527), (82327069855304,0x9989aa25673475a3301086b19657), (89890612685969,0x277753b813889522b5bc3206a64), (41357410603926,0xc8c224300a64017016a8867b), (31461579297721,0x4229551ca66cc447179abb2c4a151), (31444072358841,0x4a2a25510a4bc711a0bb772c4a051), (29260584982825,0xc8a4a671c72a341b7490696900), (55822680398730,0xcc2530063178340aa9b5b4c9), (40244587830261,0xac06918aa2b4250aaa07c), (0x65dc50b249ad,0xa8b751053200737b2474238), (73376476109097,0xc38aa791c1b70103046), (29567984770670,0xb59188a21cb3365b440), (84774271720437,0x64490b9aaa050590c), (27667681984056,0x77763a422916608a), (81207113603976,0xa4690b38a536a7), (29258572241193,0xc88a64137169), (0x65dc50b449ad,2868922274), (0x6036582cbdec,42009420), (32544343464271,7751992), (31460980636217,332), (0x5e48264ba860,1898)]),
+  ([40, 144, 576, 4234, 4866], [
+    (5132,17319), (5138,511), (5140,1021), (5154,1663), (5156,7020), (5168,31779), (5186,987), (5188,12078), (5192,19147), (5200,2781), (5252,69207), (5280,863), (5312,4061), (5380,41175), (5384,7357), (5392,135771), (5408,10918), (5440,103793), (6192,181172), (6216,153934), (6224,13523), (6304,10739), (6336,14771), (6408,58985), (6416,19929), (6432,71054), (6464,21590), (6664,1277), (6672,49935), (6688,8443), (6784,3837), (7176,7962), (7184,99118), (7200,51318), (7232,25274), (7296,82171), (7424,12485)], [
+    (0x649d3d4213b9,0x4255183a60c744471170598bbc), (19535989068804,0x29420bcab5537853819198456), (64444957071657,0xc384ba63913c12a147bb740), (67669393793506,0xc702a5b58617aac693996618), (0x64993cc363b9,0xaa0250813a0447b44711758bb), (63278718780773,0x77174b480b39994111bc5), (0x649d24c313b9,0x42050813a0cc7b4711775a8bb), (74544883281518,0xb5531344a129b23c1c1006), (3046122265482,0xcc5356315740aa899b), (44326752504340,0x55a83201c62346868988), (0x64d120433a39,0x258173ac4a71798), (0x5e62c45358fe,0x264077a231b115ca), (1263419303429,0x6166b59c9c9a), (57498137011136,0xaa1029854b5), (53170951308639,0x9892124c26c3), (0x5c9a2c048bf5,6962346), (0x6318d53a5c64,181600), (48162958879990,137)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok28 : Proved group28 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group30 : List Case := [
+  ([40, 144, 576, 4234, 5154], [
+    (5188,238), (5192,119), (5200,47), (5252,335), (5312,235), (5380,315), (5384,31), (5392,251), (5440,279), (6192,334), (6216,119), (6224,211), (6304,123), (6336,29), (6408,158), (6416,314), (6432,149), (6464,44), (6664,373), (6672,245), (6688,55), (6784,505), (6912,11), (7176,190), (7184,15), (7232,86), (7296,93), (7424,78)], [
+    (0xc9a3c5c9bf5,0xc69aa11380b4aaaa2370), (99765855658160,0x755769b648c332221a594), (22403140595272,0x994897a25036271a3110), (49053765362617,0x42289513a663ba47179), (81093991188753,0x6477c4b3b585423881), (73166976045922,0x2a43c78a7659939), (61806057668076,0x22c7a85a3051844), (23277470618451,22019543915), (0xb2c9b282644,87923)]),
+  ([40, 144, 576, 4258, 5378], [
+    (6192,25), (6216,21), (6224,38), (6280,10), (6336,15), (6408,45), (6416,7), (6432,7), (6464,11), (6664,7), (6672,3), (6688,14), (6784,35), (6912,30), (7176,19), (7184,7), (7200,7), (7232,11), (7296,13)], [
+    (67404784773725,0x18b0b226a306c80), (1929674107153,0x6864977c75b3541), (91371872754677,0xc069143b98b4), (1676259703960,33426268480), (0xac51b192b8a,9494), (27679135229175,866)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok30 : Proved group30 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group32 : List Case := [
+  ([40, 144, 576, 4258, 5440], [
+    (6192,5), (6216,7), (6224,7), (6280,6), (6336,7), (6408,29), (6416,14), (6432,11), (6664,11), (6672,14), (6688,22), (6784,13), (6912,7), (7176,7), (7184,19), (7200,11), (7296,13)], [
+    (53101243750895,0x4c907a7b71808), (19521863297297,0x86497c4815413), (85940251150585,615765313201335), (3119057849291,589585436), (81184693959832,86)]),
+  ([40, 144, 576, 4290, 4362], [
+    (4372,139077478), (4388,596975001), (4400,41203349), (4420,2733287), (4432,5860683), (4620,4304588589), (4626,134346526), (4628,1628525757), (4642,2242283), (4644,21490765), (4656,4337952114), (4740,274647470), (4744,1061871), (4768,21814264), (4868,1152517977), (4880,8772407), (4896,1091467890), (5132,325258962), (5138,40575), (5140,281484394), (5154,6505911), (5156,2754653104), (5168,17378061), (5188,1108533995), (5192,134650163), (5200,7640502), (5252,67906719), (5256,151286133), (5280,823838275), (5380,25875027), (5392,212183211), (5408,343308444), (5440,2374328040), (6192,1216520647), (6216,181992841), (6224,3605079), (6280,12971567), (6304,27736494), (6416,25226042), (6432,2825621852), (6464,19723732), (6664,612972261), (6672,307786649), (6688,202627636), (6784,2931427), (6912,88173651), (7176,537740190), (7184,370757989), (7200,1134834982), (7232,6737860), (7296,724154), (7424,4434764505)], [
+    (0x659b481e2cf6,0x6b47c7a2089152c41853928a1ab9587), (63272045273954,0xc430a84abba5659998103c328394621), (0x62c80e1dc8f9,0x39330089c24757a18886883bb50a6), (0x94b5b5e1033,0x24486c9970807b1b950a52358c46), (0x60428623cd86,0x885445a7223b6ab6516bb91b06b8), (64920639889890,0xc40a5564a9a30996810c3928398421), (91435561624748,0x335777b6aa48bc2676cc81942020), (99807301507127,0x7377461c2980491aacc870b32645), (0x6135ce3594dd,0x840b1830c803a54449b84a13a925), (45910139221137,0x66477c7341285c55bca90bb6c234), (79548492965215,0x98c201773c452654c983845ac776), (3609160594754,0xc0216945b13194792796a180cc5), (81469831420917,0x691a1c308a71c5b5540272a0148), (6666363130149,0x95731c44536522baa20a916b1b32b), (89838303914890,0xc6c3a0138170204a053b17b4c98), (90470028059899,0xa8c3325b794bc8abc5a872b019), (29866753887854,0xb55591811a2bc8806cb44bcaa), (80657359461256,0x4a95b327b38535573c888a4), (0x611d24db13b9,0x4a0a5108c48411bab77c41a5a), (21225296734813,0x90b226a38699430a1ccc), (63440203884118,0xb2377568a482c202c95), (0x5bac55ae1967,0x8398b677a535a132), (0x659d45c4b396,0xa8121052420376a7bb), (67406379093001,0x12a64b9555486b6c), (97981714076601,0x91304c119c7bb0a), (0x5e5993b05404,17921304713), (0x62c5b623ad86,159987574361), (79827403316213,0xa134caabb01), (89838303914890,201328993), (0x602db623ad86,142234888), (79827006430197,803929), (31380016303520,2084), (97870705689395,44)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok32 : Proved group32 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def group34 : List Case := [
+  ([40, 144, 576, 4362, 5312], [
+    (5380,7), (5392,7), (5408,7), (6192,2), (6216,7), (6224,7), (6280,7), (6304,11), (6416,1), (6432,1), (6464,3), (6664,3), (6672,13), (6688,3), (6784,3), (6912,14), (7176,3), (7184,13), (7200,5), (7424,14)], [
+    (0xc9a2c5c8bf5,0x6c91a48030cb872a), (0x641de4982e76,0x4047774aa268561), (97093509295054,5848865351722), (0x61a9e5418e6e,285114)]),
+  ([40, 144, 576, 4370, 4768], [
+    (4868,22767), (4872,29086), (5130,17133), (5132,38443), (5140,6060), (5154,3958), (5156,3163), (5168,13297), (5186,176925), (5188,26679), (5192,3481), (5200,4341), (5250,383), (5252,1022), (5256,8783), (5312,68282), (5380,499), (5384,114012), (5408,167222), (5440,5163), (6192,39879), (6216,5271), (6224,847), (6280,375), (6336,41659), (6408,18333), (6432,6105), (6464,7597), (6664,463), (6672,2491), (6912,7804), (7176,6834), (7184,206563), (7200,22986), (7232,18274), (7296,2279), (7424,3101)], [
+    (66017276672216,0xbbbca495404427739a88215833), (98686705708177,0x36663c75314825893ca2c5c60), (75488557930745,0x33046c26b74c7ab2825a0c2), (93172966562727,0x98668b8453c1c662188cc45), (6690697515827,0x4b32598780057256b51b81), (0x5c411b012b8a,0x8ccc53168772431aa909b12), (65020268551149,0x96993a3a8c151837bb415), (77283205360221,0xbbb30689ac89659a0483bb), (93536236995971,0xa839412671679931066c8), (77042458178239,0xbb4963cb292a951aa2), (35859711832663,0x909703b028441633), (0xacb115e4b33,0x4984c3208056bb87), (85814453842554,0x5978bc5a07711325), (41907610919865,741447098), (1450378841035,138150939), (99697093010679,2392758), (76065232397484,1290), (76043774559404,1312)])]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
+private theorem ok34 : Proved group34 :=
+  verify E19StarOutsideBitPlanMatrix.checkPlans_sound (by decide +kernel)
+
+private def data : List Case := ((((group0 ++ group2) ++ (group4 ++ group6)) ++ ((group8 ++ group10) ++ (group12 ++ (group14 ++ group16)))) ++ (((group18 ++ group20) ++ (group22 ++ group24)) ++ ((group26 ++ group28) ++ (group30 ++ (group32 ++ group34)))))
+
+private theorem allCases : Proved data :=
+  (combine (combine (combine (combine ok0 ok2) (combine ok4 ok6)) (combine (combine ok8 ok10) (combine ok12 (combine ok14 ok16)))) (combine (combine (combine ok18 ok20) (combine ok22 ok24)) (combine (combine ok26 ok28) (combine ok30 (combine ok32 ok34)))))
+
+end ModularStars
+
+open ModularStars
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 8000000 in
 theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6_H3_R1_H1_R1_H1_R1.H3 := by
-  unfold OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6_H3_R1_H1_R1_H1_R1.H3
-  try rw [Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.range_spec]
-  intro xs hx
-  change xs ∈ [[10, 36, 2176, 4178, 6688], [10, 36, 2176, 4272, 4642], [10, 36, 2176, 4272, 4688], [10, 36, 2176, 4628, 4674], [10, 36, 2176, 4648, 4752], [10, 36, 2176, 4648, 4880], [10, 36, 2176, 4648, 5384], [10, 48, 640, 4172, 4386], [10, 48, 640, 4178, 4928], [10, 48, 640, 4180, 4290], [10, 48, 640, 4180, 4866], [10, 48, 640, 4236, 4880], [10, 48, 640, 4236, 5200], [10, 48, 640, 4236, 6288], [10, 48, 640, 4242, 4868], [10, 48, 640, 4244, 4364], [10, 48, 640, 4258, 4372], [10, 48, 640, 4260, 5408], [10, 48, 640, 4296, 4418], [10, 48, 640, 4304, 5380], [10, 48, 640, 4304, 5408], [10, 48, 640, 4364, 5264], [10, 48, 640, 4372, 7296], [10, 48, 640, 4388, 5440], [10, 48, 640, 4424, 5256], [10, 48, 640, 4868, 5252], [40, 144, 320, 4178, 4260], [40, 144, 320, 4656, 4800], [40, 144, 576, 4234, 4386], [40, 144, 576, 4234, 4866], [40, 144, 576, 4234, 5154], [40, 144, 576, 4258, 5378], [40, 144, 576, 4258, 5440], [40, 144, 576, 4290, 4362], [40, 144, 576, 4362, 5312], [40, 144, 576, 4370, 4768]] at hx
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at hx
-  rcases hx with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
-  · exact E19InsideThirteenThreeCheckedPart3506.tail
-  · exact E19InsideThirteenThreeCheckedPart3583.tail
-  · exact E19InsideThirteenThreeCheckedPart3588.tail
-  · exact E19InsideThirteenThreeCheckedPart3687.tail
-  · exact E19InsideThirteenThreeCheckedPart3713.tail
-  · exact E19InsideThirteenThreeCheckedPart3714.tail
-  · exact E19InsideThirteenThreeCheckedPart3719.tail
-  · exact E19InsideThirteenThreeCheckedPart4743.tail
-  · exact E19InsideThirteenThreeCheckedPart4790.tail
-  · exact E19InsideThirteenThreeCheckedPart4802.tail
-  · exact E19InsideThirteenThreeCheckedPart4811.tail
-  · exact E19InsideThirteenThreeCheckedPart4858.tail
-  · exact E19InsideThirteenThreeCheckedPart4869.tail
-  · exact E19InsideThirteenThreeCheckedPart4880.tail
-  · exact E19InsideThirteenThreeCheckedPart4920.tail
-  · exact E19InsideThirteenThreeCheckedPart4948.tail
-  · exact E19InsideThirteenThreeCheckedPart5010.tail
-  · exact E19InsideThirteenThreeCheckedPart5088.tail
-  · exact E19InsideThirteenThreeCheckedPart5236.tail
-  · exact E19InsideThirteenThreeCheckedPart5294.tail
-  · exact E19InsideThirteenThreeCheckedPart5297.tail
-  · exact E19InsideThirteenThreeCheckedPart5319.tail
-  · exact E19InsideThirteenThreeCheckedPart5393.tail
-  · exact E19InsideThirteenThreeCheckedPart5439.tail
-  · exact E19InsideThirteenThreeCheckedPart5511.tail
-  · exact E19InsideThirteenThreeCheckedPart5544.tail
-  · exact E19InsideThirteenThreeCheckedPart6916.tail
-  · exact E19InsideThirteenThreeCheckedPart6962.tail
-  · exact E19InsideThirteenThreeCheckedPart7053.tail
-  · exact E19InsideThirteenThreeCheckedPart7068.tail
-  · exact E19InsideThirteenThreeCheckedPart7076.tail
-  · exact E19InsideThirteenThreeCheckedPart7129.tail
-  · exact E19InsideThirteenThreeCheckedPart7134.tail
-  · exact E19InsideThirteenThreeCheckedPart7135.tail
-  · exact E19InsideThirteenThreeCheckedPart7227.tail
-  · exact E19InsideThirteenThreeCheckedPart7238.tail
+  apply (Classical.choose_spec OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H1_R1_H2_R1_H2_R1_H4_R1_H1_R6.range_spec _).mpr
+  change ∀ key ∈ data.map Prod.fst, _
+  exact fun x hx => sufficient (allCases x hx)

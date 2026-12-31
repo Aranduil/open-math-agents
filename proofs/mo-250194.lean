@@ -1,5 +1,7 @@
 import OMAStatements.S_mo_250194
 
+-- Credit: @Qwert-ly
+
 /- The counting idea and growth argument are due to Cameron-Lyons.
    Harry-Jing described a related stack implementation on the problem desk. -/
 
@@ -39,25 +41,16 @@ def bip {a : ℕ} (u : Fin a → Fin a → Bool) :
     {r : Fin (a + a) → Fin (a + a) → Bool // IsPartialOrderRel r} := by
   let e : Fin (a + a) ≃ Fin a ⊕ Fin a := finSumFinEquiv.symm
   refine ⟨fun i j => if i = j then true else cross u (e i) (e j), ?_, ?_, ?_⟩
-  · intro i
-    exact if_pos rfl
+  · exact fun i => if_pos rfl
   · intro i j h g
-    by_contra hne
-    dsimp only at h g
-    rw [if_neg hne] at h
-    rw [if_neg (Ne.symm hne)] at g
-    cases hi : e i <;> cases hj : e j <;> simp [hi, hj, cross] at h g
+    by_contra ne
+    cases x : e i <;> cases y : e j <;> simp [ne,Ne.symm ne,x,y,cross] at h g
   · intro i j k h g
-    by_cases hij : i = j
-    · subst j
-      exact g
-    by_cases hjk : j = k
-    · subst k
-      exact h
-    dsimp only at h g
-    rw [if_neg hij] at h
-    rw [if_neg hjk] at g
-    cases hi : e i <;> cases hj : e j <;> cases hk : e k <;> simp [hi, hj, hk, cross] at h g
+    by_cases a : i = j
+    · subst j; exact g
+    by_cases b : j = k
+    · subst j; exact h
+    cases x : e i <;> cases y : e j <;> cases z : e k <;> simp [a,b,x,y,z,cross] at h g
 
 lemma pos_lower (a : ℕ) : 2 ^ (a * a) ≤ pos (a + a) := by
   have inj : Function.Injective (@bip a) := by
@@ -66,56 +59,29 @@ lemma pos_lower (a : ℕ) : 2 ^ (a * a) ≤ pos (a + a) := by
     let e : Fin a ⊕ Fin a ≃ Fin (a + a) := finSumFinEquiv
     have ne : e (.inl i) ≠ e (.inr j) :=
       fun he => Sum.inl_ne_inr (e.injective he)
-    have h' := congrArg (fun r : {r : Fin (a+a) → Fin (a+a) → Bool // IsPartialOrderRel r} =>
-      r.val (e (.inl i)) (e (.inr j))) h
-    change (if e (.inl i) = e (.inr j) then true else
-      cross u (e.symm (e (.inl i))) (e.symm (e (.inr j)))) =
-      (if e (.inl i) = e (.inr j) then true else
-      cross v (e.symm (e (.inl i))) (e.symm (e (.inr j)))) at h'
-    simpa only [if_neg ne, Equiv.symm_apply_apply, cross] using h'
+    have t := congrFun (congrFun (congrArg Subtype.val h) (e (.inl i))) (e (.inr j))
+    simpa only [bip,e, if_neg (show finSumFinEquiv (Sum.inl i : Fin a ⊕ Fin a) ≠ finSumFinEquiv (.inr j) from ne),Equiv.symm_apply_apply,cross] using t
   unfold pos
   simpa only [Fintype.card_fun, Fintype.card_bool, Fintype.card_fin, ← pow_mul] using
     Fintype.card_le_of_injective _ inj
 
-set_option maxHeartbeats 600000 in
-lemma polyBound (p : Polynomial ℝ) :
-    ∃ e : ℕ, ∀ᶠ n : ℕ in atTop, |p.eval (n : ℝ)| ≤ ((n : ℝ) + 2) ^ e := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    obtain ⟨i, hi⟩ := hp
-    obtain ⟨j, hj⟩ := hq
-    refine ⟨i + j + 1, ?_⟩
-    filter_upwards [hi, hj] with n hn hm
-    have hn0 : 0 ≤ (n : ℝ) := by positivity
-    have one : 1 ≤ (n : ℝ) + 2 := by linarith
-    have u := hn.trans (pow_le_pow_right₀ one (Nat.le_add_right i j))
-    have v := hm.trans (pow_le_pow_right₀ one (Nat.le_add_left j i))
-    rw [Polynomial.eval_add, pow_succ]
-    refine (abs_add_le _ _).trans ?_
-    linarith only [u, v, mul_nonneg (show 0 ≤ ((n : ℝ) + 2) ^ (i+j) by positivity) hn0]
-  | monomial i a =>
-    obtain ⟨N, hN⟩ := exists_nat_gt |a|
-    refine ⟨i + 1, ?_⟩
-    filter_upwards [eventually_ge_atTop N] with n hn
-    have h : (N : ℝ) ≤ n := by exact_mod_cast hn
-    rw [Polynomial.eval_monomial, abs_mul, abs_pow,
-      abs_of_nonneg (a := (n : ℝ)) (Nat.cast_nonneg n), pow_succ, mul_comm]
-    exact mul_le_mul (pow_le_pow_left₀ (by positivity) (by linarith) i)
-      (by linarith) (abs_nonneg a) (by positivity)
-
+open Polynomial in
 lemma nearBound {q : ℕ → ℕ} (hq : IsNearPolynomial q) :
     ∃ e : ℕ, ∀ᶠ n in atTop, q n ≤ budget n ^ e := by
-  obtain ⟨p, hp⟩ := hq
-  obtain ⟨e, he⟩ := polyBound p
-  refine ⟨e + 1, ?_⟩
-  filter_upwards [hp, he] with n h g
-  have one : 1 ≤ ((n : ℝ) + 2) ^ e := one_le_pow₀ (by linarith [Nat.cast_nonneg (α := ℝ) n])
-  have u : (q n : ℝ) ≤ ((n : ℝ) + 2) ^ (e + 1) := by
-    rw [pow_succ]
-    linarith only [one, (le_abs_self _).trans g, (abs_lt.mp h).2,
-      mul_nonneg (show 0 ≤ ((n : ℝ) + 2) ^ e by positivity) (Nat.cast_nonneg (α := ℝ) n)]
-  have v : q n ≤ (n + 2) ^ (e + 1) := by exact_mod_cast u
-  exact v.trans (Nat.pow_le_pow_left (budget_ge n) _)
+  obtain ⟨p,hp⟩ := hq
+  let d := (p+1).natDegree+1
+  have h := isLittleO_atTop_of_degree_lt (p+1) (X^d) (by
+    rw [degree_X_pow]
+    exact degree_le_natDegree.trans_lt (WithBot.coe_lt_coe.mpr (Nat.lt_succ_self _)))
+  refine ⟨d,?_⟩
+  filter_upwards [hp,tendsto_natCast_atTop_atTop.eventually h.eventuallyLE] with n a b
+  simp only [Real.norm_eq_abs,eval_add,eval_one,eval_pow,eval_X,abs_pow,
+    abs_of_nonneg (Nat.cast_nonneg n : (0:ℝ) ≤ n)] at b
+  have le : (q n : ℝ) ≤ (n : ℝ)^d :=
+    (show (q n : ℝ) ≤ p.eval (n:ℝ)+1 by linarith [(abs_lt.mp a).2]).trans
+      ((le_abs_self _).trans b)
+  exact (show q n ≤ n^d by exact_mod_cast le).trans
+    (Nat.pow_le_pow_left ((Nat.le_add_right n 2).trans (budget_ge n)) d)
 
 lemma squarePower {j : ℕ} (hj : 4 ≤ j) : j ^ 2 ≤ 2 ^ j := by
   induction j, hj using Nat.le_induction with
@@ -124,7 +90,6 @@ lemma squarePower {j : ℕ} (hj : 4 ≤ j) : j ^ 2 ≤ 2 ^ j := by
     rw [pow_succ (2 : ℕ) j]
     nlinarith [Nat.mul_le_mul_left j hj]
 
-set_option maxHeartbeats 600000 in
 lemma largeScale (N E : ℕ) :
     ∃ s : ℕ, 1 ≤ s ∧ N ≤ s ^ 4 ∧ ∀ n ≤ 8 * s ^ 4, budget n ^ E ≤ 2 ^ (s ^ 5) := by
   let j := N + 80 * E + 4
@@ -161,38 +126,28 @@ lemma largeScale (N E : ℕ) :
     _ ≤ s * s ^ 4 := Nat.mul_le_mul_right _ hv
     _ = _ := by ring
 
-set_option maxHeartbeats 800000 in
 lemma noRecurrence (E N : ℕ)
     (step : ∀ n ≥ N, pos n + 1 ≤ (pos (n - cut n) + 1) * budget n ^ E) :
     False := by
   obtain ⟨s, hs, hN, hc⟩ := largeScale N E
-  have small : ∀ n ≤ s ^ 4, pos n + 1 ≤ 2 ^ (s ^ 8 + 1) := by
-    intro n hn
-    have h : n * n ≤ s ^ 8 := by
-      calc
-        _ ≤ s ^ 4 * s ^ 4 := Nat.mul_le_mul hn hn
-        _ = _ := by ring
-    have he := (pos_upper n).trans (Nat.pow_le_pow_right (by decide : 0 < 2) h)
-    have h1 : 1 ≤ 2 ^ (s ^ 8) := one_le_pow₀ (by decide)
-    rw [pow_succ]
-    omega
-  have walk : ∀ r n : ℕ, n ≤ 8 * s ^ 4 → n ≤ s ^ 4 + r * s →
-      pos n + 1 ≤ 2 ^ (s ^ 8 + 1 + r * s ^ 5) := by
-    intro r
-    induction r with
-    | zero =>
-      intro n _ hn
-      simpa only [zero_mul, add_zero] using small n (by simpa using hn)
-    | succ r ih =>
-      intro n hn hu
-      by_cases h : n ≤ s ^ 4
-      · exact (small n h).trans (Nat.pow_le_pow_right (by decide : 0 < 2) (Nat.le_add_right _ _))
-      have hsn : s ≤ cut n := le_cut.mpr (by omega)
-      rw [Nat.succ_mul] at hu
-      have hw := ih (n - cut n) (by omega) (by omega)
-      refine (step n (by omega)).trans ((Nat.mul_le_mul hw (hc n hn)).trans ?_)
-      rw [← pow_add, Nat.succ_mul, add_assoc]
-  have upper := walk (7 * s ^ 3) (8 * s ^ 4) le_rfl (by apply le_of_eq; ring)
+  have walk (n : ℕ) (hn : n ≤ 8*s^4) : pos n+1 ≤ 2^(s^8+1+n*s^4) := by
+    induction n using Nat.strong_induction_on with
+    | h n ih =>
+      by_cases h : n ≤ s^4
+      · have e : n*n ≤ s^8 := (Nat.mul_le_mul h h).trans (by apply le_of_eq;ring)
+        have u := (pos_upper n).trans (Nat.pow_le_pow_right (by decide : 0 < 2) e)
+        have one : 1 ≤ (2:ℕ)^(s^8) := one_le_pow₀ (by decide)
+        refine le_trans ?_ (Nat.pow_le_pow_right (by decide : 0 < 2)
+          (Nat.le_add_right (s^8+1) (n*s^4)))
+        rw [pow_succ]
+        omega
+      have cutLe := le_cut.mpr (show s^4 ≤ n by omega)
+      have next := ih (n-cut n) (by omega) (by omega)
+      refine (step n (by omega)).trans ((Nat.mul_le_mul next (hc n hn)).trans ?_)
+      rw [← pow_add,Nat.add_assoc (s^8+1),pow_succ s 4,mul_comm (s^4),← add_mul]
+      have small : s ≤ s^4 := Nat.le_self_pow (by decide) _
+      exact Nat.pow_le_pow_right (by decide) (Nat.add_le_add_left (Nat.mul_le_mul_right _ (by omega)) _)
+  have upper := walk (8*s^4) le_rfl
   have lower := pos_lower (4 * s ^ 4)
   rw [show 4 * s ^ 4 + 4 * s ^ 4 = 8 * s ^ 4 by ring] at lower
   have hpow := (pow_le_pow_iff_right₀ (by decide : (1 : ℕ) < 2)).mp
@@ -392,29 +347,16 @@ lemma fits_loop {r f p a e} (h : Fits m (.loop r f p) a e) :
     rw [h i (by omega) (by simp only [len]; omega)]
     rw [emit, if_neg (by omega : i ≠ a)]
 
-set_option maxHeartbeats 1200000 in
 lemma execute {p : Prog} {s v : Store} {t : ℕ} (run : Run p s v t) :
     ∀ a e : ℕ, maxReg p ≤ k → Fits m p a e → Goes m (cf k d a s) (cf k d e v) t := by
   induction run with
-  | idle s =>
+  | idle | put | drop =>
     intro a e width fit
     apply Goes.one
     have h := fit a le_rfl (by simp only [len]; omega)
-    simp only [cf, TM2.step, h, emit, instr, TM2.stepAux]
-  | put r b s =>
-    intro a e width fit
-    apply Goes.one
-    have h := fit a le_rfl (by simp only [len]; omega)
-    change r ≤ k at width
-    simp only [cf, TM2.step, h, emit, instr, TM2.stepAux, view_set _ _ _ _ width] <;>
-      simp only [view, val_pc width]
-  | drop r s =>
-    intro a e width fit
-    apply Goes.one
-    have h := fit a le_rfl (by simp only [len]; omega)
-    change r ≤ k at width
-    simp only [cf, TM2.step, h, emit, instr, TM2.stepAux, view_set _ _ _ _ width] <;>
-      simp only [view, val_pc width]
+    simp only [maxReg] at width
+    simp only [cf,TM2.step,h,emit,instr,TM2.stepAux] <;>
+      simp only [view_set _ _ _ _ width] <;> simp only [view,val_pc width]
   | @seq p q s v w t u h g ih ig =>
     intro a e width fit
     rw [maxReg, max_le_iff] at width
@@ -482,17 +424,9 @@ lemma initEq (p : Prog) (w : Word) :
   congr 1
   funext i
   by_cases h : i = pc (maxReg p) 0
-  · subst i
-    simp [machine, view, single, pc]
-  · have h0 : i.val ≠ 0 := by
-      intro hv
-      apply h
-      apply Fin.ext
-      show i.val = (pc (maxReg p) 0).val
-      have hp : (pc (maxReg p) 0).val = 0 := min_eq_left (Nat.zero_le _)
-      rw [hp]
-      exact hv
-    simp only [view, single, update_apply, if_neg h0, dif_neg h]
+  · subst i; simp [machine, view, single, pc]
+  have ne : i.val ≠ 0 := fun e => h (Fin.ext (e.trans (val_pc (Nat.zero_le _)).symm))
+  simp only [view,single,update_apply,if_neg ne,dif_neg h]
 
 lemma haltEq (p : Prog) (w : Word) :
     haltList (machine p) w =
@@ -529,33 +463,6 @@ end OrderCount
 
 namespace OrderCount
 open Function
-
-lemma upd_pour_store {s : Store} {r j : ℕ} (hr : r ≠ j) (w L : Word) :
-    update (update (update s j w) r []) j L = update (update s r []) j L := by
-  funext i
-  by_cases hir : i = r
-  · subst i
-    simp only [update_apply, if_neg hr, if_pos rfl, if_true]
-  · by_cases hij : i = j
-    · subst i
-      simp only [update_apply, if_pos rfl, if_true]
-    · simp only [update_apply, if_neg hir, if_neg hij, if_true]
-
-lemma upd_fork_store {s : Store} {r j k : ℕ} (hr : r ≠ j) (hk : r ≠ k) (hjk : j ≠ k)
-    (B Ck L1 L2 : Word) :
-    update (update (update (update (update s j B) k Ck) r []) j L1) k L2 =
-      update (update (update s r []) j L1) k L2 := by
-  funext i
-  by_cases hik : i = k
-  · subst i
-    simp only [update_apply, if_pos rfl, if_true]
-  · by_cases hij : i = j
-    · subst i
-      simp only [update_apply, if_neg hjk, if_pos rfl, if_true]
-    · by_cases hir : i = r
-      · subst i
-        simp only [update_apply, if_neg hk, if_neg hr, if_pos rfl, if_true]
-      · simp only [update_apply, if_neg hik, if_neg hij, if_neg hir, if_true]
 
 def occupied : Test := Option.isSome
 def highBit : Test := fun b => b.getD false
@@ -607,7 +514,12 @@ lemma runPour (r j : ℕ) (s : Store) (hr : r ≠ j) :
     have h := ih (update a r x) (by simp)
     rw [update_idem, update_of_ne hr.symm] at h
     unfold a at h
-    rw [update_self, upd_pour_store hr (b :: s j) (x.reverse ++ b :: s j)] at h
+    have eq (w L : Word) : update (update (update s j w) r []) j L =
+        update (update s r []) j L := by
+      funext i
+      simp only [update_apply]
+      split_ifs <;> rfl
+    rw [update_self,eq] at h
     rw [List.reverse_cons, List.append_assoc, List.singleton_append]
     refine (Run.more (by rw [hx] <;> rfl) ((runLift r j s x b hx).seq g) h).mono ?_
     rw [List.length_cons]
@@ -631,29 +543,13 @@ lemma runFork (r j k : ℕ) (s : Store) (hr : r ≠ j) (hk : r ≠ k) (hjk : j �
     let c := update a k (b :: a k)
     have ha : a r = b :: x := (update_of_ne hr _ _).trans hx
     have hc : c r = b :: x := (update_of_ne hk _ _).trans ha
-    have hcj : c j = b :: s j := by
-      dsimp only [c, a]
-      rw [update_of_ne hjk, update_self]
-    have hck : c k = b :: s k := by
-      dsimp only [c, a]
-      rw [update_self, update_of_ne hjk.symm]
-    have hstore : ∀ L1 L2 : Word,
-        update (update (update c r []) j L1) k L2 =
-          update (update (update s r []) j L1) k L2 := by
-      intro L1 L2
+    have hcj : c j = b :: s j := by simp [c,a,hjk]
+    have hck : c k = b :: s k := by simp [c,a,hjk.symm]
+    have hstore (L1 L2 : Word) : update (update (update c r []) j L1) k L2 =
+        update (update (update s r []) j L1) k L2 := by
       funext i
-      by_cases hik : i = k
-      · subst i
-        simp only [update_apply, if_pos rfl, if_true]
-      · by_cases hij : i = j
-        · subst i
-          simp only [update_apply, if_neg hjk, if_pos rfl, if_true]
-        · by_cases hir : i = r
-          · subst i
-            simp only [update_apply, if_neg hk, if_neg hr, if_pos rfl, if_true]
-          · simp only [update_apply, if_neg hik, if_neg hij, if_neg hir, if_true]
-            dsimp only [c, a]
-            simp only [update_apply, if_neg hik, if_neg hij, if_neg hir, if_true]
+      simp only [c,a,update_apply]
+      split_ifs <;> rfl
     have g := Run.drop r c
     rw [hc, List.tail_cons] at g
     have h := ih (update c r x) (by simp)
@@ -999,7 +895,6 @@ lemma pairFree {s : Store} {r : ℕ} {x y : Word} (h : Blank s r) :
 def advance (r : ℕ) (p q : Prog) :=
   Prog.seq p (.seq q (.seq (replaceReg (r+2) r (r+4)) (replaceReg (r+3) (r+1) (r+4))))
 
-set_option maxHeartbeats 800000 in
 lemma runAdvance {p q : Prog} {s : Store} {r a b : ℕ} {x y u v : Word}
     (free : Blank s r)
     (h : Run p (pairMem s r x y) (update (pairMem s r x y) (r+2) u) a)
@@ -1008,51 +903,21 @@ lemma runAdvance {p q : Prog} {s : Store} {r a b : ℕ} {x y u v : Word}
     Run (advance r p q) (pairMem s r x y) (pairMem s r u v)
       (a + b + 2 * x.length + 8 * u.length + 2 * y.length + 8 * v.length + 6) := by
   let c := pairMem (pairMem s r x y) (r+2) u v
-  have hc : c (r+4) = [] :=
-    pairFree (x := u) (y := v) (pairFree (x := x) (y := y) free) _ le_rfl
-  have hx : c r = x := by
-    unfold c
-    rw [pairOld (by omega : r < r+2), pair0]
-  have hy : c (r+1) = y := by
-    unfold c
-    rw [pairOld (by omega : r+1 < r+2), pair1]
-  have hu : c (r+2) = u := pair0 _ _ _ _
-  have hv : c (r+3) = v := pair1 _ _ _ _
-  have f := runReplace (r+2) r (r+4) c (by omega) (by omega) (by omega) hc
-  rw [hx, hu] at f
+  have h4 : c (r+4) = [] := pairFree (x:=u) (y:=v) (pairFree (x:=x) (y:=y) free) _ le_rfl
+  have f := runReplace (r+2) r (r+4) c (by omega) (by omega) (by omega) h4
   let c' := update (update c (r+2) []) r u
-  have hc' : c' (r+4) = [] := by
-    unfold c'
-    rw [update_of_ne (by omega : r+4 ≠ r), update_of_ne (by omega : r+4 ≠ r+2), hc]
-  have hy' : c' (r+1) = y := by
-    unfold c'
-    rw [update_of_ne (by omega : r+1 ≠ r), update_of_ne (by omega : r+1 ≠ r+2), hy]
-  have hv' : c' (r+3) = v := by
-    unfold c'
-    rw [update_of_ne (by omega : r+3 ≠ r), update_of_ne (by omega : r+3 ≠ r+2), hv]
-  have d := runReplace (r+3) (r+1) (r+4) c' (by omega) (by omega) (by omega) hc'
-  rw [hy', hv'] at d
+  have d := runReplace (r+3) (r+1) (r+4) c' (by omega) (by omega) (by omega)
+    (by simp [c',update_apply,h4])
   have e : update (update c' (r+3) []) (r+1) v = pairMem s r u v := by
     funext i
-    by_cases e0 : i = r
-    · subst i
-      unfold c'
-      rw [update_of_ne (by omega : r ≠ r+1), update_of_ne (by omega : r ≠ r+3),
-        update_self, pair0]
-    by_cases e1 : i = r+1
-    · subst i
-      rw [update_self, pair1]
-    by_cases e2 : i = r+2
-    · subst i
-      simp only [c', pairMem, update_of_ne (by omega : r+2 ≠ r+1),
-        update_of_ne (by omega : r+2 ≠ r+3), update_of_ne (by omega : r+2 ≠ r),
-        update_self, free (r+2) (by omega)]
-    by_cases e3 : i = r+3
-    · subst i
-      simp only [pairMem, update_of_ne (by omega : r+3 ≠ r+1),
-        update_self, update_of_ne (by omega : r+3 ≠ r), free (r+3) (by omega)]
-    simp only [c', c, pairMem, update_apply, if_neg e0, if_neg e1, if_neg e2, if_neg e3]
-  rw [e] at d
+    have := free (r+2) (by omega)
+    have := free (r+3) (by omega)
+    simp only [c',c,pairMem,update_apply]
+    grind
+  have hv : c' (r+3) = v := by simp [c',c,pairMem,update_apply]
+  have hy : c' (r+1) = y := by simp [c',c,pairMem,update_apply]
+  rw [hy,hv,e] at d
+  rw [show c r = x by simp [c,pairMem,update_apply,show r ≠ r + 2 + 1 by omega],show c (r+2) = u from pair0 _ _ _ _] at f
   exact (h.seq (g.seq (f.seq d))).mono (by omega)
 
 lemma runTrajectory {r : ℕ} {f : Test} {p : Prog} {s : ℕ → Store} {N c : ℕ}
@@ -1124,7 +989,6 @@ structure Tick (Γ : Ctx I) (N : I → ℕ) where
   lt : j < N i
   ok : FitsMem Γ i s
 
-set_option maxHeartbeats 1500000 in
 lemma loopWithin {N : I → ℕ} (x y : I → ℕ → Word) (f : Test)
     (ix : Quick Γ (fun i => x i 0)) (iy : Quick Γ (fun i => y i 0))
     (sx : ShortPath Γ N x) (sy : ShortPath Γ N y)
@@ -1233,7 +1097,7 @@ lemma Quick.walk (h : Quick Γ x) (z : I → ℕ → Word)
     (space : ShortPath Γ (fun i => (x i).length) z)
     (step : ∀ {J : Type} {Δ : Ctx J} {φ : J → I} (a : J → ℕ), Over Γ Δ φ →
       (∀ j, a j < (x (φ j)).length) →
-      Check Δ (fun j => digit (x (φ j)) (a j) = true) →
+      Quick Δ (fun j => (x (φ j)).drop (a j)) →
       Quick Δ (fun j => z (φ j) (a j)) → Quick Δ (fun j => z (φ j) (a j+1))) :
     Quick Γ (fun i => z i (x i).length) := by
   refine (loopWithin (N := fun i => (x i).length)
@@ -1246,7 +1110,7 @@ lemma Quick.walk (h : Quick Γ x) (z : I → ℕ → Word)
   · intro J Δ φ a e ha hx hy
     exact hx.tail.congr fun _ => List.tail_drop
   · intro J Δ φ a e ha hx hy
-    exact step a e ha hx.high hy
+    exact step a e ha hx hy
 
 lemma Quick.rev (h : Quick Γ x) : Quick Γ (fun i => (x i).reverse) := by
   have g := h.walk (fun i j => ((x i).take j).reverse)
@@ -1254,7 +1118,7 @@ lemma Quick.rev (h : Quick Γ x) : Quick Γ (fun i => (x i).reverse) := by
     ⟨_, h.length, fun i j _ => by rw [List.length_reverse, List.length_take]; omega⟩
     (by
       intro J Δ φ a e ha hb q
-      apply (q.prepend (fun j => digit (x (φ j)) (a j)) hb).congr
+      apply (q.prepend (fun j => digit (x (φ j)) (a j)) hb.high).congr
       intro j
       rw [take_one (ha j), List.reverse_append] <;> rfl)
   simpa only [List.take_length] using g
@@ -1267,7 +1131,7 @@ lemma Quick.append (h : Quick Γ x) (g : Quick Γ y) : Quick Γ (fun i => x i ++
       omega⟩
     (by
       intro J Δ φ a e ha hb q
-      apply (q.prepend (fun j => digit (x (φ j)).reverse (a j)) hb).congr
+      apply (q.prepend (fun j => digit (x (φ j)).reverse (a j)) hb.high).congr
       intro j
       rw [take_one (ha j), List.reverse_append] <;> rfl)
   simpa only [List.take_length, List.reverse_reverse] using b
@@ -1351,40 +1215,17 @@ lemma Uni.descend (h : Uni Γ n) (z : I → ℕ → Word)
       (∀ j, a j < n (φ j)) → Uni Δ a →
       Quick Δ (fun j => z (φ j) (a j + 1)) → Quick Δ (fun j => z (φ j) (a j))) :
     Quick Γ (fun i => z i 0) := by
-  let r := fun i j => n i - j
-  let X := fun i j => marks (r i j)
-  let Y := fun i j => z i (r i j)
-  have sX : ShortPath Γ n X := ⟨_, h.tiny, fun i j _ => by
-    rw [show X i j = marks (n i - j) from rfl, mlen]; omega⟩
-  obtain ⟨B, hB, hb⟩ := space
-  have sY : ShortPath Γ n Y := ⟨_, hB, fun i j _ => hb i _ (Nat.sub_le _ _)⟩
-  have g : Within Γ n (fun i => Y i (n i)) := by
-    refine loopWithin X Y occupied h.raw start sX sY ?_ ?_ ?_ ?_
-    · intro i
-      simp [X, r, occupied]
-    · intro i j hj
-      unfold X r
-      rw [show n i - j = n i - (j+1) + 1 by omega] <;> rfl
-    · intro J Δ φ a e ha q w
-      apply q.tail.congr
-      intro j
-      unfold X r
-      rw [show n (φ j) - a j = n (φ j) - (a j+1) + 1 by have := ha j; omega] <;> rfl
-    · intro J Δ φ a e ha q w
-      let b := fun j => r (φ j) (a j+1)
-      have eq : ∀ j, r (φ j) (a j) = b j + 1 := by
-        intro j
-        have := ha j
-        unfold b r
-        omega
-      have qb : Uni Δ b := by
-        unfold Uni
-        apply q.tail.congr
-        intro j
-        rw [show X (φ j) (a j) = marks (r (φ j) (a j)) from rfl, eq] <;> rfl
-      refine step b e (fun j => by unfold b r; have := ha j; omega) qb ?_
-      exact w.congr fun j => congrArg (z (φ j)) (eq j)
-  simpa only [Y, r, Nat.sub_self] using g.quick h.tiny
+  obtain ⟨B,hB,hb⟩ := space
+  have walk := h.raw.walk (fun i j => z i (n i - j)) start
+    ⟨B,hB,fun i _ _ => hb i _ (Nat.sub_le _ _)⟩ (by
+      intro J Δ φ a e ha q w
+      simp only [mlen] at ha
+      let b j := n (φ j) - (a j + 1)
+      refine step b e (fun j => by unfold b; have := ha j; omega) ?_ ?_
+      · unfold Uni
+        exact q.tail.congr fun j => by rw [List.tail_drop]; simp only [marks,b,List.drop_replicate]
+      exact w.congr fun j => congrArg (z (φ j)) (by unfold b; have := ha j; omega))
+  simpa only [mlen,Nat.sub_self] using walk
 
 lemma Uni.ascend (h : Uni Γ n) (z : I → ℕ → Word)
     (start : Quick Γ (fun i => z i 0)) (space : ShortPath Γ n z)
@@ -1872,29 +1713,25 @@ end OrderCount
 namespace OrderCount
 open OMA.S_mo_250194 Finset
 
-lemma splitCard {α β : Type} [Finite α] [Fintype β] (P : α → Prop) (T : α → β → Prop)
-    (h : ∀ x, P x → ∃! y, T x y) :
-    Nat.card {x // P x} = ∑ y, Nat.card {x // P x ∧ T x y} := by
-  classical
-  let f : (Σ y : β, {x // P x ∧ T x y}) → {x // P x} :=
-    fun z => ⟨z.2.val, z.2.property.1⟩
-  have inj : Function.Injective f := by
-    rintro ⟨y, x, p, t⟩ ⟨y', x', p', t'⟩ g
-    have hx : x = x' := congrArg Subtype.val g
-    subst x'
-    have hy := (h x p).unique t t'
-    subst y'
-    rfl
-  have sur : Function.Surjective f := by
-    rintro ⟨x, hx⟩
-    obtain ⟨y, hy, _⟩ := h x hx
-    exact ⟨⟨y, x, hx, hy⟩, rfl⟩
-  exact (Nat.card_congr (Equiv.ofBijective f ⟨inj, sur⟩)).symm.trans Nat.card_sigma
-
+section
 lemma cardSum {α : Type} [Fintype α] (P : α → Prop) [DecidablePred P] :
     Nat.card {x // P x} = ∑ x, if P x then 1 else 0 := by
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← sum_filter]
   simp
+
+lemma splitCard {α β : Type} [Finite α] [Fintype β] (P : α → Prop) (T : α → β → Prop)
+    (h : ∀ x, P x → ∃! y, T x y) :
+    Nat.card {x // P x} = ∑ y, Nat.card {x // P x ∧ T x y} := by
+  classical
+  letI := Fintype.ofFinite α
+  simp only [cardSum]
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  by_cases hx : P x
+  · obtain ⟨y,hy,u⟩ := h x hx
+    have e (z : β) : T x z ↔ z = y := ⟨u z,by rintro rfl; exact hy⟩
+    simp [hx,e]
+  simp [hx]
 
 lemma cardZero {α : Type} {P : α → Prop} (h : ∀ x, ¬ P x) : Nat.card {x // P x} = 0 := by
   letI : IsEmpty {x // P x} := ⟨fun x => h x.val x.property⟩
@@ -1943,37 +1780,25 @@ lemma hit_eq (h : Hit s a) (g : Hit s b) : a = b :=
   Fin.ext (Nat.succ.inj (Eq.trans (Eq.symm h) g))
 
 lemma fav_anti (o : IsPartialOrderRel r) (u : Fav r a b) (v : Fav r b a) : a = b := by
-  rcases u with u | ⟨u, l⟩ <;> rcases v with v | ⟨v, k⟩
-  · exact o.2.1 a b u v
-  · exact (v u).elim
-  · exact (u v).elim
-  · exact Fin.ext (le_antisymm l k)
+  have := o.2.1 a b
+  grind [Fav]
 
 lemma fav_total (r : Matrix n) (a b : Fin n) : Fav r a b ∨ Fav r b a := by
-  by_cases u : r a b = true
-  · exact Or.inl (Or.inl u)
-  by_cases v : r b a = true
-  · exact Or.inr (Or.inl v)
-  rcases le_total a.val b.val with h | h
-  · exact Or.inl (Or.inr ⟨v, h⟩)
-  exact Or.inr (Or.inr ⟨u, h⟩)
+  grind [Fav]
 
 lemma fav_line (h : Line A r) (ha : a ∈ A) (hb : b ∈ A) (g : Fav r a b) :
     r a b = true := by
-  rcases g with g | g
-  · exact g
-  exact (h a ha b hb).resolve_right g.1
+  have := h a ha b hb
+  grind [Fav]
 
 lemma fav_trans (o : IsPartialOrderRel r) (h : Hom A r)
     (ha : a ∈ A) (hb : b ∈ A) (hc : c ∈ A) (u : Fav r a b) (v : Fav r b c) : Fav r a c := by
   rcases h with h | h
-  · have l : a.val ≤ b.val := u.elim (fun e => (congrArg Fin.val (h a ha b hb e)).le) And.right
-    have k : b.val ≤ c.val := v.elim (fun e => (congrArg Fin.val (h b hb c hc e)).le) And.right
-    by_cases e : r c a = true
-    · have ce := h c hc a ha e
-      subst c
-      exact Or.inl (o.1 _)
-    exact Or.inr ⟨e, l.trans k⟩
+  · have := h a ha b hb
+    have := h b hb c hc
+    have := h c hc a ha
+    have := o.1 a
+    grind [Fav]
   exact Or.inl (o.2.2 a b c (fav_line h ha hb u) (fav_line h hb hc v))
 
 lemma fav_max (o : IsPartialOrderRel r) (h : Hom A r) (T : Finset (Fin n))
@@ -1981,23 +1806,16 @@ lemma fav_max (o : IsPartialOrderRel r) (h : Hom A r) (T : Finset (Fin n))
   induction T using Finset.induction_on with
   | empty => simp at ne
   | @insert a T ha ih =>
-    have aa := sub (mem_insert_self a T)
-    have st : T ⊆ A := fun x hx => sub (mem_insert_of_mem hx)
+    obtain ⟨aa,st⟩ := insert_subset_iff.mp sub
     by_cases ht : T.Nonempty
-    · obtain ⟨b, hb, g⟩ := ih st ht
+    · obtain ⟨b,hb,g⟩ := ih st ht
       rcases fav_total r a b with ab | ba
-      · refine ⟨b, mem_insert_of_mem hb, ?_⟩
-        intro c hc
-        rcases mem_insert.mp hc with rfl | hc
-        · exact ab
-        exact g c hc
-      · refine ⟨a, mem_insert_self _ _, ?_⟩
-        intro c hc
-        rcases mem_insert.mp hc with rfl | hc
-        · exact Or.inl (o.1 _)
-        exact fav_trans o h (st hc) (st hb) aa (g c hc) ba
+      · exact ⟨b,mem_insert_of_mem hb,by simpa using And.intro ab g⟩
+      refine ⟨a,mem_insert_self _ _,?_⟩
+      simp only [forall_mem_insert]
+      exact ⟨Or.inl (o.1 _),fun c hc => fav_trans o h (st hc) (st hb) aa (g c hc) ba⟩
     rw [not_nonempty_iff_eq_empty.mp ht]
-    exact ⟨a, by simp, fun b hb => by rw [show b = a by simpa using hb]; exact Or.inl (o.1 _)⟩
+    exact ⟨a,by simp,by simpa using (show Fav r a a from Or.inl (o.1 a))⟩
 
 def FitsSlot (A : Finset (Fin n)) (r : Matrix n) (V : Fin n → Prop) (s : Fin (n+1)) :=
   Legal A s ∧ ∀ a ∈ A, Slot A r s a (V a)
@@ -2051,10 +1869,9 @@ lemma slot_exists (o : IsPartialOrderRel r) (h : Hom A r) (V : Fin n → Prop)
   have : 0 = b.val+1 := he
   omega
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 variable {n : ℕ}
 
 def Agree (B : Finset (Fin n)) (R r : Matrix n) :=
@@ -2124,16 +1941,14 @@ lemma Slice.guard (o : IsPartialOrderRel R) (sub : A ⊆ B) (h : Slice A B R Q u
   obtain ⟨⟨p, ag, out⟩, hu, hd⟩ := h
   refine ⟨?_, ?_, ?_, ?_, hu.valid, hd.valid, ?_⟩
   · intro x hx
-    rw [← out x hx x hx]
-    exact p.1 x
+    exact (out x hx x hx).symm.trans (p.1 x)
   · intro x hx y hy
     rw [← out x hx y hy, ← out y hy x hx]
     exact p.2.1 x y
   · intro x hx y hy z hz
     rw [← out x hx y hy, ← out y hy z hz, ← out x hx z hz]
     exact p.2.2 x y z
-  · intro x hx y hy xb yb
-    exact (out x hx y hy).symm.trans (ag x xb y yb)
+  · exact fun x hx y hy xb yb => (out x hx y hy).symm.trans (ag x xb y yb)
   · intro x hx a ha b hb eu ed
     have ax : r a x = true := slot_self o ((hu x).2 hx) ha eu
     have xb : r x b = true := slot_self (flipOrd o) ((hd x).2 hx) hb ed
@@ -2188,10 +2003,9 @@ lemma slotCross (o : IsPartialOrderRel R) (h : Hom A R) (ok : Compatible A R u d
   subst b
   exact ne (o.2.1 c z cz (o.2.2 z a c h2 h1))
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 variable {n : ℕ} {A B : Finset (Fin n)} {R Q r : Matrix n} {u d : Profile n}
 
@@ -2220,13 +2034,12 @@ lemma read_join {v : Fin n → Star n} (sub : A ⊆ B)
 lemma join_read (h : Outside A Q r) : joinRows A Q (readRow A r) = r := by
   funext x y
   by_cases hx : x ∈ A
-  · simp [joinRows, hx, readRow]
+  · simp [joinRows,readRow,hx]
   by_cases hy : y ∈ A
-  · simp [joinRows, hx, hy, readRow]
-  rw [joinRows, if_neg hx, if_neg hy]
-  exact (h x hx y hy).symm
+  · simp [joinRows,readRow,hx,hy]
+  exact (show joinRows A Q (readRow A r) x y = Q x y by simp [joinRows,hx,hy]).trans
+    (h x hx y hy).symm
 
-set_option maxHeartbeats 800000 in
 lemma makeSlice (o : IsPartialOrderRel R) (h : Hom A R) (sub : A ⊆ B)
     (g : Guard A B R Q u d) (rr : ∀ a, Row A B R Q u d a (readRow A r a))
     (out : Outside A Q r) : Slice A B R Q u d r := by
@@ -2330,110 +2143,60 @@ lemma baseSum (o : IsPartialOrderRel R) (h : Hom A R) (sub : A ⊆ B)
   next g => exact rowProduct o h sub g
   next g => exact cardZero (fun _ v => g (Slice.guard o sub v))
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 variable {n : ℕ} {R : Matrix n} {S : Finset (Fin n)}
-
-def depthSet (R : Matrix n) (S : Finset (Fin n)) (a : Fin n) :=
-  S.filter fun b => R b a = true
-
-def bottomSet (R : Matrix n) (S : Finset (Fin n)) :=
-  S.filter fun a => ∀ b ∈ S, R b a = true → b = a
-
-lemma bottomSub (R : Matrix n) (S : Finset (Fin n)) : bottomSet R S ⊆ S :=
-  filter_subset _ _
-
-lemma bottomFlat (R : Matrix n) (S : Finset (Fin n)) : Flat (bottomSet R S) R :=
-  fun a ha _ hb => (mem_filter.mp hb).2 a (bottomSub _ _ ha)
-
-lemma bottomBelow (o : IsPartialOrderRel R) {a : Fin n} (ha : a ∈ S) :
-    ∃ b ∈ bottomSet R S, R b a = true := by
-  have h : (depthSet R S a).Nonempty := ⟨a, mem_filter.mpr ⟨ha, o.1 _⟩⟩
-  obtain ⟨b, hb, small⟩ := exists_min_image (depthSet R S a) (fun b => (depthSet R S b).card) h
-  obtain ⟨bs, ba⟩ := mem_filter.mp hb
-  refine ⟨b, mem_filter.mpr ⟨bs, ?_⟩, ba⟩
-  intro c cs cb
-  have u : depthSet R S c ⊆ depthSet R S b := by
-    intro x hx
-    obtain ⟨xs, xc⟩ := mem_filter.mp hx
-    exact mem_filter.mpr ⟨xs, o.2.2 x c b xc cb⟩
-  have e := eq_of_subset_of_card_le u (small c (mem_filter.mpr ⟨cs, o.2.2 c b a cb ba⟩))
-  have bc : b ∈ depthSet R S c := by
-    rw [e]
-    exact mem_filter.mpr ⟨bs, o.1 _⟩
-  exact o.2.1 c b cb (mem_filter.mp bc).2
-
-lemma lineGrow (o : IsPartialOrderRel R) {T : Finset (Fin n)}
-    (sub : T ⊆ S \ bottomSet R S) (line : Line T R) (ne : T.Nonempty) :
-    ∃ U ⊆ S, U.card = T.card + 1 ∧ Line U R := by
-  obtain ⟨x, hx⟩ := ne
-  obtain ⟨a, ha, _⟩ := bottomBelow o hx
-  obtain ⟨at', amin⟩ := mem_filter.mp ha
-  obtain ⟨as', an⟩ := mem_sdiff.mp (sub at')
-  obtain ⟨b, hb, ba⟩ := bottomBelow o as'
-  have bn : b ∉ T := fun bt => (mem_sdiff.mp (sub bt)).2 hb
-  have below : ∀ y ∈ T, R b y = true := by
-    intro y hy
-    refine o.2.2 b a y ba ?_
-    rcases line a at' y hy with ay | ya
-    · exact ay
-    rw [amin y hy ya]
-    exact o.1 a
-  refine ⟨insert b T, insert_subset (bottomSub _ _ hb)
-    (fun y hy => (mem_sdiff.mp (sub hy)).1), card_insert_of_notMem bn, ?_⟩
-  intro i hi j hj
-  rcases mem_insert.mp hi with hib | hiT
-  · rcases mem_insert.mp hj with hjb | hjT
-    · subst i; subst j
-      exact Or.inl (o.1 _)
-    · subst i
-      exact Or.inl (below j hjT)
-  · rcases mem_insert.mp hj with hjb | hjT
-    · subst j
-      exact Or.inr (below i hiT)
-    · exact line i hiT j hjT
-
-lemma many (o : IsPartialOrderRel R) (k j : ℕ) (S : Finset (Fin n)) (big : j*k < S.card) :
-    (∃ T ⊆ S, k ≤ T.card ∧ Flat T R) ∨ (∃ T ⊆ S, j+1 ≤ T.card ∧ Line T R) := by
-  induction j generalizing S with
-  | zero =>
-    obtain ⟨a, ha⟩ := card_pos.mp (by simpa using big : 0 < S.card)
-    refine Or.inr ⟨{a}, singleton_subset_iff.mpr ha, by simp, ?_⟩
-    intro x hx y hy
-    rw [mem_singleton.mp hx, mem_singleton.mp hy]
-    exact Or.inl (o.1 a)
-  | succ j ih =>
-    by_cases h : k ≤ (bottomSet R S).card
-    · exact Or.inl ⟨_, bottomSub _ _, h, bottomFlat _ _⟩
-    have rest : j*k < (S \ bottomSet R S).card := by
-      rw [card_sdiff_of_subset (bottomSub _ _)]
-      rw [Nat.succ_mul] at big
-      omega
-    rcases ih _ rest with ⟨T, ht, ct, ft⟩ | ⟨T, ht, ct, lt'⟩
-    · exact Or.inl ⟨T, fun x hx => (mem_sdiff.mp (ht hx)).1, ct, ft⟩
-    obtain ⟨U, hu, cu, lu⟩ := lineGrow o ht lt' (card_pos.mp (by omega))
-    exact Or.inr ⟨U, hu, by omega, lu⟩
 
 lemma chooseHom (o : IsPartialOrderRel R) (k : ℕ) (S : Finset (Fin n))
     (big : k * k ≤ S.card) : ∃ A ⊆ S, A.card = k ∧ Hom A R := by
   by_cases h : k = 0
   · subst k
     exact ⟨∅, empty_subset _, card_empty, Or.inl (by simp [Flat])⟩
-  obtain ⟨j, rfl⟩ := Nat.exists_eq_succ_of_ne_zero h
-  have b : j * (j+1) < S.card := by nlinarith
-  rcases many o (j+1) j S b with ⟨T, st, ht, ft⟩ | ⟨T, st, ht, lt'⟩
-  · obtain ⟨A, sa, ca⟩ := exists_subset_card_eq ht
-    exact ⟨A, sa.trans st, ca, Or.inl (fun a ha b hb => ft a (sa ha) b (sa hb))⟩
-  obtain ⟨A, sa, ca⟩ := exists_subset_card_eq ht
-  exact ⟨A, sa.trans st, ca, Or.inr (fun a ha b hb => lt' a (sa ha) b (sa hb))⟩
+  classical
+  let good (x : Fin n) (T : Finset (Fin n)) :=
+    T ⊆ S ∧ Line T R ∧ ∀ y ∈ T, R y x = true ∧ y ≠ x
+  have opt (x : Fin n) : ∃ T, good x T ∧ ∀ U, good x U → U.card ≤ T.card := by
+    obtain ⟨T,hT,maximal⟩ := exists_max_image (univ.filter (good x)) card
+      ⟨∅,mem_filter.mpr ⟨mem_univ _,by simp [good,Line]⟩⟩
+    exact ⟨T,(mem_filter.mp hT).2,fun U hu => maximal U (mem_filter.mpr ⟨mem_univ _,hu⟩)⟩
+  choose C valid largest using opt
+  let rank (x : Fin n) := (C x).card
+  by_cases tall : ∃ x, k ≤ rank x
+  · obtain ⟨x,hx⟩ := tall
+    obtain ⟨T,sub,sz⟩ := exists_subset_card_eq hx
+    exact ⟨T,sub.trans (valid x).1,sz,Or.inr fun a ha b hb =>
+      (valid x).2.1 a (sub ha) b (sub hb)⟩
+  have maps (x : Fin n) (_ : x ∈ S) : rank x ∈ range k :=
+    mem_range.mpr (lt_of_not_ge fun e => tall ⟨x,e⟩)
+  obtain ⟨i,_,hi⟩ := exists_le_card_fiber_of_mul_le_card_of_maps_to maps
+    (nonempty_range_iff.mpr h) (by simpa using big : (range k).card*k ≤ S.card)
+  obtain ⟨A,sub,sz⟩ := exists_subset_card_eq hi
+  refine ⟨A, sub.trans (filter_subset _ _),sz,Or.inl ?_⟩
+  intro a ha b hb ab
+  by_contra ne
+  obtain ⟨as',ea⟩ := mem_filter.mp (sub ha)
+  have eb := (mem_filter.mp (sub hb)).2
+  obtain ⟨ss,line,lt⟩ := valid a
+  have out : a ∉ C a := fun ha => (lt a ha).2 rfl
+  have grow := largest b (insert a (C a)) (by
+    refine ⟨insert_subset as' ss, ?_, ?_⟩
+    · have := o.1 a
+      simp only [Line,forall_mem_insert]
+      unfold Line at line
+      grind
+    intro y hy
+    rcases mem_insert.mp hy with rfl | hy
+    · exact ⟨ab,ne⟩
+    have e := (lt y hy).1
+    exact ⟨o.2.2 _ _ _ e ab,by rintro rfl; exact ne (o.2.1 _ _ ab e)⟩)
+  rw [card_insert_of_notMem out] at grow
+  exact (Nat.not_succ_le_self _) (grow.trans (show rank b ≤ rank a from (eb.trans ea.symm).le))
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 abbrev Orders (n : ℕ) := {r : Matrix n // IsPartialOrderRel r}
 abbrev Bits (n : ℕ) := Fin (2 ^ n)
@@ -2466,16 +2229,8 @@ def bitVector (n : ℕ) : Bits n ≃ VectorB n :=
         simp only [Bits, VectorB, Fintype.card_fun, Fintype.card_fin, Fintype.card_bool]⟩)
 
 def bitMatrix (n : ℕ) : SqBits n ≃ Matrix n :=
-  finiteEquiv (fun (x : SqBits n) (i j : Fin n) => x.val.testBit (j.val + n * i.val))
-    ((Fintype.bijective_iff_injective_and_card _).mpr
-      ⟨by
-        intro x y h
-        apply bits_inj
-        intro k
-        obtain ⟨⟨i,j⟩, rfl⟩ := (finProdFinEquiv (m := n) (n := n)).surjective k
-        exact congrFun (congrFun h i) j, by
-        simp only [SqBits, Bits, Matrix, Fintype.card_fun, Fintype.card_fin, Fintype.card_bool,
-          ← pow_mul]⟩)
+  (bitVector (n*n)).trans ((Equiv.arrowCongr finProdFinEquiv.symm (Equiv.refl Bool)).trans
+    (Equiv.curry _ _ _))
 
 def mask (n : ℕ) (x : Bits n) :=
   univ.filter fun i : Fin n => x.val.testBit i.val = true
@@ -2547,30 +2302,17 @@ lemma ref_unique (r : Matrix n) : ∃! z, Agree (zone n) (refMat n z) r := by
 lemma ref_order {r : Matrix n} {z : SqBits (block n)}
     (o : IsPartialOrderRel r) (h : Agree (zone n) (refMat n z) r) :
     IsPartialOrderRel (refMat n z) := by
-  have core : ∀ i j, refMat n z i j = true → i = j ∨
+  have core (i j) : refMat n z i j = true ↔ i = j ∨
       (i ∈ zone n ∧ j ∈ zone n ∧ r i j = true) := by
-    intro i j e
     by_cases b : i ∈ zone n ∧ j ∈ zone n
-    · exact Or.inr ⟨b.1, b.2, (h i b.1 j b.2).trans e⟩
-    rw [refMat, if_neg b] at e
-    exact Or.inl (of_decide_eq_true e)
-  refine ⟨?_, ?_, ?_⟩
-  · intro i
-    by_cases hi : i ∈ zone n
-    · exact (h i hi i hi).symm.trans (o.1 i)
-    simp [refMat, hi]
-  · intro i j e f
-    rcases core i j e with he | ⟨hi,hj,ij⟩
-    · exact he
-    exact o.2.1 i j ij ((h j hj i hi).trans f)
-  · intro i j k e f
-    rcases core i j e with he | ⟨hi,_,ij⟩
-    · subst j
-      exact f
-    rcases core j k f with he | ⟨_,hk,jk⟩
-    · subst k
-      exact e
-    exact (h i hi k hk).symm.trans (o.2.2 i j k ij jk)
+    · rw [← h i b.1 j b.2]
+      have := o.1 i
+      grind
+    simp [refMat,b]
+    tauto
+  simp only [IsPartialOrderRel,core]
+  unfold IsPartialOrderRel at o
+  grind
 
 def Eligible (n : ℕ) (z : SqBits (block n)) (w : Bits n) :=
   mask n w ⊆ zone n ∧ (mask n w).card = cut n ∧ Hom (mask n w) (refMat n z)
@@ -2595,10 +2337,9 @@ lemma active_unique {z : SqBits (block n)} (o : IsPartialOrderRel (refMat n z)) 
     fun v hv => hlow v (mem_filter.mpr ⟨mem_univ _, hv⟩)
   exact ⟨a, ⟨o, ea, le⟩, fun b v => Fin.ext (le_antisymm (v.2.2 _ ea) (le _ v.2.1))⟩
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 variable {n m : ℕ} {A : Finset (Fin n)}
 
 def other (A : Finset (Fin n)) := univ \ A
@@ -2716,10 +2457,9 @@ lemma partition_count (n : ℕ) :
     funext fun _ => propext ⟨And.right, fun h => ⟨h.2.1,h⟩⟩
   exact congrArg (fun P : Matrix n → Prop => Nat.card (Subtype P)) he
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 variable {I J : Type} {Γ : Ctx I} {Δ : Ctx J} {φ : J → I}
 variable {n m : I → ℕ}
@@ -2878,10 +2618,9 @@ lemma readsRef {z : ∀ i, SqBits (block (n i))} (b : Uni Γ n)
     exact ((u.eqFin v).pull g).congr fun j => by
       simp only [refMat, if_neg (h j), decide_eq_true_eq]
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 variable {I : Type} {Γ : Ctx I} {n : I → ℕ}
 variable {A B : ∀ i, Finset (Fin (n i))} {R Q : ∀ i, Matrix (n i)}
 variable {u d : ∀ i, Profile (n i)} {v w : ∀ i, VectorB (n i)}
@@ -2971,7 +2710,6 @@ lemma readsCompatible (b : Uni Γ n) (h : ReadsSet Γ A) (r : ReadsMat Γ R)
     (((qd.pull (g.trans l)).eq f.succ).imp
       ((r ((e.trans g).trans l) (fun i => y (ρ i)) z cc f).and (cc.eqFin f).neg))
 
-set_option maxHeartbeats 800000 in
 lemma readsGuard (b : Uni Γ n) (h : ReadsSet Γ A) (t : ReadsSet Γ B)
     (r : ReadsMat Γ R) (q : ReadsMat Γ Q) (p : ReadsPro Γ u) (s : ReadsPro Γ d) :
     Check Γ (fun i => Guard (A i) (B i) (R i) (Q i) (u i) (d i)) := by
@@ -3042,10 +2780,9 @@ lemma readsRow {x : ∀ i, Fin (n i)} (b : Uni Γ n) (h : ReadsSet Γ A) (t : Re
   exact ((l e y c).pull g).imp
     ((k (e.trans g) z j).imp (q (e.trans g) (fun i => y (ψ i)) z (c.pull g) j))
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 variable {I J : Type} {Γ : Ctx I} {Δ : Ctx J} {φ : J → I}
 variable {n : I → ℕ}
@@ -3157,10 +2894,9 @@ lemma baseCount (b : Under Γ n) (t : Uni Γ n)
       (q.pull (e.trans f)) (hv.pull f) hw
   exact g.congr fun i => (baseSum (o i) (h i) (sub i) (Q i)).symm
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 variable {I : Type} {Γ : Ctx I} {n : I → ℕ}
 variable {z : ∀ i, SqBits (block (n i))} {w : ∀ i, Bits (n i)}
@@ -3226,10 +2962,9 @@ lemma weightCount (t : Under Γ n) (b : Uni Γ n) (r : ReadsMat Γ q) :
   exact pieceCount (z := fun j => z (ψ j)) (w := w)
     (t.pull (e.trans f)) (b.pull (e.trans f)) (r.pull (e.trans f)) (c.pull f) a
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 def ceilingCode (m : ℕ) := 2 ^ (m*m)
 
@@ -3361,10 +3096,9 @@ lemma zeroLow_valid {m y : ℕ} (hy : y ∈ codes m) (s : ℕ) :
     rw [of_decide_eq_true h]
     exact g
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 def chooseLow (D : ℕ) (f : ℕ → ℕ) : ℕ → ℕ
   | 0 => D
@@ -3513,10 +3247,9 @@ lemma binNext (t : Under Γ b) (u : Uni Γ b) (z : Bin Γ c) :
   intro K Θ ψ j g hj d
   exact binTrial (u.pull (e.trans g)) (z.pull (e.trans g)) (q.pull g) d
 
-end OrderCount
+end
 
-namespace OrderCount
-open OMA.S_mo_250194 Finset
+section
 
 def cursor (m : ℕ) : ℕ → ℕ
   | 0 => 0
@@ -3626,7 +3359,6 @@ def Visit (Γ : Ctx I) (F : I → ℕ → ℕ) :=
   ∀ {J : Type} {Δ : Ctx J} {φ : J → I} (x : J → ℕ), Over Γ Δ φ →
     Bin Δ x → Bin Δ (fun j => F (φ j) (x j))
 
-set_option maxHeartbeats 800000 in
 lemma traverse (t : Under Γ b) (u : Uni Γ b) (F : I → ℕ → ℕ) (body : Visit Γ F)
     (small : Tiny Γ (fun i => (∑ x ∈ codes (b i), F i x).size)) :
     Timed Γ (fun i => pos (b i) + 1) (fun i => (∑ x ∈ codes (b i), F i x).bits) := by
@@ -3668,6 +3400,7 @@ lemma traverse (t : Under Γ b) (u : Uni Γ b) (F : I → ℕ → ℕ) (body : V
     (fun i => by simp [N, code_card])
   simpa only [y, N, passed_end] using hw
 
+end
 end OrderCount
 
 namespace OrderCount

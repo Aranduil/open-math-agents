@@ -1,10 +1,8 @@
 import OMAStatements.S_oeis_a094925
 
 /-!
-This proof is @rleshner's proof of the companion entry A094926 (statements/oeis-a094926.lean and
-proofs/oeis-a094926.lean on main), whose definitions this statement copies verbatim. All lemmas are
-used unchanged. That proof treats both seeds; only the final assembly for the one seed (A094925, with
-its one-based offset) is new.
+Adapted from @rleshner's proof of the companion entry A094926.
+The estimate for delayed neighbors uses their distinct indices.
 -/
 
 /-!
@@ -14,7 +12,6 @@ We follow the six sides of the common spiral in the coordinate system of
 Manfred Scheucher's 2015 programs. Earlier neighbors, aside from the
 predecessor, are at least one ring radius away in the index order. This makes
 the perturbation of the normalized Fibonacci recurrence summable for both seeds.
-The final lemma bounds the omitted tail in a finite numerical calculation.
 
 Yasutoshi Kohmoto defined both sequences. Manfred Scheucher conjectured the
 asymptotics, proposed the delayed-neighbor comparison, and computed the
@@ -86,41 +83,6 @@ private theorem adjacent_next (n : ℕ) : pos n ∈ neighbors (pos (n+1)) := by
     exact within _ _ (by positivity) hn.1 hs.2
   · rw [hr,ht,ht',adjacent_iff]; push_cast; unfold corner; split_ifs <;> dsimp only <;> omega
 
-private theorem side_bounds (r s : ℤ) (hr : 0 ≤ r) (hs : 0 ≤ s) (he : s ≤ 6*r+2) :
-    let (u,v) := corner r s
-    (-r ≤ u ∧ u ≤ r+1 ∧ -r ≤ v ∧ v ≤ r+1 ∧ -r ≤ u+v ∧ u+v ≤ r+1) ∧
-    (u= -r ∨ u=r+1 ∨ v= -r ∨ v=r+1 ∨ u+v= -r ∨ u+v=r+1) := by
-  unfold corner; split_ifs <;> dsimp <;> omega
-
-private theorem same_index (r s t : ℤ) (_hr : 0 ≤ r) (hs : 0 ≤ s) (he : s ≤ 6*r+2)
-    (ht : 0 ≤ t) (_hf : t ≤ 6*r+2) (h : corner r s=corner r t) : s=t := by
-  unfold corner at h
-  split_ifs at h <;> simp only [Prod.mk.injEq] at h <;> omega
-
-private theorem inj_pos : Function.Injective pos := by
-  intro i j he
-  change corner _ (ix i)=corner _ (ix j) at he
-  obtain ⟨h₁,h₂⟩ := span i
-  obtain ⟨h₃,h₄⟩ := span j
-  have hi := side_bounds (layer i) (ix i) (by positivity) h₁ h₂
-  have hj := side_bounds (layer j) (ix j) (by positivity) h₃ h₄
-  rw [he] at hi
-  rcases H : corner (layer j) (ix j) with ⟨u,v⟩
-  rw [H] at hi hj
-  dsimp only at hi hj
-  have hr : layer i=layer j := by omega
-  rw [hr] at he h₂
-  have hs := same_index (layer j) (ix i) (ix j) (by positivity) h₁ h₂ h₃ h₄ he
-  unfold ix at hs
-  rw [hr] at hs
-  omega
-
-/- Recover the shell and the traversal order of the neighbor program. -/
-/-- The expanded triangle after r rings, in axial lattice coordinates. -/
-private def inside (r u v : ℤ) : Prop :=
-  -r ≤ u ∧ u ≤ r+1 ∧ -r ≤ v ∧ v ≤ r+1 ∧ -r ≤ u+v ∧ u+v ≤ r+1
-
-/- Exclude short chords other than the predecessor edge. -/
 private theorem gap_side (r s t : ℤ) (_hr : 0 ≤ r) (hs : 0 ≤ s) (ht : t ≤ 6*r+2)
     (h : s+1<t) (ha : corner r s ∈ neighbors (corner r t)) : r ≤ t-s := by
   rw [adjacent_iff] at ha
@@ -214,47 +176,33 @@ private theorem b_le (seed : Bool) (i j : ℕ) (hij : i ≤ j) : b seed i ≤ ma
     apply le_trans _ (mass_mono seed (show i ≤ j by omega))
     unfold mass; linarith [mul_nonneg (sq_nonneg q) (bpos seed i)]
 
-private theorem neighbor_card (p : ℤ×ℤ) : (neighbors p).card ≤ 6 := by
-  unfold neighbors
-  apply le_trans (card_insert_le _ _)
-  apply Nat.succ_le_succ
-  apply le_trans (card_insert_le _ _)
-  apply Nat.succ_le_succ
-  apply le_trans (card_insert_le _ _)
-  apply Nat.succ_le_succ
-  apply le_trans (card_insert_le _ _)
-  apply Nat.succ_le_succ
-  apply le_trans (card_insert_le _ _)
-  simp
-
-private theorem older_card (n : ℕ) : (older n).card ≤ 6 := by
-  apply le_trans _ (neighbor_card (pos (n+1)))
-  apply card_le_card_of_injOn pos
-  · intro i hi; exact (mem_filter.mp hi).2
-  · exact inj_pos.injOn
-
+-- Each earlier index has a distinct delay. Sum over all possible delays
+-- after removing the ring radius, using a geometric majorant.
 private theorem err_le (seed : Bool) (n : ℕ) : error seed n ≤ 6*q^(layer (n+1))*mass seed n := by
-  have hm : 0 ≤ mass seed n := (bpos seed n).trans (b_le seed n n le_rfl)
-  have hp : 0 ≤ q^(layer (n+1)) := pow_nonneg q_pos.le _
-  calc
-    _ ≤ ∑ _i ∈ older n, q^(layer (n+1))*mass seed n := by
-      apply sum_le_sum
-      intro i hi
-      obtain ⟨hz,ha⟩ := mem_filter.mp hi
-      have hv : i<n := mem_range.mp hz
-      have hg := gap (i:=i) (j:=n+1) (by omega) ha
-      have he : (a seed i:ℝ)*q^(n+2)=q^(n+2-i)*b seed i := by
-        unfold b
-        have Hp : q^(n+2-i)*q^i=q^(n+2) := by rw [←pow_add,show n+2-i+i=n+2 by omega]
-        rw [←Hp]
-        ring
-      rw [he]
-      exact mul_le_mul (pow_le_pow_of_le_one q_pos.le q_lt.le (by omega))
-        (b_le seed i n (by omega)) (bpos seed i) hp
-    _ ≤ _ := by
-      simp only [sum_const,nsmul_eq_mul]
-      have hc : ((older n).card:ℝ) ≤ 6 := by exact_mod_cast older_card n
-      nlinarith only [mul_le_mul_of_nonneg_right hc (mul_nonneg hp hm)]
+  let r := layer (n+1)
+  let d (i : ℕ) := n+2-i-r
+  have hm := (bpos seed n).trans (b_le seed n n le_rfl)
+  have h (i) (hi : i ∈ older n) : d i + r + i = n+2 := by
+    obtain ⟨hx,ha⟩ := mem_filter.mp hi
+    have := mem_range.mp hx
+    have e : r ≤ n+1-i := gap (by omega) ha
+    unfold d; omega
+  have inj : Set.InjOn d (older n) := by
+    intro i hi j hj e
+    have := h i hi
+    have := h j hj
+    omega
+  have z : (∑ j ∈ (older n).image d, q^j) ≤ 6 := by
+    apply le_trans ((summable_geometric_of_lt_one q_pos.le q_lt).sum_le_tsum _ (fun j _ => pow_nonneg q_pos.le j))
+    rw [tsum_geometric_of_lt_one q_pos.le q_lt, inv_le_iff_one_le_mul₀ (sub_pos.mpr q_lt)]
+    nlinarith [q_eq, q_pos]
+  rw [sum_image inj] at z
+  apply le_trans _ (mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right z (pow_nonneg q_pos.le r)) hm)
+  rw [sum_mul,sum_mul]
+  exact sum_le_sum fun i hi => by
+    rw [← pow_add,← h i hi,pow_add,mul_comm (a seed i:ℝ),mul_assoc]
+    exact mul_le_mul_of_nonneg_left (by rw [mul_comm];exact b_le seed i n (mem_range.mp (mem_filter.mp hi).1).le)
+      (pow_nonneg q_pos.le _)
 
 /- The layer weights and the absolute first differences are summable. -/
 private noncomputable def weight (n : ℕ) : ℝ := 6*q^(layer (n+1))
@@ -385,7 +333,7 @@ theorem finish_true : ∃ c : ℝ, 0 < c ∧
   have hp : 0 < phi := by unfold phi; positivity
   exact ⟨c / phi, div_pos hc hp, by simpa only [pow_succ, div_mul_eq_div_div] using h.div_const phi⟩
 
-/- A bound on a tail of weights gives a numerical enclosure. -/
+
 
 end HexSpiral
 

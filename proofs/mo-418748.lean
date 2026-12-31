@@ -6,7 +6,9 @@ namespace OMA.Mo418748
 open scoped ComplexOrder MatrixOrder
 open Matrix MeasureTheory Set Filter Topology
 
-private lemma trace_diagonal_mul_conj {d : ℕ} (a b : Fin d → ℝ) (C : Matrix (Fin d) (Fin d) ℂ) :
+private abbrev Mat (d : ℕ) := Matrix (Fin d) (Fin d) ℂ
+
+private lemma trace_diagonal_mul_conj {d : ℕ} (a b : Fin d → ℝ) (C : Mat d) :
     Matrix.trace (Matrix.diagonal (fun i => (a i : ℂ)) * C *
       Matrix.diagonal (fun k => (b k : ℂ)) * Cᴴ) =
       ((∑ i : Fin d, ∑ k : Fin d, a i * b k * ‖C i k‖ ^ 2 : ℝ) : ℂ) := by
@@ -23,245 +25,122 @@ private lemma trace_diagonal_mul_conj {d : ℕ} (a b : Fin d → ℝ) (C : Matri
     _ = (a i : ℂ) * (b k : ℂ) * ((‖C i k‖ ^ 2 : ℝ) : ℂ) := by rw [hnorm]
     _ = (a i : ℂ) * (b k : ℂ) * (‖C i k‖ : ℂ) ^ 2 := by push_cast; rfl
 
-private lemma cfc_rpow_eq_spectral {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ} (hA : A.PosSemidef)
+private lemma cfc_rpow_eq_spectral {d : ℕ} {A : Mat d} (hA : A.PosSemidef)
     (r : ℝ) :
     CFC.rpow A r =
-      (hA.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *
+      (hA.isHermitian.eigenvectorUnitary : Mat d) *
         Matrix.diagonal (fun i => ((hA.isHermitian.eigenvalues i ^ r : ℝ) : ℂ)) *
-        star (hA.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) := by
+        star (hA.isHermitian.eigenvectorUnitary : Mat d) := by
   rw [CFC.rpow_eq_pow, CFC.rpow_eq_cfc_real hA.nonneg, hA.isHermitian.cfc_eq,
     Matrix.IsHermitian.cfc, Unitary.conjStarAlgAut_apply]
   rfl
 
-private lemma cfc_rpow_add_smul_one_eq_spectral {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ}
-    (hA : A.PosSemidef) {ε : ℝ} (hε : 0 < ε) (r : ℝ) :
-    CFC.rpow (A + (ε : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)) r =
-      (hA.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *
-        Matrix.diagonal (fun i => (((hA.isHermitian.eigenvalues i + ε) ^ r : ℝ) : ℂ)) *
-        star (hA.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) := by
-  have hadd : A + (ε : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ) = cfc (fun x : ℝ => x + ε) A := by
-    have h1 : cfc (fun x : ℝ => x + ε) A = cfc (fun x : ℝ => x) A + cfc (fun _ : ℝ => ε) A :=
-      cfc_add (R := ℝ) (a := A) (fun x : ℝ => x) (fun _ : ℝ => ε)
-    rw [h1, cfc_id' ℝ A, cfc_const ε A]
-    ext i j
-    simp [Algebra.algebraMap_eq_smul_one]
-  rw [hadd]
-  have hpos : ∀ x ∈ spectrum ℝ A, 0 < x + ε := by
-    intro x hx
-    rw [hA.isHermitian.spectrum_real_eq_range_eigenvalues] at hx
-    rcases hx with ⟨i, rfl⟩
-    linarith [hA.eigenvalues_nonneg i]
-  have hrpow : CFC.rpow (cfc (fun x : ℝ => x + ε) A) r = cfc (fun x : ℝ => (x + ε) ^ r) A := by
-    simpa [CFC.rpow_eq_pow] using CFC.cfc_rpow (a := A) (y := r) (f := fun x : ℝ => x + ε) hpos
-  rw [hrpow, hA.isHermitian.cfc_eq, Matrix.IsHermitian.cfc, Unitary.conjStarAlgAut_apply]
-  rfl
+-- A common trace identity for the product and both quadratic terms.
+private lemma spectral {d : ℕ} (U V : unitaryGroup (Fin d) ℂ) (a b : Fin d → ℝ)
+    (W : Mat d) :
+    Matrix.trace (Wᴴ * ((U : Mat d) * diagonal (fun i => (a i : ℂ)) * star (U : Mat d)) *
+      W * ((V : Mat d) * diagonal (fun k => (b k : ℂ)) * star (V : Mat d))) =
+      ((∑ i, ∑ k, a i * b k * ‖((star (U : Mat d) * W * (V : Mat d)) i k)‖^2 : ℝ) : ℂ) := by
+  rw [← trace_diagonal_mul_conj a b]
+  simp only [conjTranspose_mul,star_eq_conjTranspose,conjTranspose_conjTranspose,Matrix.mul_assoc]
+  rw [Matrix.trace_mul_comm Wᴴ]
+  simp only [Matrix.mul_assoc]
+  rw [Matrix.trace_mul_comm (U : Mat d)]
+  simp only [Matrix.mul_assoc]
 
-private lemma trace_spectral_mul {d : ℕ} (U V : unitaryGroup (Fin d) ℂ) (a b : Fin d → ℝ) :
-    Matrix.trace (((U : Matrix (Fin d) (Fin d) ℂ) * Matrix.diagonal (fun i => (a i : ℂ)) *
-        star (U : Matrix (Fin d) (Fin d) ℂ)) *
-      ((V : Matrix (Fin d) (Fin d) ℂ) * Matrix.diagonal (fun k => (b k : ℂ)) *
-        star (V : Matrix (Fin d) (Fin d) ℂ))) =
-      ((∑ i : Fin d, ∑ k : Fin d,
-          a i * b k * ‖((star (U : Matrix (Fin d) (Fin d) ℂ) *
-            (V : Matrix (Fin d) (Fin d) ℂ)) i k)‖ ^ 2 : ℝ) : ℂ) := by
-  set Um : Matrix (Fin d) (Fin d) ℂ := U.1
-  set Vm : Matrix (Fin d) (Fin d) ℂ := V.1
-  have hVU : star Vm * Um = (star Um * Vm)ᴴ := by
-    simp [Matrix.conjTranspose_mul, star_eq_conjTranspose]
-  calc
-    Matrix.trace ((Um * Matrix.diagonal (fun i => (a i : ℂ)) * star Um) *
-        (Vm * Matrix.diagonal (fun k => (b k : ℂ)) * star Vm))
-        = Matrix.trace (Um * (Matrix.diagonal (fun i => (a i : ℂ)) * (star Um * Vm) *
-            Matrix.diagonal (fun k => (b k : ℂ)) * star Vm)) := by simp only [Matrix.mul_assoc]
-    _ = Matrix.trace ((Matrix.diagonal (fun i => (a i : ℂ)) * (star Um * Vm) *
-            Matrix.diagonal (fun k => (b k : ℂ)) * star Vm) * Um) := Matrix.trace_mul_comm _ _
-    _ = Matrix.trace (Matrix.diagonal (fun i => (a i : ℂ)) * (star Um * Vm) *
-            Matrix.diagonal (fun k => (b k : ℂ)) * (star Vm * Um)) := by simp only [Matrix.mul_assoc]
-    _ = Matrix.trace (Matrix.diagonal (fun i => (a i : ℂ)) * (star Um * Vm) *
-            Matrix.diagonal (fun k => (b k : ℂ)) * (star Um * Vm)ᴴ) := by rw [hVU]
-    _ = ((∑ i : Fin d, ∑ k : Fin d, a i * b k * ‖((star Um * Vm) i k)‖ ^ 2 : ℝ) : ℂ) :=
-          trace_diagonal_mul_conj a b (star Um * Vm)
-
-private lemma trace_rpow_mul_rpow {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
+private lemma trace_rpow_mul_rpow {d : ℕ} {X Y : Mat d}
     (hX : X.PosSemidef) (hY : Y.PosSemidef) (r s : ℝ) :
     Matrix.trace (CFC.rpow X r * CFC.rpow Y s) =
       ((∑ i : Fin d, ∑ k : Fin d,
           (hX.isHermitian.eigenvalues i ^ r) * (hY.isHermitian.eigenvalues k ^ s) *
-          ‖((star (hX.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *
-            (hY.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)) i k)‖ ^ 2 : ℝ) : ℂ) := by
+          ‖((star (hX.isHermitian.eigenvectorUnitary : Mat d) *
+            (hY.isHermitian.eigenvectorUnitary : Mat d)) i k)‖ ^ 2 : ℝ) : ℂ) := by
   rw [cfc_rpow_eq_spectral hX r, cfc_rpow_eq_spectral hY s]
-  exact trace_spectral_mul hX.isHermitian.eigenvectorUnitary hY.isHermitian.eigenvectorUnitary _ _
+  simpa using spectral hX.isHermitian.eigenvectorUnitary hY.isHermitian.eigenvectorUnitary
+    (fun i => hX.isHermitian.eigenvalues i ^ r) (fun k => hY.isHermitian.eigenvalues k ^ s) 1
 
-private lemma trace_rpow_add_smul_mul {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
-    (hX : X.PosSemidef) (hY : Y.PosSemidef) {ε₁ ε₂ : ℝ} (hε₁ : 0 < ε₁) (hε₂ : 0 < ε₂) (r s : ℝ) :
-    Matrix.trace (CFC.rpow (X + (ε₁ : ℂ) • 1) r * CFC.rpow (Y + (ε₂ : ℂ) • 1) s) =
-      ((∑ i : Fin d, ∑ k : Fin d,
-          ((hX.isHermitian.eigenvalues i + ε₁) ^ r) * ((hY.isHermitian.eigenvalues k + ε₂) ^ s) *
-          ‖((star (hX.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *
-            (hY.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)) i k)‖ ^ 2 : ℝ) : ℂ) := by
-  rw [cfc_rpow_add_smul_one_eq_spectral hX hε₁ r, cfc_rpow_add_smul_one_eq_spectral hY hε₂ s]
-  exact trace_spectral_mul hX.isHermitian.eigenvectorUnitary hY.isHermitian.eigenvectorUnitary _ _
-
-private lemma trace_posSemidef_mul_im {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
+private lemma trace_posSemidef_mul_im {d : ℕ} {X Y : Mat d}
     (hX : X.PosSemidef) (hY : Y.PosSemidef) :
     (Matrix.trace (X * Y)).im = 0 := by
   have h := trace_rpow_mul_rpow hX hY 1 1
   rw [CFC.rpow_eq_pow, CFC.rpow_eq_pow, CFC.rpow_one X hX.nonneg, CFC.rpow_one Y hY.nonneg] at h
   rw [h, Complex.ofReal_im]
 
-private lemma trace_conj_mul_left {d : ℕ} {X : Matrix (Fin d) (Fin d) ℂ} (hX : X.PosSemidef)
-    (V : unitaryGroup (Fin d) ℂ) (W : Matrix (Fin d) (Fin d) ℂ) :
+private lemma trace_conj_mul_left {d : ℕ} {X : Mat d} (hX : X.PosSemidef)
+    (V : unitaryGroup (Fin d) ℂ) (W : Mat d) :
     Matrix.trace (Wᴴ * X * W) =
       ((∑ i : Fin d, ∑ k : Fin d, hX.isHermitian.eigenvalues i *
-          ‖((star (hX.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) * W *
-            (V : Matrix (Fin d) (Fin d) ℂ)) i k)‖ ^ 2 : ℝ) : ℂ) := by
-  set U : Matrix (Fin d) (Fin d) ℂ := hX.isHermitian.eigenvectorUnitary.1
-  set Vm : Matrix (Fin d) (Fin d) ℂ := V.1
-  set Wt : Matrix (Fin d) (Fin d) ℂ := star U * W * Vm
-  have hVmul : Vm * star Vm = 1 := Unitary.coe_mul_star_self V
-  have hXspec : X = U * Matrix.diagonal (fun i => (hX.isHermitian.eigenvalues i : ℂ)) * star U := by
-    have := cfc_rpow_eq_spectral hX 1
-    rw [CFC.rpow_eq_pow, CFC.rpow_one X hX.nonneg] at this
-    simpa [Real.rpow_one, U] using this
-  have htr : Matrix.trace (Wᴴ * X * W) =
-      Matrix.trace (Matrix.diagonal (fun i => (hX.isHermitian.eigenvalues i : ℂ)) * Wt *
-        Matrix.diagonal (fun _ : Fin d => ((1 : ℝ) : ℂ)) * Wtᴴ) := by
-    have hWth : Wtᴴ = star Vm * Wᴴ * U := by
-      simp [Wt, Matrix.conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
-    conv_lhs => rw [hXspec]
-    rw [hWth]
-    simp only [Complex.ofReal_one, Matrix.diagonal_one, Matrix.mul_one]
-    calc
-      Matrix.trace (Wᴴ * (U * Matrix.diagonal (fun i => (hX.isHermitian.eigenvalues i : ℂ)) *
-          star U) * W)
-          = Matrix.trace ((Wᴴ * U) *
-              (Matrix.diagonal (fun i => (hX.isHermitian.eigenvalues i : ℂ)) *
-              star U * W * (Vm * star Vm))) := by
-            rw [hVmul, Matrix.mul_one]
-            simp only [Matrix.mul_assoc]
-      _ = Matrix.trace ((Matrix.diagonal (fun i => (hX.isHermitian.eigenvalues i : ℂ)) *
-              star U * W * (Vm * star Vm)) * (Wᴴ * U)) := Matrix.trace_mul_comm _ _
-      _ = Matrix.trace (Matrix.diagonal (fun i => (hX.isHermitian.eigenvalues i : ℂ)) *
-              (star U * W * Vm) * (star Vm * Wᴴ * U)) := by simp only [Matrix.mul_assoc]
-  rw [htr, trace_diagonal_mul_conj]
-  simp [Wt, U, Vm]
+          ‖((star (hX.isHermitian.eigenvectorUnitary : Mat d) * W *
+            (V : Mat d)) i k)‖ ^ 2 : ℝ) : ℂ) := by
+  have h := spectral hX.isHermitian.eigenvectorUnitary V hX.isHermitian.eigenvalues (fun _ => 1) W
+  have e := cfc_rpow_eq_spectral hX 1
+  rw [CFC.rpow_eq_pow,CFC.rpow_one X hX.nonneg] at e
+  simp only [Real.rpow_one] at e
+  rw [← e] at h
+  simpa only [Complex.ofReal_one,diagonal_one,Matrix.mul_one,V.2.2,mul_one] using h
 
-private lemma trace_conj_mul_right {d : ℕ} {Y : Matrix (Fin d) (Fin d) ℂ} (hY : Y.PosSemidef)
-    (U : unitaryGroup (Fin d) ℂ) (Z : Matrix (Fin d) (Fin d) ℂ) :
+private lemma trace_conj_mul_right {d : ℕ} {Y : Mat d} (hY : Y.PosSemidef)
+    (U : unitaryGroup (Fin d) ℂ) (Z : Mat d) :
     Matrix.trace (Zᴴ * Z * Y) =
       ((∑ i : Fin d, ∑ k : Fin d, hY.isHermitian.eigenvalues k *
-          ‖((star (U : Matrix (Fin d) (Fin d) ℂ) * Z *
-            (hY.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)) i k)‖ ^ 2 : ℝ) : ℂ) := by
-  set Um : Matrix (Fin d) (Fin d) ℂ := U.1
-  set V : Matrix (Fin d) (Fin d) ℂ := hY.isHermitian.eigenvectorUnitary.1
-  set Zt : Matrix (Fin d) (Fin d) ℂ := star Um * Z * V
-  have hUmul : Um * star Um = 1 := Unitary.coe_mul_star_self U
-  have hYspec : Y = V * Matrix.diagonal (fun k => (hY.isHermitian.eigenvalues k : ℂ)) * star V := by
-    have := cfc_rpow_eq_spectral hY 1
-    rw [CFC.rpow_eq_pow, CFC.rpow_one Y hY.nonneg] at this
-    simpa [Real.rpow_one, V] using this
-  have htr : Matrix.trace (Zᴴ * Z * Y) =
-      Matrix.trace (Matrix.diagonal (fun _ : Fin d => ((1 : ℝ) : ℂ)) * Zt *
-        Matrix.diagonal (fun k => (hY.isHermitian.eigenvalues k : ℂ)) * Ztᴴ) := by
-    have hZth : Ztᴴ = star V * Zᴴ * Um := by
-      simp [Zt, Matrix.conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
-    conv_lhs => rw [hYspec]
-    rw [hZth]
-    simp only [Complex.ofReal_one, Matrix.diagonal_one, Matrix.one_mul]
-    calc
-      Matrix.trace (Zᴴ * Z * (V * Matrix.diagonal (fun k => (hY.isHermitian.eigenvalues k : ℂ)) *
-          star V))
-          = Matrix.trace ((Zᴴ * Um) * (star Um * Z * V *
-              Matrix.diagonal (fun k => (hY.isHermitian.eigenvalues k : ℂ)) * star V)) := by
-            have h1 : Zᴴ * (Um * star Um) * Z = Zᴴ * Z := by rw [hUmul, Matrix.mul_one]
-            rw [← h1]
-            simp only [Matrix.mul_assoc]
-      _ = Matrix.trace ((star Um * Z * V *
-              Matrix.diagonal (fun k => (hY.isHermitian.eigenvalues k : ℂ)) * star V) *
-              (Zᴴ * Um)) := Matrix.trace_mul_comm _ _
-      _ = Matrix.trace (star Um * Z * V *
-              Matrix.diagonal (fun k => (hY.isHermitian.eigenvalues k : ℂ)) *
-              (star V * Zᴴ * Um)) := by simp only [Matrix.mul_assoc]
-  rw [htr, trace_diagonal_mul_conj]
-  simp [Zt, Um, V]
+          ‖((star (U : Mat d) * Z *
+            (hY.isHermitian.eigenvectorUnitary : Mat d)) i k)‖ ^ 2 : ℝ) : ℂ) := by
+  have h := spectral U hY.isHermitian.eigenvectorUnitary (fun _ => 1) hY.isHermitian.eigenvalues Z
+  have e := cfc_rpow_eq_spectral hY 1
+  rw [CFC.rpow_eq_pow,CFC.rpow_one Y hY.nonneg] at e
+  simp only [Real.rpow_one] at e
+  rw [← e] at h
+  simpa only [Complex.ofReal_one,diagonal_one,Matrix.mul_one,U.2.2,one_mul] using h
 
-private lemma scalar_parallel_sum_le {x y t : ℝ} (hx : 0 < x) (hy : 0 < y) (ht : 0 < t)
-    (c w : ℂ) :
-    x * y / (x + t * y) * ‖c‖ ^ 2 ≤ t⁻¹ * (x * ‖w‖ ^ 2) + y * ‖c - w‖ ^ 2 := by
-  have hdenom : 0 < x + t * y := by positivity
-  have hre : ‖c‖ ^ 2 = c.re ^ 2 + c.im ^ 2 := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
-  have hwre : ‖w‖ ^ 2 = w.re ^ 2 + w.im ^ 2 := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
-  have hcwre : ‖c - w‖ ^ 2 = (c.re - w.re) ^ 2 + (c.im - w.im) ^ 2 := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; simp [pow_two]
-  rw [hre, hwre, hcwre]
-  have hident :
-      t⁻¹ * (x * (w.re ^ 2 + w.im ^ 2)) + y * ((c.re - w.re) ^ 2 + (c.im - w.im) ^ 2) -
-        x * y / (x + t * y) * (c.re ^ 2 + c.im ^ 2) =
-      (x / t + y) * ((w.re - t * y / (x + t * y) * c.re) ^ 2 +
-        (w.im - t * y / (x + t * y) * c.im) ^ 2) := by
-    field_simp
-    ring
-  linarith [show 0 ≤ (x / t + y) * ((w.re - t * y / (x + t * y) * c.re) ^ 2 +
-    (w.im - t * y / (x + t * y) * c.im) ^ 2) by positivity]
-
-private lemma scalar_parallel_sum_eq {x y t : ℝ} (hx : 0 < x) (hy : 0 < y) (ht : 0 < t)
-    (c : ℂ) :
-    let w : ℂ := ((t * y / (x + t * y) : ℝ) : ℂ) * c
-    x * y / (x + t * y) * ‖c‖ ^ 2 = t⁻¹ * (x * ‖w‖ ^ 2) + y * ‖c - w‖ ^ 2 := by
-  intro w
-  set α : ℝ := t * y / (x + t * y)
-  have hw_eq : w = (α : ℂ) * c := rfl
-  have hdenom : 0 < x + t * y := by positivity
-  have hre : ‖c‖ ^ 2 = c.re ^ 2 + c.im ^ 2 := by
-    rw [← Complex.normSq_eq_norm_sq, Complex.normSq_apply]; ring
-  have hwre : ‖w‖ ^ 2 = (α * c.re) ^ 2 + (α * c.im) ^ 2 := by
-    rw [hw_eq, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-    simp only [Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
-      zero_mul, sub_zero, add_zero, pow_two]
-  have hcwre : ‖c - w‖ ^ 2 = (c.re - α * c.re) ^ 2 + (c.im - α * c.im) ^ 2 := by
-    rw [hw_eq, ← Complex.normSq_eq_norm_sq, Complex.normSq_apply]
-    simp only [Complex.sub_re, Complex.sub_im, Complex.mul_re, Complex.mul_im,
-      Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero, add_zero, pow_two]
-  rw [hre, hwre, hcwre]
-  simp only [α]
+-- The same completed square gives both the lower bound and its optimizer.
+-- At a joint zero eigenvalue the whole expression vanishes.
+private lemma gap {x y t : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) (ht : 0 < t) (c w : ℂ) :
+    t⁻¹ * (x * ‖w‖ ^ 2) + y * ‖c - w‖ ^ 2 - x*y/(x+t*y)*‖c‖^2 =
+      (x/t+y) * ‖w - ((t*y/(x+t*y) : ℝ) : ℂ)*c‖^2 := by
+  by_cases h : x + t*y = 0
+  · have hz : x = 0 := by nlinarith
+    have : y = 0 := by nlinarith
+    simp [hz,this]
+  simp only [← Complex.normSq_eq_norm_sq,Complex.normSq_apply,Complex.sub_re,Complex.sub_im,
+    Complex.mul_re,Complex.mul_im,Complex.ofReal_re,Complex.ofReal_im,zero_mul,add_zero,sub_zero]
   field_simp
   ring
 
-private noncomputable def psum {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
-    (hX : X.PosDef) (hY : Y.PosDef) (t : ℝ) : ℝ :=
+private noncomputable def psum {d : ℕ} {X Y : Mat d}
+    (hX : X.PosSemidef) (hY : Y.PosSemidef) (t : ℝ) : ℝ :=
   ∑ i : Fin d, ∑ k : Fin d,
     (hX.isHermitian.eigenvalues i * hY.isHermitian.eigenvalues k /
       (hX.isHermitian.eigenvalues i + t * hY.isHermitian.eigenvalues k)) *
-    ‖((star (hX.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *
-      (hY.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)) i k)‖ ^ 2
+    ‖((star (hX.isHermitian.eigenvectorUnitary : Mat d) *
+      (hY.isHermitian.eigenvectorUnitary : Mat d)) i k)‖ ^ 2
 
-private lemma psum_le_quad {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
-    (hX : X.PosDef) (hY : Y.PosDef) {t : ℝ} (ht : 0 < t) (W : Matrix (Fin d) (Fin d) ℂ) :
+private lemma psum_le_quad {d : ℕ} {X Y : Mat d}
+    (hX : X.PosSemidef) (hY : Y.PosSemidef) {t : ℝ} (ht : 0 < t) (W : Mat d) :
     psum hX hY t ≤
       t⁻¹ * (Matrix.trace (Wᴴ * X * W)).re + (Matrix.trace ((1 - W)ᴴ * (1 - W) * Y)).re := by
-  have h1 := trace_conj_mul_left hX.posSemidef hY.isHermitian.eigenvectorUnitary W
-  have h2 := trace_conj_mul_right hY.posSemidef hX.isHermitian.eigenvectorUnitary (1 - W)
+  have h1 := trace_conj_mul_left hX hY.isHermitian.eigenvectorUnitary W
+  have h2 := trace_conj_mul_right hY hX.isHermitian.eigenvectorUnitary (1 - W)
   rw [h1, h2, Complex.ofReal_re, Complex.ofReal_re]
   simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun k _ => ?_
-  set U : Matrix (Fin d) (Fin d) ℂ := hX.isHermitian.eigenvectorUnitary.1
-  set V : Matrix (Fin d) (Fin d) ℂ := hY.isHermitian.eigenvectorUnitary.1
+  set U : Mat d := hX.isHermitian.eigenvectorUnitary.1
+  set V : Mat d := hY.isHermitian.eigenvectorUnitary.1
   have hsub : (star U * (1 - W) * V) i k = (star U * V) i k - (star U * W * V) i k := by
     simp [Matrix.mul_sub, Matrix.sub_mul]
   rw [hsub]
-  exact scalar_parallel_sum_le (hX.eigenvalues_pos i) (hY.eigenvalues_pos k) ht _ _
+  rw [← sub_nonneg,gap (hX.eigenvalues_nonneg i) (hY.eigenvalues_nonneg k) ht]
+  exact mul_nonneg (add_nonneg (div_nonneg (hX.eigenvalues_nonneg i) ht.le)
+    (hY.eigenvalues_nonneg k)) (sq_nonneg _)
 
-private lemma exists_psum_eq_quad {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
-    (hX : X.PosDef) (hY : Y.PosDef) {t : ℝ} (ht : 0 < t) :
-    ∃ W : Matrix (Fin d) (Fin d) ℂ,
+private lemma exists_psum_eq_quad {d : ℕ} {X Y : Mat d}
+    (hX : X.PosSemidef) (hY : Y.PosSemidef) {t : ℝ} (ht : 0 < t) :
+    ∃ W : Mat d,
       psum hX hY t =
         t⁻¹ * (Matrix.trace (Wᴴ * X * W)).re + (Matrix.trace ((1 - W)ᴴ * (1 - W) * Y)).re := by
-  set U : Matrix (Fin d) (Fin d) ℂ := hX.isHermitian.eigenvectorUnitary.1
-  set V : Matrix (Fin d) (Fin d) ℂ := hY.isHermitian.eigenvectorUnitary.1
-  set C : Matrix (Fin d) (Fin d) ℂ := star U * V
-  set Wt : Matrix (Fin d) (Fin d) ℂ :=
+  set U : Mat d := hX.isHermitian.eigenvectorUnitary.1
+  set V : Mat d := hY.isHermitian.eigenvectorUnitary.1
+  set C : Mat d := star U * V
+  set Wt : Mat d :=
     Matrix.of fun i k =>
       ((t * hY.isHermitian.eigenvalues k /
         (hX.isHermitian.eigenvalues i + t * hY.isHermitian.eigenvalues k) : ℝ) : ℂ) * C i k
@@ -273,8 +152,8 @@ private lemma exists_psum_eq_quad {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
       star U * (U * Wt * star V) * V
           = (star U * U) * Wt * (star V * V) := by simp only [Matrix.mul_assoc]
       _ = Wt := by rw [hU, hV, Matrix.one_mul, Matrix.mul_one]
-  have h1 := trace_conj_mul_left hX.posSemidef hY.isHermitian.eigenvectorUnitary (U * Wt * star V)
-  have h2 := trace_conj_mul_right hY.posSemidef hX.isHermitian.eigenvectorUnitary (1 - U * Wt * star V)
+  have h1 := trace_conj_mul_left hX hY.isHermitian.eigenvectorUnitary (U * Wt * star V)
+  have h2 := trace_conj_mul_right hY hX.isHermitian.eigenvectorUnitary (1 - U * Wt * star V)
   rw [h1, h2, Complex.ofReal_re, Complex.ofReal_re]
   simp only [Finset.mul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun k _ => ?_
@@ -283,12 +162,14 @@ private lemma exists_psum_eq_quad {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
       rw [Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, hWmul]
     rw [this]; rfl
   rw [hsub, hWmul]
-  exact scalar_parallel_sum_eq (hX.eigenvalues_pos i) (hY.eigenvalues_pos k) ht (C i k)
+  symm
+  rw [← sub_eq_zero,gap (hX.eigenvalues_nonneg i) (hY.eigenvalues_nonneg k) ht]
+  simp [Wt,C]
 
-private lemma sum_psum_le {d n : ℕ} [Nonempty (Fin n)]
-    {X Y : Fin n → Matrix (Fin d) (Fin d) ℂ}
-    (hX : ∀ j, (X j).PosDef) (hY : ∀ j, (Y j).PosDef)
-    (hSX : (∑ j, X j).PosDef) (hSY : (∑ j, Y j).PosDef)
+private lemma sum_psum_le {d n : ℕ}
+    {X Y : Fin n → Mat d}
+    (hX : ∀ j, (X j).PosSemidef) (hY : ∀ j, (Y j).PosSemidef)
+    (hSX : (∑ j, X j).PosSemidef) (hSY : (∑ j, Y j).PosSemidef)
     {t : ℝ} (ht : 0 < t) :
     ∑ j : Fin n, psum (hX j) (hY j) t ≤ psum hSX hSY t := by
   obtain ⟨W, hW⟩ := exists_psum_eq_quad hSX hSY ht
@@ -301,10 +182,14 @@ private lemma sum_psum_le {d n : ℕ} [Nonempty (Fin n)]
   rw [htrX, htrY, Complex.re_sum, Complex.re_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_le_sum fun j _ => psum_le_quad (hX j) (hY j) ht W
 
-private lemma integrable_and_integral_term {r x y : ℝ} (hr : r ∈ Ioo 0 1) (hx : 0 < x) (hy : 0 < y) :
+private lemma integrable_and_integral_term {r x y : ℝ} (hr : r ∈ Ioo 0 1) (hx : 0 ≤ x) (hy : 0 ≤ y) :
     IntegrableOn (fun t : ℝ => t ^ (r - 1) * (x * y / (x + t * y))) (Ioi 0) ∧
     (∫ t in Ioi 0, t ^ (r - 1) * (x * y / (x + t * y))) =
       x ^ r * y ^ (1 - r) * (∫ t in Ioi 0, Real.rpowIntegrand₀₁ r t 1) := by
+  rcases hx.eq_or_lt with rfl|hx
+  · simp [Real.zero_rpow hr.1.ne']
+  rcases hy.eq_or_lt with rfl|hy
+  · simp [Real.zero_rpow (sub_pos.mpr hr.2).ne']
   have heq : EqOn (fun t : ℝ => t ^ (r - 1) * (x * y / (x + t * y)))
       (fun t : ℝ => y * Real.rpowIntegrand₀₁ r t (x / y)) (Ioi 0) := by
     intro t ht
@@ -329,14 +214,14 @@ private lemma integrable_and_integral_term {r x y : ℝ} (hr : r ∈ Ioo 0 1) (h
     ring
   rw [← mul_assoc, hyr]
 
-private lemma integral_psum {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
-    (hX : X.PosDef) (hY : Y.PosDef) {r : ℝ} (hr : r ∈ Ioo 0 1) :
+private lemma integral_psum {d : ℕ} {X Y : Mat d}
+    (hX : X.PosSemidef) (hY : Y.PosSemidef) {r : ℝ} (hr : r ∈ Ioo 0 1) :
     IntegrableOn (fun t : ℝ => t ^ (r - 1) * psum hX hY t) (Ioi 0) ∧
     (∫ t in Ioi 0, t ^ (r - 1) * psum hX hY t) =
       (Matrix.trace (CFC.rpow X r * CFC.rpow Y (1 - r))).re *
         (∫ t in Ioi 0, Real.rpowIntegrand₀₁ r t 1) := by
-  set U : Matrix (Fin d) (Fin d) ℂ := hX.isHermitian.eigenvectorUnitary.1
-  set V : Matrix (Fin d) (Fin d) ℂ := hY.isHermitian.eigenvectorUnitary.1
+  set U : Mat d := hX.isHermitian.eigenvectorUnitary.1
+  set V : Mat d := hY.isHermitian.eigenvectorUnitary.1
   set lam := hX.isHermitian.eigenvalues
   set mu := hY.isHermitian.eigenvalues
   have hfun : (fun t : ℝ => t ^ (r - 1) * psum hX hY t) =
@@ -349,7 +234,7 @@ private lemma integral_psum {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
       IntegrableOn (fun t : ℝ => (t ^ (r - 1) * (lam i * mu k / (lam i + t * mu k))) *
         ‖((star U * V) i k)‖ ^ 2) (Ioi 0) := by
     intro i k
-    exact (integrable_and_integral_term hr (hX.eigenvalues_pos i) (hY.eigenvalues_pos k)).1.mul_const _
+    exact (integrable_and_integral_term hr (hX.eigenvalues_nonneg i) (hY.eigenvalues_nonneg k)).1.mul_const _
   have hint_i : ∀ i : Fin d,
       IntegrableOn (fun t : ℝ => ∑ k : Fin d,
         (t ^ (r - 1) * (lam i * mu k / (lam i + t * mu k))) * ‖((star U * V) i k)‖ ^ 2) (Ioi 0) := by
@@ -367,17 +252,20 @@ private lemma integral_psum {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
     rw [integral_finsetSum _ fun k _ => hint_ik i k]
     refine Finset.sum_congr rfl fun k _ => ?_
     rw [integral_mul_const,
-      (integrable_and_integral_term hr (hX.eigenvalues_pos i) (hY.eigenvalues_pos k)).2]
+      (integrable_and_integral_term hr (hX.eigenvalues_nonneg i) (hY.eigenvalues_nonneg k)).2]
     ring
-  rw [hsum, trace_rpow_mul_rpow hX.posSemidef hY.posSemidef r (1 - r), Complex.ofReal_re]
+  rw [hsum, trace_rpow_mul_rpow hX hY r (1 - r), Complex.ofReal_re]
 
-private lemma superadd_posDef {d n : ℕ} [Nonempty (Fin n)]
-    {X Y : Fin n → Matrix (Fin d) (Fin d) ℂ}
-    (hX : ∀ j, (X j).PosDef) (hY : ∀ j, (Y j).PosDef)
-    (hSX : (∑ j, X j).PosDef) (hSY : (∑ j, Y j).PosDef)
+private lemma superadd_posSemidef {d n : ℕ}
+    {X Y : Fin n → Mat d}
+    (hX : ∀ j, (X j).PosSemidef) (hY : ∀ j, (Y j).PosSemidef)
     {r : ℝ} (hr : r ∈ Ioo 0 1) :
     ∑ j : Fin n, (Matrix.trace (CFC.rpow (X j) r * CFC.rpow (Y j) (1 - r))).re ≤
       (Matrix.trace (CFC.rpow (∑ j, X j) r * CFC.rpow (∑ j, Y j) (1 - r))).re := by
+  have hSX : (∑ j, X j).PosSemidef :=
+    Matrix.LE.le.posSemidef (Finset.sum_nonneg fun j _ => (hX j).nonneg)
+  have hSY : (∑ j, Y j).PosSemidef :=
+    Matrix.LE.le.posSemidef (Finset.sum_nonneg fun j _ => (hY j).nonneg)
   have hCr_pos : 0 < ∫ t in Ioi 0, Real.rpowIntegrand₀₁ r t 1 := by
     have hle := Real.le_integral_rpowIntegrand₀₁_one hr
     have hpos : 0 < -1 / (2 * (r - 1)) := by
@@ -403,147 +291,16 @@ private lemma superadd_posDef {d n : ℕ} [Nonempty (Fin n)]
   rw [hlhs, (integral_psum hSX hSY hr).2] at hmono
   exact le_of_mul_le_mul_right hmono hCr_pos
 
-private lemma posDef_add_smul_one {d : ℕ} {M : Matrix (Fin d) (Fin d) ℂ}
-    (hM : M.PosSemidef) {ε : ℝ} (hε : 0 < ε) :
-    (M + (ε : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)).PosDef := by
-  have hpsd : (M + (ε : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)).PosSemidef := by
-    refine hM.add ?_
-    have hdiag : ((ε : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)) = Matrix.diagonal (fun _ => (ε : ℂ)) := by
-      ext i j; by_cases hij : i = j <;> simp [hij]
-    rw [hdiag]
-    exact Matrix.PosSemidef.diagonal fun _ => by simpa using hε.le
-  have h1 : (M + (ε : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)) =
-      (hM.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *
-        Matrix.diagonal (fun i => ((hM.isHermitian.eigenvalues i + ε : ℝ) : ℂ)) *
-        star (hM.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) := by
-    have := cfc_rpow_add_smul_one_eq_spectral hM hε 1
-    rw [CFC.rpow_eq_pow, CFC.rpow_one _ hpsd.nonneg] at this
-    simpa [Real.rpow_one] using this
-  rw [h1]
-  have hdiag : (Matrix.diagonal (fun k => ((hM.isHermitian.eigenvalues k + ε : ℝ) : ℂ))).PosDef := by
-    refine Matrix.PosDef.diagonal fun k => ?_
-    have : 0 < hM.isHermitian.eigenvalues k + ε := by linarith [hM.eigenvalues_nonneg k]
-    exact_mod_cast this
-  have hu : IsUnit (hM.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) := Unitary.isUnit_coe
-  simpa [Unitary.conjStarAlgAut_apply] using hu.posDef_star_right_conjugate_iff.mpr hdiag
-
-private lemma tendsto_trace_add_smul {d : ℕ} {X Y : Matrix (Fin d) (Fin d) ℂ}
-    (hX : X.PosSemidef) (hY : Y.PosSemidef) {r : ℝ} (hr : r ∈ Ioo 0 1)
-    {a : ℕ → ℝ} (ha_pos : ∀ m, 0 < a m) (ha_lim : Tendsto a atTop (𝓝 0)) :
-    Tendsto (fun m =>
-        (Matrix.trace (CFC.rpow (X + (a m : ℂ) • 1) r *
-          CFC.rpow (Y + (a m : ℂ) • 1) (1 - r))).re)
-      atTop (𝓝 (Matrix.trace (CFC.rpow X r * CFC.rpow Y (1 - r))).re) := by
-  have hfn : ∀ m,
-      (Matrix.trace (CFC.rpow (X + (a m : ℂ) • 1) r *
-        CFC.rpow (Y + (a m : ℂ) • 1) (1 - r))).re =
-      ∑ i : Fin d, ∑ k : Fin d,
-        ((hX.isHermitian.eigenvalues i + a m) ^ r) *
-        ((hY.isHermitian.eigenvalues k + a m) ^ (1 - r)) *
-        ‖((star (hX.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ) *
-          (hY.isHermitian.eigenvectorUnitary : Matrix (Fin d) (Fin d) ℂ)) i k)‖ ^ 2 := by
-    intro m
-    rw [trace_rpow_add_smul_mul hX hY (ha_pos m) (ha_pos m) r (1 - r), Complex.ofReal_re]
-  simp_rw [hfn]
-  rw [trace_rpow_mul_rpow hX hY r (1 - r), Complex.ofReal_re]
-  refine tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun k _ => ?_
-  have h1 : Tendsto (fun m => (hX.isHermitian.eigenvalues i + a m) ^ r) atTop
-      (𝓝 (hX.isHermitian.eigenvalues i ^ r)) := by
-    have hlim : Tendsto (fun m => hX.isHermitian.eigenvalues i + a m) atTop
-        (𝓝 (hX.isHermitian.eigenvalues i)) := by
-      simpa using tendsto_const_nhds.add ha_lim
-    exact (Real.continuous_rpow_const hr.1.le).continuousAt.tendsto.comp hlim
-  have h2 : Tendsto (fun m => (hY.isHermitian.eigenvalues k + a m) ^ (1 - r)) atTop
-      (𝓝 (hY.isHermitian.eigenvalues k ^ (1 - r))) := by
-    have hlim : Tendsto (fun m => hY.isHermitian.eigenvalues k + a m) atTop
-        (𝓝 (hY.isHermitian.eigenvalues k)) := by
-      simpa using tendsto_const_nhds.add ha_lim
-    exact (Real.continuous_rpow_const (by linarith [hr.2] : 0 ≤ 1 - r)).continuousAt.tendsto.comp hlim
-  exact (h1.mul h2).mul tendsto_const_nhds
-
-private lemma superadd_posSemidef {d n : ℕ}
-    {X Y : Fin n → Matrix (Fin d) (Fin d) ℂ}
-    (hX : ∀ j, (X j).PosSemidef) (hY : ∀ j, (Y j).PosSemidef)
-    {r : ℝ} (hr : r ∈ Ioo 0 1) :
-    ∑ j : Fin n, (Matrix.trace (CFC.rpow (X j) r * CFC.rpow (Y j) (1 - r))).re ≤
-      (Matrix.trace (CFC.rpow (∑ j, X j) r * CFC.rpow (∑ j, Y j) (1 - r))).re := by
-  by_cases hn : n = 0
-  · subst hn
-    simp only [Finset.univ_eq_empty, Finset.sum_empty, CFC.zero_rpow hr.1.ne',
-      CFC.zero_rpow (by linarith [hr.2] : 1 - r ≠ 0), zero_mul, Matrix.trace_zero,
-      Complex.zero_re, le_refl]
-  have : Nonempty (Fin n) := ⟨⟨0, Nat.pos_of_ne_zero hn⟩⟩
-  have hSX : (∑ j, X j).PosSemidef := by
-    have : 0 ≤ ∑ j, X j := Finset.sum_nonneg fun j _ => (hX j).nonneg
-    exact this.posSemidef
-  have hSY : (∑ j, Y j).PosSemidef := by
-    have : 0 ≤ ∑ j, Y j := Finset.sum_nonneg fun j _ => (hY j).nonneg
-    exact this.posSemidef
-  let ε : ℕ → ℝ := fun m => ((m : ℝ) + 1)⁻¹
-  have hε_pos : ∀ m, 0 < ε m := fun m => by positivity
-  have hε_lim : Tendsto ε atTop (𝓝 0) := tendsto_inv_atTop_zero.comp
-    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds)
-  have hne_pos : ∀ m, 0 < (n : ℝ) * ε m := fun m => by
-    have hn_pos : (0 : ℝ) < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
-    positivity
-  have hne_lim : Tendsto (fun m => (n : ℝ) * ε m) atTop (𝓝 0) := by
-    simpa using tendsto_const_nhds.mul hε_lim
-  have hle : ∀ m,
-      ∑ j : Fin n, (Matrix.trace (CFC.rpow (X j + (ε m : ℂ) • 1) r *
-        CFC.rpow (Y j + (ε m : ℂ) • 1) (1 - r))).re ≤
-      (Matrix.trace (CFC.rpow ((∑ j, X j) + (((n : ℝ) * ε m : ℝ) : ℂ) • 1) r *
-        CFC.rpow ((∑ j, Y j) + (((n : ℝ) * ε m : ℝ) : ℂ) • 1) (1 - r))).re := by
-    intro m
-    have hsum1 : ∑ _j : Fin n, ((ε m : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)) =
-        (((n : ℝ) * ε m : ℝ) : ℂ) • 1 := by
-      ext i j
-      by_cases hij : i = j <;> simp [hij, mul_comm]
-    have hsumX : ∑ j : Fin n, (X j + (ε m : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)) =
-        (∑ j, X j) + (((n : ℝ) * ε m : ℝ) : ℂ) • 1 := by
-      rw [Finset.sum_add_distrib, hsum1]
-    have hsumY : ∑ j : Fin n, (Y j + (ε m : ℂ) • (1 : Matrix (Fin d) (Fin d) ℂ)) =
-        (∑ j, Y j) + (((n : ℝ) * ε m : ℝ) : ℂ) • 1 := by
-      rw [Finset.sum_add_distrib, hsum1]
-    rw [← hsumX, ← hsumY]
-    exact superadd_posDef
-      (fun j => posDef_add_smul_one (hX j) (hε_pos m))
-      (fun j => posDef_add_smul_one (hY j) (hε_pos m))
-      (hsumX ▸ posDef_add_smul_one hSX (hne_pos m))
-      (hsumY ▸ posDef_add_smul_one hSY (hne_pos m)) hr
-  have hlimL : Tendsto (fun m => ∑ j : Fin n,
-      (Matrix.trace (CFC.rpow (X j + (ε m : ℂ) • 1) r *
-        CFC.rpow (Y j + (ε m : ℂ) • 1) (1 - r))).re)
-      atTop (𝓝 (∑ j : Fin n, (Matrix.trace (CFC.rpow (X j) r * CFC.rpow (Y j) (1 - r))).re)) :=
-    tendsto_finsetSum _ fun j _ => tendsto_trace_add_smul (hX j) (hY j) hr hε_pos hε_lim
-  have hlimR : Tendsto (fun m =>
-      (Matrix.trace (CFC.rpow ((∑ j, X j) + (((n : ℝ) * ε m : ℝ) : ℂ) • 1) r *
-        CFC.rpow ((∑ j, Y j) + (((n : ℝ) * ε m : ℝ) : ℂ) • 1) (1 - r))).re)
-      atTop (𝓝 (Matrix.trace (CFC.rpow (∑ j, X j) r * CFC.rpow (∑ j, Y j) (1 - r))).re) :=
-    tendsto_trace_add_smul hSX hSY hr hne_pos hne_lim
-  exact le_of_tendsto_of_tendsto hlimL hlimR (Eventually.of_forall hle)
-
-private lemma cfc_rpow_rpow_inv {d : ℕ} {A : Matrix (Fin d) (Fin d) ℂ}
+private lemma cfc_rpow_rpow_inv {d : ℕ} {A : Mat d}
     (hA : A.PosSemidef) {p : ℝ} (hp : 0 < p) :
     CFC.rpow (CFC.rpow A p) (1 / p) = A := by
-  have hAp : (CFC.rpow A p).PosSemidef := CFC.rpow_nonneg.posSemidef
-  rw [CFC.rpow_eq_pow, CFC.rpow_eq_cfc_real hAp.nonneg, CFC.rpow_eq_pow,
-    CFC.rpow_eq_cfc_real hA.nonneg]
-  rw [← cfc_comp (R := ℝ) (fun x : ℝ => x ^ (1 / p)) (fun x : ℝ => x ^ p) A
-    (hg := (Real.continuous_rpow_const (by positivity : 0 ≤ 1 / p)).continuousOn)
-    (hf := (Real.continuous_rpow_const hp.le).continuousOn)]
-  have heq : EqOn ((fun x : ℝ => x ^ (1 / p)) ∘ fun x : ℝ => x ^ p) id (spectrum ℝ A) := by
-    intro x hx
-    rw [hA.isHermitian.spectrum_real_eq_range_eigenvalues] at hx
-    rcases hx with ⟨i, rfl⟩
-    have hnonneg : 0 ≤ hA.isHermitian.eigenvalues i := hA.eigenvalues_nonneg i
-    simp only [Function.comp_apply, id_eq]
-    rw [← Real.rpow_mul hnonneg, mul_one_div_cancel hp.ne', Real.rpow_one]
-  rw [cfc_congr heq, cfc_id ℝ A]
+  rw [CFC.rpow_eq_pow,CFC.rpow_eq_pow,CFC.rpow_rpow_of_exponent_nonneg A _ _
+    hp.le (by positivity) hA.nonneg,mul_one_div_cancel hp.ne',CFC.rpow_one A hA.nonneg]
 
 end OMA.Mo418748
 
 open scoped ComplexOrder MatrixOrder
-
+open OMA.Mo418748 in
 theorem OMA.solution : type_of% @OMA.S_mo_418748.main := by
   intro d n p q hp hq hpq A B hA hB
   have hp0 : 0 < p := by linarith
@@ -553,8 +310,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_418748.main := by
     rw [div_lt_one hp0]
     exact hp
   have h1r : 1 - 1 / p = 1 / q := by linarith
-  let X : Fin n → Matrix (Fin d) (Fin d) ℂ := fun j => CFC.rpow (A j) p
-  let Y : Fin n → Matrix (Fin d) (Fin d) ℂ := fun j => CFC.rpow (B j) q
+  let X : Fin n → Mat d := fun j => CFC.rpow (A j) p
+  let Y : Fin n → Mat d := fun j => CFC.rpow (B j) q
   have hX : ∀ j, (X j).PosSemidef := fun j => Matrix.LE.le.posSemidef CFC.rpow_nonneg
   have hY : ∀ j, (Y j).PosSemidef := fun j => Matrix.LE.le.posSemidef CFC.rpow_nonneg
   have hXr : ∀ j, CFC.rpow (X j) (1 / p) = A j := fun j => OMA.Mo418748.cfc_rpow_rpow_inv (hA j) hp0

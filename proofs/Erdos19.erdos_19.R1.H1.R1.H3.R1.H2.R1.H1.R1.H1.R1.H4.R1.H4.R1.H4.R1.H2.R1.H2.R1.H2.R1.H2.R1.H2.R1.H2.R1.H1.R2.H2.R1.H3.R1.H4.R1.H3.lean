@@ -1,0 +1,1888 @@
+import OMAReductions.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2_H2_R1_H3_R1_H4_R1
+
+/-! Verify a bounded group of outside-star outside-star colorings. -/
+
+open E19OutsideBoundedCoverage E19OutsideBoundedTree
+open E19OutsideHybridTree (from_hybrid_multiple_tree)
+
+namespace E19OutsideMaskedGroups0
+
+private def H1 : Prop := Classical.choose (cover_form_goal 0 4 [524, 2240] [2816, 3076, 3104, 4736, 5122, 5128, 5152, 5248, 6146, 6152, 6176, 6656])
+private def H2 : Prop := Classical.choose (cover_form_goal 0 4 [524, 2240] [2562, 3074, 3080, 4610, 4640])
+private def H3 : Prop := Classical.choose (cover_form_goal 0 4 [524, 2240] [2592, 3088, 3328, 4624, 4864])
+private def H4 : Prop := Classical.choose (cover_form_goal 0 4 [524, 2240] [2336, 2576, 4384, 4416, 4672, 5124, 5136, 5184, 5376, 6148, 6160, 6400, 7168])
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem main : H1 → H2 → H3 → H4 → OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2_H2_R1_H3_R1_H4_R1.H3 := by
+  intro h1 h2 h3 h4
+  apply (Classical.choose_spec (cover_form_goal 0 5 [524] [2240])).mpr
+  intro m hm ht
+  obtain rfl := List.mem_singleton.mp hm
+  have covered : Classical.choose
+      (cover_form_goal 0 4 [524, 2240] ([2816, 3076, 3104, 4736, 5122, 5128, 5152, 5248, 6146, 6152, 6176, 6656] ++ [2562, 3074, 3080, 4610, 4640] ++ [2592, 3088, 3328, 4624, 4864] ++ [2336, 2576, 4384, 4416, 4672, 5124, 5136, 5184, 5376, 6148, 6160, 6400, 7168])) := by
+    apply (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] ([2816, 3076, 3104, 4736, 5122, 5128, 5152, 5248, 6146, 6152, 6176, 6656] ++ [2562, 3074, 3080, 4610, 4640] ++ [2592, 3088, 3328, 4624, 4864] ++ [2336, 2576, 4384, 4416, 4672, 5124, 5136, 5184, 5376, 6148, 6160, 6400, 7168]))).mpr
+    intro m hm ht
+    simp only [List.mem_append, or_assoc] at hm
+    rcases hm with h1m | h2m | h3m | h4m
+    · exact (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] [2816, 3076, 3104, 4736, 5122, 5128, 5152, 5248, 6146, 6152, 6176, 6656])).mp h1 m h1m ht
+    · exact (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] [2562, 3074, 3080, 4610, 4640])).mp h2 m h2m ht
+    · exact (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] [2592, 3088, 3328, 4624, 4864])).mp h3 m h3m ht
+    · exact (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] [2336, 2576, 4384, 4416, 4672, 5124, 5136, 5184, 5376, 6148, 6160, 6400, 7168])).mp h4 m h4m ht
+  have certified := from_cover_form_goal 0 4 [524, 2240] ([2816, 3076, 3104, 4736, 5122, 5128, 5152, 5248, 6146, 6152, 6176, 6656] ++ [2562, 3074, 3080, 4610, 4640] ++ [2592, 3088, 3328, 4624, 4864] ++ [2336, 2576, 4384, 4416, 4672, 5124, 5136, 5184, 5376, 6148, 6160, 6400, 7168])
+    [4, 4, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 5, 5, 5, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0] (by decide +kernel) covered
+  exact (Classical.choose_spec (branch_form_goal 0 5 [524, 2240])).mp certified ht
+
+end E19OutsideMaskedGroups0
+
+namespace E19OutsideMaskedGroups1
+
+/- Verify a bounded group of outside-star outside-star colorings. -/
+
+open E19OutsideBoundedCoverage E19OutsideBoundedTree
+open E19OutsideHybridTree (from_hybrid_multiple_tree)
+
+private def packedPaletteRows : Nat → Nat → List (Nat × Nat)
+  | 0, _ => []
+  | n+1, bits => (bits &&& 8191, (bits >>> 13) &&& 15) :: packedPaletteRows n (bits >>> 17)
+
+private def tree2816 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x04966758a6758a39520847a79857815906a28a965613413032140,
+    color 0x1a48718678523a309516a7973682875a9646a7285604231041230,
+    color 0x01684723580854979725a84372a962895a71019656a3413032140,
+    color 0x541295a0756738496981a564a73273468a082a97a831021631250,
+    color 0x4062875749aa97a5378902375465389a146985342911022638170,
+    color 0x8a2553780952360a658491679a530496a87483627911422014350,
+    color 0x53696a4811356a86097a522473607a213947a4939841025257160,
+    color 0x72096a8a6358549140562783938a48620a93189a5612415032140,
+    color 0x079aa766530153972768594a38938915760856a35642412032140,
+    color 0x923764509855467109437887524a5807692748354312613092610,
+    color 0x4589964248093608567a12758496073854937564a612132027310,
+    color 0x749aa875085367109835643456a0845672a6a8475621231041230,
+    color 0x73a974560854971085697394638087569246482a5621231041230,
+    color 0x5a265408373865867423599456a374896106147a0812012372150,
+    color 0x897a657a649359a424750a3847268182579185765603213032140,
+    color 0x1a9453680767461825731a4997a4683795064a580732012523610,
+    color 0x34127869a87a54767a8153649532769508485a465601321041230,
+    color 0x5a698437843a9595062714246753674902a47a980713021216350],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x02854a537a0869a54627839786479865062137595613412032140,
+    color 0x6855a92343a6794918a30575a49085746984a1671422311068230,
+    color 0x03216878a96a546743920a5897654785016859375612413032140,
+    color 0x03196874598a56173709649845776509887162355622413032140,
+    color 0x068a4823470795235a7964a872976a83095361a85612415032140,
+    color 0x0915a796847369832406a578a396a201925816475634215042130,
+    color 0x042583a70a5786843a1569786949768206a248575611325041230,
+    color 0x267689a5821315484a782109982a703597667543a714031346520,
+    color 0x96427a8587334958820a1967654a9406528637940713012462310,
+    color 0x0679275369aa51868729039785410a57682a31755643412032140,
+    color 0x84267a2549a674619a8503a985603485734589129512031312460,
+    color 0x7621a342538579859a06315684906584719658749442311076230,
+    color 0x624a6a84538479079384655476387502a95682717a13021531240,
+    color 0x0a925463075819285967a43745887a96062978535613412032140,
+    color 0x405635678938593a263a045193186a97168784a96910724214750,
+    color 0x27a586104879583230a28957769607a41479a1365613425031420,
+    color 0x58942a73842a5961156903483590756481972a546472311087230,
+    color 0x8a063a9475a9727016389497586276085652891a5613421013240],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x8472a72069a5933081795a29867a04382925a8465613415032410,
+    color 0x67158a406431a9a548179294a279a346054697230832015325610,
+    color 0x064753735a993a411793a40683679406852a1648a622511027530,
+    color 0x0721a5768a045968729853867986543a032457965613412032410,
+    color 0x014653764834797986140a9a78750693236a9825a822511025340,
+    color 0x68a3956711523707618a294563849706529a76847a51432024310,
+    color 0x674a6956853892a52814072371709a46384376a90831025451620,
+    color 0x596a76889a2a14252a0789163764679a085764530812041517420,
+    color 0x0a296484a3595861376905847a6879032835169a5612415032140,
+    color 0x0296a7934a8859717802636a778a26049438679a5612413032410,
+    color 0x4382295608a67558796a4397373a18940a9314720715012432150,
+    color 0x6146598322315885a234979a4a751384034875a60872016476120,
+    color 0x78486a6506823550a72419978047659a33954a782513122034610,
+    color 0x786720a7545839306975812a9a8904362925684a5613415032410,
+    color 0x7a928136a435498735498a06418260495a1526970713027651230,
+    color 0x389771449a6a759215670a346852a976823a65895604123031240,
+    color 0x91217698365a54878a6571389437980626752a495602415032410,
+    color 0x5a824876091a262596a34774a3619a84094613580713025453120],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x0678a7243899a63109a7981a62a976048834a2765612413032410,
+    color 0x13a971885275439762a868257407896a585637415604231041320,
+    color 0x03a68764589659711985039712373802a46845675622415032410,
+    color 0x067184549a535a790276927a628567049a7862355613413032410,
+    color 0x04769a327985811a5807a3195385076498735a465662412023410,
+    color 0x03a897697275814508266849585a64039726358a5611432024310,
+    color 0x9741538a65624929740868a27850a6971a1985460a13023631520,
+    color 0xa25334960824681774859a856a494a18756764530812013563120,
+    color 0x0121769398567a38876501a859730865995867435642412032410,
+    color 0x0a27897769047381318659853634958a095836475612412032410,
+    color 0x504a38563876732389a5735698a952046a7249519810241612430,
+    color 0x7494268a86853aa204718a7690483759631a97655619531014320,
+    color 0x06a99958775348450826876543846509714873695621231041320,
+    color 0x03267a4956725a4a0129849677839504691a43675615231041320,
+    color 0x4a87357610a578392546717a95805324968683599810621214370,
+    color 0xa279985438a35746675a08175492817a9836a2515604123031240,
+    color 0x9a073578a466481323a615453571240987a658944810926217930,
+    color 0x270867394a398aa57206845924036a75917a95685631251041320],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0xa387683942062017895448a2704967a53765438a5712511043620,
+    color 0x4792537462a63752a81963a78896345701583476a601821013420,
+    color 0x0a3764a98508921798534a4358728395a7052a165671421013240,
+    color 0x096a873247078173896aa56383857496043869525612412023410,
+    color 0x0874a96678a6263a0594946853819405757a91284a12312023160,
+    color 0x72934a8506583082a6798592a087594a1a3497855611423013420,
+    color 0x659860a657a215076498a9438842a5793283541a4a31021913260,
+    color 0xa42768956a037690568724789a40934a8514897a8712132051360,
+    color 0x760984398254a13067a54823a67837092a5317695612415023140,
+    color 0xa95823407a3376705329843a564a08951876592a4812162071630,
+    color 0xa7059451268237729a058572a3086759448a93715661431014320,
+    color 0x249265890a3630467a18743a507a8425918924755681531014230,
+    color 0x790968645a284138a7063486960428a9528a51795615321041230,
+    color 0x1a7a892404680763158a847656085972428157695635231041230,
+    color 0xa4039152987736307a1869856946785a024268a55614231041230,
+    color 0x82936751497a75456309a8375682a369773962515601421013240,
+    color 0x63a9478285176359046a78546984750a1843a5920512032124360,
+    color 0x69a9317046724672095a84a297035689447851365615321041320],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x94389a26059756a207168a93715878a096436287a35561412032410, (packedPaletteRows 5 0x138089c012520128809402)) [(0x94382659063758620178a5937a98a8704936729a643561412032410, (packedPaletteRows 3 0x5601225011202)), (0x97238a9564905a7805a247347398081573962361759561412032140, (packedPaletteRows 2 0x1a4811210))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x4168a65449589713586927aa736593257840297a4317a0211032460, (packedPaletteRows 4 0x89402c880e4211202)) [] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x0938176867a93549748a52906a28542950a81772a53561413032140 (packedPaletteRows 2 0x2b0113408),
+    share 0x043758a23879a56919286a3671a5289056479278645561413032410 (packedPaletteRows 2 0x2b0409480),
+    share 0x09228a4935605797813a59667a18493567a0836a742561412032410 (packedPaletteRows 2 0x268113402),
+    share 0x083957a840a2796156a397869178472869503897a62562413023410 (packedPaletteRows 1 0x15820),
+    share 0x632754a054957814967853a58a67178269308396a21042014136250 (packedPaletteRows 1 0x7408),
+    share 0x58a69765058791a3249028a17243a98a74935667543371021416520 (packedPaletteRows 0 0x0),
+    share 0x02728a4845398561a389a670497356906a356375182561412032140 (packedPaletteRows 0 0x0),
+    share 0x03392a7974586581a28a7160975989504a73429a735561412032410 (packedPaletteRows 0 0x0),
+    share 0x0327a48a346095781872693a769889267a40629587a561413032410 (packedPaletteRows 1 0x15808),
+    share 0x428a39767958576270a48633657a5861a0496981245031012452170 (packedPaletteRows 1 0x9808),
+    share 0x0387635a69a287125a907846978a179a80539a21376564412023140 (packedPaletteRows 0 0x0),
+    share 0x9445866917a368436a52407857a478015a292157938071023235140 (packedPaletteRows 2 0x270413808),
+    share 0x03a9688450657983826749a479562956a7107281935561413032140 (packedPaletteRows 0 0x0),
+    share 0x0365835779548974a2a1364059643a47a268396a938a41021216750 (packedPaletteRows 0 0x0),
+    share 0x351917924a38a385782470a69286577289156728a5356041a032140 (packedPaletteRows 0 0x0),
+    share 0x2847435793a0847350569241aa94501367986391a87a91622016340 (packedPaletteRows 0 0x0),
+    share 0x91637869a4894527aa5172627856783650941453879560231041320 (packedPaletteRows 0 0x0),
+    share 0x652988470956a977023a618a3728483097653716549561421013420 (packedPaletteRows 0 0x0),
+    share 0x9872657540a318910a76835659a808254a69378a492564213032410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify2816 : Classical.choose (branch_form_goal 0 4 [524, 2240, 2816]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 2816] tree2816 (by decide +kernel)
+
+private def tree3076 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x8363974a6894704594082576a2793a06987375a1829561215023140, (packedPaletteRows 5 0x118083a401d00aa500d202)) [(0x84939656920a4773a20574896748a3a07593357126a561216032140, (packedPaletteRows 4 0x8d004600929013202)), (0x8473964a7208957562095a6439437660539735a127856121a032140, (packedPaletteRows 3 0x4680230109480))] [exclude, exclude, reject 4, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x4193786367a865924705a9468293a781a973a871352560215023140, (packedPaletteRows 6 0x134009808ac010d08265013202)) [(0x47327542699a85a719046a7836982418a792a821935560315032140, (packedPaletteRows 5 0x9820ac013d021e8051220))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x29730457588649487910483a62569a75a89067526a9561312023140 (packedPaletteRows 1 0x5820),
+    share 0x4271048769054a68957286a9489a57a986159516327563312023140 (packedPaletteRows 3 0x26021e9005420),
+    share 0x526835949890a19a774350a82376450a37466a83249a01122463150 (packedPaletteRows 2 0x23200f410),
+    share 0x4973076653a8186450249a857a9247817026751a963562315023140 (packedPaletteRows 3 0x5602269013420),
+    share 0x4835168574096a794259a0463973a8326187a916738061025235140 (packedPaletteRows 2 0x130115402),
+    share 0x8249764a068a75a3440572936a7854905718321685a561312032140 (packedPaletteRows 3 0x46082b0105480),
+    share 0x9740891a82649785736405a263937a482a9017265a8561315032140 (packedPaletteRows 1 0x13808),
+    share 0x094186279a356745139a9475806749806a726271a83562315032140 (packedPaletteRows 1 0x15810),
+    share 0x26a18624980a549351a075a98a91767058628524936563413032410 (packedPaletteRows 1 0x5808),
+    share 0x8037289436678a654a5670293395645183742491358971012452160 (packedPaletteRows 2 0x2b0211808),
+    share 0x06817a4389a9845162397045aa978275a8969a12378564213023140 (packedPaletteRows 0 0x0),
+    share 0x183201593924975a35a479306758a6065748a976851466281071230 (packedPaletteRows 0 0x0),
+    share 0x06571a943478746a942a90653897461a705898135a7562312032140 (packedPaletteRows 0 0x0),
+    share 0x45a0968356a37595832861934076497824796a74a62781021214530 (packedPaletteRows 0 0x0),
+    share 0x4758439356560a17936937a0428879a1785668a2571062014124530 (packedPaletteRows 0 0x0),
+    share 0x9846813a37246079254815976137a5476983376a982560512023410 (packedPaletteRows 0 0x0),
+    share 0x234984269a76507864089571a875340a5826a516793561321013240 (packedPaletteRows 0 0x0),
+    share 0x1955aa46697487a49348279054862a76581a2378156560213032140 (packedPaletteRows 0 0x0),
+    share 0x6129828574909857a0a23478637a5686a519a916735564312032140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify3076 : Classical.choose (branch_form_goal 0 4 [524, 2240, 3076]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 3076] tree3076 (by decide +kernel)
+
+private def tree3104 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x3a64a9287306975201839547548298305467495768a571211043620, (packedPaletteRows 8 0x6d001e020f0051480aa2055022a808d280)) [(0x8164047359963a807a258194a267a9736054718a956562321014320, (packedPaletteRows 3 0x4602230093440)), (0x68740934399a2550a168574a3678285a70633578269571211063240, (packedPaletteRows 1 0x9480))] [exclude, exclude, reject 4, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x28784a5654299a3159682a74a76539478650a763914560131014320, (packedPaletteRows 6 0xb40058088a041d0122804f280)) [(0x68a4827563467252035a719359684973a5681358476970121013420, (packedPaletteRows 4 0xad0045202a4415202))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x47803a7a56985464927695408394868031975a59623561212023140 (packedPaletteRows 2 0x1e900f408),
+    share 0x428039737a15487260a2875653a9a785409389654a1569121013420 (packedPaletteRows 2 0x2b0085408),
+    share 0xa0753689a369574243608a5895a438194067467a129701212423150 (packedPaletteRows 3 0x2e402b0091408),
+    share 0x3289486a37706577052a61985a26076345a8194a583564121013420 (packedPaletteRows 2 0xf0113500),
+    share 0x726693860a4542710572498934a7a4905863587941a853121013620 (packedPaletteRows 2 0x1f0085408),
+    share 0x43838645097674a80297a15a569897a0846319534a6562121013420 (packedPaletteRows 3 0x56020e9007408),
+    share 0x87a60895489345364049371254173a2961307a52a78a71265021640 (packedPaletteRows 2 0x230111804),
+    share 0x784089368526a541a30a6479593574963078a539182561212023140 (packedPaletteRows 2 0x1f400f802),
+    share 0x347843564a2590a1790a6187559808765a437968a42561212023410 (packedPaletteRows 2 0xf4007802),
+    share 0x3452783936178072a0748a9a42590849a635895a631566121014320 (packedPaletteRows 1 0x15808),
+    share 0x7348079458526a39136a708a546708942a7529a7584561231014230 (packedPaletteRows 1 0x15808),
+    share 0x7a43152708968579863054a65397409a256729768a1561231041230 (packedPaletteRows 1 0x15a00),
+    share 0x42a967a50835682a0298617954a6835097a41867495563121014320 (packedPaletteRows 1 0x9a00),
+    share 0x49724a3a9578a0368053867196a5798069425a72564561231014230 (packedPaletteRows 0 0x0),
+    share 0x327849678946a594a15430a8768739a23789a328716560121013240 (packedPaletteRows 0 0x0),
+    share 0x517a58696387404a92049176814a06a78953649532a783212023510 (packedPaletteRows 0 0x0),
+    branch [
+    ],
+    share 0x29573657468074907128a568492aa08639543846579561321041320 (packedPaletteRows 0 0x0),
+    share 0x3038275886a92971025697aa97516794a0589847a53564123013420 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify3104 : Classical.choose (branch_form_goal 0 4 [524, 2240, 3104]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 3104] tree3104 (by decide +kernel)
+
+private def tree4736 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x038a921667a87a8943257049684952964750185463a471213035120 (packedPaletteRows 0 0x0),
+    share 0x06974825347a839152a38079457a688960a5927a156651413032140 (packedPaletteRows 1 0x15810),
+    share 0x863a0165429557942927a840147805496a831a85436793211036520 (packedPaletteRows 0 0x0),
+    share 0x0787429934568a6156a078392517298a604553a7892651413032410 (packedPaletteRows 1 0x15820),
+    share 0x6240957637585927038142a439a68a4650795783496981211034520 (packedPaletteRows 1 0x15804),
+    share 0x3749a2567856a81a58604231294a80475691485a639690213134720 (packedPaletteRows 0 0x0),
+    share 0x43a966629a127853850247aa79158647509175a4839500213134620 (packedPaletteRows 1 0x9808),
+    share 0x27498574a6804a85680392517759a40914673aa6354531322019680 (packedPaletteRows 0 0x0),
+    share 0x7231a679348585a19298a05646734a58a9379816273560412032140 (packedPaletteRows 0 0x0),
+    share 0x64a7316a9740893524028a957546059873a656879a1271322051340 (packedPaletteRows 0 0x0),
+    share 0xa246a75443a2158395716827398587605943361847a580211036420 (packedPaletteRows 0 0x0),
+    share 0x26aa93540586a24801425976598498706a534389716541321013a20 (packedPaletteRows 0 0x0),
+    share 0xa8a64453824293a931685476479a39256780865719a150211036240 (packedPaletteRows 0 0x0),
+    share 0x7705683798936a4a8342905859a40921a57612a5967564213032140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify4736 : Classical.choose (branch_form_goal 0 4 [524, 2240, 4736]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 4736] tree4736 (by decide +kernel)
+
+private def tree5122 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x3982465627384aa573182460a797a596a785637a895560112032140 (packedPaletteRows 0 0x0),
+    share 0x856709163a47929327a85a4320654a0746531943587392118085120 (packedPaletteRows 0 0x0),
+    share 0x268867026aa4393a572321459598a295a4306845367470111958620 (packedPaletteRows 0 0x0),
+    share 0x897059262aa75454380a61429746a85647908338697492111086520 (packedPaletteRows 0 0x0),
+    share 0x62997856538a68a3291248705a37597586349a754633a0121017620 (packedPaletteRows 0 0x0),
+    share 0x2089194583656359a306a274827a49a9872015586a9564113032140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify5122 : Classical.choose (branch_form_goal 0 4 [524, 2240, 5122]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 5122] tree5122 (by decide +kernel)
+
+private def tree5128 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x648a03261a0a549387675431982457875936a07683a591221071620 (packedPaletteRows 0 0x0),
+    share 0x89a291445679351467a657102a8768a87693a328749560312032410 (packedPaletteRows 0 0x0),
+    share 0x564437996728a078451918362267872a4965a938547560113023410 (packedPaletteRows 0 0x0),
+    share 0x867743997a81505823092567a36a056a3978a943861561221013420 (packedPaletteRows 0 0x0),
+    share 0x345288a239646a417726315a9758a8764530245a978560119032410 (packedPaletteRows 0 0x0),
+    share 0x220459a8a867839a6085312977937938604a3579a46564112032410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify5128 : Classical.choose (branch_form_goal 0 4 [524, 2240, 5128]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 5128] tree5128 (by decide +kernel)
+
+private def tree5152 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x8466025a373a2938a05731946749359764205a49768592111087230 (packedPaletteRows 0 0x0),
+    share 0x7a82631469387a56464250a937a98649257889a2547930113072160 (packedPaletteRows 0 0x0),
+    share 0xa67048547884238925963127a59a763a5940359a764932111065820 (packedPaletteRows 0 0x0),
+    share 0x21934567a4982a5711879568a7962860379a679a842560415023410 (packedPaletteRows 0 0x0),
+    share 0x2174a8944635587a95287046a7987382a91628a6173560315032140 (packedPaletteRows 0 0x0),
+    share 0xa3986a28563067464052973985a44791385a2531798830112452160 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify5152 : Classical.choose (branch_form_goal 0 4 [524, 2240, 5152]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 5152] tree5152 (by decide +kernel)
+
+private def tree5248 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x02a745964650562788710649a694a708725a43a4385a51321813260 (packedPaletteRows 0 0x0),
+    share 0xa1286795436534581586704a9a58474a69727914283970213032150 (packedPaletteRows 0 0x0),
+    share 0x84690515827a59a830132749646175946028347985aa72133024510 (packedPaletteRows 0 0x0),
+    share 0x12438753a4705389626179a76a25496a8375175a964650921041320 (packedPaletteRows 0 0x0),
+    share 0x284703959162875085267a9276a53978a0645693481651431014320 (packedPaletteRows 0 0x0),
+    share 0x82459559307926a067a81438367a904267854a17689651321041230 (packedPaletteRows 0 0x0),
+    share 0x85729a89209637820a517647256409436a583168a79654131041320 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify5248 : Classical.choose (branch_form_goal 0 4 [524, 2240, 5248]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 5248] tree5248 (by decide +kernel)
+
+private def tree6146 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    ]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify6146 : Classical.choose (branch_form_goal 0 4 [524, 2240, 6146]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 6146] tree6146 (by decide +kernel)
+
+private def tree6152 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    ]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify6152 : Classical.choose (branch_form_goal 0 4 [524, 2240, 6152]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 6152] tree6152 (by decide +kernel)
+
+private def tree6176 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    ]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify6176 : Classical.choose (branch_form_goal 0 4 [524, 2240, 6176]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 6176] tree6176 (by decide +kernel)
+
+private def tree6656 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    ]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify6656 : Classical.choose (branch_form_goal 0 4 [524, 2240, 6656]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 6656] tree6656 (by decide +kernel)
+
+private theorem checked : E19OutsideMaskedGroups0.H1 := by
+  apply (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] [2816, 3076, 3104, 4736, 5122, 5128, 5152, 5248, 6146, 6152, 6176, 6656])).mpr
+  intro m hm ht
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 2816])).mp certify2816 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 3076])).mp certify3076 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 3104])).mp certify3104 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 4736])).mp certify4736 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 5122])).mp certify5122 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 5128])).mp certify5128 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 5152])).mp certify5152 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 5248])).mp certify5248 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 6146])).mp certify6146 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 6152])).mp certify6152 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 6176])).mp certify6176 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 6656])).mp certify6656 ht
+
+end E19OutsideMaskedGroups1
+
+namespace E19OutsideMaskedGroups2
+
+/- Verify a bounded group of outside-star outside-star colorings. -/
+
+open E19OutsideBoundedCoverage E19OutsideBoundedTree
+open E19OutsideHybridTree (from_hybrid_multiple_tree)
+
+private def packedPaletteRows : Nat → Nat → List (Nat × Nat)
+  | 0, _ => []
+  | n+1, bits => (bits &&& 8191, (bits >>> 13) &&& 15) :: packedPaletteRows n (bits >>> 17)
+
+private def tree2562 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x0495a78523964a84746a29052938a607893a16585612315032140,
+    color 0x27a510583a91827987964a03635879a7145467820630142425130,
+    color 0x0375894a8a540987a4746935649a8816730162985622315032140,
+    color 0x9530866348a797950475a92325476417028a14367316213024150,
+    color 0x016538957692876437420a85a48727a3019891a65642315023140,
+    color 0x0914877458a38a9585420976673297680132196a56a2315032140,
+    color 0x07762893579184656538a40794a28807a39a18625642315032140,
+    color 0x69417853678033897627a30195832a5a972485640510241421630,
+    color 0x053872957864025869679851a364541897073a24a412133061250,
+    color 0x0675a1a489830387944769a547986826710169585623215032140,
+    color 0x59285a795360767367a2089482741496a51a86530310143412570,
+    color 0x87043a6a916275493a65748191857123a80a28595649326013240,
+    color 0x94086753984a476153a02469654a7756128259a78a10123235140,
+    color 0x0849a92734648a65254a87036782a30681997a565612315032140,
+    color 0x9810577a60846657242749a358639389710a19265642315023140,
+    color 0xa7492884a61451892a8365749473a2078613679a5603125013240,
+    color 0x97862a4a85740324a5601937348512718a4649a80710326136250,
+    color 0x288a7a94965945266a4175381739a326870a61795601325031240],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x06443a7899a8087627458369a748a1962503965a5615213023140,
+    color 0x56a6548967934a12208571499a3074958634286a7811322035610,
+    color 0x03456778497601458a8a135769a8793a420a48295622315023410,
+    color 0x0357969748273a4869a508472a67614509246193a415213025180,
+    color 0x0a657886783349217615490a19447305a8224a785892316026310,
+    color 0x526948506a54836a8a790435a78708264913a1769611423031250,
+    color 0x24759270a36859643065a871789a8705439689525613412032410,
+    color 0x7930718a34056645a8254096a3a29569a27184870813214652130,
+    color 0x3610789578394486a905a46273a2675801971a585624213032140,
+    color 0x894067a4309457a2185a3829217398a7640659875613215023410,
+    color 0x50704887949357639a0723642a739a1205863985a316214562170,
+    color 0x0715363945087219237985a4a496917825095a865648213023140,
+    color 0x357502606a428a7687201439a986098574a43a969614123831520,
+    color 0x0764593a85064581951a36478a737684920149684823211073250,
+    color 0xa3245684996476798a1527068449a7821397835a5601235012340,
+    color 0x17825649a678497a4121a538a9534608957287a65603512032410,
+    color 0x72456894305739a2301597a86a886205974a87165713421014230,
+    color 0x16814277584a739595742a3686a2367891039a685604215032140],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x034498a477a9586a850947978366917805327a865612312023140,
+    color 0x76903682475159a747a50334a9609547826a45195621231014230,
+    color 0x08479a7632495957613a08a316838509647638755612412023410,
+    color 0x589075634247885a3645074a93507619348716a9a412312029150,
+    color 0x0a327878556189754609a287249954a6037639755621431014320,
+    color 0xa5092569a6775846378a42847a3674198302945648113220319a0,
+    color 0x0652a7974564a8392874069754a8910235a39a855613216032140,
+    color 0x4a95a7279768061832543a1938469069842574568710231514230,
+    color 0x073769658426585941238907a384780392693a855614215023140,
+    color 0x28689748a769037a45a6258964505739a8152a479410132512360,
+    color 0x59629a85608576732843654835a3760914a72839a310142412750,
+    color 0x4606a776402213a9395a769a435a7289654574818910231514230,
+    color 0x04715356a722738936810aa97645620a94716a898a94231041230,
+    color 0xa38465808964536a25037979a249023458a895315316211092860,
+    color 0x139a25649764049578a2481625879937815836595607136012340,
+    color 0x56357289548707429a9a132864a06387954a19571720311463520,
+    color 0x84754a3a963102699821575461806735984a98762710322564310,
+    color 0x466a952278585937058a64a782970a38469319a75612431041320],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0xa6003947a80466269783a4574a9381497509a7257412312823160,
+    color 0x038a597846795314a389076547a47205986a74155621231014230,
+    color 0x5670958a643a2348781459945a7a60428732469a1802311736250,
+    color 0x0326495a876501859a36249485a1758349041a87a862312073160,
+    color 0x027689a47a092515643897347a8873294a05941a4861321013260,
+    color 0x632509998a75841025a8468453647a65093a68190871321413720,
+    color 0x536885a094a9541068247a2473647a09563a45196871321013520,
+    color 0x874923a953690685015a68739548a20876594a895617421014230,
+    color 0x0836974a3569076a654a12789482a749350a58491823211052360,
+    color 0xa428968a970a4375637501244a30781356a563899012162371840,
+    color 0x5810a465708599a77954287496aa67384102487a4832312023150,
+    color 0x873098a7406537053a4619478a5960257a8165876a21231514230,
+    color 0x67054a59087a2140762839248658759614a368a55813123936120,
+    color 0x0661a757a854789564082a845761784905321a475832312023160,
+    color 0x82953a6a83574792162405a8a47699831a7467895701325016320,
+    color 0x793056623048287945a2197687a5698734016a98a723411045320,
+    color 0x346a7874912502699a3685a9856956287a48a4915601231014230,
+    color 0x73a8265824097607163958a5397605789a44856a5614231041230],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x726895483a05a74073a259a387408127936365785614215032140,
+    color 0x0a87625863574a143a87569863447568920745a95621231041230,
+    color 0x09862583640457918276537219867324980a85795614315032410,
+    color 0x0637274846053646851a927a185a85463705a927971231205a310,
+    color 0x782a92616187935138049a36a8545098726a65876004231514230,
+    color 0x8306558741574867951a037a65990478362a19644622311032850,
+    color 0x074523695853679728064aa289728967013612855614315032140,
+    color 0x796247a0879a536130a458698267418906372a575624315032140,
+    color 0x73298560a47953a140278a56a3768802673685395614215032140,
+    color 0x8a13496589636a4963182a05a540534278975a349427211082760,
+    color 0x0783a952a406749246718548769952a76801697a5631231041230,
+    color 0x324a7855968675652879a398a678279a140a62340710143432150,
+    color 0xa6345a8078167a463a89159476575496820185670720231514230,
+    color 0x79856a6173a576038a245145a182649508767a395810423234610,
+    color 0x791aa9735692564781a5064347358265a97682795604321031240,
+    color 0xa78593135a754862652914079a4061479384796a2710322461350,
+    color 0x83257186720453a8297a46a85690743689596a585619431041320,
+    color 0x76a39a702588923098651785396275089a44657a5614231014230],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x0688726a54749a49a42a708359a3453915708627869561312032140, (packedPaletteRows 3 0x35201a8111240)) [(0x07a4489a97628a75a39426508983748210379a26597561316023140, (packedPaletteRows 1 0x9280)), (0x06248a779594a04363a782465a9548871963a028679561312032140, (packedPaletteRows 2 0x1a8113240))] [color 0x02873979684754583a65099674259108672368976541213023140, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x560989087a58a32410617a3487483637a6209514739492211357280, (packedPaletteRows 6 0x17040b8086a4035081a8053280)) [(0x065374692a384319aa695174884a5658734920189a3792211085260, (packedPaletteRows 5 0x158106a4035080e5009220)), (0x670383956a27931421548693a84a562784395049157a90211578260, (packedPaletteRows 3 0x36081e840f408))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x72580976490746341658a27599231aa964238048a96561315032410 (packedPaletteRows 4 0x7c103e021f0085402),
+    share 0x247953aa9768409280865432784a653017895a751a9561312023140 (packedPaletteRows 1 0x9480),
+    share 0xa2783a564960159760458972a7834a9081572331786564216023140 (packedPaletteRows 2 0x270085408),
+    share 0x075186a234909a314249658a767a9889125760a8763564213032140 (packedPaletteRows 0 0x0),
+    share 0x06a47a84735687439489a2506952a42910685335897561217032140 (packedPaletteRows 2 0x1a810d402),
+    share 0x04a378669725499528148635a078374a793086a2a89561215023140 (packedPaletteRows 0 0x0),
+    share 0x574368a2a80965834511039457a9452880947271938a96211072650 (packedPaletteRows 0 0x0),
+    share 0x688950a5a43764734182067135a42aa723805445689091219372810 (packedPaletteRows 2 0x1b040d804),
+    share 0x583201aa780249834677984317453896a437204356a196211065280 (packedPaletteRows 1 0xb804),
+    share 0x4352059894046a5736973128478649a72853603867a961211072540 (packedPaletteRows 1 0x15804),
+    share 0x07375362a9826195a846a9703a98454820697594871561231014230 (packedPaletteRows 1 0x15808),
+    share 0x3a8509a67094a4352965274382586a674158904685a091123736120 (packedPaletteRows 0 0x0),
+    share 0x0788372a35726314a45a963075487a26309458a6491199211058270 (packedPaletteRows 0 0x0),
+    share 0x821345669824a79715875340a62487a9a13869a6958560312023140 (packedPaletteRows 0 0x0),
+    share 0x259a01237869145486706378451a68874360294697a781325053210 (packedPaletteRows 0 0x0),
+    share 0x1347489a9586a03746558243998267257a89166a157560213032140 (packedPaletteRows 0 0x0),
+    share 0x90085247a5451089a367894a554376a716834064182281322637150 (packedPaletteRows 0 0x0),
+    share 0x986131278742a538931497a5647a5624589a7076a98560231041230 (packedPaletteRows 0 0x0),
+    share 0x8354a5a4230993872467903a1a4568672894a579168180211675230 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify2562 : Classical.choose (branch_form_goal 0 4 [524, 2240, 2562]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 2562] tree2562 (by decide +kernel)
+
+private def tree3074 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x04787546299a68a6535720849a4925821a50762167a561313032140, (packedPaletteRows 3 0x252022808f280)) [(0x046596aa977a242543a79540894276871069a221856561313023140, (packedPaletteRows 2 0x230091404)), (0x0489467a947560a352573864997a53631a79803198a561212032140, (packedPaletteRows 3 0x4680128111280))] [reject 4, reject 4, reject 4, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x562672a3597583a74104857a9a49389806a42374936490121316250, (packedPaletteRows 6 0x17040b8086a4045081a8105202)) [(0x73648a312592824a7a06718539576429857a6448279560131041230, (packedPaletteRows 4 0xac081d021a500d202)), (0x547879197a652386560238549145a8063489718927aa93122061750, (packedPaletteRows 2 0x129009420))] [exclude, exclude, color 0x72858465a464923079645a5367186309a7143a82a919122013850, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x56820199434568837450695327a748a3a7346018694391212072150 (packedPaletteRows 5 0xb808ac0235081a8115404),
+    share 0x5788013354249693a247896a1a49584632907565a74190211675280 (packedPaletteRows 2 0x2b010f408),
+    share 0x403a0967a49302847658a394236745576138908956729121258a140 (packedPaletteRows 1 0x15900),
+    share 0x078365a54734932512564098a6487987a9104343267a91122087150 (packedPaletteRows 1 0x13420),
+    share 0x088154973670432689653a147749356732489024798a95121061250 (packedPaletteRows 1 0x11408),
+    share 0x5787a3594670932658095243a64395064389712a486a91122061750 (packedPaletteRows 2 0x1e9011410),
+    share 0x027356aa83695453a62861405797438a8920739813a194211078260 (packedPaletteRows 0 0x0),
+    share 0x53726349420a65138a9709816344a8a85034724987a896211072560 (packedPaletteRows 3 0x2e80170415804),
+    share 0x9273198873056a652473509487835940825796a9687561421041230 (packedPaletteRows 0 0x0),
+    share 0x598265a7638460479407532a66384707a1935831759a91212082160 (packedPaletteRows 1 0xb808),
+    share 0x734906287a9829a53a137560865947085a927448759561231014230 (packedPaletteRows 1 0x15810),
+    share 0x86217a974980957a3308561a4a43870942658774529562131041230 (packedPaletteRows 1 0x15808),
+    share 0x0568a87398744369525480937743966793401a31756a91212062180 (packedPaletteRows 0 0x0),
+    share 0x82796433951a95635a875340a61546782a7498a8239480121017250 (packedPaletteRows 0 0x0),
+    share 0x896a57439804a65417220513786a874760a5896591a781323013420 (packedPaletteRows 0 0x0),
+    share 0x2839482697365015763a47318a9457475a892679685560121014230 (packedPaletteRows 0 0x0),
+    share 0x398042524a792a8766073851aa763582a9705446789561531014230 (packedPaletteRows 0 0x0),
+    share 0x73a629a70489a3265891503a7689352087569449876561521041230 (packedPaletteRows 0 0x0),
+    share 0x5246543714833689a9a7305617398587096a526a798a80121217430 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify3074 : Classical.choose (branch_form_goal 0 4 [524, 2240, 3074]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 3074] tree3074 (by decide +kernel)
+
+private def tree3080 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x9647a427a5a89683a0513867937584509372237854a561216032410, (packedPaletteRows 4 0xc084e009a8049280)) [(0x04397a275a8659a94682109372579574803aa287645561316032410, (packedPaletteRows 3 0x2520224807202)), (0xa64974398785204760518936a36770a86492283a597561215023410, (packedPaletteRows 4 0x9a403500925009202))] [exclude, reject 4, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x532431a9687587536a09785414566987a34218492a6760211042350, (packedPaletteRows 5 0x158103a4055040e8045280)) [(0x56376399584a74812402581938a708954367237648aa91122075610, (packedPaletteRows 4 0x5c0135200e5009210)), (0x5294387356436875a70a861524568961a734173a289a60122041350, (packedPaletteRows 3 0x4ca0264403202))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x5980643a397658437a110a728368a437592084485a9692216072510 (packedPaletteRows 4 0x5c104d10268403410),
+    share 0x568709487603a89413a7a3426319a68534202349658491217027510 (packedPaletteRows 3 0x2e082b008d440),
+    share 0x92362a4a9805917687085913a3568a405796453a782581142032410 (packedPaletteRows 4 0x6c804e008a900f410),
+    share 0x02815379758053a498641a3726433756a480746325949a122086510 (packedPaletteRows 1 0x13480),
+    share 0x95467296a178389510178543a7498a4056794683a52251322034610 (packedPaletteRows 3 0x604270055440),
+    share 0x058633649a70834974513276aa94278493506472859791216052810 (packedPaletteRows 1 0x13440),
+    share 0x5683697a420832436a12054a39784a9730648149568791215085620 (packedPaletteRows 0 0x0),
+    share 0xa95089336872468471a205647a94787590686287153561312023140 (packedPaletteRows 2 0x274015802),
+    share 0x82440a564906797a9185378a6315a37258409738642561216032410 (packedPaletteRows 1 0x13802),
+    share 0x7682065a39094832435a71629536468953709453a78891211075420 (packedPaletteRows 0 0x0),
+    share 0x53860942a5a5a4672068239414a39738605a8349167197211078520 (packedPaletteRows 2 0x2b040b802),
+    share 0x472092592a48a546391687a028a530865794683a195561731041320 (packedPaletteRows 2 0x2b0409802),
+    share 0x01854649a850941688293176a7a937698450497a635562312032410 (packedPaletteRows 0 0x0),
+    share 0x856352aa5967402418690628417749074968539375a481321013520 (packedPaletteRows 0 0x0),
+    share 0x727569148a648a1469395140372a833462a8835679a380215025610 (packedPaletteRows 0 0x0),
+    share 0x8586437a73952a35698a41587456234087a9761a932170211024350 (packedPaletteRows 0 0x0),
+    share 0x47690218a551a464a35987102a5907569834647983a281322037610 (packedPaletteRows 0 0x0),
+    share 0x2a3623158a409578a07598a62659708965344896731561421041320 (packedPaletteRows 0 0x0),
+    share 0x10381345a59768a298236a9017529024a6572a73685564918023410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify3080 : Classical.choose (branch_form_goal 0 4 [524, 2240, 3080]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 3080] tree3080 (by decide +kernel)
+
+private def tree4610 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x2684017754983a84a96037a2945a948575a016a2978653112032140 (packedPaletteRows 0 0x0),
+    share 0x258402589797a8748610361a259a73673940589a647561312032410 (packedPaletteRows 0 0x0),
+    share 0x258a0467240897941357a264869a838391a570a7965563112032140 (packedPaletteRows 1 0x9820),
+    share 0x2365079497a58442687243a05794860a81327686a79651315023140 (packedPaletteRows 1 0x5808),
+    share 0x0a8193637a7084915538476a297245721859a065a89654213023140 (packedPaletteRows 0 0x0),
+    share 0x04a86796a9454357a98650431598476732509a2a187152311036240 (packedPaletteRows 1 0xf804),
+    share 0x3780226a93757416a025469a85a984a62150979a763654113032140 (packedPaletteRows 1 0x7820),
+    share 0x6574318a8489277846a9475036229a5429651a236a8560113023140 (packedPaletteRows 0 0x0),
+    share 0x7080512a279604634a936a4895287a579a438045387492116367120 (packedPaletteRows 0 0x0),
+    share 0xa2783143786490946573294584856a259a681798526560113023140 (packedPaletteRows 0 0x0),
+    share 0x343a81979562808a780a756499754a0976a51356392562112023140 (packedPaletteRows 0 0x0),
+    share 0x47a659823584a43612397a4658529a621759809a278560113032140 (packedPaletteRows 0 0x0),
+    share 0x3308495a72961297a2836970465a740915386a761a5564812023140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify4610 : Classical.choose (branch_form_goal 0 4 [524, 2240, 4610]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 4610] tree4610 (by decide +kernel)
+
+private def tree4640 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x879034176828a66a99425a3073a975a038971626598651412023140 (packedPaletteRows 1 0x11808),
+    share 0x467a0958732846a2402a934587948a81a0675318796653112023140 (packedPaletteRows 1 0x13808),
+    share 0x862509745907a44a673861a927a2a94368709a23865653115023410 (packedPaletteRows 0 0x0),
+    share 0x745408a8642a85a97291708935670879345aa927365563112023410 (packedPaletteRows 0 0x0),
+    share 0x2980716587a565434a289079a7327039a8268329a75654115023140 (packedPaletteRows 1 0x15808),
+    share 0x39580546437667278a21409621a9078952a69a68753a42113038510 (packedPaletteRows 0 0x0),
+    share 0x8793634802a4657a46507982a897709a681292a1863651413023140 (packedPaletteRows 0 0x0),
+    share 0x54867933a7826436a067a54324538979105a48841599a2112027160 (packedPaletteRows 0 0x0),
+    share 0x9576374436249a86934a209857928515a627a285176560113023140 (packedPaletteRows 0 0x0),
+    share 0x70806943854672458a530168913a87a540629346a57692119273410 (packedPaletteRows 0 0x0),
+    share 0x237346aa76894028558197a7918595478a6348a5926560112023410 (packedPaletteRows 0 0x0),
+    share 0x9a77383925644854928650763498751869a3326517a560112023140 (packedPaletteRows 0 0x0),
+    share 0x28374357068589625360497798a49021675a6715928564113023140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify4640 : Classical.choose (branch_form_goal 0 4 [524, 2240, 4640]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 4640] tree4640 (by decide +kernel)
+
+private theorem checked : E19OutsideMaskedGroups0.H2 := by
+  apply (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] [2562, 3074, 3080, 4610, 4640])).mpr
+  intro m hm ht
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl | rfl | rfl | rfl
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 2562])).mp certify2562 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 3074])).mp certify3074 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 3080])).mp certify3080 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 4610])).mp certify4610 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 4640])).mp certify4640 ht
+
+end E19OutsideMaskedGroups2
+
+namespace E19OutsideMaskedGroups3
+
+/- Verify a bounded group of outside-star outside-star colorings. -/
+
+open E19OutsideBoundedCoverage E19OutsideBoundedTree
+open E19OutsideHybridTree (from_hybrid_multiple_tree)
+
+private def packedPaletteRows : Nat → Nat → List (Nat × Nat)
+  | 0, _ => []
+  | n+1, bits => (bits &&& 8191, (bits >>> 13) &&& 15) :: packedPaletteRows n (bits >>> 17)
+
+private def tree2592 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x42557335669a0690182a54a789206489753896477813211043620,
+    color 0x5486917a425134307928652487aa75819649738a6801233057120,
+    color 0x74609885798a421a0926345738a76a271305852a5613419023140,
+    color 0x53104879a6a4525768a139a463847028965859749801321761230,
+    color 0x530649158a762820871a69a47288765904376a549841321031520,
+    color 0x04165a85914a2925760a389437837a84019892a46871322037150,
+    color 0x5964a7406a36a130179648843754750829a78a951822311057230,
+    color 0x5930688760459a957684a52164a7874a680471a91823211027350,
+    color 0x69750a4a3350981410478965418078364925862aa823215627310,
+    color 0x536039a9592844514a2308284a509854736847357a16211086920,
+    color 0x1709323568a57860745a31459a69a647058a86195624321014230,
+    color 0x7809a7a4652973346957084a3866024975a246815615231014230,
+    color 0x08783673249675a18503645392a476a8032231799614251041750,
+    color 0x07648a94689a13157a062424975372a4069961a86853211027350,
+    color 0x4a341969896571a6257403a88725458a29671a895603213023140,
+    color 0xa6154297575a0367501796388a90698a4524968a8723413032410,
+    color 0x5a301889606394752943869687a684a72302564a7413251021590,
+    color 0x3a6362971528a9198745039a7562748a9564678a5605231014230],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x0685734a924a099752436a79368387960a3169785612415023140,
+    color 0x518376a6954491693a85279725839768026834717804211023450,
+    color 0x021759497a8607689548362a687458a5710216975633412023140,
+    color 0x5783163472805a9473069868a949a571219287650640213523140,
+    color 0xa470a98968517803674a95375649370686538172562241a023140,
+    color 0xa6569854802147753a049898a463a679189271360720315135240,
+    color 0x01869726395a4927560a4884a2737601975981a35642315032140,
+    color 0x58976aa9628013726859027a42a89731a94674530310145456120,
+    color 0x3a75a125702969785798031664562a854498537a8a10243493210,
+    color 0x780639495524a948307a6525617a4896234a65896810213723410,
+    color 0x763687479045949a340825849a6215867a3215765910213a23140,
+    color 0x840a45658182a3106397a5a3879729084942a6585631926014230,
+    color 0x9726745458083a67a08435a46975169723a865190510123236140,
+    color 0xa44998a52807616890574a8946a17568225a18930630213523140,
+    color 0x24856a9587a9067956401738a43713418a99724a0710325135260,
+    color 0x983056a436a74218478a96056790278917529a135613425013240,
+    color 0x364329847a81075a65794197a5628576a15726935601423013240,
+    color 0x6a3589448101a950264a933957a08564796471587421872062130],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x082738a65697459316078a75a4579806238496255612413023410,
+    color 0x9374a1679281682694751a456a789453052436788a01532024310,
+    color 0x56061a2983528a4780792a4594a47896013435767812315036120,
+    color 0x08a5194a5276892625370867937408a59789345a5613412023410,
+    color 0x3808177987596a10369a25a696a24508727453685645213023410,
+    color 0x6325684085779a50791a48a4947208a53845a9369811326036210,
+    color 0x086557aa347914654798027a8179046a3346189a4822315035120,
+    color 0x479a423756a305272068591aa690958a763763548513124014720,
+    color 0x5137969a5078481a40671829689806573748356aa623214023510,
+    color 0x360769a37245848a0836a971984a59062987a4655615213023410,
+    color 0x96a078867295467a8315023960843a756472a5895615412023410,
+    color 0x6795a8a8930491107465a8846074269a3345a7895823215037210,
+    color 0x67308480a6747a95432a18815a7963450542a9872813122053610,
+    color 0x047384795a6a1835691a045487690245814a89276823211057230,
+    color 0x94051a83656837a230876195697267850942974aa714321041230,
+    color 0x98a5816472794716135a0968378698a2747a63525602415023410,
+    color 0xa8298a6744675754263a189683410896718437a55603125013420,
+    color 0x92a36170692879795a0842465304897a6a5367815712431041320],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x36795a83449074293a855786a08249167a4768219a10253123450,
+    color 0x7385149a590649438261542a7095648371679345a820211675920,
+    color 0x0834177466a5027aa48536953674759a810865275612312024130,
+    color 0x08a3953682470971678a681757534a98047598a35612412023410,
+    color 0x081346754a797868a901a41954760a83528375645632512024310,
+    color 0x97471555a7084a069847a63896092435a35846211422311036570,
+    color 0x07514a9956084a18657927698a987326064978a25633215023410,
+    color 0x30942a4a66598a762318797a95287609a54673455910211473620,
+    color 0x3a97608a4407a1540653285a98601586768713597524213823140,
+    color 0x843980a970a957141a68755166a4752809675a825023213623410,
+    color 0x73091548725a48187569a8937942a387085746925663216023410,
+    color 0x870459946861722478a6452a9a9683750678a3595631321014320,
+    color 0xa50578664a9364971532489a17652409823a96748910123235610,
+    color 0x05768a4a982781178609487a69a40275326139546335211054280,
+    color 0x8a359673505844a8617a32947a156108794672a82710322416530,
+    color 0x832457429a96017a74682595a8739758a67483195601231014320,
+    color 0x14054a56232088a79627a19677639a4586478193a720311536420,
+    color 0x2a58934175378a42650984a263764a958654798a5601321014320],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x07461a8923792a659708a782469503a7483475615631251041320,
+    color 0x5a399389645a86273a016387a09684735781a6341a20211458920,
+    color 0xa683397976542129346807785a40317a8657892a5614512023140,
+    color 0x874769498a0a1503625935617095a8467274593a5612312032410,
+    color 0x870a4a635a29374968016457a2094567a93642755611523034210,
+    color 0x78057a5923a940973186953a46248905a182a6755621431041230,
+    color 0x52346058971669a508748a67410785692a6871239743213023140,
+    color 0x3624a45958748a58a017297569384739056675430910211386420,
+    color 0x495837625706a40695a8478769a0756827a21693a513213023140,
+    color 0x490774585a4a1616a083975166785a04238749255023213623410,
+    color 0x83499a853a2761a68704637a409874635a4956711620211458920,
+    color 0x1603a682158a37846905953768059476a48a75915674231014230,
+    color 0x79672548083a01758629a58274063795a38a69545614231014320,
+    color 0x495463856a48019a247368794236750987a531968610721231540,
+    color 0x2a58789654997a35a741068497306324a89426784710321631250,
+    color 0x1427a768653928315908a7753a989475667925145604321014230,
+    color 0x96577842701a38425a968146584a3197039284a70710532124350,
+    color 0x32768649158a5927a908457260983a76567985345614321014320],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x0263985574a970585193a6478a45943a8260634a287471211063250, (packedPaletteRows 4 0x2a401ca022420d202)) [(0x390463a6a702584a96048757459a587029612589763871213153240, (packedPaletteRows 4 0xac084d20125009240))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x87355a669824a692a873451975483947a6804613879140211023650, (packedPaletteRows 3 0x3d201e840b280)) [(0x56a17453892491670368a54495a828014679a498372860213723150, (packedPaletteRows 4 0x6a4035021a8043202)), (0x5981318876544693647a92169a78a725468024356787a0213023510, (packedPaletteRows 2 0x268093402))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x42369543895a708410a953647987a27018569256798a71213023140 (packedPaletteRows 2 0x1b2009808),
+    share 0x830745a4a92986a19360758652179748506a59863a2061213723410 (packedPaletteRows 2 0x230107480),
+    share 0x017943a685607958351679aa52182847956039a6872564213023410 (packedPaletteRows 2 0x2b0103420),
+    share 0x01a9635845705413276498a679837562a9808924a61a82311072530 (packedPaletteRows 0 0x0),
+    share 0x3909584628a6a1717653a096521774a095685a39842064213723410 (packedPaletteRows 2 0x268813408),
+    share 0x3069875798480323a07a265145a6298450a76957463a91123415820 (packedPaletteRows 0 0x0),
+    share 0x86954306970746147390684a5458a2015867731a952a72213523140 (packedPaletteRows 1 0x11802),
+    share 0x74a0639854408791a13a0895751668957a423985426502213623410 (packedPaletteRows 1 0xf802),
+    share 0x0843749a5782569a89a58062561764709a525398a47761213023410 (packedPaletteRows 0 0x0),
+    share 0x4568935a6954804032468a5987a62081596736a17297a1213023140 (packedPaletteRows 1 0x9808),
+    share 0x54740166948796306758a31a789689a570421853a493a2211025460 (packedPaletteRows 1 0xb808),
+    share 0x3870592643088766a05741957a19902456a82458a73a61123435210 (packedPaletteRows 1 0x13804),
+    share 0x5874164942a085707986a542965710785692a6159839a3213023140 (packedPaletteRows 0 0x0),
+    share 0xa68257953661a094a40976a51745830723946882493381321017250 (packedPaletteRows 0 0x0),
+    share 0xa793517648425918674360a8528547685a798391a62560213023140 (packedPaletteRows 0 0x0),
+    share 0x9543076a3208928a9562a1847647674893507418a59182311056320 (packedPaletteRows 0 0x0),
+    share 0x74358269384a73891149625236a5695048371685493a50211076820 (packedPaletteRows 0 0x0),
+    share 0x816a89754530267a02761987592a0735a894184a975563421041320 (packedPaletteRows 0 0x0),
+    share 0x10318374895675a28a69501a987260258497956a473564213023410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify2592 : Classical.choose (branch_form_goal 0 4 [524, 2240, 2592]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 2592] tree2592 (by decide +kernel)
+
+private def tree3088 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    share 0x8742956a27645049a01a6973512720a7436597634a2561319032410 (packedPaletteRows 4 0x8d004602230091802),
+    shareMany (0x7498475634531386227689aa529730987654896a315560121014320, (packedPaletteRows 8 0x7c1056021f00494084a014ca0264405210)) [(0x9835a72a199a2836518625a67a94406358977154869560431041320, (packedPaletteRows 5 0x58208a401508228107202))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x2a84073847926837591746902596a30419678a695a8651312024130 (packedPaletteRows 2 0x229015420),
+    share 0x0877319a459740245a6a3896938535948a7048a3527561212023410 (packedPaletteRows 2 0x22840d408),
+    share 0x4277539968085aa788a6725365476810a43952a6134a91012426170 (packedPaletteRows 2 0xf0113480),
+    share 0x01773988597064a159617a8a93653584a9702843a65564212023410 (packedPaletteRows 3 0x56021a8403408),
+    share 0x7a40245669a84357638145a598a4162750898a36972952013132640 (packedPaletteRows 3 0x3e02230055404),
+    share 0x07492852498765a94960a58a268328469037378a562561315032410 (packedPaletteRows 4 0xac043d201e840f408),
+    share 0x09a74834352570a86413867496749a8395a67096a85561212023140 (packedPaletteRows 0 0x0),
+    share 0x032189646864a774a95874903a732990a3169371a52562515032140 (packedPaletteRows 1 0x15808),
+    share 0x015926a874648774968a759019154780a95238594a6562313032410 (packedPaletteRows 0 0x0),
+    share 0x834903168a756459a0859a723968a967402347a2896561215023410 (packedPaletteRows 1 0x11804),
+    share 0x834a0399752665972487a012765a09a48735714a856561231014320 (packedPaletteRows 3 0x5640230411808),
+    share 0x02a178394a608394678269a94257694a5870a867934563121041320 (packedPaletteRows 0 0x0),
+    share 0x063972683795175488109a3a59187836409594a5267564212032410 (packedPaletteRows 1 0x15808),
+    share 0x24a078969595763812a763819a935885624a70a8425561431014230 (packedPaletteRows 0 0x0),
+    share 0x8a9634145627409867a357a947495839761817a3856560212023140 (packedPaletteRows 0 0x0),
+    share 0xa9a435636554077418917a4829838520793669721a3072011326540 (packedPaletteRows 0 0x0),
+    share 0x9748056682a69273a05471827a95384790564518379561231014320 (packedPaletteRows 0 0x0),
+    share 0x8485319673599a4286a258725764a967805434a7169560121041320 (packedPaletteRows 0 0x0),
+    share 0x810422976a98987357a6801a21730a6957423726a49564318032410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify3088 : Classical.choose (branch_form_goal 0 4 [524, 2240, 3088]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 3088] tree3088 (by decide +kernel)
+
+private def tree3328 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x97439a25836058a206758493758a0816793a6291a73561412032140, (packedPaletteRows 4 0x9c045520125011240)) [(0x9743562883a05a620678a4937895081a7635a251673561412032140, (packedPaletteRows 4 0x9d004e01270049280)), (0x083a6a576a4336914250897489a5794830a6913857a562721041320, (packedPaletteRows 2 0x228803410))] [reject 4, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x389456933a7852a20769154a527647a65938196734a560121041320, (packedPaletteRows 6 0x2b01114808a042501228053220)) [(0x06a578724992a353894a176745364986a5701726985562131041230, (packedPaletteRows 5 0x15a006a401d04225015202)), (0x894327a657a5783104a85922467869358a473785a46560121041320, (packedPaletteRows 5 0x158209a404d080a8113402))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x023a59a8476085391389a275467598198753a021896567412032140 (packedPaletteRows 2 0xa900d408),
+    share 0x0329aa584a75658918206932718689672045739428a561413032410 (packedPaletteRows 2 0xe880f402),
+    share 0x87238965a2905a92036a847479560916a7856357189561413023140 (packedPaletteRows 2 0x23010f480),
+    share 0x94372a76306584a085a31973796a206857941a27956568121041230 (packedPaletteRows 3 0x5520128109402),
+    share 0xa1765908434358956390a7134675904a62788576194792211046230 (packedPaletteRows 3 0x56082b0111802),
+    share 0x0236a4457a7539138652794a7968198753a0927156a568412032140 (packedPaletteRows 3 0x56020a9003404),
+    share 0x3946259a03858126727a098154983a785a369465473a51021714620 (packedPaletteRows 2 0xf4007820),
+    share 0x8420698aa39765a7130682749279869a6085732198a561413032140 (packedPaletteRows 0 0x0),
+    share 0x8422196573a0a5986305682917980975864a6389a47561413032410 (packedPaletteRows 1 0x15820),
+    share 0x063197583a40856a7978651a73694895a7309275a63562412032410 (packedPaletteRows 1 0x15808),
+    share 0x86208724967a516207a19381789549a26875a359746563413032410 (packedPaletteRows 1 0x11802),
+    share 0x13995a16a0685270768135a74983208657948a74269564321041230 (packedPaletteRows 1 0x3802),
+    share 0x427896064798a351075a8926592aa3409576795a384563121041320 (packedPaletteRows 3 0x2608130115804),
+    share 0x60aa5357734623897971684054972858a369424395a86102121a370 (packedPaletteRows 0 0x0),
+    share 0x1a52668739489361772589a04483577a958687a9163560412032140 (packedPaletteRows 0 0x0),
+    share 0x14573367a5605a28908926471384807a596363a9125972411023a40 (packedPaletteRows 0 0x0),
+    share 0x47a02876a24568357598a02276a9308657949418367561931041320 (packedPaletteRows 0 0x0),
+    share 0x3237846508657a26027a918a596798a074538714395561421013420 (packedPaletteRows 0 0x0),
+    share 0x1a149576908a379605872343572403258a19978365a562416032140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify3328 : Classical.choose (branch_form_goal 0 4 [524, 2240, 3328]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 3328] tree3328 (by decide +kernel)
+
+private def tree4624 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x238a06772408948471554297a49a8597518a30a5936561312032140 (packedPaletteRows 0 0x0),
+    share 0x3288035a690a477416969a7289a7187689202987463654113023410 (packedPaletteRows 0 0x0),
+    share 0x278a0964590a7484135367289a16954873a0798425a563112032410 (packedPaletteRows 0 0x0),
+    share 0x0398614345258742979a6087285a9870a4524a2739565a113023410 (packedPaletteRows 0 0x0),
+    share 0x93a04586756915a978139067291a806a4725372465a564213023410 (packedPaletteRows 2 0x270093802),
+    share 0x86a45786a0593259673142a79426149058765384a79602013134520 (packedPaletteRows 2 0x230411808),
+    share 0x03872856795634a9127a9056a19895204a782987543564113032410 (packedPaletteRows 1 0x15808),
+    share 0x758803a46264525314679150aa485706243a78a7936192311078250 (packedPaletteRows 0 0x0),
+    share 0x24713657568940981a7274a5649a878a36596531928560312023140 (packedPaletteRows 0 0x0),
+    share 0x6581027573039a83a296938218479745a860741586aa92411064520 (packedPaletteRows 0 0x0),
+    share 0x8457026963417894a97350863a59083945763759461561221013420 (packedPaletteRows 0 0x0),
+    share 0xa54858274387681a92615971792a2a7495307349a68560316032410 (packedPaletteRows 0 0x0),
+    share 0x56a51987026712784019685879357830546a23648a7564312023410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify4624 : Classical.choose (branch_form_goal 0 4 [524, 2240, 4624]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 4624] tree4624 (by decide +kernel)
+
+private def tree4864 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x038755844a988496a326a49077a4969670a31593658652112032140 (packedPaletteRows 1 0x15808),
+    share 0x03852a79947a84a17726584093a89570835a295a183561412032140 (packedPaletteRows 0 0x0),
+    share 0x03874a8239706451a126a5789a158526947029a5863567913032410 (packedPaletteRows 1 0x9820),
+    share 0x0782554798473465863a8017a16343a09675a936457652112032410 (packedPaletteRows 0 0x0),
+    share 0x7398698742a0651045296782a7495017382a1298a6365a316023140 (packedPaletteRows 1 0xf802),
+    share 0x875096386524678031275a9798629a2470563254a98564113023410 (packedPaletteRows 1 0x11804),
+    share 0xa546464872376897395140a187566207591859a2836902013135240 (packedPaletteRows 2 0x230115804),
+    share 0x4587a5797920a314810264a879465a0639842585639692311025370 (packedPaletteRows 0 0x0),
+    share 0x654a72864385879a639472a059824718793673a2968560115032140 (packedPaletteRows 0 0x0),
+    share 0x30868729a40394537657a04911970794386253a4268892115652310 (packedPaletteRows 0 0x0),
+    share 0x8325267434507a164a16578179864867a9522457983560a13032410 (packedPaletteRows 0 0x0),
+    share 0x3459aa730965894702469a547638981057a3635a728562112023140 (packedPaletteRows 0 0x0),
+    share 0x70879a67891356a32a915088917505248a76a864537564213032410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify4864 : Classical.choose (branch_form_goal 0 4 [524, 2240, 4864]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 4864] tree4864 (by decide +kernel)
+
+private theorem checked : E19OutsideMaskedGroups0.H3 := by
+  apply (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] [2592, 3088, 3328, 4624, 4864])).mpr
+  intro m hm ht
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl | rfl | rfl | rfl
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 2592])).mp certify2592 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 3088])).mp certify3088 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 3328])).mp certify3328 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 4624])).mp certify4624 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 4864])).mp certify4864 ht
+
+end E19OutsideMaskedGroups3
+
+namespace E19OutsideMaskedGroups4
+
+/- Verify a bounded group of outside-star outside-star colorings. -/
+
+open E19OutsideBoundedCoverage E19OutsideBoundedTree
+open E19OutsideHybridTree (from_hybrid_multiple_tree)
+
+private def packedPaletteRows : Nat → Nat → List (Nat × Nat)
+  | 0, _ => []
+  | n+1, bits => (bits &&& 8191, (bits >>> 13) &&& 15) :: packedPaletteRows n (bits >>> 17)
+
+private def tree2336 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    branch [
+    shareMany (0x0617359b7246a3785b230a94b8a67495067a9b168614232045130, (packedPaletteRows 10 0x17020d4805a080cc006500322078815c120a084b012)) [(0x59a7186b2326086b0684b75a4736ab5a873274b11043211534260, (packedPaletteRows 12 0x5c044d402690134409a100504268113402798004841e2801014))] [reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 3, reject 3, reject 3, reject 3, exclude, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude],
+    shareMany (0x06a392b894a808b6764b125a57b2738a69091a781523411062340, (packedPaletteRows 12 0x7a08350092480f21038a02c421e121708448244c109e0613012)) [(0x1342a898567a07960712648aa75b063a985854195643521014320, (packedPaletteRows 16 0xbc0215400e90074403a105d0126500f22028845c412e108d048b82234109e0497014))] [reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 3, reject 3, reject 3, reject 3, exclude, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude],
+    shareMany (0x07b435a98126096a896453358a7274869506578a5614231014230, (packedPaletteRows 11 0x3d201e8417300b9405c902e441721048841421060851030)) [(0x0a82457346938126390675b479a47562098987145612351014230, (packedPaletteRows 14 0x2f0115500aa4035102a8417408aa0255009e501122028a05c421a090d042))] [reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 3, reject 3, reject 3, reject 3, exclude, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    color 0x7214a9978856931037864a34579a8625749841655602531041230,
+    color 0x09531a68423901476742a97426587a59430a69714853211076320,
+    color 0x08657a9284390435174a6974a68a7984230251a81863211037260,
+    color 0x3a945784a609766809257a263a807189324789535014125234160,
+    reject 3,
+    reject 3,
+    color 0x0436797849a50596a93815722a543476892a05648512311024630,
+    color 0x0686959743a68a8245197a06543a9705493742181823121037260,
+    color 0x493027a7656a865928a51907654704913a6986748711322041350,
+    color 0x01a7942871a8287379640a645394860972594a615632531014230,
+    color 0x9a43915480275680357264a76846870395a75a892513212063140,
+    color 0x01324989470725978a5631643794856729017a8456a2351014230,
+    reject 3,
+    reject 3,
+    color 0x05751a2846750a3936984a258749aa76310128979043212634150,
+    color 0x35609287aa4957a590631284863462850975176a1724311042530,
+    color 0x81374567813922a76a9381a498747209a8595a675602351014230,
+    color 0x235896a47507a3803617a9a546807298654687255614231041230],
+    branch [
+    shareMany (0x0251379ab84a9a147b480534765b790428a628b14653211057230, (packedPaletteRows 12 0xbc02152022881328089203480ae208f09038243410ae048d012)) [(0x02a792549135448b61870934756b750896497a858563121067230, (packedPaletteRows 12 0xbc0215080a8095280a92024880e2117104b8425c11060857014))] [reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 3, reject 3, reject 3, reject 3, color 0x5b3391ab2598761789a24567a07b68357a81b87062131056320, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude, color 0x79026a3538a98a7864b24756589a40676347946152311075320, exclude, exclude, reject 3, reject 3, exclude, exclude],
+    shareMany (0x501318823745069797a56bb759aa6794046897232034212643150, (packedPaletteRows 9 0x17808ba040c88064047108884844212e0915024)) [(0x580259a1779a0325478569673451693a096a4712b043122634150, (packedPaletteRows 8 0x9c0145202288114208a04450092120f044)), (0x593618b5224508baa0b981472360a895616895a37034211643520, (packedPaletteRows 8 0x9a804d082a8213408394054242e1085050))] [reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 0, reject 3, reject 3, reject 3, reject 3, exclude, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude, exclude, exclude, exclude, reject 3, reject 3, exclude, exclude],
+    shareSome 0x68b2a739a71904285687491650935687aa8749329741322046310 (packedPaletteRows 17 0x18046c01452016821730039405c902e441720218842c241e09150425818240902028b012) [exclude, exclude, exclude, exclude, exclude, reject 0, exclude, reject 0, reject 0, exclude, reject 3, reject 3, exclude, reject 3, color 0x629681957638441589a892573a6490a9573167a042131045320, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    color 0x0976294833aa458a1709245767560a9843617a451852311067320,
+    color 0x50842815736507a2a79418274589436a750a17958063121934620,
+    color 0x305a796255870993576a184694618a27027a14387084213634250,
+    color 0x80a26864a707899147a2395a8a637895047965385013124234610,
+    reject 3,
+    reject 3,
+    color 0x9a5279a9303a8368426819738a2685049a7765438610451417520,
+    color 0x593465a4165a023981279a18a976798539a278357004122834610,
+    color 0x2787a332a609853648291764593508746a8679350510142462310,
+    color 0x35a67954279608a1a653486120624985797358a22014213834910,
+    color 0x784349a71805162379655196295602748635789a0610243253410,
+    color 0x0569288949438747a109246577930a84557436a8a812131075320,
+    reject 3,
+    reject 3,
+    color 0x15a8935a4028a74947019624657308496a5357189762131065320,
+    color 0x055768a2769a08a99748513745831976016849322043212134650,
+    color 0x45a1046722973983736a546a486a9407154267a90730215156230,
+    color 0x4018583729a947694a012476580a39467a7659381632511078320],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    color 0x134578792266a3a0193875875a42865a974971565604231041230,
+    color 0x0579148462387a89356a0792649854976a0185647812312024130,
+    color 0x05764928679a031856893494a154627a89082a47a813213036210,
+    color 0x0871725342450995614a3874a96465a7920695a738a2313067210,
+    color 0x0977a36784035a45268917a4698163459808952a2851232016370,
+    reject 3,
+    reject 3,
+    color 0x0561a48793826a6395478601645797054837895a4823211037260,
+    color 0x596a9442808a586170431a29436375094a6657982813212063510,
+    color 0x094835152a8796437a180545a72389075a478a495621231041320,
+    color 0x034758647a9566173a098595a43487250a682a745621321014230,
+    color 0x73443689a80a891065a7939548608a92564625a85621231014230,
+    reject 3,
+    reject 3,
+    color 0x46a713a722689895398701549736a2594761987a5605231041230,
+    color 0x137832789976a5980625714a4654a60283964918a925131052370,
+    color 0x48418267a7395a265361a9359742769508495a675601321041230,
+    color 0x6086892a2792381079345637546924a60787528a5641531014230],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    color 0x98351473896162a74905384678507485668579415422311067230,
+    color 0x07a35494829508a7476312a55639467584042879a911232061830,
+    color 0x30685213a68509285936a7586797981a027a9648a044123743250,
+    color 0x546a18692827067480953a2875907a65117a96529033214534680,
+    color 0x8962a56798035a0a3894677564aa7158249178355014123234160,
+    reject 3,
+    reject 3,
+    color 0x435862a59094a248602798159a83770489a764535913121073420,
+    color 0xa97253721038686a49807a156455a893635968726810142492310,
+    color 0x406895968513068759248a3856a17a62027a1493a073124234150,
+    color 0x70548a9525a3092478169368297867250364758aa013214634510,
+    color 0x39728565a807960874693a8964aa917524a317955014123234160,
+    reject 3,
+    reject 3,
+    color 0xa9637851a65407358540192a246574a2867834960710231261350,
+    color 0xa16439857760859a6543092785997251a24751a80730214264130,
+    color 0x4398529a42154697769305748a3065748a5687945712361018230,
+    color 0x217434a591a789a935860296a530658476a579244581372026130],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    color 0x5174852564389aa06879254656832a97436a29719702311046350,
+    color 0x7845932a832606170645837a478a0715489856a29a13212045130,
+    color 0x0176497644a5389a520a965a6a657901494861272833212057130,
+    color 0x0882676545360aa34582979483619748042931767417512032150,
+    color 0x5870546489743990163a28794a678502424a56873812133026510,
+    reject 3,
+    reject 3,
+    color 0xa9579425858704730932a6153568046a3973a2986812141032450,
+    color 0x596490a137815875102739a66a47856a4345a2982803122473510,
+    color 0x5094819473950a588472637928406579a23765896016213234510,
+    color 0x1647482978120a072596a8a6990a5876448793515635231014320,
+    color 0x026683a59879748965072a456359a6084573a9417812131045320,
+    reject 3,
+    reject 3,
+    color 0x6362478790928715985a0216456503a6794a8937a712351014320,
+    color 0x476a943a585275796583140a95a28946724183691703211063250,
+    color 0xa85012659734528a26780996a3098a65447639855614321041320,
+    color 0x6018a399825276189726057643047869a815a9345642371041320],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    color 0x18a5537981297627869a4826760a748353764a515604231014320,
+    color 0x069358215846a934439a08a8965748091655a2965612132042130,
+    color 0x05813469a729098398a7476253a7658408947a35a621541071320,
+    color 0x64908391a1a02374935637546537629a88a27531a520141678240,
+    color 0x416694a61503790a5986584a6850741a297a58342073123834160,
+    reject 3,
+    reject 3,
+    color 0x07585494313a76a2380a95a49654862509779a845621321014230,
+    color 0xa0953276345606a73a7912278696a175013759868094124143520,
+    color 0x41639851a7a50a749067158290587649227495688063123243a10,
+    color 0x0957488641a20a27a589a47594893a65067839545631231014320,
+    color 0x0643a79759519a420a87a56877834605987439155621231014320,
+    reject 3,
+    reject 3,
+    color 0x365483a5872908170276192795690764538649855614231014320,
+    color 0xa456927831387867264509972a548695734795685601321014320,
+    color 0x3561729570298894a802676457045a36965a39744721341061320,
+    color 0x392a7961730a87058a922764580435a9763597845641521014320],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 3,
+    reject 3,
+    reject 3,
+    reject 3,
+    shareMany (0x18435269a41767a206975a848956793a6854a758491560321014320, (packedPaletteRows 5 0x158028a401ca00a4207202)) [(0x1349576a54182676083a97548a59792865a487924a1560321014230, (packedPaletteRows 4 0x3a401d022a5013220))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x035749aa868296275726305a89a473691870a48a579561312024130 (packedPaletteRows 1 0x7480),
+    share 0x83434285a7756098a9078a3176980a956371a579614602124134520 (packedPaletteRows 4 0x8c0246008e8107402),
+    share 0x6a3584a98657905140795a67a6120896731249287632032141348a0 (packedPaletteRows 2 0x1f0115480),
+    share 0x403594615a90267762058a98972667a891535819a74a03124834120 (packedPaletteRows 1 0x1404),
+    reject 3,
+    reject 3,
+    share 0x0753429738897065226845a1998436a568437046753391121064720 (packedPaletteRows 1 0x15804),
+    share 0x73568591a438702789a40685345679847192a491267600123234150 (packedPaletteRows 1 0x13810),
+    share 0x5438039791a84785a90a72614645637a40984926835271122056310 (packedPaletteRows 2 0x17400b804),
+    share 0x549887339746507a1706829a68190359278a2936584601214243510 (packedPaletteRows 1 0x15808),
+    share 0x0185a6434619709487a29567459a6987a35097a3581562321014320 (packedPaletteRows 0 0x0),
+    share 0x3a0885467960a6795017832479252486579a7635984501123234610 (packedPaletteRows 1 0x13810),
+    reject 3,
+    reject 3,
+    share 0x25864737a404269153097851664395578029a46958aa81231017230 (packedPaletteRows 0 0x0),
+    share 0x618537a2a412789564793680aa43958496757842591560231014230 (packedPaletteRows 0 0x0),
+    share 0x804763926aa4077533526049a9a556a478919475128081232156730 (packedPaletteRows 0 0x0),
+    share 0x6134a8517842a789752196a25a68783059649746358560231041320 (packedPaletteRows 0 0x0),
+    share 0x095a335614502678310976a6a789a8329745952a784704121843260 (packedPaletteRows 0 0x0),
+    share 0x94793a828a50376204a679867582083496a54568a71561231014320 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify2336 : Classical.choose (branch_form_goal 0 4 [524, 2240, 2336]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 2336] tree2336 (by decide +kernel)
+
+private def tree2576 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x04889aa64789693727480a97a546a107389317a65612312032140,
+    color 0x5266a383a59a36841876457495a4708962a972833801021417250,
+    color 0x0817a642a345895684692503a27592850671a9685673413032140,
+    color 0x50801a4862493357a36972376457a953068639a59612412728140,
+    color 0x5a8654479071328a263a199482337408965759840861021315720,
+    color 0x531629870539362727a184a458947903685874a30861021451620,
+    color 0x97401530896639a2431a5737694a623874927a388a51021471250,
+    color 0x4820a7a850396675417952489874a9875303a9765612312032140,
+    color 0x724096628a8758531a0615972863872906a9a7385614315032410,
+    color 0x980857a2679a66783a29042a69440735896391585614531041320,
+    share 0x8495637350581a97290673a68b9507a9348374656912142082410 (packedPaletteRows 1 0x17804),
+    color 0x893728a7320215790a629842657704a8365654815613451014320,
+    color 0x731032585a96548a067129a298648a69035965485621431041320,
+    color 0x097678a6a2985473158206427a538605497a35795621431041320,
+    color 0x7864871699450a5243451a762795639527836a895601231021340,
+    color 0x3740728a601959468a29678528667839410a49715615325013420,
+    color 0x739026469017385a635789834762794a560a28915615421014230,
+    color 0x4aa8783824936972617504247565364978a961a81705211065320],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x26842a4a59870a7401795678953387a92a7329685615316032410,
+    color 0x0498135a67435276a90861846797a9045168a9576723211048320,
+    color 0x87102a6590874a5467269a5347a83968a10215675633412032140,
+    color 0x67a58095840794325276a8376450678a928961348011322436150,
+    color 0xa303a965768172a68713597915a97a250289547a5644218023410,
+    color 0x487a684a79052a6109256896243356874673a9511820311534720,
+    color 0x068528634977418987045697328167039a5971625642315032140,
+    color 0x368295a2874205a7419863a2246794a6897673540815011346520,
+    color 0x59320a846063847a19781a96645679a542a98675a413012752310,
+    color 0x0615a8a3925748714908969267836702a48923655674315023410,
+    color 0x3807a67826049673271954495879468535469238a812011352670,
+    color 0x1860939475228a6735a80145386045897a7625195672431014230,
+    color 0x985726568902564a351478a8945096a7276a28394a13021731650,
+    color 0x0187a7235498419a2a540767928708a39953a1785642315032140,
+    color 0x97280534658948453941356aa57610a7329387a26316024217850,
+    color 0x509874346a3104368561254a9a82376187a836598610725217340,
+    color 0x32706545609847a2a2891665a978a359797143a55614321013420,
+    color 0x86211a445a674325374608974a8285769a3687915601523031240],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0xa7395782404a8496910657267406279a365a94385613215032410,
+    color 0x768956437925679131867aa3893075a822483a591802011423560,
+    color 0x0a851735929a49741a170a8569774836029836525642315023410,
+    color 0x82724aa6503915966501783564908753a56a49829011342832410,
+    color 0x5803594377a9a2682a756476439046871a4682936711022413850,
+    color 0x6315a994830247a351847986a9704328aa3587920872015425310,
+    color 0x065945aa3869716a1802758192478603938a92565672315032410,
+    color 0x689a047a643a823496561978356a4738052827930912051521460,
+    color 0x0615984a982469761a3107a5a79436028285a4765673215023410,
+    color 0x03854a759a2694768106756789486a023289435a5613215023410,
+    color 0x852738a79483064995a6173566904378271426930312051612450,
+    color 0x03a5374692978562276a0184597a0863561458795612431014320,
+    color 0x62782a69084a743546153289a3570469851846790413021531720,
+    color 0x045162735807816419786a9a727a69430a4732955683215032410,
+    color 0x24a512596608484736389a7297a764083a5678540713021531620,
+    color 0x483586a7996a0645711a78597982467832793a465603215023410,
+    color 0x46702aa3401848292789569673795864084653915615321013420,
+    color 0x2a5446838979542867295a7168416a0731793a485603125031420],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x894352a78507a62389647649267804951396a4870412013163520,
+    color 0x87402895a46179691804246570a8739655619487a733211065320,
+    color 0x5739a48562350671067489a49864016975aa45929612312024130,
+    color 0x0847319a5a4968210859159a7387540a6645a9275672312023410,
+    color 0x072765649a982a120a599583738945076a4368175641321013420,
+    color 0x0727965948a674180652852373865709aa4358195641321013420,
+    color 0x0a74496985069a1758a2352877839a450845a3195621321013420,
+    color 0x047309235a805374548726875a6687193506327a9512142a61340,
+    color 0x7a8017958065449a6897211596785697024763855632312023410,
+    color 0x253759a97683081a72184964504783956486a2759513012462310,
+    color 0x7430499782a67815650a65918086a3549a4358925612312023410,
+    color 0x08456378960327172689a2987973a458068479155621431014320,
+    color 0x069734a1258432a6049724756784a90653589641895123101a320,
+    color 0x0776a489835652129708256874870963583594165631421014320,
+    color 0xa785296143810524267a48947a546018975486730713023536120,
+    color 0x724567638149aa588a09673759893a76593862515601421013240,
+    color 0x26907284a4195a767a89023a70463789137914655615325013420,
+    color 0x358a9541274682467a0924756a843697575a36818a01231015320],
+    branch [
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    color 0x082a9a73497476a102657296a4829603767382595615315032410,
+    color 0x586939528971421a847624756405683a97863145a603211075320,
+    color 0x0a2a76235898576118650a921876830a492725695644315032410,
+    color 0x0215a36874056891782a6789538567940429a3655674312023410,
+    color 0x26099567837285a8670175a498037456948973625611432024310,
+    color 0x06282756085319a81597179683875946092a57365644312032410,
+    color 0x02a583670459688126979735868794530728a6455614312032410,
+    color 0xa38a63725905891748697274638067984a3764359312015456120,
+    color 0x0a8967849757534131a9681786a87a09593a62875624213032410,
+    color 0x047a9653460a4916251a9785765a9783087394565612312032410,
+    color 0x093a687793883a276109a572448309a67174896a5621421041320,
+    color 0x75316490867674278a354859aa590843693a86548912012352170,
+    color 0x03a91a850854727582a992876489357a0673a5915621431041320,
+    color 0x390165a7889645a9253741576268940a1783a6946a14023231850,
+    color 0x0893357719663745a82651563842867409396a344714021218950,
+    color 0x17912744560a3685387a9467928a697158529a365604213032140,
+    color 0x1a71958697045768029651a6880324a9737625485624315032410,
+    color 0x37988a40195762250768a52676087345a47653815614321013420],
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 0,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    shareMany (0x823398746a974045601a9576593a70a45623a749528561218023410, (packedPaletteRows 4 0xac0115020e5007202)) [(0x79528494280675436610785a287930a264798974632561315032410, (packedPaletteRows 2 0x2b0113480)), (0xa85394746a0985374610579283a69028746374a9638561215032410, (packedPaletteRows 3 0x56011f0051480))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    shareMany (0x492a7898a5563517417268a7961a604573892834695560312032410, (packedPaletteRows 4 0x9a404d08225015202)) [(0xa1531288a495678944769a524657503964a8794a361960231071320, (packedPaletteRows 4 0xac040d200e440f202))] [exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude, exclude],
+    share 0x0788a4945a2957a2671326809673549310768a9a387561412023140 (packedPaletteRows 0 0x0),
+    share 0x875409a687924841606195712a37a93740823749568562315023410 (packedPaletteRows 2 0x230115804),
+    share 0x819043a6475992a67271a05a765270283a463a82679564319023410 (packedPaletteRows 4 0x8c104602068403408),
+    share 0x91a652947054a354837a5618291a54806972463a789072013632410 (packedPaletteRows 2 0x270411808),
+    share 0x032759476a801486a218675a97158596a430786523a564312032410 (packedPaletteRows 2 0x2b0107408),
+    share 0x57a08457829a623259a261978492786a09547367354841031361520 (packedPaletteRows 0 0x0),
+    share 0x422157a8a90476a79187105869a63204652968549a2563318023410 (packedPaletteRows 2 0x130413808),
+    share 0x524679a7869a7089413268a17645310598a4a839245041032512360 (packedPaletteRows 2 0x170415802),
+    share 0x07413a58572680a496896a7698757546a920982a475563213023410 (packedPaletteRows 1 0x15820),
+    share 0xa26246857430596737819a4984574790685383a97620910123a2610 (packedPaletteRows 2 0x2b0115804),
+    share 0x7980451675781582621a809a237930a942759824356564316023410 (packedPaletteRows 2 0x2b010f802),
+    share 0x48871056597436548a3956295763236a40986943281071021231450 (packedPaletteRows 0 0x0),
+    share 0x0277628a39581469591260a8951a65a09438a834965564312032410 (packedPaletteRows 1 0x15802),
+    share 0x03529763476a939713485a612a56874a9058678a549761021215430 (packedPaletteRows 0 0x0),
+    share 0x941285762a7a46a58948105963271869437a4738a52560315032410 (packedPaletteRows 0 0x0),
+    share 0x05596a8347a945678a4732561678241067984876319891023213450 (packedPaletteRows 0 0x0),
+    share 0x74890246a7019582629a875a5638483756903756841561321013420 (packedPaletteRows 0 0x0),
+    share 0x36587a56729a13a428197452476565439870489a136970211046320 (packedPaletteRows 0 0x0),
+    share 0x8102925a695498a75786901a218309378a423762a85564316032410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify2576 : Classical.choose (branch_form_goal 0 4 [524, 2240, 2576]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 2576] tree2576 (by decide +kernel)
+
+private def tree4384 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    reject 4,
+    share 0x350942349790878a4631a0257768548079365445638572112682910 (packedPaletteRows 0 0x0),
+    share 0x234978a89674596a83a6247059256875a6985817239650113032140 (packedPaletteRows 0 0x0),
+    share 0x5485069492623a73a08173a92a74768430953a76854932111058620 (packedPaletteRows 0 0x0),
+    share 0x2543042a687169a75a9670294875079a43656937584561321014320 (packedPaletteRows 0 0x0),
+    share 0x320a9297948597505812a6378163836450a767538a9564112032410 (packedPaletteRows 0 0x0),
+    share 0x380a529797a6a3402867549736488619a073592183a654112032140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify4384 : Classical.choose (branch_form_goal 0 4 [524, 2240, 4384]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 4384] tree4384 (by decide +kernel)
+
+private def tree4416 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x4925387a684227541307a548979a458a19576283a96561013023140 (packedPaletteRows 1 0xd480),
+    share 0x2835418a4694476a5a297833956760a783959873256561012032410 (packedPaletteRows 4 0x7c10450822810f402),
+    share 0x38254697584a97120a75468983a51a976853a716829564012023140 (packedPaletteRows 1 0x7802),
+    share 0x194823a56946a3530861a795978a7a2695848714925652031041230 (packedPaletteRows 2 0x2b0095420),
+    share 0x351243aa784647891806479a579a589a18576287653562013023140 (packedPaletteRows 0 0x0),
+    share 0x4275368a79862741a30a4985689547a7598298321a7561013023140 (packedPaletteRows 0 0x0),
+    share 0x4385274a876a7891520a915369673a5869479723a48561012032410 (packedPaletteRows 0 0x0),
+    share 0x234548675867a8419a276938971560259478379a285561013032410 (packedPaletteRows 1 0x5808),
+    share 0x175208aa9428a62064937518465a4856207a29a7418653731014230 (packedPaletteRows 1 0x13802),
+    share 0x81569728639347a70a419822458a4a937586178a645653021041320 (packedPaletteRows 1 0x15804),
+    share 0x70068216a91a93584a5879432349684763591045a76291522376180 (packedPaletteRows 0 0x0),
+    share 0x824743a79615a863531a8056795467784a291952784560231014230 (packedPaletteRows 0 0x0),
+    share 0x45768729a46864235503a972193437845a968319a54192011067820 (packedPaletteRows 0 0x0),
+    share 0x867a9a6215723724558294a4298650436897a439156651031041320 (packedPaletteRows 0 0x0),
+    share 0xa465753739842794018659a986478972a563239a817561021013240 (packedPaletteRows 0 0x0),
+    share 0xa23519768527984306a84957849a891756a21539a27564013023140 (packedPaletteRows 0 0x0),
+    share 0xa725379528398678039a461546979648a5272874695651031014230 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify4416 : Classical.choose (branch_form_goal 0 4 [524, 2240, 4416]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 4416] tree4416 (by decide +kernel)
+
+private def tree4672 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x0577981398a69a624284a3507642578270651935a86561413023140 (packedPaletteRows 1 0x15820),
+    share 0x0a774583862a986a123450a97529686957288971356651413023140 (packedPaletteRows 0 0x0),
+    share 0x872043968a9615a68705813a9958936a50423a45726562417023410 (packedPaletteRows 2 0x230091802),
+    share 0x049157836789721a6a13908983a663908a4787a3426562412023410 (packedPaletteRows 0 0x0),
+    share 0x3265a0147538574289a716391a677489256087592a4601093432510 (packedPaletteRows 2 0x2b2007802),
+    share 0x36809567382a45391a37506849a670826594572a198651421041230 (packedPaletteRows 2 0x2b0407808),
+    share 0x953766a7902a794084a392574856803a57163261957561412023140 (packedPaletteRows 3 0x5608270113804),
+    share 0x2584079a94419361a3685270474a35071683593789a891622057140 (packedPaletteRows 0 0x0),
+    share 0x639185339629758a4274805a6947a8a786198217653560412023140 (packedPaletteRows 0 0x0),
+    share 0x15896348a52763791409156a88a9574038a27462853a92316024710 (packedPaletteRows 0 0x0),
+    share 0x31492a364a9078295756281a75464568973a19867a4560231014320 (packedPaletteRows 0 0x0),
+    share 0x495760295414a8927893a563a258583a7640a463871601021713420 (packedPaletteRows 0 0x0),
+    share 0x728896459785163316459a7943a847a685201957268560231014230 (packedPaletteRows 0 0x0),
+    share 0x390a767a5417896a591830278316092387463264587564215023410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify4672 : Classical.choose (branch_form_goal 0 4 [524, 2240, 4672]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 4672] tree4672 (by decide +kernel)
+
+private def tree5124 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x617405a62408398315675a82964a473581547049873592312072160 (packedPaletteRows 0 0x0),
+    share 0x667452a9a5073634829a098142737480796373198a5192511035620 (packedPaletteRows 0 0x0),
+    share 0x4a338959a778404251a2945678736a97358a6578123560112023140 (packedPaletteRows 0 0x0),
+    share 0x475a836964089778140239a563794a9076a883a1527562112023140 (packedPaletteRows 0 0x0),
+    share 0x47a612893564837494928570a97a2827a9566592a73560113032140 (packedPaletteRows 0 0x0),
+    share 0x3307a987045682a14782654a927598985270a592173564113023140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify5124 : Classical.choose (branch_form_goal 0 4 [524, 2240, 5124]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 5124] tree5124 (by decide +kernel)
+
+private def tree5136 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x7657093429847693145682507548a30851796461459a92312082130 (packedPaletteRows 0 0x0),
+    share 0x79543613a7654884927280695798a2254a67a846973560113023410 (packedPaletteRows 0 0x0),
+    share 0x847907554a02933452a682359a64653497807396184a92111086720 (packedPaletteRows 0 0x0),
+    share 0x348057274a813985309a576a4965975830a439674a1561221014320 (packedPaletteRows 0 0x0),
+    share 0x1768a198345983725847569946274953786057396a1650221041320 (packedPaletteRows 0 0x0),
+    share 0x390618790284728a5873569679a5295847603546792564113023410 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify5136 : Classical.choose (branch_form_goal 0 4 [524, 2240, 5136]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 5136] tree5136 (by decide +kernel)
+
+private def tree5184 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x6980593476585312670a42518245798724309647a69691321017350 (packedPaletteRows 0 0x0),
+    branch [
+    ],
+    share 0x148867954a729735aa9605718546348095621a96384602031214370 (packedPaletteRows 0 0x0),
+    share 0x837856424a2072a5328a9716952894376a85a176954560131014320 (packedPaletteRows 0 0x0),
+    share 0x52478306896428a37652a19a3958864935704913678501021713420 (packedPaletteRows 0 0x0),
+    share 0x1368aa957673a92186297a594275897563405738194650421041320 (packedPaletteRows 0 0x0),
+    share 0x33046967871875a025984a679854659180278712953564213023140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify5184 : Classical.choose (branch_form_goal 0 4 [524, 2240, 5184]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 5184] tree5184 (by decide +kernel)
+
+private def tree5376 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    share 0x5978436804357395640169a726487a863079457a368591221018320 (packedPaletteRows 0 0x0),
+    share 0x5a742248395a436199234076869a747198a5182957a560813032140 (packedPaletteRows 0 0x0),
+    share 0x557649364290a412310a32859698084a735663981a7392811056420 (packedPaletteRows 0 0x0),
+    share 0x1848696aa4752389725176a76a29497053681753a84650321041320 (packedPaletteRows 0 0x0),
+    share 0x53a358a7976029820487615a7825043a5869781493a561621014320 (packedPaletteRows 0 0x0),
+    share 0x28987504379357620865a946794879a06513a531267564112032140 (packedPaletteRows 0 0x0)]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify5376 : Classical.choose (branch_form_goal 0 4 [524, 2240, 5376]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 5376] tree5376 (by decide +kernel)
+
+private def tree6148 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    ]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify6148 : Classical.choose (branch_form_goal 0 4 [524, 2240, 6148]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 6148] tree6148 (by decide +kernel)
+
+private def tree6160 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    ]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify6160 : Classical.choose (branch_form_goal 0 4 [524, 2240, 6160]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 6160] tree6160 (by decide +kernel)
+
+private def tree6400 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    ]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify6400 : Classical.choose (branch_form_goal 0 4 [524, 2240, 6400]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 6400] tree6400 (by decide +kernel)
+
+private def tree7168 (α : Type) (reject color : Nat → α)
+    (share : Nat → List (Nat × Nat) → α) (exclude : α) (shareSome : Nat → List (Nat × Nat) → List α → α) (shareMany : (Nat × List (Nat × Nat)) → List (Nat × List (Nat × Nat)) → List α → α) (branch : List α → α) : α :=
+  branch [
+    ]
+
+set_option maxRecDepth 16000 in
+set_option maxHeartbeats 10000000 in
+private theorem certify7168 : Classical.choose (branch_form_goal 0 4 [524, 2240, 7168]) :=
+  from_hybrid_multiple_tree 0 4 [524, 2240, 7168] tree7168 (by decide +kernel)
+
+private theorem checked : E19OutsideMaskedGroups0.H4 := by
+  apply (Classical.choose_spec (cover_form_goal 0 4 [524, 2240] [2336, 2576, 4384, 4416, 4672, 5124, 5136, 5184, 5376, 6148, 6160, 6400, 7168])).mpr
+  intro m hm ht
+  simp only [List.mem_cons, List.not_mem_nil, or_false] at hm
+  rcases hm with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 2336])).mp certify2336 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 2576])).mp certify2576 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 4384])).mp certify4384 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 4416])).mp certify4416 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 4672])).mp certify4672 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 5124])).mp certify5124 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 5136])).mp certify5136 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 5184])).mp certify5184 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 5376])).mp certify5376 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 6148])).mp certify6148 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 6160])).mp certify6160 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 6400])).mp certify6400 ht
+  · exact (Classical.choose_spec (branch_form_goal 0 4 [524, 2240, 7168])).mp certify7168 ht
+
+end E19OutsideMaskedGroups4
+
+private theorem E19OutsideMaskedGroups0.checked : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2_H2_R1_H3_R1_H4_R1.H3 := E19OutsideMaskedGroups0.main E19OutsideMaskedGroups1.checked E19OutsideMaskedGroups2.checked E19OutsideMaskedGroups3.checked E19OutsideMaskedGroups4.checked
+
+theorem OMA.solution : OMA.R_Erdos19_erdos_19_R1_H1_R1_H3_R1_H2_R1_H1_R1_H1_R1_H4_R1_H4_R1_H4_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H2_R1_H1_R2_H2_R1_H3_R1_H4_R1.H3 := E19OutsideMaskedGroups0.checked

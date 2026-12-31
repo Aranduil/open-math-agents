@@ -26,10 +26,10 @@ theorem crossing (F : ℝ × E → E) (D : (ℝ × E) →L[ℝ] E) (m b c : ℝ)
   have h3 := congrArg (fun q : E ↦ q.2.2) he
   simp [block] at h1 h2 h3
   apply Prod.ext
-  · exact sub_eq_zero.mp (h1.resolve_left hc)
+  · grind
   apply Prod.ext
-  · exact sub_eq_zero.mp (h3.resolve_left hb)
-  · exact sub_eq_zero.mp (h2.resolve_left hb)
+  · grind
+  · grind
 
 theorem axial_center (m : Bool) (μ s : ℝ) (hs : s^2=1) :
     axial m μ s = 0 := by cases m <;> simp [axial,hs]
@@ -74,9 +74,7 @@ theorem origin (m : Bool) (μ : ℝ) (hm : |μ| < 1/2) :
     ∃ δ > 0, ∀ z : ℝ, 0 < |z| → |z| < δ → z^2/8 ≤ z*axial m μ z := by
   let g (z : ℝ) := (1-z^2)*(if m then 1-z^2-μ else 1)
   have hg : Continuous g := by cases m <;> dsimp [g] <;> fun_prop
-  have h0 : 1/8 < g 0 := by
-    have := (abs_lt.mp hm).2
-    cases m <;> simp [g] <;> linarith
+  have h0 : 1/8 < g 0 := by grind
   obtain ⟨δ,hδ,hd⟩ := Metric.eventually_nhds_iff.mp
     (hg.continuousAt.eventually (Ioi_mem_nhds h0))
   refine ⟨δ,hδ,fun z _ hz ↦ ?_⟩
@@ -94,10 +92,8 @@ theorem stable (m : Bool) (μ s : ℝ) (hm : μ < 0) (hs : s^2=1) :
     have H : 1-z^2 = -(z-s)*(z+s) := by nlinarith
     cases m <;> simp [axial,g,H] <;> ring
   have hg : Continuous g := by cases m <;> dsimp [g] <;> fun_prop
-  have gs : g s = if m then 2*μ else -2 := by
-    have h : s*(s+s) = 2 := by nlinarith
-    cases m <;> simp [g,hs,h,neg_mul] <;> ring
-  have hneg : g s < 0 := by rw [gs]; cases m <;> simp <;> linarith
+  have gs : g s = if m then 2*μ else -2 := by grind
+  have hneg : g s < 0 := by grind
   obtain ⟨η,hη,hz⟩ := Metric.eventually_nhds_iff.mp
     (hg.continuousAt.eventually (Iio_mem_nhds (show g s < g s/2 by linarith)))
   let c := min (-μ) (-g s/2)
@@ -197,7 +193,7 @@ theorem decay (m : Bool) (μ s : ℝ) (hm : μ < 0) (hs : s^2=1) :
       dsimp [b]
       positivity
     rw [heq] at H
-    exact H.trans_lt (mul_neg_of_neg_of_pos (neg_lt_zero.mpr hc) hpos)
+    nlinarith
   let W (a : ℝ) := V a * Real.exp (c*a)
   let W' (a : ℝ) := (V' a + c*V a)*Real.exp (c*a)
   have Hw (a) (ha : a ∈ Icc 0 T) : HasDerivAt W (W' a) a := by
@@ -212,7 +208,7 @@ theorem decay (m : Bool) (μ s : ℝ) (hm : μ < 0) (hs : s^2=1) :
       (show T ∈ Icc 0 T from ⟨hT,le_rfl⟩)
     intro a ha
     apply mul_nonpos_of_nonpos_of_nonneg _ (Real.exp_pos _).le
-    linarith [vb a ((he a ⟨ha.1,ha.2.le⟩).trans_lt b2)]
+    grind
   change V T ≤ V 0 * Real.exp (-c*T)
   rw [neg_mul,Real.exp_neg,← div_eq_mul_inv,le_div_iff₀ (Real.exp_pos _)]
   exact hfinal
@@ -235,8 +231,8 @@ theorem fixed_iff (μ : ℝ) (v : E) : field false μ v = 0 ↔
     have h3 : x+A*y = 0 := congrArg (fun q : E ↦ q.2.2) h
     have h4 : x^2+y^2=0 := by
       linear_combination x*h3-y*h2
-    have hx : x=0 := by nlinarith [sq_nonneg y,sq_nonneg x]
-    have hy : y=0 := by nlinarith [sq_nonneg y,sq_nonneg x]
+    have hx : x=0 := by nlinarith
+    have hy : y=0 := by grind
     obtain h|h := mul_eq_zero.mp h1
     · simp [center,h,hx,hy]
     have e : (z-1)*(z+1)=0 := by nlinarith
@@ -256,17 +252,11 @@ theorem exchange (s : ℝ) (hs : s^2=1) (μ : ℝ) (hm : |μ| < 1/2) :
     HasDerivAt (axial true μ) (-2*μ*(1-μ)) q ∧
     (μ ≠ 0 → (2*μ)*(-2*μ*(1-μ)) < 0) := by
   dsimp only
-  have hp : 0 < 1-μ := by linarith [(abs_lt.mp hm).2]
-  have sq : (s*Real.sqrt (1-μ))^2 = 1-μ := by
-    rw [mul_pow,hs,Real.sq_sqrt hp.le,one_mul]
+  have hp : 0 < 1-μ := by grind
+  have sq : (s*Real.sqrt (1-μ))^2 = 1-μ := by grind
   refine ⟨?_,?_,?_,?_,?_,?_⟩
   · simp [field,center,axial,sq]
-  · constructor
-    · intro h
-      rw [h,hs] at sq
-      linarith
-    · rintro rfl
-      simp
+  · grind
   · have H := (((hasDerivAt_const μ (1:ℝ)).sub (hasDerivAt_id μ)).sqrt hp.ne').const_mul s
     apply H.congr_deriv
     simp [Pi.sub_apply]

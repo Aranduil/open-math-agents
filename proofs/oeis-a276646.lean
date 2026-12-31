@@ -53,18 +53,9 @@ private lemma prefix_bound (n : ℕ) :
     let m := n + 1 - b
     have hsplit : b - 1 + m = n := by dsimp [m]; omega
     have hblock := block_bound d m (by change m ≤ 9 * b; dsimp [m]; omega)
-    have hprev := ih (b - 1) (by omega)
-    calc
-      _ = (∑ i ∈ range (b - 1), decimalFraction (i + 1)) +
-          ∑ j ∈ range m, decimalFraction (b + j) := by
-            conv_lhs => rw [← hsplit, sum_range_add]
-            congr 1
-            apply sum_congr rfl
-            intro j _
-            congr 1
-            omega
-      _ ≤ (11 / 20 : ℚ) * (b - 1 : ℕ) + (11 / 20 : ℚ) * m := add_le_add hprev hblock
-      _ = _ := by rw [← mul_add, ← Nat.cast_add, hsplit]
+    rw [← hsplit, sum_range_add, Nat.cast_add, mul_add]
+    refine add_le_add (ih _ (by omega)) ?_
+    simpa only [show ∀ j, b - 1 + j + 1 = b + j by omega] using hblock
 
 theorem OMA.solution : type_of% @OMA.S_oeis_a276646.main := by
   intro n hn

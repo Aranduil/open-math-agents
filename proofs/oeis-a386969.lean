@@ -13,11 +13,11 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a386969.main := by
       rcases n with _ | n
       · simpa
       rw [hs, nextValue]
-      split <;> rename_i h <;> simp only [ih n (by omega)] at h ⊢ <;> split_ifs at h ⊢ <;> try first | contradiction | omega
+      split <;> rename_i h <;> rw [ih n (by omega)] at h ⊢ <;>
+        split_ifs at h ⊢ <;> try first | contradiction | omega
       all_goals first
         | (have := h.2 ⟨1, by omega⟩; dsimp at this; omega)
-        | exact (h ⟨by omega, fun ⟨i, hi⟩ => by
-            have := ih i (by omega); dsimp; split_ifs at this <;> omega⟩).elim
+        | exact (h ⟨by omega, fun ⟨i, hi⟩ => by grind⟩).elim
   refine ⟨fun n hn => by rw [F]; split_ifs <;> omega, fun n => ?_⟩
   rcases n with _ | _ | _ | _ | _ | _ | _ | n <;> simp [lag, F, numerator]
   split_ifs <;> omega

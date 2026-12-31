@@ -1,11 +1,11 @@
 import OMAReductions.R_Erdos11_erdos_11_variants_all_odd_R3_H2_R1
+open Bool (and_eq_true)
+open Nat (factorial modEq_iff_dvd' sub_le)
 
 -- Credit: @mjkang-estrella
 -- Erdős problem 11, https://www.erdosproblems.com/11 and Formal Conjectures
 -- Granville and Soundararajan, A binary additive problem of Erdős and the
 -- order of 2 mod p², for the context of Wieferich primes.
--- @frank-embleton's ordinary/Wieferich split and repeated-hit argument,
--- @LordMike's one-class bound and the adaptation in this reduction:
 -- https://lefttosolve.com/p/Erdos11.erdos_11.variants.all_odd.R3.H2.R1.H1
 --
 -- Retain exact ceiling terms for p ≤ 1024, 1093 and 3511. Between there
@@ -34,7 +34,7 @@ private def cut (p : ℕ) : ℕ → ℕ
     if firstProduct (d-1) % p != 0 then d else cut p i
 
 private def charge (p : ℕ) : ℕ :=
-  if p == 1 || Nat.gcd p (Nat.factorial 1024) != 1 then 0
+  if p == 1 || Nat.gcd p (factorial 1024) != 1 then 0
   else if p == 1093 || p == 3511 then 0
   else if modPower (p*p) (p-1) == 1 then 1000000000
   else 1 + 20000000000 / (p * cut p 10)
@@ -53,7 +53,7 @@ private lemma period (m i : ℕ) : per m ∣ i ↔ 1 ≡ 2^i [MOD m] := by
   simp [eq_comm]
 
 private lemma rep {p : ℕ} (h : p.Prime) (ho : p ≠ 2) : Nat.Coprime 2 p :=
-  (Nat.coprime_primes Nat.prime_two h).mpr ho.symm
+  (Nat.coprime_primes Nat.prime_two h).2 ho.symm
 
 private lemma period_info {m : ℕ} (hm : 0 < m) (hc : Nat.Coprime 2 m) :
     0 < per m ∧ per m ∣ m.totient := by
@@ -63,7 +63,7 @@ private lemma period_info {m : ℕ} (hm : 0 < m) (hc : Nat.Coprime 2 m) :
     rw [per, ← orderOf_units]
     simp [u, ZMod.coe_unitOfCoprime]
   rw [eq]
-  exact ⟨orderOf_pos _, orderOf_dvd_iff_pow_eq_one.mpr (ZMod.pow_totient _)⟩
+  exact ⟨orderOf_pos _, orderOf_dvd_iff_pow_eq_one.2 (ZMod.pow_totient _)⟩
 
 private lemma per_pos {p : ℕ} (h : p.Prime) (ho : p ≠ 2) : 0 < per p :=
   (period_info h.pos (rep h ho)).1
@@ -72,7 +72,7 @@ private lemma per_square {p : ℕ} (h : p.Prime) (ho : p ≠ 2) : 0 < per (p*p) 
   (period_info (Nat.mul_pos h.pos h.pos) ((rep h ho).mul_right (rep h ho))).1
 
 private lemma per_div {m : ℕ} : m ∣ 2^(per m)-1 := by
-  rw [← Nat.modEq_iff_dvd' (one_le_pow₀ (by decide : 1 ≤ (2:ℕ))), ← period]
+  rw [← modEq_iff_dvd' (one_le_pow₀ (by decide : 1 ≤ (2:ℕ))), ← period]
 
 private lemma ordinary {p : ℕ} (hp : p.Prime) (ho : p ≠ 2)
     (h : ¬ p*p ∣ 2^(p-1)-1) : p * per p ≤ per (p*p) := by
@@ -84,19 +84,17 @@ private lemma ordinary {p : ℕ} (hp : p.Prime) (ho : p ≠ 2)
     exact (period_info hp.pos (rep hp ho)).2
   have hr : p ∣ per (p*p) := by
     by_contra hnd
-    have hq := (hp.coprime_iff_not_dvd.mpr hnd).symm.dvd_of_dvd_mul_left ht
-    exact h ((Nat.modEq_iff_dvd' (by exact one_le_pow₀ (by decide : 1 ≤ (2:ℕ)))).mp
-      ((period _ _).mp hq))
+    have hq := (hp.coprime_iff_not_dvd.2 hnd).symm.dvd_of_dvd_mul_left ht
+    exact h ((modEq_iff_dvd' (by exact one_le_pow₀ (by decide : 1 ≤ (2:ℕ)))).1
+      ((period _ _).1 hq))
   have hs : per p ∣ per (p*p) := by
-    exact (period _ _).mpr (((period (p*p) _).mp (dvd_refl _)).of_dvd (dvd_mul_right _ _))
-  have hc : Nat.Coprime p (p-1) := (Nat.coprime_self_sub_right hp.one_lt.le).mpr (by simp)
+    exact (period _ _).2 (((period (p*p) _).1 (dvd_refl _)).of_dvd (dvd_mul_right _ _))
+  have hc : Nat.Coprime p (p-1) := (Nat.coprime_self_sub_right hp.one_lt.le).2 (by simp)
   exact Nat.le_of_dvd (per_square hp ho) ((hc.of_dvd_right hl).mul_dvd_of_dvd_of_dvd hr hs)
 
 private noncomputable def countHits (n L p : ℕ) : ℕ :=
   ((Icc 1 L).filter fun i => p^2 ∣ n - 2^i).card
 
--- The one-class bound of @LordMike in the parent reduction, as used
--- there by @frank-embleton. Retain the strict gap before rounding.
 private lemma gap {n L p : ℕ} (fits : 2^L < n) (hp : p.Prime) (ho : p ≠ 2)
     (many : 2 ≤ countHits n L p) :
     (countHits n L p - 1) * per (p*p) < L := by
@@ -106,16 +104,16 @@ private lemma gap {n L p : ℕ} (fits : 2^L < n) (hp : p.Prime) (ho : p ≠ 2)
   have sub : countHits n L p ≤ A.card := by
     apply card_le_card_of_injOn (fun l => l-1)
     · intro l hl
-      obtain ⟨hi, hd⟩ := mem_filter.mp hl
-      obtain ⟨lo, up⟩ := mem_Icc.mp hi
+      obtain ⟨hi, hd⟩ := mem_filter.1 hl
+      obtain ⟨lo, up⟩ := mem_Icc.1 hi
       have le := (Nat.pow_le_pow_right (by decide : 0 < 2) up).trans fits.le
-      apply mem_filter.mpr
-      refine ⟨mem_range.mpr (by dsimp; omega), ?_⟩
-      rw [Nat.sub_add_cancel lo, Nat.modEq_iff_dvd' le, ← pow_two]
+      apply mem_filter.2
+      refine ⟨mem_range.2 (by dsimp; omega), ?_⟩
+      rw [Nat.sub_add_cancel lo, modEq_iff_dvd' le, ← pow_two]
       exact hd
     · intro i hi j hj eq
-      have h1 := (mem_Icc.mp (mem_filter.mp hi).1).1
-      have h2 := (mem_Icc.mp (mem_filter.mp hj).1).1
+      have h1 := (mem_Icc.1 (mem_filter.1 hi).1).1
+      have h2 := (mem_Icc.1 (mem_filter.1 hj).1).1
       dsimp at eq
       omega
   have h := one_class_bound (p*p) n 1 L co
@@ -158,7 +156,7 @@ private lemma ordinary_test {p : ℕ} (hp : 2 < p) (hx : modPower (p*p) (p-1) �
   intro h
   apply hx
   have e : 1 ≡ 2^(p-1) [MOD p*p] :=
-    (Nat.modEq_iff_dvd' (one_le_pow₀ (by decide : 1 ≤ (2:ℕ)))).mpr h
+    (modEq_iff_dvd' (one_le_pow₀ (by decide : 1 ≤ (2:ℕ)))).2 h
   rw [residue]
   exact (show 2^(p-1) % (p*p) = 1 % (p*p) from e.symm).trans (Nat.mod_eq_of_lt (by nlinarith))
 
@@ -189,7 +187,7 @@ private lemma mid_charge {p n L : ℕ} (fits : 2^L < n) (hp : p.Prime) (hl : 102
     (cap : charge p ≤ 26000000) :
     10000000000 * countHits n L p ≤ charge p * L := by
   have ho : p ≠ 2 := by omega
-  have hc : p.gcd (Nat.factorial 1024) = 1 := hp.coprime_iff_not_dvd.mpr
+  have hc : p.gcd (factorial 1024) = 1 := hp.coprime_iff_not_dvd.2
     (by rw [hp.dvd_factorial]; omega)
   have he : charge p = if modPower (p*p) (p-1) = 1 then 1000000000
       else 1 + 20000000000 / (p * cut p 10) := by
@@ -236,7 +234,7 @@ private lemma mid_bound (hc : run 19 0 ≤ 26000000) {n L : ℕ} (fits : 2^L < n
       p ≠ 1093 ∧ p ≠ 3511 ∧ 2 ≤ countHits n L p) :
     10000000000 * (∑ p ∈ s, countHits n L p) ≤ 26000000 * L := by
   have hodd (p : ℕ) (h : p ∈ s) : 2*(p/2)+1 = p := by
-    have hd := Nat.odd_iff.mp ((hs p h).1.odd_of_ne_two (by have := (hs p h).2.1; omega))
+    have hd := Nat.odd_iff.1 ((hs p h).1.odd_of_ne_two (by have := (hs p h).2.1; omega))
     omega
   have ht : (∑ p ∈ s, charge p) ≤ 26000000 := by
     rw [run_eq] at hc
@@ -253,7 +251,7 @@ private lemma mid_bound (hc : run 19 0 ≤ 26000000) {n L : ℕ} (fits : 2^L < n
       _ ≤ ∑ j ∈ Ico (0*2^19) ((0+1)*2^19), charge (2*j+1) := by
         refine sum_le_sum_of_subset_of_nonneg ?_ fun _ _ _ => Nat.zero_le _
         intro i hi
-        obtain ⟨p,hp,rfl⟩ := mem_image.mp hi
+        obtain ⟨p,hp,rfl⟩ := mem_image.1 hi
         have := (hs p hp).2.2.1
         have := hodd p hp
         simp only [mem_Ico,f]; omega
@@ -285,13 +283,13 @@ private lemma spaced_le {m d : ℕ} (hp : 0 < per m) (h : spaced m d = true) :
 
 private lemma good_le {p r : ℕ} (hp : p.Prime) (ho : p ≠ 2) (h : good p r = true) :
     0 < r ∧ r ≤ per (p*p) := by
-  rw [good,Bool.and_eq_true,decide_eq_true_eq] at h
+  rw [good,and_eq_true,decide_eq_true_eq] at h
   obtain ⟨h0,h⟩ := h
   refine ⟨h0,?_⟩
   have hp2 : 2 < p := by have := hp.two_le; omega
   split at h
   · exact spaced_le (per_square hp ho) h
-  · simp only [Bool.and_eq_true, bne_iff_ne, decide_eq_true_eq] at h
+  · simp only [and_eq_true, bne_iff_ne, decide_eq_true_eq] at h
     exact h.1.2.trans ((Nat.mul_le_mul_left p (spaced_le (per_pos hp ho) h.2)).trans
       (ordinary hp ho (ordinary_test hp2 h.1.1)))
 
@@ -303,7 +301,7 @@ private lemma load_le {n L p r : ℕ} (fits : 2^L < n) (hp : p.Prime) (ho : p �
   have hh := (Nat.mul_le_mul_left (countHits n L p-1) hr').trans_lt (gap fits hp ho many)
   have hrl : r < L := lt_of_le_of_lt (by
     simpa using Nat.mul_le_mul_right r (show 1 ≤ countHits n L p-1 by omega)) hh
-  have hl : countHits n L p - 1 ≤ (L-1)/r := (Nat.le_div_iff_mul_le hr).mpr (by omega)
+  have hl : countHits n L p - 1 ≤ (L-1)/r := (Nat.le_div_iff_mul_le hr).2 (by omega)
   rw [load, if_pos hrl]
   omega
 
@@ -336,7 +334,7 @@ private lemma linearLoad (L : ℕ) (t : Data11) :
         have ht := Nat.mul_le_mul_left ((L-1)/a.2) hp.le
         rw [← mul_assoc, add_comm (1000000000 / _)] at ht
         have hz := ht.trans (Nat.mul_le_mul_right _
-          ((Nat.div_mul_le_self (L-1) a.2).trans (Nat.sub_le L 1)))
+          ((Nat.div_mul_le_self (L-1) a.2).trans (sub_le L 1)))
         nlinarith only [hz]
       · omega
     simp only [totalLoad,slope,List.map_cons,List.sum_cons,List.length_cons] at *
@@ -359,7 +357,7 @@ private lemma test_sound {t : Data11} (xs : List ℕ) (a L : ℕ)
     apply Nat.le_of_mul_le_mul_right _ (Nat.mul_pos (show 0 < 1000000000 by decide) h0)
     nlinarith only [h1,h2,h3]
   | cons b xs ih =>
-    simp only [test,Bool.and_eq_true,decide_eq_true_eq] at h
+    simp only [test,and_eq_true,decide_eq_true_eq] at h
     rcases le_or_gt L b with hh|hh
     · exact (Nat.mul_le_mul_left _ (monoLoad hh t)).trans (h.1.trans (by omega))
     · exact ih _ h.2 (by omega) hh
@@ -368,7 +366,7 @@ private def covered (t : Data11) : Bool :=
   let keys := t.map Prod.fst
   (t.all fun x => good x.1 x.2) &&
   ((List.range 1025).all fun p =>
-    (if p ≤ 32 then decide (p ≤ 2 ∨ ¬ p.Prime) else Nat.gcd p (Nat.factorial 32) != 1) ||
+    (if p ≤ 32 then decide (p ≤ 2 ∨ ¬ p.Prime) else Nat.gcd p (factorial 32) != 1) ||
     keys.any (· == p)) &&
   decide (1093 ∈ keys ∧ 3511 ∈ keys)
 
@@ -379,15 +377,15 @@ private lemma cover_bound {n L : ℕ} (fits : 2^L < n) (s : Finset ℕ)
     (∑ p ∈ s, countHits n L p) ≤ totalLoad L t := by
   induction t generalizing s with
   | nil =>
-    have he : s = ∅ := eq_empty_iff_forall_notMem.mpr fun p hp => by simpa using sub p hp
+    have he : s = ∅ := eq_empty_iff_forall_notMem.2 fun p hp => by simpa using sub p hp
     simp [he]
   | cons x t ih =>
     have h : (∑ p ∈ s.erase x.1, countHits n L p) ≤ totalLoad L t := by
       refine ih (s.erase x.1) (fun p hp => hs p (mem_of_mem_erase hp))
         (fun y hy => val y (List.mem_cons_of_mem _ hy)) ?_
       intro p hp
-      obtain ⟨hne,hp⟩ := mem_erase.mp hp
-      exact (List.mem_cons.mp (sub p hp)).resolve_left hne
+      obtain ⟨hne,hp⟩ := mem_erase.1 hp
+      exact (List.mem_cons.1 (sub p hp)).resolve_left hne
     change _ ≤ load L x.2 + totalLoad L t
     by_cases hx : x.1 ∈ s
     · rw [← add_sum_erase s _ hx]
@@ -400,8 +398,8 @@ private lemma small_bound {n L : ℕ} (fits : 2^L < n) (hL : 50 ≤ L) (s : Fins
     (hs : ∀ p ∈ s, p.Prime ∧ p ≠ 2 ∧ 2 ≤ countHits n L p ∧ (p ≤ 1024 ∨ p = 1093 ∨ p = 3511))
     (t : Data11) (xs : List ℕ) (ok : (covered t && test t 50 xs) = true) :
     1000 * (∑ p ∈ s, countHits n L p) ≤ 326 * L := by
-  obtain ⟨hc,ht⟩ := Bool.and_eq_true_iff.mp ok
-  simp only [covered,Bool.and_eq_true,List.all_eq_true,List.mem_range,decide_eq_true_eq] at hc
+  obtain ⟨hc,ht⟩ := Bool.and_eq_true_iff.1 ok
+  simp only [covered,and_eq_true,List.all_eq_true,List.mem_range,decide_eq_true_eq] at hc
   refine le_trans (Nat.mul_le_mul_left _ (cover_bound fits s (fun p hp =>
     ⟨(hs p hp).1,(hs p hp).2.1,(hs p hp).2.2.1⟩) t hc.1.1 ?_)) (test_sound xs 50 L ht (by decide) hL)
   intro p hp
@@ -410,10 +408,10 @@ private lemma small_bound {n L : ℕ} (fits : 2^L < n) (hL : 50 ≤ L) (s : Fins
   · have := hpr.two_le
     have hb := hc.1.2 p (by omega)
     have hzero : (if p ≤ 32 then decide (p ≤ 2 ∨ ¬ p.Prime)
-                 else Nat.gcd p (Nat.factorial 32) != 1) = false := by
+                 else Nat.gcd p (factorial 32) != 1) = false := by
       split
       · simp [show ¬ p ≤ 2 by omega,hpr]
-      · have hg : p.gcd (Nat.factorial 32) = 1 := hpr.coprime_iff_not_dvd.mpr
+      · have hg : p.gcd (factorial 32) = 1 := hpr.coprime_iff_not_dvd.2
           (by rw [hpr.dvd_factorial]; omega)
         simp [hg]
     rw [hzero, Bool.false_or,List.any_eq_true] at hb
@@ -446,30 +444,30 @@ private lemma sparse {d : ℕ} (hd : 0 < d) (s : Finset ℕ)
   have h : (2:ℕ)^(20*s.card) ≤ 2^d := by
     rw [pow_mul, ← prod_const]
     exact (prod_le_prod' (fun p hp => (hs p hp).2.1)).trans
-      ((Nat.le_of_dvd (by omega) hprod).trans (Nat.sub_le _ _))
-  exact (Nat.pow_le_pow_iff_right (by decide : 1 < (2:ℕ))).mp h
+      ((Nat.le_of_dvd (by omega) hprod).trans (sub_le _ _))
+  exact (Nat.pow_le_pow_iff_right (by decide : 1 < (2:ℕ))).1 h
 
 private lemma slow {N : ℕ} (hN : 1024 ≤ N) (s : Finset ℕ)
     (hs : ∀ p ∈ s, p.Prime ∧ N*N < p ∧ per p ≤ 8*N) :
     ∑ p ∈ s, wt p ≤ 2 / (5*(N:ℝ)) := by
   have hn : (0:ℝ) < N := by exact_mod_cast (show 0 < N by omega)
   have hf (p : ℕ) (hp : p ∈ s) : per p ∈ Icc 1 (8*N) :=
-    mem_Icc.mpr ⟨per_pos (hs p hp).1 (by have := (hs p hp).2.1; nlinarith), (hs p hp).2.2⟩
+    mem_Icc.2 ⟨per_pos (hs p hp).1 (by have := (hs p hp).2.1; nlinarith), (hs p hp).2.2⟩
   rw [← sum_fiberwise_of_maps_to hf]
   refine le_trans (sum_le_card_nsmul _ _ (1/(20*(N:ℝ)*N)) ?_) ?_
   · intro d hd
-    have hd' := (mem_Icc.mp hd).1
+    have hd' := (mem_Icc.1 hd).1
     have hdr : (0:ℝ) < d := by exact_mod_cast hd'
     let F := s.filter fun p => per p = d
     have hc : 20 * F.card ≤ d := by
       refine sparse hd' F ?_
       intro p hp
-      obtain ⟨hp,e⟩ := mem_filter.mp hp
+      obtain ⟨hp,e⟩ := mem_filter.1 hp
       exact ⟨(hs p hp).1,by have := (hs p hp).2.1; nlinarith,e⟩
     have hc' : 20 * (F.card:ℝ) ≤ d := by exact_mod_cast hc
     refine le_trans (sum_le_card_nsmul F wt (1/((N:ℝ)*N*d)) ?_) ?_
     · intro p hp
-      obtain ⟨hp,e⟩ := mem_filter.mp hp
+      obtain ⟨hp,e⟩ := mem_filter.1 hp
       have hnp : (N:ℝ)*N ≤ p := by exact_mod_cast (hs p hp).2.1.le
       unfold wt
       rw [e]
@@ -487,7 +485,7 @@ private lemma fast {N : ℕ} (hN : 1024 ≤ N) (s : Finset ℕ)
     ∑ p ∈ s, wt p ≤ 3 / (8*(N:ℝ)) := by
   have hn : (0:ℝ) < N := by exact_mod_cast (show 0 < N by omega)
   have hc : s.card ≤ 3*(N*N) := by
-    have hsub : s ⊆ Ioc (N*N) (4*(N*N)) := fun p hp => mem_Ioc.mpr ⟨(hs p hp).1,(hs p hp).2.1⟩
+    have hsub : s ⊆ Ioc (N*N) (4*(N*N)) := fun p hp => mem_Ioc.2 ⟨(hs p hp).1,(hs p hp).2.1⟩
     exact (card_le_card hsub).trans (by rw [Nat.card_Ioc]; omega)
   have hc' : (s.card:ℝ) ≤ 3*((N:ℝ)*N) := by exact_mod_cast hc
   refine le_trans (sum_le_card_nsmul s wt (1/((N:ℝ)*N*(8*N))) ?_) ?_
@@ -505,11 +503,11 @@ private lemma band {N : ℕ} (hN : 1024 ≤ N) (s : Finset ℕ)
   rw [← sum_filter_add_sum_filter_not s (fun p => per p ≤ 8*N)]
   have a := slow hN (s.filter fun p => per p ≤ 8*N) (by
     intro p hp
-    obtain ⟨hp,h⟩ := mem_filter.mp hp
+    obtain ⟨hp,h⟩ := mem_filter.1 hp
     exact ⟨(hs p hp).1,(hs p hp).2.1,h⟩)
   have b := fast hN (s.filter fun p => ¬ per p ≤ 8*N) (by
     intro p hp
-    obtain ⟨hp,h⟩ := mem_filter.mp hp
+    obtain ⟨hp,h⟩ := mem_filter.1 hp
     exact ⟨(hs p hp).2.1,(hs p hp).2.2,lt_of_not_ge h⟩)
   refine (add_le_add a b).trans ?_
   have hn : (0:ℝ) < N := by exact_mod_cast (show 0 < N by omega)
@@ -522,7 +520,7 @@ private lemma by_scales (k N : ℕ) (hN : 1024 ≤ N) (s : Finset ℕ)
   induction k generalizing N s with
   | zero =>
     have : s = ∅ := by
-      apply eq_empty_iff_forall_notMem.mpr
+      apply eq_empty_iff_forall_notMem.2
       intro p hp
       have := hs p hp
       rw [pow_zero,one_mul] at this
@@ -533,11 +531,11 @@ private lemma by_scales (k N : ℕ) (hN : 1024 ≤ N) (s : Finset ℕ)
     rw [← sum_filter_add_sum_filter_not s (fun p => p ≤ 4*(N*N))]
     have a := band hN (s.filter fun p => p ≤ 4*(N*N)) (by
       intro p hp
-      obtain ⟨hp,h⟩ := mem_filter.mp hp
+      obtain ⟨hp,h⟩ := mem_filter.1 hp
       exact ⟨(hs p hp).1,(hs p hp).2.1,h⟩)
     have b := ih (2*N) (by omega) (s.filter fun p => ¬ p ≤ 4*(N*N)) (by
       intro p hp
-      obtain ⟨hp,h⟩ := mem_filter.mp hp
+      obtain ⟨hp,h⟩ := mem_filter.1 hp
       refine ⟨(hs p hp).1,by nlinarith,?_⟩
       exact (hs p hp).2.2.trans (by rw [pow_succ]; exact le_of_eq (by ring)))
     refine (add_le_add a b).trans ?_
@@ -569,69 +567,46 @@ private lemma tail_bound {n L : ℕ} (fits : 2^L < n) (s : Finset ℕ)
   have : (10240:ℝ) * (∑ p ∈ s, (countHits n L p:ℝ)) ≤ 31 * L := by linarith
   exact_mod_cast this
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block0 : run 15 0 = 21319238 := by decide +kernel
+theorem ckd1 (ν1 ν2 : _) (h : run 15 ν1 = ν2 := by decide +kernel) :
+    run 15 ν1 = ν2 := h
 
 set_option maxHeartbeats 50000000 in
+section
 set_option maxRecDepth 50000 in
-private theorem block1 : run 15 1 = 1288622 := by decide +kernel
+section
+private def block0 := ckd1 0 21319238
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block2 : run 15 2 = 697034 := by decide +kernel
+private def block1 := ckd1 1 1288622
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block3 : run 15 3 = 467055 := by decide +kernel
+private def block2 := ckd1 2 697034
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block4 : run 15 4 = 360933 := by decide +kernel
+private def block3 := ckd1 3 467055
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block5 : run 15 5 = 283232 := by decide +kernel
+private def block4 := ckd1 4 360933
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block6 : run 15 6 = 234717 := by decide +kernel
+private def block5 := ckd1 5 283232
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block7 : run 15 7 = 205542 := by decide +kernel
+private def block6 := ckd1 6 234717
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block8 : run 15 8 = 177248 := by decide +kernel
+private def block7 := ckd1 7 205542
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block9 : run 15 9 = 158570 := by decide +kernel
+private def block8 := ckd1 8 177248
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block10 : run 15 10 = 141509 := by decide +kernel
+private def block9 := ckd1 9 158570
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block11 : run 15 11 = 128671 := by decide +kernel
+private def block10 := ckd1 10 141509
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block12 : run 15 12 = 117704 := by decide +kernel
+private def block11 := ckd1 11 128671
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block13 : run 15 13 = 108428 := by decide +kernel
+private def block12 := ckd1 12 117704
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block14 : run 15 14 = 100149 := by decide +kernel
+private def block13 := ckd1 13 108428
 
-set_option maxHeartbeats 50000000 in
-set_option maxRecDepth 50000 in
-private theorem block15 : run 15 15 = 93623 := by decide +kernel
+private def block14 := ckd1 14 100149
+
+private def block15 := ckd1 15 93623
+end
+end
 
 
 private theorem combine (k i : ℕ) {x y : ℕ}
@@ -656,24 +631,24 @@ theorem OMA.solution : OMA.R_Erdos11_erdos_11_variants_all_odd_R3_H2_R1.H1 := by
   have a : 1000 * (∑ p ∈ A, countHits n L p) ≤ 326 * L := by
     refine small_bound fits hL A ?_ table stops small_verified
     intro p hp
-    obtain ⟨hp,hs⟩ := mem_filter.mp hp
-    obtain ⟨_,hpr,ho,_,hc⟩ := mem_filter.mp hp
+    obtain ⟨hp,hs⟩ := mem_filter.1 hp
+    obtain ⟨_,hpr,ho,_,hc⟩ := mem_filter.1 hp
     exact ⟨hpr,ho,hc,hs⟩
   have b : 10000000000 * (∑ p ∈ B, countHits n L p) ≤ 26000000 * L := by
     refine mid_bound medium_verified fits B ?_
     intro p hp
-    obtain ⟨hp,hhi⟩ := mem_filter.mp hp
-    obtain ⟨hp,hs⟩ := mem_filter.mp hp
-    obtain ⟨_,hpr,_,_,hc⟩ := mem_filter.mp hp
+    obtain ⟨hp,hhi⟩ := mem_filter.1 hp
+    obtain ⟨hp,hs⟩ := mem_filter.1 hp
+    obtain ⟨_,hpr,_,_,hc⟩ := mem_filter.1 hp
     unfold small at hs
     exact ⟨hpr,by omega,hhi,by omega,by omega,hc⟩
   have c : 10240 * (∑ p ∈ C, countHits n L p) ≤ 31 * L := by
     refine tail_bound fits C ?_
     intro p hp
-    obtain ⟨hp,hhi⟩ := mem_filter.mp hp
-    obtain ⟨hp,_⟩ := mem_filter.mp hp
-    obtain ⟨hr,hpr,_,hreg,hc⟩ := mem_filter.mp hp
-    exact ⟨hpr,lt_of_not_ge hhi,Nat.le_of_lt_succ (mem_range.mp hr),hreg.resolve_left hhi,hc⟩
+    obtain ⟨hp,hhi⟩ := mem_filter.1 hp
+    obtain ⟨hp,_⟩ := mem_filter.1 hp
+    obtain ⟨hr,hpr,_,hreg,hc⟩ := mem_filter.1 hp
+    exact ⟨hpr,lt_of_not_ge hhi,Nat.le_of_lt_succ (mem_range.1 hr),hreg.resolve_left hhi,hc⟩
   have ub : (S.biUnion hits).card ≤ (∑ p ∈ S, countHits n L p) := card_biUnion_le
   rw [← sum_filter_add_sum_filter_not S small,
     ← sum_filter_add_sum_filter_not R (fun p => p ≤ 1048576)] at ub

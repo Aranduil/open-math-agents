@@ -33,10 +33,7 @@ private theorem center_card (n : ℕ) : (center n).card = n%2 := by
   unfold center
   split_ifs with h <;> simp <;> omega
 
-private theorem unit_cases (s : Finset Unit) : s=∅ ∨ s={()} := by
-  by_cases hu : ()∈s
-  · right; ext u; cases u; simp [hu]
-  · left; ext u; cases u; simp [hu]
+private theorem unit_cases : ∀ s : Finset Unit, s=∅ ∨ s={()} := by decide
 
 private def fixed (n : ℕ) := (words n).filter fun w => w.1=w.2.1
 
@@ -47,11 +44,8 @@ private theorem fixed_info {n : ℕ} {w : Word n} (hw : w ∈ fixed n) :
   unfold blackCount at he
   rw [← hpal] at he
   refine ⟨hpal,?_⟩
-  rcases unit_cases w.2.2 with hh|hh <;> rw [hh] at he ⊢ <;> simp at he
-  · have hpar : n % 2=0 := by omega
-    simp [center,hpar]; omega
-  · have hpar : n % 2≠0 := by omega
-    simp [center,hpar]; omega
+  rcases unit_cases w.2.2 with hh|hh <;> rw [hh] at he ⊢ <;>
+    simp [center] at he ⊢ <;> omega
 
 private def fixedEquiv (n : ℕ) : ↥(fixed n) ≃ ↥((univ : Finset (Half n)).powersetCard (n/2)) where
   toFun w := ⟨w.val.1,by simp [(fixed_info w.property).2.1]⟩
@@ -84,13 +78,8 @@ private theorem reversal_count (n : ℕ) :
   let A := (words n).filter fun w => halfKey w.1 < halfKey w.2.1
   let B := (words n).filter fun w => halfKey w.2.1 < halfKey w.1
   have hpair : A.card=B.card := by
-    apply card_nbij' (rev (n:=n)) (rev (n:=n))
-    · intro w hw
-      simpa [A,B,rev,mem_words,blackCount,add_comm,add_left_comm,add_assoc] using hw
-    · intro w hw
-      simpa [A,B,rev,mem_words,blackCount,add_comm,add_left_comm,add_assoc] using hw
-    · intro w _; rfl
-    · intro w _; rfl
+    apply card_nbij' (rev (n:=n)) (rev (n:=n)) <;>
+      intro w hw <;> first | rfl | simpa [A,B,rev,mem_words,blackCount,add_comm,add_left_comm,add_assoc] using hw
   change 2*A.card + _ = _
   rw [two_mul,show A.card + A.card = A.card+B.card from congrArg (A.card+·) hpair]
   unfold A B fixed
@@ -99,13 +88,8 @@ private theorem reversal_count (n : ℕ) :
     _ = ∑ _w ∈ words n, 1 := by
       apply sum_congr rfl
       intro w _
-      rcases lt_trichotomy (halfKey w.1) (halfKey w.2.1) with h|h|h
-      · have hh : w.1 ≠ w.2.1 := fun e => (ne_of_lt h) (congrArg halfKey e)
-        simp [h,hh,not_lt_of_gt h]
-      · have hh := key_injective h
-        simp [hh]
-      · have hh : w.1 ≠ w.2.1 := fun e => (ne_of_gt h) (congrArg halfKey e)
-        simp [h,hh,not_lt_of_gt h]
+      simp only [← key_injective.eq_iff]
+      split_ifs <;> first | rfl | grind
     _ = _ := by simp
 
 private theorem middle_double (n : ℕ) (hn : 0<n) :

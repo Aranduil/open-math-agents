@@ -27,16 +27,8 @@ private theorem tab_mem {m n : ℕ} :
   | succ n ih =>
     simp only [tab_snoc, List.mem_append, List.mem_singleton, ih]
     constructor
-    · rintro ((h | ⟨k, hk, h⟩) | h)
-      · exact Or.inl h
-      · exact Or.inr ⟨k, by omega, h⟩
-      · exact Or.inr ⟨n + 1, le_rfl, h.symm⟩
-    · rintro (h | ⟨k, hk, h⟩)
-      · exact Or.inl (Or.inl h)
-      · by_cases hkn : k ≤ n
-        · exact Or.inl (Or.inr ⟨k, hkn, h⟩)
-        · have : k = n + 1 := by omega
-          exact Or.inr (this ▸ h).symm
+    · grind
+    · grind
 
 private theorem shared {p x m : ℕ} (hp : 1 < p) (hx : p ∣ x) (hm : p ∣ m)
     (hm0 : 0 < m) : 1 < x.gcd m :=
@@ -51,7 +43,7 @@ private theorem list_bound (l : List ℕ) : ∃ b, ∀ m ∈ l, m ≤ b := by
     intro m hm
     rcases List.mem_cons.mp hm with rfl | hm
     · exact le_max_left ..
-    · exact (hb m hm).trans (le_max_right ..)
+    · grind
 
 private theorem next_spec (n : ℕ) (hn : 2 ≤ last n) :
     1 ≤ last (n + 1) ∧ last (n + 1) ∉ tab n ∧ Ok (tab n) (last (n + 1)) := by
@@ -64,11 +56,11 @@ private theorem next_spec (n : ℕ) (hn : 2 ≤ last n) :
   · refine ⟨last n * (b + 1) + 1, by omega, fresh (by omega), ?_⟩
     change (if (last n).Prime then (last n).Coprime _ else 1 < (last n).gcd _)
     rw [if_pos hp, hp.coprime_iff_not_dvd, ← Nat.dvd_add_iff_right (Nat.dvd_mul_right ..)]
-    exact Nat.not_dvd_of_pos_of_lt (by decide) (by omega)
+    aesop
   · refine ⟨last n * (b + 1), by omega, fresh hx, ?_⟩
     change (if (last n).Prime then (last n).Coprime _ else 1 < (last n).gcd _)
     rw [if_neg hp]
-    exact shared (by omega) (dvd_refl _) (Nat.dvd_mul_right ..) (by omega)
+    aesop
 
 private theorem last_ge (n : ℕ) : 2 ≤ last n := by
   induction n with
@@ -148,7 +140,7 @@ private theorem last_surjective {m : ℕ} (hm : 1 < m) : ∃ n, last n = m := by
     have hmc : m ∣ c := (Nat.dvd_mul_right m p).trans (Nat.dvd_mul_right ..)
     have hpc : p ∣ c := (Nat.dvd_mul_left p m).trans (Nat.dvd_mul_right ..)
     refine eventually_no_dvd hp hc1 hpc (fun n he => ?_)
-    exact (not_le_of_gt hc) (he ▸ hb n (he.symm ▸ hmc))
+    grind
   obtain ⟨B, hB⟩ := bounded_multiples (hdiv 2 (by decide))
   have hlarge : ∀ᶠ n in atTop, B < (last n).minFac := by
     have hs : ∀ᶠ n in atTop, ∀ p ∈ Finset.Icc 2 B, ¬ p ∣ last n :=
@@ -170,9 +162,7 @@ private theorem last_surjective {m : ℕ} (hm : 1 < m) : ∃ n, last n = m := by
     intro hf
     rcases tab_mem.mp hf with he | ⟨k, _, hk⟩
     · omega
-    · have hle := hB k (hk.symm ▸ Nat.dvd_mul_right 2 p)
-      change B < p at hpB
-      omega
+    · grind
   have hle : last (n + 1) ≤ 2 * p := by
     refine greedy (by omega) hfresh ?_
     change (if (last n).Prime then (last n).Coprime _ else 1 < (last n).gcd _)
@@ -185,16 +175,12 @@ private theorem last_surjective {m : ℕ} (hm : 1 < m) : ∃ n, last n = m := by
   obtain ⟨q, hq, hqd⟩ := Nat.exists_prime_and_dvd (show _ ≠ 1 from ne_of_gt hg)
   have hpq : p ≤ q := Nat.minFac_le_of_dvd hq.two_le (hqd.trans (Nat.gcd_dvd_left ..))
   obtain ⟨k, hk⟩ := hqd.trans (Nat.gcd_dvd_right (last n) (last (n + 1)))
-  have hk0 : k ≠ 0 := by
-    intro h0
-    have := last_ge (n + 1)
-    simp [h0] at hk
-    omega
+  have hk0 : k ≠ 0 := by grind
   have hk2 : k ≤ 2 := by nlinarith
   interval_cases k
   · contradiction
-  · exact hnext.1 (by simpa [hk] using hq)
-  · exact hnext.2 ⟨q, by simpa [Nat.mul_comm] using hk⟩
+  · grind
+  · omega
 
 private theorem getD_last (n : ℕ) : (tab n).getD (n + 1) 0 = last n := by
   cases n with
@@ -232,6 +218,6 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a375564.main := by
       rw [last_injective h]
   · intro m hm
     by_cases he : m = 1
-    · exact ⟨1, le_rfl, a_one.trans he.symm⟩
+    · tauto
     · obtain ⟨n, hn⟩ := last_surjective (show 1 < m by omega)
       exact ⟨n + 2, by omega, (a_add_two n).trans hn⟩

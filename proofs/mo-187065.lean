@@ -1,13 +1,12 @@
 import OMAStatements.S_mo_187065
-import Mathlib
 
 open OMA.S_mo_187065 Set
 
 theorem OMA.solution : type_of% @OMA.S_mo_187065.main := by
-  refine ⟨fun P _ => ?_, fun N => ?_⟩
+  refine ⟨λ P _ ↦ ?_, λ N ↦ ?_⟩
   · have : (0 : ℤ) ≤ i P * v P := by positivity
-    simp only [invariant]
-    refine ⟨⟨fun h => ?_, fun h => by simp [h]⟩, ?_⟩ <;> nlinarith
+    unfold invariant
+    refine ⟨⟨λ h ↦ ?_, λ h ↦ by simp [h]⟩, ?_⟩ <;> nlinarith
   · let R := Icc (0 : ℝ) (N+1) ×ˢ Icc (0 : ℝ) 1
     have hi : lattice ⁻¹' interior R = ∅ := by
       rw [interior_prod_eq]
@@ -15,16 +14,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_187065.main := by
       simp [lattice]
       norm_cast
       grind
-    have hv : lattice ⁻¹' frontier R = Finset.Icc ((0, 0) : ℤ × ℤ) (N + 1, 1) := by
+    have hv : lattice ⁻¹' frontier R = Finset.Icc (0 : ℤ × ℤ) (N + 1, 1) := by
       rw [frontier, preimage_sdiff, hi, (isClosed_Icc.prod isClosed_Icc).closure_eq]
       ext ⟨a, b⟩
       simp [lattice]
       norm_cast
-      grind
-    refine ⟨R, ⟨by simp [R, interior_prod_eq, -Icc_prod_Icc]; positivity, {(0, 0), ((N : ℤ) + 1, 0), (0, 1), ((N : ℤ) + 1, 1)}, ?_⟩, by simp [invariant, i, hi], ?_, ?_⟩
+    refine ⟨R, ⟨by simp [R, interior_prod_eq, -Icc_prod_Icc]; positivity, {0, ((N : ℤ) + 1, 0), (0, 1), ((N : ℤ) + 1, 1)}, ?_⟩, by simp [invariant, i, hi], ?_, ?_⟩
     · trans convexHull ℝ ({0, (N + 1 : ℝ)} ×ˢ {0, 1})
-      · rw [convexHull_prod, convexHull_pair, convexHull_pair,
-          segment_eq_Icc (by positivity), segment_eq_Icc zero_le_one]
+      · simp (disch := positivity) only [R, convexHull_prod, convexHull_pair, segment_eq_Icc]
       · congr
         ext ⟨x, y⟩
         simp [lattice]

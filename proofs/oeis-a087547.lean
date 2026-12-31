@@ -22,21 +22,10 @@ private theorem int_rec (n : ℕ) :
   have hderiv (x : ℝ) : HasDerivAt f (g x) x := by
     have hb : HasDerivAt (fun y : ℝ => 1+y^2) (2*x) x := by
       simpa using (hasDerivAt_id x).pow 2 |>.const_add (1:ℝ)
-    have hh := (hasDerivAt_id x).div (hb.pow (n+1)) (pow_ne_zero _ (hp x).ne')
-    have hval : g x =
-        (1 * (1+x^2)^(n+1) - x * ((n+1 : ℕ) * (1+x^2)^n * (2*x))) /
-          ((1+x^2)^(n+1))^2 := by
-      dsimp [g, integrand]
-      push_cast
-      simp only [pow_succ]
-      have hd : (1+x^2)^n ≠ 0 := pow_ne_zero _ (hp x).ne'
-      field_simp
-      ring
-    have hfun : (id / (fun y : ℝ => 1+y^2)^(n+1)) = f := rfl
-    rw [hfun] at hh
-    simp only [id_eq, one_mul, Nat.add_sub_cancel] at hh
-    rw [hval, one_mul]
-    exact hh
+    apply ((hasDerivAt_id x).div (hb.pow (n+1)) (pow_ne_zero _ (hp x).ne')).congr_deriv
+    simp [g, integrand, pow_succ]
+    field_simp
+    ring
   have hc (j : ℕ) : Continuous (integrand j) :=
     continuous_const.div ((continuous_const.add (continuous_id.pow 2)).pow _) (fun x => pow_ne_zero _ (hp x).ne')
   have hgc : Continuous g :=
@@ -62,27 +51,13 @@ private theorem a_rec (n : ℕ) :
     Real.pi * ((2*(n+1)).factorial : ℝ) / (2^(n+1+1) * (n+1).factorial) =
     (2*(n:ℝ)+1)*((n.factorial : ℝ)*2^(n+1)*J n -
       Real.pi * ((2*n).factorial : ℝ) / (2^(n+1)*n.factorial)) + n.factorial
-  have hf : (n.factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero n
-  have hd : (2:ℝ)^n ≠ 0 := by positivity
-  have hn : (n:ℝ)+1 ≠ 0 := by positivity
   have h := int_rec n
-  have hmul := congrArg (fun r : ℝ => (n.factorial : ℝ)*2^(n+1)*r) h
-  have he : 2*(n+1) = (2*n+1)+1 := by omega
-  rw [he, Nat.factorial_succ (2*n+1), Nat.factorial_succ (2*n), Nat.factorial_succ n]
+  rw [show 2*(n+1) = (2*n+1)+1 by omega, Nat.factorial_succ (2*n+1),
+    Nat.factorial_succ (2*n), Nat.factorial_succ n]
   push_cast
-  simp only [pow_succ] at hmul ⊢
-  have hbase : (n.factorial : ℝ) * ((2:ℝ)^n*2) *
-      (1 / ((2:ℝ)^n*2)) = n.factorial := by field_simp
-  rw [hbase] at hmul
-  have hcorrect :
-      Real.pi * (((2*(n:ℝ)+1)+1)*((2*(n:ℝ)+1)*((2*n).factorial : ℝ))) /
-        (((2:ℝ)^n*2*2)*((n+1 : ℝ)*n.factorial)) =
-      (2*(n:ℝ)+1) * (Real.pi * ((2*n).factorial : ℝ) /
-        (((2:ℝ)^n*2)*n.factorial)) := by
-    field_simp
-    ring
-  rw [hcorrect]
-  linear_combination hmul
+  simp only [pow_succ] at h ⊢
+  field_simp at h ⊢
+  linear_combination ((n.factorial : ℝ)^2 * 2^n * 4 * (n+1)) * h
 
 end BalaIntegral
 
@@ -103,9 +78,6 @@ private theorem W_shift (n k : ℕ) :
     (2*(k:ℝ)+3)*W n (k+1) = ((n:ℝ)+k+2)*W n k := by
   have h : n+(k+1)+1 = (n+k+1)+1 := by omega
   have h' : 2*(k+1)+1 = ((2*k+1)+1)+1 := by omega
-  have hf : ((2*k+1).factorial : ℝ) ≠ 0 := by exact_mod_cast Nat.factorial_ne_zero _
-  have hk : (k:ℝ)+1 ≠ 0 := by positivity
-  have hk' : 2*(k:ℝ)+3 ≠ 0 := by positivity
   rw [W,W,h,h',Nat.factorial_succ (n+k+1),Nat.factorial_succ k,
     Nat.factorial_succ ((2*k+1)+1),Nat.factorial_succ (2*k+1),pow_succ]
   push_cast
@@ -130,10 +102,7 @@ private theorem S_rec (n : ℕ) : S (n+1) = (2*(n:ℝ)+3)*S n + (n+1).factorial 
   have h0 : V n 0 = (n+1).factorial := by simp [V,W]
   unfold S
   rw [sum_range_succ, hbd]
-  have hsum : (∑ k ∈ range (n+1), W (n+1) k) =
-      ∑ k ∈ range (n+1), ((2*(n:ℝ)+3)*W n k - (V n (k+1)-V n k)) :=
-    sum_congr rfl (fun k _ => H k)
-  rw [hsum, sum_sub_distrib, ← mul_sum, sum_range_sub (V n), h0]
+  rw [sum_congr rfl (fun k _ => H k), sum_sub_distrib, ← mul_sum, sum_range_sub (V n), h0]
   ring
 
 end BalaIntegral

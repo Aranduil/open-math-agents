@@ -7,10 +7,7 @@ lemma char (n r : ℕ) : (∃ y : ℕ, y ^ 2 = n ^ 3 + n ^ 2 + 2 * r * n + r ^ 2
     ∃ d e, d * e = n ^ 3 ∧ e = d + 2 * (n + r) := by
   constructor
   · rintro ⟨y, hy⟩
-    have hge : n + r ≤ y := by
-      by_contra hcon
-      have : y + 1 ≤ n + r := by omega
-      nlinarith [Nat.zero_le (n ^ 3)]
+    have hge : n + r ≤ y := by nlinarith
     obtain ⟨d, rfl⟩ : ∃ d, y = d + (n + r) := ⟨y - (n + r), by omega⟩
     exact ⟨d, d + 2 * (n + r), by nlinarith [hy], rfl⟩
   · rintro ⟨d, e, h, rfl⟩
@@ -29,14 +26,10 @@ lemma count (n k : ℕ) (D E : ℕ → ℕ) (hn : 0 < n)
     | succ j ih =>
       intro hj i hi
       rcases Nat.lt_succ_iff_lt_or_eq.mp hi with h | h
-      · exact (ih (by omega) i h).trans (hstep j hj)
+      · grind
       · subst h; exact hstep i hj
   let g : ℕ → ℕ := fun i => (E i - D i) / 2 - n
-  have hgi : ∀ i, i < k → E i = D i + 2 * (n + g i) := by
-    intro i hi
-    obtain ⟨r, hr⟩ := h2 i hi
-    show E i = D i + 2 * (n + ((E i - D i) / 2 - n))
-    omega
+  have hgi : ∀ i, i < k → E i = D i + 2 * (n + g i) := by grind
   have hpos : ∀ i, i < k → 0 < D i := by
     intro i hi
     rcases Nat.eq_zero_or_pos (D i) with h | h
@@ -63,7 +56,7 @@ lemma count (n k : ℕ) (D E : ℕ → ℕ) (hn : 0 < n)
     rcases lt_trichotomy i j with h | h | h
     · exact absurd hij (hne i j hi hj h)
     · exact h
-    · exact absurd hij.symm (hne j i hj hi h)
+    · grind
   have hS : {r : ℕ | ∃ y : ℕ, y ^ 2 = n ^ 3 + n ^ 2 + 2 * r * n + r ^ 2} =
       ↑((Finset.range k).image g) := by
     ext r
@@ -77,7 +70,7 @@ lemma count (n k : ℕ) (D E : ℕ → ℕ) (hn : 0 < n)
       have h4 := hgi i hi
       omega
     · rintro ⟨i, hi, rfl⟩
-      exact ⟨D i, E i, h1 i hi, hgi i hi⟩
+      grind
   unfold OMA.S_oeis_a364421.a
   rw [hS, Set.ncard_coe_finset, Finset.card_image_of_injOn hinj, Finset.card_range]
 
@@ -98,9 +91,7 @@ lemma case1 (p : ℕ) (hp : p.Prime) (hodd : Odd p) : OMA.S_oeis_a364421.a (p ^ 
     obtain ⟨b, hb⟩ := hodd.pow (n := 9 - i)
     have h1 : p ^ i ≤ p ^ 4 := Nat.pow_le_pow_right hp.pos (by omega)
     have h2 : p ^ 5 ≤ p ^ (9 - i) := Nat.pow_le_pow_right hp.pos (by omega)
-    have h3 : 3 * p ^ 4 ≤ p ^ 5 := by
-      rw [pow_succ p 4, mul_comm 3]
-      exact Nat.mul_le_mul_left _ hp3
+    have h3 : 3 * p ^ 4 ≤ p ^ 5 := by nlinarith
     have h4 : p ^ 3 ≤ p ^ 4 := Nat.pow_le_pow_right hp.pos (by omega)
     exact ⟨b - a - p ^ 3, by omega⟩
   · intro i hi
@@ -158,19 +149,17 @@ lemma case2 (p : ℕ) (hp : p.Prime) (hodd : Odd p) : OMA.S_oeis_a364421.a (2 * 
       rw [hde]
       have e1 : 2 ^ s * 2 ^ (3 - s) = 2 ^ 3 := by rw [← pow_add]; congr 1; omega
       have e2 : p ^ t * p ^ (6 - t) = p ^ 6 := by rw [← pow_add]; congr 1; omega
-      calc (2 * p ^ 2) ^ 3 = 2 ^ 3 * p ^ 6 := by ring
-        _ = (2 ^ s * 2 ^ (3 - s)) * (p ^ t * p ^ (6 - t)) := by rw [e1, e2]
-        _ = _ := by ring
+      grind
     subst he'
     obtain ⟨a, ha⟩ := hodd.pow (n := t)
     obtain ⟨b, hb⟩ := hodd.pow (n := 6 - t)
     have hp2 := pow_pos hp.pos 2
     have hs12 : s = 1 ∨ s = 2 := by
       interval_cases s
-      · exfalso; simp only [pow_zero, one_mul, Nat.sub_zero] at he; omega
+      · omega
       · left; rfl
       · right; rfl
-      · exfalso; simp only [Nat.sub_self, pow_zero, one_mul] at he; omega
+      · omega
     rcases hs12 with rfl | rfl
     · interval_cases t
       · exact ⟨0, by norm_num, by norm_num⟩

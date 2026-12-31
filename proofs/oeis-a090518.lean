@@ -12,11 +12,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a090518.main := by
   obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : n ≠ 0)
   have hk : 10 ^ (m + 1) / (5 * 10 ^ m) = 2 := by
     rw [pow_succ, show 10 ^ m * 10 = 2 * (5 * 10 ^ m) by ring]
-    exact Nat.mul_div_cancel _ (by positivity)
+    simp
   have h : ∃ k : ℕ, (10 ^ (m + 1) / k).Prime :=
     ⟨5 * 10 ^ m, by rw [hk]; exact Nat.prime_two⟩
   have hp : (10 ^ (m + 1) / b (m + 1)).Prime := Nat.sInf_mem h
-  have hb : b (m + 1) ≠ 0 := by
-    intro h
-    exact Nat.not_prime_zero (by simpa [h] using hp)
+  have hb : b (m + 1) ≠ 0 := by aesop
   simpa [a, hb] using hp.ne_zero

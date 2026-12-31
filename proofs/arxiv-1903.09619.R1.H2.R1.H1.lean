@@ -116,12 +116,8 @@ lemma Q_step (p m : ℕ) (hp : p.Prime) (hm0 : 0 < m)
   by_cases hdvd : p ∣ m
   · rw [totient_mul_of_prime_of_dvd hp hdvd, T_mul hp.ne_zero hφ, T_prime hp]
     have hev : Even (p * m) ↔ Even m := by
-      refine ⟨λ he ↦ ?_, λ he ↦ he.mul_left p⟩
-      rcases even_mul.mp he with h2 | h2
-      · have h2' : p = 2 := (Nat.Prime.even_iff hp).mp h2
-        subst h2'
-        exact even_iff_two_dvd.mpr hdvd
-      · exact h2
+      rw [even_mul, hp.even_iff]
+      exact or_iff_right_of_imp λ e ↦ even_iff_two_dvd.mpr (e ▸ hdvd)
     simp only [hev]
     omega
   · rw [totient_mul_of_prime_of_not_dvd hp hdvd,
@@ -134,13 +130,8 @@ lemma Q_step (p m : ℕ) (hp : p.Prime) (hm0 : 0 < m)
       rw [if_pos hev, Qm]
       simp [c, T_one]
       omega
-    · have hev : Even (p * m) ↔ Even m := by
-        refine ⟨λ he ↦ ?_, λ he ↦ he.mul_left p⟩
-        rcases even_mul.mp he with h3 | h3
-        · exact absurd ((Nat.Prime.even_iff hp).mp h3) h2
-        · exact h3
-      have hc : c p = T (p - 1) := by rw [c, if_neg h2, Pp h2]
-      simp only [hev, hc]
+    · have hc : c p = T (p - 1) := by rw [c, if_neg h2, Pp h2]
+      simp only [even_mul, hp.even_iff, h2, false_or, hc]
       omega
 
 lemma main_ind (n : ℕ) (hn : 0 < n) :
@@ -169,33 +160,13 @@ lemma main_ind (n : ℕ) (hn : 0 < n) :
     by_cases h1 : n = 1
     · subst h1
       simp [h_one, T_one]
-    by_cases h2 : n = 2
-    · subst h2
-      rw [h_succ le_rfl]
-      simp [h_one, T_prime Nat.prime_two, c]
-    have h3 : 2 < n := by omega
-    have hφe : Even n.totient := totient_even h3
-    have hφpos : 0 < n.totient := totient_pos.mpr hn
-    have hφlt : n.totient < n := totient_lt n (by omega)
-    have P' := (ih n.totient hφlt hφpos).2
-    have hnodd : ¬ Odd n.totient := by
-      rw [not_odd_iff_even]
-      exact hφe
-    simp only [hnodd, false_and, if_false, add_zero] at P'
-    rw [h_succ (by omega), P']
-    rcases Nat.even_or_odd n with he | ho
-    · have hno : ¬ Odd n := by
-        rw [not_odd_iff_even]
-        exact he
-      rw [if_pos he] at Q
-      simp only [hno, false_and, if_false]
-      omega
-    · have hne : ¬ Even n := by
-        rw [Nat.not_even_iff_odd]
-        exact ho
-      rw [if_neg hne] at Q
-      rw [if_pos ⟨ho, h1⟩]
-      omega
+    have e : ¬(Odd n.totient ∧ n.totient ≠ 1) := by
+      by_cases h2 : n = 2
+      · simp [h2, totient_two]
+      exact λ h ↦ (not_odd_iff_even.mpr (totient_even (by omega))) h.1
+    rw [h_succ (by omega), (ih _ (totient_lt n (by omega)) (totient_pos.mpr hn)).2,
+      if_neg e, add_zero, ← Q]
+    by_cases he : Even n <;> simp [← Nat.not_even_iff_odd, he, h1]
 
 end OMA.Shapiro1903
 

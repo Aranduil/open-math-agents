@@ -1,489 +1,164 @@
 import OMAStatements.S_mo_333048
+import Mathlib
+
+-- Credit: @Qwert-ly
 
 section
 
-open Classical MeasureTheory
+open MeasureTheory Filter Set
+open scoped Topology
 
-private noncomputable def psi (t : ℝ) : ℝ :=
-  if |t| ≤ 1 then (1 - t ^ 2) ^ 2 else 0
+private abbrev V := Fin 3 → ℝ
 
-private noncomputable def psiDeriv (t : ℝ) : ℝ :=
-  if |t| ≤ 1 then -4 * t * (1 - t ^ 2) else 0
+private noncomputable def Q : Set V := univ.pi fun _ => Icc (0 : ℝ) 1
 
-private lemma psi_zero : psi 0 = 1 := by
-  simp [psi]
+private noncomputable def wrap (x : V) : V := fun i => Int.fract (x i)
 
-private lemma psi_nonneg (t : ℝ) : 0 ≤ psi t := by
-  unfold psi
-  split_ifs <;> positivity
-
-private lemma psi_le_one (t : ℝ) : psi t ≤ 1 := by
-  unfold psi
-  split_ifs with h
-  · have h1 : 0 ≤ 1 - t ^ 2 := by nlinarith [abs_le.mp h]
-    have h2 : 1 - t ^ 2 ≤ 1 := by nlinarith
-    nlinarith
-  · norm_num
-
-private lemma psiDeriv_abs_le (t : ℝ) : |psiDeriv t| ≤ 4 := by
-  unfold psiDeriv
-  split_ifs with h
-  · have ht : -1 ≤ t ∧ t ≤ 1 := abs_le.mp h
-    have h1 : 0 ≤ 1 - t ^ 2 := by nlinarith
-    have h2 : 1 - t ^ 2 ≤ 1 := by nlinarith
-    rw [abs_le]
-    constructor <;> nlinarith
-  · norm_num
-
-private lemma hasDerivAt_psi (t : ℝ) : HasDerivAt psi (psiDeriv t) t := by
-  rcases lt_trichotomy |t| 1 with hlt | heq | hgt
-  · have hmem : Set.Ioo (-1 : ℝ) 1 ∈ nhds t := Ioo_mem_nhds (abs_lt.mp hlt).1 (abs_lt.mp hlt).2
-    have heq_nhds : psi =ᶠ[nhds t] fun s : ℝ => (1 - s ^ 2) ^ 2 := by
-      filter_upwards [hmem] with s hs
-      simp [psi, abs_le.mpr ⟨le_of_lt hs.1, le_of_lt hs.2⟩]
-    have hd : HasDerivAt (fun s : ℝ => (1 - s ^ 2) ^ 2) (-4 * t * (1 - t ^ 2)) t := by
-      have h2 := ((hasDerivAt_pow 2 t).const_sub (1 : ℝ)).pow 2
-      have hval : (2 : ℕ) * (1 - t ^ 2) ^ (2 - 1) * -((2 : ℕ) * t ^ (2 - 1)) = -4 * t * (1 - t ^ 2) := by
-        norm_num; ring
-      rwa [hval] at h2
-    rw [psiDeriv, if_pos (le_of_lt hlt)]
-    exact hd.congr_of_eventuallyEq heq_nhds
-  · rw [psiDeriv, if_pos (le_of_eq heq)]
-    have hval : -4 * t * (1 - t ^ 2) = 0 := by
-      have ht2 : t ^ 2 = 1 := by
-        rw [← sq_abs, heq]; norm_num
-      rw [ht2]; ring
-    rw [hval]
-    rw [hasDerivAt_iff_isLittleO_nhds_zero]
-    have hpsi_t : psi t = 0 := by
-      have ht2 : t ^ 2 = 1 := by rw [← sq_abs, heq]; norm_num
-      simp [psi, le_of_eq heq, ht2]
-    simp only [hpsi_t, sub_zero, smul_zero]
-    rw [Asymptotics.isLittleO_iff]
-    intro c hc
-    filter_upwards [Metric.ball_mem_nhds (0 : ℝ) (lt_min one_pos (by positivity : (0 : ℝ) < c / 9))] with h hh
-    rw [Metric.mem_ball, dist_zero_right, Real.norm_eq_abs] at hh
-    have hh1 : |h| < 1 := lt_of_lt_of_le hh (min_le_left _ _)
-    have hh2 : |h| < c / 9 := lt_of_lt_of_le hh (min_le_right _ _)
-    rw [Real.norm_eq_abs, Real.norm_eq_abs]
-    unfold psi
-    split_ifs with hs
-    · have hts : |1 - (t + h) ^ 2| ≤ 3 * |h| := by
-        have ht2 : t ^ 2 = 1 := by rw [← sq_abs, heq]; norm_num
-        have hdiff : 1 - (t + h) ^ 2 = -(2 * t + h) * h := by linarith
-        rw [hdiff, abs_mul, abs_neg]
-        have hbound : |2 * t + h| ≤ 3 := by
-          calc |2 * t + h| ≤ |2 * t| + |h| := abs_add_le _ _
-            _ = 2 * |t| + |h| := by rw [abs_mul, abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 2)]
-            _ ≤ 2 * 1 + 1 := by linarith [heq, hh1]
-            _ = 3 := by norm_num
-        exact mul_le_mul_of_nonneg_right hbound (abs_nonneg h)
-      rw [abs_pow]
-      have h0 : 0 ≤ |1 - (t + h) ^ 2| := abs_nonneg _
-      have hsq : |1 - (t + h) ^ 2| ^ 2 ≤ (3 * |h|) ^ 2 := by nlinarith
-      nlinarith [abs_nonneg h]
-    · simp; positivity
-  · have hopen : IsOpen {s : ℝ | 1 < |s|} := isOpen_lt continuous_const continuous_abs
-    have hmem : {s : ℝ | 1 < |s|} ∈ nhds t := hopen.mem_nhds hgt
-    have heq_nhds : psi =ᶠ[nhds t] fun _ : ℝ => (0 : ℝ) := by
-      filter_upwards [hmem] with s hs
-      simp [psi, not_le.mpr hs]
-    rw [psiDeriv, if_neg (not_le.mpr hgt)]
-    exact (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq heq_nhds
-
-private lemma continuous_psiDeriv : Continuous psiDeriv := by
-  rw [continuous_iff_continuousAt]
-  intro t
-  rcases lt_trichotomy |t| 1 with hlt | heq | hgt
-  · have hmem : Set.Ioo (-1 : ℝ) 1 ∈ nhds t := Ioo_mem_nhds (abs_lt.mp hlt).1 (abs_lt.mp hlt).2
-    have heq_nhds : psiDeriv =ᶠ[nhds t] fun s : ℝ => -4 * s * (1 - s ^ 2) := by
-      filter_upwards [hmem] with s hs
-      simp [psiDeriv, abs_le.mpr ⟨le_of_lt hs.1, le_of_lt hs.2⟩]
-    exact ((continuous_const.mul continuous_id).mul
-      (continuous_const.sub (continuous_pow 2))).continuousAt.congr heq_nhds.symm
-  · rw [Metric.continuousAt_iff]
-    intro ε hε
-    have hval : psiDeriv t = 0 := by
-      have ht2 : t ^ 2 = 1 := by rw [← sq_abs, heq]; norm_num
-      simp [psiDeriv, le_of_eq heq, ht2]
-    refine ⟨min 1 (ε / 13), lt_min one_pos (by positivity), ?_⟩
-    intro s hs
-    rw [Real.dist_eq, hval, sub_zero]
-    rw [Real.dist_eq] at hs
-    have hs1 : |s - t| < 1 := lt_of_lt_of_le hs (min_le_left _ _)
-    have hs2 : |s - t| < ε / 13 := lt_of_lt_of_le hs (min_le_right _ _)
-    unfold psiDeriv
-    split_ifs with hle
-    · have ht2 : t ^ 2 = 1 := by rw [← sq_abs, heq]; norm_num
-      have hdiff : 1 - s ^ 2 = -(s + t) * (s - t) := by linarith
-      have hs_abs : |s| ≤ 1 := hle
-      have hst : |s + t| ≤ 2 := by
-        calc |s + t| ≤ |s| + |t| := abs_add_le _ _
-          _ ≤ 1 + 1 := by linarith [heq, hs_abs]
-          _ = 2 := by norm_num
-      rw [hdiff, abs_mul, abs_mul, abs_mul, abs_neg, abs_neg,
-        abs_of_nonneg (by norm_num : (0 : ℝ) ≤ 4)]
-      have h1 : 4 * |s| * |s + t| ≤ 8 := by nlinarith [abs_nonneg s, abs_nonneg (s + t)]
-      nlinarith [abs_nonneg (s - t)]
-    · simpa using hε
-  · have hopen : IsOpen {s : ℝ | 1 < |s|} := isOpen_lt continuous_const continuous_abs
-    have hmem : {s : ℝ | 1 < |s|} ∈ nhds t := hopen.mem_nhds hgt
-    have heq_nhds : psiDeriv =ᶠ[nhds t] fun _ : ℝ => (0 : ℝ) := by
-      filter_upwards [hmem] with s hs
-      simp [psiDeriv, not_le.mpr hs]
-    exact continuousAt_const.congr heq_nhds.symm
-
-private noncomputable def psiPer (r : ℝ) (t : ℝ) : ℝ :=
-  psi ((Int.fract t - 1 / 2) / r)
-
-private noncomputable def psiPerDeriv (r : ℝ) (t : ℝ) : ℝ :=
-  psiDeriv ((Int.fract t - 1 / 2) / r) / r
-
-private lemma psiPer_add_one (r t : ℝ) : psiPer r (t + 1) = psiPer r t := by
-  simp [psiPer, Int.fract_add_one]
-
-private lemma psiPer_half {r : ℝ} (hr : 0 < r) : psiPer r (1 / 2) = 1 := by
-  have hf : Int.fract (1 / 2 : ℝ) = 1 / 2 := Int.fract_eq_self.mpr ⟨by norm_num, by norm_num⟩
-  rw [psiPer, hf]
-  simp [psi_zero]
-
-private lemma psiPer_eq_zero_near_int {r t : ℝ} (hr : 0 < r) (hr8 : r ≤ 1 / 8)
-    (ht : Int.fract t < 1 / 4 ∨ 3 / 4 < Int.fract t) :
-    psiPer r t = 0 ∧ psiPerDeriv r t = 0 := by
-  have habs : 1 / 4 < |Int.fract t - 1 / 2| := by
-    rcases ht with h | h
-    · rw [abs_of_neg (by linarith)]; linarith
-    · rw [abs_of_pos (by linarith)]; linarith
-  have hgt : 1 < |(Int.fract t - 1 / 2) / r| := by
-    rw [abs_div, abs_of_pos hr, one_lt_div hr]
-    linarith
-  have hnot : ¬ |(Int.fract t - 1 / 2) / r| ≤ 1 := not_le.mpr hgt
-  exact ⟨by rw [psiPer, psi, if_neg hnot], by rw [psiPerDeriv, psiDeriv, if_neg hnot, zero_div]⟩
-
-private lemma hasDerivAt_psiPer {r : ℝ} (hr : 0 < r) (hr8 : r ≤ 1 / 8) (t : ℝ) :
-    HasDerivAt (psiPer r) (psiPerDeriv r t) t := by
-  by_cases h0 : Int.fract t = 0
-  · have hmem : Set.Ioo (t - 1 / 4) (t + 1 / 4) ∈ nhds t :=
-      Ioo_mem_nhds (by linarith) (by linarith)
-    have ht_eq : (⌊t⌋ : ℝ) = t := by
-      have := Int.fract_add_floor t
-      linarith
-    have heq_nhds : psiPer r =ᶠ[nhds t] fun _ : ℝ => (0 : ℝ) := by
-      filter_upwards [hmem] with s hs
-      have hnear : Int.fract s < 1 / 4 ∨ 3 / 4 < Int.fract s := by
-        by_cases hst : t ≤ s
-        · left
-          have hfl : ⌊s⌋ = ⌊t⌋ := Int.floor_eq_iff.mpr ⟨by linarith, by linarith [hs.2]⟩
-          simp only [Int.fract, hfl, ht_eq]
-          linarith [hs.2]
-        · right
-          have hfl : ⌊s⌋ = ⌊t⌋ - 1 := Int.floor_eq_iff.mpr ⟨by push_cast; linarith [hs.1], by push_cast; linarith⟩
-          simp only [Int.fract, hfl]
-          push_cast
-          linarith [hs.1, ht_eq]
-      exact (psiPer_eq_zero_near_int hr hr8 hnear).1
-    have hzd : psiPerDeriv r t = 0 := (psiPer_eq_zero_near_int hr hr8 (Or.inl (by linarith))).2
-    rw [hzd]
-    exact (hasDerivAt_const t (0 : ℝ)).congr_of_eventuallyEq heq_nhds
-  · have hpos : 0 < Int.fract t := lt_of_le_of_ne (Int.fract_nonneg t) (Ne.symm h0)
-    have hlt1 : Int.fract t < 1 := Int.fract_lt_one t
-    have hmem : Set.Ioo ((⌊t⌋ : ℝ)) ((⌊t⌋ : ℝ) + 1) ∈ nhds t := by
-      apply Ioo_mem_nhds
-      · have := Int.fract_add_floor t; linarith
-      · have := Int.fract_add_floor t; linarith
-    have heq_nhds : psiPer r =ᶠ[nhds t] fun s : ℝ => psi ((s - (⌊t⌋ : ℝ) - 1 / 2) / r) := by
-      filter_upwards [hmem] with s hs
-      have hfl : ⌊s⌋ = ⌊t⌋ := Int.floor_eq_iff.mpr ⟨le_of_lt hs.1, hs.2⟩
-      simp [psiPer, Int.fract, hfl]
-    have hlin : HasDerivAt (fun s : ℝ => (s - (⌊t⌋ : ℝ) - 1 / 2) / r) (1 / r) t := by
-      have h1 : HasDerivAt (fun s : ℝ => s - (⌊t⌋ : ℝ) - 1 / 2) 1 t := by
-        simpa using ((hasDerivAt_id t).sub_const ((⌊t⌋ : ℝ))).sub_const (1 / 2 : ℝ)
-      exact h1.div_const r
-    have hcomp := (hasDerivAt_psi ((t - (⌊t⌋ : ℝ) - 1 / 2) / r)).comp t hlin
-    have hval : psiDeriv ((t - (⌊t⌋ : ℝ) - 1 / 2) / r) * (1 / r) = psiPerDeriv r t := by
-      rw [psiPerDeriv, Int.fract]
-      ring
-    rw [← hval]
-    exact hcomp.congr_of_eventuallyEq heq_nhds
-
-private lemma continuous_psiPerDeriv {r : ℝ} (hr : 0 < r) (hr8 : r ≤ 1 / 8) :
-    Continuous (psiPerDeriv r) := by
-  rw [continuous_iff_continuousAt]
-  intro t
-  by_cases h0 : Int.fract t = 0
-  · have hmem : Set.Ioo (t - 1 / 4) (t + 1 / 4) ∈ nhds t :=
-      Ioo_mem_nhds (by linarith) (by linarith)
-    have ht_eq : (⌊t⌋ : ℝ) = t := by
-      have := Int.fract_add_floor t
-      linarith
-    have heq_nhds : psiPerDeriv r =ᶠ[nhds t] fun _ : ℝ => (0 : ℝ) := by
-      filter_upwards [hmem] with s hs
-      have hnear : Int.fract s < 1 / 4 ∨ 3 / 4 < Int.fract s := by
-        by_cases hst : t ≤ s
-        · left
-          have hfl : ⌊s⌋ = ⌊t⌋ := Int.floor_eq_iff.mpr ⟨by linarith, by linarith [hs.2]⟩
-          simp only [Int.fract, hfl, ht_eq]
-          linarith [hs.2]
-        · right
-          have hfl : ⌊s⌋ = ⌊t⌋ - 1 := Int.floor_eq_iff.mpr ⟨by push_cast; linarith [hs.1], by push_cast; linarith⟩
-          simp only [Int.fract, hfl]
-          push_cast
-          linarith [hs.1, ht_eq]
-      exact (psiPer_eq_zero_near_int hr hr8 hnear).2
-    exact continuousAt_const.congr heq_nhds.symm
-  · have hpos : 0 < Int.fract t := lt_of_le_of_ne (Int.fract_nonneg t) (Ne.symm h0)
-    have hlt1 : Int.fract t < 1 := Int.fract_lt_one t
-    have hmem : Set.Ioo ((⌊t⌋ : ℝ)) ((⌊t⌋ : ℝ) + 1) ∈ nhds t := by
-      apply Ioo_mem_nhds
-      · have := Int.fract_add_floor t; linarith
-      · have := Int.fract_add_floor t; linarith
-    have heq_nhds : psiPerDeriv r =ᶠ[nhds t] fun s : ℝ => psiDeriv ((s - (⌊t⌋ : ℝ) - 1 / 2) / r) / r := by
-      filter_upwards [hmem] with s hs
-      have hfl : ⌊s⌋ = ⌊t⌋ := Int.floor_eq_iff.mpr ⟨le_of_lt hs.1, hs.2⟩
-      simp [psiPerDeriv, Int.fract, hfl]
-    have hcont : Continuous fun s : ℝ => psiDeriv ((s - (⌊t⌋ : ℝ) - 1 / 2) / r) / r :=
-      (continuous_psiDeriv.comp (((continuous_id.sub continuous_const).sub continuous_const).div_const r)).div_const r
-    exact hcont.continuousAt.congr heq_nhds.symm
-
-private lemma contDiff_psiPer {r : ℝ} (hr : 0 < r) (hr8 : r ≤ 1 / 8) :
-    ContDiff ℝ 1 (psiPer r) := by
-  rw [contDiff_one_iff_deriv]
-  refine ⟨fun t => (hasDerivAt_psiPer hr hr8 t).differentiableAt, ?_⟩
-  have hderiv : deriv (psiPer r) = psiPerDeriv r := by
-    ext t
-    exact (hasDerivAt_psiPer hr hr8 t).deriv
-  rw [hderiv]
-  exact continuous_psiPerDeriv hr hr8
-
-private noncomputable def bumpU (r : ℝ) (x : Fin 3 → ℝ) : ℂ :=
-  ((1 - psiPer r (x 0) * psiPer r (x 1) * psiPer r (x 2) : ℝ) : ℂ)
-
-private lemma bumpU_periodic (r : ℝ) (i : Fin 3) (x : Fin 3 → ℝ) :
-    bumpU r (Function.update x i (x i + 1)) = bumpU r x := by
-  fin_cases i <;> simp [bumpU, psiPer_add_one]
-
-private lemma contDiff_bumpU {r : ℝ} (hr : 0 < r) (hr8 : r ≤ 1 / 8) :
-    ContDiff ℝ 1 (bumpU r) := by
-  have hp := contDiff_psiPer hr hr8
-  have hcoord : ∀ i : Fin 3, ContDiff ℝ 1 (fun x : Fin 3 → ℝ => psiPer r (x i)) := fun i =>
-    hp.comp (contDiff_apply ℝ ℝ i)
-  have hreal : ContDiff ℝ 1 (fun x : Fin 3 → ℝ =>
-      1 - psiPer r (x 0) * psiPer r (x 1) * psiPer r (x 2)) :=
-    contDiff_const.sub (((hcoord 0).mul (hcoord 1)).mul (hcoord 2))
-  exact Complex.ofRealCLM.contDiff.comp hreal
-
-private lemma bumpU_fderiv_single {r : ℝ} (hr : 0 < r) (hr8 : r ≤ 1 / 8)
-    (x : Fin 3 → ℝ) (i : Fin 3) :
-    ‖fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))‖ =
-      |(match i with
-        | 0 => -(psiPerDeriv r (x 0) * psiPer r (x 1) * psiPer r (x 2))
-        | 1 => -(psiPer r (x 0) * psiPerDeriv r (x 1) * psiPer r (x 2))
-        | 2 => -(psiPer r (x 0) * psiPer r (x 1) * psiPerDeriv r (x 2)))| := by
-  have hdiff : DifferentiableAt ℝ (bumpU r) x :=
-    (contDiff_bumpU hr hr8).differentiable (by decide) x
-  have hline : HasDerivAt (fun t : ℝ => x + t • Pi.single i (1 : ℝ)) (Pi.single i (1 : ℝ)) 0 := by
-    have h1 := ((hasDerivAt_id (0 : ℝ)).smul_const (Pi.single i (1 : ℝ))).const_add x
-    simpa using h1
-  have hcomp : HasDerivAt (fun t : ℝ => bumpU r (x + t • Pi.single i (1 : ℝ)))
-      (fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))) 0 := by
-    have hfx : HasFDerivAt (bumpU r) (fderiv ℝ (bumpU r) x) (x + (0 : ℝ) • Pi.single i (1 : ℝ)) := by
-      simpa using hdiff.hasFDerivAt
-    exact hfx.comp_hasDerivAt 0 hline
-  have hcomp2 : HasDerivAt (fun t : ℝ => bumpU r (x + t • Pi.single i (1 : ℝ)))
-      ((match i with
-        | 0 => -(psiPerDeriv r (x 0) * psiPer r (x 1) * psiPer r (x 2))
-        | 1 => -(psiPer r (x 0) * psiPerDeriv r (x 1) * psiPer r (x 2))
-        | 2 => -(psiPer r (x 0) * psiPer r (x 1) * psiPerDeriv r (x 2)) : ℝ) : ℂ) 0 := by
-    fin_cases i <;> dsimp
-    · have hf : (fun t : ℝ => bumpU r (x + t • Pi.single (0 : Fin 3) (1 : ℝ))) =
-          fun t : ℝ => ((1 - psiPer r (x 0 + t) * psiPer r (x 1) * psiPer r (x 2) : ℝ) : ℂ) := by
-        ext t; simp [bumpU]
-      rw [hf]
-      have h1 : HasDerivAt (fun t : ℝ => psiPer r (x 0 + t)) (psiPerDeriv r (x 0)) 0 := by
-        have hadd : HasDerivAt (fun t : ℝ => x 0 + t) 1 0 := (hasDerivAt_id 0).const_add (x 0)
-        have h := (hasDerivAt_psiPer hr hr8 (x 0 + 0)).comp 0 hadd
-        rw [add_zero, mul_one] at h
-        exact h
-      have h2 : HasDerivAt (fun t : ℝ => 1 - psiPer r (x 0 + t) * psiPer r (x 1) * psiPer r (x 2))
-          (-(psiPerDeriv r (x 0) * psiPer r (x 1) * psiPer r (x 2))) 0 :=
-        ((h1.mul_const (psiPer r (x 1))).mul_const (psiPer r (x 2))).const_sub (1 : ℝ)
-      exact h2.ofReal_comp
-    · have hf : (fun t : ℝ => bumpU r (x + t • Pi.single (1 : Fin 3) (1 : ℝ))) =
-          fun t : ℝ => ((1 - psiPer r (x 0) * psiPer r (x 1 + t) * psiPer r (x 2) : ℝ) : ℂ) := by
-        ext t; simp [bumpU]
-      rw [hf]
-      have h1 : HasDerivAt (fun t : ℝ => psiPer r (x 1 + t)) (psiPerDeriv r (x 1)) 0 := by
-        have hadd : HasDerivAt (fun t : ℝ => x 1 + t) 1 0 := (hasDerivAt_id 0).const_add (x 1)
-        have h := (hasDerivAt_psiPer hr hr8 (x 1 + 0)).comp 0 hadd
-        rw [add_zero, mul_one] at h
-        exact h
-      have h2 : HasDerivAt (fun t : ℝ => 1 - psiPer r (x 0) * psiPer r (x 1 + t) * psiPer r (x 2))
-          (-(psiPer r (x 0) * psiPerDeriv r (x 1) * psiPer r (x 2))) 0 :=
-        ((h1.const_mul (psiPer r (x 0))).mul_const (psiPer r (x 2))).const_sub (1 : ℝ)
-      exact h2.ofReal_comp
-    · have hf : (fun t : ℝ => bumpU r (x + t • Pi.single (2 : Fin 3) (1 : ℝ))) =
-          fun t : ℝ => ((1 - psiPer r (x 0) * psiPer r (x 1) * psiPer r (x 2 + t) : ℝ) : ℂ) := by
-        ext t; simp [bumpU]
-      rw [hf]
-      have h1 : HasDerivAt (fun t : ℝ => psiPer r (x 2 + t)) (psiPerDeriv r (x 2)) 0 := by
-        have hadd : HasDerivAt (fun t : ℝ => x 2 + t) 1 0 := (hasDerivAt_id 0).const_add (x 2)
-        have h := (hasDerivAt_psiPer hr hr8 (x 2 + 0)).comp 0 hadd
-        rw [add_zero, mul_one] at h
-        exact h
-      have h2 : HasDerivAt (fun t : ℝ => 1 - psiPer r (x 0) * psiPer r (x 1) * psiPer r (x 2 + t))
-          (-(psiPer r (x 0) * psiPer r (x 1) * psiPerDeriv r (x 2))) 0 :=
-        (h1.const_mul (psiPer r (x 0) * psiPer r (x 1))).const_sub (1 : ℝ)
-      exact h2.ofReal_comp
-  rw [hcomp.unique hcomp2, Complex.norm_real, Real.norm_eq_abs]
+-- The copies of the bump agree with the constant function near every seam.
+private lemma periodize {v : V → ℂ} (hv : ContDiff ℝ 1 v)
+    (hs : ∀ x, v x ≠ 1 → ∀ i, x i ∈ Icc (1 / 4 : ℝ) (3 / 4)) :
+    ContDiff ℝ 1 (v ∘ wrap) ∧ ∀ x ∈ Q, v ∘ wrap =ᶠ[𝓝 x] v := by
+  have near : ∀ x ∈ Q, v ∘ wrap =ᶠ[𝓝 x] v := by
+    intro x hx
+    filter_upwards [Metric.ball_mem_nhds x (by norm_num : (0 : ℝ) < 1 / 4)] with y hy
+    change v (wrap y) = v y
+    by_cases he : wrap y = y
+    · rw [he]
+    obtain ⟨i, hi⟩ := Function.ne_iff.mp he
+    change Int.fract (y i) ≠ y i at hi
+    have h₁ : v y = 1 := by
+      by_contra h
+      have a := hs y h i
+      exact hi (Int.fract_eq_self.mpr ⟨by linarith [a.1], by linarith [a.2]⟩)
+    rw [h₁]
+    by_contra h
+    have a := hs (wrap y) h i
+    change y i - (⌊y i⌋ : ℝ) ∈ Icc (1 / 4 : ℝ) (3 / 4) at a
+    have b := hx i (mem_univ i)
+    rw [Metric.mem_ball, dist_eq_norm] at hy
+    have d := (norm_le_pi_norm (y - x) i).trans_lt hy
+    rw [Pi.sub_apply, Real.norm_eq_abs, abs_lt] at d
+    have hf : |(⌊y i⌋ : ℝ)| < 1 := by
+      rw [abs_lt]
+      constructor <;> linarith [a.1, a.2, b.1, b.2, d.1, d.2]
+    have hz : ⌊y i⌋ = 0 := Int.abs_lt_one_iff.mp (by exact_mod_cast hf)
+    exact hi (by simp [Int.fract, hz])
+  refine ⟨contDiff_iff_contDiffAt.mpr fun x => ?_, near⟩
+  let g : V → V := fun y => y - fun i => (⌊x i⌋ : ℝ)
+  have hg : ContDiff ℝ 1 g := contDiff_id.sub contDiff_const
+  have hx : g x ∈ Q := fun i _ => ⟨Int.fract_nonneg (x i), (Int.fract_lt_one (x i)).le⟩
+  apply (hv.comp hg).contDiffAt.congr_of_eventuallyEq
+  filter_upwards [(near (g x) hx).comp_tendsto (hg.continuous.tendsto x)] with y hy
+  have hw : wrap (g y) = wrap y := by
+    funext i
+    exact Int.fract_sub_intCast (y i) ⌊x i⌋
+  simpa only [Function.comp_apply, hw] using hy
 
 theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_333048.main) := by
   intro hmain
-  obtain ⟨ε, hε, hu⟩ := hmain 3 (by norm_num) (1 / 2) (by norm_num)
-  set r : ℝ := min (1 / 8) (ε / 1000)
+  obtain ⟨ε, hε, hu⟩ := hmain 3 (by norm_num) 1 one_pos
+  obtain ⟨f, hs, hc, hd, hf, h0⟩ := exists_contDiff_tsupport_subset (n := 1)
+    (Metric.ball_mem_nhds (0 : V) (by norm_num : (0 : ℝ) < 1))
+  have hd1 : ContDiff ℝ 1 f := hd
+  obtain ⟨K, hK⟩ := ContDiff.lipschitzWith_of_hasCompactSupport hc hd1 (by simp)
+  let r := min (1 / 4 : ℝ) (ε / (24 * (K : ℝ) ^ 2 + 8))
   have hr : 0 < r := lt_min (by norm_num) (by positivity)
-  have hr8 : r ≤ 1 / 8 := min_le_left _ _
-  have hrε : r ≤ ε / 1000 := min_le_right _ _
-  let Q : Set (Fin 3 → ℝ) := Set.univ.pi (fun _ : Fin 3 => Set.Icc (0 : ℝ) 1)
-  let B : Set (Fin 3 → ℝ) := Set.univ.pi (fun _ : Fin 3 => Set.Icc (1 / 2 - r) (1 / 2 + r))
+  have hr4 : r ≤ 1 / 4 := min_le_left _ _
+  have hrε : r * (24 * (K : ℝ) ^ 2 + 8) ≤ ε :=
+    (le_div_iff₀ (by positivity : 0 < 24 * (K : ℝ) ^ 2 + 8)).mp (min_le_right _ _)
+  let c : V := fun _ => 1 / 2
+  let T : V → V := fun x => r⁻¹ • (x - c)
+  let v : V → ℂ := fun x => ((1 - f (T x) : ℝ) : ℂ)
+  let B : Set V := Icc (fun _ => 1 / 2 - r) (fun _ => 1 / 2 + r)
+  have hT : ContDiff ℝ 1 T := (contDiff_id.sub contDiff_const).const_smul r⁻¹
+  have hv : ContDiff ℝ 1 v := Complex.ofRealCLM.contDiff.comp
+    (contDiff_const.sub (hd1.comp hT))
+  have supp (x : V) (hx : v x ≠ 1) : x ∈ B := by
+    have hn : f (T x) ≠ 0 := fun h => hx (by simp [v, h])
+    have h : T x ∈ Metric.ball (0 : V) 1 := hs (subset_tsupport f hn)
+    rw [Metric.mem_ball, dist_zero_right, show T x = r⁻¹ • (x - c) from rfl,
+      norm_smul, Real.norm_of_nonneg (inv_pos.mpr hr).le, inv_mul_lt_one₀ hr] at h
+    have hi (i : Fin 3) : |x i - 1 / 2| < r :=
+      (norm_le_pi_norm (x - c) i).trans_lt h
+    constructor <;> intro i <;> linarith [(abs_lt.mp (hi i)).1, (abs_lt.mp (hi i)).2]
+  obtain ⟨hper, near⟩ := periodize hv (by
+    intro x hx i
+    have h := supp x hx
+    constructor <;> linarith [h.1 i, h.2 i])
+  let u := v ∘ wrap
+  have hp (i : Fin 3) (x : V) : u (Function.update x i (x i + 1)) = u x := by
+    change v (wrap (Function.update x i (x i + 1))) = v (wrap x)
+    apply congrArg v
+    funext j
+    by_cases h : j = i <;> simp [wrap, h, Int.fract_add_one]
   have hBQ : B ⊆ Q := by
     intro x hx i _
-    have hxi := hx i (Set.mem_univ i)
-    exact ⟨by linarith [hxi.1], by linarith [hxi.2]⟩
-  let E : (Fin 3 → ℝ) → ℝ := fun x =>
-    (∑ i : Fin 3, ‖fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))‖ ^ 2) +
-      (1 / 2 : ℝ) * (1 - ‖bumpU r x‖ ^ 2) ^ 2
-  have hE_nonneg : ∀ x, 0 ≤ E x := fun x => by
-    dsimp [E]
-    positivity
-  have hE_le : ∀ x ∈ Q, E x ≤ B.indicator (fun _ => 48 / r ^ 2 + 1 / 2) x := by
+    constructor <;> linarith [hx.1 i, hx.2 i]
+  let E : V → ℝ := fun x =>
+    (∑ i : Fin 3, ‖fderiv ℝ u x (Pi.single i (1 : ℝ))‖ ^ 2) +
+      1 / 2 * (1 - ‖u x‖ ^ 2) ^ 2
+  have hoff : ∀ x ∈ Q \ B, E x = 0 := by
     intro x hx
-    by_cases hxB : x ∈ B
-    · rw [Set.indicator_of_mem hxB]
-      dsimp [E]
-      have hpsi01 : ∀ j : Fin 3, 0 ≤ psiPer r (x j) ∧ psiPer r (x j) ≤ 1 := fun j =>
-        ⟨psi_nonneg _, psi_le_one _⟩
-      have hderiv_le : ∀ j : Fin 3, |psiPerDeriv r (x j)| ≤ 4 / r := fun j => by
-        rw [psiPerDeriv, abs_div, abs_of_pos hr]
-        exact div_le_div_of_nonneg_right (psiDeriv_abs_le _) (le_of_lt hr)
-      have hnorm_single : ∀ i : Fin 3, ‖fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))‖ ≤ 4 / r := by
-        intro i
-        rw [bumpU_fderiv_single hr hr8 x i]
-        fin_cases i
-        · rw [abs_neg, abs_mul, abs_mul, abs_of_nonneg (hpsi01 1).1, abs_of_nonneg (hpsi01 2).1]
-          calc |psiPerDeriv r (x 0)| * psiPer r (x 1) * psiPer r (x 2)
-              ≤ (4 / r) * 1 * 1 := by
-                apply mul_le_mul (mul_le_mul (hderiv_le 0) (hpsi01 1).2 (hpsi01 1).1 (by positivity))
-                  (hpsi01 2).2 (hpsi01 2).1 (by positivity)
-            _ = 4 / r := by ring
-        · rw [abs_neg, abs_mul, abs_mul, abs_of_nonneg (hpsi01 0).1, abs_of_nonneg (hpsi01 2).1]
-          calc psiPer r (x 0) * |psiPerDeriv r (x 1)| * psiPer r (x 2)
-              ≤ 1 * (4 / r) * 1 := by
-                apply mul_le_mul (mul_le_mul (hpsi01 0).2 (hderiv_le 1) (abs_nonneg _) (by positivity))
-                  (hpsi01 2).2 (hpsi01 2).1 (by positivity)
-            _ = 4 / r := by ring
-        · rw [abs_neg, abs_mul, abs_mul, abs_of_nonneg (hpsi01 0).1, abs_of_nonneg (hpsi01 1).1]
-          calc psiPer r (x 0) * psiPer r (x 1) * |psiPerDeriv r (x 2)|
-              ≤ 1 * 1 * (4 / r) := by
-                apply mul_le_mul (mul_le_mul (hpsi01 0).2 (hpsi01 1).2 (hpsi01 1).1 (by positivity))
-                  (hderiv_le 2) (abs_nonneg _) (by positivity)
-            _ = 4 / r := by ring
-      have hsum_le : ∑ i : Fin 3, ‖fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))‖ ^ 2 ≤ 48 / r ^ 2 := by
-        have hsq : ∀ i : Fin 3, ‖fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))‖ ^ 2 ≤ (4 / r) ^ 2 := fun i =>
-          sq_le_sq' (by linarith [norm_nonneg (fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))), div_pos (by norm_num : (0 : ℝ) < 4) hr]) (hnorm_single i)
-        calc ∑ i : Fin 3, ‖fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))‖ ^ 2
-            ≤ ∑ _i : Fin 3, (4 / r) ^ 2 := Finset.sum_le_sum (fun i _ => hsq i)
-          _ = 3 * (4 / r) ^ 2 := by simp
-          _ = 48 / r ^ 2 := by ring
-      have hpot_le : (1 / 2 : ℝ) * (1 - ‖bumpU r x‖ ^ 2) ^ 2 ≤ 1 / 2 := by
-        have hprod0 : 0 ≤ psiPer r (x 0) * psiPer r (x 1) * psiPer r (x 2) :=
-          mul_nonneg (mul_nonneg (hpsi01 0).1 (hpsi01 1).1) (hpsi01 2).1
-        have hprod1 : psiPer r (x 0) * psiPer r (x 1) * psiPer r (x 2) ≤ 1 :=
-          mul_le_one₀ (mul_le_one₀ (hpsi01 0).2 (hpsi01 1).1 (hpsi01 1).2) (hpsi01 2).1 (hpsi01 2).2
-        have hnormu : ‖bumpU r x‖ = 1 - psiPer r (x 0) * psiPer r (x 1) * psiPer r (x 2) := by
-          rw [bumpU, Complex.norm_real, Real.norm_eq_abs, abs_of_nonneg (by linarith)]
-        rw [hnormu]
-        set p := psiPer r (x 0) * psiPer r (x 1) * psiPer r (x 2)
-        have h1 : 0 ≤ (1 - p) ^ 2 := sq_nonneg _
-        have h2 : (1 - p) ^ 2 ≤ 1 := by nlinarith
-        have h3 : (1 - (1 - p) ^ 2) ^ 2 ≤ 1 := by nlinarith
-        linarith
+    have he : u =ᶠ[𝓝 x] fun _ => (1 : ℂ) := by
+      refine (near x hx.1).trans ?_
+      have hB : IsClosed B := isClosed_Icc
+      filter_upwards [hB.isOpen_compl.mem_nhds (show x ∈ Bᶜ from hx.2)] with y hy
+      by_contra h
+      exact hy (supp y h)
+    simp [E, he.eq_of_nhds, he.fderiv_eq (𝕜 := ℝ), fderiv_const_apply]
+  -- Scaling costs one inverse radius in the Lipschitz bound.
+  have bound (x : V) : ‖fderiv ℝ v x‖ ≤ (K : ℝ) / r := by
+    refine norm_fderiv_le_of_lip' ℝ (by positivity) ?_
+    filter_upwards with y
+    change ‖((1 - f (T y) : ℝ) : ℂ) - ((1 - f (T x) : ℝ) : ℂ)‖ ≤ _
+    rw [← Complex.ofReal_sub, Complex.norm_real, sub_sub_sub_cancel_left, norm_sub_rev]
+    have h := hK.dist_le_mul (T y) (T x)
+    rw [dist_eq_norm, dist_eq_norm, show T y - T x = r⁻¹ • (y - x) by
+      simp only [T, ← smul_sub, sub_sub_sub_cancel_right], norm_smul,
+      Real.norm_of_nonneg (inv_pos.mpr hr).le, ← mul_assoc, ← div_eq_mul_inv] at h
+    exact h
+  have hE (x : V) (hx : x ∈ B) : ‖E x‖ ≤ 3 * ((K : ℝ) / r) ^ 2 + 1 / 2 := by
+    have he : u =ᶠ[𝓝 x] v := near x (hBQ hx)
+    rw [Real.norm_of_nonneg (show 0 ≤ E x by unfold E; positivity)]
+    unfold E
+    rw [he.fderiv_eq (𝕜 := ℝ), he.eq_of_nhds]
+    apply add_le_add
+    · calc
+        _ ≤ ∑ _i : Fin 3, ((K : ℝ) / r) ^ 2 := by
+          refine Finset.sum_le_sum fun i _ => pow_le_pow_left₀ (norm_nonneg _) ?_ 2
+          exact ((fderiv ℝ v x).unit_le_opNorm (Pi.single i (1 : ℝ))
+            (by simp [Pi.norm_single])).trans (bound x)
+        _ = _ := by simp
+    · have a : f (T x) ∈ Icc (0 : ℝ) 1 := hf ⟨T x, rfl⟩
+      have b : ‖v x‖ ≤ 1 := by
+        rw [show v x = ((1 - f (T x) : ℝ) : ℂ) from rfl, Complex.norm_real,
+          Real.norm_eq_abs, abs_le]
+        constructor <;> linarith [a.1, a.2]
+      have d : ‖v x‖ ^ 2 ≤ 1 := (sq_le_one_iff₀ (norm_nonneg _)).mpr b
+      have e : (1 - ‖v x‖ ^ 2) ^ 2 ≤ 1 :=
+        (sq_le_one_iff₀ (sub_nonneg.mpr d)).mpr (by linarith [sq_nonneg ‖v x‖])
       linarith
-    · rw [Set.indicator_of_notMem hxB]
-      have hex : ∃ j : Fin 3, x j < 1 / 2 - r ∨ 1 / 2 + r < x j := by
-        by_contra hall
-        push_neg at hall
-        exact hxB (fun j _ => hall j)
-      obtain ⟨j, hj⟩ := hex
-      have hxjQ := hx j (Set.mem_univ j)
-      have hzero : psiPer r (x j) = 0 ∧ psiPerDeriv r (x j) = 0 := by
-        by_cases h1 : x j = 1
-        · have hf : Int.fract (x j) = 0 := by rw [h1]; simp
-          exact psiPer_eq_zero_near_int hr hr8 (Or.inl (by linarith))
-        · have hlt1 : x j < 1 := lt_of_le_of_ne hxjQ.2 h1
-          have hf : Int.fract (x j) = x j := Int.fract_eq_self.mpr ⟨hxjQ.1, hlt1⟩
-          have habs : r < |x j - 1 / 2| := by
-            rcases hj with h | h
-            · rw [abs_of_neg (by linarith)]; linarith
-            · rw [abs_of_pos (by linarith)]; linarith
-          have hgt : 1 < |(Int.fract (x j) - 1 / 2) / r| := by
-            rw [hf, abs_div, abs_of_pos hr, one_lt_div hr]; exact habs
-          have hnot : ¬ |(Int.fract (x j) - 1 / 2) / r| ≤ 1 := not_le.mpr hgt
-          exact ⟨by rw [psiPer, psi, if_neg hnot], by rw [psiPerDeriv, psiDeriv, if_neg hnot, zero_div]⟩
-      have hE0 : E x = 0 := by
-        dsimp [E]
-        have hsum0 : ∑ i : Fin 3, ‖fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))‖ ^ 2 = 0 := by
-          apply Finset.sum_eq_zero
-          intro i _
-          rw [bumpU_fderiv_single hr hr8 x i]
-          fin_cases i <;> fin_cases j <;> dsimp at hzero <;> simp [hzero.1, hzero.2]
-        have hu1 : bumpU r x = 1 := by
-          fin_cases j <;> dsimp at hzero <;> simp [bumpU, hzero.1]
-        rw [hsum0, hu1]
-        norm_num
+  have hvol : volume.real B = (2 * r) ^ 3 := by
+    unfold B Measure.real
+    have hab : (fun _ : Fin 3 => 1 / 2 - r) ≤ (fun _ => 1 / 2 + r) := by
+      intro i
       linarith
-  have hE_int : IntegrableOn E Q volume := by
-    have hcontE : Continuous E := by
-      have hfderiv : Continuous (fderiv ℝ (bumpU r)) :=
-        (contDiff_bumpU hr hr8).continuous_fderiv (by decide)
-      have h1 : Continuous (fun x => ∑ i : Fin 3, ‖fderiv ℝ (bumpU r) x (Pi.single i (1 : ℝ))‖ ^ 2) :=
-        continuous_finset_sum _ fun i _ =>
-          ((hfderiv.clm_apply continuous_const).norm).pow 2
-      have h2 : Continuous (fun x => (1 / 2 : ℝ) * (1 - ‖bumpU r x‖ ^ 2) ^ 2) :=
-        continuous_const.mul ((continuous_const.sub (((contDiff_bumpU hr hr8).continuous.norm).pow 2)).pow 2)
-      exact h1.add h2
-    have hQcomp : IsCompact Q := isCompact_univ_pi (fun _ => isCompact_Icc)
-    exact hcontE.continuousOn.integrableOn_compact hQcomp
-  have hBmeas : MeasurableSet B := MeasurableSet.univ_pi (fun _ => measurableSet_Icc)
-  have hvolB : volume B = ENNReal.ofReal ((2 * r) ^ 3) := by
-    have h1 : volume B = ∏ _i : Fin 3, volume (Set.Icc (1 / 2 - r) (1 / 2 + r)) := by
-      simpa [B] using MeasureTheory.volume_pi_pi (fun _ : Fin 3 => Set.Icc (1 / 2 - r) (1 / 2 + r))
-    rw [h1]
-    simp only [Real.volume_Icc, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
-    have hsub : 1 / 2 + r - (1 / 2 - r) = 2 * r := by ring
-    rw [hsub, ← ENNReal.ofReal_pow (by positivity)]
-  have hB_fin : volume B < ⊤ := by
-    rw [hvolB]; exact ENNReal.ofReal_lt_top
-  have hind_int : IntegrableOn (B.indicator (fun _ : Fin 3 → ℝ => (48 / r ^ 2 + 1 / 2 : ℝ))) Q volume := by
-    rw [IntegrableOn, integrable_indicator_iff hBmeas]
-    exact integrableOn_const (hs := ne_of_lt (by
-      rw [Measure.restrict_apply hBmeas]
-      exact lt_of_le_of_lt (measure_mono Set.inter_subset_left) hB_fin))
-  have hint_le : ∫ x in Q, E x ≤ ∫ x in Q, B.indicator (fun _ => 48 / r ^ 2 + 1 / 2) x :=
-    setIntegral_mono_on hE_int hind_int (MeasurableSet.univ_pi (fun _ => measurableSet_Icc)) hE_le
-  have hind_eq : ∫ x in Q, B.indicator (fun _ => 48 / r ^ 2 + 1 / 2) x =
-      (2 * r) ^ 3 * (48 / r ^ 2 + 1 / 2) := by
-    rw [setIntegral_indicator hBmeas, Set.inter_eq_right.mpr hBQ, setIntegral_const, smul_eq_mul,
-      Measure.real, hvolB, ENNReal.toReal_ofReal (by positivity)]
-  have henergy_lt : ∫ x in Q, E x < ε := by
-    calc ∫ x in Q, E x
-        ≤ (2 * r) ^ 3 * (48 / r ^ 2 + 1 / 2) := by linarith
-      _ = 384 * r + 4 * r ^ 3 := by field_simp; ring
-      _ < ε := by nlinarith
-  have hclose := hu (bumpU r) (bumpU_periodic r) (contDiff_bumpU hr hr8) henergy_lt (fun _ => 1 / 2)
-  have hval0 : bumpU r (fun _ => 1 / 2) = 0 := by
-    rw [bumpU, psiPer_half hr]
-    norm_num
-  rw [hval0] at hclose
+    rw [Real.volume_Icc_pi_toReal hab]
+    simp only [show 1 / 2 + r - (1 / 2 - r) = 2 * r by ring,
+      Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  have henergy : ∫ x in Q, E x < ε := by
+    have hQ : MeasurableSet Q := MeasurableSet.univ_pi fun _ => measurableSet_Icc
+    rw [setIntegral_eq_of_subset_of_forall_sdiff_eq_zero hQ hBQ hoff]
+    calc
+      _ ≤ ‖∫ x in B, E x‖ := le_abs_self _
+      _ ≤ (3 * ((K : ℝ) / r) ^ 2 + 1 / 2) * volume.real B :=
+        norm_setIntegral_le_of_norm_le_const measure_Icc_lt_top hE
+      _ = 24 * (K : ℝ) ^ 2 * r + 4 * r ^ 3 := by rw [hvol]; field_simp; ring
+      _ < ε := by nlinarith [mul_nonneg hr.le (show 0 ≤ 1 - r ^ 2 by nlinarith)]
+  have hclose := hu u hp hper henergy c
+  have hcQ : c ∈ Q := fun _ _ => ⟨by norm_num [c], by norm_num [c]⟩
+  have hzero : u c = 0 := (near c hcQ).eq_of_nhds.trans (by simp [v, T, h0])
+  rw [hzero] at hclose
   norm_num at hclose
 
 end

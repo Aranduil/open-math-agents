@@ -1,6 +1,9 @@
 import OMAStatements.S_opg_forcing_a_2_regular_minor
 import Mathlib
-/- Density splitting follows Csóka, Lo, Norin, Wu and Yepremyan, The extremal function for disconnected minors, Theorems 1 and 7. arXiv:1509.01185. The Erdős–Gallai long-cycle proof is adapted from the merged R1.H1 proofs by @gertjanvdgoot and @dasante78. -/
+/- Adapted from @marcusbuffett (#28823) and @haru-44 (#326079). Density splitting follows Csóka, Lo, Norin, Wu and
+Yepremyan, The extremal function for disconnected minors, Theorems 1 and 7, arXiv:1509.01185.
+The Erdős–Gallai long-cycle proof is adapted from the merged R1.H1 proofs by @gertjanvdgoot
+and @dasante78. -/
 
 namespace OMA.S_opg_forcing_a_2_regular_minor
 
@@ -58,29 +61,6 @@ theorem IsListPath.reverse {a b : V} {L : List V} (h : IsListPath G a L b) :
   rw [List.isChain_reverse]
   exact c1.imp (fun _ _ h => h.symm)
 
-theorem not_mem_edges_of_isPath {u v : V} (p : G.Walk u v) (hp : p.IsPath) (hlen : 2 ≤ p.length) :
-    s(u, v) ∉ p.edges := by
-  cases p with
-  | nil => simp at hlen
-  | @cons _ w _ hadj p' =>
-    intro hmem
-    rw [Walk.edges_cons, List.mem_cons] at hmem
-    have hnd := hp.support_nodup
-    rw [Walk.support_cons, List.nodup_cons] at hnd
-    rcases hmem with h | h
-    · rcases Sym2.eq_iff.mp h with ⟨-, h2⟩ | ⟨h1, -⟩
-      · subst h2
-        have hp' : p'.IsPath := hp.of_cons
-        have : p'.length = 0 := by
-          rcases p' with _ | ⟨h'', p''⟩
-          · rfl
-          · exfalso
-            have := hp'.support_nodup
-            simp at this
-        simp [this] at hlen
-      · subst h1
-        exact hadj.ne rfl
-    · exact hnd.1 (Walk.fst_mem_support_of_mem_edges p' h)
 
 theorem exists_isCycle_of_isListPath {a b : V} {c : List V} (hc : IsListPath G a c b) (hba : G.Adj
     b a) (hnd : c.Nodup)
@@ -94,18 +74,15 @@ theorem exists_isCycle_of_isListPath {a b : V} {c : List V} (hc : IsListPath G a
   have hWl : W.length = c.length - 1 := Walk.length_ofSupport hne hch
   have hpath : W.IsPath := Walk.IsPath.mk' (by rw [hW]; exact hnd)
   have hadj : G.Adj (c.head hne) (c.getLast hne) := by
-    have e1 : c.head hne = a := by
-      rw [List.head?_eq_some_head hne] at hhd; exact Option.some.inj hhd
-    have e2 : c.getLast hne = b := by
-      rw [List.getLast?_eq_some_getLast hne] at hlt; exact Option.some.inj hlt
-    rw [e1, e2]; exact hba.symm
-  refine ⟨c.head hne, Walk.cons hadj W.reverse, ?_, ?_⟩
-  · rw [Walk.cons_isCycle_iff]
-    refine ⟨hpath.reverse, ?_⟩
-    rw [Walk.edges_reverse, List.mem_reverse]
-    exact not_mem_edges_of_isPath W hpath (by omega)
-  · rw [Walk.length_cons, Walk.length_reverse, hWl]
+    rw [List.head?_eq_some_head hne] at hhd
+    rw [List.getLast?_eq_some_getLast hne] at hlt
+    rwa [Option.some.inj hhd, Option.some.inj hlt, adj_comm]
+  have len : (Walk.cons hadj W.reverse).length = c.length := by
+    rw [Walk.length_cons, Walk.length_reverse, hWl]
     omega
+  refine ⟨_, Walk.cons hadj W.reverse, Walk.isCycle_iff_isPath_tail_and_le_length.mpr ⟨?_, by rw [len]; exact h3⟩, len⟩
+  erw [Walk.tail_cons, Walk.isPath_copy]
+  exact hpath.reverse
 
 end
 
@@ -679,32 +656,6 @@ theorem edgeEnergy_le (G : SimpleGraph V) [DecidableRel G.Adj] {x : V → ℝ} (
   rw [G.adjMatrix_mulVec_apply]
   exact Finset.sum_le_univ_sum_of_nonneg (fun j => (hx j).1)
 
-omit [DecidableEq V] in
-
-theorem edgeEnergy_add_sq_le (G : SimpleGraph V) [DecidableRel G.Adj] {x : V → ℝ}
-    (hx : InUnitBox x) {S : Finset V} (hS : ∀ k ∈ S, ∀ l ∈ S, ¬ G.Adj k l) :
-    2 * edgeEnergy G x + (∑ k ∈ S, x k) ^ 2 ≤ mass x ^ 2 := by
-  classical
-
-  have key (k l : V) : G.adjMatrix ℝ k l * (x k * x l) ≤
-      x k * x l - (if k ∈ S then x k else 0) * (if l ∈ S then x l else 0) := by
-    have h0 := mul_nonneg (hx k).1 (hx l).1
-    by_cases hk : k ∈ S <;> by_cases hl : l ∈ S
-    · simp [hk, hl, SimpleGraph.adjMatrix_apply, hS k hk l hl]
-    all_goals
-      simp only [hk, hl, ↓reduceIte, zero_mul, mul_zero, sub_zero, SimpleGraph.adjMatrix_apply]
-      split <;> linarith
-  have hsum := Finset.sum_le_sum fun k (_ : k ∈ Finset.univ) =>
-    Finset.sum_le_sum fun l (_ : l ∈ Finset.univ) => key k l
-  have e1 : 2 * edgeEnergy G x = ∑ k, ∑ l, G.adjMatrix ℝ k l * (x k * x l) := by
-    rw [edgeEnergy, mul_div_cancel₀ _ two_ne_zero]
-    simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun k _ => Finset.sum_congr rfl fun l _ => by ring
-  have e2 : ∑ k, ∑ l, (x k * x l - (if k ∈ S then x k else 0) * (if l ∈ S then x l else 0)) =
-      mass x ^ 2 - (∑ k ∈ S, x k) ^ 2 := by
-    simp only [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.sum_mul, mass, sq,
-      Finset.sum_ite_mem, Finset.univ_inter]
-  linarith
 
 noncomputable def balancedScore (G : SimpleGraph V) [DecidableRel G.Adj] (s : ℝ) (x : V → ℝ) :=
   edgeEnergy G x - (s + 1 / 2) * mass x
@@ -733,46 +684,24 @@ theorem isGood_pairMove (G : SimpleGraph V) [DecidableRel G.Adj] {s t : ℝ} (hs
       -(s + 1 / 2) ^ 2 / (s + t + 1) < balancedScore G s (pairMove x i j (z * u) (z * v)) := by
     rw [balancedScore_pairMove G s x hn]
     linarith only [hg.2, mul_nonneg hz.1 hdir]
-  have hK := sq_div_le_of_one_le hs ht
-  have hx : InUnitBox x := by
-    have := hb 0 ⟨le_rfl, hT⟩
-    rwa [zero_mul, zero_mul, pairMove, Pi.single_zero, Pi.single_zero, add_zero, add_zero] at this
-  have hby := hb T ⟨hT, le_rfl⟩
   refine ⟨?_, hf T ⟨hT, le_rfl⟩⟩
-
-  have hS : ∀ k ∈ ({i, j} : Finset V), ∀ l ∈ ({i, j} : Finset V), ¬ G.Adj k l := by
-    simp only [Finset.mem_insert, Finset.mem_singleton]
-    rintro k (rfl | rfl) l (rfl | rfl)
-    exacts [G.irrefl, hn, fun h => hn h.symm, G.irrefl]
-  have hp : ∑ k ∈ ({i, j} : Finset V), x k < mass x - 1 := by
-    have h1 := edgeEnergy_add_sq_le G hx hS
-    have h2 := hg.2
-    rw [balancedScore, neg_div] at h2
-    by_contra! hc
-    have h3 := pow_le_pow_left₀ (by linarith [hg.1]) hc 2
-    have h4 := mul_pos (show 0 < 2 * s - 1 by linarith) (show 0 < mass x - 1 by linarith [hg.1])
-    linarith only [h1, h2, hK, h3, h4]
-
-  have hrest : mass x - ∑ k ∈ ({i, j} : Finset V), x k ≤
-      mass (pairMove x i j (T * u) (T * v)) := by
-    rw [mass, mass, ← Finset.sum_add_sum_compl {i, j} x,
-      ← Finset.sum_add_sum_compl {i, j} (pairMove x i j (T * u) (T * v))]
-    have e : ∑ k ∈ ({i, j} : Finset V)ᶜ, pairMove x i j (T * u) (T * v) k =
-        ∑ k ∈ ({i, j} : Finset V)ᶜ, x k := Finset.sum_congr rfl fun k hk => by
-      simp only [Finset.mem_compl, Finset.mem_insert, Finset.mem_singleton, not_or] at hk
-      simp only [pairMove, Pi.add_apply, Pi.single_eq_of_ne hk.1, Pi.single_eq_of_ne hk.2,
-        add_zero]
-    have := Finset.sum_nonneg fun k (_ : k ∈ ({i, j} : Finset V)) => (hby k).1
-    linarith only [this, e]
-
-  have hE := edgeEnergy_le G hby
-  have h5 := hf T ⟨hT, le_rfl⟩
-  rw [balancedScore, neg_div] at h5
-  by_contra! hc
-  have h6 := mul_nonpos_of_nonneg_of_nonpos
-    (show 0 ≤ mass (pairMove x i j (T * u) (T * v)) - 1 by linarith only [hp, hrest])
-    (show mass (pairMove x i j (T * u) (T * v)) - 2 * s ≤ 0 by linarith only [hc, hs])
-  linarith only [hE, h5, hK, h6]
+  -- Mass varies continuously. At mass s+1 even the complete graph energy
+  -- bound would contradict the strict lower bound on the balanced score.
+  let m (z : ℝ) := mass (pairMove x i j (z * u) (z * v))
+  have hc : Continuous m := by
+    simp only [m, mass_pairMove]
+    fun_prop
+  by_contra! h
+  have h0 : s + 1 ≤ m 0 := by simpa [m, mass_pairMove] using hg.1.le
+  obtain ⟨z, hz, he⟩ := intermediate_value_Icc' hT hc.continuousOn
+    (show s + 1 ∈ Set.Icc (m T) (m 0) from ⟨h, h0⟩)
+  unfold m at he
+  have hu := edgeEnergy_le G (hb z hz)
+  have hl := hf z hz
+  rw [balancedScore, neg_div, he] at hl
+  rw [he] at hu
+  linarith only [hu, hl, sq_div_le_of_one_le hs ht, mul_nonneg (show 0 ≤ s by linarith)
+    (sub_nonneg.mpr hs)]
 
 omit [DecidableEq V] in
 
@@ -1673,20 +1602,16 @@ theorem isMinor_of_add_card_connectedComponent_le {W : Type} [Fintype W] (H : Si
     exact isDense_of_two_mul_le_average G (by unfold minorBudget; linarith)
       (by unfold minorBudget; linarith)
 
-theorem isMinor_of_four_thirds_le {W : Type} [Fintype W] (H : SimpleGraph W) [DecidableRel H.Adj]
-    (hreg : H.IsRegularOfDegree 2) (V : Type) [Fintype V] [Nonempty V]
-    (G : SimpleGraph V) [DecidableRel G.Adj]
-    (havg : (4 / 3 : ℝ) * Fintype.card W - 2 ≤ 2 * (G.edgeFinset.card : ℝ) / Fintype.card V) :
-    IsMinor H G := by
-  have hc : (3 : ℝ) * Nat.card H.ConnectedComponent ≤ Fintype.card W := by
-    exact_mod_cast three_mul_card_connectedComponent_le H hreg
-  exact isMinor_of_add_card_connectedComponent_le H hreg V G (by linarith)
-
 end TwoRegularMinor
 
 end OMA.S_opg_forcing_a_2_regular_minor
 
+open OMA.S_opg_forcing_a_2_regular_minor.TwoRegularMinor in
 theorem OMA.solution : type_of% @OMA.S_opg_forcing_a_2_regular_minor.main := by
   intro t H _ hreg V _ _ G _ havg
-  apply OMA.S_opg_forcing_a_2_regular_minor.TwoRegularMinor.isMinor_of_four_thirds_le H hreg V G
-  simpa using havg
+  have hc : (3 : ℝ) * Nat.card H.ConnectedComponent ≤ t := by
+    exact_mod_cast (by simpa using three_mul_card_connectedComponent_le H hreg :
+      3 * Nat.card H.ConnectedComponent ≤ t)
+  apply isMinor_of_add_card_connectedComponent_le H hreg V G
+  rw [Fintype.card_fin]
+  linarith

@@ -1,5 +1,7 @@
 import OMAReductions.R_mo_270761_R2_H1_R1
 
+-- Credit: @Qwert-ly
+
 -- Proof of mo-270761.R2.H1.R1.H2 (Four-Block Characteristic-Function Comparison from Locality)
 -- Credit: @Qwert-ly, @bug2k4
 -- Source: https://mathoverflow.net/questions/270761/torus-graph-dynamics
@@ -963,7 +965,160 @@ lemma tvDist_le_two (n : ℕ) {P Q : State n → ℝ}
     _ = ∑ t, P t + ∑ t, Q t := Finset.sum_add_distrib
     _ = 2 := by rw [hP1, hQ1]; norm_num
 
-set_option maxHeartbeats 800000 in
+private lemma tv_run_le {n : ℕ} {p : ℝ} (hp : 0 ≤ p) (hp' : p ≤ 1)
+    (K k : ℕ) (s u : State n) :
+    tvDist n (execProb n p K s) (fun t => (run k u t).toReal) ≤ 2 := by
+  refine tvDist_le_two n (execProb_nonneg n hp hp' K s) (sum_execProb_eq_one n p K s)
+    (fun _ => ENNReal.toReal_nonneg) ?_
+  have h := (run k u).tsum_coe
+  rw [tsum_fintype] at h
+  rw [← ENNReal.toReal_sum (fun t _ => PMF.apply_ne_top _ t), h, ENNReal.toReal_one]
+
+private lemma tv_frozen {n : ℕ} (s : State n) (h : ∀ v, vote s v = s v)
+    (p : ℝ) (K k : ℕ) :
+    tvDist n (execProb n p K s) (fun t => (run k s t).toReal) = 0 := by
+  rw [run_eq_pure_of_frozen n k s h]
+  apply Finset.sum_eq_zero
+  intro t _
+  simp only [execProb,execFin_eq_self_of_frozen n s h, ← Finset.sum_mul,
+    sum_clockWeight_eq_one, PMF.pure_apply]
+  by_cases he : s = t <;> simp [he, eq_comm]
+
+-- When a single active site rings, center its continuation law by the
+-- uniform average. Summing the correction over masks gives exactly zero.
+private def active {n : ℕ} (s : State n) :=
+  Finset.univ.filter fun v : Site n => vote s v ≠ s v
+
+private noncomputable def correction {n : ℕ} (s : State n) (k : ℕ) (r : Site n → Bool) (t : State n) :=
+  ∑ v ∈ active s, if ∀ u ∈ active s, r u = decide (u = v) then
+    (run k (Function.update s v (vote s v)) t).toReal - (run (k+1) s t).toReal else 0
+
+private lemma centered_mask {n : ℕ} (s : State n) (hA : (active s).Nonempty)
+    (p : ℝ) (k : ℕ) (t : State n) :
+    (∑ r, bernWeight p r * correction s k r t) = 0 := by
+  let A := active s
+  have avg : (run (k+1) s t).toReal =
+      (A.card : ℝ)⁻¹ * ∑ v ∈ A, (run k (Function.update s v (vote s v)) t).toReal := by
+    have hdef : run (k+1) s = (PMF.uniformOfFinset A hA).bind
+        (fun v => run k (Function.update s v (vote s v))) := by
+      rw [run]
+      unfold active at hA
+      simp only [A, active, hA, ↓reduceDIte]
+    rw [hdef, PMF.bind_apply, tsum_fintype,
+      ENNReal.toReal_sum (fun v _ => ENNReal.mul_ne_top (PMF.apply_ne_top _ v) (PMF.apply_ne_top _ t))]
+    simp only [ENNReal.toReal_mul, PMF.uniformOfFinset_apply, apply_ite ENNReal.toReal,
+      ENNReal.toReal_inv, ENNReal.toReal_natCast, ENNReal.toReal_zero, ite_mul, zero_mul,
+      ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter, Finset.mul_sum]
+  unfold correction
+  simp_rw [Finset.mul_sum]
+  rw [Finset.sum_comm]
+  have coeff (v) (hv : v ∈ active s) :
+      ∑ r ∈ Finset.univ.filter (fun r : Site n → Bool => ∀ u ∈ active s, r u = decide (u = v)),
+        bernWeight p r = p * (1-p)^((active s).card-1) :=
+    sum_bernWeight_only_one_in p (active s) hv
+  simp only [mul_ite, mul_zero, ← Finset.sum_filter, ← Finset.sum_mul]
+  rw [Finset.sum_congr rfl (fun v hv => congrArg (· * _) (coeff v hv)), ← Finset.mul_sum,
+    Finset.sum_sub_distrib, Finset.sum_const, nsmul_eq_mul, avg, ← mul_assoc (A.card : ℝ),
+    mul_inv_cancel₀ (by exact_mod_cast (Finset.card_pos.mpr hA).ne' : (A.card : ℝ) ≠ 0),
+    one_mul, sub_self, mul_zero]
+
+-- Use the exact continuation law after one ring. With no ring the error
+-- persists, and with a collision we allow the full distance of two.
+private lemma bridge_step {n k K : ℕ} {p B D : ℝ} (s : State n)
+    (hp : 0 ≤ p) (hp' : p ≤ 1) (hA : (active s).Nonempty)
+    (hB : 0 ≤ B) (hD : 0 ≤ D)
+    (wait : tvDist n (execProb n p K s) (fun t => (run (k+1) s t).toReal) ≤ B + D)
+    (advance : ∀ v ∈ active s,
+      tvDist n (execProb n p K (Function.update s v (vote s v)))
+        (fun t => (run k (Function.update s v (vote s v)) t).toReal) ≤ B) :
+    tvDist n (execProb n p (K+1) s) (fun t => (run (k+1) s t).toReal) ≤
+      B + (1-p)*D + (((n+3)^2 : ℕ) : ℝ)^2 * p^2 * 2 := by
+  classical
+  let P (r : Site n → Bool) := execProb n p K (stepClocks (torusGraph n) false s r)
+  let Q (r : Site n → Bool) (t : State n) := (run (k+1) s t).toReal + correction s k r t
+  let A := active s
+  let idle (r : Site n → Bool) := ∀ v ∈ A, r v = false
+  let many (r : Site n → Bool) := 2 ≤ (A.filter fun v => r v = true).card
+  have key (r : Site n → Bool) : tvDist n (P r) (Q r) ≤
+      B + (if idle r then D else 0) + (if many r then 2 else 0) := by
+    have nn : 0 ≤ (if idle r then D else 0) := ite_nonneg hD le_rfl
+    have nn' : (0 : ℝ) ≤ (if many r then 2 else 0) := by split <;> norm_num
+    by_cases h : ∃ v ∈ A, ∀ u ∈ A, r u = decide (u = v)
+    · obtain ⟨v,hv,hr⟩ := h
+      have eqQ : Q r = fun t => (run k (Function.update s v (vote s v)) t).toReal := by
+        funext t
+        unfold Q correction
+        rw [Finset.sum_eq_single_of_mem v hv, if_pos hr]
+        · abel
+        intro u _ hu
+        apply if_neg
+        intro he
+        have := (hr v hv).symm.trans (he v hv)
+        simp [Ne.symm hu] at this
+      unfold P
+      rw [eqQ, stepClocks_eq_update_of_only_active n s r v
+        (fun u hu => hr u (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hu⟩))]
+      exact (advance v hv).trans (by linarith)
+    push Not at h
+    have eqQ : Q r = fun t => (run (k+1) s t).toReal := by
+      funext t
+      unfold Q correction
+      rw [Finset.sum_eq_zero, add_zero]
+      intro v hv
+      exact if_neg fun he => by
+        obtain ⟨u,hu,hne⟩ := h v hv
+        exact hne (he u hu)
+    rw [eqQ]
+    by_cases he : idle r
+    · unfold P
+      rw [stepClocks_eq_self_of_no_active n s r
+        (fun v hv => he v (Finset.mem_filter.mpr ⟨Finset.mem_univ _,hv⟩)), if_pos he]
+      exact wait.trans (le_add_of_nonneg_right nn')
+    have hm : many r := by
+      have pos : (A.filter fun v => r v = true).Nonempty := by
+        unfold idle at he
+        push Not at he
+        obtain ⟨u,hu,hr⟩ := he
+        exact ⟨u,Finset.mem_filter.mpr ⟨hu,Bool.eq_true_of_not_eq_false hr⟩⟩
+      have hp := Finset.card_pos.mpr pos
+      unfold many
+      by_contra hlt
+      obtain ⟨v,hv⟩ := Finset.card_eq_one.mp (show (A.filter fun v => r v = true).card = 1 by omega)
+      have mem : v ∈ A.filter fun v => r v = true := by simp [hv]
+      obtain ⟨u,hu,hne⟩ := h v (Finset.mem_filter.mp mem).1
+      have iff : r u = true ↔ u = v := by
+        simpa [hu] using (show u ∈ (A.filter fun v => r v = true) ↔ u ∈ ({v} : Finset _) by rw [hv])
+      exact hne (by simp [← iff])
+    rw [if_pos hm]
+    exact (tv_run_le hp hp' K (k+1) _ s).trans (by linarith)
+  calc
+    _ ≤ ∑ r, bernWeight p r * tvDist n (P r) (Q r) := by
+      unfold tvDist
+      simp_rw [Finset.mul_sum]
+      rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)]
+      apply Finset.sum_le_sum
+      intro t _
+      have mean : (∑ r, bernWeight p r * Q r t) = (run (k+1) s t).toReal := by
+        simp only [Q, mul_add, Finset.sum_add_distrib, ← Finset.sum_mul,
+          sum_bernWeight_eq_one, centered_mask s hA, one_mul, add_zero]
+      rw [execProb_succ, ← mean, ← Finset.sum_sub_distrib]
+      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+      exact Finset.sum_le_sum fun r _ => by
+        rw [← mul_sub, abs_mul, abs_of_nonneg (bernWeight_nonneg hp hp' r)]
+    _ ≤ ∑ r : Site n → Bool, bernWeight p r *
+        (B + (if idle r then D else 0) + (if many r then 2 else 0)) :=
+      Finset.sum_le_sum fun r _ => mul_le_mul_of_nonneg_left (key r) (bernWeight_nonneg hp hp' r)
+    _ ≤ _ := by
+      simp only [idle, many, mul_add, mul_ite, mul_zero, Finset.sum_add_distrib,
+        ← Finset.sum_filter, ← Finset.sum_mul, sum_bernWeight_eq_one, one_mul, sum_bernWeight_none_in]
+      have hc : A.card ≤ (n+3)^2 := by
+        simpa [Site, Fintype.card_prod, sq] using Finset.card_le_univ A
+      refine add_le_add (add_le_add le_rfl (mul_le_mul_of_nonneg_right ?_ hD))
+        (mul_le_mul_of_nonneg_right ((sum_bernWeight_multi_le hp hp' A).trans ?_) (by norm_num))
+      · exact pow_le_of_le_one (sub_nonneg.mpr hp') (sub_le_self _ hp) (Finset.card_pos.mpr hA).ne'
+      · gcongr
+
+
 /-- **EXACT BRIDGE THEOREM**: For any fuel `k : ℕ`, any `s : State n` with `totalEnergy ≤ 4 * k`,
 any `0 < p < 1`, any block length `L_blk : ℕ`, and any `K ≥ k * L_blk`:
 `tvDist n (execProb n p K s) (fun t => (run k s t).toReal) ≤ 2 * K * N^2 * p^2 + 2 * k * (1 - p)^L_blk`,
@@ -975,458 +1130,56 @@ theorem bridge_tv (n : ℕ) {p : ℝ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (L_blk : �
         tvDist n (execProb n p K s) (fun t => (run k s t).toReal) ≤
           2 * (K : ℝ) * (((n + 3) ^ 2 : ℕ) : ℝ) ^ 2 * p ^ 2 +
           2 * (k : ℝ) * (1 - p) ^ L_blk := by
-  let N := (n + 3) ^ 2
-  have hcardSite : Fintype.card (Site n) = N := by
-    simp [Site, N, Fintype.card_prod, Fintype.card_fin, sq]
-  -- Helper: `run k s` sums to 1 in `.toReal`.
-  have hrun_sum : ∀ (k : ℕ) (s : State n), ∑ t : State n, (run k s t).toReal = 1 := by
-    intro k s
-    have hts := (run k s).tsum_coe
-    rw [tsum_fintype] at hts
-    have hne : ∀ t : State n, run k s t ≠ ⊤ := fun t => PMF.apply_ne_top (run k s) t
-    have h1 : (∑ t : State n, (run k s t).toReal) = (∑ t : State n, run k s t).toReal :=
-      (ENNReal.toReal_sum (fun t _ => hne t)).symm
-    rw [h1, hts]; simp
+  let N := (n + 3)^2
+  have hq : 0 ≤ 1-p := sub_nonneg.mpr hp1
   intro k
   induction k with
   | zero =>
     intro s hE K _
-    -- totalEnergy ≤ 0 implies frozen!
-    have hfrozen : ∀ v : Site n, vote s v = s v := by
+    have hf : ∀ v, vote s v = s v := by
       intro v
       by_contra hne
-      have hdrop := totalEnergy_flip_lt (torusGraph n) (torusGraph_no_self n) false s v
+      have := totalEnergy_flip_lt (torusGraph n) (torusGraph_no_self n) false s v
         (by rw [voteG_torusGraph]; exact hne)
       omega
-    have htv0 : tvDist n (execProb n p K s) (fun t => (run 0 s t).toReal) = 0 := by
-      unfold tvDist
-      apply Finset.sum_eq_zero
-      intro t _
-      have hex : execProb n p K s t = if s = t then 1 else 0 := by
-        unfold execProb
-        simp_rw [execFin_eq_self_of_frozen n s hfrozen]
-        split_ifs
-        · simpa using sum_clockWeight_eq_one (V := Site n) p K
-        · simp
-      have hru : (run 0 s t).toReal = if s = t then 1 else 0 := by
-        simp only [run, PMF.pure_apply, eq_comm]
-        split_ifs <;> simp
-      dsimp only
-      rw [hex, hru, sub_self, abs_zero]
-    rw [htv0]
+    rw [tv_frozen s hf]
     positivity
   | succ k ih =>
     intro s hE K hK
-    let A := Finset.univ.filter (fun v : Site n => vote s v ≠ s v)
-    by_cases hA : A.Nonempty
-    · -- Non-frozen case: prove by inner induction on `L ≤ L_blk` (ticks left in current block)
-      -- Wait: even cleaner! Prove by induction on `m : ℕ` (with `m ≤ L_blk` and `k * L_blk + m ≤ K`)
-      -- Wait: direct induction on `m` for `K = K_rem + m` where `K_rem ≥ k * L_blk`:
-      have hstep_gen :
-          ∀ (m K_rem : ℕ), k * L_blk ≤ K_rem →
-            tvDist n (execProb n p (K_rem + m) s) (fun t => (run (k + 1) s t).toReal) ≤
-              2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-              2 * (k : ℝ) * (1 - p) ^ L_blk +
-              2 * (1 - p) ^ m := by
-        intro m
+    by_cases hA : (active s).Nonempty
+    · have runBlock (m M : ℕ) (hM : k * L_blk ≤ M) :
+          tvDist n (execProb n p (M+m) s) (fun t => (run (k+1) s t).toReal) ≤
+            2 * ((M+m : ℕ) : ℝ) * (N : ℝ)^2 * p^2 +
+            2 * (k : ℝ) * (1-p)^L_blk + 2 * (1-p)^m := by
         induction m with
         | zero =>
-          intro K_rem _
-          simp only [Nat.add_zero, pow_zero, mul_one]
-          have h2 : tvDist n (execProb n p K_rem s) (fun t => (run (k + 1) s t).toReal) ≤ 2 :=
-            tvDist_le_two n (execProb_nonneg n hp0 hp1 K_rem s) (sum_execProb_eq_one n p K_rem s)
-              (fun t => ENNReal.toReal_nonneg) (hrun_sum (k + 1) s)
-          have hpos1 : 0 ≤ 2 * (K_rem : ℝ) * (N : ℝ) ^ 2 * p ^ 2 := by positivity
-          have hpos2 : 0 ≤ 2 * (k : ℝ) * (1 - p) ^ L_blk := by
-            have : 0 ≤ 1 - p := by linarith
-            positivity
-          linarith
-        | succ m ihm =>
-          intro K_rem hKrem
-          rw [show K_rem + (m + 1) = (K_rem + m) + 1 by omega]
-          -- Partition `r : Site n → Bool` into:
-          -- R0: no active site rings; R1(v): only v ∈ A rings; Rm: ≥ 2 active sites ring!
-          let R0 := Finset.univ.filter (fun r : Site n → Bool => ∀ v ∈ A, r v = false)
-          let R1 (v : Site n) := Finset.univ.filter (fun r : Site n → Bool => ∀ u ∈ A, r u = decide (u = v))
-          let Rm := Finset.univ.filter (fun r : Site n → Bool => 2 ≤ (A.filter (fun v => r v = true)).card)
-          -- Show every `r` lies in exactly one of R0, R1(v) (v ∈ A), Rm:
-          have hcard_part : ∀ r : Site n → Bool,
-              (r ∈ R0) ∨ (∃ v ∈ A, r ∈ R1 v) ∨ (r ∈ Rm) := by
-            intro r
-            have hc := Nat.lt_trichotomy (A.filter (fun v => r v = true)).card 1
-            rcases hc with h0 | h1 | h2
-            · left
-              have hemp : A.filter (fun v => r v = true) = ∅ :=
-                Finset.card_eq_zero.mp (by omega)
-              simp only [R0, Finset.mem_filter, Finset.mem_univ, true_and]
-              intro v hv
-              cases hrv : r v with
-              | false => rfl
-              | true =>
-                have : v ∈ A.filter (fun v => r v = true) := Finset.mem_filter.mpr ⟨hv, hrv⟩
-                rw [hemp] at this; simp at this
-            · right; left
-              obtain ⟨v, hv_eq⟩ := Finset.card_eq_one.mp h1
-              have hv_mem : v ∈ A.filter (fun v => r v = true) := by rw [hv_eq]; simp
-              have hvA : v ∈ A := (Finset.mem_filter.mp hv_mem).1
-              refine ⟨v, hvA, ?_⟩
-              simp only [R1, Finset.mem_filter, Finset.mem_univ, true_and]
-              intro u hu
-              by_cases huv : u = v
-              · subst huv; simp [(Finset.mem_filter.mp hv_mem).2]
-              · simp only [huv, decide_false]
-                cases hru : r u with
-                | false => rfl
-                | true =>
-                  have : u ∈ A.filter (fun v => r v = true) := Finset.mem_filter.mpr ⟨hu, hru⟩
-                  rw [hv_eq, Finset.mem_singleton] at this
-                  exact absurd this huv
-            · right; right
-              simp only [Rm, Finset.mem_filter, Finset.mem_univ, true_and]
-              omega
-          -- Exact probability formulas for R0 and R1(v):
-          have hP0 : ∑ r ∈ R0, bernWeight p r = (1 - p) ^ A.card :=
-            sum_bernWeight_none_in p A
-          have hP1 : ∀ v ∈ A, ∑ r ∈ R1 v, bernWeight p r = p * (1 - p) ^ (A.card - 1) :=
-            fun v hv => sum_bernWeight_only_one_in p A hv
-          have hPm : ∑ r ∈ Rm, bernWeight p r ≤ (A.card : ℝ) ^ 2 * p ^ 2 :=
-            sum_bernWeight_multi_le hp0 hp1 A
-          have hA_le_N : A.card ≤ N := by
-            rw [← hcardSite]
-            exact Finset.card_le_univ A
-          have hA_pos : 1 ≤ A.card := Finset.one_le_card.mpr hA
-          -- Exact `run (k + 1) s t` formula: average over `v ∈ A` of `run k (update s v (vote s v)) t`!
-          have hrun_succ : ∀ t : State n,
-              (run (k + 1) s t).toReal =
-                (A.card : ℝ)⁻¹ * ∑ v ∈ A, (run k (Function.update s v (vote s v)) t).toReal := by
-            intro t
-            have hdef : run (k + 1) s = (PMF.uniformOfFinset A hA).bind
-                (fun v => run k (Function.update s v (vote s v))) := by
-              rw [run]
-              simp only [A, hA, ↓reduceDIte]
-            rw [hdef, PMF.bind_apply, tsum_fintype]
-            rw [ENNReal.toReal_sum (fun v _ => ENNReal.mul_ne_top
-              (PMF.apply_ne_top _ v) (PMF.apply_ne_top _ t))]
-            simp_rw [ENNReal.toReal_mul]
-            have hsum_eq :
-                ∑ v : Site n, (PMF.uniformOfFinset A hA v).toReal *
-                  (run k (Function.update s v (vote s v)) t).toReal =
-                ∑ v : Site n,
-                  if v ∈ A then (A.card : ℝ)⁻¹ * (run k (Function.update s v (vote s v)) t).toReal else 0 := by
-              apply Finset.sum_congr rfl
-              intro v _
-              rw [PMF.uniformOfFinset_apply]
-              by_cases hv : v ∈ A
-              · rw [if_pos hv, if_pos hv, ENNReal.toReal_inv, ENNReal.toReal_natCast]
-              · rw [if_neg hv, if_neg hv, ENNReal.toReal_zero, zero_mul]
-            rw [hsum_eq, ← Finset.sum_filter, Finset.filter_mem_eq_inter, Finset.univ_inter,
-              ← Finset.mul_sum]
-          let q0 : ℝ := (1 - p) ^ A.card
-          let q1 : ℝ := (A.card : ℝ) * (p * (1 - p) ^ (A.card - 1))
-          let qm : ℝ := ∑ r ∈ Rm, bernWeight p r
-          -- Split `∑ r : Site n → Bool, bernWeight p r * g r` over `R0`, `R1 v`, `Rm`!
-          have hsplit_sum : ∀ g : (Site n → Bool) → ℝ,
-              ∑ r : Site n → Bool, bernWeight p r * g r =
-                (∑ r ∈ R0, bernWeight p r * g r) +
-                (∑ v ∈ A, ∑ r ∈ R1 v, bernWeight p r * g r) +
-                (∑ r ∈ Rm, bernWeight p r * g r) := by
-            intro g
-            -- Disjointness of R0, R1 v, Rm:
-            have hd01 : ∀ v ∈ A, Disjoint R0 (R1 v) := by
-              intro v hv
-              rw [Finset.disjoint_left]
-              intro r hr0 hr1
-              have h1 := (Finset.mem_filter.mp hr0).2 v hv
-              have h2 := (Finset.mem_filter.mp hr1).2 v hv
-              simp [h1] at h2
-            have hd0m : Disjoint R0 Rm := by
-              rw [Finset.disjoint_left]
-              intro r hr0 hrm
-              have h0 := (Finset.mem_filter.mp hr0).2
-              have hm := (Finset.mem_filter.mp hrm).2
-              have hemp : A.filter (fun v => r v = true) = ∅ := by
-                rw [Finset.filter_eq_empty_iff]
-                intro v hv hrv; rw [h0 v hv] at hrv; cases hrv
-              rw [hemp] at hm; simp at hm
-            have hd1m : ∀ v ∈ A, Disjoint (R1 v) Rm := by
-              intro v hv
-              rw [Finset.disjoint_left]
-              intro r hr1 hrm
-              have h1 := (Finset.mem_filter.mp hr1).2
-              have hm := (Finset.mem_filter.mp hrm).2
-              have hsub : A.filter (fun u => r u = true) ⊆ {v} := by
-                intro u hu
-                simp only [Finset.mem_filter] at hu
-                rw [h1 u hu.1] at hu
-                simp [Finset.mem_singleton] at hu ⊢
-                exact hu.2
-              have hc := Finset.card_le_card hsub
-              simp at hc; omega
-            have hd11 : (A : Set (Site n)).PairwiseDisjoint R1 := by
-              intro v hv w hw hvw
-              change Disjoint (R1 v) (R1 w)
-              rw [Finset.disjoint_left]
-              intro r hrv hrw
-              have h1 := (Finset.mem_filter.mp hrv).2 v hv
-              have h2 := (Finset.mem_filter.mp hrw).2 v hv
-              simp [hvw] at h1 h2; rw [h1] at h2; cases h2
-            have huniv : (Finset.univ : Finset (Site n → Bool)) = R0 ∪ A.biUnion R1 ∪ Rm := by
-              ext r
-              simp only [Finset.mem_univ, Finset.mem_union, Finset.mem_biUnion, true_iff]
-              rcases hcard_part r with h | ⟨v, hv, h⟩ | h
-              · exact Or.inl (Or.inl h)
-              · exact Or.inl (Or.inr ⟨v, hv, h⟩)
-              · exact Or.inr h
-            have hd_0_bi : Disjoint R0 (A.biUnion R1) := by
-              rw [Finset.disjoint_left]
-              intro r hr0 hrbi
-              obtain ⟨v, hv, hrv⟩ := Finset.mem_biUnion.mp hrbi
-              exact Finset.disjoint_left.mp (hd01 v hv) hr0 hrv
-            have hd_01_m : Disjoint (R0 ∪ A.biUnion R1) Rm := by
-              rw [Finset.disjoint_left]
-              intro r hr01 hrm
-              rcases Finset.mem_union.mp hr01 with hr0 | hrbi
-              · exact Finset.disjoint_left.mp hd0m hr0 hrm
-              · obtain ⟨v, hv, hrv⟩ := Finset.mem_biUnion.mp hrbi
-                exact Finset.disjoint_left.mp (hd1m v hv) hrv hrm
-            rw [huniv, Finset.sum_union hd_01_m, Finset.sum_union hd_0_bi,
-                Finset.sum_biUnion hd11]
-          have hq_sum : q0 + q1 + qm = 1 := by
-            have h := hsplit_sum (fun _ => 1)
-            simp only [mul_one] at h
-            rw [sum_bernWeight_eq_one, hP0] at h
-            have h1 : ∑ v ∈ A, ∑ r ∈ R1 v, bernWeight p r = q1 := by
-              calc
-                ∑ v ∈ A, ∑ r ∈ R1 v, bernWeight p r
-                    = ∑ _v ∈ A, p * (1 - p) ^ (A.card - 1) := Finset.sum_congr rfl hP1
-                _ = q1 := by simp [q1]
-            rw [h1] at h
-            exact h.symm
-          -- Now evaluate `execProb n p ((K_rem + m) + 1) s t` using `hsplit_sum`:
-          have hex_split : ∀ t : State n,
-              execProb n p ((K_rem + m) + 1) s t =
-                q0 * execProb n p (K_rem + m) s t +
-                q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A, execProb n p (K_rem + m) (Function.update s v (vote s v)) t) +
-                ∑ r ∈ Rm, bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t := by
-            intro t
-            rw [execProb_succ, hsplit_sum]
-            congr 1
-            congr 1
-            · -- R0 term
-              have h0 : ∀ r ∈ R0,
-                  bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t =
-                  bernWeight p r * execProb n p (K_rem + m) s t := by
-                intro r hr
-                rw [stepClocks_eq_self_of_no_active n s r (fun v hv =>
-                  (Finset.mem_filter.mp hr).2 v (Finset.mem_filter.mpr ⟨Finset.mem_univ v, hv⟩))]
-              rw [Finset.sum_congr rfl h0, ← Finset.sum_mul, hP0]
-            · -- R1 term
-              have h1 : ∀ v ∈ A,
-                  ∑ r ∈ R1 v, bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t =
-                  (p * (1 - p) ^ (A.card - 1)) * execProb n p (K_rem + m) (Function.update s v (vote s v)) t := by
-                intro v hv
-                have hv' : ∀ r ∈ R1 v,
-                    bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t =
-                    bernWeight p r * execProb n p (K_rem + m) (Function.update s v (vote s v)) t := by
-                  intro r hr
-                  rw [stepClocks_eq_update_of_only_active n s r v (fun u hu =>
-                    (Finset.mem_filter.mp hr).2 u (Finset.mem_filter.mpr ⟨Finset.mem_univ u, hu⟩))]
-                rw [Finset.sum_congr rfl hv', ← Finset.sum_mul, hP1 v hv]
-              rw [Finset.sum_congr rfl h1, ← Finset.mul_sum]
-              have hA0 : (A.card : ℝ) ≠ 0 := by exact_mod_cast (by omega : A.card ≠ 0)
-              dsimp only [q1]
-              field_simp [hA0]
-          -- Now apply triangle inequality across the convex combination `q0 + q1 + qm = 1`!
-          have hq0_nn : 0 ≤ q0 := pow_nonneg (by linarith) _
-          have hq1_nn : 0 ≤ q1 := mul_nonneg (Nat.cast_nonneg _) (mul_nonneg hp0 (pow_nonneg (by linarith) _))
-          have htv_tri :
-              tvDist n (execProb n p ((K_rem + m) + 1) s) (fun t => (run (k + 1) s t).toReal) ≤
-                q0 * tvDist n (execProb n p (K_rem + m) s) (fun t => (run (k + 1) s t).toReal) +
-                q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A,
-                  tvDist n (execProb n p (K_rem + m) (Function.update s v (vote s v)))
-                    (fun t => (run k (Function.update s v (vote s v)) t).toReal)) +
-                2 * qm := by
-            unfold tvDist
-            calc
-              ∑ t : State n, |execProb n p ((K_rem + m) + 1) s t - (run (k + 1) s t).toReal|
-                  ≤ ∑ t : State n, (
-                      q0 * |execProb n p (K_rem + m) s t - (run (k + 1) s t).toReal| +
-                      q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A,
-                        |execProb n p (K_rem + m) (Function.update s v (vote s v)) t -
-                         (run k (Function.update s v (vote s v)) t).toReal|) +
-                      ∑ r ∈ Rm, bernWeight p r *
-                        |execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t -
-                         (run (k + 1) s t).toReal|) := by
-                    apply Finset.sum_le_sum
-                    intro t _
-                    have hsplit_Q : (run (k + 1) s t).toReal =
-                        q0 * (run (k + 1) s t).toReal +
-                        q1 * (run (k + 1) s t).toReal +
-                        ∑ r ∈ Rm, bernWeight p r * (run (k + 1) s t).toReal := by
-                      rw [← Finset.sum_mul]; change _ = q0 * _ + q1 * _ + qm * _
-                      linear_combination -(run (k + 1) s t).toReal * hq_sum
-                    have hsub3 : ∀ a₁ a₂ a₃ b₁ b₂ b₃ : ℝ,
-                        |(a₁ + a₂ + a₃) - (b₁ + b₂ + b₃)| ≤ |a₁ - b₁| + |a₂ - b₂| + |a₃ - b₃| := by
-                      intro a₁ a₂ a₃ b₁ b₂ b₃
-                      have h1 := abs_add_le ((a₁ - b₁) + (a₂ - b₂)) (a₃ - b₃)
-                      have h2 := abs_add_le (a₁ - b₁) (a₂ - b₂)
-                      have heq : (a₁ + a₂ + a₃) - (b₁ + b₂ + b₃) = ((a₁ - b₁) + (a₂ - b₂)) + (a₃ - b₃) := by ring
-                      rw [heq]; linarith
-                    have hlhs :
-                        |execProb n p ((K_rem + m) + 1) s t - (run (k + 1) s t).toReal| ≤
-                          |q0 * execProb n p (K_rem + m) s t - q0 * (run (k + 1) s t).toReal| +
-                          |q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A, execProb n p (K_rem + m) (Function.update s v (vote s v)) t) -
-                            q1 * (run (k + 1) s t).toReal| +
-                          |(∑ r ∈ Rm, bernWeight p r * execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t) -
-                            (∑ r ∈ Rm, bernWeight p r * (run (k + 1) s t).toReal)| := by
-                      conv_lhs => rw [hex_split t, hsplit_Q]
-                      exact hsub3 _ _ _ _ _ _
-                    refine hlhs.trans (add_le_add (add_le_add ?_ ?_) ?_)
-                    · rw [← mul_sub, abs_mul, abs_of_nonneg hq0_nn]
-                    · rw [hrun_succ t, ← mul_sub, abs_mul, abs_of_nonneg hq1_nn]
-                      apply mul_le_mul_of_nonneg_left _ hq1_nn
-                      rw [← mul_sub, abs_mul, abs_of_nonneg (inv_nonneg.mpr (Nat.cast_nonneg _))]
-                      apply mul_le_mul_of_nonneg_left _ (inv_nonneg.mpr (Nat.cast_nonneg _))
-                      rw [← Finset.sum_sub_distrib]
-                      exact Finset.abs_sum_le_sum_abs _ _
-                    · rw [← Finset.sum_sub_distrib]
-                      refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
-                      apply Finset.sum_le_sum; intro r _
-                      rw [← mul_sub, abs_mul, abs_of_nonneg (bernWeight_nonneg hp0 hp1 r)]
-              _ = q0 * (∑ t, |execProb n p (K_rem + m) s t - (run (k + 1) s t).toReal|) +
-                  q1 * ((A.card : ℝ)⁻¹ * ∑ v ∈ A,
-                    ∑ t, |execProb n p (K_rem + m) (Function.update s v (vote s v)) t -
-                          (run k (Function.update s v (vote s v)) t).toReal|) +
-                  ∑ r ∈ Rm, bernWeight p r *
-                    (∑ t, |execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r) t -
-                          (run (k + 1) s t).toReal|) := by
-                    rw [Finset.sum_add_distrib, Finset.sum_add_distrib]
-                    congr 1
-                    · congr 1
-                      · rw [← Finset.mul_sum]
-                      · rw [← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_comm]
-                    · rw [Finset.sum_comm]
-                      apply Finset.sum_congr rfl; intro r _
-                      rw [← Finset.mul_sum]
-              _ ≤ _ := by
-                    gcongr
-                    calc
-                      ∑ r ∈ Rm, bernWeight p r *
-                          tvDist n (execProb n p (K_rem + m) (stepClocks (torusGraph n) false s r))
-                            (fun t => (run (k + 1) s t).toReal)
-                          ≤ ∑ r ∈ Rm, bernWeight p r * 2 := by
-                            apply Finset.sum_le_sum; intro r _
-                            exact mul_le_mul_of_nonneg_left
-                              (tvDist_le_two n (execProb_nonneg n hp0 hp1 _ _)
-                                (sum_execProb_eq_one n p _ _) (fun _ => ENNReal.toReal_nonneg)
-                                (hrun_sum (k + 1) s))
-                              (bernWeight_nonneg hp0 hp1 r)
-                      _ = 2 * qm := by rw [← Finset.sum_mul, mul_comm]
-          -- Bound the `q0` term by `ihm`, and the `q1` term by `ih`!
-          have hih0 := ihm K_rem hKrem
-          have hih1 : ∀ v ∈ A,
-              tvDist n (execProb n p (K_rem + m) (Function.update s v (vote s v)))
-                (fun t => (run k (Function.update s v (vote s v)) t).toReal) ≤
-                2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                2 * (k : ℝ) * (1 - p) ^ L_blk := by
-            intro v hv
+          rw [pow_zero, mul_one]
+          exact (tv_run_le hp0 hp1 _ _ _ _).trans (le_add_of_nonneg_left (by positivity))
+        | succ m prev =>
+          rw [← Nat.add_assoc]
+          refine (bridge_step s hp0 hp1 hA (by positivity) (by positivity) prev ?_).trans_eq ?_
+          · intro v hv
+            apply ih _ _ _ (by omega)
             have hflip : voteG (torusGraph n) false s v ≠ s v := by
               rw [voteG_torusGraph]
               exact (Finset.mem_filter.mp hv).2
-            have hEv : totalEnergy (torusGraph n) false (Function.update s v (vote s v)) ≤ 4 * k := by
-              have hdrop := totalEnergy_flip_lt (torusGraph n) (torusGraph_no_self n) false s v hflip
-              rw [voteG_torusGraph] at hdrop
-              omega
-            exact ih (Function.update s v (vote s v)) hEv (K_rem + m) (by omega)
-          have havg1 :
-              (A.card : ℝ)⁻¹ * ∑ v ∈ A,
-                tvDist n (execProb n p (K_rem + m) (Function.update s v (vote s v)))
-                  (fun t => (run k (Function.update s v (vote s v)) t).toReal) ≤
-              2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-              2 * (k : ℝ) * (1 - p) ^ L_blk := by
-            have hA0 : (A.card : ℝ) ≠ 0 := by exact_mod_cast (by omega : A.card ≠ 0)
-            calc
-              (A.card : ℝ)⁻¹ * ∑ v ∈ A, _
-                  ≤ (A.card : ℝ)⁻¹ * ∑ _v ∈ A,
-                      (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                       2 * (k : ℝ) * (1 - p) ^ L_blk) := by
-                    apply mul_le_mul_of_nonneg_left (Finset.sum_le_sum hih1)
-                      (inv_nonneg.mpr (Nat.cast_nonneg _))
-              _ = _ := by
-                    rw [Finset.sum_const, nsmul_eq_mul]
-                    field_simp [hA0]
-          have hq0_le : q0 ≤ 1 - p := by
-            dsimp only [q0]
-            calc (1 - p) ^ A.card ≤ (1 - p) ^ 1 :=
-                  pow_le_pow_of_le_one (by linarith) (by linarith) hA_pos
-              _ = 1 - p := pow_one _
-          have hqm_le : qm ≤ (N : ℝ) ^ 2 * p ^ 2 := by
-            refine hPm.trans ?_
-            exact mul_le_mul_of_nonneg_right
-              (pow_le_pow_left₀ (Nat.cast_nonneg _) (by exact_mod_cast hA_le_N) 2) (sq_nonneg p)
-          have hq01_le : q0 + q1 ≤ 1 := by
-            have hqm_nn : 0 ≤ qm := Finset.sum_nonneg (fun r _ => bernWeight_nonneg hp0 hp1 r)
-            linarith
-          have hbase_nn : 0 ≤ 2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-              2 * (k : ℝ) * (1 - p) ^ L_blk := by
-            have : 0 ≤ 1 - p := by linarith
-            positivity
-          calc
-            tvDist n (execProb n p ((K_rem + m) + 1) s) (fun t => (run (k + 1) s t).toReal)
-                ≤ q0 * (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                        2 * (k : ℝ) * (1 - p) ^ L_blk + 2 * (1 - p) ^ m) +
-                  q1 * (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                        2 * (k : ℝ) * (1 - p) ^ L_blk) +
-                  2 * qm := by
-                    refine htv_tri.trans ?_
-                    gcongr
-            _ = (q0 + q1) * (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                  2 * (k : ℝ) * (1 - p) ^ L_blk) + q0 * (2 * (1 - p) ^ m) + 2 * qm := by ring
-            _ ≤ 1 * (2 * ((K_rem + m : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                  2 * (k : ℝ) * (1 - p) ^ L_blk) + (1 - p) * (2 * (1 - p) ^ m) +
-                  2 * ((N : ℝ) ^ 2 * p ^ 2) := by
-                    have hpow_nn : 0 ≤ 2 * (1 - p) ^ m := by
-                      have : 0 ≤ 1 - p := by linarith
-                      positivity
-                    gcongr
-            _ = 2 * (((K_rem + m) + 1 : ℕ) : ℝ) * (N : ℝ) ^ 2 * p ^ 2 +
-                2 * (k : ℝ) * (1 - p) ^ L_blk + 2 * (1 - p) ^ (m + 1) := by
-                  push_cast; rw [pow_succ]; ring
-      -- Instantiate `hstep_gen` at `m = L_blk`, `K_rem = K - L_blk`!
-      have hK_eq : K - L_blk + L_blk = K := by
-        have : L_blk ≤ K := by nlinarith
-        omega
-      have hKrem : k * L_blk ≤ K - L_blk := by
-        have : (k + 1) * L_blk = k * L_blk + L_blk := by ring
-        omega
-      have h := hstep_gen L_blk (K - L_blk) hKrem
-      rw [hK_eq] at h
-      refine h.trans_eq ?_
-      dsimp only [N]
-      push_cast; ring
-    · -- Frozen case: `A = ∅`
-      have hfrozen : ∀ v : Site n, vote s v = s v := by
-        intro v
-        by_contra hne
-        exact hA ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v, hne⟩⟩
-      have htv0 : tvDist n (execProb n p K s) (fun t => (run (k + 1) s t).toReal) = 0 := by
-        unfold tvDist
-        apply Finset.sum_eq_zero
-        intro t _
-        have hex : execProb n p K s t = if s = t then 1 else 0 := by
-          unfold execProb
-          simp_rw [execFin_eq_self_of_frozen n s hfrozen]
-          split_ifs
-          · simpa using sum_clockWeight_eq_one (V := Site n) p K
-          · simp
-        have hru : (run (k + 1) s t).toReal = if s = t then 1 else 0 := by
-          rw [run_eq_pure_of_frozen n (k + 1) s hfrozen]
-          simp only [PMF.pure_apply, eq_comm]
-          split_ifs <;> simp
-        dsimp only
-        rw [hex, hru, sub_self, abs_zero]
-      rw [htv0]
-      have : 0 ≤ 1 - p := by linarith
+            have hdrop := totalEnergy_flip_lt (torusGraph n) (torusGraph_no_self n) false s v hflip
+            rw [voteG_torusGraph] at hdrop
+            omega
+          · unfold N
+            push_cast
+            ring
+      rw [Nat.succ_mul] at hK
+      have ht := runBlock L_blk (K-L_blk) (by omega)
+      rw [Nat.sub_add_cancel (by omega : L_blk ≤ K)] at ht
+      refine ht.trans_eq ?_
+      unfold N
+      push_cast
+      ring
+    · have hf : ∀ v, vote s v = s v := fun v => by
+        by_contra h
+        exact hA ⟨v, Finset.mem_filter.mpr ⟨Finset.mem_univ v,h⟩⟩
+      rw [tv_frozen s hf]
       positivity
 
 /-! ## 5. Exact finite-sum integral identities for `countLaw` and `ratioLaw` -/
@@ -2229,64 +1982,6 @@ lemma integral_countLaw_id (n : ℕ) :
 
 /-! ## 3. Hoeffding / Chernoff exponential tail for initial count `I = ones s` -/
 
-lemma sinh_le_mul_cosh {x : ℝ} (hx : 0 ≤ x) : Real.sinh x ≤ x * Real.cosh x := by
-  let g : ℝ → ℝ := fun u => u * Real.cosh u - Real.sinh u
-  have hg_mono : MonotoneOn g (Set.Ici 0) := by
-    apply monotoneOn_of_deriv_nonneg (convex_Ici 0)
-    · exact ((continuous_id.mul Real.continuous_cosh).sub Real.continuous_sinh).continuousOn
-    · exact ((differentiable_id.mul Real.differentiable_cosh).sub Real.differentiable_sinh).differentiableOn
-    · intro u hu
-      have hd : HasDerivAt g (u * Real.sinh u) u := by
-        have h1 : HasDerivAt (fun u => u * Real.cosh u) (1 * Real.cosh u + u * Real.sinh u) u :=
-          (hasDerivAt_id u).mul (Real.hasDerivAt_cosh u)
-        have h2 : HasDerivAt Real.sinh (Real.cosh u) u := Real.hasDerivAt_sinh u
-        have heq : 1 * Real.cosh u + u * Real.sinh u - Real.cosh u = u * Real.sinh u := by ring
-        rw [← heq]
-        exact h1.sub h2
-      rw [hd.deriv]
-      have hu0 : 0 ≤ u := by
-        rw [interior_Ici] at hu; exact hu.le
-      exact mul_nonneg hu0 (Real.sinh_nonneg_iff.mpr hu0)
-  have h0 : g 0 ≤ g x := hg_mono (Set.mem_Ici.mpr le_rfl) hx hx
-  simp only [g, zero_mul, Real.sinh_zero, sub_self] at h0
-  linarith
-
-lemma cosh_le_exp_half_sq (x : ℝ) : Real.cosh x ≤ Real.exp (x ^ 2 / 2) := by
-  have hnonneg : ∀ y : ℝ, 0 ≤ y → Real.cosh y ≤ Real.exp (y ^ 2 / 2) := by
-    intro y hy
-    let h : ℝ → ℝ := fun u => Real.exp (-(u ^ 2 / 2)) * Real.cosh u
-    have hh_anti : AntitoneOn h (Set.Ici 0) := by
-      apply antitoneOn_of_deriv_nonpos (convex_Ici 0)
-      · exact ((Real.continuous_exp.comp (continuous_neg.comp
-          ((continuous_pow 2).div_const 2))).mul Real.continuous_cosh).continuousOn
-      · exact ((Real.differentiable_exp.comp (differentiable_neg.comp
-          ((differentiable_pow 2).div_const 2))).mul Real.differentiable_cosh).differentiableOn
-      · intro u hu
-        have hu0 : 0 ≤ u := by rw [interior_Ici] at hu; exact hu.le
-        have hd1 : HasDerivAt (fun u => -(u ^ 2 / 2)) (-u) u := by
-          have hraw := ((hasDerivAt_pow 2 u).div_const 2).neg
-          have heq : -((2 : ℕ) * u ^ (2 - 1) / 2) = -u := by norm_num
-          rw [← heq]
-          exact hraw
-        have hd : HasDerivAt h (Real.exp (-(u ^ 2 / 2)) * (Real.sinh u - u * Real.cosh u)) u := by
-          have hraw := (hd1.exp).mul (Real.hasDerivAt_cosh u)
-          have heq : Real.exp (-(u ^ 2 / 2)) * (-u) * Real.cosh u +
-              Real.exp (-(u ^ 2 / 2)) * Real.sinh u =
-              Real.exp (-(u ^ 2 / 2)) * (Real.sinh u - u * Real.cosh u) := by ring
-          rw [← heq]
-          exact hraw
-        rw [hd.deriv]
-        exact mul_nonpos_of_nonneg_of_nonpos (Real.exp_pos _).le (by linarith [sinh_le_mul_cosh hu0])
-    have h0 : h y ≤ h 0 := hh_anti (Set.mem_Ici.mpr le_rfl) hy hy
-    simp only [h, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow, zero_div, neg_zero,
-      Real.exp_zero, Real.cosh_zero, mul_one] at h0
-    have hmul := mul_le_mul_of_nonneg_left h0 (Real.exp_pos (y ^ 2 / 2)).le
-    rw [← mul_assoc, ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul, mul_one] at hmul
-    exact hmul
-  rcases le_total 0 x with hx | hx
-  · exact hnonneg x hx
-  · simpa [Real.cosh_neg, neg_sq] using hnonneg (-x) (neg_nonneg.mpr hx)
-
 lemma mgf_ones (n : ℕ) (lam : ℝ) :
     (Fintype.card (State n) : ℝ)⁻¹ *
       ∑ s : State n, Real.exp (lam * (2 * (ones s : ℝ) - ((n + 3) ^ 2 : ℝ))) =
@@ -2368,7 +2063,7 @@ theorem hoeffding_ones (n : ℕ) {t : ℝ} (ht : 0 ≤ t) :
     _ ≤ 2 * (Real.exp (-(2 * lam * t)) * (Real.exp (lam ^ 2 / 2)) ^ ((n + 3) ^ 2)) := by
           apply mul_le_mul_of_nonneg_left _ (by norm_num)
           apply mul_le_mul_of_nonneg_left _ (Real.exp_pos _).le
-          exact pow_le_pow_left₀ (Real.cosh_pos lam).le (cosh_le_exp_half_sq lam) _
+          exact pow_le_pow_left₀ (Real.cosh_pos lam).le (Real.cosh_le_exp_half_sq lam) _
     _ = 2 * Real.exp (-2 * t ^ 2 / N) := by
           rw [← Real.exp_nat_mul, ← Real.exp_add]
           congr 2
@@ -2422,101 +2117,38 @@ theorem hoeffding_ones_quarter (n : ℕ) :
 
 /-! ## 4. Unconditional 6×6 Frozen-Ring Pairing Variance Lower Bound -/
 
-/-- Rademacher / Walsh variance identity: summing `(c + ∑_{b ∈ A} Δ b * 1_{ε b})^2` over all
-`ε : A → Bool` gives at least `2^|A| * (1/4) * ∑_{b ∈ A} (Δ b)^2`. -/
+-- Condition on the first bit. The two continuations have centers c and
+-- c + Δ 0, and the same remaining squared increments.
+private lemma bit_moment (n : ℕ) (c : ℝ) (Δ : Fin n → ℝ) :
+    (∑ ε : Fin n → Bool, (c + ∑ i, if ε i then Δ i else 0)^2) =
+      (2:ℝ)^n * ((c + (∑ i, Δ i)/2)^2 + 1/4 * ∑ i, (Δ i)^2) := by
+  induction n generalizing c with
+  | zero => simp
+  | succ n ih =>
+    rw [← Equiv.sum_comp (Fin.consEquiv (fun _ : Fin (n+1) => Bool)), Fintype.sum_prod_type,
+      Fintype.sum_bool]
+    simp only [Fin.consEquiv, Equiv.coe_fn_mk, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ,
+      Bool.false_eq_true, ↓reduceIte, zero_add, ← add_assoc]
+    rw [ih (c + Δ 0) (fun i => Δ i.succ), ih c (fun i => Δ i.succ), pow_succ]
+    ring
+
 lemma rademacher_sq_sum_ge {α : Type*} [DecidableEq α] (A : Finset α) (c : ℝ) (Δ : α → ℝ) :
     (2 : ℝ) ^ A.card * ((1 / 4 : ℝ) * ∑ b ∈ A, (Δ b) ^ 2) ≤
       ∑ ε : {b // b ∈ A} → Bool,
         (c + ∑ b : {b // b ∈ A}, if ε b then Δ b.1 else 0) ^ 2 := by
-  -- Rewrite `if ε b then Δ b else 0 = Δ b / 2 + (if ε b then 1/2 else -1/2) * Δ b`
-  let c' : ℝ := c + (1 / 2 : ℝ) * ∑ b ∈ A, Δ b
-  let sign (b : Bool) : ℝ := if b then 1 / 2 else -(1 / 2)
-  have hrew : ∀ ε : {b // b ∈ A} → Bool,
-      c + (∑ b : {b // b ∈ A}, if ε b then Δ b.1 else 0) =
-      c' + ∑ b : {b // b ∈ A}, sign (ε b) * Δ b.1 := by
-    intro ε
-    have h1 : ∀ b : {b // b ∈ A},
-        (if ε b then Δ b.1 else 0) = (1 / 2 : ℝ) * Δ b.1 + sign (ε b) * Δ b.1 := by
-      intro b; cases ε b <;> dsimp [sign] <;> ring
-    simp_rw [h1, Finset.sum_add_distrib, ← Finset.mul_sum]
-    have hsumA : ∑ b : {b // b ∈ A}, Δ b.1 = ∑ b ∈ A, Δ b := Finset.sum_coe_sort A Δ
-    rw [hsumA]
-    dsimp [c']
-    ring
-  simp_rw [hrew]
-  -- Expand `(c' + S ε)^2 = c'^2 + 2*c'*S ε + (S ε)^2`
-  have hsum_sign_zero : ∀ b : {b // b ∈ A},
-      ∑ ε : {b // b ∈ A} → Bool, sign (ε b) = 0 := by
-    intro b
-    let flip : ({b // b ∈ A} → Bool) ≃ ({b // b ∈ A} → Bool) :=
-      { toFun := fun ε x => if x = b then !ε x else ε x
-        invFun := fun ε x => if x = b then !ε x else ε x
-        left_inv := fun ε => by ext x; dsimp; by_cases hx : x = b <;> simp [hx]
-        right_inv := fun ε => by ext x; dsimp; by_cases hx : x = b <;> simp [hx] }
-    have h := Equiv.sum_comp flip (fun ε => sign (ε b))
-    have hneg : ∀ ε : {b // b ∈ A} → Bool, sign (flip ε b) = -sign (ε b) := by
-      intro ε; dsimp [flip]; rw [if_pos rfl]; cases ε b <;> simp [sign]
-    simp_rw [hneg, Finset.sum_neg_distrib] at h
-    linarith
-  have hsum_cross_zero : ∀ b₁ b₂ : {b // b ∈ A}, b₁ ≠ b₂ →
-      ∑ ε : {b // b ∈ A} → Bool, sign (ε b₁) * sign (ε b₂) = 0 := by
-    intro b₁ b₂ hne
-    let flip : ({b // b ∈ A} → Bool) ≃ ({b // b ∈ A} → Bool) :=
-      { toFun := fun ε x => if x = b₁ then !ε x else ε x
-        invFun := fun ε x => if x = b₁ then !ε x else ε x
-        left_inv := fun ε => by ext x; dsimp; by_cases hx : x = b₁ <;> simp [hx]
-        right_inv := fun ε => by ext x; dsimp; by_cases hx : x = b₁ <;> simp [hx] }
-    have h := Equiv.sum_comp flip (fun ε => sign (ε b₁) * sign (ε b₂))
-    have hneg : ∀ ε : {b // b ∈ A} → Bool,
-        sign (flip ε b₁) * sign (flip ε b₂) = -(sign (ε b₁) * sign (ε b₂)) := by
-      intro ε
-      dsimp [flip]
-      rw [if_pos rfl, if_neg hne.symm]
-      cases ε b₁ <;> cases ε b₂ <;> simp [sign]
-    simp_rw [hneg, Finset.sum_neg_distrib] at h
-    linarith
-  have hcardE : (Fintype.card ({b // b ∈ A} → Bool) : ℝ) = (2 : ℝ) ^ A.card := by
-    rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]; norm_cast
-  have hlin : ∑ ε : {b // b ∈ A} → Bool, (∑ b : {b // b ∈ A}, sign (ε b) * Δ b.1) = 0 := by
-    rw [Finset.sum_comm]
-    apply Finset.sum_eq_zero; intro b _
-    rw [← Finset.sum_mul, hsum_sign_zero b, zero_mul]
-  have hsq : ∑ ε : {b // b ∈ A} → Bool, (∑ b : {b // b ∈ A}, sign (ε b) * Δ b.1) ^ 2 =
-      (2 : ℝ) ^ A.card * ((1 / 4 : ℝ) * ∑ b ∈ A, (Δ b) ^ 2) := by
-    simp_rw [sq, Finset.sum_mul_sum]
-    rw [Finset.sum_comm]
-    have hinner : ∀ b₁ : {b // b ∈ A},
-        ∑ ε : {b // b ∈ A} → Bool, ∑ b₂ : {b // b ∈ A},
-          (sign (ε b₁) * Δ b₁.1) * (sign (ε b₂) * Δ b₂.1) =
-        (2 : ℝ) ^ A.card * ((1 / 4 : ℝ) * (Δ b₁.1 * Δ b₁.1)) := by
-      intro b₁
-      rw [Finset.sum_comm, Finset.sum_eq_single b₁]
-      · have hsq_s : ∀ ε : {b // b ∈ A} → Bool,
-            (sign (ε b₁) * Δ b₁.1) * (sign (ε b₁) * Δ b₁.1) = (1 / 4 : ℝ) * (Δ b₁.1 * Δ b₁.1) := by
-          intro ε; cases ε b₁ <;> simp [sign] <;> ring
-        simp_rw [hsq_s, Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcardE]
-      · intro b₂ _ hb₂
-        have hpull : ∀ ε : {b // b ∈ A} → Bool,
-            (sign (ε b₁) * Δ b₁.1) * (sign (ε b₂) * Δ b₂.1) =
-            (sign (ε b₁) * sign (ε b₂)) * (Δ b₁.1 * Δ b₂.1) := fun _ => by ring
-        simp_rw [hpull, ← Finset.sum_mul, hsum_cross_zero b₁ b₂ hb₂.symm, zero_mul]
-      · intro h; exact absurd (Finset.mem_univ b₁) h
-    simp_rw [hinner]
-    rw [← Finset.mul_sum, ← Finset.mul_sum]
-    simp_rw [← sq]
-    rw [Finset.sum_coe_sort A (fun b => (Δ b) ^ 2)]
-  have hexp : ∑ ε : {b // b ∈ A} → Bool, (c' + ∑ b : {b // b ∈ A}, sign (ε b) * Δ b.1) ^ 2 =
-      (2 : ℝ) ^ A.card * c' ^ 2 +
-        (2 : ℝ) ^ A.card * ((1 / 4 : ℝ) * ∑ b ∈ A, (Δ b) ^ 2) := by
-    have h1 : ∀ ε : {b // b ∈ A} → Bool,
-        (c' + ∑ b : {b // b ∈ A}, sign (ε b) * Δ b.1) ^ 2 =
-        c' ^ 2 + 2 * c' * (∑ b : {b // b ∈ A}, sign (ε b) * Δ b.1) +
-        (∑ b : {b // b ∈ A}, sign (ε b) * Δ b.1) ^ 2 := fun _ => by ring
-    simp_rw [h1, Finset.sum_add_distrib, ← Finset.mul_sum, hlin, mul_zero, add_zero, hsq]
-    rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, hcardE]
-  rw [hexp]
-  have hnn : 0 ≤ (2 : ℝ) ^ A.card * c' ^ 2 := by positivity
-  linarith
+  let e : Fin A.card ≃ {b // b ∈ A} := (Fintype.equivFinOfCardEq (Fintype.card_coe A)).symm
+  let d (i) := Δ (e i).1
+  have ht : ∑ b ∈ A, Δ b ^ 2 = ∑ i, (d i)^2 := by
+    rw [← Finset.sum_coe_sort A, ← Equiv.sum_comp e]
+  rw [ht]
+  refine le_trans (b := ∑ ε : Fin A.card → Bool, (c + ∑ i, if ε i then d i else 0)^2) ?_ ?_
+  · rw [bit_moment]
+    exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (sq_nonneg _)) (by positivity)
+  · apply le_of_eq
+    refine Fintype.sum_equiv (Equiv.arrowCongr e (Equiv.refl Bool)) _ _ fun ε => ?_
+    congr 2
+    exact Fintype.sum_equiv e _ _ fun i => by simp [Equiv.arrowCongr,d]
+
 
 /-- Embed `6 × 6` block `b : Fin ((n+3)/6) × Fin ((n+3)/6)` and local offset `u : Fin 6 × Fin 6`
 into `Site n`. -/
@@ -3176,57 +2808,6 @@ lemma sum_state_fiber_pairing {n : ℕ} (pat : Fin 6 × Fin 6 → Bool) (hpat : 
   intro b _
   rw [← Finset.sum_filter, Finset.sum_const, nsmul_eq_mul, mul_comm]
 
-private lemma card_two_patterns {α : Type*} [Fintype α] [DecidableEq α]
-    (B : Finset α) (r0 r1 : {v // v ∈ B} → Bool) (hrne : r1 ≠ r0)
-    (P : (α → Bool) → Prop) [DecidablePred P]
-    (hiff : ∀ s : α → Bool, P s ↔
-      (fun v : {v // v ∈ B} => s v.1) = r0 ∨ (fun v : {v // v ∈ B} => s v.1) = r1) :
-    (Fintype.card (α → Bool) : ℝ)⁻¹ * ((Finset.univ.filter P).card : ℝ) =
-    (2 : ℝ) / (2 : ℝ) ^ B.card := by
-  let e : (α → Bool) ≃ ({v // v ∈ B} → Bool) × ({v // v ∉ B} → Bool) :=
-    Equiv.piEquivPiSubtypeProd (fun v => v ∈ B) (fun _ => Bool)
-  have hcard_f : (Finset.univ.filter P).card = 2 * Fintype.card ({v // v ∉ B} → Bool) := by
-    have h1 : (Finset.univ.filter P).card =
-        (Finset.univ.filter (fun p : ({v // v ∈ B} → Bool) × ({v // v ∉ B} → Bool) =>
-          p.1 = r0 ∨ p.1 = r1)).card := by
-      refine Finset.card_bij (fun s _ => e s) ?_ ?_ ?_
-      · intro s hs
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hs ⊢
-        exact (hiff s).mp hs
-      · intro s₁ _ s₂ _ h; exact e.injective h
-      · intro p hp
-        simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hp
-        refine ⟨e.symm p, Finset.mem_filter.mpr ⟨Finset.mem_univ _, (hiff _).mpr ?_⟩,
-          e.apply_symm_apply p⟩
-        have hfst : (fun v : {v // v ∈ B} => e.symm p v.1) = p.1 := by
-          ext v; exact congrFun (congrArg Prod.fst (e.apply_symm_apply p)) v
-        rw [hfst]
-        exact hp
-    rw [h1]
-    have hprod :
-        Finset.univ.filter (fun p : ({v // v ∈ B} → Bool) × ({v // v ∉ B} → Bool) =>
-          p.1 = r0 ∨ p.1 = r1) =
-        ({r0, r1} : Finset ({v // v ∈ B} → Bool)) ×ˢ (Finset.univ : Finset ({v // v ∉ B} → Bool)) := by
-      ext p; simp
-    rw [hprod, Finset.card_product, Finset.card_pair hrne.symm, Finset.card_univ]
-  have hcard_tot : Fintype.card (α → Bool) =
-      2 ^ B.card * Fintype.card ({v // v ∉ B} → Bool) := by
-    have h1 := Fintype.card_congr e
-    rw [Fintype.card_prod] at h1
-    have hBfun : Fintype.card ({v // v ∈ B} → Bool) = 2 ^ B.card := by
-      rw [Fintype.card_fun, Fintype.card_bool, Fintype.card_coe]
-    rw [hBfun] at h1
-    exact h1
-  rw [hcard_f, hcard_tot, Nat.cast_mul, Nat.cast_mul, Nat.cast_pow, Nat.cast_ofNat]
-  have hne : (Fintype.card ({v // v ∉ B} → Bool) : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
-  rw [mul_inv_rev, div_eq_mul_inv]
-  calc
-    (Fintype.card ({v // v ∉ B} → Bool) : ℝ)⁻¹ * ((2 : ℝ) ^ B.card)⁻¹ *
-        (2 * (Fintype.card ({v // v ∉ B} → Bool) : ℝ))
-        = ((Fintype.card ({v // v ∉ B} → Bool) : ℝ)⁻¹ *
-            (Fintype.card ({v // v ∉ B} → Bool) : ℝ)) * (2 * ((2 : ℝ) ^ B.card)⁻¹) := by ring
-    _ = 2 * ((2 : ℝ) ^ B.card)⁻¹ := by rw [inv_mul_cancel₀ hne, one_mul]
-
 /-- Exact probability that a single `6 × 6` block `b` matches `pat0` or `pat` (`pat ≠ pat0`):
 exactly `2 / 2^36 = 2^(-35)`. -/
 lemma card_matchesOn (n : ℕ) (pat : Fin 6 × Fin 6 → Bool) (hpat : pat ≠ pat0)
@@ -3234,49 +2815,34 @@ lemma card_matchesOn (n : ℕ) (pat : Fin 6 × Fin 6 → Bool) (hpat : pat ≠ p
     (Fintype.card (State n) : ℝ)⁻¹ *
       ((Finset.univ.filter (fun s : State n => MatchesOn pat s b)).card : ℝ) =
     (2 : ℝ) / (2 : ℝ) ^ 36 := by
-  let B : Finset (Site n) := Finset.univ.image (sqSite n b)
-  have hBcard : B.card = 36 := by
-    rw [Finset.card_image_of_injective _ (fun u₁ u₂ h => (sqSite_eq_iff n h).2)]
-    simp [Fintype.card_prod, Fintype.card_fin]
-  let r0 : {v // v ∈ B} → Bool := fun _ => false
-  let r1 : {v // v ∈ B} → Bool := fun v =>
-    pat (Classical.choose (Finset.mem_image.mp v.2))
-  have hr1_eq : ∀ u : Fin 6 × Fin 6, r1 ⟨sqSite n b u, Finset.mem_image_of_mem _ (Finset.mem_univ u)⟩ = pat u := by
-    intro u
-    dsimp [r1]
-    have hspec := (Classical.choose_spec (Finset.mem_image.mp
-      (Finset.mem_image_of_mem (sqSite n b) (Finset.mem_univ u)))).2
-    rw [(sqSite_eq_iff n hspec).2]
-  have hrne : r1 ≠ r0 := by
-    intro h
-    apply hpat
-    ext u
-    have hu := congrFun h ⟨sqSite n b u, Finset.mem_image_of_mem _ (Finset.mem_univ u)⟩
-    rw [hr1_eq u] at hu
-    exact hu
-  have hiff : ∀ s : State n, MatchesOn pat s b ↔
-      (fun v : {v // v ∈ B} => s v.1) = r0 ∨ (fun v : {v // v ∈ B} => s v.1) = r1 := by
+  classical
+  -- Restriction to this block and its complement is a product equivalence.
+  let U := Fin 6 × Fin 6
+  let V := ↥((Set.range (sqSite n b))ᶜ : Set (Site n))
+  have hi : Function.Injective (sqSite n b) := fun _ _ h => (sqSite_eq_iff n h).2
+  let sites : U ⊕ V ≃ Site n :=
+    (Equiv.sumCongr (Equiv.ofInjective _ hi) (Equiv.refl V)).trans
+      (Equiv.Set.sumCompl (Set.range (sqSite n b)))
+  let e : State n ≃ (U → Bool) × (V → Bool) :=
+    (Equiv.arrowCongr sites.symm (Equiv.refl Bool)).trans (Equiv.sumArrowEquivProdArrow _ _ _)
+  have hc : (Finset.univ.filter fun s : State n => MatchesOn pat s b).card =
+      (({pat0,pat} : Finset (U → Bool)) ×ˢ (Finset.univ : Finset (V → Bool))).card := by
+    apply Finset.card_equiv e
     intro s
-    unfold MatchesOn
-    constructor
-    · rintro (h0 | hp)
-      · left; ext ⟨v, hv⟩
-        obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hv
-        simpa [r0, pat0] using h0 u
-      · right; ext ⟨v, hv⟩
-        obtain ⟨u, _, rfl⟩ := Finset.mem_image.mp hv
-        rw [hr1_eq u]
-        exact hp u
-    · rintro (h0 | hp)
-      · left; intro u
-        have := congrFun h0 ⟨sqSite n b u, Finset.mem_image_of_mem _ (Finset.mem_univ u)⟩
-        simpa [r0, pat0] using this
-      · right; intro u
-        have := congrFun hp ⟨sqSite n b u, Finset.mem_image_of_mem _ (Finset.mem_univ u)⟩
-        rw [hr1_eq u] at this
-        exact this
-  rw [← hBcard]
-  exact card_two_patterns B r0 r1 hrne (fun s => MatchesOn pat s b) hiff
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and, Finset.mem_product, and_true,
+      Finset.mem_insert, Finset.mem_singleton]
+    change _ ↔ (fun u => s (sqSite n b u)) = pat0 ∨ (fun u => s (sqSite n b u)) = pat
+    simp only [MatchesOn, funext_iff]
+  have hU : Fintype.card (U → Bool) = 2^36 := by
+    rw [Fintype.card_fun, Fintype.card_bool]
+    rfl
+  rw [hc, Finset.card_product, Finset.card_pair hpat.symm, Finset.card_univ,
+    Fintype.card_congr e, Fintype.card_prod, hU]
+  have hne : (Fintype.card (V → Bool) : ℝ) ≠ 0 := by exact_mod_cast Fintype.card_ne_zero
+  push_cast
+  field_simp
+  norm_num
+
 /-- Helper: for `m ≥ 6`, `((m / 6 : ℕ) : ℝ)^2 ≥ m^2 / 144`. -/
 lemma div_six_sq_ge {m : ℕ} (hm : 6 ≤ m) :
     ((m : ℝ) ^ 2) / 144 ≤ (((m / 6 : ℕ) : ℝ)) ^ 2 := by
@@ -3284,349 +2850,150 @@ lemma div_six_sq_ge {m : ℕ} (hm : 6 ≤ m) :
   have hqr : (m : ℝ) ≤ 12 * ((m / 6 : ℕ) : ℝ) := by exact_mod_cast hq
   nlinarith
 
-/-- **UNCONDITIONAL VARIANCE LOWER BOUND FOR `F`** (all `n ≥ 3`):
-`torusExp n (fun _ t => ((ones t : ℝ) - N / 2)^2) ≥ 2^(-41) * (n + 3)^2`! -/
+private abbrev Tiles (n : ℕ) := Fin ((n+3)/6) × Fin ((n+3)/6)
+
+private def outside {n : ℕ} (A : Finset (Tiles n)) (s : State n) : ℝ :=
+  ∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
+    if s v then 1 else 0
+
+private lemma patch_count {n : ℕ} (A : Finset (Tiles n)) (s z : State n)
+    (pat : Fin 6 × Fin 6 → Bool) (ε : {b // b ∈ A} → Bool) {c : ℝ}
+    (hpat : (∑ u, if pat u then (1:ℝ) else 0) = c)
+    (hi : ∀ b : {b // b ∈ A}, ∀ u, s (sqSite n b.val u) = if ε b then pat u else pat0 u)
+    (ho : ∀ v, (∀ b ∈ A, ∀ u, sqSite n b u ≠ v) → s v = z v) :
+    (ones s : ℝ) = outside A z + ∑ b, if ε b then c else 0 := by
+  rw [ones_block_decomp n A, ← Finset.sum_coe_sort A]
+  congr 1
+  · exact Finset.sum_congr rfl fun v hv => by rw [ho v (Finset.mem_filter.mp hv).2]
+  · apply Finset.sum_congr rfl
+    intro b _
+    simp_rw [hi b]
+    cases ε b <;> simp [hpat, pat0]
+
+-- The same averaging calculation works for the count and its increment.
+-- A single block contributes its mean square jump divided by 2^37.
+private lemma block_estimate {n K : ℕ} (hn : 3 ≤ n) {p C : ℝ}
+    (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (hc : 0 ≤ C)
+    (pat : Fin 6 × Fin 6 → Bool) (hpat : pat ≠ pat0)
+    (g : State n → State n → ℝ) (Δ : (Fin K → Site n → Bool) → Tiles n → ℝ)
+    (hmean : ∀ b, 144*C*2^37 ≤ ∑ ω, clockWeight p K ω * Δ ω b ^ 2)
+    (hω : ∀ ω : Fin K → Site n → Bool,
+      1/4 * ∑ b : Tiles n, Δ ω b ^ 2 *
+        ((Finset.univ.filter fun s : State n => MatchesOn pat s b).card : ℝ) ≤
+        ∑ s : State n, g s (execFin (torusGraph n) false s ω)) :
+    C * (n+3 : ℝ)^2 ≤ clockExp n p K g := by
+  have div : ((n + 3 : ℝ) ^ 2) / 144 ≤ (((n + 3) / 6 : ℕ) : ℝ) ^ 2 := by
+    simpa using div_six_sq_ge (m := n+3) (by omega)
+  unfold clockExp
+  rw [Finset.sum_comm]
+  calc
+    _ ≤ ∑ _b : Tiles n, 144*C := by
+      simp only [Tiles, Finset.sum_const, Finset.card_univ, Fintype.card_prod,
+        Fintype.card_fin, nsmul_eq_mul, Nat.cast_mul]
+      linarith only [mul_le_mul_of_nonneg_left div hc]
+    _ ≤ ∑ b : Tiles n, ∑ ω, clockWeight p K ω * (Δ ω b ^ 2 / 2^37) := by
+      refine Finset.sum_le_sum fun b _ => ?_
+      simp only [← mul_div_assoc, ← Finset.sum_div]
+      exact (le_div_iff₀ (by norm_num : (0:ℝ) < 2^37)).mpr (hmean b)
+    _ ≤ _ := by
+      rw [Finset.sum_comm, Finset.mul_sum]
+      apply Finset.sum_le_sum
+      intro ω _
+      rw [← Finset.mul_sum, ← Finset.mul_sum, mul_left_comm _ (clockWeight p K ω)]
+      apply mul_le_mul_of_nonneg_left _ (clockWeight_nonneg hp0 hp1 K ω)
+      refine le_trans ?_ (mul_le_mul_of_nonneg_left (hω ω) (by positivity))
+      rw [mul_left_comm, Finset.mul_sum, Finset.mul_sum]
+      apply Finset.sum_le_sum
+      intro b _
+      rw [mul_left_comm (Fintype.card (State n) : ℝ)⁻¹, card_matchesOn n pat hpat b]
+      exact le_of_eq (by ring)
+
+private lemma transfer_lower {n : ℕ} (g : State n → State n → ℝ) {C : ℝ}
+    (hclk : ∀ p : ℝ, 0 ≤ p → p ≤ 1 → ∀ K : ℕ, (1-p)^K ≤ 1/2 → C ≤ clockExp n p K g) :
+    C ≤ torusExp n g := by
+  rw [← neg_le_neg_iff, ← torusExp_neg]
+  apply torusExp_le_of_clockExp
+  intro δ hδ
+  obtain ⟨p, L, K, hp0, _, hp1, _, hK, htv, hring⟩ :=
+    exists_bridge_params n zero_lt_one zero_lt_one (lt_min hδ (by norm_num : (0:ℝ) < 1/2))
+  refine ⟨p, L, K, hp0.le, hp1, hK, htv.trans (min_le_left _ _), ?_⟩
+  have hcg : clockExp n p K (fun s t => -g s t) = -clockExp n p K g := by
+    unfold clockExp
+    simp_rw [mul_neg, Finset.sum_neg_distrib, mul_neg]
+  rw [hcg]
+  linarith [hclk p hp0.le hp1 K (hring.trans (min_le_right _ _))]
+
 theorem variance_count_lower_bound (n : ℕ) (hn : 3 ≤ n) :
     (1 / (2 : ℝ) ^ 41) * ((n + 3 : ℝ) ^ 2) ≤
       torusExp n (fun _ t => ((ones t : ℝ) - ((n + 3) ^ 2 : ℝ) / 2) ^ 2) := by
-  let N : ℝ := ((n + 3) ^ 2 : ℝ)
-  let g : State n → State n → ℝ := fun _ t => ((ones t : ℝ) - N / 2) ^ 2
-  -- First prove for every `p ∈ [0, 1]` and `K : ℕ`: `clockExp n p K g ≥ (1/2^41) * (n+3)^2`!
-  have hclk : ∀ (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (K : ℕ),
-      (1 / (2 : ℝ) ^ 41) * ((n + 3 : ℝ) ^ 2) ≤ clockExp n p K g := by
-    intro p hp0 hp1 K
-    unfold clockExp
-    rw [Finset.sum_comm]
-    -- For each fixed `ω`, bound `∑ s, g s (execFin s ω)` using `sum_state_fiber_pairing`!
-    have hω : ∀ ω : Fin K → Site n → Bool,
-        (Fintype.card (State n) : ℝ) * ((1 / (2 : ℝ) ^ 41) * ((n + 3 : ℝ) ^ 2)) ≤
-        ∑ s : State n, ((ones (execFin (torusGraph n) false s ω) : ℝ) - N / 2) ^ 2 := by
-      intro ω
-      have hpair := sum_state_fiber_pairing (n := n) patF patF_ne_pat0
-        (fun s => (ones (execFin (torusGraph n) false s ω) : ℝ) - N / 2)
-        (fun _ => (4 : ℝ))
-        (by
-          intro s
-          let A := activeBlocks patF s
-          let s₀ := canonState patF s
-          have hs₀ : ∀ b ∈ A, ∀ u, s₀ (sqSite n b u) = pat0 u := by
-            intro b hb u
-            unfold s₀ canonState
-            rw [if_pos ⟨b, hb, u, rfl⟩]; rfl
-          let c : ℝ :=
-            (∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-              if execFin (torusGraph n) false s₀ ω v = true then (1 : ℝ) else 0) - N / 2
-          refine ⟨c, fun ε => ?_⟩
-          have hdec := execList_patchF n s₀ A hs₀ ε (List.ofFn ω)
-          rw [ones_block_decomp n A]
-          have hout :
-              ∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-                (if execFin (torusGraph n) false (patchState patF s₀ A ε) ω v = true then (1 : ℝ) else 0) =
-              ∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-                (if execFin (torusGraph n) false s₀ ω v = true then (1 : ℝ) else 0) := by
-            apply Finset.sum_congr rfl
-            intro v hv
-            rw [execFin, hdec.2 v (Finset.mem_filter.mp hv).2]; rfl
-          have hin :
-              ∑ b ∈ A, ∑ u : Fin 6 × Fin 6,
-                (if execFin (torusGraph n) false (patchState patF s₀ A ε) ω (sqSite n b u) = true
-                 then (1 : ℝ) else 0) =
-              ∑ b : {b // b ∈ A}, if ε b then (4 : ℝ) else 0 := by
-            rw [← Finset.sum_coe_sort A]
-            apply Finset.sum_congr rfl
-            intro b _
-            have hbu : ∀ u, execFin (torusGraph n) false (patchState patF s₀ A ε) ω (sqSite n b.1 u) =
-                if ε b then patF u else pat0 u := hdec.1 b
-            simp_rw [hbu]
-            cases ε b
-            · simpa using sum_pat0_ones
-            · simpa using sum_patF_ones
-          rw [hout, hin]
-          dsimp [c]; ring)
-      refine le_trans ?_ hpair
-      have hcard_pos : (0 : ℝ) < (Fintype.card (State n) : ℝ) := by
-        exact_mod_cast Fintype.card_pos (α := State n)
-      rw [← le_inv_mul_iff₀ hcard_pos]
-      have hsum_eval :
-          (Fintype.card (State n) : ℝ)⁻¹ *
-            ((1 / 4 : ℝ) * ∑ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-              (4 : ℝ) ^ 2 * ((Finset.univ.filter (fun s : State n => MatchesOn patF s b)).card : ℝ)) =
-          (((n + 3) / 6 : ℕ) : ℝ) ^ 2 * ((8 : ℝ) / (2 : ℝ) ^ 36) := by
-        rw [mul_left_comm, Finset.mul_sum]
-        have hterm : ∀ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-            (Fintype.card (State n) : ℝ)⁻¹ *
-              ((4 : ℝ) ^ 2 * ((Finset.univ.filter (fun s : State n => MatchesOn patF s b)).card : ℝ)) =
-            (4 : ℝ) ^ 2 * ((2 : ℝ) / (2 : ℝ) ^ 36) := by
-          intro b
-          rw [mul_left_comm, card_matchesOn n patF patF_ne_pat0 b]
-        simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-          nsmul_eq_mul]
-        push_cast; ring
-      rw [hsum_eval]
-      have hdiv : ((n + 3 : ℝ) ^ 2) / 144 ≤ (((n + 3) / 6 : ℕ) : ℝ) ^ 2 := by
-        simpa [Nat.cast_add] using div_six_sq_ge (m := n + 3) (by omega)
-      have hconst : (1 / (2 : ℝ) ^ 41) ≤ ((8 : ℝ) / (2 : ℝ) ^ 36) / 144 := by norm_num
-      calc
-        (1 / (2 : ℝ) ^ 41) * ((n + 3 : ℝ) ^ 2)
-            ≤ (((8 : ℝ) / (2 : ℝ) ^ 36) / 144) * ((n + 3 : ℝ) ^ 2) := by
-              exact mul_le_mul_of_nonneg_right hconst (by positivity)
-        _ = (((n + 3 : ℝ) ^ 2) / 144) * ((8 : ℝ) / (2 : ℝ) ^ 36) := by ring
-        _ ≤ (((n + 3) / 6 : ℕ) : ℝ) ^ 2 * ((8 : ℝ) / (2 : ℝ) ^ 36) := by
-              exact mul_le_mul_of_nonneg_right hdiv (by positivity)
-    have hcard_pos : (0 : ℝ) < (Fintype.card (State n) : ℝ) := by
-      exact_mod_cast Fintype.card_pos (α := State n)
-    calc
-      (1 / (2 : ℝ) ^ 41) * ((n + 3 : ℝ) ^ 2)
-          = (Fintype.card (State n) : ℝ)⁻¹ *
-              ∑ ω : Fin K → Site n → Bool, clockWeight p K ω *
-                ((Fintype.card (State n) : ℝ) * ((1 / (2 : ℝ) ^ 41) * ((n + 3 : ℝ) ^ 2))) := by
-            rw [← Finset.sum_mul, sum_clockWeight_eq_one, one_mul, inv_mul_cancel_left₀ hcard_pos.ne']
-      _ ≤ (Fintype.card (State n) : ℝ)⁻¹ *
-            ∑ ω : Fin K → Site n → Bool, clockWeight p K ω *
-              ∑ s : State n, g s (execFin (torusGraph n) false s ω) := by
-            apply mul_le_mul_of_nonneg_left _ (inv_nonneg.mpr hcard_pos.le)
-            apply Finset.sum_le_sum; intro ω _
-            exact mul_le_mul_of_nonneg_left (hω ω) (clockWeight_nonneg hp0 hp1 K ω)
-      _ = (Fintype.card (State n) : ℝ)⁻¹ *
-            ∑ ω : Fin K → Site n → Bool, ∑ s : State n,
-              clockWeight p K ω * g s (execFin (torusGraph n) false s ω) := by
-            congr 1; apply Finset.sum_congr rfl; intro ω _; rw [Finset.mul_sum]
-  -- Transfer from `clockExp` to `torusExp` via `torusExp_le_of_clockExp` on `-g`!
-  have hneg : torusExp n (fun s t => -g s t) ≤ -((1 / (2 : ℝ) ^ 41) * ((n + 3 : ℝ) ^ 2)) := by
-    apply torusExp_le_of_clockExp
-    intro δ hδ
-    obtain ⟨p, L_blk, K, hp0, _, hp1, _, hK, htv, _⟩ :=
-      exists_bridge_params n zero_lt_one zero_lt_one hδ
-    refine ⟨p, L_blk, K, hp0.le, hp1, hK, htv, ?_⟩
-    have hcg : clockExp n p K (fun s t => -g s t) = -clockExp n p K g := by
-      unfold clockExp; simp_rw [mul_neg, Finset.sum_neg_distrib, mul_neg]
-    rw [hcg]
-    linarith [hclk p hp0.le hp1 K]
-  rw [torusExp_neg] at hneg
-  linarith
+  apply transfer_lower
+  intro p hp0 hp1 K _
+  refine block_estimate hn hp0 hp1 (by positivity) patF patF_ne_pat0 _
+    (fun _ _ => 4) (fun b => ?_) (fun ω => ?_)
+  · rw [← Finset.sum_mul, sum_clockWeight_eq_one]
+    norm_num
+  refine sum_state_fiber_pairing (n := n) patF patF_ne_pat0
+    (fun s => (ones (execFin (torusGraph n) false s ω) : ℝ) - (n+3 : ℝ)^2 / 2)
+    (fun _ => 4) ?_
+  intro s
+  let A := activeBlocks patF s
+  let z := canonState patF s
+  have hz : ∀ b ∈ A, ∀ u, z (sqSite n b u) = pat0 u := by
+    intro b hb u
+    unfold z canonState
+    rw [if_pos ⟨b,hb,u,rfl⟩]
+    rfl
+  refine ⟨outside A (execFin (torusGraph n) false z ω) - (n+3 : ℝ)^2/2, fun ε => ?_⟩
+  have h := execList_patchF n z A hz ε (List.ofFn ω)
+  rw [patch_count A (execFin (torusGraph n) false (patchState patF z A ε) ω)
+    (execFin (torusGraph n) false z ω) patF ε sum_patF_ones h.1 h.2]
+  abel
 
-/-- **UNCONDITIONAL VARIANCE LOWER BOUND FOR `D = F - I`** (all `n ≥ 3`):
-`torusExp n (fun s t => ((ones t : ℝ) - (ones s : ℝ))^2) ≥ 2^(-46) * (n + 3)^2`! -/
 theorem variance_diff_lower_bound (n : ℕ) (hn : 3 ≤ n) :
     (1 / (2 : ℝ) ^ 46) * ((n + 3 : ℝ) ^ 2) ≤
       torusExp n (fun s t => ((ones t : ℝ) - (ones s : ℝ)) ^ 2) := by
-  let g : State n → State n → ℝ := fun s t => ((ones t : ℝ) - (ones s : ℝ)) ^ 2
-  let c22 : Fin 6 × Fin 6 := (⟨2, by omega⟩, ⟨2, by omega⟩)
-  -- For any `(p, K)` with `(1 - p)^K ≤ 1/2`, `clockExp n p K g ≥ 2^(-46) * (n+3)^2`!
-  have hclk : ∀ (p : ℝ) (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (K : ℕ),
-      (1 - p) ^ K ≤ 1 / 2 →
-      (1 / (2 : ℝ) ^ 46) * ((n + 3 : ℝ) ^ 2) ≤ clockExp n p K g := by
-    intro p hp0 hp1 K hring_prob
-    unfold clockExp
-    rw [Finset.sum_comm]
-    -- For each fixed `ω`, define `Δ ω b = if ∃ k, ω k (sqSite n b c22) = true then -1 else 0`
-    let Δ (ω : Fin K → Site n → Bool) (b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6)) : ℝ :=
-      if ∃ k : Fin K, ω k (sqSite n b c22) = true then -1 else 0
-    have hω : ∀ ω : Fin K → Site n → Bool,
-        (1 / 4 : ℝ) * ∑ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-          (Δ ω b) ^ 2 * ((Finset.univ.filter (fun s : State n => MatchesOn patD s b)).card : ℝ) ≤
-        ∑ s : State n, g s (execFin (torusGraph n) false s ω) := by
-      intro ω
-      exact sum_state_fiber_pairing (n := n) patD patD_ne_pat0
-        (fun s => (ones (execFin (torusGraph n) false s ω) : ℝ) - (ones s : ℝ))
-        (Δ ω)
-        (by
-          intro s
-          let A := activeBlocks patD s
-          let s₀ := canonState patD s
-          have hs₀ : ∀ b ∈ A, ∀ u, s₀ (sqSite n b u) = pat0 u := by
-            intro b hb u
-            unfold s₀ canonState
-            rw [if_pos ⟨b, hb, u, rfl⟩]; rfl
-          let c : ℝ :=
-            (∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-              if execFin (torusGraph n) false s₀ ω v = true then (1 : ℝ) else 0) -
-            (∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-              if s₀ v = true then (1 : ℝ) else 0)
-          refine ⟨c, fun ε => ?_⟩
-          have hdec := execList_patchD n s₀ A hs₀ ε (List.ofFn ω)
-          rw [ones_block_decomp n A (execFin (torusGraph n) false (patchState patD s₀ A ε) ω),
-              ones_block_decomp n A (patchState patD s₀ A ε)]
-          have hout_f :
-              ∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-                (if execFin (torusGraph n) false (patchState patD s₀ A ε) ω v = true then (1 : ℝ) else 0) =
-              ∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-                (if execFin (torusGraph n) false s₀ ω v = true then (1 : ℝ) else 0) := by
-            apply Finset.sum_congr rfl; intro v hv
-            rw [execFin, hdec.2 v (Finset.mem_filter.mp hv).2]; rfl
-          have hout_i :
-              ∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-                (if patchState patD s₀ A ε v = true then (1 : ℝ) else 0) =
-              ∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-                (if s₀ v = true then (1 : ℝ) else 0) := by
-            apply Finset.sum_congr rfl; intro v hv
-            rw [patchState_out_block patD s₀ A ε v (Finset.mem_filter.mp hv).2]
-          have hin_diff :
-              (∑ b ∈ A, ∑ u : Fin 6 × Fin 6,
-                if execFin (torusGraph n) false (patchState patD s₀ A ε) ω (sqSite n b u) = true
-                then (1 : ℝ) else 0) -
-              (∑ b ∈ A, ∑ u : Fin 6 × Fin 6,
-                if patchState patD s₀ A ε (sqSite n b u) = true then (1 : ℝ) else 0) =
-              ∑ b : {b // b ∈ A}, if ε b then Δ ω b.1 else 0 := by
-            rw [← Finset.sum_sub_distrib, ← Finset.sum_coe_sort A]
-            apply Finset.sum_congr rfl
-            intro b _
-            have hbu_f := hdec.1 b
-            have hbu_i := patchState_in_block patD s₀ A ε b
-            simp_rw [execFin, hbu_f, hbu_i]
-            have hall_iff : (∀ r ∈ List.ofFn ω, r (sqSite n b.1 c22) = false) ↔
-                ¬ (∃ k : Fin K, ω k (sqSite n b.1 c22) = true) := by
-              simp only [List.mem_ofFn, forall_exists_index, forall_apply_eq_imp_iff, not_exists]
-              constructor <;> intro h k
-              · rw [h k]; decide
-              · cases hk : ω k (sqSite n b.1 c22)
-                · rfl
-                · exact absurd hk (h k)
-            cases hε : ε b with
-            | false =>
-              simp only [Bool.false_eq_true, false_and, ↓reduceIte, sub_self]
-            | true =>
-              simp only [true_and, ↓reduceIte, Δ]
-              by_cases hr : ∃ k : Fin K, ω k (sqSite n b.1 c22) = true
-              · have hnot : ¬ (∀ r ∈ List.ofFn ω, r (sqSite n b.1 (⟨2, by omega⟩, ⟨2, by omega⟩)) = false) :=
-                  fun h => hall_iff.mp h hr
-                rw [if_pos hr]
-                simp only [hnot, ↓reduceIte, sum_pat0_ones, sum_patD_ones]; ring
-              · have hyes : ∀ r ∈ List.ofFn ω, r (sqSite n b.1 (⟨2, by omega⟩, ⟨2, by omega⟩)) = false :=
-                  hall_iff.mpr hr
-                rw [if_neg hr]
-                have hite : ∀ x : Fin 6 × Fin 6,
-                    (if ∀ r ∈ List.ofFn ω, r (sqSite n b.1 (⟨2, by omega⟩, ⟨2, by omega⟩)) = false
-                     then patD x else pat0 x) = patD x := fun _ => if_pos hyes
-                simp_rw [hite, sum_patD_ones]; ring
-          rw [hout_f, hout_i]
-          have hsub_eq :
-              ((∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-                  if execFin (torusGraph n) false s₀ ω v = true then (1 : ℝ) else 0) +
-               ∑ b ∈ A, ∑ u : Fin 6 × Fin 6,
-                  if execFin (torusGraph n) false (patchState patD s₀ A ε) ω (sqSite n b u) = true
-                  then (1 : ℝ) else 0) -
-              ((∑ v ∈ Finset.univ.filter (fun v : Site n => ∀ b ∈ A, ∀ u, sqSite n b u ≠ v),
-                  if s₀ v = true then (1 : ℝ) else 0) +
-               ∑ b ∈ A, ∑ u : Fin 6 × Fin 6,
-                  if patchState patD s₀ A ε (sqSite n b u) = true then (1 : ℝ) else 0) =
-              c + ((∑ b ∈ A, ∑ u : Fin 6 × Fin 6,
-                  if execFin (torusGraph n) false (patchState patD s₀ A ε) ω (sqSite n b u) = true
-                  then (1 : ℝ) else 0) -
-               ∑ b ∈ A, ∑ u : Fin 6 × Fin 6,
-                  if patchState patD s₀ A ε (sqSite n b u) = true then (1 : ℝ) else 0) := by
-            dsimp [c]; ring
-          rw [hsub_eq, hin_diff])
-    -- Average `hω` over `ω` with `clockWeight p K ω`!
-    have hring_ev : ∀ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-        ∑ ω : Fin K → Site n → Bool, clockWeight p K ω * (Δ ω b) ^ 2 =
-        1 - (1 - p) ^ K := by
-      intro b
-      have hsq : ∀ ω : Fin K → Site n → Bool,
-          (Δ ω b) ^ 2 = 1 - if ∀ k : Fin K, ω k (sqSite n b c22) = false then (1 : ℝ) else 0 := by
-        intro ω
-        dsimp [Δ]
-        by_cases h : ∃ k : Fin K, ω k (sqSite n b c22) = true
-        · have hnot : ¬ (∀ k : Fin K, ω k (sqSite n b c22) = false) := by
-            obtain ⟨k, hk⟩ := h; intro hall; rw [hall k] at hk; cases hk
-          simp [h, hnot]
-        · have hyes : ∀ k : Fin K, ω k (sqSite n b c22) = false := by
-            intro k; cases hk : ω k (sqSite n b c22)
-            · rfl
-            · exact absurd ⟨k, hk⟩ h
-          simp [hyes]
-      simp_rw [hsq, mul_sub, mul_one, Finset.sum_sub_distrib, sum_clockWeight_eq_one]
-      congr 1
-      have hfilt :
-          ∑ ω : Fin K → Site n → Bool,
-            clockWeight p K ω * (if ∀ k : Fin K, ω k (sqSite n b c22) = false then (1 : ℝ) else 0) =
-          ∑ ω ∈ Finset.univ.filter (fun ω : Fin K → Site n → Bool =>
-            ∀ k ∈ (Finset.univ : Finset (Fin K)), ω k (sqSite n b c22) = false),
-            clockWeight p K ω := by
-        rw [Finset.sum_filter]
-        apply Finset.sum_congr rfl; intro ω _; simp
-      rw [hfilt, sum_clockWeight_no_ring_site, Finset.card_univ, Fintype.card_fin]
-    have hcard_pos : (0 : ℝ) < (Fintype.card (State n) : ℝ) := by
-      exact_mod_cast Fintype.card_pos (α := State n)
-    have hstep1 :
-        (Fintype.card (State n) : ℝ)⁻¹ *
-          ∑ ω : Fin K → Site n → Bool, clockWeight p K ω *
-            ((1 / 4 : ℝ) * ∑ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-              (Δ ω b) ^ 2 * ((Finset.univ.filter (fun s : State n => MatchesOn patD s b)).card : ℝ)) ≤
-        (Fintype.card (State n) : ℝ)⁻¹ *
-          ∑ ω : Fin K → Site n → Bool, ∑ s : State n,
-            clockWeight p K ω * g s (execFin (torusGraph n) false s ω) := by
-      apply mul_le_mul_of_nonneg_left _ (inv_nonneg.mpr hcard_pos.le)
-      apply Finset.sum_le_sum; intro ω _
-      rw [← Finset.mul_sum]
-      exact mul_le_mul_of_nonneg_left (hω ω) (clockWeight_nonneg hp0 hp1 K ω)
-    refine le_trans ?_ hstep1
-    -- Simplify the LHS explicitly!
-    have hlhs :
-        (Fintype.card (State n) : ℝ)⁻¹ *
-          ∑ ω : Fin K → Site n → Bool, clockWeight p K ω *
-            ((1 / 4 : ℝ) * ∑ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-              (Δ ω b) ^ 2 * ((Finset.univ.filter (fun s : State n => MatchesOn patD s b)).card : ℝ)) =
-        (((n + 3) / 6 : ℕ) : ℝ) ^ 2 * ((1 - (1 - p) ^ K) / (2 : ℝ) ^ 37) := by
-      have hpull : ∀ ω : Fin K → Site n → Bool,
-          clockWeight p K ω *
-            ((1 / 4 : ℝ) * ∑ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-              (Δ ω b) ^ 2 * ((Finset.univ.filter (fun s : State n => MatchesOn patD s b)).card : ℝ)) =
-          ∑ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-            (1 / 4 : ℝ) * ((Finset.univ.filter (fun s : State n => MatchesOn patD s b)).card : ℝ) *
-              (clockWeight p K ω * (Δ ω b) ^ 2) := by
-        intro ω; rw [Finset.mul_sum, Finset.mul_sum]
-        apply Finset.sum_congr rfl; intro b _; ring
-      simp_rw [hpull]
-      rw [Finset.sum_comm, Finset.mul_sum]
-      have hterm : ∀ b : Fin ((n + 3) / 6) × Fin ((n + 3) / 6),
-          (Fintype.card (State n) : ℝ)⁻¹ *
-            ∑ ω : Fin K → Site n → Bool,
-              (1 / 4 : ℝ) * ((Finset.univ.filter (fun s : State n => MatchesOn patD s b)).card : ℝ) *
-                (clockWeight p K ω * (Δ ω b) ^ 2) =
-          (1 - (1 - p) ^ K) / (2 : ℝ) ^ 37 := by
-        intro b
-        rw [← Finset.mul_sum, hring_ev b]
-        have hm := card_matchesOn n patD patD_ne_pat0 b
-        calc
-          (Fintype.card (State n) : ℝ)⁻¹ *
-              ((1 / 4 : ℝ) * ((Finset.univ.filter (fun s : State n => MatchesOn patD s b)).card : ℝ) *
-                (1 - (1 - p) ^ K))
-              = (1 / 4 : ℝ) * ((Fintype.card (State n) : ℝ)⁻¹ *
-                  ((Finset.univ.filter (fun s : State n => MatchesOn patD s b)).card : ℝ)) *
-                  (1 - (1 - p) ^ K) := by ring
-          _ = (1 / 4 : ℝ) * ((2 : ℝ) / (2 : ℝ) ^ 36) * (1 - (1 - p) ^ K) := by rw [hm]
-          _ = (1 - (1 - p) ^ K) / (2 : ℝ) ^ 37 := by ring
-      simp_rw [hterm, Finset.sum_const, Finset.card_univ, Fintype.card_prod, Fintype.card_fin,
-        nsmul_eq_mul]
-      push_cast; ring
-    rw [hlhs]
-    have hdiv : ((n + 3 : ℝ) ^ 2) / 144 ≤ (((n + 3) / 6 : ℕ) : ℝ) ^ 2 := by
-      simpa [Nat.cast_add] using div_six_sq_ge (m := n + 3) (by omega)
-    have hhalf : (1 / 2 : ℝ) ≤ 1 - (1 - p) ^ K := by linarith
-    have hconst : (1 / (2 : ℝ) ^ 46) ≤ ((1 / 2 : ℝ) / (2 : ℝ) ^ 37) / 144 := by norm_num
-    calc
-      (1 / (2 : ℝ) ^ 46) * ((n + 3 : ℝ) ^ 2)
-          ≤ (((1 / 2 : ℝ) / (2 : ℝ) ^ 37) / 144) * ((n + 3 : ℝ) ^ 2) := by
-            exact mul_le_mul_of_nonneg_right hconst (by positivity)
-      _ = (((n + 3 : ℝ) ^ 2) / 144) * ((1 / 2 : ℝ) / (2 : ℝ) ^ 37) := by ring
-      _ ≤ (((n + 3) / 6 : ℕ) : ℝ) ^ 2 * ((1 - (1 - p) ^ K) / (2 : ℝ) ^ 37) := by
-            gcongr
-  -- Transfer from `clockExp` to `torusExp` via `torusExp_le_of_clockExp` on `-g`!
-  have hneg : torusExp n (fun s t => -g s t) ≤ -((1 / (2 : ℝ) ^ 46) * ((n + 3 : ℝ) ^ 2)) := by
-    apply torusExp_le_of_clockExp
-    intro δ hδ
-    let δ' : ℝ := min δ (1 / 2)
-    have hδ' : 0 < δ' := lt_min hδ (by norm_num)
-    obtain ⟨p, L_blk, K, hp0, _, hp1, _, hK, htv, hring⟩ :=
-      exists_bridge_params n zero_lt_one zero_lt_one hδ'
-    refine ⟨p, L_blk, K, hp0.le, hp1, hK, htv.trans (min_le_left _ _), ?_⟩
-    have hcg : clockExp n p K (fun s t => -g s t) = -clockExp n p K g := by
-      unfold clockExp; simp_rw [mul_neg, Finset.sum_neg_distrib, mul_neg]
-    rw [hcg]
-    linarith [hclk p hp0.le hp1 K (hring.trans (min_le_right _ _))]
-  rw [torusExp_neg] at hneg
-  linarith
+  apply transfer_lower
+  intro p hp0 hp1 K hprob
+  let center (b : Tiles n) := sqSite n b (⟨2,by omega⟩,⟨2,by omega⟩)
+  let quiet (ω : Fin K → Site n → Bool) b := ∀ i, ω i (center b) = false
+  let Δ (ω : Fin K → Site n → Bool) b : ℝ := if quiet ω b then 0 else -1
+  refine block_estimate hn hp0 hp1 (by positivity) patD patD_ne_pat0 _ Δ ?_ ?_
+  · intro b
+    have hs (ω) : Δ ω b ^ 2 = 1 - if quiet ω b then (1:ℝ) else 0 := by
+      unfold Δ
+      split <;> norm_num
+    simp only [hs, mul_sub, mul_one, Finset.sum_sub_distrib, sum_clockWeight_eq_one,
+      mul_ite, mul_zero, ← Finset.sum_filter]
+    have hq := sum_clockWeight_no_ring_site p K Finset.univ (center b)
+    simp only [Finset.card_univ, Fintype.card_fin, Finset.mem_univ, forall_true_left] at hq
+    unfold quiet
+    rw [hq]
+    linarith
+  intro ω
+  refine sum_state_fiber_pairing (n := n) patD patD_ne_pat0
+    (fun s => (ones (execFin (torusGraph n) false s ω) : ℝ) - (ones s : ℝ)) (Δ ω) ?_
+  intro s
+  let A := activeBlocks patD s
+  let z := canonState patD s
+  have hz : ∀ b ∈ A, ∀ u, z (sqSite n b u) = pat0 u := by
+    intro b hb u
+    unfold z canonState
+    rw [if_pos ⟨b,hb,u,rfl⟩]
+    rfl
+  refine ⟨outside A (execFin (torusGraph n) false z ω) - outside A z, fun ε => ?_⟩
+  have h := execList_patchD n z A hz ε (List.ofFn ω)
+  let e (b : {b // b ∈ A}) := decide (ε b = true ∧ quiet ω b.val)
+  have hi (b : {b // b ∈ A}) (u) :
+      execFin (torusGraph n) false (patchState patD z A ε) ω (sqSite n b.val u) =
+        if e b then patD u else pat0 u := by
+    simpa [e, quiet, center, List.mem_ofFn, execFin] using h.1 b u
+  rw [patch_count A _ (execFin (torusGraph n) false z ω) patD e sum_patD_ones hi h.2,
+    patch_count A _ z patD ε sum_patD_ones (patchState_in_block patD z A ε)
+      (patchState_out_block patD z A ε), add_sub_add_comm, ← Finset.sum_sub_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun b _ => ?_
+  by_cases hq : quiet ω b.val <;> cases he : ε b <;> simp [e, Δ, hq, he]
+
 
 end MO270761
 

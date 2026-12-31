@@ -10,13 +10,12 @@ namespace OMA.Helpers.A108897H2
 
 open Polynomial
 
-theorem irr_quad (a b c : ℤ) (ha : a ≠ 0) (hprim : IsPrimitive (C a * X ^ 2 + C b * X + C c))
-    (hdisc : ¬ IsSquare ((b ^ 2 - 4 * a * c : ℤ) : ℚ)) :
+theorem irr_quad (a b c : ℤ) (hprim : IsPrimitive (C a * X ^ 2 + C b * X + C c)) (ha : a ≠ 0 := by norm_num)
+    (hdisc : ¬ IsSquare ((b ^ 2 - 4 * a * c : ℤ) : ℚ) := by norm_num) :
     Irreducible (C a * X ^ 2 + C b * X + C c) := by
   rw [hprim.irreducible_iff_irreducible_map_fraction_map (K := ℚ)]
   have hmap : (C a * X ^ 2 + C b * X + C c).map (algebraMap ℤ ℚ) =
-      C (a : ℚ) * X ^ 2 + C (b : ℚ) * X + C (c : ℚ) := by
-    simp [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_pow]
+      C (a : ℚ) * X ^ 2 + C (b : ℚ) * X + C (c : ℚ) := by simp_all
   rw [hmap]
   apply irreducible_of_degree_le_three_of_not_isRoot
   · rw [natDegree_quadratic (by exact_mod_cast ha)]
@@ -44,25 +43,23 @@ theorem p1 : Irreducible ((60 : ℤ[X]) * X ^ 2 + 30 * X - 31) := by
   have e : (60 : ℤ[X]) * X ^ 2 + 30 * X - 31 = C 60 * X ^ 2 + C 30 * X + C (-31) := by
     simp only [map_neg, map_ofNat] <;> ring
   rw [e]
-  exact irr_quad 60 30 (-31) (by norm_num) (prim _ _ _ (Or.inl (by norm_num))) (by norm_num)
+  exact irr_quad 60 30 (-31) (prim _ _ _ (Or.inl (by norm_num)))
 
 theorem p2 : Irreducible ((60 : ℤ[X]) * X ^ 2 + 30 * X - 29) := by
   have e : (60 : ℤ[X]) * X ^ 2 + 30 * X - 29 = C 60 * X ^ 2 + C 30 * X + C (-29) := by
     simp only [map_neg, map_ofNat] <;> ring
   rw [e]
-  exact irr_quad 60 30 (-29) (by norm_num) (prim _ _ _ (Or.inl (by norm_num))) (by norm_num)
+  exact irr_quad 60 30 (-29) (prim _ _ _ (Or.inl (by norm_num)))
 
 theorem p3 : Irreducible ((60 : ℤ[X]) * X ^ 2 + 150 * X + 59) := by
-  have e : (60 : ℤ[X]) * X ^ 2 + 150 * X + 59 = C 60 * X ^ 2 + C 150 * X + C (59) := by
-    simp only [map_neg, map_ofNat] <;> ring
+  have e : (60 : ℤ[X]) * X ^ 2 + 150 * X + 59 = C 60 * X ^ 2 + C 150 * X + C (59) := by simp_all
   rw [e]
-  exact irr_quad 60 150 (59) (by norm_num) (prim _ _ _ (Or.inl (by norm_num))) (by norm_num)
+  exact irr_quad 60 150 (59) (prim _ _ _ (Or.inl (by norm_num)))
 
 theorem p4 : Irreducible ((60 : ℤ[X]) * X ^ 2 + 150 * X + 61) := by
-  have e : (60 : ℤ[X]) * X ^ 2 + 150 * X + 61 = C 60 * X ^ 2 + C 150 * X + C (61) := by
-    simp only [map_neg, map_ofNat] <;> ring
+  have e : (60 : ℤ[X]) * X ^ 2 + 150 * X + 61 = C 60 * X ^ 2 + C 150 * X + C (61) := by simp_all
   rw [e]
-  exact irr_quad 60 150 (61) (by norm_num) (prim _ _ _ (Or.inl (by norm_num))) (by norm_num)
+  exact irr_quad 60 150 (61) (prim _ _ _ (Or.inl (by norm_num)))
 
 end OMA.Helpers.A108897H2
 

@@ -3,6 +3,9 @@ import OMAStatements.S_mo_271271
 open OMA.S_mo_271271
 open scoped Topology NNReal
 
+-- Source: Bedovlat, https://mathoverflow.net/questions/271271 and Nate Eldredge's comment
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/4b0a171c18f9c310500e1669e35d34f570610851/proofs/mo-271271.lean
+
 private noncomputable def toComplex (q : ℕ →₀ ℚ × ℚ) : ℕ →₀ ℂ :=
   q.mapRange (fun p => (p.1 : ℂ) + (p.2 : ℂ) * Complex.I) (by simp)
 
@@ -74,35 +77,23 @@ private lemma v1_norm_le_iff (f : V₁) {c : ℝ} (hc : 0 ≤ c) :
       Finset.sup_le fun n _ => NNReal.coe_le_coe.mp (h n)
     exact NNReal.coe_le_coe.mpr hsup
 
+private lemma v1_smul_le (c : ℂ) (f : V₁) : ‖c • f‖ ≤ ‖c‖ * ‖f‖ := by
+  refine (v1_norm_le_iff (c • f) (mul_nonneg (norm_nonneg c) (NNReal.coe_nonneg _))).mpr ?_
+  intro n
+  change ‖c * toF₁ f n‖ ≤ ‖c‖ * ‖f‖
+  rw [norm_mul]
+  exact mul_le_mul_of_nonneg_left (v1_norm_apply_le f n) (norm_nonneg c)
+
 private lemma v1Core : NormedSpace.Core ℂ V₁ where
   norm_nonneg f := NNReal.coe_nonneg _
   norm_smul c f := by
-    apply le_antisymm
-    · refine (v1_norm_le_iff (c • f) (mul_nonneg (norm_nonneg c) (NNReal.coe_nonneg _))).mpr ?_
-      intro n
-      change ‖c * toF₁ f n‖ ≤ ‖c‖ * ‖f‖
-      rw [norm_mul]
-      exact mul_le_mul_of_nonneg_left (v1_norm_apply_le f n) (norm_nonneg c)
-    · by_cases hc : c = 0
-      · subst hc
-        simp only [zero_smul, norm_zero, zero_mul]
-        change (((0 : ℕ →₀ ℂ).support.sup (fun n => ‖(0 : ℕ →₀ ℂ) n‖₊) : ℝ≥0) : ℝ) ≤ 0
-        simp
-      · have hinv : ‖f‖ ≤ ‖c⁻¹‖ * ‖c • f‖ := by
-          have hf : f = c⁻¹ • (c • f) := by simp [smul_smul, hc]
-          conv_lhs => rw [hf]
-          refine (v1_norm_le_iff (c⁻¹ • (c • f))
-            (mul_nonneg (norm_nonneg c⁻¹) (NNReal.coe_nonneg _))).mpr ?_
-          intro n
-          change ‖c⁻¹ * toF₁ (c • f) n‖ ≤ ‖c⁻¹‖ * ‖c • f‖
-          rw [norm_mul]
-          exact mul_le_mul_of_nonneg_left (v1_norm_apply_le (c • f) n) (norm_nonneg c⁻¹)
-        rw [norm_inv] at hinv
-        have hcpos : 0 < ‖c‖ := norm_pos_iff.mpr hc
-        calc
-          ‖c‖ * ‖f‖ ≤ ‖c‖ * (‖c‖⁻¹ * ‖c • f‖) :=
-            mul_le_mul_of_nonneg_left hinv hcpos.le
-          _ = ‖c • f‖ := by field_simp
+    refine le_antisymm (v1_smul_le c f) ?_
+    by_cases hc : c = 0
+    · rw [hc, norm_zero, zero_mul]
+      exact NNReal.coe_nonneg _
+    have hinv := v1_smul_le c⁻¹ (c • f)
+    rw [smul_smul, inv_mul_cancel₀ hc, one_smul, norm_inv] at hinv
+    exact (le_inv_mul_iff₀ (norm_pos_iff.mpr hc)).mp hinv
   norm_triangle f g := by
     refine (v1_norm_le_iff (f + g) (add_nonneg (NNReal.coe_nonneg _) (NNReal.coe_nonneg _))).mpr ?_
     intro n
@@ -139,33 +130,40 @@ private instance : TopologicalSpace.SeparableSpace V₁ := by
 
 private noncomputable def b₁ : Module.Basis ℕ ℂ V₁ := Finsupp.basisSingleOne
 
-private lemma v1_induced_eq_bot :
-    TopologicalSpace.induced b₁ inferInstance = ⊥ := by
-  let _inst : TopologicalSpace ℕ := TopologicalSpace.induced b₁ inferInstance
+private lemma unit_vector (n : ℕ) :
+    (Finsupp.basisSingleOne : Module.Basis ℕ ℂ (ℕ →₀ ℂ)) n = Finsupp.single n 1 := by simp
+
+-- A coordinate error strictly below one isolates each standard basis vector.
+private lemma basis_discrete {V : Type} [TopologicalSpace V]
+    (b : ℕ → V) (coords : V → ℕ →₀ ℂ)
+    (hb : ∀ n, coords (b n) = Finsupp.single n 1)
+    (hU : ∀ f : V, ∃ U : Set V, IsOpen U ∧ f ∈ U ∧
+      ∀ g ∈ U, ∀ i, ‖coords g i - coords f i‖ < 1) :
+    TopologicalSpace.induced b inferInstance = ⊥ := by
+  let _inst : TopologicalSpace ℕ := TopologicalSpace.induced b inferInstance
   suffices h : DiscreteTopology ℕ from h.eq_bot
   rw [discreteTopology_iff_isOpen_singleton]
   intro n
-  refine ⟨Metric.ball (b₁ n) 1, Metric.isOpen_ball, ?_⟩
+  obtain ⟨U, hopen, hn, hbound⟩ := hU (b n)
+  refine ⟨U, hopen, ?_⟩
   ext m
-  simp only [Set.mem_preimage, Metric.mem_ball, dist_eq_norm, Set.mem_singleton_iff]
+  change b m ∈ U ↔ m = n
   constructor
   · intro hm
     by_contra hne
-    have h1 : (1 : ℝ) ≤ ‖b₁ m - b₁ n‖ := by
-      have hval := v1_norm_apply_le (b₁ m - b₁ n) m
-      have hbm : toF₁ (b₁ m) = Finsupp.single m (1 : ℂ) := by
-        change (Finsupp.basisSingleOne : Module.Basis ℕ ℂ (ℕ →₀ ℂ)) m = Finsupp.single m 1
-        simp
-      have hbn : toF₁ (b₁ n) = Finsupp.single n (1 : ℂ) := by
-        change (Finsupp.basisSingleOne : Module.Basis ℕ ℂ (ℕ →₀ ℂ)) n = Finsupp.single n 1
-        simp
-      change ‖toF₁ (b₁ m) m - toF₁ (b₁ n) m‖ ≤ ‖b₁ m - b₁ n‖ at hval
-      rw [hbm, hbn] at hval
-      simpa [Finsupp.single_apply, hne] using hval
-    linarith
-  · intro hm
-    subst hm
-    simp
+    have h := hbound _ hm m
+    rw [hb, hb] at h
+    simpa [Finsupp.single_apply, hne, Ne.symm hne] using h
+  · rintro rfl
+    exact hn
+
+private lemma v1_induced_eq_bot :
+    TopologicalSpace.induced b₁ inferInstance = ⊥ := by
+  refine basis_discrete b₁ toF₁ unit_vector (fun f => ?_)
+  refine ⟨Metric.ball f 1, Metric.isOpen_ball, Metric.mem_ball_self zero_lt_one, ?_⟩
+  intro g hg i
+  rw [Metric.mem_ball, dist_eq_norm] at hg
+  exact (v1_norm_apply_le (g - f) i).trans_lt hg
 
 private def V₂ := ℕ →₀ ℂ
 
@@ -192,20 +190,19 @@ private instance : TopologicalSpace V₂ :=
       obtain ⟨ε, hε, hs⟩ := hS s hsS f hfs
       exact ⟨ε, hε, fun g hg => ⟨s, hsS, hs g hg⟩⟩)
 
+private lemma coord_triangle (x y z : ℂ) : ‖x - z‖ ≤ ‖x - y‖ + ‖y - z‖ := by
+  simpa only [dist_eq_norm] using dist_triangle x y z
+
+private lemma norm_add_halves {z w : ℂ} {r : ℝ} (hz : ‖z‖ < r / 2) (hw : ‖w‖ < r / 2) :
+    ‖z + w‖ < r := (norm_add_le z w).trans_lt ((add_lt_add hz hw).trans_eq (add_halves r))
+
 private lemma boxOpen_ball (f : V₂) (ε : ℕ → ℝ) (_hε : ∀ n, 0 < ε n) :
     IsOpen {g : V₂ | ∀ n, ‖toF₂ g n - toF₂ f n‖ < ε n} := by
   intro h hh
   refine ⟨fun n => ε n - ‖toF₂ h n - toF₂ f n‖,
     fun n => sub_pos.mpr (hh n), fun g hg n => ?_⟩
   have hgn : ‖toF₂ g n - toF₂ h n‖ < ε n - ‖toF₂ h n - toF₂ f n‖ := hg n
-  calc
-    ‖toF₂ g n - toF₂ f n‖
-      = ‖(toF₂ g n - toF₂ h n) + (toF₂ h n - toF₂ f n)‖ := by ring_nf
-    _ ≤ ‖toF₂ g n - toF₂ h n‖ + ‖toF₂ h n - toF₂ f n‖ :=
-      norm_add_le _ _
-    _ < (ε n - ‖toF₂ h n - toF₂ f n‖) + ‖toF₂ h n - toF₂ f n‖ :=
-      add_lt_add_left hgn _
-    _ = ε n := sub_add_cancel _ _
+  exact (coord_triangle _ _ _).trans_lt (lt_sub_iff_add_lt.mp hgn)
 
 private lemma mem_nhds_v2 (f : V₂) (s : Set V₂) :
     s ∈ 𝓝 f ↔ ∃ ε : ℕ → ℝ, (∀ n, 0 < ε n) ∧
@@ -236,13 +233,9 @@ private instance : IsTopologicalAddGroup V₂ where
     apply hs
     intro n
     change ‖(toF₂ g₁ n + toF₂ g₂ n) - (toF₂ f₁ n + toF₂ f₂ n)‖ < ε n
-    calc
-      ‖(toF₂ g₁ n + toF₂ g₂ n) - (toF₂ f₁ n + toF₂ f₂ n)‖
-        = ‖(toF₂ g₁ n - toF₂ f₁ n) + (toF₂ g₂ n - toF₂ f₂ n)‖ := by ring_nf
-      _ ≤ ‖toF₂ g₁ n - toF₂ f₁ n‖ + ‖toF₂ g₂ n - toF₂ f₂ n‖ :=
-        norm_add_le _ _
-      _ < ε n / 2 + ε n / 2 := add_lt_add (hg₁ n) (hg₂ n)
-      _ = ε n := add_halves _
+    rw [show (toF₂ g₁ n + toF₂ g₂ n) - (toF₂ f₁ n + toF₂ f₂ n) =
+      (toF₂ g₁ n - toF₂ f₁ n) + (toF₂ g₂ n - toF₂ f₂ n) by ring]
+    exact norm_add_halves (hg₁ n) (hg₂ n)
   continuous_neg := by
     rw [continuous_iff_continuousAt]
     intro f s hs
@@ -290,11 +283,9 @@ private instance : ContinuousSMul ℂ V₂ where
     intro n
     rw [Metric.mem_ball, dist_eq_norm] at hc
     have hcn : ‖c‖ ≤ ‖c₀‖ + 1 := by
-      have htri : ‖c‖ ≤ ‖c - c₀‖ + ‖c₀‖ := by
-        calc
-          ‖c‖ = ‖(c - c₀) + c₀‖ := by ring_nf
-          _ ≤ ‖c - c₀‖ + ‖c₀‖ := norm_add_le _ _
-      linarith [hc, hδ_le]
+      have htri := coord_triangle c c₀ 0
+      simp only [sub_zero] at htri
+      linarith
     have h1 : ‖c‖ * ‖toF₂ g n - toF₂ f₀ n‖ < ε n / 2 := by
       have hgn := hg n
       have hpos : 0 < ‖c₀‖ + 1 := by positivity
@@ -316,15 +307,9 @@ private instance : ContinuousSMul ℂ V₂ where
       · have hf0 : toF₂ f₀ n = 0 := Finsupp.notMem_support_iff.mp hn
         simp [hf0, hε n]
     change ‖c * toF₂ g n - c₀ * toF₂ f₀ n‖ < ε n
-    calc
-      ‖c * toF₂ g n - c₀ * toF₂ f₀ n‖
-        = ‖c * (toF₂ g n - toF₂ f₀ n) + (c - c₀) * toF₂ f₀ n‖ := by ring_nf
-      _ ≤ ‖c * (toF₂ g n - toF₂ f₀ n)‖ + ‖(c - c₀) * toF₂ f₀ n‖ :=
-        norm_add_le _ _
-      _ = ‖c‖ * ‖toF₂ g n - toF₂ f₀ n‖ + ‖c - c₀‖ * ‖toF₂ f₀ n‖ := by
-        simp
-      _ < ε n / 2 + ε n / 2 := add_lt_add h1 h2
-      _ = ε n := add_halves _
+    rw [show c * toF₂ g n - c₀ * toF₂ f₀ n =
+      c * (toF₂ g n - toF₂ f₀ n) + (c - c₀) * toF₂ f₀ n by ring]
+    exact norm_add_halves (by rw [norm_mul]; exact h1) (by rw [norm_mul]; exact h2)
 
 private instance : T2Space V₂ where
   t2 f g hfg := by
@@ -333,11 +318,8 @@ private instance : T2Space V₂ where
       push Not at hall
       exact hfg (DFunLike.ext (toF₂ f) (toF₂ g) hall)
     obtain ⟨n, hn⟩ := hne
-    let ε : ℕ → ℝ := fun k => if k = n then ‖toF₂ f n - toF₂ g n‖ / 2 else 1
-    have hε : ∀ k, 0 < ε k := fun k => by
-      by_cases hk : k = n
-      · simp [ε, hk, norm_pos_iff.mpr (sub_ne_zero.mpr hn)]
-      · simp [ε, hk]
+    let ε : ℕ → ℝ := fun _ => ‖toF₂ f n - toF₂ g n‖ / 2
+    have hε : ∀ k, 0 < ε k := fun _ => half_pos (norm_pos_iff.mpr (sub_ne_zero.mpr hn))
     refine ⟨{h : V₂ | ∀ k, ‖toF₂ h k - toF₂ f k‖ < ε k},
       {h : V₂ | ∀ k, ‖toF₂ h k - toF₂ g k‖ < ε k},
       boxOpen_ball f ε hε, boxOpen_ball g ε hε,
@@ -346,16 +328,9 @@ private instance : T2Space V₂ where
     rintro h ⟨hf, hg⟩
     have hfn := hf n
     have hgn := hg n
-    simp only [ε, ↓reduceIte] at hfn hgn
-    have htri : ‖toF₂ f n - toF₂ g n‖ ≤
-        ‖toF₂ h n - toF₂ f n‖ + ‖toF₂ h n - toF₂ g n‖ := by
-      calc
-        ‖toF₂ f n - toF₂ g n‖
-          = ‖(toF₂ h n - toF₂ g n) - (toF₂ h n - toF₂ f n)‖ := by ring_nf
-        _ ≤ ‖toF₂ h n - toF₂ g n‖ + ‖toF₂ h n - toF₂ f n‖ :=
-          norm_sub_le _ _
-        _ = ‖toF₂ h n - toF₂ f n‖ + ‖toF₂ h n - toF₂ g n‖ :=
-          add_comm _ _
+    dsimp [ε] at hfn hgn
+    have htri := coord_triangle (toF₂ f n) (toF₂ h n) (toF₂ g n)
+    rw [norm_sub_rev (toF₂ f n) (toF₂ h n)] at htri
     linarith
 
 private instance : TopologicalSpace.SeparableSpace V₂ := by
@@ -370,31 +345,10 @@ private noncomputable def b₂ : Module.Basis ℕ ℂ V₂ := Finsupp.basisSingl
 
 private lemma v2_induced_eq_bot :
     TopologicalSpace.induced b₂ inferInstance = ⊥ := by
-  let _inst : TopologicalSpace ℕ := TopologicalSpace.induced b₂ inferInstance
-  suffices h : DiscreteTopology ℕ from h.eq_bot
-  rw [discreteTopology_iff_isOpen_singleton]
-  intro n
-  refine ⟨{g : V₂ | ∀ k, ‖toF₂ g k - toF₂ (b₂ n) k‖ < 1 / 2},
-    boxOpen_ball (b₂ n) (fun _ => 1 / 2) (fun _ => by norm_num), ?_⟩
-  ext m
-  simp only [Set.mem_preimage, Set.mem_ofPred_eq, Set.mem_singleton_iff]
-  constructor
-  · intro hm
-    by_contra hne
-    have h1 := hm m
-    have hbm : toF₂ (b₂ m) = Finsupp.single m (1 : ℂ) := by
-      change (Finsupp.basisSingleOne : Module.Basis ℕ ℂ (ℕ →₀ ℂ)) m = Finsupp.single m 1
-      simp
-    have hbn : toF₂ (b₂ n) = Finsupp.single n (1 : ℂ) := by
-      change (Finsupp.basisSingleOne : Module.Basis ℕ ℂ (ℕ →₀ ℂ)) n = Finsupp.single n 1
-      simp
-    rw [hbm, hbn] at h1
-    simp [hne] at h1
-    norm_num at h1
-  · intro hm
-    subst hm
-    intro k
-    simp
+  refine basis_discrete b₂ toF₂ unit_vector (fun f => ?_)
+  exact ⟨{g : V₂ | ∀ i, ‖toF₂ g i - toF₂ f i‖ < 1},
+    boxOpen_ball f (fun _ => 1) (fun _ => zero_lt_one), fun _ => by simp,
+    fun _ h => h⟩
 
 private lemma v2_not_firstCountable : ¬ FirstCountableTopology V₂ := by
   intro hfc

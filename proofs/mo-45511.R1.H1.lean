@@ -1,9 +1,12 @@
 import OMAReductions.R_mo_45511_R1
+open Real (le_sqrt log sqrt sqrt_nonneg)
+open Finset (Icc mem_Icc range)
+open MvPolynomial (aeval homogeneousComponent)
+open Metric
 
 /-!
 # Proof of H1 for MathOverflow 45511 (Coercive higher-degree polynomials)
 
-Credit: @bigdegenenergy
 
 We prove `OMA.R_mo_45511_R1.H1`: if `f ∈ ℚ[x, y]` maps `ℤ × ℤ` into `ℕ`, has total degree
 `d ≥ 4`, and its leading homogeneous component `f_d` is strictly positive on `ℝ² \ {(0, 0)}`,
@@ -25,25 +28,25 @@ open Filter Asymptotics
 private lemma exists_coercive_quartic_bound (f : MvPolynomial (Fin 2) ℚ)
     (hd4 : 4 ≤ f.totalDegree)
     (hpos : ∀ u v : ℝ, (u ≠ 0 ∨ v ≠ 0) →
-      0 < MvPolynomial.aeval ![u, v] (MvPolynomial.homogeneousComponent f.totalDegree f)) :
+      0 < aeval ![u, v] (homogeneousComponent f.totalDegree f)) :
     ∃ c R : ℝ, 0 < c ∧ 1 ≤ R ∧
       ∀ p : ℝ × ℝ, R ≤ ‖p‖ →
-        c * ‖p‖ ^ 4 ≤ MvPolynomial.aeval ![p.1, p.2] f := by
+        c * ‖p‖ ^ 4 ≤ aeval ![p.1, p.2] f := by
   set d := f.totalDegree
-  set S : Set (ℝ × ℝ) := Metric.sphere (0 : ℝ × ℝ) 1
+  set S : Set (ℝ × ℝ) := sphere (0 : ℝ × ℝ) 1
   have hS_compact : IsCompact S := isCompact_sphere (0 : ℝ × ℝ) 1
   have hS_nonempty : S.Nonempty := by
     refine ⟨((1 : ℝ), (0 : ℝ)), ?_⟩
-    rw [Metric.mem_sphere, dist_zero_right, Prod.norm_def]
+    rw [mem_sphere, dist_zero_right, Prod.norm_def]
     simp
   have hPd_cont : Continuous (fun p : ℝ × ℝ =>
-      MvPolynomial.aeval ![p.1, p.2] (MvPolynomial.homogeneousComponent d f)) :=
+      aeval ![p.1, p.2] (homogeneousComponent d f)) :=
     OMA.R_mo_45511_R1.continuous_aeval_pair _
   obtain ⟨p₀, hp₀S, hp₀_min⟩ := hS_compact.exists_isMinOn hS_nonempty hPd_cont.continuousOn
-  set c₀ : ℝ := MvPolynomial.aeval ![p₀.1, p₀.2] (MvPolynomial.homogeneousComponent d f)
+  set c₀ : ℝ := aeval ![p₀.1, p₀.2] (homogeneousComponent d f)
   have hc₀_pos : 0 < c₀ := by
     have hp₀_norm : ‖p₀‖ = 1 := by
-      simpa [S, Metric.mem_sphere, dist_zero_right] using hp₀S
+      simpa [S, mem_sphere, dist_zero_right] using hp₀S
     have hp₀_ne : p₀.1 ≠ 0 ∨ p₀.2 ≠ 0 := by
       by_contra h
       push Not at h
@@ -51,8 +54,8 @@ private lemma exists_coercive_quartic_bound (f : MvPolynomial (Fin 2) ℚ)
       norm_num at hp₀_norm
     exact hpos p₀.1 p₀.2 hp₀_ne
   set Q : ℝ × ℝ → ℝ := fun p =>
-    ∑ i ∈ Finset.range d,
-      |MvPolynomial.aeval ![p.1, p.2] (MvPolynomial.homogeneousComponent i f)|
+    ∑ i ∈ range d,
+      |aeval ![p.1, p.2] (homogeneousComponent i f)|
   have hQ_cont : Continuous Q := by
     refine continuous_finsetSum _ fun i _ => ?_
     exact (OMA.R_mo_45511_R1.continuous_aeval_pair _).abs
@@ -67,17 +70,17 @@ private lemma exists_coercive_quartic_bound (f : MvPolynomial (Fin 2) ℚ)
   have hr_ge : 2 * B / c₀ ≤ r := (le_max_right _ _).trans hp
   set q : ℝ × ℝ := r⁻¹ • p
   have hqS : q ∈ S := by
-    rw [Metric.mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr_pos.le)]
+    rw [mem_sphere, dist_zero_right, norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr hr_pos.le)]
     exact inv_mul_cancel₀ hr_pos.ne'
   have hp1 : p.1 = r * q.1 := by
     simp [q, mul_inv_cancel_left₀ hr_pos.ne']
   have hp2 : p.2 = r * q.2 := by
     simp [q, mul_inv_cancel_left₀ hr_pos.ne']
   have hdecomp :
-      MvPolynomial.aeval ![p.1, p.2] f =
-        (∑ i ∈ Finset.range d,
-          r ^ i * MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f)) +
-          r ^ d * MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent d f) := by
+      aeval ![p.1, p.2] f =
+        (∑ i ∈ range d,
+          r ^ i * aeval ![q.1, q.2] (homogeneousComponent i f)) +
+          r ^ d * aeval ![q.1, q.2] (homogeneousComponent d f) := by
     rw [hp1, hp2]
     conv_lhs => rw [← MvPolynomial.sum_homogeneousComponent (φ := f)]
     rw [map_sum, Finset.sum_range_succ]
@@ -86,33 +89,33 @@ private lemma exists_coercive_quartic_bound (f : MvPolynomial (Fin 2) ℚ)
       exact OMA.R_mo_45511_R1.aeval_homogeneousComponent_smul f i r q.1 q.2
     · exact OMA.R_mo_45511_R1.aeval_homogeneousComponent_smul f d r q.1 q.2
   have hlead : r ^ d * c₀ ≤
-      r ^ d * MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent d f) := by
-    have hq_min : c₀ ≤ MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent d f) :=
+      r ^ d * aeval ![q.1, q.2] (homogeneousComponent d f) := by
+    have hq_min : c₀ ≤ aeval ![q.1, q.2] (homogeneousComponent d f) :=
       hp₀_min hqS
     exact mul_le_mul_of_nonneg_left hq_min (pow_nonneg hr_pos.le _)
   have hlow : -(r ^ (d - 1) * B) ≤
-      ∑ i ∈ Finset.range d,
-        r ^ i * MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f) := by
+      ∑ i ∈ range d,
+        r ^ i * aeval ![q.1, q.2] (homogeneousComponent i f) := by
     have hq_max : Q q ≤ B := hp₁_max hqS
     have hsum_le :
         -(r ^ (d - 1) * Q q) ≤
-          ∑ i ∈ Finset.range d,
-            r ^ i * MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f) := by
+          ∑ i ∈ range d,
+            r ^ i * aeval ![q.1, q.2] (homogeneousComponent i f) := by
       rw [Finset.mul_sum, ← Finset.sum_neg_distrib]
       refine Finset.sum_le_sum fun i hi => ?_
       have hi' : i ≤ d - 1 := by
         have := Finset.mem_range.mp hi
         omega
       have hpow : r ^ i ≤ r ^ (d - 1) := pow_le_pow_right₀ hr1 hi'
-      have h1 : -(r ^ i * |MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f)|) ≤
-          r ^ i * MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f) := by
-        have habs : -|MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f)| ≤
-            MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f) :=
+      have h1 : -(r ^ i * |aeval ![q.1, q.2] (homogeneousComponent i f)|) ≤
+          r ^ i * aeval ![q.1, q.2] (homogeneousComponent i f) := by
+        have habs : -|aeval ![q.1, q.2] (homogeneousComponent i f)| ≤
+            aeval ![q.1, q.2] (homogeneousComponent i f) :=
           neg_abs_le _
         have := mul_le_mul_of_nonneg_left habs (pow_nonneg hr_pos.le i)
         linarith
-      have h2 : r ^ i * |MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f)| ≤
-          r ^ (d - 1) * |MvPolynomial.aeval ![q.1, q.2] (MvPolynomial.homogeneousComponent i f)| := by
+      have h2 : r ^ i * |aeval ![q.1, q.2] (homogeneousComponent i f)| ≤
+          r ^ (d - 1) * |aeval ![q.1, q.2] (homogeneousComponent i f)| := by
         gcongr
       linarith
     have hQB : r ^ (d - 1) * Q q ≤ r ^ (d - 1) * B :=
@@ -143,7 +146,7 @@ private lemma valueCount_le_box (f : MvPolynomial (Fin 2) ℚ) (n M : ℕ)
     (hbound : ∀ x y : ℤ, ∀ m : ℕ, m ≤ n → OMA.S_mo_45511.evalAt f x y = (m : ℚ) →
       -(M : ℤ) ≤ x ∧ x ≤ (M : ℤ) ∧ -(M : ℤ) ≤ y ∧ y ≤ (M : ℤ)) :
     OMA.S_mo_45511.valueCount f n ≤ (2 * M + 1) ^ 2 := by
-  set I : Finset ℤ := Finset.Icc (-(M : ℤ)) (M : ℤ)
+  set I : Finset ℤ := Icc (-(M : ℤ)) (M : ℤ)
   set box : Finset (ℤ × ℤ) := I ×ˢ I
   let φ : { m : ℕ // m ≤ n ∧ ∃ x y : ℤ, OMA.S_mo_45511.evalAt f x y = (m : ℚ) } →
       { p : ℤ × ℤ // p ∈ box } := fun m =>
@@ -153,7 +156,7 @@ private lemma valueCount_le_box (f : MvPolynomial (Fin 2) ℚ) (n M : ℕ)
       Classical.choose_spec (Classical.choose_spec m.2.2)
     have hmem : (x, y) ∈ box := by
       obtain ⟨hx1, hx2, hy1, hy2⟩ := hbound x y m.1 m.2.1 hxy
-      exact Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hx1, hx2⟩, Finset.mem_Icc.mpr ⟨hy1, hy2⟩⟩
+      exact Finset.mem_product.mpr ⟨mem_Icc.mpr ⟨hx1, hx2⟩, mem_Icc.mpr ⟨hy1, hy2⟩⟩
     ⟨(x, y), hmem⟩
   have hinj : Function.Injective φ := by
     intro a b hab
@@ -180,35 +183,35 @@ theorem OMA.solution : OMA.R_mo_45511_R1.H1 := by
   intro f _hf hd4 hpos
   obtain ⟨c, R, hc_pos, hR1, hcoerc⟩ :=
     OMA.P_mo_45511_R1_H1.exists_coercive_quartic_bound f hd4 hpos
-  refine Asymptotics.IsBigO.of_bound (25 * Real.sqrt (1 / c)) ?_
+  refine Asymptotics.IsBigO.of_bound (25 * sqrt (1 / c)) ?_
   rw [Filter.eventually_atTop]
   obtain ⟨N₀, hN₀⟩ := exists_nat_gt (c * R ^ 4)
   refine ⟨max 3 N₀, fun n hn => ?_⟩
   have hn3 : 3 ≤ n := le_trans (le_max_left _ _) hn
   have hnN₀ : N₀ ≤ n := le_trans (le_max_right _ _) hn
   have hn_pos : (0 : ℝ) < (n : ℝ) := by
-    have : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn3
+    have : (3 : ℝ) ≤ (n : ℝ) := mod_cast hn3
     linarith
   have hn_gt1 : (1 : ℝ) < (n : ℝ) := by
-    have : (3 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn3
+    have : (3 : ℝ) ≤ (n : ℝ) := mod_cast hn3
     linarith
   have hncR : c * R ^ 4 ≤ (n : ℝ) := by
-    have : (N₀ : ℝ) ≤ (n : ℝ) := by exact_mod_cast hnN₀
+    have : (N₀ : ℝ) ≤ (n : ℝ) := mod_cast hnN₀
     linarith
-  set t : ℝ := Real.sqrt (Real.sqrt ((n : ℝ) / c))
+  set t : ℝ := sqrt (sqrt ((n : ℝ) / c))
   have hdiv_nonneg : 0 ≤ (n : ℝ) / c := div_nonneg hn_pos.le hc_pos.le
-  have ht_nonneg : 0 ≤ t := Real.sqrt_nonneg _
+  have ht_nonneg : 0 ≤ t := sqrt_nonneg _
   have ht_ge_R : R ≤ t := by
     have hR0 : 0 ≤ R := by linarith
     have hR4_le : R ^ 4 ≤ (n : ℝ) / c := by
       rw [le_div_iff₀ hc_pos]
       linarith
-    have hR2_le : R ^ 2 ≤ Real.sqrt ((n : ℝ) / c) := by
-      rw [Real.le_sqrt (sq_nonneg R) hdiv_nonneg]
+    have hR2_le : R ^ 2 ≤ sqrt ((n : ℝ) / c) := by
+      rw [le_sqrt (sq_nonneg R) hdiv_nonneg]
       calc
         (R ^ 2) ^ 2 = R ^ 4 := by ring
         _ ≤ (n : ℝ) / c := hR4_le
-    exact (Real.le_sqrt hR0 (Real.sqrt_nonneg _)).mpr hR2_le
+    exact (le_sqrt hR0 (sqrt_nonneg _)).mpr hR2_le
   have ht_ge_1 : 1 ≤ t := hR1.trans ht_ge_R
   set M : ℕ := Nat.ceil t
   have hM_ge_t : t ≤ (M : ℝ) := Nat.le_ceil t
@@ -219,20 +222,20 @@ theorem OMA.solution : OMA.R_mo_45511_R1.H1 := by
     have hp_le_t : ‖p‖ ≤ t := by
       by_cases hpR : R ≤ ‖p‖
       · have hco := hcoerc p hpR
-        have heval : MvPolynomial.aeval ![p.1, p.2] f = (m : ℝ) := by
+        have heval : aeval ![p.1, p.2] f = (m : ℝ) := by
           have := OMA.R_mo_45511_R1.aeval_int_eq_cast_evalAt f x y
           rw [this, hval]
           norm_cast
-        have hm_le : (m : ℝ) ≤ (n : ℝ) := by exact_mod_cast hm
+        have hm_le : (m : ℝ) ≤ (n : ℝ) := mod_cast hm
         have hp4 : ‖p‖ ^ 4 ≤ (n : ℝ) / c := by
           rw [le_div_iff₀ hc_pos]
           linarith
-        have hp2 : ‖p‖ ^ 2 ≤ Real.sqrt ((n : ℝ) / c) := by
-          rw [Real.le_sqrt (sq_nonneg _) hdiv_nonneg]
+        have hp2 : ‖p‖ ^ 2 ≤ sqrt ((n : ℝ) / c) := by
+          rw [le_sqrt (sq_nonneg _) hdiv_nonneg]
           calc
             (‖p‖ ^ 2) ^ 2 = ‖p‖ ^ 4 := by ring
             _ ≤ (n : ℝ) / c := hp4
-        exact (Real.le_sqrt (norm_nonneg p) (Real.sqrt_nonneg _)).mpr hp2
+        exact (le_sqrt (norm_nonneg p) (sqrt_nonneg _)).mpr hp2
       · push Not at hpR
         exact hpR.le.trans ht_ge_R
     have hp_le_M : ‖p‖ ≤ (M : ℝ) := hp_le_t.trans hM_ge_t
@@ -245,37 +248,37 @@ theorem OMA.solution : OMA.R_mo_45511_R1.H1 := by
     · exact_mod_cast hx_abs.2
     · exact_mod_cast hy_abs.1
     · exact_mod_cast hy_abs.2
-  have hvc_le : (OMA.S_mo_45511.valueCount f n : ℝ) ≤ 25 * Real.sqrt (1 / c) * Real.sqrt (n : ℝ) := by
-    have h1 : (OMA.S_mo_45511.valueCount f n : ℝ) ≤ (2 * (M : ℝ) + 1) ^ 2 := by
-      exact_mod_cast hbox_bound
+  have hvc_le : (OMA.S_mo_45511.valueCount f n : ℝ) ≤ 25 * sqrt (1 / c) * sqrt (n : ℝ) := by
+    have h1 : (OMA.S_mo_45511.valueCount f n : ℝ) ≤ (2 * (M : ℝ) + 1) ^ 2 :=
+      mod_cast hbox_bound
     have h2 : 2 * (M : ℝ) + 1 ≤ 5 * t := by linarith
     have h3 : (2 * (M : ℝ) + 1) ^ 2 ≤ (5 * t) ^ 2 := by
       have hpos_lhs : 0 ≤ 2 * (M : ℝ) + 1 := by positivity
       nlinarith
-    have h4 : (5 * t) ^ 2 = 25 * Real.sqrt ((n : ℝ) / c) := by
-      rw [mul_pow, Real.sq_sqrt (Real.sqrt_nonneg _)]
+    have h4 : (5 * t) ^ 2 = 25 * sqrt ((n : ℝ) / c) := by
+      rw [mul_pow, Real.sq_sqrt (sqrt_nonneg _)]
       ring
-    have h5 : Real.sqrt ((n : ℝ) / c) = Real.sqrt (1 / c) * Real.sqrt (n : ℝ) := by
+    have h5 : sqrt ((n : ℝ) / c) = sqrt (1 / c) * sqrt (n : ℝ) := by
       rw [show (n : ℝ) / c = (1 / c) * (n : ℝ) by ring, Real.sqrt_mul (by positivity)]
     linarith
-  have hlog_pos : 0 < Real.log (n : ℝ) := Real.log_pos hn_gt1
-  have hsqrt_log_pos : 0 < Real.sqrt (Real.log (n : ℝ)) := Real.sqrt_pos.mpr hlog_pos
-  have hsqrt_le : Real.sqrt (n : ℝ) ≤ (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) := by
+  have hlog_pos : 0 < log (n : ℝ) := Real.log_pos hn_gt1
+  have hsqrt_log_pos : 0 < sqrt (log (n : ℝ)) := Real.sqrt_pos.mpr hlog_pos
+  have hsqrt_le : sqrt (n : ℝ) ≤ (n : ℝ) / sqrt (log (n : ℝ)) := by
     rw [le_div_iff₀ hsqrt_log_pos]
-    have hlog_le : Real.log (n : ℝ) ≤ (n : ℝ) := Real.log_le_self hn_pos.le
-    have hsqrt_log_le : Real.sqrt (Real.log (n : ℝ)) ≤ Real.sqrt (n : ℝ) :=
+    have hlog_le : log (n : ℝ) ≤ (n : ℝ) := Real.log_le_self hn_pos.le
+    have hsqrt_log_le : sqrt (log (n : ℝ)) ≤ sqrt (n : ℝ) :=
       Real.sqrt_le_sqrt hlog_le
     calc
-      Real.sqrt (n : ℝ) * Real.sqrt (Real.log (n : ℝ))
-          ≤ Real.sqrt (n : ℝ) * Real.sqrt (n : ℝ) :=
-            mul_le_mul_of_nonneg_left hsqrt_log_le (Real.sqrt_nonneg _)
+      sqrt (n : ℝ) * sqrt (log (n : ℝ))
+          ≤ sqrt (n : ℝ) * sqrt (n : ℝ) :=
+            mul_le_mul_of_nonneg_left hsqrt_log_le (sqrt_nonneg _)
       _ = (n : ℝ) := Real.mul_self_sqrt hn_pos.le
-  have hC_nonneg : 0 ≤ 25 * Real.sqrt (1 / c) := by positivity
-  have hrhs_nonneg : 0 ≤ (n : ℝ) / Real.sqrt (Real.log (n : ℝ)) :=
+  have hC_nonneg : 0 ≤ 25 * sqrt (1 / c) := by positivity
+  have hrhs_nonneg : 0 ≤ (n : ℝ) / sqrt (log (n : ℝ)) :=
     div_nonneg hn_pos.le hsqrt_log_pos.le
   rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg hrhs_nonneg]
   calc
     (OMA.S_mo_45511.valueCount f n : ℝ)
-        ≤ 25 * Real.sqrt (1 / c) * Real.sqrt (n : ℝ) := hvc_le
-    _ ≤ 25 * Real.sqrt (1 / c) * ((n : ℝ) / Real.sqrt (Real.log (n : ℝ))) :=
+        ≤ 25 * sqrt (1 / c) * sqrt (n : ℝ) := hvc_le
+    _ ≤ 25 * sqrt (1 / c) * ((n : ℝ) / sqrt (log (n : ℝ))) :=
           mul_le_mul_of_nonneg_left hsqrt_le hC_nonneg

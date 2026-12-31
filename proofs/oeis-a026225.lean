@@ -5,11 +5,8 @@ open OMA.S_oeis_a026225
 
 theorem one (N k : ℕ) : stage (N + 1) k = stage N k ∨
     stage (N + 1) k = N + 1 ∧ 1 ≤ N ∧ (k = N + 1 + (N + 1) / 2 ∨ 2 * k = N + 1) := by
-  simp only [stage]
-  split
-  · simp
-  unfold step
-  split <;> simp only [Function.update_apply] <;> split <;> omega
+  simp only [stage, step, ite_apply, Function.update_apply]
+  grind
 
 theorem W (N k : ℕ) : stage N k = 0 ∨ stage N k = 1 ∧ k = 1 ∨ 2 ≤ stage N k ∧ stage N k ≤ N ∧
     (k = stage N k + stage N k / 2 ∨ 2 * k = stage N k) := by
@@ -30,15 +27,14 @@ theorem stab (k a b : ℕ) (hab : a ≤ b)
 
 theorem ev (m k : ℕ) (h : 1 ≤ m) : stage (2 * m) k = if stage (2 * m - 1) m = 0 then
     (if k = m then 2 * m else stage (2 * m - 1) k) else (if k = 3 * m then 2 * m else stage (2 * m - 1) k) := by
-  obtain ⟨t, rfl⟩ : ∃ t, m = t + 1 := ⟨m - 1, by omega⟩
-  rw [show 2 * (t + 1) = 2 * t + 1 + 1 by ring, stage, show 2 * t + 1 + 1 - 1 = 2 * t + 1 by omega]
-  simp only [step, show 2 * t + 1 + 1 - (2 * t + 1 + 1) / 2 = t + 1 by omega]
-  split_ifs <;> (try simp only [Function.update_apply]) <;> (try split_ifs) <;> subst_vars <;> omega
+  obtain ⟨t, rfl⟩ := Nat.exists_eq_add_of_le' h
+  rw [show 2 * (t + 1) = 2 * t + 1 + 1 by ring, stage]
+  simp only [step, ite_apply, Function.update_apply, Nat.add_sub_cancel]
+  grind
 
 theorem od (m : ℕ) (h : 1 ≤ m) : stage (2 * m + 1) (3 * m + 1) = 2 * m + 1 := by
-  simp [stage, step, Function.update_apply, show ¬ 2 * m + 1 < 2 by omega,
-    show (2 * m + 1) / 2 = m by omega, show (2 * m + 1) % 2 = 1 by omega]
-  omega
+  simp only [stage, step, ite_apply, Function.update_apply]
+  grind
 
 theorem t3 (m : ℕ) : InA026225 (3 * m) ↔ InA026225 m := by
   constructor

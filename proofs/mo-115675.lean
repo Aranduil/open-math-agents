@@ -1,5 +1,9 @@
 import OMAStatements.S_mo_115675
 
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/c5deafcba5aa4e8d9f0c5eb57f38f0cf38a93a7a/proofs/mo-115675.lean
+-- Credit: alireza-karimi (original proof), max-otc (statement).
+-- Drury's Proposition 8, as asked at https://mathoverflow.net/questions/115675.
+
 namespace Proof_S_mo_115675
 
 open ComplexConjugate
@@ -40,78 +44,63 @@ private lemma choose_endpoint {r a b : ℝ} (hr : 0 ≤ r) (ha : |a| ≤ b)
     ∃ e : ℝ, (e = 1 ∨ e = -1) ∧
       (conj w * ((s : ℂ) * endpoint r (nearAngle a b))).re ≤
       (conj w * endpoint r (a + e * b)).re := by
+  rcases hs with rfl | rfl
+  · unfold nearAngle
+    split
+    · exact ⟨-1, .inr rfl, by simp [sub_eq_add_neg]⟩
+    · exact ⟨1, .inl rfl, by simp⟩
+  simp only [Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul]
   let p := endpoint r (a - b)
   let q := endpoint r (a + b)
-  have toPlus (z : ℂ) (hz : (conj w * z).re ≤ (conj w * q).re) :
-      ∃ e : ℝ, (e = 1 ∨ e = -1) ∧
-        (conj w * z).re ≤ (conj w * endpoint r (a + e * b)).re :=
-    ⟨1, Or.inl rfl, by simpa [q] using hz⟩
-  have toMinus (z : ℂ) (hz : (conj w * z).re ≤ (conj w * p).re) :
-      ∃ e : ℝ, (e = 1 ∨ e = -1) ∧
-        (conj w * z).re ≤ (conj w * endpoint r (a + e * b)).re :=
-    ⟨-1, Or.inr rfl, by simpa [p, sub_eq_add_neg] using hz⟩
-  have hb₀ : 0 ≤ b := (abs_nonneg a).trans ha
+  let v := endpoint r (nearAngle a b)
   obtain ⟨ha₁, ha₂⟩ := abs_le.mp ha
-  have ca : 0 ≤ Real.cos a := Real.cos_nonneg_of_neg_pi_div_two_le_of_le
-    (by linarith) (by linarith)
-  have cb : 0 ≤ Real.cos b := Real.cos_nonneg_of_neg_pi_div_two_le_of_le
-    (by linarith) hb
-  have hre : 0 ≤ p.re + q.re := by
-    dsimp [p, q]
-    rw [endpoint_re, endpoint_re, ← mul_add, Real.cos_sub, Real.cos_add]
-    have hc : Real.cos a * Real.cos b + Real.sin a * Real.sin b +
-        (Real.cos a * Real.cos b - Real.sin a * Real.sin b) =
-        2 * (Real.cos a * Real.cos b) := by ring
-    rw [hc]
-    exact mul_nonneg hr (mul_nonneg zero_le_two (mul_nonneg ca cb))
-  have him : p.im + q.im = r * (2 * (Real.sin a * Real.cos b)) := by
-    dsimp [p, q]
-    rw [endpoint_im, endpoint_im, ← mul_add, Real.sin_sub, Real.sin_add]
+  have ca := Real.cos_nonneg_of_mem_Icc (show a ∈ Set.Icc (-(Real.pi/2)) (Real.pi/2)
+    from ⟨by linarith, by linarith⟩)
+  have cb := Real.cos_nonneg_of_mem_Icc (show b ∈ Set.Icc (-(Real.pi/2)) (Real.pi/2)
+    from ⟨by linarith, hb⟩)
+  have re : 0 ≤ p.re + q.re := by
+    simp only [p, q, endpoint_re, Real.cos_sub, Real.cos_add]
+    linarith only [mul_nonneg hr (mul_nonneg ca cb)]
+  have im : p.im + q.im = 2 * (r * (Real.sin a * Real.cos b)) := by
+    simp only [p, q, endpoint_im, Real.sin_sub, Real.sin_add]
     ring
-  have hpim : p.im ≤ 0 := by
-    dsimp [p]
-    rw [endpoint_im]
-    apply mul_nonpos_of_nonneg_of_nonpos hr
-    exact Real.sin_nonpos_of_nonpos_of_neg_pi_le (by linarith) (by linarith)
-  have hqim : 0 ≤ q.im := by
-    dsimp [q]
-    rw [endpoint_im]
-    exact mul_nonneg hr (Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith))
-  have nearRe : 0 ≤ (endpoint r (nearAngle a b)).re := by
+  have hv : 0 ≤ v.re := by
+    dsimp only [v]
     rw [endpoint_re]
     exact mul_nonneg hr (Real.cos_nonneg_of_mem_Icc (nearAngle_bounds ha hb))
-  by_cases h : 0 ≤ a
-  · have hp : 0 ≤ p.re := by simpa [p, nearAngle, h] using nearRe
-    have hsum : 0 ≤ p.im + q.im := by
-      rw [him]
-      exact mul_nonneg hr (mul_nonneg zero_le_two
-        (mul_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi h (by linarith)) cb))
-    rcases hs with rfl | rfl
-    · simpa [nearAngle, h, p] using toMinus p le_rfl
-    · simp only [nearAngle, if_pos h, Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul]
-      change ∃ e : ℝ, (e = 1 ∨ e = -1) ∧
-        (conj w * -p).re ≤ (conj w * endpoint r (a + e * b)).re
-      by_cases hi : 0 ≤ w.im
-      · exact toPlus (-p) (projection_mono hw (by simp; linarith)
-          (mul_le_mul_of_nonneg_left (by simp; linarith) hi))
-      · exact toMinus (-p) (projection_mono hw (by simp; linarith)
-          (mul_le_mul_of_nonpos_left (by simp; linarith) (le_of_not_ge hi)))
-  · have hq : 0 ≤ q.re := by simpa [q, nearAngle, h] using nearRe
-    have hsum : p.im + q.im ≤ 0 := by
-      rw [him]
-      exact mul_nonpos_of_nonneg_of_nonpos hr (mul_nonpos_of_nonneg_of_nonpos zero_le_two
-        (mul_nonpos_of_nonpos_of_nonneg
-          (Real.sin_nonpos_of_nonpos_of_neg_pi_le (le_of_not_ge h) (by linarith)) cb))
-    rcases hs with rfl | rfl
-    · exact ⟨1, Or.inl rfl, by simp [nearAngle, h]⟩
-    · simp only [nearAngle, if_neg h, Complex.ofReal_neg, Complex.ofReal_one, neg_one_mul]
-      change ∃ e : ℝ, (e = 1 ∨ e = -1) ∧
-        (conj w * -q).re ≤ (conj w * endpoint r (a + e * b)).re
-      by_cases hi : 0 ≤ w.im
-      · exact toPlus (-q) (projection_mono hw (by simp; linarith)
-          (mul_le_mul_of_nonneg_left (by simp; linarith) hi))
-      · exact toMinus (-q) (projection_mono hw (by simp; linarith)
-          (mul_le_mul_of_nonpos_left (by simp; linarith) (le_of_not_ge hi)))
+  -- The reflected endpoint lies to the left of both endpoints and between their heights.
+  have box : -v.re ≤ p.re ∧ -v.re ≤ q.re ∧ p.im ≤ -v.im ∧ -v.im ≤ q.im := by
+    by_cases h : 0 ≤ a
+    · have hp : p.im ≤ 0 := by
+        dsimp only [p]
+        rw [endpoint_im]
+        exact mul_nonpos_of_nonneg_of_nonpos hr
+          (Real.sin_nonpos_of_nonpos_of_neg_pi_le (by linarith) (by linarith))
+      have hsum : 0 ≤ p.im + q.im := by
+        rw [im]
+        exact mul_nonneg zero_le_two (mul_nonneg hr (mul_nonneg
+          (Real.sin_nonneg_of_nonneg_of_le_pi h (by linarith)) cb))
+      rw [show v = p by simp [v, nearAngle, h, p]] at hv ⊢
+      exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+    · have hq : 0 ≤ q.im := by
+        dsimp only [q]
+        rw [endpoint_im]
+        exact mul_nonneg hr (Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith))
+      have hsum : p.im + q.im ≤ 0 := by
+        rw [im]
+        exact mul_nonpos_of_nonneg_of_nonpos zero_le_two (mul_nonpos_of_nonneg_of_nonpos hr
+          (mul_nonpos_of_nonpos_of_nonneg
+            (Real.sin_nonpos_of_nonpos_of_neg_pi_le (le_of_not_ge h) (by linarith)) cb))
+      rw [show v = q by simp [v, nearAngle, h, q]] at hv ⊢
+      exact ⟨by linarith, by linarith, by linarith, by linarith⟩
+  obtain ⟨lp, lq, lo, hi⟩ := box
+  rcases le_total 0 w.im with h | h
+  · refine ⟨1, .inl rfl, ?_⟩
+    rw [one_mul]
+    exact projection_mono hw lq (mul_le_mul_of_nonneg_left hi h)
+  · refine ⟨-1, .inr rfl, ?_⟩
+    rw [neg_one_mul, ← sub_eq_add_neg]
+    exact projection_mono hw lp (mul_le_mul_of_nonpos_left lo h)
 
 private lemma antipodal_bound {n : ℕ} (r a b : Fin n → ℝ)
     (hr : ∀ i, 0 ≤ r i) (hab : ∀ i, |a i| ≤ b i ∧ b i ≤ Real.pi / 2)
@@ -166,24 +155,16 @@ private lemma norm_direction_sub {x y : ℝ} (h₀ : x ≤ y) (hπ : y - x ≤ R
   exact abs_of_nonneg (mul_nonneg zero_le_two
     (Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith [Real.pi_pos])))
 
-private lemma half_gap_sum {n : ℕ} (a : ℕ → ℝ) :
-    ∑ j ∈ Finset.range n, (a (j + 1) - a j) / 2 = (a n - a 0) / 2 := by
-  rw [← Finset.sum_div, Finset.sum_range_sub]
-
 /-- Discrete summation by parts with the boundary term handled by the
 simultaneous sign change of the vertex and its direction. -/
 private lemma edge_sum {n : ℕ} (p u : ℕ → ℂ) (h : p n * u n = p 0 * u 0) :
     (∑ j ∈ Finset.range n, (p (j + 1) - p j) * u j) =
     ∑ j ∈ Finset.range n, p (j + 1) * (u j - u (j + 1)) := by
-  have ht : (∑ j ∈ Finset.range n, (p (j + 1) * u (j + 1) - p j * u j)) = 0 := by
-    rw [Finset.sum_range_sub (fun j => p j * u j), h, sub_self]
-  calc
-    _ = ∑ j ∈ Finset.range n, (p (j + 1) * (u j - u (j + 1)) +
-        (p (j + 1) * u (j + 1) - p j * u j)) := by
-      apply Finset.sum_congr rfl
-      intro j _
-      ring
-    _ = _ := by rw [Finset.sum_add_distrib, ht, add_zero]
+  have ht := Finset.sum_range_sub (fun j => p j * u j) n
+  rw [h, sub_self] at ht
+  apply sub_eq_zero.mp
+  rw [← Finset.sum_sub_distrib, ← ht]
+  exact Finset.sum_congr rfl fun j _ => by ring
 
 private lemma sine_sum {n : ℕ} (hn : 0 < n) (d : ℕ → ℝ)
     (hd : ∀ j ∈ Finset.range n, d j ∈ Set.Icc 0 Real.pi)
@@ -259,7 +240,7 @@ private lemma sorted_bound {n : ℕ} (hn : 0 < n) (r t : Fin n → ℝ)
       exact ⟨by linarith [(ht first).1, (ht i).2], by linarith⟩
   have hds : ∑ j ∈ Finset.range n, d j = Real.pi / 2 := by
     dsimp only [d]
-    rw [half_gap_sum, han, ha₀]
+    rw [← Finset.sum_div, Finset.sum_range_sub, han, ha₀]
     ring
   have hedge (j : ℕ) (hj : j < n) : ((p (j + 1) - p j) * u j).re = 2 * R j := by
     rw [hstep j hj]

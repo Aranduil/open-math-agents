@@ -67,28 +67,19 @@ lemma caseA {a c h x y b d : ℤ} (hs : IsSol a c h x y b d) (hy : 0 ≤ y) (hxy
     omega
   have hc2 : 2 * (h - 2) ≤ 2 * c * (h - 2) :=
     mul_le_mul_of_nonneg_right (by omega) (by omega)
-  have hexp : (2 * c + x + y) * (h - 2) = 2 * c * (h - 2) + (x + y) * (h - 2) := by ring
-  have hkey : (x + y) * (h - 4) ≤ 2 * h + 4 := by
-    have : (x + y) * (h - 4) = (x + y) * (h - 2) - 2 * (x + y) := by ring
-    linarith
+  have hkey : (x + y) * (h - 4) ≤ 2 * h + 4 := by linarith
   have h12 : h ≤ 12 := by
-    by_contra hgt
-    push_neg at hgt
+    by_contra! hgt
     have hxy3 : x + y ≤ 3 := by
-      by_contra hlt
-      push_neg at hlt
+      by_contra! hlt
       have := mul_le_mul_of_nonneg_right (show (4 : ℤ) ≤ x + y by omega) (show (0 : ℤ) ≤ h - 4 by omega)
       linarith
-    have hd1 : h + 1 ≤ d := by omega
-    have hsq1 := mul_self_le_mul_self (by omega : (0 : ℤ) ≤ h + 1) hd1
-    have hsq2 := mul_self_le_mul_self (by omega : (0 : ℤ) ≤ x) (show x ≤ 3 by omega)
-    nlinarith
+    linarith only [hD, hgt, mul_self_le_mul_self (by omega : 0 ≤ h + 1) (show h + 1 ≤ d by omega),
+      mul_self_le_mul_self (by omega : 0 ≤ x) (show x ≤ 3 by omega)]
   have hx28 : x ≤ 28 := by
     rcases lt_or_ge h 5 with h5 | h5
-    · have hxd : x + 1 ≤ d := by omega
-      have hsq1 := mul_self_le_mul_self (by omega : (0 : ℤ) ≤ x + 1) hxd
-      have hsq2 := mul_self_le_mul_self (by omega : (0 : ℤ) ≤ h) (show h ≤ 4 by omega)
-      nlinarith
+    · linarith only [hD, mul_self_le_mul_self (by omega : 0 ≤ x + 1) (show x + 1 ≤ d by omega),
+        mul_self_le_mul_self (by omega : 0 ≤ h) (show h ≤ 4 by omega)]
     · have := mul_le_mul_of_nonneg_left (show (1 : ℤ) ≤ h - 4 by omega) (show (0 : ℤ) ≤ x + y by omega)
       linarith
   have p1 := pyth_small h (by simp; omega) x (by simp; omega) d (by simp; omega) hD
@@ -118,13 +109,9 @@ lemma bigh (w e h : ℤ) (hgt : 37 ≤ h) (he3 : 3 ≤ e) (heh : e < h) (h2e : h
     (hw : w * ((e - 2) * e) = 2 * h ^ 2) (hc1 : 4 * (h - 2) ≤ (w + 2) * (2 * e - h)) : False := by
   have hP : 0 < (e - 2) * e := mul_pos (by omega) (by omega)
   have h37 : 37 * h ≤ h * h := mul_le_mul_of_nonneg_right hgt (by omega)
-  have hP2 : (e - 2) * e < h ^ 2 := by
-    have h1 : (e - 2) * e < e * e := mul_lt_mul_of_pos_right (by omega) (by omega)
-    have h2 : e * e < h * h := mul_self_lt_mul_self (by omega) heh
-    nlinarith
+  have hP2 : (e - 2) * e < h ^ 2 := by nlinarith
   have hw3 : 3 ≤ w := by
-    by_contra hlt
-    push_neg at hlt
+    by_contra! hlt
     have := mul_le_mul_of_nonneg_right (show w ≤ 2 by omega) hP.le
     linarith
   have h4 : (h - 3) * (h + 1) ≤ 4 * ((e - 2) * e) := by
@@ -132,14 +119,11 @@ lemma bigh (w e h : ℤ) (hgt : 37 ≤ h) (he3 : 3 ≤ e) (heh : e < h) (h2e : h
       (by omega) (by omega)
     linarith
   have hw8 : w ≤ 8 := by
-    by_contra hlt
-    push_neg at hlt
+    by_contra! hlt
     have := mul_le_mul_of_nonneg_right (show (9 : ℤ) ≤ w by omega) hP.le
     nlinarith
   have hsq : w * (e - 1) ^ 2 = 2 * h ^ 2 + w := by linear_combination hw
-  have hA : (w + 6) * (h - 2) ≤ 2 * (w + 2) * (e - 1) := by
-    have : (w + 2) * (2 * e - h) = 2 * (w + 2) * (e - 1) - (w + 2) * (h - 2) := by ring
-    linarith
+  have hA : (w + 6) * (h - 2) ≤ 2 * (w + 2) * (e - 1) := by linarith
   have hB0 : 0 ≤ (w + 6) * (h - 2) := mul_nonneg (by omega) (by omega)
   have hsq2 := mul_self_le_mul_self hB0 hA
   clear hc1 h4 hP2 hP hA hB0 hw
@@ -163,17 +147,12 @@ lemma caseB {a c h x y b d : ℤ} (hs : IsSol a c h x y b d) (hy : y < 0) : Fals
   have hd1p : 0 < d - x := by omega
   have hd2p : 0 < b + y := by omega
   have hd2h : b + y < h := by
-    by_contra hge
-    push_neg at hge
-    have h1 : (b - y) * h ≤ (b - y) * (b + y) := mul_le_mul_of_nonneg_left hge (by omega)
-    have h2 : h * h < (b - y) * h := mul_lt_mul_of_pos_right (by omega) (by omega)
+    by_contra! hge
     nlinarith
   have hd12 : d - x < b + y := by
-    by_contra hge
-    push_neg at hge
+    by_contra! hge
     have : d + x ≤ b - y := by
-      by_contra hlt
-      push_neg at hlt
+      by_contra! hlt
       have : (b - y) * (b + y) < (d + x) * (d - x) := mul_lt_mul hlt hge (by omega) (by omega)
       nlinarith
     omega
@@ -182,40 +161,34 @@ lemma caseB {a c h x y b d : ℤ} (hs : IsSol a c h x y b d) (hy : y < 0) : Fals
     linear_combination (2 * (d - x) * (b + y)) * hE' - ((h - 4) * (b + y)) * hD + (h * (d - x)) * hB
   have hpp : 0 < (d - x) * (b + y) := mul_pos hd1p hd2p
   have hpos : 0 < h * (d - x) - (h - 4) * (b + y) := by
-    have h1 : 0 < 4 * c * (h - 2) * ((d - x) * (b + y)) := by
-      have : 0 < 4 * c * (h - 2) := mul_pos (mul_pos (by norm_num) (by omega)) (by omega)
-      positivity
-    have h2 : 0 < h ^ 2 + (d - x) * (b + y) := by positivity
-    rw [hid] at h1
-    exact (pos_iff_pos_of_mul_pos h1).mp h2
+    have : 0 < h - 2 := by omega
+    have ht : 0 < 4*c*(h-2)*((d-x)*(b+y)) := by positivity
+    rw [hid] at ht
+    exact (pos_iff_pos_of_mul_pos ht).mp (by positivity)
   have hlt4 : h * ((b + y) - (d - x)) < 4 * (b + y) := by linarith
   have hdiff4 : (b + y) - (d - x) < 4 := by
-    by_contra hge
-    push_neg at hge
+    by_contra! hge
     have := mul_le_mul_of_nonneg_left hge (show (0 : ℤ) ≤ h by omega)
     linarith
   -- parity: d - x and b + y both have the parity of h
+  obtain ⟨k, hk⟩ := (Int.even_mul_pred_self h).two_dvd
   have par1 : 2 ∣ h - (d - x) := by
-    obtain ⟨k1, hk1⟩ := (Int.even_mul_pred_self h).two_dvd
-    obtain ⟨k2, hk2⟩ := (Int.even_mul_pred_self (d - x)).two_dvd
-    exact ⟨k2 - k1 + x * (d - x), by linear_combination hk1 * (-1) + hk2 - hU⟩
+    obtain ⟨r, hr⟩ := (Int.even_mul_pred_self (d - x)).two_dvd
+    exact ⟨r - k + x * (d - x), by linear_combination hr - hk - hU⟩
   have par2 : 2 ∣ h - (b + y) := by
-    obtain ⟨k1, hk1⟩ := (Int.even_mul_pred_self h).two_dvd
-    obtain ⟨k2, hk2⟩ := (Int.even_mul_pred_self (b + y)).two_dvd
-    exact ⟨k2 - k1 - y * (b + y), by linear_combination hk1 * (-1) + hk2 - hV⟩
+    obtain ⟨r, hr⟩ := (Int.even_mul_pred_self (b + y)).two_dvd
+    exact ⟨r - k - y * (b + y), by linear_combination hr - hk - hV⟩
   have hdiff : (b + y) - (d - x) = 2 := by omega
   have h2e : h < 2 * (b + y) := by rw [hdiff] at hlt4; linarith
   -- w = (d + x) - (b - y)
   have hw : ((d + x) - (b - y)) * ((d - x) * (b + y)) = 2 * h ^ 2 := by
     linear_combination (b + y) * hU - (d - x) * hV + h ^ 2 * hdiff
   have hcw : 4 * c * (h - 2) = ((d + x) - (b - y) + 2) * (2 * (b + y) - h) := by
-    have key : 4 * c * (h - 2) * ((d - x) * (b + y)) =
-        ((d + x) - (b - y) + 2) * (2 * (b + y) - h) * ((d - x) * (b + y)) := by
-      rw [hid]
-      have hd1 : d - x = (b + y) - 2 := by linarith
-      rw [hd1] at hw ⊢
-      linear_combination (h - 2 * (b + y)) * hw
-    exact mul_right_cancel₀ (ne_of_gt hpp) key
+    apply mul_right_cancel₀ hpp.ne'
+    rw [hid]
+    have hd1 : d - x = (b + y) - 2 := by omega
+    rw [hd1] at hw ⊢
+    linear_combination (h - 2 * (b + y)) * hw
   obtain ⟨w, hwdef⟩ : ∃ w, w = (d + x) - (b - y) := ⟨_, rfl⟩
   obtain ⟨e, hedef⟩ : ∃ e, e = b + y := ⟨_, rfl⟩
   rw [← hwdef, ← hedef] at hcw
@@ -225,12 +198,10 @@ lemma caseB {a c h x y b d : ℤ} (hs : IsSol a c h x y b d) (hy : y < 0) : Fals
   rw [← hedef] at hV hd2h h2e
   have he3 : 3 ≤ e := by omega
   have hc1 : 4 * (h - 2) ≤ (w + 2) * (2 * e - h) := by
-    have := mul_le_mul_of_nonneg_right (show (4 : ℤ) * 1 ≤ 4 * c by omega)
-      (show (0 : ℤ) ≤ h - 2 by omega)
-    linarith
+    rw [← hcw]
+    exact mul_le_mul_of_nonneg_right (by omega) (by omega)
   have hh36 : h ≤ 36 := by
-    by_contra hgt
-    push_neg at hgt
+    by_contra! hgt
     exact bigh w e h hgt he3 hd2h h2e hw hc1
   have hwdiv : 2 * h ^ 2 / ((e - 2) * e) = w := by
     rw [← hw]

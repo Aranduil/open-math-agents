@@ -33,40 +33,26 @@ private theorem card_towersFrom (r : ℕ) : ∀ (R : Finset ℤ) (m : ℕ),
     intro R m
     unfold towersFrom ways
     rw [card_biUnion]
-    · have himg : ∀ S ∈ (avail R).powerset.filter (fun S => 1 ≤ S.card ∧ S.card ≤ m),
-          ((towersFrom S (m - S.card) r).image (S :: ·)).card = ways S r (m - S.card) := by
-        intro S _
-        rw [card_image_of_injective _ (fun _ _ h => (List.cons.inj h).2), ih]
-      rw [sum_congr rfl himg]
+    · simp only [card_image_of_injective _ (fun _ _ h => (List.cons.inj h).2), ih]
       have hpart : (avail R).powerset.filter (fun S => 1 ≤ S.card ∧ S.card ≤ m) =
           (Icc 1 m).biUnion (fun j => (avail R).powersetCard j) := by
         ext S
         simp only [mem_filter, mem_powerset, mem_biUnion, mem_Icc, mem_powersetCard]
-        constructor
-        · rintro ⟨hS, h1, h2⟩; exact ⟨S.card, ⟨h1, h2⟩, hS, rfl⟩
-        · rintro ⟨j, ⟨h1, h2⟩, hS, rfl⟩; exact ⟨hS, h1, h2⟩
+        exact ⟨fun h => ⟨_, h.2, h.1, rfl⟩, by grind⟩
       rw [hpart, sum_biUnion]
-      · have hfix : ∑ x ∈ Icc 1 m, ∑ i ∈ powersetCard x (avail R), ways i r (m - i.card) =
-            ∑ x ∈ Icc 1 m, ∑ i ∈ powersetCard x (avail R), ways i r (m - x) :=
-          sum_congr rfl fun x _ => sum_congr rfl fun i hi => by rw [(mem_powersetCard.mp hi).2]
-        rw [hfix]
+      · trans ∑ x ∈ Icc 1 m, ∑ i ∈ powersetCard x (avail R), ways i r (m - x)
+        · exact sum_congr rfl fun x _ => sum_congr rfl fun i hi => by rw [(mem_powersetCard.mp hi).2]
         symm
         apply sum_subset (Icc_subset_Icc_right (Nat.sub_le m r))
         intro j hj hj'
         simp only [mem_Icc] at hj hj'
         refine sum_eq_zero fun S _ => ways_eq_zero S r (m - j) (by omega)
       · intro i _ j _ hij
-        rw [Function.onFun, Finset.disjoint_left]
-        intro S hSi hSj
-        rw [mem_powersetCard] at hSi hSj
-        exact hij (hSi.2.symm.trans hSj.2)
-    · intro S₁ _ S₂ _ hne
-      rw [Function.onFun, Finset.disjoint_left]
-      intro l hl1 hl2
-      rw [mem_image] at hl1 hl2
-      obtain ⟨_, _, rfl⟩ := hl1
-      obtain ⟨_, _, h⟩ := hl2
-      exact hne (List.cons.inj h).1.symm
+        simp only [Function.onFun, Finset.disjoint_left, mem_powersetCard]
+        grind
+    · intro a _ b _ hab
+      simp only [Function.onFun, Finset.disjoint_left, mem_image]
+      grind
 
 private theorem A333650_eq_Tc (n k : ℕ) : A333650 n k = Tc n k := by
   cases k with
@@ -351,9 +337,7 @@ private theorem col2 : ∀ n : ℕ, 2 ≤ n → A333650 n 2 = A000071 (n + 2) :=
     rw [A333650_eq_Tc, Tc, if_neg (by norm_num)]
     have hI : Icc 1 (m + 2) = (range (m + 2)).map (addRightEmbedding 1) := by
       ext x; simp only [mem_Icc, mem_map, mem_range, addRightEmbedding_apply]
-      constructor
-      · intro hx; exact ⟨x - 1, by omega, by omega⟩
-      · rintro ⟨a, ha, rfl⟩; omega
+      exact ⟨fun h => ⟨x-1, by omega⟩, by grind⟩
     rw [hI, sum_map, sum_range_succ]
     simp only [addRightEmbedding_apply]
     rw [ways_eq_zero _ _ _ (by omega), add_zero]
@@ -365,15 +349,11 @@ private theorem col2 : ∀ n : ℕ, 2 ≤ n → A333650 n 2 = A000071 (n + 2) :=
     rw [show m + 2 + 2 = (m + 3) + 1 by ring, Nat.fib_succ_eq_sum_choose,
       Finset.Nat.sum_antidiagonal_eq_sum_range_succ (fun i j => i.choose j),
       Nat.succ_eq_add_one, sum_range_succ', sum_range_succ', sum_range_succ]
-    have h1 : (0 + 1).choose (m + 3 - (0 + 1)) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-    have h2 : (m + 1 + 1 + 1).choose (m + 3 - (m + 1 + 1 + 1)) = 1 := by
-      rw [show m + 3 - (m + 1 + 1 + 1) = 0 by omega, Nat.choose_zero_right]
-    have h0 : Nat.choose 0 (m + 3 - 0) = 0 := Nat.choose_eq_zero_of_lt (by omega)
-    rw [h1, h2, h0]
-    have h3 : ∀ k ∈ range (m + 1), (k + 1 + 1).choose (m + 3 - (k + 1 + 1)) =
-        (k + 2).choose (m + 1 - k) := fun k _ => by
-      rw [show m + 3 - (k + 1 + 1) = m + 1 - k by omega]
-    rw [sum_congr rfl h3]
+    rw [Nat.choose_eq_zero_of_lt (by omega : 0+1 < m+3-(0+1)),
+        Nat.choose_eq_zero_of_lt (by omega : 0 < m+3-0), Nat.sub_self, Nat.choose_zero_right]
+    simp only [add_zero]
+    congr 1
+    exact sum_congr rfl fun i _ => by rw [show m + 3 - (i+1+1) = m+1-i by omega]
   rw [A000071, hT, hF, Nat.add_sub_cancel]
 
 private theorem small_check :

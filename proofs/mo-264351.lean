@@ -5,6 +5,8 @@ open MeasureTheory ProbabilityTheory
 
 open OMA.S_mo_264351
 
+-- Source: James, https://mathoverflow.net/questions/264351
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0073bb7f4af8d06a9e847b12d984049b02627e65/proofs/mo-264351.lean
 private theorem flipSpin (x y z : ℝ) (s : Fin 3 → Bool) :
     (fun i ↦ !(s i)) ≠ s ∧ energy x y z (fun i ↦ !(s i)) = energy x y z s := by
   constructor
@@ -23,14 +25,8 @@ private theorem energy_catalogue (x y z : ℝ) :
   · intro he
     obtain ⟨s,_,rfl⟩ := Finset.mem_image.mp he
     have H (s : Fin 3 → Bool) (hs : s 0 = true) : energy x y z s ∈ energyLevels x y z := by
-      cases h1 : s 1 <;> cases h2 : s 2
-      · simp only [energyLevels, Finset.mem_insert, Finset.mem_singleton]
-        exact Or.inr (Or.inr (Or.inr (by simp [energy,hs,h1,h2,spinValue])))
-      · simp only [energyLevels, Finset.mem_insert, Finset.mem_singleton]
-        exact Or.inr (Or.inr (Or.inl (by simp [energy,hs,h1,h2,spinValue])))
-      · simp only [energyLevels, Finset.mem_insert, Finset.mem_singleton]
-        exact Or.inr (Or.inl (by simp [energy,hs,h1,h2,spinValue]))
-      · simp [energyLevels, energy, hs, h1, h2, spinValue]
+      cases h1 : s 1 <;> cases h2 : s 2 <;>
+        simp [energyLevels, energy, hs, h1, h2, spinValue]
     cases hs : s 0
     · rw [← (flipSpin x y z s).2]
       exact H _ (by simp [hs])
@@ -42,27 +38,6 @@ private theorem energy_catalogue (x y z : ℝ) :
     · exact Finset.mem_image.mpr ⟨![true,true,false],Finset.mem_univ _,by simp [energy,spinValue]⟩
     · exact Finset.mem_image.mpr ⟨![true,false,true],Finset.mem_univ _,by simp [energy,spinValue]⟩
     · exact Finset.mem_image.mpr ⟨![true,false,false],Finset.mem_univ _,by simp [energy,spinValue]⟩
-
-private theorem swap12 (x y z : ℝ) : gap y x z = gap x y z := by
-  simp [gap, gap4, max4, second4, add_assoc, add_comm, add_left_comm,
-    max_assoc, max_comm, max_left_comm, min_comm]
-
-private theorem swap23 (x y z : ℝ) : gap x z y = gap x y z := by
-  simp [gap, gap4, max4, second4, add_assoc, add_comm, add_left_comm,
-    max_assoc, max_comm, max_left_comm, min_comm]
-
-private theorem flipxy (x y z : ℝ) : gap (-x) (-y) z = gap x y z := by
-  have hh (a b c d : ℝ) : gap4 d c b a = gap4 a b c d := by
-    simp [gap4, max4, second4, max_assoc, max_comm, max_left_comm, min_comm]
-  unfold gap
-  simp only [neg_neg]
-  exact hh _ _ _ _
-
-private theorem flipxz (x y z : ℝ) : gap (-x) y (-z) = gap x y z := by
-  rw [← swap23, flipxy, swap23]
-
-private theorem flipyz (x y z : ℝ) : gap x (-y) (-z) = gap x y z := by
-  rw [← swap12, flipxz, swap12]
 
 private theorem top_two4 (a b c d : ℝ) (hab : b ≤ a) (hc : c ≤ b) (hd : d ≤ b) :
     gap4 a b c d = a-b := by
@@ -88,58 +63,45 @@ private theorem sorted_formula (a b c : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (hbc
     rw [hswap, top_two4]
     all_goals linarith
 
-private theorem ordered_bound (a b z : ℝ) (ha : 0 ≤ a) (hab : a ≤ b) (hb : b ≤ |z|) :
-    gap a b z ^ 2 ≤ (16/3)*(a^2+b^2+z^2) := by
-  have b0 := ha.trans hab
-  by_cases hz : 0 ≤ z
-  · rw [abs_of_nonneg hz] at hb
-    rw [(sorted_formula a b z ha hab hb).1]
-    nlinarith [sq_nonneg (a-b), mul_nonneg (sub_nonneg.mpr hb) (add_nonneg hz b0)]
-  · have hneg : z ≤ 0 := le_of_not_ge hz
-    rw [abs_of_nonpos hneg] at hb
-    have hh := (sorted_formula a b (-z) ha hab hb).2
-    rw [neg_neg] at hh
-    rw [hh]
-    nlinarith [sq_nonneg (a+b), mul_nonneg (sub_nonneg.mpr hb) (sub_nonneg.mpr (by linarith : z ≤ b))]
-
-private theorem ordered_abs_bound (x y z : ℝ) (hxy : |x| ≤ |y|) (hyz : |y| ≤ |z|) :
-    gap x y z ^ 2 ≤ (16/3)*(x^2+y^2+z^2) := by
-  rcases le_or_gt 0 x with hx|hx <;> rcases le_or_gt 0 y with hy|hy
-  · exact ordered_bound x y z hx (by simpa [abs_of_nonneg hx, abs_of_nonneg hy] using hxy)
-      (by simpa [abs_of_nonneg hy] using hyz)
-  · have h := ordered_bound x (-y) (-z) hx
-      (by simpa [abs_of_nonneg hx, abs_of_neg hy] using hxy)
-      (by simpa [abs_of_neg hy] using hyz)
-    simpa [flipyz] using h
-  · have h := ordered_bound (-x) y (-z) (neg_nonneg.mpr hx.le)
-      (by simpa [abs_of_neg hx, abs_of_nonneg hy] using hxy)
-      (by simpa [abs_of_nonneg hy] using hyz)
-    simpa [flipxz] using h
-  · have h := ordered_bound (-x) (-y) z (neg_nonneg.mpr hx.le)
-      (by simpa [abs_of_neg hx, abs_of_neg hy] using hxy)
-      (by simpa [abs_of_neg hy] using hyz)
-    simpa [flipxy] using h
+-- At most one score exceeds the runner-up n. Thus 0 = a+b+c+d ≤ m+3n,
+-- even when several scores attain the maximum m.
+private theorem gap4_bound (a b c d : ℝ) (hs : a+b+c+d = 0) :
+    0 ≤ gap4 a b c d ∧ 3 * gap4 a b c d ≤ 4 * max4 a b c d := by
+  unfold gap4
+  generalize hm : max4 a b c d = m
+  generalize hn : second4 a b c d = n
+  have htop := hm.le
+  simp only [max4, max_le_iff] at htop
+  obtain ⟨ha, hb, hc, hd⟩ := htop
+  have hnm : n ≤ m := by
+    rw [← hn]
+    simp [second4, min_le_iff, ha, hb, hc, hd]
+  have hpairs := hn.le
+  simp only [second4, max_le_iff, min_le_iff] at hpairs
+  obtain ⟨hab, hac, had, hbc, hbd, hcd⟩ := hpairs
+  refine ⟨sub_nonneg.mpr hnm, ?_⟩
+  by_cases h : a ≤ n
+  · by_cases h' : b ≤ n
+    · rcases hcd with hcd | hcd <;> linarith
+    · linarith [hbc.resolve_left h', hbd.resolve_left h']
+  · linarith [hab.resolve_left h, hac.resolve_left h, had.resolve_left h]
 
 private theorem bound_any (x y z : ℝ) :
     gap x y z ^ 2 ≤ (16/3)*(x^2+y^2+z^2) := by
-  have swap13 (a b c : ℝ) : gap c b a = gap a b c := by rw [← swap12, swap23, swap12]
-  rcases le_total |x| |y| with hxy|hyx
-  · rcases le_total |y| |z| with hyz|hzy
-    · exact ordered_abs_bound x y z hxy hyz
-    · rcases le_total |x| |z| with hxz|hzx
-      · simpa [swap23, add_right_comm] using ordered_abs_bound x z y hxz hzy
-      · calc
-          _ = gap z x y ^ 2 := by rw [swap12 x z y, swap23 x y z]
-          _ ≤ (16/3)*(z^2+x^2+y^2) := ordered_abs_bound z x y hzx hxy
-          _ = _ := by ring
-  · rcases le_total |x| |z| with hxz|hzx
-    · simpa [swap12, add_comm (y^2)] using ordered_abs_bound y x z hyx hxz
-    · rcases le_total |y| |z| with hyz|hzy
-      · calc
-          _ = gap y z x ^ 2 := by rw [swap23 y x z, swap12 x y z]
-          _ ≤ (16/3)*(y^2+z^2+x^2) := ordered_abs_bound y z x hyz hzx
-          _ = _ := by ring
-      · simpa [swap13, add_assoc, add_comm (z^2), add_left_comm] using ordered_abs_bound z y x hzy hyx
+  unfold gap
+  obtain ⟨hn, hg⟩ := gap4_bound (x+y+z) (x+(-y)+(-z)) ((-x)+y+(-z)) ((-x)+(-y)+z) (by ring)
+  have hm : max4 (x+y+z) (x+(-y)+(-z)) ((-x)+y+(-z)) ((-x)+(-y)+z) ≤ |x|+|y|+|z| := by
+    simp only [max4, max_le_iff]
+    exact ⟨add_le_add (add_le_add (le_abs_self x) (le_abs_self y)) (le_abs_self z),
+      add_le_add (add_le_add (le_abs_self x) (neg_le_abs y)) (neg_le_abs z),
+      add_le_add (add_le_add (neg_le_abs x) (le_abs_self y)) (neg_le_abs z),
+      add_le_add (add_le_add (neg_le_abs x) (neg_le_abs y)) (le_abs_self z)⟩
+  have hs : (|x|+|y|+|z|)^2 ≤ 3*(x^2+y^2+z^2) := by
+    linarith only [sq_nonneg (|x|-|y|), sq_nonneg (|y|-|z|), sq_nonneg (|z|-|x|),
+      sq_abs x, sq_abs y, sq_abs z]
+  have h := pow_le_pow_left₀ (mul_nonneg (by norm_num : (0:ℝ) ≤ 3) hn)
+    (hg.trans (mul_le_mul_of_nonneg_left hm (by norm_num))) 2
+  linarith only [h, hs]
 
 private theorem continuous_gap : Continuous (fun q : Coupling ↦ gap q.1 q.2.1 q.2.2) := by
   unfold gap gap4 max4 second4

@@ -205,17 +205,13 @@ private lemma normalized_limit (u : ℕ → ℝ) (u3 : u 3 = 1/6) (u4 : u 4 = 1/
   have anti : Antitone v := by
     apply antitone_nat_of_succ_le
     intro j
-    have e := rec (j+3) (by omega)
     have lo := (bounds j).1
-    have hp : 0 ≤ u (j+3) / (((j+3:ℕ):ℝ)+1) / (((j+3:ℕ):ℝ)+2) := by positivity
-    rw [← div_mul_eq_div_div] at hp
     change u (j+5) ≤ u (j+4)
-    linarith
-  have lower (j : ℕ) : 1/8 ≤ v j := by
-    have h := (bounds j).2.2.1
-    have hp : 0 ≤ 1/(6*((j:ℝ)+4)) := by positivity
-    dsimp [v]
-    linarith
+    apply sub_nonneg.mp
+    rw [rec (j+3) (by omega)]
+    positivity
+  have lower (j : ℕ) : 1/8 ≤ v j :=
+    le_trans (le_add_of_nonneg_right (by positivity)) (bounds j).2.2.1
   let c := ⨅ j, v j
   have lim : Tendsto v atTop (𝓝 c) := tendsto_atTop_ciInf anti
     ⟨1/8, by rintro _ ⟨j,rfl⟩; exact lower j⟩
@@ -340,20 +336,19 @@ private lemma shift_identity (w : ℕ → ℝ → ℝ) (w0 : ∀ x, w 0 x = 1)
 private lemma fifth_weight (w : ℕ → ℝ → ℝ) (w0 : ∀ x, w 0 x = 1)
     (ws : ∀ (r : ℕ) (x : ℝ), w (r+1) x = w r (x-1) / (x * (r+1 : ℕ)))
     (x : ℝ) (hx : 10 ≤ x) : 0 ≤ w 5 x ∧ w 5 x ≤ 1 / x^5 := by
-  have val : w 5 x = 1 / (120 * x * (x-1) * (x-2) * (x-3) * (x-4)) := by
-    norm_num [ws,w0,sub_sub]
-    field_simp [show x ≠ 0 by linarith, show x-1 ≠ 0 by linarith, show x-2 ≠ 0 by linarith, show x-3 ≠ 0 by linarith, show x-4 ≠ 0 by linarith]; ring
   have hx0 : 0 < x := by linarith
   have h1 : 0 < x-1 := by linarith
   have h2 : 0 < x-2 := by linarith
   have h3 : 0 < x-3 := by linarith
   have h4 : 0 < x-4 := by linarith
-  rw [val]
-  refine ⟨by positivity, one_div_le_one_div_of_le (by positivity) ?_⟩
-  calc
-    x^5 = 16*x*(x/2)*(x/2)*(x/2)*(x/2) := by ring
-    _ ≤ 120*x*(x-1)*(x-2)*(x-3)*(x-4) := by
-      gcongr <;> linarith
+  norm_num [ws,w0,sub_sub]
+  constructor
+  · positivity
+  · field_simp
+    obtain ⟨y, hy, rfl⟩ := exists_nonneg_add_of_le hx
+    rw [← sub_nonneg]
+    ring_nf
+    positivity
 
 private lemma rational_tail (w : ℕ → ℝ → ℝ) (w0 : ∀ x, w 0 x = 1)
     (ws : ∀ (r : ℕ) (x : ℝ), w (r+1) x = w r (x-1) / (x * (r+1 : ℕ)))
@@ -362,38 +357,24 @@ private lemma rational_tail (w : ℕ → ℝ → ℝ) (w0 : ∀ x, w 0 x = 1)
   have h1 : 0 < x-1 := by linarith
   have h2 : 0 < x-2 := by linarith
   have h3 : 0 < x-3 := by linarith
-  have val : approx w x - poly x =
-      (898*x^2-2743*x+1902) / (24*x^4*((x-1)*(x-2)*(x-3))) := by
-    norm_num [approx,poly,ws,w0,sub_sub]
-    field_simp [hx0.ne',h1.ne',h2.ne',h3.ne']; ring
-  have bound : |898*x^2-2743*x+1902| ≤ 3000*x^2 := by
-    rw [abs_le]
-    constructor <;> nlinarith [sq_nonneg (x-10)]
-  have denom : 0 < 24*x^4*((x-1)*(x-2)*(x-3)) := by positivity
-  rw [val,abs_div,abs_of_pos denom]
-  calc
-    _ ≤ (3000*x^2) / (24*x^4*((x-1)*(x-2)*(x-3))) := by gcongr
-    _ ≤ 1000 / x^5 := by
-      apply (div_le_div_iff₀ denom (by positivity)).2
-      calc
-        _ = 1000 * (24*x^4*((x/2)*(x/2)*(x/2))) := by ring
-        _ ≤ _ := by gcongr <;> linarith
+  -- After clearing positive denominators, both differences have
+  -- nonnegative coefficients in x - 10.
+  rw [abs_le]
+  norm_num [approx,poly,ws,w0,sub_sub]
+  constructor <;> field_simp
+  all_goals
+    obtain ⟨y, hy, rfl⟩ := exists_nonneg_add_of_le hx
+    rw [← sub_nonneg]
+    ring_nf
+    positivity
 
 private lemma shrink (A x : ℝ) (hA : 0 ≤ A) (hx : 64 ≤ x) :
     (A / x^5) / (x+1) ≤ (A/2) / (x+1)^5 := by
-  have x0 : 0 < x := by linarith
-  have y0 : 0 < x+1 := by linarith
-  have slope : 2 * (x+1)^4 ≤ x^5 := calc
-    _ ≤ 2 * (2*x)^4 := by gcongr; linarith
-    _ = 32*x^4 := by ring
-    _ ≤ x*x^4 := by gcongr; linarith
-    _ = x^5 := by ring
-  calc
-    _ = A / (2*(x+1)^5) * (2*(x+1)^4 / x^5) := by field_simp
-    _ ≤ A / (2*(x+1)^5) * 1 := by
-      gcongr
-      exact (div_le_one (by positivity)).2 slope
-    _ = _ := by field_simp
+  obtain ⟨y, hy, rfl⟩ := exists_nonneg_add_of_le hx
+  field_simp
+  rw [← sub_nonneg]
+  ring_nf
+  positivity
 
 theorem reconstruct (a d : ℕ → ℝ) (c : ℝ) (hc : 0 < c)
     (w : ℕ → ℝ → ℝ) (w0 : ∀ x, w 0 x = 1)

@@ -1,20 +1,10 @@
 import OMAStatements.S_mo_291727
 
-open Filter Topology
-
 theorem OMA.solution : type_of% @OMA.S_mo_291727.main := by
-  intro P Zp Z R h₁ h₂ hZ _ hprod hres
-  dsimp only
-  have hcancel : (fun p => (Zp p 1)⁻¹ * (Zp p 1 / Zp p 2)) =
-      (fun p => (Zp p 2)⁻¹) := by
-    funext p
-    rw [div_eq_mul_inv, inv_mul_cancel_left₀ (h₁ p)]
-  rw [hcancel]
-  have hinv := hprod.inv₀ hZ
-  refine ⟨hinv, ?_, ?_, ?_⟩
-  · rw [hinv.tprod_eq, div_eq_mul_inv]
-  · rw [hinv.tprod_eq]
-    simpa only [div_eq_mul_inv, mul_assoc] using hres.div_const (Z 2)
-  · intro p
-    rw [congrFun hcancel p, ← one_div]
-    exact (div_left_inj' (h₂ p)).trans eq_comm
+  intro P Zp Z R h1 h2 hZ hR hprod hlim x c
+  have hc : ∀ p, c p = (Zp p 2)⁻¹ := fun p => by simp [c, x, div_eq_mul_inv, h1 p]
+  have hP : HasProd c (Z 2)⁻¹ := funext hc ▸ hprod.inv₀ hZ
+  rw [hP.tprod_eq, ← div_eq_mul_inv]
+  refine ⟨hP, rfl, by simpa [mul_div_assoc] using hlim.div_const (Z 2), fun p => ?_⟩
+  simp only [hc, x]
+  rw [eq_div_iff (h2 p), inv_mul_cancel₀ (h2 p), eq_comm]

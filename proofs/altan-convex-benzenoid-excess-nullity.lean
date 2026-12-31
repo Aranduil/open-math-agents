@@ -1,5 +1,7 @@
 import OMAStatements.S_altan_convex_benzenoid_excess_nullity
 
+-- Credit: @Qwert-ly
+
 namespace OMA.S_altan_convex_benzenoid_excess_nullity
 
 open Finset
@@ -19,7 +21,6 @@ theorem botPos (h : ℕ) : 0 < botF h := by
   unfold botF
   exact Nat.mul_pos (Nat.mul_pos (Nat.factorial_pos _) (Nat.factorial_pos _)) (Nat.factorial_pos _)
 
-set_option maxHeartbeats 3000000 in
 theorem residue (w : ℕ) :
     w / 2 + w / 3 + w / 5 ≤ w + w / 30 ∧
     w + w / 30 ≤ w / 2 + w / 3 + w / 5 + 1 := by
@@ -34,7 +35,6 @@ theorem residue (w : ℕ) :
     part 5 6 (by decide) (by decide), part 30 1 (by decide) (by decide)]
   interval_cases r <;> norm_num <;> omega
 
-set_option maxHeartbeats 900000 in
 theorem floors (h k : ℕ) :
     (15*h)/k + (10*h)/k + (6*h)/k ≤ (30*h)/k + h/k ∧
     (30*h)/k + h/k ≤ (15*h)/k + (10*h)/k + (6*h)/k + 1 ∧
@@ -77,7 +77,6 @@ theorem botCount {p : ℕ} (hp : p.Prime) (h l : ℕ) (hl : Nat.log p (30*h) < l
     Finsupp.add_apply, Nat.factorization_factorial hp h15, Nat.factorization_factorial hp h10,
     Nat.factorization_factorial hp h6]
 
-set_option maxHeartbeats 900000 in
 theorem counts {p : ℕ} (hp : p.Prime) (h : ℕ) :
     (botF h).factorization p ≤ (topF h).factorization p ∧
     (topF h).factorization p ≤ (botF h).factorization p + Nat.log p (30*h) := by
@@ -123,7 +122,6 @@ theorem smallCount {m p : ℕ} (hp : p.Prime) (h : p ≤ m.sqrt) :
   exact Finset.dvd_prod_of_mem (fun r => r ^ Nat.log r m) (mem_Icc.mpr ⟨hp.one_lt.le, h⟩)
 
 
-set_option maxHeartbeats 1800000 in
 theorem upper {u v q : ℕ} (hv : v ≤ u) (hu : 0 < u) (hq : 0 < q)
     (hgap : ∀ p : ℕ, p.Prime → 30*v < p → p ≤ 30*u → p = q) :
     topF u * botF v ≤ topF v * botF u * smallPart (30*u) * primorial (5*v) * q := by
@@ -175,7 +173,6 @@ theorem upperFactor (h r : ℕ) :
   rw [mul_add, mul_one, ← Nat.factorial_mul_ascFactorial]
   exact Nat.mul_le_mul_left _ (Nat.ascFactorial_le_pow_add _ _)
 
-set_option maxHeartbeats 900000 in
 theorem topStep (h : ℕ) :
     topF h * (30^30 * h^31) ≤ topF (h+1) := by
   have h1 := lowerFactor h 30
@@ -189,7 +186,6 @@ theorem topStep (h : ℕ) :
 
 def cDen : ℕ := 15^15 * 10^10 * 6^6
 
-set_option maxHeartbeats 900000 in
 theorem botStep (h : ℕ) :
     botF (h+1) ≤ botF h * (cDen * (h+1)^31) := by
   unfold botF cDen
@@ -201,7 +197,6 @@ theorem botStep (h : ℕ) :
       generalize h + 1 = k
       ring
 
-set_option maxHeartbeats 900000 in
 theorem numerical {h : ℕ} (hh : 32 ≤ h) :
     2^38 * (cDen * (h+1)^31) ≤ 30^30 * h^31 := by
   have h0 : 2^38 * cDen * 33^31 ≤ 30^30 * 32^31 := by
@@ -226,7 +221,6 @@ theorem ratioStep {h : ℕ} (hh : 32 ≤ h) :
       Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ (numerical hh))
     _ ≤ _ := Nat.mul_le_mul_right _ (topStep h)
 
-set_option maxHeartbeats 900000 in
 theorem ratio {u v : ℕ} (h : v ≤ u) (hv : 32 ≤ v) :
     2^(38*(u-v)) * (topF v * botF u) ≤ topF u * botF v := by
   induction u, h using Nat.le_induction with
@@ -243,7 +237,6 @@ theorem ratio {u v : ℕ} (h : v ≤ u) (hv : 32 ≤ v) :
         Nat.mul_le_mul_right _ (ratioStep (hv.trans hn))
       _ = _ := by ac_rfl
 
-set_option maxHeartbeats 900000 in
 theorem forty {k : ℕ} (hk : 512 ≤ k) : k^40 ≤ 2^(k-2) := by
   induction k, hk using Nat.le_induction with
   | base =>
@@ -260,7 +253,6 @@ theorem forty {k : ℕ} (hk : 512 ≤ k) : k^40 ≤ 2^(k-2) := by
       _ ≤ (2*512^40) * 2^(n-2) := Nat.mul_le_mul (by norm_num) ih
       _ = _ := by rw [show n+1-2 = n-2+1 by omega, pow_succ (2:ℕ) (n-2)]; ring
 
-set_option maxHeartbeats 1800000 in
 theorem powerBound (t : ℕ) (ht : 2200 ≤ t) :
     (120*t)^((120*t).sqrt+1) ≤ 2^(6*t) := by
   let k := (120*t).sqrt+1
@@ -292,7 +284,6 @@ theorem powerBound (t : ℕ) (ht : 2200 ≤ t) :
   exact (not_lt_of_ge h) (Nat.pow_lt_pow_left hh (by decide))
 
 
-set_option maxHeartbeats 1800000 in
 theorem large (N q : ℕ) (hN : 264000 ≤ N) (hq : 0 < q) :
     ∃ p : ℕ, p.Prime ∧ 3*N < 4*p ∧ p ≤ N ∧ p ≠ q := by
   let t := N / 120
@@ -337,84 +328,44 @@ theorem pair {N p r q : ℕ} (hp : p.Prime) (hr : r.Prime) (hpr : p < r)
   · exact ⟨r, hr, by omega, lo, by omega⟩
   · exact ⟨p, hp, hi, hpr.le.trans lo, he⟩
 
-set_option maxHeartbeats 12000000 in
+-- Split the possible trial divisors into short rows to keep evaluation shallow.
+def trial (p : ℕ) : Bool :=
+  decide (2 ≤ p) && (List.range (p.sqrt / 20 + 1)).all fun a =>
+    (List.range 20).all fun b =>
+      let d := 20*a+b
+      decide (2 ≤ d → d ≤ p.sqrt → ¬ d ∣ p)
+
+lemma trial_ok {p : ℕ} (h : trial p) : p.Prime := by
+  rw [trial,Bool.and_eq_true,decide_eq_true_eq] at h
+  refine Nat.prime_def_le_sqrt.mpr ⟨h.1,fun d lo hi => ?_⟩
+  have ok : 2 ≤ 20*(d/20)+d%20 → 20*(d/20)+d%20 ≤ p.sqrt → ¬ (20*(d/20)+d%20) ∣ p :=
+    of_decide_eq_true (List.all_eq_true.mp (List.all_eq_true.mp h.2 (d/20)
+      (List.mem_range.mpr (by omega))) (d%20) (List.mem_range.mpr (by omega)))
+  rw [Nat.div_add_mod] at ok
+  exact ok lo hi
+
+-- Consecutive overlapping intervals each contain two distinct primes.
+def covered (t : ℕ) : List (ℕ × ℕ) → Bool
+  | [] => decide (3*264000 ≤ t)
+  | (p,r)::xs => decide (trial p = true ∧ trial r = true ∧ p < r ∧ 3*r ≤ t+2) && covered (4*p) xs
+
 theorem prime (N q : ℕ) (hN : 29 ≤ N) (hq : 0 < q) :
     ∃ p : ℕ, p.Prime ∧ 3*N < 4*p ∧ p ≤ N ∧ p ≠ q := by
-  by_cases h0 : 3*N < 4*23
-  · exact pair (p := 23) (r := 29) (by norm_num) (by norm_num) (by decide) (by omega) h0
-  by_cases h1 : 3*N < 4*29
-  · exact pair (p := 29) (r := 31) (by norm_num) (by norm_num) (by decide) (by omega) h1
-  by_cases h2 : 3*N < 4*31
-  · exact pair (p := 31) (r := 37) (by norm_num) (by norm_num) (by decide) (by omega) h2
-  by_cases h3 : 3*N < 4*37
-  · exact pair (p := 37) (r := 41) (by norm_num) (by norm_num) (by decide) (by omega) h3
-  by_cases h4 : 3*N < 4*43
-  · exact pair (p := 43) (r := 47) (by norm_num) (by norm_num) (by decide) (by omega) h4
-  by_cases h5 : 3*N < 4*47
-  · exact pair (p := 47) (r := 53) (by norm_num) (by norm_num) (by decide) (by omega) h5
-  by_cases h6 : 3*N < 4*59
-  · exact pair (p := 59) (r := 61) (by norm_num) (by norm_num) (by decide) (by omega) h6
-  by_cases h7 : 3*N < 4*73
-  · exact pair (p := 73) (r := 79) (by norm_num) (by norm_num) (by decide) (by omega) h7
-  by_cases h8 : 3*N < 4*89
-  · exact pair (p := 89) (r := 97) (by norm_num) (by norm_num) (by decide) (by omega) h8
-  by_cases h9 : 3*N < 4*109
-  · exact pair (p := 109) (r := 113) (by norm_num) (by norm_num) (by decide) (by omega) h9
-  by_cases h10 : 3*N < 4*137
-  · exact pair (p := 137) (r := 139) (by norm_num) (by norm_num) (by decide) (by omega) h10
-  by_cases h11 : 3*N < 4*179
-  · exact pair (p := 179) (r := 181) (by norm_num) (by norm_num) (by decide) (by omega) h11
-  by_cases h12 : 3*N < 4*233
-  · exact pair (p := 233) (r := 239) (by norm_num) (by norm_num) (by decide) (by omega) h12
-  by_cases h13 : 3*N < 4*307
-  · exact pair (p := 307) (r := 311) (by norm_num) (by norm_num) (by decide) (by omega) h13
-  by_cases h14 : 3*N < 4*401
-  · exact pair (p := 401) (r := 409) (by norm_num) (by norm_num) (by decide) (by omega) h14
-  by_cases h15 : 3*N < 4*521
-  · exact pair (p := 521) (r := 523) (by norm_num) (by norm_num) (by decide) (by omega) h15
-  by_cases h16 : 3*N < 4*683
-  · exact pair (p := 683) (r := 691) (by norm_num) (by norm_num) (by decide) (by omega) h16
-  by_cases h17 : 3*N < 4*907
-  · exact pair (p := 907) (r := 911) (by norm_num) (by norm_num) (by decide) (by omega) h17
-  by_cases h18 : 3*N < 4*1193
-  · exact pair (p := 1193) (r := 1201) (by norm_num) (by norm_num) (by decide) (by omega) h18
-  by_cases h19 : 3*N < 4*1579
-  · exact pair (p := 1579) (r := 1583) (by norm_num) (by norm_num) (by decide) (by omega) h19
-  by_cases h20 : 3*N < 4*2089
-  · exact pair (p := 2089) (r := 2099) (by norm_num) (by norm_num) (by decide) (by omega) h20
-  by_cases h21 : 3*N < 4*2767
-  · exact pair (p := 2767) (r := 2777) (by norm_num) (by norm_num) (by decide) (by omega) h21
-  by_cases h22 : 3*N < 4*3673
-  · exact pair (p := 3673) (r := 3677) (by norm_num) (by norm_num) (by decide) (by omega) h22
-  by_cases h23 : 3*N < 4*4877
-  · exact pair (p := 4877) (r := 4889) (by norm_num) (by norm_num) (by decide) (by omega) h23
-  by_cases h24 : 3*N < 4*6481
-  · exact pair (p := 6481) (r := 6491) (by norm_num) (by norm_num) (by decide) (by omega) h24
-  by_cases h25 : 3*N < 4*8629
-  · exact pair (p := 8629) (r := 8641) (by norm_num) (by norm_num) (by decide) (by omega) h25
-  by_cases h26 : 3*N < 4*11497
-  · exact pair (p := 11497) (r := 11503) (by norm_num) (by norm_num) (by decide) (by omega) h26
-  by_cases h27 : 3*N < 4*15319
-  · exact pair (p := 15319) (r := 15329) (by norm_num) (by norm_num) (by decide) (by omega) h27
-  by_cases h28 : 3*N < 4*20407
-  · exact pair (p := 20407) (r := 20411) (by norm_num) (by norm_num) (by decide) (by omega) h28
-  by_cases h29 : 3*N < 4*27191
-  · exact pair (p := 27191) (r := 27197) (by norm_num) (by norm_num) (by decide) (by omega) h29
-  by_cases h30 : 3*N < 4*36241
-  · exact pair (p := 36241) (r := 36251) (by norm_num) (by norm_num) (by decide) (by omega) h30
-  by_cases h31 : 3*N < 4*48311
-  · exact pair (p := 48311) (r := 48313) (by norm_num) (by norm_num) (by decide) (by omega) h31
-  by_cases h32 : 3*N < 4*64399
-  · exact pair (p := 64399) (r := 64403) (by norm_num) (by norm_num) (by decide) (by omega) h32
-  by_cases h33 : 3*N < 4*85847
-  · exact pair (p := 85847) (r := 85853) (by norm_num) (by norm_num) (by decide) (by omega) h33
-  by_cases h34 : 3*N < 4*114419
-  · exact pair (p := 114419) (r := 114451) (by norm_num) (by norm_num) (by decide) (by omega) h34
-  by_cases h35 : 3*N < 4*152533
-  · exact pair (p := 152533) (r := 152539) (by norm_num) (by norm_num) (by decide) (by omega) h35
-  by_cases h36 : 3*N < 4*203353
-  · exact pair (p := 203353) (r := 203363) (by norm_num) (by norm_num) (by decide) (by omega) h36
-  exact large N q (by omega) hq
+  suffices ∀ xs t, covered t xs → t ≤ 3*N → ∃ p : ℕ, p.Prime ∧ 3*N < 4*p ∧ p ≤ N ∧ p ≠ q from
+    this [(23,29), (29,31), (31,37), (37,41), (43,47), (47,53), (59,61), (73,79), (89,97), (109,113), (137,139), (179,181), (233,239), (307,311), (401,409), (521,523), (683,691), (907,911), (1193,1201), (1579,1583), (2089,2099), (2767,2777), (3673,3677), (4877,4889), (6481,6491), (8629,8641), (11497,11503), (15319,15329), (20407,20411), (27191,27197), (36241,36251), (48311,48313), (64399,64403), (85847,85853), (114419,114451), (152533,152539), (203353,203363)] 87 (by decide +kernel) (by omega)
+  intro xs
+  induction xs with
+  | nil =>
+    intro t h ht
+    simp only [covered,decide_eq_true_eq] at h
+    exact large N q (by omega) hq
+  | cons z xs ih =>
+    obtain ⟨p,r⟩ := z
+    intro t h ht
+    simp only [covered,Bool.and_eq_true,decide_eq_true_eq] at h
+    by_cases e : 3*N < 4*p
+    · exact pair (trial_ok h.1.1) (trial_ok h.1.2.1) h.1.2.2.1 (by omega) e
+    · exact ih _ h.2 (by omega)
 
 end Interval
 
@@ -434,8 +385,6 @@ def quick (n k : ℕ) := n.factorial / (k.factorial * (n-k).factorial)
 theorem quick_eq {n k : ℕ} (h : k ≤ n) : quick n k = n.choose k :=
   (Nat.choose_eq_factorial_div_factorial h).symm
 
-set_option maxRecDepth 8192 in
-set_option maxHeartbeats 30000000 in
 theorem slices (b : ℕ) (hb : 1 ≤ b) (hb' : b ≤ 13) :
     ∀ i : Fin b, ∀ j : Fin (35-b), ¬bad quick (i.val+1) b (j.val+b) := by
   unfold bad clash
@@ -514,7 +463,6 @@ theorem product_dvd (a b c : ℕ) :
   rw [← ha, ← hb]
   exact mul_dvd_mul (dvd_mul_right _ _) (dvd_mul_of_dvd_left (dvd_mul_right _ _) _)
 
-set_option maxHeartbeats 1800000 in
 theorem compact {a b c : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) (hbc : b ≤ c)
     (hc : c < 2*b) (hn : 29 ≤ a+b+c) : ¬bad Nat.choose a b c := by
   simp only [bad]
@@ -535,7 +483,6 @@ theorem compact {a b c : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) (hbc : b ≤ c)
 
 
 /- Lower bounds for the ratios of binomial coefficients, with no division. -/
-set_option maxHeartbeats 900000 in
 theorem compareSides (a b c u v : ℕ) (hu : v ≤ u) (he : u*(a+b) ≤ v*(a+c)) :
     u^a * (a+b+c).choose b ≤ v^a * (a+b+c).choose c := by
   induction a with
@@ -632,7 +579,6 @@ theorem longLow {A B C A₁ B₁ C₁ T : ℕ} (hb : 0 < B)
   unfold clash at eq
   omega
 
-set_option maxHeartbeats 1800000 in
 theorem elongated {a b c : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) (hbc : b ≤ c)
     (hel : 5*b ≤ c ∨ (2*b ≤ c ∧ 8 ≤ b)) : ¬bad Nat.choose a b c := by
   let n := a+b+c
@@ -781,7 +727,6 @@ theorem scaledScore (a b c : ℕ) :
   unfold score
   rw [one_mul, mul_add, mul_sub, mul_sub, k1, k2, scaleP, mul_comm (scale3 a b c) 2]
 
-set_option maxHeartbeats 900000 in
 theorem sortedScore {a b c : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) (hbc : b ≤ c) :
     totalScore a b c ≠ 0 := by
   intro eq
@@ -805,7 +750,6 @@ theorem sortedScore {a b c : ℕ} (ha : 1 ≤ a) (hab : a ≤ b) (hbc : b ≤ c)
   unfold A B C bin at hb
   exact_mod_cast hb
 
-set_option maxHeartbeats 900000 in
 theorem scoreSwap (a b c : ℕ) : totalScore a b c = totalScore a c b := by
   have k (i j l : ℕ) : kTerm i j l = kTerm i l j := by
     unfold kTerm
@@ -948,16 +892,12 @@ theorem basis_recur (n x S i j : ℕ) (h : x+(n+1) ≤ S) :
     locality fun u _ hu => basis_step S i j u (by omega)
   rw [he, minus, mult, mult]
 
-set_option maxHeartbeats 900000 in
 theorem basis_value {n x S i j : ℕ} (h : x+n ≤ S) (hij : i+j ≤ n) :
     dd n x (basis S i j) = if i+j = n then sgn i else 0 := by
   induction n generalizing i j S with
   | zero =>
-    have hi : i=0 := by omega
-    have hj : j=0 := by omega
-    subst i
-    subst j
-    simp [start, basis, fall0, sgn]
+    obtain ⟨rfl,rfl⟩ : i=0 ∧ j=0 := by omega
+    simp [start,basis,fall0,sgn]
   | succ n ih =>
     rw [basis_recur n x S i j h]
     have ht : (j:ℝ) * dd n x (basis (S-1) i (j-1)) =
@@ -965,7 +905,7 @@ theorem basis_value {n x S i j : ℕ} (h : x+n ≤ S) (hij : i+j ≤ n) :
       by_cases hj : j = 0
       · simp [hj]
       · rw [ih (S := S-1) (i := i) (j := j-1) (by omega) (by omega)]
-        simp only [show i+(j-1)=n ↔ i+j=n+1 by omega]
+        split_ifs <;> first | rfl | omega
     have hr : (i:ℝ) * dd n x (basis (S-1) (i-1) j) =
         (i:ℝ) * (if i+j = n+1 then -sgn i else 0) := by
       by_cases hi : i = 0
@@ -975,7 +915,7 @@ theorem basis_value {n x S i j : ℕ} (h : x+n ≤ S) (hij : i+j ≤ n) :
           rw [Nat.sub_add_cancel (show 1 ≤ i by omega)] at hh
           rw [hh, neg_neg]
         rw [ih (S := S-1) (i := i-1) (j := j) (by omega) (by omega), he]
-        simp only [show i-1+j=n ↔ i+j=n+1 by omega]
+        split_ifs <;> first | rfl | omega
     rw [ht, hr]
     by_cases he : i+j=n+1
     · simp only [if_pos he]
@@ -985,7 +925,6 @@ theorem basis_value {n x S i j : ℕ} (h : x+n ≤ S) (hij : i+j ≤ n) :
       ring
     · simp [he]
 
-set_option maxHeartbeats 900000 in
 theorem reciprocal (n x : ℕ) :
     dd n x (fun u => 1/((u:ℝ)+1)) = fac x / fac (x+n+1) := by
   induction n generalizing x with
@@ -1033,18 +972,15 @@ theorem edge_value {x n S : ℕ} (h : x+n ≤ S) :
 
 def altData (S c u : ℕ) : ℝ := sgn (u-c) * fac u * fac (S-u)
 
-set_option maxHeartbeats 900000 in
 theorem alt_value {n x S c : ℕ} (h : x+n ≤ S) (hc : c ≤ x) :
     dd n x (altData S c) = sgn (x-c) * fac x * fac (S-x-n) * bin (S+1) n := by
   induction n generalizing x with
   | zero => simp [start, altData, bin]
   | succ n ih =>
     have hb : bin (S+1) (n+1) * ((n:ℝ)+1) = bin (S+1) n * ((S:ℝ)+1-n) := by
-      have he := Nat.choose_succ_right_eq (S+1) n
-      have hc' := congrArg (fun z : ℕ => (z : ℝ)) he
-      simp only [Nat.cast_mul, Nat.cast_sub (show n ≤ S+1 by omega), Nat.cast_add,
-        Nat.cast_one] at hc'
-      exact hc'
+      have hc' := congrArg (Nat.cast : ℕ → ℝ) (Nat.choose_succ_right_eq (S+1) n)
+      simpa only [bin,Nat.cast_mul,Nat.cast_sub (by omega : n ≤ S+1),Nat.cast_add,
+        Nat.cast_one] using hc' 
     rw [step, ih (x := x) (by omega) hc, ih (x := x+1) (by omega) (by omega),
       show S-(x+1)-n = S-x-(n+1) by omega, show S-x-n = (S-x-(n+1))+1 by omega,
       show x+1-c = (x-c)+1 by omega, sgn_succ, fac_succ (S-x-(n+1)), fac_succ x]
@@ -1085,7 +1021,6 @@ namespace Diff
 
 def weight (S R u : ℕ) : ℝ := fac u * fac (S-u) / fac R
 
-set_option maxHeartbeats 900000 in
 theorem scaledPas {n R S u t : ℕ} (h : S=R+n) (hu : u ≤ S) (ht : t ≤ n) :
     weight S R u * pas R ((u:ℤ)-t) = basis S t (n-t) u := by
   unfold weight basis
@@ -1155,7 +1090,6 @@ theorem interior {n R S B C c d : ℕ} (hS : S=R+n) (hR : R=B+C) (hx : C=c+d) :
   rw [← hR]
   field_simp [fac_ne] <;> ring
 
-set_option maxHeartbeats 900000 in
 theorem window {a b c D d : ℕ} (ha : 1 ≤ a) (hd : d ≤ D) (z : ℕ → ℝ) (L : ℝ)
     (eqn : ∀ u : ℕ, c ≤ u → u < c+a+D →
       (∑ t ∈ range a, sgn t * z t * pas (b+c+D) ((u:ℤ)-t)) =
@@ -1258,27 +1192,17 @@ theorem lastRow (n a : ℕ) (u : ℤ) (f : ℤ → ℝ)
     (hf : ∀ t, t < 0 ∨ (a:ℤ) ≤ t → f t = 0) :
     row n u f = ∑ t ∈ range a, pas n (u-t) * f t := by
   have rep (j : ℤ) : f j = ∑ t ∈ range a, if j=(t:ℤ) then f t else 0 := by
-    by_cases hj : 0 ≤ j ∧ j < (a:ℤ)
-    · rw [sum_eq_single_of_mem j.toNat (mem_range.mpr (by omega : j.toNat < a))]
-      · rw [show (j.toNat : ℤ) = j by omega, if_pos rfl]
-      · intro i _ hi
-        exact if_neg (by omega)
-    · rw [hf j (by omega)]
-      symm
-      apply sum_eq_zero
-      intro i hi
-      have := mem_range.mp hi
-      exact if_neg (by omega)
-  calc
-    row n u f = ∑ r ∈ range (n+1), ∑ t ∈ range a,
-        pas n r * (if u-r=(t:ℤ) then f t else 0) := by
-      unfold row
-      refine sum_congr rfl ?_
-      intro r _
-      rw [← mul_sum, ← rep]
-    _ = _ := by
-      rw [sum_comm]
-      exact sum_congr rfl fun t _ => spike n u t (f t)
+    by_cases h : j < 0
+    · rw [hf j (Or.inl h)]
+      exact (sum_eq_zero fun t _ => if_neg (by omega)).symm
+    lift j to ℕ using le_of_not_gt h
+    simp [sum_ite_eq, apply_ite,mem_range]
+    intro hj
+    exact hf _ (Or.inr (by omega))
+  unfold row
+  conv_lhs => arg 2; ext i; rw [rep, mul_sum]
+  rw [sum_comm]
+  exact sum_congr rfl fun t _ => spike n u t (f t)
 
 def line (f : ℤ → ℤ → ℝ) (u : ℕ) (i : ℕ) : ℝ :=
   sgn i * row i u (f ((i:ℤ)-1))
@@ -1287,7 +1211,6 @@ def forcing (a c S i : ℕ) (j : ℤ) : ℝ :=
   (if i=0 then sgn (j.toNat-c) else 0) -
   (if j=0 then sgn i else 0) + (if j=(S:ℤ)-i then sgn (i+a) else 0)
 
-set_option maxHeartbeats 900000 in
 theorem forceRow (a c S i u : ℕ) (hu : u ≤ S) :
     sgn i * row i u (forcing a c S i) =
       (if i=0 then sgn (u-c) else 0) - bin i u + sgn a * bin i (S-u) := by
@@ -1311,7 +1234,6 @@ theorem forceRow (a c S i u : ℕ) (hu : u ≤ S) :
     simp [sgn]
   · simp [hi]
 
-set_option maxHeartbeats 900000 in
 theorem lineStep (a c S i u : ℕ) (hu : u ≤ S) (L : ℝ) (f : ℤ → ℤ → ℝ)
     (h : ∀ j : ℤ, (u:ℤ)-i ≤ j → j ≤ u →
       f ((i:ℤ)-1) j + (f i j + f i (j-1)) = L*forcing a c S i j) :
@@ -1342,7 +1264,6 @@ theorem hockey (R u : ℕ) : (∑ i ∈ range R, bin i u) = bin R (u+1) := by
 def endValues (R : ℕ) (f : ℤ → ℤ → ℝ) (t : ℕ) : ℝ :=
   -(sgn R * sgn t) * f ((R:ℤ)-1) t
 
-set_option maxHeartbeats 900000 in
 theorem project {a c S R u : ℕ} (hR : 0 < R) (hu : u ≤ S)
     (L : ℝ) (f : ℤ → ℤ → ℝ) (hstart : ∀ j, f (-1) j = 0)
     (hend : ∀ t, t < 0 ∨ (a:ℤ) ≤ t → f ((R:ℤ)-1) t = 0)
@@ -1418,14 +1339,12 @@ theorem corner_under {v f : Site} (h : v ∈ corners f) : under v f := by
   simp only [corners, mem_insert, mem_singleton] at h
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [under] <;> omega
 
-set_option maxHeartbeats 900000 in
 theorem corner_level {v f : Site} (hf : level f = 2) (h : v ∈ corners f) :
     level v = 1 ∨ level v = 0 := by
   simp only [corners, mem_insert, mem_singleton] at h
   unfold level at hf
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl <;> simp only [level] <;> omega
 
-set_option maxHeartbeats 1000000 in
 theorem corner_of_under {v f : Site} (hf : level f = 2)
     (hv : level v = 1 ∨ level v = 0) (h : under v f) : v ∈ corners f := by
   rcases v with ⟨x,y,z⟩
@@ -1457,7 +1376,6 @@ theorem lattice_levels {u v : Site} (h : lattice u v) :
   · have := down_level hh
     exact Or.inr ⟨by omega, hv⟩
 
-set_option maxHeartbeats 2000000 in
 theorem meet {p q : Site} (hp : level p = 2) (hq : level q = 2) (hn : near p q) (he : p ≠ q) :
     ∃ u v, lattice u v ∧ u ∈ corners p ∧ v ∈ corners p ∧ u ∈ corners q ∧ v ∈ corners q := by
   let u : Site := ⟨min p.x q.x, min p.y q.y, min p.z q.z⟩
@@ -1466,14 +1384,6 @@ theorem meet {p q : Site} (hp : level p = 2) (hq : level q = 2) (hn : near p q) 
     by_contra! h
     exact he (site_ext h.1 h.2.1 h.2.2)
   unfold near close at hn
-  have extremes (a b : ℤ) :
-      (a ≤ b ∧ min a b = a ∧ max a b = b) ∨ (b ≤ a ∧ min a b = b ∧ max a b = a) := by
-    rcases le_total a b with e | e
-    · exact Or.inl ⟨e,min_eq_left e,max_eq_right e⟩
-    · exact Or.inr ⟨e,min_eq_right e,max_eq_left e⟩
-  have hx := extremes p.x q.x
-  have hy := extremes p.y q.y
-  have hz := extremes p.z q.z
   have hu : level u = 1 := by
     unfold level at hp hq
     simp only [u, level]
@@ -1487,29 +1397,22 @@ theorem meet {p q : Site} (hp : level p = 2) (hq : level q = 2) (hn : near p q) 
     corner_of_under hq (Or.inl hu) ?_, corner_of_under hq (Or.inr hv) ?_⟩ <;>
     simp only [under, u, v] <;> omega
 
-set_option maxHeartbeats 1800000 in
 theorem third {p q v : Site} (hv : level v = 1 ∨ level v = 0) :
     ∃ r, level r = 2 ∧ v ∈ corners r ∧ r ≠ p ∧ r ≠ q := by
-  suffices ∃ a b c, (level a = 2 ∧ v ∈ corners a) ∧
-      (level b = 2 ∧ v ∈ corners b) ∧ (level c = 2 ∧ v ∈ corners c) ∧
-      a ≠ b ∧ a ≠ c ∧ b ≠ c by
-    obtain ⟨a,b,c,ha,hb,hc,hab,hac,hbc⟩ := this
-    by_cases h1 : a = p ∨ a = q
-    · by_cases h2 : b = p ∨ b = q
-      · exact ⟨c, hc.1, hc.2, by grind, by grind⟩
-      · exact ⟨b, hb.1, hb.2, fun e => h2 (Or.inl e), fun e => h2 (Or.inr e)⟩
-    · exact ⟨a, ha.1, ha.2, fun e => h1 (Or.inl e), fun e => h1 (Or.inr e)⟩
-  rcases hv with hv | hv
-  · refine ⟨⟨v.x+1,v.y,v.z⟩, ⟨v.x,v.y+1,v.z⟩, ⟨v.x,v.y,v.z+1⟩, ?_⟩
-    rcases v with ⟨x,y,z⟩
-    simp only [level, corners, mem_insert, mem_singleton, add_sub_cancel_right,
-      Site.mk.injEq, true_and, and_true, true_or, or_true, ne_eq] at *
-    exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
-  · refine ⟨⟨v.x+1,v.y+1,v.z⟩, ⟨v.x+1,v.y,v.z+1⟩, ⟨v.x,v.y+1,v.z+1⟩, ?_⟩
-    rcases v with ⟨x,y,z⟩
-    simp only [level, corners, mem_insert, mem_singleton, add_sub_cancel_right,
-      Site.mk.injEq, true_and, and_true, true_or, or_true, ne_eq] at *
-    exact ⟨by omega, by omega, by omega, by omega, by omega, by omega⟩
+  by_contra! none
+  have two (r : Site) (h : level r=2) (hv : v ∈ corners r) : r=p ∨ r=q :=
+    or_iff_not_imp_left.mpr (none r h hv)
+  rcases v with ⟨x,y,z⟩
+  simp only [level] at hv
+  rcases hv with h|h
+  · have i := two ⟨x+1,y,z⟩ (by simp only [level]; omega) (by simp [corners])
+    have j := two ⟨x,y+1,z⟩ (by simp only [level]; omega) (by simp [corners])
+    have k := two ⟨x,y,z+1⟩ (by simp only [level]; omega) (by simp [corners])
+    grind
+  · have i := two ⟨x,y+1,z+1⟩ (by simp only [level]; omega) (by simp [corners])
+    have j := two ⟨x+1,y,z+1⟩ (by simp only [level]; omega) (by simp [corners])
+    have k := two ⟨x+1,y+1,z⟩ (by simp only [level]; omega) (by simp [corners])
+    grind
 
 /- Graph degree and incidence with the enclosed faces. -/
 open Classical in
@@ -1532,57 +1435,31 @@ theorem onFace_sub {F : Finset Site} {p v : Site} (hp : p ∈ F) (hv : v ∈ cor
   change w ∈ F.biUnion corners
   exact mem_biUnion.mpr ⟨p,hp,hw'⟩
 
-set_option maxHeartbeats 5000000 in
 theorem onFace_two {p v : Site} (hp : level p=2) (hv : v ∈ corners p) :
     (onFace p v).card = 2 := by
   unfold level at hp
   simp only [corners,mem_insert,mem_singleton] at hv
   apply card_eq_two.mpr
   rcases hv with rfl | rfl | rfl | rfl | rfl | rfl
-  · refine ⟨⟨p.x-1,p.y-1,p.z⟩,⟨p.x-1,p.y,p.z-1⟩,?_,?_⟩
-    · simp only [ne_eq,Site.mk.injEq]
-      omega
-    · ext w
-      rcases w with ⟨i,j,k⟩
-      simp only [onFace_iff,corners,lattice,down,level,mem_insert,mem_singleton,Site.mk.injEq]
-      omega
-  · refine ⟨⟨p.x-1,p.y-1,p.z⟩,⟨p.x,p.y-1,p.z-1⟩,?_,?_⟩
-    · simp only [ne_eq,Site.mk.injEq]
-      omega
-    · ext w
-      rcases w with ⟨i,j,k⟩
-      simp only [onFace_iff,corners,lattice,down,level,mem_insert,mem_singleton,Site.mk.injEq]
-      omega
-  · refine ⟨⟨p.x-1,p.y,p.z-1⟩,⟨p.x,p.y-1,p.z-1⟩,?_,?_⟩
-    · simp only [ne_eq,Site.mk.injEq]
-      omega
-    · ext w
-      rcases w with ⟨i,j,k⟩
-      simp only [onFace_iff,corners,lattice,down,level,mem_insert,mem_singleton,Site.mk.injEq]
-      omega
-  · refine ⟨⟨p.x-1,p.y,p.z⟩,⟨p.x,p.y-1,p.z⟩,?_,?_⟩
-    · simp only [ne_eq,Site.mk.injEq]
-      omega
-    · ext w
-      rcases w with ⟨i,j,k⟩
-      simp only [onFace_iff,corners,lattice,down,level,mem_insert,mem_singleton,Site.mk.injEq]
-      omega
-  · refine ⟨⟨p.x-1,p.y,p.z⟩,⟨p.x,p.y,p.z-1⟩,?_,?_⟩
-    · simp only [ne_eq,Site.mk.injEq]
-      omega
-    · ext w
-      rcases w with ⟨i,j,k⟩
-      simp only [onFace_iff,corners,lattice,down,level,mem_insert,mem_singleton,Site.mk.injEq]
-      omega
-  · refine ⟨⟨p.x,p.y-1,p.z⟩,⟨p.x,p.y,p.z-1⟩,?_,?_⟩
-    · simp only [ne_eq,Site.mk.injEq]
-      omega
-    · ext w
-      rcases w with ⟨i,j,k⟩
+  refine ⟨⟨p.x-1,p.y-1,p.z⟩,⟨p.x-1,p.y,p.z-1⟩,?_,?_⟩
+  rotate_left 2
+  refine ⟨⟨p.x-1,p.y-1,p.z⟩,⟨p.x,p.y-1,p.z-1⟩,?_,?_⟩
+  rotate_left 2
+  refine ⟨⟨p.x-1,p.y,p.z-1⟩,⟨p.x,p.y-1,p.z-1⟩,?_,?_⟩
+  rotate_left 2
+  refine ⟨⟨p.x-1,p.y,p.z⟩,⟨p.x,p.y-1,p.z⟩,?_,?_⟩
+  rotate_left 2
+  refine ⟨⟨p.x-1,p.y,p.z⟩,⟨p.x,p.y,p.z-1⟩,?_,?_⟩
+  rotate_left 2
+  refine ⟨⟨p.x,p.y-1,p.z⟩,⟨p.x,p.y,p.z-1⟩,?_,?_⟩
+  rotate_left 2
+  all_goals
+    first
+    | simp only [ne_eq,Site.mk.injEq]; omega
+    | ext ⟨i,j,k⟩
       simp only [onFace_iff,corners,lattice,down,level,mem_insert,mem_singleton,Site.mk.injEq]
       omega
 
-set_option maxHeartbeats 900000 in
 theorem sameFace {x y p q : Site} (hp : level p=2) (hq : level q=2)
     (he : level x=level y) (hne : x ≠ y) (xp : x ∈ corners p) (yp : y ∈ corners p)
     (xq : x ∈ corners q) (yq : y ∈ corners q) : p=q := by
@@ -1591,8 +1468,7 @@ theorem sameFace {x y p q : Site} (hp : level p=2) (hq : level q=2)
   have xu := corner_under xq
   have yu := corner_under yq
   have diff : x.x ≠ y.x ∨ x.y ≠ y.y ∨ x.z ≠ y.z := by
-    by_contra! h
-    exact hne (site_ext h.1 h.2.1 h.2.2)
+    by_contra! e; exact hne (site_ext e.1 e.2.1 e.2.2)
   unfold under at xd yd xu yu
   unfold level at hp hq he
   have sx : x.x ≠ y.x → p.x=q.x := by omega
@@ -1600,7 +1476,6 @@ theorem sameFace {x y p q : Site} (hp : level p=2) (hq : level q=2)
   have sz : x.z ≠ y.z → p.z=q.z := by omega
   apply site_ext <;> omega
 
-set_option maxHeartbeats 900000 in
 theorem tip_single {F : Finset Site} (hf : faces F) (v : Site) :
     tip F v ↔ ∃! p, p ∈ F ∧ v ∈ corners p := by
   unfold tip degree
@@ -1637,12 +1512,9 @@ theorem tip_single {F : Finset Site} (hf : faces F) (v : Site) :
       exact onFace_iff.mpr ⟨hwq,hl⟩
     rw [eq, onFace_two (hf p hp) hvp]
 
-set_option maxHeartbeats 900000 in
 theorem degree_max (F : Finset Site) (v : Site) : degree F v ≤ 3 := by
-  have three (x y z : Site) : ({x,y,z} : Finset Site).card ≤ 3 := by
-    have hy := card_insert_le y ({z} : Finset Site)
-    rw [card_singleton] at hy
-    exact (card_insert_le x {y,z}).trans (by omega)
+  have three (x y z : Site) : ({x,y,z} : Finset Site).card ≤ 3 :=
+    (card_insert_le _ _).trans (Nat.succ_le_succ ((card_insert_le _ _).trans (by simp)))
   unfold degree
   by_cases hl : level v=1
   · refine (card_le_card (show neighbors (benzenoid F) v ⊆ down v from ?_)).trans
@@ -1656,14 +1528,10 @@ theorem degree_max (F : Finset Site) (v : Site) : degree F v ≤ 3 := by
     refine (card_le_card (show neighbors (benzenoid F) v ⊆ up from ?_)).trans
       (three ⟨v.x+1,v.y,v.z⟩ ⟨v.x,v.y+1,v.z⟩ ⟨v.x,v.y,v.z+1⟩)
     intro w hw
-    have he : v ∈ down w := by
-      rcases (neighbor_iff.mp hw).2.1 with h | h
-      · exact (hl h.1).elim
-      · exact h.2
-    unfold up
+    obtain ⟨_,he⟩ := (neighbor_iff.mp hw).2.1.resolve_left (fun e => hl e.1)
     rcases v with ⟨i,j,k⟩
     rcases w with ⟨r,s,t⟩
-    simp only [down,mem_insert,mem_singleton,Site.mk.injEq] at he ⊢
+    simp only [up,down,mem_insert,mem_singleton,Site.mk.injEq] at he ⊢
     omega
 
 theorem degree_three {F : Finset Site} (hf : faces F) {v w : Site}
@@ -1682,7 +1550,6 @@ theorem tip_mem {F : Finset Site} {v : Site} (h : tip F v) : v ∈ (benzenoid F)
   change v ∈ F.biUnion corners
   exact mem_biUnion.mpr ⟨p,hp,hv⟩
 
-set_option maxHeartbeats 1800000 in
 theorem tip_rim {F : Finset Site} (hf : faces F) {v w : Site} (ht : tip F v)
     (hb : bond F v w) : rim F v w := by
   obtain ⟨hl,p,hp,hv,hw⟩ := hb
@@ -1700,20 +1567,12 @@ theorem tip_rim {F : Finset Site} (hf : faces F) {v w : Site} (ht : tip F v)
       ∃ a b, a ≠ b ∧ (level a = 2 ∧ s ∈ corners a ∧ t ∈ corners a) ∧
         (level b = 2 ∧ s ∈ corners b ∧ t ∈ corners b) := by
     rcases s with ⟨x,y,z⟩
-    simp only [down, mem_insert, mem_singleton] at ht
+    simp only [level] at hs
+    simp only [down,mem_insert,mem_singleton] at ht
     rcases ht with rfl | rfl | rfl
-    · refine ⟨⟨x,y+1,z⟩,⟨x,y,z+1⟩,?_⟩
-      simp only [level, corners, mem_insert, mem_singleton, add_sub_cancel_right,
-        Site.mk.injEq, true_and, and_true, true_or, or_true, ne_eq] at *
-      exact ⟨by omega, by omega, by omega⟩
-    · refine ⟨⟨x+1,y,z⟩,⟨x,y,z+1⟩,?_⟩
-      simp only [level, corners, mem_insert, mem_singleton, add_sub_cancel_right,
-        Site.mk.injEq, true_and, and_true, true_or, or_true, ne_eq] at *
-      exact ⟨by omega, by omega, by omega⟩
-    · refine ⟨⟨x+1,y,z⟩,⟨x,y+1,z⟩,?_⟩
-      simp only [level, corners, mem_insert, mem_singleton, add_sub_cancel_right,
-        Site.mk.injEq, true_and, and_true, true_or, or_true, ne_eq] at *
-      exact ⟨by omega, by omega, by omega⟩
+    · exact ⟨⟨x,y+1,z⟩,⟨x,y,z+1⟩,by simp [corners,level]; omega⟩
+    · exact ⟨⟨x+1,y,z⟩,⟨x,y,z+1⟩,by simp [corners,level]; omega⟩
+    · exact ⟨⟨x+1,y,z⟩,⟨x,y+1,z⟩,by simp [corners,level]; omega⟩
   rcases hl with ⟨hs,ht⟩ | ⟨hs,ht⟩
   · exact up v w hs ht
   · obtain ⟨a,b,hab,ha,hb'⟩ := up w v hs ht
@@ -1786,7 +1645,6 @@ theorem nonempty {F : Finset Site} (h : isBenzenoid F) : F.Nonempty := by
   obtain ⟨p,hp,_⟩ := e.1.2
   exact ⟨p,hp⟩
 
-set_option maxHeartbeats 900000 in
 theorem connected {F H : Finset Site} (h : isBenzenoid F) (hs : H ⊆ F)
     (hn : H.Nonempty) (hc : stable F H) : F ⊆ H := by
   obtain ⟨hf,n,C,_,hC⟩ := h
@@ -1895,7 +1753,6 @@ def Axes.rev (A : Axes) : Axes where
   bounds := by intro H p; rw [A.bounds, band_neg, band_neg, band_neg]
 
 
-set_option maxHeartbeats 2500000 in
 theorem fillAbove {F H : Finset Site} (hf : faces F) (hc : isConvex F)
     (hs : H ⊆ F) (hfull : full H) (A : Axes) {p q : Site}
     (hp : p ∈ H) (hq : q ∈ F) (hn : near p q)
@@ -1914,11 +1771,7 @@ theorem fillAbove {F H : Finset Site} (hf : faces F) (hc : isConvex F)
   | succ n ih =>
     have tlt := (A.plane t).mp ht
     obtain ⟨r,hr,hrz⟩ := low
-    have hr' : r ∈ H := by
-      rcases mem_insert.mp hr with h | h
-      · subst r
-        omega
-      · exact h
+    have hr' := (mem_insert.mp hr).resolve_left (by rintro rfl; omega)
     have rlt := (A.plane r).mp (hf r (hs hr'))
     have hrx := hmax r hr'
     have fill (v : Site) (vl : level v=2) (vx : A.X v=A.X p)
@@ -1945,7 +1798,6 @@ theorem fillAbove {F H : Finset Site} (hf : faces F) (hc : isConvex F)
     have wy : A.Y w ≠ A.Y t := fun e => ne (A.inj w t (by omega) e (by omega))
     exact hw (ih w wl wx (by omega) ⟨r,hr,by omega⟩)
 
-set_option maxHeartbeats 900000 in
 theorem upperCoordinate {F H : Finset Site} (hf : faces F) (hc : isConvex F)
     (hs : H ⊆ F) (hfull : full H) {p q t : Site}
     (hp : p ∈ H) (hq : q ∈ F) (hn : near p q) (ht : level t=2)
@@ -2004,7 +1856,6 @@ theorem absorb {H : Finset Site} {p t : Site} {X : Site → ℤ}
       exact ⟨b,hb,htd.trans hpb⟩
     · exact ⟨d,h,htd⟩
 
-set_option maxHeartbeats 900000 in
 theorem boxLemma {F : Finset Site} (h : isBenzenoid F) (hc : isConvex F) : full F := by
   classical
   obtain ⟨a,ha⟩ := nonempty h
@@ -2101,7 +1952,6 @@ theorem bounds_exist (F : Finset Site) (hne : F.Nonempty) (X : Site → ℤ) :
   · rintro ⟨hu,hu'⟩
     exact ⟨⟨v,hv,by omega⟩,w,hw,hu'⟩
 
-set_option maxHeartbeats 1500000 in
 theorem initial {F : Finset Site} (h : isBenzenoid F) (hc : isConvex F) :
     Nonempty (Chart F) := by
   have hn := nonempty h
@@ -2116,26 +1966,12 @@ theorem initial {F : Finset Site} (h : isBenzenoid F) (hc : isConvex F) :
       p.x+p.y+p.z=2 ∧ (lx < p.x ∧ p.x ≤ rx) ∧ (ly < p.y ∧ p.y ≤ ry) ∧ (lz < p.z ∧ p.z ≤ rz) :=
     ⟨hf p hp, bx p hp, ybounds p hp, bz p hp⟩
   have lo : small m s := by
-    have i := all px hpx
-    have j := all py hpy
-    have k := all pz hpz
-    simp only [small,m,s]
-    omega
+    simp only [small,m,s]; have := all px hpx; have := all py hpy; have := all pz hpz; omega
   have hi : wide m s := by
-    have i := all ax hax
-    have j := all ay hay
-    have k := all az haz
-    simp only [wide,m,s]
-    omega
+    simp only [wide,m,s]; have := all ax hax; have := all ay hay; have := all az haz; omega
   refine ⟨⟨hf,m,s,lo,hi,1,Or.inl rfl,translate d,translate d,?_,?_,?_,?_,?_⟩⟩
-  · intro u
-    change (u.x+lx)+(u.y+ly)+(u.z+lz)=1 ↔ level u=s
-    unfold level s
-    omega
-  · intro u
-    change (u.x+lx)+(u.y+ly)+(u.z+lz)=1-1 ↔ level u=s-1
-    unfold level s
-    omega
+  · intro u; simp only [translate,Equiv.coe_fn_mk,d,level,s]; omega
+  · intro u; simp only [translate,Equiv.coe_fn_mk,d,level,s]; omega
   · intro p
     have he : ∀ q, q ∈ F ↔ level q=2 ∧ inBox F q := by
       intro q
@@ -2152,18 +1988,12 @@ theorem initial {F : Finset Site} (h : isBenzenoid F) (hc : isConvex F) :
     simp only [under, translate, Equiv.coe_fn_mk, d]
     omega
   · intro u w h1 h2
-    have hu : level (translate d u)=1 := by
-      simp only [translate, Equiv.coe_fn_mk, d, level, s] at h1 ⊢
-      omega
-    have hw : level (translate d w)=0 := by
-      simp only [translate, Equiv.coe_fn_mk, d, level, s] at h2 ⊢
-      omega
-    rw [lattice, down_iff (show level (translate d w) = level (translate d u)-1 by omega),
-      down_iff (show level w = level u-1 by omega), hu, hw]
-    simp only [translate, Equiv.coe_fn_mk, d, zero_ne_one, false_and, or_false, true_and]
+    simp only [translate,Equiv.coe_fn_mk,lattice,down,level,s,d,mem_insert,mem_singleton] at *
+    rcases u with ⟨a,b,c⟩
+    rcases w with ⟨e,f,g⟩
+    simp only [Site.mk.injEq] at *
     omega
 
-set_option maxHeartbeats 900000 in
 def Chart.rot {F : Finset Site} (G : Chart F) : Chart F where
   valid := G.valid
   m := ⟨G.m.y,G.m.z,G.m.x⟩
@@ -2174,16 +2004,8 @@ def Chart.rot {F : Finset Site} (G : Chart F) : Chart F where
   color := G.color
   v := turn.trans G.v
   f := turn.trans G.f
-  X := by
-    intro u
-    rw [Equiv.trans_apply, G.X]
-    simp only [turn, Equiv.coe_fn_mk, level]
-    omega
-  Y := by
-    intro u
-    rw [Equiv.trans_apply, G.Y]
-    simp only [turn, Equiv.coe_fn_mk, level]
-    omega
+  X u := by rw [Equiv.trans_apply,G.X]; simp only [turn,Equiv.coe_fn_mk,level]; omega
+  Y u := by rw [Equiv.trans_apply,G.Y]; simp only [turn,Equiv.coe_fn_mk,level]; omega
   region := by
     intro p
     rw [Equiv.trans_apply, G.region]
@@ -2196,15 +2018,13 @@ def Chart.rot {F : Finset Site} (G : Chart F) : Chart F where
     tauto
   edge := by
     intro u w hu hw
-    have h1 : level (turn u)=G.s := by simp only [turn, Equiv.coe_fn_mk, level] at *; omega
-    have h2 : level (turn w)=G.s-1 := by simp only [turn, Equiv.coe_fn_mk, level] at *; omega
-    rw [Equiv.trans_apply, Equiv.trans_apply, G.edge _ _ h1 h2,
-      down_iff (show level (turn w) = level (turn u)-1 by omega),
-      down_iff (show level w = level u-1 by omega)]
-    simp only [turn, Equiv.coe_fn_mk]
+    have lev (a : Site) : level (turn a) = level a := by
+      simp only [turn,Equiv.coe_fn_mk,level];omega
+    rw [Equiv.trans_apply,Equiv.trans_apply,G.edge _ _ ((lev u).trans hu) ((lev w).trans hw)]
+    rcases w with ⟨i,j,k⟩
+    simp only [turn,Equiv.coe_fn_mk,down,mem_insert,mem_singleton,Site.mk.injEq]
     tauto
 
-set_option maxHeartbeats 900000 in
 def Chart.flip {F : Finset Site} (G : Chart F) : Chart F where
   valid := G.valid
   m := G.m
@@ -2286,7 +2106,6 @@ theorem fits_of_mem {F : Finset Site} (G : Chart F) {u : Site}
   unfold fits
   omega
 
-set_option maxHeartbeats 900000 in
 theorem covering {m u : Site} {s : ℤ} (lo : small m s) (h : wide m s) (hu : level u=s) (hb : fits m u) :
     ∃ p, level p=s+1 ∧ inner m p ∧ under u p := by
   unfold small at lo
@@ -2306,39 +2125,24 @@ theorem Xmem {F : Finset Site} (G : Chart F) {u : Site}
   change G.v u ∈ F.biUnion corners
   exact mem_biUnion.mpr ⟨G.f p,h,(hit G u p (Or.inl hu) h).mpr hi⟩
 
-set_option maxHeartbeats 1800000 in
 theorem Xtip {F : Finset Site} (G : Chart F) {u : Site}
     (hu : level u=G.s) (hb : fits G.m u) : tip F (G.v u) ↔ firstZero u := by
   rw [tip_single G.valid]
   constructor
   · intro ht
     by_contra hz
-    have all (p : Site) (hp : level p=G.s+1 ∧ inner G.m p ∧ under u p) :
-        G.f p ∈ F ∧ G.v u ∈ corners (G.f p) := by
-      have h := (G.region p).mpr ⟨hp.1,hp.2.1⟩
-      exact ⟨h,(hit G u p (Or.inl hu) h).mpr hp.2.2⟩
-    have uniq (p q : Site)
-        (hp : level p=G.s+1 ∧ inner G.m p ∧ under u p)
-        (hq : level q=G.s+1 ∧ inner G.m q ∧ under u q) : p=q :=
-      G.f.injective (ExistsUnique.unique ht (all p hp) (all q hq))
+    obtain ⟨p,pl,pi,pu⟩ := covering G.low G.high hu hb
+    have hp := (G.region p).mpr ⟨pl,pi⟩
+    have uniq (q : Site) (hl : level q=G.s+1) (hi : inner G.m q) (he : under u q) : q=p := by
+      have hq := (G.region q).mpr ⟨hl,hi⟩
+      exact G.f.injective (ht.unique ⟨hq,(hit G u q (Or.inl hu) hq).mpr he⟩
+        ⟨hp,(hit G u p (Or.inl hu) hp).mpr pu⟩)
     have h := G.high
-    unfold wide at h
-    unfold level at hu
-    unfold fits at hb
-    unfold firstZero at hz
-    by_cases hx : u.x = G.m.x
-    · have he := uniq ⟨u.x,u.y+1,u.z⟩ ⟨u.x,u.y,u.z+1⟩
-        (by simp only [level,inner,under]; omega) (by simp only [level,inner,under]; omega)
-      simp only [Site.mk.injEq] at he
-      omega
-    by_cases hy : u.y = G.m.y
-    · have he := uniq ⟨u.x+1,u.y,u.z⟩ ⟨u.x,u.y,u.z+1⟩
-        (by simp only [level,inner,under]; omega) (by simp only [level,inner,under]; omega)
-      simp only [Site.mk.injEq] at he
-      omega
-    have he := uniq ⟨u.x+1,u.y,u.z⟩ ⟨u.x,u.y+1,u.z⟩
-      (by simp only [level,inner,under]; omega) (by simp only [level,inner,under]; omega)
-    simp only [Site.mk.injEq] at he
+    rcases p with ⟨a,b,c⟩
+    have x := uniq ⟨u.x+1,u.y,u.z⟩
+    have y := uniq ⟨u.x,u.y+1,u.z⟩
+    have z := uniq ⟨u.x,u.y,u.z+1⟩
+    simp only [fits,level,inner,under,firstZero,wide,Site.mk.injEq] at x y z h hu hb hz
     omega
   · intro hz
     obtain ⟨p,hl,hp,hi⟩ := covering G.low G.high hu hb
@@ -2380,27 +2184,18 @@ theorem Ytip {F : Finset Site} (G : Chart F) {w : Site}
   simp only [firstZero, mirror, Equiv.coe_fn_mk]
   omega
 
-set_option maxHeartbeats 1800000 in
 theorem shared {m u w : Site} {s : ℤ} (lo : small m s) (h : wide m s)
     (hu : level u=s) (hb : fits m u) (hc : fits m w) (he : w ∈ down u) :
     ∃ p, level p=s+1 ∧ inner m p ∧ under u p ∧ under w p := by
-  unfold small at lo
-  simp only [down, mem_insert, mem_singleton] at he
-  rcases he with rfl | rfl | rfl
-  · simp only [level, wide, fits] at hu h hb hc
-    by_cases hx : u.z ≥ 1 ∧ u.y < m.y
-    · exact ⟨⟨u.x,u.y+1,u.z⟩, by simp only [level,inner,under]; omega⟩
-    · exact ⟨⟨u.x,u.y,u.z+1⟩, by simp only [level,inner,under]; omega⟩
-  · simp only [level, wide, fits] at hu h hb hc
-    by_cases hx : u.z ≥ 1 ∧ u.x < m.x
-    · exact ⟨⟨u.x+1,u.y,u.z⟩, by simp only [level,inner,under]; omega⟩
-    · exact ⟨⟨u.x,u.y,u.z+1⟩, by simp only [level,inner,under]; omega⟩
-  · simp only [level, wide, fits] at hu h hb hc
-    by_cases hx : u.y ≥ 1 ∧ u.x < m.x
-    · exact ⟨⟨u.x+1,u.y,u.z⟩, by simp only [level,inner,under]; omega⟩
-    · exact ⟨⟨u.x,u.y+1,u.z⟩, by simp only [level,inner,under]; omega⟩
+  by_contra! hn
+  have hx := hn ⟨u.x+1,u.y,u.z⟩
+  have hy := hn ⟨u.x,u.y+1,u.z⟩
+  have hz := hn ⟨u.x,u.y,u.z+1⟩
+  rcases w with ⟨i,j,k⟩
+  simp only [small,wide,level,fits,down,mem_insert,mem_singleton,Site.mk.injEq,
+    inner,under] at lo h hu hb hc he hx hy hz
+  omega
 
-set_option maxHeartbeats 900000 in
 theorem XYbond {F : Finset Site} (G : Chart F) {u w : Site}
     (hu : level u=G.s) (hb : fits G.m u) (hc : fits G.m w) (he : w ∈ down u) :
     bond F (G.v u) (G.v w) := by
@@ -2411,7 +2206,6 @@ theorem XYbond {F : Finset Site} (G : Chart F) {u w : Site}
     (hit G w p (Or.inr hw) hh).mpr h2⟩
 
 
-set_option maxHeartbeats 900000 in
 theorem neighborSum {F : Finset Site} (G : Chart F)
     (q : Site → ℝ) (hq : ∀ v, v ∉ (benzenoid F).verts → q v=0)
     (u : Site) (hu : level u=G.s) (hb : fits G.m u) :
@@ -2434,17 +2228,9 @@ theorem neighborSum {F : Finset Site} (G : Chart F)
     intro hm
     exact hn (neighbor_iff.mpr ⟨hm,XYbond G hu hb (fits_of_mem G hm) hw⟩)
   rw [sum_subset sub outside, sum_image G.v.injective.injOn]
-  let a : Site := ⟨u.x-1,u.y,u.z⟩
-  let b : Site := ⟨u.x,u.y-1,u.z⟩
-  let c : Site := ⟨u.x,u.y,u.z-1⟩
-  have ha : a ∉ ({b,c} : Finset Site) := by
-    simp only [a,b,c,mem_insert,mem_singleton,Site.mk.injEq]
-    omega
-  have hbc : b ∉ ({c} : Finset Site) := by
-    simp only [b,c,mem_singleton,Site.mk.injEq]
-    omega
-  change (∑ w ∈ ({a,b,c} : Finset Site), q (G.v w)) = _
-  rw [sum_insert ha, sum_insert hbc, sum_singleton]
+  unfold down
+  rw [sum_insert (by simp only [mem_insert,mem_singleton,Site.mk.injEq]; omega),
+    sum_insert (by simp only [mem_singleton,Site.mk.injEq]; omega),sum_singleton]
 
 structure Shape (F : Finset Site) (a b c D : ℕ) where
   G : Chart F
@@ -2469,7 +2255,6 @@ def Shape.rot {F : Finset Site} {a b c D : ℕ} (P : Shape F a b c D) : Shape F 
   my := P.mz
   mz := P.mx
 
-set_option maxHeartbeats 900000 in
 theorem classify {F : Finset Site} (h : isBenzenoid F) (hc : isConvex F) :
     ∃ a b c D, Nonempty (Shape F a b c D) := by
   obtain ⟨G₀⟩ := initial h hc
@@ -2532,7 +2317,6 @@ theorem xTip {t : ℕ} (ht : t < a+D) : tip F (P.x t) :=
 theorem yTip {t : ℕ} (ht : t < a) : tip F (P.y t) :=
   (Ytip P.G (P.yloc ht).1 (P.yloc ht).2).mpr (Or.inl rfl)
 
-set_option maxHeartbeats 900000 in
 theorem xPair {t : ℕ} (ht : t+1 < a+D) : consecutive F (P.x t) (P.x (t+1)) := by
   have h := P.facts
   have hl : t < a+D := by omega
@@ -2543,24 +2327,13 @@ theorem xPair {t : ℕ} (ht : t+1 < a+D) : consecutive F (P.x t) (P.x (t+1)) := 
     rw [Ytip P.G hw hw']
     simp only [w]
     omega
-  have e1 : w ∈ down (P.xp t) := by
-    rw [down_iff (by simp only [level, w, xp]; omega)]
-    simp only [w, xp]
-    exact ⟨by omega, by omega, by omega⟩
-  have e2 : w ∈ down (P.xp (t+1)) := by
-    rw [down_iff (by simp only [level, w, xp]; omega)]
-    simp only [w, xp]
-    exact ⟨by omega, by omega, by omega⟩
-  have ne : P.x t ≠ P.x (t+1) := by
-    intro eq
-    have hh := P.G.v.injective (show P.G.v (P.xp t) = P.G.v (P.xp (t+1)) from eq)
-    simp only [xp, Site.mk.injEq] at hh
-    omega
+  have e1 : w ∈ down (P.xp t) := by simp [down,w,xp] <;> omega
+  have e2 : w ∈ down (P.xp (t+1)) := by simp [down,w,xp] <;> omega
+  have ne : P.x t ≠ P.x (t+1) := by simp [x,xp]
   exact ⟨ne, Or.inr ⟨P.G.v w,
     tip_rim P.G.valid (P.xTip hl) (XYbond P.G (P.xloc hl).1 (P.xloc hl).2 hw' e1), hnt,
     rim_symm (tip_rim P.G.valid (P.xTip ht) (XYbond P.G (P.xloc ht).1 (P.xloc ht).2 hw' e2))⟩⟩
 
-set_option maxHeartbeats 900000 in
 theorem yPair {t : ℕ} (ht : t+1 < a) : consecutive F (P.y t) (P.y (t+1)) := by
   have h := P.facts
   have hl : t < a := by omega
@@ -2571,19 +2344,9 @@ theorem yPair {t : ℕ} (ht : t+1 < a) : consecutive F (P.y t) (P.y (t+1)) := by
     rw [Xtip P.G hu hu']
     simp only [firstZero,u]
     omega
-  have e1 : P.yp t ∈ down u := by
-    rw [down_iff (by simp only [level, yp, u]; omega)]
-    simp only [yp, u]
-    exact ⟨by omega, by omega, by omega⟩
-  have e2 : P.yp (t+1) ∈ down u := by
-    rw [down_iff (by simp only [level, yp, u]; omega)]
-    simp only [yp, u]
-    exact ⟨by omega, by omega, by omega⟩
-  have ne : P.y t ≠ P.y (t+1) := by
-    intro eq
-    have hh := P.G.v.injective (show P.G.v (P.yp t) = P.G.v (P.yp (t+1)) from eq)
-    simp only [yp, Site.mk.injEq] at hh
-    omega
+  have e1 : P.yp t ∈ down u := by simp [down,u,yp] <;> omega
+  have e2 : P.yp (t+1) ∈ down u := by simp [down,u,yp] <;> omega
+  have ne : P.y t ≠ P.y (t+1) := by simp [y,yp]
   exact ⟨ne, Or.inr ⟨P.G.v u,
     tip_rim P.G.valid (P.yTip hl) (bond_symm (XYbond P.G hu hu' (P.yloc hl).2 e1)), hnt,
     rim_symm (tip_rim P.G.valid (P.yTip ht) (bond_symm (XYbond P.G hu hu' (P.yloc ht).2 e2)))⟩⟩
@@ -2690,7 +2453,6 @@ theorem row_level (i : ℕ) (j : ℤ) : level (P.Xrow i j) = P.G.s := by
   simp only [level,Xrow]
   omega
 
-set_option maxHeartbeats 1800000 in
 theorem rowSign (i : ℕ) (j : ℤ) (hi : i < b+c+D)
     (hlo : (c:ℤ) ≤ i+j) (hhi : j < (c:ℤ)+a+D) (hb : fits P.G.m (P.Xrow i j)) :
     Q.E (P.G.v (P.Xrow i j)) = P.anchor Q * Sweep.forcing a c (a+b+c+D-1) i j := by
@@ -2748,7 +2510,6 @@ theorem field_zero (i j : ℤ) (h : ¬fits P.G.m (P.Yrow i j)) : P.valuesY Q i j
   apply Q.support
   exact fun hv => h (fits_of_mem P.G hv)
 
-set_option maxHeartbeats 1800000 in
 theorem fieldBoundary (i : ℕ) (j : ℤ) (hi : i < b+c+D)
     (hlo : (c:ℤ) ≤ i+j) (hhi : j < (c:ℤ)+a+D) :
     P.valuesY Q ((i:ℤ)-1) j + (P.valuesY Q i j + P.valuesY Q i (j-1)) =
@@ -2795,7 +2556,6 @@ theorem fieldBoundary (i : ℕ) (j : ℤ) (hi : i < b+c+D)
 
 def partSum : ℝ := ∑ t ∈ range a, Q.E (P.y t)*Q.q (P.y t)
 
-set_option maxHeartbeats 900000 in
 theorem string_value {d : ℕ} (hd : d ≤ D) :
     P.partSum Q = P.anchor Q * P.anchor Q * score a (b+D-d) (c+d) (sgn d) := by
   have h := P.facts
@@ -2870,7 +2630,6 @@ theorem memStrip3 (w : Site) : P.G.v w ∈ P.rot.rot.strip ↔
   simp only [level,fits]
   omega
 
-set_option maxHeartbeats 900000 in
 theorem allStrips : colorTips F (1-P.G.col) = P.strip ∪ P.rot.strip ∪ P.rot.rot.strip := by
   classical
   ext u
@@ -2886,7 +2645,6 @@ theorem allStrips : colorTips F (1-P.G.col) = P.strip ∪ P.rot.strip ∪ P.rot.
         (w.x=P.G.m.x ∨ w.y=P.G.m.y ∨ w.z=P.G.m.z) := by tauto
     exact ⟨Ymem P.G hh.1 hh.2.1,hh.1,(Ytip P.G hh.1 hh.2.1).mpr hh.2.2⟩
 
-set_option maxHeartbeats 900000 in
 theorem strip_sums :
     P.partSum Q + P.rot.partSum Q + P.rot.rot.partSum Q = 0 := by
   have hw := P.G.high
@@ -3023,7 +2781,6 @@ def old {n : ℕ} (m : AltSite n → ℝ) (v : Site) : ℝ := m (original v)
 def signal (H : Fin (h+2) → Site) (m : AltSite (h+2) → ℝ) (v : Site) : ℝ :=
   -(∑ i, if H i = v then m (spoke i) else 0)
 
-set_option maxHeartbeats 900000 in
 theorem oldSum (F : Finset Site) (H : Fin (h+2) → Site) (m : AltSite (h+2) → ℝ) (v : Site) :
     (∑ w ∈ neighbors (altan F H) (original v), m w) =
       (∑ w ∈ neighbors (benzenoid F) v, old m w) - signal H m v := by
@@ -3105,7 +2862,6 @@ theorem signalSigns (ord : cyclicTips F H) (hm : m ∈ zeroSpace (altan F H)) (v
   · subst i
     linarith only [xEq hm j]
 
-set_option maxHeartbeats 900000 in
 theorem wholeSum (ord : cyclicTips F H) (hm : m ∈ zeroSpace (altan F H)) :
     (∑ v ∈ (benzenoid F).verts, signal H m v * old m v) = 0 := by
   let r := finRotate (h+2)
@@ -3137,7 +2893,6 @@ theorem wholeSum (ord : cyclicTips F H) (hm : m ∈ zeroSpace (altan F H)) :
       rw [show m (spoke i) + m (spoke (r i)) = 0 from xEq hm i, zero_mul]
 
 
-set_option maxHeartbeats 1800000 in
 theorem oneColor (ord : cyclicTips F H) (hm : m ∈ zeroSpace (altan F H)) (k : ℤ)
     (hk : k=1 ∨ k=0) :
     (∑ v ∈ colorTips F k, signal H m v * old m v) = 0 := by
@@ -3189,7 +2944,6 @@ theorem oneColor (ord : cyclicTips F H) (hm : m ∈ zeroSpace (altan F H)) (k : 
     change signal H m v * old m v = 0
     rw [silent ord m v hnot, zero_mul]
 
-set_option maxHeartbeats 900000 in
 theorem contract (hF : isBenzenoid F) (hc : isConvex F) (ord : cyclicTips F H)
     (hm : m ∈ zeroSpace (altan F H)) (i : Fin (h+2)) : m (spoke i) = 0 := by
   by_contra hi
@@ -3232,7 +2986,6 @@ def contraction (hF : isBenzenoid F) (hc : isConvex F) (ord : cyclicTips F H) :
       rfl
     · rfl
 
-set_option maxHeartbeats 900000 in
 theorem contraction_injective (hF : isBenzenoid F) (hc : isConvex F) (ord : cyclicTips F H) :
     Function.Injective (contraction hF hc ord) := by
   intro p q he
@@ -3296,4 +3049,3 @@ end OMA.S_altan_convex_benzenoid_excess_nullity
 theorem OMA.solution : type_of% @OMA.S_altan_convex_benzenoid_excess_nullity.main := by
   intro F h H hF hc ord
   exact OMA.S_altan_convex_benzenoid_excess_nullity.Perimeter.generalBound hF hc ord
-

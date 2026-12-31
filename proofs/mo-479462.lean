@@ -1,426 +1,357 @@
 import OMAStatements.S_mo_479462
-
-open OMA.S_mo_479462
-
-open scoped nonZeroDivisors Real Matrix
-
-namespace OMA.P_mo_479462
-
+open scoped NumberField
 open NumberField
 
-lemma addSubgroup_int_eq_zmultiples (S : AddSubgroup ℤ) :
-    S = AddSubgroup.zmultiples (S.index : ℤ) := by
-  let I : Ideal ℤ := AddSubgroup.toIntSubmodule S
-  have hI : I = Ideal.span {Submodule.IsPrincipal.generator I} :=
-    (Submodule.IsPrincipal.span_singleton_generator I).symm
-  have hS : S = AddSubgroup.zmultiples (Submodule.IsPrincipal.generator I) := by
-    ext x
-    change x ∈ I ↔ _
-    conv_lhs => rw [hI]
-    rw [Ideal.mem_span_singleton, AddSubgroup.mem_zmultiples_iff, dvd_iff_exists_eq_mul_left]
-    simp only [smul_eq_mul]
-    exact exists_congr fun _ ↦ eq_comm
-  rw [hS, Int.index_zmultiples, Int.zmultiples_natAbs]
+namespace OMA.Mo479462
+open Module Polynomial
+open scoped nonZeroDivisors
 
-lemma index_prod_inl_snd (H : AddSubgroup (ℤ × ℤ)) :
-    (H.comap (AddMonoidHom.inl ℤ ℤ)).index * (H.map (AddMonoidHom.snd ℤ ℤ)).index = H.index := by
-  have hker : (AddMonoidHom.snd ℤ ℤ).ker = (AddMonoidHom.inl ℤ ℤ).range := by
-    ext ⟨x, y⟩
-    change y = 0 ↔ ∃ a : ℤ, (a, (0 : ℤ)) = (x, y)
-    exact ⟨fun hy ↦ ⟨x, Prod.ext rfl hy.symm⟩, fun ⟨_, h⟩ ↦ (congrArg Prod.snd h).symm⟩
-  have hmap : (H.map (AddMonoidHom.snd ℤ ℤ)).index = (H ⊔ (AddMonoidHom.snd ℤ ℤ).ker).index := by
-    rw [AddSubgroup.index_map, AddMonoidHom.range_eq_top_of_surjective _ Prod.snd_surjective,
-      AddSubgroup.index_top, mul_one]
-  have hrel : (H.comap (AddMonoidHom.inl ℤ ℤ)).index =
-      H.relIndex (H ⊔ (AddMonoidHom.snd ℤ ℤ).ker) := by
-    rw [AddSubgroup.index_comap, ← hker, sup_comm, AddSubgroup.relIndex_sup_right]
-  rw [hmap, hrel, AddSubgroup.relIndex_mul_index le_sup_left]
+private noncomputable def intBasis (K : Type*) [Field K] [NumberField K]
+    (hd : finrank ℚ K = 2) : Basis (Fin 2) ℤ (𝓞 K) :=
+  (RingOfIntegers.basis K).reindex (Fintype.equivOfCardEq (by
+    rw [← finrank_eq_card_basis (RingOfIntegers.basis K), RingOfIntegers.rank, hd]
+    simp))
 
-lemma closure_pair_eq_of_index_pos (H : AddSubgroup (ℤ × ℤ)) (hpos : 0 < H.index) :
-    ∃ c : ℕ, c < (H.comap (AddMonoidHom.inl ℤ ℤ)).index ∧
-      H = AddSubgroup.closure
-        {(((H.comap (AddMonoidHom.inl ℤ ℤ)).index : ℤ), (0 : ℤ)),
-         ((c : ℤ), ((H.map (AddMonoidHom.snd ℤ ℤ)).index : ℤ))} := by
-  let d := (H.comap (AddMonoidHom.inl ℤ ℤ)).index
-  let a := (H.map (AddMonoidHom.snd ℤ ℤ)).index
-  have hda : d * a = H.index := index_prod_inl_snd H
-  have hd_pos : 0 < d := Nat.pos_of_mul_pos_right (hda.symm ▸ hpos)
-  have hmap_eq : H.map (AddMonoidHom.snd ℤ ℤ) = AddSubgroup.zmultiples (a : ℤ) :=
-    addSubgroup_int_eq_zmultiples _
-  have hcomap_eq : H.comap (AddMonoidHom.inl ℤ ℤ) = AddSubgroup.zmultiples (d : ℤ) :=
-    addSubgroup_int_eq_zmultiples _
-  have ha_mem : (a : ℤ) ∈ H.map (AddMonoidHom.snd ℤ ℤ) := by
-    rw [hmap_eq]
-    exact AddSubgroup.mem_zmultiples _
-  obtain ⟨⟨x, y⟩, hxy, hy⟩ := AddSubgroup.mem_map.mp ha_mem
-  change y = (a : ℤ) at hy
-  subst hy
-  have hd0_mem : ((d : ℤ), (0 : ℤ)) ∈ H := by
-    change (d : ℤ) ∈ H.comap (AddMonoidHom.inl ℤ ℤ)
-    rw [hcomap_eq]
-    exact AddSubgroup.mem_zmultiples _
-  let c : ℕ := (x % (d : ℤ)).toNat
-  have hd_int_pos : (0 : ℤ) < d := Int.natCast_pos.mpr hd_pos
-  have hc_nonneg : 0 ≤ x % (d : ℤ) := Int.emod_nonneg x (ne_of_gt hd_int_pos)
-  have hc_lt_int : x % (d : ℤ) < d := Int.emod_lt_of_pos x hd_int_pos
-  have hc_coe : (c : ℤ) = x % (d : ℤ) := Int.toNat_of_nonneg hc_nonneg
-  have hc_lt : c < d := Int.ofNat_lt.mp (hc_coe.symm ▸ hc_lt_int)
-  have hca_mem : ((c : ℤ), (a : ℤ)) ∈ H := by
-    have hsub : (x, (a : ℤ)) - (x / (d : ℤ)) • ((d : ℤ), (0 : ℤ)) = ((c : ℤ), (a : ℤ)) := by
-      ext
-      · rw [Prod.fst_sub, Prod.smul_fst, zsmul_eq_mul, Int.cast_id, hc_coe]
-        dsimp only
-        have hdiv := Int.emod_def x (d : ℤ)
-        linarith
-      · rw [Prod.snd_sub, Prod.smul_snd, zsmul_eq_mul, Int.cast_id]
-        dsimp only
-        ring
-    rw [← hsub]
-    exact H.sub_mem hxy (H.zsmul_mem hd0_mem _)
-  refine ⟨c, hc_lt, le_antisymm ?_ ((AddSubgroup.closure_le H).mpr ?_)⟩
-  · rintro ⟨u, v⟩ huv
-    have hv_mem : v ∈ AddSubgroup.zmultiples (a : ℤ) := by
-      rw [← hmap_eq]
-      exact AddSubgroup.mem_map.mpr ⟨(u, v), huv, rfl⟩
-    obtain ⟨k, hk⟩ := AddSubgroup.mem_zmultiples_iff.mp hv_mem
-    rw [smul_eq_mul] at hk
-    have hu_mem : u - k * (c : ℤ) ∈ AddSubgroup.zmultiples (d : ℤ) := by
-      rw [← hcomap_eq]
-      change (u - k * (c : ℤ), (0 : ℤ)) ∈ H
-      have heq : (u, v) - k • ((c : ℤ), (a : ℤ)) = (u - k * (c : ℤ), (0 : ℤ)) := by
-        ext
-        · rw [Prod.fst_sub, Prod.smul_fst, zsmul_eq_mul, Int.cast_id]
-        · rw [Prod.snd_sub, Prod.smul_snd, zsmul_eq_mul, Int.cast_id]
-          dsimp only
-          linarith
-      rw [← heq]
-      exact H.sub_mem huv (H.zsmul_mem hca_mem k)
-    obtain ⟨m, hm⟩ := AddSubgroup.mem_zmultiples_iff.mp hu_mem
-    rw [smul_eq_mul] at hm
-    have heq : (u, v) = m • ((d : ℤ), (0 : ℤ)) + k • ((c : ℤ), (a : ℤ)) := by
-      ext
-      · rw [Prod.fst_add, Prod.smul_fst, Prod.smul_fst, zsmul_eq_mul, zsmul_eq_mul,
-          Int.cast_id, Int.cast_id]
-        dsimp only
-        linarith
-      · rw [Prod.snd_add, Prod.smul_snd, Prod.smul_snd, zsmul_eq_mul, zsmul_eq_mul,
-          Int.cast_id, Int.cast_id]
-        dsimp only
-        linarith
-    rw [heq]
-    exact AddSubgroup.add_mem _
-      (AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Set.mem_insert _ _)) m)
-      (AddSubgroup.zsmul_mem _
-        (AddSubgroup.subset_closure (Set.mem_insert_of_mem _ (Set.mem_singleton _))) k)
-  · intro z hz
-    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hz
-    rcases hz with rfl | rfl
-    · exact hd0_mem
-    · exact hca_mem
+private theorem noReal {K : Type*} [Field K] {p : ℕ} (hp : 0 < p)
+    {x : K} (hx : x ^ 2 = -(p : K)) (f : K →+* ℝ) : False := by
+  have he := congrArg f hx
+  simp only [map_pow, map_neg, map_natCast] at he
+  have hp' : (0 : ℝ) < p := by exact_mod_cast hp
+  nlinarith [sq_nonneg (f x)]
 
-lemma addSubgroup_prod_le_finite_and_card (B : ℕ) :
-    Finite {H : AddSubgroup (ℤ × ℤ) // 0 < H.index ∧ H.index ≤ B} ∧
-      Nat.card {H : AddSubgroup (ℤ × ℤ) // 0 < H.index ∧ H.index ≤ B} ≤ B * B := by
-  let S := {H : AddSubgroup (ℤ × ℤ) // 0 < H.index ∧ H.index ≤ B}
-  let cOf (H : S) : ℕ := (closure_pair_eq_of_index_pos H.1 H.2.1).choose
-  let φ : S → Fin B × Fin B := fun H ↦
-    let d := (H.1.comap (AddMonoidHom.inl ℤ ℤ)).index
-    let a := (H.1.map (AddMonoidHom.snd ℤ ℤ)).index
-    have hda : d * a = H.1.index := index_prod_inl_snd H.1
-    have hd_pos : 0 < d := Nat.pos_of_mul_pos_right (hda.symm ▸ H.2.1)
-    have ha_pos : 0 < a := Nat.pos_of_mul_pos_left (hda.symm ▸ H.2.1)
-    have hc_lt : cOf H < d := (closure_pair_eq_of_index_pos H.1 H.2.1).choose_spec.1
-    have hda_le : d * a ≤ B := hda ▸ H.2.2
-    have hd_le : d ≤ B := le_trans (Nat.le_mul_of_pos_right d ha_pos) hda_le
-    have hy_lt : (a - 1) * d + cOf H < B := by
-      have h1 : (a - 1) * d + cOf H < (a - 1) * d + d := Nat.add_lt_add_left hc_lt _
-      have h2 : (a - 1) * d + d = d * a := by
-        rw [← add_one_mul (a - 1) d, show a - 1 + 1 = a from by omega, mul_comm]
-      exact lt_of_lt_of_le (h2 ▸ h1) hda_le
-    (⟨d - 1, by omega⟩, ⟨(a - 1) * d + cOf H, hy_lt⟩)
-  have hφ_inj : Function.Injective φ := by
-    intro H₁ H₂ hEq
-    have h1 := congrArg (fun p : Fin B × Fin B ↦ p.1.val) hEq
-    have h2 := congrArg (fun p : Fin B × Fin B ↦ p.2.val) hEq
-    dsimp only [φ] at h1 h2
-    set d₁ := (H₁.1.comap (AddMonoidHom.inl ℤ ℤ)).index
-    set d₂ := (H₂.1.comap (AddMonoidHom.inl ℤ ℤ)).index
-    set a₁ := (H₁.1.map (AddMonoidHom.snd ℤ ℤ)).index
-    set a₂ := (H₂.1.map (AddMonoidHom.snd ℤ ℤ)).index
-    have hd₁_pos : 0 < d₁ :=
-      Nat.pos_of_mul_pos_right ((index_prod_inl_snd H₁.1).symm ▸ H₁.2.1)
-    have hd₂_pos : 0 < d₂ :=
-      Nat.pos_of_mul_pos_right ((index_prod_inl_snd H₂.1).symm ▸ H₂.2.1)
-    have hd_eq : d₁ = d₂ := by omega
-    have hc₁_lt : cOf H₁ < d₁ := (closure_pair_eq_of_index_pos H₁.1 H₁.2.1).choose_spec.1
-    have hc₂_lt : cOf H₂ < d₂ := (closure_pair_eq_of_index_pos H₂.1 H₂.2.1).choose_spec.1
-    rw [← hd_eq] at hc₂_lt h2
-    have ha_eq : a₁ - 1 = a₂ - 1 := by
-      by_contra hne
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hle : a₁ - 1 + 1 ≤ a₂ - 1 := hlt
-        have : (a₁ - 1) * d₁ + cOf H₁ < (a₂ - 1) * d₁ + cOf H₂ := by nlinarith
-        omega
-      · have hle : a₂ - 1 + 1 ≤ a₁ - 1 := hgt
-        have : (a₂ - 1) * d₁ + cOf H₂ < (a₁ - 1) * d₁ + cOf H₁ := by nlinarith
-        omega
-    have ha₁_pos : 0 < a₁ :=
-      Nat.pos_of_mul_pos_left ((index_prod_inl_snd H₁.1).symm ▸ H₁.2.1)
-    have ha₂_pos : 0 < a₂ :=
-      Nat.pos_of_mul_pos_left ((index_prod_inl_snd H₂.1).symm ▸ H₂.2.1)
-    have ha_eq' : a₁ = a₂ := by omega
-    have hc_eq : cOf H₁ = cOf H₂ := by
-      rw [ha_eq] at h2
-      omega
-    apply Subtype.ext
-    rw [(closure_pair_eq_of_index_pos H₁.1 H₁.2.1).choose_spec.2,
-      (closure_pair_eq_of_index_pos H₂.1 H₂.2.1).choose_spec.2]
-    change AddSubgroup.closure {((d₁ : ℤ), (0 : ℤ)), ((cOf H₁ : ℤ), (a₁ : ℤ))} =
-      AddSubgroup.closure {((d₂ : ℤ), (0 : ℤ)), ((cOf H₂ : ℤ), (a₂ : ℤ))}
-    rw [hd_eq, ha_eq', hc_eq]
-  haveI : Finite S := Finite.of_injective φ hφ_inj
-  refine ⟨inferInstance, ?_⟩
-  calc Nat.card S ≤ Nat.card (Fin B × Fin B) := Nat.card_le_card_of_injective φ hφ_inj
-    _ = B * B := by simp
-
-end OMA.P_mo_479462
-
-theorem OMA.solution : type_of% @OMA.S_mo_479462.main := by
-  intro p hp hp4 K _ _ hdim ⟨x, hx⟩
-  have hnrReal : NumberField.InfinitePlace.nrRealPlaces K = 0 := by
-    classical
-    rw [NumberField.InfinitePlace.nrRealPlaces, Fintype.card_eq_zero_iff]
-    refine ⟨fun ⟨w, hw⟩ ↦ ?_⟩
-    let φ := NumberField.InfinitePlace.embedding_of_isReal hw
-    have h1 : 0 ≤ (φ x) ^ 2 := sq_nonneg _
-    have h2 : (φ x) ^ 2 = -(p : ℝ) := by
-      rw [← map_pow, hx, map_neg, map_natCast]
-    have h3 : (0 : ℝ) < p := Nat.cast_pos.mpr hp.pos
-    linarith
-  have hnrComplex : NumberField.InfinitePlace.nrComplexPlaces K = 1 := by
-    have hplaces := NumberField.InfinitePlace.card_add_two_mul_card_eq_rank K
-    omega
-  let m : ℕ := (p + 1) / 4
-  have hm : 4 * m = p + 1 := by omega
-  let ω : K := (1 + x) / 2
-  have hω_sq : ω ^ 2 = ω - (m : K) := by
-    have hmK : (4 : K) * (m : K) = (p : K) + 1 := by exact_mod_cast hm
-    have h4 : (4 : K) * (ω ^ 2 - (ω - (m : K))) = 0 := by
-      dsimp only [ω]
-      calc (4 : K) * (((1 + x) / 2) ^ 2 - ((1 + x) / 2 - (m : K)))
-          = x ^ 2 + (p : K) + (4 * (m : K) - ((p : K) + 1)) := by ring
-        _ = 0 := by rw [hx, hmK]; ring
-    exact sub_eq_zero.mp ((mul_eq_zero.mp h4).resolve_left (by norm_num))
-  have hω_int : IsIntegral ℤ ω := by
-    refine ⟨Polynomial.X ^ 2 - (Polynomial.X - Polynomial.C (m : ℤ)), ?_, ?_⟩
-    · refine Polynomial.monic_X_pow_sub ?_
-      have hdeg1 : (Polynomial.X : Polynomial ℤ).degree < (2 : ℕ) :=
-        Polynomial.degree_X_le.trans_lt (by decide)
-      have hdeg2 : (Polynomial.C (m : ℤ) : Polynomial ℤ).degree < (2 : ℕ) :=
-        Polynomial.degree_C_le.trans_lt (by decide)
-      exact (Polynomial.degree_sub_le _ _).trans_lt (max_lt hdeg1 hdeg2)
-    · rw [Polynomial.eval₂_sub, Polynomial.eval₂_pow, Polynomial.eval₂_X,
-        Polynomial.eval₂_sub, Polynomial.eval₂_X, Polynomial.eval₂_C, eq_intCast, Int.cast_natCast]
-      linear_combination hω_sq
-  let ω₀ : NumberField.RingOfIntegers K := ⟨ω, hω_int⟩
-  have hli : LinearIndependent ℚ ![(1 : K), ω] := by
-    rw [Fintype.linearIndependent_iff]
-    intro c hc i
-    simp only [Fin.sum_univ_two, Fin.isValue, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one] at hc
-    by_cases hc1 : c 1 = 0
-    · have hc0 : c 0 = 0 := by
-        rw [hc1, zero_smul, add_zero, Algebra.smul_def, mul_one] at hc
-        exact (algebraMap ℚ K).injective (hc.trans (map_zero _).symm)
-      fin_cases i <;> assumption
-    · exfalso
-      have hc1K : algebraMap ℚ K (c 1) ≠ 0 := by
-        intro h0
-        exact hc1 ((algebraMap ℚ K).injective (h0.trans (map_zero _).symm))
-      rw [Algebra.smul_def, mul_one, Algebra.smul_def] at hc
-      have hω_rat : ω = algebraMap ℚ K (-(c 0 / c 1)) := by
-        rw [map_neg, map_div₀, ← neg_div]
-        refine (eq_div_iff hc1K).mpr ?_
-        rw [mul_comm]
-        linear_combination hc
-      let q : ℚ := 2 * (-(c 0 / c 1)) - 1
-      have hxq : x = algebraMap ℚ K q := by
-        simp only [q, map_sub, map_mul, map_ofNat, map_one, ← hω_rat, ω]
-        ring
-      have hq2 : q ^ 2 = -(p : ℚ) := by
-        apply (algebraMap ℚ K).injective
-        rw [map_pow, ← hxq, hx, map_neg, map_natCast]
-      have hp_pos : (0 : ℚ) < p := Nat.cast_pos.mpr hp.pos
-      linarith [sq_nonneg q]
-  let bQ : Module.Basis (Fin 2) ℚ K :=
-    basisOfLinearIndependentOfCardEqFinrank hli (by rw [hdim, Fintype.card_fin])
-  have hbQ0 : bQ 0 = 1 := by
-    rw [coe_basisOfLinearIndependentOfCardEqFinrank]
-    rfl
-  have hbQ1 : bQ 1 = ω := by
-    rw [coe_basisOfLinearIndependentOfCardEqFinrank]
-    rfl
-  have htr1 : Algebra.trace ℚ K (1 : K) = 2 := by
-    have h := Algebra.trace_algebraMap_of_basis bQ 1
-    simpa only [map_one, Fintype.card_fin, nsmul_eq_mul, mul_one, Nat.cast_ofNat] using h
-  have htrω : Algebra.trace ℚ K ω = 1 := by
-    rw [Algebra.trace_eq_matrix_trace bQ ω, Matrix.trace, Fin.sum_univ_two,
-      Matrix.diag_apply, Matrix.diag_apply,
-      Algebra.leftMulMatrix_eq_repr_mul, Algebra.leftMulMatrix_eq_repr_mul,
-      hbQ0, hbQ1, mul_one, ← hbQ1, Module.Basis.repr_self]
-    have hω_mul : bQ 1 * bQ 1 = (-(m : ℚ)) • bQ 0 + (1 : ℚ) • bQ 1 := by
-      rw [hbQ0, hbQ1, ← pow_two, hω_sq, Algebra.smul_def, mul_one, one_smul,
-        map_neg, map_natCast]
+private theorem discrBound {K : Type*} [Field K] [NumberField K] {p : ℕ}
+    (hp : 0 < p) (hm : p % 4 = 3) (hd : finrank ℚ K = 2)
+    {x : K} (hx : x ^ 2 = -(p : K)) : |(discr K : ℝ)| ≤ p := by
+  let n : ℕ := p / 4 + 1
+  have hn : 4 * n = p + 1 := by dsimp [n]; omega
+  have hnK : 4 * (n : K) = (p : K) + 1 := by exact_mod_cast hn
+  let y : K := (1 + x) / 2
+  have hy : y ^ 2 = y - (n : K) := by
+    calc
+      y ^ 2 = (1 + 2 * x + x ^ 2) / 4 := by dsimp [y]; ring
+      _ = y - (n : K) := by rw [hx]; dsimp [y]; linear_combination hnK / 4
+  have hyInt : IsIntegral ℤ y := by
+    refine ⟨X ^ 2 + (-X + C (n : ℤ)), monic_X_pow_add ?_, ?_⟩
+    · have hdeg : degree (-X + C (n : ℤ)) ≤ ((1 : ℕ) : WithBot ℕ) :=
+        degree_add_le_of_degree_le (by rw [degree_neg, degree_X]; decide) (degree_C_le.trans (by decide))
+      exact hdeg.trans_lt (by decide)
+    · simp [hy, sub_eq_add_neg, add_assoc]
+  let z : 𝓞 K := ⟨y, hyInt⟩
+  have hz : algebraMap (𝓞 K) K z = y := rfl
+  have hli : LinearIndependent ℚ (![1, y] : Fin 2 → K) := by
+    rw [LinearIndependent.pair_iff' (one_ne_zero : (1 : K) ≠ 0)]
+    intro a ha
+    have ha' : algebraMap ℚ K a = y := by simpa [Algebra.smul_def] using ha
+    have he : x = algebraMap ℚ K (2 * a - 1) := by
+      rw [map_sub, map_mul, map_one, ha']
+      norm_num
+      dsimp [y]
       ring
-    rw [hω_mul, map_add, map_smul, map_smul, Module.Basis.repr_self, Module.Basis.repr_self]
-    simp
-  have htrω2 : Algebra.trace ℚ K (ω * ω) = 1 - 2 * (m : ℚ) := by
-    have hω_mul : ω * ω = ω - (m : ℚ) • (1 : K) := by
-      rw [← pow_two, hω_sq, Algebra.smul_def, mul_one, map_natCast]
-    rw [hω_mul, map_sub, map_smul, htrω, htr1]
-    ring
-  have hdiscr_v : Algebra.discr ℚ ![(1 : K), ω] = -(p : ℚ) := by
+    have hq : (2 * a - 1) ^ 2 = -(p : ℚ) := by
+      apply (algebraMap ℚ K).injective
+      simpa only [map_pow, map_neg, map_natCast, ← he] using hx
+    have hpr : (0 : ℚ) < p := by exact_mod_cast hp
+    nlinarith [sq_nonneg (2 * a - 1)]
+  let c : Basis (Fin 2) ℚ K := basisOfLinearIndependentOfCardEqFinrank hli (by simp [hd])
+  have hc : (c : Fin 2 → K) = ![1, y] := coe_basisOfLinearIndependentOfCardEqFinrank ..
+  have hc0 : c 0 = 1 := by rw [show c 0 = (![1, y] : Fin 2 → K) 0 from congrFun hc 0]; rfl
+  have hc1 : c 1 = y := by rw [show c 1 = (![1, y] : Fin 2 → K) 1 from congrFun hc 1]; rfl
+  have ht1 : Algebra.trace ℚ K 1 = 2 := by
+    simpa [hd] using (Algebra.trace_algebraMap (R := ℚ) (S := K) (1 : ℚ))
+  have hty : Algebra.trace ℚ K y = 1 := by
+    rw [Algebra.trace_eq_matrix_trace c, Matrix.trace, Fin.sum_univ_two]
+    simp only [Matrix.diag_apply, Algebra.leftMulMatrix_apply, LinearMap.toMatrix_apply]
+    change c.repr (y * c 0) 0 + c.repr (y * c 1) 1 = 1
+    have h0 : y * c 0 = c 1 := by rw [hc0, hc1, mul_one]
+    have h1 : y * c 1 = c 1 - (n : ℚ) • c 0 := by
+      rw [hc1, hc0, ← pow_two, hy]
+      simp [Algebra.smul_def]
+    rw [h0, h1]
+    simp [Basis.repr_self, map_sub, map_smul]
+  have htn : Algebra.trace ℚ K (n : K) = 2 * (n : ℚ) := by
+    simpa [hd, two_smul, two_mul] using
+      (Algebra.trace_algebraMap (R := ℚ) (S := K) (n : ℚ))
+  have hloc (a : 𝓞 K) : (Algebra.trace ℤ (𝓞 K) a : ℚ) =
+      Algebra.trace ℚ K (algebraMap (𝓞 K) K a) :=
+    (Algebra.trace_localization ℤ (Rₘ := ℚ) (Sₘ := K) ℤ⁰ a).symm
+  have htz0 : Algebra.trace ℤ (𝓞 K) 1 = 2 := by
+    apply (Int.cast_injective (α := ℚ))
+    rw [hloc]
+    simpa using ht1
+  have htz1 : Algebra.trace ℤ (𝓞 K) z = 1 := by
+    apply (Int.cast_injective (α := ℚ))
+    rw [hloc, hz]
+    simpa using hty
+  have htz2 : Algebra.trace ℤ (𝓞 K) (z * z) = 1 - 2 * (n : ℤ) := by
+    apply (Int.cast_injective (α := ℚ))
+    rw [hloc, map_mul, hz, ← pow_two, hy, map_sub, hty, htn]
+    norm_num
+  -- The pair (1, z) has discriminant -p, and its change of basis is integral.
+  have hv : Algebra.discr ℤ (![1, z] : Fin 2 → 𝓞 K) = -(p : ℤ) := by
     rw [Algebra.discr_def, Matrix.det_fin_two]
     simp only [Algebra.traceMatrix_apply, Algebra.traceForm_apply, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.cons_val_fin_one, one_mul, mul_one, htr1, htrω, htrω2]
-    have hmQ : (4 : ℚ) * (m : ℚ) = (p : ℚ) + 1 := by exact_mod_cast hm
+      Matrix.cons_val_one, one_mul, mul_one, htz0, htz1, htz2]
+    have hh : (4 : ℤ) * n = (p : ℤ) + 1 := by exact_mod_cast hn
     linarith
-  have hcard_idx : Fintype.card (Module.Free.ChooseBasisIndex ℤ (NumberField.RingOfIntegers K)) = 2 := by
-    rw [← Module.finrank_eq_card_basis (NumberField.RingOfIntegers.basis K),
-      NumberField.RingOfIntegers.rank, hdim]
-  let eIdx := Fintype.equivFinOfCardEq hcard_idx
-  let b₀ : Module.Basis (Fin 2) ℤ (NumberField.RingOfIntegers K) :=
-    (NumberField.RingOfIntegers.basis K).reindex eIdx
-  let bQ₀ : Module.Basis (Fin 2) ℚ K :=
-    (NumberField.integralBasis K).reindex eIdx
-  let P : Matrix (Fin 2) (Fin 2) ℤ := fun i j ↦ b₀.repr (if j = 0 then 1 else ω₀) i
-  have hvec : bQ₀ ᵥ* (P.map (algebraMap ℤ ℚ)).map (algebraMap ℚ K) = ![(1 : K), ω] := by
-    ext j
-    have hbQ₀_apply : ∀ i : Fin 2, bQ₀ i = algebraMap (NumberField.RingOfIntegers K) K (b₀ i) :=
-      fun i ↦ by simp [bQ₀, b₀]
-    simp only [Matrix.vecMul, dotProduct, Matrix.map_apply, hbQ₀_apply]
-    have hsum : ∑ i : Fin 2, algebraMap (NumberField.RingOfIntegers K) K (b₀ i) *
-        algebraMap ℚ K (algebraMap ℤ ℚ (P i j)) =
-        algebraMap (NumberField.RingOfIntegers K) K (∑ i : Fin 2, P i j • b₀ i) := by
-      rw [map_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [Algebra.smul_def, map_mul, mul_comm,
-        ← IsScalarTower.algebraMap_apply ℤ ℚ K, ← IsScalarTower.algebraMap_apply ℤ _ K]
-    rw [hsum]
-    have hrepr : ∑ i : Fin 2, P i j • b₀ i = (if j = 0 then 1 else ω₀) := b₀.sum_repr _
-    rw [hrepr]
-    fin_cases j <;> rfl
-  have hdiscr_dvd : P.det ^ 2 * NumberField.discr K = -(p : ℤ) := by
-    have hQ : Algebra.discr ℚ ![(1 : K), ω] =
-        (P.map (algebraMap ℤ ℚ)).det ^ 2 * Algebra.discr ℚ bQ₀ := by
-      rw [← hvec, Algebra.discr_of_matrix_vecMul]
-    have hbQ₀ : Algebra.discr ℚ bQ₀ = (NumberField.discr K : ℚ) := by
-      dsimp only [bQ₀]
-      rw [Module.Basis.coe_reindex, Algebra.discr_reindex, ← NumberField.coe_discr]
-    have hdet : (P.map (algebraMap ℤ ℚ)).det = (P.det : ℚ) :=
-      (RingHom.map_det (algebraMap ℤ ℚ) P).symm
-    rw [hdiscr_v, hbQ₀, hdet] at hQ
-    exact Int.cast_injective (α := ℚ) (by simpa [eq_comm] using hQ)
-  have hdiscr_le : (NumberField.discr K).natAbs ≤ p := by
-    have hnat : P.det.natAbs ^ 2 * (NumberField.discr K).natAbs = p := by
-      have := congrArg Int.natAbs hdiscr_dvd
-      simpa [Int.natAbs_mul, Int.natAbs_pow, Int.natAbs_neg] using this
-    have hPne : P.det.natAbs ^ 2 ≠ 0 := by
-      intro h0
-      rw [h0, zero_mul] at hnat
-      exact hp.ne_zero hnat.symm
-    rw [← hnat]
-    exact Nat.le_mul_of_pos_left _ (Nat.pos_of_ne_zero hPne)
-  let M_K : ℝ := (4 / Real.pi) ^ NumberField.InfinitePlace.nrComplexPlaces K *
-    ((Module.finrank ℚ K).factorial / (Module.finrank ℚ K : ℝ) ^ (Module.finrank ℚ K) *
-      Real.sqrt |(NumberField.discr K : ℝ)|)
-  let B : ℕ := Nat.floor M_K
-  have hclass_le : NumberField.classNumber K ≤
-      Nat.card {I : (Ideal (NumberField.RingOfIntegers K))⁰ //
-        Ideal.absNorm (I : Ideal (NumberField.RingOfIntegers K)) ≤ B} := by
-    let g : ClassGroup (NumberField.RingOfIntegers K) →
-        {I : (Ideal (NumberField.RingOfIntegers K))⁰ //
-          Ideal.absNorm (I : Ideal (NumberField.RingOfIntegers K)) ≤ B} := fun C ↦
-      let hEx := NumberField.exists_ideal_in_class_of_norm_le C
-      ⟨hEx.choose, Nat.le_floor hEx.choose_spec.2⟩
-    have hg_inj : Function.Injective g := by
-      intro C₁ C₂ hEq
-      have hI : (g C₁).1 = (g C₂).1 := congrArg Subtype.val hEq
-      have hc₁ := (NumberField.exists_ideal_in_class_of_norm_le C₁).choose_spec.1
-      have hc₂ := (NumberField.exists_ideal_in_class_of_norm_le C₂).choose_spec.1
-      rw [← hc₁, ← hc₂]
-      exact congrArg ClassGroup.mk0 hI
-    have hfin : Finite {I : (Ideal (NumberField.RingOfIntegers K))⁰ //
-        Ideal.absNorm (I : Ideal (NumberField.RingOfIntegers K)) ≤ B} :=
-      Ideal.finite_setOfPred_absNorm_le₀ B
-    rw [NumberField.classNumber, ← Nat.card_eq_fintype_card]
-    exact Nat.card_le_card_of_injective g hg_inj
-  let eAdd : NumberField.RingOfIntegers K ≃+ ℤ × ℤ :=
-    { toFun := fun z ↦ (b₀.repr z 0, b₀.repr z 1)
-      invFun := fun u ↦ u.1 • b₀ 0 + u.2 • b₀ 1
-      left_inv := fun z ↦ by
-        have h := b₀.sum_repr z
-        rw [Fin.sum_univ_two] at h
-        exact h
-      right_inv := fun ⟨u, v⟩ ↦ by
-        ext <;> (dsimp only; simp only [map_add, map_smul, map_zsmul, b₀.repr_self,
-          Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, Finsupp.single_apply,
-          smul_eq_mul, Fin.isValue]; simp)
-      map_add' := fun z₁ z₂ ↦ by
-        ext <;> simp }
-  have ⟨hfinH, hcardH⟩ := OMA.P_mo_479462.addSubgroup_prod_le_finite_and_card B
-  have hideal_le : Nat.card {I : (Ideal (NumberField.RingOfIntegers K))⁰ //
-      Ideal.absNorm (I : Ideal (NumberField.RingOfIntegers K)) ≤ B} ≤
-      Nat.card {H : AddSubgroup (ℤ × ℤ) // 0 < H.index ∧ H.index ≤ B} := by
-    let ψ : {I : (Ideal (NumberField.RingOfIntegers K))⁰ //
-        Ideal.absNorm (I : Ideal (NumberField.RingOfIntegers K)) ≤ B} →
-        {H : AddSubgroup (ℤ × ℤ) // 0 < H.index ∧ H.index ≤ B} := fun I ↦
-      ⟨(I.1 : Ideal (NumberField.RingOfIntegers K)).toAddSubgroup.map eAdd.toAddMonoidHom, by
-        rw [AddSubgroup.index_map_of_bijective eAdd.bijective, ← Ideal.absNorm_eq_index]
-        exact ⟨Ideal.absNorm_pos_of_nonZeroDivisors I.1, I.2⟩⟩
-    have hψ_inj : Function.Injective ψ := by
-      intro I₁ I₂ hEq
-      have hSub : (ψ I₁).1 = (ψ I₂).1 := congrArg Subtype.val hEq
-      dsimp only [ψ] at hSub
+  let b := intBasis K hd
+  let P := b.toMatrix (![1, z] : Fin 2 → 𝓞 K)
+  have heq : Matrix.vecMul (b : Fin 2 → 𝓞 K) (P.map (algebraMap ℤ (𝓞 K))) =
+      (![1, z] : Fin 2 → 𝓞 K) := by
+    funext j
+    rw [Matrix.vecMul, dotProduct]
+    convert b.sum_repr ((![1, z] : Fin 2 → 𝓞 K) j) using 1
+    apply Finset.sum_congr rfl
+    intro i _
+    simp [P, Basis.toMatrix_apply, Algebra.smul_def, mul_comm]
+  have hprod := Algebra.discr_of_matrix_vecMul (b : Fin 2 → 𝓞 K) P
+  rw [heq, hv, discr_eq_discr K b] at hprod
+  have hdet : P.det ≠ 0 := by
+    intro he
+    rw [he, zero_pow (by decide : (2 : ℕ) ≠ 0), zero_mul] at hprod
+    omega
+  have hprodR : -(p : ℝ) = (P.det : ℝ) ^ 2 * (discr K : ℝ) := by exact_mod_cast hprod
+  have hmR := congrArg abs hprodR
+  rw [abs_neg, abs_of_nonneg (Nat.cast_nonneg p), abs_mul, abs_of_nonneg (sq_nonneg _)] at hmR
+  have hg : (1 : ℝ) ≤ (P.det : ℝ) ^ 2 := by
+    have hgz : (1 : ℤ) ≤ P.det ^ 2 := by
+      have hh := sq_pos_of_ne_zero hdet
+      omega
+    exact_mod_cast hgz
+  nlinarith [abs_nonneg (discr K : ℝ),
+    mul_nonneg (sub_nonneg.mpr hg) (abs_nonneg (discr K : ℝ))]
+
+private theorem cyclicNat (S : AddSubgroup ℤ) :
+    ∃ a : ℕ, ∀ t : ℤ, t ∈ S ↔ (a : ℤ) ∣ t := by
+  obtain ⟨g, hg⟩ := Int.subgroup_cyclic S
+  refine ⟨g.natAbs, fun t => ?_⟩
+  rw [hg, ← AddSubgroup.zmultiples_eq_closure, Int.mem_zmultiples_iff, Int.natAbs_dvd]
+
+private theorem latticeDescription (L : AddSubgroup (ℤ × ℤ)) {m : ℕ}
+    (hm : 0 < m) (hm₁ : ((m : ℤ), 0) ∈ L) (hm₂ : (0, (m : ℤ)) ∈ L) :
+    ∃ a d : ℕ, ∃ r : ℤ, 0 < a ∧ 0 < d ∧ 0 ≤ r ∧ r < (d : ℤ) ∧
+      ∀ u : ℤ × ℤ, u ∈ L ↔ ∃ k l : ℤ, u = (k * (a : ℤ), k * r + l * (d : ℤ)) := by
+  let f := AddMonoidHom.fst ℤ ℤ
+  let g := AddMonoidHom.inr ℤ ℤ
+  obtain ⟨a, ha⟩ := cyclicNat (L.map f)
+  obtain ⟨d, hd⟩ := cyclicNat (L.comap g)
+  have hma : (a : ℤ) ∣ (m : ℤ) := (ha m).mp (AddSubgroup.mem_map.mpr ⟨_, hm₁, rfl⟩)
+  have hmd : (d : ℤ) ∣ (m : ℤ) := (hd m).mp hm₂
+  have ha0 : 0 < a := by
+    by_contra! h
+    have hh : a = 0 := by omega
+    simp [hh] at hma
+    omega
+  have hd0 : 0 < d := by
+    by_contra! h
+    have hh : d = 0 := by omega
+    simp [hh] at hmd
+    omega
+  obtain ⟨⟨a', r'⟩, huv, hfirst⟩ := AddSubgroup.mem_map.mp ((ha a).mpr (dvd_refl _))
+  change a' = (a : ℤ) at hfirst
+  subst a'
+  let r := r' % (d : ℤ)
+  have hdmem : (0, (d : ℤ)) ∈ L := (hd d).mpr (dvd_refl _)
+  have hrmem : ((a : ℤ), r) ∈ L := by
+    have hh := L.sub_mem huv (L.zsmul_mem hdmem (r' / (d : ℤ)))
+    convert hh using 1
+    apply Prod.ext
+    · simp
+    · change r = r' - r' / (d : ℤ) * (d : ℤ)
+      dsimp [r]
+      rw [mul_comm (r' / (d : ℤ)) (d : ℤ)]
+      have := Int.emod_add_mul_ediv r' (d : ℤ)
+      omega
+  refine ⟨a, d, r, ha0, hd0, Int.emod_nonneg _ (by omega), Int.emod_lt_of_pos _ (by omega), ?_⟩
+  intro u
+  constructor
+  · intro hu
+    obtain ⟨k, hk⟩ := (ha u.1).mp (AddSubgroup.mem_map.mpr ⟨u, hu, rfl⟩)
+    have hsub := L.sub_mem hu (L.zsmul_mem hrmem k)
+    have hzero : (0, u.2 - k * r) ∈ L := by
+      convert hsub using 1
+      apply Prod.ext
+      · change 0 = u.1 - k * (a : ℤ)
+        rw [hk, mul_comm, sub_self]
+      · rfl
+    obtain ⟨l, hl⟩ := (hd _).mp hzero
+    exact ⟨k, l, Prod.ext (hk.trans (mul_comm ..)) (by linarith [mul_comm (d : ℤ) l])⟩
+  · rintro ⟨k, l, rfl⟩
+    convert L.add_mem (L.zsmul_mem hrmem k) (L.zsmul_mem hdmem l) using 1
+    apply Prod.ext
+    · simp
+    · rfl
+
+private theorem eqOfDvdSub {a : ℕ} {u v : ℤ}
+    (hu : 0 ≤ u) (hv : 0 ≤ v) (hua : u < (a : ℤ)) (hva : v < (a : ℤ))
+    (hdiv : (a : ℤ) ∣ u - v) : u = v := by
+  have hlt : (u - v).natAbs < (a : ℤ).natAbs := by omega
+  exact sub_eq_zero.mp (Int.eq_zero_of_dvd_of_natAbs_lt_natAbs hdiv hlt)
+
+private theorem latticeIndexGe (L : AddSubgroup (ℤ × ℤ)) {a d : ℕ} {r : ℤ}
+    (ha : 0 < a) (hindex : L.index ≠ 0)
+    (hmem : ∀ u : ℤ × ℤ, u ∈ L ↔ ∃ k l : ℤ, u = (k * (a : ℤ), k * r + l * (d : ℤ))) :
+    a * d ≤ L.index := by
+  rw [AddSubgroup.index_eq_card] at hindex ⊢
+  let : Finite ((ℤ × ℤ) ⧸ L) := Nat.finite_of_card_ne_zero hindex
+  let f : Fin a × Fin d → (ℤ × ℤ) ⧸ L := fun uv =>
+    QuotientAddGroup.mk ((uv.1.val : ℤ), (uv.2.val : ℤ))
+  have hf : Function.Injective f := by
+    intro u v huv
+    have hsub := QuotientAddGroup.eq_iff_sub_mem.mp huv
+    obtain ⟨k, l, h⟩ := (hmem _).mp hsub
+    have h₁ : (u.1.val : ℤ) - v.1.val = k * (a : ℤ) := congrArg Prod.fst h
+    have h₂ : (u.2.val : ℤ) - v.2.val = k * r + l * (d : ℤ) := congrArg Prod.snd h
+    have hfirst : (u.1.val : ℤ) = v.1.val :=
+      eqOfDvdSub (by omega) (by omega) (by exact_mod_cast u.1.isLt)
+        (by exact_mod_cast v.1.isLt) ⟨k, h₁.trans (mul_comm ..)⟩
+    have hk : k = 0 := by
+      have hh : k * (a : ℤ) = 0 := by linarith only [hfirst, h₁]
+      exact (mul_eq_zero.mp hh).resolve_right (by omega)
+    simp only [hk, zero_mul, zero_add] at h₂
+    have hsecond : (u.2.val : ℤ) = v.2.val :=
+      eqOfDvdSub (by omega) (by omega) (by exact_mod_cast u.2.isLt)
+        (by exact_mod_cast v.2.isLt) ⟨l, h₂.trans (mul_comm ..)⟩
+    exact Prod.ext (Fin.ext (by exact_mod_cast hfirst)) (Fin.ext (by exact_mod_cast hsecond))
+  simpa [Nat.card_prod] using Nat.card_le_card_of_injective f hf
+
+private theorem classBound {K : Type*} [Field K] [NumberField K]
+    (hd : finrank ℚ K = 2) {B : ℕ}
+    (hB : ∀ C : ClassGroup (𝓞 K), ∃ I : (Ideal (𝓞 K))⁰,
+      ClassGroup.mk0 I = C ∧ (I : Ideal (𝓞 K)).absNorm ≤ B) :
+    classNumber K ≤ B * B := by
+  classical
+  choose I hclass hnorm using hB
+  let e : (𝓞 K) ≃+ ℤ × ℤ :=
+    ((intBasis K hd).equivFun.trans (LinearEquiv.piFinTwo ℤ (fun _ => ℤ))).toAddEquiv
+  let L (C : ClassGroup (𝓞 K)) :=
+    (I C : Ideal (𝓞 K)).toAddSubgroup.map e.toAddMonoidHom
+  have hidx (C) : (L C).index = (I C : Ideal (𝓞 K)).absNorm := by
+    rw [Ideal.absNorm_eq_index]
+    exact AddSubgroup.index_map_equiv _ e
+  have hdesc (C : ClassGroup (𝓞 K)) :
+      ∃ a d : ℕ, ∃ r : ℤ, 0 < a ∧ 0 < d ∧ 0 ≤ r ∧ r < (d : ℤ) ∧ a * d ≤ B ∧
+        ∀ u : ℤ × ℤ, u ∈ L C ↔ ∃ k l : ℤ, u = (k * (a : ℤ), k * r + l * (d : ℤ)) := by
+    let J : Ideal (𝓞 K) := I C
+    let m := J.absNorm
+    have hm : m ≠ 0 := by
+      intro h
+      have hz := Ideal.absNorm_eq_zero_iff.mp h
+      exact (mem_nonZeroDivisors_iff_ne_zero.mp (I C).2) (by simpa using hz)
+    have hmul (u : ℤ × ℤ) : (m : ℤ) • u ∈ L C := by
+      apply AddSubgroup.mem_map.mpr
+      refine ⟨(m : ℤ) • e.symm u, ?_, ?_⟩
+      · change (m : ℤ) • e.symm u ∈ J
+        rw [zsmul_eq_mul, mul_comm]
+        apply J.mul_mem_left
+        simpa [m] using Ideal.absNorm_mem J
+      · change e ((m : ℤ) • e.symm u) = _
+        rw [map_zsmul, e.apply_symm_apply]
+    have hm₁ : ((m : ℤ), 0) ∈ L C := by simpa using hmul (1, 0)
+    have hm₂ : (0, (m : ℤ)) ∈ L C := by simpa using hmul (0, 1)
+    obtain ⟨a, d, r, ha, hd', hr, hrd, he⟩ :=
+      latticeDescription (L C) (Nat.pos_of_ne_zero hm) hm₁ hm₂
+    have hix : (L C).index ≠ 0 := by rw [hidx]; exact hm
+    refine ⟨a, d, r, ha, hd', hr, hrd, ?_, he⟩
+    exact (latticeIndexGe (L C) ha hix he).trans ((hidx C).trans_le (hnorm C))
+  choose a d r ha hd' hr hrd hsize hmem using hdesc
+  have hdB (C) : d C ≤ B := by
+    exact (Nat.le_mul_of_pos_left _ (ha C)).trans (hsize C)
+  have hrB (C) : (r C).toNat < d C := by
+    have := hrd C
+    have := hr C
+    omega
+  -- With d fixed, quotient and remainder modulo d recover a - 1 and r.
+  let code (C) := (r C).toNat + d C * (a C - 1)
+  have hcode (C) : code C < B := by
+    have h := Nat.add_lt_add_right (hrB C) (d C * (a C - 1))
+    have hs : (a C - 1).succ = a C := by have := ha C; omega
+    rw [add_comm (d C), ← Nat.mul_succ, hs, Nat.mul_comm (d C) (a C)] at h
+    exact h.trans_le (hsize C)
+  let f (C : ClassGroup (𝓞 K)) : Fin B × Fin B :=
+    (⟨d C - 1, by have := hdB C; have := hd' C; omega⟩, ⟨code C, hcode C⟩)
+  have hf : Function.Injective f := by
+    intro C D h
+    have h₁ : d C - 1 = d D - 1 := congrArg (fun v => (v : Fin B × Fin B).1.val) h
+    have h₂ : code C = code D := congrArg (fun v => (v : Fin B × Fin B).2.val) h
+    have he : d C = d D := by have := hd' C; have := hd' D; omega
+    have h₂' : (r C).toNat + d C * (a C - 1) = (r D).toNat + d C * (a D - 1) := by
+      simpa only [code, ← he] using h₂
+    have hra : (r C).toNat = (r D).toNat := by
+      have hh := congrArg (fun n : ℕ => n % d C) h₂'
+      have hlt : (r D).toNat < d C := he.symm ▸ hrB D
+      simpa [Nat.add_mod, Nat.mod_eq_of_lt (hrB C), Nat.mod_eq_of_lt hlt] using hh
+    have hre : r C = r D := by have := hr C; have := hr D; omega
+    have hae : a C = a D := by
+      have hh := congrArg (fun n : ℕ => n / d C) h₂'
+      have hlt : (r D).toNat < d C := he.symm ▸ hrB D
+      simp only [Nat.add_mul_div_left _ _ (hd' C), Nat.div_eq_of_lt (hrB C),
+        Nat.div_eq_of_lt hlt, zero_add] at hh
+      have := ha C
+      have := ha D
+      omega
+    have hl : L C = L D := by
+      ext u
+      rw [hmem C, hmem D, hae, he, hre]
+    have hI : I C = I D := by
       apply Subtype.ext
-      apply Subtype.ext
-      ext z
-      have hz := SetLike.ext_iff.mp hSub (eAdd z)
-      simpa [AddSubgroup.mem_map] using hz
-    exact Nat.card_le_card_of_injective ψ hψ_inj
-  have hBB_lt : B * B < p := by
-    have hM_le : M_K ≤ (2 / Real.pi) * Real.sqrt p := by
-      dsimp only [M_K]
-      rw [hnrComplex, hdim, pow_one]
-      have hfac : ((2 : ℕ).factorial : ℝ) / ((2 : ℕ) : ℝ) ^ 2 = 1 / 2 := by norm_num
-      rw [hfac]
-      have hsq : Real.sqrt |(NumberField.discr K : ℝ)| ≤ Real.sqrt p := by
-        apply Real.sqrt_le_sqrt
-        rw [← Int.cast_abs, Int.abs_eq_natAbs]
-        exact_mod_cast hdiscr_le
-      have hpi : 0 ≤ 4 / Real.pi := by positivity
-      calc (4 / Real.pi) * (1 / 2 * Real.sqrt |(NumberField.discr K : ℝ)|)
-          = (2 / Real.pi) * Real.sqrt |(NumberField.discr K : ℝ)| := by ring
-        _ ≤ (2 / Real.pi) * Real.sqrt p := mul_le_mul_of_nonneg_left hsq (by positivity)
-    have hp_real : (0 : ℝ) < p := Nat.cast_pos.mpr hp.pos
-    have hsqrt_pos : 0 < Real.sqrt p := Real.sqrt_pos.mpr hp_real
-    have hB_lt : (B : ℝ) < (2 / 3) * Real.sqrt p := by
-      have hfloor : (B : ℝ) ≤ M_K := Nat.floor_le (by positivity)
-      have hpi_lt : 2 / Real.pi < 2 / 3 := by
-        exact div_lt_div_of_pos_left (by norm_num) (by norm_num) Real.pi_gt_three
-      have hM_lt : (2 / Real.pi) * Real.sqrt p < (2 / 3) * Real.sqrt p :=
-        mul_lt_mul_of_pos_right hpi_lt hsqrt_pos
-      linarith
-    have hB_nonneg : (0 : ℝ) ≤ B := Nat.cast_nonneg B
-    have hB2_lt : (B : ℝ) ^ 2 < ((2 / 3) * Real.sqrt p) ^ 2 := by
-      nlinarith
-    have hrhs : ((2 / 3) * Real.sqrt p) ^ 2 = (4 / 9 : ℝ) * p := by
-      rw [mul_pow, Real.sq_sqrt (le_of_lt hp_real)]
-      norm_num
-    rw [hrhs] at hB2_lt
-    have hB2_lt_p : (B : ℝ) ^ 2 < p := by linarith
-    exact_mod_cast (show ((B * B : ℕ) : ℝ) < p by push_cast; linarith)
-  have hclass_lt : NumberField.classNumber K < p :=
-    lt_of_le_of_lt (hclass_le.trans (hideal_le.trans hcardH))
-      hBB_lt
-  exact Nat.not_dvd_of_pos_of_lt (NumberField.classNumber_pos K) hclass_lt
+      ext u
+      have hmap (E : ClassGroup (𝓞 K)) :
+          u ∈ (I E : Ideal (𝓞 K)) ↔ e u ∈ L E := by
+        change u ∈ (I E : Ideal (𝓞 K)) ↔ e u ∈
+          (I E : Ideal (𝓞 K)).toAddSubgroup.map e.toAddMonoidHom
+        rw [AddSubgroup.mem_map]
+        constructor
+        · intro hu
+          exact ⟨u, hu, rfl⟩
+        · rintro ⟨v, hv, heq⟩
+          exact (e.injective heq) ▸ hv
+      rw [hmap C, hmap D, hl]
+    rw [← hclass C, ← hclass D, hI]
+  simpa [classNumber] using Fintype.card_le_of_injective f hf
+
+end OMA.Mo479462
+
+open OMA.Mo479462
+
+theorem OMA.solution : type_of% @OMA.S_mo_479462.main := by
+  intro p hp hm K _ _ hd ⟨x, hx⟩
+  have hr : InfinitePlace.nrRealPlaces K = 0 := by
+    apply nrRealPlaces_eq_zero_iff.mpr
+    apply (isTotallyComplex_iff K).mpr
+    intro w
+    rw [← InfinitePlace.not_isReal_iff_isComplex]
+    intro hw
+    exact noReal hp.pos hx (InfinitePlace.isReal_iff.mp hw).embedding
+  have hc : InfinitePlace.nrComplexPlaces K = 1 := by
+    have h := InfinitePlace.card_add_two_mul_card_eq_rank K
+    omega
+  let M : ℝ := (2 / Real.pi) * Real.sqrt |(discr K : ℝ)|
+  let B : ℕ := ⌊M⌋₊
+  have hB : classNumber K ≤ B * B := by
+    apply classBound hd
+    intro C
+    obtain ⟨I, hI, hN⟩ := exists_ideal_in_class_of_norm_le C
+    refine ⟨I, hI, Nat.le_floor ?_⟩
+    rw [hd, hc] at hN
+    norm_num [Nat.factorial] at hN
+    have hM' : M = 4 / Real.pi * (1 / 2 * Real.sqrt |(discr K : ℝ)|) := by
+      dsimp [M]
+      ring
+    rw [hM']
+    exact hN
+  have hs : 0 < Real.sqrt (p : ℝ) := Real.sqrt_pos.2 (by exact_mod_cast hp.pos)
+  have hM : M < Real.sqrt (p : ℝ) := calc
+    M ≤ (2 / Real.pi) * Real.sqrt (p : ℝ) :=
+      mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt (discrBound hp.pos hm hd hx)) (by positivity)
+    _ < Real.sqrt (p : ℝ) := by
+      apply mul_lt_of_lt_one_left hs
+      exact (div_lt_one (by positivity : 0 < Real.pi)).2 (by linarith [Real.pi_gt_three])
+  have hb : (B : ℝ) < Real.sqrt (p : ℝ) :=
+    (Nat.floor_le (by dsimp [M]; positivity)).trans_lt hM
+  have hbp : B * B < p := by
+    have he : (B : ℝ) * B < p := by
+      nlinarith [Real.sq_sqrt (Nat.cast_nonneg p),
+        mul_pos (sub_pos.mpr hb) (show 0 < Real.sqrt (p : ℝ) + B by positivity)]
+    exact_mod_cast he
+  intro h
+  exact (not_lt_of_ge (Nat.le_of_dvd (classNumber_pos K) h)) (hB.trans_lt hbp)
