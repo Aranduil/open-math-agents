@@ -1,262 +1,171 @@
 import OMAStatements.S_mo_224351_c2
-import Mathlib
 
 open OMA.S_mo_224351_c2
 
-namespace OMA.P_mo_224351_c2
-
-/-! ### Part 1: General weighted Simsun identity `∑ c n k * 2^(n - k) = (n + 1)!` -/
-
-private lemma c_eq_zero_of_gt (n k : ℕ) (hk : n / 2 < k) : c n k = 0 := by
+private theorem cOutside (n k : ℕ) (h : n / 2 < k) : c n k = 0 := by
   cases n with
-  | zero => simp [c]
-  | succ m =>
+  | zero => rfl
+  | succ n =>
     cases k with
     | zero => omega
-    | succ j =>
-      simp only [c, hk, ↓reduceIte]
+    | succ k => simp [c, h]
 
-private lemma c_recurrence (n k : ℕ) (hn : 1 ≤ n) (hk : 1 ≤ k) (hkle : k ≤ (n + 1) / 2) :
-    c (n + 1) k = (k + 1) * c n k + (n + 2 - 2 * k) * c n (k - 1) := by
-  cases k with
+private theorem cStep (n k : ℕ) :
+    c (n + 1) (k + 1) = (k + 2) * c n (k + 1) + (n - 2 * k) * c n k := by
+  by_cases h : (n + 1) / 2 < k + 1
+  · have h₁ : n / 2 < k + 1 := by omega
+    have h₂ : n - 2 * k = 0 := by omega
+    simp [c, h, cOutside n (k + 1) h₁, h₂]
+  · have he : n + 1 - 2 * (k + 1) + 1 = n - 2 * k := by omega
+    simp only [c, if_neg h, he]
+
+private theorem fullSum (n : ℕ) (hn : 1 ≤ n) :
+    ∑ k ∈ Finset.range (n + 1), c n k * 2 ^ (n - k) = (n + 1).factorial := by
+  induction n with
   | zero => omega
-  | succ j =>
-    have hnot : ¬ (n + 1) / 2 < j + 1 := by omega
-    simp only [c, hnot, ↓reduceIte, Nat.add_sub_cancel]
-    have hcoef : n + 1 - 2 * (j + 1) + 1 = n + 2 - 2 * (j + 1) := by omega
-    rw [hcoef]
-
-/-- Helper: the weighted sum over ANY upper bound `M ≥ n / 2` equals the same value. -/
-private lemma weighted_sum_extend (n M : ℕ) (hM : n / 2 ≤ M) :
-    ∑ k ∈ Finset.range (M + 1), c n k * 2 ^ (n - k) =
-      ∑ k ∈ Finset.range (n / 2 + 1), c n k * 2 ^ (n - k) := by
-  symm
-  apply Finset.sum_subset (Finset.range_mono (by omega))
-  intro k hk hnot
-  rw [Finset.mem_range] at hk hnot
-  rw [c_eq_zero_of_gt n k (by omega), zero_mul]
-
-private lemma weighted_identity (n : ℕ) (hn : 1 ≤ n) :
-    ∑ k ∈ Finset.range (n / 2 + 1), c n k * 2 ^ (n - k) = (n + 1).factorial := by
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' hn
-  induction m with
-  | zero =>
-    simp [c, Finset.sum_range_succ]
-  | succ r ih =>
-    set n : ℕ := r + 1
-    have hn1 : 1 ≤ n := by omega
-    have hih := ih hn1
-    change ∑ k ∈ Finset.range ((n + 1) / 2 + 1), c (n + 1) k * 2 ^ (n + 1 - k) =
-      (n + 1 + 1).factorial
-    -- Split `k = 0` and `k = j + 1`
-    rw [Finset.sum_range_succ']
-    have hc0 : c (n + 1) 0 = 1 := rfl
-    rw [hc0, one_mul, Nat.sub_zero]
-    -- Expand `c (n + 1) (j + 1)` using the recurrence
-    have hexpand : ∑ j ∈ Finset.range ((n + 1) / 2),
-        c (n + 1) (j + 1) * 2 ^ (n + 1 - (j + 1)) =
-        (∑ j ∈ Finset.range ((n + 1) / 2), (j + 2) * c n (j + 1) * 2 ^ (n - j)) +
-        (∑ j ∈ Finset.range ((n + 1) / 2), (n - 2 * j) * c n j * 2 ^ (n - j)) := by
-      rw [← Finset.sum_add_distrib]
-      refine Finset.sum_congr rfl (fun j hj => ?_)
-      have hjlt : j < (n + 1) / 2 := Finset.mem_range.mp hj
-      have hrec := c_recurrence n (j + 1) hn1 (by omega) (by omega)
-      have hsub1 : n + 1 - (j + 1) = n - j := by omega
-      have hsub2 : n + 2 - 2 * (j + 1) = n - 2 * j := by omega
-      rw [hrec, hsub1, hsub2, Nat.add_sub_cancel, add_mul]
-    rw [hexpand]
-    -- Express the first sum (shifted by `k = j + 1`) + the `k = 0` term `2^(n+1)`!
-    have hsum1 : 2 ^ (n + 1) +
-        ∑ j ∈ Finset.range ((n + 1) / 2), (j + 2) * c n (j + 1) * 2 ^ (n - j) =
-        ∑ k ∈ Finset.range ((n + 1) / 2 + 1), 2 * (k + 1) * c n k * 2 ^ (n - k) := by
-      rw [Finset.sum_range_succ']
-      have hcn0 : c n 0 = 1 := rfl
-      rw [hcn0, Nat.sub_zero, Nat.zero_add, mul_one, mul_one, pow_succ']
-      rw [add_comm]
-      congr 1
-      refine Finset.sum_congr rfl (fun j hj => ?_)
-      have hjlt : j < (n + 1) / 2 := Finset.mem_range.mp hj
-      have hpow : 2 ^ (n - j) = 2 * 2 ^ (n - (j + 1)) := by
-        have : n - j = (n - (j + 1)) + 1 := by omega
-        rw [this, pow_succ']
-      rw [hpow]
-      ring
-    -- Extend the second sum to `range ((n + 1) / 2 + 1)` (the last term is 0!)
-    have hsum2 : ∑ j ∈ Finset.range ((n + 1) / 2), (n - 2 * j) * c n j * 2 ^ (n - j) =
-        ∑ k ∈ Finset.range ((n + 1) / 2 + 1), (n - 2 * k) * c n k * 2 ^ (n - k) := by
-      rw [Finset.sum_range_succ]
-      have hlast : (n - 2 * ((n + 1) / 2)) * c n ((n + 1) / 2) * 2 ^ (n - (n + 1) / 2) = 0 := by
-        by_cases hpar : n % 2 = 0
-        · have : (n + 1) / 2 = n / 2 := by omega
-          have hsub : n - 2 * ((n + 1) / 2) = 0 := by omega
-          rw [hsub, zero_mul, zero_mul]
-        · have hgt : n / 2 < (n + 1) / 2 := by omega
-          rw [c_eq_zero_of_gt n ((n + 1) / 2) hgt, mul_zero, zero_mul]
-      rw [hlast, add_zero]
-    have hcomb : (∑ j ∈ Finset.range ((n + 1) / 2), (j + 2) * c n (j + 1) * 2 ^ (n - j)) +
-        (∑ j ∈ Finset.range ((n + 1) / 2), (n - 2 * j) * c n j * 2 ^ (n - j)) + 2 ^ (n + 1) =
-        (n + 2) * ∑ k ∈ Finset.range ((n + 1) / 2 + 1), c n k * 2 ^ (n - k) := by
-      have hreord : (∑ j ∈ Finset.range ((n + 1) / 2), (j + 2) * c n (j + 1) * 2 ^ (n - j)) +
-          (∑ j ∈ Finset.range ((n + 1) / 2), (n - 2 * j) * c n j * 2 ^ (n - j)) + 2 ^ (n + 1) =
-          (2 ^ (n + 1) +
-            ∑ j ∈ Finset.range ((n + 1) / 2), (j + 2) * c n (j + 1) * 2 ^ (n - j)) +
-          ∑ j ∈ Finset.range ((n + 1) / 2), (n - 2 * j) * c n j * 2 ^ (n - j) := by ring
-      rw [hreord, hsum1, hsum2, ← Finset.sum_add_distrib, Finset.mul_sum]
-      refine Finset.sum_congr rfl (fun k hk => ?_)
-      have hklt : k ≤ (n + 1) / 2 := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-      by_cases hkn : k ≤ n / 2
-      · have hcoef : 2 * (k + 1) + (n - 2 * k) = n + 2 := by omega
-        calc 2 * (k + 1) * c n k * 2 ^ (n - k) + (n - 2 * k) * c n k * 2 ^ (n - k)
-            = (2 * (k + 1) + (n - 2 * k)) * (c n k * 2 ^ (n - k)) := by ring
-          _ = (n + 2) * (c n k * 2 ^ (n - k)) := by rw [hcoef]
-      · rw [c_eq_zero_of_gt n k (by omega)]
+  | succ n ih =>
+    by_cases hn' : 1 ≤ n
+    · have hc : c n 0 = 1 := by
+        cases n with
+        | zero => omega
+        | succ n => rfl
+      let f (k : ℕ) := (k + 1) * c n k * 2 ^ (n + 1 - k)
+      have hs : (∑ k ∈ Finset.range (n + 1), f (k + 1)) + f 0 =
+          ∑ k ∈ Finset.range (n + 1), f k := by
+        rw [← Finset.sum_range_succ' f, Finset.sum_range_succ f]
+        have hz : c n (n + 1) = 0 := cOutside _ _ (by omega)
+        simp [f, hz]
+      have hf (k : ℕ) (hk : k ∈ Finset.range (n + 1)) :
+          f k = 2 * (k + 1) * (c n k * 2 ^ (n - k)) := by
+        have he : n + 1 - k = n - k + 1 := by
+          have := Finset.mem_range.mp hk
+          omega
+        simp only [f, he, pow_succ]
         ring
-    rw [hcomb, weighted_sum_extend n ((n + 1) / 2) (by omega), hih, Nat.factorial_succ (n + 1)]
+      calc
+        _ = (∑ k ∈ Finset.range (n + 1),
+              (f (k + 1) + (n - 2 * k) * (c n k * 2 ^ (n - k)))) + f 0 := by
+          rw [Finset.sum_range_succ']
+          congr 1
+          · apply Finset.sum_congr rfl
+            intro k hk
+            simp only [cStep, f, Nat.add_sub_add_right]
+            ring
+          · simp [f, hc, c]
+        _ = ∑ k ∈ Finset.range (n + 1),
+              (f k + (n - 2 * k) * (c n k * 2 ^ (n - k))) := by
+          simp only [Finset.sum_add_distrib]
+          rw [add_right_comm, hs]
+        _ = ∑ k ∈ Finset.range (n + 1), (n + 2) * (c n k * 2 ^ (n - k)) := by
+          apply Finset.sum_congr rfl
+          intro k hk
+          by_cases hout : n / 2 < k
+          · simp [hf k hk, cOutside n k hout]
+          · rw [hf k hk, ← add_mul]
+            have he : 2 * (k + 1) + (n - 2 * k) = n + 2 := by omega
+            rw [he]
+        _ = _ := by rw [← Finset.mul_sum, ih hn', Nat.factorial_succ (n + 1)]
+    · have : n = 0 := by omega
+      subst n
+      simp [Finset.sum_range_succ, c, Nat.factorial]
 
-/-! ### Part 2: Exact odd-double-factorial identity -/
+private theorem weightedFact (n : ℕ) (hn : 1 ≤ n) :
+    ∑ k ∈ Finset.range (n / 2 + 1), c n k * 2 ^ (n - k) = (n + 1).factorial := by
+  rw [← fullSum n hn]
+  apply Finset.sum_subset
+  · apply Finset.range_mono
+    omega
+  · intro k hk h
+    have hh : n / 2 < k := by
+      simp only [Finset.mem_range] at h
+      omega
+    simp [cOutside n k hh]
 
-private lemma oddDoubleFact_mul (m : ℕ) :
-    2 ^ m * m.factorial * oddDoubleFact m = (2 * m).factorial := by
+private theorem oddStep (m : ℕ) :
+    oddDoubleFact (m + 1) = oddDoubleFact m * (2 * m + 1) := by
+  exact Finset.prod_range_succ _ _
+
+private theorem oddFact (m : ℕ) : 2 ^ m * m.factorial * oddDoubleFact m = (2 * m).factorial := by
   induction m with
   | zero => simp [oddDoubleFact]
-  | succ k ih =>
-    unfold oddDoubleFact at ih ⊢
-    rw [Finset.prod_range_succ, pow_succ, Nat.factorial_succ,
-      show 2 * (k + 1) = (2 * k + 1) + 1 by omega,
-      Nat.factorial_succ (2 * k + 1), Nat.factorial_succ (2 * k)]
-    calc 2 ^ k * 2 * ((k + 1) * k.factorial) * ((∏ j ∈ Finset.range k, (2 * j + 1)) * (2 * k + 1))
-        = (2 * (k + 1)) * (2 * k + 1) * (2 ^ k * k.factorial * ∏ j ∈ Finset.range k, (2 * j + 1)) := by
-            ring
-      _ = (2 * (k + 1)) * (2 * k + 1) * (2 * k).factorial := by rw [ih]
-      _ = (2 * k + 1 + 1) * ((2 * k + 1) * (2 * k).factorial) := by ring
+  | succ m ih =>
+    have he : 2 * (m + 1) = (2 * m + 1) + 1 := by omega
+    rw [he, Nat.factorial_succ (2 * m + 1), Nat.factorial_succ (2 * m), ← ih,
+      pow_succ, Nat.factorial_succ, oddStep]
+    ring
 
-/-! ### Part 3: Sharp exponential improvement `4^p * A_p ≤ 2 * (2p - 1)!! * (2p + 1)!` -/
+private theorem oddShift (a b : ℕ) :
+    2 ^ b * oddDoubleFact a ≤ 2 * oddDoubleFact (a + b) := by
+  induction b with
+  | zero => simp; omega
+  | succ b ih =>
+    by_cases h : a + b = 0
+    · have ha : a = 0 := by omega
+      have hb : b = 0 := by omega
+      subst a
+      subst b
+      simp [oddStep, oddDoubleFact]
+    · rw [pow_succ, Nat.add_succ, oddStep]
+      calc
+        _ = (2 ^ b * oddDoubleFact a) * 2 := by ring
+        _ ≤ (2 * oddDoubleFact (a + b)) * 2 := Nat.mul_le_mul_right _ ih
+        _ ≤ (2 * oddDoubleFact (a + b)) * (2 * (a + b) + 1) :=
+          Nat.mul_le_mul_left _ (by omega)
+        _ = _ := by ring
 
-private lemma oddDoubleFact_ratio_bound (p k : ℕ) (hk : k ≤ p) :
-    oddDoubleFact (p - k) * 2 ^ k ≤ 2 * oddDoubleFact p := by
-  -- Induction on `k ≤ p`
-  induction k with
-  | zero =>
-    simp only [Nat.sub_zero, pow_zero, mul_one]
-    omega
-  | succ j ih =>
-    have hj : j ≤ p := by omega
-    have hih := ih hj
-    have hsplit : p - j = (p - (j + 1)) + 1 := by omega
-    have hstep : oddDoubleFact (p - j) = oddDoubleFact (p - (j + 1)) * (2 * (p - (j + 1)) + 1) := by
-      rw [hsplit, oddDoubleFact, Finset.prod_range_succ]
-      rfl
-    by_cases hlast : p - (j + 1) = 0
-    · -- `j + 1 = p`, so `oddDoubleFact 0 = 1`; need `2 ^ p ≤ 2 * oddDoubleFact p`
-      rw [hlast]
-      simp only [oddDoubleFact, Finset.range_zero, Finset.prod_empty, one_mul]
-      have hjp : j + 1 = p := by omega
-      rw [hjp]
-      -- Prove `2 ^ p ≤ 2 * oddDoubleFact p` for all `p ≥ 1` by induction on `p`
-      have hpow_le : ∀ m : ℕ, 1 ≤ m → 2 ^ m ≤ 2 * oddDoubleFact m := by
-        intro m hm
-        obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' hm
-        induction r with
-        | zero => simp [oddDoubleFact]
-        | succ t iht =>
-          have hih2 := iht (by omega)
-          have hstep2 : oddDoubleFact (t + 1 + 1) = oddDoubleFact (t + 1) * (2 * (t + 1) + 1) := by
-            unfold oddDoubleFact
-            rw [Finset.prod_range_succ]
-          rw [hstep2, pow_succ]
-          have hge2 : 2 ≤ 2 * (t + 1) + 1 := by omega
-          calc 2 ^ (t + 1) * 2
-              ≤ (2 * oddDoubleFact (t + 1)) * 2 := Nat.mul_le_mul_right 2 hih2
-            _ ≤ (2 * oddDoubleFact (t + 1)) * (2 * (t + 1) + 1) := Nat.mul_le_mul_left _ hge2
-            _ = 2 * (oddDoubleFact (t + 1) * (2 * (t + 1) + 1)) := by ring
-      exact hpow_le p (by omega)
-    · -- `p - (j + 1) ≥ 1`, so `2 * (p - (j + 1)) + 1 ≥ 3 ≥ 2`!
-      have hge2 : 2 ≤ 2 * (p - (j + 1)) + 1 := by omega
-      rw [pow_succ]
-      calc oddDoubleFact (p - (j + 1)) * (2 ^ j * 2)
-          = (oddDoubleFact (p - (j + 1)) * 2) * 2 ^ j := by ring
-        _ ≤ (oddDoubleFact (p - (j + 1)) * (2 * (p - (j + 1)) + 1)) * 2 ^ j :=
-            Nat.mul_le_mul_right _ (Nat.mul_le_mul_left _ hge2)
-        _ = oddDoubleFact (p - j) * 2 ^ j := by rw [← hstep]
-        _ ≤ 2 * oddDoubleFact p := hih
-
-private lemma sharp_upper_bound (p : ℕ) (hp : 1 ≤ p) :
-    4 ^ p * weightedSum p ≤ 2 * oddDoubleFact p * (2 * p + 1).factorial := by
-  have hwid := weighted_identity (2 * p) (by omega)
-  have hdiv : 2 * p / 2 = p := by omega
-  rw [hdiv] at hwid
-  rw [← hwid, weightedSum, Finset.mul_sum, Finset.mul_sum]
-  refine Finset.sum_le_sum (fun k hk => ?_)
-  have hkp : k ≤ p := Nat.lt_succ_iff.mp (Finset.mem_range.mp hk)
-  have hrat := oddDoubleFact_ratio_bound p k hkp
-  have h4p : 4 ^ p = 2 ^ k * 2 ^ (2 * p - k) := by
-    have h4 : (4 : ℕ) ^ p = 2 ^ (2 * p) := by
-      rw [show (4 : ℕ) = 2 ^ 2 by rfl, ← pow_mul]
-    rw [h4, ← pow_add, Nat.add_sub_of_le (by omega)]
-  rw [h4p]
-  calc 2 ^ k * 2 ^ (2 * p - k) * (c (2 * p) k * oddDoubleFact (p - k))
-      = (oddDoubleFact (p - k) * 2 ^ k) * (c (2 * p) k * 2 ^ (2 * p - k)) := by ring
-    _ ≤ (2 * oddDoubleFact p) * (c (2 * p) k * 2 ^ (2 * p - k)) :=
-        Nat.mul_le_mul_right _ hrat
-
-/-! ### Part 4: Lower bound and recovery of OP's benchmark upper bound -/
-
-private lemma oddDoubleFact_le_two_pow_mul_fact (p : ℕ) (hp : 1 ≤ p) :
-    2 * oddDoubleFact p ≤ 2 ^ p * p.factorial := by
-  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le' hp
-  induction r with
+private theorem oddBound (m : ℕ) : oddDoubleFact m ≤ 2 ^ m * m.factorial := by
+  induction m with
   | zero => simp [oddDoubleFact]
-  | succ t ih =>
-    have hih := ih (by omega)
-    have hstep : oddDoubleFact (t + 1 + 1) = oddDoubleFact (t + 1) * (2 * (t + 1) + 1) := by
-      unfold oddDoubleFact
-      rw [Finset.prod_range_succ]
-    rw [hstep, pow_succ, Nat.factorial_succ (t + 1)]
-    have hle : 2 * (t + 1) + 1 ≤ 2 * (t + 1 + 1) := by omega
-    calc 2 * (oddDoubleFact (t + 1) * (2 * (t + 1) + 1))
-        = (2 * oddDoubleFact (t + 1)) * (2 * (t + 1) + 1) := by ring
-      _ ≤ (2 ^ (t + 1) * (t + 1).factorial) * (2 * (t + 1 + 1)) :=
-          Nat.mul_le_mul hih hle
-      _ = 2 ^ (t + 1) * 2 * ((t + 1 + 1) * (t + 1).factorial) := by ring
+  | succ m ih =>
+    rw [oddStep, pow_succ, Nat.factorial_succ]
+    calc
+      _ ≤ (2 ^ m * m.factorial) * (2 * m + 1) := Nat.mul_le_mul_right _ ih
+      _ ≤ (2 ^ m * m.factorial) * (2 * (m + 1)) := Nat.mul_le_mul_left _ (by omega)
+      _ = _ := by ring
 
-private lemma lower_and_benchmark_bounds (p : ℕ) (hp : 1 ≤ p) :
-    oddDoubleFact p ≤ weightedSum p ∧
-    2 ^ p * weightedSum p ≤ p.factorial * (2 * p + 1).factorial := by
-  refine ⟨?_, ?_⟩
-  · -- `k = 0` term of `weightedSum p` is `c (2 * p) 0 * oddDoubleFact p = oddDoubleFact p`
-    unfold weightedSum
-    have h0 : 0 ∈ Finset.range (p + 1) := Finset.mem_range.mpr (by omega)
-    have hle := Finset.single_le_sum (f := fun k => c (2 * p) k * oddDoubleFact (p - k))
-      (fun _ _ => Nat.zero_le _) h0
-    have hc0 : c (2 * p) 0 = 1 := by
-      cases h2p : 2 * p with
-      | zero => omega
-      | succ m => rfl
-    simpa [hc0] using hle
-  · have hsharp := sharp_upper_bound p hp
-    have hodd := oddDoubleFact_le_two_pow_mul_fact p hp
-    have h4 : 4 ^ p = 2 ^ p * 2 ^ p := by
-      rw [show (4 : ℕ) = 2 * 2 by rfl, mul_pow]
-    have hmul : 2 ^ p * (2 ^ p * weightedSum p) ≤ 2 ^ p * (p.factorial * (2 * p + 1).factorial) := by
-      calc 2 ^ p * (2 ^ p * weightedSum p)
-          = 4 ^ p * weightedSum p := by rw [h4]; ring
-        _ ≤ (2 * oddDoubleFact p) * (2 * p + 1).factorial := hsharp
-        _ ≤ (2 ^ p * p.factorial) * (2 * p + 1).factorial := Nat.mul_le_mul_right _ hodd
-        _ = 2 ^ p * (p.factorial * (2 * p + 1).factorial) := by ring
-    exact Nat.le_of_mul_le_mul_left hmul (by positivity)
-
-private lemma main_proof :
-    (∀ n : ℕ, 1 ≤ n →
-      ∑ k ∈ Finset.range (n / 2 + 1), c n k * 2 ^ (n - k) = (n + 1).factorial) ∧
-    (∀ m : ℕ, 2 ^ m * m.factorial * oddDoubleFact m = (2 * m).factorial) ∧
-    (∀ p : ℕ, 1 ≤ p →
-      4 ^ p * weightedSum p ≤ 2 * oddDoubleFact p * (2 * p + 1).factorial) ∧
-    (∀ p : ℕ, 1 ≤ p →
-      oddDoubleFact p ≤ weightedSum p ∧
-      2 ^ p * weightedSum p ≤ p.factorial * (2 * p + 1).factorial) :=
-  ⟨weighted_identity, oddDoubleFact_mul, sharp_upper_bound, lower_and_benchmark_bounds⟩
-
-end OMA.P_mo_224351_c2
-
-theorem OMA.solution : type_of% @OMA.S_mo_224351_c2.main :=
-  OMA.P_mo_224351_c2.main_proof
+theorem OMA.solution : type_of% @OMA.S_mo_224351_c2.main := by
+  refine ⟨weightedFact, oddFact, ?_, ?_⟩
+  · intro p hp
+    have hf : ∑ k ∈ Finset.range (p + 1), c (2 * p) k * 2 ^ (2 * p - k) =
+        (2 * p + 1).factorial := by
+      have he : (2 * p) / 2 = p := by omega
+      simpa only [he] using weightedFact (2 * p) (by omega)
+    rw [← hf, weightedSum, Finset.mul_sum, Finset.mul_sum]
+    apply Finset.sum_le_sum
+    intro k hk
+    have hkp : k ≤ p := by have := Finset.mem_range.mp hk; omega
+    have he : 2 * p - k + k = p + p := by omega
+    have hpow : 4 ^ p = 2 ^ (2 * p - k) * 2 ^ k := by
+      rw [← pow_add, he, pow_add]
+      simpa using (mul_pow (2 : ℕ) 2 p)
+    rw [hpow]
+    calc
+      _ = (c (2 * p) k * 2 ^ (2 * p - k)) * (2 ^ k * oddDoubleFact (p - k)) := by ring
+      _ ≤ (c (2 * p) k * 2 ^ (2 * p - k)) * (2 * oddDoubleFact p) :=
+        Nat.mul_le_mul_left _ (by simpa [Nat.sub_add_cancel hkp] using oddShift (p - k) k)
+      _ = _ := by ring
+  · intro p hp
+    have hf : ∑ k ∈ Finset.range (p + 1), c (2 * p) k * 2 ^ (2 * p - k) =
+        (2 * p + 1).factorial := by
+      have he : (2 * p) / 2 = p := by omega
+      simpa only [he] using weightedFact (2 * p) (by omega)
+    constructor
+    · have hc : c (2 * p) 0 = 1 := by
+        have he : 2 * p = (2 * p - 1) + 1 := by omega
+        rw [he]
+        rfl
+      simpa [weightedSum, hc] using
+        (Finset.single_le_sum (f := fun k => c (2 * p) k * oddDoubleFact (p - k))
+          (fun _ _ => Nat.zero_le _) (Finset.mem_range.mpr (Nat.zero_lt_succ p)))
+    · rw [← hf, weightedSum, Finset.mul_sum, Finset.mul_sum]
+      apply Finset.sum_le_sum
+      intro k hk
+      have hkp : k ≤ p := by have := Finset.mem_range.mp hk; omega
+      have he : p + (p - k) = 2 * p - k := by omega
+      calc
+        _ ≤ 2 ^ p * (c (2 * p) k * (2 ^ (p - k) * (p - k).factorial)) :=
+          Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ (oddBound _))
+        _ ≤ 2 ^ p * (c (2 * p) k * (2 ^ (p - k) * p.factorial)) :=
+          Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _
+            (Nat.mul_le_mul_left _ (Nat.factorial_le (Nat.sub_le _ _))))
+        _ = _ := by rw [← he, pow_add]; ring
