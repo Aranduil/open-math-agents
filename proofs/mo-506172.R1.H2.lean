@@ -1,8 +1,10 @@
 import OMAReductions.R_mo_506172_R1
-import Mathlib.Tactic.Linarith
+import Mathlib
 
+-- Credit: @benfavre
+
+/-- The hypothesis of the second half is false: the bound `z` is itself a complex
+number, so `ℂ` is nonempty and `H2` holds vacuously. -/
 theorem OMA.solution : OMA.R_mo_506172_R1.H2 := by
-  unfold OMA.R_mo_506172_R1.H2
-  intro z hEmpty
-  exfalso
-  exact hEmpty ⟨0⟩
+  intro z hc _
+  exact absurd (Nonempty.intro z) hc

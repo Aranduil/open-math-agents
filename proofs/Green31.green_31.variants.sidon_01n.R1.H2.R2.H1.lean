@@ -1,173 +1,164 @@
 import OMAReductions.R_Green31_green_31_variants_sidon_01n_R1_H2_R2
+import Mathlib
 
 /-!
-Step Green31.green_31.variants.sidon_01n.R1.H2.R2.H1.
-This proves the alteration bound in @chelindos-eng's reduction
-https://github.com/lefttosolve2/open-math-agents/pull/343439 .
-The almost-Sidon construction in H2 remains separate.
-
-In the classical sampling argument, give vertex x inclusion probability
-w x / q. Scale the expected number of retained vertices minus the expected
-number of surviving edges by q^4. The resulting integer score is affine in
-each coordinate. We round deterministically, then delete a vertex whenever
-an edge is still present.
--/
-
-namespace OMA.GreenAlt107
+Round one inclusion probability at a time. The expected number of selected
+   vertices minus the expected number of complete edges is affine in each
+   coordinate. Removing one vertex per remaining edge then suffices. -/
 
 open Finset
+
+namespace SidonSelection
+
 variable {α : Type} [DecidableEq α]
 
-private def score (S : Finset α) (E : Finset (Finset α)) (q : ℤ) (w : α → ℤ) : ℤ :=
-  (∑ x ∈ S, w x) * q ^ 3 - ∑ e ∈ E, ∏ x ∈ e, w x
+private def score (S : Finset α) (E : Finset (Finset α)) (f : α → ℚ) : ℚ :=
+  (∑ x ∈ S, f x) - ∑ e ∈ E, ∏ x ∈ e, f x
 
-private def setAt (w : α → ℤ) (a : α) (t : ℤ) (x : α) := if x = a then t else w x
-
-private lemma edge_mix (e : Finset α) (a : α) (q : ℤ) (w : α → ℤ) :
-    q * (∏ x ∈ e, w x) =
-      w a * (∏ x ∈ e, setAt w a q x) + (q - w a) * (∏ x ∈ e, setAt w a 0 x) := by
-  by_cases ha : a ∈ e
-  · have splitOff (t : ℤ) :
-        (∏ x ∈ e, setAt w a t x) = t * ∏ x ∈ e.erase a, w x := by
-      rw [← mul_prod_erase e (setAt w a t) ha, show setAt w a t a = t by simp [setAt]]
-      exact congrArg (t * ·) (prod_congr rfl fun x hx => if_neg (mem_erase.mp hx).1)
-    rw [splitOff, splitOff, ← mul_prod_erase e w ha]
+private theorem improve (S : Finset α) (E : Finset (Finset α)) (f : α → ℚ)
+    (x : α) (hx : 0 ≤ f x ∧ f x ≤ 1) :
+    ∃ t : ℚ, (t = 0 ∨ t = 1) ∧
+      score S E f ≤ score S E (fun y => if y = x then t else f y) := by
+  let g := fun (t : ℚ) (y : α) => if y = x then t else f y
+  have hv (y : α) : f y = (1 - f x) * g 0 y + f x * g 1 y := by
+    by_cases h : y = x <;> simp [g, h]
     ring
-  · have same (t : ℤ) : (∏ x ∈ e, setAt w a t x) = ∏ x ∈ e, w x := by
-      refine prod_congr rfl fun x hx => ?_
-      exact if_neg (show x ≠ a by rintro rfl; exact ha hx)
-    rw [same, same]
-    ring
-
-private lemma mix (S : Finset α) (E : Finset (Finset α)) (a : α) (q : ℤ) (w : α → ℤ) :
-    q * score S E q w =
-      w a * score S E q (setAt w a q) + (q - w a) * score S E q (setAt w a 0) := by
-  have vs : q * (∑ x ∈ S, w x) =
-      w a * (∑ x ∈ S, setAt w a q x) + (q - w a) * (∑ x ∈ S, setAt w a 0 x) := by
-    simp only [mul_sum, ← sum_add_distrib]
-    refine sum_congr rfl fun x _ => ?_
-    by_cases hx : x = a
-    · subst x
-      simp [setAt, mul_comm]
-    · simp only [setAt, if_neg hx]
+  have hp (e : Finset α) : (∏ y ∈ e, f y) =
+      (1 - f x) * (∏ y ∈ e, g 0 y) + f x * (∏ y ∈ e, g 1 y) := by
+    have same (A : Finset α) (ha : x ∉ A) (t : ℚ) :
+        (∏ y ∈ A, g t y) = ∏ y ∈ A, f y := by
+      apply prod_congr rfl
+      intro y hy
+      exact if_neg (show y ≠ x by rintro rfl; contradiction)
+    by_cases h : x ∈ e
+    · rw [← mul_prod_erase e f h, ← mul_prod_erase e (g 0) h,
+        ← mul_prod_erase e (g 1) h, same _ (notMem_erase _ _) 0,
+        same _ (notMem_erase _ _) 1]
+      simp [g]
+    · rw [same e h 0, same e h 1]
       ring
-  have es : q * (∑ e ∈ E, ∏ x ∈ e, w x) =
-      w a * (∑ e ∈ E, ∏ x ∈ e, setAt w a q x) +
-      (q - w a) * (∑ e ∈ E, ∏ x ∈ e, setAt w a 0 x) := by
-    simp only [mul_sum, ← sum_add_distrib]
-    exact sum_congr rfl fun e _ => edge_mix e a q w
-  unfold score
-  rw [mul_sub, ← mul_assoc, vs, es]
-  ring
+  have heq : score S E f = (1 - f x) * score S E (g 0) + f x * score S E (g 1) := by
+    unfold score
+    rw [sum_congr (s₂ := S) rfl (fun y _ => hv y),
+        sum_congr (s₂ := E) rfl (fun e _ => hp e)]
+    simp only [sum_add_distrib, ← mul_sum]
+    ring
+  rcases le_total (score S E (g 0)) (score S E (g 1)) with h | h
+  · refine ⟨1, Or.inr rfl, ?_⟩
+    rw [heq]
+    exact (show _ ≤ score S E (g 1) by nlinarith [hx.2])
+  · refine ⟨0, Or.inl rfl, ?_⟩
+    rw [heq]
+    exact (show _ ≤ score S E (g 0) by nlinarith [hx.1])
 
--- Vertices outside A still have the initial weight p.
-private lemma round_set (S : Finset α) (E : Finset (Finset α)) {p q : ℤ}
-    (hp : 0 < p) (hpq : p ≤ q) (A : Finset α) :
-    ∃ w : α → ℤ, (∀ x ∈ A, w x = 0 ∨ w x = q) ∧ (∀ x ∉ A, w x = p) ∧
-      score S E q (fun _ => p) ≤ score S E q w := by
-  induction A using Finset.induction_on with
-  | empty => exact ⟨fun _ => p, by simp, by simp, le_rfl⟩
-  | @insert a A ha ih =>
-    obtain ⟨w, binary, rest, lower⟩ := ih
-    have eq := mix S E a q w
-    rw [rest a ha] at eq
-    have pick : ∃ t : ℤ, (t = 0 ∨ t = q) ∧ score S E q w ≤ score S E q (setAt w a t) := by
-      by_cases high : score S E q w ≤ score S E q (setAt w a q)
-      · exact ⟨q, Or.inr rfl, high⟩
-      refine ⟨0, Or.inl rfl, ?_⟩
-      by_contra! low
-      have bad := add_lt_add_of_lt_of_le
-        (mul_lt_mul_of_pos_left (lt_of_not_ge high) hp)
-        (mul_le_mul_of_nonneg_left low.le (sub_nonneg.mpr hpq))
-      rw [← eq, ← add_mul, show p + (q - p) = q by omega] at bad
-      exact lt_irrefl _ bad
-    obtain ⟨t, ht, improve⟩ := pick
-    refine ⟨setAt w a t, ?_, ?_, lower.trans improve⟩
-    · intro x hx
-      by_cases h : x = a
-      · simpa only [setAt, if_pos h] using ht
-      · simpa only [setAt, if_neg h] using binary x ((mem_insert.mp hx).resolve_left h)
-    · intro x hx
-      simp only [mem_insert, not_or] at hx
-      rw [setAt, if_neg hx.1, rest x hx.2]
+private theorem roundAll (S : Finset α) (E : Finset (Finset α)) (R : Finset α)
+    (f : α → ℚ) (hf : ∀ y, 0 ≤ f y ∧ f y ≤ 1) :
+    ∃ g : α → ℚ, score S E f ≤ score S E g ∧ (∀ y ∈ R, g y = 0 ∨ g y = 1) ∧
+      ∀ y ∉ R, g y = f y := by
+  induction R using Finset.induction_on generalizing f with
+  | empty => exact ⟨f, le_rfl, by simp, by simp⟩
+  | @insert x R hx ih =>
+    obtain ⟨t, ht, hi⟩ := improve S E f x (hf x)
+    let u : α → ℚ := fun y => if y = x then t else f y
+    have hu (y : α) : 0 ≤ u y ∧ u y ≤ 1 := by
+      unfold u
+      split
+      · rcases ht with h | h <;> simp [h]
+      · exact hf y
+    obtain ⟨g, hg, hr, ha⟩ := ih u hu
+    refine ⟨g, hi.trans hg, ?_, ?_⟩
+    · intro y hy
+      rcases mem_insert.mp hy with rfl | h
+      · simpa [ha _ hx, u] using ht
+      · exact hr y h
+    · intro y hy
+      simp only [mem_insert, not_or] at hy
+      rw [ha y hy.2]
+      exact if_neg hy.1
 
--- Add the edges one at a time. If all four vertices are still present,
--- their product q^4 pays exactly for the loss of one vertex.
-private lemma delete_edges (S : Finset α) (E : Finset (Finset α)) {q : ℤ} (hq : 0 ≤ q)
-    (w : α → ℤ) (binary : ∀ x ∈ S, w x = 0 ∨ w x = q)
-    (uniform : ∀ e ∈ E, e ⊆ S ∧ e.card = 4) :
-    ∃ T ⊆ S, (∀ x ∈ T, w x = q) ∧ (∀ e ∈ E, ¬ e ⊆ T) ∧
-      score S E q w ≤ q ^ 4 * T.card := by
+private theorem removeEdges (U : Finset α) (E : Finset (Finset α))
+    (hne : ∀ e ∈ E, e.Nonempty) :
+    ∃ T ⊆ U, (∀ e ∈ E, ¬ e ⊆ T) ∧
+      U.card ≤ T.card + ∑ e ∈ E, if e ⊆ U then 1 else 0 := by
   induction E using Finset.induction_on with
-  | empty =>
-    let U := S.filter (fun x => w x = q)
-    have hU : U ⊆ S := filter_subset _ _
-    have one : ∀ x ∈ U, w x = q := fun _ h => (mem_filter.mp h).2
-    refine ⟨U, hU, one, by simp, ?_⟩
-    have sumU : (∑ x ∈ U, w x) = ∑ x ∈ S, w x := by
-      refine sum_subset hU fun x hx hn => ?_
-      exact (binary x hx).resolve_right fun h => hn (mem_filter.mpr ⟨hx, h⟩)
-    unfold score
-    rw [sum_empty, sub_zero, ← sumU, sum_eq_card_nsmul one, nsmul_eq_mul]
-    exact le_of_eq (by ring)
+  | empty => exact ⟨U, Subset.rfl, by simp, by simp⟩
   | @insert e E he ih =>
-    obtain ⟨T, hTS, one, avoid, bound⟩ :=
-      ih (fun f hf => uniform f (mem_insert_of_mem hf))
-    obtain ⟨sub, four⟩ := uniform e (mem_insert_self _ _)
-    have changeScore : score S (insert e E) q w = score S E q w - ∏ x ∈ e, w x := by
-      unfold score
-      rw [sum_insert he]
-      ring
-    by_cases live : e ⊆ T
-    · obtain ⟨a, ha⟩ := card_pos.mp (show 0 < e.card by omega)
-      have paid : (∏ x ∈ e, w x) = q ^ 4 := by
-        rw [prod_eq_pow_card (fun x hx => one x (live hx)), four]
-      have incl := erase_subset a T
-      refine ⟨T.erase a, incl.trans hTS, fun x hx => one x (incl hx), ?_, ?_⟩
-      · intro f hf hft
-        rcases mem_insert.mp hf with rfl | old
-        · exact notMem_erase a T (hft ha)
-        · exact avoid f old (hft.trans incl)
-      · rw [changeScore, paid]
-        have eq : q ^ 4 * (T.card : ℤ) = q ^ 4 * ((T.erase a).card : ℤ) + q ^ 4 := by
-          rw [← card_erase_add_one (live ha), Nat.cast_add, Nat.cast_one]
-          ring
+    obtain ⟨T, hT, hfree, hsize⟩ := ih (fun d hd => hne d (mem_insert_of_mem hd))
+    rw [sum_insert he]
+    by_cases h : e ⊆ T
+    · obtain ⟨x, hx⟩ := hne e (mem_insert_self _ _)
+      refine ⟨T.erase x, (erase_subset _ _).trans hT, ?_, ?_⟩
+      · intro d hd hdT
+        rcases mem_insert.mp hd with rfl | hd
+        · exact notMem_erase _ _ (hdT hx)
+        · exact hfree d hd (hdT.trans (erase_subset _ _))
+      · rw [if_pos (h.trans hT), card_erase_of_mem (h hx)]
+        have := card_pos.mpr (show T.Nonempty from ⟨x, h hx⟩)
         omega
-    · refine ⟨T, hTS, one, ?_, ?_⟩
-      · intro f hf
-        rcases mem_insert.mp hf with rfl | old
-        · exact live
-        · exact avoid f old
-      · have cost : 0 ≤ ∏ x ∈ e, w x := by
-          refine prod_nonneg fun x hx => ?_
-          rcases binary x (sub hx) with h | h <;> rw [h] <;> omega
-        rw [changeScore]
-        exact (sub_le_self _ cost).trans bound
+    · refine ⟨T, hT, ?_, ?_⟩
+      · intro d hd
+        rcases mem_insert.mp hd with rfl | hd
+        · exact h
+        · exact hfree d hd
+      · exact hsize.trans (Nat.add_le_add_left (Nat.le_add_left _ _) _)
 
-private theorem alteration : OMA.R_Green31_green_31_variants_sidon_01n_R1_H2_R2.H1 := by
-  intro α inst S E p q hp hpq uniform
-  have hp' : (0 : ℤ) < p := by exact_mod_cast hp
-  have hpq' : (p : ℤ) ≤ q := by exact_mod_cast hpq
-  obtain ⟨w, binary, _, lower⟩ := round_set S E hp' hpq' S
-  obtain ⟨T, sub, _, avoid, upper⟩ :=
-    delete_edges S E (hp'.le.trans hpq') w binary uniform
-  refine ⟨T, sub, avoid, ?_⟩
-  have start : score S E q (fun _ => (p : ℤ)) =
-      (p : ℤ) * (q : ℤ)^3 * S.card - (p : ℤ)^4 * E.card := by
-    have edges : (∑ e ∈ E, ∏ _x ∈ e, (p : ℤ)) = ∑ _e ∈ E, (p : ℤ)^4 := by
-      refine sum_congr rfl fun e he => ?_
-      rw [prod_const, (uniform e he).2]
-    unfold score
-    rw [edges]
-    simp only [sum_const, nsmul_eq_mul]
-    ring
-  have h := lower.trans upper
-  rw [start] at h
-  have z : (p : ℤ) * (q : ℤ)^3 * S.card ≤
-      (p : ℤ)^4 * E.card + (q : ℤ)^4 * T.card := by omega
-  exact_mod_cast z
+private theorem binaryScore (S : Finset α) (E : Finset (Finset α))
+    (hedges : ∀ e ∈ E, e ⊆ S ∧ e.card = 4)
+    (g : α → ℚ) (hg : ∀ x ∈ S, g x = 0 ∨ g x = 1) :
+    ∃ T ⊆ S, (∀ e ∈ E, ¬ e ⊆ T) ∧ score S E g ≤ T.card := by
+  let U := S.filter fun x => g x = 1
+  have hu : U ⊆ S := filter_subset _ _
+  have hv : (∑ x ∈ S, g x) = (U.card : ℚ) := by
+    calc
+      _ = ∑ x ∈ S, if g x = 1 then (1:ℚ) else 0 := by
+        apply sum_congr rfl
+        intro x hx
+        rcases hg x hx with h | h <;> simp [h]
+      _ = (U.card : ℚ) := sum_boole _ _
+  have hprod (e : Finset α) (he : e ∈ E) :
+      (∏ x ∈ e, g x) = if e ⊆ U then (1:ℚ) else 0 := by
+    split
+    · rename_i h
+      exact prod_eq_one fun x hx => (mem_filter.mp (h hx)).2
+    · rename_i h
+      by_contra hne
+      apply h
+      intro x hx
+      have hxs := (hedges e he).1 hx
+      exact mem_filter.mpr ⟨hxs, (hg x hxs).resolve_left fun hz => hne (prod_eq_zero hx hz)⟩
+  obtain ⟨T, ht, hfree, hsize⟩ := removeEdges U E fun e he =>
+    card_pos.mp (by rw [(hedges e he).2]; decide)
+  refine ⟨T, ht.trans hu, hfree, ?_⟩
+  unfold score
+  rw [hv, sum_congr rfl hprod, sub_le_iff_le_add]
+  exact_mod_cast hsize
 
-end OMA.GreenAlt107
+end SidonSelection
 
-theorem OMA.solution : OMA.R_Green31_green_31_variants_sidon_01n_R1_H2_R2.H1 :=
-  OMA.GreenAlt107.alteration
+open SidonSelection
+
+theorem OMA.solution : OMA.R_Green31_green_31_variants_sidon_01n_R1_H2_R2.H1 := by
+  intro α inst S E p q hp hpq hedges
+  have hq : (0:ℚ) < q := by exact_mod_cast (hp.trans_le hpq)
+  let r : ℚ := p / (q:ℚ)
+  have hr : 0 ≤ r ∧ r ≤ 1 := by
+    unfold r
+    exact ⟨by positivity, (div_le_one hq).mpr (by exact_mod_cast hpq)⟩
+  obtain ⟨g, himp, hg, _⟩ := roundAll S E S (fun _ => r) (fun _ => hr)
+  obtain ⟨T, hT, hfree, ht⟩ := binaryScore S E hedges g hg
+  refine ⟨T, hT, hfree, ?_⟩
+  have hs := himp.trans ht
+  have hprod : (∑ e ∈ E, ∏ _ ∈ e, r) = (E.card : ℚ) * r ^ 4 := by
+    calc
+      _ = ∑ _ ∈ E, r ^ 4 := by
+        apply sum_congr rfl
+        intro e he
+        rw [prod_const, (hedges e he).2]
+      _ = _ := by simp
+  unfold score at hs
+  rw [hprod, sum_const, nsmul_eq_mul] at hs
+  unfold r at hs
+  have h : (p:ℚ) * q ^ 3 * S.card ≤ (p:ℚ) ^ 4 * E.card + (q:ℚ) ^ 4 * T.card := by
+    field_simp at hs
+    linarith only [hs]
+  exact_mod_cast h
