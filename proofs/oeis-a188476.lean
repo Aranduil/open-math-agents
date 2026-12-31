@@ -507,60 +507,17 @@ theorem coeffXd (G : ℚ⟦X⟧) (k : ℕ) : coeff k (X * derivative ℚ G) = (k
     push_cast
     ring
 
-theorem rec_coeff (G : ℚ⟦X⟧)
-    (hode : (1 - 4 * X + X ^ 2 + 15 * X ^ 4 + 6 * X ^ 5 + 6 * X ^ 6 - 4 * X ^ 7) *
-        (X * derivative ℚ G) +
-      (3 - 13 * X + 2 * X ^ 2 - 3 * X ^ 3 + 63 * X ^ 4 + 30 * X ^ 5 + 30 * X ^ 6 - 16 * X ^ 7) * G +
-      (-3 + 9 * X + 5 * X ^ 2 + 6 * X ^ 3 - 2 * X ^ 4) = 0) (m : ℕ) :
-    ((m : ℚ) + 7) * coeff (m + 7) G - 4 * ((m : ℚ) + 6) * coeff (m + 6) G +
-      ((m : ℚ) + 5) * coeff (m + 5) G + 15 * ((m : ℚ) + 3) * coeff (m + 3) G +
-      6 * ((m : ℚ) + 2) * coeff (m + 2) G + 6 * ((m : ℚ) + 1) * coeff (m + 1) G -
-      4 * (m : ℚ) * coeff m G +
-      3 * coeff (m + 7) G - 13 * coeff (m + 6) G + 2 * coeff (m + 5) G - 3 * coeff (m + 4) G +
-      63 * coeff (m + 3) G + 30 * coeff (m + 2) G + 30 * coeff (m + 1) G - 16 * coeff m G = 0 := by
-  set E := X * derivative ℚ G with hE
-  have hC : E - C 4 * (X ^ 1 * E) + X ^ 2 * E + C 15 * (X ^ 4 * E) + C 6 * (X ^ 5 * E) +
-      C 6 * (X ^ 6 * E) - C 4 * (X ^ 7 * E) + C 3 * G - C 13 * (X ^ 1 * G) + C 2 * (X ^ 2 * G) -
-      C 3 * (X ^ 3 * G) + C 63 * (X ^ 4 * G) + C 30 * (X ^ 5 * G) + C 30 * (X ^ 6 * G) -
-      C 16 * (X ^ 7 * G) +
-      (C 9 * X ^ 1 + C 5 * X ^ 2 + C 6 * X ^ 3 - C 2 * X ^ 4 - C 3) = 0 := by
-    simp only [map_ofNat]
-    linear_combination hode
-  have hc := congrArg (coeff (m + 7)) hC
-  have e1 : ∀ F : ℚ⟦X⟧, coeff (m + 7) (X ^ 1 * F) = coeff (m + 6) F := fun F =>
-    coeff_X_pow_mul F 1 (m + 6)
-  have e2 : ∀ F : ℚ⟦X⟧, coeff (m + 7) (X ^ 2 * F) = coeff (m + 5) F := fun F =>
-    coeff_X_pow_mul F 2 (m + 5)
-  have e3 : ∀ F : ℚ⟦X⟧, coeff (m + 7) (X ^ 3 * F) = coeff (m + 4) F := fun F =>
-    coeff_X_pow_mul F 3 (m + 4)
-  have e4 : ∀ F : ℚ⟦X⟧, coeff (m + 7) (X ^ 4 * F) = coeff (m + 3) F := fun F =>
-    coeff_X_pow_mul F 4 (m + 3)
-  have e5 : ∀ F : ℚ⟦X⟧, coeff (m + 7) (X ^ 5 * F) = coeff (m + 2) F := fun F =>
-    coeff_X_pow_mul F 5 (m + 2)
-  have e6 : ∀ F : ℚ⟦X⟧, coeff (m + 7) (X ^ 6 * F) = coeff (m + 1) F := fun F =>
-    coeff_X_pow_mul F 6 (m + 1)
-  have e7 : ∀ F : ℚ⟦X⟧, coeff (m + 7) (X ^ 7 * F) = coeff m F := fun F =>
-    coeff_X_pow_mul F 7 m
-  have r1 : coeff (m + 7) (C 9 * X ^ 1 + C 5 * X ^ 2 + C 6 * X ^ 3 - C 2 * X ^ 4 - C 3 : ℚ⟦X⟧) = 0 := by
-    simp only [map_add, map_sub, coeff_C_mul, coeff_X_pow, coeff_C]
-    simp
-  simp only [map_add, map_sub, map_zero, coeff_C_mul, e1, e2, e3, e4, e5, e6, e7, r1, hE,
-    coeffXd] at hc
-  push_cast at hc
-  linear_combination hc
-
 end A188476Aux
 
+open PowerSeries A188476Aux in
 theorem OMA.solution : type_of% @OMA.S_oeis_a188476.main := by
-  unfold OMA.S_oeis_a188476.Statement
   intro n hn
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 7 := ⟨n - 7, by omega⟩
-  have hq := A188476Aux.quad _ A188476Aux.H_eq
-  have hode := A188476Aux.ode _ hq
-  have r := A188476Aux.rec_coeff _ hode m
-  simp only [PowerSeries.coeff_mk] at r
-  rw [show m + 7 - 1 = m + 6 by omega, show m + 7 - 2 = m + 5 by omega,
-    show m + 7 - 3 = m + 4 by omega, show m + 7 - 4 = m + 3 by omega,
-    show m + 7 - 5 = m + 2 by omega, show m + 7 - 6 = m + 1 by omega, show m + 7 - 7 = m by omega]
+  have e := congrArg (coeff (m+7)) (ode _ (quad _ H_eq))
+  simp only [add_mul,sub_mul,one_mul,mul_assoc,map_add,map_sub,map_neg,←map_ofNat C,
+    coeff_C_mul,coeff_C,coeff_X_pow_mul',coeff_X_pow,coeff_X,coeffXd,coeff_succ_X_mul,
+    map_zero,coeff_mk] at e
+  simp [coeffXd,coeff_derivative,coeff_mk] at e
+  simp only [Nat.reduceSubDiff]
   push_cast
-  linear_combination r
+  linear_combination e

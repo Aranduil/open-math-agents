@@ -1,25 +1,26 @@
 import OMAStatements.S_oeis_a202808
-import Mathlib
+import Mathlib.Data.Matrix.Mul
+import Mathlib.LinearAlgebra.Matrix.Notation
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Ring
+open OMA.S_oeis_a202808 Matrix PowerSeries
 
-namespace OMA.Array202808
+-- Certify every entry of the first fourteen vectors against a single
+-- row transfer. Subsequent differences obey this same transfer.
+def transition : Matrix Row Row ℤ := fun i j => if follows i j then 1 else 0
 
-open OMA.S_oeis_a202808
-open Matrix PowerSeries
-open scoped PowerSeries
+def v (n : ℕ) (r : Row) : ℤ := (gridFrom n r).card
 
-private def transition : Matrix Row Row ℤ := fun i j => if follows i j then 1 else 0
-
-private def v (n : ℕ) (r : Row) : ℤ := (gridFrom n r).card
-
-private theorem step (n : ℕ) : v (n+1) = transition *ᵥ v n := by
+lemma step (n : ℕ) : v (n+1) = transition *ᵥ v n := by
   funext r
   change ((gridFrom (n+1) r).card : ℤ) = _
   rw [gridFrom, Finset.card_map,Finset.card_sigma,Nat.cast_sum,Finset.sum_filter]
   simp only [Matrix.mulVec,dotProduct,transition,ite_mul,one_mul,zero_mul,v]
 
-private theorem value (n : ℕ) : a (n+1) = v n 0 := rfl
+lemma value (n : ℕ) : a (n+1) = v n 0 := rfl
 
-private def initial : Fin 14 → Row → ℤ :=
+def table : Fin 14 → Row → ℤ :=
   ![![1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
     ![10, 14, 14, 14, 17, 14, 14, 14, 10, 9, 12, 11, 11, 12, 9, 8, 7, 4, 6, 7, 6, 5, 5, 3, 3, 2, 1],
     ![121, 169, 157, 154, 168, 115, 117, 95, 50, 81, 99, 77, 79, 71, 40, 37, 25, 10, 32, 31, 20, 18, 14, 6, 6, 3, 1],
@@ -35,56 +36,45 @@ private def initial : Fin 14 → Row → ℤ :=
     ![85418437, 49299016, 15520805, 18699057, 7819565, 1580241, 1756274, 468702, 63700, 3206762, 1523457, 366652, 445159, 145223, 22295, 22217, 4550, 455, 50518, 17849, 3185, 3173, 819, 91, 91, 13, 1],
     ![183739050, 100899280, 29783625, 36104849, 14293579, 2699152, 3003755, 752363, 95200, 5781010, 2605097, 586509, 715079, 219961, 31500, 31409, 6020, 560, 75635, 25221, 4200, 4187, 1015, 105, 105, 14, 1]]
 
-private theorem initial_step :
-    ∀ k : Fin 13, ∀ i : Row,
-      initial k.succ i = (transition *ᵥ initial k.castSucc) i := by
-  decide +kernel
+lemma advance : ∀ k : Fin 13, ∀ i : Row,
+    table k.succ i = (transition *ᵥ table k.castSucc) i := by
+  intro k
+  fin_cases k <;> decide +kernel
 
-private theorem initial_eq (k : Fin 14) : v k.val = initial k := by
-  induction k using Fin.induction with
+lemma tab (n) (h : n<14) : v n = table ⟨n,h⟩ := by
+  induction n with
   | zero =>
     funext i
-    simp only [v, gridFrom,Finset.card_singleton,Nat.cast_one]
-    fin_cases i <;> rfl
-  | succ k ih =>
-    rw [Fin.val_succ, step]
-    change transition *ᵥ v k.castSucc.val = initial k.succ
-    conv_lhs => rw [ih]
-    exact funext fun i => (initial_step k i).symm
+    simp only [v,gridFrom,Finset.card_singleton,Nat.cast_one]
+    exact (show ∀ r : Row, (1:ℤ) = table 0 r by decide) i
+  | succ n ih =>
+    rw [step,ih (by omega)]
+    exact funext fun i => (advance ⟨n,by omega⟩ i).symm
 
-private theorem ev (k : Fin 14) : a (k+1) = initial k 0 := (value k).trans (congrFun (initial_eq k) 0)
+lemma seed (n : ℕ) (h : n<14) :
+    a n = if n=0 then 0 else table ⟨n-1,by omega⟩ 0 := by
+  cases n with
+  | zero => rfl
+  | succ n => exact congrFun (tab n (by omega)) 0
 
-private theorem differences (n : ℕ) :
+lemma differences (n : ℕ) :
     v (n+13) = (13:ℕ) • v (n+12) - (78:ℕ) • v (n+11) + (286:ℕ) • v (n+10) - (715:ℕ) • v (n+9) + (1287:ℕ) • v (n+8) - (1716:ℕ) • v (n+7) + (1716:ℕ) • v (n+6) - (1287:ℕ) • v (n+5) + (715:ℕ) • v (n+4) - (286:ℕ) • v (n+3) + (78:ℕ) • v (n+2) - (13:ℕ) • v (n+1) + v n := by
   induction n with
   | zero =>
-    have e0 : v 0 = _ := initial_eq 0
-    have e1 : v 1 = _ := initial_eq 1
-    have e2 : v 2 = _ := initial_eq 2
-    have e3 : v 3 = _ := initial_eq 3
-    have e4 : v 4 = _ := initial_eq 4
-    have e5 : v 5 = _ := initial_eq 5
-    have e6 : v 6 = _ := initial_eq 6
-    have e7 : v 7 = _ := initial_eq 7
-    have e8 : v 8 = _ := initial_eq 8
-    have e9 : v 9 = _ := initial_eq 9
-    have e10 : v 10 = _ := initial_eq 10
-    have e11 : v 11 = _ := initial_eq 11
-    have e12 : v 12 = _ := initial_eq 12
-    have e13 : v 13 = _ := initial_eq 13
-    simp only [Nat.zero_add,e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13]
+    simp (disch := decide) only [Nat.zero_add,tab]
     exact funext ((by decide +kernel) : ∀ i : Row, _)
   | succ n ih =>
     apply Eq.trans (step (n+13))
     conv_lhs => rw [ih]
     simp only [mulVec_add, mulVec_sub, mulVec_smul, ← step]
 
-private theorem recurrence (n : ℕ) (hn : 13 < n) :
+lemma recurrence (n : ℕ) (hn : 13 < n) :
     a n = 13*a (n-1) - 78*a (n-2) + 286*a (n-3) - 715*a (n-4) + 1287*a (n-5) - 1716*a (n-6) + 1716*a (n-7) - 1287*a (n-8) + 715*a (n-9) - 286*a (n-10) + 78*a (n-11) - 13*a (n-12) + a (n-13) := by
   obtain ⟨m,rfl⟩ : ∃ m, n=m+14 := ⟨n-14,by omega⟩
   simpa [value,nsmul_eq_mul] using congrFun (differences m) 0
 
-private theorem generating : (((1-X)^13 : ℤ⟦X⟧) * mk a = X * (1 - 3*X + 69*X^2 + 98*X^3 + 224*X^4 - 470*X^5 + 607*X^6 - 459*X^7 + 228*X^8 - 71*X^9 + 13*X^10 - X^11)) := by
+theorem OMA.solution : type_of% @OMA.S_oeis_a202808.main := by
+  refine ⟨recurrence,?_⟩
   let S := mk a
   change _ * S = _
   have lhs : (1-X)^13 * S = S - (13:ℕ) • (S*X^1) + (78:ℕ) • (S*X^2) - (286:ℕ) • (S*X^3) + (715:ℕ) • (S*X^4) - (1287:ℕ) • (S*X^5) + (1716:ℕ) • (S*X^6) - (1716:ℕ) • (S*X^7) + (1287:ℕ) • (S*X^8) - (715:ℕ) • (S*X^9) + (286:ℕ) • (S*X^10) - (78:ℕ) • (S*X^11) + (13:ℕ) • (S*X^12) - (S*X^13) := by simp only [nsmul_eq_mul]; ring
@@ -96,24 +86,4 @@ private theorem generating : (((1-X)^13 : ℤ⟦X⟧) * mk a = X * (1 - 3*X + 69
   · have h := recurrence n hn
     simp (disch := omega) only [if_pos, if_neg, nsmul_eq_mul]
     omega
-  · have e0 : a 0 = 0 := rfl
-    have e1 : a 1 = 1 := ev 0
-    have e2 : a 2 = 10 := ev 1
-    have e3 : a 3 = 121 := ev 2
-    have e4 : a 4 = 1177 := ev 3
-    have e5 : a 5 = 8232 := ev 4
-    have e6 : a 6 = 43483 := ev 5
-    have e7 : a 7 = 185051 := ev 6
-    have e8 : a 8 = 666610 := ev 7
-    have e9 : a 9 = 2105474 := ev 8
-    have e10 : a 10 = 5980085 := ev 9
-    have e11 : a 11 = 15560519 := ev 10
-    have e12 : a 12 = 37618385 := ev 11
-    have e13 : a 13 = 85418437 := ev 12
-    interval_cases n <;> norm_num [e0,e1,e2,e3,e4,e5,e6,e7,e8,e9,e10,e11,e12,e13]
-
-theorem result : type_of% @OMA.S_oeis_a202808.main := ⟨recurrence, generating⟩
-
-end OMA.Array202808
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a202808.main := OMA.Array202808.result
+  · interval_cases n <;> simp (disch := decide) only [seed] <;> decide +kernel

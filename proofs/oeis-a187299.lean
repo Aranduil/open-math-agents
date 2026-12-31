@@ -353,64 +353,22 @@ private theorem initialSum (n : Fin 9) : placementSum n.val = initialValues n :=
 private theorem initial (n : Fin 9) : a n.val = initialValues n :=
   (count n.val).trans (initialSum n)
 
+open PowerSeries in
+set_option maxHeartbeats 1000000 in
 private theorem generatingFunction :
-    PowerSeries.mk (fun n => (a n : ℤ)) * (1 - PowerSeries.X) ^ 3 =
-      2 * PowerSeries.X ^ 3 *
-        (27 + 17 * PowerSeries.X + 27 * PowerSeries.X ^ 2 -
-          15 * PowerSeries.X ^ 3 + 7 * PowerSeries.X ^ 4 - 5 * PowerSeries.X ^ 5) := by
-  let X : PowerSeries ℤ := PowerSeries.X
-  let C : ℤ →+* PowerSeries ℤ := PowerSeries.C
-  let p : PowerSeries ℤ := PowerSeries.mk (fun n => (a n : ℤ))
-  have left : p * (1 - X) ^ 3 =
-      p - C 3 * (p * X ^ 1) + C 3 * (p * X ^ 2) - p * X ^ 3 := by
-    dsimp only [C]
-    simp only [map_ofNat]
-    ring
-  have right : 2 * X ^ 3 * (27 + 17 * X + 27 * X ^ 2 - 15 * X ^ 3 + 7 * X ^ 4 - 5 * X ^ 5) =
-      C 54 * X ^ 3 + C 34 * X ^ 4 + C 54 * X ^ 5 - C 30 * X ^ 6 + C 14 * X ^ 7 - C 10 * X ^ 8 := by
-    dsimp only [C]
-    simp only [map_ofNat]
-    ring
-  change p * (1 - X) ^ 3 = _
-  rw [left, right]
-  apply PowerSeries.ext
-  intro d
-  dsimp only [p, C, X]
-  simp only [map_add, map_sub, PowerSeries.coeff_C_mul_X_pow]
-  simp only [PowerSeries.coeff_C_mul, PowerSeries.coeff_mul_X_pow', PowerSeries.coeff_mk]
-  by_cases hd : d ≤ 8
-  · have h0 : a 0 = 0 := initial 0
-    have h1 : a 1 = 0 := initial 1
-    have h2 : a 2 = 0 := initial 2
-    have h3 : a 3 = 54 := initial 3
-    have h4 : a 4 = 196 := initial 4
-    have h5 : a 5 = 480 := initial 5
-    have h6 : a 6 = 876 := initial 6
-    have h7 : a 7 = 1398 := initial 7
-    have h8 : a 8 = 2036 := initial 8
-    interval_cases d <;> norm_num [h0, h1, h2, h3, h4, h5, h6, h7, h8]
-  · have h1 : 1 ≤ d := by omega
-    have h2 : 2 ≤ d := by omega
-    have h3 : 3 ≤ d := by omega
-    have h4 : d ≠ 4 := by omega
-    have h5 : d ≠ 5 := by omega
-    have h6 : d ≠ 6 := by omega
-    have h7 : d ≠ 7 := by omega
-    have h8 : d ≠ 8 := by omega
-    have h3ne : d ≠ 3 := by omega
-    simp only [if_pos h1, if_pos h2, if_pos h3, if_neg h3ne, if_neg h4, if_neg h5,
-      if_neg h6, if_neg h7, if_neg h8, add_zero, sub_zero]
-    rw [quadratic d (by omega), quadratic (d - 1) (by omega),
-      quadratic (d - 2) (by omega), quadratic (d - 3) (by omega),
-      Nat.cast_sub h1, Nat.cast_sub h2, Nat.cast_sub h3]
-    ring
+    mk (fun n => (a n : ℤ)) * (1 - X) ^ 3 =
+      2 * X ^ 3 *
+        (27 + 17 * X + 27 * X ^ 2 -
+          15 * X ^ 3 + 7 * X ^ 4 - 5 * X ^ 5) := by
+  have v (n : ℕ) (h : n < 9) : a n = initialValues ⟨n,h⟩ := initial ⟨n,h⟩
+  ext (_|_|_|_|_|_|_|_|_|n) <;>
+    simp (disch := omega) [v,initialValues,quadratic,pow_succ,mul_sub,sub_mul,add_mul,mul_add,← mul_assoc,
+      coeff_succ_mul_X,coeff_X,coeff_mul_C,← map_ofNat (C : ℤ →+* _),-eq_intCast]
+  ring
 
-private theorem recurrence (n : ℕ) (hn : 8 < n) :
+private theorem recurrence (n : ℕ) (h : 8 < n) :
     (a n : ℤ) = 3 * a (n - 1) - 3 * a (n - 2) + a (n - 3) := by
-  rw [quadratic n (by omega), quadratic (n - 1) (by omega),
-    quadratic (n - 2) (by omega), quadratic (n - 3) (by omega),
-    Nat.cast_sub (show 1 ≤ n by omega), Nat.cast_sub (show 2 ≤ n by omega),
-    Nat.cast_sub (show 3 ≤ n by omega)]
+  simp (disch := omega) [quadratic, Nat.cast_sub]
   ring
 
 end A187299Proof

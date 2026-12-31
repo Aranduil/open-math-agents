@@ -55,13 +55,9 @@ theorem OMA.solution : type_of% @OMA.S_oeis_a266592.main := by
   refine ⟨fun n hn => ?_, P, ?_⟩
   · obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
     rw [K m]; ring
-  · have e : ∀ B : ℤ⟦X⟧, B * ((1 - X) * (1 + X) * (1 - 10 * X)) =
-        B - C 10 * (B * X ^ 1) - B * X ^ 2 + C 10 * (B * X ^ 3) := fun B => by
-      simp only [map_ofNat]; ring
-    rw [e]
-    ext n
-    simp only [map_add, map_sub, coeff_C_mul, coeff_mul_X_pow', coeff_X_pow, coeff_one, coeff_X,
-      coeff_mk]
-    rcases Nat.lt_or_ge n 4 with h | h
-    · interval_cases n <;> decide +kernel
-    · split_ifs <;> first | omega | linarith [P n h]
+  · ring_nf
+    ext (_|_|_|_|m) <;>
+      simp [-eq_intCast,←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',Nat.add_assoc] <;> try decide +kernel
+    have h := P (m+4) (by omega)
+    simp at h
+    omega
