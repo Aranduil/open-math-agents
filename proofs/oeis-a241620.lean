@@ -93,58 +93,28 @@ private theorem count0 : Counts 0 (fun _ _ _ => 1) := fun n b c _ => base n b c
 private def H1 (_x _b t : ℚ) : ℚ :=
   (t)/1
 
-private theorem count1 : Counts 1 (fun x b c => H1 x c (x-b-c+1)) := by
-  apply advance 0 _ H1 count0
-  · intro x b; unfold H1; ring
-  · intro x b t; unfold H1; ring
-
 private def H2 (x b t : ℚ) : ℚ :=
   (t*(-2*b - t + 2*x + 3))/2
-
-private theorem count2 : Counts 2 (fun x b c => H2 x c (x-b-c+1)) := by
-  apply advance 1 _ H2 count1
-  · intro x b; unfold H2; ring
-  · intro x b t; unfold H2 H1; ring
 
 private def H3 (x b t : ℚ) : ℚ :=
   (t*(b*(-3*b - 3) + t*(t - 3*x - 6) + x*(3*x + 12) + 11))/6
 
-private theorem count3 : Counts 3 (fun x b c => H3 x c (x-b-c+1)) := by
-  apply advance 2 _ H3 count2
-  · intro x b; unfold H3; ring
-  · intro x b t; unfold H3 H2; ring
-
 private def H4 (x b t : ℚ) : ℚ :=
   (t*(b*(b*(-2*b - 3) - 1) + t*(b*(-3*b - 3) + t*(t - 2*x - 4) - 1) + x*(x*(2*x + 12) + 24) + 16))/12
-
-private theorem count4 : Counts 4 (fun x b c => H4 x c (x-b-c+1)) := by
-  apply advance 3 _ H4 count3
-  · intro x b; unfold H4; ring
-  · intro x b t; unfold H4 H3; ring
 
 private def H5 (x b t : ℚ) : ℚ :=
   (t*(b*(b*(b*(2*b - 4*x - 4) - 6*x - 10) - 2*x - 4) + t*(b*(b*(4*b - 6*x - 6) - 6*x - 10) + t*(b*(2*b + 2) + t*(x + 2) + x*(-2*x - 8) - 8) - x - 2) + x*(x*(x*(2*x + 16) + 48) + 64) + 32))/24
 
-private theorem count5 : Counts 5 (fun x b c => H5 x c (x-b-c+1)) := by
-  apply advance 4 _ H5 count4
-  · intro x b; unfold H5; ring
-  · intro x b t; unfold H5 H4; ring
-
 private def H6 (x b t : ℚ) : ℚ :=
   (t*(b*(b*(b*(b*(30*x + 60) + x*(-60*x - 180) - 100) + x*(-90*x - 360) - 330) + x*(-30*x - 150) - 170) + t*(b*(b*(b*(60*x + 120) + x*(-90*x - 270) - 165) + x*(-90*x - 330) - 285) + t*(b*(b*(-20*b + 60*x + 90) + 60*x + 110) + t*(b*(-15*b - 15) + t*(-6*x - 12) + x*(30*x + 120) + 120) + x*(x*(-40*x - 240) - 470) - 300) + x*(-30*x - 120) - 120) + x*(x*(x*(x*(30*x + 300) + 1210) + 2460) + 2516) + 1032))/720
-
-private theorem count6 : Counts 6 (fun x b c => H6 x c (x-b-c+1)) := by
-  apply advance 5 _ H6 count5
-  · intro x b; unfold H6; ring
-  · intro x b t; unfold H6 H5; ring
 
 private def H7 (x b t : ℚ) : ℚ :=
   (t*(b*(b*(b*(b*(b*(42*x + 84) + 105*x + 245) + x*(x*(-140*x - 840) - 1680) - 1050) + x*(x*(-210*x - 1260) - 2625) - 1883) + x*(x*(-70*x - 420) - 882) - 672) + t*(b*(b*(b*(b*(105*x + 210) + 210*x + 490) + x*(x*(-210*x - 1260) - 2520) - 1575) + x*(x*(-210*x - 1260) - 2625) - 1855) + t*(b*(b*(b*(-35*b + 140*x + 210) + 210*x + 455) + 70*x + 210) + t*(b*(b*(-70*b + 105*x + 105) + 105*x + 175) + t*(b*(-42*b - 42) + t*(5*t - 28*x - 56) + x*(42*x + 168) + 140) + x*(x*(35*x + 210) + 525) + 490) + x*(x*(x*(-105*x - 840) - 2625) - 3780) - 2065) + x*(x*(-35*x - 210) - 497) - 434) + x*(x*(x*(x*(x*(98*x + 1176) + 5915) + 15960) + 24395) + 20076) + 6960))/5040
 
+set_option maxHeartbeats 2400000 in
 private theorem count7 : Counts 7 (fun x b c => H7 x c (x-b-c+1)) := by
-  apply advance 6 _ H7 count6
-  · intro x b; unfold H7; ring
-  · intro x b t; unfold H7 H6; ring
+  refine (advance 6 _ H7 (advance 5 _ H6 (advance 4 _ H5 (advance 3 _ H4 (advance 2 _ H3 (advance 1 _ H2 (advance 0 _ H1 count0 ?_ ?_) ?_ ?_) ?_ ?_) ?_ ?_) ?_ ?_) ?_ ?_) ?_ ?_)
+  all_goals intros; simp only [H1,H2,H3,H4,H5,H6,H7]; ring
 
 private def P (x : ℚ) : ℚ :=
   (x*(x*(x*(x*(x*(x*(47*x + 658) + 3920) + 12880) + 25193) + 29302) + 18720) + 5040)/5040
@@ -153,24 +123,17 @@ private theorem value (n : ℕ) : (a n : ℚ) = P n := by
   rw [array_count,count7 n 0 0 (by omega)]
   unfold P H7; push_cast; ring
 
-private theorem recurrence (n : ℕ) (hn : 9 ≤ n) :
-    (a n : ℚ) = 8 * a (n - 1) - 28 * a (n - 2) + 56 * a (n - 3) - 70 * a (n - 4) + 56 * a (n - 5) - 28 * a (n - 6) + 8 * a (n - 7) - a (n - 8) := by
-  obtain ⟨m,rfl⟩ : ∃ m, n=m+9 := ⟨n-9,by omega⟩
-  simp [value, P]
-  ring
-
-private theorem generating :
-    PowerSeries.mk (fun n => if n < 1 then 0 else (a n : ℚ)) * ((1 - X) ^ 8 : PowerSeries ℚ) = X * (19 - 5 * X + 67 * X ^ 2 - 69 * X ^ 3 + 56 * X ^ 4 - 28 * X ^ 5 + 8 * X ^ 6 - X ^ 7) := by
-  ring_nf
-  ext (_|_|_|_|_|_|_|_|_|k) <;>
-    simp [← map_ofNat C, coeff_mul_X_pow', coeff_X_pow, coeff_X]
-  all_goals try solve | norm_num [value, P]
-  have r := recurrence (k + 9) (by omega)
-  simp at r
-  linarith
-
-theorem result : type_of% @OMA.S_oeis_a241620.main := ⟨generating,recurrence⟩
-
 end OMA.Windows241620
 
-theorem OMA.solution : type_of% @OMA.S_oeis_a241620.main := OMA.Windows241620.result
+open OMA.Windows241620 OMA.S_oeis_a241620 PowerSeries in
+set_option maxHeartbeats 2400000 in
+theorem OMA.solution : type_of% @OMA.S_oeis_a241620.main := by
+  have e := value
+  generalize a = f at *
+  constructor
+  · ring_nf
+    ext (_|_|_|_|_|_|_|_|_|m) <;>
+      simp [←map_ofNat C,coeff_X,coeff_X_pow,coeff_mul_X_pow',e,P] <;> norm_num <;> ring
+  · rintro (_|_|_|_|_|_|_|_|_|m) h <;> try omega
+    simp [e,P,Nat.add_assoc]
+    ring

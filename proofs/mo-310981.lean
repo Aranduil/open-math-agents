@@ -3,27 +3,8 @@ import OMAStatements.S_mo_310981
 /-! Reduce the weighted comparisons to the equations of rays and slabs. -/
 open OMA.S_mo_310981 in
 open Set in
+set_option maxHeartbeats 850000 in
 theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
-  have c (w : Point → ℝ) (p q r : Point) (h : cross p q r ≠ 0)
-      (o : Point) : o = weightedCenter w p q r ↔
-        powerDistance w o p = powerDistance w o q ∧
-        powerDistance w o p = powerDistance w o r := by
-    have hn : 2 * cross p q r ≠ 0 := mul_ne_zero (by norm_num) h
-    have A (a b : Point) :
-        powerDistance w o a = powerDistance w o b ↔
-          2 * ((b.1-a.1)*o.1 + (b.2-a.2)*o.2) = sqNorm b - w b - (sqNorm a - w a) := by
-      unfold powerDistance sqNorm
-      constructor <;> intro H <;> linarith only [H]
-    rw [A p q, A p r, Prod.ext_iff]
-    dsimp only [weightedCenter]
-    constructor
-    · rintro ⟨h₁,h₂⟩
-      rw [h₁,h₂]
-      constructor <;> field_simp [hn] <;> unfold cross <;> ring
-    · rintro ⟨h₁,h₂⟩
-      constructor <;> apply (eq_div_iff hn).mpr <;> unfold cross
-      · grind
-      · grind
   have e (w : Point → ℝ) (p q r o : Point) (t : ℝ) :
       powerDistance w (line o (outerNormal p q) t) r -
         powerDistance w (line o (outerNormal p q) t) p =
@@ -37,12 +18,14 @@ theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
       ∃ t, z = line o (outerNormal p q) t := by
     have hbar : (q.1-p.1)*(z.1-o.1) = -(q.2-p.2)*(z.2-o.2) := by
       unfold powerDistance at h₁ h₂
-      grind
+      linear_combination (h₂ - h₁) / 2
     by_cases hy : q.2 = p.2
     · have hx : p.1 - q.1 ≠ 0 := by
         intro hx
         exact hpq (Prod.ext (sub_eq_zero.mp hx) hy.symm)
-      have hz : z.1 = o.1 := by grind
+      have hz : z.1 = o.1 := by
+        rw [hy, sub_self, neg_zero, zero_mul] at hbar
+        exact sub_eq_zero.mp ((mul_eq_zero.mp hbar).resolve_left (fun h ↦ hx (sub_eq_zero.mpr (sub_eq_zero.mp h).symm)))
       refine ⟨(z.2-o.2)/(p.1-q.1), ?_⟩
       apply Prod.ext
       · simpa [line, outerNormal, hy] using hz
@@ -58,10 +41,46 @@ theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
       · dsimp [line, outerNormal]
         field_simp
         linear_combination hbar
-  have g (P : Set Point) (w : Point → ℝ) (p q o : Point) (hpq : p ≠ q)
-      (h0 : o ∈ dualEdge P w p q) (hside : ∀ r ∈ P, 0 ≤ cross p q r)
-      (hstrict : ∃ r ∈ P, 0 < cross p q r ∧ powerDistance w o p = powerDistance w o r) :
-      dualEdge P w p q = line o (outerNormal p q) '' Ici 0 := by
+  have j (o d l u t : ℝ) (h : l ≤ u) :
+      t ∈ slab o d l u ↔ l ≤ o+t*d ∧ o+t*d ≤ u := by
+    rcases lt_trichotomy d 0 with hd | hd | hd
+    · have he : (u-o)/d ≤ (l-o)/d := div_le_div_of_nonpos_of_le hd.le (sub_le_sub_right h _)
+      simp only [slab, if_neg hd.ne, min_eq_right he, max_eq_left he, mem_Icc]
+      rw [div_le_iff_of_neg hd, le_div_iff_of_neg hd]
+      grind
+    · subst d
+      by_cases h₀ : l ≤ o ∧ o ≤ u <;> simp [slab, h₀]
+    · have he : (l-o)/d ≤ (u-o)/d := div_le_div_of_nonneg_right (sub_le_sub_right h _) hd.le
+      simp only [slab, if_neg hd.ne', min_eq_left he, max_eq_right he, mem_Icc]
+      rw [div_le_iff₀ hd, le_div_iff₀ hd]
+      grind
+  have k (o d l u t : ℝ) :
+      t ∈ sideTimes o d l u ↔ o+t*d = l ∨ o+t*d = u := by
+    by_cases hd : d = 0
+    · subst d
+      by_cases h₀ : o = l ∨ o = u <;> simp [sideTimes, h₀]
+    · simp only [sideTimes, hd, if_false, mem_ofPred_eq, eq_div_iff hd]
+      grind
+
+  refine ⟨?_,?_,?_,?_,?_⟩
+  · intro w p q r h o
+    have hn : 2 * cross p q r ≠ 0 := mul_ne_zero (by norm_num) h
+    have A (a b : Point) :
+        powerDistance w o a = powerDistance w o b ↔
+          2 * ((b.1-a.1)*o.1 + (b.2-a.2)*o.2) = sqNorm b - w b - (sqNorm a - w a) := by
+      unfold powerDistance sqNorm
+      constructor <;> intro H <;> linarith only [H]
+    rw [A p q, A p r, Prod.ext_iff]
+    dsimp only [weightedCenter]
+    constructor
+    · rintro ⟨h₁,h₂⟩
+      rw [h₁,h₂]
+      constructor <;> field_simp [hn] <;> unfold cross <;> ring
+    · rintro ⟨h₁,h₂⟩
+      constructor <;> apply (eq_div_iff hn).mpr <;> unfold cross
+      · linear_combination (r.2-p.2) * h₁ - (q.2-p.2) * h₂
+      · linear_combination (q.1-p.1) * h₂ - (r.1-p.1) * h₁
+  · intro P w p q o hpq h0 hside hstrict
     ext z
     constructor
     · intro hz
@@ -71,7 +90,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
       have H := hz.2 r hr
       rw [← sub_nonneg, e, ← hw, sub_self, zero_add] at H
       change 0 ≤ t
-      simp_all
+      linarith only [nonneg_of_mul_nonneg_left H hc]
     · rintro ⟨t, ht, rfl⟩
       have ht' : 0 ≤ t := ht
       constructor
@@ -82,9 +101,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
         rw [← sub_nonneg, e]
         exact add_nonneg (sub_nonneg.mpr (h0.2 r hr))
           (mul_nonneg (by positivity) (hside r hr))
-  have i (P : Set Point) (w : Point → ℝ) (p q o : Point)
-      (h : ∀ t : ℝ, 0 ≤ t → line o (outerNormal p q) t ∈ dualEdge P w p q)
-      (r : Point) (hr : r ∈ P) : 0 ≤ cross p q r := by
+  · intro P w p q o h r hr
     by_contra! hneg
     let d := powerDistance w o r - powerDistance w o p
     have hd : 0 ≤ d := by
@@ -100,32 +117,6 @@ theorem OMA.solution : type_of% @OMA.S_mo_310981.main := by
     change 0 ≤ d + 2*t*cross p q r at H
     dsimp [a] at hta
     nlinarith only [H, hta]
-  have j (o d l u t : ℝ) (h : l ≤ u) :
-      t ∈ slab o d l u ↔ l ≤ o+t*d ∧ o+t*d ≤ u := by
-    rcases lt_trichotomy d 0 with hd | hd | hd
-    · have he : (u-o)/d ≤ (l-o)/d := div_le_div_of_nonpos_of_le hd.le (sub_le_sub_right h _)
-      simp only [slab, if_neg hd.ne, min_eq_right he, max_eq_left he, mem_Icc]
-      rw [div_le_iff_of_neg hd, le_div_iff_of_neg hd]
-      constructor <;> rintro ⟨h₁,h₂⟩ <;> constructor <;> linarith
-    · subst d
-      by_cases h₀ : l ≤ o ∧ o ≤ u <;> simp [slab, h₀]
-    · have he : (l-o)/d ≤ (u-o)/d := div_le_div_of_nonneg_right (sub_le_sub_right h _) hd.le
-      simp only [slab, if_neg hd.ne', min_eq_left he, max_eq_right he, mem_Icc]
-      rw [div_le_iff₀ hd, le_div_iff₀ hd]
-      constructor <;> rintro ⟨h₁,h₂⟩ <;> constructor <;> linarith
-  have k (o d l u t : ℝ) :
-      t ∈ sideTimes o d l u ↔ o+t*d = l ∨ o+t*d = u := by
-    by_cases hd : d = 0
-    · subst d
-      by_cases h₀ : o = l ∨ o = u <;> simp [sideTimes, h₀]
-    · simp only [sideTimes, hd, if_false, mem_ofPred_eq, eq_div_iff hd]
-      constructor <;> rintro (h₁ | h₂)
-      · left; linarith
-      · right; linarith
-      · left; linarith
-      · right; linarith
-
-  refine ⟨c, g, i, ?_, ?_⟩
   · intro o d l u h1 h2
     have hclip (t : ℝ) : t ∈ clipped o d l u ↔ 0 ≤ t ∧ inBox l u (line o d t) := by
       simp only [clipped, mem_inter_iff, mem_Ici, j _ _ _ _ _ h1,
