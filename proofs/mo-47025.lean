@@ -45,7 +45,7 @@ private theorem multiplier [CompleteSpace F] (B : F →L[ℝ] G) (c : G) (y : F)
     intro hb
     have h := hlinear y
     rw [hb, zero_mul, add_zero] at h
-    exact hab (by simp [(mul_eq_zero.mp h).resolve_right (real_inner_self_pos.mpr hy).ne', hb])
+    simp_all
   refine ⟨a / b, fun v => ?_⟩
   apply (mul_right_inj' hb).mp
   rw [mul_zero, mul_add, ← mul_assoc, mul_div_cancel₀ a hb]
@@ -64,14 +64,14 @@ private theorem shifted_nonneg (B : F →L[ℝ] G) (c : G) (y : F) (hy : y ≠ 0
       (pow_ne_zero 2 (norm_ne_zero_iff.mpr hv0))
     have ht : t * ‖v‖ ^ 2 = -(2 * ⟪y, v⟫_ℝ) :=
       div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.mpr hv0))
-    have hscale : ‖(t : ℝ)‖ ^ 2 = t ^ 2 := by rw [Real.norm_eq_abs, sq_abs]
+    have hscale : ‖(t : ℝ)‖ ^ 2 = t ^ 2 := by simp
     have hlevel : ‖y + t • v‖ = ‖y‖ := by
       apply (sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _)).mp
       calc
         ‖y + t • v‖ ^ 2 = ‖y‖ ^ 2 + t * (2 * ⟪y, v⟫_ℝ + t * ‖v‖ ^ 2) := by
           rw [norm_add_sq_real, real_inner_smul_right, norm_smul, mul_pow, hscale]
           ring
-        _ = ‖y‖ ^ 2 := by rw [ht, add_neg_cancel, mul_zero, add_zero]
+        _ = ‖y‖ ^ 2 := by grind
     have h := sub_nonneg.mpr (hmin _ hlevel)
     rw [objective_gap B c y (t • v) μ (hstationary _) hlevel, map_smul] at h
     simp only [norm_smul, mul_pow, hscale] at h
@@ -88,10 +88,8 @@ private theorem shifted_nonneg (B : F →L[ℝ] G) (c : G) (y : F) (hy : y ≠ 0
       have hs0 : s ≠ 0 := by simpa using hs
       apply chord
       rw [inner_add_right, real_inner_smul_right, hv, zero_add]
-      exact mul_ne_zero hs0 (real_inner_self_pos.mpr hy).ne'
-    have hzero : (0 : ℝ) ∈ closure (({0} : Set ℝ)ᶜ) := by
-      rw [closure_compl_singleton]
-      exact mem_univ _
+      simp_all
+    have hzero : (0 : ℝ) ∈ closure (({0} : Set ℝ)ᶜ) := by simp
     have h := closure_minimal hsub hS hzero
     simpa [S] using h
   · exact chord v hv
@@ -110,12 +108,12 @@ private theorem sphere_certificate [CompleteSpace F] (B : F →L[ℝ] G) (c : G)
     · obtain ⟨μ, hstationary⟩ := multiplier B c y hy0 hmin
       exact Or.inr ⟨μ, hstationary, shifted_nonneg B c y hy0 hmin μ hstationary⟩
   · rintro (hy0 | ⟨μ, hstationary, hnonneg⟩) z hz
-    · rw [norm_eq_zero.mp hy0, norm_eq_zero.mp (hz.trans hy0)]
+    · simp_all
     · have hsum : y + (z - y) = z := by abel
-      have hlevel : ‖y + (z - y)‖ = ‖y‖ := by simpa only [hsum] using hz
+      have hlevel : ‖y + (z - y)‖ = ‖y‖ := by grind
       have heq := objective_gap B c y (z - y) μ (hstationary _) hlevel
       rw [hsum] at heq
-      exact sub_nonneg.mp (heq ▸ hnonneg (z - y))
+      grind
 
 private theorem residual_decomposition [FiniteDimensional ℝ G]
     (A₁ : E →ₗ[ℝ] G) (A₂ : F →ₗ[ℝ] G) (b : G) (x : E) (y : F) :
@@ -169,9 +167,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_47025.main := by
       have hproj : A₁ x = P (b - A₂ y) := by
         apply sub_eq_zero.mp
         apply norm_eq_zero.mp
-        have hsq : ‖A₁ x - P (b - A₂ y)‖ ^ 2 = 0 := by
-          linarith only [hfit, sq_nonneg ‖A₁ x - P (b - A₂ y)‖]
-        exact (sq_eq_sq₀ (norm_nonneg _) (le_refl (0 : ℝ))).mp (by simpa using hsq)
+        have hsq : ‖A₁ x - P (b - A₂ y)‖ ^ 2 = 0 := by simp_all
+        grind
       refine ⟨hy, hproj, fun z hz => ?_⟩
       obtain ⟨v, hv⟩ := hpreimage z
       simpa only [hproj, hv, sub_self, norm_zero, zero_pow two_ne_zero, zero_add] using
@@ -190,7 +187,7 @@ theorem OMA.solution : type_of% @OMA.S_mo_47025.main := by
     obtain ⟨x, hx⟩ := hpreimage y
     refine ⟨x, y, (hbest x y).mpr ⟨by simpa [Metric.mem_sphere, dist_zero_right] using hy, hx, ?_⟩⟩
     intro v hv
-    exact isMinOn_iff.mp hmin v (by simpa [Metric.mem_sphere, dist_zero_right] using hv)
+    aesop
   · intro x y
     rw [hbest]
     constructor

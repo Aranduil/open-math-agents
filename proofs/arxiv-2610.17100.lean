@@ -26,14 +26,7 @@ def one : Fin n → Bool := fun _ => true
 
 lemma card_hit (A : Finset (Fin n)) (i : Fin n) :
     #(univ.filter fun t : Fin n => i ∈ A.image (· + t)) = A.card := by
-  have h : ∀ t : Fin n, i ∈ A.image (· + t) ↔ i - t ∈ A := by
-    intro t
-    simp only [mem_image]
-    constructor
-    · rintro ⟨a, ha, rfl⟩
-      simpa using ha
-    · intro h
-      exact ⟨i - t, h, sub_add_cancel i t⟩
+  have h : ∀ t : Fin n, i ∈ A.image (· + t) ↔ i - t ∈ A := by grind
   simp_rw [h]
   apply card_nbij' (fun t => i - t) (fun a => i - a)
   · intro t ht
@@ -92,10 +85,7 @@ lemma odd_hits (A : Finset (Fin n)) (hA : Odd A.card) (i : Fin n) :
       intro t _
       constructor
       · exact fun h => h.2
-      · intro h
-        refine ⟨?_, h⟩
-        rw [h]
-        exact hB.2
+      · grind
     · intro t ht
       exact mem_filter.mpr ⟨mem_image.mpr ⟨t, mem_univ _, rfl⟩, (mem_filter.mp ht).2⟩
   rw [h1] at h2
@@ -115,9 +105,7 @@ lemma sens (A : Finset (Fin n)) (hA : Odd A.card) (i : Fin n) :
     · intro h hi
       have := h i hi
       simp at this
-    · intro h j hj
-      have : j ≠ i := fun e => h (e ▸ hj)
-      simp [this]
+    · simp
   unfold mrs
   rw [e1, e2]
   have h3 := card_filter_add_card_filter_not (s := orbit A) (p := fun B => i ∈ B)
@@ -129,8 +117,8 @@ lemma sens (A : Finset (Fin n)) (hA : Odd A.card) (i : Fin n) :
     rw [Nat.odd_add]
     exact ⟨fun h => h.mp h4, fun h => ⟨fun _ => h, fun _ => h4⟩⟩
   rcases Nat.even_or_odd #((orbit A).filter fun B => ¬ i ∈ B) with hb | hb
-  · exact (Nat.not_even_iff_odd.mpr (h.mpr (h5.mpr hb))) hb
-  · exact (Nat.not_even_iff_odd.mpr hb) (h5.mp (h.mp hb))
+  · grind
+  · grind
 
 theorem main' (A : Finset (Fin n)) (hA : Odd A.card) :
     sensitivity (mrs A) = n ∧ blockSensitivity (mrs A) = n ∧

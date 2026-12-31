@@ -30,12 +30,8 @@ theorem walk_cons (n : ℕ) (r : R) (y : Fin (n + 1) → R) :
   simp only [Walk, Fin.forall_fin_succ, Fin.cons_zero, Fin.cons_succ, Fin.castSucc_zero,
     ← Fin.succ_castSucc]
   constructor
-  · rintro ⟨⟨h1, h2⟩, h3, h4⟩
-    refine ⟨h1, ?_, h2, h4⟩
-    simpa using h3
-  · rintro ⟨h1, h3, h2, h4⟩
-    refine ⟨⟨h1, h2⟩, ?_, h4⟩
-    simpa using h3
+  · simp
+  · simp
 
 def F (n : ℕ) (s : R) : ℕ := ∑ y : Fin (n + 1) → R, if Walk y ∧ y 0 = s then 1 else 0
 
@@ -67,11 +63,9 @@ theorem F_succ (n : ℕ) (s : R) :
         from rfl]
       simp only [walk_cons, Fin.cons_zero]
       by_cases hr : r = s
-      · subst hr
-        rw [if_pos rfl]
-        exact if_congr ⟨fun h => h.1, fun h => ⟨h, rfl⟩⟩ rfl rfl
-      · rw [if_neg hr, if_neg (show ¬((ok r ∧ compat r (y 0) ∧ Walk y) ∧ r = s) from fun h => hr h.2)]
-    rw [Finset.sum_congr rfl (fun r _ => h r), Finset.sum_ite_eq', if_pos (Finset.mem_univ _)]
+      · grind
+      · grind
+    simp_all
   rw [lhs]
   unfold F
   have h2 : ∀ t : R, (if ok s ∧ compat s t then
@@ -79,19 +73,8 @@ theorem F_succ (n : ℕ) (s : R) :
       ∑ y : Fin (n + 1) → R, if y 0 = t then (if ok s ∧ compat s (y 0) ∧ Walk y then 1 else 0) else 0 := by
     intro t
     split_ifs with ht
-    · apply Finset.sum_congr rfl
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy
-        rw [if_pos (rfl : y 0 = y 0)]
-        exact if_congr ⟨fun h => ⟨ht.1, ht.2, h.1⟩, fun h => ⟨h.2.2, rfl⟩⟩ rfl rfl
-      · rw [if_neg hy, if_neg (show ¬(Walk y ∧ y 0 = t) from fun h => hy h.2)]
-    · symm
-      apply Finset.sum_eq_zero
-      intro y _
-      by_cases hy : y 0 = t
-      · subst hy; rw [if_pos rfl, if_neg (fun h => ht ⟨h.1, h.2.1⟩)]
-      · rw [if_neg hy]
+    · grind
+    · simp_all
   rw [Finset.sum_congr rfl (fun t _ => h2 t), Finset.sum_comm]
   apply Finset.sum_congr rfl
   intro y _
@@ -100,8 +83,7 @@ theorem F_succ (n : ℕ) (s : R) :
 theorem good_iff (n : ℕ) (x : Fin (n + 1) → R) : Good x ↔ Walk x ∧ ini (x 0) := by
   unfold Good
   constructor
-  · intro h2
-    exact ⟨⟨fun _ => trivial, fun i => h2 i.castSucc i.succ (by simp)⟩, trivial⟩
+  · grind
   · rintro ⟨⟨-, h2⟩, -⟩
     intro i j hij
     have hi : (i : ℕ) < n := by have := j.isLt; omega
@@ -153,9 +135,7 @@ theorem sum_cls (g : ℕ → ℕ) (P : R → Prop) [DecidablePred P] :
     intro t
     rw [Finset.sum_eq_single (cls t)]
     · by_cases hp : P t <;> simp [hp]
-    · intro c _ hc
-      rw [if_neg]
-      exact fun h => hc h.1.symm
+    · grind
     · intro h
       exact absurd (Finset.mem_range.mpr (cls_lt t)) h
   rw [Finset.sum_congr rfl (fun t _ => h1 t), Finset.sum_comm]
@@ -206,17 +186,8 @@ theorem a_eq (n : ℕ) : a n = U n := by
           else 0 := by
       intro s
       split_ifs with hs
-      · apply Finset.sum_congr rfl
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; simp [hs]
-        · simp [hy]
-      · symm
-        apply Finset.sum_eq_zero
-        intro y _
-        by_cases hy : y 0 = s
-        · subst hy; rw [if_pos rfl, if_neg (fun h => hs h.2)]
-        · rw [if_neg hy]
+      · grind
+      · grind
     rw [Finset.sum_congr rfl (fun s _ => h2 s), Finset.sum_comm]
     apply Finset.sum_congr rfl
     intro y _

@@ -13,7 +13,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_439903.main := by
     change ((∃ y, p y = p x ∧ y ∈ S) ∧ (∃ z, p z = p x ∧ z ∈ T)) ↔
       (∃ y, p y = p x ∧ y ∈ S ∧ ∃ z, p z = p y ∧ z ∈ T)
     constructor
-    · rintro ⟨⟨y, hy, hyS⟩, ⟨z, hz, hzT⟩⟩
-      exact ⟨y, hy, hyS, z, hz.trans hy.symm, hzT⟩
-    · rintro ⟨y, hy, hyS, z, hz, hzT⟩
-      exact ⟨⟨y, hy, hyS⟩, ⟨z, hz.trans hy, hzT⟩⟩
+    · grind
+    · grind
