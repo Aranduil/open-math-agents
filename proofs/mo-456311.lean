@@ -1,87 +1,55 @@
 import OMAStatements.S_mo_456311
-import Mathlib
-open Finset
+import Mathlib.Algebra.Polynomial.BigOperators
+import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Data.Nat.Factorial.BigOperators
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
 
-namespace OMA.P_mo_456311
+open Finset Polynomial OMA.S_mo_456311
 
-open Polynomial OMA.S_mo_456311
-
-theorem prod_range_sub (j : ℕ) : ∏ m ∈ range j, ((j : ℚ) - m) = (j.factorial : ℚ) := by
-  have h1 : ∏ m ∈ range j, ((j : ℚ) - m) =
-      ∏ m ∈ range j, (((j - 1 - m : ℕ) : ℚ) + 1) := by
-    refine prod_congr rfl fun m hm => ?_
-    have hm' := mem_range.mp hm
-    rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
-    push_cast
-    ring
-  refine h1.trans ((prod_range_reflect (fun m : ℕ => ((m : ℚ) + 1)) j).trans ?_)
-  rw [← prod_range_add_one_eq_factorial, Nat.cast_prod]
-  push_cast
-  rfl
-
-theorem prod_erase (j k : ℕ) :
-    ∏ m ∈ (range (j + k + 1)).erase j, ((j : ℚ) - m) =
-      (-1) ^ k * (j.factorial : ℚ) * (k.factorial : ℚ) := by
+-- The lower factors give a falling factorial. Each upper factor adds a minus sign.
+private lemma factors (j k : ℕ) :
+    ∏ m ∈ (range (j+k+1)).erase j, ((j:ℚ)-m) =
+      (-1)^k * j.factorial * k.factorial := by
   induction k with
   | zero =>
-    rw [add_zero, range_add_one, erase_insert (by simp), prod_range_sub]
-    simp
+    rw [add_zero,range_add_one,erase_insert (by simp)]
+    simp only [pow_zero,one_mul,Nat.factorial_zero,Nat.cast_one,mul_one]
+    rw [← Nat.descFactorial_self j,Nat.descFactorial_eq_prod_range,Nat.cast_prod]
+    exact prod_congr rfl fun m h => (Nat.cast_sub (mem_range.mp h).le).symm
   | succ k ih =>
-    rw [show j + (k + 1) + 1 = (j + k + 1) + 1 by ring, range_add_one,
-      erase_insert_of_ne (by omega), prod_insert (by simp), ih,
-      Nat.factorial_succ]
+    rw [← Nat.add_assoc,range_add_one,erase_insert_of_ne (by omega),
+      prod_insert (by simp),ih,Nat.factorial_succ]
     push_cast
     ring
-
-theorem eval_L (n j a : ℕ) (hj : j ≤ n) (ha : a ≤ n) :
-    (∏ m ∈ (range (n + 1)).erase j, (X - C (m : ℚ))).eval (a : ℚ) =
-      if a = j then (-1) ^ (n - j) * (j.factorial : ℚ) * ((n - j).factorial : ℚ) else 0 := by
-  rw [eval_prod]
-  simp only [eval_sub, eval_X, eval_C]
-  split_ifs with h
-  · subst h
-    obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hj
-    rw [prod_erase, show a + k - a = k by omega]
-  · exact prod_eq_zero (i := a)
-      (mem_erase.mpr ⟨h, mem_range.mpr (by omega)⟩) (by simp)
-
-theorem natDeg_L (n j : ℕ) (hj : j < n + 1) :
-    (∏ m ∈ (range (n + 1)).erase j, (X - C (m : ℚ))).natDegree < n + 1 := by
-  refine lt_of_le_of_lt (natDegree_prod_le _ _) ?_
-  simp only [natDegree_X_sub_C, sum_const, smul_eq_mul, mul_one]
-  rw [card_erase_of_mem (mem_range.mpr hj), card_range]
-  omega
-
-noncomputable def N (n : ℕ) : Matrix (Fin (n + 1)) (Fin (n + 1)) ℚ :=
-  Matrix.of fun i j =>
-    (-1 : ℚ) ^ (n - (j : ℕ)) / (((j : ℕ).factorial : ℚ) * ((n - (j : ℕ)).factorial : ℚ)) *
-      (∏ m ∈ (range (n + 1)).erase (j : ℕ), (X - C (m : ℚ))).coeff (i : ℕ)
-
-theorem mul_N (n : ℕ) : M n * N n = 1 := by
-  ext a j
-  rw [Matrix.mul_apply, Matrix.one_apply]
-  simp only [M, N, Matrix.of_apply]
-  have key : ∀ (c : ℚ) (L : ℚ[X]), L.natDegree < n + 1 →
-      ∑ i : Fin (n + 1), (((a : ℕ) : ℚ) ^ (i : ℕ) * (c * L.coeff (i : ℕ))) =
-        c * L.eval ((a : ℕ) : ℚ) := by
-    intro c L hL
-    rw [eval_eq_sum_range' hL, mul_sum, ← Fin.sum_univ_eq_sum_range]
-    exact sum_congr rfl fun i _ => by ring
-  rw [key _ _ (natDeg_L n j j.is_lt), eval_L n j a (by omega) (by omega)]
-  by_cases h : a = j
-  · subst h
-    simp only [if_true]
-    have h1 : (((a : ℕ).factorial : ℕ) : ℚ) ≠ 0 := by positivity
-    have h2 : (((n - (a : ℕ)).factorial : ℕ) : ℚ) ≠ 0 := by positivity
-    field_simp
-    rw [← pow_mul, mul_comm, pow_mul]
-    norm_num
-  · have h' : (a : ℕ) ≠ (j : ℕ) := fun e => h (Fin.ext e)
-    simp [h, h']
-
-end OMA.P_mo_456311
 
 theorem OMA.solution : type_of% @OMA.S_mo_456311.main := by
   intro n i j
-  rw [Matrix.inv_eq_right_inv (OMA.P_mo_456311.mul_N n)]
-  rfl
+  let L := fun b : Fin (n+1) => ∏ m ∈ (range (n+1)).erase b.val, (X - C (m:ℚ))
+  let c := fun b : Fin (n+1) => (-1:ℚ)^(n-b.val)/(b.val.factorial*(n-b.val).factorial)
+  suffices h : M n * Matrix.of (fun a b : Fin (n+1) => c b * (L b).coeff a.val) = 1 by
+    rw [Matrix.inv_eq_right_inv h]
+    rfl
+  ext a b
+  have d : (L b).natDegree < n+1 := by
+    refine (natDegree_prod_le _ _).trans_lt ?_
+    simp only [natDegree_X_sub_C,sum_const,smul_eq_mul,mul_one,card_erase_of_mem (mem_range.mpr b.isLt),card_range]
+    omega
+  have e : (M n * Matrix.of (fun a b : Fin (n+1) => c b * (L b).coeff a.val)) a b =
+      c b * (L b).eval (a.val:ℚ) := by
+    rw [Matrix.mul_apply,eval_eq_sum_range' d,mul_sum,← Fin.sum_univ_eq_sum_range]
+    exact sum_congr rfl fun k _ => by simp only [M,Matrix.of_apply]; ring
+  rw [e,Matrix.one_apply]
+  simp only [L,eval_prod,eval_sub,eval_X,eval_C]
+  split_ifs with h
+  · subst a
+    have t := factors b.val (n-b.val)
+    rw [Nat.add_sub_of_le (show b.val ≤ n by omega)] at t
+    rw [t]
+    unfold c
+    field_simp
+    rw [← pow_mul,mul_comm,pow_mul]
+    norm_num
+  · rw [prod_eq_zero (i := a.val) (mem_erase.mpr ⟨fun e => h (Fin.ext e),
+      mem_range.mpr a.isLt⟩) (by simp),mul_zero]
