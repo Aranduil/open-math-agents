@@ -16,14 +16,14 @@ private def push : Symbol → ℕ → ℕ
   | s0, 2 | s1, 2 | s1, 3 | s2, 3 | _, 4 => 4
   | _, _ => 5
 
+-- A run can enter a halting configuration, but cannot leave it.
+-- Admitting B4 for class 1 therefore lets us share the class 2 test.
 -- The allowed state, left neighbour and head symbol for each class.
 private def Ok (q : State) (lh h : Symbol) : ℕ → Prop
   | 0 => (h = s0 ∨ h = s1) ∧ (q = A ∧ (lh = s0 ∨ lh = s2) ∨ q = B ∧ (lh = s1 ∨ lh = s3))
-  | 1 => q = A ∧ (h = s0 ∨ h = s1) ∧ (lh = s2 ∨ lh = s3) ∨
-      q = B ∧ (h = s0 ∧ lh ≠ s2 ∨ h = s1 ∨ h = s3)
-  | 2 => q = A ∧ (h = s0 ∨ h = s1) ∧ (lh = s2 ∨ lh = s3) ∨
-      q = B ∧ (h = s0 ∧ lh ≠ s2 ∨ h = s1 ∨ h = s3 ∨ h = s4)
-  | 3 => q = A ∨ q = B ∧ (h = s1 ∨ h = s2)
+  | 1 | 2 => q = A ∧ (h = s0 ∨ h = s1) ∧ (lh = s2 ∨ lh = s3) ∨
+      q = B ∧ h ≠ s2 ∧ (h = s0 → lh ≠ s2)
+  | 3 => q = A ∨ h = s1 ∨ h = s2
   | 4 => True
   | _ => False
 
@@ -60,3 +60,4 @@ theorem OMA.solution : OMA.R_bb25_peculiar_pattern_R1_H2_R1.H1 := by
   simpa [Ok, push] using (inv_run n _ h).2
 
 end
+
