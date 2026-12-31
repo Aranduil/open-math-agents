@@ -1,479 +1,252 @@
 import OMAStatements.S_mo_414497_c2
 
-namespace OMA.P_mo_414497_c2
+namespace OMA414
+open Finset
 
-open OMA.S_mo_414497_c2
+lemma arith (k n : ℕ) (hn : n ≠ 0) :
+    ∑ d ∈ n.divisors, (OMA.S_mo_414497_c2.totientWeight k d : ℝ) * ((n / d : ℕ) : ℝ) ^ k
+      = (n.totient : ℝ) ^ k := by
+  have hn' : (n : ℝ) ≠ 0 := by exact_mod_cast hn
+  have h1 : (n.totient : ℝ) ^ k =
+      (n : ℝ) ^ k * ∏ p ∈ n.primeFactors, (1 - (((p : ℝ) ^ k - ((p : ℝ) - 1) ^ k) / (p : ℝ) ^ k)) := by
+    have h := Nat.totient_eq_mul_prod_factors n
+    have h' : (n.totient : ℝ) = n * ∏ p ∈ n.primeFactors, (1 - (p : ℝ)⁻¹) := by
+      have := congrArg (fun q : ℚ => (q : ℝ)) h
+      push_cast at this
+      exact this
+    rw [h', mul_pow, ← prod_pow]
+    congr 1
+    refine prod_congr rfl fun p hp => ?_
+    have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).ne_zero
+    rw [sub_div, div_self (pow_ne_zero _ hp0), ← div_pow]
+    rw [sub_div, div_self hp0]
+    simp
+  set f := ArithmeticFunction.prodPrimeFactors
+    (fun p : ℕ => ((p : ℝ) ^ k - ((p : ℝ) - 1) ^ k) / (p : ℝ) ^ k) with hf
+  have h2 : f.IsMultiplicative := ArithmeticFunction.IsMultiplicative.prodPrimeFactors _
+  have h3 : ∏ p ∈ n.primeFactors, (1 - (((p : ℝ) ^ k - ((p : ℝ) - 1) ^ k) / (p : ℝ) ^ k))
+      = ∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℝ) *
+        ∏ p ∈ d.primeFactors, (((p : ℝ) ^ k - ((p : ℝ) - 1) ^ k) / (p : ℝ) ^ k) := by
+    have hrad : (∏ p ∈ n.primeFactors, p) ≠ 0 :=
+      prod_ne_zero_iff.2 fun p hp => (Nat.prime_of_mem_primeFactors hp).ne_zero
+    have hs : Squarefree (∏ p ∈ n.primeFactors, p) := by
+      refine Finset.squarefree_prod_of_pairwise_isCoprime ?_ ?_
+      · intro p hp q hq hpq
+        exact Nat.coprime_iff_isRelPrime.1 ((Nat.coprime_primes (Nat.prime_of_mem_primeFactors hp)
+          (Nat.prime_of_mem_primeFactors hq)).2 hpq)
+      · intro p hp
+        exact (Nat.prime_of_mem_primeFactors hp).prime.squarefree
+    have hpf : (∏ p ∈ n.primeFactors, p).primeFactors = n.primeFactors :=
+      Nat.primeFactors_prod fun p hp => Nat.prime_of_mem_primeFactors hp
+    have h5 := h2.prodPrimeFactors_one_sub_of_squarefree f hs
+    rw [hpf] at h5
+    have hrn := Nat.prod_primeFactors_dvd n
+    calc _ = ∏ p ∈ n.primeFactors, (1 - f p) := by
+          refine prod_congr rfl fun p hp => ?_
+          have hp' := Nat.prime_of_mem_primeFactors hp
+          rw [hf, ArithmeticFunction.prodPrimeFactors_apply hp'.ne_zero, hp'.primeFactors, prod_singleton]
+      _ = _ := h5
+      _ = ∑ d ∈ n.divisors, (ArithmeticFunction.moebius d : ℝ) * f d := by
+          refine sum_subset (Nat.divisors_subset_of_dvd hn hrn) fun d hd hd' => ?_
+          have : ¬ Squarefree d := fun hsq => hd' (Nat.mem_divisors.2 ⟨?_, hrad⟩)
+          · rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree this]; simp
+          · rw [← Nat.prod_primeFactors_of_squarefree hsq]
+            exact prod_dvd_prod_of_subset _ _ _ (Nat.primeFactors_mono (Nat.dvd_of_mem_divisors hd) hn)
+      _ = _ := by
+          refine sum_congr rfl fun d hd => ?_
+          rw [hf, ArithmeticFunction.prodPrimeFactors_apply (Nat.pos_of_mem_divisors hd).ne']
+  rw [h1, h3, mul_sum]
+  refine sum_congr rfl fun d hd => ?_
+  have hdn := Nat.dvd_of_mem_divisors hd
+  have hd0 : (d : ℝ) ≠ 0 := by exact_mod_cast (Nat.pos_of_mem_divisors hd).ne'
+  unfold OMA.S_mo_414497_c2.totientWeight
+  by_cases hsq : Squarefree d
+  · have h4 : ∏ p ∈ d.primeFactors, (p : ℝ) ^ k = (d : ℝ) ^ k := by
+      rw [prod_pow]
+      congr 1
+      rw [← Nat.cast_prod, Nat.prod_primeFactors_of_squarefree hsq]
+    rw [Finset.prod_div_distrib, h4, Nat.cast_div hdn hd0, div_pow]
+    push_cast
+    ring
+  · simp [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hsq]
 
-private lemma totient_mul_prod_pf (n : ℕ) (_hn : n ≠ 0) :
-    (Nat.totient n : ℤ) * ∏ p ∈ n.primeFactors, (p : ℤ) =
-      (n : ℤ) * ∏ p ∈ n.primeFactors, ((p : ℤ) - 1) := by
-  have hq := Nat.totient_eq_mul_prod_factors n
-  have hpos : ∀ p ∈ n.primeFactors, (p : ℚ) ≠ 0 := fun p hp =>
-    Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
-  have hprod_ne : (∏ p ∈ n.primeFactors, (p : ℚ)) ≠ 0 := Finset.prod_ne_zero_iff.mpr hpos
-  have h1 : (Nat.totient n : ℚ) * ∏ p ∈ n.primeFactors, (p : ℚ) =
-      (n : ℚ) * ∏ p ∈ n.primeFactors, ((p : ℚ) - 1) := by
-    rw [hq, mul_assoc, ← Finset.prod_mul_distrib]
-    congr 1; refine Finset.prod_congr rfl fun p hp => ?_
-    have hp0 := hpos p hp
-    field_simp [hp0]
-  have h1Z : (((Nat.totient n : ℤ) * ∏ p ∈ n.primeFactors, (p : ℤ) : ℤ) : ℚ) =
-      (((n : ℤ) * ∏ p ∈ n.primeFactors, ((p : ℤ) - 1) : ℤ) : ℚ) := by
-    simpa [Int.cast_prod, Int.cast_mul, Int.cast_sub] using h1
-  exact Int.cast_injective h1Z
+lemma wbound (k a : ℕ) (ha : a ≠ 0) :
+    |(OMA.S_mo_414497_c2.totientWeight k a : ℝ)| ≤ (a : ℝ) ^ k := by
+  unfold OMA.S_mo_414497_c2.totientWeight
+  push_cast
+  rw [abs_mul, abs_prod]
+  have h1 : |(ArithmeticFunction.moebius a : ℝ)| ≤ 1 := by
+    exact_mod_cast ArithmeticFunction.abs_moebius_le_one
+  have h2 : ∏ p ∈ a.primeFactors, |(p : ℝ) ^ k - ((p : ℝ) - 1) ^ k| ≤ (a : ℝ) ^ k := by
+    calc _ ≤ ∏ p ∈ a.primeFactors, (p : ℝ) ^ k := by
+          refine prod_le_prod (fun _ _ => abs_nonneg _) fun p hp => ?_
+          have hp1 : (1 : ℝ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).one_le
+          have h3 : ((p : ℝ) - 1) ^ k ≤ (p : ℝ) ^ k := pow_le_pow_left₀ (by linarith) (by linarith) k
+          have h4 : 0 ≤ ((p : ℝ) - 1) ^ k := pow_nonneg (by linarith) k
+          rw [abs_of_nonneg (by linarith)]
+          linarith
+      _ = ((∏ p ∈ a.primeFactors, p : ℕ) : ℝ) ^ k := by rw [prod_pow]; push_cast; rfl
+      _ ≤ _ := by
+          refine pow_le_pow_left₀ (by positivity) ?_ k
+          exact_mod_cast Nat.le_of_dvd (Nat.pos_of_ne_zero ha) (Nat.prod_primeFactors_dvd a)
+  calc _ ≤ 1 * (a : ℝ) ^ k := mul_le_mul h1 h2 (prod_nonneg fun _ _ => abs_nonneg _) zero_le_one
+    _ = _ := one_mul _
 
-private lemma totient_pow_mobius (k n : ℕ) (hn : 1 ≤ n) :
-    (Nat.totient n : ℤ) ^ k =
-      ∑ a ∈ n.divisors, totientWeight k a * ((n / a : ℕ) : ℤ) ^ k := by
-  have hn0 : n ≠ 0 := by omega
-  let S := n.primeFactors
-  let P : ℕ := ∏ p ∈ S, p
-  have hP_dvd : P ∣ n := Nat.prod_primeFactors_dvd n
-  have hP_pos : 0 < P := Finset.prod_pos fun p hp => (Nat.prime_of_mem_primeFactors hp).pos
-  have hP_ne : (P : ℤ) ≠ 0 := by exact_mod_cast hP_pos.ne'
-  obtain ⟨m, hm⟩ := hP_dvd
-  have hbase : (Nat.totient n : ℤ) * (P : ℤ) = (n : ℤ) * ∏ p ∈ S, ((p : ℤ) - 1) := by
-    have := totient_mul_prod_pf n hn0
-    simpa [P, S] using this
-  have hpow : (Nat.totient n : ℤ) ^ k * (P : ℤ) ^ k =
-      (n : ℤ) ^ k * ∏ p ∈ S, ((p : ℤ) - 1) ^ k := by
-    rw [← mul_pow, hbase, mul_pow, Finset.prod_pow]
-  have hexp : ∏ p ∈ S, ((p : ℤ) - 1) ^ k =
-      ∑ T ∈ S.powerset,
-        (∏ p ∈ T, (-((p : ℤ) ^ k - ((p : ℤ) - 1) ^ k))) *
-          ∏ p ∈ S \ T, (p : ℤ) ^ k := by
-    have hrew : ∀ p ∈ S, ((p : ℤ) - 1) ^ k =
-        (-((p : ℤ) ^ k - ((p : ℤ) - 1) ^ k)) + (p : ℤ) ^ k := fun p _ => by ring
-    rw [Finset.prod_congr rfl hrew, Finset.prod_add]
-  have hmul_sum : (Nat.totient n : ℤ) ^ k * (P : ℤ) ^ k =
-      (∑ T ∈ S.powerset,
-        totientWeight k (∏ p ∈ T, p) * ((n / ∏ p ∈ T, p : ℕ) : ℤ) ^ k) * (P : ℤ) ^ k := by
-    rw [hpow, hexp, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun T hT => ?_
-    have hTS : T ⊆ S := Finset.mem_powerset.mp hT
-    set a := ∏ p ∈ T, p
-    have ha_primes : ∀ p ∈ T, Nat.Prime p := fun p hp =>
-      Nat.prime_of_mem_primeFactors (hTS hp)
-    have ha_pf : a.primeFactors = T := by
-      ext p; constructor
-      · intro hp
-        have hpp := Nat.prime_of_mem_primeFactors hp
-        have hdvd := Nat.dvd_of_mem_primeFactors hp
-        obtain ⟨q, hqT, hpdq⟩ := hpp.prime.exists_mem_finset_dvd hdvd
-        have hqp := ha_primes q hqT
-        rwa [((Nat.prime_dvd_prime_iff_eq hpp hqp).mp hpdq)]
-      · intro hp
-        exact Nat.mem_primeFactors.mpr ⟨ha_primes p hp, Finset.dvd_prod_of_mem _ hp,
-          (Finset.prod_pos fun q hq => (ha_primes q hq).pos).ne'⟩
-    have hmu : ArithmeticFunction.moebius a = (-1) ^ T.card := by
-      have hgen : ∀ U : Finset ℕ, (∀ p ∈ U, Nat.Prime p) →
-          ArithmeticFunction.moebius (∏ p ∈ U, p) = (-1) ^ U.card := by
-        intro U; classical
-        induction U using Finset.induction_on with
-        | empty => intro _; simp
-        | insert p U hpU ih =>
-          intro hpr
-          have hpp := hpr p (Finset.mem_insert_self p U)
-          have hUpr : ∀ q ∈ U, Nat.Prime q := fun q hq => hpr q (Finset.mem_insert_of_mem hq)
-          have hcop : Nat.Coprime p (∏ q ∈ U, q) := by
-            refine Nat.Coprime.prod_right fun q hq => ?_
-            have hqp := hUpr q hq
-            exact (hpp.coprime_iff_not_dvd).mpr fun hd =>
-              hpU ((Nat.prime_dvd_prime_iff_eq hpp hqp).mp hd ▸ hq)
-          rw [Finset.prod_insert hpU, Finset.card_insert_of_notMem hpU, pow_succ',
-              ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime hcop,
-              ArithmeticFunction.moebius_apply_prime hpp, ih hUpr]
-      exact hgen T ha_primes
-    have ha_mul : a * ∏ p ∈ S \ T, p = P := by rw [mul_comm]; exact Finset.prod_sdiff hTS
-    have ha_dvd_n : a ∣ n := dvd_trans ⟨∏ p ∈ S \ T, p, ha_mul.symm⟩ ⟨m, hm⟩
-    have hdiv : ((n / a : ℕ) : ℤ) * (a : ℤ) = (n : ℤ) := by
-      exact_mod_cast Nat.div_mul_cancel ha_dvd_n
-    have hP_eq : (P : ℤ) = (a : ℤ) * ∏ p ∈ S \ T, (p : ℤ) := by
-      have := congrArg (Nat.cast (R := ℤ)) ha_mul.symm
-      simpa [Nat.cast_prod] using this
-    have hw : totientWeight k a = ∏ p ∈ T, (-((p : ℤ) ^ k - ((p : ℤ) - 1) ^ k)) := by
-      unfold totientWeight
-      rw [hmu, ha_pf, Finset.prod_neg]
-    rw [hw]
-    have hfact : (∏ p ∈ S \ T, (p : ℤ) ^ k) * (a : ℤ) ^ k = (P : ℤ) ^ k := by
-      rw [Finset.prod_pow, ← mul_pow, mul_comm, ← hP_eq]
-    calc (n : ℤ) ^ k * ((∏ p ∈ T, -((p : ℤ) ^ k - ((p : ℤ) - 1) ^ k)) * ∏ p ∈ S \ T, (p : ℤ) ^ k)
-        = (∏ p ∈ T, -((p : ℤ) ^ k - ((p : ℤ) - 1) ^ k)) * (((n / a : ℕ) : ℤ) * (a : ℤ)) ^ k *
-            ∏ p ∈ S \ T, (p : ℤ) ^ k := by rw [hdiv]; ring
-      _ = (∏ p ∈ T, -((p : ℤ) ^ k - ((p : ℤ) - 1) ^ k)) * ((n / a : ℕ) : ℤ) ^ k *
-            ((∏ p ∈ S \ T, (p : ℤ) ^ k) * (a : ℤ) ^ k) := by rw [mul_pow]; ring
-      _ = (∏ p ∈ T, -((p : ℤ) ^ k - ((p : ℤ) - 1) ^ k)) * ((n / a : ℕ) : ℤ) ^ k * (P : ℤ) ^ k := by
-          rw [hfact]
-  have hPpow_ne : (P : ℤ) ^ k ≠ 0 := pow_ne_zero k hP_ne
-  have hsum_powerset := mul_right_cancel₀ hPpow_ne hmul_sum
-  rw [hsum_powerset]
-  have hsqf_eq : ∑ T ∈ S.powerset,
-      totientWeight k (∏ p ∈ T, p) * ((n / ∏ p ∈ T, p : ℕ) : ℤ) ^ k =
-      ∑ a ∈ n.divisors.filter Squarefree, totientWeight k a * ((n / a : ℕ) : ℤ) ^ k := by
-    refine Finset.sum_bij (fun T _ => ∏ p ∈ T, p) ?_ ?_ ?_ ?_
-    · intro T hT
-      have hTS : T ⊆ S := Finset.mem_powerset.mp hT
-      have ha_primes : ∀ p ∈ T, Nat.Prime p := fun p hp =>
-        Nat.prime_of_mem_primeFactors (hTS hp)
-      set a := ∏ p ∈ T, p
-      have ha_dvd : a ∣ n := dvd_trans ⟨∏ p ∈ S \ T, p, by rw [mul_comm]; exact (Finset.prod_sdiff hTS).symm⟩ ⟨m, hm⟩
-      have ha_pf : a.primeFactors = T := by
-        ext p; constructor
-        · intro hp
-          have hpp := Nat.prime_of_mem_primeFactors hp
-          obtain ⟨q, hqT, hpdq⟩ := hpp.prime.exists_mem_finset_dvd (Nat.dvd_of_mem_primeFactors hp)
-          rwa [(Nat.prime_dvd_prime_iff_eq hpp (ha_primes q hqT)).mp hpdq]
-        · intro hp
-          exact Nat.mem_primeFactors.mpr ⟨ha_primes p hp, Finset.dvd_prod_of_mem _ hp,
-            (Finset.prod_pos fun q hq => (ha_primes q hq).pos).ne'⟩
-      have ha_sqf : Squarefree a := by
-        rw [Nat.squarefree_iff_prime_squarefree]
-        intro p hp hpp
-        have hp_pf : p ∈ a.primeFactors := Nat.mem_primeFactors.mpr
-          ⟨hp, dvd_trans (dvd_mul_right p p) hpp,
-            (Finset.prod_pos fun q hq => (ha_primes q hq).pos).ne'⟩
-        rw [ha_pf] at hp_pf
-        change p * p ∣ ∏ q ∈ T, q at hpp
-        rw [(Finset.mul_prod_erase T (fun q => q) hp_pf).symm] at hpp
-        obtain ⟨q, hqE, hpdq⟩ := hp.prime.exists_mem_finset_dvd ((Nat.mul_dvd_mul_iff_left hp.pos).mp hpp)
-        have heq := (Nat.prime_dvd_prime_iff_eq hp (ha_primes q (Finset.mem_of_mem_erase hqE))).mp hpdq
-        exact (Finset.mem_erase.mp hqE).1 heq.symm
-      exact Finset.mem_filter.mpr ⟨Nat.mem_divisors.mpr ⟨ha_dvd, hn0⟩, ha_sqf⟩
-    · intro T₁ hT₁ T₂ hT₂ heq
-      have hpf : ∀ T ∈ S.powerset, (∏ p ∈ T, p).primeFactors = T := fun T hT => by
-        have ha_primes : ∀ p ∈ T, Nat.Prime p := fun p hp =>
-          Nat.prime_of_mem_primeFactors (Finset.mem_powerset.mp hT hp)
-        ext p; constructor
-        · intro hp
-          have hpp := Nat.prime_of_mem_primeFactors hp
-          obtain ⟨q, hqT, hpdq⟩ := hpp.prime.exists_mem_finset_dvd (Nat.dvd_of_mem_primeFactors hp)
-          rwa [(Nat.prime_dvd_prime_iff_eq hpp (ha_primes q hqT)).mp hpdq]
-        · intro hp
-          exact Nat.mem_primeFactors.mpr ⟨ha_primes p hp, Finset.dvd_prod_of_mem _ hp,
-            (Finset.prod_pos fun q hq => (ha_primes q hq).pos).ne'⟩
-      rw [← hpf T₁ hT₁, ← hpf T₂ hT₂, heq]
-    · intro a ha
-      obtain ⟨hd, hsqf⟩ := Finset.mem_filter.mp ha
-      obtain ⟨had, _⟩ := Nat.mem_divisors.mp hd
-      refine ⟨a.primeFactors, Finset.mem_powerset.mpr (Nat.primeFactors_mono had hn0), ?_⟩
-      exact Nat.prod_primeFactors_of_squarefree hsqf
-    · intro _ _; rfl
-  rw [hsqf_eq]
-  refine Finset.sum_subset (Finset.filter_subset _ _) fun a ha hnot => ?_
-  have hnsqf : ¬ Squarefree a := fun h => hnot (Finset.mem_filter.mpr ⟨ha, h⟩)
-  unfold totientWeight
-  rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hnsqf]; simp
+lemma dsum (k : ℕ) (y : ℝ) (h0 : 0 < y) (h1 : y < 1) :
+    Summable (fun c : ℕ+ × ℕ+ => (OMA.S_mo_414497_c2.totientWeight k c.1 : ℝ) *
+      (((c.2 : ℕ) : ℝ) ^ k * y ^ ((c.1 : ℕ) * (c.2 : ℕ)))) := by
+  set s := √y with hs
+  have hs0 : 0 < s := Real.sqrt_pos.2 h0
+  have hs1 : s < 1 := by rw [hs, Real.sqrt_lt' one_pos]; simpa using h1
+  have hss : s * s = y := Real.mul_self_sqrt h0.le
+  have hn : ‖s‖ < 1 := by rw [Real.norm_of_nonneg hs0.le]; exact hs1
+  have hS := summable_pow_mul_geometric_of_norm_lt_one k hn
+  have hC : ∀ n : ℕ, (n : ℝ) ^ k * s ^ n ≤ ∑' n : ℕ, (n : ℝ) ^ k * s ^ n := fun n =>
+    hS.le_tsum n fun j _ => by positivity
+  have hT := (summable_prod_mul_pow 0 hn).mul_left (∑' n : ℕ, (n : ℝ) ^ k * s ^ n)
+  refine Summable.of_norm_bounded hT fun c => ?_
+  obtain ⟨a, m⟩ := c
+  have hw := wbound k a a.ne_zero
+  have hc := hC (a * m)
+  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg (a := ((m : ℕ) : ℝ) ^ k * _) (by positivity)]
+  calc _ ≤ ((a : ℕ) : ℝ) ^ k * (((m : ℕ) : ℝ) ^ k * y ^ ((a : ℕ) * (m : ℕ))) := by gcongr
+    _ = (((a * m : ℕ) : ℝ) ^ k * s ^ ((a : ℕ) * (m : ℕ))) * s ^ ((a : ℕ) * (m : ℕ)) := by
+        rw [← hss, mul_pow]; push_cast; ring
+    _ ≤ (∑' n : ℕ, (n : ℝ) ^ k * s ^ n) * s ^ ((a : ℕ) * (m : ℕ)) := by gcongr
+    _ = _ := by simp
 
-private lemma abs_totientWeight_le (k a : ℕ) : |totientWeight k a| ≤ (a : ℤ) ^ k := by
-  by_cases hsqf : Squarefree a
-  · unfold totientWeight
-    rw [abs_mul, ArithmeticFunction.moebius_apply_of_squarefree hsqf]
-    simp only [abs_pow, abs_neg, abs_one, one_pow, one_mul]
-    have hprod_le : |∏ p ∈ a.primeFactors, ((p : ℤ) ^ k - ((p : ℤ) - 1) ^ k)| ≤
-        ∏ p ∈ a.primeFactors, (p : ℤ) ^ k := by
-      rw [Finset.abs_prod]
-      refine Finset.prod_le_prod (fun p _ => abs_nonneg _) fun p hp => ?_
-      have hp1 : (1 : ℤ) ≤ p := by exact_mod_cast (Nat.prime_of_mem_primeFactors hp).one_le
-      have hnn : 0 ≤ (p : ℤ) ^ k - ((p : ℤ) - 1) ^ k := by
-        have := pow_le_pow_left₀ (by linarith : (0 : ℤ) ≤ p - 1) (by linarith : (p : ℤ) - 1 ≤ p) k
-        linarith
-      rw [abs_of_nonneg hnn]
-      have : 0 ≤ ((p : ℤ) - 1) ^ k := pow_nonneg (by linarith) k
-      linarith
-    have ha_eq : ∏ p ∈ a.primeFactors, (p : ℤ) ^ k = (a : ℤ) ^ k := by
-      rw [Finset.prod_pow]
-      have hnat : ∏ p ∈ a.primeFactors, (p : ℤ) = (a : ℤ) := by
-        simpa [Nat.cast_prod] using congrArg (Nat.cast (R := ℤ)) (Nat.prod_primeFactors_of_squarefree hsqf)
-      rw [hnat]
-    linarith
-  · unfold totientWeight
-    rw [ArithmeticFunction.moebius_eq_zero_of_not_squarefree hsqf, zero_mul, abs_zero]
-    positivity
+lemma key (k : ℕ) (y : ℝ) (h0 : 0 < y) (h1 : y < 1) :
+    Summable (fun a : ℕ => (OMA.S_mo_414497_c2.totientWeight k (a + 1) : ℝ) *
+        ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k * y ^ ((a + 1) * (m + 1)))) ∧
+      (∑' n : ℕ, ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k * y ^ (n + 1)) =
+        ∑' a : ℕ, (OMA.S_mo_414497_c2.totientWeight k (a + 1) : ℝ) *
+          ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k * y ^ ((a + 1) * (m + 1))) := by
+  have hD := dsum k y h0 h1
+  have hin : ∀ a : ℕ, ∑' m : ℕ+, (OMA.S_mo_414497_c2.totientWeight k a : ℝ) *
+      (((m : ℕ) : ℝ) ^ k * y ^ (a * (m : ℕ))) = (OMA.S_mo_414497_c2.totientWeight k a : ℝ) *
+        ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k * y ^ (a * (m + 1))) := fun a => by
+    rw [tsum_mul_left, tsum_pnat_eq_tsum_succ (f := fun m : ℕ => ((m : ℝ) ^ k * y ^ (a * m)))]
+  constructor
+  · have := hD.prod
+    simp only [hin] at this
+    exact (summable_pnat_iff_summable_succ (f := fun a : ℕ =>
+      (OMA.S_mo_414497_c2.totientWeight k a : ℝ) *
+        ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k * y ^ (a * (m + 1))))).1 this
+  · have e1 := hD.tsum_prod
+    simp only [hin] at e1
+    rw [tsum_pnat_eq_tsum_succ (f := fun a : ℕ =>
+      (OMA.S_mo_414497_c2.totientWeight k a : ℝ) *
+        ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k * y ^ (a * (m + 1))))] at e1
+    rw [← e1, ← sigmaAntidiagonalEquivProd.tsum_eq,
+      Summable.tsum_sigma (by exact sigmaAntidiagonalEquivProd.summable_iff.2 hD),
+      ← tsum_pnat_eq_tsum_succ (f := fun n : ℕ => (n.totient : ℝ) ^ k * y ^ n)]
+    refine tsum_congr fun n => ?_
+    rw [tsum_fintype, ← arith k n n.ne_zero]
+    simp only [sigmaAntidiagonalEquivProd, divisorsAntidiagonalFactors, PNat.mk_coe, Equiv.coe_fn_mk]
+    rw [(n : ℕ).divisorsAntidiagonal.sum_coe_sort (fun x : ℕ × ℕ =>
+      (OMA.S_mo_414497_c2.totientWeight k x.1 : ℝ) * ((x.2 : ℝ) ^ k * y ^ (x.1 * x.2))),
+      Nat.sum_divisorsAntidiagonal (fun a b : ℕ =>
+      (OMA.S_mo_414497_c2.totientWeight k a : ℝ) * ((b : ℝ) ^ k * y ^ (a * b))), sum_mul]
+    refine sum_congr rfl fun d hd => ?_
+    rw [Nat.mul_div_cancel' (Nat.dvd_of_mem_divisors hd), mul_assoc]
 
-private lemma summable_pow_div_pow (x : ℝ) (hx : 1 < x) (k : ℕ) :
-    Summable (fun n : ℕ => ((n + 1 : ℕ) : ℝ) ^ k / x ^ (n + 1)) := by
-  have hr : ‖x⁻¹‖ < 1 := by
-    rw [Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (by linarith))]
-    exact inv_lt_one_of_one_lt₀ hx
-  have h1 := summable_pow_mul_geometric_of_norm_lt_one k hr
-  have hshift := h1.comp_injective Nat.succ_injective
-  refine hshift.congr fun n => ?_
-  simp only [Function.comp_apply, Nat.succ_eq_add_one, inv_pow, div_eq_mul_inv]
+lemma s1 (q : ℝ) (h0 : 0 < q) (h1 : q < 1) :
+    HasSum (fun m : ℕ => ((m + 1 : ℕ) : ℝ) * q ^ (m + 1)) (q / (1 - q) ^ 2) := by
+  have h := (hasSum_choose_mul_geometric_of_norm_lt_one (𝕜 := ℝ) 1
+    (by rwa [Real.norm_of_nonneg h0.le] : ‖q‖ < 1)).mul_left q
+  have e : (fun m : ℕ => ((m + 1 : ℕ) : ℝ) * q ^ (m + 1)) =
+      fun m : ℕ => q * (((m + 1).choose 1 : ℕ) * q ^ m) := by
+    funext m; rw [Nat.choose_one_right]; ring
+  rw [e, show q / (1 - q) ^ 2 = q * (1 / (1 - q) ^ (1 + 1)) by ring]
+  exact h
 
-private lemma summable_prod_lambert (x : ℝ) (hx : 1 < x) (k : ℕ) :
-    Summable (fun p : ℕ × ℕ =>
-      (totientWeight k (p.1 + 1) : ℝ) * (((p.2 + 1 : ℕ) : ℝ) ^ k / x ^ ((p.1 + 1) * (p.2 + 1)))) := by
-  let g : ℕ × ℕ → ℝ := fun p =>
-    (((p.1 + 1) * (p.2 + 1) : ℕ) : ℝ) ^ k / x ^ ((p.1 + 1) * (p.2 + 1))
-  have hg_nn : ∀ p, 0 ≤ g p := fun p => by positivity
-  have hg_sum : Summable g := by
-    have hmaj := summable_pow_div_pow x hx (k + 1)
-    let fidx : ℕ × ℕ → ℕ := fun p => (p.1 + 1) * (p.2 + 1) - 1
-    refine summable_of_sum_le (c := ∑' n : ℕ, ((n + 1 : ℕ) : ℝ) ^ (k + 1) / x ^ (n + 1)) hg_nn fun s => ?_
-    have hgrp := Finset.sum_fiberwise_of_maps_to (s := s) (t := s.image fidx) (g := fidx)
-      (fun p hp => Finset.mem_image_of_mem fidx hp) g
-    rw [← hgrp]
-    calc ∑ n ∈ s.image fidx, ∑ p ∈ s.filter (fun p => fidx p = n), g p
-        ≤ ∑ n ∈ s.image fidx, ((n + 1 : ℕ) : ℝ) ^ (k + 1) / x ^ (n + 1) := by
-          refine Finset.sum_le_sum fun n _ => ?_
-          have hval : ∀ p ∈ s.filter (fun p => fidx p = n),
-              g p = ((n + 1 : ℕ) : ℝ) ^ k / x ^ (n + 1) := by
-            intro p hp
-            have hfn : (p.1 + 1) * (p.2 + 1) - 1 = n := (Finset.mem_filter.mp hp).2
-            have hpos : 1 ≤ (p.1 + 1) * (p.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
-            have heq : (p.1 + 1) * (p.2 + 1) = n + 1 := by omega
-            dsimp only [g]; rw [heq]
-          rw [Finset.sum_congr rfl hval, Finset.sum_const, nsmul_eq_mul]
-          have hcard : (s.filter (fun p => fidx p = n)).card ≤ n + 1 := by
-            have hinj : Set.InjOn Prod.fst (s.filter (fun p => fidx p = n) : Set (ℕ × ℕ)) := by
-              intro p₁ hp₁ p₂ hp₂ hf
-              have h1 : (p₁.1 + 1) * (p₁.2 + 1) = n + 1 := by
-                have hf1 : (p₁.1 + 1) * (p₁.2 + 1) - 1 = n := (Finset.mem_filter.mp hp₁).2
-                have hp1 : 0 < (p₁.1 + 1) * (p₁.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
-                omega
-              have h2 : (p₂.1 + 1) * (p₂.2 + 1) = n + 1 := by
-                have hf2 : (p₂.1 + 1) * (p₂.2 + 1) - 1 = n := (Finset.mem_filter.mp hp₂).2
-                have hp2 : 0 < (p₂.1 + 1) * (p₂.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
-                omega
-              rw [hf] at h1
-              have hsnd := Nat.eq_of_mul_eq_mul_left (Nat.succ_pos p₂.1) (h1.trans h2.symm)
-              exact Prod.ext hf (by omega)
-            have hsub : (s.filter (fun p => fidx p = n)).image Prod.fst ⊆ Finset.range (n + 1) := by
-              intro a ha
-              obtain ⟨p, hp, rfl⟩ := Finset.mem_image.mp ha
-              have h1 : (p.1 + 1) * (p.2 + 1) = n + 1 := by
-                have hfp : (p.1 + 1) * (p.2 + 1) - 1 = n := (Finset.mem_filter.mp hp).2
-                have hpp : 0 < (p.1 + 1) * (p.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
-                omega
-              have hle : p.1 + 1 ≤ (p.1 + 1) * (p.2 + 1) :=
-                Nat.le_mul_of_pos_right _ (Nat.succ_pos p.2)
-              exact Finset.mem_range.mpr (by omega)
-            calc (s.filter (fun p => fidx p = n)).card
-                = ((s.filter (fun p => fidx p = n)).image Prod.fst).card :=
-                  (Finset.card_image_of_injOn hinj).symm
-              _ ≤ (Finset.range (n + 1)).card := Finset.card_le_card hsub
-              _ = n + 1 := Finset.card_range _
-          have hcardR : ((s.filter (fun p => fidx p = n)).card : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
-            exact_mod_cast hcard
-          calc ((s.filter (fun p => fidx p = n)).card : ℝ) * (((n + 1 : ℕ) : ℝ) ^ k / x ^ (n + 1))
-              ≤ ((n + 1 : ℕ) : ℝ) * (((n + 1 : ℕ) : ℝ) ^ k / x ^ (n + 1)) :=
-                mul_le_mul_of_nonneg_right hcardR (by positivity)
-            _ = ((n + 1 : ℕ) : ℝ) ^ (k + 1) / x ^ (n + 1) := by rw [pow_succ']; ring
-      _ ≤ ∑' n : ℕ, ((n + 1 : ℕ) : ℝ) ^ (k + 1) / x ^ (n + 1) :=
-          hmaj.sum_le_tsum (s.image fidx) fun _ _ => by positivity
-  refine Summable.of_norm_bounded hg_sum fun p => ?_
-  have hden_nn : 0 ≤ (((p.2 + 1 : ℕ) : ℝ) ^ k / x ^ ((p.1 + 1) * (p.2 + 1))) :=
-    div_nonneg (by positivity) (pow_nonneg (by linarith) _)
-  rw [Real.norm_eq_abs, abs_mul, abs_of_nonneg hden_nn]
-  have hw := abs_totientWeight_le k (p.1 + 1)
-  have hwR : |(totientWeight k (p.1 + 1) : ℝ)| ≤ ((p.1 + 1 : ℕ) : ℝ) ^ k := by exact_mod_cast hw
-  have hmul : ((p.1 + 1 : ℕ) : ℝ) ^ k * (((p.2 + 1 : ℕ) : ℝ) ^ k / x ^ ((p.1 + 1) * (p.2 + 1))) = g p := by
-    dsimp [g]; push_cast; rw [mul_pow]; ring
-  calc |(totientWeight k (p.1 + 1) : ℝ)| * (((p.2 + 1 : ℕ) : ℝ) ^ k / x ^ ((p.1 + 1) * (p.2 + 1)))
-      ≤ ((p.1 + 1 : ℕ) : ℝ) ^ k * (((p.2 + 1 : ℕ) : ℝ) ^ k / x ^ ((p.1 + 1) * (p.2 + 1))) :=
-        mul_le_mul_of_nonneg_right hwR hden_nn
-    _ = g p := hmul
+lemma s2 (q : ℝ) (h0 : 0 < q) (h1 : q < 1) :
+    HasSum (fun m : ℕ => ((m + 1 : ℕ) : ℝ) ^ 2 * q ^ (m + 1)) (q * (1 + q) / (1 - q) ^ 3) := by
+  have h := ((hasSum_choose_mul_geometric_of_norm_lt_one (𝕜 := ℝ) 2
+    (by rwa [Real.norm_of_nonneg h0.le] : ‖q‖ < 1)).mul_left (2 * q)).sub (s1 q h0 h1)
+  have e : (fun m : ℕ => ((m + 1 : ℕ) : ℝ) ^ 2 * q ^ (m + 1)) =
+      fun m : ℕ => 2 * q * (((m + 2).choose 2 : ℕ) * q ^ m) - ((m + 1 : ℕ) : ℝ) * q ^ (m + 1) := by
+    funext m; rw [Nat.cast_choose_two]; push_cast; ring
+  have hq : 1 - q ≠ 0 := by linarith
+  rw [e, show q * (1 + q) / (1 - q) ^ 3 = 2 * q * (1 / (1 - q) ^ (2 + 1)) - q / (1 - q) ^ 2 by
+    field_simp; ring]
+  exact h
 
-private lemma inner_sum_k1 (y : ℝ) (hy : 1 < y) :
-    (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) / y ^ (m + 1)) = y / (y - 1) ^ 2 := by
-  have hr : ‖y⁻¹‖ < 1 := by
-    rw [Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (by linarith))]
-    exact inv_lt_one_of_one_lt₀ hy
-  have h1 := hasSum_coe_mul_geometric_of_norm_lt_one hr
-  have hshift := (hasSum_nat_add_iff' 1).mpr h1
-  simp only [Finset.sum_range_one, Nat.cast_zero, zero_mul, sub_zero] at hshift
-  have hval := hshift.tsum_eq
-  have heq : (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) / y ^ (m + 1)) =
-      ∑' m : ℕ, ((m + 1 : ℕ) : ℝ) * (y⁻¹) ^ (m + 1) := by
-    congr 1; funext m; rw [inv_pow, div_eq_mul_inv]
-  rw [heq, hval]
-  have hy0 : y ≠ 0 := by linarith
-  have hy1 : y - 1 ≠ 0 := by linarith
-  field_simp [hy0, hy1]
+lemma w1 (a : ℕ) : OMA.S_mo_414497_c2.totientWeight 1 a = ArithmeticFunction.moebius a := by
+  simp [OMA.S_mo_414497_c2.totientWeight]
 
-private lemma inner_sum_k2 (y : ℝ) (hy : 1 < y) :
-    (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1)) = y * (y + 1) / (y - 1) ^ 3 := by
-  have hs2 : Summable (fun m : ℕ => ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1)) := summable_pow_div_pow y hy 2
-  have hs1 : Summable (fun m : ℕ => ((m + 1 : ℕ) : ℝ) / y ^ (m + 1)) := by
-    simpa using summable_pow_div_pow y hy 1
-  have hs0 : Summable (fun m : ℕ => (1 : ℝ) / y ^ (m + 1)) := by
-    simpa using summable_pow_div_pow y hy 0
-  have htel : (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1)) -
-      y⁻¹ * (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1)) =
-      y⁻¹ + 2 * y⁻¹ * (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) / y ^ (m + 1)) +
-        y⁻¹ * (∑' m : ℕ, (1 : ℝ) / y ^ (m + 1)) := by
-    have hsplit := hs2.tsum_eq_zero_add
-    have hy0 : y ≠ 0 := by linarith
-    have hpow2 : ∀ m : ℕ, y ^ (m + 2) = y * y ^ (m + 1) := fun m => by
-      rw [show m + 2 = (m + 1) + 1 by omega, pow_succ']
-    have hshift_eq : y⁻¹ * (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1)) =
-        ∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 2) := by
-      rw [← tsum_mul_left]; congr 1; funext m; rw [hpow2 m]; field_simp [hy0]
-    have hs2_sh : Summable (fun m : ℕ => ((m + 2 : ℕ) : ℝ) ^ 2 / y ^ (m + 2)) :=
-      hs2.comp_injective Nat.succ_injective
-    have hs2_m : Summable (fun m : ℕ => ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 2)) :=
-      (hs2.mul_left y⁻¹).congr fun m => by rw [hpow2 m]; field_simp [hy0]
-    have hadd : (∑' m : ℕ, ((m + 2 : ℕ) : ℝ) ^ 2 / y ^ (m + 2)) -
-        (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 2)) =
-        ∑' m : ℕ, (2 * ((m + 1 : ℕ) : ℝ) + 1) / y ^ (m + 2) := by
-      rw [← hs2_sh.tsum_sub hs2_m]
-      congr 1; funext m; push_cast; ring
-    have hrhs : (∑' m : ℕ, (2 * ((m + 1 : ℕ) : ℝ) + 1) / y ^ (m + 2)) =
-        2 * y⁻¹ * (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) / y ^ (m + 1)) +
-          y⁻¹ * (∑' m : ℕ, (1 : ℝ) / y ^ (m + 1)) := by
-      rw [← tsum_mul_left, ← tsum_mul_left, ← (hs1.mul_left (2 * y⁻¹)).tsum_add (hs0.mul_left y⁻¹)]
-      congr 1; funext m; rw [hpow2 m]; field_simp [hy0]
-    have hsplit' : (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1)) =
-        y⁻¹ + ∑' m : ℕ, ((m + 2 : ℕ) : ℝ) ^ 2 / y ^ (m + 2) := by
-      simpa only [zero_add, Nat.cast_one, one_pow, pow_one, one_div] using hsplit
-    calc (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1)) -
-            y⁻¹ * (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1))
-        = y⁻¹ + ((∑' m : ℕ, ((m + 2 : ℕ) : ℝ) ^ 2 / y ^ (m + 2)) -
-            (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 2))) := by
-          rw [hshift_eq, hsplit']; ring
-      _ = y⁻¹ + 2 * y⁻¹ * (∑' m : ℕ, ((m + 1 : ℕ) : ℝ) / y ^ (m + 1)) +
-            y⁻¹ * (∑' m : ℕ, (1 : ℝ) / y ^ (m + 1)) := by
-          rw [hadd, hrhs]; ring
-  have h1 := inner_sum_k1 y hy
-  have h0 : (∑' m : ℕ, (1 : ℝ) / y ^ (m + 1)) = 1 / (y - 1) := by
-    have hr : ‖y⁻¹‖ < 1 := by
-      rw [Real.norm_eq_abs, abs_of_pos (inv_pos.mpr (by linarith))]
-      exact inv_lt_one_of_one_lt₀ hy
-    have hs_geom : Summable (fun m : ℕ => (y⁻¹) ^ m) := summable_geometric_of_norm_lt_one hr
-    have hsplit0 := hs_geom.tsum_eq_zero_add
-    rw [tsum_geometric_of_norm_lt_one hr, pow_zero] at hsplit0
-    have heq : (∑' m : ℕ, (1 : ℝ) / y ^ (m + 1)) = ∑' m : ℕ, (y⁻¹) ^ (m + 1) := by
-      congr 1; funext m; rw [inv_pow, one_div]
-    rw [heq, show (∑' m : ℕ, (y⁻¹) ^ (m + 1)) = (1 - y⁻¹)⁻¹ - 1 by linarith only [hsplit0]]
-    have hy0 : y ≠ 0 := by linarith
-    have hy1 : y - 1 ≠ 0 := by linarith
-    field_simp [hy0, hy1]; ring
-  rw [h1, h0] at htel
-  have hy0 : y ≠ 0 := by linarith
-  have hy1 : y - 1 ≠ 0 := by linarith
-  set S2 := ∑' m : ℕ, ((m + 1 : ℕ) : ℝ) ^ 2 / y ^ (m + 1)
-  have h1' : S2 * (1 - y⁻¹) = y⁻¹ + 2 * y⁻¹ * (y / (y - 1) ^ 2) + y⁻¹ * (1 / (y - 1)) := by
-    linarith only [htel]
-  have hrhs_eq : y⁻¹ + 2 * y⁻¹ * (y / (y - 1) ^ 2) + y⁻¹ * (1 / (y - 1)) =
-      (y * (y + 1) / (y - 1) ^ 3) * (1 - y⁻¹) := by field_simp [hy0, hy1]; ring
-  rw [hrhs_eq] at h1'
-  have hne : 1 - y⁻¹ ≠ 0 := by
-    intro h
-    have hyi : y⁻¹ = 1 := by linarith only [h]
-    have : y = 1 := by simpa using congrArg Inv.inv hyi
-    linarith only [hy, this]
-  exact mul_right_cancel₀ hne h1'
+lemma dv (x : ℝ) (c : ℝ) (n : ℕ) : c / x ^ n = c * (x⁻¹) ^ n := by rw [inv_pow, div_eq_mul_inv]
 
-private lemma lambert_main (x : ℝ) (k : ℕ) (hx : 1 < x) (hk : 1 ≤ k) :
-    Summable (fun n : ℕ => ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k / x ^ (n + 1)) ∧
-    Summable (fun n : ℕ => (((n + 1 : ℕ) : ℝ)) ^ k / x ^ (n + 1)) ∧
-    Summable (fun a : ℕ => (totientWeight k (a + 1) : ℝ) *
-      ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k / x ^ ((a + 1) * (m + 1)))) ∧
-    (∑' n : ℕ, ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k / x ^ (n + 1)) =
-      ∑' a : ℕ, (totientWeight k (a + 1) : ℝ) *
-        ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k / x ^ ((a + 1) * (m + 1))) ∧
-    (∑' n : ℕ, ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k / x ^ (n + 1)) <
-      ∑' n : ℕ, (((n + 1 : ℕ) : ℝ)) ^ k / x ^ (n + 1) := by
-  have hs_n := summable_pow_div_pow x hx k
-  have hs_phi : Summable (fun n : ℕ => ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k / x ^ (n + 1)) := by
-    refine Summable.of_nonneg_of_le (fun _ => by positivity) (fun n => ?_) hs_n
-    refine div_le_div_of_nonneg_right ?_ (by positivity)
-    exact pow_le_pow_left₀ (by positivity) (by exact_mod_cast Nat.totient_le (n + 1)) k
-  have hprod := summable_prod_lambert x hx k
-  have hs_outer : Summable (fun a : ℕ => (totientWeight k (a + 1) : ℝ) *
-      ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k / x ^ ((a + 1) * (m + 1)))) := by
-    have := hprod.prod
-    refine this.congr fun a => ?_
-    dsimp only; exact tsum_mul_left
-  have hlambert : (∑' n : ℕ, ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k / x ^ (n + 1)) =
-      ∑' a : ℕ, (totientWeight k (a + 1) : ℝ) *
-        ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k / x ^ ((a + 1) * (m + 1))) := by
-    let F : ℕ × ℕ → ℝ := fun p =>
-      (totientWeight k (p.1 + 1) : ℝ) * (((p.2 + 1 : ℕ) : ℝ) ^ k / x ^ ((p.1 + 1) * (p.2 + 1)))
-    let fidx : ℕ × ℕ → ℕ := fun p => (p.1 + 1) * (p.2 + 1) - 1
-    have hfib : (∑' p : ℕ × ℕ, F p) = ∑' n : ℕ, ∑' p : {p : ℕ × ℕ // fidx p = n}, F p.val := by
-      let ef := Equiv.sigmaFiberEquiv fidx
-      have hsig : Summable (fun s : Σ n : ℕ, {p : ℕ × ℕ // fidx p = n} => F s.2.val) :=
-        ef.summable_iff.mpr hprod
-      exact (ef.tsum_eq F).symm.trans (hsig.tsum_sigma' fun b => hsig.comp_injective fun a c h => (Sigma.mk.inj_iff.mp h).2 |> eq_of_heq)
-    have hprod_eq : (∑' p : ℕ × ℕ, F p) =
-        ∑' a : ℕ, (totientWeight k (a + 1) : ℝ) *
-          ∑' m : ℕ, (((m + 1 : ℕ) : ℝ) ^ k / x ^ ((a + 1) * (m + 1))) := by
-      rw [hprod.tsum_prod]
-      congr 1; funext a; dsimp only; exact tsum_mul_left
-    rw [← hprod_eq, hfib]
-    congr 1; funext n
-    let eDiv : (n + 1).divisors ≃ {p : ℕ × ℕ // fidx p = n} :=
-      { toFun := fun d =>
-          have hd_dvd : d.val ∣ n + 1 := (Nat.mem_divisors.mp d.property).1
-          have hd_pos : 0 < d.val := Nat.pos_of_dvd_of_pos hd_dvd (Nat.succ_pos n)
-          have hq_pos : 0 < (n + 1) / d.val := Nat.div_pos (Nat.le_of_dvd (Nat.succ_pos n) hd_dvd) hd_pos
-          ⟨(d.val - 1, (n + 1) / d.val - 1), by
-            dsimp [fidx]
-            rw [Nat.sub_add_cancel hd_pos, Nat.sub_add_cancel hq_pos, Nat.mul_div_cancel' hd_dvd]
-            omega⟩
-        invFun := fun p =>
-          have hpos : 1 ≤ (p.val.1 + 1) * (p.val.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
-          have hmul : (p.val.1 + 1) * (p.val.2 + 1) = n + 1 := by have := p.property; dsimp [fidx] at this; omega
-          ⟨p.val.1 + 1, Nat.mem_divisors.mpr ⟨⟨p.val.2 + 1, hmul.symm⟩, Nat.succ_ne_zero n⟩⟩
-        left_inv := fun d => by
-          have hd_dvd : d.val ∣ n + 1 := (Nat.mem_divisors.mp d.property).1
-          have hd_pos : 0 < d.val := Nat.pos_of_dvd_of_pos hd_dvd (Nat.succ_pos n)
-          exact Subtype.ext (Nat.sub_add_cancel hd_pos)
-        right_inv := fun p => by
-          have hpos : 1 ≤ (p.val.1 + 1) * (p.val.2 + 1) := Nat.mul_pos (Nat.succ_pos _) (Nat.succ_pos _)
-          have hmul : (p.val.1 + 1) * (p.val.2 + 1) = n + 1 := by have := p.property; dsimp [fidx] at this; omega
-          apply Subtype.ext; apply Prod.ext
-          · simp
-          · dsimp only
-            rw [show (n + 1) / (p.val.1 + 1) = p.val.2 + 1 by rw [← hmul, Nat.mul_div_cancel_left _ (Nat.succ_pos _)]]
-            simp }
-    have hsum_fin : (∑' p : {p : ℕ × ℕ // fidx p = n}, F p.val) =
-        ∑ d ∈ (n + 1).divisors, (totientWeight k d : ℝ) * ((((n + 1) / d : ℕ) : ℝ) ^ k / x ^ (n + 1)) := by
-      rw [← eDiv.tsum_eq, tsum_fintype, ← Finset.sum_attach (n + 1).divisors]
-      refine Finset.sum_congr rfl fun d _ => ?_
-      have hd_dvd : d.val ∣ n + 1 := (Nat.mem_divisors.mp d.property).1
-      have hd_pos : 0 < d.val := Nat.pos_of_dvd_of_pos hd_dvd (Nat.succ_pos n)
-      have hq_pos : 0 < (n + 1) / d.val := Nat.div_pos (Nat.le_of_dvd (Nat.succ_pos n) hd_dvd) hd_pos
-      dsimp only [F, eDiv, Equiv.coe_fn_mk]
-      rw [Nat.sub_add_cancel hd_pos, Nat.sub_add_cancel hq_pos, Nat.mul_div_cancel' hd_dvd]
-    rw [hsum_fin]
-    have hmob := totient_pow_mobius k (n + 1) (Nat.succ_pos n)
-    have hmobR : ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k =
-        ∑ d ∈ (n + 1).divisors, (totientWeight k d : ℝ) * (((n + 1) / d : ℕ) : ℝ) ^ k := by
-      have h := congrArg (Int.cast (R := ℝ)) hmob
-      simp only [Int.cast_pow, Int.cast_natCast, Int.cast_sum, Int.cast_mul] at h
-      exact h
-    rw [hmobR, Finset.sum_div]
-    exact Finset.sum_congr rfl fun d _ => by ring
-  have hlt : (∑' n : ℕ, ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k / x ^ (n + 1)) <
-      ∑' n : ℕ, (((n + 1 : ℕ) : ℝ)) ^ k / x ^ (n + 1) := by
-    refine hs_phi.tsum_lt_tsum (i := 1) (fun n => ?_) ?_ hs_n
-    · exact div_le_div_of_nonneg_right
-        (pow_le_pow_left₀ (by positivity) (by exact_mod_cast Nat.totient_le (n + 1)) k)
-        (by positivity)
-    · have hphi2 : Nat.totient 2 = 1 := by decide
-      rw [show (1 : ℕ) + 1 = 2 by omega, hphi2]
-      refine div_lt_div_of_pos_right ?_ (by positivity)
-      rw [Nat.cast_one, one_pow]; exact_mod_cast Nat.one_lt_pow (by omega : k ≠ 0) (by omega : 1 < 2)
-  exact ⟨hs_phi, hs_n, hs_outer, hlambert, hlt⟩
+lemma q1 (z : ℝ) (hp : 1 < z) : z⁻¹ / (1 - z⁻¹) ^ 2 = z / (z - 1) ^ 2 := by
+  have h1 : z ≠ 0 := by linarith
+  have h2 : z - 1 ≠ 0 := by linarith
+  rw [show 1 - z⁻¹ = (z - 1) / z by field_simp]
+  field_simp
 
-end OMA.P_mo_414497_c2
+lemma q2 (z : ℝ) (hp : 1 < z) :
+    z⁻¹ * (1 + z⁻¹) / (1 - z⁻¹) ^ 3 = z * (z + 1) / (z - 1) ^ 3 := by
+  have h1 : z ≠ 0 := by linarith
+  have h2 : z - 1 ≠ 0 := by linarith
+  rw [show 1 - z⁻¹ = (z - 1) / z by field_simp, show 1 + z⁻¹ = (z + 1) / z by field_simp]
+  field_simp
+
+lemma hy (x : ℝ) (hx : 1 < x) : 0 < x⁻¹ ∧ x⁻¹ < 1 :=
+  ⟨inv_pos.2 (by linarith), inv_lt_one_of_one_lt₀ hx⟩
+
+lemma hyp (x : ℝ) (hx : 1 < x) (a : ℕ) :
+    1 < x ^ (a + 1) ∧ 0 < (x ^ (a + 1))⁻¹ ∧ (x ^ (a + 1))⁻¹ < 1 := by
+  have hp : 1 < x ^ (a + 1) := one_lt_pow₀ hx (by omega)
+  exact ⟨hp, hy _ hp⟩
+
+lemma hb (y : ℝ) (h0 : 0 < y) (h1 : y < 1) (k : ℕ) :
+    Summable (fun n : ℕ => (((n + 1 : ℕ) : ℝ)) ^ k * y ^ (n + 1)) := by
+  have hn : ‖y‖ < 1 := by rwa [Real.norm_of_nonneg h0.le]
+  exact (summable_nat_add_iff (f := fun n : ℕ => (n : ℝ) ^ k * y ^ n) 1).2
+    (summable_pow_mul_geometric_of_norm_lt_one k hn)
+
+lemma hle (y : ℝ) (h0 : 0 < y) (k n : ℕ) : ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k * y ^ (n + 1) ≤
+    (((n + 1 : ℕ) : ℝ)) ^ k * y ^ (n + 1) := by
+  have : ((Nat.totient (n + 1) : ℕ) : ℝ) ≤ ((n + 1 : ℕ) : ℝ) := by
+    exact_mod_cast Nat.totient_le _
+  gcongr
+
+lemma ha (y : ℝ) (h0 : 0 < y) (h1 : y < 1) (k : ℕ) :
+    Summable (fun n : ℕ => ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k * y ^ (n + 1)) :=
+  Summable.of_nonneg_of_le (fun n => by positivity) (hle y h0 k) (hb y h0 h1 k)
+
+lemma hlt (y : ℝ) (h0 : 0 < y) (h1 : y < 1) (k : ℕ) (hk : 1 ≤ k) :
+    (∑' n : ℕ, ((Nat.totient (n + 1) : ℕ) : ℝ) ^ k * y ^ (n + 1)) <
+      ∑' n : ℕ, (((n + 1 : ℕ) : ℝ)) ^ k * y ^ (n + 1) := by
+  refine Summable.tsum_lt_tsum (i := 1) (hle y h0 k) ?_ (ha y h0 h1 k) (hb y h0 h1 k)
+  have h2 : (1 : ℝ) < 2 ^ k := one_lt_pow₀ (by norm_num) (by omega)
+  have h3 : 0 < y ^ 2 := by positivity
+  have h4 : Nat.totient (1 + 1) = 1 := by decide
+  rw [h4]
+  push_cast
+  rw [one_pow]
+  norm_num only at *
+  exact mul_lt_mul_of_pos_right h2 h3
+
+end OMA414
 
 theorem OMA.solution : type_of% @OMA.S_mo_414497_c2.main := by
-  refine ⟨fun x k hx hk => OMA.P_mo_414497_c2.lambert_main x k hx hk,
-    fun x hx => ?_, fun x hx => ?_⟩
-  · have h := (OMA.P_mo_414497_c2.lambert_main x 1 hx (by omega)).2.2.2.1
-    simp only [pow_one] at h
-    rw [h]; congr 1; funext a
-    have hw : OMA.S_mo_414497_c2.totientWeight 1 (a + 1) = ArithmeticFunction.moebius (a + 1) := by
-      unfold OMA.S_mo_414497_c2.totientWeight; simp
-    rw [hw]; congr 1
-    have hpow : ∀ m : ℕ, x ^ ((a + 1) * (m + 1)) = (x ^ (a + 1)) ^ (m + 1) := fun m => pow_mul x _ _
-    simp_rw [hpow]
-    exact OMA.P_mo_414497_c2.inner_sum_k1 (x ^ (a + 1)) (one_lt_pow₀ hx (by omega))
-  · have h := (OMA.P_mo_414497_c2.lambert_main x 2 hx (by omega)).2.2.2.1
-    rw [h]; congr 1; funext a; congr 1
-    have hpow : ∀ m : ℕ, x ^ ((a + 1) * (m + 1)) = (x ^ (a + 1)) ^ (m + 1) := fun m => pow_mul x _ _
-    simp_rw [hpow]
-    exact OMA.P_mo_414497_c2.inner_sum_k2 (x ^ (a + 1)) (one_lt_pow₀ hx (by omega))
+  refine ⟨fun x k hx hk => ?_, fun x hx => ?_, fun x hx => ?_⟩
+  · obtain ⟨h0, h1⟩ := OMA414.hy x hx
+    have hK := OMA414.key k x⁻¹ h0 h1
+    simp only [OMA414.dv]
+    exact ⟨OMA414.ha _ h0 h1 k, OMA414.hb _ h0 h1 k, hK.1, hK.2, OMA414.hlt _ h0 h1 k hk⟩
+  · obtain ⟨h0, h1⟩ := OMA414.hy x hx
+    have hK := (OMA414.key 1 x⁻¹ h0 h1).2
+    simp only [pow_one, OMA414.w1] at hK
+    rw [tsum_congr fun n : ℕ => OMA414.dv x ((n + 1).totient : ℝ) (n + 1), hK]
+    refine tsum_congr fun a => ?_
+    obtain ⟨hp, hp0, hp1⟩ := OMA414.hyp x hx a
+    simp only [pow_mul, inv_pow x (a + 1)]
+    rw [(OMA414.s1 _ hp0 hp1).tsum_eq, OMA414.q1 _ hp]
+  · obtain ⟨h0, h1⟩ := OMA414.hy x hx
+    have hK := (OMA414.key 2 x⁻¹ h0 h1).2
+    rw [tsum_congr fun n : ℕ => OMA414.dv x (((n + 1).totient : ℝ) ^ 2) (n + 1), hK]
+    refine tsum_congr fun a => ?_
+    obtain ⟨hp, hp0, hp1⟩ := OMA414.hyp x hx a
+    simp only [pow_mul, inv_pow x (a + 1)]
+    rw [(OMA414.s2 _ hp0 hp1).tsum_eq, OMA414.q2 _ hp]
