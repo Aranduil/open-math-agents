@@ -51178,6 +51178,270 @@
     "CydeWeys"
    ],
    "issue": 259682
+  },
+  "opg-what-are-hyperfuncoids-isomorphic-to": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://www.openproblemgarden.org/op/what_are_hyperfuncoids_isomorphic_to",
+    "https://github.com/lefttosolve2/open-math-agents/blob/031a72caf1363334314e8c13441fcdff0cbc0740/statements/opg-what-are-hyperfuncoids-isomorphic-to.lean#L64-L71",
+    "https://raw.githubusercontent.com/lefttosolve2/open-math-agents/031a72caf1363334314e8c13441fcdff0cbc0740/statements/opg-what-are-hyperfuncoids-isomorphic-to.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/261882"
+   ],
+   "reason": "Community review (issue 261882): Porton defines hyperfuncoids as filters on Γ, the lattice of finite unions of products. He asks whether the canonical map is a bijection onto any of three named classes. If it is, he asks whether up^Γ gives the inverse. If no listed class works, he asks for a characterization of the image. [Porton’s original problem](https://www.openproblemgarden.org/op/what_are_hyperfuncoids_isomorphic_to) The pinned Lean file defines Γ and its filters at lines 23–32 and defines meetFCD by nonempty intersection with every filter member at lines 59–60. For every indexed family A, main requires injectivity and equality of the range with one of the three classes. Its conclusion contains neither an inverse-map condition nor an image characterization for the case where all three alternatives fail. [Pinned Lean statement](https://github.com/lefttosolve2/open-math-agents/blob/031a72caf1363334314e8c13441fcdff0cbc0740/statements/opg-what-are-hyperfuncoids-isomorphic-to.lean#L64-L71) A targeted repository issue search surfaced no existing report. GitHub’s issue search page was inaccessible, so duplicate status remains unverified. Exact Lean source: https://raw.githubusercontent.com/lefttosolve2/open-math-ag…",
+   "reporter": "zazesty",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "CydeWeys"
+   ],
+   "issue": 261882
+  },
+  "mo-199108": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/199108",
+    "https://mathoverflow.net/a/199183",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-199108.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-199108.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262355"
+   ],
+   "reason": "Community review (issue 262355): The accepted disproof refutes `main` solely by instantiating the degenerate zero-variance bag n = 1, N = 1, M = 0 (zero white marbles and drawing the entire bag), where H(k, k, 0) = 0 deterministically so `upper k k 0 t = 0` for all t 0. On every nondegenerate hypergeometric bag (0 M N and 0 n N), the standard deviation grows like sqrt(k) and the scaling condition holds via the Vatutin-Mikhailov (1982) Bernoulli-sum representation and Berry-Esseen bound noted on https://mathoverflow.net/questions/199108 and https://mathoverflow.net/a/199183 Source at https://mathoverflow.net/questions/199108 : Suppose there is a bag with M white marbles and N - M black marbles. Let H(n, N, M) be a random variable which is number of white marbles in a draw, without replacement, of n marbles from a bag. ... Condition 3. can be thought of as saying, 'if we imagine the balls are infinitely divisible, then lim_{t - 0} Pr(T_t) = 1' Lean (`statements/mo-199108.lean`, lines 22-27): [code] Lean (`proofs/mo-199108.lean`, lines 5-12): [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-199108.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/m…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 262355
+  },
+  "mo-375223": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/375223",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-375223.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-375223.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262386"
+   ],
+   "reason": "Community review (issue 262386): The formal statement ignores the question author's own edit retracting the original formulation as ill-posed, formalizes the retracted pre-edit version in 1D, and the accepted disproof reproduces the exact disjoint-open-sets counterexample the author already gave in the edit. Source: https://mathoverflow.net/questions/375223 Verbatim excerpt from the author's Edit in the live post: \"Edit: the above question is actually not well posed: if for instance E_1,...,E_k are disjoint open sets and f is constant on each open set then D(x)=0 on E=E_1 union ... union E_k. This is because we lack a 'global' property akin to bounds on the Frobenius norm of D(x)... This leads to these possibly more meaningful questions: How to encode the local property ||D(x)||_F = K with a global property, so that ||D(x)||_F = K almost everywhere for f: E - R^m if and only if the global property holds? ... (Provided that such a global property exists) If f satisfies the global property on a subset E subset R^n, is there an extension bar{f}: R^n - R^m of f that satisfies the global property?\" Formalization defect in `statements/mo-375223.lean` (lines 12-16): [code] Instead of the edited global-property questions,…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "eltociear"
+   ],
+   "issue": 262386
+  },
+  "mo-316555": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/316555",
+    "https://mathoverflow.net/questions/316555/-/327946#327946",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-316555.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-316555.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262423"
+   ],
+   "reason": "Community review (issue 262423): The MathOverflow post asks an open-ended literature question about what structural generation results hold for integral orthogonal groups O(L) over dyadic local fields, rather than conjecturing that the non-dyadic symmetry-generation bound holds verbatim. The formal statement fabricates a universal claim that every element of O(L) over any dyadic local field is a product of at most 2n - 1 integral symmetries, which is classically false. Source: https://mathoverflow.net/questions/316555 Verbatim source excerpt: \"And by induction on the dimension n, it is easy to show that each element of O(L) is a product of at most 2n - 1 symmetries in O(L). Along this line, when F is dyadic, are there any results on O(L) similar to the non-dyadic case?\" WKC's 2019 answer already pointed out that symmetries alone do not suffice and directed the asker to Eichler transformations (Fei Xu, Pacific J. Math. 1995): https://mathoverflow.net/questions/316555/-/327946#327946 \"I don't think that it is true for dyadic local fields. But I think in that case O(L) is generated by symmetries and Eichler-transformations. Try the paper 'Generation of integral orthogonal groups over dyadic local fields' by Fei Xu, a…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262423
+  },
+  "mo-364277": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/364277",
+    "https://mathoverflow.net/questions/364277/-/364366#364366",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-364277.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-364277.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262426"
+   ],
+   "reason": "Community review (issue 262426): The formal statement bundles three separate MathOverflow questions into a single conjunction `P1 ∧ P2 ∧ P3`, allowing a disproof of `¬ main` to refute only the auxiliary uncountable-cardinal conjunct `P3` while leaving the title finite-colimit question `P1` completely untouched. Source: https://mathoverflow.net/questions/364277 Verbatim source excerpts: Title: \"Dense generator whose closure under finite colimits takes several steps to form?\" Question 1: \"What is an example of a locally finitely presentable category C, and a dense generator C_0 subseteq C of finitely-presentable objects, such that overline{C_0} != C_1?\" Question 3: \"More generally, we can ask this for higher degrees of presentability (though the iterative construction of the closure of C_0 under kappa-small colimits may now in principle take transfinitely many steps). I'd be interested in such examples too.\" (Question 2 was already settled in Tim Campion's answer https://mathoverflow.net/questions/364277/-/364366#364366 showing retracts of finite colimits always finish in one step, noting \"So the only question is whether the retract can be eliminated, both in the finitary and the infinitary case.\") Formalization def…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262426
+  },
+  "mo-141191": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/141191",
+    "https://mathoverflow.net/a/378446",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-141191.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-141191.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262451"
+   ],
+   "reason": "Community review (issue 262451): The formal statement in `statements/mo-141191.lean` (lines 17-29) converts an open-ended generalization question at https://mathoverflow.net/questions/141191 into a broken ambient-volume inequality while retaining a normalization typo (`1 / √n` instead of `1 / E ‖g‖_2`) from the question's background recap of Urysohn's inequality. - Broken subspace formulation (`statements/mo-141191.lean` lines 25-29): `let A := K ∩ ⋃ i, (S i : Set E)` and `((volume A).toReal / (volume (Metric.closedBall (0 : E) 1)).toReal) ^ (1 / n) ≤ (1 / Real.sqrt n) * (∫ g, sSup ((fun y ↦ ⟪g, y⟫_ℝ) '' A) ∂(stdGaussian E))`. Whenever every `S i` is a proper subspace of `E`, ambient `n`-dimensional Lebesgue measure gives `volume A = 0`, trivializing the motivating lower-dimensional subspace case. - Background normalization typo exploited by disproof: the exact Gaussian Urysohn inequality has factor `1 / E ‖g‖_2`, not `1 / √n` (strictly smaller by Jensen's inequality). `proofs/mo-141191.lean` (lines 70-114) ignores subspaces completely by setting `E = ℝ`, `K = closedBall 0 1`, `k = 1`, `S 0 = ⊤` (`A = [-1, 1]`), refuting the unit-ball case via `∫ |g| = √(2/π) 1`. Moreover, with the true Urysohn constant, the ambie…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262451
+  },
+  "mo-265354": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/265354",
+    "https://mathoverflow.net/questions/265354/-/265359#265359",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-265354.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-265354.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262473"
+   ],
+   "reason": "Community review (issue 262473): The MathOverflow post asks an open-ended classification question motivated by irreducible constructible sets in algebraic geometry, rather than asserting that the fiber dimension formula holds for every nonempty subset. The formal statement turns this into an unrestricted universal claim over all nonempty subsets S of X^n, allowing a trivial disproof using the disconnected union of a segment and an isolated point. Source: https://mathoverflow.net/questions/265354 Verbatim source excerpt: \"In particular, consider a compact Hausdorff space X (or maybe seperable metric or similar) and a projection pi : X^n - X^m. For which subsets S subset X^n do we have dim S = dim pi(S) + min_{a in pi(S)} dim(pi^{-1}(a) cap S)?\" Formalization defect in `statements/mo-265354.lean` (lines 43-50): [code] The disproof in `proofs/mo-265354.lean` (lines 49-50, 57-90, 153-161) instantiates `S = range c ∪ {fun _ = ULift.up 1}` (a 1-dimensional segment disjoint from an isolated point), which fails the formula for the trivial reason that `S` is reducible/disconnected (failing even in the motivating algebraic geometry case). In addition, Wlodzimierz Holsztynski's 2017 answer already addressed the general topol…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "eltociear"
+   ],
+   "issue": 262473
+  },
+  "mo-487781": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/487781",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-487781.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-487781.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262518"
+   ],
+   "reason": "Community review (issue 262518): The disproof in `proofs/mo-487781.lean` exploits a boundary degeneracy caused by the missing upper bound `t 2n - 3` in `statements/mo-487781.lean`. At maximal height `t = 2n - 3` (trivalent graphs with `2n - 2` vertices), no admissible graph of height `t + 1` exists in rank-`n` outer space at all, so the expansion set `Y_1` is vacuously empty even for a single graph (`m = 1`). The disproof derives a contradiction solely from `Y_1 = ∅` on the rank-2 theta graph and never engages the combinatorial separation question for non-maximal heights. **Lean statement missing the non-maximal height bound (`statements/mo-487781.lean`, lines 121-129):** [code] **Loophole disproof (`proofs/mo-487781.lean`, lines 556-563):** [code] Because `markedTheta` already has `v = 2` vertices (`t = 1 = 2*2 - 3`) and `3` edges, any 1-edge expansion `y` would need `v = 3` vertices and at most `4` edges, contradicting the valence-3 handshake inequality `3 * v ≤ 2 * e` (`9 ≤ 8`). The non-overlap clause `∀ i ≠ l, y ∉ expansions t (x i)` is discarded as `_`, leaving the intended question at https://mathoverflow.net/questions/487781 (heights `t 2n - 3` where expansions exist) completely unresolved. Statement: https…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 262518
+  },
+  "mo-236100": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/236100",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-236100.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-236100.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262522"
+   ],
+   "reason": "Community review (issue 262522): The formalization omits any normalization of the moment map's additive integration constant and turns an open-ended question about generalizing Kempf-Ness/Sjamaar into a broken 1D specialization that fails even for the flat metric `ρ ≡ 1`. In https://mathoverflow.net/questions/236100 the author asks whether the Kempf-Ness/Kirwan homeomorphism `μ^{-1}(0)/K ≅ X//G` requires the Kähler structure to come from a `K`-invariant Hermitian product or admits a similar result for general `K`-invariant Kähler metrics (analogous to Sjamaar's projective theorem). However, `statements/mo-236100.lean` lines 33-35 universally quantify over every smooth radial factor `ρ 0` AND every antiderivative `m` without fixing the integration constant or requiring `0` in the image of `m`: [code] Because shifting any moment map for an `S^1`-action by a positive constant preserves the moment equation `dm = (ρ/2) ds`, `proofs/mo-236100.lean` lines 5-12 refutes even the flat metric `ρ = fun _ = 1` merely by choosing `m = fun s = s / 2 + 1`, making `{z : ℂˣ // m (Complex.normSq z) = 0}` empty: [code] Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-236100.lean Proof: https://githu…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262522
+  },
+  "mo-438565": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/438565",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-438565.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-438565.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262535"
+   ],
+   "reason": "Community review (issue 262535): The formal statement in `statements/mo-438565.lean` turns a missing-inverse transcription typo in an SGA 4.5 study question at https://mathoverflow.net/questions/438565 into an equality between a product and its own reciprocal (`1/2 = 2` on `A = ZMod 2`, `s = 1`). - Source https://mathoverflow.net/questions/438565 : \"I am currently reading SGA 4 1/2, exposé 2: Rapport sur la formule des traces... Excuse me if the following question is stupid: How do I actually know that this L series coincides with the ζ function associated to s, given by ζ(X, s) = ∏ (1 - (N m)^{-s})^{-1}? How do I actually prove that these coincide in every case?\" The asker accidentally omitted `det(...)^{-1}` when writing the LHS product. - `statements/mo-438565.lean` lines 13-15 replace `F` by scalar `1` while retaining the missing inverse exponent: `(∏' m : {I : Ideal A // I.IsMaximal}, (1 - (p : ℝ) ^ (-s * Module.finrank (ZMod p) (A ⧸ m.val)))) = ∏' m : {I : Ideal A // I.IsMaximal}, (1 - (Nat.card (A ⧸ m.val) : ℝ) ^ (-s))⁻¹`. - Since `Nat.card (A ⧸ m.val) = p ^ finrank`, the two sides are reciprocals of each other, and `proofs/mo-438565.lean` lines 20-27 refute `main` on `p = 2, A = ZMod 2, s = 1` via `norm_nu…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262535
+  },
+  "mo-445329": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/445329",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-445329.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-445329.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262539"
+   ],
+   "reason": "Community review (issue 262539): The formal statement in `statements/mo-445329.lean` literalizes a notational shorthand/misprint inside a conceptual intuition question at https://mathoverflow.net/questions/445329 , reducing `main` to the claim that `n × n` complex matrices commute. - Source https://mathoverflow.net/questions/445329 asks for heuristics behind a standard proof step in Tomita-Takesaki modular theory: \"I can follow the logic in the proofs, but this relation is quite surprising, and I was wondering what is the heuristics/intuition behind this relation.\" The displayed `(SS^* + λ)^{-1} A ∈ A'` is shorthand/misprint for the standard resolvent lemma mapping `A Ω` into `A' Ω`, not an assertion that the operator composition `(SS^* + λ)^{-1} A` lies in `A'`. - `statements/mo-445329.lean` lines 22-30 set `S X := X.conjTranspose` (so `S (S X) = X` and `R X = (1 + t)⁻¹ • X` is scalar) and state `theorem main : ∀ (n : ℕ), 0 n → ∀ (A : H n) (t : ℝ), 0 t → ∀ R : H n → H n, (∀ X, R (S (S X) + (t : ℂ) • X) = X) → (∀ X, S (S (R X)) + (t : ℂ) • R X = X) → ∀ B X : H n, R (left A (left B X)) = left B (R (left A X))`. - `proofs/mo-445329.lean` lines 8-23 immediately refute this with `n = 2`, `t = 1`, `R Y = (2 : ℂ)⁻¹ • Y`…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262539
+  },
+  "mo-207392": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/207392",
+    "https://mathoverflow.net/a/207424",
+    "https://mathoverflow.net/a/207403",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-207392.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-207392.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262557"
+   ],
+   "reason": "Community review (issue 262557): In https://mathoverflow.net/questions/207392 the poster asks whether every discrete valuation ring in `k(C)` containing `O_{C',Q}` equals `O_{C,P}` for some `P` in the smooth fibre `phi^{-1}(Q)`. In self-answer https://mathoverflow.net/a/207424 the poster explicitly works in the standard Stichtenoth / Hartshorne I.6 setting where discrete valuation rings of `k(C)` are valuation rings of the function field `k(C)/k` (so `Frac(R) = k(C)` and `k = R`), and in comments on https://mathoverflow.net/a/207403 rejects transcendental DVRs outside `k(C)` and questions even intermediate-field DVRs. In `statements/mo-207392.lean` (lines 85-89), `theorem main` omits `IsFractionRing R C.functionField` (and `k = R`), requiring only `(R : Subring C.functionField) (hR : IsDiscreteValuationRing R)`: [code] Omitting `Frac(R) = k(C)` makes the base stalk `O_{C',Q}` itself an admissible counterexample for every morphism of degree ` 1`, and `proofs/mo-207392.lean` (lines 563-582) exploits exactly this loophole by choosing `R` to be the pullback of `O_{C',Q}` itself under the degree-2 Frobenius map (`hcontains := le_rfl`), whose fraction field is strictly smaller than `k(C)`. Statement: https://github.com/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262557
+  },
+  "mo-210693": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/210693",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-210693.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-210693.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262561"
+   ],
+   "reason": "Community review (issue 262561): In https://mathoverflow.net/questions/210693 the poster invokes J. B. Rosen's (1965) concave n-person game setting (which assumes a compact convex strategy set) and asks: Does the strategy profile converge approximately to unique Nash equilibrium (up to some constant depends on the maximal step size)? `statements/mo-210693.lean` (lines 20-34) omits compactness (and even boundedness) of the strategy sets `S i`, and simultaneously replaces approximate convergence to `e` with mere eventual boundedness where `C` is chosen after the trajectory `x`: [code] Under Rosen's compact strategy sets this conclusion would be vacuously true for every sequence without implying convergence to `e`; omitting compactness allows `proofs/mo-210693.lean` (lines 10-127) to refute `main` via the trivial 1-player unbounded polynomial `U(x) = -x^4` on `S = Set.univ` starting at `x_0 = 1 + 1/δ`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-210693.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-210693.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "eltociear"
+   ],
+   "issue": 262561
+  },
+  "mo-444183": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/444183",
+    "https://mathoverflow.net/a/444236",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-444183.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-444183.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262571"
+   ],
+   "reason": "Community review (issue 262571): In https://mathoverflow.net/questions/444183 the poster asks for the full classification of six implications among three conditions (`psi in L^2`, `lambda 0`, and `lambda` a discrete eigenvalue) for the 1D and higher-dimensional Schrodinger eigenvalue problem: What are the exact implications between the three statements above? Of the six possible implications, which have been proven to be true, which (other than 1 = 2) have explicit known counterexamples, and which are still open problems? Christian Remling already resolved all six implications on 2023-04-05 at https://mathoverflow.net/a/444236 , dismissing `(2) = (1')` and `(2) = (3)` as `manifestly absurd`. `statements/mo-444183.lean` (lines 11-16) discards the classification ask and isolates only the single trivially false classical ODE implication `(2) = (1)` (`∀ V ψ energy, ... -deriv (deriv ψ) x + V x * ψ x = energy * ψ x → energy 0 → Integrable (fun x = ‖ψ x‖ ^ 2)`), which `proofs/mo-444183.lean` (lines 21-44) immediately refutes with `V = 0`, `energy = -1`, `ψ(x) = exp(x)`. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-444183.lean Proof: https://github.com/lefttosolve2/open-math-agents/…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262571
+  },
+  "mo-453999": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/453999",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453999.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453999.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262573"
+   ],
+   "reason": "Community review (issue 262573): In https://mathoverflow.net/questions/453999 the poster asks an open-ended question about the Dirichlet problem for `Delta f + c f = 0` with everywhere-analytic `c 0` (`What could one say about the solvability of the respective Dirichlet problem ... I mean: existence and uniqueness/non-uniqueness?`) and explicitly states in the question body that uniqueness does NOT hold in general: And I have a counter-example for uniqueness for one particular case (1-dimensional space of solutions with the zero boundary data). Willie Wong's comment (2023-09-05) likewise notes that this reduces to the textbook Fredholm alternative (Evans, Chapter 6), where uniqueness holds generically when `0` is not a Dirichlet eigenvalue, not universally. Ignoring the poster's explicit statement that uniqueness fails, `statements/mo-453999.lean` (lines 20-22) asserts universal uniqueness for every everywhere-analytic `c 0` on the unit disk (`∀ c, (∀ p, 0 c p) → AnalyticOnNhd ℝ c Set.univ → ∀ g, ContinuousOn g circle → ∀ u v, Solves c g u → Solves c g v → Set.EqOn u v disk`), which `proofs/mo-453999.lean` (lines 6-62) trivially refutes via `c(x,y) = 8 / (1 + x^2 + y^2)^2` and `u(x,y) = 2 / (1 + x^2 + y^2) - 1`. S…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "vmancier"
+   ],
+   "issue": 262573
+  },
+  "mo-219810": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/219810",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-219810.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-219810.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262586"
+   ],
+   "reason": "Community review (issue 262586): The MathOverflow post cites Brenier's polar factorization theorem as already known and asks for other known proofs and regularity extensions (such as strict convexity of phi under extra assumptions on u). The formal statement drops both questions and instead formalizes the background theorem over an arbitrary probability space `(X, μ)` without non-atomicity, allowing a trivial disproof on a one-point Dirac measure. Source: https://mathoverflow.net/questions/219810 Verbatim source excerpt: \"Since I am not very familiar with this field, I wonder whether there is some other known proof for this result. In particular, I am also interested in possible extensions of this result, say if we add more restrictions on u, can we conclude in the decomposition we have better regularity for phi, say phi will be strictly convex, instead of convex? Similar for s.\" Formalization defect in `statements/mo-219810.lean` (lines 12-19): [code] Because `(X, μ)` is an arbitrary probability space, `proofs/mo-219810.lean` (lines 25-44) refutes `main` solely by instantiating `X = Unit`, `μ = Measure.dirac ()`, `Ω = Set.Ioo 0 1`, and `u = 0` (discarding `_φ`, `_hconv`, `_hgrad`), since no measurable map pushes…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "JJYYY-JJY",
+    "eltociear"
+   ],
+   "issue": 262586
   }
  },
  "known": {
@@ -105137,6 +105401,243 @@
     "JJYYY-JJY"
    ],
    "issue": 259710
+  },
+  "mo-60655": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/60655",
+    "https://mathoverflow.net/posts/60655/comments",
+    "https://mathoverflow.net/a/60661",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-60655.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-60655.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262350"
+   ],
+   "reason": "Community review (issue 262350): The formalized statement tests whether V - V N' is a bijection for every factor N in B(H), which was already refuted in the MathOverflow 60655 comment thread in April 2011 by Jesse Peterson. The question author accepted that general factors fail and left open only the type I factor case, which statements/mo-60655.lean does not test (and explicitly acknowledges in its own header comment). Source comments at https://mathoverflow.net/questions/60655 and https://mathoverflow.net/posts/60655/comments : Jesse Peterson (2011-04-06): For instance, what if N = R is the amenable II_1 factor and M = B(L^2 R)? If V is any irreducible subfactor in R then doesn't it follow from von Neumann's bicommutant theorem that V(R' \\cap B(L^2 R)) = B(L^2 R)? Answer 60661 comment at https://mathoverflow.net/a/60661 : Andre (2011-04-05): Since I'm interested primarily in the type I case, I'd like to wait until that part of the question is resolved. Header acknowledgement in `statements/mo-60655.lean` (lines 34-39): Already answered on MathOverflow, in the comments, in a different way: Jesse Peterson notes that for R on its standard space, every irreducible subfactor V of R and R itself both give all of B(H),…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 262350
+  },
+  "mo-374010": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/374010",
+    "https://mathoverflow.net/a/379133",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-374010.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-374010.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262440"
+   ],
+   "reason": "Community review (issue 262440): The question in https://mathoverflow.net/questions/374010 asks whether `Fix(f)` in `PMF(S)` is always finite for a finite-order reducible mapping class `f` (having a representative `phi` with `phi^k = id` for some `k 1` preserving a multicurve). It was already answered negatively on 2020-12-17 by Mark Bell at https://mathoverflow.net/a/379133 : No. If f is the identity mapping class then Fix(f) is all of PMF(S). More generally, if f is periodic the quotient X = S / f is an orbifold. Therefore we can take any projective measured foliation on X and lift it back to S to obtain a projective measured foliation on S that is invariant under f. However, since f is reducible, X is not a triangle orbifold and so X has infinitely many different projective measured foliations. The statement docstring in `statements/mo-374010.lean` (lines 22-23) explicitly cites this answer (`Mark Bell explicitly includes the identity case at https://mathoverflow.net/a/379133 and also gives a general negative argument`), and `theorem main` (lines 141-145) admits the identity representative (`1 k ∧ h.val ^ k = 1`). The merged disproof in `proofs/mo-374010.lean` (`OMA.disproof`, lines 4650-4713) reproduces the ex…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 262440
+  },
+  "mo-190657": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/190657",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-190657.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-190657.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262458"
+   ],
+   "reason": "Community review (issue 262458): This problem formalizes Question 1 of https://mathoverflow.net/questions/190657 which was already answered in the negative in a MathOverflow comment and explicitly marked as false in the question body itself. In `statements/mo-190657.lean` lines 107-118, `main` asks whether for every diffeomorphism `f` on a closed orientable surface `S` of genus at least 2, every negatively curved Riemannian metric `g`, and every `ε 0`, there is a homotopic diffeomorphism `h` satisfying: [code] On the source page https://mathoverflow.net/questions/190657 a comment by Misha Kapovich directly refutes this first question: \"Looking at homology is a wrong thing to do since you can have pseudo-Anosov mapping class with trivial action on homology, but dil(h,g)1+c, c0, for any Riemannian metric g. Google 'Thurston+ Minimal stretch maps'.\" The question author then edited the post itself to acknowledge the negative resolution and pivot to follow-up questions Q2 and Q3: \"Misha points out that in general answer is no. So, let me ask follow up questions.\" Because Question 1 was already resolved in the negative on MathOverflow itself (and Q2/Q3 were explicitly omitted from `statements/mo-190657.lean`), this item…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 262458
+  },
+  "mo-263496": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/263496",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-263496.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-263496.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262468"
+   ],
+   "reason": "Community review (issue 262468): The claim that a Lévy process with triplet `(b, 0, μ)` exits a domain `D` with `P_x(X_{τ_D^-} ∈ ∂D) = 0` was already explicitly refuted in an answer on https://mathoverflow.net/questions/263496 and is a standard negative result in Lévy fluctuation theory (creeping). In `statements/mo-263496.lean` lines 16-18, `main` universally quantifies over open connected domains `D`, drift `b`, and Lévy measure `μ`, asserting: [code] An answer on https://mathoverflow.net/questions/263496 directly refutes this claim even for pure-jump Lévy processes on the regular interval `D = (-1, 1)`: \"This does not seem to be true: take X_t to be a symmetric stable process in R with index α 1, and D = (-1,1) \\ {0}. Then X_t hits 0 with positive probability. Things get even worse when one thinks about non-symmetric processes: if X_t is strictly stable with one-sided jumps and with index α 1, and D = (-1,1), then X_t hits the boundary with positive probability, even though D is extremely regular.\" As the answer notes, for 1D Lévy processes exiting an interval this is precisely the classical question of whether the process creeps across the boundary (crossing continuously so that `X_{τ_D^-} = X_{τ_D} ∈ ∂D`), tr…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 262468
+  },
+  "mo-436437": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/436437",
+    "https://www.dml.cz/bitstream/handle/10338.dmlcz/701583/WSGP_15-1995-1_12.pdf",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-436437.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-436437.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262475"
+   ],
+   "reason": "Community review (issue 262475): The uniqueness question in https://mathoverflow.net/questions/436437 (formalized in `statements/mo-436437.lean`, lines 152-158, as `∃! lift ... IsGaugeNatural G lift` for all `n, E, G, r ≤ s`) was already settled negatively by Ivan Kolar and George Virsik in 'Connections in first principal prolongations', Rend. Circ. Mat. Palermo Serie II Suppl. 43 (1996), pp. 163-171, available at https://www.dml.cz/bitstream/handle/10338.dmlcz/701583/WSGP_15-1995-1_12.pdf . In Proposition 5 (p. 167), Kolar and Virsik classify all gauge-natural operators from a principal connection `Gamma` on `P` and a symmetric linear connection `Lambda` on `P^1 M` to a connection on `W^1 P = W^{1,1} P`: Proposition 5. All gauge-natural operators from C^infty(QP) x C^infty(QTP^1 M) to C^infty(QW^1 P) are of the form p(Gamma, Lambda) + C(Gamma)(z) + A_P tensor R_1(Lambda) + B_P tensor R_2(Lambda) for all z in Z and all A, B in S. Here `C(Gamma)` is the curvature of `Gamma` and `Z` is the space of Ad-equivariant endomorphisms of the Lie algebra `g` (which always contains `id_g`); Proposition 6 (p. 169) further exhibits two distinct classical lifts differing by `p(Gamma, Lambda) - W^1(Gamma, Lambda) = C(Gamma)`. `st…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 262475
+  },
+  "mo-450147": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/450147",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-450147.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-450147.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262510"
+   ],
+   "reason": "Community review (issue 262510): The Lean statement formalizes the unqualified conjecture from the source MathOverflow thread (claiming that for every field `k` and every reduced finite-type `k`-scheme `X`, the rational points `X(k)` with the inverse-image structure sheaf form a classical `k`-prevariety, with no density hypothesis on `X(k)`). That unqualified conjecture was already refuted on the source thread itself prior to formalization, making this an already-settled (Category 2) problem. **Lean statement (`statements/mo-450147.lean`, lines 71-78):** [code] **Prior settlement on the source thread:** On https://mathoverflow.net/questions/450147 R. van Dobben de Bruyn already refuted the unqualified classicizability claim using the reduced finite-type `R`-scheme `Spec(R[x,y]/(x^2+y^2))`, whose real locus consists of the single point `(0,0)` while its stalk is not the local ring of regular functions on a singleton classical `R`-variety. Supplying a different counterexample (`Spec(ZMod 2[X])` in `proofs/mo-450147.lean`) to an already-refuted conjecture remains Category 2. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-450147.lean Proof: https://github.com/lefttosolve2/open-math…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 262510
+  },
+  "mo-463579": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/a/464409",
+    "https://doi.org/10.1090/S0002-9939-2012-11208-0",
+    "https://mathoverflow.net/questions/463579",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-463579.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-463579.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262513"
+   ],
+   "reason": "Community review (issue 262513): The non-separable Josefson-Nissenzweig question formalized in `statements/mo-463579.lean` was already settled negatively in the published literature and on the source MathOverflow thread prior to formalization. Although `proofs/mo-463579.lean` constructs a different Banach space counterexample, the mathematical problem itself was already solved (Category 2). **Lean statement docstring acknowledging the prior answer (`statements/mo-463579.lean`, lines 48-52):** [code] **Lean theorem (`statements/mo-463579.lean`, lines 54-62):** [code] **Source verification:** On https://mathoverflow.net/questions/463579 Tomasz Kania's answer https://mathoverflow.net/a/464409 cites A. Dow, H. Junnila, and J. Pelant, *Chain conditions and weak topologies*, Topology and its Applications 156 (2009), 1327-1344 (Example 2.16) as giving a negative answer to this exact question. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-463579.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-463579.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 262513
+  },
+  "mo-20533": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/20533",
+    "https://mathoverflow.net/a/33979",
+    "https://arxiv.org/abs/0810.5684",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-20533.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-20533.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262554"
+   ],
+   "reason": "Community review (issue 262554): `statements/mo-20533.lean` (lines 58-61) formalizes https://mathoverflow.net/questions/20533 , asking whether `K(R-Mod)` is compactly generated for every Artin algebra `R` (and explicitly cites Greg Stevenson's answer on line 24). Greg Stevenson's answer at https://mathoverflow.net/a/33979 (2010-07-31) already settled the question negatively by citing Proposition 2.6 of Jan Stovicek's paper https://arxiv.org/abs/0810.5684 : The answer is in general no - K(R-Mod) can fail to be well generated even when R is artinian. ... Proposition Let R be a ring. The following are equivalent: (i) K(R-Mod) is well generated; (ii) K(R-Mod) is compactly generated; (iii) R is left pure semisimple. In particular, when R is artinian this occurs precisely when R has finite representation type. Directly before Proposition 2.6 (`prop:well_gen_rings`), https://arxiv.org/abs/0810.5684 explicitly gives the Kronecker algebra as a counterexample (`One can take R = Z or R = k(. = .), the Kronecker algebra over a field k`). `proofs/mo-20533.lean` (`kronecker_not_generated`, `OMA.disproof`, lines 479-505) disproves `main` using the Kronecker algebra over `ZMod 2`. Statement: https://github.com/lefttosolve2/open-m…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 262554
+  },
+  "mo-207546": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/207546",
+    "https://mathoverflow.net/a/237463",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-207546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-207546.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262560"
+   ],
+   "reason": "Community review (issue 262560): `statements/mo-207546.lean` (lines 123-135) formalizes the central question of https://mathoverflow.net/questions/207546 , asking whether `DolbeaultVanishes p q` holds for all `p ≠ q` (`p, q ≤ n`) on every compact complex manifold `M` with a transitive holomorphic action of a semisimple algebraic group `G`. This question was already settled negatively on 2016-04-27 at https://mathoverflow.net/a/237463 (which `statements/mo-207546.lean` explicitly cites on lines 13-15): In general the answer is no. Check Bott's paper Homogeneous vector bundles, where he computed the Hodge numbers of the complex homogeneous space SU(3) (as a C-space classified by H.-C. Wang, it is the quotient of SL(3,C) by a complex subgroup). ... The correct numbers are h^{0,0} = h^{0,1} = h^{1,1} = h^{1,2} = h^{3,2} = h^{3,3} = h^{4,3} = h^{4,4} = 1. `proofs/mo-207546.lean` (`OMA.disproof`, lines 1312-1317) refutes this already-settled question using another classical Wang C-space, the Hopf surface under `SL(2, C)` (`h^{0,1} ≠ 0`). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-207546.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-207546.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 262560
+  },
+  "mo-211858": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/211858",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-211858.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-211858.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262563"
+   ],
+   "reason": "Community review (issue 262563): `statements/mo-211858.lean` (lines 53-60) formalizes only the chain-homotopy question from https://mathoverflow.net/questions/211858 : whether for every left-exact additive functor `F : C ⥤ D` and `F`-acyclic resolution `R` of `X`, there exists an injective resolution `I` of `X` whose augmented image under `F` is chain homotopy equivalent to `F(Augmented R)`. This exact claim was already refuted on 2017-02-17 in the question comments at https://mathoverflow.net/questions/211858 by Greg Stevenson (explicitly cited in `statements/mo-211858.lean`, lines 27-28): suppose we take F to be the identity functor, so every object is F-acyclic. The 0 complex is a perfectly good injective resolution of the zero object, and any acyclic complex living in degrees = 0 is an F-acyclic resolution. But we can, in general, find an acyclic complex which is not contractible, i.e. not homotopic to the 0 complex... `proofs/mo-211858.lean` (`OMA.disproof`, lines 41-75) uses the same `F = 𝟭 (ModuleCat ℤ)` identity-functor obstruction (resolving `ℤ` by itself in degree 0, which would force `ℤ` to be a retract of an injective abelian group). Statement: https://github.com/lefttosolve2/open-math-agents/blob/main…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 262563
+  },
+  "mo-427471": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/a/463648",
+    "https://mathoverflow.net/questions/427471",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-427471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-427471.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262567"
+   ],
+   "reason": "Community review (issue 262567): The question of whether `WF(u) ⊆ N*Y` implies that a distribution `u` is conormal at `Y` is a standard negative fact in microlocal analysis and was already answered in the negative at https://mathoverflow.net/a/463648 on https://mathoverflow.net/questions/427471 `statements/mo-427471.lean` lines 151-154 explicitly cite this posted negative answer and its exact 1D uncontrolled-oscillation mechanism (noting only the sign typo in the answer's quick formula): [code] In 1D with `Y = {0}` (or a point in `S¹`), any distribution smooth away from `0` automatically satisfies `WF(u) ⊆ N*{0}`, whereas conormality requires `(t ∂_t)^k u` to remain in a fixed Sobolev space for all `k`—a standard obstruction (e.g., for `exp(i/t)` or disjoint rescaled bumps as in `proofs/mo-427471.lean` lines 1161-1193) already explained in the MathOverflow answer. Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-427471.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-427471.lean",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 262567
+  },
+  "mo-433182": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/433182",
+    "https://mathoverflow.net/a/434638",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-433182.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-433182.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262569"
+   ],
+   "reason": "Community review (issue 262569): `statements/mo-433182.lean` (lines 63-65) formalizes the original conjecture of https://mathoverflow.net/questions/433182 , asserting that the unit disk (area `pi`) minimizes the maximal spanning area among one-turn spacelike curves on the unit hyperboloid in `R^{2,1}` (`∀ B, (∀ S : Graph G z, area S ≤ B) → Real.pi ≤ B`), while noting on line 8 `The MathOverflow answer gives a negative answer.` The poster already retracted this claim in the question's Nov 7, 2022 update (`Thus, the original post seems to be terribly wrong ... the minimizer could be provided by the symmetric 4-segments contour ... but not by the unit circle`), and Jean-Marc Schlenker (with Nathaniel Sagman) gave a negative proof on 2022-11-15 at https://mathoverflow.net/a/434638 : Assume that the maximal surface S contains 0 -- this can be achieved for instance using a symmetric curve gamma, for instance by taking gamma invariant under the isometry of R^{2,1} which is the composition of the rotation of angle pi/2 around the axis (0z) and the symmetry across the plane of equation z=0. ... However the Gauss formula indicates that the induced metric on S has curvature K = 0. Standard estimates then imply that the area…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 262569
+  },
+  "mo-453519": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/453519",
+    "https://arxiv.org/abs/2406.15387",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-453519.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-453519.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262572"
+   ],
+   "reason": "Community review (issue 262572): `statements/mo-453519.lean` (lines 64-68) formalizes the question in https://mathoverflow.net/questions/453519 (asked by Alex Byard in Aug 2023), asking whether every Stone topological quandle is profinite (`(CompactSpace Q ∧ T2Space Q ∧ TotallyDisconnectedSpace Q) ↔ IsProfinite A`). This exact question was already settled negatively in June 2024 in Byard, Cai, Jones, Vuong, and Yetter, 'On Profinite Quandles', https://arxiv.org/abs/2406.15387 (co-authored by the MathOverflow poster himself), which presents Ariel Davis's counterexample verbatim: The corresponding converse result does not hold for quandles, as the following example due to Ariel Davis shows: Consider the space Z := Z_* disjoint-union {s}, where Z_* is the one-point compactification of the discrete space of integers. Plainly Z is a Stone space. Now endow it with a continuous quandle operation by defining x ◁ y = x unless x in Z subset Z_* and y = s, in which case x ◁ s = x + 1. ... However, Z is not profinite. `proofs/mo-453519.lean` (lines 17-65, 229-271) formalizes this exact counterexample (`BaseQ := OnePoint ℤ ⊕ Unit`, `actBase` applying `shiftBase 1` on `Sum.inr ()`). Statement: https://github.com/lefttosolve2/op…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "JJYYY-JJY"
+   ],
+   "issue": 262572
+  },
+  "mo-220918": {
+   "date": "2026-12-31",
+   "evidence": [
+    "https://mathoverflow.net/questions/220918",
+    "https://mathoverflow.net/a/221124",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-220918.lean",
+    "https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-220918.lean",
+    "https://github.com/lefttosolve2/open-math-agents/issues/262588"
+   ],
+   "reason": "Community review (issue 262588): The question formalized in `statements/mo-220918.lean` (lines 136-139) — whether every holomorphic quasi-positive line bundle on a compact Kahler manifold is positive — was already settled negatively on MathOverflow in 2015, and the statement file itself cites that answer. Source: https://mathoverflow.net/questions/220918 Verbatim excerpt from YangMills's October 17, 2015 answer at https://mathoverflow.net/a/221124 : \"Take X any smooth projective variety of dimension at least 2, let H be an ample (i.e. positive) line bundle on X, let pi: Y - X be the blow-up of a point in X and let L = pi^* H. Then L is quasipositive (being the pullback of a positive line bundle by a holomorphic map which is an isomorphism on a Zariski open set) but not positive (its intersection number with the exceptional divisor of pi is zero), and Y is a projective manifold (in particular Kahler).\" Indeed, `statements/mo-220918.lean` (lines 37-38) explicitly acknowledges this prior solution: \"YangMills gives a counterexample by pulling back an ample bundle to a point blow-up. https://mathoverflow.net/a/221124 \" (Note also that `proofs/mo-220918.lean` merely uses a disconnected union of two 1D complex tori `Lift…",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "Cameron-Lyons",
+    "eltociear"
+   ],
+   "issue": 262588
   }
  },
  "checked": {
