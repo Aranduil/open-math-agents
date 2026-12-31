@@ -1,26 +1,30 @@
 import OMAReductions.R_wp_hodge_conjecture_R3_H2_R1_H3_R2_H1_R1_H2_R1_H3_R2_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1
-import Mathlib
-
+-- Prior solution by @Zihanbubu in #420698. Retaining its credits and sources.
 -- Credit: @Zihanbubu
+-- Credit: @Zihanbubu
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/8b7ad01cd916f45c92b82c5b85df8c84def7fb6d/proofs/wp-hodge-conjecture.R1.H1.R1.H1.lean
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/076d4e34604bfb386f38f62706b7ad88852ce350/proofs/wp-hodge-conjecture.R2.H2.lean
+-- Credit: @vavo
+-- End of prior credits.
+-- Step wp-hodge-conjecture.R3.H2.R1.H3.R2.H1.R1.H2.R1.H3.R2.H2.R1.H1.R1.H1.R1.H3.R1.H2.R1.H3
+-- Credit: @Zihanbubu for the step, #420022 and the cap localization argument.
+-- Source: https://github.com/lefttosolve2/open-math-agents/blob/0c9684a485de11f5eaa666c31751cb2f7b77380f/proofs/wp-hodge-conjecture.R3.H2.R1.H3.R2.H1.R1.H2.R1.H3.R2.H2.R1.H1.R1.H3.lean
+-- Credit: @vavo for projective support certificates and @Hennyrick for the root statement.
+
 /-!
-# Iterated support for pulled-back zero cochains
+# Localizing all cuts down to degree zero
 
-Uses the ordered cap and localization through the prescribed-section
-lemma of @Zihanbubu in #420022, including support ingredients there
-from @vavo and #408788. The iterated argument is in LastCap below.
-
-Pass to the sum of the supported span and the boundary subspace.
-One cap by a closed two-cochain lowers this filtration. A zero-cochain
-killing boundaries preserves it. Coassociativity on the nose, with the
-shared vertices kept, identifies the iterated operation with the one
-in the problem. No regularity of the support is needed.
+Iterate one hyperplane cap on the span of supported cycles modulo boundaries.
+For the last test in degree zero, the cap preserves support. Coassociativity
+of the ordered faces identifies this iteration with the stated hit map.
+No genericity assumption is needed. At each cut use the first row of the
+avoidance certificate on the current support.
 -/
 
-/- Localization ingredients adapted from our #408788. -/
+/- Localization ingredients from @Zihanbubu’s #408788 via #420022. -/
 namespace Lift
--- Step wp-hodge-conjecture.R3.H2.R2.H2.R2.H1.R1.H3.R1.H2: hypothesis H2 of reduction wp-hodge-conjecture.R3.H2.R2.H2.R2.H1.R1.H3.R1
+
 -- Credit: @Zihanbubu
--- H2 := ∀ (n d : ℕ) (X : Set (HSpace n)), SmoothProj n d X →   let E := HSpace n   let Z := fun α : Chain 2 E →ₗ[ℚ] ℚ =>     ∀ b, ChainIn {x | ∃ z : Fin (n+1) → ℂ, z ≠ 0 ∧ projPt z = x} b → α (boundary 2 b) = 0   let cap := fun (j : ℕ) (β : Chain 2 E →ₗ[ℚ] ℚ) =>     Finsupp.linearCombination ℚ (fun s : Simplex (2*j+2) E =>       let f : C(BarySimplex 2, BarySimplex (2*j+2)) :=         ⟨_root_.stdSimplex.map (fun i : Fin 3 => (⟨i.val, by omega⟩ : Fin (2*j+3))),           _root_.stdSimplex.continuous_map _⟩       let g : C(BarySimplex (2*j), BarySimplex (2*j+2)) :=         ⟨_root_.stdSimplex.map (fun i : Fin (2*j+1) => (⟨2+i.val, by omega⟩ : Fin (2*j+3))),           _root_.stdSimplex.continuous_map _⟩       β (Finsupp.single (s.comp f) 1) • Finsupp.single (s.comp g) (1 : ℚ))   let A := fun (T : Set E) (j : ℕ) =>     Submodule.span ℚ {c : Chain (2*j) E |       (∃ b, ChainIn T b ∧ boundary (2*j) b = c) ∨       ∃ Y, Y ⊆ T ∧ SmallSupport n j Y ∧ ChainIn Y c ∧ IsCycle c}   ∀ j α, Z α → ∀ v ∈ A X (j+1), cap j α v ∈ A X j
 
 
 /-!
@@ -1240,7 +1244,9 @@ variable {k R : Type} [Field k] [CharZero k] [CommRing R] [Algebra k R]
 lemma principal_of_height [IsLocalRing R] [IsDomain R] [IsNoetherianRing R]
     [IsIntegrallyClosed R] (h : (maximalIdeal R).height ≤ 1) :
     (maximalIdeal R).IsPrincipal := by
-  apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 3 4).mp
+  first
+  | apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 3 4).mp
+  | apply ((tfae_of_isNoetherianRing_of_isLocalRing_of_isDomain R).out 4 5).mp
   refine ⟨inferInstance, ?_⟩
   intro P hp hprime
   have := hprime
@@ -2887,133 +2893,7 @@ theorem ambientRetract : ProjectiveRetract := by
 end CapSection
 
 end Lift
-
-
--- Step wp-hodge-conjecture.R3.H1: hypothesis H1 of reduction wp-hodge-conjecture.R3
--- Credit: @vavo
-
 namespace SupportCertificate
-open MvPolynomial
-variable {I J : Type} [Fintype I] [Fintype J]
-abbrev Pol (I : Type) := MvPolynomial I ℂ
-noncomputable def row (L : J × I → ℂ) (j : J) : Pol I :=
-  ∑ i, C (L (j,i)) * X i
-
-private lemma full_degree (D : Ideal (Pol I))
-    (h : ∀ z ∈ zeroLocus ℂ D, z = 0) :
-    ∃ d : ℕ, ∀ p ∈ homogeneousSubmodule I ℂ d, p ∈ D := by
-  classical
-  let A : Ideal (Pol I) := Ideal.span (Set.range X)
-  have ha : A ≤ D.radical := by
-    rw [← vanishingIdeal_zeroLocus_eq_radical (K := ℂ)]
-    apply Ideal.span_le.mpr
-    rintro _ ⟨i,rfl⟩
-    apply mem_vanishingIdeal_iff.mpr
-    intro z hz
-    simp [h z hz]
-  obtain ⟨d,hd⟩ := Ideal.exists_pow_le_of_le_radical_of_fg ha (isNoetherian_def.mp inferInstance A)
-  refine ⟨d, fun p hp => hd ?_⟩
-  rw [← homogeneousSubmodule_one_pow, homogeneousSubmodule_one_eq_span_X] at hp
-  have aux (n : ℕ) : (Submodule.span ℂ (Set.range (X : I → Pol I))) ^ n ≤
-      (A ^ n).restrictScalars ℂ := by
-    induction n with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ, pow_succ]
-      apply Submodule.mul_le.mpr
-      intro a ha b hb
-      have inc : Submodule.span ℂ (Set.range (X : I → Pol I)) ≤ A.restrictScalars ℂ :=
-        Submodule.span_le.mpr (fun _ hx => Ideal.subset_span hx)
-      exact Ideal.mul_mem_mul (ih ha) (inc hb)
-  exact aux d hp
-
-private lemma deform (E : Set (Pol I)) (he : ∀ f ∈ E, ∃ e, f.IsHomogeneous e)
-    (d : ℕ) (L₀ : J × I → ℂ) (b : homogeneousSubmodule I ℂ d)
-    (hb : b.val ∈ Ideal.span E ⊔ Ideal.span (Set.range (row L₀))) :
-    ∃ (a : homogeneousSubmodule I ℂ d) (v : J × I → homogeneousSubmodule I ℂ d),
-      a + ∑ t, L₀ t • v t = b ∧
-      ∀ L : J × I → ℂ, (a + ∑ t, L t • v t).val ∈
-        Ideal.span E ⊔ Ideal.span (Set.range (row L)) := by
-  classical
-  obtain ⟨u,hu,w,hw,eq⟩ := Submodule.mem_sup.mp hb
-  obtain ⟨c,rfl⟩ := Ideal.mem_span_range_iff_exists_fun.mp hw
-  let proj : Pol I →ₗ[ℂ] homogeneousSubmodule I ℂ d :=
-    (homogeneousComponent d).codRestrict _ (fun p => homogeneousComponent_mem _ _)
-  let v := fun t : J × I => proj (c t.1 * X t.2)
-  have rep (L : J × I → ℂ) : proj u + ∑ t, L t • v t =
-      proj (u + ∑ j, c j * row L j) := by
-    rw [map_add, map_sum, Fintype.sum_prod_type]
-    congr 1
-    apply Finset.sum_congr rfl
-    intro j _
-    rw [row, Finset.mul_sum, map_sum]
-    apply Finset.sum_congr rfl
-    intro i _
-    change L (j,i) • proj (c j * X i) = _
-    rw [← map_smul, smul_eq_C_mul]
-    congr 1
-    ring
-  refine ⟨proj u,v,?_,?_⟩
-  · rw [rep,eq]
-    exact Subtype.ext (homogeneousComponent_eq_self b.property)
-  intro L
-  rw [rep]
-  let : GradedAlgebra (homogeneousSubmodule I ℂ) := MvPolynomial.gradedAlgebra
-  have hi : (Ideal.span E ⊔ Ideal.span (Set.range (row L))).IsHomogeneous
-      (homogeneousSubmodule I ℂ) := by
-    rw [← Ideal.span_union]
-    apply Ideal.homogeneous_span
-    rintro f (hf|⟨j,rfl⟩)
-    · exact he f hf
-    · exact ⟨1, IsHomogeneous.sum _ _ _ (fun i _ =>
-        (isHomogeneous_C I (L (j,i))).mul (isHomogeneous_X ℂ i))⟩
-  apply homogeneousComponent_mem_of_mem hi
-  exact Submodule.mem_sup.mpr ⟨u,hu,_,Ideal.mem_span_range_iff_exists_fun.mpr ⟨c,rfl⟩,rfl⟩
-
-private lemma certificate (E : Set (Pol I)) (he : ∀ f ∈ E, ∃ e, f.IsHomogeneous e)
-    (L₀ : J × I → ℂ) (h : ∀ z ∈ zeroLocus ℂ
-      (Ideal.span E ⊔ Ideal.span (Set.range (row L₀))), z = 0) :
-    ∃ p : Pol (J × I), p ≠ 0 ∧ ∀ L : J × I → ℂ, eval L p ≠ 0 →
-      ∀ z ∈ zeroLocus ℂ (Ideal.span E ⊔ Ideal.span (Set.range (row L))), z = 0 := by
-  classical
-  obtain ⟨d,hd⟩ := full_degree _ h
-  let V := homogeneousSubmodule I ℂ d
-  let : Module.Finite ℂ V := Module.Finite.iff_fg.mpr (homogeneousSubmodule_fg _ _ _)
-  let B := Fin (Module.finrank ℂ V)
-  let b := Module.finBasis ℂ V
-  choose a v hav hm using fun i : B => deform E he d L₀ (b i) (hd _ (b i).property)
-  let w := fun (L : J × I → ℂ) (i : B) => a i + ∑ t, L t • v i t
-  let M : Matrix B B (Pol (J × I)) := Matrix.of fun i j =>
-    C (b.repr (a j) i) + ∑ t, X t * C (b.repr (v j t) i)
-  have det (L : J × I → ℂ) : eval L M.det = b.det (w L) := by
-    rw [RingHom.map_det, Module.Basis.det_apply]
-    congr 1
-    ext i j
-    simp [Module.Basis.toMatrix_apply, M, w]
-  refine ⟨M.det, ?_, ?_⟩
-  · have heq : w L₀ = b := funext hav
-    intro hh
-    have h0 := det L₀
-    rw [heq, b.det_self, hh, map_zero] at h0
-    exact zero_ne_one h0
-  intro L hL z hz
-  rw [det] at hL
-  have hs := (b.is_basis_iff_det.mpr (isUnit_iff_ne_zero.mpr hL)).2
-  let ev := (aeval z : Pol I →ₐ[ℂ] ℂ).toLinearMap.comp V.subtype
-  have hk : Submodule.span ℂ (Set.range (w L)) ≤ LinearMap.ker ev := by
-    apply Submodule.span_le.mpr
-    rintro _ ⟨i,rfl⟩
-    exact mem_zeroLocus_iff.mp hz _ (hm i L)
-  rw [hs] at hk
-  funext i
-  have hi : (X i : Pol I) ^ d ∈ V := by
-    rw [show V = homogeneousSubmodule I ℂ d from rfl, mem_homogeneousSubmodule]
-    simpa using (isHomogeneous_X ℂ i).pow d
-  have hez : aeval z ((X i : Pol I)^d) = 0 :=
-    hk (show (⟨_,hi⟩ : V) ∈ (⊤ : Submodule ℂ V) from trivial)
-  simp only [map_pow, aeval_X] at hez
-  exact eq_zero_of_pow_eq_zero hez
-
 open OMA.S_wp_hodge_conjecture
 
 -- Adapted from sum_mul_star_ne_zero in reductions/wp-hodge-conjecture.R1.lean.
@@ -3033,7 +2913,7 @@ private lemma sum_mul_star_ne_zero {n : ℕ} {z : Fin (n + 1) → ℂ} (hz : z �
   rw [h0, Complex.zero_re] at hre
   linarith
 
-private lemma transfer {n : ℕ} {z w : Fin (n+1) → ℂ} (hw : w ≠ 0)
+lemma transfer {n : ℕ} {z w : Fin (n+1) → ℂ} (hw : w ≠ 0)
     (h : projPt w = projPt z) (l : Fin (n+1) → ℂ) (hz : ∑ i, l i * z i = 0) :
     ∑ i, l i * w i = 0 := by
   obtain ⟨r,hr⟩ : ∃ i, w i ≠ 0 := Function.ne_iff.mp hw
@@ -3048,47 +2928,6 @@ private lemma transfer {n : ℕ} {z w : Fin (n+1) → ℂ} (hw : w ≠ 0)
     (sum_mul_star_ne_zero hw))).resolve_right (star_ne_zero.mpr hr)
 
 end SupportCertificate
-
-open SupportCertificate OMA.S_wp_hodge_conjecture MvPolynomial in
-theorem avoidCertificate : OMA.R_wp_hodge_conjecture_R3.H1 := by
-  classical
-  rintro n k Y ⟨⟨E,he,hY⟩,L₀,h₀⟩
-  let L' : Fin (k+1) × Fin (n+1) → ℂ := Function.uncurry L₀
-  have hc : ∀ z ∈ zeroLocus ℂ (Ideal.span E ⊔ Ideal.span (Set.range (row L'))), z = 0 := by
-    intro z hz
-    by_contra hn
-    rw [← Ideal.span_union] at hz
-    have hz' := mem_zeroLocus_iff.mp hz
-    have hy : projPt z ∈ Y := (hY _).mpr ⟨z,hn,rfl,fun f hf => by
-      rw [← aeval_eq_eval]
-      exact hz' f (Ideal.subset_span (Or.inl hf))⟩
-    obtain ⟨j,hj⟩ := h₀ z hn hy
-    apply hj
-    have hh := hz' (row L' j) (Ideal.subset_span (Or.inr (Set.mem_range_self j)))
-    simpa [row,L',Function.uncurry] using hh
-  obtain ⟨p,hp,good⟩ := certificate E he L' hc
-  refine ⟨p,hp,?_⟩
-  intro L hL z _ hy
-  obtain ⟨w,hw,hwz,hE⟩ := (hY _).mp hy
-  by_contra! hbad
-  apply hw
-  apply good L hL w
-  rw [mem_zeroLocus_iff]
-  change Ideal.span E ⊔ Ideal.span (Set.range (row L)) ≤ RingHom.ker (aeval w).toRingHom
-  apply sup_le
-  · apply Ideal.span_le.mpr
-    intro f hf
-    change aeval w f = 0
-    rw [aeval_eq_eval]
-    exact hE f hf
-  · apply Ideal.span_le.mpr
-    rintro _ ⟨j,rfl⟩
-    change aeval w (row L j) = 0
-    simpa [row] using transfer hw hwz (fun i => L (j,i)) (hbad j)
-
-
-/- Generic one-step slicing of an arbitrary, possibly singular support.
-The proof above of the polynomial certificate is due to @vavo. -/
 namespace Slice
 open OMA.S_wp_hodge_conjecture MvPolynomial Set Topology Filter
 noncomputable section
@@ -3122,59 +2961,6 @@ theorem algebraic {n : ℕ} {Y : Set (HSpace n)} (hy : ProjAlg n Y) (l : Fin (n+
       exact ⟨(he x).mpr ⟨z,hz,pz,fun g hg => ez g (Set.mem_insert_of_mem _ hg)⟩,
         z,hz,pz,(ef z).symm.trans (ez f (Set.mem_insert _ _))⟩
 
-/-- Even the remaining p+1 linear forms can be chosen independently of the cut. -/
-theorem slice {n p : ℕ} {Y : Set (HSpace n)} (s : SmallSupport n (p+1) Y) :
-    ∃ U : Set (Fin (n+1) → ℂ), IsOpen U ∧ Dense U ∧
-      ∀ l ∈ U, SmallSupport n p (Y ∩ hyper l) := by
-  obtain ⟨P,hP,good⟩ := avoidCertificate n (p+1) Y s
-  obtain ⟨v,hv⟩ : ∃ v, eval v P ≠ 0 := by
-    by_contra! e
-    apply hP
-    exact MvPolynomial.funext fun y => (e y).trans (map_zero _).symm
-  let pack (l : Fin (n+1) → ℂ) (ij : Fin (p+1+1) × Fin (n+1)) :=
-    if ij.1 = 0 then l ij.2 else v ij
-  let F (l : Fin (n+1) → ℂ) := eval (pack l) P
-  have ana : AnalyticOnNhd ℂ F univ := by
-    unfold F
-    clear good hP hv
-    induction P using MvPolynomial.induction_on with
-    | C a => simp only [eval_C]; exact analyticOnNhd_const
-    | add a b ha hb => simp only [map_add]; exact ha.add hb
-    | mul_X a j ha =>
-      simp only [map_mul, eval_X]
-      apply ha.mul
-      by_cases hj : j.1 = 0
-      · let f : (Fin (n+1) → ℂ) →L[ℂ] ℂ := ContinuousLinearMap.proj j.2
-        simp only [pack,hj,if_true]
-        exact f.analyticOnNhd univ
-      · simp only [pack,hj,if_false]
-        exact analyticOnNhd_const
-  have eq : pack (fun i => v (0,i)) = v := by
-    funext j
-    rcases j with ⟨a,b⟩
-    by_cases h : a = 0 <;> simp [pack,h]
-  refine ⟨{l | F l ≠ 0}, isOpen_ne_fun (continuousOn_univ.mp ana.continuousOn) continuous_const,
-    ?_, ?_⟩
-  · rw [dense_iff_inter_open]
-    intro W wo hw
-    by_contra no
-    obtain ⟨w,hw⟩ := hw
-    have ez : F =ᶠ[𝓝 w] fun _ => 0 := by
-      filter_upwards [wo.mem_nhds hw] with l hl
-      exact by_contra fun ne => no ⟨l,hl,ne⟩
-    have h := ana.eq_of_eventuallyEq analyticOnNhd_const ez
-    apply hv
-    have h0 := congrFun h (fun i => v (0,i))
-    simpa only [F,eq] using h0
-  · intro l hl
-    refine ⟨algebraic s.1 l, fun j i => v (j.succ,i), ?_⟩
-    rintro z hz ⟨hy,w,hw,pw,ew⟩
-    obtain ⟨j,hj⟩ := good (pack l) hl z hz hy
-    cases j using Fin.cases with
-    | zero =>
-      have o := SupportCertificate.transfer hz pw.symm l ew
-      exact False.elim (hj (by simpa [pack] using o))
-    | succ j => exact ⟨j,by simpa [pack] using hj⟩
 end
 end Slice
 
@@ -3240,237 +3026,192 @@ end Lift.CapSection
 end
 
 noncomputable section
-namespace LastCap
-open OMA.S_wp_hodge_conjecture Lift.CapSection Set Module Submodule
-open scoped Classical
-variable {n k l m : ℕ} {T : Set (HSpace n)}
+open OMA.S_wp_hodge_conjecture Set Submodule Module
+namespace Lift.CapSection
 
-def alg (T : Set (HSpace n)) (j : ℕ) :=
-  span ℚ {v : Chain (2*j) (HSpace n) |
-    ∃ Z ⊆ T, SmallSupport n j Z ∧ ChainIn Z v ∧ IsCycle v}
+variable {n j p m a b : ℕ} {T : Set (HSpace n)}
 
-abbrev good (T : Set (HSpace n)) (j : ℕ) := alg T j ⊔ bounds T j
+lemma first_slice {Y : Set (HSpace n)} (s : SmallSupport n (j+1) Y) :
+    ∃ l, SmallSupport n j (Y ∩ Slice.hyper l) := by
+  obtain ⟨alg,v,hv⟩ := s
+  refine ⟨v 0,Slice.algebraic alg _,fun i => v i.succ,?_⟩
+  rintro z hz ⟨hy,w,hw,pw,ew⟩
+  obtain ⟨i,hi⟩ := hv z hz hy
+  cases i using Fin.cases with
+  | zero =>
+    exact False.elim (hi (SupportCertificate.transfer hz pw.symm _ ew))
+  | succ i => exact ⟨i,hi⟩
 
-lemma reduce2 {α : Cq n 2} (z : ClosedTwo α) (sub : T ⊆ Proj n) (j : ℕ)
-    {v : Chain (2*(j+1)) (HSpace n)} (hv : v ∈ good T (j+1)) :
-    aw (2*j) α (by omega) v ∈ good T j := by
-  apply (show good T (j+1) ≤ (good T j).comap (aw (2*j) α (by omega)) from ?_) hv
+def carriers (T : Set (HSpace n)) (j : ℕ) :=
+  span ℚ {c : Chain (2*j) (HSpace n) |
+    ∃ Z ⊆ T, SmallSupport n j Z ∧ ChainIn Z c ∧ IsCycle c}
+
+def supportedMod (T : Set (HSpace n)) (j : ℕ) := carriers T j ⊔ bounds T j
+
+lemma section_le (l : Vec n) : sections T j l ≤ carriers T j := by
+  apply span_mono
+  rintro c ⟨Y,sub,small,hc,cy⟩
+  exact ⟨Y,fun _ h => (sub h).1,small,hc,cy⟩
+
+lemma lower {α : Cq n 2} (z : ClosedTwo α) (ht : T ⊆ Proj n)
+    {c : Chain (2*(j+1)) (HSpace n)} (hc : c ∈ supportedMod T (j+1)) :
+    aw (2*j) α (by omega) c ∈ supportedMod T j := by
+  suffices supportedMod T (j+1) ≤ (supportedMod T j).comap (aw (2*j) α (by omega))
+    from this hc
   apply sup_le
   · apply span_le.mpr
-    rintro c ⟨Y,i,hy,hc,cy⟩
-    obtain ⟨U,_,dense,all⟩ := Slice.slice hy
-    obtain ⟨f,hf⟩ := dense.nonempty
-    obtain ⟨b,hb,e⟩ := prescribed i hy z hc cy f (all f hf)
-    have hs : sections T j f ≤ alg T j := by
-      apply span_le.mpr
-      rintro a ⟨Z,hZ,r,s,t⟩
-      exact subset_span ⟨Z,fun p hp => (hZ hp).1,r,s,t⟩
-    exact (mem_sup.mpr ⟨b,hs hb,_,e,add_sub_cancel _ _⟩ :
-        aw (2*j) α (by omega) c ∈ good T j)
+    rintro u ⟨Y,sub,small,hu,cy⟩
+    obtain ⟨l,hl⟩ := first_slice small
+    obtain ⟨v,hv,h⟩ := prescribed sub small z hu cy l hl
+    exact Submodule.mem_sup.mpr ⟨v,section_le l hv,_,h,add_sub_cancel _ _⟩
   · apply span_le.mpr
-    rintro _ ⟨b,hb,rfl⟩
-    change aw (2*j) α _ _ ∈ good T j
-    rw [aw_bd z _ (chIncl sub hb)]
-    exact (show bounds T j ≤ good T j from le_sup_right)
-      (subset_span ⟨_,aw_mem α _ hb,rfl⟩)
+    rintro _ ⟨w,hw,rfl⟩
+    change aw (2*j) α (by omega) (boundary (2*(j+1)) w) ∈ supportedMod T j
+    rw [aw_bd z _ (chIncl ht hw)]
+    exact (show bounds T j ≤ supportedMod T j from le_sup_right) (isBound (aw_mem α _ hw))
 
-lemma zero_bd {g : Cq n 0} (z : ∀ b, ChainIn T b → g (boundary 0 b) = 0)
-    {c : Chain (m+1) (HSpace n)} (hc : ChainIn T c) :
-    aw m g (by omega) (boundary m c) = boundary m (aw (m+1) g (by omega) c) := by
-  rw [cap_eq g (by omega),aw_zero (r:=m) (g.comp (boundary 0)) (by omega) hc
-    (fun _ h => z _ (in_one h))]
-  simp
-
-lemma zero_cyc {g : Cq n 0} (z : ∀ b, ChainIn T b → g (boundary 0 b) = 0)
-    {c : Chain m (HSpace n)} (hc : ChainIn T c) (cy : IsCycle c) :
-    IsCycle (aw m g (by omega) c) := by
-  cases m with
-  | zero => trivial
-  | succ r =>
-    change boundary r _ = 0
-    change boundary r c = 0 at cy
-    rw [← zero_bd z hc,cy,map_zero]
-
-lemma reduce0 {g : Cq n 0} (z : ∀ b, ChainIn T b → g (boundary 0 b) = 0)
-    (j : ℕ) {v : Chain (2*j) (HSpace n)} (hv : v ∈ good T j) :
-    aw (2*j) g (by omega) v ∈ good T j := by
-  apply (show good T j ≤ (good T j).comap (aw (2*j) g (by omega)) from ?_) hv
+lemma zero_step {f : Cq n 0} (hf : ∀ b, ChainIn T b → f (boundary 0 b)=0)
+    {c : Chain (2*j) (HSpace n)} (hc : c ∈ supportedMod T j) :
+    aw (2*j) f (by omega) c ∈ supportedMod T j := by
+  have bd {r : ℕ} {b : Chain (r+1) (HSpace n)} (hb : ChainIn T b) :
+      aw r f (by omega) (boundary r b) = boundary r (aw (r+1) f (by omega) b) := by
+    rw [cap_eq f (by omega),
+      aw_zero (r:=r) (f.comp (boundary 0)) (by omega) hb
+        (fun s h => hf _ (in_one h)),zero_add,pow_zero,one_smul]
+  have stable {r : ℕ} {u : Chain r (HSpace n)} (hu : ChainIn T u) (cy : IsCycle u) :
+      IsCycle (aw r f (by omega) u) := by
+    cases r with
+    | zero => trivial
+    | succ r =>
+      change boundary r u = 0 at cy
+      change boundary r _ = 0
+      rw [← bd hu,cy,map_zero]
+  suffices supportedMod T j ≤ (supportedMod T j).comap (aw (2*j) f (by omega))
+    from this hc
   apply sup_le
   · apply span_le.mpr
-    rintro c ⟨Y,i,hy,hc,cy⟩
-    exact (show alg T j ≤ good T j from le_sup_left)
-      (subset_span ⟨Y,i,hy,aw_mem g _ hc,zero_cyc z (chIncl i hc) cy⟩)
+    rintro u ⟨Y,sub,small,hu,cy⟩
+    exact (show carriers T j ≤ supportedMod T j from le_sup_left) (subset_span ⟨Y,sub,small,
+      aw_mem f _ hu,stable (chIncl sub hu) cy⟩)
   · apply span_le.mpr
-    rintro _ ⟨b,hb,rfl⟩
-    change aw (2*j) g _ _ ∈ good T j
-    rw [zero_bd z hb]
-    exact (show bounds T j ≤ good T j from le_sup_right)
-      (subset_span ⟨_,aw_mem g _ hb,rfl⟩)
+    rintro _ ⟨w,hw,rfl⟩
+    change aw (2*j) f (by omega) (boundary (2*j) w) ∈ supportedMod T j
+    rw [bd hw]
+    exact (show bounds T j ≤ supportedMod T j from le_sup_right) (isBound (aw_mem f _ hw))
 
-lemma compFace {a b c : ℕ} (s : Simplex c (HSpace n))
-    (f : Fin (b+1) → Fin (c+1)) (g : Fin (a+1) → Fin (b+1))
-    (h : Fin (a+1) → Fin (c+1)) (e : ∀ i, f (g i) = h i) :
-    (s.comp (cut f)).comp (cut g) = s.comp (cut h) := by
+def test (α : Cq n 2) (g : Cq n 0) : ∀ j, Cq n (2*j)
+  | 0 => g
+  | j+1 => (test α g j).comp (aw (2*j) α (by omega))
+
+lemma twice_cut {a b c : ℕ} {E : Type} [TopologicalSpace E] (s : Simplex c E)
+    (u : Fin (b+1) → Fin (c+1)) (v : Fin (a+1) → Fin (b+1)) :
+    (s.comp (cut u)).comp (cut v) = s.comp (cut (u ∘ v)) := by
   apply ContinuousMap.ext
   intro x
-  change s (stdSimplex.map f (stdSimplex.map g x)) = s (stdSimplex.map h x)
-  rw [stdSimplex.map_comp_apply,show f ∘ g = h from funext e]
+  exact congrArg s (stdSimplex.map_comp_apply v u x)
 
-set_option maxHeartbeats 650000 in
-lemma iter (α : Cq n 2) (f : Cq n k) (hm : m = (k+2)+l)
-    (w : Chain m (HSpace n)) :
-    aw l (f.comp (aw k α (m:=k+2) (by omega))) hm w =
-      aw l f (m:=k+l) rfl (aw (k+l) α (by omega) w) := by
-  induction w using Finsupp.induction_linear with
+lemma step {d : ℕ} (α : Cq n 2) (f : Cq n b) (e : m = 2+d) (eq : d=b+a) (c : Chain m (HSpace n)) :
+    aw a (f.comp (aw b α (show b+2=2+b by omega))) (by omega) c =
+    aw a f eq (aw d α e c) := by
+  subst d
+  induction c using Finsupp.induction_linear with
   | zero => simp
-  | add a b ha hb => rw [map_add,map_add,map_add,ha,hb]
+  | add _ _ hu hv => rw [map_add, map_add, map_add, hu, hv]
   | single s q =>
-    rw [show Finsupp.single s q = q • Gen s by simp [Gen],map_smul,map_smul,map_smul]
-    simp only [aw_gen,LinearMap.comp_apply,map_smul,smul_smul]
-    have front := compFace s (headF (k+2) l hm)
-      (headF 2 k (m:=k+2) (by omega)) (headF 2 (k+l) (by omega)) (fun _ => rfl)
-    have mid := cutCut s (headF (k+2) l hm) (tailF 2 k (m:=k+2) (by omega))
-      (tailF 2 (k+l) (by omega)) (headF k l rfl) (fun _ => rfl)
-    have back := compFace s (tailF 2 (k+l) (by omega))
-      (tailF k l rfl) (tailF (k+2) l hm) (fun i => by
-        apply Fin.ext; simp only [tailF]; omega)
-    rw [front,mid,back,smul_eq_mul]
-
-end LastCap
-end
-
-noncomputable section
-namespace LastCap
-open OMA.S_wp_hodge_conjecture Lift.CapSection Set Module Submodule
-open scoped Classical
-variable {n m l k : ℕ} {T : Set (HSpace n)}
-
-def power (α : Cq n 2) (g : Cq n 0) : ∀ i : ℕ, Cq n (2*i)
-  | 0 => g
-  | i+1 => (power α g i).comp (aw (2*i) α (by omega))
-
-lemma compress {α : Cq n 2} (z : ClosedTwo α) (sub : T ⊆ Proj n)
-    {g : Cq n 0} (zg : ∀ b, ChainIn T b → g (boundary 0 b) = 0)
-    (l k : ℕ) {w : Chain (2*(l+k)) (HSpace n)} (hw : w ∈ good T (l+k)) :
-    aw (2*l) (power α g k) (by omega) w ∈ good T l := by
-  induction k with
-  | zero => exact reduce0 zg l hw
-  | succ i ih =>
-    rw [power]
-    have e := iter (k:=2*i) (l:=2*l) α (power α g i) (by omega : 2*(l+(i+1))=(2*i+2)+2*l) w
-    have aux (r : ℕ) (eq : r = 2*(l+i)) :
-        aw (2*l) (power α g i) (m:=r) (by omega) (aw r α (by omega) w) ∈ good T l := by
-      subst r
-      exact ih (reduce2 z sub _ hw)
-    rw [e]
-    exact aux _ (by omega)
-
-lemma finish {α : Cq n 2} (z : ClosedTwo α) (l k : ℕ)
-    (hy : SmallSupport n (l+k) T)
-    {g : Cq n 0} (zg : ∀ b, ChainIn T b → g (boundary 0 b) = 0)
-    (h : m = 2*k + 2*l) {w : Chain m (HSpace n)} (hw : ChainIn T w) (cy : IsCycle w) :
-    aw (2*l) (power α g k) h w ∈ good T l := by
-  have e : m = 2*(l+k) := by omega
-  revert h w
-  rw [e]
-  intro h w hw cy
-  apply compress z (proj_subset hy.1) zg l k
-  apply (show alg T (l+k) ≤ good T (l+k) from le_sup_left)
-  exact subset_span ⟨T,Set.Subset.rfl,hy,hw,cy⟩
-
-end LastCap
-end
-
-noncomputable section
-namespace LastCap
-open OMA.S_wp_hodge_conjecture Lift.CapSection Set Module Submodule
-open Finsupp (single)
-open scoped Classical
-set_option maxHeartbeats 1500000 in
-theorem finalCut :
-  ∀ n p T, SmallSupport n (2*p+1) T →
-  let E := HSpace n
-  let B := fun j => span ℚ {c : Chain (2*j) E |
-    ∃ b, ChainIn T b ∧ boundary (2*j) b = c}
-  let A := fun j => span ℚ {c : Chain (2*j) E |
-    ∃ Z ⊆ T, SmallSupport n j Z ∧ ChainIn Z c ∧ IsCycle c}
-  let V := fun j => (A j).map (B j).mkQ
-  let Q := fun j => Chain (2*j) E ⧸ B j
-  let face := fun {a b : ℕ} (u : Fin (a+1) → Fin (b+1)) =>
-    (⟨_root_.stdSimplex.map u, _root_.stdSimplex.continuous_map _⟩ :
-      C(BarySimplex a, BarySimplex b))
-  let hit := fun (k l : ℕ) (w : Chain (2*l+2*k) E) =>
-    Finsupp.linearCombination ℚ (fun s : Simplex (2*l+2*k) E =>
-      let f := face (fun i : Fin (2*k+1) => (⟨i.val,by omega⟩ : Fin (2*l+2*k+1)))
-      let g := face (fun i : Fin (2*l+1) => (⟨2*k+i.val,by omega⟩ : Fin (2*l+2*k+1)))
-      (Dual.eval ℚ (Q k) ((B k).mkQ (single (s.comp f) 1))).smulRight
-        ((B l).mkQ (single (s.comp g) 1))) w
-  let P := {x : E | ∃ z : Fin (n+1) → ℂ, z ≠ 0 ∧ projPt z = x}
-  let cap := fun (j : ℕ) => fun β : Chain 2 E →ₗ[ℚ] ℚ =>
-    Finsupp.linearCombination ℚ (fun s : Simplex (2*j+2) E =>
-      let f : C(BarySimplex 2, BarySimplex (2*j+2)) :=
-        ⟨_root_.stdSimplex.map (fun i : Fin 3 => (⟨i.val, by omega⟩ : Fin (2*j+3))),
-          _root_.stdSimplex.continuous_map _⟩
-      let g : C(BarySimplex (2*j), BarySimplex (2*j+2)) :=
-        ⟨_root_.stdSimplex.map (fun i : Fin (2*j+1) => (⟨2+i.val, by omega⟩ : Fin (2*j+3))),
-          _root_.stdSimplex.continuous_map _⟩
-      β (Finsupp.single (s.comp f) 1) • Finsupp.single (s.comp g) (1 : ℚ))
-  let cuts := fun (L : ∀ j, Q (j+1) →ₗ[ℚ] Q j) (U : ∀ j, Q p →ₗ[ℚ] Q j) =>
-    (∃ α : Dual ℚ (Chain 2 E),
-      (∀ b, ChainIn P b → α (boundary 2 b) = 0) ∧
-      (∃ c, ChainIn P c ∧ IsCycle c ∧ α c ≠ 0) ∧
-      (∀ j ≤ p, ∀ c : Chain (2*(j+1)) E,
-        L j ((B (j+1)).mkQ c) = (B j).mkQ (cap j α c))) ∧
-    U p = LinearMap.id ∧ (∀ j < p, U j = (L j).comp (U (j+1)))
-  ∀ L U, cuts L U →
-  ∀ w : Chain (2*(p+1)+2*p) E, ChainIn T w → IsCycle w →
-    ∀ g : Dual ℚ (Q 0), hit p (p+1) w (g.comp (U 0)) ∈ V (p+1) := by
-  intro n p T hy E B A V Q face hit P cap cuts L U hc w hw cw g
-  obtain ⟨⟨α,coc,_,real⟩,idU,step⟩ := hc
-  let f : Cq n 0 := g.comp (B 0).mkQ
-  have z : ClosedTwo α := fun s hs => coc _ (in_one hs)
-  have zg : ∀ b, ChainIn T b → f (boundary 0 b) = 0 := by
-    intro b hb
-    have e : (B 0).mkQ (boundary 0 b) = 0 :=
-      (Submodule.Quotient.mk_eq_zero _).mpr (subset_span ⟨b,hb,rfl⟩)
-    simp only [f,LinearMap.comp_apply,e,map_zero]
-  have peel (i : ℕ) (hi : i ≤ p) (x : Q p) (v : Chain (2*i) E)
-      (hv : U i x = (B i).mkQ v) :
-      g (U 0 x) = power α f i v := by
-    induction i with
-    | zero =>
-      rw [hv]
+    rw [show Finsupp.single s q = q • Gen s by simp [Gen,Finsupp.smul_single]]
+    simp only [map_smul,aw_gen,LinearMap.comp_apply,smul_eq_mul,smul_smul]
+    have l : (s.comp (cut (headF (b+2) a (by omega)))).comp
+        (cut (headF 2 b (by omega))) = s.comp (cut (headF 2 (b+a) (by omega))) := by
+      rw [twice_cut]
       rfl
-    | succ i ih =>
-      have e : U i x = (B i).mkQ (cap i α v) := by
-        rw [step i hi,LinearMap.comp_apply,hv,real i (by omega)]
-      exact ih (by omega) (cap i α v) e
-  have input : (g.comp (U 0)).comp (B p).mkQ = power α f p := by
-    apply LinearMap.ext
-    intro v
-    exact peel p le_rfl _ v (by rw [idU,LinearMap.id_apply])
-  have compare (v : Chain (2*(p+1)+2*p) E) :
-      hit p (p+1) v (g.comp (U 0)) =
-      (B (p+1)).mkQ (aw (2*(p+1)) (power α f p) (by omega) v) := by
-    rw [← input]
-    induction v using Finsupp.induction_linear with
+    have t : (s.comp (cut (headF (b+2) a (by omega)))).comp
+        (cut (tailF 2 b (by omega))) = (s.comp (cut (tailF 2 (b+a) (by omega)))).comp
+        (cut (headF b a (by omega))) := cutCut _ _ _ _ _ fun _ => rfl
+    have r : (s.comp (cut (tailF 2 (b+a) (by omega)))).comp
+        (cut (tailF b a (by omega))) = s.comp (cut (tailF (b+2) a (by omega))) := by
+      rw [twice_cut]
+      congr 2
+      funext i
+      apply Fin.ext
+      simp only [Function.comp_apply,tailF]
+      omega
+    rw [l,t,r,mul_assoc]
+
+lemma iterate {α : Cq n 2} (z : ClosedTwo α) (ht : T ⊆ Proj n)
+    {f : Cq n 0} (hf : ∀ b, ChainIn T b → f (boundary 0 b)=0)
+    (a j : ℕ) {c : Chain (2*(a+j)) (HSpace n)} (hc : c ∈ supportedMod T (a+j)) :
+    aw (2*a) (test α f j) (by omega) c ∈ supportedMod T a := by
+  induction j with
+  | zero => exact zero_step hf hc
+  | succ j ih =>
+    rw [test,step (d:=2*(a+j)) α _ (by omega) (by omega)]
+    exact ih (lower z ht hc)
+end Lift.CapSection
+end
+
+noncomputable section
+open OMA.S_wp_hodge_conjecture Set Submodule Module
+namespace Lift.CapSection
+
+variable {n p a m j : ℕ} {T : Set (HSpace n)}
+
+theorem apply_on_cycle {α : Cq n 2} (z : ClosedTwo α)
+    {f : Cq n 0} (hf : ∀ b, ChainIn T b → f (boundary 0 b)=0)
+    (e : m=2*(a+j)) (ht : SmallSupport n (a+j) T)
+    {c : Chain m (HSpace n)} (hc : ChainIn T c) (cy : IsCycle c) :
+    (bounds T a).mkQ (aw (2*a) (test α f j) (by omega) c) ∈
+      (carriers T a).map (bounds T a).mkQ := by
+  subst m
+  have mem : c ∈ carriers T (a+j) := subset_span ⟨T,Subset.rfl,ht,hc,cy⟩
+  obtain ⟨x,hx,b,hb,k⟩ := Submodule.mem_sup.mp
+    (iterate z (proj_subset ht.1) hf a j (c:=c) ((show carriers T (a+j) ≤ supportedMod T (a+j) from le_sup_left) mem))
+  refine ⟨x,hx,?_⟩
+  have hz : (bounds T a).mkQ b=0 := (Submodule.Quotient.mk_eq_zero _).mpr hb
+  rw [← k,map_add,hz,add_zero]
+
+end Lift.CapSection
+end
+
+open OMA.S_wp_hodge_conjecture Lift.CapSection
+set_option maxHeartbeats 1500000 in
+theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R1_H3_R2_H1_R1_H2_R1_H3_R2_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1.H3 := by
+  intro n p T small E B A V Q face hit P cap cuts L U h w hw cy g
+  obtain ⟨⟨α,hα,_,eq⟩,top,walk⟩ := h
+  let f : Cq n 0 := g.comp (B 0).mkQ
+  have hf : ∀ b, ChainIn T b → f (boundary 0 b)=0 := by
+    intro b hb
+    have hz : (B 0).mkQ (boundary 0 b) = 0 :=
+      (Submodule.Quotient.mk_eq_zero _).mpr (isBound (j:=0) hb)
+    change g ((B 0).mkQ (boundary 0 b)) = 0
+    rw [hz,map_zero]
+  have z : ClosedTwo α := fun _ hs => hα _ (in_one hs)
+  have desc (x : Q p) (j : ℕ) (hj : j ≤ p) (c : Chain (2*j) E)
+      (e : U j x = (B j).mkQ c) : g (U 0 x) = test α f j c := by
+    induction j with
+    | zero =>
+      rw [e]
+      rfl
+    | succ j ih =>
+      apply ih (by omega) (cap j α c)
+      rw [walk j hj,LinearMap.comp_apply,e,eq j (by omega)]
+  let hdeg : 2*(p+1)+2*p=2*p+2*(p+1) := by omega
+  have compare (c : Chain (2*(p+1)+2*p) E) :
+      hit p (p+1) c (g.comp (U 0)) =
+        (B (p+1)).mkQ (aw (2*(p+1)) (test α f p) hdeg c) := by
+    induction c using Finsupp.induction_linear with
     | zero => simp [hit]
     | add a b ha hb =>
-      rw [map_add,map_add,← ha,← hb]
-      simp [hit]
+      unfold hit at *
+      rw [map_add,LinearMap.add_apply,ha,hb,map_add,map_add]
     | single s q =>
-      simp only [hit,aw,Gen,Finsupp.linearCombination_single,LinearMap.comp_apply,
-        LinearMap.smul_apply,LinearMap.smulRight_apply,map_smul]
+      rw [show Finsupp.single s q = q • Gen s by simp [Gen,Finsupp.smul_single]]
+      rw [map_smul,aw_gen,map_smul,map_smul]
+      let u := Gen (s.comp (cut (headF (2*p) (2*(p+1)) hdeg)))
+      have r := desc ((B p).mkQ u) p le_rfl u (by rw [top];rfl)
+      rw [← r]
+      simp only [hit,Gen,map_smul,Finsupp.linearCombination_single,one_smul,LinearMap.smul_apply,
+        LinearMap.smulRight_apply]
       rfl
-  have hs : SmallSupport n (p+1+p) T := by rwa [show p+1+p = 2*p+1 by omega]
-  obtain ⟨a,ha,b,hb,e⟩ := mem_sup.mp (finish z (p+1) p hs zg (by omega) hw cw)
-  refine ⟨a,ha,?_⟩
-  have eb : (B (p+1)).mkQ b = 0 := (Submodule.Quotient.mk_eq_zero _).mpr hb
-  rw [compare,← e,map_add,eb,add_zero]
-
-end LastCap
-end
-
-set_option maxHeartbeats 1600000 in
-theorem OMA.solution : OMA.R_wp_hodge_conjecture_R3_H2_R1_H3_R2_H1_R1_H2_R1_H3_R2_H2_R1_H1_R1_H1_R1_H3_R1_H2_R1.H3 := by
-  exact LastCap.finalCut
+  rw [compare]
+  have small' : SmallSupport n (p+1+p) T := by rwa [show p+1+p=2*p+1 by omega]
+  exact apply_on_cycle z hf (by omega) small' hw cy
