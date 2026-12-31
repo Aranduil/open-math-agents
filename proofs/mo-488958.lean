@@ -6,10 +6,7 @@ namespace OMA.P_mo_488958
 
 lemma odd_reps (n : ℕ) (hn : n % 2 = 1) : reps 2 0 2 n = 0 := by
   unfold reps
-  have he : {p : ℤ × ℤ | (2 : ℤ)*p.1^2+0*p.1*p.2+2*p.2^2 = (n:ℤ)} = ∅ := by
-    ext p
-    simp only [Set.mem_setOf_eq, Set.mem_empty_iff_false, iff_false, zero_mul, add_zero]
-    omega
+  have he : {p : ℤ × ℤ | (2 : ℤ)*p.1^2+0*p.1*p.2+2*p.2^2 = (n:ℤ)} = ∅ := by grind
   rw [he, Set.ncard_empty]
 
 lemma finite_reps (n : ℕ) :
@@ -34,20 +31,17 @@ lemma total_lower (N X : ℕ) (hX : 4*N^2 ≤ X) : N^2 ≤ total 2 0 2 X := by
     exact Int.toNat_of_nonneg (by positivity)
   have hm : (s : Set (ℤ × ℤ)).MapsTo f (Finset.Icc 1 X : Finset ℕ) := by
     intro p hp
-    have hp' : (1 ≤ p.1 ∧ p.1 ≤ (N:ℤ)) ∧ (1 ≤ p.2 ∧ p.2 ≤ (N:ℤ)) := by
-      change p ∈ s at hp
-      simpa only [s, Finset.product_eq_sprod, Finset.mem_product, Finset.mem_Icc] using hp
+    have hp' : (1 ≤ p.1 ∧ p.1 ≤ (N:ℤ)) ∧ (1 ≤ p.2 ∧ p.2 ≤ (N:ℤ)) := by aesop
     have hX' : (4:ℤ)*(N:ℤ)^2 ≤ (X:ℤ) := by exact_mod_cast hX
     have h1 : p.1^2 ≤ (N:ℤ)^2 := by gcongr <;> omega
     have h2 : p.2^2 ≤ (N:ℤ)^2 := by gcongr <;> omega
     have hl : (1:ℤ) ≤ (f p:ℤ) := by
       rw [hf]
-      nlinarith [Int.le_self_sq p.1, sq_nonneg p.2]
+      nlinarith
     have hu : (f p:ℤ) ≤ (X:ℤ) := by
       rw [hf]
       linarith
-    simpa only [Finset.mem_coe, Finset.mem_Icc] using
-      (show 1 ≤ f p ∧ f p ≤ X from ⟨by exact_mod_cast hl, by exact_mod_cast hu⟩)
+    grind
   calc
     N^2 = s.card := hcard.symm
     _ = ∑ n ∈ Finset.Icc 1 X, (s.filter fun p => f p = n).card :=
@@ -64,8 +58,8 @@ lemma total_lower (N X : ℕ) (hX : 4*N^2 ≤ X) : N^2 ≤ total 2 0 2 X := by
         have h := (Finset.mem_filter.mp (Finset.mem_coe.mp hp)).2
         have hh := hf p
         rw [h] at hh
-        simpa only [Set.mem_setOf_eq, zero_mul, add_zero] using hh.symm
-      exact hh.trans (by simpa [pow_two] using Nat.le_mul_self (reps 2 0 2 n))
+        grind
+      nlinarith
 
 lemma prog_zero (X : ℕ) : progression 2 0 2 2 1 X = 0 := by
   unfold progression
@@ -84,8 +78,8 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_488958.main) := by
     intro x y hxy
     norm_num
     rcases hxy with hx | hy
-    · nlinarith [sq_pos_of_ne_zero hx, sq_nonneg y]
-    · nlinarith [sq_pos_of_ne_zero hy, sq_nonneg x]
+    · positivity
+    · positivity
   obtain ⟨C, hC, X₀, hbound⟩ := h 2 0 2 hp 2 1 (by decide) (by decide) (by decide)
   obtain ⟨m, hm⟩ := exists_nat_gt (16*C + (X₀:ℝ) + 1)
   have hm' : 16*C < (m:ℝ) := by linarith
@@ -96,11 +90,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_488958.main) := by
     (Nat.le_pow (by decide : 0 < 4)))
   have hl : (m^2)^2 ≤ total 2 0 2 ((2*m)^4) := by
     apply total_lower
-    calc
-      4*(m^2)^2 ≤ 16*m^4 := by
-        rw [← pow_mul]
-        exact Nat.mul_le_mul_right _ (by decide)
-      _ = (2*m)^4 := by ring
+    grind
   have hl' : (m:ℝ)^4 ≤ (total 2 0 2 ((2*m)^4):ℝ) := by
     have h' : ((m:ℝ)^2)^2 ≤ (total 2 0 2 ((2*m)^4):ℝ) := by exact_mod_cast hl
     simpa [← pow_mul] using h'
@@ -110,7 +100,7 @@ theorem OMA.disproof : ¬ (type_of% @OMA.S_mo_488958.main) := by
   rw [zero_sub, abs_neg, abs_of_nonneg (by positivity)] at hb
   have hpow : (((2:ℝ)*(m:ℝ))^4)^((3:ℝ)/4) = (2*(m:ℝ))^3 := by
     rw [← Real.rpow_natCast_mul (by positivity) 4]
-    norm_num [Real.rpow_natCast]
+    norm_num
   rw [hpow] at hb
   have hbad := mul_lt_mul_of_pos_right hm' (show 0 < (m:ℝ)^3 by positivity)
   nlinarith

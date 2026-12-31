@@ -64,7 +64,7 @@ theorem ser (j : ℤ) : D * h ^ j.natAbs = X * (D * h ^ (j - 1).natAbs + D * h ^
     have e2 : (-((m : ℤ) + 1) - 1).natAbs = m + 2 := by omega
     have e3 : (-((m : ℤ) + 1) + 1).natAbs = m := by omega
     rw [e1, e2, e3, if_neg (by omega)]
-    linear_combination (D * h ^ m) * hq'
+    grind
   · subst hj
     simp only [Int.natAbs_zero, zero_sub, zero_add, if_true, pow_zero, mul_one]
     have e : (-1 : ℤ).natAbs = 1 := rfl
@@ -78,7 +78,7 @@ theorem ser (j : ℤ) : D * h ^ j.natAbs = X * (D * h ^ (j - 1).natAbs + D * h ^
     have e2 : ((m : ℤ) + 1 - 1).natAbs = m := by omega
     have e3 : ((m : ℤ) + 1 + 1).natAbs = m + 2 := by omega
     rw [e1, e2, e3, if_neg (by omega)]
-    linear_combination (D * h ^ m) * hq'
+    grind
 
 theorem cr (m : ℕ) (j : ℤ) : coeff (m + 1) (D * h ^ j.natAbs) =
     coeff m (D * h ^ (j - 1).natAbs) + coeff m (D * h ^ j.natAbs) +
@@ -127,28 +127,14 @@ theorem TC : ∀ n k : ℕ, (T n k : ℚ) = coeff n (D * h ^ ((k : ℤ) - n).nat
         congr 1; push_cast; ring
       rw [A1]
       by_cases hk2 : 2 ≤ k
-      · rw [if_pos (by omega), if_pos hk2, if_pos hk2, ih (n + 1) (by omega) (k - 1),
-          ih (n + 1) (by omega) (k - 2), ih n (by omega) (k - 2)]
-        have B1 : (((k - 1 : ℕ) : ℤ) - ((n + 1 : ℕ) : ℤ)).natAbs = ((k : ℤ) - (n + 2)).natAbs := by
-          congr 1; push_cast [show 1 ≤ k by omega]; ring
-        have B2 : (((k - 2 : ℕ) : ℤ) - ((n + 1 : ℕ) : ℤ)).natAbs =
-            ((k : ℤ) - (n + 2) - 1).natAbs := by
-          congr 1; push_cast [hk2]; ring
-        have B3 : (((k - 2 : ℕ) : ℤ) - (n : ℤ)).natAbs = ((k : ℤ) - (n + 2)).natAbs := by
-          congr 1; push_cast [hk2]; ring
-        rw [B1, B2, B3]
-        ring
+      · grind
       · rw [if_neg hk2, if_neg hk2]
         have V1 : coeff (n + 1) (D * h ^ ((k : ℤ) - (n + 2) - 1).natAbs) = 0 :=
           vanish _ _ (by omega)
         have V2 : coeff n (D * h ^ ((k : ℤ) - (n + 2)).natAbs) = 0 := vanish _ _ (by omega)
         rw [V1, V2]
         by_cases hk1 : 1 ≤ k
-        · rw [if_pos hk1, ih (n + 1) (by omega) (k - 1)]
-          have B1 : (((k - 1 : ℕ) : ℤ) - ((n + 1 : ℕ) : ℤ)).natAbs =
-              ((k : ℤ) - (n + 2)).natAbs := by
-            congr 1; push_cast [hk1]; ring
-          rw [B1]; ring
+        · grind
         · rw [if_neg hk1]
           have V3 : coeff (n + 1) (D * h ^ ((k : ℤ) - (n + 2)).natAbs) = 0 :=
             vanish _ _ (by omega)
@@ -162,8 +148,6 @@ theorem a_coeff (n : ℕ) : (a n : ℚ) = coeff n (D * h ^ 3) := by
 
 theorem hq2 : X * h ^ 2 - (1 - X - X ^ 2) * h + X = 0 := by
   linear_combination (-1 : PowerSeries ℚ) * hq
-
-theorem hDS2 : D * (1 - X - X ^ 2 - 2 * X * h) = 1 := hDS
 
 @[simp] theorem dnum (n : ℕ) [n.AtLeastTwo] : d⁄dX ℚ (no_index (OfNat.ofNat n : PowerSeries ℚ)) = 0 := by
   rw [← Nat.cast_ofNat]

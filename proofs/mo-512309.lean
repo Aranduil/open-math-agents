@@ -36,8 +36,7 @@ private lemma cylinder_mass (x : X) (n : ℕ) :
   classical
   have coin_val (i : ℕ) : coin i {x i} = ENNReal.ofReal ((2:ℝ)^(-(step i : ℝ))) := by
     rw [coin, PMF.toMeasure_apply_singleton _ _ (measurableSet_singleton _), PMF.uniformOfFintype_apply]
-    simp [Letter, Real.rpow_neg (by norm_num : (0:ℝ)≤2), ENNReal.ofReal_inv_of_pos,
-      ENNReal.ofReal_pow (by norm_num : (0:ℝ)≤2)]
+    simp
   rw [PiNat.cylinder_eq_pi, μ, Measure.infinitePi_pi _ (fun _ _ => measurableSet_singleton _)]
   simp only [coin_val]
   induction n with
@@ -70,7 +69,7 @@ private lemma shell_mass (x : X) (n : ℕ) :
 private lemma shell_element {x y : X} {n : ℕ} (hy : y ∈ shell x n) :
     x ≠ y ∧ dist x y = (1/2:ℝ)^n := by
   obtain ⟨hy,hy'⟩ := hy
-  have hxy : x ≠ y := by rintro rfl; exact hy' (PiNat.self_mem_cylinder _ _)
+  have hxy : x ≠ y := by tauto
   have h1 := (PiNat.mem_cylinder_iff_le_firstDiff hxy.symm n).mp hy
   have h2 : ¬ n+1 ≤ PiNat.firstDiff y x :=
     fun h => hy' ((PiNat.mem_cylinder_iff_le_firstDiff hxy.symm (n+1)).mpr h)
@@ -83,15 +82,14 @@ private lemma atomic (x : X) : μ {x} = 0 := by
       _ ≤ (2:ℝ)^(-(n:ℝ)) := by
         apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
         exact neg_le_neg (by exact_mod_cast bits_ge n)
-      _ = _ := by simp [Real.rpow_neg (by norm_num : (0:ℝ)≤2),one_div]
+      _ = _ := by simp
   have hu (n : ℕ) : μ {x} ≤ ENNReal.ofReal ((1/2:ℝ)^n) := by
     calc
       _ ≤ μ (PiNat.cylinder x n) := measure_mono (Set.singleton_subset_iff.mpr (PiNat.self_mem_cylinder x n))
       _ = _ := cylinder_mass x n
       _ ≤ _ := ENNReal.ofReal_le_ofReal (hm n)
   apply le_antisymm _ bot_le
-  have lim : Tendsto (fun n : ℕ => ENNReal.ofReal ((1/2:ℝ)^n)) atTop (𝓝 0) := by
-    simpa using ENNReal.tendsto_ofReal (tendsto_pow_atTop_nhds_zero_of_lt_one (by norm_num : (0:ℝ) ≤ 1/2) (by norm_num))
+  have lim : Tendsto (fun n : ℕ => ENNReal.ofReal ((1/2:ℝ)^n)) atTop (𝓝 0) := by norm_num
   exact ge_of_tendsto lim (Filter.Eventually.of_forall hu)
 
 local instance : NullSingletonClass μ := ⟨atomic⟩
@@ -102,13 +100,13 @@ private lemma half_mass (n : ℕ) : mass n / 2 ≤ mass n - mass (n+1) := by
       _ ≤ (2:ℝ)^(-1:ℝ) := by
         apply Real.rpow_le_rpow_of_exponent_le (by norm_num)
         have h : 1 ≤ step n := step_pos n
-        exact neg_le_neg (by exact_mod_cast h)
+        simp_all
       _ = _ := by norm_num
   have hp : 0 ≤ mass n := by unfold mass; positivity
   have h : mass (n+1) = mass n * (2:ℝ)^(-(step n:ℝ)) := by
     simp [mass,bits_succ,Real.rpow_add (by norm_num : (0:ℝ)<2),mul_comm]
   rw [h]
-  nlinarith [mul_le_mul_of_nonneg_left hs hp]
+  nlinarith
 
 open OMA.S_mo_512309
 
@@ -143,14 +141,13 @@ private lemma infinite_row (q : ℝ) (hq : 0 < q) (x : X) :
   obtain ⟨n, hn⟩ := exists_nat_gt ((M:ℝ)+2/q)
   have hM : (M:ℝ) ≤ n := by linarith [show 0 < 2/q by positivity]
   have hq' : 2 ≤ (n:ℝ)*q := by
-    have h : 2/q < (n:ℝ) := by linarith [M.coe_nonneg]
+    have h : 2/q < (n:ℝ) := by linarith
     linarith [(div_lt_iff₀ hq).mp h]
   have hge : (n:ℝ) ≤ bits n := by exact_mod_cast bits_ge n
   have exp_bound : (n:ℝ) ≤ (bits (n+1):ℝ)*q - bits n - 1 := by
     simp only [bits_succ,step,Nat.cast_add,Nat.cast_mul,Nat.cast_ofNat,Nat.cast_one]
     have hbit : 0 ≤ (bits n:ℝ) := Nat.cast_nonneg _
-    nlinarith [mul_le_mul_of_nonneg_right hq' (add_nonneg hbit (by norm_num : (0:ℝ)≤1)),
-      mul_nonneg hbit hq.le]
+    nlinarith
   calc
     (M:ℝ≥0∞) = ENNReal.ofReal (M:ℝ) := by simp
     _ ≤ ENNReal.ofReal ((2:ℝ)^(n:ℝ)) := by

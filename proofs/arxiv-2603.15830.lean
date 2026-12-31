@@ -8,7 +8,7 @@ private def emb (n : ℕ) [NeZero n] : ZMod n ↪ ℕ where
   inj' x y h := by
     have hx := ZMod.val_lt x; have hy := ZMod.val_lt y
     dsimp only at h; split_ifs at h with h1 h2
-    · exact ZMod.val_injective n (h1.trans h2.symm)
+    · simp_all
     · omega
     · omega
     · exact ZMod.val_injective n h
@@ -41,10 +41,10 @@ private lemma cls_eq (n k : ℕ) [NeZero n] (hk : Nat.Coprime k n) (b : ZMod n) 
     (fun T => T.map (Equiv.addRight d).toEmbedding) ?_ ?_ ?_ ?_
   · intro T hT
     simp only [cls, mem_coe, mem_filter, mem_powersetCard, subset_univ, true_and] at hT ⊢
-    exact ⟨by simp [hT.1], by rw [hsum, hT.2, hT.1, smul_neg, hkd, add_neg_cancel]⟩
+    grind
   · intro T hT
     simp only [cls, mem_coe, mem_filter, mem_powersetCard, subset_univ, true_and] at hT ⊢
-    exact ⟨by simp [hT.1], by rw [hsum, hT.2, hT.1, zero_add, hkd]⟩
+    grind
   · intro T _; ext x; simp
   · intro T _; ext x; simp
 
@@ -70,4 +70,4 @@ theorem OMA.solution : type_of% @OMA.S_arxiv_2603_15830.main := by
       (f := fun T => T.sum id) fun _ _ => mem_univ _).symm
   rw [hcard, cls_eq n k hnk.symm, ← htot]
   simp_rw [cls_eq n k hnk.symm]
-  rw [sum_const, card_univ, ZMod.card, smul_eq_mul]
+  simp
