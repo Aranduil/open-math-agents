@@ -2,6 +2,9 @@ import OMAReductions.R_bb25_peculiar_pattern_R1
 
 -- Step bb25-peculiar-pattern.R1.H1: when A reads 0 with a 2 on its right, the run of 2s ends in a 1.
 -- Credit: @Pampasgras
+-- This proof retains the invariant and closure argument of @Pampasgras.
+-- The table is generated from boundary crossings, with the initial walk
+-- ending at step 3354 upon entry into the generated table.
 -- Idea: (1) a 0 inside the tape never has a 2 on its right, so only the blank left of the tape matters;
 -- (2) the first nine cells of the tape, seen from the left end, take finitely many values from step 3354 on
 -- (the head can come back into them in state B only right after it left them in state B).
@@ -56,108 +59,6 @@ theorem eqL_sound : ∀ {l m : List Symbol}, eqL l m = true → l = m
     simp only [eqL, Bool.and_eq_true] at h
     rw [eqS_sound h.1, eqL_sound h.2]
 
-/-- The first nine cells with the head on them (or on the blank left of them). The right side is only a prefix. -/
-def tab : List Cfg :=
-  [⟨A, [], s0, [s2, s2, s2, s2, s2, s1, s1, s1, s1]⟩,
-   ⟨A, [], s1, [s2, s1, s1, s1, s1, s2, s2, s0]⟩,
-   ⟨A, [], s1, [s2, s1, s1, s1, s1, s2, s2, s2]⟩,
-   ⟨A, [], s3, [s2, s2, s2, s2, s1, s1, s1, s1]⟩,
-   ⟨A, [s1], s3, [s1, s1, s1, s1, s2, s2, s0]⟩,
-   ⟨A, [s1], s3, [s1, s1, s1, s1, s2, s2, s2]⟩,
-   ⟨A, [s1], s4, [s2, s1, s1, s1, s2, s2, s0]⟩,
-   ⟨A, [s1], s4, [s2, s1, s1, s1, s2, s2, s2]⟩,
-   ⟨A, [s3], s3, [s2, s2, s2, s1, s1, s1, s1]⟩,
-   ⟨A, [s3], s4, [s1, s2, s1, s2, s2, s1, s1]⟩,
-   ⟨A, [s3, s1], s2, [s1, s1, s1, s2, s2, s0]⟩,
-   ⟨A, [s3, s1], s2, [s1, s1, s1, s2, s2, s2]⟩,
-   ⟨A, [s4, s1], s3, [s1, s1, s1, s2, s2, s0]⟩,
-   ⟨A, [s4, s1], s3, [s1, s1, s1, s2, s2, s2]⟩,
-   ⟨A, [s4, s1], s4, [s2, s1, s1, s2, s2, s0]⟩,
-   ⟨A, [s4, s1], s4, [s2, s1, s1, s2, s2, s2]⟩,
-   ⟨A, [s3, s3], s1, [s2, s1, s2, s2, s1, s1]⟩,
-   ⟨A, [s3, s3], s3, [s2, s2, s1, s1, s1, s1]⟩,
-   ⟨A, [s4, s3], s2, [s2, s1, s2, s2, s1, s1]⟩,
-   ⟨A, [s3, s4, s1], s2, [s1, s1, s2, s2, s0]⟩,
-   ⟨A, [s3, s4, s1], s2, [s1, s1, s2, s2, s2]⟩,
-   ⟨A, [s4, s4, s1], s3, [s1, s1, s2, s2, s0]⟩,
-   ⟨A, [s4, s4, s1], s3, [s1, s1, s2, s2, s2]⟩,
-   ⟨A, [s4, s4, s1], s4, [s2, s1, s2, s2, s0]⟩,
-   ⟨A, [s4, s4, s1], s4, [s2, s1, s2, s2, s2]⟩,
-   ⟨A, [s3, s3, s3], s3, [s2, s1, s1, s1, s1]⟩,
-   ⟨A, [s3, s3, s3], s4, [s1, s1, s2, s1, s1]⟩,
-   ⟨A, [s2, s4, s3], s1, [s1, s1, s2, s2, s0]⟩,
-   ⟨A, [s2, s4, s3], s1, [s1, s1, s2, s2, s2]⟩,
-   ⟨A, [s2, s4, s3], s3, [s1, s2, s2, s1, s1]⟩,
-   ⟨A, [s3, s4, s4, s1], s2, [s1, s2, s2, s0]⟩,
-   ⟨A, [s3, s4, s4, s1], s2, [s1, s2, s2, s2]⟩,
-   ⟨A, [s4, s4, s4, s1], s3, [s1, s2, s2, s0]⟩,
-   ⟨A, [s4, s4, s4, s1], s3, [s1, s2, s2, s2]⟩,
-   ⟨A, [s4, s4, s4, s1], s4, [s2, s2, s2, s0]⟩,
-   ⟨A, [s4, s4, s4, s1], s4, [s2, s2, s2, s2]⟩,
-   ⟨A, [s3, s3, s3, s3], s1, [s1, s2, s1, s1]⟩,
-   ⟨A, [s3, s3, s3, s3], s3, [s1, s1, s1, s1]⟩,
-   ⟨A, [s4, s3, s3, s3], s2, [s1, s2, s1, s1]⟩,
-   ⟨A, [s3, s2, s4, s3], s2, [s2, s2, s1, s1]⟩,
-   ⟨A, [s3, s4, s4, s4, s1], s2, [s2, s2, s0]⟩,
-   ⟨A, [s3, s4, s4, s4, s1], s2, [s2, s2, s2]⟩,
-   ⟨A, [s4, s4, s4, s4, s1], s3, [s2, s2, s0]⟩,
-   ⟨A, [s4, s4, s4, s4, s1], s3, [s2, s2, s2]⟩,
-   ⟨A, [s4, s4, s4, s4, s1], s4, [s1, s2, s1]⟩,
-   ⟨A, [s3, s3, s3, s3, s3], s2, [s1, s1, s1]⟩,
-   ⟨A, [s2, s4, s3, s3, s3], s2, [s2, s1, s1]⟩,
-   ⟨A, [s2, s3, s2, s4, s3], s1, [s2, s2, s0]⟩,
-   ⟨A, [s2, s3, s2, s4, s3], s1, [s2, s2, s2]⟩,
-   ⟨A, [s2, s3, s2, s4, s3], s3, [s2, s1, s1]⟩,
-   ⟨A, [s3, s4, s4, s4, s4, s1], s1, [s2, s1]⟩,
-   ⟨A, [s3, s4, s4, s4, s4, s1], s3, [s2, s0]⟩,
-   ⟨A, [s3, s4, s4, s4, s4, s1], s3, [s2, s2]⟩,
-   ⟨A, [s4, s4, s4, s4, s4, s1], s2, [s2, s1]⟩,
-   ⟨A, [s2, s3, s3, s3, s3, s3], s2, [s1, s1]⟩,
-   ⟨A, [s3, s2, s3, s2, s4, s3], s3, [s1, s1]⟩,
-   ⟨A, [s3, s2, s3, s2, s4, s3], s4, [s2, s1]⟩,
-   ⟨A, [s3, s3, s4, s4, s4, s4, s1], s3, [s0]⟩,
-   ⟨A, [s3, s3, s4, s4, s4, s4, s1], s3, [s2]⟩,
-   ⟨A, [s3, s3, s4, s4, s4, s4, s1], s4, [s1]⟩,
-   ⟨A, [s2, s4, s4, s4, s4, s4, s1], s1, [s1]⟩,
-   ⟨A, [s2, s4, s4, s4, s4, s4, s1], s3, [s1]⟩,
-   ⟨A, [s3, s3, s2, s3, s2, s4, s3], s2, [s1]⟩,
-   ⟨A, [s4, s3, s2, s3, s2, s4, s3], s3, [s1]⟩,
-   ⟨A, [s4, s3, s2, s3, s2, s4, s3], s4, [s2]⟩,
-   ⟨A, [s3, s3, s3, s4, s4, s4, s4, s1], s1, []⟩,
-   ⟨A, [s3, s3, s3, s4, s4, s4, s4, s1], s3, []⟩,
-   ⟨A, [s4, s3, s3, s4, s4, s4, s4, s1], s2, []⟩,
-   ⟨A, [s3, s2, s4, s4, s4, s4, s4, s1], s2, []⟩,
-   ⟨A, [s3, s4, s3, s2, s3, s2, s4, s3], s2, []⟩,
-   ⟨A, [s4, s4, s3, s2, s3, s2, s4, s3], s3, []⟩,
-   ⟨A, [s4, s4, s3, s2, s3, s2, s4, s3], s4, []⟩,
-   ⟨B, [s1], s2, [s2, s2, s2, s2, s1, s1, s1]⟩,
-   ⟨B, [s3], s2, [s1, s1, s1, s1, s2, s2, s0]⟩,
-   ⟨B, [s3], s2, [s1, s1, s1, s1, s2, s2, s2]⟩,
-   ⟨B, [s4, s1], s2, [s2, s2, s2, s1, s1, s1]⟩,
-   ⟨B, [s4, s3], s1, [s1, s1, s1, s2, s2, s0]⟩,
-   ⟨B, [s4, s3], s1, [s1, s1, s1, s2, s2, s2]⟩,
-   ⟨B, [s4, s4, s1], s2, [s2, s2, s1, s1, s1]⟩,
-   ⟨B, [s3, s3, s3], s2, [s1, s2, s2, s1, s1]⟩,
-   ⟨B, [s4, s4, s4, s1], s2, [s2, s1, s1, s1]⟩,
-   ⟨B, [s4, s3, s3, s3], s1, [s2, s2, s1, s1]⟩,
-   ⟨B, [s3, s2, s4, s3], s1, [s1, s2, s2, s0]⟩,
-   ⟨B, [s3, s2, s4, s3], s1, [s1, s2, s2, s2]⟩,
-   ⟨B, [s4, s4, s4, s4, s1], s2, [s1, s1, s1]⟩,
-   ⟨B, [s3, s3, s3, s3, s3], s1, [s2, s1, s1]⟩,
-   ⟨B, [s4, s4, s4, s4, s4, s1], s1, [s1, s1]⟩,
-   ⟨B, [s3, s2, s3, s2, s4, s3], s2, [s2, s0]⟩,
-   ⟨B, [s3, s2, s3, s2, s4, s3], s2, [s2, s2]⟩,
-   ⟨B, [s3, s3, s4, s4, s4, s4, s1], s2, [s1]⟩,
-   ⟨B, [s4, s3, s2, s3, s2, s4, s3], s2, [s0]⟩,
-   ⟨B, [s4, s3, s2, s3, s2, s4, s3], s2, [s2]⟩,
-   ⟨B, [s4, s3, s2, s3, s2, s4, s3], s4, [s1]⟩,
-   ⟨B, [s3, s3, s3, s4, s4, s4, s4, s1], s3, []⟩,
-   ⟨B, [s4, s3, s3, s4, s4, s4, s4, s1], s1, []⟩,
-   ⟨B, [s3, s2, s4, s4, s4, s4, s4, s1], s1, []⟩,
-   ⟨B, [s4, s4, s3, s2, s3, s2, s4, s3], s0, []⟩,
-   ⟨B, [s4, s4, s3, s2, s3, s2, s4, s3], s2, []⟩,
-   ⟨B, [s4, s4, s3, s2, s3, s2, s4, s3], s4, []⟩]
-
 /-- The first nine cells, read from right to left, while the head is to the right of them. -/
 def away : List (List Symbol) :=
   [[s3, s3, s3, s3, s4, s4, s4, s4, s1],
@@ -170,6 +71,25 @@ def away : List (List Symbol) :=
 def awayB : List (List Symbol) :=
   [[s3, s3, s3, s3, s4, s4, s4, s4, s1],
    [s4, s4, s4, s3, s2, s3, s2, s4, s3]]
+
+/-- Follow one visiting head until it tries to read outside the prefix.
+The fuel bounds only table generation. Soundness and coverage are checked
+independently. Moving right off the left blank shifts the nine-cell
+window. Keep seven symbols beyond the new head in that case. -/
+def visit : ℕ → Cfg → List Cfg
+  | 0, _ => []
+  | n+1, c => c :: match step c with
+    | none => []
+    | some d => if c.r.isEmpty && decide (c.l.length < d.l.length)
+                then [] else visit n (match c.l, c.h with
+                  | [], s0 => { d with r := d.r.take 7 }
+                  | _, _ => d)
+
+def returns (q : State) (w : List Symbol) : List Cfg :=
+  visit 38 ⟨q, w.tail, w.headD s0, []⟩
+
+/-- Seven ways of coming back give 99 intermediate configurations. -/
+def tab := away.flatMap (returns A) ++ awayB.flatMap (returns B)
 
 def inTab (q : State) (l : List Symbol) (h : Symbol) (r : List Symbol) : Bool :=
   tab.any fun e => eqQ e.q q && (eqS e.h h && (eqL e.l l && pre e.r r))
@@ -440,3 +360,4 @@ theorem OMA.solution : OMA.R_bb25_peculiar_pattern_R1.H1 := by
       subst hw0
       have b := List.all_eq_true.mp away_back [] hw
       simp at b
+
