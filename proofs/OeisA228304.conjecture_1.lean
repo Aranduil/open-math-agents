@@ -16,10 +16,10 @@ theorem OMA.solution : type_of% @OeisA228304.conjecture_1 := by
       ((p + r).choose (p * j + k) : ZMod p) = (r.choose k : ZMod p) := by
     have h := (ZMod.natCast_eq_natCast_iff _ _ p).mpr
       (Choose.choose_modEq_choose_mod_mul_choose_div_nat (p := p) (n := p + r) (k := p * j + k))
-    have hj1 : Nat.choose 1 j = 1 := by interval_cases j <;> rfl
-    simpa only [Nat.mul_add_div hp0, Nat.mul_add_mod, Nat.add_div_left _ hp0,
-      Nat.add_mod_left, Nat.div_eq_of_lt hk, Nat.div_eq_of_lt hr, Nat.mod_eq_of_lt hk,
-      Nat.mod_eq_of_lt hr, add_zero, zero_add, hj1, mul_one] using h
+    interval_cases j <;>
+      simpa [Nat.mul_add_div hp0, Nat.mul_add_mod, Nat.add_div_left _ hp0,
+        Nat.add_mod_left, Nat.div_eq_of_lt hk, Nat.div_eq_of_lt hr, Nat.mod_eq_of_lt hk,
+        Nat.mod_eq_of_lt hr] using h
   have hzero (r : ℕ) (hr : r < p) : (a (p + r) : ZMod p) = 0 := by
     let t (k : ℕ) : ZMod p := (-1) ^ k * ((p + r).choose k : ZMod p) ^ 4
     unfold a; push_cast
@@ -40,13 +40,10 @@ theorem OMA.solution : type_of% @OeisA228304.conjecture_1 := by
       induction k with
       | zero => simp
       | succ k ih =>
-        have h0 : (p.choose (k + 1) : ZMod p) = 0 :=
-          (ZMod.natCast_eq_zero_iff _ _).mpr (hp.dvd_choose_self (by omega) hk)
-        have h1 : p.choose (k + 1) = (p - 1).choose k + (p - 1).choose (k + 1) := by
-          conv_lhs => rw [show p = p - 1 + 1 by omega]
-          exact Nat.choose_succ_succ (p - 1) k
-        rw [h1, Nat.cast_add, ih (by omega)] at h0
-        rw [pow_succ, eq_neg_of_add_eq_zero_right h0]; ring
+        have h := congrArg (Nat.cast : ℕ → ZMod p) (Nat.choose_succ_succ' (p - 1) k)
+        rw [Nat.sub_add_cancel hp.one_le, (ZMod.natCast_eq_zero_iff _ _).2
+          (hp.dvd_choose_self (by omega) hk), Nat.cast_add, ih (by omega)] at h
+        linear_combination -h
     unfold a; push_cast
     rw [show p - 1 + 1 = p by omega, sum_congr rfl fun k hk => (by
       rw [hbc k (mem_range.mp hk), ← pow_mul, mul_comm k 4, pow_mul]; norm_num :
