@@ -31,6 +31,7 @@ lemma step_bound (x : ℕ) : x ^ 2 * 2 ^ (21 * (x % 2)) ≤ 2 ^ 2 * (f x) ^ 2 :=
   · rename_i he
     have hx : x = 2 * (x / 2) := by omega
     rw [he, Nat.mul_zero, pow_zero, mul_one]
+    apply le_of_eq
     calc
       x ^ 2 = (2 * (x / 2)) ^ 2 := congrArg (fun z : ℕ => z ^ 2) hx
       _ = 2 ^ 2 * (x / 2) ^ 2 := mul_pow _ _ _
