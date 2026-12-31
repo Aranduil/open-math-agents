@@ -1,4 +1,5 @@
 import OMAStatements.S_mo_91183
+open Fin
 
 /-! An exact counterexample to the SVD factor suggested by usero in MO 91183. -/
 open OMA.S_mo_91183
@@ -8,9 +9,9 @@ theorem OMA.solution : type_of% @OMA.S_mo_91183.main := by
   · intro i j hij
     fin_cases i <;> fin_cases j <;> norm_num at *
   · norm_num
-  · norm_num [Fin.sum_univ_succ]
+  · norm_num [sum_univ_succ]
   · norm_num
   · intro i
     fin_cases i <;> norm_num [column]
-  · norm_num [loss, column, Fin.sum_univ_succ]
-  · norm_num [loss, column, Fin.sum_univ_succ]
+  all_goals
+    norm_num [loss, column, sum_univ_succ]

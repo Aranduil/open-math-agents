@@ -10,5 +10,5 @@ theorem OMA.solution : type_of% @OMA.S_mo_72584.main := by
   unfold OMA.S_mo_72584.tensorLieDerivative
   refine ⟨?_, ?_, ?_⟩
   · linear_combination e - eP - eQ
-  · rw [Derivation.commutator_apply]; ring
-  · rw [Derivation.commutator_apply]; ring
+  all_goals
+    rw [Derivation.commutator_apply]; ring

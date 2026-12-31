@@ -24,12 +24,8 @@ theorem OMA.solution : type_of% @OMA.S_mo_107820.main := by
     simp [fiberDifferential] at hxy
     have h2 := congrArg (TensorProduct.lid ℚ ℚ) hxy
     simp at h2
-  · constructor
-    · intro a b _
-      exact Subsingleton.elim _ _
-    · intro c
-      exact ⟨0, Subsingleton.elim _ _⟩
-  · constructor
+  all_goals
+    constructor
     · intro a b _
       exact Subsingleton.elim _ _
     · intro c
