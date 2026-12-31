@@ -1,0 +1,11 @@
+import OMAReductions.R_oeis_a239546_R2_H1_R1_H2_R1_H1_R1
+
+set_option maxHeartbeats 4000000 in
+theorem OMA.solution : OMA.R_oeis_a239546_R2_H1_R1_H2_R1_H1_R1.H1 := by
+  unfold OMA.R_oeis_a239546_R2_H1_R1_H2_R1_H1_R1.H1
+  intro m hlo hhi hp hodd
+  exfalso
+  have h : ∀ i : Fin 150, (301 + i.val) % 2 = 1 → ¬ (∑ d ∈ Nat.properDivisors (301 + i.val), d = 301 + i.val) := by
+    decide +kernel
+  obtain ⟨i, rfl⟩ : ∃ i, m = 301 + i := ⟨m - 301, by omega⟩
+  exact h ⟨i, by omega⟩ (Nat.odd_iff.mp hodd) hp.1
