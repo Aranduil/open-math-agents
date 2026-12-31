@@ -22,25 +22,15 @@ lemma descends_sound (r q fuel a b : ℕ) (h : descends r fuel a b = true) :
   | succ fuel ih =>
     simp only [descends] at h
     split at h
-    · rename_i hd
-      exact ⟨0, Nat.add_lt_add_of_le_of_lt (Nat.mul_le_mul_right q hd.1) hd.2⟩
+    · next hd => exact ⟨0, Nat.add_lt_add_of_le_of_lt (Nat.mul_le_mul_right q hd.1) hd.2⟩
     split at h
     · rename_i ha
       have he : 2 * (a / 2) = a := by omega
       have hq : 2 * (a / 2 * q) = a * q := by rw [← Nat.mul_assoc, he]
-      split at h
-      · rename_i hb
-        obtain ⟨k, hk⟩ := ih _ _ h
-        refine ⟨k + 1, ?_⟩
-        rw [Function.iterate_succ_apply,
-          s_val (a * q + b) (a / 2 * q + b / 2) (Or.inl (by omega))]
-        exact hk
-      · rename_i hb
-        obtain ⟨k, hk⟩ := ih _ _ h
-        refine ⟨k + 1, ?_⟩
-        rw [Function.iterate_succ_apply,
-          s_val (a * q + b) (3 * a * q + (3 * b + 1)) (Or.inr ⟨by omega, by ring⟩)]
-        exact hk
+      split at h <;> rename_i hb <;> obtain ⟨k, hk⟩ := ih _ _ h <;> refine ⟨k + 1, ?_⟩ <;>
+        rw [Function.iterate_succ_apply]
+      · rwa [s_val (a * q + b) (a / 2 * q + b / 2) (Or.inl (by omega))]
+      · rwa [s_val (a * q + b) (3 * a * q + (3 * b + 1)) (Or.inr ⟨by omega, by ring⟩)]
     · contradiction
 
 lemma residue_check {rs : List ℕ} {r : ℕ} (hr : r ∈ rs)

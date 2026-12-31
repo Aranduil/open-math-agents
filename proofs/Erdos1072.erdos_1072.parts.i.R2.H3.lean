@@ -6,12 +6,9 @@ open Filter
 theorem OMA_iter_infinite {α : Type*} [LinearOrder α] (S : Set α) (h0 : ∃ n, n ∈ S)
     (hs : ∀ n, n ∈ S → ∃ n', n' ∈ S ∧ n < n') : S.Infinite := by
   intro hfin
-  obtain ⟨n0, hn0⟩ := h0
-  have hne : hfin.toFinset.Nonempty := ⟨n0, hfin.mem_toFinset.mpr hn0⟩
-  have hm : hfin.toFinset.max' hne ∈ S := hfin.mem_toFinset.mp (Finset.max'_mem _ hne)
-  obtain ⟨n', hn', hlt⟩ := hs _ hm
-  have hle : n' ≤ hfin.toFinset.max' hne := Finset.le_max' _ _ (hfin.mem_toFinset.mpr hn')
-  exact absurd hlt (not_lt.mpr hle)
+  obtain ⟨m, hm, hmax⟩ := Set.exists_max_image S id hfin h0
+  obtain ⟨n', hn', hlt⟩ := hs m hm
+  exact absurd (hmax n' hn') (not_le.2 hlt)
 
 theorem OMA.solution : OMA.R_Erdos1072_erdos_1072_parts_i_R2.H3 := by
   unfold OMA.R_Erdos1072_erdos_1072_parts_i_R2.H3

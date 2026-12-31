@@ -143,42 +143,15 @@ lemma c01_bound (m : ℕ) : |6 * (c01 m : ℤ) - 2 * m| ≤ Nat.log 2 m + 4 := b
 
 lemma tendsto_log_div (K C : ℝ) :
     Tendsto (fun n : ℕ => (K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ)) atTop (𝓝 0) := by
-  have hlog : Tendsto (fun x : ℝ => Real.log x / x) atTop (𝓝 0) := by
-    have := Real.tendsto_pow_log_div_mul_add_atTop 1 0 1 one_ne_zero
-    simpa using this
-  have h1 : Tendsto (fun n : ℕ => Real.log (n : ℝ) / n) atTop (𝓝 0) :=
-    hlog.comp tendsto_natCast_atTop_atTop
-  have h2 : Tendsto (fun n : ℕ => (1 : ℝ) / n) atTop (𝓝 0) :=
-    tendsto_const_div_atTop_nhds_zero_nat 1
-  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hb : ∀ᶠ n : ℕ in atTop, (K * Real.logb 2 (8 * n + 8) + C) / (n : ℝ) =
-      (K / Real.log 2) * (Real.log (n : ℝ) / n) + (K * Real.log 8 / Real.log 2 + C) * (1 / n) +
-      (K * Real.log (1 + 1 / (n : ℝ)) / Real.log 2) * (1 / n) := by
-    filter_upwards [eventually_ge_atTop 1] with n hn
-    have hn' : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have hnpos : (0 : ℝ) < n := by linarith
-    have hsplit : Real.log (8 * n + 8) = Real.log 8 + Real.log n + Real.log (1 + 1 / n) := by
-      rw [← Real.log_mul (by norm_num) (by linarith), ← Real.log_mul (by positivity)
-        (by positivity)]
-      congr 1
-      field_simp
-    unfold Real.logb
-    rw [hsplit]
-    field_simp
-    ring
-  have h3 : Tendsto (fun n : ℕ => K * Real.log (1 + 1 / (n : ℝ)) / Real.log 2) atTop
-      (𝓝 (K * Real.log (1 + 0) / Real.log 2)) := by
-    apply Tendsto.div_const
-    apply Tendsto.const_mul
-    apply Tendsto.log _ (by norm_num)
-    exact tendsto_const_nhds.add h2
-  have hlim : Tendsto (fun n : ℕ => (K / Real.log 2) * (Real.log (n : ℝ) / n) +
-      (K * Real.log 8 / Real.log 2 + C) * (1 / n) +
-      (K * Real.log (1 + 1 / (n : ℝ)) / Real.log 2) * (1 / n)) atTop (𝓝 0) := by
-    have := ((h1.const_mul (K / Real.log 2)).add
-      (h2.const_mul (K * Real.log 8 / Real.log 2 + C))).add (h3.mul h2)
-    simpa using this
-  exact hlim.congr' (hb.mono fun n h => h.symm)
+  have h := (Real.tendsto_pow_log_div_mul_add_atTop (1 / 8) (-1) 1 (by norm_num)).comp
+    (tendsto_atTop_add_const_right _ 8 (tendsto_natCast_atTop_atTop.const_mul_atTop
+      (by norm_num : (0 : ℝ) < 8)))
+  have := (h.const_mul (K / Real.log 2)).add (tendsto_const_div_atTop_nhds_zero_nat C)
+  rw [mul_zero, zero_add] at this
+  refine this.congr fun n => ?_
+  have e : (1 : ℝ) / 8 * (8 * n + 8) + -1 = n := by ring
+  simp only [Function.comp_apply, pow_one, Real.logb, e]
+  ring
 
 lemma lim_of_bound {f : ℕ → ℕ} {p q K C : ℝ} (hq : 0 < q)
     (h : ∀ n : ℕ, 1 ≤ n → |q * (f n : ℝ) - p * n| ≤ K * Real.logb 2 (8 * n + 8) + C) :
@@ -191,9 +164,7 @@ lemma lim_of_bound {f : ℕ → ℕ} {p q K C : ℝ} (hq : 0 < q)
     rw [Real.norm_eq_abs, show (f n : ℝ) / n - p / q = (q * f n - p * n) / (q * n) by
       field_simp, abs_div, abs_of_pos (by positivity : (0 : ℝ) < q * n),
       div_le_iff₀ (by positivity)]
-    have := h n hn
-    calc |q * (f n : ℝ) - p * n| ≤ K * Real.logb 2 (8 * n + 8) + C := this
-      _ = 1 / q * ((K * Real.logb 2 (8 * n + 8) + C) / n) * (q * n) := by field_simp
+    exact (h n hn).trans_eq (by field_simp)
   have hlim := (tendsto_log_div K C).const_mul (1 / q)
   rw [mul_zero] at hlim
   exact squeeze_zero' (Eventually.of_forall fun n => norm_nonneg _) hb hlim
